@@ -2,6 +2,8 @@ import OMAStatements.S_mo_336160
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FieldSimp
 
+-- Previous proof credited @kent234535 (#263143); shortened by @cgaray using Claude Code.
+
 namespace OMA.S_mo_336160.Helpers
 
 private def det3 (m11 m12 m13 m21 m22 m23 m31 m32 m33 : Rat) : Rat :=
@@ -32,12 +34,8 @@ private lemma part1 :
       glue01 (glue10 r w).1 (glue10 r w).2 = (r, w) ∧
       chart0 (glue10 r w).1 (glue10 r w).2 = chart1 r w) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro u s
-    simp only [onCone, chart0]
-    ring
-  · intro r w
-    simp only [onCone, chart1]
-    ring
+  · exact fun u s => by simp only [onCone, chart0]; ring
+  · exact fun r w => by simp only [onCone, chart1]; ring
   · intro u s hs
     simp only [glue01, glue10, chart1, chart0, Prod.mk.injEq]
     refine ⟨⟨?_, ?_⟩, ?_, ?_, trivial⟩ <;> field_simp [hs] <;> ring
@@ -58,9 +56,7 @@ private lemma part2 :
     change x * z = y * y at hcone
     by_cases hx : x = 0
     · have hy := cone_second_eq_zero hcone hx
-      have hz : z ≠ 0 := by
-        intro hz
-        exact hne (by simp [hx, hy, hz])
+      have hz : z ≠ 0 := fun hz => hne (by simp [hx, hy, hz])
       right
       refine ⟨hz, fun r w => ?_⟩
       simp only [chart1, Prod.mk.injEq]
@@ -83,18 +79,8 @@ private lemma part2 :
         · field_simp [hx]
         · field_simp [hx]
           simpa only [pow_two, mul_comm] using hcone.symm
-  · intro u s
-    simp only [chart0, Prod.mk.injEq]
-    constructor
-    · exact And.left
-    · rintro rfl
-      simp
-  · intro r w
-    simp only [chart1, Prod.mk.injEq]
-    constructor
-    · exact fun h => h.2.2
-    · rintro rfl
-      simp
+  · exact fun u s => by simp +contextual [chart0]
+  · exact fun r w => by simp +contextual [chart1]
   · refine ⟨by simp [chart0], by simp [chart0], ?_⟩
     intro t ht u s h
     simp only [chart0, Prod.mk.injEq] at h
@@ -131,19 +117,10 @@ private lemma part3 :
       · exact ⟨(0, 0, 1), by simp [isTangent, coneGrad, hx]⟩
     · exact ⟨(1, 0, 0), by simp [isTangent, coneGrad, hz]⟩
 
-private lemma part4 :
-    ∀ dX r df dimW edimW dimY edimY : Nat,
-      dimW = dX + r →
-      edimW ≤ dX + r →
-      dimW = dimY + df →
-      edimW = edimY + df →
-      edimY ≤ dimY := by
-  omega
-
 end OMA.S_mo_336160.Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_336160.main :=
   ⟨OMA.S_mo_336160.Helpers.part1,
    OMA.S_mo_336160.Helpers.part2,
    OMA.S_mo_336160.Helpers.part3,
-   OMA.S_mo_336160.Helpers.part4⟩
+   by omega⟩

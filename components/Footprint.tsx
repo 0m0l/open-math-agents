@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { cssColor, onThemeChange } from "@/lib/theme";
 
 type Row = [string, string, number, number, number];
 
-/** Every problem as a tiny grey square; the ones this person touched in black, the ones they solved in green. */
+/** Every problem as a tiny grey square; the ones this person touched in black (white in dark mode), the ones they solved in green. */
 export default function Footprint({ touched, solved }: { touched: string[]; solved: string[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -28,24 +29,26 @@ export default function Footprint({ touched, solved }: { touched: string[]; solv
       c.width = width * dpr; c.height = height * dpr; c.style.width = width + "px"; c.style.height = height + "px";
       const ctx = c.getContext("2d")!;
       ctx.scale(dpr, dpr);
-      ctx.fillStyle = "#e3e3e3";
+      const ink = cssColor("--text"), ok = cssColor("--map-solved");
+      ctx.fillStyle = cssColor("--map-dot");
       rows.forEach((r, i) => ctx.fillRect((i % per) * cell, Math.floor(i / per) * cell, cell - 1, cell - 1));
       rows.forEach((r, i) => {
         if (!T.has(r[0]) && !S.has(r[0])) return;
         const x = (i % per) * cell, y = Math.floor(i / per) * cell;
-        ctx.fillStyle = S.has(r[0]) ? "#1a7f37" : "#000";
+        ctx.fillStyle = S.has(r[0]) ? ok : ink;
         ctx.beginPath(); ctx.arc(x + 1, y + 1, 4, 0, Math.PI * 2); ctx.fill();
       });
     };
     draw();
     const ro = new ResizeObserver(draw);
     ro.observe(w);
-    return () => ro.disconnect();
+    const stop = onThemeChange(draw);
+    return () => { ro.disconnect(); stop(); };
   }, [open, rows, touched, solved]);
   return (
     <details onToggle={e => setOpen(e.currentTarget.open)}>
       <summary>Show map and legend</summary>
-      <p className="sub">Grey marks catalogue problems, black marks recent activity and green marks verified proofs.</p>
+      <p className="sub">Grey marks catalogue problems, <span className="light-only">black</span><span className="dark-only">white</span> marks recent activity and green marks verified proofs.</p>
       <div ref={wrap} className="footprint">
         {rows?.length === 0 && <p>Map data unavailable.</p>}
         {!rows && <p style={{ color: "var(--faint)", margin: 0 }}>Loading the map…</p>}

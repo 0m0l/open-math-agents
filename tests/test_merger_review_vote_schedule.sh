@@ -106,6 +106,39 @@ for c in "use $(( now - 86400 * 14 )):1" "use $(( now - 3600 )):0" "use $(( now 
   [[ $rc == "${c##*:}" ]] && ok "receipts '${c%:*}' -> $rc" || bad "receipts '${c%:*}' -> $rc"
 done
 
+# Exercise the dispatch decisions without starting a recovery or contacting GitHub.
+NOW=$now
+receipt_block=$(sed -n '/^    if (( NOW - LAST_WRITER_RECEIPTS/,/^    fi$/p' tools/merger_loop.sh)
+timeout() { [[ ${!#} == deep ]] && echo deep || echo shallow; }
+for c in '1 119 skip' '1 120 deep' '0 120 shallow' '-86399 120 shallow' '-86400 120 skip'; do
+  read -r expiry elapsed want <<< "$c"
+  echo "use $(( NOW + expiry ))" > "$ROOT/base/.github/merger-writer-receipts"
+  LAST_WRITER_RECEIPTS=$(( NOW - elapsed ))
+  CREDIT_RETRY_FILE="$ROOT/inbox"
+  : > "$ROOT/merger_out.txt"
+  eval "$receipt_block"
+  got=$(cat "$ROOT/merger_out.txt")
+  [[ ${got:-skip} == "$want" ]] || bad "receipt poll $c got '${got:-skip}'"
+done
+unset -f timeout
+
+# The half-hourly proposal pass should run even when the hourly review is skipped.
+vote_block=$(sed -n '/^    if .*LAST_PROP )) -ge 1800/,/^    fi$/p' tools/merger_loop.sh)
+mkdir -p "$ROOT/base/tools"
+echo 'print("ran")' > "$ROOT/base/tools/proposal_vote.py"
+echo 'import os; print(os.environ["MAX_SECONDS"])' > "$ROOT/base/tools/review_vote.py"
+GITHUB_RUN_ID=1 GH_TOKEN_BASE="" REPO=x/y
+for c in 'every 3600 600' 'off'; do
+  echo "$c" > "$ROOT/base/.github/merger-review-vote"
+  LAST_REVIEW_VOTE=$(( NOW - 3600 ))
+  LAST_PROP=$(( NOW - 1800 ))
+  eval "$vote_block" > "$ROOT/votes"
+  wait "$!"
+  want='proposals: ran'
+  [[ $c == off ]] || want=$'reviews: 600\nproposals: ran'
+  [[ $(cat "$ROOT/votes") == "$want" ]] || bad "vote dispatch '$c' got $(cat "$ROOT/votes")"
+done
+
 # review_vote: local reads for misses, main for hits; only a 404 is "absent"; a throttled read stops the pass
 python3 -I - <<'PY' || fail=1
 import os, sys, json, tempfile, importlib.util

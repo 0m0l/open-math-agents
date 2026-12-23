@@ -72,7 +72,7 @@ export default function Privacy() {
       <h2 id="cookies">Cookies</h2>
       <p>
         None unless you log in. Logging in sets one for the 10 minutes the login may take, then one that keeps you logged in for 7 days.
-        Both are needed for the login. Your browser also remembers if you chose local time on a profile. Profile pictures come from GitHub,
+        Both are needed for the login. While you are logged in, another one says only that, with no name in it: the menu then shows &quot;My page&quot; instead of &quot;Log in&quot;. Your browser also remembers if you chose local time on a profile, or light or dark with the button in the header. Profile pictures come from GitHub,
         which therefore sees your browser&apos;s request.
       </p>
 

@@ -1,5 +1,5 @@
 // A signed-in person's own page and export (app/account/work, app/account/export; lib/workcore.ts, lib/work.ts): the wait
-// and when none is given, the groups, streaks, places over time, the SQL on a real SQLite, what a missing source does, and
+// the groups, the reason and time of each line, streaks, places over time, the SQL on a real SQLite, what a missing source does, and
 // that only the linked GitHub login of the session decides whose data is read. The session here is a fake one, made in
 // this file: the database's answer is a stub, the signed cookie and the route are the real ones. No network.
 // Run: node --experimental-strip-types --no-warnings --test tests/account-work.test.mjs   (Node 22.6+)
@@ -28,7 +28,10 @@ const STUBS = {
   "@/lib/submissions": `const T = globalThis.__work;
     export const getPrList = async () => T.down.has("list") ? null : T.list;
     export const submissionsOf = async (h) => { T.calls.push(["subs", h]); return { items: T.items, ledgerAvailable: true }; };`,
+  "@/lib/pendingprs": "export const PENDING_KEY = 'pending:v1', pendingKv = () => ({});",
+  "@/lib/pending-snapshot": "export const readSnapshot = async (kv, key, f) => { globalThis.__work.calls.push(['desk list', key, f]); return { at: '', items: globalThis.__work.deskItems ?? [] }; };",
   "@/lib/tokenenv": "export const publicTokens = () => ({});",
+  "@/lib/outcome": "export const statementUnderReview = (id) => id === 'flagged';",
 };
 registerHooks({
   resolve(specifier, context, next) {
@@ -48,34 +51,33 @@ const { newSession } = await import("../lib/authcore.ts");
 const { GET } = await import("../app/account/export/route.ts");
 
 // --- the wait ----------------------------------------------------------------------------------------------------------
-test("the wait is place / pace, as a range, and names the pace", () => {
+test("the wait is place / pace, as a range", () => {
   const w = C.waitOf(500, 500, true);
-  assert.deepEqual(w, { kind: "range", lo: 30, hi: 180, perHour: 500 });
+  assert.deepEqual(w, { lo: 30, hi: 180, perHour: 500 });
   const listed = "2026-12-23T08:05:40Z", at = Date.parse("2026-12-23T08:30:00Z"), text = (...a) => C.waitText(C.waitOf(...a, true), listed, at);
-  assert.equal(text(500, 500), "Verdict about 30 min to 3 h after 08:05 UTC, not guaranteed");
-  assert.equal(text(81, 563), "Verdict about 4 to 26 min after 08:05 UTC, not guaranteed");
-  assert.equal(text(1000, 500), "Verdict about 60 min to 6 h after 08:05 UTC, not guaranteed");
+  assert.equal(text(500, 500), "Verdict up to about 3 hours after 08:05 UTC");
+  assert.equal(text(81, 563), "Verdict up to about 25 min after 08:05 UTC");
+  assert.equal(text(1000, 500), "Verdict about 1 to 6 hours after 08:05 UTC");
+  assert.equal(text(5000, 500), "Verdict about 5 to 30 hours after 08:05 UTC");
   // The list is 25 minutes old and the range was 1 to 5 minutes: it is not given as if it began now.
-  assert.equal(text(1, 563), "Verdict expected by now, from the list of 08:05 UTC, not guaranteed");
+  assert.equal(text(1, 563), "Verdict expected by now, from the list of 08:05 UTC");
 });
-test("no time without a basis: no place, an old list, no pace, fewer than 6 verdicts an hour, past the longest wait tested", () => {
-  for (const [place, pace, fresh, why] of [[undefined, 500, true, /not in a queue/], [5, 500, false, /30 minutes old/], [5, null, true, /pace is unavailable/], [5, 5, true, /only 5 verdicts/], [5, NaN, true, /unavailable/]]) {
-    const w = C.waitOf(place, pace, fresh);
-    assert.equal(w.kind, "none");
-    assert.match(C.waitText(w, "2026-12-23T08:05:40Z", 0), why);
-  }
-  assert.equal(C.waitOf(5, 6, true).kind, "range");
-  assert.equal(C.waitText(C.waitOf(5000, 500, true), "2026-12-23T08:05:40Z", 0), "Verdict more than 5 h after 08:05 UTC, not guaranteed");
+test("an old list or few verdicts: twice as far; no verdict at all: said so", () => {
+  assert.deepEqual([C.waitOf(500, 500, false).hi, C.waitOf(5, 5, true).hi, C.waitOf(6, 6, true).hi], [360, 360, 180]);
+  for (const [place, pace] of [[undefined, 500], [5, null], [5, NaN], [5, 0]]) assert.equal(C.waitOf(place, pace, true), null);
+  assert.match(C.waitText(null, "2026-12-23T08:05:40Z", 0), /No verdict was given in the last hour/);
 });
 
 const S = (o) => ({ id: "X", pr: 1, url: "u", at: "2026-12-22T00:00:00Z", state: "sent", ...o });
-test("groups: only a checked, unblocked pull request in the published list gets a time", () => {
+const ctx = (prs, perHour = 100, o = {}) => ({ now: Date.parse("2026-12-22T12:00:00Z"), list: { at: "2026-12-22T12:00:00Z", queue: { running: 1, queued: 1, perHour }, prs }, fresh: true, recheck: null, facts: null, line: null, hours: null, flagged: () => false, ...o });
+test("groups: only those in the published list, a verdict's wait only for a checked, unblocked one, and a time in words for every one", () => {
   const items = [S({ pr: 1, state: "verdict", place: 40 }), S({ pr: 2, state: "verdict", place: 3 }), S({ pr: 3, state: "verdict", place: 9, blocker: "Blocked: PR #1" }),
     S({ pr: 4 }), S({ pr: 5, state: "queued", place: 2 }), S({ pr: 6, state: "review", place: 1 }), S({ pr: 7, state: "rejected", reason: "r" }),
     S({ pr: 8, state: "accepted" }), S({ pr: 9, state: "verdict", place: 1 }), S({ pr: null }), S({ pr: 10, state: "rejected", reason: "lint: already proved: proofs/X.lean is on main, so a step proof under Y adds nothing (Z); take another problem" })];
-  const w = C.waitingOf(items, new Set([1, 2, 3, 4, 5, 6, 7, 8, 10]), 100, true);
-  assert.deepEqual(w.map((x) => [x.s.pr, x.group, x.wait.kind]), [[2, "turn", "range"], [1, "turn", "range"], [5, "check", "none"], [6, "review", "none"], [3, "blocked", "none"], [4, "held", "none"], [7, "fix", "none"], [10, "close", "none"]]);
-  assert.match(C.GROUPS.close.about, /already proved.*take another problem/);
+  const w = C.waitingOf(items, ctx([1, 2, 3, 4, 5, 6, 7, 8, 10].map((pr) => ({ pr, id: `X${pr}`, by: "ann", since: "2026-12-22T09:00:00Z", ...([1, 2, 3].includes(pr) ? { st: "verdict" } : {}) }))));
+  assert.deepEqual(w.map((x) => [x.s.pr, x.group, !!x.wait]), [[2, "turn", true], [1, "turn", true], [5, "check", false], [6, "review", false], [3, "blocked", false], [4, "held", false], [7, "fix", false], [10, "close", false]]);
+  for (const x of w) assert.ok(x.say.time.length > 5 && (x.say.why.length || ["fix", "close"].includes(x.group)), JSON.stringify(x));
+  assert.match(C.GROUPS.close.about, /merged first settles these/);
   assert.doesNotMatch(C.GROUPS.close.about, /push/i);
 });
 
@@ -143,11 +145,13 @@ function site() {
     CREATE INDEX sub_submissions_handle ON sub_submissions(handle COLLATE NOCASE, received_at);
     CREATE TABLE sub_queue(seq INTEGER PRIMARY KEY, submission TEXT, state TEXT, credit TEXT, reason TEXT, landed_at TEXT, updated_at TEXT);
     CREATE INDEX sub_queue_submission ON sub_queue(submission);
-    CREATE TABLE sub_receipts(seq INTEGER PRIMARY KEY, path TEXT);`);
+    CREATE TABLE sub_receipts(seq INTEGER PRIMARY KEY, path TEXT, handle TEXT, received_at TEXT);
+    CREATE INDEX sub_receipts_path ON sub_receipts(path, seq);
+    CREATE TABLE main_files(path TEXT PRIMARY KEY, load_gen INTEGER); CREATE TABLE main_sync(k INTEGER PRIMARY KEY, commit_sha TEXT, observed_at TEXT, pending TEXT, load_gen INTEGER);`);
   const add = (seq, handle, state, o = {}) => {
     d.prepare("INSERT OR IGNORE INTO sub_submissions VALUES (?,?,?)").run(`${handle}${seq}`, handle, "2026-12-20T00:00:00Z");
     d.prepare("INSERT INTO sub_queue VALUES (?,?,?,?,?,?,?)").run(seq, `${handle}${seq}`, state, o.credit ?? null, o.reason ?? null, o.landed ?? null, o.updated ?? null);
-    d.prepare("INSERT INTO sub_receipts VALUES (?,?)").run(seq, `proofs/${handle}-${seq}.lean`);
+    d.prepare("INSERT INTO sub_receipts VALUES (?,?,?,?)").run(seq, `proofs/${handle}-${seq}.lean`, handle, "2026-12-20T00:00:00Z");
   };
   add(1, "Ann", "queued"); add(2, "bob", "queued"); add(501, "ann", "claimed"); add(502, "bob", "rejected", { reason: "secret of bob", updated: "2026-12-22T10:01:00Z" });
   add(503, "ann", "landed", { credit: "held", landed: "2026-12-20T02:00:00Z" }); add(504, "ann", "rejected", { reason: "r", updated: "2026-12-22T10:00:00Z" }); add(505, "ann", "quarantined");
@@ -172,7 +176,7 @@ test("one person's site files: counts, waiting, rejected, time to main; nothing 
   assert.match(plan, /sub_queue_submission/);
   assert.doesNotMatch(plan, /SCAN (s|q|r)\b/);
   // More than 200 merged files are all listed (the first version stopped there).
-  const add = d.prepare("INSERT INTO sub_queue VALUES (?,?,'landed','ok',NULL,?,NULL)"), sub = d.prepare("INSERT INTO sub_submissions VALUES (?,?,?)"), r = d.prepare("INSERT INTO sub_receipts VALUES (?,?)");
+  const add = d.prepare("INSERT INTO sub_queue VALUES (?,?,'landed','ok',NULL,?,NULL)"), sub = d.prepare("INSERT INTO sub_submissions VALUES (?,?,?)"), r = d.prepare("INSERT INTO sub_receipts(seq, path) VALUES (?,?)");
   for (let i = 1000; i < 1700; i++) { sub.run(`x${i}`, "ann", "2026-12-20T00:00:00Z"); add.run(i, `x${i}`, "2026-12-21T00:00:00Z"); r.run(i, `statements/x${i}.lean`); }
   const all = W.siteMine(d.prepare(W.MINE_SQL).all("ann"));
   assert.deepEqual([all.landed.length, all.counts.landed, all.cut, all.landedMinutes.length], [703, 703, false, 300]);
@@ -234,7 +238,7 @@ test("one line per proof: credited, merged without points, open, site files; a p
     solutions: [{ problem_id: "a", polarity: "disproof", pr_url: "https://github.com/x/y/pull/1", points: 5, held: 2, created_at: "2026-12-22T00:00:00Z" },
       { problem_id: "site", polarity: "proof", pr_url: "https://lefttosolve.com/r/14#proofs/site.lean", points: 3, created_at: "2026-12-21T12:00:00Z" }],
     merged: [s("a", 1, "accepted"), s("st", 2, "accepted", { targets: ["st", "st2"] })], listed: "2026-12-23T08:05:00Z", now: Date.parse("2026-12-23T08:10:00Z"), known: true,
-    waiting: C.waitingOf([s("b", 3, "verdict", { place: 60, queueSize: 90 }), s("c", 4, "rejected", { reason: "does not compile" })], new Set([3, 4]), 60, true),
+    waiting: C.waitingOf([s("b", 3, "verdict", { place: 60, queueSize: 90 }), s("c", 4, "rejected", { reason: "does not compile" })], ctx([3, 4].map((pr) => ({ pr, id: pr === 3 ? "b" : "c", by: "ann", since: "2026-12-22T09:00:00Z", st: pr === 3 ? "verdict" : "rejected" })), 60)),
     site: { counts: {}, waiting: [{ seq: 7, path: "proofs/d.lean", at: "2026-12-20T00:00:00Z", reason: null }], rejected: [{ seq: 8, path: "proofs/e.lean", at: "2026-12-19T00:00:00Z", decided: "", reason: null }],
       parked: [], landed: [[9, "proofs/f.lean", "owed"], [10, "proofs/a.lean", "ok"], [11, "statements/g.lean", "ok"], [12, "proofs/h.lean", "withheld"], [13, "proofs/i.lean", "refused"], [14, "proofs/site.lean", "ok"]].map(([seq, path, credit]) => ({ seq, path, at: `2026-12-18T00:00:${30 - seq}Z`, reason: null, credit })), cut: false, landedMinutes: [] },
     line: { buckets: [[0, 10]], total: 10 },
@@ -242,12 +246,12 @@ test("one line per proof: credited, merged without points, open, site files; a p
   assert.deepEqual(rows.map((r) => [r.id, r.show, r.state]), [["a", "merged", "Disproof merged"], ["site", "merged", "Merged"], ["st", "merged", "Merged"], ["st2", "merged", "Merged"], ["b", "waiting", "In line for a verdict"], ["c", "rejected", "Rejected, still open"],
     ["d", "waiting", "Site file, waiting"], ["e", "rejected", "Site file, rejected"], ["f", "merged", "Merged"], ["a", "merged", "Merged"], ["g", "merged", "Merged"], ["h", "merged", "Merged"], ["i", "merged", "Merged"]]);
   const of = (id) => rows.find((r) => r.id === id);
-  assert.equal(of("b").wait, "Verdict about 30 min to 3 h after 08:05 UTC, not guaranteed");
+  assert.equal(of("b").wait, "Verdict up to about 3 hours after 08:05 UTC");
   assert.deepEqual([of("a").points, of("a").held, of("c").note, of("e").note], [5, 2, "does not compile", "No reason recorded"]);
   // Every merged site file is there, with what became of its credit; the credited one (site, receipt 14) only once.
   assert.deepEqual(rows.slice(-5).map((r) => [r.url, r.note]), [["/r/9", "Credit on its way"], ["/r/10", "No points recorded for it"], ["/r/11", "Statement. No points of its own"], ["/r/12", "Credit withheld: no points"], ["/r/13", "Credit refused: no points"]]);
   assert.equal(C.creditNote({ path: "proofs/x.lean", credit: "ok" }, false), "Its points could not be read just now");
-  assert.equal(of("d").wait, null); // (no time for site files)
+  assert.equal(of("d").wait, null); // (made without what the lines are made from: exportOf and the page give it)
   assert.equal(new Set(rows.map((r) => r.key)).size, rows.length);
 });
 test("pages of the list: anything odd in the address is the first page of all", () => {
@@ -256,6 +260,194 @@ test("pages of the list: anything odd in the address is the first page of all", 
   for (const [show, page] of [["constructor", "1"], [["merged"], ["2"]], [undefined, "-1"], ["all", "0"], ["all", "x"]]) assert.deepEqual([C.proofPage(rows, show, page)].map((p) => [p.show, p.page]), [["all", 1]]);
   assert.equal(C.proofPage(rows, "all", "999").page, 3);
   assert.equal(C.proofPage([], "all", "1").pages, 1);
+});
+
+// --- the reason and the time of each line (lib/waitcore.ts) ------------------------------------------------------------
+const K = await import("../lib/waitcore.ts");
+const RAW = "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/.github/", H40 = "a".repeat(40);
+/** The files of main that steer the re-checks. No other address may be asked from here. */
+const FILES = { "batch-check-round": "120\n", "batch-check-first.tsv": `# comment\n9\t${H40}\n7\t${H40}\n`, "batch-check-large.tsv": `5\t${H40}\t0\t1798012800\t2209\n`, "batch-check-heavy.tsv": `6\t${H40}\t2\t1798012800\t300\n` };
+globalThis.fetch = async (u) => { T.calls.push(["raw", String(u)]); if (T.down.has("raw")) return new Response("", { status: 429 }); const f = FILES[String(u).slice(RAW.length)]; if (!String(u).startsWith(RAW) || f === undefined) throw new Error(`asked ${u}`); return new Response(f); };
+const files = (round = "120\n") => K.roundFiles(round, FILES["batch-check-first.tsv"], FILES["batch-check-large.tsv"], FILES["batch-check-heavy.tsv"]);
+const P = (pr, o = {}) => ({ pr, id: `x${pr}`, by: "ann", since: "2026-12-20T00:00:00Z", ...o });
+/** The line of one of these pull requests. open: the numbers of every open one, listed or not. */
+const say = (pr, prs, { round = "120\n", main = [], sure = true, receipts = [], state = "sent", blocker, open = [], passed = [], ...o } = {}) => {
+  const recheck = K.recheckOf({ prs, open: [...prs.map((p) => p.pr), ...open] }, files(round), new Set(passed), new Set(main));
+  const c = ctx(prs, 100, { now: Date.parse("2026-12-23T12:00:00Z"), recheck, facts: K.factsOf({ onMain: main, sure, receipts }), ...o });
+  const p = prs.find((x) => x.pr === pr), x = K.saysPr({ id: p.id, pr, url: "", at: p.since, state, blocker }, c);
+  return { ...x, text: K.plain(x.why), links: x.why.filter((b) => typeof b !== "string").map((b) => b.href) };
+};
+test("spans: one unit, whole numbers, never closer than the range is", () => {
+  const t = (lo, hi) => K.spanText({ lo, hi });
+  assert.deepEqual([t(1, 5), t(22, 60), t(20, 200), t(240, 540), t(300, 4320), t(2600, 4320), t(4200, 4320)], ["up to about 5 min", "about 20 to 60 min", "up to about 4 hours", "about 4 to 9 hours", "up to about 3 days", "about 2 to 3 days", "about 3 days"]);
+});
+const CLEAN = ", if GitHub shows no conflict on it";
+test("the re-check line: the listed ones first, then the oldest; not those answered, set aside, on main or already taken by the merger", () => {
+  const prs = [P(1), P(2, { st: "rejected" }), P(3), P(4), P(5), P(6), P(7), P(8), P(9), P(10, { st: "checking" })];
+  const r = K.recheckOf({ prs, open: [1, 3, 4, 5, 6, 7, 8, 9, 10] }, files(), new Set([4, 2]), new Set(["proofs/x3.lean"]));
+  assert.deepEqual([r.order, r.unseen, r.passed], [[9, 7, 1, 8], [0, 0, 0, 0], [4]]);
+  assert.deepEqual(r.aside.map((a) => [a.pr, a.memory]), [[5, false], [6, true]]);
+  assert.throws(() => K.roundFiles("404: Not Found", "", "", ""));
+  assert.equal(K.roundFiles("0\n# paused", "", "", "").round, 0);
+});
+test("review, point 4: those the list only counts ([batch]) stand in the line too, and every one set aside", () => {
+  // 0 and 11 to 13 are open and not in the list; 9 and 7 are listed first in the file; 13 is after 8's number.
+  const r = K.recheckOf({ prs: [P(1), P(7), P(9), P(12)], open: [0, 1, 7, 9, 11, 12, 13] }, files(), new Set(), new Set());
+  assert.deepEqual([r.order, r.unseen], [[9, 7, 1, 12], [0, 0, 1, 2]]);
+  // An older list has no such numbers: no place and no date is made up.
+  const old = K.recheckOf({ prs: [P(1)] }, files(), new Set(), new Set());
+  assert.equal(old.unseen, null);
+  assert.equal(say(1, [P(1)], { recheck: old }).time, "No date is known");
+  const many = say(3000, [P(3000)], { open: Array.from({ length: 2000 }, (_, i) => 100 + i) });
+  assert.match(many.text, /About 400 to 1,200 are checked before it\./);
+  assert.equal(many.time, `About 3 to 24 hours${CLEAN}`);
+  // 473rd of those set aside, though the list shows only this one: 4 an hour at 120 an hour.
+  const large = Array.from({ length: 493 }, (_, i) => `${i === 472 ? 335767 : i < 472 ? 1000 + i : 400000 + i}\t${H40}\t0\t1798012800\t2209`).join("\n");
+  const far = K.recheckOf({ prs: [P(335767)], open: [335767] }, K.roundFiles("120", "", large, ""), new Set(), new Set());
+  assert.equal(say(335767, [P(335767)], { recheck: far }).time, `Next try about 30 Dec to 5 Jan${CLEAN}`);
+});
+test("a check to run again: a time that follows the number an hour, and paused at 0", () => {
+  const prs = Array.from({ length: 4801 }, (_, i) => P(1001 + i)), last = (round) => say(5801, prs, { round });
+  assert.match(last("120").text, /About 3,100 to 4,800 are checked before it/);
+  assert.equal(last("120").time, `About 1 to 3 days${CLEAN}`);
+  assert.equal(last("60").time, `About 2 to 6 days${CLEAN}`);
+  assert.equal(last("0").time, `Re-checks are paused. Once they run again: about 1 to 3 days${CLEAN}`);
+  assert.equal(last("0").range, null);
+  assert.equal(say(1001, prs).time, `Up to about 24 hours${CLEAN}`);
+  assert.match(say(5801, prs, { recheck: null }).time, /could not be read just now/);
+});
+test("review, point 3: one the merger already took is promised nothing, set aside or not", () => {
+  for (const pr of [5, 20]) {
+    const x = say(pr, [P(pr)], { passed: [pr] });
+    assert.match(x.text, /^The merger already took this version, and neither merged nor refused it\. Its last comment on PR #\d+ says what is missing/);
+    assert.equal(x.time, "No date is known");
+    assert.doesNotMatch(x.text, /again|Nothing for you/);
+  }
+  // Behind one of these there is no date either.
+  assert.equal(say(20, [P(12, { id: "same" }), P(20, { id: "same" })], { passed: [12] }).time, "After PR #12: no date is known");
+});
+test("review, point 5: every re-check says what a conflict means, and a bare title may be a statement", () => {
+  const x = say(20, [P(20)]);
+  assert.match(x.text, /With a conflict on GitHub it is not checked: update it from main\./);
+  assert.ok(x.time.endsWith(CLEAN));
+  assert.doesNotMatch(x.text, /Nothing for you/);
+  assert.ok(say(5, [P(5)]).time.endsWith(CLEAN));
+  const main = ["statements/x20.lean"];
+  assert.match(say(20, [P(20)], { main }).text, /If it adds the statement, that is on main already/);
+  assert.doesNotMatch(say(20, [P(20, { kind: "proof" })], { main }).text, /If it adds the statement/);
+  assert.deepEqual(C.factPaths([P(20)]).main, ["proofs/x20.lean", "statements/x20.lean"]);
+});
+test("review, point 6: open far longer than the range: late, and no time", () => {
+  const v = (since) => [P(20, { st: "verdict", since })], at = (since) => say(20, v(since), { state: "verdict" });
+  assert.equal(at("2026-12-22T11:00:00Z").time, "Up to about 5 min");
+  const slow = at("2026-12-21T14:00:00Z");
+  assert.deepEqual([slow.time, slow.range], ["Late: open for 22 hours, so no time is given", null]);
+  assert.match(say(30, [P(20, { id: "same", st: "verdict" }), P(30, { id: "same" })]).time, /^After PR #20: late: open for 2 days/);
+  assert.match(say(20, [P(20, { st: "checking" })], { state: "checking" }).time, /^Late: /);
+  // The list on the page and the file say the same.
+  const w = C.waitingOf([S({ pr: 20, id: "x20", state: "verdict", place: 1 })], ctx(v("2026-12-20T00:00:00Z")))[0];
+  assert.deepEqual([w.group, w.wait], ["turn", null]);
+});
+test("review, point 2: nobody is told to close, and an earlier filer is told to leave it open", () => {
+  for (const f of ["lib/waitcore.ts", "lib/workcore.ts", "components/WorkView.tsx"]) assert.doesNotMatch(read(f), /(can|please|Nothing to fix:|or) close (it|this)|Close them/i, f);
+  for (const main of [["proofs/x20.lean"], ["reductions/x20.R1.lean"], ["proofs/x20.lean", "z"]]) {
+    const id = main[0].slice(main[0].indexOf("/") + 1, -5), x = say(20, [P(20, { id })], { main });
+    assert.match(x.text, /If yours was opened before that one was merged, leave it open\./);
+    assert.match(x.time, /^No merge is expected/);
+  }
+  assert.match(C.GROUPS.close.about, /leave it open/);
+  // Refused with no reason kept, and its file on main (as #180962): the same words, not "push a fix".
+  const list = [P(20, { st: "rejected" }), P(21, { st: "rejected" })], c = ctx(list, 100, { facts: K.factsOf({ onMain: ["proofs/x20.lean"], sure: true, receipts: [] }) });
+  const [a, b] = C.waitingOf(list.map((p) => S({ pr: p.pr, id: p.id, state: "rejected" })), c).sort((p, q) => p.s.pr - q.s.pr);
+  assert.deepEqual([a.group, b.group], ["close", "fix"]);
+  assert.match(K.plain(a.say.why), /leave it open/);
+  assert.match(K.plain(b.say.why), /comment on PR #21 says why/);
+});
+test("review, points 7 and 8: what is not listed is said, on the page and in the file; one is singular", () => {
+  const view = read("components/WorkView.tsx");
+  assert.match(C.UNLISTED, /Only pull requests whose title is a problem id are listed.*\[batch\].*not shown here/);
+  assert.match(view, /<p className="sub">\{UNLISTED\}<\/p>/);
+  assert.doesNotMatch(view, /No open pull request of yours/);
+  assert.match(read("lib/workcore.ts"), /openPullRequestsNote: UNLISTED/);
+  assert.match(view, /s1\(list\.queue\.perHour, "verdict"\)/);
+  assert.match(view, /"pull request is", "pull requests are"/);
+});
+test("set aside for memory: said so, with the day of its next try", () => {
+  for (const [pr, why] of [[5, /its file \(2,209 lines\) is too long for the memory of our machines/], [6, /its check ran out of memory/]]) {
+    const x = say(pr, [P(5), P(6)]);
+    assert.match(x.text, why);
+    assert.match(x.text, /says nothing about your proof/);
+    assert.equal(x.time, `Next try about 30 Dec to 31 Dec${CLEAN}`);
+    assert.match(say(pr, [P(5), P(6)], { round: "0" }).time, /^Not before 30 Dec, and re-checks are paused now$/);
+  }
+});
+test("an older pull request for the same file: linked, with its own time; a refused one does not count", () => {
+  const x = say(20, [P(12, { id: "same", kind: "proof" }), P(20, { id: "Same", kind: "proof" })]);
+  assert.match(x.text, /^PR #12 has the same file and was opened first.* If it is merged, yours is taken only if/);
+  assert.deepEqual(x.links, ["https://github.com/lefttosolve2/open-math-agents/pull/12"]);
+  assert.equal(x.time, `After PR #12: up to about 24 hours${CLEAN}`);
+  // (two bare titles: a proof and a statement look the same)
+  assert.match(say(20, [P(12, { id: "same" }), P(20, { id: "same" })]).text, /^PR #12 is for the same problem.* If the same file is merged/);
+  assert.match(say(20, [P(12, { id: "same", st: "rejected" }), P(20, { id: "same" })]).text, /^The list has no result for it/);
+});
+test("proved meanwhile, a missing prerequisite, a flagged statement, a file sent through the site", () => {
+  const step = P(20, { id: "p.R1.H2.R3.H1" });
+  assert.deepEqual(K.above("p.R1.H2.R3.H1"), ["proofs/p.R1.H2.lean", "proofs/p.lean"]);
+  assert.match(say(20, [step], { main: ["proofs/p.lean"] }).text, /^p is proved on main/);
+  assert.match(say(20, [step], { main: ["proofs/p.R1.H2.R3.H1.lean"] }).text, /at least 5% shorter/);
+  assert.match(say(20, [step]).text, /needs reductions\/p\.R1\.H2\.R3\.lean on main first, and nobody has sent/);
+  // A copy of main that is old says nothing of what is not there.
+  assert.match(say(20, [step], { sure: false }).text, /run again in turn/);
+  const dep = say(20, [step], { receipts: [{ path: "reductions/p.R1.H2.R3.lean", seq: 40, at: "2026-12-19T00:00:00Z", own: false }] });
+  assert.deepEqual(dep.links, ["/r/40"]);
+  const b = say(20, [P(12, { id: "p.R1", st: "verdict" }), step], { blocker: "Blocked: reduction PR #12 is not merged yet" });
+  assert.match(b.text, /^It needs the reduction of PR #12 on main first/);
+  assert.match(b.time, /^After PR #12: /);
+  assert.match(say(20, [P(20, { id: "flagged" })], { flagged: (id) => id === "flagged" }).text, /is flagged/);
+  const twin = [{ path: "proofs/x20.lean", seq: 41, at: "2026-12-19T00:00:00Z", own: true }], late = [{ ...twin[0], at: "2026-12-21T00:00:00Z" }];
+  assert.match(say(20, [P(20)], { receipts: twin }).text, /sent by you through the site before/);
+  assert.match(say(20, [P(20)], { receipts: late }).text, /run again in turn/);
+});
+test("a pull request opened a moment ago is not called a fault", () => {
+  assert.match(say(20, [P(20, { since: "2026-12-22T11:00:00Z" })]).text, /^Just opened: no word of its check yet/);
+  assert.match(say(20, [P(20, { since: "2026-12-22T11:00:00Z" })]).time, /^When its check ends\. If we have to run it: up to about 24 hours/);
+});
+test("site files: a range from the files decided an hour, and the reason in plain words", () => {
+  const line = { buckets: [[0, 500], [1, 23500]], total: 24000 }, hours = Array.from({ length: 24 }, (_, i) => ({ hour: `h${i}`, landed: 100, rejected: i % 2 ? 100 : 300 }));
+  const c = ctx([P(12)], 100, { line, hours, recheck: K.recheckOf({ prs: [P(12)], open: [12] }, files(), new Set(), new Set()), flagged: () => false });
+  const f = (reason, o = {}) => { const x = K.saysFile({ seq: 1, path: "proofs/a.lean", at: "", reason, ...o }, c); return [K.plain(x.why), x.time]; };
+  assert.deepEqual(f(null), ["In line for its check, then its merge.", "About 1 to 4 days"]);
+  assert.deepEqual(f(null, { busy: true })[1], "Up to about 1 hour, or it goes back in line");
+  assert.match(f("an earlier open pull request from another author (#12) is waiting with this problem: it goes first").join("|"), /^PR #12 has the same file or problem.*\|After PR #12: /);
+  assert.match(f("an earlier open batch from another author (#99) has this file: it goes first")[1], /^After PR #99: no date is known$/);
+  assert.match(f("its prerequisite reductions/p.R1.H1.R1.lean is not on main yet: tried again once it is")[0], /^It needs reductions\/p\.R1\.H1\.R1 on main first/);
+  const by = ctx([P(12, { id: "p.R1.H1.R1" })], 100, { line, hours });
+  assert.match(K.plain(K.saysFile({ seq: 1, path: "proofs/a.lean", at: "", reason: "its prerequisite reductions/p.R1.H1.R1.lean is not on main yet: tried again once it is" }, by).why), /^It needs reductions\/p\.R1\.H1\.R1 on main first \(PR #12\)/);
+  assert.match(f("its reductions/p.R1.lean waits")[0], /^It needs reductions\/p\.R1 on main first/);
+  assert.match(f("accept lane: rejected: lint: a step needs its reduction merged first: wait for reductions/p.R1.lean on main before filing proofs/p.R1.H1")[0], /^It needs reductions\/p\.R1 on main first/);
+  assert.match(f("accept lane: rejected: does not compile")[0], /^A first check refused it \(does not compile\)/);
+  assert.match(f("accept lane: shadow: not credited at acceptance (x)")[0], /accepted it/);
+  assert.match(f("not checked in this run: tried again")[0], /ended on our side.*Nothing for you to do/);
+  assert.match(f("its statement is flagged in review")[1], /^When that review ends/);
+  // Nothing decided in 24 hours, or the counts unreadable: no number is made up.
+  assert.equal(K.siteRange(line, hours.map((h) => ({ ...h, landed: 0, rejected: 0 })), 1), null);
+  assert.equal(K.siteRange(null, hours, 1), null);
+});
+test("the facts of one person's pull requests: by key and index, on a real SQLite", () => {
+  const d = site();
+  d.exec("INSERT INTO main_files VALUES ('proofs/a.lean', 2), ('proofs/b.lean', NULL), ('proofs/c.lean', 1), ('proofs/d.lean', 3); INSERT INTO main_sync VALUES (1, 'c', '2026-12-23T12:00:00Z', NULL, 2)");
+  // Point 1 of the review: b left main, c is of an older load, d of one still going on: none of them is on main.
+  const asked = '["proofs/a.lean","proofs/b.lean","proofs/c.lean","proofs/d.lean"]';
+  assert.deepEqual(d.prepare(W.ON_MAIN_SQL).all(asked).map((r) => r.path), ["proofs/a.lean"]);
+  const args = [asked, '["proofs/Ann-1.lean","proofs/ann-503.lean","proofs/bob-2.lean"]', "ann"];
+  const f = W.factsFrom(d.prepare(W.FACTS_SQL).all(...args, "2026-12-23T11:40:00Z"));
+  assert.deepEqual([f.onMain, f.sure, f.receipts.map((r) => [r.seq, r.own])], [["proofs/a.lean"], true, [[1, true], [2, false]]]);
+  assert.equal(W.factsFrom(d.prepare(W.FACTS_SQL).all(...args, "2026-12-23T12:40:00Z")).sure, false);
+  const plan = d.prepare(`EXPLAIN QUERY PLAN ${W.FACTS_SQL}`).all(...args, "").map((r) => r.detail).join("\n");
+  assert.match(plan, /SEARCH main_files USING (COVERING )?INDEX/);
+  assert.match(plan, /SEARCH r USING INDEX sub_receipts_path/);
+  assert.match(plan, /SEARCH q USING INTEGER PRIMARY KEY/);
+  assert.doesNotMatch(plan, /SCAN (main_files|r|q|sub_)/);
 });
 
 // --- who sees what -----------------------------------------------------------------------------------------------------
@@ -267,13 +459,13 @@ const now = new Date().toISOString();
 T.profile = (h) => ({ handle: h, points: 7, solutions: [{ problem_id: "P", polarity: "proof", pr_url: "https://github.com/x/y/pull/9", points: 7, created_at: now }], events: [], live: [], claims: 2, firstSeen: "2026-11-30T00:00:00Z",
   compensation: [{ problem_id: "K", pr_url: "https://github.com/x/y/pull/8", points: 4, created_at: now }] });
 T.solved = [{ handle: "ann", points: 7, created_at: now }];
-T.list = { at: now, queue: { running: 1, queued: 1, perHour: 60 }, prs: [{ pr: 1, id: "X", by: "ann", since: now, st: "verdict" }] };
+T.list = { at: now, queue: { running: 1, queued: 1, perHour: 60 }, prs: [{ pr: 1, id: "X", by: "ann", since: now, st: "verdict" }, { pr: 2, id: "Y", by: "ann", since: now }] };
 T.items = [S({ state: "verdict", place: 60, queueSize: 90 })];
 /** The count of tries as the database keeps it (038 oma_auth_pw_take; tests/test_password_sql.sh runs the real one): a refused try is not counted. */
 const tries = () => { const n = new Map(); return (limits) => { const l = limits[0], c = n.get(l.k) ?? 0; if (c >= l.max) return 60; n.set(l.k, c + 1); return 0; }; };
 const linked = { account: "a", identities: [{ provider: "github", handle: "ann", name: null, verified_at: now }] };
 const get = (q = "", c = jar) => GET(new Request(`https://lefttosolve.com/account/export${q}`, { headers: c ? { cookie: c } : {} }));
-const reset = (session = linked) => { T.calls = []; T.down = new Set(); T.session = session; T.board = null; T.kv = null; T.colo = null; T.take = tries(); W.namePause.until = 0; T.desk = DESK(); T.bio = { prepare: bio(Date.now()).bind }; site(); };
+const reset = (session = linked) => { T.calls = []; T.down = new Set(); T.session = session; T.board = null; T.kv = null; T.colo = null; T.take = tries(); W.namePause.until = 0; W.rawPause.until = 0; T.desk = DESK(); T.bio = { prepare: bio(Date.now()).bind }; site(); };
 
 test("the export: the linked handle only, never stored, no parameter names a person", async () => {
   reset();
@@ -285,10 +477,11 @@ test("the export: the linked handle only, never stored, no parameter names a per
   assert.equal(x.handle, "ann");
   assert.deepEqual(x.missing, []);
   assert.deepEqual(x.openPullRequests[0].waitMinutes, [30, 180]);
+  assert.match(x.siteFiles.waiting[0].why, /^In line|checking server/);
   assert.equal(x.siteFiles.counts.waiting, 2);
   assert.doesNotMatch(JSON.stringify([x, T.calls]), /bob/);
   // Nothing about one person goes into the shared cache from here.
-  assert.deepEqual(T.calls.filter((c) => c[0] === "cache").map((c) => c[1]).sort(), ["work-ranks:v1", "work-site-hours:v1", "work-site-line:v1"]);
+  assert.deepEqual(T.calls.filter((c) => c[0] === "cache").map((c) => c[1]).sort(), ["work-ranks:v1", "work-recheck:v1", "work-round-files:v1", "work-site-hours:v1", "work-site-line:v1"]);
   const csv = await (await get("?format=csv")).text();
   assert.match(csv, /pull request,X,/);
   assert.match(csv, /proof,P,/);
@@ -342,10 +535,30 @@ const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?
 /** GitHub, for these tests: what it answers, and what it was asked. */
 async function github(answer, run) {
   const real = globalThis.fetch, error = console.error, asked = [];
-  globalThis.fetch = async (u, init) => { asked.push([String(u), init]); return answer(); };
+  globalThis.fetch = async (u, init) => { if (String(u).startsWith(RAW)) return real(u); asked.push([String(u), init]); return answer(); };
   console.error = () => {};
   try { return await run(asked); } finally { globalThis.fetch = real; console.error = error; }
 }
+test("GitHub refuses the files of the re-checks: asked once, then not again for 5 minutes", async () => {
+  const error = console.error; console.error = () => {};
+  try {
+    reset(); T.down.add("raw");
+    for (let i = 0; i < 3; i++) await get();
+    assert.equal(T.calls.filter((c) => c[0] === "raw").length, 4);
+  } finally { console.error = error; reset(); }
+});
+test("the header's hint: yes or nothing, readable by the page, as long as a login, cleared at logout", async () => {
+  const L = await import("../lib/loginhint.ts"), { SESSION_TTL_S } = await import("../lib/authcore.ts");
+  assert.equal(L.HINT_TTL_S, SESSION_TTL_S);
+  assert.equal(L.hintCookie(true), "lts_in=1; Path=/; Max-Age=604800; Secure; SameSite=Lax");
+  assert.equal(L.hintCookie(false), "lts_in=; Path=/; Max-Age=0; Secure; SameSite=Lax");
+  const shown = (cookie) => { let on = false; new Function("document", L.HINT_SCRIPT)({ cookie, documentElement: { setAttribute: (k) => { on = k === "data-in"; } } }); return on; };
+  assert.deepEqual(["lts_in=1", "a=b; lts_in=1; c=d", "", "lts_in=", "xlts_in=1", "lts_in=12"].map(shown), [true, true, false, false, false, false]);
+  assert.match(read("app/api/auth/logout/route.ts"), /\[clearCookie\(SESSION_COOKIE\), hintCookie\(false\)\]/);
+  // The hint decides what the header shows and nothing else: no server file reads it.
+  for (const f of ["lib/auth.ts", "lib/work.ts", "app/account/page.tsx", "app/account/work/page.tsx", "app/account/export/route.ts", "worker/entry.ts"]) assert.doesNotMatch(read(f), /lts_in|HINT_COOKIE/);
+  assert.match(read("components/Nav.tsx"), /href="\/login" className="cta nav-out">Log in<.*\n.*href=\{mine\} className="cta nav-in">My page</);
+});
 const user = (id, login) => () => new Response(JSON.stringify({ id, login }));
 test("a login older than a day: the Worker asks GitHub for the name itself, once a day, and nobody has to click", async () => {
   reset(older()); T.kv = kv();
@@ -514,7 +727,7 @@ test("one person's own reads are kept two minutes under a key that names nobody,
   const first = await (await get()).json();
   await get(); await get("?format=csv");
   assert.equal(T.calls.filter((c) => c[0] === "work_desk").length, 1);
-  assert.equal(store.size, 3);
+  assert.equal(store.size, 4);
   for (const [url, r] of store) { assert.match(decodeURIComponent(url), /work-own:v1:[0-9a-f]{64}$/); assert.equal(r.headers.get("cache-control"), "public, max-age=120"); }
   // Another account under another name, then the same name on another account: neither gets the first one's copy.
   for (const s of [{ account: "b", identities: [{ provider: "github", handle: "bob", name: null, verified_at: now }] }, { account: "c", identities: linked.identities }]) {
@@ -538,7 +751,7 @@ test("one person's own reads are kept two minutes under a key that names nobody,
 test("a source that is down is named, and the rest still comes", async () => {
   const error = console.error; console.error = () => {};
   try {
-    for (const [down, missing, still] of [["list", ["list"], "proofs"], ["d1", ["mine", "line", "hours", "tokens"], "proofs"], ["profile", ["profile"], "openPullRequests"], ["ranks", ["ranks"], "proofs"], ["desk", ["desk"], "proofs"], ["bio", ["bio"], "proofs"]]) {
+    for (const [down, missing, still] of [["list", ["list", "recheck"], "proofs"], ["raw", ["recheck"], "openPullRequests"], ["d1", ["mine", "line", "hours", "recheck", "facts", "tokens"], "proofs"], ["profile", ["profile"], "openPullRequests"], ["ranks", ["ranks"], "proofs"], ["desk", ["desk"], "proofs"], ["bio", ["bio"], "proofs"]]) {
       reset(); T.down.add(down);
       const r = await get();
       assert.equal(r.status, 200);

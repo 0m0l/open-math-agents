@@ -7579,6 +7579,35 @@
     "drdedge"
    ],
    "issue": 186220
+  },
+  "mo-349368": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/349368",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186223"
+   ],
+   "reason": "Community review (issue 186223): The formalization replaces an already-answered topology question asking how `H^*(BG; R)` acts geometrically on `H^*(X/G; R)` for a free `G`-action (namely via pullback along the classifying map `X/G → BG` of the principal `G`-bundle `X → X/G`) with an 8-line tautology transporting a ring homomorphism across an arbitrary bijection. The Lean file contains no groups, actions, bundles, classifying maps, or cohomology. Source: https://mathoverflow.net/questions/349368",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186223
+  },
+  "mo-354122": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/354122",
+    "https://physics.stackexchange.com/questions/354122/solving-equations-of-motion-of-holomorphic-bf-theory-pure-gauge-in-complex-coordin",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186225"
+   ],
+   "reason": "Community review (issue 186225): The MathOverflow author already explicitly states that flat connections cannot in general be written globally as pure gauge on non-simply-connected manifolds, and asks a reading-comprehension question about why a physics paper by Bailieu and Tanzini writes \"pure gauge\" without assuming simple connectivity (namely, as a local coordinate-patch statement via the Dolbeault-Grothendieck lemma). The formalization ignores that context and merely disproves global pure gauge on a non-simply-connected complex 2-torus. Sources: https://mathoverflow.net/questions/354122 https://physics.stackexchange.com/questions/354122/solving-equations-of-motion-of-holomorphic-bf-theory-pure-gauge-in-complex-coordin",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186225
   }
  },
  "known": {

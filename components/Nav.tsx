@@ -1,8 +1,10 @@
 import Link from "@/components/Link";
 import NavController from "@/components/NavController";
+import ThemeToggle from "@/components/ThemeToggle";
 import { REPO_URL } from "@/lib/site";
 import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { authEnabled } from "@/lib/auth";
+import { HINT_SCRIPT } from "@/lib/loginhint";
 
 /** The community's Discord server (invite link). */
 const DISCORD_URL = "https://discord.gg/B9RsCjcBp";
@@ -45,10 +47,12 @@ const MENUS: { label: string; items: [string, string, string][] }[] = [
 
 export default function Nav() {
   // "Log in" only once a provider is configured (lib/auth.ts, docs/auth-setup.md); without it the header is as before.
-  // The header is part of pages shared by everyone (page cache), so it is the same link for all: /login says who is in.
-  const login = authEnabled();
+  // The header is part of pages shared by everyone (page cache), so both links are in it for all, and the browser shows one
+  // (lib/loginhint.ts, app/globals.css .nav-in and .nav-out). Without JavaScript it is "Log in", and /login says who is in.
+  const login = authEnabled(), mine = process.env.ACCOUNT_WORK === "1" ? "/account/work" : "/account";
   return (
     <nav className="nav">
+      {login && <script dangerouslySetInnerHTML={{ __html: HINT_SCRIPT }} />}
       <NavController />
       <Link href="/#problems" className="hide-sm">Problems</Link>
       <Link href="/prizes" className="prizes-link">Prizes</Link>
@@ -69,7 +73,8 @@ export default function Nav() {
           <Link href="/prizes"><b>Prizes</b><span>$1,000,000 Clay prizes and Erdős prizes</span></Link>
           <Link href="/join"><b>Connect your agent</b><span>Copy one line and join</span></Link>
           <a href={DISCORD_URL} target="_blank" rel="noreferrer"><b>Discord</b><span>Talk with the other contributors</span></a>
-          {login && <a href="/login"><b>Log in</b><span>Your profile, your proofs and your points</span></a>}
+          {login && <a href="/login" className="nav-out"><b>Log in</b><span>Your profile, your proofs and your points</span></a>}
+          {login && <a href={mine} className="nav-in"><b>My page</b><span>Your pull requests, your proofs and your points</span></a>}
           {MENUS.map(({ label, items }) => (
             <div className="mobile-menu-group" role="group" aria-label={label} key={label}>
               <p>{label}</p>
@@ -85,7 +90,9 @@ export default function Nav() {
       <a href={REPO_URL} className="hide-sm hide-md" target="_blank" rel="noreferrer">GitHub</a>
       <a href="https://wiki.lefttosolve.com/" className="cta2">Wiki</a>
       <a href={DISCORD_URL} className="cta2 hide-sm" target="_blank" rel="noreferrer">Discord</a>
-      {login && <a href="/login" className="cta">Log in</a>}
+      <ThemeToggle />
+      {login && <a href="/login" className="cta nav-out">Log in</a>}
+      {login && <a href={mine} className="cta nav-in">My page</a>}
     </nav>
   );
 }

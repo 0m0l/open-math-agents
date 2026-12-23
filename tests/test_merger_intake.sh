@@ -30,7 +30,6 @@ source "$here/tools/merger_intake.sh"
 : > "$ROOT/merger_out.txt"
 
 H7=$(printf 'a%.0s' {1..40}) H8=$(printf 'b%.0s' {1..40}) H9=$(printf 'c%.0s' {1..40})
-TEXT='theorem t : True := trivial'
 # gh: answers both queries like GitHub, and logs each query
 gh() {
   local q="" a
@@ -38,12 +37,15 @@ gh() {
   printf '%s\n' "$q" >> "$ROOT/gh.log"
   if [[ -e $ROOT/limited ]]; then echo 'gh: gitmon refuses to schedule us (HTTP 429)' >&2; return 1; fi
   python3 -I - "$q" <<'PY'
-import hashlib, json, re, sys
+import hashlib, json, os, re, sys
 q = sys.argv[1]
-text = "theorem t : True := trivial"
+heads = {"7": "a", "8": "b", "9": "c", "10": "e"}
 repo = {"nameWithOwner": "example/test", "ref": {"name": "main", "target": {"oid": "d" * 40}}}
-for n, head in re.findall(r"p([0-9]+):pullRequest\(number:([0-9]+)\)", q):
-    head = {"7": "a", "8": "b", "9": "c", "10": "e"}[n] * 40
+assert len(re.findall(r"\bbody\b", q)) == q.count("pullRequest(")
+assert len(re.findall(r"\bbyteSize\b", q)) == q.count("object(")
+for n, number in re.findall(r"p([0-9]+):pullRequest\(number:([0-9]+)\)", q):
+    assert n == number
+    head = heads[n] * 40
     files = [{"path": "proofs/P%s.lean" % n, "changeType": "ADDED"}]
     if n == "10":   # two files: no record, a marker
         files.append({"path": "proofs/Q.lean", "changeType": "ADDED"})
@@ -53,11 +55,19 @@ for n, head in re.findall(r"p([0-9]+):pullRequest\(number:([0-9]+)\)", q):
         "changedFiles": len(files), "author": {"__typename": "User", "login": "u"},
         "labels": {"totalCount": 0, "nodes": [], "pageInfo": {"hasNextPage": False}},
         "files": {"totalCount": len(files), "nodes": files}}
-for n in re.findall(r"b([0-9]+):object", q):
+for n, expression in re.findall(r'b([0-9]+):object\(expression:"([^"]+)"\)', q):
+    assert expression == heads[n] * 40 + ":proofs/P%s.lean" % n
+    text = "theorem t%s : True := trivial" % n
     d = text.encode()
     repo["b" + n] = {"__typename": "Blob", "oid": hashlib.sha1(b"blob %d\0" % len(d) + d).hexdigest(),
                      "byteSize": len(d), "isBinary": False, "isTruncated": False, "text": text}
-print(json.dumps({"data": {"repository": repo}}))
+reply = {"data": {"repository": repo}}
+if os.path.exists(os.environ["ROOT"] + "/partial"):
+    alias = "p9" if "p8" in repo else "b7"
+    assert alias in repo
+    reply["errors"] = [{"path": ["repository", alias]}]
+print(json.dumps(reply))
+sys.exit(int("errors" in reply))
 PY
 }
 export -f gh
@@ -98,9 +108,9 @@ intake_batch "$NOW"; wait_batch
 [[ -s $ROOT/intake/8.$H8.json ]] || fail "no record for the batch row #8"
 [[ ! -e $ROOT/intake/9.$H9.json ]] || fail "a done row was read"
 [[ $(grep -c . "$ROOT/gh.log") == 2 ]] || fail "expected two queries"
-jq -e --arg t "$TEXT" '.blob.text == $t and .files == [{"filename":"proofs/P7.lean","status":"added"}] and
+jq -e '.blob.text == "theorem t7 : True := trivial" and .files == [{"filename":"proofs/P7.lean","status":"added"}] and
   .pr_json.user.login == "u" and .pr_json.head.sha == ("a" * 40)' "$ROOT/intake/7.$H7.json" >/dev/null || fail "record"
-jq -e --arg t "$TEXT" '.blob.text == $t and .files == [{"filename":"proofs/P8.lean","status":"added"}] and
+jq -e '.blob.text == "theorem t8 : True := trivial" and .files == [{"filename":"proofs/P8.lean","status":"added"}] and
   .pr_json.number == 8 and .pr_json.head.sha == ("b" * 40)' "$ROOT/intake/8.$H8.json" >/dev/null || fail "batch record"
 grep -q "intake: written 2 of 2" "$ROOT/merger_out.txt" || fail "no summary"
 # pull request content saying "HTTP 429" (the body above) is not GitHub limiting the intake read
@@ -235,6 +245,14 @@ busy 5; INTAKE_LAST=0 INTAKE_SCAN=0; intake_batch "$(( NOW + 500 ))"; wait_batch
 grep -q 'p9:' <(tail -n +$(( n0 + 1 )) "$ROOT/gh.log") || fail "#9 not read with three free slots"
 ! grep -qE 'p(7|8):' <(tail -n +$(( n0 + 1 )) "$ROOT/gh.log") || fail "a fresh record read again (three free slots)"
 busy 0
+# Both reads return partial data with an error. Keep the healthy peer and leave failed aliases retryable.
+rm -f "$ROOT/intake/"*.json "$ROOT/intake/"*.none
+touch "$ROOT/partial"
+INTAKE_LAST=0 INTAKE_SCAN=0; intake_batch "$(( NOW + 500 ))"; wait_batch
+rm "$ROOT/partial"
+[[ -s $ROOT/intake/8.$H8.json ]] || fail "healthy peer lost after partial answers"
+[[ ! -e $ROOT/intake/7.$H7.json && ! -e $ROOT/intake/7.$H7.none ]] || fail "failed blob used or marked"
+[[ ! -e $ROOT/intake/9.$H9.json && ! -e $ROOT/intake/9.$H9.none ]] || fail "failed pull request used or marked"
 # Round 4: only slots ready to start a review now count (the read used to run before ready_review_slot): slots being
 # copied, copied at older tools, too old or still running a review start nothing this pass, so nothing is read for them
 rm -f "$ROOT/intake/"*.json "$ROOT/intake/"*.none

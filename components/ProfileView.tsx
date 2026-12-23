@@ -42,7 +42,7 @@ function Timeline({ p }: { p: Profile }) {
         </g>
       ))}
       {ev.map((e) => e.kind === "accepted"
-        ? <circle key={e.id} cx={X(e.created_at)} cy="34" r="6" fill="#1a7f37" />
+        ? <circle key={e.id} cx={X(e.created_at)} cy="34" r="6" style={{ fill: "var(--ok)" }} />
         : <circle key={e.id} cx={X(e.created_at)} cy="34" r="3" style={{ fill: "var(--text)" }} opacity="0.45" />)}
       {first && <circle cx={X(first.created_at)} cy="34" r="11" fill="none" style={{ stroke: "var(--text)" }} strokeWidth="2" />}
     </svg>
@@ -170,7 +170,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
                 return <rect key={r.handle} x={x} y={60 - hh} width={w} height={hh} className={i === rankIdx ? "me" : undefined}><title>{`#${i + 1} @${r.handle}: ${r.points.toLocaleString("en-US")} points`}</title></rect>;
               })}
             </svg>
-            <p className="dist-cap">Scores from highest to lowest. The dark bar marks this board position when listed.</p>
+            <p className="dist-cap">Scores from highest to lowest. The <span className="light-only">dark</span><span className="dark-only">bright</span> bar marks this board position when listed.</p>
           </details>}
         </aside>
       </section>

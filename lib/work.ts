@@ -6,8 +6,12 @@ import { deskAside, getLeaderboardRead, getProfileRead, getSolved, type Leader2,
 import { pwTake } from "@/lib/passwordauth";
 import { githubNameLimits } from "@/lib/passwordcore";
 import { getPrList, submissionsOf, type PrList, type Submission } from "@/lib/submissions";
+import { readSnapshot } from "@/lib/pending-snapshot";
+import { PENDING_KEY, pendingKv } from "@/lib/pendingprs";
+import { REPO } from "@/lib/site";
 import { publicTokens } from "@/lib/tokenenv";
-import { boardNames, deskSide, fillHours, githubFresh, NO_DESK, rankHistory, SITE_BUCKET, spellings, wholeProfile, type DeskSide, type RankHistory, type SiteHour, type SiteLine, type SiteMine } from "@/lib/workcore";
+import { pathOf, recheckOf, roundFiles, type Facts, type Recheck, type RoundFiles } from "@/lib/waitcore";
+import { boardNames, deskSide, factPaths, fillHours, githubFresh, NO_DESK, rankHistory, SITE_BUCKET, spellings, wholeProfile, type DeskSide, type RankHistory, type SiteHour, type SiteLine, type SiteMine } from "@/lib/workcore";
 
 /**
  * What a signed-in person's own page reads (app/account/work, app/account/export; rules in lib/workcore.ts). Off unless
@@ -17,9 +21,10 @@ import { boardNames, deskSide, fillHours, githubFresh, NO_DESK, rankHistory, SIT
  * leaderboard (shared), and one D1 query of the files this handle sent through the site (index sub_submissions_handle,
  * then sub_queue_submission: about 7 rows read per file ever sent, 71,462 rows and 0.39 s for the largest sender, 10,738 files), and their
  * desk sessions: one call of the desk's database (supabase/migrations/042_account_work.sql, 0.35 s for the largest name) and one
- * D1 query of the biology desk. Shared by everyone and cached: the site queue's shape and its last 24 hours (10 minutes),
- * everyone's rank per day (6 hours).
- * The three reads that are one person's own are kept for 2 minutes in the data centre's cache (ownFor), so turning a page or
+ * D1 query of the biology desk, and one of what their open pull requests wait for (FACTS_SQL, by primary key and index). Shared by
+ * everyone and cached: the site queue's shape and its last 24 hours (10 minutes), the re-checks still to run (10 minutes; four small
+ * files of main from GitHub's raw host, no API call), everyone's rank per day (6 hours).
+ * The four reads that are one person's own are kept for 2 minutes in the data centre's cache (ownFor), so turning a page or
  * taking the file does not repeat them. GitHub is asked once a day per person at most while it answers, for the name
  * only, and never more than 5 times an hour (confirmName).
  *
@@ -205,7 +210,7 @@ export function siteMine(rows: Row[]): SiteMine {
       const m = (Date.parse(r.decided ?? "") - Date.parse(f.at)) / 60_000;
       if (m >= 0) took.push([r.decided!, m]);
     } else if (key === "rejected") out.rejected.push({ ...f, decided: r.decided ?? "" });
-    else out[key].push(f);
+    else out[key].push(r.state === "claimed" ? { ...f, busy: true } : f);
   }
   out.cut = listed < total;
   out.waiting.sort((a, b) => a.seq - b.seq);
@@ -236,6 +241,64 @@ const readHours = () => cachedJSON<SiteHour[]>("work-site-hours:v1", 600, async 
   }
   return fillHours([...by.values()], now);
 }, { staleFor: 1800, global: true });
+
+// --- what an open pull request waits for (lib/waitcore.ts) -----------------------------------------------------------------
+/** After a refusal this isolate asks GitHub nothing for 5 minutes, however many people open their page. */
+export const rawPause = { until: 0 };
+const raw = async (name: string) => {
+  const r = await fetch(`https://raw.githubusercontent.com/${REPO}/main/.github/${name}`, { signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error(`github raw ${r.status}`);
+  return r.text();
+};
+/** The files that steer the re-checks, as they are on main: asked at most every 10 minutes for everyone; while GitHub refuses, the last copy answers for 6 hours. */
+const readRound = () => cachedJSON<RoundFiles>("work-round-files:v1", 600, async () => {
+  if (Date.now() < rawPause.until) throw new Error("GitHub refused a moment ago");
+  try {
+    const [round, first, large, heavy] = await Promise.all(["batch-check-round", "batch-check-first.tsv", "batch-check-large.tsv", "batch-check-heavy.tsv"].map(raw));
+    return roundFiles(round, first, large, heavy);
+  } catch (e) {
+    rawPause.until = Date.now() + 5 * 60_000;
+    throw e;
+  }
+}, { staleFor: 6 * 3600, global: true });
+
+/** main_files keeps the rows of files that left main and of a load in progress: only this load is main (lib/submitstore.ts). */
+const LIVE = "load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)";
+/** Of the paths of ?1 (JSON), those on main (lib/mainindex.ts main_files, by its primary key). */
+export const ON_MAIN_SQL = `SELECT path FROM main_files WHERE path IN (SELECT value FROM json_each(?1)) AND ${LIVE}`;
+/** ok: its check passed on its version now, or the merger already took that version (tools/pending_states.py passed_checks). */
+type DeskItem = { pr?: number; ok?: boolean };
+async function readRecheck(): Promise<Recheck> {
+  // (outside the cached part: getPrList keeps its own copies)
+  return cachedJSON<Recheck>("work-recheck:v1", 600, async () => {
+    const kv = pendingKv();
+    const [list, files, desk] = await Promise.all([getPrList(), readRound(), kv && readSnapshot<DeskItem, "items", { at: string; items: DeskItem[] }>(kv, PENDING_KEY, "items")]);
+    if (!list || !desk) throw new Error("no list");
+    const paths = [...new Set(list.prs.filter((p) => !p.st).map(pathOf))], onMain = new Set<string>();
+    for (let i = 0; i < paths.length; i += 5000) for (const r of (await db().prepare(ON_MAIN_SQL).bind(JSON.stringify(paths.slice(i, i + 5000))).all<{ path: string }>()).results) onMain.add(r.path);
+    return recheckOf(list, files, new Set(desk.items.flatMap((r) => (r.ok && r.pr ? [r.pr] : []))), onMain);
+  }, { staleFor: 1800, global: true });
+}
+
+/** One person's: ?1 paths to find on main, ?2 paths to find waiting in the site's queue, ?3 the handle, ?4 how recent the copy of main must be to say that a path is not there. */
+export const FACTS_SQL = `SELECT 'm' AS k, path, NULL AS seq, NULL AS at, NULL AS own FROM main_files WHERE path IN (SELECT value FROM json_each(?1)) AND ${LIVE}
+UNION ALL SELECT 'r', r.path, r.seq, r.received_at, r.handle = ?3 COLLATE NOCASE FROM sub_receipts r CROSS JOIN sub_queue q ON q.seq = r.seq
+  WHERE r.path IN (SELECT value FROM json_each(?2)) AND q.state IN ('queued', 'claimed')
+UNION ALL SELECT 's', '', NULL, NULL, NULL FROM main_sync WHERE k = 1 AND pending IS NULL AND commit_sha <> '' AND observed_at > ?4`;
+type FactRow = { k: string; path: string; seq: number | null; at: string | null; own: number | null };
+export function factsFrom(rows: FactRow[]): Facts {
+  return {
+    onMain: rows.filter((r) => r.k === "m").map((r) => r.path), sure: rows.some((r) => r.k === "s"),
+    receipts: rows.filter((r) => r.k === "r").map((r) => ({ path: r.path, seq: r.seq!, at: r.at ?? "", own: !!r.own })).sort((a, b) => a.seq - b.seq),
+  };
+}
+async function readFacts(handle: string, account: string): Promise<Facts> {
+  const list = await getPrList(), low = handle.toLowerCase();
+  const { main, site } = factPaths(list?.prs.filter((p) => p.by.toLowerCase() === low) ?? []);
+  if (!main.length) return { onMain: [], sure: false, receipts: [] };
+  return ownFor("facts", account, `${handle} ${list!.at}`, async () => factsFrom((await db().prepare(FACTS_SQL)
+    .bind(JSON.stringify(main), JSON.stringify(site), handle, new Date(Date.now() - 30 * 60_000).toISOString()).all<FactRow>()).results));
+}
 
 // getSolved is the shared list behind every profile page; its ranks per day are computed once for everyone.
 const readRanks = () => cachedJSON<RankHistory>("work-ranks:v1", 6 * 3600, async () => rankHistory(await getSolved(), Date.now()), { staleFor: 24 * 3600, global: true });
@@ -280,6 +343,8 @@ export type Work = {
   mine: Part<SiteMine>;
   line: Part<SiteLine>;
   hours: Part<SiteHour[]>;
+  recheck: Part<Recheck>;
+  facts: Part<Facts>;
   ranks: Part<RankHistory>;
   tokens: Part<TokenRow[]>;
   desk: Part<DeskSide>;
@@ -306,13 +371,15 @@ export async function readWork(handle: string, account: string): Promise<Work> {
     }
     return { value: r.value, complete: r.ok };
   });
-  const [profile, board, list, mine, line, hours, tokens, desk, bio] = await Promise.all([
+  const [profile, board, list, mine, line, hours, recheck, facts, tokens, desk, bio] = await Promise.all([
     profileP,
     boardP,
     part("list", async () => { const l = await getPrList(); if (!l) throw new Error("no list"); return l; }),
     part("mine", () => ownFor("mine", account, handle, () => readMine(handle))),
     part("line", readLine),
     part("hours", readHours),
+    part("recheck", readRecheck),
+    part("facts", () => readFacts(handle, account)),
     part("tokens", () => publicTokensReady(handle)),
     part("desk", async () => { const names = await namesP; return ownFor("desk", account, names.join(" "), () => readDesk(names)); }),
     part("bio", async () => { const names = await namesP; return ownFor("bio", account, names.join(" "), () => readBio(names)); }),
@@ -324,7 +391,7 @@ export async function readWork(handle: string, account: string): Promise<Work> {
     return { items: r.items, ledger: r.ledgerAvailable };
   });
   const ranks = await ranksP;
-  return { handle, at: Date.now(), profile, board, subs, list, mine, line, hours, ranks, tokens, desk, bio };
+  return { handle, at: Date.now(), profile, board, subs, list, mine, line, hours, recheck, facts, ranks, tokens, desk, bio };
 }
 
 /** The table is created by the first report (lib/tokenusage.ts): none yet is an empty list, not a missing part. */

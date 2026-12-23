@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SUBMIT_ENABLED } from "@/lib/flags";
 import { shortTitle } from "@/lib/seocore";
-import { DOMAIN_LABEL, REF_RE, type Domain } from "@/lib/proposals-core";
+import { DOMAIN_LABEL, REF_RE } from "@/lib/proposals-core";
 import { approvedProposal, proposalsDb } from "@/lib/proposals";
 
 // Approval publishes at once, and "Back to waiting" unpublishes at once: read on each request (not page-cached).
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ ref: string }> };
-const color = (d: Domain) => (d === "physics" ? "#7a3e9d" : "var(--accent)");
 
 async function load(params: Props["params"]) {
   if (!SUBMIT_ENABLED) return null;
@@ -31,7 +30,7 @@ export default async function ProposedProblem({ params }: Props) {
   return (
     <main className="wrap" style={{ paddingTop: 48, paddingBottom: 64, maxWidth: 860 }}>
       <div className="pp-meta">
-        <b style={{ color: color(p.domain), letterSpacing: "0.08em", textTransform: "uppercase" }}>{DOMAIN_LABEL[p.domain]} · Proposed</b>
+        <b style={{ color: "var(--accent)", letterSpacing: "0.08em", textTransform: "uppercase" }}>{DOMAIN_LABEL[p.domain]} · Proposed</b>
         <span style={{ fontFamily: "var(--mono)" }}>{p.ref}</span>
         {p.area && <span>{p.area}</span>}
       </div>
