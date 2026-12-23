@@ -164,6 +164,10 @@ seed checkout -q -b ghost main; echo ghost > "$fixture/seed/proofs/ghost.lean"; 
 ghost=$(seed rev-parse ghost); $G fetch -q --depth 1 "file://$fixture/seed" ghost
 confirmed=([3.17.1]="$ghost"); REQS=(3.17.1); known_commits || die "known_commits failed (ghost)"
 tip=$($G commit-tree "$($G rev-parse "$ghost^{tree}")" -p "$MAIN" -p "$ghost" -m bad)
-! timeout 60 $G "${push_known[@]}" -c push.negotiate=true push -q origin "$tip:refs/heads/main" 2> "$fixture/ghost.log" || die "a pack with missing objects landed"
+rc=0
+timeout 60 $G "${push_known[@]}" -c push.negotiate=true push -q origin "$tip:refs/heads/main" 2> "$fixture/ghost.log" || rc=$?
+[[ $rc == 1 ]] || die "expected a rejected push, got exit $rc"
+# The server must have tried to read this missing parent. A local or HTTP failure can also leave main unchanged.
+grep -qF "$ghost" "$fixture/python.log" || die "the server did not report the missing head"
 [[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$main" ]] || die "main moved on a wrong answer"
 echo "test_git_merge_negotiate: ok (${took}s, $sent bytes for 5 merges)"

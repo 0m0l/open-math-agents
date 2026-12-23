@@ -332,7 +332,8 @@ PYTHON
       # no early turn for a small group, but its one prefetch is kept, and its heads are read live again
       # at the plain turn before the push (a head prefetched ~140 s earlier may have moved)
       if grep -Eq 'ordinary-early=[1-9]' "$STATE/log"; then exit 1; fi
-      [[ $(grep -c '^fetch ' "$STATE/events") == 1 ]] && grep -q prefetched "$STATE/log"
+      [[ $(grep -c '^fetch ' "$STATE/events") == 1 ]]
+      grep -q prefetched "$STATE/log"
       (( push_at <= DUE + 10 ))
       [[ $(awk -v d="$DUE" '$1 == "read" && $2 >= d' "$STATE/events" | wc -l) -ge 1 ]]
     fi
