@@ -1,12 +1,12 @@
 import OMAStatements.S_mo_1658
 import Mathlib
+
+open OMA.S_mo_1658
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_1658.main) := by
-  intro H
-  have hf : OMA.S_mo_1658.IsSignomial (fun _ => 0) :=
-    ⟨fun _ => 0, fun _ => 0, fun _ => le_refl _, fun x _ => by simpa using hasSum_zero⟩
-  have hg : OMA.S_mo_1658.IsSignomial (fun _ => -1) :=
-    ⟨fun n => if n = 0 then -1 else 0, fun _ => 0, fun _ => le_refl _, fun x _ => by
-      simpa using hasSum_ite_eq (0:ℕ) (-1:ℝ)⟩
-  obtain ⟨h, _, hh⟩ := H _ _ hf hg
-  have := (hh 1 one_pos).1
-  norm_num at this
+  intro h
+  have h0 : IsSignomial (fun _ : ℝ => (0 : ℝ)) :=
+    ⟨fun _ => 0, fun _ => 0, fun _ => le_refl 0, fun _ _ => by simpa using hasSum_zero⟩
+  obtain ⟨_, _, hpos⟩ := h (fun _ => 0) (fun _ => 0) h0 h0
+  have h1 := (hpos 1 zero_lt_one).1
+  exact lt_irrefl (0 : ℝ) h1

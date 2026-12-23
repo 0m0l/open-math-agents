@@ -47,6 +47,18 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Push
 import Mathlib.Tactic.Ring
+open Algebra renaming trace → 𝓇,traceForm → 𝔄,traceForm_apply → 𝕌
+open Finset renaming mul_sum → 𝒲,prod_mul_distrib → 𝒶,sum_congr → 𝒻,card_univ → 𝓅,sum_pos_iff_of_nonneg → 𝓈,sum_mul → 𝓉,sum_const → 𝓐,induction_on → 𝓓,image_image → 𝓖,prod_const → 𝓚,card_erase_of_mem → 𝓛,prod_comm → 𝓜,sum_add_distrib → 𝓢,sum_eq_zero → 𝓫,sum_le_sum → 𝓬,not_nonempty_iff_eq_empty → 𝓭,mem_image → 𝓯,abs_prod → 𝓳,abs_sum_le_sum_abs → 𝓹,mem_of_mem_erase → 𝓺,prod_singleton → 𝓾,prod_le_prod → 𝔂,prod_insert → 𝔃,prod_congr → 𝔍,mem_filter → 𝔎,sum_comm → 𝔑,union_sdiff_of_subset → 𝕜,sum_pow_eq_sum_piAntidiag → 𝕝,sum_map → 𝕞,sum_const_zero → 𝕟,subset_univ → 𝕠,single_le_sum → 𝕡,prod_pow_eq_pow_sum → 𝕢,prod_one_add → 𝕣,prod_nonneg → 𝕤,prod_le_prod' → 𝕥,prod_filter → 𝕦,prod_div_distrib → 𝕧,prod_const_one → 𝕨,powerset_univ → 𝕩,one_lt_card → 𝕪,notMem_singleton → 𝕫,mul_prod_erase → 𝕬,mem_mul → 𝕭,mem_insert_of_mem → 𝕮,mem_erase → 𝕯,mem_compl → 𝕰,image_union → 𝕱,eq_univ_of_card → 𝕲,eq_empty_iff_forall_notMem → 𝕳,card_pos → 𝕴,card_le_two → 𝕵,card_le_one → 𝕶,card_insert_le → 𝕷,card_image_of_injective → 𝕸,card_image_of_injOn → 𝕹,card_image_le → 𝕺,card_image_iff → 𝕻,card_compl → 𝕼,add_sum_erase → 𝕽
+open Fintype renaming card → 𝒜,sum_prod_type → 𝒢,card_prod → 𝒥,card_pos → 𝒩,card_congr → 𝒪,card_fun → 𝒯,card_fin → 𝒸,card_ne_zero → 𝒾,card_le_of_injective → 𝒿,sum_equiv → 𝓀,card_subtype → 𝓁,card_le_of_surjective → 𝓆,card_option → 𝓊,prod_sum → 𝓎,card_coe → 𝓏,card_sigma → 𝓔,prod_prod_type → 𝓠,prod_equiv → 𝓩,card_eq_nat_card → 𝓸,ofFinite → 𝔊,sum_subtype_add_sum_subtype → 𝔲,sum_bool → 𝔳,prod_sigma → 𝔴,prod_bool → 𝔵,prod_add → 𝔶,one_lt_card → 𝔷,equivOfCardEq → 𝔸,card_units → 𝔹,card_sum → 𝔾,card_subtype_le → 𝕀,card_subtype_compl → 𝕁,card_pos_iff → 𝕂,card_pi → 𝕃,card_perm → 𝕄,card_finset → 𝕆,card_bool → 𝕊
+open Function renaming Injective → 𝒦,Surjective → 𝓑,Involutive → 𝓧,comp_def → 𝓪
+open Int renaming cast_one → 𝓋,cast_sum → 𝓗,cast_mul → 𝓘,cast_add → 𝓱,cast_natCast → 𝓶,castRingHom → 𝔘,cast_zero → 𝔢,cast_prod → 𝔣,cast_sub → 𝔫,cast_neg → 𝔬
+open List renaming range → 𝓂,sum_cons → 𝖆,range_succ → 𝖇,map_cons → 𝖈
+open Matrix renaming trace → 𝒞,mul_apply → 𝒱,mul_assoc → 𝓃,trace_mul_comm → 𝓣,blockDiagonal → 𝓦,submatrix_apply → 𝓻,trace_smul → 𝔈,diag_apply → 𝔉,one_apply → 𝔐,trace_blockDiagonal → 𝕍,smul_mul → 𝕎,smul_apply → 𝕏,pow_apply_nonneg → 𝕐,mul_smul → 𝕒,mul_one → 𝕓,mul_diagonal → 𝕔,map_pow → 𝕕,diagonal_mul → 𝕖,diagonal → 𝕗,cons_val_zero → 𝕘,cons_val_one → 𝕙,blockDiagonal_pow → 𝕚,blockDiagonal_apply → 𝕛
+open Nat renaming card → 𝒬,mul_le_mul_left → 𝒰,multinomial → 𝒳,card_le_card_of_injective → 𝒴,card_eq_fintype_card → 𝒵,pow_le_pow_right → 𝒹,cast_pow → 𝒽,cast_pos → 𝓌,cast_mul → 𝓍,reduceSub → 𝓒,cast_one → 𝓥,multinomial_spec → 𝓨,pos_of_ne_zero → 𝓮,cast_add → 𝓰,factorial_mul_ascFactorial → 𝓷,reduceMul → 𝓼,reduceAdd → 𝓽,exists_eq_add_of_le → 𝔁,zero_le → 𝔅,mul_le_mul_right → 𝔇,add_le_add_left → 𝔏,factorial_pos → 𝔓,cast_nonneg → 𝔖,castRingHom → 𝔗,add_le_add → 𝔚,mul_assoc → 𝔡,ne_of_gt → 𝔩,cast_sub → 𝔪
+open Rat renaming cast_natCast → 𝓵,cast_intCast → 𝔔,cast_ofNat → 𝔙,cast_prod → 𝔟,cast_sum → 𝔤,cast_sub → 𝔥,cast_mul → 𝔦,cast_inv → 𝔧,cast_div → 𝔨,castHom → 𝔭
+open Real renaming log → 𝒷,exp → 𝓙,one_sub_inv_le_log_of_pos → 𝓴,exp_sum → 𝓿,exp_add → 𝔀,exp_nat_mul → 𝔒,log_mul → 𝔛,exp_pos → 𝔜,exp_log → 𝔞,one_le_exp_iff → 𝖃,log_div → 𝖄,exp_sub → 𝖅
+open Set renaming toFinset_card → 𝓲
+
 
 /-! ## NegativeFifth -/
 section
@@ -68,10 +80,10 @@ def sign (pattern coordinate : ℕ) : ℤ :=
   if pattern.testBit coordinate then -1 else 1
 
 def sumSigns (s : ℕ) : ℤ :=
-  ((List.range 5).map (sign s)).sum
+  ((𝓂          5).map (sign s)).sum
 
 def cycleBias (s : ℕ) : ℤ :=
-  ((List.range 4).map (fun j => sign s j * sign s (j + 1))).sum -
+  ((𝓂          4).map (fun j => sign s j * sign s (j + 1))).sum -
   sign s 4 * sign s 0
 
 def markedSign (s : ℕ) (i : Six) : ℤ :=
@@ -79,7 +91,7 @@ def markedSign (s : ℕ) (i : Six) : ℤ :=
 
 def gramEntry (i j : Six) : ℤ :=
   (if i.val = 0 ∧ j.val = 0 then 640 * commonProduct else 0) +
-  ((List.range 32).map fun s =>
+  ((𝓂          32).map fun s =>
     (20 + 2 * cycleBias s + sumSigns s) *
     tiltDenominator * (commonProduct / (tiltDenominator + sumSigns s)) *
     markedSign s i * markedSign s j).sum
@@ -103,23 +115,23 @@ def otherFrequency (s : ℕ) : Block ℤ :=
     else gram i j * sign s (j.val - 1)
 
 def multiplicity (s : ℕ) : ℤ :=
-  if ((List.range 5).map (sign s)).prod = 1 then
+  if ((𝓂          5).map (sign s)).prod = 1 then
     size * (size - 1) / 16 + (if s = 0 then size - 1 else 0)
   else 0
 
 def traceFive (m : Block ℤ) : ℤ :=
   let square := tabulate (m * m)
   let fourth := tabulate (square * square)
-  Matrix.trace (fourth * m)
+  𝒞            (fourth * m)
 
-theorem traceFive_eq (m : Block ℤ) : traceFive m = Matrix.trace (m ^ 5) := by
+theorem traceFive_eq (m : Block ℤ) : traceFive m = 𝒞            (m ^ 5) := by
   simp only [traceFive, tabulate_eq]
   congr 1
   simp [pow_succ, mul_assoc]
 
 def totalNumerator : ℤ :=
   traceFive zeroFrequency +
-  ((List.range 32).map fun s =>
+  ((𝓂          32).map fun s =>
     if multiplicity s = 0 then 0 else multiplicity s * traceFive (otherFrequency s)).sum
 
 /-- The fifth trace of the normalized rational block model, with its
@@ -141,24 +153,24 @@ theorem modelMoment_lt_one : modelMoment < 1 := by
   simpa only [modelMoment, div_lt_one (pow_pos hd 5)] using h
 
 def normalized (m : Block ℤ) : Block ℚ :=
-  (blockDenominator : ℚ)⁻¹ • m.map (Int.castRingHom ℚ)
+  (blockDenominator : ℚ)⁻¹ • m.map (𝔘               ℚ)
 
 theorem trace_normalized (m : Block ℤ) :
-    Matrix.trace (normalized m ^ 5) = (traceFive m : ℚ) / (blockDenominator : ℚ)^5 := by
-  rw [normalized, smul_pow, Matrix.trace_smul, ← Matrix.map_pow, traceFive_eq,
-    ← AddMonoidHom.map_trace (Int.castRingHom ℚ)]
+    𝒞            (normalized m ^ 5) = (traceFive m : ℚ) / (blockDenominator : ℚ)^5 := by
+  rw [normalized, smul_pow, 𝔈                , ← 𝕕             , traceFive_eq,
+    ← AddMonoidHom.map_trace (𝔘               ℚ)]
   simp [div_eq_mul_inv, mul_comm]
 
 private theorem trace_sum (patterns : List ℕ) :
     (patterns.map (fun s => (multiplicity s : ℚ) *
-      Matrix.trace (normalized (otherFrequency s) ^ 5))).sum =
+      𝒞            (normalized (otherFrequency s) ^ 5))).sum =
     (((patterns.map fun s => if multiplicity s = 0 then (0 : ℤ) else
         multiplicity s * traceFive (otherFrequency s)).sum : ℤ) : ℚ) /
         (blockDenominator : ℚ)^5 := by
   induction patterns with
   | nil => simp
   | cons s tl ih =>
-    simp only [List.map_cons, List.sum_cons]
+    simp only [𝖈            , 𝖆            ]
     rw [ih, trace_normalized]
     by_cases h : multiplicity s = 0
     · simp [h]
@@ -166,17 +178,17 @@ private theorem trace_sum (patterns : List ℕ) :
 
 /-- Exact strict inequality for the weighted sum of rational matrix traces. -/
 theorem block_traces_lt_one :
-    Matrix.trace (normalized zeroFrequency ^ 5) +
-      ((List.range 32).map fun s => (multiplicity s : ℚ) *
-        Matrix.trace (normalized (otherFrequency s) ^ 5)).sum < 1 := by
+    𝒞            (normalized zeroFrequency ^ 5) +
+      ((𝓂          32).map fun s => (multiplicity s : ℚ) *
+        𝒞            (normalized (otherFrequency s) ^ 5)).sum < 1 := by
   rw [trace_sum, trace_normalized, ← add_div]
-  simpa only [modelMoment, totalNumerator, Int.cast_add] using modelMoment_lt_one
+  simpa only [modelMoment, totalNumerator, 𝓱           ] using modelMoment_lt_one
 
 /-- In the mixture there is one inactive marker of mass one half.
 The combined active state z has mass (20 + 2 C(z) + Σz)/1280. -/
 def tiltedGram (i j : Six) : ℚ :=
   (if i.val = 0 ∧ j.val = 0 then 1/2 else 0) +
-  ((List.range 32).map fun s =>
+  ((𝓂          32).map fun s =>
     ((20 + 2 * cycleBias s + sumSigns s : ℤ) : ℚ) / 1280 *
     (markedSign s i : ℚ) * (markedSign s j : ℚ) /
     (1 + (sumSigns s : ℚ) / (40^3 * (size : ℚ)))).sum
@@ -209,7 +221,7 @@ theorem principal_normalized : normalized zeroFrequency = principalBlock := by
     exact congrFun (congrFun (tabulate_eq _) i) j
   rw [he, ← gram_scaled, factors]
   by_cases hj : j.val = 0
-  · simp only [hj, ↓reduceIte, Int.cast_mul, mul_one]
+  · simp only [hj, ↓reduceIte, 𝓘           , mul_one]
     have ht : frequencyScale * ((1600 : ℤ) * size : ℤ) = (1 : ℚ) := by decide +kernel
     calc
       _ = ((gram i j : ℚ) / (gramDenominator : ℚ)) *
@@ -236,9 +248,9 @@ theorem signed_normalized (s : ℕ) : normalized (otherFrequency s) = signedBloc
 
 /-- Strict deficit of the explicit rational Gram model in its original units. -/
 theorem negative_fifth :
-    Matrix.trace (principalBlock ^ 5) +
-      ((List.range 32).map fun s => (multiplicity s : ℚ) *
-        Matrix.trace (signedBlock s ^ 5)).sum < 1 := by
+    𝒞            (principalBlock ^ 5) +
+      ((𝓂          32).map fun s => (multiplicity s : ℚ) *
+        𝒞            (signedBlock s ^ 5)).sum < 1 := by
   simpa only [principal_normalized, signed_normalized] using block_traces_lt_one
 
 set_option maxRecDepth 100000 in
@@ -247,13 +259,13 @@ theorem explicit_margin : modelMoment < 1 - 8 / (10 : ℚ)^38 := by
   decide +kernel
 
 theorem negative_fifth_with_margin :
-    Matrix.trace (principalBlock ^ 5) +
-      ((List.range 32).map fun s => (multiplicity s : ℚ) *
-        Matrix.trace (signedBlock s ^ 5)).sum < 1 - 8 / (10 : ℚ)^38 := by
+    𝒞            (principalBlock ^ 5) +
+      ((𝓂          32).map fun s => (multiplicity s : ℚ) *
+        𝒞            (signedBlock s ^ 5)).sum < 1 - 8 / (10 : ℚ)^38 := by
   rw [← principal_normalized]
   simp_rw [← signed_normalized]
   rw [trace_sum, trace_normalized, ← add_div]
-  simpa only [modelMoment, totalNumerator, Int.cast_add] using explicit_margin
+  simpa only [modelMoment, totalNumerator, 𝓱           ] using explicit_margin
 
 end Mo510001.NegativeModel
 
@@ -277,10 +289,10 @@ include hχ
 Both sides include the row and column tag shifts. -/
 theorem chirp_sum (c : F) (hc : c ≠ 0) (x y u v : F) :
     (∑ i : F, ∑ j : F, χ (c * (x-i) * (y-j)) * χ (u*i+v*j)) =
-      Fintype.card F * χ (u*x + v*y - u*v/c) := by
+      𝒜            F * χ (u*x + v*y - u*v/c) := by
   have inner (i : F) :
       (∑ j : F, χ (c*(x-i)*(y-j)) * χ (u*i+v*j)) =
-      χ (c*(x-i)*y + u*i) * (if i = x-v/c then (Fintype.card F : ℚ) else 0) := by
+      χ (c*(x-i)*y + u*i) * (if i = x-v/c then (𝒜            F : ℚ) else 0) := by
     calc
       _ = ∑ j : F, χ (c*(x-i)*y+u*i) * χ (j*(v-c*(x-i))) := by
         apply sum_congr rfl
@@ -314,16 +326,16 @@ def basisMatrix (χ : AddChar F ℚ) (s : ℤ) : Matrix (F × F) (F × F) ℚ :=
 
 theorem hadamard_inverse (s : ℤ) (hs : s = 1 ∨ s = -1) :
     basisMatrix χ s * basisMatrix χ (-s) =
-      (Fintype.card F : ℚ)^2 • (1 : Matrix (F × F) (F × F) ℚ) := by
+      (𝒜            F : ℚ)^2 • (1 : Matrix (F × F) (F × F) ℚ) := by
   ext ⟨x,y⟩ ⟨u,v⟩
-  simp only [Matrix.mul_apply, basisMatrix, Matrix.smul_apply, smul_eq_mul,
-    Fintype.sum_prod_type, Int.cast_neg, Matrix.one_apply]
+  simp only [𝒱               , basisMatrix, 𝕏                , smul_eq_mul,
+    𝒢                    , 𝔬           , 𝔐               ]
   have expand (j k : F) :
       χ ((s:F)*(x*j+y*k)) * χ (-(s:F)*(j*u+k*v)) =
       χ (j*((s:F)*(x-u))) * χ (k*((s:F)*(y-v))) := by
     rw [← χ.map_add_eq_mul, ← χ.map_add_eq_mul]
     congr 1; ring
-  simp_rw [expand, ← Finset.mul_sum, ← Finset.sum_mul]
+  simp_rw [expand, ← 𝒲             , ← 𝓉             ]
   rw [χ.sum_mulShift _ hχ, χ.sum_mulShift _ hχ]
   have hsn : (s:F) ≠ 0 := by rcases hs with rfl|rfl <;> simp
   by_cases hxu : x=u <;> by_cases hyv : y=v <;>
@@ -333,19 +345,19 @@ omit χ hχ in
 /-- A nonzero field tag pairs bijectively with all possible products. -/
 theorem tag_product_fibers (f : F → ℚ) :
     (∑ u : F, ∑ v : F, f (u*v)) =
-        ((Fintype.card F : ℚ)-1)*(∑ w : F, f w) + Fintype.card F * f 0 := by
+        ((𝒜            F : ℚ)-1)*(∑ w : F, f w) + 𝒜            F * f 0 := by
   classical
   have per (u : F) : (∑ v : F, f (u*v)) =
-      if u = 0 then Fintype.card F * f 0 else ∑ w, f w := by
+      if u = 0 then 𝒜            F * f 0 else ∑ w, f w := by
     split_ifs with h
     · simp [h]
-    · exact Fintype.sum_equiv (Equiv.mulLeft₀ u h) _ _ (fun _ => rfl)
+    · exact 𝓀                 (Equiv.mulLeft₀ u h) _ _ (fun _ => rfl)
   simp_rw [per]
-  have hsum (u : F) : (if u = 0 then (Fintype.card F : ℚ) * f 0 else ∑ w, f w) =
-      (∑ w, f w) + (if u = 0 then Fintype.card F * f 0 - ∑ w, f w else 0) := by
+  have hsum (u : F) : (if u = 0 then (𝒜            F : ℚ) * f 0 else ∑ w, f w) =
+      (∑ w, f w) + (if u = 0 then 𝒜            F * f 0 - ∑ w, f w else 0) := by
     split <;> simp
   simp_rw [hsum]
-  rw [Finset.sum_add_distrib]
+  rw [𝓢                     ]
   simp [nsmul_eq_mul]
   ring
 
@@ -366,7 +378,7 @@ def sector (G : Matrix I I ℚ) (e : I → J → ℚ) (w : J) : Matrix I I ℚ :
 theorem liftTag_mul (H K : Matrix J J ℚ) :
     liftTag (I:=I) H * liftTag K = liftTag (H*K) := by
   ext ⟨a,x⟩ ⟨b,y⟩
-  simp only [Matrix.mul_apply, liftTag, Fintype.sum_prod_type]
+  simp only [𝒱               , liftTag, 𝒢                    ]
   rw [sum_eq_single a]
   · by_cases h : a = b <;> simp [h]
   · intro a' _ hne
@@ -375,22 +387,22 @@ theorem liftTag_mul (H K : Matrix J J ℚ) :
 
 theorem liftTag_one : liftTag (I:=I) (1 : Matrix J J ℚ) = 1 := by
   ext ⟨a,x⟩ ⟨b,y⟩
-  simp [liftTag, Matrix.one_apply, Prod.mk.injEq, ite_and]
+  simp [liftTag, 𝔐               , Prod.mk.injEq, ite_and]
 
 theorem intertwine (G : Matrix I I ℚ) (K : I → Matrix J J ℚ) (H : Matrix J J ℚ)
     (e : I → J → ℚ)
     (h : ∀ a x v, (K a * H) x v = H x v * e a v) :
-    tagged G K * liftTag H = liftTag H * Matrix.blockDiagonal (sector G e) := by
+    tagged G K * liftTag H = liftTag H * 𝓦                    (sector G e) := by
   ext ⟨a,x⟩ ⟨b,v⟩
-  simp only [Matrix.mul_apply, tagged, liftTag, Matrix.blockDiagonal_apply, sector,
-    Fintype.sum_prod_type]
+  simp only [𝒱               , tagged, liftTag, 𝕛                         , sector,
+    𝒢                    ]
   calc
     _ = ∑ z : J, G a b * K b x z * H z v := by
       rw [sum_eq_single b]
       · simp
       · intro i _ hi; simp [hi]
       · simp
-    _ = G a b * ((K b * H) x v) := by simp [Matrix.mul_apply,mul_assoc, Finset.mul_sum]
+    _ = G a b * ((K b * H) x v) := by simp [𝒱               ,mul_assoc, 𝒲             ]
     _ = _ := by
       rw [h, sum_eq_single a]
       · simp [mul_ite, mul_left_comm]
@@ -400,8 +412,8 @@ theorem intertwine (G : Matrix I I ℚ) (K : I → Matrix J J ℚ) (H : Matrix J
 theorem trace_tagged_pow (G : Matrix I I ℚ) (K : I → Matrix J J ℚ) (H R : Matrix J J ℚ)
     (e : I → J → ℚ) (hHr : H*R=1) (hrH : R*H=1)
     (h : ∀ a x v, (K a * H) x v = H x v * e a v) (p : ℕ) :
-    Matrix.trace ((tagged G K)^p) = ∑ w, Matrix.trace ((sector G e w)^p) := by
-  let D := Matrix.blockDiagonal (sector G e)
+    𝒞            ((tagged G K)^p) = ∑ w, 𝒞            ((sector G e w)^p) := by
+  let D := 𝓦                    (sector G e)
   let X := tagged G K
   let S := liftTag (I:=I) H
   let U := liftTag (I:=I) R
@@ -413,11 +425,11 @@ theorem trace_tagged_pow (G : Matrix I I ℚ) (K : I → Matrix J J ℚ) (H R : 
     | zero => simp
     | succ n ih => rw [pow_succ, mul_assoc, hc, ← mul_assoc, ih, mul_assoc, ← pow_succ]
   calc
-    _ = Matrix.trace (X^p * (S*U)) := by rw [hsu,mul_one]
-    _ = Matrix.trace (S * (D^p * U)) := by rw [←mul_assoc,hc',mul_assoc]
-    _ = Matrix.trace (D^p) := by rw [Matrix.trace_mul_comm, mul_assoc,hus,mul_one]
-    _ = _ := by rw [show D^p = Matrix.blockDiagonal ((sector G e)^p) from
-                    (Matrix.blockDiagonal_pow _ _).symm, Matrix.trace_blockDiagonal]; rfl
+    _ = 𝒞            (X^p * (S*U)) := by rw [hsu,mul_one]
+    _ = 𝒞            (S * (D^p * U)) := by rw [←mul_assoc,hc',mul_assoc]
+    _ = 𝒞            (D^p) := by rw [𝓣                    , mul_assoc,hus,mul_one]
+    _ = _ := by rw [show D^p = 𝓦                    ((sector G e)^p) from
+                    (𝕚                        _ _).symm, 𝕍                         ]; rfl
 
 end Transfer
 
@@ -427,33 +439,33 @@ variable (χ : AddChar F ℚ)
 
 def shiftKernel (scale : ℚ) (c : Option F) : Matrix (F × F) (F × F) ℚ :=
   fun t z => match c with
-    | none => (Fintype.card F : ℚ)⁻¹ ^ 2
-    | some k => ((Fintype.card F : ℚ)⁻¹ ^ 2 * scale) *
+    | none => (𝒜            F : ℚ)⁻¹ ^ 2
+    | some k => ((𝒜            F : ℚ)⁻¹ ^ 2 * scale) *
         χ (k * (t.1-z.1) * (t.2-z.2))
 
 def multiplier (scale : ℚ) (c : Option F) (w : F × F) : ℚ :=
   match c with
   | none => if w = (0,0) then 1 else 0
-  | some k => scale / (Fintype.card F : ℚ) * χ (-w.1*w.2/k)
+  | some k => scale / (𝒜            F : ℚ) * χ (-w.1*w.2/k)
 
 theorem shift_eigen (hχ : χ.IsPrimitive) (scale : ℚ) (c : Option F)
     (hc : ∀ k, c = some k → k ≠ 0) (t w : F × F) :
     (shiftKernel χ scale c * basisMatrix χ 1) t w =
       basisMatrix χ 1 t w * multiplier χ scale c w := by
   rcases t with ⟨x,y⟩; rcases w with ⟨u,v⟩
-  have hn : (Fintype.card F : ℚ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have hn : (𝒜            F : ℚ) ≠ 0 := by exact_mod_cast 𝒾                   
   cases c with
   | none =>
-    simp only [Matrix.mul_apply, shiftKernel, basisMatrix, multiplier, Int.cast_one,
-      one_mul, Fintype.sum_prod_type, χ.map_add_eq_mul]
-    simp_rw [←mul_assoc, ← Finset.mul_sum]
-    rw [← Finset.sum_mul, ← Finset.mul_sum, χ.sum_mulShift u hχ, χ.sum_mulShift v hχ]
+    simp only [𝒱               , shiftKernel, basisMatrix, multiplier, 𝓋           ,
+      one_mul, 𝒢                    , χ.map_add_eq_mul]
+    simp_rw [←mul_assoc, ← 𝒲             ]
+    rw [← 𝓉             , ← 𝒲             , χ.sum_mulShift u hχ, χ.sum_mulShift v hχ]
     by_cases hu : u=0 <;> by_cases hv : v=0 <;>
       simp [hu,hv,hn,Prod.mk.injEq,pow_two]
   | some k =>
-    simp only [Matrix.mul_apply, shiftKernel, basisMatrix, multiplier, Int.cast_one,
-      one_mul, Fintype.sum_prod_type, mul_assoc]
-    simp_rw [← Finset.mul_sum]
+    simp only [𝒱               , shiftKernel, basisMatrix, multiplier, 𝓋           ,
+      one_mul, 𝒢                    , mul_assoc]
+    simp_rw [← 𝒲             ]
     have key := chirp_sum χ hχ k (hc k rfl) x y u v
     have reord (i j : F) : u*i+v*j = i*u+j*v := by ring
     simp only [mul_assoc, reord] at key
@@ -464,22 +476,22 @@ theorem shift_eigen (hχ : χ.IsPrimitive) (scale : ℚ) (c : Option F)
 
 theorem field_trace (hχ : χ.IsPrimitive) (G : Matrix I I ℚ) (scale : ℚ) (c : I → Option F)
     (hc : ∀ a k, c a = some k → k ≠ 0) (p : ℕ) :
-    Matrix.trace ((tagged G (fun a => shiftKernel χ scale (c a)))^p) =
-      ∑ w, Matrix.trace ((sector G (fun a => multiplier χ scale (c a)) w)^p) := by
-  let n : ℚ := Fintype.card F
-  have hn : n ≠ 0 := by dsimp [n]; exact_mod_cast (Fintype.card_ne_zero (α:=F))
+    𝒞            ((tagged G (fun a => shiftKernel χ scale (c a)))^p) =
+      ∑ w, 𝒞            ((sector G (fun a => multiplier χ scale (c a)) w)^p) := by
+  let n : ℚ := 𝒜            F
+  have hn : n ≠ 0 := by dsimp [n]; exact_mod_cast (𝒾                    (α:=F))
   let H := basisMatrix χ 1
   let R := (n^2)⁻¹ • basisMatrix χ (-1)
   have hr : H*R=1 := by
     rw [show H*R = (n^2)⁻¹ • (basisMatrix χ 1 * basisMatrix χ (-(1:ℤ))) from
-        Matrix.mul_smul .., hadamard_inverse χ hχ 1 (Or.inl rfl)]
+        𝕒               .., hadamard_inverse χ hχ 1 (Or.inl rfl)]
     change (n^2)⁻¹ • (n^2 • (1: Matrix _ _ ℚ)) = _
     rw [smul_smul,inv_mul_cancel₀ (pow_ne_zero _ hn),one_smul]
   have hl : R*H=1 := by
     have t := hadamard_inverse χ hχ (-1) (Or.inr rfl)
     simp only [neg_neg] at t
     rw [show R*H = (n^2)⁻¹ • (basisMatrix χ (-1) * basisMatrix χ 1) from
-        Matrix.smul_mul .., t]
+        𝕎               .., t]
     change (n^2)⁻¹ • (n^2 • (1: Matrix _ _ ℚ)) = _
     rw [smul_smul,inv_mul_cancel₀ (pow_ne_zero _ hn),one_smul]
   exact trace_tagged_pow G _ H R _ hr hl (fun a => shift_eigen χ hχ scale (c a) (hc a)) p
@@ -488,7 +500,7 @@ theorem field_trace (hχ : χ.IsPrimitive) (G : Matrix I I ℚ) (scale : ℚ) (c
 corresponding rows does not change the trace of any positive power. -/
 theorem trace_left_mask {J : Type*} [Fintype J] [DecidableEq J]
     (M P : Matrix J J ℚ) (h : M*P=M) (n : ℕ) :
-    Matrix.trace ((P*M)^(n+1)) = Matrix.trace (M^(n+1)) := by
+    𝒞            ((P*M)^(n+1)) = 𝒞            (M^(n+1)) := by
   have hp (k : ℕ) : M^(k+1)*P=M^(k+1) := by
     rw [pow_succ,mul_assoc,h]
   have pm (k : ℕ) : (P*M)^(k+1) = P*M^(k+1) := by
@@ -497,7 +509,7 @@ theorem trace_left_mask {J : Type*} [Fintype J] [DecidableEq J]
     | succ k ih =>
       rw [pow_succ _ (k+1),ih,←mul_assoc (P*_),mul_assoc P _ P,hp,
         mul_assoc,←pow_succ]
-  rw [pm,Matrix.trace_mul_comm,hp]
+  rw [pm,𝓣                    ,hp]
 
 end FieldTransfer
 end Mo510001.TagTransfer
@@ -510,11 +522,11 @@ namespace Mo510001.TagSectors
 open Finset Matrix
 abbrev K := ZMod 2
 abbrev F := GaloisField 2 16
-noncomputable instance fieldFintype : Fintype F := Fintype.ofFinite _
+noncomputable instance fieldFintype : Fintype F := 𝔊                _
 noncomputable instance fieldDecEq : DecidableEq F := Classical.decEq _
 
-theorem field_card : Fintype.card F = 65536 := by
-  rw [Fintype.card_eq_nat_card, GaloisField.card 2 16 (by decide)]
+theorem field_card : 𝒜            F = 65536 := by
+  rw [𝓸                       , GaloisField.card 2 16 (by decide)]
   decide
 
 abbrev Coords := Fin 4 ⊕ Fin 12
@@ -524,25 +536,25 @@ noncomputable def basis : Module.Basis Coords K F :=
     (finSumFinEquiv (m:=4) (n:=12)).symm
 
 noncomputable def dualBasis : Module.Basis Coords K F :=
-  (Algebra.traceForm K F).dualBasis (traceForm_nondegenerate K F) basis
+  (𝔄                 K F).dualBasis (traceForm_nondegenerate K F) basis
 
 noncomputable def coordinates : F ≃ (Fin 4 → K) × (Fin 12 → K) :=
   dualBasis.equivFun.toEquiv.trans (Equiv.sumArrowEquivProdArrow _ _ _)
 
 theorem first_coordinate (w : F) (i : Fin 4) :
-    (coordinates w).1 i = Algebra.trace K F (basis (Sum.inl i) * w) := by
+    (coordinates w).1 i = 𝓇             K F (basis (Sum.inl i) * w) := by
   change dualBasis.equivFun w (Sum.inl i) = _
   rw [Module.Basis.equivFun_apply]
-  change ((Algebra.traceForm K F).dualBasis _ basis).repr w _ = _
-  rw [LinearMap.BilinForm.dualBasis_repr_apply, Algebra.traceForm_apply, mul_comm]
+  change ((𝔄                 K F).dualBasis _ basis).repr w _ = _
+  rw [LinearMap.BilinForm.dualBasis_repr_apply, 𝕌                      , mul_comm]
 
 def bitSign (u : K) : ℚ := if u = 0 then 1 else -1
 
 theorem bitSign_add : ∀ a b : K, bitSign (a+b) = bitSign a * bitSign b := by decide +kernel
 
 noncomputable def traceSign : AddChar F ℚ :=
-  AddChar.mk (fun w => bitSign (Algebra.trace K F w)) (by simp [bitSign])
-    (fun x y => by simpa using bitSign_add (Algebra.trace K F x) (Algebra.trace K F y))
+  AddChar.mk (fun w => bitSign (𝓇             K F w)) (by simp [bitSign])
+    (fun x y => by simpa using bitSign_add (𝓇             K F x) (𝓇             K F y))
 
 theorem traceSign_primitive : traceSign.IsPrimitive := by
   apply AddChar.IsPrimitive.of_ne_one
@@ -550,7 +562,7 @@ theorem traceSign_primitive : traceSign.IsPrimitive := by
   let w := coordinates.symm (fun _ => 1, fun _ => 0)
   have hw : (coordinates w).1 0 = 1 := by simp [w]
   have hz : traceSign (basis (Sum.inl 0) * w) = -1 := by
-    change bitSign (Algebra.trace K F _) = -1
+    change bitSign (𝓇             K F _) = -1
     rw [← first_coordinate, hw]; decide
   rw [h,AddChar.one_apply] at hz
   norm_num at hz
@@ -560,8 +572,8 @@ theorem tag_fibers (f : (Fin 4 → K) → ℚ) :
     (∑ w : F, f ((coordinates w).1)) = 4096 * ∑ b : Fin 4 → K, f b := by
   calc
     _ = ∑ p : (Fin 4 → K) × (Fin 12 → K), f p.1 :=
-      Fintype.sum_equiv coordinates _ _ (fun _ => rfl)
-    _ = _ := by simp [Fintype.sum_prod_type, nsmul_eq_mul, ← Finset.mul_sum,
+      𝓀                 coordinates _ _ (fun _ => rfl)
+    _ = _ := by simp [𝒢                    , nsmul_eq_mul, ← 𝒲             ,
                         ZMod.card]
 
 end Mo510001.TagSectors
@@ -586,10 +598,10 @@ theorem inverse_twist (i : Fin 5) (w : F) :
     traceSign (inverseCoefficient i * w) = signature (coordinates w).1 i := by
   unfold inverseCoefficient signature
   split
-  · change bitSign (Algebra.trace K F _) = _
+  · change bitSign (𝓇             K F _) = _
     rw [← first_coordinate]
-  · change bitSign (Algebra.trace K F ((∑ j : Fin 4, basis (Sum.inl j))*w)) = _
-    rw [Finset.sum_mul, map_sum]
+  · change bitSign (𝓇             K F ((∑ j : Fin 4, basis (Sum.inl j))*w)) = _
+    rw [𝓉             , map_sum]
     simp_rw [← first_coordinate]
 
 theorem coeff_ne (i : Fin 5) : inverseCoefficient i ≠ 0 := by
@@ -614,12 +626,12 @@ theorem code_sign : ∀ (b : Fin 4 → K) (i : Fin 5),
 theorem code_lt : ∀ b : Fin 4 → K, bitCode b < 32 := by decide +kernel
 
 private theorem sum_range_list (n : ℕ) (f : ℕ → ℚ) :
-    (∑ s : Fin n, f s.val) = ((List.range n).map f).sum := by
+    (∑ s : Fin n, f s.val) = ((𝓂          n).map f).sum := by
   induction n with
   | zero => simp
-  | succ n ih => simp [Fin.sum_univ_castSucc,List.range_succ,ih]
+  | succ n ih => simp [Fin.sum_univ_castSucc,𝖇              ,ih]
 
-def evenSign (s : ℕ) : Bool := ((List.range 5).map (sign s)).prod == 1
+def evenSign (s : ℕ) : Bool := ((𝓂          5).map (sign s)).prod == 1
 
 theorem code_sum (f : ℕ → ℚ) :
     (∑ b, f (bitCode b)) =
@@ -628,7 +640,7 @@ theorem code_sum (f : ℕ → ℚ) :
       ∑ s : Fin 32, if s=⟨bitCode b,code_lt b⟩ then f s.val else 0 := by simp
   calc
     _ = ∑ b, ∑ s : Fin 32, if s=⟨bitCode b,code_lt b⟩ then f s.val else 0 :=
-      Finset.sum_congr rfl (fun b _ => one b)
+      𝒻                rfl (fun b _ => one b)
     _ = ∑ s : Fin 32, (∑ b : Fin 4 → K,
           if s=⟨bitCode b,code_lt b⟩ then (1:ℚ) else 0) * f s.val := by
       rw [sum_comm]
@@ -652,7 +664,7 @@ frequency once. Its value at zero product has an extra N occurrences. -/
 theorem product_fibers (f : ℕ → ℚ) :
     (∑ uv : F × F, f (pattern (uv.1 * uv.2))) =
     ∑ s : Fin 32, ((multiplicity s.val : ℚ) + (if s.val=0 then 1 else 0)) * f s.val := by
-  rw [Fintype.sum_prod_type, tag_product_fibers (fun w => f (pattern w)),
+  rw [𝒢                    , tag_product_fibers (fun w => f (pattern w)),
     pattern_zero, field_card]
   have tf := tag_fibers (fun b => f (bitCode b))
   change (∑ w : F, f (pattern w)) = 4096 * ∑ b, f (bitCode b) at tf
@@ -661,12 +673,12 @@ theorem product_fibers (f : ℕ → ℚ) :
       (if evenSign s.val then 65535 * 4096 else 0) + (if s.val=0 then 65536 else 0) := by
     decide +kernel
   simp_rw [count,add_mul,ite_mul,zero_mul]
-  rw [Finset.sum_add_distrib]
+  rw [𝓢                     ]
   have last : (∑ s : Fin 32, if s.val=0 then (65536:ℚ)*f s.val else 0) = 65536*f 0 := by
     simp [show ∀ s : Fin 32, s.val = 0 ↔ s = 0 from fun s => @Fin.val_inj 32 s 0]
   rw [last]
-  norm_num [mul_assoc, Finset.mul_sum, mul_ite]
-  apply Finset.sum_congr rfl
+  norm_num [mul_assoc, 𝒲             , mul_ite]
+  apply 𝒻                rfl
   intro s _
   split <;> ring
 
@@ -690,16 +702,16 @@ def rawSigned (s : ℕ) : Block ℚ :=
   fun i j => if j.val = 0 then 0 else
     tiltedGram i j * (sign s (j.val-1) : ℚ) * frequencyScale
 
-private def mask : Block ℚ := Matrix.diagonal (fun i => if i.val=0 then 0 else 1)
+private def mask : Block ℚ := 𝕗               (fun i => if i.val=0 then 0 else 1)
 
 theorem rawSigned_trace (s : ℕ) :
-    Matrix.trace (rawSigned s ^ 5) = Matrix.trace (signedBlock s ^ 5) := by
+    𝒞            (rawSigned s ^ 5) = 𝒞            (signedBlock s ^ 5) := by
   have hm : rawSigned s * mask = rawSigned s := by
-    ext i j; by_cases hj : j.val=0 <;> simp [mask,Matrix.mul_diagonal,rawSigned,hj]
+    ext i j; by_cases hj : j.val=0 <;> simp [mask,𝕔                  ,rawSigned,hj]
     intro hz; subst j; exact (hj rfl).elim
   have hp : mask * rawSigned s = signedBlock s := by
     ext i j
-    simp only [mask,Matrix.diagonal_mul,rawSigned,signedBlock]
+    simp only [mask,𝕖                  ,rawSigned,signedBlock]
     by_cases hi : i.val=0 <;> by_cases hj : j.val=0 <;> simp [hi,hj]
   simpa only [hp] using (trace_left_mask (rawSigned s) mask hm 4).symm
 
@@ -710,7 +722,7 @@ private theorem tagEntry (j : Six) (h : j.val ≠ 0) (w : F × F) :
   have e : -w.1*w.2/(inverseCoefficient i)⁻¹ =
       inverseCoefficient i * (w.1*w.2) := by rw [CharTwo.neg_eq]; simp [div_eq_mul_inv,mul_comm]
   simp only [coefficient, dif_neg h, multiplier]
-  change (1 / 1600 / (Fintype.card F : ℚ)) * traceSign (-w.1*w.2/(inverseCoefficient i)⁻¹) =
+  change (1 / 1600 / (𝒜            F : ℚ)) * traceSign (-w.1*w.2/(inverseCoefficient i)⁻¹) =
       (sign (pattern (w.1*w.2)) i.val : ℚ) * frequencyScale
   rw [e,inverse_twist,← code_sign,field_card]
   unfold pattern frequencyScale size
@@ -733,12 +745,12 @@ theorem other_sector (w : F×F) (hw : w ≠ (0,0)) :
 
 /-- The full transfer on six labels and two independent GF(2^16) tags
 has the strict rational deficit certified by the five-sign blocks. -/
-theorem tagged_negative : Matrix.trace (kernel ^ 5) < 1 - 8/(10:ℚ)^38 := by
-  have hf : Matrix.trace (kernel^5) = ∑ w : F×F, Matrix.trace (fieldSector w ^ 5) :=
+theorem tagged_negative : 𝒞            (kernel ^ 5) < 1 - 8/(10:ℚ)^38 := by
+  have hf : 𝒞            (kernel^5) = ∑ w : F×F, 𝒞            (fieldSector w ^ 5) :=
     field_trace traceSign traceSign_primitive tiltedGram (1/1600) coefficient coefficient_ne 5
-  let f := fun s => Matrix.trace (signedBlock s ^ 5)
-  let p := Matrix.trace (principalBlock ^ 5)
-  have hp (w : F×F) : Matrix.trace (fieldSector w ^ 5) =
+  let f := fun s => 𝒞            (signedBlock s ^ 5)
+  let p := 𝒞            (principalBlock ^ 5)
+  have hp (w : F×F) : 𝒞            (fieldSector w ^ 5) =
       f (pattern (w.1*w.2)) + if w=(0,0) then p-f 0 else 0 := by
     by_cases hw : w=(0,0)
     · subst w; simp [principal_sector,pattern_zero,p]
@@ -752,7 +764,7 @@ theorem tagged_negative : Matrix.trace (kernel ^ 5) < 1 - 8/(10:ℚ)^38 := by
   simp only [sum_ite_eq',mem_univ,if_true]
   rw [sum_range_list 32 (fun s => (multiplicity s : ℚ) * f s)]
   have hc := negative_fifth_with_margin
-  change p + ((List.range 32).map (fun s => (multiplicity s : ℚ)*f s)).sum < _ at hc
+  change p + ((𝓂          32).map (fun s => (multiplicity s : ℚ)*f s)).sum < _ at hc
   linarith
 
 end Mo510001.TagModel
@@ -823,8 +835,8 @@ private theorem expand (z z' u v : State) (x y : Tag) :
     (∏ r : Six, (1+value r z*value r z'*value r u*value r v*twist r x y)) =
     ∑ A : Label, (productValue A z * productValue A z' * productTwist A x y) *
                     productValue A u * productValue A v := by
-  rw [Finset.prod_one_add]
-  simp only [Finset.powerset_univ,prod_mul_distrib,productValue,productTwist]
+  rw [𝕣                  ]
+  simp only [𝕩                   ,prod_mul_distrib,productValue,productTwist]
   apply sum_congr rfl
   intro A _
   ring
@@ -859,7 +871,7 @@ theorem private_expansion (z z' : State) (x y : Tag) :
   simp [mul_ite,g,mul_assoc]
 
 theorem twist_kernel (a : Six) (x y : Tag) :
-    (Fintype.card F : ℚ)⁻¹ ^ 2 *
+    (𝒜            F : ℚ)⁻¹ ^ 2 *
       (productTwist (label a) x y * retainedMean a ^ 2) =
     shiftKernel traceSign (1/1600) (coefficient a) x y := by
   by_cases ha : a.val=0
@@ -869,7 +881,7 @@ theorem twist_kernel (a : Six) (x y : Tag) :
     ring
 
 noncomputable def normalizedSquare (z z' : State) (x y : Tag) : ℚ :=
-  (Fintype.card F : ℚ)⁻¹ ^ 2 * privateAverage z z' x y
+  (𝒜            F : ℚ)⁻¹ ^ 2 * privateAverage z z' x y
 
 theorem square_transfer (z z' : State) (x y : Tag) :
     normalizedSquare z z' x y = ∑ a : Six, productValue (label a) z *
@@ -889,7 +901,7 @@ private theorem kernel_rows (a : Six) (x : Tag) :
     (if a.val=0 then 1 else frequencyScale) := by
   have h := shift_eigen traceSign traceSign_primitive (1/1600) (coefficient a)
     (coefficient_ne a) x (0,0)
-  simp only [Matrix.mul_apply,basisMatrix,Int.cast_one,one_mul,mul_zero,add_zero,
+  simp only [𝒱               ,basisMatrix,𝓋           ,one_mul,mul_zero,add_zero,
     AddChar.map_zero_eq_one,mul_one] at h
   rw [h]
   by_cases ha : a.val=0
@@ -932,9 +944,9 @@ noncomputable def labelToState : Matrix (Six × Tag) (State × Tag) ℚ :=
 
 theorem expand_transfer : stateToLabel * labelToState = idealTransfer := by
   ext ⟨z,x⟩ ⟨z',y⟩
-  rw [Matrix.mul_apply,Fintype.sum_prod_type]
+  rw [𝒱               ,𝒢                    ]
   simp only [stateToLabel,labelToState,idealTransfer,
-    square_transfer,Finset.sum_mul, mul_ite,mul_zero]
+    square_transfer,𝓉             , mul_ite,mul_zero]
   apply sum_congr rfl
   intro a _
   simp
@@ -942,10 +954,10 @@ theorem expand_transfer : stateToLabel * labelToState = idealTransfer := by
 
 theorem compress_transfer : labelToState * stateToLabel = TagModel.kernel := by
   ext ⟨a,x⟩ ⟨b,y⟩
-  rw [Matrix.mul_apply,Fintype.sum_prod_type]
+  rw [𝒱               ,𝒢                    ]
   simp only [stateToLabel,labelToState,TagModel.kernel,tagged,ite_mul, zero_mul]
-  rw [←tilted_gram,Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [←tilted_gram,𝓉             ]
+  apply 𝒻                rfl
   intro z _
   simp
   ring
@@ -954,17 +966,17 @@ theorem compress_transfer : labelToState * stateToLabel = TagModel.kernel := by
 the same positive moments, including their multiplicities. -/
 theorem rectangular_cycle {A B : Type*} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
     (U : Matrix A B ℚ) (V : Matrix B A ℚ) (n : ℕ) :
-    Matrix.trace ((U*V)^(n+1)) = Matrix.trace ((V*U)^(n+1)) := by
+    𝒞            ((U*V)^(n+1)) = 𝒞            ((V*U)^(n+1)) := by
   have move (k : ℕ) : (U*V)^k*U = U*(V*U)^k := by
     induction k with
     | zero => simp
-    | succ k ih => rw [pow_succ,Matrix.mul_assoc,Matrix.mul_assoc,←Matrix.mul_assoc ((U*V)^k),ih,Matrix.mul_assoc,←pow_succ]
-  rw [pow_succ,←Matrix.mul_assoc,move,Matrix.mul_assoc,Matrix.trace_mul_comm,
-    Matrix.mul_assoc,←pow_succ]
+    | succ k ih => rw [pow_succ,𝓃               ,𝓃               ,←𝓃                ((U*V)^k),ih,𝓃               ,←pow_succ]
+  rw [pow_succ,←𝓃               ,move,𝓃               ,𝓣                    ,
+    𝓃               ,←pow_succ]
 
-theorem ideal_negative : Matrix.trace (idealTransfer ^ 5) < 1 - 8/(10:ℚ)^38 := by
+theorem ideal_negative : 𝒞            (idealTransfer ^ 5) < 1 - 8/(10:ℚ)^38 := by
   rw [←expand_transfer]
-  change Matrix.trace ((stateToLabel*labelToState)^(4+1)) < _
+  change 𝒞            ((stateToLabel*labelToState)^(4+1)) < _
   rw [rectangular_cycle,compress_transfer]
   exact TagModel.tagged_negative
 
@@ -981,7 +993,7 @@ open Finset
 theorem product_bound {I : Type*} (s : Finset I) (a : I → ℚ)
     (ha : ∀ i, |a i| ≤ 2) : |∏ i ∈ s, a i| ≤ 2 ^ s.card := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓓                   with
   | empty => simp
   | @insert i s hi ih =>
     rw [prod_insert hi, card_insert_of_notMem hi,abs_mul,pow_succ']
@@ -992,7 +1004,7 @@ theorem product_difference {I : Type*} (s : Finset I) (a b : I → ℚ) (e : ℚ
     (h : ∀ i, |a i - b i| ≤ e) :
     |(∏ i ∈ s, a i) - ∏ i ∈ s, b i| ≤ s.card * (2:ℚ)^s.card * e := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓓                   with
   | empty => simp
   | @insert i s hi ih =>
     rw [prod_insert hi, prod_insert hi,card_insert_of_notMem hi]
@@ -1005,7 +1017,7 @@ theorem product_difference {I : Type*} (s : Finset I) (a b : I → ℚ) (e : ℚ
     calc
       _ ≤ |a i| *|A-B| + |a i-b i| *|B| := by rw [t, ←abs_mul, ←abs_mul]; exact abs_add_le .. 
       _ ≤ 2*((s.card:ℚ)*2^s.card*e) + e*2^s.card := add_le_add hh₁ hh₂
-      _ ≤ _ := by rw [Nat.cast_add, Nat.cast_one,pow_succ]; nlinarith [show 0 ≤ (2:ℚ)^s.card*e by positivity]
+      _ ≤ _ := by rw [𝓰           , 𝓥           ,pow_succ]; nlinarith [show 0 ≤ (2:ℚ)^s.card*e by positivity]
 
 theorem inverse_stability (a b e : ℚ) (he : e ≤ 1/4) (hb : 3/4 ≤ b) (h : |a-b| ≤ e) :
     |a⁻¹| ≤ 2 ∧ |b⁻¹| ≤ 2 ∧ |a⁻¹-b⁻¹| ≤ 4*e := by
@@ -1057,7 +1069,7 @@ theorem five_rung_error {Q : Type*} [Fintype Q]
       _ = _ := by ring
   rw [← sum_sub_distrib]
   calc
-    _ ≤ ∑ x, |p x*(A x*∏ j,(a x j)⁻¹) - p x*(I x*∏ j,(b x j)⁻¹)| := Finset.abs_sum_le_sum_abs ..
+    _ ≤ ∑ x, |p x*(A x*∏ j,(a x j)⁻¹) - p x*(I x*∏ j,(b x j)⁻¹)| := 𝓹                         ..
     _ ≤ ∑ x, p x*((32+640*2^30)*e) := by
       apply sum_le_sum
       intro x _
@@ -1088,14 +1100,14 @@ theorem sum_five {X : Type*} [Fintype X] (f : (Fin 5 → X) → ℚ) :
     (∑ a, f a) = ∑ a, ∑ b, ∑ c, ∑ d, ∑ e, f ![a,b,c,d,e] := by
   calc
     _ = ∑ t : X × X × X × X × X, f ((fiveEquiv X).symm t) :=
-      Fintype.sum_equiv (fiveEquiv X) _ _ (by simp)
-    _ = _ := by simp only [Fintype.sum_prod_type]; rfl
+      𝓀                 (fiveEquiv X) _ _ (by simp)
+    _ = _ := by simp only [𝒢                    ]; rfl
 
 theorem trace_five_cycle {X : Type*} [Fintype X] [DecidableEq X] (M : Matrix X X ℚ) :
-    Matrix.trace (M^5) = ∑ x : Fin 5 → X, ∏ i, M (x i) (x (next i)) := by
+    𝒞            (M^5) = ∑ x : Fin 5 → X, ∏ i, M (x i) (x (next i)) := by
   rw [sum_five]
   simp only [show (5:ℕ)=4+1 from rfl,show (4:ℕ)=3+1 from rfl,show (3:ℕ)=2+1 from rfl,
-    show (2:ℕ)=1+1 from rfl,pow_succ',pow_zero,Matrix.mul_one,trace,diag_apply,mul_apply,mul_sum]
+    show (2:ℕ)=1+1 from rfl,pow_succ',pow_zero,𝕓             ,trace,diag_apply,mul_apply,mul_sum]
   apply sum_congr rfl; intro a _
   apply sum_congr rfl; intro b _
   apply sum_congr rfl; intro c _
@@ -1111,7 +1123,7 @@ theorem trace_five_cycle {X : Type*} [Fintype X] [DecidableEq X] (M : Matrix X X
 abbrev Draw := (Fin 5 → State × Tag) × (Fin 5 → State × State)
 
 noncomputable def mass (d : Draw) : ℚ :=
-  ∏ j, (Fintype.card F : ℚ)⁻¹ ^ 2 *
+  ∏ j, (𝒜            F : ℚ)⁻¹ ^ 2 *
     probability (d.1 (next j)).1 * probability (d.2 j).1 * probability (d.2 j).2
 
 noncomputable def ideal (d : Draw) : ℚ :=
@@ -1122,26 +1134,26 @@ def rung (d : Draw) (j : Fin 5) : State := (d.1 (next j)).1
 
 set_option maxRecDepth 10000 in
 theorem actual_ideal_density : (∑ d : Draw, mass d *
-    (ideal d * ∏ j, (alpha (rung d j))⁻¹)) = Matrix.trace (idealTransfer ^ 5) := by
-  rw [trace_five_cycle,Fintype.sum_prod_type]
+    (ideal d * ∏ j, (alpha (rung d j))⁻¹)) = 𝒞            (idealTransfer ^ 5) := by
+  rw [trace_five_cycle,𝒢                    ]
   apply sum_congr rfl; intro x _
   have per (j : Fin 5) : idealTransfer (x j) (x (next j)) =
       ∑ p : State × State,
-         ((Fintype.card F : ℚ)⁻¹ ^ 2 * probability (x (next j)).1 * probability p.1 *
+         ((𝒜            F : ℚ)⁻¹ ^ 2 * probability (x (next j)).1 * probability p.1 *
           probability p.2) *
          ((∏ r : Six, (1 + value r (x j).1 * value r (x (next j)).1 *
              value r p.1 * value r p.2 * twist r (x j).2 (x (next j)).2)) *
            (alpha (x (next j)).1)⁻¹) := by
-    conv_rhs => rw [Fintype.sum_prod_type]
+    conv_rhs => rw [𝒢                    ]
     rw [idealTransfer,normalizedSquare,privateAverage]
-    simp only [Finset.mul_sum,Finset.sum_mul]
+    simp only [𝒲             ,𝓉             ]
     apply sum_congr rfl; intro u _
     apply sum_congr rfl; intro v _
     ring
   simp_rw [per]
-  rw [Fintype.prod_sum]
+  rw [𝓎               ]
   apply sum_congr rfl; intro z _
-  simp only [mass,ideal,rung,Finset.prod_mul_distrib]
+  simp only [mass,ideal,rung,𝒶                      ]
 
 theorem value_bound : ∀ z : State, ∀ r : Six, |value r z| ≤ 1 := by decide +kernel
 
@@ -1150,7 +1162,7 @@ theorem twist_bound (r : Six) (x y : Tag) : |twist r x y| ≤ 1 := by
   cases coefficient r with
   | none => norm_num
   | some c =>
-    change |bitSign (Algebra.trace K F _)| ≤ 1
+    change |bitSign (𝓇             K F _)| ≤ 1
     unfold bitSign; split <;> norm_num
 
 theorem ideal_bound (d : Draw) : |ideal d| ≤ 2^30 := by
@@ -1167,41 +1179,41 @@ theorem ideal_bound (d : Draw) : |ideal d| ≤ 2^30 := by
       (fun r => (abs_add_le _ _).trans (by rw [abs_one]; linarith [hf j r]))
     norm_num at h; exact h
   change |∏ j : Fin 5, ∏ r : Six, (1+f j r)| ≤ _
-  rw [Finset.abs_prod]
+  rw [𝓳              ]
   calc
-    _ ≤ ∏ _j : Fin 5, (64:ℚ) := Finset.prod_le_prod (fun _ _ => abs_nonneg _) (fun j _ => hg j)
+    _ ≤ ∏ _j : Fin 5, (64:ℚ) := 𝔂                   (fun _ _ => abs_nonneg _) (fun j _ => hg j)
     _ = _ := by norm_num
 
 theorem mass_nonneg (d : Draw) : 0 ≤ mass d := by
-  apply Finset.prod_nonneg
+  apply 𝕤                 
   intro j _
   exact mul_nonneg (mul_nonneg (mul_nonneg (sq_nonneg _) (state_probability.1 _))
     (state_probability.1 _)) (state_probability.1 _)
 
 theorem mass_one : (∑ d : Draw, mass d) = 1 := by
-  let u := fun (z : State × Tag) => (Fintype.card F : ℚ)⁻¹ ^ 2 * probability z.1
+  let u := fun (z : State × Tag) => (𝒜            F : ℚ)⁻¹ ^ 2 * probability z.1
   let v := fun (p : State × State) => probability p.1 * probability p.2
   have hu : ∑ z, u z = 1 := by
-    rw [Fintype.sum_prod_type]
-    simp only [u,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Fintype.card_prod]
-    simp [← mul_assoc, ← Finset.mul_sum, state_probability.2,field_card]
+    rw [𝒢                    ]
+    simp only [u,𝓐               ,𝓅               ,nsmul_eq_mul,𝒥                ]
+    simp [← mul_assoc, ← 𝒲             , state_probability.2,field_card]
     norm_num
   have hv : ∑ z, v z = 1 := by
-    rw [Fintype.sum_prod_type]
-    simp [v, ←Finset.mul_sum,state_probability.2]
+    rw [𝒢                    ]
+    simp [v, ←𝒲             ,state_probability.2]
   have separate (d : Draw) : mass d = (∏ j, u (d.1 j)) * ∏ j, v (d.2 j) := by
     have p : ∏ j, u (d.1 (next j)) = ∏ j, u (d.1 j) :=
-      Fintype.prod_equiv (Equiv.addRight (1 : Fin 5)) _ _ (fun j => rfl)
-    rw [←p,←Finset.prod_mul_distrib]
-    apply Finset.prod_congr rfl
+      𝓩                  (Equiv.addRight (1 : Fin 5)) _ _ (fun j => rfl)
+    rw [←p,←𝒶                      ]
+    apply 𝔍                 rfl
     intro j _; simp only [u,v]; ring
   simp_rw [separate]
-  rw [Fintype.sum_prod_type]
-  simp_rw [← Finset.mul_sum]
+  rw [𝒢                    ]
+  simp_rw [← 𝒲             ]
   have pu : (∑ z : Fin 5 → State × Tag, ∏ j, u (z j)) = 1 := by
-    rw [← Fintype.prod_sum (fun (_ : Fin 5) z => u z)]; simp [hu]
+    rw [← 𝓎                (fun (_ : Fin 5) z => u z)]; simp [hu]
   have pv : (∑ z : Fin 5 → State × State, ∏ j, v (z j)) = 1 := by
-    rw [← Fintype.prod_sum (fun (_ : Fin 5) z => v z)]; simp [hv]
+    rw [← 𝓎                (fun (_ : Fin 5) z => v z)]; simp [hv]
   simp [pu,pv]
 
 /-- Any finite kernel whose fully state- and tag-conditioned ladder counts and
@@ -1250,7 +1262,7 @@ and all three remaining states of the rectangle independently. -/
 abbrev CornerDraw := Tag × (Tag × (State × (State × State)))
 
 noncomputable def cornerMass (q : CornerDraw) : ℚ :=
-  (Fintype.card F : ℚ)⁻¹ ^ 2 * ((Fintype.card F : ℚ)⁻¹ ^ 2 *
+  (𝒜            F : ℚ)⁻¹ ^ 2 * ((𝒜            F : ℚ)⁻¹ ^ 2 *
     (probability q.2.2.1 * (probability q.2.2.2.1 * probability q.2.2.2.2)))
 
 noncomputable def rectangle (z : State) (q : CornerDraw) : ℚ :=
@@ -1265,22 +1277,22 @@ private theorem corner_sum (f : CornerDraw → ℚ) :
     ∑ q, f q = ∑ x : Tag, ∑ y : Tag, ∑ z : State, ∑ u : State, ∑ v : State,
       f (x,y,z,u,v) := by
   -- Only split the four outer products; Tag and State are themselves products.
-  rw [Fintype.sum_prod_type]
+  rw [𝒢                    ]
   apply sum_congr rfl; intro x _
-  rw [Fintype.sum_prod_type]
+  rw [𝒢                    ]
   apply sum_congr rfl; intro y _
-  rw [Fintype.sum_prod_type]
+  rw [𝒢                    ]
   apply sum_congr rfl; intro z _
-  rw [Fintype.sum_prod_type]
+  rw [𝒢                    ]
 
 private theorem tag_average_const (c : ℚ) :
-    (∑ _x : Tag, (Fintype.card F : ℚ)⁻¹ ^ 2 * c) = c := by
-  simp [Finset.sum_const,nsmul_eq_mul,Fintype.card_prod,field_card]; ring
+    (∑ _x : Tag, (𝒜            F : ℚ)⁻¹ ^ 2 * c) = c := by
+  simp [𝓐               ,nsmul_eq_mul,𝒥                ,field_card]; ring
 
 theorem cornerMass_one : (∑ q : CornerDraw, cornerMass q) = 1 := by
   rw [corner_sum]
   simp only [cornerMass,←mul_sum,state_probability.2,mul_one]
-  simp [Finset.sum_const,nsmul_eq_mul,Fintype.card_prod,field_card]
+  simp [𝓐               ,nsmul_eq_mul,𝒥                ,field_card]
   norm_num
 
 noncomputable def coarse (V : State → CornerDraw → ℚ) (z : State) : ℚ :=
@@ -1291,10 +1303,10 @@ theorem ideal_coarse (z : State) : coarse rectangle z = alpha z := by
   have per (x : Tag) :
       (∑ y : Tag, ∑ a : State, ∑ u : State, ∑ v : State,
        cornerMass (x,y,a,u,v) * rectangle z (x,y,a,u,v)) =
-      (Fintype.card F : ℚ)⁻¹ ^ 2 * rootedSquare z x := by
+      (𝒜            F : ℚ)⁻¹ ^ 2 * rootedSquare z x := by
     unfold rootedSquare normalizedSquare privateAverage
-    simp only [Finset.mul_sum]
-    repeat' (apply Finset.sum_congr rfl; intro _ _)
+    simp only [𝒲             ]
+    repeat' (apply 𝒻                rfl; intro _ _)
     simp only [cornerMass,rectangle]
     ring
   simp_rw [per,rooted_normalizer]
@@ -1305,7 +1317,7 @@ theorem coarse_error (V : State → CornerDraw → ℚ) (e : ℚ)
     |coarse V z - alpha z| ≤ e := by
   rw [← ideal_coarse z,coarse,coarse,←sum_sub_distrib]
   calc
-    _ ≤ ∑ q, |cornerMass q * V z q - cornerMass q * rectangle z q| := Finset.abs_sum_le_sum_abs ..
+    _ ≤ ∑ q, |cornerMass q * V z q - cornerMass q * rectangle z q| := 𝓹                         ..
     _ ≤ ∑ q, cornerMass q * e := by
       apply sum_le_sum; intro q _
       rw [←mul_sub,abs_mul,abs_of_nonneg (cornerMass_nonneg q)]
@@ -1336,7 +1348,7 @@ noncomputable def square (r : Six) (z : State) (q : CornerDraw) : ℚ :=
 noncomputable def ladder (r : Six) (d : Draw) : ℚ :=
   ∏ j, parity r (d.1 j).1 (d.1 (next j)).1 (d.2 j).1 (d.2 j).2 (d.1 j).2 (d.1 (next j)).2
 
-theorem ideal_factorizes (d : Draw) : (∏ r, ladder r d) = ideal d := Finset.prod_comm
+theorem ideal_factorizes (d : Draw) : (∏ r, ladder r d) = ideal d := 𝓜               
 
 theorem rectangle_factorizes (z : State) (q : CornerDraw) :
     (∏ r, square r z q) = rectangle z q := rfl
@@ -1367,7 +1379,7 @@ theorem six_bound (a b : Six → ℚ) (hb : ∀ r, |b r| ≤ 32)
     (fun r => by dsimp [A]; rw [abs_div]; norm_num; linarith [ha r])
     (fun r => by dsimp [B]; rw [abs_div]; norm_num; linarith [hb r])
     (fun r => by dsimp [A,B]; rw [←sub_div,abs_div]; norm_num; linarith [h r])
-  simp only [A,B,Finset.prod_div_distrib,Finset.prod_const,Finset.card_univ,Fintype.card_fin] at hd
+  simp only [A,B,𝕧                      ,𝓚                ,𝓅               ,𝒸               ] at hd
   rw [←sub_div,abs_div] at hd
   norm_num at hd ⊢
   linarith
@@ -1397,22 +1409,22 @@ namespace Mo510001.UniformFinite
 open Finset
 
 noncomputable def avg {A : Type*} [Fintype A] (f : A → ℚ) : ℚ :=
-  (Fintype.card A : ℚ)⁻¹ * ∑ x, f x
+  (𝒜            A : ℚ)⁻¹ * ∑ x, f x
 
 theorem congr {A : Type*} [Fintype A] {f g : A → ℚ} (h : ∀ x, f x=g x) : avg f=avg g := by
-  simp only [avg]; congr 1; exact Finset.sum_congr rfl (fun i _ => h i)
+  simp only [avg]; congr 1; exact 𝒻                rfl (fun i _ => h i)
 
 theorem equiv {A B : Type*} [Fintype A] [Fintype B] (e : A ≃ B) (f : B → ℚ) :
     avg (fun x => f (e x)) = avg f := by
-  simp only [avg, Fintype.card_congr e]
-  congr 1; exact Fintype.sum_equiv e _ _ (by simp)
+  simp only [avg, 𝒪                  e]
+  congr 1; exact 𝓀                 e _ _ (by simp)
 
 theorem prod {A B : Type*} [Fintype A] [Fintype B] (f : A × B → ℚ) :
     avg f = avg (fun a => avg (fun b => f (a,b))) := by
-  simp [avg,Fintype.card_prod,Fintype.sum_prod_type,← Finset.mul_sum,mul_comm,mul_left_comm,mul_assoc]
+  simp [avg,𝒥                ,𝒢                    ,← 𝒲             ,mul_comm,mul_left_comm,mul_assoc]
 
 theorem const {A : Type*} [Fintype A] [Nonempty A] (v : ℚ) : avg (fun _ : A => v) = v := by
-  simp [avg, nsmul_eq_mul, ←mul_assoc, Fintype.card_ne_zero]
+  simp [avg, nsmul_eq_mul, ←mul_assoc, 𝒾                   ]
 
 theorem mul_left {A : Type*} [Fintype A] (v : ℚ) (f : A → ℚ) :
     avg (fun x => v*f x) = v*avg f := by simp [avg, ←mul_sum]; ring
@@ -1422,17 +1434,17 @@ theorem mul_right {A : Type*} [Fintype A] (f : A → ℚ) (v : ℚ) :
 
 theorem sum {A I : Type*} [Fintype A] [Fintype I] (f : A → I → ℚ) :
     avg (fun x => ∑ i, f x i) = ∑ i, avg (fun x => f x i) := by
-  simp only [avg,←mul_sum,Finset.sum_comm (f := f)]
+  simp only [avg,←mul_sum,𝔑               (f := f)]
 
 theorem independent {I A : Type*} [Fintype I] [DecidableEq I] [Fintype A] (f : I → A → ℚ) :
     avg (fun x : I → A => ∏ i, f i (x i)) = ∏ i, avg (f i) := by
   classical
-  simp only [avg,←Fintype.prod_sum,Finset.prod_mul_distrib,Finset.prod_const,
-    Finset.card_univ,Fintype.card_fun,Nat.cast_pow,inv_pow]
+  simp only [avg,←𝓎               ,𝒶                      ,𝓚                ,
+    𝓅               ,𝒯               ,𝒽           ,inv_pow]
 
 theorem exchange {A B : Type*} [Fintype A] [Fintype B] (f : A → B → ℚ) :
     avg (fun a => avg (f a)) = avg (fun b => avg (fun a => f a b)) := by
-  simp only [avg,←mul_sum,←mul_assoc,mul_comm (Fintype.card A : ℚ)⁻¹ (Fintype.card B : ℚ)⁻¹]
+  simp only [avg,←mul_sum,←mul_assoc,mul_comm (𝒜            A : ℚ)⁻¹ (𝒜            B : ℚ)⁻¹]
   rw [sum_comm]
 
 def piProd (I A B : Type*) : (I → A × B) ≃ (I → A) × (I → B) where
@@ -1505,7 +1517,7 @@ noncomputable def fixedLadder (r : Six) (d : Draw) (p : Fin 5 → T×T) : ℚ :=
 noncomputable def geomSquare (r : Six) (z : State) (q : CornerDraw) : ℚ := avg (fixedSquare L r z q)
 noncomputable def geomLadder (r : Six) (d : Draw) : ℚ := avg (fixedLadder L r d)
 noncomputable def normDen (z : State) : ℚ := coarse (fun z q => ∏ r, geomSquare L r z q) z
-noncomputable def rawDen (z : State) : ℚ := Fintype.card (E T) * normDen L z
+noncomputable def rawDen (z : State) : ℚ := 𝒜            (E T) * normDen L z
 noncomputable def U (e : E T) : ℚ := ∑ z, W L e z / rawDen L z
 noncomputable def kernel : Matrix (E T) (E T) ℚ := fun e f => U L e * total L (cross e f) * total L (cross f e)
 
@@ -1514,13 +1526,13 @@ theorem average_colored (hl : ∀ r z t, avg (L r z t) = 1) (z : State) :
   let f := fun p : Tag × (Six → T×T) => ∏ r, L r z p.1 (p.2 r)
   change avg (fun e => f (separateEdge e)) = 1
   rw [UniformFinite.equiv, UniformFinite.prod]
-  simp only [f,UniformFinite.independent,hl,Finset.prod_const_one,UniformFinite.const]
+  simp only [f,UniformFinite.independent,hl,𝕨                    ,UniformFinite.const]
 
 theorem raw_mass (hl : ∀ r z t, avg (L r z t)=1) (z : State) :
-    ∑ e, W L e z = (Fintype.card (E T):ℚ) * probability z := by
+    ∑ e, W L e z = (𝒜            (E T):ℚ) * probability z := by
   have hh := average_colored L hl z
   unfold avg at hh
-  rw [inv_mul_eq_iff_eq_mul₀ (by exact_mod_cast Fintype.card_ne_zero (α := E T)),mul_one] at hh
+  rw [inv_mul_eq_iff_eq_mul₀ (by exact_mod_cast 𝒾                    (α := E T)),mul_one] at hh
   simp only [W,←mul_sum,hh,mul_comm]
 
 abbrev stateTri := State × State × State
@@ -1537,7 +1549,7 @@ theorem geom_square_sum (z : State) (s : stateTri) :
   calc
     _ = avg (fun p => g (separateTwo p)) := by
       apply UniformFinite.congr; intro p
-      simp only [g, separateTwo, Equiv.coe_fn_mk, fixedSquare, colored,Finset.prod_mul_distrib]
+      simp only [g, separateTwo, Equiv.coe_fn_mk, fixedSquare, colored,𝒶                      ]
       rfl
     _ = avg g := UniformFinite.equiv _ _
     _ = _ := by rw [UniformFinite.prod]; apply UniformFinite.congr; intro t; exact UniformFinite.independent (fun r => fixedSquare L r z (t.1,t.2,s))
@@ -1550,13 +1562,13 @@ def cornerEquiv : CornerDraw ≃ stateTri × (Tag × Tag) where
 
 theorem coarse_reorder (f : State → CornerDraw → ℚ) (z : State) :
     coarse f z = ∑ s : stateTri, triWeight s * avg (fun t : Tag × Tag => f z (t.1,t.2,s)) := by
-  rw [coarse,Fintype.sum_equiv cornerEquiv _ (fun a => cornerMass (cornerEquiv.symm a) *
-    f z (cornerEquiv.symm a)) (by simp),Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl; intro s _
-  simp only [avg,Finset.mul_sum]
-  apply Finset.sum_congr rfl; intro t _
+  rw [coarse,𝓀                 cornerEquiv _ (fun a => cornerMass (cornerEquiv.symm a) *
+    f z (cornerEquiv.symm a)) (by simp),𝒢                    ]
+  apply 𝒻                rfl; intro s _
+  simp only [avg,𝒲             ]
+  apply 𝒻                rfl; intro t _
   change cornerMass (t.1,t.2,s) * f z (t.1,t.2,s) = _
-  simp only [cornerMass,triWeight,Fintype.card_prod,Nat.cast_mul,_root_.mul_inv_rev]
+  simp only [cornerMass,triWeight,𝒥                ,𝓍           ,_root_.mul_inv_rev]
   ring
 
 theorem normDen_square (z : State) :
@@ -1569,8 +1581,8 @@ theorem normDen_square (z : State) :
   apply UniformFinite.congr; intro p
   conv_rhs => rw [show colored L z p.1 * total L p.2 * total L (cross p.1 p.2) * total L (cross p.2 p.1) =
     colored L z p.1 * total L (cross p.2 p.1) * total L (cross p.1 p.2) * total L p.2 by ring]
-  rw [Fintype.sum_prod_type]
-  simp only [Fintype.sum_prod_type,total,W,triWeight,mul_sum,sum_mul]
+  rw [𝒢                    ]
+  simp only [𝒢                    ,total,W,triWeight,mul_sum,sum_mul]
   repeat' (apply sum_congr rfl; intro _ _)
   ring
 
@@ -1578,8 +1590,8 @@ theorem raw_balance (hl : ∀ r z t, avg (L r z t)=1) (z : State) :
     (∑ e, W L e z) * rawDen L z = ∑ e, W L e z * rawR L e := by
   rw [raw_mass L hl,rawDen,normDen_square, UniformFinite.prod]
   simp only [avg,rawR,W,mul_sum]
-  let n : ℚ := Fintype.card (E T)
-  have hn : n ≠ 0 := by dsimp [n]; exact_mod_cast Fintype.card_ne_zero (α := E T)
+  let n : ℚ := 𝒜            (E T)
+  have hn : n ≠ 0 := by dsimp [n]; exact_mod_cast 𝒾                    (α := E T)
   apply sum_congr rfl; intro e _
   apply sum_congr rfl; intro f _
   change (n * probability z) * (n * (n⁻¹ * (n⁻¹ * _))) = _
@@ -1615,15 +1627,15 @@ noncomputable def markWeight (s : Marks) : ℚ := ∏ j, triWeight (markEquiv s 
 
 theorem sum_draw (f : Draw → ℚ) : (∑ d, mass d * f d) =
     ∑ s : Marks, markWeight s * avg (fun t : Fin 5 → Tag => f (markedDraw s t)) := by
-  rw [Fintype.sum_equiv drawEquiv (fun d => mass d * f d) (fun p => mass (markedDraw p.1 p.2) * f (markedDraw p.1 p.2))
-    (fun d => rfl), Fintype.sum_prod_type]
+  rw [𝓀                 drawEquiv (fun d => mass d * f d) (fun p => mass (markedDraw p.1 p.2) * f (markedDraw p.1 p.2))
+    (fun d => rfl), 𝒢                    ]
   apply sum_congr rfl; intro s _
   simp only [avg,mul_sum]
   apply sum_congr rfl; intro t _
-  have h : mass (markedDraw s t) = markWeight s * (Fintype.card (Fin 5 → Tag):ℚ)⁻¹ := by
-    simp only [mass,markedDraw,markWeight,markEquiv,Equiv.coe_fn_mk,triWeight,Finset.prod_mul_distrib,
-      Finset.prod_const,Finset.card_univ,Fintype.card_fin,Fintype.card_fun,Fintype.card_prod,
-      Nat.cast_mul,Nat.cast_pow,_root_.mul_inv_rev,←inv_pow]
+  have h : mass (markedDraw s t) = markWeight s * (𝒜            (Fin 5 → Tag):ℚ)⁻¹ := by
+    simp only [mass,markedDraw,markWeight,markEquiv,Equiv.coe_fn_mk,triWeight,𝒶                      ,
+      𝓚                ,𝓅               ,𝒸               ,𝒯               ,𝒥                ,
+      𝓍           ,𝒽           ,_root_.mul_inv_rev,←inv_pow]
     ring
   rw [h]; ring
 
@@ -1639,11 +1651,11 @@ theorem geom_walk_sum (s : Marks) : avg (coloredWalk L s) =
   calc
     _ = avg (fun e => g (separateFive e)) := by
       apply UniformFinite.congr; intro e
-      simp only [coloredWalk,colored,g,markedDraw,separateFive,fixedLadder,Finset.prod_mul_distrib]
-      rw [Finset.prod_comm (f := fun i r => L r (s.1 (next i)) (tags (e (next i))) (geom (e (next i)) r))]
-      simp_rw [Finset.prod_comm (f := fun i r => L r (s.2 i).1 (tags (cross (e i) (e (next i))))
+      simp only [coloredWalk,colored,g,markedDraw,separateFive,fixedLadder,𝒶                      ]
+      rw [𝓜                (f := fun i r => L r (s.1 (next i)) (tags (e (next i))) (geom (e (next i)) r))]
+      simp_rw [𝓜                (f := fun i r => L r (s.2 i).1 (tags (cross (e i) (e (next i))))
         (geom (cross (e i) (e (next i))) r)),
-        Finset.prod_comm (f := fun i r => L r (s.2 i).2 (tags (cross (e (next i)) (e i)))
+        𝓜                (f := fun i r => L r (s.2 i).2 (tags (cross (e (next i)) (e i)))
         (geom (cross (e (next i)) (e i)) r))]
       rfl
     _ = avg g := UniformFinite.equiv _ _
@@ -1666,16 +1678,16 @@ theorem point_walk (e : Fin 5 → E T) :
     conv_rhs => rw [show normU L (e (next j)) * total L (cross (e j) (e (next j))) *
       total L (cross (e (next j)) (e j)) = total L (cross (e (next j)) (e j)) *
       total L (cross (e j) (e (next j))) * normU L (e (next j)) by ring]
-    simp only [Fintype.sum_prod_type,g,triWeight,normU,total,W,mul_sum,sum_mul,div_eq_mul_inv]
+    simp only [𝒢                    ,g,triWeight,normU,total,W,mul_sum,sum_mul,div_eq_mul_inv]
     repeat' (apply sum_congr rfl; intro _ _)
     ring
   calc
     _ = ∑ s, ∏ j, g j (markEquiv s j) := by
       apply sum_congr rfl; intro s _
-      simp only [g, markWeight,invWalk,coloredWalk,Finset.prod_mul_distrib]
+      simp only [g, markWeight,invWalk,coloredWalk,𝒶                      ]
       rfl
-    _ = ∑ p : Fin 5 → stateTri, ∏ j, g j (p j) := Fintype.sum_equiv markEquiv _ _ (fun _ => rfl)
-    _ = ∏ j, ∑ s, g j s := (Fintype.prod_sum g).symm
+    _ = ∑ p : Fin 5 → stateTri, ∏ j, g j (p j) := 𝓀                 markEquiv _ _ (fun _ => rfl)
+    _ = ∏ j, ∑ s, g j s := (𝓎                g).symm
     _ = _ := by simp_rw [per]
 
 theorem normalized_walk :
@@ -1689,24 +1701,24 @@ theorem normalized_walk :
   rw [←UniformFinite.sum]
   apply UniformFinite.congr; exact point_walk L
 
-theorem rawU (e : E T) : U L e = (Fintype.card (E T):ℚ)⁻¹ * normU L e := by
+theorem rawU (e : E T) : U L e = (𝒜            (E T):ℚ)⁻¹ * normU L e := by
   simp only [U,rawDen,normU,mul_sum,div_eq_mul_inv,_root_.mul_inv_rev]
   apply sum_congr rfl; intro z _; ring
 
-theorem kernel_trace : Matrix.trace ((kernel L)^5) =
+theorem kernel_trace : 𝒞            ((kernel L)^5) =
     ∑ d : Draw, mass d * ((∏ r, geomLadder L r d) * ∏ j, (normDen L (rung d j))⁻¹) := by
   rw [normalized_walk,trace_five_cycle]
-  simp only [avg,Fintype.card_fun,Fintype.card_fin,Nat.cast_pow,←inv_pow,mul_sum]
+  simp only [avg,𝒯               ,𝒸               ,𝒽           ,←inv_pow,mul_sum]
   apply sum_congr rfl; intro e _
   have shift : (∏ j, normU L (e j)) = ∏ j, normU L (e (next j)) :=
-    (Fintype.prod_equiv (Equiv.addRight (1:Fin 5)) _ _ (fun j => rfl)).symm
-  simp only [kernel,rawU,prod_mul_distrib,Finset.prod_const,Finset.card_univ,Fintype.card_fin,shift]
+    (𝓩                  (Equiv.addRight (1:Fin 5)) _ _ (fun j => rfl)).symm
+  simp only [kernel,rawU,prod_mul_distrib,𝓚                ,𝓅               ,𝒸               ,shift]
   ring
 
 theorem kernel_negative
     (hA : ∀ r d, |geomLadder L r d - CoordinateCounts.ladder r d| ≤ 1/10^62)
     (hR : ∀ r z q, |geomSquare L r z q - CoordinateCounts.square r z q| ≤ 1/10^62) :
-    Matrix.trace ((kernel L)^5) < 1 := by
+    𝒞            ((kernel L)^5) < 1 := by
   rw [kernel_trace]
   exact CoordinateCounts.from_layer_counts _ _ hA hR
 
@@ -1719,7 +1731,7 @@ theorem rawDen_positive
     intro r
     exact (CoordinateCounts.parity_bound r y q.2.2.1 q.2.2.2.1 q.2.2.2.2 q.1 q.2.1).trans (by norm_num)
   have ha := (abs_le.mp (coarse_error _ _ h z)).1
-  apply mul_pos (Nat.cast_pos.mpr Fintype.card_pos)
+  apply mul_pos (𝓌.mpr            𝒩               )
   change 0 < coarse _ z
   linarith [(alpha_range z).1]
 
@@ -1734,10 +1746,10 @@ theorem total_symmetric (hL : ∀ r z (t : Tag) (p : T×T), L r z t.swap p.swap 
 
 theorem total_pos (hl : ∀ r z t, avg (L r z t)=1)
     (hL : ∀ r z t p, 0 ≤ L r z t p) : ∃ e, 0 < total L e := by
-  have ht : (∑ e, total L e) = Fintype.card (E T) := by
-    simp only [total,Finset.sum_comm (f := W L),raw_mass L hl,←mul_sum,state_probability.2,mul_one]
-  have hp : 0 < ∑ e, total L e := ht ▸ Nat.cast_pos.mpr Fintype.card_pos
-  obtain ⟨e,_,he⟩ := (Finset.sum_pos_iff_of_nonneg (fun e _ => sum_nonneg
+  have ht : (∑ e, total L e) = 𝒜            (E T) := by
+    simp only [total,𝔑               (f := W L),raw_mass L hl,←mul_sum,state_probability.2,mul_one]
+  have hp : 0 < ∑ e, total L e := ht ▸ 𝓌.mpr            𝒩               
+  obtain ⟨e,_,he⟩ := (𝓈                            (fun e _ => sum_nonneg
     (fun z _ => W_nonneg L hL e z))).mp hp
   exact ⟨e,he⟩
 
@@ -1762,52 +1774,52 @@ theorem tensor_mul (I : Type*) [Fintype I] [DecidableEq I] {X : Type*} [Fintype 
     tensorKernel I (T*V) = tensorKernel I T * tensorKernel I V := by
   classical
   ext x y
-  simp only [tensorKernel, Matrix.mul_apply, ←prod_mul_distrib]
+  simp only [tensorKernel, 𝒱               , ←prod_mul_distrib]
   exact (product_sum fun i j => T (x i) j * V j (y i)).symm
 
 theorem tensor_trace_power (I : Type*) [Fintype I] [DecidableEq I]
     {X : Type*} [Fintype X] [DecidableEq X] (T : Matrix X X ℝ) (n : ℕ) :
-    Matrix.trace ((tensorKernel I T)^(n+1)) = (Matrix.trace (T^(n+1)))^(Fintype.card I) := by
+    𝒞            ((tensorKernel I T)^(n+1)) = (𝒞            (T^(n+1)))^(𝒜            I) := by
   classical
   have p (j : ℕ) : (tensorKernel I T)^(j+1) = tensorKernel I (T^(j+1)) := by
     induction j with
     | zero => simp
     | succ j ih => rw [pow_succ _ (j+1), ih, pow_succ T (j+1), tensor_mul]
   rw [p]
-  unfold Matrix.trace
-  simp only [Matrix.diag_apply, tensorKernel]
+  unfold 𝒞           
+  simp only [𝔉                , tensorKernel]
   rw [product_sum (fun (_ : I) j => (T^(n+1)) j j)]
   simp
 
 private theorem sum_embedding_le {A X : Type*} [Fintype A] [Fintype X]
     (f : A ↪ X) (w : X → ℝ) (hw : ∀ x, 0 ≤ w x) : (∑ a, w (f a)) ≤ ∑ x, w x := by
   classical
-  rw [←Finset.sum_map]
-  exact sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun i _ _ => hw i)
+  rw [←𝕞             ]
+  exact sum_le_sum_of_subset_of_nonneg (𝕠                  _) (fun i _ _ => hw i)
 
 set_option maxHeartbeats 800000 in
 theorem compression_trace {A X : Type*} [Fintype A] [Fintype X]
     [DecidableEq A] [DecidableEq X] (e : A ↪ X) (B : Matrix A A ℝ) (T : Matrix X X ℝ)
     (hB : ∀ i j, 0 ≤ B i j) (hT : ∀ i j, 0 ≤ T i j)
     (h : ∀ i j, B i j ≤ T (e i) (e j)) (n : ℕ) :
-    Matrix.trace (B^(n+1)) ≤ Matrix.trace (T^(n+1)) := by
+    𝒞            (B^(n+1)) ≤ 𝒞            (T^(n+1)) := by
   have positive (k : ℕ) (i j : X) : 0 ≤ (T^(k+1)) i j := by
     induction k generalizing i j with
     | zero => simpa using hT i j
     | succ k ih =>
-      rw [pow_succ _ (k+1), Matrix.mul_apply]
+      rw [pow_succ _ (k+1), 𝒱               ]
       exact sum_nonneg fun a _ => mul_nonneg (ih i a) (hT a j)
   have bound (k : ℕ) (i j : A) : (B^(k+1)) i j ≤ (T^(k+1)) (e i) (e j) := by
     induction k generalizing i j with
     | zero => simpa using h i j
     | succ k ih =>
-      rw [pow_succ _ (k+1), pow_succ T (k+1), Matrix.mul_apply, Matrix.mul_apply]
+      rw [pow_succ _ (k+1), pow_succ T (k+1), 𝒱               , 𝒱               ]
       calc
         _ ≤ ∑ a, (T^(k+1)) (e i) (e a) * T (e a) (e j) := sum_le_sum fun a _ =>
           mul_le_mul (ih i a) (h a j) (hB a j) (positive k _ _)
         _ ≤ _ := sum_embedding_le e (fun a => (T^(k+1)) (e i) a * T a (e j))
           fun a => mul_nonneg (positive k (e i) a) (hT a (e j))
-  unfold Matrix.trace
+  unfold 𝒞           
   exact (sum_le_sum (fun i _ => bound n i i)).trans (sum_embedding_le e (fun i => (T^(n+1)) i i) fun i => positive n i i)
 
 end RectangleWitness
@@ -1855,13 +1867,13 @@ theorem crossed_both (x y : X) (s t : G) :
 theorem orbit_sum [Fintype G] (x : X)
     [Fintype (orbit G x)] [Fintype (stabilizer G x)]
     (f : orbit G x → ℕ) :
-    (∑ g : G, f ⟨g • x, mem_orbit x g⟩) = Fintype.card (stabilizer G x) * ∑ i, f i := by
+    (∑ g : G, f ⟨g • x, mem_orbit x g⟩) = 𝒜            (stabilizer G x) * ∑ i, f i := by
   classical
   let e := orbitProdStabilizerEquivGroup G x
   have h (g : G) : (e.symm g).1 = ⟨g • x, mem_orbit x g⟩ := by rfl
   simp_rw [← h]
   rw [← Equiv.sum_comp e (fun g => f (e.symm g).1)]
-  simp [Fintype.sum_prod_type, ←sum_mul, mul_comm]
+  simp [𝒢                    , ←sum_mul, mul_comm]
 
 /-- Multiplicity of a regular blow-up in a nonempty matrix power. -/
 theorem fiber_power {A E : Type*} [Fintype A] [Fintype E] [DecidableEq A] [DecidableEq E]
@@ -1872,17 +1884,17 @@ theorem fiber_power {A E : Type*} [Fintype A] [Fintype E] [DecidableEq A] [Decid
   induction n generalizing i j with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ _ (n+1), pow_succ B (n+1), Matrix.mul_apply, Matrix.mul_apply]
-    simp_rw [ih, Matrix.submatrix_apply, mul_assoc, ←mul_sum]
+    rw [pow_succ _ (n+1), pow_succ B (n+1), 𝒱               , 𝒱               ]
+    simp_rw [ih, 𝓻                     , mul_assoc, ←mul_sum]
     rw [hf (fun e => (B ^ (n+1)) (f i) e * B e (f j)), pow_succ s, mul_assoc]
 
 theorem fiber_trace {A E : Type*} [Fintype A] [Fintype E] [DecidableEq A] [DecidableEq E]
     (f : A → E) (s : ℕ) (hf : ∀ u : E → ℕ, (∑ a, u (f a)) = s * ∑ e, u e)
     (B : Matrix E E ℕ) (n : ℕ) :
-    Matrix.trace ((B.submatrix f f)^(n+1)) =
-       s^(n+1) * Matrix.trace (B^(n+1)) := by
-  unfold Matrix.trace
-  simp only [Matrix.diag_apply, fiber_power f s hf, ← mul_sum]
+    𝒞            ((B.submatrix f f)^(n+1)) =
+       s^(n+1) * 𝒞            (B^(n+1)) := by
+  unfold 𝒞           
+  simp only [𝔉                , fiber_power f s hf, ← mul_sum]
   rw [hf (fun e => (B^(n+1)) e e), pow_succ s, mul_assoc]
 
 end RectangleWitness
@@ -1912,29 +1924,29 @@ noncomputable def orbitMatrix (G : Type*) [Group G] {X : Type*} [MulAction G X]
 private theorem mem_product (H K : Subgroup G) (g : G) :
     g ∈ subgroupElements H * subgroupElements K ↔ g ∈ (H : Set G) * (K : Set G) := by
   classical
-  simp only [Finset.mem_mul, Set.mem_mul, subgroupElements, Set.Finite.mem_toFinset]
+  simp only [𝕭             , Set.mem_mul, subgroupElements, Set.Finite.mem_toFinset]
 
 theorem cayley_eq_orbit :
     cayleyMatrix (overlap (subgroupElements (stabilizer G x)) (subgroupElements (stabilizer G y))) =
       (orbitMatrix G x y).submatrix (orbitMap x y) (orbitMap x y) := by
   classical
   ext s t
-  simp only [cayleyMatrix, overlap, mem_inter, mem_product, Matrix.submatrix_apply, orbitMatrix]
+  simp only [cayleyMatrix, overlap, mem_inter, mem_product, 𝓻                     , orbitMatrix]
   congr 1
   exact propext (crossed_both x y s t)
 
 variable [Fintype (OrbitEdge G x y)] [Fintype (stabilizer G (x,y))]
 
 theorem orbital_trace (n : ℕ) [DecidableEq (OrbitEdge G x y)] :
-    Matrix.trace ((cayleyMatrix
+    𝒞            ((cayleyMatrix
       (overlap (subgroupElements (stabilizer G x)) (subgroupElements (stabilizer G y))))^(n+1)) =
-    Fintype.card (stabilizer G (x,y))^(n+1) * Matrix.trace ((orbitMatrix G x y)^(n+1)) := by
+    𝒜            (stabilizer G (x,y))^(n+1) * 𝒞            ((orbitMatrix G x y)^(n+1)) := by
   rw [cayley_eq_orbit]
   exact fiber_trace _ _ (orbit_sum (x,y)) _ n
 
 theorem orbital_size :
     (overlap (subgroupElements (stabilizer G x)) (subgroupElements (stabilizer G y))).card =
-    Fintype.card (stabilizer G (x,y)) * ∑ e, orbitMatrix G x y (orbitMap x y 1) e := by
+    𝒜            (stabilizer G (x,y)) * ∑ e, orbitMatrix G x y (orbitMap x y 1) e := by
   classical
   let A := overlap (subgroupElements (stabilizer G x)) (subgroupElements (stabilizer G y))
   calc
@@ -1947,21 +1959,21 @@ theorem orbital_size :
 /-- A strict fifth-power failure on one orbital contradicts the registered statement. -/
 theorem orbit_counterexample [DecidableEq (OrbitEdge G x y)]
     (c : G) (hy : c • x = y)
-    (bad : Matrix.trace ((orbitMatrix G x y)^5) <
+    (bad : 𝒞            ((orbitMatrix G x y)^5) <
        (∑ e, orbitMatrix G x y (orbitMap x y 1) e)^5) :
     ¬ (∀ (G' : Type) [Group G'] [Fintype G'] [DecidableEq G'],
        ∀ H K : Subgroup G', (∃ g : G', K = H.map (MulAut.conj g).toMonoidHom) →
        ∀ k : ℕ, 1 ≤ k →
        let A := overlap (subgroupElements H) (subgroupElements K)
-       A.card ^ (2*k+1) ≤ Matrix.trace (cayleyMatrix A ^ (2*k+1))) := by
+       A.card ^ (2*k+1) ≤ 𝒞            (cayleyMatrix A ^ (2*k+1))) := by
   intro hall
   have hc : stabilizer G y = (stabilizer G x).map (MulAut.conj c).toMonoidHom := by
     rw [←hy, stabilizer_smul_eq_stabilizer_map_conj]
   have h := hall G (stabilizer G x) (stabilizer G y) ⟨c,hc⟩ 2 (by decide)
   dsimp only at h
-  change (overlap _ _).card ^ 5 ≤ Matrix.trace ((cayleyMatrix _) ^ 5) at h
+  change (overlap _ _).card ^ 5 ≤ 𝒞            ((cayleyMatrix _) ^ 5) at h
   rw [orbital_size x y, mul_pow, orbital_trace x y 4] at h
-  have ht : 0 < (Fintype.card (stabilizer G (x,y)))^5 := pow_pos Fintype.card_pos _
+  have ht : 0 < (𝒜            (stabilizer G (x,y)))^5 := pow_pos 𝒩                _
   exact (not_le_of_gt (Nat.mul_lt_mul_of_pos_left bad ht)) h
 
 end RectangleWitness
@@ -1997,8 +2009,8 @@ local instance : MulAction (Equiv.Perm I) (I → A) := coordinateAction I A
 
 theorem wordStabilizer_card [Fintype I] [Fintype A] [DecidableEq I] [DecidableEq A]
     (w : I → A) [Fintype (MulAction.stabilizer (Equiv.Perm I) w)] :
-    Fintype.card (MulAction.stabilizer (Equiv.Perm I) w) =
-      ∏ a, (Fintype.card {i : I // w i = a}).factorial := by
+    𝒜            (MulAction.stabilizer (Equiv.Perm I) w) =
+      ∏ a, (𝒜            {i : I // w i = a}).factorial := by
   classical
   let equiv : MulAction.stabilizer (Equiv.Perm I) w ≃ Preserves w :=
     { toFun := fun g => ⟨g.1, fun i => by
@@ -2010,8 +2022,8 @@ theorem wordStabilizer_card [Fintype I] [Fintype A] [DecidableEq I] [DecidableEq
         funext j; simpa using (g.2 (g.1.symm j)).symm⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-  rw [Fintype.card_congr (equiv.trans (permsByLetter w)),Fintype.card_pi]
-  simp only [Fintype.card_perm]
+  rw [𝒪                  (equiv.trans (permsByLetter w)),𝕃              ]
+  simp only [𝕄                ]
 end
 end RectangleWitness
 end
@@ -2046,16 +2058,16 @@ def wordEmbedding (x y : I → V) : WordEdge x y ↪ (I → V × V) where
 theorem word_trace_bound (U W : V × V → ℝ) (hU : ∀ e, 0 ≤ U e) (hW : ∀ e, 0 ≤ W e)
     (x y : I → V) [Fintype (WordEdge x y)] [DecidableEq (WordEdge x y)] (p : ℕ) :
     (wordWeight U x y * wordWeight W x y * wordWeight W x y)^(p+1) *
-       (Matrix.trace ((orbitMatrix (Equiv.Perm I) x y)^(p+1)) : ℕ) ≤
-      (Matrix.trace ((rawTransfer U W)^(p+1)))^(Fintype.card I) := by
+       (𝒞            ((orbitMatrix (Equiv.Perm I) x y)^(p+1)) : ℕ) ≤
+      (𝒞            ((rawTransfer U W)^(p+1)))^(𝒜            I) := by
   classical
   let B := orbitMatrix (Equiv.Perm I) x y
-  let M := (Nat.castRingHom ℝ).mapMatrix B
+  let M := (𝔗               ℝ).mapMatrix B
   let T := tensorKernel I (rawTransfer U W)
   let c := wordWeight U x y * wordWeight W x y * wordWeight W x y
   have hc : 0 ≤ c := mul_nonneg (mul_nonneg (prod_nonneg fun i _ => hU _) (prod_nonneg fun i _ => hW _))
     (prod_nonneg fun i _ => hW _)
-  have hM (e f) : 0 ≤ (c • M) e f := mul_nonneg hc (Nat.cast_nonneg _)
+  have hM (e f) : 0 ≤ (c • M) e f := mul_nonneg hc (𝔖               _)
   have hT (e f) : 0 ≤ T e f := prod_nonneg fun _ _ => mul_nonneg (mul_nonneg (hU _) (hW _)) (hW _)
   have bound (e f : WordEdge x y) : (c • M) e f ≤ T (wordEmbedding x y e) (wordEmbedding x y f) := by
     have he : incidence (Equiv.Perm I) x y e.1.1 e.1.2 := by
@@ -2064,18 +2076,18 @@ theorem word_trace_bound (U W : V × V → ℝ) (hU : ∀ e, 0 ≤ U e) (hW : �
     dsimp only [B, orbitMatrix]
     split_ifs with h
     · obtain ⟨h₁,h₂⟩ := h
-      simp only [Nat.cast_one,mul_one]
+      simp only [𝓥           ,mul_one]
       change c ≤ ∏ i, (U (e.1.1 i, e.1.2 i) * W (e.1.1 i, f.1.2 i) * W (f.1.1 i, e.1.2 i))
       rw [prod_mul_distrib, prod_mul_distrib]
       exact le_of_eq ((congrArg₂ _ (congrArg₂ _ (weight_orbit U he) (weight_orbit W h₁))
         (weight_orbit W h₂)).symm)
     · simpa using hT (wordEmbedding x y e) (wordEmbedding x y f)
   have cmp := compression_trace (wordEmbedding x y) (c • M) T hM hT bound p
-  rw [smul_pow, Matrix.trace_smul, tensor_trace_power] at cmp
-  change c^(p+1) * Matrix.trace (M^(p+1)) ≤ _ at cmp
-  have castTrace : Matrix.trace (M^(p+1)) = (Matrix.trace (B^(p+1)) : ℕ) := by
-    change Matrix.trace (((Nat.castRingHom ℝ).mapMatrix B)^(p+1)) = _
-    rw [←map_pow]; simp [RingHom.mapMatrix_apply, Matrix.trace]
+  rw [smul_pow, 𝔈                , tensor_trace_power] at cmp
+  change c^(p+1) * 𝒞            (M^(p+1)) ≤ _ at cmp
+  have castTrace : 𝒞            (M^(p+1)) = (𝒞            (B^(p+1)) : ℕ) := by
+    change 𝒞            (((𝔗               ℝ).mapMatrix B)^(p+1)) = _
+    rw [←map_pow]; simp [RingHom.mapMatrix_apply, 𝒞           ]
   rw [castTrace] at cmp
   exact cmp
 
@@ -2091,67 +2103,67 @@ open Finset
 theorem factorial_mode (a k : ℕ) :
     a ^ k * a.factorial ≤ a ^ a * k.factorial := by
   rcases le_total k a with h | h
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le h
+  · obtain ⟨j, rfl⟩ := 𝔁                       h
     calc
       (k+j)^k * (k+j).factorial =
           ((k+j)^k * k.factorial) * (k+1).ascFactorial j := by
-            rw [←Nat.factorial_mul_ascFactorial]; ac_rfl
+            rw [←𝓷                             ]; ac_rfl
       _ ≤ ((k+j)^k * k.factorial) * (k+j)^j :=
-          Nat.mul_le_mul_left _ (Nat.ascFactorial_le_pow_add k j)
+          𝒰                   _ (Nat.ascFactorial_le_pow_add k j)
       _ = _ := by rw [pow_add]; ac_rfl
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le h
+  · obtain ⟨j, rfl⟩ := 𝔁                       h
     have h' : a^j ≤ (a+1).ascFactorial j :=
       (Nat.pow_le_pow_left (Nat.le_succ a) j).trans (Nat.pow_succ_le_ascFactorial _ _)
-    rw [pow_add, ←Nat.factorial_mul_ascFactorial]
+    rw [pow_add, ←𝓷                             ]
     calc
       a^a * a^j * a.factorial = (a^a * a.factorial) * a^j := by ac_rfl
-      _ ≤ _ := Nat.mul_le_mul_left _ h'
+      _ ≤ _ := 𝒰                   _ h'
       _ = _ := by ac_rfl
 
 private theorem mode_term {I : Type*} [Fintype I] (a k : I → ℕ)
     (hs : ∑ i, k i = ∑ i, a i) :
-    Nat.multinomial univ k * ∏ i, a i ^ k i ≤ Nat.multinomial univ a * ∏ i, a i ^ a i := by
+    𝒳               univ k * ∏ i, a i ^ k i ≤ 𝒳               univ a * ∏ i, a i ^ a i := by
   classical
   let P (j : I → ℕ) := ∏ i, (j i).factorial
-  have hp (j : I → ℕ) : 0 < P j := prod_pos fun _ _ => Nat.factorial_pos _
-  have hmk : P k * Nat.multinomial univ k = (∑ i, a i).factorial := by
-    rw [←hs]; exact Nat.multinomial_spec _ _
-  have hma : P a * Nat.multinomial univ a = (∑ i, a i).factorial := Nat.multinomial_spec _ _
-  have hprod := Nat.mul_le_mul_left (∑ i, a i).factorial
-    (Finset.prod_le_prod' (s := (univ : Finset I)) (fun i _ => factorial_mode (a i) (k i)))
-  simp only [Finset.prod_mul_distrib] at hprod
+  have hp (j : I → ℕ) : 0 < P j := prod_pos fun _ _ => 𝔓                 _
+  have hmk : P k * 𝒳               univ k = (∑ i, a i).factorial := by
+    rw [←hs]; exact 𝓨                    _ _
+  have hma : P a * 𝒳               univ a = (∑ i, a i).factorial := 𝓨                    _ _
+  have hprod := 𝒰                   (∑ i, a i).factorial
+    (𝕥                    (s := (univ : Finset I)) (fun i _ => factorial_mode (a i) (k i)))
+  simp only [𝒶                      ] at hprod
   change (∑ i, a i).factorial * ((∏ i, a i ^ k i) * P a) ≤
     (∑ i, a i).factorial * ((∏ i, a i ^ a i) * P k) at hprod
   refine Nat.le_of_mul_le_mul_left ?_ (Nat.mul_pos (hp a) (hp k))
   calc
-    _ = (P k * Nat.multinomial univ k) * ((∏ i, a i ^ k i) * P a) := by ac_rfl
-    _ ≤ (P a * Nat.multinomial univ a) * ((∏ i, a i ^ a i) * P k) := by
+    _ = (P k * 𝒳               univ k) * ((∏ i, a i ^ k i) * P a) := by ac_rfl
+    _ ≤ (P a * 𝒳               univ a) * ((∏ i, a i ^ a i) * P k) := by
       rw [hmk,hma]; exact hprod
     _ = _ := by ac_rfl
 
 /-- The term at its own integer frequency vector has probability at least (n+1)^(-|I|). -/
 theorem type_count {I : Type*} [Fintype I] (a : I → ℕ) (n : ℕ) (hn : ∑ i, a i = n) :
-    n ^ n ≤ (n+1)^(Fintype.card I) * (Nat.multinomial univ a * ∏ i, a i ^ a i) := by
+    n ^ n ≤ (n+1)^(𝒜            I) * (𝒳               univ a * ∏ i, a i ^ a i) := by
   classical
   let K := piAntidiag (univ : Finset I) n
   let enc (k : K) (i : I) : Fin (n+1) := ⟨k.1 i, by
     have hk := (mem_piAntidiag.mp k.2).1
     have hi := single_le_sum (s := (univ : Finset I)) (f := k.1)
-      (fun j _ => Nat.zero_le (k.1 j)) (mem_univ i)
+      (fun j _ => 𝔅           (k.1 j)) (mem_univ i)
     exact Nat.lt_succ_of_le (hi.trans_eq hk)⟩
-  have hinj : Function.Injective enc := by
+  have hinj : 𝒦                  enc := by
     intro k l h; apply Subtype.ext; funext i
     exact congrArg Fin.val (congrFun h i)
-  have hcard : K.card ≤ (n+1)^(Fintype.card I) := by
-    simpa [Fintype.card_fun] using Fintype.card_le_of_injective enc hinj
+  have hcard : K.card ≤ (n+1)^(𝒜            I) := by
+    simpa [𝒯               ] using 𝒿                            enc hinj
   calc
-    n ^ n = ∑ k ∈ K, Nat.multinomial univ k * ∏ i, a i ^ k i := by
-      simpa [K, hn] using (Finset.sum_pow_eq_sum_piAntidiag (univ : Finset I) a n)
-    _ ≤ ∑ _k ∈ K, (Nat.multinomial univ a * ∏ i, a i ^ a i) := by
+    n ^ n = ∑ k ∈ K, 𝒳               univ k * ∏ i, a i ^ k i := by
+      simpa [K, hn] using (𝕝                                (univ : Finset I) a n)
+    _ ≤ ∑ _k ∈ K, (𝒳               univ a * ∏ i, a i ^ a i) := by
       apply sum_le_sum
       intro k hk; exact mode_term a k ((mem_piAntidiag.mp hk).1.trans hn.symm)
-    _ = K.card * (Nat.multinomial univ a * ∏ i, a i ^ a i) := by simp
-    _ ≤ _ := Nat.mul_le_mul_right _ hcard
+    _ = K.card * (𝒳               univ a * ∏ i, a i ^ a i) := by simp
+    _ ≤ _ := 𝔇                    _ hcard
 
 end RectangleWitness
 end
@@ -2164,13 +2176,13 @@ open Finset MulAction
 variable {I A : Type} [Fintype I] [DecidableEq I] [Fintype A] [DecidableEq A]
 local instance wordAct (J B : Type) : MulAction (Equiv.Perm J) (J → B) := coordinateAction J B
 
-def hist (w : I → A) (a : A) := Fintype.card {i // w i = a}
+def hist (w : I → A) (a : A) := 𝒜            {i // w i = a}
 
 theorem word_equiv_of_hist (u v : I → A) (h : ∀ a, hist u a = hist v a) :
     ∃ g : Equiv.Perm I, g • u = v := by
   classical
-  let e (a : A) := Fintype.equivOfCardEq (show Fintype.card {i // v i = a} =
-    Fintype.card {i // u i = a} from (h a).symm)
+  let e (a : A) := 𝔸                     (show 𝒜            {i // v i = a} =
+    𝒜            {i // u i = a} from (h a).symm)
   exact ⟨(Equiv.ofFiberEquiv e).symm, funext (Equiv.ofFiberEquiv_map e)⟩
 
 private theorem equal_stab {w : I → A} {g : Equiv.Perm I} :
@@ -2199,23 +2211,23 @@ theorem hist_joint_sum (u v : I → A) (a : A) :
       invFun := fun z => ⟨z.2.1, congrArg Prod.fst z.2.2⟩
       left_inv := fun _ => rfl
       right_inv := by rintro ⟨b,i,h⟩; have := congrArg Prod.snd h; cases this; rfl }
-  simpa [hist] using (Fintype.card_congr e).symm
+  simpa [hist] using (𝒪                  e).symm
 
 theorem conditional_multinomial (u v : I → A)
     [Fintype (orbit (stabilizer (Equiv.Perm I) u) v)] :
-    Fintype.card (orbit (stabilizer (Equiv.Perm I) u) v) =
-      ∏ a, Nat.multinomial univ (fun b => hist (pairWord u v) (a,b)) := by
+    𝒜            (orbit (stabilizer (Equiv.Perm I) u) v) =
+      ∏ a, 𝒳               univ (fun b => hist (pairWord u v) (a,b)) := by
   classical
   let P := stabilizer (Equiv.Perm I) u
   have h := card_orbit_mul_card_stabilizer_eq_card_group P v
-  rw [Fintype.card_congr (jointStabEquiv u v),wordStabilizer_card,wordStabilizer_card] at h
+  rw [𝒪                  (jointStabEquiv u v),wordStabilizer_card,wordStabilizer_card] at h
   change _ * (∏ i, (hist (pairWord u v) i).factorial) = ∏ a, (hist u a).factorial at h
-  rw [Fintype.prod_prod_type] at h
-  have mp (a : A) := Nat.multinomial_spec univ (fun b => hist (pairWord u v) (a,b))
+  rw [𝓠                     ] at h
+  have mp (a : A) := 𝓨                    univ (fun b => hist (pairWord u v) (a,b))
   simp_rw [hist_joint_sum] at mp
-  have h2 := Finset.prod_congr rfl (fun a (_ : a ∈ (univ : Finset A)) => mp a)
+  have h2 := 𝔍                 rfl (fun a (_ : a ∈ (univ : Finset A)) => mp a)
   rw [prod_mul_distrib,mul_comm] at h2
-  exact Nat.eq_of_mul_eq_mul_right (prod_pos fun _ _ => prod_pos fun _ _ => Nat.factorial_pos _)
+  exact Nat.eq_of_mul_eq_mul_right (prod_pos fun _ _ => prod_pos fun _ _ => 𝔓                 _)
     (h.trans h2.symm)
 
 private theorem incidence_smul (u v a b : I → A) (h : incidence (Equiv.Perm I) u v a b)
@@ -2227,7 +2239,7 @@ theorem word_degree_lower (u v a b : I → A) [Fintype (WordEdge u v)]
     (hopp : incidence (Equiv.Perm I) u v a b)
     (hc : incidence (Equiv.Perm I) u v u b)
     (hr : incidence (Equiv.Perm I) u v a v) :
-    (∏ e, Nat.multinomial univ (fun f => hist (pairWord (pairWord u v) (pairWord a b)) (e,f))) ≤
+    (∏ e, 𝒳               univ (fun f => hist (pairWord (pairWord u v) (pairWord a b)) (e,f))) ≤
        ∑ e, orbitMatrix (Equiv.Perm I) u v (orbitMap u v 1) e := by
   classical
   let P := stabilizer (Equiv.Perm I) (pairWord u v)
@@ -2246,13 +2258,13 @@ theorem word_degree_lower (u v a b : I → A) [Fintype (WordEdge u v)]
     rw [gv] at h2
     exact ⟨⟨edge,mem_filter.mpr ⟨mem_univ _,h1,h2⟩⟩,rfl⟩
   let F (f : O) := (lift f).choose
-  have hinj : Function.Injective F := by
+  have hinj : 𝒦                  F := by
     intro x y h; apply Subtype.ext
     exact (lift x).choose_spec.symm.trans
       ((congrArg (fun e : D => pairWord e.1.1.1 e.1.1.2) h).trans (lift y).choose_spec)
   rw [←conditional_multinomial]
-  refine (Fintype.card_le_of_injective F hinj).trans_eq ?_
-  simp only [Fintype.card_coe,D,card_filter,orbitMatrix,orbitMap,one_smul]
+  refine (𝒿                            F hinj).trans_eq ?_
+  simp only [𝓏               ,D,card_filter,orbitMatrix,orbitMap,one_smul]
 end RectangleWitness
 end
 
@@ -2271,10 +2283,10 @@ def flipCol (r : Rect V) : Rect V := ((r.1.1,r.2.2),(r.2.1,r.1.2))
 def flipBoth (r : Rect V) : Rect V := (r.2,r.1)
 def transposeRect (r : Rect V) : Rect V := (r.1.swap,r.2.swap)
 
-def slotPerm (m : Rect V → ℕ) (f : Rect V → Rect V) (hf : Function.Involutive f)
+def slotPerm (m : Rect V → ℕ) (f : Rect V → Rect V) (hf : 𝓧                   f)
     (hm : ∀ r, m (f r) = m r) : Equiv.Perm (Slots m) :=
   let k := fun (i : Slots m) => (⟨f i.1, i.2.cast (hm _).symm⟩ : Slots m)
-  (show Function.Involutive k by
+  (show 𝓧                   k by
     intro ⟨r,i⟩; dsimp [k]; apply Sigma.ext (hf r)
     exact (Fin.heq_ext_iff (congrArg m (hf r))).mpr rfl).toPerm k
 
@@ -2285,7 +2297,7 @@ theorem slot_hist (m : Rect V → ℕ) (r : Rect V) : hist (fun i : Slots m => i
       invFun := fun i => ⟨⟨r,i⟩,rfl⟩
       left_inv := by rintro ⟨⟨_,i⟩,rfl⟩; rfl
       right_inv := fun _ => rfl }
-  simpa [hist] using Fintype.card_congr e
+  simpa [hist] using 𝒪                  e
 
 structure RectSymm (m : Rect V → ℕ) : Prop where
   row : ∀ r, m (flipRow r) = m r
@@ -2300,12 +2312,12 @@ def rowMass (m : Rect V → ℕ) (e : Edge V) := ∑ f, m (e,f)
 theorem slot_weight (m : Rect V → ℕ) (W : Edge V → ℝ) :
     wordWeight W (leftWord m) (rightWord m) = ∏ e, W e ^ rowMass m e := by
   unfold wordWeight leftWord rightWord
-  rw [Fintype.prod_sigma, Fintype.prod_prod_type]
-  simp [rowMass,Finset.prod_pow_eq_pow_sum]
+  rw [𝔴                 , 𝓠                     ]
+  simp [rowMass,𝕢                         ]
 
 theorem degree_slots (m : Rect V → ℕ) (hs : RectSymm m)
     [Fintype (WordEdge (leftWord m) (rightWord m))] :
-    (∏ e, Nat.multinomial univ (fun f => m (e,f))) ≤
+    (∏ e, 𝒳               univ (fun f => m (e,f))) ≤
        ∑ e, orbitMatrix (Equiv.Perm (Slots m)) (leftWord m) (rightWord m)
          (orbitMap (leftWord m) (rightWord m) 1) e := by
   let x := leftWord m
@@ -2339,7 +2351,7 @@ theorem markedRoot {E Z : Type*} [Fintype E] [Fintype Z]
     (hW : ∀ e, 0 < ∑ z, w e z)
     (hm : ∀ z, (∑ e, w e z) * a z = ∑ e, w e z * r e) :
     0 ≤ ∑ e, (∑ z, w e z) * r e *
-      Real.log (r e * (∑ z, w e z / a z) / (∑ z, w e z)) := by
+      𝒷        (r e * (∑ z, w e z / a z) / (∑ z, w e z)) := by
   classical
   let W (e : E) := ∑ z, w e z
   let U (e : E) := ∑ z, w e z / a z
@@ -2356,8 +2368,8 @@ theorem markedRoot {E Z : Type*} [Fintype E] [Fintype Z]
     have h := hCS e
     rw [zero, zero_mul] at h
     exact (not_le_of_gt (pow_pos (hW e) 2)) h
-  have hlocal (e : E) : W e * r e - V e ≤ W e * r e * Real.log (r e * U e / W e) := by
-    have hp := Real.one_sub_inv_le_log_of_pos (div_pos (mul_pos (hr e) (hU e)) (hW e))
+  have hlocal (e : E) : W e * r e - V e ≤ W e * r e * 𝒷        (r e * U e / W e) := by
+    have hp := 𝓴                              (div_pos (mul_pos (hr e) (hU e)) (hW e))
     have hs : W e ^ 2 / U e ≤ V e := (div_le_iff₀ (hU e)).mpr (by simpa [mul_comm] using hCS e)
     calc
       W e * r e - V e ≤ W e * r e - W e ^ 2 / U e := by linarith
@@ -2384,55 +2396,55 @@ open Finset MulAction Matrix Filter
 open scoped Topology
 variable {V : Type} [Fintype V] [DecidableEq V]
 
-def countLog (a : ℕ) : ℝ := a * Real.log a
+def countLog (a : ℕ) : ℝ := a * 𝒷        a
 def condEnt (m : Rect V → ℕ) : ℝ :=
   ∑ e, (countLog (rowMass m e) - ∑ f, countLog (m (e,f)))
 
-theorem exp_countLog (a : ℕ) : Real.exp (countLog a) = (a:ℝ)^a := by
+theorem exp_countLog (a : ℕ) : 𝓙        (countLog a) = (a:ℝ)^a := by
   by_cases h : a = 0
   · simp [h,countLog]
-  · simp [countLog, Real.exp_nat_mul, Real.exp_log (show (0:ℝ) < a by exact_mod_cast Nat.pos_of_ne_zero h)]
+  · simp [countLog, 𝔒               , 𝔞            (show (0:ℝ) < a by exact_mod_cast 𝓮                  h)]
 
 private theorem exp_cond_single {E : Type} [Fintype E] (a : E → ℕ) (n : ℕ) (hn : ∑ i, a i = n) :
-    Real.exp (countLog n - ∑ i, countLog (a i)) ≤ ((n:ℝ)+1)^Fintype.card E *
-        (Nat.multinomial univ a : ℝ) := by
-  rw [Real.exp_sub, div_le_iff₀ (Real.exp_pos _),Real.exp_sum,exp_countLog]
+    𝓙        (countLog n - ∑ i, countLog (a i)) ≤ ((n:ℝ)+1)^𝒜            E *
+        (𝒳               univ a : ℝ) := by
+  rw [𝖅           , div_le_iff₀ (𝔜            _),𝓿           ,exp_countLog]
   simp only [exp_countLog]
   exact_mod_cast (by simpa only [mul_assoc] using type_count a n hn)
 
 theorem cond_bound (m : Rect V → ℕ) :
-    Real.exp (condEnt m) ≤ ((Fintype.card (Slots m):ℝ)+1)^(Fintype.card (Edge V)^2) *
-      ∏ e, (Nat.multinomial univ (fun f => m (e,f)):ℝ) := by
+    𝓙        (condEnt m) ≤ ((𝒜            (Slots m):ℝ)+1)^(𝒜            (Edge V)^2) *
+      ∏ e, (𝒳               univ (fun f => m (e,f)):ℝ) := by
   classical
-  let M := Fintype.card (Slots m)
+  let M := 𝒜            (Slots m)
   have hm (e : Edge V) : rowMass m e ≤ M := by
-    change _ ≤ Fintype.card (Slots m)
-    simp only [Slots,Fintype.card_sigma,Fintype.card_fin]
-    rw [Fintype.sum_prod_type]
-    exact single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ e)
-  have he (e : Edge V) : Real.exp (countLog (rowMass m e) - ∑ f, countLog (m (e,f))) ≤
-      ((M:ℝ)+1) ^ Fintype.card (Edge V) * (Nat.multinomial univ (fun f => m (e,f)):ℝ) := by
+    change _ ≤ 𝒜            (Slots m)
+    simp only [Slots,𝓔                 ,𝒸               ]
+    rw [𝒢                    ]
+    exact single_le_sum (fun _ _ => 𝔅           _) (mem_univ e)
+  have he (e : Edge V) : 𝓙        (countLog (rowMass m e) - ∑ f, countLog (m (e,f))) ≤
+      ((M:ℝ)+1) ^ 𝒜            (Edge V) * (𝒳               univ (fun f => m (e,f)):ℝ) := by
     apply (exp_cond_single _ _ rfl).trans
-    apply mul_le_mul_of_nonneg_right _ (Nat.cast_nonneg _)
+    apply mul_le_mul_of_nonneg_right _ (𝔖               _)
     exact pow_le_pow_left₀ (by positivity) (by exact_mod_cast Nat.add_le_add_right (hm e) 1) _
   calc
-    _ = ∏ e, Real.exp (countLog (rowMass m e) - ∑ f, countLog (m (e,f))) := Real.exp_sum _ _
-    _ ≤ _ := prod_le_prod (fun _ _ => (Real.exp_pos _).le) (fun e _ => he e)
+    _ = ∏ e, 𝓙        (countLog (rowMass m e) - ∑ f, countLog (m (e,f))) := 𝓿            _ _
+    _ ≤ _ := prod_le_prod (fun _ _ => (𝔜            _).le) (fun e _ => he e)
     _ = _ := by rw [prod_mul_distrib]; simp [M,pow_two,pow_mul]
 
 def rootScore (m : Rect V → ℕ) (U W : Edge V → ℝ) : ℝ :=
-  condEnt m + (∑ e, (rowMass m e:ℝ) * Real.log (U e)) +
-    2 * ∑ e, (rowMass m e:ℝ) * Real.log (W e)
+  condEnt m + (∑ e, (rowMass m e:ℝ) * 𝒷        (U e)) +
+    2 * ∑ e, (rowMass m e:ℝ) * 𝒷        (W e)
 
 theorem exp_slot_log (m : Rect V → ℕ) (T : Edge V → ℝ)
     (hp : ∀ e, rowMass m e ≠ 0 → 0 < T e) :
-    Real.exp (∑ e, (rowMass m e:ℝ) * Real.log (T e)) =
+    𝓙        (∑ e, (rowMass m e:ℝ) * 𝒷        (T e)) =
       wordWeight T (leftWord m) (rightWord m) := by
-  rw [slot_weight,Real.exp_sum]
+  rw [slot_weight,𝓿           ]
   apply prod_congr rfl; intro e _
   rcases eq_or_ne (rowMass m e) 0 with h | h
   · simp [h]
-  · rw [Real.exp_nat_mul,Real.exp_log (hp e h)]
+  · rw [𝔒               ,𝔞            (hp e h)]
 
 theorem score_degree (m : Rect V → ℕ) (sym : RectSymm m) (U W : Edge V → ℝ)
     (hu : ∀ e, 0 ≤ U e) (hw : ∀ e, 0 ≤ W e)
@@ -2442,17 +2454,17 @@ theorem score_degree (m : Rect V → ℕ) (sym : RectSymm m) (U W : Edge V → �
     let x := leftWord m
     let y := rightWord m
     let d := ∑ e, orbitMatrix (Equiv.Perm (Slots m)) x y (orbitMap x y 1) e
-    1 ≤ ((Fintype.card (Slots m):ℝ)+1)^(Fintype.card (Edge V)^2) *
+    1 ≤ ((𝒜            (Slots m):ℝ)+1)^(𝒜            (Edge V)^2) *
       ((d:ℝ) * (wordWeight U x y * wordWeight W x y * wordWeight W x y)) := by
   dsimp only
   let x := leftWord m
   let y := rightWord m
-  let P : ℝ := ((Fintype.card (Slots m):ℝ)+1)^(Fintype.card (Edge V)^2)
+  let P : ℝ := ((𝒜            (Slots m):ℝ)+1)^(𝒜            (Edge V)^2)
   let d := ∑ e, orbitMatrix (Equiv.Perm (Slots m)) x y (orbitMap x y 1) e
-  have hd : Real.exp (condEnt m) ≤ P * (d:ℝ) := (cond_bound m).trans <|
+  have hd : 𝓙        (condEnt m) ≤ P * (d:ℝ) := (cond_bound m).trans <|
     mul_le_mul_of_nonneg_left (by exact_mod_cast degree_slots m sym) (by positivity)
-  have h := Real.one_le_exp_iff.mpr score
-  rw [rootScore,Real.exp_add,Real.exp_add,show ∀ a : ℝ, Real.exp (2*a) = (Real.exp a)^2 from fun a => by rw [two_mul,Real.exp_add,pow_two],exp_slot_log m U hup,
+  have h := 𝖃.mpr                   score
+  rw [rootScore,𝔀           ,𝔀           ,show ∀ a : ℝ, 𝓙        (2*a) = (𝓙        a)^2 from fun a => by rw [two_mul,𝔀           ,pow_two],exp_slot_log m U hup,
     exp_slot_log m W hwp] at h
   change 1 ≤ P * ((d:ℝ) * (wordWeight U x y * wordWeight W x y * wordWeight W x y))
   have un : 0 ≤ wordWeight U x y := prod_nonneg fun i _ => hu _
@@ -2465,7 +2477,7 @@ theorem score_degree (m : Rect V → ℕ) (sym : RectSymm m) (U W : Edge V → �
 theorem eventually_small (a : ℝ) (ha : 0 ≤ a) (hb : a < 1) (M k : ℕ) (hm : 0 < M) :
     ∃ t : ℕ, 0 < t ∧ (((t*M:ℕ):ℝ)+1)^k * a^(t*M) < 1 := by
   have hm' : 0 ≤ a^M := pow_nonneg ha _
-  have lt : a^M < 1 := pow_lt_one₀ ha hb (Nat.ne_of_gt hm)
+  have lt : a^M < 1 := pow_lt_one₀ ha hb (𝔩            hm)
   have h := (tendsto_const_nhds (x := (((M:ℝ)+1)^k))).mul
     (tendsto_pow_const_mul_const_pow_of_lt_one k hm' lt)
   rw [mul_zero] at h
@@ -2473,7 +2485,7 @@ theorem eventually_small (a : ℝ) (ha : 0 ≤ a) (hb : a < 1) (M k : ℕ) (hm :
   obtain ⟨t,ht,hs⟩ := (Filter.eventually_gt_atTop 0 |>.and ev).exists
   change ((M:ℝ)+1)^k * ((t:ℝ)^k * (a^M)^t) < 1 at hs
   refine ⟨t,ht,lt_of_le_of_lt ?_ hs⟩
-  rw [mul_comm t M,pow_mul,←mul_assoc,←mul_pow,Nat.cast_mul]
+  rw [mul_comm t M,pow_mul,←mul_assoc,←mul_pow,𝓍           ]
   apply mul_le_mul_of_nonneg_right _ (pow_nonneg hm' _)
   have tge : (1:ℝ) ≤ t := by exact_mod_cast ht
   apply pow_le_pow_left₀ (by positivity) _ _
@@ -2491,32 +2503,32 @@ noncomputable section
 local instance (J B : Type) : MulAction (Equiv.Perm J) (J → B) := coordinateAction J B
 variable {V : Type} [Fintype V] [DecidableEq V]
 
-theorem word_lift (m : Rect V → ℕ) (hm : 0 < Fintype.card (Slots m))
+theorem word_lift (m : Rect V → ℕ) (hm : 0 < 𝒜            (Slots m))
     (hs : RectSymm m) (U W : Edge V → ℝ) (hu : ∀ e, 0 ≤ U e) (hw : ∀ e, 0 ≤ W e)
     (hup : ∀ e, rowMass m e ≠ 0 → 0 < U e) (hwp : ∀ e, rowMass m e ≠ 0 → 0 < W e)
     (hscore : ∀ t : ℕ, 0 < t → 0 ≤ rootScore (fun r => t*m r) U W)
-    (gap : Matrix.trace ((rawTransfer U W)^5) < 1) :
+    (gap : 𝒞            ((rawTransfer U W)^5) < 1) :
     ¬ (type_of% @OMA.S_mo_510001.main) := by
   classical
-  let k := Fintype.card (Edge V)^2
+  let k := 𝒜            (Edge V)^2
   let T := rawTransfer U W
-  let v := Matrix.trace (T^5)
+  let v := 𝒞            (T^5)
   have ht (i j) : 0 ≤ T i j := mul_nonneg (mul_nonneg (hu _) (hw _)) (hw _)
-  have hv : 0 ≤ v := sum_nonneg fun i _ => (Matrix.pow_apply_nonneg ht 5 i i)
-  obtain ⟨t,tpos,small⟩ := eventually_small v hv gap (Fintype.card (Slots m)) (k*5) hm
+  have hv : 0 ≤ v := sum_nonneg fun i _ => (𝕐                       ht 5 i i)
+  obtain ⟨t,tpos,small⟩ := eventually_small v hv gap (𝒜            (Slots m)) (k*5) hm
   let n (r : Rect V) := t*m r
-  have sz : Fintype.card (Slots n) = t * Fintype.card (Slots m) := by
+  have sz : 𝒜            (Slots n) = t * 𝒜            (Slots m) := by
     simp [Slots,n,mul_sum]
   have hsym : RectSymm n := ⟨fun r => congrArg (t*·) (hs.row r),fun r => congrArg (t*·) (hs.col r),
     fun r => congrArg (t*·) (hs.opposite r),fun r => congrArg (t*·) (hs.transpose r)⟩
   have supp (e) (h : rowMass n e ≠ 0) : rowMass m e ≠ 0 := by
-    simpa [rowMass,n,←mul_sum,Nat.ne_of_gt tpos] using h
+    simpa [rowMass,n,←mul_sum,𝔩            tpos] using h
   let x := leftWord n
   let y := rightWord n
   letI : Fintype (WordEdge x y) := inferInstance
   letI : DecidableEq (WordEdge x y) := Classical.decEq _
   let d : ℕ := ∑ e, orbitMatrix (Equiv.Perm (Slots n)) x y (orbitMap x y 1) e
-  let P := ((Fintype.card (Slots n):ℝ)+1)^k
+  let P := ((𝒜            (Slots n):ℝ)+1)^k
   let C := wordWeight U x y * wordWeight W x y * wordWeight W x y
   have hc : 0 ≤ C := mul_nonneg (mul_nonneg (prod_nonneg fun i _ => hu _) (prod_nonneg fun i _ => hw _))
     (prod_nonneg fun i _ => hw _)
@@ -2528,12 +2540,12 @@ theorem word_lift (m : Rect V → ℕ) (hm : 0 < Fintype.card (Slots m))
   by_contra! h
   let B : Matrix (WordEdge x y) (WordEdge x y) ℕ := orbitMatrix (Equiv.Perm (Slots n)) x y
   have deg : (d:ℝ)^5 ≤ (((B^(5:ℕ) : Matrix (WordEdge x y) (WordEdge x y) ℕ).trace : ℕ):ℝ) := by
-    rw [← Nat.cast_pow]
+    rw [← 𝒽           ]
     exact Nat.cast_le.mpr h
   have hpw : 1 ≤ (P*((d:ℝ)*C))^5 := one_le_pow₀ root
   have bound := word_trace_bound U W hu hw x y 4
-  change C^5 * (((B^(5:ℕ) : Matrix (WordEdge x y) (WordEdge x y) ℕ).trace:ℕ):ℝ) ≤ v^(Fintype.card (Slots n)) at bound
-  have large : 1 ≤ P^5 * v^(Fintype.card (Slots n)) := calc
+  change C^5 * (((B^(5:ℕ) : Matrix (WordEdge x y) (WordEdge x y) ℕ).trace:ℕ):ℝ) ≤ v^(𝒜            (Slots n)) at bound
+  have large : 1 ≤ P^5 * v^(𝒜            (Slots n)) := calc
     1 ≤ _ := hpw
     _ = P^5 * (C^5 * (d:ℝ)^5) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left
@@ -2556,7 +2568,7 @@ theorem markedRootSupported {E Z : Type*} [Fintype E] [Fintype Z]
     (hw : ∀ e z, 0 ≤ w e z) (hr : ∀ e, 0 < ∑ z, w e z → 0 < r e) (ha : ∀ z, 0 < a z)
     (hm : ∀ z, (∑ e, w e z) * a z = ∑ e, w e z * r e) :
     0 ≤ ∑ e, (∑ z, w e z) * r e *
-      Real.log (r e * (∑ z, w e z / a z) / (∑ z, w e z)) := by
+      𝒷        (r e * (∑ z, w e z / a z) / (∑ z, w e z)) := by
   classical
   let W (e : E) := ∑ z, w e z
   let U (e : E) := ∑ z, w e z / a z
@@ -2573,9 +2585,9 @@ theorem markedRootSupported {E Z : Type*} [Fintype E] [Fintype Z]
     have h := hCS e
     rw [zero, zero_mul] at h
     exact (not_le_of_gt (pow_pos hp 2)) h
-  have hlocal (e : E) : W e * r e - V e ≤ W e * r e * Real.log (r e * U e / W e) := by
+  have hlocal (e : E) : W e * r e - V e ≤ W e * r e * 𝒷        (r e * U e / W e) := by
     by_cases he : 0 < W e
-    · have hp := Real.one_sub_inv_le_log_of_pos (div_pos (mul_pos (hr e he) (hU e he)) he)
+    · have hp := 𝓴                              (div_pos (mul_pos (hr e he) (hU e he)) he)
       have hs : W e ^ 2 / U e ≤ V e := (div_le_iff₀ (hU e he)).mpr (by simpa [mul_comm] using hCS e)
       calc
         W e * r e - V e ≤ W e * r e - W e ^ 2 / U e := by linarith
@@ -2615,10 +2627,10 @@ theorem rect_row_mass (m : Rect V → ℕ) (W : Edge V → ℝ) (L : ℝ)
 
 private theorem sum_row (m : Rect V → ℕ) (v : Edge V → ℝ) :
     (∑ r, (m r:ℝ) * v r.1) = ∑ e, (rowMass m e:ℝ)*v e := by
-  rw [Fintype.sum_prod_type]; simp [rowMass,sum_mul]
+  rw [𝒢                    ]; simp [rowMass,sum_mul]
 
 private theorem sum_corner (m : Rect V → ℕ) (v : Edge V → ℝ) (f : Rect V → Rect V)
-    (inv : Function.Involutive f) (hm : ∀ r, m (f r) = m r) :
+    (inv : 𝓧                   f) (hm : ∀ r, m (f r) = m r) :
     (∑ r, (m r:ℝ)* v (f r).1) = ∑ e, (rowMass m e:ℝ)*v e := by
   rw [←sum_row]
   calc
@@ -2629,24 +2641,24 @@ private theorem rect_log_terms (m : Rect V → ℕ) (hs : RectSymm m)
     (W : Edge V → ℝ) (hw : ∀ e, 0 ≤ W e) (L : ℝ) (hl : 0 < L)
     (hm : ∀ r, (m r:ℝ) = L * rectProd W r) :
     (∑ e, ∑ f, countLog (m (e,f))) =
-      (∑ e, (rowMass m e:ℝ)*Real.log L) + 4*(∑ e,(rowMass m e:ℝ)*Real.log (W e)) := by
+      (∑ e, (rowMass m e:ℝ)*𝒷        L) + 4*(∑ e,(rowMass m e:ℝ)*𝒷        (W e)) := by
   let H (r : Rect V) := (m r:ℝ)
-  let v (e : Edge V) := Real.log (W e)
-  have one (r : Rect V) : countLog (m r) = H r * Real.log L + H r * v r.1 +
+  let v (e : Edge V) := 𝒷        (W e)
+  have one (r : Rect V) : countLog (m r) = H r * 𝒷        L + H r * v r.1 +
       H r * v (flipBoth r).1 + H r * v (flipRow r).1 + H r * v (flipCol r).1 := by
     by_cases h : m r = 0
     · simp [countLog,H,h]
-    · have hpos : 0 < L * rectProd W r := by rw [←hm]; exact_mod_cast Nat.pos_of_ne_zero h
+    · have hpos : 0 < L * rectProd W r := by rw [←hm]; exact_mod_cast 𝓮                  h
       have nz : L*rectProd W r ≠ 0 := ne_of_gt hpos
       simp only [rectProd,mul_ne_zero_iff] at nz
       obtain ⟨hl',⟨⟨⟨ha,hb⟩,hc⟩,hd⟩⟩ := nz
       unfold countLog H
-      rw [show (m r:ℝ)*Real.log (m r) = (m r:ℝ)*Real.log (L*rectProd W r) from
-        congrArg ((m r:ℝ)*·) (congrArg Real.log (hm r))]
-      simp [rectProd,Real.log_mul,hl',ha,hb,hc,hd,flipBoth,v,mul_add] <;> ring
-  rw [← Fintype.sum_prod_type (f:=fun r : Rect V => countLog (m r))]
+      rw [show (m r:ℝ)*𝒷        (m r) = (m r:ℝ)*𝒷        (L*rectProd W r) from
+        congrArg ((m r:ℝ)*·) (congrArg 𝒷        (hm r))]
+      simp [rectProd,𝔛           ,hl',ha,hb,hc,hd,flipBoth,v,mul_add] <;> ring
+  rw [← 𝒢                     (f:=fun r : Rect V => countLog (m r))]
   simp only [one,sum_add_distrib,H]
-  rw [sum_row m (fun _ => Real.log L),sum_row m v,sum_corner m v flipBoth (fun _ => rfl) hs.opposite,
+  rw [sum_row m (fun _ => 𝒷        L),sum_row m v,sum_corner m v flipBoth (fun _ => rfl) hs.opposite,
     sum_corner m v flipRow (fun _ => rfl) hs.row,sum_corner m v flipCol (fun _ => rfl) hs.col]
   dsimp [v]; ring
 
@@ -2654,26 +2666,26 @@ theorem score_identity (m : Rect V → ℕ) (hs : RectSymm m) (U W : Edge V → 
     (hw : ∀ e, 0 ≤ W e) (hu : ∀ e, 0 < W e → 0 < U e)
     (hr : ∀ e, 0 < W e → 0 < rawRoot W e)
     (L : ℝ) (hl : 0 < L) (hm : ∀ r, (m r:ℝ) = L * rectProd W r) :
-    rootScore m U W = L * ∑ e, W e * rawRoot W e * Real.log (rawRoot W e * U e / W e) := by
+    rootScore m U W = L * ∑ e, W e * rawRoot W e * 𝒷        (rawRoot W e * U e / W e) := by
   let n (e : Edge V) := (rowMass m e:ℝ)
   have hmarg (e) : n e = L*W e*rawRoot W e := rect_row_mass m W L hm e
-  have one (e) : countLog (rowMass m e) - n e*Real.log L - 2*(n e*Real.log (W e)) +
-      n e*Real.log (U e) = L * (W e*rawRoot W e*Real.log (rawRoot W e * U e / W e)) := by
+  have one (e) : countLog (rowMass m e) - n e*𝒷        L - 2*(n e*𝒷        (W e)) +
+      n e*𝒷        (U e) = L * (W e*rawRoot W e*𝒷        (rawRoot W e * U e / W e)) := by
     rcases (hw e).eq_or_lt with h | h
     · have he : n e = 0 := by rw [hmarg,←h]; ring
-      change n e*Real.log (n e) - _ - _ + _ = _
+      change n e*𝒷        (n e) - _ - _ + _ = _
       rw [he,←h]; ring
-    · change n e*Real.log (n e) - _ - _ + _ = _
+    · change n e*𝒷        (n e) - _ - _ + _ = _
       rw [hmarg]
-      simp only [Real.log_mul,Real.log_div,ne_of_gt h,ne_of_gt (hr _ h),ne_of_gt (hu _ h),
+      simp only [𝔛           ,𝖄           ,ne_of_gt h,ne_of_gt (hr _ h),ne_of_gt (hu _ h),
         ne_of_gt hl, mul_ne_zero, ne_eq, not_false_eq_true]
       ring
   unfold rootScore condEnt
   rw [sum_sub_distrib,rect_log_terms m hs W hw L hl hm]
-  conv_rhs => rw [Finset.mul_sum]
+  conv_rhs => rw [𝒲             ]
   calc
-    _ = ∑ e, (countLog (rowMass m e) - n e*Real.log L - 2*(n e*Real.log (W e)) +
-        n e*Real.log (U e)) := by simp only [sum_add_distrib,sum_sub_distrib,←mul_sum,n]; ring
+    _ = ∑ e, (countLog (rowMass m e) - n e*𝒷        L - 2*(n e*𝒷        (W e)) +
+        n e*𝒷        (U e)) := by simp only [sum_add_distrib,sum_sub_distrib,←mul_sum,n]; ring
     _ = _ := sum_congr rfl fun e _ => one e
 end
 end RectangleWitness
@@ -2693,9 +2705,9 @@ theorem clear_rationals {E : Type} [Fintype E] (v : E → ℚ) (h : ∀ e, 0 ≤
   let b (e) := ∏ f ∈ univ.erase e, p f
   refine ⟨∏ e, p e,fun e => b e * (v e).num.toNat,prod_pos fun e _ => (v e).den_pos,?_⟩
   intro e
-  have hh := (Finset.mul_prod_erase univ p (mem_univ e)).symm
+  have hh := (𝕬                     univ p (mem_univ e)).symm
   change (↑(b e * (v e).num.toNat):ℚ) = (↑(∏ e, p e):ℚ)*v e
-  rw [hh,Nat.cast_mul,Nat.cast_mul]
+  rw [hh,𝓍           ,𝓍           ]
   have hnum : (((v e).num.toNat:ℕ):ℚ) = ((v e).num:ℚ) := by
     exact_mod_cast Int.toNat_of_nonneg (Rat.num_nonneg.mpr (h e))
   rw [hnum]
@@ -2717,7 +2729,7 @@ theorem rational_fifth {V Z : Type} [Fintype V] [DecidableEq V] [Fintype Z]
     (sym : ∀ e, massOf w e.swap = massOf w e)
     (pos : ∃ e, 0 < massOf w e)
     (normal : ∀ z, (∑ e, w e z) * a z = ∑ e, w e z * rawRoot (massOf w) e)
-    (gap : Matrix.trace ((ratTransfer (corrected w a) (massOf w))^5) < 1) :
+    (gap : 𝒞            ((ratTransfer (corrected w a) (massOf w))^5) < 1) :
     ¬ (type_of% @OMA.S_mo_510001.main) := by
   classical
   let W (e : Edge V) : ℝ := massOf w e
@@ -2732,11 +2744,11 @@ theorem rational_fifth {V Z : Type} [Fintype V] [DecidableEq V] [Fintype Z]
     dsimp only [W] at h
     dsimp only [U]
     have h' : 0 < massOf w e := by exact_mod_cast h
-    obtain ⟨z,_,hz⟩ := (Finset.sum_pos_iff_of_nonneg (fun z _ => hw e z)).mp h'
-    exact_mod_cast (show 0 < corrected w a e from (Finset.sum_pos_iff_of_nonneg
+    obtain ⟨z,_,hz⟩ := (𝓈                            (fun z _ => hw e z)).mp h'
+    exact_mod_cast (show 0 < corrected w a e from (𝓈                           
       (fun z _ => div_nonneg (hw e z) (ha z).le)).mpr ⟨z,mem_univ _,div_pos hz (ha z)⟩)
   have rpos (e : Edge V) (h : 0 < W e) : 0 < rawRoot W e := by
-    apply (Finset.sum_pos_iff_of_nonneg (fun f _ => mul_nonneg (mul_nonneg (W0 f) (W0 _)) (W0 _))).mpr
+    apply (𝓈                            (fun f _ => mul_nonneg (mul_nonneg (W0 f) (W0 _)) (W0 _))).mpr
     exact ⟨e,mem_univ _,mul_pos (mul_pos h h) h⟩
   obtain ⟨L,m,hL,hm⟩ := clear_rationals v (fun r => mul_nonneg
     (mul_nonneg (mul_nonneg (w0 _) (w0 _)) (w0 _)) (w0 _))
@@ -2759,8 +2771,8 @@ theorem rational_fifth {V Z : Type} [Fintype V] [DecidableEq V] [Fintype Z]
     have h : 0 < (m (e,e):ℚ) := by rw [hm]; exact mul_pos (by exact_mod_cast hL) (by
           change 0 < massOf w e * massOf w e * massOf w e * massOf w e; positivity)
     exact_mod_cast h
-  have size : 0 < Fintype.card (Slots m) := by
-    rw [Fintype.card_pos_iff]; exact ⟨⟨(e,e),⟨0,me⟩⟩⟩
+  have size : 0 < 𝒜            (Slots m) := by
+    rw [𝕂                   ]; exact ⟨⟨(e,e),⟨0,me⟩⟩⟩
   have hsup e (h : rowMass m e ≠ 0) : 0 < W e := by
     refine (W0 e).lt_of_ne' ?_
     intro hn
@@ -2771,12 +2783,12 @@ theorem rational_fifth {V Z : Type} [Fintype V] [DecidableEq V] [Fintype Z]
     (fun e z => by exact_mod_cast hw e z) (fun e h => rpos e (by simpa [W,massOf] using h))
     (fun z => by exact_mod_cast ha z) (fun z => by
       simpa [rawRoot,W,massOf] using congrArg (fun q : ℚ => (q:ℝ)) (normal z))
-  have rgap : Matrix.trace ((rawTransfer U W)^5) < 1 := by
+  have rgap : 𝒞            ((rawTransfer U W)^5) < 1 := by
     let M := ratTransfer (corrected w a) (massOf w)
-    have hh : rawTransfer U W = (Rat.castHom ℝ).mapMatrix M := by ext i j; simp [rawTransfer,M,ratTransfer,U,W]
+    have hh : rawTransfer U W = (𝔭           ℝ).mapMatrix M := by ext i j; simp [rawTransfer,M,ratTransfer,U,W]
     rw [hh,←map_pow]
-    change Matrix.trace ((Rat.castHom ℝ).mapMatrix (M^5)) < 1
-    simpa [RingHom.mapMatrix_apply,Matrix.trace] using (show ((Matrix.trace (M^5):ℚ):ℝ) < 1 by dsimp only [M]; exact_mod_cast gap)
+    change 𝒞            ((𝔭           ℝ).mapMatrix (M^5)) < 1
+    simpa [RingHom.mapMatrix_apply,𝒞           ] using (show ((𝒞            (M^5):ℚ):ℝ) < 1 by dsimp only [M]; exact_mod_cast gap)
   apply word_lift m size S U W U0 W0 (fun e h => Upos e (hsup e h)) hsup _ rgap
   intro t ht
   let n (r : Rect V) := t*m r
@@ -2881,8 +2893,8 @@ theorem ladder_pattern_weight {T : Type*} [Fintype T] (edge : ℤ → T×T → �
 
 theorem ladder_pattern_parity (r : Six) (d : Draw) :
     ((patternParity (ladderPattern r d)):ℚ) = CoordinateCounts.ladder r d := by
-  simp only [patternParity,CoordinateCounts.ladder,CoordinateCounts.parity,Int.cast_prod,Int.cast_add,
-    Int.cast_mul,Int.cast_one,ladderPattern,label_cast]
+  simp only [patternParity,CoordinateCounts.ladder,CoordinateCounts.parity,𝔣            ,𝓱           ,
+    𝓘           ,𝓋           ,ladderPattern,label_cast]
   apply prod_congr rfl; intro j _
   rw [rectangle_twist]
   simp only [FiniteLayers.cross]
@@ -2912,10 +2924,10 @@ theorem four_pattern_bound {a b c d : ℤ} (ha : |a| ≤ 1) (hb : |b| ≤ 1)
 
 private theorem uniform_first_two {X : Type*} [Fintype X] [Nonempty X] (f : X×X → ℚ) :
     avg (fun p : Fin 5 → X => f (p 0,p 1)) = avg f := by
-  simp only [avg,sum_five,Fintype.card_fun,Fintype.card_prod,Nat.cast_pow,Nat.cast_mul,
-    Fintype.sum_prod_type,Matrix.cons_val_zero,Matrix.cons_val_one,Fintype.card_fin,
+  simp only [avg,sum_five,𝒯               ,𝒥                ,𝒽           ,𝓍           ,
+    𝒢                    ,𝕘                   ,𝕙                  ,𝒸               ,
     sum_const,card_univ,nsmul_eq_mul,←mul_sum]
-  have hx : (Fintype.card X:ℚ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero (α := X)
+  have hx : (𝒜            X:ℚ) ≠ 0 := by exact_mod_cast 𝒾                    (α := X)
   field_simp
 
 theorem four_pattern_parity (a b c d : ℤ) : patternParity (fourPattern a b c d) = 1+a*b*c*d := by
@@ -2944,7 +2956,7 @@ theorem fixed_square_from_patterns {T : Type*} [Fintype T] [DecidableEq T] [None
     exact UniformFinite.congr (fun p => four_pattern_weight edge zero a b c d p)
   have hp : ((patternParity (fourPattern a b c d)):ℚ) = CoordinateCounts.square r z q := by
     rw [four_pattern_parity]
-    simp only [a,b,c,d,Int.cast_add,Int.cast_mul,Int.cast_one,label_cast,
+    simp only [a,b,c,d,𝓱           ,𝓘           ,𝓋           ,label_cast,
       CoordinateCounts.square,CoordinateCounts.parity,rectangle_twist,cross]
     ring
   rwa [hw,hp] at h4
@@ -3098,12 +3110,12 @@ noncomputable instance [Fintype F] (a : F) : Fintype (SqRoots a) :=
 theorem center_card_generic [Fintype F] (hodd : ringChar F ≠ 2) (A B : Point F)
     (hA : det A ≠ 0) (hgood : ∀ e, eval A e = 0 → eval B e ≠ 0)
     (hp : (pencil A B).1 ≠ 0) :
-    (Fintype.card (Center A B) : ℤ) =
+    (𝒜            (Center A B) : ℤ) =
       quadraticChar F (-(det A * det B * det (A-B))) + 1 := by
   have he := (centerEquiv A B hA hgood).trans (directionSqrtEquiv (pencil A B) hp)
-  rw [Fintype.card_congr he, ← pencil_det]
+  rw [𝒪                  he, ← pencil_det]
   have h := quadraticChar_card_sqrts hodd (-det (pencil A B))
-  rw [Set.toFinset_card] at h
+  rw [𝓲                ] at h
   exact h
 
 noncomputable def zeroLeadingEquiv (D : Point F) (ha : D.1 = 0)
@@ -3130,27 +3142,27 @@ noncomputable def zeroLeadingEquiv (D : Point F) (ha : D.1 = 0)
 
 theorem zero_count [Fintype F] (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0)
     (D : Point F) (hd : det D ≠ 0) :
-    (Fintype.card (Zeros D) : ℤ) = quadraticChar F (-det D) + 1 := by
+    (𝒜            (Zeros D) : ℤ) = quadraticChar F (-det D) + 1 := by
   by_cases ha : D.1 = 0
   · have hb : D.2.1 ≠ 0 := by
       intro h
       exact hd (by simp [det,ha,h])
     have hdet : -det D = D.2.1^2 := by simp [det,ha]
-    rw [Fintype.card_congr (zeroLeadingEquiv D ha hb h2), hdet,
+    rw [𝒪                  (zeroLeadingEquiv D ha hb h2), hdet,
       quadraticChar_sq_one' hb]
     decide
-  · rw [Fintype.card_congr (directionSqrtEquiv D ha)]
+  · rw [𝒪                  (directionSqrtEquiv D ha)]
     have h := quadraticChar_card_sqrts hodd (-det D)
-    rw [Set.toFinset_card] at h
+    rw [𝓲                ] at h
     exact h
 
 theorem transverse_center_count [Fintype F] (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0)
     (A B : Point F) (ha : det A ≠ 0) (hb : det B ≠ 0) (hab : det (A-B) ≠ 0)
     (hgood : ∀ e, eval A e = 0 → eval B e ≠ 0) :
-    (Fintype.card (Center A B) : ℤ) =
+    (𝒜            (Center A B) : ℤ) =
       quadraticChar F (-(det A * det B * det (A-B))) + 1 := by
   have hp : det (pencil A B) ≠ 0 := by rw [pencil_det]; exact mul_ne_zero (mul_ne_zero ha hb) hab
-  rw [Fintype.card_congr (centerEquiv A B ha hgood), zero_count hodd h2 _ hp, pencil_det]
+  rw [𝒪                  (centerEquiv A B ha hgood), zero_count hodd h2 _ hp, pencil_det]
 
 def DoubleCenter (A : Point F) :=
   {Y : Point F // Y ≠ 0 ∧ det Y = 0 ∧ det (A-Y) = 0}
@@ -3188,12 +3200,12 @@ noncomputable def doubleCenterEquiv (A : Point F) (ha : det A ≠ 0) :
 
 theorem transverse_pair_count [Fintype F] (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0)
     (A : Point F) (ha : det A ≠ 0) :
-    (Fintype.card (DoubleCenter A) : ℤ) = Fintype.card F - quadraticChar F (-det A) := by
-  have hle := Fintype.card_subtype_le (fun d : Option F => eval A d = 0)
+    (𝒜            (DoubleCenter A) : ℤ) = 𝒜            F - quadraticChar F (-det A) := by
+  have hle := 𝕀                       (fun d : Option F => eval A d = 0)
   have hcount := zero_count hodd h2 A ha
-  rw [Fintype.card_congr (doubleCenterEquiv A ha), Fintype.card_subtype_compl,
-    Nat.cast_sub hle, Fintype.card_option, Nat.cast_add, Nat.cast_one]
-  change (_:ℤ) + 1 - (Fintype.card (Zeros A) : ℤ) = _
+  rw [𝒪                  (doubleCenterEquiv A ha), 𝕁                         ,
+    𝔪            hle, 𝓊                  , 𝓰           , 𝓥           ]
+  change (_:ℤ) + 1 - (𝒜            (Zeros A) : ℤ) = _
   rw [hcount]
   ring
 
@@ -3307,7 +3319,7 @@ theorem pair_orient_count [Fintype F] (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 
     (hm : quadraticChar F (-1) = 1) (A : Point F) (ha : det A ≠ 0)
     {r s : ℤ} (hr : r=1 ∨ r = -1) (hs : s=1 ∨ s = -1) :
     (∑ Y : DoubleCenter A, alignedPair (rankSign (-Y.val)) (rankSign (A-Y.val)) r s) =
-      if quadraticChar F (det A) = r*s then Fintype.card F - quadraticChar F (-det A)
+      if quadraticChar F (det A) = r*s then 𝒜            F - quadraticChar F (-det A)
       else 0 := by
   have align (Y : DoubleCenter A) :
       alignedPair (rankSign (-Y.val)) (rankSign (A-Y.val)) r s =
@@ -3322,9 +3334,9 @@ theorem pair_orient_count [Fintype F] (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 
       (rankSign_unit hya ha0) hr hs,hc]
   simp_rw [align]
   by_cases h : quadraticChar F (det A) = r*s
-  · simp only [if_pos h,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one,
+  · simp only [if_pos h,𝓐               ,𝓅               ,nsmul_eq_mul,mul_one,
       transverse_pair_count hodd h2 A ha]
-  · simp only [if_neg h,Finset.sum_const_zero]
+  · simp only [if_neg h,𝕟                    ]
 
 def incidence [Fintype F] (X : Point F) (r : ℤ) : ℤ :=
   if X ≠ 0 ∧ det X = 0 ∧ rankSign X = r then 1 else 0
@@ -3339,7 +3351,7 @@ def rawPair [Fintype F] (A : Point F) (r s : ℤ) : ℤ :=
 private theorem sum_supported {I : Type*} [Fintype I] (P : I → Prop) [DecidablePred P]
     (f : I → ℤ) (h : ∀ x, ¬P x → f x = 0) :
     ∑ x, f x = ∑ x : {y // P y}, f x := by
-  rw [← Fintype.sum_subtype_add_sum_subtype P f]
+  rw [← 𝔲                                   P f]
   have h0 : ∀ x : {y // ¬P y}, f x = 0 := fun x => h x x.property
   simp_rw [h0]; simp
 
@@ -3353,7 +3365,7 @@ theorem raw_three_formula [Fintype F] (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 
     incidence (A-Y) (orient β*s) * incidence (B-Y) (orient β*t)
   have outside : ∀ Y, ¬ P Y → f Y = 0 := by
     intro Y hY
-    apply Finset.sum_eq_zero
+    apply 𝓫                 
     intro β _
     dsimp [P] at hY
     simp only [incidence,neg_ne_zero,det_neg]
@@ -3361,12 +3373,12 @@ theorem raw_three_formula [Fintype F] (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 
   change ∑ Y, f Y = _
   rw [sum_supported P f outside, ← triple_orient_count hodd h2 hm A B ha hb hab hgood hr hs ht]
   change (∑ Y : Center A B, f Y.val) = _
-  apply Finset.sum_congr rfl
+  apply 𝒻                rfl
   intro Y _
   obtain ⟨yn,hy,hya,hyb⟩ := Y.property
   have ha0 : A-Y.val ≠ 0 := fun h => ha ((sub_eq_zero.mp h) ▸ hy)
   have hb0 : B-Y.val ≠ 0 := fun h => hb ((sub_eq_zero.mp h) ▸ hy)
-  apply Finset.sum_congr rfl
+  apply 𝒻                rfl
   intro β _
   simp only [incidence,neg_ne_zero,yn,det_neg,hy,hya,hyb,ha0,hb0,true_and]
   split_ifs <;> simp_all
@@ -3375,12 +3387,12 @@ theorem raw_pair_formula [Fintype F] (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0
     (hm : quadraticChar F (-1) = 1) (A : Point F) (ha : det A ≠ 0)
     {r s : ℤ} (hr : r=1 ∨ r = -1) (hs : s=1 ∨ s = -1) :
     rawPair A r s = if quadraticChar F (det A)=r*s then
-      Fintype.card F-quadraticChar F (-det A) else 0 := by
+      𝒜            F-quadraticChar F (-det A) else 0 := by
   let P (Y : Point F) := Y ≠ 0 ∧ det Y = 0 ∧ det (A-Y)=0
   let f (Y : Point F) := ∑ β : Bool, incidence (-Y) (orient β*r) * incidence (A-Y) (orient β*s)
   have outside : ∀ Y, ¬ P Y → f Y = 0 := by
     intro Y hY
-    apply Finset.sum_eq_zero
+    apply 𝓫                 
     intro β _
     dsimp [P] at hY
     simp only [incidence,neg_ne_zero,det_neg]
@@ -3388,11 +3400,11 @@ theorem raw_pair_formula [Fintype F] (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0
   change ∑ Y, f Y = _
   rw [sum_supported P f outside, ← pair_orient_count hodd h2 hm A ha hr hs]
   change (∑ Y : DoubleCenter A, f Y.val) = _
-  apply Finset.sum_congr rfl
+  apply 𝒻                rfl
   intro Y _
   obtain ⟨yn,hy,hya⟩ := Y.property
   have ha0 : A-Y.val ≠ 0 := fun h => ha ((sub_eq_zero.mp h) ▸ hy)
-  apply Finset.sum_congr rfl
+  apply 𝒻                rfl
   intro β _
   simp only [incidence,neg_ne_zero,yn,det_neg,hy,hya,ha0,true_and]
   split_ifs <;> simp_all
@@ -3414,21 +3426,21 @@ noncomputable def coneChart : NonzeroCone F ≃ Option F × Fˣ where
       change scale (ray u t.val) = t.val
       cases u <;> simp [scale,ray,t.ne_zero]
 
-theorem cone_card [Fintype F] : Fintype.card (NonzeroCone F) =
-    (Fintype.card F + 1)*(Fintype.card F - 1) := by
-  rw [Fintype.card_congr (coneChart (F:=F)),Fintype.card_prod,Fintype.card_option,
-      Fintype.card_units]
+theorem cone_card [Fintype F] : 𝒜            (NonzeroCone F) =
+    (𝒜            F + 1)*(𝒜            F - 1) := by
+  rw [𝒪                  (coneChart (F:=F)),𝒥                ,𝓊                  ,
+      𝔹                 ]
 
 def rawOne [Fintype F] (r : ℤ) : ℤ :=
   ∑ Y : Point F, ∑ β : Bool, incidence (-Y) (orient β*r)
 
 theorem raw_one_formula [Fintype F] {r : ℤ} (hr : r=1 ∨ r = -1) :
-    rawOne (F:=F) r = (Fintype.card F : ℤ)^2 - 1 := by
+    rawOne (F:=F) r = (𝒜            F : ℤ)^2 - 1 := by
   let P (Y : Point F) := Y ≠ 0 ∧ det Y = 0
   let f (Y : Point F) := ∑ β : Bool, incidence (-Y) (orient β*r)
   have outside : ∀ Y, ¬ P Y → f Y = 0 := by
     intro Y hY
-    apply Finset.sum_eq_zero
+    apply 𝓫                 
     intro β _
     dsimp [P] at hY
     simp only [incidence,neg_ne_zero,det_neg]
@@ -3448,8 +3460,8 @@ theorem raw_one_formula [Fintype F] {r : ℤ} (hr : r=1 ∨ r = -1) :
     simp_rw [hst]
     rcases hc with h|h <;> rw [h] <;> rcases hr with rfl|rfl <;> decide
   simp_rw [val]
-  simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one,cone_card,Nat.cast_mul,
-    Nat.cast_add,Nat.cast_one,Nat.cast_sub (Fintype.card_pos (α:=F))]
+  simp only [𝓐               ,𝓅               ,nsmul_eq_mul,mul_one,cone_card,𝓍           ,
+    𝓰           ,𝓥           ,𝔪            (𝒩                (α:=F))]
   ring
 
 end Moladder.LightCone
@@ -3472,7 +3484,7 @@ open LightCone
 variable {F : Type*} [Field F] [DecidableEq F] [Fintype F]
 
 noncomputable def height (F : Type*) [Fintype F] : ℝ :=
-  2 * (Fintype.card F : ℝ)^3 / ((Fintype.card F : ℝ)^2-1)
+  2 * (𝒜            F : ℝ)^3 / ((𝒜            F : ℝ)^2-1)
 
 noncomputable def edge (X : Point F) (r : ℤ) : ℝ :=
   height F * (incidence X r : ℝ)
@@ -3482,7 +3494,7 @@ noncomputable def weight (x : Fin 5 → Point F) (s : Finset (Fin 5)) (ξ : Fin 
   (∑ β : Bool, ∏ i ∈ s, edge (x i-Y) (orient β * ξ i)) / 2
 
 noncomputable def column (x : Fin 5 → Point F) (s : Finset (Fin 5)) (ξ : Fin 5 → ℤ) : ℝ :=
-  (∑ Y : Point F, weight x s ξ Y) / (Fintype.card (Point F) : ℝ)
+  (∑ Y : Point F, weight x s ξ Y) / (𝒜            (Point F) : ℝ)
 
 noncomputable def score (x : Fin 5 → Point F) (s : Fin 5 → Finset (Fin 5))
     (ξ : Fin 5 → Fin 5 → ℤ) : ℝ :=
@@ -3599,7 +3611,7 @@ theorem polar_smul_right (u w : V K) (t : K) : polar u (t • w) = t * polar u w
 
 /-- On a transverse pair the projective direction determines the common center. -/
 theorem direction_injective_on_centers (u : V K) (hu : det u ≠ 0) :
-    Function.Injective (fun v : {v : V K // det v = 0 ∧ det (v-u) = 0} => direction v.val) := by
+    𝒦                  (fun v : {v : V K // det v = 0 ∧ det (v-u) = 0} => direction v.val) := by
   intro v w h
   have hv := polar_of_centers u v.val v.property.1 v.property.2
   have hw := polar_of_centers u w.val w.property.1 w.property.2
@@ -3615,9 +3627,9 @@ theorem direction_injective_on_centers (u : V K) (hu : det u ≠ 0) :
   exact Subtype.ext (rv.trans ((congrArg₂ (fun t p => t • ray p) hscale h).trans rw'.symm))
 
 theorem transverse_center_count [Fintype K] (u : V K) (hu : det u ≠ 0) :
-    Nat.card {v : V K // det v = 0 ∧ det (v-u) = 0} ≤ Fintype.card K + 1 := by
+    𝒬        {v : V K // det v = 0 ∧ det (v-u) = 0} ≤ 𝒜            K + 1 := by
   classical
-  simpa [Nat.card_eq_fintype_card] using Nat.card_le_card_of_injective _
+  simpa [𝒵                       ] using 𝒴                             _
     (direction_injective_on_centers u hu)
 
 open Polynomial
@@ -3673,7 +3685,7 @@ private theorem finiteDirection_root (u w z : V K) (hz : det z = 0)
 has at most three centers. The projective point at infinity is counted separately. -/
 theorem transverse_triple_center_count [Fintype K] (u w : V K) (hu : det u ≠ 0)
     (hw : det w ≠ 0) (huw : u ≠ w) (h2 : (2:K) ≠ 0) :
-    Nat.card {z : V K // det z = 0 ∧ det (z-u) = 0 ∧ det (z-w) = 0} ≤ 3 := by
+    𝒬        {z : V K // det z = 0 ∧ det (z-u) = 0 ∧ det (z-w) = 0} ≤ 3 := by
   classical
   let Z := {z : V K // det z = 0 ∧ det (z-u) = 0 ∧ det (z-w) = 0}
   let p := interPolynomial u w
@@ -3684,9 +3696,9 @@ theorem transverse_triple_center_count [Fintype K] (u w : V K) (hu : det u ≠ 0
     | some t =>
       have ht : t ∈ p.roots := (mem_roots (interPolynomial_ne_zero u w hu hw huw h2)).mpr
         (finiteDirection_root u w z.val z.property.1 z.property.2.1 z.property.2.2 t h)
-      exact Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨t,Multiset.mem_toFinset.mpr ht,rfl⟩)
+      exact 𝕮                        (𝓯.mpr                ⟨t,Multiset.mem_toFinset.mpr ht,rfl⟩)
   let map : Z → ↥pool := fun z => ⟨direction z.val,hmap z⟩
-  have hinj : Function.Injective map := by
+  have hinj : 𝒦                  map := by
     intro x y hxy
     let x' : {z : V K // det z = 0 ∧ det (z-u) = 0} := ⟨x.val,x.property.1,x.property.2.1⟩
     let y' : {z : V K // det z = 0 ∧ det (z-u) = 0} := ⟨y.val,y.property.1,y.property.2.1⟩
@@ -3694,13 +3706,13 @@ theorem transverse_triple_center_count [Fintype K] (u w : V K) (hu : det u ≠ 0
     exact Subtype.ext (congrArg (fun t : {z : V K // det z = 0 ∧ det (z-u) = 0} => t.val) heq)
   have hdeg : p.natDegree ≤ 2 := by unfold p interPolynomial; compute_degree
   have hroots := (Multiset.toFinset_card_le p.roots).trans ((Polynomial.card_roots' p).trans hdeg)
-  have hpool := Finset.card_insert_le none (p.roots.toFinset.image some)
-  have hsize := Finset.card_image_le (s:=p.roots.toFinset) (f:=some)
-  have hcard := Nat.card_le_card_of_injective map hinj
-  have hpCard : Nat.card ↥pool = pool.card := by simp
+  have hpool := 𝕷                     none (p.roots.toFinset.image some)
+  have hsize := 𝕺                    (s:=p.roots.toFinset) (f:=some)
+  have hcard := 𝒴                             map hinj
+  have hpCard : 𝒬        ↥pool = pool.card := by simp
   rw [hpCard] at hcard
-  change Nat.card Z ≤ 3
-  change Nat.card Z ≤ pool.card at hcard
+  change 𝒬        Z ≤ 3
+  change 𝒬        Z ≤ pool.card at hcard
   unfold pool at hcard
   omega
 
@@ -3708,23 +3720,23 @@ theorem det_sub (u w : V K) : det (w-u) = det w + det u - polar w u := by
   simp [det, polar, Pi.sub_apply]; ring
 
 theorem single_cone_count [Fintype K] :
-    Nat.card {v : V K // det v = 0} ≤ Fintype.card K * (Fintype.card K + 1) := by
+    𝒬        {v : V K // det v = 0} ≤ 𝒜            K * (𝒜            K + 1) := by
   classical
   let f : {v : V K // det v = 0} → K × Option K := fun v => (scale v.val,direction v.val)
-  have hi : Function.Injective f := by
+  have hi : 𝒦                  f := by
     intro v w h
     have h1 := congrArg Prod.fst h
     have h2 := congrArg Prod.snd h
     exact Subtype.ext ((null_representation v.val v.property).trans
       ((congrArg₂ (fun t p => t • ray p) h1 h2).trans (null_representation w.val w.property).symm))
-  simpa [Nat.card_eq_fintype_card] using Nat.card_le_card_of_injective f hi
+  simpa [𝒵                       ] using 𝒴                             f hi
 
 theorem null_pair_count [Fintype K] (x y : V K) (hxy : x ≠ y) (hd : det (y-x) = 0) :
-    Nat.card {z : V K // det (z-x) = 0 ∧ det (z-y) = 0} ≤ Fintype.card K := by
+    𝒬        {z : V K // det (z-x) = 0 ∧ det (z-y) = 0} ≤ 𝒜            K := by
   classical
-  change Nat.card ↥({z : V K | det (z-x) = 0 ∧ det (z-y) = 0}) ≤ _
+  change 𝒬        ↥({z : V K | det (z-x) = 0 ∧ det (z-y) = 0}) ≤ _
   rw [common_null_centers x y hxy hd]
-  simpa [Nat.card_eq_fintype_card] using Finite.card_range_le (fun t : K => x + t • (y-x))
+  simpa [𝒵                       ] using Finite.card_range_le (fun t : K => x + t • (y-x))
 
 /-- If the first two points form a null pair, a third point off that line
 leaves at most one common center. -/
@@ -3798,8 +3810,8 @@ theorem row_bounds {A : Type*} [DecidableEq A] (x : I → A) : rowBounds x := by
     have h : ∃ j, x j = x i := ⟨i, rfl⟩
     simpa [code, h] using h.choose_spec
   have count (s : Finset I) : (s.image (code ∘ x)).card = (s.image x).card := by
-    rw [← Finset.image_image]
-    apply Finset.card_image_of_injOn
+    rw [← 𝓖                 ]
+    apply 𝕹                         
     intro a ha b hb hab
     obtain ⟨i, _, rfl⟩ := mem_image.mp ha
     obtain ⟨j, _, rfl⟩ := mem_image.mp hb
@@ -3822,7 +3834,7 @@ theorem collision_profile_saving {A : Type*} [DecidableEq A] (x : I → A)
       intro j hj; exact mem_filter.mpr ⟨mem_univ _, hs j hj⟩
     have hcard : S.card ≤ eligibleCount x := card_le_card sub
     simp only [if_pos hS]; omega
-  · have h0 : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
+  · have h0 : S = ∅ := 𝓭.mp                                hS
     simpa [h0] using bounds.1
 
 theorem at_least_three_has_neighbors : ∀ S : Finset I,
@@ -3862,21 +3874,21 @@ theorem anchored_line (s : Finset B) (a : B) (ha : a ∈ s) (x : B → V K) :
   · rintro ⟨p,hp⟩; exact ⟨p,x a,hp⟩
 
 theorem line_count [Fintype K] (s : Finset B) (a : B) (ha : a ∈ s) :
-    Nat.card {x : B → V K // OnLine s x} ≤
-      Fintype.card K ^ 3 * (Fintype.card K + 1) *
-      Fintype.card K ^ (s.card - 1) * (Fintype.card K ^ 3) ^ (Fintype.card B - s.card) := by
+    𝒬        {x : B → V K // OnLine s x} ≤
+      𝒜            K ^ 3 * (𝒜            K + 1) *
+      𝒜            K ^ (s.card - 1) * (𝒜            K ^ 3) ^ (𝒜            B - s.card) := by
   classical
   let U := {x : B → V K // OnLine s x}
   have anchor (x : U) := (anchored_line s a ha x.val).mp x.property
   let dir (x : U) := (anchor x).choose
   let coeff (x : U) (i : ↥(s.erase a)) :=
-     ((anchor x).choose_spec i.val (Finset.mem_of_mem_erase i.property)).choose
+     ((anchor x).choose_spec i.val (𝓺                       i.property)).choose
   have decode (x : U) (i : ↥(s.erase a)) :
       x.val i.val = x.val a + coeff x i • ray (dir x) :=
-    ((anchor x).choose_spec i.val (Finset.mem_of_mem_erase i.property)).choose_spec
+    ((anchor x).choose_spec i.val (𝓺                       i.property)).choose_spec
   let payload := (V K × Option K) × ((↥(s.erase a) → K) × (↥(sᶜ) → V K))
   let encode : U → payload := fun x => ((x.val a, dir x), (coeff x, fun i => x.val i.val))
-  have inj : Function.Injective encode := by
+  have inj : 𝒦                  encode := by
     intro x y heq
     have hA := congrArg (fun t : payload => t.1.1) heq
     have hD := congrArg (fun t : payload => t.1.2) heq
@@ -3886,37 +3898,37 @@ theorem line_count [Fintype K] (s : Finset B) (a : B) (ha : a ∈ s) :
     by_cases hia : i = a
     · subst i; exact hA
     by_cases his : i ∈ s
-    · let j : ↥(s.erase a) := ⟨i,Finset.mem_erase.mpr ⟨hia,his⟩⟩
+    · let j : ↥(s.erase a) := ⟨i,𝕯.mpr                ⟨hia,his⟩⟩
       exact (decode x j).trans ((congrArg₂ (·+·) hA
         (congrArg₂ (fun t p => t • ray p) (congrFun hT j) hD)).trans (decode y j).symm)
-    · exact congrFun hO ⟨i, Finset.mem_compl.mpr his⟩
-  have hc := Nat.card_le_card_of_injective encode inj
-  have hm : Nat.card payload = Fintype.card K ^ 3 * (Fintype.card K + 1) *
-      Fintype.card K ^ (s.card - 1) * (Fintype.card K ^ 3) ^ (Fintype.card B - s.card) := by
-    simp only [payload,Nat.card_eq_fintype_card,V,Fintype.card_prod,Fintype.card_fun,
-      Fintype.card_fin,Fintype.card_option,Fintype.card_coe,Finset.card_compl, Finset.card_erase_of_mem ha]
+    · exact congrFun hO ⟨i, 𝕰.mpr                his⟩
+  have hc := 𝒴                             encode inj
+  have hm : 𝒬        payload = 𝒜            K ^ 3 * (𝒜            K + 1) *
+      𝒜            K ^ (s.card - 1) * (𝒜            K ^ 3) ^ (𝒜            B - s.card) := by
+    simp only [payload,𝒵                       ,V,𝒥                ,𝒯               ,
+      𝒸               ,𝓊                  ,𝓏               ,𝕼                , 𝓛                        ha]
     ring
   exact hc.trans_eq hm
 
 /-- At least three specified entries of a row assignment lie on one null line.
 The constant 2 uses the q+1 projective directions. -/
 theorem line_count_power [Fintype K] (s : Finset B) (a : B) (ha : a ∈ s)
-    (q : ℕ) (hq : q = Fintype.card K) :
-    Nat.card {x : B → V K // OnLine s x} ≤
-      2 * q ^ (3 * (Fintype.card B - s.card) + s.card + 3) := by
+    (q : ℕ) (hq : q = 𝒜            K) :
+    𝒬        {x : B → V K // OnLine s x} ≤
+      2 * q ^ (3 * (𝒜            B - s.card) + s.card + 3) := by
   subst q
-  let q := Fintype.card K
-  have h1 : 1 ≤ q := Fintype.card_pos
-  have hs : 1 ≤ s.card := Finset.card_pos.mpr ⟨a,ha⟩
+  let q := 𝒜            K
+  have h1 : 1 ≤ q := 𝒩               
+  have hs : 1 ≤ s.card := 𝕴.mpr               ⟨a,ha⟩
   have hp := line_count (K := K) s a ha
-  change _ ≤ q^3 * (q+1) * q^(s.card-1) * (q^3)^(Fintype.card B-s.card) at hp
+  change _ ≤ q^3 * (q+1) * q^(s.card-1) * (q^3)^(𝒜            B-s.card) at hp
   calc
     _ ≤ _ := hp
-    _ ≤ q^3 * (2*q) * q^(s.card-1) * (q^3)^(Fintype.card B-s.card) := by
+    _ ≤ q^3 * (2*q) * q^(s.card-1) * (q^3)^(𝒜            B-s.card) := by
       gcongr <;> omega
-    _ = 2 * q^(3*(Fintype.card B-s.card)+s.card+3) := by
-      have he : 3 * (Fintype.card B - s.card) + s.card + 3 =
-          3 + 1 + (s.card-1) + 3*(Fintype.card B-s.card) := by omega
+    _ = 2 * q^(3*(𝒜            B-s.card)+s.card+3) := by
+      have he : 3 * (𝒜            B - s.card) + s.card + 3 =
+          3 + 1 + (s.card-1) + 3*(𝒜            B-s.card) := by omega
       rw [he, pow_add, pow_add, pow_add, pow_one, pow_mul]
       ring
 
@@ -3929,28 +3941,28 @@ open MO510001.SymTwo
 theorem sum_cover {A C : Type*} [Fintype A] [Fintype C] (w : A → ℕ)
     (b : C → ℕ) (R : C → A → Prop)
     (cover : ∀ x, 0 < w x → ∃ i, R i x ∧ w x ≤ b i) :
-    (∑ x, w x) ≤ ∑ i, b i * Nat.card {x // R i x} := by
+    (∑ x, w x) ≤ ∑ i, b i * 𝒬        {x // R i x} := by
   classical
   calc
     _ ≤ ∑ x, ∑ i, if R i x then b i else 0 := by
       apply sum_le_sum; intro x _
       by_cases h0 : 0 < w x
       · obtain ⟨i, hR, hle⟩ := cover x h0
-        have h1 := Finset.single_le_sum (s := (univ : Finset C))
-          (f := fun j => if R j x then b j else 0) (fun _ _ => Nat.zero_le _) (mem_univ i)
+        have h1 := 𝕡                    (s := (univ : Finset C))
+          (f := fun j => if R j x then b j else 0) (fun _ _ => 𝔅           _) (mem_univ i)
         simpa [hR] using hle.trans (by simpa [hR] using h1)
       · omega
     _ = _ := by
       rw [sum_comm]
       apply sum_congr rfl; intro i _
       rw [←sum_filter]
-      simp [Nat.card_eq_fintype_card,Fintype.card_subtype,mul_comm]
+      simp [𝒵                       ,𝓁                   ,mul_comm]
 
 def Pattern := {p : I → I // p 0 = 0}
 
 instance : Fintype Pattern := inferInstanceAs (Fintype {p : I → I // p 0 = 0})
 
-theorem pattern_card : Fintype.card Pattern = 625 := by decide +kernel
+theorem pattern_card : 𝒜            Pattern = 625 := by decide +kernel
 
 def Consistent {A : Type*} (p : I → I) (x : I → A) : Prop :=
   ∀ i j, p i = p j ↔ x i = x j
@@ -3973,27 +3985,27 @@ abbrev Label (p : I → I) := ↥(univ.image p)
 
 def label (p : I → I) (i : I) : Label p := ⟨p i,mem_image.mpr ⟨i,mem_univ _,rfl⟩⟩
 
-theorem label_card (p : I → I) : Fintype.card (Label p) = rowCount p := Fintype.card_coe _
+theorem label_card (p : I → I) : 𝒜            (Label p) = rowCount p := 𝓏                _
 
 def labelsIn (p : I → I) (j : I) := (triple j).image (label p)
 
 theorem labelsIn_card (p : I → I) (j : I) : (labelsIn p j).card = inColumn p j := by
   have h : (labelsIn p j).image (fun i => i.val) = (triple j).image p := by
-    simp [labelsIn, label, Finset.image_image, Function.comp_def]
-  exact (Finset.card_image_of_injective _ Subtype.val_injective).symm.trans (congrArg card h)
+    simp [labelsIn, label, 𝓖                 , 𝓪                ]
+  exact (𝕸                              _ Subtype.val_injective).symm.trans (congrArg card h)
 
 noncomputable def realized {A : Type*} (p : I → I) (x : I → A) (i : Label p) : A :=
-  x (Finset.mem_image.mp i.property).choose
+  x (𝓯.mp                i.property).choose
 
 theorem realized_label {A : Type*} (p : I → I) (x : I → A) (h : Consistent p x) (i : I) :
     realized p x (label p i) = x i := by
   apply (h _ _).mp
-  exact (Finset.mem_image.mp (label p i).property).choose_spec.2
+  exact (𝓯.mp                (label p i).property).choose_spec.2
 
 theorem consistent_card {A : Type*} [DecidableEq A] {p : I → I} {x : I → A}
     (h : Consistent p x) (s : Finset I) : (s.image p).card = (s.image x).card := by
   let map : Label p → A := realized p x
-  have inj : Function.Injective map := by
+  have inj : 𝒦                  map := by
     intro a b he
     obtain ⟨i, _, hi⟩ := mem_image.mp a.property
     obtain ⟨j, _, hj⟩ := mem_image.mp b.property
@@ -4002,9 +4014,9 @@ theorem consistent_card {A : Type*} [DecidableEq A] {p : I → I} {x : I → A}
     subst a; subst b; apply Subtype.ext; apply (h _ _).mpr
     simpa only [map,realized_label p x h] using he
   have hp : s.image p = (s.image (label p)).image Subtype.val := by
-    simp [Finset.image_image,label,Function.comp_def]
+    simp [𝓖                 ,label,𝓪                ]
   have hx : s.image x = (s.image (label p)).image map := by
-    simp [Finset.image_image,Function.comp_def,map,realized_label p x h]
+    simp [𝓖                 ,𝓪                ,map,realized_label p x h]
   rw [hp,hx,card_image_of_injective _ Subtype.val_injective,card_image_of_injective _ inj]
 
 theorem consistent_row {A : Type*} [DecidableEq A] {p : I → I} {x : I → A}
@@ -4024,25 +4036,25 @@ theorem pattern_count (p : I → I) (R : (I → V K) → Prop)
     (T : (Label p → V K) → Prop)
     (hR : ∀ x, R x → Consistent p x)
     (hT : ∀ x, R x → T (realized p x)) :
-    Nat.card {x // R x} ≤ Nat.card {y // T y} := by
+    𝒬        {x // R x} ≤ 𝒬        {y // T y} := by
   classical
   let encode : {x // R x} → {y // T y} := fun x => ⟨realized p x.val,hT _ x.property⟩
-  apply Nat.card_le_card_of_injective encode
+  apply 𝒴                             encode
   intro x y heq
   apply Subtype.ext; funext i
   have he := congrArg (fun t : {y // T y} => t.val (label p i)) heq
   simpa only [encode, realized_label p _ (hR _ x.property), realized_label p _ (hR _ y.property)] using he
 
 theorem unflagged_count (p : I → I) (R : (I → V K) → Prop) (hR : ∀ x, R x → Consistent p x) :
-    Nat.card {x // R x} ≤ (Fintype.card K)^ (3 * rowCount p) := by
+    𝒬        {x // R x} ≤ (𝒜            K)^ (3 * rowCount p) := by
   have h := pattern_count p R (fun _ => True) hR (by simp)
-  simpa [Nat.card_eq_fintype_card,V,Fintype.card_fun,← pow_mul,label_card,rowCount] using h
+  simpa [𝒵                       ,V,𝒯               ,← pow_mul,label_card,rowCount] using h
 
 theorem flagged_count (p : I → I) (R : (I → V K) → Prop) (j : I)
     (hR : ∀ x, R x → Consistent p x)
     (hL : ∀ x, R x → OnLine (triple j) x) :
-    Nat.card {x // R x} ≤
-       2 * Fintype.card K ^ (3 * (rowCount p - (labelsIn p j).card) + (labelsIn p j).card + 3) := by
+    𝒬        {x // R x} ≤
+       2 * 𝒜            K ^ (3 * (rowCount p - (labelsIn p j).card) + (labelsIn p j).card + 3) := by
   classical
   have hmap (x) (hr : R x) : OnLine (labelsIn p j) (realized p x) := by
     obtain ⟨d,a,hl⟩ := hL x hr
@@ -4052,7 +4064,7 @@ theorem flagged_count (p : I → I) (R : (I → V K) → Prop) (j : I)
     exact hl k hk
   have h := pattern_count p R _ hR hmap
   have hm : label p j ∈ labelsIn p j := mem_image.mpr ⟨j,by simp [triple],rfl⟩
-  exact h.trans (by simpa [label_card,rowCount] using line_count_power (K:=K) _ _ hm (Fintype.card K) rfl)
+  exact h.trans (by simpa [label_card,rowCount] using line_count_power (K:=K) _ _ hm (𝒜            K) rfl)
 
 end MO510001.FiveCycle
 
@@ -4103,7 +4115,7 @@ private theorem neighbors (i : I) :
     i+2 ≠ i+1 ∧ (triple i).card=3 ∧ (adjacentUnion i).card=4 := by
   revert i; decide +kernel
 
-theorem two_adjacent_line (x : I → V K) (hx : Function.Injective x) (i : I)
+theorem two_adjacent_line (x : I → V K) (hx : 𝒦                  x) (i : I)
     (h : i ∈ flagged x ∧ i+1 ∈ flagged x) : OnLine (adjacentUnion i) x := by
   obtain ⟨h1,h2,h3,h4,h5,_,_⟩ := neighbors i
   exact union_lines x ((mem_flagged x _).mp h.1).2 ((mem_flagged x _).mp h.2).2
@@ -4112,9 +4124,9 @@ theorem two_adjacent_line (x : I → V K) (hx : Function.Injective x) (i : I)
 theorem triple_size (i : I) : (triple i).card = 3 := (neighbors i).2.2.2.2.2.1
 theorem adjacent_union_size (i : I) : (adjacentUnion i).card = 4 := (neighbors i).2.2.2.2.2.2
 
-theorem all_flagged_line (x : I → V K) (hx : Function.Injective x) (h : (flagged x).card=5) :
+theorem all_flagged_line (x : I → V K) (hx : 𝒦                  x) (h : (flagged x).card=5) :
     OnLine univ x := by
-  have he : flagged x = univ := Finset.eq_univ_of_card _ (by simpa using h)
+  have he : flagged x = univ := 𝕲                      _ (by simpa using h)
   have hi (i : I) : i ∈ flagged x := by simp [he]
   have h01 := two_adjacent_line x hx 0 ⟨hi _,hi _⟩
   have h2 := ((mem_flagged x 2).mp (hi 2)).2
@@ -4123,19 +4135,19 @@ theorem all_flagged_line (x : I → V K) (hx : Function.Injective x) (h : (flagg
   exact union_lines x h01 h2 (i:=2) (j:=3) (by decide) (by decide) (by decide) (by decide)
     (fun h => (by decide : (3:I) ≠ 2) (hx h))
 
-theorem row_injective_iff (x : I → V K) : rowCount x = 5 ↔ Function.Injective x := by
+theorem row_injective_iff (x : I → V K) : rowCount x = 5 ↔ 𝒦                  x := by
   have hi : (univ.image x).card = (univ : Finset I).card ↔ Set.InjOn x ↑(univ : Finset I) :=
-    Finset.card_image_iff
+    𝕻                    
   simpa [rowCount, Set.injOn_univ] using hi
 
 theorem singular_pair_count [Fintype K] {i j : I} (hne : i ≠ j) :
-    Nat.card {x : I → V K // det (x j - x i) = 0} ≤ 2 * Fintype.card K ^ 14 := by
+    𝒬        {x : I → V K // det (x j - x i) = 0} ≤ 2 * 𝒜            K ^ 14 := by
   classical
   let U := {x : I → V K // det (x j - x i) = 0}
   let keep := (univ : Finset I).erase j
   let T := (↥keep → V K) × {v : V K // det v=0}
   let encode : U → T := fun x => (fun k => x.val k.val, ⟨x.val j - x.val i,x.property⟩)
-  have hinj : Function.Injective encode := by
+  have hinj : 𝒦                  encode := by
     intro x y e
     have he := congrArg (fun t : T => t.1) e
     have hd := congrArg (fun t : T => t.2.val) e
@@ -4148,18 +4160,18 @@ theorem singular_pair_count [Fintype K] {i j : I} (hne : i ≠ j) :
       rw [hq i hne] at hd
       exact sub_left_inj.mp hd
     · exact hq k h
-  have h3 : Fintype.card (V K) = Fintype.card K ^ 3 := by simp [V,Fintype.card_fun]
-  have hk : Fintype.card ↥keep = 4 := by
-    rw [Fintype.card_coe,show keep = univ.erase j from rfl, Finset.card_erase_of_mem (mem_univ j)]
+  have h3 : 𝒜            (V K) = 𝒜            K ^ 3 := by simp [V,𝒯               ]
+  have hk : 𝒜            ↥keep = 4 := by
+    rw [𝓏               ,show keep = univ.erase j from rfl, 𝓛                        (mem_univ j)]
     decide
-  have hT : Nat.card T = (Fintype.card K ^ 3)^4 * Nat.card {v : V K // det v=0} := by
-    simp only [T,Nat.card_eq_fintype_card,Fintype.card_prod,Fintype.card_fun,h3,hk]
-  have hcount := Nat.card_le_card_of_injective encode hinj
+  have hT : 𝒬        T = (𝒜            K ^ 3)^4 * 𝒬        {v : V K // det v=0} := by
+    simp only [T,𝒵                       ,𝒥                ,𝒯               ,h3,hk]
+  have hcount := 𝒴                             encode hinj
   rw [hT] at hcount
-  have hq : 1 ≤ Fintype.card K := Fintype.card_pos
+  have hq : 1 ≤ 𝒜            K := 𝒩               
   calc
     _ ≤ _ := hcount
-    _ ≤ (Fintype.card K ^ 3)^4 * (Fintype.card K * (2*Fintype.card K)) := by
+    _ ≤ (𝒜            K ^ 3)^4 * (𝒜            K * (2*𝒜            K)) := by
       gcongr
       exact (single_cone_count (K:=K)).trans (by gcongr <;> omega)
     _ = _ := by ring
@@ -4172,18 +4184,18 @@ open MO510001.SymTwo
 variable {K : Type*} [Field K] [DecidableEq K] [Fintype K]
 
 noncomputable def collisionWeight (x : I → V K) : ℕ :=
-  if rowCount x < 5 then Fintype.card K ^ (collisionGain x + (flagged x).card) else 0
+  if rowCount x < 5 then 𝒜            K ^ (collisionGain x + (flagged x).card) else 0
 
 private theorem card_empty_pred {A : Type*} (R : A → Prop) (h : ∀ x, ¬R x) :
-    Nat.card {x // R x} = 0 := by
+    𝒬        {x // R x} = 0 := by
   letI : IsEmpty {x // R x} := ⟨fun x => h x.val x.property⟩
   simp
 
 theorem collision_tail :
-    (∑ x : I → V K, collisionWeight x) ≤ 7500 * (Fintype.card K)^14 := by
+    (∑ x : I → V K, collisionWeight x) ≤ 7500 * (𝒜            K)^14 := by
   classical
-  let q := Fintype.card K
-  have hq : 1 ≤ q := Fintype.card_pos
+  let q := 𝒜            K
+  have hq : 1 ≤ q := 𝒩               
   let C := Pattern × Option I
   let R (c : C) (x : I → V K) : Prop := rowCount c.1.val < 5 ∧ Consistent c.1.val x ∧
     match c.2 with
@@ -4207,11 +4219,11 @@ theorem collision_tail :
         intro k hk; exact mem_filter.mpr ⟨mem_univ _,((mem_flagged x k).mp hk).1⟩
       have hsize : (flagged x).card ≤ eligibleCount x := card_le_card hsub
       simp only [collisionWeight,if_pos hcol,cap,consistent_gain hp,consistent_eligible hp]
-      exact Nat.pow_le_pow_right hq (Nat.add_le_add_left hsize _)
-    · have he := Finset.not_nonempty_iff_eq_empty.mp hS
+      exact 𝒹                    hq (𝔏                   hsize _)
+    · have he := 𝓭.mp                                hS
       refine ⟨(p,none),⟨hr,hp,trivial⟩,?_⟩
       simp [collisionWeight,hcol,he,cap,consistent_gain hp,q]
-  have bucket (c : C) : cap c * Nat.card {x // R c x} ≤ 2 * q^14 := by
+  have bucket (c : C) : cap c * 𝒬        {x // R c x} ≤ 2 * q^14 := by
     obtain ⟨p, o⟩ := c
     by_cases hcol : rowCount p.val < 5
     · have hr := row_bounds p.val hcol
@@ -4221,9 +4233,9 @@ theorem collision_tail :
         have he : collisionGain p.val + 3*rowCount p.val ≤ 14 := by omega
         calc
           _ ≤ q^collisionGain p.val * q^(3*rowCount p.val) := by
-            simpa [cap,q] using Nat.mul_le_mul_left (q^collisionGain p.val) hc
+            simpa [cap,q] using 𝒰                   (q^collisionGain p.val) hc
           _ = q^(collisionGain p.val + 3*rowCount p.val) := (pow_add ..).symm
-          _ ≤ q^14 := Nat.pow_le_pow_right hq he
+          _ ≤ q^14 := 𝒹                    hq he
           _ ≤ _ := by omega
       | some j =>
         by_cases hj : inColumn p.val j = 3
@@ -4236,9 +4248,9 @@ theorem collision_tail :
               (3*(rowCount p.val-3)+3+3) ≤ 14 := by omega
           calc
             _ ≤ q^(collisionGain p.val + eligibleCount p.val) *
-                (2*q^(3*(rowCount p.val-3)+3+3)) := Nat.mul_le_mul_left _ hc
+                (2*q^(3*(rowCount p.val-3)+3+3)) := 𝒰                   _ hc
             _ = 2*q^((collisionGain p.val+eligibleCount p.val)+(3*(rowCount p.val-3)+3+3)) := by rw [pow_add]; ring
-            _ ≤ _ := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hq he)
+            _ ≤ _ := 𝒰                   _ (𝒹                    hq he)
         · rw [card_empty_pred _ (fun _ h => hj h.2.2.1)]
           simp
     · rw [card_empty_pred _ (fun _ h => hcol h.1)]
@@ -4260,15 +4272,15 @@ def Singular (x : I → V K) : Prop := ∃ i j, i ≠ j ∧ det (x j-x i) = 0
 noncomputable instance (x : I → V K) : Decidable (Singular x) := Classical.propDecidable _
 
 noncomputable def distinctWeight (x : I → V K) : ℕ :=
-  if rowCount x = 5 ∧ Singular x then Fintype.card K ^ (flagged x).card else 0
+  if rowCount x = 5 ∧ Singular x then 𝒜            K ^ (flagged x).card else 0
 
 private abbrev Buckets := (I × I) ⊕ (I ⊕ (I ⊕ Unit))
 
 theorem distinct_tail :
-    (∑ x : I → V K, distinctWeight x) ≤ 72 * (Fintype.card K)^14 := by
+    (∑ x : I → V K, distinctWeight x) ≤ 72 * (𝒜            K)^14 := by
   classical
-  let q := Fintype.card K
-  have hq : 1 ≤ q := Fintype.card_pos
+  let q := 𝒜            K
+  have hq : 1 ≤ q := 𝒩               
   let cap : Buckets → ℕ
     | .inl _ => 1
     | .inr (.inl _) => q^2
@@ -4288,19 +4300,19 @@ theorem distinct_tail :
     by_cases h0 : (flagged x).card=0
     · obtain ⟨i,j,hn,hd⟩ := hx.2
       exact ⟨.inl (i,j),⟨hn,hd⟩,by simp [h0,cap]⟩
-    have hpos : (flagged x).Nonempty := card_pos.mp (Nat.pos_of_ne_zero h0)
+    have hpos : (flagged x).Nonempty := card_pos.mp (𝓮                  h0)
     by_cases h2 : (flagged x).card ≤ 2
     · obtain ⟨i,hf⟩ := hpos
-      exact ⟨.inr (.inl i),((mem_flagged x i).mp hf).2,Nat.pow_le_pow_right hq h2⟩
+      exact ⟨.inr (.inl i),((mem_flagged x i).mp hf).2,𝒹                    hq h2⟩
     by_cases h4 : (flagged x).card ≤ 4
     · obtain ⟨i,hn⟩ := at_least_three_has_neighbors (flagged x) (by omega)
-      exact ⟨.inr (.inr (.inl i)),two_adjacent_line x hi i hn,Nat.pow_le_pow_right hq h4⟩
+      exact ⟨.inr (.inr (.inl i)),two_adjacent_line x hi i hn,𝒹                    hq h4⟩
     have h5 : (flagged x).card = 5 := by
       have h := card_le_univ (flagged x)
       simp [I] at h
       omega
     exact ⟨.inr (.inr (.inr ())),all_flagged_line x hi h5,by simp [h5,cap,q]⟩
-  have bucket (c : Buckets) : cap c * Nat.card {x // R c x} ≤ 2*q^14 := by
+  have bucket (c : Buckets) : cap c * 𝒬        {x // R c x} ≤ 2*q^14 := by
     rcases c with ⟨i,j⟩ | (i | (i | _))
     · by_cases hne : i ≠ j
       · have hR : ∀ x : I → V K, R (.inl (i,j)) x ↔ det (x j - x i)=0 := by
@@ -4311,38 +4323,38 @@ theorem distinct_tail :
         simp
     · have hm : i ∈ triple i := by simp [triple]
       have h := line_count_power (K:=K) (triple i) i hm q rfl
-      simp only [triple_size,Fintype.card_fin, Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] at h
+      simp only [triple_size,𝒸               , 𝓒            ,𝓼            ,𝓽            ] at h
       calc
-        _ ≤ q^2 * (2*q^12) := Nat.mul_le_mul_left _ h
+        _ ≤ q^2 * (2*q^12) := 𝒰                   _ h
         _ = _ := by ring
     · have hm : i ∈ adjacentUnion i := by simp [adjacentUnion,triple]
       have h := line_count_power (K:=K) (adjacentUnion i) i hm q rfl
-      simp only [adjacent_union_size,Fintype.card_fin,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] at h
+      simp only [adjacent_union_size,𝒸               ,𝓒            ,𝓼            ,𝓽            ] at h
       calc
-        _ ≤ q^4 * (2*q^10) := Nat.mul_le_mul_left _ h
+        _ ≤ q^4 * (2*q^10) := 𝒰                   _ h
         _ = _ := by ring
     · have h := line_count_power (K:=K) (univ : Finset I) (0:I) (mem_univ _) q rfl
-      simp only [card_univ,Fintype.card_fin,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] at h
+      simp only [card_univ,𝒸               ,𝓒            ,𝓼            ,𝓽            ] at h
       calc
-        _ ≤ q^5 * (2*q^8) := Nat.mul_le_mul_left _ h
+        _ ≤ q^5 * (2*q^8) := 𝒰                   _ h
         _ = 2*q^13 := by ring
-        _ ≤ _ := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hq (by decide))
+        _ ≤ _ := 𝒰                   _ (𝒹                    hq (by decide))
   calc
     _ ≤ _ := sum_cover distinctWeight cap R cover
     _ ≤ ∑ _ : Buckets, 2*q^14 := sum_le_sum (fun i _ => bucket i)
     _ = _ := by simp [Buckets,q]; ring
 
-private theorem injective_no_gain (x : I → V K) (hx : Function.Injective x) :
+private theorem injective_no_gain (x : I → V K) (hx : 𝒦                  x) :
     collisionGain x = 0 := by
   have h (j : I) : inColumn x j = 3 := by
     unfold inColumn; rw [card_image_of_injective _ hx,triple_size]
   simp [collisionGain,h]
 
 noncomputable def envelope (x : I → V K) : ℕ :=
-  if Singular x then Fintype.card K ^ (collisionGain x + (flagged x).card) else 0
+  if Singular x then 𝒜            K ^ (collisionGain x + (flagged x).card) else 0
 
 theorem singular_envelope_count :
-    (∑ x : I → V K, envelope x) ≤ 7572 * (Fintype.card K)^14 := by
+    (∑ x : I → V K, envelope x) ≤ 7572 * (𝒜            K)^14 := by
   classical
   have point (x : I → V K) : envelope x ≤ collisionWeight x + distinctWeight x := by
     by_cases hs : Singular x
@@ -4355,19 +4367,19 @@ theorem singular_envelope_count :
   calc
     _ ≤ ∑ x : I → V K, (collisionWeight x + distinctWeight x) := sum_le_sum (fun x _ => point x)
     _ = _ := sum_add_distrib
-    _ ≤ 7500*(Fintype.card K)^14 + 72*(Fintype.card K)^14 :=
-      Nat.add_le_add (collision_tail (K:=K)) (distinct_tail (K:=K))
+    _ ≤ 7500*(𝒜            K)^14 + 72*(𝒜            K)^14 :=
+      𝔚              (collision_tail (K:=K)) (distinct_tail (K:=K))
     _ = _ := by ring
 
 /-- Uniform unconditioned contribution from the configurations with at least one
 singular point difference. Any column model with the indicated pointwise bound applies. -/
 theorem singular_tail (W : (I → V K) → ℝ)
-    (hW : ∀ x, Singular x → W x ≤ (81:ℝ)^5 * (Fintype.card K:ℝ)^(collisionGain x + (flagged x).card)) :
-    ((∑ x, if Singular x then W x else 0) / (Fintype.card (V K):ℝ)^5) ≤
-      100000000000000 / (Fintype.card K:ℝ) := by
+    (hW : ∀ x, Singular x → W x ≤ (81:ℝ)^5 * (𝒜            K:ℝ)^(collisionGain x + (flagged x).card)) :
+    ((∑ x, if Singular x then W x else 0) / (𝒜            (V K):ℝ)^5) ≤
+      100000000000000 / (𝒜            K:ℝ) := by
   classical
-  let q : ℝ := Fintype.card K
-  have hq : 0 < q := Nat.cast_pos.mpr Fintype.card_pos
+  let q : ℝ := 𝒜            K
+  have hq : 0 < q := 𝓌.mpr            𝒩               
   have henv := singular_envelope_count (K:=K)
   have hr : (∑ x : I → V K, (envelope x : ℝ)) ≤ 7572*q^14 := by dsimp [q]; exact_mod_cast henv
   have htot : (∑ x, if Singular x then W x else 0) ≤ (81:ℝ)^5*(7572*q^14) := by
@@ -4379,7 +4391,7 @@ theorem singular_tail (W : (I → V K) → ℝ)
         · simp [envelope,hx]
       _ = _ := (mul_sum ..).symm
       _ ≤ _ := mul_le_mul_of_nonneg_left hr (by norm_num)
-  have hv : (Fintype.card (V K) : ℝ) = q^3 := by simp [q,V,Fintype.card_fun]
+  have hv : (𝒜            (V K) : ℝ) = q^3 := by simp [q,V,𝒯               ]
   rw [hv]
   apply (div_le_div_iff₀ (by positivity) hq).mpr
   calc
@@ -4403,21 +4415,21 @@ abbrev Centers (s : Finset (V K)) := {z : V K // ∀ a ∈ s, det (z-a)=0}
 
 private theorem center_map {s : Finset (V K)} (a : V K) (P : V K → Prop)
     (hp : ∀ z : Centers s, P (z.val - a)) :
-    Nat.card (Centers s) ≤ Nat.card {z // P z} := by
+    𝒬        (Centers s) ≤ 𝒬        {z // P z} := by
   classical
   let f : Centers s → {z // P z} := fun z => ⟨z.val-a,hp z⟩
-  exact Nat.card_le_card_of_injective f (fun _ _ h => Subtype.ext (sub_left_inj.mp (congrArg Subtype.val h)))
+  exact 𝒴                             f (fun _ _ h => Subtype.ext (sub_left_inj.mp (congrArg Subtype.val h)))
 
 theorem centers_one {s : Finset (V K)} {a} (ha : a∈s) :
-    Nat.card (Centers s) ≤ Fintype.card K*(Fintype.card K+1) :=
+    𝒬        (Centers s) ≤ 𝒜            K*(𝒜            K+1) :=
   (center_map a _ (fun z : Centers s => z.property a ha)).trans single_cone_count
 
 theorem centers_two {s : Finset (V K)} {a b} (ha : a∈s) (hb : b∈s) (hab : a≠b) :
-    Nat.card (Centers s) ≤ Fintype.card K + 1 := by
+    𝒬        (Centers s) ≤ 𝒜            K + 1 := by
   by_cases hd : det (b-a)=0
   · let f : Centers s → {z : V K // det (z-a)=0 ∧ det (z-b)=0} :=
       fun z => ⟨z.val,z.property _ ha,z.property _ hb⟩
-    have h := Nat.card_le_card_of_injective f (fun _ _ h => Subtype.ext (congrArg (fun z : {z : V K // det (z-a)=0 ∧ det (z-b)=0} => z.val) h))
+    have h := 𝒴                             f (fun _ _ h => Subtype.ext (congrArg (fun z : {z : V K // det (z-a)=0 ∧ det (z-b)=0} => z.val) h))
     exact h.trans ((null_pair_count a b hab hd).trans (by omega))
   · apply le_trans _ (transverse_center_count (b-a) hd)
     apply center_map a
@@ -4427,7 +4439,7 @@ theorem centers_two {s : Finset (V K)} {a b} (ha : a∈s) (hb : b∈s) (hab : a�
 theorem centers_transverse_three {s : Finset (V K)} {a b c}
     (ha : a∈s) (hb : b∈s) (hc : c∈s) (hbc : b≠c)
     (h1 : det (b-a)≠0) (h2 : det (c-a)≠0) (hk : (2:K)≠0) :
-    Nat.card (Centers s) ≤ 3 := by
+    𝒬        (Centers s) ≤ 3 := by
   apply le_trans _ (transverse_triple_center_count (b-a) (c-a) h1 h2 (by simpa using hbc) hk)
   apply center_map a
   intro z
@@ -4454,18 +4466,18 @@ private theorem line_of_scalar (a b c : V K) (hd : det (b-a)=0)
 private theorem centers_off_line {s : Finset (V K)} {a b c}
     (ha : a∈s) (hb : b∈s) (hc : c∈s) (hab : a≠b) (hd : det (b-a)=0)
     (hl : ¬OnLine ({a,b,c} : Finset (V K)) id) :
-    Nat.card (Centers s) ≤ 3 := by
+    𝒬        (Centers s) ≤ 3 := by
   let P : V K → Prop := fun z => det z=0 ∧ det (z-(b-a))=0 ∧ det (z-(c-a))=0
   haveI : Subsingleton {z // P z} := off_null_line_subsingleton (b-a) (c-a)
     (sub_ne_zero.mpr hab.symm) hd (fun h => hl (line_of_scalar _ _ _ hd h))
-  apply le_trans _ (show Nat.card {z // P z} ≤ 3 from
+  apply le_trans _ (show 𝒬        {z // P z} ≤ 3 from
     (Finite.card_le_one_iff_subsingleton.mpr inferInstance).trans (by decide))
   apply center_map a
   intro z
   exact ⟨z.property _ ha,by simpa using z.property _ hb,by simpa using z.property _ hc⟩
 
 theorem centers_three (s : Finset (V K)) (h3 : s.card = 3) (hl : ¬OnLine s id)
-    (hk : (2:K) ≠ 0) : Nat.card (Centers s) ≤ 3 := by
+    (hk : (2:K) ≠ 0) : 𝒬        (Centers s) ≤ 3 := by
   obtain ⟨a,b,c,hab,hac,hbc,rfl⟩ := card_eq_three.mp h3
   have ha : a∈({a,b,c} : Finset (V K)) := by simp
   have hb : b∈({a,b,c} : Finset (V K)) := by simp
@@ -4480,9 +4492,9 @@ theorem centers_three (s : Finset (V K)) (h3 : s.card = 3) (hl : ¬OnLine s id)
 private theorem column_mask_gain (x : I → V K) (j : I) (s : Finset I) (hs : s ⊆ triple j) :
     s.card - (s.image x).card ≤ 3 - inColumn x j := by
   have heq : (triple j).image x = (s.image x) ∪ ((triple j \ s).image x) := by
-    rw [←Finset.image_union, Finset.union_sdiff_of_subset hs]
+    rw [←𝕱                 , 𝕜                            hs]
   have hsize := (card_union_le (s.image x) ((triple j \ s).image x)).trans
-    (Nat.add_le_add_left (card_image_le (s:=triple j \ s) (f:=x)) (s.image x).card)
+    (𝔏                   (card_image_le (s:=triple j \ s) (f:=x)) (s.image x).card)
   rw [←heq,card_sdiff_of_subset hs,triple_size] at hsize
   have hsc : s.card ≤ 3 := (card_le_card hs).trans_eq (triple_size j)
   unfold inColumn
@@ -4496,11 +4508,11 @@ private theorem line_image (x : I → V K) (s : Finset I) :
 /-- Unnormalized number of admissible centers for an arbitrary activation mask. -/
 theorem column_centers (x : I → V K) (j : I) (s : Finset I) (hs : s ⊆ triple j)
     (hk : (2:K) ≠ 0) :
-    Nat.card (Centers (s.image x)) ≤ 3 * (Fintype.card K) ^
+    𝒬        (Centers (s.image x)) ≤ 3 * (𝒜            K) ^
       ((3 - (s.image x).card) + if j ∈ flagged x then 1 else 0) := by
   classical
-  let q := Fintype.card K
-  have hq : 1 ≤ q := Fintype.card_pos
+  let q := 𝒜            K
+  have hq : 1 ≤ q := 𝒩               
   let A := s.image x
   have ham : A.card ≤ 3 := (card_image_le.trans (card_le_card hs)).trans_eq (triple_size j)
   have hc : A.card ≤ s.card := card_image_le
@@ -4509,7 +4521,7 @@ theorem column_centers (x : I → V K) (j : I) (s : Finset I) (hs : s ⊆ triple
   · have hst : s = triple j := eq_of_subset_of_card_le hs (by rw [triple_size]; omega)
     subst s
     by_cases hflag : j ∈ flagged x
-    · obtain ⟨a,ha,b,hb,hab⟩ := Finset.one_lt_card.mp (show 1<A.card by omega)
+    · obtain ⟨a,ha,b,hb,hab⟩ := 𝕪.mp                  (show 1<A.card by omega)
       calc
         _ ≤ q + 1 := centers_two ha hb hab
         _ ≤ _ := by change q+1 ≤ 3*q^((3-A.card)+if j∈flagged x then 1 else 0); simp [h3,hflag]; omega
@@ -4517,23 +4529,23 @@ theorem column_centers (x : I → V K) (j : I) (s : Finset I) (hs : s ⊆ triple
         intro h; exact hflag ((mem_flagged x j).mpr ⟨h3,line_image x _ h⟩)
       simpa only [show (triple j).image x = A from rfl,h3,Nat.sub_self,if_neg hflag,add_zero,pow_zero,mul_one]
         using centers_three A h3 hl hk
-  · have base : Nat.card (Centers A) ≤ 3*q^(3-A.card) := by
+  · have base : 𝒬        (Centers A) ≤ 3*q^(3-A.card) := by
       rcases show A.card=0 ∨ A.card=1 ∨ A.card=2 by omega with h0 | h1 | h2
       · have hcard := Finite.card_subtype_le (fun z : V K => ∀ a∈A, det (z-a)=0)
-        have hcard' : Nat.card (Centers A) ≤ q^3 := by
-          simpa [q,V,Nat.card_eq_fintype_card,Fintype.card_fun] using hcard
-        rw [h0]; norm_num only [Nat.reduceSub]; exact hcard'.trans (by omega)
+        have hcard' : 𝒬        (Centers A) ≤ q^3 := by
+          simpa [q,V,𝒵                       ,𝒯               ] using hcard
+        rw [h0]; norm_num only [𝓒            ]; exact hcard'.trans (by omega)
       · obtain ⟨a,ha⟩ := card_pos.mp (show 0<A.card by omega)
         have hb := centers_one (K:=K) ha
-        change Nat.card (Centers A) ≤ q*(q+1) at hb
-        rw [h1]; norm_num only [Nat.reduceSub]
+        change 𝒬        (Centers A) ≤ q*(q+1) at hb
+        rw [h1]; norm_num only [𝓒            ]
         refine hb.trans ?_
-        nlinarith [Nat.mul_le_mul_left q hq]
+        nlinarith [𝒰                   q hq]
       · obtain ⟨a,ha,b,hb,hab⟩ := one_lt_card.mp (show 1<A.card by omega)
         have hh := centers_two ha hb hab
-        change Nat.card (Centers A) ≤ q+1 at hh
-        rw [h2]; norm_num only [Nat.reduceSub,pow_one]; exact hh.trans (by omega)
-    exact base.trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hq (Nat.le_add_right ..)))
+        change 𝒬        (Centers A) ≤ q+1 at hh
+        rw [h2]; norm_num only [𝓒            ,pow_one]; exact hh.trans (by omega)
+    exact base.trans (𝒰                   _ (𝒹                    hq (Nat.le_add_right ..)))
 
 noncomputable def columnExponent (x : I → V K) (j : I) : ℕ :=
     (3 - inColumn x j) + if j ∈ flagged x then 1 else 0
@@ -4541,7 +4553,7 @@ noncomputable def columnExponent (x : I → V K) (j : I) : ℕ :=
 theorem exponent_sum (x : I → V K) :
     ∑ j, columnExponent x j = collisionGain x + (flagged x).card := by
   classical
-  simp only [columnExponent,Finset.sum_add_distrib,collisionGain]
+  simp only [columnExponent,𝓢                     ,collisionGain]
   congr 1
   rw [←sum_filter]
   simp
@@ -4549,10 +4561,10 @@ theorem exponent_sum (x : I → V K) :
 /-- Multiplying the center count by the maximum height of each selected edge. -/
 theorem column_weight_count (x : I → V K) (j : I) (s : Finset I) (hs : s ⊆ triple j)
     (hk : (2:K) ≠ 0) :
-    (3 * Fintype.card K)^s.card * Nat.card (Centers (s.image x)) ≤
-      81 * (Fintype.card K) ^ (3 + columnExponent x j) := by
-  let q := Fintype.card K
-  have hq : 1 ≤ q := Fintype.card_pos
+    (3 * 𝒜            K)^s.card * 𝒬        (Centers (s.image x)) ≤
+      81 * (𝒜            K) ^ (3 + columnExponent x j) := by
+  let q := 𝒜            K
+  have hq : 1 ≤ q := 𝒩               
   have h := column_centers x j s hs hk
   have ht : s.card ≤ 3 := (card_le_card hs).trans_eq (triple_size j)
   have hc : (s.image x).card ≤ s.card := card_image_le
@@ -4562,39 +4574,39 @@ theorem column_weight_count (x : I → V K) (j : I) (s : Finset I) (hs : s ⊆ t
     unfold columnExponent
     omega
   have hcoef : 3 ^ s.card * 3 ≤ 81 := by
-    have hp := Nat.pow_le_pow_right (n:=3) (by decide) ht
+    have hp := 𝒹                    (n:=3) (by decide) ht
     omega
   calc
     _ ≤ (3*q)^s.card * (3*q^((3 - (s.image x).card) + (if j ∈ flagged x then 1 else 0))) :=
-      Nat.mul_le_mul_left _ h
+      𝒰                   _ h
     _ = (3^s.card * 3) * q^(s.card + ((3-(s.image x).card) + if j ∈ flagged x then 1 else 0)) := by
       rw [mul_pow,pow_add]; ring
-    _ ≤ _ := Nat.mul_le_mul hcoef (Nat.pow_le_pow_right hq hexp)
+    _ ≤ _ := Nat.mul_le_mul hcoef (𝒹                    hq hexp)
 
 noncomputable def centerAverage (W : V K → ℝ) : ℝ :=
-  (∑ z, W z)/(Fintype.card (V K):ℝ)
+  (∑ z, W z)/(𝒜            (V K):ℝ)
 
 /-- A nonnegative mask product of normalized rank-layer indicators is zero
 away from these centers and bounded by (3q)^|s| at each center. -/
 theorem column_average_le (x : I → V K) (j : I) (s : Finset I) (hs : s ⊆ triple j)
     (hk : (2:K) ≠ 0) (W : V K → ℝ)
-    (hW : ∀ z, W z ≤ if ∀ a∈s.image x, det (z-a)=0 then ((3:ℝ)*Fintype.card K)^s.card else 0) :
-    centerAverage W ≤ 81 * (Fintype.card K : ℝ) ^ columnExponent x j := by
+    (hW : ∀ z, W z ≤ if ∀ a∈s.image x, det (z-a)=0 then ((3:ℝ)*𝒜            K)^s.card else 0) :
+    centerAverage W ≤ 81 * (𝒜            K : ℝ) ^ columnExponent x j := by
   classical
-  let q : ℝ := Fintype.card K
-  have hq : 0 < q := Nat.cast_pos.mpr Fintype.card_pos
-  have hv : (Fintype.card (V K) : ℝ) = q^3 := by simp [q,V]
+  let q : ℝ := 𝒜            K
+  have hq : 0 < q := 𝓌.mpr            𝒩               
+  have hv : (𝒜            (V K) : ℝ) = q^3 := by simp [q,V]
   rw [centerAverage,hv]
   apply (div_le_iff₀ (by positivity)).mpr
-  have hs' : (∑ z, W z) ≤ ((3*q)^s.card) * (Nat.card (Centers (s.image x)) : ℝ) := by
+  have hs' : (∑ z, W z) ≤ ((3*q)^s.card) * (𝒬        (Centers (s.image x)) : ℝ) := by
     calc
       _ ≤ ∑ z, if ∀ a∈s.image x, det (z-a)=0 then (3*q)^s.card else 0 := by
         apply sum_le_sum; intro i _; exact hW i
       _ = _ := by
         rw [←sum_filter]
-        simp [Centers,Nat.card_eq_fintype_card,Fintype.card_subtype, mul_comm]
+        simp [Centers,𝒵                       ,𝓁                   , mul_comm]
   have h := column_weight_count x j s hs hk
-  have hc : (3*q)^s.card * (Nat.card (Centers (s.image x)) : ℝ) ≤ 81*q^(3+columnExponent x j) := by
+  have hc : (3*q)^s.card * (𝒬        (Centers (s.image x)) : ℝ) ≤ 81*q^(3+columnExponent x j) := by
     dsimp [q]; exact_mod_cast h
   calc
     _ ≤ _ := hs'.trans hc
@@ -4606,22 +4618,22 @@ theorem masked_singular_tail (s : I → Finset I) (hs : ∀ j, s j ⊆ triple j)
     (hk : (2:K) ≠ 0) (W : (I → V K) → I → V K → ℝ)
     (h0 : ∀ x j z, 0 ≤ W x j z)
     (hW : ∀ x j z, W x j z ≤ if ∀ a∈(s j).image x, det (z-a)=0 then
-      ((3:ℝ)*Fintype.card K)^(s j).card else 0) :
+      ((3:ℝ)*𝒜            K)^(s j).card else 0) :
     (∑ x, if Singular x then ∏ j, centerAverage (W x j) else 0) /
-      (Fintype.card (V K) : ℝ)^5 ≤ 100000000000000 / (Fintype.card K:ℝ) := by
+      (𝒜            (V K) : ℝ)^5 ≤ 100000000000000 / (𝒜            K:ℝ) := by
   classical
   apply singular_tail
   intro x _
   calc
-    _ ≤ ∏ j, 81*(Fintype.card K : ℝ)^columnExponent x j := by
-      apply Finset.prod_le_prod
+    _ ≤ ∏ j, 81*(𝒜            K : ℝ)^columnExponent x j := by
+      apply 𝔂                  
       · intro j _; exact div_nonneg (sum_nonneg fun z _ => h0 x j z) (by positivity)
       · intro j _; exact column_average_le x j _ (hs j) hk _ (hW x j)
     _ = _ := by rw [prod_mul_distrib,prod_pow_eq_pow_sum,exponent_sum]; simp
 
 theorem transverse_no_flags (x : I → V K) (hg : ¬ Singular x) : flagged x = ∅ := by
   classical
-  apply Finset.eq_empty_iff_forall_notMem.mpr
+  apply 𝕳.mpr                                
   intro j hj
   obtain ⟨_,hp⟩ := (mem_flagged x j).mp hj
   have hm : j ∈ triple j := by simp [triple]
@@ -4640,10 +4652,10 @@ theorem transverse_masked_bound (x : I → V K) (hg : ¬ Singular x)
     (s : I → Finset I) (hs : ∀ j, s j ⊆ triple j) (hk : (2:K) ≠ 0)
     (W : I → V K → ℝ) (h0 : ∀ j z, 0 ≤ W j z)
     (hW : ∀ j z, W j z ≤ if ∀ a∈(s j).image x, det (z-a)=0 then
-      ((3:ℝ)*Fintype.card K)^(s j).card else 0) :
+      ((3:ℝ)*𝒜            K)^(s j).card else 0) :
     (∏ j, centerAverage (W j)) ≤ (81:ℝ)^5 := by
   classical
-  have hi : Function.Injective x := by
+  have hi : 𝒦                  x := by
     intro a b h
     by_contra hn
     exact hg ⟨a,b,hn,by rw [h,sub_self]; simp [det]⟩
@@ -4688,26 +4700,26 @@ noncomputable def levelEquiv (u : Option F) (t : F) :
     rw [hc]
 
 theorem level_card (u : Option F) (t : F) :
-    Fintype.card {P : Point F // eval P u=t} = Fintype.card F^2 := by
-  rw [Fintype.card_congr (levelEquiv u t),Fintype.card_prod,pow_two]
+    𝒜            {P : Point F // eval P u=t} = 𝒜            F^2 := by
+  rw [𝒪                  (levelEquiv u t),𝒥                ,pow_two]
 
 def Shared (p : Point F × Point F) : Prop :=
   ∃ u : Option F, eval p.1 u=0 ∧ eval p.2 u=0
 
 noncomputable instance (p : Point F × Point F) : Decidable (Shared p) := Classical.propDecidable _
 
-theorem shared_bound : Fintype.card {p : Point F × Point F // Shared p} ≤
-    (Fintype.card F+1)*(Fintype.card F)^4 := by
+theorem shared_bound : 𝒜            {p : Point F × Point F // Shared p} ≤
+    (𝒜            F+1)*(𝒜            F)^4 := by
   let S (u : Option F) := {P : Point F // eval P u=0}
   let f : (Σ u : Option F, S u × S u) → {p : Point F × Point F // Shared p} :=
     fun ⟨u,A,B⟩ => ⟨(A.val,B.val),u,A.property,B.property⟩
-  have surj : Function.Surjective f := by
+  have surj : 𝓑                   f := by
     rintro ⟨⟨A,B⟩,h⟩
     obtain ⟨u,ha,hb⟩ := h
     exact ⟨⟨u,⟨A,ha⟩,⟨B,hb⟩⟩,rfl⟩
-  have hle := Fintype.card_le_of_surjective f surj
-  simpa [S,Fintype.card_sigma,Fintype.card_prod,level_card,Fintype.card_option,pow_succ,
-    Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm] using hle
+  have hle := 𝓆                             f surj
+  simpa [S,𝓔                 ,𝒥                ,level_card,𝓊                  ,pow_succ,
+    𝔡            ,Nat.mul_comm,Nat.mul_left_comm] using hle
 
 def Cone (F : Type*) [Field F] := {P : Point F // det P=0}
 noncomputable instance : Fintype (Cone F) := inferInstanceAs (Fintype {_P : Point F // _})
@@ -4727,9 +4739,9 @@ noncomputable def allConeChart : Cone F ≃ Option (NonzeroCone F) where
     | none => simp
     | some P => simp [P.property.1]; rfl
 
-theorem all_cone_card : Fintype.card (Cone F) = Fintype.card F^2 := by
-  rw [Fintype.card_congr (allConeChart (F:=F)),Fintype.card_option,cone_card]
-  obtain ⟨n,h⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α:=F))
+theorem all_cone_card : 𝒜            (Cone F) = 𝒜            F^2 := by
+  rw [𝒪                  (allConeChart (F:=F)),𝓊                  ,cone_card]
+  obtain ⟨n,h⟩ := Nat.exists_eq_succ_of_ne_zero (𝒾                    (α:=F))
   rw [h]; simp; ring
 
 def FivePoints (F : Type*) := Fin 5 → Point F
@@ -4755,40 +4767,40 @@ noncomputable instance (t : Fin 5) (x : FivePoints F) :
     Decidable (sharedAt t x) := Classical.propDecidable _
 
 theorem sharedAt_bound (t : Fin 5) :
-    Fintype.card {x : FivePoints F // sharedAt t x} ≤ (Fintype.card F+1)*Fintype.card F^13 := by
+    𝒜            {x : FivePoints F // sharedAt t x} ≤ (𝒜            F+1)*𝒜            F^13 := by
   let e := (shift t (F:=F)).trans centeredFive
   let f : {x : FivePoints F // sharedAt t x} →
       {p : Point F × Point F // Shared p} × (Point F × Point F × Point F) :=
     fun x => (⟨(e x.val).1,x.property⟩,(e x.val).2)
-  have hf : Function.Injective f := by
+  have hf : 𝒦                  f := by
     intro x y h
     apply Subtype.ext
     apply e.injective
     exact congrArg (fun v : {p : Point F × Point F // Shared p} × (Point F × Point F × Point F) => (v.1.val,v.2)) h
-  have hle := Fintype.card_le_of_injective f hf
-  rw [Fintype.card_prod] at hle
+  have hle := 𝒿                            f hf
+  rw [𝒥                ] at hle
   apply hle.trans
   calc
-    _ ≤ ((Fintype.card F + 1)*Fintype.card F^4) *
-        Fintype.card (Point F × Point F × Point F) := by
-      exact Nat.mul_le_mul_right _ shared_bound
-    _ = _ := by simp [Point,Fintype.card_prod]; ring
+    _ ≤ ((𝒜            F + 1)*𝒜            F^4) *
+        𝒜            (Point F × Point F × Point F) := by
+      exact 𝔇                    _ shared_bound
+    _ = _ := by simp [Point,𝒥                ]; ring
 
 def someShared (x : FivePoints F) := ∃ t, sharedAt t x
 noncomputable instance (x : FivePoints F) : Decidable (someShared x) := Classical.propDecidable _
 
 theorem someShared_bound :
-    Fintype.card {x : FivePoints F // someShared x} ≤ 5*(Fintype.card F+1)*Fintype.card F^13 := by
+    𝒜            {x : FivePoints F // someShared x} ≤ 5*(𝒜            F+1)*𝒜            F^13 := by
   let f : (Σ t : Fin 5, {x : FivePoints F // sharedAt t x}) →
       {x : FivePoints F // someShared x} := fun ⟨t,v⟩ => ⟨v.val,t,v.property⟩
-  have hf : Function.Surjective f := by
+  have hf : 𝓑                   f := by
     rintro ⟨x,t,h⟩; exact ⟨⟨t,⟨x,h⟩⟩,rfl⟩
-  have hle := Fintype.card_le_of_surjective f hf
-  rw [Fintype.card_sigma] at hle
+  have hle := 𝓆                             f hf
+  rw [𝓔                 ] at hle
   calc
     _ ≤ _ := hle
-    _ ≤ ∑ _t : Fin 5, (Fintype.card F+1)*Fintype.card F^13 :=
-      Finset.sum_le_sum (fun t _ => sharedAt_bound t)
+    _ ≤ ∑ _t : Fin 5, (𝒜            F+1)*𝒜            F^13 :=
+      𝓬                 (fun t _ => sharedAt_bound t)
     _ = _ := by simp; ring
 
 end Moladder.GoodCount
@@ -4837,10 +4849,10 @@ set_option maxHeartbeats 1000000 in
 noncomputable instance (x : I → Point F) : Decidable (Bad x) := Classical.propDecidable _
 
 set_option maxHeartbeats 1000000 in
-private theorem height_bounds : 0 ≤ height F ∧ height F ≤ 3*(Fintype.card F:ℝ) := by
-  let q : ℝ := Fintype.card F
-  have hq' : 1 < Fintype.card F := Fintype.one_lt_card
-  have hq : 2 ≤ q := by dsimp [q]; exact_mod_cast (show 2 ≤ Fintype.card F by omega)
+private theorem height_bounds : 0 ≤ height F ∧ height F ≤ 3*(𝒜            F:ℝ) := by
+  let q : ℝ := 𝒜            F
+  have hq' : 1 < 𝒜            F := 𝔷                  
+  have hq : 2 ≤ q := by dsimp [q]; exact_mod_cast (show 2 ≤ 𝒜            F by omega)
   have hd : 0 < q^2 - 1 := by nlinarith
   change 0 ≤ 2*q^3/(q^2-1) ∧ 2*q^3/(q^2-1) ≤ 3*q
   constructor
@@ -4853,7 +4865,7 @@ theorem edge_nonneg (X : Point F) (r : ℤ) : 0 ≤ edge X r := by
   unfold edge incidence; split <;> simp [height_bounds.1]
 
 set_option maxHeartbeats 1000000 in
-theorem edge_le (X : Point F) (r : ℤ) : edge X r ≤ 3*(Fintype.card F:ℝ) := by
+theorem edge_le (X : Point F) (r : ℤ) : edge X r ≤ 3*(𝒜            F:ℝ) := by
   unfold edge incidence; split
   · simpa using (height_bounds (F:=F)).2
   · simp
@@ -4867,18 +4879,18 @@ theorem weight_nonneg (x : I → Point F) (s : Finset I) (ξ : I → ℤ) (Y : P
 set_option maxHeartbeats 1000000 in
 private theorem weight_le (x : I → V F) (s : Finset I) (ξ : I → ℤ) (z : V F) :
     weight (rows x) s ξ (coords z) ≤ if ∀ a∈s.image x, MO510001.SymTwo.det (z-a)=0 then
-      ((3:ℝ)*Fintype.card F)^s.card else 0 := by
+      ((3:ℝ)*𝒜            F)^s.card else 0 := by
   classical
   split
   · rename_i hg
     have hmax (β : Bool) : (∏ i ∈ s, edge (rows x i-coords z) (orient β * ξ i)) ≤
-        (3*(Fintype.card F:ℝ))^s.card := by
+        (3*(𝒜            F:ℝ))^s.card := by
       calc
-        _ ≤ ∏ _i ∈ s, 3*(Fintype.card F:ℝ) :=
+        _ ≤ ∏ _i ∈ s, 3*(𝒜            F:ℝ) :=
           prod_le_prod (fun _ _ => edge_nonneg ..) (fun _ _ => edge_le ..)
         _ = _ := by simp
     unfold weight
-    rw [Fintype.sum_bool]
+    rw [𝔳               ]
     linarith [hmax true,hmax false]
   · rename_i hg
     push_neg at hg
@@ -4899,19 +4911,19 @@ set_option maxHeartbeats 1000000 in
 private theorem column_eq (x : I → Point F) (s : Finset I) (ξ : I → ℤ) :
     centerAverage (fun z => weight x s ξ (coords z)) = column x s ξ := by
   unfold centerAverage column
-  rw [Fintype.card_congr (coords (F:=F)), Equiv.sum_comp]
+  rw [𝒪                  (coords (F:=F)), Equiv.sum_comp]
 
 set_option maxHeartbeats 1000000 in
 theorem nullPair_score_mean (s : I → Finset I) (hs : ∀j, s j ⊆ triple j) (hk : (2:F) ≠ 0)
     (ξ : I → I → ℤ) :
-    (∑ x : I → Point F, if NullPair x then score x s ξ else 0) / (Fintype.card (Point F):ℝ)^5 ≤
-    100000000000000 / (Fintype.card F:ℝ) := by
+    (∑ x : I → Point F, if NullPair x then score x s ξ else 0) / (𝒜            (Point F):ℝ)^5 ≤
+    100000000000000 / (𝒜            F:ℝ) := by
   have h := masked_singular_tail s hs hk
     (fun x j z => weight (rows x) (s j) (ξ j) (coords z))
     (fun _ _ _ => weight_nonneg ..) (fun x j z => weight_le x _ _ z)
   rw [←Equiv.sum_comp (rows (F:=F)) (fun x => if NullPair x then score x s ξ else 0)]
   have hp (v : I → V F) : NullPair (rows v) ↔ Singular v := Iff.rfl
-  simpa only [column_eq, score, hp, Fintype.card_congr (coords (F:=F))] using h
+  simpa only [column_eq, score, hp, 𝒪                  (coords (F:=F))] using h
 
 set_option maxHeartbeats 1000000 in
 theorem transverse_score_bound (x : I → Point F) (hx : ¬ NullPair x)
@@ -4929,21 +4941,21 @@ theorem transverse_score_bound (x : I → Point F) (hx : ¬ NullPair x)
 set_option maxHeartbeats 1000000 in
 theorem shared_score_cap :
     (∑ x : I → Point F, if Shared x then (81:ℝ)^5 else 0) /
-      (Fintype.card (Point F):ℝ)^5 ≤ 10*81^5/(Fintype.card F:ℝ) := by
+      (𝒜            (Point F):ℝ)^5 ≤ 10*81^5/(𝒜            F:ℝ) := by
   classical
-  let q : ℝ := Fintype.card F
-  have hq : 0 < q := Nat.cast_pos.mpr Fintype.card_pos
-  have h1 : 1 ≤ q := by dsimp [q]; exact_mod_cast (Fintype.card_pos (α:=F))
+  let q : ℝ := 𝒜            F
+  have hq : 0 < q := 𝓌.mpr            𝒩               
+  have h1 : 1 ≤ q := by dsimp [q]; exact_mod_cast (𝒩                (α:=F))
   have hb := GoodCount.someShared_bound (F:=F)
-  have hc : (Fintype.card {x : GoodCount.FivePoints F // Shared x} : ℝ) ≤
+  have hc : (𝒜            {x : GoodCount.FivePoints F // Shared x} : ℝ) ≤
       5*(q+1)*q^13 := by dsimp [q]; exact_mod_cast hb
   have hs : (∑ x : I → Point F, if Shared x then (81:ℝ)^5 else 0) =
-      (Fintype.card {x : GoodCount.FivePoints F // Shared x} : ℝ) * 81^5 := by
+      (𝒜            {x : GoodCount.FivePoints F // Shared x} : ℝ) * 81^5 := by
     rw [←sum_filter]
     simp [GoodCount.FivePoints]
     symm
-    exact Fintype.card_subtype _
-  have hp : (Fintype.card (Point F):ℝ) = q^3 := by simp [q,Point]; ring
+    exact 𝓁                    _
+  have hp : (𝒜            (Point F):ℝ) = q^3 := by simp [q,Point]; ring
   rw [hs,hp]
   change _ ≤ _ / q
   apply (div_le_div_iff₀ (by positivity) hq).mpr
@@ -4957,8 +4969,8 @@ set_option maxHeartbeats 1000000 in
 formula might fail, for arbitrary masks on all five cyclic three-point faces. -/
 theorem bad_score_mean (s : I → Finset I) (hs : ∀j, s j ⊆ triple j) (hk : (2:F) ≠ 0)
     (ξ : I → I → ℤ) :
-    (∑ x : I → Point F, if Bad x then score x s ξ else 0) / (Fintype.card (Point F):ℝ)^5 ≤
-      100100000000000 / (Fintype.card F:ℝ) := by
+    (∑ x : I → Point F, if Bad x then score x s ξ else 0) / (𝒜            (Point F):ℝ)^5 ≤
+      100100000000000 / (𝒜            F:ℝ) := by
   classical
   have hp (x : I → Point F) : (if Bad x then score x s ξ else 0) ≤
       (if NullPair x then score x s ξ else 0) +
@@ -4973,7 +4985,7 @@ theorem bad_score_mean (s : I → Finset I) (hs : ∀j, s j ⊆ triple j) (hk : 
   calc
     _ ≤ _ := div_le_div_of_nonneg_right htotal (by positivity)
     _ = _ := add_div .. 
-    _ ≤ (100000000000000 / (Fintype.card F:ℝ)) + (10*81^5 / (Fintype.card F:ℝ)) :=
+    _ ≤ (100000000000000 / (𝒜            F:ℝ)) + (10*81^5 / (𝒜            F:ℝ)) :=
       add_le_add (nullPair_score_mean s hs hk ξ) shared_score_cap
     _ ≤ _ := by rw [←add_div]; gcongr <;> norm_num
 
@@ -4990,12 +5002,12 @@ open MO510001.FiveCycle
 variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 
 private theorem pair_bound {i j : I} (hne : i≠j) :
-    Fintype.card {x : I → Point F // det (x j - x i)=0} ≤ (Fintype.card F)^14 := by
+    𝒜            {x : I → Point F // det (x j - x i)=0} ≤ (𝒜            F)^14 := by
   let U := {x : I → Point F // det (x j - x i)=0}
   let keep := (univ : Finset I).erase j
   let T := (↥keep → Point F) × GoodCount.Cone F
   let encode : U → T := fun x => (fun k => x.val k.val, ⟨x.val j - x.val i,x.property⟩)
-  have hinj : Function.Injective encode := by
+  have hinj : 𝒦                  encode := by
     intro x y e
     have he := congrArg (fun t : T => t.1) e
     have hd := congrArg (fun t : T => t.2.val) e
@@ -5008,65 +5020,65 @@ private theorem pair_bound {i j : I} (hne : i≠j) :
       rw [hq i hne] at hd
       exact sub_left_inj.mp hd
     · exact hq k h
-  have hk : Fintype.card ↥keep = 4 := by
-    rw [Fintype.card_coe,show keep = univ.erase j from rfl, Finset.card_erase_of_mem (mem_univ j)]
+  have hk : 𝒜            ↥keep = 4 := by
+    rw [𝓏               ,show keep = univ.erase j from rfl, 𝓛                        (mem_univ j)]
     decide
-  have hp : Fintype.card T = (Fintype.card F)^14 := by
-    simp only [T,Fintype.card_prod,Fintype.card_fun,hk,GoodCount.all_cone_card,Point]
+  have hp : 𝒜            T = (𝒜            F)^14 := by
+    simp only [T,𝒥                ,𝒯               ,hk,GoodCount.all_cone_card,Point]
     ring
-  exact (Fintype.card_le_of_injective encode hinj).trans hp.le
+  exact (𝒿                            encode hinj).trans hp.le
 
 private abbrev DistinctPair := {e : I × I // e.1 < e.2}
 
 theorem nullPair_card :
-    Fintype.card {x : I → Point F // NullPair x} ≤ 10*(Fintype.card F)^14 := by
+    𝒜            {x : I → Point F // NullPair x} ≤ 10*(𝒜            F)^14 := by
   classical
   let S (e : DistinctPair) := {x : I → Point F // det (x e.val.2 - x e.val.1)=0}
   let f : (Σe, S e) → {x : I → Point F // NullPair x} :=
     fun ⟨e,x⟩ => ⟨x.val, e.val.1,e.val.2,e.property.ne,x.property⟩
-  have hs : Function.Surjective f := by
+  have hs : 𝓑                   f := by
     rintro ⟨x,i,j,hne,hd⟩
     rcases lt_or_gt_of_ne hne with h | h
     · exact ⟨⟨⟨(i,j),h⟩,⟨x,hd⟩⟩,rfl⟩
     · have neg : det (x i - x j) = 0 := by
         rw [←neg_sub (x j) (x i),det_neg,hd]
       exact ⟨⟨⟨(j,i),h⟩,⟨x,neg⟩⟩,rfl⟩
-  have hc := Fintype.card_le_of_surjective f hs
-  rw [Fintype.card_sigma] at hc
-  have he : Fintype.card DistinctPair = 10 := by decide +kernel
+  have hc := 𝓆                             f hs
+  rw [𝓔                 ] at hc
+  have he : 𝒜            DistinctPair = 10 := by decide +kernel
   calc
     _ ≤ _ := hc
-    _ ≤ ∑ _ : DistinctPair, (Fintype.card F)^14 := sum_le_sum fun e _ => pair_bound e.property.ne
+    _ ≤ ∑ _ : DistinctPair, (𝒜            F)^14 := sum_le_sum fun e _ => pair_bound e.property.ne
     _ = _ := by simp [he]
 
-theorem bad_card : Fintype.card {x : I → Point F // Bad x} ≤ 20*(Fintype.card F)^14 := by
+theorem bad_card : 𝒜            {x : I → Point F // Bad x} ≤ 20*(𝒜            F)^14 := by
   classical
   let f : {x : I → Point F // NullPair x} ⊕ {x : GoodCount.FivePoints F // Shared x} →
       {x : I → Point F // Bad x}
     | .inl v => ⟨v.val,Or.inl v.property⟩
     | .inr v => ⟨v.val,Or.inr v.property⟩
-  have hs : Function.Surjective f := by
+  have hs : 𝓑                   f := by
     rintro ⟨x,h⟩
     obtain h | h := h
     · exact ⟨.inl ⟨x,h⟩,rfl⟩
     · exact ⟨.inr ⟨x,h⟩,rfl⟩
-  have hc := Fintype.card_le_of_surjective f hs
-  rw [Fintype.card_sum] at hc
-  have hq : 1 ≤ Fintype.card F := Fintype.card_pos
+  have hc := 𝓆                             f hs
+  rw [𝔾               ] at hc
+  have hq : 1 ≤ 𝒜            F := 𝒩               
   calc
     _ ≤ _ := hc
-    _ ≤ _ := Nat.add_le_add (nullPair_card (F:=F)) (GoodCount.someShared_bound (F:=F))
-    _ ≤ 10*(Fintype.card F)^14 + 5 * (Fintype.card F + Fintype.card F) * (Fintype.card F)^13 := by gcongr
+    _ ≤ _ := 𝔚              (nullPair_card (F:=F)) (GoodCount.someShared_bound (F:=F))
+    _ ≤ 10*(𝒜            F)^14 + 5 * (𝒜            F + 𝒜            F) * (𝒜            F)^13 := by gcongr
     _ = _ := by ring
 
 /-- Uniform probability of a null pair or a shared-projective-direction triple. -/
 theorem bad_probability :
-    (Fintype.card {x : I → Point F // Bad x}:ℝ) / (Fintype.card (Point F):ℝ)^5 ≤
-      20 / (Fintype.card F : ℝ) := by
-  let q : ℝ := Fintype.card F
-  have hq : 0 < q := Nat.cast_pos.mpr Fintype.card_pos
-  have hd : (Fintype.card (Point F):ℝ) = q^3 := by simp [q,Point]; ring
-  have hc : (Fintype.card {x : I → Point F // Bad x}:ℝ) ≤ 20*q^14 := by
+    (𝒜            {x : I → Point F // Bad x}:ℝ) / (𝒜            (Point F):ℝ)^5 ≤
+      20 / (𝒜            F : ℝ) := by
+  let q : ℝ := 𝒜            F
+  have hq : 0 < q := 𝓌.mpr            𝒩               
+  have hd : (𝒜            (Point F):ℝ) = q^3 := by simp [q,Point]; ring
+  have hc : (𝒜            {x : I → Point F // Bad x}:ℝ) ≤ 20*q^14 := by
     dsimp [q]; exact_mod_cast (bad_card (F:=F))
   rw [hd]
   apply (div_le_div_iff₀ (by positivity) hq).mpr
@@ -5086,11 +5098,11 @@ open Finset LightCone MO510001.FiveCycle
 variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 
 noncomputable def mean (f : (I → Point F) → ℝ) : ℝ :=
-  (∑ x, f x)/(Fintype.card (Point F):ℝ)^5
+  (∑ x, f x)/(𝒜            (Point F):ℝ)^5
 
 theorem mean_const (a : ℝ) : mean (F:=F) (fun _ => a) = a := by
-  have h : (Fintype.card (Point F):ℝ) ≠ 0 := by positivity
-  simp [mean,Fintype.card_fun,I,pow_ne_zero _ h]
+  have h : (𝒜            (Point F):ℝ) ≠ 0 := by positivity
+  simp [mean,𝒯               ,I,pow_ne_zero _ h]
 
 theorem mean_sub (a b : (I → Point F) → ℝ) : mean (fun x => a x-b x) = mean a - mean b := by
   simp only [mean,sum_sub_distrib,sub_div]
@@ -5102,7 +5114,7 @@ theorem mean_le {a b : (I → Point F) → ℝ} (h : ∀ x, a x ≤ b x) : mean 
   div_le_div_of_nonneg_right (sum_le_sum (fun x _ => h x)) (by positivity)
 
 theorem abs_mean_le (a : (I → Point F) → ℝ) : |mean a| ≤ mean (fun x => |a x|) := by
-  rw [mean,mean,abs_div,abs_of_nonneg (show 0 ≤ (Fintype.card (Point F):ℝ)^5 by positivity)]
+  rw [mean,mean,abs_div,abs_of_nonneg (show 0 ≤ (𝒜            (Point F):ℝ)^5 by positivity)]
   exact div_le_div_of_nonneg_right (abs_sum_le_sum_abs ..) (by positivity)
 
 theorem score_nonneg (x : I → Point F) (s : I → Finset I) (ξ : I → I → ℤ) :
@@ -5112,7 +5124,7 @@ theorem score_nonneg (x : I → Point F) (s : I → Finset I) (ξ : I → I → 
 theorem bounded_product {A : Type*} (s : Finset A) (a : A → ℝ) (b : ℝ)
     (h : ∀ i, |a i| ≤ b) : |∏ i ∈ s, a i| ≤ b^s.card := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓓                   with
   | empty => simp
   | @insert i s hi ih =>
     rw [prod_insert hi,card_insert_of_notMem hi,abs_mul,pow_succ']
@@ -5123,7 +5135,7 @@ theorem diff_product {A : Type*} (s : Finset A) (a b : A → ℝ) (e : ℝ)
     (hd : ∀i, |a i-b i| ≤ e) :
     |(∏ i ∈ s,a i) - ∏ i ∈ s,b i| ≤ s.card * (13:ℝ)^s.card * e := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓓                   with
   | empty => simp
   | @insert i s hi ih =>
     rw [prod_insert hi,prod_insert hi,card_insert_of_notMem hi]
@@ -5136,16 +5148,16 @@ theorem diff_product {A : Type*} (s : Finset A) (a b : A → ℝ) (e : ℝ)
     calc
       _ ≤ |a i| * |U-W| + |a i-b i| * |W| := by rw [heq,←abs_mul,←abs_mul]; exact abs_add_le ..
       _ ≤ 13*(s.card*13^s.card*e)+e*13^s.card := add_le_add h1 h2
-      _ ≤ _ := by rw [Nat.cast_add,Nat.cast_one,pow_succ]; nlinarith [show 0≤(13:ℝ)^s.card*e by positivity]
+      _ ≤ _ := by rw [𝓰           ,𝓥           ,pow_succ]; nlinarith [show 0≤(13:ℝ)^s.card*e by positivity]
 
 theorem mean_approx (s : I → Finset I) (hs : ∀j, s j ⊆ triple j) (ξ : I → I → ℤ)
-    (hk : (2:F) ≠ 0) (hq : 5 ≤ (Fintype.card F:ℝ)) (a : (I → Point F) → I → ℝ)
+    (hk : (2:F) ≠ 0) (hq : 5 ≤ (𝒜            F:ℝ)) (a : (I → Point F) → I → ℝ)
     (hi : ∀x j, |a x j| ≤ 8)
-    (hg : ∀x, ¬ Bad x → ∀j, |column x (s j) (ξ j) - a x j| ≤ 24/(Fintype.card F:ℝ)) :
+    (hg : ∀x, ¬ Bad x → ∀j, |column x (s j) (ξ j) - a x j| ≤ 24/(𝒜            F:ℝ)) :
     |mean (F:=F) (fun x => score x s ξ) - mean (fun x => ∏j,a x j)| ≤
-      101000000000000 / (Fintype.card F:ℝ) := by
+      101000000000000 / (𝒜            F:ℝ) := by
   classical
-  let q : ℝ := Fintype.card F
+  let q : ℝ := 𝒜            F
   have hq0 : 0 < q := by dsimp [q]; positivity
   have hratio : 24/q ≤ 5 := by apply (div_le_iff₀ hq0).mpr; dsimp [q]; linarith
   let gap := 5*13^5*(24/q)
@@ -5171,8 +5183,8 @@ theorem mean_approx (s : I → Finset I) (hs : ∀j, s j ⊆ triple j) (ξ : I �
       simpa [score,B,C,hb,gap,I] using hh
   have hB : mean (F:=F) B ≤ 100100000000000/q := bad_score_mean s hs hk ξ
   have hC : mean (F:=F) C ≤ (8^5)*(20/q) := by
-    have hcount : (∑ x, C x) = (Fintype.card {x : I → Point F // Bad x}:ℝ)*8^5 := by
-      dsimp [C]; rw [←sum_filter]; simp [Fintype.card_subtype]
+    have hcount : (∑ x, C x) = (𝒜            {x : I → Point F // Bad x}:ℝ)*8^5 := by
+      dsimp [C]; rw [←sum_filter]; simp [𝓁                   ]
     rw [mean,hcount,mul_comm, mul_div_assoc]
     exact mul_le_mul_of_nonneg_left bad_probability (by norm_num)
   rw [←mean_sub]
@@ -5230,29 +5242,29 @@ open LightCone SignedColumn GoodErrors Finset
 
 variable {F : Type*} [Field F] [DecidableEq F] [Fintype F]
 
-theorem card_point : Fintype.card (Point F) = (Fintype.card F)^3 := by
-  simp [Point,Fintype.card_prod,pow_succ,Nat.mul_assoc]
+theorem card_point : 𝒜            (Point F) = (𝒜            F)^3 := by
+  simp [Point,𝒥                ,pow_succ,𝔡            ]
 
 theorem column_empty (x : Fin 5 → Point F) (ξ : Fin 5 → ℤ) : column x ∅ ξ = 1 := by
   simp [column,SignedColumn.weight,div_self]
 
 theorem column_single_raw (x : Fin 5 → Point F) (a : Fin 5) (ξ : Fin 5 → ℤ) :
-    column x {a} ξ = normalized (Fintype.card F : ℝ) 1 (rawOne (F:=F) (ξ a)) := by
+    column x {a} ξ = normalized (𝒜            F : ℝ) 1 (rawOne (F:=F) (ξ a)) := by
   let f (Y : Point F) := ∑ β : Bool, incidence (x a-Y) (orient β*ξ a)
   have hs : ∑ Y : Point F, f Y = rawOne (F:=F) (ξ a) := by
     rw [← Equiv.sum_comp (Equiv.addRight (x a)) f]
     simp [f,rawOne]
   have hw (Y : Point F) : SignedColumn.weight x {a} ξ Y = height F * (f Y : ℝ) / 2 := by
-    simp only [SignedColumn.weight,Finset.prod_singleton,edge,f,Int.cast_sum,Finset.mul_sum]
+    simp only [SignedColumn.weight,𝓾                    ,edge,f,𝓗           ,𝒲             ]
   unfold column
   simp_rw [hw]
   simp_rw [div_eq_mul_inv]
-  rw [← sum_mul, ← mul_sum, ← Int.cast_sum, hs, card_point]
-  simp only [normalized,GoodErrors.weight,height,Nat.cast_pow,pow_one]
+  rw [← sum_mul, ← mul_sum, ← 𝓗           , hs, card_point]
+  simp only [normalized,GoodErrors.weight,height,𝒽           ,pow_one]
   ring
 
 theorem column_pair_raw (x : Fin 5 → Point F) (a b : Fin 5) (hab : a ≠ b) (ξ : Fin 5 → ℤ) :
-    column x {a,b} ξ = normalized (Fintype.card F : ℝ) 2 (rawPair (x b - x a) (ξ a) (ξ b)) := by
+    column x {a,b} ξ = normalized (𝒜            F : ℝ) 2 (rawPair (x b - x a) (ξ a) (ξ b)) := by
   let f (Y : Point F) := ∑ β : Bool, incidence (x a-Y) (orient β*ξ a) * incidence (x b-Y) (orient β*ξ b)
   have hs : ∑ Y : Point F, f Y = rawPair (x b-x a) (ξ a) (ξ b) := by
     rw [← Equiv.sum_comp (Equiv.addRight (x a)) f]
@@ -5263,16 +5275,16 @@ theorem column_pair_raw (x : Fin 5 → Point F) (a b : Fin 5) (hab : a ≠ b) (�
     rw [hh]; simp
   have hw (Y : Point F) : SignedColumn.weight x {a,b} ξ Y = height F^2 * (f Y : ℝ) / 2 := by
     simp only [SignedColumn.weight,prod_insert (notMem_singleton.mpr hab),prod_singleton,
-      edge,f,Int.cast_sum,Int.cast_mul,mul_sum]
+      edge,f,𝓗           ,𝓘           ,mul_sum]
     congr 1; apply sum_congr rfl; intro _ _; ring
   unfold column; simp_rw [hw]
   simp_rw [div_eq_mul_inv]
-  rw [← sum_mul,← mul_sum,← Int.cast_sum,hs,card_point]
-  simp only [normalized,GoodErrors.weight,height,Nat.cast_pow]; ring
+  rw [← sum_mul,← mul_sum,← 𝓗           ,hs,card_point]
+  simp only [normalized,GoodErrors.weight,height,𝒽           ]; ring
 
 theorem column_three_raw (x : Fin 5 → Point F) (a b c : Fin 5)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (ξ : Fin 5 → ℤ) :
-    column x {a,b,c} ξ = normalized (Fintype.card F : ℝ) 3
+    column x {a,b,c} ξ = normalized (𝒜            F : ℝ) 3
       (rawThree (x b-x a) (x c-x a) (ξ a) (ξ b) (ξ c)) := by
   let f (Y : Point F) := ∑ β : Bool, incidence (x a-Y) (orient β*ξ a) *
     incidence (x b-Y) (orient β*ξ b) * incidence (x c-Y) (orient β*ξ c)
@@ -5288,52 +5300,52 @@ theorem column_three_raw (x : Fin 5 → Point F) (a b c : Fin 5)
   have hw (Y : Point F) : SignedColumn.weight x {a,b,c} ξ Y = height F^3*(f Y : ℝ)/2 := by
     have ha : a ∉ ({b,c}:Finset (Fin 5)) := by simp [hab,hac]
     simp only [SignedColumn.weight,prod_insert ha,prod_insert (notMem_singleton.mpr hbc),prod_singleton,
-      edge,f,Int.cast_sum,Int.cast_mul,mul_sum]
+      edge,f,𝓗           ,𝓘           ,mul_sum]
     congr 1; apply sum_congr rfl; intro _ _; ring
   unfold column; simp_rw [hw]
   simp_rw [div_eq_mul_inv]
-  rw [← sum_mul,← mul_sum,← Int.cast_sum,hs,card_point]
-  simp only [normalized,GoodErrors.weight,height,Nat.cast_pow]; ring
+  rw [← sum_mul,← mul_sum,← 𝓗           ,hs,card_point]
+  simp only [normalized,GoodErrors.weight,height,𝒽           ]; ring
 
 theorem column_single (x : Fin 5 → Point F) (a : Fin 5) (ξ : Fin 5 → ℤ)
-    (hξ : ξ a = 1 ∨ ξ a = -1) (hq : 5 ≤ (Fintype.card F : ℝ)) : column x {a} ξ = 1 := by
+    (hξ : ξ a = 1 ∨ ξ a = -1) (hq : 5 ≤ (𝒜            F : ℝ)) : column x {a} ξ = 1 := by
   rw [column_single_raw,raw_one_formula hξ]
-  simp only [Int.cast_sub,Int.cast_pow,Int.cast_natCast,Int.cast_one,normalized,GoodErrors.weight,pow_one]
-  have hden : (Fintype.card F:ℝ)^2 - 1 ≠ 0 := by nlinarith
+  simp only [𝔫           ,Int.cast_pow,𝓶               ,𝓋           ,normalized,GoodErrors.weight,pow_one]
+  have hden : (𝒜            F:ℝ)^2 - 1 ≠ 0 := by nlinarith
   field_simp
 
 theorem column_pair_close (x : Fin 5 → Point F) (a b : Fin 5) (hab : a ≠ b) (ξ : Fin 5 → ℤ)
     (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (hm : quadraticChar F (-1) = 1)
-    (hq : 5 ≤ (Fintype.card F : ℝ)) (ha : det (x b-x a) ≠ 0)
+    (hq : 5 ≤ (𝒜            F : ℝ)) (ha : det (x b-x a) ≠ 0)
     (hξa : ξ a=1 ∨ ξ a = -1) (hξb : ξ b=1 ∨ ξ b = -1) :
     |column x {a,b} ξ - (if quadraticChar F (det (x b-x a)) = ξ a * ξ b then 2 else 0)|
-      ≤ 6 / (Fintype.card F : ℝ) := by
+      ≤ 6 / (𝒜            F : ℝ) := by
   rw [column_pair_raw x _ _ hab,
     raw_pair_formula hodd h2 hm _ ha hξa hξb]
   by_cases he : quadraticChar F (det (x b-x a)) = ξ a * ξ b
-  · simp only [if_pos he,Int.cast_sub,Int.cast_natCast]
+  · simp only [if_pos he,𝔫           ,𝓶               ]
     rcases quadraticChar_dichotomy (neg_ne_zero.mpr ha) with h|h
-    · rw [h,Int.cast_one]; exact (goodRatios hq).2.2
-    · rw [h,Int.cast_neg,Int.cast_one,sub_neg_eq_add]; exact (goodRatios hq).2.1
-  · simp only [if_neg he,Int.cast_zero,normalized,zero_mul,zero_div,sub_zero,abs_zero]
+    · rw [h,𝓋           ]; exact (goodRatios hq).2.2
+    · rw [h,𝔬           ,𝓋           ,sub_neg_eq_add]; exact (goodRatios hq).2.1
+  · simp only [if_neg he,𝔢            ,normalized,zero_mul,zero_div,sub_zero,abs_zero]
     positivity
 
 theorem column_three_close (x : Fin 5 → Point F) (a b c : Fin 5)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (ξ : Fin 5 → ℤ)
     (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (hm : quadraticChar F (-1) = 1)
-    (hq : 5 ≤ (Fintype.card F : ℝ)) (ha : det (x b-x a) ≠ 0) (hb : det (x c-x a) ≠ 0)
+    (hq : 5 ≤ (𝒜            F : ℝ)) (ha : det (x b-x a) ≠ 0) (hb : det (x c-x a) ≠ 0)
     (hd : det (x b-x c) ≠ 0)
     (hgood : ∀ u, eval (x b-x a) u=0 → eval (x c-x a) u ≠ 0)
     (hξ : ∀ i, ξ i=1 ∨ ξ i = -1) :
     |column x {a,b,c} ξ -
       (if match3 (x b-x a) (x c-x a) (ξ a) (ξ b) (ξ c) then 8 else 0)|
-      ≤ 24 / (Fintype.card F : ℝ) := by
+      ≤ 24 / (𝒜            F : ℝ) := by
   have eq : x b-x a-(x c-x a)=x b-x c := by abel
   rw [column_three_raw x _ _ _ hab hac hbc,
     raw_three_formula hodd h2 hm _ _ ha hb (by rwa [eq]) hgood (hξ a) (hξ b) (hξ c)]
   by_cases he : match3 (x b-x a) (x c-x a) (ξ a) (ξ b) (ξ c)
   · simp only [if_pos he,Int.cast_ofNat]; exact (goodRatios hq).1
-  · simp only [if_neg he,Int.cast_zero,normalized,zero_mul,zero_div,sub_zero,abs_zero]
+  · simp only [if_neg he,𝔢            ,normalized,zero_mul,zero_div,sub_zero,abs_zero]
     positivity
 
 theorem sign_factor {d r s : ℤ} (hd : d=1 ∨ d = -1) (hr : r=1 ∨ r = -1)
@@ -5372,16 +5384,16 @@ theorem good_face_close (x : Fin 5 → Point F) (a b c : Fin 5)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (s : Finset (Fin 5))
     (hsub : s ⊆ {a,b,c}) (ξ : Fin 5 → ℤ)
     (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (hm : quadraticChar F (-1) = 1)
-    (hq : 5 ≤ (Fintype.card F : ℝ)) (ha : det (x b-x a) ≠ 0) (hb : det (x c-x a) ≠ 0)
+    (hq : 5 ≤ (𝒜            F : ℝ)) (ha : det (x b-x a) ≠ 0) (hb : det (x c-x a) ≠ 0)
     (hd : det (x c-x b) ≠ 0) (hgood : ∀ u, eval (x b-x a) u=0 → eval (x c-x a) u ≠ 0)
     (hξ : ∀ i, ξ i=1 ∨ ξ i = -1) :
-    |column x s ξ - (idealFace x ξ s a b c : ℝ)| ≤ 24/(Fintype.card F : ℝ) := by
-  have hk : (0:ℝ) ≤ 24/(Fintype.card F : ℝ) := by positivity
+    |column x s ξ - (idealFace x ξ s a b c : ℝ)| ≤ 24/(𝒜            F : ℝ) := by
+  have hk : (0:ℝ) ≤ 24/(𝒜            F : ℝ) := by positivity
   have hab' := Ne.symm hab
   have hac' := Ne.symm hac
   have hbc' := Ne.symm hbc
   have hp (i j : Fin 5) (hij : i ≠ j) (hn : det (x j - x i) ≠ 0) :
-      |column x {i,j} ξ - ((1 + bit x ξ i j : ℤ) : ℝ)| ≤ 24/(Fintype.card F:ℝ) := by
+      |column x {i,j} ξ - ((1 + bit x ξ i j : ℤ) : ℝ)| ≤ 24/(𝒜            F:ℝ) := by
     have hc := column_pair_close x i j hij ξ hodd h2 hm hq hn (hξ i) (hξ j)
     have he : (1 + bit x ξ i j) = if quadraticChar F (det (x j-x i)) = ξ i*ξ j then 2 else 0 :=
       sign_factor (quadraticChar_dichotomy hn) (hξ i) (hξ j)
@@ -5484,29 +5496,29 @@ theorem quadratic_root_bound (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0)
   let D := b^2-4*c*a
   let f : R → {z : F // z^2=D} := fun ⟨y,hy⟩ =>
     ⟨2*c*y+b,by dsimp [D]; linear_combination (4*c) * hy⟩
-  have hfinj : Function.Injective f := by
+  have hfinj : 𝒦                  f := by
     intro x y h
     apply Subtype.ext
     have e := congrArg Subtype.val h
     change 2*c*x.val+b=2*c*y.val+b at e
     exact mul_left_cancel₀ (mul_ne_zero h2 hc) (add_right_cancel e)
-  have hle := Fintype.card_le_of_injective f hfinj
+  have hle := 𝒿                            f hfinj
   have hchar := quadraticChar_card_sqrts hodd D
-  rw [Set.toFinset_card] at hchar
-  change (Fintype.card {z : F // z^2=D} : ℤ) = quadraticChar F D + 1 at hchar
+  rw [𝓲                ] at hchar
+  change (𝒜            {z : F // z^2=D} : ℤ) = quadraticChar F D + 1 at hchar
   have hχ := quadraticChar_isQuadratic F D
-  have hcount : Fintype.card {z : F // z^2=D} ≤ 2 := by
+  have hcount : 𝒜            {z : F // z^2=D} ≤ 2 := by
     change _ = 0 ∨ _ = 1 ∨ _ = -1 at hχ
     omega
   have hr := hle.trans hcount
-  simpa only [R,Fintype.card_subtype] using hr
+  simpa only [R,𝓁                   ] using hr
 
 theorem nonzero_linear_root_bound (c b : F) (hc : c ≠ 0) :
     (univ.filter (fun y : F => c*y+b=0)).card ≤ 1 := by
-  apply Finset.card_le_one.mpr
+  apply 𝕶.mpr                 
   intro x hx y hy
-  have h₁ := (Finset.mem_filter.mp hx).2
-  have h₂ := (Finset.mem_filter.mp hy).2
+  have h₁ := (𝔎.mp                 hx).2
+  have h₂ := (𝔎.mp                 hy).2
   apply mul_left_cancel₀ hc
   exact add_right_cancel (h₁.trans h₂.symm)
 
@@ -5538,7 +5550,7 @@ theorem abs_chi_le_one (x : F) : |quadraticChar F x| ≤ 1 := by
   rcases quadraticChar_isQuadratic F x with e | e | e <;> rw [e] <;> decide
 
 theorem sum_abs_le_uniform {I : Type*} [Fintype I] (g : I → ℤ) (b : ℤ)
-    (hg : ∀ i, |g i| ≤ b) : |∑ i, g i| ≤ Fintype.card I * b := by
+    (hg : ∀ i, |g i| ≤ b) : |∑ i, g i| ≤ 𝒜            I * b := by
   calc
     _ ≤ ∑ i, |g i| := abs_sum_le_sum_abs _ _
     _ ≤ ∑ _ : I, b := sum_le_sum (fun i _ => hg i)
@@ -5547,7 +5559,7 @@ theorem sum_abs_le_uniform {I : Type*} [Fintype I] (g : I → ℤ) (b : ℤ)
 theorem split_abs {I : Type*} [Fintype I] [DecidableEq I] (g : I → ℤ) (bad : Finset I)
     (a b : ℤ) (ha : 0 ≤ a) (hg : ∀ i, |g i| ≤ b)
     (hgood : ∀ i ∉ bad, |g i| ≤ a) :
-    |∑ i, g i| ≤ Fintype.card I * a + (bad.card : ℤ)*b := by
+    |∑ i, g i| ≤ 𝒜            I * a + (bad.card : ℤ)*b := by
   calc
     _ ≤ ∑ i, |g i| := abs_sum_le_sum_abs _ _
     _ ≤ ∑ i, (a + if i ∈ bad then b else 0) := by
@@ -5561,14 +5573,14 @@ theorem split_abs {I : Type*} [Fintype I] [DecidableEq I] (g : I → ℤ) (bad :
 def charLine (a b c y z : F) : ℤ :=
   ∑ x : F, quadraticChar F ((x*z-y^2)*((x-a)*(z-c)-(y-b)^2))
 
-theorem charLine_bound (a b c y z : F) : |charLine a b c y z| ≤ Fintype.card F := by
+theorem charLine_bound (a b c y z : F) : |charLine a b c y z| ≤ 𝒜            F := by
   simpa [charLine] using sum_abs_le_uniform (fun x : F =>
     quadraticChar F ((x*z-y^2)*((x-a)*(z-c)-(y-b)^2))) 1 (fun _ => abs_chi_le_one _)
 
 theorem shifted_cone_correlation (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0)
     (a b c : F) (hne : a ≠ 0 ∨ b ≠ 0 ∨ c ≠ 0) :
-    |∑ z : F, ∑ y : F, charLine a b c y z| ≤ 5*(Fintype.card F : ℤ)^2 := by
-  let q := (Fintype.card F : ℤ)
+    |∑ z : F, ∑ y : F, charLine a b c y z| ≤ 5*(𝒜            F : ℤ)^2 := by
+  let q := (𝒜            F : ℤ)
   have hq : 0 ≤ q := by dsimp [q]; positivity
   have hbad (z : F) : |∑ y : F, charLine a b c y z| ≤ q^2 := by
     simpa [q,pow_two] using sum_abs_le_uniform (fun y => charLine a b c y z) q
@@ -5589,7 +5601,7 @@ theorem shifted_cone_correlation (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0)
     change |∑ y, charLine a b c y z| ≤ q*1 + (bad.card : ℤ)*q at hrow
     nlinarith [mul_le_mul_of_nonneg_right hcard hq]
   have hcard : (({0,c} : Finset F).card : ℤ) ≤ 2 := by
-    exact_mod_cast Finset.card_le_two
+    exact_mod_cast 𝕵                 
   have htotal := split_abs (fun z => ∑ y : F, charLine a b c y z) {0,c} (3*q)
     (q^2) (by positivity) hbad hgood
   change _ ≤ q*(3*q) + (({0,c} : Finset F).card : ℤ)*q^2 at htotal
@@ -5602,7 +5614,7 @@ def coneSign (P Q : Point F) : ℤ := quadraticChar F (det (Q-P))
 
 theorem pt_corr (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0)
     (P Q : Point F) (hne : P ≠ Q) :
-    |∑ y : Point F, coneSign P y * coneSign Q y| ≤ 5*(Fintype.card F : ℤ)^2 := by
+    |∑ y : Point F, coneSign P y * coneSign Q y| ≤ 5*(𝒜            F : ℤ)^2 := by
   let D := Q-P
   have hn : D.2.2 ≠ 0 ∨ D.2.1 ≠ 0 ∨ D.1 ≠ 0 := by
     by_contra! h
@@ -5614,7 +5626,7 @@ theorem pt_corr (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0)
       ∑ z : F, ∑ y : F, charLine D.2.2 D.2.1 D.1 y z := by
     let e : Point F ≃ Point F := Equiv.addRight P
     rw [← e.sum_comp (fun y => coneSign P y * coneSign Q y)]
-    simp only [Fintype.sum_prod_type, charLine]
+    simp only [𝒢                    , charLine]
     apply sum_congr rfl; intro z _
     apply sum_congr rfl; intro y _
     apply sum_congr rfl; intro x _
@@ -5628,8 +5640,8 @@ theorem cut_square_bound {I : Type*} [Fintype I] [DecidableEq I]
     (hf : ∀ x, |f x| ≤ 1) (hg : ∀ y, |g y| ≤ 1)
     (hc : ∀ x x', x ≠ x' → |∑ y, K x y * K x' y| ≤ r) :
     (∑ y, (∑ x, f x * K x y) * g y)^2 ≤
-       (Fintype.card I : ℤ)^3 * (r + 1) := by
-  let n := (Fintype.card I : ℤ)
+       (𝒜            I : ℤ)^3 * (r + 1) := by
+  let n := (𝒜            I : ℤ)
   have hn : 0 ≤ n := by dsimp [n]; positivity
   have prod1 {a b : ℤ} (ha : |a| ≤ 1) (hb : |b| ≤ 1) : |a*b| ≤ 1 := by
     rw [abs_mul]; simpa using mul_le_mul ha hb (abs_nonneg b) (by decide)
@@ -5721,7 +5733,7 @@ theorem factor_shift (K : G → G → ℤ) (S : Finset Edge) (v : Fin 5 → G)
   let f (x:G) := mono K L (v+offset e x 0)
   let g (y:G) := mono K R (v+offset e 0 y)
   have hprod (s : Finset Edge) (w : Fin 5 → G) : |mono K s w| ≤ 1 := by
-    unfold mono; rw [Finset.abs_prod]
+    unfold mono; rw [𝓳              ]
     exact prod_le_one (fun _ _ => abs_nonneg _) (fun d _ => hK _ _)
   refine ⟨f,g,fun _ => hprod _ _,fun _ => hprod _ _,?_⟩
   intro x y
@@ -5754,8 +5766,8 @@ theorem aggregate_cuts (K : G → G → ℤ) (S : Finset Edge) (hS : S.Nonempty)
     (hK : ∀ x y, |K x y| ≤ 1) (b : ℤ) (hb : 0 ≤ b)
     (hcut : ∀ a c : G, ∀ f g : G → ℤ, (∀ x, |f x| ≤ 1) → (∀ y, |g y| ≤ 1) →
       |∑ x, ∑ y, K (a+x) (c+y) * f x * g y| ≤ b) :
-    (Fintype.card G : ℤ)^2 * |∑ v : Fin 5 → G, mono K S v| ≤
-      (Fintype.card G : ℤ)^5 * b := by
+    (𝒜            G : ℤ)^2 * |∑ v : Fin 5 → G, mono K S v| ≤
+      (𝒜            G : ℤ)^5 * b := by
   obtain ⟨e,he⟩ := hS
   have per (v : Fin 5 → G) :
       |∑ x : G, ∑ y : G, mono K S (v+offset e x y)| ≤ b := by
@@ -5766,12 +5778,12 @@ theorem aggregate_cuts (K : G → G → ℤ) (S : Finset Edge) (hS : S.Nonempty)
   have identity (x y : G) : (∑ v : Fin 5 → G, mono K S (v+offset e x y)) = ∑ v, mono K S v :=
     Equiv.sum_comp (Equiv.addRight (offset e x y)) (mono K S)
   have eq : (∑ v : Fin 5 → G, ∑ x : G, ∑ y : G, mono K S (v+offset e x y)) =
-      (Fintype.card G : ℤ)^2 * ∑ v, mono K S v := by
+      (𝒜            G : ℤ)^2 * ∑ v, mono K S v := by
     rw [sum_comm]; simp_rw [sum_comm (f:=fun v (y:G) => mono K S (v+offset e _ y))]
     simp_rw [identity]
     simp; ring
   rw [eq,abs_mul,abs_of_nonneg (sq_nonneg _)] at total
-  simpa [Fintype.card_fun] using total
+  simpa [𝒯               ] using total
 
 end Moladder.SmallGraph
 end
@@ -5797,7 +5809,7 @@ theorem filled_symm (P Q : Point F) : filled P Q = filled Q P := by
   simp [filled,coneSign,h]
 
 theorem zero_mass (P : Point F) :
-    (∑ Q : Point F, if det (Q-P)=0 then (1:ℤ) else 0) = (Fintype.card F : ℤ)^2 := by
+    (∑ Q : Point F, if det (Q-P)=0 then (1:ℤ) else 0) = (𝒜            F : ℤ)^2 := by
   let f (Q : Point F) : ℤ := if det (Q-P)=0 then 1 else 0
   change ∑ Q, f Q = _
   rw [← Equiv.sum_comp (Equiv.addRight P) f]
@@ -5811,23 +5823,23 @@ theorem zero_mass (P : Point F) :
     rw [hd]
   simp_rw [he]
   have hc := Moladder.GoodCount.all_cone_card (F:=F)
-  change (Fintype.card {Q : Point F // LightCone.det Q=0}) = _ at hc
-  rw [Fintype.card_subtype] at hc
+  change (𝒜            {Q : Point F // LightCone.det Q=0}) = _ at hc
+  rw [𝓁                   ] at hc
   simp [hc]
 
 theorem raw_cut (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (t : ℤ)
-    (ht : 1 ≤ t) (hq : (Fintype.card F : ℤ)=t^2)
+    (ht : 1 ≤ t) (hq : (𝒜            F : ℤ)=t^2)
     (f g : Point F → ℤ) (hf : ∀ x, |f x| ≤ 1) (hg : ∀ x, |g x| ≤ 1) :
     |∑ x : Point F, ∑ y : Point F, coneSign x y * f x * g y| ≤ 3*t^11 := by
-  have hh := cut_square_bound (coneSign (F:=F)) f g (5*(Fintype.card F : ℤ)^2)
+  have hh := cut_square_bound (coneSign (F:=F)) f g (5*(𝒜            F : ℤ)^2)
     (by positivity) (fun x y => abs_chi_le_one _) hf hg (pt_corr hodd h2)
   have he : (∑ y : Point F, (∑ x : Point F, f x * coneSign x y) * g y) =
       ∑ x, ∑ y, coneSign x y * f x * g y := by
     simp_rw [sum_mul]; rw [sum_comm]; apply sum_congr rfl; intro _ _
     apply sum_congr rfl; intro _ _; ring
   rw [he] at hh
-  have hc : Fintype.card (Point F) = (Fintype.card F)^3 := by simp [Point,Fintype.card_prod]; ring
-  rw [hc,Nat.cast_pow,hq] at hh
+  have hc : 𝒜            (Point F) = (𝒜            F)^3 := by simp [Point,𝒥                ]; ring
+  rw [hc,𝒽           ,hq] at hh
   have ht1 : (1:ℤ) ≤ t^4 := one_le_pow₀ ht
   have p16 : 0 ≤ t^18 := by positivity
   have hdiff : 0 ≤ t^18*(4*t^4-1) := mul_nonneg p16 (by omega)
@@ -5837,7 +5849,7 @@ theorem raw_cut (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (t : ℤ)
     sq_le_sq₀ (abs_nonneg _) (by positivity)] at hsquare
 
 theorem filled_cut (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (t : ℤ)
-    (ht : 1 ≤ t) (hq : (Fintype.card F : ℤ)=t^2)
+    (ht : 1 ≤ t) (hq : (𝒜            F : ℤ)=t^2)
     (f g : Point F → ℤ) (hf : ∀ x, |f x| ≤ 1) (hg : ∀ x, |g x| ≤ 1) :
     |∑ x : Point F, ∑ y : Point F, filled x y * f x * g y| ≤ 4*t^11 := by
   let D (x y : Point F) : ℤ := if det (y-x)=0 then f x*g y else 0
@@ -5849,11 +5861,11 @@ theorem filled_cut (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (t : ℤ)
     · dsimp only [D]; rw [if_pos hh,if_pos hh,abs_mul]
       simpa using mul_le_mul (hf x) (hg y) (abs_nonneg _) (by decide)
     · simp [D,hh]
-  have hr (x : Point F) : |∑ y, D x y| ≤ (Fintype.card F : ℤ)^2 := by
+  have hr (x : Point F) : |∑ y, D x y| ≤ (𝒜            F : ℤ)^2 := by
     exact (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun y _ => bd x y).trans_eq (zero_mass x))
   have hb := sum_abs_le_uniform (fun x : Point F => ∑ y, D x y) _ hr
-  have hc : Fintype.card (Point F) = (Fintype.card F)^3 := by simp [Point,Fintype.card_prod]; ring
-  rw [hc,Nat.cast_pow,hq] at hb
+  have hc : 𝒜            (Point F) = (𝒜            F)^3 := by simp [Point,𝒥                ]; ring
+  rw [hc,𝒽           ,hq] at hb
   simp_rw [hs,sum_add_distrib]
   apply (abs_add_le _ _).trans
   have hraw := raw_cut hodd h2 t ht hq f g hf hg
@@ -5861,7 +5873,7 @@ theorem filled_cut (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (t : ℤ)
   nlinarith only [hraw,hb,hp]
 
 theorem translated_cut (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (t : ℤ)
-    (ht : 1 ≤ t) (hq : (Fintype.card F : ℤ)=t^2)
+    (ht : 1 ≤ t) (hq : (𝒜            F : ℤ)=t^2)
     (a c : Point F) (f g : Point F → ℤ) (hf : ∀ x, |f x| ≤ 1) (hg : ∀ x, |g x| ≤ 1) :
     |∑ x : Point F, ∑ y : Point F, filled (a+x) (c+y)*f x*g y| ≤ 4*t^11 := by
   have h := filled_cut hodd h2 t ht hq (fun x => f (x-a)) (fun y => g (y-c))
@@ -5875,14 +5887,14 @@ theorem translated_cut (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (t : ℤ)
   simpa using h
 
 theorem simple_moment (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (t : ℤ)
-    (ht : 1 ≤ t) (hq : (Fintype.card F : ℤ)=t^2) (S : Finset Edge) (hS : S.Nonempty) :
+    (ht : 1 ≤ t) (hq : (𝒜            F : ℤ)=t^2) (S : Finset Edge) (hS : S.Nonempty) :
     |∑ v : Fin 5 → Point F, mono filled S v| ≤ 4*t^29 := by
   have hunit (x y : Point F) : |filled x y| ≤ 1 := by
     rcases filled_unit x y with h|h <;> rw [h] <;> decide
   have hh := aggregate_cuts (filled (F:=F)) S hS hunit (4*t^11) (by positivity)
     (translated_cut hodd h2 t ht hq)
-  have hc : Fintype.card (Point F) = (Fintype.card F)^3 := by simp [Point,Fintype.card_prod]; ring
-  rw [hc,Nat.cast_pow,hq] at hh
+  have hc : 𝒜            (Point F) = (𝒜            F)^3 := by simp [Point,𝒥                ]; ring
+  rw [hc,𝒽           ,hq] at hh
   have hpos : 0 < ((t^2)^3)^2 := by positivity
   apply le_of_mul_le_mul_left _ hpos
   calc
@@ -5907,7 +5919,7 @@ noncomputable def indexEquiv : (Bool × J) ≃ Edge := Equiv.ofBijective indexEd
   · exact (by decide : ∀ x y, indexEdge x = indexEdge y → x = y)
   · exact (by decide : ∀ e, ∃ u, indexEdge u = e))
 
-theorem edgeCount : Fintype.card Edge = 10 := by decide
+theorem edgeCount : 𝒜            Edge = 10 := by decide
 
 def faceTotal {G : Type*} (K : G → G → ℤ) (A B C : J → ℤ) (v : J → G) :=
   ∏ j, ((1 + A j * K (v j) (v (j+1))) * (1 + B j * K (v j) (v (j+2))) *
@@ -5922,7 +5934,7 @@ private noncomputable def E1 (A B C : J → ℤ) (e : Edge) : ℤ :=
 
 private theorem prod_split {Y : Type*} [CommMonoid Y] (f : Edge → Y) :
    (∏ e, f e) = (∏ j, f (indexEdge (false,j))) * (∏ j, f (indexEdge (true,j))) := by
-  rw [←Equiv.prod_comp indexEquiv f,Fintype.prod_prod_type,Fintype.prod_bool]
+  rw [←Equiv.prod_comp indexEquiv f,𝓠                     ,𝔵                ]
   exact mul_comm _ _
 
 private theorem eqKernel {G : Type*} [AddCommGroup G] (K : G → G → ℤ) (sym : ∀ a b, K a b = K b a)
@@ -5972,25 +5984,25 @@ theorem parity_bias {G : Type*} [AddCommGroup G] [Fintype G]
     (A B C : J → ℤ) (ha : ∀ j, |A j| ≤ 1) (hb : ∀ j, |B j| ≤ 1)
     (hc : ∀ j, |C j| ≤ 1) (E : ℤ) (hE : 0 ≤ E)
     (mix : ∀ T : Finset Edge, T.Nonempty → |∑ v : J → G, mono K T v| ≤ E) :
-    |(∑ v : J → G, faceTotal K A B C v) - (Fintype.card (J → G):ℤ) * faceConstant A C| ≤
+    |(∑ v : J → G, faceTotal K A B C v) - (𝒜            (J → G):ℤ) * faceConstant A C| ≤
        1048576 * E := by
   classical
   let coeff (t : Finset Edge) := (∏ e ∈ t, E1 A B C e) * (∏ e ∈ tᶜ, E0 A C e)
   have expand (v : J → G) : faceTotal K A B C v = ∑ t : Finset Edge, coeff t * mono K t v := by
-    rw [grouped K sym unit,Fintype.prod_add]; apply sum_congr rfl; intro t _
+    rw [grouped K sym unit,𝔶               ]; apply sum_congr rfl; intro t _
     simp only [coeff,mono,prod_mul_distrib]; ring
   have total : (∑ v : J → G, faceTotal K A B C v) = ∑ t : Finset Edge, coeff t * ∑ v : J → G, mono K t v := by
     simp_rw [expand]; rw [sum_comm]; simp only [mul_sum]
   let term (s : Finset Edge) := coeff s * ∑ v : J → G, mono K s v
-  have first : term ∅ = (Fintype.card (J → G):ℤ)*faceConstant A C := by simp [term,coeff,mono,const_prod,mul_comm]
+  have first : term ∅ = (𝒜            (J → G):ℤ)*faceConstant A C := by simp [term,coeff,mono,const_prod,mul_comm]
   let rest := (univ : Finset (Finset Edge)).erase ∅
-  have eq : (∑ v : J → G, faceTotal K A B C v) - (Fintype.card (J → G):ℤ)*faceConstant A C =
+  have eq : (∑ v : J → G, faceTotal K A B C v) - (𝒜            (J → G):ℤ)*faceConstant A C =
      ∑ t ∈ rest, term t := by
     rw [total,←first,sub_eq_iff_eq_add']
-    exact (Finset.add_sum_erase _ term (mem_univ ∅)).symm
+    exact (𝕽                    _ term (mem_univ ∅)).symm
   have prodBd (s : Finset Edge) (w : Edge → ℤ) (h : ∀ e, |w e| ≤ 2) :
       |∏ e ∈ s, w e| ≤ 2^s.card := by
-    rw [Finset.abs_prod,←prod_const]; exact prod_le_prod (fun _ _ => abs_nonneg _) (fun e _ => h e)
+    rw [𝓳              ,←prod_const]; exact prod_le_prod (fun _ _ => abs_nonneg _) (fun e _ => h e)
   have cBound (s : Finset Edge) : |coeff s| ≤ 1024 := by
     dsimp only [coeff]; rw [abs_mul]
     have h := mul_le_mul (prodBd s _ fun e => (coefficient_bound A B C ha hb hc e).2)
@@ -6006,7 +6018,7 @@ theorem parity_bias {G : Type*} [AddCommGroup G] [Fintype G]
     _ ≤ _ := by
       have h : rest.card ≤ 1024 := by
         apply (card_le_univ rest).trans
-        rw [Fintype.card_finset, edgeCount]; norm_num
+        rw [𝕆                  , edgeCount]; norm_num
       simp only [sum_const,nsmul_eq_mul]; exact (mul_le_mul_of_nonneg_right (show (rest.card:ℤ) ≤ 1024 by exact_mod_cast h) (mul_nonneg (by norm_num : (0:ℤ) ≤ 1024) hE)).trans_eq (by ring)
 end Moladder.FaceParity
 end
@@ -6044,7 +6056,7 @@ private theorem filledFace_bd (x : I → Point F) (s : I → Finset I) (ξ : I �
     rcases ConeCut.filled_unit (x a) (x b) with hs|hs <;> rw [hs] <;> simp_all [abs_le] <;> omega
   have h12 := mul_le_mul (hb j (j+1)) (hb j (j+2)) (abs_nonneg _) (by norm_num)
   have h123 := mul_le_mul h12 (hb (j+1) (j+2)) (abs_nonneg _) (by norm_num)
-  simp only [filledFace,A,B,C,Int.cast_mul,abs_mul,←Int.cast_abs]
+  simp only [filledFace,A,B,C,𝓘           ,abs_mul,←Int.cast_abs]
   exact_mod_cast h123
 
 private theorem good_pair (x : I → Point F) (s : Finset I) (ξ : I → ℤ) (a b : I)
@@ -6060,8 +6072,8 @@ private theorem good_filled_close (x : I → Point F) (hx : ¬Bad x)
     (s : I → Finset I) (hs : ∀j,s j ⊆ triple j) (ξ : I → I → ℤ)
     (hξ : ∀j i, ξ j i=1 ∨ ξ j i= -1)
     (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (hm : quadraticChar F (-1)=1)
-    (hq : 5 ≤ (Fintype.card F:ℝ)) (j : I) :
-    |column x (s j) (ξ j) - (filledFace x s ξ j:ℝ)| ≤ 24/(Fintype.card F:ℝ) := by
+    (hq : 5 ≤ (𝒜            F:ℝ)) (j : I) :
+    |column x (s j) (ξ j) - (filledFace x s ξ j:ℝ)| ≤ 24/(𝒜            F:ℝ) := by
   have ht : j≠j+1 ∧ j≠j+2 ∧ j+1≠j+2 := (by decide +kernel :
     ∀i : I, i≠i+1 ∧ i≠i+2 ∧ i+1≠i+2) j
   have hn (i k : I) (h : i≠k) : LightCone.det (x k-x i) ≠ 0 :=
@@ -6085,19 +6097,19 @@ private theorem good_filled_close (x : I → Point F) (hx : ¬Bad x)
 theorem mean_filled_error (s : I → Finset I) (hs : ∀j,s j ⊆ triple j) (ξ : I → I → ℤ)
     (hξ : ∀j i, ξ j i=1 ∨ ξ j i= -1)
     (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (hm : quadraticChar F (-1)=1)
-    (hq : 5 ≤ (Fintype.card F:ℝ)) :
+    (hq : 5 ≤ (𝒜            F:ℝ)) :
     |mean (F:=F) (fun x => score x s ξ) -
       mean (F:=F) (fun x => (faceTotal ConeCut.filled (A s ξ) (B s ξ) (C s ξ) x:ℝ))| ≤
-      101000000000000/(Fintype.card F:ℝ) := by
+      101000000000000/(𝒜            F:ℝ) := by
   have h := mean_approx s hs ξ h2 hq (fun x j => (filledFace x s ξ j:ℝ))
     (fun x j => filledFace_bd x s ξ hξ j) (fun x hx j => good_filled_close x hx s hs ξ hξ hodd h2 hm hq j)
-  simpa only [FaceParity.faceTotal,Int.cast_prod,filledFace,A,B,C] using h
+  simpa only [FaceParity.faceTotal,𝔣            ,filledFace,A,B,C] using h
 
 /-- Normalized point-and-column integral of any signed submask of the cyclic ladder. -/
 theorem coordinate_error (s : I → Finset I) (hs : ∀j,s j ⊆ triple j) (ξ : I → I → ℤ)
     (hξ : ∀j i, ξ j i=1 ∨ ξ j i= -1)
     (hodd : ringChar F ≠ 2) (h2 : (2:F) ≠ 0) (hm : quadraticChar F (-1)=1)
-    (hq5 : 5 ≤ (Fintype.card F:ℝ)) (t : ℤ) (ht : 1≤t) (hq : (Fintype.card F:ℤ)=t^2) :
+    (hq5 : 5 ≤ (𝒜            F:ℝ)) (t : ℤ) (ht : 1≤t) (hq : (𝒜            F:ℤ)=t^2) :
     |mean (F:=F) (fun x => score x s ξ) - (faceConstant (A s ξ) (C s ξ):ℝ)| ≤
       1000000000000000/(t:ℝ) := by
   let a := A s ξ
@@ -6113,13 +6125,13 @@ theorem coordinate_error (s : I → Finset I) (hs : ∀j,s j ⊆ triple j) (ξ :
     (4*t^29) (by positivity) (ConeCut.simple_moment hodd h2 t ht hq)
   have ht1 : 1 ≤ (t:ℝ) := by exact_mod_cast ht
   have ht0 : 0 < (t:ℝ) := by linarith
-  have hqr : (Fintype.card F:ℝ) = (t:ℝ)^2 := by exact_mod_cast hq
-  have hd : (Fintype.card (Point F):ℝ)^5 = (t:ℝ)^30 := by
-    rw [SignedGood.card_point,Nat.cast_pow,hqr]; ring
+  have hqr : (𝒜            F:ℝ) = (t:ℝ)^2 := by exact_mod_cast hq
+  have hd : (𝒜            (Point F):ℝ)^5 = (t:ℝ)^30 := by
+    rw [SignedGood.card_point,𝒽           ,hqr]; ring
   let G := fun x : I → Point F => faceTotal K a b c x
-  have hN : (Fintype.card (I → Point F):ℝ) = (t:ℝ)^30 := by
-    simpa [Fintype.card_fun,I] using hd
-  have hm' : |(∑v, (G v:ℝ)) - (Fintype.card (I → Point F):ℝ) * (faceConstant a c : ℝ)| ≤
+  have hN : (𝒜            (I → Point F):ℝ) = (t:ℝ)^30 := by
+    simpa [𝒯               ,I] using hd
+  have hm' : |(∑v, (G v:ℝ)) - (𝒜            (I → Point F):ℝ) * (faceConstant a c : ℝ)| ≤
       1048576*(4*(t:ℝ)^29) := by exact_mod_cast hmix
   have hbias : |mean (fun x => (G x:ℝ)) - (faceConstant a c:ℝ)| ≤ 4194304/(t:ℝ) := by
     rw [mean,hd,div_sub' (by positivity : (t:ℝ)^30 ≠ 0),abs_div,abs_of_nonneg (show 0≤(t:ℝ)^30 by positivity)]
@@ -6129,11 +6141,11 @@ theorem coordinate_error (s : I → Finset I) (hs : ∀j,s j ⊆ triple j) (ξ :
       _ ≤ (1048576*(4*(t:ℝ)^29))*(t:ℝ) := mul_le_mul_of_nonneg_right hm' ht0.le
       _ = _ := by ring
   have hfi := mean_filled_error s hs ξ hξ hodd h2 hm hq5
-  have hval : 101000000000000 / (Fintype.card F:ℝ) ≤ 101000000000000/(t:ℝ) := by
+  have hval : 101000000000000 / (𝒜            F:ℝ) ≤ 101000000000000/(t:ℝ) := by
     rw [hqr]; apply div_le_div_of_nonneg_left (by norm_num) ht0; nlinarith
   calc
     _ ≤ _ := abs_sub_le (mean (F:=F) (fun x => score x s ξ)) (mean (fun x => (G x:ℝ))) _
-    _ ≤ 101000000000000/(Fintype.card F:ℝ) + 4194304/(t:ℝ) := add_le_add hfi hbias
+    _ ≤ 101000000000000/(𝒜            F:ℝ) + 4194304/(t:ℝ) := add_le_add hfi hbias
     _ ≤ _ := by
       calc
         _ ≤ 101000000000000/(t:ℝ) + 4194304/(t:ℝ) := add_le_add hval le_rfl
@@ -6147,11 +6159,11 @@ section
 namespace Moladder.GeometryField
 instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 abbrev F := GaloisField 5 256
-noncomputable instance fieldFintype : Fintype F := Fintype.ofFinite _
+noncomputable instance fieldFintype : Fintype F := 𝔊                _
 noncomputable instance fieldDecEq : DecidableEq F := Classical.decEq _
 def R : ℕ := 5^128
-theorem card : Fintype.card F = R^2 := by
-  rw [Fintype.card_eq_nat_card,GaloisField.card 5 256 (by decide)]; rfl
+theorem card : 𝒜            F = R^2 := by
+  rw [𝓸                       ,GaloisField.card 5 256 (by decide)]; rfl
 theorem char_odd : ringChar F ≠ 2 := by rw [ringChar.eq F 5]; decide
 theorem two_ne : (2:F) ≠ 0 := by
   change ((2:ℕ):F) ≠ 0
@@ -6173,16 +6185,16 @@ open UniformFinite (avg)
 variable (K : Type*) [Field K] [DecidableEq K] [Fintype K]
 abbrev Vertex := Point K × Bool
 
-noncomputable def heightQ : ℚ := 2*(Fintype.card K:ℚ)^3/((Fintype.card K:ℚ)^2-1)
+noncomputable def heightQ : ℚ := 2*(𝒜            K:ℚ)^3/((𝒜            K:ℚ)^2-1)
 noncomputable def active (t : ℤ) (p : Vertex K × Vertex K) : ℚ :=
   heightQ K * (incidence (p.1.1-p.2.1) (orient p.2.2 * (orient p.1.2*t)) : ℤ)
 noncomputable def edge (t : ℤ) (p : Vertex K × Vertex K) : ℚ := if t=0 then 1 else active K t p
 
 theorem edge_zero (p : Vertex K × Vertex K) : edge K 0 p = 1 := by simp [edge]
 
-theorem edge_nonneg (hq : 5 ≤ Fintype.card K) (t) (p) : 0 ≤ edge K t p := by
-  have h : (5:ℚ) ≤ Fintype.card K := by exact_mod_cast hq
-  have h' : 0 ≤ (Fintype.card K:ℚ)^2-1 := by nlinarith
+theorem edge_nonneg (hq : 5 ≤ 𝒜            K) (t) (p) : 0 ≤ edge K t p := by
+  have h : (5:ℚ) ≤ 𝒜            K := by exact_mod_cast hq
+  have h' : 0 ≤ (𝒜            K:ℚ)^2-1 := by nlinarith
   have hh : 0 ≤ heightQ K := div_nonneg (by positivity) h'
   unfold edge active incidence; split <;> try positivity
 
@@ -6203,14 +6215,14 @@ noncomputable def colQ (x : Fin 5 → Point K) (s : Finset (Fin 5)) (ξ : Fin 5 
 theorem col_cast (x : Fin 5 → Point K) (s : Finset (Fin 5)) (ξ : Fin 5 → ℤ) :
     (colQ K x s ξ : ℝ) = Moladder.SignedColumn.column x s ξ := by
   rw [colQ,UniformFinite.prod]
-  simp only [avg,Rat.cast_mul,Rat.cast_inv,Rat.cast_natCast,Rat.cast_sum,Rat.cast_prod,
-    Rat.cast_intCast,Fintype.card_bool,Moladder.SignedColumn.column,Moladder.SignedColumn.weight,
-    Moladder.SignedColumn.edge,heightQ,Moladder.SignedColumn.height,Rat.cast_div,Rat.cast_pow,
-    Rat.cast_sub,Rat.cast_ofNat,Rat.cast_one,div_eq_mul_inv,←Finset.sum_mul,←Finset.mul_sum]
+  simp only [avg,𝔦           ,𝔧           ,𝓵               ,𝔤           ,𝔟            ,
+    𝔔               ,𝕊                ,Moladder.SignedColumn.column,Moladder.SignedColumn.weight,
+    Moladder.SignedColumn.edge,heightQ,Moladder.SignedColumn.height,𝔨           ,Rat.cast_pow,
+    𝔥           ,𝔙             ,Rat.cast_one,div_eq_mul_inv,←𝓉             ,←𝒲             ]
   simp only [Nat.cast_ofNat]
   ring
 
-theorem edge_mean (hq : 5 ≤ Fintype.card K) (t : ℤ) (ht : |t| ≤ 1) :
+theorem edge_mean (hq : 5 ≤ 𝒜            K) (t : ℤ) (ht : |t| ≤ 1) :
     avg (edge K t) = 1 := by
   by_cases hz : t=0
   · subst t
@@ -6264,11 +6276,11 @@ theorem pattern_columns {V : Type*} [Fintype V] (edge : ℤ → V×V → ℚ) (s
       have h2 (j:J) : j+1+1=j+2 := by decide +revert
       let rev (j:J) := edge (s.rev j) ((p (j+1)).1,(p j).2)
       have shift : (∏ j, rev j) = ∏ j, rev (j+1) :=
-        (Fintype.prod_equiv (Equiv.addRight (1:J)) _ _ (fun j => rfl)).symm
+        (𝓩                  (Equiv.addRight (1:J)) _ _ (fun j => rfl)).symm
       change (∏ j, edge (s.rung (j+1)) (p (j+1)) * edge (s.side j) ((p j).1,(p (j+1)).2) *
         rev j) = (∏ j, edge (s.side j) ((p j).1,(p (j+1)).2) * edge (s.rung (j+1)) (p (j+1)) *
           edge (s.rev (j+1)) ((p (j+2)).1,(p (j+1)).2))
-      simp only [Finset.prod_mul_distrib,shift,rev,h2]; ring
+      simp only [𝒶                      ,shift,rev,h2]; ring
     _ = avg g := UniformFinite.equiv _ _
     _ = _ := by
       rw [UniformFinite.prod]; apply UniformFinite.congr; intro x
@@ -6286,12 +6298,12 @@ theorem split_columns (s : Pattern) :
 
 theorem avg_error {A : Type*} [Fintype A] [Nonempty A] (f : A → ℚ) (c e : ℚ)
     (h : ∀ a, |f a-c| ≤ e) : |avg f - c| ≤ e := by
-  have hn : (0:ℚ) < Fintype.card A := Nat.cast_pos.mpr Fintype.card_pos
-  have const (v : ℚ) : (∑ _ : A, v) = Fintype.card A * v := by simp [nsmul_eq_mul]
+  have hn : (0:ℚ) < 𝒜            A := 𝓌.mpr            𝒩               
+  have const (v : ℚ) : (∑ _ : A, v) = 𝒜            A * v := by simp [nsmul_eq_mul]
   obtain ⟨h₁,h₂⟩ := abs_le.mp (h (Classical.arbitrary A))
-  have hu := Finset.sum_le_sum (s:=univ) (f:=f) (g:=fun _ => c+e)
+  have hu := 𝓬                 (s:=univ) (f:=f) (g:=fun _ => c+e)
     (fun a _ => by linarith [(abs_le.mp (h a)).2])
-  have hl := Finset.sum_le_sum (s:=univ) (f:=fun _ => c-e) (g:=f)
+  have hl := 𝓬                 (s:=univ) (f:=fun _ => c-e) (g:=f)
     (fun a _ => by linarith [(abs_le.mp (h a)).1])
   rw [const] at hu hl
   rw [abs_le,avg]
@@ -6358,10 +6370,10 @@ theorem field_column (s : Pattern) (β : J → Bool) (x : J → Point K) (j : J)
     by_cases h : faceLabel s j i=0 <;> simp [h,sign,edge,active]
   change columnFactor (edge K) s (fun i => (x i,β i)) j p =
     ∏ i ∈ (triple j).filter (fun i => faceLabel s j i ≠ 0), _
-  rw [Finset.prod_filter]
+  rw [𝕦                 ]
   simp_rw [hterm]
-  simp only [triple,Finset.prod_insert (by simp [hi] : j ∉ ({j+1,j+2}:Finset J)),
-    Finset.prod_insert (Finset.notMem_singleton.mpr hi.2.2),Finset.prod_singleton,columnFactor]
+  simp only [triple,𝔃                  (by simp [hi] : j ∉ ({j+1,j+2}:Finset J)),
+    𝔃                  (𝕫.mpr                       hi.2.2),𝓾                    ,columnFactor]
   simp [faceLabel,hi,Ne.symm hi.1,Ne.symm hi.2.1,Ne.symm hi.2.2,mul_assoc]
 
 theorem pattern_integral (s : Pattern) :
@@ -6372,9 +6384,9 @@ theorem pattern_integral (s : Pattern) :
 theorem score_cast (s : Pattern) (β : J → Bool) :
     ((avg (fun x : J → Point K => ∏ j, colQ K x (mask s j) (sign s β j)) : ℚ) : ℝ) =
     Moladder.SignedColumn.mean (fun x : J → Point K => Moladder.SignedColumn.score x (mask s) (sign s β)) := by
-  simp only [avg, Rat.cast_mul,Rat.cast_inv,Rat.cast_natCast,Rat.cast_sum,Rat.cast_prod,
-    Moladder.SignedColumn.mean,Moladder.SignedColumn.score,Fintype.card_fun,Fintype.card_fin,
-    Nat.cast_pow,col_cast,div_eq_mul_inv]
+  simp only [avg, 𝔦           ,𝔧           ,𝓵               ,𝔤           ,𝔟            ,
+    Moladder.SignedColumn.mean,Moladder.SignedColumn.score,𝒯               ,𝒸               ,
+    𝒽           ,col_cast,div_eq_mul_inv]
   push_cast
   ring
 
@@ -6431,7 +6443,7 @@ theorem pattern_close (s : Pattern) (hs : Valid s) :
   rw [pattern_integral]
   apply avg_error
   intro β
-  have q5 : 5 ≤ (Fintype.card GeometryField.F:ℝ) := by
+  have q5 : 5 ≤ (𝒜            GeometryField.F:ℝ) := by
     rw [GeometryField.card]
     norm_num [GeometryField.R]
   have h := Coordinate.coordinate_error (mask s) (mask_subset s) (sign s β) (sign_unit s hs β)
@@ -6442,8 +6454,8 @@ theorem pattern_close (s : Pattern) (hs : Valid s) :
       ∏j, colQ GeometryField.F x (mask s j) (sign s β j)) - (patternParity s:ℚ)| ≤
       1000000000000000/(GeometryField.R:ℚ) := by
     apply (Rat.cast_le (K:=ℝ)).mp
-    simpa only [Rat.cast_abs,Rat.cast_sub,Rat.cast_intCast,Rat.cast_div,Rat.cast_ofNat,
-      Rat.cast_natCast,Int.cast_natCast] using h
+    simpa only [Rat.cast_abs,𝔥           ,𝔔               ,𝔨           ,𝔙             ,
+      𝓵               ,𝓶               ] using h
   exact h'.trans (by norm_num [GeometryField.R])
 
 end Mo510001.RankGeometry
@@ -6458,7 +6470,7 @@ open Mo510001.FiniteLayers
 
 /-- The two word stabilizers in the symmetric-group lift violate the bound at exponent five. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_510001.main) := by
-  have q5 : 5 ≤ Fintype.card F := by
+  have q5 : 5 ≤ 𝒜            F := by
     rw [Moladder.GeometryField.card]; decide
   apply via_geometry (layerOf (edge F))
   · intro r z t p

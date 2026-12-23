@@ -244,264 +244,42 @@ lemma initial2 : a 2 = 101 := by rfl
 lemma initial3 : a 3 = 1100100 := by rfl
 lemma initial4 : a 4 = 1 := by rfl
 lemma initial5 : a 5 = 11111111000 := by rfl
-lemma initial6 : a 6 = 101 := by rfl
-lemma initial7 : a 7 = 111111111100100 := by rfl
-lemma initial8 : a 8 = 1 := by rfl
-lemma initial9 : a 9 = 1111111111111111000 := by rfl
-lemma initial10 : a 10 = 101 := by rfl
-lemma initial11 : a 11 = 11111111111111111100100 := by rfl
+lemma A (k : ℕ) : (a (4 * k) : ℚ) = 1 ∧ (a (4 * k + 1) : ℚ) = 1000 * (100000000 ^ k - 1) / 9 ∧
+    (a (4 * k + 2) : ℚ) = 101 ∧ (a (4 * k + 3) : ℚ) = (10000000 * 100000000 ^ k - 99100) / 9 := by
+  rcases k with _ | k
+  · norm_num [initial0, initial1, initial2, initial3]
+  · rw [show 4 * (k + 1) = 4 * k + 4 by ring, value0, show 4 * k + 4 + 1 = 4 * k + 5 by ring, value1,
+      show 4 * k + 4 + 2 = 4 * k + 6 by ring, value2, show 4 * k + 4 + 3 = 4 * k + 7 by ring, value3]
+    exact ⟨rfl, by ring, rfl, by ring⟩
 
 lemma claim1 : ∀ n : ℕ, 5 < n → (a n : ℤ) = 10000 * (a (n - 2) : ℤ) + (a (n - 4) : ℤ) - 10000 * (a (n - 6) : ℤ) := by
   intro n hn
-  suffices hq : (a n : ℚ) = 10000 * (a (n - 2) : ℚ) + (a (n - 4) : ℚ) - 10000 * (a (n - 6) : ℚ) by exact_mod_cast hq
-  by_cases small : n < 12
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3, initial4, initial5, initial6, initial7, initial8, initial9, initial10, initial11] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 12 ∨ n = 4 * k + 13 ∨ n = 4 * k + 14 ∨ n = 4 * k + 15 := by
-    exact ⟨(n - 12) / 4, by omega⟩
-  rcases hk with hk | hk | hk | hk
-  · have v0 : (a n : ℚ) = 1 := by
-      rw [show n = 4 * (k + 2) + 4 by omega]
-      exact value0 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = 1 := by
-      rw [show n - 4 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    have v2 : (a (n - 6) : ℚ) = 101 := by
-      rw [show n - 6 = 4 * k + 6 by omega]
-      exact value2 k
-    have v3 : (a (n - 2) : ℚ) = 101 := by
-      rw [show n - 2 = 4 * (k + 1) + 6 by omega]
-      exact value2 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ (k + 2) := by
-      rw [show n = 4 * (k + 2) + 5 by omega]
-      exact value1 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ (k + 1) := by
-      rw [show n - 4 = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    have v2 : (a (n - 6) : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ k := by
-      rw [show n - 6 = 4 * k + 7 by omega]
-      exact value3 k
-    have v3 : (a (n - 2) : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ (k + 1) := by
-      rw [show n - 2 = 4 * (k + 1) + 7 by omega]
-      exact value3 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = 101 := by
-      rw [show n = 4 * (k + 2) + 6 by omega]
-      exact value2 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = 101 := by
-      rw [show n - 4 = 4 * (k + 1) + 6 by omega]
-      exact value2 (k + 1)
-    have v2 : (a (n - 6) : ℚ) = 1 := by
-      rw [show n - 6 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    have v3 : (a (n - 2) : ℚ) = 1 := by
-      rw [show n - 2 = 4 * (k + 2) + 4 by omega]
-      exact value0 (k + 2)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ (k + 2) := by
-      rw [show n = 4 * (k + 2) + 7 by omega]
-      exact value3 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ (k + 1) := by
-      rw [show n - 4 = 4 * (k + 1) + 7 by omega]
-      exact value3 (k + 1)
-    have v2 : (a (n - 6) : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ (k + 1) := by
-      rw [show n - 6 = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    have v3 : (a (n - 2) : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ (k + 2) := by
-      rw [show n - 2 = 4 * (k + 2) + 5 by omega]
-      exact value1 (k + 2)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
-
-lemma claim2Tail : ∀ n : ℕ, 5 < n → (a n : ℚ) = -(10000 * (a (n - 6) : ℚ) + -1 * (a (n - 4) : ℚ) + -10000 * (a (n - 2) : ℚ)) := by
-  intro n hn
-  have h := congrArg (Int.cast : ℤ → ℚ) (claim1 n hn)
-  push_cast at h
-  linarith
-
-open PowerSeries in
-lemma claim2 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 + X ^ 2)) = 1 - 9899 * X ^ 2 + 1100100 * X ^ 3 - 1010000 * X ^ 4 + 110111000 * X ^ 5 := by
-  let s := PowerSeries.mk (fun n => (a n : ℚ))
-  change s * _ = _
-  have hd : s * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 + X ^ 2)) = PowerSeries.C (1 : ℚ) * (s * X ^ 0) + PowerSeries.C (-10000 : ℚ) * (s * X ^ 2) + PowerSeries.C (-1 : ℚ) * (s * X ^ 4) + PowerSeries.C (10000 : ℚ) * (s * X ^ 6) := by norm_num [map_ofNat] <;> ring
-  have hn : 1 - 9899 * X ^ 2 + 1100100 * X ^ 3 - 1010000 * X ^ 4 + 110111000 * X ^ 5 = PowerSeries.C (1 : ℚ) * (X ^ 0 : PowerSeries ℚ) + PowerSeries.C (-9899 : ℚ) * (X ^ 2 : PowerSeries ℚ) + PowerSeries.C (1100100 : ℚ) * (X ^ 3 : PowerSeries ℚ) + PowerSeries.C (-1010000 : ℚ) * (X ^ 4 : PowerSeries ℚ) + PowerSeries.C (110111000 : ℚ) * (X ^ 5 : PowerSeries ℚ) := by norm_num [map_ofNat] <;> ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, coeff_C_mul]
-  simp only [coeff_X_pow, coeff_mul_X_pow', s, coeff_mk]
-  by_cases h : n ≤ 5
-  · interval_cases n <;> norm_num [initial0, initial1, initial2, initial3, initial4, initial5]
-  · have hr := claim2Tail n (by omega)
-    simp only [if_pos (show 6 ≤ n by omega), if_pos (show 4 ≤ n by omega), if_pos (show 2 ≤ n by omega), if_pos (show 0 ≤ n by omega), if_neg (show n ≠ 2 by omega), if_neg (show n ≠ 0 by omega), if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 4 by omega), if_neg (show n ≠ 5 by omega), Nat.sub_zero]
+  qify
+  obtain ⟨k, rfl | rfl | rfl | rfl⟩ : ∃ k, n = 4 * k + 6 ∨ n = 4 * k + 7 ∨ n = 4 * k + 8 ∨ n = 4 * k + 9 :=
+    ⟨(n - 6) / 4, by omega⟩
+  all_goals
+    obtain ⟨_, _, _, _⟩ := A k; obtain ⟨_, _, _, _⟩ := A (k + 1); obtain ⟨_, _, _, _⟩ := A (k + 2)
+    simp only [Nat.reduceSubDiff]
+    ring_nf at *
     linarith
 
-lemma claim3Lower : ∀ n : ℕ, Odd n → (a n : ℚ) + 10675 * 0 ^ ((n + 1) % 4) ≤ (10 * 100 ^ n + 10 - 1010 * ((n % 4 : ℕ) : ℚ)) / 9 := by
-  intro n hpar
-  by_cases small : n < 4
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 4 ∨ n = 4 * k + 5 ∨ n = 4 * k + 6 ∨ n = 4 * k + 7 := by
-    exact ⟨(n - 4) / 4, by omega⟩
-  rcases hk with hk | hk | hk | hk
-  · rw [Nat.odd_iff] at hpar
-    omega
-  · have v0 : (a n : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ k := by
-      rw [show n = 4 * k + 5 by omega]
-      exact value1 k
-    have power1 : (0 : ℚ) ^ ((n + 1) % 4) = (1 : ℚ) ^ k * (0 : ℚ) ^ 2 := by
-      rw [show (n + 1) % 4 = 0 * k + 2 by omega, pow_add, pow_mul]
-      norm_num
-    have power2 : (100 : ℚ) ^ n = (100000000 : ℚ) ^ k * (100 : ℚ) ^ 5 := by
-      rw [show n = 4 * k + 5 by omega, pow_add, pow_mul]
-      norm_num
-    have residue0 : (n + 1) % 4 = 2 := by omega
-    have residue1 : n % 4 = 1 := by omega
-    simp only [v0, power1, power2, residue0, residue1]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-  · rw [Nat.odd_iff] at hpar
-    omega
-  · have v0 : (a n : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ k := by
-      rw [show n = 4 * k + 7 by omega]
-      exact value3 k
-    have power1 : (0 : ℚ) ^ ((n + 1) % 4) = (1 : ℚ) ^ k * (0 : ℚ) ^ 0 := by
-      rw [show (n + 1) % 4 = 0 * k + 0 by omega, pow_add, pow_mul]
-      norm_num
-    have power2 : (100 : ℚ) ^ n = (100000000 : ℚ) ^ k * (100 : ℚ) ^ 7 := by
-      rw [show n = 4 * k + 7 by omega, pow_add, pow_mul]
-      norm_num
-    have residue0 : (n + 1) % 4 = 0 := by omega
-    have residue1 : n % 4 = 3 := by omega
-    simp only [v0, power1, power2, residue0, residue1]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-
-lemma claim3Upper : ∀ n : ℕ, Odd n → (10 * 100 ^ n + 10 - 1010 * ((n % 4 : ℕ) : ℚ)) / 9 < (a n : ℚ) + 10675 * 0 ^ ((n + 1) % 4) + 1 := by
-  intro n hpar
-  by_cases small : n < 4
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 4 ∨ n = 4 * k + 5 ∨ n = 4 * k + 6 ∨ n = 4 * k + 7 := by
-    exact ⟨(n - 4) / 4, by omega⟩
-  rcases hk with hk | hk | hk | hk
-  · rw [Nat.odd_iff] at hpar
-    omega
-  · have v0 : (a n : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ k := by
-      rw [show n = 4 * k + 5 by omega]
-      exact value1 k
-    have power1 : (100 : ℚ) ^ n = (100000000 : ℚ) ^ k * (100 : ℚ) ^ 5 := by
-      rw [show n = 4 * k + 5 by omega, pow_add, pow_mul]
-      norm_num
-    have power2 : (0 : ℚ) ^ ((n + 1) % 4) = (1 : ℚ) ^ k * (0 : ℚ) ^ 2 := by
-      rw [show (n + 1) % 4 = 0 * k + 2 by omega, pow_add, pow_mul]
-      norm_num
-    have residue0 : n % 4 = 1 := by omega
-    have residue1 : (n + 1) % 4 = 2 := by omega
-    simp only [v0, power1, power2, residue0, residue1]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-  · rw [Nat.odd_iff] at hpar
-    omega
-  · have v0 : (a n : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ k := by
-      rw [show n = 4 * k + 7 by omega]
-      exact value3 k
-    have power1 : (100 : ℚ) ^ n = (100000000 : ℚ) ^ k * (100 : ℚ) ^ 7 := by
-      rw [show n = 4 * k + 7 by omega, pow_add, pow_mul]
-      norm_num
-    have power2 : (0 : ℚ) ^ ((n + 1) % 4) = (1 : ℚ) ^ k * (0 : ℚ) ^ 0 := by
-      rw [show (n + 1) % 4 = 0 * k + 0 by omega, pow_add, pow_mul]
-      norm_num
-    have residue0 : n % 4 = 3 := by omega
-    have residue1 : (n + 1) % 4 = 0 := by omega
-    simp only [v0, power1, power2, residue0, residue1]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-
-lemma claim3 : ∀ n : ℕ, Odd n → (a n : ℚ) = (⌊((10 * 100 ^ n + 10 - 1010 * ((n % 4 : ℕ) : ℚ)) / 9 : ℚ)⌋ : ℚ) - 10675 * 0 ^ ((n + 1) % 4) := by
-  intro n hp
-  have hf : ⌊((10 * 100 ^ n + 10 - 1010 * ((n % 4 : ℕ) : ℚ)) / 9 : ℚ)⌋ = (a n : ℤ) + 10675 * 0 ^ ((n + 1) % 4) := by
-    apply Int.floor_eq_iff.mpr
-    push_cast
-    exact ⟨claim3Lower n hp, claim3Upper n hp⟩
-  rw [hf]
-  push_cast <;> ring
-
-lemma claim4 : ∀ n : ℕ, Even n → (a n : ℚ) = 101 ^ (n % 4 / 2) := by
-  intro n hpar
-  by_cases small : n < 4
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 4 ∨ n = 4 * k + 5 ∨ n = 4 * k + 6 ∨ n = 4 * k + 7 := by
-    exact ⟨(n - 4) / 4, by omega⟩
-  rcases hk with hk | hk | hk | hk
-  · have v0 : (a n : ℚ) = 1 := by
-      rw [show n = 4 * k + 4 by omega]
-      exact value0 k
-    have power1 : (101 : ℚ) ^ (n % 4 / 2) = (1 : ℚ) ^ k * (101 : ℚ) ^ 0 := by
-      rw [show n % 4 / 2 = 0 * k + 0 by omega, pow_add, pow_mul]
-      norm_num
-    have residue0 : n % 4 = 0 := by omega
-    simp only [v0, power1, residue0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
-  · rw [Nat.even_iff] at hpar
-    omega
-  · have v0 : (a n : ℚ) = 101 := by
-      rw [show n = 4 * k + 6 by omega]
-      exact value2 k
-    have power1 : (101 : ℚ) ^ (n % 4 / 2) = (1 : ℚ) ^ k * (101 : ℚ) ^ 1 := by
-      rw [show n % 4 / 2 = 0 * k + 1 by omega, pow_add, pow_mul]
-      norm_num
-    have residue0 : n % 4 = 2 := by omega
-    simp only [v0, power1, residue0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
-  · rw [Nat.even_iff] at hpar
-    omega
-
+open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a266609.main := by
-  exact ⟨claim1, claim2, claim3, claim4⟩
+  refine ⟨claim1, ?_, fun n hn => ?_, fun n hn => ?_⟩
+  · rw [show ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 + X ^ 2) : ℚ⟦X⟧) = 1 - 10000 * X ^ 2 - X ^ 4 + 10000 * X ^ 6 by ring]
+    ext n
+    simp [mul_sub, mul_add, ← map_ofNat (C (R := ℚ)), coeff_C_mul, mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X, coeff_C]
+    rcases Nat.lt_or_ge n 6 with hn | hn
+    · interval_cases n <;> norm_num [initial0, initial1, initial2, initial3, initial4, initial5]
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+      have h := claim1 (m + 6) (by omega)
+      simp only [Nat.reduceSubDiff, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte] at h ⊢
+      qify at h
+      linear_combination h
+  · rw [(Int.floor_eq_iff (z := a n + 10675 * 0 ^ ((n + 1) % 4))).2 ⟨?_, ?_⟩]
+    · push_cast; ring
+    all_goals
+      obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 4 * k + 1 ∨ n = 4 * k + 3 := by obtain ⟨j, rfl⟩ := hn; exact ⟨j / 2, by omega⟩
+      all_goals norm_num [(A k).2.1, (A k).2.2.2, pow_add, pow_mul, Nat.add_mod]; linarith
+  · obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 4 * k ∨ n = 4 * k + 2 := by obtain ⟨j, rfl⟩ := hn; exact ⟨j / 2, by omega⟩
+    all_goals norm_num [(A k).1, (A k).2.2.1, Nat.add_mod]

@@ -1,96 +1,52 @@
 import OMAReductions.R_ComplexityTheory_P_eq_BPP_R5_H2_R1
-import Mathlib
 
-/-!
-# Proof of `ComplexityTheory.P_eq_BPP.R5.H2.R1.H1`
+-- Step ComplexityTheory.P_eq_BPP.R5.H2.R1.H1: hypothesis H1 of reduction ComplexityTheory.P_eq_BPP.R5.H2.R1
+-- Credit: @mjkang-estrella
 
-We prove the finite union bound underlying Adleman's theorem (`BPP ⊆ P/poly`): if a randomized
-decider `R` for a decision problem `L` has error probability at most `2 ^ -(x.length + 2)` on
-every input `x`, then for every input length `n`, at least `3 / 4` of all random strings
-`r : Fin (p.eval n) → Bool` simultaneously decide `L` correctly on all `2 ^ n` inputs of length `n`.
+open Finset
 
-For each `y : Fin n → Bool`, the complement `BadY y` of the accepting random strings has cardinality
-satisfying `2 ^ (n + 2) * (BadY y).card ≤ 2 ^ (p.eval n)`. Summing over all `2 ^ n` inputs `y` via
-`Finset.card_biUnion_le` yields `4 * Bad.card ≤ 2 ^ (p.eval n)`, whence
-`3 * 2 ^ (p.eval n) ≤ 4 * Good.card`.
--/
-
-namespace PEqBPPAdlemanUnionBound
-
-private lemma card_filter_add_not {α : Type*} [Fintype α] [DecidableEq α] (P : α → Prop)
-    [DecidablePred P] :
-    (Finset.univ.filter P).card + (Finset.univ.filter fun a => ¬ P a).card = Fintype.card α := by
-  rw [← Finset.card_union_of_disjoint]
-  · congr 1
-    ext a
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨fun _ => trivial, fun _ => em (P a)⟩
-  · rw [Finset.disjoint_left]
-    intro a ha1 ha2
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha1 ha2
-    exact ha2 ha1
-
-private lemma union_bound_adleman :
-    OMA.R_ComplexityTheory_P_eq_BPP_R5_H2_R1.H1 := by
-  intro L p R hacc n
-  set m : ℕ := p.eval n
-  let U : Finset (Fin m → Bool) := Finset.univ
-  have hU_card : Fintype.card (Fin m → Bool) = 2 ^ m := by
+-- Adleman's counting argument. Keep the common denominator until after
+-- summing over inputs, so short random tapes require no rounding.
+theorem OMA.solution : OMA.R_ComplexityTheory_P_eq_BPP_R5_H2_R1.H1 := by
+  intro L p R h n
+  let ok (y : Fin n → Bool) (r : Fin (p.eval n) → Bool) :=
+    R (List.ofFn y, List.ofFn r) = L (List.ofFn y)
+  let bad := fun y => univ.filter fun r => ¬ ok y r
+  let D := 2 ^ (n + 2)
+  let N := 2 ^ p.eval n
+  have tapes : (univ : Finset (Fin (p.eval n) → Bool)).card = N := by
+    simp [N]
+  have inputs : (univ : Finset (Fin n → Bool)).card = 2 ^ n := by
     simp
-  let GoodY : (Fin n → Bool) → Finset (Fin m → Bool) := fun y =>
-    U.filter fun r => R (List.ofFn y, List.ofFn r) = L (List.ofFn y)
-  let BadY : (Fin n → Bool) → Finset (Fin m → Bool) := fun y =>
-    U.filter fun r => ¬ R (List.ofFn y, List.ofFn r) = L (List.ofFn y)
-  have hbadY : ∀ y : Fin n → Bool, 2 ^ (n + 2) * (BadY y).card ≤ 2 ^ m := by
-    intro y
-    have hpart : (GoodY y).card + (BadY y).card = 2 ^ m := by
-      simpa [GoodY, BadY, U, hU_card] using
-        card_filter_add_not (fun r : Fin m → Bool => R (List.ofFn y, List.ofFn r) = L (List.ofFn y))
-    have hbound : (2 ^ (n + 2) - 1) * 2 ^ m ≤ 2 ^ (n + 2) * (GoodY y).card := by
-      have hlen : (List.ofFn y).length = n := List.length_ofFn
-      have h0 := hacc (List.ofFn y)
-      dsimp only [GoodY, U, m]
-      revert h0
-      generalize List.ofFn y = x at hlen ⊢
-      subst hlen
-      exact id
-    have hsub : (2 ^ (n + 2) - 1) * 2 ^ m + 2 ^ m = 2 ^ (n + 2) * 2 ^ m := by
-      rw [Nat.sub_mul, one_mul, Nat.sub_add_cancel (Nat.le_mul_of_pos_left _ (by positivity))]
-    have hmul : 2 ^ (n + 2) * (GoodY y).card + 2 ^ (n + 2) * (BadY y).card = 2 ^ (n + 2) * 2 ^ m := by
-      rw [← mul_add, hpart]
+  have single (y : Fin n → Bool) : D * (bad y).card ≤ N := by
+    have hy := h (List.ofFn y)
+    generalize he : (List.ofFn y).length = m at hy
+    rw [List.length_ofFn] at he
+    subst m
+    change (D - 1) * N ≤ D * (univ.filter (ok y)).card at hy
+    have split : (univ.filter (ok y)).card + (bad y).card = N :=
+      (card_filter_add_card_filter_not _).trans tapes
+    have eq := congrArg (fun k => D * k) split
+    rw [Nat.mul_add] at eq
+    rw [Nat.sub_mul, one_mul] at hy
     omega
-  let Good : Finset (Fin m → Bool) :=
-    U.filter fun r => ∀ y : Fin n → Bool, R (List.ofFn y, List.ofFn r) = L (List.ofFn y)
-  let Bad : Finset (Fin m → Bool) :=
-    U.filter fun r => ¬ ∀ y : Fin n → Bool, R (List.ofFn y, List.ofFn r) = L (List.ofFn y)
-  have hGoodBad : Good.card + Bad.card = 2 ^ m := by
-    simpa [Good, Bad, U, hU_card] using
-      card_filter_add_not (fun r : Fin m → Bool =>
-        ∀ y : Fin n → Bool, R (List.ofFn y, List.ofFn r) = L (List.ofFn y))
-  have hBad_sub : Bad ⊆ Finset.univ.biUnion BadY := by
+  let fails := univ.filter (fun r => ¬ ∀ y, ok y r)
+  have cover : fails ⊆ univ.biUnion bad := by
     intro r hr
-    simp only [Bad, U, Finset.mem_filter, Finset.mem_univ, true_and, not_forall] at hr
-    obtain ⟨y, hy⟩ := hr
-    exact Finset.mem_biUnion.mpr ⟨y, Finset.mem_univ y, by simp [BadY, U, hy]⟩
-  have hBad_le : Bad.card ≤ ∑ y : Fin n → Bool, (BadY y).card :=
-    (Finset.card_le_card hBad_sub).trans Finset.card_biUnion_le
-  have hmul_bad : 2 ^ (n + 2) * Bad.card ≤ 2 ^ n * 2 ^ m := by
+    obtain ⟨y, hy⟩ := not_forall.mp (mem_filter.mp hr).2
+    exact mem_biUnion.mpr ⟨y, mem_univ _, mem_filter.mpr ⟨mem_univ _, hy⟩⟩
+  have total : D * fails.card ≤ 2 ^ n * N := by
     calc
-      2 ^ (n + 2) * Bad.card
-          ≤ 2 ^ (n + 2) * ∑ y : Fin n → Bool, (BadY y).card := Nat.mul_le_mul_left _ hBad_le
-      _ = ∑ y : Fin n → Bool, 2 ^ (n + 2) * (BadY y).card := Finset.mul_sum _ _ _
-      _ ≤ ∑ _y : Fin n → Bool, 2 ^ m := Finset.sum_le_sum fun y _ => hbadY y
-      _ = 2 ^ n * 2 ^ m := by simp
-  have h4bad : 4 * Bad.card ≤ 2 ^ m := by
-    have hpow : 2 ^ (n + 2) * Bad.card = 2 ^ n * (4 * Bad.card) := by
-      rw [pow_add]
-      ring
-    rw [hpow] at hmul_bad
-    exact Nat.le_of_mul_le_mul_left hmul_bad (by positivity)
-  change 3 * 2 ^ m ≤ 4 * Good.card
+      _ ≤ D * ∑ y, (bad y).card :=
+        Nat.mul_le_mul_left _ ((card_le_card cover).trans card_biUnion_le)
+      _ = ∑ y, D * (bad y).card := Finset.mul_sum _ _ _
+      _ ≤ ∑ _y : Fin n → Bool, N := sum_le_sum fun y _ => single y
+      _ = _ := by rw [sum_const, smul_eq_mul, inputs]
+  have quarter : 4 * fails.card ≤ N := by
+    apply Nat.le_of_mul_le_mul_left _ (show 0 < 2 ^ n by positivity)
+    rw [← Nat.mul_assoc]
+    simpa only [D, pow_add, show (2 : ℕ)^2 = 4 by rfl] using total
+  have split : (univ.filter (fun r => ∀ y, ok y r)).card + fails.card = N :=
+    (card_filter_add_card_filter_not _).trans tapes
+  change 3 * N ≤ 4 * (univ.filter (fun r => ∀ y, ok y r)).card
   omega
-
-end PEqBPPAdlemanUnionBound
-
-theorem OMA.solution : OMA.R_ComplexityTheory_P_eq_BPP_R5_H2_R1.H1 :=
-  PEqBPPAdlemanUnionBound.union_bound_adleman
