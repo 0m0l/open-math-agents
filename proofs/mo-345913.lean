@@ -1,88 +1,80 @@
 import OMAStatements.S_mo_345913
-import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.Data.Finset.Range
-import Mathlib.Order.Filter.Finite
+import Mathlib
 
 open Filter OMA.S_mo_345913
 
-variable {I : Type 1} [LinearOrder I] [WellFoundedLT I]
+namespace OMA_Helpers
 
-private noncomputable def build (L : I → ℕ → I) (g : ℕ → ℕ) (b : I) : ℕ → ℕ :=
-  wellFounded_lt.fix (C := fun _ : I => ℕ → ℕ) (fun x recFn n =>
-    (Finset.range (n+1)).sup (fun i =>
-      if h : L x i < x then min (recFn (L x i) h n + 1) (g n - i) else 0)) b
+def Large := {f : ℕ → ℕ // ∀ k : ℕ, ∀ᶠ n in atTop, k ≤ f n}
 
-private theorem formula (L : I → ℕ → I) (g : ℕ → ℕ) (b : I) (n : ℕ) :
-    build L g b n = (Finset.range (n+1)).sup (fun i =>
-      if L b i < b then min (build L g (L b i) n + 1) (g n - i) else 0) := by
-  rw [build, WellFounded.fix_eq]
-  apply Finset.sup_congr rfl
-  intro i _
-  by_cases h : L b i < b
-  · rw [dif_pos h, if_pos h]
-    rfl
-  · rw [dif_neg h, if_neg h]
+noncomputable def lower (g : Large) (f : ℕ → Large) : Large := by
+  refine ⟨fun n => sInf (insert (g.val n)
+    (Set.range fun i => max i ((f i).val n - 1))), ?_⟩
+  intro k
+  have h : ∀ᶠ n in atTop, ∀ i ∈ Set.Iio k, k + 1 ≤ (f i).val n :=
+    (eventually_all_finite (Set.finite_Iio k)).2 fun i _ => (f i).property (k + 1)
+  filter_upwards [g.property k, h] with n hn hi
+  refine le_csInf ⟨_, Set.mem_insert _ _⟩ ?_
+  rintro x (rfl | ⟨i, rfl⟩)
+  · exact hn
+  · by_cases hki : k ≤ i
+    · exact le_max_of_le_left hki
+    · have := hi i (lt_of_not_ge hki)
+      exact le_max_of_le_right (by omega)
+
+theorem lower_le (g : Large) (f : ℕ → Large) (n : ℕ) :
+    (lower g f).val n ≤ g.val n :=
+  Nat.sInf_le (Set.mem_insert _ _)
+
+theorem lower_lt (g : Large) (f : ℕ → Large) (i : ℕ) :
+    ∀ᶠ n in atTop, (lower g f).val n < (f i).val n := by
+  filter_upwards [(f i).property (i + 1)] with n hn
+  have h : (lower g f).val n ≤ max i ((f i).val n - 1) :=
+    Nat.sInf_le (Set.mem_insert_of_mem _ (Set.mem_range_self i))
+  omega
+
+end OMA_Helpers
+
+open OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_345913.main := by
   intro I _ _ e he L hL g
   constructor
-  · rintro ⟨F,hF,hg⟩ k
-    have lower (j : ℕ) : ∀ᶠ n in atTop, j ≤ F (e j) n := by
-      induction j with
-      | zero => exact Eventually.of_forall (fun _ => Nat.zero_le _)
-      | succ j ih =>
-        filter_upwards [ih, hF _ _ (he (Nat.lt_succ_self j))] with n h1 h2
-        exact Nat.succ_le_of_lt (h1.trans_lt h2)
-    exact (lower k).mono fun n h => h.trans (hg _ n)
-  · intro grows
-    let F := build L g
-    have spec (b : I) :
-        (∀ k : ℕ, ∀ᶠ n in atTop, F b n + k ≤ g n) ∧
-        (∀ a, a < b → ∀ᶠ n in atTop, F a n < F b n) := by
-      induction b using WellFoundedLT.induction with
-      | ind b ih =>
-        constructor
-        · intro k
-          -- Large indices are already capped; only finitely many need induction.
-          have early : ∀ᶠ n in atTop, ∀ i ∈ Finset.range k, L b i < b →
-              F (L b i) n + (k+1) ≤ g n := by
-            rw [eventually_all_finset]
-            intro i _
-            by_cases h : L b i < b
-            · exact ((ih _ h).1 (k+1)).mono fun _ hn _ => hn
-            · exact Eventually.of_forall fun _ hh => (h hh).elim
-          filter_upwards [grows k, early] with n hk hn
-          suffices F b n ≤ g n - k by omega
-          rw [show F b n = _ from formula L g b n]
-          apply Finset.sup_le
-          intro i _
-          split
-          next h =>
-            by_cases hi : i < k
-            · have hsmall := hn i (Finset.mem_range.mpr hi) h
-              apply min_le_of_left_le
-              change F (L b i) n + 1 ≤ g n - k
-              omega
-            · exact min_le_of_right_le (Nat.sub_le_sub_left (by omega) _)
-          next => exact Nat.zero_le _
-        · intro a ha
-          obtain ⟨i,hai,hi⟩ := hL b a ha
-          have prev : ∀ᶠ n in atTop, F a n ≤ F (L b i) n := by
-            rcases hai.eq_or_lt with rfl | h
-            · exact Eventually.of_forall fun _ => le_rfl
-            · exact ((ih _ hi).2 _ h).mono fun _ hn => hn.le
-          filter_upwards [prev, (ih _ hi).1 (i+1), eventually_ge_atTop i] with n hp hr hn
-          rw [show F b n = _ from formula L g b n]
-          refine lt_of_lt_of_le ?_ (Finset.le_sup (b := i)
-            (Finset.mem_range.mpr (Nat.lt_succ_of_le hn)))
-          rw [if_pos hi]
-          change F a n < min (F (L b i) n + 1) (g n - i)
-          omega
-    refine ⟨F, fun a b h => (spec b).2 a h, ?_⟩
-    intro b n
-    rw [show F b n = _ from formula L g b n]
-    apply Finset.sup_le
-    intro i _
-    split
-    · exact min_le_of_right_le (Nat.sub_le _ _)
-    · exact Nat.zero_le _
+  · rintro ⟨F, hF, hb⟩ k
+    suffices h : ∀ᶠ n in atTop, k ≤ F (e k) n from
+      h.mono fun n hn => hn.trans (hb _ _)
+    induction k with
+    | zero => exact Eventually.of_forall fun _ => Nat.zero_le _
+    | succ k ih =>
+      filter_upwards [ih, hF _ _ (he (Nat.lt_succ_self k))] with n hn hl
+      exact Nat.succ_le_of_lt (lt_of_le_of_lt hn hl)
+  · intro hg
+    let G : Large := ⟨g, hg⟩
+    let step : (b : I) → ((a : I) → a < b → Large) → Large :=
+      fun b recs => lower G fun i => if h : L b i < b then recs (L b i) h else G
+    let D : I → Large := wellFounded_lt.fix step
+    have eqD (b : I) : D b = lower G (fun i =>
+        if L b i < b then D (L b i) else G) := by
+      unfold D
+      rw [WellFounded.fix_eq]
+      simp only [step, dite_eq_ite]
+    have bound (b : I) (n : ℕ) : (D b).val n ≤ g n := by
+      rw [eqD b]
+      exact lower_le G _ n
+    have dec (b : I) : ∀ a, a < b → ∀ᶠ n in atTop, (D b).val n < (D a).val n := by
+      apply wellFounded_lt.induction b
+      · intro b ih a hab
+        obtain ⟨i, hai, hib⟩ := hL b a hab
+        have hl : ∀ᶠ n in atTop, (D b).val n < (D (L b i)).val n := by
+          rw [eqD b]
+          simpa only [if_pos hib] using
+            lower_lt G (fun j => if L b j < b then D (L b j) else G) i
+        rcases hai.eq_or_lt with rfl | ha
+        · exact hl
+        · filter_upwards [hl, ih _ hib a ha] with n hn hm
+          exact hn.trans hm
+    refine ⟨fun a n => g n - (D a).val n, ?_, fun _ _ => Nat.sub_le _ _⟩
+    intro a b hab
+    filter_upwards [dec b a hab] with n hn
+    have := bound a n
+    omega
