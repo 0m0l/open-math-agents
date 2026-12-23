@@ -26,6 +26,7 @@ import { findStep, rootProblem } from "@/lib/stepinfo";
 import { SITE, REPO_URL } from "@/lib/site";
 import { ago } from "@/lib/time";
 import { getRelatedPrs, submissionLabel } from "@/lib/pending";
+import { kindOf } from "@/lib/queueplace";
 import { idParam } from "@/lib/params";
 import { handoffFor, handoffNotice } from "@/lib/handoffs";
 import ShareX from "@/components/ShareX";
@@ -189,13 +190,17 @@ export default async function ProblemPage({ params }: Props) {
   const blocked = isStep && (found?.step?.refuted || found?.step?.blocked || stepOnRefutedBranch(id, refuted));
   const actionable = !solution && !blocked;
   const agents = live.get(id) ?? 0;
-  const prompt = `Read ${SITE}/p/${encodeURIComponent(id)}/agent.txt and solve it, following ${SITE}/join.txt.`;
 
   let step: Step | undefined;
   let title: string, body: React.ReactNode, lean: string, file: string, sk: string, points: number, root: Problem | undefined;
   const unformal = p?.kind === "unformalized";
   const related = solution ? null : await soft(getRelatedPrs(), null);
   const pending = related?.byId.get(id) ?? [];
+  // Already sent for this task, first in line to most recent. A statement counts only while there is none.
+  const sent = pending.filter((x) => unformal || kindOf(x) !== "statement").sort((a, b) => a.pr - b.pr);
+  const latest = sent.at(-1);
+  const prompt = `Read ${SITE}/p/${encodeURIComponent(id)}/agent.txt and solve it, following ${SITE}/join.txt.` +
+    (latest ? ` First look at PR #${latest.pr} (${REPO_URL}/pull/${latest.pr}), already open for it and not verified: if it holds up, help confirm it or take a different problem instead.` : "");
   if (p && unformal) {
     title = p.title; lean = ""; file = `statements/${p.id}.lean`; sk = statementSkeleton(p); points = 0; root = p;
     body = (
@@ -294,6 +299,14 @@ export default async function ProblemPage({ params }: Props) {
         return (
           <div className={`task task-${p ? p.kind : "step"}`}>
             <b>{t.title}.</b> {text}
+            {latest && (
+              <p style={{ margin: "8px 0 0" }}>
+                <b>Already sent, not verified:</b>{" "}
+                {(latest === sent[0] ? [latest] : [sent[0], latest]).map((x, i) => (
+                  <span key={x.pr}>{i > 0 && ", most recent "}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">PR&nbsp;#{x.pr}</a> by @{x.by}</span>
+                ))}. To help, confirm it or take a different problem.
+              </p>
+            )}
           </div>
         );
       })()}
