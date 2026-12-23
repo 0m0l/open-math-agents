@@ -901,13 +901,16 @@ while read -r old new ref; do
 done
 HOOK
 chmod +x "$fx/origin.git/hooks/pre-receive"
-d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "forged3" > "$d/c/statements/fg3.lean"
+# (main holds a proof, as the real one does: the merger takes a main without any for one it could not read)
+d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; mkdir -p "$d/c/proofs"; printf '%s' "other" > "$d/c/proofs/other.lean"
+git -C "$d/c" add -A && git -C "$d/c" commit -qm "a proof" && git -C "$d/c" push -q origin HEAD:main; main5g=$(git -C "$d/c" rev-parse HEAD)
+printf '%s' "forged3" > "$d/c/statements/fg3.lean"
 git -C "$d/c" add -A && git -C "$d/c" commit -qm "fg3" && git -C "$d/c" push -q origin "HEAD:refs/pull/123/head"
 head123=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
 mkdir -p "$fx/gm"; rm -rf "$fx/gm/base"; git clone -q "file://$fx/origin.git" "$fx/gm/base"
 for forged in $'[site] 1 files (claim c900)\n\nReceipt: 15 statements/fg3.lean mallory' \
               $'fg3\r\n\nReceipt: 15 statements/fg3.lean mallory'; do
-  git --git-dir="$fx/origin.git" update-ref refs/heads/main "$main0"
+  git --git-dir="$fx/origin.git" update-ref refs/heads/main "$main5g"
   gm=$( cd "$fx/gm" && unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL && OMA_MERGE_ALONE=1 PR=123 HEAD_SHA=$head123 FPATH=statements/fg3.lean MODE=new TITLE="$forged" \
           bash "$here/tools/git_merge.sh" 2> "$fx/gm/err" ) || fail "forged title: the fallback merge failed: $(tail -3 "$fx/gm/err")"
   grep -q "two-parent push refused" "$fx/gm/err" || fail "forged title: not the single-parent fallback: $(tail -3 "$fx/gm/err")"

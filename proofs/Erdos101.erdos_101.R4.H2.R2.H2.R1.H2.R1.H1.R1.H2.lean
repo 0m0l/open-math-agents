@@ -45,7 +45,6 @@ private def exponentEquiv (t : ℕ) :
 
 lemma twice_dimension (t : ℕ) :
     2 * Module.finrank ℝ (V t) = (t+1)*(t+2) := by
-  classical
   change 2 * Module.finrank ℝ (restrictSupport ℝ {m : Fin 2 →₀ ℕ | (m.sum fun _ e => e) ≤ t}) = _
   rw [Module.finrank_eq_nat_card_basis (basisRestrictSupport ℝ _)]
   change 2 * Nat.card {m : Fin 2 →₀ ℕ // (m.sum fun _ e => e) ≤ t} = _
@@ -60,14 +59,11 @@ lemma twice_dimension (t : ℕ) :
 
 private lemma pair_indicator {p q : ℝ²} (hne : p ≠ q) :
     ∃ F : Poly, eval (fun i => p i) F = 1 ∧ eval (fun i => q i) F = 0 := by
-  obtain ⟨i,hi⟩ : ∃ i, p i ≠ q i := by
-    by_contra! h
-    exact hne (by ext i; exact h i)
+  obtain ⟨i,hi⟩ := not_forall.1 (mt PiLp.ext hne)
   exact ⟨C ((p i-q i)⁻¹) * (X i - C (q i)), by simp [sub_ne_zero.mpr hi], by simp⟩
 
 private lemma indicator (S : Finset ℝ²) (p : S) :
     ∃ F : Poly, ∀ q : S, eval (fun i => q.val i) F = if p = q then 1 else 0 := by
-  classical
   have factors (q : {q : S // q ≠ p}) :=
     pair_indicator (p := p.val) (q := q.val.val) (fun h => q.property (Subtype.ext h.symm))
   let L := fun q => (factors q).choose
@@ -79,18 +75,16 @@ private lemma indicator (S : Finset ℝ²) (p : S) :
     simp [show ∀ q, eval (fun i => p.val i) (L q) = 1 from fun q => (factors q).choose_spec.1]
   · rw [if_neg he]
     let j : {r : S // r ≠ p} := ⟨q, Ne.symm he⟩
-    have hz : eval (fun i => q.val i) (L j) = 0 := (factors j).choose_spec.2
-    exact Finset.prod_eq_zero (f := fun r => eval (fun i => q.val i) (L r)) (Finset.mem_univ j) hz
+    exact Finset.prod_eq_zero (f := fun r => eval (fun i => q.val i) (L r)) (Finset.mem_univ j)
+      (factors j).choose_spec.2
 
 private def evaluation (S : Finset ℝ²) (n : ℕ) : V n →ₗ[ℝ] (S → ℝ) :=
   LinearMap.pi (fun p => (aeval (fun i => p.val i) : Poly →ₐ[ℝ] ℝ).toLinearMap.comp (V n).subtype)
 
 private lemma interpolation (S : Finset ℝ²) :
     ∃ k : ℕ, ∀ n : ℕ, k ≤ n → Function.Surjective (evaluation S n) := by
-  classical
   choose Q hQ using indicator S
-  refine ⟨Finset.univ.sup (fun p => (Q p).totalDegree),?_⟩
-  intro n hn f
+  refine ⟨Finset.univ.sup (fun p => (Q p).totalDegree), fun n hn f => ?_⟩
   let P (p : S) : V n := ⟨Q p, (mem_restrictTotalDegree _ _ _).mpr
     ((Finset.le_sup (f := fun p => (Q p).totalDegree) (Finset.mem_univ p)).trans hn)⟩
   have hP (p q : S) : evaluation S n (P p) q = if p = q then 1 else 0 := hQ p q
@@ -103,77 +97,38 @@ def multiples (F : Poly) (s n : ℕ) (h : F.totalDegree + s ≤ n) : V s →ₗ[
     (mem_restrictTotalDegree _ _ _).mpr ((totalDegree_mul F Q.val).trans
       ((Nat.add_le_add_left ((mem_restrictTotalDegree _ _ _).mp Q.property) _).trans h)))
 
-private lemma multiples_injective (F : Poly) (hF : F ≠ 0) (s n : ℕ) (h : F.totalDegree + s ≤ n) :
-    Function.Injective (multiples F s n h) := by
-  intro A B he
-  exact Subtype.ext (mul_left_cancel₀ hF (congrArg Subtype.val he))
+end Erdos101CurveIntersections
+end
 
-private lemma multiples_vanish (S : Finset ℝ²) (F : Poly)
-    (hzero : ∀ p ∈ S, eval (fun i => p i) F = 0)
-    (s n : ℕ) (h : F.totalDegree + s ≤ n) :
-    LinearMap.range (multiples F s n h) ≤ LinearMap.ker (evaluation S n) := by
-  rintro _ ⟨Q,rfl⟩
-  apply LinearMap.mem_ker.mpr
-  funext p
-  change eval (fun i => p.val i) (F * Q.val) = 0
-  simp [hzero p p.property]
-
-/-- The affine Bézout bound on distinct real points. The first polynomial
-is irreducible and does not divide the second. No general-position or
-smoothness assumptions on the points are required. -/
-theorem card_common_zeros_le (S : Finset ℝ²) (F G : MvPolynomial (Fin 2) ℝ)
-    (hF : Irreducible F) (hdiv : ¬ F ∣ G)
-    (hzF : ∀ p ∈ S, eval (fun i => p i) F = 0)
-    (hzG : ∀ p ∈ S, eval (fun i => p i) G = 0) :
-    S.card ≤ F.totalDegree * G.totalDegree := by
-  classical
+open Erdos101CurveIntersections MvPolynomial in
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R2_H2_R1_H2_R1_H1_R1.H2 := by
+  intro F G hF hdiv S hz
   obtain ⟨k,hk⟩ := interpolation S
-  let d := F.totalDegree
-  let e := G.totalDegree
-  let t := d+e+k
-  have hG : G ≠ 0 := by rintro rfl; exact hdiv (dvd_zero _)
-  have hp : (F*G).totalDegree + k ≤ t := by
-    rw [totalDegree_mul_of_isDomain hF.ne_zero hG]
-  let f := multiples F (e+k) t (by dsimp [t,d]; omega)
-  let g := multiples G (d+k) t (by dsimp [t,e]; omega)
-  let j := multiples (F*G) k t hp
+  generalize hd : F.totalDegree = d
+  generalize he : G.totalDegree = e
+  have hG : G ≠ 0 := fun h => hdiv (h ▸ dvd_zero F)
+  let f := multiples F (e+k) (d+e+k) (by omega)
+  let g := multiples G (d+k) (d+e+k) (by omega)
+  let j := multiples (F*G) k (d+e+k) (by rw [totalDegree_mul_of_isDomain hF.ne_zero hG]; omega)
   have hinter : LinearMap.range f ⊓ LinearMap.range g ≤ LinearMap.range j := by
-    rintro P ⟨⟨A,hA⟩,⟨B,hB⟩⟩
-    have hAB : F * A.val = G * B.val := congrArg Subtype.val (hA.trans hB.symm)
-    have hFB : F ∣ G * B.val := ⟨A.val,hAB.symm⟩
-    obtain ⟨R,hR⟩ := ((UniqueFactorizationMonoid.irreducible_iff_prime.mp hF).dvd_mul.mp hFB).resolve_left hdiv
+    rintro _ ⟨⟨A,hA⟩,⟨B,rfl⟩⟩
+    obtain ⟨R,hR⟩ := (hF.prime.dvd_mul.mp (Dvd.intro _ (congrArg Subtype.val hA) : F ∣ G * B.val)).resolve_left hdiv
     have hdegR : R.totalDegree ≤ k := by
       by_cases hR0 : R = 0
       · simp [hR0]
       have hdegB := (mem_restrictTotalDegree _ _ _).mp B.property
       rw [hR,totalDegree_mul_of_isDomain hF.ne_zero hR0] at hdegB
-      exact Nat.le_of_add_le_add_left hdegB
+      omega
     refine ⟨⟨R,(mem_restrictTotalDegree _ _ _).mpr hdegR⟩,Subtype.ext ?_⟩
-    change (F*G)*R = P.val
-    calc
-      _ = G * B.val := by rw [hR]; ring
-      _ = _ := congrArg Subtype.val hB
-  have hker : LinearMap.range f ⊔ LinearMap.range g ≤ LinearMap.ker (evaluation S t) :=
-    sup_le (multiples_vanish S F hzF ..) (multiples_vanish S G hzG ..)
+    change F*G*R = G*B.val
+    rw [hR]; ring
+  have hker : LinearMap.range f ⊔ LinearMap.range g ≤ LinearMap.ker (evaluation S (d+e+k)) := by
+    refine sup_le ?_ ?_ <;> rintro _ ⟨Q,rfl⟩ <;> refine LinearMap.mem_ker.mpr (funext fun p => ?_) <;>
+      simp [f, g, multiples, evaluation, hz p p.2]
   have hsum := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.range f) (LinearMap.range g)
-  have hf : Function.Injective f := multiples_injective F hF.ne_zero ..
-  have hg : Function.Injective g := multiples_injective G hG ..
-  rw [LinearMap.finrank_range_of_inj hf, LinearMap.finrank_range_of_inj hg] at hsum
-  have heval := (evaluation S t).finrank_range_add_finrank_ker
-  rw [LinearMap.range_eq_top.mpr (hk t (by dsimp [t]; omega)), finrank_top,
+  rw [LinearMap.finrank_range_of_inj (f := f) fun A B he => Subtype.ext (mul_left_cancel₀ hF.ne_zero (congrArg Subtype.val he)),
+    LinearMap.finrank_range_of_inj (f := g) fun A B he => Subtype.ext (mul_left_cancel₀ hG (congrArg Subtype.val he))] at hsum
+  have heval := (evaluation S (d+e+k)).finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.mpr (hk _ (by omega)), finrank_top,
     Module.finrank_pi, Fintype.card_coe] at heval
-  have hint := (Submodule.finrank_mono hinter).trans (LinearMap.finrank_range_le j)
-  have hsub := Submodule.finrank_mono hker
-  have hdim : S.card + Module.finrank ℝ (V (e+k)) + Module.finrank ℝ (V (d+k)) ≤
-      Module.finrank ℝ (V t) + Module.finrank ℝ (V k) := by omega
-  change S.card ≤ d*e
-  dsimp [t] at hdim
-  nlinarith only [hdim,twice_dimension (e+k),twice_dimension (d+k),twice_dimension (d+e+k),
-    twice_dimension k]
-end Erdos101CurveIntersections
-end
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R2_H2_R1_H2_R1_H1_R1.H2 := by
-  intro P Q hP hn T hT
-  exact Erdos101CurveIntersections.card_common_zeros_le T P Q hP hn
-    (fun p hp => (hT p hp).1) (fun p hp => (hT p hp).2)
+  linarith [(Submodule.finrank_mono hinter).trans (LinearMap.finrank_range_le j), Submodule.finrank_mono hker, twice_dimension (e+k), twice_dimension (d+k), twice_dimension (d+e+k), twice_dimension k]

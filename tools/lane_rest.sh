@@ -7,16 +7,31 @@
 # to pass, and what neither gives is unknown, as before: the batch is left for later, never rejected or landed on it.
 #
 # Off: LANES_REST=0, or the file .github/lanes-rest-off on main (any content): from the lanes' next read of main on, with Git
-# or over REST. Once it is off, only Git reads main, so the file's removal is seen when Git next answers.
+# or over REST. Once it is off, only Git reads main, so the file's removal is seen when Git next answers. A job that started
+# with the file stays off. Whether the file is there is asked of every main that this clone may be working from; a clone
+# where that cannot be read is off too.
 
 lane_rest_on() {
   [[ ${LANES_REST:-1} == 1 && -n ${REPO:-} && -r ${ROOT:-}/tools/api_commits.py && -r ${ROOT:-}/tools/api_objects.py ]] &&
-    command -v gh > /dev/null 2>&1 && command -v python3 > /dev/null 2>&1 || return 1
-  local r refs=("${BATCH_MAIN_REF:-refs/batch/main}")
+    command -v gh > /dev/null 2>&1 && command -v python3 > /dev/null 2>&1 && [[ ! -e $ROOT/.github/lanes-rest-off ]] || return 1
+  local -x GIT_NO_LAZY_FETCH=1
+  local r at seen main="" refs=()
+  # (the newest main that Git gave: refs/batch/main is not there before the lane's first read, or in a run for one batch)
+  for r in "${BATCH_MAIN_REF:-refs/batch/main}" refs/batch/main refs/remotes/origin/main; do
+    if ! at=$(git -C "$WS" rev-parse -q --verify "$r^{commit}" 2>/dev/null); then
+      if git -C "$WS" rev-parse -q --verify "$r" > /dev/null 2>&1; then return 1; fi   # (there, its commit is not)
+      continue
+    fi
+    if [[ -z $main ]] || git -C "$WS" merge-base --is-ancestor "$main" "$at" 2>/dev/null; then main=$at refs=("$at")
+    elif ! git -C "$WS" merge-base --is-ancestor "$at" "$main" 2>/dev/null; then refs+=("$at"); fi   # (which is newer is not known: both)
+  done
+  [[ -n $main ]] || return 1
   # (the last main read over REST, while Git has brought none since: lane_take)
-  if GIT_NO_LAZY_FETCH=1 git -C "$WS" merge-base --is-ancestor "${refs[0]}" refs/oma/lane-start 2>/dev/null; then refs+=(refs/oma/lane-start); fi
   for r in "${refs[@]}"; do
-    [[ -z $(GIT_NO_LAZY_FETCH=1 git -C "$WS" ls-tree --name-only "$r" -- .github/lanes-rest-off 2>/dev/null) ]] || return 1
+    if git -C "$WS" merge-base --is-ancestor "$r" refs/oma/lane-start 2>/dev/null; then refs+=(refs/oma/lane-start); break; fi
+  done
+  for r in "${refs[@]}"; do
+    seen=$(git -C "$WS" ls-tree --name-only "$r" -- .github/lanes-rest-off 2>/dev/null) && [[ -z $seen ]] || return 1
   done
 }
 lane_notes() {  # LANE_NOTES: what the lane's reads share (the hour's calls, the time to wait, the last refusal of Git)

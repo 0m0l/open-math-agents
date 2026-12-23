@@ -192,7 +192,7 @@ is "the lint's git command" "$(rm "$Q/landed"; cd "$D/work_3"; source "$here/too
 # 10. "Already on main", but whose landing? (tools/verdict_one.sh, own_landing_rest) A pull request's own grouped push can
 #     land without its confirmation. Git refused or in doubt: REST answers; no answer from either: the row is kept.
 v=$here/tools/verdict_one.sh
-sed -n '/^main_graph() {/,/^}/p; /^own_landing_rest() {/,/^}/p' "$v" > "$D/own.fn"
+sed -n '/^main_graph() {/,/^}/p; /^own_landing_on() {/,/^}/p; /^own_landing_rest() {/,/^}/p' "$v" > "$D/own.fn"
 awk '/^      if \[ "\$MERGED" = 0 \] && \[ "\$GMRC" = 2 \]; then$/{f=1} f{print} f && /^      fi$/{exit}' "$v" > "$D/own.sh"
 grep -q '^own_landing_rest() {' "$D/own.fn" && grep -q 'own_landing_rest ||' "$D/own.sh" || { echo "FAIL: own-landing block not found"; exit 1; }
 O=$D/own; mkdir -p "$O"; git init -q -b main "$O/origin.git"; g() { git -C "$O/origin.git" -c user.name=t -c user.email=t@t "$@"; }
@@ -209,6 +209,7 @@ own() {  # PR, HEAD_SHA, FPATH, then GIT=ok|refused|graph, PULL=, COMMIT=, BASE=
   ( rm -rf "$O/slot"; mkdir -p "$O/slot"; cd "$O/slot"; rm -f "$O/calls"; git clone -q "file://$O/origin.git" base 2>/dev/null
     export PR=$1 HEAD_SHA=$2 FPATH=$3 REPO=o/r GITHUB_WORKSPACE=$O/slot O; shift 3; export GIT=ok PULL="" COMMIT="" BASE=""
     MERGED=0 GMRC=2 MERGE_SHA="" LANDED=""; for kv in "$@"; do export "${kv?}"; done; tick() { :; }
+    [[ -z ${CTL:-} ]] || { mkdir -p base/.github; echo "$CTL" > base/.github/merger-landed-tip; }; [[ -z ${LOW:-} ]] || : > budget_low
     [[ $GIT != refused ]] || git -C base remote set-url origin "$O/none.git"
     gh() { echo "$2" >> "$O/calls"; case $2 in
       repos/o/r/pulls/*) [[ -n $PULL ]] && printf '%b\n' "$PULL" ;; repos/o/r/commits/*) [[ -n $COMMIT ]] && printf '%b\n' "$COMMIT" ;;
@@ -234,5 +235,11 @@ for how in refused graph; do
   is "$how, another file too: later" "$(own 7 "$h7" proofs/a.lean GIT=$how PULL="true\\t$m7" COMMIT="$o40 $h7\\tproofs/a.lean|x\\tp7 (#7)")" "- 0 1 2"
   is "$how, another head: later" "$(own 7 "$h7" proofs/a.lean GIT=$how PULL="true\\t$m7" COMMIT="$o40 $h8\\tproofs/a.lean\\tp7 (#7)")" "- 0 1 2"
 done
+# Switched off, or with the API budget low, nothing is asked over REST and the row waits: it is not known whose landing it was.
+for how in refused graph; do
+  for off in MERGER_EARLY_ON_MAIN=0 MERGER_LANDED_TIP=0 MERGER_LANDED_ASK=0 CTL=off CTL=local; do is "$how, $off" "$(own 7 "$h7" proofs/a.lean GIT=$how "$off" PULL="true\\t$m7" COMMIT="$ok")" "- 0 1 0"; done
+  is "$how, budget low: later" "$(own 7 "$h7" proofs/a.lean GIT=$how LOW=1 PULL="true\\t$m7" COMMIT="$ok")" "- 0 1 0"
+done
+is "switched off, git: own landing" "$(own 7 "$h7" proofs/a.lean CTL=off)" "$m7 1 0 0"
 is "git: titled so, but another file: REST decides" "$(own 7 "$h7" proofs/z.lean)" "- 0 1 1"
 echo "test_landed_tip: ok"

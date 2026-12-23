@@ -21,6 +21,8 @@ setup() {  # $1 name: a new origin whose main has s2's statement; pull request 7
   "$real_git" init -q -b main "$fx/seed"; mkdir -p "$fx/seed"/{tools,data,statements,proofs,reductions,content,.github}
   # (its spool and stamps in /tmp are this fixture's own)
   for f in git_merge.sh merger_spacing.sh gh_get.sh; do sed "s#/tmp/oma-#$fx/oma-#g" "$here/tools/$f" > "$fx/seed/tools/$f"; done
+  cp "$here/tools/proved_ahead.py" "$fx/seed/tools/"; cp "$here/data/twins.json" "$fx/seed/data/"
+  echo "-- proved before" > "$fx/seed/proofs/s0.lean"   # (main always has proofs: an empty list reads as a failed one)
   : > "$fx/seed/tools/merge_by_git"; echo '{"problems": []}' > "$fx/seed/data/catalog.json"
   printf '0\n' > "$fx/seed/.github/merger-push-gap"
   echo '{"flagged": {}}' > "$fx/seed/content/open_review.json"; echo '{}' > "$fx/seed/content/community_review.json"

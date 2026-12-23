@@ -297,12 +297,14 @@ thin_main() {
   timeout -k 2 "$seconds" $G fetch -q --no-tags --depth=1 "--negotiation-tip=$(thin_have)" "$@"
 }
 
-# This slot's own head. The pack's name is left in the slot, for the leader (thin_link).
+# This slot's own head. The pack's name is left in the slot, for the leader (thin_link). $1: read this commit by its id
+# instead of the pull request's ref. head_ref_seen: what the ref gave ("-": GitHub has no such ref).
 thin_head() {
   local rc=0 repo
   repo=$(cd base && git rev-parse --absolute-git-dir) || return 2
   rm -rf -- "$repo/oma-thin"; rm -f gm_thin.packs gm_thin.out
-  THIN_PACKS="$PWD/gm_thin.packs" thin_fetch 30 "refs/pull/$PR/head" > gm_thin.out || rc=$?
+  THIN_PACKS="$PWD/gm_thin.packs" thin_fetch 30 "${1:-refs/pull/$PR/head}" > gm_thin.out || rc=$?
+  [[ -n ${1:-} ]] || head_ref_seen=$(head -n 1 gm_thin.out | cut -f1)
   if (( rc == 0 )) && grep -q $'^-\t' gm_thin.out; then rc=1; fi   # no such ref: this review's own head cannot be read
   if (( rc == 0 )) && [[ $(cut -f1 gm_thin.out) == "$HEAD_SHA" && $(wc -l < gm_thin.packs 2>/dev/null) == 1 ]]; then
     mkdir -p "$repo/oma-thin" && printf '%s %s\n' "$HEAD_SHA" "$(< gm_thin.packs)" > "$repo/oma-thin/$PR" || :
@@ -354,7 +356,7 @@ thin_blobs() {  # $1 seconds for GitHub
 thin_heads() {
   local R P H F M PID B64 SRC n=0 linked=0 rc=0 end=$(( SECONDS + $1 ))
   local rest_unread=0
-  local -a want=() keep=() gone=()
+  local -a want=() keep=() gone=() ids=()
   local -A pull=()
   for R in "${REQS[@]}"; do
     IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R" 2>/dev/null || continue
@@ -366,6 +368,7 @@ thin_heads() {
       [[ $SRC == - || ! -d $SRC ]] || timeout -k 2 20 $G fetch -q --no-tags --depth 1 "--negotiation-tip=$(thin_have)" \
         "file://$SRC" "refs/oma/req/$P" 2>/dev/null || :
     elif thin_link "$P" "$H" "$SRC"; then linked=$(( linked + 1 ))
+    elif [[ ${late_heads[refs/pull/$P/head]:-} == "$H" ]]; then ids+=("$H")
     else want+=("refs/pull/$P/head"); pull[$R]="refs/pull/$P/head"; fi
   done
   gm_count gmthinlink "$linked"; gm_count gmthingh "${#want[@]}"
@@ -394,6 +397,22 @@ thin_heads() {
     rm -f gm_thin.refs
     if (( ${#gone[@]} )); then GROUP_NOTE=head finish_group DEFER "${gone[@]}"; REQS=("${keep[@]}"); fi
   fi
+  # Heads whose ref GitHub never updated (late_heads, git_merge.sh confirm_paced_refs) are read by their ids, after the
+  # others: an id that GitHub does not give stops the whole read. One that is not read goes back to its review alone.
+  if (( ${#ids[@]} )); then
+    gm_count gmlateids "${#ids[@]}"
+    (( end - SECONDS < 5 )) || THIN_TRIES=2 thin_ask "$(( end - SECONDS < 30 ? end - SECONDS : 30 ))" thin_fetch "${ids[@]}" > /dev/null ||
+      for H in "${ids[@]}"; do
+        (( ${#ids[@]} > 1 && end - SECONDS >= 5 )) || break
+        THIN_TRIES=1 thin_ask "$(( end - SECONDS < 10 ? end - SECONDS : 10 ))" thin_fetch "$H" > /dev/null || :
+      done
+    keep=(); gone=()
+    for R in "${REQS[@]}"; do
+      if IFS=$'\t' read -r P H _ < "$Q/req/$R" 2>/dev/null && [[ ${late_heads[refs/pull/$P/head]:-} == "$H" ]] &&
+         ! $G --no-lazy-fetch cat-file -e "$H^{commit}" 2>/dev/null; then gone+=("$R"); else keep+=("$R"); fi
+    done
+    if (( ${#gone[@]} )); then GROUP_NOTE=head finish_group DEFER "${gone[@]}"; REQS=("${keep[@]}"); fi
+  fi
   thin_blobs "$1" || rc=1
   return "$rc"
 }
@@ -410,7 +429,7 @@ thin_any() {
 
 # fetch_paced_refs with thin heads: main whole and first, then the heads; each live answer in its private ref. thin_gone
 # names the pull requests that have no ref on GitHub any more (their private ref is removed), also when the read fails.
-declare -A thin_gone=()
+declare -A thin_gone=() late_heads=()
 thin_paced_refs() {  # $1 seconds, $2 namespace
   local seconds=$1 ns=$2 i at=0 end=$(( SECONDS + $1 )) oid ref linked=0 rc=0
   thin_gone=()

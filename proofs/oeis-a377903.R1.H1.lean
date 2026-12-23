@@ -1,350 +1,341 @@
 import OMAReductions.R_oeis_a377903_R1
 
-namespace OMA.P_oeis_a377903_R1_H1
+namespace OMA.Proof_oeis_a377903_R1_H1
 
 open OMA.S_oeis_a377903
 
-private lemma decimal_ne_nil {x : ℕ} (hx : 0 < x) : decimal x ≠ [] := by
-  unfold decimal
-  simpa using Nat.digits_ne_nil_iff_ne_zero.mpr (Nat.ne_of_gt hx)
+private lemma nine_mul_lt_ten_pow (t : ℕ) (ht : 1 ≤ t) : 9 * t < 10 ^ t := by
+  induction t, ht using Nat.le_induction with
+  | base => norm_num
+  | succ k hk ih =>
+    have hpow : 1 ≤ 10 ^ k := Nat.one_le_pow k 10 (by norm_num)
+    rw [pow_succ]
+    omega
 
-private lemma decimal_head_ne_zero {x : ℕ} (hx : 0 < x) : (decimal x).head? ≠ some 0 := by
-  unfold decimal
-  have hne : Nat.digits 10 x ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr (by omega)
-  have hlast : (Nat.digits 10 x).getLast hne ≠ 0 := Nat.getLast_digit_ne_zero 10 (by omega)
-  rw [List.head?_reverse, List.getLast?_eq_some_getLast hne]
-  intro h
-  exact hlast (Option.some.inj h)
-
-private lemma decimal_lt_ten {x d : ℕ} (hd : d ∈ decimal x) : d < 10 := by
+private lemma decimal_lt_ten (x d : ℕ) (hd : d ∈ decimal x) : d < 10 := by
   unfold decimal at hd
-  rw [List.mem_reverse] at hd
-  exact Nat.digits_lt_base (by decide) hd
+  exact Nat.digits_lt_base (by norm_num) (List.mem_reverse.mp hd)
 
-private lemma ofDigits_decimal_reverse (x : ℕ) :
-    Nat.ofDigits 10 (decimal x).reverse = x := by
+private lemma decimal_head_ne_zero (x : ℕ) : (decimal x).head? ≠ some 0 := by
+  by_cases hx : x = 0
+  · subst hx
+    simp [decimal]
+  · unfold decimal
+    have hne : Nat.digits 10 x ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hx
+    rw [List.head?_reverse, List.getLast?_eq_some_getLast hne]
+    intro h
+    exact Nat.getLast_digit_ne_zero 10 hx (Option.some.inj h)
+
+private lemma decimal_ne_nil_of_pos {x : ℕ} (hx : 0 < x) : decimal x ≠ [] := by
   unfold decimal
-  rw [List.reverse_reverse]
-  exact Nat.ofDigits_digits 10 x
+  simp [Nat.digits_ne_nil_iff_ne_zero.mpr (Nat.ne_of_gt hx)]
 
-private lemma decimal_ofDigits_reverse {p : List ℕ} (hp_ne : p ≠ [])
-    (hp_head : p.head? ≠ some 0) (hp_dig : ∀ d ∈ p, d < 10) :
-    decimal (Nat.ofDigits 10 p.reverse) = p := by
+private lemma pos_of_decimal_ne_nil {x : ℕ} (h : decimal x ≠ []) : 0 < x := by
+  by_contra hx
+  have hx0 : x = 0 := by omega
+  subst hx0
+  exact h (by simp [decimal])
+
+private lemma decimal_ofDigits_reverse (l : List ℕ) (hlt : ∀ d ∈ l, d < 10)
+    (hhead : l.head? ≠ some 0) : decimal (Nat.ofDigits 10 l.reverse) = l := by
   unfold decimal
-  have hrev_ne : p.reverse ≠ [] := by simpa using hp_ne
-  have hlast : ∀ h : p.reverse ≠ [], p.reverse.getLast h ≠ 0 := by
-    intro h hzero
-    have h1 : p.reverse.getLast? = some 0 := by rw [List.getLast?_eq_some_getLast h, hzero]
-    rw [List.getLast?_reverse] at h1
-    exact hp_head h1
-  have hdig : ∀ d ∈ p.reverse, d < 10 := fun d hd => hp_dig d (List.mem_reverse.mp hd)
-  rw [Nat.digits_ofDigits 10 (by decide) p.reverse hdig hlast, List.reverse_reverse]
+  have hdig : Nat.digits 10 (Nat.ofDigits 10 l.reverse) = l.reverse := by
+    apply Nat.digits_ofDigits 10 (by norm_num) l.reverse
+    · intro d hd
+      exact hlt d (List.mem_reverse.mp hd)
+    · intro hne hzero
+      have h1 : l.reverse.getLast? = some (l.reverse.getLast hne) :=
+        List.getLast?_eq_some_getLast hne
+      rw [List.getLast?_reverse, hzero] at h1
+      exact hhead h1
+  rw [hdig, List.reverse_reverse]
 
-private lemma ofDigits_append_ge {a b : List ℕ} :
-    Nat.ofDigits 10 (a ++ b) = Nat.ofDigits 10 a + 10 ^ a.length * Nat.ofDigits 10 b := by
-  induction a with
-  | nil => simp [Nat.ofDigits]
+private lemma ofDigits_append (b : ℕ) (l₁ l₂ : List ℕ) :
+    Nat.ofDigits b (l₁ ++ l₂) = Nat.ofDigits b l₁ + b ^ l₁.length * Nat.ofDigits b l₂ := by
+  induction l₁ with
+  | nil => simp
   | cons d t ih =>
-    simp only [List.cons_append, Nat.ofDigits, ih, List.length_cons, pow_succ]
+    simp only [List.cons_append, Nat.ofDigits_cons, List.length_cons, ih, pow_succ']
     ring
 
-private lemma pow_le_ofDigits_reverse {p : List ℕ} (hp_ne : p ≠ [])
-    (hp_head : p.head? ≠ some 0) :
-    10 ^ (p.length - 1) ≤ Nat.ofDigits 10 p.reverse := by
-  cases p with
-  | nil => exact absurd rfl hp_ne
-  | cons d t =>
-    simp only [List.head?_cons, ne_eq, Option.some.injEq] at hp_head
-    simp only [List.length_cons, Nat.add_sub_cancel, List.reverse_cons]
-    rw [ofDigits_append_ge]
-    simp only [List.length_reverse, Nat.ofDigits, mul_zero, add_zero]
-    have hd1 : 1 ≤ d := by omega
-    calc 10 ^ t.length = 10 ^ t.length * 1 := (mul_one _).symm
-      _ ≤ 10 ^ t.length * d := Nat.mul_le_mul_left _ hd1
-      _ ≤ Nat.ofDigits 10 t.reverse + 10 ^ t.length * d := Nat.le_add_left _ _
+private lemma ofDigits_decimal_reverse (x : ℕ) : Nat.ofDigits 10 (decimal x).reverse = x := by
+  simp [decimal, Nat.ofDigits_digits]
 
-private lemma sum_decimal_le (x : ℕ) : (decimal x).sum ≤ 9 * (decimal x).length := by
-  have h : ∀ l : List ℕ, (∀ d ∈ l, d < 10) → l.sum ≤ 9 * l.length := by
-    intro l hl
-    induction l with
-    | nil => simp
-    | cons d t ih =>
-      simp only [List.sum_cons, List.length_cons]
-      have hd : d ≤ 9 := by have := hl d (by simp); omega
-      have ht := ih (fun e he => hl e (by simp [he]))
-      omega
-  exact h (decimal x) (fun d hd => decimal_lt_ten hd)
-
-private lemma decimal_length_mono {x y : ℕ} (hxy : x ≤ y) :
-    (decimal x).length ≤ (decimal y).length := by
-  unfold decimal
-  rw [List.length_reverse, List.length_reverse]
-  by_cases hx : x = 0
-  · subst hx; simp
-  · have hy : y ≠ 0 := by omega
-    rw [Nat.length_digits 10 x (by decide) hx, Nat.length_digits 10 y (by decide) hy]
-    exact Nat.add_le_add_right (Nat.log_mono_right hxy) 1
-
-private lemma nine_mul_lt_pow (m : ℕ) (hm : 1 ≤ m) : 9 * m < 10 ^ m := by
-  induction m with
-  | zero => omega
-  | succ m ih =>
-    by_cases hm0 : m = 0
-    · subst hm0; decide
-    · have ih' := ih (by omega)
-      rw [pow_succ]
-      have : 1 ≤ 10 ^ m := Nat.one_le_pow _ _ (by decide)
-      omega
-
-private lemma lt_ten_pow_sub_one (m : ℕ) (hm : 2 ≤ m) : m < 10 ^ (m - 1) := by
-  induction m with
-  | zero => omega
-  | succ m ih =>
-    by_cases hm1 : m = 1
-    · subst hm1; decide
-    · have ih' := ih (by omega)
-      have h1 : m + 1 - 1 = (m - 1) + 1 := by omega
-      rw [h1, pow_succ]
-      have : 1 ≤ 10 ^ (m - 1) := Nat.one_le_pow _ _ (by decide)
-      omega
-
-private lemma decimal_length_le_of_lt_pow {n m : ℕ} (hn : n < 10 ^ m) :
-    (decimal n).length ≤ m := by
+private lemma ten_pow_le_of_pos {x : ℕ} (hx : 0 < x) : 10 ^ ((decimal x).length - 1) ≤ x := by
+  have hne : Nat.digits 10 x ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr (Nat.ne_of_gt hx)
+  have hlen : 1 ≤ (Nat.digits 10 x).length :=
+    Nat.pos_of_ne_zero (by simpa [List.length_eq_zero_iff] using hne)
+  have h := Nat.base_pow_length_digits_le 10 x (by norm_num) (Nat.ne_of_gt hx)
+  have hpow : 10 ^ (Nat.digits 10 x).length = 10 * 10 ^ ((Nat.digits 10 x).length - 1) := by
+    rw [← pow_succ', Nat.sub_add_cancel hlen]
   unfold decimal
   rw [List.length_reverse]
-  by_cases h0 : n = 0
-  · subst h0; simp
-  · rw [Nat.length_digits 10 n (by decide) h0]
-    have hlog : Nat.log 10 n < m := (Nat.log_lt_iff_lt_pow (by decide) h0).mpr hn
+  omega
+
+private lemma lt_ten_pow_decimal_length (x : ℕ) : x < 10 ^ (decimal x).length := by
+  unfold decimal
+  rw [List.length_reverse]
+  exact Nat.lt_base_pow_length_digits (by norm_num)
+
+private lemma decimal_length_mono {x y : ℕ} (h : x ≤ y) :
+    (decimal x).length ≤ (decimal y).length := by
+  by_contra hlt
+  have hlt' : (decimal y).length < (decimal x).length := Nat.lt_of_not_ge hlt
+  have hxne : decimal x ≠ [] := by
+    intro hemp
+    rw [hemp] at hlt'
+    simp at hlt'
+  have hxpos : 0 < x := pos_of_decimal_ne_nil hxne
+  have h1 : 10 ^ ((decimal x).length - 1) ≤ x := ten_pow_le_of_pos hxpos
+  have h2 : y < 10 ^ (decimal y).length := lt_ten_pow_decimal_length y
+  have h3 : 10 ^ (decimal y).length ≤ 10 ^ ((decimal x).length - 1) :=
+    Nat.pow_le_pow_right (by norm_num) (by omega)
+  omega
+
+private lemma sum_le_nine_mul_length (l : List ℕ) (hlt : ∀ d ∈ l, d < 10) :
+    l.sum ≤ 9 * l.length := by
+  induction l with
+  | nil => simp
+  | cons d t ih =>
+    have hd : d < 10 := hlt d (by simp)
+    have ht : t.sum ≤ 9 * t.length := ih (fun a ha => hlt a (by simp [ha]))
+    simp only [List.sum_cons, List.length_cons]
     omega
 
-private lemma decimal_length_sum_le {x : ℕ} (hx : 0 < x) :
-    (decimal (decimal x).sum).length ≤ (decimal x).length := by
-  have hlen : 1 ≤ (decimal x).length := by
-    have hne := decimal_ne_nil hx
-    cases h : decimal x with
-    | nil => exact absurd h hne
-    | cons _ _ => simp
-  have hsum : (decimal x).sum ≤ 9 * (decimal x).length := sum_decimal_le x
-  have hlt : (decimal x).sum < 10 ^ (decimal x).length :=
-    lt_of_le_of_lt hsum (nine_mul_lt_pow _ hlen)
-  exact decimal_length_le_of_lt_pow hlt
-
-private lemma decimal_repunit (n : ℕ) (hn : 0 < n) :
-    decimal (Nat.ofDigits 10 (List.replicate n 1)) = List.replicate n 1 := by
-  have hne : List.replicate n 1 ≠ [] := by simp [Nat.ne_of_gt hn]
-  have hhead : (List.replicate n 1).head? ≠ some 0 := by
-    cases n with
-    | zero => omega
-    | succ k => simp [List.replicate_succ]
-  have hdig : ∀ d ∈ List.replicate n 1, d < 10 := by
-    intro d hd
-    rw [List.mem_replicate] at hd
+private lemma ds_pos_of_pos {x : ℕ} (hx : 0 < x) : 0 < (decimal x).sum := by
+  have hne : decimal x ≠ [] := decimal_ne_nil_of_pos hx
+  cases hdec : decimal x with
+  | nil => exact absurd hdec hne
+  | cons d t =>
+    have hd0 : d ≠ 0 := by
+      intro h0
+      apply decimal_head_ne_zero x
+      simp [hdec, h0]
+    simp only [List.sum_cons]
     omega
-  have hrev : (List.replicate n 1).reverse = List.replicate n 1 := List.reverse_replicate
-  have h := decimal_ofDigits_reverse hne hhead hdig
-  rwa [hrev] at h
 
-private lemma canAppend_of_prefix {xs p : List ℕ}
-    (hstream : xs.flatMap decimal = xs.flatMap (fun x => decimal (decimal x).sum) ++ p)
-    {y : ℕ} (hy0 : 0 < y) (hy_not : y ∉ xs)
-    (hr : ∃ r, p = decimal (decimal y).sum ++ r ∧ r.head? ≠ some 0) :
-    canAppend xs y = true := by
-  rcases hr with ⟨r, hr_eq, hr_head⟩
+private lemma ten_mul_ofDigits_le_of_decimal_eq_append {n : ℕ} {p q : List ℕ}
+    (h : decimal n = p ++ q) (hq : q ≠ []) :
+    10 * Nat.ofDigits 10 p.reverse ≤ n := by
+  have hn : n = Nat.ofDigits 10 (decimal n).reverse := (ofDigits_decimal_reverse n).symm
+  rw [h, List.reverse_append, ofDigits_append] at hn
+  have hqlen : 1 ≤ q.reverse.length := by
+    rw [List.length_reverse]
+    exact Nat.pos_of_ne_zero (by simpa [List.length_eq_zero_iff] using hq)
+  have h10 : 10 ≤ 10 ^ q.reverse.length := by
+    calc 10 = 10 ^ 1 := by norm_num
+      _ ≤ 10 ^ q.reverse.length := Nat.pow_le_pow_right (by norm_num) hqlen
+  have hmul : 10 * Nat.ofDigits 10 p.reverse ≤
+      10 ^ q.reverse.length * Nat.ofDigits 10 p.reverse :=
+    Nat.mul_le_mul_right _ h10
+  omega
+
+private lemma head_append_ne_zero {r s : List ℕ} (hr : r.head? ≠ some 0)
+    (hs : s.head? ≠ some 0) : (r ++ s).head? ≠ some 0 := by
+  cases r with
+  | nil => simpa using hs
+  | cons a t => simpa using hr
+
+private lemma head_ne_zero_of_append {r s : List ℕ} (h : (r ++ s).head? ≠ some 0) :
+    r.head? ≠ some 0 := by
+  cases r with
+  | nil => simp
+  | cons a t => simpa using h
+
+private lemma canAppend_iff {xs p : List ℕ}
+    (hflat : xs.flatMap decimal = xs.flatMap (fun y => decimal (decimal y).sum) ++ p) (y : ℕ) :
+    canAppend xs y = true ↔
+      0 < y ∧ y ∉ xs ∧
+      decimal (decimal y).sum <+: p ++ decimal y ∧
+      ((p ++ decimal y).drop (decimal (decimal y).sum).length).head? ≠ some 0 := by
   unfold canAppend
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true',
-    bne_iff_ne, ne_eq]
-  have hterms : (xs ++ [y]).flatMap decimal =
-      xs.flatMap (fun x => decimal (decimal x).sum) ++ decimal (decimal y).sum ++ (r ++ decimal y) := by
-    simp [List.flatMap_append, hstream, hr_eq, List.append_assoc]
-  have hsums : (xs ++ [y]).flatMap (fun x => decimal (decimal x).sum) =
-      xs.flatMap (fun x => decimal (decimal x).sum) ++ decimal (decimal y).sum := by
-    simp [List.flatMap_append]
-  refine ⟨⟨⟨hy0, by simpa [List.contains_iff_mem] using hy_not⟩, ?_⟩, ?_⟩
-  · rw [hsums, hterms]
-    exact List.isPrefixOf_iff_prefix.mpr ⟨r ++ decimal y, rfl⟩
-  · rw [hsums, hterms, List.drop_left]
-    cases r with
-    | nil =>
-      simpa using decimal_head_ne_zero hy0
-    | cons d r' =>
-      simpa using hr_head
+  dsimp only
+  set S := xs.flatMap (fun z => decimal (decimal z).sum)
+  have hterms : (xs ++ [y]).flatMap decimal = S ++ (p ++ decimal y) := by
+    simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+      hflat, List.append_assoc]
+  have hsums : (xs ++ [y]).flatMap (fun z => decimal (decimal z).sum) =
+      S ++ decimal (decimal y).sum := by
+    simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, S]
+  rw [hterms, hsums]
+  have hdrop : (S ++ (p ++ decimal y)).drop (S ++ decimal (decimal y).sum).length =
+      (p ++ decimal y).drop (decimal (decimal y).sum).length := by
+    rw [List.length_append, ← List.drop_drop, List.drop_left]
+  rw [hdrop]
+  have hcont : xs.contains y = false ↔ y ∉ xs := by simp
+  have hpref_iff : S ++ decimal (decimal y).sum <+: S ++ (p ++ decimal y) ↔
+      decimal (decimal y).sum <+: p ++ decimal y := by
+    constructor
+    · rintro ⟨t, ht⟩
+      exact ⟨t, by simpa [List.append_assoc] using ht⟩
+    · rintro ⟨t, ht⟩
+      exact ⟨t, by simpa [List.append_assoc] using congrArg (S ++ ·) ht⟩
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', hcont,
+    List.isPrefixOf_iff_prefix, hpref_iff, bne_iff_ne, ne_eq, and_assoc]
 
-private lemma prefix_of_canAppend {xs p : List ℕ}
-    (hstream : xs.flatMap decimal = xs.flatMap (fun x => decimal (decimal x).sum) ++ p)
-    (hp_ne : p ≠ []) (hp_head : p.head? ≠ some 0) (hp_dig : ∀ d ∈ p, d < 10)
-    {y : ℕ} (hca : canAppend xs y = true)
-    (hlen_le : (decimal y).length ≤ Nat.ofDigits 10 p.reverse) :
-    0 < y ∧ y ∉ xs ∧ ∃ r, p = decimal (decimal y).sum ++ r ∧ r.head? ≠ some 0 := by
-  unfold canAppend at hca
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true',
-    bne_iff_ne, ne_eq] at hca
-  rcases hca with ⟨⟨⟨hy0, hy_not'⟩, hpref⟩, hdrop⟩
-  have hy_not : y ∉ xs := by simpa [List.contains_iff_mem] using hy_not'
-  have hpref' := List.isPrefixOf_iff_prefix.mp hpref
-  simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, hstream,
-    List.append_assoc] at hpref' hdrop
-  rcases hpref' with ⟨rest, hrest⟩
-  have hcancel : decimal (decimal y).sum ++ rest = p ++ decimal y := by
-    rw [List.append_assoc] at hrest
-    exact List.append_cancel_left hrest
-  have hdrop_eq : (xs.flatMap (fun x => decimal (decimal x).sum) ++ (p ++ decimal y)).drop
-      (xs.flatMap (fun x => decimal (decimal x).sum) ++ decimal (decimal y).sum).length = rest := by
-    rw [← hrest, List.drop_left]
-  rw [hdrop_eq] at hdrop
-  -- Show (decimal (decimal y).sum).length ≤ p.length
-  set P := Nat.ofDigits 10 p.reverse
-  have hP_pos : 0 < P := by
-    have h1 := pow_le_ofDigits_reverse hp_ne hp_head
-    have h2 : 0 < 10 ^ (p.length - 1) := by positivity
-    omega
-  have hsum_le : (decimal y).sum ≤ 9 * P := by
-    exact (sum_decimal_le y).trans (Nat.mul_le_mul_left 9 hlen_le)
-  have hlen_sum_le : (decimal (decimal y).sum).length ≤ p.length := by
-    by_contra hlt
-    push Not at hlt
-    -- Then p is a proper prefix of decimal (decimal y).sum
-    have hpre_p : p <+: decimal (decimal y).sum := by
-      have htake := congrArg (List.take p.length) hcancel
-      rw [List.take_left, List.take_append_of_le_length (by omega)] at htake
-      exact ⟨(decimal (decimal y).sum).drop p.length, by nth_rewrite 1 [← htake]; exact List.take_append_drop _ _⟩
-    rcases hpre_p with ⟨q, hq⟩
-    have hq_len : 1 ≤ q.length := by
-      have := congrArg List.length hq
-      simp only [List.length_append] at this
-      omega
-    have hval : (decimal y).sum = Nat.ofDigits 10 q.reverse + 10 ^ q.length * P := by
-      have h1 := ofDigits_decimal_reverse (decimal y).sum
-      rw [← hq, List.reverse_append, ofDigits_append_ge, List.length_reverse] at h1
-      exact h1.symm
-    have h10 : 10 ^ 1 ≤ 10 ^ q.length := Nat.pow_le_pow_right (by decide) hq_len
-    have hge : 10 * P ≤ (decimal y).sum := by
-      calc 10 * P = 10 ^ 1 * P := by ring
-        _ ≤ 10 ^ q.length * P := Nat.mul_le_mul_right P h10
-        _ ≤ Nat.ofDigits 10 q.reverse + 10 ^ q.length * P := Nat.le_add_left _ _
-        _ = (decimal y).sum := hval.symm
-    omega
-  -- Hence decimal (decimal y).sum is a prefix of p
-  set r := p.drop (decimal (decimal y).sum).length
-  have hp_eq : p = decimal (decimal y).sum ++ r := by
-    have htake := congrArg (List.take (decimal (decimal y).sum).length) hcancel
-    rw [List.take_left, List.take_append_of_le_length hlen_sum_le] at htake
-    rw [htake, List.take_append_drop]
-  have hrest_eq : rest = r ++ decimal y := by
-    rw [hp_eq, List.append_assoc] at hcancel
-    exact List.append_cancel_left hcancel
-  have hr_head : r.head? ≠ some 0 := by
-    cases hr_cases : r with
-    | nil => simp
-    | cons d r' =>
-      rw [hrest_eq, hr_cases] at hdrop
-      simpa using hdrop
-  exact ⟨hy0, hy_not, r, hp_eq, hr_head⟩
-
-end OMA.P_oeis_a377903_R1_H1
+end OMA.Proof_oeis_a377903_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a377903_R1.H1 := by
-  open OMA.S_oeis_a377903 OMA.P_oeis_a377903_R1_H1 in
-  intro xs p ⟨hstream, hplen, hphead, hpdig, hbound⟩
-  set P := Nat.ofDigits 10 p.reverse
-  have hp_ne : p ≠ [] := by
-    intro h; rw [h] at hplen; simp at hplen
-  have hP_ge : 10 ^ (p.length - 1) ≤ P := pow_le_ofDigits_reverse hp_ne hphead
-  have hP_pos : 0 < P := by
-    have : 0 < 10 ^ (p.length - 1) := by positivity
+  open OMA.S_oeis_a377903 OMA.Proof_oeis_a377903_R1_H1 in
+  intro xs p hgood
+  rcases hgood with ⟨hflat, hp_len, hp_head, hp_lt, hxs_len⟩
+  set ds : ℕ → ℕ := fun y => (decimal y).sum
+  set V : ℕ := Nat.ofDigits 10 p.reverse
+  have hdecV : decimal V = p := decimal_ofDigits_reverse p hp_lt hp_head
+  have hV_pos : 0 < V := by
+    apply pos_of_decimal_ne_nil
+    rw [hdecV]
+    intro hp0
+    rw [hp0] at hp_len
+    simp at hp_len
+  have hV_ge : 10 ^ (p.length - 1) ≤ V := by
+    have h := ten_pow_le_of_pos hV_pos
+    rwa [hdecV] at h
+  -- Construct the repunit R with V ones.
+  set rep : List ℕ := List.replicate V 1
+  have hrep_lt : ∀ d ∈ rep, d < 10 := by
+    intro d hd
+    have hd1 : d = 1 := List.eq_of_mem_replicate hd
     omega
-  have hdecP : decimal P = p := decimal_ofDigits_reverse hp_ne hphead hpdig
-  -- Construct repunit witness R = 111...1 (P ones)
-  set R := Nat.ofDigits 10 (List.replicate P 1)
-  have hdecR : decimal R = List.replicate P 1 := decimal_repunit P hP_pos
-  have hR_len : (decimal R).length = P := by rw [hdecR, List.length_replicate]
+  have hrep_head : rep.head? ≠ some 0 := by
+    cases hV : V with
+    | zero => omega
+    | succ k => simp [rep, hV, List.replicate_succ]
+  set R : ℕ := Nat.ofDigits 10 rep.reverse
+  have hdecR : decimal R = rep := decimal_ofDigits_reverse rep hrep_lt hrep_head
+  have hR_len : (decimal R).length = V := by
+    simp [hdecR, rep]
   have hR_pos : 0 < R := by
-    by_contra h0
-    have hR0 : R = 0 := by omega
-    rw [hR0] at hR_len
-    simp [decimal] at hR_len
-    omega
-  have hR_sum : (decimal R).sum = P := by
-    rw [hdecR, List.sum_replicate, smul_eq_mul, mul_one]
-  have hR_not : R ∉ xs := by
+    apply pos_of_decimal_ne_nil
+    rw [hdecR]
+    simp [rep, Nat.ne_of_gt hV_pos]
+  have hdsR : (decimal R).sum = V := by
+    simp [hdecR, rep]
+  have hR_notMem : R ∉ xs := by
     intro hmem
-    have hlt := hbound R hmem
-    rw [hR_len] at hlt
+    have hlt := hxs_len R hmem
     omega
-  have hR_ca : canAppend xs R = true := by
-    apply canAppend_of_prefix hstream hR_pos hR_not
-    refine ⟨[], ?_, by simp⟩
-    rw [hR_sum, hdecP, List.append_nil]
-  -- Let x = sInf {y | canAppend xs y = true}
-  set x := sInf {y | canAppend xs y = true}
-  have hx_ca : canAppend xs x = true :=
-    Nat.sInf_mem (s := {y | canAppend xs y = true}) ⟨R, hR_ca⟩
-  have hx_le_R : x ≤ R := Nat.sInf_le hR_ca
-  have hx_len_le : (decimal x).length ≤ P := by
-    exact (decimal_length_mono hx_le_R).trans_eq hR_len
-  obtain ⟨hx_pos, hx_not, r, hr_eq, hr_head⟩ :=
-    prefix_of_canAppend hstream hp_ne hphead hpdig hx_ca hx_len_le
-  have hr_drop : p.drop (decimal (decimal x).sum).length = r := by
-    rw [hr_eq, List.drop_left]
-  -- Part 1: IsLeast {y | eligible xs p y} x
-  have hleast : IsLeast
-      {y | 0 < y ∧ y ∉ xs ∧ (∃ r, p = decimal (decimal y).sum ++ r ∧ r.head? ≠ some 0) ∧
-        ∀ z : ℕ, 0 < z → z < y → (decimal z).sum = (decimal y).sum → z ∈ xs} x := by
-    constructor
-    · refine ⟨hx_pos, hx_not, ⟨r, hr_eq, hr_head⟩, ?_⟩
-      intro z hz_pos hz_lt hz_sum
-      by_contra hz_not
-      have hz_ca : canAppend xs z = true :=
-        canAppend_of_prefix hstream hz_pos hz_not ⟨r, by rw [hz_sum]; exact hr_eq, hr_head⟩
-      have hxz : x ≤ z := Nat.sInf_le hz_ca
+  have hcanR : canAppend xs R = true := by
+    rw [canAppend_iff hflat R]
+    refine ⟨hR_pos, hR_notMem, ?_, ?_⟩
+    · rw [hdsR, hdecV]
+      exact List.prefix_append p (decimal R)
+    · rw [hdsR, hdecV, List.drop_left]
+      exact decimal_head_ne_zero R
+  -- Let x be the sInf of admissible extensions.
+  set x : ℕ := sInf {y | canAppend xs y = true}
+  have hx_le_R : x ≤ R := Nat.sInf_le hcanR
+  have hx_can : canAppend xs x = true :=
+    Nat.sInf_mem (s := {y | canAppend xs y = true}) ⟨R, hcanR⟩
+  have hx_len_le_V : (decimal x).length ≤ V := by
+    calc (decimal x).length ≤ (decimal R).length := decimal_length_mono hx_le_R
+      _ = V := hR_len
+  -- Sufficient condition for canAppend from a valid prefix split of p.
+  have hcan_of_prefix : ∀ y, 0 < y → y ∉ xs →
+      (∃ r, p = decimal (ds y) ++ r ∧ r.head? ≠ some 0) → canAppend xs y = true := by
+    intro y hy_pos hy_notMem ⟨r, hp_eq, hr_head⟩
+    rw [canAppend_iff hflat y]
+    refine ⟨hy_pos, hy_notMem, ?_, ?_⟩
+    · rw [hp_eq, List.append_assoc]
+      exact List.prefix_append _ _
+    · rw [hp_eq, List.append_assoc, List.drop_left]
+      exact head_append_ne_zero hr_head (decimal_head_ne_zero y)
+  -- No-lookahead lemma for any admissible y ≤ R.
+  have hno_lookahead : ∀ y, y ≤ R → canAppend xs y = true →
+      ∃ r, p = decimal (ds y) ++ r ∧ r.head? ≠ some 0 := by
+    intro y hy_le hcan
+    rw [canAppend_iff hflat y] at hcan
+    rcases hcan with ⟨_, _, hpref, hdrop⟩
+    rcases hpref with ⟨t, ht⟩
+    have hsplit := List.append_eq_append_iff.mp ht
+    rcases hsplit with ⟨r, hp_eq, _⟩ | ⟨q, hdy_eq, _⟩
+    · refine ⟨r, hp_eq, ?_⟩
+      rw [hp_eq, List.append_assoc, List.drop_left] at hdrop
+      exact head_ne_zero_of_append hdrop
+    · by_cases hq : q = []
+      · subst hq
+        refine ⟨[], by simpa using hdy_eq.symm, by simp⟩
+      · exfalso
+        have hds_ge : 10 * V ≤ ds y := ten_mul_ofDigits_le_of_decimal_eq_append hdy_eq hq
+        have hylen : (decimal y).length ≤ V := by
+          calc (decimal y).length ≤ (decimal R).length := decimal_length_mono hy_le
+            _ = V := hR_len
+        have hds_le : ds y ≤ 9 * (decimal y).length :=
+          sum_le_nine_mul_length (decimal y) (decimal_lt_ten y)
+        omega
+  -- Extract the prefix split for x.
+  have hx_can' := hx_can
+  rw [canAppend_iff hflat x] at hx_can'
+  rcases hx_can' with ⟨hx_pos, hx_notMem, _, _⟩
+  obtain ⟨r, hp_eq, hr_head⟩ := hno_lookahead x hx_le_R hx_can
+  -- Prove the three conjuncts of H1.
+  refine ⟨?_, hx_len_le_V, ?_⟩
+  · -- Part 1: IsLeast {y | eligible xs p y} x
+    refine ⟨?_, ?_⟩
+    · refine ⟨hx_pos, hx_notMem, ⟨r, hp_eq, hr_head⟩, ?_⟩
+      intro y hy_pos hy_lt hds_eq
+      by_contra hy_notMem
+      have hcan_y : canAppend xs y = true :=
+        hcan_of_prefix y hy_pos hy_notMem ⟨r, by simpa [hds_eq] using hp_eq, hr_head⟩
+      have hx_le_y : x ≤ y := Nat.sInf_le hcan_y
       omega
-    · intro y ⟨hy_pos, hy_not, hy_pre, _⟩
-      have hy_ca : canAppend xs y = true := canAppend_of_prefix hstream hy_pos hy_not hy_pre
-      exact Nat.sInf_le hy_ca
-  -- Part 3: good (xs ++ [x]) (p.drop (decimal (decimal x).sum).length ++ decimal x)
-  have hgood' :
-      (xs ++ [x]).flatMap decimal =
-        (xs ++ [x]).flatMap (fun y => decimal (decimal y).sum) ++
-          (p.drop (decimal (decimal x).sum).length ++ decimal x) ∧
-      2 ≤ (p.drop (decimal (decimal x).sum).length ++ decimal x).length ∧
-      (p.drop (decimal (decimal x).sum).length ++ decimal x).head? ≠ some 0 ∧
-      (∀ d ∈ p.drop (decimal (decimal x).sum).length ++ decimal x, d < 10) ∧
-      ∀ y ∈ xs ++ [x], (decimal y).length <
-        10 ^ ((p.drop (decimal (decimal x).sum).length ++ decimal x).length - 1) := by
-    rw [hr_drop]
-    have hkx : (decimal (decimal x).sum).length ≤ (decimal x).length :=
-      decimal_length_sum_le hx_pos
-    have hplen_eq : p.length = (decimal (decimal x).sum).length + r.length := by
-      rw [hr_eq, List.length_append]
-    have hp'_ge_p : p.length ≤ (r ++ decimal x).length := by
-      rw [List.length_append]; omega
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-        hstream, hr_eq, List.append_assoc]
-    · exact hplen.trans hp'_ge_p
-    · cases hr_cases : r with
-      | nil => simpa using decimal_head_ne_zero hx_pos
-      | cons d r' =>
-        rw [hr_cases] at hr_head
-        simpa using hr_head
-    · intro d hd
+    · intro y hy_elig
+      rcases hy_elig with ⟨hy_pos, hy_notMem, hpref_y, _⟩
+      exact Nat.sInf_le (hcan_of_prefix y hy_pos hy_notMem hpref_y)
+  · -- Part 3: good (xs ++ [x]) (p.drop (decimal (ds x)).length ++ decimal x)
+    have hdrop_eq : p.drop (decimal (ds x)).length = r := by
+      rw [hp_eq, List.drop_left]
+    rw [hdrop_eq]
+    set p' : List ℕ := r ++ decimal x
+    -- Length inequalities: k ≤ m, L ≤ p'.length, m ≤ p'.length.
+    set L := p.length
+    set k := (decimal (ds x)).length
+    set m := (decimal x).length
+    have hL_eq : L = k + r.length := by
+      simp [L, k, hp_eq]
+    have hp'_len_eq : p'.length = r.length + m := by
+      simp [p', m]
+    have hm_pos : 1 ≤ m := by
+      exact Nat.pos_of_ne_zero (by simpa [m, List.length_eq_zero_iff] using decimal_ne_nil_of_pos hx_pos)
+    have hdsx_pos : 0 < ds x := ds_pos_of_pos hx_pos
+    have hk_le_m : k ≤ m := by
+      by_cases hk1 : k ≤ 1
+      · omega
+      · have hk2 : 1 ≤ k - 1 := by omega
+        have h1 : 9 * (k - 1) < 10 ^ (k - 1) := nine_mul_lt_ten_pow (k - 1) hk2
+        have h2 : 10 ^ (k - 1) ≤ ds x := ten_pow_le_of_pos hdsx_pos
+        have h3 : ds x ≤ 9 * m := sum_le_nine_mul_length (decimal x) (decimal_lt_ten x)
+        omega
+    have hL_le_p' : L ≤ p'.length := by omega
+    have hp'_ge2 : 2 ≤ p'.length := by omega
+    refine ⟨?_, hp'_ge2, ?_, ?_, ?_⟩
+    · -- flatMap equation
+      simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+        hflat, hp_eq, p', List.append_assoc]
+    · -- p'.head? ≠ some 0
+      exact head_append_ne_zero hr_head (decimal_head_ne_zero x)
+    · -- ∀ d ∈ p', d < 10
+      intro d hd
       rcases List.mem_append.mp hd with hdr | hdx
-      · exact hpdig d (by rw [hr_eq]; exact List.mem_append_right _ hdr)
-      · exact decimal_lt_ten hdx
-    · intro y hy
-      rcases List.mem_append.mp hy with hyx | hy_eq
-      · have h1 := hbound y hyx
-        have h2 : 10 ^ (p.length - 1) ≤ 10 ^ ((r ++ decimal x).length - 1) :=
-          Nat.pow_le_pow_right (by decide) (by omega)
-        exact lt_of_lt_of_le h1 h2
-      · simp only [List.mem_singleton] at hy_eq
+      · exact hp_lt d (by rw [hp_eq]; exact List.mem_append_right _ hdr)
+      · exact decimal_lt_ten x d hdx
+    · -- ∀ y ∈ xs ++ [x], (decimal y).length < 10 ^ (p'.length - 1)
+      intro y hy
+      rcases List.mem_append.mp hy with hy_xs | hy_x
+      · have h1 : (decimal y).length < 10 ^ (L - 1) := hxs_len y hy_xs
+        have h2 : 10 ^ (L - 1) ≤ 10 ^ (p'.length - 1) :=
+          Nat.pow_le_pow_right (by norm_num) (by omega)
+        omega
+      · have hy_eq : y = x := List.mem_singleton.mp hy_x
         subst hy_eq
-        by_cases hm1 : (decimal x).length ≤ 1
-        · have h10 : 10 ^ 1 ≤ 10 ^ ((r ++ decimal x).length - 1) :=
-            Nat.pow_le_pow_right (by decide) (by omega)
+        by_cases hm1 : m = 1
+        · have h10 : 10 ^ 1 ≤ 10 ^ (p'.length - 1) :=
+            Nat.pow_le_pow_right (by norm_num) (by omega)
+          change m < 10 ^ (p'.length - 1)
           omega
-        · have hlt := lt_ten_pow_sub_one (decimal x).length (by omega)
-          have hpow : 10 ^ ((decimal x).length - 1) ≤ 10 ^ ((r ++ decimal x).length - 1) :=
-            Nat.pow_le_pow_right (by decide) (by rw [List.length_append]; omega)
-          exact lt_of_lt_of_le hlt hpow
-  exact ⟨hleast, hx_len_le, hgood'⟩
+        · have hm2 : 1 ≤ m - 1 := by omega
+          have h1 : 9 * (m - 1) < 10 ^ (m - 1) := nine_mul_lt_ten_pow (m - 1) hm2
+          have h2 : 10 ^ (m - 1) ≤ 10 ^ (p'.length - 1) :=
+            Nat.pow_le_pow_right (by norm_num) (by omega)
+          change m < 10 ^ (p'.length - 1)
+          omega

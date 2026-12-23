@@ -188,34 +188,16 @@ private theorem h2Chunk {a w t : ℕ}
   simpa only [he] using h2Cover_sound hb
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
-private theorem h2Chunk0 : h2CoverMask 234656 3765345 = 2^3765345-1 := by decide +kernel
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
-private theorem h2Chunk1 : h2CoverMask 4000001 4000000 = 2^4000000-1 := by decide +kernel
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
-private theorem h2Chunk2 : h2CoverMask 8000001 4000000 = 2^4000000-1 := by decide +kernel
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
-private theorem h2Chunk3 : h2CoverMask 12000001 4000000 = 2^4000000-1 := by decide +kernel
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
-private theorem h2Chunk4 : h2CoverMask 16000001 4000000 = 2^4000000-1 := by decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_oeis_a393024_R1_H3_R1.H2 := by
   intro t hA hB
   change h2Good t
   by_cases h0 : t ≤ 4000000
-  · exact h2Chunk h2Chunk0 hA (by omega)
+  · exact h2Chunk (by decide +kernel : h2CoverMask 234656 3765345 = 2^3765345-1) hA (by omega)
   by_cases h1 : t ≤ 8000000
-  · exact h2Chunk h2Chunk1 (by omega) (by omega)
+  · exact h2Chunk (by decide +kernel : h2CoverMask 4000001 4000000 = 2^4000000-1) (by omega) (by omega)
   by_cases h2 : t ≤ 12000000
-  · exact h2Chunk h2Chunk2 (by omega) (by omega)
+  · exact h2Chunk (by decide +kernel : h2CoverMask 8000001 4000000 = 2^4000000-1) (by omega) (by omega)
   by_cases h3 : t ≤ 16000000
-  · exact h2Chunk h2Chunk3 (by omega) (by omega)
-  exact h2Chunk h2Chunk4 (by omega) (by omega)
+  · exact h2Chunk (by decide +kernel : h2CoverMask 12000001 4000000 = 2^4000000-1) (by omega) (by omega)
+  exact h2Chunk (by decide +kernel : h2CoverMask 16000001 4000000 = 2^4000000-1) (by omega) (by omega)

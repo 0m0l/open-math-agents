@@ -442,6 +442,17 @@ intake_live() {
 # must be one new or replaced file in those folders and the live pull request must hold one file and come from a fork.
 # Then it is an ordinary pull request to the end (order, holds, lint, duplicates, credit); anything else is left as before.
 ONE_FILE_BATCH=""
+# An accept given again from .github/merger-batch-again.tsv is given once. When what stops it can pass (the filing order,
+# the switch off or not naming its folder), done/later.<pr>.<head>.<time> says so, and tools/batch_handover.py (Again)
+# gives it again three hours later while the switch is on. Any other pull request stays with the batch job, as before.
+one_file_batch_later() {
+  local done_dir=${GITHUB_WORKSPACE:-}/done
+  [[ -n ${GITHUB_WORKSPACE:-} && ${VERDICT_MODE:-} == batch && $PR =~ ^[1-9][0-9]{0,8}$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] || return 0
+  compgen -G "$done_dir/again.$PR.$HEAD_SHA.*" >/dev/null || return 0
+  if touch "$done_dir/later.$PR.$HEAD_SHA.$(date -u +%s)"; then echo "kept for later: given again in three hours at the earliest"; return 0; fi
+  echo "one-file batch: could not be kept for later: retried in ten minutes (file list read through the REST API)"
+  exit 1
+}
 one_file_batch_folders() {
   local dir=${GITHUB_WORKSPACE:-.}/base/.github line="" word out=""
   # (the one publisher writes its commits itself: not through it)
@@ -478,6 +489,7 @@ elif jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i")
     echo "skip: title starts with [site] (kept for the site batch job's landings): never merged from here; its author is told once"
     exit 0
   fi
+  if jq -e '((.title // "") | test("^[\\s\\p{Cc}]*\\[batch\\]"; "i")) and (.changed_files // 1) == 1' pr.json >/dev/null; then one_file_batch_later; fi
   echo "skip: infrastructure proposal or batch, left for a maintainer or the batch job"
   exit 0
 fi
@@ -489,6 +501,14 @@ fi
 # ref is read only when the head cannot prove the answer (two parents, more commits, a parent older than the graph,
 # the file already on main or changed there since, more than one path), or when the switch is off; the API is the
 # fallback after that, as before. The graph of main's commits (no trees) is shared by the slots.
+# Under the switches of the check that a file is on main (tools/landed_tip.sh): off, REST is not asked, and without an
+# answer from Git the row waits.
+own_landing_on() {
+  local ctl=""
+  [[ ${MERGER_EARLY_ON_MAIN:-1} == 1 && ${MERGER_LANDED_TIP:-1} == 1 && ${MERGER_LANDED_ASK:-1} == 1 ]] || return 1
+  read -r ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-landed-tip" || :
+  [[ ${ctl,,} != off* && ${ctl,,} != local* ]]
+}
 # Did this pull request itself land $FPATH? For when Git cannot say; two REST reads. The merge commit GitHub names for it
 # must carry its number and change exactly that file. 0: yes (LANDED set); 1: no, another pull request did; 3: a batch
 # job landed it; 2: unknown (no answer, or its head is on main and GitHub has not marked it merged yet).
@@ -1039,7 +1059,10 @@ one_file_batch_gate() {
   # (a REST list of another head decides nothing: the decision below says so and the review comes back)
   if (( REST_FILES )) && ! jq -e --arg h "?ref=$HEAD_SHA" 'all(.[]; (.contents_url // "") | endswith($h))' files.json >/dev/null; then return 0; fi
   jq -e --arg d "$ONE_FILE_BATCH" 'length == 1 and (.[0] | (.status == "added" or (.status == "modified" and (.filename | startswith("proofs/")))) and
-    (.filename | test("^(" + $d + ")/[A-Za-z0-9_.\u0027-]+\\.lean$")))' files.json >/dev/null || one_file_batch_left "not one new file in $ONE_FILE_BATCH"
+    (.filename | test("^(" + $d + ")/[A-Za-z0-9_.\u0027-]+\\.lean$")))' files.json >/dev/null || {
+    if jq -e 'length == 1 and (.[0].filename | test("^(proofs|reductions)/"))' files.json >/dev/null; then one_file_batch_later; fi
+    one_file_batch_left "not one new file in $ONE_FILE_BATCH"
+  }
   # The list leaves out files main has by now; GitHub's count does not. Read now, with where the branch lives: a branch
   # of this repository is ours, never a submission.
   if ! gh_get "repos/$REPO/pulls/$PR" pr-one.json 'type == "object" and (.state | type == "string") and (.base.ref | type == "string") and
@@ -1056,7 +1079,7 @@ one_file_batch_gate() {
   if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|site)\\]"; "i")' pr.json >/dev/null; then one_file_batch_left "renamed"; fi
   local older orc=0
   older=$(one_file_batch_order 2>/dev/null) || orc=$?
-  if (( orc == 1 )); then one_file_batch_left "${older:-filing order unknown}"; fi
+  if (( orc == 1 )); then one_file_batch_later; one_file_batch_left "${older:-filing order unknown}"; fi
   # (merger_loop.sh note_review_failure knows the words "file list read through the REST API": the row waits ten minutes,
   # .restwait, where a batch row that fails comes back within two)
   if (( orc != 0 )); then echo "one-file batch: ${older:-the filing order could not be read}: retried in ten minutes (file list read through the REST API)"; exit 1; fi
@@ -2141,6 +2164,13 @@ case "$VERDICT" in
           OMA_INTAKE_BLOB="${INTAKE_BLOB:-}" OMA_API_BLOB="${API_BLOB:-}" OMA_INTAKE_FLAG="$PWD/intake-head.flag" \
           OMA_GM_TICKS="$PWD/gm_ticks" TITLE="$(jq -r '(.title // "") | if test("^[\\s\\p{Cc}]*\\[batch\\]"; "i") then "" else . end' pr.json)" bash base/tools/git_merge.sh 2> git_merge.log
       }
+      # Its target, an ancestor or a twin was proved since the lint (tools/git_merge.sh AHEAD_SAID): the lint of a later
+      # review says so to the author, once the main it reads (up to 15 minutes old) has that proof. (The words "file list
+      # read through the REST API" are those of tools/merger_loop.sh note_review_failure: the row waits ten minutes.)
+      ahead_wait() {
+        ! grep -q '^proved meanwhile' git_merge.log 2>/dev/null ||
+          echo "already-proved check before the push: $(grep -m1 '^proved meanwhile' git_merge.log): retried in ten minutes (file list read through the REST API)"
+      }
       rm -f gm_ticks 2>/dev/null || :
       # Merge by git first while tools/merge_by_git is on main (delete that one file to go back to the merge API):
       # tools/git_merge.sh pushes one commit on main that adds exactly the checked file of the pinned head, with the
@@ -2186,6 +2216,7 @@ case "$VERDICT" in
           source "$(dirname "${BASH_SOURCE[0]}")/publisher_offer.sh" && publisher_offer
           exit 75
         fi
+        ahead_wait
         exit 1
       fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
@@ -2275,7 +2306,7 @@ case "$VERDICT" in
       fi
       fi
       if [ "$GMRC" = 3 ] && [[ -e intake-head.flag ]]; then intake_drop; fi
-      if [ "$GMRC" = 3 ]; then exit 1; fi
+      if [ "$GMRC" = 3 ]; then ahead_wait; exit 1; fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
       # A group push that GitHub answered with 503/429 or a transport error can still have landed, and the fallback then
       # finds the file on main and stops for a rule ("already on main", or "not shorter" for a replacement): 4,566 merged
@@ -2310,8 +2341,10 @@ case "$VERDICT" in
         fi
         # Git refused (429) or in doubt: GitHub's REST answers instead. No answer: the row is kept and tried later. A
         # pull request whose own landing went unconfirmed is never told that someone else was first.
+        # (switched off, or the API budget is low: nothing is asked, and it is not known yet)
         if [[ -z $LANDED && $LOOKED == 0 ]]; then
-          OWN_RC=0; own_landing_rest || OWN_RC=$?
+          OWN_RC=2
+          if own_landing_on && [[ ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]]; then OWN_RC=0; own_landing_rest || OWN_RC=$?; fi
           case $OWN_RC in
             0) tick ownrest ;;
             1) ;;

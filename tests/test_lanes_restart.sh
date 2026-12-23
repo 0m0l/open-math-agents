@@ -57,6 +57,8 @@ step push; [[ $RC == 0 && $GOT == "site-0 site-3 site-5 gate " ]] || fail "push:
 step workflow_dispatch; [[ $GOT == "site-0 site-3 site-5 gate " ]] || fail "manual run ($GOT)"
 step schedule; [[ $RC == 0 && $GOT == "site-0! site-3! gate! " ]] || fail "schedule: only the failed ones, marked after_failure=1 ($RC, $GOT)"
 [[ $(paste -sd, "$T/log") == "ask site-0,sleep 60,ask site-3,sleep 60,ask gate" ]] || fail "the starts are a minute apart ($(paste -sd, "$T/log"))"
+step push 7 0; [[ $GOT == "site-0 site-3 site-5 site-6 " ]] || fail "seven lanes ($GOT)"
+step push 99 0; [[ $GOT == "site-0 site-3 site-5 " ]] || fail "over seven is six ($GOT)"
 step push 2 0; [[ $GOT == "site-0 " ]] || fail "two lanes, no gate ($GOT)"
 step push x 0; [[ $GOT == "site-0 " ]] || fail "a bad count is 2 ($GOT)"
 step push 6 4 READ_FAILS=2; [[ $RC == 0 && $GOT == "site-0 site-3 site-5 gate " ]] || fail "the list read at the third try ($RC, $GOT)"
