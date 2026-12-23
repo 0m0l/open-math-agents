@@ -4804,7 +4804,7 @@ private lemma runV_sound_all {L : FirstOrder.Language.{0,0}}
     ∀ n,runV_sound_prop funTbl relTbl fId rId n := by
   intro n
   induction n using Nat.strong_induction_on with
-  | ind n ih =>
+  | h n ih =>
     intro code hlen
     constructor
     · intro d rest hok
@@ -5172,7 +5172,7 @@ lemma checkTerms_scoped_sound {L : FirstOrder.Language.{0,0}}
         nthList tCodes i = termCode fId Fin.val t := by
   intro i
   induction i using Nat.strong_induction_on with
-  | ind i ih =>
+  | h i ih =>
     intro hi d hd
     have hsp := checkTerms_node_spec hchk hi
     rcases hsp with ⟨h0,_,hsc⟩ | ⟨h1,_,hlt,hsc⟩ | ⟨_,_,hd0⟩
@@ -5232,7 +5232,7 @@ lemma checkForms_scoped_sound {L : FirstOrder.Language.{0,0}}
         nthList fCodes i = sentenceCode fId rId φ := by
   intro i
   induction i using Nat.strong_induction_on with
-  | ind i ih =>
+  | h i ih =>
     intro hi d hd
     have hsp := checkForms_node_spec hf hi
     rcases hsp with ⟨h0,_,hsc⟩ | ⟨h1,_,ht1,ht2,hsc⟩ | ⟨h2,_,hlt,hsc⟩ |
@@ -5334,7 +5334,7 @@ lemma checkHasVarR_sound {terms hasVarR : List (List ℕ)}
       (decodeTerm terms t).hasVar (nthNat row 1) = decide (nthNat row 2 = 1) := by
     intro t
     induction t using Nat.strong_induction_on with
-    | ind t ih =>
+    | h t ih =>
       intro row hmem ht
       have hr := list_all_of_eq_true hchk row hmem
       simp only [ht,Bool.and_eq_true,decide_eq_true_eq] at hr
@@ -5389,7 +5389,7 @@ lemma checkTSubstR_sound {funTbl terms tCodes : List (List ℕ)} {tDepths : List
         decodeTerm terms (nthNat row 3) := by
     intro t
     induction t using Nat.strong_induction_on with
-    | ind t ih =>
+    | h t ih =>
       intro row hmem ht
       have hr := list_all_of_eq_true hchk row hmem
       simp only [ht,Bool.and_eq_true,decide_eq_true_eq] at hr
@@ -5441,7 +5441,7 @@ lemma checkIsFreeR_sound {terms forms hasVarR isFreeR : List (List ℕ)}
       (decodeForm terms forms p).isFree (nthNat row 1) = decide (nthNat row 2 = 1) := by
     intro p
     induction p using Nat.strong_induction_on with
-    | ind p ih =>
+    | h p ih =>
       intro row hmem hp
       have hr := list_all_of_eq_true hchk row hmem
       simp only [hp,Bool.and_eq_true,decide_eq_true_eq] at hr
@@ -5537,7 +5537,7 @@ lemma checkFreeForR_sound {terms forms hasVarR isFreeR freeForR : List (List ℕ
       (decodeForm terms forms p).freeFor (nthNat row 1) (decodeTerm terms (nthNat row 2)) = true := by
     intro p
     induction p using Nat.strong_induction_on with
-    | ind p ih =>
+    | h p ih =>
       intro row hmem hp
       have hr := list_all_of_eq_true hchk row hmem
       simp only [hp,Bool.and_eq_true,decide_eq_true_eq] at hr
@@ -5602,7 +5602,7 @@ lemma checkFSubstR_sound {funTbl relTbl terms tCodes forms fCodes : List (List �
         decodeForm terms forms (nthNat row 3) := by
     intro p
     induction p using Nat.strong_induction_on with
-    | ind p ih =>
+    | h p ih =>
       intro row hmem hp
       have hr := list_all_of_eq_true hchk row hmem
       simp only [hp,Bool.and_eq_true,decide_eq_true_eq] at hr
@@ -5686,7 +5686,7 @@ lemma checkTEqR_sound {funTbl terms tCodes : List (List ℕ)} {tDepths : List �
       decodeTerm terms t1 = decodeTerm terms (nthNat row 1) := by
     intro t1
     induction t1 using Nat.strong_induction_on with
-    | ind t1 ih =>
+    | h t1 ih =>
       intro row hmem ht1
       have hr := list_all_of_eq_true hchk row hmem
       simp only [ht1,Bool.and_eq_true,decide_eq_true_eq] at hr
@@ -5734,7 +5734,7 @@ lemma checkFEqR_sound {funTbl relTbl terms tCodes forms fCodes : List (List ℕ)
       decodeForm terms forms p1 = decodeForm terms forms (nthNat row 1) := by
     intro p1
     induction p1 using Nat.strong_induction_on with
-    | ind p1 ih =>
+    | h p1 ih =>
       intro row hmem hp1
       have hr := list_all_of_eq_true hchk row hmem
       simp only [hp1,Bool.and_eq_true,decide_eq_true_eq] at hr
@@ -5854,7 +5854,7 @@ lemma checkProofLines_sound {Γ : Set FForm}
   simp only [Bool.and_eq_true,decide_eq_true_eq] at hpl
   intro i
   induction i using Nat.strong_induction_on with
-  | ind i ih =>
+  | h i ih =>
     intro hi
     have hi' := list_all_of_eq_true hpl.2 i (List.mem_range.mpr hi)
     simp only [Bool.and_eq_true,decide_eq_true_eq] at hi'
@@ -6271,7 +6271,7 @@ lemma decodeTerm_append {terms extra : List (List ℕ)} :
       decodeTerm (terms ++ extra) i = decodeTerm terms i := by
   intro i
   induction i using Nat.strong_induction_on with
-  | ind i ih =>
+  | h i ih =>
     intro hi hlt
     rw [decodeTerm,decodeTerm,nthList_append_left hi]
     by_cases h0 : nthNat (nthList terms i) 0 = 0
@@ -6296,7 +6296,7 @@ lemma decodeForm_append {terms tExtra forms fExtra : List (List ℕ)}
       decodeForm (terms ++ tExtra) (forms ++ fExtra) i = decodeForm terms forms i := by
   intro i
   induction i using Nat.strong_induction_on with
-  | ind i ih =>
+  | h i ih =>
     intro hi
     conv_lhs => rw [decodeForm]
     conv_rhs => rw [decodeForm]
