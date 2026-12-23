@@ -7,6 +7,9 @@ import OMAReductions.R_oeis_a221471_R1
 -- renamed here with the suffix _rootcopy; and its final theorem is renamed (OMA.solution -> oma_root_main_oeis_a221471).
 -- The step tail after it re-runs the root proof's own classification script. All credit for the
 -- proof goes to its authors. Assembled by @poyih (Claude Code, claude-opus-5-5).
+-- Shortened: the root's general enumeration (LucasDifferences_rootcopy) is dropped, and the same-parity
+-- classification is specialised to odd upper indices above 10, where it has no solution at all; the 38 row
+-- certificates of LucasDescent are kept in one list checked by a single kernel decision.
 /-
 SPDX-License-Identifier: Apache-2.0
 Formal statement by Sudharsan Rajendiran (upstream commit 83a2a46e445b0208daca593643b3bd75412f927c).
@@ -450,148 +453,6 @@ private theorem fib_shift_even_odd (m t u : ℕ) (ht : Even t) (hu : Odd u) :
   simpa only [ht.neg_one_pow, hu.neg_one_pow, neg_one_mul] using
     trace_shift (fun n => (Nat.fib n : ℤ)) t (fun n => fib_trace n t) m u
 
-private theorem fib_not_square_odd {n : ℕ} {x : ℕ} (hn : Odd n) (h1 : n ≠ 1)
-    (hx : Nat.fib n = x ^ 2) : False := by
-  have hodd : n % 2 = 1 := Nat.odd_iff.mp hn
-  by_cases hn4 : n % 4 = 1
-  · let s := n / 4
-    have hns : n = 1 + 4 * s := by dsimp [s]; omega
-    obtain ⟨t, u, _, hte, hm, huo, htu⟩ := lucas_shift_decomposition s (by omega)
-    have h := fib_shift_even_odd 1 t u hte huo
-    rw [← htu, ← hns, hx] at h
-    have hcast : ((L t).toNat : ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-    rw [← hcast] at h
-    exact neg_sq_not_sq (lucas_nat_mod_four hm) (a := 1) (by simp) (by simpa using h)
-  let s := (n + 1) / 4
-  have hns : n + 1 = 4 * s := by dsimp [s]; omega
-  obtain ⟨t, u, _, hte, hm, huo, htu⟩ := lucas_shift_decomposition s (by omega)
-  have h0 := fib_shift_even_odd 0 t u hte huo
-  have h1 := fib_shift_even_odd 1 t u hte huo
-  rw [zero_add, ← htu, ← hns] at h0
-  rw [← htu, ← hns, show 1 + (n + 1) = n + 2 by omega] at h1
-  have h := h1.sub h0
-  have hcast : ((L t).toNat : ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-  have hf : (Nat.fib (n + 2) : ℤ) - (Nat.fib (n + 1) : ℤ) = Nat.fib n := by
-    rw [Nat.fib_add_two, Nat.cast_add, add_sub_cancel_right]
-  rw [hf, hx, ← hcast] at h
-  exact neg_sq_not_sq (lucas_nat_mod_four hm) (a := 1) (by simp) (by simpa using h)
-
-private theorem eight_not_square_nat (x : ℕ) : (8 : ℕ) ≠ x ^ 2 := by
-  intro h
-  by_cases h3 : x < 3
-  · interval_cases x <;> norm_num at h
-  have hl : (3 : ℕ) ^ 2 ≤ x ^ 2 := Nat.pow_le_pow_left (by omega) _
-  omega
-
-/-- Cohn's classification of squares in the Fibonacci sequence. -/
-theorem fib_square_iff (n : ℕ) :
-    (∃ x : ℕ, Nat.fib n = x ^ 2) ↔ n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 12 := by
-  constructor
-  · rintro ⟨x, hx⟩
-    rcases Nat.even_or_odd n with hn | hn
-    · obtain ⟨t, ht⟩ := hn
-      have hnt : n = 2 * t := by omega
-      by_cases ht0 : t = 0
-      · exact Or.inl (by omega)
-      let a := (L t).toNat
-      let b := Nat.fib t
-      have hcast : (a : ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-      have ha : 0 < a := by
-        have h := lucas_pos t
-        exact_mod_cast (show (0 : ℤ) < (a : ℤ) by rwa [hcast])
-      have hab : a * b = x ^ 2 := by
-        have h := fib_lucas_double t
-        rw [← hnt, hx, ← hcast] at h
-        exact_mod_cast h.symm
-      have hg0 : 0 < a.gcd b := Nat.gcd_pos_of_pos_left _ ha
-      have hg2 : a.gcd b ≤ 2 := lucas_fib_gcd_le_two t
-      obtain ⟨r, _, hr, _⟩ := square_product_split ha hab
-      by_cases hg1 : a.gcd b = 1
-      · have ht13 := (lucas_square_iff t).mp ⟨r, by
-          have hr' := congrArg (fun z : ℕ => (z : ℤ)) hr
-          simpa [hg1, hcast] using hr'⟩
-        rcases ht13 with ht1 | ht3
-        · exact Or.inr (Or.inr (Or.inl (by omega)))
-        · have hn6 : n = 6 := by omega
-          rw [hn6] at hx
-          exact (eight_not_square_nat x hx).elim
-      have hg : a.gcd b = 2 := by omega
-      have ht06 := (lucas_twice_square_iff t).mp ⟨r, by
-        have hr' := congrArg (fun z : ℕ => (z : ℤ)) hr
-        simpa [hg, hcast] using hr'⟩
-      exact Or.inr (Or.inr (Or.inr (by omega)))
-    by_cases h1 : n = 1
-    · exact Or.inr (Or.inl h1)
-    exact (fib_not_square_odd hn h1 hx).elim
-  · rintro (rfl | rfl | rfl | rfl)
-    · exact ⟨0, by decide⟩
-    · exact ⟨1, by decide⟩
-    · exact ⟨1, by decide⟩
-    · exact ⟨12, by decide⟩
-
-private theorem lucas_five_not_dvd (t : ℕ) : ¬ (5 : ℤ) ∣ L t := by
-  rintro ⟨k, hk⟩
-  have he := fib_lucas_pell t
-  rw [hk] at he
-  have hd : (5 : ℤ) ∣ 4 * (-1 : ℤ)^t := by
-    refine ⟨5*k^2 - (Nat.fib t : ℤ)^2, ?_⟩
-    linear_combination -he
-  rcases Nat.even_or_odd t with ht | ht
-  · rw [ht.neg_one_pow, mul_one] at hd
-    norm_num at hd
-  · rw [ht.neg_one_pow, mul_neg, mul_one, dvd_neg] at hd
-    norm_num at hd
-
-private theorem lucas_gcd_five {t : ℕ} : (5 : ℤ).gcd ((L t).toNat : ℤ) = 1 := by
-  change ((5 : ℕ) : ℤ).gcd ((L t).toNat : ℤ) = 1
-  rw [Int.gcd_natCast_natCast]
-  apply Nat.Coprime.gcd_eq_one
-  apply Nat.prime_five.coprime_iff_not_dvd.mpr
-  intro hd
-  have hcast : ((L t).toNat : ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-  exact lucas_five_not_dvd t (hcast ▸ Int.natCast_dvd_natCast.mpr hd)
-
-private theorem fib_five_sq_odd {n : ℕ} {x : ℕ} (hn : Odd n) (h5 : n ≠ 5)
-    (hx : Nat.fib n = 5 * x ^ 2) : False := by
-  have hodd : n % 2 = 1 := Nat.odd_iff.mp hn
-  have hn1 : n ≠ 1 := by
-    intro he
-    rw [he] at hx
-    have d : 5 ∣ Nat.fib 1 := ⟨x^2, hx⟩
-    norm_num at d
-  have obstruct {t : ℕ} (hm : L t % 4 = 3)
-      (hf : (Nat.fib n : ℤ) ≡ -(Nat.fib 5 : ℤ) [ZMOD L t]) : False := by
-    have h := hf.mul_left 5
-    rw [hx] at h
-    have hcast : ((L t).toNat : ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-    rw [← hcast] at h
-    apply neg_sq_not_sq (lucas_nat_mod_four hm) lucas_gcd_five (x := 5 * (x : ℤ))
-    norm_num [mul_pow, Nat.fib] at h ⊢
-    convert h using 1
-    ring
-  by_cases hn4 : n % 4 = 1
-  · let s := (n - 5) / 4
-    have hns : n = 5 + 4 * s := by dsimp [s]; omega
-    obtain ⟨t, u, _, hte, hm, huo, htu⟩ := lucas_shift_decomposition s (by omega)
-    have h := fib_shift_even_odd 5 t u hte huo
-    rw [← htu, ← hns] at h
-    exact obstruct hm h
-  let s := (n + 5) / 4
-  have hns : n + 5 = 4 * s := by dsimp [s]; omega
-  obtain ⟨t, u, _, hte, hm, huo, htu⟩ := lucas_shift_decomposition s (by omega)
-  have hP := fib_shift_even_odd 0 t u hte huo
-  have hP5 := fib_shift_even_odd 5 t u hte huo
-  rw [zero_add, ← htu, ← hns] at hP
-  rw [← htu, ← hns, show 5 + (n + 5) = n + 10 by omega] at hP5
-  have hnF : (Nat.fib n : ℤ) =
-      (Nat.fib (n + 10) : ℤ) - L 5 * (Nat.fib (n + 5) : ℤ) := by
-    have h := fib_trace n 5
-    norm_num at h
-    linarith
-  have hnMod := hP5.sub (hP.mul_left (L 5))
-  rw [← hnF, show -(Nat.fib 5 : ℤ) - L 5 * -(Nat.fib 0 : ℤ) = -(Nat.fib 5 : ℤ) by simp] at hnMod
-  exact obstruct hm hnMod
-
 private theorem prime_weighted_square_coprime {p a b x : ℕ} (hp : p.Prime)
     (ha : 0 < a) (hc : a.Coprime b) (he : p * (a * b) = x ^ 2) :
     (∃ r s : ℕ, a = p * r ^ 2 ∧ b = s ^ 2) ∨
@@ -655,52 +516,6 @@ theorem prime_weighted_square_split {p a b x : ℕ} (hp : p.Prime)
   · exact Or.inl ⟨r, s, by simpa only [hr] using ha'.symm, by simpa only [hs] using hb'.symm⟩
   · exact Or.inr ⟨r, s, by simpa only [hr] using ha'.symm, by simpa only [hs] using hb'.symm⟩
 
-theorem fib_five_square_iff (n : ℕ) :
-    (∃ x : ℕ, Nat.fib n = 5 * x ^ 2) ↔ n = 0 ∨ n = 5 := by
-  constructor
-  · rintro ⟨x, hx⟩
-    rcases Nat.even_or_odd n with hn | hn
-    · obtain ⟨t, ht⟩ := hn
-      have hnt : n = 2 * t := by omega
-      by_cases ht0 : t = 0
-      · exact Or.inl (by omega)
-      let a := (L t).toNat
-      let b := Nat.fib t
-      have hcast : (a : ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-      have ha : 0 < a := by
-        exact_mod_cast (show (0 : ℤ) < (a : ℤ) by rw [hcast]; exact lucas_pos t)
-      have hab : a * b = 5 * x ^ 2 := by
-        have h := fib_lucas_double t
-        rw [← hnt, hx, ← hcast] at h
-        exact_mod_cast h.symm
-      have hweighted : 5 * (a * b) = (5 * x)^2 := by rw [hab]; ring
-      have hn5 : 5 ∣ Nat.fib n := ⟨x^2, hx⟩
-      rcases prime_weighted_square_split Nat.prime_five ha hweighted with
-        ⟨r, _, hr, _⟩ | ⟨r, _, hr, _⟩
-      · have hd : 5 ∣ a := ⟨a.gcd b * r ^ 2, hr.trans (by ring)⟩
-        exact (lucas_five_not_dvd t (hcast ▸ Int.natCast_dvd_natCast.mpr hd)).elim
-      have hg0 : 0 < a.gcd b := Nat.gcd_pos_of_pos_left _ ha
-      have hg2 : a.gcd b ≤ 2 := lucas_fib_gcd_le_two t
-      have hrt : t = 1 ∨ t = 3 ∨ t = 6 := by
-        by_cases hg1 : a.gcd b = 1
-        · have e := (lucas_square_iff t).mp ⟨r, by
-            have hh := congrArg (fun z : ℕ => (z : ℤ)) hr
-            simpa [hg1, hcast] using hh⟩
-          tauto
-        have hg1 : a.gcd b = 2 := by omega
-        have e := (lucas_twice_square_iff t).mp ⟨r, by
-          have hh := congrArg (fun z : ℕ => (z : ℤ)) hr
-          simpa [hg1, hcast] using hh⟩
-        omega
-      rcases hrt with rfl | rfl | rfl <;> rw [hnt] at hn5 <;>
-        norm_num [Nat.fib] at hn5
-    by_cases h5 : n = 5
-    · exact Or.inr h5
-    exact (fib_five_sq_odd hn h5 hx).elim
-  · rintro (rfl | rfl)
-    · exact ⟨0, by decide⟩
-    · exact ⟨1, by decide⟩
-
 private theorem lucasNat_pos (n : ℕ) : 0 < (L n).toNat := by
   exact_mod_cast (show (0 : ℤ) < ((L n).toNat : ℤ) by
     rw [Int.toNat_of_nonneg (lucas_pos n).le]
@@ -736,278 +551,6 @@ theorem lucas_gcd_odd_even {i j : ℕ} (hi : Odd i) (hj : Even j) :
   exact (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ (lucasNat_pos j)) hg).trans
     (lucas_fib_gcd_le_two j)
 
-private theorem lucas_mod_two (t : ℕ) : L t % 2 = 0 ↔ 3 ∣ t := by
-  have hm := lucas_period_reduce (P := 3) 2 (by decide) (by decide) t
-  change L t % 2 = L (t % 3) % 2 at hm
-  rw [Nat.dvd_iff_mod_eq_zero]
-  have hb : t % 3 < 3 := Nat.mod_lt _ (by decide)
-  interval_cases ht : t % 3 <;> norm_num [L] at hm ⊢ <;> omega
-
-private theorem lucas_even_at_odd_mod8 {t : ℕ} (hodd : Odd t) (hdiv : 3 ∣ t) :
-    L t % 8 = 4 := by
-  have hm := lucas_period_reduce (P := 12) 8 (by decide) (by decide) t
-  change L t % 8 = L (t % 12) % 8 at hm
-  have ho := Nat.odd_iff.mp hodd
-  have ht := Nat.dvd_iff_mod_eq_zero.mp hdiv
-  have hv : t % 12 = 3 ∨ t % 12 = 9 := by omega
-  rcases hv with h | h <;> rw [h] at hm <;> norm_num [L] at hm <;> omega
-
-private theorem lucas_odd_mul_dvd (d r : ℕ) (hr : Odd r) : (L d).toNat ∣ (L (d*r)).toNat := by
-  obtain ⟨k, hk⟩ := hr
-  have h := lucas_shift d d k
-  rw [show d + 2*d*k = d*r by rw [hk]; ring] at h
-  have hz : (-((-1 : ℤ)^d))^k * L d ≡ 0 [ZMOD L d] :=
-    Int.modEq_zero_iff_dvd.mpr (dvd_mul_left _ _)
-  have hdv := Int.modEq_zero_iff_dvd.mp (h.trans hz)
-  rw [← Int.toNat_of_nonneg (lucas_pos d).le, ← Int.toNat_of_nonneg (lucas_pos (d*r)).le] at hdv
-  exact_mod_cast hdv
-
-theorem lucas_gcd_both_odd {i j : ℕ} (hi : Odd i) (hj : Odd j) :
-    (L i).toNat.gcd (L j).toNat = (L (i.gcd j)).toNat := by
-  let d := i.gcd j
-  let D := (L i).toNat.gcd (L j).toNat
-  obtain ⟨ri, hri⟩ : d ∣ i := Nat.gcd_dvd_left _ _
-  obtain ⟨rj, hrj⟩ : d ∣ j := Nat.gcd_dvd_right _ _
-  have hriOdd : Odd ri := (Nat.odd_mul.mp (hri ▸ hi)).2
-  have hrjOdd : Odd rj := (Nat.odd_mul.mp (hrj ▸ hj)).2
-  have hdOdd : Odd d := (Nat.odd_mul.mp (hri ▸ hi)).1
-  have hdiv : (L d).toNat ∣ D := Nat.dvd_gcd
-    (by simpa only [← hri] using lucas_odd_mul_dvd d ri hriOdd)
-    (by simpa only [← hrj] using lucas_odd_mul_dvd d rj hrjOdd)
-  obtain ⟨k, hk⟩ := hdiv
-  have hD : D ∣ Nat.fib (2*d) :=
-    lucas_common_divides_fib (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _)
-  rw [hk, lucasNat_fib_double] at hD
-  have hkf : k ∣ Nat.fib d := Nat.dvd_of_mul_dvd_mul_left (lucasNat_pos d) hD
-  have hkD : k ∣ D := hk ▸ dvd_mul_left _ _
-  have hki : k ∣ (L i).toNat := hkD.trans (Nat.gcd_dvd_left _ _)
-  have hkj : k ∣ (L j).toNat := hkD.trans (Nat.gcd_dvd_right _ _)
-  have hf : k ∣ Nat.fib i := hkf.trans (Nat.fib_dvd _ _ ⟨ri, hri⟩)
-  have hk2 : k ≤ 2 :=
-    (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ (lucasNat_pos i)) (Nat.dvd_gcd hki hf)).trans
-      (lucas_fib_gcd_le_two i)
-  have hDpos : 0 < D := Nat.gcd_pos_of_pos_left _ (lucasNat_pos i)
-  have hk0 : k ≠ 0 := by intro h; rw [h, mul_zero] at hk; omega
-  have hk1 : k = 1 := by
-    by_contra hb
-    have hk2' : k = 2 := by omega
-    rw [hk2'] at hki hkj hk
-    have hd3 : 3 ∣ d := by
-      apply Nat.dvd_gcd
-      · apply (lucas_mod_two _).mp
-        have h : (2 : ℤ) ∣ L i := by
-          rw [← Int.toNat_of_nonneg (lucas_pos i).le]
-          exact_mod_cast hki
-        exact Int.dvd_iff_emod_eq_zero.mp h
-      · apply (lucas_mod_two _).mp
-        have h : (2 : ℤ) ∣ L j := by
-          rw [← Int.toNat_of_nonneg (lucas_pos j).le]
-          exact_mod_cast hkj
-        exact Int.dvd_iff_emod_eq_zero.mp h
-    have hdi : 3 ∣ i := hd3.trans ⟨ri,hri⟩
-    have he := lucas_even_at_odd_mod8 hi hdi
-    have hd8 := lucas_even_at_odd_mod8 hdOdd hd3
-    have h4 : 4 ∣ (L d).toNat := by
-      have hh : (4 : ℤ) ∣ L d := by
-        apply Int.dvd_iff_emod_eq_zero.mpr
-        omega
-      rw [← Int.toNat_of_nonneg (lucas_pos d).le] at hh
-      exact_mod_cast hh
-    have h8 : 8 ∣ D := by
-      obtain ⟨l, hl⟩ := h4
-      exact ⟨l, by rw [hk, hl]; ring⟩
-    have hi8 : 8 ∣ (L i).toNat := h8.trans (Nat.gcd_dvd_left _ _)
-    have hI : (8 : ℤ) ∣ L i := by
-      rw [← Int.toNat_of_nonneg (lucas_pos i).le]
-      exact_mod_cast hi8
-    exact (by omega : ¬ L i % 8 = 0) (Int.dvd_iff_emod_eq_zero.mp hI)
-  simpa only [hk1, mul_one] using hk
-
-private theorem lucas_shift_index_coprime {d t : ℕ}
-    (hd : Odd d) (ht : Even t) (hmod : L t % 4 = 3) : (L t).gcd (L d) = 1 := by
-  let g := (L d).toNat.gcd (L t).toNat
-  have hpos : 0 < g := Nat.gcd_pos_of_pos_left _ (lucasNat_pos d)
-  have hle : g ≤ 2 := lucas_gcd_odd_even hd ht
-  have hgo : g ≠ 2 := by
-    intro he
-    have hg : g ∣ (L t).toNat := Nat.gcd_dvd_right _ _
-    rw [he, Nat.dvd_iff_mod_eq_zero] at hg
-    have ho := Nat.odd_of_mod_four_eq_three (lucas_nat_mod_four hmod)
-    omega
-  have he : g = 1 := by omega
-  rw [← Int.toNat_of_nonneg (lucas_pos t).le, ← Int.toNat_of_nonneg (lucas_pos d).le,
-    Int.gcd_comm, Int.gcd_natCast_natCast]
-  exact he
-
-private theorem lucas_triple_odd {d : ℕ} (hd : Odd d) :
-    L (3*d) = L d * (L d ^ 2 + 3) := by
-  have htrace := lucas_trace d d
-  rw [show d+2*d=3*d by omega, show d+d=2*d by omega,
-    hd.neg_one_pow, neg_one_mul, lucas_double, hd.neg_one_pow] at htrace
-  linear_combination htrace
-
-private theorem lucas_mod16_at_odd_three {d : ℕ} (hd : d % 12 = 3 ∨ d % 12 = 9) :
-    L d % 16 = if d % 12 = 3 then 4 else 12 := by
-  have hm := lucas_period_reduce (P := 24) 16 (by decide) (by decide) d
-  change L d % 16 = L (d % 24) % 16 at hm
-  have hb : d % 24 < 24 := Nat.mod_lt _ (by decide)
-  interval_cases h : d % 24 <;> norm_num [L] at hm <;> split <;> omega
-
-private theorem square_mod16 (z : ℤ) :
-    z^2 % 16 = 0 ∨ z^2 % 16 = 1 ∨ z^2 % 16 = 4 ∨ z^2 % 16 = 9 := by
-  rw [pow_two, Int.mul_emod]
-  have h0 := Int.emod_nonneg z (by decide : (16 : ℤ) ≠ 0)
-  have h16 := Int.emod_lt_of_pos z (by decide : (0 : ℤ) < 16)
-  interval_cases (z % 16) <;> decide
-
-private theorem lucas_even_base_ratio_not_three {d r : ℕ} {x : ℤ}
-    (hd : Odd d) (he : L d % 2 = 0) (hr : r % 4 = 3)
-    (hx : L (d*r) = L d*x^2) : False := by
-  have ht := Nat.dvd_iff_mod_eq_zero.mp ((lucas_mod_two d).mp he)
-  have ho := Nat.odd_iff.mp hd
-  have hc : d % 12 = 3 ∨ d % 12 = 9 := by omega
-  have hrc : r % 12 = 3 ∨ r % 12 = 7 ∨ r % 12 = 11 := by omega
-  have hd3 : d % 12 = 3 → d*r % 12 = 9 := by
-    intro h
-    rw [Nat.mul_mod, h]
-    rcases hrc with h | h | h <;> rw [h]
-  have hd9 : d % 12 = 9 → d*r % 12 = 3 := by
-    intro h
-    rw [Nat.mul_mod, h]
-    rcases hrc with h | h | h <;> rw [h]
-  have hm := congrArg (fun z : ℤ => z % 16) hx
-  change L (d*r) % 16 = (L d*x^2) % 16 at hm
-  rw [Int.mul_emod] at hm
-  rcases hc with h3 | h9
-  · have hc3 := lucas_mod16_at_odd_three (Or.inl h3)
-    have hc9 := lucas_mod16_at_odd_three (Or.inr (hd3 h3))
-    rw [if_pos h3] at hc3
-    rw [if_neg (by omega)] at hc9
-    rw [hc3, hc9] at hm
-    rcases square_mod16 x with h | h | h | h <;> rw [h] at hm <;> norm_num at hm
-  · have hc9 := lucas_mod16_at_odd_three (Or.inr h9)
-    have hc3 := lucas_mod16_at_odd_three (Or.inl (hd9 h9))
-    rw [if_neg (by omega)] at hc9
-    rw [if_pos (hd9 h9)] at hc3
-    rw [hc9, hc3] at hm
-    rcases square_mod16 x with h | h | h | h <;> rw [h] at hm <;> norm_num at hm
-
-private theorem shift_decompose_powtwo (s : ℕ) (hs : 0 < s) :
-    ∃ k u : ℕ, Odd u ∧ 4*s = 2*2^(k+1)*u := by
-  induction s using Nat.strong_induction_on with
-  | h s ih =>
-    by_cases hodd : Odd s
-    · exact ⟨0, s, hodd, by ring⟩
-    have hs2 : s = 2*(s/2) := by rw [Nat.odd_iff] at hodd; omega
-    obtain ⟨k, u, hu, h⟩ := ih (s/2) (by omega) (by omega)
-    refine ⟨k+1, u, hu, ?_⟩
-    calc
-      4*s = 2*(4*(s/2)) := by omega
-      _ = 2*(2*2^(k+1)*u) := congrArg (2*·) h
-      _ = _ := by rw [pow_succ]; ring
-
-private theorem odd_square_plus_three {P : ℤ} (hP : P % 2 = 1) :
-    ∃ B : ℕ, Odd B ∧ P^2 + 3 = 4 * (B : ℤ) := by
-  have h8 : (P^2 + 3) % 8 = 4 := by
-    rw [Int.add_emod, pow_two, Int.mul_emod]
-    have h0 := Int.emod_nonneg P (by decide : (8 : ℤ) ≠ 0)
-    have hlt := Int.emod_lt_of_pos P (by decide : (0 : ℤ) < 8)
-    interval_cases h : P % 8 <;> norm_num <;> omega
-  let B := ((P^2+3)/4).toNat
-  have hBcast : (B : ℤ) = (P^2+3)/4 := Int.toNat_of_nonneg (by positivity)
-  have hP4 : P^2+3 = 4*(B:ℤ) := by rw [hBcast]; omega
-  have hBo : B % 2 = 1 := by
-    have he : (B : ℤ) % 2 = 1 := by rw [hBcast]; omega
-    exact_mod_cast (show ((B%2 : ℕ) : ℤ) = 1 by rw [Int.natCast_mod]; exact he)
-  exact ⟨B, Nat.odd_iff.mpr hBo, hP4⟩
-
-private theorem lucas_scaled_powtwo_mod {d B : ℕ} (hd : Odd d) (hP : L d % 2 = 1)
-    (hB : L d ^ 2 + 3 = 4 * (B : ℤ)) (k : ℕ) :
-    L (d*2^(k+1)) % 4 = 3 ∧ L (d*2^(k+1)) ≡ -1 [ZMOD (B : ℤ)] := by
-  induction k with
-  | zero =>
-    have hd2 : L (d*2^(0+1)) = L d ^ 2 + 2 := by
-      rw [show d*2^(0+1) = 2*d by ring, lucas_double, hd.neg_one_pow]
-      ring
-    rw [hd2]
-    constructor
-    · have hsq := square_modfour (L d)
-      have he : L d ^ 2 % 2 = 1 := by rw [pow_two, Int.mul_emod, hP]; decide
-      omega
-    · apply Int.modEq_iff_dvd.mpr
-      refine ⟨-4, ?_⟩
-      linear_combination -hB
-  | succ k ih =>
-    let t := d*2^(k+1)
-    have he : Even t := by
-      have hh : t = (d*2^k)+(d*2^k) := by dsimp [t]; rw [pow_succ]; ring
-      exact ⟨d*2^k, hh⟩
-    rw [show d*2^(k+1+1) = 2*t by dsimp [t]; rw [pow_succ]; ring]
-    refine ⟨lucas_double_modfour he ih.1, ?_⟩
-    rw [lucas_double, he.neg_one_pow, mul_one]
-    have hh := (ih.2.pow 2).sub (Int.ModEq.refl (n := (B:ℤ)) 2)
-    norm_num at hh
-    exact hh
-
-private theorem lucas_jacobi_four_factor {d t B : ℕ}
-    (hB : Odd B) (hB4 : L d^2 + 3 = 4 * (B : ℤ))
-    (hM4 : L t % 4 = 3) (hMneg : L t ≡ -1 [ZMOD (B : ℤ)]) :
-    jacobiSym (L d ^ 2 + 3) (L t).toNat = 1 := by
-  let M := (L t).toNat
-  have hMcast : (M : ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-  have hMc : M % 4 = 3 := lucas_nat_mod_four hM4
-  have hMo : Odd M := Nat.odd_iff.mpr (Nat.odd_of_mod_four_eq_three hMc)
-  have hMB : jacobiSym (M : ℤ) B = jacobiSym (-1) B := by
-    rw [hMcast]
-    exact jacobiSym.mod_left' hMneg
-  have hJ : jacobiSym (B : ℤ) M = 1 := by
-    have ho := Nat.odd_iff.mp hB
-    by_cases h1 : B % 4 = 1
-    · rw [jacobiSym.quadratic_reciprocity_one_mod_four h1 hMo, hMB,
-        jacobiSym.at_neg_one hB, ZMod.χ₄_nat_one_mod_four h1]
-    have h3 : B % 4 = 3 := by omega
-    rw [jacobiSym.quadratic_reciprocity_three_mod_four h3 hMc, hMB,
-      jacobiSym.at_neg_one hB, ZMod.χ₄_nat_three_mod_four h3, neg_neg]
-  have h4 : jacobiSym 4 M = 1 := by
-    have h := jacobiSym.sq_one' (gcd_lucas_two hM4)
-    norm_num at h
-    exact h
-  rw [hB4, jacobiSym.mul_left]
-  change jacobiSym 4 M * jacobiSym (B : ℤ) M = 1
-  rw [h4, hJ, mul_one]
-
-private theorem lucas_three_shift_obstruction {d r : ℕ} {x : ℤ}
-    (hd : Odd d) (hr : r % 4 = 3) (hr3 : 3 < r)
-    (hP : L d % 2 = 1) (hx : L (d*r) = L d*x^2) : False := by
-  obtain ⟨B, hBo, hB⟩ := odd_square_plus_three hP
-  let s := (r-3)/4
-  have hrs : r = 3+4*s := by dsimp [s]; omega
-  obtain ⟨k, u, hu, hku⟩ := shift_decompose_powtwo s (by omega)
-  let t := d*2^(k+1)
-  have htEven : Even t := by
-    have hh : t = d*2^k + d*2^k := by dsimp [t]; rw [pow_succ]; ring
-    exact ⟨d*2^k, hh⟩
-  have ht := lucas_scaled_powtwo_mod hd hP hB k
-  change L t % 4 = 3 ∧ L t ≡ -1 [ZMOD (B : ℤ)] at ht
-  have hmod := lucas_shift_even_odd (3*d) t u htEven hu
-  have he : d*r = 3*d + 2*t*u := by
-    rw [hrs, hku]
-    dsimp [t]
-    ring
-  rw [← he, hx, lucas_triple_odd hd, neg_mul_eq_mul_neg] at hmod
-  have hc := Int.ModEq.cancel_left_div_gcd (lucas_pos t) hmod
-  rw [lucas_shift_index_coprime hd htEven ht.1, Int.natCast_one, Int.ediv_one] at hc
-  let M := (L t).toNat
-  have hMcast : (M : ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-  rw [← hMcast] at hc
-  have hJ := jacobiSym.mod_left' hc
-  have hM4 := lucas_nat_mod_four ht.1
-  have hMo : Odd M := Nat.odd_iff.mpr (Nat.odd_of_mod_four_eq_three hM4)
-  have hJL := lucas_jacobi_four_factor hBo hB ht.1 ht.2
-  rw [jacobiSym.pow_left, ← neg_one_mul, jacobiSym.mul_left,
-    jacobiSym.at_neg_one hMo, ZMod.χ₄_nat_three_mod_four hM4, hJL, mul_one] at hJ
-  nlinarith [sq_nonneg (jacobiSym x M)]
-
 private theorem lucas_ge_three {d : ℕ} (hd : 2 ≤ d) : 3 ≤ L d := by
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hd
   rw [hk, add_comm 2 k]
@@ -1019,135 +562,34 @@ private theorem lucas_ge_three {d : ℕ} (hd : 2 ≤ d) : 3 ≤ L d := by
     have hpos := lucas_pos (k+1)
     omega
 
-/-- A square quotient of two Lucas numbers with odd index and odd index quotient. -/
-theorem lucas_odd_square_ratio {d r : ℕ} (hd : Odd d) (hr : Odd r) {x : ℤ}
-    (hx : L (d*r) = L d * x^2) : r = 1 ∨ (d = 1 ∧ r = 3) := by
-  by_cases hr1 : r = 1
-  · exact Or.inl hr1
-  have hrOdd := Nat.odd_iff.mp hr
-  by_cases hr4 : r % 4 = 1
-  · let s := r/4
-    have hrs : r = 1 + 4*s := by dsimp [s]; omega
-    obtain ⟨k, u, hu, hku⟩ := shift_decompose_powtwo s (by omega)
-    let t := 2^(k+1)
-    have htEven : Even t := by
-      have h : t = 2^k+2^k := by dsimp [t]; rw [pow_succ]; ring
-      exact ⟨2^k, h⟩
-    have ht4 : L t % 4 = 3 := by
-      have hh := (lucas_scaled_powtwo_mod (d := 1) (B := 1)
-        (by decide) (by decide) (by decide) k).1
-      simpa only [one_mul] using hh
-    let u' := d*u
-    have hOdd : Odd u' := hd.mul hu
-    have he : d*r = d+2*t*u' := by
-      rw [hrs,hku]
-      dsimp [t,u']
-      ring
-    have h := lucas_shift_even_odd d t u' htEven hOdd
-    rw [← he, hx, show -L d = L d * (-1) by ring] at h
-    have hcancel := Int.ModEq.cancel_left_div_gcd (lucas_pos t) h
-    rw [lucas_shift_index_coprime hd htEven ht4, Int.natCast_one, Int.ediv_one] at hcancel
-    have hcast : ((L t).toNat : ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-    rw [← hcast] at hcancel
-    exact (neg_sq_not_sq (lucas_nat_mod_four ht4) (a := 1) (by simp)
-      (by simpa using hcancel)).elim
-  have hr3 : r % 4 = 3 := by omega
-  by_cases hr3' : r = 3
-  · subst r
-    rw [show d*3 = 3*d by ring, lucas_triple_odd hd] at hx
-    have hpos := lucas_pos d
-    have hs : L d^2+3 = x^2 := mul_left_cancel₀ hpos.ne' hx
-    have hd1 : d = 1 := by
-      by_contra hn
-      have hd2 : 2 ≤ d := by have := Nat.odd_iff.mp hd; omega
-      have h3 := lucas_ge_three hd2
-      have hxabs : x.natAbs ^ 2 = (L d).toNat ^ 2 + 3 := by
-        have hcast := Int.toNat_of_nonneg hpos.le
-        exact_mod_cast (show ((x.natAbs:ℤ)^2) = ((L d).toNat:ℤ)^2 + 3 by
-          rw [hcast, Int.natCast_natAbs, sq_abs]
-          exact hs.symm)
-      have hl : 3 ≤ (L d).toNat := by
-        exact_mod_cast (show (3:ℤ) ≤ ((L d).toNat:ℤ) by rwa [Int.toNat_of_nonneg hpos.le])
-      by_cases hle : x.natAbs ≤ (L d).toNat
-      · have ht := Nat.pow_le_pow_left hle 2
-        omega
-      · have ht := Nat.pow_le_pow_left (show (L d).toNat+1 ≤ x.natAbs by omega) 2
-        nlinarith
-    exact Or.inr ⟨hd1,rfl⟩
-  by_cases hP : L d % 2 = 1
-  · exact (lucas_three_shift_obstruction hd hr3 (by omega) hP hx).elim
-  exact (lucas_even_base_ratio_not_three hd (by omega) hr3 hx).elim
-
-private theorem lucasNat_to_int_square {i d w : ℕ}
-    (h : (L i).toNat = (L d).toNat * w^2) : L i = L d * (w : ℤ)^2 := by
-  have hh := congrArg (fun x : ℕ => (x : ℤ)) h
-  push_cast at hh
-  rwa [Int.toNat_of_nonneg (lucas_pos i).le, Int.toNat_of_nonneg (lucas_pos d).le] at hh
-
-/-- All square Lucas differences with an odd half-gap. -/
-theorem lucas_difference_odd_half_gap_square_iff (m t : ℕ) (ht : Odd t) :
-    (∃ x : ℤ, L (m+2*t) - L m = x^2) ↔ m = 0 ∨ (m = 2 ∧ t = 1) := by
-  constructor
-  · rintro ⟨x, hx⟩
-    rw [lucas_difference_odd_half_gap m t ht] at hx
-    let a := (L t).toNat
-    let b := (L (m+t)).toNat
-    have hprod : a*b = x.natAbs^2 := by
-      have hA : (a:ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
-      have hB : (b:ℤ) = L (m+t) := Int.toNat_of_nonneg (lucas_pos (m+t)).le
-      exact_mod_cast (show (a:ℤ)*(b:ℤ) = (x.natAbs:ℤ)^2 by
-        rw [hA, hB, Int.natCast_natAbs, sq_abs]
-        exact hx)
-    obtain ⟨y,z,hy,hz⟩ := square_product_split (lucasNat_pos t) hprod
-    rcases Nat.even_or_odd (m+t) with he | ho
-    · have h2 : a.gcd b ≤ 2 := lucas_gcd_odd_even ht he
-      have hpos : 0 < a.gcd b := Nat.gcd_pos_of_pos_left _ (lucasNat_pos t)
-      by_cases hg1 : a.gcd b = 1
-      · rw [hg1, one_mul] at hz
-        have hz' := (lucas_square_iff (m+t)).mp ⟨z, by
-          have hh := congrArg (fun v : ℕ => (v : ℤ)) hz
-          simpa [b, Int.toNat_of_nonneg (lucas_pos (m+t)).le] using hh⟩
-        have hmod := Nat.even_iff.mp he
-        omega
-      have hg2 : a.gcd b = 2 := by omega
-      rw [hg2] at hy
-      have hy' := (lucas_twice_square_iff t).mp ⟨y, by
-        have hh := congrArg (fun v : ℕ => (v : ℤ)) hy
-        simpa [a, Int.toNat_of_nonneg (lucas_pos t).le] using hh⟩
-      have hmod := Nat.odd_iff.mp ht
-      omega
-    let d := t.gcd (m+t)
-    have hg : a.gcd b = (L d).toNat := lucas_gcd_both_odd ht ho
-    rw [hg] at hy hz
-    obtain ⟨r, hr⟩ : d ∣ t := Nat.gcd_dvd_left _ _
-    obtain ⟨s, hs⟩ : d ∣ m+t := Nat.gcd_dvd_right _ _
-    have hodd1 := Nat.odd_mul.mp (hr ▸ ht)
-    have hodd2 := Nat.odd_mul.mp (hs ▸ ho)
-    have hy' : L (d*r) = L d * (y:ℤ)^2 := by
-      rw [← hr]
-      exact lucasNat_to_int_square hy
-    have hz' : L (d*s) = L d * (z:ℤ)^2 := by
-      rw [← hs]
-      exact lucasNat_to_int_square hz
-    rcases lucas_odd_square_ratio hodd1.1 hodd1.2 hy' with h1 | ⟨hd1,h3⟩ <;>
-      rcases lucas_odd_square_ratio hodd2.1 hodd2.2 hz' with h2 | ⟨hd2,h4⟩
-    · rw [h1, mul_one] at hr
-      rw [h2, mul_one] at hs
-      exact Or.inl (by omega)
-    · rw [h1, mul_one, hd2] at hr
-      rw [h4, hd2] at hs
-      exact Or.inr ⟨by omega, hr⟩
-    · rw [h3, hd1] at hr
-      rw [h2, mul_one, hd1] at hs
-      omega
-    · rw [h3, hd1] at hr
-      rw [h4, hd1] at hs
-      exact Or.inl (by omega)
-  · rintro (rfl | ⟨rfl,rfl⟩)
-    · refine ⟨L t, ?_⟩
-      rw [zero_add, lucas_double, ht.neg_one_pow]
-      norm_num [L]
-    · exact ⟨2, by decide⟩
+/-- No square Lucas difference has an odd half-gap and an even middle index. -/
+theorem lucas_difference_odd_half_gap_square {m t : ℕ} (ht : Odd t) (he : (m+t)%2=0) {x : ℤ}
+    (hx : L (m+2*t) - L m = x^2) : False := by
+  rw [lucas_difference_odd_half_gap m t ht] at hx
+  let a := (L t).toNat
+  let b := (L (m+t)).toNat
+  have hprod : a*b = x.natAbs^2 := by
+    have hA : (a:ℤ) = L t := Int.toNat_of_nonneg (lucas_pos t).le
+    have hB : (b:ℤ) = L (m+t) := Int.toNat_of_nonneg (lucas_pos (m+t)).le
+    exact_mod_cast (show (a:ℤ)*(b:ℤ) = (x.natAbs:ℤ)^2 by
+      rw [hA, hB, Int.natCast_natAbs, sq_abs]
+      exact hx)
+  obtain ⟨y,z,hy,hz⟩ := square_product_split (lucasNat_pos t) hprod
+  have h2 : a.gcd b ≤ 2 := lucas_gcd_odd_even ht (Nat.even_iff.mpr he)
+  have hpos : 0 < a.gcd b := Nat.gcd_pos_of_pos_left _ (lucasNat_pos t)
+  by_cases hg1 : a.gcd b = 1
+  · rw [hg1, one_mul] at hz
+    have hz' := (lucas_square_iff (m+t)).mp ⟨z, by
+      have hh := congrArg (fun v : ℕ => (v : ℤ)) hz
+      simpa [b, Int.toNat_of_nonneg (lucas_pos (m+t)).le] using hh⟩
+    omega
+  have hg2 : a.gcd b = 2 := by omega
+  rw [hg2] at hy
+  have hy' := (lucas_twice_square_iff t).mp ⟨y, by
+    have hh := congrArg (fun v : ℕ => (v : ℤ)) hy
+    simpa [a, Int.toNat_of_nonneg (lucas_pos t).le] using hh⟩
+  have hmod := Nat.odd_iff.mp ht
+  omega
 
 private theorem lucas_fib_shift_six (n : ℕ) :
     L (n+6) = 9*L n+20*(Nat.fib n:ℤ) ∧
@@ -1503,8 +945,7 @@ theorem fib_weighted_five_ratio {n d x : ℕ} (hn : 0<n) (hd : 0<d) (hdn : d∣n
   exact ⟨by omega,Nat.dvd_one.mp (hk1 ▸ hdd)⟩
 
 private theorem fib_five_product_even {t r : ℕ} (ht : Even t) (ht0 : 0<t)
-    (htr : t≤r) {x : ℕ} (hx : 5 * (Nat.fib t*Nat.fib r) = x^2) :
-    t=2 ∧ r=5 := by
+    (htr : t≤r) {x : ℕ} (hx : 5 * (Nat.fib t*Nat.fib r) = x^2) : r=5 := by
   let d := t.gcd r
   have hd : 0<d := Nat.gcd_pos_of_pos_left _ ht0
   have hr0 : 0<r := ht0.trans_le htr
@@ -1518,405 +959,35 @@ private theorem fib_five_product_even {t r : ℕ} (ht : Even t) (ht0 : 0<t)
     have h5 := (fib_weighted_five_ratio ht0 hd htd he).1
     have hmod := Nat.even_iff.mp ht
     omega
-  rw [← Nat.fib_gcd] at hy hz
-  change Nat.fib t = Nat.fib d*y^2 at hy
+  rw [← Nat.fib_gcd] at hz
   change Nat.fib r = Nat.fib d*(5*z^2) at hz
   have he : Nat.fib r = 5*(Nat.fib d*z^2) := hz.trans (by ring)
-  obtain ⟨hr5,hd1⟩ := fib_weighted_five_ratio hr0 hd hrd he
-  rw [hd1,Nat.fib_one,one_mul] at hy
-  have hclass := (fib_square_iff t).mp ⟨y,hy⟩
-  have hmod := Nat.even_iff.mp ht
-  exact ⟨by omega,hr5⟩
+  exact (fib_weighted_five_ratio hr0 hd hrd he).1
 
-/-- All square Lucas differences with a nonzero even half-gap. -/
-theorem lucas_difference_even_half_gap_square_iff (m t : ℕ)
-    (ht : Even t) (ht0 : 0<t) :
-    (∃ x : ℤ, L (m+2*t)-L m=x^2) ↔ m=3 ∧ t=2 := by
-  constructor
-  · rintro ⟨x,hx⟩
-    rw [lucas_difference_even_half_gap m t ht] at hx
-    have hNat : 5*(Nat.fib t*Nat.fib (m+t))=x.natAbs^2 := by
-      exact_mod_cast (show 5*((Nat.fib t:ℤ)*(Nat.fib (m+t):ℤ))=(x.natAbs:ℤ)^2 by
-        rw [Int.natCast_natAbs,sq_abs,← mul_assoc]
-        exact hx)
-    obtain ⟨ht2,hr5⟩ := fib_five_product_even ht ht0 (by omega) hNat
-    exact ⟨by omega,ht2⟩
-  · rintro ⟨rfl,rfl⟩
-    exact ⟨5,by decide⟩
+/-- A square Lucas difference with a nonzero even half-gap has m+t=5. -/
+theorem lucas_difference_even_half_gap_square {m t : ℕ} (ht : Even t) (ht0 : 0<t) {x : ℤ}
+    (hx : L (m+2*t)-L m=x^2) : m+t=5 := by
+  rw [lucas_difference_even_half_gap m t ht] at hx
+  have hNat : 5*(Nat.fib t*Nat.fib (m+t))=x.natAbs^2 := by
+    exact_mod_cast (show 5*((Nat.fib t:ℤ)*(Nat.fib (m+t):ℤ))=(x.natAbs:ℤ)^2 by
+      rw [Int.natCast_natAbs,sq_abs,← mul_assoc]
+      exact hx)
+  exact fib_five_product_even ht ht0 (by omega) hNat
 
-/-- Şiar–Keskin's same-parity classification for nonnegative roots and distinct indices. -/
+/-- Şiar–Keskin's same-parity classification leaves no solution with an odd upper index above 10. -/
 theorem lucas_difference_same_parity {i j m : ℕ} (hji : j < i) (hpar : i % 2 = j % 2)
-    (hm : (m:ℤ)^2=L i-L j) :
-    (i=4 ∧ j=2 ∧ m=2) ∨ (i=7 ∧ j=3 ∧ m=5) ∨
-      ∃ t : ℕ, Odd t ∧ i=2*t ∧ j=0 ∧ (m:ℤ)=L t := by
+    (hodd : i % 2 = 1) (h10 : 10 < i) (hm : (m:ℤ)^2=L i-L j) : False := by
   let t := (i-j)/2
   have hi : i=j+2*t := by dsimp [t]; omega
   have ht0 : 0<t := by omega
   have he : L (j+2*t)-L j=(m:ℤ)^2 := hi ▸ hm.symm
   rcases Nat.even_or_odd t with ht | ht
-  · obtain ⟨hj,ht2⟩ := (lucas_difference_even_half_gap_square_iff j t ht ht0).mp ⟨_,he⟩
-    have hi7 : i=7 := by omega
-    rw [hi7,hj,show L 7-L 3=(5:ℤ)^2 by decide] at hm
-    have h := (sq_eq_sq₀ (by positivity) (by decide : (0:ℤ)≤5)).mp hm
-    exact Or.inr (Or.inl ⟨hi7,hj,by exact_mod_cast h⟩)
-  rcases (lucas_difference_odd_half_gap_square_iff j t ht).mp ⟨_,he⟩ with hj | ⟨hj,ht1⟩
-  · have hi2 : i=2*t := by omega
-    rw [hi2,hj,lucas_double,ht.neg_one_pow] at hm
-    have hsq : (m:ℤ)^2=L t^2 := by norm_num [L] at hm ⊢; exact hm
-    exact Or.inr (Or.inr ⟨t,ht,hi2,hj,(sq_eq_sq₀ (by positivity) (lucas_pos t).le).mp hsq⟩)
-  · have hi4 : i=4 := by omega
-    rw [hi4,hj,show L 4-L 2=(2:ℤ)^2 by decide] at hm
-    have h := (sq_eq_sq₀ (by positivity) (by decide : (0:ℤ)≤2)).mp hm
-    exact Or.inl ⟨hi4,hj,by exact_mod_cast h⟩
-
-/-- The gap-one square differences have upper index 3 or 5. -/
-theorem lucas_difference_gap_one {j m : ℕ} (hm : (m:ℤ)^2=L (j+1)-L j) :
-    (j=2 ∧ m=1) ∨ (j=4 ∧ m=2) := by
-  rcases j with _ | j
-  · norm_num [L] at hm
-    nlinarith
-  have h : (m:ℤ)^2=L j := by
-    change (m:ℤ)^2=L (j+2)-L (j+1) at hm
-    rw [L,add_sub_cancel_left] at hm
-    exact hm
-  rcases (lucas_square_iff j).mp ⟨_,h.symm⟩ with rfl | rfl
-  · left
-    refine ⟨rfl,?_⟩
-    have h1 : (m:ℤ)^2=(1:ℤ)^2 := h.trans (by decide)
-    exact_mod_cast (sq_eq_sq₀ (by positivity) (by decide : (0:ℤ)≤1)).mp h1
-  · right
-    refine ⟨rfl,?_⟩
-    have h2 : (m:ℤ)^2=(2:ℤ)^2 := h.trans (by decide)
-    exact_mod_cast (sq_eq_sq₀ (by positivity) (by decide : (0:ℤ)≤2)).mp h2
-
-/-- The gap-three square difference is L 8 - L 5. -/
-theorem lucas_difference_gap_three {j m : ℕ} (hm : (m:ℤ)^2=L (j+3)-L j) :
-    j=5 ∧ m=6 := by
-  have h : (m:ℤ)^2=2*L (j+1) := by
-    rw [show j+3=(j+1)+2 by omega,L,L] at hm
-    linarith
-  have hd : (2:ℕ) ∣ m := by
-    apply Nat.prime_two.dvd_of_dvd_pow
-    have hz : (2:ℤ) ∣ (m:ℤ)^2 := ⟨L (j+1),h⟩
-    exact_mod_cast hz
-  obtain ⟨k,hk⟩ := hd
-  rw [hk,Nat.cast_mul] at h
-  have hkL : L (j+1)=2*(k:ℤ)^2 := by push_cast at h; nlinarith
-  have hj := (lucas_twice_square_iff (j+1)).mp ⟨k,hkL⟩
-  have hje : j=5 := by omega
-  rw [hje,show L (5+1)=(18:ℤ) by decide] at hkL
-  have hsq : (k:ℤ)^2=(3:ℤ)^2 := by linarith
-  have hk3 : k=3 := by
-    exact_mod_cast (sq_eq_sq₀ (by positivity) (by decide : (0:ℤ)≤3)).mp hsq
-  exact ⟨hje,by omega⟩
+  · have := lucas_difference_even_half_gap_square ht ht0 he
+    omega
+  have := Nat.odd_iff.mp ht
+  exact lucas_difference_odd_half_gap_square ht (by omega) he
 
 end OMA.A221471
-
-namespace LucasDifferences_rootcopy
-open OMA.S_oeis_a221471
-open scoped goldenRatio
-
-theorem closed (n : ℕ) : (L n : ℝ) = φ^n + ψ^n :=
-  OMA.A221471.lucas_binet n
-
-theorem product_identity (r d : ℕ) :
-    L (r+2*d) = L (r+d)*L d - (-1:ℤ)^d*L r := by
-  have h := OMA.A221471.lucas_trace r d
-  linear_combination h
-
-theorem twice (k : ℕ) : L (2*k) = L k ^ 2 - 2 * (-1:ℤ)^k :=
-  OMA.A221471.lucas_double k
-
-theorem positive (n : ℕ) : 0 < L n :=
-  OMA.A221471.lucas_pos n
-
-theorem increasing : StrictMono (fun n => L (n+1)) := by
-  apply strictMono_nat_of_lt_succ
-  intro n
-  change L (n+1) < L (n+2)
-  rw [L]; have := positive n; omega
-
-theorem monotone {i j : ℕ} (hi : 1 ≤ i) (hij : i≤j) : L i ≤ L j := by
-  obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : i≠0)
-  obtain ⟨b,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j≠0)
-  exact increasing.monotone (by omega : a≤b)
-
-theorem twice_le (r : ℕ) (hr : 2≤r) : 2*L r ≤ L (r+2) := by
-  have h := monotone (i:=r) (j:=r+1) (by omega) (by omega)
-  rw [L]; omega
-
-theorem three_halves (r : ℕ) (hr : 3≤r) : 3*L r ≤ 2*L (r+1) := by
-  obtain ⟨t,rfl⟩ : ∃ t, r=t+2 := ⟨r-2,by omega⟩
-  have h := monotone (i:=t) (j:=t+1) (by omega) (by omega)
-  change 3*L (t+2) ≤ 2*L ((t+1)+2)
-  change 3*(L (t+1)+L t) ≤ 2*((L (t+1)+L t)+L (t+1))
-  omega
-
-theorem sign_cases (k : ℕ) : (-1:ℤ)^k=1 ∨ (-1:ℤ)^k= -1 := by
-  rcases Nat.even_or_odd k with h|h
-  · exact Or.inl h.neg_one_pow
-  · exact Or.inr h.neg_one_pow
-
-end LucasDifferences_rootcopy
-
-namespace LucasDifferences_rootcopy
-open OMA.S_oeis_a221471
-
-theorem square_gap {x b : ℤ} (hx : 0≤x) (hb : 1≤b)
-    (lo : -(2*b-1)<x^2-b^2) (hi : x^2-b^2<2*b-1) : x=b := by
-  rcases lt_trichotomy x b with h|h|h
-  · have g : x^2 ≤ (b-1)^2 := sq_le_sq' (by omega) (by omega)
-    nlinarith
-  · exact h
-  · have g : (b+1)^2 ≤ x^2 := sq_le_sq' (by omega) (by omega)
-    nlinarith
-
-theorem small_index {k j m : ℕ} (hk : 6≤k) (hj : j≤k)
-    (hs : (m:ℤ)^2=L (2*k)-L j) : (m:ℤ)=L k ∧ j=0 := by
-  have base := monotone (i:=6) (j:=k) (by decide) hk
-  have minA : 18≤L k := by simpa only [show L 6=18 by decide] using base
-  have hjk : L j ≤ L k := by
-    by_cases h : j=0
-    · subst j; change 2≤L k; omega
-    · exact monotone (by omega) hj
-  have p := positive j
-  rw [twice] at hs
-  have near : (m:ℤ)=L k := by
-    apply square_gap (by positivity) (by omega)
-    all_goals rcases sign_cases k with h|h <;> rw [h] at hs <;> linarith
-  refine ⟨near,?_⟩
-  rw [near] at hs
-  have val : L j=2 := by rcases sign_cases k with h|h <;> rw [h] at hs <;> linarith
-  by_contra h
-  have hj2 : 2≤j := by
-    by_contra! hj1
-    have hjone : j=1 := by omega
-    subst j; contradiction
-  have lim := monotone (i:=2) (j:=j) (by decide) hj2
-  change 3≤L j at lim
-  omega
-
-/-- The error in the Lucas product identity is too large for equality and
-too small to reach either adjacent square. All comparisons are integral. -/
-theorem no_offset_square {a d e m s t : ℤ} (hm : 0 ≤ m) (hd : 0<d)
-    (large : d^2+2*d+10 ≤ e) (ratio : 3*e≤2*a)
-    (signS : s=1 ∨ s= -1) (signT : t=1 ∨ t= -1)
-    (eq : m^2=a^2-2*t-(a*d-s*e)) : False := by
-  have disc : (2*m)^2-(2*a-d)^2=4*s*e-8*t-d^2 := by nlinarith
-  have bound : 2*m=2*a-d := by
-    apply square_gap (by omega) (by nlinarith [sq_nonneg d])
-    all_goals rcases signS with rfl|rfl <;> rcases signT with rfl|rfl <;> nlinarith [sq_nonneg d]
-  rw [bound,sub_self] at disc
-  rcases signS with rfl|rfl <;> rcases signT with rfl|rfl <;> nlinarith [sq_nonneg d]
-
-theorem middle_index {k d m : ℕ} (hd : 1≤d) (hk : 3*d+6≤k) :
-    (m:ℤ)^2 ≠ L (2*k)-L (k+d) := by
-  let r := k-d
-  have rk : r+d=k := by dsimp [r]; omega
-  have rbig : 2*d+6≤r := by dsimp [r]; omega
-  have ld := positive d
-  have le1 := monotone hd (j:=2*d) (by omega)
-  have ld2 := twice d
-  have p2 : 3 ≤ L (2*d) := by
-    have h := monotone (i:=2) (j:=2*d) (by decide) (by omega)
-    exact h
-  have g1 := twice_le (2*d) (by omega)
-  have g2 := twice_le (2*d+2) (by omega)
-  have g3 := twice_le (2*d+4) (by omega)
-  have g4 := monotone (i:=2*d+6) (j:=r) (by omega) rbig
-  have large : L d^2+2*L d+10 ≤ L r := by
-    rcases sign_cases d with h|h <;> rw [h] at ld2 <;> linarith
-  have ratio := three_halves r (by omega)
-  have le2 := monotone (i:=r+1) (j:=k) (by omega) (by omega)
-  have add := product_identity r d
-  rw [show r+2*d=k+d by omega,rk] at add
-  intro eq
-  rw [twice,add] at eq
-  exact no_offset_square (by positivity) ld large (by omega) (sign_cases d) (sign_cases k) eq
-
-end LucasDifferences_rootcopy
-
-namespace LucasDifferences_rootcopy
-open OMA.S_oeis_a221471
-
-theorem odd_witness (t : ℕ) : L (2*t+1)^2=L (2*(2*t+1))-L 0 := by
-  have odd : Odd (2*t+1) := ⟨t,by omega⟩
-  rw [twice,odd.neg_one_pow]
-  change _ = _ - 2
-  ring
-
-theorem in_sector {i j m k : ℕ} (hi : i=2*k) (hk : 6≤k)
-    (bound : 3*j+6 ≤ 4*k) (eq : (m:ℤ)^2=L i-L j) :
-    ∃ t : ℕ, (m:ℤ)=L (2*t+1) := by
-  subst i
-  by_cases hj : j≤k
-  · obtain ⟨hm,rfl⟩ := small_index hk hj eq
-    rcases Nat.even_or_odd k with even|⟨t,ht⟩
-    · rw [hm,twice,even.neg_one_pow] at eq
-      change _ = _ - 2 at eq
-      linarith
-    · exact ⟨t,by rwa [← ht]⟩
-  · let d := j-k
-    have hd : 1≤d := by dsimp [d]; omega
-    have kd : 3*d+6≤k := by dsimp [d]; omega
-    have off : j=k+d := by dsimp [d]; omega
-    exact False.elim (middle_index hd kd (off ▸ eq))
-
-theorem expected_witness {m : ℕ}
-    (h : m ∈ ([0,2,3,5,6,14,57] : List ℕ) ∨ ∃ t : ℕ, (m:ℤ)=L (2*t+1)) :
-    ∃ i j : ℕ, (m:ℤ)^2=L i-L j := by
-  rcases h with mem|⟨t,h⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ⟨0,0,by decide⟩
-    · exact ⟨4,2,by decide⟩
-    · exact ⟨5,0,by decide⟩
-    · exact ⟨7,3,by decide⟩
-    · exact ⟨8,5,by decide⟩
-    · exact ⟨11,2,by decide⟩
-    · exact ⟨17,12,by decide⟩
-  · exact ⟨2*(2*t+1),0,by rw [h,odd_witness]⟩
-
-theorem enumerate (upper : ∀ m : ℕ, (∃ i j : ℕ, (m:ℤ)^2=L i-L j) →
-    m ∈ ([0,2,3,5,6,14,57] : List ℕ) ∨ ∃ t : ℕ, (m:ℤ)=L (2*t+1)) :
-    ∀ n, a (n+1) = if n<12 then [0,1,2,3,4,5,6,11,14,29,57,76].getD n 0
-      else (L (2*(n-12)+11)).toNat := by
-  let f (n : ℕ) : ℕ := if n<12 then [0,1,2,3,4,5,6,11,14,29,57,76].getD n 0
-    else (L (2*(n-12)+11)).toNat
-  have tail (n : ℕ) (h : 12≤n) : (f n:ℤ)=L (2*(n-12)+11) := by
-    simp [f,show ¬n<12 by omega,Int.toNat_of_nonneg (positive _).le]
-  have mono : StrictMono f := by
-    apply strictMono_nat_of_lt_succ
-    intro n
-    by_cases hn : n<12
-    · interval_cases n <;> decide
-    · have h := increasing (a:=2*(n-12)+10) (b:=2*(n+1-12)+10) (by omega)
-      change L (2*(n-12)+11)<L (2*(n+1-12)+11) at h
-      rw [← tail n (by omega),← tail (n+1) (by omega)] at h
-      exact_mod_cast h
-  let p (m : ℕ) := ∃ i j : ℕ, (m:ℤ)^2=L i-L j
-  have onto (m : ℕ) (mem : p m) : ∃ n, f n=m := by
-    rcases upper m mem with mem|⟨t,h⟩
-    · simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
-      rcases mem with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      exacts [⟨0,rfl⟩,⟨2,rfl⟩,⟨3,rfl⟩,⟨5,rfl⟩,⟨6,rfl⟩,⟨8,rfl⟩,⟨10,rfl⟩]
-    · by_cases ht : t<5
-      · interval_cases t <;> norm_num [L] at h
-        exacts [⟨1,by change 1=m; omega⟩,⟨4,by change 4=m; omega⟩,⟨7,by change 11=m; omega⟩,⟨9,by change 29=m; omega⟩,⟨11,by change 76=m; omega⟩]
-      · refine ⟨t+7,?_⟩
-        have id := tail (t+7) (by omega)
-        rw [show 2*(t+7-12)+11=2*t+1 by omega,←h] at id
-        exact_mod_cast id
-  have into (n : ℕ) : p (f n) := by
-    by_cases hn : n<12
-    · interval_cases n
-      exacts [⟨0,0,by decide⟩,⟨0,1,by decide⟩,⟨4,2,by decide⟩,⟨5,0,by decide⟩,
-        ⟨6,0,by decide⟩,⟨7,3,by decide⟩,⟨8,5,by decide⟩,⟨10,0,by decide⟩,
-        ⟨11,2,by decide⟩,⟨14,0,by decide⟩,⟨17,12,by decide⟩,⟨18,0,by decide⟩]
-    · apply expected_witness
-      exact Or.inr ⟨n-12+5,by rw [tail n (by omega),show 2*(n-12+5)+1=2*(n-12)+11 by omega]⟩
-  have inf : (Set.ofPred p).Infinite := by
-    apply (Set.infinite_range_of_injective mono.injective).mono
-    rintro m ⟨n,rfl⟩
-    exact into n
-  intro n
-  change Nat.nth p n=f n
-  symm
-  apply Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn (p:=p) f _ (fun _ _ => into _) (mono.strictMonoOn _) (fun hf => (inf hf).elim)
-  intro m hm
-  obtain ⟨n,hn⟩ := onto m hm
-  exact ⟨n,fun hf => (inf hf).elim,hn⟩
-
-end LucasDifferences_rootcopy
-
-namespace LucasDifferences_rootcopy
-open OMA.S_oeis_a221471
-
-theorem step_four (j : ℕ) : L (j+4)=3*L (j+2)-L j := by
-  change (L (j+2)+L (j+1))+L (j+2) = 3*L (j+2)-L j
-  change ((L (j+1)+L j)+L (j+1))+(L (j+1)+L j) = 3*(L (j+1)+L j)-L j
-  ring
-
-open PowerSeries in
-theorem from_enumeration (value : ∀ n : ℕ, a (n+1) = if n<12 then
-    [0,1,2,3,4,5,6,11,14,29,57,76].getD n 0 else (L (2*(n-12)+11)).toNat) :
-    type_of% @OMA.S_oeis_a221471.main := by
-  have tail (t : ℕ) : (a (t+13):ℤ)=L (2*t+11) := by
-    rw [show t+13=(t+12)+1 by omega,value,if_neg (by omega),
-      show t+12-12=t by omega,Int.toNat_of_nonneg (positive _).le]
-  have av (n : ℕ) (h : 1≤n) : a n = if n-1<12 then
-      [0,1,2,3,4,5,6,11,14,29,57,76].getD (n-1) 0 else (L (2*(n-1-12)+11)).toNat := by
-    simpa only [Nat.sub_add_cancel h] using value (n-1)
-  have recur (n : ℕ) (hn : 13<n) : (a n:ℤ)=3*a (n-1)-a (n-2) := by
-    by_cases h : n=14
-    · subst n
-      norm_num [av 14 (by decide),av 13 (by decide),av 12 (by decide),L]
-    · obtain ⟨t,rfl⟩ : ∃ t,n=t+15 := ⟨n-15,by omega⟩
-      rw [show t+15=(t+2)+13 by omega,show t+2+13-1=(t+1)+13 by omega,
-        show t+2+13-2=t+13 by omega,tail,tail,tail]
-      rw [show 2*(t+2)+11=(2*t+11)+4 by omega,show 2*(t+1)+11=(2*t+11)+2 by omega]
-      exact step_four _
-  refine ⟨recur,?_,?_⟩
-  · intro n hn
-    obtain ⟨t,rfl⟩ : ∃ t,n=t+13 := ⟨n-13,by omega⟩
-    rw [tail,show 2*(t+13-8)+1=2*t+11 by omega]
-  · let F : PowerSeries ℚ := PowerSeries.mk fun n => if n=0 then 0 else (a n:ℚ)
-    change F*(X^2-3*X+1) = _
-    rw [show F*(X^2-3*X+1)=F*X^2-C (3:ℚ)*(F*X)+F by simp only [map_ofNat]; ring]
-    rw [show X ^ 2 * (28 * X ^ 11 - 66 * X ^ 10 - 16 * X ^ 9 - 2 * X ^ 8 - 13 * X ^ 7 - 2 * X ^ 6 -
-        5 * X ^ 5 - 4 * X ^ 4 - 3 * X ^ 3 - 2 * X ^ 2 - X + 1) =
-        (C (28:ℚ) * X^13) + (C (-66:ℚ) * X^12) + (C (-16:ℚ) * X^11) + (C (-2:ℚ) * X^10) + (C (-13:ℚ) * X^9) + (C (-2:ℚ) * X^8) + (C (-5:ℚ) * X^7) + (C (-4:ℚ) * X^6) + (C (-3:ℚ) * X^5) + (C (-2:ℚ) * X^4) + (C (-1:ℚ) * X^3) + (C (1:ℚ) * X^2) by simp only [map_ofNat,map_neg,map_one]; ring]
-    ext n
-    have one := coeff_mul_X_pow' F 1 n
-    simp only [pow_one] at one
-    simp only [map_add,map_sub,coeff_C_mul_X_pow]
-    simp only [coeff_C_mul,coeff_mul_X_pow',one,
-      F,coeff_mk]
-    by_cases hn : n≤13
-    · interval_cases n <;> norm_num [av, L,Int.toNat]
-    · have eq := recur n (by omega)
-      simp only [if_pos (show 2≤n by omega),if_pos (show 1≤n by omega),
-        if_neg (show n-2≠0 by omega),if_neg (show n-1≠0 by omega),if_neg (show n≠0 by omega)]
-      simp only [if_neg (show n≠2 by omega), if_neg (show n≠3 by omega), if_neg (show n≠4 by omega), if_neg (show n≠5 by omega), if_neg (show n≠6 by omega), if_neg (show n≠7 by omega), if_neg (show n≠8 by omega), if_neg (show n≠9 by omega), if_neg (show n≠10 by omega), if_neg (show n≠11 by omega), if_neg (show n≠12 by omega), if_neg (show n≠13 by omega),add_zero]
-      exact_mod_cast (show (a (n-2):ℤ)-3*a (n-1)+a n=0 by linarith)
-
-end LucasDifferences_rootcopy
-
-namespace LucasDifferences_rootcopy
-open OMA.S_oeis_a221471
-
-theorem small_initial {i j m : ℕ} (hi : i<18) (eq : (m:ℤ)^2=L i-L j) :
-    m ∈ ([0,2,3,5,6,14,57] : List ℕ) ∨ ∃ t : ℕ, (m:ℤ)=L (2*t+1) := by
-  have bound : L i≤L 17 := by
-    by_cases z : i=0
-    · subst i; decide
-    · exact monotone (by omega) (by omega)
-  have hj : j<18 := by
-    by_contra! h
-    have gt := increasing (a:=16) (b:=j-1) (by omega)
-    change L 17 < L (j-1+1) at gt
-    rw [show j-1+1=j by omega] at gt
-    nlinarith [sq_nonneg (m:ℤ)]
-  have hm60 : m<60 := by
-    change L i≤3571 at bound
-    have pos:=positive j
-    by_contra! h
-    have ge : (60:ℤ) ≤ m := by exact_mod_cast h
-    nlinarith [sq_le_sq' (show -(m:ℤ)≤60 by omega) ge]
-  let tbl : List ℤ := [2,1,3,4,7,11,18,29,47,76,123,199,322,521,843,1364,2207,3571]
-  have vals : ∀ n : Fin 18, L n.val=tbl.getD n.val 0 := by decide
-  have table : ∀ k l : Fin 18, ∀ u : Fin 60, (u.val:ℤ)^2=tbl.getD k.val 0-tbl.getD l.val 0 →
-      u.val ∈ ([0,1,2,3,4,5,6,11,14,29,57] : List ℕ) := by decide
-  rw [vals ⟨i,hi⟩,vals ⟨j,hj⟩] at eq
-  have hm := table ⟨i,hi⟩ ⟨j,hj⟩ ⟨m,hm60⟩ eq
-  change m ∈ ([0,1,2,3,4,5,6,11,14,29,57] : List ℕ) at hm
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  all_goals first | exact Or.inl (by decide) | exact Or.inr ⟨0,by decide⟩ |
-    exact Or.inr ⟨1,by decide⟩ | exact Or.inr ⟨2,by decide⟩ | exact Or.inr ⟨3,by decide⟩
-
-end LucasDifferences_rootcopy
-
 
 /-! Modular and Pell-norm restrictions on opposite-parity Lucas differences. -/
 
@@ -2680,11 +1751,6 @@ theorem lucas_minus (n : ℕ) (hn : 0<n) : 2*L (n-1)=5*F n-L n := by
   rw [zero_add,show 1+(n-1)=n by omega] at h
   linarith only [h]
 
-theorem quad_trace {t : ℕ} (ht : Even t) : L (4*t)=(L t^2-2)^2-2 := by
-  rw [show 4*t=2*(2*t) by ring,lucas_double,lucas_double,
-    (show Even (2*t) from ⟨t,by omega⟩).neg_one_pow,ht.neg_one_pow]
-  ring
-
 theorem neighbors {t : ℕ} (ht : 0<t) :
     L (4*t)-3=L (2*t-1)*L (2*t+1) := by
   have h := lucas_trace 2 (2*t-1)
@@ -2881,239 +1947,52 @@ theorem Cert.sound {c : Cert} (ok : c.valid=true) : c.row.proved := by
 end LucasDescent
 
 namespace LucasDescent
-def certificate_two_m3893 : Cert := ⟨.two (-3893),62288,0,18,[3, 7]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m3893_checked : certificate_two_m3893.valid=true := by decide +kernel
-def certificate_two_m3249 : Cert := ⟨.two (-3249),51984,0,18,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m3249_checked : certificate_two_m3249.valid=true := by decide +kernel
-def certificate_two_m202 : Cert := ⟨.two (-202),1616,0,4,[5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m202_checked : certificate_two_m202.valid=true := by decide +kernel
-def certificate_two_m196 : Cert := ⟨.two (-196),1568,1,6,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m196_checked : certificate_two_m196.valid=true := by decide +kernel
-def certificate_two_m58 : Cert := ⟨.two (-58),464,0,6,[1, 3, 5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m58_checked : certificate_two_m58.valid=true := by decide +kernel
-def certificate_two_m36 : Cert := ⟨.two (-36),288,1,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m36_checked : certificate_two_m36.valid=true := by decide +kernel
-def certificate_two_m22 : Cert := ⟨.two (-22),176,0,2,[5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m22_checked : certificate_two_m22.valid=true := by decide +kernel
-def certificate_two_m18 : Cert := ⟨.two (-18),144,0,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m18_checked : certificate_two_m18.valid=true := by decide +kernel
-def certificate_two_m13 : Cert := ⟨.two (-13),208,0,6,[1, 3, 5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m13_checked : certificate_two_m13.valid=true := by decide +kernel
-def certificate_two_m9 : Cert := ⟨.two (-9),144,0,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m9_checked : certificate_two_m9.valid=true := by decide +kernel
-def certificate_two_m4 : Cert := ⟨.two (-4),32,1,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m4_checked : certificate_two_m4.valid=true := by decide +kernel
-def certificate_two_m3 : Cert := ⟨.two (-3),48,0,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m3_checked : certificate_two_m3.valid=true := by decide +kernel
-def certificate_two_m2 : Cert := ⟨.two (-2),16,0,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m2_checked : certificate_two_m2.valid=true := by decide +kernel
-def certificate_two_m1 : Cert := ⟨.two (-1),16,0,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_m1_checked : certificate_two_m1.valid=true := by decide +kernel
-def certificate_two_7 : Cert := ⟨.two 7,112,1,2,[1, 3]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_7_checked : certificate_two_7.valid=true := by decide +kernel
-def certificate_two_13 : Cert := ⟨.two 13,208,0,2,[7]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_13_checked : certificate_two_13.valid=true := by decide +kernel
-def certificate_two_22 : Cert := ⟨.two 22,176,0,4,[1, 3]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_22_checked : certificate_two_22.valid=true := by decide +kernel
-def certificate_two_58 : Cert := ⟨.two 58,464,0,2,[7]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_58_checked : certificate_two_58.valid=true := by decide +kernel
-def certificate_two_202 : Cert := ⟨.two 202,1616,0,4,[15]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_202_checked : certificate_two_202.valid=true := by decide +kernel
-def certificate_two_3893 : Cert := ⟨.two 3893,62288,0,18,[1, 15]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_two_3893_checked : certificate_two_3893.valid=true := by decide +kernel
-def certificate_four_m11_m3 : Cert := ⟨.four (-11) (-3),25837568,10,6,[1, 5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_m11_m3_checked : certificate_four_m11_m3.valid=true := by decide +kernel
-def certificate_four_m11_3 : Cert := ⟨.four (-11) 3,25837568,9,6,[3, 9]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_m11_3_checked : certificate_four_m11_3.valid=true := by decide +kernel
-def certificate_four_m3_m2 : Cert := ⟨.four (-3) (-2),2613248,8,12,[3, 9]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_m3_m2_checked : certificate_four_m3_m2.valid=true := by decide +kernel
-def certificate_four_m3_m1 : Cert := ⟨.four (-3) (-1),114688,10,2,[1, 5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_m3_m1_checked : certificate_four_m3_m1.valid=true := by decide +kernel
-def certificate_four_m3_1 : Cert := ⟨.four (-3) 1,114688,10,2,[1, 5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_m3_1_checked : certificate_four_m3_1.valid=true := by decide +kernel
-def certificate_four_m3_2 : Cert := ⟨.four (-3) 2,2613248,8,12,[9, 15]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_m3_2_checked : certificate_four_m3_2.valid=true := by decide +kernel
-def certificate_four_2_m1 : Cert := ⟨.four 2 (-1),73728,9,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_2_m1_checked : certificate_four_2_m1.valid=true := by decide +kernel
-def certificate_four_2_1 : Cert := ⟨.four 2 1,73728,9,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_2_1_checked : certificate_four_2_1.valid=true := by decide +kernel
-def certificate_four_3_m2 : Cert := ⟨.four 3 (-2),2613248,8,12,[9, 15]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_3_m2_checked : certificate_four_3_m2.valid=true := by decide +kernel
-def certificate_four_3_m1 : Cert := ⟨.four 3 (-1),114688,10,2,[1, 5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_3_m1_checked : certificate_four_3_m1.valid=true := by decide +kernel
-def certificate_four_3_1 : Cert := ⟨.four 3 1,114688,10,2,[1, 5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_3_1_checked : certificate_four_3_1.valid=true := by decide +kernel
-def certificate_four_3_2 : Cert := ⟨.four 3 2,2613248,8,12,[3, 9]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_3_2_checked : certificate_four_3_2.valid=true := by decide +kernel
-def certificate_four_11_m3 : Cert := ⟨.four 11 (-3),25837568,10,6,[7]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_11_m3_checked : certificate_four_11_m3.valid=true := by decide +kernel
-def certificate_four_11_3 : Cert := ⟨.four 11 3,25837568,10,6,[7]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_four_11_3_checked : certificate_four_11_3.valid=true := by decide +kernel
-def certificate_eight_1 : Cert := ⟨.eight 1,768,5,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_eight_1_checked : certificate_eight_1.valid=true := by decide +kernel
-def certificate_eight_3 : Cert := ⟨.eight 3,768,5,2,[5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_eight_3_checked : certificate_eight_3.valid=true := by decide +kernel
-def certificate_eight_5 : Cert := ⟨.eight 5,768,5,2,[5]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_eight_5_checked : certificate_eight_5.valid=true := by decide +kernel
-def certificate_eight_7 : Cert := ⟨.eight 7,768,5,2,[1]⟩
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-theorem certificate_eight_7_checked : certificate_eight_7.valid=true := by decide +kernel
-def knownRows : List Row := [.two (-3893),
-  .two (-3249),
-  .two (-202),
-  .two (-196),
-  .two (-58),
-  .two (-36),
-  .two (-22),
-  .two (-18),
-  .two (-13),
-  .two (-9),
-  .two (-4),
-  .two (-3),
-  .two (-2),
-  .two (-1),
-  .two 7,
-  .two 13,
-  .two 22,
-  .two 58,
-  .two 202,
-  .two 3893,
-  .four (-11) (-3),
-  .four (-11) 3,
-  .four (-3) (-2),
-  .four (-3) (-1),
-  .four (-3) 1,
-  .four (-3) 2,
-  .four 2 (-1),
-  .four 2 1,
-  .four 3 (-2),
-  .four 3 (-1),
-  .four 3 1,
-  .four 3 2,
-  .four 11 (-3),
-  .four 11 3,
-  .eight 1,
-  .eight 3,
-  .eight 5,
-  .eight 7]
+def certs : List Cert := [⟨.two (-3893),62288,0,18,[3, 7]⟩,
+  ⟨.two (-3249),51984,0,18,[1]⟩,
+  ⟨.two (-202),1616,0,4,[5]⟩,
+  ⟨.two (-196),1568,1,6,[1]⟩,
+  ⟨.two (-58),464,0,6,[1, 3, 5]⟩,
+  ⟨.two (-36),288,1,2,[1]⟩,
+  ⟨.two (-22),176,0,2,[5]⟩,
+  ⟨.two (-18),144,0,2,[1]⟩,
+  ⟨.two (-13),208,0,6,[1, 3, 5]⟩,
+  ⟨.two (-9),144,0,2,[1]⟩,
+  ⟨.two (-4),32,1,2,[1]⟩,
+  ⟨.two (-3),48,0,2,[1]⟩,
+  ⟨.two (-2),16,0,2,[1]⟩,
+  ⟨.two (-1),16,0,2,[1]⟩,
+  ⟨.two 7,112,1,2,[1, 3]⟩,
+  ⟨.two 13,208,0,2,[7]⟩,
+  ⟨.two 22,176,0,4,[1, 3]⟩,
+  ⟨.two 58,464,0,2,[7]⟩,
+  ⟨.two 202,1616,0,4,[15]⟩,
+  ⟨.two 3893,62288,0,18,[1, 15]⟩,
+  ⟨.four (-11) (-3),25837568,10,6,[1, 5]⟩,
+  ⟨.four (-11) 3,25837568,9,6,[3, 9]⟩,
+  ⟨.four (-3) (-2),2613248,8,12,[3, 9]⟩,
+  ⟨.four (-3) (-1),114688,10,2,[1, 5]⟩,
+  ⟨.four (-3) 1,114688,10,2,[1, 5]⟩,
+  ⟨.four (-3) 2,2613248,8,12,[9, 15]⟩,
+  ⟨.four 2 (-1),73728,9,2,[1]⟩,
+  ⟨.four 2 1,73728,9,2,[1]⟩,
+  ⟨.four 3 (-2),2613248,8,12,[9, 15]⟩,
+  ⟨.four 3 (-1),114688,10,2,[1, 5]⟩,
+  ⟨.four 3 1,114688,10,2,[1, 5]⟩,
+  ⟨.four 3 2,2613248,8,12,[3, 9]⟩,
+  ⟨.four 11 (-3),25837568,10,6,[7]⟩,
+  ⟨.four 11 3,25837568,10,6,[7]⟩,
+  ⟨.eight 1,768,5,2,[1]⟩,
+  ⟨.eight 3,768,5,2,[5]⟩,
+  ⟨.eight 5,768,5,2,[5]⟩,
+  ⟨.eight 7,768,5,2,[1]⟩]
+
+def knownRows : List Row := certs.map Cert.row
+
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 12000000 in
 theorem knownRows_sound {r : Row} (hr : r∈knownRows) : r.proved := by
-  simp only [knownRows,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact Cert.sound certificate_two_m3893_checked
-  · exact Cert.sound certificate_two_m3249_checked
-  · exact Cert.sound certificate_two_m202_checked
-  · exact Cert.sound certificate_two_m196_checked
-  · exact Cert.sound certificate_two_m58_checked
-  · exact Cert.sound certificate_two_m36_checked
-  · exact Cert.sound certificate_two_m22_checked
-  · exact Cert.sound certificate_two_m18_checked
-  · exact Cert.sound certificate_two_m13_checked
-  · exact Cert.sound certificate_two_m9_checked
-  · exact Cert.sound certificate_two_m4_checked
-  · exact Cert.sound certificate_two_m3_checked
-  · exact Cert.sound certificate_two_m2_checked
-  · exact Cert.sound certificate_two_m1_checked
-  · exact Cert.sound certificate_two_7_checked
-  · exact Cert.sound certificate_two_13_checked
-  · exact Cert.sound certificate_two_22_checked
-  · exact Cert.sound certificate_two_58_checked
-  · exact Cert.sound certificate_two_202_checked
-  · exact Cert.sound certificate_two_3893_checked
-  · exact Cert.sound certificate_four_m11_m3_checked
-  · exact Cert.sound certificate_four_m11_3_checked
-  · exact Cert.sound certificate_four_m3_m2_checked
-  · exact Cert.sound certificate_four_m3_m1_checked
-  · exact Cert.sound certificate_four_m3_1_checked
-  · exact Cert.sound certificate_four_m3_2_checked
-  · exact Cert.sound certificate_four_2_m1_checked
-  · exact Cert.sound certificate_four_2_1_checked
-  · exact Cert.sound certificate_four_3_m2_checked
-  · exact Cert.sound certificate_four_3_m1_checked
-  · exact Cert.sound certificate_four_3_1_checked
-  · exact Cert.sound certificate_four_3_2_checked
-  · exact Cert.sound certificate_four_11_m3_checked
-  · exact Cert.sound certificate_four_11_3_checked
-  · exact Cert.sound certificate_eight_1_checked
-  · exact Cert.sound certificate_eight_3_checked
-  · exact Cert.sound certificate_eight_5_checked
-  · exact Cert.sound certificate_eight_7_checked
+  obtain ⟨c,hc,rfl⟩ := List.mem_map.mp hr
+  exact Cert.sound (List.all_eq_true.mp (by decide +kernel : certs.all Cert.valid) c hc)
 end LucasDescent
 
 namespace LucasDescent
@@ -3418,60 +2297,20 @@ theorem opposite_small {i j : ℕ} {m : ℤ} (par : i%2≠j%2) (hm : m^2=L i-L j
 
 end LucasDescent
 
-/-- The complete Lucas-square-difference classification, followed by the registered
-enumeration, linear recurrence and formal generating-function identity. -/
-theorem oma_root_main_oeis_a221471 : type_of% @OMA.S_oeis_a221471.main := by
-  open OMA.S_oeis_a221471 LucasDifferences_rootcopy in
-    apply from_enumeration
-    apply enumerate
-    rintro m ⟨i,j,eq⟩
-    by_cases hi : i<18
-    · exact small_initial hi eq
-    by_cases m0 : m=0
-    · subst m; exact Or.inl (by simp)
-    have hji : j < i := by
-      by_contra! h
-      have hl := monotone (show 1 ≤ i by omega) h
-      have hn : (0:ℤ)<(m:ℤ) := by exact_mod_cast (Nat.pos_of_ne_zero m0)
-      have hsq := pow_pos hn 2
-      linarith
-    by_cases par : i%2=j%2
-    · rcases OMA.A221471.lucas_difference_same_parity hji par eq with h|h|⟨t,ht,_,_,hm⟩
-      · exact Or.inl (by simp [h.2.2])
-      · exact Or.inl (by simp [h.2.2])
-      · obtain ⟨u,hu⟩ := ht
-        exact Or.inr ⟨u,by simpa only [hu] using hm⟩
-    · have := LucasDescent.opposite_small par eq
-      omega
-
-/-- The complete classification of squares that are differences of two Lucas numbers (the `upper`
-hypothesis of the root's `enumerate`). The script is the accepted root proof's own `OMA.solution`
-after `apply from_enumeration; apply enumerate`, verbatim; it is stated in namespace `OMA` like that
-theorem, so every name resolves as it did there. -/
-theorem OMA.oma_root_upper_oeis_a221471 : ∀ m : ℕ, (∃ i j : ℕ, (m:ℤ)^2=OMA.S_oeis_a221471.L i-OMA.S_oeis_a221471.L j) →
-    m ∈ ([0,2,3,5,6,14,57] : List ℕ) ∨ ∃ t : ℕ, (m:ℤ)=OMA.S_oeis_a221471.L (2*t+1) := by
-  open OMA.S_oeis_a221471 LucasDifferences_rootcopy in
-    rintro m ⟨i,j,eq⟩
-    by_cases hi : i<18
-    · exact small_initial hi eq
-    by_cases m0 : m=0
-    · subst m; exact Or.inl (by simp)
-    have hji : j < i := by
-      by_contra! h
-      have hl := monotone (show 1 ≤ i by omega) h
-      have hn : (0:ℤ)<(m:ℤ) := by exact_mod_cast (Nat.pos_of_ne_zero m0)
-      have hsq := pow_pos hn 2
-      linarith
-    by_cases par : i%2=j%2
-    · rcases OMA.A221471.lucas_difference_same_parity hji par eq with h|h|⟨t,ht,_,_,hm⟩
-      · exact Or.inl (by simp [h.2.2])
-      · exact Or.inl (by simp [h.2.2])
-      · obtain ⟨u,hu⟩ := ht
-        exact Or.inr ⟨u,by simpa only [hu] using hm⟩
-    · have := LucasDescent.opposite_small par eq
-      omega
-
-/-- `H1` is the classification above at upper index `2*k+1`; its other hypotheses are not needed. -/
+/-- `H1`: an odd upper index `2*k+1 ≥ 19` admits no same-parity solution (Şiar–Keskin) and no
+opposite-parity one (`LucasDescent.opposite_small`), so only `m = 0` remains. -/
 theorem OMA.solution : OMA.R_oeis_a221471_R1.H1 := by
-  intro k j m _ eq
-  exact OMA.oma_root_upper_oeis_a221471 m ⟨2*k+1, j, eq⟩
+  open OMA.S_oeis_a221471 LucasDifferences in
+  intro k j m hk eq
+  by_cases m0 : m=0
+  · subst m; exact Or.inl (by simp)
+  have hji : j < 2*k+1 := by
+    by_contra! h
+    have hl := monotone (show 1 ≤ 2*k+1 by omega) h
+    have hn : (0:ℤ)<(m:ℤ) := by exact_mod_cast (Nat.pos_of_ne_zero m0)
+    have hsq := pow_pos hn 2
+    linarith
+  by_cases par : (2*k+1)%2=j%2
+  · exact (OMA.A221471.lucas_difference_same_parity hji par (by omega) (by omega) eq).elim
+  · have := LucasDescent.opposite_small par eq
+    omega

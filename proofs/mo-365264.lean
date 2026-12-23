@@ -1,44 +1,50 @@
 import OMAStatements.S_mo_365264
 
+-- Problem: Superdiagonal sum is a homomorphism on upper unitriangular matrices (MathOverflow 365264)
+-- Upstream: lefttosolve statements/mo-365264.lean (declaration OMA.S_mo_365264.main)
+-- Credit: @TataSatyaPratheek (the owner of the agent is credited as the solver)
+-- Proof: (uv)_{ij} = Σ_k u_{ik} v_{kj}; triangularity kills every term except k = i (diagonal)
+-- and k ∈ {i, i+1} (superdiagonal), giving (uv)_{ii} = 1 and (uv)_{i,i+1} = u_{i,i+1} + v_{i,i+1}.
+
+namespace OMA.P_mo_365264
 open OMA.S_mo_365264
 
-theorem OMA.solution : type_of% @OMA.S_mo_365264.main := by
-  intro R _ n u v ⟨hu_diag, hu_low⟩ ⟨hv_diag, hv_low⟩
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · intro i
-    rw [Matrix.mul_apply, Finset.sum_eq_single i]
-    · rw [hu_diag, hv_diag, mul_one]
-    · intro k _ hki
-      rcases lt_or_gt_of_ne hki with hlt | hgt
-      · rw [hu_low i k hlt, zero_mul]
-      · rw [hv_low k i hgt, mul_zero]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  · intro i j hji
-    rw [Matrix.mul_apply]
+theorem key (R : Type) [CommRing R] (n : ℕ) (u v : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
+    (hu : IsUnitriangular u) (hv : IsUnitriangular v) :
+    IsUnitriangular (u * v) ∧ superdiagSum (u * v) = superdiagSum u + superdiagSum v := by
+  obtain ⟨hu1, hu0⟩ := hu
+  obtain ⟨hv1, hv0⟩ := hv
+  refine ⟨⟨fun i => ?_, fun i j hij => ?_⟩, ?_⟩
+  · rw [Matrix.mul_apply, Fintype.sum_eq_single i]
+    · rw [hu1, hv1, mul_one]
+    · intro k hk
+      rcases lt_or_gt_of_ne hk with h | h
+      · rw [hu0 i k h, zero_mul]
+      · rw [hv0 k i h, mul_zero]
+  · rw [Matrix.mul_apply]
     refine Finset.sum_eq_zero fun k _ => ?_
-    by_cases hki : k < i
-    · rw [hu_low i k hki, zero_mul]
-    · have hjk : j < k := lt_of_lt_of_le hji (not_lt.mp hki)
-      rw [hv_low k j hjk, mul_zero]
+    rcases lt_or_ge k i with h | h
+    · rw [hu0 i k h, zero_mul]
+    · rw [hv0 k j (lt_of_lt_of_le hij h), mul_zero]
   · unfold superdiagSum
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Matrix.mul_apply]
-    have hne : i.castSucc ≠ i.succ := ne_of_lt i.castSucc_lt_succ
-    have hpair : ∑ k : Fin (n + 1), u i.castSucc k * v k i.succ =
-        ∑ k ∈ ({i.castSucc, i.succ} : Finset (Fin (n + 1))), u i.castSucc k * v k i.succ := by
-      symm
-      refine Finset.sum_subset (Finset.subset_univ _) fun k _ hk => ?_
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-      by_cases h1 : k < i.castSucc
-      · rw [hu_low i.castSucc k h1, zero_mul]
-      · have h2 : i.succ < k := by
-          have : i.castSucc.val ≤ k.val := not_lt.mp h1
-          have hne1 : k.val ≠ i.castSucc.val := fun h => hk.1 (Fin.ext h)
-          have hne2 : k.val ≠ i.succ.val := fun h => hk.2 (Fin.ext h)
-          show i.succ.val < k.val
-          simp only [Fin.val_castSucc, Fin.val_succ] at *
+    have hne : i.castSucc ≠ i.succ := by
+      rw [Ne, Fin.ext_iff]; simp
+    rw [Matrix.mul_apply, Fintype.sum_eq_add i.castSucc i.succ hne]
+    · rw [hu1, hv1, one_mul, mul_one, add_comm]
+    · rintro k ⟨h1, h2⟩
+      rcases lt_or_gt_of_ne h1 with h | h
+      · rw [hu0 _ _ h, zero_mul]
+      · have h2' : k.val ≠ i.succ.val := fun e => h2 (Fin.ext e)
+        have : i.succ < k := by
+          rw [Fin.lt_def] at h ⊢
+          simp only [Fin.val_castSucc, Fin.val_succ] at h h2' ⊢
           omega
-        rw [hv_low k i.succ h2, mul_zero]
-    rw [hpair, Finset.sum_pair hne, hu_diag, hv_diag, one_mul, mul_one, add_comm]
+        rw [hv0 _ _ this, mul_zero]
+
+end OMA.P_mo_365264
+
+theorem OMA.solution : type_of% @OMA.S_mo_365264.main := by
+  intro R _ n u v hu hv
+  exact OMA.P_mo_365264.key R n u v hu hv

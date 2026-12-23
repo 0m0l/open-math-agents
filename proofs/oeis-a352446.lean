@@ -13,16 +13,9 @@ lemma cs_formula (m L : ℕ) : consecSum m L * 2 + L = L * (2 * m + L) := by
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a352446.main := by
   intro n hn
-  have hL : a n = ∑ p ∈ ((Icc 1 n) ×ˢ (Icc 1 n)).filter
-      (fun p : ℕ × ℕ => Even p.2 ∧ consecSum p.1 p.2 = n), p.2 := by
-    rw [a, sum_filter, sum_product]
-    simp only [sum_filter]
-  have hR : (∑ k ∈ Icc 1 n, ∑ j ∈ range (n + 1),
-      if k * (2 * k + 1) + 2 * k * j = n then 2 * k else 0) =
-      ∑ p ∈ ((Icc 1 n) ×ˢ (range (n + 1))).filter
-      (fun p : ℕ × ℕ => p.1 * (2 * p.1 + 1) + 2 * p.1 * p.2 = n), 2 * p.1 := by
-    rw [sum_filter, sum_product]
-  rw [hL, hR]
+  unfold a
+  simp_rw [sum_filter]
+  rw [← sum_product', ← sum_product', ← sum_filter, ← sum_filter]
   apply sum_nbij' (fun p => (p.2 / 2, p.1 - 1)) (fun q => (q.2 + 1, 2 * q.1))
   all_goals rintro ⟨m, L⟩ hp; simp only [mem_filter, mem_product, mem_Icc, mem_range, Prod.mk.injEq] at hp ⊢
   · obtain ⟨⟨⟨hm1, hmn⟩, hL1, hLn⟩, ⟨k, rfl⟩, hcs⟩ := hp

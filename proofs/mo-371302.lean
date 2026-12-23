@@ -1,140 +1,134 @@
 import OMAStatements.S_mo_371302
-import Mathlib
 
-/-!
-A proper intermediate field has degree at most n divided by its least prime
-factor. All elements of any given degree lie among the roots of one polynomial.
-A geometric sum therefore bounds the vectors forbidden at each extension step.
-A fixed field of a subgroup of prime order gives the matching upper bound.
--/
+open OMA.S_mo_371302
+open Module
 
-open Module Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_371302.main := by
   classical
   intro K L _ _ _ _ hn
-  let _ : Finite K := Finite.of_injective _ (algebraMap K L).injective
-  let _ := Fintype.ofFinite K
-  let _ := Fintype.ofFinite L
+  letI : Finite K := Finite.of_injective _ (algebraMap K L).injective
+  letI : Fintype K := Fintype.ofFinite K
   let n := finrank K L
   let p := n.minFac
-  let d := n / p
-  let q := Fintype.card K
-  have hq : 1 < q := Fintype.one_lt_card
-  have hp : p.Prime := Nat.minFac_prime (by unfold n; omega)
-  have hdeg (E : IntermediateField K L) (he : E ≠ ⊤) : finrank K E ≤ d := by
-    have ht : finrank K E * finrank E L = n := Module.finrank_mul_finrank K E L
-    have hne : finrank E L ≠ 1 := mt IntermediateField.finrank_eq_one_iff_eq_top.mp he
-    have hpos := Module.finrank_pos (R := E) (M := L)
-    have hle : p ≤ finrank E L :=
-      Nat.minFac_le_of_dvd (by omega) ⟨_, ht.symm.trans (Nat.mul_comm _ _)⟩
-    exact (Nat.le_div_iff_mul_le hp.pos).2 ((Nat.mul_le_mul_left _ hle).trans_eq ht)
-  let R (i : ℕ) := (X ^ (q ^ i) - X : L[X]).roots.toFinset
-  let S := (Finset.range (d+1)).biUnion R
-  have hS (E : IntermediateField K L) (he : E ≠ ⊤) (x : L) (hx : x ∈ E) : x ∈ S := by
-    let _ := Fintype.ofFinite E
-    refine Finset.mem_biUnion.mpr ⟨finrank K E, Finset.mem_range.mpr (Nat.lt_succ_of_le
-      (hdeg E he)), ?_⟩
-    have hpow : q ^ finrank K E = Fintype.card E := Module.card_eq_pow_finrank.symm
-    unfold R
-    rw [hpow, Multiset.mem_toFinset, mem_roots (FiniteField.X_pow_card_sub_X_ne_zero L
-      Fintype.one_lt_card), IsRoot.def, eval_sub, eval_pow, eval_X, sub_eq_zero]
-    exact congrArg (fun y : E => (y : L)) (FiniteField.pow_card (⟨x,hx⟩ : E))
-  have hs : S.card < q ^ (d+1) := by
-    have geom (m : ℕ) : ∑ i ∈ Finset.range m, q ^ i < q ^ m := by
-      induction m with
-      | zero => simp
-      | succ m ih =>
-        rw [Finset.sum_range_succ, pow_succ]
-        exact (Nat.add_lt_add_right ih _).trans_le (by
-          rw [← mul_two]
-          exact Nat.mul_le_mul_left _ hq)
-    refine lt_of_le_of_lt (Finset.card_biUnion_le.trans ?_) (geom (d+1))
-    apply Finset.sum_le_sum
-    intro i _
-    by_cases hi : i = 0
-    · simp [R, hi]
-    exact (Multiset.toFinset_card_le _).trans ((card_roots' _).trans_eq
-      (FiniteField.X_pow_card_pow_sub_X_natDegree_eq L hi hq))
-  have build (k : ℕ) (hk : k ≤ n - d) :
-      ∃ V : Submodule K L, finrank K V = k ∧
-        ∀ E : IntermediateField K L, E ≠ ⊤ → ∀ x ∈ V, x ∈ E → x = 0 := by
-    induction k with
-    | zero => exact ⟨⊥, finrank_bot K L, fun _ _ _ hx _ => hx⟩
-    | succ k ih =>
-      obtain ⟨V,hV,hgood⟩ := ih (by omega)
-      let _ := Fintype.ofFinite V
-      let B := (S ×ˢ (Finset.univ : Finset V)).image (fun z => z.1 - (z.2 : L))
-      have hb : B.card < (Finset.univ : Finset L).card := by
-        refine lt_of_le_of_lt Finset.card_image_le ?_
-        rw [Finset.card_product, Finset.card_univ, Finset.card_univ,
-          Module.card_eq_pow_finrank (K := K) (V := V), hV,
-          Module.card_eq_pow_finrank (K := K) (V := L)]
-        change S.card * q ^ k < q ^ n
-        apply lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hs (by positivity : 0 < q ^ k))
-        rw [← pow_add]
-        exact Nat.pow_le_pow_right (by omega) (by omega)
-      obtain ⟨v, _, hv⟩ := Finset.exists_mem_notMem_of_card_lt_card hb
-      have avoid (E : IntermediateField K L) (he : E ≠ ⊤) (w : L) (hw : w ∈ V)
-          (h : v + w ∈ E) : False := by
-        apply hv
-        exact Finset.mem_image.mpr ⟨(v+w, ⟨w, hw⟩), Finset.mem_product.mpr
-          ⟨hS E he _ h, Finset.mem_univ _⟩, add_sub_cancel_right _ _⟩
-      have hbot : (⊥ : IntermediateField K L) ≠ ⊤ := by
-        intro h
-        have h' := congrArg (fun E : IntermediateField K L => finrank K E) h
-        simp at h'
-        omega
-      have hv' : v ∉ V := fun h => avoid ⊥ hbot (-v) (V.neg_mem h) (by simp)
-      refine ⟨V ⊔ Submodule.span K {v}, (Submodule.finrank_sup_span_singleton hv').trans
-        (by rw [hV]), ?_⟩
-      intro E he x hx hxe
-      obtain ⟨w, hw, y, hy, rfl⟩ := Submodule.mem_sup.mp hx
-      obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hy
-      by_cases ha : a = 0
-      · simp only [ha, zero_smul, add_zero] at hxe ⊢
-        exact hgood E he w hw hxe
-      exfalso
-      apply avoid E he (a⁻¹ • w) (V.smul_mem _ hw)
-      have hh := E.toSubalgebra.toSubmodule.smul_mem a⁻¹ hxe
-      rw [smul_add, inv_smul_smul₀ ha, add_comm] at hh
-      exact hh
-  constructor
-  · obtain ⟨V,hV,hgood⟩ := build (n-d) le_rfl
-    refine ⟨V,hV,fun x hx hne => ?_⟩
-    by_contra he
-    exact hne (hgood _ he x hx (IntermediateField.subset_adjoin K _ (Set.mem_singleton x)))
-  rintro k ⟨V, rfl, hV⟩
-  have : Fact p.Prime := ⟨hp⟩
-  have hdvd : p ∣ Nat.card (L ≃ₐ[K] L) := by
-    rw [IsGalois.card_aut_eq_finrank]
-    exact Nat.minFac_dvd n
-  obtain ⟨g,hg⟩ := exists_prime_orderOf_dvd_card' p hdvd
-  let E := IntermediateField.fixedField (Subgroup.zpowers g)
-  have he : finrank E L = p := by
-    unfold E
-    rw [IntermediateField.finrank_fixedField_eq_card, Nat.card_zpowers, hg]
-  have hne : E ≠ ⊤ := by
-    intro h
-    exact hp.ne_one (he.symm.trans (IntermediateField.finrank_eq_one_iff_eq_top.mpr h))
-  have hd : finrank K E = d := by
-    have ht := Module.finrank_mul_finrank K E L
-    rw [he] at ht
-    unfold d n
-    rw [← ht, Nat.mul_div_cancel _ hp.pos]
-  let W := E.toSubalgebra.toSubmodule
-  have hi : V ⊓ W = ⊥ := by
-    apply eq_bot_iff.mpr
-    intro x hx
-    change x = 0
-    by_contra h
-    have hh : IntermediateField.adjoin K {x} ≤ E :=
-      IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr hx.2)
-    rw [hV x hx.1 h] at hh
-    exact hne (top_unique hh)
-  have hh := Submodule.finrank_sup_add_finrank_inf_eq V W
-  rw [hi, finrank_bot, add_zero] at hh
-  have hu := (V ⊔ W).finrank_le
-  rw [hh, show finrank K W = d from hd] at hu
-  change finrank K V ≤ n - d
-  change finrank K V + d ≤ n at hu
-  omega
+  let m := n / p
+  have hn' : 1 < n := hn
+  have hp : p.Prime := Nat.minFac_prime (by omega)
+  have hpd : p ∣ n := Nat.minFac_dvd n
+  have hm : m ≤ n := Nat.div_le_self _ _
+  let g := FiniteField.frobeniusAlgEquivOfAlgebraic K L
+  have hg : Function.Bijective (fun i : Fin n => g ^ i.val) :=
+    FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow K L
+  have hc : Nat.card (L ≃ₐ[K] L) = n := by
+    rw [← Nat.card_congr (Equiv.ofBijective _ hg)]
+    simp
+  letI : IsGalois K L := IsGalois.of_card_aut_eq_finrank K L hc
+  let b := IsGalois.normalBasis K L
+  have hb (s t : L ≃ₐ[K] L) : s (b t) = b (s * t) := by
+    change s (IsGalois.normalBasis K L t) = IsGalois.normalBasis K L (s * t)
+    rw [IsGalois.normalBasis_apply (e := t), IsGalois.normalBasis_apply (e := s * t)]
+    rfl
+  have hcoord (s t : L ≃ₐ[K] L) (x : L) :
+      b.coord (s * t) (s x) = b.coord t x := by
+    have h : (b.coord (s * t)).comp s.toLinearEquiv.toLinearMap = b.coord t := by
+      apply b.ext
+      intro u
+      change b.coord (s * t) (s (b u)) = b.coord t (b u)
+      rw [hb]
+      simp only [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, mul_left_cancel_iff]
+    exact LinearMap.congr_fun h x
+  let v : Fin (n - m) → L := fun i => b (g ^ (m + i.val))
+  have hv : LinearIndependent K v := by
+    let f : Fin (n - m) → L ≃ₐ[K] L := fun i => g ^ (m + i.val)
+    have hf : Function.Injective f := by
+      intro i j h
+      have hh := hg.1 (a₁ := ⟨m + i.val, by omega⟩) (a₂ := ⟨m + j.val, by omega⟩) h
+      apply Fin.ext
+      have he := congr_arg Fin.val hh
+      change m + i.val = m + j.val at he
+      omega
+    exact b.linearIndependent.comp f hf
+  let V := Submodule.span K (Set.range v)
+  refine ⟨⟨V, finrank_span_eq_card hv |>.trans (by rw [Fintype.card_fin]), ?_⟩, ?_⟩
+  · intro x hx hx0
+    by_contra ht
+    let D := IntermediateField.adjoin K {x}
+    let d := finrank K D
+    let r := finrank D L
+    have hmul : d * r = n := Module.finrank_mul_finrank K D L
+    have hr : 2 ≤ r := by
+      have hpos : 0 < r := Module.finrank_pos
+      have hne : r ≠ 1 := fun h => ht (IntermediateField.finrank_eq_one_iff_eq_top.mp h)
+      omega
+    have hpr : p ≤ r := Nat.minFac_le_of_dvd hr ⟨d, by rw [mul_comm]; exact hmul.symm⟩
+    have hd : d ≤ m := by
+      apply Nat.le_div_iff_mul_le hp.pos |>.2
+      calc
+        d * p ≤ d * r := Nat.mul_le_mul_left _ hpr
+        _ = n := hmul
+    have hdpos : 0 < d := Module.finrank_pos
+    have hxfix : (g ^ d) x = x := by
+      letI : Fintype D := Fintype.ofFinite D
+      let y : D := ⟨x, IntermediateField.mem_adjoin_simple_self K x⟩
+      have hy := FiniteField.pow_card y
+      have hcard : Fintype.card D = Fintype.card K ^ d := Module.card_eq_pow_finrank
+      rw [hcard] at hy
+      have hy' := congr_arg (fun z : D => (z : L)) hy
+      simpa [g, AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate, y] using hy'
+    have hzero (i : ℕ) (hi : i < m) : b.coord (g ^ i) x = 0 := by
+      have hle : V ≤ LinearMap.ker (b.coord (g ^ i)) := by
+        apply Submodule.span_le.mpr
+        rintro _ ⟨j, rfl⟩
+        change v j ∈ LinearMap.ker (b.coord (g ^ i))
+        rw [LinearMap.mem_ker]
+        change b.coord (g ^ i) (b (g ^ (m + j.val))) = 0
+        have hne : g ^ (m + j.val) ≠ g ^ i := by
+          intro h
+          have hh := hg.1 (a₁ := ⟨m + j.val, by omega⟩) (a₂ := ⟨i, by omega⟩) h
+          have he := congr_arg Fin.val hh
+          change m + j.val = i at he
+          omega
+        simp only [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, if_neg hne]
+      exact hle hx
+    have hall (i : ℕ) : i < n → b.coord (g ^ i) x = 0 := by
+      induction i using Nat.strong_induction_on with
+      | h i ih =>
+        intro hi
+        by_cases him : i < m
+        · exact hzero i him
+        · have h := hcoord (g ^ d) (g ^ (i - d)) x
+          rw [hxfix, ← pow_add, show d + (i - d) = i by omega] at h
+          rw [h]
+          exact ih (i - d) (by omega) (by omega)
+    apply hx0
+    apply (b.forall_coord_eq_zero_iff).mp
+    intro s
+    obtain ⟨i, rfl⟩ := hg.2 s
+    exact hall i.val i.isLt
+  · rintro k ⟨W, rfl, hW⟩
+    letI : Fact p.Prime := ⟨hp⟩
+    obtain ⟨s, hs⟩ := exists_prime_orderOf_dvd_card' (G := L ≃ₐ[K] L) p (hc.symm ▸ hpd)
+    let E := IntermediateField.fixedField (Subgroup.zpowers s)
+    have hE : finrank E L = p := by
+      rw [IntermediateField.finrank_fixedField_eq_card, Nat.card_zpowers, hs]
+    have hdim : finrank K E = m := by
+      have h := Module.finrank_mul_finrank K E L
+      rw [hE] at h
+      exact (Nat.div_eq_of_eq_mul_left hp.pos h.symm).symm
+    have hne : E ≠ ⊤ := by
+      intro h
+      have : finrank E L = 1 := IntermediateField.finrank_eq_one_iff_eq_top.mpr h
+      rw [hE] at this
+      exact hp.ne_one this
+    have hdis : Disjoint W E.toSubmodule := by
+      rw [Submodule.disjoint_def]
+      intro x hx hxE
+      by_contra h0
+      have had : IntermediateField.adjoin K {x} ≤ E :=
+        IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr hxE)
+      rw [hW x hx h0] at had
+      exact hne (top_le_iff.mp had)
+    have hh := Submodule.finrank_add_finrank_le_of_disjoint hdis
+    change finrank K W + finrank K E ≤ n at hh
+    rw [hdim] at hh
+    change finrank K W ≤ n - m
+    omega

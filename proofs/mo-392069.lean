@@ -1,21 +1,25 @@
 import OMAStatements.S_mo_392069
 import Mathlib
 
+-- Credit: @menelikbaye-digitalmethod
+
+open Submodule
+
 theorem OMA.solution : type_of% @OMA.S_mo_392069.main := by
-  intro E
-  let x : EuclideanSpace ℝ (Fin 4) := EuclideanSpace.single 0 1
-  let b : EuclideanSpace ℝ (Fin 4) := EuclideanSpace.single 1 1
-  have hx : x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 := by simp [x]
-  have hb : b ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 := by simp [b]
-  have hbo : b ∈ (Submodule.span ℝ {x})ᗮ := by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right]
-    simp [x, b, EuclideanSpace.inner_single_left]
-  refine ⟨Submodule.reflection (Submodule.span ℝ {x})ᗮ, ⟨b, hb⟩, ⟨x, hx⟩, ?_, ?_, ?_, ?_⟩
-  · exact Submodule.reflection_mem_subspace_eq_self hbo
-  · rw [map_neg, Submodule.reflection_mem_subspace_eq_self hbo]
-  · exact Submodule.reflection_orthogonalComplement_singleton_eq_neg x
-  · intro h
-    have h2 : (2:ℝ) • x = 0 := by
-      simp only at h; rw [two_smul]; nth_rewrite 1 [← h]; simp
-    have : x = 0 := by simpa using h2
-    simp [x] at this
+  let b : EuclideanSpace ℝ (Fin 4) := PiLp.single 2 0 1
+  let x : EuclideanSpace ℝ (Fin 4) := PiLp.single 2 1 1
+  let K := ℝ ∙ b
+  have hb : b ∈ K := Submodule.mem_span_singleton_self b
+  have hx : x ∈ Kᗮ := by
+    rw [mem_orthogonal_singleton_iff_inner_right]
+    change @inner ℝ _ _ (EuclideanSpace.single 0 1) x = 0
+    rw [EuclideanSpace.inner_single_left]
+    norm_num [x, PiLp.single_apply]
+  have fix := reflection_mem_subspace_eq_self hb
+  refine ⟨K.reflection, ⟨b, by simp [b, Metric.mem_sphere, dist_zero_right]⟩,
+    ⟨x, by simp [x, Metric.mem_sphere, dist_zero_right]⟩, fix, ?_,
+    reflection_mem_subspace_orthogonalComplement_eq_neg hx, ?_⟩
+  · simp [fix]
+  · intro eq
+    have := congrArg (fun v : EuclideanSpace ℝ (Fin 4) => v 1) eq
+    norm_num [x, PiLp.single_apply] at this

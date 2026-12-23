@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_320973
-import Mathlib
-
 namespace OMA.MO320973
 
 open OMA.S_mo_320973
 
-open OMA.S_mo_320973
 
 theorem main' : 
     (∀ a : Tropical (WithTop ℝ), a + a = a) ∧
@@ -28,5 +25,5 @@ theorem main' :
 
 end OMA.MO320973
 
-theorem OMA.solution : type_of% @OMA.S_mo_320973.main := by
-  exact OMA.MO320973.main'
+theorem OMA.solution : type_of% @OMA.S_mo_320973.main :=
+  OMA.MO320973.main'

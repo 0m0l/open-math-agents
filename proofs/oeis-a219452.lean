@@ -48,8 +48,8 @@ theorem pm_eq (a p f e : ℕ) (h : e < 2 ^ f) : pm a p f e = a ^ e % p := by
       exact ((Nat.mod_modEq _ _).pow 2).mul_right _
 
 /-- Lucas test: `p - 1 = (S ++ B).prod` with all factors prime, checked by the kernel. -/
-theorem lp {p : ℕ} (a : ℕ) (S B : List ℕ) (hS : ∀ q ∈ S, q.Prime) (hB : ∀ q ∈ B, q.Prime)
-    (h : (S ++ B).prod = p - 1 ∧ pm a p p (p - 1) = 1 ∧ ∀ q ∈ S ++ B, pm a p p ((p - 1) / q) ≠ 1) :
+theorem lp {p : ℕ} (a : ℕ) (S B : List ℕ) (hS : ∀ q ∈ S, q.Prime := by norm_num) (hB : ∀ q ∈ B, q.Prime := by simp)
+    (h : (S ++ B).prod = p - 1 ∧ pm a p p (p - 1) = 1 ∧ ∀ q ∈ S ++ B, pm a p p ((p - 1) / q) ≠ 1 := by decide +kernel) :
     p.Prime := by
   obtain ⟨h1, h2, h3⟩ := h
   have hQ : ∀ q ∈ S ++ B, q.Prime := List.forall_mem_append.2 ⟨hS, hB⟩
@@ -64,67 +64,67 @@ theorem lp {p : ℕ} (a : ℕ) (S B : List ℕ) (hS : ∀ q ∈ S, q.Prime) (hB 
   rw [(Nat.prime_dvd_prime_iff_eq hq (hQ x hx)).1 hqx]
   exact fun h => h3 x hx ((hc _ ((Nat.div_le_self _ _).trans_lt (by omega))).1 h)
 
-private theorem p77249 : Nat.Prime 77249 := lp 3 [2, 2, 2, 2, 2, 2, 17, 71] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p77249 : Nat.Prime 77249 := lp 3 [2, 2, 2, 2, 2, 2, 17, 71] []
 
-private theorem p82793 : Nat.Prime 82793 := lp 3 [2, 2, 2, 79, 131] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p82793 : Nat.Prime 82793 := lp 3 [2, 2, 2, 79, 131] []
 
-private theorem p118913 : Nat.Prime 118913 := lp 3 [2, 2, 2, 2, 2, 2, 2, 929] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p118913 : Nat.Prime 118913 := lp 3 [2, 2, 2, 2, 2, 2, 2, 929] []
 
-private theorem p131797 : Nat.Prime 131797 := lp 5 [2, 2, 3, 3, 7, 523] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p131797 : Nat.Prime 131797 := lp 5 [2, 2, 3, 3, 7, 523] []
 
-private theorem p492781 : Nat.Prime 492781 := lp 6 [2, 2, 3, 5, 43, 191] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p492781 : Nat.Prime 492781 := lp 6 [2, 2, 3, 5, 43, 191] []
 
-private theorem p914813 : Nat.Prime 914813 := lp 2 [2, 2, 19, 12037] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p914813 : Nat.Prime 914813 := lp 2 [2, 2, 19, 12037] []
 
-private theorem p17073031 : Nat.Prime 17073031 := lp 3 [2, 3, 5, 13, 43777] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p17073031 : Nat.Prime 17073031 := lp 3 [2, 3, 5, 13, 43777] []
 
-private theorem p28896421 : Nat.Prime 28896421 := lp 6 [2, 2, 3, 5, 7, 107, 643] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p28896421 : Nat.Prime 28896421 := lp 6 [2, 2, 3, 5, 7, 107, 643] []
 
-private theorem p65546263 : Nat.Prime 65546263 := lp 3 [2, 3, 3, 73, 83, 601] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p65546263 : Nat.Prime 65546263 := lp 3 [2, 3, 3, 73, 83, 601] []
 
-private theorem p211639 : Nat.Prime 211639 := lp 3 [2, 3, 7, 5039] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p211639 : Nat.Prime 211639 := lp 3 [2, 3, 7, 5039] []
 
-private theorem p3809503 : Nat.Prime 3809503 := lp 5 [2, 3, 3] [211639] (by norm_num) (by simp [p211639]) (by decide +kernel)
+private theorem p3809503 : Nat.Prime 3809503 := lp 5 [2, 3, 3] [211639] (by norm_num) (by simp [p211639])
 
-private theorem p1912370507 : Nat.Prime 1912370507 := lp 2 [2, 251] [3809503] (by norm_num) (by simp [p3809503]) (by decide +kernel)
+private theorem p1912370507 : Nat.Prime 1912370507 := lp 2 [2, 251] [3809503] (by norm_num) (by simp [p3809503])
 
-private theorem p3186522923 : Nat.Prime 3186522923 := lp 2 [2, 11, 31, 53, 199, 443] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p3186522923 : Nat.Prime 3186522923 := lp 2 [2, 11, 31, 53, 199, 443] []
 
-private theorem p12536039 : Nat.Prime 12536039 := lp 23 [2, 17, 307, 1201] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p12536039 : Nat.Prime 12536039 := lp 23 [2, 17, 307, 1201] []
 
-private theorem p5415568849 : Nat.Prime 5415568849 := lp 7 [2, 2, 2, 2, 3, 3, 3] [12536039] (by norm_num) (by simp [p12536039]) (by decide +kernel)
+private theorem p5415568849 : Nat.Prime 5415568849 := lp 7 [2, 2, 2, 2, 3, 3, 3] [12536039] (by norm_num) (by simp [p12536039])
 
-private theorem p792691 : Nat.Prime 792691 := lp 7 [2, 3, 5, 26423] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p792691 : Nat.Prime 792691 := lp 7 [2, 3, 5, 26423] []
 
-private theorem p7170682787 : Nat.Prime 7170682787 := lp 2 [2, 4523] [792691] (by norm_num) (by simp [p792691]) (by decide +kernel)
+private theorem p7170682787 : Nat.Prime 7170682787 := lp 2 [2, 4523] [792691] (by norm_num) (by simp [p792691])
 
-private theorem p19753319 : Nat.Prime 19753319 := lp 11 [2, 13, 59, 79, 163] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p19753319 : Nat.Prime 19753319 := lp 11 [2, 13, 59, 79, 163] []
 
-private theorem p9244553293 : Nat.Prime 9244553293 := lp 6 [2, 2, 3, 3, 13] [19753319] (by norm_num) (by simp [p19753319]) (by decide +kernel)
+private theorem p9244553293 : Nat.Prime 9244553293 := lp 6 [2, 2, 3, 3, 13] [19753319] (by norm_num) (by simp [p19753319])
 
-private theorem p11746727 : Nat.Prime 11746727 := lp 5 [2, 379, 15497] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p11746727 : Nat.Prime 11746727 := lp 5 [2, 379, 15497] []
 
-private theorem p13602709867 : Nat.Prime 13602709867 := lp 3 [2, 3, 193] [11746727] (by norm_num) (by simp [p11746727]) (by decide +kernel)
+private theorem p13602709867 : Nat.Prime 13602709867 := lp 3 [2, 3, 193] [11746727] (by norm_num) (by simp [p11746727])
 
-private theorem p1062781 : Nat.Prime 1062781 := lp 2 [2, 2, 3, 5, 17713] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p1062781 : Nat.Prime 1062781 := lp 2 [2, 2, 3, 5, 17713] []
 
-private theorem p10627811 : Nat.Prime 10627811 := lp 2 [2, 5] [1062781] (by norm_num) (by simp [p1062781]) (by decide +kernel)
+private theorem p10627811 : Nat.Prime 10627811 := lp 2 [2, 5] [1062781] (by norm_num) (by simp [p1062781])
 
-private theorem p9628796767 : Nat.Prime 9628796767 := lp 3 [2, 3, 151] [10627811] (by norm_num) (by simp [p10627811]) (by decide +kernel)
+private theorem p9628796767 : Nat.Prime 9628796767 := lp 3 [2, 3, 151] [10627811] (by norm_num) (by simp [p10627811])
 
-private theorem p38515187069 : Nat.Prime 38515187069 := lp 2 [2, 2] [9628796767] (by norm_num) (by simp [p9628796767]) (by decide +kernel)
+private theorem p38515187069 : Nat.Prime 38515187069 := lp 2 [2, 2] [9628796767] (by norm_num) (by simp [p9628796767])
 
-private theorem p453029 : Nat.Prime 453029 := lp 2 [2, 2, 37, 3061] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p453029 : Nat.Prime 453029 := lp 2 [2, 2, 37, 3061] []
 
-private theorem p60597159041 : Nat.Prime 60597159041 := lp 7 [2, 2, 2, 2, 2, 2, 2, 5, 11, 19] [453029] (by norm_num) (by simp [p453029]) (by decide +kernel)
+private theorem p60597159041 : Nat.Prime 60597159041 := lp 7 [2, 2, 2, 2, 2, 2, 2, 5, 11, 19] [453029] (by norm_num) (by simp [p453029])
 
-private theorem p92219 : Nat.Prime 92219 := lp 2 [2, 7, 7, 941] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p92219 : Nat.Prime 92219 := lp 2 [2, 7, 7, 941] []
 
-private theorem p689665509079 : Nat.Prime 689665509079 := lp 3 [2, 3, 7, 13, 13697] [92219] (by norm_num) (by simp [p92219]) (by decide +kernel)
+private theorem p689665509079 : Nat.Prime 689665509079 := lp 3 [2, 3, 7, 13, 13697] [92219] (by norm_num) (by simp [p92219])
 
-private theorem p1226299 : Nat.Prime 1226299 := lp 3 [2, 3, 19, 31, 347] [] (by norm_num) (by simp) (by decide +kernel)
+private theorem p1226299 : Nat.Prime 1226299 := lp 3 [2, 3, 19, 31, 347] []
 
-private theorem p834329692837 : Nat.Prime 834329692837 := lp 6 [2, 2, 3, 3, 18899] [1226299] (by norm_num) (by simp [p1226299]) (by decide +kernel)
+private theorem p834329692837 : Nat.Prime 834329692837 := lp 6 [2, 2, 3, 3, 18899] [1226299] (by norm_num) (by simp [p1226299])
 
 private theorem term1 : expProduct 30204294806163802932651248 = 4 := by
   rw [expProduct_of_certificate 30204294806163802932651248 (by decide) {2, 859, 3186522923, 689665509079} (fun p => if p = 2 then 4 else 1)]
