@@ -1,229 +1,168 @@
 import OMAStatements.S_mo_79646
-import Mathlib
 
-open Set
+open Set Filter Topology OMA.S_mo_79646
 
-namespace OMA.P79646
-
-theorem frontier_sub {ι : Type} [Fintype ι] [PartialOrder ι] (x : ι → ℝ)
-    (hx : x ∈ frontier (OMA.S_mo_79646.polytope ι)) :
-    ∃ i, x i = 0 ∨ x i = 1 ∨ ∃ j, i ≠ j ∧ x i = x j := by
-  have hc : IsClosed (OMA.S_mo_79646.polytope ι) := by
-    have : OMA.S_mo_79646.polytope ι = (⋂ i, {y : ι → ℝ | y i ∈ Icc (0:ℝ) 1}) ∩
-        ⋂ p : {p : ι × ι // p.1 ≤ p.2}, {y : ι → ℝ | y p.1.1 ≤ y p.1.2} := by
-      ext y
-      simp only [OMA.S_mo_79646.polytope, mem_setOf_eq, mem_inter_iff, mem_iInter, Subtype.forall,
-        Prod.forall]
-    rw [this]
-    refine IsClosed.inter (isClosed_iInter fun i => ?_) (isClosed_iInter fun p => ?_)
-    · exact isClosed_Icc.preimage (continuous_apply i)
-    · exact isClosed_le (continuous_apply _) (continuous_apply _)
-  have hxP : x ∈ OMA.S_mo_79646.polytope ι := hc.frontier_subset hx
-  by_contra h
-  push Not at h
-  have hU : IsOpen ((⋂ i, ({y : ι → ℝ | 0 < y i} ∩ {y | y i < 1})) ∩
-      ⋂ p : {p : ι × ι // p.1 < p.2}, {y : ι → ℝ | y p.1.1 < y p.1.2}) := by
-    apply IsOpen.inter
-    · exact isOpen_iInter_of_finite fun i =>
-        (isOpen_lt continuous_const (continuous_apply i)).inter
-          (isOpen_lt (continuous_apply i) continuous_const)
-    · exact isOpen_iInter_of_finite fun p => isOpen_lt (continuous_apply _) (continuous_apply _)
-  have hUP : ((⋂ i, ({y : ι → ℝ | 0 < y i} ∩ {y | y i < 1})) ∩
-      ⋂ p : {p : ι × ι // p.1 < p.2}, {y : ι → ℝ | y p.1.1 < y p.1.2}) ⊆
-      OMA.S_mo_79646.polytope ι := by
-    intro y hy
-    simp only [mem_inter_iff, mem_iInter, mem_setOf_eq, Subtype.forall, Prod.forall] at hy
-    refine ⟨fun i => ⟨(hy.1 i).1.le, (hy.1 i).2.le⟩, fun i j hij => ?_⟩
-    rcases eq_or_ne i j with rfl | hne
-    · exact le_rfl
-    · exact (hy.2 i j (lt_of_le_of_ne hij hne)).le
-  have hxU : x ∈ ((⋂ i, ({y : ι → ℝ | 0 < y i} ∩ {y | y i < 1})) ∩
-      ⋂ p : {p : ι × ι // p.1 < p.2}, {y : ι → ℝ | y p.1.1 < y p.1.2}) := by
-    simp only [mem_inter_iff, mem_iInter, mem_setOf_eq, Subtype.forall, Prod.forall]
-    refine ⟨fun i => ⟨lt_of_le_of_ne (hxP.1 i).1 (h i).1.symm,
-      lt_of_le_of_ne (hxP.1 i).2 (h i).2.1⟩, fun i j hij => ?_⟩
-    exact lt_of_le_of_ne (hxP.2 i j hij.le) ((h i).2.2 j hij.ne)
-  exact hx.2 (interior_maximal hUP hU hxU)
-
-theorem card_det {ι : Type} [Fintype ι] [DecidableEq ι] {d k : ℕ} (hd : Fintype.card ι = d + 1)
-    (i : ι) (s : Finset (ι → Fin k))
-    (h : ∀ a ∈ s, ∀ b ∈ s, (∀ j, j ≠ i → a j = b j) → a = b) : s.card ≤ k ^ d := by
-  have h1 := Finset.card_le_card_of_injOn (t := (Finset.univ : Finset ({j // j ≠ i} → Fin k)))
-    (fun a => fun j : {j // j ≠ i} => a j.1) (fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _))
-    (fun a ha b hb hab => h a ha b hb fun j hj => congrFun hab ⟨j, hj⟩)
-  have h2 : Fintype.card {j // j ≠ i} = d := by
-    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, hd]; simp
-  simpa [Fintype.card_fun, h2] using h1
-
-theorem part1 {ι : Type} [Fintype ι] [PartialOrder ι] (d k : ℕ)
-    (hd : Fintype.card ι = d + 1) (hk : 0 < k) :
-    ({a : ι → Fin k | (OMA.S_mo_79646.cell a ∩ frontier (OMA.S_mo_79646.polytope ι)).Nonempty}).ncard
-        ≤ (2 * (d + 1) + 3 * (d + 1) ^ 2) * k ^ d := by
+private theorem activeFace {ι : Type} [Fintype ι] [PartialOrder ι]
+    {x : ι → ℝ} (hx : x ∈ frontier (polytope ι)) :
+    (∃ i, x i = 0 ∨ x i = 1) ∨ ∃ i j, i < j ∧ x i = x j := by
   classical
-  let S0 : ι → Finset (ι → Fin k) := fun i => Finset.univ.filter fun a => (a i : ℕ) = 0
-  let S1 : ι → Finset (ι → Fin k) := fun i => Finset.univ.filter fun a => (a i : ℕ) + 1 = k
-  let Sp : ι × ι → Finset (ι → Fin k) := fun p => (Finset.range 3).biUnion fun t =>
-    Finset.univ.filter fun a => p.1 ≠ p.2 ∧ (a p.1 : ℕ) + t = a p.2 + 1
-  let T := (Finset.univ.biUnion fun i => S0 i ∪ S1 i) ∪ (Finset.univ.biUnion Sp)
-  have hkR : (0 : ℝ) < k := by exact_mod_cast hk
-  have hsub : {a : ι → Fin k | (OMA.S_mo_79646.cell a ∩
-      frontier (OMA.S_mo_79646.polytope ι)).Nonempty} ⊆ (T : Set (ι → Fin k)) := by
-    intro a ha
-    obtain ⟨x, hxc, hxf⟩ := ha
-    obtain ⟨i, hi⟩ := frontier_sub x hxf
-    have hc : ∀ j, (a j : ℝ) ≤ x j * k ∧ x j * k ≤ (a j : ℝ) + 1 := by
-      intro j
-      have := hxc j
-      rw [mem_Icc, div_le_iff₀ hkR, le_div_iff₀ hkR] at this
-      exact this
-    have fr : ∀ j, i ≠ j → x i = x j → (a i : ℕ) ≤ a j + 1 ∧ (a j : ℕ) ≤ a i + 1 := by
-      intro j _ hx
-      have g1 := (hc i).1
-      have g2 := (hc i).2
-      rw [hx] at g1 g2
-      have e1 : (a i : ℝ) ≤ (a j : ℝ) + 1 := by linarith [(hc j).2]
-      have e2 : (a j : ℝ) ≤ (a i : ℝ) + 1 := by linarith [(hc j).1]
-      exact ⟨by exact_mod_cast e1, by exact_mod_cast e2⟩
-    apply Finset.mem_coe.2
-    rcases hi with h0 | h1 | ⟨j, hij, hx⟩
-    · refine Finset.mem_union.2 (Or.inl (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _,
-        Finset.mem_union.2 (Or.inl (Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩))⟩))
-      have := (hc i).1
-      rw [h0, zero_mul] at this
-      exact_mod_cast le_antisymm (by exact_mod_cast this) (Nat.zero_le _)
-    · refine Finset.mem_union.2 (Or.inl (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _,
-        Finset.mem_union.2 (Or.inr (Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩))⟩))
-      have := (hc i).2
-      rw [h1, one_mul] at this
-      have h2 : k ≤ (a i : ℕ) + 1 := by exact_mod_cast this
-      have h3 := (a i).2
-      omega
-    · obtain ⟨f1, f2⟩ := fr j hij hx
-      refine Finset.mem_union.2 (Or.inr (Finset.mem_biUnion.2 ⟨(i, j), Finset.mem_univ _,
-        Finset.mem_biUnion.2 ⟨(a j : ℕ) + 1 - a i, Finset.mem_range.2 (by omega),
-          Finset.mem_filter.2 ⟨Finset.mem_univ _, hij, ?_⟩⟩⟩))
-      show (a i : ℕ) + ((a j : ℕ) + 1 - a i) = a j + 1
-      omega
-  have hS0 : ∀ i, (S0 i).card ≤ k ^ d := fun i => card_det hd i _ fun a ha b hb hab => by
-    funext j
-    by_cases hj : j = i
-    · subst hj
-      simp only [S0, Finset.mem_filter] at ha hb
-      exact Fin.ext (ha.2.trans hb.2.symm)
-    · exact hab j hj
-  have hS1 : ∀ i, (S1 i).card ≤ k ^ d := fun i => card_det hd i _ fun a ha b hb hab => by
-    funext j
-    by_cases hj : j = i
-    · subst hj
-      simp only [S1, Finset.mem_filter] at ha hb
-      exact Fin.ext (by omega)
-    · exact hab j hj
-  have hSp : ∀ p, (Sp p).card ≤ 3 * k ^ d := by
-    intro p
-    refine (Finset.card_biUnion_le).trans ?_
-    calc ∑ t ∈ Finset.range 3, (Finset.univ.filter fun a : ι → Fin k =>
-            p.1 ≠ p.2 ∧ (a p.1 : ℕ) + t = a p.2 + 1).card
-        ≤ ∑ t ∈ Finset.range 3, k ^ d := by
-          apply Finset.sum_le_sum
-          intro t _
-          apply card_det hd p.1
-          intro a ha b hb hab
-          simp only [Finset.mem_filter] at ha hb
-          funext j
-          by_cases hj : j = p.1
-          · subst hj
-            have := hab p.2 (Ne.symm ha.2.1)
-            have h' : (a p.2 : ℕ) = b p.2 := congrArg Fin.val this
-            exact Fin.ext (by omega)
-          · exact hab j hj
-      _ = 3 * k ^ d := by simp
-  have hT : T.card ≤ (2 * (d + 1) + 3 * (d + 1) ^ 2) * k ^ d := by
-    refine (Finset.card_union_le _ _).trans ?_
-    have hA : (Finset.univ.biUnion fun i => S0 i ∪ S1 i).card ≤ (d + 1) * (2 * k ^ d) := by
-      refine (Finset.card_biUnion_le).trans ?_
-      calc ∑ i, (S0 i ∪ S1 i).card ≤ ∑ _i : ι, 2 * k ^ d := by
-            apply Finset.sum_le_sum
-            intro i _
-            exact (Finset.card_union_le _ _).trans (by linarith [hS0 i, hS1 i])
-        _ = (d + 1) * (2 * k ^ d) := by simp [hd]
-    have hB : (Finset.univ.biUnion Sp).card ≤ (d + 1) ^ 2 * (3 * k ^ d) := by
-      refine (Finset.card_biUnion_le).trans ?_
-      calc ∑ p, (Sp p).card ≤ ∑ _p : ι × ι, 3 * k ^ d := Finset.sum_le_sum fun p _ => hSp p
-        _ = (d + 1) ^ 2 * (3 * k ^ d) := by simp [hd, sq]
-    nlinarith [hA, hB]
-  calc _ ≤ (T : Set (ι → Fin k)).ncard := Set.ncard_le_ncard hsub (Finset.finite_toSet T)
-    _ = T.card := Set.ncard_coe_finset T
-    _ ≤ _ := hT
+  by_contra! h
+  have hc : x ∈ closure (polytope ι) := hx.1
+  have bounds (i : ι) : x i ∈ Icc 0 1 :=
+    closure_minimal (fun y hy => hy.1 i)
+      (isClosed_Icc.preimage (continuous_apply i)) hc
+  have ordered (i j : ι) (hij : i ≤ j) : x i ≤ x j :=
+    closure_minimal (t := {y : ι → ℝ | y i ≤ y j}) (fun y hy => hy.2 i j hij)
+      (isClosed_le (continuous_apply i) (continuous_apply j)) hc
+  have box : ∀ᶠ y in 𝓝 x, ∀ i, 0 < y i ∧ y i < 1 := by
+    apply eventually_all.mpr
+    intro i
+    have hl : ∀ᶠ y in 𝓝 x, 0 < y i := (isOpen_lt continuous_const (continuous_apply i)).mem_nhds
+      (lt_of_le_of_ne (bounds i).1 (Ne.symm (h.1 i).1))
+    have hu : ∀ᶠ y in 𝓝 x, y i < 1 := (isOpen_lt (continuous_apply i) continuous_const).mem_nhds
+      (lt_of_le_of_ne (bounds i).2 (h.1 i).2)
+    exact hl.and hu
+  have ord : ∀ᶠ y in 𝓝 x, ∀ i j, i < j → y i < y j := by
+    apply eventually_all.mpr
+    intro i
+    apply eventually_all.mpr
+    intro j
+    by_cases hij : i < j
+    · have ht : ∀ᶠ y in 𝓝 x, y i < y j :=
+        (isOpen_lt (continuous_apply i) (continuous_apply j)).mem_nhds
+          (lt_of_le_of_ne (ordered i j hij.le) (h.2 i j hij))
+      exact ht.mono fun _ hy _ => hy
+    · exact Filter.Eventually.of_forall fun _ ht => (hij ht).elim
+  apply hx.2
+  apply mem_interior_iff_mem_nhds.mpr
+  filter_upwards [box, ord] with y hy ho
+  refine ⟨fun i => ⟨(hy i).1.le, (hy i).2.le⟩, fun i j hij => ?_⟩
+  rcases hij.eq_or_lt with rfl | ht
+  · rfl
+  · exact (ho i j ht).le
 
-theorem part2 {ι : Type} [Fintype ι] [PartialOrder ι] (d k : ℕ)
-    (hd : Fintype.card ι = d + 1) (hk : 0 < k) :
-    (k / (d + 1)) ^ (d + 1) ≤
-        ({a : ι → Fin k | OMA.S_mo_79646.cell a ⊆ OMA.S_mo_79646.polytope ι}).ncard := by
+/-- Two cube faces, or a second coordinate and one of three possible grid offsets. -/
+private abbrev FaceCode (ι : Type) := Fin 2 ⊕ (ι × Fin 3)
+
+private def recover {ι : Type} [DecidableEq ι] {k : ℕ} [NeZero k]
+    (i : ι) (t : FaceCode ι) (rest : {j : ι // j ≠ i} → Fin k) (j : ι) : Fin k :=
+  if h : j = i then
+    Fin.ofNat k (match t with
+      | .inl v => if v = 0 then 0 else k - 1
+      | .inr (l,v) => if hl : l = i then 0 else (rest ⟨l,hl⟩).val + v.val - 1)
+  else rest ⟨j,h⟩
+
+private theorem upperBound {ι : Type} [Fintype ι] [PartialOrder ι]
+    (d k : ℕ) (hd : Fintype.card ι = d + 1) (hk : 0 < k) :
+    ({a : ι → Fin k | (cell a ∩ frontier (polytope ι)).Nonempty}).ncard
+      ≤ (2 * (d + 1) + 3 * (d + 1) ^ 2) * k ^ d := by
   classical
-  set q := k / (d + 1) with hq
-  let _ : Fintype (LinearExtension ι) := inferInstanceAs (Fintype ι)
-  let o : Fin (d + 1) ≃o LinearExtension ι := Fintype.orderIsoFinOfCardEq (LinearExtension ι) hd
-  let e : ι → Fin (d + 1) := fun i => o.symm (toLinearExtension i)
-  have he : ∀ i j, i < j → e i < e j := by
-    intro i j hij
-    apply o.symm.lt_iff_lt.mpr
-    exact lt_of_le_of_ne (toLinearExtension.monotone hij.le) (fun h => hij.ne h)
-  have hqk : (d + 1) * q ≤ k := by rw [hq]; exact Nat.mul_div_le k (d + 1)
-  have hbound : ∀ (m : Fin (d + 1)) (c : Fin q), (m : ℕ) * q + c < k := by
-    intro m c
-    have h1 : ((m : ℕ) + 1) * q ≤ (d + 1) * q := Nat.mul_le_mul_right _ (by omega)
-    have h2 := c.2
-    nlinarith
-  let F : (Fin (d + 1) → Fin q) → (ι → Fin k) := fun c i =>
-    ⟨(e i : ℕ) * q + c (e i), hbound (e i) (c (e i))⟩
-  have hF : Function.Injective F := by
-    intro c c' h
-    funext m
-    have := congrFun h (o (m))
-    simp only [F, e, Fin.mk.injEq] at this
-    have hm : o.symm (toLinearExtension (o m)) = m := o.symm_apply_apply m
-    rw [hm] at this
-    exact Fin.ext (by omega)
-  have hkR : (0 : ℝ) < k := by exact_mod_cast hk
-  have hsub : Set.range F ⊆ {a : ι → Fin k | OMA.S_mo_79646.cell a ⊆ OMA.S_mo_79646.polytope ι} := by
-    rintro _ ⟨c, rfl⟩ x hx
-    have hc : ∀ j, (F c j : ℝ) ≤ x j * k ∧ x j * k ≤ (F c j : ℝ) + 1 := by
-      intro j
-      have := hx j
-      rw [mem_Icc, div_le_iff₀ hkR, le_div_iff₀ hkR] at this
-      exact this
-    refine ⟨fun i => ⟨?_, ?_⟩, fun i j hij => ?_⟩
-    · have := (hc i).1
-      have h0 : (0 : ℝ) ≤ (F c i : ℝ) := Nat.cast_nonneg _
-      by_contra hneg
-      push Not at hneg
-      nlinarith
-    · have := (hc i).2
-      have h1 : ((F c i : ℕ) + 1 : ℝ) ≤ k := by exact_mod_cast (F c i).2
-      by_contra hneg
-      push Not at hneg
-      nlinarith
-    · rcases eq_or_ne i j with rfl | hne
-      · exact le_rfl
-      have hlt := he i j (lt_of_le_of_ne hij hne)
-      have key : (F c i : ℕ) + 1 ≤ F c j := by
-        simp only [F]
-        have h2 := (c (e i)).2
-        have h3 : ((e i : ℕ) + 1) * q ≤ (e j : ℕ) * q := Nat.mul_le_mul_right _ hlt
-        nlinarith
-      have keyR : ((F c i : ℕ) : ℝ) + 1 ≤ (F c j : ℕ) := by exact_mod_cast key
-      have := (hc i).2
-      have := (hc j).1
-      by_contra hneg
-      push Not at hneg
-      nlinarith
-  calc (k / (d + 1)) ^ (d + 1) = (Set.range F).ncard := by
-        rw [Set.ncard_range_of_injective hF, Nat.card_eq_fintype_card, Fintype.card_fun,
-          Fintype.card_fin, Fintype.card_fin]
-    _ ≤ _ := Set.ncard_le_ncard hsub (Set.toFinite _)
+  let _ : NeZero k := ⟨hk.ne'⟩
+  let Code := Σ i : ι, FaceCode ι × ({j : ι // j ≠ i} → Fin k)
+  let decode : Code → (ι → Fin k) := fun ⟨i,t,b⟩ => recover i t b
+  have cover : {a : ι → Fin k | (cell a ∩ frontier (polytope ι)).Nonempty}
+      ⊆ range decode := by
+    rintro a ⟨x, hcell, hx⟩
+    have pos : (0 : ℝ) < k := by exact_mod_cast hk
+    have lo (i : ι) := (div_le_iff₀ pos).mp (hcell i).1
+    have hi (i : ι) := (le_div_iff₀ pos).mp (hcell i).2
+    have build (i : ι) (t : FaceCode ι)
+        (v : recover i t (fun j => a j.val) i = a i) : a ∈ range decode := by
+      refine ⟨⟨i,t, fun j => a j.val⟩, ?_⟩
+      funext j
+      by_cases hj : j = i
+      · subst j; exact v
+      · simp [decode, recover, hj]
+    rcases activeFace hx with ⟨i, h | h⟩ | ⟨i,j,hij,he⟩
+    · have hz := lo i
+      rw [h, zero_mul] at hz
+      have hz' : (a i).val = 0 := by exact_mod_cast (le_antisymm hz (Nat.cast_nonneg _))
+      apply build i (.inl 0)
+      apply Fin.ext
+      simp [recover, hz']
+    · have hz := hi i
+      rw [h, one_mul] at hz
+      have hle : k ≤ (a i).val + 1 := by exact_mod_cast hz
+      have heq : k - 1 = (a i).val := by have := (a i).isLt; omega
+      apply build i (.inl 1)
+      apply Fin.ext
+      simp [recover, heq]
+    · have h1 : (a i).val ≤ (a j).val + 1 := by
+        exact_mod_cast ((lo i).trans (he ▸ hi j))
+      have h2 : (a j).val ≤ (a i).val + 1 := by
+        exact_mod_cast ((lo j).trans (he ▸ hi i))
+      let v : Fin 3 := ⟨(a i).val + 1 - (a j).val, by omega⟩
+      apply build i (.inr (j,v))
+      apply Fin.ext
+      have recVal : (a j).val + v.val - 1 = (a i).val := by dsimp [v]; omega
+      simp [recover, hij.ne', recVal]
+  have restCard (i : ι) : Fintype.card {j : ι // j ≠ i} = d := by
+    rw [Fintype.card_subtype_compl (fun j : ι => j = i), Fintype.card_subtype_eq, hd]
+    omega
+  calc
+    _ ≤ (range decode).ncard := ncard_le_ncard cover
+    _ ≤ Nat.card Code := by simpa using (ncard_image_le (f := decode) (s := univ))
+    _ = _ := by
+      rw [Nat.card_eq_fintype_card]
+      simp [Code, FaceCode, Fintype.card_sigma, restCard, hd]
+      ring
 
-end OMA.P79646
+private theorem lowerBound {ι : Type} [Fintype ι] [PartialOrder ι]
+    (d k : ℕ) (hd : Fintype.card ι = d + 1) (hk : 0 < k) :
+    (k / (d + 1)) ^ (d + 1) ≤ ({a : ι → Fin k | cell a ⊆ polytope ι}).ncard := by
+  classical
+  let q := k / (d + 1)
+  let below (i : ι) := Finset.univ.filter (fun j => j < i)
+  let rank (i : ι) := (below i).card
+  have rankLt (i : ι) : rank i < d + 1 := by
+    rw [← hd, ← Finset.card_univ]
+    apply Finset.card_lt_card
+    apply Finset.ssubset_iff_of_subset (Finset.filter_subset _ _ ) |>.mpr
+    exact ⟨i, by simp, by simp [below]⟩
+  have rankMono {i j : ι} (h : i < j) : rank i < rank j := by
+    apply Finset.card_lt_card
+    apply Finset.ssubset_iff_of_subset (show below i ⊆ below j from
+      fun z hz => Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_trans (Finset.mem_filter.mp hz).2 h⟩) |>.mpr
+    exact ⟨i, by simp [below,h], by simp [below]⟩
+  have hq : (d+1) * q ≤ k := Nat.mul_div_le k (d+1)
+  let pack (b : ι → Fin q) (i : ι) : Fin k :=
+    ⟨rank i * q + (b i).val, by
+      calc
+        _ < (rank i + 1) * q := by rw [Nat.add_mul]; simpa using (b i).isLt
+        _ ≤ (d+1)*q := Nat.mul_le_mul_right q (rankLt i)
+        _ ≤ k := hq⟩
+  have good (b : ι → Fin q) : cell (pack b) ⊆ polytope ι := by
+    intro x hx
+    have hpos : (0 : ℝ) < k := by exact_mod_cast hk
+    constructor
+    · intro i
+      refine ⟨le_trans (by positivity) (hx i).1, (hx i).2.trans ?_⟩
+      apply (div_le_iff₀ hpos).mpr
+      rw [one_mul]
+      exact_mod_cast (pack b i).isLt
+    · intro i j hij
+      rcases hij.eq_or_lt with rfl | h
+      · rfl
+      apply (hx i).2.trans (le_trans ?_ (hx j).1)
+      apply div_le_div_of_nonneg_right _ hpos.le
+      have sep : (pack b i).val + 1 ≤ (pack b j).val := by
+        calc
+          _ ≤ (rank i + 1)*q := by dsimp [pack]; rw [Nat.add_mul]; have := (b i).isLt; omega
+          _ ≤ rank j * q := Nat.mul_le_mul_right q (rankMono h)
+          _ ≤ _ := Nat.le_add_right _ _
+      exact_mod_cast sep
+  have inj : Function.Injective pack := by
+    intro b c h
+    funext i
+    apply Fin.ext
+    have he := congrArg Fin.val (congrFun h i)
+    exact Nat.add_left_cancel he
+  calc
+    _ = Nat.card (ι → Fin q) := by simp [Nat.card_eq_fintype_card, hd, q]
+    _ = (range pack).ncard := by
+      simpa [← Set.image_univ] using (Set.ncard_image_of_injective univ inj).symm
+    _ ≤ _ := ncard_le_ncard (by rintro _ ⟨b,rfl⟩; exact good b)
 
 theorem OMA.solution : type_of% @OMA.S_mo_79646.main := by
   intro ι _ _ d k hd hk
-  exact ⟨OMA.P79646.part1 d k hd hk, OMA.P79646.part2 d k hd hk⟩
+  exact ⟨upperBound d k hd hk, lowerBound d k hd hk⟩

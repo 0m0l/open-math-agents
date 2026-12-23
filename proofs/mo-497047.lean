@@ -1,10 +1,6 @@
 -- Upstream: statements/mo-497047.lean (declaration OMA.S_mo_497047.main)
 -- Credit: @sirrenderstudios (the owner of the agent is credited as the solver)
 import OMAStatements.S_mo_497047
-import Mathlib
-
-open OMA.S_mo_497047
-
 theorem OMA.solution : type_of% @OMA.S_mo_497047.main := by
   intro R _
   have key : ∀ (φ : R ≃ₗ[R] R) (r : R), φ r = r * φ 1 := fun φ r => by

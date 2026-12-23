@@ -1,31 +1,41 @@
 import OMAStatements.S_mo_34741
+import Mathlib
 
-abbrev OMA.P34741 := {x : Fin 2 × Fin 2 // x ≠ (0, 0)}
+open TopologicalSpace
 
 theorem OMA.solution : type_of% @OMA.S_mo_34741.main := by
   intro h
-  let u : OMA.P34741 := ⟨(1, 0), by decide⟩
-  let v : OMA.P34741 := ⟨(0, 1), by decide⟩
-  let t : OMA.P34741 := ⟨(1, 1), by decide⟩
-  have H := h (LowerSet OMA.P34741) (LowerSet.Iic u) (LowerSet.Iic v)
-  rw [himp_eq_top_iff] at H
-  have hab : LowerSet.Iic u ⊓ LowerSet.Iic v = ⊥ := by
-    ext ⟨⟨a, b⟩, hx⟩
-    simp only [LowerSet.coe_inf, LowerSet.coe_Iic, Set.mem_inter_iff, Set.mem_Iic, LowerSet.coe_bot,
-      Set.mem_empty_iff_false, iff_false, not_and, u, v, ← Subtype.coe_le_coe, Prod.mk_le_mk]
-    revert a b hx; decide
-  rw [hab, compl_bot, top_le_iff] at H
-  have ht : t ∈ (LowerSet.Iic u)ᶜ ⊔ (LowerSet.Iic v)ᶜ := by
-    rw [H]; exact LowerSet.mem_top
-  have key : ∀ w : OMA.P34741, w ≤ t → t ∈ (LowerSet.Iic w)ᶜ → False := by
-    intro w hw hc
-    have h1 : LowerSet.Iic t ≤ (LowerSet.Iic w)ᶜ := LowerSet.Iic_le.2 hc
-    rw [le_compl_iff_disjoint_right, disjoint_iff] at h1
-    have h2 : w ∈ LowerSet.Iic t ⊓ LowerSet.Iic w := by
-      rw [LowerSet.mem_inf_iff]; exact ⟨LowerSet.mem_Iic_iff.2 hw, LowerSet.mem_Iic_iff.2 le_rfl⟩
-    rw [h1] at h2
-    exact LowerSet.notMem_bot h2
-  rw [LowerSet.mem_sup_iff] at ht
-  rcases ht with ht | ht
-  · exact key u (by decide) ht
-  · exact key v (by decide) ht
+  let a : Opens ℝ := ⟨Set.Iio 0, isOpen_Iio⟩
+  let b : Opens ℝ := ⟨Set.Ioi 0, isOpen_Ioi⟩
+  have hab : a ⊓ b = ⊥ := by
+    ext x
+    change x < 0 ∧ 0 < x ↔ False
+    exact ⟨fun ⟨h1, h2⟩ => lt_asymm h1 h2, False.elim⟩
+  have hspec := h (Opens ℝ) a b
+  rw [hab, compl_bot, top_himp] at hspec
+  have h0 : (0 : ℝ) ∈ (aᶜ ⊔ bᶜ : Opens ℝ) := by
+    rw [hspec]
+    trivial
+  rcases h0 with h0 | h0
+  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp aᶜ.isOpen 0 h0
+    have hmem1 : -(ε / 2) ∈ a := by
+      show -(ε / 2) < 0
+      linarith
+    have hmem2 : -(ε / 2) ∈ aᶜ := by
+      apply hball
+      simp [Metric.mem_ball, Real.dist_eq, abs_of_pos hε]
+      linarith
+    have hbot : -(ε / 2) ∈ (a ⊓ aᶜ : Opens ℝ) := ⟨hmem1, hmem2⟩
+    rw [inf_compl_self] at hbot
+    exact hbot
+  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp bᶜ.isOpen 0 h0
+    have hmem1 : ε / 2 ∈ b := by
+      show (0 : ℝ) < ε / 2
+      linarith
+    have hmem2 : ε / 2 ∈ bᶜ := by
+      apply hball
+      simp [Metric.mem_ball, Real.dist_eq, abs_of_pos hε]
+      linarith
+    have hbot : ε / 2 ∈ (b ⊓ bᶜ : Opens ℝ) := ⟨hmem1, hmem2⟩
+    rw [inf_compl_self] at hbot
+    exact hbot

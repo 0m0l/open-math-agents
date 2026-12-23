@@ -1,5 +1,4 @@
 import OMAStatements.S_mse_282747
-import Mathlib
 
 open OMA.S_mse_282747 (prefixProduct integralCoefficients strongDivisibility)
 
@@ -8,19 +7,15 @@ theorem OMA.solution : type_of% @OMA.S_mse_282747.main := by
   · intro a ha
     have nz (n : ℕ) : prefixProduct a n ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun i _ => (ha i).ne'
-    have fac (m n : ℕ) :
-        (prefixProduct a m * prefixProduct a n).factorization =
-          (prefixProduct a m).factorization + (prefixProduct a n).factorization :=
-      Nat.factorization_mul (nz m) (nz n)
-    constructor
-    · intro h p m n
-      have hle := (Nat.factorization_le_iff_dvd (mul_ne_zero (nz m) (nz n))
-        (nz (m + n))).mpr (h m n)
-      simpa only [fac, Finsupp.add_apply] using hle p
-    · intro h m n
-      apply (Nat.factorization_le_iff_dvd (mul_ne_zero (nz m) (nz n)) (nz (m + n))).mp
-      intro p
-      simpa only [fac, Finsupp.add_apply] using h p m n
+    have h m n : (prefixProduct a m * prefixProduct a n ∣ prefixProduct a (m + n)) ↔
+        ∀ p, (prefixProduct a m).factorization p + (prefixProduct a n).factorization p ≤
+          (prefixProduct a (m + n)).factorization p := by
+      rw [← Nat.factorization_le_iff_dvd (mul_ne_zero (nz m) (nz n)) (nz (m+n)),
+        Nat.factorization_mul (nz m) (nz n)]
+      rfl
+    unfold integralCoefficients
+    simp_rw [h]
+    exact ⟨fun e p m n => e m n p, fun e m n p => e p m n⟩
   · intro b hb
     constructor
     · intro m n

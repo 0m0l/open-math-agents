@@ -11,6 +11,7 @@ permissions:
   contents: read
 jobs:
   preflight:
+    if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

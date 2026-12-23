@@ -19,9 +19,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_335144.main) := by
     (fun _ => measurable_of_finite _)
     (fun _ => Filter.Eventually.of_forall (fun _ => by split <;> simp))
     (fun i => by
-      have hs : {ω : Fin 3 | (if ω = i then (1 : ℝ) else 0) = 1} = {i} := by ext; simp
-      rw [hs, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton i)]
-      simp [one_div, ENNReal.ofReal_inv_of_pos (by norm_num : 0 < (3 : ℝ))])
+      simp [one_div,
+        ENNReal.ofReal_inv_of_pos (by norm_num : 0 < (3 : ℝ))])
     (by norm_num) (by norm_num)
   simp [PMF.integral_eq_sum, Fin.sum_univ_three, Fin.prod_univ_three] at key
   norm_num at key

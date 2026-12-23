@@ -13,25 +13,18 @@ private theorem maximum_incidence_degree
   classical
   let deg := fun x : ℝ² => (B.filter (fun L => x ∈ L)).card
   have hX : X.Nonempty := by
-    by_contra h
-    have he : X = ∅ := Finset.not_nonempty_iff_eq_empty.mp h
-    have hB : B.card = 0 := by simpa [he] using hcover
-    rw [hB, Nat.cast_zero] at hdense
-    exact (not_lt_of_ge (mul_nonneg hη.le (sq_nonneg (n : ℝ)))) hdense
+    rw [Finset.nonempty_iff_ne_empty]
+    rintro rfl
+    have : (B.card : ℝ) = 0 := by simpa using hcover
+    nlinarith [mul_nonneg hη.le (sq_nonneg (n : ℝ))]
   obtain ⟨x, hx, hmax⟩ := Finset.exists_max_image X deg hX
-  have hcount : B.card ≤ deg x * X.card := calc
-    _ ≤ ∑ y ∈ X, deg y := hcover
-    _ ≤ ∑ _y ∈ X, deg x := Finset.sum_le_sum (fun y hy => hmax y hy)
-    _ = _ := by simp [mul_comm]
+  have hcount : B.card ≤ deg x * X.card :=
+    hcover.trans ((Finset.sum_le_sum hmax).trans_eq (by simp [mul_comm]))
   refine ⟨x, hx, ?_, hcount⟩
-  change η * (n : ℝ) < (deg x : ℝ)
   by_contra! h
-  have hXn' : (X.card : ℝ) ≤ n := by exact_mod_cast hXn
-  have hcount' : (B.card : ℝ) ≤ (deg x : ℝ) * X.card := by exact_mod_cast hcount
-  have hprod : (deg x : ℝ) * X.card ≤ (η * (n : ℝ)) * n :=
-    mul_le_mul h hXn' (Nat.cast_nonneg _) (mul_nonneg hη.le (Nat.cast_nonneg _))
-  have hu : (η * (n : ℝ)) * n = η * (n : ℝ)^2 := by ring
-  exact (not_lt_of_ge (hcount'.trans (hprod.trans_eq hu))) hdense
+  have hc' : (B.card : ℝ) ≤ (deg x : ℝ) * X.card := by exact_mod_cast hcount
+  nlinarith [mul_le_mul h (Nat.cast_le.2 hXn : (X.card : ℝ) ≤ n) (Nat.cast_nonneg _)
+    (mul_nonneg hη.le (Nat.cast_nonneg n))]
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H2_R2_H1_R3.H2 := by
   classical

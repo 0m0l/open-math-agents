@@ -1,8 +1,8 @@
 import OMAReductions.R_mo_334897_R1
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-334897.lean (author @evnsnclr)
--- The merged proof of the full statement, unchanged except that its final theorem is renamed;
--- the step is its specialization to k : Type (the step's degree hypotheses imply the root's).
+-- The merged proof of the full statement, cut down to the two conjuncts about the left member;
+-- the y-axis conjunct comes from the x-axis one through the swap anti-automorphism.
 
 /-
 Crux. For every field k of characteristic zero, all A B : Weyl k and all c : k,
@@ -13,176 +13,137 @@ The argument uses the polynomial representation and the weighted leading
 commutator from the weight lemma in https://zenodo.org/records/24701228.
 -/
 
-open OMA.S_mo_334897 Polynomial
-open scoped BigOperators
 noncomputable section
 
 namespace WeylProof
-variable {k : Type*} [Field k]
+open OMA.S_mo_334897 Polynomial
+variable {k : Type*} [Field k] [CharZero k] {A B : Weyl k} {c : k}
+
+abbrev Comm (A B : Weyl k) c := weylMul A B - weylMul B A = Finsupp.single (0, 0) c
 
 -- The ordered monomial x^i y^j multiplies by X^i after taking j derivatives.
-private def monOp (p : ℕ × ℕ) : Polynomial k →ₗ[k] Polynomial k :=
+def monOp (p : ℕ × ℕ) : k[X] →ₗ[k] k[X] :=
   (LinearMap.mulLeft k (X ^ p.1)).comp (derivative ^ p.2)
 
-private def act : Weyl k →ₗ[k] (Polynomial k →ₗ[k] Polynomial k) :=
+def act : Weyl k →ₗ[k] k[X] →ₗ[k] k[X] :=
   Finsupp.linearCombination k monOp
 
-private theorem monOp_apply (p : ℕ × ℕ) (f : Polynomial k) :
+lemma monOp_apply (p : ℕ × ℕ) (f : k[X]) :
     monOp p f = X ^ p.1 * derivative^[p.2] f := by
   simp [monOp, Module.End.pow_apply]
 
-private theorem act_apply (A : Weyl k) (f : Polynomial k) :
+lemma act_apply (f : k[X]) :
     act A f = ∑ p ∈ A.support, A p • (X ^ p.1 * derivative^[p.2] f) := by
   simp [act, Finsupp.linearCombination_apply, Finsupp.sum, monOp_apply]
 
-private theorem act_scalar (c : k) (f : Polynomial k) :
-    act (Finsupp.single (0, 0) c) f = c • f := by
-  simp [act, Finsupp.linearCombination_single, monOp_apply]
+lemma act_scalar (f : k[X]) : act (Finsupp.single (0, 0) c) f = c • f := by
+  simp [act, monOp_apply]
 
-private theorem monOp_comp (p q : ℕ × ℕ) (f : Polynomial k) :
+lemma monOp_comp (p q : ℕ × ℕ) (f : k[X]) :
     monOp p (monOp q f) =
       ∑ r ∈ Finset.range (min p.2 q.1 + 1),
         (p.2.choose r * q.1.descFactorial r : ℕ) •
           monOp (p.1 + q.1 - r, p.2 + q.2 - r) f := by
   simp only [monOp_apply]
   rw [mul_comm (X ^ q.1), iterate_derivative_mul_X_pow, Finset.mul_sum, min_comm q.1]
-  apply Finset.sum_congr rfl
-  intro r hr
-  have h₁ : r ≤ p.2 := by have := Finset.mem_range.mp hr; omega
-  have h₂ : r ≤ q.1 := by have := Finset.mem_range.mp hr; omega
-  have hy : p.2 - r + q.2 = p.2 + q.2 - r := by omega
-  have hx : p.1 + (q.1 - r) = p.1 + q.1 - r := by omega
-  rw [← Function.iterate_add_apply, hy, ← hx, pow_add]
+  refine Finset.sum_congr rfl fun r hr => ?_
+  have := Finset.mem_range.mp hr
+  rw [← Function.iterate_add_apply, show p.2 - r + q.2 = p.2 + q.2 - r by omega,
+    ← show p.1 + (q.1 - r) = p.1 + q.1 - r by omega, pow_add]
   simp only [nsmul_eq_mul, Nat.cast_mul]
   ring
 
-private theorem act_mul (A B : Weyl k) (f : Polynomial k) :
+lemma act_mul (A B : Weyl k) (f : k[X]) :
     act (weylMul A B) f = act A (act B f) := by
   simp only [weylMul, Finsupp.sum, map_sum, LinearMap.sum_apply,
     act, Finsupp.linearCombination_single, LinearMap.smul_apply]
   conv_rhs =>
     rw [Finsupp.linearCombination_apply, Finsupp.sum]
     simp only [LinearMap.sum_apply, LinearMap.smul_apply]
-  apply Finset.sum_congr rfl
-  intro p hp
+  refine Finset.sum_congr rfl fun p _ => ?_
   rw [Finsupp.linearCombination_apply, Finsupp.sum]
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul,
     Finset.smul_sum, monOp_comp, Finset.smul_sum]
-  apply Finset.sum_congr rfl
-  intro q hq
-  apply Finset.sum_congr rfl
-  intro r hr
+  refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun r _ => ?_
   simp only [smul_eq_C_mul, nsmul_eq_mul, Nat.cast_mul, map_mul, C_eq_natCast]
   ring
 
-private theorem act_comm {A B : Weyl k} {c : k}
-    (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c) (f : Polynomial k) :
-    act A (act B f) - act B (act A f) = c • f := by
-  have hh := congrArg (fun E => act E f) h
-  simpa only [map_sub, LinearMap.sub_apply, act_mul, act_scalar] using hh
+def shift (p : ℕ × ℕ) : ℤ := (p.1 : ℤ) - p.2
 
-
-private def shift (p : ℕ × ℕ) : ℤ := (p.1 : ℤ) - p.2
-
-private theorem act_one_of_axis_zero (A : Weyl k)
-    (hA : ∀ p ∈ A.support, 0 < p.2) : act A 1 = 0 := by
-  rw [act_apply]
-  exact Finset.sum_eq_zero fun p hp => by simp [iterate_derivative_one (hA p hp)]
-
-private theorem act_coeff (A : Weyl k) (f : Polynomial k) (m : ℕ) :
+lemma act_coeff (f : k[X]) (m : ℕ) :
     (act A f).coeff m = ∑ p ∈ A.support, if p.1 ≤ m then
       A p * ((m - p.1 + p.2).descFactorial p.2 : k) * f.coeff (m - p.1 + p.2) else 0 := by
-  classical
   simp only [act_apply, finsetSum_coeff, coeff_smul, smul_eq_mul, coeff_X_pow_mul']
   refine Finset.sum_congr rfl fun p _ => ?_
-  split_ifs with h <;> simp [coeff_iterate_derivative, nsmul_eq_mul, mul_assoc]
+  split_ifs <;> simp [coeff_iterate_derivative, nsmul_eq_mul, mul_assoc]
 
 -- A nonnegative maximal shift preserves or raises sufficiently large degrees.
-private theorem exists_large_natDegree_act [CharZero k] (A : Weyl k)
-    (a : ℕ × ℕ) (ha : a ∈ A.support) (ha₀ : 0 ≤ shift a)
+lemma exists_large_natDegree_act (a : ℕ × ℕ) (ha : a ∈ A.support) (ha₀ : 0 ≤ shift a)
     (ha_max : ∀ p ∈ A.support, shift p ≤ shift a) :
-    ∃ N : ℕ, ∀ f : Polynomial k, f ≠ 0 → N ≤ f.natDegree →
+    ∃ N : ℕ, ∀ f : k[X], f ≠ 0 → N ≤ f.natDegree →
       act A f ≠ 0 ∧ f.natDegree ≤ (act A f).natDegree := by
-  classical
   let T := A.support.filter (fun p => shift p = shift a)
-  have haT : a ∈ T := Finset.mem_filter.mpr ⟨ha, rfl⟩
-  obtain ⟨b, hb, hbmax⟩ := Finset.exists_max_image T Prod.snd ⟨a, haT⟩
-  let P : Polynomial k := ∑ p ∈ T, C (A p) * descPochhammer k p.2
+  obtain ⟨b, hb, hbmax⟩ := Finset.exists_max_image T Prod.snd ⟨a, Finset.mem_filter.mpr ⟨ha, rfl⟩⟩
+  let P : k[X] := ∑ p ∈ T, C (A p) * descPochhammer k p.2
   have hP : P ≠ 0 := by
-    apply ne_of_apply_ne (fun f : Polynomial k => f.coeff b.2)
+    apply ne_of_apply_ne (·.coeff b.2)
     simp only [P, finsetSum_coeff, coeff_zero, coeff_C_mul]
     rw [Finset.sum_eq_single_of_mem b hb]
-    · have H : (descPochhammer k b.2).Monic := monic_descPochhammer k b.2
-      have hc := H.coeff_natDegree
+    · have hc := (monic_descPochhammer k b.2).coeff_natDegree
       rw [descPochhammer_natDegree] at hc
-      simpa [hc] using Finsupp.mem_support_iff.mp (Finset.mem_filter.mp hb).1
+      simpa [hc] using (Finset.mem_filter.mp hb).1
     · intro p hp hpb
-      have hlt : p.2 < b.2 := by
-        have hle := hbmax p hp
-        have h₁ := (Finset.mem_filter.mp hp).2
-        have h₂ := (Finset.mem_filter.mp hb).2
-        by_contra! h
-        apply hpb
-        apply Prod.ext <;> dsimp [shift] at * <;> omega
-      rw [coeff_eq_zero_of_natDegree_lt (by simpa [descPochhammer_natDegree] using hlt),
-        mul_zero]
-  have hfinite : {n : ℕ | P.eval (n : k) = 0}.Finite :=
-    (Polynomial.finite_setOfPred_isRoot hP).preimage
-      (show Function.Injective (fun n : ℕ => (n : k)) from Nat.cast_injective).injOn
-  obtain ⟨M, hM⟩ := hfinite.bddAbove
-  let N := max (M + 1) (A.support.sup Prod.fst)
-  refine ⟨N, fun f hf hn => ?_⟩
-  let m := f.natDegree + (shift a).toNat
-  have hm : f.natDegree ≤ m := Nat.le_add_right _ _
-  have hcast : ((shift a).toNat : ℤ) = shift a := Int.toNat_of_nonneg ha₀
-  have hmcast : (m : ℤ) = (f.natDegree : ℤ) + shift a := by
-    change (↑(f.natDegree + (shift a).toNat) : ℤ) = _
-    rw [Nat.cast_add, hcast]
-  have h_eval : P.eval (f.natDegree : k) ≠ 0 := by
-    intro h
-    have hM' := hM (show f.natDegree ∈ {n : ℕ | P.eval (n : k) = 0} from h)
-    dsimp [N] at hn
+      have hle := hbmax p hp
+      have h₁ := (Finset.mem_filter.mp hp).2
+      have h₂ := (Finset.mem_filter.mp hb).2
+      rw [coeff_eq_zero_of_natDegree_lt, mul_zero]
+      simp only [descPochhammer_natDegree]
+      by_contra! h
+      apply hpb
+      apply Prod.ext <;> dsimp [shift] at * <;> omega
+  obtain ⟨M, hM⟩ := ((finite_setOfPred_isRoot hP).preimage (Nat.cast_injective (R := k)).injOn).bddAbove
+  refine ⟨max (M + 1) (A.support.sup Prod.fst), fun f hf hn => ?_⟩
+  obtain ⟨s, hs⟩ := Int.eq_ofNat_of_zero_le ha₀
+  have h_eval : P.eval (f.natDegree : k) ≠ 0 := fun h => by
+    have := hM h
     omega
-  have hformula : (act A f).coeff m = P.eval (f.natDegree : k) * f.leadingCoeff := by
+  have hformula : (act A f).coeff (f.natDegree + s) = P.eval (f.natDegree : k) * f.leadingCoeff := by
     rw [act_coeff]
-    have h₁ (p : ℕ × ℕ) (hp : p ∈ A.support) : p.1 ≤ m :=
-      (Finset.le_sup (f := Prod.fst) hp).trans ((le_max_right _ _).trans (hn.trans hm))
     simp only [P, eval_finsetSum, eval_mul, eval_C, descPochhammer_eval_eq_descFactorial]
     rw [Finset.sum_mul]
     simp only [T, Finset.sum_filter]
     refine Finset.sum_congr rfl fun p hp => ?_
-    rw [if_pos (h₁ p hp)]
+    have h₁ : p.1 ≤ f.natDegree + s :=
+      (Finset.le_sup (f := Prod.fst) hp).trans ((le_max_right _ _).trans (hn.trans (Nat.le_add_right _ _)))
     have hle := ha_max p hp
+    rw [if_pos h₁]
     by_cases he : shift p = shift a
     · rw [if_pos he]
-      have heq : m - p.1 + p.2 = f.natDegree := by
-        have := h₁ p hp
-        unfold shift at he hmcast
+      have heq : f.natDegree + s - p.1 + p.2 = f.natDegree := by
+        unfold shift at he hs
         omega
       rw [heq, coeff_natDegree]
     · rw [if_neg he]
-      have hlt : f.natDegree < m - p.1 + p.2 := by
-        have := h₁ p hp
-        unfold shift at he hle hmcast
+      have hlt : f.natDegree < f.natDegree + s - p.1 + p.2 := by
+        unfold shift at he hle hs
         omega
       rw [coeff_eq_zero_of_natDegree_lt hlt, mul_zero]
-  have hcoeff : (act A f).coeff m ≠ 0 := by
+  have hcoeff : (act A f).coeff (f.natDegree + s) ≠ 0 := by
     rw [hformula]
     exact mul_ne_zero h_eval (leadingCoeff_ne_zero.mpr hf)
-  exact ⟨fun h => hcoeff (by simp [h]), hm.trans (le_natDegree_of_ne_zero hcoeff)⟩
+  exact ⟨fun h => hcoeff (by simp [h]), (Nat.le_add_right _ _).trans (le_natDegree_of_ne_zero hcoeff)⟩
 
 -- The cyclic vectors have unbounded degrees, even though each is killed by a power of U.
-private theorem cyclic_unbounded [CharZero k]
-    (U V : Polynomial k →ₗ[k] Polynomial k) {c : k} (hc : c ≠ 0)
+lemma cyclic_unbounded (U V : k[X] →ₗ[k] k[X]) (hc : c ≠ 0)
     (h : ∀ f, U (V f) - V (U f) = c • f) (hU : U 1 = 0) :
     ∀ N : ℕ, ∃ n : ℕ, (V ^ n) 1 ≠ 0 ∧ N ≤ ((V ^ n) 1).natDegree ∧
       (U ^ (n + 1)) ((V ^ n) 1) = 0 := by
   classical
-  let f : ℕ → Polynomial k := fun n => (V ^ n) 1
+  let f : ℕ → k[X] := fun n => (V ^ n) 1
   have hstep (n : ℕ) : U (f (n + 1)) = (c * (n + 1 : ℕ)) • f n := by
     induction n with
     | zero =>
-      have hh := h (1 : Polynomial k)
+      have hh := h (1 : k[X])
       simpa [f, hU] using hh
     | succ n ih =>
       have hV (m : ℕ) : V (f m) = f (m + 1) := by simp [f, pow_succ', Module.End.mul_apply]
@@ -221,7 +182,7 @@ private theorem cyclic_unbounded [CharZero k]
       apply Finset.sum_congr rfl
       intro i _
       by_cases hgi : g i = 0 <;> simp [hgi]
-    have hh := congrArg (fun P : Polynomial k => (U ^ m) P) hg'
+    have hh := congrArg (fun P : k[X] => (U ^ m) P) hg'
     simp only [map_sum, map_smul, map_zero] at hh
     rw [Finset.sum_eq_single_of_mem m hm] at hh
     · exact smul_ne_zero (Finset.mem_filter.mp hm).2 (hnonzero m) hh
@@ -244,78 +205,64 @@ private theorem cyclic_unbounded [CharZero k]
       (degreeLTEquiv k N).symm.surjective
   exact (Module.Finite.not_linearIndependent_of_infinite g hg).elim
 
-private theorem strict_negative_shift [CharZero k] {A B : Weyl k} {c : k}
-    (hc : c ≠ 0) (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c)
+lemma act_comm (h : Comm A B c) (f : k[X]) : act A (act B f) - act B (act A f) = c • f := by
+  simpa only [map_sub, LinearMap.sub_apply, act_mul, act_scalar] using congrArg (act · f) h
+
+lemma strict_negative_shift (hc : c ≠ 0) (h : Comm A B c)
     (hA : ∀ p ∈ A.support, 0 < p.2) :
     ∀ p ∈ A.support, shift p < 0 := by
-  classical
   intro p hp
   obtain ⟨a, ha, hamax⟩ := Finset.exists_max_image A.support shift ⟨p, hp⟩
   by_contra! h'
-  have ha₀ := h'.trans (hamax p hp)
-  obtain ⟨N, hN⟩ := exists_large_natDegree_act A a ha ha₀ hamax
-  let U := act A
-  let V := act B
-  have hU : U 1 = 0 := act_one_of_axis_zero A hA
-  obtain ⟨n, hf, hn, hz⟩ := cyclic_unbounded U V hc (act_comm h) hU N
-  let f : Polynomial k := (V ^ n) 1
-  have hiter (m : ℕ) : U^[m] f ≠ 0 ∧ N ≤ (U^[m] f).natDegree := by
+  obtain ⟨N, hN⟩ := exists_large_natDegree_act a ha (h'.trans (hamax p hp)) hamax
+  have hU : act A 1 = 0 := by
+    rw [act_apply]
+    exact Finset.sum_eq_zero fun p hp => by simp [iterate_derivative_one (hA p hp)]
+  obtain ⟨n, hf, hn, hz⟩ := cyclic_unbounded (act A) (act B) hc
+    (act_comm h) hU N
+  have hiter (m : ℕ) : (act A)^[m] ((act B ^ n) 1) ≠ 0 ∧ N ≤ ((act A)^[m] ((act B ^ n) 1)).natDegree := by
     induction m with
     | zero => exact ⟨hf, hn⟩
     | succ m ih =>
       rw [Function.iterate_succ_apply']
       exact ⟨(hN _ ih.1 ih.2).1, ih.2.trans (hN _ ih.1 ih.2).2⟩
-  exact (hiter (n + 1)).1 (by simpa only [f, Module.End.pow_apply] using hz)
+  exact (hiter (n + 1)).1 (by simpa only [Module.End.pow_apply] using hz)
 
-private def exponent (p q : ℕ × ℕ) (r : ℕ) : ℕ × ℕ :=
+def exponent (p q : ℕ × ℕ) (r : ℕ) : ℕ × ℕ :=
   (p.1 + q.1 - r, p.2 + q.2 - r)
 
-private def coefficient (p q : ℕ × ℕ) (r : ℕ) : ℕ :=
+def coefficient (p q : ℕ × ℕ) (r : ℕ) : ℕ :=
   p.2.choose r * q.1.descFactorial r
 
-private def contractionBound (p q : ℕ × ℕ) : ℕ :=
+def contractionBound (p q : ℕ × ℕ) : ℕ :=
   min (p.1 + q.1) (p.2 + q.2)
 
-private theorem exponent_comm (p q : ℕ × ℕ) (r : ℕ) :
-    exponent q p r = exponent p q r := by
-  simp [exponent, add_comm]
-
-private theorem contractionBound_comm (p q : ℕ × ℕ) :
-    contractionBound q p = contractionBound p q := by
-  simp [contractionBound, add_comm]
-
-private theorem weylMul_wide (A B : Weyl k) :
+lemma weylMul_wide (A B : Weyl k) :
     weylMul A B = ∑ p ∈ A.support, ∑ q ∈ B.support,
       ∑ r ∈ Finset.range (contractionBound p q + 1),
         Finsupp.single (exponent p q r) (A p * B q * (coefficient p q r : k)) := by
-  classical
   unfold weylMul Finsupp.sum
   refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
-  refine Finset.sum_subset ?_ ?_
-  · apply Finset.range_mono
-    unfold contractionBound
+  refine Finset.sum_subset (Finset.range_mono ?_) fun r _ hr => ?_
+  · unfold contractionBound
     omega
-  · intro r _ hr
-    have h : min p.2 q.1 < r := by
-      have hn : ¬ r < min p.2 q.1 + 1 := fun hh => hr (Finset.mem_range.mpr hh)
-      omega
-    rcases lt_or_ge p.2 q.1 with h' | h'
-    · have : p.2 < r := by omega
-      simp [coefficient, Nat.choose_eq_zero_of_lt this]
-    · have : q.1 < r := by omega
-      simp [coefficient, Nat.descFactorial_eq_zero_iff_lt.mpr this]
+  rw [Finset.mem_range] at hr
+  rcases le_or_gt r p.2 with h' | h'
+  · simp [Nat.descFactorial_eq_zero_iff_lt.mpr (by omega : q.1 < r)]
+  · simp [Nat.choose_eq_zero_of_lt h']
 
 -- The terms with zero contractions cancel in the commutator.
-private theorem comm_coeff (A B : Weyl k) (e : ℕ × ℕ) :
+lemma comm_coeff (A B : Weyl k) (e : ℕ × ℕ) :
     (weylMul A B - weylMul B A) e =
       ∑ p ∈ A.support, ∑ q ∈ B.support, ∑ s ∈ Finset.range (contractionBound p q),
         if e = exponent p q (s + 1) then
           A p * B q * ((coefficient p q (s + 1) : k) - (coefficient q p (s + 1) : k))
         else 0 := by
-  classical
-  simp only [weylMul_wide, Finsupp.sub_apply, Finsupp.finset_sum_apply]
+  simp only [weylMul_wide, Finsupp.sub_apply, Finsupp.finsetSum_apply]
   rw [Finset.sum_comm (s := B.support) (t := A.support)]
-  simp only [exponent_comm, contractionBound_comm]
+  simp only [show ∀ p q : ℕ × ℕ, contractionBound q p = contractionBound p q by
+      simp [contractionBound, add_comm],
+    show ∀ p q : ℕ × ℕ, ∀ r, exponent q p r = exponent p q r by simp [exponent, add_comm]]
   rw [← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [← Finset.sum_sub_distrib]
@@ -334,37 +281,25 @@ private theorem comm_coeff (A B : Weyl k) (e : ℕ × ℕ) :
   · have he' := Ne.symm he
     simp [he, he']
 
-private theorem comm_const_congr {A A' B : Weyl k}
+lemma comm_const_congr {A A' B : Weyl k}
     (h : ∀ p : ℕ × ℕ, p ≠ (0, 0) → A p = A' p) :
     weylMul A B - weylMul B A = weylMul A' B - weylMul B A' := by
-  classical
   ext e
-  rw [comm_coeff, comm_coeff]
-  let S := A.support ∪ A'.support
-  have H (E : Weyl k) (hE : E.support ⊆ S) :
-      (∑ p ∈ E.support, ∑ q ∈ B.support, ∑ s ∈ Finset.range (contractionBound p q),
-        if e = exponent p q (s + 1) then
-          E p * B q * ((coefficient p q (s + 1) : k) - (coefficient q p (s + 1) : k))
-        else 0) =
-      ∑ p ∈ S, ∑ q ∈ B.support, ∑ s ∈ Finset.range (contractionBound p q),
-        if e = exponent p q (s + 1) then
-          E p * B q * ((coefficient p q (s + 1) : k) - (coefficient q p (s + 1) : k))
-        else 0 := by
-    refine Finset.sum_subset hE fun p _ hp => ?_
-    simp [Finsupp.notMem_support_iff.mp hp]
-  rw [H A Finset.subset_union_left, H A' Finset.subset_union_right]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  by_cases hp : p = (0, 0)
-  · subst p
-    simp [coefficient, Nat.choose_eq_zero_of_lt, Nat.descFactorial_eq_zero_iff_lt]
-  · rw [h p hp]
+  rw [comm_coeff, comm_coeff, Finset.sum_subset (Finset.subset_union_left (s₂ := A'.support)),
+    Finset.sum_subset (Finset.subset_union_right (s₁ := A.support) (s₂ := A'.support))]
+  · refine Finset.sum_congr rfl fun p _ => ?_
+    by_cases hp : p = (0, 0)
+    · subst p
+      simp [coefficient, Nat.choose_eq_zero_of_lt]
+    · rw [h p hp]
+  all_goals intro p _ hp; simp [Finsupp.notMem_support_iff.mp hp]
 
 section Weight
 
 variable {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
 
 -- Positive contractions can reach the leading coefficient only from the leading pair.
-private theorem comm_at_leading (A B : Weyl k) (w : ℕ × ℕ → G) (d : G)
+lemma comm_at_leading (w : ℕ × ℕ → G) (d : G)
     (hd : 0 ≤ d)
     (hw : ∀ p q r, r ≤ contractionBound p q →
       w (exponent p q r) = w p + w q - r • d)
@@ -374,11 +309,10 @@ private theorem comm_at_leading (A B : Weyl k) (w : ℕ × ℕ → G) (d : G)
     (hbound : 0 < contractionBound a b) :
     (weylMul A B - weylMul B A) (exponent a b 1) =
       A a * B b * ((a.2 : k) * b.1 - (b.2 : k) * a.1) := by
-  classical
   rw [comm_coeff, Finset.sum_eq_single_of_mem a ha]
   · rw [Finset.sum_eq_single_of_mem b hb]
     · rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hbound)]
-      · simp [coefficient, Nat.descFactorial_one, Nat.cast_mul]
+      · simp [coefficient, Nat.cast_mul]
       · intro s hs hs0
         have hh : s + 1 ≤ contractionBound a b := by simpa using hs
         have hne : exponent a b 1 ≠ exponent a b (s + 1) := by
@@ -423,10 +357,10 @@ private theorem comm_at_leading (A B : Weyl k) (w : ℕ × ℕ → G) (d : G)
 
 end Weight
 
-private def weight (u v : ℚ) (byX : Bool) (p : ℕ × ℕ) : ℚ ×ₗ ℚ :=
+def weight (u v : ℚ) (byX : Bool) (p : ℕ × ℕ) : ℚ ×ₗ ℚ :=
   toLex (u * p.1 + v * p.2, if byX then p.1 else p.2)
 
-private theorem weight_exponent (u v : ℚ) (byX : Bool) (p q : ℕ × ℕ) (r : ℕ)
+lemma weight_exponent (u v : ℚ) (byX : Bool) (p q : ℕ × ℕ) (r : ℕ)
     (hr : r ≤ contractionBound p q) :
     weight u v byX (exponent p q r) =
       weight u v byX p + weight u v byX q - r • toLex (u + v, (1 : ℚ)) := by
@@ -434,10 +368,10 @@ private theorem weight_exponent (u v : ℚ) (byX : Bool) (p q : ℕ × ℕ) (r :
   have hy : r ≤ p.2 + q.2 := hr.trans (min_le_right _ _)
   apply ofLex.injective
   cases byX <;> apply Prod.ext <;>
-    simp [weight, exponent, ← toLex_add, ← toLex_sub, nsmul_eq_mul, Nat.cast_sub hx,
+    simp [weight, exponent, ← toLex_add, nsmul_eq_mul, Nat.cast_sub hx,
       Nat.cast_sub hy] <;> ring
 
-private theorem weight_injective {u v : ℚ} {byX : Bool}
+lemma weight_injective {u v : ℚ} {byX : Bool}
     (h : if byX then v ≠ 0 else u ≠ 0) : Function.Injective (weight u v byX) := by
   intro p q hpq
   have h' := toLex.injective hpq
@@ -453,15 +387,13 @@ private theorem weight_injective {u v : ℚ} {byX : Bool}
     have hS : (p.2 : ℚ) = q.2 := mul_left_cancel₀ h (add_left_cancel h₁)
     exact Prod.ext hf (by exact_mod_cast hS)
 
-private theorem weight_le_primary {u v : ℚ} {byX : Bool} {p q : ℕ × ℕ}
+lemma weight_le_primary {u v : ℚ} {byX : Bool} {p q : ℕ × ℕ}
     (h : weight u v byX p ≤ weight u v byX q) :
     u * p.1 + v * p.2 ≤ u * q.1 + v * q.2 :=
   (Prod.Lex.toLex_le_toLex'.mp h).1
 
-private theorem comm_support_pair {A B : Weyl k} {c : k} (hc : c ≠ 0)
-    (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c) :
+lemma comm_support_pair (hc : c ≠ 0) (h : Comm A B c) :
     ∃ p ∈ A.support, ∃ q ∈ B.support, (p.1 : ℤ) - p.2 + ((q.1 : ℤ) - q.2) = 0 := by
-  classical
   have hn : (weylMul A B - weylMul B A) (0, 0) ≠ 0 := by simpa [h] using hc
   rw [comm_coeff] at hn
   obtain ⟨p, hp, hn⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
@@ -479,7 +411,7 @@ private theorem comm_support_pair {A B : Weyl k} {c : k} (hc : c ≠ 0)
   dsimp [exponent] at h₁ h₂
   omega
 
-private theorem weight_max {u v : ℚ} {byX : Bool} {S : Finset (ℕ × ℕ)}
+lemma weight_max {u v : ℚ} {byX : Bool} {S : Finset (ℕ × ℕ)}
     (hS : S.Nonempty) (hinj : if byX then v ≠ 0 else u ≠ 0) :
     ∃ a ∈ S, (∀ p ∈ S, weight u v byX p ≤ weight u v byX a) ∧
       (∀ p ∈ S, p ≠ a → weight u v byX p < weight u v byX a) := by
@@ -487,8 +419,7 @@ private theorem weight_max {u v : ℚ} {byX : Bool} {S : Finset (ℕ × ℕ)}
   exact ⟨a, ha, hamax, fun p hp hne => lt_of_le_of_ne (hamax p hp)
     (fun he => hne (weight_injective hinj he))⟩
 
-private theorem leading_collision [CharZero k] {A B : Weyl k} {c : k}
-    (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c)
+lemma leading_collision (h : Comm A B c)
     {u v : ℚ} {byX : Bool} (hd : 0 ≤ u + v)
     {a b : ℕ × ℕ} (ha : a ∈ A.support) (hb : b ∈ B.support)
     (hA : ∀ p ∈ A.support, p ≠ a → weight u v byX p < weight u v byX a)
@@ -505,7 +436,7 @@ private theorem leading_collision [CharZero k] {A B : Weyl k} {c : k}
     have h₂ : 0 < b.1 := Nat.pos_of_ne_zero (fun he => by simp [he] at hpos)
     unfold contractionBound
     omega
-  have H := comm_at_leading A B _ _ hd' (weight_exponent u v byX) a b ha hb hA hB hbnd
+  have H := comm_at_leading _ _ hd' (weight_exponent u v byX) a b ha hb hA hB hbnd
   have hnonzero : (a.2 : k) * b.1 - (b.2 : k) * a.1 ≠ 0 := by
     intro he
     have hh : a.2 * b.1 = b.2 * a.1 := by exact_mod_cast sub_eq_zero.mp he
@@ -515,7 +446,7 @@ private theorem leading_collision [CharZero k] {A B : Weyl k} {c : k}
     (mul_ne_zero (mul_ne_zero (Finsupp.mem_support_iff.mp ha) (Finsupp.mem_support_iff.mp hb)) hnonzero)
   have he : exponent a b 1 = (0, 0) := by
     by_contra hneq
-    simp [h, Finsupp.single_apply, Ne.symm hneq] at hne
+    simp [h, Ne.symm hneq] at hne
   have hx := hbnd.trans_le (min_le_left (a.1 + b.1) (a.2 + b.2))
   have hy := hbnd.trans_le (min_le_right (a.1 + b.1) (a.2 + b.2))
   have h₁ := congrArg Prod.fst he
@@ -523,8 +454,7 @@ private theorem leading_collision [CharZero k] {A B : Weyl k} {c : k}
   dsimp [exponent] at h₁ h₂
   omega
 
-private theorem shift_leading [CharZero k] {A B : Weyl k} {c : k} (hc : c ≠ 0)
-    (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c)
+lemma shift_leading (hc : c ≠ 0) (h : Comm A B c)
     (hshift : ∀ p ∈ A.support, p.1 < p.2) :
     (0, 1) ∈ A.support ∧ (1, 0) ∈ B.support ∧
       ∀ p ∈ A.support, p ≠ (0, 1) → p.1 + 2 ≤ p.2 := by
@@ -563,12 +493,10 @@ private theorem shift_leading [CharZero k] {A B : Weyl k} {c : k} (hc : c ≠ 0)
   · exact (not_lt_of_ge (Nat.cast_nonneg p.1) hh).elim
 
 -- This slope puts y and a term involving x on the same leading face.
-private theorem only_y_powers [CharZero k] {A B : Weyl k} {c : k}
-    (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c)
+lemma only_y_powers (h : Comm A B c)
     (hA : (0, 1) ∈ A.support) (hB : (1, 0) ∈ B.support)
     (hshift : ∀ p ∈ A.support, p ≠ (0, 1) → p.1 + 2 ≤ p.2) :
     ∀ p ∈ A.support, p.1 = 0 := by
-  classical
   intro p hp
   by_contra hpx
   let S := A.support.filter (fun q => 0 < q.1)
@@ -632,8 +560,7 @@ private theorem only_y_powers [CharZero k] {A B : Weyl k} {c : k}
   have hbx' : 0 < b.1 := by exact_mod_cast hbx
   omega
 
-private theorem pure_y_linear [CharZero k] {A B : Weyl k} {c : k}
-    (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c)
+lemma pure_y_linear (h : Comm A B c)
     (hA : (0, 1) ∈ A.support) (hB : (1, 0) ∈ B.support)
     (hY : ∀ p ∈ A.support, p.1 = 0) :
     ∀ p ∈ A.support, p.1 + p.2 ≤ 1 := by
@@ -656,63 +583,42 @@ private theorem pure_y_linear [CharZero k] {A B : Weyl k} {c : k}
   have hp_le' : p.2 ≤ a.2 := by exact_mod_cast hp_le
   omega
 
-
-private theorem tx_positive [CharZero k] {A B : Weyl k} {c : k} (hc : c ≠ 0)
-    (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c)
-    (hdegree : 1 < totalDegree A) : 0 < tx A := by
-  classical
+lemma tx_positive (hc : c ≠ 0) (h : Comm A B c) (hdegree : 1 < totalDegree A) : 0 < tx A := by
   by_contra! htx
-  let P := A.erase (0, 0)
-  have hP : weylMul P B - weylMul B P = Finsupp.single (0, 0) c := by
-    rw [← h]
-    symm
-    refine comm_const_congr fun p hp => ?_
-    simp [P, Finsupp.erase_apply, hp]
-  have hPs (p : ℕ × ℕ) (hp : p ∈ P.support) : p ∈ A.support ∧ p ≠ (0, 0) := by
-    have hh := Finset.mem_erase.mp (by simpa [P] using hp : p ∈ A.support.erase (0, 0))
-    exact ⟨hh.2, hh.1⟩
-  have haxis (p : ℕ × ℕ) (hp : p ∈ P.support) : 0 < p.2 := by
-    obtain ⟨hpA, hpne⟩ := hPs p hp
+  have hP : Comm (A.erase (0, 0)) B c :=
+    (comm_const_congr fun p hp => Finsupp.erase_ne hp).trans h
+  have haxis (p : ℕ × ℕ) (hp : p ∈ (A.erase (0, 0)).support) : 0 < p.2 := by
+    rw [Finsupp.support_erase, Finset.mem_erase] at hp
     by_contra! hpy
-    have hpy' : p.2 = 0 := by omega
-    have hh : p ∈ A.support.filter (fun q => q.2 = 0) := Finset.mem_filter.mpr ⟨hpA, hpy'⟩
-    have hpx : p.1 ≤ tx A := Finset.le_sup hh
-    exact hpne (Prod.ext (show p.1 = 0 by omega) hpy')
-  have hshift (p : ℕ × ℕ) (hp : p ∈ P.support) : p.1 < p.2 := by
+    have := Finset.sup_le_iff.mp htx p (Finset.mem_filter.mpr ⟨hp.2, by omega⟩)
+    exact hp.1 (Prod.ext (by omega) (by omega))
+  obtain ⟨hy, hx, hshift'⟩ := shift_leading hc hP fun p hp => by
     have hh := strict_negative_shift hc hP haxis p hp
     unfold shift at hh
     omega
-  obtain ⟨hy, hx, hshift'⟩ := shift_leading hc hP hshift
-  have hpure := only_y_powers hP hy hx hshift'
-  have hdeg := pure_y_linear hP hy hx hpure
-  have hA : totalDegree A ≤ 1 := by
-    apply Finset.sup_le
-    intro p hp
-    by_cases he : p = (0, 0)
-    · simp [he]
-    · exact hdeg p (by simp [P, Finset.mem_erase, he, hp])
-  omega
+  have hdeg := pure_y_linear hP hy hx (only_y_powers hP hy hx hshift')
+  refine (Finset.sup_le fun p hp => ?_).not_gt hdegree
+  by_cases he : p = (0, 0)
+  · simp [he]
+  · exact hdeg p (by simp [he, hp])
 
 -- Swapping the exponents reverses the order of Weyl multiplication.
-private def swapFactors : Weyl k ≃+ Weyl k :=
+def swapFactors : Weyl k ≃+ Weyl k :=
   Finsupp.domCongr (Equiv.prodComm ℕ ℕ)
 
-private theorem swapFactors_apply (A : Weyl k) (p : ℕ × ℕ) :
-    swapFactors A p = A p.swap := rfl
-
-private theorem swapFactors_support (A : Weyl k) :
+lemma swapFactors_support (A : Weyl k) :
     (swapFactors A).support = A.support.map (Equiv.prodComm ℕ ℕ).toEmbedding := rfl
 
-private theorem swapFactors_single (p : ℕ × ℕ) (c : k) :
+lemma swapFactors_single (p : ℕ × ℕ) (c : k) :
     swapFactors (Finsupp.single p c) = Finsupp.single p.swap c := by
   simp [swapFactors]
 
-private theorem swapFactors_mul (A B : Weyl k) :
+lemma swapFactors_mul (A B : Weyl k) :
     swapFactors (weylMul A B) = weylMul (swapFactors B) (swapFactors A) := by
-  classical
   simp only [weylMul, Finsupp.sum, map_sum, swapFactors_single, swapFactors_support,
     Finset.sum_map, Function.comp_apply, Equiv.toEmbedding_apply, Equiv.prodComm_apply,
-    swapFactors_apply, Prod.swap_swap, Prod.fst_swap, Prod.snd_swap]
+    show ∀ (A : Weyl k) p, swapFactors A p = A p.swap from fun _ _ => rfl,
+    Prod.swap_swap, Prod.fst_swap, Prod.snd_swap]
   rw [Finset.sum_comm (s := B.support) (t := A.support)]
   refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
   rw [min_comm q.1, add_comm q.2 p.2, add_comm q.1 p.1, mul_comm (B q) (A p)]
@@ -722,46 +628,26 @@ private theorem swapFactors_mul (A B : Weyl k) :
     ac_rfl]
   rfl
 
-private theorem totalDegree_swap (A : Weyl k) :
+lemma totalDegree_swap (A : Weyl k) :
     totalDegree (swapFactors A) = totalDegree A := by
   simp only [totalDegree, swapFactors_support, Finset.sup_map]
   apply Finset.sup_congr rfl
   intro p _
   exact Nat.add_comm _ _
 
-private theorem tx_swap (A : Weyl k) : tx (swapFactors A) = ty A := by
-  classical
+lemma tx_swap (A : Weyl k) : tx (swapFactors A) = ty A := by
   simp only [tx, ty, swapFactors_support, Finset.filter_map, Finset.sup_map]
   rfl
 
-private theorem comm_reverse {A B : Weyl k} {c : k}
-    (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c) :
-    weylMul B A - weylMul A B = Finsupp.single (0, 0) (-c) := by
-  simpa only [neg_sub, Finsupp.single_neg] using congrArg Neg.neg h
-
-private theorem comm_swap {A B : Weyl k} {c : k}
-    (h : weylMul A B - weylMul B A = Finsupp.single (0, 0) c) :
-    weylMul (swapFactors B) (swapFactors A) - weylMul (swapFactors A) (swapFactors B) =
-      Finsupp.single (0, 0) c := by
-  simpa only [map_sub, swapFactors_mul, swapFactors_single, Prod.swap_prod_mk] using
-    congrArg (fun W => swapFactors W) h
+lemma comm_swap (h : Comm A B c) : Comm (swapFactors A) (swapFactors B) (-c) := by
+  simpa only [Comm, map_sub, swapFactors_mul, swapFactors_single, Prod.swap_prod_mk, neg_sub,
+    Finsupp.single_neg] using congrArg (-swapFactors ·) h
 
 end WeylProof
 
 open WeylProof in
-theorem OMA.mo334897_root : type_of% @OMA.S_mo_334897.main := by
-  intro k _ _ A B h hdA hdB
-  obtain ⟨c, hc, h⟩ := h
-  have hR := comm_reverse h
-  have hS := comm_swap h
-  have hSR := comm_reverse hS
-  refine ⟨tx_positive hc h hdA, ?_, tx_positive (neg_ne_zero.mpr hc) hR hdB, ?_⟩
-  · simpa only [tx_swap] using
-      tx_positive (neg_ne_zero.mpr hc) hSR (by simpa only [totalDegree_swap] using hdA)
-  · simpa only [tx_swap] using
-      tx_positive hc hS (by simpa only [totalDegree_swap] using hdB)
-
 theorem OMA.solution : OMA.R_mo_334897_R1.H2 := by
-  intro k _ _ A B c hc h hA hB _
-  have hr := OMA.mo334897_root A B ⟨c, hc, h⟩ hA hB
-  exact ⟨hr.1, hr.2.1⟩
+  intro k _ _ A B c hc h hA _ _
+  refine ⟨tx_positive hc h hA, ?_⟩
+  rw [← tx_swap]
+  exact tx_positive (neg_ne_zero.2 hc) (comm_swap h) (by rwa [totalDegree_swap])

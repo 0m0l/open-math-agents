@@ -12,7 +12,7 @@ import OMAStatements.S_oeis_a364933
 
 namespace A364933Aux
 
-open OMA.S_oeis_a364933
+open OMA.S_oeis_a364933 Nat Finset
 
 theorem abs_one_sub (p : ℕ) (hp : 1 ≤ p) : |1 - (p : ℤ)| = (p : ℤ) - 1 := by
   rw [abs_sub_comm]
@@ -25,8 +25,8 @@ theorem P_eq_one {g : ℕ} (hg : 1 ≤ g) : A023900 g = 1 ↔ g = 1 := by
     have hlt : 1 < g := by omega
     have hall : ∀ p ∈ g.primeFactors, p = 2 := by
       intro p hp
-      have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
-      have hd : (1 - (p : ℤ)) ∣ A023900 g := Finset.dvd_prod_of_mem _ hp
+      have hpp : p.Prime := prime_of_mem_primeFactors hp
+      have hd : (1 - (p : ℤ)) ∣ A023900 g := dvd_prod_of_mem _ hp
       rw [h] at hd
       rcases Int.isUnit_iff.mp (isUnit_of_dvd_one hd) with h1 | h1
       · have := hpp.two_le
@@ -36,7 +36,7 @@ theorem P_eq_one {g : ℕ} (hg : 1 ≤ g) : A023900 g = 1 ↔ g = 1 := by
     have hS : g.primeFactors = {2} :=
       Finset.eq_singleton_iff_unique_mem.mpr ⟨by rwa [hall p hp] at hp, hall⟩
     unfold A023900 at h
-    rw [hS, Finset.prod_singleton] at h
+    rw [hS, prod_singleton] at h
     norm_num at h
   · intro h
     subst h
@@ -52,8 +52,8 @@ theorem P_eq_one_sub {k : ℕ} (hk : 1 ≤ k) : A023900 k = 1 - (k : ℤ) ↔ k.
       simp [A023900] at h
     have hk2 : 2 ≤ k := by omega
     set q := k.minFac with hq
-    have hqp : q.Prime := Nat.minFac_prime hk1
-    have hqk : q ∣ k := Nat.minFac_dvd k
+    have hqp : q.Prime := minFac_prime hk1
+    have hqk : q ∣ k := minFac_dvd k
     obtain ⟨m, hm⟩ := hqk
     have hq2 := hqp.two_le
     have hm2 : 2 ≤ m := by
@@ -65,31 +65,31 @@ theorem P_eq_one_sub {k : ℕ} (hk : 1 ≤ k) : A023900 k = 1 - (k : ℤ) ↔ k.
     -- |A023900 k| as a product of p - 1
     have habs : |A023900 k| = ∏ p ∈ k.primeFactors, ((p : ℤ) - 1) := by
       unfold A023900
-      rw [Finset.abs_prod]
-      apply Finset.prod_congr rfl
+      rw [abs_prod]
+      apply prod_congr rfl
       intro p hp
-      exact abs_one_sub p (Nat.prime_of_mem_primeFactors hp).one_le
+      exact abs_one_sub p (prime_of_mem_primeFactors hp).one_le
     have hsplit : ∏ p ∈ k.primeFactors, ((p : ℤ) - 1) =
         ((q : ℤ) - 1) * ∏ p ∈ k.primeFactors.erase q, ((p : ℤ) - 1) :=
-      (Finset.mul_prod_erase _ _ hqS).symm
+      (mul_prod_erase _ _ hqS).symm
     have hle1 : ∏ p ∈ k.primeFactors.erase q, ((p : ℤ) - 1) ≤ ∏ p ∈ k.primeFactors.erase q, (p : ℤ) := by
-      apply Finset.prod_le_prod
+      apply prod_le_prod
       · intro p hp
-        have := (Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)).one_le
+        have := (prime_of_mem_primeFactors (mem_of_mem_erase hp)).one_le
         omega
       · intro p _
         linarith
     have hdvd : ∏ p ∈ k.primeFactors.erase q, p ∣ m := by
       have e : q * ∏ p ∈ k.primeFactors.erase q, p = ∏ p ∈ k.primeFactors, p :=
-        Finset.mul_prod_erase _ (fun p => p) hqS
+        mul_prod_erase _ (fun p => p) hqS
       have h1 : q * ∏ p ∈ k.primeFactors.erase q, p ∣ q * m := by
         rw [e, ← hm]
         exact Nat.prod_primeFactors_dvd k
       exact Nat.dvd_of_mul_dvd_mul_left (by omega) h1
     have hle2 : ∏ p ∈ k.primeFactors.erase q, (p : ℤ) ≤ (m : ℤ) := by
-      have := Nat.le_of_dvd (by omega) hdvd
+      have := le_of_dvd (by omega) hdvd
       have h' : ((∏ p ∈ k.primeFactors.erase q, p : ℕ) : ℤ) ≤ (m : ℤ) := by exact_mod_cast this
-      simpa [Nat.cast_prod] using h'
+      simpa [cast_prod] using h'
     have hq1 : (0 : ℤ) ≤ (q : ℤ) - 1 := by omega
     have hbound : |A023900 k| ≤ ((q : ℤ) - 1) * (m : ℤ) := by
       rw [habs, hsplit]
@@ -100,11 +100,11 @@ theorem P_eq_one_sub {k : ℕ} (hk : 1 ≤ k) : A023900 k = 1 - (k : ℤ) ↔ k.
     nlinarith
   · intro hp
     unfold A023900
-    rw [hp.primeFactors, Finset.prod_singleton]
+    rw [hp.primeFactors, prod_singleton]
 
 theorem summand (n k : ℕ) (hk : 1 ≤ k) :
     (if A191904 n k = A191898 n k then A191898 n k else 0) =
-      (if Nat.Coprime n k ∧ ¬ k ∣ n then (1 : ℤ) else 0) +
+      (if Coprime n k ∧ ¬ k ∣ n then (1 : ℤ) else 0) +
         (if k.Prime ∧ k ∣ n then 1 - (k : ℤ) else 0) := by
   unfold A191904 A191898
   by_cases hd : k ∣ n
@@ -128,45 +128,45 @@ theorem summand (n k : ℕ) (hk : 1 ≤ k) :
       all_goals ring
 
 theorem count_coprime (n : ℕ) (hn : 1 ≤ n) :
-    ∑ k ∈ Finset.Icc 1 n, (if Nat.Coprime n k ∧ ¬ k ∣ n then (1 : ℤ) else 0) =
-      (Nat.totient n : ℤ) - 1 := by
-  have h1 : ∀ k ∈ Finset.Icc 1 n, (if Nat.Coprime n k ∧ ¬ k ∣ n then (1 : ℤ) else 0) =
-      (if Nat.Coprime n k then (1 : ℤ) else 0) - (if k = 1 then (1 : ℤ) else 0) := by
+    ∑ k ∈ Icc 1 n, (if Coprime n k ∧ ¬ k ∣ n then (1 : ℤ) else 0) =
+      (totient n : ℤ) - 1 := by
+  have h1 : ∀ k ∈ Icc 1 n, (if Coprime n k ∧ ¬ k ∣ n then (1 : ℤ) else 0) =
+      (if Coprime n k then (1 : ℤ) else 0) - (if k = 1 then (1 : ℤ) else 0) := by
     intro k hk
     have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
-    by_cases hc : Nat.Coprime n k
+    by_cases hc : Coprime n k
     · by_cases hd : k ∣ n
       · have : k = 1 := Nat.Coprime.eq_one_of_dvd (Nat.Coprime.symm hc) hd
         subst this
         simp
       · simp [hc, hd, show k ≠ 1 from fun h => hd (h ▸ one_dvd n)]
-    · simp [hc, show k ≠ 1 from fun h => hc (h ▸ Nat.coprime_one_right n)]
-  rw [Finset.sum_congr rfl h1, Finset.sum_sub_distrib, Finset.sum_ite_eq']
-  have hmem : (1 : ℕ) ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨le_refl 1, hn⟩
+    · simp [hc, show k ≠ 1 from fun h => hc (h ▸ coprime_one_right n)]
+  rw [sum_congr rfl h1, sum_sub_distrib, sum_ite_eq']
+  have hmem : (1 : ℕ) ∈ Icc 1 n := Finset.mem_Icc.mpr ⟨le_refl 1, hn⟩
   rw [if_pos hmem]
-  have htot : ∑ k ∈ Finset.Icc 1 n, (if Nat.Coprime n k then (1 : ℤ) else 0) = (Nat.totient n : ℤ) := by
-    rw [Finset.sum_boole]
-    rw [show Finset.Icc 1 n = Finset.Ico 1 (1 + n) by ext; simp; omega, Nat.filter_coprime_Ico_eq_totient]
+  have htot : ∑ k ∈ Icc 1 n, (if Coprime n k then (1 : ℤ) else 0) = (totient n : ℤ) := by
+    rw [sum_boole]
+    rw [show Icc 1 n = Ico 1 (1 + n) by ext; simp; omega, filter_coprime_Ico_eq_totient]
   rw [htot]
 
 theorem sum_primes (n : ℕ) (hn : 1 ≤ n) :
-    ∑ k ∈ Finset.Icc 1 n, (if k.Prime ∧ k ∣ n then 1 - (k : ℤ) else 0) =
+    ∑ k ∈ Icc 1 n, (if k.Prime ∧ k ∣ n then 1 - (k : ℤ) else 0) =
       (n.primeFactors.card : ℤ) - ∑ p ∈ n.primeFactors, (p : ℤ) := by
-  rw [← Finset.sum_filter]
-  have e : (Finset.Icc 1 n).filter (fun k => k.Prime ∧ k ∣ n) = n.primeFactors := by
+  rw [← sum_filter]
+  have e : (Icc 1 n).filter (fun k => k.Prime ∧ k ∣ n) = n.primeFactors := by
     ext p
-    simp only [Finset.mem_filter, Finset.mem_Icc, Nat.mem_primeFactors]
+    simp only [mem_filter, mem_Icc, mem_primeFactors]
     constructor
     · grind
     · rintro ⟨hp, hd, _⟩
-      exact ⟨⟨hp.one_le, Nat.le_of_dvd (by omega) hd⟩, hp, hd⟩
-  rw [e, Finset.sum_sub_distrib]
+      exact ⟨⟨hp.one_le, le_of_dvd (by omega) hd⟩, hp, hd⟩
+  rw [e, sum_sub_distrib]
   simp
 
 theorem main' (n : ℕ) (hn : 1 ≤ n) : a n = A057859 n - A008472 n - 1 := by
   unfold a
-  have h := fun k (hk : k ∈ Finset.Icc 1 n) => summand n k (Finset.mem_Icc.mp hk).1
-  rw [Finset.sum_congr rfl h, Finset.sum_add_distrib, count_coprime n hn, sum_primes n hn]
+  have h := fun k (hk : k ∈ Icc 1 n) => summand n k (Finset.mem_Icc.mp hk).1
+  rw [sum_congr rfl h, sum_add_distrib, count_coprime n hn, sum_primes n hn]
   unfold A057859 A008472
   ring
 
