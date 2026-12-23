@@ -1,21 +1,11 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R1_H2_R1_H2_R1_H2_R1_H1_R2
 
-namespace A9E1052T
-
 theorem s128 (a b : ℕ) (h : 1 + a = 128 * b) : b % 7 = 4 * (1 + a % 7) % 7 := by omega
 
 theorem s2048 (a b : ℕ) (h : 1 + a = 2048 * b) : b % 7 = 2 * (1 + a % 7) % 7 := by omega
 
 set_option maxHeartbeats 8000000 in
-theorem trace : ∀ (L : ℕ) (g M : ℕ → ℕ), (∀ j < L, g j % 7 ≠ 0) →
-    (∀ j < L, 1 + g j = M j * g (j + 1) ∧ (M j = 128 ∨ M j = 2048)) →
-    ∀ i, i + 6 < L →
-      M i ≠ M (i+1) → M (i+1) = M (i+2) → M (i+2) ≠ M (i+3) →
-      M (i+3) ≠ M (i+4) →
-      (M i = 128 ∧ g i % 7 = 2 ∧ g (i+1) % 7 = 5 ∧ g (i+2) % 7 = 5 ∧
-        g (i+3) % 7 = 5 ∧ g (i+4) % 7 = 3 ∧ g (i+5) % 7 = 1) ∨
-      (M i = 2048 ∧ g i % 7 = 4 ∧ g (i+1) % 7 = 3 ∧ g (i+2) % 7 = 2 ∧
-        g (i+3) % 7 = 5 ∧ g (i+4) % 7 = 5 ∧ g (i+5) % 7 = 3) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R1_H2_R1_H2_R1_H2_R1_H1_R2.H1 := by
   intro L g M hnz hstep i hi h01 h12 h23 h34
   have s0 : 1 + g i = M i * g (i + 1) ∧ (M i = 128 ∨ M i = 2048) := hstep i (by omega)
   have s1 : 1 + g (i + 1) = M (i + 1) * g (i + 2) ∧ (M (i + 1) = 128 ∨ M (i + 1) = 2048) :=
@@ -89,9 +79,3 @@ theorem trace : ∀ (L : ℕ) (g M : ℕ → ℕ), (∀ j < L, g j % 7 ≠ 0) �
        have b0 : a0 % 7 < 7 := Nat.mod_lt _ (by norm_num)
        generalize a0 % 7 = r0 at *
        interval_cases r0 <;> omega)
-
-end A9E1052T
-
-theorem OMA.solution :
-    OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R1_H2_R1_H2_R1_H2_R1_H1_R2.H1 :=
-  A9E1052T.trace

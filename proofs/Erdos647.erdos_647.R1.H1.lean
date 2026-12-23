@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos647_erdos_647_R1
+open Finset
 
 /-!
 # A sharp divisor bound for the first reduction of Erdős problem 647
@@ -13,7 +14,7 @@ open ArithmeticFunction.sigma
 namespace OMA.Erdos647DivisorBound
 
 /-- The exponent maximizing the factor `(a + 1)^6 / p^a` for a prime `p`. -/
-private def peak (p : ℕ) : ℕ :=
+def peak (p : ℕ) : ℕ :=
   if p < 64 then
     match p with
     | 2 => 8
@@ -23,22 +24,22 @@ private def peak (p : ℕ) : ℕ :=
     | _ => 1
   else 0
 
-private def smallPrimes : Finset ℕ := (Finset.range 64).filter Nat.Prime
+def smallPrimes : Finset ℕ := (range 64).filter Nat.Prime
 
-private theorem smallExponents :
-    ∀ p : Fin 64, p.val.Prime → ∀ a : Fin 9,
-      (a.val + 1) ^ 6 * p.val ^ peak p.val ≤
-        (peak p.val + 1) ^ 6 * p.val ^ a.val := by
+lemma smallExponents :
+    ∀ p : Fin 64, p.1.Prime → ∀ a : Fin 9,
+      (a.1 + 1) ^ 6 * p.1 ^ peak p.1 ≤
+        (peak p.1 + 1) ^ 6 * p.1 ^ a.1 := by
   decide
 
 -- From exponent eight onward, the numerator grows by at most the smallest prime.
-private theorem tailStep (a : ℕ) (ha : 8 ≤ a) :
+lemma tailStep (a : ℕ) (ha : 8 ≤ a) :
     (a + 2) ^ 6 ≤ (a + 1) ^ 6 * 2 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le ha
   ring_nf
   omega
 
-private theorem localBound {p : ℕ} (hp : p.Prime) (a : ℕ) :
+lemma localBound {p : ℕ} (hp : p.Prime) (a : ℕ) :
     (a + 1) ^ 6 * p ^ peak p ≤ (peak p + 1) ^ 6 * p ^ a := by
   by_cases hsmall : p < 64
   · induction a with
@@ -60,15 +61,15 @@ private theorem localBound {p : ℕ} (hp : p.Prime) (a : ℕ) :
       _ = (2 ^ 6) ^ a := by rw [← pow_mul, Nat.mul_comm, pow_mul]
       _ ≤ p ^ a := Nat.pow_le_pow_left hlarge a
 
-private theorem extendProduct {s t : Finset ℕ} (hst : s ⊆ t) {e : ℕ → ℕ}
+lemma extendProduct {s t : Finset ℕ} (hst : s ⊆ t) {e : ℕ → ℕ}
     (he : ∀ p ∈ t, p ∉ s → e p = 0) (g : ℕ → ℕ → ℕ) (hg : ∀ p, g p 0 = 1) :
     (∏ p ∈ t, g p (e p)) = ∏ p ∈ s, g p (e p) :=
-  (Finset.prod_subset hst (fun p hp hps => by rw [he p hp hps, hg])).symm
+  (prod_subset hst (fun p hp hps => by rw [he p hp hps, hg])).symm
 
-private theorem peakDivisors : (∏ p ∈ smallPrimes, (peak p + 1)) = 13271040 := by
+lemma peakDivisors : (∏ p ∈ smallPrimes, (peak p + 1)) = 13271040 := by
   decide
 
-private theorem peakNumber : (∏ p ∈ smallPrimes, p ^ peak p) = 780296143507862696557498656000 := by
+lemma peakNumber : (∏ p ∈ smallPrimes, p ^ peak p) = 780296143507862696557498656000 := by
   decide
 
 /-- The optimal bound for the sixth power of the divisor count, with denominators cleared. -/
@@ -78,20 +79,20 @@ theorem sharpBound (m : ℕ) :
   · simp
   let s := m.primeFactors ∪ smallPrimes
   have hs {p : ℕ} (hp : p ∈ s) : p.Prime := by
-    rcases Finset.mem_union.mp hp with h | h
+    rcases mem_union.1 hp with h | h
     · exact Nat.prime_of_mem_primeFactors h
-    · exact (Finset.mem_filter.mp h).2
+    · exact (mem_filter.1 h).2
   have hfactor {p : ℕ} (_ : p ∈ s) (hp : p ∉ m.primeFactors) : m.factorization p = 0 :=
-    Finsupp.notMem_support_iff.mp hp
+    Finsupp.notMem_support_iff.1 hp
   have hpeak {p : ℕ} (hp : p ∈ s) (hn : p ∉ smallPrimes) : peak p = 0 := by
-    have h64 : ¬ p < 64 := fun h => hn (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr h, hs hp⟩)
+    have h64 : ¬ p < 64 := fun h => hn (mem_filter.2 ⟨mem_range.2 h, hs hp⟩)
     simp [peak, h64]
-  have em := extendProduct (e := m.factorization) (t := s) Finset.subset_union_left
+  have em := extendProduct (e := m.factorization) (t := s) subset_union_left
     (fun _ => hfactor)
-  have ep := extendProduct (e := peak) (t := s) Finset.subset_union_right (fun _ => hpeak)
-  have h := Finset.prod_le_prod' (s := s)
+  have ep := extendProduct (e := peak) (t := s) subset_union_right (fun _ => hpeak)
+  have h := prod_le_prod' (s := s)
     (fun p hp => localBound (hs hp) (m.factorization p))
-  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_pow, Finset.prod_pow] at h
+  rw [prod_mul_distrib, prod_mul_distrib, prod_pow, prod_pow] at h
   rw [em (fun _ a => a + 1) (fun _ => rfl), ep (· ^ ·) (fun _ => pow_zero _),
     ep (fun _ a => a + 1) (fun _ => rfl), em (· ^ ·) (fun _ => pow_zero _)] at h
   simpa only [← Nat.card_divisors hm, ← ArithmeticFunction.sigma_zero_apply,

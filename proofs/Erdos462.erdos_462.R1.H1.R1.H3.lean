@@ -7,27 +7,22 @@ theorem OMA.solution : OMA.R_Erdos462_erdos_462_R1_H1_R1.H3 := by
     intro n h
     have := congrArg Complex.re h
     simp at this
-    have : (0:ℝ) ≤ n := Nat.cast_nonneg n
-    linarith
+    linarith [(Nat.cast_nonneg n : (0:ℝ) ≤ n)]
   have hz0 : z ≠ 0 := by
     rintro rfl
     rw [riemannZeta_zero] at h0
     norm_num at h0
-  have h1 : 1 - z ≠ 1 := by
-    intro h; apply hz0; linear_combination -h
+  have h1 : 1 - z ≠ 1 := fun h => hz0 (by linear_combination -h)
   refine ⟨h1, ?_⟩
   have key := riemannZeta_one_sub hre h1
   rw [sub_sub_cancel, h0] at key
-  have hG : Gamma (1 - z) ≠ 0 := Gamma_ne_zero hre
+  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   have hP : (2 * (Real.pi : ℂ)) ^ (-(1 - z)) ≠ 0 := by
     rw [Ne, cpow_eq_zero_iff]; push Not
-    intro h; exfalso
-    have : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-    exact this (by linear_combination h / 2)
+    exact fun h => (hpi (by linear_combination h / 2)).elim
   have hC : cos (Real.pi * (1 - z) / 2) ≠ 0 := by
     intro hc
     obtain ⟨k, hk⟩ := cos_eq_zero_iff.mp hc
-    have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
     have hzk : z = -2 * (k : ℂ) := by
       have : (Real.pi : ℂ) * ((1 - z) - (2 * k + 1)) = 0 := by linear_combination 2 * hk
       rcases mul_eq_zero.mp this with h | h
@@ -42,6 +37,5 @@ theorem OMA.solution : OMA.R_Erdos462_erdos_462_R1_H1_R1.H3 := by
     · obtain ⟨m, rfl⟩ : ∃ m : ℕ, k = (m : ℤ) + 1 := ⟨(k - 1).toNat, by omega⟩
       apply hn m
       rw [hzk]; push_cast; ring
-  have : (2 : ℂ) * (2 * (Real.pi:ℂ)) ^ (-(1 - z)) * Gamma (1 - z) * cos (Real.pi * (1 - z) / 2) ≠ 0 := by
-    refine mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hP) hG) hC
-  exact (mul_eq_zero.mp key.symm).resolve_left this
+  exact (mul_eq_zero.mp key.symm).resolve_left
+    (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hP) (Gamma_ne_zero hre)) hC)

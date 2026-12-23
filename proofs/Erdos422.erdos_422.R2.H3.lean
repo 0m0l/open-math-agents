@@ -1,19 +1,23 @@
 import OMAReductions.R_Erdos422_erdos_422_R2
-import Mathlib
 
-open Filter
+-- Step Erdos422.erdos_422.R2.H3: for each f, a nonempty set of positive naturals in which every element has a larger element is infinite.
 
-theorem OMA_iter_infinite {α : Type*} [LinearOrder α] (S : Set α) (h0 : ∃ n, n ∈ S)
-    (hs : ∀ n, n ∈ S → ∃ n', n' ∈ S ∧ n < n') : S.Infinite := by
+namespace OMAHelp_e422
+
+theorem inf_of_next {β : Type*} (S : Set β) (f : β → ℕ) (h0 : ∃ x, x ∈ S)
+    (hs : ∀ x ∈ S, ∃ y ∈ S, f x < f y) : S.Infinite := by
   intro hfin
-  obtain ⟨n0, hn0⟩ := h0
-  have hne : hfin.toFinset.Nonempty := ⟨n0, hfin.mem_toFinset.mpr hn0⟩
-  have hm : hfin.toFinset.max' hne ∈ S := hfin.mem_toFinset.mp (Finset.max'_mem _ hne)
-  obtain ⟨n', hn', hlt⟩ := hs _ hm
-  have hle : n' ≤ hfin.toFinset.max' hne := Finset.le_max' _ _ (hfin.mem_toFinset.mpr hn')
-  exact absurd hlt (not_lt.mpr hle)
+  obtain ⟨x, hx⟩ := h0
+  obtain ⟨m, hm, hmax⟩ := Finset.exists_max_image hfin.toFinset f ⟨x, hfin.mem_toFinset.2 hx⟩
+  obtain ⟨y, hy, hlt⟩ := hs m (hfin.mem_toFinset.1 hm)
+  exact absurd (hmax y (hfin.mem_toFinset.2 hy)) (not_le.2 hlt)
 
+end OMAHelp_e422
+
+open OMAHelp_e422 in
 theorem OMA.solution : OMA.R_Erdos422_erdos_422_R2.H3 := by
-  unfold OMA.R_Erdos422_erdos_422_R2.H3
-  intro h0 hs f hf
-  exact OMA_iter_infinite _ (h0 f hf) (hs f hf)
+  intro h1 h2 f hf
+  refine inf_of_next _ (fun n : ℕ+ => (n : ℕ)) (h1 f hf) ?_
+  intro n hn
+  obtain ⟨m, hm, hlt⟩ := h2 f hf n hn
+  exact ⟨m, hm, (PNat.coe_lt_coe _ _).2 hlt⟩
