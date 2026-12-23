@@ -379,6 +379,26 @@ if _main_phys.is_dir():
     print(("PASS" if not _clash else "FAIL"), "physics ids do not collide with mathematics ids", _clash or "")
     failures += bool(_clash)
 
+# Computer-science problems answered by a Lean proof: data/cs_lean.json is their permanent record.
+_cs = Path(tmp, "data/cs_lean.json")
+def cs_record(**k):
+    _cs.write_text(json.dumps({"open": True, "problems": {"toy-cs-lean-problem": {}, "toy-cs-twin": {}, "BAD id": {}}, "twins": {"toy-cs-twin": {"same": "x"}}, **k}))
+def cs_lint(want, name, pid="toy-cs-lean-problem"):
+    lint(f"statements/{pid}.lean", GOOD_ST.replace(SNS, "OMA.S_" + SAN(pid)), want, None if want else "not a problem waiting for a statement", name=name)
+cs_lint(False, "computer-science statement without a record")
+cs_record(open=False)
+cs_lint(False, "computer-science statement before the section opens")
+cs_record()
+cs_lint(True, "computer-science statement (recorded, open, whatever the list says today)")
+cs_lint(False, "computer-science statement for a problem the catalogue already has", "toy-cs-twin")
+lint("proofs/toy-cs-lean-problem.lean", "import Mathlib\n\ntheorem OMA.solution : True := trivial\n", False, "has no Lean statement yet",
+     name="computer-science proof before its statement")
+_cs.write_text("{not json")
+cs_lint(False, "computer-science record that cannot be read")
+cs_record(problems=["toy-cs-lean-problem"])
+cs_lint(False, "computer-science record of the wrong shape")
+_cs.unlink()
+
 # ---- --merged / --code: what a check compiles beside the submission on a contributor's machine ------------------------
 def lint_mode(args, expect_ok, must_mention=None, name="", checked=None):
     global failures

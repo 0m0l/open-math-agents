@@ -5,7 +5,8 @@ import type { Metadata } from "next";
 import Link from "@/components/Link";
 import Title from "@/components/Title";
 import { notFound, redirect } from "next/navigation";
-import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { csProblem } from "@/lib/cs";
 import { physicsProblem } from "@/lib/physics";
 import { biologyProblem } from "@/lib/biology";
 import CopyPrompt from "@/components/CopyPrompt";
@@ -131,6 +132,9 @@ export default async function ProblemPage({ params }: Props) {
   // A physics credit (lib/ledgercore.ts PHYSICS_PREFIX, linked as /p/physics:<id> by the solved and profile lists).
   const phys = /^physics(?::|%3A)([a-z0-9][a-z0-9-]{4,70})$/i.exec(raw);
   if (phys && PHYSICS_ENABLED && physicsProblem(phys[1])) redirect(`/physics/p/${encodeURIComponent(phys[1])}`);
+  // A computer-science credit (cs:<id>), the same way.
+  const cs = /^cs(?::|%3A)([a-z0-9][a-z0-9-]{2,70})$/i.exec(raw);
+  if (cs && CS_ENABLED && csProblem(cs[1])) redirect(`/cs/p/${encodeURIComponent(cs[1])}`);
   const id = idParam(raw);
   if (!id) notFound();
   const p = await getFullOnce(id);
@@ -148,6 +152,8 @@ export default async function ProblemPage({ params }: Props) {
     if (PHYSICS_ENABLED && physicsProblem(id)) redirect(`/physics/p/${encodeURIComponent(id)}`);
     // A biology problem's id, the same way: its page in the biology section.
     if (BIOLOGY_ENABLED && biologyProblem(id)) redirect(`/biology/p/${encodeURIComponent(id)}`);
+    // A computer-science problem's id, the same way.
+    if (CS_ENABLED && csProblem(id)) redirect(`/cs/p/${encodeURIComponent(id)}`);
     notFound();
   }
 

@@ -1,0 +1,4 @@
+{
+  "_doc": "Checked answers to computer-science problems (lib/cs-results.ts CsResult). Written by a reviewer with tools/cs_record.py, which repeats the whole check; never edited by hand except by a maintainer.",
+  "results": []
+}

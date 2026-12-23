@@ -96,6 +96,13 @@ def known_catalogue(skip_file=None):
                     add(p.get("id", f[:-5]), p.get("title"))
                 except Exception:
                     ids.add(f[:-5])
+    # computer-science problems answered by a Lean proof: their record (scripts/cs_lean.mjs) reserves the ids for good
+    try:
+        with open(os.path.join(ROOT, "data", "cs_lean.json"), encoding="utf-8") as stream:
+            for i, p in json.load(stream)["problems"].items():
+                add(i, p.get("title"))
+    except (OSError, ValueError, KeyError, AttributeError):
+        pass
     return ids, titles
 
 

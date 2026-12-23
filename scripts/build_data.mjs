@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { levels } from "../lib/levelcore.ts";
+import { csLeanRows } from "./cs_lean_rows.mjs";
 
 // fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
 // then looks for "C:\C:\...".
@@ -94,6 +95,7 @@ const core = [
   })),
   ...communityProposals().map((p) => formalized(p)),
   ...leanPhysics().map((p) => formalized(p)),
+  ...leanCs().map((p) => formalized(p)),
 ];
 
 // Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py). They
@@ -144,6 +146,21 @@ function leanPhysics() {
       license: `Physics problem proposed by @${p.proposer}; text CC BY-SA 4.0`,
     }];
   });
+}
+
+// Computer-science problems answered by a Lean proof (scripts/cs_lean_rows.mjs), when the section is on. An id
+// is never listed twice: the catalogue's own problem wins (scripts/cs_lean.mjs and tests/cs-lean.test.mjs refuse it before).
+function leanCs() {
+  const rec = path.join(ROOT, "data", "cs_lean.json"), list = path.join(ROOT, "content", "cs", "problems.json");
+  if (!fs.existsSync(rec)) return [];
+  const rows = csLeanRows({
+    problems: fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, "utf8")).problems ?? [] : [],
+    record: JSON.parse(fs.readFileSync(rec, "utf8")), statements, on: process.env.NEXT_PUBLIC_CS === "1",
+  });
+  const taken = new Set([...catalog.problems, ...extra.problems, ...communityProposals(), ...leanPhysics()].map((p) => p.id).concat(e2.rows.map((r) => r[0])));
+  const mine = rows.filter((p) => !taken.has(p.id) || (console.warn(`data/cs_lean.json: ${p.id} is already a catalogue problem, skipped`), false));
+  if (mine.length) console.log(`computer science (Lean): ${mine.length} problems`);
+  return mine;
 }
 
 // MathOverflow long tail (data/extra3.json.gz), minus questions already listed.

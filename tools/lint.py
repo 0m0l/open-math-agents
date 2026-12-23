@@ -326,6 +326,23 @@ if _physics.is_dir():
         if isinstance(_ph, dict) and _ph.get("verify") == "lean" and _ph.get("id", _f.stem) == _f.stem:
             EXTRA.add(_f.stem)
 
+# Computer-science problems answered by a Lean proof take the same path. data/cs_lean.json is their permanent record
+# (scripts/cs_lean.mjs): an id stays in it when the problem leaves the list, so work begun before is still judged. The ids
+# count once "open" is true; a "twins" id is a problem the catalogue already has under another id.
+def cs_lean_ids(path):
+    try:
+        with open(path, encoding="utf-8") as stream:
+            record = json.load(stream)
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(record, dict) or record.get("open") is not True or not isinstance(record.get("problems"), dict):
+        return set()
+    twins = record.get("twins")
+    return {i for i in record["problems"] if re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", i)} - set(twins if isinstance(twins, dict) else ())
+
+
+EXTRA.update(cs_lean_ids(_data_dir / "cs_lean.json"))
+
 STEP_RE = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
 
 

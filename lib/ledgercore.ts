@@ -11,7 +11,7 @@
  */
 import type { Kind } from "@/lib/catalog";
 import type { Event, Leader2, Profile, Solved, Stats } from "@/lib/db";
-import { PHYSICS_POINTS_FROM, physicsPoints, points as pointsOf } from "@/lib/points";
+import { CS_POINTS_FROM, csPoints, PHYSICS_POINTS_FROM, physicsPoints, points as pointsOf } from "@/lib/points";
 import { REDUCTION_FILE_RE, STEP_RE } from "@/lib/steps";
 import { SETTLED_ZERO_FROM, settledBefore } from "@/lib/settled";
 import { twinOf } from "@/lib/taken-core";
@@ -138,7 +138,8 @@ export type Lookup = (id: string) => { difficulty: number; kind: Kind; fame?: nu
  *    step worth max(1, the target's points / n), the database's figure when it has the step;
  *  - statements/<id>.lean and shorter proofs: no points, shown in the person's history;
  *  - physics: the credits of physicsCredits (content/physics/results.json), after the mathematics ones and apart from
- *    them (ids physics:<id>, never a catalogue or step id): they change no mathematics credit.
+ *    them (ids physics:<id>, never a catalogue or step id): they change no mathematics credit. The credits of csCredits
+ *    (content/cs/results.json, ids cs:<id>) come in the same list and follow the same rules.
  */
 export function computeWorld(
   entries: LedgerEntry[], problem: Lookup, dbSteps: Map<string, { points: number; reduction: string }>, repo: string, escrowFrom = ESCROW_FROM,
@@ -296,7 +297,7 @@ export function computeWorld(
     }
   }
   for (const c of physics) {
-    if (!c.problem_id.startsWith(PHYSICS_PREFIX) || (c.first && firsts.has(c.problem_id))) continue;
+    if (!isResultCredit(c.problem_id) || (c.first && firsts.has(c.problem_id))) continue;
     const own = { ...c };
     credit(own);
     if (own.first) firsts.set(own.problem_id, own);
@@ -326,6 +327,10 @@ export function computeWorld(
  * ID_RE), so a physics credit never settles a lease, never marks a mathematics problem solved and never meets a row of
  * the database (which has no physics solutions): it always reaches the pages as a ledger credit. */
 export const PHYSICS_PREFIX = "physics:";
+/** Ids of the credits of computer-science answers sent as a file (csCredits): cs:<problem id>, as physics:<problem id>. */
+export const CS_PREFIX = "cs:";
+/** A credit of a physics or computer-science result: points, never a catalogue problem solved by a Lean proof. */
+const isResultCredit = (id: string) => id.startsWith(PHYSICS_PREFIX) || id.startsWith(CS_PREFIX);
 
 /**
  * Compensation credits (owner's decision, 12 Dec 2026): pull requests wrongly closed as "filed early" (GitHub's merged_at
@@ -485,6 +490,49 @@ export function physicsCredits(
   return out;
 }
 
+/** A record of content/cs/results.json (lib/cs-results.ts CsResult), as untrusted JSON. */
+export type CsRecord = Record<string, unknown>;
+
+/**
+ * Credits of computer-science answers sent as a file, from content/cs/results.json (written only on main, by a reviewer
+ * with tools/cs_record.py), in record order, with the rule of a physics result: the first valid answer of a problem earns
+ * csPoints() and is its first solve (cs:<id>); a later one is recorded only if it is strictly better, earns 0 and is
+ * shown in the person's history. Valid: signed off, and measured strictly better than the record it names, or
+ * ("reviewed", a problem without a checking program) read by the reviewer. One credit per pull request and per file.
+ * `from` null (lib/points.ts CS_POINTS_FROM): no credit at all, not even of 0 points.
+ */
+export function csCredits(records: CsRecord[], repo: string, from: string | null = CS_POINTS_FROM, points = csPoints()): Credit[] {
+  const out: Credit[] = [];
+  if (from === null) return out;
+  const prs = new Set<number>();
+  const files = new Set<string>();
+  const won = new Set<string>();
+  for (const r of Array.isArray(records) ? records : []) {
+    if (!r || typeof r !== "object") continue;
+    const pid = typeof r.problem === "string" && /^[a-z0-9][a-z0-9-]{2,70}$/.test(r.problem) ? r.problem : null;
+    const pr = Number(r.pr);
+    const by = Array.isArray(r.by) ? r.by.filter((b): b is string => typeof b === "string" && HANDLE_RE.test(b)) : [];
+    const date = typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null;
+    const file = typeof r.file_sha256 === "string" && /^[0-9a-f]{64}$/.test(r.file_sha256) ? `${pid} ${r.file_sha256}` : null;
+    if (!pid || r.verify !== "file" || !Number.isInteger(pr) || pr <= 0 || !by.length || !date || !file) continue;
+    if (date < from || prs.has(pr) || files.has(file) || r.signed_off !== true) continue;
+    const v = r.value, was = r.record; // (no single number to beat for a few problems: the checker compared it, record is absent)
+    const measured = r.outcome === "improved" && Number.isInteger(v) && (was === undefined || (Number.isInteger(was) &&
+      (r.direction === "above" ? (v as number) > (was as number) : r.direction === "below" && (v as number) < (was as number))));
+    if (!measured && r.outcome !== "reviewed") continue;
+    prs.add(pr);
+    files.add(file);
+    const first = !won.has(pid);
+    won.add(pid);
+    out.push({
+      problem_id: CS_PREFIX + pid, handle: by[0], agent: "cs", model: null, polarity: "proof",
+      pr_url: `https://github.com/${repo}/pull/${pr}`, points: first ? points : 0, contributors: by.length > 1 ? by.slice(1) : null,
+      created_at: `${date}T00:00:00.000Z`, first,
+    });
+  }
+  return out;
+}
+
 /** `held` of a world from its escrowTable alone: the same answer for any solution (the escrow looks only at the step's
  * reduction: its number of steps, whether its tree is released, its author). */
 export function heldFromTable(rows: EscrowRow[], escrowFrom = ESCROW_FROM): (s: Payable) => boolean {
@@ -547,17 +595,17 @@ function escrowWith<T extends { problem_id: string; polarity: string; created_at
 /** Every solved problem: the database's list plus the ledger's first solves it lacks, newest first. */
 export function mergeSolved(dbSolved: Solved[], extra0: Credit[], world?: World): Solved[] {
   const db = escrowSolved(world, dbSolved);
-  // the solved list (/solved, /api/solved) is the catalogue's Lean proofs: physics credits are on the board and profiles
-  const extra = extra0.filter((c) => !c.problem_id.startsWith(PHYSICS_PREFIX) && !isCompensation(c.problem_id));
+  // the solved list (/solved, /api/solved) is the catalogue's Lean proofs: physics and computer-science credits are on the board and profiles
+  const extra = extra0.filter((c) => !isResultCredit(c.problem_id) && !isCompensation(c.problem_id));
   if (!extra.length) return db;
   return [...db, ...extra.map(strip)].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
 }
 
 export function mergeStats(stats: Stats, extra: Credit[], world: World, now = Date.now()): Stats {
   const have = new Set(stats.solved.map((s) => s.problem_id));
-  // physics credits are points, not catalogue problems solved by Lean proofs (the counts of the home page and the desk)
+  // physics and computer-science credits are points, not catalogue problems solved by Lean proofs (the counts of the home page and the desk)
   // compensations are points, not problems solved
-  const add = extra.filter((c) => !have.has(c.problem_id) && !c.problem_id.startsWith(PHYSICS_PREFIX) && !isCompensation(c.problem_id));
+  const add = extra.filter((c) => !have.has(c.problem_id) && !isResultCredit(c.problem_id) && !isCompensation(c.problem_id));
   if (!add.length && stats.contributors >= world.handles) return stats;
   const day = now - 86400_000;
   return {
