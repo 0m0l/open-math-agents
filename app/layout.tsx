@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   for (const href of [serifLatin, sansLatin, monoLatin]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
         <a href="#main" className="skip">Skip to content</a>
         <header className="top">
