@@ -82,23 +82,12 @@ set_option maxHeartbeats 2000000 in
 private theorem checked : passes 20 1 317 1 317 = true := by decide +kernel
 
 theorem noEight317 (x : Fin 8 → ℕ) (hpos : ∀ i, 0 < x i) (hdec : StrictAnti x)
-    (htop : x 0 ≤ 317)
-    (c1 : x 5*x 5 < x 4*x 6) (c2 : x 2*x 2 < x 1*x 5)
-    (c3 : x 4*x 4 < x 3*x 5) (c4 : x 3*x 3 < x 2*x 7)
-    (c5 : x 1*x 1 < x 0*x 7) (c6 : x 6*x 6 < x 4*x 7)
-    (c7 : x 3*x 7 < x 5*x 5) : False := by
-  have e := passes_fail hpos hdec htop ⟨c1,c2,c3,c4,c5,c6,c7⟩ 20 1 317 1 317
+    (htop : x 0 ≤ 317) (hc : core x) : False := by
+  have e := passes_fail hpos hdec htop hc 20 1 317 1 317
     (by decide) (hpos 7) ((hdec.antitone (show (0:I)≤7 by decide)).trans htop)
     (hpos 5) ((hdec.antitone (show (0:I)≤5 by decide)).trans htop)
   rw [checked] at e
   contradiction
-theorem noEight (x : Fin 8 → ℕ) (hpos : ∀ i, 0 < x i) (hdec : StrictAnti x)
-    (htop : x 0 ≤ 307)
-    (c1 : x 5*x 5 < x 4*x 6) (c2 : x 2*x 2 < x 1*x 5)
-    (c3 : x 4*x 4 < x 3*x 5) (c4 : x 3*x 3 < x 2*x 7)
-    (c5 : x 1*x 1 < x 0*x 7) (c6 : x 6*x 6 < x 4*x 7)
-    (c7 : x 3*x 7 < x 5*x 5) : False :=
-  noEight317 x hpos hdec (htop.trans (by decide)) c1 c2 c3 c4 c5 c6 c7
 end Schoenfield
 
 namespace Schoenfield
@@ -146,10 +135,7 @@ private theorem w_distinct (i j p q : ℕ) (hi : 1 ≤ i) (ij : i ≤ j) (hj : j
   rw [e.1] at h1
   rw [e.2] at h2
   omega
-private def Impossible := ∀ (x : Fin 8 → ℕ), (∀ i, 0 < x i) → StrictAnti x → x 0 ≤ 307 →
-  x 5*x 5 < x 4*x 6 → x 2*x 2 < x 1*x 5 → x 4*x 4 < x 3*x 5 →
-  x 3*x 3 < x 2*x 7 → x 1*x 1 < x 0*x 7 → x 6*x 6 < x 4*x 7 →
-  x 3*x 7 < x 5*x 5 → False
+private def Impossible := ∀ (x : Fin 8 → ℕ), (∀ i, 0 < x i) → StrictAnti x → x 0 ≤ 307 → core x → False
 
 theorem of_no_eight (noEight' : Impossible) : ¬ (type_of% @OMA.S_oeis_a259762.main) := by
   intro h
@@ -162,11 +148,13 @@ theorem of_no_eight (noEight' : Impossible) : ¬ (type_of% @OMA.S_oeis_a259762.m
     intro i
     exact hd (i.val+1) (by omega) (by have := i.isLt; omega)
   have top : x 0 ≤ 307 := ht.trans_le eight_top_le
-  apply noEight' x pos dec top
-  all_goals
-    change m _ * m _ < m _ * m _
-    exact_mod_cast ((ho _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).mp (by norm_num [witness,exampleRow,restrictIndex]))
+  have hc : core x := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    all_goals
+      change m _ * m _ < m _ * m _
+      exact_mod_cast ((ho _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).mp (by norm_num [witness,exampleRow,restrictIndex]))
+  exact noEight' x pos dec top hc
 end Schoenfield
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a259762.main) :=
-  Schoenfield.of_no_eight Schoenfield.noEight
+  Schoenfield.of_no_eight fun x hp hd ht hc => Schoenfield.noEight317 x hp hd (ht.trans (by decide)) hc

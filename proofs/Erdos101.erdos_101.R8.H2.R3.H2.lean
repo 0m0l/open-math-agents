@@ -3,7 +3,7 @@ import OMAReductions.R_Erdos101_erdos_101_R8_H2_R3
 -- Credit: @Oceanswave
 /-! Iterative low-degree peeling for unit dot-product configurations (`Erdos101.erdos_101.R8.H2.R3.H2`). -/
 
-open EuclideanGeometry
+open EuclideanGeometry Nat Finset
 open scoped Classical
 
 private lemma polar_unique_of_two_pts {p1 p2 u1 u2 : ℝ²} (hpne : p1 ≠ p2)
@@ -64,7 +64,7 @@ private lemma peel_core {α β : Type*} (I : α → β → Prop)
   let η : ℝ := ε / 2
   let T : ℝ := η * (V.card : ℝ)
   have hη : 0 < η := by positivity
-  have hVposR : (0 : ℝ) < (V.card : ℝ) := Nat.cast_pos.mpr hVpos
+  have hVposR : (0 : ℝ) < (V.card : ℝ) := cast_pos.mpr hVpos
   suffices hrec : ∀ k : ℕ, ∀ V' W', V'.card = k → V' ⊆ V → W' ⊆ W →
       (∀ w ∈ W', (V'.filter (fun v => I v w)).card = 4) →
       (W.card : ℝ) - (W'.card : ℝ) ≤ T * ((V.card - V'.card : ℕ) : ℝ) →
@@ -73,15 +73,15 @@ private lemma peel_core {α β : Type*} (I : α → β → Prop)
         η * (V''.card : ℝ) ^ 2 < (W''.card : ℝ) ∧
         (∀ w ∈ W'', (V''.filter (fun v => I v w)).card = 4) ∧
         (∀ v ∈ V'', η * (V''.card : ℝ) ≤ ((W''.filter (fun w => I v w)).card : ℝ)) by
-    exact hrec V.card V W rfl Finset.Subset.rfl Finset.Subset.rfl h4 (by simp)
+    exact hrec V.card V W rfl Subset.rfl Subset.rfl h4 (by simp)
   intro k
   induction k using Nat.strong_induction_on with
   | h k ih =>
     intro V' W' hk hV'V hW'W h4' hloss
-    have hV'le : V'.card ≤ V.card := Finset.card_le_card hV'V
-    have hV'leR : (V'.card : ℝ) ≤ (V.card : ℝ) := Nat.cast_le.mpr hV'le
+    have hV'le : V'.card ≤ V.card := card_le_card hV'V
+    have hV'leR : (V'.card : ℝ) ≤ (V.card : ℝ) := cast_le.mpr hV'le
     have hW'gt : η * (V.card : ℝ) ^ 2 < (W'.card : ℝ) := by
-      have hdiff : ((V.card - V'.card : ℕ) : ℝ) ≤ (V.card : ℝ) := by exact_mod_cast Nat.sub_le V.card V'.card
+      have hdiff : ((V.card - V'.card : ℕ) : ℝ) ≤ (V.card : ℝ) := by exact_mod_cast sub_le V.card V'.card
       have hTle : T * ((V.card - V'.card : ℕ) : ℝ) ≤ T * (V.card : ℝ) :=
         mul_le_mul_of_nonneg_left hdiff (by positivity)
       have hTV : T * (V.card : ℝ) = (ε / 2) * (V.card : ℝ) ^ 2 := by dsimp [T, η]; ring
@@ -92,22 +92,22 @@ private lemma peel_core {α β : Type*} (I : α → β → Prop)
       · have hdc : ∑ v ∈ V', (W'.filter (fun w => I v w)).card = 4 * W'.card := by
           calc ∑ v ∈ V', (W'.filter (fun w => I v w)).card
               = ∑ v ∈ V', ∑ w ∈ W', if I v w then 1 else 0 :=
-                Finset.sum_congr rfl fun v _ => by rw [Finset.card_filter]
-            _ = ∑ w ∈ W', ∑ v ∈ V', if I v w then 1 else 0 := Finset.sum_comm
+                sum_congr rfl fun v _ => by rw [card_filter]
+            _ = ∑ w ∈ W', ∑ v ∈ V', if I v w then 1 else 0 := sum_comm
             _ = ∑ w ∈ W', (V'.filter (fun v => I v w)).card :=
-                Finset.sum_congr rfl fun w _ => by rw [Finset.card_filter]
-            _ = ∑ _w ∈ W', 4 := Finset.sum_congr rfl h4'
-            _ = 4 * W'.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+                sum_congr rfl fun w _ => by rw [card_filter]
+            _ = ∑ _w ∈ W', 4 := sum_congr rfl h4'
+            _ = 4 * W'.card := by rw [sum_const, smul_eq_mul, mul_comm]
         have h12 : 12 * W'.card ≤ V'.card * V.card := by
           calc 12 * W'.card = 3 * (4 * W'.card) := by ring
             _ = 3 * ∑ v ∈ V', (W'.filter (fun w => I v w)).card := by rw [hdc]
-            _ = ∑ v ∈ V', 3 * (W'.filter (fun w => I v w)).card := by rw [Finset.mul_sum]
-            _ ≤ ∑ _v ∈ V', V.card := Finset.sum_le_sum fun v hv => by
+            _ = ∑ v ∈ V', 3 * (W'.filter (fun w => I v w)).card := by rw [mul_sum]
+            _ ≤ ∑ _v ∈ V', V.card := sum_le_sum fun v hv => by
                 have hle1 : (W'.filter (fun w => I v w)).card ≤ (W.filter (fun w => I v w)).card :=
-                  Finset.card_le_card (Finset.filter_subset_filter _ hW'W)
+                  card_le_card (filter_subset_filter _ hW'W)
                 have hst := hstar v (hV'V hv)
                 omega
-            _ = V'.card * V.card := by rw [Finset.sum_const, smul_eq_mul]
+            _ = V'.card * V.card := by rw [sum_const, smul_eq_mul]
         have h12R : (12 : ℝ) * (W'.card : ℝ) ≤ (V'.card : ℝ) * (V.card : ℝ) := by exact_mod_cast h12
         nlinarith
       · have hsq : (V'.card : ℝ) ^ 2 ≤ (V.card : ℝ) ^ 2 := by nlinarith
@@ -121,13 +121,13 @@ private lemma peel_core {α β : Type*} (I : α → β → Prop)
       let V1 := V'.erase v0
       let W1 := W'.filter (fun w => ¬ I v0 w)
       have hV1card : V1.card < k := by
-        rw [← hk]; exact Finset.card_erase_lt_of_mem hv0
+        rw [← hk]; exact card_erase_lt_of_mem hv0
       have h41 : ∀ w ∈ W1, (V1.filter (fun v => I v w)).card = 4 := by
         intro w hw
-        obtain ⟨hwW', hnot⟩ := Finset.mem_filter.mp hw
+        obtain ⟨hwW', hnot⟩ := mem_filter.mp hw
         have heq : V1.filter (fun v => I v w) = V'.filter (fun v => I v w) := by
           ext v
-          simp only [V1, Finset.mem_filter, Finset.mem_erase]
+          simp only [V1, mem_filter, mem_erase]
           constructor
           · rintro ⟨⟨_, hv⟩, hI⟩; exact ⟨hv, hI⟩
           · rintro ⟨hv, hI⟩
@@ -136,13 +136,13 @@ private lemma peel_core {α β : Type*} (I : α → β → Prop)
         exact h4' w hwW'
       have hsplit : W1.card + (W'.filter (fun w => I v0 w)).card = W'.card := by
         dsimp only [W1]
-        rw [Finset.card_filter, Finset.card_filter, ← Finset.sum_add_distrib]
+        rw [card_filter, card_filter, ← sum_add_distrib]
         trans ∑ _w ∈ W', 1
-        · refine Finset.sum_congr rfl fun w _ => by by_cases h : I v0 w <;> simp [h]
+        · refine sum_congr rfl fun w _ => by by_cases h : I v0 w <;> simp [h]
         · simp
       have hsub1 : V.card - V1.card = (V.card - V'.card) + 1 := by
-        have hpos' : 1 ≤ V'.card := Finset.card_pos.mpr ⟨v0, hv0⟩
-        have her : V1.card = V'.card - 1 := Finset.card_erase_of_mem hv0
+        have hpos' : 1 ≤ V'.card := card_pos.mpr ⟨v0, hv0⟩
+        have her : V1.card = V'.card - 1 := card_erase_of_mem hv0
         omega
       have hloss1 : (W.card : ℝ) - (W1.card : ℝ) ≤ T * ((V.card - V1.card : ℕ) : ℝ) := by
         have hsplitR : (W1.card : ℝ) + ((W'.filter (fun w => I v0 w)).card : ℝ) = (W'.card : ℝ) := by
@@ -151,8 +151,8 @@ private lemma peel_core {α β : Type*} (I : α → β → Prop)
           exact_mod_cast hsub1
         rw [hsubR]
         nlinarith
-      exact ih V1.card hV1card V1 W1 rfl ((Finset.erase_subset v0 V').trans hV'V)
-        ((Finset.filter_subset _ W').trans hW'W) h41 hloss1
+      exact ih V1.card hV1card V1 W1 rfl ((erase_subset v0 V').trans hV'V)
+        ((filter_subset _ W').trans hW'W) h41 hloss1
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R8_H2_R3.H2 := by
   intro ε hε
@@ -163,26 +163,26 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R8_H2_R3.H2 := by
     let stars : ℝ² → Finset ℝ² := fun u => (P.filter (fun q => q 0 * u 0 + q 1 * u 1 = 1)).erase p
     have hdisj : (Up : Set ℝ²).PairwiseDisjoint stars := by
       intro u1 hu1 u2 hu2 hne
-      refine Finset.disjoint_left.mpr fun q hq1 hq2 => ?_
-      obtain ⟨hqp, hq1'⟩ := Finset.mem_erase.mp hq1
-      obtain ⟨_, hq2'⟩ := Finset.mem_erase.mp hq2
+      refine disjoint_left.mpr fun q hq1 hq2 => ?_
+      obtain ⟨hqp, hq1'⟩ := mem_erase.mp hq1
+      obtain ⟨_, hq2'⟩ := mem_erase.mp hq2
       exact hne (polar_unique_of_two_pts hqp.symm
-        (Finset.mem_filter.mp hu1).2 (Finset.mem_filter.mp hq1').2
-        (Finset.mem_filter.mp hu2).2 (Finset.mem_filter.mp hq2').2)
+        (mem_filter.mp hu1).2 (mem_filter.mp hq1').2
+        (mem_filter.mp hu2).2 (mem_filter.mp hq2').2)
     have hcard : ∀ u ∈ Up, (stars u).card = 3 := by
       intro u hu
-      obtain ⟨huU, hpu⟩ := Finset.mem_filter.mp hu
-      have hmem : p ∈ P.filter (fun q => q 0 * u 0 + q 1 * u 1 = 1) := Finset.mem_filter.mpr ⟨hp, hpu⟩
+      obtain ⟨huU, hpu⟩ := mem_filter.mp hu
+      have hmem : p ∈ P.filter (fun q => q 0 * u 0 + q 1 * u 1 = 1) := mem_filter.mpr ⟨hp, hpu⟩
       dsimp only [stars]
-      rw [Finset.card_erase_of_mem hmem, hU4 u huU]
+      rw [card_erase_of_mem hmem, hU4 u huU]
     have hsub : Up.biUnion stars ⊆ P.erase p := by
       intro q hq
-      obtain ⟨u, _, hqu⟩ := Finset.mem_biUnion.mp hq
-      obtain ⟨hqp, hqu'⟩ := Finset.mem_erase.mp hqu
-      exact Finset.mem_erase.mpr ⟨hqp, (Finset.mem_filter.mp hqu').1⟩
+      obtain ⟨u, _, hqu⟩ := mem_biUnion.mp hq
+      obtain ⟨hqp, hqu'⟩ := mem_erase.mp hqu
+      exact mem_erase.mpr ⟨hqp, (mem_filter.mp hqu').1⟩
     calc 3 * Up.card = ∑ u ∈ Up, (stars u).card := by
-          rw [Finset.sum_congr rfl hcard, Finset.sum_const, smul_eq_mul, mul_comm]
-      _ = (Up.biUnion stars).card := (Finset.card_biUnion hdisj).symm
-      _ ≤ (P.erase p).card := Finset.card_le_card hsub
-      _ = P.card - 1 := Finset.card_erase_of_mem hp
+          rw [sum_congr rfl hcard, sum_const, smul_eq_mul, mul_comm]
+      _ = (Up.biUnion stars).card := (card_biUnion hdisj).symm
+      _ ≤ (P.erase p).card := card_le_card hsub
+      _ = P.card - 1 := card_erase_of_mem hp
   exact peel_core (fun p u : ℝ² => p 0 * u 0 + p 1 * u 1 = 1) ε hε P U (by omega) hstar hU4 hdense

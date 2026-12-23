@@ -1,28 +1,25 @@
 import OMAReductions.R_Erdos394_erdos_394_variants_factorial_gap_conjecture_R1
-import Mathlib
 
 /-!
-The witness m bounds t k (n!) from above; since no positive u ≤ m + 1 works for k - 1 and the
-defining set for k - 1 is nonempty (it contains n!), t (k - 1) (n!) ≥ m + 2.
+Following shakayami's proof, the supplied witness bounds the minimum for k
+factors. For k−1 factors, apply the exclusion directly to the minimum: it is
+itself admissible, since the interval starting at n! supplies a witness.
 -/
 
-open scoped Nat in
+open Finset Erdos394
+open scoped Nat
+
 theorem OMA.solution : OMA.R_Erdos394_erdos_394_variants_factorial_gap_conjecture_R1.H1 := by
   intro h
   refine Set.infinite_of_forall_exists_gt fun N => ?_
-  obtain ⟨n, hn, hk⟩ := h (N + 1)
-  refine ⟨n, ?_, by omega⟩
-  intro k hk2 hkn
-  obtain ⟨m, hm0, hdvd, hno⟩ := hk k hk2 hkn
-  have hle : Erdos394.t k (n !) ≤ m := Nat.sInf_le ⟨hm0, hdvd⟩
-  have hne : {m' : ℕ | 0 < m' ∧ n ! ∣ ∏ i ∈ Finset.range (k - 1), (m' + i)}.Nonempty := by
-    refine ⟨n !, Nat.factorial_pos n, ?_⟩
-    have hmem : 0 ∈ Finset.range (k - 1) := Finset.mem_range.mpr (by omega)
-    have := Finset.dvd_prod_of_mem (fun i => n ! + i) hmem
-    simpa using this
-  have hge : m + 2 ≤ Erdos394.t (k - 1) (n !) := by
-    refine le_csInf hne ?_
-    rintro u ⟨hu0, hudvd⟩
-    by_contra hlt
-    exact hno u hu0 (by omega) hudvd
-  omega
+  obtain ⟨n, hn, H⟩ := h (N + 1)
+  refine ⟨n, ?_, hn⟩
+  intro k hk hkn
+  obtain ⟨m, hm, hd, he⟩ := H k hk hkn
+  have upper : t k (n !) ≤ m := Nat.sInf_le ⟨hm, hd⟩
+  let S := {u : ℕ | 0 < u ∧ n ! ∣ ∏ i ∈ range (k - 1), (u + i)}
+  have mem := Nat.sInf_mem (s := S) ⟨n !, Nat.factorial_pos _, by
+    simpa using dvd_prod_of_mem (fun i => n ! + i) (show 0 ∈ range (k - 1) by simp; omega)⟩
+  change t k (n !) < sInf S - 1
+  by_contra! hsmall
+  exact he _ mem.1 (by omega) mem.2

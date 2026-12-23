@@ -1,42 +1,32 @@
 import OMAStatements.S_mo_329934
 import Mathlib
 
-theorem OMA.vt_sInf_329934 {U : Type*} [AddCommGroup U] [Module ℝ U]
-    (S : Set (TopologicalSpace U)) (hS : ∀ τ ∈ S, OMA.S_mo_329934.VectorTopology τ) :
-    OMA.S_mo_329934.VectorTopology (sInf S) :=
-  ⟨topologicalAddGroup_sInf fun τ hτ => (hS τ hτ).1,
-    continuousSMul_sInf fun τ hτ => (hS τ hτ).2.1,
-    LocallyConvexSpace.sInf fun τ hτ => (hS τ hτ).2.2⟩
-
-theorem OMA.vt_induced_329934 {U X : Type*} [AddCommGroup U] [Module ℝ U]
-    [AddCommGroup X] [Module ℝ X] (τ : TopologicalSpace X)
-    (hτ : OMA.S_mo_329934.VectorTopology τ) (g : U →ₗ[ℝ] X) :
-    OMA.S_mo_329934.VectorTopology (τ.induced g) := by
-  obtain ⟨h1, h2, h3⟩ := hτ
-  exact ⟨topologicalAddGroup_induced g.toAddMonoidHom, continuousSMul_induced g,
-    LocallyConvexSpace.induced g⟩
-
+open OMA.S_mo_329934 in
 theorem OMA.solution : type_of% @OMA.S_mo_329934.main := by
-  intro I E F V W _ _ _ _ _ _ _ _ _ _ j k f g hcomm
-  have hj := OMA.vt_sInf_329934 _ (fun τ hτ => hτ.1 : ∀ τ ∈ {τ : TopologicalSpace V |
-    OMA.S_mo_329934.VectorTopology τ ∧ ∀ i, @Continuous (E i) V _ τ (j i)},
-    OMA.S_mo_329934.VectorTopology τ)
-  have hk := OMA.vt_sInf_329934 _ (fun τ hτ => hτ.1 : ∀ τ ∈ {τ : TopologicalSpace W |
-    OMA.S_mo_329934.VectorTopology τ ∧ ∀ i, @Continuous (F i) W _ τ (k i)},
-    OMA.S_mo_329934.VectorTopology τ)
-  refine ⟨hj, hk, ?_⟩
+  intro I E F V W _ _ _ _ _ _ _ _ _ _ j k f g hg
+  have hVk : VectorTopology (limitTopology k) :=
+    ⟨topologicalAddGroup_sInf fun t ht => ht.1.1,
+      continuousSMul_sInf fun t ht => ht.1.2.1,
+      LocallyConvexSpace.sInf fun t ht => ht.1.2.2⟩
+  refine ⟨⟨topologicalAddGroup_sInf fun t ht => ht.1.1,
+      continuousSMul_sInf fun t ht => ht.1.2.1,
+      LocallyConvexSpace.sInf fun t ht => ht.1.2.2⟩, hVk, ?_⟩
   rw [continuous_iff_le_induced]
   apply sInf_le
-  refine ⟨OMA.vt_induced_329934 _ hk g, fun i => ?_⟩
-  rw [continuous_induced_rng]
-  have he : (g : V → W) ∘ (j i) = (k i) ∘ (f i) := by
-    funext x
-    exact congrArg (fun φ : E i →ₗ[ℝ] W => φ x) (hcomm i)
-  rw [he]
-  have hki : @Continuous (F i) W _ (OMA.S_mo_329934.limitTopology k) (k i) := by
-    unfold OMA.S_mo_329934.limitTopology
-    rw [continuous_sInf_rng]
-    intro τ hτ
-    exact hτ.2 i
-  letI : TopologicalSpace W := OMA.S_mo_329934.limitTopology k
-  exact hki.comp (f i).continuous
+  obtain ⟨h1, h2, h3⟩ := hVk
+  refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+  · let _ : TopologicalSpace W := limitTopology k
+    exact topologicalAddGroup_induced g
+  · let _ : TopologicalSpace W := limitTopology k
+    exact continuousSMul_induced g
+  · let _ : TopologicalSpace W := limitTopology k
+    exact LocallyConvexSpace.induced g
+  · intro i
+    rw [continuous_induced_rng]
+    let _ : TopologicalSpace W := limitTopology k
+    have e : (g ∘ (j i)) = (k i) ∘ (f i) := by
+      funext x
+      exact congrArg (fun h => h x) (hg i)
+    rw [e]
+    refine Continuous.comp ?_ (f i).continuous
+    exact continuous_sInf_rng.2 fun t ht => ht.2 i

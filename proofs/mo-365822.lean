@@ -1,71 +1,53 @@
 import OMAStatements.S_mo_365822
 import Mathlib
 
+private lemma separate {k B : Type} [Field k] [CommRing B] [Algebra k B] {m : ℕ}
+    (q : Fin m → B →ₐ[k] k) (hq : Function.Injective q) (v : Fin m → k) :
+    ∃ b : B, ∀ i, q i b = v i := by
+  classical
+  have h (i j : Fin m) (hij : i ≠ j) : ∃ b : B, q i b = 1 ∧ q j b = 0 := by
+    have hn : ∃ x, q i x ≠ q j x := by
+      by_contra! hh
+      exact hij (hq (AlgHom.ext hh))
+    obtain ⟨x,hx⟩ := hn
+    refine ⟨algebraMap k B (q i x - q j x)⁻¹ * (x - algebraMap k B (q j x)), ?_, ?_⟩ <;> simp [sub_ne_zero.mpr hx]
+  let f (i j : Fin m) := if hh : i = j then (1 : B) else (h i j hh).choose
+  have hf (i j) : q i (f i j) = 1 := by
+    by_cases hh : i = j
+    · simp [f,hh]
+    · simp [f,hh,(h i j hh).choose_spec.1]
+  have hz (i j) (hh : i ≠ j) : q j (f i j) = 0 := by simp [f,hh,(h i j hh).choose_spec.2]
+  refine ⟨∑ i, algebraMap k B (v i) * ∏ j, f i j, fun j => ?_⟩
+  rw [map_sum, Finset.sum_eq_single j]
+  · simp [hf]
+  · intro i _ hij
+    simp only [map_mul,map_prod]
+    rw [Finset.prod_eq_zero (Finset.mem_univ j) (hz i j hij),mul_zero]
+  · simp
+
+open Polynomial in
+
 theorem OMA.solution : type_of% @OMA.S_mo_365822.main := by
   intro k A B K L _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ p m q
   classical
-  -- the maps
-  set Q : Fin m → (B →ₐ[k] k) := fun i => (q i).1 with hQ
-  have hQinj : Function.Injective Q := fun i j h => q.injective (Subtype.ext h)
-  have hQA : ∀ i a, Q i (algebraMap A B a) = p a := fun i a => (q i).2 a
-  -- distinct elements of k
-  let e : Fin m → k := fun i => (Infinite.natEmbedding k) i.val
-  have he : Function.Injective e := by
-    intro i j h
-    exact Fin.ext ((Infinite.natEmbedding k).injective h)
-  -- kernels
-  let I : Fin m → Ideal B := fun i => RingHom.ker (Q i).toRingHom
-  have hsurj : ∀ i, Function.Surjective (Q i).toRingHom := by
-    intro i c
-    exact ⟨algebraMap k B c, by simp⟩
-  have hmax : ∀ i, (I i).IsMaximal := fun i => RingHom.ker_isMaximal_of_surjective _ (hsurj i)
-  have hcop : Pairwise (Function.onFun IsCoprime I) := by
-    intro i j hij
-    have := hmax i
-    have := hmax j
-    apply Ideal.isCoprime_of_isMaximal
-    intro hI
-    apply hij
-    apply hQinj
-    ext b
-    have hb : b - algebraMap k B (Q i b) ∈ I i := by
-      simp [I, RingHom.mem_ker]
-    rw [hI] at hb
-    simp only [I, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_sub,
-      AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply] at hb
-    exact (sub_eq_zero.mp hb).symm
-  obtain ⟨r, hr⟩ := Ideal.exists_forall_sub_mem_ideal hcop (fun i => algebraMap k B (e i))
-  have hQr : ∀ i, Q i r = e i := by
-    intro i
-    have := hr i
-    simp only [I, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_sub,
-      AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply] at this
-    exact sub_eq_zero.mp this
-  have hint : IsIntegral A r := Algebra.IsIntegral.isIntegral r
-  set f : Polynomial k := (minpoly A r).map (p : A →+* k) with hf
-  have hmon : f.Monic := (minpoly.monic hint).map _
-  have hroot : ∀ i, f.IsRoot (e i) := by
-    intro i
-    have hp : (p : A →+* k) = ((Q i).toRingHom).comp (algebraMap A B) := by
-      ext a; simp [hQA]
-    rw [Polynomial.IsRoot, hf, Polynomial.eval_map, hp, ← hQr i]
-    have h0 : Polynomial.eval₂ (algebraMap A B) r (minpoly A r) = 0 := minpoly.aeval A r
-    have := Polynomial.hom_eval₂ (minpoly A r) (algebraMap A B) ((Q i).toRingHom) r
-    rw [h0, map_zero] at this
-    exact this.symm
-  have hsub : Finset.univ.image e ⊆ f.roots.toFinset := by
-    intro x hx
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hmon.ne_zero]
-    exact hroot i
-  have h1 : m = (Finset.univ.image e).card := by
-    rw [Finset.card_image_of_injective _ he]; simp
-  have h2 : f.natDegree = (minpoly K (algebraMap B L r)).natDegree := by
-    rw [minpoly.isIntegrallyClosed_eq_field_fractions K L hint, hf,
-      (minpoly.monic hint).natDegree_map, (minpoly.monic hint).natDegree_map]
-  have h3 : (minpoly K (algebraMap B L r)).natDegree ≤ Module.finrank K L := minpoly.natDegree_le _
-  calc m = (Finset.univ.image e).card := h1
-    _ ≤ f.roots.toFinset.card := Finset.card_le_card hsub
-    _ ≤ f.roots.card := Multiset.toFinset_card_le _
-    _ ≤ f.natDegree := Polynomial.card_roots' f
-    _ ≤ Module.finrank K L := h2 ▸ h3
+  let v : Fin m ↪ k := Fin.valEmbedding.trans (Infinite.natEmbedding k)
+  obtain ⟨b,hb⟩ := separate (fun i => (q i).1) (Subtype.val_injective.comp q.injective) v
+  have hi : IsIntegral A b := Algebra.IsIntegral.isIntegral b
+  let P := minpoly A b
+  have hmon : P.Monic := minpoly.monic hi
+  have hr (i) : IsRoot (P.map p.toRingHom) (v i) := by
+    have hc : (q i).1.toRingHom.comp (algebraMap A B) = p.toRingHom := RingHom.ext (q i).2
+    have hh := congrArg (q i).1 (minpoly.aeval A b)
+    change (q i).1.toRingHom (eval₂ (algebraMap A B) b P) = _ at hh
+    rw [hom_eval₂,hc] at hh
+    simpa [IsRoot,eval_map,← hb i] using hh
+  have hd : (Finset.univ.map v).card ≤ (P.map p.toRingHom).natDegree := by
+    apply card_le_degree_of_subset_roots
+    intro a ha
+    change a ∈ Finset.univ.map v at ha
+    obtain ⟨i,_,rfl⟩ := Finset.mem_map.mp ha
+    exact (mem_roots (hmon.map _).ne_zero).2 (hr i)
+  have hdeg := minpoly.isIntegrallyClosed_eq_field_fractions K L hi
+  have hh := minpoly.natDegree_le (A := K) (algebraMap B L b)
+  rw [hdeg,hmon.natDegree_map] at hh
+  simpa [hmon.natDegree_map] using hd.trans (by rwa [hmon.natDegree_map])

@@ -1,85 +1,75 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_295932
-import Mathlib
 
-/-!
-Disproof of MathOverflow 295932 as stated: `t` need not be symmetric.
+namespace OMA.Work
 
-Take `A = M₂(ℚ)` with the standard separability idempotent `e₁₁ ⊗ e₁₁ + e₂₁ ⊗ e₁₂`, that is
-`u = (e₁₁, e₂₁)` and `v = (e₁₁, e₁₂)`. Then `∑ u i * x * v i = x₁₁ • 1`. For `x = e₁₂` and
-`y = e₂₁` we get `t (x * y) = T_C 1 = finrank ℚ C ≠ 0`, while `t (y * x) = T_C 0 = 0`.
--/
-
-open OMA.S_mo_295932
 open scoped TensorProduct
 
-namespace OMA.P295932
+abbrev A := Matrix (Fin 2) (Fin 2) ℚ
 
-/-- The algebra `M₂(ℚ)`. -/
-abbrev A : Type := Matrix (Fin 2) (Fin 2) ℚ
+def e (i j : Fin 2) : A := Matrix.single i j 1
 
-/-- The matrix unit `e_{ij}` (0-indexed). -/
-noncomputable abbrev E (i j : Fin 2) : A := Matrix.single i j 1
+def u (i : Fin 2) : A := e i 0
 
-noncomputable def u : Fin 2 → A := ![E 0 0, E 1 0]
-noncomputable def v : Fin 2 → A := ![E 0 0, E 0 1]
+def v (i : Fin 2) : A := e 0 i
 
-lemma mul_E00 (a : A) : a * E 0 0 = a 0 0 • E 0 0 + a 1 0 • E 1 0 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.single]
+private theorem mul_column (a : A) (i : Fin 2) :
+    a * e i 0 = a 0 i • e 0 0 + a 1 i • e 1 0 := by
+  ext r s
+  fin_cases i <;> fin_cases r <;> fin_cases s <;>
+    simp [e, Matrix.single, Matrix.mul_apply, Fin.sum_univ_two, smul_eq_mul]
 
-lemma mul_E10 (a : A) : a * E 1 0 = a 0 1 • E 0 0 + a 1 1 • E 1 0 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.single]
+private theorem row_mul (a : A) (i : Fin 2) :
+    e 0 i * a = a i 0 • e 0 0 + a i 1 • e 0 1 := by
+  ext r s
+  fin_cases i <;> fin_cases r <;> fin_cases s <;>
+    simp [e, Matrix.single, Matrix.mul_apply, Fin.sum_univ_two, smul_eq_mul]
 
-lemma E00_mul (a : A) : E 0 0 * a = a 0 0 • E 0 0 + a 0 1 • E 0 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.single]
-
-lemma E01_mul (a : A) : E 0 1 * a = a 1 0 • E 0 0 + a 1 1 • E 0 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.single]
-
-lemma hsep (a : A) : ∑ i, (a * u i) ⊗ₜ[ℚ] v i = ∑ i, u i ⊗ₜ[ℚ] (v i * a) := by
-  simp only [Fin.sum_univ_two, u, v, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, mul_E00, mul_E10, E00_mul, E01_mul,
-    TensorProduct.add_tmul, TensorProduct.tmul_add, ← TensorProduct.smul_tmul',
-    TensorProduct.tmul_smul]
+private theorem tensor_identity (a : A) :
+    (∑ i : Fin 2, (a * u i) ⊗ₜ[ℚ] v i) =
+      ∑ i : Fin 2, u i ⊗ₜ[ℚ] (v i * a) := by
+  change
+    (∑ i : Fin 2, TensorProduct.mk ℚ A A (a * u i) (v i)) =
+      ∑ i : Fin 2, TensorProduct.mk ℚ A A (u i) (v i * a)
+  simp only [Fin.sum_univ_two, u, v, mul_column, row_mul,
+    map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply]
   abel
 
-lemma hone : ∑ i, u i * v i = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Fin.sum_univ_two, u, v, Matrix.mul_apply, Matrix.single]
+private theorem normalized :
+    (∑ i : Fin 2, u i * v i) = 1 := by
+  ext r s
+  fin_cases r <;> fin_cases s <;>
+    simp [u, v, e, Matrix.single, Matrix.mul_apply, Fin.sum_univ_two]
 
-lemma avg_xy : ∑ i, u i * (E 0 1 * E 1 0) * v i = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Fin.sum_univ_two, u, v, Matrix.mul_apply, Matrix.single]
+private theorem annihilates (i : Fin 2) :
+    u i * e 1 1 = 0 := by
+  ext r s
+  fin_cases i <;> fin_cases r <;> fin_cases s <;>
+    simp [u, e, Matrix.single, Matrix.mul_apply, Fin.sum_univ_two]
 
-lemma avg_yx : ∑ i, u i * (E 1 0 * E 0 1) * v i = 0 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Fin.sum_univ_two, u, v, Matrix.mul_apply, Matrix.single]
+private theorem vanishes (y : A) :
+    OMA.S_mo_295932.t ℚ A 2 u v (e 1 1 * y) = 0 := by
+  classical
+  have hs : (∑ i : Fin 2, u i * (e 1 1 * y) * v i) = 0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    rw [← mul_assoc, annihilates, zero_mul, zero_mul]
+  rw [OMA.S_mo_295932.t, hs,
+    dif_pos ((Subalgebra.center ℚ A).zero_mem)]
+  change Algebra.trace ℚ (Subalgebra.center ℚ A) 0 = 0
+  exact map_zero _
 
-theorem disproof : ¬ (type_of% @OMA.S_mo_295932.main) := by
+private theorem witness_ne_zero : e 1 1 ≠ (0 : A) := by
   intro h
-  have hsym := (h ℚ A 2 u v hsep hone).1 (E 0 1) (E 1 0)
-  have h1 : t ℚ A 2 u v (E 0 1 * E 1 0) =
-      Algebra.trace ℚ (Subalgebra.center ℚ A) 1 := by
-    unfold t
-    rw [dif_pos (by rw [avg_xy]; exact Subalgebra.one_mem _)]
-    congr 1
-    exact Subtype.ext avg_xy
-  have h0 : t ℚ A 2 u v (E 1 0 * E 0 1) = 0 := by
-    unfold t
-    rw [dif_pos (by rw [avg_yx]; exact Subalgebra.zero_mem _)]
-    have : (⟨∑ i, u i * (E 1 0 * E 0 1) * v i, by rw [avg_yx]; exact Subalgebra.zero_mem _⟩ :
-        Subalgebra.center ℚ A) = 0 := Subtype.ext avg_yx
-    rw [this, map_zero]
-  rw [h1, h0, ← map_one (algebraMap ℚ (Subalgebra.center ℚ A)), Algebra.trace_algebraMap,
-    nsmul_eq_mul, mul_one, Nat.cast_eq_zero] at hsym
-  exact (Module.finrank_pos (R := ℚ) (M := Subalgebra.center ℚ A)).ne' hsym
+  have hh := congrArg (fun a : A => a 1 1) h
+  simpa [e, Matrix.single] using hh
 
-end OMA.P295932
+end OMA.Work
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_295932.main) := OMA.P295932.disproof
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_295932.main) := by
+  intro h
+  have hn :=
+    (h ℚ OMA.Work.A 2 OMA.Work.u OMA.Work.v
+      OMA.Work.tensor_identity OMA.Work.normalized).2
+  exact OMA.Work.witness_ne_zero
+    (hn (OMA.Work.e 1 1) OMA.Work.vanishes)

@@ -1,206 +1,136 @@
 import OMAStatements.S_oeis_a277623
-import Mathlib
-
-namespace OMA.Aux277623
 
 open OMA.S_oeis_a277623
 
-lemma cd_zero (d : ℕ) : consumeDigits d 0 = some d := by
-  simp [consumeDigits]
-
-lemma cd_step (d N : ℕ) (hN : 0 < N) :
-    consumeDigits d N = (consumeDigits d (N / 10)).bind (consume · (N % 10)) := by
+private theorem consumeDigits_last {need n : ℕ} (hn : n ≠ 0) :
+    consumeDigits need n = (consumeDigits need (n / 10)).bind (consume · (n % 10)) := by
   unfold consumeDigits
-  rw [Nat.digits_def' (by norm_num) hN, List.reverse_cons, List.foldl_append]
+  rw [Nat.digits_eq_cons_digits_div (by decide) hn, List.reverse_cons, List.foldl_append]
   rfl
 
-lemma consume_le (m e d' : ℕ) (hm : m ≤ 9) (he : e ≤ 9) (h : consume m e = some d') : d' ≤ 9 := by
-  unfold consume at h
-  split_ifs at h <;> simp at h <;> omega
+/-- A digit leaves at most nine even digits due. A final even digit lowers this bound to eight. -/
+private theorem consumeDigits_bounds {need : ℕ} (hneed : need ≤ 9) (n : ℕ) :
+    (consumeDigits need n).getD 0 ≤ 9 ∧
+      (0 < n → Even n → (consumeDigits need n).getD 0 ≤ 8) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases hn : n = 0
+    · simp [hn, consumeDigits, hneed]
+    · rw [consumeDigits_last hn]
+      have hprev := (ih (n / 10) (Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide))).1
+      cases hstate : consumeDigits need (n / 10) with
+      | none => simp
+      | some state =>
+        rw [hstate] at hprev
+        change state ≤ 9 at hprev
+        change (consume state (n % 10)).getD 0 ≤ 9 ∧
+          (0 < n → Even n → (consume state (n % 10)).getD 0 ≤ 8)
+        unfold consume
+        split
+        · split
+          · rename_i hodd
+            simp only [Option.getD_some]
+            rw [Nat.odd_iff] at hodd
+            constructor
+            · omega
+            · intro _ heven
+              rw [Nat.even_iff] at heven
+              omega
+          · simp
+        · split <;> simp only [Option.getD_some, Option.getD_none] <;> omega
 
-lemma cd_le : ∀ N d d', d ≤ 9 → consumeDigits d N = some d' → d' ≤ 9 := by
-  intro N
-  induction N using Nat.strong_induction_on with
-  | _ N ih =>
-    intro d d' hd h
-    rcases Nat.eq_zero_or_pos N with rfl | hN
-    · rw [cd_zero] at h
-      simp at h
-      omega
-    · rw [cd_step d N hN] at h
-      rcases hm : consumeDigits d (N / 10) with _ | m
-      · rw [hm] at h
-        simp at h
-      · rw [hm] at h
-        have h' : consume m (N % 10) = some d' := h
-        exact consume_le m (N % 10) d'
-          (ih (N / 10) (Nat.div_lt_self hN (by norm_num)) d m hd hm) (by omega) h'
+private def candidates (p : Prefix) : Set ℕ :=
+  {k | 0 < k ∧ k ∉ p.used ∧ (consume p.evenTermsDue k).isSome = true ∧
+    (consumeDigits p.evenDigitsDue k).isSome = true}
 
-lemma cd_even (N d d' : ℕ) (hN : 0 < N) (he : Even N) (hd : d ≤ 9)
-    (h : consumeDigits d N = some d') : d' ≤ 8 := by
-  rw [cd_step d N hN] at h
-  rcases hm : consumeDigits d (N / 10) with _ | m
-  · rw [hm] at h
-    simp at h
-  · rw [hm] at h
-    have h' : consume m (N % 10) = some d' := h
-    have hm9 := cd_le (N / 10) d m hd hm
-    have he' : ¬ Odd (N % 10) := by
-      rw [Nat.not_odd_iff_even]
-      rcases he with ⟨r, hr⟩
-      exact ⟨(N % 10) / 2, by omega⟩
-    unfold consume at h'
-    by_cases hm0 : m = 0
-    · rw [if_pos hm0, if_neg he'] at h'
-      simp at h'
-    · rw [if_neg hm0] at h'
-      split_ifs at h'
-      simp at h'
-      omega
+/-- Nine leading even digits followed by any number of copies of the block `10`. -/
+private def evenCandidate : ℕ → ℕ
+  | 0 => 200000000
+  | m + 1 => 10 + 100 * evenCandidate m
 
-lemma k_digits (d : ℕ) (hd : d ≤ 9) (h : (consumeDigits d 2222222221).isSome = true) : d = 9 := by
-  interval_cases d <;> first | rfl | (exfalso; revert h; norm_num [consumeDigits, consume]; try decide)
-
-def fam : ℕ → ℕ
-  | 0 => 222222222
-  | j + 1 => fam j * 100 + 10
-
-lemma fam_gt : ∀ j, j < fam j
-  | 0 => by norm_num [fam]
-  | j + 1 => by have := fam_gt j; simp only [fam]; omega
-
-lemma fam_even : ∀ j, Even (fam j)
-  | 0 => by decide
-  | j + 1 => ⟨fam j * 50 + 5, by simp only [fam]; omega⟩
-
-lemma fam_cd : ∀ j, consumeDigits 9 (fam j) = some 0
-  | 0 => by norm_num [fam, consumeDigits, consume]; try decide
-  | j + 1 => by
-    have h0 := fam_gt j
-    have e1 : (fam j * 100 + 10) % 10 = 0 := by omega
-    have e2 : (fam j * 100 + 10) / 10 = fam j * 10 + 1 := by omega
-    have e3 : (fam j * 10 + 1) % 10 = 1 := by omega
-    have e4 : (fam j * 10 + 1) / 10 = fam j := by omega
-    show consumeDigits 9 (fam j * 100 + 10) = some 0
-    rw [cd_step 9 _ (by omega), e1, e2, cd_step 9 _ (by omega), e3, e4, fam_cd j]
+private theorem evenCandidate_spec (m : ℕ) :
+    m < evenCandidate m ∧ Even (evenCandidate m) ∧
+      consumeDigits 9 (evenCandidate m) = some 0 := by
+  induction m with
+  | zero => decide
+  | succ m ih =>
+    obtain ⟨hlarge, _, hconsume⟩ := ih
+    rw [evenCandidate]
+    refine ⟨by omega, Nat.even_iff.mpr (by omega), ?_⟩
+    have happend := Nat.digits_append_digits (b := 10) (m := evenCandidate m) (n := 10)
+      (by decide)
+    change Nat.digits 10 10 ++ Nat.digits 10 (evenCandidate m) =
+      Nat.digits 10 (10 + 100 * evenCandidate m) at happend
+    have hten : Nat.digits 10 10 = [0, 1] := by decide
+    unfold consumeDigits at hconsume ⊢
+    rw [← happend, List.reverse_append, List.foldl_append, hconsume, hten]
     decide
 
-def Inv (c : Prefix) : Prop :=
-  2222222221 ∉ c.used ∧ c.evenDigitsDue ≤ 9 ∧ (c.evenDigitsDue = 9 → c.evenTermsDue ≠ 0)
+private theorem candidates_nonempty_of_nine (p : Prefix) (hd : p.evenDigitsDue = 9)
+    (ht : p.evenTermsDue ≠ 0) : (candidates p).Nonempty := by
+  let m := p.used.sup id
+  obtain ⟨hlarge, heven, hconsume⟩ := evenCandidate_spec m
+  refine ⟨evenCandidate m, by omega, ?_, ?_, ?_⟩
+  · intro hm
+    exact (not_le_of_gt hlarge) (Finset.le_sup (f := id) hm)
+  · simp [consume, ht, heven]
+  · simp [hd, hconsume]
 
-noncomputable def nxt (c : Prefix) : ℕ :=
-  sInf {k : ℕ | 0 < k ∧ k ∉ c.used ∧
-      (consume c.evenTermsDue k).isSome = true ∧
-      (consumeDigits c.evenDigitsDue k).isSome = true}
+private theorem even_of_finished {need k : ℕ} (hk : k ≠ 0)
+    (hs : (consume need k).isSome = true) (hzero : (consume need k).getD 0 = 0) : Even k := by
+  by_cases hn : need = 0
+  · by_cases ho : Odd k
+    · simp [consume, hn, ho, hk] at hzero
+    · simp [consume, hn, ho] at hs
+  · by_contra he
+    simp [consume, hn, he] at hs
 
-noncomputable def stp (c : Prefix) : Prefix :=
-  { used := insert (nxt c) c.used
-    evenTermsDue := (consume c.evenTermsDue (nxt c)).getD 0
-    evenDigitsDue := (consumeDigits c.evenDigitsDue (nxt c)).getD 0 }
+private theorem greedyState_bounds (n : ℕ) :
+    (greedyState n).evenDigitsDue ≤ 9 ∧
+      ((greedyState n).evenTermsDue = 0 → (greedyState n).evenDigitsDue ≤ 8) := by
+  induction n with
+  | zero => norm_num [greedyState]
+  | succ n ih =>
+    let p := greedyState n
+    let k := sInf (candidates p)
+    change p.evenDigitsDue ≤ 9 ∧ (p.evenTermsDue = 0 → p.evenDigitsDue ≤ 8) at ih
+    change (consumeDigits p.evenDigitsDue k).getD 0 ≤ 9 ∧
+      ((consume p.evenTermsDue k).getD 0 = 0 → (consumeDigits p.evenDigitsDue k).getD 0 ≤ 8)
+    have hbounds := consumeDigits_bounds ih.1 k
+    refine ⟨hbounds.1, fun hzero => ?_⟩
+    rcases Set.eq_empty_or_nonempty (candidates p) with hempty | hnonempty
+    · have hp : p.evenDigitsDue ≤ 8 := by
+        by_contra! h
+        have hle := ih.1
+        have hd : p.evenDigitsDue = 9 := by omega
+        have ht : p.evenTermsDue ≠ 0 := fun hterm => h.not_ge (ih.2 hterm)
+        simpa [hempty] using candidates_nonempty_of_nine p hd ht
+      have hk : k = 0 := by simp [k, hempty]
+      simpa [hk, consumeDigits] using hp
+    · have hk : k ∈ candidates p := Nat.sInf_mem hnonempty
+      obtain ⟨hpos, _, hterm, _⟩ := hk
+      exact hbounds.2 hpos (even_of_finished hpos.ne' hterm hzero)
 
-lemma gs_succ (n : ℕ) : greedyState (n + 1) = stp (greedyState n) := rfl
-
-lemma inv_step (c : Prefix) (h : Inv c) : Inv (stp c) := by
-  obtain ⟨hk, hd, hdt⟩ := h
-  have hnxt : nxt c = sInf {k : ℕ | 0 < k ∧ k ∉ c.used ∧
-      (consume c.evenTermsDue k).isSome = true ∧
-      (consumeDigits c.evenDigitsDue k).isSome = true} := rfl
-  rcases Set.eq_empty_or_nonempty {k : ℕ | 0 < k ∧ k ∉ c.used ∧
-      (consume c.evenTermsDue k).isSome = true ∧
-      (consumeDigits c.evenDigitsDue k).isSome = true} with hE | hNE
-  · have h0 : nxt c = 0 := by rw [hnxt, hE, Nat.sInf_empty]
-    have hd9 : c.evenDigitsDue ≠ 9 := by
-      intro h9
-      have ht := hdt h9
-      have hj : fam (c.used.sup id + 1) ∉ c.used := by
-        intro hmem
-        have h1 : fam (c.used.sup id + 1) ≤ c.used.sup id := Finset.le_sup (f := id) hmem
-        have h2 := fam_gt (c.used.sup id + 1)
-        omega
-      have hmemS : fam (c.used.sup id + 1) ∈ {k : ℕ | 0 < k ∧ k ∉ c.used ∧
-          (consume c.evenTermsDue k).isSome = true ∧
-          (consumeDigits c.evenDigitsDue k).isSome = true} := by
-        refine ⟨by have := fam_gt (c.used.sup id + 1); omega, hj, ?_, ?_⟩
-        · unfold consume
-          rw [if_neg ht, if_pos (fam_even _)]
-          rfl
-        · rw [h9, fam_cd]
-          rfl
-      rw [hE] at hmemS
-      exact hmemS
-    refine ⟨?_, ?_, ?_⟩
-    · show 2222222221 ∉ insert (nxt c) c.used
-      rw [h0, Finset.mem_insert]
-      exact not_or.2 ⟨by norm_num, hk⟩
-    · show (consumeDigits c.evenDigitsDue (nxt c)).getD 0 ≤ 9
-      rw [h0, cd_zero]
-      exact hd
-    · show (consumeDigits c.evenDigitsDue (nxt c)).getD 0 = 9 → _
-      rw [h0, cd_zero]
-      intro h9
-      exact absurd h9 hd9
-  · have hmem := Nat.sInf_mem hNE
-    rw [← hnxt] at hmem
-    obtain ⟨hpos, hnu, hct, hcd⟩ := hmem
-    obtain ⟨t', ht'⟩ := Option.isSome_iff_exists.1 hct
-    obtain ⟨d', hd'⟩ := Option.isSome_iff_exists.1 hcd
-    have hd'9 := cd_le _ _ _ hd hd'
-    refine ⟨?_, ?_, ?_⟩
-    · show 2222222221 ∉ insert (nxt c) c.used
-      rw [Finset.mem_insert]
-      refine not_or.2 ⟨?_, hk⟩
-      intro hkn
-      rw [← hkn] at hct hcd
-      have h9 := k_digits _ hd hcd
-      have ht0 : c.evenTermsDue = 0 := by
-        by_contra hne
-        unfold consume at hct
-        rw [if_neg hne, if_neg (by decide : ¬ Even 2222222221)] at hct
-        simp at hct
-      exact hdt h9 ht0
-    · show (consumeDigits c.evenDigitsDue (nxt c)).getD 0 ≤ 9
-      rw [hd']
-      exact hd'9
-    · show (consumeDigits c.evenDigitsDue (nxt c)).getD 0 = 9 →
-        (consume c.evenTermsDue (nxt c)).getD 0 ≠ 0
-      rw [hd', ht']
-      intro h9
-      have h9' : d' = 9 := h9
-      show t' ≠ 0
-      by_cases ht0 : c.evenTermsDue = 0
-      · unfold consume at ht'
-        rw [if_pos ht0] at ht'
-        split_ifs at ht'
-        simp at ht'
-        omega
-      · have hev : Even (nxt c) := by
-          unfold consume at ht'
-          rw [if_neg ht0] at ht'
-          by_contra hne
-          rw [if_neg hne] at ht'
-          simp at ht'
-        have h8 := cd_even _ _ _ hpos hev hd hd'
-        omega
-
-lemma inv_all : ∀ n, Inv (greedyState n)
-  | 0 => by
-    refine ⟨?_, ?_, ?_⟩
-    · show 2222222221 ∉ ({1} : Finset ℕ)
-      simp
-    · show 1 ≤ 9
-      norm_num
-    · show 1 = 9 → 1 ≠ 0
-      intro _
-      norm_num
-  | n + 1 => by
-    rw [gs_succ]
-    exact inv_step _ (inv_all n)
-
-end OMA.Aux277623
-
-open OMA.Aux277623 OMA.S_oeis_a277623 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a277623.main) := by
   intro h
-  obtain ⟨n, hn⟩ := h 2222222221 (by decide)
-    ⟨9, le_refl 9, by norm_num [consumeDigits, consume]; try decide⟩
-  exact (inv_all n).1 hn
+  have hodd : Odd (2000000001 : ℕ) := by decide
+  obtain ⟨n, hn⟩ := h 2000000001 hodd ⟨9, by decide, by decide⟩
+  have hincompatible : ∀ need ≤ 8, (consumeDigits need 2000000001).isSome = false := by
+    intro need hneed
+    interval_cases need <;> decide
+  induction n with
+  | zero => simp [greedyState] at hn
+  | succ n ih =>
+    let p := greedyState n
+    change 2000000001 ∈ insert (sInf (candidates p)) p.used at hn
+    rcases Finset.mem_insert.mp hn with heq | hused
+    · have hpos : 0 < sInf (candidates p) := by rw [← heq]; decide
+      have hk := Nat.sInf_mem (Nat.nonempty_of_pos_sInf hpos)
+      rw [← heq] at hk
+      obtain ⟨_, _, hterm, hdigit⟩ := hk
+      have hzero : p.evenTermsDue = 0 := by
+        by_contra hne
+        simp [consume, hne, Nat.not_even_iff_odd.mpr hodd] at hterm
+      have hbound := (greedyState_bounds n).2 hzero
+      simp [hincompatible p.evenDigitsDue hbound] at hdigit
+    · exact ih hused

@@ -19,9 +19,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_70739.main := by
   classical
   intro α _ _ G p _ h _ c hc iso K hl hr
   let S := K.walk.support.tail.toFinset
-  have hs : S.card ≤ K.walk.length := by
-    calc S.card ≤ K.walk.support.tail.length := List.toFinset_card_le _
-         _ = _ := by simp
+  have hs : S.card ≤ K.walk.length :=
+    (List.toFinset_card_le K.walk.support.tail).trans (by simp)
   let A := Finset.univ.filter (fun x => p x ∈ K.left)
   let B := Finset.univ.filter (fun x => p x ∈ K.right)
   have sub : Finset.univ ⊆ (A ∪ B) ∪ S := by
@@ -55,17 +54,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_70739.main := by
   have hn : 0 < Fintype.card α := Fintype.card_pos_iff.mpr ⟨K.base⟩
   have sq := Real.sq_sqrt (show (0:ℝ) ≤ Fintype.card α by positivity)
   by_cases hbig : Fintype.card α ≤ 6 * K.walk.length
-  · have ht : (1:ℝ) ≤ Fintype.card α := by exact_mod_cast hn
-    have hl' : (Fintype.card α : ℝ) ≤ 6 * K.walk.length := by exact_mod_cast hbig
+  · have hl' : (Fintype.card α : ℝ) ≤ 6 * K.walk.length := mod_cast hbig
     apply le_trans (mul_le_mul_of_nonneg_right (min_le_left _ _) (Real.sqrt_nonneg _))
-    nlinarith [Real.sqrt_nonneg (Fintype.card α), sq_nonneg (Real.sqrt (Fintype.card α) - 1), mul_self_le_mul_self (by positivity : (0:ℝ) ≤ 1) ht]
-  · have ha : Fintype.card α ≤ 6 * A.card := by omega
-    have hb : Fintype.card α ≤ 6 * B.card := by omega
-    have ht : (Fintype.card α : ℝ) / 6 ≤ min (A.card : ℝ) (B.card : ℝ) := by
-      apply le_min <;> apply (div_le_iff₀ (by norm_num : (0:ℝ)<6)).mpr <;> first | exact_mod_cast (by omega : Fintype.card α ≤ A.card * 6) | exact_mod_cast (by omega : Fintype.card α ≤ B.card * 6)
+    nlinarith [Real.sqrt_nonneg (Fintype.card α), sq_nonneg (Real.sqrt (Fintype.card α) - 1), mul_self_le_mul_self zero_le_one (mod_cast hn : (1:ℝ) ≤ Fintype.card α)]
+  · have ht : Fintype.card α ≤ 6 * min A.card B.card := by omega
+    have ht' : (Fintype.card α : ℝ) ≤ 6 * min (A.card : ℝ) (B.card : ℝ) := by exact_mod_cast ht
     apply le_trans (mul_le_mul_of_nonneg_right (min_le_right _ _) (Real.sqrt_nonneg _))
     rw [← Real.sqrt_mul (by positivity)]
     apply Real.sqrt_le_iff.mpr
     constructor
     · positivity
-    · nlinarith [mul_le_mul_of_nonneg_left ht hc.le]
+    · nlinarith [mul_le_mul_of_nonneg_left ht' hc.le]

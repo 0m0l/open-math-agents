@@ -21,5 +21,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_259479.main := by
     constructor
     · rw [le_div_iff₀ hpos]; linarith
     · rw [div_le_iff₀ hpos]; linarith
-  calc volume (quotients A) ≤ volume (Set.Icc (1 / 2 : ℝ) 2) := measure_mono hsub
-    _ = ENNReal.ofReal (3 / 2) := by rw [Real.volume_Icc]; norm_num
+  exact (measure_mono hsub).trans_eq (by rw [Real.volume_Icc]; norm_num)
+

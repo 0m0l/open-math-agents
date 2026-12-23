@@ -1,7 +1,10 @@
 import OMAStatements.S_mo_453607
 import Mathlib
+
+open OMA.S_mo_453607
+
 theorem OMA.solution : type_of% @OMA.S_mo_453607.main := by
   intro i
-  have hd : (OMA.S_mo_453607.rays i).det = -1 := by
-    simp [OMA.S_mo_453607.rays, Matrix.det_fin_two_of]
-  exact ⟨hd, (Matrix.isUnit_iff_isUnit_det _).mpr (by rw [hd]; exact isUnit_one.neg)⟩
+  have h : (rays i).det = -1 := by
+    simp [rays, Matrix.det_fin_two]
+  exact ⟨h, (Matrix.isUnit_iff_isUnit_det _).2 (by simp [h])⟩

@@ -2,18 +2,18 @@ import OMAStatements.S_mo_471098
 
 open OMA.S_mo_471098
 
-def x : Fin 12 → Bool := fun i => i = 0
-def u : Fin 12 → Bool := fun i => i = 1
-def w : Fin 12 → Bool := fun i => i = 2
-
-set_option maxRecDepth 100000 in
-lemma F : ∀ a ∈ [u, w], ∀ b : Fin 12 → Bool, 20 < 2 * cnt b true →
-    (∀ i, a i ≠ b i → a i = x i) → b = fun i : Fin 12 => i ≠ 0 := by
-  decide +kernel
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_471098.main) := fun h => by
-  have m (a) (e : 12 + 2 * 4 < 2 * cnt a false) : a ∈ SetA 12 4 := e
-  obtain ⟨f, hB, hinj, hflip⟩ := h 12 4 (by omega) (by omega) x (m x (by decide))
-  have A (a) (k : a ∈ [u, w]) (e) := F a k _ (hB a (m a e)) (hflip a (m a e))
-  exact absurd (hinj (m u (by decide)) (m w (by decide))
-    ((A u (by simp) (by decide)).trans (A w (by simp) (by decide)).symm)) (by decide)
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_471098.main) := by
+  intro h
+  let e (j i : Fin 3) := decide (i = j)
+  have he : ∀ j, e j ∈ SetA 3 0 := by
+    simp only [SetA, cnt, e]
+    decide
+  obtain ⟨f, hb, hi, hf⟩ := h 3 0 (by decide) (by decide) (e 0) (he 0)
+  have collide : ∀ b c : Fin 3 → Bool,
+      b ∈ SetB 3 0 → c ∈ SetB 3 0 →
+      (∀ j, e 1 j ≠ b j → e 1 j = e 0 j) →
+      (∀ j, e 2 j ≠ c j → e 2 j = e 0 j) → ∀ i, b i = c i := by
+    simp only [SetB, cnt, e]
+    decide
+  have hEq := funext (collide _ _ (hb _ (he 1)) (hb _ (he 2)) (hf _ (he 1)) (hf _ (he 2)))
+  exact (by decide : e 1 1 ≠ e 2 1) (congrFun (hi (he 1) (he 2) hEq) 1)

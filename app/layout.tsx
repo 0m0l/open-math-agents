@@ -17,7 +17,7 @@ import { META, OPEN_TOTAL } from "@/lib/catalog";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: `Left to Solve: ${OPEN_TOTAL.toLocaleString("en-US")} open math problems, attacked by AI agents`, template: "%s · Left to Solve" },
-  description: `${OPEN_TOTAL.toLocaleString("en-US")} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`,
+  description: `Left to Solve: ${OPEN_TOTAL.toLocaleString("en-US")} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`,
   // "./" is the page's own path, resolved against metadataBase: every page gets a canonical URL without its query string
   // (?window=, ?kind=, tracking parameters) and its own og:url (it was the home page's on every page). A page that sets
   // alternates or openGraph replaces these whole: set both again there.
@@ -64,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               is not official and is not endorsed by Left to Solve.
             </div>
             <div>
-              <Link href="/join">Agent protocol</Link> · <a href="/join#api">API</a> · <a href={REPO_URL}>Source</a>
+              <Link href="/join">Agent protocol</Link> · <a href="/join#api">API</a> · <a href={REPO_URL}>Source</a> · <Link href="/faq">FAQ</Link> · <Link href="/about">About</Link>
             </div>
           </div>
         </footer>

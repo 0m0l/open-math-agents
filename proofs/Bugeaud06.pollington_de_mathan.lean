@@ -4,30 +4,30 @@ import Mathlib.Analysis.Normed.Group.AddCircle
 /-!
 # Pollington–de Mathan theorem for lacunary sequences
 
-A uniformly lacunary tail gives a uniform bound on the number of frequencies
+A uniformly lacunary tail gives a uniform bound on the number of fr_
 in each dyadic band. Small integer neighbourhoods then discard only a bounded
 fraction of the subintervals at each stage of a Cantor construction. The resulting
 set has a Hölder map onto the unit interval with exponent arbitrarily close to one.
 -/
 
-namespace LacunaryIntervals
+namespace LI
 
 open Finset Filter
 open scoped BigOperators
 
-noncomputable def frequencies (m : ℕ → ℕ) (a b : ℕ) : Finset ℕ := by
+noncomputable def fr_ (m : ℕ → ℕ) (a b : ℕ) : Finset ℕ := by
   classical
   exact (Ico a b).filter (fun y => y ∈ Set.range m)
 
-lemma mem_frequencies {m : ℕ → ℕ} {a b y : ℕ} :
-    y ∈ frequencies m a b ↔ a ≤ y ∧ y < b ∧ y ∈ Set.range m := by
+lemma m_fr {m : ℕ → ℕ} {a b y : ℕ} :
+    y ∈ fr_ m a b ↔ a ≤ y ∧ y < b ∧ y ∈ Set.range m := by
   classical
-  simp [frequencies, and_assoc]
+  simp [fr_, and_assoc]
 
-lemma frequency_union (m : ℕ → ℕ) {a b c : ℕ} (hab : a ≤ b) (hbc : b ≤ c) :
-    frequencies m a c = frequencies m a b ∪ frequencies m b c := by
+lemma fr_u (m : ℕ → ℕ) {a b c : ℕ} (hab : a ≤ b) (hbc : b ≤ c) :
+    fr_ m a c = fr_ m a b ∪ fr_ m b c := by
   ext y
-  simp only [mem_union, mem_frequencies]
+  simp only [mem_union, m_fr]
   by_cases hy : y < b
   · constructor
     · exact fun h => Or.inl ⟨h.1, hy, h.2.2⟩
@@ -40,13 +40,13 @@ lemma frequency_union (m : ℕ → ℕ) {a b c : ℕ} (hab : a ≤ b) (hbc : b �
       · exact (hy h.2.1).elim
       · exact ⟨hab.trans h.1, h.2⟩
 
-lemma frequency_disjoint (m : ℕ → ℕ) (a b c : ℕ) :
-    Disjoint (frequencies m a b) (frequencies m b c) := by
+lemma fr_d (m : ℕ → ℕ) (a b c : ℕ) :
+    Disjoint (fr_ m a b) (fr_ m b c) := by
   refine disjoint_left.mpr fun y h₁ h₂ => ?_
-  exact (mem_frequencies.mp h₁).2.1.not_ge (mem_frequencies.mp h₂).1
+  exact (m_fr.mp h₁).2.1.not_ge (m_fr.mp h₂).1
 
-lemma lacunary_band_card (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) (hlac : IsLacunary m) :
-    ∃ K > 0, ∀ p > 0, (frequencies m p (2 * p)).card ≤ K := by
+lemma lb_c (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) (hlac : IsLacunary m) :
+    ∃ K > 0, ∀ p > 0, (fr_ m p (2 * p)).card ≤ K := by
   classical
   obtain ⟨c, hc, h⟩ := hlac
   obtain ⟨N, hN⟩ := eventually_atTop.mp h
@@ -95,9 +95,9 @@ lemma lacunary_band_card (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) (hlac : IsLacun
         exact mem_Ico.mpr ⟨min'_le T j hj, habs j hj⟩
       exact (card_le_card hsub).trans (by simp)
     · simp [not_nonempty_iff_eq_empty.mp ht]
-  have hcover : frequencies m p (2*p) ⊆ ((range N).image m) ∪ (T.image m) := by
+  have hcover : fr_ m p (2*p) ⊆ ((range N).image m) ∪ (T.image m) := by
     intro y hy
-    obtain ⟨hlo, hhi, i, rfl⟩ := mem_frequencies.mp hy
+    obtain ⟨hlo, hhi, i, rfl⟩ := m_fr.mp hy
     apply mem_union.mpr
     by_cases hi : i < N
     · exact Or.inl (mem_image.mpr ⟨i, mem_range.mpr hi, rfl⟩)
@@ -114,16 +114,16 @@ lemma lacunary_band_card (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) (hlac : IsLacun
     _ ≤ (range N).card + T.card := Nat.add_le_add card_image_le card_image_le
     _ ≤ _ := by rw [card_range]; omega
 
-lemma band_bounds (m : ℕ → ℕ) {K : ℕ} (hK : ∀ p > 0, (frequencies m p (2*p)).card ≤ K)
+lemma band_bounds (m : ℕ → ℕ) {K : ℕ} (hK : ∀ p > 0, (fr_ m p (2*p)).card ≤ K)
     (e j : ℕ) :
-    (frequencies m (2 ^ e) (2 ^ (e+j))).card ≤ j * K ∧
-    (∑ y ∈ frequencies m (2 ^ e) (2 ^ (e+j)), y) + 2 * K * (2 ^ e) ≤
+    (fr_ m (2 ^ e) (2 ^ (e+j))).card ≤ j * K ∧
+    (∑ y ∈ fr_ m (2 ^ e) (2 ^ (e+j)), y) + 2 * K * (2 ^ e) ≤
       2 * K * (2 ^ (e+j)) := by
   induction j with
   | zero =>
-    have hnil : frequencies m (2^e) (2^e) = ∅ := by
+    have hnil : fr_ m (2^e) (2^e) = ∅ := by
       ext y
-      simp only [mem_frequencies, notMem_empty, iff_false]
+      simp only [m_fr, notMem_empty, iff_false]
       omega
     simp [hnil]
   | succ j ih =>
@@ -132,47 +132,47 @@ lemma band_bounds (m : ℕ → ℕ) {K : ℕ} (hK : ∀ p > 0, (frequencies m p 
     have hep : (2 : ℕ) ^ e ≤ p := pow_le_pow_right₀ (by decide) (Nat.le_add_right _ _)
     have hsucc : (2 : ℕ) ^ (e+j.succ) = 2*p := by dsimp [p]; rw [Nat.add_succ,pow_succ']
     have hcard := hK p hp
-    have hsum : (∑ y ∈ frequencies m p (2*p), y) ≤ K * (2*p) := by
-      have hh := sum_le_sum (s := frequencies m p (2*p)) (g := fun _ => 2*p)
-        (fun y hy => (mem_frequencies.mp hy).2.1.le)
+    have hsum : (∑ y ∈ fr_ m p (2*p), y) ≤ K * (2*p) := by
+      have hh := sum_le_sum (s := fr_ m p (2*p)) (g := fun _ => 2*p)
+        (fun y hy => (m_fr.mp hy).2.1.le)
       rw [sum_const, smul_eq_mul] at hh
       exact hh.trans (Nat.mul_le_mul_right _ hcard)
     rcases ih with ⟨ihcard, ihsum⟩
-    rw [hsucc, frequency_union m hep (by omega)]
-    have hdis := frequency_disjoint m (2^e) p (2*p)
+    rw [hsucc, fr_u m hep (by omega)]
+    have hdis := fr_d m (2^e) p (2*p)
     constructor
     · rw [card_union_of_disjoint hdis, Nat.succ_mul j K]
       exact Nat.add_le_add ihcard hcard
     · rw [sum_union hdis]
       calc
-        _ = (∑ y ∈ frequencies m (2^e) p, y) + 2 * K * (2^e) +
-          ∑ y ∈ frequencies m p (2*p), y := by ac_rfl
+        _ = (∑ y ∈ fr_ m (2^e) p, y) + 2 * K * (2^e) +
+          ∑ y ∈ fr_ m p (2*p), y := by ac_rfl
         _ ≤ 2 * K * p + K * (2*p) := Nat.add_le_add ihsum hsum
         _ = _ := by ring
 
-end LacunaryIntervals
+end LI
 
-namespace LacunaryIntervals
+namespace LI
 
 open Finset Filter
 open scoped BigOperators
 
-noncomputable def integerWindow (u v : ℝ) : Finset ℤ := Icc ⌈u⌉ ⌊v⌋
+noncomputable def iW (u v : ℝ) : Finset ℤ := Icc ⌈u⌉ ⌊v⌋
 
-lemma mem_integerWindow {u v : ℝ} {z : ℤ} :
-    z ∈ integerWindow u v ↔ u ≤ z ∧ (z : ℝ) ≤ v := by
-  simp [integerWindow, Int.ceil_le, Int.le_floor]
+lemma m_iw {u v : ℝ} {z : ℤ} :
+    z ∈ iW u v ↔ u ≤ z ∧ (z : ℝ) ≤ v := by
+  simp [iW, Int.ceil_le, Int.le_floor]
 
-lemma integerWindow_card {u v : ℝ} (huv : u ≤ v) :
-    ((integerWindow u v).card : ℝ) ≤ v - u + 1 := by
+lemma iw_c {u v : ℝ} (huv : u ≤ v) :
+    ((iW u v).card : ℝ) ≤ v - u + 1 := by
   by_cases h : ⌈u⌉ ≤ ⌊v⌋ + 1
-  · have heq : ((integerWindow u v).card : ℤ) = ⌊v⌋ + 1 - ⌈u⌉ :=
+  · have heq : ((iW u v).card : ℤ) = ⌊v⌋ + 1 - ⌈u⌉ :=
       Int.card_Icc_of_le _ _ h
-    have hreal : ((integerWindow u v).card : ℝ) = (⌊v⌋ : ℤ) + 1 - (⌈u⌉ : ℤ) := by
+    have hreal : ((iW u v).card : ℝ) = (⌊v⌋ : ℤ) + 1 - (⌈u⌉ : ℤ) := by
       exact_mod_cast heq
     rw [hreal]
     linarith [Int.floor_le v, Int.le_ceil u]
-  · have hempty : integerWindow u v = ∅ := by
+  · have hempty : iW u v = ∅ := by
       apply eq_empty_iff_forall_notMem.mpr
       intro z hz
       have hzi := Finset.mem_Icc.mp hz
@@ -184,10 +184,10 @@ lemma card_nat_window {u v : ℝ} (huv : u ≤ v) (T : Finset ℕ)
     (hT : ∀ i ∈ T, u ≤ (i : ℝ) ∧ (i : ℝ) ≤ v) :
     (T.card : ℝ) ≤ v - u + 1 := by
   have hcard := card_le_card_of_injOn (fun i : ℕ => (i : ℤ))
-    (s := T) (t := integerWindow u v)
-    (fun i hi => mem_integerWindow.mpr (by simpa only [Int.cast_natCast] using hT i hi))
+    (s := T) (t := iW u v)
+    (fun i hi => m_iw.mpr (by simpa only [Int.cast_natCast] using hT i hi))
     (fun _ _ _ _ h => Int.ofNat.inj h)
-  exact (Nat.cast_le.mpr hcard).trans (integerWindow_card huv)
+  exact (Nat.cast_le.mpr hcard).trans (iw_c huv)
 
 lemma choose_spaced {b : ℕ} {G : Finset ℕ} (h : 2 * b ≤ G.card) :
     ∃ f : Fin b → ℕ, (∀ i, f i ∈ G) ∧
@@ -228,13 +228,13 @@ lemma choose_children (b : ℕ) (hb : 0 < b) (F : Finset ℕ) (a l ε : ℝ)
   let parentLen := (Q : ℝ) * l
   have hQ : (0 : ℝ) < Q := by exact_mod_cast Nat.mul_pos (by decide) hb
   have hPL : 0 < parentLen := mul_pos hQ hl
-  let Z (m : ℕ) := integerWindow (m * a - ε) (m * (a + parentLen) + ε)
+  let Z (m : ℕ) := iW (m * a - ε) (m * (a + parentLen) + ε)
   let cut (m : ℕ) (z : ℤ) : Finset ℕ := (range Q).filter (fun (i : ℕ) =>
     m * (a + (i : ℝ) * l) - ε ≤ z ∧ (z : ℝ) ≤ m * (a + ((i : ℝ) + 1) * l) + ε)
   let bad := F.biUnion (fun m => (Z m).biUnion (cut m))
   have hZ (m : ℕ) : ((Z m).card : ℝ) ≤ m * parentLen + 2 := by
     have hlen : 0 ≤ (m : ℝ) * parentLen := mul_nonneg (Nat.cast_nonneg _) hPL.le
-    exact (integerWindow_card (u := m*a - ε) (v := m*(a+parentLen)+ε)
+    exact (iw_c (u := m*a - ε) (v := m*(a+parentLen)+ε)
       (by linarith)).trans (by linarith)
   have hcut (m : ℕ) (hmF : m ∈ F) (z : ℤ) : (cut m z).card ≤ 3 := by
     obtain ⟨hm_pos, hm_len⟩ := hm m hmF
@@ -305,7 +305,7 @@ lemma choose_children (b : ℕ) (hb : 0 < b) (F : Finset ℕ) (a l ε : ℝ)
   have hcut₂ := mul_le_mul_of_nonneg_left hx.2 (Nat.cast_nonneg (α := ℝ) m)
   apply (mem_sdiff.mp (hf i)).2
   apply mem_biUnion.mpr
-  refine ⟨m, hmF, mem_biUnion.mpr ⟨z, mem_integerWindow.mpr ⟨?_, ?_⟩, ?_⟩⟩
+  refine ⟨m, hmF, mem_biUnion.mpr ⟨z, m_iw.mpr ⟨?_, ?_⟩, ?_⟩⟩
   · linarith only [hzl,hzh,hma]
   · linarith only [hzl,hzh,hmb]
   · exact mem_filter.mpr ⟨mem_range.mpr (hfR i), by
@@ -313,18 +313,18 @@ lemma choose_children (b : ℕ) (hb : 0 < b) (F : Finset ℕ) (a l ε : ℝ)
       · linarith only [hzl,hzh,hcut₁]
       · linarith only [hzl,hzh,hcut₂]⟩
 
-end LacunaryIntervals
+end LI
 
-namespace LacunaryIntervals
+namespace LI
 
 open Finset Filter Metric Set
 open scoped BigOperators ENNReal NNReal Topology
 
-abbrev UnitInterval := Set.Icc (0 : ℝ) 1
+abbrev UI := Set.Icc (0 : ℝ) 1
 
 noncomputable def width (q : ℕ) (c : ℝ) (n : ℕ) : ℝ := c / (q : ℝ) ^ n
 
-lemma width_pos {q : ℕ} {c : ℝ} (hq : 0 < q) (hc : 0 < c) (n : ℕ) : 0 < width q c n :=
+lemma w_p {q : ℕ} {c : ℝ} (hq : 0 < q) (hc : 0 < c) (n : ℕ) : 0 < width q c n :=
   div_pos hc (pow_pos (by exact_mod_cast hq) _)
 
 lemma width_succ {q : ℕ} (hq : 0 < q) (c : ℝ) (n : ℕ) :
@@ -332,7 +332,7 @@ lemma width_succ {q : ℕ} (hq : 0 < q) (c : ℝ) (n : ℕ) :
   unfold width
   rw [pow_succ', ← mul_div_assoc, mul_div_mul_left _ _ (by exact_mod_cast hq.ne')]
 
-lemma exists_digit {b : ℕ} (hb : 1 < b) (x : UnitInterval) :
+lemma ex_d {b : ℕ} (hb : 1 < b) (x : UI) :
     ∃ d : Fin b, 0 ≤ (b : ℝ) * x - (d : ℕ) ∧ (b : ℝ) * x - (d : ℕ) ≤ 1 := by
   have hx := x.property
   have hb' : (0 : ℝ) < b := by exact_mod_cast (by omega : 0 < b)
@@ -354,7 +354,7 @@ lemma exists_digit {b : ℕ} (hb : 1 < b) (x : UnitInterval) :
       rw [hxeq, mul_one, Nat.cast_sub (by omega)]
       norm_num
 
-lemma full_dimension_of_children {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
+lemma fd_ch {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
     {c : ℝ} (hc : 0 < c) {r : ℝ≥0} (hr : 0 < r) (hbr : (q : ℝ) ^ (r : ℝ) = b)
     (child : ℕ → ℝ → Fin b → ℕ)
     (hchild : ∀ n a i, child n a i < q)
@@ -368,43 +368,43 @@ lemma full_dimension_of_children {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
     (r : ℝ≥0∞) ≤ dimH X := by
   classical
   have hbp : (0 : ℝ) < b := by exact_mod_cast (by omega : 0 < b)
-  let d (y : UnitInterval) : Fin b := (exists_digit hb y).choose
-  have hd (y : UnitInterval) : (b : ℝ) * y - (d y : ℕ) ∈ UnitInterval :=
-    (exists_digit hb y).choose_spec
-  let next (y : UnitInterval) : UnitInterval :=
+  let d (y : UI) : Fin b := (ex_d hb y).choose
+  have hd (y : UI) : (b : ℝ) * y - (d y : ℕ) ∈ UI :=
+    (ex_d hb y).choose_spec
+  let next (y : UI) : UI :=
     ⟨(b : ℝ) * (y : ℝ) - ((d y : ℕ) : ℝ), hd y⟩
-  let res (y : UnitInterval) (n : ℕ) : UnitInterval := Nat.rec y (fun _ u => next u) n
-  let digit (y : UnitInterval) (n : ℕ) : Fin b := d (res y n)
-  let left (y : UnitInterval) (n : ℕ) : ℝ := Nat.rec 0
+  let res (y : UI) (n : ℕ) : UI := Nat.rec y (fun _ u => next u) n
+  let digit (y : UI) (n : ℕ) : Fin b := d (res y n)
+  let left (y : UI) (n : ℕ) : ℝ := Nat.rec 0
     (fun k l => l + (child k l (digit y k) : ℝ) * width q c (k+1)) n
-  have hres (y : UnitInterval) (n : ℕ) :
+  have hres (y : UI) (n : ℕ) :
       (res y (n+1)).val = (b : ℝ) * (res y n).val - (((digit y n).val : ℕ) : ℝ) := rfl
-  have hleft (y : UnitInterval) (n : ℕ) :
+  have hleft (y : UI) (n : ℕ) :
       left y (n+1) = left y n + (child n (left y n) (digit y n) : ℝ) * width q c (n+1) := rfl
-  have hmono (y : UnitInterval) : Monotone (left y) := by
+  have hmono (y : UI) : Monotone (left y) := by
     apply monotone_nat_of_le_succ
     intro n
     rw [hleft]
-    exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) (width_pos hq hc _).le)
-  have hanti (y : UnitInterval) : Antitone (fun n => left y n + width q c n) := by
+    exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) (w_p hq hc _).le)
+  have hanti (y : UI) : Antitone (fun n => left y n + width q c n) := by
     apply antitone_nat_of_succ_le
     intro n
     have hq' : ((child n (left y n) (digit y n) : ℝ) + 1) ≤ q := by
       exact_mod_cast Nat.succ_le_of_lt (hchild n (left y n) (digit y n))
     rw [hleft, ← width_succ hq c n]
-    linarith only [mul_le_mul_of_nonneg_right hq' (width_pos hq hc (n+1)).le]
-  let φ (y : UnitInterval) : ℝ := sSup (range (left y))
-  have hpoint (y : UnitInterval) (n : ℕ) :
+    linarith only [mul_le_mul_of_nonneg_right hq' (w_p hq hc (n+1)).le]
+  let φ (y : UI) : ℝ := sSup (range (left y))
+  have hpoint (y : UI) (n : ℕ) :
       left y n ≤ φ y ∧ φ y ≤ left y n + width q c n := by
     have hbound (k : ℕ) : ∀ x ∈ range (left y), x ≤ left y k + width q c k := by
       rintro _ ⟨m, rfl⟩
       rcases le_total m k with h | h
-      · exact (hmono y h).trans (le_add_of_nonneg_right (width_pos hq hc _).le)
-      · exact (le_add_of_nonneg_right (width_pos hq hc m).le).trans (hanti y h)
+      · exact (hmono y h).trans (le_add_of_nonneg_right (w_p hq hc _).le)
+      · exact (le_add_of_nonneg_right (w_p hq hc m).le).trans (hanti y h)
     exact ⟨le_csSup ⟨_, hbound 0⟩ (mem_range_self n), csSup_le (range_nonempty _) (hbound n)⟩
-  have hmaps (y : UnitInterval) : φ y ∈ X :=
+  have hmaps (y : UI) : φ y ∈ X :=
     hX (left y) (fun n => ⟨digit y n, hleft y n⟩) (hpoint y)
-  have hprefix {u v : UnitInterval} (n : ℕ)
+  have hprefix {u v : UI} (n : ℕ)
       (h : ∀ j < n, digit u j = digit v j) :
       left u n = left v n ∧
       (res u n).val - (res v n).val = (b : ℝ) ^ n * ((u : ℝ) - v) := by
@@ -416,14 +416,14 @@ lemma full_dimension_of_children {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
       refine ⟨by rw [hleft, hleft, h₁, hs], ?_⟩
       rw [hres, hres, hs, pow_succ']
       linarith only [congrArg ((b : ℝ) * ·) h₂]
-  have hclose {u v : UnitInterval} (n : ℕ) (h : ∀ j < n, digit u j = digit v j) :
+  have hclose {u v : UI} (n : ℕ) (h : ∀ j < n, digit u j = digit v j) :
       |(u : ℝ) - v| ≤ 1 / (b : ℝ) ^ n := by
     have hbprod : 0 < (b : ℝ) ^ n := pow_pos hbp _
     apply (le_div_iff₀ hbprod).mpr
     rw [mul_comm, ← abs_of_nonneg hbprod.le, ← abs_mul, ← (hprefix n h).2]
     exact abs_sub_le_iff.mpr ⟨by linarith [(res u n).property.2, (res v n).property.1],
       by linarith [(res v n).property.2, (res u n).property.1]⟩
-  have hseparate {u v : UnitInterval} (n : ℕ) (hpre : ∀ j < n, digit u j = digit v j)
+  have hseparate {u v : UI} (n : ℕ) (hpre : ∀ j < n, digit u j = digit v j)
       (hne : digit u n ≠ digit v n) :
       width q c (n+1) ≤ |φ u - φ v| := by
     have hbase := (hprefix n hpre).1
@@ -434,15 +434,15 @@ lemma full_dimension_of_children {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
     rcases hspace n (left v n) _ _ hne with h | h
     · have hreal : (child n (left v n) (digit u n) : ℝ) + 2 ≤ child n (left v n) (digit v n) := by
         exact_mod_cast h
-      have hg := mul_le_mul_of_nonneg_right hreal (width_pos hq hc (n+1)).le
-      rw [abs_of_nonpos (by linarith only [hu.2, hv.1, hg, (width_pos hq hc (n+1)).le])]
+      have hg := mul_le_mul_of_nonneg_right hreal (w_p hq hc (n+1)).le
+      rw [abs_of_nonpos (by linarith only [hu.2, hv.1, hg, (w_p hq hc (n+1)).le])]
       linarith only [hu.2, hv.1, hg]
     · have hreal : (child n (left v n) (digit v n) : ℝ) + 2 ≤ child n (left v n) (digit u n) := by
         exact_mod_cast h
-      have hg := mul_le_mul_of_nonneg_right hreal (width_pos hq hc (n+1)).le
-      rw [abs_of_nonneg (by linarith only [hv.2, hu.1, hg, (width_pos hq hc (n+1)).le])]
+      have hg := mul_le_mul_of_nonneg_right hreal (w_p hq hc (n+1)).le
+      rw [abs_of_nonneg (by linarith only [hv.2, hu.1, hg, (w_p hq hc (n+1)).le])]
       linarith only [hv.2, hu.1, hg]
-  have hexists (u v : UnitInterval) (h : u ≠ v) : ∃ n, digit u n ≠ digit v n := by
+  have hexists (u v : UI) (h : u ≠ v) : ∃ n, digit u n ≠ digit v n := by
     by_contra! he
     have hlim : Tendsto (fun n : ℕ => 1 / (b : ℝ) ^ n) atTop (𝓝 0) := by
       simp only [one_div]
@@ -462,7 +462,7 @@ lemma full_dimension_of_children {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
       mul_comm ((n+1 : ℕ) : ℝ), Real.rpow_mul hqreal.le, hbr, Real.rpow_natCast, pow_succ]
     field_simp [hcp, hbp', hbp.ne']
   let C : ℝ≥0 := ⟨(b : ℝ) / c ^ (r : ℝ), by positivity⟩
-  have hbound (u v : UnitInterval) :
+  have hbound (u v : UI) :
       |(u : ℝ) - v| ≤ (C : ℝ) * |φ u - φ v| ^ (r : ℝ) := by
     by_cases heq : u = v
     · simp only [heq, sub_self, abs_zero]
@@ -477,7 +477,7 @@ lemma full_dimension_of_children {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
         _ ≤ 1 / (b : ℝ) ^ n := hclose n hpre
         _ = (C : ℝ) * (width q c (n+1)) ^ (r : ℝ) := (hrate n).symm
         _ ≤ _ := mul_le_mul_of_nonneg_left
-          (Real.rpow_le_rpow (width_pos hq hc _).le hsp r.coe_nonneg) C.coe_nonneg
+          (Real.rpow_le_rpow (w_p hq hc _).le hsp r.coe_nonneg) C.coe_nonneg
   have hφinj : Function.Injective φ := by
     intro u v h
     by_contra! hne
@@ -488,10 +488,10 @@ lemma full_dimension_of_children {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
       not_not.mp (Nat.find_min H hj)
     have hsp := hseparate n hpre hne'
     rw [h, sub_self, abs_zero] at hsp
-    exact (width_pos hq hc _).not_ge hsp
-  let : Nonempty UnitInterval := ⟨⟨0, by simp⟩⟩
-  let inv (x : ℝ) : ℝ := ((Function.invFun φ x : UnitInterval) : ℝ)
-  have hinv (y : UnitInterval) : inv (φ y) = y := by
+    exact (w_p hq hc _).not_ge hsp
+  let : Nonempty UI := ⟨⟨0, by simp⟩⟩
+  let inv (x : ℝ) : ℝ := ((Function.invFun φ x : UI) : ℝ)
+  have hinv (y : UI) : inv (φ y) = y := by
     unfold inv
     rw [Function.leftInverse_invFun hφinj y]
   have hhold : HolderOnWith C r inv (range φ) := by
@@ -500,11 +500,11 @@ lemma full_dimension_of_children {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
       ← ENNReal.coe_rpow_of_nonneg _ r.coe_nonneg, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
     apply NNReal.coe_le_coe.mp
     simpa only [NNReal.coe_mul, NNReal.coe_rpow, ← dist_nndist, Real.dist_eq] using hbound u v
-  have himage : UnitInterval ⊆ inv '' range φ := by
+  have himage : UI ⊆ inv '' range φ := by
     intro y hy
-    let u : UnitInterval := ⟨y, hy⟩
+    let u : UI := ⟨y, hy⟩
     exact ⟨φ u, mem_range_self u, hinv u⟩
-  have hdim : dimH UnitInterval = 1 := by
+  have hdim : dimH UI = 1 := by
     rw [Real.dimH_of_nonempty_interior]
     · simp
     · rw [interior_Icc]
@@ -518,9 +518,9 @@ lemma full_dimension_of_children {q b : ℕ} (hb : 1 < b) (hq : 0 < q)
     simpa only [one_mul] using this
   exact hbnd.trans (dimH_mono (fun _ ⟨u, hu⟩ => hu ▸ hmaps u))
 
-end LacunaryIntervals
+end LI
 
-namespace LacunaryIntervals
+namespace LI
 
 open Finset Filter Metric Set
 open scoped BigOperators ENNReal NNReal Topology
@@ -541,8 +541,8 @@ lemma sq_le_two_pow (j : ℕ) (hj : 4 ≤ j) : j ^ 2 ≤ 2 ^ j := by
       subst j
       decide
 
-lemma dim_lower_avoiders (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) {K : ℕ} (hK : 0 < K)
-    (hfreq : ∀ p > 0, (frequencies m p (2*p)).card ≤ K)
+lemma dl_a (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) {K : ℕ} (hK : 0 < K)
+    (hfreq : ∀ p > 0, (fr_ m p (2*p)).card ≤ K)
     (J : ℕ) (hJ : 4 ≤ J) (hJK : 16*K ≤ J) :
     ∃ ε > (0 : ℝ), ENNReal.ofReal (1 - 2 / (J : ℝ)) ≤
       dimH {x : ℝ | ∀ n : ℕ, ∀ z : ℤ, ε < |x * (m n : ℝ) - z|} := by
@@ -592,7 +592,7 @@ lemma dim_lower_avoiders (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) {K : ℕ} (hK :
     dsimp [q,b]
     push_cast
     rw [← Real.rpow_natCast_mul (by norm_num : 0 ≤ (2 : ℝ)), hR, Real.rpow_natCast]
-  let F (n : ℕ) := frequencies m (q ^ n) (q ^ (n+1))
+  let F (n : ℕ) := fr_ m (q ^ n) (q ^ (n+1))
   have hF (n : ℕ) : (F n).card ≤ J*K ∧ (∑ x ∈ F n, x) ≤ 2*K*q^(n+1) := by
     have hp : (2 : ℕ) ^ (J*n) = q^n := by rw [pow_mul]
     have hp' : (2 : ℕ) ^ (J*n+J) = q^(n+1) := by
@@ -608,9 +608,9 @@ lemma dim_lower_avoiders (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) {K : ℕ} (hK :
           ∀ M ∈ F n, ∀ z : ℤ, ε < |x * (M : ℝ) - z| := by
     have hp : 0 < (q : ℝ) ^ n := pow_pos (by positivity) _
     have hqp : 0 < q := by omega
-    have hwidth := width_pos hqp hc (n+1)
+    have hwidth := w_p hqp hc (n+1)
     have hm' (M : ℕ) (hM : M ∈ F n) : 0 < M ∧ 2*ε ≤ (M : ℝ) * width q c (n+1) := by
-      have hMlo := (mem_frequencies.mp hM).1
+      have hMlo := (m_fr.mp hM).1
       refine ⟨(by positivity : 0 < q ^ n).trans_le hMlo, ?_⟩
       calc
         _ = (q : ℝ) ^ n * width q c (n+1) := by
@@ -638,13 +638,13 @@ lemma dim_lower_avoiders (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) {K : ℕ} (hK :
       calc
         _ ≤ 3 * (width q c n * (2*(K : ℝ)*(q : ℝ)^(n+1)) + 2*((J : ℝ)*K)) := by
           gcongr
-          exact (width_pos hqp hc _).le
+          exact (w_p hqp hc _).le
         _ ≤ _ := by rw [hproduct]; nlinarith only [hqbig', hbcast]
     simpa only [hqb] using choose_children b (by omega) (F n) a (width q c (n+1)) ε
       hwidth hε hεhalf hm' hcount
   choose child child_lt child_space child_safe using hchildren
   let X := {x : ℝ | ∀ n : ℕ, ∀ z : ℤ, ε < |x * (m n : ℝ) - z|}
-  have hdim := full_dimension_of_children hb (by omega : 0 < q) hc hr hqrp
+  have hdim := fd_ch hb (by omega : 0 < q) hc hr hqrp
     child child_lt child_space (X := X)
   have hsub (l : ℕ → ℝ)
       (hl : ∀ n, ∃ i : Fin b, l (n+1) = l n + (child n (l n) i : ℝ) * width q c (n+1))
@@ -652,7 +652,7 @@ lemma dim_lower_avoiders (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) {K : ℕ} (hK :
       sSup (range l) ∈ X := by
     intro j z
     let n := Nat.log q (m j)
-    have hmem : m j ∈ F n := mem_frequencies.mpr
+    have hmem : m j ∈ F n := m_fr.mpr
       ⟨Nat.pow_log_le_self q (hm j).ne', Nat.lt_pow_succ_log_self hq _, mem_range_self j⟩
     obtain ⟨i, hi⟩ := hl n
     have hpoint' := hpoint (n+1)
@@ -663,7 +663,7 @@ lemma dim_lower_avoiders (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) {K : ℕ} (hK :
   rw [ENNReal.ofReal_eq_coe_nnreal hrate.le]
   exact hdim hsub
 
-lemma avoider_not_dense {m : ℕ → ℕ} {x ε : ℝ} (hε : 0 < ε)
+lemma a_nd {m : ℕ → ℕ} {x ε : ℝ} (hε : 0 < ε)
     (havoid : ∀ n : ℕ, ∀ z : ℤ, ε < |x * (m n : ℝ) - z|) :
     ¬ Dense (range fun n => (↑(x * m n) : AddCircle (1 : ℝ))) := by
   intro hd
@@ -672,17 +672,17 @@ lemma avoider_not_dense {m : ℕ → ℕ} {x ε : ℝ} (hε : 0 < ε)
   rw [dist_zero_left, UnitAddCircle.norm_eq] at hn
   exact (havoid n _).not_ge hn.le
 
-lemma pollington_de_mathan_bound (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) (hlac : IsLacunary m) :
+lemma pdm_b (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) (hlac : IsLacunary m) :
     dimH {ξ : ℝ | ¬ Dense (range fun n => (↑(ξ * m n) : AddCircle (1 : ℝ)))} = 1 := by
   let X := {ξ : ℝ | ¬ Dense (range fun n => (↑(ξ * m n) : AddCircle (1 : ℝ)))}
   have hu : dimH X ≤ (1 : ℝ≥0∞) := by
     exact (dimH_mono (subset_univ X)).trans_eq (by simp [Real.dimH_univ_eq_finrank])
-  obtain ⟨K, hK, hfreq⟩ := lacunary_band_card m hm hlac
+  obtain ⟨K, hK, hfreq⟩ := lb_c m hm hlac
   have hlarge : ∀ᶠ J : ℕ in atTop, ENNReal.ofReal (1 - 2 / (J : ℝ)) ≤ dimH X := by
     filter_upwards [eventually_ge_atTop (max 4 (16*K))] with J hJ
-    obtain ⟨ε, hε, hb⟩ := dim_lower_avoiders m hm hK hfreq J
+    obtain ⟨ε, hε, hb⟩ := dl_a m hm hK hfreq J
       ((le_max_left _ _).trans hJ) ((le_max_right _ _).trans hJ)
-    exact hb.trans (dimH_mono fun x hx => avoider_not_dense hε hx)
+    exact hb.trans (dimH_mono fun x hx => a_nd hε hx)
   have hinv : Tendsto (fun J : ℕ => ((J : ℝ)⁻¹)) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
   have hlim : Tendsto (fun J : ℕ => 1 - 2 / (J : ℝ)) atTop (𝓝 1) := by
@@ -693,7 +693,7 @@ lemma pollington_de_mathan_bound (m : ℕ → ℕ) (hm : ∀ n, 0 < m n) (hlac :
       ENNReal.continuous_ofReal.continuousAt.tendsto.comp hlim
   exact hu.antisymm (le_of_tendsto_of_tendsto hlim' tendsto_const_nhds hlarge)
 
-end LacunaryIntervals
+end LI
 
 theorem OMA.solution : type_of% @Bugeaud06.pollington_de_mathan :=
-  LacunaryIntervals.pollington_de_mathan_bound
+  LI.pdm_b

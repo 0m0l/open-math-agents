@@ -1,19 +1,20 @@
 import OMAStatements.S_mo_93149
 
 open OMA.S_mo_93149 Matrix
+open Finset Real
 open scoped Matrix.Norms.Frobenius
 
 private lemma sq_quad_diff_le_frobenius {n : Type*} [Fintype n] (A B : Matrix n n ℝ)
     (x : n → ℝ) (hx : x ⬝ᵥ x = 1) :
     (x ⬝ᵥ A *ᵥ x - x ⬝ᵥ B *ᵥ x) ^ 2 ≤ ∑ i, ∑ j, (A i j - B i j) ^ 2 := by
   have hdiff : x ⬝ᵥ A *ᵥ x - x ⬝ᵥ B *ᵥ x =
-      ∑ p ∈ (Finset.univ : Finset (n × n)), (x p.1 * x p.2) * (A p.1 p.2 - B p.1 p.2) := by
-    simp only [dotProduct, mulVec, Finset.mul_sum, Fintype.sum_prod_type, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (n × n))
+      ∑ p ∈ (univ : Finset (n × n)), (x p.1 * x p.2) * (A p.1 p.2 - B p.1 p.2) := by
+    simp only [dotProduct, mulVec, mul_sum, Fintype.sum_prod_type, ← sum_sub_distrib]
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+  have hcs := sum_mul_sq_le_sq_mul_sq (univ : Finset (n × n))
     (fun p => x p.1 * x p.2) (fun p => A p.1 p.2 - B p.1 p.2)
-  have hnorm : ∑ p ∈ (Finset.univ : Finset (n × n)), (x p.1 * x p.2) ^ 2 = 1 := by
-    simp only [Fintype.sum_prod_type, mul_pow, ← Finset.mul_sum, ← Finset.sum_mul]
+  have hnorm : ∑ p ∈ (univ : Finset (n × n)), (x p.1 * x p.2) ^ 2 = 1 := by
+    simp only [Fintype.sum_prod_type, mul_pow, ← mul_sum, ← sum_mul]
     have hx' : ∑ i : n, x i ^ 2 = 1 := by simpa [dotProduct, sq] using hx
     rw [hx', one_mul]
   rw [hdiff]
@@ -24,7 +25,7 @@ private lemma sq_quad_diff_le_frobenius {n : Type*} [Fintype n] (A B : Matrix n 
 
 private lemma cfc_exp_eq_normedExp {n : Type*} [Fintype n] [DecidableEq n]
     {H : Matrix n n ℝ} (hH : H.IsHermitian) :
-    cfc Real.exp H = NormedSpace.exp H := by
+    cfc exp H = NormedSpace.exp H := by
   let U : Matrix n n ℝ := hH.eigenvectorUnitary
   let d : n → ℝ := hH.eigenvalues
   have hspec : H = U * diagonal d * star U := by
@@ -64,7 +65,7 @@ private lemma cfc_exp_eq_normedExp {n : Type*} [Fintype n] [DecidableEq n]
   have hsum : Summable (fun k : ℕ => (k.factorial : ℝ)⁻¹ • d ^ k) := by
     rw [Pi.summable]
     intro i
-    simpa [div_eq_inv_mul, mul_comm] using Real.summable_pow_div_factorial (d i)
+    simpa [div_eq_inv_mul, mul_comm] using summable_pow_div_factorial (d i)
   have hterm : ∀ k : ℕ, (k.factorial : ℝ)⁻¹ • H ^ k =
       L ((k.factorial : ℝ)⁻¹ • d ^ k) := by
     intro k
@@ -73,21 +74,21 @@ private lemma cfc_exp_eq_normedExp {n : Type*} [Fintype n] [DecidableEq n]
   rw [NormedSpace.exp_eq_tsum ℝ]
   simp_rw [hterm]
   rw [(L.map_tsum hsum).symm]
-  have heval : (∑' k : ℕ, (k.factorial : ℝ)⁻¹ • d ^ k) = Real.exp ∘ d := by
+  have heval : (∑' k : ℕ, (k.factorial : ℝ)⁻¹ • d ^ k) = exp ∘ d := by
     ext i
     rw [tsum_apply hsum]
     simp only [Pi.smul_apply, Pi.pow_apply, smul_eq_mul, Function.comp_apply]
-    rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum ℝ]
+    rw [exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum ℝ]
     rfl
-  rw [heval, hH.cfc_eq Real.exp]
+  rw [heval, hH.cfc_eq exp]
   rfl
 
 private lemma cfc_exp_posDef {n : Type*} [Fintype n] [DecidableEq n]
-    {H : Matrix n n ℝ} (hH : H.IsHermitian) : (cfc Real.exp H).PosDef := by
-  have hHerm : (cfc Real.exp H).IsHermitian := cfc_predicate Real.exp H
-  rw [hH.cfc_eq Real.exp] at hHerm ⊢
+    {H : Matrix n n ℝ} (hH : H.IsHermitian) : (cfc exp H).PosDef := by
+  have hHerm : (cfc exp H).IsHermitian := cfc_predicate exp H
+  rw [hH.cfc_eq exp] at hHerm ⊢
   let U : Matrix n n ℝ := hH.eigenvectorUnitary
-  let d : n → ℝ := fun i => Real.exp (hH.eigenvalues i)
+  let d : n → ℝ := fun i => exp (hH.eigenvalues i)
   change (U * diagonal d * star U).PosDef
   refine ⟨hHerm, ?_⟩
   · intro v hv
@@ -110,12 +111,12 @@ private lemma cfc_exp_posDef {n : Type*} [Fintype n] [DecidableEq n]
           ∑ j, (v i) * (U * diagonal d * star U) i j * v j := by
         intro i
         rw [Finsupp.sum_fintype _ _ (fun _ => by simp)]
-        refine Finset.sum_congr rfl fun j _ => by simp [star_trivial]
+        refine sum_congr rfl fun j _ => by simp [star_trivial]
       simp_rw [hinner]
       have hdot : ∑ i, ∑ j, v i * (U * diagonal d * star U) i j * v j =
           (v : n → ℝ) ⬝ᵥ (U * diagonal d * star U) *ᵥ (v : n → ℝ) := by
-        simp only [dotProduct, mulVec, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+        simp only [dotProduct, mulVec, mul_sum]
+        refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
       rw [hdot]
       have h1 : (U * diagonal d * star U) *ᵥ (v : n → ℝ) = U *ᵥ (diagonal d *ᵥ w) := by
         simp only [w, ← mulVec_mulVec, mul_assoc]
@@ -123,26 +124,26 @@ private lemma cfc_exp_posDef {n : Type*} [Fintype n] [DecidableEq n]
       have hw_vec : (v : n → ℝ) ᵥ* U = w := by
         ext i
         simp only [w, vecMul, mulVec, dotProduct, star_apply, star_trivial]
-        refine Finset.sum_congr rfl fun j _ => mul_comm _ _
+        refine sum_congr rfl fun j _ => mul_comm _ _
       rw [hw_vec]
       simp only [dotProduct, mulVec_diagonal, sq]
-      refine Finset.sum_congr rfl fun i _ => by ring
+      refine sum_congr rfl fun i _ => by ring
     rw [hquad]
     obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hw
-    exact Finset.sum_pos' (fun i _ => mul_nonneg (sq_nonneg _) (Real.exp_pos _).le)
-      ⟨i₀, Finset.mem_univ i₀, mul_pos (sq_pos_iff.mpr hi₀) (Real.exp_pos _)⟩
+    exact sum_pos' (fun i _ => mul_nonneg (sq_nonneg _) (exp_pos _).le)
+      ⟨i₀, mem_univ i₀, mul_pos (sq_pos_iff.mpr hi₀) (exp_pos _)⟩
 
 private lemma cfc_log_cfc_exp {n : Type*} [Fintype n] [DecidableEq n]
     {H : Matrix n n ℝ} (hH : H.IsHermitian) :
-    cfc Real.log (cfc Real.exp H) = H := by
-  rw [← cfc_comp Real.log Real.exp H]
-  have hcomp : cfc (Real.log ∘ Real.exp) H = cfc id H :=
-    cfc_congr (fun x _ => Real.log_exp x)
+    cfc log (cfc exp H) = H := by
+  rw [← cfc_comp log exp H]
+  have hcomp : cfc (log ∘ exp) H = cfc id H :=
+    cfc_congr (fun x _ => log_exp x)
   rw [hcomp, cfc_id ℝ H]
 
 private lemma klein_inequality {n : Type*} [Fintype n] [DecidableEq n]
     {A C : Matrix n n ℝ} (hA : A.PosDef) (hC : C.PosDef) :
-    0 ≤ (A * (cfc Real.log A - cfc Real.log C) - A + C).trace := by
+    0 ≤ (A * (cfc log A - cfc log C) - A + C).trace := by
   let U : Matrix n n ℝ := hA.1.eigenvectorUnitary
   let V : Matrix n n ℝ := hC.1.eigenvectorUnitary
   let a : n → ℝ := hA.1.eigenvalues
@@ -153,10 +154,10 @@ private lemma klein_inequality {n : Type*} [Fintype n] [DecidableEq n]
     simpa [U, a, Unitary.conjStarAlgAut_apply] using hA.1.spectral_theorem
   have hspecC : C = V * diagonal c * star V := by
     simpa [V, c, Unitary.conjStarAlgAut_apply] using hC.1.spectral_theorem
-  have hlogA : cfc Real.log A = U * diagonal (Real.log ∘ a) * star U := by
-    rw [hA.1.cfc_eq Real.log]; rfl
-  have hlogC : cfc Real.log C = V * diagonal (Real.log ∘ c) * star V := by
-    rw [hC.1.cfc_eq Real.log]; rfl
+  have hlogA : cfc log A = U * diagonal (log ∘ a) * star U := by
+    rw [hA.1.cfc_eq log]; rfl
+  have hlogC : cfc log C = V * diagonal (log ∘ c) * star V := by
+    rw [hC.1.cfc_eq log]; rfl
   let W : Matrix n n ℝ := star U * V
   have hU1 : U * star U = 1 := Unitary.coe_mul_star_self hA.1.eigenvectorUnitary
   have hU2 : star U * U = 1 := Unitary.coe_star_mul_self hA.1.eigenvectorUnitary
@@ -190,99 +191,99 @@ private lemma klein_inequality {n : Type*} [Fintype n] [DecidableEq n]
     rw [hspecA, trace_mul_cycle, hU, one_mul, trace_diagonal]
   have htrC : C.trace = ∑ j, c j := by
     rw [hspecC, trace_mul_cycle, hV, one_mul, trace_diagonal]
-  have htrAA : (A * cfc Real.log A).trace = ∑ i, a i * Real.log (a i) := by
+  have htrAA : (A * cfc log A).trace = ∑ i, a i * log (a i) := by
     nth_rw 1 [hspecA]
     rw [hlogA]
-    have h1 : (U * diagonal a * star U * (U * diagonal (Real.log ∘ a) * star U)).trace =
-        (diagonal a * diagonal (Real.log ∘ a)).trace := by
+    have h1 : (U * diagonal a * star U * (U * diagonal (log ∘ a) * star U)).trace =
+        (diagonal a * diagonal (log ∘ a)).trace := by
       calc
-        (U * diagonal a * star U * (U * diagonal (Real.log ∘ a) * star U)).trace
-            = (U * (diagonal a * (star U * U) * diagonal (Real.log ∘ a)) * star U).trace := by
+        (U * diagonal a * star U * (U * diagonal (log ∘ a) * star U)).trace
+            = (U * (diagonal a * (star U * U) * diagonal (log ∘ a)) * star U).trace := by
               simp only [mul_assoc]
-        _ = (U * (diagonal a * diagonal (Real.log ∘ a)) * star U).trace := by rw [hU, mul_one]
-        _ = (star U * U * (diagonal a * diagonal (Real.log ∘ a))).trace := trace_mul_cycle _ _ _
-        _ = (diagonal a * diagonal (Real.log ∘ a)).trace := by rw [hU, one_mul]
+        _ = (U * (diagonal a * diagonal (log ∘ a)) * star U).trace := by rw [hU, mul_one]
+        _ = (star U * U * (diagonal a * diagonal (log ∘ a))).trace := trace_mul_cycle _ _ _
+        _ = (diagonal a * diagonal (log ∘ a)).trace := by rw [hU, one_mul]
     rw [h1, diagonal_mul_diagonal, trace_diagonal]
     rfl
-  have htrAC : (A * cfc Real.log C).trace = ∑ i, ∑ j, a i * W i j ^ 2 * Real.log (c j) := by
+  have htrAC : (A * cfc log C).trace = ∑ i, ∑ j, a i * W i j ^ 2 * log (c j) := by
     nth_rw 1 [hspecA]
     rw [hlogC]
-    have h1 : (U * diagonal a * star U * (V * diagonal (Real.log ∘ c) * star V)).trace =
-        (diagonal a * W * diagonal (Real.log ∘ c) * star W).trace := by
+    have h1 : (U * diagonal a * star U * (V * diagonal (log ∘ c) * star V)).trace =
+        (diagonal a * W * diagonal (log ∘ c) * star W).trace := by
       have hWs : star V * U = star W := by simp [W, star_mul]
       calc
-        (U * diagonal a * star U * (V * diagonal (Real.log ∘ c) * star V)).trace
-            = ((U * diagonal a * star U * V * diagonal (Real.log ∘ c)) * star V).trace := by
+        (U * diagonal a * star U * (V * diagonal (log ∘ c) * star V)).trace
+            = ((U * diagonal a * star U * V * diagonal (log ∘ c)) * star V).trace := by
               simp only [mul_assoc]
-        _ = (star V * (U * diagonal a * star U * V * diagonal (Real.log ∘ c))).trace :=
+        _ = (star V * (U * diagonal a * star U * V * diagonal (log ∘ c))).trace :=
           trace_mul_comm _ _
-        _ = ((star V * U) * (diagonal a * (star U * V) * diagonal (Real.log ∘ c))).trace := by
+        _ = ((star V * U) * (diagonal a * (star U * V) * diagonal (log ∘ c))).trace := by
           simp only [mul_assoc]
-        _ = ((diagonal a * (star U * V) * diagonal (Real.log ∘ c)) * (star V * U)).trace :=
+        _ = ((diagonal a * (star U * V) * diagonal (log ∘ c)) * (star V * U)).trace :=
           trace_mul_comm _ _
-        _ = (diagonal a * W * diagonal (Real.log ∘ c) * star W).trace := by
+        _ = (diagonal a * W * diagonal (log ∘ c) * star W).trace := by
           simp only [W, hWs, mul_assoc]
     rw [h1]
     simp only [trace, diag_apply, mul_apply, diagonal_apply, ite_mul, zero_mul, mul_ite, mul_zero,
-      Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, star_apply, star_trivial,
+      sum_ite_eq, sum_ite_eq', mem_univ, ↓reduceIte, star_apply, star_trivial,
       Function.comp_apply]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  have hsub : (A * (cfc Real.log A - cfc Real.log C) - A + C).trace =
-      ∑ i, ∑ j, W i j ^ 2 * (a i * Real.log (a i / c j) - a i + c j) := by
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+  have hsub : (A * (cfc log A - cfc log C) - A + C).trace =
+      ∑ i, ∑ j, W i j ^ 2 * (a i * log (a i / c j) - a i + c j) := by
     simp only [mul_sub, trace_add, trace_sub, htrAA, htrAC, htrA, htrC]
     calc
-      ∑ i, a i * Real.log (a i) - ∑ i, ∑ j, a i * W i j ^ 2 * Real.log (c j) -
+      ∑ i, a i * log (a i) - ∑ i, ∑ j, a i * W i j ^ 2 * log (c j) -
           ∑ i, a i + ∑ j, c j
-          = ∑ i, ∑ j, W i j ^ 2 * (a i * Real.log (a i)) -
-              ∑ i, ∑ j, W i j ^ 2 * (a i * Real.log (c j)) -
+          = ∑ i, ∑ j, W i j ^ 2 * (a i * log (a i)) -
+              ∑ i, ∑ j, W i j ^ 2 * (a i * log (c j)) -
               ∑ i, ∑ j, W i j ^ 2 * a i + ∑ j, ∑ i, W i j ^ 2 * c j := by
             congr 1; congr 1; congr 1
-            · refine Finset.sum_congr rfl fun i _ => ?_
-              rw [← Finset.sum_mul, hrow i, one_mul]
-            · refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-            · refine Finset.sum_congr rfl fun i _ => ?_
-              rw [← Finset.sum_mul, hrow i, one_mul]
-            · refine Finset.sum_congr rfl fun j _ => ?_
-              rw [← Finset.sum_mul, hcol j, one_mul]
-      _ = ∑ i, ∑ j, W i j ^ 2 * (a i * Real.log (a i / c j) - a i + c j) := by
-        rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ) (f := fun j i => W i j ^ 2 * c j)]
-        simp only [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-        rw [Real.log_div (ha i).ne' (hc j).ne']
+            · refine sum_congr rfl fun i _ => ?_
+              rw [← sum_mul, hrow i, one_mul]
+            · refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+            · refine sum_congr rfl fun i _ => ?_
+              rw [← sum_mul, hrow i, one_mul]
+            · refine sum_congr rfl fun j _ => ?_
+              rw [← sum_mul, hcol j, one_mul]
+      _ = ∑ i, ∑ j, W i j ^ 2 * (a i * log (a i / c j) - a i + c j) := by
+        rw [sum_comm (s := univ) (t := univ) (f := fun j i => W i j ^ 2 * c j)]
+        simp only [← sum_sub_distrib, ← sum_add_distrib]
+        refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+        rw [log_div (ha i).ne' (hc j).ne']
         ring
   rw [hsub]
-  refine Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
+  refine sum_nonneg fun i _ => sum_nonneg fun j _ =>
     mul_nonneg (sq_nonneg _) ?_
-  have hlog := Real.log_le_sub_one_of_pos (div_pos (hc j) (ha i))
-  have hmul : a i * Real.log (c j / a i) ≤ a i * (c j / a i - 1) :=
+  have hlog := log_le_sub_one_of_pos (div_pos (hc j) (ha i))
+  have hmul : a i * log (c j / a i) ≤ a i * (c j / a i - 1) :=
     mul_le_mul_of_nonneg_left hlog (ha i).le
-  have hmul' : a i * Real.log (c j) - a i * Real.log (a i) ≤ c j - a i := by
+  have hmul' : a i * log (c j) - a i * log (a i) ≤ c j - a i := by
     calc
-      a i * Real.log (c j) - a i * Real.log (a i)
-          = a i * Real.log (c j / a i) := by
-            rw [Real.log_div (hc j).ne' (ha i).ne', mul_sub]
+      a i * log (c j) - a i * log (a i)
+          = a i * log (c j / a i) := by
+            rw [log_div (hc j).ne' (ha i).ne', mul_sub]
       _ ≤ a i * (c j / a i - 1) := hmul
       _ = c j - a i := by field_simp [(ha i).ne']
-  rw [Real.log_div (ha i).ne' (hc j).ne']
+  rw [log_div (ha i).ne' (hc j).ne']
   linarith
 
 private lemma summable_secant_exp (a b : ℝ) :
     Summable (fun k : ℕ => ((k + 1).factorial : ℝ)⁻¹ *
-      ∑ j ∈ Finset.range (k + 1), a ^ j * b ^ (k - j)) := by
+      ∑ j ∈ range (k + 1), a ^ j * b ^ (k - j)) := by
   let M : ℝ := max |a| |b|
   have hM : 0 ≤ M := le_trans (abs_nonneg a) (le_max_left _ _)
   have hbound : Summable (fun k : ℕ => (k.factorial : ℝ)⁻¹ * M ^ k) := by
-    simpa [div_eq_inv_mul] using Real.summable_pow_div_factorial M
+    simpa [div_eq_inv_mul] using summable_pow_div_factorial M
   refine hbound.of_norm_bounded fun k => ?_
-  rw [Real.norm_eq_abs, abs_mul, abs_of_pos (inv_pos.mpr (Nat.cast_pos.mpr (Nat.factorial_pos _)))]
-  have hsum : |∑ j ∈ Finset.range (k + 1), a ^ j * b ^ (k - j)| ≤ (k + 1 : ℝ) * M ^ k := by
+  rw [norm_eq_abs, abs_mul, abs_of_pos (inv_pos.mpr (Nat.cast_pos.mpr (Nat.factorial_pos _)))]
+  have hsum : |∑ j ∈ range (k + 1), a ^ j * b ^ (k - j)| ≤ (k + 1 : ℝ) * M ^ k := by
     calc
-      |∑ j ∈ Finset.range (k + 1), a ^ j * b ^ (k - j)|
-          ≤ ∑ j ∈ Finset.range (k + 1), |a ^ j * b ^ (k - j)| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ j ∈ Finset.range (k + 1), M ^ k := by
-        refine Finset.sum_le_sum fun j hj => ?_
+      |∑ j ∈ range (k + 1), a ^ j * b ^ (k - j)|
+          ≤ ∑ j ∈ range (k + 1), |a ^ j * b ^ (k - j)| := abs_sum_le_sum_abs _ _
+      _ ≤ ∑ j ∈ range (k + 1), M ^ k := by
+        refine sum_le_sum fun j hj => ?_
         rw [abs_mul, abs_pow, abs_pow]
-        have hjk := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+        have hjk := Nat.lt_succ_iff.mp (mem_range.mp hj)
         calc
           |a| ^ j * |b| ^ (k - j) ≤ M ^ j * M ^ (k - j) := by
             gcongr; exact le_max_left _ _; exact le_max_right _ _
@@ -290,20 +291,20 @@ private lemma summable_secant_exp (a b : ℝ) :
           _ = M ^ k := by rw [Nat.add_sub_of_le hjk]
       _ = (k + 1 : ℝ) * M ^ k := by simp
   calc
-    ((k + 1).factorial : ℝ)⁻¹ * |∑ j ∈ Finset.range (k + 1), a ^ j * b ^ (k - j)|
+    ((k + 1).factorial : ℝ)⁻¹ * |∑ j ∈ range (k + 1), a ^ j * b ^ (k - j)|
         ≤ ((k + 1).factorial : ℝ)⁻¹ * ((k + 1 : ℝ) * M ^ k) := by gcongr
     _ = (k.factorial : ℝ)⁻¹ * M ^ k := by
       rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
       field_simp
 
 private lemma exp_sub_exp_neg_le {u : ℝ} (hu : 0 ≤ u) :
-    Real.exp u - Real.exp (-u) ≤ u * (Real.exp u + Real.exp (-u)) := by
-  let g : ℝ → ℝ := fun t => t * (Real.exp t + Real.exp (-t)) - (Real.exp t - Real.exp (-t))
-  have hderiv : ∀ t : ℝ, HasDerivAt g (t * (Real.exp t - Real.exp (-t))) t := by
+    exp u - exp (-u) ≤ u * (exp u + exp (-u)) := by
+  let g : ℝ → ℝ := fun t => t * (exp t + exp (-t)) - (exp t - exp (-t))
+  have hderiv : ∀ t : ℝ, HasDerivAt g (t * (exp t - exp (-t))) t := by
     intro t
     have h1 := (hasDerivAt_id t).mul
-      ((Real.hasDerivAt_exp t).add ((Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t)))
-    have h2 := (Real.hasDerivAt_exp t).sub ((Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t))
+      ((hasDerivAt_exp t).add ((hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t)))
+    have h2 := (hasDerivAt_exp t).sub ((hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t))
     refine (h1.sub h2).congr_deriv ?_
     dsimp only [Pi.add_apply, Function.comp_apply, id_eq]
     ring
@@ -314,122 +315,122 @@ private lemma exp_sub_exp_neg_le {u : ℝ} (hu : 0 ≤ u) :
     · intro t ht
       rw [interior_Ici, Set.mem_Ioi] at ht
       rw [(hderiv t).deriv]
-      refine mul_nonneg ht.le (sub_nonneg.mpr (Real.exp_le_exp.mpr (by linarith)))
+      refine mul_nonneg ht.le (sub_nonneg.mpr (exp_le_exp.mpr (by linarith)))
   have h0 : g 0 ≤ g u := hmono Set.self_mem_Ici hu hu
-  simp only [g, zero_mul, neg_zero, Real.exp_zero, sub_self] at h0
+  simp only [g, zero_mul, neg_zero, exp_zero, sub_self] at h0
   linarith
 
 private lemma secant_exp_le_avg (a b : ℝ) :
     (∑' k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-      ∑ j ∈ Finset.range (k + 1), a ^ j * b ^ (k - j)) ≤
-      (Real.exp a + Real.exp b) / 2 := by
+      ∑ j ∈ range (k + 1), a ^ j * b ^ (k - j)) ≤
+      (exp a + exp b) / 2 := by
   have hsymm : ∀ x y : ℝ, x ≤ y →
       (∑' k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-        ∑ j ∈ Finset.range (k + 1), x ^ j * y ^ (k - j)) ≤
-        (Real.exp x + Real.exp y) / 2 := by
+        ∑ j ∈ range (k + 1), x ^ j * y ^ (k - j)) ≤
+        (exp x + exp y) / 2 := by
     intro x y hxy
     rcases eq_or_lt_of_le hxy with rfl | hlt
     · have hterm : ∀ k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-          ∑ j ∈ Finset.range (k + 1), x ^ j * x ^ (k - j) = (k.factorial : ℝ)⁻¹ * x ^ k := by
+          ∑ j ∈ range (k + 1), x ^ j * x ^ (k - j) = (k.factorial : ℝ)⁻¹ * x ^ k := by
         intro k
-        have h1 : ∑ j ∈ Finset.range (k + 1), x ^ j * x ^ (k - j) = (k + 1 : ℝ) * x ^ k := by
+        have h1 : ∑ j ∈ range (k + 1), x ^ j * x ^ (k - j) = (k + 1 : ℝ) * x ^ k := by
           calc
-            ∑ j ∈ Finset.range (k + 1), x ^ j * x ^ (k - j)
-                = ∑ j ∈ Finset.range (k + 1), x ^ k := by
-                  refine Finset.sum_congr rfl fun j hj => ?_
-                  rw [← pow_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))]
+            ∑ j ∈ range (k + 1), x ^ j * x ^ (k - j)
+                = ∑ j ∈ range (k + 1), x ^ k := by
+                  refine sum_congr rfl fun j hj => ?_
+                  rw [← pow_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp (mem_range.mp hj))]
             _ = (k + 1 : ℝ) * x ^ k := by simp
         rw [h1, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
         field_simp
       simp_rw [hterm]
-      rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
+      rw [exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
       simp_rw [div_eq_inv_mul]
       linarith
     · have hsum_x : Summable (fun k : ℕ => ((k + 1).factorial : ℝ)⁻¹ * x ^ (k + 1)) := by
         have h0 : Summable (fun k : ℕ => x ^ (k + 1) / ((k + 1).factorial : ℝ)) :=
-          (Real.summable_pow_div_factorial x).comp_injective Nat.succ_injective
+          (summable_pow_div_factorial x).comp_injective Nat.succ_injective
         simpa [div_eq_inv_mul, mul_comm] using h0
       have hsum_y : Summable (fun k : ℕ => ((k + 1).factorial : ℝ)⁻¹ * y ^ (k + 1)) := by
         have h0 : Summable (fun k : ℕ => y ^ (k + 1) / ((k + 1).factorial : ℝ)) :=
-          (Real.summable_pow_div_factorial y).comp_injective Nat.succ_injective
+          (summable_pow_div_factorial y).comp_injective Nat.succ_injective
         simpa [div_eq_inv_mul, mul_comm] using h0
       have hmul : (y - x) * (∑' k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-          ∑ j ∈ Finset.range (k + 1), x ^ j * y ^ (k - j)) = Real.exp y - Real.exp x := by
+          ∑ j ∈ range (k + 1), x ^ j * y ^ (k - j)) = exp y - exp x := by
         rw [← tsum_mul_left]
         have hterm : ∀ k : ℕ, (y - x) * (((k + 1).factorial : ℝ)⁻¹ *
-            ∑ j ∈ Finset.range (k + 1), x ^ j * y ^ (k - j)) =
+            ∑ j ∈ range (k + 1), x ^ j * y ^ (k - j)) =
             ((k + 1).factorial : ℝ)⁻¹ * y ^ (k + 1) -
               ((k + 1).factorial : ℝ)⁻¹ * x ^ (k + 1) := by
           intro k
-          have hgeom : (y - x) * ∑ j ∈ Finset.range (k + 1), x ^ j * y ^ (k - j) =
+          have hgeom : (y - x) * ∑ j ∈ range (k + 1), x ^ j * y ^ (k - j) =
               y ^ (k + 1) - x ^ (k + 1) := by
-            rw [sub_mul, Finset.mul_sum, Finset.mul_sum]
+            rw [sub_mul, mul_sum, mul_sum]
             calc
-              (∑ j ∈ Finset.range (k + 1), y * (x ^ j * y ^ (k - j))) -
-                  ∑ j ∈ Finset.range (k + 1), x * (x ^ j * y ^ (k - j))
-                  = (∑ j ∈ Finset.range (k + 1), x ^ j * y ^ (k + 1 - j)) -
-                      ∑ j ∈ Finset.range (k + 1), x ^ (j + 1) * y ^ (k + 1 - (j + 1)) := by
+              (∑ j ∈ range (k + 1), y * (x ^ j * y ^ (k - j))) -
+                  ∑ j ∈ range (k + 1), x * (x ^ j * y ^ (k - j))
+                  = (∑ j ∈ range (k + 1), x ^ j * y ^ (k + 1 - j)) -
+                      ∑ j ∈ range (k + 1), x ^ (j + 1) * y ^ (k + 1 - (j + 1)) := by
                     congr 1
-                    · refine Finset.sum_congr rfl fun j hj => ?_
-                      have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+                    · refine sum_congr rfl fun j hj => ?_
+                      have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
                       rw [show k + 1 - j = k - j + 1 by omega, pow_succ]
                       ring
-                    · refine Finset.sum_congr rfl fun j _ => ?_
+                    · refine sum_congr rfl fun j _ => ?_
                       rw [show k + 1 - (j + 1) = k - j by omega, pow_succ]
                       ring
               _ = x ^ 0 * y ^ (k + 1 - 0) - x ^ (k + 1) * y ^ (k + 1 - (k + 1)) := by
-                rw [← Finset.sum_sub_distrib]
-                exact Finset.sum_range_sub' (fun j => x ^ j * y ^ (k + 1 - j)) (k + 1)
+                rw [← sum_sub_distrib]
+                exact sum_range_sub' (fun j => x ^ j * y ^ (k + 1 - j)) (k + 1)
               _ = y ^ (k + 1) - x ^ (k + 1) := by simp
           calc
             (y - x) * (((k + 1).factorial : ℝ)⁻¹ *
-                ∑ j ∈ Finset.range (k + 1), x ^ j * y ^ (k - j))
+                ∑ j ∈ range (k + 1), x ^ j * y ^ (k - j))
                 = ((k + 1).factorial : ℝ)⁻¹ *
-                    ((y - x) * ∑ j ∈ Finset.range (k + 1), x ^ j * y ^ (k - j)) := by ring
+                    ((y - x) * ∑ j ∈ range (k + 1), x ^ j * y ^ (k - j)) := by ring
             _ = ((k + 1).factorial : ℝ)⁻¹ * (y ^ (k + 1) - x ^ (k + 1)) := by rw [hgeom]
             _ = ((k + 1).factorial : ℝ)⁻¹ * y ^ (k + 1) -
                   ((k + 1).factorial : ℝ)⁻¹ * x ^ (k + 1) := by ring
         simp_rw [hterm, hsum_y.tsum_sub hsum_x]
         have hexp : ∀ z : ℝ, (∑' k : ℕ, ((k + 1).factorial : ℝ)⁻¹ * z ^ (k + 1)) =
-            Real.exp z - 1 := by
+            exp z - 1 := by
           intro z
-          rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
+          rw [exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
           simp_rw [div_eq_inv_mul]
           have hsz : Summable (fun k : ℕ => (k.factorial : ℝ)⁻¹ * z ^ k) := by
-            simpa [div_eq_inv_mul, mul_comm] using Real.summable_pow_div_factorial z
+            simpa [div_eq_inv_mul, mul_comm] using summable_pow_div_factorial z
           rw [hsz.tsum_eq_zero_add]
           simp
         rw [hexp y, hexp x]
         ring
-      have hineq : Real.exp y - Real.exp x ≤ (y - x) * ((Real.exp x + Real.exp y) / 2) := by
+      have hineq : exp y - exp x ≤ (y - x) * ((exp x + exp y) / 2) := by
         let u := (y - x) / 2
         let m := (x + y) / 2
         have hu : 0 ≤ u := by simp only [u]; linarith
         have hx' : x = m - u := by simp only [u, m]; ring
         have hy' : y = m + u := by simp only [u, m]; ring
         have hstep := exp_sub_exp_neg_le hu
-        have hmul_m := mul_le_mul_of_nonneg_left hstep (Real.exp_pos m).le
+        have hmul_m := mul_le_mul_of_nonneg_left hstep (exp_pos m).le
         rw [hx', hy']
         calc
-          Real.exp (m + u) - Real.exp (m - u)
-              = Real.exp m * (Real.exp u - Real.exp (-u)) := by
-                rw [Real.exp_add, show m - u = m + -u by ring, Real.exp_add]; ring
-          _ ≤ Real.exp m * (u * (Real.exp u + Real.exp (-u))) := hmul_m
-          _ = (2 * u) * ((Real.exp (m - u) + Real.exp (m + u)) / 2) := by
-            rw [Real.exp_add, show m - u = m + -u by ring, Real.exp_add]; ring
-          _ = (m + u - (m - u)) * ((Real.exp (m - u) + Real.exp (m + u)) / 2) := by ring
+          exp (m + u) - exp (m - u)
+              = exp m * (exp u - exp (-u)) := by
+                rw [exp_add, show m - u = m + -u by ring, exp_add]; ring
+          _ ≤ exp m * (u * (exp u + exp (-u))) := hmul_m
+          _ = (2 * u) * ((exp (m - u) + exp (m + u)) / 2) := by
+            rw [exp_add, show m - u = m + -u by ring, exp_add]; ring
+          _ = (m + u - (m - u)) * ((exp (m - u) + exp (m + u)) / 2) := by ring
       have hpos : 0 < y - x := sub_pos.mpr hlt
       nlinarith
   rcases le_total a b with hab | hba
   · exact hsymm a b hab
   · have heq : (∑' k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-        ∑ j ∈ Finset.range (k + 1), a ^ j * b ^ (k - j)) =
+        ∑ j ∈ range (k + 1), a ^ j * b ^ (k - j)) =
         (∑' k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-          ∑ j ∈ Finset.range (k + 1), b ^ j * a ^ (k - j)) := by
+          ∑ j ∈ range (k + 1), b ^ j * a ^ (k - j)) := by
       congr 1; ext k; congr 1
-      rw [← Finset.sum_range_reflect (fun j => a ^ j * b ^ (k - j)) (k + 1)]
-      refine Finset.sum_congr rfl fun j hj => ?_
-      have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      rw [← sum_range_reflect (fun j => a ^ j * b ^ (k - j)) (k + 1)]
+      refine sum_congr rfl fun j hj => ?_
+      have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
       rw [show k + 1 - 1 - j = k - j by omega, show k - (k - j) = j by omega, mul_comm]
     rw [heq, add_comm]
     exact hsymm b a hba
@@ -437,35 +438,35 @@ private lemma secant_exp_le_avg (a b : ℝ) :
 private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
     {X : Matrix n n ℝ} (hX : X.IsHermitian) {x : n → ℝ} (hx : x ⬝ᵥ x = 1) (t : ℝ) :
     (NormedSpace.exp (X + t • vecMulVec x x)).trace ≤
-      (NormedSpace.exp X).trace + (Real.exp t - 1) * (x ⬝ᵥ NormedSpace.exp X *ᵥ x) := by
+      (NormedSpace.exp X).trace + (exp t - 1) * (x ⬝ᵥ NormedSpace.exp X *ᵥ x) := by
   let P : Matrix n n ℝ := vecMulVec x x
   have hP_herm : P.IsHermitian := by
     ext i j; simp [P, vecMulVec, mul_comm]
   have hPM_trace : ∀ M : Matrix n n ℝ, (P * M).trace = x ⬝ᵥ M *ᵥ x := by
     intro M
     simp only [trace, diag_apply, mul_apply, P, vecMulVec_apply, dotProduct, mulVec,
-      Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+      mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
   have hPMP : ∀ M : Matrix n n ℝ, P * M * P = (x ⬝ᵥ M *ᵥ x) • P := by
     intro M
     ext i j
     simp only [mul_apply, P, vecMulVec_apply, Matrix.smul_apply, smul_eq_mul, dotProduct, mulVec,
-      Finset.sum_mul, Finset.mul_sum]
+      sum_mul, mul_sum]
     calc
       ∑ k, ∑ l, (x i * x l * M l k) * (x k * x j)
           = (x i * x j) * ∑ l, ∑ k, x l * (M l k * x k) := by
-            rw [Finset.sum_comm, Finset.mul_sum]
-            refine Finset.sum_congr rfl fun l _ => ?_
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun k _ => by ring
+            rw [sum_comm, mul_sum]
+            refine sum_congr rfl fun l _ => ?_
+            rw [mul_sum]
+            refine sum_congr rfl fun k _ => by ring
       _ = (∑ l, x l * ∑ k, M l k * x k) * (x i * x j) := by
         rw [mul_comm]; congr 1
-        refine Finset.sum_congr rfl fun l _ => (Finset.mul_sum _ _ _).symm
+        refine sum_congr rfl fun l _ => (mul_sum _ _ _).symm
       _ = ∑ l, ∑ k, x l * (M l k * x k) * (x i * x j) := by
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun l _ => ?_
-        rw [Finset.mul_sum, Finset.sum_mul]
+        rw [sum_mul]
+        refine sum_congr rfl fun l _ => ?_
+        rw [mul_sum, sum_mul]
   let H : ℝ → Matrix n n ℝ := fun y => X + y • P
   have hH_herm : ∀ y : ℝ, (H y).IsHermitian :=
     fun y => hX.add (hP_herm.smul (IsSelfAdjoint.all y))
@@ -477,25 +478,25 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
     exact (h1.add h2).congr_deriv (by simp)
   have hpow_deriv : ∀ (k : ℕ) (y : ℝ),
       HasDerivAt (fun z => H z ^ k)
-        (∑ j ∈ Finset.range k, H y ^ j * P * H y ^ (k - 1 - j)) y := by
+        (∑ j ∈ range k, H y ^ j * P * H y ^ (k - 1 - j)) y := by
     intro k y
     induction k with
     | zero =>
-      simp only [pow_zero, Finset.range_zero, Finset.sum_empty]
+      simp only [pow_zero, range_zero, sum_empty]
       exact hasDerivAt_const y (1 : Matrix n n ℝ)
     | succ k ih =>
       have hmul : HasDerivAt (fun z => H z ^ k * H z)
-          ((∑ j ∈ Finset.range k, H y ^ j * P * H y ^ (k - 1 - j)) * H y + H y ^ k * P) y :=
+          ((∑ j ∈ range k, H y ^ j * P * H y ^ (k - 1 - j)) * H y + H y ^ k * P) y :=
         ih.mul (hH_deriv y)
       have hfn : (fun z => H z ^ (k + 1)) = fun z => H z ^ k * H z := by
         funext z; exact pow_succ (H z) k
       rw [hfn]
       refine hmul.congr_deriv (Eq.symm ?_)
-      rw [Finset.sum_mul, Finset.sum_range_succ]
+      rw [sum_mul, sum_range_succ]
       simp only [Nat.add_sub_cancel, Nat.sub_self, pow_zero, mul_one]
       congr 1
-      refine Finset.sum_congr rfl fun j hj => ?_
-      have hjk : j < k := Finset.mem_range.mp hj
+      refine sum_congr rfl fun j hj => ?_
+      have hjk : j < k := mem_range.mp hj
       rw [mul_assoc, mul_assoc, ← pow_succ, show k - 1 - j + 1 = k - j by omega, mul_assoc]
   let trCLM : Matrix n n ℝ →L[ℝ] ℝ := (Matrix.traceLinearMap n ℝ ℝ).toContinuousLinearMap
   let trPCLM : Matrix n n ℝ →L[ℝ] ℝ :=
@@ -506,7 +507,7 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
   let f : ℝ → ℝ := fun y => (NormedSpace.exp (H y)).trace
   let g : ℝ → ℝ := fun y => (P * NormedSpace.exp (H y)).trace
   let g' : ℝ → ℝ := fun y => ∑' k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-    ∑ j ∈ Finset.range (k + 1), (P * H y ^ j * P * H y ^ (k - j)).trace
+    ∑ j ∈ range (k + 1), (P * H y ^ j * P * H y ^ (k - j)).trace
   have hR_deriv : ∀ R : ℝ, 0 < R → ∀ y ∈ Metric.ball (0 : ℝ) R,
       HasDerivAt f (g y) y ∧ HasDerivAt g (g' y) y := by
     intro R hR y hy
@@ -538,19 +539,19 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
       intro M
       calc
         |M.trace| = |∑ i, M i i| := rfl
-        _ ≤ ∑ i, |M i i| := Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ i, |M i i| := abs_sum_le_sum_abs _ _
         _ ≤ ∑ _i : n, ‖M‖ := by
-          refine Finset.sum_le_sum fun i _ => ?_
-          rw [← Real.sqrt_sq_eq_abs, frobenius_norm_def, ← Real.sqrt_eq_rpow]
-          refine Real.sqrt_le_sqrt ?_
+          refine sum_le_sum fun i _ => ?_
+          rw [← sqrt_sq_eq_abs, frobenius_norm_def, ← sqrt_eq_rpow]
+          refine sqrt_le_sqrt ?_
           have h1 : M i i ^ 2 ≤ ∑ j, ‖M i j‖ ^ (2 : ℝ) := by
-            rw [← sq_abs (M i i), ← Real.norm_eq_abs, ← Real.rpow_two]
-            exact Finset.single_le_sum (f := fun j => ‖M i j‖ ^ (2 : ℝ))
-              (fun j _ => Real.rpow_nonneg (norm_nonneg _) _) (Finset.mem_univ i)
+            rw [← sq_abs (M i i), ← norm_eq_abs, ← rpow_two]
+            exact single_le_sum (f := fun j => ‖M i j‖ ^ (2 : ℝ))
+              (fun j _ => rpow_nonneg (norm_nonneg _) _) (mem_univ i)
           have h2 : ∑ j, ‖M i j‖ ^ (2 : ℝ) ≤ ∑ k, ∑ j, ‖M k j‖ ^ (2 : ℝ) :=
-            Finset.single_le_sum (f := fun k => ∑ j, ‖M k j‖ ^ (2 : ℝ))
-              (fun k _ => Finset.sum_nonneg fun j _ => Real.rpow_nonneg (norm_nonneg _) _)
-              (Finset.mem_univ i)
+            single_le_sum (f := fun k => ∑ j, ‖M k j‖ ^ (2 : ℝ))
+              (fun k _ => sum_nonneg fun j _ => rpow_nonneg (norm_nonneg _) _)
+              (mem_univ i)
           exact h1.trans h2
         _ = N0 * ‖M‖ := by simp [N0]
     have hf_eq : ∀ z : ℝ, f z = ∑' k : ℕ, (k.factorial : ℝ)⁻¹ * (H z ^ k).trace := by
@@ -573,7 +574,7 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
     · let u : ℕ → ℝ := fun k =>
         if k = 0 then 0 else ((k - 1).factorial : ℝ)⁻¹ * (N0 * ‖P‖ * K0 * C ^ (k - 1))
       have hu : Summable u := by
-        have h0 := (Real.summable_pow_div_factorial C).mul_left (N0 * ‖P‖ * K0)
+        have h0 := (summable_pow_div_factorial C).mul_left (N0 * ‖P‖ * K0)
         have h1 : Summable (fun k : ℕ => (k.factorial : ℝ)⁻¹ * (N0 * ‖P‖ * K0 * C ^ k)) := by
           have heq : (fun k : ℕ => (k.factorial : ℝ)⁻¹ * (N0 * ‖P‖ * K0 * C ^ k)) =
               fun i : ℕ => N0 * ‖P‖ * K0 * (C ^ i / ↑i.factorial) := by
@@ -593,15 +594,15 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
             have hd' : HasDerivAt (fun w => (H w ^ (k + 1)).trace)
                 ((k + 1 : ℝ) * (P * H z ^ k).trace) z := by
               refine hd.congr_deriv ?_
-              change (∑ j ∈ Finset.range (k + 1), H z ^ j * P * H z ^ (k + 1 - 1 - j)).trace = _
+              change (∑ j ∈ range (k + 1), H z ^ j * P * H z ^ (k + 1 - 1 - j)).trace = _
               rw [trace_sum]
-              have heq : ∀ j ∈ Finset.range (k + 1),
+              have heq : ∀ j ∈ range (k + 1),
                   (H z ^ j * P * H z ^ (k - j)).trace = (P * H z ^ k).trace := by
                 intro j hj
-                have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+                have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
                 rw [trace_mul_cycle, ← pow_add, show k - j + j = k by omega, trace_mul_comm]
               simp only [Nat.add_sub_cancel]
-              rw [Finset.sum_congr rfl heq, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+              rw [sum_congr rfl heq, sum_const, card_range, nsmul_eq_mul]
               simp only [Nat.cast_add, Nat.cast_one]
             have hd'' := hd'.const_mul (((k + 1).factorial : ℝ)⁻¹)
             simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
@@ -612,7 +613,7 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
           cases k with
           | zero => simp [u]
           | succ k =>
-            simp only [Nat.add_sub_cancel, Nat.succ_ne_zero, ↓reduceIte, u, Real.norm_eq_abs,
+            simp only [Nat.add_sub_cancel, Nat.succ_ne_zero, ↓reduceIte, u, norm_eq_abs,
               abs_mul]
             rw [abs_of_pos (inv_pos.mpr (Nat.cast_pos.mpr (Nat.factorial_pos k)))]
             have htr : |(P * H z ^ k).trace| ≤ N0 * (‖P‖ * (K0 * C ^ k)) := by
@@ -624,14 +625,14 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
               (k.factorial : ℝ)⁻¹ * |(P * H z ^ k).trace|
                   ≤ (k.factorial : ℝ)⁻¹ * (N0 * (‖P‖ * (K0 * C ^ k))) := by gcongr
               _ = (k.factorial : ℝ)⁻¹ * (N0 * ‖P‖ * K0 * C ^ k) := by ring
-        · have h0 := (Real.summable_pow_div_factorial C).mul_left (N0 * K0)
+        · have h0 := (summable_pow_div_factorial C).mul_left (N0 * K0)
           have hs' : Summable (fun k : ℕ => (k.factorial : ℝ)⁻¹ * (N0 * K0 * C ^ k)) := by
             have heq : (fun k : ℕ => (k.factorial : ℝ)⁻¹ * (N0 * K0 * C ^ k)) =
                 fun i : ℕ => N0 * K0 * (C ^ i / ↑i.factorial) := by
               ext k; rw [div_eq_inv_mul]; ring
             rw [heq]; exact h0
           refine hs'.of_norm_bounded fun k => ?_
-          rw [Real.norm_eq_abs, abs_mul,
+          rw [norm_eq_abs, abs_mul,
             abs_of_pos (inv_pos.mpr (Nat.cast_pos.mpr (Nat.factorial_pos k)))]
           have htr : |(H 0 ^ k).trace| ≤ N0 * (K0 * C ^ k) := by
             calc
@@ -660,7 +661,7 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
         if k = 0 then 0 else ((k - 1).factorial : ℝ)⁻¹ * (N0 * ‖P‖ ^ 2 * K0 ^ 2 * C ^ (k - 1))
       have hv : Summable v := by
         have h1 : Summable (fun k : ℕ => (k.factorial : ℝ)⁻¹ * (N0 * ‖P‖ ^ 2 * K0 ^ 2 * C ^ k)) := by
-          have h0 := (Real.summable_pow_div_factorial C).mul_left (N0 * ‖P‖ ^ 2 * K0 ^ 2)
+          have h0 := (summable_pow_div_factorial C).mul_left (N0 * ‖P‖ ^ 2 * K0 ^ 2)
           have heq : (fun k : ℕ => (k.factorial : ℝ)⁻¹ * (N0 * ‖P‖ ^ 2 * K0 ^ 2 * C ^ k)) =
               fun i : ℕ => N0 * ‖P‖ ^ 2 * K0 ^ 2 * (C ^ i / ↑i.factorial) := by
             ext k; rw [div_eq_inv_mul]; ring
@@ -669,23 +670,23 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
         simpa [v] using h1
       have hv_bound : ∀ k z, z ∈ Metric.ball (0 : ℝ) R →
           ‖if k = 0 then (0 : ℝ) else (k.factorial : ℝ)⁻¹ *
-            ∑ j ∈ Finset.range k, (P * H z ^ j * P * H z ^ (k - 1 - j)).trace‖ ≤ v k := by
+            ∑ j ∈ range k, (P * H z ^ j * P * H z ^ (k - 1 - j)).trace‖ ≤ v k := by
         intro k z hz
         cases k with
         | zero => simp [v]
         | succ k =>
-          simp only [Nat.add_sub_cancel, Nat.succ_ne_zero, ↓reduceIte, v, Real.norm_eq_abs,
+          simp only [Nat.add_sub_cancel, Nat.succ_ne_zero, ↓reduceIte, v, norm_eq_abs,
             abs_mul]
           rw [abs_of_pos (inv_pos.mpr (Nat.cast_pos.mpr (Nat.factorial_pos (k + 1))))]
-          have hsum_le : |∑ j ∈ Finset.range (k + 1), (P * H z ^ j * P * H z ^ (k - j)).trace| ≤
+          have hsum_le : |∑ j ∈ range (k + 1), (P * H z ^ j * P * H z ^ (k - j)).trace| ≤
               (k + 1 : ℝ) * (N0 * ‖P‖ ^ 2 * K0 ^ 2 * C ^ k) := by
             calc
-              |∑ j ∈ Finset.range (k + 1), (P * H z ^ j * P * H z ^ (k - j)).trace|
-                  ≤ ∑ j ∈ Finset.range (k + 1), |(P * H z ^ j * P * H z ^ (k - j)).trace| :=
-                    Finset.abs_sum_le_sum_abs _ _
-              _ ≤ ∑ j ∈ Finset.range (k + 1), (N0 * ‖P‖ ^ 2 * K0 ^ 2 * C ^ k) := by
-                refine Finset.sum_le_sum fun j hj => ?_
-                have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+              |∑ j ∈ range (k + 1), (P * H z ^ j * P * H z ^ (k - j)).trace|
+                  ≤ ∑ j ∈ range (k + 1), |(P * H z ^ j * P * H z ^ (k - j)).trace| :=
+                    abs_sum_le_sum_abs _ _
+              _ ≤ ∑ j ∈ range (k + 1), (N0 * ‖P‖ ^ 2 * K0 ^ 2 * C ^ k) := by
+                refine sum_le_sum fun j hj => ?_
+                have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
                 calc
                   |(P * H z ^ j * P * H z ^ (k - j)).trace|
                       ≤ N0 * ‖P * H z ^ j * P * H z ^ (k - j)‖ := htr_abs _
@@ -703,7 +704,7 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
               _ = (k + 1 : ℝ) * (N0 * ‖P‖ ^ 2 * K0 ^ 2 * C ^ k) := by simp
           calc
             ((k + 1).factorial : ℝ)⁻¹ *
-                |∑ j ∈ Finset.range (k + 1), (P * H z ^ j * P * H z ^ (k - j)).trace|
+                |∑ j ∈ range (k + 1), (P * H z ^ j * P * H z ^ (k - j)).trace|
                 ≤ ((k + 1).factorial : ℝ)⁻¹ *
                     ((k + 1 : ℝ) * (N0 * ‖P‖ ^ 2 * K0 ^ 2 * C ^ k)) := by gcongr
             _ = (k.factorial : ℝ)⁻¹ * (N0 * ‖P‖ ^ 2 * K0 ^ 2 * C ^ k) := by
@@ -711,7 +712,7 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
               field_simp
       have hderiv_g : HasDerivAt (fun z => ∑' k : ℕ, (k.factorial : ℝ)⁻¹ * (P * H z ^ k).trace)
           (∑' k : ℕ, if k = 0 then 0 else (k.factorial : ℝ)⁻¹ *
-            ∑ j ∈ Finset.range k, (P * H y ^ j * P * H y ^ (k - 1 - j)).trace) y := by
+            ∑ j ∈ range k, (P * H y ^ j * P * H y ^ (k - 1 - j)).trace) y := by
         apply hasDerivAt_tsum_of_isPreconnected hv Metric.isOpen_ball
           (convex_ball (0 : ℝ) R).isPreconnected _ hv_bound (Metric.mem_ball_self hR) _ hy
         · intro k z _
@@ -723,17 +724,17 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
             simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
             refine hd'.congr_deriv ?_
             change ((k + 1).factorial : ℝ)⁻¹ *
-                (P * ∑ j ∈ Finset.range (k + 1), H z ^ j * P * H z ^ (k + 1 - 1 - j)).trace = _
-            simp only [Nat.add_sub_cancel, Finset.mul_sum, trace_sum, mul_assoc]
+                (P * ∑ j ∈ range (k + 1), H z ^ j * P * H z ^ (k + 1 - 1 - j)).trace = _
+            simp only [Nat.add_sub_cancel, mul_sum, trace_sum, mul_assoc]
         · have hs : Summable (fun k : ℕ => (k.factorial : ℝ)⁻¹ * (N0 * ‖P‖ * K0 * C ^ k)) := by
-            have h0 := (Real.summable_pow_div_factorial C).mul_left (N0 * ‖P‖ * K0)
+            have h0 := (summable_pow_div_factorial C).mul_left (N0 * ‖P‖ * K0)
             have heq : (fun k : ℕ => (k.factorial : ℝ)⁻¹ * (N0 * ‖P‖ * K0 * C ^ k)) =
                 fun i : ℕ => N0 * ‖P‖ * K0 * (C ^ i / ↑i.factorial) := by
               ext k; rw [div_eq_inv_mul]; ring
             rw [heq]
             exact h0
           refine hs.of_norm_bounded fun k => ?_
-          rw [Real.norm_eq_abs, abs_mul,
+          rw [norm_eq_abs, abs_mul,
             abs_of_pos (inv_pos.mpr (Nat.cast_pos.mpr (Nat.factorial_pos k)))]
           have htr : |(P * H 0 ^ k).trace| ≤ N0 * (‖P‖ * (K0 * C ^ k)) := by
             calc
@@ -746,9 +747,9 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
                 ≤ (k.factorial : ℝ)⁻¹ * (N0 * (‖P‖ * (K0 * C ^ k))) := by gcongr
             _ = (k.factorial : ℝ)⁻¹ * (N0 * ‖P‖ * K0 * C ^ k) := by ring
       have hderiv_val : (∑' k : ℕ, if k = 0 then 0 else (k.factorial : ℝ)⁻¹ *
-          ∑ j ∈ Finset.range k, (P * H y ^ j * P * H y ^ (k - 1 - j)).trace) = g' y := by
+          ∑ j ∈ range k, (P * H y ^ j * P * H y ^ (k - 1 - j)).trace) = g' y := by
         have hsumm_shift : Summable (fun k : ℕ => if k = 0 then 0 else (k.factorial : ℝ)⁻¹ *
-            ∑ j ∈ Finset.range k, (P * H y ^ j * P * H y ^ (k - 1 - j)).trace) :=
+            ∑ j ∈ range k, (P * H y ^ j * P * H y ^ (k - 1 - j)).trace) :=
           hv.of_norm_bounded fun k => hv_bound k y hy
         rw [hsumm_shift.tsum_eq_zero_add]
         simp [g']
@@ -789,7 +790,7 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
       have hxw : x ᵥ* U = w := by
         ext i
         simp only [w, vecMul, mulVec, dotProduct, star_apply, star_trivial]
-        refine Finset.sum_congr rfl fun j _ => mul_comm _ _
+        refine sum_congr rfl fun j _ => mul_comm _ _
       have h1 : w ⬝ᵥ w = 1 := by
         calc
           w ⬝ᵥ w = (x ᵥ* U) ⬝ᵥ (star U *ᵥ x) := by rw [hxw]
@@ -808,17 +809,17 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
       have hxw : x ᵥ* U = w := by
         ext i
         simp only [w, vecMul, mulVec, dotProduct, star_apply, star_trivial]
-        refine Finset.sum_congr rfl fun j _ => mul_comm _ _
+        refine sum_congr rfl fun j _ => mul_comm _ _
       rw [h1, dotProduct_mulVec, hxw]
       change w ⬝ᵥ (diagonal (eigs ^ m) *ᵥ w) = ∑ i, q i * eigs i ^ m
       simp only [dotProduct, mulVec_diagonal, q, sq, Pi.pow_apply]
-      refine Finset.sum_congr rfl fun i _ => by ring
+      refine sum_congr rfl fun i _ => by ring
     have hterm_eq : ∀ k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-        ∑ j ∈ Finset.range (k + 1), (P * H y ^ j * P * H y ^ (k - j)).trace =
+        ∑ j ∈ range (k + 1), (P * H y ^ j * P * H y ^ (k - j)).trace =
         ∑ i, ∑ j, (q i * q j) * (((k + 1).factorial : ℝ)⁻¹ *
-          ∑ l ∈ Finset.range (k + 1), eigs i ^ l * eigs j ^ (k - l)) := by
+          ∑ l ∈ range (k + 1), eigs i ^ l * eigs j ^ (k - l)) := by
       intro k
-      have h1 : ∀ l ∈ Finset.range (k + 1),
+      have h1 : ∀ l ∈ range (k + 1),
           (P * H y ^ l * P * H y ^ (k - l)).trace =
             (∑ i, q i * eigs i ^ l) * (∑ j, q j * eigs j ^ (k - l)) := by
         intro l _
@@ -831,81 +832,81 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
           _ = (x ⬝ᵥ H y ^ l *ᵥ x) * (x ⬝ᵥ H y ^ (k - l) *ᵥ x) := by rw [hPM_trace]
           _ = (∑ i, q i * eigs i ^ l) * (∑ j, q j * eigs j ^ (k - l)) := by
             rw [hquad_pow l, hquad_pow (k - l)]
-      rw [Finset.sum_congr rfl h1]
-      simp_rw [Finset.sum_mul, Finset.mul_sum]
-      rw [Finset.sum_comm (s := Finset.range (k + 1)) (t := Finset.univ)]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Finset.sum_comm (s := Finset.range (k + 1)) (t := Finset.univ)]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      refine Finset.sum_congr rfl fun l _ => by ring
+      rw [sum_congr rfl h1]
+      simp_rw [sum_mul, mul_sum]
+      rw [sum_comm (s := range (k + 1)) (t := univ)]
+      refine sum_congr rfl fun i _ => ?_
+      rw [sum_comm (s := range (k + 1)) (t := univ)]
+      refine sum_congr rfl fun j _ => ?_
+      refine sum_congr rfl fun l _ => by ring
     have hg'_eq : g' y = ∑ i, ∑ j, (q i * q j) *
         (∑' k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-          ∑ l ∈ Finset.range (k + 1), eigs i ^ l * eigs j ^ (k - l)) := by
+          ∑ l ∈ range (k + 1), eigs i ^ l * eigs j ^ (k - l)) := by
       simp_rw [g', hterm_eq]
       rw [Summable.tsum_finsetSum]
-      · refine Finset.sum_congr rfl fun i _ => ?_
+      · refine sum_congr rfl fun i _ => ?_
         rw [Summable.tsum_finsetSum]
-        · refine Finset.sum_congr rfl fun j _ => tsum_mul_left
+        · refine sum_congr rfl fun j _ => tsum_mul_left
         · intro j _; exact (summable_secant_exp (eigs i) (eigs j)).mul_left _
       · intro i _
         exact summable_sum fun j _ => (summable_secant_exp (eigs i) (eigs j)).mul_left _
-    have hg_val : g y = ∑ i, q i * Real.exp (eigs i) := by
+    have hg_val : g y = ∑ i, q i * exp (eigs i) := by
       simp only [g, ← cfc_exp_eq_normedExp hHy, hPM_trace]
-      rw [hHy.cfc_eq Real.exp]
-      have h1 : (U * diagonal (Real.exp ∘ eigs) * star U) *ᵥ x =
-          U *ᵥ (diagonal (Real.exp ∘ eigs) *ᵥ w) := by
+      rw [hHy.cfc_eq exp]
+      have h1 : (U * diagonal (exp ∘ eigs) * star U) *ᵥ x =
+          U *ᵥ (diagonal (exp ∘ eigs) *ᵥ w) := by
         simp only [w, mulVec_mulVec, mul_assoc]
-      change x ⬝ᵥ (U * diagonal (Real.exp ∘ eigs) * star U) *ᵥ x = _
+      change x ⬝ᵥ (U * diagonal (exp ∘ eigs) * star U) *ᵥ x = _
       have hxw : x ᵥ* U = w := by
         ext i
         simp only [w, vecMul, mulVec, dotProduct, star_apply, star_trivial]
-        refine Finset.sum_congr rfl fun j _ => mul_comm _ _
+        refine sum_congr rfl fun j _ => mul_comm _ _
       rw [h1, dotProduct_mulVec, hxw]
-      change w ⬝ᵥ (diagonal (Real.exp ∘ eigs) *ᵥ w) = _
+      change w ⬝ᵥ (diagonal (exp ∘ eigs) *ᵥ w) = _
       simp only [dotProduct, mulVec_diagonal, Function.comp_apply, q, sq]
-      refine Finset.sum_congr rfl fun i _ => by ring
+      refine sum_congr rfl fun i _ => by ring
     rw [hg'_eq, hg_val]
     calc
       ∑ i, ∑ j, (q i * q j) *
           (∑' k : ℕ, ((k + 1).factorial : ℝ)⁻¹ *
-            ∑ l ∈ Finset.range (k + 1), eigs i ^ l * eigs j ^ (k - l))
-          ≤ ∑ i, ∑ j, (q i * q j) * ((Real.exp (eigs i) + Real.exp (eigs j)) / 2) := by
-            refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+            ∑ l ∈ range (k + 1), eigs i ^ l * eigs j ^ (k - l))
+          ≤ ∑ i, ∑ j, (q i * q j) * ((exp (eigs i) + exp (eigs j)) / 2) := by
+            refine sum_le_sum fun i _ => sum_le_sum fun j _ => ?_
             exact mul_le_mul_of_nonneg_left (secant_exp_le_avg (eigs i) (eigs j))
               (mul_nonneg (hq_nonneg i) (hq_nonneg j))
-      _ = ∑ i, q i * Real.exp (eigs i) := by
-        have hsplit : (∑ i, ∑ j, (q i * q j) * ((Real.exp (eigs i) + Real.exp (eigs j)) / 2)) =
-            (∑ i, ∑ j, q i * q j * Real.exp (eigs i) / 2) +
-            (∑ i, ∑ j, q i * q j * Real.exp (eigs j) / 2) := by
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun j _ => by ring
+      _ = ∑ i, q i * exp (eigs i) := by
+        have hsplit : (∑ i, ∑ j, (q i * q j) * ((exp (eigs i) + exp (eigs j)) / 2)) =
+            (∑ i, ∑ j, q i * q j * exp (eigs i) / 2) +
+            (∑ i, ∑ j, q i * q j * exp (eigs j) / 2) := by
+          rw [← sum_add_distrib]
+          refine sum_congr rfl fun i _ => ?_
+          rw [← sum_add_distrib]
+          refine sum_congr rfl fun j _ => by ring
         rw [hsplit]
-        have hs1 : (∑ i, ∑ j, q i * q j * Real.exp (eigs i) / 2) = (∑ i, q i * Real.exp (eigs i)) / 2 := by
-          rw [Finset.sum_div]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [← Finset.sum_div, ← Finset.sum_mul, ← Finset.mul_sum, hq_sum, mul_one]
-        have hs2 : (∑ i, ∑ j, q i * q j * Real.exp (eigs j) / 2) = (∑ j, q j * Real.exp (eigs j)) / 2 := by
-          rw [Finset.sum_comm, Finset.sum_div]
-          refine Finset.sum_congr rfl fun j _ => ?_
-          rw [← Finset.sum_div, ← Finset.sum_mul, ← Finset.sum_mul, hq_sum, one_mul]
+        have hs1 : (∑ i, ∑ j, q i * q j * exp (eigs i) / 2) = (∑ i, q i * exp (eigs i)) / 2 := by
+          rw [sum_div]
+          refine sum_congr rfl fun i _ => ?_
+          rw [← sum_div, ← sum_mul, ← mul_sum, hq_sum, mul_one]
+        have hs2 : (∑ i, ∑ j, q i * q j * exp (eigs j) / 2) = (∑ j, q j * exp (eigs j)) / 2 := by
+          rw [sum_comm, sum_div]
+          refine sum_congr rfl fun j _ => ?_
+          rw [← sum_div, ← sum_mul, ← sum_mul, hq_sum, one_mul]
         rw [hs1, hs2]
         ring
-  have hphi_anti : Antitone (fun y : ℝ => Real.exp (-y) * g y) := by
-    apply antitone_of_hasDerivAt_nonpos (f' := fun y => Real.exp (-y) * (g' y - g y))
+  have hphi_anti : Antitone (fun y : ℝ => exp (-y) * g y) := by
+    apply antitone_of_hasDerivAt_nonpos (f' := fun y => exp (-y) * (g' y - g y))
     · intro y
       have hg_d := (hR_deriv (|y| + 1) (by positivity) y (by simp [dist_zero_right])).2
-      have he_d : HasDerivAt (fun z => Real.exp (-z)) (-Real.exp (-y)) y :=
-        ((Real.hasDerivAt_exp (-y)).comp y (hasDerivAt_neg y)).congr_deriv (by ring)
+      have he_d : HasDerivAt (fun z => exp (-z)) (-exp (-y)) y :=
+        ((hasDerivAt_exp (-y)).comp y (hasDerivAt_neg y)).congr_deriv (by ring)
       exact (he_d.mul hg_d).congr_deriv (by ring)
     · intro y
-      exact mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (sub_nonpos.mpr (hg'_le y))
-  let F : ℝ → ℝ := fun y => f y - (Real.exp y - 1) * g 0
-  have hF_deriv : ∀ y : ℝ, HasDerivAt F (g y - Real.exp y * g 0) y := by
+      exact mul_nonpos_of_nonneg_of_nonpos (exp_pos _).le (sub_nonpos.mpr (hg'_le y))
+  let F : ℝ → ℝ := fun y => f y - (exp y - 1) * g 0
+  have hF_deriv : ∀ y : ℝ, HasDerivAt F (g y - exp y * g 0) y := by
     intro y
     have hf_d := (hR_deriv (|y| + 1) (by positivity) y (by simp [dist_zero_right])).1
-    have he_d := ((Real.hasDerivAt_exp y).sub_const 1).mul_const (g 0)
+    have he_d := ((hasDerivAt_exp y).sub_const 1).mul_const (g 0)
     exact hf_d.sub he_d
   have hF_le : F t ≤ F 0 := by
     rcases le_total 0 t with ht | ht
@@ -918,9 +919,9 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
           rw [interior_Ici, Set.mem_Ioi] at hy
           rw [(hF_deriv y).deriv]
           have h := hphi_anti hy.le
-          simp only [neg_zero, Real.exp_zero, one_mul] at h
-          have hmul := mul_le_mul_of_nonneg_left h (Real.exp_pos y).le
-          rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at hmul
+          simp only [neg_zero, exp_zero, one_mul] at h
+          have hmul := mul_le_mul_of_nonneg_left h (exp_pos y).le
+          rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul] at hmul
           linarith
       exact hanti (Set.mem_Ici.mpr le_rfl) ht ht
     · have hmono : MonotoneOn F (Set.Iic 0) := by
@@ -932,12 +933,12 @@ private lemma golden_thompson_rank_one {n : Type*} [Fintype n] [DecidableEq n]
           rw [interior_Iic, Set.mem_Iio] at hy
           rw [(hF_deriv y).deriv]
           have h := hphi_anti hy.le
-          simp only [neg_zero, Real.exp_zero, one_mul] at h
-          have hmul := mul_le_mul_of_nonneg_left h (Real.exp_pos y).le
-          rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at hmul
+          simp only [neg_zero, exp_zero, one_mul] at h
+          have hmul := mul_le_mul_of_nonneg_left h (exp_pos y).le
+          rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul] at hmul
           linarith
       exact hmono ht (Set.mem_Iic.mpr le_rfl) ht
-  simp only [F, Real.exp_zero, sub_self, zero_mul, sub_zero] at hF_le
+  simp only [F, exp_zero, sub_self, zero_mul, sub_zero] at hF_le
   have hg0 : g 0 = x ⬝ᵥ NormedSpace.exp X *ᵥ x := by
     simp [g, H, hPM_trace]
   dsimp only [f, H] at hF_le
@@ -953,52 +954,52 @@ private lemma kl_le_vonNeumannDiv {n : Type*} [Fintype n] [DecidableEq n]
     simpa [RCLike.re_to_real] using hA.re_dotProduct_pos hx0
   have hb_pos : 0 < x ⬝ᵥ B *ᵥ x := by
     simpa [RCLike.re_to_real] using hB.re_dotProduct_pos hx0
-  let t : ℝ := Real.log ((x ⬝ᵥ A *ᵥ x) / (x ⬝ᵥ B *ᵥ x))
+  let t : ℝ := log ((x ⬝ᵥ A *ᵥ x) / (x ⬝ᵥ B *ᵥ x))
   let P : Matrix n n ℝ := vecMulVec x x
-  let X : Matrix n n ℝ := cfc Real.log B
-  have hX_herm : X.IsHermitian := cfc_predicate Real.log B
+  let X : Matrix n n ℝ := cfc log B
+  have hX_herm : X.IsHermitian := cfc_predicate log B
   have hP_herm : P.IsHermitian := by ext i j; simp [P, vecMulVec, mul_comm]
   let H : Matrix n n ℝ := X + t • P
   have hH_herm : H.IsHermitian := hX_herm.add (hP_herm.smul (IsSelfAdjoint.all t))
-  let C : Matrix n n ℝ := cfc Real.exp H
+  let C : Matrix n n ℝ := cfc exp H
   have hC_pos : C.PosDef := cfc_exp_posDef hH_herm
-  have hC_log : cfc Real.log C = H := cfc_log_cfc_exp hH_herm
-  have hklein : 0 ≤ (A * (cfc Real.log A - H) - A + C).trace := by
+  have hC_log : cfc log C = H := cfc_log_cfc_exp hH_herm
+  have hklein : 0 ≤ (A * (cfc log A - H) - A + C).trace := by
     simpa [← hC_log] using klein_inequality hA hC_pos
   have hB_eq : NormedSpace.exp X = B := by
     rw [← cfc_exp_eq_normedExp hX_herm]
     dsimp only [X]
-    have hlog_cont : ContinuousOn Real.log (spectrum ℝ B) := by
-      refine Real.continuousOn_log.mono fun y hy => ?_
+    have hlog_cont : ContinuousOn log (spectrum ℝ B) := by
+      refine continuousOn_log.mono fun y hy => ?_
       obtain ⟨i, rfl⟩ := hB.1.spectrum_real_eq_range_eigenvalues ▸ hy
       exact (hB.eigenvalues_pos i).ne'
-    have hcomp1 : cfc Real.exp (cfc Real.log B) = cfc (Real.exp ∘ Real.log) B :=
-      (cfc_comp (R := ℝ) Real.exp Real.log B hB.1
-        (Real.continuous_exp.continuousOn.mono (Set.subset_univ _)) hlog_cont).symm
-    have hcomp2 : cfc (Real.exp ∘ Real.log) B = cfc (id : ℝ → ℝ) B := by
-      refine cfc_congr (fun y hy => Real.exp_log ?_)
+    have hcomp1 : cfc exp (cfc log B) = cfc (exp ∘ log) B :=
+      (cfc_comp (R := ℝ) exp log B hB.1
+        (continuous_exp.continuousOn.mono (Set.subset_univ _)) hlog_cont).symm
+    have hcomp2 : cfc (exp ∘ log) B = cfc (id : ℝ → ℝ) B := by
+      refine cfc_congr (fun y hy => exp_log ?_)
       obtain ⟨i, rfl⟩ := hB.1.spectrum_real_eq_range_eigenvalues ▸ hy
       exact hB.eigenvalues_pos i
     rw [hcomp1, hcomp2]
     exact cfc_id ℝ B hB.1
-  have hgt : C.trace ≤ B.trace + (Real.exp t - 1) * (x ⬝ᵥ B *ᵥ x) := by
+  have hgt : C.trace ≤ B.trace + (exp t - 1) * (x ⬝ᵥ B *ᵥ x) := by
     have h1 := golden_thompson_rank_one hX_herm hx t
     rw [← cfc_exp_eq_normedExp hH_herm, hB_eq] at h1
     exact h1
   have htr_AP : (A * P).trace = x ⬝ᵥ A *ᵥ x := by
     simp only [trace, diag_apply, mul_apply, P, vecMulVec_apply, dotProduct, mulVec,
-      Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+      mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
     have hij : A j i = A i j := (by simpa using hA.1.apply j i : A i j = A j i).symm
     rw [hij]
     ring
   have hAP_eq : (A * (t • P)).trace = t * (x ⬝ᵥ A *ᵥ x) := by
     rw [mul_smul_comm, trace_smul, smul_eq_mul, htr_AP]
-  have hexp_t : (Real.exp t - 1) * (x ⬝ᵥ B *ᵥ x) = x ⬝ᵥ A *ᵥ x - x ⬝ᵥ B *ᵥ x := by
-    simp only [t, Real.exp_log (div_pos ha_pos hb_pos)]
+  have hexp_t : (exp t - 1) * (x ⬝ᵥ B *ᵥ x) = x ⬝ᵥ A *ᵥ x - x ⬝ᵥ B *ᵥ x := by
+    simp only [t, exp_log (div_pos ha_pos hb_pos)]
     field_simp [hb_pos.ne']
-  have hrearr : (A * (cfc Real.log A - H) - A + C).trace =
+  have hrearr : (A * (cfc log A - H) - A + C).trace =
       vonNeumannDiv A B - t * (x ⬝ᵥ A *ᵥ x) + (C.trace - B.trace) := by
     simp only [vonNeumannDiv, H, sub_add_eq_sub_sub, mul_sub, trace_sub, trace_add, hAP_eq]
     ring

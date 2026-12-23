@@ -1,47 +1,35 @@
 import OMAStatements.S_mo_102523
 import Mathlib
 
-open MvPolynomial
-
-theorem OMA.van_zcl {k : Type*} [Field k] {m : ℕ} (S : Set (Fin m → k)) :
-    OMA.S_mo_102523.van (OMA.S_mo_102523.zcl S) = OMA.S_mo_102523.van S := by
-  apply le_antisymm
-  · intro p hp
-    simp only [OMA.S_mo_102523.van, Submodule.mem_iInf, RingHom.mem_ker] at hp ⊢
-    intro y
-    exact hp ⟨y.val, fun q hq => by
-      simp only [OMA.S_mo_102523.van, Submodule.mem_iInf, RingHom.mem_ker] at hq
-      exact hq y⟩
-  · intro p hp
-    simp only [OMA.S_mo_102523.van, Submodule.mem_iInf, RingHom.mem_ker]
-    intro y
-    exact y.2 p hp
-
-theorem OMA.ker_eq {k : Type*} [Field k] {m : ℕ} {ι : Type*} (f : ι → Fin m → k) :
-    RingHom.ker (MvPolynomial.aeval (R := k) (fun i (g : ι) => f g i)) =
-      OMA.S_mo_102523.van (Set.range f) := by
-  ext p
-  have key : ∀ g, MvPolynomial.aeval (R := k) (fun i (g : ι) => f g i) p g = eval (f g) p := by
-    intro g
-    induction p using MvPolynomial.induction_on with
-    | C a => simp
-    | add p q hp hq => simp [hp, hq]
-    | mul_X p i hp => simp [hp]
-  simp only [RingHom.mem_ker, OMA.S_mo_102523.van, Submodule.mem_iInf]
-  constructor
-  · rintro h ⟨y, g, rfl⟩
-    rw [← key]; simp [h]
-  · intro h; funext g; rw [key]; exact h ⟨f g, g, rfl⟩
-
+open MvPolynomial OMA.S_mo_102523 in
 theorem OMA.solution : type_of% @OMA.S_mo_102523.main := by
   intro k _ m G _ X _ x
-  let f : G → Fin m → k := fun g => (g • x).val
-  let φ := MvPolynomial.aeval (R := k) (fun i (g : G) => f g i)
-  have hker : RingHom.ker φ = OMA.S_mo_102523.van (OMA.S_mo_102523.zcl (Set.range f)) := by
-    rw [OMA.van_zcl]; exact OMA.ker_eq f
-  have hrange : φ.range = Algebra.adjoin k (Set.range (fun i : Fin m => fun g : G => (g • x).val i)) :=
-    (Algebra.adjoin_range_eq_range_aeval k _).symm
-  refine ⟨(Ideal.quotientEquivAlgOfEq k hker.symm).trans ?_⟩
-  refine (Ideal.quotientEquivAlgOfEq k (AlgHom.ker_rangeRestrict φ).symm).trans ?_
-  refine (Ideal.quotientKerAlgEquivOfSurjective (f := φ.rangeRestrict) φ.rangeRestrict_surjective).trans ?_
-  exact Subalgebra.equivOfEq _ _ hrange
+  let S : Set (Fin m → k) := Set.range (fun g : G => (↑(g • x) : Fin m → k))
+  let Φ : MvPolynomial (Fin m) k →ₐ[k] (G → k) :=
+    aeval (fun i : Fin m => fun g : G => (g • x).val i)
+  have hΦ : ∀ p g, Φ p g = eval (↑(g • x) : Fin m → k) p := by
+    intro p g
+    have h := congrArg (fun ψ => ψ p) (MvPolynomial.comp_aeval (R := k)
+      (fun i : Fin m => fun g : G => (g • x).val i) (Pi.evalAlgHom k (fun _ : G => k) g))
+    simp only [AlgHom.comp_apply, Pi.evalAlgHom_apply] at h
+    rw [h]
+    rfl
+  have hvan : van (zcl S) = RingHom.ker Φ := by
+    ext p
+    simp only [van, Ideal.mem_iInf, RingHom.mem_ker, zcl]
+    constructor
+    · intro hp
+      funext g
+      rw [hΦ]
+      exact hp ⟨_, fun q hq => by
+        simp only [van, Ideal.mem_iInf, RingHom.mem_ker] at hq
+        exact hq ⟨_, g, rfl⟩⟩
+    · rintro hp ⟨y, hy⟩
+      apply hy
+      simp only [van, Ideal.mem_iInf, RingHom.mem_ker]
+      rintro ⟨_, g, rfl⟩
+      rw [← hΦ, hp]
+      rfl
+  refine ⟨(Ideal.quotientEquivAlgOfEq k hvan).trans ((Ideal.quotientKerEquivRange Φ).trans
+    (Subalgebra.equivOfEq _ _ ?_))⟩
+  rw [← Algebra.adjoin_range_eq_range_aeval]

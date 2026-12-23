@@ -147,6 +147,17 @@ esac
             self.assertEqual(poll(), "")
             self.assertNotIn("artifacts/24/zip", (root / "api-calls").read_text())
             (root / "run").write_text(json.dumps(run))
+            # Even valid-looking output from an interrupted read cannot
+            # authorize historical recovery. Empty success publishes zero bytes.
+            refs = root / "batchv/refs.txt"
+            git.write_text('#!/bin/sh\ncat "$ROOT/refs"\nexit 128\n')
+            self.assertEqual(poll(), "")
+            self.assertFalse(refs.exists())
+            self.assertFalse((root / "batchv/refs.tmp").exists())
+            git.write_text('#!/bin/sh\nexit 0\n')
+            self.assertEqual(poll(), "")
+            self.assertEqual(refs.read_bytes(), b"")
+            git.write_text('#!/bin/sh\ncat "$ROOT/refs"\n')
             self.assertEqual(poll(), row(2))
             self.assertEqual({p.name for p in (root / "batch").iterdir()}, {f"b1-{head[:12]}", f"b2-{head[:12]}"})
             self.assertEqual(json.loads((root / "batch" / f"b1-{head[:12]}" / "verdict.json").read_text())["reason"], "reason 1")

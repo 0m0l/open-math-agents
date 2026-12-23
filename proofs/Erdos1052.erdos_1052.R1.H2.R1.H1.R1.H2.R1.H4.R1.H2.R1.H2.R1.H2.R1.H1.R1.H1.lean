@@ -2,14 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1: every prime factor of 1 + q divides n, is not in P, hence is at most 11; expand the factorization over {2,3,5,7,11}
 
-namespace OMA.P_Erdos1052_terminalsmooth
-
-theorem step : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    (∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p = 11) →
-    let P := n.primeFactors.filter fun p => 11 < p ∧ n.factorization p = 1
-    ∀ q ∈ P, (∀ r ∈ P, ¬r ∣ 1+q) →
-      1 + q = 2 ^ padicValNat 2 (1+q) * 3 ^ padicValNat 3 (1+q) * 5 ^ padicValNat 5 (1+q) *
-        7 ^ padicValNat 7 (1+q) * 11 ^ padicValNat 11 (1+q) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1.H1 := by
   intro n hn h11 P q hq hno
   have hprod := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
   have hn0 : n ≠ 0 := hn.2.ne'
@@ -54,8 +47,3 @@ theorem step : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
     Nat.factorization_def (1 + q) (by norm_num : Nat.Prime 7),
     Nat.factorization_def (1 + q) (by norm_num : Nat.Prime 11)] at hprodm
   exact hprodm.symm.trans (by ring)
-
-end OMA.P_Erdos1052_terminalsmooth
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1.H1 :=
-  OMA.P_Erdos1052_terminalsmooth.step

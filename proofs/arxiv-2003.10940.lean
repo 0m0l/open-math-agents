@@ -1,95 +1,83 @@
 import OMAStatements.S_arxiv_2003_10940
+import Mathlib
 
-namespace OMA.Dorf
-
-theorem S_ge (s : ℝ) (hs : 0 < s) (M : ℕ) (hM : 0 < M) :
-    (M : ℝ) * (2 : ℝ) ^ (-s) ≤ ∑ j ∈ Finset.range M, ((2 : ℝ) ^ (-s / (M : ℝ))) ^ j := by
-  have hM' : (0 : ℝ) < M := by exact_mod_cast hM
-  have hterm : ∀ j ∈ Finset.range M, (2 : ℝ) ^ (-s) ≤ ((2 : ℝ) ^ (-s / (M : ℝ))) ^ j := by
-    intro j hj
-    have hj' : (j : ℝ) ≤ M := by exact_mod_cast (Finset.mem_range.mp hj).le
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-    apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-    have h1 : -s / (M : ℝ) * (j : ℝ) = -(s * ((j : ℝ) / M)) := by ring
-    rw [h1]
-    have h2 : (j : ℝ) / M ≤ 1 := (div_le_one hM').mpr hj'
-    nlinarith
-  calc (M : ℝ) * (2 : ℝ) ^ (-s) = ∑ _j ∈ Finset.range M, (2 : ℝ) ^ (-s) := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    _ ≤ _ := Finset.sum_le_sum hterm
-
-theorem growth (s a : ℝ) (ha : a < s) (M : ℕ) (hM : 0 < M) (N E : ℕ → ℝ)
-    (hN : ∀ l, (M : ℝ) * 2 ^ l ≤ N l)
-    (hE : ∀ l, E l = ((2 : ℝ) ^ (-(a + s))) ^ l) (hs : 0 < s) (B : ℝ) :
-    ∃ l, B < (N l) ^ (2 * s) * E l := by
-  have hb : 1 < (2 : ℝ) ^ (2 * s) * (2 : ℝ) ^ (-(a + s)) := by
-    rw [← Real.rpow_add (by norm_num)]
-    apply Real.one_lt_rpow (by norm_num)
-    linarith
-  obtain ⟨l, hl⟩ := pow_unbounded_of_one_lt B hb
-  refine ⟨l, lt_of_lt_of_le hl ?_⟩
-  rw [mul_pow, hE l]
-  apply mul_le_mul_of_nonneg_right _ (by positivity)
-  have h1 : ((2 : ℝ) ^ (2 * s)) ^ l = ((2 : ℝ) ^ l) ^ (2 * s) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), mul_comm,
-      Real.rpow_mul (by norm_num), Real.rpow_natCast]
-  rw [h1]
-  apply Real.rpow_le_rpow (by positivity) _ (by linarith)
-  have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast hM
-  have h2 : (0 : ℝ) < 2 ^ l := by positivity
-  nlinarith [hN l]
-
-end OMA.Dorf
-
+open Finset in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2003_10940.main := by
   intro θ ε s hθ0 hθ1 hε hs
-  obtain ⟨M, hMK⟩ := exists_nat_gt ((1 / θ + 1 + (1 - θ) / ε + 1) * (2 : ℝ) ^ s)
-  have h2s : (0 : ℝ) < (2 : ℝ) ^ s := by positivity
-  have hK : (0 : ℝ) < 1 / θ + 1 + (1 - θ) / ε + 1 := by
-    have h1 : 0 < 1 / θ := by positivity
-    have h2 : 0 ≤ (1 - θ) / ε := div_nonneg (by linarith) hε.le
+  set c : ℝ := (2 : ℝ) ^ (-s) with hc
+  have hc0 : 0 < c := Real.rpow_pos_of_pos (by norm_num) _
+  obtain ⟨M, hM⟩ := exists_nat_gt ((1 / θ + (1 - θ) / ε + 1) / c)
+  have hpos1 : 0 < 1 / θ + (1 - θ) / ε + 1 := by
+    have : 0 < 1 / θ := by positivity
+    have : 0 ≤ (1 - θ) / ε := div_nonneg (by linarith) hε.le
     linarith
-  have hM' : (0 : ℝ) < M := lt_trans (mul_pos hK h2s) hMK
-  have hM : 0 < M := by exact_mod_cast hM'
-  have hSge := OMA.Dorf.S_ge s hs M hM
-  have hS1 : 1 / θ + 1 + (1 - θ) / ε + 1 < ∑ j ∈ Finset.range M, ((2 : ℝ) ^ (-s / (M : ℝ))) ^ j := by
-    refine lt_of_lt_of_le ?_ hSge
-    rw [Real.rpow_neg (by norm_num), ← div_eq_mul_inv, lt_div_iff₀ h2s]
-    exact hMK
-  generalize hSdef : ∑ j ∈ Finset.range M, ((2 : ℝ) ^ (-s / (M : ℝ))) ^ j = S at hS1 hSge
-  have hθinv : 0 < 1 / θ := by positivity
-  have hdiv : 0 ≤ (1 - θ) / ε := div_nonneg (by linarith) hε.le
-  have hSgt1 : 1 < S := by linarith
-  have hSm : 0 < S - 1 := by linarith
+  have hMc : 1 / θ + (1 - θ) / ε + 1 < (M : ℝ) * c := by
+    rw [div_lt_iff₀ hc0] at hM; exact hM
+  have hMpos : 0 < (M : ℝ) := by
+    rcases le_or_gt (M : ℝ) 0 with h | h
+    · nlinarith
+    · exact h
+  have hM0 : 0 < M := by exact_mod_cast hMpos
+  set q : ℝ := (2 : ℝ) ^ (-s / (M : ℝ)) with hq
+  have hq0 : 0 < q := Real.rpow_pos_of_pos (by norm_num) _
+  have hq1 : q ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos (by norm_num)
+    (div_nonpos_of_nonpos_of_nonneg (by linarith) hMpos.le)
+  have hqM : q ^ M = c := by
+    rw [hq, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
+    congr 1
+    field_simp
+  set S : ℝ := ∑ j ∈ range M, q ^ j with hS
+  have hSc : (M : ℝ) * c ≤ S := by
+    have : ∑ j ∈ range M, c ≤ S := by
+      apply Finset.sum_le_sum
+      intro j hj
+      rw [← hqM]
+      exact pow_le_pow_of_le_one hq0.le hq1 (le_of_lt (Finset.mem_range.mp hj))
+    simpa using this
+  have hS1 : 1 / θ + (1 - θ) / ε + 1 < S := lt_of_lt_of_le hMc hSc
   have hθS : 1 < θ * S := by
-    have h1 : 1 / θ < S := by linarith
-    rw [div_lt_iff₀ hθ0] at h1
-    linarith
+    have : 0 ≤ (1 - θ) / ε := div_nonneg (by linarith) hε.le
+    have h2 : 1 / θ < S := by linarith
+    rw [div_lt_iff₀ hθ0] at h2; linarith
+  have hT : 0 < S - 1 := by nlinarith
   have hεS : 1 - θ < ε * (S - 1) := by
-    have h1 : (1 - θ) / ε < S - 1 := by linarith
-    rw [div_lt_iff₀ hε] at h1
-    linarith
-  have hMne : (M : ℝ) ≠ 0 := hM'.ne'
-  refine ⟨M, (θ * S - 1) / (S - 1), s / (2 * M), hM, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact div_pos (by linarith) hSm
-  · rw [div_lt_iff₀ hSm]
-    nlinarith
-  · have h1 : θ - ε < (θ * S - 1) / (S - 1) := by
-      rw [lt_div_iff₀ hSm]
-      nlinarith
+    have h2 : (1 - θ) / ε < S - 1 := by
+      have : 0 < 1 / θ := by positivity
+      linarith
+    rw [div_lt_iff₀ hε] at h2; linarith
+  refine ⟨M, (θ * S - 1) / (S - 1), s / (2 * M), hM0, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact div_pos (by linarith) hT
+  · rw [div_lt_iff₀ hT]; nlinarith
+  · have : θ - (θ * S - 1) / (S - 1) = (1 - θ) / (S - 1) := by
+      field_simp; ring
+    have h3 : (1 - θ) / (S - 1) < ε := by rw [div_lt_iff₀ hT]; linarith
     linarith
   · positivity
-  · have h1 : s / (2 * (M : ℝ)) * M = s / 2 := by
-      field_simp
-    rw [h1]
-    linarith
-  · show (θ * S - 1) / (S - 1) + (1 - (θ * S - 1) / (S - 1)) / (∑ j ∈ Finset.range M, ((2 : ℝ) ^ (-s / (M : ℝ))) ^ j) = θ
-    rw [hSdef]
-    have hS0 : S ≠ 0 := by linarith
-    have hSm0 : S - 1 ≠ 0 := hSm.ne'
+  · have : s / (2 * M) * (M : ℝ) = s / 2 := by field_simp
+    rw [this]; linarith
+  · show (θ * S - 1) / (S - 1) + (1 - (θ * S - 1) / (S - 1)) / S = θ
+    have hS0 : S ≠ 0 := by intro h; rw [h] at hT; linarith
+    have hT0 : S - 1 ≠ 0 := ne_of_gt hT
     field_simp
     ring
   · intro N E hN hE B
-    have h1 : s / (2 * (M : ℝ)) * M = s / 2 := by
-      field_simp
-    apply OMA.Dorf.growth s (s / (2 * (M : ℝ)) * M) (by rw [h1]; linarith) M hM N E hN hE hs B
+    have hαM : s / (2 * M) * (M : ℝ) = s / 2 := by field_simp
+    rw [hαM] at hE
+    set r : ℝ := (2 : ℝ) ^ (2 * s) * (2 : ℝ) ^ (-(s / 2 + s)) with hr
+    have hr1 : 1 < r := by
+      rw [hr, ← Real.rpow_add (by norm_num)]
+      apply Real.one_lt_rpow (by norm_num); linarith
+    obtain ⟨l, hl⟩ := pow_unbounded_of_one_lt B hr1
+    refine ⟨l, lt_of_lt_of_le hl ?_⟩
+    rw [hr, mul_pow, ← hE l]
+    have hE0 : 0 ≤ E l := by rw [hE l]; positivity
+    apply mul_le_mul_of_nonneg_right _ hE0
+    have h1 : ((2 : ℝ) ^ (2 * s)) ^ l = ((2 : ℝ) ^ l) ^ (2 * s) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_natCast (2 : ℝ) l, ← Real.rpow_mul (by norm_num),
+        ← Real.rpow_mul (by norm_num), mul_comm]
+    rw [h1]
+    have h2 : ((2 : ℝ) ^ l) ^ (2 * s) ≤ ((M : ℝ) * 2 ^ l) ^ (2 * s) := by
+      apply Real.rpow_le_rpow (by positivity) _ (by linarith)
+      have : (1 : ℝ) ≤ M := by exact_mod_cast hM0
+      nlinarith [pow_pos (show (0:ℝ) < 2 by norm_num) l]
+    exact le_trans h2 (Real.rpow_le_rpow (by positivity) (hN l) (by linarith))

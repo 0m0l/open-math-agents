@@ -1,44 +1,28 @@
 import OMAStatements.S_arxiv_1809_05260
-
 namespace OMA.P_arxiv_1809_05260
-
 open SimpleGraph OMA.S_arxiv_1809_05260 Fin.NatCast
-
 /-! Example 2.1 of the source with `a = 4`, `b = 12`, `t = 9`: two copies of `K₉`
 (vertices `1..9` and `11..19`), the edge `y z` with `y = 0`, `z = 10`, and the edges
 `y-1`, `y-12`, `y-19`, `z-2`, `z-9`, `z-11`. -/
-
 /-- The cross edges, listed once each. -/
 def crossB (i j : Fin 20) : Bool :=
   (i.val = 0 && j.val = 10) || (i.val = 0 && j.val = 1) || (i.val = 0 && j.val = 12) ||
   (i.val = 0 && j.val = 19) || (i.val = 10 && j.val = 2) || (i.val = 10 && j.val = 9) ||
   (i.val = 10 && j.val = 11)
-
 def inH1 (i : Fin 20) : Bool := 1 ≤ i.val && i.val ≤ 9
-
 def inH2 (i : Fin 20) : Bool := 11 ≤ i.val && i.val ≤ 19
-
 def relB (i j : Fin 20) : Bool :=
   (inH1 i && inH1 j) || (inH2 i && inH2 j) || crossB i j
-
 def Gx : SimpleGraph (Fin 20) := SimpleGraph.fromRel (fun i j => relB i j = true)
-
 instance : DecidableRel Gx.Adj := fun i j => by
   unfold Gx; infer_instance
-
-lemma Gx_adj (i j : Fin 20) : Gx.Adj i j ↔ (i ≠ j ∧ (relB i j = true ∨ relB j i = true)) := by
-  simp [Gx]
-
 /-- The Hamiltonian cycle `0, 1, ..., 19, 0`. -/
 lemma Gx_cycle : ∀ i : Fin 20, Gx.Adj i (i + 1) := by
   decide
-
 lemma succ_ne : ∀ k : Fin 20, ∀ j : Fin 19, k + 1 + (Nat.cast j.val : Fin 20) ≠ k := by
   decide
-
 lemma add_two_ne : ∀ k : Fin 20, k + 1 + 1 ≠ k := by
   decide
-
 lemma cycle_preconnected (H : SimpleGraph (Fin 20)) (k : Fin 20)
     (h : ∀ i, i ≠ k → H.Adj i (i + 1)) : H.Preconnected := by
   have hr : ∀ j : ℕ, j < 20 → H.Reachable (k + 1) (k + 1 + (Nat.cast j : Fin 20)) := by
@@ -59,9 +43,8 @@ lemma cycle_preconnected (H : SimpleGraph (Fin 20)) (k : Fin 20)
     simpa using this
   intro u v
   exact (hall u).symm.trans (hall v)
-
 lemma Gx_edgeConnected : Gx.IsEdgeConnected 2 := by
-  rw [show (2 : ℕ) = 1 + 1 from rfl, isEdgeConnected_add_one one_ne_zero]
+  refine (isEdgeConnected_add_one one_ne_zero).mpr ?_
   intro e
   rw [isEdgeConnected_one]
   by_cases hk : ∃ k : Fin 20, e = s(k, k + 1)
@@ -73,8 +56,7 @@ lemma Gx_edgeConnected : Gx.IsEdgeConnected 2 := by
     simp only [Set.mem_singleton_iff, Sym2.eq_iff]
     rintro (⟨h1, -⟩ | ⟨h1, h2⟩)
     · exact hik h1
-    · have : k + 1 + 1 = k := by rw [← h1]; exact h2
-      exact add_two_ne k this
+    · exact add_two_ne k (h1 ▸ h2)
   · push Not at hk
     apply cycle_preconnected _ 0
     intro i _
@@ -82,31 +64,22 @@ lemma Gx_edgeConnected : Gx.IsEdgeConnected 2 := by
     refine ⟨Gx_cycle i, ?_⟩
     simp only [Set.mem_singleton_iff]
     exact fun h => hk i h.symm
-
 lemma Gx_degree : ∀ v : Fin 20, 4 ≤ (Finset.univ.filter (Gx.Adj v)).card := by
   decide
-
 lemma Gx_sigma : ∀ u v : Fin 20, u ≠ v → ¬ Gx.Adj u v →
     10 ≤ (Finset.univ.filter (Gx.Adj u)).card + (Finset.univ.filter (Gx.Adj v)).card := by
   decide
-
-lemma Gx_nbr0 : ∀ w : Fin 20, Gx.Adj 0 w ↔ w ∈ ({1, 10, 12, 19} : Finset (Fin 20)) := by
-  decide
-
-lemma Gx_nbr10 : ∀ w : Fin 20, Gx.Adj 10 w ↔ w ∈ ({0, 2, 9, 11} : Finset (Fin 20)) := by
-  decide
-
+-- The three cross edges from `H1`.
+abbrev crossCond (v w : Fin 20) : Prop :=
+  (v = 1 ∧ w = 0) ∨ (v = 2 ∧ w = 10) ∨ (v = 9 ∧ w = 10)
 /-- Edges of `Gx` leaving `H1 = {1..9}`. -/
-lemma Gx_cross : ∀ v w : Fin 20, inH1 v = true → inH1 w = false → Gx.Adj v w →
-    (v = 1 ∧ w = 0) ∨ (v = 2 ∧ w = 10) ∨ (v = 9 ∧ w = 10) := by
+lemma Gx_cross : ∀ v w : Fin 20, inH1 v = true → inH1 w = false → Gx.Adj v w → crossCond v w := by
   decide
-
 lemma cross_count :
     (∑ v ∈ Finset.univ.filter (fun v : Fin 20 => inH1 v = true),
       ∑ w ∈ Finset.univ.filter (fun w : Fin 20 => ¬ inH1 w = true),
-        if ((v = 1 ∧ w = 0) ∨ (v = 2 ∧ w = 10) ∨ (v = 9 ∧ w = 10)) then 1 else 0) = 3 := by
+        if crossCond v w then 1 else 0) = 3 := by
   decide
-
 /-- The number of ordered adjacent pairs inside a set is even. -/
 lemma even_inner {V : Type*} [Fintype V] [LinearOrder V] (H : SimpleGraph V)
     [DecidableRel H.Adj] (S : Finset V) :
@@ -115,22 +88,19 @@ lemma even_inner {V : Type*} [Fintype V] [LinearOrder V] (H : SimpleGraph V)
       (if v < w ∧ H.Adj v w then 1 else 0) + (if w < v ∧ H.Adj w v then 1 else 0) := by
     intro v w
     rcases lt_trichotomy v w with h | rfl | h
-    · have : ¬ w < v := not_lt.mpr h.le
-      simp [h, this]
+    · simp [h, not_lt.mpr h.le]
     · simp
     · have : ¬ v < w := not_lt.mpr h.le
       by_cases hvw : H.Adj v w
-      · simp [h, this, hvw, hvw.symm]
+      · simp [h, not_lt.mpr h.le, hvw, hvw.symm]
       · have : ¬ H.Adj w v := fun h' => hvw h'.symm
         simp [*]
   simp_rw [hsplit, Finset.sum_add_distrib]
   rw [Finset.sum_comm (f := fun v w => if w < v ∧ H.Adj w v then 1 else 0)]
   exact ⟨_, rfl⟩
-
 lemma degree_eq_sum {n : ℕ} (F : SimpleGraph (Fin n)) [DecidableRel F.Adj] (v : Fin n) :
     F.degree v = ∑ w, if F.Adj v w then 1 else 0 := by
   rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter, Finset.card_filter]
-
 lemma no_factor (F : SimpleGraph (Fin 20)) [DecidableRel F.Adj] (hle : F ≤ Gx)
     (hdeg : ∀ v, Even (F.degree v) ∧ 4 ≤ F.degree v) : False := by
   -- the neighbours of `0` and `10` in `F` are all their neighbours in `Gx`
@@ -145,7 +115,7 @@ lemma no_factor (F : SimpleGraph (Fin 20)) [DecidableRel F.Adj] (hle : F ≤ Gx)
       have h4 : 4 ≤ (Finset.univ.filter (F.Adj y)).card := by
         have := (hdeg y).2
         rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter] at this
-        convert this using 2
+        exact this
       omega
     have heq := Finset.eq_of_subset_of_card_le hsub hcard
     have : w ∈ Finset.univ.filter (Gx.Adj y) := by simp [hw]
@@ -156,7 +126,7 @@ lemma no_factor (F : SimpleGraph (Fin 20)) [DecidableRel F.Adj] (hle : F ≤ Gx)
   set S := Finset.univ.filter (fun v : Fin 20 => inH1 v = true) with hS
   have hcross : ∀ v ∈ S, ∀ w ∈ Finset.univ.filter (fun w : Fin 20 => ¬ inH1 w = true),
       (if F.Adj v w then 1 else 0) =
-        (if ((v = 1 ∧ w = 0) ∨ (v = 2 ∧ w = 10) ∨ (v = 9 ∧ w = 10)) then 1 else 0) := by
+        (if crossCond v w then 1 else 0) := by
     intro v hv w hw
     simp only [hS, Finset.mem_filter, Finset.mem_univ, true_and] at hv hw
     by_cases hF : F.Adj v w
@@ -181,7 +151,6 @@ lemma no_factor (F : SimpleGraph (Fin 20)) [DecidableRel F.Adj] (hle : F ≤ Gx)
   obtain ⟨r, hr⟩ := even_inner F S
   obtain ⟨s, hs⟩ := heven
   omega
-
 theorem main_proof : ¬ MatsudaConjecture := by
   intro h
   classical
@@ -189,20 +158,16 @@ theorem main_proof : ¬ MatsudaConjecture := by
     Gx_edgeConnected (by norm_num)
     (by
       intro v
-      have := Gx_degree v
       rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
-      convert this)
+      convert Gx_degree v)
     (by
       intro u v huv hadj
-      have := Gx_sigma u v huv hadj
       rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter,
         ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
       have h' : (10 : ℚ) ≤ ((Finset.univ.filter (Gx.Adj u)).card : ℚ) +
-          ((Finset.univ.filter (Gx.Adj v)).card : ℚ) := by exact_mod_cast this
+          ((Finset.univ.filter (Gx.Adj v)).card : ℚ) := by exact_mod_cast Gx_sigma u v huv hadj
       convert h' using 3 <;> norm_num <;> (congr 1; ext w; simp))
   exact no_factor F hle fun v => ⟨(hF v).1, (hF v).2.1⟩
-
 end OMA.P_arxiv_1809_05260
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_1809_05260.main :=
   OMA.P_arxiv_1809_05260.main_proof

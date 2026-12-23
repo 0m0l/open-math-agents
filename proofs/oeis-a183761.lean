@@ -8,24 +8,14 @@ namespace L0
 open OMA.S_oeis_a183761
 
 lemma L1 (M : (ℕ × ℕ) × (ℕ × ℕ)) : det M.swap = - det M := by
-  unfold det; simp; ring
-
-lemma L2 {n : ℕ} {M : (ℕ × ℕ) × (ℕ × ℕ)} (h : M ∈ mats n) : M.swap ∈ mats n := by
-  unfold mats at *
-  simp only [Finset.mem_product] at *
-  exact ⟨h.2, h.1⟩
+  simp [det]; ring
 
 lemma L3 (n : ℕ) (p : (ℕ × ℕ) × (ℕ × ℕ) → Prop) [DecidablePred p] :
     ((mats n).filter p).card = ((mats n).filter (fun M => p M.swap)).card := by
-  refine Finset.card_bij (fun M _ => M.swap) ?_ ?_ ?_
+  refine Finset.card_bij (fun M _ => M.swap) ?_ (fun _ _ _ _ h => Prod.swap_injective h) ?_
+  · simp_all [mats, and_comm]
   · intro M hM
-    simp only [Finset.mem_filter] at hM ⊢
-    exact ⟨L2 hM.1, by simpa using hM.2⟩
-  · intro M _ M' _ h
-    exact Prod.swap_injective h
-  · intro M hM
-    simp only [Finset.mem_filter] at hM
-    exact ⟨M.swap, by simp only [Finset.mem_filter]; exact ⟨L2 hM.1, hM.2⟩, by simp⟩
+    exact ⟨M.swap, by simp_all [mats, and_comm], by simp⟩
 
 end L0
 

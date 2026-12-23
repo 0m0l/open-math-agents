@@ -2,21 +2,6 @@ import OMAReductions.R_oeis_a232463_R1
 import Mathlib
 
 namespace OMA.Aux_oeis_a232463_R1_H1
-lemma pc3 : Nat.primeCounting 3 = 2 := by decide +kernel
-lemma pc5 : Nat.primeCounting 5 = 3 := by decide +kernel
-lemma pc7 : Nat.primeCounting 7 = 4 := by decide +kernel
-lemma pc11 : Nat.primeCounting 11 = 5 := by decide +kernel
-lemma pc13 : Nat.primeCounting 13 = 6 := by decide +kernel
-lemma pc17 : Nat.primeCounting 17 = 7 := by decide +kernel
-lemma pc19 : Nat.primeCounting 19 = 8 := by decide +kernel
-lemma pc23 : Nat.primeCounting 23 = 9 := by decide +kernel
-lemma pc29 : Nat.primeCounting 29 = 10 := by decide +kernel
-lemma pc31 : Nat.primeCounting 31 = 11 := by decide +kernel
-lemma pc41 : Nat.primeCounting 41 = 13 := by decide +kernel
-lemma pc43 : Nat.primeCounting 43 = 14 := by decide +kernel
-lemma pc47 : Nat.primeCounting 47 = 15 := by decide +kernel
-lemma pc59 : Nat.primeCounting 59 = 17 := by decide +kernel
-lemma pc89 : Nat.primeCounting 89 = 24 := by decide +kernel
 end OMA.Aux_oeis_a232463_R1_H1
 
 set_option maxHeartbeats 32000000 in

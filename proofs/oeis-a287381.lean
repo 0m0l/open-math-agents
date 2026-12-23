@@ -3,152 +3,61 @@ import Mathlib
 
 open OMA.S_oeis_a287381
 
-inductive Block where
-  | zeroZero
-  | zeroOne
-  | one
-  deriving DecidableEq
+namespace OMA.P_oeis_a287381
 
-def letters : Block → List Bool
-  | .zeroZero => [false,false]
-  | .zeroOne => [false,true]
-  | .one => [true]
+/-- A list of blocks `1 0^(k+1)` (`k < 3`) written out as a word. -/
+def R : List (Fin 3) → List Bool
+  | [] => []
+  | k :: r => true :: (List.replicate (k + 1) false ++ R r)
 
-def encode (bs : List Block) : List Bool := bs.flatMap letters
+/-- The rewriting acts on blocks as a substitution. -/
+def φ : Fin 3 → List (Fin 3)
+  | 0 => [1]
+  | 1 => [2, 0]
+  | 2 => [2, 1]
 
-def core : Block → List Bool
-  | .zeroZero => [false,false,true]
-  | .zeroOne => [false,true]
-  | .one => [true]
-
-def emit (b : Block) : List Bool := core b ++ [false]
-
-def trailing (q : Bool) : List Bool := if q then [false] else []
-
-lemma rewrite_encoded (bs : List Block) (q : Bool) :
-    rewrite (encode bs ++ trailing q) = bs.flatMap emit ++ trailing q := by
+theorem rw_R (bs : List (Fin 3)) :
+    rewrite (R bs) = R (bs.flatMap φ) ∧ rewrite (false :: R bs) = false :: R (bs.flatMap φ) := by
   induction bs with
-  | nil => cases q <;> rfl
-  | cons b bs ih =>
-    cases b <;>
-      simp only [encode,List.flatMap_cons,letters,emit,core,List.cons_append,List.nil_append,rewrite] at ih ⊢ <;>
-      rw [ih]
+  | nil => simp [R, rewrite]
+  | cons k r ih => fin_cases k <;> simp [R, φ, rewrite, ih, List.replicate]
 
-/-- Move the final zero of each block to the start of the next block. -/
-def moved : Block → List Block
-  | .zeroZero => [.zeroZero,.zeroOne]
-  | .zeroOne => [.zeroZero,.one]
-  | .one => [.zeroOne]
-
-def advance (bs : List Block) : List Block := bs.flatMap moved
-
-lemma encode_shift (bs : List Block) :
-    false :: bs.flatMap emit = encode (advance bs) ++ [false] := by
+/-- The block weights `(2, 3, 4)` satisfy `T³ + 1 = T² + 2T` under the substitution. -/
+theorem len_rec (bs : List (Fin 3)) :
+    (R (((bs.flatMap φ).flatMap φ).flatMap φ)).length + (R bs).length =
+      (R ((bs.flatMap φ).flatMap φ)).length + 2 * (R (bs.flatMap φ)).length := by
   induction bs with
-  | nil => rfl
-  | cons b bs ih =>
-    cases b <;>
-      simp only [advance,encode,List.flatMap_cons,letters,moved,emit,core,List.cons_append,
-        List.nil_append] at ih ⊢ <;>
-      rw [← ih]
+  | nil => simp [R]
+  | cons k r ih => fin_cases k <;> simp [R, φ] <;> omega
 
-def spill (q : Bool) : List Block := if q then [.zeroZero] else []
+/-- The blocks of `word (n + 1)` after its leading `00`. -/
+def B : ℕ → List (Fin 3)
+  | 0 => [0]
+  | n + 1 => 0 :: (B n).flatMap φ
 
-lemma one_step (bs : List Block) (q : Bool) :
-    rewrite (encode (.zeroZero::bs) ++ trailing q) =
-      encode (.zeroZero::.one::(advance bs++spill q)) ++ trailing (!q) := by
-  rw [rewrite_encoded]
-  change [false,false,true] ++ (false::bs.flatMap emit) ++ trailing q = _
-  rw [encode_shift]
-  cases q <;>
-    simp [encode,letters,spill,trailing,List.flatMap_append,List.append_assoc]
-
-def state : ℕ → List Block × Bool
-  | 0 => ([],false)
-  | n+1 =>
-    let s := state n
-    (.one::(advance s.1 ++ spill s.2),!s.2)
-
-lemma word_state (n : ℕ) :
-    word n = encode (.zeroZero::(state n).1) ++ trailing (state n).2 := by
+theorem word_succ (n : ℕ) : word (n + 1) = false :: false :: R (B n) := by
   induction n with
-  | zero => rfl
-  | succ n ih => rw [word,ih,one_step,state]
+  | zero => simp [word, rewrite, B, R]
+  | succ n ih => rw [word, ih]; simp [rewrite, (rw_R _).1, B, R]
 
-def tally (target : Block) : List Block → ℤ
-  | [] => 0
-  | b::bs => (if b=target then 1 else 0) + tally target bs
+theorem a_eq (n : ℕ) :
+    reference (n + 1) = 2 + (R (B n)).length ∧ reference (n + 2) = 2 + (R (B (n + 1))).length ∧
+      reference (n + 3) = 2 + (R (B (n + 2))).length := by
+  induction n with
+  | zero => simp [reference, B, R, φ]
+  | succ n ih =>
+    refine ⟨ih.2.1, ih.2.2, ?_⟩
+    have h := len_rec (B n)
+    show reference (n + 1 + 3) = 2 + ((R (B (n + 3))).length : ℤ)
+    rw [reference, ih.1, ih.2.1, ih.2.2]
+    simp [B, R, φ] at h ⊢
+    omega
 
-def c0 (bs : List Block) : ℤ := tally .zeroZero bs
-def c1 (bs : List Block) : ℤ := tally .zeroOne bs
-def c2 (bs : List Block) : ℤ := tally .one bs
+end OMA.P_oeis_a287381
 
-lemma tally_append (b : Block) (xs ys : List Block) :
-    tally b (xs++ys) = tally b xs + tally b ys := by
-  induction xs with
-  | nil => simp [tally]
-  | cons x xs ih => simp [tally,ih,add_assoc]
-
-lemma advance_cons (b : Block) (bs : List Block) :
-    advance (b::bs) = moved b ++ advance bs := rfl
-
-lemma counts (bs : List Block) :
-    c0 (advance bs) = c0 bs+c1 bs ∧ c1 (advance bs) = c0 bs+c2 bs ∧
-    c2 (advance bs) = c1 bs := by
-  induction bs with
-  | nil => decide +kernel
-  | cons b bs ih =>
-    simp only [c0,c1,c2] at ih
-    cases b <;> simp [c0,c1,c2,advance_cons,moved,tally] <;> omega
-
-lemma enc_length (bs : List Block) :
-    ((encode bs).length : ℤ) = 2*c0 bs + 2*c1 bs + c2 bs := by
-  induction bs with
-  | nil => decide +kernel
-  | cons b bs ih =>
-    have hsplit : (encode (b::bs)).length = (letters b).length + (encode bs).length := by
-      change (letters b ++ encode bs).length = _
-      rw [List.length_append]
-    rw [hsplit,Nat.cast_add,ih]
-    cases b <;> simp [letters,c0,c1,c2,tally] <;> omega
-
-def bitWeight (q : Bool) : ℤ := if q then 1 else 0
-def A (n : ℕ) : ℤ := c0 (state n).1
-def B (n : ℕ) : ℤ := c1 (state n).1
-def C (n : ℕ) : ℤ := c2 (state n).1
-def Q (n : ℕ) : ℤ := bitWeight (state n).2
-
-lemma state_counts (n : ℕ) :
-    A (n+1) = A n+B n+Q n ∧ B (n+1) = A n+C n ∧
-    C (n+1) = B n+1 ∧ Q (n+1) = 1-Q n := by
-  have h := counts (state n).1
-  unfold A B C Q
-  rw [state]
-  simp only [c0,c1,c2] at h ⊢
-  cases e : (state n).2 <;> simp [spill,tally,tally_append,bitWeight] <;> omega
-
-lemma word_length (n : ℕ) :
-    ((word n).length : ℤ) = 2+2*A n+2*B n+C n+Q n := by
-  rw [word_state,List.length_append,Nat.cast_add,enc_length]
-  unfold A B C Q
-  cases e : (state n).2 <;> simp [trailing,bitWeight,c0,c1,c2,tally] <;> omega
-
-lemma length_recurrence (n : ℕ) :
-    ((word (n+3)).length : ℤ) =
-      ((word (n+2)).length : ℤ) + 2*((word (n+1)).length : ℤ) - ((word n).length : ℤ) := by
-  have h0 := state_counts n
-  have h1 := state_counts (n+1)
-  have h2 := state_counts (n+2)
-  simp only [word_length]
-  linarith only [h0.1,h0.2.1,h0.2.2.1,h0.2.2.2,h1.1,h1.2.1,h1.2.2.1,h1.2.2.2,
-    h2.1,h2.2.1,h2.2.2.1,h2.2.2.2]
-
+open OMA.P_oeis_a287381 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a287381.main := by
   intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases h : n < 3
-    · interval_cases n <;> decide +kernel
-    · obtain ⟨j,rfl⟩ : ∃ j, n=j+3 := ⟨n-3,by omega⟩
-      rw [length_recurrence,ih (j+2) (by omega),ih (j+1) (by omega),ih j (by omega),reference]
-      ring
+  cases n with
+  | zero => simp [word, reference]
+  | succ n => rw [word_succ, (a_eq n).1]; simp; ring

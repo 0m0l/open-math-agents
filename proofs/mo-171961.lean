@@ -41,15 +41,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_171961.main := by
       · rw [← Category.assoc, ja, hk]
   · intro T D cof hi E F p _ hp t
     obtain ⟨b, hb⟩ := cof p.b hp t.b
-    have df : D.f = inv D.h := by rw [← cancel_epi D.h, D.hf, IsIso.hom_inv_id]
-    have dg : D.g = inv D.h := by rw [← cancel_epi D.h, D.hg, IsIso.hom_inv_id]
     refine ⟨{ a := inv D.h ≫ b ≫ E.h, b := b, cf := ?_, cg := ?_, ch := ?_ }, ?_, hb⟩
-    · simp [df, Category.assoc, E.hf]
-    · simp [dg, Category.assoc, E.hg]
+    · simp [IsIso.eq_inv_of_hom_inv_id D.hf, Category.assoc, E.hf]
+    · simp [IsIso.eq_inv_of_hom_inv_id D.hg, Category.assoc, E.hg]
     · simp
     · rw [Category.assoc, Category.assoc, p.ch, ← Category.assoc b, hb, ← t.ch]
       simp
-  · intro X n hi
-    obtain ⟨x⟩ := n
-    have hh : (Sum.inl x : X ⊕ X) = Sum.inr x := hi (show Sum.elim id id (Sum.inl x : X ⊕ X) = Sum.elim id id (Sum.inr x) from rfl)
-    cases hh
+  · rintro X ⟨x⟩ hi
+    cases hi (show Sum.elim id id (Sum.inl x : X ⊕ X) = Sum.elim id id (Sum.inr x) from rfl)

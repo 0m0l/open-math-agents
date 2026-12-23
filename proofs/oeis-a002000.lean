@@ -1,22 +1,22 @@
 import OMAStatements.S_oeis_a002000
-import Mathlib
 
 open OMA.S_oeis_a002000
 
-/-- The shift by the fixed point -2 gains two powers of three at every step. -/
-private theorem shift_dvd (n : ℕ) : (3 : ℤ) ^ (2*n+2) ∣ a n + 2 := by
+/-- Write the shifted term as a multiple of the required power of three. -/
+private theorem shift (n : ℕ) : (3 : ℤ) ^ (2 * n + 2) ∣ a n + 2 := by
   induction n with
-  | zero => norm_num [a]
+  | zero => decide
   | succ n ih =>
-    have h : (3 : ℤ) ∣ a n - 1 := by
-      rw [show a n - 1 = (a n + 2) - 3 by ring]
-      exact dvd_sub ((dvd_pow_self 3 (by omega)).trans ih) (dvd_refl 3)
-    rw [show 2*(n+1)+2 = (2*n+2)+2 by omega, pow_add,
-      show a (n+1) + 2 = (a n + 2) * (a n - 1)^2 by rw [a]; ring]
-    exact mul_dvd_mul ih (pow_dvd_pow_of_dvd h 2)
+    obtain ⟨k, hk⟩ := ih
+    -- The recurrence gives a (n + 1) + 2 = (a n + 2) * (a n - 1)^2.
+    use k * (3 ^ (2 * n) * 3 * k - 1) ^ 2
+    simp only [Nat.mul_succ, pow_add] at hk ⊢
+    rw [a, show a n = _ - 2 from eq_sub_of_add_eq hk]
+    ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a002000.main := by
   intro n r hr
-  rw [Int.modEq_iff_dvd,
-    show a n - a (n+1) = (a n + 2) * (a n * (2 - a n)) by rw [a]; ring]
-  exact ((pow_dvd_pow 3 (by omega)).trans (shift_dvd n)).mul_right _
+  apply Int.modEq_iff_dvd.mpr
+  have factor (j : ℕ) (hj : n + r ≤ 2 * j) : (3 : ℤ) ^ (n + r + 2) ∣ a j + 2 :=
+    (pow_dvd_pow 3 (by omega)).trans (shift j)
+  simpa using dvd_sub (factor n (by omega)) (factor (n + 1) (by omega))

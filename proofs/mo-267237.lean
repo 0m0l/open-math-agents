@@ -4,40 +4,21 @@ import Mathlib
 open ContinuousMap
 
 private theorem mapGroup {X Y : Type} [TopologicalSpace X] [LocallyCompactSpace X]
-    [Group Y] [TopologicalSpace Y] [IsTopologicalGroup Y] : IsTopologicalGroup C(X,Y) := by
-  let : ContinuousMul C(X,Y) := ⟨continuous_of_continuous_uncurry _ ((continuous_eval.comp ((continuous_fst.comp continuous_fst).prodMk continuous_snd)).mul (continuous_eval.comp ((continuous_snd.comp continuous_fst).prodMk continuous_snd)))⟩
-  let : ContinuousInv C(X,Y) := ⟨continuous_of_continuous_uncurry _ continuous_eval.inv⟩
-  exact IsTopologicalGroup.mk
-
+    [Group Y] [TopologicalSpace Y] [IsTopologicalGroup Y] : IsTopologicalGroup C(X,Y) :=
+  { continuous_inv := continuous_of_continuous_uncurry _ continuous_eval.inv }
 theorem OMA.solution : type_of% @OMA.S_mo_267237.main := by
   intro G A B P _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ i j hi hj univ a b p ha hb hp ca cb pm pa pb
   let : IsTopologicalGroup C(G,P) := mapGroup
-  let f : A →* C(G,P) := {
-    toFun := fun x => ⟨fun g => i (a g x), hi.comp (continuous_eval_const x |>.comp ca)⟩
-    map_one' := by
-      ext g
-      obtain ⟨k,hk⟩ := pm g
-      change i (a g 1) = 1
-      rw [← pa, map_one, ← hk, map_one]
-    map_mul' := by
-      intro x y
-      ext g
-      obtain ⟨k,hk⟩ := pm g
-      change i (a g (x*y)) = i (a g x) * i (a g y)
-      simp only [← pa, ← hk, map_mul] }
-  let h : B →* C(G,P) := {
-    toFun := fun x => ⟨fun g => j (b g x), hj.comp (continuous_eval_const x |>.comp cb)⟩
-    map_one' := by
-      ext g
-      obtain ⟨k,hk⟩ := pm g
-      change j (b g 1) = 1
-      rw [← pb, map_one, ← hk, map_one]
-    map_mul' := by
-      intro x y
-      ext g
-      obtain ⟨k,hk⟩ := pm g
-      change j (b g (x*y)) = j (b g x) * j (b g y)
-      simp only [← pb, ← hk, map_mul] }
+  let f : A →* C(G,P) := MonoidHom.mk' (fun x => ⟨fun g => i (a g x), hi.comp (continuous_eval_const x |>.comp ca)⟩) fun x y => by
+    ext g
+    obtain ⟨k,hk⟩ := pm g
+    change i (a g (x*y)) = i (a g x) * i (a g y)
+    simp only [← pa, ← hk, map_mul]
+  let h : B →* C(G,P) := MonoidHom.mk' (fun x => ⟨fun g => j (b g x), hj.comp (continuous_eval_const x |>.comp cb)⟩) fun x y => by
+    ext g
+    obtain ⟨k,hk⟩ := pm g
+    change j (b g (x*y)) = j (b g x) * j (b g y)
+    simp only [← pb, ← hk, map_mul]
   have cf : Continuous f := by
     apply continuous_of_continuous_uncurry
     exact hi.comp (continuous_eval.comp ((ca.comp continuous_snd).prodMk continuous_fst))

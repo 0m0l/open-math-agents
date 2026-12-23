@@ -1,4 +1,16 @@
 import FormalConjectures.ErdosProblems.«868»
+open ENNReal renaming tsum_coe_ne_top_iff_summable_coe → 𝒷,coe_toNNReal_eq_toReal → 𝓅,coe_toNNReal → 𝓔,toReal → 𝓿
+open Filter renaming eventually_ge_atTop → 𝒦,eventually_atTop → 𝒽
+open Finset renaming mem_filter → 𝒜,sum_le_sum → 𝒠,mem_union → 𝒡,card_le_card → 𝒢,univ → 𝒤,mem_Icc → 𝒧,disjoint_left → 𝒩,card_union_le → 𝒪,mem_biUnion → 𝒬,mem_univ → 𝒯,card_image_le → 𝒰,mem_sdiff → 𝒲,range → 𝒴,card_biUnion_le → 𝒵,card_le_card_of_injOn → 𝒶,mem_image → 𝒺,sum_mul → 𝓀,sum_nonneg → 𝓁,sum_add_distrib → 𝓂,mem_product → 𝓊,mem_insert → 𝓌,sum_congr → 𝓍,mem_range → 𝓎,card_image_iff → 𝓒,card_le_one → 𝓘,prod_congr → 𝓙,sum_range_add_sum_Ico → 𝓚,mul_sum → 𝓛,mem_coe → 𝓜,measurable_sum → 𝓥,card_insert_le → 𝓦,length_toList → 𝓪,inter_eq_left → 𝓫,filter_subset → 𝓬,filter_insert → 𝓭,sdiff_subset → 𝓮,prod_le_prod → 𝓯,nodup_toList → 𝓰,induction_on → 𝓱,Ico → 𝓲,Icc → 𝓳,sum_subtype → 𝓵,sum_insert → 𝓷,sum_attach → 𝓸,card_sdiff → 𝓹,card_pos → 𝓾,univ_eq_attach → 𝔛,sum_le_sum_of_subset_of_nonneg → 𝔜,sum_image → 𝔝,sum_const → 𝔞,single_le_sum → 𝔟,prod_sum → 𝔡,prod_nonneg → 𝔢,prod_const → 𝔣,one_lt_card → 𝔤,not_disjoint_iff → 𝔥,mem_toList → 𝔦,mem_singleton → 𝔧,finite_toSet → 𝔨,filter_subset_filter → 𝔩,empty_subset → 𝔪,card_product → 𝔫,card_erase_of_mem → 𝔬,card_empty → 𝔭,card_attach → 𝔮
+open Fintype renaming card → 𝒣,sum_equiv → 𝔐,prod_prod_type → 𝔑,equivOfCardEq → 𝔒,card_sigma → 𝔓,card_prod → 𝔔,card_pi → 𝔕,card_le_of_injective → 𝔖,card_coe → 𝔗,card_bool → 𝔘
+open Function renaming Injective → 𝒥
+open List renaming toFinset_card_of_nodup → 𝓡,take_sublist → 𝓽,sum_ofFn → 𝔅
+open MeasureTheory renaming ae_eventually_notMem → 𝒹
+open Nat renaming pow_le_pow_right → 𝒞,mul_le_mul → 𝒭,mul_le_mul_left → 𝒳,lt_succ_self → 𝒻,sub_le → 𝒾,sub_add_cancel → 𝒿,cast_ofNat → 𝓃,add_le_add → 𝓄,add_le_add_right → 𝓈,add_le_add_left → 𝓉,cast_pow → 𝓋,lt_succ_iff_lt_or_eq → 𝓏,not_le_of_gt → 𝓐,le_of_not_gt → 𝓑,mul_comm → 𝓓,le_log_iff_pow_le → 𝓖,succ_le_iff → 𝓠,lt_pow_succ_log_self → 𝓣,succ_eq_add_one → 𝓺,pow_log_le_self → 𝓻,pow_le_pow_left → 𝓼,lt_succ_of_le → 𝔂,add_sub_of_le → 𝔃,le_of_lt → 𝔊,card_Ico → 𝔋
+open ProbabilityTheory renaming bernoulliMeasure → 𝒸,integral_bernoulliMeasure → 𝓇
+open Real renaming exp → 𝒝,log → 𝒱,exp_le_exp → 𝒼,norm_eq_abs → 𝓆,summable_exp_neg_nat → 𝓢,exp_add → 𝓩,measurableSpace → 𝓴,add_one_le_exp → 𝓶,exp_nat_mul → 𝔁,exp_nonneg → 𝔄,exp_sum → 𝔈,exp_pos → 𝔉
+open Set renaming mem_iUnion_of_mem → 𝒨,range → 𝓗,InjOn → 𝓨,mem_ofPred_eq → 𝔀,mem_union → 𝔆,mem_sdiff → 𝔇
+
 
 /-
 The core of this file (namespace E868P) is adapted from the formalization of Erdős Problem 868
@@ -21,7 +33,7 @@ namespace E868P
 def X (n : ℕ) : ℕ := 2 ^ (2 ^ n)
 
 /-- The integer block `[Xₙ, Xₙ₊₁)`. -/
-def block (n : ℕ) : Finset ℕ := Finset.Ico (X n) (X (n + 1))
+def block (n : ℕ) : Finset ℕ := 𝓲 (X n) (X (n + 1))
 
 /-! ## The independent Bernoulli reservoir -/
 
@@ -31,7 +43,7 @@ open scoped unitInterval
 /-- The Larsen--Larsen selection probability
 `min 1 (40 * sqrt (log n / n))`. -/
 noncomputable def selectionProbReal (n : ℕ) : ℝ :=
-  min 1 (40 * Real.sqrt (Real.log n / n))
+  min 1 (40 * Real.sqrt (𝒱 n / n))
 
 lemma selectionProbReal_nonneg (n : ℕ) : 0 ≤ selectionProbReal n := by
   rw [selectionProbReal]
@@ -47,8 +59,7 @@ noncomputable def selectionProb (n : ℕ) : {x : ℝ // x ∈ Set.Icc 0 1} :=
 /-- The sample space carrying all independent membership bits. -/
 abbrev ReservoirSample := ℕ → Bool
 
-noncomputable def coordinateMeasure (n : ℕ) : Measure Bool :=
-  ProbabilityTheory.bernoulliMeasure true false (selectionProb n)
+noncomputable def coordinateMeasure (n : ℕ) : Measure Bool := 𝒸 true false (selectionProb n)
 
 noncomputable instance (n : ℕ) : IsProbabilityMeasure (coordinateMeasure n) := by
   unfold coordinateMeasure
@@ -94,31 +105,31 @@ lemma iIndepFun_curry_of_uncurry {ι : Type*} {κ : ι → Type*}
 /-- Strict unordered representations `i + (m-i) = m`, with both endpoints
 at least `lo` and with the smaller endpoint listed first. -/
 noncomputable def strictReprIndices (lo m : ℕ) : Finset ℕ :=
-  (Finset.Icc lo m).filter (fun i ↦ 2 * i < m)
+  (𝓳 lo m).filter (fun i ↦ 2 * i < m)
 
 /-- The two membership coordinates belonging to a strict unordered
 representation. -/
 def reprEndpoint (lo m : ℕ) (p : (_ : strictReprIndices lo m) × Fin 2) : ℕ :=
   if p.2 = 0 then p.1 else m - p.1
 
-lemma reprEndpoint_injective (lo m : ℕ) : Function.Injective (reprEndpoint lo m) := by
+lemma reprEndpoint_injective (lo m : ℕ) : 𝒥 (reprEndpoint lo m) := by
   rintro ⟨i, u⟩ ⟨j, v⟩ huv
-  have hi : 2 * (i : ℕ) < m := (Finset.mem_filter.1 i.property).2
-  have hj : 2 * (j : ℕ) < m := (Finset.mem_filter.1 j.property).2
+  have hi : 2 * (i : ℕ) < m := (𝒜.1 i.property).2
+  have hj : 2 * (j : ℕ) < m := (𝒜.1 j.property).2
   have him : (i : ℕ) ≤ m := by omega
   have hjm : (j : ℕ) ≤ m := by omega
   have hij : (i : ℕ) = (j : ℕ) := by
     fin_cases u <;> fin_cases v
     · simpa [reprEndpoint] using huv
     · simp [reprEndpoint] at huv
-      have hs : m - (j : ℕ) + (j : ℕ) = m := Nat.sub_add_cancel hjm
+      have hs : m - (j : ℕ) + (j : ℕ) = m := 𝒿 hjm
       omega
     · simp [reprEndpoint] at huv
-      have hs : m - (i : ℕ) + (i : ℕ) = m := Nat.sub_add_cancel him
+      have hs : m - (i : ℕ) + (i : ℕ) = m := 𝒿 him
       omega
     · simp [reprEndpoint] at huv
-      have hsi : m - (i : ℕ) + (i : ℕ) = m := Nat.sub_add_cancel him
-      have hsj : m - (j : ℕ) + (j : ℕ) = m := Nat.sub_add_cancel hjm
+      have hsi : m - (i : ℕ) + (i : ℕ) = m := 𝒿 him
+      have hsj : m - (j : ℕ) + (j : ℕ) = m := 𝒿 hjm
       omega
   have hij' : i = j := Subtype.ext hij
   subst j
@@ -131,10 +142,10 @@ def middleIndexEmbedding (m : ℕ) :
     Fin (m / 10) ↪ strictReprIndices (m / 3) m where
   toFun k := ⟨m / 3 + k, by
     change m / 3 + (k : ℕ) ∈
-      (Finset.Icc (m / 3) m).filter (fun i ↦ 2 * i < m)
-    rw [Finset.mem_filter]
+      (𝓳 (m / 3) m).filter (fun i ↦ 2 * i < m)
+    rw [𝒜]
     constructor
-    · rw [Finset.mem_Icc]
+    · rw [𝒧]
       constructor <;> omega
     · omega⟩
   inj' := by
@@ -144,15 +155,15 @@ def middleIndexEmbedding (m : ℕ) :
     omega
 
 lemma ten_card_strictReprIndices_ge (m : ℕ) :
-    m / 10 ≤ Fintype.card (strictReprIndices (m / 3) m) := by
-  simpa using Fintype.card_le_of_injective _ (middleIndexEmbedding m).injective
+    m / 10 ≤ 𝒣 (strictReprIndices (m / 3) m) := by
+  simpa using 𝔖 _ (middleIndexEmbedding m).injective
 
 lemma strictRepr_left_ne_right (lo m : ℕ) (i : strictReprIndices lo m) :
     (i : ℕ) ≠ m - (i : ℕ) := by
-  have hi : 2 * (i : ℕ) < m := (Finset.mem_filter.1 i.property).2
+  have hi : 2 * (i : ℕ) < m := (𝒜.1 i.property).2
   have him : (i : ℕ) ≤ m := by omega
   intro h
-  have hs : m - (i : ℕ) + (i : ℕ) = m := Nat.sub_add_cancel him
+  have hs : m - (i : ℕ) + (i : ℕ) = m := 𝒿 him
   omega
 
 def boolIndicator (X : ReservoirSample → Bool) (ω : ReservoirSample) : ℝ :=
@@ -172,7 +183,7 @@ def tripleEndpoint (q r y : ℕ) (j : Fin 3) : ℕ :=
   if j = 0 then y else if j = 1 then q - y else r - y
 
 noncomputable def tripleSet (q r y : ℕ) : Finset ℕ :=
-  Finset.univ.image (tripleEndpoint q r y)
+  𝒤.image (tripleEndpoint q r y)
 
 lemma mem_tripleSet {q r y x : ℕ} :
     x ∈ tripleSet q r y ↔ ∃ j : Fin 3, tripleEndpoint q r y j = x := by
@@ -180,10 +191,10 @@ lemma mem_tripleSet {q r y x : ℕ} :
   simp [tripleSet]
 
 lemma tripleEndpoint_injective_in_center {q r : ℕ} (j : Fin 3) :
-    Set.InjOn (fun y ↦ tripleEndpoint q r y j)
+    𝓨 (fun y ↦ tripleEndpoint q r y j)
       {y | y ≤ q ∧ y ≤ r} := by
   intro y hy z hz h
-  simp only [Set.mem_ofPred_eq] at hy hz
+  simp only [𝔀] at hy hz
   fin_cases j <;> simp [tripleEndpoint] at h <;> omega
 
 def tripleOverlap (q r y z : ℕ) : Prop :=
@@ -199,13 +210,13 @@ lemma tripleOverlap_symm {q r y z : ℕ} :
 lemma tripleOverlap_refl (q r y : ℕ) : tripleOverlap q r y y := by
   intro h
   have hy : y ∈ tripleSet q r y := mem_tripleSet.2 ⟨0, by simp [tripleEndpoint]⟩
-  exact (Finset.disjoint_left.1 h hy hy)
+  exact (𝒩.1 h hy hy)
 
 lemma tripleOverlap_iff {q r y z : ℕ} :
     tripleOverlap q r y z ↔
       ∃ i j : Fin 3, tripleEndpoint q r y i = tripleEndpoint q r z j := by
   classical
-  rw [tripleOverlap, Finset.not_disjoint_iff]
+  rw [tripleOverlap, 𝔥]
   constructor
   · rintro ⟨x, hx, hz⟩
     obtain ⟨i, hi⟩ := mem_tripleSet.1 hx
@@ -219,9 +230,9 @@ lemma card_filter_endpoint_eq_le_one (S : Finset ℕ) {q r y : ℕ}
     (hvalid : ∀ z ∈ S, z ≤ q ∧ z ≤ r) (i j : Fin 3) :
     (S.filter (fun z ↦ tripleEndpoint q r y i = tripleEndpoint q r z j)).card ≤ 1 := by
   classical
-  rw [Finset.card_le_one]
+  rw [𝓘]
   intro a ha b hb
-  simp only [Finset.mem_filter] at ha hb
+  simp only [𝒜] at ha hb
   apply tripleEndpoint_injective_in_center j (hvalid a ha.1) (hvalid b hb.1)
   exact ha.2.symm.trans hb.2
 
@@ -232,20 +243,19 @@ lemma overlap_neighbors_card_le_nine (S : Finset ℕ) {q r : ℕ}
   let fibres : Fin 3 × Fin 3 → Finset ℕ := fun ij ↦
     S.filter (fun z ↦
       tripleEndpoint q r y ij.1 = tripleEndpoint q r z ij.2)
-  have hsub : S.filter (tripleOverlap q r y) ⊆ Finset.univ.biUnion fibres := by
+  have hsub : S.filter (tripleOverlap q r y) ⊆ 𝒤.biUnion fibres := by
     intro z hz
-    simp only [Finset.mem_filter] at hz
+    simp only [𝒜] at hz
     obtain ⟨i, j, hij⟩ := tripleOverlap_iff.1 hz.2
-    exact Finset.mem_biUnion.2 ⟨(i, j), Finset.mem_univ _,
-      Finset.mem_filter.2 ⟨hz.1, hij⟩⟩
+    exact 𝒬.2 ⟨(i, j), 𝒯 _,
+      𝒜.2 ⟨hz.1, hij⟩⟩
   calc
-    (S.filter (tripleOverlap q r y)).card ≤ (Finset.univ.biUnion fibres).card :=
-      Finset.card_le_card hsub
+    (S.filter (tripleOverlap q r y)).card ≤ (𝒤.biUnion fibres).card := 𝒢 hsub
     _ ≤ ∑ ij : Fin 3 × Fin 3, (fibres ij).card := by
-      simpa using Finset.card_biUnion_le (s := (Finset.univ : Finset (Fin 3 × Fin 3)))
+      simpa using 𝒵 (s := (𝒤 : Finset (Fin 3 × Fin 3)))
         (t := fibres)
     _ ≤ ∑ _ij : Fin 3 × Fin 3, 1 := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro ij hij
       exact card_filter_endpoint_eq_le_one S hvalid ij.1 ij.2
     _ = 9 := by decide
@@ -264,54 +274,54 @@ lemma exists_pairwise_avoiding_of_mul_le_card
   induction k with
   | zero =>
       intro S hrefl hdegree hcard
-      exact ⟨∅, Finset.empty_subset _, by simp, by simp⟩
+      exact ⟨∅, 𝔪 _, by simp, by simp⟩
   | succ k ih =>
       intro S hrefl hdegree hcard
       have hSpos : 0 < S.card := by
         have : 0 < D * (k + 1) := Nat.mul_pos hD (by omega)
         omega
-      obtain ⟨a, haS⟩ := Finset.card_pos.1 hSpos
+      obtain ⟨a, haS⟩ := 𝓾.1 hSpos
       let N := S.filter (R a)
       let S' := S \ N
-      have hNS : N ⊆ S := Finset.filter_subset _ _
+      have hNS : N ⊆ S := 𝓬 _ _
       have hNcard : N.card ≤ D := hdegree a haS
       have hScard : D * k ≤ S'.card := by
         have hcardSum : D * k + D ≤ S.card := by
           simpa [Nat.mul_succ] using hcard
         have hcard' : S'.card = S.card - N.card := by
           dsimp [S']
-          rw [Finset.card_sdiff, Finset.inter_eq_left.2 hNS]
-        have hNleS : N.card ≤ S.card := Finset.card_le_card hNS
+          rw [𝓹, 𝓫.2 hNS]
+        have hNleS : N.card ≤ S.card := 𝒢 hNS
         omega
-      have hSsub : S' ⊆ S := Finset.sdiff_subset
+      have hSsub : S' ⊆ S := 𝓮
       have hrefl' : ∀ b ∈ S', R b b := fun b hb ↦ hrefl b (hSsub hb)
       have hdegree' : ∀ b ∈ S', (S'.filter (R b)).card ≤ D := by
         intro b hb
-        exact (Finset.card_le_card (Finset.filter_subset_filter _ hSsub)).trans
+        exact (𝒢 (𝔩 _ hSsub)).trans
           (hdegree b (hSsub hb))
       obtain ⟨T, hTS', hTcard, hTpair⟩ := ih S' hrefl' hdegree' hScard
-      have haN : a ∈ N := Finset.mem_filter.2 ⟨haS, hrefl a haS⟩
+      have haN : a ∈ N := 𝒜.2 ⟨haS, hrefl a haS⟩
       have haS' : a ∉ S' := by simp [S', haN]
       have haT : a ∉ T := fun ha ↦ haS' (hTS' ha)
       refine ⟨insert a T, ?_, ?_, ?_⟩
       · intro b hb
-        simp only [Finset.mem_insert] at hb
+        simp only [𝓌] at hb
         rcases hb with rfl | hb
         · exact haS
         · exact hSsub (hTS' hb)
       · simp [haT, hTcard]
       · intro x hx y hy hxy
-        simp only [Finset.mem_insert] at hx hy
+        simp only [𝓌] at hx hy
         rcases hx with rfl | hx <;> rcases hy with rfl | hy
         · exact (hxy rfl).elim
         · intro hay
           have hyS' := hTS' hy
-          have hyNotN : y ∉ N := (Finset.mem_sdiff.1 hyS').2
-          exact hyNotN (Finset.mem_filter.2 ⟨hSsub hyS', hay⟩)
+          have hyNotN : y ∉ N := (𝒲.1 hyS').2
+          exact hyNotN (𝒜.2 ⟨hSsub hyS', hay⟩)
         · intro hxa
           have hxS' := hTS' hx
-          have hxNotN : x ∉ N := (Finset.mem_sdiff.1 hxS').2
-          exact hxNotN (Finset.mem_filter.2 ⟨hSsub hxS', hR_symm hxa⟩)
+          have hxNotN : x ∉ N := (𝒲.1 hxS').2
+          exact hxNotN (𝒜.2 ⟨hSsub hxS', hR_symm hxa⟩)
         · exact hTpair x hx y hy hxy
 
 def nondegenerateCenters (q r : ℕ) (S : Finset ℕ) : Finset ℕ :=
@@ -323,10 +333,10 @@ lemma card_degenerateCenters_le_two (q r : ℕ) (S : Finset ℕ) :
   have hsub : S \ nondegenerateCenters q r S ⊆
       (S.filter (fun y ↦ 2 * y = q)) ∪ (S.filter (fun y ↦ 2 * y = r)) := by
     intro y hy
-    have hyS := (Finset.mem_sdiff.1 hy).1
-    have hynot := (Finset.mem_sdiff.1 hy).2
-    simp only [nondegenerateCenters, Finset.mem_filter, hyS, true_and] at hynot
-    simp only [Finset.mem_union, Finset.mem_filter, hyS, true_and]
+    have hyS := (𝒲.1 hy).1
+    have hynot := (𝒲.1 hy).2
+    simp only [nondegenerateCenters, 𝒜, hyS, true_and] at hynot
+    simp only [𝒡, 𝒜, hyS, true_and]
     by_cases hq : 2 * y = q
     · exact Or.inl hq
     · right
@@ -334,23 +344,22 @@ lemma card_degenerateCenters_le_two (q r : ℕ) (S : Finset ℕ) :
       exact hynot ⟨hq, hr⟩
   calc
     (S \ nondegenerateCenters q r S).card ≤
-        ((S.filter (fun y ↦ 2 * y = q)) ∪ (S.filter (fun y ↦ 2 * y = r))).card :=
-      Finset.card_le_card hsub
+        ((S.filter (fun y ↦ 2 * y = q)) ∪ (S.filter (fun y ↦ 2 * y = r))).card := 𝒢 hsub
     _ ≤ (S.filter (fun y ↦ 2 * y = q)).card +
-        (S.filter (fun y ↦ 2 * y = r)).card := Finset.card_union_le _ _
+        (S.filter (fun y ↦ 2 * y = r)).card := 𝒪 _ _
     _ ≤ 1 + 1 := by
-      gcongr <;> rw [Finset.card_le_one] <;> intro a ha b hb <;>
-        simp only [Finset.mem_filter] at ha hb <;> omega
+      gcongr <;> rw [𝓘] <;> intro a ha b hb <;>
+        simp only [𝒜] at ha hb <;> omega
     _ = 2 := by norm_num
 
 lemma tripleSet_card_eq_three {q r y : ℕ} (hqr : q ≠ r)
     (hyq : y ≤ q) (hyr : y ≤ r) (hdeg : 2 * y ≠ q ∧ 2 * y ≠ r) :
     (tripleSet q r y).card = 3 := by
   classical
-  have hinj : Set.InjOn (tripleEndpoint q r y) (Finset.univ : Finset (Fin 3)) := by
+  have hinj : 𝓨 (tripleEndpoint q r y) (𝒤 : Finset (Fin 3)) := by
     intro i hi j hj hij
     fin_cases i <;> fin_cases j <;> simp [tripleEndpoint] at hij ⊢ <;> omega
-  rw [tripleSet, Finset.card_image_iff.mpr hinj]
+  rw [tripleSet, 𝓒.mpr hinj]
   decide
 
 lemma exists_twenty_disjoint_triples {q r : ℕ} (hqr : q ≠ r)
@@ -361,13 +370,13 @@ lemma exists_twenty_disjoint_triples {q r : ℕ} (hqr : q ≠ r)
       ∀ y ∈ T, ∀ z ∈ T, y ≠ z → Disjoint (tripleSet q r y) (tripleSet q r z) := by
   classical
   let S' := nondegenerateCenters q r S
-  have hS'sub : S' ⊆ S := Finset.filter_subset _ _
+  have hS'sub : S' ⊆ S := 𝓬 _ _
   have hS'card : 180 ≤ S'.card := by
     have hdiff := card_degenerateCenters_le_two q r S
     change (S \ S').card ≤ 2 at hdiff
-    have hsubcard : S'.card ≤ S.card := Finset.card_le_card hS'sub
+    have hsubcard : S'.card ≤ S.card := 𝒢 hS'sub
     have hcardeq : (S \ S').card = S.card - S'.card := by
-      rw [Finset.card_sdiff, Finset.inter_eq_left.2 hS'sub]
+      rw [𝓹, 𝓫.2 hS'sub]
     omega
   have hrefl : ∀ y ∈ S', tripleOverlap q r y y :=
     fun y hy ↦ tripleOverlap_refl q r y
@@ -381,7 +390,7 @@ lemma exists_twenty_disjoint_triples {q r : ℕ} (hqr : q ≠ r)
       (by norm_num at hS'card ⊢; omega)
   refine ⟨T, fun y hy ↦ hS'sub (hTS' hy), hTcard, ?_, ?_⟩
   · intro y hy
-    have hyS' := Finset.mem_filter.1 (hTS' hy)
+    have hyS' := 𝒜.1 (hTS' hy)
     exact tripleSet_card_eq_three hqr (hvalid y (hS'sub (hTS' hy))).1
       (hvalid y (hS'sub (hTS' hy))).2 hyS'.2
   · intro y hy z hz hyz
@@ -394,18 +403,18 @@ lemma exists_twenty_disjoint_triples {q r : ℕ} (hqr : q ≠ r)
 
 /-- The ordered representation function used by the formal-conjectures specification. -/
 noncomputable def ncard_add_repr (A : Set ℕ) (o : ℕ) (n : ℕ) : ℕ :=
-  { a : Fin o → ℕ | Set.range a ⊆ A ∧ ∑ i, a i = n }.ncard
+  { a : Fin o → ℕ | 𝓗 a ⊆ A ∧ ∑ i, a i = n }.ncard
 
 /-- Unordered order-two representations, in the convention of Larsen--Larsen. -/
 noncomputable def unordRepr (A : Set ℕ) (n : ℕ) : Finset (ℕ × ℕ) := by
   classical
-  exact ((Finset.range (n + 1)).product (Finset.range (n + 1))).filter
+  exact ((𝒴 (n + 1)).product (𝒴 (n + 1))).filter
     (fun p ↦ p.1 ≤ p.2 ∧ p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 + p.2 = n)
 
 lemma mem_unordRepr {A : Set ℕ} {n : ℕ} {p : ℕ × ℕ} :
     p ∈ unordRepr A n ↔ p.1 ≤ p.2 ∧ p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 + p.2 = n := by
   classical
-  rw [unordRepr, Finset.mem_filter]
+  rw [unordRepr, 𝒜]
   constructor
   · exact fun h ↦ h.2
   · intro h
@@ -415,15 +424,15 @@ lemma mem_unordRepr {A : Set ℕ} {n : ℕ} {p : ℕ × ℕ} :
     have hp2 : p.2 ≤ n := by
       rw [← h.2.2.2]
       exact Nat.le_add_left _ _
-    exact ⟨Finset.mem_product.2 ⟨Finset.mem_range.2 (Nat.lt_succ_of_le hp1),
-      Finset.mem_range.2 (Nat.lt_succ_of_le hp2)⟩, h⟩
+    exact ⟨𝓊.2 ⟨𝓎.2 (𝔂 hp1),
+      𝓎.2 (𝔂 hp2)⟩, h⟩
 
 private lemma add_repr_finite (A : Set ℕ) (o n : ℕ) :
-    { a : Fin o → ℕ | Set.range a ⊆ A ∧ ∑ i, a i = n }.Finite := by
+    { a : Fin o → ℕ | 𝓗 a ⊆ A ∧ ∑ i, a i = n }.Finite := by
   apply (Set.Finite.pi' fun _ : Fin o ↦ Set.finite_le_nat n).subset
   intro a ha i
   calc
-    a i ≤ ∑ j, a j := Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
+    a i ≤ ∑ j, a j := 𝔟 (fun _ _ ↦ Nat.zero_le _) (𝒯 i)
     _ = n := ha.2
 
 private def pairFun (p : ℕ × ℕ) : Fin 2 → ℕ :=
@@ -435,7 +444,7 @@ lemma unordRepr_card_le_ncard_add_repr (A : Set ℕ) (n : ℕ) :
   rw [ncard_add_repr, ← Set.ncard_coe_finset]
   apply Set.ncard_le_ncard_of_injOn pairFun (ht := add_repr_finite A 2 n)
   · intro p hp
-    rw [Finset.mem_coe] at hp
+    rw [𝓜] at hp
     have h := mem_unordRepr.1 hp
     refine ⟨?_, ?_⟩
     · rintro x ⟨i, rfl⟩
@@ -452,7 +461,7 @@ lemma unordRepr_card_le_ncard_add_repr (A : Set ℕ) (n : ℕ) :
 
 def presentPairToUnord (m i : ℕ) : ℕ × ℕ := (i, m - i)
 
-lemma presentPairToUnord_injective (m : ℕ) : Function.Injective (presentPairToUnord m) := by
+lemma presentPairToUnord_injective (m : ℕ) : 𝒥 (presentPairToUnord m) := by
   intro i j h
   exact congrArg Prod.fst h
 
@@ -468,7 +477,7 @@ survives deletion of that summand. -/
 lemma two_unordRepr_survives_erase {A : Set ℕ} {n d : ℕ}
     (hcard : 2 ≤ (unordRepr A n).card) : n ∈ 2 • (A \ {d}) := by
   have hone : 1 < (unordRepr A n).card := lt_of_lt_of_le (by decide) hcard
-  obtain ⟨p, hp, q, hq, hpq⟩ := Finset.one_lt_card.1 hone
+  obtain ⟨p, hp, q, hq, hpq⟩ := 𝔤.1 hone
   have choose_rep : ∃ r ∈ unordRepr A n, r.1 ≠ d ∧ r.2 ≠ d := by
     by_cases hpavoid : p.1 ≠ d ∧ p.2 ≠ d
     · exact ⟨p, hp, hpavoid⟩
@@ -489,23 +498,23 @@ lemma two_unordRepr_survives_erase {A : Set ℕ} {n d : ℕ}
 
 lemma ncard_add_repr_pos_iff (A : Set ℕ) (o n : ℕ) :
     0 < ncard_add_repr A o n ↔
-      ∃ a : Fin o → ℕ, Set.range a ⊆ A ∧ ∑ i, a i = n := by
+      ∃ a : Fin o → ℕ, 𝓗 a ⊆ A ∧ ∑ i, a i = n := by
   rw [ncard_add_repr, Set.ncard_pos (add_repr_finite A o n)]
   rfl
 
 lemma mem_nsmul_iff_add_repr (A : Set ℕ) (o n : ℕ) :
-    n ∈ o • A ↔ ∃ a : Fin o → ℕ, Set.range a ⊆ A ∧ ∑ i, a i = n := by
+    n ∈ o • A ↔ ∃ a : Fin o → ℕ, 𝓗 a ⊆ A ∧ ∑ i, a i = n := by
   rw [Set.mem_nsmul]
   constructor
   · rintro ⟨a, ha⟩
     refine ⟨fun i ↦ a i, ?_, ?_⟩
     · rintro x ⟨i, rfl⟩
       exact (a i).property
-    · simpa only [List.sum_ofFn] using ha
+    · simpa only [𝔅] using ha
   · rintro ⟨a, haA, ha⟩
     let b : Fin o → A := fun i ↦ ⟨a i, haA ⟨i, rfl⟩⟩
     refine ⟨b, ?_⟩
-    simpa only [List.sum_ofFn, b] using ha
+    simpa only [𝔅, b] using ha
 
 lemma isAsymptoticAddBasisOfOrder_iff_repr_pos (A : Set ℕ) (o : ℕ) :
     A.IsAsymptoticAddBasisOfOrder o ↔
@@ -526,7 +535,7 @@ structure RobustCounterexample where
   epsilon_pos : 0 < epsilon
   basis : A.IsAsymptoticAddBasisOfOrder 2
   logarithmic_representations :
-    ∀ᶠ n : ℕ in atTop, epsilon * Real.log n < ncard_add_repr A 2 n
+    ∀ᶠ n : ℕ in atTop, epsilon * 𝒱 n < ncard_add_repr A 2 n
   every_subbasis_erasable :
     ∀ B ⊆ A, B.IsAsymptoticAddBasisOfOrder 2 →
       ∀ b ∈ B, (B \ {b}).IsAsymptoticAddBasisOfOrder 2
@@ -544,7 +553,7 @@ structure ConstructionCertificate where
   epsilon_pos : 0 < epsilon
   basis : A.IsAsymptoticAddBasisOfOrder 2
   logarithmic_representations :
-    ∀ᶠ n : ℕ in atTop, epsilon * Real.log n < ncard_add_repr A 2 n
+    ∀ᶠ n : ℕ in atTop, epsilon * 𝒱 n < ncard_add_repr A 2 n
   cover : ∀ᶠ n : ℕ in atTop, n ∈ B ∨ n ∈ C
   canary_survives :
     ∀ D ⊆ A, D.IsAsymptoticAddBasisOfOrder 2 → ∀ d ∈ D,
@@ -564,7 +573,7 @@ structure TrapCertificate where
   epsilon_pos : 0 < epsilon
   basis : A.IsAsymptoticAddBasisOfOrder 2
   logarithmic_representations :
-    ∀ᶠ n : ℕ in atTop, epsilon * Real.log n < ncard_add_repr A 2 n
+    ∀ᶠ n : ℕ in atTop, epsilon * 𝒱 n < ncard_add_repr A 2 n
   cover : ∀ᶠ n : ℕ in atTop, n ∈ B ∨ n ∈ C
   trap :
     ∀ D ⊆ A, ∀ c ∈ C, (unordRepr D c).card ≤ 1 →
@@ -576,9 +585,9 @@ lemma TrapCertificate.canary_survives (c : TrapCertificate)
     (D : Set ℕ) (hDA : D ⊆ c.A) (hD : D.IsAsymptoticAddBasisOfOrder 2)
     (d : ℕ) (_hdD : d ∈ D) :
     ∀ᶠ n : ℕ in atTop, n ∈ c.C → n ∈ 2 • (D \ {d}) := by
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp
+  obtain ⟨N, hN⟩ := 𝒽.mp
     (Set.isAsymptoticAddBasisOfOrder_iff_atTop.1 hD)
-  filter_upwards [Filter.eventually_ge_atTop N] with n hn
+  filter_upwards [𝒦 N] with n hn
   intro hnC
   have htwo : 2 ≤ (unordRepr D n).card := by
     by_contra hnot
@@ -615,7 +624,7 @@ structure StagedTrapCertificate where
   epsilon_pos : 0 < epsilon
   basis : A.IsAsymptoticAddBasisOfOrder 2
   logarithmic_representations :
-    ∀ᶠ n : ℕ in atTop, epsilon * Real.log n < ncard_add_repr A 2 n
+    ∀ᶠ n : ℕ in atTop, epsilon * 𝒱 n < ncard_add_repr A 2 n
   cover : ∀ᶠ n : ℕ in atTop, n ∈ stagedSet Bn ∨ n ∈ stagedSet Cn
   canary_trap :
     ∀ D ⊆ A, ∀ n c, c ∈ Cn n → (unordRepr D c).card ≤ 1 →
@@ -627,13 +636,13 @@ lemma StagedTrapCertificate.target_summands_finite (c : StagedTrapCertificate)
     (d : ℕ) (hdA : d ∈ c.A) :
     {b : ℕ | b ∈ stagedSet c.Bn ∧ ∃ a ∈ c.A, d + a = b}.Finite := by
   obtain ⟨N, hN⟩ := c.target_summands_escape d hdA
-  apply (Finset.finite_toSet ((Finset.range N).biUnion c.Bn)).subset
+  apply (𝔨 ((𝒴 N).biUnion c.Bn)).subset
   intro b hb
   obtain ⟨n, hbn⟩ := hb.1
   have hn : n < N := by
     by_contra hn
-    exact hN n (Nat.le_of_not_gt hn) b hbn hb.2
-  exact Finset.mem_biUnion.2 ⟨n, Finset.mem_range.2 hn, hbn⟩
+    exact hN n (𝓑 hn) b hbn hb.2
+  exact 𝒬.2 ⟨n, 𝓎.2 hn, hbn⟩
 
 def StagedTrapCertificate.toTrapCertificate (c : StagedTrapCertificate) : TrapCertificate where
   A := c.A
@@ -705,7 +714,7 @@ lemma RobustCounterexample.no_minimal_subbasis (c : RobustCounterexample) :
 
 lemma parts_ii_of_robustCounterexample (c : RobustCounterexample) :
     ¬ ∀ᵉ (A : Set ℕ) (ε > 0), A.IsAsymptoticAddBasisOfOrder 2 →
-      (∀ᶠ (n : ℕ) in atTop, ε * Real.log n < ncard_add_repr A 2 n) → ∃ B ⊆ A,
+      (∀ᶠ (n : ℕ) in atTop, ε * 𝒱 n < ncard_add_repr A 2 n) → ∃ B ⊆ A,
       B.IsAsymptoticAddBasisOfOrder 2 ∧
         ∀ b ∈ B, ¬(B \ {b}).IsAsymptoticAddBasisOfOrder 2 := by
   intro h
@@ -717,7 +726,7 @@ ratio `256` makes the probability `8⁻ⁿ` equal to the power law `x⁻³˸⁸`
 up to a fixed factor on each block. -/
 def Z (k : ℕ) : ℕ := 256 ^ k
 
-def zBlock (k : ℕ) : Finset ℕ := Finset.Ico (Z k) (Z (k + 1))
+def zBlock (k : ℕ) : Finset ℕ := 𝓲 (Z k) (Z (k + 1))
 
 lemma Z_pos (k : ℕ) : 0 < Z k := pow_pos (by decide) _
 
@@ -726,7 +735,7 @@ lemma Z_succ (k : ℕ) : Z (k + 1) = 256 * Z k := by
 
 lemma Z_mono : Monotone Z := by
   intro a b hab
-  exact Nat.pow_le_pow_right (by norm_num) hab
+  exact 𝒞 (by norm_num) hab
 
 lemma Z_eq_two_pow (k : ℕ) : Z k = 2 ^ (8 * k) := by
   rw [Z, show 256 = 2 ^ 8 by norm_num, ← pow_mul]
@@ -759,8 +768,7 @@ lemma denseProbReal_le_one (n : ℕ) : denseProbReal n ≤ 1 := by
 noncomputable def denseProb (n : ℕ) : {x : ℝ // x ∈ Set.Icc 0 1} :=
   ⟨denseProbReal n, denseProbReal_nonneg n, denseProbReal_le_one n⟩
 
-noncomputable def denseCoordinateMeasure (n : ℕ) : Measure Bool :=
-  ProbabilityTheory.bernoulliMeasure true false (denseProb n)
+noncomputable def denseCoordinateMeasure (n : ℕ) : Measure Bool := 𝒸 true false (denseProb n)
 
 noncomputable instance (n : ℕ) : IsProbabilityMeasure (denseCoordinateMeasure n) := by
   unfold denseCoordinateMeasure
@@ -805,7 +813,7 @@ lemma denseProbReal_of_mem_zBlock {k n : ℕ} (hn : n ∈ zBlock k) :
   have hn0 : n ≠ 0 := by
     intro hzero
     subst n
-    exact (Nat.not_le_of_gt (Z_pos k)) (mem_zBlock.1 hn).1
+    exact (𝓐 (Z_pos k)) (mem_zBlock.1 hn).1
   simp [denseProbReal, hn0, nat_log_256_eq_of_mem_zBlock hn]
 
 lemma denseProbReal_lower_of_lt_Z_succ {k n : ℕ} (hn0 : n ≠ 0)
@@ -829,9 +837,9 @@ lemma denseProbReal_upper_of_Z_le {k n : ℕ} (hk : Z k ≤ n) :
   have hn0 : n ≠ 0 := by
     intro hzero
     subst n
-    exact (Nat.not_le_of_gt (Z_pos k)) hk
+    exact (𝓐 (Z_pos k)) hk
   rw [denseProbReal, if_neg hn0]
-  have hlog : k ≤ Nat.log 256 n := (Nat.le_log_iff_pow_le (by norm_num) hn0).2 hk
+  have hlog : k ≤ Nat.log 256 n := (𝓖 (by norm_num) hn0).2 hk
   exact pow_le_pow_of_le_one (by norm_num) (by norm_num) hlog
 
 def densePairPresent (lo m : ℕ) (i : strictReprIndices lo m)
@@ -883,7 +891,7 @@ lemma densePairPresent_true_probability (lo m : ℕ) (i : strictReprIndices lo m
   have hind := denseBit_iIndep.indepFun (strictRepr_left_ne_right lo m i)
   have h := hind.measure_inter_preimage_eq_mul {true} {true}
     (MeasurableSet.singleton true) (MeasurableSet.singleton true)
-  have hr := congrArg ENNReal.toReal h
+  have hr := congrArg 𝓿 h
   rw [ENNReal.toReal_mul] at hr
   change denseMeasure.real
       (denseBit i ⁻¹' {true} ∩ denseBit (m - i) ⁻¹' {true}) =
@@ -905,8 +913,7 @@ lemma densePairPresent_true_probability (lo m : ℕ) (i : strictReprIndices lo m
   exact hr
 
 lemma densePairPresent_map (lo m : ℕ) (i : strictReprIndices lo m) :
-    denseMeasure.map (densePairPresent lo m i) =
-      ProbabilityTheory.bernoulliMeasure true false (densePairProbability lo m i) := by
+    denseMeasure.map (densePairPresent lo m i) = 𝒸 true false (densePairProbability lo m i) := by
   let : IsProbabilityMeasure (denseMeasure.map (densePairPresent lo m i)) :=
     Measure.isProbabilityMeasure_map (densePairPresent_measurable lo m i).aemeasurable
   apply Measure.ext_of_measureReal_singleton
@@ -932,29 +939,28 @@ lemma densePairPresent_map (lo m : ℕ) (i : strictReprIndices lo m) :
 lemma densePairIndicator_mgf (lo m : ℕ) (i : strictReprIndices lo m) (t : ℝ) :
     mgf (boolIndicator (densePairPresent lo m i)) denseMeasure t =
       (1 - densePairProbability lo m i : ℝ) +
-        (densePairProbability lo m i : ℝ) * Real.exp t := by
+        (densePairProbability lo m i : ℝ) * 𝒝 t := by
   unfold boolIndicator
   change mgf ((fun b : Bool ↦ if b then (1 : ℝ) else 0) ∘ densePairPresent lo m i)
     denseMeasure t = _
   rw [← mgf_map (Y := densePairPresent lo m i)
     (densePairPresent_measurable lo m i).aemeasurable (by fun_prop)]
-  rw [densePairPresent_map, mgf, ProbabilityTheory.integral_bernoulliMeasure]
+  rw [densePairPresent_map, mgf, 𝓇]
   simp [mul_comm, add_comm]
 
 lemma densePairIndicator_iIndep (lo m : ℕ) :
     iIndepFun (fun i ↦ boolIndicator (densePairPresent lo m i)) denseMeasure := by
-  exact (densePairPresent_iIndep lo m).comp (mγ := fun _ ↦ Real.measurableSpace)
+  exact (densePairPresent_iIndep lo m).comp (mγ := fun _ ↦ 𝓴)
     (fun _ b ↦ if b then (1 : ℝ) else 0) (fun _ ↦ by fun_prop)
 
 lemma densePairSum_measurable (lo m : ℕ) : Measurable (densePairSum lo m) := by
   unfold densePairSum
-  apply Finset.measurable_sum Finset.univ
+  apply 𝓥 𝒤
   intro i hi
   exact boolIndicator_measurable (densePairPresent_measurable lo m i)
 
 lemma densePairSum_mgf_le (lo m : ℕ) (t : ℝ) :
-    mgf (densePairSum lo m) denseMeasure t ≤
-      Real.exp ((Real.exp t - 1) * densePairMean lo m) := by
+    mgf (densePairSum lo m) denseMeasure t ≤ 𝒝 ((𝒝 t - 1) * densePairMean lo m) := by
   unfold densePairSum
   calc
     mgf (fun ω ↦ ∑ i : strictReprIndices lo m,
@@ -968,16 +974,15 @@ lemma densePairSum_mgf_le (lo m : ℕ) (t : ℝ) :
         mgf (boolIndicator (densePairPresent lo m i)) denseMeasure t := by
       simpa using (densePairIndicator_iIndep lo m).mgf_sum
         (fun i ↦ boolIndicator_measurable (densePairPresent_measurable lo m i))
-        Finset.univ (t := t)
+        𝒤 (t := t)
     _ = ∏ i : strictReprIndices lo m,
         ((1 - densePairProbability lo m i : ℝ) +
-          (densePairProbability lo m i : ℝ) * Real.exp t) := by
-      apply Finset.prod_congr rfl
+          (densePairProbability lo m i : ℝ) * 𝒝 t) := by
+      apply 𝓙 rfl
       intro i hi
       exact densePairIndicator_mgf lo m i t
-    _ ≤ ∏ i : strictReprIndices lo m,
-        Real.exp ((densePairProbability lo m i : ℝ) * (Real.exp t - 1)) := by
-      apply Finset.prod_le_prod
+    _ ≤ ∏ i : strictReprIndices lo m, 𝒝 ((densePairProbability lo m i : ℝ) * (𝒝 t - 1)) := by
+      apply 𝓯
       · intro i hi
         have hp0 := (densePairProbability lo m i).property.1
         have hp1 := (densePairProbability lo m i).property.2
@@ -985,92 +990,86 @@ lemma densePairSum_mgf_le (lo m : ℕ) (t : ℝ) :
       · intro i hi
         calc
           (1 - densePairProbability lo m i : ℝ) +
-              (densePairProbability lo m i : ℝ) * Real.exp t =
-            1 + (densePairProbability lo m i : ℝ) * (Real.exp t - 1) := by ring
-          _ ≤ _ := by simpa [add_comm] using
-            Real.add_one_le_exp ((densePairProbability lo m i : ℝ) * (Real.exp t - 1))
-    _ = Real.exp (∑ i : strictReprIndices lo m,
-        (densePairProbability lo m i : ℝ) * (Real.exp t - 1)) := by
-      rw [← Real.exp_sum]
-    _ = Real.exp ((Real.exp t - 1) * densePairMean lo m) := by
+              (densePairProbability lo m i : ℝ) * 𝒝 t =
+            1 + (densePairProbability lo m i : ℝ) * (𝒝 t - 1) := by ring
+          _ ≤ _ := by simpa [add_comm] using 𝓶 ((densePairProbability lo m i : ℝ) * (𝒝 t - 1))
+    _ = 𝒝 (∑ i : strictReprIndices lo m,
+        (densePairProbability lo m i : ℝ) * (𝒝 t - 1)) := by
+      rw [← 𝔈]
+    _ = 𝒝 ((𝒝 t - 1) * densePairMean lo m) := by
       congr 1
       unfold densePairMean
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝓛]
+      apply 𝓍 rfl
       intro i hi
       ring
 
 lemma densePairMean_nonneg (lo m : ℕ) : 0 ≤ densePairMean lo m := by
   unfold densePairMean
-  exact Finset.sum_nonneg fun i hi ↦ (densePairProbability lo m i).property.1
+  exact 𝓁 fun i hi ↦ (densePairProbability lo m i).property.1
 
 lemma densePairSum_nonneg (lo m : ℕ) (ω : DenseSample) : 0 ≤ densePairSum lo m ω := by
   unfold densePairSum
-  apply Finset.sum_nonneg
+  apply 𝓁
   intro i hi
   cases h : densePairPresent lo m i ω <;> simp [boolIndicator, h]
 
 lemma densePairSum_le_card (lo m : ℕ) (ω : DenseSample) :
-    densePairSum lo m ω ≤ Fintype.card (strictReprIndices lo m) := by
+    densePairSum lo m ω ≤ 𝒣 (strictReprIndices lo m) := by
   unfold densePairSum
   calc
     (∑ i : strictReprIndices lo m, boolIndicator (densePairPresent lo m i) ω) ≤
         ∑ _i : strictReprIndices lo m, (1 : ℝ) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro i hi
       cases h : densePairPresent lo m i ω <;> simp [boolIndicator, h]
     _ = _ := by simp
 
 lemma densePairSum_exp_integrable (lo m : ℕ) (t : ℝ) :
-    Integrable (fun ω ↦ Real.exp (t * densePairSum lo m ω)) denseMeasure := by
+    Integrable (fun ω ↦ 𝒝 (t * densePairSum lo m ω)) denseMeasure := by
   apply Integrable.of_bound ((densePairSum_measurable lo m).const_mul t).exp.aestronglyMeasurable
-    (Real.exp (|t| * Fintype.card (strictReprIndices lo m)))
+    (𝒝 (|t| * 𝒣 (strictReprIndices lo m)))
   filter_upwards [] with ω
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-  apply Real.exp_le_exp.mpr
+  rw [𝓆, abs_of_pos (𝔉 _)]
+  apply 𝒼.mpr
   have h0 := densePairSum_nonneg lo m ω
   have hc := densePairSum_le_card lo m ω
   have ht : t ≤ |t| := le_abs_self t
   nlinarith [abs_nonneg t]
 
 lemma densePairSum_lower_tail (lo m : ℕ) (a t : ℝ) (ht : t ≤ 0) :
-    denseMeasure.real {ω | densePairSum lo m ω ≤ a} ≤
-      Real.exp (-t * a + (Real.exp t - 1) * densePairMean lo m) := by
+    denseMeasure.real {ω | densePairSum lo m ω ≤ a} ≤ 𝒝 (-t * a + (𝒝 t - 1) * densePairMean lo m) := by
   calc
-    denseMeasure.real {ω | densePairSum lo m ω ≤ a} ≤
-        Real.exp (-t * a) * mgf (densePairSum lo m) denseMeasure t :=
+    denseMeasure.real {ω | densePairSum lo m ω ≤ a} ≤ 𝒝 (-t * a) * mgf (densePairSum lo m) denseMeasure t :=
       measure_le_le_exp_mul_mgf a ht (densePairSum_exp_integrable lo m t)
-    _ ≤ Real.exp (-t * a) *
-        Real.exp ((Real.exp t - 1) * densePairMean lo m) :=
-      mul_le_mul_of_nonneg_left (densePairSum_mgf_le lo m t) (Real.exp_nonneg _)
-    _ = _ := by rw [Real.exp_add]
+    _ ≤ 𝒝 (-t * a) * 𝒝 ((𝒝 t - 1) * densePairMean lo m) :=
+      mul_le_mul_of_nonneg_left (densePairSum_mgf_le lo m t) (𝔄 _)
+    _ = _ := by rw [𝓩]
 
 lemma densePairSum_half_mean_tail (lo m : ℕ) :
-    denseMeasure.real {ω | densePairSum lo m ω ≤ densePairMean lo m / 2} ≤
-      Real.exp (-(densePairMean lo m) / 10) := by
-  have hexp : Real.exp (-1) ≤ (2 / 5 : ℝ) :=
+    denseMeasure.real {ω | densePairSum lo m ω ≤ densePairMean lo m / 2} ≤ 𝒝 (-(densePairMean lo m) / 10) := by
+  have hexp : 𝒝 (-1) ≤ (2 / 5 : ℝ) :=
     Real.exp_neg_one_lt_d9.le.trans (by norm_num)
   calc
-    denseMeasure.real {ω | densePairSum lo m ω ≤ densePairMean lo m / 2} ≤
-      Real.exp (-(-1 : ℝ) * (densePairMean lo m / 2) +
-        (Real.exp (-1) - 1) * densePairMean lo m) :=
+    denseMeasure.real {ω | densePairSum lo m ω ≤ densePairMean lo m / 2} ≤ 𝒝 (-(-1 : ℝ) * (densePairMean lo m / 2) +
+        (𝒝 (-1) - 1) * densePairMean lo m) :=
       densePairSum_lower_tail lo m _ (-1) (by norm_num)
-    _ ≤ Real.exp (-(densePairMean lo m) / 10) := by
-      apply Real.exp_le_exp.mpr
+    _ ≤ 𝒝 (-(densePairMean lo m) / 10) := by
+      apply 𝒼.mpr
       have hm := densePairMean_nonneg lo m
       nlinarith
 
 lemma densePairProbability_lower_on_zBlock {k m : ℕ} (hm : m ∈ zBlock k)
     (i : strictReprIndices (m / 3) m) :
     (1 / 64 : ℝ) ^ k ≤ (densePairProbability (m / 3) m i : ℝ) := by
-  have hi := Finset.mem_filter.1 i.property
-  have hilo : m / 3 ≤ (i : ℕ) := (Finset.mem_Icc.1 hi.1).1
+  have hi := 𝒜.1 i.property
+  have hilo : m / 3 ≤ (i : ℕ) := (𝒧.1 hi.1).1
   have histrict : 2 * (i : ℕ) < m := hi.2
   have him : (i : ℕ) < Z (k + 1) :=
-    (Finset.mem_Icc.1 hi.1).2.trans_lt (mem_zBlock.1 hm).2
+    (𝒧.1 hi.1).2.trans_lt (mem_zBlock.1 hm).2
   have hjpos : m - (i : ℕ) ≠ 0 := by omega
   have hjm : m - (i : ℕ) < Z (k + 1) :=
-    (Nat.sub_le m i).trans_lt (mem_zBlock.1 hm).2
+    (𝒾 m i).trans_lt (mem_zBlock.1 hm).2
   have hpi := denseProbReal_lower_of_lt_Z_succ' him
   have hpj := denseProbReal_lower_of_lt_Z_succ hjpos hjm
   change (1 / 64 : ℝ) ^ k ≤ denseProbReal i * denseProbReal (m - i)
@@ -1085,27 +1084,26 @@ lemma densePairMean_lower_on_zBlock {k m : ℕ} (hm : m ∈ zBlock k)
     (4 : ℝ) ^ k / 20 ≤ densePairMean (m / 3) m := by
   have hcardNat := ten_card_strictReprIndices_ge m
   have hfloor : m ≤ 20 * (m / 10) := by omega
-  have hcard : (m : ℝ) / 20 ≤
-      Fintype.card (strictReprIndices (m / 3) m) := by
+  have hcard : (m : ℝ) / 20 ≤ 𝒣 (strictReprIndices (m / 3) m) := by
     have hfloorR : (m : ℝ) ≤ 20 * (m / 10 : ℕ) := by exact_mod_cast hfloor
     have hc : (m / 10 : ℕ) ≤
-        (Fintype.card (strictReprIndices (m / 3) m) : ℝ) := by exact_mod_cast hcardNat
+        (𝒣 (strictReprIndices (m / 3) m) : ℝ) := by exact_mod_cast hcardNat
     nlinarith
   have hmZ : (Z k : ℝ) ≤ m := by exact_mod_cast (mem_zBlock.1 hm).1
   have hp0 : 0 ≤ (1 / 64 : ℝ) ^ k := by positivity
   calc
     (4 : ℝ) ^ k / 20 = (Z k : ℝ) / 20 * (1 / 64 : ℝ) ^ k := by
-      rw [Z, Nat.cast_pow, Nat.cast_ofNat]
+      rw [Z, 𝓋, 𝓃]
       rw [div_mul_eq_mul_div, ← mul_pow]
       norm_num
     _ ≤ (m : ℝ) / 20 * (1 / 64 : ℝ) ^ k :=
       mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hmZ (by norm_num)) hp0
-    _ ≤ (Fintype.card (strictReprIndices (m / 3) m) : ℝ) *
+    _ ≤ (𝒣 (strictReprIndices (m / 3) m) : ℝ) *
         (1 / 64 : ℝ) ^ k := mul_le_mul_of_nonneg_right hcard hp0
     _ = ∑ _i : strictReprIndices (m / 3) m, (1 / 64 : ℝ) ^ k := by simp
     _ ≤ ∑ i : strictReprIndices (m / 3) m,
         (densePairProbability (m / 3) m i : ℝ) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro i hi
       exact densePairProbability_lower_on_zBlock hm i
     _ = densePairMean (m / 3) m := rfl
@@ -1115,8 +1113,7 @@ def denseReprBad (k m : ℕ) : Set DenseSample :=
 
 lemma denseReprBad_measureReal_le {k m : ℕ} (hm : m ∈ zBlock k)
     (hm20 : 20 ≤ m) :
-    denseMeasure.real (denseReprBad k m) ≤
-      Real.exp (-((4 : ℝ) ^ k) / 200) := by
+    denseMeasure.real (denseReprBad k m) ≤ 𝒝 (-((4 : ℝ) ^ k) / 200) := by
   have hmean := densePairMean_lower_on_zBlock hm hm20
   calc
     denseMeasure.real (denseReprBad k m) ≤
@@ -1127,10 +1124,10 @@ lemma denseReprBad_measureReal_le {k m : ℕ} (hm : m ∈ zBlock k)
       change densePairSum (m / 3) m ω ≤ (4 : ℝ) ^ k / 40 at hω
       change densePairSum (m / 3) m ω ≤ densePairMean (m / 3) m / 2
       nlinarith
-    _ ≤ Real.exp (-(densePairMean (m / 3) m) / 10) :=
+    _ ≤ 𝒝 (-(densePairMean (m / 3) m) / 10) :=
       densePairSum_half_mean_tail (m / 3) m
-    _ ≤ Real.exp (-((4 : ℝ) ^ k) / 200) := by
-      apply Real.exp_le_exp.mpr
+    _ ≤ 𝒝 (-((4 : ℝ) ^ k) / 200) := by
+      apply 𝒼.mpr
       nlinarith
 
 def denseReprStageBad (k : ℕ) : Set DenseSample :=
@@ -1142,28 +1139,28 @@ lemma denseReprStageBad_measureReal_le_sum (k : ℕ) :
   exact measureReal_biUnion_finset_le (zBlock k) (denseReprBad k)
 
 lemma zBlock_card_le_Z_succ (k : ℕ) : (zBlock k).card ≤ Z (k + 1) := by
-  rw [zBlock, Nat.card_Ico]
+  rw [zBlock, 𝔋]
   omega
 
 lemma denseReprStageBad_measureReal_le {k : ℕ} (hk : 1 ≤ k) :
     denseMeasure.real (denseReprStageBad k) ≤
-      (Z (k + 1) : ℝ) * Real.exp (-((4 : ℝ) ^ k) / 200) := by
+      (Z (k + 1) : ℝ) * 𝒝 (-((4 : ℝ) ^ k) / 200) := by
   have hZ20 : 20 ≤ Z k := by
     calc
       20 ≤ Z 1 := by norm_num [Z]
       _ ≤ Z k := by
-        exact Nat.pow_le_pow_right (by norm_num) hk
+        exact 𝒞 (by norm_num) hk
   calc
     denseMeasure.real (denseReprStageBad k) ≤
         ∑ m ∈ zBlock k, denseMeasure.real (denseReprBad k m) :=
       denseReprStageBad_measureReal_le_sum k
-    _ ≤ ∑ _m ∈ zBlock k, Real.exp (-((4 : ℝ) ^ k) / 200) := by
-      apply Finset.sum_le_sum
+    _ ≤ ∑ _m ∈ zBlock k, 𝒝 (-((4 : ℝ) ^ k) / 200) := by
+      apply 𝒠
       intro m hm
       exact denseReprBad_measureReal_le hm
         (hZ20.trans (mem_zBlock.1 hm).1)
-    _ = (zBlock k).card * Real.exp (-((4 : ℝ) ^ k) / 200) := by simp
-    _ ≤ (Z (k + 1) : ℝ) * Real.exp (-((4 : ℝ) ^ k) / 200) := by
+    _ = (zBlock k).card * 𝒝 (-((4 : ℝ) ^ k) / 200) := by simp
+    _ ≤ (Z (k + 1) : ℝ) * 𝒝 (-((4 : ℝ) ^ k) / 200) := by
       apply mul_le_mul_of_nonneg_right
       · exact_mod_cast zBlock_card_le_Z_succ k
       · positivity
@@ -1175,53 +1172,53 @@ lemma two_thousand_mul_le_four_pow {k : ℕ} (hk : 8 ≤ k) :
   | succ k hk h =>
       calc
         2000 * (k + 1) ≤ 4 * (2000 * k) := by omega
-        _ ≤ 4 * 4 ^ k := Nat.mul_le_mul_left 4 h
+        _ ≤ 4 * 4 ^ k := 𝒳 4 h
         _ = 4 ^ (k + 1) := by rw [pow_succ]; ring
 
 lemma Z_cast_le_exp_eight_mul (k : ℕ) :
-    (Z k : ℝ) ≤ Real.exp (8 * k) := by
-  have hbase : (256 : ℝ) ≤ Real.exp 8 := by
+    (Z k : ℝ) ≤ 𝒝 (8 * k) := by
+  have hbase : (256 : ℝ) ≤ 𝒝 8 := by
     calc
       (256 : ℝ) = (2 : ℝ) ^ 8 := by norm_num
-      _ ≤ (Real.exp 1) ^ 8 :=
+      _ ≤ (𝒝 1) ^ 8 :=
         pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) 8
-      _ = Real.exp 8 := by
-        rw [← Real.exp_nat_mul]
+      _ = 𝒝 8 := by
+        rw [← 𝔁]
         norm_num
-  rw [Z, Nat.cast_pow, Nat.cast_ofNat]
+  rw [Z, 𝓋, 𝓃]
   calc
-    (256 : ℝ) ^ k ≤ (Real.exp 8) ^ k :=
+    (256 : ℝ) ^ k ≤ (𝒝 8) ^ k :=
       pow_le_pow_left₀ (by norm_num) hbase k
-    _ = Real.exp (8 * k) := by
-      rw [← Real.exp_nat_mul]
+    _ = 𝒝 (8 * k) := by
+      rw [← 𝔁]
       congr 1
       ring
 
 lemma denseReprStageBad_measureReal_le_exp_neg {k : ℕ} (hk : 8 ≤ k) :
-    denseMeasure.real (denseReprStageBad k) ≤ Real.exp (-(k : ℝ)) := by
+    denseMeasure.real (denseReprStageBad k) ≤ 𝒝 (-(k : ℝ)) := by
   have hpowNat := two_thousand_mul_le_four_pow hk
   have hpow : (2000 : ℝ) * k ≤ (4 : ℝ) ^ k := by exact_mod_cast hpowNat
   have hkR : (8 : ℝ) ≤ k := by exact_mod_cast hk
   calc
     denseMeasure.real (denseReprStageBad k) ≤
-        (Z (k + 1) : ℝ) * Real.exp (-((4 : ℝ) ^ k) / 200) :=
+        (Z (k + 1) : ℝ) * 𝒝 (-((4 : ℝ) ^ k) / 200) :=
       denseReprStageBad_measureReal_le (by omega)
-    _ ≤ Real.exp (8 * (k + 1)) * Real.exp (-((4 : ℝ) ^ k) / 200) := by
+    _ ≤ 𝒝 (8 * (k + 1)) * 𝒝 (-((4 : ℝ) ^ k) / 200) := by
       gcongr
       simpa only [Nat.cast_add, Nat.cast_one] using Z_cast_le_exp_eight_mul (k + 1)
-    _ = Real.exp (8 * (k + 1) - (4 : ℝ) ^ k / 200) := by
-      rw [← Real.exp_add]
+    _ = 𝒝 (8 * (k + 1) - (4 : ℝ) ^ k / 200) := by
+      rw [← 𝓩]
       congr 1
       ring
-    _ ≤ Real.exp (-(k : ℝ)) := by
-      apply Real.exp_le_exp.mpr
+    _ ≤ 𝒝 (-(k : ℝ)) := by
+      apply 𝒼.mpr
       nlinarith
 
 lemma summable_denseReprStageBad_measureReal :
     Summable (fun k : ℕ ↦ denseMeasure.real (denseReprStageBad k)) := by
-  apply Real.summable_exp_neg_nat.of_norm_bounded_eventually_nat
-  filter_upwards [Filter.eventually_ge_atTop 8] with k hk
-  rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
+  apply 𝓢.of_norm_bounded_eventually_nat
+  filter_upwards [𝒦 8] with k hk
+  rw [𝓆, abs_of_nonneg measureReal_nonneg]
   exact denseReprStageBad_measureReal_le_exp_neg hk
 
 lemma tsum_denseReprStageBad_ne_top :
@@ -1229,17 +1226,16 @@ lemma tsum_denseReprStageBad_ne_top :
   rw [show (fun k : ℕ ↦ denseMeasure (denseReprStageBad k)) =
       (fun k ↦ ((denseMeasure (denseReprStageBad k)).toNNReal : ENNReal)) by
     funext k
-    exact (ENNReal.coe_toNNReal (measure_ne_top _ _)).symm]
-  apply ENNReal.tsum_coe_ne_top_iff_summable_coe.2
-  simpa only [Measure.real, ENNReal.coe_toNNReal_eq_toReal] using
+    exact (𝓔 (measure_ne_top _ _)).symm]
+  apply 𝒷.2
+  simpa only [Measure.real, 𝓅] using
     summable_denseReprStageBad_measureReal
 
 lemma ae_eventually_dense_pair_lower :
     ∀ᵐ ω ∂denseMeasure, ∀ᶠ k : ℕ in atTop, ∀ m ∈ zBlock k,
       (4 : ℝ) ^ k / 40 < densePairSum (m / 3) m ω := by
   have hae : ∀ᵐ ω ∂denseMeasure, ∀ᶠ k : ℕ in atTop,
-      ω ∉ denseReprStageBad k :=
-    MeasureTheory.ae_eventually_notMem tsum_denseReprStageBad_ne_top
+      ω ∉ denseReprStageBad k := 𝒹 tsum_denseReprStageBad_ne_top
   filter_upwards [hae] with ω hω
   filter_upwards [hω] with k hk
   intro m hm
@@ -1247,7 +1243,7 @@ lemma ae_eventually_dense_pair_lower :
     intro hbad
     exact hk (by
       unfold denseReprStageBad
-      exact Set.mem_iUnion_of_mem m (Set.mem_iUnion_of_mem hm hbad))
+      exact 𝒨 m (𝒨 hm hbad))
   exact lt_of_not_ge hnot
 
 /-! Dense-reservoir point-count estimates. -/
@@ -1260,14 +1256,13 @@ lemma denseBit_map (n : ℕ) :
 
 lemma densePointIndicator_mgf (n : ℕ) (t : ℝ) :
     mgf (boolIndicator (denseBit n)) denseMeasure t =
-      (1 - denseProbReal n) + denseProbReal n * Real.exp t := by
+      (1 - denseProbReal n) + denseProbReal n * 𝒝 t := by
   unfold boolIndicator
   change mgf ((fun b : Bool ↦ if b then (1 : ℝ) else 0) ∘ denseBit n)
     denseMeasure t = _
   rw [← mgf_map (Y := denseBit n)
     (denseBit_measurable n).aemeasurable (by fun_prop)]
-  rw [denseBit_map, denseCoordinateMeasure, mgf,
-    ProbabilityTheory.integral_bernoulliMeasure]
+  rw [denseBit_map, denseCoordinateMeasure, mgf, 𝓇]
   simp [denseProb, mul_comm, add_comm]
 
 noncomputable def densePointMean (S : Finset ℕ) : ℝ :=
@@ -1280,18 +1275,17 @@ lemma densePointIndicator_iIndep (S : Finset ℕ) :
     iIndepFun (fun n : S ↦ boolIndicator (denseBit n)) denseMeasure := by
   have hbits : iIndepFun (fun n : S ↦ denseBit n) denseMeasure :=
     iIndepFun.precomp Subtype.val_injective denseBit_iIndep
-  exact hbits.comp (mγ := fun _ ↦ Real.measurableSpace)
+  exact hbits.comp (mγ := fun _ ↦ 𝓴)
     (fun _ b ↦ if b then (1 : ℝ) else 0) (fun _ ↦ by fun_prop)
 
 lemma densePointSum_measurable (S : Finset ℕ) : Measurable (densePointSum S) := by
   unfold densePointSum
-  apply Finset.measurable_sum S
+  apply 𝓥 S
   intro n _hn
   exact boolIndicator_measurable (denseBit_measurable n)
 
 lemma densePointSum_mgf_le (S : Finset ℕ) (t : ℝ) :
-    mgf (densePointSum S) denseMeasure t ≤
-      Real.exp ((Real.exp t - 1) * densePointMean S) := by
+    mgf (densePointSum S) denseMeasure t ≤ 𝒝 ((𝒝 t - 1) * densePointMean S) := by
   calc
     mgf (densePointSum S) denseMeasure t =
         mgf (fun ω ↦ ∑ n : S, boolIndicator (denseBit n) ω)
@@ -1299,9 +1293,9 @@ lemma densePointSum_mgf_le (S : Finset ℕ) (t : ℝ) :
       congr 1
       funext ω
       unfold densePointSum
-      have huniv : (Finset.univ : Finset S) = S.attach := by ext n; simp
+      have huniv : (𝒤 : Finset S) = S.attach := by ext n; simp
       rw [huniv]
-      exact (Finset.sum_attach S
+      exact (𝓸 S
         (fun n ↦ boolIndicator (denseBit n) ω)).symm
     _ = mgf (∑ n : S, boolIndicator (denseBit n)) denseMeasure t := by
       congr 1
@@ -1309,43 +1303,42 @@ lemma densePointSum_mgf_le (S : Finset ℕ) (t : ℝ) :
       simp
     _ = ∏ n : S, mgf (boolIndicator (denseBit n)) denseMeasure t := by
       simpa using (densePointIndicator_iIndep S).mgf_sum
-        (fun n ↦ boolIndicator_measurable (denseBit_measurable n)) Finset.univ (t := t)
-    _ = ∏ n : S, ((1 - denseProbReal n) + denseProbReal n * Real.exp t) := by
-      apply Finset.prod_congr rfl
+        (fun n ↦ boolIndicator_measurable (denseBit_measurable n)) 𝒤 (t := t)
+    _ = ∏ n : S, ((1 - denseProbReal n) + denseProbReal n * 𝒝 t) := by
+      apply 𝓙 rfl
       intro n _hn
       exact densePointIndicator_mgf n t
-    _ ≤ ∏ n : S, Real.exp (denseProbReal n * (Real.exp t - 1)) := by
-      apply Finset.prod_le_prod
+    _ ≤ ∏ n : S, 𝒝 (denseProbReal n * (𝒝 t - 1)) := by
+      apply 𝓯
       · intro n _hn
         have hp0 := denseProbReal_nonneg n
         have hp1 := denseProbReal_le_one n
         positivity
       · intro n _hn
         calc
-          (1 - denseProbReal n) + denseProbReal n * Real.exp t =
-              1 + denseProbReal n * (Real.exp t - 1) := by ring
-          _ ≤ Real.exp (denseProbReal n * (Real.exp t - 1)) :=
-            by simpa [add_comm] using
-              Real.add_one_le_exp (denseProbReal n * (Real.exp t - 1))
-    _ = Real.exp (∑ n : S, denseProbReal n * (Real.exp t - 1)) := by
-      rw [← Real.exp_sum]
-    _ = Real.exp ((Real.exp t - 1) * densePointMean S) := by
+          (1 - denseProbReal n) + denseProbReal n * 𝒝 t =
+              1 + denseProbReal n * (𝒝 t - 1) := by ring
+          _ ≤ 𝒝 (denseProbReal n * (𝒝 t - 1)) :=
+            by simpa [add_comm] using 𝓶 (denseProbReal n * (𝒝 t - 1))
+    _ = 𝒝 (∑ n : S, denseProbReal n * (𝒝 t - 1)) := by
+      rw [← 𝔈]
+    _ = 𝒝 ((𝒝 t - 1) * densePointMean S) := by
       congr 1
       unfold densePointMean
-      rw [Finset.mul_sum]
-      rw [Finset.sum_subtype S (fun x ↦ Iff.rfl)]
-      apply Finset.sum_congr rfl
+      rw [𝓛]
+      rw [𝓵 S (fun x ↦ Iff.rfl)]
+      apply 𝓍 rfl
       intro n _hn
       ring
 
 lemma densePointMean_nonneg (S : Finset ℕ) : 0 ≤ densePointMean S := by
   unfold densePointMean
-  exact Finset.sum_nonneg fun n _hn ↦ denseProbReal_nonneg n
+  exact 𝓁 fun n _hn ↦ denseProbReal_nonneg n
 
 lemma densePointSum_nonneg (S : Finset ℕ) (ω : DenseSample) :
     0 ≤ densePointSum S ω := by
   unfold densePointSum
-  apply Finset.sum_nonneg
+  apply 𝓁
   intro n _hn
   cases h : denseBit n ω <;> simp [boolIndicator, h]
 
@@ -1354,43 +1347,40 @@ lemma densePointSum_le_card (S : Finset ℕ) (ω : DenseSample) :
   unfold densePointSum
   calc
     (∑ n ∈ S, boolIndicator (denseBit n) ω) ≤ ∑ _n ∈ S, (1 : ℝ) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro n _hn
       cases h : denseBit n ω <;> simp [boolIndicator, h]
     _ = S.card := by simp
 
 lemma densePointSum_exp_integrable (S : Finset ℕ) (t : ℝ) :
-    Integrable (fun ω ↦ Real.exp (t * densePointSum S ω)) denseMeasure := by
+    Integrable (fun ω ↦ 𝒝 (t * densePointSum S ω)) denseMeasure := by
   apply Integrable.of_bound ((densePointSum_measurable S).const_mul t).exp.aestronglyMeasurable
-    (Real.exp (|t| * S.card))
+    (𝒝 (|t| * S.card))
   filter_upwards [] with ω
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-  apply Real.exp_le_exp.mpr
+  rw [𝓆, abs_of_pos (𝔉 _)]
+  apply 𝒼.mpr
   have h0 := densePointSum_nonneg S ω
   have hc := densePointSum_le_card S ω
   have ht : t ≤ |t| := le_abs_self t
   nlinarith [abs_nonneg t]
 
 lemma densePointSum_upper_tail (S : Finset ℕ) (a t : ℝ) (ht : 0 ≤ t) :
-    denseMeasure.real {ω | a ≤ densePointSum S ω} ≤
-      Real.exp (-t * a + (Real.exp t - 1) * densePointMean S) := by
+    denseMeasure.real {ω | a ≤ densePointSum S ω} ≤ 𝒝 (-t * a + (𝒝 t - 1) * densePointMean S) := by
   calc
-    denseMeasure.real {ω | a ≤ densePointSum S ω} ≤
-        Real.exp (-t * a) * mgf (densePointSum S) denseMeasure t :=
+    denseMeasure.real {ω | a ≤ densePointSum S ω} ≤ 𝒝 (-t * a) * mgf (densePointSum S) denseMeasure t :=
       measure_ge_le_exp_mul_mgf a ht (densePointSum_exp_integrable S t)
-    _ ≤ Real.exp (-t * a) *
-        Real.exp ((Real.exp t - 1) * densePointMean S) :=
-      mul_le_mul_of_nonneg_left (densePointSum_mgf_le S t) (Real.exp_nonneg _)
-    _ = _ := by rw [Real.exp_add]
+    _ ≤ 𝒝 (-t * a) * 𝒝 ((𝒝 t - 1) * densePointMean S) :=
+      mul_le_mul_of_nonneg_left (densePointSum_mgf_le S t) (𝔄 _)
+    _ = _ := by rw [𝓩]
 
-def denseInitialIndices (k : ℕ) : Finset ℕ := Finset.range (Z (k + 1))
+def denseInitialIndices (k : ℕ) : Finset ℕ := 𝒴 (Z (k + 1))
 
 lemma denseProbSum_zBlock_le (k : ℕ) :
     ∑ n ∈ zBlock k, denseProbReal n ≤ (256 : ℝ) * 32 ^ k := by
   calc
     ∑ n ∈ zBlock k, denseProbReal n =
         ∑ _n ∈ zBlock k, (1 / 8 : ℝ) ^ k := by
-      apply Finset.sum_congr rfl
+      apply 𝓍 rfl
       intro n hn
       exact denseProbReal_of_mem_zBlock hn
     _ = (zBlock k).card * (1 / 8 : ℝ) ^ k := by simp
@@ -1399,7 +1389,7 @@ lemma denseProbSum_zBlock_le (k : ℕ) :
       · exact_mod_cast zBlock_card_le_Z_succ k
       · positivity
     _ = (256 : ℝ) * 32 ^ k := by
-      rw [Z, Nat.cast_pow, Nat.cast_ofNat, pow_succ]
+      rw [Z, 𝓋, 𝓃, pow_succ]
       calc
         (256 : ℝ) ^ k * 256 * (1 / 8 : ℝ) ^ k =
             256 * ((256 : ℝ) ^ k * (1 / 8 : ℝ) ^ k) := by ring
@@ -1412,9 +1402,9 @@ lemma densePointMean_initial_le (k : ℕ) :
   | zero =>
       unfold densePointMean denseInitialIndices
       calc
-        ∑ n ∈ Finset.range (Z (0 + 1)), denseProbReal n ≤
-            ∑ _n ∈ Finset.range (Z (0 + 1)), (1 : ℝ) := by
-          apply Finset.sum_le_sum
+        ∑ n ∈ 𝒴 (Z (0 + 1)), denseProbReal n ≤
+            ∑ _n ∈ 𝒴 (Z (0 + 1)), (1 : ℝ) := by
+          apply 𝒠
           intro n _hn
           exact denseProbReal_le_one n
         _ = (Z 1 : ℕ) := by simp
@@ -1422,12 +1412,12 @@ lemma densePointMean_initial_le (k : ℕ) :
   | succ k h =>
       have hZ : Z (k + 1) ≤ Z (k + 2) := by
         unfold Z
-        exact Nat.pow_le_pow_right (by norm_num) (by omega)
+        exact 𝒞 (by norm_num) (by omega)
       have hsplit : densePointMean (denseInitialIndices (k + 1)) =
           densePointMean (denseInitialIndices k) +
             ∑ n ∈ zBlock (k + 1), denseProbReal n := by
         unfold densePointMean denseInitialIndices zBlock
-        rw [Finset.sum_range_add_sum_Ico _ hZ]
+        rw [𝓚 _ hZ]
       rw [hsplit]
       calc
         densePointMean (denseInitialIndices k) +
@@ -1446,15 +1436,14 @@ lemma densePoint_threshold_domination {k : ℕ} (hk : 10 ≤ k) :
   have hpow : 1200 ≤ 2 ^ (k + 1) := by
     calc
       1200 ≤ 2 ^ 11 := by norm_num
-      _ ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+      _ ≤ 2 ^ (k + 1) := 𝒞 (by norm_num) (by omega)
   have hlarge : 1200 * 32 ^ (k + 1) ≤ 64 ^ (k + 1) := by
     rw [show (64 : ℕ) = 2 * 32 by norm_num, mul_pow]
     exact Nat.mul_le_mul_right (32 ^ (k + 1)) hpow
   have hkpow : k ≤ 600 * 32 ^ (k + 1) := by
     have htwo : k < 2 ^ k := k.lt_two_pow_self
-    have hbase : 2 ^ k ≤ 32 ^ k := Nat.pow_le_pow_left (by norm_num) k
-    have hstep : 32 ^ k ≤ 32 ^ (k + 1) :=
-      Nat.pow_le_pow_right (by norm_num) (by omega)
+    have hbase : 2 ^ k ≤ 32 ^ k := 𝓼 (by norm_num) k
+    have hstep : 32 ^ k ≤ 32 ^ (k + 1) := 𝒞 (by norm_num) (by omega)
     omega
   omega
 
@@ -1462,16 +1451,16 @@ def densePointUpperBad (k : ℕ) : Set DenseSample :=
   {ω | (64 : ℝ) ^ (k + 1) ≤ densePointSum (denseInitialIndices k) ω}
 
 lemma densePointUpperBad_measureReal_le_exp_neg {k : ℕ} (hk : 10 ≤ k) :
-    denseMeasure.real (densePointUpperBad k) ≤ Real.exp (-(k : ℝ)) := by
+    denseMeasure.real (densePointUpperBad k) ≤ 𝒝 (-(k : ℝ)) := by
   have hmean := densePointMean_initial_le k
-  have hexp : Real.exp 1 - 1 ≤ 2 := by
+  have hexp : 𝒝 1 - 1 ≤ 2 := by
     have h := Real.exp_one_lt_d9
     norm_num at h ⊢
     linarith
-  have hterm : (Real.exp 1 - 1) * densePointMean (denseInitialIndices k) ≤
+  have hterm : (𝒝 1 - 1) * densePointMean (denseInitialIndices k) ≤
       600 * 32 ^ (k + 1) := by
     calc
-      (Real.exp 1 - 1) * densePointMean (denseInitialIndices k) ≤
+      (𝒝 1 - 1) * densePointMean (denseInitialIndices k) ≤
           2 * densePointMean (denseInitialIndices k) :=
         mul_le_mul_of_nonneg_right hexp (densePointMean_nonneg _)
       _ ≤ 600 * 32 ^ (k + 1) := by nlinarith
@@ -1479,19 +1468,18 @@ lemma densePointUpperBad_measureReal_le_exp_neg {k : ℕ} (hk : 10 ≤ k) :
   have hdom : (600 : ℝ) * 32 ^ (k + 1) + k ≤ 64 ^ (k + 1) := by
     exact_mod_cast hdomNat
   calc
-    denseMeasure.real (densePointUpperBad k) ≤
-        Real.exp (-(1 : ℝ) * (64 : ℝ) ^ (k + 1) +
-          (Real.exp 1 - 1) * densePointMean (denseInitialIndices k)) :=
+    denseMeasure.real (densePointUpperBad k) ≤ 𝒝 (-(1 : ℝ) * (64 : ℝ) ^ (k + 1) +
+          (𝒝 1 - 1) * densePointMean (denseInitialIndices k)) :=
       densePointSum_upper_tail _ _ 1 (by norm_num)
-    _ ≤ Real.exp (-(k : ℝ)) := by
-      apply Real.exp_le_exp.mpr
+    _ ≤ 𝒝 (-(k : ℝ)) := by
+      apply 𝒼.mpr
       nlinarith
 
 lemma summable_densePointUpperBad_measureReal :
     Summable (fun k : ℕ ↦ denseMeasure.real (densePointUpperBad k)) := by
-  apply Real.summable_exp_neg_nat.of_norm_bounded_eventually_nat
-  filter_upwards [Filter.eventually_ge_atTop 10] with k hk
-  rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
+  apply 𝓢.of_norm_bounded_eventually_nat
+  filter_upwards [𝒦 10] with k hk
+  rw [𝓆, abs_of_nonneg measureReal_nonneg]
   exact densePointUpperBad_measureReal_le_exp_neg hk
 
 lemma tsum_densePointUpperBad_ne_top :
@@ -1499,17 +1487,16 @@ lemma tsum_densePointUpperBad_ne_top :
   rw [show (fun k : ℕ ↦ denseMeasure (densePointUpperBad k)) =
       (fun k ↦ ((denseMeasure (densePointUpperBad k)).toNNReal : ENNReal)) by
     funext k
-    exact (ENNReal.coe_toNNReal (measure_ne_top _ _)).symm]
-  apply ENNReal.tsum_coe_ne_top_iff_summable_coe.2
-  simpa only [Measure.real, ENNReal.coe_toNNReal_eq_toReal] using
+    exact (𝓔 (measure_ne_top _ _)).symm]
+  apply 𝒷.2
+  simpa only [Measure.real, 𝓅] using
     summable_densePointUpperBad_measureReal
 
 lemma ae_eventually_dense_point_upper :
     ∀ᵐ ω ∂denseMeasure, ∀ᶠ k : ℕ in atTop,
       densePointSum (denseInitialIndices k) ω < (64 : ℝ) ^ (k + 1) := by
   have hae : ∀ᵐ ω ∂denseMeasure, ∀ᶠ k : ℕ in atTop,
-      ω ∉ densePointUpperBad k :=
-    MeasureTheory.ae_eventually_notMem tsum_densePointUpperBad_ne_top
+      ω ∉ densePointUpperBad k := 𝒹 tsum_densePointUpperBad_ne_top
   filter_upwards [hae] with ω hω
   filter_upwards [hω] with k hk
   exact lt_of_not_ge hk
@@ -1520,14 +1507,14 @@ def denseAllSelected {ι : Type*} [Fintype ι] (e : ι → ℕ) : Set DenseSampl
   {ω | ∀ i, denseBit (e i) ω = true}
 
 lemma denseMeasureReal_allSelected_eq_prod {ι : Type*} [Fintype ι]
-    (e : ι → ℕ) (he : Function.Injective e) :
+    (e : ι → ℕ) (he : 𝒥 e) :
     denseMeasure.real (denseAllSelected e) = ∏ i, denseProbReal (e i) := by
   have hind : iIndepFun (fun i ω ↦ denseBit (e i) ω) denseMeasure :=
     iIndepFun.precomp he denseBit_iIndep
-  have h := hind.measure_inter_preimage_eq_mul (Finset.univ : Finset ι)
+  have h := hind.measure_inter_preimage_eq_mul (𝒤 : Finset ι)
     (sets := fun _ ↦ {true}) (fun _ _ ↦ MeasurableSet.singleton true)
-  have hr := congrArg ENNReal.toReal h
-  have hset : (⋂ i ∈ (Finset.univ : Finset ι),
+  have hr := congrArg 𝓿 h
+  have hset : (⋂ i ∈ (𝒤 : Finset ι),
       (fun ω ↦ denseBit (e i) ω) ⁻¹' {true}) = denseAllSelected e := by
     ext ω
     simp [denseAllSelected]
@@ -1554,7 +1541,7 @@ lemma denseProbSqSum_zBlock_le (k : ℕ) :
   calc
     ∑ n ∈ zBlock k, denseProbReal n ^ 2 =
         ∑ _n ∈ zBlock k, (1 / 64 : ℝ) ^ k := by
-      apply Finset.sum_congr rfl
+      apply 𝓍 rfl
       intro n hn
       rw [denseProbReal_of_mem_zBlock hn, pow_two, ← mul_pow]
       norm_num
@@ -1564,7 +1551,7 @@ lemma denseProbSqSum_zBlock_le (k : ℕ) :
       · exact_mod_cast zBlock_card_le_Z_succ k
       · positivity
     _ = (256 : ℝ) * 4 ^ k := by
-      rw [Z, Nat.cast_pow, Nat.cast_ofNat, pow_succ]
+      rw [Z, 𝓋, 𝓃, pow_succ]
       calc
         (256 : ℝ) ^ k * 256 * (1 / 64 : ℝ) ^ k =
             256 * ((256 : ℝ) ^ k * (1 / 64 : ℝ) ^ k) := by ring
@@ -1577,9 +1564,9 @@ lemma denseSqMean_initial_le (k : ℕ) :
   | zero =>
       unfold denseSqMean denseInitialIndices
       calc
-        ∑ n ∈ Finset.range (Z (0 + 1)), denseProbReal n ^ 2 ≤
-            ∑ _n ∈ Finset.range (Z (0 + 1)), (1 : ℝ) := by
-          apply Finset.sum_le_sum
+        ∑ n ∈ 𝒴 (Z (0 + 1)), denseProbReal n ^ 2 ≤
+            ∑ _n ∈ 𝒴 (Z (0 + 1)), (1 : ℝ) := by
+          apply 𝒠
           intro n _hn
           have hp0 := denseProbReal_nonneg n
           have hp1 := denseProbReal_le_one n
@@ -1589,11 +1576,11 @@ lemma denseSqMean_initial_le (k : ℕ) :
   | succ k h =>
       have hZ : Z (k + 1) ≤ Z (k + 2) := by
         unfold Z
-        exact Nat.pow_le_pow_right (by norm_num) (by omega)
+        exact 𝒞 (by norm_num) (by omega)
       have hsplit : denseSqMean (denseInitialIndices (k + 1)) =
           denseSqMean (denseInitialIndices k) + denseSqMean (zBlock (k + 1)) := by
         unfold denseSqMean denseInitialIndices zBlock
-        rw [Finset.sum_range_add_sum_Ico _ hZ]
+        rw [𝓚 _ hZ]
       rw [hsplit]
       calc
         denseSqMean (denseInitialIndices k) + denseSqMean (zBlock (k + 1)) ≤
@@ -1606,7 +1593,7 @@ lemma denseSqMean_initial_le (k : ℕ) :
             _ ≤ 1200 * 4 ^ (k + 1) := by gcongr; norm_num
             _ = 300 * 4 ^ ((k + 1) + 1) := by rw [pow_succ]; ring
 
-def denseCenterDomain (q r : ℕ) : Finset ℕ := Finset.Icc 0 (min q r)
+def denseCenterDomain (q r : ℕ) : Finset ℕ := 𝓳 0 (min q r)
 
 lemma mem_denseCenterDomain {q r y : ℕ} :
     y ∈ denseCenterDomain q r ↔ y ≤ q ∧ y ≤ r := by
@@ -1615,21 +1602,21 @@ lemma mem_denseCenterDomain {q r y : ℕ} :
 lemma denseCenterDomain_coordinate_sq_le {k q r : ℕ}
     (_hq : q ∈ zBlock k) (f : ℕ → ℕ)
     (hfmem : ∀ y ∈ denseCenterDomain q r, f y < Z (k + 1))
-    (hfinj : Set.InjOn f (denseCenterDomain q r : Set ℕ)) :
+    (hfinj : 𝓨 f (denseCenterDomain q r : Set ℕ)) :
     ∑ y ∈ denseCenterDomain q r, denseProbReal (f y) ^ 2 ≤
       (300 : ℝ) * 4 ^ (k + 1) := by
   classical
   have hsub : (denseCenterDomain q r).image f ⊆ denseInitialIndices k := by
     intro x hx
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx
-    exact Finset.mem_range.2 (hfmem y hy)
+    obtain ⟨y, hy, rfl⟩ := 𝒺.1 hx
+    exact 𝓎.2 (hfmem y hy)
   calc
     ∑ y ∈ denseCenterDomain q r, denseProbReal (f y) ^ 2 =
         ∑ x ∈ (denseCenterDomain q r).image f, denseProbReal x ^ 2 := by
       symm
-      exact Finset.sum_image hfinj
+      exact 𝔝 hfinj
     _ ≤ ∑ x ∈ denseInitialIndices k, denseProbReal x ^ 2 := by
-      exact Finset.sum_le_sum_of_subset_of_nonneg hsub
+      exact 𝔜 hsub
         (fun i _hi _hnot ↦ sq_nonneg (denseProbReal i))
     _ = denseSqMean (denseInitialIndices k) := rfl
     _ ≤ (300 : ℝ) * 4 ^ (k + 1) := denseSqMean_initial_le k
@@ -1670,7 +1657,7 @@ lemma denseTripleWeightSum_le {k q r : ℕ} (hk : 1 ≤ k)
   have hsqQ : ∑ y ∈ denseCenterDomain q r, denseProbReal (q - y) ^ 2 ≤ M := by
     apply denseCenterDomain_coordinate_sq_le hq (fun y ↦ q - y)
     · intro y hy
-      exact (Nat.sub_le q y).trans_lt hqtop
+      exact (𝒾 q y).trans_lt hqtop
     · intro y hy z hz heq
       change q - y = q - z at heq
       have hyq := (mem_denseCenterDomain.1 hy).1
@@ -1679,7 +1666,7 @@ lemma denseTripleWeightSum_le {k q r : ℕ} (hk : 1 ≤ k)
   have hsqR : ∑ y ∈ denseCenterDomain q r, denseProbReal (r - y) ^ 2 ≤ M := by
     apply denseCenterDomain_coordinate_sq_le hq (fun y ↦ r - y)
     · intro y hy
-      exact (Nat.sub_le r y).trans_lt hrtop
+      exact (𝒾 r y).trans_lt hrtop
     · intro y hy z hz heq
       change r - y = r - z at heq
       have hyr := (mem_denseCenterDomain.1 hy).2
@@ -1691,14 +1678,14 @@ lemma denseTripleWeightSum_le {k q r : ℕ} (hk : 1 ≤ k)
       ∑ y ∈ denseCenterDomain q r, denseProbReal y * denseProbReal (q - y) ≤
           ∑ y ∈ denseCenterDomain q r,
             (denseProbReal y ^ 2 + denseProbReal (q - y) ^ 2) / 2 := by
-        apply Finset.sum_le_sum
+        apply 𝒠
         intro y _hy
         nlinarith [sq_nonneg (denseProbReal y - denseProbReal (q - y))]
       _ = ((∑ y ∈ denseCenterDomain q r, denseProbReal y ^ 2) +
           (∑ y ∈ denseCenterDomain q r, denseProbReal (q - y) ^ 2)) / 2 := by
         simp_rw [div_eq_mul_inv, add_mul]
-        rw [Finset.sum_add_distrib]
-        rw [Finset.sum_mul, Finset.sum_mul]
+        rw [𝓂]
+        rw [𝓀, 𝓀]
       _ ≤ M := by linarith
   have hpairYR : ∑ y ∈ denseCenterDomain q r,
       denseProbReal y * denseProbReal (r - y) ≤ M := by
@@ -1706,14 +1693,14 @@ lemma denseTripleWeightSum_le {k q r : ℕ} (hk : 1 ≤ k)
       ∑ y ∈ denseCenterDomain q r, denseProbReal y * denseProbReal (r - y) ≤
           ∑ y ∈ denseCenterDomain q r,
             (denseProbReal y ^ 2 + denseProbReal (r - y) ^ 2) / 2 := by
-        apply Finset.sum_le_sum
+        apply 𝒠
         intro y _hy
         nlinarith [sq_nonneg (denseProbReal y - denseProbReal (r - y))]
       _ = ((∑ y ∈ denseCenterDomain q r, denseProbReal y ^ 2) +
           (∑ y ∈ denseCenterDomain q r, denseProbReal (r - y) ^ 2)) / 2 := by
         simp_rw [div_eq_mul_inv, add_mul]
-        rw [Finset.sum_add_distrib]
-        rw [Finset.sum_mul, Finset.sum_mul]
+        rw [𝓂]
+        rw [𝓀, 𝓀]
       _ ≤ M := by linarith
   have hpairQR : ∑ y ∈ denseCenterDomain q r,
       denseProbReal (q - y) * denseProbReal (r - y) ≤ M := by
@@ -1722,14 +1709,14 @@ lemma denseTripleWeightSum_le {k q r : ℕ} (hk : 1 ≤ k)
           denseProbReal (q - y) * denseProbReal (r - y) ≤
           ∑ y ∈ denseCenterDomain q r,
             (denseProbReal (q - y) ^ 2 + denseProbReal (r - y) ^ 2) / 2 := by
-        apply Finset.sum_le_sum
+        apply 𝒠
         intro y _hy
         nlinarith [sq_nonneg (denseProbReal (q - y) - denseProbReal (r - y))]
       _ = ((∑ y ∈ denseCenterDomain q r, denseProbReal (q - y) ^ 2) +
           (∑ y ∈ denseCenterDomain q r, denseProbReal (r - y) ^ 2)) / 2 := by
         simp_rw [div_eq_mul_inv, add_mul]
-        rw [Finset.sum_add_distrib]
-        rw [Finset.sum_mul, Finset.sum_mul]
+        rw [𝓂]
+        rw [𝓀, 𝓀]
       _ ≤ M := by linarith
   have hpoint : ∀ y ∈ denseCenterDomain q r,
       denseTripleWeight q r y ≤ P *
@@ -1782,7 +1769,7 @@ lemma denseTripleWeightSum_le {k q r : ℕ} (hk : 1 ≤ k)
           (denseProbReal y * denseProbReal (q - y) +
             denseProbReal y * denseProbReal (r - y) +
             denseProbReal (q - y) * denseProbReal (r - y)) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro y hy
       exact hpoint y hy
     _ = P * ((∑ y ∈ denseCenterDomain q r,
@@ -1791,7 +1778,7 @@ lemma denseTripleWeightSum_le {k q r : ℕ} (hk : 1 ≤ k)
           denseProbReal y * denseProbReal (r - y)) +
         (∑ y ∈ denseCenterDomain q r,
           denseProbReal (q - y) * denseProbReal (r - y))) := by
-      simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+      simp only [mul_add, 𝓂, 𝓛]
     _ ≤ P * (3 * M) := by
       apply mul_le_mul_of_nonneg_left
       · linarith
@@ -1809,22 +1796,22 @@ lemma denseTripleWeightSum_le {k q r : ℕ} (hk : 1 ≤ k)
 
 lemma sum_fun_prod_eq_pow {ι α : Type*} [Fintype ι] [Fintype α]
     [DecidableEq ι] (w : α → ℝ) :
-    (∑ y : α, w y) ^ Fintype.card ι =
+    (∑ y : α, w y) ^ 𝒣 ι =
       ∑ f : ι → α, ∏ i : ι, w (f i) := by
   classical
-  have h := Finset.prod_sum (Finset.univ : Finset ι)
-    (fun _ ↦ (Finset.univ : Finset α)) (fun _ y ↦ w y)
-  let P := (i : ι) → i ∈ (Finset.univ : Finset ι) → α
+  have h := 𝔡 (𝒤 : Finset ι)
+    (fun _ ↦ (𝒤 : Finset α)) (fun _ y ↦ w y)
+  let P := (i : ι) → i ∈ (𝒤 : Finset ι) → α
   let e : P ≃ (ι → α) :=
-    { toFun := fun p i ↦ p i (Finset.mem_univ i)
+    { toFun := fun p i ↦ p i (𝒯 i)
       invFun := fun f i _hi ↦ f i
       left_inv := fun p ↦ by funext i hi; rfl
       right_inv := fun f ↦ by funext i; rfl }
-  have h' : (∑ y : α, w y) ^ Fintype.card ι =
-      ∑ p : P, ∏ i : ι, w (p i (Finset.mem_univ i)) := by
+  have h' : (∑ y : α, w y) ^ 𝒣 ι =
+      ∑ p : P, ∏ i : ι, w (p i (𝒯 i)) := by
     simpa [P] using h
   rw [h']
-  exact Fintype.sum_equiv e _ _ (by intro p; rfl)
+  exact 𝔐 e _ _ (by intro p; rfl)
 
 abbrev DenseCenter (q r : ℕ) := {y : ℕ // y ∈ denseCenterDomain q r}
 
@@ -1835,7 +1822,7 @@ def denseGlobalTupleEndpoint (q r : ℕ) (ys : DenseGlobalCollisionTuple q r)
   tripleEndpoint q r (ys p.1) p.2
 
 def denseGlobalTupleGood (q r : ℕ) (ys : DenseGlobalCollisionTuple q r) : Prop :=
-  q ≠ r ∧ Function.Injective (denseGlobalTupleEndpoint q r ys)
+  q ≠ r ∧ 𝒥 (denseGlobalTupleEndpoint q r ys)
 
 noncomputable def denseGlobalTupleEvent (q r : ℕ)
     (ys : DenseGlobalCollisionTuple q r) : Set DenseSample := by
@@ -1858,13 +1845,13 @@ lemma denseGlobalTupleEvent_measureReal_le (q r : ℕ)
   unfold denseGlobalTupleEvent
   split_ifs with hgood
   · rw [denseMeasureReal_allSelected_eq_prod _ hgood.2]
-    rw [Fintype.prod_prod_type]
+    rw [𝔑]
     apply le_of_eq
-    apply Finset.prod_congr rfl
+    apply 𝓙 rfl
     intro i _hi
     exact (denseTripleWeight_eq_endpoint_prod q r (ys i)).symm
   · simp only [measureReal_empty]
-    exact Finset.prod_nonneg fun i _hi ↦ denseTripleWeight_nonneg q r (ys i)
+    exact 𝔢 fun i _hi ↦ denseTripleWeight_nonneg q r (ys i)
 
 lemma denseGlobalTupleEvent_measureReal_sum_le (q r : ℕ) :
     ∑ ys : DenseGlobalCollisionTuple q r,
@@ -1876,7 +1863,7 @@ lemma denseGlobalTupleEvent_measureReal_sum_le (q r : ℕ) :
         denseMeasure.real (denseGlobalTupleEvent q r ys) ≤
         ∑ ys : DenseGlobalCollisionTuple q r,
           ∏ i : Fin 20, denseTripleWeight q r (ys i) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro ys _hys
       exact denseGlobalTupleEvent_measureReal_le q r ys
     _ = (∑ y : DenseCenter q r, denseTripleWeight q r y) ^ 20 := by
@@ -1885,7 +1872,7 @@ lemma denseGlobalTupleEvent_measureReal_sum_le (q r : ℕ) :
         (fun y ↦ denseTripleWeight q r y)
     _ = (∑ y ∈ denseCenterDomain q r, denseTripleWeight q r y) ^ 20 := by
       congr 1
-      rw [Finset.sum_subtype (denseCenterDomain q r) (fun _ ↦ Iff.rfl)]
+      rw [𝓵 (denseCenterDomain q r) (fun _ ↦ Iff.rfl)]
 
 noncomputable def denseGlobalCollisionBad (k : ℕ) : Set DenseSample :=
   ⋃ q ∈ zBlock k, ⋃ r ∈ zBlock k,
@@ -1910,22 +1897,22 @@ lemma denseGlobalCollisionBad_measureReal_le_sum (k : ℕ) :
     _ ≤ ∑ q ∈ zBlock k, ∑ r ∈ zBlock k,
         denseMeasure.real
           (⋃ ys : DenseGlobalCollisionTuple q r, denseGlobalTupleEvent q r ys) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro q _hq
       exact measureReal_biUnion_finset_le _ _
     _ ≤ ∑ q ∈ zBlock k, ∑ r ∈ zBlock k,
         ∑ ys : DenseGlobalCollisionTuple q r,
           denseMeasure.real (denseGlobalTupleEvent q r ys) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro q _hq
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro r _hr
       exact measureReal_iUnion_fintype_le _
 
 lemma denseGlobalCollision_scale_identity (k : ℕ) :
     (Z k : ℝ) ^ 2 * (((1 / 2 : ℝ) ^ k) ^ 20) =
       (1 / 16 : ℝ) ^ k := by
-  rw [Z, Nat.cast_pow, Nat.cast_ofNat]
+  rw [Z, 𝓋, 𝓃]
   rw [pow_right_comm (256 : ℝ) k 2,
     pow_right_comm (1 / 2 : ℝ) k 20]
   rw [← mul_pow]
@@ -1949,9 +1936,9 @@ lemma denseGlobalCollisionBad_measureReal_le_geometric (k : ℕ) (hk : 1 ≤ k) 
             denseMeasure.real (denseGlobalTupleEvent q r ys) :=
       denseGlobalCollisionBad_measureReal_le_sum k
     _ ≤ ∑ _q ∈ zBlock k, ∑ _r ∈ zBlock k, W ^ 20 := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro q hq
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro r hr
       calc
         ∑ ys : DenseGlobalCollisionTuple q r,
@@ -1960,10 +1947,10 @@ lemma denseGlobalCollisionBad_measureReal_le_geometric (k : ℕ) (hk : 1 ≤ k) 
           denseGlobalTupleEvent_measureReal_sum_le q r
         _ ≤ W ^ 20 := by
           apply pow_le_pow_left₀
-          · exact Finset.sum_nonneg fun y _hy ↦ denseTripleWeight_nonneg q r y
+          · exact 𝓁 fun y _hy ↦ denseTripleWeight_nonneg q r y
           · exact denseTripleWeightSum_le hk hq hr
     _ = ((zBlock k).card : ℝ) ^ 2 * W ^ 20 := by
-      simp only [Finset.sum_const, nsmul_eq_mul]
+      simp only [𝔞, nsmul_eq_mul]
       ring
     _ ≤ ((256 : ℝ) * Z k) ^ 2 * W ^ 20 := by
       apply mul_le_mul_of_nonneg_right
@@ -1986,8 +1973,8 @@ lemma summable_denseGlobalCollisionBad_measureReal :
       denseGlobalCollisionConstant * (1 / 16 : ℝ) ^ k) :=
     (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
   apply hgeom.of_norm_bounded_eventually_nat
-  filter_upwards [Filter.eventually_ge_atTop 1] with k hk
-  rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
+  filter_upwards [𝒦 1] with k hk
+  rw [𝓆, abs_of_nonneg measureReal_nonneg]
   exact denseGlobalCollisionBad_measureReal_le_geometric k hk
 
 lemma tsum_denseGlobalCollisionBad_ne_top :
@@ -1995,9 +1982,9 @@ lemma tsum_denseGlobalCollisionBad_ne_top :
   rw [show (fun k : ℕ ↦ denseMeasure (denseGlobalCollisionBad k)) =
       (fun k ↦ ((denseMeasure (denseGlobalCollisionBad k)).toNNReal : ENNReal)) by
     funext k
-    exact (ENNReal.coe_toNNReal (measure_ne_top _ _)).symm]
-  apply ENNReal.tsum_coe_ne_top_iff_summable_coe.2
-  simpa only [Measure.real, ENNReal.coe_toNNReal_eq_toReal] using
+    exact (𝓔 (measure_ne_top _ _)).symm]
+  apply 𝒷.2
+  simpa only [Measure.real, 𝓅] using
     summable_denseGlobalCollisionBad_measureReal
 
 noncomputable def denseGlobalCommonCenters
@@ -2030,16 +2017,16 @@ lemma denseGlobalCollisionBad_of_many {k q r : ℕ} {ω : DenseSample}
       ((mem_denseGlobalCommonCenters.1 (hTS (eT i).property)).1)⟩
   have hysT (i : Fin 20) : (ys i : ℕ) ∈ T := (eT i).property
   have hcenter (i : Fin 20) : (ys i : ℕ) ∈ S := hTS (hysT i)
-  have hendpoint_inj : Function.Injective (denseGlobalTupleEndpoint q r ys) := by
+  have hendpoint_inj : 𝒥 (denseGlobalTupleEndpoint q r ys) := by
     rintro ⟨i, a⟩ ⟨j, b⟩ hab
     by_cases hij : i = j
     · subst j
-      have hwithin : Function.Injective (tripleEndpoint q r (ys i)) := by
+      have hwithin : 𝒥 (tripleEndpoint q r (ys i)) := by
         have hcard := hTthree (ys i) (hysT i)
-        have hinjOn : Set.InjOn (tripleEndpoint q r (ys i))
-            (Finset.univ : Finset (Fin 3)) :=
-          Finset.card_image_iff.mp (by simpa [tripleSet] using hcard)
-        exact fun a b hab ↦ hinjOn (Finset.mem_univ a) (Finset.mem_univ b) hab
+        have hinjOn : 𝓨 (tripleEndpoint q r (ys i))
+            (𝒤 : Finset (Fin 3)) :=
+          𝓒.mp (by simpa [tripleSet] using hcard)
+        exact fun a b hab ↦ hinjOn (𝒯 a) (𝒯 b) hab
       have : a = b := hwithin hab
       subst b
       rfl
@@ -2048,14 +2035,14 @@ lemma denseGlobalCollisionBad_of_many {k q r : ℕ} {ω : DenseSample}
           have := eT.injective (Subtype.ext hy)
           exact hij this)
       exfalso
-      exact Finset.disjoint_left.1 hdisj
+      exact 𝒩.1 hdisj
         (mem_tripleSet.2 ⟨a, rfl⟩)
         (mem_tripleSet.2 ⟨b, hab.symm⟩)
   have hgood : denseGlobalTupleGood q r ys := ⟨hqr, hendpoint_inj⟩
   unfold denseGlobalCollisionBad
-  exact Set.mem_iUnion_of_mem q (Set.mem_iUnion_of_mem hq
-    (Set.mem_iUnion_of_mem r (Set.mem_iUnion_of_mem hr
-      (Set.mem_iUnion_of_mem ys (by
+  exact 𝒨 q (𝒨 hq
+    (𝒨 r (𝒨 hr
+      (𝒨 ys (by
         rw [denseGlobalTupleEvent, if_pos hgood]
         rintro ⟨i, j⟩
         exact (mem_denseGlobalCommonCenters.1 (hcenter i)).2 j)))))
@@ -2065,8 +2052,7 @@ lemma ae_eventually_dense_global_collision_bound :
       ∀ q ∈ zBlock k, ∀ r ∈ zBlock k, q ≠ r →
         (denseGlobalCommonCenters q r ω).card < 182 := by
   have hae : ∀ᵐ ω ∂denseMeasure, ∀ᶠ k : ℕ in atTop,
-      ω ∉ denseGlobalCollisionBad k :=
-    MeasureTheory.ae_eventually_notMem tsum_denseGlobalCollisionBad_ne_top
+      ω ∉ denseGlobalCollisionBad k := 𝒹 tsum_denseGlobalCollisionBad_ne_top
   filter_upwards [hae] with ω hω
   filter_upwards [hω] with k hk
   intro q hq r hr hqr
@@ -2078,7 +2064,7 @@ def denseReservoirSet (ω : DenseSample) : Set ℕ :=
 
 noncomputable def densePresentPairs (lo m : ℕ) (ω : DenseSample) :
     Finset (strictReprIndices lo m) :=
-  Finset.univ.filter (fun i ↦ densePairPresent lo m i ω = true)
+  𝒤.filter (fun i ↦ densePairPresent lo m i ω = true)
 
 lemma mem_densePresentPairs {lo m : ℕ} {ω : DenseSample}
     {i : strictReprIndices lo m} :
@@ -2094,14 +2080,14 @@ lemma densePairSum_eq_presentPairs_card (lo m : ℕ) (ω : DenseSample) :
       (∑ i ∈ s, boolIndicator (densePairPresent lo m i) ω) =
         ((s.filter (fun i ↦ densePairPresent lo m i ω = true)).card : ℝ) := by
     intro s
-    induction s using Finset.induction_on with
+    induction s using 𝓱 with
     | empty => simp
     | @insert i s hi ih =>
         cases h : densePairPresent lo m i ω <;>
-          simp [Finset.sum_insert hi, Finset.filter_insert, boolIndicator, h, hi];
+          simp [𝓷 hi, 𝓭, boolIndicator, h, hi];
           ring
   unfold densePairSum densePresentPairs
-  simpa using aux Finset.univ
+  simpa using aux 𝒤
 
 noncomputable def denseSelectedInitial (k : ℕ) (ω : DenseSample) : Finset ℕ :=
   (denseInitialIndices k).filter (fun n ↦ denseBit n ω = true)
@@ -2118,11 +2104,11 @@ lemma densePointSum_eq_selectedInitial_card (k : ℕ) (ω : DenseSample) :
       (∑ n ∈ s, boolIndicator (denseBit n) ω) =
         ((s.filter (fun n ↦ denseBit n ω = true)).card : ℝ) := by
     intro s
-    induction s using Finset.induction_on with
+    induction s using 𝓱 with
     | empty => simp
     | @insert n s hn ih =>
         cases h : denseBit n ω <;>
-          simp [Finset.sum_insert hn, Finset.filter_insert, boolIndicator, h, hn];
+          simp [𝓷 hn, 𝓭, boolIndicator, h, hn];
           ring
   unfold densePointSum denseSelectedInitial
   exact aux (denseInitialIndices k)
@@ -2149,8 +2135,7 @@ lemma exists_dense_master_reservoir : ∃ ω : DenseSample,
 
 def targetStage (k : ℕ) : ℕ := 1000 * (k + 1)
 
-def targetInterval (k : ℕ) : Finset ℕ :=
-  Finset.Ico (20 * Z (targetStage k)) (30 * Z (targetStage k))
+def targetInterval (k : ℕ) : Finset ℕ := 𝓲 (20 * Z (targetStage k)) (30 * Z (targetStage k))
 
 lemma mem_targetInterval {k b : ℕ} :
     b ∈ targetInterval k ↔
@@ -2159,7 +2144,7 @@ lemma mem_targetInterval {k b : ℕ} :
 
 lemma targetInterval_card (k : ℕ) :
     (targetInterval k).card = 10 * Z (targetStage k) := by
-  rw [targetInterval, Nat.card_Ico]
+  rw [targetInterval, 𝔋]
   omega
 
 lemma targetStage_strictMono : StrictMono targetStage := by
@@ -2183,13 +2168,13 @@ lemma mem_diffFinset {A S : Finset ℕ} {e : ℤ} :
       ∃ a ∈ A, ∃ s ∈ S, (a : ℤ) - (s : ℤ) = e := by
   classical
   constructor
-  · rw [diffFinset, Finset.mem_image]
+  · rw [diffFinset, 𝒺]
     rintro ⟨⟨a, s⟩, has, rfl⟩
-    exact ⟨a, (Finset.mem_product.1 has).1,
-      s, (Finset.mem_product.1 has).2, rfl⟩
+    exact ⟨a, (𝓊.1 has).1,
+      s, (𝓊.1 has).2, rfl⟩
   · rintro ⟨a, ha, s, hs, rfl⟩
-    exact Finset.mem_image.2
-      ⟨(a, s), Finset.mem_product.2 ⟨ha, hs⟩, rfl⟩
+    exact 𝒺.2
+      ⟨(a, s), 𝓊.2 ⟨ha, hs⟩, rfl⟩
 
 lemma sub_mem_diffFinset {A S : Finset ℕ} {a s : ℕ}
     (ha : a ∈ A) (hs : s ∈ S) :
@@ -2200,8 +2185,8 @@ lemma diffFinset_card_le (A S : Finset ℕ) :
     (diffFinset A S).card ≤ A.card * S.card := by
   classical
   calc
-    (diffFinset A S).card ≤ (A.product S).card := Finset.card_image_le
-    _ = A.card * S.card := Finset.card_product A S
+    (diffFinset A S).card ≤ (A.product S).card := 𝒰
+    _ = A.card * S.card := 𝔫 A S
 
 noncomputable def symmetricDiffFinset (A S : Finset ℕ) : Finset ℤ :=
   diffFinset A S ∪ (diffFinset A S).image (-·)
@@ -2216,13 +2201,13 @@ lemma eq_of_pairwise_symmetricDiff_avoiding
   by_contra hpq
   apply havoid p q hpq
   rw [heq]
-  exact Finset.mem_union.2 (Or.inl (sub_mem_diffFinset ha hs))
+  exact 𝒡.2 (Or.inl (sub_mem_diffFinset ha hs))
 
 lemma symmetricDiffFinset_neg_mem {A S : Finset ℕ} {e : ℤ}
     (he : e ∈ symmetricDiffFinset A S) :
     -e ∈ symmetricDiffFinset A S := by
   classical
-  simp only [symmetricDiffFinset, Finset.mem_union, Finset.mem_image] at he ⊢
+  simp only [symmetricDiffFinset, 𝒡, 𝒺] at he ⊢
   rcases he with he | ⟨d, hd, hde⟩
   · right
     exact ⟨e, he, rfl⟩
@@ -2235,12 +2220,11 @@ lemma symmetricDiffFinset_card_le (A S : Finset ℕ) :
   classical
   calc
     (symmetricDiffFinset A S).card ≤
-        (diffFinset A S).card + ((diffFinset A S).image (-·)).card :=
-      Finset.card_union_le _ _
+        (diffFinset A S).card + ((diffFinset A S).image (-·)).card := 𝒪 _ _
     _ ≤ (A.card * S.card) + (A.card * S.card) := by
       gcongr
       · exact diffFinset_card_le A S
-      · exact Finset.card_image_le.trans (diffFinset_card_le A S)
+      · exact 𝒰.trans (diffFinset_card_le A S)
     _ = 2 * (A.card * S.card) := by omega
 
 noncomputable def targetConflict (A S : Finset ℕ) (x y : ℕ) : Prop :=
@@ -2270,7 +2254,7 @@ lemma targetConflict_neighbors_card_le (A S Q : Finset ℕ) (x : ℕ) :
   have hsub : Q.filter (targetConflict A S x) ⊆
       insert x (E.image (conflictNeighbor x)) := by
     intro y hy
-    have hyc := (Finset.mem_filter.1 hy).2
+    have hyc := (𝒜.1 hy).2
     rcases hyc with rfl | he
     · simp
     · have hnonneg : (0 : ℤ) ≤ (x : ℤ) - ((x : ℤ) - (y : ℤ)) := by
@@ -2280,23 +2264,22 @@ lemma targetConflict_neighbors_card_le (A S Q : Finset ℕ) (x : ℕ) :
         have heq : (x : ℤ) - ((x : ℤ) - (y : ℤ)) = (y : ℤ) := by ring
         rw [heq]
         simp
-      exact Finset.mem_insert.2 (Or.inr (Finset.mem_image.2
+      exact 𝓌.2 (Or.inr (𝒺.2
         ⟨(x : ℤ) - (y : ℤ), he, hyEq⟩))
   calc
     (Q.filter (targetConflict A S x)).card ≤
-        (insert x (E.image (conflictNeighbor x))).card := Finset.card_le_card hsub
+        (insert x (E.image (conflictNeighbor x))).card := 𝒢 hsub
     _ ≤ 1 + (E.image (conflictNeighbor x)).card := by
       simpa [Nat.add_comm] using
-        (Finset.card_insert_le x (E.image (conflictNeighbor x)))
-    _ ≤ 1 + E.card := Nat.add_le_add_left Finset.card_image_le 1
-    _ ≤ 1 + 2 * (A.card * S.card) :=
-      Nat.add_le_add_left (symmetricDiffFinset_card_le A S) 1
+        (𝓦 x (E.image (conflictNeighbor x)))
+    _ ≤ 1 + E.card := 𝓉 𝒰 1
+    _ ≤ 1 + 2 * (A.card * S.card) := 𝓉 (symmetricDiffFinset_card_le A S) 1
 
 lemma exists_target_embedding
     {P : Type*} [Fintype P]
     (Q A S : Finset ℕ)
-    (hsize : (1 + 2 * (A.card * S.card)) * Fintype.card P ≤ Q.card) :
-    ∃ f : P → ℕ, Function.Injective f ∧
+    (hsize : (1 + 2 * (A.card * S.card)) * 𝒣 P ≤ Q.card) :
+    ∃ f : P → ℕ, 𝒥 f ∧
       (∀ p, f p ∈ Q) ∧
       ∀ p p', p ≠ p' →
         (f p : ℤ) - (f p' : ℤ) ∉ symmetricDiffFinset A S := by
@@ -2305,12 +2288,12 @@ lemma exists_target_embedding
   obtain ⟨T, hTQ, hTcard, hTpair⟩ :=
     exists_pairwise_avoiding_of_mul_le_card (targetConflict A S)
       (@targetConflict_symm A S) D (by dsimp [D]; omega)
-      (Fintype.card P) Q
+      (𝒣 P) Q
       (fun x _hx ↦ targetConflict_refl A S x)
       (fun x _hx ↦ targetConflict_neighbors_card_le A S Q x)
       hsize
-  have hcardP : Fintype.card P = Fintype.card T := by simp [hTcard]
-  let e : P ≃ T := Fintype.equivOfCardEq hcardP
+  have hcardP : 𝒣 P = 𝒣 T := by simp [hTcard]
+  let e : P ≃ T := 𝔒 hcardP
   refine ⟨fun p ↦ e p, fun p p' h ↦ e.injective (Subtype.ext h),
     fun p ↦ hTQ (e p).property, ?_⟩
   intro p p' hpp' hmem
@@ -2328,20 +2311,20 @@ lemma firstN_subset {α : Type*} [DecidableEq α] (n : ℕ) (S : Finset α) :
     firstN n S ⊆ S := by
   intro x hx
   rw [firstN, List.mem_toFinset] at hx
-  exact Finset.mem_toList.1 (List.take_subset n S.toList hx)
+  exact 𝔦.1 (List.take_subset n S.toList hx)
 
 lemma firstN_card {α : Type*} [DecidableEq α] (n : ℕ) (S : Finset α)
     (hn : n ≤ S.card) :
     (firstN n S).card = n := by
-  rw [firstN, List.toFinset_card_of_nodup]
-  · simp [Finset.length_toList, hn]
-  · exact (Finset.nodup_toList S).sublist (List.take_sublist n S.toList)
+  rw [firstN, 𝓡]
+  · simp [𝓪, hn]
+  · exact (𝓰 S).sublist (𝓽 n S.toList)
 
 lemma firstN_card_le {α : Type*} [DecidableEq α] (n : ℕ) (S : Finset α) :
     (firstN n S).card ≤ n := by
-  rw [firstN, List.toFinset_card_of_nodup]
-  · simp [Finset.length_toList]
-  · exact (Finset.nodup_toList S).sublist (List.take_sublist n S.toList)
+  rw [firstN, 𝓡]
+  · simp [𝓪]
+  · exact (𝓰 S).sublist (𝓽 n S.toList)
 
 structure DenseBuildState where
   deleted : Finset ℕ
@@ -2357,7 +2340,7 @@ noncomputable def DenseBuildState.currentPrefix
     (ω : DenseSample) (s : DenseBuildState) (N : ℕ) : Finset ℕ :=
   by
     classical
-    exact (Finset.range N).filter (fun x ↦ x ∈ s.currentSet ω)
+    exact (𝒴 N).filter (fun x ↦ x ∈ s.currentSet ω)
 
 lemma mem_currentPrefix {ω : DenseSample} {s : DenseBuildState} {N x : ℕ} :
     x ∈ s.currentPrefix ω N ↔ x < N ∧ x ∈ s.currentSet ω := by
@@ -2415,8 +2398,8 @@ lemma chosenPairEndpoint_eq_reprEndpoint {c : ℕ}
 
 lemma chosenPairEndpoint_injective {c : ℕ}
     {ι : Type*} (i : ι → strictReprIndices (c / 3) c)
-    (hi : Function.Injective i) (choice : ι → Bool) :
-    Function.Injective (fun x ↦ chosenPairEndpoint (i x) (choice x)) := by
+    (hi : 𝒥 i) (choice : ι → Bool) :
+    𝒥 (fun x ↦ chosenPairEndpoint (i x) (choice x)) := by
   intro x y hxy
   have hp : (⟨i x, boolFin2 (choice x)⟩ :
       (a : strictReprIndices (c / 3) c) × Fin 2) =
@@ -2438,8 +2421,7 @@ lemma mem_stageEndpointPool {ω : DenseSample} {K k : ℕ} {s : DenseBuildState}
         ∃ i ∈ chosenDensePairs ω s k c,
           x = (i : ℕ) ∨ x = c - (i : ℕ) := by
   classical
-  simp only [stageEndpointPool, Finset.mem_biUnion, Finset.mem_insert,
-    Finset.mem_singleton]
+  simp only [stageEndpointPool, 𝒬, 𝓌, 𝔧]
 
 abbrev ChosenPairType
     (ω : DenseSample) (s : DenseBuildState) (k c : ℕ) :=
@@ -2453,7 +2435,7 @@ noncomputable def patternTransversal
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState)
     (p : StagePattern ω K k s) : Finset ℕ := by
   classical
-  exact ((Finset.univ : Finset (ChosenPairType ω s k p.1)).filter
+  exact ((𝒤 : Finset (ChosenPairType ω s k p.1)).filter
       (fun i ↦ i ≠ p.2.1)).image
     (fun i : ChosenPairType ω s k p.1 ↦ chosenPairEndpoint i.1 (p.2.2 i))
 
@@ -2483,13 +2465,13 @@ lemma patternTransversal_card
     (patternTransversal ω K k s p).card =
       (chosenDensePairs ω s k p.1).card - 1 := by
   classical
-  rw [patternTransversal, Finset.card_image_iff.mpr]
+  rw [patternTransversal, 𝓒.mpr]
   · have hfilter :
-        (Finset.univ.filter (fun i : ChosenPairType ω s k p.1 ↦ i ≠ p.2.1)) =
-          Finset.univ.erase p.2.1 := by
+        (𝒤.filter (fun i : ChosenPairType ω s k p.1 ↦ i ≠ p.2.1)) =
+          𝒤.erase p.2.1 := by
         ext i
         simp
-    rw [hfilter, Finset.card_erase_of_mem (Finset.mem_univ p.2.1)]
+    rw [hfilter, 𝔬 (𝒯 p.2.1)]
     simp
   · intro i hi j hj hij
     exact chosenPairEndpoint_injective (fun x :
@@ -2506,17 +2488,17 @@ lemma stageEndpointPool_card_le
         ∑ c ∈ stageCanaries K k s,
           ∑ _i ∈ chosenDensePairs ω s k c, 2 := by
       unfold stageEndpointPool
-      refine (Finset.card_biUnion_le).trans ?_
-      apply Finset.sum_le_sum
+      refine (𝒵).trans ?_
+      apply 𝒠
       intro c hc
-      refine (Finset.card_biUnion_le).trans ?_
-      apply Finset.sum_le_sum
+      refine (𝒵).trans ?_
+      apply 𝒠
       intro i hi
-      exact (Finset.card_insert_le (i : ℕ) {c - (i : ℕ)}).trans (by simp)
+      exact (𝓦 (i : ℕ) {c - (i : ℕ)}).trans (by simp)
     _ = ∑ c ∈ stageCanaries K k s,
         2 * (chosenDensePairs ω s k c).card := by simp [mul_comm]
     _ ≤ ∑ _c ∈ stageCanaries K k s, 2 * (k + 1) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro c hc
       gcongr
       exact firstN_card_le _ _
@@ -2526,20 +2508,19 @@ lemma stageEndpointPool_card_le
 
 lemma stagePattern_card_eq
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) :
-    Fintype.card (StagePattern ω K k s) =
+    𝒣 (StagePattern ω K k s) =
       ∑ c ∈ stageCanaries K k s,
         (chosenDensePairs ω s k c).card *
           2 ^ (chosenDensePairs ω s k c).card := by
   classical
-  simp only [Fintype.card_sigma, Finset.univ_eq_attach, Fintype.card_prod,
-    Fintype.card_coe, Fintype.card_pi, Fintype.card_bool, Finset.prod_const, Finset.card_attach]
-  exact Finset.sum_attach (stageCanaries K k s)
+  simp only [𝔓, 𝔛, 𝔔, 𝔗, 𝔕, 𝔘, 𝔣, 𝔮]
+  exact 𝓸 (stageCanaries K k s)
     (fun c ↦ (chosenDensePairs ω s k c).card *
       2 ^ (chosenDensePairs ω s k c).card)
 
 lemma stagePattern_card_le
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) :
-    Fintype.card (StagePattern ω K k s) ≤
+    𝒣 (StagePattern ω K k s) ≤
       (stageCanaries K k s).card * ((k + 1) * 2 ^ (k + 1)) := by
   rw [stagePattern_card_eq]
   calc
@@ -2547,17 +2528,16 @@ lemma stagePattern_card_le
         (chosenDensePairs ω s k c).card *
           2 ^ (chosenDensePairs ω s k c).card) ≤
         ∑ _c ∈ stageCanaries K k s, (k + 1) * 2 ^ (k + 1) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro c hc
       have hcard := firstN_card_le (k + 1) (availableDensePairs ω s c)
-      exact Nat.mul_le_mul hcard (Nat.pow_le_pow_right (by omega) hcard)
+      exact 𝒭 hcard (𝒞 (by omega) hcard)
     _ = (stageCanaries K k s).card * ((k + 1) * 2 ^ (k + 1)) := by simp
 
 def targetSizeCondition
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) : Prop :=
   (1 + 2 * ((s.currentPrefix ω (30 * Z (targetStage k))).card *
-      (stageEndpointPool ω K k s).card)) *
-      Fintype.card (StagePattern ω K k s) ≤ (targetInterval k).card
+      (stageEndpointPool ω K k s).card)) * 𝒣 (StagePattern ω K k s) ≤ (targetInterval k).card
 
 noncomputable def stageTarget
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) :
@@ -2573,7 +2553,7 @@ noncomputable def stageTarget
 lemma stageTarget_spec
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState)
     (hsize : targetSizeCondition ω K k s) :
-    Function.Injective (stageTarget ω K k s) ∧
+    𝒥 (stageTarget ω K k s) ∧
       (∀ p, stageTarget ω K k s p ∈ targetInterval k) ∧
       ∀ p p', p ≠ p' →
         ((stageTarget ω K k s p : ℤ) - (stageTarget ω K k s p' : ℤ)) ∉
@@ -2591,7 +2571,7 @@ lemma stageTarget_spec
 noncomputable def stageTargets
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) : Finset ℕ := by
   classical
-  exact Finset.univ.image (stageTarget ω K k s)
+  exact 𝒤.image (stageTarget ω K k s)
 
 lemma mem_stageTargets {ω : DenseSample} {K k : ℕ} {s : DenseBuildState}
     {b : ℕ} :
@@ -2629,7 +2609,7 @@ lemma mem_stageDeleted {ω : DenseSample} {K k : ℕ} {s : DenseBuildState}
       ∃ b ∈ stageTargets ω K k s,
         ∃ p ∈ unordRepr (s.currentSet ω) b, p.2 = d := by
   classical
-  simp only [stageDeleted, Finset.mem_biUnion, mem_oldHighEndpoints]
+  simp only [stageDeleted, 𝒬, mem_oldHighEndpoints]
 
 noncomputable def patternAdded
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState)
@@ -2649,7 +2629,7 @@ lemma mem_patternAdded {ω : DenseSample} {K k : ℕ} {s : DenseBuildState}
 noncomputable def stageAdded
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) : Finset ℕ := by
   classical
-  exact Finset.univ.biUnion (patternAdded ω K k s)
+  exact 𝒤.biUnion (patternAdded ω K k s)
 
 lemma mem_stageAdded {ω : DenseSample} {K k : ℕ} {s : DenseBuildState}
     {a : ℕ} :
@@ -2658,33 +2638,32 @@ lemma mem_stageAdded {ω : DenseSample} {K k : ℕ} {s : DenseBuildState}
         ∃ x ∈ patternTransversal ω K k s p,
           stageTarget ω K k s p - x = a := by
   classical
-  simp only [stageAdded, Finset.mem_biUnion, Finset.mem_univ, true_and,
+  simp only [stageAdded, 𝒬, 𝒯, true_and,
     mem_patternAdded]
 
 lemma patternAdded_card_le
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState)
     (p : StagePattern ω K k s) :
     (patternAdded ω K k s p).card ≤ (chosenDensePairs ω s k p.1).card - 1 := by
-  exact Finset.card_image_le.trans (patternTransversal_card ω K k s p).le
+  exact 𝒰.trans (patternTransversal_card ω K k s p).le
 
 lemma stageAdded_card_le
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) :
-    (stageAdded ω K k s).card ≤
-      Fintype.card (StagePattern ω K k s) * k := by
+    (stageAdded ω K k s).card ≤ 𝒣 (StagePattern ω K k s) * k := by
   classical
   calc
     (stageAdded ω K k s).card ≤
         ∑ p : StagePattern ω K k s, (patternAdded ω K k s p).card := by
-      exact Finset.card_biUnion_le
+      exact 𝒵
     _ ≤ ∑ _p : StagePattern ω K k s, k := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro p hp
       exact (patternAdded_card_le ω K k s p).trans (by
         have hchosen : (chosenDensePairs ω s k p.1).card ≤ k + 1 := by
           simpa [chosenDensePairs] using
             firstN_card_le (k + 1) (availableDensePairs ω s p.1)
         omega)
-    _ = Fintype.card (StagePattern ω K k s) * k := by simp
+    _ = 𝒣 (StagePattern ω K k s) * k := by simp
 
 noncomputable def denseStageStep
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) : DenseBuildState where
@@ -2742,10 +2721,10 @@ lemma stageEndpointPool_lt_Z
   have hcz : c < Z (k + 1) := (mem_zBlock.1 (mem_stageCanaries.1 hc).2.1).2
   rcases hxi with hxi | hxi
   · subst x
-    have hii := Finset.mem_filter.1 i.property
-    exact (Finset.mem_Icc.1 hii.1).2.trans_lt hcz
+    have hii := 𝒜.1 i.property
+    exact (𝒧.1 hii.1).2.trans_lt hcz
   · subst x
-    exact (Nat.sub_le c i).trans_lt hcz
+    exact (𝒾 c i).trans_lt hcz
 
 lemma patternTransversal_lt_Z
     {ω : DenseSample} {K k : ℕ} {s : DenseBuildState}
@@ -2767,7 +2746,7 @@ lemma stageDeleted_mem_zBlock
     calc
       20 * Z (targetStage k) ≤ b := hbnds.1
       _ = p.1 + p.2 := hp'.2.2.2.symm
-      _ ≤ p.2 + p.2 := Nat.add_le_add_right hp'.1 p.2
+      _ ≤ p.2 + p.2 := 𝓈 hp'.1 p.2
       _ = 2 * p.2 := by omega
   rw [mem_zBlock]
   constructor
@@ -2794,7 +2773,7 @@ lemma stageDeleted_bounds
       calc
         20 * Z (targetStage k) ≤ b := hbnds.1
         _ = p.1 + p.2 := hp'.2.2.2.symm
-        _ ≤ p.2 + p.2 := Nat.add_le_add_right hp'.1 p.2
+        _ ≤ p.2 + p.2 := 𝓈 hp'.1 p.2
         _ = 2 * p.2 := by omega
     omega
   · exact (show p.2 ≤ b by omega).trans_lt hbnds.2
@@ -2815,7 +2794,7 @@ lemma stageAdded_mem_zBlock
   · have hxle : x ≤ Z (targetStage k) := hxlt.le.trans hZle
     omega
   · calc
-      stageTarget ω K k s p - x ≤ stageTarget ω K k s p := Nat.sub_le _ _
+      stageTarget ω K k s p - x ≤ stageTarget ω K k s p := 𝒾 _ _
       _ < 30 * Z (targetStage k) := hbnds.2
       _ < Z (targetStage k + 1) := by
         rw [Z_succ]
@@ -2836,7 +2815,7 @@ lemma stageAdded_bounds
   constructor
   · have hxle : x ≤ Z (targetStage k) := hxlt.le.trans hZle
     omega
-  · exact (Nat.sub_le _ _).trans_lt hbnds.2
+  · exact (𝒾 _ _).trans_lt hbnds.2
 
 lemma stageTargets_mem_zBlock
     {ω : DenseSample} {K k : ℕ} {s : DenseBuildState}
@@ -2861,24 +2840,23 @@ lemma stageCanaries_card_le_Z
     (stageCanaries K k s).card ≤ Z (k + 1) := by
   calc
     (stageCanaries K k s).card ≤ (zBlock k).card := by
-      apply Finset.card_le_card
+      apply 𝒢
       intro c hc
       exact (mem_stageCanaries.1 hc).2.1
     _ ≤ Z (k + 1) := zBlock_card_le_Z_succ k
 
 lemma stagePattern_card_le_two_pow
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) :
-    Fintype.card (StagePattern ω K k s) ≤ 2 ^ (10 * (k + 1)) := by
+    𝒣 (StagePattern ω K k s) ≤ 2 ^ (10 * (k + 1)) := by
   let u := k + 1
   have hcan : (stageCanaries K k s).card ≤ 2 ^ (8 * u) := by
     simpa [u, Z_eq_two_pow] using stageCanaries_card_le_Z K k s
   have hu : u ≤ 2 ^ u := nat_le_two_pow u
   calc
-    Fintype.card (StagePattern ω K k s) ≤
+    𝒣 (StagePattern ω K k s) ≤
         (stageCanaries K k s).card * (u * 2 ^ u) := by
       simpa [u] using stagePattern_card_le ω K k s
-    _ ≤ 2 ^ (8 * u) * (2 ^ u * 2 ^ u) :=
-      Nat.mul_le_mul hcan (Nat.mul_le_mul hu le_rfl)
+    _ ≤ 2 ^ (8 * u) * (2 ^ u * 2 ^ u) := 𝒭 hcan (𝒭 hu le_rfl)
     _ = 2 ^ (10 * u) := by
       rw [← pow_add, ← pow_add]
       congr 1
@@ -2889,13 +2867,11 @@ lemma stageAdded_card_le_two_pow
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) :
     (stageAdded ω K k s).card ≤ 2 ^ (11 * (k + 1)) := by
   have hk : k ≤ 2 ^ (k + 1) :=
-    (nat_le_two_pow k).trans (Nat.pow_le_pow_right (by decide) (by omega))
+    (nat_le_two_pow k).trans (𝒞 (by decide) (by omega))
   calc
-    (stageAdded ω K k s).card ≤
-        Fintype.card (StagePattern ω K k s) * k :=
+    (stageAdded ω K k s).card ≤ 𝒣 (StagePattern ω K k s) * k :=
       stageAdded_card_le ω K k s
-    _ ≤ 2 ^ (10 * (k + 1)) * 2 ^ (k + 1) :=
-      Nat.mul_le_mul (stagePattern_card_le_two_pow ω K k s) hk
+    _ ≤ 2 ^ (10 * (k + 1)) * 2 ^ (k + 1) := 𝒭 (stagePattern_card_le_two_pow ω K k s) hk
     _ = 2 ^ (11 * (k + 1)) := by
       rw [← pow_add]
       congr 1
@@ -2915,9 +2891,9 @@ lemma denseBuildState_added_card_le
             stageAdded ω K k (denseBuildState ω K k)).card ≤
             (denseBuildState ω K k).added.card +
               (stageAdded ω K k (denseBuildState ω K k)).card :=
-        (Finset.card_union_le _ _).trans
-          (Nat.add_le_add_right
-            (Finset.card_le_card (Finset.sdiff_subset)) _)
+        (𝒪 _ _).trans
+          (𝓈
+            (𝒢 (𝓮)) _)
       rw [denseBuildState_succ, denseStageStep]
       calc
         (((denseBuildState ω K k).added \
@@ -2925,24 +2901,24 @@ lemma denseBuildState_added_card_le
             stageAdded ω K k (denseBuildState ω K k)).card ≤
             (denseBuildState ω K k).added.card +
               (stageAdded ω K k (denseBuildState ω K k)).card := hcard
-        _ ≤ 2 ^ (12 * k) + 2 ^ (11 * (k + 1)) := Nat.add_le_add hold hnew
+        _ ≤ 2 ^ (12 * k) + 2 ^ (11 * (k + 1)) := 𝓄 hold hnew
         _ ≤ 2 ^ (12 * k + 11) + 2 ^ (12 * k + 11) := by
-          apply Nat.add_le_add
-          · exact Nat.pow_le_pow_right (by decide) (by omega)
-          · exact Nat.pow_le_pow_right (by decide) (by omega)
+          apply 𝓄
+          · exact 𝒞 (by decide) (by omega)
+          · exact 𝒞 (by decide) (by omega)
         _ = 2 ^ (12 * (k + 1)) := by
           calc
             2 ^ (12 * k + 11) + 2 ^ (12 * k + 11) =
                 2 * 2 ^ (12 * k + 11) := by omega
             _ = 2 ^ ((12 * k + 11) + 1) := by
               conv_rhs => rw [pow_succ]
-              exact Nat.mul_comm _ _
+              exact 𝓓 _ _
             _ = 2 ^ (12 * (k + 1)) := by congr 1
 
 lemma stageTargets_card_le_two_pow
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) :
     (stageTargets ω K k s).card ≤ 2 ^ (10 * (k + 1)) := by
-  exact Finset.card_image_le.trans (stagePattern_card_le_two_pow ω K k s)
+  exact 𝒰.trans (stagePattern_card_le_two_pow ω K k s)
 
 lemma currentPrefix_card_le_selected_add
     (ω : DenseSample) (s : DenseBuildState) (t N : ℕ)
@@ -2954,10 +2930,10 @@ lemma currentPrefix_card_le_selected_add
     intro x hx
     have hx' := mem_currentPrefix.1 hx
     rcases hx'.2 with hxR | hxadd
-    · exact Finset.mem_union.2 (Or.inl (mem_denseSelectedInitial.2
+    · exact 𝒡.2 (Or.inl (mem_denseSelectedInitial.2
         ⟨hx'.1.trans_le hN, hxR.1⟩))
-    · exact Finset.mem_union.2 (Or.inr hxadd)
-  exact (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+    · exact 𝒡.2 (Or.inr hxadd)
+  exact (𝒢 hsub).trans (𝒪 _ _)
 
 lemma endpointPool_card_le_two_pow
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) :
@@ -2971,12 +2947,12 @@ lemma endpointPool_card_le_two_pow
         2 * ((stageCanaries K k s).card * u) := by
       simpa [u] using stageEndpointPool_card_le ω K k s
     _ ≤ 2 ^ 1 * (2 ^ (8 * u) * 2 ^ u) := by
-      exact Nat.mul_le_mul (by norm_num) (Nat.mul_le_mul hcan hu)
+      exact 𝒭 (by norm_num) (𝒭 hcan hu)
     _ = 2 ^ (9 * u + 1) := by
       rw [← pow_add, ← pow_add]
       congr 1
       omega
-    _ ≤ 2 ^ (10 * u) := Nat.pow_le_pow_right (by decide) (by omega)
+    _ ≤ 2 ^ (10 * u) := 𝒞 (by decide) (by omega)
     _ = 2 ^ (10 * (k + 1)) := rfl
 
 lemma currentPrefix_target_card_le_two_pow
@@ -2999,24 +2975,24 @@ lemma currentPrefix_target_card_le_two_pow
       (denseSelectedInitial t ω).card ≤ 64 ^ (t + 1) := hpoint
       _ = 2 ^ (6 * (t + 1)) := by
         rw [show 64 = 2 ^ 6 by norm_num, ← pow_mul]
-      _ ≤ 2 ^ (6999 * u) := Nat.pow_le_pow_right (by decide) (by
+      _ ≤ 2 ^ (6999 * u) := 𝒞 (by decide) (by
         rw [ht]
         omega)
   have hadd : (denseBuildState ω K k).added.card ≤ 2 ^ (6999 * u) :=
     (denseBuildState_added_card_le ω K k).trans
-      (Nat.pow_le_pow_right (by decide) (by dsimp [u]; omega))
+      (𝒞 (by decide) (by dsimp [u]; omega))
   calc
     ((denseBuildState ω K k).currentPrefix ω (30 * Z t)).card ≤
         (denseSelectedInitial t ω).card +
           (denseBuildState ω K k).added.card := hprefix
-    _ ≤ 2 ^ (6999 * u) + 2 ^ (6999 * u) := Nat.add_le_add hselected hadd
+    _ ≤ 2 ^ (6999 * u) + 2 ^ (6999 * u) := 𝓄 hselected hadd
     _ = 2 ^ (6999 * u + 1) := by
       calc
         2 ^ (6999 * u) + 2 ^ (6999 * u) = 2 * 2 ^ (6999 * u) := by omega
         _ = 2 ^ (6999 * u + 1) := by
           conv_rhs => rw [pow_succ]
-          exact Nat.mul_comm _ _
-    _ ≤ 2 ^ (7000 * u) := Nat.pow_le_pow_right (by decide) (by omega)
+          exact 𝓓 _ _
+    _ ≤ 2 ^ (7000 * u) := 𝒞 (by decide) (by omega)
 
 lemma targetSizeCondition_of_point_bound
     (ω : DenseSample) (K k : ℕ)
@@ -3027,7 +3003,7 @@ lemma targetSizeCondition_of_point_bound
   let A := ((denseBuildState ω K k).currentPrefix ω
     (30 * Z (targetStage k))).card
   let S := (stageEndpointPool ω K k (denseBuildState ω K k)).card
-  let P := Fintype.card (StagePattern ω K k (denseBuildState ω K k))
+  let P := 𝒣 (StagePattern ω K k (denseBuildState ω K k))
   have hA : A ≤ 2 ^ (7000 * u) := by
     simpa [A, u] using currentPrefix_target_card_le_two_pow ω K k hpoint
   have hS : S ≤ 2 ^ (10 * u) := by
@@ -3036,7 +3012,7 @@ lemma targetSizeCondition_of_point_bound
     simpa [P, u] using stagePattern_card_le_two_pow ω K k (denseBuildState ω K k)
   have hAS : A * S ≤ 2 ^ (7010 * u) := by
     calc
-      A * S ≤ 2 ^ (7000 * u) * 2 ^ (10 * u) := Nat.mul_le_mul hA hS
+      A * S ≤ 2 ^ (7000 * u) * 2 ^ (10 * u) := 𝒭 hA hS
       _ = 2 ^ (7010 * u) := by
         rw [← pow_add]
         congr 1
@@ -3047,25 +3023,23 @@ lemma targetSizeCondition_of_point_bound
       omega
     have htwo : 2 * (A * S) ≤ 2 ^ (7011 * u) := by
       calc
-        2 * (A * S) ≤ 2 * 2 ^ (7010 * u) := Nat.mul_le_mul_left 2 hAS
+        2 * (A * S) ≤ 2 * 2 ^ (7010 * u) := 𝒳 2 hAS
         _ = 2 ^ (7010 * u + 1) := by
           conv_rhs => rw [pow_succ]
-          exact Nat.mul_comm _ _
-        _ ≤ 2 ^ (7011 * u) := Nat.pow_le_pow_right (by decide) (by omega)
+          exact 𝓓 _ _
+        _ ≤ 2 ^ (7011 * u) := 𝒞 (by decide) (by omega)
     calc
-      1 + 2 * (A * S) ≤ 2 ^ (7011 * u) + 2 ^ (7011 * u) :=
-        Nat.add_le_add hbase htwo
+      1 + 2 * (A * S) ≤ 2 ^ (7011 * u) + 2 ^ (7011 * u) := 𝓄 hbase htwo
       _ = 2 ^ (7011 * u + 1) := by
         calc
           2 ^ (7011 * u) + 2 ^ (7011 * u) = 2 * 2 ^ (7011 * u) := by omega
           _ = 2 ^ (7011 * u + 1) := by
             conv_rhs => rw [pow_succ]
-            exact Nat.mul_comm _ _
-      _ ≤ 2 ^ (7020 * u) := Nat.pow_le_pow_right (by decide) (by omega)
+            exact 𝓓 _ _
+      _ ≤ 2 ^ (7020 * u) := 𝒞 (by decide) (by omega)
   have hDP : (1 + 2 * (A * S)) * P ≤ 2 ^ (7030 * u) := by
     calc
-      (1 + 2 * (A * S)) * P ≤ 2 ^ (7020 * u) * 2 ^ (10 * u) :=
-        Nat.mul_le_mul hD hP
+      (1 + 2 * (A * S)) * P ≤ 2 ^ (7020 * u) * 2 ^ (10 * u) := 𝒭 hD hP
       _ = 2 ^ (7030 * u) := by
         rw [← pow_add]
         congr 1
@@ -3073,8 +3047,7 @@ lemma targetSizeCondition_of_point_bound
   have hQ : 2 ^ (7030 * u) ≤ (targetInterval k).card := by
     rw [targetInterval_card, Z_eq_two_pow]
     calc
-      2 ^ (7030 * u) ≤ 2 ^ (8000 * u) :=
-        Nat.pow_le_pow_right (by decide) (by omega)
+      2 ^ (7030 * u) ≤ 2 ^ (8000 * u) := 𝒞 (by decide) (by omega)
       _ ≤ 10 * 2 ^ (8 * targetStage k) := by
         have ht : 8 * targetStage k = 8000 * u := by
           dsimp [targetStage, u]
@@ -3090,8 +3063,7 @@ lemma denseStageStep_currentSet
       (s.currentSet ω \ (stageDeleted ω K k s : Set ℕ)) ∪
         (stageAdded ω K k s : Set ℕ) := by
   ext x
-  simp only [DenseBuildState.currentSet, denseStageStep, Set.mem_union,
-    Set.mem_sdiff, Finset.mem_coe, Finset.mem_union, Finset.mem_sdiff]
+  simp only [DenseBuildState.currentSet, denseStageStep, 𝔆, 𝔇, 𝓜, 𝒡, 𝒲]
   aesop
 
 lemma stageAdded_decompose
@@ -3201,13 +3173,13 @@ lemma mem_denseBuildState_deleted_iff
   | zero => simp [DenseBuildState.empty]
   | succ n ih =>
       rw [denseBuildState_succ]
-      simp only [denseStageStep, Finset.mem_union, ih, buildDeleted]
+      simp only [denseStageStep, 𝒡, ih, buildDeleted]
       constructor
       · rintro (⟨j, hj, hx⟩ | hx)
-        · exact ⟨j, hj.trans (Nat.lt_succ_self n), hx⟩
-        · exact ⟨n, Nat.lt_succ_self n, hx⟩
+        · exact ⟨j, hj.trans (𝒻 n), hx⟩
+        · exact ⟨n, 𝒻 n, hx⟩
       · rintro ⟨j, hj, hx⟩
-        rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+        rcases 𝓏.1 hj with hj | rfl
         · exact Or.inl ⟨j, hj, hx⟩
         · exact Or.inr hx
 
@@ -3219,13 +3191,13 @@ lemma mem_denseBuildState_targets_iff
   | zero => simp [DenseBuildState.empty]
   | succ n ih =>
       rw [denseBuildState_succ]
-      simp only [denseStageStep, Finset.mem_union, ih, buildTargets]
+      simp only [denseStageStep, 𝒡, ih, buildTargets]
       constructor
       · rintro (⟨j, hj, hx⟩ | hx)
-        · exact ⟨j, hj.trans (Nat.lt_succ_self n), hx⟩
-        · exact ⟨n, Nat.lt_succ_self n, hx⟩
+        · exact ⟨j, hj.trans (𝒻 n), hx⟩
+        · exact ⟨n, 𝒻 n, hx⟩
       · rintro ⟨j, hj, hx⟩
-        rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+        rcases 𝓏.1 hj with hj | rfl
         · exact Or.inl ⟨j, hj, hx⟩
         · exact Or.inr hx
 
@@ -3237,22 +3209,22 @@ lemma denseBuildState_added_mem_stage
   | zero => simp [DenseBuildState.empty] at hx
   | succ n ih =>
       rw [denseBuildState_succ] at hx
-      simp only [denseStageStep, Finset.mem_union, Finset.mem_sdiff] at hx
+      simp only [denseStageStep, 𝒡, 𝒲] at hx
       rcases hx with hx | hx
       · obtain ⟨j, hj, hxj⟩ := ih hx.1
-        exact ⟨j, hj.trans (Nat.lt_succ_self n), hxj⟩
-      · exact ⟨n, Nat.lt_succ_self n, hx⟩
+        exact ⟨j, hj.trans (𝒻 n), hxj⟩
+      · exact ⟨n, 𝒻 n, hx⟩
 
 lemma targetStage_lt_of_lt {i j : ℕ} (hij : i < j) :
     targetStage i < targetStage j := targetStage_strictMono hij
 
 lemma zBlock_disjoint_of_lt {i j : ℕ} (hij : i < j) :
     Disjoint (zBlock i) (zBlock j) := by
-  apply Finset.disjoint_left.2
+  apply 𝒩.2
   intro x hxi hxj
   have hi := mem_zBlock.1 hxi
   have hj := mem_zBlock.1 hxj
-  have hsucc : i + 1 ≤ j := Nat.succ_le_iff.2 hij
+  have hsucc : i + 1 ≤ j := 𝓠.2 hij
   have hZ := Z_mono hsucc
   omega
 
@@ -3261,16 +3233,16 @@ lemma buildAdded_disjoint_buildDeleted
     (hsize : ∀ j, targetSizeCondition ω K j (denseBuildState ω K j))
     {i j : ℕ} (hij : i ≠ j) :
     Disjoint (buildAdded ω K i) (buildDeleted ω K j) := by
-  apply Finset.disjoint_left.2
+  apply 𝒩.2
   intro x hxi hxj
   have hi : x ∈ zBlock (targetStage i) :=
     stageAdded_mem_zBlock (hsize i) hxi
   have hj : x ∈ zBlock (targetStage j) :=
     stageDeleted_mem_zBlock (hsize j) hxj
   rcases lt_or_gt_of_ne hij with hij | hji
-  · exact Finset.disjoint_left.1
+  · exact 𝒩.1
       (zBlock_disjoint_of_lt (targetStage_lt_of_lt hij)) hi hj
-  · exact Finset.disjoint_left.1
+  · exact 𝒩.1
       (zBlock_disjoint_of_lt (targetStage_lt_of_lt hji)) hj hi
 
 lemma mem_denseBuildState_added_iff
@@ -3286,12 +3258,12 @@ lemma mem_denseBuildState_added_iff
     | zero => omega
     | succ n ih =>
         rw [denseBuildState_succ]
-        simp only [denseStageStep, Finset.mem_union, Finset.mem_sdiff]
-        rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+        simp only [denseStageStep, 𝒡, 𝒲]
+        rcases 𝓏.1 hj with hj | rfl
         · left
           refine ⟨ih hj, ?_⟩
           intro hdel
-          exact Finset.disjoint_left.1
+          exact 𝒩.1
             (buildAdded_disjoint_buildDeleted ω K hsize (by omega : j ≠ n)) hxj hdel
         · exact Or.inr hxj
 
@@ -3331,7 +3303,7 @@ lemma mem_finalDeleted_iff_state
     by_cases hj : j < n
     · exact mem_denseBuildState_deleted_iff.2 ⟨j, hj, hxj⟩
     · exact False.elim
-        ((future_buildDeleted_not_mem ω K hsize (Nat.le_of_not_gt hj) hxlt) hxj)
+        ((future_buildDeleted_not_mem ω K hsize (𝓑 hj) hxlt) hxj)
   · intro hx
     obtain ⟨j, hj, hxj⟩ := mem_denseBuildState_deleted_iff.1 hx
     exact ⟨j, hxj⟩
@@ -3346,7 +3318,7 @@ lemma mem_finalAdded_iff_state
     by_cases hj : j < n
     · exact (mem_denseBuildState_added_iff ω K hsize).2 ⟨j, hj, hxj⟩
     · exact False.elim
-        ((future_buildAdded_not_mem ω K hsize (Nat.le_of_not_gt hj) hxlt) hxj)
+        ((future_buildAdded_not_mem ω K hsize (𝓑 hj) hxlt) hxj)
   · intro hx
     obtain ⟨j, hj, hxj⟩ :=
       (mem_denseBuildState_added_iff ω K hsize).1 hx
@@ -3358,7 +3330,7 @@ lemma mem_denseFinalSet_iff_state
     {n x : ℕ} (hxlt : x < Z (targetStage n)) :
     x ∈ denseFinalSet ω K ↔ x ∈ (denseBuildState ω K n).currentSet ω := by
   rw [denseFinalSet, DenseBuildState.currentSet]
-  simp only [Set.mem_union, Set.mem_sdiff, Finset.mem_coe]
+  simp only [𝔆, 𝔇, 𝓜]
   rw [mem_finalDeleted_iff_state ω K hsize hxlt,
     mem_finalAdded_iff_state ω K hsize hxlt]
 
@@ -3450,48 +3422,47 @@ lemma pairsKilledBy_oldHigh_card_le
     intro i hi
     have hi' := mem_pairsKilledBy.1 hi
     rcases hi'.2 with hlo | hhi
-    · exact Finset.mem_union.2 (Or.inl (Finset.mem_filter.2 ⟨hi'.1, hlo⟩))
-    · exact Finset.mem_union.2 (Or.inr (Finset.mem_filter.2 ⟨hi'.1, hhi⟩))
+    · exact 𝒡.2 (Or.inl (𝒜.2 ⟨hi'.1, hlo⟩))
+    · exact 𝒡.2 (Or.inr (𝒜.2 ⟨hi'.1, hhi⟩))
   have hL : L.card ≤ (deletionBaseCandidates ω s b m).card := by
-    apply Finset.card_le_card_of_injOn (fun i : strictReprIndices (m / 3) m ↦ (i : ℕ))
+    apply 𝒶 (fun i : strictReprIndices (m / 3) m ↦ (i : ℕ))
     · intro i hi
-      have hi' := Finset.mem_filter.1 hi
+      have hi' := 𝒜.1 hi
       have hp := mem_densePresentPairs.1 hi'.1
       have him : (i : ℕ) ≤ m := by
-        have hii := Finset.mem_filter.1 i.property
-        exact (Finset.mem_Icc.1 hii.1).2
+        have hii := 𝒜.1 i.property
+        exact (𝒧.1 hii.1).2
       exact mem_deletionBaseCandidates.2
         ⟨hi'.2, hp.1, him, hp.2⟩
     · intro i hi j hj hij
       exact Subtype.ext hij
   have hH : H.card ≤ (deletionBaseCandidates ω s b m).card := by
-    apply Finset.card_le_card_of_injOn
+    apply 𝒶
       (fun i : strictReprIndices (m / 3) m ↦ m - (i : ℕ))
     · intro i hi
-      have hi' := Finset.mem_filter.1 hi
+      have hi' := 𝒜.1 hi
       have hp := mem_densePresentPairs.1 hi'.1
       have him : (i : ℕ) ≤ m := by
-        have hii := Finset.mem_filter.1 i.property
-        exact (Finset.mem_Icc.1 hii.1).2
+        have hii := 𝒜.1 i.property
+        exact (𝒧.1 hii.1).2
       apply mem_deletionBaseCandidates.2
-      refine ⟨hi'.2, hp.2, Nat.sub_le _ _, ?_⟩
+      refine ⟨hi'.2, hp.2, 𝒾 _ _, ?_⟩
       rw [Nat.sub_sub_self him]
       change denseBit (i : ℕ) ω = true
       exact hp.1
     · intro i hi j hj hij
       apply Subtype.ext
-      have hii := Finset.mem_filter.1 i.property
-      have hjj := Finset.mem_filter.1 j.property
-      have him := (Finset.mem_Icc.1 hii.1).2
-      have hjm := (Finset.mem_Icc.1 hjj.1).2
+      have hii := 𝒜.1 i.property
+      have hjj := 𝒜.1 j.property
+      have him := (𝒧.1 hii.1).2
+      have hjm := (𝒧.1 hjj.1).2
       change m - (i : ℕ) = m - (j : ℕ) at hij
       omega
   calc
-    (pairsKilledBy ω m (oldHighEndpoints ω s b)).card ≤ (L ∪ H).card :=
-      Finset.card_le_card hsub
-    _ ≤ L.card + H.card := Finset.card_union_le _ _
+    (pairsKilledBy ω m (oldHighEndpoints ω s b)).card ≤ (L ∪ H).card := 𝒢 hsub
+    _ ≤ L.card + H.card := 𝒪 _ _
     _ ≤ (deletionBaseCandidates ω s b m).card +
-        (deletionBaseCandidates ω s b m).card := Nat.add_le_add hL hH
+        (deletionBaseCandidates ω s b m).card := 𝓄 hL hH
     _ = 2 * (deletionBaseCandidates ω s b m).card := by omega
 
 lemma deletionBaseCandidates_subset_centers_union_added
@@ -3506,7 +3477,7 @@ lemma deletionBaseCandidates_subset_centers_union_added
   have hp' := mem_unordRepr.1 hp
   have hp1eq : p.1 = b - p.2 := by omega
   rcases hp'.2.1 with hp1R | hp1add
-  · apply Finset.mem_union.2 (Or.inl ?_)
+  · apply 𝒡.2 (Or.inl ?_)
     rw [mem_denseGlobalCommonCenters]
     refine ⟨⟨by omega, hd'.2.2.1⟩, ?_⟩
     intro j
@@ -3514,8 +3485,8 @@ lemma deletionBaseCandidates_subset_centers_union_added
     · simpa [tripleEndpoint, denseReservoirSet] using hd'.2.1
     · simpa [tripleEndpoint, hp1eq, denseReservoirSet] using hp1R.1
     · simpa [tripleEndpoint, denseReservoirSet] using hd'.2.2.2
-  · apply Finset.mem_union.2 (Or.inr ?_)
-    exact Finset.mem_image.2 ⟨p.1, hp1add, by simp [hp1eq]; omega⟩
+  · apply 𝒡.2 (Or.inr ?_)
+    exact 𝒺.2 ⟨p.1, hp1add, by simp [hp1eq]; omega⟩
 
 lemma deletionBaseCandidates_card_le
     (ω : DenseSample) (s : DenseBuildState) (b m : ℕ) :
@@ -3524,12 +3495,10 @@ lemma deletionBaseCandidates_card_le
   calc
     (deletionBaseCandidates ω s b m).card ≤
         (denseGlobalCommonCenters b m ω ∪
-          s.added.image (fun a ↦ b - a)).card :=
-      Finset.card_le_card (deletionBaseCandidates_subset_centers_union_added ω s b m)
+          s.added.image (fun a ↦ b - a)).card := 𝒢 (deletionBaseCandidates_subset_centers_union_added ω s b m)
     _ ≤ (denseGlobalCommonCenters b m ω).card +
-        (s.added.image (fun a ↦ b - a)).card := Finset.card_union_le _ _
-    _ ≤ (denseGlobalCommonCenters b m ω).card + s.added.card :=
-      Nat.add_le_add_left Finset.card_image_le _
+        (s.added.image (fun a ↦ b - a)).card := 𝒪 _ _
+    _ ≤ (denseGlobalCommonCenters b m ω).card + s.added.card := 𝓉 𝒰 _
 
 lemma pairsKilledBy_stageDeleted_card_le
     (ω : DenseSample) (K k : ℕ) (s : DenseBuildState) (m : ℕ)
@@ -3546,23 +3515,21 @@ lemma pairsKilledBy_stageDeleted_card_le
     have hi' := mem_pairsKilledBy.1 hi
     rcases hi'.2 with hlo | hhi
     · obtain ⟨b, hb, p, hp, hpd⟩ := mem_stageDeleted.1 hlo
-      apply Finset.mem_biUnion.2
+      apply 𝒬.2
       exact ⟨b, hb, mem_pairsKilledBy.2 ⟨hi'.1, Or.inl (hpd ▸
         (mem_oldHighEndpoints.2 ⟨p, hp, rfl⟩))⟩⟩
     · obtain ⟨b, hb, p, hp, hpd⟩ := mem_stageDeleted.1 hhi
-      apply Finset.mem_biUnion.2
+      apply 𝒬.2
       exact ⟨b, hb, mem_pairsKilledBy.2 ⟨hi'.1, Or.inr (hpd ▸
         (mem_oldHighEndpoints.2 ⟨p, hp, rfl⟩))⟩⟩
   calc
     (pairsKilledBy ω m (stageDeleted ω K k s)).card ≤
         ((stageTargets ω K k s).biUnion
-          (fun b ↦ pairsKilledBy ω m (oldHighEndpoints ω s b))).card :=
-      Finset.card_le_card hsub
+          (fun b ↦ pairsKilledBy ω m (oldHighEndpoints ω s b))).card := 𝒢 hsub
     _ ≤ ∑ b ∈ stageTargets ω K k s,
-        (pairsKilledBy ω m (oldHighEndpoints ω s b)).card :=
-      Finset.card_biUnion_le
+        (pairsKilledBy ω m (oldHighEndpoints ω s b)).card := 𝒵
     _ ≤ ∑ _b ∈ stageTargets ω K k s, 2 * (181 + s.added.card) := by
-      apply Finset.sum_le_sum
+      apply 𝒠
       intro b hb
       have hbm : b ≠ m := by
         intro h
@@ -3572,8 +3539,7 @@ lemma pairsKilledBy_stageDeleted_card_le
         (pairsKilledBy ω m (oldHighEndpoints ω s b)).card ≤
             2 * (deletionBaseCandidates ω s b m).card :=
           pairsKilledBy_oldHigh_card_le ω s b m
-        _ ≤ 2 * ((denseGlobalCommonCenters b m ω).card + s.added.card) :=
-          Nat.mul_le_mul_left 2 (deletionBaseCandidates_card_le ω s b m)
+        _ ≤ 2 * ((denseGlobalCommonCenters b m ω).card + s.added.card) := 𝒳 2 (deletionBaseCandidates_card_le ω s b m)
         _ ≤ 2 * (181 + s.added.card) := by
           gcongr
           exact Nat.le_pred_of_lt (hcollision b hb hbm)
@@ -3584,9 +3550,9 @@ lemma strictPair_endpoint_bounds
     (i : strictReprIndices (m / 3) m) :
     m / 3 ≤ (i : ℕ) ∧ m / 3 ≤ m - (i : ℕ) ∧
       (i : ℕ) < Z (k + 1) ∧ m - (i : ℕ) < Z (k + 1) := by
-  have hi := Finset.mem_filter.1 i.property
-  have him := (Finset.mem_Icc.1 hi.1).2
-  have hilow := (Finset.mem_Icc.1 hi.1).1
+  have hi := 𝒜.1 i.property
+  have him := (𝒧.1 hi.1).2
+  have hilow := (𝒧.1 hi.1).1
   have histrict := hi.2
   have hmhi := (mem_zBlock.1 hm).2
   constructor
@@ -3595,7 +3561,7 @@ lemma strictPair_endpoint_bounds
   · omega
   constructor
   · exact him.trans_lt hmhi
-  · exact (Nat.sub_le m i).trans_lt hmhi
+  · exact (𝒾 m i).trans_lt hmhi
 
 lemma deletion_stage_eq_block_of_endpoint
     (ω : DenseSample) (K : ℕ)
@@ -3625,13 +3591,13 @@ lemma deletion_stage_eq_block_of_endpoint
     · exact hib.2.2.2
   by_contra hne
   rcases lt_or_gt_of_ne hne with ht | ht
-  · have ht' : targetStage j + 1 ≤ k := Nat.succ_le_iff.2 ht
+  · have ht' : targetStage j + 1 ≤ k := 𝓠.2 ht
     have hZ : Z (targetStage j + 1) ≤ Z k := Z_mono ht'
     rw [Z_succ] at hZ
     have hmlo := (mem_zBlock.1 hm).1
     have hz := Z_pos (targetStage j)
     omega
-  · have hk' : k + 1 ≤ targetStage j := Nat.succ_le_iff.2 ht
+  · have hk' : k + 1 ≤ targetStage j := 𝓠.2 ht
     have hZ : Z (k + 1) ≤ Z (targetStage j) := Z_mono hk'
     omega
 
@@ -3686,14 +3652,14 @@ lemma densePresentPairs_card_le_available_add_killed
       availableDensePairs ω s m ∪ pairsKilledBy ω m s.deleted := by
     intro i hi
     by_cases hlo : (i : ℕ) ∈ s.deleted
-    · exact Finset.mem_union.2 (Or.inr
+    · exact 𝒡.2 (Or.inr
         (mem_pairsKilledBy.2 ⟨hi, Or.inl hlo⟩))
     · by_cases hhi : m - (i : ℕ) ∈ s.deleted
-      · exact Finset.mem_union.2 (Or.inr
+      · exact 𝒡.2 (Or.inr
           (mem_pairsKilledBy.2 ⟨hi, Or.inr hhi⟩))
-      · exact Finset.mem_union.2 (Or.inl
+      · exact 𝒡.2 (Or.inl
           (mem_availableDensePairs.2 ⟨hi, hlo, hhi⟩))
-  exact (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+  exact (𝒢 hsub).trans (𝒪 _ _)
 
 lemma matched_stage_loss_le_two_pow
     (ω : DenseSample) (K : ℕ)
@@ -3716,7 +3682,7 @@ lemma matched_stage_loss_le_two_pow
       exact stageTargets_mem_zBlock (hsize j) hb
     exact hcollision k hkK b hbblock m hm hbm
   have hstage := pairsKilledBy_stageDeleted_card_le ω K j s m hnotStage hcoll
-  have hsub := Finset.card_le_card
+  have hsub := 𝒢
     (pairsKilledBy_state_subset_matching_stage ω K hsize hj ht hm)
   have hraw :
       (pairsKilledBy ω m (denseBuildState ω K k).deleted).card ≤
@@ -3727,17 +3693,17 @@ lemma matched_stage_loss_le_two_pow
     simpa [u, s] using stageTargets_card_le_two_pow ω K j s
   have hadd : s.added.card ≤ 2 ^ (12 * u) := by
     have h := denseBuildState_added_card_le ω K j
-    exact h.trans (Nat.pow_le_pow_right (by decide) (by dsimp [u]; omega))
+    exact h.trans (𝒞 (by decide) (by dsimp [u]; omega))
   have h181 : 181 ≤ 2 ^ (12 * u) := by
     have hu : 1 ≤ u := by dsimp [u]; omega
     calc
       181 ≤ 2 ^ 12 := by norm_num
-      _ ≤ 2 ^ (12 * u) := Nat.pow_le_pow_right (by decide) (by omega)
+      _ ≤ 2 ^ (12 * u) := 𝒞 (by decide) (by omega)
   calc
     (pairsKilledBy ω m (denseBuildState ω K k).deleted).card ≤
         (stageTargets ω K j s).card * (2 * (181 + s.added.card)) := hraw
     _ ≤ 2 ^ (10 * u) * (2 * (2 ^ (12 * u) + 2 ^ (12 * u))) := by
-      exact Nat.mul_le_mul htargets (Nat.mul_le_mul_left 2 (Nat.add_le_add h181 hadd))
+      exact 𝒭 htargets (𝒳 2 (𝓄 h181 hadd))
     _ = 2 ^ (22 * u + 2) := by
       calc
         2 ^ (10 * u) * (2 * (2 ^ (12 * u) + 2 ^ (12 * u))) =
@@ -3751,7 +3717,7 @@ lemma matched_stage_loss_le_two_pow
           rw [← pow_add, ← pow_add]
           congr 1
           omega
-    _ ≤ 2 ^ (24 * u) := Nat.pow_le_pow_right (by decide) (by
+    _ ≤ 2 ^ (24 * u) := 𝒞 (by decide) (by
       dsimp [u]
       omega)
 
@@ -3767,7 +3733,7 @@ lemma targetStage_succ_le_two_pow (j : ℕ) :
       have hp : 0 < 2 ^ u := pow_pos (by decide) _
       omega
     _ = 2 ^ (u + 11) := by rw [← pow_add]; congr 1; omega
-    _ ≤ 2 ^ (24 * u) := Nat.pow_le_pow_right (by decide) (by omega)
+    _ ≤ 2 ^ (24 * u) := 𝒞 (by decide) (by omega)
 
 lemma linear_block_room {k : ℕ} (hk : 10 ≤ k) :
     (k + 1 : ℝ) < (4 : ℝ) ^ k / 40 := by
@@ -3778,11 +3744,11 @@ lemma linear_block_room {k : ℕ} (hk : 10 ≤ k) :
         have hp : 0 < 2 ^ (k + 1) := pow_pos (by decide) _
         norm_num
       _ = 2 ^ (k + 7) := by rw [← pow_add]; congr 1; omega
-      _ ≤ 2 ^ (2 * k) := Nat.pow_le_pow_right (by decide) (by omega)
+      _ ≤ 2 ^ (2 * k) := 𝒞 (by decide) (by omega)
       _ = 4 ^ k := by
         rw [show 4 = 2 ^ 2 by norm_num, ← pow_mul]
   have hnat : 40 * (k + 1) < (4 : ℕ) ^ k :=
-    lt_of_le_of_lt (Nat.mul_le_mul_left 40 hlin) hpow
+    lt_of_le_of_lt (𝒳 40 hlin) hpow
   have hreal : (40 : ℝ) * (k + 1 : ℝ) < (4 : ℝ) ^ k := by
     exact_mod_cast hnat
   nlinarith
@@ -3793,15 +3759,14 @@ lemma matched_sum_le_power (j : ℕ) :
   have hlin := targetStage_succ_le_two_pow j
   calc
     2 ^ (24 * (j + 1)) + (targetStage j + 1) ≤
-        2 ^ (24 * (j + 1)) + 2 ^ (24 * (j + 1)) :=
-      Nat.add_le_add_left hlin _
+        2 ^ (24 * (j + 1)) + 2 ^ (24 * (j + 1)) := 𝓉 hlin _
     _ = 2 ^ (24 * (j + 1) + 1) := by
       calc
         2 ^ (24 * (j + 1)) + 2 ^ (24 * (j + 1)) =
             2 * 2 ^ (24 * (j + 1)) := by omega
         _ = 2 ^ (24 * (j + 1) + 1) := by
           conv_rhs => rw [pow_succ]
-          exact Nat.mul_comm _ _
+          exact 𝓓 _ _
 
 lemma matched_scaled_power_lt (j : ℕ) :
     40 * 2 ^ (24 * (j + 1) + 1) < (4 : ℕ) ^ (targetStage j) := by
@@ -3813,7 +3778,7 @@ lemma matched_scaled_power_lt (j : ℕ) :
       have hp : 0 < 2 ^ (24 * u + 1) := pow_pos (by decide) _
       norm_num
     _ = 2 ^ (24 * u + 7) := by rw [← pow_add]; congr 1; omega
-    _ ≤ 2 ^ (2000 * u) := Nat.pow_le_pow_right (by decide) (by omega)
+    _ ≤ 2 ^ (2000 * u) := 𝒞 (by decide) (by omega)
     _ = 4 ^ (targetStage j) := by
       have hexp : 2 * targetStage j = 2000 * u := by
         dsimp [targetStage, u]
@@ -3823,7 +3788,7 @@ lemma matched_scaled_power_lt (j : ℕ) :
 lemma matched_block_room_nat (j : ℕ) :
     40 * (2 ^ (24 * (j + 1)) + (targetStage j + 1)) <
       (4 : ℕ) ^ (targetStage j) :=
-  lt_of_le_of_lt (Nat.mul_le_mul_left 40 (matched_sum_le_power j))
+  lt_of_le_of_lt (𝒳 40 (matched_sum_le_power j))
     (matched_scaled_power_lt j)
 
 lemma matched_block_room (j : ℕ) :
@@ -3876,7 +3841,7 @@ lemma stageCanary_available_pairs
       exact h
     have hleNat :
         (pairsKilledBy ω m (denseBuildState ω K k).deleted).card + (k + 1) ≤
-          2 ^ (24 * (j + 1)) + (k + 1) := Nat.add_le_add_right hloss _
+          2 ^ (24 * (j + 1)) + (k + 1) := 𝓈 hloss _
     have hleReal := natCast_le_natCast_of_le hleNat
     have hltReal :
         (((pairsKilledBy ω m (denseBuildState ω K k).deleted).card +
@@ -3892,7 +3857,7 @@ lemma stageCanary_available_pairs
     have hltReal : (k + 1 : ℝ) <
         ((densePresentPairs (m / 3) m ω).card : ℝ) := hroom.trans hpresent
     rw [hkill] at hdecomp
-    simp only [Finset.card_empty, add_zero] at hdecomp
+    simp only [𝔭, add_zero] at hdecomp
     have hroom0 : (((0 : ℕ) + (k + 1) : ℕ) : ℝ) <
         ((densePresentPairs (m / 3) m ω).card : ℝ) := by simpa using hltReal
     exact available_card_of_real_loss_room hdecomp hroom0
@@ -3923,8 +3888,8 @@ lemma chosenDensePair_endpoint_mem_final
   have hcblock := (mem_stageCanaries.1 hc).2.1
   have hclt := (mem_zBlock.1 hcblock).2
   have hi_le_c : (i : ℕ) ≤ c := by
-    exact Finset.mem_Icc.1
-      (Finset.mem_filter.1
+    exact 𝒧.1
+      (𝒜.1
         ((i : strictReprIndices (c / 3) c).property)).1 |>.2
   have hxlt : chosenPairEndpoint
       (i : strictReprIndices (c / 3) c) b < Z (k + 1) := by
@@ -3934,7 +3899,7 @@ lemma chosenDensePair_endpoint_mem_final
           (show (i : ℕ) < Z (k + 1) from hi_le_c.trans_lt hclt)
     | true =>
         simpa [chosenPairEndpoint] using
-          (show c - (i : ℕ) < Z (k + 1) from (Nat.sub_le c i).trans_lt hclt)
+          (show c - (i : ℕ) < Z (k + 1) from (𝒾 c i).trans_lt hclt)
   have hsource : k + 1 ≤ targetStage k := source_succ_le_targetStage k
   have hxltTarget : chosenPairEndpoint
       (i : strictReprIndices (c / 3) c) b < Z (targetStage k) :=
@@ -3983,12 +3948,12 @@ lemma strictPair_mem_unordRepr
     {D : Set ℕ} {c : ℕ} (i : strictReprIndices (c / 3) c)
     (hlo : (i : ℕ) ∈ D) (hhi : c - (i : ℕ) ∈ D) :
     presentPairToUnord c i ∈ unordRepr D c := by
-  have hstrict : 2 * (i : ℕ) < c := (Finset.mem_filter.1 i.property).2
+  have hstrict : 2 * (i : ℕ) < c := (𝒜.1 i.property).2
   have hic : (i : ℕ) ≤ c := by omega
   rw [mem_unordRepr]
   change (i : ℕ) ≤ c - (i : ℕ) ∧ (i : ℕ) ∈ D ∧
     c - (i : ℕ) ∈ D ∧ (i : ℕ) + (c - (i : ℕ)) = c
-  exact ⟨by omega, hlo, hhi, Nat.add_sub_of_le hic⟩
+  exact ⟨by omega, hlo, hhi, 𝔃 hic⟩
 
 lemma fullChosenPair_unique
     {ω : DenseSample} {k c : ℕ} {D : Set ℕ}
@@ -4004,7 +3969,7 @@ lemma fullChosenPair_unique
     (j : strictReprIndices (c / 3) c) hj.1 hj.2
   have hpairs : presentPairToUnord c (i : ℕ) =
       presentPairToUnord c (j : ℕ) :=
-    (Finset.card_le_one.mp hone) _ hip _ hjp
+    (𝓘.mp hone) _ hip _ hjp
   apply Subtype.ext
   apply Subtype.ext
   exact congrArg Prod.fst hpairs
@@ -4031,7 +3996,7 @@ lemma exists_omitted_chosenPair
   · have hcard := buildCanary_chosenPairs_card
       ω K hK hpair hcollision hsize hc
     have hne : (chosenDensePairs ω (denseBuildState ω K k) k c).Nonempty :=
-      Finset.card_pos.1 (by rw [hcard]; omega)
+      𝓾.1 (by rw [hcard]; omega)
     obtain ⟨o, ho⟩ := hne
     refine ⟨⟨o, ho⟩, ?_⟩
     intro i _hio hi
@@ -4115,11 +4080,11 @@ lemma patternTransversal_bounds
   obtain ⟨i, _hiomit, hix⟩ := mem_patternTransversal.1 hx
   have hcblock := (mem_stageCanaries.1 p.1.property).2.1
   have hclow := (mem_zBlock.1 hcblock).1
-  have hiIcc := Finset.mem_Icc.1
-    (Finset.mem_filter.1
+  have hiIcc := 𝒧.1
+    (𝒜.1
       ((i : strictReprIndices ((p.1 : ℕ) / 3) p.1).property)).1
   have hstrict : 2 * (i : ℕ) < p.1 :=
-    (Finset.mem_filter.1
+    (𝒜.1
       ((i : strictReprIndices ((p.1 : ℕ) / 3) p.1).property)).2
   have hendpoint : (p.1 : ℕ) / 3 ≤
       chosenPairEndpoint
@@ -4138,18 +4103,17 @@ lemma dense_staged_cover (ω : DenseSample) (K : ℕ) :
     ∀ᶠ n : ℕ in atTop,
       n ∈ stagedSet (finalTargetBlocks ω K) ∨
         n ∈ stagedSet (finalCanaryBlocks ω K) := by
-  filter_upwards [Filter.eventually_ge_atTop (Z K)] with n hn
+  filter_upwards [𝒦 (Z K)] with n hn
   have hn0 : n ≠ 0 := by
     have := Z_pos K
     omega
   let k := Nat.log 256 n
   have hnblock : n ∈ zBlock k := by
     rw [mem_zBlock]
-    exact ⟨Nat.pow_log_le_self 256 hn0,
-      by simpa [Z, k, Nat.succ_eq_add_one] using
-        Nat.lt_pow_succ_log_self (by norm_num : 1 < 256) n⟩
+    exact ⟨𝓻 256 hn0,
+      by simpa [Z, k, 𝓺] using 𝓣 (by norm_num : 1 < 256) n⟩
   have hkK : K ≤ k := by
-    apply (Nat.le_log_iff_pow_le (by norm_num : 1 < 256) hn0).2
+    apply (𝓖 (by norm_num : 1 < 256) hn0).2
     simpa [Z] using hn
   by_cases ht : n ∈ (denseBuildState ω K k).targets
   · left
@@ -4175,7 +4139,7 @@ lemma dense_target_summands_escape
   have hjpow : j ≤ 2 ^ j := nat_le_two_pow j
   have htwoZ : 2 ^ j ≤ Z j := by
     unfold Z
-    exact Nat.pow_le_pow_left (by norm_num) j
+    exact 𝓼 (by norm_num) j
   have hZd : 3 * (d + 1) ≤ Z j := hj.trans (hjpow.trans htwoZ)
   have hdlt : d < Z j / 3 := by omega
   have hb' : b ∈ buildTargets ω K j := by
@@ -4186,7 +4150,7 @@ lemma dense_target_summands_escape
   let s := denseBuildState ω K j
   change d + a = stageTarget ω K j s p at hda
   have hsource : Z j ≤ Z (targetStage j) :=
-    Z_mono (Nat.le_of_lt (targetStage_gt j))
+    Z_mono (𝔊 (targetStage_gt j))
   have hdltTarget : d < Z (targetStage j) := hdlt.trans_le
     ((Nat.div_le_self (Z j) 3).trans hsource)
   have hdold : d ∈ s.currentSet ω := by
@@ -4218,7 +4182,7 @@ lemma dense_target_summands_escape
     have hdx : d = x := hcross.2
     have hxlow := (patternTransversal_bounds hx).1
     rw [← hdx] at hxlow
-    exact (Nat.not_le_of_gt hdlt) hxlow
+    exact (𝓐 hdlt) hxlow
 
 lemma chosenDensePairs_card_le_final_unordRepr
     (ω : DenseSample) (K : ℕ)
@@ -4227,7 +4191,7 @@ lemma chosenDensePairs_card_le_final_unordRepr
     (chosenDensePairs ω (denseBuildState ω K k) k c).card ≤
       (unordRepr (denseFinalSet ω K) c).card := by
   classical
-  apply Finset.card_le_card_of_injOn
+  apply 𝒶
       (fun i : strictReprIndices (c / 3) c ↦ presentPairToUnord c i)
   · intro i hi
     let i' : ChosenPairType ω (denseBuildState ω K k) k c := ⟨i, hi⟩
@@ -4274,7 +4238,7 @@ lemma patternTransversal_card_le_final_unordRepr
   classical
   let s := denseBuildState ω K k
   let b := stageTarget ω K k s p
-  apply Finset.card_le_card_of_injOn
+  apply 𝒶
       (fun x : ℕ ↦ (x, b - x))
   · intro x hx
     have hxlt := patternTransversal_lt_Z hx
@@ -4288,7 +4252,7 @@ lemma patternTransversal_card_le_final_unordRepr
     change (x, b - x) ∈ unordRepr (denseFinalSet ω K) b
     rw [mem_unordRepr]
     refine ⟨?_, patternTransversal_subset_denseFinalSet ω K hsize p hx,
-      patternComplement_mem_denseFinalSet ω K p hx, Nat.add_sub_of_le hxb⟩
+      patternComplement_mem_denseFinalSet ω K p hx, 𝔃 hxb⟩
     have hz := Z_pos (targetStage k)
     omega
   · intro x _hx y _hy hxy
@@ -4340,7 +4304,7 @@ lemma dense_block_unordRepr_lower
       (mem_stageCanaries.2 ⟨hk, hm, ht⟩)
 
 lemma real_log_le_block_scale {k n : ℕ} (hn : n ∈ zBlock k) :
-    Real.log n ≤ 256 * (k + 1 : ℕ) := by
+    𝒱 n ≤ 256 * (k + 1 : ℕ) := by
   have hnpos : (0 : ℝ) < n := by
     exact_mod_cast (lt_of_lt_of_le (Z_pos k) (mem_zBlock.1 hn).1)
   have hZpos : (0 : ℝ) < Z (k + 1) := by
@@ -4348,14 +4312,14 @@ lemma real_log_le_block_scale {k n : ℕ} (hn : n ∈ zBlock k) :
   have hnle : (n : ℝ) ≤ Z (k + 1) := by
     exact_mod_cast (mem_zBlock.1 hn).2.le
   have hlogmono := Real.strictMonoOn_log.monotoneOn hnpos hZpos hnle
-  have hlog256 : Real.log (256 : ℝ) ≤ 255 := by
+  have hlog256 : 𝒱 (256 : ℝ) ≤ 255 := by
     have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 256)
     norm_num at h ⊢
     exact h
   calc
-    Real.log n ≤ Real.log (Z (k + 1) : ℕ) := hlogmono
-    _ = (k + 1 : ℕ) * Real.log 256 := by
-      rw [Z, Nat.cast_pow, Nat.cast_ofNat, Real.log_pow]
+    𝒱 n ≤ 𝒱 (Z (k + 1) : ℕ) := hlogmono
+    _ = (k + 1 : ℕ) * 𝒱 256 := by
+      rw [Z, 𝓋, 𝓃, Real.log_pow]
     _ ≤ (k + 1 : ℕ) * 255 := by gcongr
     _ ≤ 256 * (k + 1 : ℕ) := by
       push_cast
@@ -4370,20 +4334,19 @@ lemma dense_logarithmic_representations
       (denseGlobalCommonCenters q r ω).card < 182)
     (hsize : ∀ j, targetSizeCondition ω K j (denseBuildState ω K j)) :
     ∀ᶠ n : ℕ in atTop,
-      (1 / 1000000 : ℝ) * Real.log n <
+      (1 / 1000000 : ℝ) * 𝒱 n <
         ncard_add_repr (denseFinalSet ω K) 2 n := by
-  filter_upwards [Filter.eventually_ge_atTop (Z K)] with n hn
+  filter_upwards [𝒦 (Z K)] with n hn
   have hn0 : n ≠ 0 := by
     have := Z_pos K
     omega
   let k := Nat.log 256 n
   have hm : n ∈ zBlock k := by
     rw [mem_zBlock]
-    exact ⟨Nat.pow_log_le_self 256 hn0,
-      by simpa [Z, k, Nat.succ_eq_add_one] using
-        Nat.lt_pow_succ_log_self (by norm_num : 1 < 256) n⟩
+    exact ⟨𝓻 256 hn0,
+      by simpa [Z, k, 𝓺] using 𝓣 (by norm_num : 1 < 256) n⟩
   have hk : K ≤ k := by
-    apply (Nat.le_log_iff_pow_le (by norm_num : 1 < 256) hn0).2
+    apply (𝓖 (by norm_num : 1 < 256) hn0).2
     simpa [Z] using hn
   have hlog := real_log_le_block_scale hm
   have hcount := dense_block_unordRepr_lower
@@ -4394,7 +4357,7 @@ lemma dense_logarithmic_representations
       hcanary.trans hunord
     have hkpos : (0 : ℝ) < k + 1 := by positivity
     calc
-      (1 / 1000000 : ℝ) * Real.log n ≤
+      (1 / 1000000 : ℝ) * 𝒱 n ≤
           (1 / 1000000 : ℝ) * (256 * (k + 1 : ℕ)) := by gcongr
       _ < (k + 1 : ℕ) := by
         push_cast
@@ -4407,7 +4370,7 @@ lemma dense_logarithmic_representations
       rw [← hjstage]
       rfl
     calc
-      (1 / 1000000 : ℝ) * Real.log n ≤
+      (1 / 1000000 : ℝ) * 𝒱 n ≤
           (1 / 1000000 : ℝ) * (256 * (k + 1 : ℕ)) := by gcongr
       _ < (j : ℕ) := by
         rw [hscale]
@@ -4426,9 +4389,8 @@ lemma dense_basis
     (denseFinalSet ω K).IsAsymptoticAddBasisOfOrder 2 := by
   rw [isAsymptoticAddBasisOfOrder_iff_repr_pos]
   filter_upwards [dense_logarithmic_representations
-    ω K hK hpair hcollision hsize,
-    Filter.eventually_ge_atTop 2] with n hn hntwo
-  have hlog : 0 ≤ Real.log n := Real.log_nonneg (by
+    ω K hK hpair hcollision hsize, 𝒦 2] with n hn hntwo
+  have hlog : 0 ≤ 𝒱 n := Real.log_nonneg (by
     have hn1 : 1 ≤ n := by omega
     exact_mod_cast hn1)
   have hposReal : (0 : ℝ) < ncard_add_repr (denseFinalSet ω K) 2 n := by
@@ -4438,10 +4400,10 @@ lemma dense_basis
 lemma targetSizeCondition_of_lt_start
     (ω : DenseSample) (K j : ℕ) (hj : j < K) :
     targetSizeCondition ω K j (denseBuildState ω K j) := by
-  have hnot : ¬K ≤ j := Nat.not_le_of_gt hj
+  have hnot : ¬K ≤ j := 𝓐 hj
   have hcan : stageCanaries K j (denseBuildState ω K j) = ∅ := by
     simp [stageCanaries, hnot]
-  have hcard : Fintype.card
+  have hcard : 𝒣
       (StagePattern ω K j (denseBuildState ω K j)) = 0 := by
     rw [stagePattern_card_eq, hcan]
     simp
@@ -4458,9 +4420,9 @@ lemma exists_dense_construction_data :
         (denseGlobalCommonCenters q r ω).card < 182) ∧
       (∀ j, targetSizeCondition ω K j (denseBuildState ω K j)) := by
   obtain ⟨ω, hpairEv, hpointEv, hcollisionEv⟩ := exists_dense_master_reservoir
-  obtain ⟨Npair, hpairN⟩ := Filter.eventually_atTop.1 hpairEv
-  obtain ⟨Npoint, hpointN⟩ := Filter.eventually_atTop.1 hpointEv
-  obtain ⟨Ncollision, hcollisionN⟩ := Filter.eventually_atTop.1 hcollisionEv
+  obtain ⟨Npair, hpairN⟩ := 𝒽.1 hpairEv
+  obtain ⟨Npoint, hpointN⟩ := 𝒽.1 hpointEv
+  obtain ⟨Ncollision, hcollisionN⟩ := 𝒽.1 hcollisionEv
   let K := max 10 (max Npair (max Npoint Ncollision))
   have hK10 : 10 ≤ K := le_max_left _ _
   have hKpair : Npair ≤ K :=
@@ -4479,9 +4441,9 @@ lemma exists_dense_construction_data :
   · intro j
     by_cases hj : j < K
     · exact targetSizeCondition_of_lt_start ω K j hj
-    · have hjK : K ≤ j := Nat.le_of_not_gt hj
+    · have hjK : K ≤ j := 𝓑 hj
       have hpointReal := hpointN (targetStage j)
-        (hKpoint.trans (hjK.trans (Nat.le_of_lt (targetStage_gt j))))
+        (hKpoint.trans (hjK.trans (𝔊 (targetStage_gt j))))
       have hpointNat : (denseSelectedInitial (targetStage j) ω).card ≤
           64 ^ (targetStage j + 1) := by
         exact_mod_cast hpointReal.le
@@ -4516,7 +4478,7 @@ lemma exists_robustCounterexample : ∃ c : RobustCounterexample,
 
 theorem not_erdos_868_part_ii :
     ¬ ∀ᵉ (A : Set ℕ) (ε > 0), A.IsAsymptoticAddBasisOfOrder 2 →
-      (∀ᶠ (n : ℕ) in atTop, ε * Real.log n < ncard_add_repr A 2 n) → ∃ B ⊆ A,
+      (∀ᶠ (n : ℕ) in atTop, ε * 𝒱 n < ncard_add_repr A 2 n) → ∃ B ⊆ A,
       B.IsAsymptoticAddBasisOfOrder 2 ∧
         ∀ b ∈ B, ¬(B \ {b}).IsAsymptoticAddBasisOfOrder 2 := by
   obtain ⟨c, _hc⟩ := exists_robustCounterexample
@@ -4537,7 +4499,7 @@ def sw (c : Fin 2 → ℕ) : Fin 2 → ℕ := ![c 1, c 0]
 theorem finite_sum (n : ℕ) : {a : Fin 2 → ℕ | ∑ i, a i = n}.Finite := by
   apply (Set.Finite.pi (t := fun _ : Fin 2 => Set.Iic n) (fun _ => Set.finite_Iic n)).subset
   intro a ha
-  simp only [Set.mem_ofPred_eq, Fin.sum_univ_two] at ha
+  simp only [𝔀, Fin.sum_univ_two] at ha
   simp only [Set.mem_pi, Set.mem_univ, Set.mem_Iic, forall_const]
   intro i
   fin_cases i <;> simp <;> omega
@@ -4545,9 +4507,9 @@ theorem finite_sum (n : ℕ) : {a : Fin 2 → ℕ | ∑ i, a i = n}.Finite := by
 theorem key (A : Set ℕ) (n : ℕ) :
     E868P.ncard_add_repr A 2 n ≤ 2 * Erdos868.ncard_add_repr A 2 n := by
   unfold E868P.ncard_add_repr Erdos868.ncard_add_repr
-  set S := {a : Fin 2 → ℕ | Monotone a ∧ Set.range a ⊆ A ∧ ∑ i, a i = n} with hS
+  set S := {a : Fin 2 → ℕ | Monotone a ∧ 𝓗 a ⊆ A ∧ ∑ i, a i = n} with hS
   have hSfin : S.Finite := (finite_sum n).subset (fun a ha => ha.2.2)
-  have hsub : {a : Fin 2 → ℕ | Set.range a ⊆ A ∧ ∑ i, a i = n} ⊆ S ∪ sw '' S := by
+  have hsub : {a : Fin 2 → ℕ | 𝓗 a ⊆ A ∧ ∑ i, a i = n} ⊆ S ∪ sw '' S := by
     rintro a ⟨hA, hsum⟩
     by_cases h : a 0 ≤ a 1
     · exact Or.inl ⟨fin2_monotone h, hA, hsum⟩

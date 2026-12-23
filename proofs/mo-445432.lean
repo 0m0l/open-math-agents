@@ -8,7 +8,7 @@ import OMAStatements.S_mo_445432
 
 namespace OMA.P445432
 
-open Cardinal
+open Cardinal Module.Free
 
 /-- Bounded sequences as a `ℚ`-subspace. -/
 def bddQ : Submodule ℚ (ℕ → ℝ) where
@@ -27,10 +27,10 @@ def bddQ : Submodule ℚ (ℕ → ℝ) where
 lemma mk_quot : #((ℕ → ℝ) ⧸ bddQ) = 𝔠 := by
   apply le_antisymm
   · calc #((ℕ → ℝ) ⧸ bddQ) ≤ #(ℕ → ℝ) :=
-          Cardinal.mk_le_of_surjective (Submodule.Quotient.mk_surjective bddQ)
-      _ = 𝔠 := by simp [Cardinal.mk_real]
-  · rw [← Cardinal.mk_real]
-    refine Cardinal.mk_le_of_injective (f := fun t : ℝ =>
+          mk_le_of_surjective (Submodule.Quotient.mk_surjective bddQ)
+      _ = 𝔠 := by simp [mk_real]
+  · rw [← mk_real]
+    refine mk_le_of_injective (f := fun t : ℝ =>
       (Submodule.Quotient.mk (fun n : ℕ => (n : ℝ) * t) : (ℕ → ℝ) ⧸ bddQ)) ?_
     intro t s h
     simp only at h
@@ -46,10 +46,10 @@ lemma mk_quot : #((ℕ → ℝ) ⧸ bddQ) = 𝔠 := by
     linarith
 
 lemma rank_quot : Module.rank ℚ ((ℕ → ℝ) ⧸ bddQ) = Module.rank ℚ ℝ := by
-  rw [Module.Free.rank_eq_mk_of_infinite_lt, Module.Free.rank_eq_mk_of_infinite_lt, mk_quot,
-    Cardinal.mk_real]
-  · simpa [Cardinal.mk_real] using Cardinal.aleph0_lt_continuum
-  · simpa [mk_quot] using Cardinal.aleph0_lt_continuum
+  rw [rank_eq_mk_of_infinite_lt, rank_eq_mk_of_infinite_lt, mk_quot,
+    mk_real]
+  · simpa [mk_real] using aleph0_lt_continuum
+  · simpa [mk_quot] using aleph0_lt_continuum
 
 lemma key (H : AddSubgroup (ℕ → ℝ)) (hH : ∀ a, a ∈ H ↔ ∃ C : ℝ, ∀ n, |a n| ≤ C) :
     Nonempty ((ℕ → ℝ) ⧸ H ≃+ ℝ) := by
@@ -64,3 +64,4 @@ end OMA.P445432
 
 theorem OMA.solution : type_of% @OMA.S_mo_445432.main :=
   OMA.P445432.key _ (fun _ => Iff.rfl)
+

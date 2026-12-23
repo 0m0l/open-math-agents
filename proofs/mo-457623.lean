@@ -15,11 +15,6 @@ namespace ThreeGap
 /-- `n` is a return to `[0, ε]`: `{nα} ≤ ε`. -/
 def IsNear (α ε : ℝ) (n : ℕ) : Prop := Int.fract ((n : ℝ) * α) ≤ ε
 
-/-- `g` is a spacing: `g = n' − n` for consecutive returns `1 ≤ n < n'`. -/
-def IsSpacing (α ε : ℝ) (g : ℕ) : Prop :=
-  ∃ n n' : ℕ, 1 ≤ n ∧ n < n' ∧ IsNear α ε n ∧ IsNear α ε n' ∧
-    (∀ m, n < m → m < n' → ¬ IsNear α ε m) ∧ g = n' - n
-
 /-- The first `k ≥ 1` with `{kα} ≤ ε` (`0` if there is none). -/
 noncomputable def ra (α ε : ℝ) : ℕ := by
   classical
@@ -326,54 +321,6 @@ theorem returnTime_mem {α ε : ℝ} (hα : Irrational α) (hε : 0 < ε) (hε1 
     have := hmin k hk hR
     omega
 
-/-- K9: every spacing between consecutive returns is `a`, `b` or `a + b`. -/
-theorem spacing_mem {α ε : ℝ} (hα : Irrational α) (hε : 0 < ε) (hε1 : ε < 1) {g : ℕ}
-    (hg : IsSpacing α ε g) : g ∈ ({ra α ε, rb α ε, ra α ε + rb α ε} : Set ℕ) := by
-  rcases hg with ⟨n, n', hn, hnn', hnear, hnear', hconsec, hg⟩
-  rcases returnTime_mem hα hε hε1 (Int.fract_nonneg ((n : ℝ) * α)) hnear with
-    ⟨T, hT, hreturn, hfirst⟩
-  have ha : 1 ≤ ra α ε := (ra_spec hα hε).1
-  have hb : 1 ≤ rb α ε := (rb_spec hα hε).1
-  have hTpos : 1 ≤ T := by
-    have ht : T = ra α ε ∨ T = rb α ε ∨ T = ra α ε + rb α ε := by
-      simpa only [Set.mem_insert_iff, Set.mem_singleton_iff] using hT
-    rcases ht with ht | ht | ht <;> omega
-  have hshift (k : ℕ) :
-      Int.fract (Int.fract ((n : ℝ) * α) + (k : ℝ) * α) =
-        Int.fract (((n + k : ℕ) : ℝ) * α) := by
-    have he : Int.fract ((n : ℝ) * α) + (k : ℝ) * α =
-        ((n : ℝ) + (k : ℝ)) * α - (⌊(n : ℝ) * α⌋ : ℝ) := by
-      rw [Int.fract]
-      ring
-    rw [he, Int.fract_sub_intCast, Nat.cast_add]
-  have hnext : IsNear α ε (n + T) := by
-    change Int.fract (((n + T : ℕ) : ℝ) * α) ≤ ε
-    rw [← hshift]
-    exact hreturn
-  have hle : n' ≤ n + T := by
-    by_contra h
-    exact hconsec (n + T) (by omega) (by omega) hnext
-  have hge : n + T ≤ n' := by
-    by_contra h
-    have hbad := hfirst (n' - n) (by omega) (by omega)
-    rw [hshift, Nat.add_sub_of_le (by omega)] at hbad
-    exact (not_lt_of_ge hnear') hbad
-  have heq : g = T := by omega
-  simpa only [heq] using hT
-
-/-- K10: at most three spacings occur. -/
-theorem spacings_encard_le {α ε : ℝ} (hα : Irrational α) (hε : 0 < ε) (hε1 : ε < 1) :
-    {g | IsSpacing α ε g}.encard ≤ 3 := by
-  calc
-    {g | IsSpacing α ε g}.encard ≤
-        ({ra α ε, rb α ε, ra α ε + rb α ε} : Set ℕ).encard :=
-      Set.encard_le_encard fun _ hg => spacing_mem hα hε hε1 hg
-    _ ≤ ({rb α ε, ra α ε + rb α ε} : Set ℕ).encard + 1 :=
-      Set.encard_insert_le _ _
-    _ ≤ (({ra α ε + rb α ε} : Set ℕ).encard + 1) + 1 :=
-      add_le_add (Set.encard_insert_le _ _) le_rfl
-    _ = 3 := by simp only [Set.encard_singleton]; rfl
-
 /-- The spacings between consecutive returns in `1..N`, in order. -/
 noncomputable def spacings (α ε : ℝ) (N : ℕ) : List ℕ := by
   classical
@@ -387,90 +334,7 @@ noncomputable def variance (l : List ℕ) : ℝ :=
 
 namespace CodexW12223
 
-theorem adjacent (l : List ℕ) (hl : l.Pairwise (· < ·)) {g : ℕ}
-    (hg : g ∈ List.zipWith (fun m n => n - m) l l.tail) :
-    ∃ a ∈ l, ∃ b ∈ l, a < b ∧
-      (∀ m ∈ l, a < m → m < b → False) ∧ g = b - a := by
-  induction l with
-  | nil => simp at hg
-  | cons a l ih =>
-    cases l with
-    | nil => simp at hg
-    | cons b t =>
-      have ha := (List.pairwise_cons.mp hl).1
-      have ht := (List.pairwise_cons.mp hl).2
-      simp only [List.tail_cons, List.zipWith_cons_cons, List.mem_cons] at hg
-      rcases hg with hg | hg
-      · refine ⟨a, by simp, b, by simp, ha b (by simp), ?_, hg⟩
-        intro m hm ham hmb
-        simp only [List.mem_cons] at hm
-        rcases hm with rfl | rfl | hm
-        · omega
-        · omega
-        · have hbm := (List.pairwise_cons.mp ht).1 m hm
-          omega
-      · obtain ⟨x, hx, y, hy, hxy, hgap, heq⟩ := ih ht hg
-        refine ⟨x, by simp [hx], y, by simp [hy], hxy, ?_, heq⟩
-        intro m hm hxm hmy
-        rcases List.mem_cons.mp hm with rfl | hm
-        · have hax := ha x hx
-          omega
-        · exact hgap m hm hxm hmy
-
 end CodexW12223
-
-/-- K11: every entry of `spacings α ε N` is a spacing. -/
-theorem mem_spacings {α ε : ℝ} {N g : ℕ} (hg : g ∈ spacings α ε N) : IsSpacing α ε g := by
-  classical
-  let s := (Finset.Icc 1 N).filter (IsNear α ε)
-  let l := s.sort (· ≤ ·)
-  have hl : l.Pairwise (· < ·) := s.sortedLT_sort.pairwise
-  have hg' : g ∈ List.zipWith (fun m n => n - m) l l.tail := hg
-  obtain ⟨a, ha, b, hb, hab, hgap, heq⟩ := CodexW12223.adjacent l hl hg'
-  have hmem (m : ℕ) : m ∈ l ↔ 1 ≤ m ∧ m ≤ N ∧ IsNear α ε m := by
-    simp only [l, s, Finset.mem_sort, Finset.mem_filter, Finset.mem_Icc]
-    tauto
-  have ha' := (hmem a).mp ha
-  have hb' := (hmem b).mp hb
-  refine ⟨a, b, ha'.1, hab, ha'.2.2, hb'.2.2, ?_, heq⟩
-  intro m ham hmb hm
-  apply hgap m ((hmem m).mpr ⟨by omega, by omega, hm⟩) ham hmb
-
-/-- K12: a list with entries at most `M` has variance at most `M²`. -/
-theorem variance_le_sq {l : List ℕ} {M : ℕ} (hl : ∀ d ∈ l, d ≤ M) : variance l ≤ (M : ℝ) ^ 2 := by
-  have hsum : ∀ k : List ℕ, (∀ d ∈ k, d ≤ M) →
-      (k.map fun d => (d : ℝ) ^ 2).sum ≤ (k.length : ℝ) * (M : ℝ) ^ 2 := by
-    intro k
-    induction k with
-    | nil => simp
-    | cons d k ih =>
-      intro hk
-      have hd : (d : ℝ) ≤ (M : ℝ) := by
-        exact_mod_cast hk d (by simp)
-      have hd2 : (d : ℝ) ^ 2 ≤ (M : ℝ) ^ 2 :=
-        pow_le_pow_left₀ (Nat.cast_nonneg d) hd 2
-      have ht := ih (fun a ha => hk a (by simp [ha]))
-      simp at ht ⊢
-      nlinarith
-  by_cases he : l = []
-  · subst l
-    simpa [variance] using sq_nonneg (M : ℝ)
-  · have hp : 0 < (l.length : ℝ) := by
-      exact_mod_cast List.length_pos_iff.mpr he
-    unfold variance
-    calc
-      _ ≤ (l.map fun d => (d : ℝ) ^ 2).sum / l.length :=
-        sub_le_self _ (sq_nonneg _)
-      _ ≤ (M : ℝ) ^ 2 := (div_le_iff₀ hp).2 (by simpa [mul_comm] using hsum l hl)
-
-/-- K13: the variance of the spacings stays bounded. -/
-theorem variance_le {α ε : ℝ} (hα : Irrational α) (hε : 0 < ε) (hε1 : ε < 1) (N : ℕ) :
-    variance (spacings α ε N) ≤ ((ra α ε + rb α ε : ℕ) : ℝ) ^ 2 := by
-  apply variance_le_sq
-  intro d hd
-  have h := spacing_mem hα hε hε1 (mem_spacings hd)
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
-  rcases h with h | h | h <;> omega
 
 end ThreeGap
 
@@ -1138,16 +1002,6 @@ theorem spacings_eq {α c ε : ℝ} (hα : Irrational α) (hε : 0 < ε) (hε1 :
       (by omega) (by omega)
   change n - m = T
   omega
-
-/-- S2: the number of hits is `cnt α c 0 ε N`, and there is one spacing fewer. -/
-theorem length_hits (α c ε : ℝ) (N : ℕ) :
-    (hits α c ε N).length = cnt α c 0 ε N ∧ (spacings α c ε N).length = cnt α c 0 ε N - 1 := by
-  classical
-  have h : (hits α c ε N).length = cnt α c 0 ε N := by
-    simp [hits, cnt, Int.fract_nonneg]
-  refine ⟨h, ?_⟩
-  simp only [spacings, List.length_zipWith, List.length_tail, h]
-  exact min_eq_right (Nat.sub_le _ _)
 
 namespace CodexW85355
 

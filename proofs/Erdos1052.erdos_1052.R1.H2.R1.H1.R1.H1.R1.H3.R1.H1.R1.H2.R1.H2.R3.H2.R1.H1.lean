@@ -1,14 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_R1_H2_R3_H2_R1
 
--- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R3.H2.R1.H1: 2-adic valuation count: 2 * (p + 1) divides the left side, the odd part of the right side is coprime to 2
-
-namespace OMA.P_Erdos1052_twoadic764
-
-theorem step : ∀ m : ℕ, 0 < m → m % 2 = 0 → ∀ P : Finset ℕ,
-    (∀ p ∈ P, p.Prime ∧ p ≠ 2) → 3 ∉ P →
-    (2 ^ m + 1) * (1 + 3 ^ 764) * ∏ p ∈ P, (p + 1) =
-      2 ^ (m + 1) * 3 ^ 764 * ∏ p ∈ P, p →
-    ∀ p ∈ P, 3 ∣ p + 1 → (p + 1).factorization 2 ≤ m := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_R1_H2_R3_H2_R1.H1 := by
   intro m _ _ P hP _ heq p hp _
   have h2 : 2 ∣ 1 + 3 ^ 764 := Nat.dvd_of_mod_eq_zero (by rw [Nat.add_mod, Nat.pow_mod]; norm_num)
   have hv : 2 ^ (p + 1).factorization 2 ∣ p + 1 := Nat.ordProj_dvd (p + 1) 2
@@ -26,7 +18,3 @@ theorem step : ∀ m : ℕ, 0 < m → m % 2 = 0 → ∀ P : Finset ℕ,
   have h4 := (Nat.pow_dvd_pow_iff_le_right (by norm_num : 1 < 2)).mp h3
   omega
 
-end OMA.P_Erdos1052_twoadic764
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_R1_H2_R3_H2_R1.H1 :=
-  OMA.P_Erdos1052_twoadic764.step
