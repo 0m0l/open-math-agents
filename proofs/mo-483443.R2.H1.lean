@@ -2118,12 +2118,12 @@ noncomputable def structToFStruct {L : FirstOrder.Language.{0,0}}
   carrier := X
   funMap i xs :=
     match funList[i]? with
-    | some ⟨k,f⟩ =>
+    | some ⟨_k,f⟩ =>
         M.funMap f (fun j => xs.getD j.val default)
     | none => default
   relMap i xs :=
     match relList[i]? with
-    | some ⟨k,r⟩ =>
+    | some ⟨_k,r⟩ =>
         M.RelMap r (fun j => xs.getD j.val default)
     | none => False
   cstMap _ := default
@@ -2142,9 +2142,9 @@ lemma eval_termToFTerm_of_agree {L : FirstOrder.Language.{0,0}}
     (H : FStruct (mkSig funList relList))
     {n : ℕ} (t : L.Term (Fin n)) (ρ : ℕ→H.carrier) (xs : Fin n→H.carrier)
     (hxs : ∀ i : Fin n,ρ i.val = xs i) :
-    letI : L.Structure H.carrier := fStructToStruct funList relList H
+    let : L.Structure H.carrier := fStructToStruct funList relList H
     (termToFTerm funList t).eval H ρ = t.realize xs := by
-  letI : L.Structure H.carrier := fStructToStruct funList relList H
+  let : L.Structure H.carrier := fStructToStruct funList relList H
   induction t with
   | var i => simp [termToFTerm,Term.realize,hxs i]
   | func f args ih =>
@@ -2159,11 +2159,11 @@ lemma sat_bfToFForm_of_agree {L : FirstOrder.Language.{0,0}}
     (H : FStruct (mkSig funList relList)) :
     ∀ {n : ℕ} (φ : L.BoundedFormula Empty n) (ρ : ℕ→H.carrier) (xs : Fin n→H.carrier),
       (∀ i : Fin n,ρ i.val = xs i) →
-      letI : L.Structure H.carrier := fStructToStruct funList relList H
+      let : L.Structure H.carrier := fStructToStruct funList relList H
       ((bfToFForm funList relList φ).sat H ρ↔φ.Realize Empty.elim xs)
   | _,.falsum,_,_,_ => Iff.rfl
   | _,.equal t₁ t₂,ρ,xs,hxs => by
-      letI : L.Structure H.carrier := fStructToStruct funList relList H
+      let : L.Structure H.carrier := fStructToStruct funList relList H
       simp only [bfToFForm,FForm.sat]
       have hre : ∀ (t : L.Term (Empty ⊕ Fin _)),
           (t.relabel (Sum.elim Empty.elim id)).realize xs = t.realize (Sum.elim Empty.elim xs) := by
@@ -2177,7 +2177,7 @@ lemma sat_bfToFForm_of_agree {L : FirstOrder.Language.{0,0}}
           hre t₁,hre t₂]
       exact Iff.rfl
   | _,.rel r args,ρ,xs,hxs => by
-      letI : L.Structure H.carrier := fStructToStruct funList relList H
+      let : L.Structure H.carrier := fStructToStruct funList relList H
       simp only [bfToFForm,FForm.sat,List.map_ofFn]
       have hre : ∀ (t : L.Term (Empty ⊕ Fin _)),
           (t.relabel (Sum.elim Empty.elim id)).realize xs = t.realize (Sum.elim Empty.elim xs) := by
@@ -2195,12 +2195,12 @@ lemma sat_bfToFForm_of_agree {L : FirstOrder.Language.{0,0}}
       rw [hfun]
       exact Iff.rfl
   | _,.imp φ ψ,ρ,xs,hxs => by
-      letI : L.Structure H.carrier := fStructToStruct funList relList H
+      let : L.Structure H.carrier := fStructToStruct funList relList H
       simp only [bfToFForm,FForm.sat,BoundedFormula.realize_imp,
         sat_bfToFForm_of_agree funList relList H φ ρ xs hxs,
         sat_bfToFForm_of_agree funList relList H ψ ρ xs hxs]
   | n,.all φ,ρ,xs,hxs => by
-      letI : L.Structure H.carrier := fStructToStruct funList relList H
+      let : L.Structure H.carrier := fStructToStruct funList relList H
       simp only [bfToFForm,FForm.sat,BoundedFormula.realize_all]
       constructor <;> intro hall a
       · exact (sat_bfToFForm_of_agree funList relList H φ (Function.update ρ n a)
@@ -2263,7 +2263,7 @@ theorem entails_iff_prov {L : FirstOrder.Language.{0,0}}
         · simp [FForm.not,FForm.isPure,bfToFForm_isPure]
         · exact hSpure q hq)
       hcon
-    letI : L.Structure H.carrier := fStructToStruct funList relList H
+    let : L.Structure H.carrier := fStructToStruct funList relList H
     have hMT : H.carrier ⊨ T := by
       rw [FirstOrder.Language.Theory.model_iff]
       intro ψ hψ
@@ -2273,7 +2273,7 @@ theorem entails_iff_prov {L : FirstOrder.Language.{0,0}}
         (fun _ => Classical.arbitrary H.carrier) default (fun i => i.elim0)).mp hq
       simpa [Sentence.Realize,Formula.Realize,
         Subsingleton.elim (default : Empty→H.carrier) Empty.elim] using hψsat
-    haveI : H.carrier ⊨ T := hMT
+    have : H.carrier ⊨ T := hMT
     let N : T.ModelType := Theory.ModelType.of T H.carrier
     have hφH : BoundedFormula.Realize φ (default : Empty→H.carrier) (default : Fin 0→H.carrier) :=
       hent N (default : Empty→H.carrier) (default : Fin 0→H.carrier)
@@ -2284,7 +2284,7 @@ theorem entails_iff_prov {L : FirstOrder.Language.{0,0}}
       (fun _ => Classical.arbitrary H.carrier) default (fun i => i.elim0)).mpr
       (by simpa [Subsingleton.elim (default : Empty→H.carrier) Empty.elim] using hφH))
   · intro hprov N v₀ xs₀
-    letI : Inhabited N := ⟨Classical.arbitrary N⟩
+    let : Inhabited N := ⟨Classical.arbitrary N⟩
     have hT : ∀ {n : ℕ} (ρ : ℕ→N) (xs : Fin n→N),
         (∀ i : Fin n,ρ i.val = xs i) →
         ∀ (t : L.Term (Fin n)),
@@ -2382,7 +2382,7 @@ theorem entails_iff_prov {L : FirstOrder.Language.{0,0}}
         exact (Theory.model_iff (L := L) (T := T) (M := N)).mp inferInstance ψ hψ
       have hψ' : ψ.Realize Empty.elim xs₀ := by
         rw [Sentence.Realize,Formula.Realize] at hψN
-        convert hψN using 1 <;> exact Subsingleton.elim _ _
+        convert hψN using 1
       exact (hNagree ψ ρ xs₀ (fun i => i.elim0)).mpr hψ'
     have hφsat := Prov.sound (structToFStruct funList relList N) hprov hsatS (fun _ => Classical.arbitrary N)
     have hφN := (hNagree φ (fun _ => Classical.arbitrary N) xs₀ (fun i => i.elim0)).mp hφsat
