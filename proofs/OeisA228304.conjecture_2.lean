@@ -14,7 +14,7 @@ negated factors, allowing a single cancellation of the invertible factorial.
 
 open Finset OeisA228304
 
-private lemma digits {p k : ℕ} [Fact p.Prime] (hk : k < p) (n a b : ℕ) :
+lemma digits {p k : ℕ} [Fact p.Prime] (hk : k < p) (n a b : ℕ) :
     ((n + p * a).choose (k + p * b) : ZMod p) =
       ((n % p).choose k : ZMod p) * ((n / p + a).choose b : ZMod p) := by
   have hp : p.Prime := Fact.out
@@ -23,24 +23,24 @@ private lemma digits {p k : ℕ} [Fact p.Prime] (hk : k < p) (n a b : ℕ) :
     Nat.div_eq_of_lt hk] using
     (Choose.choose_modEq_choose_mod_mul_choose_div_nat (p := p) (n := n + p * a) (k := k + p * b))
 
-private def cent (p k : ℕ) : ZMod p := (2 * k).choose k
+def cent (p k : ℕ) : ZMod p := (2 * k).choose k
 
-private def summand (p n k : ℕ) : ZMod p :=
+def summand (p n k : ℕ) : ZMod p :=
   (-1) ^ k * (n.choose k : ZMod p) ^ 2 * cent p k * cent p (n - k)
 
-private lemma cast_c (p n : ℕ) : (c n : ZMod p) = ∑ k ∈ range (n + 1), summand p n k := by
+lemma cast_c (p n : ℕ) : (c n : ZMod p) = ∑ k ∈ range (n + 1), summand p n k := by
   simp [c, summand, cent]
 
-private lemma cent_low {p k : ℕ} [Fact p.Prime] (hk : k < p) :
+lemma cent_low {p k : ℕ} [Fact p.Prime] (hk : k < p) :
     cent p k = ((2 * k % p).choose k : ZMod p) := by
   simpa [cent] using digits hk (2 * k) 0 0
 
-private lemma cent_zero {p k : ℕ} [Fact p.Prime] (hk : k < p) (h : p ≤ 2 * k) :
+lemma cent_zero {p k : ℕ} [Fact p.Prime] (hk : k < p) (h : p ≤ 2 * k) :
     cent p k = 0 := by
   rw [cent_low hk, Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega),
     Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero]
 
-private lemma cent_shift {p k : ℕ} [Fact p.Prime] (hk : k < p) :
+lemma cent_shift {p k : ℕ} [Fact p.Prime] (hk : k < p) :
     cent p (p + k) = 2 * cent p k := by
   change ((2 * (p + k)).choose (p + k) : ZMod p) = _
   rw [show 2 * (p + k) = 2 * k + p * 2 by omega, show p + k = k + p * 1 by omega,
@@ -50,7 +50,7 @@ private lemma cent_shift {p k : ℕ} [Fact p.Prime] (hk : k < p) :
     simp [Nat.div_eq_of_lt hk', mul_comm]
   · simp [cent_zero hk (by omega : p ≤ 2 * k)]
 
-private lemma cast_c_shift {p d : ℕ} [Fact p.Prime] (hpodd : Odd p) (hd : d < p) :
+lemma cast_c_shift {p d : ℕ} [Fact p.Prime] (hpodd : Odd p) (hd : d < p) :
     (c (p + d) : ZMod p) = 0 := by
   have hlo {k : ℕ} (hk : k < p) : ((p + d).choose k : ZMod p) = (d.choose k : ZMod p) := by
     simpa [Nat.add_comm, Nat.mod_eq_of_lt hd] using digits hk d 1 0
@@ -69,21 +69,19 @@ private lemma cast_c_shift {p d : ℕ} [Fact p.Prime] (hpodd : Odd p) (hd : d < 
   rw [cast_c, Nat.add_assoc, sum_range_add, ← hcut, ← sum_add_distrib]
   exact sum_eq_zero fun k hk => by rw [hp k (mem_range.mp hk), add_neg_cancel]
 
-private lemma choose_last {p k : ℕ} [Fact p.Prime] (hk : k < p) :
+lemma choose_last {p k : ℕ} [Fact p.Prime] (hk : k < p) :
     ((p - 1).choose k : ZMod p) = (-1) ^ k := by
   have hp : p.Prime := Fact.out
-  have hn : (k.factorial : ZMod p) ≠ 0 := fun h =>
-    (not_le_of_gt hk) (hp.dvd_factorial.mp ((ZMod.natCast_eq_zero_iff _ _).mp h))
-  apply mul_left_cancel₀ hn
-  rw [← Nat.cast_mul, ← Nat.descFactorial_eq_factorial_mul_choose, Nat.descFactorial_eq_prod_range,
-    Nat.cast_prod]
-  trans ∏ i ∈ range k, -((i + 1 : ℕ) : ZMod p)
-  · refine prod_congr rfl fun i hi => eq_neg_of_add_eq_zero_left ?_
-    have := mem_range.mp hi
-    rw [← Nat.cast_add, show p - 1 - i + (i + 1) = p by omega, ZMod.natCast_self]
-  · rw [prod_neg, card_range, ← Nat.cast_prod, ← Nat.factorial_eq_prod_range_add_one, mul_comm]
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h := congrArg (Nat.cast : ℕ → ZMod p) (Nat.choose_succ_succ' (p - 1) k)
+    rw [Nat.sub_add_cancel hp.one_le, (ZMod.natCast_eq_zero_iff _ _).2
+      (hp.dvd_choose_self (by omega) hk), Nat.cast_add, ih (by omega)] at h
+    rw [pow_succ]
+    linear_combination -h
 
-private lemma cast_c_last {p : ℕ} [Fact p.Prime] (ho : p % 2 = 1) :
+lemma cast_c_last {p : ℕ} [Fact p.Prime] (ho : p % 2 = 1) :
     (c (p - 1) : ZMod p) = (-1) ^ ((p - 1) / 2) := by
   let m := (p - 1) / 2
   have hm : 2 * m = p - 1 := by dsimp [m]; omega
@@ -101,7 +99,6 @@ private lemma cast_c_last {p : ℕ} [Fact p.Prime] (ho : p % 2 = 1) :
   · exact fun h => (h (mem_range.mpr (by omega))).elim
 
 theorem OMA.solution : type_of% @OeisA228304.conjecture_2 := by
-  classical
   intro p hp hodd
   letI : Fact p.Prime := ⟨hp⟩
   have ho := hp.odd_of_ne_two hodd
@@ -121,25 +118,23 @@ theorem OMA.solution : type_of% @OeisA228304.conjecture_2 := by
     change (c (i.val + (Fin.rev i).val) : ZMod p) = a
     rw [Fin.val_rev, show i.val + (p - (i.val + 1)) = p - 1 by have := i.isLt; omega]
     exact cast_c_last hm
-  have hdet : (D.submatrix id Fin.revPerm).det = a := by
-    change T.det = a
-    rw [Matrix.det_of_isUpperTriangular htri]
-    simp only [hdiag, prod_const, card_univ, Fintype.card_fin, a]
+  have hdet : T.det = a := by
+    simp only [Matrix.det_of_isUpperTriangular htri, hdiag, prod_const, card_univ, Fintype.card_fin, a]
     rw [pow_right_comm, ho.neg_one_pow]
   have hrev : (↑((Fin.revPerm : Equiv.Perm (Fin p)).sign : ℤ) : ZMod p) = a := by
-    have hs : (Fin.revPerm : Equiv.Perm (Fin p)) ^ 2 = 1 := by ext i; simp [pow_two]
     have hfix : Function.fixedPoints (Fin.revPerm (n := p)) = {(⟨p / 2, by omega⟩ : Fin p)} := by
       ext i
       have := i.isLt
       change Fin.rev i = i ↔ i = _
-      rw [← Fin.val_inj, ← Fin.val_inj]
-      simp only [Fin.val_rev]
+      rw [← Fin.val_inj, ← Fin.val_inj, Fin.val_rev]
+      dsimp only
       omega
-    rw [Equiv.Perm.sign_of_pow_two_eq_one hs, Fintype.card_fin, ← Nat.card_eq_fintype_card, hfix]
+    rw [Equiv.Perm.sign_of_pow_two_eq_one (by ext; simp [pow_two]), Fintype.card_fin,
+      ← Nat.card_eq_fintype_card, hfix]
     simp [a]
   change C.det ≡ 1 [ZMOD p]
   rw [← ZMod.intCast_eq_intCast_iff]
   push_cast
   change D.det = 1
-  rw [Matrix.det_permute', hrev] at hdet
+  rw [show T.det = _ from D.det_permute' _, hrev] at hdet
   exact mul_left_cancel₀ (show a ≠ 0 by simp [a]) (by simpa using hdet)

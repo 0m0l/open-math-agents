@@ -1,307 +1,81 @@
 import OMAReductions.R_oeis_a390118_R1
+import Mathlib
+
+-- Step oeis-a390118.R1.H1: for 2 <= n <= 300, an explicit prime p with n dividing p^2 - 1 and
+-- m = (p^2 - 1)/n in the required range.
+
+namespace A390o8
+
+def go (n : ℕ) : ℕ → ℕ → Bool
+  | _, 0 => true
+  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
+
+lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
+    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
+  intro f
+  induction f with
+  | zero =>
+    intro d hd h
+    simp only [Nat.add_zero] at h
+    simp only [go, true_iff]
+    intro m hm hmm
+    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+    omega
+  | succ f ih =>
+    intro d hd h
+    simp only [go]
+    by_cases h1 : n < d*d
+    · simp only [h1, if_true, true_iff]
+      intro m hm hmm
+      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+      omega
+    · simp only [h1, if_false]
+      by_cases h2 : n % d = 0
+      · simp only [h2, if_true]
+        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
+        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
+      · simp only [h2, if_false]
+        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
+        constructor
+        · intro H m hm hmm
+          rcases Nat.eq_or_lt_of_le hm with e | e
+          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
+          · exact H m e hmm
+        · intro H m hm hmm
+          exact H m (by omega) hmm
+
+def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
+
+lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
+  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
+    go_spec n n 2 (by norm_num) (by nlinarith)]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+
+
+def tab : List (ℕ × ℕ) := [(2, 3),(3, 2),(4, 3),(5, 11),(6, 5),(7, 13),(8, 3),(9, 17),(10, 11),(11, 23),(12, 5),(13, 53),(14, 13),(15, 11),(16, 7),(17, 67),(18, 17),(19, 37),(20, 11),(21, 13),(22, 23),(23, 47),(24, 5),(25, 101),(26, 53),(27, 53),(28, 13),(29, 59),(30, 11),(31, 61),(32, 17),(33, 23),(34, 67),(35, 29),(36, 17),(37, 73),(38, 37),(39, 53),(40, 11),(41, 83),(42, 13),(43, 173),(44, 23),(45, 19),(46, 47),(47, 281),(48, 7),(49, 97),(50, 101),(51, 67),(52, 53),(53, 107),(54, 53),(55, 89),(56, 13),(57, 37),(58, 59),(59, 353),(60, 11),(61, 367),(62, 61),(63, 71),(64, 31),(65, 79),(66, 23),(67, 269),(68, 67),(69, 47),(70, 29),(71, 283),(72, 17),(73, 293),(74, 73),(75, 101),(76, 37),(77, 43),(78, 53),(79, 157),(80, 31),(81, 163),(82, 83),(83, 167),(84, 13),(85, 101),(86, 173),(87, 59),(88, 23),(89, 179),(90, 19),(91, 181),(92, 47),(93, 61),(94, 281),(95, 151),(96, 17),(97, 193),(98, 97),(99, 89),(100, 101),(101, 607),(102, 67),(103, 617),(104, 53),(105, 29),(106, 107),(107, 641),(108, 53),(109, 653),(110, 89),(111, 73),(112, 41),(113, 227),(114, 37),(115, 139),(116, 59),(117, 53),(118, 353),(119, 239),(120, 11),(121, 241),(122, 367),(123, 83),(124, 61),(125, 251),(126, 71),(127, 509),(128, 127),(129, 173),(130, 79),(131, 263),(132, 23),(133, 113),(134, 269),(135, 109),(136, 67),(137, 547),(138, 47),(139, 277),(140, 29),(141, 281),(142, 283),(143, 131),(144, 17),(145, 59),(146, 293),(147, 97),(148, 73),(149, 1193),(150, 101),(151, 907),(152, 37),(153, 271),(154, 43),(155, 61),(156, 53),(157, 313),(158, 157),(159, 107),(160, 31),(161, 139),(162, 163),(163, 653),(164, 83),(165, 89),(166, 167),(167, 1669),(168, 13),(169, 337),(170, 101),(171, 37),(172, 173),(173, 347),(174, 59),(175, 251),(176, 23),(177, 353),(178, 179),(179, 359),(180, 19),(181, 1087),(182, 181),(183, 367),(184, 47),(185, 149),(186, 61),(187, 67),(188, 281),(189, 379),(190, 151),(191, 383),(192, 31),(193, 773),(194, 193),(195, 79),(196, 97),(197, 787),(198, 89),(199, 397),(200, 101),(201, 269),(202, 607),(203, 349),(204, 67),(205, 409),(206, 617),(207, 827),(208, 79),(209, 419),(210, 29),(211, 421),(212, 107),(213, 283),(214, 641),(215, 431),(216, 53),(217, 433),(218, 653),(219, 293),(220, 89),(221, 103),(222, 73),(223, 1783),(224, 97),(225, 199),(226, 227),(227, 907),(228, 37),(229, 457),(230, 139),(231, 43),(232, 59),(233, 467),(234, 53),(235, 281),(236, 353),(237, 157),(238, 239),(239, 479),(240, 31),(241, 1447),(242, 241),(243, 487),(244, 367),(245, 491),(246, 83),(247, 571),(248, 61),(249, 167),(250, 251),(251, 503),(252, 71),(253, 461),(254, 509),(255, 101),(256, 127),(257, 1543),(258, 173),(259, 223),(260, 79),(261, 233),(262, 263),(263, 1051),(264, 23),(265, 211),(266, 113),(267, 179),(268, 269),(269, 1613),(270, 109),(271, 541),(272, 103),(273, 181),(274, 547),(275, 199),(276, 47),(277, 1109),(278, 277),(279, 433),(280, 29),(281, 563),(282, 281),(283, 1697),(284, 283),(285, 151),(286, 131),(287, 83),(288, 17),(289, 577),(290, 59),(291, 193),(292, 293),(293, 587),(294, 97),(295, 709),(296, 73),(297, 109),(298, 1193),(299, 599),(300, 101)]
+
+def okp (n p : ℕ) : Bool :=
+  ptest p && (p * p - 1) % n == 0 && 0 < (p * p - 1) / n && (p * p - 1) / n ≤ (n + 5) * (n - 1) &&
+    1 ≤ p
+
+set_option maxRecDepth 100000 in
+lemma cover : ∀ n < 301, 2 ≤ n → tab.any (fun e => e.1 == n && okp e.1 e.2) = true := by
+  decide +kernel
+
+end A390o8
 
 theorem OMA.solution : OMA.R_oeis_a390118_R1.H1 := by
-  intro n h300 h1
-  match n, h300, h1 with
-  | 0, _, h => omega
-  | 1, _, h => omega
-  | 2, _, _ => exact ⟨4, 3, by omega, by omega, by norm_num, rfl⟩
-  | 3, _, _ => exact ⟨8, 5, by omega, by omega, by norm_num, rfl⟩
-  | 4, _, _ => exact ⟨2, 3, by omega, by omega, by norm_num, rfl⟩
-  | 5, _, _ => exact ⟨24, 11, by omega, by omega, by norm_num, rfl⟩
-  | 6, _, _ => exact ⟨4, 5, by omega, by omega, by norm_num, rfl⟩
-  | 7, _, _ => exact ⟨24, 13, by omega, by omega, by norm_num, rfl⟩
-  | 8, _, _ => exact ⟨1, 3, by omega, by omega, by norm_num, rfl⟩
-  | 9, _, _ => exact ⟨32, 17, by omega, by omega, by norm_num, rfl⟩
-  | 10, _, _ => exact ⟨12, 11, by omega, by omega, by norm_num, rfl⟩
-  | 11, _, _ => exact ⟨48, 23, by omega, by omega, by norm_num, rfl⟩
-  | 12, _, _ => exact ⟨2, 5, by omega, by omega, by norm_num, rfl⟩
-  | 13, _, _ => exact ⟨216, 53, by omega, by omega, by norm_num, rfl⟩
-  | 14, _, _ => exact ⟨12, 13, by omega, by omega, by norm_num, rfl⟩
-  | 15, _, _ => exact ⟨8, 11, by omega, by omega, by norm_num, rfl⟩
-  | 16, _, _ => exact ⟨3, 7, by omega, by omega, by norm_num, rfl⟩
-  | 17, _, _ => exact ⟨264, 67, by omega, by omega, by norm_num, rfl⟩
-  | 18, _, _ => exact ⟨16, 17, by omega, by omega, by norm_num, rfl⟩
-  | 19, _, _ => exact ⟨72, 37, by omega, by omega, by norm_num, rfl⟩
-  | 20, _, _ => exact ⟨6, 11, by omega, by omega, by norm_num, rfl⟩
-  | 21, _, _ => exact ⟨8, 13, by omega, by omega, by norm_num, rfl⟩
-  | 22, _, _ => exact ⟨24, 23, by omega, by omega, by norm_num, rfl⟩
-  | 23, _, _ => exact ⟨96, 47, by omega, by omega, by norm_num, rfl⟩
-  | 24, _, _ => exact ⟨1, 5, by omega, by omega, by norm_num, rfl⟩
-  | 25, _, _ => exact ⟨408, 101, by omega, by omega, by norm_num, rfl⟩
-  | 26, _, _ => exact ⟨108, 53, by omega, by omega, by norm_num, rfl⟩
-  | 27, _, _ => exact ⟨104, 53, by omega, by omega, by norm_num, rfl⟩
-  | 28, _, _ => exact ⟨6, 13, by omega, by omega, by norm_num, rfl⟩
-  | 29, _, _ => exact ⟨120, 59, by omega, by omega, by norm_num, rfl⟩
-  | 30, _, _ => exact ⟨4, 11, by omega, by omega, by norm_num, rfl⟩
-  | 31, _, _ => exact ⟨120, 61, by omega, by omega, by norm_num, rfl⟩
-  | 32, _, _ => exact ⟨9, 17, by omega, by omega, by norm_num, rfl⟩
-  | 33, _, _ => exact ⟨16, 23, by omega, by omega, by norm_num, rfl⟩
-  | 34, _, _ => exact ⟨132, 67, by omega, by omega, by norm_num, rfl⟩
-  | 35, _, _ => exact ⟨24, 29, by omega, by omega, by norm_num, rfl⟩
-  | 36, _, _ => exact ⟨8, 17, by omega, by omega, by norm_num, rfl⟩
-  | 37, _, _ => exact ⟨144, 73, by omega, by omega, by norm_num, rfl⟩
-  | 38, _, _ => exact ⟨36, 37, by omega, by omega, by norm_num, rfl⟩
-  | 39, _, _ => exact ⟨72, 53, by omega, by omega, by norm_num, rfl⟩
-  | 40, _, _ => exact ⟨3, 11, by omega, by omega, by norm_num, rfl⟩
-  | 41, _, _ => exact ⟨168, 83, by omega, by omega, by norm_num, rfl⟩
-  | 42, _, _ => exact ⟨4, 13, by omega, by omega, by norm_num, rfl⟩
-  | 43, _, _ => exact ⟨696, 173, by omega, by omega, by norm_num, rfl⟩
-  | 44, _, _ => exact ⟨12, 23, by omega, by omega, by norm_num, rfl⟩
-  | 45, _, _ => exact ⟨8, 19, by omega, by omega, by norm_num, rfl⟩
-  | 46, _, _ => exact ⟨48, 47, by omega, by omega, by norm_num, rfl⟩
-  | 47, _, _ => exact ⟨1680, 281, by omega, by omega, by norm_num, rfl⟩
-  | 48, _, _ => exact ⟨1, 7, by omega, by omega, by norm_num, rfl⟩
-  | 49, _, _ => exact ⟨192, 97, by omega, by omega, by norm_num, rfl⟩
-  | 50, _, _ => exact ⟨204, 101, by omega, by omega, by norm_num, rfl⟩
-  | 51, _, _ => exact ⟨88, 67, by omega, by omega, by norm_num, rfl⟩
-  | 52, _, _ => exact ⟨54, 53, by omega, by omega, by norm_num, rfl⟩
-  | 53, _, _ => exact ⟨216, 107, by omega, by omega, by norm_num, rfl⟩
-  | 54, _, _ => exact ⟨52, 53, by omega, by omega, by norm_num, rfl⟩
-  | 55, _, _ => exact ⟨144, 89, by omega, by omega, by norm_num, rfl⟩
-  | 56, _, _ => exact ⟨3, 13, by omega, by omega, by norm_num, rfl⟩
-  | 57, _, _ => exact ⟨24, 37, by omega, by omega, by norm_num, rfl⟩
-  | 58, _, _ => exact ⟨60, 59, by omega, by omega, by norm_num, rfl⟩
-  | 59, _, _ => exact ⟨2112, 353, by omega, by omega, by norm_num, rfl⟩
-  | 60, _, _ => exact ⟨2, 11, by omega, by omega, by norm_num, rfl⟩
-  | 61, _, _ => exact ⟨2208, 367, by omega, by omega, by norm_num, rfl⟩
-  | 62, _, _ => exact ⟨60, 61, by omega, by omega, by norm_num, rfl⟩
-  | 63, _, _ => exact ⟨80, 71, by omega, by omega, by norm_num, rfl⟩
-  | 64, _, _ => exact ⟨15, 31, by omega, by omega, by norm_num, rfl⟩
-  | 65, _, _ => exact ⟨96, 79, by omega, by omega, by norm_num, rfl⟩
-  | 66, _, _ => exact ⟨8, 23, by omega, by omega, by norm_num, rfl⟩
-  | 67, _, _ => exact ⟨1080, 269, by omega, by omega, by norm_num, rfl⟩
-  | 68, _, _ => exact ⟨66, 67, by omega, by omega, by norm_num, rfl⟩
-  | 69, _, _ => exact ⟨32, 47, by omega, by omega, by norm_num, rfl⟩
-  | 70, _, _ => exact ⟨12, 29, by omega, by omega, by norm_num, rfl⟩
-  | 71, _, _ => exact ⟨1128, 283, by omega, by omega, by norm_num, rfl⟩
-  | 72, _, _ => exact ⟨4, 17, by omega, by omega, by norm_num, rfl⟩
-  | 73, _, _ => exact ⟨1176, 293, by omega, by omega, by norm_num, rfl⟩
-  | 74, _, _ => exact ⟨72, 73, by omega, by omega, by norm_num, rfl⟩
-  | 75, _, _ => exact ⟨136, 101, by omega, by omega, by norm_num, rfl⟩
-  | 76, _, _ => exact ⟨18, 37, by omega, by omega, by norm_num, rfl⟩
-  | 77, _, _ => exact ⟨24, 43, by omega, by omega, by norm_num, rfl⟩
-  | 78, _, _ => exact ⟨36, 53, by omega, by omega, by norm_num, rfl⟩
-  | 79, _, _ => exact ⟨312, 157, by omega, by omega, by norm_num, rfl⟩
-  | 80, _, _ => exact ⟨12, 31, by omega, by omega, by norm_num, rfl⟩
-  | 81, _, _ => exact ⟨328, 163, by omega, by omega, by norm_num, rfl⟩
-  | 82, _, _ => exact ⟨84, 83, by omega, by omega, by norm_num, rfl⟩
-  | 83, _, _ => exact ⟨336, 167, by omega, by omega, by norm_num, rfl⟩
-  | 84, _, _ => exact ⟨2, 13, by omega, by omega, by norm_num, rfl⟩
-  | 85, _, _ => exact ⟨120, 101, by omega, by omega, by norm_num, rfl⟩
-  | 86, _, _ => exact ⟨348, 173, by omega, by omega, by norm_num, rfl⟩
-  | 87, _, _ => exact ⟨40, 59, by omega, by omega, by norm_num, rfl⟩
-  | 88, _, _ => exact ⟨6, 23, by omega, by omega, by norm_num, rfl⟩
-  | 89, _, _ => exact ⟨360, 179, by omega, by omega, by norm_num, rfl⟩
-  | 90, _, _ => exact ⟨4, 19, by omega, by omega, by norm_num, rfl⟩
-  | 91, _, _ => exact ⟨360, 181, by omega, by omega, by norm_num, rfl⟩
-  | 92, _, _ => exact ⟨24, 47, by omega, by omega, by norm_num, rfl⟩
-  | 93, _, _ => exact ⟨40, 61, by omega, by omega, by norm_num, rfl⟩
-  | 94, _, _ => exact ⟨840, 281, by omega, by omega, by norm_num, rfl⟩
-  | 95, _, _ => exact ⟨240, 151, by omega, by omega, by norm_num, rfl⟩
-  | 96, _, _ => exact ⟨3, 17, by omega, by omega, by norm_num, rfl⟩
-  | 97, _, _ => exact ⟨384, 193, by omega, by omega, by norm_num, rfl⟩
-  | 98, _, _ => exact ⟨96, 97, by omega, by omega, by norm_num, rfl⟩
-  | 99, _, _ => exact ⟨80, 89, by omega, by omega, by norm_num, rfl⟩
-  | 100, _, _ => exact ⟨102, 101, by omega, by omega, by norm_num, rfl⟩
-  | 101, _, _ => exact ⟨3648, 607, by omega, by omega, by norm_num, rfl⟩
-  | 102, _, _ => exact ⟨44, 67, by omega, by omega, by norm_num, rfl⟩
-  | 103, _, _ => exact ⟨3696, 617, by omega, by omega, by norm_num, rfl⟩
-  | 104, _, _ => exact ⟨27, 53, by omega, by omega, by norm_num, rfl⟩
-  | 105, _, _ => exact ⟨8, 29, by omega, by omega, by norm_num, rfl⟩
-  | 106, _, _ => exact ⟨108, 107, by omega, by omega, by norm_num, rfl⟩
-  | 107, _, _ => exact ⟨3840, 641, by omega, by omega, by norm_num, rfl⟩
-  | 108, _, _ => exact ⟨26, 53, by omega, by omega, by norm_num, rfl⟩
-  | 109, _, _ => exact ⟨3912, 653, by omega, by omega, by norm_num, rfl⟩
-  | 110, _, _ => exact ⟨72, 89, by omega, by omega, by norm_num, rfl⟩
-  | 111, _, _ => exact ⟨48, 73, by omega, by omega, by norm_num, rfl⟩
-  | 112, _, _ => exact ⟨15, 41, by omega, by omega, by norm_num, rfl⟩
-  | 113, _, _ => exact ⟨456, 227, by omega, by omega, by norm_num, rfl⟩
-  | 114, _, _ => exact ⟨12, 37, by omega, by omega, by norm_num, rfl⟩
-  | 115, _, _ => exact ⟨168, 139, by omega, by omega, by norm_num, rfl⟩
-  | 116, _, _ => exact ⟨30, 59, by omega, by omega, by norm_num, rfl⟩
-  | 117, _, _ => exact ⟨24, 53, by omega, by omega, by norm_num, rfl⟩
-  | 118, _, _ => exact ⟨1056, 353, by omega, by omega, by norm_num, rfl⟩
-  | 119, _, _ => exact ⟨480, 239, by omega, by omega, by norm_num, rfl⟩
-  | 120, _, _ => exact ⟨1, 11, by omega, by omega, by norm_num, rfl⟩
-  | 121, _, _ => exact ⟨480, 241, by omega, by omega, by norm_num, rfl⟩
-  | 122, _, _ => exact ⟨1104, 367, by omega, by omega, by norm_num, rfl⟩
-  | 123, _, _ => exact ⟨56, 83, by omega, by omega, by norm_num, rfl⟩
-  | 124, _, _ => exact ⟨30, 61, by omega, by omega, by norm_num, rfl⟩
-  | 125, _, _ => exact ⟨504, 251, by omega, by omega, by norm_num, rfl⟩
-  | 126, _, _ => exact ⟨40, 71, by omega, by omega, by norm_num, rfl⟩
-  | 127, _, _ => exact ⟨2040, 509, by omega, by omega, by norm_num, rfl⟩
-  | 128, _, _ => exact ⟨126, 127, by omega, by omega, by norm_num, rfl⟩
-  | 129, _, _ => exact ⟨232, 173, by omega, by omega, by norm_num, rfl⟩
-  | 130, _, _ => exact ⟨48, 79, by omega, by omega, by norm_num, rfl⟩
-  | 131, _, _ => exact ⟨528, 263, by omega, by omega, by norm_num, rfl⟩
-  | 132, _, _ => exact ⟨4, 23, by omega, by omega, by norm_num, rfl⟩
-  | 133, _, _ => exact ⟨96, 113, by omega, by omega, by norm_num, rfl⟩
-  | 134, _, _ => exact ⟨540, 269, by omega, by omega, by norm_num, rfl⟩
-  | 135, _, _ => exact ⟨88, 109, by omega, by omega, by norm_num, rfl⟩
-  | 136, _, _ => exact ⟨33, 67, by omega, by omega, by norm_num, rfl⟩
-  | 137, _, _ => exact ⟨2184, 547, by omega, by omega, by norm_num, rfl⟩
-  | 138, _, _ => exact ⟨16, 47, by omega, by omega, by norm_num, rfl⟩
-  | 139, _, _ => exact ⟨552, 277, by omega, by omega, by norm_num, rfl⟩
-  | 140, _, _ => exact ⟨6, 29, by omega, by omega, by norm_num, rfl⟩
-  | 141, _, _ => exact ⟨560, 281, by omega, by omega, by norm_num, rfl⟩
-  | 142, _, _ => exact ⟨564, 283, by omega, by omega, by norm_num, rfl⟩
-  | 143, _, _ => exact ⟨120, 131, by omega, by omega, by norm_num, rfl⟩
-  | 144, _, _ => exact ⟨2, 17, by omega, by omega, by norm_num, rfl⟩
-  | 145, _, _ => exact ⟨24, 59, by omega, by omega, by norm_num, rfl⟩
-  | 146, _, _ => exact ⟨588, 293, by omega, by omega, by norm_num, rfl⟩
-  | 147, _, _ => exact ⟨64, 97, by omega, by omega, by norm_num, rfl⟩
-  | 148, _, _ => exact ⟨36, 73, by omega, by omega, by norm_num, rfl⟩
-  | 149, _, _ => exact ⟨9552, 1193, by omega, by omega, by norm_num, rfl⟩
-  | 150, _, _ => exact ⟨68, 101, by omega, by omega, by norm_num, rfl⟩
-  | 151, _, _ => exact ⟨5448, 907, by omega, by omega, by norm_num, rfl⟩
-  | 152, _, _ => exact ⟨9, 37, by omega, by omega, by norm_num, rfl⟩
-  | 153, _, _ => exact ⟨480, 271, by omega, by omega, by norm_num, rfl⟩
-  | 154, _, _ => exact ⟨12, 43, by omega, by omega, by norm_num, rfl⟩
-  | 155, _, _ => exact ⟨24, 61, by omega, by omega, by norm_num, rfl⟩
-  | 156, _, _ => exact ⟨18, 53, by omega, by omega, by norm_num, rfl⟩
-  | 157, _, _ => exact ⟨624, 313, by omega, by omega, by norm_num, rfl⟩
-  | 158, _, _ => exact ⟨156, 157, by omega, by omega, by norm_num, rfl⟩
-  | 159, _, _ => exact ⟨72, 107, by omega, by omega, by norm_num, rfl⟩
-  | 160, _, _ => exact ⟨6, 31, by omega, by omega, by norm_num, rfl⟩
-  | 161, _, _ => exact ⟨120, 139, by omega, by omega, by norm_num, rfl⟩
-  | 162, _, _ => exact ⟨164, 163, by omega, by omega, by norm_num, rfl⟩
-  | 163, _, _ => exact ⟨2616, 653, by omega, by omega, by norm_num, rfl⟩
-  | 164, _, _ => exact ⟨42, 83, by omega, by omega, by norm_num, rfl⟩
-  | 165, _, _ => exact ⟨48, 89, by omega, by omega, by norm_num, rfl⟩
-  | 166, _, _ => exact ⟨168, 167, by omega, by omega, by norm_num, rfl⟩
-  | 167, _, _ => exact ⟨16680, 1669, by omega, by omega, by norm_num, rfl⟩
-  | 168, _, _ => exact ⟨1, 13, by omega, by omega, by norm_num, rfl⟩
-  | 169, _, _ => exact ⟨672, 337, by omega, by omega, by norm_num, rfl⟩
-  | 170, _, _ => exact ⟨60, 101, by omega, by omega, by norm_num, rfl⟩
-  | 171, _, _ => exact ⟨8, 37, by omega, by omega, by norm_num, rfl⟩
-  | 172, _, _ => exact ⟨174, 173, by omega, by omega, by norm_num, rfl⟩
-  | 173, _, _ => exact ⟨696, 347, by omega, by omega, by norm_num, rfl⟩
-  | 174, _, _ => exact ⟨20, 59, by omega, by omega, by norm_num, rfl⟩
-  | 175, _, _ => exact ⟨360, 251, by omega, by omega, by norm_num, rfl⟩
-  | 176, _, _ => exact ⟨3, 23, by omega, by omega, by norm_num, rfl⟩
-  | 177, _, _ => exact ⟨704, 353, by omega, by omega, by norm_num, rfl⟩
-  | 178, _, _ => exact ⟨180, 179, by omega, by omega, by norm_num, rfl⟩
-  | 179, _, _ => exact ⟨720, 359, by omega, by omega, by norm_num, rfl⟩
-  | 180, _, _ => exact ⟨2, 19, by omega, by omega, by norm_num, rfl⟩
-  | 181, _, _ => exact ⟨6528, 1087, by omega, by omega, by norm_num, rfl⟩
-  | 182, _, _ => exact ⟨180, 181, by omega, by omega, by norm_num, rfl⟩
-  | 183, _, _ => exact ⟨736, 367, by omega, by omega, by norm_num, rfl⟩
-  | 184, _, _ => exact ⟨12, 47, by omega, by omega, by norm_num, rfl⟩
-  | 185, _, _ => exact ⟨120, 149, by omega, by omega, by norm_num, rfl⟩
-  | 186, _, _ => exact ⟨20, 61, by omega, by omega, by norm_num, rfl⟩
-  | 187, _, _ => exact ⟨24, 67, by omega, by omega, by norm_num, rfl⟩
-  | 188, _, _ => exact ⟨420, 281, by omega, by omega, by norm_num, rfl⟩
-  | 189, _, _ => exact ⟨760, 379, by omega, by omega, by norm_num, rfl⟩
-  | 190, _, _ => exact ⟨120, 151, by omega, by omega, by norm_num, rfl⟩
-  | 191, _, _ => exact ⟨768, 383, by omega, by omega, by norm_num, rfl⟩
-  | 192, _, _ => exact ⟨5, 31, by omega, by omega, by norm_num, rfl⟩
-  | 193, _, _ => exact ⟨3096, 773, by omega, by omega, by norm_num, rfl⟩
-  | 194, _, _ => exact ⟨192, 193, by omega, by omega, by norm_num, rfl⟩
-  | 195, _, _ => exact ⟨32, 79, by omega, by omega, by norm_num, rfl⟩
-  | 196, _, _ => exact ⟨48, 97, by omega, by omega, by norm_num, rfl⟩
-  | 197, _, _ => exact ⟨3144, 787, by omega, by omega, by norm_num, rfl⟩
-  | 198, _, _ => exact ⟨40, 89, by omega, by omega, by norm_num, rfl⟩
-  | 199, _, _ => exact ⟨792, 397, by omega, by omega, by norm_num, rfl⟩
-  | 200, _, _ => exact ⟨51, 101, by omega, by omega, by norm_num, rfl⟩
-  | 201, _, _ => exact ⟨360, 269, by omega, by omega, by norm_num, rfl⟩
-  | 202, _, _ => exact ⟨1824, 607, by omega, by omega, by norm_num, rfl⟩
-  | 203, _, _ => exact ⟨600, 349, by omega, by omega, by norm_num, rfl⟩
-  | 204, _, _ => exact ⟨22, 67, by omega, by omega, by norm_num, rfl⟩
-  | 205, _, _ => exact ⟨816, 409, by omega, by omega, by norm_num, rfl⟩
-  | 206, _, _ => exact ⟨1848, 617, by omega, by omega, by norm_num, rfl⟩
-  | 207, _, _ => exact ⟨3304, 827, by omega, by omega, by norm_num, rfl⟩
-  | 208, _, _ => exact ⟨30, 79, by omega, by omega, by norm_num, rfl⟩
-  | 209, _, _ => exact ⟨840, 419, by omega, by omega, by norm_num, rfl⟩
-  | 210, _, _ => exact ⟨4, 29, by omega, by omega, by norm_num, rfl⟩
-  | 211, _, _ => exact ⟨840, 421, by omega, by omega, by norm_num, rfl⟩
-  | 212, _, _ => exact ⟨54, 107, by omega, by omega, by norm_num, rfl⟩
-  | 213, _, _ => exact ⟨376, 283, by omega, by omega, by norm_num, rfl⟩
-  | 214, _, _ => exact ⟨1920, 641, by omega, by omega, by norm_num, rfl⟩
-  | 215, _, _ => exact ⟨864, 431, by omega, by omega, by norm_num, rfl⟩
-  | 216, _, _ => exact ⟨13, 53, by omega, by omega, by norm_num, rfl⟩
-  | 217, _, _ => exact ⟨864, 433, by omega, by omega, by norm_num, rfl⟩
-  | 218, _, _ => exact ⟨1956, 653, by omega, by omega, by norm_num, rfl⟩
-  | 219, _, _ => exact ⟨392, 293, by omega, by omega, by norm_num, rfl⟩
-  | 220, _, _ => exact ⟨36, 89, by omega, by omega, by norm_num, rfl⟩
-  | 221, _, _ => exact ⟨48, 103, by omega, by omega, by norm_num, rfl⟩
-  | 222, _, _ => exact ⟨24, 73, by omega, by omega, by norm_num, rfl⟩
-  | 223, _, _ => exact ⟨14256, 1783, by omega, by omega, by norm_num, rfl⟩
-  | 224, _, _ => exact ⟨42, 97, by omega, by omega, by norm_num, rfl⟩
-  | 225, _, _ => exact ⟨176, 199, by omega, by omega, by norm_num, rfl⟩
-  | 226, _, _ => exact ⟨228, 227, by omega, by omega, by norm_num, rfl⟩
-  | 227, _, _ => exact ⟨3624, 907, by omega, by omega, by norm_num, rfl⟩
-  | 228, _, _ => exact ⟨6, 37, by omega, by omega, by norm_num, rfl⟩
-  | 229, _, _ => exact ⟨912, 457, by omega, by omega, by norm_num, rfl⟩
-  | 230, _, _ => exact ⟨84, 139, by omega, by omega, by norm_num, rfl⟩
-  | 231, _, _ => exact ⟨8, 43, by omega, by omega, by norm_num, rfl⟩
-  | 232, _, _ => exact ⟨15, 59, by omega, by omega, by norm_num, rfl⟩
-  | 233, _, _ => exact ⟨936, 467, by omega, by omega, by norm_num, rfl⟩
-  | 234, _, _ => exact ⟨12, 53, by omega, by omega, by norm_num, rfl⟩
-  | 235, _, _ => exact ⟨336, 281, by omega, by omega, by norm_num, rfl⟩
-  | 236, _, _ => exact ⟨528, 353, by omega, by omega, by norm_num, rfl⟩
-  | 237, _, _ => exact ⟨104, 157, by omega, by omega, by norm_num, rfl⟩
-  | 238, _, _ => exact ⟨240, 239, by omega, by omega, by norm_num, rfl⟩
-  | 239, _, _ => exact ⟨960, 479, by omega, by omega, by norm_num, rfl⟩
-  | 240, _, _ => exact ⟨4, 31, by omega, by omega, by norm_num, rfl⟩
-  | 241, _, _ => exact ⟨8688, 1447, by omega, by omega, by norm_num, rfl⟩
-  | 242, _, _ => exact ⟨240, 241, by omega, by omega, by norm_num, rfl⟩
-  | 243, _, _ => exact ⟨976, 487, by omega, by omega, by norm_num, rfl⟩
-  | 244, _, _ => exact ⟨552, 367, by omega, by omega, by norm_num, rfl⟩
-  | 245, _, _ => exact ⟨984, 491, by omega, by omega, by norm_num, rfl⟩
-  | 246, _, _ => exact ⟨28, 83, by omega, by omega, by norm_num, rfl⟩
-  | 247, _, _ => exact ⟨1320, 571, by omega, by omega, by norm_num, rfl⟩
-  | 248, _, _ => exact ⟨15, 61, by omega, by omega, by norm_num, rfl⟩
-  | 249, _, _ => exact ⟨112, 167, by omega, by omega, by norm_num, rfl⟩
-  | 250, _, _ => exact ⟨252, 251, by omega, by omega, by norm_num, rfl⟩
-  | 251, _, _ => exact ⟨1008, 503, by omega, by omega, by norm_num, rfl⟩
-  | 252, _, _ => exact ⟨20, 71, by omega, by omega, by norm_num, rfl⟩
-  | 253, _, _ => exact ⟨840, 461, by omega, by omega, by norm_num, rfl⟩
-  | 254, _, _ => exact ⟨1020, 509, by omega, by omega, by norm_num, rfl⟩
-  | 255, _, _ => exact ⟨40, 101, by omega, by omega, by norm_num, rfl⟩
-  | 256, _, _ => exact ⟨63, 127, by omega, by omega, by norm_num, rfl⟩
-  | 257, _, _ => exact ⟨9264, 1543, by omega, by omega, by norm_num, rfl⟩
-  | 258, _, _ => exact ⟨116, 173, by omega, by omega, by norm_num, rfl⟩
-  | 259, _, _ => exact ⟨192, 223, by omega, by omega, by norm_num, rfl⟩
-  | 260, _, _ => exact ⟨24, 79, by omega, by omega, by norm_num, rfl⟩
-  | 261, _, _ => exact ⟨208, 233, by omega, by omega, by norm_num, rfl⟩
-  | 262, _, _ => exact ⟨264, 263, by omega, by omega, by norm_num, rfl⟩
-  | 263, _, _ => exact ⟨4200, 1051, by omega, by omega, by norm_num, rfl⟩
-  | 264, _, _ => exact ⟨2, 23, by omega, by omega, by norm_num, rfl⟩
-  | 265, _, _ => exact ⟨168, 211, by omega, by omega, by norm_num, rfl⟩
-  | 266, _, _ => exact ⟨48, 113, by omega, by omega, by norm_num, rfl⟩
-  | 267, _, _ => exact ⟨120, 179, by omega, by omega, by norm_num, rfl⟩
-  | 268, _, _ => exact ⟨270, 269, by omega, by omega, by norm_num, rfl⟩
-  | 269, _, _ => exact ⟨9672, 1613, by omega, by omega, by norm_num, rfl⟩
-  | 270, _, _ => exact ⟨44, 109, by omega, by omega, by norm_num, rfl⟩
-  | 271, _, _ => exact ⟨1080, 541, by omega, by omega, by norm_num, rfl⟩
-  | 272, _, _ => exact ⟨39, 103, by omega, by omega, by norm_num, rfl⟩
-  | 273, _, _ => exact ⟨120, 181, by omega, by omega, by norm_num, rfl⟩
-  | 274, _, _ => exact ⟨1092, 547, by omega, by omega, by norm_num, rfl⟩
-  | 275, _, _ => exact ⟨144, 199, by omega, by omega, by norm_num, rfl⟩
-  | 276, _, _ => exact ⟨8, 47, by omega, by omega, by norm_num, rfl⟩
-  | 277, _, _ => exact ⟨4440, 1109, by omega, by omega, by norm_num, rfl⟩
-  | 278, _, _ => exact ⟨276, 277, by omega, by omega, by norm_num, rfl⟩
-  | 279, _, _ => exact ⟨672, 433, by omega, by omega, by norm_num, rfl⟩
-  | 280, _, _ => exact ⟨3, 29, by omega, by omega, by norm_num, rfl⟩
-  | 281, _, _ => exact ⟨1128, 563, by omega, by omega, by norm_num, rfl⟩
-  | 282, _, _ => exact ⟨280, 281, by omega, by omega, by norm_num, rfl⟩
-  | 283, _, _ => exact ⟨10176, 1697, by omega, by omega, by norm_num, rfl⟩
-  | 284, _, _ => exact ⟨282, 283, by omega, by omega, by norm_num, rfl⟩
-  | 285, _, _ => exact ⟨80, 151, by omega, by omega, by norm_num, rfl⟩
-  | 286, _, _ => exact ⟨60, 131, by omega, by omega, by norm_num, rfl⟩
-  | 287, _, _ => exact ⟨24, 83, by omega, by omega, by norm_num, rfl⟩
-  | 288, _, _ => exact ⟨1, 17, by omega, by omega, by norm_num, rfl⟩
-  | 289, _, _ => exact ⟨1152, 577, by omega, by omega, by norm_num, rfl⟩
-  | 290, _, _ => exact ⟨12, 59, by omega, by omega, by norm_num, rfl⟩
-  | 291, _, _ => exact ⟨128, 193, by omega, by omega, by norm_num, rfl⟩
-  | 292, _, _ => exact ⟨294, 293, by omega, by omega, by norm_num, rfl⟩
-  | 293, _, _ => exact ⟨1176, 587, by omega, by omega, by norm_num, rfl⟩
-  | 294, _, _ => exact ⟨32, 97, by omega, by omega, by norm_num, rfl⟩
-  | 295, _, _ => exact ⟨1704, 709, by omega, by omega, by norm_num, rfl⟩
-  | 296, _, _ => exact ⟨18, 73, by omega, by omega, by norm_num, rfl⟩
-  | 297, _, _ => exact ⟨40, 109, by omega, by omega, by norm_num, rfl⟩
-  | 298, _, _ => exact ⟨4776, 1193, by omega, by omega, by norm_num, rfl⟩
-  | 299, _, _ => exact ⟨1200, 599, by omega, by omega, by norm_num, rfl⟩
-  | 300, _, _ => exact ⟨34, 101, by omega, by omega, by norm_num, rfl⟩
-  | _ + 301, h, _ => omega
+  intro n hn h2
+  have hc := A390o8.cover n (by omega) h2
+  rw [List.any_eq_true] at hc
+  obtain ⟨e, -, he⟩ := hc
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, A390o8.okp] at he
+  obtain ⟨rfl, ⟨⟨⟨⟨hp, hmod⟩, hpos⟩, hle⟩, hp1⟩⟩ := he
+  refine ⟨(e.2 * e.2 - 1) / e.1, e.2, hpos, hle, (A390o8.ptest_iff _).1 hp, ?_⟩
+  have hsq : 1 ≤ e.2 * e.2 := Nat.one_le_iff_ne_zero.2 (by positivity)
+  rw [Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero hmod), sq]
+  omega

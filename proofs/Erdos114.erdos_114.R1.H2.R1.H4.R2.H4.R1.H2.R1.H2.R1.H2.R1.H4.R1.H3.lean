@@ -1,56 +1,64 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H2_R1_H2_R1_H2_R1_H4_R1
 import Mathlib
+open Complex renaming exp → 𝒢,norm_exp_ofReal_mul_I → 𝒰,ofReal_re → 𝒻,norm_real → 𝒽,mul_re → 𝒿,normSq_eq_norm_sq → 𝓀,abs_re_le_norm → 𝓁,exp_add → 𝓈,ofReal_im → 𝓉,norm_conj → 𝓊,mul_conj → 𝓌,normSq_apply → 𝓑,ofReal_zero → 𝓒,exp_int_mul_two_pi_mul_I → 𝓖,exp_zero → 𝓘,sq_norm → 𝓠,exp_ofReal_mul_I_re → 𝓣,exp_ofReal_mul_I_im → 𝓥,reAddGroupHom → 𝓧,continuous_re → 𝓨,exp_nat_mul → 𝓫,conj_ofReal → 𝓬,exp_conj → 𝓮,sub_re → 𝓴,one_re → 𝓵,one_im → 𝓶,conj_I → 𝓷,add_re → 𝓸,sub_im → 𝔎,reCLM_apply → 𝔏,ofReal_injective → 𝔐,ofRealCLM → 𝔑,norm_ofNat → 𝔒,mul_im → 𝔓,im → 𝔔,exp_pi_mul_I → 𝔖,exp_neg → 𝔗,exp_eq_one_iff → 𝔘,continuous_conj → 𝔙,add_im → 𝔚,abs_im_le_norm → 𝔛
+open Finset renaming univ → 𝒩,mul_sum → 𝓂,sum_congr → 𝓆,mem_erase → 𝓎,range → 𝓏,sum_add_distrib → 𝓦,add_sum_erase → 𝓪,sum_comm → 𝓲,mem_univ → 𝓳,sum_mul → 𝓻,sum_sub_distrib → 𝔜,sum_range_succ → 𝔞,sum_range_reflect → 𝔟,sum_nonneg → 𝔡,sum_le_sum → 𝔢,sum_apply → 𝔣,mem_range → 𝔤,aestronglyMeasurable_sum → 𝔥
+open Function renaming comp_def → 𝒳,Injective → 𝔊
+open Int renaming natAbs → 𝒶,cast_zero → 𝔃
+open Nat renaming cast_nonneg → 𝒲,eq_of_mul_eq_mul_right → 𝒹,succ_injective → 𝓋,add_right_cancel → 𝓓,mul_add_mod_of_lt → 𝓭,div_eq_of_lt → 𝓽,mul_add_div → 𝓾,div_add_mod → 𝓿,cast_sub → 𝔅,mod_lt → 𝔉
+open Real renaming sqrt → 𝒜,arcsin → 𝒞,rpow_le_rpow_of_nonpos → 𝒦,rpow_add → 𝒪,norm_eq_abs → 𝒬,sqrt_pos → 𝒯,sq_sqrt → 𝒱,norm_of_nonneg → 𝒵,rpow_natCast → 𝒷,rpow_neg → 𝒸,sqrt_nonneg → 𝒾,sin → 𝓃,rpow_le_rpow_of_exponent_le → 𝓅,rpow_one → 𝓇,inv_rpow → 𝓍,pi_lt_four → 𝓐,rpow_mul → 𝓔,arcsin_nonneg → 𝓗,cos → 𝓙,lt_sqrt → 𝓚,le_sqrt → 𝓛,rpow_le_rpow → 𝓜,pi_gt_three → 𝓢,sin_sq_add_cos_sq → 𝓩,sqrt_le_left → 𝓯,sqrt_eq_rpow → 𝓰,rpow_neg_one → 𝓱,sqrt_le_one → 𝓹,rpow_nonneg → 𝓺,sin_arcsin → 𝓼,sqrt_inv → 𝔂,pi_pos → 𝔄,zero_rpow → 𝔦,volume_Ioo → 𝔧,sqrt_zero → 𝔨,sin_pi_sub → 𝔩,sin_neg → 𝔪,rpow_pos_of_pos → 𝔫,rpow_one_add' → 𝔬,rpow_lt_one_of_one_lt_of_neg → 𝔭,rpow_le_one_of_one_le_of_nonpos → 𝔮,mul_rpow → 𝔯,mul_le_sin → 𝔰,le_sqrt_of_sq_le → 𝔱,hasDerivAt_rpow_const → 𝔲,hasDerivAt_arcsin → 𝔳,div_rpow → 𝔴,cos_two_mul → 𝔵,cos_pi_sub → 𝔶,cos_neg → 𝔷,arcsin_one → 𝔸,arcsin_le_pi_div_two → 𝔹,abs_sin_le_abs → 𝔾
+open Set renaming mem_Ioi → 𝒴,EqOn → 𝔀,uIcc_of_le → 𝔁
+
 
 open MeasureTheory Set Filter Topology
 
 namespace H3Proof
 
 private lemma hasDerivAt_arcsin_mul_div {τ ρ : ℝ} (hτ : 0 < τ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < τ⁻¹) :
-    HasDerivAt (fun x : ℝ => Real.arcsin (τ * x) / τ)
-      (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹ ρ := by
+    HasDerivAt (fun x : ℝ => 𝒞           (τ * x) / τ)
+      (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹ ρ := by
   have hlt1 : τ * ρ < 1 := by
     calc τ * ρ < τ * τ⁻¹ := mul_lt_mul_of_pos_left hρ1 hτ
       _ = 1 := mul_inv_cancel₀ hτ.ne'
   have hge0 : 0 ≤ τ * ρ := mul_nonneg hτ.le hρ0
   have h1 : HasDerivAt (fun x : ℝ => τ * x) τ ρ := by
     simpa using (hasDerivAt_id ρ).const_mul τ
-  have h2 := (Real.hasDerivAt_arcsin (by linarith) hlt1.ne).comp ρ h1
+  have h2 := (𝔳                      (by linarith) hlt1.ne).comp ρ h1
   have h3 := h2.div_const τ
-  have heq : 1 / Real.sqrt (1 - (τ * ρ) ^ 2) * τ / τ = (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹ := by
+  have heq : 1 / 𝒜         (1 - (τ * ρ) ^ 2) * τ / τ = (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹ := by
     rw [one_div, mul_pow, mul_div_cancel_right₀ _ hτ.ne']
-  simpa only [Function.comp_def, heq] using h3
+  simpa only [𝒳                , heq] using h3
 
 private lemma integrableOn_inv_sqrt_one_sub_sq {τ a : ℝ} (hτ : 0 < τ) (ha0 : 0 ≤ a)
     (_ha : a < τ⁻¹) :
-    IntegrableOn (fun ρ : ℝ => (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹) (Set.Ioo a τ⁻¹) := by
+    IntegrableOn (fun ρ : ℝ => (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹) (Set.Ioo a τ⁻¹) := by
   rw [← integrableOn_Ioc_iff_integrableOn_Ioo]
-  have hcont : ContinuousOn (fun ρ : ℝ => Real.arcsin (τ * ρ) / τ) (Set.Icc a τ⁻¹) := by
+  have hcont : ContinuousOn (fun ρ : ℝ => 𝒞           (τ * ρ) / τ) (Set.Icc a τ⁻¹) := by
     fun_prop
   have hderiv : ∀ ρ ∈ Set.Ioo a τ⁻¹,
-      HasDerivAt (fun x : ℝ => Real.arcsin (τ * x) / τ)
-        (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹ ρ := fun ρ hρ =>
+      HasDerivAt (fun x : ℝ => 𝒞           (τ * x) / τ)
+        (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹ ρ := fun ρ hρ =>
     hasDerivAt_arcsin_mul_div hτ (ha0.trans hρ.1.le) hρ.2
-  have hnonneg : ∀ ρ ∈ Set.Ioo a τ⁻¹, 0 ≤ (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹ := by
+  have hnonneg : ∀ ρ ∈ Set.Ioo a τ⁻¹, 0 ≤ (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹ := by
     intro ρ _; positivity
   exact intervalIntegral.integrableOn_deriv_of_nonneg hcont hderiv hnonneg
 
 private lemma integral_inv_sqrt_one_sub_sq {τ a : ℝ} (hτ : 0 < τ) (ha0 : 0 ≤ a)
     (ha : a < τ⁻¹) :
-    ∫ ρ in Set.Ioo a τ⁻¹, (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹ =
-      (Real.pi / 2 - Real.arcsin (τ * a)) / τ := by
+    ∫ ρ in Set.Ioo a τ⁻¹, (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹ =
+      (Real.pi / 2 - 𝒞           (τ * a)) / τ := by
   rw [setIntegral_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le ha.le]
-  have hcont : ContinuousOn (fun ρ : ℝ => Real.arcsin (τ * ρ) / τ) (Set.Icc a τ⁻¹) := by
+  have hcont : ContinuousOn (fun ρ : ℝ => 𝒞           (τ * ρ) / τ) (Set.Icc a τ⁻¹) := by
     fun_prop
   have hderiv : ∀ ρ ∈ Set.Ioo a τ⁻¹,
-      HasDerivAt (fun x : ℝ => Real.arcsin (τ * x) / τ)
-        (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹ ρ := fun ρ hρ =>
+      HasDerivAt (fun x : ℝ => 𝒞           (τ * x) / τ)
+        (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹ ρ := fun ρ hρ =>
     hasDerivAt_arcsin_mul_div hτ (ha0.trans hρ.1.le) hρ.2
-  have hint : IntervalIntegrable (fun ρ : ℝ => (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹) volume a τ⁻¹ := by
+  have hint : IntervalIntegrable (fun ρ : ℝ => (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹) volume a τ⁻¹ := by
     rw [intervalIntegrable_iff_integrableOn_Ioo_of_le ha.le]
     exact integrableOn_inv_sqrt_one_sub_sq hτ ha0 ha
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ha.le hcont hderiv hint]
   have h1 : τ * τ⁻¹ = 1 := mul_inv_cancel₀ hτ.ne'
-  rw [h1, Real.arcsin_one]
+  rw [h1, 𝔸              ]
   ring
 
 private lemma integral_rpow_Ioi {a v : ℝ} (ha : 0 < a) (hv : 0 < v) :
@@ -62,15 +70,15 @@ private lemma integral_rpow_Ioi {a v : ℝ} (ha : 0 < a) (hv : 0 < v) :
   ring
 
 private lemma curved_diag_le_straight {τ v : ℝ} (hτ : 0 < τ) (hv0 : 0 < v) (hv1 : v ≤ 1) :
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
-    ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
+    ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤
       ∫ r in Set.Ioi (3 : ℝ), r ^ (-1 - v) := by
   intro s
-  let φ : ℝ → ℝ := fun r => r / Real.sqrt (1 + τ ^ 2 * r ^ 2)
+  let φ : ℝ → ℝ := fun r => r / 𝒜         (1 + τ ^ 2 * r ^ 2)
   let φ' : ℝ → ℝ := fun r => (1 + τ ^ 2 * r ^ 2) ^ (-(3 : ℝ) / 2)
   have hφ_deriv : ∀ r ∈ Set.Ioi (3 : ℝ), HasDerivWithinAt φ (φ' r) (Set.Ioi 3) r := by
     intro r hr
-    have hr0 : 0 < r := by linarith [Set.mem_Ioi.mp hr]
+    have hr0 : 0 < r := by linarith [𝒴.mp           hr]
     have hpos : 0 < 1 + τ ^ 2 * r ^ 2 := by positivity
     have h1 : HasDerivAt (fun x : ℝ => 1 + τ ^ 2 * x ^ 2) (2 * τ ^ 2 * r) r := by
       have hsq : HasDerivAt (fun x : ℝ => x ^ 2) (2 * r) r := by
@@ -79,26 +87,26 @@ private lemma curved_diag_le_straight {τ v : ℝ} (hτ : 0 < τ) (hv0 : 0 < v) 
       have hadd := hmul.const_add 1
       have heq : τ ^ 2 * (2 * r) = 2 * τ ^ 2 * r := by ring
       rwa [heq] at hadd
-    have h2 : HasDerivAt (fun x : ℝ => Real.sqrt (1 + τ ^ 2 * x ^ 2))
-        (τ ^ 2 * r / Real.sqrt (1 + τ ^ 2 * r ^ 2)) r := by
+    have h2 : HasDerivAt (fun x : ℝ => 𝒜         (1 + τ ^ 2 * x ^ 2))
+        (τ ^ 2 * r / 𝒜         (1 + τ ^ 2 * r ^ 2)) r := by
       have hs := h1.sqrt hpos.ne'
-      have heq : 2 * τ ^ 2 * r / (2 * Real.sqrt (1 + τ ^ 2 * r ^ 2)) =
-          τ ^ 2 * r / Real.sqrt (1 + τ ^ 2 * r ^ 2) := by ring
+      have heq : 2 * τ ^ 2 * r / (2 * 𝒜         (1 + τ ^ 2 * r ^ 2)) =
+          τ ^ 2 * r / 𝒜         (1 + τ ^ 2 * r ^ 2) := by ring
       rwa [heq] at hs
     have h3 : HasDerivAt φ
-        ((1 * Real.sqrt (1 + τ ^ 2 * r ^ 2) - r * (τ ^ 2 * r / Real.sqrt (1 + τ ^ 2 * r ^ 2))) /
-          (Real.sqrt (1 + τ ^ 2 * r ^ 2)) ^ 2) r :=
-      (hasDerivAt_id r).div h2 (Real.sqrt_pos.mpr hpos).ne'
-    have hsq : Real.sqrt (1 + τ ^ 2 * r ^ 2) ^ 2 = 1 + τ ^ 2 * r ^ 2 := Real.sq_sqrt hpos.le
-    have hsqrt_ne : Real.sqrt (1 + τ ^ 2 * r ^ 2) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
+        ((1 * 𝒜         (1 + τ ^ 2 * r ^ 2) - r * (τ ^ 2 * r / 𝒜         (1 + τ ^ 2 * r ^ 2))) /
+          (𝒜         (1 + τ ^ 2 * r ^ 2)) ^ 2) r :=
+      (hasDerivAt_id r).div h2 (𝒯.mpr             hpos).ne'
+    have hsq : 𝒜         (1 + τ ^ 2 * r ^ 2) ^ 2 = 1 + τ ^ 2 * r ^ 2 := 𝒱            hpos.le
+    have hsqrt_ne : 𝒜         (1 + τ ^ 2 * r ^ 2) ≠ 0 := (𝒯.mpr             hpos).ne'
     have hrpow : (1 + τ ^ 2 * r ^ 2) ^ (-(3 : ℝ) / 2) =
-        ((1 + τ ^ 2 * r ^ 2) * Real.sqrt (1 + τ ^ 2 * r ^ 2))⁻¹ := by
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_one_add' hpos.le (by norm_num),
-        ← Real.rpow_neg hpos.le]
+        ((1 + τ ^ 2 * r ^ 2) * 𝒜         (1 + τ ^ 2 * r ^ 2))⁻¹ := by
+      rw [𝓰                , ← 𝔬                  hpos.le (by norm_num),
+        ← 𝒸             hpos.le]
       congr 1; norm_num
-    have heq : (1 * Real.sqrt (1 + τ ^ 2 * r ^ 2) -
-          r * (τ ^ 2 * r / Real.sqrt (1 + τ ^ 2 * r ^ 2))) /
-          (Real.sqrt (1 + τ ^ 2 * r ^ 2)) ^ 2 = φ' r := by
+    have heq : (1 * 𝒜         (1 + τ ^ 2 * r ^ 2) -
+          r * (τ ^ 2 * r / 𝒜         (1 + τ ^ 2 * r ^ 2))) /
+          (𝒜         (1 + τ ^ 2 * r ^ 2)) ^ 2 = φ' r := by
       simp only [φ']
       rw [hrpow, hsq]
       field_simp [hsqrt_ne, hpos.ne']
@@ -108,11 +116,11 @@ private lemma curved_diag_le_straight {τ v : ℝ} (hτ : 0 < τ) (hv0 : 0 < v) 
     exact h3.hasDerivWithinAt
   have hφ_inj : Set.InjOn φ (Set.Ioi 3) := by
     intro x hx y hy hxy
-    have hx0 : 0 < x := by linarith [Set.mem_Ioi.mp hx]
-    have hy0 : 0 < y := by linarith [Set.mem_Ioi.mp hy]
+    have hx0 : 0 < x := by linarith [𝒴.mp           hx]
+    have hy0 : 0 < y := by linarith [𝒴.mp           hy]
     have hsq : (φ x) ^ 2 = (φ y) ^ 2 := by rw [hxy]
-    simp only [φ, div_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 1 + τ ^ 2 * x ^ 2),
-      Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 1 + τ ^ 2 * y ^ 2)] at hsq
+    simp only [φ, div_pow, 𝒱            (by positivity : (0 : ℝ) ≤ 1 + τ ^ 2 * x ^ 2),
+      𝒱            (by positivity : (0 : ℝ) ≤ 1 + τ ^ 2 * y ^ 2)] at hsq
     have h1 : x ^ 2 * (1 + τ ^ 2 * y ^ 2) = y ^ 2 * (1 + τ ^ 2 * x ^ 2) := by
       rwa [div_eq_div_iff (by positivity) (by positivity)] at hsq
     have h2 : x ^ 2 = y ^ 2 := by nlinarith
@@ -121,27 +129,27 @@ private lemma curved_diag_le_straight {τ v : ℝ} (hτ : 0 < τ) (hv0 : 0 < v) 
     ext ρ
     constructor
     · rintro ⟨r, hr, rfl⟩
-      have hr3 : 3 < r := Set.mem_Ioi.mp hr
+      have hr3 : 3 < r := 𝒴.mp           hr
       have hpos : 0 < 1 + τ ^ 2 * r ^ 2 := by positivity
       constructor
       · simp only [φ, s]
-        rw [div_lt_div_iff₀ (Real.sqrt_pos.mpr (by positivity)) (Real.sqrt_pos.mpr hpos)]
+        rw [div_lt_div_iff₀ (𝒯.mpr             (by positivity)) (𝒯.mpr             hpos)]
         have hlt : 9 * (1 + τ ^ 2 * r ^ 2) < r ^ 2 * (1 + 9 * τ ^ 2) := by nlinarith
-        have hsq : (3 * Real.sqrt (1 + τ ^ 2 * r ^ 2)) ^ 2 <
-            (r * Real.sqrt (1 + 9 * τ ^ 2)) ^ 2 := by
-          rw [mul_pow, mul_pow, Real.sq_sqrt hpos.le, Real.sq_sqrt (by positivity)]
+        have hsq : (3 * 𝒜         (1 + τ ^ 2 * r ^ 2)) ^ 2 <
+            (r * 𝒜         (1 + 9 * τ ^ 2)) ^ 2 := by
+          rw [mul_pow, mul_pow, 𝒱            hpos.le, 𝒱            (by positivity)]
           linarith
         exact lt_of_pow_lt_pow_left₀ 2 (by positivity) hsq
       · simp only [φ]
-        rw [div_lt_iff₀ (Real.sqrt_pos.mpr hpos)]
+        rw [div_lt_iff₀ (𝒯.mpr             hpos)]
         have hlt : r ^ 2 < τ⁻¹ ^ 2 * (1 + τ ^ 2 * r ^ 2) := by
           have hmul : τ⁻¹ ^ 2 * (1 + τ ^ 2 * r ^ 2) = τ⁻¹ ^ 2 + r ^ 2 := by
             field_simp [hτ.ne']
           rw [hmul]
           have : 0 < τ⁻¹ ^ 2 := by positivity
           linarith
-        have hsq : r ^ 2 < (τ⁻¹ * Real.sqrt (1 + τ ^ 2 * r ^ 2)) ^ 2 := by
-          rw [mul_pow, Real.sq_sqrt hpos.le]; exact hlt
+        have hsq : r ^ 2 < (τ⁻¹ * 𝒜         (1 + τ ^ 2 * r ^ 2)) ^ 2 := by
+          rw [mul_pow, 𝒱            hpos.le]; exact hlt
         exact lt_of_pow_lt_pow_left₀ 2 (by positivity) hsq
     · intro hρ
       have hs0 : 0 < s := by positivity
@@ -151,46 +159,46 @@ private lemma curved_diag_le_straight {τ v : ℝ} (hτ : 0 < τ) (hv0 : 0 < v) 
           calc τ * ρ < τ * τ⁻¹ := mul_lt_mul_of_pos_left hρ.2 hτ
             _ = 1 := mul_inv_cancel₀ hτ.ne'
         nlinarith [mul_pos hτ hρ0]
-      refine ⟨ρ / Real.sqrt (1 - τ ^ 2 * ρ ^ 2), ?_, ?_⟩
-      · simp only [Set.mem_Ioi]
-        rw [lt_div_iff₀ (Real.sqrt_pos.mpr h1)]
+      refine ⟨ρ / 𝒜         (1 - τ ^ 2 * ρ ^ 2), ?_, ?_⟩
+      · simp only [𝒴          ]
+        rw [lt_div_iff₀ (𝒯.mpr             h1)]
         have hsρ : s < ρ := hρ.1
-        have hsq : (3 * Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) ^ 2 < ρ ^ 2 := by
-          rw [mul_pow, Real.sq_sqrt h1.le]
+        have hsq : (3 * 𝒜         (1 - τ ^ 2 * ρ ^ 2)) ^ 2 < ρ ^ 2 := by
+          rw [mul_pow, 𝒱            h1.le]
           have hs2 : s ^ 2 < ρ ^ 2 := by nlinarith
           have hs_eq : s ^ 2 = 9 / (1 + 9 * τ ^ 2) := by
-            simp only [s, div_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 1 + 9 * τ ^ 2)]
+            simp only [s, div_pow, 𝒱            (by positivity : (0 : ℝ) ≤ 1 + 9 * τ ^ 2)]
             norm_num
           rw [hs_eq, div_lt_iff₀ (by positivity)] at hs2
           linarith
         exact lt_of_pow_lt_pow_left₀ 2 hρ0.le hsq
       · simp only [φ]
-        have hden : 1 + τ ^ 2 * (ρ / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) ^ 2 =
+        have hden : 1 + τ ^ 2 * (ρ / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) ^ 2 =
             (1 - τ ^ 2 * ρ ^ 2)⁻¹ := by
-          rw [div_pow, Real.sq_sqrt h1.le]
+          rw [div_pow, 𝒱            h1.le]
           field_simp [h1.ne']
           ring
-        rw [hden, Real.sqrt_inv, div_inv_eq_mul, div_mul_cancel₀ _ (Real.sqrt_pos.mpr h1).ne']
+        rw [hden, 𝔂            , div_inv_eq_mul, div_mul_cancel₀ _ (𝒯.mpr             h1).ne']
   rw [← hφ_img, MeasureTheory.integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
     hφ_deriv hφ_inj]
-  have hEq : Set.EqOn
-      (fun r : ℝ => |φ' r| • (φ r ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * φ r ^ 2)))
+  have hEq : 𝔀       
+      (fun r : ℝ => |φ' r| • (φ r ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * φ r ^ 2)))
       (fun r : ℝ => r ^ (-1 - v) * (1 + τ ^ 2 * r ^ 2) ^ ((v - 1) / 2)) (Set.Ioi 3) := by
     intro r hr
-    have hr0 : 0 < r := by linarith [Set.mem_Ioi.mp hr]
+    have hr0 : 0 < r := by linarith [𝒴.mp           hr]
     have hpos : 0 < 1 + τ ^ 2 * r ^ 2 := by positivity
-    have hφ'_pos : 0 < φ' r := Real.rpow_pos_of_pos hpos _
+    have hφ'_pos : 0 < φ' r := 𝔫                    hpos _
     simp only [smul_eq_mul, abs_of_pos hφ'_pos, φ, φ']
-    have h1 : 1 - τ ^ 2 * (r / Real.sqrt (1 + τ ^ 2 * r ^ 2)) ^ 2 = (1 + τ ^ 2 * r ^ 2)⁻¹ := by
-      rw [div_pow, Real.sq_sqrt hpos.le]
+    have h1 : 1 - τ ^ 2 * (r / 𝒜         (1 + τ ^ 2 * r ^ 2)) ^ 2 = (1 + τ ^ 2 * r ^ 2)⁻¹ := by
+      rw [div_pow, 𝒱            hpos.le]
       field_simp [hpos.ne']
       ring
-    rw [h1, Real.sqrt_inv, div_inv_eq_mul,
-      Real.div_rpow hr0.le (Real.sqrt_nonneg _), Real.sqrt_eq_rpow,
-      ← Real.rpow_mul hpos.le]
+    rw [h1, 𝔂            , div_inv_eq_mul,
+      𝔴             hr0.le (𝒾                _), 𝓰                ,
+      ← 𝓔             hpos.le]
     have hdiv : r ^ (-1 - v) / (1 + τ ^ 2 * r ^ 2) ^ ((1 / 2 : ℝ) * (-1 - v)) =
         r ^ (-1 - v) * (1 + τ ^ 2 * r ^ 2) ^ (-((1 / 2 : ℝ) * (-1 - v))) := by
-      rw [div_eq_mul_inv, Real.rpow_neg hpos.le]
+      rw [div_eq_mul_inv, 𝒸             hpos.le]
     rw [hdiv]
     calc (1 + τ ^ 2 * r ^ 2) ^ (-(3 : ℝ) / 2) *
           (r ^ (-1 - v) * (1 + τ ^ 2 * r ^ 2) ^ (-((1 / 2 : ℝ) * (-1 - v))) *
@@ -199,15 +207,15 @@ private lemma curved_diag_le_straight {τ v : ℝ} (hτ : 0 < τ) (hv0 : 0 < v) 
             (1 + τ ^ 2 * r ^ 2) ^ (-((1 / 2 : ℝ) * (-1 - v))) *
             (1 + τ ^ 2 * r ^ 2) ^ (1 / 2 : ℝ)) := by ring
       _ = r ^ (-1 - v) * (1 + τ ^ 2 * r ^ 2) ^ ((v - 1) / 2) := by
-          rw [← Real.rpow_add hpos, ← Real.rpow_add hpos]
+          rw [← 𝒪             hpos, ← 𝒪             hpos]
           congr 2; ring
   have hle : ∀ r ∈ Set.Ioi (3 : ℝ),
       r ^ (-1 - v) * (1 + τ ^ 2 * r ^ 2) ^ ((v - 1) / 2) ≤ r ^ (-1 - v) := by
     intro r hr
-    have hr0 : 0 < r := by linarith [Set.mem_Ioi.mp hr]
+    have hr0 : 0 < r := by linarith [𝒴.mp           hr]
     have hge1 : 1 ≤ 1 + τ ^ 2 * r ^ 2 := by nlinarith
     have hpow_le : (1 + τ ^ 2 * r ^ 2) ^ ((v - 1) / 2) ≤ 1 :=
-      Real.rpow_le_one_of_one_le_of_nonpos hge1 (by linarith)
+      𝔮                                    hge1 (by linarith)
     calc r ^ (-1 - v) * (1 + τ ^ 2 * r ^ 2) ^ ((v - 1) / 2)
         ≤ r ^ (-1 - v) * 1 := mul_le_mul_of_nonneg_left hpow_le (by positivity)
       _ = r ^ (-1 - v) := mul_one _
@@ -217,31 +225,31 @@ private lemma curved_diag_le_straight {τ v : ℝ} (hτ : 0 < τ) (hv0 : 0 < v) 
     · rw [aestronglyMeasurable_congr (ae_restrict_of_forall_mem measurableSet_Ioi hEq)]
       exact Measurable.aestronglyMeasurable (by fun_prop)
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-      have hrEq : |φ' r| • (φ r ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * φ r ^ 2)) =
+      have hrEq : |φ' r| • (φ r ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * φ r ^ 2)) =
           r ^ (-1 - v) * (1 + τ ^ 2 * r ^ 2) ^ ((v - 1) / 2) := hEq hr
       rw [hrEq]
-      have hr0 : 0 < r := by linarith [Set.mem_Ioi.mp hr]
-      rw [Real.norm_of_nonneg (by positivity)]
+      have hr0 : 0 < r := by linarith [𝒴.mp           hr]
+      rw [𝒵                   (by positivity)]
       exact hle r hr
   · exact integrableOn_Ioi_rpow_of_lt (by linarith : -1 - v < -1) (by norm_num : (0 : ℝ) < 3)
   · exact measurableSet_Ioi
   · intro r hr
-    have hrEq : |φ' r| • (φ r ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * φ r ^ 2)) =
+    have hrEq : |φ' r| • (φ r ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * φ r ^ 2)) =
         r ^ (-1 - v) * (1 + τ ^ 2 * r ^ 2) ^ ((v - 1) / 2) := hEq hr
     rw [hrEq]
     exact hle r hr
 
 private lemma curved_first_term_bound {τ x : ℝ} (hτ : 0 < τ) (hx0 : 0 < x) (hx1 : x ≤ 1 / 2) :
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
-    ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
+    ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤
       (2 / x + 4) * τ ^ (-x) := by
   intro s
   have hs0 : 0 < s := by positivity
   have hs_lt : s < τ⁻¹ := by
     simp only [s]
-    rw [div_lt_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-    have hsq : (3 : ℝ) ^ 2 < (τ⁻¹ * Real.sqrt (1 + 9 * τ ^ 2)) ^ 2 := by
-      rw [mul_pow, Real.sq_sqrt (by positivity)]
+    rw [div_lt_iff₀ (𝒯.mpr             (by positivity))]
+    have hsq : (3 : ℝ) ^ 2 < (τ⁻¹ * 𝒜         (1 + 9 * τ ^ 2)) ^ 2 := by
+      rw [mul_pow, 𝒱            (by positivity)]
       have : τ⁻¹ ^ 2 * (1 + 9 * τ ^ 2) = τ⁻¹ ^ 2 + 9 := by field_simp [hτ.ne']
       rw [this]
       have : 0 < τ⁻¹ ^ 2 := by positivity
@@ -252,9 +260,9 @@ private lemma curved_first_term_bound {τ x : ℝ} (hτ : 0 < τ) (hx0 : 0 < x) 
   have hint_rpow0 : IntegrableOn (fun ρ : ℝ => ρ ^ (x - 1)) (Set.Ioo 0 (2 * τ)⁻¹) := by
     rw [← intervalIntegrable_iff_integrableOn_Ioo_of_le (by positivity)]
     exact intervalIntegral.intervalIntegrable_rpow' (by linarith)
-  have hmeas_int : Measurable (fun ρ : ℝ => ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+  have hmeas_int : Measurable (fun ρ : ℝ => ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
     fun_prop
-  have hint_full : IntegrableOn (fun ρ : ℝ => ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))
+  have hint_full : IntegrableOn (fun ρ : ℝ => ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))
       (Set.Ioo 0 τ⁻¹) := by
     have hsplit : Set.Ioo (0 : ℝ) τ⁻¹ =
         Set.Ioo 0 (2 * τ)⁻¹ ∪ Set.Ico (2 * τ)⁻¹ τ⁻¹ := by
@@ -274,11 +282,11 @@ private lemma curved_first_term_bound {τ x : ℝ} (hτ : 0 < τ) (hx0 : 0 < x) 
       have hτρ : τ * ρ ≤ 1 / 2 := by
         calc τ * ρ ≤ τ * (2 * τ)⁻¹ := mul_le_mul_of_nonneg_left hρ.2.le hτ.le
           _ = 1 / 2 := by field_simp [hτ.ne']
-      have hsq : 1 / 2 ≤ Real.sqrt (1 - τ ^ 2 * ρ ^ 2) := by
-        rw [Real.le_sqrt (by norm_num) (by nlinarith [mul_nonneg hτ.le hρ0.le])]
+      have hsq : 1 / 2 ≤ 𝒜         (1 - τ ^ 2 * ρ ^ 2) := by
+        rw [𝓛            (by norm_num) (by nlinarith [mul_nonneg hτ.le hρ0.le])]
         nlinarith [mul_nonneg hτ.le hρ0.le]
-      rw [Real.norm_of_nonneg (by positivity), div_eq_mul_inv]
-      calc ρ ^ (x - 1) * (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹
+      rw [𝒵                   (by positivity), div_eq_mul_inv]
+      calc ρ ^ (x - 1) * (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹
           ≤ ρ ^ (x - 1) * (1 / 2 : ℝ)⁻¹ := by gcongr
         _ = 2 * ρ ^ (x - 1) := by ring
     · rw [integrableOn_Ico_iff_integrableOn_Ioo]
@@ -288,20 +296,20 @@ private lemma curved_first_term_bound {τ x : ℝ} (hτ : 0 < τ) (hx0 : 0 < x) 
       filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
       have hρ0 : 0 < ρ := (by positivity : (0 : ℝ) < (2 * τ)⁻¹).trans hρ.1
       have hρ_le : ρ ^ (x - 1) ≤ (2 * τ)⁻¹ ^ (x - 1) :=
-        Real.rpow_le_rpow_of_nonpos (by positivity) hρ.1.le (by linarith)
-      rw [Real.norm_of_nonneg (by positivity), div_eq_mul_inv]
+        𝒦                           (by positivity) hρ.1.le (by linarith)
+      rw [𝒵                   (by positivity), div_eq_mul_inv]
       exact mul_le_mul_of_nonneg_right hρ_le (by positivity)
   have hsub : Set.Ioo s τ⁻¹ ⊆ Set.Ioo 0 τ⁻¹ := fun ρ hρ => ⟨hs0.trans hρ.1, hρ.2⟩
-  have hle_full : ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤
-      ∫ ρ in Set.Ioo 0 τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) := by
+  have hle_full : ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤
+      ∫ ρ in Set.Ioo 0 τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) := by
     apply setIntegral_mono_set hint_full
     · filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
       have hρ0 : 0 < ρ := hρ.1
       positivity
     · exact hsub.eventuallyLE
-  have hsplit_int : ∫ ρ in Set.Ioo 0 τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) =
-      (∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) +
-      (∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+  have hsplit_int : ∫ ρ in Set.Ioo 0 τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) =
+      (∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) +
+      (∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
     rw [setIntegral_congr_set Ioo_ae_eq_Ioc, setIntegral_congr_set Ioo_ae_eq_Ioc,
       setIntegral_congr_set Ioo_ae_eq_Ioc,
       ← intervalIntegral.integral_of_le (by positivity),
@@ -313,9 +321,9 @@ private lemma curved_first_term_bound {τ x : ℝ} (hτ : 0 < τ) (hx0 : 0 < x) 
       exact hint_full.mono_set (fun ρ hρ => ⟨hρ.1, hρ.2.trans hhalf_lt⟩)
     · rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hhalf_lt.le]
       exact hint_full.mono_set (fun ρ hρ => ⟨(by positivity : (0 : ℝ) < (2 * τ)⁻¹).trans hρ.1, hρ.2⟩)
-  have hpart1 : ∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤
+  have hpart1 : ∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤
       (2 / x) * τ ^ (-x) := by
-    have hmono : ∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤
+    have hmono : ∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤
         ∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, 2 * ρ ^ (x - 1) := by
       apply setIntegral_mono_on
       · exact hint_full.mono_set (fun ρ hρ => ⟨hρ.1, hρ.2.trans hhalf_lt⟩)
@@ -326,11 +334,11 @@ private lemma curved_first_term_bound {τ x : ℝ} (hτ : 0 < τ) (hx0 : 0 < x) 
         have hτρ : τ * ρ ≤ 1 / 2 := by
           calc τ * ρ ≤ τ * (2 * τ)⁻¹ := mul_le_mul_of_nonneg_left hρ.2.le hτ.le
             _ = 1 / 2 := by field_simp [hτ.ne']
-        have hsq : 1 / 2 ≤ Real.sqrt (1 - τ ^ 2 * ρ ^ 2) := by
-          rw [Real.le_sqrt (by norm_num) (by nlinarith [mul_nonneg hτ.le hρ0.le])]
+        have hsq : 1 / 2 ≤ 𝒜         (1 - τ ^ 2 * ρ ^ 2) := by
+          rw [𝓛            (by norm_num) (by nlinarith [mul_nonneg hτ.le hρ0.le])]
           nlinarith [mul_nonneg hτ.le hρ0.le]
         rw [div_eq_mul_inv]
-        calc ρ ^ (x - 1) * (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹
+        calc ρ ^ (x - 1) * (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹
             ≤ ρ ^ (x - 1) * (1 / 2 : ℝ)⁻¹ := by gcongr
           _ = 2 * ρ ^ (x - 1) := by ring
     have heval : ∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, (2 : ℝ) * ρ ^ (x - 1) =
@@ -339,18 +347,18 @@ private lemma curved_first_term_bound {τ x : ℝ} (hτ : 0 < τ) (hx0 : 0 < x) 
         ← intervalIntegral.integral_of_le (by positivity),
         integral_rpow (Or.inl (by linarith))]
       have hx_eq : x - 1 + 1 = x := by ring
-      rw [hx_eq, Real.zero_rpow hx0.ne', sub_zero]
+      rw [hx_eq, 𝔦              hx0.ne', sub_zero]
     have hpow : (2 * τ)⁻¹ ^ x ≤ τ ^ (-x) := by
-      rw [Real.rpow_neg hτ.le, ← Real.inv_rpow hτ.le]
-      exact Real.rpow_le_rpow (by positivity) hhalf_lt.le hx0.le
-    calc ∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)
+      rw [𝒸             hτ.le, ← 𝓍             hτ.le]
+      exact 𝓜                 (by positivity) hhalf_lt.le hx0.le
+    calc ∫ ρ in Set.Ioo 0 (2 * τ)⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)
         ≤ 2 * ((2 * τ)⁻¹ ^ x / x) := hmono.trans_eq heval
       _ = (2 / x) * (2 * τ)⁻¹ ^ x := by ring
       _ ≤ (2 / x) * τ ^ (-x) := mul_le_mul_of_nonneg_left hpow (by positivity)
-  have hpart2 : ∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤
+  have hpart2 : ∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤
       4 * τ ^ (-x) := by
-    have hmono : ∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤
-        ∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, (2 * τ)⁻¹ ^ (x - 1) * (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹ := by
+    have hmono : ∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤
+        ∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, (2 * τ)⁻¹ ^ (x - 1) * (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹ := by
       apply setIntegral_mono_on
       · exact hint_full.mono_set (fun ρ hρ => ⟨(by positivity : (0 : ℝ) < (2 * τ)⁻¹).trans hρ.1, hρ.2⟩)
       · exact (integrableOn_inv_sqrt_one_sub_sq hτ (by positivity) hhalf_lt).const_mul _
@@ -358,55 +366,55 @@ private lemma curved_first_term_bound {τ x : ℝ} (hτ : 0 < τ) (hx0 : 0 < x) 
       · intro ρ hρ
         rw [div_eq_mul_inv]
         exact mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow_of_nonpos (by positivity) hρ.1.le (by linarith)) (by positivity)
+          (𝒦                           (by positivity) hρ.1.le (by linarith)) (by positivity)
     rw [integral_const_mul, integral_inv_sqrt_one_sub_sq hτ (by positivity) hhalf_lt] at hmono
     have h1 : τ * (2 * τ)⁻¹ = 1 / 2 := by field_simp [hτ.ne']
     rw [h1] at hmono
-    have hpi : Real.pi / 2 - Real.arcsin (1 / 2) ≤ 2 := by
-      have h0 : 0 ≤ Real.arcsin (1 / 2) := Real.arcsin_nonneg.mpr (by norm_num)
-      linarith [Real.pi_lt_four]
+    have hpi : Real.pi / 2 - 𝒞           (1 / 2) ≤ 2 := by
+      have h0 : 0 ≤ 𝒞           (1 / 2) := 𝓗.mpr                  (by norm_num)
+      linarith [𝓐              ]
     have hpow2 : (2 * τ)⁻¹ ^ (x - 1) / τ ≤ 2 * τ ^ (-x) := by
       have h2τ : (2 * τ)⁻¹ = (2 : ℝ)⁻¹ * τ⁻¹ := by rw [mul_inv]
-      rw [h2τ, Real.mul_rpow (by positivity) (by positivity),
-        Real.inv_rpow (by norm_num), Real.inv_rpow hτ.le,
-        ← Real.rpow_neg (by norm_num), ← Real.rpow_neg hτ.le]
+      rw [h2τ, 𝔯             (by positivity) (by positivity),
+        𝓍             (by norm_num), 𝓍             hτ.le,
+        ← 𝒸             (by norm_num), ← 𝒸             hτ.le]
       have h2le : (2 : ℝ) ^ (-(x - 1)) ≤ 2 := by
         calc (2 : ℝ) ^ (-(x - 1)) ≤ (2 : ℝ) ^ (1 : ℝ) :=
-              Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
-          _ = 2 := Real.rpow_one 2
+              𝓅                                (by norm_num) (by linarith)
+          _ = 2 := 𝓇             2
       have hτeq : τ ^ (-(x - 1)) / τ = τ ^ (-x) := by
-        rw [div_eq_mul_inv, ← Real.rpow_neg_one τ, ← Real.rpow_add hτ]
+        rw [div_eq_mul_inv, ← 𝓱                 τ, ← 𝒪             hτ]
         congr 1; ring
       calc (2 : ℝ) ^ (-(x - 1)) * τ ^ (-(x - 1)) / τ
           = (2 : ℝ) ^ (-(x - 1)) * (τ ^ (-(x - 1)) / τ) := by ring
         _ = (2 : ℝ) ^ (-(x - 1)) * τ ^ (-x) := by rw [hτeq]
         _ ≤ 2 * τ ^ (-x) := mul_le_mul_of_nonneg_right h2le (by positivity)
-    calc ∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)
-        ≤ (2 * τ)⁻¹ ^ (x - 1) * ((Real.pi / 2 - Real.arcsin (1 / 2)) / τ) := hmono
-      _ = (Real.pi / 2 - Real.arcsin (1 / 2)) * ((2 * τ)⁻¹ ^ (x - 1) / τ) := by ring
+    calc ∫ ρ in Set.Ioo (2 * τ)⁻¹ τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)
+        ≤ (2 * τ)⁻¹ ^ (x - 1) * ((Real.pi / 2 - 𝒞           (1 / 2)) / τ) := hmono
+      _ = (Real.pi / 2 - 𝒞           (1 / 2)) * ((2 * τ)⁻¹ ^ (x - 1) / τ) := by ring
       _ ≤ 2 * (2 * τ ^ (-x)) := by
           apply mul_le_mul hpi hpow2 (by positivity) (by norm_num)
       _ = 4 * τ ^ (-x) := by ring
   linarith
 
 private lemma norm_exp_I_mul_sub_one_le (t : ℝ) :
-    ‖Complex.exp (Complex.I * (t : ℂ)) - 1‖ ≤ |t| := by
-  have hsq : ‖Complex.exp (Complex.I * (t : ℂ)) - 1‖ ^ 2 ≤ |t| ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    simp only [Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, sub_zero,
-      mul_comm Complex.I (t : ℂ), Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
-    have htrig : (Real.cos t - 1) * (Real.cos t - 1) + Real.sin t * Real.sin t =
-        (2 * Real.sin (t / 2)) ^ 2 := by
-      have hcos : Real.cos t = 1 - 2 * Real.sin (t / 2) ^ 2 := by
-        have := Real.cos_two_mul (t / 2)
+    ‖𝒢           (Complex.I * (t : ℂ)) - 1‖ ≤ |t| := by
+  have hsq : ‖𝒢           (Complex.I * (t : ℂ)) - 1‖ ^ 2 ≤ |t| ^ 2 := by
+    rw [𝓠              , 𝓑                   ]
+    simp only [𝓴             , 𝔎             , 𝓵             , 𝓶             , sub_zero,
+      mul_comm Complex.I (t : ℂ), 𝓣                          , 𝓥                          ]
+    have htrig : (𝓙        t - 1) * (𝓙        t - 1) + 𝓃        t * 𝓃        t =
+        (2 * 𝓃        (t / 2)) ^ 2 := by
+      have hcos : 𝓙        t = 1 - 2 * 𝓃        (t / 2) ^ 2 := by
+        have := 𝔵                (t / 2)
         have h2 : 2 * (t / 2) = t := by ring
         rw [h2] at this
-        nlinarith [Real.sin_sq_add_cos_sq (t / 2)]
-      nlinarith [Real.sin_sq_add_cos_sq t]
+        nlinarith [𝓩                      (t / 2)]
+      nlinarith [𝓩                      t]
     rw [htrig]
-    have hsin : |Real.sin (t / 2)| ≤ |t / 2| := Real.abs_sin_le_abs
-    have h1 : (2 * |Real.sin (t / 2)|) ^ 2 ≤ (2 * |t / 2|) ^ 2 := by nlinarith [abs_nonneg (Real.sin (t / 2))]
-    have h2 : (2 * Real.sin (t / 2)) ^ 2 = (2 * |Real.sin (t / 2)|) ^ 2 := by
+    have hsin : |𝓃        (t / 2)| ≤ |t / 2| := 𝔾                  
+    have h1 : (2 * |𝓃        (t / 2)|) ^ 2 ≤ (2 * |t / 2|) ^ 2 := by nlinarith [abs_nonneg (𝓃        (t / 2))]
+    have h2 : (2 * 𝓃        (t / 2)) ^ 2 = (2 * |𝓃        (t / 2)|) ^ 2 := by
       rw [mul_pow, mul_pow, sq_abs]
     have h3 : (2 * |t / 2|) ^ 2 = |t| ^ 2 := by
       rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]; ring
@@ -414,39 +422,39 @@ private lemma norm_exp_I_mul_sub_one_le (t : ℝ) :
   exact le_of_pow_le_pow_left₀ (by norm_num) (abs_nonneg t) hsq
 
 private lemma arcsin_le_pi_div_two_mul {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
-    Real.arcsin u ≤ (Real.pi / 2) * u := by
-  have hθ0 : 0 ≤ Real.arcsin u := Real.arcsin_nonneg.mpr hu0
-  have hθ1 : Real.arcsin u ≤ Real.pi / 2 := Real.arcsin_le_pi_div_two u
-  have hjordan : 2 / Real.pi * Real.arcsin u ≤ Real.sin (Real.arcsin u) :=
-    Real.mul_le_sin hθ0 hθ1
-  rw [Real.sin_arcsin (by linarith) hu1] at hjordan
-  have hpi : 0 < Real.pi := Real.pi_pos
+    𝒞           u ≤ (Real.pi / 2) * u := by
+  have hθ0 : 0 ≤ 𝒞           u := 𝓗.mpr                  hu0
+  have hθ1 : 𝒞           u ≤ Real.pi / 2 := 𝔹                         u
+  have hjordan : 2 / Real.pi * 𝒞           u ≤ 𝓃        (𝒞           u) :=
+    𝔰               hθ0 hθ1
+  rw [𝓼               (by linarith) hu1] at hjordan
+  have hpi : 0 < Real.pi := 𝔄          
   have := mul_le_mul_of_nonneg_left hjordan (by positivity : (0 : ℝ) ≤ Real.pi / 2)
-  have hcancel : Real.pi / 2 * (2 / Real.pi * Real.arcsin u) = Real.arcsin u := by
+  have hcancel : Real.pi / 2 * (2 / Real.pi * 𝒞           u) = 𝒞           u := by
     field_simp [hpi.ne']
   linarith
 
 private lemma integral_rpow_neg_div_sqrt_le {τ s v : ℝ} (hτ : 0 < τ) (hs0 : 0 < s)
     (hs_lt : s < τ⁻¹) (hv : 1 < v) :
-    ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤
+    ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤
       s ^ (1 - v) / min (v - 1) 1 := by
   have hint_inv := integrableOn_inv_sqrt_one_sub_sq hτ hs0.le hs_lt
-  have hmeas_rv : Measurable (fun ρ : ℝ => ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+  have hmeas_rv : Measurable (fun ρ : ℝ => ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
     fun_prop
-  have hint_rv : IntegrableOn (fun ρ : ℝ => ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))
+  have hint_rv : IntegrableOn (fun ρ : ℝ => ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))
       (Set.Ioo s τ⁻¹) := by
     refine (hint_inv.const_mul (s ^ (-v))).mono' hmeas_rv.aestronglyMeasurable ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
     have hρ0 : 0 < ρ := hs0.trans hρ.1
-    rw [Real.norm_of_nonneg (by positivity), div_eq_mul_inv]
+    rw [𝒵                   (by positivity), div_eq_mul_inv]
     exact mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith)) (by positivity)
+      (𝒦                           hs0 hρ.1.le (by linarith)) (by positivity)
   have hm_pos : 0 < min (v - 1) 1 := lt_min (by linarith) zero_lt_one
   rw [le_div_iff₀ hm_pos, mul_comm]
-  let G : ℝ → ℝ := fun ρ => -ρ ^ (1 - v) * Real.sqrt (1 - τ ^ 2 * ρ ^ 2)
+  let G : ℝ → ℝ := fun ρ => -ρ ^ (1 - v) * 𝒜         (1 - τ ^ 2 * ρ ^ 2)
   let G' : ℝ → ℝ := fun ρ =>
     ((v - 1) * (1 - τ ^ 2 * ρ ^ 2) + τ ^ 2 * ρ ^ 2) *
-      (ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))
+      (ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))
   have hG_cont : ContinuousOn G (Set.Icc s τ⁻¹) := by
     have h1 : ContinuousOn (fun ρ : ℝ => -ρ ^ (1 - v)) (Set.Icc s τ⁻¹) :=
       (continuousOn_id.rpow_const (fun x hx => Or.inl (hs0.trans_le hx.1).ne')).neg
@@ -458,15 +466,15 @@ private lemma integral_rpow_neg_div_sqrt_le {τ s v : ℝ} (hτ : 0 < τ) (hs0 :
       calc τ * ρ < τ * τ⁻¹ := mul_lt_mul_of_pos_left hρ.2 hτ
         _ = 1 := mul_inv_cancel₀ hτ.ne'
     have h1sub : 0 < 1 - τ ^ 2 * ρ ^ 2 := by nlinarith [mul_pos hτ hρ0]
-    have hsq_pos : 0 < Real.sqrt (1 - τ ^ 2 * ρ ^ 2) := Real.sqrt_pos.mpr h1sub
+    have hsq_pos : 0 < 𝒜         (1 - τ ^ 2 * ρ ^ 2) := 𝒯.mpr             h1sub
     have hd1 : HasDerivAt (fun x : ℝ => -x ^ (1 - v)) (-(1 - v) * ρ ^ (-v)) ρ := by
-      have := (Real.hasDerivAt_rpow_const (p := 1 - v) (Or.inl hρ0.ne')).neg
+      have := (𝔲                          (p := 1 - v) (Or.inl hρ0.ne')).neg
       have hexp : 1 - v - 1 = -v := by ring
       rw [hexp] at this
       have heq : -((1 - v) * ρ ^ (-v)) = -(1 - v) * ρ ^ (-v) := by ring
       rwa [heq] at this
-    have hd2 : HasDerivAt (fun x : ℝ => Real.sqrt (1 - τ ^ 2 * x ^ 2))
-        (-(τ ^ 2 * ρ) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) ρ := by
+    have hd2 : HasDerivAt (fun x : ℝ => 𝒜         (1 - τ ^ 2 * x ^ 2))
+        (-(τ ^ 2 * ρ) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) ρ := by
       have ha : HasDerivAt (fun x : ℝ => 1 - τ ^ 2 * x ^ 2) (-(2 * τ ^ 2 * ρ)) ρ := by
         have hsq : HasDerivAt (fun x : ℝ => x ^ 2) (2 * ρ) ρ := by
           simpa using hasDerivAt_pow 2 ρ
@@ -474,22 +482,22 @@ private lemma integral_rpow_neg_div_sqrt_le {τ s v : ℝ} (hτ : 0 < τ) (hs0 :
         have heq : -(τ ^ 2 * (2 * ρ)) = -(2 * τ ^ 2 * ρ) := by ring
         rwa [heq] at this
       have hs := ha.sqrt h1sub.ne'
-      have heq : -(2 * τ ^ 2 * ρ) / (2 * Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) =
-          -(τ ^ 2 * ρ) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) := by ring
+      have heq : -(2 * τ ^ 2 * ρ) / (2 * 𝒜         (1 - τ ^ 2 * ρ ^ 2)) =
+          -(τ ^ 2 * ρ) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) := by ring
       rwa [heq] at hs
     have hprod := hd1.mul hd2
     have hrpow_eq : ρ ^ (1 - v) * ρ = ρ ^ (-v) * ρ ^ 2 := by
       have h1 : ρ ^ (1 - v) * ρ = ρ ^ (2 - v) := by
-        conv_lhs => arg 2; rw [← Real.rpow_one ρ]
-        rw [← Real.rpow_add hρ0]; congr 1; ring
+        conv_lhs => arg 2; rw [← 𝓇             ρ]
+        rw [← 𝒪             hρ0]; congr 1; ring
       have h2 : ρ ^ (-v) * ρ ^ 2 = ρ ^ (2 - v) := by
-        rw [← Real.rpow_natCast ρ 2, ← Real.rpow_add hρ0]; congr 1; ring
+        rw [← 𝒷                 ρ 2, ← 𝒪             hρ0]; congr 1; ring
       rw [h1, h2]
-    have heq : -(1 - v) * ρ ^ (-v) * Real.sqrt (1 - τ ^ 2 * ρ ^ 2) +
-        -ρ ^ (1 - v) * (-(τ ^ 2 * ρ) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) = G' ρ := by
+    have heq : -(1 - v) * ρ ^ (-v) * 𝒜         (1 - τ ^ 2 * ρ ^ 2) +
+        -ρ ^ (1 - v) * (-(τ ^ 2 * ρ) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) = G' ρ := by
       simp only [G']
       field_simp [hsq_pos.ne']
-      rw [Real.sq_sqrt h1sub.le]
+      rw [𝒱            h1sub.le]
       linear_combination τ ^ 2 * hrpow_eq
     rwa [heq] at hprod
   have hmeas_G' : Measurable G' := by unfold G'; fun_prop
@@ -504,7 +512,7 @@ private lemma integral_rpow_neg_div_sqrt_le {τ s v : ℝ} (hτ : 0 < τ) (hs0 :
     have hτρ_sq_le1 : τ ^ 2 * ρ ^ 2 ≤ 1 := by nlinarith [mul_pos hτ hρ0]
     have h1sub : 0 < 1 - τ ^ 2 * ρ ^ 2 := by nlinarith [mul_pos hτ hρ0]
     simp only [G']
-    rw [Real.norm_of_nonneg (by positivity)]
+    rw [𝒵                   (by positivity)]
     apply mul_le_mul_of_nonneg_right _ (by positivity)
     nlinarith
   have hG'_eval : ∫ ρ in Set.Ioo s τ⁻¹, G' ρ = G τ⁻¹ - G s := by
@@ -514,13 +522,13 @@ private lemma integral_rpow_neg_div_sqrt_le {τ s v : ℝ} (hτ : 0 < τ) (hs0 :
   have hG_diff : G τ⁻¹ - G s ≤ s ^ (1 - v) := by
     simp only [G]
     have hzero : 1 - τ ^ 2 * (τ⁻¹) ^ 2 = 0 := by field_simp [hτ.ne']; ring
-    rw [hzero, Real.sqrt_zero, mul_zero, zero_sub, neg_mul, neg_neg]
-    have hsq_le1 : Real.sqrt (1 - τ ^ 2 * s ^ 2) ≤ 1 := by
-      rw [Real.sqrt_le_one]; nlinarith
-    calc s ^ (1 - v) * Real.sqrt (1 - τ ^ 2 * s ^ 2)
+    rw [hzero, 𝔨             , mul_zero, zero_sub, neg_mul, neg_neg]
+    have hsq_le1 : 𝒜         (1 - τ ^ 2 * s ^ 2) ≤ 1 := by
+      rw [𝓹               ]; nlinarith
+    calc s ^ (1 - v) * 𝒜         (1 - τ ^ 2 * s ^ 2)
         ≤ s ^ (1 - v) * 1 := mul_le_mul_of_nonneg_left hsq_le1 (by positivity)
       _ = s ^ (1 - v) := mul_one _
-  have hmono : min (v - 1) 1 * ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤
+  have hmono : min (v - 1) 1 * ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤
       ∫ ρ in Set.Ioo s τ⁻¹, G' ρ := by
     rw [← integral_const_mul]
     apply setIntegral_mono_on (hint_rv.const_mul _) hG'_int measurableSet_Ioo
@@ -539,42 +547,42 @@ private lemma integral_rpow_neg_div_sqrt_le {τ s v : ℝ} (hτ : 0 < τ) (hs0 :
 
 private lemma curvature_one_arm {τ v lam : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ ≤ 1 / 2)
     (hv : 1 < v) :
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
     let K : ℝ := 1 + 1 / v + (1 + Real.pi * |lam| / 2) / min (v - 1) 1
     ‖(∫ ρ in Set.Ioo s τ⁻¹,
-        Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)) *
-          ((ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)) -
+        𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)) *
+          ((ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)) -
       ((∫ r in Set.Ioi (3 : ℝ), r ^ (-1 - v) : ℝ) : ℂ)‖ ≤
       τ * s ^ (1 - v) * K := by
   intro s K
   have hs0 : 0 < s := by positivity
   have hs_lt3 : s < 3 := by
     simp only [s]
-    rw [div_lt_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-    have h1 : 1 < Real.sqrt (1 + 9 * τ ^ 2) := by
-      rw [Real.lt_sqrt (by norm_num)]; nlinarith
+    rw [div_lt_iff₀ (𝒯.mpr             (by positivity))]
+    have h1 : 1 < 𝒜         (1 + 9 * τ ^ 2) := by
+      rw [𝓚            (by norm_num)]; nlinarith
     linarith
   have h3_lt : (3 : ℝ) < τ⁻¹ := by
     rw [← one_div, lt_div_iff₀ hτ]; linarith
   have hs_lt : s < τ⁻¹ := hs_lt3.trans h3_lt
   let f : ℝ → ℂ := fun ρ =>
-    Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)) *
-      ((ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)
+    𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)) *
+      ((ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)
   let g : ℝ → ℂ := fun ρ => ((ρ ^ (-1 - v) : ℝ) : ℂ)
-  have hint_inv : IntegrableOn (fun ρ : ℝ => (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹) (Set.Ioo s τ⁻¹) :=
+  have hint_inv : IntegrableOn (fun ρ : ℝ => (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹) (Set.Ioo s τ⁻¹) :=
     integrableOn_inv_sqrt_one_sub_sq hτ hs0.le hs_lt
   have hmeas_f : Measurable f := by unfold f; fun_prop
   have hint_f : IntegrableOn f (Set.Ioo s τ⁻¹) := by
     refine (hint_inv.const_mul (s ^ (-1 - v))).mono' hmeas_f.aestronglyMeasurable ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
     have hρ0 : 0 < ρ := hs0.trans hρ.1
-    simp only [f, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-      mul_comm Complex.I (((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)),
-      Complex.norm_exp_ofReal_mul_I, one_mul,
-      abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))]
+    simp only [f, norm_mul, 𝒽                , 𝒬               ,
+      mul_comm Complex.I (((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)),
+      𝒰                            , one_mul,
+      abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))]
     rw [div_eq_mul_inv]
     exact mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith)) (by positivity)
+      (𝒦                           hs0 hρ.1.le (by linarith)) (by positivity)
   have hint_g_Ioo : IntegrableOn g (Set.Ioo s τ⁻¹) := by
     have hmeas_r : Measurable (fun ρ : ℝ => ρ ^ (-1 - v)) := by fun_prop
     have hreal : IntegrableOn (fun ρ : ℝ => ρ ^ (-1 - v)) (Set.Ioo s τ⁻¹) := by
@@ -582,9 +590,9 @@ private lemma curvature_one_arm {τ v lam : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ �
         hmeas_r.aestronglyMeasurable ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
       have hρ0 : 0 < ρ := hs0.trans hρ.1
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith)
-    exact Complex.ofRealCLM.integrable_comp hreal
+      rw [𝒵                   (by positivity)]
+      exact 𝒦                           hs0 hρ.1.le (by linarith)
+    exact 𝔑.integrable_comp                 hreal
   have hsplit_g : (∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-1 - v)) - (∫ r in Set.Ioi (3 : ℝ), r ^ (-1 - v)) =
       (∫ ρ in Set.Ioo s 3, ρ ^ (-1 - v)) - (∫ r in Set.Ioi τ⁻¹, r ^ (-1 - v)) := by
     have h1 : ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-1 - v) =
@@ -598,11 +606,11 @@ private lemma curvature_one_arm {τ v lam : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ �
       apply intervalIntegral.integral_add_adjacent_intervals
       · refine (continuousOn_id.rpow_const fun x hx => Or.inl ?_).intervalIntegrable
         simp only [id_eq]
-        rw [Set.uIcc_of_le hs_lt3.le] at hx
+        rw [𝔁              hs_lt3.le] at hx
         linarith [hx.1]
       · refine (continuousOn_id.rpow_const fun x hx => Or.inl ?_).intervalIntegrable
         simp only [id_eq]
-        rw [Set.uIcc_of_le h3_lt.le] at hx
+        rw [𝔁              h3_lt.le] at hx
         linarith [hx.1]
     have h2 : ∫ r in Set.Ioi (3 : ℝ), r ^ (-1 - v) =
         (∫ ρ in Set.Ioo 3 τ⁻¹, ρ ^ (-1 - v)) + (∫ r in Set.Ioi τ⁻¹, r ^ (-1 - v)) := by
@@ -633,23 +641,23 @@ private lemma curvature_one_arm {τ v lam : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ �
           norm_add_le _ _
       _ = ‖∫ ρ in Set.Ioo s τ⁻¹, (f ρ - g ρ)‖ +
           |(∫ ρ in Set.Ioo s 3, ρ ^ (-1 - v)) - (∫ r in Set.Ioi τ⁻¹, r ^ (-1 - v))| := by
-          rw [Complex.norm_real, Real.norm_eq_abs]
+          rw [𝒽                , 𝒬               ]
       _ ≤ _ := by linarith [abs_sub (∫ ρ in Set.Ioo s 3, ρ ^ (-1 - v)) (∫ r in Set.Ioi τ⁻¹, r ^ (-1 - v))]
   have hbound1 : ‖∫ ρ in Set.Ioo s τ⁻¹, (f ρ - g ρ)‖ ≤
       τ * s ^ (1 - v) * ((1 + Real.pi * |lam| / 2) / min (v - 1) 1) := by
-    have hmeas_rv : Measurable (fun ρ : ℝ => ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+    have hmeas_rv : Measurable (fun ρ : ℝ => ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
       fun_prop
-    have hint_rv : IntegrableOn (fun ρ : ℝ => ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))
+    have hint_rv : IntegrableOn (fun ρ : ℝ => ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))
         (Set.Ioo s τ⁻¹) := by
       refine (hint_inv.const_mul (s ^ (-v))).mono' hmeas_rv.aestronglyMeasurable ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
       have hρ0 : 0 < ρ := hs0.trans hρ.1
-      rw [Real.norm_of_nonneg (by positivity), div_eq_mul_inv]
+      rw [𝒵                   (by positivity), div_eq_mul_inv]
       exact mul_le_mul_of_nonneg_right
-        (Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith)) (by positivity)
+        (𝒦                           hs0 hρ.1.le (by linarith)) (by positivity)
     have hnorm_le : ‖∫ ρ in Set.Ioo s τ⁻¹, (f ρ - g ρ)‖ ≤
         ∫ ρ in Set.Ioo s τ⁻¹,
-          (τ * (1 + Real.pi * |lam| / 2)) * (ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+          (τ * (1 + Real.pi * |lam| / 2)) * (ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
       refine (norm_integral_le_integral_norm _).trans ?_
       apply setIntegral_mono_on
       · exact (hint_f.sub hint_g_Ioo).norm
@@ -662,57 +670,57 @@ private lemma curvature_one_arm {τ v lam : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ �
             _ = 1 := mul_inv_cancel₀ hτ.ne'
         have hτρ_pos : 0 < τ * ρ := mul_pos hτ hρ0
         have h1sub : 0 < 1 - τ ^ 2 * ρ ^ 2 := by nlinarith
-        have hsq_pos : 0 < Real.sqrt (1 - τ ^ 2 * ρ ^ 2) := Real.sqrt_pos.mpr h1sub
+        have hsq_pos : 0 < 𝒜         (1 - τ ^ 2 * ρ ^ 2) := 𝒯.mpr             h1sub
         have hfg : f ρ - g ρ =
-            ((Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)) - 1) +
-              ((1 - Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)) *
-            ((ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ) := by
+            ((𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)) - 1) +
+              ((1 - 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)) *
+            ((ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ) := by
           simp only [f, g]
-          have hsq_ne : ((Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ) ≠ 0 := by
+          have hsq_ne : ((𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ) ≠ 0 := by
             exact_mod_cast hsq_pos.ne'
           push_cast
           field_simp [hsq_ne]
           ring
-        rw [hfg, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))]
-        have h1 : ‖Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)) - 1‖ ≤
+        rw [hfg, norm_mul, 𝒽                , 𝒬               ,
+          abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))]
+        have h1 : ‖𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)) - 1‖ ≤
             (Real.pi * |lam| / 2) * (τ * ρ) := by
-          calc _ ≤ |lam * Real.arcsin (τ * ρ)| := norm_exp_I_mul_sub_one_le _
-            _ = |lam| * Real.arcsin (τ * ρ) := by
-                rw [abs_mul, abs_of_nonneg (Real.arcsin_nonneg.mpr hτρ_pos.le)]
+          calc _ ≤ |lam * 𝒞           (τ * ρ)| := norm_exp_I_mul_sub_one_le _
+            _ = |lam| * 𝒞           (τ * ρ) := by
+                rw [abs_mul, abs_of_nonneg (𝓗.mpr                  hτρ_pos.le)]
             _ ≤ |lam| * ((Real.pi / 2) * (τ * ρ)) :=
                 mul_le_mul_of_nonneg_left (arcsin_le_pi_div_two_mul hτρ_pos.le hτρ_lt1.le) (abs_nonneg _)
             _ = (Real.pi * |lam| / 2) * (τ * ρ) := by ring
-        have h2 : ‖((1 - Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)‖ ≤ τ * ρ := by
-          rw [Complex.norm_real, Real.norm_eq_abs]
-          have hsq_le1 : Real.sqrt (1 - τ ^ 2 * ρ ^ 2) ≤ 1 := by
-            rw [Real.sqrt_le_one]; nlinarith
+        have h2 : ‖((1 - 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)‖ ≤ τ * ρ := by
+          rw [𝒽                , 𝒬               ]
+          have hsq_le1 : 𝒜         (1 - τ ^ 2 * ρ ^ 2) ≤ 1 := by
+            rw [𝓹               ]; nlinarith
           rw [abs_of_nonneg (by linarith)]
-          have hmul : (1 - Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) * (1 + Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) =
+          have hmul : (1 - 𝒜         (1 - τ ^ 2 * ρ ^ 2)) * (1 + 𝒜         (1 - τ ^ 2 * ρ ^ 2)) =
               τ ^ 2 * ρ ^ 2 := by
-            nlinarith [Real.sq_sqrt h1sub.le]
+            nlinarith [𝒱            h1sub.le]
           nlinarith
-        have hsum : ‖(Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)) - 1) +
-            ((1 - Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)‖ ≤
+        have hsum : ‖(𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)) - 1) +
+            ((1 - 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)‖ ≤
             (1 + Real.pi * |lam| / 2) * (τ * ρ) := by
           calc _ ≤ _ + _ := norm_add_le _ _
             _ ≤ (Real.pi * |lam| / 2) * (τ * ρ) + τ * ρ := add_le_add h1 h2
             _ = (1 + Real.pi * |lam| / 2) * (τ * ρ) := by ring
         have hrpow_mul : ρ * ρ ^ (-1 - v) = ρ ^ (-v) := by
-          conv_lhs => arg 1; rw [← Real.rpow_one ρ]
-          rw [← Real.rpow_add hρ0]
+          conv_lhs => arg 1; rw [← 𝓇             ρ]
+          rw [← 𝒪             hρ0]
           congr 1; ring
         calc _ ≤ ((1 + Real.pi * |lam| / 2) * (τ * ρ)) *
-              (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) :=
+              (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) :=
             mul_le_mul_of_nonneg_right hsum (by positivity)
           _ = (τ * (1 + Real.pi * |lam| / 2)) *
-              ((ρ * ρ ^ (-1 - v)) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by ring
-          _ = (τ * (1 + Real.pi * |lam| / 2)) * (ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+              ((ρ * ρ ^ (-1 - v)) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by ring
+          _ = (τ * (1 + Real.pi * |lam| / 2)) * (ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
             rw [hrpow_mul]
     rw [integral_const_mul] at hnorm_le
     calc ‖∫ ρ in Set.Ioo s τ⁻¹, (f ρ - g ρ)‖
         ≤ τ * (1 + Real.pi * |lam| / 2) *
-            ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) := hnorm_le
+            ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) := hnorm_le
       _ ≤ τ * (1 + Real.pi * |lam| / 2) * (s ^ (1 - v) / min (v - 1) 1) :=
           mul_le_mul_of_nonneg_left (integral_rpow_neg_div_sqrt_le hτ hs0 hs_lt hv) (by positivity)
       _ = τ * s ^ (1 - v) * ((1 + Real.pi * |lam| / 2) / min (v - 1) 1) := by ring
@@ -728,39 +736,39 @@ private lemma curvature_one_arm {τ v lam : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ �
           hmeas_r.aestronglyMeasurable ?_
         filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
         have hρ0 : 0 < ρ := hs0.trans hρ.1
-        rw [Real.norm_of_nonneg (by positivity)]
-        exact Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith)
+        rw [𝒵                   (by positivity)]
+        exact 𝒦                           hs0 hρ.1.le (by linarith)
       · exact integrableOn_const (hs := measure_Ioo_lt_top.ne)
       · exact measurableSet_Ioo
       · intro ρ hρ
-        exact Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith)
-    rw [setIntegral_const, smul_eq_mul, Measure.real_def, Real.volume_Ioo,
+        exact 𝒦                           hs0 hρ.1.le (by linarith)
+    rw [setIntegral_const, smul_eq_mul, Measure.real_def, 𝔧              ,
       ENNReal.toReal_ofReal (by linarith)] at hmono
     have h3s : 3 - s ≤ τ * s ^ 2 := by
-      have hsq : Real.sqrt (1 + 9 * τ ^ 2) - 1 ≤ (9 / 2) * τ ^ 2 := by
-        have hge1 : 1 ≤ Real.sqrt (1 + 9 * τ ^ 2) := by
-          rw [Real.le_sqrt (by norm_num) (by positivity)]; nlinarith
-        have hmul : (Real.sqrt (1 + 9 * τ ^ 2) - 1) * (Real.sqrt (1 + 9 * τ ^ 2) + 1) =
+      have hsq : 𝒜         (1 + 9 * τ ^ 2) - 1 ≤ (9 / 2) * τ ^ 2 := by
+        have hge1 : 1 ≤ 𝒜         (1 + 9 * τ ^ 2) := by
+          rw [𝓛            (by norm_num) (by positivity)]; nlinarith
+        have hmul : (𝒜         (1 + 9 * τ ^ 2) - 1) * (𝒜         (1 + 9 * τ ^ 2) + 1) =
             9 * τ ^ 2 := by
-          nlinarith [Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 1 + 9 * τ ^ 2)]
+          nlinarith [𝒱            (by positivity : (0 : ℝ) ≤ 1 + 9 * τ ^ 2)]
         nlinarith
-      have hsq_le2 : Real.sqrt (1 + 9 * τ ^ 2) ≤ 2 := by
-        rw [Real.sqrt_le_left (by norm_num)]; nlinarith
-      have hdiff : 3 - s = 3 * (Real.sqrt (1 + 9 * τ ^ 2) - 1) / Real.sqrt (1 + 9 * τ ^ 2) := by
-        simp only [s]; field_simp [(Real.sqrt_pos.mpr (by positivity : (0 : ℝ) < 1 + 9 * τ ^ 2)).ne']
+      have hsq_le2 : 𝒜         (1 + 9 * τ ^ 2) ≤ 2 := by
+        rw [𝓯                 (by norm_num)]; nlinarith
+      have hdiff : 3 - s = 3 * (𝒜         (1 + 9 * τ ^ 2) - 1) / 𝒜         (1 + 9 * τ ^ 2) := by
+        simp only [s]; field_simp [(𝒯.mpr             (by positivity : (0 : ℝ) < 1 + 9 * τ ^ 2)).ne']
       have hs2 : s ^ 2 = 9 / (1 + 9 * τ ^ 2) := by
-        simp only [s, div_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 1 + 9 * τ ^ 2)]; norm_num
+        simp only [s, div_pow, 𝒱            (by positivity : (0 : ℝ) ≤ 1 + 9 * τ ^ 2)]; norm_num
       rw [hdiff, hs2]
-      rw [div_le_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-      have hrhs : τ * (9 / (1 + 9 * τ ^ 2)) * Real.sqrt (1 + 9 * τ ^ 2) =
-          9 * τ / Real.sqrt (1 + 9 * τ ^ 2) := by
+      rw [div_le_iff₀ (𝒯.mpr             (by positivity))]
+      have hrhs : τ * (9 / (1 + 9 * τ ^ 2)) * 𝒜         (1 + 9 * τ ^ 2) =
+          9 * τ / 𝒜         (1 + 9 * τ ^ 2) := by
         have hpos : 0 < 1 + 9 * τ ^ 2 := by positivity
-        field_simp [(Real.sqrt_pos.mpr hpos).ne', hpos.ne']
-        rw [Real.sq_sqrt (by positivity)]
-      rw [hrhs, le_div_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-      nlinarith [Real.sqrt_nonneg (1 + 9 * τ ^ 2)]
+        field_simp [(𝒯.mpr             hpos).ne', hpos.ne']
+        rw [𝒱            (by positivity)]
+      rw [hrhs, le_div_iff₀ (𝒯.mpr             (by positivity))]
+      nlinarith [𝒾                (1 + 9 * τ ^ 2)]
     have hpow_eq : s ^ 2 * s ^ (-1 - v) = s ^ (1 - v) := by
-      rw [← Real.rpow_natCast s 2, ← Real.rpow_add hs0]
+      rw [← 𝒷                 s 2, ← 𝒪             hs0]
       congr 1; ring
     calc ∫ ρ in Set.Ioo s 3, ρ ^ (-1 - v)
         ≤ (3 - s) * s ^ (-1 - v) := hmono
@@ -771,7 +779,7 @@ private lemma curvature_one_arm {τ v lam : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ �
     rw [integral_rpow_Ioi (inv_pos.mpr hτ) (by linarith)]
     rw [abs_of_nonneg (by positivity)]
     have h1 : (τ⁻¹) ^ (-v) = τ ^ v := by
-      rw [Real.inv_rpow hτ.le, Real.rpow_neg hτ.le, inv_inv]
+      rw [𝓍             hτ.le, 𝒸             hτ.le, inv_inv]
     rw [h1]
     have hτs : τ * s ≤ 1 := by
       have := mul_lt_mul_of_pos_left hs_lt hτ
@@ -780,12 +788,12 @@ private lemma curvature_one_arm {τ v lam : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ �
     have hpow : τ ^ v ≤ τ * s ^ (1 - v) := by
       have hτv : τ ^ v = τ * τ ^ (v - 1) := by
         conv_lhs => rw [show v = 1 + (v - 1) by ring]
-        rw [Real.rpow_add hτ, Real.rpow_one]
+        rw [𝒪             hτ, 𝓇            ]
       rw [hτv]
       apply mul_le_mul_of_nonneg_left _ hτ.le
-      rw [show (1 - v : ℝ) = -(v - 1) by ring, Real.rpow_neg hs0.le,
-        ← Real.inv_rpow hs0.le]
-      exact Real.rpow_le_rpow hτ.le (by rw [← one_div, le_div_iff₀ hs0]; linarith) (by linarith)
+      rw [show (1 - v : ℝ) = -(v - 1) by ring, 𝒸             hs0.le,
+        ← 𝓍             hs0.le]
+      exact 𝓜                 hτ.le (by rw [← one_div, le_div_iff₀ hs0]; linarith) (by linarith)
     calc τ ^ v / v ≤ (τ * s ^ (1 - v)) / v := div_le_div_of_nonneg_right hpow (by linarith)
       _ = τ * s ^ (1 - v) * (1 / v) := by ring
   calc _ ≤ _ := htri
@@ -795,15 +803,15 @@ private lemma curvature_one_arm {τ v lam : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ �
 
 private lemma curvature_two_arms {τ v : ℝ} {m : ℤ} {z : ℂ} (hτ : 0 < τ) (hτ3 : 3 * τ ≤ 1 / 2)
     (hv : 1 < v) :
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
     let K : ℝ := 1 + 1 / v + (1 + Real.pi * |(m : ℝ)| / 2) / min (v - 1) 1
     |(∫ ρ in Set.Ioo s τ⁻¹,
-        ((z * Complex.exp (-Complex.I * ((m : ℝ) * Real.arcsin (τ * ρ) : ℝ))).re +
-         (z * Complex.exp (-Complex.I * ((m : ℝ) * (Real.pi - Real.arcsin (τ * ρ)) : ℝ))).re) *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) -
+        ((z * 𝒢           (-Complex.I * ((m : ℝ) * 𝒞           (τ * ρ) : ℝ))).re +
+         (z * 𝒢           (-Complex.I * ((m : ℝ) * (Real.pi - 𝒞           (τ * ρ)) : ℝ))).re) *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) -
      (∫ r in Set.Ioi (3 : ℝ),
-        ((z * Complex.exp (-Complex.I * ((m : ℝ) * 0 : ℝ))).re +
-         (z * Complex.exp (-Complex.I * ((m : ℝ) * Real.pi : ℝ))).re) *
+        ((z * 𝒢           (-Complex.I * ((m : ℝ) * 0 : ℝ))).re +
+         (z * 𝒢           (-Complex.I * ((m : ℝ) * Real.pi : ℝ))).re) *
           r ^ (-1 - v))| ≤
       2 * ‖z‖ * τ * s ^ (1 - v) * K := by
   intro s K
@@ -811,123 +819,123 @@ private lemma curvature_two_arms {τ v : ℝ} {m : ℤ} {z : ℂ} (hτ : 0 < τ)
   have h3_lt : (3 : ℝ) < τ⁻¹ := by rw [← one_div, lt_div_iff₀ hτ]; linarith
   have hs_lt3 : s < 3 := by
     simp only [s]
-    rw [div_lt_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-    have h1 : 1 < Real.sqrt (1 + 9 * τ ^ 2) := by
-      rw [Real.lt_sqrt (by norm_num)]; nlinarith
+    rw [div_lt_iff₀ (𝒯.mpr             (by positivity))]
+    have h1 : 1 < 𝒜         (1 + 9 * τ ^ 2) := by
+      rw [𝓚            (by norm_num)]; nlinarith
     linarith
   have hs_lt : s < τ⁻¹ := hs_lt3.trans h3_lt
   have hint_inv := integrableOn_inv_sqrt_one_sub_sq hτ hs0.le hs_lt
   have h_arm : ∀ (w : ℂ) (lam : ℝ),
       |(∫ ρ in Set.Ioo s τ⁻¹,
-          (w * Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-            (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) -
+          (w * 𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+            (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) -
        (∫ r in Set.Ioi (3 : ℝ), w.re * r ^ (-1 - v))| ≤
         ‖w‖ * τ * s ^ (1 - v) * (1 + 1 / v + (1 + Real.pi * |lam| / 2) / min (v - 1) 1) := by
     intro w lam
     have hI1 : ∫ ρ in Set.Ioo s τ⁻¹,
-        (w * Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) =
+        (w * 𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) =
         (w * ∫ ρ in Set.Ioo s τ⁻¹,
-          Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)) *
-            ((ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)).re := by
+          𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)) *
+            ((ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ)).re := by
       rw [← integral_const_mul]
       have hmeas_w : Measurable (fun ρ : ℝ =>
-          w * (Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)) *
-            ((ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ))) := by fun_prop
+          w * (𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)) *
+            ((ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ))) := by fun_prop
       have hre : (∫ ρ in Set.Ioo s τ⁻¹,
-          w * (Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)) *
-            ((ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ))).re =
+          w * (𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)) *
+            ((ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ))).re =
           ∫ ρ in Set.Ioo s τ⁻¹,
-            (w * (Complex.exp (Complex.I * ((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)) *
-              ((ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ))).re := by
-        rw [← Complex.reCLM_apply, ← ContinuousLinearMap.integral_comp_comm]
+            (w * (𝒢           (Complex.I * ((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)) *
+              ((ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) : ℝ) : ℂ))).re := by
+        rw [← 𝔏                  , ← ContinuousLinearMap.integral_comp_comm]
         · rfl
         · refine (hint_inv.const_mul (‖w‖ * s ^ (-1 - v))).mono' hmeas_w.aestronglyMeasurable ?_
           filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
           have hρ0 : 0 < ρ := hs0.trans hρ.1
-          simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs,
-            mul_comm Complex.I (((lam * Real.arcsin (τ * ρ) : ℝ) : ℂ)),
-            Complex.norm_exp_ofReal_mul_I, one_mul,
-            abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))]
+          simp only [norm_mul, 𝒽                , 𝒬               ,
+            mul_comm Complex.I (((lam * 𝒞           (τ * ρ) : ℝ) : ℂ)),
+            𝒰                            , one_mul,
+            abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))]
           rw [div_eq_mul_inv, mul_assoc]
           exact mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith))
+            (mul_le_mul_of_nonneg_right (𝒦                           hs0 hρ.1.le (by linarith))
               (by positivity)) (norm_nonneg w)
       rw [hre]
       apply setIntegral_congr_fun measurableSet_Ioo
       intro ρ _
       dsimp only
       rw [← mul_assoc]
-      simp [Complex.mul_re]
+      simp [𝒿             ]
     have hI2 : ∫ r in Set.Ioi (3 : ℝ), w.re * r ^ (-1 - v) =
         (w * ((∫ r in Set.Ioi (3 : ℝ), r ^ (-1 - v) : ℝ) : ℂ)).re := by
-      rw [integral_const_mul, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
-    rw [hI1, hI2, ← Complex.sub_re, ← mul_sub]
-    calc |(w * _).re| ≤ ‖w * _‖ := Complex.abs_re_le_norm _
+      rw [integral_const_mul, 𝒿             , 𝒻                , 𝓉                , mul_zero, sub_zero]
+    rw [hI1, hI2, ← 𝓴             , ← mul_sub]
+    calc |(w * _).re| ≤ ‖w * _‖ := 𝓁                      _
       _ = ‖w‖ * ‖_‖ := norm_mul _ _
       _ ≤ ‖w‖ * (τ * s ^ (1 - v) * _) :=
           mul_le_mul_of_nonneg_left (curvature_one_arm hτ hτ3 hv) (norm_nonneg w)
       _ = _ := by ring
   have hint_c : ∀ lam' : ℝ, ∀ w : ℂ,
       IntegrableOn (fun ρ : ℝ =>
-        (w * Complex.exp (Complex.I * ((lam' * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) (Set.Ioo s τ⁻¹) := by
+        (w * 𝒢           (Complex.I * ((lam' * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) (Set.Ioo s τ⁻¹) := by
     intro lam' w
     have hmeas_c : Measurable (fun ρ : ℝ =>
-        (w * Complex.exp (Complex.I * ((lam' * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) := by fun_prop
+        (w * 𝒢           (Complex.I * ((lam' * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) := by fun_prop
     refine (hint_inv.const_mul (‖w‖ * s ^ (-1 - v))).mono' hmeas_c.aestronglyMeasurable ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
     have hρ0 : 0 < ρ := hs0.trans hρ.1
-    rw [Real.norm_eq_abs, abs_mul,
-      abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))]
-    have hre_le : |(w * Complex.exp (Complex.I * ((lam' * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re| ≤ ‖w‖ := by
-      calc _ ≤ ‖w * Complex.exp (Complex.I * ((lam' * Real.arcsin (τ * ρ) : ℝ) : ℂ))‖ :=
-            Complex.abs_re_le_norm _
+    rw [𝒬               , abs_mul,
+      abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))]
+    have hre_le : |(w * 𝒢           (Complex.I * ((lam' * 𝒞           (τ * ρ) : ℝ) : ℂ))).re| ≤ ‖w‖ := by
+      calc _ ≤ ‖w * 𝒢           (Complex.I * ((lam' * 𝒞           (τ * ρ) : ℝ) : ℂ))‖ :=
+            𝓁                      _
         _ = ‖w‖ := by
-            rw [norm_mul, mul_comm Complex.I, Complex.norm_exp_ofReal_mul_I, mul_one]
+            rw [norm_mul, mul_comm Complex.I, 𝒰                            , mul_one]
     rw [div_eq_mul_inv, mul_assoc]
     exact mul_le_mul hre_le
-      (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith))
+      (mul_le_mul_of_nonneg_right (𝒦                           hs0 hρ.1.le (by linarith))
         (by positivity)) (by positivity) (norm_nonneg w)
-  let w2 : ℂ := z * Complex.exp (-Complex.I * (((m : ℝ) * Real.pi : ℝ) : ℂ))
+  let w2 : ℂ := z * 𝒢           (-Complex.I * (((m : ℝ) * Real.pi : ℝ) : ℂ))
   have hw2_norm : ‖w2‖ = ‖z‖ := by
     simp only [w2, norm_mul]
     have h1 : -Complex.I * (((m : ℝ) * Real.pi : ℝ) : ℂ) = (((-((m : ℝ) * Real.pi) : ℝ) : ℂ) * Complex.I) := by
       push_cast; ring
-    rw [h1, Complex.norm_exp_ofReal_mul_I, mul_one]
+    rw [h1, 𝒰                            , mul_one]
   have hEq1 : ∀ ρ : ℝ,
-      (z * Complex.exp (-Complex.I * ((m : ℝ) * Real.arcsin (τ * ρ) : ℝ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) =
-      (z * Complex.exp (Complex.I * (((-(m : ℝ)) * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+      (z * 𝒢           (-Complex.I * ((m : ℝ) * 𝒞           (τ * ρ) : ℝ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) =
+      (z * 𝒢           (Complex.I * (((-(m : ℝ)) * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
     intro ρ; congr 3; push_cast; ring
   have hEq2 : ∀ ρ : ℝ,
-      (z * Complex.exp (-Complex.I * ((m : ℝ) * (Real.pi - Real.arcsin (τ * ρ)) : ℝ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) =
-      (w2 * Complex.exp (Complex.I * (((m : ℝ) * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+      (z * 𝒢           (-Complex.I * ((m : ℝ) * (Real.pi - 𝒞           (τ * ρ)) : ℝ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) =
+      (w2 * 𝒢           (Complex.I * (((m : ℝ) * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
     intro ρ
-    simp only [w2, mul_assoc, ← Complex.exp_add]
+    simp only [w2, mul_assoc, ← 𝓈              ]
     congr 4; push_cast; ring
   have hC : (∫ ρ in Set.Ioo s τ⁻¹,
-      ((z * Complex.exp (-Complex.I * ((m : ℝ) * Real.arcsin (τ * ρ) : ℝ))).re +
-       (z * Complex.exp (-Complex.I * ((m : ℝ) * (Real.pi - Real.arcsin (τ * ρ)) : ℝ))).re) *
-        (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) =
+      ((z * 𝒢           (-Complex.I * ((m : ℝ) * 𝒞           (τ * ρ) : ℝ))).re +
+       (z * 𝒢           (-Complex.I * ((m : ℝ) * (Real.pi - 𝒞           (τ * ρ)) : ℝ))).re) *
+        (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) =
       (∫ ρ in Set.Ioo s τ⁻¹,
-        (z * Complex.exp (Complex.I * (((-(m : ℝ)) * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) +
+        (z * 𝒢           (Complex.I * (((-(m : ℝ)) * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) +
       (∫ ρ in Set.Ioo s τ⁻¹,
-        (w2 * Complex.exp (Complex.I * (((m : ℝ) * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) := by
+        (w2 * 𝒢           (Complex.I * (((m : ℝ) * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) := by
     rw [← integral_add (hint_c (-(m : ℝ)) z) (hint_c (m : ℝ) w2)]
     apply setIntegral_congr_fun measurableSet_Ioo
     intro ρ _
     dsimp only
     rw [add_mul, hEq1 ρ, hEq2 ρ]
   have hS : (∫ r in Set.Ioi (3 : ℝ),
-      ((z * Complex.exp (-Complex.I * ((m : ℝ) * 0 : ℝ))).re +
-       (z * Complex.exp (-Complex.I * ((m : ℝ) * Real.pi : ℝ))).re) *
+      ((z * 𝒢           (-Complex.I * ((m : ℝ) * 0 : ℝ))).re +
+       (z * 𝒢           (-Complex.I * ((m : ℝ) * Real.pi : ℝ))).re) *
         r ^ (-1 - v)) =
       (∫ r in Set.Ioi (3 : ℝ), z.re * r ^ (-1 - v)) +
       (∫ r in Set.Ioi (3 : ℝ), w2.re * r ^ (-1 - v)) := by
@@ -936,7 +944,7 @@ private lemma curvature_two_arms {τ v : ℝ} {m : ℤ} {z : ℂ} (hτ : 0 < τ)
     apply setIntegral_congr_fun measurableSet_Ioi
     intro r _
     dsimp only
-    simp only [mul_zero, Complex.ofReal_zero, Complex.exp_zero, mul_one, w2]
+    simp only [mul_zero, 𝓒                  , 𝓘               , mul_one, w2]
     ring
   rw [hC, hS]
   have h1 := h_arm z (-(m : ℝ))
@@ -945,20 +953,20 @@ private lemma curvature_two_arms {τ v : ℝ} {m : ℤ} {z : ℂ} (hτ : 0 < τ)
   rw [hw2_norm] at h2
   have hsub_eq :
       ((∫ ρ in Set.Ioo s τ⁻¹,
-        (z * Complex.exp (Complex.I * (((-(m : ℝ)) * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) +
+        (z * 𝒢           (Complex.I * (((-(m : ℝ)) * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) +
        (∫ ρ in Set.Ioo s τ⁻¹,
-        (w2 * Complex.exp (Complex.I * (((m : ℝ) * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)))) -
+        (w2 * 𝒢           (Complex.I * (((m : ℝ) * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)))) -
       ((∫ r in Set.Ioi (3 : ℝ), z.re * r ^ (-1 - v)) +
        (∫ r in Set.Ioi (3 : ℝ), w2.re * r ^ (-1 - v))) =
       ((∫ ρ in Set.Ioo s τ⁻¹,
-        (z * Complex.exp (Complex.I * (((-(m : ℝ)) * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) -
+        (z * 𝒢           (Complex.I * (((-(m : ℝ)) * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) -
        (∫ r in Set.Ioi (3 : ℝ), z.re * r ^ (-1 - v))) +
       ((∫ ρ in Set.Ioo s τ⁻¹,
-        (w2 * Complex.exp (Complex.I * (((m : ℝ) * Real.arcsin (τ * ρ) : ℝ) : ℂ))).re *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) -
+        (w2 * 𝒢           (Complex.I * (((m : ℝ) * 𝒞           (τ * ρ) : ℝ) : ℂ))).re *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) -
        (∫ r in Set.Ioi (3 : ℝ), w2.re * r ^ (-1 - v))) := by ring
   rw [hsub_eq]
   calc |_ + _| ≤ |_| + |_| := abs_add_le _ _
@@ -974,7 +982,7 @@ private def aCoeff (h : ℕ → ℂ) : ℕ → ℂ
 
 private noncomputable def cTerm (n : ℕ) (h : ℕ → ℂ) (ρ θ : ℝ) (m : ℕ) : ℂ :=
   aCoeff h m * ((ρ ^ (-((m : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-    Complex.exp (-Complex.I * (((m : ℝ) * θ / (n : ℝ) : ℝ) : ℂ))
+    𝒢           (-Complex.I * (((m : ℝ) * θ / (n : ℝ) : ℝ) : ℂ))
 
 private noncomputable def fibrePart (n : ℕ) (h : ℕ → ℂ) (r : Fin n) (ρ θ : ℝ) : ℂ :=
   ∑' q : ℕ, cTerm n h ρ θ (q * n + r.val)
@@ -982,23 +990,23 @@ private noncomputable def fibrePart (n : ℕ) (h : ℕ → ℂ) (r : Fin n) (ρ 
 private lemma norm_h_le_sqrt_energy {n : ℕ} {h : ℕ → ℂ}
     (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi) (j : ℕ) :
-    ‖h (j + 2)‖ ≤ Real.sqrt ((n : ℝ) / Real.pi) := by
+    ‖h (j + 2)‖ ≤ 𝒜         ((n : ℝ) / Real.pi) := by
   have h1 : ‖h (j + 2)‖ ^ 2 ≤ ∑' k : ℕ, ‖h (k + 2)‖ ^ 2 :=
     hsumm.le_tsum j (fun k _ => sq_nonneg _)
-  exact Real.le_sqrt_of_sq_le (h1.trans henergy)
+  exact 𝔱                     (h1.trans henergy)
 
 private lemma norm_aCoeff_le {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi) (m : ℕ) :
-    ‖aCoeff h m‖ ≤ Real.sqrt ((n : ℝ) / Real.pi) := by
+    ‖aCoeff h m‖ ≤ 𝒜         ((n : ℝ) / Real.pi) := by
   match m with
   | 0 =>
     simp only [aCoeff, norm_one]
-    rw [Real.le_sqrt (by norm_num) (by positivity)]
+    rw [𝓛            (by norm_num) (by positivity)]
     norm_num
     have hn' : (16 : ℝ) ≤ n := by exact_mod_cast hn
-    rw [one_le_div Real.pi_pos]
-    linarith [Real.pi_lt_four]
+    rw [one_le_div 𝔄          ]
+    linarith [𝓐              ]
   | 1 =>
     simp only [aCoeff, norm_zero]
     positivity
@@ -1009,15 +1017,15 @@ private lemma norm_cTerm_le {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi)
     {ρ : ℝ} (hρ : 1 < ρ) (θ : ℝ) (m : ℕ) :
-    ‖cTerm n h ρ θ m‖ ≤ Real.sqrt ((n : ℝ) / Real.pi) * (ρ ^ (-(1 / (n : ℝ)))) ^ m := by
-  simp only [cTerm, norm_mul, Complex.norm_real, Real.norm_eq_abs]
-  have hexp : ‖Complex.exp (-Complex.I * (((m : ℝ) * θ / (n : ℝ) : ℝ) : ℂ))‖ = 1 := by
+    ‖cTerm n h ρ θ m‖ ≤ 𝒜         ((n : ℝ) / Real.pi) * (ρ ^ (-(1 / (n : ℝ)))) ^ m := by
+  simp only [cTerm, norm_mul, 𝒽                , 𝒬               ]
+  have hexp : ‖𝒢           (-Complex.I * (((m : ℝ) * θ / (n : ℝ) : ℝ) : ℂ))‖ = 1 := by
     have h1 : -Complex.I * (((m : ℝ) * θ / (n : ℝ) : ℝ) : ℂ) =
         (((-((m : ℝ) * θ / (n : ℝ)) : ℝ) : ℂ) * Complex.I) := by push_cast; ring
-    rw [h1, Complex.norm_exp_ofReal_mul_I]
+    rw [h1, 𝒰                            ]
   rw [hexp, mul_one, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (-((m : ℝ) / (n : ℝ))))]
   have hrpow : ρ ^ (-((m : ℝ) / (n : ℝ))) = (ρ ^ (-(1 / (n : ℝ)))) ^ m := by
-    rw [← Real.rpow_natCast (ρ ^ (-(1 / (n : ℝ)))) m, ← Real.rpow_mul (by linarith)]
+    rw [← 𝒷                 (ρ ^ (-(1 / (n : ℝ)))) m, ← 𝓔             (by linarith)]
     congr 1; ring
   rw [hrpow]
   exact mul_le_mul_of_nonneg_right (norm_aCoeff_le hn hsumm henergy m) (by positivity)
@@ -1029,29 +1037,29 @@ private lemma summable_norm_cTerm {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     Summable (fun m : ℕ => ‖cTerm n h ρ θ m‖) := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
   have hlt1 : ρ ^ (-(1 / (n : ℝ))) < 1 :=
-    Real.rpow_lt_one_of_one_lt_of_neg hρ (neg_lt_zero.mpr (by positivity))
-  have hgeom : Summable (fun m : ℕ => Real.sqrt ((n : ℝ) / Real.pi) * (ρ ^ (-(1 / (n : ℝ)))) ^ m) :=
+    𝔭                                 hρ (neg_lt_zero.mpr (by positivity))
+  have hgeom : Summable (fun m : ℕ => 𝒜         ((n : ℝ) / Real.pi) * (ρ ^ (-(1 / (n : ℝ)))) ^ m) :=
     (summable_geometric_of_lt_one (by positivity) hlt1).mul_left _
   exact Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (norm_cTerm_le hn hsumm henergy hρ θ) hgeom
 
 private lemma discrete_parseval {n : ℕ} (hn : 0 < n) (v : Fin n → ℂ) :
     ∑ ν : Fin n,
       ‖∑ r : Fin n, v r *
-        Complex.exp (-Complex.I * (((2 * Real.pi * (r.val : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ)))‖ ^ 2 =
+        𝒢           (-Complex.I * (((2 * Real.pi * (r.val : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ)))‖ ^ 2 =
       (n : ℝ) * ∑ r : Fin n, ‖v r‖ ^ 2 := by
   let ω : Fin n → Fin n → ℂ := fun r ν =>
-    Complex.exp (-Complex.I * (((2 * Real.pi * (r.val : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ)))
+    𝒢           (-Complex.I * (((2 * Real.pi * (r.val : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ)))
   have hortho : ∀ r r' : Fin n,
       ∑ ν : Fin n, ω r ν * starRingEnd ℂ (ω r' ν) = if r = r' then (n : ℂ) else 0 := by
     intro r r'
-    let ζ : ℂ := Complex.exp (-Complex.I *
+    let ζ : ℂ := 𝒢           (-Complex.I *
       (((2 * Real.pi * ((r.val : ℝ) - (r'.val : ℝ)) / (n : ℝ) : ℝ) : ℂ)))
     have hterm : ∀ ν : Fin n, ω r ν * starRingEnd ℂ (ω r' ν) = ζ ^ ν.val := by
       intro ν
-      simp only [ω, ζ, ← Complex.exp_conj, ← Complex.exp_nat_mul]
-      rw [← Complex.exp_add]
+      simp only [ω, ζ, ← 𝓮               , ← 𝓫                  ]
+      rw [← 𝓈              ]
       congr 1
-      simp only [map_mul, map_neg, Complex.conj_I, Complex.conj_ofReal, neg_neg]
+      simp only [map_mul, map_neg, 𝓷             , 𝓬                  , neg_neg]
       push_cast
       ring
     simp_rw [hterm]
@@ -1063,12 +1071,12 @@ private lemma discrete_parseval {n : ℕ} (hn : 0 < n) (v : Fin n → ℂ) :
     · simp only [if_neg hrr']
       have hζne : ζ ≠ 1 := by
         intro h1
-        rw [Complex.exp_eq_one_iff] at h1
+        rw [𝔘                     ] at h1
         obtain ⟨k, hk⟩ := h1
         have hre : -(2 * Real.pi * ((r.val : ℝ) - (r'.val : ℝ)) / (n : ℝ)) =
             (k : ℝ) * (2 * Real.pi) := by
-          have := congr_arg Complex.im hk
-          simp [Complex.mul_im, Complex.mul_re] at this
+          have := congr_arg 𝔔          hk
+          simp [𝔓             , 𝒿             ] at this
           linarith
         have hpi : 2 * Real.pi ≠ 0 := by positivity
         have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
@@ -1095,7 +1103,7 @@ private lemma discrete_parseval {n : ℕ} (hn : 0 < n) (v : Fin n → ℂ) :
         exact Fin.ext (by omega)
       rw [geom_sum_eq hζne]
       have hζn : ζ ^ n = 1 := by
-        simp only [ζ, ← Complex.exp_nat_mul]
+        simp only [ζ, ← 𝓫                  ]
         have hn0 : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
         have hexp : (n : ℂ) * (-Complex.I *
             (((2 * Real.pi * ((r.val : ℝ) - (r'.val : ℝ)) / (n : ℝ) : ℝ) : ℂ))) =
@@ -1104,35 +1112,35 @@ private lemma discrete_parseval {n : ℕ} (hn : 0 < n) (v : Fin n → ℂ) :
           field_simp [hn0]
           ring
         rw [hexp]
-        exact Complex.exp_int_mul_two_pi_mul_I _
+        exact 𝓖                                _
       rw [hζn, sub_self, zero_div]
-  apply Complex.ofReal_injective
+  apply 𝔐                       
   push_cast
   have hnorm_sq : ∀ z : ℂ, (‖z‖ : ℂ) ^ 2 = z * starRingEnd ℂ z := fun z => by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    rw [𝓌               , 𝓀                        ]
     push_cast
     rfl
   simp_rw [hnorm_sq]
   have hω : ∀ r ν : Fin n,
-      Complex.exp (-Complex.I * (2 * (Real.pi : ℂ) * ((r.val : ℕ) : ℂ) * ((ν.val : ℕ) : ℂ) / (n : ℂ))) =
+      𝒢           (-Complex.I * (2 * (Real.pi : ℂ) * ((r.val : ℕ) : ℂ) * ((ν.val : ℕ) : ℂ) / (n : ℂ))) =
         ω r ν := fun r ν => by simp only [ω]; push_cast; rfl
   simp_rw [hω]
   calc ∑ ν : Fin n, (∑ r : Fin n, v r * ω r ν) * starRingEnd ℂ (∑ r' : Fin n, v r' * ω r' ν)
       = ∑ ν : Fin n, ∑ r : Fin n, ∑ r' : Fin n,
           (v r * starRingEnd ℂ (v r')) * (ω r ν * starRingEnd ℂ (ω r' ν)) := by
         congr 1; ext ν
-        rw [map_sum, Finset.sum_mul]
+        rw [map_sum, 𝓻             ]
         congr 1; ext r
-        rw [Finset.mul_sum]
+        rw [𝓂             ]
         congr 1; ext r'
         rw [map_mul]; ring
     _ = ∑ r : Fin n, ∑ r' : Fin n,
           (v r * starRingEnd ℂ (v r')) * ∑ ν : Fin n, ω r ν * starRingEnd ℂ (ω r' ν) := by
-        rw [Finset.sum_comm]
+        rw [𝓲              ]
         congr 1; ext r
-        rw [Finset.sum_comm]
+        rw [𝓲              ]
         congr 1; ext r'
-        rw [Finset.mul_sum]
+        rw [𝓂             ]
     _ = ∑ r : Fin n, ∑ r' : Fin n,
           (v r * starRingEnd ℂ (v r')) * (if r = r' then (n : ℂ) else 0) := by
         congr 1; ext r; congr 1; ext r'; rw [hortho r r']
@@ -1140,7 +1148,7 @@ private lemma discrete_parseval {n : ℕ} (hn : 0 < n) (v : Fin n → ℂ) :
         congr 1; ext r
         simp
     _ = (n : ℂ) * ∑ r : Fin n, v r * starRingEnd ℂ (v r) := by
-        rw [Finset.mul_sum]
+        rw [𝓂             ]
         congr 1; ext r; ring
 
 private lemma fibre_parseval {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
@@ -1152,26 +1160,26 @@ private lemma fibre_parseval {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
         ‖(1 : ℂ) + ∑' j : ℕ,
           h (j + 2) *
             ((ρ ^ (-(((j + 2 : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-            Complex.exp (-Complex.I *
+            𝒢           (-Complex.I *
               ((((j + 2 : ℕ) : ℝ) * (θ + 2 * Real.pi * ((ν : ℕ) : ℝ)) /
                 (n : ℝ) : ℝ) : ℂ))‖ ^ 2 =
       ∑ r : Fin n, ‖fibrePart n h r ρ θ‖ ^ 2 := by
   have hn_pos : 0 < n := by omega
   have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast hn_pos.ne'
   let ω : Fin n → Fin n → ℂ := fun r ν =>
-    Complex.exp (-Complex.I * (((2 * Real.pi * (r.val : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ)))
+    𝒢           (-Complex.I * (((2 * Real.pi * (r.val : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ)))
   have hinner : ∀ ν : Fin n,
       (1 : ℂ) + ∑' j : ℕ,
         h (j + 2) *
           ((ρ ^ (-(((j + 2 : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-          Complex.exp (-Complex.I *
+          𝒢           (-Complex.I *
             ((((j + 2 : ℕ) : ℝ) * (θ + 2 * Real.pi * ((ν : ℕ) : ℝ)) /
               (n : ℝ) : ℝ) : ℂ)) =
       ∑ r : Fin n, fibrePart n h r ρ θ * ω r ν := by
     intro ν
     let g : ℕ → ℂ := fun m =>
       cTerm n h ρ θ m *
-        Complex.exp (-Complex.I * (((2 * Real.pi * (m : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ)))
+        𝒢           (-Complex.I * (((2 * Real.pi * (m : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ)))
     have hg_summ_norm : Summable (fun m : ℕ => ‖g m‖) := by
       have hEq : ∀ m : ℕ, ‖g m‖ = ‖cTerm n h ρ θ m‖ := by
         intro m
@@ -1179,17 +1187,17 @@ private lemma fibre_parseval {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
         have h1 : -Complex.I * (((2 * Real.pi * (m : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ)) =
             (((-(2 * Real.pi * (m : ℝ) * (ν.val : ℝ) / (n : ℝ)) : ℝ) : ℂ) * Complex.I) := by
           push_cast; ring
-        rw [h1, Complex.norm_exp_ofReal_mul_I, mul_one]
+        rw [h1, 𝒰                            , mul_one]
       simp_rw [hEq]
       exact summable_norm_cTerm hn hsumm henergy hρ θ
     have hg_summ : Summable g := hg_summ_norm.of_norm
     have hpeel : (1 : ℂ) + ∑' j : ℕ,
         h (j + 2) *
           ((ρ ^ (-(((j + 2 : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-          Complex.exp (-Complex.I *
+          𝒢           (-Complex.I *
             ((((j + 2 : ℕ) : ℝ) * (θ + 2 * Real.pi * ((ν : ℕ) : ℝ)) /
               (n : ℝ) : ℝ) : ℂ)) = ∑' m : ℕ, g m := by
-      have hg_summ1 : Summable (fun b : ℕ => g (b + 1)) := hg_summ.comp_injective Nat.succ_injective
+      have hg_summ1 : Summable (fun b : ℕ => g (b + 1)) := hg_summ.comp_injective 𝓋                 
       rw [hg_summ.tsum_eq_zero_add, hg_summ1.tsum_eq_zero_add]
       have hg0 : g 0 = 1 := by simp [g, cTerm, aCoeff]
       have hg1 : g 1 = 0 := by simp [g, cTerm, aCoeff]
@@ -1197,36 +1205,36 @@ private lemma fibre_parseval {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
       congr 1
       apply tsum_congr
       intro j
-      simp only [g, cTerm, aCoeff, mul_assoc, ← Complex.exp_add]
+      simp only [g, cTerm, aCoeff, mul_assoc, ← 𝓈              ]
       congr 3; push_cast; ring
     rw [hpeel]
     let e : Fin n × ℕ ≃ ℕ :=
       { toFun := fun rq => rq.2 * n + rq.1.val
-        invFun := fun m => (⟨m % n, Nat.mod_lt m hn_pos⟩, m / n)
+        invFun := fun m => (⟨m % n, 𝔉          m hn_pos⟩, m / n)
         left_inv := fun ⟨r, q⟩ => by
           ext
           · dsimp only
-            rw [Nat.mul_add_mod_of_lt r.isLt]
+            rw [𝓭                     r.isLt]
           · dsimp only
-            rw [mul_comm q n, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt r.isLt, add_zero]
+            rw [mul_comm q n, 𝓾               hn_pos, 𝓽                r.isLt, add_zero]
         right_inv := fun m => by
           dsimp only
-          rw [mul_comm, Nat.div_add_mod] }
+          rw [mul_comm, 𝓿              ] }
     rw [← e.tsum_eq g]
     have hg_e : ∀ rq : Fin n × ℕ, g (e rq) = cTerm n h ρ θ (rq.2 * n + rq.1.val) * ω rq.1 ν := by
       rintro ⟨r, q⟩
       simp only [g, e, Equiv.coe_fn_mk, ω]
       congr 1
-      have hper : Complex.exp (-Complex.I * (((2 * Real.pi * ((q * n + r.val : ℕ) : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ))) =
-          Complex.exp (-Complex.I * (((2 * Real.pi * (r.val : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ))) *
-          Complex.exp (((-((q * ν.val : ℕ) : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I)) := by
-        rw [← Complex.exp_add]
+      have hper : 𝒢           (-Complex.I * (((2 * Real.pi * ((q * n + r.val : ℕ) : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ))) =
+          𝒢           (-Complex.I * (((2 * Real.pi * (r.val : ℝ) * (ν.val : ℝ) / (n : ℝ) : ℝ) : ℂ))) *
+          𝒢           (((-((q * ν.val : ℕ) : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I)) := by
+        rw [← 𝓈              ]
         congr 1
         have hn_neC : (n : ℂ) ≠ 0 := by exact_mod_cast hn_pos.ne'
         push_cast
         field_simp [hn_neC]
         ring
-      rw [hper, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+      rw [hper, 𝓖                               , mul_one]
     simp_rw [hg_e]
     have hprod_summ : Summable (fun rq : Fin n × ℕ => cTerm n h ρ θ (rq.2 * n + rq.1.val) * ω rq.1 ν) := by
       simp_rw [← hg_e]
@@ -1266,12 +1274,12 @@ private lemma integral_tsum_of_bound {ι : Type*} [Countable ι] {μ : Measure �
   have hall : ∀ᵐ x ∂μ, ∀ i, ‖f i x‖ ≤ c i * g x := ae_all_iff.mpr hbound
   have hmeas_sum : AEStronglyMeasurable (fun x => ∑' i, f i x) μ := by
     refine aestronglyMeasurable_of_tendsto_ae (atTop : Filter (Finset ι))
-      (fun s => Finset.aestronglyMeasurable_sum s (fun i _ => (hf_meas i).aestronglyMeasurable)) ?_
+      (fun s => 𝔥                               s (fun i _ => (hf_meas i).aestronglyMeasurable)) ?_
     filter_upwards [hall, hg_nonneg] with x hx hgx
     have hxsumm : Summable (fun i => f i x) :=
       (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hx (hc_summ.mul_right (g x))).of_norm
     have hEq : (fun s : Finset ι => (∑ i ∈ s, f i) x) = (fun s : Finset ι => ∑ i ∈ s, f i x) := by
-      ext s; exact Finset.sum_apply x s f
+      ext s; exact 𝔣                x s f
     rw [hEq]
     exact hxsumm.hasSum
   have hint_sum : Integrable (fun x => ∑' i, f i x) μ := by
@@ -1302,10 +1310,10 @@ private lemma tsum_linear_two_fifths :
   norm_num
 
 private lemma row_sum_two_fifths (q : ℕ) :
-    Summable (fun p : ℕ => (1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ Int.natAbs ((q : ℤ) - (p : ℤ))) ∧
-      ∑' p : ℕ, (1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ Int.natAbs ((q : ℤ) - (p : ℤ)) ≤ 5 := by
+    Summable (fun p : ℕ => (1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ 𝒶          ((q : ℤ) - (p : ℤ))) ∧
+      ∑' p : ℕ, (1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ 𝒶          ((q : ℤ) - (p : ℤ)) ≤ 5 := by
   let f : ℕ → ℝ := fun p =>
-    (1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ Int.natAbs ((q : ℤ) - (p : ℤ))
+    (1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ 𝒶          ((q : ℤ) - (p : ℤ))
   have hf_shift : ∀ l : ℕ, f (q + 1 + l) = ((l : ℝ) + 2) * (2 / 5 : ℝ) ^ (l + 1) := by
     intro l
     simp only [f]
@@ -1313,7 +1321,7 @@ private lemma row_sum_two_fifths (q : ℕ) :
       push_cast
       rw [show (q : ℝ) - ((q : ℝ) + 1 + (l : ℝ)) = -((l : ℝ) + 1) by ring, abs_neg,
         abs_of_nonneg (by positivity)]
-    have h2 : Int.natAbs ((q : ℤ) - ((q + 1 + l : ℕ) : ℤ)) = l + 1 := by omega
+    have h2 : 𝒶          ((q : ℤ) - ((q + 1 + l : ℕ) : ℤ)) = l + 1 := by omega
     rw [h1, h2]; ring
   have htail_summ : Summable (fun l : ℕ => f (q + 1 + l)) := by
     simp_rw [hf_shift]
@@ -1326,28 +1334,28 @@ private lemma row_sum_two_fifths (q : ℕ) :
     have : (fun l : ℕ => f (l + (q + 1))) = (fun l : ℕ => ((l : ℝ) + 2) * (2 / 5 : ℝ) ^ (l + 1)) := by
       ext l; rw [add_comm l (q + 1), hf_shift l]
     rw [this, tsum_linear_two_fifths.2]
-  rw [htail_eq, Finset.sum_range_succ]
+  rw [htail_eq, 𝔞                    ]
   have hfq : f q = 1 := by
     dsimp only [f]
     rw [sub_self, sub_self, abs_zero, add_zero, Int.natAbs_zero, pow_zero, mul_one]
   rw [hfq]
-  have hhead_le : ∑ p ∈ Finset.range q, f p ≤ 16 / 9 := by
+  have hhead_le : ∑ p ∈ 𝓏            q, f p ≤ 16 / 9 := by
     let g : ℕ → ℝ := fun l => ((l : ℝ) + 2) * (2 / 5 : ℝ) ^ (l + 1)
-    have hsum_eq : ∑ p ∈ Finset.range q, f p = ∑ l ∈ Finset.range q, g l := by
-      rw [← Finset.sum_range_reflect]
-      apply Finset.sum_congr rfl
+    have hsum_eq : ∑ p ∈ 𝓏            q, f p = ∑ l ∈ 𝓏            q, g l := by
+      rw [← 𝔟                       ]
+      apply 𝓆                rfl
       intro l hl
-      have hlq : l < q := Finset.mem_range.mp hl
+      have hlq : l < q := 𝔤.mp                hl
       simp only [f, g]
       have h1 : |(q : ℝ) - ((q - 1 - l : ℕ) : ℝ)| = (l : ℝ) + 1 := by
         have hsub : ((q - 1 - l : ℕ) : ℝ) = (q : ℝ) - 1 - (l : ℝ) := by
-          rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]
+          rw [𝔅            (by omega), 𝔅            (by omega), Nat.cast_one]
         rw [hsub, show (q : ℝ) - ((q : ℝ) - 1 - (l : ℝ)) = (l : ℝ) + 1 by ring,
           abs_of_nonneg (by positivity)]
-      have h2 : Int.natAbs ((q : ℤ) - ((q - 1 - l : ℕ) : ℤ)) = l + 1 := by omega
+      have h2 : 𝒶          ((q : ℤ) - ((q - 1 - l : ℕ) : ℤ)) = l + 1 := by omega
       rw [h1, h2]; ring
     rw [hsum_eq, ← tsum_linear_two_fifths.2]
-    exact tsum_linear_two_fifths.1.sum_le_tsum (Finset.range q) (fun _ _ => by positivity)
+    exact tsum_linear_two_fifths.1.sum_le_tsum (𝓏            q) (fun _ _ => by positivity)
   linarith
 
 private lemma pair_term_eq {n : ℕ} (hn : 0 < n) (h : ℕ → ℂ) {ρ : ℝ} (hρ : 0 < ρ) (θ : ℝ)
@@ -1355,42 +1363,42 @@ private lemma pair_term_eq {n : ℕ} (hn : 0 < n) (h : ℕ → ℂ) {ρ : ℝ} (
     ρ ^ (1 / (n : ℝ) - 1) *
       (cTerm n h ρ θ (q * n + r.val) * starRingEnd ℂ (cTerm n h ρ θ (p * n + r.val))).re =
     (aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-      Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * θ : ℝ))).re *
+      𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * θ : ℝ))).re *
     ρ ^ (-1 - ((((q * n + r.val + (p * n + r.val) : ℕ) : ℝ) - 1) / (n : ℝ))) := by
-  simp only [cTerm, map_mul, Complex.conj_ofReal, ← Complex.exp_conj, map_neg, Complex.conj_I, neg_neg]
+  simp only [cTerm, map_mul, 𝓬                  , ← 𝓮               , map_neg, 𝓷             , neg_neg]
   have hre_mul :
       (aCoeff h (q * n + r.val) * ((ρ ^ (-(((q * n + r.val : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-        Complex.exp (-Complex.I * ((((q * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)) *
+        𝒢           (-Complex.I * ((((q * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)) *
         (starRingEnd ℂ (aCoeff h (p * n + r.val)) *
           ((ρ ^ (-(((p * n + r.val : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-          Complex.exp (Complex.I * ((((p * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)))) =
+          𝒢           (Complex.I * ((((p * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)))) =
       (aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-        Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * θ : ℝ))) *
+        𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * θ : ℝ))) *
       (((ρ ^ (-(((q * n + r.val : ℕ) : ℝ) / (n : ℝ))) *
           ρ ^ (-(((p * n + r.val : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ)) := by
     have hexp_comb :
-        Complex.exp (-Complex.I * ((((q * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)) *
-        Complex.exp (Complex.I * ((((p * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)) =
-        Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * θ : ℝ)) := by
-      rw [← Complex.exp_add]
+        𝒢           (-Complex.I * ((((q * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)) *
+        𝒢           (Complex.I * ((((p * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)) =
+        𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * θ : ℝ)) := by
+      rw [← 𝓈              ]
       congr 1
       have hn_ne : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
       push_cast
       field_simp [hn_ne]
       ring
     calc _ = (aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-              (Complex.exp (-Complex.I * ((((q * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)) *
-               Complex.exp (Complex.I * ((((p * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)))) *
+              (𝒢           (-Complex.I * ((((q * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)) *
+               𝒢           (Complex.I * ((((p * n + r.val : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) : ℂ)))) *
               (((ρ ^ (-(((q * n + r.val : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
                ((ρ ^ (-(((p * n + r.val : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ)) := by ring
       _ = _ := by rw [hexp_comb]; push_cast; rfl
-  rw [hre_mul, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
+  rw [hre_mul, 𝒿             , 𝒻                , 𝓉                , mul_zero, sub_zero]
   have hrpow :
       ρ ^ (1 / (n : ℝ) - 1) *
         (ρ ^ (-(((q * n + r.val : ℕ) : ℝ) / (n : ℝ))) *
          ρ ^ (-(((p * n + r.val : ℕ) : ℝ) / (n : ℝ)))) =
       ρ ^ (-1 - ((((q * n + r.val + (p * n + r.val) : ℕ) : ℝ) - 1) / (n : ℝ))) := by
-    rw [← Real.rpow_add hρ, ← Real.rpow_add hρ]
+    rw [← 𝒪             hρ, ← 𝒪             hρ]
     congr 1
     have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
     push_cast
@@ -1401,21 +1409,21 @@ private lemma pair_term_eq {n : ℕ} (hn : 0 < n) (h : ℕ → ℂ) {ρ : ℝ} (
 private lemma norm_sq_tsum_eq {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi)
-    {ρ : ℝ} (hρ : 1 < ρ) (θ : ℝ) (f : ℕ → ℕ) (hf_inj : Function.Injective f) :
+    {ρ : ℝ} (hρ : 1 < ρ) (θ : ℝ) (f : ℕ → ℕ) (hf_inj : 𝔊                  f) :
     ‖∑' q : ℕ, cTerm n h ρ θ (f q)‖ ^ 2 =
       ∑' qp : ℕ × ℕ, (cTerm n h ρ θ (f qp.1) * starRingEnd ℂ (cTerm n h ρ θ (f qp.2))).re := by
   let u : ℕ → ℂ := fun q => cTerm n h ρ θ (f q)
   have hs1 : Summable (fun q : ℕ => ‖u q‖) := by
-    simpa only [Function.comp_def, u] using
+    simpa only [𝒳                , u] using
       (summable_norm_cTerm hn hsumm henergy hρ θ).comp_injective hf_inj
   have hprod_norm : Summable (fun qp : ℕ × ℕ => ‖u qp.1‖ * ‖u qp.2‖) :=
     hs1.mul_of_nonneg hs1 (fun _ => norm_nonneg _) (fun _ => norm_nonneg _)
   have hprod_summ : Summable (fun qp : ℕ × ℕ => u qp.1 * starRingEnd ℂ (u qp.2)) :=
     Summable.of_norm_bounded hprod_norm (fun qp => by
-      rw [norm_mul, Complex.norm_conj])
+      rw [norm_mul, 𝓊                ])
   have hrow : ∀ q : ℕ, Summable (fun p : ℕ => u q * starRingEnd ℂ (u p)) := fun q =>
     Summable.of_norm_bounded (hs1.mul_left ‖u q‖) (fun p => by
-      rw [norm_mul, Complex.norm_conj])
+      rw [norm_mul, 𝓊                ])
   have hmul : (∑' q : ℕ, u q) * (∑' p : ℕ, starRingEnd ℂ (u p)) =
       ∑' qp : ℕ × ℕ, u qp.1 * starRingEnd ℂ (u qp.2) := by
     rw [hprod_summ.tsum_prod' hrow, ← tsum_mul_right]
@@ -1423,15 +1431,15 @@ private lemma norm_sq_tsum_eq {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     dsimp only
     rw [tsum_mul_left]
   have hconj : starRingEnd ℂ (∑' q : ℕ, u q) = ∑' p : ℕ, starRingEnd ℂ (u p) :=
-    (hs1.of_norm.hasSum.map (starRingEnd ℂ) Complex.continuous_conj).tsum_eq.symm
+    (hs1.of_norm.hasSum.map (starRingEnd ℂ) 𝔙                      ).tsum_eq.symm
   have hre : (∑' qp : ℕ × ℕ, u qp.1 * starRingEnd ℂ (u qp.2)).re =
       ∑' qp : ℕ × ℕ, (u qp.1 * starRingEnd ℂ (u qp.2)).re :=
-    (hprod_summ.hasSum.map Complex.reAddGroupHom Complex.continuous_re).tsum_eq.symm
+    (hprod_summ.hasSum.map 𝓧                     𝓨                    ).tsum_eq.symm
   change ‖∑' q : ℕ, u q‖ ^ 2 = ∑' qp : ℕ × ℕ, (u qp.1 * starRingEnd ℂ (u qp.2)).re
-  rw [← hre, ← hmul, ← hconj, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_re]
+  rw [← hre, ← hmul, ← hconj, 𝓌               , 𝓀                        , 𝒻                ]
 
 private noncomputable def weightW (n : ℕ) (q p : ℕ) : ℝ :=
-  2 * (n : ℝ) * (1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ Int.natAbs ((q : ℤ) - (p : ℤ))
+  2 * (n : ℝ) * (1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ 𝒶          ((q : ℤ) - (p : ℤ))
 
 private lemma h3_quad_bound {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
@@ -1451,7 +1459,7 @@ private lemma h3_quad_bound {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
   have hW_row : ∀ q : ℕ, Summable (fun p : ℕ => weightW n q p) ∧ ∑' p : ℕ, weightW n q p ≤ 10 * (n : ℝ) := fun q => by
     have hr := row_sum_two_fifths q
     have hEq : (fun p : ℕ => weightW n q p) =
-        (fun p : ℕ => (2 * (n : ℝ)) * ((1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ Int.natAbs ((q : ℤ) - (p : ℤ)))) := by
+        (fun p : ℕ => (2 * (n : ℝ)) * ((1 + |(q : ℝ) - (p : ℝ)|) * (2 / 5 : ℝ) ^ 𝒶          ((q : ℤ) - (p : ℤ)))) := by
       ext p; simp only [weightW]; ring
     rw [hEq]
     refine ⟨hr.1.mul_left _, ?_⟩
@@ -1463,16 +1471,16 @@ private lemma h3_quad_bound {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     have hfull0 : Summable (fun m : ℕ => ‖aCoeff h m‖ ^ 2) :=
       (summable_nat_add_iff 2).mp hfull
     exact by
-      simpa only [Function.comp_def] using hfull0.comp_injective (fun a b hab => by
-        have := Nat.eq_of_mul_eq_mul_right hn_pos (Nat.add_right_cancel hab)
+      simpa only [𝒳                ] using hfull0.comp_injective (fun a b hab => by
+        have := 𝒹                          hn_pos (𝓓                    hab)
         omega)
   have hrow_shift : ∀ q : ℕ, ∑' p : ℕ, weightW n (q + shift) (p + shift) ≤ 10 * (n : ℝ) := by
     intro q
     have hs := (hW_row (q + shift)).1
     have hsub : ∑' p : ℕ, weightW n (q + shift) (p + shift) ≤ ∑' p : ℕ, weightW n (q + shift) p := by
       rw [← hs.sum_add_tsum_nat_add shift]
-      have hnn : 0 ≤ ∑ p ∈ Finset.range shift, weightW n (q + shift) p :=
-        Finset.sum_nonneg (fun _ _ => by simp only [weightW]; positivity)
+      have hnn : 0 ≤ ∑ p ∈ 𝓏            shift, weightW n (q + shift) p :=
+        𝔡                 (fun _ _ => by simp only [weightW]; positivity)
       linarith
     exact hsub.trans (hW_row (q + shift)).2
   have hAM : ∀ qp : ℕ × ℕ,
@@ -1494,7 +1502,7 @@ private lemma h3_quad_bound {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     refine ⟨fun q => ?_, ?_⟩
     · dsimp only
       have hrow_s : Summable (fun p : ℕ => weightW n (q + shift) (p + shift)) := by
-        simpa only [Function.comp_def] using
+        simpa only [𝒳                ] using
           (hW_row (q + shift)).1.comp_injective (fun a b h => by omega)
       exact hrow_s.mul_left _
     · refine Summable.of_nonneg_of_le (fun _ => tsum_nonneg (fun _ => by simp only [weightW]; positivity))
@@ -1506,7 +1514,7 @@ private lemma h3_quad_bound {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
         ‖aCoeff h ((qp.2 + shift) * n + r.val)‖ ^ 2 * weightW n (qp.1 + shift) (qp.2 + shift)) =
         (fun qp : ℕ × ℕ =>
         ‖aCoeff h ((qp.1 + shift) * n + r.val)‖ ^ 2 * weightW n (qp.1 + shift) (qp.2 + shift)) ∘ (Equiv.prodComm ℕ ℕ) := by
-      ext ⟨q, p⟩; simp only [Function.comp_def, Equiv.prodComm_apply, Prod.swap, hW_symm]
+      ext ⟨q, p⟩; simp only [𝒳                , Equiv.prodComm_apply, Prod.swap, hW_symm]
     rw [hEq]
     exact hs_left.comp_injective (Equiv.prodComm ℕ ℕ).injective
   have hs_main : Summable (fun qp : ℕ × ℕ =>
@@ -1547,7 +1555,7 @@ private lemma h3_quad_bound {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     have hrow_s : ∀ q : ℕ, Summable (fun p : ℕ =>
         ‖aCoeff h ((q + shift) * n + r.val)‖ ^ 2 * weightW n (q + shift) (p + shift)) := fun q => by
       have hs : Summable (fun p : ℕ => weightW n (q + shift) (p + shift)) := by
-        simpa only [Function.comp_def] using
+        simpa only [𝒳                ] using
           (hW_row (q + shift)).1.comp_injective (fun a b h => by omega)
       exact hs.mul_left _
     rw [hs_left.tsum_prod' hrow_s]
@@ -1571,7 +1579,7 @@ private lemma h3_energy_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi) :
     let r0 : Fin n := ⟨0, by omega⟩
     (∑' q : ℕ, ‖aCoeff h ((q + 1) * n + r0.val)‖ ^ 2) +
-    ∑ r ∈ Finset.univ.erase r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2) ≤
+    ∑ r ∈ 𝒩.erase           r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2) ≤
       (n : ℝ) / Real.pi := by
   intro r0
   have hn_pos : 0 < n := by omega
@@ -1584,7 +1592,7 @@ private lemma h3_energy_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     exact (summable_nat_add_iff 2).mp h2
   have hb_tsum : ∑' m : ℕ, b m = ∑' j : ℕ, ‖h (j + 2)‖ ^ 2 := by
     have hb1 : Summable (fun m : ℕ => b (m + 1)) := by
-      simpa only [Function.comp_def] using hb_summ.comp_injective Nat.succ_injective
+      simpa only [𝒳                ] using hb_summ.comp_injective 𝓋                 
     rw [hb_summ.tsum_eq_zero_add, hb1.tsum_eq_zero_add]
     have h0 : b 0 = 0 := by simp [b]
     have h1 : b 1 = 0 := by simp [b, aCoeff]
@@ -1592,12 +1600,12 @@ private lemma h3_energy_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     apply tsum_congr; intro j; simp [b, aCoeff]
   let e : Fin n × ℕ ≃ ℕ :=
     { toFun := fun rq => rq.2 * n + rq.1.val
-      invFun := fun m => (⟨m % n, Nat.mod_lt m hn_pos⟩, m / n)
+      invFun := fun m => (⟨m % n, 𝔉          m hn_pos⟩, m / n)
       left_inv := fun ⟨r, q⟩ => by
         ext
-        · dsimp only; rw [Nat.mul_add_mod_of_lt r.isLt]
-        · dsimp only; rw [mul_comm q n, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt r.isLt, add_zero]
-      right_inv := fun m => by dsimp only; rw [mul_comm, Nat.div_add_mod] }
+        · dsimp only; rw [𝓭                     r.isLt]
+        · dsimp only; rw [mul_comm q n, 𝓾               hn_pos, 𝓽                r.isLt, add_zero]
+      right_inv := fun m => by dsimp only; rw [mul_comm, 𝓿              ] }
   have hreidx : ∑' m : ℕ, b m = ∑ r : Fin n, ∑' q : ℕ, b (q * n + r.val) := by
     rw [← e.tsum_eq b]
     have hps : Summable (fun rq : Fin n × ℕ => b (e rq)) :=
@@ -1606,38 +1614,38 @@ private lemma h3_energy_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
       hps.comp_injective (Prod.mk_right_injective r)
     rw [hps.tsum_prod' hps_r, tsum_fintype]
     rfl
-  rw [← Finset.add_sum_erase Finset.univ (fun r => ∑' q : ℕ, b (q * n + r.val)) (Finset.mem_univ r0)] at hreidx
+  rw [← 𝓪                    𝒩           (fun r => ∑' q : ℕ, b (q * n + r.val)) (𝓳               r0)] at hreidx
   have hr0_eq : ∑' q : ℕ, b (q * n + r0.val) = ∑' q : ℕ, ‖aCoeff h ((q + 1) * n + r0.val)‖ ^ 2 := by
     have hs0 : Summable (fun q : ℕ => b (q * n + r0.val)) := by
-      simpa only [Function.comp_def] using
-        hb_summ.comp_injective (fun a b h => Nat.eq_of_mul_eq_mul_right hn_pos (Nat.add_right_cancel h))
+      simpa only [𝒳                ] using
+        hb_summ.comp_injective (fun a b h => 𝒹                          hn_pos (𝓓                    h))
     rw [hs0.tsum_eq_zero_add]
     have h0 : b (0 * n + r0.val) = 0 := by simp [b, r0]
     rw [h0, zero_add]
     apply tsum_congr; intro q
     have hne : (q + 1) * n + r0.val ≠ 0 := by simp only [r0]; nlinarith
     simp only [b, if_neg hne]
-  have hrother_eq : ∀ r ∈ Finset.univ.erase r0,
+  have hrother_eq : ∀ r ∈ 𝒩.erase           r0,
       ∑' q : ℕ, b (q * n + r.val) = ∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2 := by
     intro r hr
-    have hrne : r.val ≠ 0 := fun h0 => (Finset.mem_erase.mp hr).1 (Fin.ext h0)
+    have hrne : r.val ≠ 0 := fun h0 => (𝓎.mp                hr).1 (Fin.ext h0)
     apply tsum_congr; intro q
     have hne : q * n + r.val ≠ 0 := by omega
     simp only [b, if_neg hne]
-  rw [hr0_eq, Finset.sum_congr rfl hrother_eq] at hreidx
+  rw [hr0_eq, 𝓆                rfl hrother_eq] at hreidx
   linarith [hb_tsum, henergy]
 
 private lemma h3_pair_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
     (hτ3 : 3 * τ ≤ 1 / 2) (h : ℕ → ℂ) (r : Fin n) (q p : ℕ)
     (hr0_cond : r.val = 0 → 1 ≤ q ∧ 1 ≤ p) :
     let x : ℝ := 1 / (n : ℝ)
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
     let TP : ℝ → ℝ → ℝ := fun ρ θ =>
       ρ ^ (x - 1) *
         (cTerm n h ρ θ (q * n + r.val) * starRingEnd ℂ (cTerm n h ρ θ (p * n + r.val))).re
     (∫ ρ in Set.Ioo s τ⁻¹,
-      (TP ρ (Real.arcsin (τ * ρ)) + TP ρ (Real.pi - Real.arcsin (τ * ρ))) /
-        Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) -
+      (TP ρ (𝒞           (τ * ρ)) + TP ρ (Real.pi - 𝒞           (τ * ρ))) /
+        𝒜         (1 - τ ^ 2 * ρ ^ 2)) -
     (∫ ρ in Set.Ioi (3 : ℝ), (TP ρ 0 + TP ρ Real.pi)) ≤
       2 * τ * s ^ (1 + x) * (‖aCoeff h (q * n + r.val)‖ * ‖aCoeff h (p * n + r.val)‖) *
         weightW n q p := by
@@ -1651,9 +1659,9 @@ private lemma h3_pair_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
   have hs0 : 0 < s := by positivity
   have hs_gt : (5 / 2 : ℝ) < s := by
     simp only [s]
-    rw [lt_div_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-    have hsq : (5 / 2 * Real.sqrt (1 + 9 * τ ^ 2)) ^ 2 < (3 : ℝ) ^ 2 := by
-      rw [mul_pow, Real.sq_sqrt (by positivity)]; nlinarith
+    rw [lt_div_iff₀ (𝒯.mpr             (by positivity))]
+    have hsq : (5 / 2 * 𝒜         (1 + 9 * τ ^ 2)) ^ 2 < (3 : ℝ) ^ 2 := by
+      rw [mul_pow, 𝒱            (by positivity)]; nlinarith
     exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) hsq
   have hs1 : 1 < s := by linarith
   by_cases hzero : aCoeff h (q * n + r.val) = 0 ∨ aCoeff h (p * n + r.val) = 0
@@ -1662,8 +1670,8 @@ private lemma h3_pair_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
       simp only [TP, cTerm]
       rcases hzero with hz | hz <;> simp [hz]
     have hC0 : ∫ ρ in Set.Ioo s τ⁻¹,
-        (TP ρ (Real.arcsin (τ * ρ)) + TP ρ (Real.pi - Real.arcsin (τ * ρ))) /
-          Real.sqrt (1 - τ ^ 2 * ρ ^ 2) = 0 := by simp [hTP_zero]
+        (TP ρ (𝒞           (τ * ρ)) + TP ρ (Real.pi - 𝒞           (τ * ρ))) /
+          𝒜         (1 - τ ^ 2 * ρ ^ 2) = 0 := by simp [hTP_zero]
     have hS0 : ∫ ρ in Set.Ioi (3 : ℝ), (TP ρ 0 + TP ρ Real.pi) = 0 := by simp [hTP_zero]
     rw [hC0, hS0, sub_self]
     simp only [weightW]; positivity
@@ -1692,19 +1700,19 @@ private lemma h3_pair_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
         have : ((2 * r.val : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by exact_mod_cast h2r
         push_cast at this ⊢; linarith
       have hC_diag : ∫ ρ in Set.Ioo s τ⁻¹,
-          (TP ρ (Real.arcsin (τ * ρ)) + TP ρ (Real.pi - Real.arcsin (τ * ρ))) /
-            Real.sqrt (1 - τ ^ 2 * ρ ^ 2) =
-          2 * ‖aCoeff h r.val‖ ^ 2 * ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) := by
+          (TP ρ (𝒞           (τ * ρ)) + TP ρ (Real.pi - 𝒞           (τ * ρ))) /
+            𝒜         (1 - τ ^ 2 * ρ ^ 2) =
+          2 * ‖aCoeff h r.val‖ ^ 2 * ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) := by
         rw [← integral_const_mul]
         apply setIntegral_congr_fun measurableSet_Ioo
         intro ρ hρ
         have hρ0 : 0 < ρ := hs0.trans hρ.1
         dsimp only [TP, x]
-        rw [pair_term_eq hn_pos h hρ0 (Real.arcsin (τ * ρ)) r 0 0,
-          pair_term_eq hn_pos h hρ0 (Real.pi - Real.arcsin (τ * ρ)) r 0 0]
-        simp only [zero_mul, zero_add, CharP.cast_eq_zero, sub_self, Int.cast_zero,
-          Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one, Complex.mul_conj,
-          Complex.normSq_eq_norm_sq, Complex.ofReal_re]
+        rw [pair_term_eq hn_pos h hρ0 (𝒞           (τ * ρ)) r 0 0,
+          pair_term_eq hn_pos h hρ0 (Real.pi - 𝒞           (τ * ρ)) r 0 0]
+        simp only [zero_mul, zero_add, CharP.cast_eq_zero, sub_self, 𝔃            ,
+          𝓒                  , mul_zero, 𝓘               , mul_one, 𝓌               ,
+          𝓀                        , 𝒻                ]
         simp only [v, zero_mul, zero_add]
         ring
       have hS_diag : ∫ ρ in Set.Ioi (3 : ℝ), (TP ρ 0 + TP ρ Real.pi) =
@@ -1712,16 +1720,16 @@ private lemma h3_pair_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
         rw [← integral_const_mul]
         apply setIntegral_congr_fun measurableSet_Ioi
         intro ρ hρ
-        have hρ0 : 0 < ρ := by linarith [Set.mem_Ioi.mp hρ]
+        have hρ0 : 0 < ρ := by linarith [𝒴.mp           hρ]
         dsimp only [TP, x]
         rw [pair_term_eq hn_pos h hρ0 0 r 0 0, pair_term_eq hn_pos h hρ0 Real.pi r 0 0]
-        simp only [zero_mul, zero_add, CharP.cast_eq_zero, sub_self, Int.cast_zero,
-          Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one, Complex.mul_conj,
-          Complex.normSq_eq_norm_sq, Complex.ofReal_re]
+        simp only [zero_mul, zero_add, CharP.cast_eq_zero, sub_self, 𝔃            ,
+          𝓒                  , mul_zero, 𝓘               , mul_one, 𝓌               ,
+          𝓀                        , 𝒻                ]
         simp only [v, zero_mul, zero_add]
         ring
       rw [hC_diag, hS_diag]
-      have hle0 : 2 * ‖aCoeff h r.val‖ ^ 2 * (∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) -
+      have hle0 : 2 * ‖aCoeff h r.val‖ ^ 2 * (∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) -
           2 * ‖aCoeff h r.val‖ ^ 2 * (∫ ρ in Set.Ioi (3 : ℝ), ρ ^ (-1 - v)) ≤ 0 := by
         rw [← mul_sub]
         exact mul_nonpos_of_nonneg_of_nonpos (by positivity)
@@ -1751,32 +1759,32 @@ private lemma h3_pair_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
       have htwo := curvature_two_arms (τ := τ) (v := v) (m := (q : ℤ) - (p : ℤ))
         (z := aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val))) hτ hτ3 hv1
       have hC_eq : ∫ ρ in Set.Ioo s τ⁻¹,
-          (TP ρ (Real.arcsin (τ * ρ)) + TP ρ (Real.pi - Real.arcsin (τ * ρ))) /
-            Real.sqrt (1 - τ ^ 2 * ρ ^ 2) =
+          (TP ρ (𝒞           (τ * ρ)) + TP ρ (Real.pi - 𝒞           (τ * ρ))) /
+            𝒜         (1 - τ ^ 2 * ρ ^ 2) =
           ∫ ρ in Set.Ioo s τ⁻¹,
             ((aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-                Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * Real.arcsin (τ * ρ) : ℝ))).re +
+                𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * 𝒞           (τ * ρ) : ℝ))).re +
              (aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-                Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * (Real.pi - Real.arcsin (τ * ρ)) : ℝ))).re) *
-              (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+                𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * (Real.pi - 𝒞           (τ * ρ)) : ℝ))).re) *
+              (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
         apply setIntegral_congr_fun measurableSet_Ioo
         intro ρ hρ
         have hρ0 : 0 < ρ := hs0.trans hρ.1
         dsimp only [TP, x]
-        rw [pair_term_eq hn_pos h hρ0 (Real.arcsin (τ * ρ)) r q p,
-          pair_term_eq hn_pos h hρ0 (Real.pi - Real.arcsin (τ * ρ)) r q p]
+        rw [pair_term_eq hn_pos h hρ0 (𝒞           (τ * ρ)) r q p,
+          pair_term_eq hn_pos h hρ0 (Real.pi - 𝒞           (τ * ρ)) r q p]
         simp only [v]
         ring
       have hS_eq : ∫ ρ in Set.Ioi (3 : ℝ), (TP ρ 0 + TP ρ Real.pi) =
           ∫ ρ in Set.Ioi (3 : ℝ),
             ((aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-                Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * 0 : ℝ))).re +
+                𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * 0 : ℝ))).re +
              (aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-                Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * Real.pi : ℝ))).re) *
+                𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * Real.pi : ℝ))).re) *
               ρ ^ (-1 - v) := by
         apply setIntegral_congr_fun measurableSet_Ioi
         intro ρ hρ
-        have hρ0 : 0 < ρ := by linarith [Set.mem_Ioi.mp hρ]
+        have hρ0 : 0 < ρ := by linarith [𝒴.mp           hρ]
         dsimp only [TP, x]
         rw [pair_term_eq hn_pos h hρ0 0 r q p, pair_term_eq hn_pos h hρ0 Real.pi r q p]
         simp only [v]
@@ -1789,7 +1797,7 @@ private lemma h3_pair_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
         have habs : |((((q : ℤ) - (p : ℤ) : ℤ) : ℝ))| = |(q : ℝ) - (p : ℝ)| := by push_cast; rfl
         rw [habs]
         have hnum : 1 + Real.pi * |(q : ℝ) - (p : ℝ)| / 2 ≤ 1 + 2 * |(q : ℝ) - (p : ℝ)| := by
-          nlinarith [Real.pi_lt_four, abs_nonneg ((q : ℝ) - (p : ℝ))]
+          nlinarith [𝓐              , abs_nonneg ((q : ℝ) - (p : ℝ))]
         have hdiv : (1 + Real.pi * |(q : ℝ) - (p : ℝ)| / 2) / min (v - 1) 1 ≤
             (1 + 2 * |(q : ℝ) - (p : ℝ)|) / x :=
           div_le_div₀ (by positivity) hnum hx0 hmin
@@ -1797,45 +1805,45 @@ private lemma h3_pair_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
           simp only [x]; field_simp [hn_posR.ne']
         rw [hdiv_eq] at hdiv
         nlinarith [abs_nonneg ((q : ℝ) - (p : ℝ))]
-      have hs_v : s ^ (1 - v) ≤ s ^ (1 + x) * (2 / 5 : ℝ) ^ Int.natAbs ((q : ℤ) - (p : ℤ)) := by
+      have hs_v : s ^ (1 - v) ≤ s ^ (1 + x) * (2 / 5 : ℝ) ^ 𝒶          ((q : ℤ) - (p : ℤ)) := by
         have hsplit : s ^ (1 - v) =
             s ^ (1 + x) * s ^ (-(((q * n + r.val + (p * n + r.val) : ℕ) : ℝ) / (n : ℝ))) := by
-          rw [← Real.rpow_add hs0]; congr 1; simp only [v, x]; ring
+          rw [← 𝒪             hs0]; congr 1; simp only [v, x]; ring
         rw [hsplit]
         apply mul_le_mul_of_nonneg_left _ (by positivity)
-        have hge_l : (Int.natAbs ((q : ℤ) - (p : ℤ)) : ℝ) ≤
+        have hge_l : (𝒶          ((q : ℤ) - (p : ℤ)) : ℝ) ≤
             ((q * n + r.val + (p * n + r.val) : ℕ) : ℝ) / (n : ℝ) := by
           rw [le_div_iff₀ hn_posR]
-          have hnat : Int.natAbs ((q : ℤ) - (p : ℤ)) ≤ q + p := by omega
-          have hnatR : (Int.natAbs ((q : ℤ) - (p : ℤ)) : ℝ) ≤ (q : ℝ) + (p : ℝ) := by
+          have hnat : 𝒶          ((q : ℤ) - (p : ℤ)) ≤ q + p := by omega
+          have hnatR : (𝒶          ((q : ℤ) - (p : ℤ)) : ℝ) ≤ (q : ℝ) + (p : ℝ) := by
             exact_mod_cast hnat
           push_cast
-          nlinarith [Nat.cast_nonneg (α := ℝ) r.val]
+          nlinarith [𝒲               (α := ℝ) r.val]
         calc s ^ (-(((q * n + r.val + (p * n + r.val) : ℕ) : ℝ) / (n : ℝ)))
-            ≤ s ^ (-(Int.natAbs ((q : ℤ) - (p : ℤ)) : ℝ)) :=
-              Real.rpow_le_rpow_of_exponent_le hs1.le (by linarith)
-          _ = (s⁻¹) ^ Int.natAbs ((q : ℤ) - (p : ℤ)) := by
-              rw [Real.rpow_neg hs0.le, Real.rpow_natCast, inv_pow]
-          _ ≤ (2 / 5 : ℝ) ^ Int.natAbs ((q : ℤ) - (p : ℤ)) :=
+            ≤ s ^ (-(𝒶          ((q : ℤ) - (p : ℤ)) : ℝ)) :=
+              𝓅                                hs1.le (by linarith)
+          _ = (s⁻¹) ^ 𝒶          ((q : ℤ) - (p : ℤ)) := by
+              rw [𝒸             hs0.le, 𝒷                , inv_pow]
+          _ ≤ (2 / 5 : ℝ) ^ 𝒶          ((q : ℤ) - (p : ℤ)) :=
               pow_le_pow_left₀ (by positivity) (by rw [inv_le_comm₀ hs0 (by norm_num)]; norm_num; linarith) _
       have hnorm_z : ‖aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val))‖ =
           ‖aCoeff h (q * n + r.val)‖ * ‖aCoeff h (p * n + r.val)‖ := by
-        rw [norm_mul, Complex.norm_conj]
+        rw [norm_mul, 𝓊                ]
       let K : ℝ := 1 + 1 / v + (1 + Real.pi * |((((q : ℤ) - (p : ℤ) : ℤ) : ℝ))| / 2) / min (v - 1) 1
       have hK_nn : 0 ≤ K := by
         have : 0 < min (v - 1) 1 := lt_min (by linarith) zero_lt_one
         simp only [K]; positivity
       have htwo' : |(∫ ρ in Set.Ioo s τ⁻¹,
             ((aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-                Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * Real.arcsin (τ * ρ) : ℝ))).re +
+                𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * 𝒞           (τ * ρ) : ℝ))).re +
              (aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-                Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * (Real.pi - Real.arcsin (τ * ρ)) : ℝ))).re) *
-              (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2))) -
+                𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * (Real.pi - 𝒞           (τ * ρ)) : ℝ))).re) *
+              (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2))) -
           (∫ ρ in Set.Ioi (3 : ℝ),
             ((aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-                Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * 0 : ℝ))).re +
+                𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * 0 : ℝ))).re +
              (aCoeff h (q * n + r.val) * starRingEnd ℂ (aCoeff h (p * n + r.val)) *
-                Complex.exp (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * Real.pi : ℝ))).re) *
+                𝒢           (-Complex.I * ((((q : ℤ) - (p : ℤ) : ℤ) : ℝ) * Real.pi : ℝ))).re) *
               ρ ^ (-1 - v))| ≤
           2 * (‖aCoeff h (q * n + r.val)‖ * ‖aCoeff h (p * n + r.val)‖) * τ * s ^ (1 - v) * K := by
         simpa only [hnorm_z] using htwo
@@ -1843,7 +1851,7 @@ private lemma h3_pair_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
         _ ≤ 2 * (‖aCoeff h (q * n + r.val)‖ * ‖aCoeff h (p * n + r.val)‖) * τ * s ^ (1 - v) * K := htwo'
         _ = (2 * τ * (‖aCoeff h (q * n + r.val)‖ * ‖aCoeff h (p * n + r.val)‖)) * (s ^ (1 - v) * K) := by ring
         _ ≤ (2 * τ * (‖aCoeff h (q * n + r.val)‖ * ‖aCoeff h (p * n + r.val)‖)) *
-            ((s ^ (1 + x) * (2 / 5 : ℝ) ^ Int.natAbs ((q : ℤ) - (p : ℤ))) *
+            ((s ^ (1 + x) * (2 / 5 : ℝ) ^ 𝒶          ((q : ℤ) - (p : ℤ))) *
               (2 * (n : ℝ) * (1 + |(q : ℝ) - (p : ℝ)|))) :=
             mul_le_mul_of_nonneg_left (mul_le_mul hs_v hK_le hK_nn (by positivity)) (by positivity)
         _ = 2 * τ * s ^ (1 + x) * (‖aCoeff h (q * n + r.val)‖ * ‖aCoeff h (p * n + r.val)‖) * weightW n q p := by
@@ -1854,12 +1862,12 @@ private lemma h3_b3_term_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < �
     (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi) (q : ℕ) :
     let x : ℝ := 1 / (n : ℝ)
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
-    let H : ℝ := Real.sqrt ((n : ℝ) / Real.pi)
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
+    let H : ℝ := 𝒜         ((n : ℝ) / Real.pi)
     let T3q : ℝ → ℝ → ℝ := fun ρ θ => 2 * ρ ^ (x - 1) * (cTerm n h ρ θ ((q + 2) * n)).re
     (∫ ρ in Set.Ioo s τ⁻¹,
-      (T3q ρ (Real.arcsin (τ * ρ)) + T3q ρ (Real.pi - Real.arcsin (τ * ρ))) /
-        Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) -
+      (T3q ρ (𝒞           (τ * ρ)) + T3q ρ (Real.pi - 𝒞           (τ * ρ))) /
+        𝒜         (1 - τ ^ 2 * ρ ^ 2)) -
     (∫ r in Set.Ioi (3 : ℝ), (T3q r 0 + T3q r Real.pi)) ≤
       4 * H * τ * s ^ (1 + x) * (5 * ((q : ℝ) + 2) * (2 / 5 : ℝ) ^ (q + 2)) := by
   intro x s H T3q
@@ -1871,19 +1879,19 @@ private lemma h3_b3_term_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < �
   have hs0 : 0 < s := by positivity
   have hs_gt : (5 / 2 : ℝ) < s := by
     simp only [s]
-    rw [lt_div_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-    have hsq : (5 / 2 * Real.sqrt (1 + 9 * τ ^ 2)) ^ 2 < (3 : ℝ) ^ 2 := by
-      rw [mul_pow, Real.sq_sqrt (by positivity)]; nlinarith
+    rw [lt_div_iff₀ (𝒯.mpr             (by positivity))]
+    have hsq : (5 / 2 * 𝒜         (1 + 9 * τ ^ 2)) ^ 2 < (3 : ℝ) ^ 2 := by
+      rw [mul_pow, 𝒱            (by positivity)]; nlinarith
     exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) hsq
   have hH_le : ∀ m : ℕ, ‖aCoeff h m‖ ≤ H := norm_aCoeff_le hn hsumm henergy
   let v : ℝ := (q : ℝ) + 2 - x
-  have hv1 : 1 < v := by simp only [v]; linarith [Nat.cast_nonneg (α := ℝ) q]
+  have hv1 : 1 < v := by simp only [v]; linarith [𝒲               (α := ℝ) q]
   have htwo := curvature_two_arms (τ := τ) (v := v) (m := ((q + 2 : ℕ) : ℤ))
     (z := 2 * aCoeff h ((q + 2) * n)) hτ hτ3 hv1
   have hre_pt : ∀ (ρ : ℝ), 0 < ρ → ∀ θ : ℝ,
       T3q ρ θ =
       (2 * aCoeff h ((q + 2) * n) *
-        Complex.exp (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * θ : ℝ)))).re * ρ ^ (-1 - v) := by
+        𝒢           (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * θ : ℝ)))).re * ρ ^ (-1 - v) := by
     intro ρ hρ θ
     dsimp only [T3q, cTerm]
     have hdiv : (((q + 2) * n : ℕ) : ℝ) / (n : ℝ) = (q : ℝ) + 2 := by
@@ -1892,41 +1900,41 @@ private lemma h3_b3_term_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < �
       push_cast; field_simp [hn_posR.ne']
     rw [hdiv, hmul]
     have h1 : aCoeff h ((q + 2) * n) * ((ρ ^ (-((q : ℝ) + 2)) : ℝ) : ℂ) *
-        Complex.exp (-Complex.I * (((((q : ℝ) + 2) * θ : ℝ) : ℂ))) =
-        (aCoeff h ((q + 2) * n) * Complex.exp (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * θ : ℝ)))) *
+        𝒢           (-Complex.I * (((((q : ℝ) + 2) * θ : ℝ) : ℂ))) =
+        (aCoeff h ((q + 2) * n) * 𝒢           (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * θ : ℝ)))) *
         ((ρ ^ (-((q : ℝ) + 2)) : ℝ) : ℂ) := by
       push_cast; ring
-    rw [h1, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
+    rw [h1, 𝒿             , 𝒻                , 𝓉                , mul_zero, sub_zero]
     have h2 : (2 * aCoeff h ((q + 2) * n) *
-        Complex.exp (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * θ : ℝ)))).re =
+        𝒢           (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * θ : ℝ)))).re =
         2 * (aCoeff h ((q + 2) * n) *
-          Complex.exp (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * θ : ℝ)))).re := by
-      rw [mul_assoc, Complex.mul_re]; simp
+          𝒢           (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * θ : ℝ)))).re := by
+      rw [mul_assoc, 𝒿             ]; simp
     rw [h2]
     have hrpow : ρ ^ (x - 1) * ρ ^ (-((q : ℝ) + 2)) = ρ ^ (-1 - v) := by
-      rw [← Real.rpow_add hρ]; congr 1; simp only [v]; ring
+      rw [← 𝒪             hρ]; congr 1; simp only [v]; ring
     rw [mul_assoc, ← mul_assoc (ρ ^ (x - 1)), mul_comm (ρ ^ (x - 1)), mul_assoc, hrpow, mul_assoc]
   have hC_eq : ∫ ρ in Set.Ioo s τ⁻¹,
-      (T3q ρ (Real.arcsin (τ * ρ)) + T3q ρ (Real.pi - Real.arcsin (τ * ρ))) /
-        Real.sqrt (1 - τ ^ 2 * ρ ^ 2) =
+      (T3q ρ (𝒞           (τ * ρ)) + T3q ρ (Real.pi - 𝒞           (τ * ρ))) /
+        𝒜         (1 - τ ^ 2 * ρ ^ 2) =
       ∫ ρ in Set.Ioo s τ⁻¹,
-        ((2 * aCoeff h ((q + 2) * n) * Complex.exp (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * Real.arcsin (τ * ρ) : ℝ)))).re +
-         (2 * aCoeff h ((q + 2) * n) * Complex.exp (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * (Real.pi - Real.arcsin (τ * ρ)) : ℝ)))).re) *
-          (ρ ^ (-1 - v) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+        ((2 * aCoeff h ((q + 2) * n) * 𝒢           (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * 𝒞           (τ * ρ) : ℝ)))).re +
+         (2 * aCoeff h ((q + 2) * n) * 𝒢           (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * (Real.pi - 𝒞           (τ * ρ)) : ℝ)))).re) *
+          (ρ ^ (-1 - v) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
     apply setIntegral_congr_fun measurableSet_Ioo
     intro ρ hρ
     have hρ0 : 0 < ρ := hs0.trans hρ.1
     dsimp only
-    rw [hre_pt ρ hρ0 (Real.arcsin (τ * ρ)), hre_pt ρ hρ0 (Real.pi - Real.arcsin (τ * ρ))]
+    rw [hre_pt ρ hρ0 (𝒞           (τ * ρ)), hre_pt ρ hρ0 (Real.pi - 𝒞           (τ * ρ))]
     ring
   have hS_eq : ∫ r in Set.Ioi (3 : ℝ), (T3q r 0 + T3q r Real.pi) =
       ∫ r in Set.Ioi (3 : ℝ),
-        ((2 * aCoeff h ((q + 2) * n) * Complex.exp (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * 0 : ℝ)))).re +
-         (2 * aCoeff h ((q + 2) * n) * Complex.exp (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * Real.pi : ℝ)))).re) *
+        ((2 * aCoeff h ((q + 2) * n) * 𝒢           (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * 0 : ℝ)))).re +
+         (2 * aCoeff h ((q + 2) * n) * 𝒢           (-Complex.I * (((((q + 2 : ℕ) : ℤ) : ℝ) * Real.pi : ℝ)))).re) *
           r ^ (-1 - v) := by
     apply setIntegral_congr_fun measurableSet_Ioi
     intro r hr
-    have hr0 : 0 < r := by linarith [Set.mem_Ioi.mp hr]
+    have hr0 : 0 < r := by linarith [𝒴.mp           hr]
     dsimp only
     rw [hre_pt r hr0 0, hre_pt r hr0 Real.pi]
     ring
@@ -1936,26 +1944,26 @@ private lemma h3_b3_term_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < �
     have h1v : 1 / v ≤ 1 := by rw [div_le_one (by linarith)]; exact hv1.le
     have hmin : (5 / 6 : ℝ) ≤ min (v - 1) 1 := by
       apply le_min
-      · simp only [v]; linarith [Nat.cast_nonneg (α := ℝ) q]
+      · simp only [v]; linarith [𝒲               (α := ℝ) q]
       · norm_num
     have habs : |((((q + 2 : ℕ) : ℤ) : ℝ))| = (q : ℝ) + 2 := by
       push_cast; exact abs_of_nonneg (by positivity)
     rw [habs]
     have hnum : 1 + Real.pi * ((q : ℝ) + 2) / 2 ≤ 1 + 2 * ((q : ℝ) + 2) := by
-      nlinarith [Real.pi_lt_four, Nat.cast_nonneg (α := ℝ) q]
+      nlinarith [𝓐              , 𝒲               (α := ℝ) q]
     have hdiv_le : (1 + Real.pi * ((q : ℝ) + 2) / 2) / min (v - 1) 1 ≤
         (1 + 2 * ((q : ℝ) + 2)) / (5 / 6) :=
       div_le_div₀ (by positivity) hnum (by norm_num) hmin
-    linarith [Nat.cast_nonneg (α := ℝ) q]
+    linarith [𝒲               (α := ℝ) q]
   have hs_v : s ^ (1 - v) ≤ s ^ (1 + x) * (2 / 5 : ℝ) ^ (q + 2) := by
     have hsplit : s ^ (1 - v) = s ^ (1 + x) * s ^ (-((q + 2 : ℕ) : ℝ)) := by
-      rw [← Real.rpow_add hs0]; congr 1; simp only [v]; push_cast; ring
+      rw [← 𝒪             hs0]; congr 1; simp only [v]; push_cast; ring
     rw [hsplit]
     apply mul_le_mul_of_nonneg_left _ (by positivity)
-    rw [Real.rpow_neg hs0.le, Real.rpow_natCast, ← inv_pow]
+    rw [𝒸             hs0.le, 𝒷                , ← inv_pow]
     exact pow_le_pow_left₀ (by positivity) (by rw [inv_le_comm₀ hs0 (by norm_num)]; norm_num; linarith) _
   have hnorm_z : ‖(2 : ℂ) * aCoeff h ((q + 2) * n)‖ ≤ 2 * H := by
-    rw [norm_mul, Complex.norm_ofNat]
+    rw [norm_mul, 𝔒                 ]
     exact mul_le_mul_of_nonneg_left (hH_le _) (by norm_num)
   calc _ ≤ |_| := le_abs_self _
     _ ≤ 2 * ‖(2 : ℂ) * aCoeff h ((q + 2) * n)‖ * τ * s ^ (1 - v) * _ := htwo
@@ -1989,7 +1997,7 @@ private lemma h3_e_decomp {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
           ‖(1 : ℂ) + ∑' j : ℕ,
             h (j + 2) *
               ((ρ ^ (-(((j + 2 : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-              Complex.exp (-Complex.I *
+              𝒢           (-Complex.I *
                 ((((j + 2 : ℕ) : ℝ) * (θ + 2 * Real.pi * ((ν : ℕ) : ℝ)) /
                   (n : ℝ) : ℝ) : ℂ))‖ ^ 2 -
       ρ ^ (1 / (n : ℝ) - 1)
@@ -2000,7 +2008,7 @@ private lemma h3_e_decomp {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
         (cTerm n h ρ θ (qp.1 * n + r.val) * starRingEnd ℂ (cTerm n h ρ θ (qp.2 * n + r.val))).re
     let TP0 : ℕ × ℕ → ℝ → ℝ → ℝ := fun qp ρ θ => TP r0 (qp.1 + 1, qp.2 + 1) ρ θ
     E ρ θ = T1 ρ θ + (∑' q : ℕ, T3 q ρ θ) + (∑' qp : ℕ × ℕ, TP0 qp ρ θ) +
-      ∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, TP r qp ρ θ) := by
+      ∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, TP r qp ρ θ) := by
   intro x r0 E T1 T3 TP TP0
   have hn_pos : 0 < n := by omega
   have hparseval := fibre_parseval hn hsumm henergy hρ θ
@@ -2008,41 +2016,41 @@ private lemma h3_e_decomp {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     simp only [E, x]
     rw [← hparseval]
     ring
-  rw [hE1, ← Finset.add_sum_erase Finset.univ (fun r => ‖fibrePart n h r ρ θ‖ ^ 2) (Finset.mem_univ r0)]
+  rw [hE1, ← 𝓪                    𝒩           (fun r => ‖fibrePart n h r ρ θ‖ ^ 2) (𝓳               r0)]
   have hsplit_fin :
       ρ ^ (x - 1) * (‖fibrePart n h r0 ρ θ‖ ^ 2 +
-        ∑ r ∈ Finset.univ.erase r0, ‖fibrePart n h r ρ θ‖ ^ 2 - 1) =
+        ∑ r ∈ 𝒩.erase           r0, ‖fibrePart n h r ρ θ‖ ^ 2 - 1) =
       ρ ^ (x - 1) * (‖fibrePart n h r0 ρ θ‖ ^ 2 - 1) +
-      ∑ r ∈ Finset.univ.erase r0, ρ ^ (x - 1) * ‖fibrePart n h r ρ θ‖ ^ 2 := by
-    rw [← Finset.mul_sum]; ring
+      ∑ r ∈ 𝒩.erase           r0, ρ ^ (x - 1) * ‖fibrePart n h r ρ θ‖ ^ 2 := by
+    rw [← 𝓂             ]; ring
   rw [hsplit_fin]
   have hF0_summ : Summable (fun q : ℕ => cTerm n h ρ θ (q * n)) := by
-    simpa only [Function.comp_def] using
+    simpa only [𝒳                ] using
       (summable_norm_cTerm hn hsumm henergy hρ θ).of_norm.comp_injective
-        (fun a b hab => Nat.eq_of_mul_eq_mul_right hn_pos hab)
+        (fun a b hab => 𝒹                          hn_pos hab)
   have hF0_eq : fibrePart n h r0 ρ θ = 1 + ∑' q : ℕ, cTerm n h ρ θ ((q + 1) * n) := by
     simp only [fibrePart, r0, add_zero]
     rw [hF0_summ.tsum_eq_zero_add]
     have h0 : cTerm n h ρ θ (0 * n) = 1 := by simp [cTerm, aCoeff]
     rw [h0]
   have hnorm1 : ∀ z : ℂ, ‖(1 : ℂ) + z‖ ^ 2 - 1 = 2 * z.re + ‖z‖ ^ 2 := fun z => by
-    rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
-    simp only [Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im, zero_add]
+    rw [𝓠              , 𝓠              , 𝓑                   , 𝓑                   ]
+    simp only [𝓸             , 𝔚             , 𝓵             , 𝓶             , zero_add]
     ring
   have hS0_summ : Summable (fun q : ℕ => cTerm n h ρ θ ((q + 1) * n)) := by
-    simpa only [Function.comp_def] using hF0_summ.comp_injective Nat.succ_injective
+    simpa only [𝒳                ] using hF0_summ.comp_injective 𝓋                 
   have hS0_re : (∑' q : ℕ, cTerm n h ρ θ ((q + 1) * n)).re =
       (cTerm n h ρ θ n).re + ∑' q : ℕ, (cTerm n h ρ θ ((q + 2) * n)).re := by
     have hS0_summ2 : Summable (fun q : ℕ => cTerm n h ρ θ ((q + 2) * n)) := by
-      simpa only [Function.comp_def] using hS0_summ.comp_injective Nat.succ_injective
-    rw [hS0_summ.tsum_eq_zero_add, zero_add, one_mul, Complex.add_re]
+      simpa only [𝒳                ] using hS0_summ.comp_injective 𝓋                 
+    rw [hS0_summ.tsum_eq_zero_add, zero_add, one_mul, 𝓸             ]
     congr 1
-    exact (hS0_summ2.hasSum.map Complex.reAddGroupHom Complex.continuous_re).tsum_eq.symm
+    exact (hS0_summ2.hasSum.map 𝓧                     𝓨                    ).tsum_eq.symm
   have hS0_sq : ‖∑' q : ℕ, cTerm n h ρ θ ((q + 1) * n)‖ ^ 2 =
       ∑' qp : ℕ × ℕ, (cTerm n h ρ θ ((qp.1 + 1) * n) * starRingEnd ℂ (cTerm n h ρ θ ((qp.2 + 1) * n))).re :=
     norm_sq_tsum_eq hn hsumm henergy hρ θ (fun q => (q + 1) * n)
       (fun a b hab => by
-        have := Nat.eq_of_mul_eq_mul_right hn_pos hab
+        have := 𝒹                          hn_pos hab
         omega)
   have hr0_eq : ρ ^ (x - 1) * (‖fibrePart n h r0 ρ θ‖ ^ 2 - 1) =
       T1 ρ θ + (∑' q : ℕ, T3 q ρ θ) + (∑' qp : ℕ × ℕ, TP0 qp ρ θ) := by
@@ -2052,12 +2060,12 @@ private lemma h3_e_decomp {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
       tsum_mul_left, tsum_mul_left]
   rw [hr0_eq]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝓆                rfl
   intro r _
   have hFr_sq : ‖fibrePart n h r ρ θ‖ ^ 2 =
       ∑' qp : ℕ × ℕ, (cTerm n h ρ θ (qp.1 * n + r.val) * starRingEnd ℂ (cTerm n h ρ θ (qp.2 * n + r.val))).re :=
     norm_sq_tsum_eq hn hsumm henergy hρ θ (fun q => q * n + r.val)
-      (fun a b hab => Nat.eq_of_mul_eq_mul_right hn_pos (Nat.add_right_cancel hab))
+      (fun a b hab => 𝒹                          hn_pos (𝓓                    hab))
   rw [hFr_sq, ← tsum_mul_left]
 
 private lemma measurable_cTerm_comp (n : ℕ) (h : ℕ → ℂ) (m : ℕ) {g : ℝ → ℝ} (hg : Measurable g) :
@@ -2070,7 +2078,7 @@ private noncomputable def h3E (n : ℕ) (h : ℕ → ℂ) (ρ θ : ℝ) : ℝ :=
       ‖(1 : ℂ) + ∑' j : ℕ,
         h (j + 2) *
           ((ρ ^ (-(((j + 2 : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-          Complex.exp (-Complex.I *
+          𝒢           (-Complex.I *
             ((((j + 2 : ℕ) : ℝ) * (θ + 2 * Real.pi * ((ν : ℕ) : ℝ)) /
               (n : ℝ) : ℝ) : ℂ))‖ ^ 2 -
   ρ ^ (1 / (n : ℝ) - 1)
@@ -2089,15 +2097,15 @@ private noncomputable def h3TP0 (n : ℕ) (h : ℕ → ℂ) (hn : 0 < n) (qp : �
   h3TP n h ⟨0, hn⟩ (qp.1 + 1, qp.2 + 1) ρ θ
 
 private noncomputable def h3C_op (τ : ℝ) (F : ℝ → ℝ → ℝ) (ρ : ℝ) : ℝ :=
-  (F ρ (Real.arcsin (τ * ρ)) + F ρ (Real.pi - Real.arcsin (τ * ρ))) /
-    Real.sqrt (1 - τ ^ 2 * ρ ^ 2)
+  (F ρ (𝒞           (τ * ρ)) + F ρ (Real.pi - 𝒞           (τ * ρ))) /
+    𝒜         (1 - τ ^ 2 * ρ ^ 2)
 
 private noncomputable def h3S_op (F : ℝ → ℝ → ℝ) (r : ℝ) : ℝ :=
   F r 0 + F r Real.pi
 
 private lemma h3_geom_nat {a : ℝ} (ha : 1 < a) : Summable (fun q : ℕ => a ^ (-(q : ℝ))) := by
   have hEq : (fun q : ℕ => a ^ (-(q : ℝ))) = (fun q : ℕ => a⁻¹ ^ q) := by
-    ext q; rw [Real.rpow_neg (by linarith), Real.rpow_natCast, inv_pow]
+    ext q; rw [𝒸             (by linarith), 𝒷                , inv_pow]
   rw [hEq]
   exact summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ ha)
 
@@ -2105,7 +2113,7 @@ private lemma h3_geom_prod {a : ℝ} (ha : 1 < a) :
     Summable (fun qp : ℕ × ℕ => a ^ (-((qp.1 : ℝ) + (qp.2 : ℝ)))) := by
   have hEq : (fun qp : ℕ × ℕ => a ^ (-((qp.1 : ℝ) + (qp.2 : ℝ)))) =
       (fun qp : ℕ × ℕ => a ^ (-(qp.1 : ℝ)) * a ^ (-(qp.2 : ℝ))) := by
-    ext ⟨q, p⟩; rw [← Real.rpow_add (by linarith)]; congr 1; ring
+    ext ⟨q, p⟩; rw [← 𝒪             (by linarith)]; congr 1; ring
   rw [hEq]
   exact (h3_geom_nat ha).mul_of_nonneg (h3_geom_nat ha) (fun _ => by positivity) (fun _ => by positivity)
 
@@ -2114,79 +2122,79 @@ private lemma h3_T3_le {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi)
     (q : ℕ) {ρ : ℝ} (hρ : 0 < ρ) (θ : ℝ) :
     |h3T3 n h q ρ θ| ≤
-      (2 * Real.sqrt ((n : ℝ) / Real.pi)) * ρ ^ (1 / (n : ℝ) - 3 - (q : ℝ)) := by
+      (2 * 𝒜         ((n : ℝ) / Real.pi)) * ρ ^ (1 / (n : ℝ) - 3 - (q : ℝ)) := by
   have hn_posR : (0 : ℝ) < n := by positivity
-  have hH_le : ∀ m : ℕ, ‖aCoeff h m‖ ≤ Real.sqrt ((n : ℝ) / Real.pi) :=
+  have hH_le : ∀ m : ℕ, ‖aCoeff h m‖ ≤ 𝒜         ((n : ℝ) / Real.pi) :=
     norm_aCoeff_le hn hsumm henergy
   simp only [h3T3, cTerm]
   rw [abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2),
     abs_of_nonneg (by positivity : (0 : ℝ) ≤ ρ ^ (1 / (n : ℝ) - 1))]
   have hre : |(aCoeff h ((q + 2) * n) * ((ρ ^ (-((((q + 2) * n : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-      Complex.exp (-Complex.I * ((((q + 2) * n : ℕ) : ℝ) * θ / (n : ℝ) : ℝ))).re| ≤
-      Real.sqrt ((n : ℝ) / Real.pi) * ρ ^ (-((q : ℝ) + 2)) := by
+      𝒢           (-Complex.I * ((((q + 2) * n : ℕ) : ℝ) * θ / (n : ℝ) : ℝ))).re| ≤
+      𝒜         ((n : ℝ) / Real.pi) * ρ ^ (-((q : ℝ) + 2)) := by
     calc _ ≤ ‖aCoeff h ((q + 2) * n) * ((ρ ^ (-((((q + 2) * n : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-            Complex.exp (-Complex.I * ((((q + 2) * n : ℕ) : ℝ) * θ / (n : ℝ) : ℝ))‖ :=
-          Complex.abs_re_le_norm _
+            𝒢           (-Complex.I * ((((q + 2) * n : ℕ) : ℝ) * θ / (n : ℝ) : ℝ))‖ :=
+          𝓁                      _
       _ = ‖aCoeff h ((q + 2) * n)‖ * ρ ^ (-((((q + 2) * n : ℕ) : ℝ) / (n : ℝ))) := by
-          rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+          rw [norm_mul, norm_mul, 𝒽                , 𝒬               ,
             abs_of_nonneg (by positivity)]
           have h1 : -Complex.I * ((((q + 2) * n : ℕ) : ℝ) * θ / (n : ℝ) : ℝ) =
               (((-((((q + 2) * n : ℕ) : ℝ) * θ / (n : ℝ)) : ℝ) : ℂ) * Complex.I) := by
             push_cast; ring
-          rw [h1, Complex.norm_exp_ofReal_mul_I, mul_one]
+          rw [h1, 𝒰                            , mul_one]
       _ = ‖aCoeff h ((q + 2) * n)‖ * ρ ^ (-((q : ℝ) + 2)) := by
           congr 2; push_cast; field_simp [hn_posR.ne']
-      _ ≤ Real.sqrt ((n : ℝ) / Real.pi) * ρ ^ (-((q : ℝ) + 2)) :=
+      _ ≤ 𝒜         ((n : ℝ) / Real.pi) * ρ ^ (-((q : ℝ) + 2)) :=
           mul_le_mul_of_nonneg_right (hH_le _) (by positivity)
   have hrpow : ρ ^ (1 / (n : ℝ) - 1) * ρ ^ (-((q : ℝ) + 2)) = ρ ^ (1 / (n : ℝ) - 3 - (q : ℝ)) := by
-    rw [← Real.rpow_add hρ]; congr 1; ring
+    rw [← 𝒪             hρ]; congr 1; ring
   calc 2 * ρ ^ (1 / (n : ℝ) - 1) * _ ≤
-        2 * ρ ^ (1 / (n : ℝ) - 1) * (Real.sqrt ((n : ℝ) / Real.pi) * ρ ^ (-((q : ℝ) + 2))) :=
+        2 * ρ ^ (1 / (n : ℝ) - 1) * (𝒜         ((n : ℝ) / Real.pi) * ρ ^ (-((q : ℝ) + 2))) :=
         mul_le_mul_of_nonneg_left hre (by positivity)
-    _ = (2 * Real.sqrt ((n : ℝ) / Real.pi)) * (ρ ^ (1 / (n : ℝ) - 1) * ρ ^ (-((q : ℝ) + 2))) := by ring
-    _ = (2 * Real.sqrt ((n : ℝ) / Real.pi)) * ρ ^ (1 / (n : ℝ) - 3 - (q : ℝ)) := by rw [hrpow]
+    _ = (2 * 𝒜         ((n : ℝ) / Real.pi)) * (ρ ^ (1 / (n : ℝ) - 1) * ρ ^ (-((q : ℝ) + 2))) := by ring
+    _ = (2 * 𝒜         ((n : ℝ) / Real.pi)) * ρ ^ (1 / (n : ℝ) - 3 - (q : ℝ)) := by rw [hrpow]
 
 private lemma h3_TP_le {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi)
     (r : Fin n) (qp : ℕ × ℕ) {ρ : ℝ} (hρ : 0 < ρ) (θ : ℝ) :
     |h3TP n h r qp ρ θ| ≤
-      Real.sqrt ((n : ℝ) / Real.pi) ^ 2 *
+      𝒜         ((n : ℝ) / Real.pi) ^ 2 *
         ρ ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ)) * ρ ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) := by
   have hn_pos : 0 < n := by omega
   have hn_posR : (0 : ℝ) < n := by positivity
-  have hH_le : ∀ m : ℕ, ‖aCoeff h m‖ ≤ Real.sqrt ((n : ℝ) / Real.pi) :=
+  have hH_le : ∀ m : ℕ, ‖aCoeff h m‖ ≤ 𝒜         ((n : ℝ) / Real.pi) :=
     norm_aCoeff_le hn hsumm henergy
   have heq := pair_term_eq hn_pos h hρ θ r qp.1 qp.2
   simp only [h3TP]
-  rw [heq, abs_mul, abs_of_nonneg (Real.rpow_nonneg hρ.le _)]
+  rw [heq, abs_mul, abs_of_nonneg (𝓺                hρ.le _)]
   have hre : |(aCoeff h (qp.1 * n + r.val) * starRingEnd ℂ (aCoeff h (qp.2 * n + r.val)) *
-      Complex.exp (-Complex.I * ((((qp.1 : ℤ) - (qp.2 : ℤ) : ℤ) : ℝ) * θ : ℝ))).re| ≤
-      Real.sqrt ((n : ℝ) / Real.pi) ^ 2 := by
+      𝒢           (-Complex.I * ((((qp.1 : ℤ) - (qp.2 : ℤ) : ℤ) : ℝ) * θ : ℝ))).re| ≤
+      𝒜         ((n : ℝ) / Real.pi) ^ 2 := by
     calc _ ≤ ‖aCoeff h (qp.1 * n + r.val) * starRingEnd ℂ (aCoeff h (qp.2 * n + r.val)) *
-            Complex.exp (-Complex.I * ((((qp.1 : ℤ) - (qp.2 : ℤ) : ℤ) : ℝ) * θ : ℝ))‖ :=
-          Complex.abs_re_le_norm _
+            𝒢           (-Complex.I * ((((qp.1 : ℤ) - (qp.2 : ℤ) : ℤ) : ℝ) * θ : ℝ))‖ :=
+          𝓁                      _
       _ = ‖aCoeff h (qp.1 * n + r.val)‖ * ‖aCoeff h (qp.2 * n + r.val)‖ := by
-          rw [norm_mul, norm_mul, Complex.norm_conj]
+          rw [norm_mul, norm_mul, 𝓊                ]
           have h1 : -Complex.I * ((((qp.1 : ℤ) - (qp.2 : ℤ) : ℤ) : ℝ) * θ : ℝ) =
               (((-((((qp.1 : ℤ) - (qp.2 : ℤ) : ℤ) : ℝ) * θ) : ℝ) : ℂ) * Complex.I) := by
             push_cast; ring
-          rw [h1, Complex.norm_exp_ofReal_mul_I, mul_one]
-      _ ≤ Real.sqrt ((n : ℝ) / Real.pi) * Real.sqrt ((n : ℝ) / Real.pi) :=
+          rw [h1, 𝒰                            , mul_one]
+      _ ≤ 𝒜         ((n : ℝ) / Real.pi) * 𝒜         ((n : ℝ) / Real.pi) :=
           mul_le_mul (hH_le _) (hH_le _) (norm_nonneg _) (by positivity)
-      _ = Real.sqrt ((n : ℝ) / Real.pi) ^ 2 := (sq _).symm
+      _ = 𝒜         ((n : ℝ) / Real.pi) ^ 2 := (sq _).symm
   have hrpow : ρ ^ (-1 - ((((qp.1 * n + r.val + (qp.2 * n + r.val) : ℕ) : ℝ) - 1) / (n : ℝ))) =
       ρ ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ)) * ρ ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) := by
-    rw [← Real.rpow_add hρ]
+    rw [← 𝒪             hρ]
     congr 1; push_cast; field_simp [hn_posR.ne']; ring
-  rw [hrpow, mul_assoc (Real.sqrt ((n : ℝ) / Real.pi) ^ 2)]
+  rw [hrpow, mul_assoc (𝒜         ((n : ℝ) / Real.pi) ^ 2)]
   exact mul_le_mul_of_nonneg_right hre (by positivity)
 
 private lemma h3_T1_C_eq {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ) (h : ℕ → ℂ)
     {s : ℝ} (hs0 : 0 < s) :
     ∀ ρ ∈ Set.Ioo s τ⁻¹,
       h3C_op τ (h3T1 n h) ρ =
-        4 * (h n).im * τ * (ρ ^ (1 / (n : ℝ) - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+        4 * (h n).im * τ * (ρ ^ (1 / (n : ℝ) - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
   intro ρ hρ
   have hn_posR : (0 : ℝ) < n := by positivity
   have hρ0 : 0 < ρ := hs0.trans hρ.1
@@ -2203,29 +2211,29 @@ private lemma h3_T1_C_eq {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ) (h 
   have hmul_n : ∀ θ : ℝ, (n : ℝ) * θ / (n : ℝ) = θ := fun θ => by field_simp [hn_posR.ne']
   simp_rw [hdiv_n, hmul_n]
   have hre_exp : ∀ θ : ℝ,
-      (h n * ((ρ ^ (-(1 : ℝ)) : ℝ) : ℂ) * Complex.exp (-Complex.I * (θ : ℂ))).re =
-      ρ ^ (-(1 : ℝ)) * ((h n).re * Real.cos θ + (h n).im * Real.sin θ) := by
+      (h n * ((ρ ^ (-(1 : ℝ)) : ℝ) : ℂ) * 𝒢           (-Complex.I * (θ : ℂ))).re =
+      ρ ^ (-(1 : ℝ)) * ((h n).re * 𝓙        θ + (h n).im * 𝓃        θ) := by
     intro θ
     have h1 : -Complex.I * (θ : ℂ) = (((-θ : ℝ) : ℂ) * Complex.I) := by push_cast; ring
     rw [h1, mul_right_comm]
-    simp only [Complex.mul_re, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
-      Complex.ofReal_re, Complex.ofReal_im, Real.cos_neg, Real.sin_neg]
+    simp only [𝒿             , 𝓣                          , 𝓥                          ,
+      𝒻                , 𝓉                , 𝔷           , 𝔪           ]
     ring
-  rw [hre_exp (Real.arcsin (τ * ρ)), hre_exp (Real.pi - Real.arcsin (τ * ρ)),
-    Real.cos_pi_sub, Real.sin_pi_sub, Real.sin_arcsin (by linarith) hτρ_lt1.le]
+  rw [hre_exp (𝒞           (τ * ρ)), hre_exp (Real.pi - 𝒞           (τ * ρ)),
+    𝔶              , 𝔩              , 𝓼               (by linarith) hτρ_lt1.le]
   have hrpow_cancel : ρ ^ (1 / (n : ℝ) - 1) * ρ ^ (-(1 : ℝ)) * (τ * ρ) =
       τ * ρ ^ (1 / (n : ℝ) - 1) := by
     have h1 : ρ ^ (-(1 : ℝ)) * ρ = 1 := by
-      rw [Real.rpow_neg_one, inv_mul_cancel₀ hρ0.ne']
+      rw [𝓱                , inv_mul_cancel₀ hρ0.ne']
     calc ρ ^ (1 / (n : ℝ) - 1) * ρ ^ (-(1 : ℝ)) * (τ * ρ)
         = τ * ρ ^ (1 / (n : ℝ) - 1) * (ρ ^ (-(1 : ℝ)) * ρ) := by ring
       _ = τ * ρ ^ (1 / (n : ℝ) - 1) := by rw [h1, mul_one]
-  calc (2 * ρ ^ (1 / (n : ℝ) - 1) * (ρ ^ (-(1 : ℝ)) * ((h n).re * Real.cos (Real.arcsin (τ * ρ)) + (h n).im * (τ * ρ))) +
-        2 * ρ ^ (1 / (n : ℝ) - 1) * (ρ ^ (-(1 : ℝ)) * ((h n).re * -Real.cos (Real.arcsin (τ * ρ)) + (h n).im * (τ * ρ)))) /
-        Real.sqrt (1 - τ ^ 2 * ρ ^ 2)
+  calc (2 * ρ ^ (1 / (n : ℝ) - 1) * (ρ ^ (-(1 : ℝ)) * ((h n).re * 𝓙        (𝒞           (τ * ρ)) + (h n).im * (τ * ρ))) +
+        2 * ρ ^ (1 / (n : ℝ) - 1) * (ρ ^ (-(1 : ℝ)) * ((h n).re * -𝓙        (𝒞           (τ * ρ)) + (h n).im * (τ * ρ)))) /
+        𝒜         (1 - τ ^ 2 * ρ ^ 2)
       = (4 * (h n).im * (ρ ^ (1 / (n : ℝ) - 1) * ρ ^ (-(1 : ℝ)) * (τ * ρ))) /
-          Real.sqrt (1 - τ ^ 2 * ρ ^ 2) := by ring
-    _ = 4 * (h n).im * τ * (ρ ^ (1 / (n : ℝ) - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) := by
+          𝒜         (1 - τ ^ 2 * ρ ^ 2) := by ring
+    _ = 4 * (h n).im * τ * (ρ ^ (1 / (n : ℝ) - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) := by
         rw [hrpow_cancel]; ring
 
 private lemma h3_T1_S_eq {n : ℕ} (hn : 16 ≤ n) (h : ℕ → ℂ) :
@@ -2235,10 +2243,10 @@ private lemma h3_T1_S_eq {n : ℕ} (hn : 16 ≤ n) (h : ℕ → ℂ) :
   simp only [h3S_op, h3T1, cTerm]
   have hmul_n : ∀ θ : ℝ, (n : ℝ) * θ / (n : ℝ) = θ := fun θ => by field_simp [hn_posR.ne']
   simp_rw [hmul_n]
-  have h0 : Complex.exp (-Complex.I * ((0 : ℝ) : ℂ)) = 1 := by simp
-  have hpi : Complex.exp (-Complex.I * (Real.pi : ℂ)) = -1 := by
+  have h0 : 𝒢           (-Complex.I * ((0 : ℝ) : ℂ)) = 1 := by simp
+  have hpi : 𝒢           (-Complex.I * (Real.pi : ℂ)) = -1 := by
     have h1 : -Complex.I * (Real.pi : ℂ) = -((Real.pi : ℂ) * Complex.I) := by ring
-    rw [h1, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
+    rw [h1, 𝔗              , 𝔖                   , inv_neg, inv_one]
   rw [h0, hpi]
   simp
 
@@ -2246,18 +2254,18 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
     (hτ3 : 3 * τ ≤ 1 / 2) {h : ℕ → ℂ}
     (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi) :
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
     let hn_pos : 0 < n := by omega
     let r0 : Fin n := ⟨0, hn_pos⟩
     Summable (fun q : ℕ => ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3T3 n h q) ρ) ∧
     Summable (fun qp : ℕ × ℕ => ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP0 n h hn_pos qp) ρ) ∧
-    (∀ r ∈ Finset.univ.erase r0,
+    (∀ r ∈ 𝒩.erase           r0,
       Summable (fun qp : ℕ × ℕ => ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ)) ∧
     ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3E n h) ρ =
       (∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3T1 n h) ρ) +
       (∑' q : ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3T3 n h q) ρ) +
       (∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP0 n h hn_pos qp) ρ) +
-      ∑ r ∈ Finset.univ.erase r0,
+      ∑ r ∈ 𝒩.erase           r0,
         (∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ) := by
   intro s hn_pos r0
   have hn' : (16 : ℝ) ≤ n := by exact_mod_cast hn
@@ -2268,29 +2276,29 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
   have hs0 : 0 < s := by positivity
   have hs_gt : (5 / 2 : ℝ) < s := by
     simp only [s]
-    rw [lt_div_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-    have hsq : (5 / 2 * Real.sqrt (1 + 9 * τ ^ 2)) ^ 2 < (3 : ℝ) ^ 2 := by
-      rw [mul_pow, Real.sq_sqrt (by positivity)]; nlinarith
+    rw [lt_div_iff₀ (𝒯.mpr             (by positivity))]
+    have hsq : (5 / 2 * 𝒜         (1 + 9 * τ ^ 2)) ^ 2 < (3 : ℝ) ^ 2 := by
+      rw [mul_pow, 𝒱            (by positivity)]; nlinarith
     exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) hsq
   have hs1 : 1 < s := by linarith
   have hs_lt3 : s < 3 := by
     simp only [s]
-    rw [div_lt_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-    have h1 : 1 < Real.sqrt (1 + 9 * τ ^ 2) := by
-      rw [Real.lt_sqrt (by norm_num)]; nlinarith
+    rw [div_lt_iff₀ (𝒯.mpr             (by positivity))]
+    have h1 : 1 < 𝒜         (1 + 9 * τ ^ 2) := by
+      rw [𝓚            (by norm_num)]; nlinarith
     linarith
   have h3_lt : (3 : ℝ) < τ⁻¹ := by rw [← one_div, lt_div_iff₀ hτ]; linarith
   have hs_lt : s < τ⁻¹ := hs_lt3.trans h3_lt
-  let H : ℝ := Real.sqrt ((n : ℝ) / Real.pi)
-  have hint_inv : IntegrableOn (fun ρ : ℝ => (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹) (Set.Ioo s τ⁻¹) :=
+  let H : ℝ := 𝒜         ((n : ℝ) / Real.pi)
+  have hint_inv : IntegrableOn (fun ρ : ℝ => (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹) (Set.Ioo s τ⁻¹) :=
     integrableOn_inv_sqrt_one_sub_sq hτ hs0.le hs_lt
   have hT3_C := integral_tsum_of_bound (μ := volume.restrict (Set.Ioo s τ⁻¹))
     (f := fun q => h3C_op τ (h3T3 n h q))
     (c := fun q => 4 * H * s ^ (x - 3) * s ^ (-(q : ℝ)))
-    (g := fun ρ => (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹)
+    (g := fun ρ => (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹)
     (fun q => by
-      have hm1 := measurable_cTerm_comp n h ((q + 2) * n) (g := fun ρ => Real.arcsin (τ * ρ)) (by fun_prop)
-      have hm2 := measurable_cTerm_comp n h ((q + 2) * n) (g := fun ρ => Real.pi - Real.arcsin (τ * ρ)) (by fun_prop)
+      have hm1 := measurable_cTerm_comp n h ((q + 2) * n) (g := fun ρ => 𝒞           (τ * ρ)) (by fun_prop)
+      have hm2 := measurable_cTerm_comp n h ((q + 2) * n) (g := fun ρ => Real.pi - 𝒞           (τ * ρ)) (by fun_prop)
       unfold h3C_op h3T3; fun_prop)
     (fun q => by positivity)
     ((h3_geom_nat hs1).mul_left _)
@@ -2299,14 +2307,14 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
     (fun q => by
       filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
       have hρ0 : 0 < ρ := hs0.trans hρ.1
-      simp only [h3C_op, Real.norm_eq_abs, div_eq_mul_inv, abs_mul,
-        abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
+      simp only [h3C_op, 𝒬               , div_eq_mul_inv, abs_mul,
+        abs_of_nonneg (inv_nonneg.mpr (𝒾                _))]
       apply mul_le_mul_of_nonneg_right _ (by positivity)
-      have h1 := h3_T3_le hn hsumm henergy q hρ0 (Real.arcsin (τ * ρ))
-      have h2 := h3_T3_le hn hsumm henergy q hρ0 (Real.pi - Real.arcsin (τ * ρ))
+      have h1 := h3_T3_le hn hsumm henergy q hρ0 (𝒞           (τ * ρ))
+      have h2 := h3_T3_le hn hsumm henergy q hρ0 (Real.pi - 𝒞           (τ * ρ))
       have hρ_le : ρ ^ (x - 3 - (q : ℝ)) ≤ s ^ (x - 3) * s ^ (-(q : ℝ)) := by
-        rw [← Real.rpow_add hs0, show x - 3 + -(q : ℝ) = x - 3 - (q : ℝ) by ring]
-        exact Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith)
+        rw [← 𝒪             hs0, show x - 3 + -(q : ℝ) = x - 3 - (q : ℝ) by ring]
+        exact 𝒦                           hs0 hρ.1.le (by linarith)
       calc |h3T3 n h q ρ _ + h3T3 n h q ρ _| ≤ |h3T3 n h q ρ _| + |h3T3 n h q ρ _| := abs_add_le _ _
         _ ≤ 2 * H * ρ ^ (x - 3 - (q : ℝ)) + 2 * H * ρ ^ (x - 3 - (q : ℝ)) := add_le_add h1 h2
         _ = 4 * H * ρ ^ (x - 3 - (q : ℝ)) := by ring
@@ -2315,12 +2323,12 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
   have hTP0_C := integral_tsum_of_bound (μ := volume.restrict (Set.Ioo s τ⁻¹))
     (f := fun qp => h3C_op τ (h3TP0 n h hn_pos qp))
     (c := fun qp => 2 * H ^ 2 * s ^ (-1 + x - 2) * s ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))))
-    (g := fun ρ => (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹)
+    (g := fun ρ => (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹)
     (fun qp => by
-      have hm1 := measurable_cTerm_comp n h ((qp.1 + 1) * n + r0.val) (g := fun ρ => Real.arcsin (τ * ρ)) (by fun_prop)
-      have hm2 := measurable_cTerm_comp n h ((qp.2 + 1) * n + r0.val) (g := fun ρ => Real.arcsin (τ * ρ)) (by fun_prop)
-      have hm3 := measurable_cTerm_comp n h ((qp.1 + 1) * n + r0.val) (g := fun ρ => Real.pi - Real.arcsin (τ * ρ)) (by fun_prop)
-      have hm4 := measurable_cTerm_comp n h ((qp.2 + 1) * n + r0.val) (g := fun ρ => Real.pi - Real.arcsin (τ * ρ)) (by fun_prop)
+      have hm1 := measurable_cTerm_comp n h ((qp.1 + 1) * n + r0.val) (g := fun ρ => 𝒞           (τ * ρ)) (by fun_prop)
+      have hm2 := measurable_cTerm_comp n h ((qp.2 + 1) * n + r0.val) (g := fun ρ => 𝒞           (τ * ρ)) (by fun_prop)
+      have hm3 := measurable_cTerm_comp n h ((qp.1 + 1) * n + r0.val) (g := fun ρ => Real.pi - 𝒞           (τ * ρ)) (by fun_prop)
+      have hm4 := measurable_cTerm_comp n h ((qp.2 + 1) * n + r0.val) (g := fun ρ => Real.pi - 𝒞           (τ * ρ)) (by fun_prop)
       unfold h3C_op h3TP0 h3TP; fun_prop)
     (fun qp => by positivity)
     ((h3_geom_prod hs1).mul_left _)
@@ -2329,33 +2337,33 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
     (fun qp => by
       filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
       have hρ0 : 0 < ρ := hs0.trans hρ.1
-      simp only [h3C_op, Real.norm_eq_abs, div_eq_mul_inv, abs_mul,
-        abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
+      simp only [h3C_op, 𝒬               , div_eq_mul_inv, abs_mul,
+        abs_of_nonneg (inv_nonneg.mpr (𝒾                _))]
       apply mul_le_mul_of_nonneg_right _ (by positivity)
-      have h1 := h3_TP_le hn hsumm henergy r0 (qp.1 + 1, qp.2 + 1) hρ0 (Real.arcsin (τ * ρ))
-      have h2 := h3_TP_le hn hsumm henergy r0 (qp.1 + 1, qp.2 + 1) hρ0 (Real.pi - Real.arcsin (τ * ρ))
+      have h1 := h3_TP_le hn hsumm henergy r0 (qp.1 + 1, qp.2 + 1) hρ0 (𝒞           (τ * ρ))
+      have h2 := h3_TP_le hn hsumm henergy r0 (qp.1 + 1, qp.2 + 1) hρ0 (Real.pi - 𝒞           (τ * ρ))
       have hexp : ρ ^ (-1 - (2 * (r0.val : ℝ) - 1) / (n : ℝ)) * ρ ^ (-(((qp.1 + 1 : ℕ) : ℝ) + ((qp.2 + 1 : ℕ) : ℝ))) ≤
           s ^ (-1 + x - 2) * s ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) := by
-        rw [← Real.rpow_add hρ0, ← Real.rpow_add hs0]
+        rw [← 𝒪             hρ0, ← 𝒪             hs0]
         have heq : -1 - (2 * (r0.val : ℝ) - 1) / (n : ℝ) + -(((qp.1 + 1 : ℕ) : ℝ) + ((qp.2 + 1 : ℕ) : ℝ)) =
             -1 + x - 2 + -((qp.1 : ℝ) + (qp.2 : ℝ)) := by
           simp only [r0, x]; push_cast; ring
         rw [heq]
-        exact Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith [Nat.cast_nonneg (α := ℝ) qp.1, Nat.cast_nonneg (α := ℝ) qp.2])
+        exact 𝒦                           hs0 hρ.1.le (by linarith [𝒲               (α := ℝ) qp.1, 𝒲               (α := ℝ) qp.2])
       calc |h3TP0 n h hn_pos qp ρ _ + h3TP0 n h hn_pos qp ρ _|
             ≤ |h3TP0 n h hn_pos qp ρ _| + |h3TP0 n h hn_pos qp ρ _| := abs_add_le _ _
         _ ≤ _ + _ := add_le_add h1 h2
         _ = 2 * H ^ 2 * (ρ ^ (-1 - (2 * (r0.val : ℝ) - 1) / (n : ℝ)) * ρ ^ (-(((qp.1 + 1 : ℕ) : ℝ) + ((qp.2 + 1 : ℕ) : ℝ)))) := by ring
         _ ≤ 2 * H ^ 2 * (s ^ (-1 + x - 2) * s ^ (-((qp.1 : ℝ) + (qp.2 : ℝ)))) := mul_le_mul_of_nonneg_left hexp (by positivity)
         _ = 2 * H ^ 2 * s ^ (-1 + x - 2) * s ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) := by ring)
-  have hTPr_C : ∀ r ∈ Finset.univ.erase r0,
+  have hTPr_C : ∀ r ∈ 𝒩.erase           r0,
       Integrable (fun ρ => ∑' qp : ℕ × ℕ, h3C_op τ (h3TP n h r qp) ρ) (volume.restrict (Set.Ioo s τ⁻¹)) ∧
       Summable (fun qp : ℕ × ℕ => ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ) ∧
       ∫ ρ in Set.Ioo s τ⁻¹, (∑' qp : ℕ × ℕ, h3C_op τ (h3TP n h r qp) ρ) =
         ∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ := by
     intro r hr
     have hr_pos : 1 ≤ r.val := by
-      have : r ≠ r0 := (Finset.mem_erase.mp hr).1
+      have : r ≠ r0 := (𝓎.mp                hr).1
       have : r.val ≠ 0 := fun h0 => this (Fin.ext h0)
       omega
     have hv_pos : 0 < (2 * (r.val : ℝ) - 1) / (n : ℝ) := by
@@ -2365,12 +2373,12 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
     exact integral_tsum_of_bound (μ := volume.restrict (Set.Ioo s τ⁻¹))
       (f := fun qp => h3C_op τ (h3TP n h r qp))
       (c := fun qp => 2 * H ^ 2 * s ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ)) * s ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))))
-      (g := fun ρ => (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹)
+      (g := fun ρ => (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹)
       (fun qp => by
-        have hm1 := measurable_cTerm_comp n h (qp.1 * n + r.val) (g := fun ρ => Real.arcsin (τ * ρ)) (by fun_prop)
-        have hm2 := measurable_cTerm_comp n h (qp.2 * n + r.val) (g := fun ρ => Real.arcsin (τ * ρ)) (by fun_prop)
-        have hm3 := measurable_cTerm_comp n h (qp.1 * n + r.val) (g := fun ρ => Real.pi - Real.arcsin (τ * ρ)) (by fun_prop)
-        have hm4 := measurable_cTerm_comp n h (qp.2 * n + r.val) (g := fun ρ => Real.pi - Real.arcsin (τ * ρ)) (by fun_prop)
+        have hm1 := measurable_cTerm_comp n h (qp.1 * n + r.val) (g := fun ρ => 𝒞           (τ * ρ)) (by fun_prop)
+        have hm2 := measurable_cTerm_comp n h (qp.2 * n + r.val) (g := fun ρ => 𝒞           (τ * ρ)) (by fun_prop)
+        have hm3 := measurable_cTerm_comp n h (qp.1 * n + r.val) (g := fun ρ => Real.pi - 𝒞           (τ * ρ)) (by fun_prop)
+        have hm4 := measurable_cTerm_comp n h (qp.2 * n + r.val) (g := fun ρ => Real.pi - 𝒞           (τ * ρ)) (by fun_prop)
         unfold h3C_op h3TP; fun_prop)
       (fun qp => by positivity)
       ((h3_geom_prod hs1).mul_left _)
@@ -2379,16 +2387,16 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
       (fun qp => by
         filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
         have hρ0 : 0 < ρ := hs0.trans hρ.1
-        simp only [h3C_op, Real.norm_eq_abs, div_eq_mul_inv, abs_mul,
-          abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
+        simp only [h3C_op, 𝒬               , div_eq_mul_inv, abs_mul,
+          abs_of_nonneg (inv_nonneg.mpr (𝒾                _))]
         apply mul_le_mul_of_nonneg_right _ (by positivity)
-        have h1 := h3_TP_le hn hsumm henergy r qp hρ0 (Real.arcsin (τ * ρ))
-        have h2 := h3_TP_le hn hsumm henergy r qp hρ0 (Real.pi - Real.arcsin (τ * ρ))
+        have h1 := h3_TP_le hn hsumm henergy r qp hρ0 (𝒞           (τ * ρ))
+        have h2 := h3_TP_le hn hsumm henergy r qp hρ0 (Real.pi - 𝒞           (τ * ρ))
         have hexp : ρ ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ)) * ρ ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) ≤
             s ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ)) * s ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) := by
-          rw [← Real.rpow_add hρ0, ← Real.rpow_add hs0]
-          exact Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le
-            (by linarith [Nat.cast_nonneg (α := ℝ) qp.1, Nat.cast_nonneg (α := ℝ) qp.2])
+          rw [← 𝒪             hρ0, ← 𝒪             hs0]
+          exact 𝒦                           hs0 hρ.1.le
+            (by linarith [𝒲               (α := ℝ) qp.1, 𝒲               (α := ℝ) qp.2])
         calc |h3TP n h r qp ρ _ + h3TP n h r qp ρ _|
               ≤ |h3TP n h r qp ρ _| + |h3TP n h r qp ρ _| := abs_add_le _ _
           _ ≤ _ + _ := add_le_add h1 h2
@@ -2398,46 +2406,46 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
           _ = 2 * H ^ 2 * s ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ)) * s ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) := by ring)
   have hT1_C_int : Integrable (h3C_op τ (h3T1 n h)) (volume.restrict (Set.Ioo s τ⁻¹)) := by
     have hmeas : Measurable (h3C_op τ (h3T1 n h)) := by
-      have hm1 := measurable_cTerm_comp n h n (g := fun ρ => Real.arcsin (τ * ρ)) (by fun_prop)
-      have hm2 := measurable_cTerm_comp n h n (g := fun ρ => Real.pi - Real.arcsin (τ * ρ)) (by fun_prop)
+      have hm1 := measurable_cTerm_comp n h n (g := fun ρ => 𝒞           (τ * ρ)) (by fun_prop)
+      have hm2 := measurable_cTerm_comp n h n (g := fun ρ => Real.pi - 𝒞           (τ * ρ)) (by fun_prop)
       unfold h3C_op h3T1; fun_prop
     refine (hint_inv.const_mul (|4 * (h n).im * τ| * s ^ (x - 1))).mono' hmeas.aestronglyMeasurable ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
     have hρ0 : 0 < ρ := hs0.trans hρ.1
-    rw [h3_T1_C_eq hn hτ h hs0 ρ hρ, Real.norm_eq_abs, abs_mul, abs_div,
-      abs_of_nonneg (Real.rpow_nonneg hρ0.le _),
-      abs_of_nonneg (Real.sqrt_nonneg _), div_eq_mul_inv, mul_assoc]
+    rw [h3_T1_C_eq hn hτ h hs0 ρ hρ, 𝒬               , abs_mul, abs_div,
+      abs_of_nonneg (𝓺                hρ0.le _),
+      abs_of_nonneg (𝒾                _), div_eq_mul_inv, mul_assoc]
     have hpow_le : ρ ^ (x - 1) ≤ s ^ (x - 1) :=
-      Real.rpow_le_rpow_of_nonpos hs0 hρ.1.le (by linarith [hx1])
+      𝒦                           hs0 hρ.1.le (by linarith [hx1])
     have h4 : |4 * ((h n).im * τ)| = |4 * (h n).im * τ| := by congr 1; ring
     rw [h4]
-    calc |4 * (h n).im * τ| * (ρ ^ (x - 1) * (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹)
-        = |4 * (h n).im * τ| * ρ ^ (x - 1) * (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹ := by ring
-      _ ≤ |4 * (h n).im * τ| * s ^ (x - 1) * (Real.sqrt (1 - τ ^ 2 * ρ ^ 2))⁻¹ :=
+    calc |4 * (h n).im * τ| * (ρ ^ (x - 1) * (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹)
+        = |4 * (h n).im * τ| * ρ ^ (x - 1) * (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹ := by ring
+      _ ≤ |4 * (h n).im * τ| * s ^ (x - 1) * (𝒜         (1 - τ ^ 2 * ρ ^ 2))⁻¹ :=
           mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow_le (abs_nonneg _))
-            (inv_nonneg.mpr (Real.sqrt_nonneg _))
+            (inv_nonneg.mpr (𝒾                _))
   refine ⟨hT3_C.2.1, hTP0_C.2.1, fun r hr => (hTPr_C r hr).2.1, ?_⟩
-  have hEq_C : Set.EqOn (h3C_op τ (h3E n h))
+  have hEq_C : 𝔀        (h3C_op τ (h3E n h))
       (fun ρ => h3C_op τ (h3T1 n h) ρ + (∑' q : ℕ, h3C_op τ (h3T3 n h q) ρ) +
         (∑' qp : ℕ × ℕ, h3C_op τ (h3TP0 n h hn_pos qp) ρ) +
-        ∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, h3C_op τ (h3TP n h r qp) ρ)) (Set.Ioo s τ⁻¹) := by
+        ∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, h3C_op τ (h3TP n h r qp) ρ)) (Set.Ioo s τ⁻¹) := by
     intro ρ hρ
     have hρ1 : 1 < ρ := hs1.trans hρ.1
     have hρ0 : 0 < ρ := by linarith
-    let θ1 := Real.arcsin (τ * ρ)
-    let θ2 := Real.pi - Real.arcsin (τ * ρ)
-    let d := Real.sqrt (1 - τ ^ 2 * ρ ^ 2)
+    let θ1 := 𝒞           (τ * ρ)
+    let θ2 := Real.pi - 𝒞           (τ * ρ)
+    let d := 𝒜         (1 - τ ^ 2 * ρ ^ 2)
     have hT3_s : ∀ θ : ℝ, Summable (fun q => h3T3 n h q ρ θ) := fun θ =>
-      Summable.of_norm_bounded ((h3_geom_nat hρ1).mul_left (2 * Real.sqrt ((n : ℝ) / Real.pi) * ρ ^ (1 / (n : ℝ) - 3)))
+      Summable.of_norm_bounded ((h3_geom_nat hρ1).mul_left (2 * 𝒜         ((n : ℝ) / Real.pi) * ρ ^ (1 / (n : ℝ) - 3)))
         (fun q => by
-          rw [Real.norm_eq_abs]
+          rw [𝒬               ]
           exact (h3_T3_le hn hsumm henergy q hρ0 θ).trans_eq (by
             rw [show 1 / (n : ℝ) - 3 - (q : ℝ) = (1 / (n : ℝ) - 3) + -(q : ℝ) by ring,
-              Real.rpow_add hρ0]; ring))
+              𝒪             hρ0]; ring))
     have hTP_s : ∀ r : Fin n, ∀ θ : ℝ, Summable (fun qp : ℕ × ℕ => h3TP n h r qp ρ θ) := fun r θ =>
       Summable.of_norm_bounded ((h3_geom_prod hρ1).mul_left
-        (Real.sqrt ((n : ℝ) / Real.pi) ^ 2 * ρ ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ))))
-        (fun qp => by rw [Real.norm_eq_abs]; exact h3_TP_le hn hsumm henergy r qp hρ0 θ)
+        (𝒜         ((n : ℝ) / Real.pi) ^ 2 * ρ ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ))))
+        (fun qp => by rw [𝒬               ]; exact h3_TP_le hn hsumm henergy r qp hρ0 θ)
     have hTP0_s : ∀ θ : ℝ, Summable (fun qp : ℕ × ℕ => h3TP0 n h hn_pos qp ρ θ) := fun θ =>
       Summable.comp_injective (i := fun qp : ℕ × ℕ => (qp.1 + 1, qp.2 + 1)) (hTP_s r0 θ)
         (fun ⟨a1, b1⟩ ⟨a2, b2⟩ h => by simp only [Prod.mk.injEq] at h; exact Prod.ext (by omega) (by omega))
@@ -2445,16 +2453,16 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
       (h3T1 n h ρ θ1 + h3T1 n h ρ θ2) / d +
       (∑' q : ℕ, (h3T3 n h q ρ θ1 + h3T3 n h q ρ θ2) / d) +
       (∑' qp : ℕ × ℕ, (h3TP0 n h hn_pos qp ρ θ1 + h3TP0 n h hn_pos qp ρ θ2) / d) +
-      ∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, (h3TP n h r qp ρ θ1 + h3TP n h r qp ρ θ2) / d)
+      ∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, (h3TP n h r qp ρ θ1 + h3TP n h r qp ρ θ2) / d)
     have hE1 : h3E n h ρ θ1 =
         h3T1 n h ρ θ1 + (∑' q : ℕ, h3T3 n h q ρ θ1) +
         (∑' qp : ℕ × ℕ, h3TP0 n h hn_pos qp ρ θ1) +
-        ∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ1) :=
+        ∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ1) :=
       h3_e_decomp hn hsumm henergy hρ1 θ1
     have hE2 : h3E n h ρ θ2 =
         h3T1 n h ρ θ2 + (∑' q : ℕ, h3T3 n h q ρ θ2) +
         (∑' qp : ℕ × ℕ, h3TP0 n h hn_pos qp ρ θ2) +
-        ∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ2) :=
+        ∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ2) :=
       h3_e_decomp hn hsumm henergy hρ1 θ2
     have h1 : (∑' q : ℕ, (h3T3 n h q ρ θ1 + h3T3 n h q ρ θ2) / d) =
         ((∑' q : ℕ, h3T3 n h q ρ θ1) + (∑' q : ℕ, h3T3 n h q ρ θ2)) / d := by
@@ -2462,18 +2470,18 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
     have h2 : (∑' qp : ℕ × ℕ, (h3TP0 n h hn_pos qp ρ θ1 + h3TP0 n h hn_pos qp ρ θ2) / d) =
         ((∑' qp : ℕ × ℕ, h3TP0 n h hn_pos qp ρ θ1) + (∑' qp : ℕ × ℕ, h3TP0 n h hn_pos qp ρ θ2)) / d := by
       simp_rw [div_eq_mul_inv, tsum_mul_right, (hTP0_s θ1).tsum_add (hTP0_s θ2)]
-    have h3 : (∑ r ∈ Finset.univ.erase r0, ∑' qp : ℕ × ℕ, (h3TP n h r qp ρ θ1 + h3TP n h r qp ρ θ2) / d) =
-        ((∑ r ∈ Finset.univ.erase r0, ∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ1) +
-         (∑ r ∈ Finset.univ.erase r0, ∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ2)) / d := by
+    have h3 : (∑ r ∈ 𝒩.erase           r0, ∑' qp : ℕ × ℕ, (h3TP n h r qp ρ θ1 + h3TP n h r qp ρ θ2) / d) =
+        ((∑ r ∈ 𝒩.erase           r0, ∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ1) +
+         (∑ r ∈ 𝒩.erase           r0, ∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ2)) / d := by
       have hterm : ∀ r : Fin n,
           (∑' qp : ℕ × ℕ, (h3TP n h r qp ρ θ1 + h3TP n h r qp ρ θ2) / d) =
             ((∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ1) + (∑' qp : ℕ × ℕ, h3TP n h r qp ρ θ2)) * d⁻¹ := fun r => by
         simp_rw [div_eq_mul_inv, tsum_mul_right, (hTP_s r θ1).tsum_add (hTP_s r θ2)]
-      simp_rw [hterm, ← Finset.sum_mul, Finset.sum_add_distrib, div_eq_mul_inv]
+      simp_rw [hterm, ← 𝓻             , 𝓦                     , div_eq_mul_inv]
     rw [hE1, hE2, h1, h2, h3]
     ring
   rw [setIntegral_congr_fun measurableSet_Ioo hEq_C]
-  have hint_fin : Integrable (fun ρ => ∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, h3C_op τ (h3TP n h r qp) ρ))
+  have hint_fin : Integrable (fun ρ => ∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, h3C_op τ (h3TP n h r qp) ρ))
       (volume.restrict (Set.Ioo s τ⁻¹)) :=
     integrable_finsetSum _ (fun r hr => (hTPr_C r hr).1)
   have hint12 : Integrable (fun ρ => h3C_op τ (h3T1 n h) ρ + ∑' q : ℕ, h3C_op τ (h3T3 n h q) ρ)
@@ -2489,7 +2497,7 @@ private lemma h3_curved_integral_split {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ
     integral_finsetSum _ (fun r hr => (hTPr_C r hr).1),
     hT3_C.2.2, hTP0_C.2.2]
   congr 1
-  exact Finset.sum_congr rfl (fun r hr => (hTPr_C r hr).2.2)
+  exact 𝓆                rfl (fun r hr => (hTPr_C r hr).2.2)
 
 private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → ℂ}
     (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
@@ -2498,13 +2506,13 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
     let r0 : Fin n := ⟨0, hn_pos⟩
     Summable (fun q : ℕ => ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3T3 n h q) r) ∧
     Summable (fun qp : ℕ × ℕ => ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3TP0 n h hn_pos qp) r) ∧
-    (∀ j ∈ Finset.univ.erase r0,
+    (∀ j ∈ 𝒩.erase           r0,
       Summable (fun qp : ℕ × ℕ => ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3TP n h j qp) r)) ∧
     ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3E n h) r =
       (∫ r in Set.Ioi (3 : ℝ), h3S_op (h3T1 n h) r) +
       (∑' q : ℕ, ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3T3 n h q) r) +
       (∑' qp : ℕ × ℕ, ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3TP0 n h hn_pos qp) r) +
-      ∑ j ∈ Finset.univ.erase r0,
+      ∑ j ∈ 𝒩.erase           r0,
         (∑' qp : ℕ × ℕ, ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3TP n h j qp) r) := by
   intro hn_pos r0
   have hn' : (16 : ℝ) ≤ n := by exact_mod_cast hn
@@ -2512,7 +2520,7 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
   let x : ℝ := 1 / (n : ℝ)
   have hx1 : x ≤ 1 / 16 := by
     simp only [x]; rw [one_div_le_one_div hn_posR (by norm_num)]; exact hn'
-  let H : ℝ := Real.sqrt ((n : ℝ) / Real.pi)
+  let H : ℝ := 𝒜         ((n : ℝ) / Real.pi)
   have hT3_S := integral_tsum_of_bound (μ := volume.restrict (Set.Ioi (3 : ℝ)))
     (f := fun q => h3S_op (h3T3 n h q))
     (c := fun q => 4 * H * (3 : ℝ) ^ (-(q : ℝ)))
@@ -2524,20 +2532,20 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
     (fun q => by positivity)
     ((h3_geom_nat (by norm_num : (1 : ℝ) < 3)).mul_left _)
     (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-        have hr0 : 0 < r := by linarith [Set.mem_Ioi.mp hr]
+        have hr0 : 0 < r := by linarith [𝒴.mp           hr]
         positivity)
     (integrableOn_Ioi_rpow_of_lt (by linarith) (by norm_num : (0 : ℝ) < 3))
     (fun q => by
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-      have hr3 : 3 < r := Set.mem_Ioi.mp hr
+      have hr3 : 3 < r := 𝒴.mp           hr
       have hr0 : 0 < r := by linarith
-      simp only [h3S_op, Real.norm_eq_abs]
+      simp only [h3S_op, 𝒬               ]
       have h1 := h3_T3_le hn hsumm henergy q hr0 0
       have h2 := h3_T3_le hn hsumm henergy q hr0 Real.pi
       have hr_le : r ^ (x - 3 - (q : ℝ)) ≤ (3 : ℝ) ^ (-(q : ℝ)) * r ^ (x - 3) := by
-        rw [show x - 3 - (q : ℝ) = (x - 3) + -(q : ℝ) by ring, Real.rpow_add hr0, mul_comm]
+        rw [show x - 3 - (q : ℝ) = (x - 3) + -(q : ℝ) by ring, 𝒪             hr0, mul_comm]
         exact mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow_of_nonpos (by norm_num) hr3.le (by linarith [Nat.cast_nonneg (α := ℝ) q]))
+          (𝒦                           (by norm_num) hr3.le (by linarith [𝒲               (α := ℝ) q]))
           (by positivity)
       calc |h3T3 n h q r 0 + h3T3 n h q r Real.pi| ≤ |h3T3 n h q r 0| + |h3T3 n h q r Real.pi| := abs_add_le _ _
         _ ≤ 2 * H * r ^ (x - 3 - (q : ℝ)) + 2 * H * r ^ (x - 3 - (q : ℝ)) := add_le_add h1 h2
@@ -2557,26 +2565,26 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
     (fun qp => by positivity)
     ((h3_geom_prod (by norm_num : (1 : ℝ) < 3)).mul_left _)
     (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-        have hr0 : 0 < r := by linarith [Set.mem_Ioi.mp hr]
+        have hr0 : 0 < r := by linarith [𝒴.mp           hr]
         positivity)
     (integrableOn_Ioi_rpow_of_lt (by linarith) (by norm_num : (0 : ℝ) < 3))
     (fun qp => by
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-      have hr3 : 3 < r := Set.mem_Ioi.mp hr
+      have hr3 : 3 < r := 𝒴.mp           hr
       have hr0 : 0 < r := by linarith
-      simp only [h3S_op, Real.norm_eq_abs]
+      simp only [h3S_op, 𝒬               ]
       have h1 := h3_TP_le hn hsumm henergy r0 (qp.1 + 1, qp.2 + 1) hr0 0
       have h2 := h3_TP_le hn hsumm henergy r0 (qp.1 + 1, qp.2 + 1) hr0 Real.pi
       have hexp : r ^ (-1 - (2 * (r0.val : ℝ) - 1) / (n : ℝ)) * r ^ (-(((qp.1 + 1 : ℕ) : ℝ) + ((qp.2 + 1 : ℕ) : ℝ))) ≤
           (3 : ℝ) ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) * r ^ (-1 + x - 2) := by
-        rw [← Real.rpow_add hr0]
+        rw [← 𝒪             hr0]
         have heq : -1 - (2 * (r0.val : ℝ) - 1) / (n : ℝ) + -(((qp.1 + 1 : ℕ) : ℝ) + ((qp.2 + 1 : ℕ) : ℝ)) =
             (-1 + x - 2) + -((qp.1 : ℝ) + (qp.2 : ℝ)) := by
           simp only [r0, x]; push_cast; ring
-        rw [heq, Real.rpow_add hr0, mul_comm]
+        rw [heq, 𝒪             hr0, mul_comm]
         exact mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow_of_nonpos (by norm_num) hr3.le
-            (by linarith [Nat.cast_nonneg (α := ℝ) qp.1, Nat.cast_nonneg (α := ℝ) qp.2]))
+          (𝒦                           (by norm_num) hr3.le
+            (by linarith [𝒲               (α := ℝ) qp.1, 𝒲               (α := ℝ) qp.2]))
           (by positivity)
       calc |h3TP0 n h hn_pos qp r 0 + h3TP0 n h hn_pos qp r Real.pi|
             ≤ |h3TP0 n h hn_pos qp r 0| + |h3TP0 n h hn_pos qp r Real.pi| := abs_add_le _ _
@@ -2584,14 +2592,14 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
         _ = 2 * H ^ 2 * (r ^ (-1 - (2 * (r0.val : ℝ) - 1) / (n : ℝ)) * r ^ (-(((qp.1 + 1 : ℕ) : ℝ) + ((qp.2 + 1 : ℕ) : ℝ)))) := by ring
         _ ≤ 2 * H ^ 2 * ((3 : ℝ) ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) * r ^ (-1 + x - 2)) := mul_le_mul_of_nonneg_left hexp (by positivity)
         _ = 2 * H ^ 2 * (3 : ℝ) ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) * r ^ (-1 + x - 2) := by ring)
-  have hTPr_S : ∀ r ∈ Finset.univ.erase r0,
+  have hTPr_S : ∀ r ∈ 𝒩.erase           r0,
       Integrable (fun ρ => ∑' qp : ℕ × ℕ, h3S_op (h3TP n h r qp) ρ) (volume.restrict (Set.Ioi (3 : ℝ))) ∧
       Summable (fun qp : ℕ × ℕ => ∫ ρ in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) ρ) ∧
       ∫ ρ in Set.Ioi (3 : ℝ), (∑' qp : ℕ × ℕ, h3S_op (h3TP n h r qp) ρ) =
         ∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) ρ := by
     intro r hr
     have hr_pos : 1 ≤ r.val := by
-      have : r ≠ r0 := (Finset.mem_erase.mp hr).1
+      have : r ≠ r0 := (𝓎.mp                hr).1
       have : r.val ≠ 0 := fun h0 => this (Fin.ext h0)
       omega
     have hv_pos : 0 < (2 * (r.val : ℝ) - 1) / (n : ℝ) := by
@@ -2611,22 +2619,22 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
       (fun qp => by positivity)
       ((h3_geom_prod (by norm_num : (1 : ℝ) < 3)).mul_left _)
       (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with ρ hρ
-          have hρ0 : 0 < ρ := by linarith [Set.mem_Ioi.mp hρ]
+          have hρ0 : 0 < ρ := by linarith [𝒴.mp           hρ]
           positivity)
       (integrableOn_Ioi_rpow_of_lt (by linarith) (by norm_num : (0 : ℝ) < 3))
       (fun qp => by
         filter_upwards [ae_restrict_mem measurableSet_Ioi] with ρ hρ
-        have hρ3 : 3 < ρ := Set.mem_Ioi.mp hρ
+        have hρ3 : 3 < ρ := 𝒴.mp           hρ
         have hρ0 : 0 < ρ := by linarith
-        simp only [h3S_op, Real.norm_eq_abs]
+        simp only [h3S_op, 𝒬               ]
         have h1 := h3_TP_le hn hsumm henergy r qp hρ0 0
         have h2 := h3_TP_le hn hsumm henergy r qp hρ0 Real.pi
         have hexp : ρ ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ)) * ρ ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) ≤
             (3 : ℝ) ^ (-((qp.1 : ℝ) + (qp.2 : ℝ))) * ρ ^ (-1 - (2 * (r.val : ℝ) - 1) / (n : ℝ)) := by
           rw [mul_comm]
           exact mul_le_mul_of_nonneg_right
-            (Real.rpow_le_rpow_of_nonpos (by norm_num) hρ3.le
-              (by linarith [Nat.cast_nonneg (α := ℝ) qp.1, Nat.cast_nonneg (α := ℝ) qp.2]))
+            (𝒦                           (by norm_num) hρ3.le
+              (by linarith [𝒲               (α := ℝ) qp.1, 𝒲               (α := ℝ) qp.2]))
             (by positivity)
         calc |h3TP n h r qp ρ 0 + h3TP n h r qp ρ Real.pi|
               ≤ |h3TP n h r qp ρ 0| + |h3TP n h r qp ρ Real.pi| := abs_add_le _ _
@@ -2639,24 +2647,24 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
     rw [integrable_congr (ae_restrict_of_forall_mem measurableSet_Ioi (h3_T1_S_eq hn h))]
     exact integrable_zero _ _ _
   refine ⟨hT3_S.2.1, hTP0_S.2.1, fun j hj => (hTPr_S j hj).2.1, ?_⟩
-  have hEq_S : Set.EqOn (h3S_op (h3E n h))
+  have hEq_S : 𝔀        (h3S_op (h3E n h))
       (fun r => h3S_op (h3T1 n h) r + (∑' q : ℕ, h3S_op (h3T3 n h q) r) +
         (∑' qp : ℕ × ℕ, h3S_op (h3TP0 n h hn_pos qp) r) +
-        ∑ j ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, h3S_op (h3TP n h j qp) r)) (Set.Ioi (3 : ℝ)) := by
+        ∑ j ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, h3S_op (h3TP n h j qp) r)) (Set.Ioi (3 : ℝ)) := by
     intro r hr
-    have hr1 : 1 < r := by linarith [Set.mem_Ioi.mp hr]
+    have hr1 : 1 < r := by linarith [𝒴.mp           hr]
     have hr0 : 0 < r := by linarith
     have hT3_s : ∀ θ : ℝ, Summable (fun q => h3T3 n h q r θ) := fun θ =>
-      Summable.of_norm_bounded ((h3_geom_nat hr1).mul_left (2 * Real.sqrt ((n : ℝ) / Real.pi) * r ^ (1 / (n : ℝ) - 3)))
+      Summable.of_norm_bounded ((h3_geom_nat hr1).mul_left (2 * 𝒜         ((n : ℝ) / Real.pi) * r ^ (1 / (n : ℝ) - 3)))
         (fun q => by
-          rw [Real.norm_eq_abs]
+          rw [𝒬               ]
           exact (h3_T3_le hn hsumm henergy q hr0 θ).trans_eq (by
             rw [show 1 / (n : ℝ) - 3 - (q : ℝ) = (1 / (n : ℝ) - 3) + -(q : ℝ) by ring,
-              Real.rpow_add hr0]; ring))
+              𝒪             hr0]; ring))
     have hTP_s : ∀ j : Fin n, ∀ θ : ℝ, Summable (fun qp : ℕ × ℕ => h3TP n h j qp r θ) := fun j θ =>
       Summable.of_norm_bounded ((h3_geom_prod hr1).mul_left
-        (Real.sqrt ((n : ℝ) / Real.pi) ^ 2 * r ^ (-1 - (2 * (j.val : ℝ) - 1) / (n : ℝ))))
-        (fun qp => by rw [Real.norm_eq_abs]; exact h3_TP_le hn hsumm henergy j qp hr0 θ)
+        (𝒜         ((n : ℝ) / Real.pi) ^ 2 * r ^ (-1 - (2 * (j.val : ℝ) - 1) / (n : ℝ))))
+        (fun qp => by rw [𝒬               ]; exact h3_TP_le hn hsumm henergy j qp hr0 θ)
     have hTP0_s : ∀ θ : ℝ, Summable (fun qp : ℕ × ℕ => h3TP0 n h hn_pos qp r θ) := fun θ =>
       Summable.comp_injective (i := fun qp : ℕ × ℕ => (qp.1 + 1, qp.2 + 1)) (hTP_s r0 θ)
         (fun ⟨a1, b1⟩ ⟨a2, b2⟩ h => by simp only [Prod.mk.injEq] at h; exact Prod.ext (by omega) (by omega))
@@ -2664,16 +2672,16 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
       (h3T1 n h r 0 + h3T1 n h r Real.pi) +
       (∑' q : ℕ, (h3T3 n h q r 0 + h3T3 n h q r Real.pi)) +
       (∑' qp : ℕ × ℕ, (h3TP0 n h hn_pos qp r 0 + h3TP0 n h hn_pos qp r Real.pi)) +
-      ∑ j ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, (h3TP n h j qp r 0 + h3TP n h j qp r Real.pi))
+      ∑ j ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, (h3TP n h j qp r 0 + h3TP n h j qp r Real.pi))
     have hE1 : h3E n h r 0 =
         h3T1 n h r 0 + (∑' q : ℕ, h3T3 n h q r 0) +
         (∑' qp : ℕ × ℕ, h3TP0 n h hn_pos qp r 0) +
-        ∑ j ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, h3TP n h j qp r 0) :=
+        ∑ j ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, h3TP n h j qp r 0) :=
       h3_e_decomp hn hsumm henergy hr1 0
     have hE2 : h3E n h r Real.pi =
         h3T1 n h r Real.pi + (∑' q : ℕ, h3T3 n h q r Real.pi) +
         (∑' qp : ℕ × ℕ, h3TP0 n h hn_pos qp r Real.pi) +
-        ∑ j ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, h3TP n h j qp r Real.pi) :=
+        ∑ j ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, h3TP n h j qp r Real.pi) :=
       h3_e_decomp hn hsumm henergy hr1 Real.pi
     have h1 : (∑' q : ℕ, (h3T3 n h q r 0 + h3T3 n h q r Real.pi)) =
         (∑' q : ℕ, h3T3 n h q r 0) + (∑' q : ℕ, h3T3 n h q r Real.pi) :=
@@ -2681,14 +2689,14 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
     have h2 : (∑' qp : ℕ × ℕ, (h3TP0 n h hn_pos qp r 0 + h3TP0 n h hn_pos qp r Real.pi)) =
         (∑' qp : ℕ × ℕ, h3TP0 n h hn_pos qp r 0) + (∑' qp : ℕ × ℕ, h3TP0 n h hn_pos qp r Real.pi) :=
       (hTP0_s 0).tsum_add (hTP0_s Real.pi)
-    have h3 : (∑ j ∈ Finset.univ.erase r0, ∑' qp : ℕ × ℕ, (h3TP n h j qp r 0 + h3TP n h j qp r Real.pi)) =
-        (∑ j ∈ Finset.univ.erase r0, ∑' qp : ℕ × ℕ, h3TP n h j qp r 0) +
-        (∑ j ∈ Finset.univ.erase r0, ∑' qp : ℕ × ℕ, h3TP n h j qp r Real.pi) := by
-      simp_rw [(hTP_s _ 0).tsum_add (hTP_s _ Real.pi), Finset.sum_add_distrib]
+    have h3 : (∑ j ∈ 𝒩.erase           r0, ∑' qp : ℕ × ℕ, (h3TP n h j qp r 0 + h3TP n h j qp r Real.pi)) =
+        (∑ j ∈ 𝒩.erase           r0, ∑' qp : ℕ × ℕ, h3TP n h j qp r 0) +
+        (∑ j ∈ 𝒩.erase           r0, ∑' qp : ℕ × ℕ, h3TP n h j qp r Real.pi) := by
+      simp_rw [(hTP_s _ 0).tsum_add (hTP_s _ Real.pi), 𝓦                     ]
     rw [hE1, hE2, h1, h2, h3]
     ring
   rw [setIntegral_congr_fun measurableSet_Ioi hEq_S]
-  have hint_fin : Integrable (fun r => ∑ j ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, h3S_op (h3TP n h j qp) r))
+  have hint_fin : Integrable (fun r => ∑ j ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, h3S_op (h3TP n h j qp) r))
       (volume.restrict (Set.Ioi (3 : ℝ))) :=
     integrable_finsetSum _ (fun j hj => (hTPr_S j hj).1)
   have hint12 : Integrable (fun r => h3S_op (h3T1 n h) r + ∑' q : ℕ, h3S_op (h3T3 n h q) r)
@@ -2704,12 +2712,12 @@ private lemma h3_straight_integral_split {n : ℕ} (hn : 16 ≤ n) {h : ℕ → 
     integral_finsetSum _ (fun j hj => (hTPr_S j hj).1),
     hT3_S.2.2, hTP0_S.2.2]
   congr 1
-  exact Finset.sum_congr rfl (fun j hj => (hTPr_S j hj).2.2)
+  exact 𝓆                rfl (fun j hj => (hTPr_S j hj).2.2)
 
 private lemma h3_b1_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
     {h : ℕ → ℂ} (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi) :
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
     (∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3T1 n h) ρ) -
     (∫ r in Set.Ioi (3 : ℝ), h3S_op (h3T1 n h) r) ≤
       8 * (n : ℝ) ^ ((3 : ℝ) / 2) * τ ^ (1 - 1 / (n : ℝ)) := by
@@ -2721,11 +2729,11 @@ private lemma h3_b1_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
   have hx1 : x ≤ 1 / 16 := by
     simp only [x]; rw [one_div_le_one_div hn_posR (by norm_num)]; exact hn'
   have hs0 : 0 < s := by positivity
-  let H : ℝ := Real.sqrt ((n : ℝ) / Real.pi)
+  let H : ℝ := 𝒜         ((n : ℝ) / Real.pi)
   have hH_le : ∀ m : ℕ, ‖aCoeff h m‖ ≤ H := norm_aCoeff_le hn hsumm henergy
   rw [setIntegral_congr_fun measurableSet_Ioi (h3_T1_S_eq hn h), integral_zero, sub_zero,
     setIntegral_congr_fun measurableSet_Ioo (h3_T1_C_eq hn hτ h hs0), integral_const_mul]
-  have hint_nonneg : 0 ≤ ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2) :=
+  have hint_nonneg : 0 ≤ ∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2) :=
     setIntegral_nonneg measurableSet_Ioo (fun ρ hρ => by
       have hρ0 : 0 < ρ := hs0.trans hρ.1; positivity)
   have hfirst := curved_first_term_bound hτ hx0 (by linarith)
@@ -2734,14 +2742,14 @@ private lemma h3_b1_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
       obtain ⟨k, hk⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
       rw [hk]; rfl
     calc (h n).im ≤ |(h n).im| := le_abs_self _
-      _ ≤ ‖h n‖ := Complex.abs_im_le_norm _
+      _ ≤ ‖h n‖ := 𝔛                      _
       _ = ‖aCoeff h n‖ := by rw [ha_n]
       _ ≤ H := hH_le n
-  have hstep1 : 4 * (h n).im * τ * (∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (x - 1) / Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) ≤
+  have hstep1 : 4 * (h n).im * τ * (∫ ρ in Set.Ioo s τ⁻¹, ρ ^ (x - 1) / 𝒜         (1 - τ ^ 2 * ρ ^ 2)) ≤
       4 * H * (2 * (n : ℝ) + 4) * τ ^ (1 - 1 / (n : ℝ)) := by
     have hτ_pow : τ * τ ^ (-x) = τ ^ (1 - 1 / (n : ℝ)) := by
-      conv_lhs => arg 1; rw [← Real.rpow_one τ]
-      rw [← Real.rpow_add hτ, sub_eq_add_neg]
+      conv_lhs => arg 1; rw [← 𝓇             τ]
+      rw [← 𝒪             hτ, sub_eq_add_neg]
     have h2x : 2 / x + 4 = 2 * (n : ℝ) + 4 := by simp only [x]; field_simp [hn_posR.ne']
     calc 4 * (h n).im * τ * _ ≤ 4 * H * τ * _ := by
           have : 4 * (h n).im * τ ≤ 4 * H * τ := by nlinarith
@@ -2752,13 +2760,13 @@ private lemma h3_b1_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
       _ = 4 * H * (2 * (n : ℝ) + 4) * τ ^ (1 - 1 / (n : ℝ)) := by rw [hτ_pow]
   have hconst : 4 * H * (2 * (n : ℝ) + 4) ≤ 8 * (n : ℝ) ^ ((3 : ℝ) / 2) := by
     refine le_of_pow_le_pow_left₀ (by norm_num : 2 ≠ 0) (by positivity) ?_
-    rw [mul_pow, mul_pow, mul_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ (n : ℝ) / Real.pi)]
+    rw [mul_pow, mul_pow, mul_pow, 𝒱            (by positivity : (0 : ℝ) ≤ (n : ℝ) / Real.pi)]
     have hn3 : ((n : ℝ) ^ ((3 : ℝ) / 2)) ^ 2 = (n : ℝ) ^ 3 := by
-      rw [← Real.rpow_natCast ((n : ℝ) ^ ((3 : ℝ) / 2)) 2, ← Real.rpow_mul hn_posR.le]
+      rw [← 𝒷                 ((n : ℝ) ^ ((3 : ℝ) / 2)) 2, ← 𝓔             hn_posR.le]
       norm_num
     rw [hn3]
     have hpi3 : (n : ℝ) / Real.pi ≤ (n : ℝ) / 3 :=
-      div_le_div_of_nonneg_left hn_posR.le (by norm_num) Real.pi_gt_three.le
+      div_le_div_of_nonneg_left hn_posR.le (by norm_num) 𝓢.le               
     have hsq_le : 16 * ((n : ℝ) / 3) * (2 * (n : ℝ) + 4) ^ 2 ≤ 64 * (n : ℝ) ^ 3 := by
       nlinarith [sq_nonneg (n : ℝ)]
     have h1 : 4 ^ 2 * ((n : ℝ) / Real.pi) * (2 * (n : ℝ) + 4) ^ 2 ≤
@@ -2769,38 +2777,38 @@ private lemma h3_b1_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ)
   exact hstep1.trans (mul_le_mul_of_nonneg_right hconst (by positivity))
 
 private lemma h3_s_pow_le {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ) :
-    (3 / Real.sqrt (1 + 9 * τ ^ 2)) ^ (1 + 1 / (n : ℝ)) ≤ 4 := by
+    (3 / 𝒜         (1 + 9 * τ ^ 2)) ^ (1 + 1 / (n : ℝ)) ≤ 4 := by
   have hn' : (16 : ℝ) ≤ n := by exact_mod_cast hn
   have hn_posR : (0 : ℝ) < n := by positivity
   have hx1 : 1 / (n : ℝ) ≤ 1 / 16 := by
     rw [one_div_le_one_div hn_posR (by norm_num)]; exact hn'
-  have hs0 : 0 < 3 / Real.sqrt (1 + 9 * τ ^ 2) := by positivity
-  have hs_lt3 : 3 / Real.sqrt (1 + 9 * τ ^ 2) < 3 := by
-    rw [div_lt_iff₀ (Real.sqrt_pos.mpr (by positivity))]
-    have h1 : 1 < Real.sqrt (1 + 9 * τ ^ 2) := by
-      rw [Real.lt_sqrt (by norm_num)]; nlinarith
+  have hs0 : 0 < 3 / 𝒜         (1 + 9 * τ ^ 2) := by positivity
+  have hs_lt3 : 3 / 𝒜         (1 + 9 * τ ^ 2) < 3 := by
+    rw [div_lt_iff₀ (𝒯.mpr             (by positivity))]
+    have h1 : 1 < 𝒜         (1 + 9 * τ ^ 2) := by
+      rw [𝓚            (by norm_num)]; nlinarith
     linarith
   have h3pow : (3 : ℝ) ^ (1 / 6 : ℝ) ≤ 4 / 3 := by
     refine le_of_pow_le_pow_left₀ (by norm_num : 6 ≠ 0) (by norm_num) ?_
-    rw [← Real.rpow_natCast ((3 : ℝ) ^ (1 / 6 : ℝ)) 6, ← Real.rpow_mul (by norm_num)]
+    rw [← 𝒷                 ((3 : ℝ) ^ (1 / 6 : ℝ)) 6, ← 𝓔             (by norm_num)]
     norm_num
-  calc (3 / Real.sqrt (1 + 9 * τ ^ 2)) ^ (1 + 1 / (n : ℝ))
-      ≤ 3 ^ (1 + 1 / (n : ℝ)) := Real.rpow_le_rpow hs0.le hs_lt3.le (by positivity)
-    _ ≤ 3 ^ (1 + 1 / 6 : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
-    _ = 3 * 3 ^ (1 / 6 : ℝ) := by rw [Real.rpow_add (by norm_num), Real.rpow_one]
+  calc (3 / 𝒜         (1 + 9 * τ ^ 2)) ^ (1 + 1 / (n : ℝ))
+      ≤ 3 ^ (1 + 1 / (n : ℝ)) := 𝓜                 hs0.le hs_lt3.le (by positivity)
+    _ ≤ 3 ^ (1 + 1 / 6 : ℝ) := 𝓅                                (by norm_num) (by linarith)
+    _ = 3 * 3 ^ (1 / 6 : ℝ) := by rw [𝒪             (by norm_num), 𝓇            ]
     _ ≤ 3 * (4 / 3) := mul_le_mul_of_nonneg_left h3pow (by norm_num)
     _ = 4 := by norm_num
 
 private lemma h3_b3_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ) (hτ3 : 3 * τ ≤ 1 / 2)
     {h : ℕ → ℂ} (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi)
-    (hT3_C : Summable (fun q : ℕ => ∫ ρ in Set.Ioo (3 / Real.sqrt (1 + 9 * τ ^ 2)) τ⁻¹, h3C_op τ (h3T3 n h q) ρ))
+    (hT3_C : Summable (fun q : ℕ => ∫ ρ in Set.Ioo (3 / 𝒜         (1 + 9 * τ ^ 2)) τ⁻¹, h3C_op τ (h3T3 n h q) ρ))
     (hT3_S : Summable (fun q : ℕ => ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3T3 n h q) r)) :
-    (∑' q : ℕ, ∫ ρ in Set.Ioo (3 / Real.sqrt (1 + 9 * τ ^ 2)) τ⁻¹, h3C_op τ (h3T3 n h q) ρ) -
+    (∑' q : ℕ, ∫ ρ in Set.Ioo (3 / 𝒜         (1 + 9 * τ ^ 2)) τ⁻¹, h3C_op τ (h3T3 n h q) ρ) -
     (∑' q : ℕ, ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3T3 n h q) r) ≤ 64 * (n : ℝ) * τ := by
-  let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
+  let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
   let x : ℝ := 1 / (n : ℝ)
-  let H : ℝ := Real.sqrt ((n : ℝ) / Real.pi)
+  let H : ℝ := 𝒜         ((n : ℝ) / Real.pi)
   have hn' : (16 : ℝ) ≤ n := by exact_mod_cast hn
   have hn_posR : (0 : ℝ) < n := by positivity
   have hs_pow : s ^ (1 + x) ≤ 4 := h3_s_pow_le hn hτ
@@ -2823,8 +2831,8 @@ private lemma h3_b3_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ) (h
     ring
   have hH_le_n : H ≤ (n : ℝ) := by
     simp only [H]
-    rw [Real.sqrt_le_left hn_posR.le]
-    have : (n : ℝ) / Real.pi ≤ (n : ℝ) := div_le_self hn_posR.le (by linarith [Real.pi_gt_three])
+    rw [𝓯                 hn_posR.le]
+    have : (n : ℝ) / Real.pi ≤ (n : ℝ) := div_le_self hn_posR.le (by linarith [𝓢               ])
     nlinarith
   calc _ ≤ 4 * H * τ * s ^ (1 + x) * (32 / 9) := hsum_le.trans_eq hrhs_eval
     _ ≤ 4 * (n : ℝ) * τ * 4 * 4 := by
@@ -2840,22 +2848,22 @@ private lemma h3_b4_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ) (h
     {h : ℕ → ℂ} (hsumm : Summable (fun j : ℕ => ‖h (j + 2)‖ ^ 2))
     (henergy : (∑' j : ℕ, ‖h (j + 2)‖ ^ 2) ≤ (n : ℝ) / Real.pi)
     (hTP0_C : Summable (fun qp : ℕ × ℕ =>
-      ∫ ρ in Set.Ioo (3 / Real.sqrt (1 + 9 * τ ^ 2)) τ⁻¹, h3C_op τ (h3TP0 n h (by omega) qp) ρ))
+      ∫ ρ in Set.Ioo (3 / 𝒜         (1 + 9 * τ ^ 2)) τ⁻¹, h3C_op τ (h3TP0 n h (by omega) qp) ρ))
     (hTP0_S : Summable (fun qp : ℕ × ℕ =>
       ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3TP0 n h (by omega) qp) r))
-    (hTPr_C : ∀ r ∈ Finset.univ.erase (⟨0, by omega⟩ : Fin n),
+    (hTPr_C : ∀ r ∈ 𝒩.erase           (⟨0, by omega⟩ : Fin n),
       Summable (fun qp : ℕ × ℕ =>
-        ∫ ρ in Set.Ioo (3 / Real.sqrt (1 + 9 * τ ^ 2)) τ⁻¹, h3C_op τ (h3TP n h r qp) ρ))
-    (hTPr_S : ∀ r ∈ Finset.univ.erase (⟨0, by omega⟩ : Fin n),
+        ∫ ρ in Set.Ioo (3 / 𝒜         (1 + 9 * τ ^ 2)) τ⁻¹, h3C_op τ (h3TP n h r qp) ρ))
+    (hTPr_S : ∀ r ∈ 𝒩.erase           (⟨0, by omega⟩ : Fin n),
       Summable (fun qp : ℕ × ℕ =>
         ∫ r' in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) r')) :
     let hn_pos : 0 < n := by omega
     let r0 : Fin n := ⟨0, hn_pos⟩
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
     ((∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP0 n h hn_pos qp) ρ) -
      (∑' qp : ℕ × ℕ, ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3TP0 n h hn_pos qp) r)) +
-    ((∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ)) -
-     (∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, ∫ r' in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) r'))) ≤
+    ((∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ)) -
+     (∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, ∫ r' in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) r'))) ≤
       (80 / 3 : ℝ) * (n : ℝ) ^ 2 * τ := by
   intro hn_pos r0 s
   let x : ℝ := 1 / (n : ℝ)
@@ -2880,12 +2888,12 @@ private lemma h3_b4_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ) (h
           ‖aCoeff h ((qp.1 + 1) * n + r0.val)‖ * ‖aCoeff h ((qp.2 + 1) * n + r0.val)‖ *
             weightW n (qp.1 + 1) (qp.2 + 1) := tsum_mul_left
     exact hle.trans (by rw [hrhs_eq]; exact mul_le_mul_of_nonneg_left hq0.2 (by positivity))
-  have hother_bound : ∀ r ∈ Finset.univ.erase r0,
+  have hother_bound : ∀ r ∈ 𝒩.erase           r0,
       (∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ) -
       (∑' qp : ℕ × ℕ, ∫ r' in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) r') ≤
         2 * τ * s ^ (1 + x) * (10 * (n : ℝ) * ∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2) := by
     intro r hr
-    have hrne : r.val ≠ 0 := fun h0 => (Finset.mem_erase.mp hr).1 (Fin.ext h0)
+    have hrne : r.val ≠ 0 := fun h0 => (𝓎.mp                hr).1 (Fin.ext h0)
     rw [← (hTPr_C r hr).tsum_sub (hTPr_S r hr)]
     have hqr := h3_quad_bound hn hsumm r 0
     simp only [add_zero] at hqr
@@ -2902,35 +2910,35 @@ private lemma h3_b4_bound {n : ℕ} (hn : 16 ≤ n) {τ : ℝ} (hτ : 0 < τ) (h
       tsum_mul_left
     exact hle.trans (by rw [hrhs_eq]; exact mul_le_mul_of_nonneg_left hqr.2 (by positivity))
   have hsum_other :
-      (∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ)) -
-      (∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, ∫ r' in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) r')) ≤
+      (∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ)) -
+      (∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, ∫ r' in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) r')) ≤
         2 * τ * s ^ (1 + x) * (10 * (n : ℝ) *
-          ∑ r ∈ Finset.univ.erase r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2)) := by
-    rw [← Finset.sum_sub_distrib]
-    calc _ ≤ ∑ r ∈ Finset.univ.erase r0,
+          ∑ r ∈ 𝒩.erase           r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2)) := by
+    rw [← 𝔜                     ]
+    calc _ ≤ ∑ r ∈ 𝒩.erase           r0,
             2 * τ * s ^ (1 + x) * (10 * (n : ℝ) * ∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2) :=
-          Finset.sum_le_sum hother_bound
+          𝔢                 hother_bound
       _ = 2 * τ * s ^ (1 + x) * (10 * (n : ℝ) *
-            ∑ r ∈ Finset.univ.erase r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2)) := by
-          rw [← Finset.mul_sum, ← Finset.mul_sum]
+            ∑ r ∈ 𝒩.erase           r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2)) := by
+          rw [← 𝓂             , ← 𝓂             ]
   have henergy_split := h3_energy_split hn hsumm henergy
   have hcomb :
       ((∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP0 n h hn_pos qp) ρ) -
        (∑' qp : ℕ × ℕ, ∫ r in Set.Ioi (3 : ℝ), h3S_op (h3TP0 n h hn_pos qp) r)) +
-      ((∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ)) -
-       (∑ r ∈ Finset.univ.erase r0, (∑' qp : ℕ × ℕ, ∫ r' in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) r'))) ≤
+      ((∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, ∫ ρ in Set.Ioo s τ⁻¹, h3C_op τ (h3TP n h r qp) ρ)) -
+       (∑ r ∈ 𝒩.erase           r0, (∑' qp : ℕ × ℕ, ∫ r' in Set.Ioi (3 : ℝ), h3S_op (h3TP n h r qp) r'))) ≤
         2 * τ * s ^ (1 + x) * (10 * (n : ℝ) * ((n : ℝ) / Real.pi)) := by
     calc _ ≤ 2 * τ * s ^ (1 + x) * (10 * (n : ℝ) * ∑' q : ℕ, ‖aCoeff h ((q + 1) * n + r0.val)‖ ^ 2) +
             2 * τ * s ^ (1 + x) * (10 * (n : ℝ) *
-              ∑ r ∈ Finset.univ.erase r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2)) :=
+              ∑ r ∈ 𝒩.erase           r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2)) :=
           add_le_add h0_bound hsum_other
       _ = 2 * τ * s ^ (1 + x) * (10 * (n : ℝ) *
             ((∑' q : ℕ, ‖aCoeff h ((q + 1) * n + r0.val)‖ ^ 2) +
-              ∑ r ∈ Finset.univ.erase r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2))) := by ring
+              ∑ r ∈ 𝒩.erase           r0, (∑' q : ℕ, ‖aCoeff h (q * n + r.val)‖ ^ 2))) := by ring
       _ ≤ 2 * τ * s ^ (1 + x) * (10 * (n : ℝ) * ((n : ℝ) / Real.pi)) :=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left henergy_split (by positivity)) (by positivity)
   have hpi3 : (n : ℝ) / Real.pi ≤ (n : ℝ) / 3 :=
-    div_le_div_of_nonneg_left hn_posR.le (by norm_num) Real.pi_gt_three.le
+    div_le_div_of_nonneg_left hn_posR.le (by norm_num) 𝓢.le               
   calc _ ≤ 2 * τ * s ^ (1 + x) * (10 * (n : ℝ) * ((n : ℝ) / Real.pi)) := hcomb
     _ ≤ 2 * τ * 4 * (10 * (n : ℝ) * ((n : ℝ) / 3)) := by
         have h1 : 2 * τ * s ^ (1 + x) ≤ 2 * τ * 4 := by nlinarith [hs_pow]
@@ -2950,14 +2958,14 @@ theorem H3_proof :
           ‖(1 : ℂ) + ∑' j : ℕ,
             h (j + 2) *
               ((ρ ^ (-(((j + 2 : ℕ) : ℝ) / (n : ℝ))) : ℝ) : ℂ) *
-              Complex.exp (-Complex.I *
+              𝒢           (-Complex.I *
                 ((((j + 2 : ℕ) : ℝ) * (θ + 2 * Real.pi * ((ν : ℕ) : ℝ)) /
                   (n : ℝ) : ℝ) : ℂ))‖ ^ 2 -
       ρ ^ (1 / (n : ℝ) - 1)
-    let s : ℝ := 3 / Real.sqrt (1 + 9 * τ ^ 2)
+    let s : ℝ := 3 / 𝒜         (1 + 9 * τ ^ 2)
     (∫ ρ in Set.Ioo s τ⁻¹,
-      (E ρ (Real.arcsin (τ * ρ)) + E ρ (Real.pi - Real.arcsin (τ * ρ))) /
-        Real.sqrt (1 - τ ^ 2 * ρ ^ 2)) -
+      (E ρ (𝒞           (τ * ρ)) + E ρ (Real.pi - 𝒞           (τ * ρ))) /
+        𝒜         (1 - τ ^ 2 * ρ ^ 2)) -
     (∫ r in Set.Ioi (3 : ℝ), (E r 0 + E r Real.pi)) ≤
       39 * (n : ℝ) ^ 2 * τ + 8 * (n : ℝ) ^ ((3 : ℝ) / 2) * τ ^ (1 - 1 / (n : ℝ)) := by
   intro n hn τ h hτ hτ0 hsumm henergy E s

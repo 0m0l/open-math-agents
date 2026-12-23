@@ -1,91 +1,73 @@
 import OMAStatements.S_mo_376294
+open OMA.S_mo_376294
 
 theorem OMA.solution : type_of% @OMA.S_mo_376294.main := by
-  intro L M _ _ f B h1 h2 h3 h4
-  -- B 1 c = 1
-  have B1 : ∀ c : M, B 1 c = 1 := by
-    intro c
-    have := h4 1 1 c
-    simp only [mul_one, inv_one, one_mul] at this
-    exact left_eq_mul.mp this
-  -- the other expansion of the bracket of a product
-  have T1 : ∀ a b c : M, B (a * b) c = B a (b * c * b⁻¹) * B b c := by
-    intro a b c
-    have := h4 b (b⁻¹ * a * b) c
-    have e1 : b * (b⁻¹ * a * b) = a * b := by group
-    have e2 : a * b * b⁻¹ = a := by group
-    rw [e1, e2] at this
-    exact this
-  let act : M → L → L := fun m l => B m (f l) * l
-  have f_act : ∀ m l, f (act m l) = m * f l * m⁻¹ := by
-    intro m l
-    show f (B m (f l) * l) = _
-    rw [map_mul, h1]
+  intro L M _ _ f br hf hp hs hfour
+  let t (m : M) (l : L) : L := br m (f l) * l
+  have teq (m : M) (l : L) : f (t m l) = m * f l * m⁻¹ := by
+    change f (br m (f l) * l) = _
+    rw [map_mul, hf]
     group
-  have act_one : ∀ l, act 1 l = l := by
-    intro l
-    show B 1 (f l) * l = l
-    rw [B1, one_mul]
-  have act_mul : ∀ a b l, act (a * b) l = act a (act b l) := by
-    intro a b l
-    show B (a * b) (f l) * l = B a (f (act b l)) * act b l
-    rw [f_act, T1]
-    show B a (b * f l * b⁻¹) * B b (f l) * l = B a (b * f l * b⁻¹) * (B b (f l) * l)
-    rw [mul_assoc]
-  have act_hom : ∀ m l l', act m (l * l') = act m l * act m l' := by
-    intro m l l'
-    show B m (f (l * l')) * (l * l') = B m (f l) * l * (B m (f l') * l')
-    rw [map_mul]
-    set z := f l with hz
-    set z' := f l' with hz'
-    set k := B m z' with hk
-    have s1 : B m (z * z') = (B (z * z') m)⁻¹ := h3 (z * z') m
-    have s2 : B (z * z') m = B (z * z' * z⁻¹) (z * m * z⁻¹) * B z m := h4 z z' m
-    have s3 : B (z * z' * z⁻¹) (z * m * z⁻¹) = (B (z * m * z⁻¹) (z * z' * z⁻¹))⁻¹ :=
-      h3 (z * m * z⁻¹) (z * z' * z⁻¹)
-    have s6 : B z m = (B m z)⁻¹ := h3 m z
-    have s4 : B (z * m) z' = B (z * m * z⁻¹) (z * z' * z⁻¹) * B z z' := h4 z m z'
-    have s5 : B (z * m) z' = B z (m * z' * m⁻¹) * k := T1 z m z'
-    have s7 : B z (m * z' * m⁻¹) = l * (k * l') * l⁻¹ * (k * l')⁻¹ := by
-      have e : m * z' * m⁻¹ = f (act m l') := by rw [f_act]
-      rw [e, hz]
-      exact h2 l (act m l')
-    have s8 : B z z' = l * l' * l⁻¹ * l'⁻¹ := h2 l l'
-    have hX : B (z * m * z⁻¹) (z * z' * z⁻¹) =
-        l * (k * l') * l⁻¹ * (k * l')⁻¹ * k * (l * l' * l⁻¹ * l'⁻¹)⁻¹ := by
-      rw [← s7, ← s8, ← s5, s4]
-      group
-    rw [s1, s2, s3, s6, hX]
+  have tpeif (l k : L) : t (f l) k = l * k * l⁻¹ := by
+    change br (f l) (f k) * k = _
+    rw [hp]
     group
-  let ψ : M → MulAut L := fun m =>
-    { toFun := act m
-      invFun := act m⁻¹
-      left_inv := by
-        intro l
-        show act m⁻¹ (act m l) = l
-        rw [← act_mul, inv_mul_cancel, act_one]
-      right_inv := by
-        intro l
-        show act m (act m⁻¹ l) = l
-        rw [← act_mul, mul_inv_cancel, act_one]
-      map_mul' := act_hom m }
-  have hψ : ∀ m l, ψ m l = act m l := fun m l => rfl
+  have bcomp (m n z : M) :
+      br (m * n) z = br m (n * z * n⁻¹) * br n z := by
+    have h₁ : n * (n⁻¹ * m * n) = m * n := by group
+    have h₂ : n * (n⁻¹ * m * n) * n⁻¹ = m := by group
+    have h := hfour n (n⁻¹ * m * n) z
+    rw [h₂, h₁] at h
+    exact h
+  have tcomp (m n : M) (l : L) : t (m * n) l = t m (t n l) := by
+    change br (m * n) (f l) * l = br m (f (t n l)) * (br n (f l) * l)
+    rw [teq, bcomp, mul_assoc]
+  have bone (z : M) : br 1 z = 1 := by
+    have h : br 1 z = br 1 z * br 1 z := by
+      simpa only [one_mul, inv_one, mul_one] using hfour 1 1 z
+    exact mul_left_cancel (show br 1 z * br 1 z = br 1 z * 1 by
+      simpa only [mul_one] using h.symm)
+  have tone (l : L) : t 1 l = l := by
+    change br 1 (f l) * l = l
+    rw [bone, one_mul]
+  have bsecond (m x y : M) :
+      br m (x * y) = br m x * br (x * m * x⁻¹) (x * y * x⁻¹) := by
+    rw [hs (x * y) m, hfour x y m, mul_inv_rev, ← hs x m,
+      ← hs (x * y * x⁻¹) (x * m * x⁻¹)]
+  have tmul (m : M) (l k : L) : t m (l * k) = t m l * t m k := by
+    let x := f l
+    have hc : (x * m * x⁻¹) * x = x * m := by group
+    have hconj : t (x * m * x⁻¹) (t x k) = t x (t m k) := by
+      rw [← tcomp, ← tcomp, hc]
+    have hb : br (x * m * x⁻¹) (x * f k * x⁻¹) * (l * k) = l * t m k := by
+      calc
+        _ = t (x * m * x⁻¹) (t x k) * l := by
+          change _ = (br (x * m * x⁻¹) (f (t x k)) * t x k) * l
+          rw [teq x k, tpeif l k]
+          group
+        _ = _ := by
+          rw [hconj, tpeif l (t m k)]
+          group
+    change br m (f (l * k)) * (l * k) = (br m (f l) * l) * t m k
+    rw [map_mul, bsecond]
+    change (br m x * br (x * m * x⁻¹) (x * f k * x⁻¹)) * (l * k) =
+      (br m x * l) * t m k
+    rw [mul_assoc, hb, ← mul_assoc]
+  let a (m : M) : MulAut L :=
+    { toFun := t m
+      invFun := t m⁻¹
+      left_inv := fun l => by rw [← tcomp, inv_mul_cancel, tone]
+      right_inv := fun l => by rw [← tcomp, mul_inv_cancel, tone]
+      map_mul' := tmul m }
   let φ : M →* MulAut L :=
-    { toFun := ψ
+    { toFun := a
       map_one' := by
-        ext l
-        rw [hψ, act_one]
-        rfl
+        apply MulEquiv.ext
+        intro l
+        exact tone l
       map_mul' := by
-        intro a b
-        ext l
-        rw [MulAut.mul_apply, hψ, hψ, hψ, act_mul] }
-  refine ⟨φ, ?_, ?_, ?_⟩
-  · intro m l
-    rfl
-  · intro m l
-    exact f_act m l
-  · intro l l'
-    show B (f l) (f l') * l' = l * l' * l⁻¹
-    rw [h2]
-    group
+        intro m n
+        apply MulEquiv.ext
+        intro l
+        exact tcomp m n l }
+  exact ⟨φ, fun _ _ => rfl, teq, tpeif⟩
