@@ -1,236 +1,173 @@
 import OMAStatements.S_mo_125298
-noncomputable section
-open OMA.S_mo_125298
-namespace Example125298
-open Metric
+import Mathlib
+-- ID: mo-125298
+-- UTC: 2026-12-23T21:20:29Z
+-- SHA: bdce4650e0ee80cfb4b2a39157aa313888ff54bf
+-- Local statement commit: 1bce58969ef230bf6f0a0570be1f9c9b35fd74cc
+-- Model: GPT-6
 
-noncomputable def C : Set ℝ :=
-  insert 0 (Set.range (fun n : ℕ => 1 / ((n : ℝ) + 1)))
+open OMA.S_mo_125298 Metric Filter Set
+open scoped Topology
 
-lemma Cclosed : IsClosed C :=
-  (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).isCompact_insert_range.isClosed
-
-lemma Czero : (0 : ℝ) ∈ C := Set.mem_insert _ _
-
-lemma Csmall (ε : ℝ) (h : 0 < ε) : ∃ c ∈ C, 0 < c ∧ c < ε := by
-  obtain ⟨n, hn⟩ :=
-    ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds h)).exists
-  exact ⟨1 / ((n : ℝ) + 1), Set.mem_insert_of_mem _ ⟨n, rfl⟩, by positivity, hn⟩
-
-lemma Cgap (c : ℝ) (h : 0 < c) : ∃ b ∈ Set.Ioo 0 c, b ∉ C := by
-  have hc : C.Countable := Set.Countable.insert 0 (Set.countable_range _)
-  by_contra hn
-  have hs : Set.Ioo 0 c ⊆ C := fun b hb => by
-    by_contra hm
-    exact hn ⟨b, hb, hm⟩
-  exact h.not_ge (Cardinal.Real.Ioo_countable_iff.mp (hc.mono hs))
-
-def rhs (p : Plane × Plane) : ℝ :=
-  Real.sqrt (min |p.1.1| (Metric.infDist p.2.1 C))
-
-private theorem sqrt_diff_upper {a b d : ℝ} (hb : 0 ≤ b) (hd : 0 ≤ d)
-    (h : a - b ≤ d) : Real.sqrt a - Real.sqrt b ≤ Real.sqrt d := by
-  refine sub_le_iff_le_add.mpr (Real.sqrt_le_iff.mpr ⟨by positivity, ?_⟩)
-  nlinarith only [h, Real.sq_sqrt hb, Real.sq_sqrt hd,
-    mul_nonneg (Real.sqrt_nonneg d) (Real.sqrt_nonneg b)]
-
-theorem rhs_bound (p q : Plane × Plane) : |rhs p - rhs q| ≤ Real.sqrt (dist p q) := by
-  let f := fun r : Plane × Plane => min |r.1.1| (Metric.infDist r.2.1 C)
-  have hf (r : Plane × Plane) : 0 ≤ f r :=
-    le_min (abs_nonneg _) Metric.infDist_nonneg
-  have h : |f p - f q| ≤ dist p q := by
-    refine (abs_min_sub_min_le_max _ _ _ _).trans (max_le ?_ ?_)
-    · calc
-        _ ≤ |p.1.1 - q.1.1| := abs_abs_sub_abs_le _ _
-        _ = dist p.1.1 q.1.1 := (Real.dist_eq _ _).symm
-        _ ≤ dist p.1 q.1 := le_max_left _ _
-        _ ≤ dist p q := le_max_left _ _
-    · calc
-        _ ≤ dist p.2.1 q.2.1 := by
-          simpa only [Real.dist_eq, NNReal.coe_one, one_mul] using
-            (Metric.lipschitz_infDist_pt C).dist_le_mul p.2.1 q.2.1
-        _ ≤ dist p.2 q.2 := le_max_left _ _
-        _ ≤ dist p q := le_max_right _ _
-  exact abs_sub_le_iff.mpr ⟨sqrt_diff_upper (hf q) dist_nonneg (abs_sub_le_iff.mp h).1,
-    sqrt_diff_upper (hf p) dist_nonneg (abs_sub_le_iff.mp h).2⟩
-
-
-def Ω : Set Plane := ball 0 1
-
-lemma origin : (0 : Plane) ∈ Ω := mem_ball_self one_pos
-
-def F : System2 where
-  col₁ p := (0, -(1 + rhs p))
-  col₂ _ := (1,0)
-  b p := (rhs p,0)
-
-lemma ell : F.elliptic Ω := by
-  intro p _
-  simp only [F]
-  have h : 0 ≤ rhs p := Real.sqrt_nonneg _
-  linarith
-
-lemma reg : coeffRegular Ω (1/2) F.col₁ ∧ coeffRegular Ω (1/2) F.col₂ ∧
-    coeffRegular Ω (1/2) F.b := by
-  refine ⟨?_, ?_, ?_⟩ <;> intro R _ <;> refine ⟨1, one_pos, ?_⟩ <;>
-    intro p q _ _ _ _ <;> rw [one_mul, ← Real.sqrt_eq_rpow]
-  · simp only [F, Prod.dist_eq, dist_self, dist_neg_neg, dist_add_left]
-    exact max_le (Real.sqrt_nonneg _) (by rw [Real.dist_eq]; exact rhs_bound p q)
-  · simp only [F, dist_self]
-    exact Real.sqrt_nonneg _
-  · simp only [F, Prod.dist_eq, dist_self]
-    exact max_le (by rw [Real.dist_eq]; exact rhs_bound p q) (Real.sqrt_nonneg _)
-
-lemma rhs_zero (x : Plane) {c : ℝ} (hc : c ∈ C) : rhs (x,(c,0)) = 0 := by
-  simp only [rhs, infDist_zero_of_mem hc, min_eq_right (abs_nonneg x.1), Real.sqrt_zero]
-
-lemma quasi : F.quasilinear Ω := by
-  obtain ⟨b, hb, hn⟩ := Cgap 1 one_pos
-  let x : Plane := (1/2,0)
-  have hx : x ∈ Ω := by
-    norm_num [Ω, mem_ball, x, Prod.dist_eq, Real.dist_eq]
-  have hp : 0 < rhs (x,(b,0)) := by
-    apply Real.sqrt_pos.2
-    exact lt_min (by norm_num [x]) ((Cclosed.notMem_iff_infDist_pos ⟨0,Czero⟩).mp hn)
-  refine ⟨x,hx,(0,0),(b,0),Or.inl ?_⟩
-  intro h
-  have he := congrArg Prod.snd h
-  simp only [F, rhs_zero x Czero] at he
-  linarith
-
-def cn (c : ℝ) : Plane → Plane := Ω.indicator (fun _ => (c,0))
-
-lemma cn_at (c : ℝ) {x : Plane} (hx : x ∈ Ω) : cn c x = (c,0) :=
-  Set.indicator_of_mem hx _
-
-lemma cn_local (c : ℝ) {x : Plane} (hx : x ∈ Ω) :
-    cn c =ᶠ[nhds x] fun _ => (c,0) :=
-  Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds hx) fun _ hy => cn_at c hy
-
-lemma cn_D (c : ℝ) {x : Plane} (hx : x ∈ Ω) : dx (cn c) x = 0 ∧ dy (cn c) x = 0 := by
-  simp [dx, dy, (cn_local c hx).fderiv_eq (𝕜 := ℝ)]
-
-lemma cn_bound {c K : ℝ} (hc : 0 ≤ c) (hk : c ≤ K) :
-    jetBound Ω (1/2) (cn c) 0 K := by
-  have hn := hc.trans hk
-  constructor
-  · intro x hx
-    simpa [cn_at c hx, Prod.dist_eq, Real.dist_eq, abs_of_nonneg hc, hn] using hk
-  intro D hD
-  have hd (x : Plane) (hx : x ∈ Ω) : D (cn c) x = 0 ∧ D 0 x = 0 := by
-    rcases Set.mem_insert_iff.mp hD with rfl | h
-    · exact ⟨(cn_D c hx).1, by simp [dx]⟩
-    · rw [Set.mem_singleton_iff] at h
-      subst D
-      exact ⟨(cn_D c hx).2, by simp [dy]⟩
-  constructor
-  · intro x hx
-    rwa [(hd x hx).1, (hd x hx).2, dist_self]
-  · intro x hx y hy
-    rw [(hd x hx).1, (hd x hx).2, (hd y hy).1, (hd y hy).2, dist_self]
-    positivity
-
-lemma cn_sol {c : ℝ} (hc : c ∈ C) (hn : 0 ≤ c) : cn c ∈ Sol Ω (1/2) F := by
-  refine ⟨fun x hx => Set.indicator_of_notMem hx _, ?_,
-    ⟨c+1, by positivity, cn_bound hn (by linarith)⟩, ?_⟩
-  · intro x hx
-    exact (differentiableAt_const (c := (c,(0:ℝ)))).congr_of_eventuallyEq
-      (cn_local c hx) |>.differentiableWithinAt
-  · intro x hx
-    rw [(cn_D c hx).1, (cn_D c hx).2, cn_at c hx]
-    simp [F, rhs_zero x hc, Prod.mk_zero_zero]
-
-lemma first_eq {u : Plane → Plane} (h : u ∈ Sol Ω (1/2) F) {x : Plane} (hx : x ∈ Ω) :
-    (dx u x).1 = (dy u x).2 + rhs (x,u x) := by
-  rw [h.2.2.2 x hx]
-  simp [F]
-
-/-- At a forbidden value the forcing agrees locally with the square root cusp.
-The two derivative seminorms would have to sum to at least one. -/
-lemma restriction {u : Plane → Plane} (h : u ∈ Sol Ω (1/2) F)
-    (hs : jetBound Ω (1/2) u 0 (1/4)) : (u 0).1 ∈ C := by
-  by_contra hn
-  have hp := (Cclosed.notMem_iff_infDist_pos ⟨0,Czero⟩).mp hn
-  have hu : ContinuousAt u 0 :=
-    (h.2.1.differentiableAt (isOpen_ball.mem_nhds origin)).continuousAt
-  have he : ∀ᶠ x : Plane in nhds 0, |x.1| < infDist (u x).1 C :=
-    continuous_fst.continuousAt.abs.eventually_lt
-      ((continuous_infDist_pt C).continuousAt.comp hu.fst) (by simpa using hp)
-  obtain ⟨r,hr,hr'⟩ := Metric.mem_nhds_iff.mp (he.and (isOpen_ball.mem_nhds origin))
-  let t := r/2
-  have ht : 0 < t := half_pos hr
-  let x : Plane := (t,0)
-  have hd : dist x 0 = t := by
-    simp [x, abs_of_pos ht, ht.le]
-  have hx : x ∈ ball (0 : Plane) r := by
-    rw [mem_ball, hd]
-    exact half_lt_self hr
-  obtain ⟨hmin,hxΩ⟩ := hr' hx
-  have h1 := first_eq h hxΩ
-  have h0 := first_eq h origin
-  have hv : rhs (x,u x) = Real.sqrt t := by
-    change Real.sqrt (min |x.1| (infDist (u x).1 C)) = _
-    rw [min_eq_left hmin.le, abs_of_pos ht]
-  have hz : rhs (0,u 0) = 0 := by
-    simp [rhs, min_eq_left hp.le]
-  rw [hv] at h1
-  rw [hz] at h0
-  have ha := (hs.2 dx (by simp)).2 x hxΩ 0 origin
-  have hb := (hs.2 dy (by simp)).2 x hxΩ 0 origin
-  have dz (y : Plane) : dx 0 y = 0 ∧ dy 0 y = 0 := by simp [dx,dy]
-  rw [(dz x).1, (dz 0).1, sub_zero, sub_zero, hd, ← Real.sqrt_eq_rpow, Prod.dist_eq] at ha
-  rw [(dz x).2, (dz 0).2, sub_zero, sub_zero, hd, ← Real.sqrt_eq_rpow, Prod.dist_eq] at hb
-  have ha' := (max_le_iff.mp ha).1
-  have hb' := (max_le_iff.mp hb).2
-  rw [Real.dist_eq, abs_le] at ha' hb'
-  linarith [Real.sqrt_pos.2 ht]
-
-lemma zero_sol : (0 : Plane → Plane) ∈ Sol Ω (1/2) F := by
-  have e : cn 0 = 0 := by
-    funext x
-    by_cases hx : x ∈ Ω
-    · rw [cn_at 0 hx]; rfl
-    · exact Set.indicator_of_notMem hx _
-  rw [← e]
-  exact cn_sol Czero le_rfl
-
-lemma no_chart : ¬ hasLocalChart Ω (1/2) (Sol Ω (1/2) F) 0 := by
-  rintro ⟨E, gE, sE, cE, V, f, ho, ⟨a,ha,he⟩, hm, _, hf, hi⟩
-  obtain ⟨r,hr,hV⟩ := Metric.isOpen_iff.mp ho a ha
-  obtain ⟨d,hd,hf'⟩ := hf a ha (1/4) (by norm_num)
-  let B := ball a (min r d)
-  have sub : B ⊆ V := ball_subset_ball (min_le_left _ _) |>.trans hV
-  have haB : a ∈ B := mem_ball_self (lt_min hr hd)
-  let ev : E → ℝ := fun z => (f z 0).1
-  have hev : ContinuousOn ev B := by
-    apply Metric.continuousOn_iff.mpr
-    intro z hz ε hε
-    obtain ⟨δ,hδ,hz'⟩ := hf z (sub hz) (ε/2) (half_pos hε)
-    refine ⟨δ,hδ,fun y hy hyz => ?_⟩
-    have hle := (hz' y (sub hy) hyz).1 0 origin
-    rw [Prod.dist_eq] at hle
-    exact lt_of_le_of_lt (max_le_iff.mp hle).1 (half_lt_self hε)
-  obtain ⟨δ,hδ,hcov⟩ := hi a ha (min r d) (lt_min hr hd)
-  obtain ⟨c,hc,hpos,hsmall⟩ := Csmall δ hδ
-  rw [he] at hcov
-  obtain ⟨b,_,hb,heq⟩ := hcov (cn c) (cn_sol hc hpos.le) (cn_bound hpos.le hsmall.le)
-  have hbB : b ∈ B := hb
-  obtain ⟨w,hw,hw'⟩ := Cgap c hpos
-  have hwI : w ∈ Set.Icc (ev a) (ev b) := by
-    simp only [ev, he, heq, cn_at c origin]
-    exact ⟨hw.1.le,hw.2.le⟩
-  obtain ⟨z,hz,hval⟩ := isPreconnected_ball.intermediate_value haB hbB hev hwI
-  have hjet := hf' z (sub hz) (lt_min_iff.mp (mem_ball.mp hz)).2
-  rw [he] at hjet
-  apply hw'
-  rw [← hval]
-  exact restriction (hm (sub hz)) hjet
-
-end Example125298
-
-open Example125298
+set_option maxHeartbeats 1600000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_125298.main) := by
-  intro h
-  exact no_chart (h Ω Metric.isOpen_ball (Metric.isConnected_ball one_pos)
-    Metric.isBounded_ball (1/2) (by norm_num) (by norm_num) F ell quasi
-    reg.1 reg.2.1 reg.2.2 0 zero_sol)
+  classical
+  intro H
+  let S := ball (0 : Plane) 1
+  have ho : IsOpen S := isOpen_ball
+  have hz : (0 : Plane) ∈ S := mem_ball_self one_pos
+  let w : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1)
+  have hw : Tendsto w atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  let C := insert (0 : ℝ) (range w)
+  have hc : IsClosed C := hw.isCompact_insert_range.isClosed
+  have hn : C.Nonempty := ⟨0, Or.inl rfl⟩
+  let g : Plane × Plane → ℝ := fun p => min ‖p.1‖ (infDist p.2.1 C)
+  let F : System2 := ⟨fun p => (0, -1 - √‖p.2‖), fun _ => (1,0), fun p => (√(g p),0)⟩
+  have hs : ∀ a b d : ℝ, 0 ≤ a → 0 ≤ b → |a-b| ≤ d → |√a - √b| ≤ d ^ (1 / 2 : ℝ) := by
+    intro a b d ha hb h
+    rw [← Real.sqrt_eq_rpow]
+    have hd := (abs_nonneg _).trans h
+    obtain ⟨h₁,h₂⟩ := abs_le.mp h
+    have sa := Real.sq_sqrt ha
+    have sb := Real.sq_sqrt hb
+    have sd := Real.sq_sqrt hd
+    have na := Real.sqrt_nonneg a
+    have nb := Real.sqrt_nonneg b
+    have nd := Real.sqrt_nonneg d
+    rw [abs_le]
+    constructor <;> nlinarith
+  have gn : ∀ p, 0 ≤ g p := fun p => le_min (norm_nonneg _) infDist_nonneg
+  have he : F.elliptic S := by
+    intro p _
+    simp only [F]
+    nlinarith [Real.sqrt_nonneg ‖p.2‖]
+  have hq : F.quasilinear S := by
+    refine ⟨0,hz,0,(1,0),Or.inl ?_⟩
+    norm_num [F, Prod.norm_def]
+  have h1 : coeffRegular S (1/2) F.col₁ := by
+    intro R _
+    refine ⟨1,one_pos,?_⟩
+    intro p q _ _ _ _
+    change dist ((0:ℝ), -1 - √‖p.2‖) (0, -1 - √‖q.2‖) ≤ _
+    rw [Prod.dist_eq, dist_self, Real.dist_eq, one_mul, Prod.dist_eq]
+    refine max_le (by positivity) ?_
+    rw [show -1 - √‖p.2‖ - (-1 - √‖q.2‖) = √‖q.2‖ - √‖p.2‖ by ring]
+    apply hs _ _ _ (norm_nonneg _) (norm_nonneg _)
+    rw [abs_sub_comm]
+    exact (abs_norm_sub_norm_le _ _).trans (by rw [← dist_eq_norm]; exact le_max_right _ _)
+  have h2 : coeffRegular S (1/2) F.col₂ := by
+    intro R _
+    refine ⟨1,one_pos,?_⟩
+    intro p q _ _ _ _
+    simp only [F,dist_self]
+    positivity
+  have h3 : coeffRegular S (1/2) F.b := by
+    intro R _
+    refine ⟨1,one_pos,?_⟩
+    intro p q _ _ _ _
+    rw [one_mul]
+    change dist (√(g p), (0:ℝ)) (√(g q), 0) ≤ _
+    rw [Prod.dist_eq, dist_self, Real.dist_eq]
+    refine max_le (hs _ _ _ (gn p) (gn q) ?_) (by positivity)
+    apply (abs_min_sub_min_le_max _ _ _ _).trans
+    rw [Prod.dist_eq]
+    refine max_le ((abs_norm_sub_norm_le _ _).trans ?_) ?_
+    · rw [← dist_eq_norm]; exact le_max_left _ _
+    · apply le_trans _ (le_max_right _ _)
+      rw [Prod.dist_eq]
+      apply le_trans _ (le_max_left _ _)
+      exact abs_sub_le_iff.mpr ⟨by linarith [infDist_le_infDist_add_dist (x := p.2.1) (y := q.2.1) (s := C)],
+        by linarith [infDist_le_infDist_add_dist (x := q.2.1) (y := p.2.1) (s := C), dist_comm p.2.1 q.2.1]⟩
+  let u : ℝ → Plane → Plane := fun c => S.indicator (fun _ => (c,0))
+  have uv : ∀ c x, x ∈ S → u c x = (c,0) := fun c x hx => indicator_of_mem hx _
+  have ud : ∀ c x, x ∈ S → HasFDerivAt (u c) (0 : Plane →L[ℝ] Plane) x := by
+    intro c x hx
+    apply (hasFDerivAt_const (𝕜 := ℝ) (c, (0:ℝ)) x).congr_of_eventuallyEq
+    filter_upwards [ho.mem_nhds hx] with y hy using uv c y hy
+  have uj : ∀ c k : ℝ, |c| ≤ k → jetBound S (1/2) (u c) 0 k := by
+    intro c k hk
+    have kn := (abs_nonneg c).trans hk
+    constructor
+    · intro x hx
+      simp [uv c x hx, Prod.norm_def, hk]
+    intro D hD
+    have dd : ∀ x ∈ S, D (u c) x = 0 ∧ D 0 x = 0 := by
+      intro x hx
+      rcases hD with h|h
+      · rw [h]; simp [dx, (ud c x hx).fderiv]
+      · have : D = dy := h
+        rw [this]; simp [dy, (ud c x hx).fderiv]
+    constructor
+    · intro x hx; simp [(dd x hx).1, (dd x hx).2, kn]
+    · intro x hx y hy
+      simp only [(dd x hx).1, (dd x hx).2, (dd y hy).1, (dd y hy).2, dist_self]
+      positivity
+  have us : ∀ c ∈ C, u c ∈ Sol S (1/2) F := by
+    intro c h
+    refine ⟨fun x hx => indicator_of_notMem hx _, fun x hx =>
+      (ud c x hx).differentiableAt.differentiableWithinAt, ⟨|c|+1, by positivity, uj _ _ (by linarith)⟩, ?_⟩
+    intro x hx
+    simp [dx, dy, (ud c x hx).fderiv, F, g, uv c x hx, infDist_zero_of_mem h]
+    rfl
+  have uz : u 0 = 0 := by funext x; by_cases h : x ∈ S <;> simp [u, h]
+  have sol0 := us 0 (Or.inl rfl)
+  rw [uz] at sol0
+  obtain ⟨E, A, B, D, V, f, vo, ⟨a,ha,fa⟩, fm, _, fc, fi⟩ :=
+    H S ho (convex_ball (0:Plane) 1 |>.isConnected ⟨0,hz⟩) isBounded_ball
+      (1/2) (by norm_num) (by norm_num) F he hq h1 h2 h3 0 sol0
+  obtain ⟨r,hr,hr'⟩ := Metric.isOpen_iff.mp vo a ha
+  obtain ⟨s,hsp,hss⟩ := fc a ha (1/4) (by norm_num)
+  rw [fa] at hss
+  let W := ball a (min r s)
+  have wp : 0 < min r s := lt_min hr hsp
+  have wa : a ∈ W := mem_ball_self wp
+  have wv : W ⊆ V := (ball_subset_ball (min_le_left r s)).trans hr'
+  let e : E → ℝ := fun b => (f b 0).1
+  have ec : ContinuousOn e W := by
+    rw [Metric.continuousOn_iff]
+    intro b hb ε hε
+    obtain ⟨δ,hδ,hd⟩ := fc b (wv hb) (ε/2) (by positivity)
+    refine ⟨δ,hδ,?_⟩
+    intro c hcw hcb
+    have hh := (hd c (wv hcw) hcb).1 0 hz
+    rw [Prod.dist_eq] at hh
+    exact lt_of_le_of_lt (max_le_iff.mp hh).1 (by linarith)
+  have sub : e '' W ⊆ C := by
+    rintro _ ⟨b,hb,rfl⟩
+    have sol := fm (wv hb)
+    have jet := hss b (wv hb) (lt_min_iff.mp (mem_ball.mp hb)).2
+    by_contra hn'
+    have hp : 0 < infDist (f b 0).1 C := (hc.notMem_iff_infDist_pos hn).mp hn'
+    have ct : ContinuousAt (fun x => infDist (f b x).1 C) 0 :=
+      (lipschitz_infDist_pt (s := C)).continuous.continuousAt.comp
+        ((sol.2.1.continuousOn.continuousAt (ho.mem_nhds hz)).fst)
+    have ev : ∀ᶠ x in 𝓝 (0:Plane), ‖x‖ < infDist (f b x).1 C :=
+      (continuousAt_id.norm.eventually_lt ct (by simpa using hp))
+    have ev' : ∀ᶠ x in 𝓝 (0:Plane), x ∈ S := ho.mem_nhds hz
+    have ne : ∀ᶠ x in 𝓝[≠] (0:Plane), x ≠ 0 := self_mem_nhdsWithin
+    obtain ⟨x,⟨hx,hlt⟩,hne⟩ := (((ev'.and ev).filter_mono nhdsWithin_le_nhds).and ne).exists
+    have eq : ∀ y ∈ S, (dx (f b) y).1 = (dy (f b) y).2 + √(g (y,f b y)) := by
+      intro y hy
+      simpa [F] using congrArg Prod.fst (sol.2.2.2 y hy)
+    have ex := eq x hx
+    have ez := eq 0 hz
+    rw [show g (x,f b x) = ‖x‖ from min_eq_left hlt.le] at ex
+    rw [show g (0,f b 0) = 0 by simp [g, min_eq_left infDist_nonneg], Real.sqrt_zero] at ez
+    have jx := (jet.2 dx (by simp)).2 x hx 0 hz
+    have jy := (jet.2 dy (by simp)).2 x hx 0 hz
+    simp only [dx, dy, fderiv_zero, Pi.zero_apply, zero_apply, sub_zero, dist_zero_right,
+      ← Real.sqrt_eq_rpow, Prod.dist_eq, Real.dist_eq] at jx jy
+    have lx := (abs_le.mp (max_le_iff.mp jx).1).2
+    have ly := (abs_le.mp (max_le_iff.mp jy).2).1
+    unfold dx dy at ex ez
+    linarith [Real.sqrt_pos.2 (norm_pos_iff.mpr hne)]
+  have td : C.Countable := (countable_range w).insert 0
+  have same := td.isTotallyDisconnected _ sub ((convex_ball a (min r s)).isPreconnected.image e ec)
+  obtain ⟨δ,hd,hi⟩ := fi a ha (min r s) wp
+  rw [fa] at hi
+  obtain ⟨n,hnd⟩ := (hw.eventually (gt_mem_nhds hd)).exists
+  have pn : 0 < w n := by unfold w; positivity
+  obtain ⟨b,_,hb,hu⟩ := hi _ (us (w n) (Or.inr ⟨n,rfl⟩)) (uj _ _ (by rw [abs_of_pos pn]; exact hnd.le))
+  have ee : e b = e a := same ⟨b,hb,rfl⟩ ⟨a,wa,rfl⟩
+  simp [e, hu, fa, uv _ _ hz] at ee
+  exact pn.ne' ee
