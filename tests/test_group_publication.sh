@@ -33,14 +33,14 @@ jq -cn --arg oid "$TIP" '{data:{repository:{nameWithOwner:"fixture/repo",ref:{na
 cp exact reply
 gh() {
   echo call >> calls
-  [[ $1 == api && $2 == graphql && $GH_HOST == github.com && "$*" == *'owner=fixture'* &&
-     "$*" == *'repo=repo'* ]] || return 1
-  # The fixture can only supply fields selected by the query. Skip names used only as arguments.
+  [[ $1 == api && $2 == graphql && $GH_HOST == github.com && " $* " == *' owner=fixture '* &&
+     " $* " == *' repo=repo '* ]] || return 1
+  # A field can follow a nested selection. A name followed by a colon is an argument or alias.
   local arg field pattern query=''
   for arg; do [[ $arg != query=* ]] || query=${arg#query=}; done
   [[ $query =~ qualifiedName[[:space:]]*:[[:space:]]*'"refs/heads/main"' ]] || return 1
   for field in repository nameWithOwner ref name prefix target __typename oid; do
-    pattern="[[:space:]{,]${field}[[:space:]{},(]"
+    pattern="[[:space:]{},]${field}([{}(]|[[:space:],]+[^[:space:],:])"
     [[ $query =~ $pattern ]] || return 1
   done
   cat reply
