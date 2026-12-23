@@ -10,12 +10,12 @@ private theorem block {R : Type*} [CommRing R] {m n : Type} [Fintype m] [Fintype
       assembleInverse B C D (A - B * D⁻¹ * C)⁻¹) := by
   let pivot := hD.invertible
   have h := isUnit_fromBlocks_iff_of_invertible₂₂ (A := A) (B := B) (C := C) (D := D)
-  simp only [invOf_eq_nonsing_inv] at h
+  simp at h
   refine ⟨h, fun hM => ?_⟩
   let matrix := hM.invertible
   let schur : Invertible (A - B * ⅟D * C) := by
-    simpa only [invOf_eq_nonsing_inv] using (h.mp hM).invertible
-  simpa only [invOf_eq_nonsing_inv, assembleInverse] using invOf_fromBlocks₂₂_eq A B C D
+    simpa using (h.mp hM).invertible
+  simpa [assembleInverse] using invOf_fromBlocks₂₂_eq A B C D
 
 theorem OMA.solution : type_of% @OMA.S_mo_195550.main := by
   intro R _ a b c P B C D S W T hD hW

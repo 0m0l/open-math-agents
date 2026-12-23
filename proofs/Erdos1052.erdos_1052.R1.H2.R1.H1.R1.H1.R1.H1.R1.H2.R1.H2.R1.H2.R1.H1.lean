@@ -19,6 +19,11 @@ theorem zmod_ne_one {p c : ℕ} (h : c % p ≠ 1 % p) : ((c : ℕ) : ZMod p) ≠
   have h2 : ((c : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by simpa using h'
   exact (ZMod.natCast_eq_natCast_iff' c 1 p).mp h2
 
+theorem pne {p q e x : ℕ} {a : ZMod p} (he : (p - 1) / q = e := by norm_num)
+    (h2 : a ^ e = ((x : ℕ) : ZMod p) := by (push_cast; reduce_mod_char)) (hx : x % p ≠ 1 % p := by norm_num) :
+    a ^ ((p - 1) / q) ≠ 1 := by
+  rw [he, h2]; exact zmod_ne_one hx
+
 theorem prime_2347 : Nat.Prime 2347 := by norm_num
 
 theorem prime_26717 : Nat.Prime 26717 := by norm_num
@@ -38,60 +43,25 @@ theorem prime_seed : Nat.Prime seed := by
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (19602880710043505617 - 1) / 2 = 9801440355021752808 from by norm_num]
-      have h2 : (11 : ZMod 19602880710043505617) ^ 9801440355021752808 = ((19602880710043505616 : ℕ) : ZMod 19602880710043505617) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+      exact pne (e := 9801440355021752808) (x := 19602880710043505616)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (19602880710043505617 - 1) / 3 = 6534293570014501872 from by norm_num]
-      have h2 : (11 : ZMod 19602880710043505617) ^ 6534293570014501872 = ((4941238039005650678 : ℕ) : ZMod 19602880710043505617) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+      exact pne (e := 6534293570014501872) (x := 4941238039005650678)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (19602880710043505617 - 1) / 7 = 2800411530006215088 from by norm_num]
-      have h2 : (11 : ZMod 19602880710043505617) ^ 2800411530006215088 = ((18155219356987506185 : ℕ) : ZMod 19602880710043505617) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+      exact pne (e := 2800411530006215088) (x := 18155219356987506185)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (19602880710043505617 - 1) / 73 = 268532612466349392 from by norm_num]
-      have h2 : (11 : ZMod 19602880710043505617) ^ 268532612466349392 = ((15787037513506703924 : ℕ) : ZMod 19602880710043505617) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+      exact pne (e := 268532612466349392) (x := 15787037513506703924)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (prime_2347)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (19602880710043505617 - 1) / 2347 = 8352313894351728 from by norm_num]
-      have h2 : (11 : ZMod 19602880710043505617) ^ 8352313894351728 = ((11069746094553276543 : ℕ) : ZMod 19602880710043505617) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+      exact pne (e := 8352313894351728) (x := 11069746094553276543)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (prime_26717)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (19602880710043505617 - 1) / 26717 = 733723124229648 from by norm_num]
-      have h2 : (11 : ZMod 19602880710043505617) ^ 733723124229648 = ((15371605479806332038 : ℕ) : ZMod 19602880710043505617) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+      exact pne (e := 733723124229648) (x := 15371605479806332038)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (prime_1416167)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (19602880710043505617 - 1) / 1416167 = 13842209788848 from by norm_num]
-      have h2 : (11 : ZMod 19602880710043505617) ^ 13842209788848 = ((3416496384498556845 : ℕ) : ZMod 19602880710043505617) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+      exact pne (e := 13842209788848) (x := 3416496384498556845)
 
 theorem odd_mul_pow_add_one {b d e : ℕ} (he : e % (2 * d) = d) : b ^ d + 1 ∣ b ^ e + 1 := by
   have hd : e = d * (2 * (e / (2 * d)) + 1) := by

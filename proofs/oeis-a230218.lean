@@ -6,8 +6,7 @@ import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
-namespace OMA.P_oeis_a230218
-
+-- Retains the Frobenius and diagonal-coefficient argument of the upstream proof.
 open PowerSeries OMA.S_oeis_a230218
 open scoped Classical
 
@@ -49,32 +48,40 @@ private lemma source_diag (n : ℕ) (hn : 1 < n) :
 private noncomputable def B : PowerSeries (ZMod 2) :=
   PowerSeries.mk fun n => if n = 0 ∨ ∃ k : ℕ, n = 2 ^ k then 1 else 0
 
+private lemma sq_expand (F : PowerSeries (ZMod 2)) : F ^ 2 = expand 2 (by decide) F := by
+  simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f := F) 2 (by decide)).symm
+
 private lemma sq_even (F : PowerSeries (ZMod 2)) (m : ℕ) : (F ^ 2).coeff (2 * m) = F.coeff m := by
-  have h : F ^ 2 = expand 2 (by decide) F := by
-    simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f := F) 2 (by decide)).symm
-  rw [h, coeff_expand_mul]
+  rw [sq_expand, coeff_expand_mul]
 
 private lemma sq_odd (F : PowerSeries (ZMod 2)) (m : ℕ) : (F ^ 2).coeff (2 * m + 1) = 0 := by
-  have h : F ^ 2 = expand 2 (by decide) F := by
-    simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f := F) 2 (by decide)).symm
-  rw [h]; exact coeff_expand_of_not_dvd 2 (by decide) F (by omega)
+  rw [sq_expand]
+  exact coeff_expand_of_not_dvd 2 (by decide) F (by omega)
 
 private lemma b_odd_pow (e : ℕ) : B ^ (2 * e + 1) = (B ^ (e + 1)) ^ 2 + X * (B ^ e) ^ 2 := by
   have hB : B = B ^ 2 + X := by
     ext n
     rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-    · have h : (2 * m = 0 ∨ ∃ k : ℕ, 2 * m = 2 ^ k) ↔ (m = 0 ∨ ∃ k : ℕ, m = 2 ^ k) :=
-        ⟨fun h => h.elim (fun hz => Or.inl (by omega)) fun ⟨k, hk⟩ => by
-          cases k with | zero => simp at hk | succ k => rw [pow_succ] at hk; exact Or.inr ⟨k, by omega⟩,
-         fun h => h.elim (fun hz => Or.inl (by omega)) fun ⟨k, hk⟩ => Or.inr ⟨k + 1, by rw [pow_succ]; omega⟩⟩
+    · have h : (∃ k : ℕ, 2 * m = 2 ^ k) ↔ ∃ k : ℕ, m = 2 ^ k := by
+        constructor
+        · rintro ⟨k, hk⟩
+          cases k with
+          | zero => simp at hk
+          | succ k => rw [pow_succ'] at hk; exact ⟨k, by omega⟩
+        · rintro ⟨k, rfl⟩
+          exact ⟨k + 1, (pow_succ' 2 k).symm⟩
       rw [map_add, sq_even, coeff_X, if_neg (by omega), add_zero]
-      simp only [B, coeff_mk, h]
-    · have h : (2 * m + 1 = 0 ∨ ∃ k : ℕ, 2 * m + 1 = 2 ^ k) ↔ m = 0 :=
-        ⟨fun h => h.elim (fun hz => by omega) fun ⟨k, hk⟩ => by
-          cases k with | zero => simp at hk; omega | succ k => rw [pow_succ] at hk; omega,
-         fun hm => Or.inr ⟨0, by omega⟩⟩
+      simp [B, h]
+    · have h : (∃ k : ℕ, 2 * m + 1 = 2 ^ k) ↔ m = 0 := by
+        constructor
+        · rintro ⟨k, hk⟩
+          cases k with
+          | zero => simp at hk; omega
+          | succ k => rw [pow_succ'] at hk; omega
+        · rintro rfl
+          exact ⟨0, rfl⟩
       rw [map_add, sq_odd, coeff_X, zero_add]
-      simp only [B, coeff_mk, h, show (2 * m + 1 = 1) ↔ m = 0 by omega]
+      simp [B, h]
   calc B ^ (2 * e + 1) = B * (B ^ e) ^ 2 := by rw [pow_succ, Nat.mul_comm 2 e, pow_mul, mul_comm]
     _ = (B ^ 2 + X) * (B ^ e) ^ 2 := congrArg (· * (B ^ e) ^ 2) hB
     _ = _ := by rw [pow_succ B e, mul_pow]; ring
@@ -92,7 +99,8 @@ private lemma diag_odd (m q : ℕ) (hm : 0 < m) (hq : Odd q) : (B ^ (m * q + 1))
     · obtain ⟨t, rfl⟩ := hq
       rw [show (2 * j + 1) * (2 * t + 1) + 1 = (2 * j * t + j + t + 1) * 2 by ring, pow_mul, sq_odd]
 
-theorem main_proof (n : ℕ) (hn : 0 < n) : Odd (a n) ↔ ∃ k : ℕ, n = 2 ^ k := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a230218.main := by
+  intro n hn
   let F := (PowerSeries.mk a).map (Int.castRingHom (ZMod 2))
   have ha0 : a 0 = 1 := by rw [a]; decide
   have ha1 : a 1 = 1 := by rw [a]; decide
@@ -113,8 +121,7 @@ theorem main_proof (n : ℕ) (hn : 0 < n) : Odd (a n) ↔ ∃ k : ℕ, n = 2 ^ k
               b_odd_pow, map_add, sq_odd, coeff_succ_X_mul, sq_even, zero_add]
             exact diag_odd _ _ (by omega) ⟨m + 1, rfl⟩
         have hr : (r : ZMod 2) = 1 := by
-          rcases Nat.even_or_odd' k with ⟨m, hm | hm⟩ <;> simp [r, hm, show (2 : ZMod 2) = 0 by decide]
-          decide
+          simpa [r] using (show ∀ x : ZMod 2, x ^ 2 + x + 1 = 1 by decide) (k : ZMod 2)
         have hd := power_diff F B f0 b0 k r ih
         rw [hF, hBd, sub_self, hr, one_mul] at hd
         exact sub_eq_zero.mp hd.symm
@@ -125,11 +132,8 @@ theorem main_proof (n : ℕ) (hn : 0 < n) : Odd (a n) ↔ ∃ k : ℕ, n = 2 ^ k
   rw [coeff_map, coeff_mk] at hc
   simp only [B, coeff_mk, Nat.ne_of_gt hn, false_or] at hc
   change (a n : ZMod 2) = _ at hc
-  have he : (a n : ZMod 2) ≠ 0 ↔ ∃ k : ℕ, n = 2 ^ k := by rw [hc]; split_ifs <;> simp_all
-  rw [ne_eq, ZMod.intCast_zmod_eq_zero_iff_dvd] at he
-  change ¬ (2 : ℤ) ∣ a n ↔ _ at he
-  rwa [← even_iff_two_dvd, Int.not_even_iff_odd] at he
+  rw [← Int.not_even_iff_odd, even_iff_two_dvd]
+  change (¬ ((2 : ℕ) : ℤ) ∣ a n) ↔ _
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, hc]
+  split_ifs <;> simp_all
 
-end OMA.P_oeis_a230218
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a230218.main := OMA.P_oeis_a230218.main_proof
