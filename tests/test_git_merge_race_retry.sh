@@ -72,8 +72,7 @@ start=$(date +%s)
     OMA_WRITER_CLOCK="$fixture/clock" REPO=o/r PR=11 HEAD_SHA=$head FPATH=proofs/p11.lean MODE=new TITLE=p11 \
     timeout 120 bash "$here/tools/git_merge.sh" > "$fixture/out" 2> "$fixture/gm.log" ) ||
   { echo "merge failed" >&2; cat "$fixture/gm.log" "$fixture/work_1/merger_out.txt" >&2; exit 1; }
-end=$(date +%s)
-took=$(( end - start ))
+took=$(( $(date +%s) - start ))
 [[ -e $fixture/raced ]] || { echo "the race was not staged" >&2; exit 1; }
 git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean
 git --git-dir="$fixture/origin.git" cat-file -e main:proofs/other.lean
@@ -84,5 +83,5 @@ grep -q 'writer race: main moved under the push, rebuilding at once (try 1)' "$f
 IFS= read -r stamp < "$fixture/clock"
 [[ $stamp =~ ^[1-9][0-9]{9}$ ]] && printf '%s\n' "$stamp" | cmp -s - "$fixture/clock" ||
   { echo "expected one decimal push timestamp" >&2; exit 1; }
-(( stamp >= start && stamp <= end )) || { echo "clock $stamp not stamped by the landed push" >&2; exit 1; }
+(( stamp >= start && stamp <= start + took )) || { echo "clock $stamp not stamped by the landed push" >&2; exit 1; }
 echo "test_git_merge_race_retry ($RACE_KIND): ok (${took}s)"
