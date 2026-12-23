@@ -1,141 +1,138 @@
 import OMAStatements.S_mo_404857
 import Mathlib
 
+-- Problem: mo-404857
+-- Upstream: https://mathoverflow.net/questions/404857
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
 open OMA.S_mo_404857
 
-namespace OMA.P_mo_404857
+namespace OMA.Aux_mo_404857
 
-theorem lex_irrefl {n : Nat} (a : Monom n) : ¬ lexLt a a := by
-  rintro ⟨i, hi, _⟩
-  exact lt_irrefl _ hi
+variable {n : Nat}
 
-theorem lex_trans {n : Nat} (a b c : Monom n) : lexLt a b → lexLt b c → lexLt a c := by
-  rintro ⟨i, hi, hi'⟩ ⟨j, hj, hj'⟩
-  rcases lt_trichotomy i.val j.val with h | h | h
-  · refine ⟨i, ?_, ?_⟩
-    · have := hj' i h
-      omega
-    · intro l hl
-      rw [hi' l hl, hj' l (by omega)]
-  · have : i = j := Fin.ext h
-    subst this
-    exact ⟨i, by omega, fun l hl => by rw [hi' l hl, hj' l hl]⟩
-  · refine ⟨j, ?_, fun l hl => by rw [hi' l (by omega), hj' l hl]⟩
-    have := hi' j h
-    omega
-
-theorem lex_tri {n : Nat} (a b : Monom n) : lexLt a b ∨ a = b ∨ lexLt b a := by
-  classical
-  by_cases hab : a = b
-  · exact Or.inr (Or.inl hab)
-  have hex : ∃ k, ∃ h : k < n, a ⟨k, h⟩ ≠ b ⟨k, h⟩ := by
-    by_contra hne
-    push_neg at hne
-    exact hab (funext fun i => hne i.val i.isLt)
-  obtain ⟨hk, hne⟩ := Nat.find_spec hex
-  have hmin : ∀ j : Fin n, j.val < Nat.find hex → a j = b j := by
-    intro j hj
-    have := Nat.find_min hex hj
-    push_neg at this
-    exact this j.isLt
-  rcases Nat.lt_or_gt_of_ne hne with h | h
-  · exact Or.inl ⟨⟨_, hk⟩, h, hmin⟩
-  · exact Or.inr (Or.inr ⟨⟨_, hk⟩, h, fun j hj => (hmin j hj).symm⟩)
-
-theorem lex_add {n : Nat} (a b c : Monom n) : lexLt a b → lexLt (monomAdd a c) (monomAdd b c) := by
-  rintro ⟨i, hi, hi'⟩
-  refine ⟨i, ?_, fun j hj => ?_⟩
-  · simp only [monomAdd]
-    omega
-  · simp only [monomAdd]
-    rw [hi' j hj]
-
-theorem coprime_iff {n : Nat} (a b : Monom n) :
+lemma cop (a b : Monom n) :
     monomCoprime a b ↔ monomLcm a b = monomAdd a b := by
   constructor
   · intro h
     funext i
-    simp only [monomLcm, monomAdd]
-    rcases h i with h | h <;> rw [h] <;> simp
+    have := h i
+    unfold monomLcm monomAdd
+    omega
   · intro h i
     have := congrFun h i
-    simp only [monomLcm, monomAdd] at this
+    unfold monomLcm monomAdd at this
     omega
 
-theorem evalMonom_add : ∀ {n : Nat} (a b : Monom n) (x : Fin n → Int),
-    evalMonom (monomAdd a b) x = evalMonom a x * evalMonom b x
-  | 0, a, b, x => by simp [evalMonom]
-  | n + 1, a, b, x => by
-    simp only [evalMonom]
-    have h : evalMonom (fun i : Fin n => a i.succ + b i.succ) (fun i => x i.succ) =
-        evalMonom (fun i : Fin n => a i.succ) (fun i => x i.succ) *
-          evalMonom (fun i : Fin n => b i.succ) (fun i => x i.succ) :=
-      evalMonom_add (fun i : Fin n => a i.succ) (fun i => b i.succ) (fun i => x i.succ)
-    simp only [monomAdd]
-    rw [h, pow_add]
+lemma evAdd (a b : Monom n) (x : Fin n → Int) :
+    evalMonom (monomAdd a b) x = evalMonom a x * evalMonom b x := by
+  induction n with
+  | zero => simp [evalMonom]
+  | succ n ih =>
+    simp only [evalMonom, monomAdd, pow_add]
+    have h := ih (fun i => a i.succ) (fun i => b i.succ) (fun i => x i.succ)
+    unfold monomAdd at h
+    rw [h]
     ring
 
-theorem eval_append {n : Nat} (p q : SPoly n) (x : Fin n → Int) :
-    evalSPoly (p ++ q) x = evalSPoly p x + evalSPoly q x := by
-  induction p with
-  | nil => simp [evalSPoly]
-  | cons t p ih =>
-    obtain ⟨m, c⟩ := t
-    simp only [List.cons_append, evalSPoly, ih]
-    ring
-
-theorem eval_mul {n : Nat} (m : Monom n) (p : SPoly n) (x : Fin n → Int) :
-    evalSPoly (spMulMonom m p) x = evalMonom m x * evalSPoly p x := by
+lemma evMul (a : Monom n) (p : SPoly n) (x : Fin n → Int) :
+    evalSPoly (spMulMonom a p) x = evalMonom a x * evalSPoly p x := by
   induction p with
   | nil => simp [spMulMonom, evalSPoly]
   | cons t p ih =>
-    obtain ⟨m', c⟩ := t
-    simp only [spMulMonom, List.map_cons] at ih ⊢
-    simp only [evalSPoly, ih, evalMonom_add]
+    obtain ⟨m, c⟩ := t
+    simp only [spMulMonom, List.map_cons, evalSPoly, evAdd] at ih ⊢
+    rw [ih]
     ring
 
-theorem eval_neg {n : Nat} (p : SPoly n) (x : Fin n → Int) :
-    evalSPoly (spNeg p) x = - evalSPoly p x := by
+lemma evSub (p q : SPoly n) (x : Fin n → Int) :
+    evalSPoly (p ++ spNeg q) x = evalSPoly p x - evalSPoly q x := by
   induction p with
-  | nil => simp [spNeg, evalSPoly]
+  | nil =>
+    induction q with
+    | nil => simp [spNeg, evalSPoly]
+    | cons t q ih =>
+      obtain ⟨m, c⟩ := t
+      simp only [List.nil_append, spNeg, List.map_cons, evalSPoly] at ih ⊢
+      rw [ih]
+      ring
   | cons t p ih =>
-    obtain ⟨m', c⟩ := t
-    simp only [spNeg, List.map_cons] at ih ⊢
-    simp only [evalSPoly, ih]
+    obtain ⟨m, c⟩ := t
+    rw [List.cons_append, evalSPoly, ih, evalSPoly]
     ring
 
-theorem sq_le_two_pow (n : Nat) (hn : 4 ≤ n) : n * n ≤ 2 ^ n := by
-  induction n, hn using Nat.le_induction with
+lemma expGt (m : Nat) : m < 2 ^ m := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [pow_succ]; omega
+
+lemma squareLe (m : Nat) (hm : 4 ≤ m) : m ^ 2 ≤ 2 ^ m := by
+  induction m, hm using Nat.le_induction with
   | base => norm_num
   | succ m hm ih =>
-    rw [pow_succ]
+    rw [pow_succ 2 m]
     nlinarith
 
-end OMA.P_mo_404857
+end OMA.Aux_mo_404857
 
-open OMA.P_mo_404857 in
+open OMA.Aux_mo_404857
+
 theorem OMA.solution : type_of% @OMA.S_mo_404857.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro n a b c
-    exact ⟨lex_irrefl a, lex_trans a b c, lex_tri a b, lex_add a b c, coprime_iff a b⟩
-  · intro n α β F G x h
-    have hl : monomLcm α β = monomAdd α β := (coprime_iff α β).mp h
-    have h1 : monomSub (monomAdd α β) α = β := by
+    refine ⟨?_, ?_, ?_, ?_, cop a b⟩
+    · rintro ⟨i, hi, _⟩
+      exact lt_irrefl _ hi
+    · rintro ⟨i, hi, h⟩ ⟨j, hj, g⟩
+      rcases lt_trichotomy i j with hij | hij | hij
+      · exact ⟨i, hi.trans_eq (g i hij), fun k hk =>
+          (h k hk).trans (g k (lt_trans hk hij))⟩
+      · subst j
+        exact ⟨i, hi.trans hj, fun k hk => (h k hk).trans (g k hk)⟩
+      · exact ⟨j, (h j hij).trans_lt hj, fun k hk =>
+          (h k (lt_trans hk hij)).trans (g k hk)⟩
+    · by_cases hab : a = b
+      · exact Or.inr (Or.inl hab)
+      have ex : ∃ i, a i ≠ b i := Function.ne_iff.mp hab
+      let s := Finset.univ.filter fun j => a j ≠ b j
+      have hs : s.Nonempty := by
+        obtain ⟨j, hj⟩ := ex
+        exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩
+      let i := s.min' hs
+      have hi : a i ≠ b i := (Finset.mem_filter.mp (Finset.min'_mem s hs)).2
+      have he : ∀ j : Fin n, j.val < i.val → a j = b j := by
+        intro j hj
+        by_contra hn
+        have hle : i ≤ j := Finset.min'_le s j (Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _, hn⟩)
+        exact (not_lt_of_ge hle) hj
+      rcases lt_or_gt_of_ne hi with h | h
+      · exact Or.inl ⟨i, h, he⟩
+      · exact Or.inr (Or.inr ⟨i, h, fun j hj => (he j hj).symm⟩)
+    · rintro ⟨i, hi, h⟩
+      exact ⟨i, Nat.add_lt_add_right hi _, fun j hj =>
+        congrArg (· + c j) (h j hj)⟩
+  · intro n a b p q x h
+    have ha : monomSub (monomLcm a b) a = b := by
+      rw [(cop a b).mp h]
       funext i
       simp [monomSub, monomAdd]
-    have h2 : monomSub (monomAdd α β) β = α := by
+    have hb : monomSub (monomLcm a b) b = a := by
+      rw [(cop a b).mp h]
       funext i
       simp [monomSub, monomAdd]
-    simp only [sPoly, hl, h1, h2, eval_append, eval_neg, eval_mul, evalSPoly]
+    simp only [sPoly, ha, hb, evSub, evMul, evalSPoly]
     ring
   · intro d n hd _
-    refine ⟨Nat.lt_pow_self (by omega), ?_⟩
-    exact Nat.pow_lt_pow_right (by omega) Nat.lt_two_pow_self
+    exact ⟨(expGt n).trans_le (Nat.pow_le_pow_left hd n),
+      Nat.pow_lt_pow_right (by omega : 1 < d) (expGt n)⟩
   · intro d k hd _
-    refine ⟨k + 4, fun n hn => ?_⟩
-    simp only [bezoutBound, mayrMeyerBound]
+    refine ⟨max 4 (k + 1), fun n hn => ?_⟩
+    unfold bezoutBound mayrMeyerBound
     rw [← pow_mul]
-    apply Nat.pow_lt_pow_right (by omega)
-    have := sq_le_two_pow n (by omega)
-    have : n * k < n * n := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
-    omega
+    apply Nat.pow_lt_pow_right (by omega : 1 < d)
+    apply lt_of_lt_of_le _ (squareLe n (by omega))
+    rw [sq]
+    exact Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
