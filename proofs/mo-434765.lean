@@ -156,15 +156,12 @@ lemma real_bound (a H : ℝ) (ha1 : -3/2 ≤ a) (ha2 : a ≤ -1/2) :
     nlinarith
 
 /-- `H(g k_θ)`. -/
-noncomputable def Hf (g : G) (θ : ℝ) : ℝ := iwasawaH ((g : Matrix (Fin 2) (Fin 2) ℝ) * rot θ)
+noncomputable def Hf (g : G) (θ : ℝ) : ℝ := iwasawaA ((g : Matrix (Fin 2) (Fin 2) ℝ) * kθ θ)
 
 lemma Hf_eq (g : G) (θ : ℝ) : Hf g θ = Real.log (Qf g θ) / 2 := by
-  have hQ := Qf_pos (g : Matrix (Fin 2) (Fin 2) ℝ) g.2 θ
-  unfold Hf iwasawaH
-  rw [Real.log_sqrt (by
-    simp only [rot, Matrix.mul_apply, Fin.sum_univ_two]; simp; positivity)]
+  unfold Hf iwasawaA
   congr 2
-  simp [rot, Matrix.mul_apply, Fin.sum_univ_two, Qf]
+  simp [kθ, Matrix.mul_apply, Fin.sum_univ_two, Qf]
 
 lemma exp_Hf (g : G) (θ : ℝ) : Real.exp (-2 * Hf g θ) = (Qf g θ)⁻¹ := by
   have hQ := Qf_pos (g : Matrix (Fin 2) (Fin 2) ℝ) g.2 θ
@@ -181,6 +178,10 @@ lemma Hf_continuous : Continuous (fun p : G × ℝ => Hf p.1 p.2) := by
     fun_prop
   simp_rw [Hf_eq]
   exact (hQc.log (fun p => (Qf_pos _ p.1.2 p.2).ne')).div_const 2
+
+lemma Hf_cont (g : G) : Continuous (Hf g) := by
+  rw [show Hf g = fun θ => Real.log (Qf g θ) / 2 from funext (Hf_eq g)]
+  exact ((Qf_continuous _).log (fun θ => (Qf_pos _ g.2 θ).ne')).div_const 2
 
 /-- The integrand of the spherical function, for complex parameter. -/
 noncomputable def fz (z : ℂ) (g : G) (θ : ℝ) : ℂ :=
@@ -218,13 +219,11 @@ lemma Bd_integral (g : G) : ∫ θ in (0:ℝ)..(2 * Real.pi), Bd g θ = 8 * Real
   · exact ((Qf_continuous _).inv₀ (fun θ => (Qf_pos _ g.2 θ).ne')).intervalIntegrable _ _
 
 lemma fz_cont_theta (z : ℂ) (g : G) : Continuous (fz z g) := by
-  have : Continuous (fun θ : ℝ => Hf g θ) :=
-    Hf_continuous.comp (Continuous.prodMk continuous_const continuous_id)
+  have : Continuous (fun θ : ℝ => Hf g θ) := Hf_cont g
   unfold fz; fun_prop
 
 lemma fz'_cont_theta (z : ℂ) (g : G) : Continuous (fz' z g) := by
-  have : Continuous (fun θ : ℝ => Hf g θ) :=
-    Hf_continuous.comp (Continuous.prodMk continuous_const continuous_id)
+  have : Continuous (fun θ : ℝ => Hf g θ) := Hf_cont g
   unfold fz'; fun_prop
 
 lemma fz_hasDeriv (z : ℂ) (g : G) (θ : ℝ) :
@@ -294,7 +293,7 @@ noncomputable def Tz (μ : Measure G) (h : G → ℝ) (z : ℂ) : ℂ :=
   ∫ g, (h g : ℂ) * ((2 * Real.pi)⁻¹ * Phi z g) ∂μ
 
 lemma Tz_ofReal (μ : Measure G) (h : G → ℝ) (r : ℝ) :
-    Tz μ h r = sphericalTransform μ h r := rfl
+    Tz μ h r = sphTransform μ h r := rfl
 
 lemma Tz_hasDeriv (μ : Measure G) (h : G → ℝ) (hh : Integrable h μ) (z : ℂ) (hz : z ∈ strip) :
     Integrable (fun g => (h g : ℂ) * ((2 * Real.pi)⁻¹ * Phi z g)) μ ∧
@@ -358,14 +357,13 @@ lemma Phi_zero (g : G) : Phi 0 g = ((∫ θ in (0:ℝ)..(2 * Real.pi), Real.exp 
   rw [Complex.ofReal_exp]; congr 1; push_cast; ring
 
 lemma Phi_zero_pos (g : G) : 0 < ∫ θ in (0:ℝ)..(2 * Real.pi), Real.exp (-Hf g θ) := by
-  have : Continuous (fun θ : ℝ => Hf g θ) :=
-    Hf_continuous.comp (Continuous.prodMk continuous_const continuous_id)
+  have : Continuous (fun θ : ℝ => Hf g θ) := Hf_cont g
   exact intervalIntegral.intervalIntegral_pos_of_pos_on
     ((Real.continuous_exp.comp this.neg).intervalIntegrable _ _)
     (fun θ _ => Real.exp_pos _) (by positivity)
 
-lemma Tz_zero_ne (μ : Measure G) [μ.IsHaarMeasure] (h : G → ℝ) (hh : Integrable h μ)
-    (hpos : ∀ g, 0 < h g) : Tz μ h 0 ≠ 0 := by
+lemma Tz_zero_ne (μ : Measure G) (h : G → ℝ) (hh : Integrable h μ)
+    (hnn : ∀ g, 0 ≤ h g) (hpos : 0 < ∫ g, h g ∂μ) : Tz μ h 0 ≠ 0 := by
   have hint := (Tz_hasDeriv μ h hh 0 (by simp [strip])).1
   set p : G → ℝ := fun g => h g * ((2 * Real.pi)⁻¹ * ∫ θ in (0:ℝ)..(2 * Real.pi),
     Real.exp (-Hf g θ)) with hp
@@ -376,28 +374,27 @@ lemma Tz_zero_ne (μ : Measure G) [μ.IsHaarMeasure] (h : G → ℝ) (hh : Integ
     unfold Tz; rw [hF, integral_complex_ofReal]
   have hpint : Integrable p μ := by
     have := hint.re; simpa using this
-  have hppos : ∀ g, 0 < p g := fun g =>
-    mul_pos (hpos g) (mul_pos (by positivity) (Phi_zero_pos g))
+  have hc : ∀ g, 0 < (2 * Real.pi)⁻¹ * ∫ θ in (0:ℝ)..(2 * Real.pi), Real.exp (-Hf g θ) :=
+    fun g => mul_pos (by positivity) (Phi_zero_pos g)
+  have hpnn : ∀ g, 0 ≤ p g := fun g => mul_nonneg (hnn g) (hc g).le
+  have hsupp : Function.support p = Function.support h := by
+    ext g
+    simp only [Function.mem_support, hp]
+    exact ⟨fun h1 h2 => h1 (by rw [h2, zero_mul]),
+      fun h1 h2 => h1 ((mul_eq_zero.1 h2).resolve_right (hc g).ne')⟩
   have : 0 < ∫ g, p g ∂μ := by
-    rw [integral_pos_iff_support_of_nonneg (fun g => (hppos g).le) hpint]
-    have hsupp : Function.support p = univ := by
-      ext g; simp [(hppos g).ne']
-    rw [hsupp]
-    exact isOpen_univ.measure_pos μ ⟨1, trivial⟩
+    rw [integral_pos_iff_support_of_nonneg hpnn hpint, hsupp]
+    exact (integral_pos_iff_support_of_nonneg hnn hh).1 hpos
   rw [hT]
   exact_mod_cast this.ne'
 
 end OMA.X434765
 
 open OMA.X434765 OMA.S_mo_434765 MeasureTheory Set in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_434765.main) := by
-  intro H
-  obtain ⟨ε₀, hε₀, C, _, hall⟩ := H Measure.haar inferInstance
-  obtain ⟨h, _, hgt, hint, _, hcs, _⟩ := hall (ε₀ / 2) (by linarith) (by linarith)
-  have hpos : ∀ g, 0 < h g := fun g =>
-    lt_of_le_of_lt (Set.indicator_nonneg (fun _ _ => zero_le_one) g) (hgt g)
+theorem OMA.solution : type_of% @OMA.S_mo_434765.main := by
+  intro μ _ h _ hnn hpos hint _ hcs
   obtain ⟨R, _, hR⟩ := hcs.exists_pos_le_norm
-  have han := Tz_analytic Measure.haar h hint
+  have han := Tz_analytic μ h hint
   have hpre : IsPreconnected strip := by
     have : Convex ℝ strip := by
       have e : strip = {z : ℂ | z.im < 1/2} ∩ {z : ℂ | -(1/2) < z.im} := by
@@ -407,7 +404,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_434765.main) := by
         (convex_halfSpace_gt Complex.imLm.isLinear _)
     exact this.isPreconnected
   have hz0 : ((R + 1 : ℝ) : ℂ) ∈ strip := by simp [strip]
-  have hfreq : ∃ᶠ z in nhdsWithin ((R + 1 : ℝ) : ℂ) {((R + 1 : ℝ) : ℂ)}ᶜ, Tz Measure.haar h z = 0 := by
+  have hfreq : ∃ᶠ z in nhdsWithin ((R + 1 : ℝ) : ℂ) {((R + 1 : ℝ) : ℂ)}ᶜ, Tz μ h z = 0 := by
     have htend : Filter.Tendsto (fun t : ℝ => ((R + 1 + t : ℝ) : ℂ)) (nhdsWithin 0 {0}ᶜ)
         (nhdsWithin ((R + 1 : ℝ) : ℂ) {((R + 1 : ℝ) : ℂ)}ᶜ) := by
       apply tendsto_nhdsWithin_iff.mpr
@@ -436,4 +433,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_434765.main) := by
     linarith
   have hEq := han.eqOn_zero_of_preconnected_of_frequently_eq_zero hpre hz0 hfreq
   have h0 : (0 : ℂ) ∈ strip := by simp [strip]
-  exact Tz_zero_ne Measure.haar h hint hpos (hEq h0)
+  exact Tz_zero_ne μ h hint hnn hpos (hEq h0)
