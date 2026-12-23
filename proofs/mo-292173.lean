@@ -1,49 +1,39 @@
 import OMAStatements.S_mo_292173
-
-/- References:
-David Ben-Zvi, comment on Geometric interpretation of a formula for the induced character, 2018, https://mathoverflow.net/questions/292173
--/
-
+import Mathlib
 open scoped BigOperators
-
-theorem OMA.solution : type_of% @OMA.S_mo_292173.main := by
-  intro F G X _ _ _ _ _ V _ _ _ g stalk T sectionAction
-  have hsingle (x y : X) (h : y = x) (v : V x) :
-      Pi.single x v y =
-        (cast (congrArg (fun z => V x →ₗ[F] V z) h.symm)
-          (LinearMap.id : V x →ₗ[F] V x)) v := by
-    subst y
+namespace Local
+variable {F : Type*} [Field F] {A B : Type*} [AddCommGroup A] [Module F A]
+ [AddCommGroup B] [Module F B] [FiniteDimensional F A] [FiniteDimensional F B]
+theorem cyclic (f : A →ₗ[F] B) (g : B →ₗ[F] A) :
+ LinearMap.trace F A (g.comp f) = LinearMap.trace F B (f.comp g) := by
+ exact?
+theorem diagonal {X : Type*} [Fintype X] [DecidableEq X]
+    {V : X → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module F (V x)]
+    (x y : X) (f : V y →ₗ[F] V x) :
+    f.comp ((LinearMap.proj y).comp (LinearMap.single F V x)) =
+      if h : y = x then
+        f.comp (cast (congrArg (fun z => V x →ₗ[F] V z) h.symm)
+          (LinearMap.id : V x →ₗ[F] V x)) else 0 := by
+  split_ifs with h
+  · subst y
+    ext v
     simp
-  have hdecomp (s : ∀ x, V x) : (∑ x : X, Pi.single x (s x)) = s := by
-    funext y
-    rw [Finset.sum_apply, Finset.sum_eq_single y]
-    · exact Pi.single_eq_same y (s y)
-    · intro x _ hxy
-      exact Pi.single_eq_of_ne hxy.symm (s x)
-    · simp
-  have hT : T = ∑ x : X, (T.comp (LinearMap.single F V x)).comp (LinearMap.proj x) := by
-    apply LinearMap.ext
-    intro s
-    simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.single_apply]
-    change T s = ∑ x : X, T (Pi.single x (s x))
-    rw [← map_sum, hdecomp]
-  calc
-    _ = ∑ x : X, LinearMap.trace F (V x)
-          ((LinearMap.proj x).comp (T.comp (LinearMap.single F V x))) := by
-      conv_lhs => rw [hT, map_sum]
-      exact Finset.sum_congr rfl (fun x _ => LinearMap.trace_comp_comm' _ _)
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro x _
-      by_cases hx : g⁻¹ • x = x
-      · rw [dif_pos hx]
-        congr 1
-        ext v : 1
-        change T (Pi.single x v) x = _
-        rw [sectionAction, hsingle x _ hx]
-        rfl
-      · rw [dif_neg hx, ← map_zero (LinearMap.trace F (V x))]
-        congr 1
-        ext v : 1
-        change T (Pi.single x v) x = 0
-        rw [sectionAction, Pi.single_eq_of_ne hx, map_zero]
+  · ext v
+    simp [h, Ne.symm h]
+end Local
+theorem OMA.solution : type_of% @OMA.S_mo_292173.main := by
+  intro F G X _ _ _ _ _ V _ _ _ g stalk T hT
+  classical
+  have decomp : T = ∑ x : X, (LinearMap.single F V x).comp ((LinearMap.proj x).comp T) := by
+    ext s x
+    simp
+  rw [decomp, map_sum]
+  apply Finset.sum_congr rfl
+  intro x _
+  rw [Local.cyclic]
+  have hb : ((LinearMap.proj x).comp T).comp (LinearMap.single F V x) =
+      (stalk x).comp ((LinearMap.proj (g⁻¹ • x)).comp (LinearMap.single F V x)) := by
+    ext v
+    exact hT _ x
+  rw [hb, Local.diagonal]
+  split_ifs <;> simp
