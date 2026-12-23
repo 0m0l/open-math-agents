@@ -204,6 +204,8 @@ build_open_paths() {
   # (--negotiation-tip: refs/batch/main, HEAD), not from every ref of this clone: it keeps a ref per open batch
   # (refs/batch/open/<n>, ~14,000), each offered to GitHub as a "have" by default (18 Dec, site-0: main not fetched in 3
   # tries, the claims' files handed back twice).
+  # Only that ref is written (--refmap=): another claim fetching main in this checkout never makes a try fail on the lock of
+  # refs/remotes/origin/main with main already read (22 Dec: the map given up so, twice, the claims' files handed back).
   # Never fetched: the map is read on main as this clone already has it (refs/batch/main: for a site claim, the main it
   # claimed on, START), when there is one, instead of failing (a claim already checked handed back, exit 4). main_old: that
   # commit. A head that does not contain it has no newer commit of main either, so its merge-base, and its files, are the
@@ -224,7 +226,7 @@ build_open_paths() {
   (( hdl > 0 )) && [[ -n $main_had ]] && mdl=$hdl   # (a site claim with a main here: no try past its heads deadline)
   for (( t = 1; ; t++ )); do
     mt=$(_heads_left "${BATCH_MAP_MAIN_SECONDS:-120}" "$mdl") || mt=0
-    (( mt > 0 )) && timeout "$mt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" && break
+    (( mt > 0 )) && timeout "$mt" git -C "$WS" fetch -q --no-tags --refmap= "${ntips[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" && break
     # (past that deadline: no try again, the main here used as below)
     if (( t >= mtries )) || { (( mdl > 0 )) && ! _heads_left 5 "$mdl" > /dev/null; }; then
       if [[ -z $main_had ]] && ! GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" > /dev/null 2>&1; then
@@ -2057,6 +2059,17 @@ gap_wait_for() {  # $1 main as fetched: seconds before a landing may push (BATCH
   local last on w g t
   [[ ${BATCH_PUSH_GAP:-0} =~ ^[1-9][0-9]*$ ]] || { echo 0; return; }
   g=$(( 10#$BATCH_PUSH_GAP ))
+  # (.github/lanes-push-gap on main, the one line "100": 100 s in place of the usual 150, for every job from its next look at
+  # main on, while the merger lands: its newest group on main under BATCH_MERGER_YIELD (600) s old. Older, it is late, or
+  # has nothing to land: 150, for it needs main unmoved from its fetch to its push. 150 too for no group seen, no file, or
+  # anything else in it. A job given another gap keeps its own.
+  # Known by the file's Git id, so nothing is read from GitHub)
+  if (( g == 150 )) && [[ $(GIT_NO_LAZY_FETCH=1 git -C "$WS" ls-tree "$1" -- .github/lanes-push-gap 2>/dev/null | awk '$1 == "100644" { print $3 }') == 29d6383b52c1352e92a45875b5bb206f89139643 ]]; then
+    local y=${BATCH_MERGER_YIELD:-600}
+    [[ $y =~ ^[0-9]{1,5}$ ]] || y=600
+    read -r _ t <<< "$(merger_group "$1")"
+    if [[ ${t:-} =~ ^[0-9]{1,12}$ ]] && (( $(date +%s) - 10#$t < 10#$y )); then g=100; fi
+  fi
   # (9 Dec, 14:06-14:37Z: no merger group for 31 min, 2,234 pull requests queued, while [site] landings pushed every
   # ~150-200 s from 14:20Z, once each job's yield for the 14:06:04Z group (BATCH_MERGER_YIELD, 600 s) was over. The
   # merger needs main unmoved from its fetch to its push (~90-180 s once its 180 s gap is over; ~280 s after a refused
@@ -2185,6 +2198,29 @@ main_tips() {
 }
 land_yield_stamp() { (( ${land_yield_t0:-0} > 0 )) || land_yield_t0=$(date +%s); }
 
+# review_blob <commit> <blob id>: a review file's content. Not in this clone: one Git read, cut after REVIEW_GIT_SECONDS
+# (60; a refused one held a landing 21 to 28 min, four times in three lane runs, 23 Dec), then one REST read of the same
+# blob, cut after 30 s and used only when its Git id is the one asked for (none with LANES_REST=0 or .github/lanes-rest-off,
+# nor for 120 s after a REST read that failed). 1: not read; the caller holds the file, as for any unread flag.
+review_blob() {
+  local c=$1 id=$2 s=${REVIEW_GIT_SECONDS:-60} f at=0 off
+  [[ $s =~ ^[1-9][0-9]{0,2}$ ]] || s=60
+  if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$id" 2>/dev/null; then GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "$id"; return; fi
+  timeout -k 2 "$s" "${G[@]}" cat-file -e "$id" < /dev/null && { GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "$id"; return; }
+  [[ ${LANES_REST:-1} == 1 && -n ${REPO:-} && $id =~ ^[0-9a-f]{40}$ && ! -e ${ROOT:-}/.github/lanes-rest-off ]] || return 1
+  off=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree --name-only "$c" -- .github/lanes-rest-off 2>/dev/null) && [[ -z $off ]] || return 1
+  read -r at 2>/dev/null < "$BC/review.rest-failed" || at=0
+  [[ $at =~ ^[0-9]{1,12}$ ]] || at=0
+  (( $(date +%s) - 10#$at >= 120 )) || return 1
+  f=$(mktemp "$BC/review.XXXXXX") || return 1
+  if timeout -k 2 30 gh api "repos/$REPO/git/blobs/$id" -H "Accept: application/vnd.github.raw" > "$f" 2>/dev/null < /dev/null &&
+     [[ $("${G[@]}" hash-object --no-filters -- "$f" 2>/dev/null) == "$id" ]]; then
+    "${G[@]}" hash-object -w --no-filters -- "$f" > /dev/null 2>&1 || :   # (kept: the next commit with the same file reads nothing)
+    cat -- "$f"; rm -f -- "$f"; return 0
+  fi
+  rm -f -- "$f"; date +%s > "$BC/review.rest-failed"; return 1
+}
+
 # The ids flagged in the review files the merger reads (tools/flagged_hold.sh) at commit $1, one per line, in a file
 # (cached per commit). Fails when a review file is in that tree but cannot be read: the batch job's blob-less clone reads
 # file contents from GitHub, which fails under load, and an unreadable file must never count as "nothing flagged".
@@ -2200,7 +2236,7 @@ flags_of() {
   for src in content/open_review.json content/community_review.json; do
     entry=$("${G[@]}" ls-tree "$c" -- "$src") || { rm -f "$out.tmp"; return 1; }
     [[ -n $entry ]] || continue   # not in that tree: nothing flagged there
-    json=$("${G[@]}" cat-file blob "$(awk '{ print $3 }' <<< "$entry")") || { rm -f "$out.tmp"; return 1; }
+    json=$(review_blob "$c" "$(awk '{ print $3 }' <<< "$entry")") || { rm -f "$out.tmp"; return 1; }
     jq -r '(.flagged // {}) | if type == "object" then keys[] else error("flagged is not an object") end' <<< "$json" >> "$out.tmp" ||
       { rm -f "$out.tmp"; return 1; }
   done

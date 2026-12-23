@@ -644,7 +644,7 @@ assert "bash tools/lane_dispatch.sh check" in again["run"] and "|| true" in agai
 # the merger (backlog.yml): the same guard, first, with the same script
 b = yaml.safe_load(open(sys.argv[1].replace("batch-pr.yml", "backlog.yml")))["jobs"]["merge"]
 assert b["steps"][0] == guard, b["steps"][0]
-for n, f in ((check, "check"), (start, "start"), (axs, "axlane"), (started, "started"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger"), (room, "room")):
+for n, f in ((check, "check"), (start, "start"), (axs, "axlane"), (started, "started"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger"), (steps["Main with history, for the checks and the batch commit"], "clone"), (room, "room")):
     assert "${{" not in sub(n["run"]), n["run"]
     open(f"{sys.argv[2]}/{f}.sh", "w").write(sub(n["run"]).replace("/mnt/oma", "${MNT_OMA:?}"))
 EOF
@@ -664,34 +664,49 @@ step() { local f=$1; shift; rm -f "$fx/dispatched"; RC=0   # as Actions runs a s
   env -u OMA_NO_LOCAL_CHECKS RUNNER_TEMP="$fx/rt" SITE_LANES="site-0 site-1 site-2 site-3 site-4 site-5 site-6" "$@" bash -e "$fx/wf/$f.sh" > "$fx/out" 2>&1 || RC=$?; }
 dispatched() { cat "$fx/dispatched" 2>/dev/null; }
 mkdir -p "$fx/rt"
-# Stagger the loop's start: shard s waits s steps (BATCH_STAGGER_SECONDS, 60; junk: 60; at most 120; 0: none), site-0 2.5,
-# site-1 5.5, site-2 6.5, site-3 11.5, site-4 16.5 and site-5 21.5 steps; the wait is handed to the work step
-# (LOOP_START_DELAY). (sleep stubbed: it records its seconds)
+# Stagger the loop's start: shard s waits s steps (BATCH_STAGGER_SECONDS, 60; junk: 60; at most 120; 0: none); the wait is
+# handed to the work step (LOOP_START_DELAY). (sleep stubbed: it records its seconds)
 mkdir -p "$fx/nosleep"; printf '#!/usr/bin/env bash\necho "$1" >> "%s"\n' "$fx/slept" > "$fx/nosleep/sleep"; chmod +x "$fx/nosleep/sleep"
-for c in "0 60 0" "3 60 180" "5 60 300" "site-0 60 150" "site-1 60 330" "4 0 0" "2 junk 120" "1 999 120" "site-1 30 165"; do
+for c in "0 60 0" "3 60 180" "5 60 300" "4 0 0" "2 junk 120" "1 999 120" "site-1 0 0"; do
   read -r sh st want <<< "$c"; rm -f "$fx/slept"; : > "$fx/rt/env"
   step stagger PATH="$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" GITHUB_OUTPUT="$fx/rt/out" SHARD="$sh" STEP="$st"
   got=$(cat "$fx/slept" 2> /dev/null || echo 0)
   (( RC == 0 )) && [[ $got == "$want" ]] && grep -qx "LOOP_START_DELAY=$want" "$fx/rt/env" ||
     fail "stagger: shard $sh, step $st: rc $RC, slept $got (want $want), $(cat "$fx/rt/env")"
 done
-# (review round 3) the lanes past two wait for their own clone slot on the wall clock (tools/site_lanes.sh slot: 5 steps
-# wide, a cycle of 4; less than half a window into its own: at once), so lanes restarting at different times never clone
-# together; a lane past SITE_LANE_COUNT ends at once (past=1: no clone, no claim)
+# (23 Dec) a site lane waits for its own second of the minute, 8 s after the lane before it, 59 s at most, whatever the step:
+# no two lanes, started together or not, read GitHub within 8 s of each other. A lane past SITE_LANE_COUNT ends at once
+# (past=1: no clone, no claim)
 mkdir -p "$fx/clock"; printf '#!/usr/bin/env bash\n[[ $1 == +%%s ]] && { cat "%s"; exit 0; }\nexec %s "$@"\n' "$fx/now" "$(command -v date)" > "$fx/clock/date"; chmod +x "$fx/clock/date"
 stag() { rm -f "$fx/slept"; : > "$fx/rt/env"; : > "$fx/rt/out"; echo "$1" > "$fx/now"; shift
   step stagger PATH="$fx/clock:$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" GITHUB_OUTPUT="$fx/rt/out" "$@"; got=$(cat "$fx/slept" 2> /dev/null || echo 0); }
-for c in "site-2 60 1800000000 0" "site-2 60 1800000149 0" "site-2 60 1800000150 1050" "site-2 60 1800001199 1" \
-         "site-3 60 1800000000 300" "site-4 60 1800000000 600" "site-5 60 1800000000 900" "site-4 60 1800000749 0" \
-         "site-4 60 1800000750 1050" "site-5 120 1800000000 1800" "site-3 0 1800000000 0" "site-3 junk 1800000000 300"; do
+for c in "site-0 60 1800000000 0" "site-0 60 1800000001 59" "site-1 60 1800000000 8" "site-2 60 1800000010 6" "site-3 120 1800000059 25" \
+         "site-5 60 1800000040 0" "site-5 60 1800000041 59" "site-4 0 1800000000 0" "site-3 junk 1800000000 24"; do
   read -r sh st now want <<< "$c"
-  stag "$now" SHARD="$sh" STEP="$st" LANE_COUNT=6
-  (( RC == 0 )) && [[ $got == "$want" && ! -s $fx/rt/out ]] && grep -qx "LOOP_START_DELAY=$want" "$fx/rt/env" ||
-    fail "clone slot: $sh, step $st, at $now: rc $RC, slept $got (want $want), $(cat "$fx/rt/out")"
+  LOOP_START_DELAY=225 stag "$now" SHARD="$sh" STEP="$st" LANE_COUNT=6
+  (( RC == 0 )) && [[ $got == "$want" && ! -s $fx/rt/out ]] && grep -qx "LOOP_START_DELAY=$(( 225 + want ))" "$fx/rt/env" ||
+    fail "lane's second: $sh, step $st, at $now: rc $RC, slept $got (want $want), $(cat "$fx/rt/env" "$fx/rt/out")"
 done
-# (site-6: at 7 it goes on at once, no clone slot; at any other count it is past)
+# a lane that has to clone main whole (no usable cached clone) waits for its clone slot first (tools/site_lanes.sh slot: 5
+# steps wide, a cycle of 4; less than half a window into its own: at once; site-0 2.5 steps, site-1 5.5), a shard does not;
+# with the cached clone: no wait, no clone
+printf '#!/usr/bin/env bash\necho "$*" >> "%s"\n' "$fx/cloned" > "$fx/clock/git"; chmod +x "$fx/clock/git"
+for c in "site-0 60 1800000000 150" "site-1 60 1800000000 330" "site-1 30 1800000000 165" "site-2 60 1800000000 0" "site-2 60 1800000149 0" \
+         "site-2 60 1800000150 1050" "site-2 60 1800001199 1" "site-3 60 1800000000 300" "site-4 60 1800000000 600" "site-5 60 1800000000 900" \
+         "site-5 120 1800000000 1800" "site-3 0 1800000000 0" "site-3 junk 1800000000 300" "3 60 1800000150 0" "site-6 60 1800000150 0"; do
+  read -r sh st now want <<< "$c"
+  for reused in "" 1; do
+    rm -f "$fx/slept" "$fx/cloned"; echo "$now" > "$fx/now"; w=$want n=1; [[ -z $reused ]] || w=0 n=0
+    step clone PATH="$fx/clock:$fx/nosleep:$PATH" WS="$fx/rt/ws" SHARD="$sh" STEP="$st" REUSED="$reused"
+    got=$(cat "$fx/slept" 2> /dev/null || echo 0)
+    cl=0; [[ ! -e $fx/cloned ]] || cl=$(grep -c '^clone ' "$fx/cloned")
+    (( RC == 0 && cl == n )) && [[ $got == "$w" ]] ||
+      fail "clone slot: $sh, step $st, at $now, reused [$reused]: rc $RC, slept $got (want $w), $(cat "$fx/cloned" 2> /dev/null) $(cat "$fx/out")"
+  done
+done
+# (site-6: at 7 it goes on; at any other count it is past)
 stag 1800000150 SHARD=site-6 STEP=60 LANE_COUNT=7
-(( RC == 0 )) && [[ $got == 0 && ! -s $fx/rt/out ]] && grep -qx "LOOP_START_DELAY=0" "$fx/rt/env" || fail "site-6 at SITE_LANE_COUNT 7: rc $RC, slept $got, $(cat "$fx/rt/out") $(cat "$fx/out")"
+(( RC == 0 )) && [[ $got == 18 && ! -s $fx/rt/out ]] && grep -qx "LOOP_START_DELAY=18" "$fx/rt/env" || fail "site-6 at SITE_LANE_COUNT 7: rc $RC, slept $got, $(cat "$fx/rt/out") $(cat "$fx/out")"
 for c in "site-2 -" "site-6 -" "site-6 6" "site-6 99" "site-6 junk" "site-7 7" "site-5 5" "site-7 6" "site-1 1" "site-3 junk"; do
   read -r sh n <<< "$c"; if [[ $n == - ]]; then stag 1800000150 SHARD="$sh" STEP=60; else stag 1800000150 SHARD="$sh" STEP=60 LANE_COUNT="$n"; fi
   (( RC == 0 )) && [[ $got == 0 && $(cat "$fx/rt/out") == past=1 && ! -s $fx/rt/env ]] && grep -q 'past SITE_LANE_COUNT' "$fx/out" ||

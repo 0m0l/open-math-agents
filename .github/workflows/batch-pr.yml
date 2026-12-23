@@ -339,18 +339,18 @@ jobs:
       # and cloned main's whole history together, 8 clones at once; site-0's took 15.5 minutes, the previous loop's shard
       # 4 died on a clone refused with 429, and GitHub refused the merger's reads meanwhile). Each job of the loop waits
       # its turn before its first read of GitHub here (the pinned formal-conjectures, the clone, then the open batches'
-      # list and heads): shard s waits s steps (shard 0 none), site-0 2.5 and site-1 5.5 (the lanes start a few seconds
-      # after shard 0 has dispatched them). The lanes past two (SITE_LANE_COUNT) restart at times of their own, so a
-      # fixed delay would drift them back together: each waits for its own clone slot on the wall clock instead, 5 steps
-      # wide in a cycle of 20 (tools/site_lanes.sh slot: at most 17.5 steps, 35 min at a 120 s step), and a lane past
-      # the count ends here, before its clone and its first claim. A step is the
+      # list and heads): shard s waits s steps (shard 0 none). A site lane waits for its own second of the minute, 8 s
+      # after the lane before it (59 s at most): lanes dispatched together are 25 s apart already (Stagger the checkout),
+      # and those that restart at times of their own never read in the same second. (23 Dec: they waited 5 to 14 min here
+      # for a clone slot, while main's clone comes from the cache; the slot is waited for below, only by a lane that has
+      # to clone.) A lane past the count ends here, before its clone and its first claim. A step is the
       # repository variable BATCH_STAGGER_SECONDS (60, at most 120; 0: no wait, as before). A shard's loop is shortened
       # by its wait (BATCH_LOOP_MINUTES, below), so the run still ends when it did and the next loop does not start later. A maintainer's run (pr, dry_run, credit_only, site_release)
       # does not wait. After the work directory: the restarts' time budget still counts from the job's start.
       - name: Stagger the loop's start
         id: stagger
         if: ${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
-        timeout-minutes: 40   # (a clone slot: at most 17.5 steps of at most 120 s)
+        timeout-minutes: 12   # (shard 5: 5 steps of at most 120 s)
         env:
           SHARD: ${{ matrix.shard }}
           STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
@@ -363,9 +363,7 @@ jobs:
           (( STEP <= 120 )) || STEP=120
           case $SHARD in
             [0-9]) d=$(( SHARD * STEP )) ;;
-            site-0) d=$(( STEP * 5 / 2 )) ;;
-            site-1) d=$(( STEP * 11 / 2 )) ;;
-            site-[2-5]) d=$(STEP=$STEP bash tools/site_lanes.sh slot "$SHARD") && [[ $d =~ ^[0-9]+$ ]] || d=0 ;;
+            site-[0-6]) if (( STEP == 0 )); then d=0; else d=$(( (${SHARD#site-} * 8 - $(date +%s) % 60 + 60) % 60 )); fi ;;
             *) d=0 ;;
           esac
           echo "LOOP_START_DELAY=$(( ${LOOP_START_DELAY:-0} + d ))" >> "$GITHUB_ENV"
@@ -424,7 +422,7 @@ jobs:
         # (tools/ws_cache_fetch.sh. Used only if it is the clone the next step makes, intact, at most 2 days old and 30
         # packs: anything else, the next step removes it and clones (ws-cache=damaged or unusable in the log). Then main's
         # new commits: a fetch that fails (an HTTP 429 "heavy server load", a 5xx, a timeout) is tried again after 60, 120
-        # and 240 s, with jitter, within 9 minutes, and never means a new clone: if none goes through, the clone is kept
+        # and 240 s, with jitter, within WS_FETCH_BUDGET, and never means a new clone: if none goes through, the clone is kept
         # as it is, stale (ws-cache=stale-kept; outputs ok=1 and stale=1), main being fetched again by what reads or lands
         # on it. 19 Dec, run 50524798446: a failed fetch was taken for a damaged clone, and the full clones started
         # instead timed out twice under the same 429s, exit 124. One ws-cache= line per job: fetch-ok, fetch-retried-ok,
@@ -435,6 +433,8 @@ jobs:
         timeout-minutes: 17
         env:
           RESTORED: ${{ steps.ws_cache.outputs.cache-matched-key }}
+          # (one try of 180 s: 23 Dec, three lanes' tries were all refused or cut off, 343-535 s each)
+          WS_FETCH_BUDGET: "200"
           TODAY: ${{ steps.ws_day.outputs.day }}
           URL: https://github.com/${{ github.repository }}
         run: bash tools/ws_cache_fetch.sh
@@ -442,12 +442,25 @@ jobs:
         if: ${{ steps.stagger.outputs.past != '1' }}
         # 18 Dec: the clone took 25-30 min (a slow GitHub); with no limit it could take the job past its 300 min. A cap,
         # and one more try after a failed or stuck clone (an HTTP 429, say). Its own 45 minutes: the cache's checks and
-        # fetch are the step above, with theirs
-        timeout-minutes: 45
+        # fetch are the step above, with theirs. A site lane that has to clone first waits for its clone slot (tools/site_lanes.sh
+        # slot: 5 steps wide in a cycle of 20, 35 min at most at a 120 s step; site-0 2.5 steps, site-1 5.5), so whole clones
+        # are not made together
+        timeout-minutes: 82
         env:
           REUSED: ${{ steps.ws_reuse.outputs.ok }}
+          SHARD: ${{ matrix.shard }}
+          STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
         run: |
           if [[ $REUSED != 1 ]]; then
+            [[ $STEP =~ ^[0-9]{1,3}$ ]] && STEP=$(( 10#$STEP )) || STEP=60
+            (( STEP <= 120 )) || STEP=120
+            case $SHARD in
+              site-0) d=$(( STEP * 5 / 2 )) ;;
+              site-1) d=$(( STEP * 11 / 2 )) ;;
+              site-[2-5]) d=$(STEP=$STEP bash tools/site_lanes.sh slot "$SHARD") && [[ $d =~ ^[0-9]+$ ]] || d=0 ;;
+              *) d=0 ;;
+            esac
+            if (( d > 0 )); then echo "a whole clone: $SHARD waits ${d}s for its clone slot"; sleep "$d"; fi
             # (22 Dec, run 51014969943: the clone refused with an HTTP 429, tried again 3 s later, refused again: the
             # shard was gone. Five tries, 1 to 5 minutes apart with jitter, within this step's 45 minutes)
             end=$(( SECONDS + 2580 )); ok=0
