@@ -6623,6 +6623,215 @@
     "drdedge"
    ],
    "issue": 185972
+  },
+  "mo-270722": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/270722",
+    "https://mathoverflow.net/questions/270722#comment669596_270722",
+    "https://mathoverflow.net/a/270793",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-270722.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-270722.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185988"
+   ],
+   "reason": "Community review (issue 185988): The formal statement universally quantifies over arbitrary probability spaces `(Ω, P)`, directly contradicting the MathOverflow author's explicit clarification that the question asks for a joint distribution (coupling) of `g_n` and `s_n`. As a result, the disproof completely discards the CLT approximation bound and merely observes that no continuous Gaussian random variable exists on a finite atomic Rademacher space. Source: https://mathoverflow.net/questions/270722 Clarification comment by the author: https://mathoverflow.net/questions/270722#comment669596_270722 Answer by Bjørn Kjos-Hanssen: https://mathoverflow.net/a/270793 In comment #669596, the author explicitly clarified the question: \"Repeating the question: From distribution of $s_n$ (which is a fixed distribution), can you construct a joint distribution where the marginals give $g, s_n$ and $g$ is Gaussian, and $g-s_n$ has small second moment.\" Answer #270793 and comment #669791 also already resolved the construction via quantile / Monge–Kantorovich coupling (`s_n = F_{s_n}^{-1} F_{g_n}(g_n)`). Ignoring that clarification, `statements/mo-270722.lean` requires a Gaussian `g : Ω → ℝ` on EVERY probability space `(Ω, P)` carr…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 185988
+  },
+  "mo-308460": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/308460",
+    "https://mathoverflow.net/a/308462",
+    "https://mathoverflow.net/questions/308460#comment768079_308460",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-308460.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-308460.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185990"
+   ],
+   "reason": "Community review (issue 185990): The formal statement drops all special-holonomy, Ricci-flatness, and topological hypotheses from a MathOverflow 'when does this imply...' question, testing instead whether an arbitrary smooth warped metric on R^2 that is flat on one open set must be flat everywhere. Not only does that omit the actual question asked, the unconditional smooth version was already dismissed on the thread in 2018 as obvious. Source: https://mathoverflow.net/questions/308460 Answer by alvarezpaiva: https://mathoverflow.net/a/308462 Clarification comment by the author: https://mathoverflow.net/questions/308460#comment768079_308460 The source explicitly asks: \"When does this imply that the metric is Flat ? In particular, does it happen under some special or exceptional holonomy like $G_2$ ? Are there any topological conditions on $M$ to make it Flat ?\" In Answer #308462, alvarezpaiva already dismissed the unconditional smooth version verbatim: \"There must be a glitch in the formulation because the answer to the first question is an obvious \\\"no\\\": take a round sphere and flatten it around the North Pole.\" In comment #768079, the author confirmed the intended question was about special/Ricci-flat holonomy (…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 185990
+  },
+  "mo-437433": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/437433",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-437433.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-437433.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186009"
+   ],
+   "reason": "Community review (issue 186009): The formal statement ignores the actual question asked on MathOverflow and instead formalizes the exact non-uniqueness obstruction that the author already noted makes monad composition impossible to subsume in a single product. Disproving that acknowledged obstruction via two distributive laws on ZMod 2 and ZMod 3 does not address the source question. Source: https://mathoverflow.net/questions/437433 In the body of the question, the author explicitly writes: \"I guess the problem is that there can be more that one distributive law given two monads. The fact that there can be zero distributive law is handled by this product being partial. But the other way around means that monad composition cannot be subsumed in a product. Has anyone seen any monoidal products defined on the category of monads on Set?\" Rather than addressing monoidal products on monads or functoriality along a chosen distributive law (discussed in Answer #437483), `statements/mo-437433.lean` states the very claim the author already ruled out: [code] `proofs/mo-437433.lean` simply gives two distributive laws `A` (trivial action) and `B` (sign action) between the writer monads `W 2` and `W 3`—confirming the non-unique…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186009
+  },
+  "mo-437597": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/437597",
+    "https://mathoverflow.net/a/437613",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-437597.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-437597.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186010"
+   ],
+   "reason": "Community review (issue 186010): This disproof exploits the omission of a standard measurability hypothesis by plugging a Choice-constructed Vitali non-measurable set indicator into a bounded Fourier multiplier statement that holds for every bounded measurable function. Moreover, the underlying comprehension question from a physics paper was already answered on the MathOverflow thread in 2022. Source: https://mathoverflow.net/questions/437597 Answer by Bazin: https://mathoverflow.net/a/437613 The source asks how an IOP Science paper can define the Fourier multiplier `G(-ℏ^2 Δ)` for real functions like `G(y) = -sqrt(c^2 y + m^2 c^4)`. In 2022, comments #1128070 and #1128088 clarified that the operator is linear in `ψ` and defined in Fourier space, and Answer #437613 explained that `p ↦ G(|p|^2)` needs to be a measurable/tempered distribution (such as continuous functions of polynomial growth). In `statements/mo-437597.lean`, `main` quantifies over arbitrary functions `∀ G : ℝ≥0 → ℝ, (∀ y, |G y| ≤ 1) → ...` without `Measurable G`. `proofs/mo-437597.lean` constructs a Vitali non-measurable set `V ⊆ [1, 2]` (`bad : ¬ NullMeasurableSet V volume`) and defines `G y := if Real.sqrt y ∈ V then 1 else 0`, refuting `MemLp` p…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186010
+  },
+  "mo-184882": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/184882",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-184882.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-184882.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186020"
+   ],
+   "reason": "Community review (issue 186020): This disproof only exploits the degenerate boundary value ε = 0 arising from loose interval notation in the source post, completely turning off the parabolic heat smoothing operator e^{ε t H}. For every positive ε in (0, 1], the formalized L^2([0, 1], H^1) estimate actually holds, so evaluating at ε = 0 says nothing about the parabolic regularity question asked. Source: https://mathoverflow.net/questions/184882 The source is titled \"Properties of solutions of Parabolic type equations\" and asks how to prove the regularity statement from Escauriaza, Kenig, Ponce, and Vega (\"Hardy's uncertainty principle, convexity and Schrödinger evolutions\") for `u_ε(t) = e^{ε t H} u(t)`, noting \"We know that $u_\\epsilon(t)$ satisfies a parabolic type equation\" while loosely writing `where ε, t ∈ [0, 1]`. `statements/mo-184882.lean` specializes to 1D with zero potentials (`V_1 = V_2 = 0`) and includes `0` in `∀ ε ∈ Icc (0 : ℝ) 1`. In `proofs/mo-184882.lean`, the disproof immediately plugs in `ε = 0` (`have hfin := (h profile free_mem free_cont 0 (by simp)).2`), reducing `smoothed profile 0 t x` to the unsmoothed `L^2 \\ H^1` free Schrödinger solution `profile`. For every `ε ∈ (0, 1]`, integrating `ex…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186020
+  },
+  "mo-285278": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/285278",
+    "https://mathoverflow.net/questions/285278#comment705242_285278",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-285278.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-285278.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186021"
+   ],
+   "reason": "Community review (issue 186021): The formal statement turns an open-ended 'under what conditions' question about stochastic approximation into an unstated unconditional convergence claim without any stability or iterate-boundedness assumption. The disproof therefore merely exhibits an unbounded deterministic sequence escaping to infinity along h(x) = max(x, 0), which fails even for a single equilibrium and does not address the source question. Source: https://mathoverflow.net/questions/285278 Clarification comment by the author: https://mathoverflow.net/questions/285278#comment705242_285278 The source explicitly asks: \"Under what condition can we show that the algorithm converges to any one of these $\\bar \\theta$'s (equilibria)? Moreover, under what conditions can we show that the algorithm only converges to a locally stable equilibrium?\" In comment #705242 the author notes: \"This setting is the same as standard stochastic approximation setting.\" Instead of formalizing a convergence criterion under stability/boundedness hypotheses, `statements/mo-285278.lean` asserts unconditional convergence for every Lipschitz `h : ℝ → ℝ` with at least two zeros (`∃ z, h z = 0 ∧ Tendsto θ atTop (nhds z)`). `proofs/mo-285278.lean…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186021
+  },
+  "mo-487286": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/487286",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487286.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487286.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186024"
+   ],
+   "reason": "Community review (issue 186024): This disproof never uses any of the third-order partial differential equations in the problem and instead exploits a single sign misprint (`+` instead of `-`) in the first term of the source's small-x expansion. Under review guidelines, a disproof that merely exploits a sign misprint in the source is a loophole rather than a valid mathematical refutation. Source: https://mathoverflow.net/questions/487286 In the source, the small-h expansion begins: `P[h, x] = -(h/2)^2 x/(1-x) - (h/2)^4 x/(1-x)^4 - 2(h/2)^6 (1+x) x/(1-x)^7 - (h/2)^8 x(5+14x+5x^2)/(1-x)^10 + O(h^10)` Its coefficient of `x^1` is `-(h/2)^2 - (h/2)^4 - 2(h/2)^6 - 5(h/2)^8 - ...`, which is the exact Taylor expansion of `-(1 - sqrt(1 - h^2))/2`. In the displayed small-x series, the author mistyped the sign inside the first term as `-(1 + sqrt(1 - h^2))/2 * x` (which equals `-x` at `h = 0` instead of `0`). `statements/mo-487286.lean` copies this sign misprint verbatim into `smallX`, and `proofs/mo-487286.lean` ignores all three PDE equations `A = C ∧ A = B ∧ B = C` completely, using only continuity at `h = 0` to deduce `P 0 x = smallH 0 x = 0` and contradict `P 0 x - smallX 0 x = x = O(x^3)`. Statement: https://github.com/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186024
+  },
+  "mo-128611": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/128611",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186029"
+   ],
+   "reason": "Community review (issue 186029): The formalization selectively supplies standard implicit hypotheses for the `l`-adic representation (`Continuous`, `FiniteDimensional`, and fixing the `V^{P_i}` typo) while omitting the standard profinite-group requirement that the filtration `H` be closed and separating (`⋂_i H_i = {1}`). Without trivial intersection, `⋃_r V^{H_r}` trivially fails to span `V`, allowing a degenerate counterexample that leaves a direct factor completely unfiltered. Source: https://mathoverflow.net/questions/128611",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 186029
+  },
+  "mo-408440": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/408440",
+    "https://arxiv.org/abs/0707.1505",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-408440.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-408440.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186036"
+   ],
+   "reason": "Community review (issue 186036): The MathOverflow question cites Silverman's prime-sum estimate for polynomial orbits modulo primes and asks whether stronger upper bounds exist when $\\varphi \\in \\mathbb{Z}[X]$ and $\\alpha \\in \\mathbb{Z}$. Instead of asking for a stronger bound under Silverman's infinite-orbit hypothesis, `statements/mo-408440.lean` drops the non-preperiodic / infinite-orbit condition altogether and merely asserts that the series converges for every polynomial $\\varphi \\in \\mathbb{Z}[X]$ and every starting integer $\\alpha \\in \\mathbb{Z}$. Consequently, `proofs/mo-408440.lean` disproves the statement via the all-zeros degenerate case `φ = 0` and `α = 0`, where the orbit has size `1` for every prime. Source: https://mathoverflow.net/questions/408440 Silverman's cited paper (which assumes a point with an infinite forward orbit): https://arxiv.org/abs/0707.1505 Verbatim source excerpt: The dynamical analogue of the above sum for orbits of polynomials of the form $\\mathcal{O}_{\\varphi}(\\alpha)= \\{\\alpha, \\varphi(\\alpha), \\varphi^{2}(\\alpha)\\ldots \\}$ for a polynomial $\\varphi$ and point $\\alpha$ has been considered by Silverman in his paper and it states that sum $\\sum_{p~\\text{prime}} \\frac{\\log p}{p \\…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186036
+  },
+  "mo-87328": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/87328",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-87328.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-87328.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186040"
+   ],
+   "reason": "Community review (issue 186040): This disproof is a classic source-misprint loophole: it refutes a literal cyclic index typo in the MathOverflow post's displayed equation rather than addressing the actual bialgebra identity or the request for a bijective proof. Expanding the bialgebra law stated in the immediately preceding sentence yields a well-known true identity, whereas the Lean proof only catches the mistyped indices via a trivial partition-size mismatch. Source: https://mathoverflow.net/questions/87328 In the original question (\"Bijective proof for bialgebra identity of LR coefficients\"), the author invokes $\\Delta(fg) = \\Delta(f)\\Delta(g)$ for Schur functions (with $s_\\lambda \\cdot s_\\mu = \\sum c_{\\lambda \\mu}^\\nu s_\\nu$ and $\\Delta(s_\\nu) = \\sum c_{\\lambda \\mu}^\\nu s_\\lambda \\otimes s_\\mu$) and asks \"whether anyone knows a bijective proof of this?\". Correctly expanding $\\Delta(s_\\kappa s_\\lambda) = \\Delta(s_\\kappa)\\Delta(s_\\lambda)$ gives $\\sum_\\rho c_{\\kappa\\lambda}^\\rho c_{\\mu\\nu}^\\rho = \\sum c_{\\sigma_1\\sigma_2}^\\kappa c_{\\sigma_3\\sigma_4}^\\lambda c_{\\sigma_1\\sigma_3}^\\mu c_{\\sigma_2\\sigma_4}^\\nu$, where $|\\kappa|+|\\lambda| = |\\mu|+|\\nu|$. However, the post mistyped the right-hand indices cyclically as…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186040
+  },
+  "mo-118634": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/118634",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-118634.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-118634.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186041"
+   ],
+   "reason": "Community review (issue 186041): The formal statement misrepresents the MathOverflow question by inventing a strawman uniqueness claim that the author never conjectured and already knew was false. The post asks how to perform vibrational representation analysis for molecules with pseudo-symmetry (freely rotating Cp rings in MCp3), whereas the Lean statement drops all molecular structure and asks whether the C3h character alone uniquely determines the D3h A-irrep multiplicities. Source: https://mathoverflow.net/questions/118634 In the original question (\"Symmetry analysis of an impossible symmetry\"), the author asks: \"So my question: can you do representation analysis for objects with pseudo symmetry?\" Earlier in the post, the author already notes that splitting the C3h modes `16A'+14A''` into D3h irreps `A1'+A2'+A1''+A2''` \"is impossible by normal means\". In `statements/mo-118634.lean`, `theorem main` instead fabricates a uniqueness statement asking whether a single `Split` tuple `(a1p, a2p, a1d, a2d)` restricts to `observed` on `C3h`: [code] Because `Equiv.Perm.sign` is identically `1` on `alternatingGroup (Fin 3)`, the condition simply requires `a1p + a2p = 16` and `a1d + a2d = 14`. `proofs/mo-118634.lean` trivi…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186041
+  },
+  "mo-337462": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/337462",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186053"
+   ],
+   "reason": "Community review (issue 186053): The formalization misses the actual question of MathOverflow 337462 and instead proves a 7-line `Finsupp` non-surjectivity fact confirming the exact obstruction that the question author already states as known. The post asks how the Stacks Project's functor-of-points descriptions of absolute `Proj S` and relative `Proj(S~)` still agree even though global sections do not commute with infinite direct sums on non-quasi-compact schemes. Source: https://mathoverflow.net/questions/337462",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186053
+  },
+  "mo-361983": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/361983",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186054"
+   ],
+   "reason": "Community review (issue 186054): The formalization ignores the actual question of MathOverflow 361983 (whether an intuitive physics box-widening argument for Sturm's Oscillation Theorem can be made rigorous) and instead literalizes the informal English phrase \"increasing magnitude\" in the background summary as absolute value `|E|`. Because Sturm's Oscillation Theorem orders real eigenvalues by `` (as the post itself writes two paragraphs later), the disproof only exploits a constant shift of the potential `V`. Source: https://mathoverflow.net/questions/361983",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186054
   }
  },
  "known": {
@@ -20321,6 +20530,193 @@
     "jswiergo"
    ],
    "issue": 185980
+  },
+  "mo-206271": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/206271",
+    "https://mathoverflow.net/a/207117",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-206271.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-206271.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185983"
+   ],
+   "reason": "Community review (issue 185983): This disproof reproduces the flat two-torus eigenfunction counterexample already posted in 2015 directly on the original MathOverflow thread. Because the question's claim about smooth extension of the projectivized gradient across critical points on the flat torus was already refuted there, this is already settled elsewhere rather than a new result. Source: https://mathoverflow.net/questions/206271 Answer by jesus: https://mathoverflow.net/a/207117 In the question's edit, the author wrote: \"on the other hand, the flat metric on the torus, which is not generic from this point of view, satisfies the conclusion\". Directly below, Answer #207117 by jesus refuted this verbatim: \"in fact, as can show the example $\\sin x \\sin y$ on the torus $\\mathbb{T} ^2$ there can be a singularity of codimension $2$ where the projectivized gradient cannot be extended.\" `statements/mo-206271.lean` specializes to eigenfunctions on the flat 2-torus, and `proofs/mo-206271.lean` uses `f (p : P) := Real.cos p.1 + Real.cos p.2` (an equivalent trigonometric eigenfunction with an isolated critical point at `(0, 0)` where `∇f` points horizontally along `y = 0` and vertically along `x = 0`), formalizing the same e…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 185983
+  },
+  "mo-284201": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/284201",
+    "https://mathoverflow.net/questions/284201#comment701938_284201",
+    "https://mathoverflow.net/questions/284201#comment701985_284201",
+    "https://mathoverflow.net/a/284229",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-284201.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-284201.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185989"
+   ],
+   "reason": "Community review (issue 185989): This disproof formalizes the sphere counterexample already pointed out in 2017 directly on the original MathOverflow thread. Because both the comments and the posted answer already refuted the proposed upper-curvature triangle inequality and identified the sphere as the worst case, this is already settled elsewhere rather than a new result. Source: https://mathoverflow.net/questions/284201 Comment by Anton Petrunin: https://mathoverflow.net/questions/284201#comment701938_284201 Comment by valeri: https://mathoverflow.net/questions/284201#comment701985_284201 Answer by Raziel: https://mathoverflow.net/a/284229 In comment #701938, Anton Petrunin already pointed straight to the sphere verbatim: \"Since all triangles are thin, the sphere is the worse case. On the sphere (as well as on the plane), your inequality does not hold --- so try to correct your question.\" Comment #701985 by valeri gave explicit `k = 1` counterexamples where `d(Q_t, R_t) / d(Q, R)` is unbounded, and Answer #284229 by Raziel explained via Cheeger and Ebin (1975) that upper curvature bounds give the reverse comparison inequality `d(Q_t, R_t) ≥ d̃_k(Q̃_t, R̃_t)`, while an upper bound requires a lower curvature bound…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "nlhoahiep"
+   ],
+   "issue": 185989
+  },
+  "mo-308954": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/308954",
+    "https://mathoverflow.net/a/308962",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-308954.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-308954.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185991"
+   ],
+   "reason": "Community review (issue 185991): This disproof reproduces verbatim the exact counterexample already posted by the question's author in 2018 directly on the original MathOverflow thread. Because the question was immediately answered there using the same 1-dimensional extension with linearly growing dual functionals, this is already settled elsewhere rather than a new result. Source: https://mathoverflow.net/questions/308954 Answer by GG1: https://mathoverflow.net/a/308962 In Answer #308962, the author settled the equivalence negatively verbatim: \"Define a new space $\\widehat{\\mathbb {X}}=\\mathbb {X}\\oplus_1[x_0]$ ... $\\hat{e}_n=(e_n,0)$ and $\\hat{e}^*_n(x,\\lambda x_0)=e^*_n(x)+n\\lambda$ ... $\\|\\hat{S}_N-\\hat{S}_{N-1}\\|\\geq N$.\" `proofs/mo-308954.lean` formalizes that exact construction on `H × ℝ` (`H = ℓ^2`): `let e : ℕ → H × ℝ := fun i = (lp.single 2 i 1, 0)` and `let f : ℕ → (H × ℝ) →L[ℝ] ℝ := fun i = (lp.evalCLM ℝ (fun _ : ℕ = ℝ) 2 i).comp (.fst ℝ H ℝ) + (i : ℝ) • .snd ℝ H ℝ`, evaluating at `(0, 1)` and bounding `‖a n‖ = n` via `S_{n+1} - S_n`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-308954.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/m…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 185991
+  },
+  "mo-395107": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/395107",
+    "https://mathoverflow.net/questions/395107#comment1011146_395107",
+    "https://mathoverflow.net/a/395164",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-395107.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-395107.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186004"
+   ],
+   "reason": "Community review (issue 186004): This disproof formalizes the exact finite-dimensional subspace counterexample already posted in 2021 directly on the source MathOverflow thread. Because a commenter immediately observed that every finite-dimensional subspace of S' is compactly embedded (so any single tempered distribution outside C^{-α} refutes the claim), this is already settled elsewhere rather than a new result. Source: https://mathoverflow.net/questions/395107 Counterexample comment by Christian Remling: https://mathoverflow.net/questions/395107#comment1011146_395107 Answer by Jochen Wengenroth: https://mathoverflow.net/a/395164 In comment #1011146, Christian Remling settled the question negatively verbatim: \"No, because finite dimensional subspaces are compactly embedded.\" Answer #395164 further explained via Grothendieck's factorization theorem that Banach subspaces of `S'` factor through polynomially weighted spaces `X_n` with compact inclusions `X_n ↪ X_{n+1}`. `proofs/mo-395107.lean` simply embeds the 1-dimensional Banach space `ℝ` via `i := (ContinuousLinearMap.id ℝ ℝ).smulRight T` where `T(f) = ∫ y f(y) dy` (using compactness of the closed unit ball in `ℝ`), directly reproducing Christian Remling's 2021…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186004
+  },
+  "mo-401531": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/401531",
+    "https://mathoverflow.net/questions/401531#comment1026283_401531",
+    "https://mathoverflow.net/questions/401531#comment1026309_401531",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-401531.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-401531.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186005"
+   ],
+   "reason": "Community review (issue 186005): This proof merely formalizes the exact totally geodesic `||Σ_0|| = 0` observation that was already pointed out in the 2021 MathOverflow comments and immediately acknowledged by the author as a slip in the definition. Because that trivial strict-inequality obstruction was already settled on the source thread, this is not a new mathematical result. Source: https://mathoverflow.net/questions/401531 Counterexample comment by Willie Wong: https://mathoverflow.net/questions/401531#comment1026283_401531 Concession comment by the author: https://mathoverflow.net/questions/401531#comment1026309_401531 In comment #1026283, Willie Wong already settled the strict inequality verbatim: \"Also, condition 2 is awfully strong: if $\\Sigma_0$ is totally geodesic, then $\\|\\Sigma_0\\| = 0$ and clearly you cannot have any foliation with the strict inequality as denoted.\" The author agreed in comment #1026309: \"Obviously the choice of energy that I defined was wrong because it could be zero, but maybe you can modify the enrgy to something else\". `statements/mo-401531.lean` hardcodes the flat coordinate plane `Initial p := ![p 0, p 1, 0]` (while dropping the foliation, timelike, and unit-tangent constraints…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186005
+  },
+  "mo-418738": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/418738",
+    "https://mathoverflow.net/questions/418738#comment1075088_418738",
+    "https://mathoverflow.net/questions/418738#comment1075100_418738",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-418738.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-418738.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186006"
+   ],
+   "reason": "Community review (issue 186006): This proof merely checks the classical textbook fact that the two ordinary degree-8 del Pezzo surfaces P^1 x P^1 and Bl_p(P^2) have 0 and 1 (-1)-curves respectively, while the MathOverflow question was already answered in the 2022 thread comments. Moreover, both surfaces in the Lean statement have empty (-2)-curve sets (`roots = ∅`), never even exercising the weak del Pezzo case asked about. Source: https://mathoverflow.net/questions/418738 Comments answering the question by abx: https://mathoverflow.net/questions/418738#comment1075088_418738 https://mathoverflow.net/questions/418738#comment1075100_418738 In comment #1075088, abx already explained verbatim: \"This depends of course on the configuration of $(-2)$-curves on $X$.\" When the author replied they had hoped the count depended only on `d` (#1075090), abx gave the degree-3 example of 27 vs 21 lines (#1075100), and the author responded \"Thanks for the great answer!\" (#1075101). `statements/mo-418738.lean` turns the open-ended question (\"Given a weak del Pezzo surface $X$ of degree $d$, how many lines would $X$ contain?\") into `¬ ∃ f : ℤ → ℕ` evaluated on two ordinary degree-8 lattices with `roots = ∅` (`quadric` and `blowup`),…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186006
+  },
+  "mo-436238": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/436238",
+    "https://mathoverflow.net/questions/436238#comment1124005_436238",
+    "https://mathoverflow.net/questions/436238#comment1124128_436238",
+    "https://mathoverflow.net/a/436432",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-436238.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-436238.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186008"
+   ],
+   "reason": "Community review (issue 186008): This disproof merely formalizes an elementary observation—that a Morse function on a compact domain with boundary can have critical points in the interior—that was already pointed out in multiple 2022 comments and the posted answer on the source MathOverflow thread. Because the source was a textbook-comprehension question already settled there, this is not a new result. Source: https://mathoverflow.net/questions/436238 Comments noting interior critical points: https://mathoverflow.net/questions/436238#comment1124005_436238 https://mathoverflow.net/questions/436238#comment1124128_436238 Answer by Ryan Budney: https://mathoverflow.net/a/436432 On the source thread, Vidit Nanda already noted verbatim in comment #1124005: \"Nothing stops your function $f$, which is defined on all of $\\mathbb{R}^d$, from having critical points in the interior of $X$.\" Kevin Walker similarly replied in comment #1124128: \"If you want to reconstruct the topology of $X$ from a Morse function $f$, you need to consider both critical points of $f$ in the interior of $X$ and critical points of $f$ restricted to $\\partial f$.\" Answer #436432 explained standard Morse theory on manifolds with boundary (interior cri…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186008
+  },
+  "mo-196734": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/a/226439",
+    "https://math.mit.edu/~rstan/papers/altperm.pdf#page=8",
+    "https://www.math.ucla.edu/~pak/papers/IncreasingTrees.pdf#page=2",
+    "https://github.com/lefttosolve2/open-math-agents/blob/f26af433410f9a9e205ad136da6df1c4bac1ce53/statements/mo-196734.lean",
+    "https://mathoverflow.net/questions/196734",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186016"
+   ],
+   "reason": "Community review (issue 186016): The registered theorem counts rooted increasing trees with zero, one, or two children per vertex and unordered siblings. Richard Stanley identifies that count as the Euler zigzag number in his MathOverflow answer, and Theorem 3.2 of his survey proves it. Kuznetsov, Pak and Postnikov give the related 0-1-2 tree enumeration in §2. [Stanley’s answer](https://mathoverflow.net/a/226439) · [Stanley, Theorem 3.2](https://math.mit.edu/~rstan/papers/altperm.pdf#page=8) · [Kuznetsov, Pak and Postnikov, §2](https://www.math.ucla.edu/~pak/papers/IncreasingTrees.pdf#page=2) The exact recurrence follows by choosing k of the n labels above the root for the first of two temporarily ordered, possibly empty subtrees and counting both orientations. For n ≥ 1 swapping the subtrees has no fixed pairs, so this gives the factor 2 and the binomial sum in the registered theorem. [Registered statement](https://github.com/lefttosolve2/open-math-agents/blob/f26af433410f9a9e205ad136da6df1c4bac1ce53/statements/mo-196734.lean) The source’s phrase “degree at most 2” also permits the total-degree reading. Under that reading the underlying tree is a path. For n ≥ 2 choose which of the n−2 labels above label 2 lie i…",
+   "reporter": "artificialkral",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 186016
+  },
+  "mo-280274": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/280274",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186031"
+   ],
+   "reason": "Community review (issue 186031): The general question of whether the projective seminorm `nu_1` equals the supremum seminorm `nu_2` on `A ⊗̂_C B` was already answered negatively in the comments of the MathOverflow thread itself using the exact same non-reduced nilpotent obstruction. The specialization formalized here reproduces that nilpotent counterexample (`K⟨X⟩/(X^2)`) and does not address the affinoid-subdomain case mentioned at the end of the post. Source: https://mathoverflow.net/questions/280274",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 186031
+  },
+  "mo-504430": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/504430",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186046"
+   ],
+   "reason": "Community review (issue 186046): The question (https://mathoverflow.net/questions/504430) asks: \"Is there a polynomial P(x,y)∈Z[x,y] such that an integer m is nonzero if and only if P(m,z)=0 for some z∈Z? Can one prove that the answer is negative?\" `statements/mo-504430.lean`'s `main` asserts the affirmative of exactly that question: there exists a polynomial P(x,y) with integer coefficients (an `MvPolynomial (Fin 2) ℤ` in the variables x = X 0, y = X 1, with P(m,z) = MvPolynomial.eval ![m, z] P) such that an integer m is nonzero if and only if P(m,z) = 0 for some integer z. The statement is recorded polarity disproof, so this is the claim the PR's proof attempt refutes — the very answer the question asks to be proved negative. On the page, a commenter answers that yes/no question with the negative: \"According to Prunescu, the answer is no: academia.edu/29236844/…\" (Matt F.) The comment states the settled claim itself — \"the answer is no\" — with \"According to Prunescu\" as the provenance attached to that claim. The questioner accepts it (\"Thank you for the information\") and nothing afterwards retracts, edits, or contradicts the comment. This settles exactly the claim `main` makes, in the opposite direction.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 186046
+  },
+  "mo-362713": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/362713",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186056"
+   ],
+   "reason": "Community review (issue 186056): The failure of the global equation `Lh = -h` in `L^2(M, μ)` on the hitting set `K` was already pointed out and acknowledged in the comments of MathOverflow 362713 itself. The submitted disproof merely instantiates that known failure on `K` using the degenerate one-point space `M = Unit` with `K = Set.univ` (leaving `M \\ K` empty). Source: https://mathoverflow.net/questions/362713",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186056
   }
  },
  "checked": {
