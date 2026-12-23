@@ -1,10 +1,35 @@
 import OMAStatements.S_mo_338413
 import Mathlib
--- Credit: @pankajarm
 
-open OMA.S_mo_338413 Matrix
+/-! Credit: @pankajarm (question). The proof computes in the ambient `ℝ³`: the inverse exponential map is
+`k(u) • (y - u • x)` with `u` the normalized form of `x` and `y`, its first two derivatives along the curve are
+expanded in the frame `x, p, v`, and the curvature identity becomes a polynomial identity. The sphere and the
+hyperbolic plane are treated separately with working definitions in vector notation and then matched with the
+definitions of the statement. -/
 
-namespace OMA.P338413
+open Matrix
+
+namespace OMA.Pf_mo_338413
+
+noncomputable def len3 (v : Fin 3 → ℝ) : ℝ := Real.sqrt (v ⬝ᵥ v)
+def mink (v w : Fin 3 → ℝ) : ℝ := v 0 * w 0 + v 1 * w 1 - v 2 * w 2
+noncomputable def lenMink (v : Fin 3 → ℝ) : ℝ := Real.sqrt (mink v v)
+noncomputable def det3 (u v w : Fin 3 → ℝ) : ℝ := Matrix.det (Matrix.of ![u, v, w])
+noncomputable def curv (ν : Fin 3 → ℝ) (nrm : (Fin 3 → ℝ) → ℝ) (c : ℝ → Fin 3 → ℝ) (t : ℝ) : ℝ :=
+  det3 ν (deriv c t) (deriv (deriv c) t) / nrm (deriv c t) ^ 3
+def sphere (R : ℝ) : Set (Fin 3 → ℝ) := {v | v ⬝ᵥ v = R ^ 2}
+noncomputable def sphDist (R : ℝ) (x y : Fin 3 → ℝ) : ℝ := R * Real.arccos (x ⬝ᵥ y / R ^ 2)
+noncomputable def sphLog (R : ℝ) (x y : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  (sphDist R x y / (R * Real.sin (sphDist R x y / R))) • (y - Real.cos (sphDist R x y / R) • x)
+def hypPlane (R : ℝ) : Set (Fin 3 → ℝ) := {v | mink v v = -R ^ 2 ∧ 0 < v 2}
+noncomputable def hypDist (R : ℝ) (x y : Fin 3 → ℝ) : ℝ := R * Real.arcosh (-mink x y / R ^ 2)
+noncomputable def hypLog (R : ℝ) (x y : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  (hypDist R x y / (R * Real.sinh (hypDist R x y / R))) • (y - Real.cosh (hypDist R x y / R) • x)
+noncomputable def newCurv (sn cs : ℝ → ℝ) (a β κ : ℝ) : ℝ :=
+  (a / sn a) * (κ + Real.sin β * (2 * Real.cos β ^ 2 / a - cs a / sn a * (1 + Real.cos β ^ 2)
+      + a * Real.sin β ^ 2 / sn a ^ 2)) /
+    ((Real.cos β ^ 2 + (a / sn a) ^ 2 * Real.sin β ^ 2) *
+      Real.sqrt (Real.cos β ^ 2 + (a / sn a) ^ 2 * Real.sin β ^ 2))
 
 lemma sph_algA (p v w x : Fin 3 → ℝ) (r : ℝ) (h1 : (p ⬝ᵥ p) = r) (h2 : (p ⬝ᵥ v) = 0) (h3 : (p ⬝ᵥ w) = -(v ⬝ᵥ v)) :
     (v ⬝ᵥ v) * det3 x p w + (x ⬝ᵥ v) * det3 p v w - det3 p v x * (v ⬝ᵥ w) = 0 := by
@@ -617,25 +642,138 @@ theorem hyp_part (R : ℝ) (α : ℝ → Fin 3 → ℝ) (x : Fin 3 → ℝ) (t �
   rw [hKK]
   linear_combination key
 
-theorem euc_part (α : ℝ → Fin 2 → ℝ) (x : Fin 2 → ℝ) (t β : ℝ) (ha : 0 < len2 (x - α t)) :
-    curv2 (fun s => α s - x) t = newCurv (fun r => r) (fun _ => 1) (len2 (x - α t)) β (curv2 α t) := by
+open OMA.S_mo_338413
+
+lemma form_one (u v : Fin 3 → ℝ) : form 1 u v = u ⬝ᵥ v := by
+  simp only [form, dotProduct, Fin.sum_univ_three]; ring
+
+lemma form_neg (u v : Fin 3 → ℝ) : form (-1) u v = mink u v := by
+  simp only [form, mink]; ring
+
+lemma triple_eq (u v w : Fin 3 → ℝ) : triple u v w = det3 u v w := by
+  unfold det3 triple
+  rw [Matrix.det_fin_three]
+  simp [Matrix.of_apply]
+  ring
+
+lemma newCurv_eq (snf csf : ℝ → ℝ) (a β κ : ℝ) :
+    newCurv snf csf a β κ = viewedCurv (snf a) (csf a / snf a) a β κ := by
+  unfold newCurv viewedCurv
+  have hD : 0 ≤ Real.cos β ^ 2 + (a / snf a) ^ 2 * Real.sin β ^ 2 := by positivity
+  have h3 : Real.sqrt (Real.cos β ^ 2 + (a / snf a) ^ 2 * Real.sin β ^ 2) ^ 3 =
+      (Real.cos β ^ 2 + (a / snf a) ^ 2 * Real.sin β ^ 2) *
+        Real.sqrt (Real.cos β ^ 2 + (a / snf a) ^ 2 * Real.sin β ^ 2) := by
+    rw [pow_succ, Real.sq_sqrt hD]
+  rw [h3]
+  ring
+
+lemma geo_one (R : ℝ) (x y : Fin 3 → ℝ) : geoDist 1 R x y = sphDist R x y := by
+  simp [geoDist, sphDist, arcG, form_one]
+
+lemma geo_neg (R : ℝ) (x y : Fin 3 → ℝ) : geoDist (-1) R x y = hypDist R x y := by
+  have h : ¬ (0 : ℝ) < -1 := by norm_num
+  simp only [geoDist, hypDist, arcG, form_neg, if_neg h]
+  congr 2
+  ring
+
+lemma log_one (R : ℝ) (x y : Fin 3 → ℝ) : logMap 1 R x y = sphLog R x y := by
+  simp [logMap, sphLog, snG, csG, geo_one]
+
+lemma log_neg (R : ℝ) (x y : Fin 3 → ℝ) : logMap (-1) R x y = hypLog R x y := by
+  have h : ¬ (0 : ℝ) < -1 := by norm_num
+  simp only [logMap, hypLog, snG, csG, geo_neg, if_neg h]
+
+lemma speed_one (v : Fin 3 → ℝ) : speed 1 v = len3 v := by
+  simp [speed, len3, form_one]
+
+lemma speed_neg (v : Fin 3 → ℝ) : speed (-1) v = lenMink v := by
+  simp [speed, lenMink, form_neg]
+
+lemma curv_one (ν : Fin 3 → ℝ) (c : ℝ → Fin 3 → ℝ) (t : ℝ) :
+    signedCurv 1 ν c t = curv ν len3 c t := by
+  simp [signedCurv, curv, triple_eq, speed_one]
+
+lemma curv_neg (ν : Fin 3 → ℝ) (c : ℝ → Fin 3 → ℝ) (t : ℝ) :
+    signedCurv (-1) ν c t = curv ν lenMink c t := by
+  simp [signedCurv, curv, triple_eq, speed_neg]
+
+theorem sphere_case (R : ℝ) (α : ℝ → Fin 3 → ℝ) (x : Fin 3 → ℝ) (t β : ℝ)
+    (hR : 0 < R) (hα : ContDiff ℝ 2 α) (hS : ∀ s, α s ∈ spaceForm 1 R) (hx : x ∈ spaceForm 1 R)
+    (hv : deriv α t ≠ 0) (hd0 : 0 < geoDist 1 R x (α t)) (hdπ : geoDist 1 R x (α t) < Real.pi * R)
+    (hcb : form 1 (logMap 1 R (α t) x) (deriv α t) =
+      geoDist 1 R x (α t) * speed 1 (deriv α t) * Real.cos β)
+    (hsb : triple ((1 / R) • α t) (deriv α t) (logMap 1 R (α t) x) =
+      geoDist 1 R x (α t) * speed 1 (deriv α t) * Real.sin β) :
+    signedCurv 1 ((1 / R) • x) (fun s => logMap 1 R x (α s)) t =
+      viewedCurv (R * snG 1 (geoDist 1 R x (α t) / R))
+        (csG 1 (geoDist 1 R x (α t) / R) / (R * snG 1 (geoDist 1 R x (α t) / R)))
+        (geoDist 1 R x (α t)) β (signedCurv 1 ((1 / R) • α t) α t) := by
+  have hS' : ∀ s, α s ∈ sphere R := by
+    intro s
+    have h := (hS s).1
+    rw [form_one, one_mul] at h
+    exact h
+  have hx' : x ∈ sphere R := by
+    have h := hx.1
+    rw [form_one, one_mul] at h
+    exact h
+  have hN : 0 < len3 (deriv α t) := Real.sqrt_pos.2 (dot_self_pos _ hv)
+  simp only [form_one, log_one, geo_one, speed_one, triple_eq, curv_one] at hcb hsb hd0 hdπ ⊢
+  have hne : sphDist R x (α t) * len3 (deriv α t) ≠ 0 := (mul_pos hd0 hN).ne'
+  have hcb' : Real.cos β = sphLog R (α t) x ⬝ᵥ deriv α t / (sphDist R x (α t) * len3 (deriv α t)) := by
+    rw [eq_div_iff hne, hcb]; ring
+  have hsb' : Real.sin β = det3 ((1 / R) • α t) (deriv α t) (sphLog R (α t) x) /
+      (sphDist R x (α t) * len3 (deriv α t)) := by
+    rw [eq_div_iff hne, hsb]; ring
+  rw [sph_part R α x t β hR hα hS' hx' hv hd0 hdπ hcb' hsb', newCurv_eq]
+  simp [snG, csG]
+
+theorem hyperbolic_case (R : ℝ) (α : ℝ → Fin 3 → ℝ) (x : Fin 3 → ℝ) (t β : ℝ)
+    (hR : 0 < R) (hα : ContDiff ℝ 2 α) (hS : ∀ s, α s ∈ spaceForm (-1) R)
+    (hx : x ∈ spaceForm (-1) R)
+    (hv : deriv α t ≠ 0) (hd0 : 0 < geoDist (-1) R x (α t))
+    (hcb : form (-1) (logMap (-1) R (α t) x) (deriv α t) =
+      geoDist (-1) R x (α t) * speed (-1) (deriv α t) * Real.cos β)
+    (hsb : triple ((1 / R) • α t) (deriv α t) (logMap (-1) R (α t) x) =
+      geoDist (-1) R x (α t) * speed (-1) (deriv α t) * Real.sin β) :
+    signedCurv (-1) ((1 / R) • x) (fun s => logMap (-1) R x (α s)) t =
+      viewedCurv (R * snG (-1) (geoDist (-1) R x (α t) / R))
+        (csG (-1) (geoDist (-1) R x (α t) / R) / (R * snG (-1) (geoDist (-1) R x (α t) / R)))
+        (geoDist (-1) R x (α t)) β (signedCurv (-1) ((1 / R) • α t) α t) := by
+  have hmem : ∀ p, p ∈ spaceForm (-1) R → p ∈ hypPlane R := by
+    intro p hp
+    refine ⟨?_, hp.2 rfl⟩
+    have h := hp.1
+    rw [form_neg] at h
+    rw [h]; ring
+  have hS' : ∀ s, α s ∈ hypPlane R := fun s => hmem _ (hS s)
+  have hx' : x ∈ hypPlane R := hmem _ hx
+  obtain ⟨hα1, hα2⟩ := contdiff_derivs hα
+  obtain ⟨hpv, -⟩ := mink_tangent α (-R ^ 2) hα1 hα2 (fun s => (hS' s).1) t
+  have hN : 0 < lenMink (deriv α t) := Real.sqrt_pos.2 (mink_self_pos R _ _ hR (hS' t) hpv hv)
+  have hneg : ¬ (0 : ℝ) < -1 := by norm_num
+  simp only [form_neg, log_neg, geo_neg, speed_neg, triple_eq, curv_neg] at hcb hsb hd0 ⊢
+  have hne : hypDist R x (α t) * lenMink (deriv α t) ≠ 0 := (mul_pos hd0 hN).ne'
+  have hcb' : Real.cos β = mink (hypLog R (α t) x) (deriv α t) /
+      (hypDist R x (α t) * lenMink (deriv α t)) := by
+    rw [eq_div_iff hne, hcb]; ring
+  have hsb' : Real.sin β = det3 ((1 / R) • α t) (deriv α t) (hypLog R (α t) x) /
+      (hypDist R x (α t) * lenMink (deriv α t)) := by
+    rw [eq_div_iff hne, hsb]; ring
+  rw [hyp_part R α x t β hR hα hS' hx' hv hd0 hcb' hsb', newCurv_eq]
+  simp only [snG, csG, if_neg hneg]
+
+theorem plane_case (α : ℝ → Fin 2 → ℝ) (x : Fin 2 → ℝ) (t : ℝ) :
+    planeCurv (fun s => α s - x) t = planeCurv α t := by
   have hd : deriv (fun s => α s - x) = deriv α := funext fun s => deriv_sub_const x
-  have e : curv2 (fun s => α s - x) t = curv2 α t := by unfold curv2; rw [hd]
-  rw [e]
-  unfold newCurv
-  simp only []
-  rw [div_self ha.ne', one_pow]
-  simp only [one_mul]
-  rw [Real.cos_sq_add_sin_sq, Real.sqrt_one]
-  have h := Real.sin_sq_add_cos_sq β
-  field_simp
-  linear_combination (-Real.sin β) * h
+  unfold planeCurv
+  rw [hd]
 
-end OMA.P338413
+end OMA.Pf_mo_338413
 
-theorem OMA.solution : type_of% @OMA.S_mo_338413.main :=
-  ⟨fun R α x t β hR hα hS hx hv hd0 hdπ hcb hsb =>
-      OMA.P338413.sph_part R α x t β hR hα hS hx hv hd0 hdπ hcb hsb,
-    fun α x t β _ _ ha _ _ => OMA.P338413.euc_part α x t β ha,
-    fun R α x t β hR hα hS hx hv hd0 hcb hsb =>
-      OMA.P338413.hyp_part R α x t β hR hα hS hx hv hd0 hcb hsb⟩
+theorem OMA.solution : type_of% @OMA.S_mo_338413.main := by
+  refine ⟨?_, OMA.Pf_mo_338413.plane_case⟩
+  intro ε R α x t β hε hR hα hS hx hv hd0 hdπ hcb hsb
+  rcases hε with rfl | rfl
+  · exact OMA.Pf_mo_338413.sphere_case R α x t β hR hα hS hx hv hd0 (hdπ rfl) hcb hsb
+  · exact OMA.Pf_mo_338413.hyperbolic_case R α x t β hR hα hS hx hv hd0 hcb hsb
