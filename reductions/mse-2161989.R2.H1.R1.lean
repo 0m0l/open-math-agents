@@ -40,15 +40,15 @@ theorem next_gap {d x y z w : ℤ} (hd : 0 < d) (hx : 0 < x) (hy : 0 < y)
   nlinarith [mul_le_mul_of_nonneg_left yv hx.le,mul_le_mul_of_nonneg_left xu hy.le]
 
 private theorem min_eq (d y : ℕ) (hy : 0<y) (sq : IsSquare (d*y^2+1))
-    (least : ∀ t : ℕ, 0<t → IsSquare (d*t^2+1) → y≤t) : f d = y := by
+    (least : ∀ t : ℕ, 0 < t → IsSquare (d*t^2+1) → y ≤ t) : f d = y := by
   have mem : y ∈ {b : ℕ | 0<b ∧ IsSquare (d*b^2+1)} := ⟨hy,sq⟩
   have z := Nat.sInf_mem (s := {b : ℕ | 0<b ∧ IsSquare (d*b^2+1)}) ⟨y,mem⟩
   exact le_antisymm (Nat.sInf_le mem) (least _ z.1 z.2)
 
 theorem doubling {d x y : ℕ} (hd : 0<d) (hx : 0<x) (hy : 0<y) (odd : Odd y)
     (eq : x^2=d*y^2+1)
-    (least : ∀ t : ℕ, 0<t → IsSquare (d*t^2+1) → y≤t) :
-    ∀ t : ℕ, 0<t → IsSquare ((4*d)*t^2+1) → x*y ≤ t := by
+    (least : ∀ t : ℕ, 0 < t → IsSquare (d*t^2+1) → y ≤ t) :
+    ∀ t : ℕ, 0 < t → IsSquare ((4*d)*t^2+1) → x*y ≤ t := by
   intro t ht hs
   obtain ⟨z,zz⟩ := hs
   have z2 : z^2=d*(2*t)^2+1 := by nlinarith
@@ -73,14 +73,14 @@ theorem doubling {d x y : ℕ} (hd : 0<d) (hx : 0<x) (hy : 0<y) (odd : Odd y)
       refine ⟨u,?_⟩
       zify
       nlinarith)
-  exact_mod_cast (by push_cast at hgap; linarith : (x:ℤ)*y≤t)
+  exact_mod_cast (by push_cast at hgap; linarith : (x:ℤ)*y ≤ t)
 
 theorem exponential_pell (e : ℕ) : ∃ x y : ℕ, Odd x ∧ Odd y ∧ 0<x ∧ 0<y ∧
     x^2=(8*4^e)*y^2+1 ∧ f (8*4^e) = y ∧ 2^(2^e) ≤ 2*y ∧
-    ∀ t : ℕ, 0<t → IsSquare ((8*4^e)*t^2+1) → y≤t := by
+    ∀ t : ℕ, 0 < t → IsSquare ((8*4^e)*t^2+1) → y ≤ t := by
   induction e with
   | zero =>
-    have least : ∀ t : ℕ, 0<t → IsSquare (8*t^2+1) → 1≤t := fun _ h _ => h
+    have least : ∀ t : ℕ, 0 < t → IsSquare (8*t^2+1) → 1 ≤ t := fun _ h _ => h
     exact ⟨3,1,by decide,by decide,by decide,by decide,by decide,
       min_eq 8 1 (by decide) ⟨3,by decide⟩ least,by decide,least⟩
   | succ e ih =>
@@ -92,7 +92,7 @@ theorem exponential_pell (e : ℕ) : ∃ x y : ℕ, Odd x ∧ Odd y ∧ 0<x ∧ 
     rw [dstep]
     let X := x*x+d*y*y
     let Y := x*y
-    have ym : ∀ t : ℕ, 0<t → IsSquare (4*d*t^2+1) → Y≤t := doubling dp xpos ypos oy eq' least
+    have ym : ∀ t : ℕ, 0 < t → IsSquare (4*d*t^2+1) → Y ≤ t := doubling dp xpos ypos oy eq' least
     have xx : X^2=4*d*Y^2+1 := by
       dsimp [X,Y]
       zify at eq' ⊢
@@ -120,7 +120,7 @@ end OMA.R_mse_2161989_R2_H1_R1
 namespace OMA.R_mse_2161989_R2_H1_R1
 open OMA.S_mse_2161989
 
-theorem find_band (s : ℕ) (hs : 8<s) : ∃ e : ℕ, 8*4^e<s ∧ s≤32*4^e := by
+theorem find_band (s : ℕ) (hs : 8 < s) : ∃ e : ℕ, 8*4^e < s ∧ s≤32*4^e := by
   induction s using Nat.strong_induction_on with
   | h s ih =>
     by_cases b : s≤32
@@ -148,7 +148,7 @@ theorem band_nonsquare (e : ℕ) : ¬IsSquare (8*4^e : ℕ) := by
       have := congrArg (·%2) hn
       simp [Nat.mul_mod,Nat.add_mod] at this
 
-theorem benchmark (s : ℕ) (hs : 8<s) : ∃ e : ℕ, 8*4^e<s ∧ s≤32*4^e ∧
+theorem benchmark (s : ℕ) (hs : 8 < s) : ∃ e : ℕ, 8*4^e < s ∧ s≤32*4^e ∧
     ¬IsSquare (8*4^e : ℕ) ∧ 2^(2^e)≤2*f (8*4^e) := by
   obtain ⟨e,lo,hi⟩ := find_band s hs
   obtain ⟨_,y,_,_,_,_,_,hy,low,_⟩ := exponential_pell e
@@ -160,7 +160,7 @@ theorem exponential_margin (z : ℕ) (hz : 8≤z) : 24*z≤2^z := by
   | succ z hz ih => rw [pow_succ]; omega
 
 theorem extreme_cofactor {s b e m : ℕ} (hi : s≤32*4^e) (hb : 226153980≤b)
-    (bf : b^2≤4*(s+1)*m^4) (hard : 2^(2^e)<2*b) : 1<m := by
+    (bf : b^2≤4*(s+1)*m^4) (hard : 2^(2^e)<2*b) : 1 < m := by
   by_contra! sm
   have powm := Nat.pow_le_pow_left sm 4
   change m^4≤1 at powm
@@ -241,7 +241,7 @@ theorem prime_power_divisor {q k d b x : ℕ} (hq : q.Prime) (hd : 0<d)
     omega
 
 theorem cofactor_bound {q k d m x : ℕ} (hq : q.Prime) (hd : 0<d)
-    (hm : 0<m) (eq : x^2 = d*(q^(k+1)*m)^2+1) :
+    (hm : 0 < m) (eq : x^2 = d*(q^(k+1)*m)^2+1) :
     (q^(k+1)*m)^2 ≤ 4*(d+1)*m^4 := by
   let Q := q^(k+1)
   have qp : 0<Q := pow_pos hq.pos _
@@ -262,7 +262,7 @@ theorem cofactor_bound {q k d m x : ℕ} (hq : q.Prime) (hd : 0<d)
     · positivity
   change (Q*m)^2 ≤ _
   have mult := Nat.mul_le_mul_right (m^2) right
-  have onesq : 1≤m^2 := pow_pos hm _
+  have onesq : 1 ≤ m^2 := pow_pos hm _
   nlinarith [Nat.mul_le_mul_right (m^2) onesq]
 
 end OMA.R_mse_2161989_R2_H1_R1
@@ -276,7 +276,7 @@ private theorem solution_mem {s : ℕ} (hs : 0<f s) :
   have ne : S.Nonempty := by
     by_contra! h
     have he : S=∅ := h
-    change 0<sInf S at hs
+    change 0 < sInf S at hs
     rw [he,Nat.sInf_empty] at hs
     omega
   obtain ⟨x,hx⟩ := (Nat.sInf_mem (s:=S) ne).2
@@ -321,7 +321,7 @@ theorem cofactor_cutoff {s e m h : ℕ} (hi : s≤32*4^e) (size : m≤2^h)
 /-- The actual parent threshold on f(s) excludes every cofactor up to
 512, irrespective of the prime or its exponent. -/
 theorem large_cofactor {s e b m : ℕ} (hi : s≤32*4^e) (large : 226153980≤b)
-    (cf : b^2≤4*(s+1)*m^4) (thin : 2^(2*2^e)<16*(s+1)*m^4) : 512<m := by
+    (cf : b^2≤4*(s+1)*m^4) (thin : 2^(2*2^e)<16*(s+1)*m^4) : 512 < m := by
   by_contra! sm
   have cutoff := cofactor_cutoff (h:=9) hi sm thin
   norm_num at cutoff
@@ -333,25 +333,25 @@ theorem large_cofactor {s e b m : ℕ} (hi : s≤32*4^e) (large : 226153980≤b)
 
 /-- The remaining even-numerator branch, where the adjacent factors on either
 side of the square root are coprime odd numbers at distance two. -/
-def H1 : Prop := ∀ s e u : ℕ, 61<s → ¬s.Prime → ¬IsSquare s →
+def H1 : Prop := ∀ s e u : ℕ, 61 < s → ¬s.Prime → ¬IsSquare s →
     226153980≤f s → s≤2*(f s)^2+4 →
-    8*4^e<s → s≤32*4^e → 2^(2^e)<2*f s →
+    8*4^e < s → s≤32*4^e → 2^(2^e)<2*f s →
     s*(f s)^2=(2*u+1)*(2*u+3) →
     (∀ q k m : ℕ, q.Prime → f s=q^(k+1)*m →
-      512<m ∧ 2^(2*2^e)<16*(s+1)*m^4 ∧
+      512 < m ∧ 2^(2*2^e)<16*(s+1)*m^4 ∧
       ∀ h : ℕ, m≤2^h → s≤32*(4*h+32)^2) →
-    ∃ n<s, ¬IsSquare n ∧ f s≤f n
+    ∃ n < s, ¬IsSquare n ∧ f s≤f n
 
 /-- The remaining odd-numerator branch, with consecutive factors after
 removing the factor of four from the product. -/
-def H2 : Prop := ∀ s e u : ℕ, 61<s → ¬s.Prime → ¬IsSquare s →
+def H2 : Prop := ∀ s e u : ℕ, 61 < s → ¬s.Prime → ¬IsSquare s →
     226153980≤f s → s≤2*(f s)^2+4 →
-    8*4^e<s → s≤32*4^e → 2^(2^e)<2*f s →
+    8*4^e < s → s≤32*4^e → 2^(2^e)<2*f s →
     s*(f s)^2=4*u*(u+1) →
     (∀ q k m : ℕ, q.Prime → f s=q^(k+1)*m →
-      512<m ∧ 2^(2*2^e)<16*(s+1)*m^4 ∧
+      512 < m ∧ 2^(2*2^e)<16*(s+1)*m^4 ∧
       ∀ h : ℕ, m≤2^h → s≤32*(4*h+32)^2) →
-    ∃ n<s, ¬IsSquare n ∧ f s≤f n
+    ∃ n < s, ¬IsSquare n ∧ f s≤f n
 
 theorem main : H1 → H2 → OMA.R_mse_2161989_R2.H1 := by
   intro evenNumerator oddNumerator s hs comp ns large upper
@@ -361,10 +361,10 @@ theorem main : H1 → H2 → OMA.R_mse_2161989_R2.H1 := by
   have hard : 2^(2^e) < 2*f s := by omega
   obtain ⟨x,eq⟩ := solution_mem (s:=s) (by omega)
   have cop : ∀ q k m : ℕ, q.Prime → f s=q^(k+1)*m →
-      512<m ∧ 2^(2*2^e)<16*(s+1)*m^4 ∧
+      512 < m ∧ 2^(2*2^e)<16*(s+1)*m^4 ∧
       ∀ h : ℕ, m≤2^h → s≤32*(4*h+32)^2 := by
     intro q k m hq factor
-    have mp : 0<m := by by_contra! z; simp [show m=0 by omega] at factor; omega
+    have mp : 0 < m := by by_contra! z; simp [show m=0 by omega] at factor; omega
     have low := cofactor_bound hq (d:=s) (k:=k) (by omega) mp (factor ▸ eq)
     rw [←factor] at low
     have thin : 2^(2*2^e)<16*(s+1)*m^4 := by
@@ -374,7 +374,7 @@ theorem main : H1 → H2 → OMA.R_mse_2161989_R2.H1 := by
     exact ⟨large_cofactor hi large low thin,thin,fun _ bound => cofactor_cutoff hi bound thin⟩
   rcases Nat.even_or_odd x with ⟨v,hv⟩|⟨u,hu⟩
   · have xp : 1<x := by
-      have ps : 0<s*(f s)^2 := mul_pos (by omega) (pow_pos (by omega) _)
+      have ps : 0 < s*(f s)^2 := mul_pos (by omega) (pow_pos (by omega) _)
       nlinarith
     have vv : v=(v-1)+1 := by omega
     apply evenNumerator s e (v-1) hs comp ns large upper lo hi hard _ cop
