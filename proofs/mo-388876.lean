@@ -1,11 +1,34 @@
 import OMAStatements.S_mo_388876
 import Mathlib
+
 -- Credit: @pankajarm
+-- Plan: work with one combined integrand (local copies of the notions below), prove the three
+-- divergence identities by Fubini and the fundamental theorem of calculus on lines, combine them
+-- into the H^2 bound, then translate to the statement's split form.
 open MeasureTheory
 open scoped ContDiff
 
-namespace OMA.X388876
-open OMA.S_mo_388876
+namespace OMA.Pf_mo_388876
+
+abbrev E3 : Type := EuclideanSpace ℝ (Fin 3)
+
+def annulus (r₁ r₂ : ℝ) : Set E3 := {x | r₁ ≤ ‖x‖ ∧ ‖x‖ ≤ r₂}
+
+noncomputable def pd (i : Fin 3) (u : E3 → ℝ) : E3 → ℝ :=
+  fun x => fderiv ℝ u x (EuclideanSpace.single i 1)
+
+noncomputable def lap (u : E3 → ℝ) : E3 → ℝ :=
+  fun x => ∑ i, pd i (pd i u) x
+
+noncomputable def H2NormSq (U : Set E3) (u : E3 → ℝ) : ℝ :=
+  ∫ x in U, (u x ^ 2 + ∑ i, pd i u x ^ 2 + ∑ i, ∑ j, pd i (pd j u) x ^ 2)
+
+noncomputable def L2NormSq (U : Set E3) (f : E3 → ℝ) : ℝ :=
+  ∫ x in U, f x ^ 2
+
+end OMA.Pf_mo_388876
+
+namespace OMA.Pf_mo_388876
 
 lemma ftc_Icc (g g' : ℝ → ℝ) (hg : ∀ t, HasDerivAt g (g' t) t) (hc : Continuous g')
     (a b : ℝ) (hab : a ≤ b) : ∫ t in Set.Icc a b, g' t = g b - g a := by
@@ -151,17 +174,16 @@ lemma lemA (F : E3 → ℝ) (hF : ContDiff ℝ 1 F) (r₁ r₂ : ℝ) (h0 : 0 < 
         (g := fun _ => r₂ ^ 2) (by fun_prop) (by fun_prop))
   simp [key]
 
-end OMA.X388876
+end OMA.Pf_mo_388876
 
-namespace OMA.X388876
-open OMA.S_mo_388876
+namespace OMA.Pf_mo_388876
 
 abbrev Sm (f : E3 → ℝ) : Prop := ContDiff ℝ ∞ f
 
 lemma Sm.diff {f : E3 → ℝ} (hf : Sm f) : Differentiable ℝ f := hf.differentiable (by simp)
 
 lemma Sm.pd {f : E3 → ℝ} (hf : Sm f) (i : Fin 3) : Sm (pd i f) := by
-  unfold OMA.S_mo_388876.pd
+  unfold OMA.Pf_mo_388876.pd
   exact (hf.fderiv_right (by simp)).clm_apply contDiff_const
 
 lemma sm_coord (k : Fin 3) : Sm (fun y : E3 => y k) :=
@@ -169,37 +191,37 @@ lemma sm_coord (k : Fin 3) : Sm (fun y : E3 => y k) :=
 
 lemma pd_add {f g : E3 → ℝ} (hf : Sm f) (hg : Sm g) (i : Fin 3) (x : E3) :
     pd i (fun y => f y + g y) x = pd i f x + pd i g x := by
-  simp only [OMA.S_mo_388876.pd]
+  simp only [OMA.Pf_mo_388876.pd]
   rw [fderiv_fun_add (hf.diff x) (hg.diff x)]; rfl
 
 lemma pd_sub {f g : E3 → ℝ} (hf : Sm f) (hg : Sm g) (i : Fin 3) (x : E3) :
     pd i (fun y => f y - g y) x = pd i f x - pd i g x := by
-  simp only [OMA.S_mo_388876.pd]
+  simp only [OMA.Pf_mo_388876.pd]
   rw [fderiv_fun_sub (hf.diff x) (hg.diff x)]; rfl
 
 lemma pd_neg {f : E3 → ℝ} (i : Fin 3) (x : E3) :
     pd i (fun y => -f y) x = -pd i f x := by
-  simp only [OMA.S_mo_388876.pd]
+  simp only [OMA.Pf_mo_388876.pd]
   rw [fderiv_fun_neg]; rfl
 
 lemma pd_mul {f g : E3 → ℝ} (hf : Sm f) (hg : Sm g) (i : Fin 3) (x : E3) :
     pd i (fun y => f y * g y) x = pd i f x * g x + f x * pd i g x := by
-  simp only [OMA.S_mo_388876.pd]
+  simp only [OMA.Pf_mo_388876.pd]
   rw [fderiv_fun_mul (hf.diff x) (hg.diff x)]
   simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
   ring
 
 lemma pd_const (c : ℝ) (i : Fin 3) (x : E3) : pd i (fun _ => c) x = 0 := by
-  simp [OMA.S_mo_388876.pd]
+  simp [OMA.Pf_mo_388876.pd]
 
 lemma pd_sum {f : Fin 3 → E3 → ℝ} (hf : ∀ k, Sm (f k)) (i : Fin 3) (x : E3) :
     pd i (fun y => ∑ k, f k y) x = ∑ k, pd i (f k) x := by
-  simp only [OMA.S_mo_388876.pd]
+  simp only [OMA.Pf_mo_388876.pd]
   rw [fderiv_fun_sum (fun k _ => (hf k).diff x)]
   simp
 
 lemma pd_coord (k i : Fin 3) (x : E3) : pd i (fun y : E3 => y k) x = if k = i then 1 else 0 := by
-  simp only [OMA.S_mo_388876.pd]
+  simp only [OMA.Pf_mo_388876.pd]
   have : (fun y : E3 => y k) = (EuclideanSpace.proj k : E3 →L[ℝ] ℝ) := rfl
   rw [this, ContinuousLinearMap.fderiv]
   simp [EuclideanSpace.single_apply]
@@ -217,10 +239,9 @@ lemma pd_comm {f : E3 → ℝ} (hf : Sm f) (i j : Fin 3) : pd i (pd j f) = pd j 
     simp
   rw [h1, h1, hs]
 
-end OMA.X388876
+end OMA.Pf_mo_388876
 
-namespace OMA.X388876
-open OMA.S_mo_388876
+namespace OMA.Pf_mo_388876
 
 lemma rot_norm (x : E3) (i j : Fin 3) (hij : i ≠ j) (t : ℝ) :
     ‖x + (Real.cos t - 1) • (x i • EuclideanSpace.single i (1:ℝ) + x j • EuclideanSpace.single j (1:ℝ))
@@ -258,13 +279,12 @@ lemma tang (u : E3 → ℝ) (hu : Sm u) (R : ℝ) (x : E3) (hx : ‖x‖ = R)
   rw [hconst] at hcomp
   have h0 := hcomp.unique (hasDerivAt_const 0 (0:ℝ))
   have : fderiv ℝ u x b = x i * pd j u x - x j * pd i u x := by
-    simp only [b, map_sub, map_smul, smul_eq_mul, OMA.S_mo_388876.pd]
+    simp only [b, map_sub, map_smul, smul_eq_mul, OMA.Pf_mo_388876.pd]
   rw [← this, h0]
 
-end OMA.X388876
+end OMA.Pf_mo_388876
 
-namespace OMA.X388876
-open OMA.S_mo_388876
+namespace OMA.Pf_mo_388876
 
 noncomputable def nsq (x : E3) : ℝ := ∑ k, x k * x k
 noncomputable def hh (r₁ r₂ : ℝ) (x : E3) : ℝ := (r₁ ^ 2 + r₂ ^ 2 - nsq x) / (r₁ ^ 2 * r₂ ^ 2)
@@ -307,7 +327,7 @@ lemma sm_hh : Sm (hh r₁ r₂) := by
   fun_prop
 
 lemma sm_lap : Sm (lap u) := by
-  unfold OMA.S_mo_388876.lap
+  unfold OMA.Pf_mo_388876.lap
   have := sm2 hu
   simp only [Sm] at *
   fun_prop
@@ -357,10 +377,9 @@ lemma sm_WW (i : Fin 3) : Sm (WW r₁ r₂ u i) := by
 
 end
 
-end OMA.X388876
+end OMA.Pf_mo_388876
 
-namespace OMA.X388876
-open OMA.S_mo_388876
+namespace OMA.Pf_mo_388876
 
 section
 variable (r₁ r₂ : ℝ) {u : E3 → ℝ} (hu : Sm u)
@@ -430,7 +449,7 @@ lemma pdVV (i : Fin 3) (x : E3) :
     pd_sum (fun j => (sm1 hu j).mul (sm2 hu i j)), pd_mul (sm1 hu i) (sm_lap hu)]
   simp only [pd_mul (sm1 hu _) (sm2 hu _ _)]
   congr 2
-  unfold OMA.S_mo_388876.lap
+  unfold OMA.Pf_mo_388876.lap
   rw [pd_sum (fun j => sm2 hu j j)]
 
 lemma pdWW (i : Fin 3) (x : E3) :
@@ -445,10 +464,9 @@ lemma pdWW (i : Fin 3) (x : E3) :
 
 end
 
-end OMA.X388876
+end OMA.Pf_mo_388876
 
-namespace OMA.X388876
-open OMA.S_mo_388876
+namespace OMA.Pf_mo_388876
 
 section
 variable (r₁ r₂ : ℝ) {u : E3 → ℝ} (hu : Sm u)
@@ -460,7 +478,7 @@ lemma third (i j : Fin 3) : pd i (pd i (pd j u)) = pd j (pd i (pd i u)) := by
 lemma divVV (x : E3) : ∑ i, pd i (VV u i) x =
     (∑ i, ∑ j, pd i (pd j u) x ^ 2) - lap u x ^ 2 := by
   simp only [pdVV hu]
-  simp only [OMA.S_mo_388876.lap, Fin.sum_univ_three]
+  simp only [OMA.Pf_mo_388876.lap, Fin.sum_univ_three]
   simp only [third hu 0 1, third hu 0 2, third hu 1 0, third hu 1 2, third hu 2 0, third hu 2 1]
   ring
 
@@ -516,17 +534,16 @@ lemma WW_bdry (h0 : 0 < r₁) (h12 : r₁ < r₂)
   unfold WW
   simp only [pdBB r₁ r₂ hu, pdLL hu, hL, mul_zero, zero_add]
   unfold VV YY
-  simp only [OMA.S_mo_388876.lap]
+  simp only [OMA.Pf_mo_388876.lap]
   generalize ss r₁ r₂ u x = σ at hd ⊢
   simp only [hd]
   fin_cases i <;> simp [Fin.sum_univ_three, pd_comm hu 1 0, pd_comm hu 2 0, pd_comm hu 2 1] <;> ring_nf
 
 end
 
-end OMA.X388876
+end OMA.Pf_mo_388876
 
-namespace OMA.X388876
-open OMA.S_mo_388876
+namespace OMA.Pf_mo_388876
 
 lemma key_ineq (σ T hv q D M G Q κ R : ℝ) (hκ : 0 < κ) (hR : 0 < R) (hG : 0 ≤ G) (hQ : 0 ≤ Q)
     (hσ : σ = hv * D) (hT : T = (hv - q) * D + hv * M)
@@ -627,10 +644,9 @@ lemma divYY_lb (h0 : 0 < r₁) (h12 : r₁ < r₂) (x : E3) (hx : x ∈ annulus 
 
 end
 
-end OMA.X388876
+end OMA.Pf_mo_388876
 
-namespace OMA.X388876
-open OMA.S_mo_388876
+namespace OMA.Pf_mo_388876
 
 lemma ion {r₁ r₂ : ℝ} {f : E3 → ℝ} (hf : Continuous f) : IntegrableOn f (annulus r₁ r₂) :=
   hf.continuousOn.integrableOn_compact (annulus_compact r₁ r₂)
@@ -652,7 +668,7 @@ lemma P1 : ∫ x in annulus r₁ r₂, (∑ i, pd i u x ^ 2 + u x * lap u x) = 0
   have h := zero_sum h0 h12 (fun i x => u x * pd i u x) (fun i => hu.mul (sm1 hu i))
     (fun i x hx => by simp [hz x hx])
   rw [← h]; congr 1; funext x
-  simp only [pd_mul hu (sm1 hu _), OMA.S_mo_388876.lap, Fin.sum_univ_three]; ring
+  simp only [pd_mul hu (sm1 hu _), OMA.Pf_mo_388876.lap, Fin.sum_univ_three]; ring
 
 lemma P2 : ∫ x in annulus r₁ r₂, (3 * u x ^ 2 + 2 * (u x * Du u x)) = 0 := by
   have h := zero_sum h0 h12 (fun i x => x i * (u x * u x))
@@ -760,19 +776,42 @@ lemma H2bound : H2NormSq (annulus r₁ r₂) u ≤
   nlinarith
 
 end
+lemma bridge_H2 {r₁ r₂ : ℝ} {u : E3 → ℝ} (hu : Sm u) :
+    OMA.S_mo_388876.sobolevTwoSq (OMA.S_mo_388876.shell r₁ r₂) u = H2NormSq (annulus r₁ r₂) u := by
+  have c1 := fun i => (sm1 hu i).continuous
+  have c2 := fun i j => (sm2 hu i j).continuous
+  have cu := hu.continuous
+  have cG : Continuous (fun x => ∑ i, pd i u x ^ 2) := by fun_prop
+  have cQ : Continuous (fun x => ∑ i, ∑ j, pd i (pd j u) x ^ 2) := by fun_prop
+  have hG : ∫ x in annulus r₁ r₂, ∑ i, pd i u x ^ 2 = ∑ i, ∫ x in annulus r₁ r₂, pd i u x ^ 2 :=
+    integral_finset_sum _ (fun i _ => ion ((c1 i).pow 2))
+  have hQ : ∫ x in annulus r₁ r₂, ∑ i, ∑ j, pd i (pd j u) x ^ 2 =
+      ∑ i, ∑ j, ∫ x in annulus r₁ r₂, pd i (pd j u) x ^ 2 := by
+    rw [integral_finset_sum _ (fun i _ => ion (by fun_prop))]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    exact integral_finset_sum _ (fun j _ => ion ((c2 i j).pow 2))
+  unfold H2NormSq
+  rw [integral_add (ion (by fun_prop)) (ion cQ), integral_add (ion (by fun_prop)) (ion cG),
+    hG, hQ]
+  rfl
 
-lemma final_thm : ∀ r₁ r₂ : ℝ, 0 < r₁ → r₁ < r₂ →
-    ∃ C : ℝ, ∀ u : E3 → ℝ, ContDiff ℝ ∞ u →
-      (∀ x : E3, ‖x‖ = r₁ ∨ ‖x‖ = r₂ → u x = 0) →
-      Real.sqrt (H2NormSq (annulus r₁ r₂) u) ≤ C * Real.sqrt (L2NormSq (annulus r₁ r₂) (lap u)) := by
-  intro r₁ r₂ h0 h12
-  have hr2 : 0 < r₂ := by linarith
-  refine ⟨Real.sqrt (r₂ ^ 4 / 4 + r₂ ^ 2 / 2 + 2 +
-    (2 / r₂ ^ 2 + 16 * (1 / r₁ ^ 2) ^ 4 * r₂ ^ 6) * r₂ ^ 2), ?_⟩
-  intro u hu hz
-  rw [← Real.sqrt_mul (by positivity)]
-  exact Real.sqrt_le_sqrt (H2bound hu h0 h12 hz)
+end OMA.Pf_mo_388876
 
-end OMA.X388876
-
-theorem OMA.solution : type_of% @OMA.S_mo_388876.main := OMA.X388876.final_thm
+theorem OMA.solution : type_of% @OMA.S_mo_388876.main := by
+  intro a b ha hab
+  have hb : 0 < b := by linarith
+  refine ⟨Real.sqrt (b ^ 4 / 4 + b ^ 2 / 2 + 2 +
+    (2 / b ^ 2 + 16 * (1 / a ^ 2) ^ 4 * b ^ 6) * b ^ 2), Real.sqrt_pos.mpr (by positivity), ?_⟩
+  intro u f hu hz hf
+  rw [Real.sq_sqrt (by positivity), OMA.Pf_mo_388876.bridge_H2 hu]
+  have e : ∫ x in OMA.S_mo_388876.shell a b, f x ^ 2 =
+      OMA.Pf_mo_388876.L2NormSq (OMA.Pf_mo_388876.annulus a b) (OMA.Pf_mo_388876.lap u) := by
+    unfold OMA.Pf_mo_388876.L2NormSq
+    refine MeasureTheory.setIntegral_congr_fun (OMA.Pf_mo_388876.annulus_meas a b) ?_
+    intro x hx
+    have := hf x hx
+    simp only [OMA.S_mo_388876.laplacian] at this
+    simp only [OMA.Pf_mo_388876.lap, Fin.sum_univ_three, ← this]
+    rfl
+  rw [e]
+  exact OMA.Pf_mo_388876.H2bound hu ha hab hz
