@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -63,6 +64,10 @@ class OldAcceptsTest(unittest.TestCase):
             source = REPO / "tools" / f
             if source.exists():
                 shutil.copy(source, self.base / "tools" / f)
+        given = self.base / "tools/batch_handover.py"   # (eight at a time here, whatever the live number is)
+        text, n = re.subn(r"(?m)^AGAIN_OPEN = [0-9]+", "AGAIN_OPEN = 8", given.read_text())
+        self.assertEqual(n, 1)
+        given.write_text(text)
         self.git("init", "-q", "-b", "main")
         self.commit()
         for name, text in {"gh": GH, "git": GIT}.items():
