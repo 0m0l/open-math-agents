@@ -1,470 +1,304 @@
 import OMAStatements.S_mo_373545
-import Mathlib
 
-namespace OMA.S_mo_373545.Proof
+open OMA.S_mo_373545
+open MeasureTheory Set Metric
+open scoped RealInnerProductSpace
 
-open MeasureTheory Metric Set
+namespace MO373545
 
-private noncomputable def phi0 (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
-  ‖x‖ ^ 2
+abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
 
-private noncomputable def potR (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
-  if x = 0 then 0 else (2 * (n : ℝ)) / ‖x‖ ^ 2 - ‖x‖ ^ ((8 : ℝ) / ((n : ℝ) - 2))
+noncomputable def phi {n : ℕ} (x : E n) : ℝ := ‖x‖ ^ 2
 
-private lemma hasFDerivAt_phi0 (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
-    HasFDerivAt (phi0 n) ((2 : ℝ) • innerSL ℝ x) x := by
-  have h : HasFDerivAt (phi0 n)
-      ((2 : ℕ) • (innerSL ℝ x).comp (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin n)))) x :=
-    (hasFDerivAt_id x).norm_sq
-  have heq : (2 : ℕ) • (innerSL ℝ x).comp (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin n))) =
-      (2 : ℝ) • innerSL ℝ x := by
-    ext y
-    simp
-  rwa [heq] at h
+lemma phi_eq_inner {n : ℕ} (x : E n) : phi x = inner ℝ x x :=
+  (real_inner_self_eq_norm_sq x).symm
 
-private lemma gradient_phi0 (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
-    gradient (phi0 n) x = (2 : ℝ) • x := by
-  have hg : HasGradientAt (phi0 n) ((2 : ℝ) • x) x := by
-    rw [hasGradientAt_iff_hasFDerivAt]
-    have heq : (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))) ((2 : ℝ) • x) =
-        (2 : ℝ) • innerSL ℝ x := by
-      ext y
-      simp [InnerProductSpace.toDual_apply_apply]
-    rw [heq]
-    exact hasFDerivAt_phi0 n x
-  exact hg.gradient
+lemma phi_smooth {n : ℕ} : ContDiff ℝ ⊤ (@phi n) := by
+  simp only [show @phi n = (fun x : E n => inner ℝ x x) from funext phi_eq_inner]
+  exact (contDiff_id : ContDiff ℝ ⊤ (id : E n → E n)).inner ℝ contDiff_id
 
-private lemma contDiff_phi0 (n : ℕ) : ContDiff ℝ ⊤ (phi0 n) := by
-  unfold phi0
-  exact (contDiff_id (E := EuclideanSpace ℝ (Fin n))).norm_sq ℝ
+lemma phi_grad {n : ℕ} (x : E n) : gradient phi x = (2 : ℝ) • x := by
+  apply HasGradientAt.gradient
+  change HasFDerivAt phi ((InnerProductSpace.toDual ℝ (E n)) ((2 : ℝ) • x)) x
+  have he : (InnerProductSpace.toDual ℝ (E n)) ((2 : ℝ) • x) =
+      fderivInnerCLM ℝ (x, x) ∘SL
+        (ContinuousLinearMap.id ℝ (E n)).prod (ContinuousLinearMap.id ℝ (E n)) := by
+    ext v
+    simp [fderivInnerCLM_apply, InnerProductSpace.toDual_apply_apply,
+      real_inner_comm v x, two_mul]
+  rw [he, show @phi n = (fun x : E n => inner ℝ x x) from funext phi_eq_inner]
+  exact (hasFDerivAt_id (𝕜 := ℝ) x).inner ℝ (hasFDerivAt_id (𝕜 := ℝ) x)
 
-private lemma potR_nonneg_of_mem_ball {n : ℕ} (hn : 3 ≤ n)
-    {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    0 ≤ potR n x := by
-  unfold potR
-  split_ifs with h0
-  · exact le_rfl
-  · have hnorm_pos : 0 < ‖x‖ := norm_pos_iff.mpr h0
-    have hnorm_lt : ‖x‖ < 1 := by simpa [Metric.mem_ball] using hx
-    have hnorm_le : ‖x‖ ≤ 1 := hnorm_lt.le
-    have hsq_pos : 0 < ‖x‖ ^ 2 := by positivity
-    have hsq_le : ‖x‖ ^ 2 ≤ 1 := by nlinarith
-    have hnR : (3 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-    have hdiv_ge : (2 * (n : ℝ)) ≤ (2 * (n : ℝ)) / ‖x‖ ^ 2 := by
-      rw [le_div_iff₀ hsq_pos]
-      nlinarith
-    have hexp : 0 ≤ (8 : ℝ) / ((n : ℝ) - 2) := div_nonneg (by norm_num) (by linarith)
-    have hrpow_le : ‖x‖ ^ ((8 : ℝ) / ((n : ℝ) - 2)) ≤ 1 :=
-      Real.rpow_le_one (norm_nonneg x) hnorm_le hexp
-    linarith
+lemma grad_cont {n : ℕ} {f : E n → ℝ} (hf : ContDiff ℝ 1 f) :
+    Continuous (gradient f) :=
+  (InnerProductSpace.toDual ℝ (E n)).symm.continuous.comp
+    (hf.continuous_fderiv (by decide))
 
-private lemma potR_le_div {n : ℕ}
-    {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
-    potR n x ≤ (2 * (n : ℝ)) / ‖x‖ ^ 2 := by
-  simp only [potR, hx, ↓reduceIte]
-  have : 0 ≤ ‖x‖ ^ ((8 : ℝ) / ((n : ℝ) - 2)) := Real.rpow_nonneg (norm_nonneg x) _
-  linarith
+lemma int_cont {n : ℕ} {f : E n → ℝ} (hf : Continuous f) :
+    IntegrableOn f (ball 0 1) volume :=
+  (hf.continuousOn.integrableOn_compact (isCompact_closedBall (0 : E n) 1)).mono_set
+    ball_subset_closedBall
 
-private lemma measurable_potR (n : ℕ) : Measurable (potR n) := by
-  unfold potR
-  refine Measurable.ite (measurableSet_singleton 0) measurable_const ?_
-  exact (measurable_const.div (continuous_norm.measurable.pow_const 2)).sub
-    (continuous_norm.measurable.pow_const _)
+lemma int_mul {n : ℕ} {f g : E n → ℝ} (hf : IntegrableOn f (ball 0 1) volume)
+    (hg : Continuous g) : IntegrableOn (fun x => f x * g x) (ball 0 1) volume := by
+  obtain ⟨C, hC⟩ :=
+    (isCompact_closedBall (0 : E n) 1).bddAbove_image hg.norm.continuousOn
+  have hh : ∀ᵐ x ∂(volume.restrict (ball (0 : E n) 1)), ‖g x‖ ≤ C := by
+    refine (ae_restrict_iff' measurableSet_ball).2 (Filter.Eventually.of_forall ?_)
+    exact fun x hx => hC ⟨x, ball_subset_closedBall hx, rfl⟩
+  change Integrable _ _
+  simpa only [mul_comm] using hf.bdd_mul hg.aestronglyMeasurable hh
 
-private lemma integrableOn_potR {n : ℕ} (hn : 3 ≤ n) :
-    IntegrableOn (potR n) (ball (0 : EuclideanSpace ℝ (Fin n)) 1) volume := by
-  have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = n := finrank_euclideanSpace_fin
-  have hd1 : 1 ≤ Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) := by omega
-  have hα : (2 : ℝ) < Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) := by
-    rw [hdim]
-    exact_mod_cast (by omega : 2 < n)
-  refine integrableOn_ball_of_norm_le_rpow (C := 2 * (n : ℝ)) hd1 hα ?_
-    (measurable_potR n).aestronglyMeasurable
-  filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
-  have hnn : 0 ≤ potR n x := potR_nonneg_of_mem_ball hn hx
-  rw [Real.norm_of_nonneg hnn]
-  by_cases h0 : x = 0
-  · subst h0
-    simp [potR]
-  · calc potR n x ≤ (2 * (n : ℝ)) / ‖x‖ ^ 2 := potR_le_div h0
-      _ = (2 * (n : ℝ)) * ‖x‖ ^ (-(2 : ℝ)) := by
-        rw [Real.rpow_neg (norm_nonneg x), Real.rpow_two, div_eq_mul_inv]
-
-private lemma potR_mul_phi0_add_rpow {n : ℕ} (hn : 3 ≤ n)
-    {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
-    potR n x * phi0 n x + (phi0 n x) ^ ((2 * (n : ℝ)) / ((n : ℝ) - 2) - 1) = 2 * (n : ℝ) := by
-  simp only [potR, hx, ↓reduceIte, phi0]
-  have hnR : (3 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hnm2 : (n : ℝ) - 2 ≠ 0 := by linarith
-  have hnorm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  have hsq_ne : ‖x‖ ^ 2 ≠ 0 := by positivity
-  have hrpow1 : (‖x‖ ^ 2) ^ ((2 * (n : ℝ)) / ((n : ℝ) - 2) - 1) =
-      ‖x‖ ^ ((8 : ℝ) / ((n : ℝ) - 2) + 2) := by
-    rw [← Real.rpow_natCast ‖x‖ 2, ← Real.rpow_mul (norm_nonneg x)]
-    congr 1
-    push_cast
-    field_simp [hnm2]
-    ring
-  have hrpow2 : ‖x‖ ^ ((8 : ℝ) / ((n : ℝ) - 2)) * ‖x‖ ^ 2 =
-      ‖x‖ ^ ((8 : ℝ) / ((n : ℝ) - 2) + 2) := by
-    rw [← Real.rpow_natCast ‖x‖ 2, ← Real.rpow_add hnorm_pos]
-    norm_cast
-  rw [sub_mul, div_mul_cancel₀ _ hsq_ne, hrpow1, hrpow2]
-  ring
-
-private lemma young_convex_rpow {a b p : ℝ} (ha : 0 ≤ a) (hp : 1 < p) :
-    a ^ (p - 1) * b ≤ (1 / p) * |a + b| ^ p - (1 / p) * |a| ^ p := by
-  have hp0 : 0 < p := by linarith
-  have hpm1 : 0 < p - 1 := by linarith
-  set q : ℝ := p / (p - 1)
-  have hpq : p.HolderConjugate q := by
-    rw [Real.holderConjugate_iff]
-    refine ⟨hp, ?_⟩
-    dsimp only [q]
-    field_simp [hp0.ne', hpm1.ne']
-    ring
-  have hy := Real.young_inequality_of_nonneg (abs_nonneg (a + b)) (Real.rpow_nonneg ha (p - 1)) hpq
-  have hpow : (a ^ (p - 1)) ^ q = a ^ p := by
-    rw [← Real.rpow_mul ha]
-    congr 1
-    dsimp only [q]
-    field_simp [hpm1.ne']
-  rw [hpow] at hy
-  have hqinv : (1 : ℝ) / q = 1 - 1 / p := by
-    dsimp only [q]
-    field_simp [hp0.ne', hpm1.ne']
-  have habs_a : |a| = a := abs_of_nonneg ha
-  have hab : a + b ≤ |a + b| := le_abs_self (a + b)
-  have hprod : a ^ (p - 1) * a = a ^ p := by
-    by_cases ha0 : a = 0
-    · subst ha0
-      rw [Real.zero_rpow hpm1.ne', zero_mul, Real.zero_rpow hp0.ne']
-    · have hapos : 0 < a := lt_of_le_of_ne ha (Ne.symm ha0)
-      conv_lhs => rhs; rw [← Real.rpow_one a]
-      rw [← Real.rpow_add hapos]
-      congr 1
-      ring
-  have hstep1 : a ^ (p - 1) * b ≤ |a + b| * a ^ (p - 1) - a ^ p := by
-    have hmul : (a + b) * a ^ (p - 1) ≤ |a + b| * a ^ (p - 1) :=
-      mul_le_mul_of_nonneg_right hab (Real.rpow_nonneg ha (p - 1))
-    linarith [hprod]
-  have hstep2 : |a + b| ^ p / p + a ^ p / q - a ^ p = (1 / p) * |a + b| ^ p - (1 / p) * a ^ p := by
-    have : a ^ p / q = a ^ p * (1 / q) := by ring
-    rw [this, hqinv]
-    ring
-  rw [habs_a]
-  linarith
-
-private lemma gradient_eq_zero_of_notMem_tsupport {n : ℕ}
-    {ψ : EuclideanSpace ℝ (Fin n) → ℝ} {x : EuclideanSpace ℝ (Fin n)}
-    (hx : x ∉ tsupport ψ) :
-    gradient ψ x = 0 := by
-  have hnhds : ψ =ᶠ[nhds x] 0 := notMem_tsupport_iff_eventuallyEq.mp hx
-  have hf : HasFDerivAt ψ (0 : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) x :=
-    (hasFDerivAt_const (0 : ℝ) x).congr_of_eventuallyEq hnhds
-  have hg : HasGradientAt ψ 0 x := by
-    rw [hasGradientAt_iff_hasFDerivAt]
-    simpa using hf
-  exact hg.gradient
-
-private lemma weak_pde {n : ℕ} (hn : 3 ≤ n)
-    {ψ : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hψ : ContDiff ℝ 1 ψ) (hcomp : HasCompactSupport ψ)
-    (hsupp : tsupport ψ ⊆ ball (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    ∫ x in ball (0 : EuclideanSpace ℝ (Fin n)) 1,
-      (inner ℝ (gradient (phi0 n) x) (gradient ψ x) +
-        potR n x * phi0 n x * ψ x +
-        (phi0 n x) ^ ((2 * (n : ℝ)) / ((n : ℝ) - 2) - 1) * ψ x) = 0 := by
+lemma inv_int (n : ℕ) (hn : 3 ≤ n) :
+    IntegrableOn (fun x : E n => (‖x‖ ^ 2)⁻¹) (ball 0 1) volume := by
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
-  let U : Set (EuclideanSpace ℝ (Fin n)) := ball 0 1
-  have hmeas0 : (volume : Measure (EuclideanSpace ℝ (Fin n))) ({0} : Set (EuclideanSpace ℝ (Fin n))) = 0 :=
-    measure_singleton (0 : EuclideanSpace ℝ (Fin n))
-  have hne0_ae : ∀ᵐ (x : EuclideanSpace ℝ (Fin n)) ∂volume, x ≠ 0 := by
-    rw [ae_iff]
-    simp [hmeas0]
-  have hcongr :
-      ∫ x in U,
-        (inner ℝ (gradient (phi0 n) x) (gradient ψ x) +
-          potR n x * phi0 n x * ψ x +
-          (phi0 n x) ^ ((2 * (n : ℝ)) / ((n : ℝ) - 2) - 1) * ψ x) =
-      ∫ x in U,
-        (inner ℝ ((2 : ℝ) • x) (gradient ψ x) + (2 * (n : ℝ)) * ψ x) := by
-    refine setIntegral_congr_ae measurableSet_ball ?_
-    filter_upwards [hne0_ae] with x hx _
-    rw [gradient_phi0, add_assoc, ← add_mul, potR_mul_phi0_add_rpow hn hx]
-  rw [hcongr]
-  have hcompl0 : ∀ x ∉ U, inner ℝ ((2 : ℝ) • x) (gradient ψ x) + (2 * (n : ℝ)) * ψ x = 0 := by
-    intro x hx
-    have hnt : x ∉ tsupport ψ := fun h => hx (hsupp h)
-    have hψ0 : ψ x = 0 := image_eq_zero_of_notMem_tsupport hnt
-    have hg0 : gradient ψ x = 0 := gradient_eq_zero_of_notMem_tsupport hnt
-    simp [hψ0, hg0]
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero hcompl0]
-  have hcont_ψ : Continuous ψ := hψ.continuous
-  have hcont_fderiv : Continuous (fderiv ℝ ψ) := hψ.continuous_fderiv (by simp)
-  have hcont_grad : Continuous (gradient ψ) := by
-    have h1 : gradient ψ = fun x =>
-        (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm (fderiv ℝ ψ x) := rfl
-    rw [h1]
-    exact (InnerProductSpace.toDual ℝ _).symm.continuous.comp hcont_fderiv
-  have hcomp_grad : HasCompactSupport (gradient ψ) := by
-    refine HasCompactSupport.of_support_subset_isCompact hcomp.isCompact ?_
-    intro x hx
-    by_contra hnt
-    exact hx (gradient_eq_zero_of_notMem_tsupport hnt)
-  have hψ_int : Integrable ψ volume := hcont_ψ.integrable_of_hasCompactSupport hcomp
-  have hinner_int : Integrable (fun x => inner ℝ ((2 : ℝ) • x) (gradient ψ x)) volume := by
-    have hcont : Continuous (fun x => inner ℝ ((2 : ℝ) • x) (gradient ψ x)) :=
-      ((continuous_const (y := (2 : ℝ))).smul continuous_id).inner hcont_grad
-    have hcs : HasCompactSupport (fun x => inner ℝ ((2 : ℝ) • x) (gradient ψ x)) := by
-      refine HasCompactSupport.of_support_subset_isCompact hcomp_grad.isCompact ?_
-      intro x hx
-      by_contra hnt
-      have hg0 : gradient ψ x = 0 := image_eq_zero_of_notMem_tsupport hnt
-      rw [Function.mem_support, hg0, inner_zero_right] at hx
-      exact hx rfl
-    exact hcont.integrable_of_hasCompactSupport hcs
-  rw [integral_add hinner_int (hψ_int.const_mul _)]
-  have hinner_sum : ∀ x : EuclideanSpace ℝ (Fin n),
-      inner ℝ ((2 : ℝ) • x) (gradient ψ x) =
-        ∑ i : Fin n, (2 * x i) * fderiv ℝ ψ x (EuclideanSpace.single i 1) := by
-    intro x
-    rw [inner_smul_left, PiLp.inner_apply]
-    simp only [conj_trivial, Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    have hfd : fderiv ℝ ψ x (EuclideanSpace.single i 1) = (gradient ψ x) i := by
-      have h1 : inner ℝ (gradient ψ x) (EuclideanSpace.single i 1) =
-          fderiv ℝ ψ x (EuclideanSpace.single i 1) := by
-        rw [gradient, InnerProductSpace.toDual_symm_apply]
-      rw [← h1, EuclideanSpace.inner_single_right]
-      simp
-    rw [hfd]
-    simp only [RCLike.inner_apply, conj_trivial]
-    ring
-  simp_rw [hinner_sum]
-  have hterm_int : ∀ i : Fin n,
-      Integrable (fun x : EuclideanSpace ℝ (Fin n) =>
-        (2 * x i) * fderiv ℝ ψ x (EuclideanSpace.single i 1)) volume := by
-    intro i
-    have hcont : Continuous (fun x : EuclideanSpace ℝ (Fin n) =>
-        (2 * x i) * fderiv ℝ ψ x (EuclideanSpace.single i 1)) := by
-      refine (continuous_const.mul (EuclideanSpace.proj i).continuous).mul ?_
-      exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single i 1)).continuous.comp hcont_fderiv
-    have hcs : HasCompactSupport (fun x : EuclideanSpace ℝ (Fin n) =>
-        (2 * x i) * fderiv ℝ ψ x (EuclideanSpace.single i 1)) := by
-      refine HasCompactSupport.of_support_subset_isCompact hcomp.isCompact ?_
-      intro x hx
-      by_contra hnt
-      have hnhds : ψ =ᶠ[nhds x] 0 := notMem_tsupport_iff_eventuallyEq.mp hnt
-      have hfd0 : fderiv ℝ ψ x = 0 :=
-        ((hasFDerivAt_const (0 : ℝ) x).congr_of_eventuallyEq hnhds).fderiv
-      simp [hfd0] at hx
-    exact hcont.integrable_of_hasCompactSupport hcs
-  rw [integral_finsetSum _ (fun i _ => hterm_int i)]
-  have hibp : ∀ i : Fin n,
-      ∫ x : EuclideanSpace ℝ (Fin n),
-        (2 * x i) * fderiv ℝ ψ x (EuclideanSpace.single i 1) = - ∫ x, 2 * ψ x := by
-    intro i
-    let f : EuclideanSpace ℝ (Fin n) → ℝ := fun x => 2 * x i
-    have hf_fderiv : ∀ x, HasFDerivAt f ((2 : ℝ) • EuclideanSpace.proj (𝕜 := ℝ) i) x := by
-      intro x
-      exact ((EuclideanSpace.proj (𝕜 := ℝ) i).hasFDerivAt).const_mul 2
-    have hfv : ∀ x, fderiv ℝ f x (EuclideanSpace.single i 1) = 2 := by
-      intro x
-      rw [(hf_fderiv x).fderiv]
-      simp [EuclideanSpace.proj]
-    have hf'g : Integrable (fun x => fderiv ℝ f x (EuclideanSpace.single i 1) * ψ x) volume := by
-      simp_rw [hfv]
-      exact hψ_int.const_mul 2
-    have hfg : Integrable (fun x => f x * ψ x) volume := by
-      have hcont : Continuous (fun x => f x * ψ x) :=
-        (continuous_const.mul (EuclideanSpace.proj i).continuous).mul hcont_ψ
-      have hcs : HasCompactSupport (fun x => f x * ψ x) := hcomp.mul_left
-      exact hcont.integrable_of_hasCompactSupport hcs
-    have hres := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-      (v := EuclideanSpace.single i 1) hf'g (hterm_int i) hfg
-      (fun x _ => (hf_fderiv x).differentiableAt)
-      (fun x _ => hψ.differentiable (by simp) x)
-    simp_rw [hfv] at hres
-    exact hres
-  simp_rw [hibp]
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, integral_const_mul,
-    integral_const_mul]
-  ring
+  rw [integrableOn_fun_norm_addHaar (E := E n) volume
+    (f := fun y : ℝ => (y ^ 2)⁻¹)]
+  have he : Module.finrank ℝ (E n) - 1 = n - 3 + 2 := by
+    simp
+    omega
+  have hi : IntegrableOn (fun y : ℝ => y ^ (n - 3)) (Ioo 0 1) volume :=
+    ((continuous_id.pow (n - 3)).continuousOn.integrableOn_compact
+      (isCompact_Icc (α := ℝ) (a := 0) (b := 1))).mono_set Ioo_subset_Icc_self
+  apply hi.congr
+  refine (ae_restrict_iff' measurableSet_Ioo).2 (Filter.Eventually.of_forall ?_)
+  intro x hx
+  have h0 : x ≠ 0 := ne_of_gt hx.1
+  change x ^ (n - 3) = x ^ (Module.finrank ℝ (E n) - 1) * (x ^ 2)⁻¹
+  rw [he, pow_add, mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ h0), mul_one]
 
-end OMA.S_mo_373545.Proof
+lemma tangent {a b p : ℝ} (ha : 0 ≤ a) (hp : 1 < p) :
+    a ^ p / p + a ^ (p - 1) * (b - a) ≤ |b| ^ p / p := by
+  have hp0 : 0 < p := by linarith
+  have hd := Real.hasDerivAt_rpow_const (x := a) (Or.inr hp.le)
+  have hc := convexOn_rpow hp.le
+  have hb : |b| ∈ Ici (0 : ℝ) := abs_nonneg b
+  have h : p * a ^ (p - 1) * (|b| - a) ≤ |b| ^ p - a ^ p := by
+    rcases lt_trichotomy a |b| with hlt | he | hgt
+    · have h' := hc.le_slope_of_hasDerivAt (show a ∈ Ici 0 from ha) hb hlt hd
+      rw [slope_def_field] at h'
+      exact (le_div_iff₀ (sub_pos.mpr hlt)).mp h'
+    · simp [he]
+    · have h' := hc.slope_le_of_hasDerivAt hb (show a ∈ Ici 0 from ha) hgt hd
+      rw [slope_def_field] at h'
+      have h'' := (div_le_iff₀ (sub_pos.mpr hgt)).mp h'
+      linarith only [h'']
+  have hb' : a ^ (p - 1) * (b - a) ≤ a ^ (p - 1) * (|b| - a) :=
+    mul_le_mul_of_nonneg_left (sub_le_sub_right (le_abs_self b) _) (Real.rpow_nonneg ha _)
+  apply le_trans (add_le_add_right hb' _)
+  apply (le_div_iff₀ hp0).2
+  rw [add_mul, div_mul_cancel₀ _ hp0.ne']
+  nlinarith only [h]
+
+lemma directional_ibp {n : ℕ} (f : E n → ℝ) (hf : ContDiff ℝ 1 f)
+    (hs : HasCompactSupport f) (v : E n) (hv : ‖v‖ = 1) :
+    (∫ x, inner ℝ v x * fderiv ℝ f x v) = -(∫ x, f x) := by
+  let L : E n →L[ℝ] ℝ := innerSL ℝ v
+  have hc : Continuous (fun x : E n => fderiv ℝ f x v) :=
+    (hf.continuous_fderiv (by decide)).clm_apply continuous_const
+  have hsc : HasCompactSupport (fun x : E n => fderiv ℝ f x v) :=
+    (hs.fderiv ℝ).comp_left (g := fun T : E n →L[ℝ] ℝ => T v) (by simp)
+  have hi {g : E n → ℝ} (hg : Continuous g) (hgs : HasCompactSupport g) :
+      Integrable g volume := by
+    exact hg.integrable_of_hasCompactSupport hgs
+  have h := integral_bilinear_hasFDerivAt_right_eq_neg_left_of_integrable
+    (μ := (volume : Measure (E n))) (B := ContinuousLinearMap.mul ℝ ℝ) (v := v)
+    (f := fun x => L x) (g := f) (f' := fun _ => L) (g' := fderiv ℝ f)
+    (hi (continuous_const.mul hf.continuous) hs.mul_left)
+    (hi (L.continuous.mul hc) hsc.mul_left)
+    (hi (L.continuous.mul hf.continuous) hs.mul_left)
+    (fun _ _ => L.hasFDerivAt)
+    (fun x _ => (hf.differentiable (by decide) x).hasFDerivAt)
+  have hL : L v = 1 := by
+    change inner ℝ v v = 1
+    rw [real_inner_self_eq_norm_sq, hv, one_pow]
+  simpa [L, hL, show inner ℝ v v = 1 from hL] using h
+
+lemma gradient_fderiv {n : ℕ} (f : E n → ℝ) (x v : E n) :
+    inner ℝ (gradient f x) v = fderiv ℝ f x v :=
+  InnerProductSpace.toDual_symm_apply
+
+lemma grad_add {n : ℕ} {f g : E n → ℝ} (hf : Differentiable ℝ f)
+    (hg : Differentiable ℝ g) (x : E n) :
+    gradient (f + g) x = gradient f x + gradient g x := by
+  change (InnerProductSpace.toDual ℝ (E n)).symm (fderiv ℝ (f + g) x) = _
+  rw [fderiv_add (hf x) (hg x), map_add]
+  rfl
+
+lemma ball_ibp {n : ℕ} (f : E n → ℝ) (hf : ContDiff ℝ 1 f)
+    (hs : HasCompactSupport f) (hU : tsupport f ⊆ ball 0 1) :
+    (∫ x in ball (0 : E n) 1,
+      (inner ℝ (gradient phi x) (gradient f x) + (2 * (n : ℝ)) * f x)) = 0 := by
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero]
+  · let b := EuclideanSpace.basisFun (Fin n) ℝ
+    have hc (i : Fin n) : Continuous (fun x : E n =>
+        inner ℝ (b i) x * fderiv ℝ f x (b i)) :=
+      (innerSL ℝ (b i)).continuous.mul
+        ((hf.continuous_fderiv (by decide)).clm_apply continuous_const)
+    have hcs (i : Fin n) : HasCompactSupport (fun x : E n =>
+        inner ℝ (b i) x * fderiv ℝ f x (b i)) := by
+      have hh := (hs.fderiv ℝ).comp_left (g := fun T : E n →L[ℝ] ℝ => T (b i)) (by simp)
+      exact hh.mul_left
+    have hfi : Integrable f volume := hf.continuous.integrable_of_hasCompactSupport hs
+    have hbi (i : Fin n) : Integrable (fun x : E n =>
+        inner ℝ (b i) x * fderiv ℝ f x (b i)) volume :=
+      (hc i).integrable_of_hasCompactSupport (hcs i)
+    have he (x : E n) : inner ℝ (gradient phi x) (gradient f x) =
+        2 * ∑ i, inner ℝ (b i) x * fderiv ℝ f x (b i) := by
+      rw [phi_grad, real_inner_smul_left]
+      congr 1
+      rw [← b.sum_inner_mul_inner x (gradient f x)]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [← gradient_fderiv, real_inner_comm x (b i)]
+      rw [real_inner_comm (gradient f x) (b i), real_inner_comm (b i) (gradient f x)]
+    simp_rw [he]
+    rw [integral_add, integral_const_mul, integral_finsetSum, integral_const_mul]
+    · simp [directional_ibp f hf hs _ (b.norm_eq_one _)]
+      ring
+    · exact fun i _ => hbi i
+    · exact (integrable_finsetSum _ (fun i _ => hbi i)).const_mul _
+    · exact hfi.const_mul _
+  · intro x hx
+    have hxs : x ∉ tsupport f := fun h => hx (hU h)
+    have hz : f x = 0 := Function.notMem_support.mp (fun h => hxs (subset_tsupport f h))
+    have hg : gradient f x = 0 := by
+      change (InnerProductSpace.toDual ℝ (E n)).symm (fderiv ℝ f x) = 0
+      rw [fderiv_of_notMem_tsupport ℝ hxs, map_zero]
+    simp [hz, hg]
+
+noncomputable def density {n : ℕ} (p : ℝ) (R f : E n → ℝ) (x : E n) : ℝ :=
+  (1 / 2 : ℝ) * (‖gradient f x‖ ^ 2 + R x * (f x) ^ 2) + |f x| ^ p / p
+
+noncomputable def variation {n : ℕ} (p : ℝ) (R f : E n → ℝ) (x : E n) : ℝ :=
+  inner ℝ (gradient phi x) (gradient f x) +
+    R x * phi x * f x + (phi x) ^ (p - 1) * f x
+
+lemma dens_int {n : ℕ} {p : ℝ} (hp : 0 ≤ p) {R f : E n → ℝ}
+    (hR : IntegrableOn R (ball 0 1) volume) (hf : ContDiff ℝ 1 f) :
+    IntegrableOn (density p R f) (ball 0 1) volume := by
+  have h1 := int_cont ((grad_cont hf).norm.pow 2)
+  have h2 := int_mul hR (hf.continuous.pow 2)
+  have h3 := int_cont ((Real.continuous_rpow_const hp).comp hf.continuous.abs)
+  exact ((h1.add h2).const_mul (1 / 2)).add (h3.div_const p)
+
+lemma var_int {n : ℕ} {p : ℝ} (hp : 1 ≤ p) {R f : E n → ℝ}
+    (hR : IntegrableOn R (ball 0 1) volume) (hf : ContDiff ℝ 1 f) :
+    IntegrableOn (variation p R f) (ball 0 1) volume := by
+  have hφ : Continuous (@phi n) := phi_smooth.continuous
+  have hφg : Continuous (gradient (@phi n)) :=
+    grad_cont (phi_smooth.of_le le_top)
+  have h1 := int_cont (hφg.inner (grad_cont hf))
+  have h2 := int_mul (int_mul hR hφ) hf.continuous
+  have h3 := int_cont (((Real.continuous_rpow_const (sub_nonneg.mpr hp)).comp hφ).mul
+    hf.continuous)
+  exact (h1.add h2).add h3
+
+lemma dens_le {n : ℕ} {p : ℝ} (hp : 1 < p) {R f : E n → ℝ}
+    (hf : Differentiable ℝ f) (x : E n) (hR : 0 ≤ R x) :
+    density p R phi x + variation p R f x ≤ density p R (phi + f) x := by
+  have ha : 0 ≤ phi x := sq_nonneg _
+  have ht := tangent (b := phi x + f x) ha hp
+  rw [add_sub_cancel_left] at ht
+  have hg := sq_nonneg ‖gradient f x‖
+  have hr := mul_nonneg hR (sq_nonneg (f x))
+  unfold density variation
+  rw [abs_of_nonneg ha, grad_add (phi_smooth.differentiable (by simp)) hf,
+    norm_add_sq_real, Pi.add_apply]
+  nlinarith only [ht, hg, hr]
+
+lemma minimum {n : ℕ} {p : ℝ} (hp : 1 < p) {R f : E n → ℝ}
+    (hR : IntegrableOn R (ball 0 1) volume) (hR₀ : ∀ x ∈ ball 0 1, 0 ≤ R x)
+    (hf : ContDiff ℝ 1 f) (hvar : (∫ x in ball 0 1, variation p R f x) = 0) :
+    (∫ x in ball 0 1, density p R phi x) ≤ ∫ x in ball 0 1, density p R (phi + f) x := by
+  have hs : ContDiff ℝ 1 (@phi n) := phi_smooth.of_le le_top
+  have h0 := dens_int (le_trans zero_le_one hp.le) hR hs
+  have h1 := dens_int (le_trans zero_le_one hp.le) hR (hs.add hf)
+  have hv := var_int hp.le hR hf
+  have h := integral_mono_ae (h0.add hv) h1
+    ((ae_restrict_iff' measurableSet_ball).2
+      (Filter.Eventually.of_forall (fun x hx =>
+        dens_le hp (hf.differentiable (by decide)) x (hR₀ x hx))))
+  simp only [Pi.add_apply] at h
+  rwa [integral_add h0 hv, hvar, add_zero] at h
+
+lemma no_lower {n : ℕ} :
+    ¬ ∃ c : ℝ, 0 < c ∧ ∀ᵐ x ∂(volume.restrict (ball (0 : E n) 1)), c ≤ phi x := by
+  rintro ⟨c, hc, h⟩
+  let V : Set (E n) := {x | phi x < c} ∩ ball 0 1
+  have hv : IsOpen V := (isOpen_lt phi_smooth.continuous continuous_const).inter isOpen_ball
+  have h0 : (0 : E n) ∈ V := by
+    exact ⟨by simpa [phi] using hc, mem_ball_self zero_lt_one⟩
+  have hm := hv.measure_pos (volume : Measure (E n)) ⟨0, h0⟩
+  have hz : volume V = 0 := by
+    have hh := (ae_restrict_iff' measurableSet_ball).1 h
+    apply measure_mono_null _ (ae_iff.mp hh)
+    exact fun x hx hx' => (not_le_of_gt hx.1) (hx' hx.2)
+  exact hm.ne' hz
+
+end MO373545
+
+open MO373545
 
 theorem OMA.solution : type_of% @OMA.S_mo_373545.main := by
   intro n hn
-  dsimp only
-  let U : Set (EuclideanSpace ℝ (Fin n)) := Metric.ball 0 1
-  let N : ℝ := (2 * (n : ℝ)) / ((n : ℝ) - 2)
-  refine ⟨OMA.S_mo_373545.Proof.potR n, OMA.S_mo_373545.Proof.phi0 n, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact OMA.S_mo_373545.Proof.integrableOn_potR hn
-  · intro x hx
-    linarith [OMA.S_mo_373545.Proof.potR_nonneg_of_mem_ball hn hx]
-  · exact OMA.S_mo_373545.Proof.contDiff_phi0 n
-  · intro x hx
-    have hle : ‖x‖ ≤ 1 := by simpa [Metric.mem_closedBall] using hx
-    refine ⟨sq_nonneg ‖x‖, ?_⟩
-    simpa [OMA.S_mo_373545.Proof.phi0] using (by nlinarith [norm_nonneg x] : ‖x‖ ^ 2 ≤ 1)
-  · intro x hx
-    have heq : ‖x‖ = 1 := by simpa [Metric.mem_sphere] using hx
-    simp [OMA.S_mo_373545.Proof.phi0, heq]
-  · intro ψ hψ hcomp hsupp
-    exact OMA.S_mo_373545.Proof.weak_pde hn hψ hcomp hsupp
-  · intro ψ hψ hcomp hsupp
-    have hnR : (3 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-    have hNgt1 : 1 < N := by
-      dsimp only [N]
-      rw [one_lt_div (by linarith)]
-      linarith
-    have hNinv : ((n : ℝ) - 2) / (2 * (n : ℝ)) = 1 / N := by
-      dsimp only [N]
-      field_simp [show (n : ℝ) ≠ 0 by linarith, show (n : ℝ) - 2 ≠ 0 by linarith]
-    have hR_int : MeasureTheory.IntegrableOn (OMA.S_mo_373545.Proof.potR n) U MeasureTheory.volume :=
-      OMA.S_mo_373545.Proof.integrableOn_potR hn
-    have hcont_phi0 : Continuous (OMA.S_mo_373545.Proof.phi0 n) :=
-      (OMA.S_mo_373545.Proof.contDiff_phi0 n).continuous
-    have hcont_ψ : Continuous ψ := hψ.continuous
-    have hcont_g0 : Continuous (gradient (OMA.S_mo_373545.Proof.phi0 n)) := by
-      have : gradient (OMA.S_mo_373545.Proof.phi0 n) = fun x => (2 : ℝ) • x :=
-        funext (OMA.S_mo_373545.Proof.gradient_phi0 n)
-      rw [this]
-      exact (continuous_const (y := (2 : ℝ))).smul continuous_id
-    have hcont_gψ : Continuous (gradient ψ) := by
-      have h1 : gradient ψ = fun x =>
-          (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm (fderiv ℝ ψ x) := rfl
-      rw [h1]
-      exact (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm.continuous.comp
-        (hψ.continuous_fderiv (by simp))
-    have hgrad_add : ∀ x, gradient (OMA.S_mo_373545.Proof.phi0 n + ψ) x =
-        gradient (OMA.S_mo_373545.Proof.phi0 n) x + gradient ψ x := by
-      intro x
-      have h1 := ((OMA.S_mo_373545.Proof.contDiff_phi0 n).differentiable (by simp) x).hasFDerivAt
-      have h2 := (hψ.differentiable (by simp) x).hasFDerivAt
-      rw [gradient, (h1.add h2).fderiv, map_add, gradient, gradient]
-    have hcont_intOn : ∀ {f : EuclideanSpace ℝ (Fin n) → ℝ}, Continuous f →
-        MeasureTheory.IntegrableOn f U MeasureTheory.volume := by
-      intro f hf
-      exact (hf.continuousOn.integrableOn_compact (isCompact_closedBall 0 1)).mono_set
-        Metric.ball_subset_closedBall
-    have hRmul_int : ∀ {f : EuclideanSpace ℝ (Fin n) → ℝ}, Continuous f →
-        MeasureTheory.IntegrableOn (fun x => OMA.S_mo_373545.Proof.potR n x * f x) U MeasureTheory.volume := by
-      intro f hf
-      obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) 1).exists_bound_of_continuousOn
-        hf.continuousOn
-      have hC0 : 0 ≤ C := le_trans (norm_nonneg (f 0)) (hC 0 (Metric.mem_closedBall_self zero_le_one))
-      refine MeasureTheory.Integrable.mono' (hR_int.norm.const_mul C)
-        ((OMA.S_mo_373545.Proof.measurable_potR n).aestronglyMeasurable.mul hf.aestronglyMeasurable) ?_
-      filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_ball] with x hx
-      rw [norm_mul, mul_comm]
-      exact mul_le_mul_of_nonneg_right (hC x (Metric.ball_subset_closedBall hx)) (norm_nonneg _)
-    have hint_phi0 : MeasureTheory.IntegrableOn
-        (fun x => (1 / 2 : ℝ) * (‖gradient (OMA.S_mo_373545.Proof.phi0 n) x‖ ^ 2 +
-          OMA.S_mo_373545.Proof.potR n x * (OMA.S_mo_373545.Proof.phi0 n x) ^ 2) +
-          ((n : ℝ) - 2) / (2 * (n : ℝ)) * |OMA.S_mo_373545.Proof.phi0 n x| ^ N)
-        U MeasureTheory.volume := by
-      have h1 : MeasureTheory.IntegrableOn
-          (fun x => ‖gradient (OMA.S_mo_373545.Proof.phi0 n) x‖ ^ 2) U MeasureTheory.volume :=
-        hcont_intOn (hcont_g0.norm.pow 2)
-      have h2 : MeasureTheory.IntegrableOn
-          (fun x => OMA.S_mo_373545.Proof.potR n x * (OMA.S_mo_373545.Proof.phi0 n x) ^ 2)
-          U MeasureTheory.volume :=
-        hRmul_int (hcont_phi0.pow 2)
-      have h3 : MeasureTheory.IntegrableOn
-          (fun x => ((n : ℝ) - 2) / (2 * (n : ℝ)) * |OMA.S_mo_373545.Proof.phi0 n x| ^ N)
-          U MeasureTheory.volume :=
-        hcont_intOn (continuous_const.mul (hcont_phi0.abs.rpow_const (fun _ => Or.inr (by linarith [hNgt1]))))
-      exact ((h1.add h2).const_mul (1 / 2)).add h3
-    have hint_add : MeasureTheory.IntegrableOn
-        (fun x => (1 / 2 : ℝ) * (‖gradient (OMA.S_mo_373545.Proof.phi0 n + ψ) x‖ ^ 2 +
-          OMA.S_mo_373545.Proof.potR n x * ((OMA.S_mo_373545.Proof.phi0 n + ψ) x) ^ 2) +
-          ((n : ℝ) - 2) / (2 * (n : ℝ)) * |(OMA.S_mo_373545.Proof.phi0 n + ψ) x| ^ N)
-        U MeasureTheory.volume := by
-      have h1 : MeasureTheory.IntegrableOn
-          (fun x => ‖gradient (OMA.S_mo_373545.Proof.phi0 n + ψ) x‖ ^ 2) U MeasureTheory.volume := by
-        have hcont : Continuous (fun x => ‖gradient (OMA.S_mo_373545.Proof.phi0 n + ψ) x‖ ^ 2) := by
-          simp_rw [hgrad_add]
-          exact (hcont_g0.add hcont_gψ).norm.pow 2
-        exact hcont_intOn hcont
-      have h2 : MeasureTheory.IntegrableOn
-          (fun x => OMA.S_mo_373545.Proof.potR n x * ((OMA.S_mo_373545.Proof.phi0 n + ψ) x) ^ 2)
-          U MeasureTheory.volume :=
-        hRmul_int ((hcont_phi0.add hcont_ψ).pow 2)
-      have h3 : MeasureTheory.IntegrableOn
-          (fun x => ((n : ℝ) - 2) / (2 * (n : ℝ)) * |(OMA.S_mo_373545.Proof.phi0 n + ψ) x| ^ N)
-          U MeasureTheory.volume :=
-        hcont_intOn (continuous_const.mul
-          ((hcont_phi0.add hcont_ψ).abs.rpow_const (fun _ => Or.inr (by linarith [hNgt1]))))
-      exact ((h1.add h2).const_mul (1 / 2)).add h3
-    have hint_pde : MeasureTheory.IntegrableOn
-        (fun x => inner ℝ (gradient (OMA.S_mo_373545.Proof.phi0 n) x) (gradient ψ x) +
-          OMA.S_mo_373545.Proof.potR n x * OMA.S_mo_373545.Proof.phi0 n x * ψ x +
-          (OMA.S_mo_373545.Proof.phi0 n x) ^ (N - 1) * ψ x)
-        U MeasureTheory.volume := by
-      have h1 := hcont_intOn (hcont_g0.inner hcont_gψ)
-      have h2 : MeasureTheory.IntegrableOn
-          (fun x => OMA.S_mo_373545.Proof.potR n x * (OMA.S_mo_373545.Proof.phi0 n x * ψ x))
-          U MeasureTheory.volume :=
-        hRmul_int (hcont_phi0.mul hcont_ψ)
-      have h2' : MeasureTheory.IntegrableOn
-          (fun x => OMA.S_mo_373545.Proof.potR n x * OMA.S_mo_373545.Proof.phi0 n x * ψ x)
-          U MeasureTheory.volume := by
-        simpa [mul_assoc] using h2
-      have h3 := hcont_intOn ((hcont_phi0.rpow_const (p := N - 1) (fun _ => Or.inr (by linarith [hNgt1]))).mul hcont_ψ)
-      exact (h1.add h2').add h3
-    have hpt : ∀ x ∈ U,
-        (inner ℝ (gradient (OMA.S_mo_373545.Proof.phi0 n) x) (gradient ψ x) +
-          OMA.S_mo_373545.Proof.potR n x * OMA.S_mo_373545.Proof.phi0 n x * ψ x +
-          (OMA.S_mo_373545.Proof.phi0 n x) ^ (N - 1) * ψ x) ≤
-        ((1 / 2 : ℝ) * (‖gradient (OMA.S_mo_373545.Proof.phi0 n + ψ) x‖ ^ 2 +
-          OMA.S_mo_373545.Proof.potR n x * ((OMA.S_mo_373545.Proof.phi0 n + ψ) x) ^ 2) +
-          ((n : ℝ) - 2) / (2 * (n : ℝ)) * |(OMA.S_mo_373545.Proof.phi0 n + ψ) x| ^ N) -
-        ((1 / 2 : ℝ) * (‖gradient (OMA.S_mo_373545.Proof.phi0 n) x‖ ^ 2 +
-          OMA.S_mo_373545.Proof.potR n x * (OMA.S_mo_373545.Proof.phi0 n x) ^ 2) +
-          ((n : ℝ) - 2) / (2 * (n : ℝ)) * |OMA.S_mo_373545.Proof.phi0 n x| ^ N) := by
-      intro x hx
-      rw [hgrad_add x, norm_add_sq_real, hNinv]
-      have hRnn : 0 ≤ OMA.S_mo_373545.Proof.potR n x :=
-        OMA.S_mo_373545.Proof.potR_nonneg_of_mem_ball hn hx
-      have hφnn : 0 ≤ OMA.S_mo_373545.Proof.phi0 n x := sq_nonneg ‖x‖
-      have hy := OMA.S_mo_373545.Proof.young_convex_rpow (b := ψ x) hφnn hNgt1
-      have hsq1 : 0 ≤ ‖gradient ψ x‖ ^ 2 := sq_nonneg _
-      have hsq2 : 0 ≤ OMA.S_mo_373545.Proof.potR n x * (ψ x) ^ 2 := mul_nonneg hRnn (sq_nonneg _)
-      simp only [Pi.add_apply]
-      linarith
-    have hmono := MeasureTheory.setIntegral_mono_on hint_pde (hint_add.sub hint_phi0)
-      measurableSet_ball hpt
-    simp only [Pi.sub_apply] at hmono
-    rw [OMA.S_mo_373545.Proof.weak_pde hn hψ hcomp hsupp,
-      MeasureTheory.integral_sub hint_add hint_phi0] at hmono
-    unfold OMA.S_mo_373545.energy
+  have hnR : (3 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  let p : ℝ := (2 * (n : ℝ)) / ((n : ℝ) - 2)
+  have hp : 2 < p := by
+    apply (lt_div_iff₀ (by linarith : 0 < (n : ℝ) - 2)).2
     linarith
-  · rintro ⟨c, hc, hce⟩
-    set r : ℝ := min 1 (Real.sqrt (c / 2))
-    have hrpos : 0 < r := lt_min zero_lt_one (Real.sqrt_pos.mpr (by linarith))
-    have hrle1 : r ≤ 1 := min_le_left _ _
-    have hball_sub : Metric.ball (0 : EuclideanSpace ℝ (Fin n)) r ⊆ U :=
-      Metric.ball_subset_ball hrle1
-    have hball_lt : ∀ x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin n)) r,
-        OMA.S_mo_373545.Proof.phi0 n x < c := by
-      intro x hx
-      have hxn : ‖x‖ < r := by simpa [Metric.mem_ball] using hx
-      have hxsq : ‖x‖ < Real.sqrt (c / 2) := lt_of_lt_of_le hxn (min_le_right _ _)
-      have hsq : ‖x‖ ^ 2 < c / 2 := by
-        have := sq_lt_sq' (by linarith [norm_nonneg x, Real.sqrt_nonneg (c / 2)]) hxsq
-        rwa [Real.sq_sqrt (by linarith)] at this
-      dsimp only [OMA.S_mo_373545.Proof.phi0]
+  have hp' : 1 < p := by linarith
+  let R : E n → ℝ := fun x => (2 * (n : ℝ)) * (phi x)⁻¹ - (phi x) ^ (p - 2)
+  have hφ : Continuous (@phi n) := phi_smooth.continuous
+  have hR : IntegrableOn R (ball 0 1) volume :=
+    ((inv_int n hn).const_mul (2 * (n : ℝ))).sub
+      (int_cont ((Real.continuous_rpow_const (sub_nonneg.mpr hp.le)).comp hφ))
+  have hφ_le (x : E n) (hx : x ∈ closedBall 0 1) : phi x ≤ 1 := by
+    have hh := mem_closedBall_zero_iff.mp hx
+    dsimp [phi]
+    nlinarith [norm_nonneg x]
+  have hR₀ (x : E n) (hx : x ∈ ball 0 1) : 0 ≤ R x := by
+    have hφ₀ : 0 ≤ phi x := sq_nonneg _
+    by_cases h : x = 0
+    · simp [R, h, phi, Real.zero_rpow (sub_ne_zero.mpr hp.ne')]
+    · have ha : 0 < phi x := pow_pos (norm_pos_iff.mpr h) _
+      have hle := hφ_le x (ball_subset_closedBall hx)
+      have hi : 1 ≤ (phi x)⁻¹ := (one_le_inv₀ ha).2 hle
+      have hr := Real.rpow_le_one hφ₀ hle (sub_nonneg.mpr hp.le)
+      have hj := mul_le_mul_of_nonneg_left hi (show 0 ≤ (2 * (n : ℝ)) by positivity)
+      dsimp [R]
       linarith
-    have hae_ball : ∀ᵐ x ∂(MeasureTheory.volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) r)),
-        c ≤ OMA.S_mo_373545.Proof.phi0 n x :=
-      MeasureTheory.ae_mono (MeasureTheory.Measure.restrict_mono hball_sub le_rfl) hce
-    have hae_false : ∀ᵐ x ∂(MeasureTheory.volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) r)),
-        False := by
-      filter_upwards [hae_ball, MeasureTheory.ae_restrict_mem measurableSet_ball] with x hx1 hx2
-      linarith [hball_lt x hx2]
-    have hvol0 : MeasureTheory.volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) r) = 0 := by
-      have := MeasureTheory.ae_iff.mp hae_false
-      simpa [MeasureTheory.Measure.restrict_apply_univ] using this
-    exact (Metric.measure_ball_pos MeasureTheory.volume 0 hrpos).ne' hvol0
+  have he (x : E n) (h : x ≠ 0) : R x * phi x + (phi x) ^ (p - 1) = 2 * (n : ℝ) := by
+    have ha : 0 < phi x := pow_pos (norm_pos_iff.mpr h) _
+    have hr : (phi x) ^ (p - 1) = (phi x) ^ (p - 2) * phi x := by
+      rw [show p - 1 = (p - 2) + 1 by ring, Real.rpow_add ha, Real.rpow_one]
+    dsimp [R]
+    rw [hr, sub_mul, mul_assoc (2 * (n : ℝ)), inv_mul_cancel₀ ha.ne', mul_one]
+    ring
+  have hweak (f : E n → ℝ) (hf : ContDiff ℝ 1 f) (hs : HasCompactSupport f)
+      (hU : tsupport f ⊆ ball 0 1) :
+      (∫ x in ball 0 1, variation p R f x) = 0 := by
+    have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+    have hz : ∀ᵐ x ∂(volume : Measure (E n)), x ≠ 0 := by
+      rw [ae_iff]
+      simp
+    rw [← ball_ibp f hf hs hU]
+    apply integral_congr_ae
+    filter_upwards [hz.filter_mono (ae_mono Measure.restrict_le_self)] with x hx
+    unfold variation
+    rw [add_assoc, ← add_mul, he x hx]
+  have hcoef : ((n : ℝ) - 2) / (2 * (n : ℝ)) = 1 / p := by
+    simp [p, div_eq_mul_inv]
+  have hdens (f : E n → ℝ) : energy n R f = ∫ x in ball 0 1, density p R f x := by
+    unfold energy density
+    rw [hcoef]
+    simp only [p, div_eq_mul_inv, one_mul, mul_comm]
+  refine ⟨R, phi, hR, fun x hx => (by linarith [hR₀ x hx]), phi_smooth, ?_, ?_,
+    hweak, ?_, no_lower⟩
+  · exact fun x hx => ⟨sq_nonneg _, hφ_le x hx⟩
+  · intro x hx
+    have hh : ‖x‖ = 1 := by simpa [mem_sphere, dist_zero_right] using hx
+    simp [phi, hh]
+  · intro f hf hs hU
+    rw [hdens, hdens]
+    exact minimum hp' hR hR₀ hf (hweak f hf hs hU)

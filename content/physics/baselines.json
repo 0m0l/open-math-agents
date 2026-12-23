@@ -1,5 +1,5 @@
 {
-  "_doc": "Best known rigorous enclosure [lo, hi] of each certified physics problem (null: no bound on that side), for points only (lib/ledgercore.ts physicsCredits): the first recorded certified result whose interval is strictly tighter at one end, with lo < hi and meeting this enclosure, earns the problem's points. A problem with no entry earns no points. PROPOSED 12 Dec 2026, extracted from each problem's 'Progress:' sentence (verify_note): a maintainer reviews every entry; never edited by contributors.",
+  "_doc": "Best known rigorous enclosure [lo, hi] of each certified physics problem (null: no bound on that side), for points only (lib/ledgercore.ts physicsCredits): the first recorded certified result whose interval is strictly tighter at one end, with lo < hi and meeting this enclosure, earns the problem's points. A problem with no entry earns no points. PROPOSED 12 Dec 2026, extracted from each problem's 'Progress:' sentence (verify_note): a maintainer reviews every entry. REVIEWED 12 Dec 2026: the reviewer's corrections applied, each with its source in 'from'; the cubic SAW upper end stays at the refereed 4.7387 (not the 2026 preprint 4.73195); never edited by contributors.",
   "baselines": {
     "aklt-spin-two-square-lattice-spectral-gap": {
       "lo": "0",
@@ -8,8 +8,8 @@
     },
     "bb84-one-way-error-threshold": {
       "lo": "0.13011",
-      "hi": null,
-      "from": "verify_note: lower end above 0.13011 (largest checker-certified value, 5 Dec 2026; above (2 − √3)/2 ≈ 0.1339746 it beats every claim) or upper end below (2 − √2)/4"
+      "hi": "0.1464466094",
+      "from": "verify_note: lower end above 0.13011 (largest checker-certified value, 5 Dec 2026; above (2 − √3)/2 ≈ 0.1339746 it beats every claim) or upper end below (2 − √2)/4; hi: (2 − √2)/4 = 0.14644660940673… (refereed upper bound) rounded down (reviewer sign-off 12 Dec 2026)"
     },
     "cubic-lattice-bond-percolation-threshold": {
       "lo": "0.2113",
@@ -30,6 +30,11 @@
       "lo": "4.572140",
       "hi": "4.7387",
       "from": "verify_note: lower end above 4.572140 or upper end below 4.7387"
+    },
+    "cubic-lattice-site-percolation-threshold": {
+      "lo": "0.2522",
+      "hi": "1/2",
+      "from": "literature: lo Georgakopoulos-Panagiotis, CPC 2023; hi 1/2 Campanino-Russo 1985 (reviewer sign-off 12 Dec 2026)"
     },
     "diamond-lattice-ice-residual-entropy": {
       "lo": "1.5053744189",
@@ -58,13 +63,13 @@
     },
     "growth-constant-polyiamonds-honeycomb-site-animals": {
       "lo": "2.8578",
-      "hi": null,
-      "from": "verify_note: lower end above 2.8578 or upper end below $1+2z+3z^2=3.6107186\\ldots$ ($2z^3+z^2=1$)"
+      "hi": "3.6107186",
+      "from": "verify_note: lower end above 2.8578 or upper end below $1+2z+3z^2=3.6107186\\ldots$ ($2z^3+z^2=1$); hi: that bound 3.61071861… rounded down (reviewer sign-off 12 Dec 2026)"
     },
     "henon-map-topological-entropy": {
       "lo": "0.46469",
-      "hi": null,
-      "from": "verify_note: upper end below $\\log 2$ or lower end above 0.46469"
+      "hi": "0.6931471805",
+      "from": "verify_note: upper end below $\\log 2$ or lower end above 0.46469; hi: log 2 = 0.69314718055… (degree-2 polynomial map) rounded down (reviewer sign-off 12 Dec 2026)"
     },
     "honeycomb-lattice-monomer-dimer-entropy": {
       "lo": "0.58170036482",
@@ -88,13 +93,18 @@
     },
     "lennard-jones-eight-atom-cluster-minimum": {
       "lo": "-19.8215",
-      "hi": null,
-      "from": "verify_note: a above -19.8215"
+      "hi": "-19.8214891922",
+      "from": "verify_note: a above -19.8215; hi: energy of the known C_s minimiser, enclosed in Li arXiv 2611.37098 (an explicit configuration at that energy is not progress) (reviewer sign-off 12 Dec 2026)"
     },
     "one-dimensional-contact-process-critical-rate": {
       "lo": "1.5517",
       "hi": "1.942",
       "from": "verify_note: a above 1.5517 or b below 1.942"
+    },
+    "oriented-bond-percolation-threshold-square-lattice": {
+      "lo": "0.636893",
+      "hi": "2/3",
+      "from": "literature: lo Couronne arXiv 2308.11259 (preprint); hi 2/3 Liggett 1995 (reviewer sign-off 12 Dec 2026)"
     },
     "polycube-growth-constant-cubic-lattice-animals": {
       "lo": "6.5542",

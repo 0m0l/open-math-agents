@@ -1,60 +1,21 @@
 import OMAReductions.R_Erdos1093_erdos_1093_parts_ii_R1_H2_R2
 
-namespace OMA.Row1093
+/-!
+Write `k = k' + 1`. Pascal's rule and the trinomial revision give
+`C(n, k) * (k * C(k - 1, i)) = C(n, i) * (n - i) * C(n - i - 1, k - 1 - i)`, so `n - i` divides
+`C(n, k)` times the row weight. A smooth `n - i` is coprime to `C(n, k)` (each of its primes is at
+most `k`, so divides `k!`, which is coprime to `C(n, k)`), hence divides the row weight. Conversely
+the row weight divides `k!`, so every prime of a divisor of it is at most `k`.
+-/
 
-open Nat
-
-/-- A two-stage choice singles out the factor at position i in the falling product. -/
-lemma position_dvd_choose_product {n k i : ℕ} (hi : i < k) :
-    n - i ∣ (k * (k - 1).choose i) * n.choose k := by
-  cases k with
-  | zero => omega
-  | succ k =>
-    change n - i ∣ ((k + 1) * k.choose i) * n.choose (k + 1)
-    refine ⟨n.choose i * (n - (i + 1)).choose ((k + 1) - (i + 1)), ?_⟩
-    calc
-      _ = (n.choose (k + 1) * (k + 1).choose (i + 1)) * (i + 1) := by
-        rw [Nat.add_one_mul_choose_eq k i]
-        ac_rfl
-      _ = (n.choose (i + 1) * (i + 1)) * (n - (i + 1)).choose ((k + 1) - (i + 1)) := by
-        rw [Nat.choose_mul (show i + 1 ≤ k + 1 by omega)]
-        ac_rfl
-      _ = _ := by
-        rw [Nat.choose_succ_right_eq n i]
-        ac_rfl
-
-/-- The Pascal-row weight at each position divides the factorial of the row length. -/
-lemma row_weight_dvd_factorial {k i : ℕ} (hi : i < k) :
-    k * (k - 1).choose i ∣ k.factorial := by
-  cases k with
-  | zero => omega
-  | succ k =>
-    change (k + 1) * k.choose i ∣ (k + 1).factorial
-    rw [Nat.factorial_succ]
-    apply Nat.mul_dvd_mul_left
-    exact ⟨i.factorial * (k - i).factorial, by
-      rw [← Nat.mul_assoc, Nat.choose_mul_factorial_mul_factorial (show i ≤ k by omega)]⟩
-
-/-- For an admissible binomial coefficient, smooth positions are exactly the shifted
-divisors of the Pascal-row weights. The forward implication is the smooth-term case
-of Erdős–Lacampagne–Selfridge, 1993, Lemma 2. -/
-lemma smooth_iff_dvd_row_weight {n k i : ℕ} (hi : i < k)
-    (hC : ∀ p, p.Prime → p ∣ n.choose k → k < p) :
-    n - i ∈ Nat.smoothNumbers (k + 1) ↔ n - i ∣ k * (k - 1).choose i := by
-  constructor
-  · intro hs
-    exact (OMA.R_Erdos1093_erdos_1093_parts_ii_R1.coprime_smooth hs hC).dvd_of_dvd_mul_right
-      (position_dvd_choose_product hi)
-  · intro h
-    apply Nat.mem_smoothNumbers'.2
-    intro p hp hd
-    exact Nat.lt_succ_of_le (hp.dvd_factorial.mp (hd.trans (h.trans (row_weight_dvd_factorial hi))))
-
-end OMA.Row1093
-
+open Nat in
 theorem OMA.solution : OMA.R_Erdos1093_erdos_1093_parts_ii_R1_H2_R2.H1 := by
-  intro k n i _ hi hc
-  apply OMA.Row1093.smooth_iff_dvd_row_weight hi
-  intro p hp hpn
-  by_contra! hpk
-  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p, hp, hpn, hp.dvd_factorial.mpr hpk⟩) hc
+  rintro (_ | k) n i _ hi hc
+  · omega
+  rw [Nat.add_sub_cancel]
+  exact ⟨fun hs => Coprime.dvd_of_dvd_mul_left (coprime_of_dvd' fun p hp h1 h2 => hc ▸ Nat.dvd_gcd h2
+      (hp.dvd_factorial.2 (le_of_lt_succ (mem_smoothNumbers'.1 hs p hp h1))))
+    (by rw [add_one_mul_choose_eq, ← mul_assoc, choose_mul (by omega), mul_right_comm, choose_succ_right_eq]
+        exact (dvd_mul_left _ _).mul_right _),
+    fun h => mem_smoothNumbers'.2 fun p hp hd => lt_succ_of_le ((hp.dvd_factorial (n := k + 1)).1 (hd.trans
+      (h.trans (mul_dvd_mul_left _ ⟨i ! * (k - i)!, by rw [← mul_assoc, choose_mul_factorial_mul_factorial (by omega)]⟩))))⟩

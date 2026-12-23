@@ -1,190 +1,178 @@
 import OMAStatements.S_mo_184975
 
-open OMA.S_mo_184975 Filter Set
+namespace OMA.S_mo_184975.Helper
+open Filter Set
 open scoped Topology
 
-namespace RadialBarrier
+lemma alg (A B c : ℝ) (hB : B ≠ 0) (hc : c ≠ 0) :
+    (A / c - B / c) / (0 - B / c) = 1 - A / B := by
+  rw [zero_sub, div_sub_div_same, div_neg, div_div_div_cancel_right₀ hc]
+  field_simp
+  ring
 
-private theorem log_pos {r : ℝ} (hr : 0 < r) (hr' : r < 1) : 0 < radiusLog r :=
-  neg_pos.2 (Real.log_neg hr hr')
+lemma L_pos {r : ℝ} (h0 : 0 < r) (h1 : r < 1) : 0 < radiusLog r := by
+  unfold radiusLog; have := Real.log_neg h0 h1; linarith
 
-private theorem log_deriv {r : ℝ} (hr : 0 < r) :
-    HasDerivAt radiusLog (-r⁻¹) r :=
-  (Real.hasDerivAt_log hr.ne').neg
-
-private theorem primitive_derivative (η s : ℝ) (hs : 0 < s) :
-    HasDerivAt (logPrimitive η) (s^(-η)) s := by
-  by_cases hη : η=1
-  · subst η
-    rw [show logPrimitive 1 = Real.log from funext (fun _ => if_pos rfl)]
-    simpa [Real.rpow_neg hs.le] using Real.hasDerivAt_log hs.ne'
-  · have he : 1-η ≠ 0 := sub_ne_zero.2 (Ne.symm hη)
-    have h := (Real.hasDerivAt_rpow_const (p := 1-η) (Or.inl hs.ne')).div_const (1-η)
-    have hs' : (1-η)*s^((1-η)-1)/(1-η) = s^(-η) := by
-      rw [show (1-η)-1 = -η by ring]
-      field_simp [he]
-    rw [show logPrimitive η = (fun x : ℝ => x^(1-η)/(1-η)) from
-      funext (fun _ => if_neg hη)]
-    exact hs' ▸ h
-
-private theorem barrier_derivative (η r : ℝ) (hr : 0 < r) (hr' : r < 1) :
-    HasDerivAt (radialPotential η) (radialSlope η r) r := by
-  have h := (primitive_derivative η (radiusLog r) (log_pos hr hr')).comp r (log_deriv hr)
-  have he : (radiusLog r)^(-η) * -r⁻¹ = radialSlope η r := by
-    simp [radialSlope,radialDensity,div_eq_mul_inv,mul_neg,neg_mul]
-  exact he ▸ h
-
-private theorem density_derivative (η r : ℝ) (hr : 0 < r) (hr' : r < 1) :
-    HasDerivAt (radialDensity η) (η*radialDensity η r/(r*radiusLog r)) r := by
-  have hL := log_pos hr hr'
-  have h := (Real.hasDerivAt_rpow_const (p := -η) (Or.inl hL.ne')).comp r (log_deriv hr)
-  have he : -η * (radiusLog r)^(-η-1) * -r⁻¹ = η*radialDensity η r/(r*radiusLog r) := by
-    rw [Real.rpow_sub hL,Real.rpow_one]
-    unfold radialDensity
-    field_simp [hr.ne',hL.ne']
-  exact he ▸ h
-
-private theorem slope_derivative (η r : ℝ) (hr : 0 < r) (hr' : r < 1) :
-    HasDerivAt (radialSlope η) (radialCurvature η r) r := by
-  have h := (density_derivative η r hr hr').neg.div (hasDerivAt_id r) hr.ne'
-  have he : (-(η*radialDensity η r/(r*radiusLog r))*r - (-radialDensity η r)*1)/r^2 =
-      radialCurvature η r := by
-    unfold radialCurvature transverseRatio
-    field_simp [hr.ne',(log_pos hr hr').ne']
-    ring
-  exact he ▸ h
-
-private theorem slope_negative (η r : ℝ) (hr : 0 < r) (hr' : r < 1) : radialSlope η r < 0 :=
-  div_neg_of_neg_of_pos (neg_lt_zero.2 (Real.rpow_pos_of_pos (log_pos hr hr') _)) hr
-
-private theorem generator (η r a b : ℝ) (hr : 0 < r) (hr' : r < 1) :
-    a*radialCurvature η r/2+b*radialSlope η r/(2*r) = (a*transverseRatio η r-b)*radialDensity η r/(2*r^2) ∧
-    (a*transverseRatio η r ≤ b → a*radialCurvature η r/2+b*radialSlope η r/(2*r) ≤ 0) := by
-  have h : a*radialCurvature η r/2+b*radialSlope η r/(2*r) =
-      (a*transverseRatio η r-b)*radialDensity η r/(2*r^2) := by
-    unfold radialCurvature radialSlope
-    field_simp [hr.ne']
-    ring
-  refine ⟨h,fun hab => ?_⟩
-  rw [h]
-  exact div_nonpos_of_nonpos_of_nonneg
-    (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hab) (Real.rpow_pos_of_pos (log_pos hr hr') _).le)
-    (by positivity)
-
-private theorem barrier_antitone (η : ℝ) : StrictAntiOn (radialPotential η) (Ioo (0:ℝ) 1) := by
-  apply strictAntiOn_of_deriv_neg (convex_Ioo _ _)
-  · intro r hr
-    exact (barrier_derivative η r hr.1 hr.2).continuousAt.continuousWithinAt
-  · intro r hr
-    rw [isOpen_Ioo.interior_eq] at hr
-    rw [(barrier_derivative η r hr.1 hr.2).deriv]
-    exact slope_negative η r hr.1 hr.2
-
-private theorem bound_between (η R r e : ℝ) (he : 0 < e) (her : e < r) (hrR : r < R)
-    (hR : R < 1) : 0 < annulusRatio η R r e ∧ annulusRatio η R r e < 1 := by
-  have hr : 0 < r := he.trans her
-  have hER := barrier_antitone η (show e ∈ Ioo (0:ℝ) 1 from ⟨he,her.trans (hrR.trans hR)⟩)
-    (show R ∈ Ioo (0:ℝ) 1 from ⟨hr.trans hrR,hR⟩) (her.trans hrR)
-  have hRR := barrier_antitone η (show r ∈ Ioo (0:ℝ) 1 from ⟨hr,hrR.trans hR⟩)
-    (show R ∈ Ioo (0:ℝ) 1 from ⟨hr.trans hrR,hR⟩) hrR
-  have hER' := barrier_antitone η (show e ∈ Ioo (0:ℝ) 1 from ⟨he,her.trans (hrR.trans hR)⟩)
-    (show r ∈ Ioo (0:ℝ) 1 from ⟨hr,hrR.trans hR⟩) her
-  refine ⟨div_pos (sub_pos.2 hRR) (sub_pos.2 hER),?_⟩
-  unfold annulusRatio
-  exact (div_lt_one (sub_pos.2 hER)).2 (sub_lt_sub_right hER' _)
-
-private theorem radius_log_limit : Tendsto radiusLog (𝓝[>] (0:ℝ)) atTop :=
+lemma L_tendsto : Tendsto radiusLog (𝓝[>] 0) atTop :=
   tendsto_neg_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero
 
-private theorem barrier_diverges (η : ℝ) (hη : η ≤ 1) :
-    Tendsto (radialPotential η) (𝓝[>] (0:ℝ)) atTop := by
-  by_cases he : η=1
-  · rw [show radialPotential η = Real.log ∘ radiusLog from funext (fun _ => if_pos he)]
-    exact Real.tendsto_log_atTop.comp radius_log_limit
-  · have hpos : 0 < 1-η := sub_pos.2 (lt_of_le_of_ne hη he)
-    have h := ((tendsto_rpow_atTop hpos).comp radius_log_limit).atTop_div_const hpos
-    rw [show radialPotential η = (fun x => radiusLog x^(1-η)/(1-η)) from
-      funext (fun _ => if_neg he)]
-    exact h
+lemma hL {r : ℝ} (h0 : 0 < r) : HasDerivAt radiusLog (-(r⁻¹)) r :=
+  (Real.hasDerivAt_log h0.ne').neg
 
-private theorem no_hit_limit (η R r : ℝ) (hη : η ≤ 1) :
+lemma deriv1 (η r : ℝ) (h0 : 0 < r) (h1 : r < 1) :
+    HasDerivAt (radialPotential η) (radialSlope η r) r := by
+  have hp := L_pos h0 h1
+  by_cases h : η = 1
+  · subst h
+    have e : radialPotential 1 = fun x => Real.log (radiusLog x) := by
+      funext x; simp [radialPotential, logPrimitive]
+    rw [e]
+    refine ((hL h0).log hp.ne').congr_deriv ?_
+    show _ = -(radiusLog r ^ (-1:ℝ)) / r
+    rw [Real.rpow_neg_one]
+    field_simp
+  · have e : radialPotential η = fun x => radiusLog x ^ (1-η) / (1-η) := by
+      funext x; simp [radialPotential, logPrimitive, h]
+    rw [e]
+    have h' : (1:ℝ) - η ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
+    refine (((hL h0).rpow_const (p := 1-η) (Or.inl hp.ne')).div_const (1-η)).congr_deriv ?_
+    show _ = -(radiusLog r ^ (-η)) / r
+    rw [show (1:ℝ)-η-1 = -η by ring]
+    field_simp
+
+lemma deriv2 (η r : ℝ) (h0 : 0 < r) (h1 : r < 1) :
+    HasDerivAt (radialSlope η) (radialCurvature η r) r := by
+  have hp := L_pos h0 h1
+  have e : radialSlope η = fun x => -(radiusLog x ^ (-η)) / x := rfl
+  rw [e]
+  refine ((((hL h0).rpow_const (p := -η) (Or.inl hp.ne')).neg).div (hasDerivAt_id r) h0.ne').congr_deriv ?_
+  show _ = radiusLog r ^ (-η) * (1 - η / radiusLog r) / r^2
+  rw [Real.rpow_sub_one hp.ne']
+  simp only [id, Pi.neg_apply]
+  field_simp
+  ring
+
+lemma slope_neg (η r : ℝ) (h0 : 0 < r) (h1 : r < 1) : radialSlope η r < 0 := by
+  have hp := L_pos h0 h1
+  have : 0 < radialDensity η r := Real.rpow_pos_of_pos hp _
+  show -(radialDensity η r)/r < 0
+  have : 0 < radialDensity η r / r := div_pos this h0
+  rw [neg_div]; linarith
+
+lemma anti (η : ℝ) : StrictAntiOn (radialPotential η) (Ioo 0 1) := by
+  apply strictAntiOn_of_deriv_neg (convex_Ioo 0 1)
+  · intro x hx
+    exact (deriv1 η x hx.1 hx.2).continuousAt.continuousWithinAt
+  · intro x hx
+    rw [interior_Ioo] at hx
+    rw [(deriv1 η x hx.1 hx.2).deriv]
+    exact slope_neg η x hx.1 hx.2
+
+lemma prim_top (η : ℝ) (h : η ≤ 1) : Tendsto (logPrimitive η) atTop atTop := by
+  by_cases h1 : η = 1
+  · subst h1
+    have e : logPrimitive 1 = Real.log := by funext s; simp [logPrimitive]
+    rw [e]; exact Real.tendsto_log_atTop
+  · have e : logPrimitive η = fun s => s ^ (1-η) / (1-η) := by
+      funext s; simp [logPrimitive, h1]
+    rw [e]
+    have hlt : 0 < 1 - η := by
+      rcases lt_or_eq_of_le h with h2 | h2
+      · linarith
+      · exact absurd h2 h1
+    exact (tendsto_rpow_atTop hlt).atTop_div_const hlt
+
+lemma part4 (η R r : ℝ) (h : η ≤ 1) :
     Tendsto (annulusRatio η R r) (𝓝[>] 0) (𝓝 0) := by
-  have h : Tendsto (fun e => radialPotential η e-radialPotential η R) (𝓝[>] (0:ℝ)) atTop := by
-    simpa only [sub_eq_add_neg] using
-      tendsto_atTop_add_const_right _ (-radialPotential η R) (barrier_diverges η hη)
-  have ht := (tendsto_inv_atTop_zero.comp h).const_mul (radialPotential η r-radialPotential η R)
-  change Tendsto (fun e => (radialPotential η r-radialPotential η R)/
-    (radialPotential η e-radialPotential η R)) (𝓝[>] (0:ℝ)) (𝓝 0)
-  simpa [Function.comp_def,div_eq_mul_inv] using ht
+  have h1 : Tendsto (radialPotential η) (𝓝[>] 0) atTop := (prim_top η h).comp L_tendsto
+  have h2 : Tendsto (fun e => radialPotential η e - radialPotential η R) (𝓝[>] 0) atTop := by
+    simpa [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-radialPotential η R) h1
+  exact (tendsto_const_nhds (x := radialPotential η r - radialPotential η R)).div_atTop h2
 
-private theorem hits_limit (η R r : ℝ) (hη : 1 < η) (hr : 0 < r) (hrR : r < R) (hR : R < 1) :
-    Tendsto (annulusRatio η R r) (𝓝[>] 0) (𝓝 (1-(radiusLog r/radiusLog R)^(1-η))) ∧
-      0 < 1-(radiusLog r/radiusLog R)^(1-η) ∧
-      1-(radiusLog r/radiusLog R)^(1-η) < 1 := by
-  have hRpos := hr.trans hrR
-  have hLr := log_pos hr (hrR.trans hR)
-  have hLR := log_pos hRpos hR
-  have hneg : radialPotential η R < 0 := by
-    unfold radialPotential logPrimitive
-    rw [if_neg (ne_of_gt hη)]
-    exact div_neg_of_pos_of_neg (Real.rpow_pos_of_pos (log_pos hRpos hR) _) (sub_neg.2 hη)
-  have hpow : Tendsto (fun r => radiusLog r^(1-η)) (𝓝[>] (0:ℝ)) (𝓝 0) := by
-    simpa only [neg_sub,Function.comp_def] using
-      (tendsto_rpow_neg_atTop (sub_pos.2 hη)).comp radius_log_limit
-  have hbar : Tendsto (radialPotential η) (𝓝[>] (0:ℝ)) (𝓝 0) := by
-    rw [show radialPotential η = (fun x => radiusLog x^(1-η)/(1-η)) from
-      funext (fun _ => if_neg (ne_of_gt hη))]
-    simpa using hpow.div_const (1-η)
-  have hd : Tendsto (fun e => radialPotential η e-radialPotential η R) (𝓝[>] (0:ℝ)) (𝓝 (-radialPotential η R)) := by
-    simpa using hbar.sub (tendsto_const_nhds (x := radialPotential η R))
-  have hlt := barrier_antitone η (show r ∈ Ioo (0:ℝ) 1 from ⟨hr,hrR.trans hR⟩)
-    (show R ∈ Ioo (0:ℝ) 1 from ⟨hRpos,hR⟩) hrR
-  have he : 1-(radiusLog r/radiusLog R)^(1-η) =
-      (radialPotential η r-radialPotential η R)/(-radialPotential η R) := by
-    unfold radialPotential logPrimitive
-    rw [if_neg (ne_of_gt hη),if_neg (ne_of_gt hη),Real.div_rpow hLr.le hLR.le]
-    have hh : radiusLog R^(1-η) ≠ 0 := (Real.rpow_pos_of_pos hLR _).ne'
-    field_simp [hh,(sub_neg.2 hη).ne]
-    ring
-  rw [he]
-  refine ⟨tendsto_const_nhds.div hd ((neg_pos.2 hneg).ne'),
-    div_pos (sub_pos.2 hlt) (neg_pos.2 hneg),?_⟩
-  have hrneg : radialPotential η r < 0 := by
-    unfold radialPotential logPrimitive
-    rw [if_neg (ne_of_gt hη)]
-    exact div_neg_of_pos_of_neg (Real.rpow_pos_of_pos hLr _) (sub_neg.2 hη)
-  exact (div_lt_one (neg_pos.2 hneg)).2 (by linarith)
+end OMA.S_mo_184975.Helper
 
-private theorem ratio_limit (η : ℝ) : Tendsto (transverseRatio η) (𝓝[>] 0) (𝓝 1) := by
-  have h := (tendsto_inv_atTop_zero.comp radius_log_limit).const_mul η
-  change Tendsto (fun e => 1-η/radiusLog e) (𝓝[>] (0:ℝ)) (𝓝 1)
-  simpa [Function.comp_def,div_eq_mul_inv] using (tendsto_const_nhds (x := (1:ℝ))).sub h
-
-private theorem ratio_elliptic (η r : ℝ) (hη : 1 < η) (hr : 0 < r)
-    (hr' : r < Real.exp (-2*η)) : (1/2:ℝ) < transverseRatio η r ∧ transverseRatio η r < 1 := by
-  have he := Real.log_lt_log hr hr'
-  rw [Real.log_exp] at he
-  have hL : 2*η < radiusLog r := by unfold radiusLog; linarith
-  have hLpos : 0 < radiusLog r := by linarith
-  have hdiv := (div_lt_iff₀ hLpos).2 (show η < (1/2)*radiusLog r by linarith)
-  have hdivpos : 0 < η/radiusLog r := div_pos (by linarith) hLpos
-  unfold transverseRatio
-  constructor <;> linarith
-
-private theorem no_hit (η R r p : ℝ) (hη : η ≤ 1) (hr : 0 < r) (hp : 0 ≤ p)
-    (hb : ∀ e : ℝ, 0 < e → e < r → p ≤ annulusRatio η R r e) : p=0 := by
-  have he : ∀ᶠ e in 𝓝[>] (0:ℝ), p ≤ annulusRatio η R r e := by
-    have hpos : ∀ᶠ e in 𝓝[>] (0:ℝ), 0 < e := self_mem_nhdsWithin
-    have hlt : ∀ᶠ e in 𝓝[>] (0:ℝ), e < r := nhdsWithin_le_nhds (Iio_mem_nhds hr)
-    filter_upwards [hpos,hlt] with e hpos hlt
-    exact hb e hpos hlt
-  exact le_antisymm (ge_of_tendsto (no_hit_limit η R r hη) he) hp
-
-end RadialBarrier
-
-theorem OMA.solution : type_of% @OMA.S_mo_184975.main :=
-  ⟨fun η r hr hr' => ⟨RadialBarrier.barrier_derivative η r hr hr',
-      RadialBarrier.slope_derivative η r hr hr',RadialBarrier.slope_negative η r hr hr'⟩,
-    RadialBarrier.generator,RadialBarrier.bound_between,RadialBarrier.no_hit_limit,
-    RadialBarrier.hits_limit,RadialBarrier.ratio_limit,RadialBarrier.ratio_elliptic,
-    RadialBarrier.no_hit⟩
+open Filter Set
+open scoped Topology
+open OMA.S_mo_184975 OMA.S_mo_184975.Helper in
+theorem OMA.solution : type_of% @OMA.S_mo_184975.main := by
+  refine ⟨fun η r h0 h1 => ⟨deriv1 η r h0 h1, deriv2 η r h0 h1, slope_neg η r h0 h1⟩, ?_, ?_,
+    fun η R r h => part4 η R r h, ?_, ?_, ?_, ?_⟩
+  · intro η r a b h0 h1
+    have heq : a*radialCurvature η r/2+b*radialSlope η r/(2*r) =
+        (a*transverseRatio η r-b)*radialDensity η r/(2*r^2) := by
+      show a*(radialDensity η r*transverseRatio η r/r^2)/2+b*(-(radialDensity η r)/r)/(2*r) = _
+      field_simp
+      ring
+    refine ⟨heq, fun hab => ?_⟩
+    rw [heq]
+    have : 0 < radialDensity η r := Real.rpow_pos_of_pos (L_pos h0 h1) _
+    apply div_nonpos_of_nonpos_of_nonneg _ (by positivity)
+    exact mul_nonpos_of_nonpos_of_nonneg (by linarith) this.le
+  · intro η R r e he her hrR hR
+    have a1 := anti η ⟨he, by linarith⟩ ⟨by linarith, by linarith⟩ her
+    have a2 := anti η ⟨by linarith, by linarith⟩ ⟨by linarith, hR⟩ hrR
+    unfold annulusRatio
+    constructor
+    · apply div_pos <;> linarith
+    · rw [div_lt_one (by linarith)]; linarith
+  · intro η R r hη h0 hrR hR
+    have hLr := L_pos h0 (by linarith : r < 1)
+    have hLR := L_pos (by linarith : 0 < R) hR
+    have hLlt : radiusLog R < radiusLog r := by
+      unfold radiusLog; have := Real.log_lt_log h0 hrR; linarith
+    have hne : (1:ℝ) - η ≠ 0 := by intro h; linarith
+    have hprim : Tendsto (logPrimitive η) atTop (𝓝 0) := by
+      have e : logPrimitive η = fun s => s ^ (-(η-1)) / (1-η) := by
+        funext s; simp [logPrimitive, show η ≠ 1 by intro h; linarith]
+      rw [e]
+      simpa using (tendsto_rpow_neg_atTop (by linarith : 0 < η - 1)).div_const (1-η)
+    have h1 : Tendsto (radialPotential η) (𝓝[>] 0) (𝓝 0) := hprim.comp L_tendsto
+    have hRpos : 0 < radiusLog R ^ (1-η) := Real.rpow_pos_of_pos hLR _
+    have hφR : radialPotential η R = radiusLog R ^ (1-η) / (1-η) := by
+      simp [radialPotential, logPrimitive, show η ≠ 1 by intro h; linarith]
+    have hφr : radialPotential η r = radiusLog r ^ (1-η) / (1-η) := by
+      simp [radialPotential, logPrimitive, show η ≠ 1 by intro h; linarith]
+    have hden : (0:ℝ) - radialPotential η R ≠ 0 := by
+      rw [hφR]; intro h
+      have : radiusLog R ^ (1-η) / (1-η) = 0 := by linarith
+      rcases div_eq_zero_iff.mp this with h' | h'
+      · linarith
+      · exact hne h'
+    refine ⟨?_, ?_, ?_⟩
+    · have := (tendsto_const_nhds (x := radialPotential η r - radialPotential η R)).div
+        (h1.sub_const (radialPotential η R)) hden
+      have hv : (radialPotential η r - radialPotential η R) / (0 - radialPotential η R)
+          = 1-(radiusLog r/radiusLog R)^(1-η) := by
+        rw [hφR, hφr, Real.div_rpow hLr.le hLR.le]
+        exact alg _ _ _ hRpos.ne' hne
+      rw [hv] at this
+      exact this
+    · have : (radiusLog r / radiusLog R) ^ (1-η) < 1 :=
+        Real.rpow_lt_one_of_one_lt_of_neg ((one_lt_div hLR).mpr hLlt) (by linarith)
+      linarith
+    · have : 0 < (radiusLog r / radiusLog R) ^ (1-η) :=
+        Real.rpow_pos_of_pos (div_pos hLr hLR) _
+      linarith
+  · intro η
+    have := (tendsto_const_nhds (x := (1:ℝ))).sub
+      ((tendsto_const_nhds (x := η)).div_atTop L_tendsto)
+    rw [sub_zero] at this
+    exact this
+  · intro η r hη h0 hr
+    have hlog : Real.log r < -2*η := by
+      have := Real.log_lt_log h0 hr; rwa [Real.log_exp] at this
+    have hL : 2*η < radiusLog r := by unfold radiusLog; linarith
+    have hLp : 0 < radiusLog r := by linarith
+    unfold transverseRatio
+    constructor
+    · have : η / radiusLog r < 1/2 := by
+        rw [div_lt_iff₀ hLp]; linarith
+      linarith
+    · have : 0 < η / radiusLog r := div_pos (by linarith) hLp
+      linarith
+  · intro η R r p hη h0 hp hall
+    have hle : p ≤ 0 := by
+      apply ge_of_tendsto (part4 η R r hη)
+      filter_upwards [Ioo_mem_nhdsGT h0] with e he
+      exact hall e he.1 he.2
+    linarith

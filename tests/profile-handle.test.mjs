@@ -47,8 +47,10 @@ test("hasActivity is the contributor page's own test", () => {
   assert.equal(hasActivity(undefined), false);
   assert.equal(hasActivity(empty("x")), false);
   assert.equal(hasActivity({ ...empty("x"), claims: 2 }), true);
+  assert.equal(hasActivity({ ...empty("x"), compensation: [{ problem_id: "Demo" }] }), true, "a compensation only (lib/ledgercore.ts compensationRows)");
+  assert.equal(hasActivity({ ...empty("x"), compensation: [] }), false);
   const view = readFileSync(new URL("../components/ProfileView.tsx", import.meta.url), "utf8");
-  assert.match(view, /const active = Boolean\(p && \(p\.claims > 0 \|\| p\.solutions\.length > 0 \|\| p\.events\.length > 0\)\);/);
+  assert.match(view, /const active = Boolean\(p && \(p\.claims > 0 \|\| p\.solutions\.length > 0 \|\| p\.events\.length > 0 \|\| !!p\.compensation\?\.length\)\);/);
 });
 
 test("a handle with nothing on record is not indexed (any handle answers 200: a soft 404), an outage never hides one", () => {
@@ -135,4 +137,37 @@ test("the contribution line separates steps and statements under review from con
   const counts = { open: 0, step: 26, known: 0, warmup: 0, misstated: 0, pending: 4 };
   assert.equal(proofBreakdown(counts), "26 reduction steps · 4 accepted proofs awaiting statement review");
   assert.equal(proofBreakdown({ ...counts, open: 1, step: 0, pending: 0 }), "1 open problem solved");
+});
+
+test("exact contributor lookup uses public activity and distinguishes incomplete reads", async () => {
+  const { registerHooks } = await import("node:module");
+  const hooks = registerHooks({
+    resolve(name, context, next) {
+      if (name === "@/lib/db") return { shortCircuit: true, url: new URL("data:text/javascript," + encodeURIComponent(`
+        let complete = true;
+        export const getLeaderboard2 = async () => complete ? [{handle:"BoardFox"}] : [];
+        export const getLeaderboardRead = async () => ({ value: await getLeaderboard2(), ok: complete });
+        export const getProfileRead = async (h) => (complete = h !== "boarddown", {
+          ok: h !== "partial",
+          value: h === "offline" ? null : {
+            claims: 0, events: [], points: 0, solutions: h === "ZeroOrbit" ? [{points:0}] : []
+          }
+        });
+      `)).href };
+      return next(name.startsWith("@/") ? new URL("../" + name.slice(2) + ".ts", import.meta.url).href : name, context);
+    },
+  });
+  try {
+    const { GET } = await import("../app/api/contributors/route.ts");
+    const lookup = (query) => GET(new Request("https://example.test/api/contributors?" + query));
+    for (const query of ["q=a", "handle=", "handle=-bad", "handle=" + "a".repeat(40)]) {
+      assert.equal((await lookup(query)).status, 400);
+    }
+    for (const [asked, handle] of [["ZeroOrbit", "ZeroOrbit"], ["boardfox", "BoardFox"], ["Zero", null]]) {
+      assert.deepEqual(await (await lookup("handle=" + asked)).json(), { handle });
+    }
+    for (const h of ["offline", "partial", "boarddown"]) assert.equal((await lookup("handle=" + h)).status, 503);
+  } finally {
+    hooks.deregister();
+  }
 });

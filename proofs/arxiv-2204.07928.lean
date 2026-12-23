@@ -89,68 +89,6 @@ theorem α_y : ∀ i j : Fin 5, α (yv i j) = 5 + i.val := by decide
 theorem β_y : ∀ i j : Fin 5, i ≠ j → β (yv i j) = j.val := by decide
 theorem x_ne_y : ∀ i j k : Fin 5, (Sum.inl k : V) ≠ yv i j := by decide
 
-theorem y_0_1 : yv 0 1 = Sum.inr (0, 0) := rfl
-theorem y_0_2 : yv 0 2 = Sum.inr (0, 1) := rfl
-theorem y_0_3 : yv 0 3 = Sum.inr (0, 2) := rfl
-theorem y_0_4 : yv 0 4 = Sum.inr (0, 3) := rfl
-theorem y_1_0 : yv 1 0 = Sum.inr (1, 0) := rfl
-theorem y_1_2 : yv 1 2 = Sum.inr (1, 1) := rfl
-theorem y_1_3 : yv 1 3 = Sum.inr (1, 2) := rfl
-theorem y_1_4 : yv 1 4 = Sum.inr (1, 3) := rfl
-theorem y_2_0 : yv 2 0 = Sum.inr (2, 0) := rfl
-theorem y_2_1 : yv 2 1 = Sum.inr (2, 1) := rfl
-theorem y_2_3 : yv 2 3 = Sum.inr (2, 2) := rfl
-theorem y_2_4 : yv 2 4 = Sum.inr (2, 3) := rfl
-theorem y_3_0 : yv 3 0 = Sum.inr (3, 0) := rfl
-theorem y_3_1 : yv 3 1 = Sum.inr (3, 1) := rfl
-theorem y_3_2 : yv 3 2 = Sum.inr (3, 2) := rfl
-theorem y_3_4 : yv 3 4 = Sum.inr (3, 3) := rfl
-theorem y_4_0 : yv 4 0 = Sum.inr (4, 0) := rfl
-theorem y_4_1 : yv 4 1 = Sum.inr (4, 1) := rfl
-theorem y_4_2 : yv 4 2 = Sum.inr (4, 2) := rfl
-theorem y_4_3 : yv 4 3 = Sum.inr (4, 3) := rfl
-
-/-- The counting step of arXiv:2611.17022 for `t = 5`, with `s_i` the number of
-recolourings of `x_i` and `p_ij` the number of recolourings of `y_ij` and `y_ji`. -/
-theorem arith (s0 s1 s2 s3 s4 : ℕ)
-    (p01 p02 p03 p04 p12 p13 p14 p23 p24 p34 : ℕ)
-    (hs0 : 1 ≤ s0) (hs1 : 1 ≤ s1) (hs2 : 1 ≤ s2) (hs3 : 1 ≤ s3) (hs4 : 1 ≤ s4)
-    (hp01 : 2 ≤ p01) (c01 : 5 ≤ p01 + s0 + s1)
-    (hp02 : 2 ≤ p02) (c02 : 5 ≤ p02 + s0 + s2)
-    (hp03 : 2 ≤ p03) (c03 : 5 ≤ p03 + s0 + s3)
-    (hp04 : 2 ≤ p04) (c04 : 5 ≤ p04 + s0 + s4)
-    (hp12 : 2 ≤ p12) (c12 : 5 ≤ p12 + s1 + s2)
-    (hp13 : 2 ≤ p13) (c13 : 5 ≤ p13 + s1 + s3)
-    (hp14 : 2 ≤ p14) (c14 : 5 ≤ p14 + s1 + s4)
-    (hp23 : 2 ≤ p23) (c23 : 5 ≤ p23 + s2 + s3)
-    (hp24 : 2 ≤ p24) (c24 : 5 ≤ p24 + s2 + s4)
-    (hp34 : 2 ≤ p34) (c34 : 5 ≤ p34 + s3 + s4)
-    (d0 : s0 = 2 → 9 ≤ p01 + p02 + p03 + p04)
-    (d1 : s1 = 2 → 9 ≤ p01 + p12 + p13 + p14)
-    (d2 : s2 = 2 → 9 ≤ p02 + p12 + p23 + p24)
-    (d3 : s3 = 2 → 9 ≤ p03 + p13 + p23 + p34)
-    (d4 : s4 = 2 → 9 ≤ p04 + p14 + p24 + p34)
-    : 31 ≤ s0 + s1 + s2 + s3 + s4 + p01 + p02 + p03 + p04 + p12 + p13 + p14 + p23 + p24 + p34 := by
-  all_goals rcases (show s0 = 1 ∨ s0 = 2 ∨ 3 ≤ s0 by omega) with x0 | x0 | x0
-  all_goals (try have e0 := d0 x0)
-  all_goals clear d0
-  all_goals rcases (show s1 = 1 ∨ s1 = 2 ∨ 3 ≤ s1 by omega) with x1 | x1 | x1
-  all_goals (try have e1 := d1 x1)
-  all_goals clear d1
-  all_goals rcases (show s2 = 1 ∨ s2 = 2 ∨ 3 ≤ s2 by omega) with x2 | x2 | x2
-  all_goals (try have e2 := d2 x2)
-  all_goals clear d2
-  all_goals rcases (show s3 = 1 ∨ s3 = 2 ∨ 3 ≤ s3 by omega) with x3 | x3 | x3
-  all_goals (try have e3 := d3 x3)
-  all_goals clear d3
-  all_goals rcases (show s4 = 1 ∨ s4 = 2 ∨ 3 ≤ s4 by omega) with x4 | x4 | x4
-  all_goals (try have e4 := d4 x4)
-  all_goals clear d4
-  all_goals omega
-
-theorem lin2 {a b p : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) (hp : 2 ≤ p)
-    (h : a = 1 → b = 1 → 3 ≤ p) : 5 ≤ p + a + b := by
-  by_cases h1 : a = 1 <;> by_cases h2 : b = 1 <;> simp_all <;> omega
 
 section Core
 
@@ -300,6 +238,17 @@ theorem claim2 (i j : Fin 5) (hij : i ≠ j) (hi : cnt m f (Sum.inl i) = 1)
   subst heq
   exact hij (Sum.inl_injective (uniq m f hs hpim hpi hpj))
 
+include hp hs h0 hm in
+theorem claim3 (i j : Fin 5) (hij : i ≠ j) :
+    5 ≤ cnt m f (yv i j) + cnt m f (yv j i) + cnt m f (Sum.inl i) + cnt m f (Sum.inl j) := by
+  have := cnt_pos m f h0 hm (yv i j)
+  have := cnt_pos m f h0 hm (yv j i)
+  have := cnt_pos m f h0 hm (Sum.inl i)
+  have := cnt_pos m f h0 hm (Sum.inl j)
+  by_cases h1 : cnt m f (Sum.inl i) = 1 <;> by_cases h2 : cnt m f (Sum.inl j) = 1
+  · have := claim2 m f hp hs h0 hm i j hij h1 h2; omega
+  all_goals omega
+
 include hp hc hs h0 hm in
 /-- Claim 1 of arXiv:2611.17022: a twice-recoloured `x_i` has a repeated neighbour. -/
 theorem claim1 (i : Fin 5) (hi : cnt m f (Sum.inl i) = 2) :
@@ -369,135 +318,18 @@ theorem claim1 (i : Fin 5) (hi : cnt m f (Sum.inl i) = 2) :
     subst hrp
     exact x_ne_y j i i (uniq m f hs (by omega) hp' hr)
 
+set_option maxHeartbeats 4000000 in
 include hp hc hs h0 hm in
 /-- The recolouring sequence from `α` to `β` has at least `31` steps. -/
 theorem bound : 31 ≤ m := by
-  have q0 := cnt_pos m f h0 hm (Sum.inl 0)
-  have q00 := cnt_pos m f h0 hm (Sum.inr (0, 0))
-  have q01 := cnt_pos m f h0 hm (Sum.inr (0, 1))
-  have q02 := cnt_pos m f h0 hm (Sum.inr (0, 2))
-  have q03 := cnt_pos m f h0 hm (Sum.inr (0, 3))
-  have q1 := cnt_pos m f h0 hm (Sum.inl 1)
-  have q10 := cnt_pos m f h0 hm (Sum.inr (1, 0))
-  have q11 := cnt_pos m f h0 hm (Sum.inr (1, 1))
-  have q12 := cnt_pos m f h0 hm (Sum.inr (1, 2))
-  have q13 := cnt_pos m f h0 hm (Sum.inr (1, 3))
-  have q2 := cnt_pos m f h0 hm (Sum.inl 2)
-  have q20 := cnt_pos m f h0 hm (Sum.inr (2, 0))
-  have q21 := cnt_pos m f h0 hm (Sum.inr (2, 1))
-  have q22 := cnt_pos m f h0 hm (Sum.inr (2, 2))
-  have q23 := cnt_pos m f h0 hm (Sum.inr (2, 3))
-  have q3 := cnt_pos m f h0 hm (Sum.inl 3)
-  have q30 := cnt_pos m f h0 hm (Sum.inr (3, 0))
-  have q31 := cnt_pos m f h0 hm (Sum.inr (3, 1))
-  have q32 := cnt_pos m f h0 hm (Sum.inr (3, 2))
-  have q33 := cnt_pos m f h0 hm (Sum.inr (3, 3))
-  have q4 := cnt_pos m f h0 hm (Sum.inl 4)
-  have q40 := cnt_pos m f h0 hm (Sum.inr (4, 0))
-  have q41 := cnt_pos m f h0 hm (Sum.inr (4, 1))
-  have q42 := cnt_pos m f h0 hm (Sum.inr (4, 2))
-  have q43 := cnt_pos m f h0 hm (Sum.inr (4, 3))
-  have d0 : cnt m f (Sum.inl 0) = 2 → 9 ≤
-      (cnt m f (Sum.inr (0, 0)) + cnt m f (Sum.inr (1, 0))) +
-      (cnt m f (Sum.inr (0, 1)) + cnt m f (Sum.inr (2, 0))) +
-      (cnt m f (Sum.inr (0, 2)) + cnt m f (Sum.inr (3, 0))) +
-      (cnt m f (Sum.inr (0, 3)) + cnt m f (Sum.inr (4, 0))) := by
-    intro h
-    obtain ⟨j, hj, hh⟩ := claim1 m f hp hc hs h0 hm 0 h
-    rcases (by decide : ∀ j : Fin 5, j ≠ 0 → j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4) j hj with
-      rfl | rfl | rfl | rfl <;> simp only [y_0_1, y_0_2, y_0_3, y_0_4, y_1_0, y_1_2,
-        y_1_3, y_1_4, y_2_0, y_2_1, y_2_3, y_2_4, y_3_0, y_3_1, y_3_2, y_3_4, y_4_0, y_4_1,
-        y_4_2, y_4_3] at hh <;> omega
-  have d1 : cnt m f (Sum.inl 1) = 2 → 9 ≤
-      (cnt m f (Sum.inr (0, 0)) + cnt m f (Sum.inr (1, 0))) +
-      (cnt m f (Sum.inr (1, 1)) + cnt m f (Sum.inr (2, 1))) +
-      (cnt m f (Sum.inr (1, 2)) + cnt m f (Sum.inr (3, 1))) +
-      (cnt m f (Sum.inr (1, 3)) + cnt m f (Sum.inr (4, 1))) := by
-    intro h
-    obtain ⟨j, hj, hh⟩ := claim1 m f hp hc hs h0 hm 1 h
-    rcases (by decide : ∀ j : Fin 5, j ≠ 1 → j = 0 ∨ j = 2 ∨ j = 3 ∨ j = 4) j hj with
-      rfl | rfl | rfl | rfl <;> simp only [y_0_1, y_0_2, y_0_3, y_0_4, y_1_0, y_1_2,
-        y_1_3, y_1_4, y_2_0, y_2_1, y_2_3, y_2_4, y_3_0, y_3_1, y_3_2, y_3_4, y_4_0, y_4_1,
-        y_4_2, y_4_3] at hh <;> omega
-  have d2 : cnt m f (Sum.inl 2) = 2 → 9 ≤
-      (cnt m f (Sum.inr (0, 1)) + cnt m f (Sum.inr (2, 0))) +
-      (cnt m f (Sum.inr (1, 1)) + cnt m f (Sum.inr (2, 1))) +
-      (cnt m f (Sum.inr (2, 2)) + cnt m f (Sum.inr (3, 2))) +
-      (cnt m f (Sum.inr (2, 3)) + cnt m f (Sum.inr (4, 2))) := by
-    intro h
-    obtain ⟨j, hj, hh⟩ := claim1 m f hp hc hs h0 hm 2 h
-    rcases (by decide : ∀ j : Fin 5, j ≠ 2 → j = 0 ∨ j = 1 ∨ j = 3 ∨ j = 4) j hj with
-      rfl | rfl | rfl | rfl <;> simp only [y_0_1, y_0_2, y_0_3, y_0_4, y_1_0, y_1_2,
-        y_1_3, y_1_4, y_2_0, y_2_1, y_2_3, y_2_4, y_3_0, y_3_1, y_3_2, y_3_4, y_4_0, y_4_1,
-        y_4_2, y_4_3] at hh <;> omega
-  have d3 : cnt m f (Sum.inl 3) = 2 → 9 ≤
-      (cnt m f (Sum.inr (0, 2)) + cnt m f (Sum.inr (3, 0))) +
-      (cnt m f (Sum.inr (1, 2)) + cnt m f (Sum.inr (3, 1))) +
-      (cnt m f (Sum.inr (2, 2)) + cnt m f (Sum.inr (3, 2))) +
-      (cnt m f (Sum.inr (3, 3)) + cnt m f (Sum.inr (4, 3))) := by
-    intro h
-    obtain ⟨j, hj, hh⟩ := claim1 m f hp hc hs h0 hm 3 h
-    rcases (by decide : ∀ j : Fin 5, j ≠ 3 → j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 4) j hj with
-      rfl | rfl | rfl | rfl <;> simp only [y_0_1, y_0_2, y_0_3, y_0_4, y_1_0, y_1_2,
-        y_1_3, y_1_4, y_2_0, y_2_1, y_2_3, y_2_4, y_3_0, y_3_1, y_3_2, y_3_4, y_4_0, y_4_1,
-        y_4_2, y_4_3] at hh <;> omega
-  have d4 : cnt m f (Sum.inl 4) = 2 → 9 ≤
-      (cnt m f (Sum.inr (0, 3)) + cnt m f (Sum.inr (4, 0))) +
-      (cnt m f (Sum.inr (1, 3)) + cnt m f (Sum.inr (4, 1))) +
-      (cnt m f (Sum.inr (2, 3)) + cnt m f (Sum.inr (4, 2))) +
-      (cnt m f (Sum.inr (3, 3)) + cnt m f (Sum.inr (4, 3))) := by
-    intro h
-    obtain ⟨j, hj, hh⟩ := claim1 m f hp hc hs h0 hm 4 h
-    rcases (by decide : ∀ j : Fin 5, j ≠ 4 → j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3) j hj with
-      rfl | rfl | rfl | rfl <;> simp only [y_0_1, y_0_2, y_0_3, y_0_4, y_1_0, y_1_2,
-        y_1_3, y_1_4, y_2_0, y_2_1, y_2_3, y_2_4, y_3_0, y_3_1, y_3_2, y_3_4, y_4_0, y_4_1,
-        y_4_2, y_4_3] at hh <;> omega
-  have c01 := claim2 m f hp hs h0 hm 0 1 (by decide)
-  rw [y_0_1, y_1_0] at c01
-  have l01 := lin2 q0 q1 (by omega) c01
-  have c02 := claim2 m f hp hs h0 hm 0 2 (by decide)
-  rw [y_0_2, y_2_0] at c02
-  have l02 := lin2 q0 q2 (by omega) c02
-  have c03 := claim2 m f hp hs h0 hm 0 3 (by decide)
-  rw [y_0_3, y_3_0] at c03
-  have l03 := lin2 q0 q3 (by omega) c03
-  have c04 := claim2 m f hp hs h0 hm 0 4 (by decide)
-  rw [y_0_4, y_4_0] at c04
-  have l04 := lin2 q0 q4 (by omega) c04
-  have c12 := claim2 m f hp hs h0 hm 1 2 (by decide)
-  rw [y_1_2, y_2_1] at c12
-  have l12 := lin2 q1 q2 (by omega) c12
-  have c13 := claim2 m f hp hs h0 hm 1 3 (by decide)
-  rw [y_1_3, y_3_1] at c13
-  have l13 := lin2 q1 q3 (by omega) c13
-  have c14 := claim2 m f hp hs h0 hm 1 4 (by decide)
-  rw [y_1_4, y_4_1] at c14
-  have l14 := lin2 q1 q4 (by omega) c14
-  have c23 := claim2 m f hp hs h0 hm 2 3 (by decide)
-  rw [y_2_3, y_3_2] at c23
-  have l23 := lin2 q2 q3 (by omega) c23
-  have c24 := claim2 m f hp hs h0 hm 2 4 (by decide)
-  rw [y_2_4, y_4_2] at c24
-  have l24 := lin2 q2 q4 (by omega) c24
-  have c34 := claim2 m f hp hs h0 hm 3 4 (by decide)
-  rw [y_3_4, y_4_3] at c34
-  have l34 := lin2 q3 q4 (by omega) c34
-  have key := arith _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ q0 q1 q2 q3 q4
-    (by omega) l01
-    (by omega) l02
-    (by omega) l03
-    (by omega) l04
-    (by omega) l12
-    (by omega) l13
-    (by omega) l14
-    (by omega) l23
-    (by omega) l24
-    (by omega) l34
-    d0 d1 d2 d3 d4
   have hsum := sum_cnt m f hs
   simp only [Fintype.sum_sum_type, Fintype.sum_prod_type, Fin.sum_univ_five,
     Fin.sum_univ_four] at hsum
-  clear d0 d1 d2 d3 d4 c01 c02 c03 c04 c12 c13 c14 c23 c24 c34
+  have c := claim3 m f hp hs h0 hm
+  have d := claim1 m f hp hc hs h0 hm
+  have hy : ∀ i r, 1 ≤ cnt m f (Sum.inr (i, r)) ∧ 1 ≤ cnt m f (Sum.inl i) :=
+    fun i r => ⟨cnt_pos m f h0 hm _, cnt_pos m f h0 hm _⟩
+  simp [Fin.forall_fin_succ, Fin.exists_fin_succ, yv, code] at c d hy
   omega
 
 end Core

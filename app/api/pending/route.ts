@@ -2,12 +2,14 @@ import { snapshotPages, writeSnapshot, type PendingKv } from "@/lib/pending-snap
 import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { json } from "@/lib/desk";
 import { pendingKv, PENDING_KEY } from "@/lib/pendingprs";
+import { takenRows } from "@/lib/taken-core";
 import { PRS_KEY, getPrList, openRejections, submissionsOf, submissionMeaning, type PublishedPr } from "@/lib/submissions";
 import { getProfile } from "@/lib/db";
 import { HANDLE_RE } from "@/lib/params";
 import { openPrNumbers } from "@/lib/submitcore";
 import { normalizeOthers, othersRows } from "@/lib/otherprs-core";
 import { OTHERS_KEY } from "@/lib/otherprs";
+import { earliestOpenPrs } from "@/lib/earliest-pr";
 import { NextResponse } from "next/server";
 
 const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
@@ -57,7 +59,7 @@ function recoveredReasons(kv: PendingKv): Response {
  * Only a request proved by the workflow's GitHub OIDC token is accepted.
  */
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => null)) as { oidc?: string; recoverReasons?: boolean; items?: unknown[]; prs?: unknown[]; others?: unknown[]; queue?: { running?: unknown; queued?: unknown; perHour?: unknown }; listedFrom?: unknown } | null;
+  const b = (await req.json().catch(() => null)) as { oidc?: string; recoverReasons?: boolean; items?: unknown[]; prs?: unknown[]; others?: unknown[]; queue?: { running?: unknown; queued?: unknown; perHour?: unknown }; listedFrom?: unknown; batchesAt?: unknown } | null;
   if (!b || typeof b.oidc !== "string" || (b.recoverReasons !== true && !Array.isArray(b.items))) return json({ error: "bad_request" }, 400);
   if (!(await verifyWorkflowToken(b.oidc))) return json({ error: "unauthorized" }, 401);
   const kv = pendingKv();
@@ -68,13 +70,16 @@ export async function POST(req: Request) {
     return recoveredReasons(kv);
   }
   if (!Array.isArray(b.items)) return json({ error: "bad_request" }, 400);
-  const items = b.items
-    .map((x) => x as { id?: unknown; pr?: unknown; since?: unknown })
-    .filter((x) => typeof x.id === "string" && ID_RE.test(x.id) && Number.isInteger(x.pr))
-    .map((x) => ({ id: x.id as string, pr: x.pr as number, since: typeof x.since === "string" ? x.since.slice(0, 25) : "" }));
+  // by, f, ok (tools/pending_items.py, 12 Dec): the author, the file of a "[batch]" row, and "its check passed"; an older
+  // merger sends none of them, and the rows are read as before
+  const items = takenRows(b.items);
   const at = new Date().toISOString();
+  // when the batch job's shared list of open batches was made (the batch rows are as old as that): the desk's own submit
+  // events bridge the time after it (lib/pendingprs.ts)
+  const batchesAt = typeof b.batchesAt === "string" && !Number.isNaN(Date.parse(b.batchesAt)) && Date.parse(b.batchesAt) <= Date.parse(at)
+    ? new Date(b.batchesAt).toISOString() : undefined;
   // kept two hours: if the merger stops posting, the list fades out instead of blocking problems forever
-  await writeSnapshot(kv, PENDING_KEY, "items", { at }, items);
+  await writeSnapshot(kv, PENDING_KEY, "items", { at, ...(batchesAt ? { batchesAt } : {}) }, items);
   let prs = 0;
   let listed = new Set<number>();
   if (Array.isArray(b.prs)) {
@@ -123,7 +128,8 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   // view=earliest&paths=<file>,...&by=<author> (1 to 200 files): for each file, the earliest open pull request still in
   // the running (not rejected) for it from an author other than `by`, from the merger's published list (matched by its
-  // file when the merger publishes one, else by its title, the problem id, case-insensitively), and the time that list
+  // file when the merger publishes one, else by its title, the problem id, case-insensitively, in the folder its kind
+  // names when it has one: lib/earliest-pr.ts), and the time that list
   // was taken. The batch job (tools/batch_pr.sh) keeps the merger's filing order with it: an earlier open pull request
   // from another author goes first. Public data.
   if (params.get("view") === "earliest") {
@@ -134,21 +140,8 @@ export async function GET(req: Request) {
     }
     const list = await getPrList();
     if (!list) return json({ error: "submission_list_unavailable" }, 503);
-    const byPath = new Map<string, string>(), byId = new Map<string, string[]>();
-    for (const x of paths) {
-      byPath.set(x, x);
-      const id = x.slice(x.indexOf("/") + 1, -5).toLowerCase();
-      byId.set(id, [...(byId.get(id) ?? []), x]);
-    }
-    const earliest: Record<string, { pr: number; by: string; since: string }> = {};
-    for (const p of list.prs) {
-      if (p.st === "rejected" || (p.by ?? "").toLowerCase() === by) continue;
-      const hits = typeof p.f === "string" ? (byPath.has(p.f) ? [p.f] : []) : (byId.get(String(p.id).toLowerCase()) ?? []);
-      for (const x of hits) {
-        const e = earliest[x];
-        if (!e || p.pr < e.pr) earliest[x] = { pr: p.pr, by: p.by, since: p.since };
-      }
-    }
+    // (lib/earliest-pr.ts: a row without its file is matched by title only in the folder its kind names, #310271)
+    const earliest = earliestOpenPrs(list.prs, paths, by);
     return NextResponse.json({ asOf: list.at, ...(list.listedFrom ? { listedFrom: list.listedFrom } : {}), earliest },
       { headers: { "Cache-Control": "public, s-maxage=60" } });
   }

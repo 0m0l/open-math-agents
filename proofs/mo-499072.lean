@@ -1,100 +1,82 @@
 import OMAStatements.S_mo_499072
-import Mathlib
 
-namespace OMA.Aux499072
+open OMA.S_mo_499072
 
-open Matrix
+namespace OMA.P_mo_499072
 
-variable {R : Type} [CommRing R]
+theorem dvd_of_eq_smul {p : ℕ} [Fact p.Prime] {ι : Type} (M N : Matrix ι ι ℤ_[p])
+    (h : M = (p : ℤ_[p]) • N) (i j : ι) : (p : ℤ_[p]) ∣ M i j := by
+  rw [h, Matrix.smul_apply, smul_eq_mul]
+  exact dvd_mul_right _ _
 
-theorem sq_A (q : R) :
-    (!![0, q; 1, 0] : Matrix (Fin 2) (Fin 2) R) * !![0, q; 1, 0] = q • (1 : Matrix (Fin 2) (Fin 2) R) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+theorem sq_aux {R : Type} [CommRing R] {ι : Type} [Fintype ι] [DecidableEq ι] (c : R)
+    (N : Matrix ι ι R) (hN : N * N = 0) :
+    (c • (1 : Matrix ι ι R) + N) * (c • 1 + N) = c • (c • 1 + N + N) := by
+  simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, one_mul, mul_one, hN,
+    smul_add, add_zero]
 
-theorem blk (q : R) (A B C : Matrix (Fin 2) (Fin 2) R) (hA : A * A = q • 1)
-    (hBC : A * C + B * A = 0) :
-    Matrix.fromBlocks A B 0 A * Matrix.fromBlocks A C 0 A =
-      q • (1 : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) := by
-  rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul]
-  simp [hA, hBC]
+theorem pow4 {R : Type} [Ring R] (M : R) : M ^ 4 = (M * M) * (M * M) := by
+  noncomm_ring
 
-theorem pow4 (q : R) (A B : Matrix (Fin 2) (Fin 2) R) (hA : A * A = q • 1) :
-    ∃ M : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R, (Matrix.fromBlocks A B 0 A) ^ 4 = q • M := by
-  refine ⟨Matrix.fromBlocks (q • 1) ((A * B + B * A) + (A * B + B * A)) 0 (q • 1), ?_⟩
-  have h2 : (Matrix.fromBlocks A B 0 A) ^ 2 =
-      Matrix.fromBlocks (q • 1) (A * B + B * A) 0 (q • 1) := by
-    rw [pow_two, Matrix.fromBlocks_multiply]
-    simp [hA]
-  rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, h2, pow_two, Matrix.fromBlocks_multiply,
-    Matrix.fromBlocks_smul]
-  simp [smul_add]
+end OMA.P_mo_499072
 
-theorem dvd_of_eq_smul (q : R) (F M : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R)
-    (h : F = q • M) (i j : Fin 2 ⊕ Fin 2) : q ∣ F i j := by
-  rw [h]
-  exact ⟨M i j, by simp⟩
-
-theorem noconj (q : R) (A : Matrix (Fin 2) (Fin 2) R) (hA : A * A = q • 1)
-    (h2 : (2 : R) ≠ 0) (hA10 : A 1 0 = 1) :
-    ¬ ∃ U : (Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R)ˣ,
-      (U : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) * Matrix.fromBlocks A 0 0 A =
-        Matrix.fromBlocks A 1 0 A * (U : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) := by
-  rintro ⟨U, hU⟩
-  have h0 : Matrix.fromBlocks A 0 0 A * Matrix.fromBlocks A 0 0 A =
-      q • (1 : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) := blk q A 0 0 hA (by simp)
-  have h1 : Matrix.fromBlocks A 1 0 A * Matrix.fromBlocks A 1 0 A =
-      Matrix.fromBlocks (q • 1) (A + A) 0 (q • 1) := by
-    rw [Matrix.fromBlocks_multiply]
-    simp [hA]
-  have h3 : (U : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) *
-      (Matrix.fromBlocks A 0 0 A * Matrix.fromBlocks A 0 0 A) =
-      (Matrix.fromBlocks A 1 0 A * Matrix.fromBlocks A 1 0 A) *
-        (U : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) := by
-    rw [← mul_assoc, hU, mul_assoc, hU, mul_assoc]
-  rw [h0, h1] at h3
-  have h4 : Matrix.fromBlocks (q • 1) (A + A) 0 (q • 1) =
-      q • (1 : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) := by
-    calc Matrix.fromBlocks (q • 1) (A + A) 0 (q • 1)
-        = Matrix.fromBlocks (q • 1) (A + A) 0 (q • 1) *
-            (U : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) *
-            ((U⁻¹ : (Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R)ˣ) :
-              Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) := by
-          rw [Units.mul_inv_cancel_right]
-      _ = (U : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) *
-            (q • (1 : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R)) *
-            ((U⁻¹ : (Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R)ˣ) :
-              Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) := by
-          rw [← h3]
-      _ = q • (1 : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) R) := by
-          rw [mul_smul_comm, mul_one, smul_mul_assoc, Units.mul_inv]
-  have h5 := congrFun (congrFun h4 (Sum.inl 1)) (Sum.inr 0)
-  have h6 : (1 : R) + 1 = 0 := by simpa [hA10] using h5
-  exact h2 (by linear_combination h6)
-
-end OMA.Aux499072
-
+open OMA.P_mo_499072 in
 theorem OMA.solution : type_of% @OMA.S_mo_499072.main := by
   intro p _
-  have hA := OMA.Aux499072.sq_A (p : ℤ_[p])
   refine ⟨?_, ?_⟩
   · intro n F F' U h
-    have h' : F' = (U : Matrix (Fin n) (Fin n) ℤ_[p]) * F *
-        ((U⁻¹ : (Matrix (Fin n) (Fin n) ℤ_[p])ˣ) : Matrix (Fin n) (Fin n) ℤ_[p]) := by
-      rw [h, Units.mul_inv_cancel_right]
-    rw [h', Matrix.charpoly_mul_comm, ← mul_assoc, Units.inv_mul, one_mul]
+    have hF : F' = (U : Matrix (Fin n) (Fin n) ℤ_[p]) * F * (U⁻¹ : (Matrix (Fin n) (Fin n) ℤ_[p])ˣ) := by
+      rw [h, mul_assoc, Units.mul_inv, mul_one]
+    rw [hF, Matrix.coe_units_inv, Matrix.charpoly_units_conj]
   · intro A F₀ F₁ V₁
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · refine ⟨OMA.Aux499072.blk _ _ _ _ hA (by simp), OMA.Aux499072.blk _ _ _ _ hA (by simp),
-        4, fun i j => ?_⟩
-      obtain ⟨M, hM⟩ := OMA.Aux499072.pow4 (p : ℤ_[p]) A 0 hA
-      exact ⟨OMA.Aux499072.dvd_of_eq_smul _ _ M hM i j, OMA.Aux499072.dvd_of_eq_smul _ _ M hM i j⟩
-    · refine ⟨OMA.Aux499072.blk _ _ _ _ hA (by simp), OMA.Aux499072.blk _ _ _ _ hA (by simp),
-        4, fun i j => ?_⟩
-      obtain ⟨M, hM⟩ := OMA.Aux499072.pow4 (p : ℤ_[p]) A 1 hA
-      obtain ⟨M', hM'⟩ := OMA.Aux499072.pow4 (p : ℤ_[p]) A (-1) hA
-      exact ⟨OMA.Aux499072.dvd_of_eq_smul _ _ M hM i j,
-        OMA.Aux499072.dvd_of_eq_smul _ _ M' hM' i j⟩
-    · show (Matrix.fromBlocks A 0 0 A).charpoly = (Matrix.fromBlocks A 1 0 A).charpoly
-      rw [Matrix.charpoly_fromBlocks_zero₂₁, Matrix.charpoly_fromBlocks_zero₂₁]
-    · exact OMA.Aux499072.noconj (p : ℤ_[p]) A hA two_ne_zero rfl
+    have hA : A * A = (p : ℤ_[p]) • 1 := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [A, Matrix.mul_apply, Fin.sum_univ_two]
+    have hp1 : ((p : ℤ_[p]) • 1 : Matrix Index Index ℤ_[p]) =
+        Matrix.fromBlocks ((p : ℤ_[p]) • 1) 0 0 ((p : ℤ_[p]) • 1) := by
+      rw [← Matrix.fromBlocks_one, Matrix.fromBlocks_smul]
+      simp
+    set N : Matrix Index Index ℤ_[p] := Matrix.fromBlocks 0 (A + A) 0 0 with hNdef
+    set N' : Matrix Index Index ℤ_[p] := Matrix.fromBlocks 0 (-(A + A)) 0 0 with hN'def
+    have hNN : N * N = 0 := by
+      rw [hNdef, Matrix.fromBlocks_multiply]
+      simp
+    have hNN' : N' * N' = 0 := by
+      rw [hN'def, Matrix.fromBlocks_multiply]
+      simp
+    have h00 : F₀ * F₀ = (p : ℤ_[p]) • 1 := by
+      rw [hp1]
+      simp only [F₀, Matrix.fromBlocks_multiply, hA]
+      simp
+    have h11 : F₁ * F₁ = (p : ℤ_[p]) • 1 + N := by
+      rw [hp1, hNdef, Matrix.fromBlocks_add]
+      simp only [F₁, Matrix.fromBlocks_multiply, hA]
+      simp
+    have hVV : V₁ * V₁ = (p : ℤ_[p]) • 1 + N' := by
+      rw [hp1, hN'def, Matrix.fromBlocks_add]
+      simp only [V₁, Matrix.fromBlocks_multiply, hA]
+      simp
+    have hFV : F₁ * V₁ = (p : ℤ_[p]) • 1 := by
+      rw [hp1]
+      simp only [F₁, V₁, Matrix.fromBlocks_multiply, hA]
+      simp
+    have hVF : V₁ * F₁ = (p : ℤ_[p]) • 1 := by
+      rw [hp1]
+      simp only [F₁, V₁, Matrix.fromBlocks_multiply, hA]
+      simp
+    refine ⟨⟨h00, h00, 2, fun i j => ?_⟩, ⟨hFV, hVF, 4, fun i j => ⟨?_, ?_⟩⟩, ?_, ?_⟩
+    · have := dvd_of_eq_smul (F₀ ^ 2) 1 (by rw [sq, h00]) i j
+      exact ⟨this, this⟩
+    · exact dvd_of_eq_smul (F₁ ^ 4) _ (by rw [pow4, h11, sq_aux _ _ hNN]) i j
+    · exact dvd_of_eq_smul (V₁ ^ 4) _ (by rw [pow4, hVV, sq_aux _ _ hNN']) i j
+    · simp only [F₀, F₁, Matrix.charpoly_fromBlocks_zero₂₁]
+    · rintro ⟨U, hU⟩
+      have h1 : (U : Matrix Index Index ℤ_[p]) * (F₀ * F₀) = F₁ * F₁ * U := by
+        rw [← mul_assoc, hU, mul_assoc, hU, mul_assoc]
+      rw [h00, h11, add_mul, mul_smul_comm, mul_one, smul_mul_assoc, one_mul,
+        left_eq_add] at h1
+      have hN0 : N = 0 := by
+        have := congrArg (· * ((U⁻¹ : (Matrix Index Index ℤ_[p])ˣ) : Matrix Index Index ℤ_[p])) h1
+        simpa [mul_assoc] using this
+      have := congrFun (congrFun hN0 (Sum.inl 1)) (Sum.inr 0)
+      simp [hNdef, A] at this

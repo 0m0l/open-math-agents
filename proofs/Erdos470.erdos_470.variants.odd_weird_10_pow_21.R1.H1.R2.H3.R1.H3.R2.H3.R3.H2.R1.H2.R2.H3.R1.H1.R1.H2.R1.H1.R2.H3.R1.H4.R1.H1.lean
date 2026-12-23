@@ -3,54 +3,54 @@ import Mathlib
 
 namespace ProofErdos470
 
-private def isSubsetSum (S : Finset ℕ) (x : ℕ) : Prop :=
+private def q0 (S : Finset ℕ) (x : ℕ) : Prop :=
   ∃ s ⊆ S, ∑ i ∈ s, i = x
 
-private lemma isSubsetSum_mono {S T : Finset ℕ} (h : S ⊆ T) {x : ℕ} (hx : isSubsetSum S x) :
-    isSubsetSum T x := by
+private lemma q1 {S T : Finset ℕ} (h : S ⊆ T) {x : ℕ} (hx : q0 S x) :
+    q0 T x := by
   rcases hx with ⟨s, hs, hsum⟩
   exact ⟨s, hs.trans h, hsum⟩
 
-private lemma isSubsetSum_zero (S : Finset ℕ) : isSubsetSum S 0 :=
+private lemma q2 (S : Finset ℕ) : q0 S 0 :=
   ⟨∅, Finset.empty_subset _, by simp⟩
 
-private lemma isSubsetSum_add_disj {A B : Finset ℕ} (hdisj : Disjoint A B) {x y : ℕ}
-    (hx : isSubsetSum A x) (hy : isSubsetSum B y) : isSubsetSum (A ∪ B) (x + y) := by
+private lemma q3 {A B : Finset ℕ} (hdisj : Disjoint A B) {x y : ℕ}
+    (hx : q0 A x) (hy : q0 B y) : q0 (A ∪ B) (x + y) := by
   rcases hx with ⟨sa, hsa, hxa⟩
   rcases hy with ⟨sb, hsb, hyb⟩
   refine ⟨sa ∪ sb, Finset.union_subset_union hsa hsb, ?_⟩
   rw [Finset.sum_union (Disjoint.mono hsa hsb hdisj), hxa, hyb]
 
-private lemma isSubsetSum_image_mul {S : Finset ℕ} {m : ℕ} (hm : 0 < m) {x : ℕ}
-    (hx : isSubsetSum S x) : isSubsetSum (S.image (m * ·)) (m * x) := by
+private lemma q4 {S : Finset ℕ} {m : ℕ} (hm : 0 < m) {x : ℕ}
+    (hx : q0 S x) : q0 (S.image (m * ·)) (m * x) := by
   rcases hx with ⟨s, hs, hsum⟩
   refine ⟨s.image (m * ·), Finset.image_subset_image hs, ?_⟩
   rw [Finset.sum_image (fun a _ b _ h => Nat.eq_of_mul_eq_mul_left hm h), ← Finset.mul_sum, hsum]
 
-private def D1155 : List ℕ := [1, 3, 5, 7, 11, 15, 21, 33, 35, 55, 77, 105, 165, 231, 385, 1155]
+private def q5 : List ℕ := [1, 3, 5, 7, 11, 15, 21, 33, 35, 55, 77, 105, 165, 231, 385, 1155]
 
-private def subsetMask : List ℕ → ℕ
+private def q6 : List ℕ → ℕ
   | [] => 1
   | d :: ds =>
-    let m := subsetMask ds
+    let m := q6 ds
     m ||| (m <<< d)
 
-private lemma subsetMask_sound (l : List ℕ) (hnd : l.Nodup) (x : ℕ)
-    (h : (subsetMask l).testBit x = true) : isSubsetSum l.toFinset x := by
+private lemma q7 (l : List ℕ) (hnd : l.Nodup) (x : ℕ)
+    (h : (q6 l).testBit x = true) : q0 l.toFinset x := by
   induction l generalizing x with
   | nil =>
-    simp only [subsetMask] at h
+    simp only [q6] at h
     have hx0 : x = 0 := by
       cases x with
       | zero => rfl
       | succ k => simp [Nat.testBit_succ] at h
     subst hx0
-    exact isSubsetSum_zero _
+    exact q2 _
   | cons d ds ih =>
     rw [List.nodup_cons] at hnd
-    simp only [subsetMask, Nat.testBit_or, Bool.or_eq_true] at h
+    simp only [q6, Nat.testBit_or, Bool.or_eq_true] at h
     rcases h with h1 | h2
-    · exact isSubsetSum_mono (by intro a ha; simp [List.toFinset_cons, ha]) (ih hnd.2 x h1)
+    · exact q1 (by intro a ha; simp [List.toFinset_cons, ha]) (ih hnd.2 x h1)
     · rw [Nat.testBit_shiftLeft] at h2
       simp only [ge_iff_le, decide_eq_true_eq, Bool.and_eq_true] at h2
       rcases ih hnd.2 (x - d) h2.2 with ⟨s, hs, hsum⟩
@@ -63,27 +63,27 @@ private lemma subsetMask_sound (l : List ℕ) (hnd : l.Nodup) (x : ℕ)
         · exact Or.inr (hs ha)
       · rw [Finset.sum_insert hdnot, hsum]; omega
 
-private lemma D1155_nodup : D1155.Nodup := by decide
+private lemma q8 : q5.Nodup := by decide
 
-private lemma D1155_subset_divisors : D1155.toFinset ⊆ (1155 : ℕ).divisors := by
+private lemma q9 : q5.toFinset ⊆ (1155 : ℕ).divisors := by
   intro d hd
   rw [Nat.mem_divisors]
-  simp only [D1155, List.toFinset_cons, List.toFinset_nil, Finset.mem_insert,
+  simp only [q5, List.toFinset_cons, List.toFinset_nil, Finset.mem_insert,
     Finset.notMem_empty, or_false] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-private def mask1155 : ℕ := subsetMask D1155
-private def isSum1155 (x : ℕ) : Bool := mask1155.testBit x
+private def q10 : ℕ := q6 q5
+private def q11 (x : ℕ) : Bool := q10.testBit x
 
-private lemma isSum1155_sound (x : ℕ) (h : isSum1155 x = true) :
-    isSubsetSum (1155 : ℕ).divisors x :=
-  isSubsetSum_mono D1155_subset_divisors (subsetMask_sound D1155 D1155_nodup x h)
+private lemma q12 (x : ℕ) (h : q11 x = true) :
+    q0 (1155 : ℕ).divisors x :=
+  q1 q9 (q7 q5 q8 x h)
 
-private def allPow2 (f : ℕ → Bool) : ℕ → ℕ → Bool
+private def q13 (f : ℕ → Bool) : ℕ → ℕ → Bool
   | 0, lo => f lo
-  | d + 1, lo => allPow2 f d lo && allPow2 f d (lo + 2 ^ d)
+  | d + 1, lo => q13 f d lo && q13 f d (lo + 2 ^ d)
 
-private lemma allPow2_sound (f : ℕ → Bool) (d lo : ℕ) (h : allPow2 f d lo = true) :
+private lemma q14 (f : ℕ → Bool) (d lo : ℕ) (h : q13 f d lo = true) :
     ∀ x, lo ≤ x → x < lo + 2 ^ d → f x = true := by
   induction d generalizing lo with
   | zero =>
@@ -92,48 +92,48 @@ private lemma allPow2_sound (f : ℕ → Bool) (d lo : ℕ) (h : allPow2 f d lo 
     rw [hxeq]; exact h
   | succ k ih =>
     intro x h1 h2
-    simp only [allPow2, Bool.and_eq_true] at h
+    simp only [q13, Bool.and_eq_true] at h
     have hpow : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
     by_cases hlt : x < lo + 2 ^ k
     · exact ih lo h.1 x h1 hlt
     · exact ih (lo + 2 ^ k) h.2 x (by omega) (by omega)
 
-private def inI (n : ℕ) : Bool :=
+private def q15 (n : ℕ) : Bool :=
   n == 0 || n == 1 || (3 ≤ n && n ≤ 1146) || (1158 ≤ n && n ≤ 2301)
 
-private lemma inI_ok : allPow2 (fun x => !inI x || isSum1155 x) 12 0 = true := by decide
+private lemma q16 : q13 (fun x => !q15 x || q11 x) 12 0 = true := by decide
 
-private lemma inI_subsetSum (x : ℕ) (h : x = 0 ∨ x = 1 ∨ (3 ≤ x ∧ x ≤ 1146) ∨ (1158 ≤ x ∧ x ≤ 2301)) :
-    isSubsetSum (1155 : ℕ).divisors x := by
-  have hall := allPow2_sound _ 12 0 inI_ok x (by omega) (by omega)
-  have hin : inI x = true := by
-    unfold inI
+private lemma q17 (x : ℕ) (h : x = 0 ∨ x = 1 ∨ (3 ≤ x ∧ x ≤ 1146) ∨ (1158 ≤ x ∧ x ≤ 2301)) :
+    q0 (1155 : ℕ).divisors x := by
+  have hall := q14 _ 12 0 q16 x (by omega) (by omega)
+  have hin : q15 x = true := by
+    unfold q15
     simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
     omega
   simp only [hin, Bool.not_true, Bool.false_or] at hall
-  exact isSum1155_sound x hall
+  exact q12 x hall
 
-private def S_abc_set (q : ℕ) : Finset ℕ :=
+private def q18 (q : ℕ) : Finset ℕ :=
   (1155 : ℕ).divisors ∪
     ((1155 : ℕ).divisors.image (1181 * ·)) ∪
     ((1155 : ℕ).divisors.image (q * ·))
 
-private lemma S_abc_subset_divisors (q : ℕ) (hq : 0 < q) :
-    S_abc_set q ⊆ (1155 * 1181 * q).divisors := by
+private lemma q19 (q : ℕ) (hq : 0 < q) :
+    q18 q ⊆ (1155 * 1181 * q).divisors := by
   intro d hd
-  simp only [S_abc_set, Finset.mem_union, Finset.mem_image, Nat.mem_divisors] at hd ⊢
+  simp only [q18, Finset.mem_union, Finset.mem_image, Nat.mem_divisors] at hd ⊢
   refine ⟨?_, by positivity⟩
   rcases hd with (⟨hd1, _⟩ | ⟨a, ⟨ha, _⟩, rfl⟩) | ⟨a, ⟨ha, _⟩, rfl⟩
   · exact dvd_trans hd1 ⟨1181 * q, by ring⟩
   · exact dvd_trans (mul_dvd_mul_left 1181 ha) ⟨q, by ring⟩
   · exact dvd_trans (mul_dvd_mul_left q ha) ⟨1181, by ring⟩
 
-private lemma S_abc_mem (q : ℕ) (hqprime : q.Prime) (hqgt : 1181 < q)
+private lemma q20 (q : ℕ) (hqprime : q.Prime) (hqgt : 1181 < q)
     {a b c : ℕ}
-    (ha : isSubsetSum (1155 : ℕ).divisors a)
-    (hb : isSubsetSum (1155 : ℕ).divisors b)
-    (hc : isSubsetSum (1155 : ℕ).divisors c) :
-    isSubsetSum (S_abc_set q) (a + 1181 * b + q * c) := by
+    (ha : q0 (1155 : ℕ).divisors a)
+    (hb : q0 (1155 : ℕ).divisors b)
+    (hc : q0 (1155 : ℕ).divisors c) :
+    q0 (q18 q) (a + 1181 * b + q * c) := by
   have hdisj1 : Disjoint (1155 : ℕ).divisors ((1155 : ℕ).divisors.image (1181 * ·)) := by
     rw [Finset.disjoint_left]
     intro x hx1 hx2
@@ -160,18 +160,18 @@ private lemma S_abc_mem (q : ℕ) (hqprime : q.Prime) (hqgt : 1181 < q)
       · have hle : q ≤ 1155 := le_trans (Nat.le_of_dvd (Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp hz).1 (by decide)) hqz)
           (Nat.le_of_dvd (by decide) (Nat.mem_divisors.mp hz).1)
         omega
-  exact isSubsetSum_add_disj hdisj2
-    (isSubsetSum_add_disj hdisj1 ha (isSubsetSum_image_mul (by decide) hb))
-    (isSubsetSum_image_mul (by omega) hc)
+  exact q3 hdisj2
+    (q3 hdisj1 ha (q4 (by decide) hb))
+    (q4 (by omega) hc)
 
-private lemma prime_1237 : Nat.Prime 1237 := by norm_num
-private lemma prime_1249 : Nat.Prime 1249 := by norm_num
-private lemma prime_1259 : Nat.Prime 1259 := by norm_num
+private lemma q21 : Nat.Prime 1237 := by norm_num
+private lemma q22 : Nat.Prime 1249 := by norm_num
+private lemma q23 : Nat.Prime 1259 := by norm_num
 
-private lemma S_abc_step (q Δ : ℕ) (hqprime : q.Prime) (hqeq : q = 1181 + Δ)
+private lemma q24 (q Δ : ℕ) (hqprime : q.Prime) (hqeq : q = 1181 + Δ)
     (hΔ : Δ = 56 ∨ Δ = 68 ∨ Δ = 78) (c0 y : ℕ) (hc0 : c0 = 0 ∨ c0 = 1000)
     (hy1 : 4800 ≤ y) (hy2 : y ≤ 2500000) :
-    isSubsetSum (S_abc_set q) (y + q * c0) := by
+    q0 (q18 q) (y + q * c0) := by
   have hk_eq : y = 1158 + (y - 1158) % 1181 + 1181 * ((y - 1158) / 1181) := by omega
   set k : ℕ := (y - 1158) / 1181
   set r : ℕ := (y - 1158) % 1181
@@ -214,109 +214,109 @@ private lemma S_abc_step (q Δ : ℕ) (hqprime : q.Prime) (hqeq : q = 1181 + Δ)
     have hyZ : (y : ℤ) = 1158 + (r : ℤ) + 1181 * (k : ℤ) := by exact_mod_cast hk_eq
     nlinarith
   rw [← hsum]
-  exact S_abc_mem q hqprime (by omega)
-    (inI_subsetSum _ ha) (inI_subsetSum _ hb) (inI_subsetSum _ hc)
+  exact q20 q hqprime (by omega)
+    (q17 _ ha) (q17 _ hb) (q17 _ hc)
 
-private lemma S_abc_covers_range (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
+private lemma q25 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
     (x : ℕ) (hx1 : 4800 ≤ x) (hx2 : x ≤ 3000000) :
-    isSubsetSum (S_abc_set q) x := by
+    q0 (q18 q) x := by
   have hqp : q.Prime := by
     rcases hq with rfl | rfl | rfl
-    · exact prime_1237
-    · exact prime_1249
-    · exact prime_1259
+    · exact q21
+    · exact q22
+    · exact q23
   by_cases hbig : 2500000 < x
   · have hxeq : x = (x - q * 1000) + q * 1000 := by rcases hq with rfl | rfl | rfl <;> omega
     rw [hxeq]
-    exact S_abc_step q (q - 1181) hqp (by omega) (by omega) 1000 (x - q * 1000) (Or.inr rfl)
+    exact q24 q (q - 1181) hqp (by omega) (by omega) 1000 (x - q * 1000) (Or.inr rfl)
       (by rcases hq with rfl | rfl | rfl <;> omega) (by rcases hq with rfl | rfl | rfl <;> omega)
   · have hxeq : x = x + q * 0 := by ring
     rw [hxeq]
-    exact S_abc_step q (q - 1181) hqp (by omega) (by omega) 0 x (Or.inl rfl) hx1 (by omega)
+    exact q24 q (q - 1181) hqp (by omega) (by omega) 0 x (Or.inl rfl) hx1 (by omega)
 
-private def isSmallSum (q x : ℕ) : Bool :=
-  isSum1155 x ||
-  (1181 ≤ x && isSum1155 (x - 1181)) ||
-  (q ≤ x && isSum1155 (x - q)) ||
-  (1181 + q ≤ x && isSum1155 (x - 1181 - q)) ||
-  (3 * 1181 ≤ x && isSum1155 (x - 3 * 1181))
+private def q26 (q x : ℕ) : Bool :=
+  q11 x ||
+  (1181 ≤ x && q11 (x - 1181)) ||
+  (q ≤ x && q11 (x - q)) ||
+  (1181 + q ≤ x && q11 (x - 1181 - q)) ||
+  (3 * 1181 ≤ x && q11 (x - 3 * 1181))
 
-private lemma isSmallSum_sound (q : ℕ) (hqprime : q.Prime) (hqgt : 1181 < q)
-    (x : ℕ) (h : isSmallSum q x = true) : isSubsetSum (S_abc_set q) x := by
-  unfold isSmallSum at h
+private lemma q27 (q : ℕ) (hqprime : q.Prime) (hqgt : 1181 < q)
+    (x : ℕ) (h : q26 q x = true) : q0 (q18 q) x := by
+  unfold q26 at h
   simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
-  have h0 := isSubsetSum_zero (1155 : ℕ).divisors
-  have h1 := inI_subsetSum 1 (Or.inr (Or.inl rfl))
-  have h3s := inI_subsetSum 3 (Or.inr (Or.inr (Or.inl ⟨le_rfl, by decide⟩)))
+  have h0 := q2 (1155 : ℕ).divisors
+  have h1 := q17 1 (Or.inr (Or.inl rfl))
+  have h3s := q17 3 (Or.inr (Or.inr (Or.inl ⟨le_rfl, by decide⟩)))
   rcases h with (((h | ⟨hle, h⟩) | ⟨hle, h⟩) | ⟨hle, h⟩) | ⟨hle, h⟩
-  · have := S_abc_mem q hqprime hqgt (isSum1155_sound x h) h0 h0
+  · have := q20 q hqprime hqgt (q12 x h) h0 h0
     simpa using this
-  · have := S_abc_mem q hqprime hqgt (isSum1155_sound (x - 1181) h) h1 h0
+  · have := q20 q hqprime hqgt (q12 (x - 1181) h) h1 h0
     rwa [show x - 1181 + 1181 * 1 + q * 0 = x by omega] at this
-  · have := S_abc_mem q hqprime hqgt (isSum1155_sound (x - q) h) h0 h1
+  · have := q20 q hqprime hqgt (q12 (x - q) h) h0 h1
     rwa [show x - q + 1181 * 0 + q * 1 = x by omega] at this
-  · have := S_abc_mem q hqprime hqgt (isSum1155_sound (x - 1181 - q) h) h1 h1
+  · have := q20 q hqprime hqgt (q12 (x - 1181 - q) h) h1 h1
     rwa [show x - 1181 - q + 1181 * 1 + q * 1 = x by omega] at this
-  · have := S_abc_mem q hqprime hqgt (isSum1155_sound (x - 3 * 1181) h) h3s h0
+  · have := q20 q hqprime hqgt (q12 (x - 3 * 1181) h) h3s h0
     rwa [show x - 3 * 1181 + 1181 * 3 + q * 0 = x by omega] at this
 
-private def gap5Pred (q x : ℕ) : Bool :=
+private def q28 (q x : ℕ) : Bool :=
   (x ≥ 4800) ||
-  isSmallSum q x ||
-  (1 ≤ x && isSmallSum q (x - 1)) ||
-  (2 ≤ x && isSmallSum q (x - 2)) ||
-  (3 ≤ x && isSmallSum q (x - 3)) ||
-  (4 ≤ x && isSmallSum q (x - 4)) ||
-  (5 ≤ x && isSmallSum q (x - 5))
+  q26 q x ||
+  (1 ≤ x && q26 q (x - 1)) ||
+  (2 ≤ x && q26 q (x - 2)) ||
+  (3 ≤ x && q26 q (x - 3)) ||
+  (4 ≤ x && q26 q (x - 4)) ||
+  (5 ≤ x && q26 q (x - 5))
 
-private def mod3SmallPred (q x : ℕ) : Bool :=
-  (x ≥ 4800) || !(x % 3 == 0 && x % 9 != 0) || isSmallSum q x
+private def q29 (q x : ℕ) : Bool :=
+  (x ≥ 4800) || !(x % 3 == 0 && x % 9 != 0) || q26 q x
 
-private lemma gap5_1237 : allPow2 (gap5Pred 1237) 13 0 = true := by decide
-private lemma gap5_1249 : allPow2 (gap5Pred 1249) 13 0 = true := by decide
-private lemma gap5_1259 : allPow2 (gap5Pred 1259) 13 0 = true := by decide
-private lemma mod3Small_1237 : allPow2 (mod3SmallPred 1237) 13 0 = true := by decide
-private lemma mod3Small_1249 : allPow2 (mod3SmallPred 1249) 13 0 = true := by decide
-private lemma mod3Small_1259 : allPow2 (mod3SmallPred 1259) 13 0 = true := by decide
+private lemma q30 : q13 (q28 1237) 13 0 = true := by decide
+private lemma q31 : q13 (q28 1249) 13 0 = true := by decide
+private lemma q32 : q13 (q28 1259) 13 0 = true := by decide
+private lemma q33 : q13 (q29 1237) 13 0 = true := by decide
+private lemma q34 : q13 (q29 1249) 13 0 = true := by decide
+private lemma q35 : q13 (q29 1259) 13 0 = true := by decide
 
-private lemma S_abc_small_mod3 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
+private lemma q36 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
     (x : ℕ) (hx : x < 4800) (h3 : x % 3 = 0) (h9 : x % 9 ≠ 0) :
-    isSubsetSum (S_abc_set q) x := by
-  have hall : mod3SmallPred q x = true := by
+    q0 (q18 q) x := by
+  have hall : q29 q x = true := by
     rcases hq with rfl | rfl | rfl
-    · exact allPow2_sound _ 13 0 mod3Small_1237 x (by omega) (by omega)
-    · exact allPow2_sound _ 13 0 mod3Small_1249 x (by omega) (by omega)
-    · exact allPow2_sound _ 13 0 mod3Small_1259 x (by omega) (by omega)
-  unfold mod3SmallPred at hall
+    · exact q14 _ 13 0 q33 x (by omega) (by omega)
+    · exact q14 _ 13 0 q34 x (by omega) (by omega)
+    · exact q14 _ 13 0 q35 x (by omega) (by omega)
+  unfold q29 at hall
   simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff,
     beq_eq_false_iff_ne, bne_eq_false_iff_eq, decide_eq_true_eq] at hall
-  have hsm : isSmallSum q x = true := by
+  have hsm : q26 q x = true := by
     rcases hall with (h | (h | h)) | h
     · omega
     · exact absurd h3 h
     · exact absurd h h9
     · exact h
   rcases hq with rfl | rfl | rfl
-  · exact isSmallSum_sound 1237 prime_1237 (by decide) x hsm
-  · exact isSmallSum_sound 1249 prime_1249 (by decide) x hsm
-  · exact isSmallSum_sound 1259 prime_1259 (by decide) x hsm
+  · exact q27 1237 q21 (by decide) x hsm
+  · exact q27 1249 q22 (by decide) x hsm
+  · exact q27 1259 q23 (by decide) x hsm
 
-private lemma S_abc_gap5 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
+private lemma q37 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
     (x : ℕ) (hx : x < 4800) :
-    ∃ x', x' ≤ x ∧ x - x' ≤ 5 ∧ isSubsetSum (S_abc_set q) x' := by
-  have hall : gap5Pred q x = true := by
+    ∃ x', x' ≤ x ∧ x - x' ≤ 5 ∧ q0 (q18 q) x' := by
+  have hall : q28 q x = true := by
     rcases hq with rfl | rfl | rfl
-    · exact allPow2_sound _ 13 0 gap5_1237 x (by omega) (by omega)
-    · exact allPow2_sound _ 13 0 gap5_1249 x (by omega) (by omega)
-    · exact allPow2_sound _ 13 0 gap5_1259 x (by omega) (by omega)
-  unfold gap5Pred at hall
+    · exact q14 _ 13 0 q30 x (by omega) (by omega)
+    · exact q14 _ 13 0 q31 x (by omega) (by omega)
+    · exact q14 _ 13 0 q32 x (by omega) (by omega)
+  unfold q28 at hall
   simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hall
-  have hsound : ∀ y, isSmallSum q y = true → isSubsetSum (S_abc_set q) y := by
+  have hsound : ∀ y, q26 q y = true → q0 (q18 q) y := by
     intro y hy
     rcases hq with rfl | rfl | rfl
-    · exact isSmallSum_sound 1237 prime_1237 (by decide) y hy
-    · exact isSmallSum_sound 1249 prime_1249 (by decide) y hy
-    · exact isSmallSum_sound 1259 prime_1259 (by decide) y hy
+    · exact q27 1237 q21 (by decide) y hy
+    · exact q27 1249 q22 (by decide) y hy
+    · exact q27 1259 q23 (by decide) y hy
   rcases hall with ((((((h | h) | ⟨h1, h⟩) | ⟨h1, h⟩) | ⟨h1, h⟩) | ⟨h1, h⟩) | ⟨h1, h⟩)
   · omega
   · exact ⟨x, le_rfl, by omega, hsound x h⟩
@@ -326,17 +326,17 @@ private lemma S_abc_gap5 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
   · exact ⟨x - 4, by omega, by omega, hsound (x - 4) h⟩
   · exact ⟨x - 5, by omega, by omega, hsound (x - 5) h⟩
 
-private lemma S_base_covers (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
+private lemma q38 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
     (x : ℕ) (hx1 : 4800 ≤ x) (hx2 : x ≤ 1670000000) :
-    isSubsetSum (1155 * 1181 * q).divisors x := by
-  have hdisj : Disjoint (S_abc_set q) ((1155 : ℕ).divisors.image ((1181 * q) * ·)) := by
+    q0 (1155 * 1181 * q).divisors x := by
+  have hdisj : Disjoint (q18 q) ((1155 : ℕ).divisors.image ((1181 * q) * ·)) := by
     rw [Finset.disjoint_left]
     intro z hz1 hz2
     rw [Finset.mem_image] at hz2
     rcases hz2 with ⟨y, hy, rfl⟩
     have hy1 : 1 ≤ y := Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp hy).1 (by decide)
     have hbig : 1181 * q ≤ 1181 * q * y := Nat.le_mul_of_pos_right _ hy1
-    simp only [S_abc_set, Finset.mem_union, Finset.mem_image] at hz1
+    simp only [q18, Finset.mem_union, Finset.mem_image] at hz1
     rcases hz1 with (hz1 | ⟨w, hw, hweq⟩) | ⟨w, hw, hweq⟩
     · have := Nat.le_of_dvd (by decide) (Nat.mem_divisors.mp hz1).1; omega
     · have hwle := Nat.le_of_dvd (by decide) (Nat.mem_divisors.mp hw).1
@@ -347,8 +347,8 @@ private lemma S_base_covers (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
       have h1 : 1181 * q * y ≤ q * 1155 := by rw [← hweq]; exact Nat.mul_le_mul_left q hwle
       have h2 : q * 1155 < 1181 * q := by rw [mul_comm]; exact Nat.mul_lt_mul_of_pos_right (by decide) (by omega)
       omega
-  have hsub : S_abc_set q ∪ (1155 : ℕ).divisors.image ((1181 * q) * ·) ⊆ (1155 * 1181 * q).divisors := by
-    refine Finset.union_subset (S_abc_subset_divisors q (by omega)) ?_
+  have hsub : q18 q ∪ (1155 : ℕ).divisors.image ((1181 * q) * ·) ⊆ (1155 * 1181 * q).divisors := by
+    refine Finset.union_subset (q19 q (by omega)) ?_
     intro z hz
     rw [Finset.mem_image] at hz
     rcases hz with ⟨y, hy, rfl⟩
@@ -357,59 +357,59 @@ private lemma S_base_covers (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
     rcases hy.1 with ⟨k, hk⟩
     exact ⟨k, by nlinarith⟩
   by_cases hsmall : x ≤ 3000000
-  · exact isSubsetSum_mono (S_abc_subset_divisors q (by omega))
-      (S_abc_covers_range q hq x hx1 hsmall)
+  · exact q1 (q19 q (by omega))
+      (q25 q hq x hx1 hsmall)
   · rcases hq with rfl | rfl | rfl
     · by_cases hd2 : (x - 4800) / (1181 * 1237) = 2
       · have hxeq : (x - 1181 * 1237) + (1181 * 1237) * 1 = x := by omega
         rw [← hxeq]
-        exact isSubsetSum_mono hsub
-          (isSubsetSum_add_disj hdisj
-            (S_abc_covers_range 1237 (Or.inl rfl) (x - 1181 * 1237) (by omega) (by omega))
-            (isSubsetSum_image_mul (by decide) (inI_subsetSum 1 (Or.inr (Or.inl rfl)))))
+        exact q1 hsub
+          (q3 hdisj
+            (q25 1237 (Or.inl rfl) (x - 1181 * 1237) (by omega) (by omega))
+            (q4 (by decide) (q17 1 (Or.inr (Or.inl rfl)))))
       · set d : ℕ := (x - 4800) / (1181 * 1237)
         have hxeq : (x - (1181 * 1237) * d) + (1181 * 1237) * d = x := by omega
         rw [← hxeq]
-        exact isSubsetSum_mono hsub
-          (isSubsetSum_add_disj hdisj
-            (S_abc_covers_range 1237 (Or.inl rfl) (x - (1181 * 1237) * d) (by omega) (by omega))
-            (isSubsetSum_image_mul (by decide) (inI_subsetSum d (by omega))))
+        exact q1 hsub
+          (q3 hdisj
+            (q25 1237 (Or.inl rfl) (x - (1181 * 1237) * d) (by omega) (by omega))
+            (q4 (by decide) (q17 d (by omega))))
     · by_cases hd2 : (x - 4800) / (1181 * 1249) = 2
       · have hxeq : (x - 1181 * 1249) + (1181 * 1249) * 1 = x := by omega
         rw [← hxeq]
-        exact isSubsetSum_mono hsub
-          (isSubsetSum_add_disj hdisj
-            (S_abc_covers_range 1249 (Or.inr (Or.inl rfl)) (x - 1181 * 1249) (by omega) (by omega))
-            (isSubsetSum_image_mul (by decide) (inI_subsetSum 1 (Or.inr (Or.inl rfl)))))
+        exact q1 hsub
+          (q3 hdisj
+            (q25 1249 (Or.inr (Or.inl rfl)) (x - 1181 * 1249) (by omega) (by omega))
+            (q4 (by decide) (q17 1 (Or.inr (Or.inl rfl)))))
       · set d : ℕ := (x - 4800) / (1181 * 1249)
         have hxeq : (x - (1181 * 1249) * d) + (1181 * 1249) * d = x := by omega
         rw [← hxeq]
-        exact isSubsetSum_mono hsub
-          (isSubsetSum_add_disj hdisj
-            (S_abc_covers_range 1249 (Or.inr (Or.inl rfl)) (x - (1181 * 1249) * d) (by omega) (by omega))
-            (isSubsetSum_image_mul (by decide) (inI_subsetSum d (by omega))))
+        exact q1 hsub
+          (q3 hdisj
+            (q25 1249 (Or.inr (Or.inl rfl)) (x - (1181 * 1249) * d) (by omega) (by omega))
+            (q4 (by decide) (q17 d (by omega))))
     · by_cases hd2 : (x - 4800) / (1181 * 1259) = 2
       · have hxeq : (x - 1181 * 1259) + (1181 * 1259) * 1 = x := by omega
         rw [← hxeq]
-        exact isSubsetSum_mono hsub
-          (isSubsetSum_add_disj hdisj
-            (S_abc_covers_range 1259 (Or.inr (Or.inr rfl)) (x - 1181 * 1259) (by omega) (by omega))
-            (isSubsetSum_image_mul (by decide) (inI_subsetSum 1 (Or.inr (Or.inl rfl)))))
+        exact q1 hsub
+          (q3 hdisj
+            (q25 1259 (Or.inr (Or.inr rfl)) (x - 1181 * 1259) (by omega) (by omega))
+            (q4 (by decide) (q17 1 (Or.inr (Or.inl rfl)))))
       · set d : ℕ := (x - 4800) / (1181 * 1259)
         have hxeq : (x - (1181 * 1259) * d) + (1181 * 1259) * d = x := by omega
         rw [← hxeq]
-        exact isSubsetSum_mono hsub
-          (isSubsetSum_add_disj hdisj
-            (S_abc_covers_range 1259 (Or.inr (Or.inr rfl)) (x - (1181 * 1259) * d) (by omega) (by omega))
-            (isSubsetSum_image_mul (by decide) (inI_subsetSum d (by omega))))
+        exact q1 hsub
+          (q3 hdisj
+            (q25 1259 (Or.inr (Or.inr rfl)) (x - (1181 * 1259) * d) (by omega) (by omega))
+            (q4 (by decide) (q17 d (by omega))))
 
-private lemma isSubsetSum_add_one {S : Finset ℕ} {d U : ℕ} (hdnot : d ∉ S)
-    (hcov : ∀ x, 4800 ≤ x → x ≤ U → isSubsetSum S x)
+private lemma q39 {S : Finset ℕ} {d U : ℕ} (hdnot : d ∉ S)
+    (hcov : ∀ x, 4800 ≤ x → x ≤ U → q0 S x)
     (hdle : d ≤ U - 4800) (hU : 4800 ≤ U) :
-    ∀ x, 4800 ≤ x → x ≤ U + d → isSubsetSum (insert d S) x := by
+    ∀ x, 4800 ≤ x → x ≤ U + d → q0 (insert d S) x := by
   intro x hx1 hx2
   by_cases hxU : x ≤ U
-  · exact isSubsetSum_mono (Finset.subset_insert d S) (hcov x hx1 hxU)
+  · exact q1 (Finset.subset_insert d S) (hcov x hx1 hxU)
   · have hxd1 : 4800 ≤ x - d := by omega
     have hxd2 : x - d ≤ U := by omega
     rcases hcov (x - d) hxd1 hxd2 with ⟨s, hs, hsum⟩
@@ -417,8 +417,8 @@ private lemma isSubsetSum_add_one {S : Finset ℕ} {d U : ℕ} (hdnot : d ∉ S)
     refine ⟨insert d s, Finset.insert_subset_insert d hs, ?_⟩
     rw [Finset.sum_insert hdnot', hsum]; omega
 
-private lemma S_base_ext_e1 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) :
-    ∀ x, 4800 ≤ x → x ≤ 3280000000 → isSubsetSum (1155 * 1181 ^ 2 * q).divisors x := by
+private lemma q40 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) :
+    ∀ x, 4800 ≤ x → x ≤ 3280000000 → q0 (1155 * 1181 ^ 2 * q).divisors x := by
   intro x hx1 hx2
   have hdnot : 1181 ^ 2 * 1155 ∉ (1155 * 1181 * q).divisors := by
     rw [Nat.mem_divisors]
@@ -435,11 +435,11 @@ private lemma S_base_ext_e1 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) 
     · intro z hz
       rw [Nat.mem_divisors] at hz ⊢
       exact ⟨dvd_trans hz.1 ⟨1181, by ring⟩, by rcases hq with rfl | rfl | rfl <;> decide⟩
-  exact isSubsetSum_mono hsub
-    (isSubsetSum_add_one hdnot (S_base_covers q hq) (by decide) (by decide) x hx1 (by omega))
+  exact q1 hsub
+    (q39 hdnot (q38 q hq) (by decide) (by decide) x hx1 (by omega))
 
-private lemma S_base_ext_e2 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) :
-    ∀ x, 4800 ≤ x → x ≤ 3280000000 → isSubsetSum (1155 * 1181 * q ^ 2).divisors x := by
+private lemma q41 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) :
+    ∀ x, 4800 ≤ x → x ≤ 3280000000 → q0 (1155 * 1181 * q ^ 2).divisors x := by
   intro x hx1 hx2
   have hdnot1 : q ^ 2 * 385 ∉ (1155 * 1181 * q).divisors := by
     rw [Nat.mem_divisors]
@@ -463,9 +463,9 @@ private lemma S_base_ext_e2 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) 
         rwa [← heq1, ← heq2]
       exact (mul_dvd_mul_iff_right (by rcases hq with rfl | rfl | rfl <;> decide)).mp h1
     rcases hq with rfl | rfl | rfl <;> revert hqd <;> decide
-  have h1 := isSubsetSum_add_one hdnot1 (S_base_covers q hq)
+  have h1 := q39 hdnot1 (q38 q hq)
     (by rcases hq with rfl | rfl | rfl <;> decide) (by decide)
-  have h2 := isSubsetSum_add_one hdnot2 h1
+  have h2 := q39 hdnot2 h1
     (by rcases hq with rfl | rfl | rfl <;> decide) (by rcases hq with rfl | rfl | rfl <;> omega)
   have hsub : insert (q ^ 2 * 1155) (insert (q ^ 2 * 385) (1155 * 1181 * q).divisors) ⊆
       (1155 * 1181 * q ^ 2).divisors := by
@@ -475,13 +475,13 @@ private lemma S_base_ext_e2 (q : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) 
     · intro z hz
       rw [Nat.mem_divisors] at hz ⊢
       exact ⟨dvd_trans hz.1 ⟨q, by ring⟩, by rcases hq with rfl | rfl | rfl <;> decide⟩
-  exact isSubsetSum_mono hsub (h2 x hx1 (by rcases hq with rfl | rfl | rfl <;> omega))
+  exact q1 hsub (h2 x hx1 (by rcases hq with rfl | rfl | rfl <;> omega))
 
-private lemma prop_prime_pow (A p e U : ℕ) (hA : 0 < A) (hp : p.Prime) (hndvd : ¬ p ∣ A)
+private lemma q42 (A p e U : ℕ) (hA : 0 < A) (hp : p.Prime) (hndvd : ¬ p ∣ A)
     (hU : 4800 ≤ U) (hstep : 6 * p ≤ U - 4800 + 1)
-    (hcov : ∀ x, 4800 ≤ x → x ≤ U → isSubsetSum A.divisors x)
-    (hgap : ∀ b, b < 4800 → ∃ b', b' ≤ b ∧ b - b' ≤ 5 ∧ isSubsetSum A.divisors b') :
-    ∀ x, 4800 ≤ x → x ≤ U * p ^ e → isSubsetSum (A * p ^ e).divisors x := by
+    (hcov : ∀ x, 4800 ≤ x → x ≤ U → q0 A.divisors x)
+    (hgap : ∀ b, b < 4800 → ∃ b', b' ≤ b ∧ b - b' ≤ 5 ∧ q0 A.divisors b') :
+    ∀ x, 4800 ≤ x → x ≤ U * p ^ e → q0 (A * p ^ e).divisors x := by
   induction e with
   | zero => simpa using hcov
   | succ k ih =>
@@ -508,15 +508,15 @@ private lemma prop_prime_pow (A p e U : ℕ) (hA : 0 < A) (hp : p.Prime) (hndvd 
           _ = (y * c) * p := by rw [hc]
           _ = p * y * c := by ring
     by_cases hxU : x ≤ U
-    · exact isSubsetSum_mono (Finset.subset_union_left.trans hsub) (hcov x hx1 hxU)
+    · exact q1 (Finset.subset_union_left.trans hsub) (hcov x hx1 hxU)
     · have hp_pos : 0 < p := hp.pos
       set Uk : ℕ := U * p ^ k
       have hUk_ge : 4800 ≤ Uk := le_trans hU (Nat.le_mul_of_pos_right U (pow_pos hp_pos k))
-      have hgap_k : ∀ b, b ≤ Uk → ∃ b', b' ≤ b ∧ b - b' ≤ 5 ∧ isSubsetSum (A * p ^ k).divisors b' := by
+      have hgap_k : ∀ b, b ≤ Uk → ∃ b', b' ≤ b ∧ b - b' ≤ 5 ∧ q0 (A * p ^ k).divisors b' := by
         intro b hb
         by_cases hb4 : b < 4800
         · rcases hgap b hb4 with ⟨b', hb1, hb2, hb3⟩
-          refine ⟨b', hb1, hb2, isSubsetSum_mono ?_ hb3⟩
+          refine ⟨b', hb1, hb2, q1 ?_ hb3⟩
           intro z hz
           rw [Nat.mem_divisors] at hz ⊢
           exact ⟨dvd_trans hz.1 (dvd_mul_right A _), Nat.mul_ne_zero (by omega) (pow_ne_zero _ hp.ne_zero)⟩
@@ -544,10 +544,10 @@ private lemma prop_prime_pow (A p e U : ℕ) (hA : 0 < A) (hp : p.Prime) (hndvd 
         omega
       have hxeq : a + p * b = x := by omega
       rw [← hxeq]
-      exact isSubsetSum_mono hsub
-        (isSubsetSum_add_disj hdisj (hcov a ha1 ha2) (isSubsetSum_image_mul hp_pos hb_sum))
+      exact q1 hsub
+        (q3 hdisj (hcov a ha1 ha2) (q4 hp_pos hb_sum))
 
-private lemma sigma_prime_pow_bound (p e : ℕ) (hp : p.Prime) :
+private lemma q43 (p e : ℕ) (hp : p.Prime) :
     (p - 1) * ArithmeticFunction.sigma 1 (p ^ e) < p * p ^ e := by
   rw [ArithmeticFunction.sigma_apply_prime_pow hp]
   simp only [mul_one]
@@ -566,7 +566,7 @@ private lemma sigma_prime_pow_bound (p e : ℕ) (hp : p.Prime) :
   have : p ^ (e + 1) = p * p ^ e := by ring
   omega
 
-private lemma sigma_1155 : ArithmeticFunction.sigma 1 1155 = 2304 := by
+private lemma q44 : ArithmeticFunction.sigma 1 1155 = 2304 := by
   have h1 : (1155 : ℕ) = 3 * 5 * 7 * 11 := by norm_num
   rw [h1,
     ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime (by decide),
@@ -578,18 +578,18 @@ private lemma sigma_1155 : ArithmeticFunction.sigma 1 1155 = 2304 := by
     show ArithmeticFunction.sigma 1 11 = 12 by decide]
   rfl
 
-private lemma properDivisors_sum_add (n : ℕ) (hn : 0 < n) :
+private lemma q45 (n : ℕ) (hn : 0 < n) :
     ∑ i ∈ n.properDivisors, i + n = ∑ i ∈ n.divisors, i := by
   have h1 : insert n n.properDivisors = n.divisors := Nat.insert_self_properDivisors (by omega)
   have hnot : n ∉ n.properDivisors := by rw [Nat.mem_properDivisors]; omega
   rw [← h1, Finset.sum_insert hnot, add_comm]
 
-private lemma not_weird_of_subsetSum_excess (n : ℕ) (hn : 0 < n) (hw : n.Weird)
+private lemma q46 (n : ℕ) (hn : 0 < n) (hw : n.Weird)
     (hsum_lt : ∑ i ∈ n.divisors, i < 3 * n)
-    (hex : isSubsetSum n.divisors ((∑ i ∈ n.divisors, i) - 2 * n)) : False := by
+    (hex : q0 n.divisors ((∑ i ∈ n.divisors, i) - 2 * n)) : False := by
   have hab : n.Abundant := hw.1
   have hnotpp : ¬ n.Pseudoperfect := hw.2
-  have hdiv_eq : ∑ i ∈ n.properDivisors, i + n = ∑ i ∈ n.divisors, i := properDivisors_sum_add n hn
+  have hdiv_eq : ∑ i ∈ n.properDivisors, i + n = ∑ i ∈ n.divisors, i := q45 n hn
   have hR_lt : (∑ i ∈ n.divisors, i) - 2 * n < n := by omega
   rcases hex with ⟨s, hs, hssum⟩
   have hn_not_s : n ∉ s := by
@@ -610,7 +610,7 @@ private lemma not_weird_of_subsetSum_excess (n : ℕ) (hn : 0 < n) (hw : n.Weird
   have hab' : n < ∑ i ∈ n.properDivisors, i := hab
   omega
 
-private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) (hnext : next = q + 2)
+private lemma q47 (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) (hnext : next = q + 2)
     (e1 e2 p3 e3 p4 e4 : ℕ)
     (he1 : 1 ≤ e1) (he2 : 1 ≤ e2) (he3 : 1 ≤ e3) (he4 : 1 ≤ e4)
     (hp3 : p3.Prime) (hp4 : p4.Prime)
@@ -621,9 +621,9 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
   have h1181 : Nat.Prime 1181 := by norm_num
   have hqp : q.Prime := by
     rcases hq with rfl | rfl | rfl
-    · exact prime_1237
-    · exact prime_1249
-    · exact prime_1259
+    · exact q21
+    · exact q22
+    · exact q23
   have hq_ge : 1237 ≤ q := by omega
   have hp3_ge : 1239 ≤ p3 := by omega
   have hp4_ge : 1241 ≤ p4 := by omega
@@ -656,11 +656,11 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
         ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop3,
         ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop2,
         ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop1,
-        sigma_1155]
-  have hb1 := sigma_prime_pow_bound 1181 e1 h1181
-  have hb2 := sigma_prime_pow_bound q e2 hqp
-  have hb3 := sigma_prime_pow_bound p3 e3 hp3
-  have hb4 := sigma_prime_pow_bound p4 e4 hp4
+        q44]
+  have hb1 := q43 1181 e1 h1181
+  have hb2 := q43 q e2 hqp
+  have hb3 := q43 p3 e3 hp3
+  have hb4 := q43 p4 e4 hp4
   have hsig_ub : 1155 * 1180 * (q - 1) * (p3 - 1) * (p4 - 1) * (∑ i ∈ n.divisors, i) <
       2304 * 1181 * q * p3 * p4 * n := by
     rw [hsig_eq]
@@ -686,7 +686,7 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
     rw [hL, hR]; exact hmul2
   have h2n_lt : 2 * n < ∑ i ∈ n.divisors, i := by
     have hab : n < ∑ i ∈ n.properDivisors, i := hweird.1
-    have hdiv := properDivisors_sum_add n hn_pos
+    have hdiv := q45 n hn_pos
     omega
   have hden_pos : 0 < 1155 * 1180 * (q - 1) * (p3 - 1) * (p4 - 1) :=
     Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (by decide) (by omega)) (by omega)) (by omega)
@@ -808,7 +808,7 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
       rw [heq]
       exact Nat.dvd_sub hsig9 h9dvdR
     exact hn9 h9dvd2n
-  apply not_weird_of_subsetSum_excess n hn_pos hweird hsig_3n
+  apply q46 n hn_pos hweird hsig_3n
   set A : ℕ := 1155 * 1181 ^ e1 * q ^ e2
   have hA_pos : 0 < A := by positivity
   have hA_sub : (1155 * 1181 * q).divisors ⊆ A.divisors := by
@@ -825,12 +825,12 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
     rw [Nat.mem_divisors] at hz ⊢
     exact ⟨dvd_trans hz.1 ⟨p3 ^ e3 * p4 ^ e4, by dsimp [n, A]; ring⟩, by omega⟩
   by_cases hR_small : R < 4800
-  · exact isSubsetSum_mono ((S_abc_subset_divisors q (by omega)).trans (hA_sub.trans hAn_sub))
-      (S_abc_small_mod3 q hq R hR_small hR_mod3 hR_mod9)
-  · have hA_gap : ∀ b, b < 4800 → ∃ b', b' ≤ b ∧ b - b' ≤ 5 ∧ isSubsetSum A.divisors b' := by
+  · exact q1 ((q19 q (by omega)).trans (hA_sub.trans hAn_sub))
+      (q36 q hq R hR_small hR_mod3 hR_mod9)
+  · have hA_gap : ∀ b, b < 4800 → ∃ b', b' ≤ b ∧ b - b' ≤ 5 ∧ q0 A.divisors b' := by
       intro b hb
-      rcases S_abc_gap5 q hq b hb with ⟨b', h1, h2, h3⟩
-      exact ⟨b', h1, h2, isSubsetSum_mono ((S_abc_subset_divisors q (by omega)).trans hA_sub) h3⟩
+      rcases q37 q hq b hb with ⟨b', h1, h2, h3⟩
+      exact ⟨b', h1, h2, q1 ((q19 q (by omega)).trans hA_sub) h3⟩
     have hp3_ndvd : ¬ p3 ∣ A := by
       intro hd
       have h1 : p3 ∣ Nat.gcd A (p3 ^ e3) := Nat.dvd_gcd hd (dvd_pow_self p3 (by omega))
@@ -841,10 +841,10 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
       have h1 : p4 ∣ Nat.gcd (A * p3 ^ e3) (p4 ^ e4) := Nat.dvd_gcd hd (dvd_pow_self p4 (by omega))
       rw [hcop4.gcd_eq_one] at h1
       have := Nat.le_of_dvd (by decide) h1; omega
-    have hAp3_gap : ∀ b, b < 4800 → ∃ b', b' ≤ b ∧ b - b' ≤ 5 ∧ isSubsetSum (A * p3 ^ e3).divisors b' := by
+    have hAp3_gap : ∀ b, b < 4800 → ∃ b', b' ≤ b ∧ b - b' ≤ 5 ∧ q0 (A * p3 ^ e3).divisors b' := by
       intro b hb
       rcases hA_gap b hb with ⟨b', h1, h2, h3⟩
-      refine ⟨b', h1, h2, isSubsetSum_mono ?_ h3⟩
+      refine ⟨b', h1, h2, q1 ?_ h3⟩
       intro z hz
       rw [Nat.mem_divisors] at hz ⊢
       exact ⟨dvd_trans hz.1 (dvd_mul_right A _), Nat.mul_ne_zero (by omega) (pow_ne_zero _ hp3.ne_zero)⟩
@@ -853,14 +853,14 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
     rw [hn_eq]
     have hcases : (e1 = 1 ∧ e2 = 1) ∨ (e1 = 2 ∧ e2 = 1) ∨ (e1 = 1 ∧ e2 = 2) := by omega
     rcases hcases with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · have hA_cov : ∀ x, 4800 ≤ x → x ≤ 1670000000 → isSubsetSum A.divisors x := by
-        simpa [A] using S_base_covers q hq
-      have h1 := prop_prime_pow A p3 e3 1670000000 hA_pos hp3 hp3_ndvd (by decide) (by omega) hA_cov hA_gap
+    · have hA_cov : ∀ x, 4800 ≤ x → x ≤ 1670000000 → q0 A.divisors x := by
+        simpa [A] using q38 q hq
+      have h1 := q42 A p3 e3 1670000000 hA_pos hp3 hp3_ndvd (by decide) (by omega) hA_cov hA_gap
       have hU1 : 4800 ≤ 1670000000 * p3 ^ e3 := le_trans (by decide) (Nat.le_mul_of_pos_right _ hp3_pow1)
       have hS1 : 6 * p4 ≤ 1670000000 * p3 ^ e3 - 4800 + 1 := by
         have hle : 1670000000 ≤ 1670000000 * p3 ^ e3 := Nat.le_mul_of_pos_right _ hp3_pow1
         omega
-      have h2 := prop_prime_pow (A * p3 ^ e3) p4 e4 (1670000000 * p3 ^ e3) (by positivity) hp4 hp4_ndvd hU1 hS1 h1 hAp3_gap
+      have h2 := q42 (A * p3 ^ e3) p4 e4 (1670000000 * p3 ^ e3) (by positivity) hp4 hp4_ndvd hU1 hS1 h1 hAp3_gap
       have hR_le : R ≤ 1670000000 * p3 ^ e3 * p4 ^ e4 := by
         have hA_le : 14 * A ≤ 10000 * 1670000000 := by dsimp [A]; rcases hq with rfl | rfl | rfl <;> decide
         have h1' : 10000 * R < (10000 * 1670000000) * (p3 ^ e3 * p4 ^ e4) := by
@@ -870,14 +870,14 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
         have h2' : 10000 * R < 10000 * (1670000000 * p3 ^ e3 * p4 ^ e4) := by linarith
         exact le_of_lt (Nat.lt_of_mul_lt_mul_left h2')
       exact h2 R (by omega) hR_le
-    · have hA_cov : ∀ x, 4800 ≤ x → x ≤ 3280000000 → isSubsetSum A.divisors x := by
-        simpa [A] using S_base_ext_e1 q hq
-      have h1 := prop_prime_pow A p3 e3 3280000000 hA_pos hp3 hp3_ndvd (by decide) (by omega) hA_cov hA_gap
+    · have hA_cov : ∀ x, 4800 ≤ x → x ≤ 3280000000 → q0 A.divisors x := by
+        simpa [A] using q40 q hq
+      have h1 := q42 A p3 e3 3280000000 hA_pos hp3 hp3_ndvd (by decide) (by omega) hA_cov hA_gap
       have hU1 : 4800 ≤ 3280000000 * p3 ^ e3 := le_trans (by decide) (Nat.le_mul_of_pos_right _ hp3_pow1)
       have hS1 : 6 * p4 ≤ 3280000000 * p3 ^ e3 - 4800 + 1 := by
         have hle : 3280000000 ≤ 3280000000 * p3 ^ e3 := Nat.le_mul_of_pos_right _ hp3_pow1
         omega
-      have h2 := prop_prime_pow (A * p3 ^ e3) p4 e4 (3280000000 * p3 ^ e3) (by positivity) hp4 hp4_ndvd hU1 hS1 h1 hAp3_gap
+      have h2 := q42 (A * p3 ^ e3) p4 e4 (3280000000 * p3 ^ e3) (by positivity) hp4 hp4_ndvd hU1 hS1 h1 hAp3_gap
       have hR_le : R ≤ 3280000000 * p3 ^ e3 * p4 ^ e4 := by
         have hA_le : 14 * A ≤ 10000 * 3280000000 := by dsimp [A]; rcases hq with rfl | rfl | rfl <;> decide
         have h1' : 10000 * R < (10000 * 3280000000) * (p3 ^ e3 * p4 ^ e4) := by
@@ -887,14 +887,14 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
         have h2' : 10000 * R < 10000 * (3280000000 * p3 ^ e3 * p4 ^ e4) := by linarith
         exact le_of_lt (Nat.lt_of_mul_lt_mul_left h2')
       exact h2 R (by omega) hR_le
-    · have hA_cov : ∀ x, 4800 ≤ x → x ≤ 3280000000 → isSubsetSum A.divisors x := by
-        simpa [A] using S_base_ext_e2 q hq
-      have h1 := prop_prime_pow A p3 e3 3280000000 hA_pos hp3 hp3_ndvd (by decide) (by omega) hA_cov hA_gap
+    · have hA_cov : ∀ x, 4800 ≤ x → x ≤ 3280000000 → q0 A.divisors x := by
+        simpa [A] using q41 q hq
+      have h1 := q42 A p3 e3 3280000000 hA_pos hp3 hp3_ndvd (by decide) (by omega) hA_cov hA_gap
       have hU1 : 4800 ≤ 3280000000 * p3 ^ e3 := le_trans (by decide) (Nat.le_mul_of_pos_right _ hp3_pow1)
       have hS1 : 6 * p4 ≤ 3280000000 * p3 ^ e3 - 4800 + 1 := by
         have hle : 3280000000 ≤ 3280000000 * p3 ^ e3 := Nat.le_mul_of_pos_right _ hp3_pow1
         omega
-      have h2 := prop_prime_pow (A * p3 ^ e3) p4 e4 (3280000000 * p3 ^ e3) (by positivity) hp4 hp4_ndvd hU1 hS1 h1 hAp3_gap
+      have h2 := q42 (A * p3 ^ e3) p4 e4 (3280000000 * p3 ^ e3) (by positivity) hp4 hp4_ndvd hU1 hS1 h1 hAp3_gap
       have hR_le : R ≤ 3280000000 * p3 ^ e3 * p4 ^ e4 := by
         have hA_le : 14 * A ≤ 10000 * 3280000000 := by dsimp [A]; rcases hq with rfl | rfl | rfl <;> decide
         have h1' : 10000 * R < (10000 * 3280000000) * (p3 ^ e3 * p4 ^ e4) := by
@@ -905,7 +905,7 @@ private lemma main_core (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
         exact le_of_lt (Nat.lt_of_mul_lt_mul_left h2')
       exact h2 R (by omega) hR_le
 
-lemma solve_closes_1181 (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) (hnext : next = q + 2) :
+lemma q48 (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259) (hnext : next = q + 2) :
     ∀ xs ys : List (ℕ × ℕ),
       List.Forall₂ (fun s x =>
         x.1.Prime ∧ s.1 = x.1 ∧ s.2.1 ≤ x.2 ∧ (s.2.2 = true → s.2.1 = x.2))
@@ -948,10 +948,10 @@ lemma solve_closes_1181 (q next : ℕ) (hq : q = 1237 ∨ q = 1249 ∨ q = 1259)
     rw [← hx1p, ← hx2p, ← hx3p, ← hx4p, ← hx5p, ← hx6p, h1e, h2e, h3e, h4e]
     ring
   rw [hn_eq] at hbound hweird
-  exact main_core q next hq hnext x5.2 x6.2 y1.1 y1.2 y2.1 y2.2
+  exact q47 q next hq hnext x5.2 x6.2 y1.1 y1.2 y2.1 y2.2
     hx5e hx6e hy1e hy2e hy1p hy2p hy1c hy2c hbound hweird
 
-lemma prime_in_1225_1260 (p : ℕ) (hp : p.Prime) (h1 : 1225 ≤ p) (h2 : p < 1261) :
+lemma q49 (p : ℕ) (hp : p.Prime) (h1 : 1225 ≤ p) (h2 : p < 1261) :
     p = 1229 ∨ p = 1231 ∨ p = 1237 ∨ p = 1249 ∨ p = 1259 := by
   interval_cases p <;> first
     | exact Or.inl rfl
@@ -973,7 +973,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
   rcases hys with ⟨hy1c, hy1gt2, hy1p, hy1odd, hy1e, hys'⟩
   by_cases hge : 1261 ≤ y1.1
   · exact h1261 xs (y1 :: ys') ⟨hxs, ⟨hge, hy1gt2, hy1p, hy1odd, hy1e, hys'⟩, hlen⟩ hpw hbound hweird hdef
-  · have hcases := ProofErdos470.prime_in_1225_1260 y1.1 hy1p hy1c (by omega)
+  · have hcases := ProofErdos470.q49 y1.1 hy1p hy1c (by omega)
     have hxs_ext : ∀ q : ℕ, y1.1 = q →
         List.Forall₂ (fun s x =>
           x.1.Prime ∧ s.1 = x.1 ∧ s.2.1 ≤ x.2 ∧ (s.2.2 = true → s.2.1 = x.2))
@@ -1002,12 +1002,12 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     · have hys'' : List.foldr (fun x rest cutoff =>
           cutoff ≤ x.1 ∧ 2 < x.1 ∧ x.1.Prime ∧ Odd x.1 ∧ 0 < x.2 ∧ rest (x.1 + 2))
           (fun _ => True) ys' 1239 := by rwa [hq] at hys'
-      exact ProofErdos470.solve_closes_1181 1237 1239 (Or.inl rfl) rfl
+      exact ProofErdos470.q48 1237 1239 (Or.inl rfl) rfl
         (xs ++ [y1]) ys' ⟨hxs_ext 1237 hq, hys'', hlen'⟩ hpw hbound hweird hdef
     · have hys'' : List.foldr (fun x rest cutoff =>
           cutoff ≤ x.1 ∧ 2 < x.1 ∧ x.1.Prime ∧ Odd x.1 ∧ 0 < x.2 ∧ rest (x.1 + 2))
           (fun _ => True) ys' 1251 := by rwa [hq] at hys'
-      exact ProofErdos470.solve_closes_1181 1249 1251 (Or.inr (Or.inl rfl)) rfl
+      exact ProofErdos470.q48 1249 1251 (Or.inr (Or.inl rfl)) rfl
         (xs ++ [y1]) ys' ⟨hxs_ext 1249 hq, hys'', hlen'⟩ hpw hbound hweird hdef
     · have hys'' : List.foldr (fun x rest cutoff =>
           cutoff ≤ x.1 ∧ 2 < x.1 ∧ x.1.Prime ∧ Odd x.1 ∧ 0 < x.2 ∧ rest (x.1 + 2))

@@ -42,7 +42,7 @@ ROOT=$ORDER_DIR; mkdir -p "$ROOT/base/.github" "$ROOT/done" "$ROOT/spool"
   jq -c --arg id "$id" --arg head "$head" '. + {batch:{id:$id,pr:12,head:$head,checked_at:"when"}}' \
     "$dir/verdict.json" > "$dir/order.json"
   eval "$(sed -n '/^pin_batch_verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
-  eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+  eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
   reserve_merger_turn "$row" "$id.3"
   pin_batch_verdict "$dir" "$id" "$head" when 12
   python3 -I - "$root/tools" "$OMA_ORDER_TICKET" <<'PY'
@@ -211,7 +211,7 @@ done
 # A saved batch row without its trusted verdict file (issue #150007). The real verdict() from merger_loop.sh decides:
 # acknowledged when the head is given, released to the census when no artifact can reach this runner, kept otherwise.
 (
-  eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+  eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
   ROOT="$ORDER_DIR/stranded"; ORDER_ROWS="$ROOT/review-rows"; ORDER_DIR="$ROOT/tickets"; ORDER_SEQ=0
   mkdir -p "$ROOT/done" "$ROOT/spool" "$ROOT/base/.github" "$ROOT/base_1" "$ORDER_ROWS" "$ORDER_DIR"
   START=1900000000
@@ -238,6 +238,10 @@ done
   stranded_case 12 "$recent"; kept; [[ $(grep -c "row $CASE_ID.3: batch verdict not on this runner yet" "$ROOT/vlog.txt") == 1 ]]
   # older than the reload window and no recovery entry: released to the census (the run marker stays for it)
   stranded_case 13 "$old"; released; grep -q "#13 row $CASE_ID.3: .* left to the census" "$ROOT/vlog.txt"
+  # held by the land audit's stop (done/landhold, a remote accept waiting for its stock check): never released for its
+  # age after a handover, whatever the reload window; its place (row and file turn) is kept (Phase C C1a, round 3)
+  touch "$ROOT/done/landhold.17.$(printf '%040x' 17)"
+  stranded_case 17 "$old"; kept; if grep -q "#17 row $CASE_ID.3: .* left to the census" "$ROOT/vlog.txt"; then exit 1; fi
   # an unexpired recovery entry for its run keeps it; an expired one, another run or a malformed line does not
   echo "4242 $(( $(date +%s) + 3600 ))" > "$recovery"; stranded_case 14 "$old"; kept
   for setting in "4242 $(( $(date +%s) - 60 ))" "4243 $(( $(date +%s) + 3600 ))" "4242 $(( $(date +%s) + 3600 )) extra"; do
@@ -255,13 +259,15 @@ done
     echo "$*" >> "$ROOT/gh-calls"
     case "$2" in
       repos/owner/repo/issues/*) case "$(cat "$ROOT/pull-state")" in
-          404) echo 'gh: Not Found (HTTP 404)'; return 1 ;;
+          404|404-open) echo 'gh: Not Found (HTTP 404)'; return 1 ;;
           502) echo 'gh: Server Error (HTTP 502)'; return 1 ;;
           *) cut -d' ' -f1 "$ROOT/pull-state" ;;   # what the --jq prints: the state of a pull request's issue
         esac ;;
-      repos/owner/repo/pulls/*) [[ $(cat "$ROOT/pull-state") == 404 ]] || return 1
+      repos/owner/repo/pulls/*)
+        if [[ $(cat "$ROOT/pull-state") == 404-open ]]; then echo '{"state":"open"}'; return 0; fi
+        [[ $(cat "$ROOT/pull-state") == 404 ]] || return 1
         echo 'gh: Not Found (HTTP 404)' >&2; return 1 ;;
-      repos/owner/repo) echo owner/repo ;;
+      repos/owner/repo) echo "$repo_reply" ;;
       *) return 1 ;;
     esac
   }
@@ -273,8 +279,8 @@ done
   }
   echo "4242 $(( $(date +%s) + 3600 ))" > "$recovery"
   moved=$(printf 'cafe%.0s' {1..10}); other=$(printf 'beef%.0s' {1..10})
-  dead_case() {  # $1 PR, $2 head ref (moved/same), $3 merge ref, $4 PR state for the REST read
-    local sha; sha=$(printf '%040x' "$1")
+  dead_case() {  # $1 PR, $2 head ref (moved/same), $3 merge ref, $4 PR state, optional $5 repository name
+    local sha repo_reply=${5:-owner/repo}; sha=$(printf '%040x' "$1")
     listing "$1" "$([[ $2 == same ]] && echo "$sha" || echo "$moved")" "$3"
     echo "$4" > "$ROOT/pull-state"; : > "$ROOT/gh-calls"
     stranded_case "$1" "$old"
@@ -285,11 +291,17 @@ done
   dead_case 23 same 0 "closed $(printf '%040x' 23)"; released; grep -q "#23 row $CASE_ID.3: pull request closed" "$ROOT/vlog.txt"
   [[ $(cat "$ROOT/gh-calls") == "api repos/owner/repo/issues/23 --jq "* ]]
   # open: kept, whatever its live head (a head that moved is dropped by a later listing); pulls/<n> is never read
-  dead_case 24 same 0 "open $other"; kept; ! grep -q pulls/ "$ROOT/gh-calls"
-  dead_case 25 same 0 "open $(printf '%040x' 25)"; kept; ! grep -q pulls/ "$ROOT/gh-calls"
+  dead_case 24 same 0 "open $other"; kept
+  [[ $(cut -d' ' -f2 "$ROOT/gh-calls") == repos/owner/repo/issues/24 ]]
+  # A 404 on the issue alone is not enough to release the row.
+  dead_case 25 same 0 404-open; kept
+  [[ $(cut -d' ' -f2 "$ROOT/gh-calls") == $'repos/owner/repo/issues/25\nrepos/owner/repo/pulls/25' ]]
+  # Two 404s count as deletion only when the repository answers as itself.
+  dead_case 26 same 0 404 other/repo; kept
   dead_case 26 same 0 404; released; grep -q "#26 row $CASE_ID.3: pull request not found (deleted)" "$ROOT/vlog.txt"
-  [[ $(grep -c 'issues/26' "$ROOT/gh-calls") == 1 && $(grep -c 'pulls/26' "$ROOT/gh-calls") == 1 ]]
+  [[ $(cut -d' ' -f2 "$ROOT/gh-calls") == $'repos/owner/repo/issues/26\nrepos/owner/repo/pulls/26\nrepos/owner/repo' ]]
   dead_case 27 same 0 502; kept
+  [[ $(cut -d' ' -f2 "$ROOT/gh-calls") == repos/owner/repo/issues/27 ]]
   touch "$ROOT/budget_low"; dead_case 28 same 0 "closed $(printf '%040x' 28)"; kept; [[ ! -s "$ROOT/gh-calls" ]]; rm "$ROOT/budget_low"
   # no evidence: the listing is old, empty, or taken before the verdict was 5 minutes old; the PR is not listed
   listing 29 "$moved" 1; touch -d '-11 minutes' "$refs"; stranded_case 29 "$old"; kept
@@ -333,15 +345,19 @@ done
   reserve_merger_turn "stuck" 1.1; stuck=$OMA_ORDER_TICKET   # its lease stays held (ORDER_FD), no path published
   stuck_fd=$ORDER_FD
   reserve_merger_turn "later" 2.1; later=$OMA_ORDER_TICKET; exec {ORDER_FD}>&-
-  start=$SECONDS; rc=0
-  MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" use "$later" proofs/x.lean 2>/dev/null || rc=$?
-  [[ $rc == 75 ]] && (( SECONDS - start <= 4 ))
-  rc=0; MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" settle "$later" proofs/x.lean 2>/dev/null || rc=$?
-  [[ $rc == 75 ]]
+  for mode in use settle; do
+    rc=0
+    MERGER_ORDER_WAIT=1 timeout -k 1 4 python3 -I "$root/tools/merger_turn.py" "$mode" "$later" proofs/x.lean 2>"$D/err" || rc=$?
+    [[ $rc == 75 ]] || { cat "$D/err" >&2; echo "$mode: expected exit 75 within 4s, got $rc" >&2; exit 1; }
+    grep -q 'still waiting after 1s' "$D/err"
+  done
   # Staggered give-up (review 1): B (#20, x) gave up its turn and its lease went; the earlier blocker clears; a younger
   # C (#30, x) must still wait for B's saved file turn, while an unrelated path and B itself go ahead.
   mkdir -p "$D/writer-turns"; printf '20\tproofs/x.lean\n' > "$D/writer-turns/20.1"
-  ! python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 30 proofs/x.lean
+  # An exception parsing a turn can also exit 1.
+  rc=0
+  { python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 30 proofs/x.lean || rc=$?; } >"$D/writer.log" 2>&1
+  [[ $rc == 1 && ! -s $D/writer.log ]] || { cat "$D/writer.log" >&2; echo "younger writer: expected quiet exit 1, got $rc" >&2; exit 1; }
   python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 30 proofs/y.lean
   python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 20 proofs/x.lean
   # verdict_one.sh's own order wait and writer guard (extracted as they are): B gives up its turn behind a stuck
@@ -349,25 +365,28 @@ done
   # an unrelated path goes ahead.
   awk '/^    save_writer_turn\(\) \{/{f=1} f{print} f && /waiting for an older checked writer/{w=1} w && /^    fi$/{exit}' \
     "$root/tools/verdict_one.sh" > "$D/block.sh"
-  grep -q 'tick orderstop' "$D/block.sh" && grep -q 'merger_turn.py writer' "$D/block.sh"
   mkdir -p "$D/base/tools" "$D/solo"; cp "$root/tools/merger_turn.py" "$D/base/tools/"; rm -rf "$D/writer-turns"
   review() {  # $1 PR, $2 path, $3 ticket; exit status of the block (0: went on towards the merge)
-    ( cd "$D"; tick() { :; }; PR=$1 FPATH=$2 OMA_ORDER_TICKET=$3 OMA_ORDER_MODE=use; export MERGER_ORDER_WAIT=1
-      OMA_WRITER_TURN="$D/writer-turns/$1.1"; GITHUB_WORKSPACE=""; source "$D/block.sh" ) >/dev/null 2>&1
+    ( cd "$D"; tick() { echo "$1"; }; PR=$1 FPATH=$2 OMA_ORDER_TICKET=$3 OMA_ORDER_MODE=use; export MERGER_ORDER_WAIT=1
+      OMA_WRITER_TURN="$D/writer-turns/$1.1"; GITHUB_WORKSPACE=""; source "$D/block.sh" ) >"$D/log" 2>&1
   }
   touch "$D/solo/000000000001.lock"
   rc=0; review 20 proofs/x.lean "$later" || rc=$?; [[ $rc == 1 && -s "$D/writer-turns/20.1" ]]
+  grep -qx orderstop "$D/log"
   rc=0; review 30 proofs/x.lean "$D/solo/000000000001.lock" || rc=$?; [[ $rc == 1 && -s "$D/writer-turns/30.1" ]]
+  grep -q 'waiting for an older checked writer' "$D/log"
   rm "$D/writer-turns/20.1"   # B's retry settled without a merge
   rc=0; review 40 proofs/x.lean "$D/solo/000000000001.lock" || rc=$?; [[ $rc == 1 ]]
   review 50 proofs/y.lean "$D/solo/000000000001.lock"; [[ ! -e "$D/writer-turns/50.1" ]]
   review 30 proofs/x.lean "$D/solo/000000000001.lock"   # C itself goes ahead on its retry
   # observe never waits; 0 keeps the old unbounded wait
-  [[ $(MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" observe "$later" proofs/x.lean) == unknown ]]
-  MERGER_ORDER_WAIT=0 python3 -I "$root/tools/merger_turn.py" use "$later" proofs/x.lean & waiter=$!
+  observed=$(MERGER_ORDER_WAIT=1 timeout -k 1 4 python3 -I "$root/tools/merger_turn.py" observe "$later" proofs/x.lean)
+  [[ $observed == unknown ]]
+  # Bound the fixture even if the unlimited waiter never notices the release.
+  MERGER_ORDER_WAIT=0 timeout -k 1 7 python3 -I "$root/tools/merger_turn.py" use "$later" proofs/x.lean > "$D/result" & waiter=$!
   sleep 2; kill -0 "$waiter"
   printf 'proofs/other.lean\n' > "$stuck.path"
-  for _ in {1..50}; do kill -0 "$waiter" 2>/dev/null || break; sleep 0.1; done
-  wait "$waiter"
+  wait "$waiter" || { echo "unlimited waiter: exit $? after release" >&2; exit 1; }
+  [[ $(cat "$D/result") == unknown ]]
 )
 echo 'Verified ordering, observation, trial expiry, recovery of an interrupted review, stranded and dead batch rows, deleted pull requests, and the split retry allowance.'

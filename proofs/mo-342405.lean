@@ -1,54 +1,52 @@
 import OMAStatements.S_mo_342405
-import Mathlib
+
+open OMA.S_mo_342405
+open Set Metric
 
 theorem OMA.solution : type_of% @OMA.S_mo_342405.main := by
-  intro C _ hC hI
-  obtain ⟨c, hc⟩ := hI
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior c hc
-  obtain ⟨D, hD⟩ := Metric.isBounded_iff.mp hC.isBounded
-  have hcC : c ∈ C := interior_subset hc
-  obtain ⟨t, -, htfin, hcover⟩ :=
-    (isCompact_closedBall c (2 * D)).finite_cover_balls (e := r / 2) (by positivity)
+  classical
+  intro C hconv hC hne
+  obtain ⟨x, hx⟩ := hne
+  obtain ⟨r, hr, hb⟩ := Metric.isOpen_iff.mp isOpen_interior x hx
+  obtain ⟨R, hR⟩ := hC.isBounded.subset_ball x
+  obtain ⟨t, ht, hcover⟩ :=
+    Metric.totallyBounded_iff.mp (isCompact_closedBall x (2 * R)).totallyBounded r hr
   refine ⟨t.ncard, ?_⟩
-  intro ι φ hdisj i
-  have hint : ∀ j : ι, Metric.ball (φ j c) r ⊆ interior (φ j '' C) := by
-    intro j
-    refine interior_maximal ?_ Metric.isOpen_ball
-    rw [← IsometryEquiv.image_ball]
-    exact Set.image_mono (hball.trans interior_subset)
-  have hmem : ∀ j ∈ {j : ι | j ≠ i ∧ ((φ i '' C) ∩ (φ j '' C)).Nonempty},
-      ∃ x ∈ t, (φ i).symm (φ j c) ∈ Metric.ball x (r / 2) := by
-    intro j hj
-    obtain ⟨-, z, ⟨a, ha, haz⟩, ⟨b, hb, hbz⟩⟩ := hj
-    have h1 : (φ i).symm (φ j c) ∈ Metric.closedBall c (2 * D) := by
-      rw [Metric.mem_closedBall]
-      have e1 : dist ((φ i).symm (φ j c)) c = dist (φ j c) (φ i c) := by
-        rw [← (φ i).dist_eq, IsometryEquiv.apply_symm_apply]
-      have e2 : dist (φ j c) (φ j b) = dist c b := (φ j).dist_eq c b
-      have e3 : dist (φ i a) (φ i c) = dist a c := (φ i).dist_eq a c
-      have e4 : dist (φ j c) (φ i c) ≤ dist (φ j c) (φ j b) + dist (φ i a) (φ i c) := by
-        have := dist_triangle (φ j c) (φ j b) (φ i c)
-        rw [hbz, ← haz] at this
-        rw [hbz, ← haz]
-        exact this
-      have e5 := hD hcC hb
-      have e6 := hD ha hcC
-      linarith
-    have h2 := hcover h1
-    simp only [Set.mem_iUnion, exists_prop] at h2
-    exact h2
-  choose! f hf using hmem
-  refine Set.ncard_le_ncard_of_injOn f (fun j hj => (hf j hj).1) ?_ htfin
-  intro j hj k hk hjk
+  intro ι φ hd i
+  have hinner (j : ι) : ball (φ j x) r ⊆ interior (φ j '' C) := by
+    have he := (φ j).toHomeomorph.image_interior C
+    simp only [IsometryEquiv.coe_toHomeomorph] at he
+    rw [← (φ j).image_ball, ← he]
+    exact image_mono hb
+  have houter (j : ι) : φ j '' C ⊆ ball (φ j x) R := by
+    rw [← (φ j).image_ball]
+    exact image_mono hR
+  let s : Set ι := {j | j ≠ i ∧ ((φ i '' C) ∩ (φ j '' C)).Nonempty}
+  have hex (j : ι) : ∃ y : Plane, j ∈ s →
+      y ∈ t ∧ φ i y ∈ interior (φ j '' C) := by
+    by_cases hj : j ∈ s
+    · obtain ⟨p, hp, hp'⟩ := hj.2
+      have d1 := houter i hp
+      have d2 := houter j hp'
+      have d : dist (φ j x) (φ i x) ≤ 2 * R := by
+        rw [mem_ball] at d1 d2
+        have h := dist_triangle (φ j x) p (φ i x)
+        rw [dist_comm (φ j x) p] at h
+        linarith
+      have hm : (φ i).symm (φ j x) ∈ closedBall x (2 * R) := by
+        rw [mem_closedBall, ← (φ i).dist_eq, (φ i).apply_symm_apply]
+        exact d
+      obtain ⟨y, hyt, hy⟩ := mem_iUnion₂.mp (hcover hm)
+      refine ⟨y, fun _ => ⟨hyt, hinner j ?_⟩⟩
+      rw [mem_ball, dist_comm, ← (φ i).apply_symm_apply (φ j x), (φ i).dist_eq]
+      exact hy
+    · exact ⟨x, fun hj' => (hj hj').elim⟩
+  choose f hf using hex
+  change s.ncard ≤ t.ncard
+  apply Set.ncard_le_ncard_of_injOn f (fun j hj => (hf j hj).1) _ ht
+  intro j hj k hk heq
   by_contra hne
-  have d1 := (hf j hj).2
-  have d2 := (hf k hk).2
-  rw [hjk] at d1
-  rw [Metric.mem_ball] at d1 d2
-  have d3 : dist ((φ i).symm (φ j c)) ((φ i).symm (φ k c)) < r := by
-    have := dist_triangle_right ((φ i).symm (φ j c)) ((φ i).symm (φ k c)) (f k)
-    linarith
-  rw [(φ i).symm.dist_eq] at d3
-  have m1 : φ k c ∈ interior (φ j '' C) := hint j (by rw [Metric.mem_ball, dist_comm]; exact d3)
-  have m2 : φ k c ∈ interior (φ k '' C) := hint k (Metric.mem_ball_self hr)
-  exact Set.disjoint_left.mp (hdisj j k hne) m1 m2
+  have hj' := (hf j hj).2
+  have hk' := (hf k hk).2
+  rw [← heq] at hk'
+  exact Set.disjoint_left.mp (hd j k hne) hj' hk'

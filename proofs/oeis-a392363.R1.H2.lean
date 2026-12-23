@@ -1726,14 +1726,9 @@ set_option maxHeartbeats 6000000 in
 private theorem mv1 : m1.all (fun r => r.pairs.all (checkPair v1 v2 r)) = true := by
   decide +kernel
 
+
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck1_0 : checkShard m1 b1 b2 2 n1 0 x1_0 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck1 (o : ℕ) (ho : 16*o < b1.count) : checkShard m1 b1 b2 2 n1 o (parts1 o) = true := by
 
@@ -1743,7 +1738,7 @@ private theorem ck1 (o : ℕ) (ho : 16*o < b1.count) : checkShard m1 b1 b2 2 n1 
 
   interval_cases o
 
-  · exact ck1_0
+  · decide +kernel
 
 private theorem grow1 : CanGrow L1 L2 := by
   exact checkRegions_sound (V := v1) (W := v2) (A := b1) (B := b2) near1 mv1 ck1
@@ -1763,14 +1758,9 @@ set_option maxHeartbeats 6000000 in
 private theorem mv2 : m2.all (fun r => r.pairs.all (checkPair v2 v3 r)) = true := by
   decide +kernel
 
+
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck2_0 : checkShard m2 b2 b3 3 n2 0 x2_0 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck2 (o : ℕ) (ho : 16*o < b2.count) : checkShard m2 b2 b3 3 n2 o (parts2 o) = true := by
 
@@ -1780,7 +1770,7 @@ private theorem ck2 (o : ℕ) (ho : 16*o < b2.count) : checkShard m2 b2 b3 3 n2 
 
   interval_cases o
 
-  · exact ck2_0
+  · decide +kernel
 
 private theorem grow2 : CanGrow L2 L3 := by
   exact checkRegions_sound (V := v2) (W := v3) (A := b2) (B := b3) near2 mv2 ck2
@@ -1800,14 +1790,9 @@ set_option maxHeartbeats 6000000 in
 private theorem mv3 : m3.all (fun r => r.pairs.all (checkPair v3 v4 r)) = true := by
   decide +kernel
 
+
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck3_0 : checkShard m3 b3 b4 5 n3 0 x3_0 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck3 (o : ℕ) (ho : 16*o < b3.count) : checkShard m3 b3 b4 5 n3 o (parts3 o) = true := by
 
@@ -1817,7 +1802,7 @@ private theorem ck3 (o : ℕ) (ho : 16*o < b3.count) : checkShard m3 b3 b4 5 n3 
 
   interval_cases o
 
-  · exact ck3_0
+  · decide +kernel
 
 private theorem grow3 : CanGrow L3 L4 := by
   exact checkRegions_sound (V := v3) (W := v4) (A := b3) (B := b4) near3 mv3 ck3
@@ -1837,14 +1822,9 @@ set_option maxHeartbeats 6000000 in
 private theorem mv4 : m4.all (fun r => r.pairs.all (checkPair v4 v5 r)) = true := by
   decide +kernel
 
+
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck4_0 : checkShard m4 b4 b5 7 n4 0 x4_0 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck4 (o : ℕ) (ho : 16*o < b4.count) : checkShard m4 b4 b5 7 n4 o (parts4 o) = true := by
 
@@ -1854,7 +1834,7 @@ private theorem ck4 (o : ℕ) (ho : 16*o < b4.count) : checkShard m4 b4 b5 7 n4 
 
   interval_cases o
 
-  · exact ck4_0
+  · decide +kernel
 
 private theorem grow4 : CanGrow L4 L5 := by
   exact checkRegions_sound (V := v4) (W := v5) (A := b4) (B := b5) near4 mv4 ck4
@@ -1874,14 +1854,9 @@ set_option maxHeartbeats 6000000 in
 private theorem mv5 : m5.all (fun r => r.pairs.all (checkPair v5 v6 r)) = true := by
   decide +kernel
 
+
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck5_0 : checkShard m5 b5 b6 10 n5 0 x5_0 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck5 (o : ℕ) (ho : 16*o < b5.count) : checkShard m5 b5 b6 10 n5 o (parts5 o) = true := by
 
@@ -1891,7 +1866,7 @@ private theorem ck5 (o : ℕ) (ho : 16*o < b5.count) : checkShard m5 b5 b6 10 n5
 
   interval_cases o
 
-  · exact ck5_0
+  · decide +kernel
 
 private theorem grow5 : CanGrow L5 L6 := by
   exact checkRegions_sound (V := v5) (W := v6) (A := b5) (B := b6) near5 mv5 ck5
@@ -1911,14 +1886,9 @@ set_option maxHeartbeats 6000000 in
 private theorem mv6 : m6.all (fun r => r.pairs.all (checkPair v6 v7 r)) = true := by
   decide +kernel
 
+
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck6_0 : checkShard m6 b6 b7 13 n6 0 x6_0 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck6 (o : ℕ) (ho : 16*o < b6.count) : checkShard m6 b6 b7 13 n6 o (parts6 o) = true := by
 
@@ -1928,7 +1898,7 @@ private theorem ck6 (o : ℕ) (ho : 16*o < b6.count) : checkShard m6 b6 b7 13 n6
 
   interval_cases o
 
-  · exact ck6_0
+  · decide +kernel
 
 private theorem grow6 : CanGrow L6 L7 := by
   exact checkRegions_sound (V := v6) (W := v7) (A := b6) (B := b7) near6 mv6 ck6
@@ -1948,28 +1918,11 @@ set_option maxHeartbeats 6000000 in
 private theorem mv7 : m7.all (fun r => r.pairs.all (checkPair v7 v8 r)) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 
-private theorem ck7_0 : checkShard m7 b7 b8 16 n7 0 x7_0 = true := by
-  decide +kernel
 
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck7_1 : checkShard m7 b7 b8 16 n7 1 x7_1 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck7_2 : checkShard m7 b7 b8 16 n7 2 x7_2 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck7 (o : ℕ) (ho : 16*o < b7.count) : checkShard m7 b7 b8 16 n7 o (parts7 o) = true := by
 
@@ -1979,11 +1932,9 @@ private theorem ck7 (o : ℕ) (ho : 16*o < b7.count) : checkShard m7 b7 b8 16 n7
 
   interval_cases o
 
-  · exact ck7_0
+  all_goals decide +kernel
 
-  · exact ck7_1
 
-  · exact ck7_2
 
 private theorem grow7 : CanGrow L7 L8 := by
   exact checkRegions_sound (V := v7) (W := v8) (A := b7) (B := b8) near7 mv7 ck7
@@ -2003,56 +1954,15 @@ set_option maxHeartbeats 6000000 in
 private theorem mv8 : m8.all (fun r => r.pairs.all (checkPair v8 v9 r)) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck8_0 : checkShard m8 b8 b9 20 n8 0 x8_0 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 
-private theorem ck8_1 : checkShard m8 b8 b9 20 n8 1 x8_1 = true := by
-  decide +kernel
+
+
 
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck8_2 : checkShard m8 b8 b9 20 n8 2 x8_2 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck8_3 : checkShard m8 b8 b9 20 n8 3 x8_3 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck8_4 : checkShard m8 b8 b9 20 n8 4 x8_4 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck8_5 : checkShard m8 b8 b9 20 n8 5 x8_5 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck8_6 : checkShard m8 b8 b9 20 n8 6 x8_6 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck8 (o : ℕ) (ho : 16*o < b8.count) : checkShard m8 b8 b9 20 n8 o (parts8 o) = true := by
 
@@ -2062,19 +1972,13 @@ private theorem ck8 (o : ℕ) (ho : 16*o < b8.count) : checkShard m8 b8 b9 20 n8
 
   interval_cases o
 
-  · exact ck8_0
+  all_goals decide +kernel
 
-  · exact ck8_1
 
-  · exact ck8_2
 
-  · exact ck8_3
 
-  · exact ck8_4
 
-  · exact ck8_5
 
-  · exact ck8_6
 
 private theorem grow8 : CanGrow L8 L9 := by
   exact checkRegions_sound (V := v8) (W := v9) (A := b8) (B := b9) near8 mv8 ck8
@@ -2094,140 +1998,27 @@ set_option maxHeartbeats 6000000 in
 private theorem mv9 : m9.all (fun r => r.pairs.all (checkPair v9 v10 r)) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_0 : checkShard m9 b9 b10 24 n9 0 x9_0 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_1 : checkShard m9 b9 b10 24 n9 1 x9_1 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 
-private theorem ck9_2 : checkShard m9 b9 b10 24 n9 2 x9_2 = true := by
-  decide +kernel
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_3 : checkShard m9 b9 b10 24 n9 3 x9_3 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_4 : checkShard m9 b9 b10 24 n9 4 x9_4 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_5 : checkShard m9 b9 b10 24 n9 5 x9_5 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_6 : checkShard m9 b9 b10 24 n9 6 x9_6 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_7 : checkShard m9 b9 b10 24 n9 7 x9_7 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_8 : checkShard m9 b9 b10 24 n9 8 x9_8 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_9 : checkShard m9 b9 b10 24 n9 9 x9_9 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_10 : checkShard m9 b9 b10 24 n9 10 x9_10 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_11 : checkShard m9 b9 b10 24 n9 11 x9_11 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_12 : checkShard m9 b9 b10 24 n9 12 x9_12 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_13 : checkShard m9 b9 b10 24 n9 13 x9_13 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_14 : checkShard m9 b9 b10 24 n9 14 x9_14 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_15 : checkShard m9 b9 b10 24 n9 15 x9_15 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_16 : checkShard m9 b9 b10 24 n9 16 x9_16 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_17 : checkShard m9 b9 b10 24 n9 17 x9_17 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck9_18 : checkShard m9 b9 b10 24 n9 18 x9_18 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck9 (o : ℕ) (ho : 16*o < b9.count) : checkShard m9 b9 b10 24 n9 o (parts9 o) = true := by
 
@@ -2237,43 +2028,25 @@ private theorem ck9 (o : ℕ) (ho : 16*o < b9.count) : checkShard m9 b9 b10 24 n
 
   interval_cases o
 
-  · exact ck9_0
+  all_goals decide +kernel
 
-  · exact ck9_1
 
-  · exact ck9_2
 
-  · exact ck9_3
 
-  · exact ck9_4
 
-  · exact ck9_5
 
-  · exact ck9_6
 
-  · exact ck9_7
 
-  · exact ck9_8
 
-  · exact ck9_9
 
-  · exact ck9_10
 
-  · exact ck9_11
 
-  · exact ck9_12
 
-  · exact ck9_13
 
-  · exact ck9_14
 
-  · exact ck9_15
 
-  · exact ck9_16
 
-  · exact ck9_17
 
-  · exact ck9_18
 
 private theorem grow9 : CanGrow L9 L10 := by
   exact checkRegions_sound (V := v9) (W := v10) (A := b9) (B := b10) near9 mv9 ck9
@@ -2293,252 +2066,43 @@ set_option maxHeartbeats 6000000 in
 private theorem mv10 : m10.all (fun r => r.pairs.all (checkPair v10 v11 r)) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_0 : checkShard m10 b10 b11 29 n10 0 x10_0 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_1 : checkShard m10 b10 b11 29 n10 1 x10_1 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_2 : checkShard m10 b10 b11 29 n10 2 x10_2 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_3 : checkShard m10 b10 b11 29 n10 3 x10_3 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_4 : checkShard m10 b10 b11 29 n10 4 x10_4 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 
-private theorem ck10_5 : checkShard m10 b10 b11 29 n10 5 x10_5 = true := by
-  decide +kernel
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_6 : checkShard m10 b10 b11 29 n10 6 x10_6 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_7 : checkShard m10 b10 b11 29 n10 7 x10_7 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_8 : checkShard m10 b10 b11 29 n10 8 x10_8 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_9 : checkShard m10 b10 b11 29 n10 9 x10_9 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_10 : checkShard m10 b10 b11 29 n10 10 x10_10 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_11 : checkShard m10 b10 b11 29 n10 11 x10_11 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_12 : checkShard m10 b10 b11 29 n10 12 x10_12 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_13 : checkShard m10 b10 b11 29 n10 13 x10_13 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_14 : checkShard m10 b10 b11 29 n10 14 x10_14 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_15 : checkShard m10 b10 b11 29 n10 15 x10_15 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_16 : checkShard m10 b10 b11 29 n10 16 x10_16 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_17 : checkShard m10 b10 b11 29 n10 17 x10_17 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_18 : checkShard m10 b10 b11 29 n10 18 x10_18 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_19 : checkShard m10 b10 b11 29 n10 19 x10_19 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_20 : checkShard m10 b10 b11 29 n10 20 x10_20 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_21 : checkShard m10 b10 b11 29 n10 21 x10_21 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_22 : checkShard m10 b10 b11 29 n10 22 x10_22 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_23 : checkShard m10 b10 b11 29 n10 23 x10_23 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_24 : checkShard m10 b10 b11 29 n10 24 x10_24 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_25 : checkShard m10 b10 b11 29 n10 25 x10_25 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_26 : checkShard m10 b10 b11 29 n10 26 x10_26 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_27 : checkShard m10 b10 b11 29 n10 27 x10_27 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_28 : checkShard m10 b10 b11 29 n10 28 x10_28 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_29 : checkShard m10 b10 b11 29 n10 29 x10_29 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_30 : checkShard m10 b10 b11 29 n10 30 x10_30 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_31 : checkShard m10 b10 b11 29 n10 31 x10_31 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_32 : checkShard m10 b10 b11 29 n10 32 x10_32 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_33 : checkShard m10 b10 b11 29 n10 33 x10_33 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck10_34 : checkShard m10 b10 b11 29 n10 34 x10_34 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck10 (o : ℕ) (ho : 16*o < b10.count) : checkShard m10 b10 b11 29 n10 o (parts10 o) = true := by
 
@@ -2548,75 +2112,41 @@ private theorem ck10 (o : ℕ) (ho : 16*o < b10.count) : checkShard m10 b10 b11 
 
   interval_cases o
 
-  · exact ck10_0
+  all_goals decide +kernel
 
-  · exact ck10_1
 
-  · exact ck10_2
 
-  · exact ck10_3
 
-  · exact ck10_4
 
-  · exact ck10_5
 
-  · exact ck10_6
 
-  · exact ck10_7
 
-  · exact ck10_8
 
-  · exact ck10_9
 
-  · exact ck10_10
 
-  · exact ck10_11
 
-  · exact ck10_12
 
-  · exact ck10_13
 
-  · exact ck10_14
 
-  · exact ck10_15
 
-  · exact ck10_16
 
-  · exact ck10_17
 
-  · exact ck10_18
 
-  · exact ck10_19
 
-  · exact ck10_20
 
-  · exact ck10_21
 
-  · exact ck10_22
 
-  · exact ck10_23
 
-  · exact ck10_24
 
-  · exact ck10_25
 
-  · exact ck10_26
 
-  · exact ck10_27
 
-  · exact ck10_28
 
-  · exact ck10_29
 
-  · exact ck10_30
 
-  · exact ck10_31
 
-  · exact ck10_32
 
-  · exact ck10_33
 
-  · exact ck10_34
 
 private theorem grow10 : CanGrow L10 L11 := by
   exact checkRegions_sound (V := v10) (W := v11) (A := b10) (B := b11) near10 mv10 ck10
@@ -2636,434 +2166,69 @@ set_option maxHeartbeats 6000000 in
 private theorem mv11 : m11.all (fun r => r.pairs.all (checkPair v11 v12 r)) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_0 : checkShard m11 b11 b12 34 n11 0 x11_0 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_1 : checkShard m11 b11 b12 34 n11 1 x11_1 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_2 : checkShard m11 b11 b12 34 n11 2 x11_2 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_3 : checkShard m11 b11 b12 34 n11 3 x11_3 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_4 : checkShard m11 b11 b12 34 n11 4 x11_4 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_5 : checkShard m11 b11 b12 34 n11 5 x11_5 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_6 : checkShard m11 b11 b12 34 n11 6 x11_6 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_7 : checkShard m11 b11 b12 34 n11 7 x11_7 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 
-private theorem ck11_8 : checkShard m11 b11 b12 34 n11 8 x11_8 = true := by
-  decide +kernel
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_9 : checkShard m11 b11 b12 34 n11 9 x11_9 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_10 : checkShard m11 b11 b12 34 n11 10 x11_10 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_11 : checkShard m11 b11 b12 34 n11 11 x11_11 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_12 : checkShard m11 b11 b12 34 n11 12 x11_12 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_13 : checkShard m11 b11 b12 34 n11 13 x11_13 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_14 : checkShard m11 b11 b12 34 n11 14 x11_14 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_15 : checkShard m11 b11 b12 34 n11 15 x11_15 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_16 : checkShard m11 b11 b12 34 n11 16 x11_16 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_17 : checkShard m11 b11 b12 34 n11 17 x11_17 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_18 : checkShard m11 b11 b12 34 n11 18 x11_18 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_19 : checkShard m11 b11 b12 34 n11 19 x11_19 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_20 : checkShard m11 b11 b12 34 n11 20 x11_20 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_21 : checkShard m11 b11 b12 34 n11 21 x11_21 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_22 : checkShard m11 b11 b12 34 n11 22 x11_22 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_23 : checkShard m11 b11 b12 34 n11 23 x11_23 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_24 : checkShard m11 b11 b12 34 n11 24 x11_24 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_25 : checkShard m11 b11 b12 34 n11 25 x11_25 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_26 : checkShard m11 b11 b12 34 n11 26 x11_26 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_27 : checkShard m11 b11 b12 34 n11 27 x11_27 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_28 : checkShard m11 b11 b12 34 n11 28 x11_28 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_29 : checkShard m11 b11 b12 34 n11 29 x11_29 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_30 : checkShard m11 b11 b12 34 n11 30 x11_30 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_31 : checkShard m11 b11 b12 34 n11 31 x11_31 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_32 : checkShard m11 b11 b12 34 n11 32 x11_32 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_33 : checkShard m11 b11 b12 34 n11 33 x11_33 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_34 : checkShard m11 b11 b12 34 n11 34 x11_34 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_35 : checkShard m11 b11 b12 34 n11 35 x11_35 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_36 : checkShard m11 b11 b12 34 n11 36 x11_36 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_37 : checkShard m11 b11 b12 34 n11 37 x11_37 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_38 : checkShard m11 b11 b12 34 n11 38 x11_38 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_39 : checkShard m11 b11 b12 34 n11 39 x11_39 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_40 : checkShard m11 b11 b12 34 n11 40 x11_40 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_41 : checkShard m11 b11 b12 34 n11 41 x11_41 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_42 : checkShard m11 b11 b12 34 n11 42 x11_42 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_43 : checkShard m11 b11 b12 34 n11 43 x11_43 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_44 : checkShard m11 b11 b12 34 n11 44 x11_44 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_45 : checkShard m11 b11 b12 34 n11 45 x11_45 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_46 : checkShard m11 b11 b12 34 n11 46 x11_46 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_47 : checkShard m11 b11 b12 34 n11 47 x11_47 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_48 : checkShard m11 b11 b12 34 n11 48 x11_48 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_49 : checkShard m11 b11 b12 34 n11 49 x11_49 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_50 : checkShard m11 b11 b12 34 n11 50 x11_50 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_51 : checkShard m11 b11 b12 34 n11 51 x11_51 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_52 : checkShard m11 b11 b12 34 n11 52 x11_52 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_53 : checkShard m11 b11 b12 34 n11 53 x11_53 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_54 : checkShard m11 b11 b12 34 n11 54 x11_54 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_55 : checkShard m11 b11 b12 34 n11 55 x11_55 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_56 : checkShard m11 b11 b12 34 n11 56 x11_56 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_57 : checkShard m11 b11 b12 34 n11 57 x11_57 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_58 : checkShard m11 b11 b12 34 n11 58 x11_58 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_59 : checkShard m11 b11 b12 34 n11 59 x11_59 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck11_60 : checkShard m11 b11 b12 34 n11 60 x11_60 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck11 (o : ℕ) (ho : 16*o < b11.count) : checkShard m11 b11 b12 34 n11 o (parts11 o) = true := by
 
@@ -3073,127 +2238,67 @@ private theorem ck11 (o : ℕ) (ho : 16*o < b11.count) : checkShard m11 b11 b12 
 
   interval_cases o
 
-  · exact ck11_0
+  all_goals decide +kernel
 
-  · exact ck11_1
 
-  · exact ck11_2
 
-  · exact ck11_3
 
-  · exact ck11_4
 
-  · exact ck11_5
 
-  · exact ck11_6
 
-  · exact ck11_7
 
-  · exact ck11_8
 
-  · exact ck11_9
 
-  · exact ck11_10
 
-  · exact ck11_11
 
-  · exact ck11_12
 
-  · exact ck11_13
 
-  · exact ck11_14
 
-  · exact ck11_15
 
-  · exact ck11_16
 
-  · exact ck11_17
 
-  · exact ck11_18
 
-  · exact ck11_19
 
-  · exact ck11_20
 
-  · exact ck11_21
 
-  · exact ck11_22
 
-  · exact ck11_23
 
-  · exact ck11_24
 
-  · exact ck11_25
 
-  · exact ck11_26
 
-  · exact ck11_27
 
-  · exact ck11_28
 
-  · exact ck11_29
 
-  · exact ck11_30
 
-  · exact ck11_31
 
-  · exact ck11_32
 
-  · exact ck11_33
 
-  · exact ck11_34
 
-  · exact ck11_35
 
-  · exact ck11_36
 
-  · exact ck11_37
 
-  · exact ck11_38
 
-  · exact ck11_39
 
-  · exact ck11_40
 
-  · exact ck11_41
 
-  · exact ck11_42
 
-  · exact ck11_43
 
-  · exact ck11_44
 
-  · exact ck11_45
 
-  · exact ck11_46
 
-  · exact ck11_47
 
-  · exact ck11_48
 
-  · exact ck11_49
 
-  · exact ck11_50
 
-  · exact ck11_51
 
-  · exact ck11_52
 
-  · exact ck11_53
 
-  · exact ck11_54
 
-  · exact ck11_55
 
-  · exact ck11_56
 
-  · exact ck11_57
 
-  · exact ck11_58
 
-  · exact ck11_59
 
-  · exact ck11_60
 
 private theorem grow11 : CanGrow L11 L12 := by
   exact checkRegions_sound (V := v11) (W := v12) (A := b11) (B := b12) near11 mv11 ck11
@@ -3213,252 +2318,43 @@ set_option maxHeartbeats 6000000 in
 private theorem mv12 : m12.all (fun r => r.pairs.all (checkPair v12 v13 r)) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_0 : checkShard m12 b12 b13 39 n12 0 x12_0 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_1 : checkShard m12 b12 b13 39 n12 1 x12_1 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_2 : checkShard m12 b12 b13 39 n12 2 x12_2 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_3 : checkShard m12 b12 b13 39 n12 3 x12_3 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_4 : checkShard m12 b12 b13 39 n12 4 x12_4 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 
-private theorem ck12_5 : checkShard m12 b12 b13 39 n12 5 x12_5 = true := by
-  decide +kernel
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_6 : checkShard m12 b12 b13 39 n12 6 x12_6 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_7 : checkShard m12 b12 b13 39 n12 7 x12_7 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_8 : checkShard m12 b12 b13 39 n12 8 x12_8 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_9 : checkShard m12 b12 b13 39 n12 9 x12_9 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_10 : checkShard m12 b12 b13 39 n12 10 x12_10 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_11 : checkShard m12 b12 b13 39 n12 11 x12_11 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_12 : checkShard m12 b12 b13 39 n12 12 x12_12 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_13 : checkShard m12 b12 b13 39 n12 13 x12_13 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_14 : checkShard m12 b12 b13 39 n12 14 x12_14 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_15 : checkShard m12 b12 b13 39 n12 15 x12_15 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_16 : checkShard m12 b12 b13 39 n12 16 x12_16 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_17 : checkShard m12 b12 b13 39 n12 17 x12_17 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_18 : checkShard m12 b12 b13 39 n12 18 x12_18 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_19 : checkShard m12 b12 b13 39 n12 19 x12_19 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_20 : checkShard m12 b12 b13 39 n12 20 x12_20 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_21 : checkShard m12 b12 b13 39 n12 21 x12_21 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_22 : checkShard m12 b12 b13 39 n12 22 x12_22 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_23 : checkShard m12 b12 b13 39 n12 23 x12_23 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_24 : checkShard m12 b12 b13 39 n12 24 x12_24 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_25 : checkShard m12 b12 b13 39 n12 25 x12_25 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_26 : checkShard m12 b12 b13 39 n12 26 x12_26 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_27 : checkShard m12 b12 b13 39 n12 27 x12_27 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_28 : checkShard m12 b12 b13 39 n12 28 x12_28 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_29 : checkShard m12 b12 b13 39 n12 29 x12_29 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_30 : checkShard m12 b12 b13 39 n12 30 x12_30 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_31 : checkShard m12 b12 b13 39 n12 31 x12_31 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_32 : checkShard m12 b12 b13 39 n12 32 x12_32 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_33 : checkShard m12 b12 b13 39 n12 33 x12_33 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck12_34 : checkShard m12 b12 b13 39 n12 34 x12_34 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck12 (o : ℕ) (ho : 16*o < b12.count) : checkShard m12 b12 b13 39 n12 o (parts12 o) = true := by
 
@@ -3468,75 +2364,41 @@ private theorem ck12 (o : ℕ) (ho : 16*o < b12.count) : checkShard m12 b12 b13 
 
   interval_cases o
 
-  · exact ck12_0
+  all_goals decide +kernel
 
-  · exact ck12_1
 
-  · exact ck12_2
 
-  · exact ck12_3
 
-  · exact ck12_4
 
-  · exact ck12_5
 
-  · exact ck12_6
 
-  · exact ck12_7
 
-  · exact ck12_8
 
-  · exact ck12_9
 
-  · exact ck12_10
 
-  · exact ck12_11
 
-  · exact ck12_12
 
-  · exact ck12_13
 
-  · exact ck12_14
 
-  · exact ck12_15
 
-  · exact ck12_16
 
-  · exact ck12_17
 
-  · exact ck12_18
 
-  · exact ck12_19
 
-  · exact ck12_20
 
-  · exact ck12_21
 
-  · exact ck12_22
 
-  · exact ck12_23
 
-  · exact ck12_24
 
-  · exact ck12_25
 
-  · exact ck12_26
 
-  · exact ck12_27
 
-  · exact ck12_28
 
-  · exact ck12_29
 
-  · exact ck12_30
 
-  · exact ck12_31
 
-  · exact ck12_32
 
-  · exact ck12_33
 
-  · exact ck12_34
 
 private theorem grow12 : CanGrow L12 L13 := by
   exact checkRegions_sound (V := v12) (W := v13) (A := b12) (B := b13) near12 mv12 ck12
@@ -3556,56 +2418,15 @@ set_option maxHeartbeats 6000000 in
 private theorem mv13 : m13.all (fun r => r.pairs.all (checkPair v13 v14 r)) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck13_0 : checkShard m13 b13 b14 45 n13 0 x13_0 = true := by
-  decide +kernel
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 
-private theorem ck13_1 : checkShard m13 b13 b14 45 n13 1 x13_1 = true := by
-  decide +kernel
+
+
 
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck13_2 : checkShard m13 b13 b14 45 n13 2 x13_2 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck13_3 : checkShard m13 b13 b14 45 n13 3 x13_3 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck13_4 : checkShard m13 b13 b14 45 n13 4 x13_4 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck13_5 : checkShard m13 b13 b14 45 n13 5 x13_5 = true := by
-  decide +kernel
-
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-
-private theorem ck13_6 : checkShard m13 b13 b14 45 n13 6 x13_6 = true := by
-  decide +kernel
-
-
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 0 in
 
 private theorem ck13 (o : ℕ) (ho : 16*o < b13.count) : checkShard m13 b13 b14 45 n13 o (parts13 o) = true := by
 
@@ -3615,19 +2436,13 @@ private theorem ck13 (o : ℕ) (ho : 16*o < b13.count) : checkShard m13 b13 b14 
 
   interval_cases o
 
-  · exact ck13_0
+  all_goals decide +kernel
 
-  · exact ck13_1
 
-  · exact ck13_2
 
-  · exact ck13_3
 
-  · exact ck13_4
 
-  · exact ck13_5
 
-  · exact ck13_6
 
 private theorem grow13 : CanGrow L13 L14 := by
   exact checkRegions_sound (V := v13) (W := v14) (A := b13) (B := b14) near13 mv13 ck13

@@ -1,13 +1,13 @@
 import OMAStatements.S_mo_440511
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_440511.main := by
   intro K f
+  rw [lipschitzWith_iff_dist_le_mul]
   constructor
-  · intro hf x h
-    have := hf.dist_le_mul (x + h) x
+  · intro h x t
+    have := h (x+t) x
     simpa [Real.dist_eq] using this
-  · intro H
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    have := H y (x - y)
-    simpa [Real.dist_eq] using this
+  · intro h x y
+    have := h y (x - y)
+    simp only [Real.dist_eq]
+    simpa using this

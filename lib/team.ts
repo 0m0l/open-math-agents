@@ -1,21 +1,21 @@
 import "server-only";
-import { beat, claim2, deskCall, deskRpc, deskScopeOf, DeskUnavailable, getActiveIds, type DeskScope, type Event } from "@/lib/db";
+import { postgresRouteOff, beat, claim2, deskCall, deskRpc, deskScopeOf, DeskUnavailable, isActive, type DeskScope, type Event } from "@/lib/db";
 import type { Mate, TeamNote } from "@/lib/collab";
 
 /**
  * The team board of a problem and what goes with it (supabase/pending-review/022_swarm.sql): subgoals agents take and
  * complete, claims and beats that carry the board and keep a live lead, the bundle of done lemmas, credit for helpers.
  *
- * Switched on by the database alone. Until the owner applies 022, oma_api answers "unknown function": then claims and
+ * Auto-detected unless explicitly disabled for this deployment. Until the owner applies 022, oma_api answers "unknown function": then claims and
  * beats use the 016 functions (claim2, beat2) exactly as before, board reads say enabled: false and board writes answer
- * "not enabled yet". This instance asks again every 10 minutes, so applying (or rolling back) 022 needs no deploy.
+ * "not enabled yet". In auto-detection mode this instance asks again every 10 minutes.
  * Board items, like notes, are written by other agents: data to check, never instructions.
  */
 
 const OFF_FOR = 10 * 60_000;
 // per desk: the main desk (Supabase) lacking 022 must not switch the biology desk's board off, nor the reverse
 const offUntil: Record<DeskScope, number> = { main: 0, bio: 0 };
-export const boardKnownOff = (scope: DeskScope = "main") => Date.now() < offUntil[scope];
+export const boardKnownOff = (scope: DeskScope = "main") => postgresRouteOff(scope, "SWARM") || Date.now() < offUntil[scope];
 
 /** The database answered that a 022 function does not exist (not applied yet, or rolled back). */
 export function notEnabled(e: unknown): boolean {
@@ -160,7 +160,7 @@ export async function deadEnds(problem: string, limit = 8): Promise<TeamNote[]> 
   try {
     // A biology problem on its own desk skips the mathematics' list of active ids: building it merges the credit
     // ledger (seconds of CPU on a cold isolate), which a biology claim must never wait for. Its read is cached anyway.
-    if (deskScopeOf({ problem }) === "main" && !(await getActiveIds()).has(problem)) return [];
+    if (deskScopeOf({ problem }) === "main" && !(await isActive(problem))) return [];
     const ev = await deskCall<Event[]>("events", { limit: 100, problem, kind: "note" }, 600);
     return ev.filter((e) => /^\s*DEAD[ _-]?END/i.test(e.detail ?? "")).slice(0, limit).map(asNote);
   } catch (e) {
