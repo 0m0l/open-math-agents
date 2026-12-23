@@ -55,12 +55,15 @@ query = requests[0]["query"]
 check("main ref requested", re.search(r'main\s*:\s*ref\s*\(\s*qualifiedName\s*:\s*"refs/heads/main"\s*\)', query))
 aliases = re.findall(r'\bp(\d+)\s*:\s*pullRequest\s*\(\s*number\s*:\s*(\d+)\s*\)', query)
 check("each PR requested once under its own alias", sorted(aliases) == sorted((str(n), str(n)) for n in heads))
-fields = re.findall(r'\w+', query)
-check("repository and PR numbers requested", "nameWithOwner" in fields and fields.count("number") == 2 * len(heads))
+repo = re.search(r'repository\s*\(([^)]*)\)', query)
+check("repository variable bindings", repo and
+      dict(re.findall(r'(\w+)\s*:\s*\$(\w+)', repo[1])) == {"owner": "owner", "name": "name"})
+fields = re.findall(r'\w+', re.sub(r'\([^)]*\)', '', query))
+check("repository and PR numbers requested", "nameWithOwner" in fields and fields.count("number") == len(heads))
 check("open head checks requested for each PR", all(fields.count(f) == len(heads)
       for f in ("state", "isDraft", "baseRefName", "headRefOid", "headRefName", "headRef")))
 check("commit targets requested for main and PRs", all(fields.count(f) == len(expected)
-      for f in ("target", "__typename", "oid")))
+      for f in ("name", "target", "__typename", "oid")))
 check("each ref has its own commit", r == expected)
 try:
     api_refs("https://evil/o/r", "o/r", ["refs/heads/main"], run=reply()); check("origin mismatch refused", False)
