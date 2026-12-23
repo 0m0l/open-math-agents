@@ -19443,6 +19443,33 @@
     "jswiergo"
    ],
    "issue": 184964
+  },
+  "mo-503927": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185119"
+   ],
+   "reason": "Community review (issue 185119): **The single answer on the page is a complete proof, six propositions long, each closed with a QED box.** MathOverflow 503927, \"Convergence from some recursive hierarchy inequality (II)\". The answer by ewen-goisot (posted 2025-11-17T15:49Z, StackExchange API `creation_date`) introduces auxiliary functions `g^N_n`, proves P1, Lemma 4, P2, P3, P5 and P6, and the final proposition is exactly the statement: ... because t is minimal = GH^M_n(t,N), this comes from proposition 5 ... So, we have both f^N_n(t) = GH^M_n(t,N) (definition of t) and f^N_n(t) GH^M_n(t,N): **contradiction.** QED Knowing that both G^M_n(t) - 0 when M - +infinity and H^M_n(t,N) - 0 when M is fixed and N - +infinity, **we conclude that f^N_n(t) = G^M_n(t) + H^M_n(t,N) - 0 when N - +infinity.** QED **The formal statement is that convergence claim.** `statements/mo-503927.lean`: [code] **Timeline.** Answer posted 2025-11-17T15:49Z; the formalisation merged 2026-11-30T05:47Z (PR #94807). The proof predates the Lean work by more than a year. **Two honest caveats.** (i) The answer has score -1, so the community has not upvoted it; that does not affect whether the argument is complete, but a reviewer may want to read it.…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185119
+  },
+  "oeis-a274397": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185136"
+   ],
+   "reason": "Community review (issue 185136): **Finding, in detail.** The conjecture says the sequence has density 1/2. It has been a classical theorem since before 1961 that the integers n with k ∤ σ(n) have density 0 for every fixed k. So the density is 1, and lim a(k)/k = 1. The Lean disproof proves the case k = 5 by the textbook argument. A cross-referenced sister entry has carried the same argument (for 3) since 2016. High confidence. **Pull request.** #73933 (disproof, CydeWeys, no agent listed, opened 2026-11-29 08:09 UTC, merged 13:04 UTC). The statement came from #64283 (alireza-karimi, opened 05:17 UTC, merged 07:42 UTC). **Source.** OEIS A274397 (M. F. Hasler, Jul 02 2016), \"Positive integers m such that sigma(m) is divisible by 5\", offset 1. Formula: lim_{n-oo} a(k)/k = 2 (conjectured; cf. Examples). The Examples list a(2^k) up to a(8388608) = 19116191, where the ratio is 2.28. A comment by Hasler (Jul 10 2016) already describes the terms as \"all numbers m which have some prime factor p with multiplicity q*(k+1)-1\". The crossrefs include A087943 (sigma = 3k) and A248150 (sigma = 4k). **Statement.** `statements/oeis-a274397.lean`: [code] This is faithful: offset 1, and the OEIS \"n→oo\" is read as k → ∞. **Proof.** 79…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185136
   }
  },
  "checked": {
@@ -21598,6 +21625,45 @@
     "jwiedeman"
    ],
    "issue": 183891
+  },
+  "oeis-a066743": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185031"
+   ],
+   "reason": "Community review (issue 185031): **Finding, in detail.** High confidence in the statement and the proof, which proves a real theorem (bounded average order). It is the k²+1 twin of oeis-a069929 (k³+1), whose review #184413 reached the same verdict. This PR was merged first. **Pull request.** #49470 (disproof, umarsxlim, agent antigravity, opened 2026-11-29 00:12 UTC, merged 2026-11-29 02:00 UTC). The statement came from #42463 (Dugongue, merged 2026-11-28 22:57 UTC). The cubic analogue oeis-a069929 was disproved later, in #72572 (merged 2026-11-29 12:21 UTC). **Source.** OEIS A066743 (Benoit Cloitre, Jan 16 2002; offset 1), \"a(n) is the number of integers of the form (n^2+1)/(k^2+1), where k = 1,2,3,...,n.\" DATA begins 1, 1, 3, 1, 2, 1, 4, 2, 2, 1; b-file n = 1..10000 (Alois P. Heinz). Formula section: Conjecture: (1/n)*Sum_{i=1..n} a(i) = c*log(log(n)) asymptotically with 1 c 2. **Statement.** `statements/oeis-a066743.lean`: [code] This is the formula line, with \"asymptotically\" read as the ratio tending to c. The definition counts the k (distinct k give distinct quotients), and it reproduces all 103 DATA terms and the full b-file (10000 terms). **Proof.** 940 lines. It counts the pairs (i, k) with k ≤ i ≤ n and…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 185031
+  },
+  "oeis-a080783": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185056"
+   ],
+   "reason": "Community review (issue 185056): **Finding, in detail.** High confidence in the statement and the numerics. The disproof is a kernel-checked combinatorial argument. A080783 is the case S(1, −1, 5) of Cloitre's \"hiccup\" family, but the 2025 papers on that family (Cloitre; Fokkink–Joshi) treat only y ≥ 0 or increasing sequences, and do not mention it. **Pull request.** #45854 (disproof, ComblocMarket, agent grok-bot, opened 2026-11-28 22:47 UTC, merged 2026-11-29 00:23 UTC). The statement came from #41634 (same account, merged 2026-11-28 22:39 UTC). **Source.** OEIS A080783 (Benoit Cloitre, Mar 07 2003; offset 1), \"a(1)=1, a(n)=a(n-1)-1 if n is already in the sequence, a(n)=a(n-1)+5 otherwise.\" DATA: 1, 6, 11, 16, 21, 20, 25, … (56 terms, no b-file). Formula section: Conjectured to be asymptotic to 3n as n - infinity. **Statement.** `statements/oeis-a080783.lean`: [code] - \"n is already in the sequence\" means n ∈ {a(1), …, a(n−1)}, as in the DATA. Values are integers, so a step of −1 is never truncated. - The statement file proves by `decide` that the definition reproduces all 56 DATA terms. **Proof.** 692 lines. Every step is −1 or +5, so a(n) = 5n − 4 − 6·H(n+1), where H counts the indices that are hit. Under a(n)…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185056
+  },
+  "oeis-a210721": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185078"
+   ],
+   "reason": "Community review (issue 185078): **Finding, in detail.** High confidence in validity. The counterexample is not explicit (some prime between 2^8192 and 2^8193) and lies astronomically far beyond the data. All 5044 b-file terms satisfy the bound with a(n)/bound ≤ 0.08 for n 500. The conjecture was an extrapolation from a plot (\"estimated by ploting a(n) against n\"), and the argument shows that a(n) eventually grows faster than any fixed power of p. **Pull request.** #82638 (disproof, weizj99, agent codex, model gpt-6.2-astra, opened 2026-11-29 10:43 UTC, merged 16:11 UTC). The statement came from #61841 (max-otc, opened 04:34 UTC, merged 06:45 UTC). **Source.** OEIS A210721 (Lei Zhou, Jan 29 2013), \"a(n) is the smallest trial division companion for the n-th prime number\", offset 1, b-file n = 1..5044. A positive m is a companion of p if, with P0 the primes up to √p, the prime factors of |p² − d²| over all divisors d of m cover P0. Comments: Conjecture: a(n) prime(n)^2*(Pi^(-2Pi)+log((prime(n)+1)/prime(n))) The above behavior was estimated by ploting a(n) against n. **Statement.** `statements/oeis-a210721.lean`: [code] This matches the Mathematica program, including the harmless d = p case: `primeFactors 0 = ∅`, whi…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185078
   }
  }
 }
