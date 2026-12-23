@@ -34,7 +34,8 @@ chmod +x "$fixture/bin/git"
 git init -q --bare -b main "$fixture/origin.git"
 git init -q -b main "$fixture/seed"
 mkdir -p "$fixture/seed/tools" "$fixture/seed/.github" "$fixture/seed/proofs"
-cp "$here/tools/merger_spacing.sh" "$fixture/seed/tools/"
+# The live-ref helper rejects a file origin, exercising the real Git fallback.
+cp "$here/tools/merger_spacing.sh" "$here/tools/verify_writer_head.py" "$fixture/seed/tools/"
 printf '180\n' > "$fixture/seed/.github/merger-push-gap"
 echo base > "$fixture/seed/proofs/base.lean"
 git -C "$fixture/seed" add -A && git -C "$fixture/seed" commit -qm base
@@ -107,7 +108,7 @@ rc=$(run 1 "")
 [[ -e $fixture/work_1/intake-head.flag ]] || fail "missing pull ref not flagged for today's path"
 ! git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean 2>/dev/null || fail "merged without a confirmed head"
 
-# 2c. The leader confirmed the head live, then GitHub refused the push (429): a deferral or a failure about the push,
+# 2c. The leader confirmed the head live, then GitHub refused the push (429): the push is deferred,
 # not about the head. The record stays usable (no flag): only a head the leader could not confirm is flagged.
 # (the push is asked again three times first: without the pauses here)
 touch "$fixture/push429"
@@ -116,13 +117,14 @@ rc=$(MERGER_THROTTLE_PAUSE=0 run 1 "$head")
 rm -f "$fixture/push429"
 grep -q "ls-remote --refs origin refs/heads/main refs/pull/11/head" "$fixture/transport" || fail "429 case: the leader did not confirm the head"
 ! git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean 2>/dev/null || fail "429 case: merged"
-[[ $rc != 0 ]] || fail "429 case: exit 0"
+[[ $rc == 3 ]] || fail "429 case: expected deferral (3), got $rc"
 [[ ! -e $fixture/work_1/intake-head.flag ]] || fail "429 after a confirmed head was flagged (exit $rc)"
 echo "case 2c: exit $rc" >&2
 
 # 2d. Writer blocked (writer-block-main): deferred before any head read, for a reason that is not the head: no flag.
 rc=$(OMA_TEST_BLOCK=1 run 1 "$head")
 [[ $rc == 3 ]] || fail "blocked writer: exit $rc"
+[[ ! -s $fixture/transport ]] || fail "blocked writer used Git transport: $(cat "$fixture/transport")"
 [[ ! -e $fixture/work_1/intake-head.flag ]] || fail "a deferral for a blocked writer was flagged"
 
 # 3. Without the paced writer: today's head check by the review.
