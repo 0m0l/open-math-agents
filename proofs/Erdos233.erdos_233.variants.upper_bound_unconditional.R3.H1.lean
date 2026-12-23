@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos233_erdos_233_variants_upper_bound_unconditional_R3
+
+theorem OMA.solution : OMA.R_Erdos233_erdos_233_variants_upper_bound_unconditional_R3.H1 :=
+  OMA.R_Erdos233_erdos_233_variants_upper_bound_unconditional_R3.short_gaps

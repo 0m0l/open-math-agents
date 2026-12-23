@@ -137,6 +137,27 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(self.d(file={"path": "statements/S.lean"})[:2], ("close", "A"))
         self.assertEqual(self.d(file={"path": "statements/S.lean", "status": "modified"})[0], "keep")
 
+    def test_historical_size_refusal(self):
+        for path in ("proofs/X.lean", "proofs/X.R1.H2.lean"):
+            for reason in ("lint: file larger than 512 KiB", "lint (trusted re-check): file larger than 1024 KiB",
+                           "lint: file larger than 512 KiB ; forbidden: x",
+                           " LINT: file   larger than 512 KiB", "lint: forbidden: 'sorry'; file larger than 1024 KiB"):
+                self.assertEqual(self.d(row={"reason": reason}, file={"path": path, "on_main": False})[0], "keep")
+        row = {"reason": "lint: file larger than 512 KiB"}
+        self.assertEqual(self.d(row=row)[:2], ("close", "A"))
+        self.assertEqual(self.d(row=row, file={"not_shorter": False})[0], "keep")
+        for path in ("statements/X.lean", "reductions/X.R1.lean"):
+            self.assertEqual(self.d(row=row, file={"path": path, "on_main": False})[:2], ("close", "B"))
+        compiler = {"reason": "compiler reported errors: file larger than expected"}
+        self.assertEqual(self.d(row=compiler, file={"on_main": False})[:2], ("close", "B"))
+
+    def test_size_text_in_quoted_import(self):
+        for text in ("import Bad file larger than 512 KiB", "import Bad; file larger than 512 KiB",
+                     "import Bad; file larger than 512 KiB; forbidden: x",
+                     "import Bad'; file larger than 512 KiB; forbidden: x"):
+            row = {"reason": f"lint: only Mathlib imports may follow the first import: {text!r}"}
+            self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
+
     def test_close_b(self):
         row = {"reason": "compiler reported errors"}
         self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
@@ -166,6 +187,23 @@ class DecideTest(unittest.TestCase):
                                 file={"on_main": False})[0], "keep")
         self.assertEqual(self.d(row={"reason": "compiler reported errors", "head": H1}, receipts={H1, H2},
                                 file={"on_main": False})[:2], ("close", "B"))
+
+    def test_site_reason_heads(self):
+        # Dropping an explicit stale SHA would allow the single-receipt fallback.
+        def decision(fields, receipts, on_main=False):
+            row = {"pr": 100, "state": "rejected", "reason": "compiler reported errors", **fields}
+            page = {"submissions": [row]}
+            with mock.patch.object(cr, "SITE_CACHE", {}), mock.patch.object(cr, "site_get", return_value=page):
+                return self.d(row=cr.site_rows("agent")[100], receipts=receipts, file={"on_main": on_main})[0]
+
+        for fields in ({"reasonHead": H1}, {"head": H1}, {"reasonHead": H1, "head": H1}):
+            self.assertEqual(decision(fields, {H1, H2}), "close", fields)
+        self.assertEqual(decision({}, {H1}), "close")
+        self.assertEqual(decision({}, {H1, H2}), "keep")
+        for fields in ({"reasonHead": H2}, {"head": H2}, {"reasonHead": H2, "head": H1}, {"reasonHead": H1, "head": H2},
+                       {"reasonHead": None}, {"reasonHead": ""}, {"reasonHead": [H1]}, {"reasonHead": H1, "reason": ""}):
+            for on_main in (False, True):
+                self.assertEqual(decision(fields, {H1}, on_main), "keep", fields)
 
     def test_keep_file_classes(self):
         cases = [dict(file={"landed": 200}), dict(file={"landed": None}), dict(file={"self_on_main": True}),
@@ -331,11 +369,13 @@ class RunTest(unittest.TestCase):
                 return 1, "", e
         if path == "graphql":
             query = json.loads(inp)["query"]
+            self.assertNotIn("changedFiles", query)
             numbers = re.findall(r"p(\d+): pullRequest", query)
             if self.gql and self.gql[-1] is None:
                 self.gql.pop()
             self.gql.append(len(numbers))
-            nodes = {f"p{n}": self.meta.get(int(n)) for n in numbers}
+            nodes = {f"p{n}": {k: v for k, v in self.meta[int(n)].items() if k != "changedFiles"}
+                     for n in numbers if int(n) in self.meta}
             return 0, json.dumps({"data": {"repository": nodes}}), ""
         q = path.split("/")
         if q[3] == "pulls" and len(q) == 5:

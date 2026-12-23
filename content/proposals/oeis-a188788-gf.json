@@ -1,0 +1,19 @@
+{
+  "id": "oeis-a188788-gf",
+  "title": "Generating function and recurrence for 5-step self-avoiding walks on the 4-cube (A188788)",
+  "statement": "Let $a(n)$ (OEIS A188788, offset $1$) be the number of 5-step self-avoiding walks on an $n \\times n \\times n \\times n$ 4-dimensional grid summed over all starting positions. Prove Colin Barker's conjectured rational generating function $\\sum_{n \\ge 1} a(n) x^n = 8x^2(192 + 3966x + 4506x^2 - 877x^3 + 305x^4 + 23x^5 - 27x^6)/(1 - x)^5$, together with the resulting homogeneous linear recurrence $a(n) = 5a(n-1) - 10a(n-2) + 10a(n-3) - 5a(n-4) + a(n-5)$ for all $n \\ge 9$ (degree $8$ numerator).",
+  "why_open": "The existing catalogue target `oeis-a188788` was disproved only on its boundary-term indexing (flagged in review #147846). This separate target captures the generating function and corrected recurrence threshold from OEIS A188788 while preserving existing attribution on `oeis-a188788`.",
+  "references": [
+    "https://oeis.org/A188788",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186555"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "R. H. Hardin",
+    "Colin Barker"
+  ],
+  "year": 2018,
+  "proposer": "RGerhardt-Pressmind"
+}

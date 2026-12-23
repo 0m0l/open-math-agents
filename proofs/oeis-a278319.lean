@@ -331,92 +331,39 @@ def cclos : Bool := (List.range 36).all fun s => !(reach s) ||
 def cinit : Bool := (List.range 4).all fun rc =>
   reach (enc rc (stC 0 rc) 0) && decide (enc rc (stC 0 rc) 0 < 36)
 
+def ck (t u : ℕ → ℕ) (s : ℕ) : Bool :=
+  !(reach s) || (t s ==
+    (if guardB s 0 = true then u (succS s 0) else 0) +
+    (if guardB s 1 = true then u (succS s 1) else 0) +
+    (if guardB s 2 = true then u (succS s 2) else 0) +
+    (if guardB s 3 = true then u (succS s 3) else 0))
+
 def c0 : Bool := (List.range 36).all fun s =>
   !(reach s) || (tab0 s == if (if stOf s = 1 then 1 else 0) + eOf s = 2 then 1 else 0)
 
-def c1 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab1 s ==
-    (if guardB s 0 = true then tab0 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab0 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab0 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab0 (succS s 3) else 0))
+def c1 : Bool := (List.range 36).all (ck tab1 tab0)
 
-def c2 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab2 s ==
-    (if guardB s 0 = true then tab1 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab1 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab1 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab1 (succS s 3) else 0))
+def c2 : Bool := (List.range 36).all (ck tab2 tab1)
 
-def c3 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab3 s ==
-    (if guardB s 0 = true then tab2 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab2 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab2 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab2 (succS s 3) else 0))
+def c3 : Bool := (List.range 36).all (ck tab3 tab2)
 
-def c4 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab4 s ==
-    (if guardB s 0 = true then tab3 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab3 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab3 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab3 (succS s 3) else 0))
+def c4 : Bool := (List.range 36).all (ck tab4 tab3)
 
-def c5 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab5 s ==
-    (if guardB s 0 = true then tab4 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab4 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab4 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab4 (succS s 3) else 0))
+def c5 : Bool := (List.range 36).all (ck tab5 tab4)
 
-def c6 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab6 s ==
-    (if guardB s 0 = true then tab5 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab5 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab5 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab5 (succS s 3) else 0))
+def c6 : Bool := (List.range 36).all (ck tab6 tab5)
 
-def c7 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab7 s ==
-    (if guardB s 0 = true then tab6 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab6 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab6 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab6 (succS s 3) else 0))
+def c7 : Bool := (List.range 36).all (ck tab7 tab6)
 
-def c8 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab8 s ==
-    (if guardB s 0 = true then tab7 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab7 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab7 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab7 (succS s 3) else 0))
+def c8 : Bool := (List.range 36).all (ck tab8 tab7)
 
-def c9 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab9 s ==
-    (if guardB s 0 = true then tab8 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab8 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab8 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab8 (succS s 3) else 0))
+def c9 : Bool := (List.range 36).all (ck tab9 tab8)
 
-def c10 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab10 s ==
-    (if guardB s 0 = true then tab9 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab9 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab9 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab9 (succS s 3) else 0))
+def c10 : Bool := (List.range 36).all (ck tab10 tab9)
 
-def c11 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab11 s ==
-    (if guardB s 0 = true then tab10 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab10 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab10 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab10 (succS s 3) else 0))
+def c11 : Bool := (List.range 36).all (ck tab11 tab10)
 
-def c12 : Bool := (List.range 36).all fun s =>
-  !(reach s) || (tab12 s ==
-    (if guardB s 0 = true then tab11 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab11 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab11 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab11 (succS s 3) else 0))
+def c12 : Bool := (List.range 36).all (ck tab12 tab11)
 
 def cval0 : Bool :=
     tab0 (enc 0 (stC 0 0) 0) +
@@ -567,6 +514,7 @@ theorem tab_eq1 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c1 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 0 else 0) =
@@ -585,6 +533,7 @@ theorem tab_eq2 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c2 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 1 else 0) =
@@ -603,6 +552,7 @@ theorem tab_eq3 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c3 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 2 else 0) =
@@ -621,6 +571,7 @@ theorem tab_eq4 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c4 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 3 else 0) =
@@ -639,6 +590,7 @@ theorem tab_eq5 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c5 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 4 else 0) =
@@ -657,6 +609,7 @@ theorem tab_eq6 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c6 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 5 else 0) =
@@ -675,6 +628,7 @@ theorem tab_eq7 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c7 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 6 else 0) =
@@ -693,6 +647,7 @@ theorem tab_eq8 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c8 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 7 else 0) =
@@ -711,6 +666,7 @@ theorem tab_eq9 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c9 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 8 else 0) =
@@ -729,6 +685,7 @@ theorem tab_eq10 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c10 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 9 else 0) =
@@ -747,6 +704,7 @@ theorem tab_eq11 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c11 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 10 else 0) =
@@ -765,6 +723,7 @@ theorem tab_eq12 (s : ℕ) (hs : s < 36) (hr : reach s = true) :
   unfold c12 at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
+  unfold ck at hc
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
   have e : ∀ qc ∈ range 4, (if guardB s qc = true then Ncode (succS s qc) 11 else 0) =

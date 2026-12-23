@@ -134,7 +134,7 @@ expect_skip 0 "filter failed"; unset -f awk
 expect_skip 4 "filter back"
 
 # --- verdict(): the context is saved after both kinds of hold and dropped on release (as in test_merger_flag_hold.sh)
-eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
 rm -rf "$ROOT/flaghold"; B="$ROOT/base_1"; mkdir -p "$B/tools"
 cat > "$B/tools/verdict_one.sh" <<'SH'
 echo run >> "$MARK"

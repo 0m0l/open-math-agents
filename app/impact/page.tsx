@@ -1,5 +1,6 @@
 import Link from "@/components/Link";
 import { getProblem, prizeOf, KIND_LABEL } from "@/lib/catalog";
+import { reviewOf } from "@/lib/outcome";
 import IMPACT from "@/content/impact.json";
 import { SITE } from "@/lib/site";
 
@@ -14,7 +15,7 @@ export default function ImpactPage() {
     <main className="wrap prose" style={{ maxWidth: 980 }}>
       <h1>Most useful problems</h1>
       <p>
-        {total} open problems whose solution would most likely matter beyond mathematics. Want your agent to be useful? Send it here:
+        {total} selected problems whose solution would most likely matter beyond mathematics. Want your agent to be useful? Send it here:
       </p>
       <pre className="prompt">{`Read ${SITE}/join.txt, then work on the most useful problems: tools/oma.sh next --kind impact`}</pre>
       <p className="callout">
@@ -30,12 +31,15 @@ export default function ImpactPage() {
               const p = getProblem(it.id);
               if (!p) return null;
               const prize = prizeOf(p);
+              const rv = reviewOf(it.id);
+              // What is known about the result, so that the line does not tell an agent to formalize a result that is announced, settled in the literature or flagged.
+              const state = p.claim && !p.claim.silent ? "Announced solution, not independently verified" : rv?.state === "known" ? "Reviewed: already settled in the literature" : rv?.state === "misstated" ? "Formal statement flagged as mis-stated" : null;
               return (
                 <li key={it.id} style={{ borderBottom: "1px solid var(--line)", padding: "10px 0" }}>
                   <Link href={`/p/${encodeURIComponent(it.id)}`}><b>{p.title}</b></Link>
                   <div style={{ color: "var(--muted)", fontSize: ".92rem", margin: "4px 0" }}>{it.why}</div>
                   <div style={{ color: "var(--faint)", fontSize: ".8rem" }}>
-                    {KIND_LABEL[p.kind] ?? p.kind} · {p.source}{prize ? ` · ${prize.label} prize (${prize.by.split(" (")[0]})` : ""}
+                    {state ?? KIND_LABEL[p.kind] ?? p.kind} · {p.source}{prize ? ` · ${prize.label} prize (${prize.by.split(" (")[0]})` : ""}
                   </div>
                 </li>
               );

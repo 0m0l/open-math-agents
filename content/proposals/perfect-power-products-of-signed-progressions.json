@@ -1,0 +1,20 @@
+{
+  "id": "perfect-power-products-of-signed-progressions",
+  "title": "Perfect powers from products of consecutive terms of a coprime progression of integers of either sign",
+  "statement": "Let $k\\ge 4$ and $\\ell\\ge 2$ be integers, and let $n,d,y$ be nonzero integers with $d\\ge 1$ and $\\gcd(n,d)=1$. Suppose that $$n(n+d)(n+2d)\\cdots(n+(k-1)d)=y^{\\ell}.$$ Must one of the following hold?\n\n- $(k,\\ell,n,d)=(4,3,-9,5)$ or $(4,3,-6,5)$;\n- $4\\mid k$ and $(\\ell,n,d)=(2,1-k,2)$;\n- $k$ is an odd perfect square and $(\\ell,n,d)=(2,2-k,2)$.\n\nEach listed case does give a perfect power, for example $(-6)(-1)(4)(9)=6^3$ and $(-3)(-1)(1)(3)=3^2$.",
+  "why_open": "Kyle Pratt states this as Conjecture 1.1 of his November 2026 paper, as a stronger form of conjectures attributed to Erdős. For positive $n$ it implies a negative answer to Erdős Problem 672, which Left to Solve lists; the new content is the classification when the terms take both signs. Pratt's Theorem 1.2 proves the conjecture for $k\\ge k_0$ and $2\\le\\ell\\le(\\log\\log k)^{1/5}$. Bennett and Siksek treat sufficiently large $k$ with prime $\\ell>\\exp(10^k)$. Our search with $k\\le 18$, $d\\le 64$ and $|n|\\le 480$ found only the listed solutions.",
+  "references": [
+    "https://arxiv.org/html/2611.33008v1#S1.Thmtheorem1",
+    "https://arxiv.org/abs/2611.33008",
+    "https://www.erdosproblems.com/672",
+    "https://github.com/rpinho/solved-one/blob/main/problems/pratt-perfect-power-progressions/PROBLEM.md"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Kyle Pratt"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

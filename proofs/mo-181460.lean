@@ -1,548 +1,452 @@
 import OMAStatements.S_mo_181460
 
--- Problem: Differentiability of Nemytskii operator on Sobolev space
--- Upstream: formal-conjectures :0 (declaration OMA.S_mo_181460.main)
--- Credit: @weizj99 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-import Mathlib
+/-!
+The argument uses Sobolev embedding and Hölder's inequality to control the scalar
+first-order remainder. See https://mathoverflow.net/a/244472 for the related
+Sobolev estimate for the differentiability of the Nemytskii operator.
+-/
 
-open MeasureTheory Filter Topology
-open scoped NNReal ENNReal
+open MeasureTheory Filter Set
+open scoped ENNReal NNReal Topology
+noncomputable section
 
-namespace MO181460
+private abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
+private abbrev μΩ {n : ℕ} (Ω : Set (E n)) := (volume : Measure (E n)).restrict Ω
+private abbrev Pair {n : ℕ} (Ω : Set (E n)) := Lp ℝ 2 (μΩ Ω) × Lp (E n) 2 (μΩ Ω)
 
-/-- Hoelder exponent `θ = 2 / (n + 2)`. -/
-noncomputable def th (n : ℕ) : ℝ≥0 := 2 / ((n : ℝ≥0) + 2)
-
-/-- Sobolev exponent `q = 2 (1 + θ) = 2 (n + 4) / (n + 2)` (the critical exponent in dimension `n + 4`). -/
-noncomputable def qq (n : ℕ) : ℝ≥0 := 2 * (1 + th n)
-
-lemma th_pos (n : ℕ) : 0 < th n := by unfold th; positivity
-
-lemma th_le_one (n : ℕ) : th n ≤ 1 := by
-  unfold th; rw [div_le_one (by positivity)]; exact le_add_self
-
-lemma qq_pos (n : ℕ) : 0 < qq n := by unfold qq; positivity
-
-/-- `L^p` norm of a tensor product on a product space. -/
-lemma eLpNorm_prod_mul {α β : Type*} [MeasureSpace α] [MeasureSpace β]
-    [SFinite (volume : Measure α)] [SFinite (volume : Measure β)]
-    (F : α → ℝ) (G : β → ℝ) (hF : Measurable F) (hG : Measurable G)
-    (p : ℝ≥0∞) (hp0 : p ≠ 0) (hpt : p ≠ ∞) :
-    eLpNorm (fun z : α × β => F z.1 * G z.2) p (volume : Measure (α × β))
-      = eLpNorm F p volume * eLpNorm G p volume := by
-  have hpp : 0 ≤ p.toReal := ENNReal.toReal_nonneg
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt,
-    eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt,
-    eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt,
-    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
-  congr 1
-  rw [Measure.volume_eq_prod, ← lintegral_prod_mul]
-  · refine lintegral_congr fun z => ?_
-    rw [enorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hpp]
-  · exact (hF.enorm.pow_const _).aemeasurable
-  · exact (hG.enorm.pow_const _).aemeasurable
-
-/-- Sobolev inequality with a supercritical-free exponent `q > 2`, valid in every dimension
-(including `0, 1, 2`), obtained from the Gagliardo-Nirenberg-Sobolev inequality in dimension
-`n + 4` applied to `φ ⊗ ψ` with a fixed bump function `ψ` on `ℝ⁴`. -/
-lemma sob (n : ℕ) : ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ φ : EuclideanSpace ℝ (Fin n) → ℝ, ContDiff ℝ 1 φ →
-    HasCompactSupport φ →
-    eLpNorm φ (qq n) volume ≤ C * (eLpNorm φ 2 volume + eLpNorm (fderiv ℝ φ) 2 volume) := by
-  let ψ0 : ContDiffBump (0 : EuclideanSpace ℝ (Fin 4)) := default
-  obtain ⟨ψ, hψdef⟩ : ∃ ψ : EuclideanSpace ℝ (Fin 4) → ℝ, ψ = ψ0 := ⟨_, rfl⟩
-  have hψc : ContDiff ℝ 1 ψ := hψdef ▸ ψ0.contDiff
-  have hψs : HasCompactSupport ψ := hψdef ▸ ψ0.hasCompactSupport
-  have hψ1 : ψ 0 = 1 := by
-    rw [hψdef]; exact ψ0.one_of_mem_closedBall (Metric.mem_closedBall_self ψ0.rIn_pos.le)
-  have hq0 : ((qq n : ℝ≥0) : ℝ≥0∞) ≠ 0 := by
-    simpa using (qq_pos n).ne'
-  set e := eLpNorm ψ (qq n) volume with he
-  set a := eLpNorm (fderiv ℝ ψ) 2 volume with ha
-  set b := eLpNorm ψ 2 volume with hb
-  have he_top : e ≠ ∞ := (hψc.continuous.memLp_of_hasCompactSupport hψs).eLpNorm_ne_top
-  have ha_top : a ≠ ∞ :=
-    ((hψc.continuous_fderiv (by simp)).memLp_of_hasCompactSupport (hψs.fderiv (𝕜 := ℝ))).eLpNorm_ne_top
-  have hb_top : b ≠ ∞ := (hψc.continuous.memLp_of_hasCompactSupport hψs).eLpNorm_ne_top
-  have he0 : e ≠ 0 := by
-    intro h
-    rw [he, eLpNorm_eq_zero_iff hψc.continuous.aestronglyMeasurable hq0] at h
-    have h2 := (Continuous.ae_eq_iff_eq volume hψc.continuous continuous_zero).1 h
-    rw [h2] at hψ1
-    simp at hψ1
-  have hHaar : (volume : Measure (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4))).IsAddHaarMeasure := by
-    rw [Measure.volume_eq_prod]
-    infer_instance
-  obtain ⟨C0, hC0⟩ : ∃ C0 : ℝ≥0, ∀ u : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4) → ℝ,
-      ContDiff ℝ 1 u → HasCompactSupport u →
-      eLpNorm u (qq n) volume ≤ C0 * eLpNorm (fderiv ℝ u) ((2 : ℝ≥0) : ℝ≥0∞) volume :=
-    ⟨_, fun u hu h2u => eLpNorm_le_eLpNorm_fderiv_of_eq (μ := volume) (p := 2) (p' := qq n)
-      hu h2u (by norm_num) (by simp)
-      (by
-        have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-        simp only [Module.finrank_prod, finrank_euclideanSpace, Fintype.card_fin]
-        unfold qq th
-        push_cast
-        field_simp
-        ring)⟩
-  rw [ENNReal.coe_ofNat] at hC0
-  refine ⟨C0 * (a + b) / e, ?_, fun φ hφ hφs => ?_⟩
-  · exact (ENNReal.div_lt_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (ENNReal.add_ne_top.2 ⟨ha_top, hb_top⟩)) he0).ne
-  set U : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4) → ℝ := fun z => φ z.1 * ψ z.2
-    with hU
-  have hUc : ContDiff ℝ 1 U := (hφ.comp contDiff_fst).mul (hψc.comp contDiff_snd)
-  have hUs : HasCompactSupport U := by
-    refine HasCompactSupport.intro (hφs.isCompact.prod hψs.isCompact) fun z hz => ?_
-    simp only [Set.mem_prod, not_and_or] at hz
-    rcases hz with hz | hz
-    · simp [hU, image_eq_zero_of_notMem_tsupport hz]
-    · simp [hU, image_eq_zero_of_notMem_tsupport hz]
-  have h1 := hC0 U hUc hUs
-  have hUq : eLpNorm U (qq n) volume = eLpNorm φ (qq n) volume * e :=
-    eLpNorm_prod_mul _ _ hφ.continuous.measurable hψc.continuous.measurable _ hq0
-      ENNReal.coe_ne_top
-  have hder : ∀ z, ‖fderiv ℝ U z‖ ≤
-      ‖φ z.1‖ * ‖fderiv ℝ ψ z.2‖ + ‖fderiv ℝ φ z.1‖ * ‖ψ z.2‖ := by
-    intro z
-    have d1 : HasFDerivAt (fun z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4) => φ z.1)
-        ((fderiv ℝ φ z.1).comp (ContinuousLinearMap.fst ℝ _ _)) z :=
-      ((hφ.differentiable (by simp)).differentiableAt.hasFDerivAt).comp z hasFDerivAt_fst
-    have d2 : HasFDerivAt (fun z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4) => ψ z.2)
-        ((fderiv ℝ ψ z.2).comp (ContinuousLinearMap.snd ℝ _ _)) z :=
-      ((hψc.differentiable (by simp)).differentiableAt.hasFDerivAt).comp z hasFDerivAt_snd
-    have d3 := d1.mul d2
-    have d4 := d3.fderiv
-    rw [hU]
-    change ‖fderiv ℝ ((fun z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4) => φ z.1)
-      * fun z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4) => ψ z.2) z‖ ≤ _
-    rw [d4]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul]
-    have e1 := (ContinuousLinearMap.opNorm_comp_le (fderiv ℝ φ z.1)
-      (ContinuousLinearMap.fst ℝ (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin 4)))).trans
-      (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_fst_le ℝ _ _))
-    have e2 := (ContinuousLinearMap.opNorm_comp_le (fderiv ℝ ψ z.2)
-      (ContinuousLinearMap.snd ℝ (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin 4)))).trans
-      (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_snd_le ℝ _ _))
-    refine add_le_add (mul_le_mul_of_nonneg_left e2 (norm_nonneg _)) ?_
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_right e1 (norm_nonneg _)
-  set s := eLpNorm φ 2 volume with hs
-  set t := eLpNorm (fderiv ℝ φ) 2 volume with ht
-  have hfφ : Continuous (fderiv ℝ φ) := hφ.continuous_fderiv (by simp)
-  have hfψ : Continuous (fderiv ℝ ψ) := hψc.continuous_fderiv (by simp)
-  have hD : eLpNorm (fderiv ℝ U) 2 volume ≤ s * a + t * b := by
-    calc eLpNorm (fderiv ℝ U) 2 volume
-        ≤ eLpNorm (fun z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4) =>
-            ‖φ z.1‖ * ‖fderiv ℝ ψ z.2‖ + ‖fderiv ℝ φ z.1‖ * ‖ψ z.2‖) 2 volume :=
-          eLpNorm_mono_real hder
-      _ ≤ eLpNorm (fun z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4) =>
-            ‖φ z.1‖ * ‖fderiv ℝ ψ z.2‖) 2 volume
-          + eLpNorm (fun z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin 4) =>
-            ‖fderiv ℝ φ z.1‖ * ‖ψ z.2‖) 2 volume :=
-          eLpNorm_add_le
-            (((hφ.continuous.norm.comp continuous_fst).mul
-              (hfψ.norm.comp continuous_snd)).aestronglyMeasurable)
-            (((hfφ.norm.comp continuous_fst).mul
-              (hψc.continuous.norm.comp continuous_snd)).aestronglyMeasurable) (by norm_num)
-      _ = s * a + t * b := by
-          rw [eLpNorm_prod_mul (fun x => ‖φ x‖) (fun y => ‖fderiv ℝ ψ y‖)
-              hφ.continuous.norm.measurable hfψ.norm.measurable 2 (by norm_num) (by norm_num),
-            eLpNorm_prod_mul (fun x => ‖fderiv ℝ φ x‖) (fun y => ‖ψ y‖)
-              hfφ.norm.measurable hψc.continuous.norm.measurable 2 (by norm_num) (by norm_num),
-            eLpNorm_norm, eLpNorm_norm, eLpNorm_norm, eLpNorm_norm]
-  rw [hUq] at h1
-  have h2 : eLpNorm φ (qq n) volume * e ≤ C0 * (a + b) * (s + t) := by
-    refine h1.trans ?_
-    rw [mul_assoc]
-    gcongr
-    refine hD.trans ?_
-    have : (a + b) * (s + t) = s * a + t * b + (a * t + b * s) := by ring
-    rw [this]
-    exact le_self_add
-  have h3 := (ENNReal.le_div_iff_mul_le (Or.inl he0) (Or.inl he_top)).2 h2
-  refine h3.trans (le_of_eq ?_)
-  rw [div_eq_mul_inv, div_eq_mul_inv]
-  ring
-
-lemma grad_add {n : ℕ} {φ ψ : EuclideanSpace ℝ (Fin n) → ℝ} (hφ : Differentiable ℝ φ)
-    (hψ : Differentiable ℝ ψ) (z : EuclideanSpace ℝ (Fin n)) :
-    gradient (φ + ψ) z = gradient φ z + gradient ψ z := by
-  have h : fderiv ℝ (φ + ψ) z = fderiv ℝ φ z + fderiv ℝ ψ z :=
-    ((hφ z).hasFDerivAt.add (hψ z).hasFDerivAt).fderiv
-  unfold gradient
-  rw [h, map_add]
-
-lemma grad_smul {n : ℕ} {φ : EuclideanSpace ℝ (Fin n) → ℝ} (hφ : Differentiable ℝ φ)
-    (c : ℝ) (z : EuclideanSpace ℝ (Fin n)) :
-    gradient (c • φ) z = c • gradient φ z := by
-  have h : fderiv ℝ (c • φ) z = c • fderiv ℝ φ z :=
-    ((hφ z).hasFDerivAt.const_smul c).fderiv
-  unfold gradient
-  rw [h, map_smul]
-
-open OMA.S_mo_181460 in
-lemma span_sub (n : ℕ) (Ω : Set (EuclideanSpace ℝ (Fin n))) :
-    ((Submodule.span ℝ (testPairs Ω) : Set _)) ⊆ testPairs Ω := by
-  intro p hp
-  induction hp using Submodule.span_induction with
-  | mem x h => exact h
+private theorem testPairs_submodule {n : ℕ} (Ω : Set (E n)) :
+    ∀ z ∈ Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω), z ∈ OMA.S_mo_181460.testPairs Ω := by
+  intro z hz
+  induction hz using Submodule.span_induction with
+  | mem z h => exact h
   | zero =>
-    refine ⟨0, contDiff_const, HasCompactSupport.zero, ?_, ?_, ?_⟩
-    · simp [tsupport]
-    · exact Lp.coeFn_zero _ _ _
-    · filter_upwards [Lp.coeFn_zero (EuclideanSpace ℝ (Fin n)) 2
-        ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)] with z hz
-      change ((0 : Lp (EuclideanSpace ℝ (Fin n)) 2 _) : _ → _) z = _
-      rw [hz]
-      simp [gradient]
-  | add x y _ _ hx hy =>
-    obtain ⟨φ, hφ, hφs, hφΩ, h1, h2⟩ := hx
-    obtain ⟨ψ, hψ, hψs, hψΩ, h1', h2'⟩ := hy
-    have dφ : Differentiable ℝ φ := hφ.differentiable (by simp)
-    have dψ : Differentiable ℝ ψ := hψ.differentiable (by simp)
-    refine ⟨φ + ψ, hφ.add hψ, hφs.add hψs, ?_, ?_, ?_⟩
-    · refine (closure_mono (Function.support_add φ ψ)).trans ?_
-      rw [closure_union]
-      exact Set.union_subset hφΩ hψΩ
-    · filter_upwards [Lp.coeFn_add x.1 y.1, h1, h1'] with z hz a b
-      change ((x.1 + y.1 : Lp ℝ 2 _) : _ → ℝ) z = φ z + ψ z
-      rw [hz, Pi.add_apply, a, b]
-    · filter_upwards [Lp.coeFn_add x.2 y.2, h2, h2'] with z hz a b
-      change ((x.2 + y.2 : Lp (EuclideanSpace ℝ (Fin n)) 2 _) : _ → _) z = gradient (φ + ψ) z
-      rw [hz, Pi.add_apply, a, b, grad_add dφ dψ]
-  | smul c x _ hx =>
-    obtain ⟨φ, hφ, hφs, hφΩ, h1, h2⟩ := hx
-    have dφ : Differentiable ℝ φ := hφ.differentiable (by simp)
-    refine ⟨c • φ, contDiff_const.smul hφ, ?_, ?_, ?_, ?_⟩
-    · exact HasCompactSupport.intro hφs.isCompact fun z hz => by
-        simp [image_eq_zero_of_notMem_tsupport hz]
-    · refine (closure_mono (fun z hz => ?_)).trans hφΩ
-      intro h0
-      exact hz (by simp [h0])
-    · filter_upwards [Lp.coeFn_smul c x.1, h1] with z hz a
-      change ((c • x.1 : Lp ℝ 2 _) : _ → ℝ) z = c • φ z
-      rw [hz, Pi.smul_apply, a]
-    · filter_upwards [Lp.coeFn_smul c x.2, h2] with z hz a
-      change ((c • x.2 : Lp (EuclideanSpace ℝ (Fin n)) 2 _) : _ → _) z = gradient (c • φ) z
-      rw [hz, Pi.smul_apply, a, grad_smul dφ]
+    refine ⟨(fun _ => 0), contDiff_const, HasCompactSupport.zero, by simp, ?_, ?_⟩
+    · exact Lp.coeFn_zero ℝ 2 (μΩ Ω)
+    · filter_upwards [Lp.coeFn_zero (E n) 2 (μΩ Ω)] with x hx
+      simpa [gradient] using hx
+  | add z w _ _ hz hw =>
+    obtain ⟨f, hf, hfc, hfs, hf1, hf2⟩ := hz
+    obtain ⟨g, hg, hgc, hgs, hg1, hg2⟩ := hw
+    refine ⟨f + g, hf.add hg, hfc.add hgc, (tsupport_add f g).trans (union_subset hfs hgs), ?_, ?_⟩
+    · exact (Lp.coeFn_add z.1 w.1).trans (hf1.add hg1)
+    · filter_upwards [Lp.coeFn_add z.2 w.2, hf2, hg2] with x hx h1 h2
+      change ((z.2 + w.2 : Lp (E n) 2 (μΩ Ω)) : E n → E n) x = gradient (f + g) x
+      simp only [hx, Pi.add_apply, h1, h2, gradient]
+      rw [fderiv_add (hf.differentiable (by simp) x) (hg.differentiable (by simp) x), map_add]
+  | smul a z _ hz =>
+    obtain ⟨f, hf, hfc, hfs, hf1, hf2⟩ := hz
+    refine ⟨a • f, hf.const_smul a, hfc.smul_left, (tsupport_smul_subset_right (fun _ => a) f).trans hfs, ?_, ?_⟩
+    · exact (Lp.coeFn_smul a z.1).trans (hf1.const_smul a)
+    · filter_upwards [Lp.coeFn_smul a z.2, hf2] with x hx h1
+      change ((a • z.2 : Lp (E n) 2 (μΩ Ω)) : E n → E n) x = gradient (a • f) x
+      simp only [hx, Pi.smul_apply, h1, gradient]
+      rw [fderiv_const_smul (hf.differentiable (by simp) x) a, map_smul]
 
-set_option maxHeartbeats 1600000 in
-open OMA.S_mo_181460 in
-lemma testPairs_bound (n : ℕ) (Ω : Set (EuclideanSpace ℝ (Fin n))) :
-    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ p ∈ testPairs Ω,
-      eLpNorm p.1 (qq n) ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-        ≤ C * ENNReal.ofReal ‖p‖ := by
-  obtain ⟨C, hC, h⟩ := sob n
-  refine ⟨C * 2, ENNReal.mul_ne_top hC (by norm_num), ?_⟩
-  rintro p ⟨φ, hφ, hφs, hφΩ, h1, h2⟩
-  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by simp)
-  have hs1 : Function.support φ ⊆ Ω := (subset_tsupport φ).trans hφΩ
-  have hs2 : Function.support (fderiv ℝ φ) ⊆ Ω := (support_fderiv_subset ℝ).trans hφΩ
-  have hs3 : Function.support (fun x => ‖fderiv ℝ φ x‖) ⊆ Ω := fun x hx => hs2 (by
-    rw [Function.mem_support] at hx ⊢
-    exact fun h0 => hx (by rw [h0, norm_zero]))
-  have n1 : eLpNorm p.1 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-      = ENNReal.ofReal ‖p.1‖ := by
-    rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
-  have n2 : eLpNorm p.2 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-      = ENNReal.ofReal ‖p.2‖ := by
-    rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
-  calc eLpNorm p.1 (qq n) ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-      = eLpNorm φ (qq n) ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω) :=
-        eLpNorm_congr_ae h1
-    _ ≤ eLpNorm φ (qq n) volume := eLpNorm_mono_measure _ Measure.restrict_le_self
-    _ ≤ C * (eLpNorm φ 2 volume + eLpNorm (fderiv ℝ φ) 2 volume) := h φ hφ1 hφs
-    _ = C * (eLpNorm φ 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-          + eLpNorm (fderiv ℝ φ) 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)) := by
-        have r1 : eLpNorm φ 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-            = eLpNorm φ 2 volume := eLpNorm_restrict_eq_of_support_subset hs1
-        have r2 : eLpNorm (fderiv ℝ φ) 2
-            ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-            = eLpNorm (fderiv ℝ φ) 2 volume := by
-          rw [← eLpNorm_norm (fderiv ℝ φ), eLpNorm_restrict_eq_of_support_subset hs3,
-            eLpNorm_norm]
-        rw [r1, r2]
-    _ = C * (eLpNorm p.1 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-          + eLpNorm p.2 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)) := by
-        congr 2
-        · exact (eLpNorm_congr_ae h1).symm
-        · refine eLpNorm_congr_norm_ae ?_
-          filter_upwards [h2] with x hx
-          rw [hx]
-          simp [gradient]
-    _ ≤ C * (ENNReal.ofReal ‖p‖ + ENNReal.ofReal ‖p‖) := by
-        rw [n1, n2]
+private abbrev lineEquiv : ℝ ≃L[ℝ] E 1 :=
+  (PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 => ℝ)).symm
+
+private theorem one_dimensional_bound (u : E 1 → ℝ) (hu : ContDiff ℝ 1 u)
+    (hcu : HasCompactSupport u) :
+    ∀ x, ‖u x‖ₑ ≤ (‖lineEquiv.toContinuousLinearMap‖₊ : ℝ≥0∞) *
+      eLpNorm (fderiv ℝ u) 1 volume := by
+  let e := lineEquiv
+  have he : MeasurePreserving e volume volume := by
+    have H := (PiLp.volume_preserving_toLp (Fin 1)).comp
+      ((volume_preserving_funUnique (Fin 1) ℝ).symm (MeasurableEquiv.funUnique (Fin 1) ℝ))
+    have heq : (e : ℝ → E 1) =
+        WithLp.toLp 2 ∘ (MeasurableEquiv.funUnique (Fin 1) ℝ).symm := by
+      funext t
+      simp [e, lineEquiv, PiLp.equivOfUnique_symm_apply, Function.comp_apply]
+    rw [heq]
+    exact H
+  let f : ℝ → ℝ := u ∘ e
+  have hf : ContDiff ℝ 1 f := hu.comp e.toContinuousLinearMap.contDiff
+  have hfc : HasCompactSupport f := hcu.comp_homeomorph e.toHomeomorph
+  let B : ℝ≥0 := ‖e.toContinuousLinearMap‖₊
+  intro x
+  have hderiv (t : ℝ) : ‖deriv f t‖ₑ ≤ (B : ℝ≥0∞) * ‖fderiv ℝ u (e t)‖ₑ := by
+    change ‖deriv (u ∘ (e : ℝ → E 1)) t‖ₑ ≤ _
+    rw [fderiv_comp_deriv _ (hu.differentiable one_ne_zero (e t))
+      e.toContinuousLinearMap.differentiableAt]
+    calc
+      _ ≤ ‖fderiv ℝ u (e t)‖ₑ * ‖deriv (e : ℝ → E 1) t‖ₑ :=
+        ContinuousLinearMap.le_opENorm _ _
+      _ ≤ (B : ℝ≥0∞) * ‖fderiv ℝ u (e t)‖ₑ := by
+        rw [mul_comm (B : ℝ≥0∞)]
         gcongr
-        · exact norm_fst_le p
-        · exact norm_snd_le p
-    _ = C * 2 * ENNReal.ofReal ‖p‖ := by ring
+        change ‖deriv (e.toContinuousLinearMap : ℝ → E 1) t‖ₑ ≤ _
+        rw [e.toContinuousLinearMap.hasFDerivAt.hasDerivAt.deriv]
+        simpa [B, enorm_eq_nnnorm] using e.toContinuousLinearMap.le_opENorm (1 : ℝ)
+  have hfm : AEStronglyMeasurable (fderiv ℝ u) volume :=
+    (hu.continuous_fderiv (by simp)).aestronglyMeasurable
+  calc
+    ‖u x‖ₑ = ‖f (e.symm x)‖ₑ := by simp [f]
+    _ ≤ ∫⁻ y in Iic (e.symm x), ‖deriv f y‖ₑ := hfc.enorm_le_lintegral_Ici_deriv hf _
+    _ ≤ ∫⁻ y, ‖deriv f y‖ₑ := lintegral_mono' Measure.restrict_le_self le_rfl
+    _ ≤ ∫⁻ y, (B : ℝ≥0∞) * ‖fderiv ℝ u (e y)‖ₑ := lintegral_mono hderiv
+    _ = (B : ℝ≥0∞) * eLpNorm (fderiv ℝ u) 1 volume := by
+      rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top, ← eLpNorm_one_eq_lintegral_enorm]
+      congr 1
+      exact eLpNorm_comp_measurePreserving hfm he
 
-open OMA.S_mo_181460 in
-/-- Sobolev inequality on `H₀¹(Ω)`. -/
-lemma sobV (n : ℕ) (Ω : Set (EuclideanSpace ℝ (Fin n))) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ v ∈ (Submodule.span ℝ (testPairs Ω)).topologicalClosure,
-      eLpNorm v.1 (qq n) ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-        ≤ ENNReal.ofReal (C * ‖v‖) := by
-  obtain ⟨C, hC, h⟩ := testPairs_bound n Ω
-  refine ⟨C.toReal, ENNReal.toReal_nonneg, fun v hv => ?_⟩
-  have hv' : v ∈ closure (Submodule.span ℝ (testPairs Ω) : Set _) := hv
-  obtain ⟨p, hp, hlim⟩ := mem_closure_iff_seq_limit.1 hv'
-  have h1 : Tendsto (fun k => (p k).1) atTop (𝓝 v.1) := (continuous_fst.tendsto v).comp hlim
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp h1).exists_seq_tendsto_ae
-  have hF := Lp.eLpNorm_lim_le_liminf_eLpNorm (p := ((qq n : ℝ≥0) : ℝ≥0∞))
-    (f := fun k => ((p (ns k)).1 : EuclideanSpace ℝ (Fin n) → ℝ))
-    (fun k => Lp.aestronglyMeasurable _) (v.1) hae
-  refine hF.trans ?_
-  have hT : Tendsto (fun k => C * ENNReal.ofReal ‖p (ns k)‖) atTop
-      (𝓝 (C * ENNReal.ofReal ‖v‖)) :=
-    ENNReal.Tendsto.const_mul ((ENNReal.continuous_ofReal.tendsto _).comp
-      ((continuous_norm.tendsto v).comp (hlim.comp hns.tendsto_atTop))) (Or.inr hC)
-  calc liminf (fun k => eLpNorm ((p (ns k)).1 : EuclideanSpace ℝ (Fin n) → ℝ) (qq n)
-        ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)) atTop
-      ≤ liminf (fun k => C * ENNReal.ofReal ‖p (ns k)‖) atTop :=
-        liminf_le_liminf (Eventually.of_forall fun k => h _ (span_sub n Ω (hp (ns k))))
-    _ = C * ENNReal.ofReal ‖v‖ := hT.liminf_eq
-    _ = ENNReal.ofReal (C.toReal * ‖v‖) := by
-        rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hC]
+private theorem fderiv_restrict_norm {n : ℕ} (Ω : Set (E n)) (u : E n → ℝ)
+    (r : ℝ≥0∞) (hs : tsupport u ⊆ Ω) :
+    eLpNorm (fderiv ℝ u) r (μΩ Ω) = eLpNorm (fderiv ℝ u) r volume :=
+  eLpNorm_restrict_eq_of_support_subset (μ := (volume : Measure (E n)))
+    (f := fderiv ℝ u) (p := r) (s := Ω)
+    ((subset_tsupport (fderiv ℝ u)).trans ((tsupport_fderiv_subset ℝ).trans hs))
 
-/-- Multiplication by a bounded measurable function as a bounded operator on `L²`. -/
-lemma mulExists {α : Type*} [MeasurableSpace α] (μ : Measure α) (c : α → ℝ)
-    (hc : AEStronglyMeasurable c μ) (M : ℝ) (hM : ∀ x, |c x| ≤ M) :
-    ∃ T : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ, ∀ f : Lp ℝ 2 μ,
-      (T f : α → ℝ) =ᵐ[μ] fun x => c x * f x := by
-  have hmem : ∀ f : Lp ℝ 2 μ, MemLp (fun x => c x * f x) 2 μ := fun f =>
-    (Lp.memLp f).of_le_mul (hc.mul (Lp.aestronglyMeasurable f)) (Eventually.of_forall fun x => by
-      rw [norm_mul, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_right (hM x) (norm_nonneg _))
-  let T0 : Lp ℝ 2 μ →ₗ[ℝ] Lp ℝ 2 μ :=
-    { toFun := fun f => (hmem f).toLp _
-      map_add' := fun f g => by
+set_option maxHeartbeats 1200000 in
+private theorem smooth_embedding {n : ℕ} (Ω : Set (E n)) (hΩ : Bornology.IsBounded Ω) :
+    ∃ p q : ℝ≥0∞, 1 ≤ p ∧ 1 ≤ q ∧ p ≠ ∞ ∧ ENNReal.HolderTriple p q 2 ∧
+      ∃ C : ℝ≥0, ∀ u : E n → ℝ, ContDiff ℝ 1 u → HasCompactSupport u → tsupport u ⊆ Ω →
+        eLpNorm u q (μΩ Ω) ≤ (C : ℝ≥0∞) *
+          max (eLpNorm u 2 (μΩ Ω)) (eLpNorm (fderiv ℝ u) 2 (μΩ Ω)) := by
+  cases n with
+  | zero =>
+    refine ⟨2, ∞, by norm_num, le_top, by simp, inferInstance, 1, fun u hu hcu hs => ?_⟩
+    rw [ENNReal.coe_one, one_mul]
+    have hvol : (volume : Measure (E 0)) = Measure.dirac 0 := volume_euclideanSpace_eq_dirac (Fin 0)
+    by_cases h : (0 : E 0) ∈ Ω
+    · have hset : Ω = univ := eq_univ_of_forall fun x => (Subsingleton.elim x 0) ▸ h
+      rw [show μΩ Ω = Measure.dirac 0 by simp [μΩ, hset, hvol]]
+      refine le_trans (eLpNormEssSup_le_of_ae_enorm_bound (C := ‖u 0‖ₑ) ?_) ?_
+      · exact Eventually.of_forall fun x => by rw [Subsingleton.elim x 0]
+      · apply le_max_of_le_left
+        rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num), lintegral_dirac]
+        rw [show (2 : ℝ≥0∞).toReal = (2 : ℝ) by norm_num, ← ENNReal.rpow_mul]
+        norm_num
+    · have hset : Ω = ∅ := eq_empty_iff_forall_notMem.mpr fun x => (Subsingleton.elim x 0) ▸ h
+      simp [μΩ, hset]
+  | succ n =>
+    cases n with
+    | zero =>
+      let m := (μΩ Ω) univ
+      have hm : m ≠ ∞ := by simpa [m, μΩ] using hΩ.measure_lt_top.ne
+      let F : ℝ≥0 := (m ^ (1 / 2 : ℝ)).toNNReal
+      have hF : (F : ℝ≥0∞) = m ^ (1 / 2 : ℝ) :=
+        ENNReal.coe_toNNReal (ENNReal.rpow_lt_top_of_nonneg (by norm_num) hm).ne
+      let e := lineEquiv
+      let B : ℝ≥0 := ‖e.toContinuousLinearMap‖₊
+      refine ⟨2, ∞, by norm_num, le_top, by simp, inferInstance, B * F, fun u hu hcu hs => ?_⟩
+      have hdmeas : AEStronglyMeasurable (fderiv ℝ u) (μΩ Ω) :=
+        (hu.continuous_fderiv (by simp)).aestronglyMeasurable
+      have h1 : eLpNorm (fderiv ℝ u) 1 (μΩ Ω) ≤ (F : ℝ≥0∞) * eLpNorm (fderiv ℝ u) 2 (μΩ Ω) := by
+        rw [hF, mul_comm]
+        have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (by norm_num : (1 : ℝ≥0∞) ≤ 2) hdmeas
+        rw [show 1 / (1 : ℝ≥0∞).toReal - 1 / (2 : ℝ≥0∞).toReal = (1 / 2 : ℝ) by norm_num] at h
+        exact h
+      have hb : ∀ x, ‖u x‖ₑ ≤ B * eLpNorm (fderiv ℝ u) 1 volume :=
+        one_dimensional_bound u hu hcu
+      calc
+        _ ≤ (B : ℝ≥0∞) * eLpNorm (fderiv ℝ u) 1 volume :=
+          eLpNormEssSup_le_of_ae_enorm_bound (Eventually.of_forall hb)
+        _ = (B : ℝ≥0∞) * eLpNorm (fderiv ℝ u) 1 (μΩ Ω) := by
+          rw [fderiv_restrict_norm Ω u 1 hs]
+        _ ≤ (B : ℝ≥0∞) * ((F : ℝ≥0∞) * eLpNorm (fderiv ℝ u) 2 (μΩ Ω)) := mul_le_mul_right h1 _
+        _ ≤ _ := by
+          rw [← mul_assoc, ← ENNReal.coe_mul]
+          exact mul_le_mul_right (le_max_right _ _) _
+    | succ k =>
+      -- Apply Sobolev with derivative exponent 2d/(d+1), then use finite volume.
+      let d : ℝ≥0 := (k + 2 : ℕ)
+      let r : ℝ≥0 := 2 * d / (d + 1)
+      let q : ℝ≥0 := 2 * d / (d - 1)
+      let p : ℝ≥0 := 2 * d
+      have hd : (2 : ℝ) ≤ d := by dsimp [d]; push_cast; linarith [Nat.cast_nonneg (α := ℝ) k]
+      have hd' : (1 : ℝ≥0) ≤ d := by exact_mod_cast (show (1 : ℝ) ≤ d by linarith)
+      have hd0 : (0 : ℝ) < d := by linarith
+      have hd1 : (1 : ℝ) < d := by linarith
+      have hr : 1 ≤ r := by
+        change (1 : ℝ≥0) ≤ 2 * d / (d + 1)
+        exact (le_div_iff₀ (by positivity)).2 (by linarith)
+      have hr2 : r ≤ 2 := by
+        change 2 * d / (d + 1) ≤ (2 : ℝ≥0)
+        exact (div_le_iff₀ (by positivity)).2 (by linarith)
+      have hrn : r < d := by
+        change 2 * d / (d + 1) < d
+        apply (div_lt_iff₀ (by positivity)).2
+        nlinarith
+      have hq : 1 ≤ q := by
+        have hsub : (0 : ℝ≥0) < d - 1 := tsub_pos_of_lt (by exact_mod_cast hd1)
+        apply (le_div_iff₀ hsub).2
+        simp only [one_mul]
+        exact (tsub_le_self).trans (by linarith)
+      have hp : 1 ≤ p := by dsimp [p]; linarith
+      have hrq : (r : ℝ)⁻¹ - (d : ℝ)⁻¹ = (q : ℝ)⁻¹ := by
+        simp only [r, q, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_ofNat, NNReal.coe_add,
+          NNReal.coe_one, NNReal.coe_sub hd']
+        field_simp
+        ring
+      have hpq : (p : ℝ)⁻¹ + (q : ℝ)⁻¹ = (2 : ℝ)⁻¹ := by
+        simp only [p, q, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_ofNat,
+          NNReal.coe_one, NNReal.coe_sub hd']
+        field_simp
+        ring
+      have htri : ENNReal.HolderTriple (p : ℝ≥0∞) (q : ℝ≥0∞) 2 := by
+        constructor
+        have H : p⁻¹ + q⁻¹ = (2 : ℝ≥0)⁻¹ := by
+          apply NNReal.coe_injective
+          simpa using hpq
+        have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+        have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+        rw [← ENNReal.coe_inv hp0, ← ENNReal.coe_inv hq0, ← ENNReal.coe_add, H,
+          ENNReal.coe_inv (by norm_num : (2 : ℝ≥0) ≠ 0), ENNReal.coe_ofNat]
+      let m := (μΩ Ω) univ
+      let t := (↑r : ℝ)⁻¹ - (2 : ℝ)⁻¹
+      have ht : 0 ≤ t := sub_nonneg.mpr (by gcongr; exact_mod_cast hr2)
+      have hm : m ≠ ∞ := by simpa [m, μΩ] using hΩ.measure_lt_top.ne
+      let F : ℝ≥0 := (m ^ t).toNNReal
+      have hF : (F : ℝ≥0∞) = m ^ t :=
+        ENNReal.coe_toNNReal (ENNReal.rpow_lt_top_of_nonneg ht hm).ne
+      let C := eLpNormLESNormFDerivOfLeConst ℝ (volume : Measure (E (k + 2))) Ω r q
+      refine ⟨p, q, by exact_mod_cast hp, by exact_mod_cast hq, ENNReal.coe_ne_top, htri,
+        C * F, fun u hu hcu hs => ?_⟩
+      have hus : Function.support u ⊆ Ω := (subset_tsupport u).trans hs
+      have hdim : Module.finrank ℝ (E (k + 2)) = k + 2 := by simp [E]
+      have h1 : eLpNorm u (q : ℝ≥0∞) volume ≤ (C : ℝ≥0∞) * eLpNorm (fderiv ℝ u) (r : ℝ≥0∞) volume := by
+        apply eLpNorm_le_eLpNorm_fderiv_of_le _ hu hus hr _ _ hΩ
+        · simpa [hdim, d] using hrn
+        · simpa [hdim, d] using hrq.le
+      have hdmeas : AEStronglyMeasurable (fderiv ℝ u) (μΩ Ω) :=
+        (hu.continuous_fderiv (by simp)).aestronglyMeasurable
+      have h2 : eLpNorm (fderiv ℝ u) (r : ℝ≥0∞) (μΩ Ω) ≤ (F : ℝ≥0∞) * eLpNorm (fderiv ℝ u) 2 (μΩ Ω) := by
+        rw [hF, mul_comm]
+        simpa [m, t, one_div] using
+          eLpNorm_le_eLpNorm_mul_rpow_measure_univ (by exact_mod_cast hr2 : (r : ℝ≥0∞) ≤ 2) hdmeas
+      calc
+        _ = eLpNorm u (q : ℝ≥0∞) volume := eLpNorm_restrict_eq_of_support_subset hus
+        _ ≤ (C : ℝ≥0∞) * eLpNorm (fderiv ℝ u) (r : ℝ≥0∞) volume := h1
+        _ = (C : ℝ≥0∞) * eLpNorm (fderiv ℝ u) (r : ℝ≥0∞) (μΩ Ω) := by
+          rw [fderiv_restrict_norm Ω u (r : ℝ≥0∞) hs]
+        _ ≤ (C : ℝ≥0∞) * ((F : ℝ≥0∞) * eLpNorm (fderiv ℝ u) 2 (μΩ Ω)) := mul_le_mul_right h2 _
+        _ ≤ _ := by
+          rw [← mul_assoc, ← ENNReal.coe_mul]
+          exact mul_le_mul_right (le_max_right _ _) _
+
+set_option maxHeartbeats 1200000 in
+private theorem sobolev_embedding {n : ℕ} (Ω : Set (E n)) (hΩ : Bornology.IsBounded Ω) :
+    ∃ (p q : ℝ≥0∞) (hq : 1 ≤ q), 1 ≤ p ∧ p ≠ ∞ ∧ ENNReal.HolderTriple p q 2 ∧
+      let _ : Fact (1 ≤ q) := ⟨hq⟩
+      ∃ I : (Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)).topologicalClosure →L[ℝ]
+          Lp ℝ q (μΩ Ω), ∀ z, I z =ᵐ[μΩ Ω] z.1.1 := by
+  let V := (Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)).topologicalClosure
+  obtain ⟨p, q, hp, hq, hp', htri, C, hC⟩ := smooth_embedding Ω hΩ
+  let _ : Fact (1 ≤ q) := ⟨hq⟩
+  let _ : IsFiniteMeasure (μΩ Ω) := ⟨by simpa [μΩ] using hΩ.measure_lt_top⟩
+  have hdense (z : Pair Ω) (hz : z ∈ Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)) :
+      eLpNorm z.1 q (μΩ Ω) ≤ (C : ℝ≥0∞) * ‖z‖ₑ := by
+    obtain ⟨u, hu, hcu, hsu, h1, h2⟩ := testPairs_submodule Ω z hz
+    have hu1 : eLpNorm u 2 (μΩ Ω) = ‖z.1‖ₑ :=
+      (eLpNorm_congr_ae h1.symm).trans (Lp.enorm_def _).symm
+    have hu2 : eLpNorm (fderiv ℝ u) 2 (μΩ Ω) = ‖z.2‖ₑ := by
+      rw [Lp.enorm_def]
+      apply eLpNorm_congr_enorm_ae
+      filter_upwards [h2] with x hx
+      simp [hx, gradient]
+    rw [eLpNorm_congr_ae h1]
+    specialize hC u (hu.of_le (by simp)) hcu hsu
+    rwa [hu1, hu2, show max ‖z.1‖ₑ ‖z.2‖ₑ = ‖z‖ₑ by simp [enorm_eq_nnnorm, Prod.nnnorm_def]] at hC
+  -- Convergence in L² implies convergence in measure, so the estimate passes to the limit.
+  have hbound (z : V) : eLpNorm z.1.1 q (μΩ Ω) ≤ ((2 * C : ℝ≥0) : ℝ≥0∞) * ‖z‖ₑ := by
+    by_cases hz : z = 0
+    · subst z
+      exact (eLpNorm_eq_zero_of_ae_zero (Lp.coeFn_zero ℝ 2 (μΩ Ω))).le.trans zero_le
+    · have hpos : 0 < ‖z‖ := norm_pos_iff.mpr hz
+      have hcl : z.1 ∈ closure (↑(Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)) : Set (Pair Ω)) := z.2
+      obtain ⟨s, hs, hlim⟩ := mem_closure_iff_seq_limit.mp hcl
+      have hfirst : Tendsto (fun n => (s n).1) atTop (𝓝 z.1.1) :=
+        continuous_fst.continuousAt.tendsto.comp hlim
+      have hnorm : Tendsto (fun n => ‖s n‖) atTop (𝓝 ‖z‖) := hlim.norm
+      refine eLpNorm_le_of_tendstoInMeasure ?_ (tendstoInMeasure_of_tendsto_Lp hfirst)
+        (fun n => Lp.aestronglyMeasurable (s n).1)
+      filter_upwards [(tendsto_order.1 hnorm).2 (2 * ‖z‖) (by linarith)] with n hn
+      have hle : ‖s n‖ₑ ≤ 2 * ‖z‖ₑ := by
+        simpa [← ofReal_norm, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2)] using
+          ENNReal.ofReal_le_ofReal hn.le
+      calc
+        _ ≤ (C : ℝ≥0∞) * ‖s n‖ₑ := hdense _ (hs n)
+        _ ≤ ((2 * C : ℝ≥0) : ℝ≥0∞) * ‖z‖ₑ := by
+          simp only [ENNReal.coe_mul, ENNReal.coe_ofNat]
+          rw [mul_comm (2 : ℝ≥0∞), mul_assoc]
+          gcongr
+  let mem (z : V) : MemLp (z.1.1 : E n → ℝ) q (μΩ Ω) :=
+    ⟨Lp.aestronglyMeasurable _, (hbound z).trans_lt
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top (by simp [enorm_eq_nnnorm]))⟩
+  let I₀ (z : V) : Lp ℝ q (μΩ Ω) := (mem z).toLp _
+  have hI₀ (z : V) : I₀ z =ᵐ[μΩ Ω] z.1.1 := MemLp.coeFn_toLp (mem z)
+  let L : V →ₗ[ℝ] Lp ℝ q (μΩ Ω) :=
+    { toFun := I₀
+      map_add' := fun u v => by
         apply Lp.ext
-        filter_upwards [(hmem (f + g)).coeFn_toLp, (hmem f).coeFn_toLp, (hmem g).coeFn_toLp,
-          Lp.coeFn_add f g, Lp.coeFn_add ((hmem f).toLp _) ((hmem g).toLp _)]
-          with x h1 h2 h3 h4 h5
-        rw [h1, h5, Pi.add_apply, h2, h3, h4, Pi.add_apply, mul_add]
-      map_smul' := fun a f => by
+        filter_upwards [hI₀ (u + v), hI₀ u, hI₀ v, Lp.coeFn_add (I₀ u) (I₀ v),
+          Lp.coeFn_add u.1.1 v.1.1] with x h₀ hu hv h₁ h₂
+        change ((I₀ (u + v) : Lp ℝ q (μΩ Ω)) : E n → ℝ) x = _
+        rw [h₀, h₁]
+        change (((u.1.1 + v.1.1 : Lp ℝ 2 (μΩ Ω)) : E n → ℝ) x) =
+          I₀ u x + I₀ v x
+        rw [h₂]
+        simp [hu, hv]
+      map_smul' := fun a u => by
         apply Lp.ext
-        filter_upwards [(hmem (a • f)).coeFn_toLp, (hmem f).coeFn_toLp, Lp.coeFn_smul a f,
-          Lp.coeFn_smul a ((hmem f).toLp _)] with x h1 h2 h3 h4
-        simp only [RingHom.id_apply]
-        rw [h1, h4, Pi.smul_apply, h2, h3, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
-        ring }
-  refine ⟨T0.mkContinuous M fun f => ?_, fun f => (hmem f).coeFn_toLp⟩
-  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [(hmem f).coeFn_toLp] with x hx
-  change ‖((hmem f).toLp _ : α → ℝ) x‖ ≤ _
-  rw [hx, norm_mul, Real.norm_eq_abs]
-  exact mul_le_mul_of_nonneg_right (hM x) (norm_nonneg _)
+        filter_upwards [hI₀ (a • u), hI₀ u, Lp.coeFn_smul a (I₀ u),
+          Lp.coeFn_smul a u.1.1] with x h₀ hu h₁ h₂
+        change ((I₀ (a • u) : Lp ℝ q (μΩ Ω)) : E n → ℝ) x =
+          ((a • I₀ u : Lp ℝ q (μΩ Ω)) : E n → ℝ) x
+        rw [h₀, h₁]
+        change (((a • u.1.1 : Lp ℝ 2 (μΩ Ω)) : E n → ℝ) x) = a • I₀ u x
+        rw [h₂]
+        simp [hu] }
+  have hL (z : V) : ‖L z‖ ≤ (↑(2 * C : ℝ≥0) : ℝ) * ‖z‖ := by
+    have h : ‖L z‖ₑ ≤ ((2 * C : ℝ≥0) : ℝ≥0∞) * ‖z‖ₑ := by
+      rw [Lp.enorm_def]
+      exact (eLpNorm_congr_ae (hI₀ z)).le.trans (hbound z)
+    simpa [ENNReal.toReal_mul] using ENNReal.toReal_mono
+      (ENNReal.mul_ne_top ENNReal.coe_ne_top (by simp [enorm_eq_nnnorm])) h
+  exact ⟨p, q, hq, hp, hp', htri, L.mkContinuous _ hL, hI₀⟩
 
-/-- Hoelder: `‖ |a|^θ |b| ‖₂ ≤ ‖a‖_q^θ ‖b‖_q` with `q = 2 (1 + θ)`. -/
-lemma holder_bound {α : Type*} [MeasurableSpace α] (μ : Measure α) (n : ℕ) (a b : α → ℝ)
-    (ha : AEStronglyMeasurable a μ) (hb : AEStronglyMeasurable b μ) :
-    eLpNorm (fun x => ‖a x‖ ^ (th n : ℝ) * ‖b x‖) 2 μ
-      ≤ eLpNorm a (qq n) μ ^ (th n : ℝ) * eLpNorm b (qq n) μ := by
-  have hth := th_pos n
-  have hq := qq_pos n
-  have : ENNReal.HolderTriple ((qq n / th n : ℝ≥0) : ℝ≥0∞) ((qq n : ℝ≥0) : ℝ≥0∞) 2 := ⟨by
-    rw [← ENNReal.coe_inv (by positivity), ← ENNReal.coe_inv hq.ne', ← ENNReal.coe_add,
-      show (2 : ℝ≥0∞) = ((2 : ℝ≥0) : ℝ≥0∞) from rfl, ← ENNReal.coe_inv two_ne_zero,
-      ENNReal.coe_inj]
-    unfold qq
-    field_simp
-    ring⟩
-  have h := eLpNorm_smul_le_mul_eLpNorm (p := ((qq n / th n : ℝ≥0) : ℝ≥0∞))
-    (q := ((qq n : ℝ≥0) : ℝ≥0∞)) (r := 2) (μ := μ) (f := fun x => ‖b x‖)
-    (φ := fun x => ‖a x‖ ^ (th n : ℝ)) hb.norm
-    (ha.norm.aemeasurable.pow_const _).aestronglyMeasurable
-  rw [eLpNorm_norm_rpow a (by exact_mod_cast hth), eLpNorm_norm] at h
-  have e : ((qq n / th n : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal (th n : ℝ) = ((qq n : ℝ≥0) : ℝ≥0∞) := by
-    rw [ENNReal.ofReal_coe_nnreal, ← ENNReal.coe_mul, div_mul_cancel₀ _ hth.ne']
-  rw [e] at h
-  exact h
+private theorem bounded_composition_continuous {X D : Type*} [MeasurableSpace X]
+    {μ : Measure X} [IsFiniteMeasure μ] [NormedAddCommGroup D] [NormedSpace ℝ D]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    (A : D →L[ℝ] Lp ℝ 2 μ) (b : ℝ → ℝ) (hb : Continuous b)
+    (M : ℝ) (hM : ∀ t, ‖b t‖ ≤ M) :
+    ∃ B : D → Lp ℝ p μ, Continuous B ∧ ∀ u, B u =ᵐ[μ] fun x => b (A u x) := by
+  let m (u : D) : MemLp (fun x => b (A u x)) p μ :=
+    MemLp.of_bound (hb.comp_aestronglyMeasurable (Lp.aestronglyMeasurable (A u))) M
+      (Filter.Eventually.of_forall fun x => hM _)
+  let B (u : D) : Lp ℝ p μ := (m u).toLp _
+  have Bae (u : D) : B u =ᵐ[μ] fun x => b (A u x) := MemLp.coeFn_toLp (m u)
+  refine ⟨B, continuous_iff_continuousAt.mpr fun u => ?_, Bae⟩
+  rw [ContinuousAt, tendsto_nhds_iff_seq_tendsto]
+  intro s hs
+  -- An L²-convergent sequence has an almost-everywhere convergent subsequence.
+  apply tendsto_of_subseq_tendsto
+  intro ns hns
+  have ha : Tendsto (fun n => A (s (ns n))) atTop (𝓝 (A u)) :=
+    (A.continuous.tendsto u).comp (hs.comp hns)
+  have hm := tendstoInMeasure_of_tendsto_Lp ha
+  obtain ⟨ms, _, hms⟩ := hm.exists_seq_tendsto_ae
+  refine ⟨ms, ?_⟩
+  let F (i : ℕ) (x : X) := b (A (s (ns (ms i))) x)
+  have Fm (i : ℕ) : MemLp (F i) p μ := m _
+  have hUI : UnifIntegrable F p μ := by
+    intro ε hε
+    obtain ⟨δ, hδ, h⟩ := unifIntegrable_const (ι := ℕ) (Fact.out : 1 ≤ p) hp
+      (memLp_const (μ := μ) (p := p) M) hε
+    refine ⟨δ, hδ, fun i S hS hμS => ?_⟩
+    refine le_trans (eLpNorm_mono_ae (g := S.indicator (fun _ => M)) ?_) (h 0 S hS hμS)
+    filter_upwards with x
+    by_cases hx : x ∈ S
+    · simpa [F, hx, Real.norm_eq_abs, abs_of_nonneg (le_trans (norm_nonneg _) (hM 0))] using hM (A (s (ns (ms i))) x)
+    · simp [hx]
+  have hlim := tendsto_Lp_finite_of_tendsto_ae (Fact.out : 1 ≤ p) hp
+    (fun i => (Fm i).1) (m u) hUI
+    (hms.mono fun x hx => (hb.tendsto _).comp hx)
+  exact (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' F Fm (fun x => b (A u x)) (m u)).mpr hlim
 
-/-- Pointwise bounds for `g` with `g'` bounded and Lipschitz. -/
-lemma g_bounds (g : ℝ → ℝ) (hg : ContDiff ℝ 1 g) (M : ℝ) (hM : ∀ x, |deriv g x| ≤ M)
-    (K : ℝ≥0) (hK : LipschitzWith K (deriv g)) (θ : ℝ) (h0 : 0 < θ) (h1 : θ ≤ 1) :
-    ∃ D : ℝ, 0 ≤ D ∧ (∀ a b, |deriv g a - deriv g b| ≤ D * |a - b| ^ θ) ∧
-      (∀ a b, |g (a + b) - g a - deriv g a * b| ≤ D * |b| ^ θ * |b|) := by
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
-  have hK0 : (0 : ℝ) ≤ K := K.coe_nonneg
-  have hD0 : (0 : ℝ) ≤ max (K : ℝ) (2 * M) := le_max_of_le_left hK0
-  have first : ∀ a b, |deriv g a - deriv g b| ≤ max (K : ℝ) (2 * M) * |a - b| ^ θ := by
-    intro a b
-    have hd : (0 : ℝ) ≤ |a - b| := abs_nonneg _
-    rcases le_total |a - b| 1 with hle | hge
-    · have k1 : |deriv g a - deriv g b| ≤ K * |a - b| := by
-        have := hK.dist_le_mul a b
-        rwa [Real.dist_eq, Real.dist_eq] at this
-      have k2 : |a - b| ≤ |a - b| ^ θ := by
-        have := Real.rpow_le_rpow_of_exponent_ge' hd hle h0.le h1
-        rwa [Real.rpow_one] at this
-      calc |deriv g a - deriv g b| ≤ K * |a - b| := k1
-        _ ≤ K * |a - b| ^ θ := mul_le_mul_of_nonneg_left k2 hK0
-        _ ≤ max (K : ℝ) (2 * M) * |a - b| ^ θ :=
-          mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.rpow_nonneg hd _)
-    · have k1 : |deriv g a - deriv g b| ≤ 2 * M := by
-        have := abs_sub (deriv g a) (deriv g b)
-        linarith [hM a, hM b]
-      have k2 : (1 : ℝ) ≤ |a - b| ^ θ := Real.one_le_rpow hge h0.le
-      calc |deriv g a - deriv g b| ≤ 2 * M := k1
-        _ ≤ max (K : ℝ) (2 * M) := le_max_right _ _
-        _ ≤ max (K : ℝ) (2 * M) * |a - b| ^ θ := le_mul_of_one_le_right hD0 k2
-  refine ⟨max (K : ℝ) (2 * M), hD0, first, fun a b => ?_⟩
-  have hdiff : Differentiable ℝ g := hg.differentiable (by simp)
-  have key := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun x => g x - x * deriv g a) (f' := fun x => deriv g x - deriv g a)
-    (s := Set.uIcc a (a + b)) (x := a) (y := a + b) (C := max (K : ℝ) (2 * M) * |b| ^ θ)
-    (fun x _ => ((hdiff x).hasDerivAt.sub (hasDerivAt_mul_const (deriv g a))).hasDerivWithinAt)
-    (fun x hx => by
-      rw [Real.norm_eq_abs]
-      refine (first x a).trans (mul_le_mul_of_nonneg_left ?_ hD0)
-      have := Set.abs_sub_left_of_mem_uIcc hx
-      rw [add_sub_cancel_left] at this
-      exact Real.rpow_le_rpow (abs_nonneg _) this h0.le)
-    (convex_uIcc a (a + b)) Set.left_mem_uIcc Set.right_mem_uIcc
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, add_sub_cancel_left] at key
-  have e : g (a + b) - g a - deriv g a * b
-      = g (a + b) - (a + b) * deriv g a - (g a - a * deriv g a) := by ring
-  rw [e]
-  exact key
+private theorem scalar_remainder {g : ℝ → ℝ} (hg : Differentiable ℝ g)
+    {M : ℝ} (hM : ∀ t, ‖deriv g t‖ ≤ M)
+    {K : ℝ≥0} (hK : LipschitzWith K (deriv g)) (a b : ℝ) :
+    ‖g (a + b) - g a - deriv g a * b‖ ≤ min ((K : ℝ) * ‖b‖) (2 * M) * ‖b‖ := by
+  let f (t : ℝ) := g (a + t * b)
+  have hd (t : ℝ) : HasDerivAt f (deriv g (a + t * b) * b) t := by
+    have hh : HasDerivAt (fun t : ℝ => a + t * b) b t := by
+      simpa using ((hasDerivAt_id t).mul_const b).const_add a
+    exact (hg (a + t * b)).hasDerivAt.comp t hh
+  obtain ⟨t, ht, he⟩ := exists_deriv_eq_slope f zero_lt_one
+    (fun x _ => (hd x).continuousAt.continuousWithinAt)
+    (fun x _ => (hd x).differentiableAt.differentiableWithinAt)
+  have he' : g (a + b) - g a = deriv g (a + t * b) * b := by
+    simpa [f, (hd t).deriv] using he.symm
+  have ht' : ‖t‖ ≤ 1 := by rw [Real.norm_eq_abs, abs_of_nonneg ht.1.le]; exact ht.2.le
+  rw [he', ← sub_mul, norm_mul]
+  gcongr
+  refine le_min ?_ ?_
+  · calc
+      ‖deriv g (a + t * b) - deriv g a‖ ≤ (K : ℝ) * ‖(a + t * b) - a‖ :=
+        hK.norm_sub_le _ _
+      _ ≤ (K : ℝ) * ‖b‖ := by
+        rw [add_sub_cancel_left, norm_mul]
+        gcongr
+        simpa using mul_le_mul_of_nonneg_right ht' (norm_nonneg b)
+  · linarith [norm_sub_le (deriv g (a + t * b)) (deriv g a), hM (a + t * b), hM a]
 
-lemma ofReal_split (D A B θ : ℝ) (hD : 0 ≤ D) (hA : 0 ≤ A) (hθ : 0 ≤ θ) :
-    ENNReal.ofReal (D * A ^ θ * B)
-      = ENNReal.ofReal D * (ENNReal.ofReal A ^ θ * ENNReal.ofReal B) := by
-  rw [ENNReal.ofReal_mul (mul_nonneg hD (Real.rpow_nonneg hA _)), ENNReal.ofReal_mul hD,
-    ENNReal.ofReal_rpow_of_nonneg hA hθ, mul_assoc]
+private theorem nemytskii {X D : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
+    [NormedAddCommGroup D] [NormedSpace ℝ D]
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [ENNReal.HolderTriple p q 2]
+    (hp : p ≠ ∞)
+    (A : D →L[ℝ] Lp ℝ 2 μ) (I : D →L[ℝ] Lp ℝ q μ)
+    (hI : ∀ u, I u =ᵐ[μ] A u)
+    {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) {M : ℝ}
+    (hM : ∀ t, ‖deriv g t‖ ≤ M) {K : ℝ≥0} (hK : LipschitzWith K (deriv g))
+    (N : D → Lp ℝ 2 μ) (hN : ∀ u, N u =ᵐ[μ] fun x => g (A u x)) :
+    ContDiff ℝ 1 N := by
+  obtain ⟨B, hB, Bae⟩ := bounded_composition_continuous hp A (deriv g) hK.continuous M hM
+  have M0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  -- The scalar remainder is dominated by a bounded coefficient times the increment.
+  let c (t : ℝ) : ℝ := min ((K : ℝ) * ‖t‖) (2 * M)
+  have hc : Continuous c := by unfold c; fun_prop
+  have hc0 (t : ℝ) : 0 ≤ c t := le_min (by positivity) (by positivity)
+  have hcb (t : ℝ) : ‖c t‖ ≤ 2 * M := by
+    rw [Real.norm_eq_abs, abs_of_nonneg (hc0 t)]
+    exact min_le_right _ _
+  obtain ⟨R, hR, Rae⟩ := bounded_composition_continuous hp A c hc (2 * M) hcb
+  have hR0 : R 0 = 0 := by
+    apply Lp.ext
+    filter_upwards [Rae 0, Lp.coeFn_zero ℝ p μ, Lp.coeFn_zero ℝ 2 μ] with x hx hzero hA
+    have hh : A 0 x = 0 := by simpa only [map_zero, Pi.zero_apply] using hA
+    rw [hx, hzero, hh]
+    simp [c, M0]
+  let mul := ContinuousLinearMap.mul ℝ ℝ
+  let P := mul.holderL μ p q 2
+  let T (u : D) : D →L[ℝ] Lp ℝ 2 μ := (P (B u)).comp I
+  have Tae (u v : D) : T u v =ᵐ[μ] fun x => deriv g (A u x) * A v x := by
+    change P (B u) (I v) =ᵐ[μ] _
+    simp only [P, ContinuousLinearMap.holderL_apply_apply]
+    filter_upwards [mul.coeFn_holder (r := 2) (B u) (I v), Bae u, hI v] with x hx hB' hI'
+    simpa [mul, hB', hI'] using hx
+  refine contDiff_one_iff_hasFDerivAt.mpr ⟨T, ?_, fun u => ?_⟩
+  · have hh : Continuous (fun u => P (B u)) := P.continuous.comp hB
+    exact (ContinuousLinearMap.compL ℝ D (Lp ℝ q μ) (Lp ℝ 2 μ)).continuous₂.comp
+      (hh.prodMk continuous_const)
+  · rw [hasFDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
+    intro ε hε
+    let C : ℝ := ‖mul‖ * ‖I‖
+    have ht : Tendsto (fun h => ‖R h‖ * C) (𝓝 0) (𝓝 0) := by
+      have hh := ((continuous_norm.comp hR).tendsto (0 : D)).mul tendsto_const_nhds (b := C)
+      simpa [hR0] using hh
+    filter_upwards [(tendsto_order.1 ht).2 ε hε] with h hh
+    have cmp : ‖N (u + h) - N u - T u h‖ ≤ ‖mul.holder (2 : ℝ≥0∞) (R h) (I h)‖ := by
+      apply Lp.norm_le_norm_of_ae_le
+      filter_upwards [Lp.coeFn_sub (N (u + h) - N u) (T u h), Lp.coeFn_sub (N (u + h)) (N u),
+        hN (u + h), hN u, Tae u h, mul.coeFn_holder (r := 2) (R h) (I h), Rae h, hI h,
+        Lp.coeFn_add (A u) (A h)] with x he₁ he₂ he₃ he₄ he₅ he₆ he₇ he₈ he₉
+      simp only [Pi.sub_apply] at he₁ he₂
+      simp only [map_add] at he₃
+      rw [he₁, he₂, he₃, he₄, he₅, he₆, he₇, he₈, he₉]
+      change ‖g (A u x + A h x) - g (A u x) - deriv g (A u x) * A h x‖ ≤ ‖c (A h x) * A h x‖
+      rw [norm_mul, Real.norm_eq_abs (c (A h x)), abs_of_nonneg (hc0 (A h x))]
+      exact
+        scalar_remainder (hg.differentiable one_ne_zero) hM hK (A u x) (A h x)
+    calc
+      _ ≤ ‖mul.holder (2 : ℝ≥0∞) (R h) (I h)‖ := cmp
+      _ ≤ ‖mul‖ * ‖R h‖ * ‖I h‖ := mul.norm_holder_apply_apply_le (R h) (I h)
+      _ ≤ ‖mul‖ * ‖R h‖ * (‖I‖ * ‖h‖) := by
+        gcongr
+        exact I.le_opNorm h
+      _ = (‖R h‖ * C) * ‖h‖ := by dsimp [C]; ring
+      _ ≤ ε * ‖h‖ := mul_le_mul_of_nonneg_right hh.le (norm_nonneg _)
 
-end MO181460
-
-set_option maxHeartbeats 3200000 in
-open MO181460 in
 theorem OMA.solution : type_of% @OMA.S_mo_181460.main := by
-  intro n Ω hΩ hΩb g hg0 hg V hV N hN
-  obtain ⟨hgc, -, ⟨M, hM⟩, K, hK⟩ := hg
-  subst hV
-  obtain ⟨CS, hCS0, hCS⟩ := sobV n Ω
-  have hθ : (0 : ℝ) < (th n : ℝ) := by exact_mod_cast th_pos n
-  have hθ1 : ((th n : ℝ≥0) : ℝ) ≤ 1 := by exact_mod_cast th_le_one n
-  obtain ⟨D, hD0, hD1, hD2⟩ := g_bounds g hgc M hM K hK (th n) hθ hθ1
-  have hdc : Continuous (deriv g) := hgc.continuous_deriv (by simp)
-  have hT := fun v : (Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)).topologicalClosure =>
-    mulExists ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-      (fun x => deriv g ((v.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x))
-      (hdc.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _)) M (fun x => hM _)
-  choose T hTs using hT
-  let P : (Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)).topologicalClosure →L[ℝ]
-      Lp ℝ 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω) :=
-    (ContinuousLinearMap.fst ℝ _ _).comp (Submodule.subtypeL _)
-  let L : (Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)).topologicalClosure →
-      ((Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)).topologicalClosure →L[ℝ]
-        Lp ℝ 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)) :=
-    fun v => (T v).comp P
-  have hL : ∀ v h, (L v h : EuclideanSpace ℝ (Fin n) → ℝ)
-      =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω]
-      fun x => deriv g ((v.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x)
-        * (h.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x := fun v h => hTs v (P h)
-  have key : ∀ (F : Lp ℝ 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω))
-      (u w : (Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)).topologicalClosure),
-      (∀ᵐ x ∂((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω),
-        |F x| ≤ D * |(u.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x| ^ (th n : ℝ)
-          * |(w.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x|) →
-      ‖F‖ ≤ D * (CS * ‖u‖) ^ (th n : ℝ) * (CS * ‖w‖) := by
-    intro F u w h
-    have h1 : eLpNorm F 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-        ≤ ENNReal.ofReal D * eLpNorm (fun x => ‖(u.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x‖
-          ^ (th n : ℝ) * ‖(w.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x‖) 2
-          ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω) := by
-      refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul ?_ 2
-      filter_upwards [h] with x hx
-      rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), Real.norm_eq_abs,
-        Real.norm_eq_abs, ← mul_assoc]
-      exact hx
-    have h2 := holder_bound ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω) n _ _
-      (Lp.aestronglyMeasurable u.1.1) (Lp.aestronglyMeasurable w.1.1)
-    have hu0 : 0 ≤ CS * ‖u‖ := mul_nonneg hCS0 (norm_nonneg _)
-    have hw0 : 0 ≤ CS * ‖w‖ := mul_nonneg hCS0 (norm_nonneg _)
-    have h3 : eLpNorm F 2 ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-        ≤ ENNReal.ofReal (D * (CS * ‖u‖) ^ (th n : ℝ) * (CS * ‖w‖)) := by
-      have hu' : eLpNorm (u.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) (qq n)
-          ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-          ≤ ENNReal.ofReal (CS * ‖u‖) := hCS u.1 u.2
-      have hw' : eLpNorm (w.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) (qq n)
-          ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)
-          ≤ ENNReal.ofReal (CS * ‖w‖) := hCS w.1 w.2
-      rw [ofReal_split _ _ _ _ hD0 hu0 hθ.le]
-      refine h1.trans (mul_le_mul_right (h2.trans
-        (mul_le_mul' (ENNReal.rpow_le_rpow hu' hθ.le) hw')) _)
-    have hF : ‖F‖ = (eLpNorm F 2
-        ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict Ω)).toReal := Lp.norm_def F
-    rw [hF]
-    exact ENNReal.toReal_le_of_le_ofReal
-      (mul_nonneg (mul_nonneg hD0 (Real.rpow_nonneg hu0 _)) hw0) h3
-  have hder : ∀ v, HasFDerivAt N (L v) v := by
-    intro v
-    rw [hasFDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
-    intro c hc
-    have hb : ∀ h, ‖N (v + h) - N v - L v h‖
-        ≤ D * (CS * ‖h‖) ^ (th n : ℝ) * (CS * ‖h‖) := by
-      intro h
-      apply key _ h h
-      filter_upwards [Lp.coeFn_sub (N (v + h) - N v) (L v h), Lp.coeFn_sub (N (v + h)) (N v),
-        hN (v + h), hN v, hL v h, Lp.coeFn_add v.1.1 h.1.1] with x e1 e2 e3 e4 e5 e6
-      have e6' : ((v + h).1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x
-          = (v.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x
-            + (h.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x := e6
-      rw [e1, Pi.sub_apply, e2, Pi.sub_apply, e3, e4, e5, e6']
-      exact hD2 _ _
-    have ht : Tendsto (fun h : (Submodule.span ℝ
-        (OMA.S_mo_181460.testPairs Ω)).topologicalClosure =>
-        D * (CS * ‖h‖) ^ (th n : ℝ) * CS) (𝓝 0) (𝓝 0) := by
-      have hc' : Continuous (fun h : (Submodule.span ℝ
-          (OMA.S_mo_181460.testPairs Ω)).topologicalClosure =>
-          D * (CS * ‖h‖) ^ (th n : ℝ) * CS) :=
-        (continuous_const.mul ((continuous_const.mul continuous_norm).rpow_const
-          (fun _ => Or.inr hθ.le))).mul continuous_const
-      have := hc'.tendsto 0
-      simpa [Real.zero_rpow hθ.ne'] using this
-    filter_upwards [ht.eventually (gt_mem_nhds hc)] with h hh
-    calc ‖N (v + h) - N v - L v h‖ ≤ D * (CS * ‖h‖) ^ (th n : ℝ) * (CS * ‖h‖) := hb h
-      _ = (D * (CS * ‖h‖) ^ (th n : ℝ) * CS) * ‖h‖ := by ring
-      _ ≤ c * ‖h‖ := mul_le_mul_of_nonneg_right hh.le (norm_nonneg _)
-  have hcont : Continuous L := by
-    have hb : ∀ v w, ‖L v - L w‖ ≤ D * (CS * ‖v - w‖) ^ (th n : ℝ) * CS := by
-      intro v w
-      refine ContinuousLinearMap.opNorm_le_bound _
-        (mul_nonneg (mul_nonneg hD0 (Real.rpow_nonneg (mul_nonneg hCS0 (norm_nonneg _)) _))
-          hCS0) fun h => ?_
-      have hk := key ((L v - L w) h) (v - w) h (by
-        filter_upwards [Lp.coeFn_sub (L v h) (L w h), hL v h, hL w h,
-          Lp.coeFn_sub v.1.1 w.1.1] with x e1 e2 e3 e4
-        have e4' : ((v - w).1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x
-            = (v.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x
-              - (w.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) x := e4
-        rw [sub_apply, e1, Pi.sub_apply, e2, e3, ← sub_mul, abs_mul, e4']
-        exact mul_le_mul_of_nonneg_right (hD1 _ _) (abs_nonneg _))
-      rw [← mul_assoc] at hk
-      exact hk
-    rw [continuous_iff_continuousAt]
-    intro w
-    refine (tendsto_iff_norm_sub_tendsto_zero (f := L) (a := 𝓝 w) (b := L w)).2 ?_
-    have ht : Tendsto (fun v : (Submodule.span ℝ
-        (OMA.S_mo_181460.testPairs Ω)).topologicalClosure =>
-        D * (CS * ‖v - w‖) ^ (th n : ℝ) * CS) (𝓝 w) (𝓝 0) := by
-      have hc' : Continuous (fun v : (Submodule.span ℝ
-          (OMA.S_mo_181460.testPairs Ω)).topologicalClosure =>
-          D * (CS * ‖v - w‖) ^ (th n : ℝ) * CS) :=
-        (continuous_const.mul ((continuous_const.mul
-          (continuous_id.sub continuous_const).norm).rpow_const
-          (fun _ => Or.inr hθ.le))).mul continuous_const
-      have := hc'.tendsto w
-      simpa [Real.zero_rpow hθ.ne'] using this
-    exact squeeze_zero (fun v => norm_nonneg (L v - L w)) (fun v => hb v w) ht
-  rw [contDiff_one_iff_fderiv]
-  refine ⟨fun v => (hder v).differentiableAt, ?_⟩
-  have hfd : fderiv ℝ N = L := funext fun v => (hder v).fderiv
-  rw [hfd]
-  exact hcont
+  intro n Ω _ hΩ g _ hg V hV N hN
+  subst V
+  obtain ⟨p, q, hq, hp, hp', htri, I, hI⟩ := sobolev_embedding Ω hΩ
+  let V := (Submodule.span ℝ (OMA.S_mo_181460.testPairs Ω)).topologicalClosure
+  let _ : Fact (1 ≤ p) := ⟨hp⟩
+  let _ : Fact (1 ≤ q) := ⟨hq⟩
+  let _ : ENNReal.HolderTriple p q 2 := htri
+  let _ : IsFiniteMeasure (μΩ Ω) := ⟨by simpa [μΩ] using hΩ.measure_lt_top⟩
+  let A : V →L[ℝ] Lp ℝ 2 (μΩ Ω) :=
+    (ContinuousLinearMap.fst ℝ (Lp ℝ 2 (μΩ Ω)) (Lp (E n) 2 (μΩ Ω))).comp V.subtypeL
+  obtain ⟨hg', _, ⟨M, hM⟩, ⟨K, hK⟩⟩ := hg
+  exact nemytskii (p := p) (q := q) hp' A I hI hg' (fun t => by simpa [Real.norm_eq_abs] using hM t) hK N hN

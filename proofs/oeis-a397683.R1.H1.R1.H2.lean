@@ -5,8 +5,6 @@ import Mathlib
 `y ^ d ≡ 1 (mod p²)` and at most one makes `(y + 1) ^ d ≡ 1 (mod p²)`, because
 `(x + k p) ^ d ≡ x ^ d + d x^(d-1) k p (mod p²)` and `d x^(d-1)` is a unit mod `p`. -/
 
-namespace OMA.Step_oeis_a397683_R1_H1_R1_H2
-
 /-- For `x ^ d - 1 = p s`, the lift `x + k p` has
 `(x + k p) ^ d - x ^ d ≡ p (x^(d-1) d k) (mod p²)`. -/
 theorem lift_mod (p x k : ℤ) (n : ℕ) :
@@ -16,10 +14,8 @@ theorem lift_mod (p x k : ℤ) (n : ℕ) :
   obtain ⟨c, hc⟩ := dvd_trans h2 h
   exact ⟨c, by linear_combination hc⟩
 
-theorem main (p x d : ℕ) (hp : p.Prime) (hodd : Odd p) (hx1 : 1 ≤ x) (hxp : x + 1 < p)
-    (hd : d ≠ 0) (ho : orderOf (x : ZMod p) = d) (ho' : orderOf ((x + 1 : ℕ) : ZMod p) = d) :
-    ∃ y t u : ℕ, 1 ≤ y ∧ y < p ^ 2 ∧ y ≡ x [MOD p] ∧ y ^ d = 1 + p * t ∧
-      (y + 1) ^ d = 1 + p * u ∧ ¬ (p : ℤ) ∣ (t : ℤ) ∧ ¬ (p : ℤ) ∣ (u : ℤ) := by
+theorem OMA.solution : OMA.R_oeis_a397683_R1_H1_R1.H2 := by
+  intro p x d hp hodd hx1 hxp hd ho ho'
   have := Fact.mk hp
   have hp3 : 3 ≤ p := by
     rcases hodd with ⟨m, hm⟩
@@ -144,8 +140,3 @@ theorem main (p x d : ℕ) (hp : p.Prime) (hodd : Odd p) (hx1 : 1 ≤ x) (hxp : 
     push_cast at this
     rw [hc']; linear_combination this
 
-end OMA.Step_oeis_a397683_R1_H1_R1_H2
-
-theorem OMA.solution : OMA.R_oeis_a397683_R1_H1_R1.H2 :=
-  fun p x d hp ho hx1 hxp hd h1 h2 =>
-    OMA.Step_oeis_a397683_R1_H1_R1_H2.main p x d hp ho hx1 hxp hd h1 h2

@@ -10,7 +10,11 @@
 # Needs: ROOT (the merger's directory), REPO, GH_TOKEN, FLOOR (unix time: older verdicts are not this merger's),
 # START (unix time the merger started).
 set -uo pipefail
+# The caller allows 240s including discovery. Leave 5s for KILL and 25s for verdicts.
+ref_deadline=$((SECONDS + 210))
 D="$ROOT/batchv"; mkdir -p "$D/runs" "$D/art"
+# Retire the previous poll's evidence before discovery can stall.
+rm -f "$D/refs.txt" || exit 1
 SHARDS=$(sed -n 's/^SHARDS = \([0-9][0-9]*\).*/\1/p' "$ROOT/base/tools/batch_check_yml.py" 2>/dev/null); SHARDS=${SHARDS:-8}
 JQ='.artifacts[] | select(.name | test("^bv-[0-9]+$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
 gh api "repos/$REPO/actions/artifacts?per_page=100" --jq "$JQ" > "$D/list.tsv" 2>/dev/null || : > "$D/list.tsv"
@@ -51,13 +55,17 @@ if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -s "$ROOT/restored-queue.tsv" |
   exit 0
 fi
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
-# Written whole or emptied, never seen half-written: tools/merger_order.sh (batch_row_dead) reads it too.
-if git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null; then
-  mv -f "$D/refs.tmp" "$D/refs.txt" || : > "$D/refs.txt"
+# merger_order.sh also reads refs.txt. Only publish complete reads (including
+# an empty one). On failure ordinary verdicts keep their no-head fallback.
+left=$((ref_deadline - SECONDS))
+if (( left > 0 )) && timeout -k 5 "$left" git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null &&
+    mv -f "$D/refs.tmp" "$D/refs.txt"; then
+  refs="$D/refs.txt"
 else
-  rm -f "$D/refs.tmp"; : > "$D/refs.txt"
+  rm -f "$D/refs.tmp"
+  refs=/dev/null
 fi
-python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" <<'PY'
+python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" "$refs" <<'PY'
 import datetime, glob, json, os, re, sys, tempfile
 from pathlib import Path
 d, root, floor, start = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
@@ -80,7 +88,7 @@ def publish(path, data):
         Path(staged.name).unlink(missing_ok=True)
 
 head, merge = {}, {}
-for line in open(os.path.join(d, "refs.txt")):
+for line in open(sys.argv[5]):
     m = re.fullmatch(r"([0-9a-f]{40})\trefs/pull/(\d+)/(head|merge)", line.strip())
     if m:
         (head if m.group(3) == "head" else merge)[int(m.group(2))] = m.group(1)
@@ -136,7 +144,17 @@ for file, url, requested in sources():
         w = batch / vid
         w.mkdir(parents=True, exist_ok=True)
         verdict_data = {k: v.get(k) for k in ("verdict", "reason", "problem", "kind", "polarity")}
-        payload = json.dumps(verdict_data).encode()
+        # The land audit (tools/land_audit.py): an accept of the checking server keeps its "checker" (and the main it was
+        # checked on), so tools/verdict_one.sh holds it while .github/land-audit-stop is on main and names it in the
+        # landing's message. Any other verdict.json (and order.json) is byte-identical to before. order.json carries the
+        # same keys: the merger's ticket (merger_loop.sh pin_batch_verdict) is order.json less "batch", which must equal
+        # verdict.json, and it is the copy tools/verdict_one.sh reads.
+        audit_keys = {}
+        if verdict == "accepted" and v.get("checker") == "remote":
+            audit_keys["checker"] = "remote"
+            if isinstance(v.get("env_commit"), str) and re.fullmatch(r"[0-9a-f]{40}", v["env_commit"]):
+                audit_keys["env_commit"] = v["env_commit"]
+        payload = json.dumps(dict(verdict_data, **audit_keys)).encode()
         if requested is not None and (w / "verdict.json").exists() and (w / "verdict.json").read_bytes() != payload:
             continue
         publish(w / "pr.txt", f"{pr}\n".encode())
@@ -145,7 +163,7 @@ for file, url, requested in sources():
         # identity with the verdict that the worker will check against the diff.
         problem = verdict_data["problem"]
         if verdict == "accepted" and isinstance(problem, str) and re.fullmatch(r"[A-Za-z0-9_.'-]{1,255}", problem):
-            record = dict(verdict_data, batch=dict(id=vid, pr=pr, head=h, checked_at=when))
+            record = dict(verdict_data, **audit_keys, batch=dict(id=vid, pr=pr, head=h, checked_at=when))
             publish(w / "order.json", json.dumps(record).encode())
         if requested is not None and row in queued:
             continue  # the dispatcher already holds the restored row; it only needed the files

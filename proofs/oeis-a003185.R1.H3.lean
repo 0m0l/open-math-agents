@@ -8,7 +8,7 @@ namespace Gamma0Cusps96
 
 /-!
 Left cosets are distinguished by the projective direction of the first
-column modulo 96. The representatives are ordered by the 48 directions modulo
+column modulo 96. The q0 are ordered by the 48 directions modulo
 32 and the 4 directions modulo 3. Each listed matrix has determinant one.
 -/
 
@@ -18,7 +18,7 @@ private structure Entries where
   c : ℤ
   d : ℤ
 
-private def representatives : Array Entries :=
+private def q0 : Array Entries :=
   #[⟨1, 0, 0, 1⟩, ⟨1, 0, -32, 1⟩, ⟨1, 0, 32, 1⟩,
     ⟨33, -1, -32, 1⟩, ⟨1, 0, 33, 1⟩, ⟨1, -1, 1, 0⟩,
     ⟨1, 0, -31, 1⟩, ⟨33, -1, 1, 0⟩, ⟨1, 0, -30, 1⟩,
@@ -84,104 +84,104 @@ private def representatives : Array Entries :=
     ⟨28, -9, -31, 10⟩, ⟨-36, -1, 1, 0⟩, ⟨-2, -1, 33, 16⟩,
     ⟨-2, -1, 1, 0⟩, ⟨-2, 1, -31, 15⟩, ⟨30, -1, 1, 0⟩]
 
-private def entries (i : Fin 192) : Entries := representatives.getD i.val ⟨1, 0, 0, 1⟩
+private def q1 (i : Fin 192) : Entries := q0.getD i.val ⟨1, 0, 0, 1⟩
 
-private def cross (a c : ℤ) (i : Fin 192) : ZMod 96 :=
-  (a : ZMod 96) * ((entries i).c : ZMod 96) - (c : ZMod 96) * ((entries i).a : ZMod 96)
+private def q2 (a c : ℤ) (i : Fin 192) : ZMod 96 :=
+  (a : ZMod 96) * ((q1 i).c : ZMod 96) - (c : ZMod 96) * ((q1 i).a : ZMod 96)
 
-private theorem entries_det : ∀ i : Fin 192, (entries i).a * (entries i).d -
-    (entries i).b * (entries i).c = 1 := by
+private theorem q3 : ∀ i : Fin 192, (q1 i).a * (q1 i).d -
+    (q1 i).b * (q1 i).c = 1 := by
   decide +kernel
 
-private def representative (i : Fin 192) : SL(2, ℤ) :=
-  ⟨!![(entries i).a, (entries i).b; (entries i).c, (entries i).d], by
-    simpa [Matrix.det_fin_two] using entries_det i⟩
+private def q4 (i : Fin 192) : SL(2, ℤ) :=
+  ⟨!![(q1 i).a, (q1 i).b; (q1 i).c, (q1 i).d], by
+    simpa [Matrix.det_fin_two] using q3 i⟩
 
-private def chart (m p j : ℕ) : ℕ × ℕ :=
+private def q5 (m p j : ℕ) : ℕ × ℕ :=
   if j < m then (1, j) else (p * (j - m), 1)
 
-private def localIndex (m p : ℕ) (hm : 0 < m) (a c : Fin m) : Fin (m + m / p) :=
+private def q6 (m p : ℕ) (hm : 0 < m) (a c : Fin m) : Fin (m + m / p) :=
   let j := ((List.range (m + m / p)).find? fun j =>
-    let (u, v) := chart m p j
+    let (u, v) := q5 m p j
     (a.val * v) % m == (c.val * u) % m).getD 0
   ⟨j % (m + m / p), Nat.mod_lt _ (hm.trans_le (Nat.le_add_right m (m / p)))⟩
 
-private def smallCross (m p : ℕ) (a c : ℤ) (j : ℕ) : ℤ :=
-  a * (chart m p j).2 - c * (chart m p j).1
+private def q7 (m p : ℕ) (a c : ℤ) (j : ℕ) : ℤ :=
+  a * (q5 m p j).2 - c * (q5 m p j).1
 
-private def part32 (i : Fin 192) : Fin 48 := ⟨i.val / 4, by omega⟩
-private def part3 (i : Fin 192) : Fin 4 := ⟨i.val % 4, by omega⟩
-private def combine (i : Fin 48) (j : Fin 4) : Fin 192 := ⟨4 * i.val + j.val, by omega⟩
+private def q8 (i : Fin 192) : Fin 48 := ⟨i.val / 4, by omega⟩
+private def q9 (i : Fin 192) : Fin 4 := ⟨i.val % 4, by omega⟩
+private def q10 (i : Fin 48) (j : Fin 4) : Fin 192 := ⟨4 * i.val + j.val, by omega⟩
 
-private theorem part32_combine (i : Fin 48) (j : Fin 4) : part32 (combine i j) = i := by
+private theorem q11 (i : Fin 48) (j : Fin 4) : q8 (q10 i j) = i := by
   apply Fin.ext
   change (4 * i.val + j.val) / 4 = i.val
   omega
 
-private theorem part3_combine (i : Fin 48) (j : Fin 4) : part3 (combine i j) = j := by
+private theorem q12 (i : Fin 48) (j : Fin 4) : q9 (q10 i j) = j := by
   apply Fin.ext
   change (4 * i.val + j.val) % 4 = j.val
   omega
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
-private theorem coordinates : ∀ i : Fin 192,
-    let r := chart 32 2 (part32 i).val
-    let s := chart 3 3 (part3 i).val
-    (entries i).a ≡ (r.1 : ℤ) [ZMOD 32] ∧ (entries i).c ≡ (r.2 : ℤ) [ZMOD 32] ∧
-    (entries i).a ≡ (s.1 : ℤ) [ZMOD 3] ∧ (entries i).c ≡ (s.2 : ℤ) [ZMOD 3] := by
+private theorem q13 : ∀ i : Fin 192,
+    let r := q5 32 2 (q8 i).val
+    let s := q5 3 3 (q9 i).val
+    (q1 i).a ≡ (r.1 : ℤ) [ZMOD 32] ∧ (q1 i).c ≡ (r.2 : ℤ) [ZMOD 32] ∧
+    (q1 i).a ≡ (s.1 : ℤ) [ZMOD 3] ∧ (q1 i).c ≡ (s.2 : ℤ) [ZMOD 3] := by
   decide +kernel
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
-private theorem covers32 : ∀ a c : Fin 32,
-    (32 : ℤ) ∣ smallCross 32 2 a.val c.val (localIndex 32 2 (by decide) a c).val := by
+private theorem q14 : ∀ a c : Fin 32,
+    (32 : ℤ) ∣ q7 32 2 a.val c.val (q6 32 2 (by decide) a c).val := by
   decide +kernel
 
-private theorem covers3 : ∀ a c : Fin 3,
-    (3 : ℤ) ∣ smallCross 3 3 a.val c.val (localIndex 3 3 (by decide) a c).val := by
+private theorem q15 : ∀ a c : Fin 3,
+    (3 : ℤ) ∣ q7 3 3 a.val c.val (q6 3 3 (by decide) a c).val := by
   decide +kernel
 
-private theorem cross_zero_iff (a c : ℤ) (i : Fin 192) :
-    cross a c i = 0 ↔ (96 : ℤ) ∣ a * (entries i).c - c * (entries i).a := by
+private theorem q16 (a c : ℤ) (i : Fin 192) :
+    q2 a c i = 0 ↔ (96 : ℤ) ∣ a * (q1 i).c - c * (q1 i).a := by
   have hlevel : ((96 : ℕ) : ℤ) = (96 : ℤ) := by norm_num
-  simpa only [cross, Int.cast_sub, Int.cast_mul, hlevel] using
-    (ZMod.intCast_zmod_eq_zero_iff_dvd (a * (entries i).c - c * (entries i).a) 96)
+  simpa only [q2, Int.cast_sub, Int.cast_mul, hlevel] using
+    (ZMod.intCast_zmod_eq_zero_iff_dvd (a * (q1 i).c - c * (q1 i).a) 96)
 
-private def reduce (m : ℕ) (hm : 0 < m) (a : ℕ) : Fin m :=
+private def q17 (m : ℕ) (hm : 0 < m) (a : ℕ) : Fin m :=
   ⟨a % m, Nat.mod_lt _ hm⟩
 
-private theorem reduce_congr (m : ℕ) (hm : 0 < m) (a : ℕ) :
-    (a : ℤ) ≡ ((reduce m hm a).val : ℤ) [ZMOD m] := by
+private theorem q18 (m : ℕ) (hm : 0 < m) (a : ℕ) :
+    (a : ℤ) ≡ ((q17 m hm a).val : ℤ) [ZMOD m] := by
   rw [Int.natCast_modEq_iff]
   change a % m = (a % m) % m
   rw [Nat.mod_mod]
 
 set_option maxRecDepth 32768 in
-private theorem covers (a c : Fin 96) : ∃ i : Fin 192, cross a.val c.val i = 0 := by
-  let a32 := reduce 32 (by decide) a.val
-  let c32 := reduce 32 (by decide) c.val
-  let a3 := reduce 3 (by decide) a.val
-  let c3 := reduce 3 (by decide) c.val
-  let r := localIndex 32 2 (by decide) a32 c32
-  let s := localIndex 3 3 (by decide) a3 c3
-  let i := combine r s
-  refine ⟨i, (cross_zero_iff _ _ _).mpr ?_⟩
-  have hi := coordinates i
+private theorem q19 (a c : Fin 96) : ∃ i : Fin 192, q2 a.val c.val i = 0 := by
+  let a32 := q17 32 (by decide) a.val
+  let c32 := q17 32 (by decide) c.val
+  let a3 := q17 3 (by decide) a.val
+  let c3 := q17 3 (by decide) c.val
+  let r := q6 32 2 (by decide) a32 c32
+  let s := q6 3 3 (by decide) a3 c3
+  let i := q10 r s
+  refine ⟨i, (q16 _ _ _).mpr ?_⟩
+  have hi := q13 i
   dsimp only at hi
-  rw [show part32 i = r from part32_combine r s,
-      show part3 i = s from part3_combine r s] at hi
-  have h32 : (32 : ℤ) ∣ (a.val : ℤ) * (entries i).c - (c.val : ℤ) * (entries i).a := by
-    have h := ((reduce_congr 32 (by decide) a.val).mul hi.2.1).sub
-      ((reduce_congr 32 (by decide) c.val).mul hi.1)
-    exact h.dvd_iff.mpr (covers32 a32 c32)
-  have h3 : (3 : ℤ) ∣ (a.val : ℤ) * (entries i).c - (c.val : ℤ) * (entries i).a := by
-    have h := ((reduce_congr 3 (by decide) a.val).mul hi.2.2.2).sub
-      ((reduce_congr 3 (by decide) c.val).mul hi.2.2.1)
-    exact h.dvd_iff.mpr (covers3 a3 c3)
+  rw [show q8 i = r from q11 r s,
+      show q9 i = s from q12 r s] at hi
+  have h32 : (32 : ℤ) ∣ (a.val : ℤ) * (q1 i).c - (c.val : ℤ) * (q1 i).a := by
+    have h := ((q18 32 (by decide) a.val).mul hi.2.1).sub
+      ((q18 32 (by decide) c.val).mul hi.1)
+    exact h.dvd_iff.mpr (q14 a32 c32)
+  have h3 : (3 : ℤ) ∣ (a.val : ℤ) * (q1 i).c - (c.val : ℤ) * (q1 i).a := by
+    have h := ((q18 3 (by decide) a.val).mul hi.2.2.2).sub
+      ((q18 3 (by decide) c.val).mul hi.2.2.1)
+    exact h.dvd_iff.mpr (q15 a3 c3)
   omega
 
-private lemma coset_eq (g h : SL(2, ℤ)) :
+private lemma q20 (g h : SL(2, ℤ)) :
     (QuotientGroup.mk g : SL(2, ℤ) ⧸ Gamma0 96) = QuotientGroup.mk h ↔
       (g 0 0 : ZMod 96) * (h 1 0 : ZMod 96) - (g 1 0 : ZMod 96) * (h 0 0 : ZMod 96) = 0 := by
   rw [QuotientGroup.eq, Gamma0_mem]
@@ -190,14 +190,14 @@ private lemma coset_eq (g h : SL(2, ℤ)) :
   change (((-(g 1 0) * h 0 0 + g 0 0 * h 1 0 : ℤ) : ZMod 96) = 0) ↔ _
   simp only [Int.cast_add, Int.cast_mul, Int.cast_neg, neg_mul, sub_eq_add_neg, add_comm]
 
-private def residue (x : ℤ) : Fin 96 := ⟨(x : ZMod 96).val, ZMod.val_lt _⟩
+private def q21 (x : ℤ) : Fin 96 := ⟨(x : ZMod 96).val, ZMod.val_lt _⟩
 
-private theorem cast_residue (x : ℤ) : ((residue x).val : ZMod 96) = (x : ZMod 96) := by
+private theorem q22 (x : ℤ) : ((q21 x).val : ZMod 96) = (x : ZMod 96) := by
   exact ZMod.natCast_zmod_val (x : ZMod 96)
 
-private def cuspIndices : Array ℕ := #[0, 1, 4, 5, 8, 9, 16, 17, 32, 33, 48, 49, 64, 65, 96, 97]
+private def q23 : Array ℕ := #[0, 1, 4, 5, 8, 9, 16, 17, 32, 33, 48, 49, 64, 65, 96, 97]
 
-private def moves : Array (ℕ × ℕ) :=
+private def q24 : Array (ℕ × ℕ) :=
   #[(0, 0), (1, 0), (1, 2), (1, 1), (2, 0), (3, 0), (3, 32), (3, 64),
     (4, 0), (5, 0), (5, 8), (5, 16), (2, 22), (3, 54), (3, 86), (3, 22),
     (6, 0), (7, 0), (7, 2), (7, 4), (2, 20), (3, 84), (3, 20), (3, 52),
@@ -223,65 +223,65 @@ private def moves : Array (ℕ × ℕ) :=
     (2, 9), (3, 9), (3, 41), (3, 73), (2, 7), (3, 39), (3, 71), (3, 7),
     (2, 5), (3, 69), (3, 5), (3, 37), (2, 3), (3, 3), (3, 35), (3, 67)]
 
-private def cuspIndex (i : Fin 16) : Fin 192 :=
-  ⟨cuspIndices.getD i.val 0 % 192, by omega⟩
+private def q25 (i : Fin 16) : Fin 192 :=
+  ⟨q23.getD i.val 0 % 192, by omega⟩
 
-private def moveLabel (i : Fin 192) : Fin 16 :=
-  ⟨(moves.getD i.val (0, 0)).1 % 16, by omega⟩
+private def q26 (i : Fin 192) : Fin 16 :=
+  ⟨(q24.getD i.val (0, 0)).1 % 16, by omega⟩
 
-private def moveExponent (i : Fin 192) : ℤ := (moves.getD i.val (0, 0)).2
+private def q27 (i : Fin 192) : ℤ := (q24.getD i.val (0, 0)).2
 
-private def shiftCross (g h : SL(2, ℤ)) (z : ℤ) : ℤ :=
+private def q28 (g h : SL(2, ℤ)) (z : ℤ) : ℤ :=
   (g 0 0 + z * g 1 0) * h 1 0 - g 1 0 * h 0 0
 
--- The conjugate of the cusp-point action is the elementary shear on columns.
-private theorem mul00 (g h : SL(2, ℤ)) :
+-- The conjugate of the q36-q35 action is the elementary shear on columns.
+private theorem q29 (g h : SL(2, ℤ)) :
     (g * h) 0 0 = g 0 0 * h 0 0 + g 0 1 * h 1 0 :=
   (Matrix.two_mul_expl g.1 h.1).1
 
-private theorem mul10 (g h : SL(2, ℤ)) :
+private theorem q30 (g h : SL(2, ℤ)) :
     (g * h) 1 0 = g 1 0 * h 0 0 + g 1 1 * h 1 0 :=
   (Matrix.two_mul_expl g.1 h.1).2.2.1
 
-private theorem T00 (z : ℤ) (g : SL(2, ℤ)) :
+private theorem q31 (z : ℤ) (g : SL(2, ℤ)) :
     (ModularGroup.T ^ z * g) 0 0 = g 0 0 + z * g 1 0 := by
-  rw [mul00]
+  rw [q29]
   rw [ModularGroup.coe_T_zpow]
   simp
 
-private theorem T10 (z : ℤ) (g : SL(2, ℤ)) :
+private theorem q32 (z : ℤ) (g : SL(2, ℤ)) :
     (ModularGroup.T ^ z * g) 1 0 = g 1 0 := by
-  rw [mul10]
+  rw [q30]
   rw [ModularGroup.coe_T_zpow]
   simp
 
-private theorem gamma_criterion (g h : SL(2, ℤ)) :
+private theorem q33 (g h : SL(2, ℤ)) :
     g⁻¹ * h ∈ Gamma0 96 ↔ (96 : ℤ) ∣ g 0 0 * h 1 0 - g 1 0 * h 0 0 := by
-  rw [← QuotientGroup.eq, coset_eq]
+  rw [← QuotientGroup.eq, q20]
   have hlevel : ((96 : ℕ) : ℤ) = (96 : ℤ) := by norm_num
   simpa only [Int.cast_sub, Int.cast_mul, hlevel] using
     ZMod.intCast_zmod_eq_zero_iff_dvd (g 0 0 * h 1 0 - g 1 0 * h 0 0) 96
 
-private abbrev cuspGroup : Subgroup (GL (Fin 2) ℝ) := Gamma0 96
+private abbrev q34 : Subgroup (GL (Fin 2) ℝ) := Gamma0 96
 
-private noncomputable def point (g : SL(2, ℤ)) : cuspsSubMulAction cuspGroup :=
-  ⟨mapGL ℝ g⁻¹ • ∞, (Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z cuspGroup).mpr
+private noncomputable def q35 (g : SL(2, ℤ)) : cuspsSubMulAction q34 :=
+  ⟨mapGL ℝ g⁻¹ • ∞, (Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z q34).mpr
     (isCusp_SL2Z_iff'.mpr ⟨g⁻¹, rfl⟩)⟩
 
-private noncomputable def cusp (g : SL(2, ℤ)) : CuspOrbits cuspGroup :=
-  Quotient.mk'' (point g)
+private noncomputable def q36 (g : SL(2, ℤ)) : CuspOrbits q34 :=
+  Quotient.mk'' (q35 g)
 
-private theorem cusp_eq_of_gamma {g h : SL(2, ℤ)} (H : g⁻¹ * h ∈ Gamma0 96) :
-    cusp g = cusp h := by
+private theorem q37 {g h : SL(2, ℤ)} (H : g⁻¹ * h ∈ Gamma0 96) :
+    q36 g = q36 h := by
   apply Quotient.sound'
-  let γ : cuspGroup := ⟨mapGL ℝ (g⁻¹ * h), Subgroup.mem_map.mpr ⟨g⁻¹ * h, H, rfl⟩⟩
-  change ∃ x : cuspGroup, x • point h = point g
+  let γ : q34 := ⟨mapGL ℝ (g⁻¹ * h), Subgroup.mem_map.mpr ⟨g⁻¹ * h, H, rfl⟩⟩
+  change ∃ x : q34, x • q35 h = q35 g
   refine ⟨γ, Subtype.ext ?_⟩
   change mapGL ℝ (g⁻¹ * h) • (mapGL ℝ h⁻¹ • (∞ : OnePoint ℝ)) = mapGL ℝ g⁻¹ • ∞
   rw [← mul_smul, ← map_mul]
   simp
 
-private theorem fixed_at_infty (g : SL(2, ℤ)) :
+private theorem q38 (g : SL(2, ℤ)) :
     mapGL ℝ g • (∞ : OnePoint ℝ) = ∞ ↔ g 1 0 = 0 := by
   rw [smul_infty_eq_self_iff]
   change (mapGL ℝ g : Matrix (Fin 2) (Fin 2) ℝ) 1 0 = 0 ↔ _
@@ -289,32 +289,32 @@ private theorem fixed_at_infty (g : SL(2, ℤ)) :
   change ((g 1 0 : ℤ) : ℝ) = 0 ↔ _
   exact Int.cast_eq_zero
 
-private theorem cusp_T (z : ℤ) (g : SL(2, ℤ)) :
-    cusp (ModularGroup.T ^ z * g) = cusp g := by
+private theorem q39 (z : ℤ) (g : SL(2, ℤ)) :
+    q36 (ModularGroup.T ^ z * g) = q36 g := by
   have ht : mapGL ℝ ((ModularGroup.T ^ z)⁻¹) • (∞ : OnePoint ℝ) = ∞ := by
-    apply (fixed_at_infty _).mpr
+    apply (q38 _).mpr
     rw [← _root_.zpow_neg]
     change (ModularGroup.T ^ (-z)).1 1 0 = 0
     rw [ModularGroup.coe_T_zpow]
     rfl
-  have hp : point (ModularGroup.T ^ z * g) = point g := by
+  have hp : q35 (ModularGroup.T ^ z * g) = q35 g := by
     apply Subtype.ext
     change mapGL ℝ (ModularGroup.T ^ z * g)⁻¹ • (∞ : OnePoint ℝ) =
       mapGL ℝ g⁻¹ • ∞
     rw [_root_.mul_inv_rev, map_mul, mul_smul, ht]
-  exact congrArg (fun x : cuspsSubMulAction cuspGroup =>
-    (Quotient.mk'' x : CuspOrbits cuspGroup)) hp
+  exact congrArg (fun x : cuspsSubMulAction q34 =>
+    (Quotient.mk'' x : CuspOrbits q34)) hp
 
-private theorem cusp_eq_of_shift {g h : SL(2, ℤ)} {z : ℤ}
-    (H : (96 : ℤ) ∣ shiftCross g h z) : cusp g = cusp h := by
-  rw [← cusp_T z g]
-  apply cusp_eq_of_gamma
-  apply (gamma_criterion _ _).mpr
-  simpa only [T00, T10, shiftCross] using H
+private theorem q40 {g h : SL(2, ℤ)} {z : ℤ}
+    (H : (96 : ℤ) ∣ q28 g h z) : q36 g = q36 h := by
+  rw [← q39 z g]
+  apply q37
+  apply (q33 _ _).mpr
+  simpa only [q31, q32, q28] using H
 
-private theorem shift_of_cusp_eq {g h : SL(2, ℤ)} (H : cusp g = cusp h) :
-    ∃ z : ℤ, (96 : ℤ) ∣ shiftCross g h z := by
-  have horbit : ∃ x : cuspGroup, x • point h = point g := Quotient.exact' H
+private theorem q41 {g h : SL(2, ℤ)} (H : q36 g = q36 h) :
+    ∃ z : ℤ, (96 : ℤ) ∣ q28 g h z := by
+  have horbit : ∃ x : q34, x • q35 h = q35 g := Quotient.exact' H
   obtain ⟨x, hx⟩ := horbit
   have hxmem : x.val ∈ (Gamma0 96).map (mapGL ℝ) := x.property
   obtain ⟨γ, hγ, hxγ⟩ := Subgroup.mem_map.mp hxmem
@@ -326,93 +326,93 @@ private theorem shift_of_cusp_eq {g h : SL(2, ℤ)} (H : cusp g = cusp h) :
     change mapGL ℝ (g * γ * h⁻¹) • (∞ : OnePoint ℝ) = ∞
     simp only [map_mul, mul_smul, mul_assoc] at *
     rw [haction, ← mul_smul, ← map_mul, mul_inv_cancel, map_one, one_smul]
-  have hu := (fixed_at_infty u).mp hfix
+  have hu := (q38 u).mp hfix
   have hdiag : u 0 0 * u 1 1 = 1 := by
     have hdet : Matrix.det u.1 = 1 := u.property
     rw [Matrix.det_fin_two] at hdet
     simpa only [hu, mul_zero, sub_zero] using hdet
   have hsub : g⁻¹ * (u * h) ∈ Gamma0 96 := by
     simpa [u, mul_assoc] using hγ
-  have hd := (gamma_criterion g (u * h)).mp hsub
-  rw [mul10, mul00, hu, zero_mul, zero_add] at hd
+  have hd := (q33 g (u * h)).mp hsub
+  rw [q30, q29, hu, zero_mul, zero_add] at hd
   rcases Int.eq_one_or_neg_one_of_mul_eq_one' hdiag with ⟨h00, h11⟩ | ⟨h00, h11⟩
   · refine ⟨-u 0 1, ?_⟩
     rw [h00, h11, one_mul, one_mul] at hd
-    have heq : shiftCross g h (-u 0 1) =
+    have heq : q28 g h (-u 0 1) =
         g 0 0 * h 1 0 - g 1 0 * (h 0 0 + u 0 1 * h 1 0) := by
-      unfold shiftCross
+      unfold q28
       ring
     rw [heq]
     exact hd
   · refine ⟨u 0 1, ?_⟩
     rw [h00, h11, neg_one_mul, neg_one_mul] at hd
-    have heq : shiftCross g h (u 0 1) =
+    have heq : q28 g h (u 0 1) =
         -(g 0 0 * (-h 1 0) - g 1 0 * (-h 0 0 + u 0 1 * h 1 0)) := by
-      unfold shiftCross
+      unfold q28
       ring
     rw [heq]
     exact dvd_neg.mpr hd
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
-private theorem moves_certified : ∀ i : Fin 192,
-    (96 : ℤ) ∣ shiftCross (representative i) (representative (cuspIndex (moveLabel i)))
-      (moveExponent i) := by
+private theorem q42 : ∀ i : Fin 192,
+    (96 : ℤ) ∣ q28 (q4 i) (q4 (q25 (q26 i)))
+      (q27 i) := by
   decide +kernel
 
-private def cuspMatrix (i : Fin 16) : SL(2, ℤ) := representative (cuspIndex i)
+private def q43 (i : Fin 16) : SL(2, ℤ) := q4 (q25 i)
 
-private def common (g h : SL(2, ℤ)) : ℤ := Int.gcd (g 1 0 * h 1 0) 96
+private def q44 (g h : SL(2, ℤ)) : ℤ := Int.gcd (g 1 0 * h 1 0) 96
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
-private theorem cuspDistinct : ∀ i j : Fin 16,
-    common (cuspMatrix i) (cuspMatrix j) ∣ shiftCross (cuspMatrix i) (cuspMatrix j) 0 →
+private theorem q45 : ∀ i j : Fin 16,
+    q44 (q43 i) (q43 j) ∣ q28 (q43 i) (q43 j) 0 →
     i = j := by
   decide +kernel
 
-private theorem common_dvd_of_shift {g h : SL(2, ℤ)} {z : ℤ}
-    (H : (96 : ℤ) ∣ shiftCross g h z) : common g h ∣ shiftCross g h 0 := by
-  have hmul : common g h ∣ z * (g 1 0 * h 1 0) :=
+private theorem q46 {g h : SL(2, ℤ)} {z : ℤ}
+    (H : (96 : ℤ) ∣ q28 g h z) : q44 g h ∣ q28 g h 0 := by
+  have hmul : q44 g h ∣ z * (g 1 0 * h 1 0) :=
     dvd_mul_of_dvd_right (Int.gcd_dvd_left _ _) z
   have hsub := dvd_sub ((Int.gcd_dvd_right (g 1 0 * h 1 0) 96).trans H) hmul
-  have heq : shiftCross g h 0 = shiftCross g h z - z * (g 1 0 * h 1 0) := by
-    unfold shiftCross
+  have heq : q28 g h 0 = q28 g h z - z * (g 1 0 * h 1 0) := by
+    unfold q28
     ring
   rw [heq]
   exact hsub
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
-theorem count : Nat.card (CuspOrbits cuspGroup) = 16 := by
-  let toCusp (i : Fin 16) := cusp (cuspMatrix i)
+theorem q47 : Nat.card (CuspOrbits q34) = 16 := by
+  let toCusp (i : Fin 16) := q36 (q43 i)
   have hinj : Function.Injective toCusp := by
     intro i j hij
-    obtain ⟨z, hz⟩ := shift_of_cusp_eq hij
-    exact cuspDistinct i j (common_dvd_of_shift hz)
+    obtain ⟨z, hz⟩ := q41 hij
+    exact q45 i j (q46 hz)
   have hsurj : Function.Surjective toCusp := by
     intro q
     obtain ⟨p, rfl⟩ := Quotient.mk''_surjective q
-    have hp : IsCusp p.val cuspGroup := p.property
+    have hp : IsCusp p.val q34 := p.property
     rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z, isCusp_SL2Z_iff'] at hp
     obtain ⟨g, hg⟩ := hp
-    have heq : point g⁻¹ = p := Subtype.ext (by simpa [point] using hg.symm)
+    have heq : q35 g⁻¹ = p := Subtype.ext (by simpa [q35] using hg.symm)
     let g0 := g⁻¹
-    let a := residue (g0 0 0)
-    let c := residue (g0 1 0)
-    obtain ⟨i, hi⟩ := covers a c
+    let a := q21 (g0 0 0)
+    let c := q21 (g0 1 0)
+    obtain ⟨i, hi⟩ := q19 a c
     have hc : (QuotientGroup.mk g0 : SL(2, ℤ) ⧸ Gamma0 96) =
-        QuotientGroup.mk (representative i) := by
-      apply (coset_eq g0 (representative i)).mpr
-      simpa [cross, a, c, cast_residue, representative] using hi
-    refine ⟨moveLabel i, ?_⟩
-    change cusp (cuspMatrix (moveLabel i)) = Quotient.mk'' p
+        QuotientGroup.mk (q4 i) := by
+      apply (q20 g0 (q4 i)).mpr
+      simpa [q2, a, c, q22, q4] using hi
+    refine ⟨q26 i, ?_⟩
+    change q36 (q43 (q26 i)) = Quotient.mk'' p
     rw [← heq]
-    exact (cusp_eq_of_shift (moves_certified i)).symm.trans
-      (cusp_eq_of_gamma (QuotientGroup.eq.mp hc)).symm
+    exact (q40 (q42 i)).symm.trans
+      (q37 (QuotientGroup.eq.mp hc)).symm
   rw [← Nat.card_congr (Equiv.ofBijective toCusp ⟨hinj, hsurj⟩)]
   simp
 
 end Gamma0Cusps96
 
-theorem OMA.solution : OMA.R_oeis_a003185_R1.H3 := Gamma0Cusps96.count
+theorem OMA.solution : OMA.R_oeis_a003185_R1.H3 := Gamma0Cusps96.q47

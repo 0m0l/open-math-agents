@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos1191_erdos_1191_parts_ii_R2_H1_R3
+
+theorem OMA.solution : OMA.R_Erdos1191_erdos_1191_parts_ii_R2_H1_R3.H1 :=
+  OMA.R_Erdos1191_erdos_1191_parts_ii_R2_H1_R3.alternating_thinning
