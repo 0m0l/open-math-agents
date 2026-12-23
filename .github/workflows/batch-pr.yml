@@ -92,6 +92,11 @@ jobs:
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map
+      # that map's REST reads while Git is refused: how many at once (4; 1: one after the other), calls a map (30) and an
+      # hour in one job (90); empty: these defaults. They end when half of the token's hourly allowance is spent.
+      BATCH_MAP_REST_AT_ONCE: ${{ vars.BATCH_MAP_REST_AT_ONCE || '' }}
+      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '' }}
+      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '' }}
       # since when each open batch that could not be read is unread (tools/batch_lib.sh _map_unread_since), kept across jobs
       # in a save of its own, and this job's name in it
       BATCH_UNREAD_KEEP: /mnt/oma/open-unread
