@@ -758,9 +758,18 @@ if [[ ${1:-} == --main-sync ]]; then
   d=${SITE_DEADLINE:-0}; [[ $d =~ ^[0-9]+$ ]] || d=0; d=$(( 10#$d ))
   (( d == 0 || d - $(date +%s) - 5 >= t )) || t=$(( d - $(date +%s) - 5 ))
   (( t >= 1 )) || { log "main index: no time for a sync before the deadline"; exit 0; }
-  fetch_t=(run_grp "$t" 5)
-  MAIN_OBSERVED=$(date -u +%s)
-  "${fetch_t[@]}" "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" || die "cannot fetch main"
+  # (up to three tries, within the same time: one refusal, HTTP 429, ended the sync and the purge
+  # after it; MAIN_OBSERVED taken before each try, so never later than the fetch it goes with)
+  te=$(( $(date +%s) + t ))
+  for (( k = 1; ; k++ )); do
+    t=$(( te - $(date +%s) )); (( t >= 1 )) || t=1
+    fetch_t=(run_grp "$t" 5)
+    MAIN_OBSERVED=$(date -u +%s)
+    "${fetch_t[@]}" "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" && break
+    w=${SITE_MAIN_RETRY_SECONDS:-10}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=10; w=$(( 10#$w * k ))
+    (( k < 3 && te - $(date +%s) - w >= 20 )) || die "cannot fetch main"
+    sleep "$w"
+  done
 elif [[ ${1:-} == --main-observe ]]; then
   # (--main-observe, below: nothing fetched here; --main-sync's lock and git dir only if main moved)
   [[ ${SITE_MAIN_SYNC:-1} != 0 ]] || exit 0
@@ -1175,16 +1184,29 @@ print("shorter" if m["shorter"](o, n) else "not_shorter", o)' "$ROOT/tools/proof
 # 120 s, 10 s always left). Fails (1) when it could not: the round's proofs to measure are then not judged (whole=0: the
 # cursors stay, the pass ends; never one fetch per blob, pg_len never fetches).
 pg_prefetch() {
-  local s n
+  local s n t
   n=$(wc -l < "$PG_DIR/need"); (( n > 0 )) || return 0
-  s=$(( ms_end - $(date +%s) - 10 )); (( s > 120 )) && s=120
-  (( s >= 5 )) || { log "purge: no time to fetch $n of main's blobs"; return 1; }
-  if run_grp "$s" 2 "${G[@]}" -c protocol.version=2 -c fetch.negotiationAlgorithm=noop "${SYNC_FETCH[@]}" --recurse-submodules=no \
-      --filter=blob:none --stdin origin < "$PG_DIR/need" > /dev/null 2>&1; then
-    log "purge: $n of main's blobs fetched at once"
-  else
-    log "purge: $n of main's blobs could not be fetched: their proofs not judged this pass"; return 1
-  fi
+  for (( t = 0; ; t++ )); do   # (a refused fetch is tried again after a pause, pg_pause)
+    s=$(( ms_end - $(date +%s) - 10 )); (( s > 120 )) && s=120
+    (( s >= 5 )) || { log "purge: no time to fetch $n of main's blobs"; return 1; }
+    if run_grp "$s" 2 "${G[@]}" -c protocol.version=2 -c fetch.negotiationAlgorithm=noop "${SYNC_FETCH[@]}" --recurse-submodules=no \
+        --filter=blob:none --stdin origin < "$PG_DIR/need" > /dev/null 2>&1; then
+      log "purge: $n of main's blobs fetched at once"; return 0
+    fi
+    pg_pause "$t" "$n of main's blobs" || break
+  done
+  log "purge: $n of main's blobs could not be fetched: their proofs not judged this pass"; return 1
+}
+# pg_pause <failed tries before this one> <what>: the pause before a refused fetch is tried again: 15, 30 then 60 s
+# (SITE_PURGE_PAUSES, numbers of seconds; "off": no second try); fails when the pauses are used up, or when the pause
+# would leave less than 60 s of the purge's time
+pg_pause() {
+  local -a w; local s
+  read -r -a w <<< "${SITE_PURGE_PAUSES:-15 30 60}"
+  s=${w[$1]:-}; [[ $s =~ ^[0-9]{1,3}$ ]] || return 1
+  s=$(( 10#$s )); (( ms_end - $(date +%s) - s >= 60 )) || return 1
+  log "purge: $2 could not be fetched: tried again in $s s"
+  sleep "$s"
 }
 purge_run() {
   local C0 lastf last round rounds ans sk n PC="" pobs="" k seq path blob len line mb conf=0 rej res cur whole pf h
@@ -1223,9 +1245,15 @@ purge_run() {
     if (( n > 0 )); then
       if [[ -z $PC ]]; then
         # main as it is now, fetched after the offer: the tree every candidate is judged on
-        pobs=$(date -u +%s)
-        mgit "${SYNC_FETCH[@]}" origin "+refs/heads/main:refs/batch/main-purge" 2> /dev/null &&
-          PC=$("${G[@]}" rev-parse --verify -q refs/batch/main-purge) && [[ $PC =~ ^[0-9a-f]{40}$ ]] ||
+        # (a refused fetch is tried again after a pause, pg_pause: 23 Dec, one HTTP 429 ended a whole pass; pobs is
+        # taken again before each try, so it is never later than the fetch it goes with)
+        for (( k = 0; ; k++ )); do
+          pobs=$(date -u +%s)
+          mgit "${SYNC_FETCH[@]}" origin "+refs/heads/main:refs/batch/main-purge" 2> /dev/null &&
+            PC=$("${G[@]}" rev-parse --verify -q refs/batch/main-purge) && [[ $PC =~ ^[0-9a-f]{40}$ ]] && break
+          PC=""; pg_pause "$k" "main" || break
+        done
+        [[ -n $PC ]] ||
           { log "purge: main could not be fetched: nothing purged"; return 1; }
       fi
       cut -f2 "$PG_DIR/cands.tsv" | grep -E "$SUB_RE" | sort -u > "$PG_DIR/cpaths"
@@ -1395,7 +1423,8 @@ if [[ ${1:-} == --main-sync ]]; then
   d=${SITE_DEADLINE:-0}; [[ $d =~ ^[0-9]+$ ]] || d=0; d=$(( 10#$d ))
   (( d == 0 || d >= $(date +%s) + b )) || b=$(( d - $(date +%s) ))
   (( b > 6 )) || { log "main index: no time for a sync before the deadline"; exit 0; }
-  ms_bounded full "$b"
+  # (SITE_MAIN_SYNC_MODE=delta, tools/site_lane.sh: a claim run's sync, never a full load nor a takeover of another's)
+  if [[ ${SITE_MAIN_SYNC_MODE:-full} == delta ]]; then ms_bounded delta "$b"; else ms_bounded full "$b"; fi
   # then the queue's purge, confirmed on main as this job fetches it (above), in its own budget
   if [[ ${SITE_PURGE:-1} != 0 ]]; then
     # The site offers candidates only from an index observed within the purge's freshness (lib/mainpurge.ts
