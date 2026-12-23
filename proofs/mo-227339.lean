@@ -1,83 +1,68 @@
 import OMAStatements.S_mo_227339
+import Mathlib
 
+-- Problem: mo-227339
+-- Upstream: https://mathoverflow.net/questions/227339
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_227339
 open OMA.S_mo_227339
 
-namespace OMA.P_mo_227339
+variable {G : GaloisGroup}
 
-theorem motive_eq {G : GaloisGroup} {M N : OneMotive G}
-    (hX : M.X = N.X) (hA : M.A = N.A) (hu : HEq M.u.toFun N.u.toFun) :
-    M = N := by
-  cases M with
-  | mk X A u =>
-    cases N with
-    | mk Y B v =>
-      change X = Y at hX
-      change A = B at hA
-      subst Y
-      subst B
-      cases u
-      cases v
-      cases eq_of_heq hu
-      rfl
-
-theorem module_mul {G : GaloisGroup} (χ₁ χ₂ : QuadChar G) (M : GaloisAbModule G) :
-    twistAbModule χ₂ (twistAbModule χ₁ M) = twistAbModule (QuadChar.mul χ₁ χ₂) M := by
-  have h : (twistAbModule χ₂ (twistAbModule χ₁ M)).act =
-      (twistAbModule (QuadChar.mul χ₁ χ₂) M).act := by
-    funext g x
-    simp only [twistAbModule, QuadChar.mul]
-    cases χ₁.val g <;> cases χ₂.val g <;> first | rfl | exact M.neg_neg _
-  unfold twistAbModule at h ⊢
+theorem productModule (c d : QuadChar G) (M : GaloisAbModule G) :
+    twistAbModule d (twistAbModule c M) = twistAbModule (QuadChar.mul c d) M := by
+  unfold twistAbModule
   congr 1
+  funext g x
+  cases hc : c.val g <;> cases hd : d.val g <;>
+    simp [QuadChar.mul, hc, hd, M.neg_neg]
 
-theorem motive_mul {G : GaloisGroup} (χ₁ χ₂ : QuadChar G) (M : OneMotive G) :
-    twistOneMotive χ₂ (twistOneMotive χ₁ M) = twistOneMotive (QuadChar.mul χ₁ χ₂) M :=
-  motive_eq (module_mul χ₁ χ₂ M.X) (module_mul χ₁ χ₂ M.A) HEq.rfl
+theorem motiveEq {M N : OneMotive G} (hx : M.X = N.X) (ha : M.A = N.A)
+    (hu : HEq M.u.toFun N.u.toFun) : M = N := by
+  obtain ⟨X, A, ⟨f, _⟩⟩ := M
+  obtain ⟨Y, B, ⟨g, _⟩⟩ := N
+  change X = Y at hx
+  change A = B at ha
+  subst Y B
+  have h : f = g := eq_of_heq hu
+  subst g
+  rfl
 
-theorem char_square {G : GaloisGroup} (χ : QuadChar G) :
-    QuadChar.mul χ χ = QuadChar.triv G := by
-  have h : (QuadChar.mul χ χ).val = (QuadChar.triv G).val := by
-    funext g
-    change xor (χ.val g) (χ.val g) = false
-    cases χ.val g <;> rfl
-  unfold QuadChar.mul QuadChar.triv at h ⊢
-  congr 1
+theorem productMotive (c d : QuadChar G) (M : OneMotive G) :
+    twistOneMotive d (twistOneMotive c M) = twistOneMotive (QuadChar.mul c d) M :=
+  motiveEq (productModule c d M.X) (productModule c d M.A) HEq.rfl
 
-theorem act_of_false {G : GaloisGroup} (χ : QuadChar G) (M : GaloisAbModule G)
-    (g : G.Carrier) (h : χ.val g = false) (x : M.Carrier) :
-    (twistAbModule χ M).act g x = M.act g x := by
-  simp [twistAbModule, h]
-
-theorem act_of_double_zero {G : GaloisGroup} (χ : QuadChar G) (M : GaloisAbModule G)
-    (g : G.Carrier) (x : M.Carrier) (h : M.add x x = M.zero) :
-    (twistAbModule χ M).act g x = M.act g x := by
+theorem torsion (c : QuadChar G) (M : GaloisAbModule G) (g : G.Carrier)
+    (x : M.Carrier) (h : M.add x x = M.zero) :
+    (twistAbModule c M).act g x = M.act g x := by
   have hx : M.neg x = x := calc
-    M.neg x = M.add (M.neg x) M.zero := by rw [M.add_comm, M.zero_add]
-    _ = M.add (M.neg x) (M.add x x) := by rw [h]
-    _ = M.add (M.add (M.neg x) x) x := (M.add_assoc _ _ _).symm
-    _ = x := by rw [M.add_comm (M.neg x) x, M.add_neg, M.zero_add]
-  change (match χ.val g with | true => M.neg (M.act g x) | false => M.act g x) = M.act g x
-  cases χ.val g
-  · rfl
-  · exact (M.act_neg g x).symm.trans (congrArg (M.act g) hx)
+    M.neg x = M.add M.zero (M.neg x) := (M.zero_add _).symm
+    _ = M.add (M.add x x) (M.neg x) := by rw [h]
+    _ = x := by rw [M.add_assoc, M.add_neg, M.add_comm, M.zero_add]
+  cases hc : c.val g <;> simp [twistAbModule, hc, ← M.act_neg, hx]
 
-end OMA.P_mo_227339
+end OMA.Aux_mo_227339
 
-open OMA.P_mo_227339
+open OMA.S_mo_227339 OMA.Aux_mo_227339
 
 theorem OMA.solution : type_of% @OMA.S_mo_227339.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intros
+  · intros; rfl
+  · intros; rfl
+  · intros; rfl
+  · exact fun _ => productMotive
+  · intro G c M
+    have hc : QuadChar.mul c c = QuadChar.triv G := by
+      unfold QuadChar.mul QuadChar.triv
+      congr 1
+      funext g
+      cases c.val g <;> rfl
+    rw [productMotive, hc]
     rfl
-  · intros
-    rfl
-  · intros
-    rfl
-  · exact @motive_mul
-  · intro G χ M
-    rw [motive_mul, char_square]
-    rfl
-  · intro G χ M g h
-    exact ⟨act_of_false χ M.X g h, act_of_false χ M.A g h⟩
-  · intro G χ M g
-    exact ⟨act_of_double_zero χ M.A g, act_of_double_zero χ M.X g⟩
+  · intro G c M g h
+    simp [twistOneMotive, twistAbModule, h]
+  · intro G c M g
+    exact ⟨torsion c M.A g, torsion c M.X g⟩
