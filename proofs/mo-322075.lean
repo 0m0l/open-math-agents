@@ -6,22 +6,22 @@ import Mathlib
 -- faces of length at least 6 by 12, a 4-face only makes H-adjacent pairs cofacial, yet at least
 -- 148 vertices of the big side miss some G-edge in H.
 
-namespace OMA.X183W3e
+namespace OMA.P322075Long
 
 open OMA.S_mo_322075 Finset
 
 section Generic
 
-variable {V : Type} {H : SimpleGraph V} (ρ : RotationSystem H)
+variable {V : Type} {H : SimpleGraph V} (ρ : Rotation H)
 
-lemma facePerm_apply (d : H.Dart) : ρ.facePerm d = ρ.rot d.symm := rfl
+lemma faceStep_apply (d : H.Dart) : ρ.faceStep d = ρ.next d.symm := rfl
 
-lemma facePerm_fst (d : H.Dart) : (ρ.facePerm d).fst = d.snd := by
-  rw [facePerm_apply, ρ.fst_rot]; rfl
+lemma faceStep_fst (d : H.Dart) : (ρ.faceStep d).fst = d.snd := by
+  rw [faceStep_apply, ρ.tail_next]; rfl
 
-lemma facePerm_ne (d : H.Dart) : ρ.facePerm d ≠ d := by
+lemma faceStep_ne (d : H.Dart) : ρ.faceStep d ≠ d := by
   intro h
-  have := facePerm_fst ρ d
+  have := faceStep_fst ρ d
   rw [h] at this
   exact H.ne_of_adj d.adj this
 
@@ -57,33 +57,33 @@ lemma card_quot_eq_sum {α : Type} [Fintype α] [DecidableEq α] (s : Setoid α)
 variable [Fintype V] [DecidableEq V] [DecidableRel H.Adj]
 
 /-- Length of the face containing `d`. -/
-noncomputable def faceLen (d : H.Dart) : ℕ := (ρ.facePerm.cycleOf d).support.card
+noncomputable def faceLen (d : H.Dart) : ℕ := (ρ.faceStep.cycleOf d).support.card
 
-lemma mem_face_iff (d e : H.Dart) : e ∈ (ρ.facePerm.cycleOf d).support ↔ ρ.facePerm.SameCycle d e :=
-  Equiv.Perm.mem_support_cycleOf_iff' (facePerm_ne ρ d)
+lemma mem_face_iff (d e : H.Dart) : e ∈ (ρ.faceStep.cycleOf d).support ↔ ρ.faceStep.SameCycle d e :=
+  Equiv.Perm.mem_support_cycleOf_iff' (faceStep_ne ρ d)
 
-lemma numFaces_eq : (ρ.numFaces : ℚ) = ∑ d, (1 : ℚ) / faceLen ρ d := by
+lemma faceCount_eq : (ρ.faceCount : ℚ) = ∑ d, (1 : ℚ) / faceLen ρ d := by
   classical
-  unfold RotationSystem.numFaces faceLen
+  unfold Rotation.faceCount faceLen
   exact card_quot_eq_sum _ _ (fun x y => mem_face_iff ρ x y)
 
 lemma faceLen_two_le (d : H.Dart) : 2 ≤ faceLen ρ d :=
-  Equiv.Perm.two_le_card_support_cycleOf_iff.mpr (facePerm_ne ρ d)
+  Equiv.Perm.two_le_card_support_cycleOf_iff.mpr (faceStep_ne ρ d)
 
-lemma pow_faceLen (d : H.Dart) : (ρ.facePerm ^ faceLen ρ d) d = d := by
-  have := Equiv.Perm.pow_mod_card_support_cycleOf_self_apply ρ.facePerm (faceLen ρ d) d
+lemma pow_faceLen (d : H.Dart) : (ρ.faceStep ^ faceLen ρ d) d = d := by
+  have := Equiv.Perm.pow_mod_card_support_cycleOf_self_apply ρ.faceStep (faceLen ρ d) d
   unfold faceLen at this ⊢
   rw [Nat.mod_self, pow_zero] at this
   exact this.symm
 
-lemma faceLen_eq_of_sameCycle (d e : H.Dart) (h : ρ.facePerm.SameCycle d e) :
+lemma faceLen_eq_of_sameCycle (d e : H.Dart) (h : ρ.faceStep.SameCycle d e) :
     faceLen ρ d = faceLen ρ e := by
   unfold faceLen; rw [h.cycleOf_eq]
 
-lemma exists_pow_of_sameCycle (d e : H.Dart) (hs : ρ.facePerm.SameCycle d e) :
-    ∃ i < faceLen ρ d, (ρ.facePerm ^ i) d = e := by
-  have hsupp : d ∈ ρ.facePerm.support := by
-    rw [Equiv.Perm.mem_support]; exact facePerm_ne ρ d
+lemma exists_pow_of_sameCycle (d e : H.Dart) (hs : ρ.faceStep.SameCycle d e) :
+    ∃ i < faceLen ρ d, (ρ.faceStep ^ i) d = e := by
+  have hsupp : d ∈ ρ.faceStep.support := by
+    rw [Equiv.Perm.mem_support]; exact faceStep_ne ρ d
   exact hs.exists_pow_eq_of_mem_support hsupp
 
 end Generic
@@ -101,7 +101,7 @@ lemma neighbor_in (s : Set V) (hc : (H.induce s).Connected) (v u : V) (hv : v �
   | @cons _ w _ h _ =>
     exact ⟨w.1, w.2, by simpa using h⟩
 
-lemma two_neighbors (h2 : IsKConnected 2 H) (v : V) :
+lemma two_neighbors (h2 : KVertexConnected 2 H) (v : V) :
     ∃ w1 w2, w1 ≠ w2 ∧ H.Adj v w1 ∧ H.Adj v w2 := by
   classical
   obtain ⟨hcard, hconn⟩ := h2
@@ -134,7 +134,7 @@ abbrev BV := Fin 3 ⊕ Fin 150
 
 abbrev BG : SimpleGraph BV := completeBipartiteGraph (Fin 3) (Fin 150)
 
-variable {H : SimpleGraph BV} (hHG : H ≤ BG) (ρ : RotationSystem H)
+variable {H : SimpleGraph BV} (hHG : H ≤ BG) (ρ : Rotation H)
 
 include hHG in
 lemma adj_side {u v : BV} (h : H.Adj u v) : v.isLeft = !u.isLeft := by
@@ -143,22 +143,22 @@ lemma adj_side {u v : BV} (h : H.Adj u v) : v.isLeft = !u.isLeft := by
   rcases u with u | u <;> rcases v with v | v <;> simp_all
 
 include hHG in
-lemma side_flip (d : H.Dart) : (ρ.facePerm d).fst.isLeft = !d.fst.isLeft := by
-  rw [facePerm_fst]; exact adj_side hHG d.adj
+lemma side_flip (d : H.Dart) : (ρ.faceStep d).fst.isLeft = !d.fst.isLeft := by
+  rw [faceStep_fst]; exact adj_side hHG d.adj
 
 include hHG in
-lemma side_pow (d : H.Dart) : ∀ j : ℕ, ((ρ.facePerm ^ (2 * j)) d).fst.isLeft = d.fst.isLeft ∧
-    ((ρ.facePerm ^ (2 * j + 1)) d).fst.isLeft = !d.fst.isLeft := by
+lemma side_pow (d : H.Dart) : ∀ j : ℕ, ((ρ.faceStep ^ (2 * j)) d).fst.isLeft = d.fst.isLeft ∧
+    ((ρ.faceStep ^ (2 * j + 1)) d).fst.isLeft = !d.fst.isLeft := by
   intro j
   induction j with
   | zero => simp only [mul_zero, pow_zero, Equiv.Perm.coe_one, id_eq, zero_add, pow_one, true_and]
             exact side_flip hHG ρ d
   | succ j ih =>
-    have e1 : ρ.facePerm ^ (2 * (j + 1)) = ρ.facePerm * ρ.facePerm ^ (2 * j + 1) := by
+    have e1 : ρ.faceStep ^ (2 * (j + 1)) = ρ.faceStep * ρ.faceStep ^ (2 * j + 1) := by
       rw [← pow_succ']; ring_nf
-    have e2 : ρ.facePerm ^ (2 * (j + 1) + 1) = ρ.facePerm * ρ.facePerm ^ (2 * (j + 1)) := by
+    have e2 : ρ.faceStep ^ (2 * (j + 1) + 1) = ρ.faceStep * ρ.faceStep ^ (2 * (j + 1)) := by
       rw [← pow_succ']
-    have h1 : ((ρ.facePerm ^ (2 * (j + 1))) d).fst.isLeft = d.fst.isLeft := by
+    have h1 : ((ρ.faceStep ^ (2 * (j + 1))) d).fst.isLeft = d.fst.isLeft := by
       rw [e1, Equiv.Perm.mul_apply, side_flip hHG, ih.2, Bool.not_not]
     refine ⟨h1, ?_⟩
     rw [e2, Equiv.Perm.mul_apply, side_flip hHG, h1]
@@ -179,21 +179,21 @@ lemma faceLen_ne_two [DecidableRel H.Adj]
   intro h2
   have hp := pow_faceLen ρ d
   rw [h2, pow_two, Equiv.Perm.mul_apply] at hp
-  set e := ρ.facePerm d with he
-  have hef : e.fst = d.snd := facePerm_fst ρ d
+  set e := ρ.faceStep d with he
+  have hef : e.fst = d.snd := faceStep_fst ρ d
   have hes : e.snd = d.fst := by
-    have := facePerm_fst ρ e
+    have := faceStep_fst ρ e
     rw [hp] at this; exact this.symm
   have hed : e = d.symm := by
     apply SimpleGraph.Dart.ext
     ext
     · exact hef
     · exact hes
-  have hfix : ρ.rot d.symm = d.symm := by
-    rw [← facePerm_apply, ← he, hed]
+  have hfix : ρ.next d.symm = d.symm := by
+    rw [← faceStep_apply, ← he, hed]
   obtain ⟨w1, w2, hne, h1, h2'⟩ := hnb d.snd
-  have hs1 := ρ.sameCycle d.symm ⟨(d.snd, w1), h1⟩ rfl
-  have hs2 := ρ.sameCycle d.symm ⟨(d.snd, w2), h2'⟩ rfl
+  have hs1 := ρ.one_cycle_at d.symm ⟨(d.snd, w1), h1⟩ rfl
+  have hs2 := ρ.one_cycle_at d.symm ⟨(d.snd, w2), h2'⟩ rfl
   have e1 := hs1.eq_of_left hfix
   have e2 := hs2.eq_of_left hfix
   have := e1.symm.trans e2
@@ -210,7 +210,7 @@ lemma faceLen_ge_four [DecidableRel H.Adj]
 
 include hHG in
 lemma adj_of_face4 [DecidableRel H.Adj] (da db : H.Dart) (ha : da.fst.isLeft = true)
-    (hb : db.fst.isLeft = false) (hs : ρ.facePerm.SameCycle da db) (h4 : faceLen ρ da = 4) :
+    (hb : db.fst.isLeft = false) (hs : ρ.faceStep.SameCycle da db) (h4 : faceLen ρ da = 4) :
     H.Adj da.fst db.fst := by
   obtain ⟨i, hi, hpow⟩ := exists_pow_of_sameCycle ρ da db hs
   rw [h4] at hi
@@ -218,21 +218,21 @@ lemma adj_of_face4 [DecidableRel H.Adj] (da db : H.Dart) (ha : da.fst.isLeft = t
   · simp only [pow_zero, Equiv.Perm.coe_one, id_eq] at hpow
     rw [hpow] at ha; rw [ha] at hb; exact absurd hb (by decide)
   · simp only [pow_one] at hpow
-    have := facePerm_fst ρ da
+    have := faceStep_fst ρ da
     rw [hpow] at this; rw [this]; exact da.adj
   · have := (side_pow hHG ρ da 1).1
     simp only [mul_one] at this
     rw [hpow, ha] at this; rw [this] at hb; exact absurd hb (by decide)
   · have h4' := pow_faceLen ρ da
     rw [h4, pow_succ', Equiv.Perm.mul_apply, hpow] at h4'
-    have := facePerm_fst ρ db
+    have := faceStep_fst ρ db
     rw [h4'] at this
     rw [this]; exact db.adj.symm
 
 end Bip
 
 
-lemma bg_conn : IsKConnected 3 BG := by
+lemma bg_conn : KVertexConnected 3 BG := by
   classical
   refine ⟨by simp, fun X hX => ?_⟩
   have ha0 : ∃ a : Fin 3, Sum.inl a ∉ X := by
@@ -270,7 +270,7 @@ lemma bg_conn : IsKConnected 3 BG := by
 
 
 set_option maxRecDepth 20000 in
-lemma bg_not_lnp : ¬ LocallyNonplanar BG := by
+lemma bg_not_lnp : ¬ IsLocallyNonplanar BG := by
   classical
   rintro ⟨H, hHG, h2, ρ, hpl, hcof⟩
   have hnb := two_neighbors h2
@@ -281,14 +281,14 @@ lemma bg_not_lnp : ¬ LocallyNonplanar BG := by
     rw [SimpleGraph.dart_card_eq_twice_card_edges, Nat.card_eq_fintype_card,
       SimpleGraph.edgeFinset_card]
     push_cast; ring
-  have heuler : (ρ.numFaces : ℚ) + 153 = Nat.card H.edgeSet + 2 := by
+  have heuler : (ρ.faceCount : ℚ) + 153 = Nat.card H.edgeSet + 2 := by
     have := hpl
-    unfold RotationSystem.IsPlanar at this
+    unfold Rotation.Spherical at this
     rw [hcardV] at this
-    exact_mod_cast this
+    exact_mod_cast (by omega : ρ.faceCount + 153 = Nat.card H.edgeSet + 2)
   have hsum : ∑ d : H.Dart, ((1 : ℚ) / 4 - 1 / faceLen ρ d) =
       151 - (Fintype.card H.Dart : ℚ) / 4 := by
-    rw [sum_sub_distrib, ← numFaces_eq, sum_const, card_univ, nsmul_eq_mul]
+    rw [sum_sub_distrib, ← faceCount_eq, sum_const, card_univ, nsmul_eq_mul]
     linarith
   set Long := (univ : Finset H.Dart).filter (fun d => 6 ≤ faceLen ρ d)
   have hlong : (Long.card : ℚ) / 12 ≤ 151 - (Fintype.card H.Dart : ℚ) / 4 := by
@@ -425,6 +425,6 @@ lemma bg_not_lnp : ¬ LocallyNonplanar BG := by
 theorem lnpAnswer : type_of% @OMA.S_mo_322075.main :=
   ⟨BV, inferInstance, BG, bg_conn, bg_not_lnp⟩
 
-end OMA.X183W3e
+end OMA.P322075Long
 
-theorem OMA.solution : type_of% @OMA.S_mo_322075.main := OMA.X183W3e.lnpAnswer
+theorem OMA.solution : type_of% @OMA.S_mo_322075.main := OMA.P322075Long.lnpAnswer
