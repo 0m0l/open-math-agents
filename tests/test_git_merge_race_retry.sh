@@ -45,7 +45,7 @@ chmod +x "$fixture/bin/git"
 git init -q --bare -b main "$fixture/origin.git"
 git init -q -b main "$fixture/seed"
 mkdir -p "$fixture/seed/tools" "$fixture/seed/.github" "$fixture/seed/proofs"
-cp "$here/tools/merger_spacing.sh" "$fixture/seed/tools/"
+cp "$here/tools/merger_spacing.sh" "$here/tools/verify_writer_head.py" "$fixture/seed/tools/"
 printf '180\n' > "$fixture/seed/.github/merger-push-gap"
 echo base > "$fixture/seed/proofs/base.lean"
 git -C "$fixture/seed" add -A && git -C "$fixture/seed" commit -qm base
@@ -80,6 +80,8 @@ grep -q 'writer race: main moved under the push, rebuilding at once (try 1)' "$f
   { echo "no race retry logged" >&2; cat "$fixture/gm.log" "$fixture/work_1/merger_out.txt" >&2; exit 1; }
 (( took < 15 )) || { echo "merge took ${took}s after a refused push" >&2; exit 1; }
 # The landed push owns the clock again: the next group waits the full gap.
-stamp=$(cat "$fixture/clock")
-(( stamp >= start )) || { echo "clock $stamp not stamped by the landed push" >&2; exit 1; }
+IFS= read -r stamp < "$fixture/clock"
+[[ $stamp =~ ^[1-9][0-9]{9}$ ]] && printf '%s\n' "$stamp" | cmp -s - "$fixture/clock" ||
+  { echo "expected one decimal push timestamp" >&2; exit 1; }
+(( stamp >= start && stamp <= start + took )) || { echo "clock $stamp not stamped by the landed push" >&2; exit 1; }
 echo "test_git_merge_race_retry ($RACE_KIND): ok (${took}s)"
