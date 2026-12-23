@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Exercise the live publisher without GitHub, OIDC or a network write.
 set -euo pipefail
+unset BAD_INDEX PENDING_ACK GRAPH_BUDGET FAIL_PAGE
 repo=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
 REPO=sample/test; export ROOT REPO
