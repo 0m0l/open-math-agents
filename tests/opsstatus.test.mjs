@@ -13,7 +13,7 @@ const STUBS = {
   "@/lib/edgecache": "export const cachedJSON = (k, ttl, f) => f();",
   "@/lib/submissions": "export const getPrList = async () => globalThis.__prs;",
   "@/lib/otherprs": "export const getOthers = async () => globalThis.__others;",
-  "@/lib/submitenv": "export const submitLive = async () => true; export const submitStore = () => ({ counts: async () => { if (!globalThis.__counts) throw new Error('D1'); return globalThis.__counts; } });",
+  "@/lib/submitenv": "export const submitLiveStrict = async () => true; export const submitStore = () => ({ counts: async () => { if (!globalThis.__counts) throw new Error('D1'); return globalThis.__counts; } });",
   "@/lib/ledgerstatusenv": "export const ledgerStatusEnv = () => ({ db: null });",
   "@/lib/ledgerstatus": "export const ledgerStatus = async () => globalThis.__ledger;",
   "@/lib/site": "export const SITE = 'https://site.test';",
@@ -49,6 +49,7 @@ const at = (o, s) => ({ ...sample(), at: s, merger: { ...sample().merger, savedA
 
 test("the merger's log: times get their date from the save, also across midnight", () => {
   assert.deepEqual(core.mergeTimes(VLOG, T("16:50:43")), [T("15:35:07"), T("15:38:47")]);
+  assert.deepEqual(core.mergeTimes("16:49:45 #1 run 1.1: end=9exit 1 merged by git", T("16:50:43")), []);
   assert.equal(core.clockBefore("23:59:00", Date.parse("2026-12-24T00:01:00Z")), T("23:59:00"));
   assert.equal(core.clockBefore("    file", T("16:00:00")), null);
   assert.deepEqual(core.mergerLine(STATUS), { waiting: 268, busy: 0, slots: 43, lowDisk: true });
@@ -77,18 +78,21 @@ test("quiet when nothing waits; a silent merger is stopped; an unread part is un
   assert.ok(none.flatMap((g) => g.items).every((c) => c.level === "unknown"));
   assert.equal(core.headline(none).level, "unknown");
   const site = (lastLandedAt, live = true) => get(sample({ site: { ...sample().site, lastLandedAt, live } }), "site").level;
-  assert.deepEqual([site(T("16:41:00")), site(T("16:05:00")), site(T("15:50:00")), site(T("15:50:00"), false)], ["ok", "slow", "down", "ok"]);
+  assert.deepEqual([site(T("16:41:00")), site(T("16:05:00")), site(T("15:50:00")), site(T("15:50:00"), false)], ["ok", "slow", "down", "unknown"]);
   assert.equal(get(sample({ ledger: { ...sample().ledger, creditCheck: { at: T("16:40:00"), red: true } } }), "credit").level, "slow");
 });
 
 test("alerts: once when it stops, once when it lands again, nothing on an unknown or slow reading", () => {
   const down = { key: "merger", name: "Pull request merger", level: "down", text: "x" };
-  const a = core.alertFor(down, null, 1000, "https://s");
+  const a = core.alertFor(down, null, 1000, "https://s", null);
   assert.equal(a.open, 1000);
-  assert.equal(core.alertFor(down, 1000, 2000, ""), null);
-  for (const level of ["unknown", "slow"]) for (const open of [null, 1000]) assert.equal(core.alertFor({ ...down, level }, open, 2000, ""), null);
-  assert.equal(core.alertFor({ ...down, level: "ok" }, 1000, 2000, "").open, null);
-  assert.equal(core.alertFor({ ...down, level: "ok" }, null, 2000, ""), null);
+  assert.equal(core.alertFor(down, 1000, 2000, "", 1500), null);
+  for (const level of ["unknown", "slow"]) for (const open of [null, 1000]) assert.equal(core.alertFor({ ...down, level }, open, 2000, "", 1500), null);
+  for (const last of [null, 999, 1000, 2001]) {
+    assert.equal(core.alertFor({ ...down, level: "ok" }, 1000, 2000, "", last), null);
+  }
+  assert.equal(core.alertFor({ ...down, level: "ok" }, 1000, 2000, "", 1500).open, null);
+  assert.equal(core.alertFor({ ...down, level: "ok" }, null, 2000, "", 1500), null);
 });
 
 function d1(db) {
@@ -129,15 +133,20 @@ test("the collector: one sample per five minutes, merges counted once, one alert
     assert.equal(posts.length, 0, "the webhook refused");
     hookOk = true;
     await run(T("16:55:00"));
-    await run(T("17:00:00"), "17:00:00 nothing merged in this log");
+    await run(T("17:00:00"), "17:00:00 #99 run 1.1: end=9exit 1 merged by git");
     assert.equal(posts.length, 1, "sent once, on the retry");
     assert.match(posts[0].content, /Pull request merger looks stopped\. No merge since 15:38 UTC/);
     assert.deepEqual(posts[0].allowed_mentions, { parse: [] });
     assert.equal(n("h:2026-12-23T15", "pr"), 2, "two merges, though three samples saw them");
+    assert.equal(n("h:2026-12-23T14", "site"), 1);
     assert.equal(n("h:2026-12-23T15", "site"), 1);
     assert.equal(n("d:2026-12-23", "down:merger"), 3);
     const v = await opsView();
     assert.equal(v.hours.length, 48);
+    assert.equal(v.hours[0].site, 0);
+    globalThis.__env.OPS_SAMPLES = "0";
+    assert.equal((await opsView()).sample, null);
+    globalThis.__env.OPS_SAMPLES = "1";
     assert.deepEqual(v.hours.slice(-2).map((h) => [h.pr, h.waitPr, h.prStopped]), [[0, 268, true], [0, 268, true]]);
     assert.equal(v.hours[0].pr, null, "before recording began: not known, not zero");
     assert.deepEqual(v.days.merger.at(-1), { day: "2026-12-23", seen: 3, down: 3 });

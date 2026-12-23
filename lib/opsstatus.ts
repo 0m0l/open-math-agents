@@ -6,7 +6,7 @@ import { ledgerStatusEnv } from "@/lib/ledgerstatusenv";
 import { getOthers } from "@/lib/otherprs";
 import { SITE } from "@/lib/site";
 import { getPrList } from "@/lib/submissions";
-import { submitLive, submitStore } from "@/lib/submitenv";
+import { submitLiveStrict, submitStore } from "@/lib/submitenv";
 import type { D1Like } from "@/lib/submitstore";
 import { ALERTED, alertFor, assess, countsOf, dayOf, hourOf, mergeTimes, mergerLine, waitAges, SAMPLE_MS, type Day, type Sample } from "@/lib/opsstatus-core";
 
@@ -48,9 +48,10 @@ async function readSite(db: D1Like, now: number): Promise<{ site: Sample["site"]
   const store = submitStore();
   if (!store) return { site: null, hours: [] };
   const since = new Date(now - CHART_HOURS * 3_600_000).toISOString();
-  const [live, c, r] = await Promise.all([submitLive(), store.counts(),
+  const [live, c, r] = await Promise.all([submitLiveStrict(), store.counts(),
     db.prepare("SELECT substr(landed_at, 1, 13) AS h, COUNT(*) AS n, MAX(landed_at) AS last FROM sub_queue WHERE state = 'landed' AND landed_at >= ?1 GROUP BY h ORDER BY h")
       .bind(since).all<{ h: string; n: number; last: string }>()]);
+  if (live === null) return { site: null, hours: [] };
   return { site: { live, waiting: c.queued ?? 0, landed: c.landed ?? 0, rejected: c.rejected ?? 0, lastLandedAt: time(r.results.at(-1)?.last), creditOwed: c.credit_owed ?? 0 },
     hours: r.results.map((x) => ({ h: x.h, n: Number(x.n) })) };
 }
@@ -87,15 +88,19 @@ export async function runOpsSample(now = Date.now()): Promise<Sample | null> {
   if (!claimed) return null;
 
   const [m, site, ledger, checks, others] = await Promise.all([readMerger(now), or(readSite(db, now)), or(readLedger(now)), or(readChecks()), or(getOthers())]);
-  const prev = await latest(db);
-  // (the log keeps 400 lines: in a long stall the last merge scrolls out of it, and the one already known still stands)
-  if (m.merger && prev?.merger?.lastMergeAt) m.merger.lastMergeAt = Math.max(m.merger.lastMergeAt ?? 0, prev.merger.lastMergeAt);
+  // The saved log rolls over. Keep the last confirmed merge even across an unreadable sample.
+  const since = Number((await getState(db, "merges")) ?? 0);
+  if (m.merger && since) m.merger.lastMergeAt = Math.max(m.merger.lastMergeAt ?? 0, since);
   const sample: Sample = { at: now, merger: m.merger, site: site?.site ?? null, ledger, checks,
     proposals: others ? others.others.filter((p) => p.kind === "proposal").length : null };
-  const since = Number((await getState(db, "merges")) ?? 0);
   const counts = countsOf(sample, m.merges, since);
   // (the site's own landings are counted from the queue's record each time, so a missed sample leaves no hole)
-  for (const h of site?.hours.slice(1) ?? []) counts.push({ bucket: `h:${h.h}`, k: "site", n: h.n, set: true });
+  // GROUP BY omits empty hours. Exclude the partial hour at the cutoff by time, never by position.
+  const cutoff = hourOf(now - CHART_HOURS * 3_600_000);
+  for (const h of site?.hours ?? []) {
+    const bucket = `h:${h.h}`;
+    if (bucket > cutoff) counts.push({ bucket, k: "site", n: h.n, set: true });
+  }
   await db.batch([
     ...counts.map((c) => db.prepare(`INSERT INTO ops_counts (bucket, k, n) VALUES (?1, ?2, ?3) ON CONFLICT (bucket, k) DO UPDATE SET n = ${c.set ? "" : "ops_counts.n + "}excluded.n`).bind(c.bucket, c.k, c.n)),
     putState(db, "latest", JSON.stringify(sample)),
@@ -115,7 +120,8 @@ async function sendAlerts(db: D1Like, s: Sample): Promise<void> {
   for (const c of assess(s).flatMap((g) => g.items)) {
     if (!(ALERTED as readonly string[]).includes(c.key)) continue;
     const open = Number((await getState(db, `alert:${c.key}`)) || 0) || null;
-    const a = alertFor(c, open, s.at, SITE);
+    const last = c.key === "site" ? s.site?.lastLandedAt : s.merger?.lastMergeAt;
+    const a = alertFor(c, open, s.at, SITE, last ?? null);
     if (!a) continue;
     // (the address is a secret: a failure is logged without it)
     const sent = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10_000),
@@ -132,9 +138,10 @@ export type Hour = { at: number; pr: number | null; site: number | null; waitPr:
 export type OpsView = { sample: Sample | null; hours: Hour[]; days: Record<string, Day[]> };
 /** What the two pages show: the last sample, 48 hours and 30 days. Read at most once a minute per data centre. */
 export function opsView(): Promise<OpsView> {
+  const none: OpsView = { sample: null, hours: [], days: {} };
+  if (String(bindings().OPS_SAMPLES ?? "").trim() !== "1") return Promise.resolve(none);
   return cachedJSON("ops-view:v1", 60, async () => {
     const db = bindings().SUBMISSIONS, now = Date.now();
-    const none: OpsView = { sample: null, hours: [], days: {} };
     if (!db) return none;
     const sample = await latest(db);
     if (!sample) return none;
@@ -146,7 +153,8 @@ export function opsView(): Promise<OpsView> {
       const t = start + i * 3_600_000, h = hourOf(t), get = (k: string) => at.get(`${h} ${k}`) ?? null;
       const waitPr = get("wait_pr"), waitSite = get("wait_site");
       // (an hour the collector saw with no merge is 0; an hour before it ran is not known)
-      return { at: t, pr: get("pr") ?? (waitPr === null ? null : 0), site: get("site") ?? (waitSite === null ? null : 0), waitPr, waitSite, prStopped: (get("down:merger") ?? 0) > 0 };
+      const siteSeen = sample.site && t <= sample.at && h > hourOf(sample.at - CHART_HOURS * 3_600_000);
+      return { at: t, pr: get("pr") ?? (waitPr === null ? null : 0), site: get("site") ?? (!siteSeen && waitSite === null ? null : 0), waitPr, waitSite, prStopped: (get("down:merger") ?? 0) > 0 };
     });
     const days: Record<string, Day[]> = {};
     for (const key of ALERTED) {

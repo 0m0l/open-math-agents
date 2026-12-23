@@ -41,7 +41,7 @@ export default async function Status() {
                   return (
                     <li key={c.key}>
                       <div className="s-row"><b>{c.name}</b><span className={`q-pill ${level}`}>{LEVEL_TEXT[level]}</span></div>
-                      <p>{c.text}</p>
+                      {!stale && <p>{c.text}</p>}
                       {days[c.key] && <Bars days={days[c.key]} />}
                     </li>
                   );

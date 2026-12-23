@@ -41,15 +41,16 @@ const Lane = ({ title, level, text, children }: { title: string; level?: Level; 
 /** The last 24 whole or partial hours, and how many of them were recorded. */
 function day(hours: Hour[], pick: (h: Hour) => number | null) {
   const v = hours.slice(-24).map(pick).filter((x): x is number => x !== null);
-  return { n: v.length ? v.reduce((a, b) => a + b, 0) : null, note: v.length >= 24 ? "in the last 24 hours" : v.length ? `in the last ${v.length === 1 ? "hour" : `${v.length} hours`}` : "not recorded yet" };
+  return { n: v.length ? v.reduce((a, b) => a + b, 0) : null, note: v.length >= 24 ? "in the last 24 hours" : v.length ? `across ${v.length} of the last 24 hours with data` : "not recorded yet" };
 }
 
 export default async function Queue() {
   const { sample: s, hours } = await opsView().catch(() => ({ sample: null, hours: [] as Hour[] }));
   const now = Date.now(), stale = !!s && now - s.at > SAMPLE_STALE_MS;
-  const parts = s ? assess(s).flatMap((g) => g.items) : [];
+  const parts = s && !stale ? assess(s).flatMap((g) => g.items) : [];
   const of = (key: string) => parts.find((c) => c.key === key);
   const merger = of("merger"), site = of("site");
+  const checks = of("checks")?.level === "ok" ? s?.checks : null;
   const merged = day(hours, (h) => h.pr), landed = day(hours, (h) => h.site);
   const reviews = statementReviews(), added = sourceProblems("Community proposals").length;
   return (
@@ -59,15 +60,15 @@ export default async function Queue() {
       {!s ? <p className="callout" role="status">The queue has not been recorded yet. Look up one submission on <Link href="/track">Track</Link>.</p> : (
         <>
           <AutoRefresh at={new Date(s.at).toISOString()} seconds={60} />
-          {stale && <p className="callout" role="status">These numbers are {spell(now - s.at)} old: the page's own collector has stopped.</p>}
+          {stale && <p className="callout" role="status">These numbers are {spell(now - s.at)} old: the current status is unknown.</p>}
           <ul className="q-key" aria-label="Colours">
             <li className="wait">Waiting</li><li className="work">Being checked</li><li className="done">Landed</li><li className="stop">Stuck</li>
           </ul>
 
           <Lane title="Pull requests" level={stale ? "unknown" : merger?.level} text={merger?.text}>
             <ol className="q-flow">
-              <Step tone="wait" n={s.checks?.queued ?? null} name="Waiting for a check" />
-              <Step tone="work" n={s.checks?.running ?? null} name="Being checked" />
+              <Step tone="wait" n={checks?.queued ?? null} name="Waiting for a check" />
+              <Step tone="work" n={checks?.running ?? null} name="Being checked" />
               <Step tone={merger?.level === "down" ? "stop" : "wait"} n={s.merger?.waiting ?? null} name="Waiting to merge" />
               <Step tone="done" n={merged.n} name="Merged" note={merged.note} />
             </ol>

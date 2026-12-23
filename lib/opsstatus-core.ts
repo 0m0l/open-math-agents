@@ -44,7 +44,7 @@ export function clockBefore(hms: string, ref: number): number | null {
 export function mergeTimes(vlog: string, savedAt: number): number[] {
   const out: number[] = [];
   for (const line of vlog.split("\n")) {
-    if (!/ merged by git$/.test(line.trimEnd())) continue;
+    if (!/exit 0 merged by git$/.test(line.trimEnd())) continue;
     const t = clockBefore(line.slice(0, 8), savedAt);
     if (t !== null) out.push(t);
   }
@@ -113,10 +113,11 @@ function siteStatus(s: Sample): Component {
   const c = { key: "site", name: "Website submission lanes" };
   const q = s.site;
   if (!q) return { ...c, level: "unknown", text: "The queue could not be read." };
+  if (!q.live) return { ...c, level: "unknown", text: "Website submissions are paused." };
   if (q.lastLandedAt === null) return { ...c, level: "unknown", text: "No file landed in the last two days." };
   const gap = (s.at - q.lastLandedAt) / MIN;
   const text = `Last landing ${utc(q.lastLandedAt, s.at)}. ${n(q.waiting)} files are waiting.`;
-  if (q.live && q.waiting >= LIMITS.site.waiting && gap >= LIMITS.site.slow) return { ...c, level: gap >= LIMITS.site.down ? "down" : "slow", text };
+  if (q.waiting >= LIMITS.site.waiting && gap >= LIMITS.site.slow) return { ...c, level: gap >= LIMITS.site.down ? "down" : "slow", text };
   return { ...c, level: "ok", text };
 }
 
@@ -194,8 +195,8 @@ export const downMinutes = (d: Day) => d.down * (SAMPLE_MS / MIN);
  * open was sent, null when none is. An unknown reading neither opens nor closes one.
  */
 export const ALERTED = ["merger", "site"] as const;
-export function alertFor(c: Component, open: number | null, now: number, site: string): { text: string; open: number | null } | null {
+export function alertFor(c: Component, open: number | null, now: number, site: string, lastLanding: number | null): { text: string; open: number | null } | null {
   if (c.level === "down" && open === null) return { text: `${c.name} looks stopped. ${c.text} ${site}/live/status`, open: now };
-  if (c.level === "ok" && open !== null) return { text: `${c.name} is working again, ${spell(now - open)} after the alert. ${c.text}`, open: null };
+  if (c.level === "ok" && open !== null && lastLanding !== null && lastLanding > open && lastLanding <= now) return { text: `${c.key === "site" ? "Website landing" : c.name} is working again, ${spell(now - open)} after the alert. ${c.text}`, open: null };
   return null;
 }
