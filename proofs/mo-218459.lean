@@ -1,165 +1,178 @@
 import OMAStatements.S_mo_218459
-import Mathlib.Algebra.Group.Prod
-import Mathlib.Algebra.Group.Pi.Basic
-import Mathlib.Algebra.Group.Int.Defs
+import Mathlib
 
+-- Problem: mo-218459
+-- Upstream: https://mathoverflow.net/questions/218459
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_218459
 open OMA.S_mo_218459
 
-namespace OMA.P_mo_218459
+variable {G H : Type} (A : AbGroup G)
 
-variable {G H : Type} (A : AbGroup G) {B : AbGroup H}
+lemma restore (x y : G) : A.add (A.sub x y) y = x := by
+  unfold AbGroup.sub
+  rw [A.add_assoc, A.add_left_neg, A.add_comm, A.zero_add]
 
-theorem add_zero (x : G) : A.add x A.zero = x := by
-  rw [A.add_comm x, A.zero_add]
+lemma cancel {x y z : G} (h : A.add x z = A.add y z) : x = y := by
+  have e := congrArg (fun t => A.add (A.neg z) t) h
+  change A.add _ (A.add x z) = A.add _ (A.add y z) at e
+  rwa [A.add_comm x z, A.add_comm y z, ← A.add_assoc, ← A.add_assoc,
+    A.add_left_neg, A.zero_add, A.zero_add] at e
 
-theorem add_sub_cancel (x y : G) : A.add (A.sub x y) y = x := by
-  rw [AbGroup.sub, A.add_assoc, A.add_left_neg, add_zero]
+variable {A} {B : AbGroup H} (f : AbHom A B)
 
-theorem sub_self (x : G) : A.sub x x = A.zero := by
-  rw [AbGroup.sub, A.add_comm x, A.add_left_neg]
+lemma diff (x y : G) : f.toFun (A.sub x y) = B.zero ↔ f.toFun x = f.toFun y := by
+  have h := f.map_add (A.sub x y) y
+  rw [restore] at h
+  constructor
+  · intro e
+    rwa [e, B.zero_add] at h
+  · intro e
+    apply cancel B (z := f.toFun y)
+    rw [← h, B.zero_add, e]
 
-theorem sub_eq_zero {x y : G} (h : A.sub x y = A.zero) : x = y := by
-  have e := add_sub_cancel A x y
-  rw [h, A.zero_add] at e
-  exact e.symm
+lemma mz : f.toFun A.zero = B.zero := by
+  apply cancel B (z := f.toFun A.zero)
+  rw [← f.map_add, A.zero_add, B.zero_add]
 
-theorem map_zero (f : AbHom A B) : f.toFun A.zero = B.zero := by
-  have e := f.map_add A.zero A.zero
-  rw [A.zero_add] at e
-  have h := congrArg (B.add (B.neg (f.toFun A.zero))) e
-  rw [B.add_left_neg, ← B.add_assoc, B.add_left_neg, B.zero_add] at h
-  exact h.symm
-
-theorem map_neg (f : AbHom A B) (x : G) : f.toFun (A.neg x) = B.neg (f.toFun x) := by
-  have e := f.map_add (A.neg x) x
-  rw [A.add_left_neg, map_zero] at e
-  calc
-    f.toFun (A.neg x) = B.add (f.toFun (A.neg x)) B.zero := (add_zero B _).symm
-    _ = B.add (f.toFun (A.neg x)) (B.add (f.toFun x) (B.neg (f.toFun x))) := by
-      rw [B.add_comm (f.toFun x), B.add_left_neg]
-    _ = B.neg (f.toFun x) := by rw [← B.add_assoc, ← e, B.zero_add]
-
-theorem map_sub (f : AbHom A B) (x y : G) :
-    f.toFun (A.sub x y) = B.sub (f.toFun x) (f.toFun y) := by
-  rw [AbGroup.sub, f.map_add, map_neg, AbGroup.sub]
-
-
-theorem filtered {Mt Dt Ft : Type} {M : AbGroup Mt} {D : AbGroup Dt} {F : AbGroup Ft}
-    (P : MerkurjevFiltration M D F) (n : Nat) :
-    (∀ x, (P.Mfilt n).mem x → (P.boundary.toFun x = D.zero ↔ (P.Mfilt 0).mem x)) ∧
-    (∀ y, (P.Dfilt n).mem y →
-      (P.norm.toFun y = F.zero ↔ ∃ x, (P.Mfilt n).mem x ∧ P.boundary.toFun x = y)) := by
+lemma level {Mt Dt Ft : Type} {M : AbGroup Mt} {D : AbGroup Dt} {F : AbGroup Ft}
+    (p : MerkurjevFiltration M D F) (n : Nat) :
+    (∀ x, (p.Mfilt n).mem x → (p.boundary.toFun x = D.zero ↔ (p.Mfilt 0).mem x)) ∧
+    (∀ y, (p.Dfilt n).mem y →
+      (p.norm.toFun y = F.zero ↔ ∃ x, (p.Mfilt n).mem x ∧ p.boundary.toFun x = y)) := by
   induction n with
   | zero =>
-    refine ⟨fun x hx => ⟨fun _ => hx, P.boundary_zero_M0 x⟩, ?_⟩
-    intro y hy
-    refine ⟨fun h => ⟨M.zero, (P.Mfilt 0).zero_mem, ?_⟩, ?_⟩
-    · rw [map_zero, P.D0_exact y hy h]
-    · rintro ⟨x, _, rfl⟩
-      exact P.weil_recip x
-  | succ n ih =>
-    refine ⟨?_, ?_⟩
-    · intro x hx
-      refine ⟨fun h => ?_, P.boundary_zero_M0 x⟩
-      apply (ih.1 x (P.prop46_4_inj n x hx (h.symm ▸ (P.Dfilt n).zero_mem))).mp h
+    constructor
+    · exact fun x hx => ⟨fun _ => hx, p.boundary_zero_M0 x⟩
     · intro y hy
       constructor
       · intro h
-        obtain ⟨x, hx, hr⟩ := P.prop46_4_surj n y hy
-        obtain ⟨z, hz, he⟩ := (ih.2 _ hr).mp (by
-          rw [map_sub, h, P.weil_recip, sub_self])
-        refine ⟨M.add z x, (P.Mfilt (n + 1)).add_mem (P.M_mono n z hz) hx, ?_⟩
-        rw [P.boundary.map_add, he, add_sub_cancel]
+        exact ⟨M.zero, (p.Mfilt 0).zero_mem, (mz p.boundary).trans (p.D0_exact y hy h).symm⟩
       · rintro ⟨x, _, rfl⟩
-        exact P.weil_recip x
+        exact p.weil_recip x
+  | succ n ih =>
+    constructor
+    · intro x hx
+      refine ⟨fun h => ?_, p.boundary_zero_M0 x⟩
+      have hd : (p.Dfilt n).mem (p.boundary.toFun x) := h.symm ▸ (p.Dfilt n).zero_mem
+      exact (ih.1 x (p.prop46_4_inj n x hx hd)).mp h
+    · intro y hy
+      constructor
+      · intro h
+        obtain ⟨x, hx, hr⟩ := p.prop46_4_surj n y hy
+        obtain ⟨z, hz, he⟩ := (ih.2 _ hr).mp
+          ((diff p.norm _ _).mpr (h.trans (p.weil_recip x).symm))
+        refine ⟨M.add z x, (p.Mfilt (n+1)).add_mem (p.M_mono n z hz) hx, ?_⟩
+        rw [p.boundary.map_add, he, restore]
+      · rintro ⟨x, _, rfl⟩
+        exact p.weil_recip x
 
-def fromAddCommGroup (T : Type) [AddCommGroup T] : AbGroup T where
+def groupOf (X : Type) [AddCommGroup X] : AbGroup X where
   zero := 0
   add := (· + ·)
-  neg := Neg.neg
-  add_assoc := _root_.add_assoc
-  zero_add := _root_.zero_add
+  neg := (- ·)
+  add_assoc := add_assoc
+  zero_add := zero_add
   add_left_neg := neg_add_cancel
-  add_comm := _root_.add_comm
+  add_comm := add_comm
 
-end OMA.P_mo_218459
+abbrev X := Int × (Nat → Int)
 
-open OMA.P_mo_218459
+def exampleFiltration : MerkurjevFiltration (groupOf X) (groupOf X) (groupOf Int) where
+  Mfilt _ := ⟨fun _ => True, trivial, fun _ _ => trivial, fun _ => trivial⟩
+  Dfilt _ := ⟨fun y => y.2 = 0, rfl, by
+    intro x y hx hy
+    change x.2 + y.2 = 0
+    rw [hx, hy, zero_add], by
+    intro x hx
+    change -x.2 = 0
+    rw [hx, neg_zero]⟩
+  M_mono _ _ h := h
+  D_mono _ _ h := h
+  boundary := ⟨fun _ => 0, fun _ _ => (zero_add (0 : X)).symm⟩
+  norm := ⟨Prod.fst, fun _ _ => rfl⟩
+  boundary_preserves _ _ _ := rfl
+  boundary_zero_M0 _ _ := rfl
+  weil_recip _ := rfl
+  D0_exact _ h e := Prod.ext e h
+  prop46_4_inj _ _ h _ := h
+  prop46_4_surj _ y h := by
+    refine ⟨0, trivial, ?_⟩
+    change y.2 + -(0 : Nat → Int) = 0
+    change y.2 = 0 at h
+    rw [h, neg_zero, zero_add]
+
+end OMA.Aux_mo_218459
+
+open OMA.S_mo_218459 OMA.Aux_mo_218459
 
 theorem OMA.solution : type_of% @OMA.S_mo_218459.main := by
-  refine ⟨?_, filtered, ?_, ?_⟩
-  · intro At' At At'' Bt' Bt Bt'' Ct A' A A'' B' B B'' C E
-    have lift (hs : ∀ z, ∃ w, E.dGrad.toFun w = z) (y : Bt) :
-        ∃ x : At, ∃ y' : Bt', E.bot.incl.toFun y' = B.sub y (E.dCurr.toFun x) := by
-      obtain ⟨w, hw⟩ := hs (E.bot.proj.toFun y)
-      obtain ⟨x, hx⟩ := E.top.proj_surj w
-      refine ⟨x, (E.bot.exact_mid _).mp ?_⟩
-      rw [map_sub, E.comm_right, hx, hw, sub_self]
-    have pull (hi : ∀ w₁ w₂, E.dGrad.toFun w₁ = E.dGrad.toFun w₂ → w₁ = w₂)
-        (x : At) (h : E.bot.proj.toFun (E.dCurr.toFun x) = B''.zero) :
-        ∃ z, E.top.incl.toFun z = x := by
-      apply (E.top.exact_mid x).mp
-      apply hi
-      rw [← E.comm_right, h, map_zero]
+  refine ⟨?_, fun p n => level p n, ?_, ?_⟩
+  · intro U V W R S T K a₀ a a₁ b₀ b b₁ c d
+    have lift (sur : ∀ z, ∃ w, d.dGrad.toFun w = z) (y : S) :
+        ∃ r x, d.bot.incl.toFun r = b.sub y (d.dCurr.toFun x) := by
+      obtain ⟨w, hw⟩ := sur (d.bot.proj.toFun y)
+      obtain ⟨x, hx⟩ := d.top.proj_surj w
+      have h := (diff d.bot.proj y (d.dCurr.toFun x)).mpr (by
+        rw [d.comm_right, hx, hw])
+      obtain ⟨r, hr⟩ := (d.bot.exact_mid _).mp h
+      exact ⟨r, x, hr⟩
+    have descend (inj : ∀ u v, d.dGrad.toFun u = d.dGrad.toFun v → u = v)
+        (x : V) (r : R) (h : d.dCurr.toFun x = d.bot.incl.toFun r) :
+        ∃ u, d.top.incl.toFun u = x ∧ d.dPrev.toFun u = r := by
+      have e : d.top.proj.toFun x = a₁.zero := by
+        apply inj
+        rw [← d.comm_right, mz d.dGrad]
+        exact (d.bot.exact_mid _).mpr ⟨r, h.symm⟩
+      obtain ⟨u, hu⟩ := (d.top.exact_mid _).mp e
+      refine ⟨u, hu, d.bot.incl_inj _ _ ?_⟩
+      rw [← d.comm_left, hu, h]
     refine ⟨?_, ?_, ?_, ?_⟩
-    · intro hp hs y
+    · intro prev sur y
       constructor
       · intro hy
-        obtain ⟨x, y', hy'⟩ := lift hs y
-        obtain ⟨z, hz⟩ := (hp y').mp (by
-          change E.norm.toFun (E.bot.incl.toFun y') = C.zero
-          rw [hy', map_sub, hy, E.weil_recip, sub_self])
-        refine ⟨A.add (E.top.incl.toFun z) x, ?_⟩
-        rw [E.dCurr.map_add, E.comm_left, hz, hy', add_sub_cancel]
+        obtain ⟨r, x, hr⟩ := lift sur y
+        have hn : d.norm.toFun (d.bot.incl.toFun r) = c.zero := by
+          rw [hr, diff, hy, d.weil_recip]
+        obtain ⟨u, hu⟩ := (prev r).mp hn
+        refine ⟨a.add (d.top.incl.toFun u) x, ?_⟩
+        rw [d.dCurr.map_add, d.comm_left, hu, hr, restore]
       · rintro ⟨x, rfl⟩
-        exact E.weil_recip x
-    · intro hp hi x y h
-      have hsub : E.dCurr.toFun (A.sub x y) = B.zero := by rw [map_sub, h, sub_self]
-      obtain ⟨z, hz⟩ := pull hi (A.sub x y) (by rw [hsub, map_zero])
-      have he := E.comm_left z
-      rw [hz, hsub, ← map_zero B' E.bot.incl] at he
-      have hd := E.bot.incl_inj _ _ he.symm
-      rw [← map_zero A' E.dPrev] at hd
-      rw [hp _ _ hd, map_zero] at hz
-      exact sub_eq_zero A hz.symm
-    · intro hs y
-      obtain ⟨x, y', hy'⟩ := lift hs y
-      refine ⟨y', x, ?_⟩
-      rw [← add_sub_cancel B y (E.dCurr.toFun x), ← hy', AbGroup.sub,
-        B.add_comm (E.bot.incl.toFun y') (E.dCurr.toFun x), B.add_assoc, ← AbGroup.sub,
-        sub_self, add_zero]
-    · intro hi y'
+        exact d.weil_recip x
+    · intro prev inj x y h
+      obtain ⟨u, hu, he⟩ := descend inj (a.sub x y) b₀.zero
+        (((diff d.dCurr x y).mpr h).trans (mz d.bot.incl).symm)
+      have eu := prev u a₀.zero (he.trans (mz d.dPrev).symm)
+      rw [eu, mz] at hu
+      rw [← restore a x y, ← hu, a.zero_add]
+    · intro sur y
+      obtain ⟨r, x, hr⟩ := lift sur y
+      refine ⟨r, x, cancel b (z := d.bot.incl.toFun r) ?_⟩
+      rw [restore, b.add_comm, hr, restore]
+    · intro inj r
       constructor
-      · rintro ⟨x, hx⟩
-        obtain ⟨z, hz⟩ := pull hi x (hx ▸ (E.bot.exact_mid _).mpr ⟨y', rfl⟩)
-        refine ⟨z, E.bot.incl_inj _ _ ?_⟩
-        rw [← E.comm_left, hz, hx]
-      · rintro ⟨z, rfl⟩
-        exact ⟨E.top.incl.toFun z, E.comm_left z⟩
-  · intro Mt Dt Ft M D F P hM hD
+      · rintro ⟨x, h⟩
+        obtain ⟨u, _, hu⟩ := descend inj x r h
+        exact ⟨u, hu⟩
+      · rintro ⟨u, rfl⟩
+        exact ⟨_, d.comm_left u⟩
+  · intro U V W m d f p hm hd
     constructor
     · intro x
-      obtain ⟨n, hn⟩ := hM x
-      exact (filtered P n).1 x hn
+      obtain ⟨n, hn⟩ := hm x
+      exact (level p n).1 x hn
     · intro y
-      obtain ⟨n, hn⟩ := hD y
-      exact ⟨fun h => let ⟨x, _, hx⟩ := ((filtered P n).2 y hn).mp h; ⟨x, hx⟩,
-        fun ⟨x, hx⟩ => hx ▸ P.weil_recip x⟩
-  · let G := fromAddCommGroup (Int × (Nat → Int))
-    let F := fromAddCommGroup Int
-    let Q : MerkurjevFiltration G G F :=
-      { Mfilt := fun _ => ⟨fun _ => True, trivial, fun _ _ => trivial, fun _ => trivial⟩
-        Dfilt := fun _ => ⟨fun y => y = G.zero, rfl, by rintro _ _ rfl rfl; rfl,
-          by rintro _ rfl; rfl⟩
-        M_mono := fun _ _ _ => trivial
-        D_mono := fun _ _ h => h
-        boundary := ⟨fun _ => G.zero, fun _ _ => rfl⟩
-        norm := ⟨Prod.fst, fun _ _ => rfl⟩
-        boundary_preserves := fun _ _ _ => rfl
-        boundary_zero_M0 := fun _ _ => rfl
-        weil_recip := fun _ => rfl
-        D0_exact := fun _ h _ => h
-        prop46_4_inj := fun _ _ _ _ => trivial
-        prop46_4_surj := by rintro _ _ rfl; exact ⟨G.zero, trivial, rfl⟩ }
-    exact ⟨G, G, F, Q, ⟨(1, fun _ => 0), by decide⟩,
-      ⟨(1, fun _ => 0), trivial, fun h => (by decide : (1 : Int) ≠ 0) (congrArg Prod.fst h)⟩⟩
+      obtain ⟨n, hn⟩ := hd y
+      constructor
+      · intro h
+        obtain ⟨x, _, hx⟩ := ((level p n).2 y hn).mp h
+        exact ⟨x, hx⟩
+      · rintro ⟨x, rfl⟩
+        exact p.weil_recip x
+  · refine ⟨_, _, _, exampleFiltration, ⟨(1, 0), ?_⟩, ⟨(1, 0), trivial, ?_⟩⟩
+    · exact one_ne_zero (α := Int)
+    · intro h
+      exact one_ne_zero (α := Int) (congrArg Prod.fst h)
