@@ -12,6 +12,7 @@ import {
   identityFromProfile, linkRefusal, newSession, pkceChallenge, pkcePair, PROVIDERS, publicSocial, readCookie, redirectUri, sameOrigin,
   sessionIdHash, SESSION_COOKIE, SESSION_TTL_S, sign, socialFromDb, unlinkRefusal, startFlow, tokenRequest, unsign,
 } from "../lib/authcore.ts";
+import { settleHeld, wroteIt } from "../lib/heldnamecore.ts";
 
 const SECRET = "s".repeat(40);
 const OTHER = "t".repeat(40);
@@ -253,15 +254,47 @@ test("unlinking asks what linking asks, form bodies are read up to a limit, and 
     assert.ok(!/\.formData\(|\.text\(\)|\.json\(\)/.test(read(f)), `${f} reads a body without a limit`);
     assert.match(read(f), /readCapped\(req, \w+\)/, f);
   }
-  for (const f of ["lib/auth.ts", "lib/passwordauth.ts", "app/api/auth/[provider]/callback/route.ts", "app/api/auth/password/[action]/route.ts"])
+  for (const f of ["lib/auth.ts", "lib/heldname.ts", "lib/passwordauth.ts", "app/api/auth/[provider]/callback/route.ts", "app/api/auth/password/[action]/route.ts"])
     for (const m of read(f).matchAll(/console\.\w+\((.*)\);/g)) assert.ok(!/,\s*(?:e|err|error|String\(e\))\s*$/.test(m[1]), `${f}: ${m[0]}`);
 });
 
 test("each account migration is one transaction: all of the file or nothing", () => {
-  for (const f of ["030_social_login", "038_password_login", "041_account_mail"]) {
+  for (const f of ["030_social_login", "038_password_login", "041_account_mail", "044_held_names"]) {
     const sql = readFileSync(`supabase/migrations/${f}.sql`, "utf8").replace(/^\s*--.*$/gm, "").trim();
     assert.ok(sql.startsWith("begin;") && sql.endsWith("commit;") && sql.match(/^(begin|commit);$/gm).length === 2, f);
   }
+});
+
+test("a name held for nobody goes only to the user id that wrote every pull request read for it", async () => {
+  const me = { provider: "github", subject: "583231", handle: "Octocat", name: null, avatar: null };
+  const pull = (n, over = {}, user = {}) => ({ number: n, merged: true, user: { id: 583231, login: "octocat", type: "User", ...user }, ...over });
+  assert.equal(wroteIt(pull(7), 7, me), true);
+  for (const [why, p] of [["no answer", null], ["another number", pull(8)], ["not merged", pull(7, { merged: false })], ["no author", pull(7, { user: null })],
+    ["another id under the same name", pull(7, {}, { id: 583232 })], ["the same id under another name", pull(7, {}, { login: "octocat2" })],
+    ["not a person", pull(7, {}, { type: "Bot" })], ["an id that is text", pull(7, {}, { id: "583231" })]]) assert.equal(wroteIt(p, 7, me), false, why);
+
+  const run = async (id, { prs = [7, 9], may = true, pulls = (n) => pull(n), ok = true } = {}) => {
+    const did = [];
+    const given = await settleHeld(id, {
+      held: async (name) => { did.push(`held ${name}`); return prs; },
+      may: async () => { did.push("may"); return may; },
+      pull: async (n) => { did.push(`pull ${n}`); return pulls(n); },
+      give: async (name, subject, l) => { did.push(`give ${name} ${subject} ${l}`); return { ok }; },
+    });
+    return [given, ...did];
+  };
+  assert.deepEqual(await run(me), [true, "held Octocat", "may", "pull 7", "pull 9", "give Octocat 583231 7,9"]);
+  assert.deepEqual(await run(me, { ok: false }), [false, "held Octocat", "may", "pull 7", "pull 9", "give Octocat 583231 7,9"]);
+  // one that disagrees, or is missing, is enough to leave it held
+  for (const odd of [pull(9, {}, { id: 1 }), null]) assert.deepEqual(await run(me, { pulls: (n) => (n === 9 ? odd : pull(n)) }), [false, "held Octocat", "may", "pull 7", "pull 9"]);
+  // not held, no pull request, or a list that is not one: GitHub is not asked
+  for (const prs of [null, [], ["7"], [0], [1, 2, 3, 4], { 0: 7 }]) assert.deepEqual(await run(me, { prs }), [false, "held Octocat"]);
+  assert.deepEqual(await run(me, { may: false }), [false, "held Octocat", "may"]);
+  // another provider, or no name: nothing is read
+  assert.deepEqual(await run({ ...me, provider: "x" }), [false]);
+  assert.deepEqual(await run({ ...me, handle: null }), [false]);
+  const cb = readFileSync("app/api/auth/[provider]/callback/route.ts", "utf8");
+  assert.match(cb, /providerTake[\s\S]*if \(id === "github"\) await settleName\(cfg, identity\);[\s\S]*linkIdentity/, "before the login is written, after its limit");
 });
 
 test("no auth route takes a handle from the visitor: forms carry only mode and provider (and the password forms' own fields)", () => {

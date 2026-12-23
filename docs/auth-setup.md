@@ -182,6 +182,11 @@ needs the database. Browsers accept the `Secure` cookies on `localhost`.
   `update oma_github_names set subject = '<GitHub user id>' where name = '<name, lower case>'`; it counts from their next login. Do
   not delete the row: the next id to log in under that name would keep it. The names of people credited before login existed are written into that table before login opens, from
   the authors of their pull requests; a name that is not in it goes to the first id that logs in under it.
+- Some of those names could not be settled then and are held for nobody (`subject = '0'`). When a GitHub account logs in under
+  one, the Worker reads up to three of the merged pull requests credited under it before it was held (`lib/heldname.ts`,
+  `supabase/migrations/044_held_names.sql`). The name goes to that account when GitHub gives its user id as the author of
+  all of them, and `proof` keeps their numbers; otherwise it stays held. A name with no credited pull request of its own is
+  given by hand, as above. To take back what was given: `with u as (update oma_github_names set subject = '0', proof = null where proof is not null returning name) update oma_identities i set handle = null from u where i.provider = 'github' and lower(i.handle) = u.name`.
 - When a GitHub account logs in under a handle that another linked GitHub
   account held before (renamed since), the older link stops claiming it. A rename shows on the profile at the person's
   next GitHub login.

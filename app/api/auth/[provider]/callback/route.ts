@@ -1,6 +1,7 @@
 import { mailRoom, tellLogin } from "@/lib/accountmail";
 import { accountFromCookies, authSettings, identityFromCode, linkIdentity, notFound, seeOther } from "@/lib/auth";
 import { clearCookie, finishFlow, flowSession, FLOW_COOKIE, isProvider, newSession, providerOf, PROVIDERS, readCookie, SESSION_TTL_S, type Identity } from "@/lib/authcore";
+import { settleName } from "@/lib/heldname";
 import { originOfRequest, providerTake } from "@/lib/passwordauth";
 
 /**
@@ -37,6 +38,7 @@ async function callback(req: Request, ctx: { params: Promise<{ provider: string 
   if (!identity) return seeOther(cfg, `${back}?error=provider_error`, [done]);
   const wait = flow.m === "login" ? await providerTake(cfg.secret, req) : null;
   if (wait) return seeOther(cfg, `${back}?error=${wait}`, [done]);
+  if (id === "github") await settleName(cfg, identity);
   const session = await newSession(cfg.secret);
   const r = await linkIdentity(flow.m, current?.idHash ?? null, session.idHash, SESSION_TTL_S, identity, mailRoom(), originOfRequest(cfg.secret, req));
   if (r.error || !r.ok) return seeOther(cfg, `${back}?error=${encodeURIComponent(r.error ?? "unavailable")}`, [done]);
