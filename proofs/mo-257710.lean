@@ -1,67 +1,61 @@
 import OMAStatements.S_mo_257710
-import Mathlib
-open MeasureTheory OMA.S_mo_257710 in
-theorem OMA.solution : type_of% @OMA.S_mo_257710.main := by
-  intro X Y m f hf q
-  letI : MeasurableSpace Y := m
-  letI : MeasurableSpace X := m.comap f
-  letI : MeasurableSpace (Quotient (fiberRelation f)) := (m.comap f).map q
-  have hfm : Measurable f := fun s hs => ⟨s, hs, rfl⟩
-  have hinj : Function.Injective (fiberMap f) := by
-    intro a b hab
-    induction a using Quotient.inductionOn
-    induction b using Quotient.inductionOn
-    exact Quotient.sound hab
-  have hsurj : Function.Surjective (fiberMap f) := fun y =>
-    let ⟨x, hx⟩ := hf y
-    ⟨q x, hx⟩
-  let e := Equiv.ofBijective (fiberMap f) ⟨hinj, hsurj⟩
-  have he : ∀ x, e (q x) = f x := fun x => rfl
-  have hfg : f ∘ Function.surjInv hf = id := funext (Function.rightInverse_surjInv hf)
-  have hg : Measurable (Function.surjInv hf) := by
-    intro A hA
-    obtain ⟨s, hs, rfl⟩ := hA
-    show MeasurableSet (Function.surjInv hf ⁻¹' (f ⁻¹' s))
-    rw [← Set.preimage_comp, hfg, Set.preimage_id]
-    exact hs
-  refine ⟨⟨{ toEquiv := e, measurable_toFun := ?_, measurable_invFun := ?_ }, rfl⟩, ?_, ?_⟩
-  · intro s hs
-    exact ⟨s, hs, rfl⟩
-  · intro A hA
-    obtain ⟨s, hs, hsA⟩ := hA
-    show MeasurableSet (e.symm ⁻¹' A)
-    have h2 : e.symm ⁻¹' A = s := by
+open MeasureTheory
+open OMA.S_mo_257710
+namespace OMAAux_S_mo_257710
+
+theorem main_aux : ∀ {X Y : Type*} (m : MeasurableSpace Y) (f : X → Y),
+    Function.Surjective f →
+    letI : MeasurableSpace Y := m
+    letI : MeasurableSpace X := m.comap f
+    let q : X → Quotient (fiberRelation f) := Quotient.mk _
+    letI : MeasurableSpace (Quotient (fiberRelation f)) :=
+      (m.comap f).map q
+    (∃ e : Quotient (fiberRelation f) ≃ᵐ Y,
+      (⇑e : Quotient (fiberRelation f) → Y) = fiberMap f) ∧
+    (∀ μ : Measure X, ∀ ν : Measure Y,
+      Measure.map f μ = ν ↔ ∀ s : Set Y, MeasurableSet s → μ (f ⁻¹' s) = ν s) ∧
+    ∀ ν : Measure Y, ∃! μ : Measure X, Measure.map f μ = ν  := by
+  intro X Y m f hf
+  intro q
+  letI mX : MeasurableSpace X := m.comap f
+  letI mQ : MeasurableSpace (Quotient (fiberRelation f)) := (m.comap f).map q
+  obtain ⟨g, hg⟩ := hf.hasRightInverse
+  have mf : Measurable f := comap_measurable f
+  have mg : Measurable g := by
+    intro s hs
+    obtain ⟨t, ht, rfl⟩ := hs
+    have : g ⁻¹' (f ⁻¹' t) = t := by
       ext y
-      obtain ⟨x, rfl⟩ := hf y
-      have h1 : e.symm (f x) = q x := e.symm_apply_eq.mpr (he x).symm
-      simp only [Set.mem_preimage, h1]
-      constructor
-      · intro h
-        have h3 : x ∈ q ⁻¹' A := h
-        rw [← hsA] at h3
-        exact h3
-      · intro h
-        have h3 : x ∈ f ⁻¹' s := h
-        rw [hsA] at h3
-        exact h3
-    rw [h2]
-    exact hs
+      show f (g y) ∈ t ↔ y ∈ t
+      rw [hg y]
+    rw [this]
+    exact ht
+  have mq : Measurable q := fun s hs => hs
+  have mfm : Measurable (fiberMap f) := fun s hs => mf hs
+  refine ⟨?_, ?_, ?_⟩
+  · refine ⟨{ toFun := fiberMap f, invFun := fun y => q (g y), left_inv := ?_, right_inv := fun y => hg y, measurable_toFun := mfm, measurable_invFun := mq.comp mg }, rfl⟩
+    intro z
+    induction z using Quotient.inductionOn with
+    | h a =>
+      apply Quotient.sound
+      exact hg (f a)
   · intro μ ν
     constructor
     · rintro rfl s hs
-      rw [Measure.map_apply hfm hs]
+      rw [Measure.map_apply mf hs]
     · intro h
-      ext s hs
-      rw [Measure.map_apply hfm hs, h s hs]
+      refine Measure.ext (fun s hs => ?_)
+      rw [Measure.map_apply mf hs]
+      exact h s hs
   · intro ν
-    refine ⟨Measure.map (Function.surjInv hf) ν, ?_, ?_⟩
-    · show Measure.map f (Measure.map (Function.surjInv hf) ν) = ν
-      rw [Measure.map_map hfm hg, hfg, Measure.map_id]
-    · intro μ hμ
-      have hμ : Measure.map f μ = ν := hμ
-      ext A hA
-      obtain ⟨s, hs, rfl⟩ := hA
-      have h1 : μ (f ⁻¹' s) = ν s := by rw [← Measure.map_apply hfm hs, hμ]
-      have h2 : (Measure.map (Function.surjInv hf) ν) (f ⁻¹' s) = ν s := by
-        rw [Measure.map_apply hg ⟨s, hs, rfl⟩, ← Set.preimage_comp, hfg, Set.preimage_id]
-      rw [h1, h2]
+    have back : Measure.map f (Measure.map g ν) = ν := by
+      rw [Measure.map_map mf mg]
+      have : f ∘ g = id := funext hg
+      rw [this, Measure.map_id]
+    refine ⟨Measure.map g ν, back, fun μ hμ => ?_⟩
+    refine Measure.ext (fun s hs => ?_)
+    obtain ⟨t, ht, rfl⟩ := hs
+    rw [← Measure.map_apply mf ht, ← Measure.map_apply mf ht, hμ, back]
+end OMAAux_S_mo_257710
+
+theorem OMA.solution : type_of% @OMA.S_mo_257710.main := by exact @OMAAux_S_mo_257710.main_aux

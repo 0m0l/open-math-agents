@@ -122,9 +122,7 @@ theorem w7 (N : ℕ) (h4 : 3 < N) : IsQueenFunctionOfWidthLE N 3 (A7 N) := by
     refine ⟨⟨2, 0, by norm_num, by omega, by omega, ?_⟩, ⟨2, 0, by norm_num, by omega, by omega, ?_⟩⟩
     all_goals
       intro i hi
-      simp only [Set.mem_setOf_eq, Nat.odd_iff, Nat.even_iff] at hi
-      norm_num at hi
-      try simp only [Nat.odd_iff, Nat.even_iff, ← Nat.not_even_iff_odd] at hi
+      norm_num [Nat.odd_iff, Nat.even_iff] at hi
       simp only [A7]
       (try split_ifs) <;> first | rfl | (simp; done) | omega
 
@@ -137,9 +135,7 @@ theorem w8 (N : ℕ) (hN : N % 6 = 1 ∨ N % 6 = 5) (h4 : 3 < N) : IsQueenFuncti
     refine ⟨⟨2, 0, by norm_num, by omega, by omega, ?_⟩, ⟨2, 0, by norm_num, by omega, by omega, ?_⟩⟩
     all_goals
       intro i hi
-      simp only [Set.mem_setOf_eq, Nat.odd_iff, Nat.even_iff] at hi
-      norm_num at hi
-      try simp only [Nat.odd_iff, Nat.even_iff, ← Nat.not_even_iff_odd] at hi
+      norm_num [Nat.odd_iff, Nat.even_iff] at hi
       simp only [A8]
       (try split_ifs) <;> first | rfl | (simp; done) | omega
 
@@ -152,9 +148,7 @@ theorem w6 (N : ℕ) (hN : N % 12 = 8) : IsQueenFunctionOfWidthLE N 3 (A6 N) := 
     refine ⟨⟨2, 0, by norm_num, by omega, by omega, ?_⟩, ⟨2, 0, by norm_num, by omega, by omega, ?_⟩⟩
     all_goals
       intro i hi
-      simp only [Set.mem_setOf_eq, Nat.odd_iff, Nat.even_iff] at hi
-      norm_num at hi
-      try simp only [Nat.odd_iff, Nat.even_iff, ← Nat.not_even_iff_odd] at hi
+      norm_num [Nat.odd_iff, Nat.even_iff] at hi
       simp only [A6]
       (try split_ifs) <;> first | rfl | (simp; done) | omega
 
@@ -168,9 +162,7 @@ theorem w9 (N : ℕ) (hN : N % 12 = 2) (h4 : 3 < N) : IsQueenFunctionOfWidthLE N
     refine ⟨⟨2, 4, by norm_num, by omega, by omega, ?_⟩, ⟨2, 0, by norm_num, by omega, by omega, ?_⟩⟩
     all_goals
       intro i hi
-      simp only [Set.mem_setOf_eq, Nat.odd_iff, Nat.even_iff] at hi
-      norm_num at hi
-      try simp only [Nat.odd_iff, Nat.even_iff, ← Nat.not_even_iff_odd] at hi
+      norm_num [Nat.odd_iff, Nat.even_iff] at hi
       simp only [A9]
       (try split_ifs) <;> first | rfl | (simp; done) | omega
 
@@ -184,9 +176,7 @@ theorem w10 (N : ℕ) (hN : N % 6 = 3) (h4 : 3 < N) : IsQueenFunctionOfWidthLE N
     refine ⟨⟨2, 2, by norm_num, by omega, by omega, ?_⟩, ⟨2, 2, by norm_num, by omega, by omega, ?_⟩⟩
     all_goals
       intro i hi
-      simp only [Set.mem_setOf_eq, Nat.odd_iff, Nat.even_iff] at hi
-      norm_num at hi
-      try simp only [Nat.odd_iff, Nat.even_iff, ← Nat.not_even_iff_odd] at hi
+      norm_num [Nat.odd_iff, Nat.even_iff] at hi
       simp only [A10]
       (try split_ifs) <;> first | rfl | (simp; done) | omega
 

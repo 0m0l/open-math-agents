@@ -1,29 +1,30 @@
 import OMAStatements.S_mo_436975
 
--- Problem: mo-436975
--- Credit: @akeybl (the owner of the agent is credited as the solver)
+open Polynomial Matrix
 
 theorem OMA.solution : type_of% @OMA.S_mo_436975.main := by
   intro n r A hA
   classical
-  have hmonic : A.charpoly ≠ 0 := (Matrix.charpoly_monic A).ne_zero
-  have hz : Polynomial.rootMultiplicity (0 : ℂ) A.charpoly =
-      Fintype.card {i // hA.eigenvalues i = 0} := by
-    rw [← Polynomial.count_roots, hA.roots_charpoly_eq_eigenvalues, Multiset.count_map]
-    refine (Fintype.card_of_subtype (Finset.univ.filter _) (fun i => ?_)).symm
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply]
+  have hp0 : A.charpoly ≠ 0 := (Matrix.charpoly_monic A).ne_zero
+  rw [← Polynomial.X_pow_dvd_iff]
+  have hX : (X : ℂ[X]) = X - C 0 := by simp
+  rw [hX, ← le_rootMultiplicity_iff hp0, ← count_roots, hA.roots_charpoly_eq_eigenvalues,
+    hA.rank_eq_card_non_zero_eigs]
+  have hcount : Multiset.count (0 : ℂ)
+      (Multiset.map (RCLike.ofReal ∘ hA.eigenvalues) Finset.univ.val) =
+      (Finset.univ.filter fun i => hA.eigenvalues i = 0).card := by
+    rw [Multiset.count_map, Finset.card]
+    congr 1
+    refine Multiset.filter_congr fun i _ => ?_
+    simp only [Function.comp_apply]
     constructor
-    · intro h
-      exact RCLike.ofReal_eq_zero.1 h.symm
-    · intro h
-      rw [h]
-      exact RCLike.ofReal_zero.symm
-  have hzle : Fintype.card {i // hA.eigenvalues i = 0} ≤ n := by
-    have h := Fintype.card_subtype_le (fun i : Fin n => hA.eigenvalues i = 0)
-    simpa using h
-  have hrank : A.rank = n - Fintype.card {i // hA.eigenvalues i = 0} := by
-    rw [hA.rank_eq_card_non_zero_eigs, Fintype.card_subtype_compl, Fintype.card_fin]
-  rw [hrank, ← Polynomial.X_pow_dvd_iff]
-  have hX : (Polynomial.X : Polynomial ℂ) = Polynomial.X - Polynomial.C 0 := by simp
-  rw [hX, ← Polynomial.le_rootMultiplicity_iff hmonic, hz]
+    · intro h; exact RCLike.ofReal_eq_zero.mp h.symm
+    · intro h; rw [h]; simp
+  rw [hcount]
+  have hsplit : (Finset.univ.filter fun i => hA.eigenvalues i = 0).card +
+      Fintype.card {i // hA.eigenvalues i ≠ 0} = n := by
+    rw [Fintype.card_subtype]
+    have := Finset.card_filter_add_card_filter_not
+      (s := (Finset.univ : Finset (Fin n))) (fun i => hA.eigenvalues i = 0)
+    simpa using this
   omega

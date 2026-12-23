@@ -4,7 +4,7 @@
 # next on nothing_matches) waits longer and, several in a row, stops the worker instead of restarting a model every
 # minute. tmux runs on a private socket directory. No network. Run: bash tests/test_fleet.sh
 set -uo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(CDPATH= cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"
 FAILS=0
 pass() { echo "PASS $1"; }
@@ -43,7 +43,7 @@ if ! command -v tmux >/dev/null; then echo "SKIP the tmux part: no tmux here"; [
 env -u OMA_AGENT_CMD tmux new-session -d -s other "sleep 600"
 check "a bad kind is refused" "! OMA_AGENT_CMD='$T/agent.sh' bash tools/fleet.sh 2 chemistry > $T/o.txt 2>&1 && grep -q 'kind must be' $T/o.txt"
 check "stop works whatever OMA_KIND says" "OMA_KIND=chemistry bash tools/fleet.sh stop | grep -q 'not running'"
-OMA_AGENT_CMD="$T/agent.sh" OMA_MODEL=example-model OMA_SITE=http://example.invalid bash tools/fleet.sh 2 biology > /dev/null
+CDPATH=. OMA_AGENT_CMD="$T/agent.sh" OMA_MODEL=example-model OMA_SITE=http://example.invalid bash tools/fleet.sh 2 biology > /dev/null
 for i in $(seq 1 50); do [ "$(wc -l < "$STUB_LOG")" -ge 2 ] && break; sleep 0.1; done
 check "biology: two workers start, each with the stand-in agent and the model" "[ \$(grep -c '^example-model' '$STUB_LOG') = 2 ]"
 check "  the prompt follows join.txt's biology path, on the given site" "grep -q 'http://example.invalid/join.txt and follow its ONLY HERE FOR BIOLOGY path' '$STUB_LOG' && grep -q 'tools/oma.sh next --kind biology' '$STUB_LOG'"
@@ -76,6 +76,13 @@ OMA_AGENT_CMD="$T/agent.sh" bash tools/fleet.sh 1 > /dev/null
 for i in $(seq 1 50); do [ -s "$STUB_LOG" ] && break; sleep 0.1; done
 check "mathematics: the prompt shares the formal-conjectures checkout and asks for --kind known" "grep -q 'formal-conjectures checkout is shared' '$STUB_LOG' && grep -q 'next --kind known' '$STUB_LOG'"
 check "  and, off the preview, says nothing of a preview key" "! grep -q 'X-Preview-Key' '$STUB_LOG' && [ ! -e .oma/fleet/preview-key ]"
-bash tools/fleet.sh stop > /dev/null
+# A worker's send can fail after GitHub has already opened its PR.
+mkdir -p .oma/fleet/1/.oma/batch
+echo pending > .oma/fleet/1/.oma/batch/sending.tsv
+printf '#!/bin/sh\necho "HTTP 502" >&2\nexit 1\n' > .oma/fleet/1/tools/oma.sh
+chmod +x .oma/fleet/1/tools/oma.sh
+OUT=$(bash tools/fleet.sh stop 2>&1)
+check "stop: check for delivery before retrying in the affected worker" \
+  '[[ "$OUT" == *"HTTP 502"*"batch delivery unconfirmed"*"existing PR or live site receipt before"*"tools/oma.sh send in $T/repo/.oma/fleet/1/"* && "$OUT" != *"not all sent; run"* ]]'
 
 [ $FAILS = 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

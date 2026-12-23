@@ -42,7 +42,7 @@ theorem words_of_length (n : ℕ) :
   · rintro ⟨h, hn⟩
     rw [hn] at h
     tauto
-  · rintro (hw | hw | hw) <;> subst w <;> simp
+  · grind
 
 theorem sum_succ (n : ℕ) (f : List (Fin 3) → ℚ) :
     (∑ᶠ w ∈ {w : List (Fin 3) | w ∈ words ∧ w.length = n + 1}, f w) =
@@ -50,7 +50,7 @@ theorem sum_succ (n : ℕ) (f : List (Fin 3) → ℚ) :
   rw [words_of_length, finsum_mem_insert, finsum_mem_pair]
   · simp [List.replicate_succ]
   · simp [List.replicate_succ]
-  · exact (Set.finite_singleton _).insert _
+  · simp
 
 theorem sum_zero (f : List (Fin 3) → ℚ) :
     (∑ᶠ w ∈ {w : List (Fin 3) | w ∈ words ∧ w.length = 0}, f w) = f [] := by
@@ -116,9 +116,7 @@ theorem rational_power_sums (b : ℕ → ℚ)
       Polynomial.coe_monomial, PowerSeries.coeff_monomial, Nat.zero_ne_one, if_false,
       if_pos trivial, add_zero]
   | succ n =>
-    have hshift : PowerSeries.coeff (n + 1) (PowerSeries.X * PowerSeries.mk b) = b n := by
-      simpa only [pow_one, PowerSeries.coeff_mk] using
-        (PowerSeries.coeff_X_pow_mul (PowerSeries.mk b) 1 n)
+    have hshift : PowerSeries.coeff (n + 1) (PowerSeries.X * PowerSeries.mk b) = b n := by simp
     rw [hshift]
     cases n <;> norm_num [hb, PowerSeries.coeff_one, PowerSeries.coeff_monomial]
 
@@ -126,9 +124,8 @@ theorem not_square_between {t k : ℕ} (hlo : k ^ 2 < t) (hhi : t < (k + 1) ^ 2)
     ¬ IsSquareIndex t := by
   intro hs
   by_cases h : t.sqrt ≤ k
-  · exact (not_le_of_gt hlo) (hs.trans_le (Nat.pow_le_pow_left h 2))
-  · have hj : k + 1 ≤ t.sqrt := by omega
-    exact (not_le_of_gt hhi) ((Nat.pow_le_pow_left hj 2).trans_eq hs.symm)
+  · nlinarith
+  · nlinarith
 
 theorem convolution_zero {b : ℕ → ℚ} {P Q : Polynomial ℚ}
     (h : (Q : PowerSeries ℚ) * PowerSeries.mk b = (P : PowerSeries ℚ))
@@ -169,12 +166,8 @@ theorem irrational_exponent_sums (b : ℕ → ℚ)
         (Q.coeff i * b (k - i) - Q.coeff i * b (k - 1 - i)) = 0 := by
     rw [Finset.sum_sub_distrib, h1, h2, sub_zero]
   rw [Finset.sum_eq_single 0] at hdiff
-  · simp only [Nat.sub_zero] at hdiff
-    rw [hkval, hgap 1 (by omega) (by omega)] at hdiff
-    exact hQ (by linarith)
-  · intro i hi hi0
-    have hid := Finset.mem_range.mp hi
-    rw [Nat.sub_sub, hgap i (by omega) (by omega), hgap (1 + i) (by omega) (by omega), sub_self]
+  · grind
+  · grind
   · simp
 
 end OMA.MO42387

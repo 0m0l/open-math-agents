@@ -1,9 +1,4 @@
 import OMAStatements.S_oeis_a201347
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fin.Tuple.Basic
-import Mathlib.RingTheory.PowerSeries.WellKnown
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Ring
 
 -- Credit for the original proof: @jleguina.
 
@@ -36,9 +31,7 @@ private lemma N_succ (r : Row) (t s0 s1 : Bool) (m : ℕ) :
   intro w _
   change (∑ y : Fin m → Row, if (step r t s0 s1 w && ok w _ _ _ (List.ofFn y)) = true
     then 1 else 0) = _
-  by_cases h : step r t s0 s1 w = true
-  · simp [h]
-  · simp [Bool.eq_false_iff.mpr h]
+  cases h : step r t s0 s1 w <;> simp [h]
 
 /-- Suffix counts along the four successive blocks. Only the states reached by
 a valid first row are needed. -/

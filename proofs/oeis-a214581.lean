@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a214581
 import Mathlib
+open Finset
 
 open OMA.S_oeis_a214581
 
@@ -7,12 +8,12 @@ namespace HexProof
 
 /-- Shifted honeycomb cube points for `H(n)`. -/
 def S1 (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
-  (Finset.range (2 * n) ×ˢ Finset.range (2 * n) ×ˢ Finset.range (2 * n)).filter
+  (range (2 * n) ×ˢ range (2 * n) ×ˢ range (2 * n)).filter
     (fun p => p.1 + p.2.1 + p.2.2 = 3 * n - 2)
 
 /-- Second bipartite class of shifted honeycomb cube points for `H(n)`. -/
 def S2 (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
-  (Finset.range (2 * n) ×ˢ Finset.range (2 * n) ×ˢ Finset.range (2 * n)).filter
+  (range (2 * n) ×ˢ range (2 * n) ×ˢ range (2 * n)).filter
     (fun p => p.1 + p.2.1 + p.2.2 = 3 * n - 1)
 
 /-- Full shifted honeycomb vertex set. -/
@@ -37,11 +38,11 @@ lemma mem_S2_iff {n : ℕ} {p : ℕ × ℕ × ℕ} :
 lemma mem_V_iff {n : ℕ} {p : ℕ × ℕ × ℕ} :
     p ∈ V n ↔ p.1 < 2 * n ∧ p.2.1 < 2 * n ∧ p.2.2 < 2 * n ∧
       (p.1 + p.2.1 + p.2.2 = 3 * n - 2 ∨ p.1 + p.2.1 + p.2.2 = 3 * n - 1) := by
-  simp only [V, Finset.mem_union, mem_S1_iff, mem_S2_iff]
+  simp only [V, mem_union, mem_S1_iff, mem_S2_iff]
   tauto
 
 lemma disjoint_S1_S2 (n : ℕ) : Disjoint (S1 n) (S2 n) := by
-  rw [Finset.disjoint_left]
+  rw [disjoint_left]
   intro p hp1 hp2
   rw [mem_S1_iff] at hp1
   rw [mem_S2_iff] at hp2
@@ -49,7 +50,7 @@ lemma disjoint_S1_S2 (n : ℕ) : Disjoint (S1 n) (S2 n) := by
 
 lemma toAxial_injOn (n : ℕ) : Set.InjOn toAxial (V n : Set (ℕ × ℕ × ℕ)) := by
   intro p hp q hq hEq
-  rw [Finset.mem_coe, mem_V_iff] at hp hq
+  rw [mem_coe, mem_V_iff] at hp hq
   simp only [toAxial, Prod.mk.injEq] at hEq
   ext <;> omega
 
@@ -59,7 +60,7 @@ lemma centre_mem_iff {n : ℕ} {c : ℤ × ℤ} :
       -((n : ℤ) - 1) ≤ j ∧ j ≤ (n : ℤ) - 1 ∧
       -((n : ℤ) - 1) ≤ i - j ∧ i - j ≤ (n : ℤ) - 1 ∧
       c = (i + j, i - 2 * j) := by
-  simp only [centres, Finset.mem_image, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
+  simp only [centres, mem_image, mem_filter, mem_product, mem_Icc,
     max_le_iff, abs_le]
   constructor
   · rintro ⟨⟨i, j⟩, ⟨⟨hi, hj⟩, ⟨⟨h1, h2⟩, h3⟩⟩, rfl⟩
@@ -74,7 +75,7 @@ lemma toAxial_mem_verts {n : ℕ} (hn : 1 ≤ n) {p : ℕ × ℕ × ℕ} (hp : p
   rcases hp with ⟨hx, hy, hz, hsum | hsum⟩
   · have hmax : (p.1 ≥ p.2.1 ∧ p.1 ≥ p.2.2) ∨ (p.2.1 ≥ p.1 ∧ p.2.1 ≥ p.2.2) ∨
         (p.2.2 ≥ p.1 ∧ p.2.2 ≥ p.2.1) := by omega
-    simp only [verts, Finset.mem_image, Finset.mem_product]
+    simp only [verts, mem_image, mem_product]
     rcases hmax with ⟨h12, h13⟩ | ⟨h21, h23⟩ | ⟨h31, h32⟩
     · refine ⟨(((p.1 : ℤ) - p.2.1 - 1, (p.2.1 : ℤ) - p.2.2), (1, 0)), ⟨?_, by simp [nbrs]⟩, ?_⟩
       · rw [centre_mem_iff]
@@ -96,7 +97,7 @@ lemma toAxial_mem_verts {n : ℕ} (hn : 1 ≤ n) {p : ℕ × ℕ × ℕ} (hp : p
       · exact Prod.ext (by simp [toAxial]) (by simp [toAxial])
   · have hmin : (p.1 ≤ p.2.1 ∧ p.1 ≤ p.2.2) ∨ (p.2.1 ≤ p.1 ∧ p.2.1 ≤ p.2.2) ∨
         (p.2.2 ≤ p.1 ∧ p.2.2 ≤ p.2.1) := by omega
-    simp only [verts, Finset.mem_image, Finset.mem_product]
+    simp only [verts, mem_image, mem_product]
     rcases hmin with ⟨h12, h13⟩ | ⟨h21, h23⟩ | ⟨h31, h32⟩
     · refine ⟨(((p.1 : ℤ) - p.2.1 + 1, (p.2.1 : ℤ) - p.2.2), (-1, 0)), ⟨?_, by simp [nbrs]⟩, ?_⟩
       · rw [centre_mem_iff]
@@ -119,11 +120,11 @@ lemma toAxial_mem_verts {n : ℕ} (hn : 1 ≤ n) {p : ℕ × ℕ × ℕ} (hp : p
 
 lemma verts_mem_image {n : ℕ} (hn : 1 ≤ n) {q : ℤ × ℤ} (hq : q ∈ verts n) :
     ∃ p ∈ V n, toAxial p = q := by
-  simp only [verts, Finset.mem_image, Finset.mem_product] at hq
+  simp only [verts, mem_image, mem_product] at hq
   rcases hq with ⟨⟨c, d⟩, ⟨hc, hd⟩, rfl⟩
   rw [centre_mem_iff] at hc
   rcases hc with ⟨i, j, hi1, hi2, hj1, hj2, hij1, hij2, rfl⟩
-  simp only [nbrs, Finset.mem_insert, Finset.mem_singleton] at hd
+  simp only [nbrs, mem_insert, mem_singleton] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl
   · refine ⟨((i + n).toNat, (-j + n - 1).toNat, (j - i + n - 1).toNat), ?_, ?_⟩
     · rw [mem_V_iff]
@@ -158,7 +159,7 @@ lemma verts_mem_image {n : ℕ} (hn : 1 ≤ n) {q : ℤ × ℤ} (hq : q ∈ vert
 
 lemma verts_eq_image {n : ℕ} (hn : 1 ≤ n) : verts n = (V n).image toAxial := by
   ext q
-  simp only [Finset.mem_image]
+  simp only [mem_image]
   constructor
   · exact verts_mem_image hn
   · rintro ⟨p, hp, rfl⟩
@@ -167,7 +168,7 @@ lemma verts_eq_image {n : ℕ} (hn : 1 ≤ n) : verts n = (V n).image toAxial :=
 lemma nbrs_iff_l1_eq_one {n : ℕ} {p q : ℕ × ℕ × ℕ} (hp : p ∈ V n) (hq : q ∈ V n) :
     toAxial q - toAxial p ∈ nbrs ↔ l1 p q = 1 := by
   rw [mem_V_iff] at hp hq
-  simp only [nbrs, Finset.mem_insert, Finset.mem_singleton, toAxial, l1, Prod.ext_iff,
+  simp only [nbrs, mem_insert, mem_singleton, toAxial, l1, Prod.ext_iff,
     Prod.fst_sub, Prod.snd_sub]
   constructor
   · intro h
@@ -330,7 +331,7 @@ noncomputable def graphIso {n : ℕ} (hn : 1 ≤ n) : G n ≃g H n where
       exact hadj
 
 lemma card_pairs_H_eq_V {n k : ℕ} (hn : 1 ≤ n) :
-    ((Finset.univ : Finset ({p : ℤ × ℤ // p ∈ verts n} × {p : ℤ × ℤ // p ∈ verts n})).filter
+    ((univ : Finset ({p : ℤ × ℤ // p ∈ verts n} × {p : ℤ × ℤ // p ∈ verts n})).filter
       (fun pq => (H n).dist pq.1 pq.2 = k)).card =
     ((V n ×ˢ V n).filter (fun pq => l1 pq.1 pq.2 = k)).card := by
   let φ := graphIso hn
@@ -345,10 +346,10 @@ lemma card_pairs_H_eq_V {n k : ℕ} (hn : 1 ≤ n) :
       simpa [hw0] using l1_le_walk_length
         ((w0.map φ.symm.toHom).copy (φ.symm_apply_apply p) (φ.symm_apply_apply q))
     omega
-  refine Finset.card_bij (fun pq _ => ((φ.symm pq.1).1, (φ.symm pq.2).1)) ?_ ?_ ?_
+  refine card_bij (fun pq _ => ((φ.symm pq.1).1, (φ.symm pq.2).1)) ?_ ?_ ?_
   · intro pq hpq
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hpq
-    simp only [Finset.mem_filter, Finset.mem_product]
+    simp only [mem_filter, mem_univ, true_and] at hpq
+    simp only [mem_filter, mem_product]
     refine ⟨⟨(φ.symm pq.1).2, (φ.symm pq.2).2⟩, ?_⟩
     rw [← hdist (φ.symm pq.1) (φ.symm pq.2), φ.apply_symm_apply, φ.apply_symm_apply]
     exact hpq
@@ -356,9 +357,9 @@ lemma card_pairs_H_eq_V {n k : ℕ} (hn : 1 ≤ n) :
     simp only [Prod.mk.injEq] at hab
     exact Prod.ext (φ.symm.injective (Subtype.ext hab.1)) (φ.symm.injective (Subtype.ext hab.2))
   · intro pq hpq
-    simp only [Finset.mem_filter, Finset.mem_product] at hpq
+    simp only [mem_filter, mem_product] at hpq
     refine ⟨(φ ⟨pq.1, hpq.1.1⟩, φ ⟨pq.2, hpq.1.2⟩), ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    · simp only [mem_filter, mem_univ, true_and]
       rw [hdist]
       exact hpq.2
     · exact Prod.ext (congrArg Subtype.val (φ.symm_apply_apply ⟨pq.1, hpq.1.1⟩))
@@ -396,7 +397,7 @@ lemma T_odd_eq {n k : ℕ} (hn : 1 ≤ n) (hk : k % 2 = 1) : T n k = c12 n k := 
       (S1 n ×ˢ S2 n).filter (fun pq => l1 pq.1 pq.2 = k) ∪
       (S2 n ×ˢ S1 n).filter (fun pq => l1 pq.1 pq.2 = k) := by
     ext ⟨p, q⟩
-    simp only [Finset.mem_filter, Finset.mem_union, Finset.mem_product, V]
+    simp only [mem_filter, mem_union, mem_product, V]
     constructor
     · rintro ⟨⟨hp1 | hp2, hq1 | hq2⟩, hl⟩
       · have he := l1_even_of_S1 hp1 hq1; omega
@@ -408,25 +409,25 @@ lemma T_odd_eq {n k : ℕ} (hn : 1 ≤ n) (hk : k % 2 = 1) : T n k = c12 n k := 
       · exact ⟨⟨Or.inr hp2, Or.inl hq1⟩, hl⟩
   have hdisj : Disjoint ((S1 n ×ˢ S2 n).filter (fun pq => l1 pq.1 pq.2 = k))
       ((S2 n ×ˢ S1 n).filter (fun pq => l1 pq.1 pq.2 = k)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro ⟨p, q⟩ h1 h2
-    simp only [Finset.mem_filter, Finset.mem_product] at h1 h2
-    exact Finset.disjoint_left.1 (disjoint_S1_S2 n) h1.1.1 h2.1.1
+    simp only [mem_filter, mem_product] at h1 h2
+    exact disjoint_left.1 (disjoint_S1_S2 n) h1.1.1 h2.1.1
   have hswap : ((S2 n ×ˢ S1 n).filter (fun pq => l1 pq.1 pq.2 = k)).card = c12 n k := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
     · intro pq hpq
-      simp only [Finset.mem_filter, Finset.mem_product] at hpq ⊢
+      simp only [mem_filter, mem_product] at hpq ⊢
       rw [l1_symm]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2⟩
     · intro a _ b _ hab
       exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
     · intro pq hpq
-      simp only [Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [Finset.mem_filter, Finset.mem_product]
+      simp only [mem_filter, mem_product]
       rw [l1_symm]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2⟩
-  rw [hpart, Finset.card_union_of_disjoint hdisj, hswap]
+  rw [hpart, card_union_of_disjoint hdisj, hswap]
   change (c12 n k + c12 n k) / 2 = c12 n k
   omega
 
@@ -466,7 +467,7 @@ lemma T_even_eq {n k : ℕ} (hn : 1 ≤ n) (hk : k % 2 = 0) : T n k = c11 n k :=
       (S1 n ×ˢ S1 n).filter (fun pq => l1 pq.1 pq.2 = k) ∪
       (S2 n ×ˢ S2 n).filter (fun pq => l1 pq.1 pq.2 = k) := by
     ext ⟨p, q⟩
-    simp only [Finset.mem_filter, Finset.mem_union, Finset.mem_product, V]
+    simp only [mem_filter, mem_union, mem_product, V]
     constructor
     · rintro ⟨⟨hp1 | hp2, hq1 | hq2⟩, hl⟩
       · exact Or.inl ⟨⟨hp1, hq1⟩, hl⟩
@@ -478,32 +479,32 @@ lemma T_even_eq {n k : ℕ} (hn : 1 ≤ n) (hk : k % 2 = 0) : T n k = c11 n k :=
       · exact ⟨⟨Or.inr hp2, Or.inr hq2⟩, hl⟩
   have hdisj : Disjoint ((S1 n ×ˢ S1 n).filter (fun pq => l1 pq.1 pq.2 = k))
       ((S2 n ×ˢ S2 n).filter (fun pq => l1 pq.1 pq.2 = k)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro ⟨p, q⟩ h1 h2
-    simp only [Finset.mem_filter, Finset.mem_product] at h1 h2
-    exact Finset.disjoint_left.1 (disjoint_S1_S2 n) h1.1.1 h2.1.1
+    simp only [mem_filter, mem_product] at h1 h2
+    exact disjoint_left.1 (disjoint_S1_S2 n) h1.1.1 h2.1.1
   have hflip : ((S2 n ×ˢ S2 n).filter (fun pq => l1 pq.1 pq.2 = k)).card = c11 n k := by
-    refine Finset.card_bij (fun pq _ => (flip n pq.1, flip n pq.2)) ?_ ?_ ?_
+    refine card_bij (fun pq _ => (flip n pq.1, flip n pq.2)) ?_ ?_ ?_
     · intro pq hpq
-      simp only [Finset.mem_filter, Finset.mem_product] at hpq ⊢
+      simp only [mem_filter, mem_product] at hpq ⊢
       refine ⟨⟨flip_mem_S1 hpq.1.1, flip_mem_S1 hpq.1.2⟩, ?_⟩
-      rw [l1_flip (Finset.mem_union_right _ hpq.1.1) (Finset.mem_union_right _ hpq.1.2)]
+      rw [l1_flip (mem_union_right _ hpq.1.1) (mem_union_right _ hpq.1.2)]
       exact hpq.2
     · intro a ha b hb hab
-      simp only [Finset.mem_filter, Finset.mem_product] at ha hb
+      simp only [mem_filter, mem_product] at ha hb
       simp only [Prod.mk.injEq] at hab
       exact Prod.ext
         (by rw [← flip_flip_of_S2 ha.1.1, ← flip_flip_of_S2 hb.1.1, hab.1])
         (by rw [← flip_flip_of_S2 ha.1.2, ← flip_flip_of_S2 hb.1.2, hab.2])
     · intro pq hpq
-      simp only [Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [mem_filter, mem_product] at hpq
       refine ⟨(flip n pq.1, flip n pq.2), ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_product]
+      · simp only [mem_filter, mem_product]
         refine ⟨⟨flip_mem_S2 hpq.1.1, flip_mem_S2 hpq.1.2⟩, ?_⟩
-        rw [l1_flip (Finset.mem_union_left _ hpq.1.1) (Finset.mem_union_left _ hpq.1.2)]
+        rw [l1_flip (mem_union_left _ hpq.1.1) (mem_union_left _ hpq.1.2)]
         exact hpq.2
       · exact Prod.ext (flip_flip_of_S1 hpq.1.1) (flip_flip_of_S1 hpq.1.2)
-  rw [hpart, Finset.card_union_of_disjoint hdisj, hflip]
+  rw [hpart, card_union_of_disjoint hdisj, hflip]
   change (c11 n k + c11 n k) / 2 = c11 n k
   omega
 
@@ -559,48 +560,48 @@ lemma swap12_swap12 (p : ℕ × ℕ × ℕ) : swap12 (swap12 p) = p := by
 
 /-! ### Elementary summation helpers -/
 
-lemma two_mul_sum_range (m : ℕ) : 2 * ∑ i ∈ Finset.range m, i = m * (m - 1) := by
+lemma two_mul_sum_range (m : ℕ) : 2 * ∑ i ∈ range m, i = m * (m - 1) := by
   induction m with
   | zero => simp
   | succ m ih =>
-      rw [Finset.sum_range_succ, Nat.mul_add, ih]
+      rw [sum_range_succ, Nat.mul_add, ih]
       cases m with
       | zero => simp
       | succ m => simp; ring
 
 lemma six_mul_sum_range_sq (m : ℕ) :
-    6 * ∑ i ∈ Finset.range (m + 1), i ^ 2 = m * (m + 1) * (2 * m + 1) := by
+    6 * ∑ i ∈ range (m + 1), i ^ 2 = m * (m + 1) * (2 * m + 1) := by
   induction m with
   | zero => simp
   | succ m ih =>
-      rw [Finset.sum_range_succ, Nat.mul_add, ih]
+      rw [sum_range_succ, Nat.mul_add, ih]
       ring
 
 lemma two_mul_sum_sub_tail {k n : ℕ} (hk : k ≤ n) :
-    2 * ∑ u ∈ Finset.range n, (k - 1 - u) + k = k ^ 2 := by
+    2 * ∑ u ∈ range n, (k - 1 - u) + k = k ^ 2 := by
   have hsplit : n = k + (n - k) := (Nat.add_sub_of_le hk).symm
-  rw [hsplit, Finset.sum_range_add]
-  have hzero : ∑ u ∈ Finset.range (n - k), (k - 1 - (k + u)) = 0 := by
-    refine Finset.sum_eq_zero ?_
+  rw [hsplit, sum_range_add]
+  have hzero : ∑ u ∈ range (n - k), (k - 1 - (k + u)) = 0 := by
+    refine sum_eq_zero ?_
     intro u _
     omega
   rw [hzero, Nat.add_zero]
-  have hrefl : ∑ u ∈ Finset.range k, (k - 1 - u) = ∑ u ∈ Finset.range k, u :=
-    Finset.sum_range_reflect (fun u => u) k
+  have hrefl : ∑ u ∈ range k, (k - 1 - u) = ∑ u ∈ range k, u :=
+    sum_range_reflect (fun u => u) k
   rw [hrefl, two_mul_sum_range]
   cases k with
   | zero => simp
   | succ k => simp; ring
 
 lemma two_mul_sum_2n1_sub (n : ℕ) :
-    2 * ∑ u ∈ Finset.range n, (2 * n - 1 - u) + n = 3 * n ^ 2 := by
-  have hcongr : ∑ u ∈ Finset.range n, (2 * n - 1 - u) =
-      ∑ u ∈ Finset.range n, (n + (n - 1 - u)) := by
-    refine Finset.sum_congr rfl ?_
+    2 * ∑ u ∈ range n, (2 * n - 1 - u) + n = 3 * n ^ 2 := by
+  have hcongr : ∑ u ∈ range n, (2 * n - 1 - u) =
+      ∑ u ∈ range n, (n + (n - 1 - u)) := by
+    refine sum_congr rfl ?_
     intro u hu
-    rw [Finset.mem_range] at hu
+    rw [mem_range] at hu
     omega
-  rw [hcongr, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul,
+  rw [hcongr, sum_add_distrib, sum_const, card_range, smul_eq_mul,
     Nat.mul_add, ← sq]
   have htail := two_mul_sum_sub_tail (le_refl n)
   omega
@@ -608,72 +609,72 @@ lemma two_mul_sum_2n1_sub (n : ℕ) :
 /-! ### Cardinality of `S1 n` -/
 
 lemma card_S1 {n : ℕ} (hn : 1 ≤ n) : (S1 n).card = 3 * n ^ 2 := by
-  have hfib := Finset.card_eq_sum_card_fiberwise (f := Prod.fst) (s := S1 n)
-    (t := Finset.range (2 * n)) (by
+  have hfib := card_eq_sum_card_fiberwise (f := Prod.fst) (s := S1 n)
+    (t := range (2 * n)) (by
       intro p hp
-      rw [Finset.mem_coe, mem_S1_iff] at hp
-      exact Finset.mem_range.2 hp.1)
+      rw [mem_coe, mem_S1_iff] at hp
+      exact mem_range.2 hp.1)
   rw [hfib]
   have hsplit : 2 * n = n + n := by omega
-  rw [hsplit, Finset.sum_range_add]
-  have hL : ∀ x ∈ Finset.range n,
+  rw [hsplit, sum_range_add]
+  have hL : ∀ x ∈ range n,
       ((S1 n).filter (fun p => p.1 = x)).card = n + 1 + x := by
     intro x hx
-    rw [Finset.mem_range] at hx
+    rw [mem_range] at hx
     have hbij : ((S1 n).filter (fun p => p.1 = x)).card =
         (Finset.Icc (n - 1 - x) (2 * n - 1)).card := by
-      refine Finset.card_bij (fun p _ => p.2.1) ?_ ?_ ?_
+      refine card_bij (fun p _ => p.2.1) ?_ ?_ ?_
       · intro p hp
-        simp only [Finset.mem_filter, mem_S1_iff] at hp
-        rw [Finset.mem_Icc]
+        simp only [mem_filter, mem_S1_iff] at hp
+        rw [mem_Icc]
         omega
       · intro a ha b hb hab
-        simp only [Finset.mem_filter, mem_S1_iff] at ha hb
+        simp only [mem_filter, mem_S1_iff] at ha hb
         ext <;> omega
       · intro y hy
-        rw [Finset.mem_Icc] at hy
+        rw [mem_Icc] at hy
         refine ⟨(x, y, 3 * n - 2 - x - y), ?_, rfl⟩
-        simp only [Finset.mem_filter, mem_S1_iff]
+        simp only [mem_filter, mem_S1_iff]
         refine ⟨⟨by omega, by omega, by omega, by omega⟩, trivial⟩
     rw [hbij, Nat.card_Icc]
     omega
-  have hR_sum : ∑ u ∈ Finset.range n, ((S1 n).filter (fun p => p.1 = n + u)).card =
-      ∑ u ∈ Finset.range n, ((S1 n).filter (fun p => p.1 = 2 * n - 1 - u)).card := by
-    rw [← Finset.sum_range_reflect (fun u => ((S1 n).filter (fun p => p.1 = n + u)).card) n]
-    refine Finset.sum_congr rfl ?_
+  have hR_sum : ∑ u ∈ range n, ((S1 n).filter (fun p => p.1 = n + u)).card =
+      ∑ u ∈ range n, ((S1 n).filter (fun p => p.1 = 2 * n - 1 - u)).card := by
+    rw [← sum_range_reflect (fun u => ((S1 n).filter (fun p => p.1 = n + u)).card) n]
+    refine sum_congr rfl ?_
     intro u hu
-    rw [Finset.mem_range] at hu
+    rw [mem_range] at hu
     have heq : (S1 n).filter (fun p => p.1 = n + (n - 1 - u)) =
         (S1 n).filter (fun p => p.1 = 2 * n - 1 - u) := by
       ext p
-      simp only [Finset.mem_filter]
+      simp only [mem_filter]
       exact ⟨fun h => ⟨h.1, by omega⟩, fun h => ⟨h.1, by omega⟩⟩
     rw [heq]
-  have hR : ∀ u ∈ Finset.range n,
+  have hR : ∀ u ∈ range n,
       ((S1 n).filter (fun p => p.1 = 2 * n - 1 - u)).card = n + u := by
     intro u hu
-    rw [Finset.mem_range] at hu
+    rw [mem_range] at hu
     have hbij : ((S1 n).filter (fun p => p.1 = 2 * n - 1 - u)).card =
-        (Finset.range (n + u)).card := by
-      refine Finset.card_bij (fun p _ => p.2.1) ?_ ?_ ?_
+        (range (n + u)).card := by
+      refine card_bij (fun p _ => p.2.1) ?_ ?_ ?_
       · intro p hp
-        simp only [Finset.mem_filter, mem_S1_iff] at hp
-        rw [Finset.mem_range]
+        simp only [mem_filter, mem_S1_iff] at hp
+        rw [mem_range]
         omega
       · intro a ha b hb hab
-        simp only [Finset.mem_filter, mem_S1_iff] at ha hb
+        simp only [mem_filter, mem_S1_iff] at ha hb
         ext <;> omega
       · intro y hy
-        rw [Finset.mem_range] at hy
+        rw [mem_range] at hy
         refine ⟨(2 * n - 1 - u, y, n - 1 + u - y), ?_, rfl⟩
-        simp only [Finset.mem_filter, mem_S1_iff]
+        simp only [mem_filter, mem_S1_iff]
         refine ⟨⟨by omega, by omega, by omega, by omega⟩, trivial⟩
-    rw [hbij, Finset.card_range]
-  rw [Finset.sum_congr rfl hL, hR_sum, Finset.sum_congr rfl hR]
-  have hcomb : ∑ x ∈ Finset.range n, (n + 1 + x) + ∑ u ∈ Finset.range n, (n + u) =
-      2 * n * n + n + 2 * ∑ x ∈ Finset.range n, x := by
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib]
-    simp only [Finset.sum_const, Finset.card_range, smul_eq_mul]
+    rw [hbij, card_range]
+  rw [sum_congr rfl hL, hR_sum, sum_congr rfl hR]
+  have hcomb : ∑ x ∈ range n, (n + 1 + x) + ∑ u ∈ range n, (n + u) =
+      2 * n * n + n + 2 * ∑ x ∈ range n, x := by
+    rw [sum_add_distrib, sum_add_distrib, sum_add_distrib]
+    simp only [sum_const, card_range, smul_eq_mul]
     ring
   rw [hcomb, two_mul_sum_range]
   cases n with
@@ -688,7 +689,7 @@ lemma c12_4m1 {n : ℕ} (hn : 1 ≤ n) : c12 n (4 * n - 1) = 3 * n ^ 2 := by
   let F2 := (S1 n ×ˢ S2 n).filter (fun pq => pq.1.2.2 = 2 * n - 1 ∧ pq.2.2.2 = 0)
   have hpart : (S1 n ×ˢ S2 n).filter (fun pq => l1 pq.1 pq.2 = 4 * n - 1) = F0 ∪ F1 ∪ F2 := by
     ext ⟨p, q⟩
-    simp only [F0, F1, F2, Finset.mem_filter, Finset.mem_union, Finset.mem_product,
+    simp only [F0, F1, F2, mem_filter, mem_union, mem_product,
       mem_S1_iff, mem_S2_iff]
     dsimp only [l1]
     constructor
@@ -702,64 +703,64 @@ lemma c12_4m1 {n : ℕ} (hn : 1 ≤ n) : c12 n (4 * n - 1) = 3 * n ^ 2 := by
     · rintro ((⟨⟨hp, hq⟩, h1⟩ | ⟨⟨hp, hq⟩, h2⟩) | ⟨⟨hp, hq⟩, h3⟩) <;>
         exact ⟨⟨hp, hq⟩, by omega⟩
   have hd01 : Disjoint F0 F1 := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro ⟨p, q⟩ h0 h1
-    simp only [F0, F1, Finset.mem_filter, Finset.mem_product, mem_S1_iff] at h0 h1
+    simp only [F0, F1, mem_filter, mem_product, mem_S1_iff] at h0 h1
     omega
   have hd02 : Disjoint (F0 ∪ F1) F2 := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro ⟨p, q⟩ h01 h2
-    simp only [F0, F1, F2, Finset.mem_union, Finset.mem_filter, Finset.mem_product,
+    simp only [F0, F1, F2, mem_union, mem_filter, mem_product,
       mem_S1_iff] at h01 h2
     rcases h01 with h0 | h1 <;> omega
   have hF01 : F0.card = F1.card := by
-    refine Finset.card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
+    refine card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
     · intro pq hpq
-      simp only [F0, F1, Finset.mem_filter, Finset.mem_product, cyc'] at hpq ⊢
+      simp only [F0, F1, mem_filter, mem_product, cyc'] at hpq ⊢
       exact ⟨⟨cyc'_mem_S1 hpq.1.1, cyc'_mem_S2 hpq.1.2⟩, hpq.2⟩
     · intro a _ b _ hab
       simp only [Prod.mk.injEq] at hab
       exact Prod.ext (cyc'_inj hab.1) (cyc'_inj hab.2)
     · intro pq hpq
-      simp only [F1, Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [F1, mem_filter, mem_product] at hpq
       refine ⟨(cyc pq.1, cyc pq.2), ?_, Prod.ext (cyc'_cyc pq.1) (cyc'_cyc pq.2)⟩
-      simp only [F0, Finset.mem_filter, Finset.mem_product, cyc]
+      simp only [F0, mem_filter, mem_product, cyc]
       exact ⟨⟨cyc_mem_S1 hpq.1.1, cyc_mem_S2 hpq.1.2⟩, hpq.2⟩
   have hF12 : F1.card = F2.card := by
-    refine Finset.card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
+    refine card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
     · intro pq hpq
-      simp only [F1, F2, Finset.mem_filter, Finset.mem_product, cyc'] at hpq ⊢
+      simp only [F1, F2, mem_filter, mem_product, cyc'] at hpq ⊢
       exact ⟨⟨cyc'_mem_S1 hpq.1.1, cyc'_mem_S2 hpq.1.2⟩, hpq.2⟩
     · intro a _ b _ hab
       simp only [Prod.mk.injEq] at hab
       exact Prod.ext (cyc'_inj hab.1) (cyc'_inj hab.2)
     · intro pq hpq
-      simp only [F2, Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [F2, mem_filter, mem_product] at hpq
       refine ⟨(cyc pq.1, cyc pq.2), ?_, Prod.ext (cyc'_cyc pq.1) (cyc'_cyc pq.2)⟩
-      simp only [F1, Finset.mem_filter, Finset.mem_product, cyc]
+      simp only [F1, mem_filter, mem_product, cyc]
       exact ⟨⟨cyc_mem_S1 hpq.1.1, cyc_mem_S2 hpq.1.2⟩, hpq.2⟩
   have hF0_card : F0.card = n ^ 2 := by
-    have hbij : F0.card = (Finset.range n ×ˢ Finset.range n).card := by
-      refine Finset.card_bij (fun pq _ => (pq.1.2.1, pq.2.2.1 - n)) ?_ ?_ ?_
+    have hbij : F0.card = (range n ×ˢ range n).card := by
+      refine card_bij (fun pq _ => (pq.1.2.1, pq.2.2.1 - n)) ?_ ?_ ?_
       · intro pq hpq
-        simp only [F0, Finset.mem_filter, Finset.mem_product, mem_S1_iff, mem_S2_iff,
-          Finset.mem_range] at hpq ⊢
+        simp only [F0, mem_filter, mem_product, mem_S1_iff, mem_S2_iff,
+          mem_range] at hpq ⊢
         exact ⟨by omega, by omega⟩
       · intro a ha b hb hab
-        simp only [F0, Finset.mem_filter, Finset.mem_product, mem_S1_iff, mem_S2_iff] at ha hb
+        simp only [F0, mem_filter, mem_product, mem_S1_iff, mem_S2_iff] at ha hb
         simp only [Prod.mk.injEq] at hab
         ext <;> omega
       · intro xy hxy
-        rw [Finset.mem_product, Finset.mem_range, Finset.mem_range] at hxy
+        rw [mem_product, mem_range, mem_range] at hxy
         refine ⟨((2 * n - 1, xy.1, n - 1 - xy.1), (0, n + xy.2, 2 * n - 1 - xy.2)), ?_, ?_⟩
-        · simp only [F0, Finset.mem_filter, Finset.mem_product, mem_S1_iff, mem_S2_iff]
+        · simp only [F0, mem_filter, mem_product, mem_S1_iff, mem_S2_iff]
           exact ⟨⟨⟨by omega, by omega, by omega, by omega⟩,
             ⟨by omega, by omega, by omega, by omega⟩⟩, by simp, by simp⟩
         · exact Prod.ext rfl (by dsimp only; omega)
-    rw [hbij, Finset.card_product, Finset.card_range]
+    rw [hbij, card_product, card_range]
     ring
   unfold c12
-  rw [hpart, Finset.card_union_of_disjoint hd02, Finset.card_union_of_disjoint hd01,
+  rw [hpart, card_union_of_disjoint hd02, card_union_of_disjoint hd01,
     ← hF01, ← hF12, ← hF01, hF0_card]
   ring
 
@@ -776,8 +777,8 @@ lemma c11_4m2 {n : ℕ} (hn : 1 ≤ n) : c11 n (4 * n - 2) = 6 * (n ^ 2 + n - 1)
   let B := B0 ∪ B1 ∪ B2
   have hpart : (S1 n ×ˢ S1 n).filter (fun pq => l1 pq.1 pq.2 = 4 * n - 2) = A ∪ B := by
     ext ⟨p, q⟩
-    simp only [A, B, A0, A1, A2, B0, B1, B2, Finset.mem_filter, Finset.mem_union,
-      Finset.mem_product, mem_S1_iff]
+    simp only [A, B, A0, A1, A2, B0, B1, B2, mem_filter, mem_union,
+      mem_product, mem_S1_iff]
     dsimp only [l1]
     constructor
     · rintro ⟨⟨hp, hq⟩, hl⟩
@@ -810,89 +811,89 @@ lemma c11_4m2 {n : ℕ} (hn : 1 ≤ n) : c11 n (4 * n - 2) = 6 * (n ^ 2 + n - 1)
         ((⟨⟨hp, hq⟩, h⟩ | ⟨⟨hp, hq⟩, h⟩) | ⟨⟨hp, hq⟩, h⟩)) <;>
         exact ⟨⟨hp, hq⟩, by omega⟩
   have hAd01 : Disjoint A0 A1 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h0 h1
-    simp only [A0, A1, Finset.mem_filter, Finset.mem_product, mem_S1_iff] at h0 h1; omega
+    rw [disjoint_left]; intro ⟨p, q⟩ h0 h1
+    simp only [A0, A1, mem_filter, mem_product, mem_S1_iff] at h0 h1; omega
   have hAd02 : Disjoint (A0 ∪ A1) A2 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h01 h2
-    simp only [A0, A1, A2, Finset.mem_union, Finset.mem_filter, Finset.mem_product,
+    rw [disjoint_left]; intro ⟨p, q⟩ h01 h2
+    simp only [A0, A1, A2, mem_union, mem_filter, mem_product,
       mem_S1_iff] at h01 h2
     rcases h01 with h0 | h1 <;> omega
   have hBd01 : Disjoint B0 B1 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h0 h1
-    simp only [B0, B1, Finset.mem_filter, Finset.mem_product, mem_S1_iff] at h0 h1; omega
+    rw [disjoint_left]; intro ⟨p, q⟩ h0 h1
+    simp only [B0, B1, mem_filter, mem_product, mem_S1_iff] at h0 h1; omega
   have hBd02 : Disjoint (B0 ∪ B1) B2 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h01 h2
-    simp only [B0, B1, B2, Finset.mem_union, Finset.mem_filter, Finset.mem_product,
+    rw [disjoint_left]; intro ⟨p, q⟩ h01 h2
+    simp only [B0, B1, B2, mem_union, mem_filter, mem_product,
       mem_S1_iff] at h01 h2
     rcases h01 with h0 | h1 <;> omega
   have hA0_card : A0.card = n * (n + 1) := by
-    have hbij : A0.card = (Finset.range (n + 1) ×ˢ Finset.range n).card := by
-      refine Finset.card_bij (fun pq _ => (pq.1.2.1 - (n - 1), pq.2.2.1)) ?_ ?_ ?_
+    have hbij : A0.card = (range (n + 1) ×ˢ range n).card := by
+      refine card_bij (fun pq _ => (pq.1.2.1 - (n - 1), pq.2.2.1)) ?_ ?_ ?_
       · intro pq hpq
-        simp only [A0, Finset.mem_filter, Finset.mem_product, mem_S1_iff, Finset.mem_range] at hpq ⊢
+        simp only [A0, mem_filter, mem_product, mem_S1_iff, mem_range] at hpq ⊢
         exact ⟨by omega, by omega⟩
       · intro a ha b hb hab
-        simp only [A0, Finset.mem_filter, Finset.mem_product, mem_S1_iff] at ha hb
+        simp only [A0, mem_filter, mem_product, mem_S1_iff] at ha hb
         simp only [Prod.mk.injEq] at hab
         ext <;> omega
       · intro xy hxy
-        rw [Finset.mem_product, Finset.mem_range, Finset.mem_range] at hxy
+        rw [mem_product, mem_range, mem_range] at hxy
         refine ⟨((0, n - 1 + xy.1, 2 * n - 1 - xy.1), (2 * n - 1, xy.2, n - 1 - xy.2)), ?_, ?_⟩
-        · simp only [A0, Finset.mem_filter, Finset.mem_product, mem_S1_iff]
+        · simp only [A0, mem_filter, mem_product, mem_S1_iff]
           exact ⟨⟨⟨by omega, by omega, by omega, by omega⟩,
             ⟨by omega, by omega, by omega, by omega⟩⟩, by simp, by simp⟩
         · exact Prod.ext (by dsimp only; omega) rfl
-    rw [hbij, Finset.card_product, Finset.card_range, Finset.card_range, mul_comm]
+    rw [hbij, card_product, card_range, card_range, mul_comm]
   have hA01 : A0.card = A1.card := by
-    refine Finset.card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
+    refine card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
     · intro pq hpq
-      simp only [A0, A1, Finset.mem_filter, Finset.mem_product, cyc'] at hpq ⊢
+      simp only [A0, A1, mem_filter, mem_product, cyc'] at hpq ⊢
       exact ⟨⟨cyc'_mem_S1 hpq.1.1, cyc'_mem_S1 hpq.1.2⟩, hpq.2⟩
     · intro a _ b _ hab
       simp only [Prod.mk.injEq] at hab; exact Prod.ext (cyc'_inj hab.1) (cyc'_inj hab.2)
     · intro pq hpq
-      simp only [A1, Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [A1, mem_filter, mem_product] at hpq
       refine ⟨(cyc pq.1, cyc pq.2), ?_, Prod.ext (cyc'_cyc pq.1) (cyc'_cyc pq.2)⟩
-      simp only [A0, Finset.mem_filter, Finset.mem_product, cyc]
+      simp only [A0, mem_filter, mem_product, cyc]
       exact ⟨⟨cyc_mem_S1 hpq.1.1, cyc_mem_S1 hpq.1.2⟩, hpq.2⟩
   have hA12 : A1.card = A2.card := by
-    refine Finset.card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
+    refine card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
     · intro pq hpq
-      simp only [A1, A2, Finset.mem_filter, Finset.mem_product, cyc'] at hpq ⊢
+      simp only [A1, A2, mem_filter, mem_product, cyc'] at hpq ⊢
       exact ⟨⟨cyc'_mem_S1 hpq.1.1, cyc'_mem_S1 hpq.1.2⟩, hpq.2⟩
     · intro a _ b _ hab
       simp only [Prod.mk.injEq] at hab; exact Prod.ext (cyc'_inj hab.1) (cyc'_inj hab.2)
     · intro pq hpq
-      simp only [A2, Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [A2, mem_filter, mem_product] at hpq
       refine ⟨(cyc pq.1, cyc pq.2), ?_, Prod.ext (cyc'_cyc pq.1) (cyc'_cyc pq.2)⟩
-      simp only [A1, Finset.mem_filter, Finset.mem_product, cyc]
+      simp only [A1, mem_filter, mem_product, cyc]
       exact ⟨⟨cyc_mem_S1 hpq.1.1, cyc_mem_S1 hpq.1.2⟩, hpq.2⟩
   have hAB0 : A0.card = B0.card := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
-    · intro pq hpq; simp only [A0, B0, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    · intro pq hpq; simp only [A0, B0, mem_filter, mem_product] at hpq ⊢
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2, hpq.2.1⟩
     · intro a _ b _ hab; exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
-    · intro pq hpq; simp only [B0, Finset.mem_filter, Finset.mem_product] at hpq
+    · intro pq hpq; simp only [B0, mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [A0, Finset.mem_filter, Finset.mem_product]
+      simp only [A0, mem_filter, mem_product]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2, hpq.2.1⟩
   have hAB1 : A1.card = B1.card := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
-    · intro pq hpq; simp only [A1, B1, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    · intro pq hpq; simp only [A1, B1, mem_filter, mem_product] at hpq ⊢
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2, hpq.2.1⟩
     · intro a _ b _ hab; exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
-    · intro pq hpq; simp only [B1, Finset.mem_filter, Finset.mem_product] at hpq
+    · intro pq hpq; simp only [B1, mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [A1, Finset.mem_filter, Finset.mem_product]
+      simp only [A1, mem_filter, mem_product]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2, hpq.2.1⟩
   have hAB2 : A2.card = B2.card := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
-    · intro pq hpq; simp only [A2, B2, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    · intro pq hpq; simp only [A2, B2, mem_filter, mem_product] at hpq ⊢
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2, hpq.2.1⟩
     · intro a _ b _ hab; exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
-    · intro pq hpq; simp only [B2, Finset.mem_filter, Finset.mem_product] at hpq
+    · intro pq hpq; simp only [B2, mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [A2, Finset.mem_filter, Finset.mem_product]
+      simp only [A2, mem_filter, mem_product]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2, hpq.2.1⟩
   let a := 2 * n - 1
   let b := n - 1
@@ -902,8 +903,8 @@ lemma c11_4m2 {n : ℕ} (hn : 1 ≤ n) : c11 n (4 * n - 2) = 6 * (n ^ 2 + n - 1)
       ((a, b, 0), (0, b, a)), ((b, a, 0), (b, 0, a)) }
   have hinter : A ∩ B = corners := by
     ext ⟨p, q⟩
-    simp only [A, B, A0, A1, A2, B0, B1, B2, corners, Finset.mem_inter, Finset.mem_union,
-      Finset.mem_filter, Finset.mem_product, mem_S1_iff, Finset.mem_insert, Finset.mem_singleton,
+    simp only [A, B, A0, A1, A2, B0, B1, B2, corners, mem_inter, mem_union,
+      mem_filter, mem_product, mem_S1_iff, mem_insert, mem_singleton,
       Prod.mk.injEq]
     dsimp only [a, b]
     constructor
@@ -953,22 +954,22 @@ lemma c11_4m2 {n : ℕ} (hn : 1 ≤ n) : c11 n (4 * n - 2) = 6 * (n ^ 2 + n - 1)
             ⟨by omega, by omega, by omega, by omega⟩⟩, by simp, by simp⟩)⟩
   have hcorners : corners.card = 6 := by
     dsimp [corners, a, b]
-    rw [Finset.card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
-      Finset.card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
-      Finset.card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
-      Finset.card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
-      Finset.card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
-      Finset.card_singleton]
-  have hsum := Finset.card_union_add_card_inter A B
+    rw [card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
+      card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
+      card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
+      card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
+      card_insert_of_notMem (by simp [Prod.mk.injEq]; omega),
+      card_singleton]
+  have hsum := card_union_add_card_inter A B
   rw [← hpart] at hsum
   have hAcard : A.card = 3 * n * (n + 1) := by
     simp only [A]
-    rw [Finset.card_union_of_disjoint hAd02, Finset.card_union_of_disjoint hAd01,
+    rw [card_union_of_disjoint hAd02, card_union_of_disjoint hAd01,
       ← hA12, ← hA01, hA0_card]
     ring
   have hBcard : B.card = 3 * n * (n + 1) := by
     simp only [B]
-    rw [Finset.card_union_of_disjoint hBd02, Finset.card_union_of_disjoint hBd01,
+    rw [card_union_of_disjoint hBd02, card_union_of_disjoint hBd01,
       ← hAB2, ← hAB1, ← hAB0, ← hA12, ← hA01, hA0_card]
     ring
   rw [hinter, hcorners, hAcard, hBcard] at hsum
@@ -989,52 +990,52 @@ def stepSet (n : ℕ) (dx dy dz : ℤ) : Finset ((ℕ × ℕ × ℕ) × (ℕ × 
 
 lemma stepSet_cyc (n : ℕ) (dx dy dz : ℤ) :
     (stepSet n dx dy dz).card = (stepSet n dy dz dx).card := by
-  refine Finset.card_bij (fun pq _ => (cyc pq.1, cyc pq.2)) ?_ ?_ ?_
+  refine card_bij (fun pq _ => (cyc pq.1, cyc pq.2)) ?_ ?_ ?_
   · intro pq hpq
-    simp only [stepSet, Finset.mem_filter, Finset.mem_product, cyc] at hpq ⊢
+    simp only [stepSet, mem_filter, mem_product, cyc] at hpq ⊢
     exact ⟨⟨cyc_mem_S1 hpq.1.1, cyc_mem_S2 hpq.1.2⟩, hpq.2.2.1, hpq.2.2.2, hpq.2.1⟩
   · intro a _ b _ hab
     simp only [Prod.mk.injEq] at hab
     exact Prod.ext (cyc_inj hab.1) (cyc_inj hab.2)
   · intro pq hpq
-    simp only [stepSet, Finset.mem_filter, Finset.mem_product] at hpq
+    simp only [stepSet, mem_filter, mem_product] at hpq
     refine ⟨(cyc' pq.1, cyc' pq.2), ?_, Prod.ext (cyc_cyc' pq.1) (cyc_cyc' pq.2)⟩
-    simp only [stepSet, Finset.mem_filter, Finset.mem_product, cyc']
+    simp only [stepSet, mem_filter, mem_product, cyc']
     exact ⟨⟨cyc'_mem_S1 hpq.1.1, cyc'_mem_S2 hpq.1.2⟩, hpq.2.2.2, hpq.2.1, hpq.2.2.1⟩
 
 lemma stepSet_swap12 (n : ℕ) (dx dy dz : ℤ) :
     (stepSet n dx dy dz).card = (stepSet n dy dx dz).card := by
-  refine Finset.card_bij (fun pq _ => (swap12 pq.1, swap12 pq.2)) ?_ ?_ ?_
+  refine card_bij (fun pq _ => (swap12 pq.1, swap12 pq.2)) ?_ ?_ ?_
   · intro pq hpq
-    simp only [stepSet, Finset.mem_filter, Finset.mem_product, swap12] at hpq ⊢
+    simp only [stepSet, mem_filter, mem_product, swap12] at hpq ⊢
     exact ⟨⟨swap12_mem_S1 hpq.1.1, swap12_mem_S2 hpq.1.2⟩, hpq.2.2.1, hpq.2.1, hpq.2.2.2⟩
   · intro a _ b _ hab
     simp only [Prod.mk.injEq] at hab
     exact Prod.ext (swap12_inj hab.1) (swap12_inj hab.2)
   · intro pq hpq
-    simp only [stepSet, Finset.mem_filter, Finset.mem_product] at hpq
+    simp only [stepSet, mem_filter, mem_product] at hpq
     refine ⟨(swap12 pq.1, swap12 pq.2), ?_,
       Prod.ext (swap12_swap12 pq.1) (swap12_swap12 pq.2)⟩
-    simp only [stepSet, Finset.mem_filter, Finset.mem_product, swap12]
+    simp only [stepSet, mem_filter, mem_product, swap12]
     exact ⟨⟨swap12_mem_S1 hpq.1.1, swap12_mem_S2 hpq.1.2⟩, hpq.2.2.1, hpq.2.1, hpq.2.2.2⟩
 
 lemma stepSet_20m1 {n : ℕ} (hn : 1 ≤ n) :
     (stepSet n 2 0 (-1)).card + 3 * n = 3 * n ^ 2 := by
   let keep := (S1 n).filter (fun p => p.1 + 2 < 2 * n ∧ 1 ≤ p.2.2)
   have hkeep : (stepSet n 2 0 (-1)).card = keep.card := by
-    refine Finset.card_bij (fun pq _ => pq.1) ?_ ?_ ?_
+    refine card_bij (fun pq _ => pq.1) ?_ ?_ ?_
     · intro pq hpq
-      simp only [stepSet, keep, Finset.mem_filter, Finset.mem_product, mem_S1_iff,
+      simp only [stepSet, keep, mem_filter, mem_product, mem_S1_iff,
         mem_S2_iff] at hpq ⊢
       exact ⟨⟨by omega, by omega, by omega, by omega⟩, by omega, by omega⟩
     · intro a ha b hb hab
-      simp only [stepSet, Finset.mem_filter, Finset.mem_product] at ha hb
+      simp only [stepSet, mem_filter, mem_product] at ha hb
       simp only [Prod.ext_iff] at hab
       ext <;> omega
     · intro p hp
-      simp only [keep, Finset.mem_filter, mem_S1_iff] at hp
+      simp only [keep, mem_filter, mem_S1_iff] at hp
       refine ⟨(p, (p.1 + 2, p.2.1, p.2.2 - 1)), ?_, rfl⟩
-      simp only [stepSet, Finset.mem_filter, Finset.mem_product, mem_S1_iff, mem_S2_iff]
+      simp only [stepSet, mem_filter, mem_product, mem_S1_iff, mem_S2_iff]
       exact ⟨⟨⟨by omega, by omega, by omega, by omega⟩,
         ⟨by omega, by omega, by omega, by omega⟩⟩, by omega, by omega, by omega⟩
   let comp := (S1 n).filter (fun p => ¬ (p.1 + 2 < 2 * n ∧ 1 ≤ p.2.2))
@@ -1042,10 +1043,10 @@ lemma stepSet_20m1 {n : ℕ} (hn : 1 ≤ n) :
   let C2 := (S1 n).filter (fun p => 1 ≤ p.2.2 ∧ p.1 = 2 * n - 1)
   let C3 := (S1 n).filter (fun p => 1 ≤ p.2.2 ∧ p.1 = 2 * n - 2)
   have hsplit : keep.card + comp.card = (S1 n).card :=
-    Finset.card_filter_add_card_filter_not (s := S1 n) (fun p => p.1 + 2 < 2 * n ∧ 1 ≤ p.2.2)
+    card_filter_add_card_filter_not (s := S1 n) (fun p => p.1 + 2 < 2 * n ∧ 1 ≤ p.2.2)
   have hcomp : comp = C1 ∪ C2 ∪ C3 := by
     ext p
-    simp only [comp, C1, C2, C3, Finset.mem_filter, Finset.mem_union, mem_S1_iff]
+    simp only [comp, C1, C2, C3, mem_filter, mem_union, mem_S1_iff]
     constructor
     · rintro ⟨hp, hnot⟩
       have hcases : p.2.2 = 0 ∨ (1 ≤ p.2.2 ∧ p.1 = 2 * n - 1) ∨
@@ -1056,53 +1057,53 @@ lemma stepSet_20m1 {n : ℕ} (hn : 1 ≤ n) :
       · exact Or.inr ⟨hp, h⟩
     · rintro ((⟨hp, h⟩ | ⟨hp, h⟩) | ⟨hp, h⟩) <;> exact ⟨hp, by omega⟩
   have hc12 : Disjoint C1 C2 := by
-    rw [Finset.disjoint_left]; intro p h1 h2
-    simp only [C1, C2, Finset.mem_filter] at h1 h2; omega
+    rw [disjoint_left]; intro p h1 h2
+    simp only [C1, C2, mem_filter] at h1 h2; omega
   have hc123 : Disjoint (C1 ∪ C2) C3 := by
-    rw [Finset.disjoint_left]; intro p h12 h3
-    simp only [C1, C2, C3, Finset.mem_union, Finset.mem_filter] at h12 h3
+    rw [disjoint_left]; intro p h12 h3
+    simp only [C1, C2, C3, mem_union, mem_filter] at h12 h3
     rcases h12 with h1 | h2 <;> omega
   have hC1 : C1.card = n + 1 := by
-    have hbij : C1.card = (Finset.range (n + 1)).card := by
-      refine Finset.card_bij (fun p _ => p.1 - (n - 1)) ?_ ?_ ?_
+    have hbij : C1.card = (range (n + 1)).card := by
+      refine card_bij (fun p _ => p.1 - (n - 1)) ?_ ?_ ?_
       · intro p hp
-        simp only [C1, Finset.mem_filter, mem_S1_iff, Finset.mem_range] at hp ⊢; omega
+        simp only [C1, mem_filter, mem_S1_iff, mem_range] at hp ⊢; omega
       · intro a ha b hb hab
-        simp only [C1, Finset.mem_filter, mem_S1_iff] at ha hb; ext <;> omega
+        simp only [C1, mem_filter, mem_S1_iff] at ha hb; ext <;> omega
       · intro i hi
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         refine ⟨(n - 1 + i, 2 * n - 1 - i, 0), ?_, by dsimp only; omega⟩
-        simp only [C1, Finset.mem_filter, mem_S1_iff]
+        simp only [C1, mem_filter, mem_S1_iff]
         exact ⟨⟨by omega, by omega, by omega, by omega⟩, by simp⟩
-    rw [hbij, Finset.card_range]
+    rw [hbij, card_range]
   have hC2 : C2.card = n - 1 := by
-    have hbij : C2.card = (Finset.range (n - 1)).card := by
-      refine Finset.card_bij (fun p _ => p.2.1) ?_ ?_ ?_
+    have hbij : C2.card = (range (n - 1)).card := by
+      refine card_bij (fun p _ => p.2.1) ?_ ?_ ?_
       · intro p hp
-        simp only [C2, Finset.mem_filter, mem_S1_iff, Finset.mem_range] at hp ⊢; omega
+        simp only [C2, mem_filter, mem_S1_iff, mem_range] at hp ⊢; omega
       · intro a ha b hb hab
-        simp only [C2, Finset.mem_filter, mem_S1_iff] at ha hb; ext <;> omega
+        simp only [C2, mem_filter, mem_S1_iff] at ha hb; ext <;> omega
       · intro j hj
-        rw [Finset.mem_range] at hj
+        rw [mem_range] at hj
         refine ⟨(2 * n - 1, j, n - 1 - j), ?_, rfl⟩
-        simp only [C2, Finset.mem_filter, mem_S1_iff]
+        simp only [C2, mem_filter, mem_S1_iff]
         exact ⟨⟨by omega, by omega, by omega, by omega⟩, by omega, by simp⟩
-    rw [hbij, Finset.card_range]
+    rw [hbij, card_range]
   have hC3 : C3.card = n := by
-    have hbij : C3.card = (Finset.range n).card := by
-      refine Finset.card_bij (fun p _ => p.2.1) ?_ ?_ ?_
+    have hbij : C3.card = (range n).card := by
+      refine card_bij (fun p _ => p.2.1) ?_ ?_ ?_
       · intro p hp
-        simp only [C3, Finset.mem_filter, mem_S1_iff, Finset.mem_range] at hp ⊢; omega
+        simp only [C3, mem_filter, mem_S1_iff, mem_range] at hp ⊢; omega
       · intro a ha b hb hab
-        simp only [C3, Finset.mem_filter, mem_S1_iff] at ha hb; ext <;> omega
+        simp only [C3, mem_filter, mem_S1_iff] at ha hb; ext <;> omega
       · intro j hj
-        rw [Finset.mem_range] at hj
+        rw [mem_range] at hj
         refine ⟨(2 * n - 2, j, n - j), ?_, rfl⟩
-        simp only [C3, Finset.mem_filter, mem_S1_iff]
+        simp only [C3, mem_filter, mem_S1_iff]
         exact ⟨⟨by omega, by omega, by omega, by omega⟩, by omega, by simp⟩
-    rw [hbij, Finset.card_range]
+    rw [hbij, card_range]
   rw [hkeep, card_S1 hn] at *
-  rw [hcomp, Finset.card_union_of_disjoint hc123, Finset.card_union_of_disjoint hc12,
+  rw [hcomp, card_union_of_disjoint hc123, card_union_of_disjoint hc12,
     hC1, hC2, hC3] at hsplit
   omega
 
@@ -1110,19 +1111,19 @@ lemma stepSet_11m1 {n : ℕ} (hn : 1 ≤ n) :
     (stepSet n 1 1 (-1)).card + (3 * n - 1) = 3 * n ^ 2 := by
   let keep := (S1 n).filter (fun p => p.1 + 1 < 2 * n ∧ p.2.1 + 1 < 2 * n ∧ 1 ≤ p.2.2)
   have hkeep : (stepSet n 1 1 (-1)).card = keep.card := by
-    refine Finset.card_bij (fun pq _ => pq.1) ?_ ?_ ?_
+    refine card_bij (fun pq _ => pq.1) ?_ ?_ ?_
     · intro pq hpq
-      simp only [stepSet, keep, Finset.mem_filter, Finset.mem_product, mem_S1_iff,
+      simp only [stepSet, keep, mem_filter, mem_product, mem_S1_iff,
         mem_S2_iff] at hpq ⊢
       exact ⟨⟨by omega, by omega, by omega, by omega⟩, by omega, by omega, by omega⟩
     · intro a ha b hb hab
-      simp only [stepSet, Finset.mem_filter, Finset.mem_product] at ha hb
+      simp only [stepSet, mem_filter, mem_product] at ha hb
       simp only [Prod.ext_iff] at hab
       ext <;> omega
     · intro p hp
-      simp only [keep, Finset.mem_filter, mem_S1_iff] at hp
+      simp only [keep, mem_filter, mem_S1_iff] at hp
       refine ⟨(p, (p.1 + 1, p.2.1 + 1, p.2.2 - 1)), ?_, rfl⟩
-      simp only [stepSet, Finset.mem_filter, Finset.mem_product, mem_S1_iff, mem_S2_iff]
+      simp only [stepSet, mem_filter, mem_product, mem_S1_iff, mem_S2_iff]
       exact ⟨⟨⟨by omega, by omega, by omega, by omega⟩,
         ⟨by omega, by omega, by omega, by omega⟩⟩, by omega, by omega, by omega⟩
   let comp := (S1 n).filter (fun p => ¬ (p.1 + 1 < 2 * n ∧ p.2.1 + 1 < 2 * n ∧ 1 ≤ p.2.2))
@@ -1130,11 +1131,11 @@ lemma stepSet_11m1 {n : ℕ} (hn : 1 ≤ n) :
   let D2 := (S1 n).filter (fun p => 1 ≤ p.2.2 ∧ p.1 = 2 * n - 1)
   let D3 := (S1 n).filter (fun p => 1 ≤ p.2.2 ∧ p.1 < 2 * n - 1 ∧ p.2.1 = 2 * n - 1)
   have hsplit : keep.card + comp.card = (S1 n).card :=
-    Finset.card_filter_add_card_filter_not (s := S1 n)
+    card_filter_add_card_filter_not (s := S1 n)
       (fun p => p.1 + 1 < 2 * n ∧ p.2.1 + 1 < 2 * n ∧ 1 ≤ p.2.2)
   have hcomp : comp = D1 ∪ D2 ∪ D3 := by
     ext p
-    simp only [comp, D1, D2, D3, Finset.mem_filter, Finset.mem_union, mem_S1_iff]
+    simp only [comp, D1, D2, D3, mem_filter, mem_union, mem_S1_iff]
     constructor
     · rintro ⟨hp, hnot⟩
       have hcases : p.2.2 = 0 ∨ (1 ≤ p.2.2 ∧ p.1 = 2 * n - 1) ∨
@@ -1145,53 +1146,53 @@ lemma stepSet_11m1 {n : ℕ} (hn : 1 ≤ n) :
       · exact Or.inr ⟨hp, h⟩
     · rintro ((⟨hp, h⟩ | ⟨hp, h⟩) | ⟨hp, h⟩) <;> exact ⟨hp, by omega⟩
   have hd12 : Disjoint D1 D2 := by
-    rw [Finset.disjoint_left]; intro p h1 h2
-    simp only [D1, D2, Finset.mem_filter] at h1 h2; omega
+    rw [disjoint_left]; intro p h1 h2
+    simp only [D1, D2, mem_filter] at h1 h2; omega
   have hd123 : Disjoint (D1 ∪ D2) D3 := by
-    rw [Finset.disjoint_left]; intro p h12 h3
-    simp only [D1, D2, D3, Finset.mem_union, Finset.mem_filter] at h12 h3
+    rw [disjoint_left]; intro p h12 h3
+    simp only [D1, D2, D3, mem_union, mem_filter] at h12 h3
     rcases h12 with h1 | h2 <;> omega
   have hD1 : D1.card = n + 1 := by
-    have hbij : D1.card = (Finset.range (n + 1)).card := by
-      refine Finset.card_bij (fun p _ => p.1 - (n - 1)) ?_ ?_ ?_
+    have hbij : D1.card = (range (n + 1)).card := by
+      refine card_bij (fun p _ => p.1 - (n - 1)) ?_ ?_ ?_
       · intro p hp
-        simp only [D1, Finset.mem_filter, mem_S1_iff, Finset.mem_range] at hp ⊢; omega
+        simp only [D1, mem_filter, mem_S1_iff, mem_range] at hp ⊢; omega
       · intro a ha b hb hab
-        simp only [D1, Finset.mem_filter, mem_S1_iff] at ha hb; ext <;> omega
+        simp only [D1, mem_filter, mem_S1_iff] at ha hb; ext <;> omega
       · intro i hi
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         refine ⟨(n - 1 + i, 2 * n - 1 - i, 0), ?_, by dsimp only; omega⟩
-        simp only [D1, Finset.mem_filter, mem_S1_iff]
+        simp only [D1, mem_filter, mem_S1_iff]
         exact ⟨⟨by omega, by omega, by omega, by omega⟩, by simp⟩
-    rw [hbij, Finset.card_range]
+    rw [hbij, card_range]
   have hD2 : D2.card = n - 1 := by
-    have hbij : D2.card = (Finset.range (n - 1)).card := by
-      refine Finset.card_bij (fun p _ => p.2.1) ?_ ?_ ?_
+    have hbij : D2.card = (range (n - 1)).card := by
+      refine card_bij (fun p _ => p.2.1) ?_ ?_ ?_
       · intro p hp
-        simp only [D2, Finset.mem_filter, mem_S1_iff, Finset.mem_range] at hp ⊢; omega
+        simp only [D2, mem_filter, mem_S1_iff, mem_range] at hp ⊢; omega
       · intro a ha b hb hab
-        simp only [D2, Finset.mem_filter, mem_S1_iff] at ha hb; ext <;> omega
+        simp only [D2, mem_filter, mem_S1_iff] at ha hb; ext <;> omega
       · intro j hj
-        rw [Finset.mem_range] at hj
+        rw [mem_range] at hj
         refine ⟨(2 * n - 1, j, n - 1 - j), ?_, rfl⟩
-        simp only [D2, Finset.mem_filter, mem_S1_iff]
+        simp only [D2, mem_filter, mem_S1_iff]
         exact ⟨⟨by omega, by omega, by omega, by omega⟩, by omega, by simp⟩
-    rw [hbij, Finset.card_range]
+    rw [hbij, card_range]
   have hD3 : D3.card = n - 1 := by
-    have hbij : D3.card = (Finset.range (n - 1)).card := by
-      refine Finset.card_bij (fun p _ => p.1) ?_ ?_ ?_
+    have hbij : D3.card = (range (n - 1)).card := by
+      refine card_bij (fun p _ => p.1) ?_ ?_ ?_
       · intro p hp
-        simp only [D3, Finset.mem_filter, mem_S1_iff, Finset.mem_range] at hp ⊢; omega
+        simp only [D3, mem_filter, mem_S1_iff, mem_range] at hp ⊢; omega
       · intro a ha b hb hab
-        simp only [D3, Finset.mem_filter, mem_S1_iff] at ha hb; ext <;> omega
+        simp only [D3, mem_filter, mem_S1_iff] at ha hb; ext <;> omega
       · intro i hi
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         refine ⟨(i, 2 * n - 1, n - 1 - i), ?_, rfl⟩
-        simp only [D3, Finset.mem_filter, mem_S1_iff]
+        simp only [D3, mem_filter, mem_S1_iff]
         exact ⟨⟨by omega, by omega, by omega, by omega⟩, by omega, by omega, by simp⟩
-    rw [hbij, Finset.card_range]
+    rw [hbij, card_range]
   rw [hkeep, card_S1 hn] at *
-  rw [hcomp, Finset.card_union_of_disjoint hd123, Finset.card_union_of_disjoint hd12,
+  rw [hcomp, card_union_of_disjoint hd123, card_union_of_disjoint hd12,
     hD1, hD2, hD3] at hsplit
   omega
 
@@ -1203,8 +1204,8 @@ lemma c12_3 {n : ℕ} (hn : 1 ≤ n) : c12 n 3 = 3 * (9 * n ^ 2 - 9 * n + 1) := 
   have hpart : (S1 n ×ˢ S2 n).filter (fun pq => l1 pq.1 pq.2 = 3) =
       vecs.biUnion (fun v => stepSet n v.1 v.2.1 v.2.2) := by
     ext ⟨p, q⟩
-    simp only [vecs, stepSet, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_product,
-      mem_S1_iff, mem_S2_iff, Finset.mem_insert, Finset.mem_singleton]
+    simp only [vecs, stepSet, mem_biUnion, mem_filter, mem_product,
+      mem_S1_iff, mem_S2_iff, mem_insert, mem_singleton]
     dsimp only [l1]
     constructor
     · rintro ⟨⟨hp, hq⟩, hl⟩
@@ -1250,19 +1251,19 @@ lemma c12_3 {n : ℕ} (hn : 1 ≤ n) : c12 n 3 = 3 * (9 * n ^ 2 - 9 * n + 1) := 
       (fun v => stepSet n v.1 v.2.1 v.2.2) := by
     intro v1 _ v2 _ hne
     dsimp only [Function.onFun]
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro ⟨p, q⟩ h1 h2
-    simp only [stepSet, Finset.mem_filter] at h1 h2
+    simp only [stepSet, mem_filter] at h1 h2
     apply hne
     ext <;> omega
   unfold c12
-  rw [hpart, Finset.card_biUnion hdisj]
+  rw [hpart, card_biUnion hdisj]
   have hsum : ∑ v ∈ vecs, (stepSet n v.1 v.2.1 v.2.2).card =
       6 * (stepSet n 2 0 (-1)).card + 3 * (stepSet n 1 1 (-1)).card := by
     dsimp [vecs]
-    rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp),
-      Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp),
-      Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]
+    rw [sum_insert (by simp), sum_insert (by simp), sum_insert (by simp),
+      sum_insert (by simp), sum_insert (by simp), sum_insert (by simp),
+      sum_insert (by simp), sum_insert (by simp), sum_singleton]
     have ha := stepSet_swap12 n 2 0 (-1)
     have hb1 := stepSet_cyc n 2 0 (-1)
     have hb2 := stepSet_cyc n 0 (-1) 2
@@ -1284,45 +1285,45 @@ lemma P0_fiber_card {n a : ℕ} (hn : 1 ≤ n) (ha : a ≤ n) :
     ((S1 n).filter (fun p => p.1 < n ∧ a ≤ p.2.1 ∧ n - a ≤ p.2.2)).card =
       n ^ 2 + a * (n - a) := by
   let S := (S1 n).filter (fun p => p.1 < n ∧ a ≤ p.2.1 ∧ n - a ≤ p.2.2)
-  have hfib := Finset.card_eq_sum_card_fiberwise (f := Prod.fst) (s := S)
-    (t := Finset.range n) (by
+  have hfib := card_eq_sum_card_fiberwise (f := Prod.fst) (s := S)
+    (t := range n) (by
       intro p hp
-      simp only [Finset.mem_coe, S, Finset.mem_filter] at hp
-      exact Finset.mem_range.2 hp.2.1)
-  have hinner : ∀ u ∈ Finset.range n,
+      simp only [mem_coe, S, mem_filter] at hp
+      exact mem_range.2 hp.2.1)
+  have hinner : ∀ u ∈ range n,
       (S.filter (fun p => p.1 = u)).card + (a - 1 - u) + (n - a - 1 - u) = 2 * n - 1 - u := by
     intro u hu
-    rw [Finset.mem_range] at hu
+    rw [mem_range] at hu
     let b := n - a
     have hbij : (S.filter (fun p => p.1 = u)).card =
         (Finset.Icc (b - 1 - u) (min (n + b - 1) (2 * n - 2 - u))).card := by
-      refine Finset.card_bij (fun p _ => p.2.1 - a) ?_ ?_ ?_
+      refine card_bij (fun p _ => p.2.1 - a) ?_ ?_ ?_
       · intro p hp
-        simp only [S, Finset.mem_filter, mem_S1_iff] at hp
-        rw [Finset.mem_Icc]
+        simp only [S, mem_filter, mem_S1_iff] at hp
+        rw [mem_Icc]
         dsimp only [b]
         omega
       · intro p hp q hq heq
-        simp only [S, Finset.mem_filter, mem_S1_iff] at hp hq
+        simp only [S, mem_filter, mem_S1_iff] at hp hq
         ext <;> omega
       · intro v hv
-        rw [Finset.mem_Icc] at hv
+        rw [mem_Icc] at hv
         dsimp only [b] at hv
         refine ⟨(u, a + v, 3 * n - 2 - u - a - v), ?_, by dsimp only; omega⟩
-        simp only [S, Finset.mem_filter, mem_S1_iff]
+        simp only [S, mem_filter, mem_S1_iff]
         exact ⟨⟨⟨by omega, by omega, by omega, by omega⟩, by omega, by omega, by omega⟩, by simp⟩
     rw [hbij, Nat.card_Icc]
     dsimp only [b]
     omega
-  have hsum : S.card * 2 + 2 * ∑ u ∈ Finset.range n, (a - 1 - u) +
-      2 * ∑ u ∈ Finset.range n, (n - a - 1 - u) =
-      2 * ∑ u ∈ Finset.range n, (2 * n - 1 - u) := by
-    have hs := Finset.sum_congr rfl hinner
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at hs
+  have hsum : S.card * 2 + 2 * ∑ u ∈ range n, (a - 1 - u) +
+      2 * ∑ u ∈ range n, (n - a - 1 - u) =
+      2 * ∑ u ∈ range n, (2 * n - 1 - u) := by
+    have hs := sum_congr rfl hinner
+    rw [sum_add_distrib, sum_add_distrib] at hs
     rw [← hfib] at hs
-    change S.card + ∑ u ∈ Finset.range n, (a - 1 - u) +
-        ∑ u ∈ Finset.range n, (n - a - 1 - u) =
-        ∑ u ∈ Finset.range n, (2 * n - 1 - u) at hs
+    change S.card + ∑ u ∈ range n, (a - 1 - u) +
+        ∑ u ∈ range n, (n - a - 1 - u) =
+        ∑ u ∈ range n, (2 * n - 1 - u) at hs
     omega
   have t1 := two_mul_sum_sub_tail ha
   have t2 := two_mul_sum_sub_tail (Nat.sub_le n a)
@@ -1351,8 +1352,8 @@ lemma c11_2n {n : ℕ} (hn : 1 ≤ n) : c11 n (2 * n) = n * (7 * n ^ 2 - 1) := b
   let N := N0 ∪ N1 ∪ N2
   have hpart : (S1 n ×ˢ S1 n).filter (fun pq => l1 pq.1 pq.2 = 2 * n) = P ∪ N := by
     ext ⟨p, q⟩
-    simp only [P, N, P0, P1, P2, N0, N1, N2, Finset.mem_filter, Finset.mem_union,
-      Finset.mem_product, mem_S1_iff]
+    simp only [P, N, P0, P1, P2, N0, N1, N2, mem_filter, mem_union,
+      mem_product, mem_S1_iff]
     dsimp only [l1]
     constructor
     · rintro ⟨⟨hp, hq⟩, hl⟩
@@ -1388,116 +1389,116 @@ lemma c11_2n {n : ℕ} (hn : 1 ≤ n) : c11 n (2 * n) = n * (7 * n ^ 2 - 1) := b
         ((⟨⟨hp, hq⟩, h⟩ | ⟨⟨hp, hq⟩, h⟩) | ⟨⟨hp, hq⟩, h⟩)) <;>
         exact ⟨⟨hp, hq⟩, by omega⟩
   have hPd01 : Disjoint P0 P1 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h0 h1
-    simp only [P0, P1, Finset.mem_filter] at h0 h1; omega
+    rw [disjoint_left]; intro ⟨p, q⟩ h0 h1
+    simp only [P0, P1, mem_filter] at h0 h1; omega
   have hPd02 : Disjoint (P0 ∪ P1) P2 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h01 h2
-    simp only [P0, P1, P2, Finset.mem_union, Finset.mem_filter] at h01 h2
+    rw [disjoint_left]; intro ⟨p, q⟩ h01 h2
+    simp only [P0, P1, P2, mem_union, mem_filter] at h01 h2
     rcases h01 with h0 | h1 <;> omega
   have hNd01 : Disjoint N0 N1 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h0 h1
-    simp only [N0, N1, Finset.mem_filter] at h0 h1; omega
+    rw [disjoint_left]; intro ⟨p, q⟩ h0 h1
+    simp only [N0, N1, mem_filter] at h0 h1; omega
   have hNd02 : Disjoint (N0 ∪ N1) N2 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h01 h2
-    simp only [N0, N1, N2, Finset.mem_union, Finset.mem_filter] at h01 h2
+    rw [disjoint_left]; intro ⟨p, q⟩ h01 h2
+    simp only [N0, N1, N2, mem_union, mem_filter] at h01 h2
     rcases h01 with h0 | h1 <;> omega
   have hP01 : P0.card = P1.card := by
-    refine Finset.card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
+    refine card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
     · intro pq hpq
-      simp only [P0, P1, Finset.mem_filter, Finset.mem_product, cyc'] at hpq ⊢
+      simp only [P0, P1, mem_filter, mem_product, cyc'] at hpq ⊢
       exact ⟨⟨cyc'_mem_S1 hpq.1.1, cyc'_mem_S1 hpq.1.2⟩, hpq.2⟩
     · intro a _ b _ hab
       simp only [Prod.mk.injEq] at hab; exact Prod.ext (cyc'_inj hab.1) (cyc'_inj hab.2)
     · intro pq hpq
-      simp only [P1, Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [P1, mem_filter, mem_product] at hpq
       refine ⟨(cyc pq.1, cyc pq.2), ?_, Prod.ext (cyc'_cyc pq.1) (cyc'_cyc pq.2)⟩
-      simp only [P0, Finset.mem_filter, Finset.mem_product, cyc]
+      simp only [P0, mem_filter, mem_product, cyc]
       exact ⟨⟨cyc_mem_S1 hpq.1.1, cyc_mem_S1 hpq.1.2⟩, hpq.2⟩
   have hP12 : P1.card = P2.card := by
-    refine Finset.card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
+    refine card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
     · intro pq hpq
-      simp only [P1, P2, Finset.mem_filter, Finset.mem_product, cyc'] at hpq ⊢
+      simp only [P1, P2, mem_filter, mem_product, cyc'] at hpq ⊢
       exact ⟨⟨cyc'_mem_S1 hpq.1.1, cyc'_mem_S1 hpq.1.2⟩, hpq.2⟩
     · intro a _ b _ hab
       simp only [Prod.mk.injEq] at hab; exact Prod.ext (cyc'_inj hab.1) (cyc'_inj hab.2)
     · intro pq hpq
-      simp only [P2, Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [P2, mem_filter, mem_product] at hpq
       refine ⟨(cyc pq.1, cyc pq.2), ?_, Prod.ext (cyc'_cyc pq.1) (cyc'_cyc pq.2)⟩
-      simp only [P1, Finset.mem_filter, Finset.mem_product, cyc]
+      simp only [P1, mem_filter, mem_product, cyc]
       exact ⟨⟨cyc_mem_S1 hpq.1.1, cyc_mem_S1 hpq.1.2⟩, hpq.2⟩
   have hPN0 : P0.card = N0.card := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
-    · intro pq hpq; simp only [P0, N0, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    · intro pq hpq; simp only [P0, N0, mem_filter, mem_product] at hpq ⊢
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2⟩
     · intro a _ b _ hab; exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
-    · intro pq hpq; simp only [N0, Finset.mem_filter, Finset.mem_product] at hpq
+    · intro pq hpq; simp only [N0, mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [P0, Finset.mem_filter, Finset.mem_product]
+      simp only [P0, mem_filter, mem_product]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2⟩
   have hPN1 : P1.card = N1.card := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
-    · intro pq hpq; simp only [P1, N1, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    · intro pq hpq; simp only [P1, N1, mem_filter, mem_product] at hpq ⊢
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2⟩
     · intro a _ b _ hab; exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
-    · intro pq hpq; simp only [N1, Finset.mem_filter, Finset.mem_product] at hpq
+    · intro pq hpq; simp only [N1, mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [P1, Finset.mem_filter, Finset.mem_product]
+      simp only [P1, mem_filter, mem_product]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2⟩
   have hPN2 : P2.card = N2.card := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
-    · intro pq hpq; simp only [P2, N2, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    · intro pq hpq; simp only [P2, N2, mem_filter, mem_product] at hpq ⊢
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2⟩
     · intro a _ b _ hab; exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
-    · intro pq hpq; simp only [N2, Finset.mem_filter, Finset.mem_product] at hpq
+    · intro pq hpq; simp only [N2, mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [P2, Finset.mem_filter, Finset.mem_product]
+      simp only [P2, mem_filter, mem_product]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2⟩
-  have hP0_sum : P0.card = ∑ a ∈ Finset.range (n + 1), (n ^ 2 + a * (n - a)) := by
-    have hfib := Finset.card_eq_sum_card_fiberwise (f := fun pq : (ℕ × ℕ × ℕ) × (ℕ × ℕ × ℕ) =>
-        pq.1.2.1 - pq.2.2.1) (s := P0) (t := Finset.range (n + 1)) (by
+  have hP0_sum : P0.card = ∑ a ∈ range (n + 1), (n ^ 2 + a * (n - a)) := by
+    have hfib := card_eq_sum_card_fiberwise (f := fun pq : (ℕ × ℕ × ℕ) × (ℕ × ℕ × ℕ) =>
+        pq.1.2.1 - pq.2.2.1) (s := P0) (t := range (n + 1)) (by
       intro pq hpq
-      simp only [Finset.mem_coe, P0, Finset.mem_filter, Finset.mem_product, mem_S1_iff,
-        Finset.mem_range] at hpq ⊢
+      simp only [mem_coe, P0, mem_filter, mem_product, mem_S1_iff,
+        mem_range] at hpq ⊢
       omega)
     rw [hfib]
-    refine Finset.sum_congr rfl ?_
+    refine sum_congr rfl ?_
     intro a ha
-    rw [Finset.mem_range] at ha
+    rw [mem_range] at ha
     have hbij : (P0.filter (fun pq => pq.1.2.1 - pq.2.2.1 = a)).card =
         ((S1 n).filter (fun p => p.1 < n ∧ a ≤ p.2.1 ∧ n - a ≤ p.2.2)).card := by
-      refine Finset.card_bij (fun pq _ => pq.1) ?_ ?_ ?_
+      refine card_bij (fun pq _ => pq.1) ?_ ?_ ?_
       · intro pq hpq
-        simp only [P0, Finset.mem_filter, Finset.mem_product, mem_S1_iff] at hpq ⊢
+        simp only [P0, mem_filter, mem_product, mem_S1_iff] at hpq ⊢
         exact ⟨⟨by omega, by omega, by omega, by omega⟩, by omega, by omega, by omega⟩
       · intro x hx y hy hxy
-        simp only [P0, Finset.mem_filter, Finset.mem_product, mem_S1_iff] at hx hy
+        simp only [P0, mem_filter, mem_product, mem_S1_iff] at hx hy
         simp only [Prod.ext_iff] at hxy
         ext <;> omega
       · intro p hp
-        simp only [Finset.mem_filter, mem_S1_iff] at hp
+        simp only [mem_filter, mem_S1_iff] at hp
         refine ⟨(p, (p.1 + n, p.2.1 - a, p.2.2 - (n - a))), ?_, rfl⟩
-        simp only [P0, Finset.mem_filter, Finset.mem_product, mem_S1_iff]
+        simp only [P0, mem_filter, mem_product, mem_S1_iff]
         exact ⟨⟨⟨⟨by omega, by omega, by omega, by omega⟩,
           ⟨by omega, by omega, by omega, by omega⟩⟩, by simp, by omega, by omega⟩,
           by omega⟩
     rw [hbij]
     exact P0_fiber_card hn (by omega)
   have h6P0 : 6 * P0.card = n * (n + 1) * (7 * n - 1) := by
-    have h1 : ∑ a ∈ Finset.range (n + 1), (n ^ 2 + a * (n - a)) +
-        ∑ a ∈ Finset.range (n + 1), a ^ 2 =
-        ∑ a ∈ Finset.range (n + 1), (n ^ 2 + n * a) := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl ?_
+    have h1 : ∑ a ∈ range (n + 1), (n ^ 2 + a * (n - a)) +
+        ∑ a ∈ range (n + 1), a ^ 2 =
+        ∑ a ∈ range (n + 1), (n ^ 2 + n * a) := by
+      rw [← sum_add_distrib]
+      refine sum_congr rfl ?_
       intro a ha
-      rw [Finset.mem_range] at ha
+      rw [mem_range] at ha
       zify [Nat.le_of_lt_succ ha]
       ring
-    have h2 : ∑ a ∈ Finset.range (n + 1), (n ^ 2 + n * a) =
-        (n + 1) * n ^ 2 + n * ∑ a ∈ Finset.range (n + 1), a := by
-      rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul,
-        ← Finset.mul_sum]
-    have h12 : P0.card + ∑ a ∈ Finset.range (n + 1), a ^ 2 =
-        (n + 1) * n ^ 2 + n * ∑ a ∈ Finset.range (n + 1), a := by
+    have h2 : ∑ a ∈ range (n + 1), (n ^ 2 + n * a) =
+        (n + 1) * n ^ 2 + n * ∑ a ∈ range (n + 1), a := by
+      rw [sum_add_distrib, sum_const, card_range, smul_eq_mul,
+        ← mul_sum]
+    have h12 : P0.card + ∑ a ∈ range (n + 1), a ^ 2 =
+        (n + 1) * n ^ 2 + n * ∑ a ∈ range (n + 1), a := by
       rw [hP0_sum, h1, h2]
     have h3 := two_mul_sum_range (n + 1)
     have h4 := six_mul_sum_range_sq n
@@ -1528,7 +1529,7 @@ lemma c11_2n {n : ℕ} (hn : 1 ≤ n) : c11 n (2 * n) = n * (7 * n ^ 2 - 1) := b
   have hinter : P ∩ N = I01 ∪ I02 ∪ I10 ∪ I12 ∪ I20 ∪ I21 := by
     ext ⟨p, q⟩
     simp only [P, N, P0, P1, P2, N0, N1, N2, I01, I02, I10, I12, I20, I21,
-      Finset.mem_inter, Finset.mem_union, Finset.mem_filter, Finset.mem_product, mem_S1_iff]
+      mem_inter, mem_union, mem_filter, mem_product, mem_S1_iff]
     constructor
     · rintro ⟨((⟨⟨hp, hq⟩, hP⟩ | ⟨⟨hp, hq⟩, hP⟩) | ⟨⟨hp, hq⟩, hP⟩),
         ((⟨_, hN⟩ | ⟨_, hN⟩) | ⟨_, hN⟩)⟩
@@ -1556,106 +1557,106 @@ lemma c11_2n {n : ℕ} (hn : 1 ≤ n) : c11 n (2 * n) = n * (7 * n ^ 2 - 1) := b
       · exact ⟨Or.inr ⟨⟨hp, hq⟩, by omega, by omega, by omega⟩,
           Or.inl (Or.inr ⟨⟨hp, hq⟩, by omega, by omega, by omega⟩)⟩
   have hd_I01_I02 : Disjoint I01 I02 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h1 h2
-    simp only [I01, I02, Finset.mem_filter] at h1 h2; omega
+    rw [disjoint_left]; intro ⟨p, q⟩ h1 h2
+    simp only [I01, I02, mem_filter] at h1 h2; omega
   have hd_12_10 : Disjoint (I01 ∪ I02) I10 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h1 h2
-    simp only [I01, I02, I10, Finset.mem_union, Finset.mem_filter] at h1 h2
+    rw [disjoint_left]; intro ⟨p, q⟩ h1 h2
+    simp only [I01, I02, I10, mem_union, mem_filter] at h1 h2
     rcases h1 with h | h <;> omega
   have hd_3_12 : Disjoint (I01 ∪ I02 ∪ I10) I12 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h1 h2
-    simp only [I01, I02, I10, I12, Finset.mem_union, Finset.mem_filter] at h1 h2
+    rw [disjoint_left]; intro ⟨p, q⟩ h1 h2
+    simp only [I01, I02, I10, I12, mem_union, mem_filter] at h1 h2
     rcases h1 with (h | h) | h <;> omega
   have hd_4_20 : Disjoint (I01 ∪ I02 ∪ I10 ∪ I12) I20 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h1 h2
-    simp only [I01, I02, I10, I12, I20, Finset.mem_union, Finset.mem_filter] at h1 h2
+    rw [disjoint_left]; intro ⟨p, q⟩ h1 h2
+    simp only [I01, I02, I10, I12, I20, mem_union, mem_filter] at h1 h2
     rcases h1 with ((h | h) | h) | h <;> omega
   have hd_5_21 : Disjoint (I01 ∪ I02 ∪ I10 ∪ I12 ∪ I20) I21 := by
-    rw [Finset.disjoint_left]; intro ⟨p, q⟩ h1 h2
-    simp only [I01, I02, I10, I12, I20, I21, Finset.mem_union, Finset.mem_filter] at h1 h2
+    rw [disjoint_left]; intro ⟨p, q⟩ h1 h2
+    simp only [I01, I02, I10, I12, I20, I21, mem_union, mem_filter] at h1 h2
     rcases h1 with (((h | h) | h) | h) | h <;> omega
   have hI01_card : I01.card = n ^ 2 := by
-    have hbij : I01.card = (Finset.range n ×ˢ Finset.range n).card := by
-      refine Finset.card_bij (fun pq _ => (pq.1.1, pq.2.2.1)) ?_ ?_ ?_
+    have hbij : I01.card = (range n ×ˢ range n).card := by
+      refine card_bij (fun pq _ => (pq.1.1, pq.2.2.1)) ?_ ?_ ?_
       · intro pq hpq
-        simp only [I01, Finset.mem_filter, Finset.mem_product, mem_S1_iff, Finset.mem_range] at hpq ⊢
+        simp only [I01, mem_filter, mem_product, mem_S1_iff, mem_range] at hpq ⊢
         exact ⟨by omega, by omega⟩
       · intro a ha b hb hab
-        simp only [I01, Finset.mem_filter, Finset.mem_product, mem_S1_iff] at ha hb
+        simp only [I01, mem_filter, mem_product, mem_S1_iff] at ha hb
         simp only [Prod.mk.injEq] at hab
         ext <;> omega
       · intro xy hxy
-        rw [Finset.mem_product, Finset.mem_range, Finset.mem_range] at hxy
+        rw [mem_product, mem_range, mem_range] at hxy
         refine ⟨((xy.1, xy.2 + n, 2 * n - 2 - xy.1 - xy.2),
           (xy.1 + n, xy.2, 2 * n - 2 - xy.1 - xy.2)), ?_, rfl⟩
-        simp only [I01, Finset.mem_filter, Finset.mem_product, mem_S1_iff]
+        simp only [I01, mem_filter, mem_product, mem_S1_iff]
         exact ⟨⟨⟨by omega, by omega, by omega, by omega⟩,
           ⟨by omega, by omega, by omega, by omega⟩⟩, by simp, by simp, by simp⟩
-    rw [hbij, Finset.card_product, Finset.card_range]; ring
+    rw [hbij, card_product, card_range]; ring
   have hI01_I12 : I01.card = I12.card := by
-    refine Finset.card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
-    · intro pq hpq; simp only [I01, I12, Finset.mem_filter, Finset.mem_product, cyc'] at hpq ⊢
+    refine card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
+    · intro pq hpq; simp only [I01, I12, mem_filter, mem_product, cyc'] at hpq ⊢
       exact ⟨⟨cyc'_mem_S1 hpq.1.1, cyc'_mem_S1 hpq.1.2⟩, hpq.2⟩
     · intro a _ b _ hab; simp only [Prod.mk.injEq] at hab; exact Prod.ext (cyc'_inj hab.1) (cyc'_inj hab.2)
     · intro pq hpq
-      simp only [I12, Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [I12, mem_filter, mem_product] at hpq
       refine ⟨(cyc pq.1, cyc pq.2), ?_, Prod.ext (cyc'_cyc pq.1) (cyc'_cyc pq.2)⟩
-      simp only [I01, Finset.mem_filter, Finset.mem_product, cyc]
+      simp only [I01, mem_filter, mem_product, cyc]
       exact ⟨⟨cyc_mem_S1 hpq.1.1, cyc_mem_S1 hpq.1.2⟩, hpq.2⟩
   have hI12_I20 : I12.card = I20.card := by
-    refine Finset.card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
-    · intro pq hpq; simp only [I12, I20, Finset.mem_filter, Finset.mem_product, cyc'] at hpq ⊢
+    refine card_bij (fun pq _ => (cyc' pq.1, cyc' pq.2)) ?_ ?_ ?_
+    · intro pq hpq; simp only [I12, I20, mem_filter, mem_product, cyc'] at hpq ⊢
       exact ⟨⟨cyc'_mem_S1 hpq.1.1, cyc'_mem_S1 hpq.1.2⟩, hpq.2⟩
     · intro a _ b _ hab; simp only [Prod.mk.injEq] at hab; exact Prod.ext (cyc'_inj hab.1) (cyc'_inj hab.2)
     · intro pq hpq
-      simp only [I20, Finset.mem_filter, Finset.mem_product] at hpq
+      simp only [I20, mem_filter, mem_product] at hpq
       refine ⟨(cyc pq.1, cyc pq.2), ?_, Prod.ext (cyc'_cyc pq.1) (cyc'_cyc pq.2)⟩
-      simp only [I12, Finset.mem_filter, Finset.mem_product, cyc]
+      simp only [I12, mem_filter, mem_product, cyc]
       exact ⟨⟨cyc_mem_S1 hpq.1.1, cyc_mem_S1 hpq.1.2⟩, hpq.2⟩
   have hI01_I10 : I01.card = I10.card := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
-    · intro pq hpq; simp only [I01, I10, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    · intro pq hpq; simp only [I01, I10, mem_filter, mem_product] at hpq ⊢
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2.1, hpq.2.1, hpq.2.2.2.symm⟩
     · intro a _ b _ hab; exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
-    · intro pq hpq; simp only [I10, Finset.mem_filter, Finset.mem_product] at hpq
+    · intro pq hpq; simp only [I10, mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [I01, Finset.mem_filter, Finset.mem_product]
+      simp only [I01, mem_filter, mem_product]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2.1, hpq.2.1, hpq.2.2.2.symm⟩
   have hI12_I21 : I12.card = I21.card := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
-    · intro pq hpq; simp only [I12, I21, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    · intro pq hpq; simp only [I12, I21, mem_filter, mem_product] at hpq ⊢
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2.1, hpq.2.1, hpq.2.2.2.symm⟩
     · intro a _ b _ hab; exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
-    · intro pq hpq; simp only [I21, Finset.mem_filter, Finset.mem_product] at hpq
+    · intro pq hpq; simp only [I21, mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [I12, Finset.mem_filter, Finset.mem_product]
+      simp only [I12, mem_filter, mem_product]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2.1, hpq.2.1, hpq.2.2.2.symm⟩
   have hI20_I02 : I20.card = I02.card := by
-    refine Finset.card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
-    · intro pq hpq; simp only [I20, I02, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    refine card_bij (fun pq _ => (pq.2, pq.1)) ?_ ?_ ?_
+    · intro pq hpq; simp only [I20, I02, mem_filter, mem_product] at hpq ⊢
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2.1, hpq.2.1, hpq.2.2.2.symm⟩
     · intro a _ b _ hab; exact Prod.ext (congrArg Prod.snd hab) (congrArg Prod.fst hab)
-    · intro pq hpq; simp only [I02, Finset.mem_filter, Finset.mem_product] at hpq
+    · intro pq hpq; simp only [I02, mem_filter, mem_product] at hpq
       refine ⟨(pq.2, pq.1), ?_, rfl⟩
-      simp only [I20, Finset.mem_filter, Finset.mem_product]
+      simp only [I20, mem_filter, mem_product]
       exact ⟨⟨hpq.1.2, hpq.1.1⟩, hpq.2.2.1, hpq.2.1, hpq.2.2.2.symm⟩
   have hPcard : P.card = 3 * P0.card := by
     simp only [P]
-    rw [Finset.card_union_of_disjoint hPd02, Finset.card_union_of_disjoint hPd01,
+    rw [card_union_of_disjoint hPd02, card_union_of_disjoint hPd01,
       ← hP12, ← hP01]
     ring
   have hNcard : N.card = 3 * P0.card := by
     simp only [N]
-    rw [Finset.card_union_of_disjoint hNd02, Finset.card_union_of_disjoint hNd01,
+    rw [card_union_of_disjoint hNd02, card_union_of_disjoint hNd01,
       ← hPN2, ← hPN1, ← hPN0, ← hP12, ← hP01]
     ring
   have hInterCard : (P ∩ N).card = 6 * n ^ 2 := by
-    rw [hinter, Finset.card_union_of_disjoint hd_5_21, Finset.card_union_of_disjoint hd_4_20,
-      Finset.card_union_of_disjoint hd_3_12, Finset.card_union_of_disjoint hd_12_10,
-      Finset.card_union_of_disjoint hd_I01_I02,
+    rw [hinter, card_union_of_disjoint hd_5_21, card_union_of_disjoint hd_4_20,
+      card_union_of_disjoint hd_3_12, card_union_of_disjoint hd_12_10,
+      card_union_of_disjoint hd_I01_I02,
       ← hI20_I02, ← hI12_I21, ← hI12_I20, ← hI01_I10, ← hI01_I12, hI01_card]
     ring
-  have hsum := Finset.card_union_add_card_inter P N
+  have hsum := card_union_add_card_inter P N
   rw [← hpart, hPcard, hNcard, hInterCard] at hsum
   change c11 n (2 * n) + 6 * n ^ 2 = 3 * P0.card + 3 * P0.card at hsum
   have halg : n * (7 * n ^ 2 - 1) + 6 * n ^ 2 = n * (n + 1) * (7 * n - 1) := by
