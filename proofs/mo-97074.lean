@@ -1,4 +1,15 @@
 import OMAStatements.S_mo_97074
+open Complex renaming I → 𝒝,ofRealCLM → 𝒥,I_ne_zero → 𝒪,I_mul_I → 𝒵,ofReal_zero → 𝒷,ofReal_one → 𝓅,ofReal_ne_zero → 𝓇,ofReal_mul → 𝓗,real_smul → 𝔀,smul_re → 𝔘,smul_im → 𝔙,re_add_im → 𝔚,re → 𝔛,normSq_nonneg → 𝔜,mul_re → 𝔝,mul_im → 𝔞,ext → 𝔟,add_re → 𝔡,add_im → 𝔢,I_re → 𝔣,I_im → 𝔤
+open Finset renaming sum_congr → 𝒜,univ → 𝒞,mem_powerset → 𝒠,mul_sum → 𝒡,sum_add_distrib → 𝒢,sum_eq_single → 𝒣,sum_eq_zero → 𝒤,sum_sub_distrib → 𝒦,mem_sigma → 𝒧,notMem_erase → 𝒬,sum_mul → 𝒯,singleton_union → 𝒰,insert_erase → 𝒱,sum_comm → 𝒲,mem_singleton → 𝒴,card_singleton → 𝒻,mem_filter → 𝒼,card_eq_zero → 𝒽,sum_neg_distrib → 𝓀,union_sdiff_of_subset → 𝓁,sum_singleton → 𝓃,compl_eq_univ_sdiff → 𝓄,subset_univ → 𝓆,mem_insert → 𝓈,card_empty → 𝓉,sdiff_singleton_eq_erase → 𝓍,disjoint_sdiff → 𝓎,mem_sdiff → 𝓐,mem_erase → 𝓑,eq_of_subset_of_card_le → 𝓒,disjoint_singleton_left → 𝓓,erase_insert → 𝓖,card_erase_add_one → 𝓚,card_erase_of_mem → 𝓛,sum_apply → 𝓠,mem_image → 𝓡,filter_singleton → 𝓢,erase_subset → 𝓦,sum_filter_add_sum_filter_not → 𝓧,card_sdiff_add_card_eq_card → 𝓩,card_univ → 𝓬,orderEmbOfFin_singleton → 𝓭,smul_sum → 𝓮,mem_univ → 𝓯,sum_bij → 𝓱,range_orderEmbOfFin → 𝓲,subset_union_left → 𝓳,mem_of_mem_erase → 𝓴,mem_insert_self → 𝓵,filter_subset → 𝓸,disjoint_left → 𝓹,sup_eq_union → 𝓻,card_ne_zero → 𝓼,card_filter → 𝓾,card_eq_one → 𝓿,sum_subset → 𝔃,sum_sigma' → 𝔄,sum_map → 𝔈,mem_coe → 𝔉,univ_inter → 𝔴,union_subset → 𝔵,union_sdiff_cancel_left → 𝔶,union_comm → 𝔷,sum_union → 𝔸,sum_image → 𝔹,sum_const_zero → 𝔺,sum_const → 𝔾,subset_union_right → 𝔿,subset_sdiff → 𝕀,singleton_subset_iff → 𝕁,sdiff_subset → 𝕂,sdiff_sdiff_self_left → 𝕃,sdiff_empty → 𝕄,powerset_univ → 𝕅,orderEmbOfFin_unique → 𝕆,not_subset → 𝕇,notMem_empty → 𝕈,ne_empty_of_mem → 𝕉,mem_union_right → 𝕊,mem_singleton_self → 𝕌,mem_map → 𝕍,mem_insert_of_mem → 𝕎,mem_Iio → 𝕏,map_orderEmbOfFin_univ → 𝕐,insert_subset → 𝕑,induction_on_min → 𝕒,filter_union → 𝕓,filter_eq_empty_iff → 𝕔,filter_empty → 𝕕,filter_congr → 𝕖,erase_subset_erase → 𝕗,erase_insert_of_ne → 𝕘,erase_eq_empty_iff → 𝕙,eq_univ_of_forall → 𝕚,disjoint_singleton → 𝕛,card_union_of_disjoint → 𝕝,card_pos → 𝕞,card_map → 𝕟,card_le_univ → 𝕠,card_insert_of_notMem → 𝕡,card_image_of_injective → 𝕢,card_filter_add_card_filter_not → 𝕣,card_compl_add_card → 𝕤,card_compl → 𝕥,Iio → 𝕦
+open Fintype renaming linearCombination → 𝒩,linearCombination_apply → 𝒳,linearCombination_apply_single → 𝓂,card_fin → 𝓜
+open Function renaming Injective → 𝒹,update → 𝓣,comp_def → 𝓨
+open Int renaming cast_pow → 𝔒,cast_one → 𝔓,cast_neg → 𝔔
+open Matrix renaming mul_nonsing_inv → 𝒨,det_transpose → 𝒭,nonsing_inv_mul → 𝒸,det_mul → 𝒺,det_nonsing_inv_mul_det → 𝒾,conjTranspose_eq_transpose_of_trivial → 𝒿,transpose_apply → 𝓊,submatrix_apply → 𝓋,det_submatrix_equiv_self → 𝓌,mul_apply → 𝓏,transpose_nonsing_inv → 𝓔,conjTranspose_apply → 𝓙,one_apply_ne → 𝓥,smul_apply → 𝓪,of → 𝓫,det_one → 𝓰,updateRow_self → 𝓶,adjugate_apply → 𝓷,updateRow_ne → 𝓺,det_fin_one → 𝓽,det_apply' → 𝔂,one_apply → 𝔅,inv_def → 𝔇,mulVec → 𝔌,det → 𝔐,transpose_one → 𝔧,toLin_toMatrix → 𝔨,toLin → 𝔩,posDef_iff_dotProduct_mulVec → 𝔪,one_apply_eq → 𝔫,of_apply → 𝔬,nonsing_inv_nonsing_inv → 𝔭,nonneg_iff_posSemidef → 𝔮,mul_one → 𝔯,det_fin_zero → 𝔰,det_eq_zero_of_row_eq_zero → 𝔱,detRowAlternating → 𝔲
+open Nat renaming cast_commute → 𝔋,even_or_odd → 𝔍
+open Real renaming sqrt → 𝒶,sqrt_pos → 𝔎,sqrt_one → 𝔏
+open Ring renaming inverse_eq_inv → 𝔁
+open Set renaming mem_inter_iff → 𝔆,mem_univ → 𝔑,range → 𝔕
+
 
 /-
 Crux: For every n : ℕ, every M : Type u with TopologicalSpace M, T2Space M,
@@ -31,8 +42,8 @@ private theorem pullback_parity {n : ℕ} (G : MetricMatrix n) (a : Coeff n) :
   funext s
   change ∑ t, (minorDet G t s : ℂ) * ((-1) ^ t.card * a t) =
     (-1) ^ s.card * ∑ t, (minorDet G t s : ℂ) * a t
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [𝒡]
+  apply 𝒜 rfl
   intro t _
   by_cases h : s.card = t.card
   · rw [h]
@@ -52,13 +63,13 @@ private theorem parity_exteriorD {n : ℕ} (a : Model n → Coeff n) (x : Model 
     fderiv ℝ (fun y => a y (s.erase j)) x (axisVector j)) =
     -(∑ j ∈ s, wedgeSign {j} (s.erase j) *
       fderiv ℝ (fun y => (-1 : ℂ) ^ (s.erase j).card * a y (s.erase j)) x (axisVector j))
-  rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
-  apply Finset.sum_congr rfl
+  rw [𝒡, ← 𝓀]
+  apply 𝒜 rfl
   intro j hj
   have hd : fderiv ℝ (fun y => (-1 : ℂ) ^ (s.erase j).card * a y (s.erase j)) x =
       (-1 : ℂ) ^ (s.erase j).card • fderiv ℝ (fun y => a y (s.erase j)) x :=
     congrFun (fderiv_const_smul_field (𝕜 := ℝ) (f := fun y => a y (s.erase j)) ((-1 : ℂ) ^ (s.erase j).card)) x
-  rw [hd, ContinuousLinearMap.smul_apply, smul_eq_mul, ← Finset.card_erase_add_one hj, pow_succ]
+  rw [hd, ContinuousLinearMap.smul_apply, smul_eq_mul, ← 𝓚 hj, pow_succ]
   ring
 
 private theorem parity_wedgeKahler {n : ℕ} (G : MetricMatrix n) (a : Coeff n) :
@@ -68,11 +79,11 @@ private theorem parity_wedgeKahler {n : ℕ} (G : MetricMatrix n) (a : Coeff n) 
       kahlerForm G t * a (s \ t)) =
     ∑ t ∈ s.powerset, wedgeSign t (s \ t) * kahlerForm G t *
       ((-1 : ℂ) ^ (s \ t).card * a (s \ t))
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [𝒡]
+  apply 𝒜 rfl
   intro t ht
   by_cases h : t.card = 2
-  · have hc := Finset.card_sdiff_add_card_eq_card (Finset.mem_powerset.mp ht)
+  · have hc := 𝓩 (𝒠.mp ht)
     rw [← hc, h, pow_add]
     norm_num
     ring
@@ -81,20 +92,20 @@ private theorem parity_wedgeKahler {n : ℕ} (G : MetricMatrix n) (a : Coeff n) 
 private theorem parity_hodgeStar {n : ℕ} (G : MetricMatrix n) (a : Coeff n) :
     parity (hodgeStar G a) = hodgeStar G (parity a) := by
   funext s
-  let t := Finset.univ \ s
-  let c : ℂ := wedgeSign t s * (Real.sqrt G.det : ℂ)
+  let t := 𝒞 \ s
+  let c : ℂ := wedgeSign t s * (𝒶 G.det : ℂ)
   change (-1 : ℂ) ^ s.card * (c * ∑ r, (minorDet G⁻¹ t r : ℂ) * a r) =
     c * ∑ r, (minorDet G⁻¹ t r : ℂ) * ((-1 : ℂ) ^ r.card * a r)
   have hcard : t.card + s.card = n + n := by
     dsimp [t]
-    rw [Finset.card_sdiff_add_card_eq_card (Finset.subset_univ s), Finset.card_univ, Fintype.card_fin]
+    rw [𝓩 (𝓆 s), 𝓬, 𝓜]
   have hsign : (-1 : ℂ) ^ t.card = (-1) ^ s.card := by
     apply mul_right_cancel₀ (pow_ne_zero s.card (by norm_num : (-1 : ℂ) ≠ 0))
     rw [← pow_add, hcard, pow_add, ← mul_pow, ← mul_pow]
     norm_num
-  rw [mul_left_comm, Finset.mul_sum]
+  rw [mul_left_comm, 𝒡]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒜 rfl
   intro r _
   by_cases h : r.card = t.card
   · rw [h, hsign]
@@ -133,7 +144,7 @@ private theorem parity_localDolbeault {n : ℕ} (s : ℂ) (a : Model n → Coeff
 private theorem hodgeStar_neg {n : ℕ} (G : MetricMatrix n) (a : Coeff n) :
     hodgeStar G (-a) = -hodgeStar G a := by
   funext s
-  simp [hodgeStar, mul_neg, Finset.sum_neg_distrib]
+  simp [hodgeStar, mul_neg, 𝓀]
 
 private theorem parity_localCodifferential {n : ℕ} (G : Model n → MetricMatrix n)
     (a : Model n → Coeff n) (x : Model n) :
@@ -158,9 +169,8 @@ private theorem transition_mem_targets {e f : Charts n M} {x : Model n}
     (hx : x ∈ (transition e f).source) :
     x ∈ e.val.target ∧ transition e f x ∈ f.val.target := by
   have h := (transition e f).map_source hx
-  simp only [transition, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source,
-    Set.mem_inter_iff] at hx
-  simp only [transition, OpenPartialHomeomorph.trans_target, Set.mem_inter_iff] at h
+  simp only [transition, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source, 𝔆] at hx
+  simp only [transition, OpenPartialHomeomorph.trans_target, 𝔆] at h
   exact ⟨hx.1, h.1⟩
 
 private theorem forms_ext_target {a b : Forms (n := n) M}
@@ -371,7 +381,7 @@ private theorem commutator_of_anticommutator_self (x y : E)
   exact hy
 
 private theorem commutator_neg_smul (x y : E) :
-    commutator x ((-Complex.I) • y) = (-Complex.I) • commutator x y :=
+    commutator x ((-𝒝) • y) = (-𝒝) • commutator x y :=
   commutator_smul x y _
 
 private structure KahlerRelations (L K P Q U V : E) : Prop where
@@ -381,10 +391,10 @@ private structure KahlerRelations (L K P Q U V : E) : Prop where
   lq : commutator L Q = 0
   ku : commutator K U = 0
   kv : commutator K V = 0
-  kp : commutator K P = Complex.I • V
-  kq : commutator K Q = (-Complex.I) • U
-  lu : commutator L U = Complex.I • Q
-  lv : commutator L V = (-Complex.I) • P
+  kp : commutator K P = 𝒝 • V
+  kq : commutator K Q = (-𝒝) • U
+  lu : commutator L U = 𝒝 • Q
+  lv : commutator L V = (-𝒝) • P
   pp : anticommutator P P = 0
   pq : anticommutator P Q = 0
   qq : anticommutator Q Q = 0
@@ -395,7 +405,7 @@ private theorem KahlerRelations.pv {L K P Q U V : E} (h : KahlerRelations L K P 
   rw [h.pp, commutator_zero, h.kp, anticommutator_smul_left, anticommutator_smul,
     anticommutator_swap P V, ← smul_add, ← two_smul ℂ] at he
   exact (smul_eq_zero_iff_right (by norm_num : (2 : ℂ) ≠ 0)).mp
-    ((smul_eq_zero_iff_right Complex.I_ne_zero).mp he.symm)
+    ((smul_eq_zero_iff_right 𝒪).mp he.symm)
 
 private theorem KahlerRelations.qu {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     anticommutator Q U = 0 := by
@@ -403,28 +413,28 @@ private theorem KahlerRelations.qu {L K P Q U V : E} (h : KahlerRelations L K P 
   rw [h.qq, commutator_zero, h.kq, anticommutator_smul_left, anticommutator_smul,
     anticommutator_swap Q U, ← smul_add, ← two_smul ℂ] at he
   exact (smul_eq_zero_iff_right (by norm_num : (2 : ℂ) ≠ 0)).mp
-    ((smul_eq_zero_iff_right (neg_ne_zero.mpr Complex.I_ne_zero)).mp he.symm)
+    ((smul_eq_zero_iff_right (neg_ne_zero.mpr 𝒪)).mp he.symm)
 
 private theorem KahlerRelations.qv {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     anticommutator Q V = anticommutator P U := by
   have he := commutator_anticommutator K P Q
   rw [h.pq, commutator_zero, h.kp, h.kq, anticommutator_smul_left, anticommutator_smul,
     anticommutator_swap Q V, neg_smul, ← sub_eq_add_neg, ← smul_sub] at he
-  exact sub_eq_zero.mp ((smul_eq_zero_iff_right Complex.I_ne_zero).mp he.symm)
+  exact sub_eq_zero.mp ((smul_eq_zero_iff_right 𝒪).mp he.symm)
 
 private theorem KahlerRelations.uu {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     anticommutator U U = 0 := by
   have he := commutator_anticommutator K Q U
   rw [h.qu, commutator_zero, h.kq, h.ku, anticommutator_zero, add_zero,
     anticommutator_smul_left] at he
-  exact (smul_eq_zero_iff_right (neg_ne_zero.mpr Complex.I_ne_zero)).mp he.symm
+  exact (smul_eq_zero_iff_right (neg_ne_zero.mpr 𝒪)).mp he.symm
 
 private theorem KahlerRelations.vv {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     anticommutator V V = 0 := by
   have he := commutator_anticommutator K P V
   rw [h.pv, commutator_zero, h.kp, h.kv, anticommutator_zero, add_zero,
     anticommutator_smul_left] at he
-  exact (smul_eq_zero_iff_right Complex.I_ne_zero).mp he.symm
+  exact (smul_eq_zero_iff_right 𝒪).mp he.symm
 
 private theorem KahlerRelations.uv {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     anticommutator U V = 0 := by
@@ -435,27 +445,27 @@ private theorem KahlerRelations.uv {L K P Q U V : E} (h : KahlerRelations L K P 
   rw [h.qv, h.kq, h.kv, anticommutator_zero, add_zero, anticommutator_smul_left,
     neg_smul, he₁, eq_neg_iff_add_eq_zero, ← smul_add, ← two_smul ℂ] at he₂
   exact (smul_eq_zero_iff_right (by norm_num : (2 : ℂ) ≠ 0)).mp
-    ((smul_eq_zero_iff_right Complex.I_ne_zero).mp he₂)
+    ((smul_eq_zero_iff_right 𝒪).mp he₂)
 
 private theorem KahlerRelations.hp {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     commutator (commutator L K) P = P := by
   rw [commutator_commutator, h.kp, h.lp, commutator_zero, sub_zero, commutator_smul, h.lv,
-    smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul]
+    smul_smul, mul_neg, 𝒵, neg_neg, one_smul]
 
 private theorem KahlerRelations.hq {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     commutator (commutator L K) Q = Q := by
   rw [commutator_commutator, h.kq, h.lq, commutator_zero, sub_zero, commutator_smul, h.lu,
-    smul_smul, neg_mul, Complex.I_mul_I, neg_neg, one_smul]
+    smul_smul, neg_mul, 𝒵, neg_neg, one_smul]
 
 private theorem KahlerRelations.hu {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     commutator (commutator L K) U = -U := by
   rw [commutator_commutator, h.ku, h.lu, commutator_zero, zero_sub, commutator_smul, h.kq,
-    smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul]
+    smul_smul, mul_neg, 𝒵, neg_neg, one_smul]
 
 private theorem KahlerRelations.hv {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     commutator (commutator L K) V = -V := by
   rw [commutator_commutator, h.kv, h.lv, commutator_zero, zero_sub, commutator_smul, h.kp,
-    smul_smul, neg_mul, Complex.I_mul_I, neg_neg, one_smul]
+    smul_smul, neg_mul, 𝒵, neg_neg, one_smul]
 
 private theorem KahlerRelations.ld {L K P Q U V : E} (h : KahlerRelations L K P Q U V) :
     commutator L (anticommutator P U) = 0 := by
@@ -534,34 +544,29 @@ private noncomputable def oddTable (i : Fin 8) : Coordinates :=
   if 4 ≤ i.val then Pi.single i 1 else 0
 
 private noncomputable def bracketTable : Fin 8 → Fin 8 → Coordinates :=
-  ![![0, Pi.single 2 1, Pi.single 0 (-2), 0, 0, 0, Pi.single 5 Complex.I,
-        Pi.single 4 (-Complex.I)],
-    ![Pi.single 2 (-1), 0, Pi.single 1 2, 0, Pi.single 7 Complex.I,
-        Pi.single 6 (-Complex.I), 0, 0],
+  ![![0, Pi.single 2 1, Pi.single 0 (-2), 0, 0, 0, Pi.single 5 𝒝,
+        Pi.single 4 (-𝒝)],
+    ![Pi.single 2 (-1), 0, Pi.single 1 2, 0, Pi.single 7 𝒝,
+        Pi.single 6 (-𝒝), 0, 0],
     ![Pi.single 0 2, Pi.single 1 (-2), 0, 0, Pi.single 4 1, Pi.single 5 1,
         Pi.single 6 (-1), Pi.single 7 (-1)],
     ![0, 0, 0, 0, 0, 0, 0, 0],
-    ![0, Pi.single 7 (-Complex.I), Pi.single 4 (-1), 0, 0, 0, Pi.single 3 1, 0],
-    ![0, Pi.single 6 Complex.I, Pi.single 5 (-1), 0, 0, 0, 0, Pi.single 3 1],
-    ![Pi.single 5 (-Complex.I), 0, Pi.single 6 1, 0, Pi.single 3 1, 0, 0, 0],
-    ![Pi.single 4 Complex.I, 0, Pi.single 7 1, 0, 0, Pi.single 3 1, 0, 0]]
+    ![0, Pi.single 7 (-𝒝), Pi.single 4 (-1), 0, 0, 0, Pi.single 3 1, 0],
+    ![0, Pi.single 6 𝒝, Pi.single 5 (-1), 0, 0, 0, 0, Pi.single 3 1],
+    ![Pi.single 5 (-𝒝), 0, Pi.single 6 1, 0, Pi.single 3 1, 0, 0, 0],
+    ![Pi.single 4 𝒝, 0, Pi.single 7 1, 0, 0, Pi.single 3 1, 0, 0]]
 
-private noncomputable def modelOdd : Coordinates →ₗ[ℂ] Coordinates :=
-  Fintype.linearCombination ℂ oddTable
+private noncomputable def modelOdd : Coordinates →ₗ[ℂ] Coordinates := 𝒩 ℂ oddTable
 
-private noncomputable def modelBracket : Coordinates →ₗ[ℂ] Coordinates →ₗ[ℂ] Coordinates :=
-  Fintype.linearCombination ℂ (fun i => Fintype.linearCombination ℂ (bracketTable i))
+private noncomputable def modelBracket : Coordinates →ₗ[ℂ] Coordinates →ₗ[ℂ] Coordinates := 𝒩 ℂ (fun i => 𝒩 ℂ (bracketTable i))
 
-private noncomputable def realize (A : Operators g) : Coordinates →ₗ[ℂ] FormEnd (n := n) M :=
-  Fintype.linearCombination ℂ (generators A)
+private noncomputable def realize (A : Operators g) : Coordinates →ₗ[ℂ] FormEnd (n := n) M := 𝒩 ℂ (generators A)
 
 private theorem realize_apply (A : Operators g) (x : Coordinates) :
-    realize A x = ∑ i, x i • generators A i :=
-  Fintype.linearCombination_apply _ _ _
+    realize A x = ∑ i, x i • generators A i := 𝒳 _ _ _
 
 private theorem realize_single (A : Operators g) (i : Fin 8) (c : ℂ) :
-    realize A (Pi.single i c) = c • generators A i :=
-  Fintype.linearCombination_apply_single _ _ _ _
+    realize A (Pi.single i c) = c • generators A i := 𝓂 _ _ _ _
 
 private structure HasTable (A : Operators g) : Prop where
   odd : ∀ i, oddPart A (generators A i) = realize A (oddTable i)
@@ -570,20 +575,19 @@ private structure HasTable (A : Operators g) : Prop where
 
 private theorem realize_odd (A : Operators g) (h : HasTable A) (x : Coordinates) :
     realize A (modelOdd x) = oddPart A (realize A x) := by
-  simp only [modelOdd, Fintype.linearCombination_apply, map_sum, map_smul,
+  simp only [modelOdd, 𝒳, map_sum, map_smul,
     ← oddLinear_apply, realize_apply A x]
   simp only [oddLinear_apply, h.odd]
 
 private theorem realize_bracket (A : Operators g) (h : HasTable A) (x y : Coordinates) :
     realize A (modelBracket x y) = superBracket A (realize A x) (realize A y) := by
-  simp only [modelBracket, Fintype.linearCombination_apply, LinearMap.sum_apply,
+  simp only [modelBracket, 𝒳, LinearMap.sum_apply,
     LinearMap.smul_apply, ← bracketLinear_apply, realize_apply A x, realize_apply A y,
     map_sum, map_smul, LinearMap.map_sum₂, LinearMap.map_smul₂]
   simp only [bracketLinear_apply, h.bracket]
-  simp_rw [Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl (fun j _ =>
-    Finset.sum_congr rfl (fun i _ => by rw [mul_comm]))
+  simp_rw [𝓮, smul_smul]
+  rw [𝒲]
+  exact 𝒜 rfl (fun j _ => 𝒜 rfl (fun i _ => by rw [mul_comm]))
 
 private theorem generators_mem (A : Operators g) (h : HasTable A)
     (S : Submodule ℂ (FormEnd (n := n) M))
@@ -622,30 +626,30 @@ private theorem range_realize (A : Operators g) (h : HasTable A) :
       exact ⟨modelBracket x y, realize_bracket A h x y⟩
 
 private noncomputable def toSUSY (A : Operators g) (h : HasTable A)
-    (inj : Function.Injective (realize A)) : Coordinates ≃ₗ[ℂ] SUSY A :=
+    (inj : 𝒹 (realize A)) : Coordinates ≃ₗ[ℂ] SUSY A :=
   (LinearEquiv.ofInjective (realize A) inj).trans
     (LinearEquiv.ofEq _ _ (range_realize A h))
 
 private theorem toSUSY_apply (A : Operators g) (h : HasTable A)
-    (inj : Function.Injective (realize A)) (x : Coordinates) :
+    (inj : 𝒹 (realize A)) (x : Coordinates) :
     (toSUSY A h inj x).val = realize A x := rfl
 
 private theorem toSUSY_bracket (A : Operators g) (h : HasTable A)
-    (inj : Function.Injective (realize A)) (x y : Coordinates) :
+    (inj : 𝒹 (realize A)) (x y : Coordinates) :
     toSUSY A h inj (modelBracket x y) =
       susyBracket A (toSUSY A h inj x) (toSUSY A h inj y) :=
   Subtype.ext (realize_bracket A h x y)
 
 private theorem toSUSY_odd (A : Operators g) (h : HasTable A)
-    (inj : Function.Injective (realize A)) (x : Coordinates) :
+    (inj : 𝒹 (realize A)) (x : Coordinates) :
     toSUSY A h inj (modelOdd x) = susyOddPart A (toSUSY A h inj x) :=
   Subtype.ext (realize_odd A h x)
 
 private theorem modelOdd_apply (x : Coordinates) (i : Fin 8) :
     modelOdd x i = if 4 ≤ i.val then x i else 0 := by
   classical
-  change (Fintype.linearCombination ℂ oddTable x) i = _
-  rw [Fintype.linearCombination_apply, Finset.sum_apply, Finset.sum_eq_single i]
+  change (𝒩 ℂ oddTable x) i = _
+  rw [𝒳, 𝓠, 𝒣 i]
   · simp [oddTable]
     split <;> simp [*]
   · intro j _ hj
@@ -654,14 +658,14 @@ private theorem modelOdd_apply (x : Coordinates) (i : Fin 8) :
 
 private theorem modelBracket_basis (i j : Fin 8) (a b : ℂ) :
     modelBracket (Pi.single i a) (Pi.single j b) = a • b • bracketTable i j := by
-  simp only [modelBracket, Fintype.linearCombination_apply_single, LinearMap.smul_apply]
+  simp only [modelBracket, 𝓂, LinearMap.smul_apply]
 
 private theorem modelBracket_single_right (x : Coordinates) (j : Fin 8) :
     modelBracket x (Pi.single j 1) = ∑ i, x i • bracketTable i j := by
-  change Fintype.linearCombination ℂ (fun i => Fintype.linearCombination ℂ (bracketTable i))
+  change 𝒩 ℂ (fun i => 𝒩 ℂ (bracketTable i))
     x (Pi.single j 1) = _
-  rw [Fintype.linearCombination_apply]
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, Fintype.linearCombination_apply_single,
+  rw [𝒳]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, 𝓂,
     one_smul]
 
 private theorem sum_fin8 {E : Type*} [AddCommMonoid E] (f : Fin 8 → E) :
@@ -671,7 +675,7 @@ private theorem sum_fin8 {E : Type*} [AddCommMonoid E] (f : Fin 8 → E) :
 
 -- The odd generators pair to Δ. Bracketing twice pairs each of L, Λ, H to Δ.
 private theorem realize_injective (A : Operators g) (h : HasTable A)
-    (hD : generators A 3 ≠ 0) : Function.Injective (realize A) := by
+    (hD : generators A 3 ≠ 0) : 𝒹 (realize A) := by
   intro a b hab
   apply sub_eq_zero.mp
   have hx : realize A (a - b) = 0 := by rw [map_sub, hab, sub_self]
@@ -694,19 +698,19 @@ private theorem realize_injective (A : Operators g) (h : HasTable A)
   have evenTest (i j : Fin 8) := killRight _ (killRight x hx i) j
   simp only [modelBracket_single_right x, LinearMap.map_sum₂, LinearMap.map_smul₂,
     map_sum, map_smul, sum_fin8] at evenTest
-  have h0' : (x 0 * -Complex.I) • generators A 3 = 0 := by
+  have h0' : (x 0 * -𝒝) • generators A 3 = 0 := by
     simpa [bracketTable, modelBracket_basis, realize_single, smul_smul, h4, h5, h6, h7]
       using evenTest 7 6
-  have h1' : (x 1 * Complex.I) • generators A 3 = 0 := by
+  have h1' : (x 1 * 𝒝) • generators A 3 = 0 := by
     simpa [bracketTable, modelBracket_basis, realize_single, smul_smul, h4, h5, h6, h7]
       using evenTest 4 5
   have h2 : x 2 = 0 := (smul_eq_zero_iff_left hD).mp (by
     simpa [bracketTable, modelBracket_basis, realize_single, h4, h5, h6, h7]
       using evenTest 4 6)
   have h0 : x 0 = 0 := (mul_eq_zero.mp ((smul_eq_zero_iff_left hD).mp h0')).resolve_right
-    (neg_ne_zero.mpr Complex.I_ne_zero)
+    (neg_ne_zero.mpr 𝒪)
   have h1 : x 1 = 0 := (mul_eq_zero.mp ((smul_eq_zero_iff_left hD).mp h1')).resolve_right
-    Complex.I_ne_zero
+    𝒪
   have h3 : x 3 = 0 := (smul_eq_zero_iff_left hD).mp (by
     simpa [realize_apply, sum_fin8, h0, h1, h2, h4, h5, h6, h7] using hx)
   funext i
@@ -839,13 +843,13 @@ private theorem hasTable_of_relations (A : Operators g)
     · change superBracket A L Q = realize A 0
       rw [bracket_even_left A L Q oL, map_zero]
       exact h.lq
-    · change superBracket A L U = realize A (Pi.single 5 Complex.I)
+    · change superBracket A L U = realize A (Pi.single 5 𝒝)
       rw [bracket_even_left A L U oL, realize_single]
-      change commutator L U = (Complex.I : ℂ) • Q
+      change commutator L U = (𝒝 : ℂ) • Q
       simpa only [one_smul, minus_one_scalar] using h.lu
-    · change superBracket A L V = realize A (Pi.single 4 (-Complex.I))
+    · change superBracket A L V = realize A (Pi.single 4 (-𝒝))
       rw [bracket_even_left A L V oL, realize_single]
-      change commutator L V = (-Complex.I : ℂ) • P
+      change commutator L V = (-𝒝 : ℂ) • P
       simpa only [one_smul, minus_one_scalar] using h.lv
     · change superBracket A K L = realize A (Pi.single 2 (-1))
       rw [bracket_even_left A K L oK, realize_single]
@@ -862,13 +866,13 @@ private theorem hasTable_of_relations (A : Operators g)
     · change superBracket A K D = realize A 0
       rw [bracket_even_left A K D oK, map_zero]
       exact h.kd
-    · change superBracket A K P = realize A (Pi.single 7 Complex.I)
+    · change superBracket A K P = realize A (Pi.single 7 𝒝)
       rw [bracket_even_left A K P oK, realize_single]
-      change commutator K P = (Complex.I : ℂ) • V
+      change commutator K P = (𝒝 : ℂ) • V
       simpa only [one_smul, minus_one_scalar] using h.kp
-    · change superBracket A K Q = realize A (Pi.single 6 (-Complex.I))
+    · change superBracket A K Q = realize A (Pi.single 6 (-𝒝))
       rw [bracket_even_left A K Q oK, realize_single]
-      change commutator K Q = (-Complex.I : ℂ) • U
+      change commutator K Q = (-𝒝 : ℂ) • U
       simpa only [one_smul, minus_one_scalar] using h.kq
     · change superBracket A K U = realize A 0
       rw [bracket_even_left A K U oK, map_zero]
@@ -933,11 +937,11 @@ private theorem hasTable_of_relations (A : Operators g)
     · change superBracket A P L = realize A 0
       rw [bracket_even_right A P L oL, map_zero]
       exact commutator_zero_swap h.lp
-    · change superBracket A P K = realize A (Pi.single 7 (-Complex.I))
+    · change superBracket A P K = realize A (Pi.single 7 (-𝒝))
       rw [bracket_even_right A P K oK, realize_single]
-      change commutator P K = (-Complex.I : ℂ) • V
+      change commutator P K = (-𝒝 : ℂ) • V
       rw [commutator_neg_swap h.kp]
-      exact neg_scalar Complex.I V
+      exact neg_scalar 𝒝 V
     · change superBracket A P H = realize A (Pi.single 4 (-1))
       rw [bracket_even_right A P H oH, realize_single]
       change commutator P H = (-1 : ℂ) • P
@@ -961,11 +965,11 @@ private theorem hasTable_of_relations (A : Operators g)
     · change superBracket A Q L = realize A 0
       rw [bracket_even_right A Q L oL, map_zero]
       exact commutator_zero_swap h.lq
-    · change superBracket A Q K = realize A (Pi.single 6 Complex.I)
+    · change superBracket A Q K = realize A (Pi.single 6 𝒝)
       rw [bracket_even_right A Q K oK, realize_single]
-      change commutator Q K = (Complex.I : ℂ) • U
+      change commutator Q K = (𝒝 : ℂ) • U
       rw [commutator_neg_swap h.kq]
-      exact (neg_scalar (-Complex.I) U).trans (congrArg (fun c : ℂ => c • U) (neg_neg _))
+      exact (neg_scalar (-𝒝) U).trans (congrArg (fun c : ℂ => c • U) (neg_neg _))
     · change superBracket A Q H = realize A (Pi.single 5 (-1))
       rw [bracket_even_right A Q H oH, realize_single]
       change commutator Q H = (-1 : ℂ) • Q
@@ -987,11 +991,11 @@ private theorem hasTable_of_relations (A : Operators g)
       rw [bracket_odd_odd A Q V oQ oV, realize_single]
       change anticommutator Q V = (1 : ℂ) • D
       simpa only [one_smul, minus_one_scalar] using h.qv
-    · change superBracket A U L = realize A (Pi.single 5 (-Complex.I))
+    · change superBracket A U L = realize A (Pi.single 5 (-𝒝))
       rw [bracket_even_right A U L oL, realize_single]
-      change commutator U L = (-Complex.I : ℂ) • Q
+      change commutator U L = (-𝒝 : ℂ) • Q
       rw [commutator_neg_swap h.lu]
-      exact neg_scalar Complex.I Q
+      exact neg_scalar 𝒝 Q
     · change superBracket A U K = realize A 0
       rw [bracket_even_right A U K oK, map_zero]
       exact commutator_zero_swap h.ku
@@ -1017,11 +1021,11 @@ private theorem hasTable_of_relations (A : Operators g)
     · change superBracket A U V = realize A 0
       rw [bracket_odd_odd A U V oU oV, map_zero]
       exact h.uv
-    · change superBracket A V L = realize A (Pi.single 4 Complex.I)
+    · change superBracket A V L = realize A (Pi.single 4 𝒝)
       rw [bracket_even_right A V L oL, realize_single]
-      change commutator V L = (Complex.I : ℂ) • P
+      change commutator V L = (𝒝 : ℂ) • P
       rw [commutator_neg_swap h.lv]
-      exact (neg_scalar (-Complex.I) P).trans (congrArg (fun c : ℂ => c • P) (neg_neg _))
+      exact (neg_scalar (-𝒝) P).trans (congrArg (fun c : ℂ => c • P) (neg_neg _))
     · change superBracket A V K = realize A 0
       rw [bracket_even_right A V K oK, map_zero]
       exact commutator_zero_swap h.kv
@@ -1056,16 +1060,16 @@ private def coordinateEquiv (n : ℕ) : Model n ≃ₗ[ℝ] (Axis n → ℝ) whe
   invFun c j := ⟨c (Fin.castAdd n j), c (Fin.natAdd n j)⟩
   left_inv z := by
     funext j
-    apply Complex.ext <;> simp only [coordinate, Fin.addCases_left, Fin.addCases_right]
+    apply 𝔟 <;> simp only [coordinate, Fin.addCases_left, Fin.addCases_right]
   right_inv c := by
     funext i
     induction i using Fin.addCases <;> simp only [coordinate, Fin.addCases_left, Fin.addCases_right]
   map_add' z w := by
     funext i
-    induction i using Fin.addCases <;> simp only [coordinate, Fin.addCases_left, Fin.addCases_right, Pi.add_apply, Complex.add_re, Complex.add_im]
+    induction i using Fin.addCases <;> simp only [coordinate, Fin.addCases_left, Fin.addCases_right, Pi.add_apply, 𝔡, 𝔢]
   map_smul' c z := by
     funext i
-    induction i using Fin.addCases <;> simp only [coordinate, Fin.addCases_left, Fin.addCases_right, Pi.smul_apply, Complex.smul_re, Complex.smul_im, RingHom.id_apply]
+    induction i using Fin.addCases <;> simp only [coordinate, Fin.addCases_left, Fin.addCases_right, Pi.smul_apply, 𝔘, 𝔙, RingHom.id_apply]
 
 private theorem coordinateEquiv_apply {n : ℕ} (z : Model n) (i : Axis n) :
     coordinateEquiv n z i = coordinate i z := rfl
@@ -1080,11 +1084,11 @@ private theorem coordinateEquiv_axis {n : ℕ} (i : Axis n) :
 private theorem metric_posDef {n : ℕ} {M : Type u} [TopologicalSpace M]
     [ChartedSpace (Model n) M] (g : KahlerMetric (n := n) M) (e : Charts n M)
     (x : Model n) (hx : x ∈ e.val.target) : (g.matrix e x).PosDef := by
-  apply Matrix.posDef_iff_dotProduct_mulVec.mpr
+  apply 𝔪.mpr
   constructor
   · apply Matrix.IsHermitian.ext
     intro i j
-    simpa [Matrix.conjTranspose_apply] using g.symmetric e x hx j i
+    simpa [𝓙] using g.symmetric e x hx j i
   · intro v hv
     let z := (coordinateEquiv n).symm v
     have hz : z ≠ 0 := by
@@ -1093,7 +1097,7 @@ private theorem metric_posDef {n : ℕ} {M : Type u} [TopologicalSpace M]
       simpa [z] using congrArg (coordinateEquiv n) h
     have hcoords (i : Axis n) : coordinate i z = v i := by
       exact congrFun ((coordinateEquiv n).apply_symm_apply v) i
-    simpa [metricEval, hcoords, Matrix.mulVec, dotProduct, Finset.mul_sum, mul_assoc]
+    simpa [metricEval, hcoords, 𝔌, dotProduct, 𝒡, mul_assoc]
       using g.positive e x hx z hz
 
 private theorem metric_det_pos {n : ℕ} {M : Type u} [TopologicalSpace M]
@@ -1103,7 +1107,7 @@ private theorem metric_det_pos {n : ℕ} {M : Type u} [TopologicalSpace M]
 
 private theorem complexStructure_comm {n : ℕ} (L : Model n →L[ℂ] Model n) (z : Model n) :
     complexStructure (L z) = L (complexStructure z) := by
-  change Complex.I • (L z) = L (Complex.I • z)
+  change 𝒝 • (L z) = L (𝒝 • z)
   rw [map_smul]
 
 section Regularity
@@ -1115,7 +1119,7 @@ private theorem smooth_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hG : ∀ i j, ContDiffOn ℝ ∞ (fun x => G x i j) S) :
     ContDiffOn ℝ ∞ (fun x => (G x).det) S := by
   classical
-  simp only [Matrix.det_apply']
+  simp only [𝔂]
   exact ContDiffOn.sum fun σ _ =>
     contDiffOn_const.mul (contDiffOn_prod fun i _ => hG (σ i) i)
 
@@ -1134,15 +1138,14 @@ private theorem smooth_metric_inv (G : Model n → MetricMatrix n)
     (hdet : ∀ x ∈ S, (G x).det ≠ 0) (i j : Axis n) :
     ContDiffOn ℝ ∞ (fun x => (G x)⁻¹ i j) S := by
   classical
-  simp only [Matrix.inv_def, Ring.inverse_eq_inv, Matrix.smul_apply, smul_eq_mul,
-    Matrix.adjugate_apply]
+  simp only [𝔇, 𝔁, 𝓪, smul_eq_mul, 𝓷]
   refine ((smooth_det G hG).inv hdet).mul (smooth_det _ fun k l => ?_)
   by_cases hk : k = j
   · subst k
-    simpa only [Matrix.updateRow_self] using
+    simpa only [𝓶] using
       (contDiffOn_const (c := (Pi.single i (1 : ℝ) : Axis n → ℝ) l) :
         ContDiffOn ℝ ∞ _ S)
-  · simpa only [Matrix.updateRow_ne hk] using hG k l
+  · simpa only [𝓺 hk] using hG k l
 
 private theorem smooth_hodgeStar (G : Model n → MetricMatrix n)
     (hG : ∀ i j, ContDiffOn ℝ ∞ (fun x => G x i j) S)
@@ -1153,10 +1156,10 @@ private theorem smooth_hodgeStar (G : Model n → MetricMatrix n)
   classical
   unfold hodgeStar
   dsimp only
-  refine (contDiffOn_const.mul (Complex.ofRealCLM.contDiff.comp_contDiffOn
+  refine (contDiffOn_const.mul (𝒥.contDiff.comp_contDiffOn
     ((smooth_det G hG).sqrt hdet))).mul ?_
   refine ContDiffOn.sum fun r _ => ?_
-  exact (Complex.ofRealCLM.contDiff.comp_contDiffOn
+  exact (𝒥.contDiff.comp_contDiffOn
     (smooth_minor (fun x => (G x)⁻¹) (smooth_metric_inv G hG hdet) _ r)).mul (ha r)
 
 private theorem smooth_pullback (A : MetricMatrix n) (a : Model n → Coeff n)
@@ -1212,7 +1215,7 @@ private theorem smooth_kahlerForm (G : Model n → MetricMatrix n)
       unfold metricEval
       exact ContDiffOn.sum fun i _ => ContDiffOn.sum fun j _ =>
         (contDiffOn_const.mul (hG i j)).mul contDiffOn_const
-    exact Complex.ofRealCLM.contDiff.comp_contDiffOn (he _ _)
+    exact 𝒥.contDiff.comp_contDiffOn (he _ _)
   · simp only [kahlerForm, dif_neg hs]
     exact contDiffOn_const
 
@@ -1235,13 +1238,13 @@ private theorem pullback_scalar (A : MetricMatrix n) (c : ℂ) :
   classical
   funext s
   change (∑ t, (minorDet A t s : ℂ) * Pi.single (M := fun _ : Finset (Axis n) => ℂ) ∅ c t) = _
-  rw [Finset.sum_eq_single ∅]
+  rw [𝒣 ∅]
   · by_cases hs : s = ∅
     · subst s
-      simp [minorDet, Matrix.det_fin_zero]
+      simp [minorDet, 𝔰]
     · have hcard : s.card ≠ (∅ : Finset (Axis n)).card := by
-        simp [Finset.card_ne_zero, hs]
-      rw [Pi.single_eq_of_ne hs, minorDet, dif_neg hcard, Complex.ofReal_zero, zero_mul]
+        simp [𝓼, hs]
+      rw [Pi.single_eq_of_ne hs, minorDet, dif_neg hcard, 𝒷, zero_mul]
   · intro t _ ht
     simp [Pi.single_eq_of_ne ht]
   · simp
@@ -1321,7 +1324,7 @@ private theorem exists_scalar_germ (e : Charts n M) (x : Model n)
         filter_upwards [(transition f e).open_source.mem_nhds htrans] with z hz
         have hz' : f.val.symm z ∈ e.val.source :=
           (show z ∈ f.val.target ∩ f.val.symm ⁻¹' e.val.source from hz).2
-        simp [φ, hz', transition, Function.comp_def]
+        simp [φ, hz', transition, 𝓨]
       exact ((hQ.contDiffAt.comp y (hc.restrict_scalars ℝ)).congr_of_eventuallyEq
         hEq).contDiffWithinAt
     · have hp : f.val.symm y ∉ K := by
@@ -1351,7 +1354,7 @@ private theorem exteriorD_congr {a b : Model n → Coeff n} {x : Model n}
     (h : a =ᶠ[𝓝 x] b) : exteriorD a x = exteriorD b x := by
   funext s
   unfold exteriorD
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine 𝒜 rfl fun j _ => ?_
   have hh : (fun y => a y (s.erase j)) =ᶠ[𝓝 x] (fun y => b y (s.erase j)) :=
     h.mono fun y hy => congrFun hy (s.erase j)
   rw [hh.fderiv_eq (𝕜 := ℝ)]
@@ -1376,21 +1379,21 @@ private theorem localDolbeaultAdjoint_congr {a b : Model n → Coeff n} {x : Mod
 private noncomputable def scalarCoeff (n : ℕ) (c : ℂ) : Coeff n := Pi.single ∅ c
 
 private theorem hodgeStar_scalar_support (G : MetricMatrix n) (c : ℂ)
-    (s : Finset (Axis n)) (hs : s ≠ Finset.univ) : hodgeStar G (scalarCoeff n c) s = 0 := by
+    (s : Finset (Axis n)) (hs : s ≠ 𝒞) : hodgeStar G (scalarCoeff n c) s = 0 := by
   classical
   unfold hodgeStar
   dsimp only
-  rw [Finset.sum_eq_single ∅]
-  · have ht : (∅ : Finset (Axis n)).card ≠ (Finset.univ \ s).card := by
-      simp only [Finset.card_empty, ne_comm, Finset.card_ne_zero]
+  rw [𝒣 ∅]
+  · have ht : (∅ : Finset (Axis n)).card ≠ (𝒞 \ s).card := by
+      simp only [𝓉, ne_comm, 𝓼]
       intro ht
       apply hs
-      exact Finset.eq_univ_of_forall fun j => by
+      exact 𝕚 fun j => by
         by_contra hj
-        have hm : j ∈ Finset.univ \ s := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hj⟩
-        rw [Finset.card_eq_zero.mp ht.symm] at hm
-        exact Finset.notMem_empty _ hm
-    rw [minorDet, dif_neg ht, Complex.ofReal_zero, zero_mul, mul_zero]
+        have hm : j ∈ 𝒞 \ s := 𝓐.mpr ⟨𝓯 _, hj⟩
+        rw [𝒽.mp ht.symm] at hm
+        exact 𝕈 _ hm
+    rw [minorDet, dif_neg ht, 𝒷, zero_mul, mul_zero]
   · intro r _ hr
     simp [scalarCoeff, Pi.single_eq_of_ne hr]
   · simp
@@ -1400,11 +1403,11 @@ private theorem localCodifferential_scalar (G : Model n → MetricMatrix n) (q :
   have hD : exteriorD (fun y => hodgeStar (G y) (scalarCoeff n (q y))) x = 0 := by
     funext s
     unfold exteriorD
-    apply Finset.sum_eq_zero
+    apply 𝒤
     intro j hj
-    have hs : s.erase j ≠ Finset.univ := by
+    have hs : s.erase j ≠ 𝒞 := by
       intro hh
-      exact (Finset.notMem_erase j s) (hh ▸ Finset.mem_univ j)
+      exact (𝒬 j s) (hh ▸ 𝓯 j)
     simp [hodgeStar_scalar_support, hs]
   rw [localCodifferential, hD]
   funext s
@@ -1507,7 +1510,7 @@ section PrincipalSymbol
 variable {n : ℕ}
 
 private noncomputable def axisCLM (j : Axis n) : Model n →L[ℝ] ℂ :=
-  Complex.ofRealCLM.comp
+  𝒥.comp
     ((LinearMap.proj j).comp (coordinateEquiv n).toLinearMap).toContinuousLinearMap
 
 private theorem axisCLM_axis (j k : Axis n) :
@@ -1526,7 +1529,7 @@ private theorem exteriorD_quadratic (j : Axis n) (x y : Model n) :
   classical
   let F : Model n → ℂ := fun z => axisCLM j (z - x)
   have hF : HasFDerivAt F (axisCLM j) y := by
-    simpa only [F, Function.comp_def, ContinuousLinearMap.comp_id, id_eq] using
+    simpa only [F, 𝓨, ContinuousLinearMap.comp_id, id_eq] using
       (axisCLM j).hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x)
   have hsq (k : Axis n) :
       fderiv ℝ (fun z => F z ^ 2) y (axisVector k) =
@@ -1543,10 +1546,10 @@ private theorem exteriorD_quadratic (j : Axis n) (x y : Model n) :
     simpa [exteriorD, scalarCoeff, wedgeSign] using hsq j
   · rw [Pi.single_eq_of_ne hs]
     unfold exteriorD
-    refine Finset.sum_eq_zero fun k hk => ?_
+    refine 𝒤 fun k hk => ?_
     by_cases h : s.erase k = ∅
-    · have hs' : s = {k} := ((Finset.erase_eq_empty_iff _ _).mp h).resolve_left
-        (Finset.ne_empty_of_mem hk)
+    · have hs' : s = {k} := ((𝕙 _ _).mp h).resolve_left
+        (𝕉 hk)
       have hkj : k ≠ j := fun hh => hs (hs'.trans (congrArg (fun l : Axis n => ({l} : Finset (Axis n))) hh))
       simp [scalarCoeff, h, hsq k, hkj]
     · simp [scalarCoeff, Pi.single_eq_of_ne h]
@@ -1554,32 +1557,30 @@ private theorem exteriorD_quadratic (j : Axis n) (x y : Model n) :
 private theorem minorDet_singletons (G : MetricMatrix n) (i j : Axis n) :
     minorDet G {i} {j} = G i j := by
   rw [minorDet, dif_pos (by simp : ({j} : Finset (Axis n)).card = ({i} : Finset (Axis n)).card)]
-  change (G.submatrix (({i} : Finset (Axis n)).orderEmbOfFin (Finset.card_singleton i))
-    (({j} : Finset (Axis n)).orderEmbOfFin (Finset.card_singleton j))).det = G i j
-  rw [Matrix.det_fin_one, Matrix.submatrix_apply, Finset.orderEmbOfFin_singleton,
-    Finset.orderEmbOfFin_singleton]
+  change (G.submatrix (({i} : Finset (Axis n)).orderEmbOfFin (𝒻 i))
+    (({j} : Finset (Axis n)).orderEmbOfFin (𝒻 j))).det = G i j
+  rw [𝓽, 𝓋, 𝓭, 𝓭]
 
 private theorem minorDet_univ_univ (G : MetricMatrix n) :
-    minorDet G Finset.univ Finset.univ = G.det := by
+    minorDet G 𝒞 𝒞 = G.det := by
   classical
   rw [minorDet, dif_pos rfl]
-  let E := Fintype.orderIsoFinOfCardEq (Axis n) (Finset.card_univ.symm :
-    Fintype.card (Axis n) = (Finset.univ : Finset (Axis n)).card)
-  exact Matrix.det_submatrix_equiv_self E.toEquiv G
+  let E := Fintype.orderIsoFinOfCardEq (Axis n) (𝓬.symm :
+    Fintype.card (Axis n) = (𝒞 : Finset (Axis n)).card)
+  exact 𝓌 E.toEquiv G
 
 private theorem hodgeStar_empty (G : MetricMatrix n) (a : Coeff n) :
-    hodgeStar G a ∅ = (Real.sqrt G.det : ℂ) * ((G⁻¹).det : ℂ) * a Finset.univ := by
+    hodgeStar G a ∅ = (𝒶 G.det : ℂ) * ((G⁻¹).det : ℂ) * a 𝒞 := by
   classical
   unfold hodgeStar
-  simp only [Finset.sdiff_empty, wedgeSign, Finset.filter_empty, Finset.card_empty,
-    Finset.sum_const_zero, pow_zero, one_mul]
-  rw [Finset.sum_eq_single Finset.univ]
+  simp only [𝕄, wedgeSign, 𝕕, 𝓉, 𝔺, pow_zero, one_mul]
+  rw [𝒣 𝒞]
   · rw [minorDet_univ_univ, mul_assoc]
   · intro r _ hr
-    have hh : r.card ≠ (Finset.univ : Finset (Axis n)).card := by
+    have hh : r.card ≠ (𝒞 : Finset (Axis n)).card := by
       intro hc
-      exact hr (Finset.eq_of_subset_of_card_le (Finset.subset_univ r) hc.ge)
-    rw [minorDet, dif_neg hh, Complex.ofReal_zero, zero_mul]
+      exact hr (𝓒 (𝓆 r) hc.ge)
+    rw [minorDet, dif_neg hh, 𝒷, zero_mul]
   · simp
 
 private theorem hodgeStar_single (G : MetricMatrix n) (j : Axis n) (s : Finset (Axis n))
@@ -1588,11 +1589,11 @@ private theorem hodgeStar_single (G : MetricMatrix n) (j : Axis n) (s : Finset (
   classical
   have hf (a : ℂ) :
       hodgeStar G (Pi.single {j} a) s =
-        wedgeSign (Finset.univ \ s) s * (Real.sqrt G.det : ℂ) *
-          (minorDet G⁻¹ (Finset.univ \ s) {j} : ℂ) * a := by
+        wedgeSign (𝒞 \ s) s * (𝒶 G.det : ℂ) *
+          (minorDet G⁻¹ (𝒞 \ s) {j} : ℂ) * a := by
     unfold hodgeStar
     dsimp only
-    rw [Finset.sum_eq_single {j}]
+    rw [𝒣 {j}]
     · rw [Pi.single_eq_same]; ring
     · intro r _ hr
       rw [Pi.single_eq_of_ne hr, mul_zero]
@@ -1623,7 +1624,7 @@ private theorem quadratic_codifferential_nonzero {M : Type u} [TopologicalSpace 
   have hF (k : Axis n) :
       fderiv ℝ F x (axisVector k) = 2 * (if k = j then 1 else 0) := by
     have h0 : HasFDerivAt (fun z => axisCLM j (z - x)) (axisCLM j) x := by
-      simpa only [Function.comp_def, ContinuousLinearMap.comp_id, id_eq] using
+      simpa only [𝓨, ContinuousLinearMap.comp_id, id_eq] using
         (axisCLM j).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x)
     rw [show F = fun z => 2 * axisCLM j (z - x) from rfl, fderiv_const_mul h0.differentiableAt (2 : ℂ),
       h0.fderiv, ContinuousLinearMap.smul_apply, smul_eq_mul, axisCLM_axis]
@@ -1631,41 +1632,40 @@ private theorem quadratic_codifferential_nonzero {M : Type u} [TopologicalSpace 
     unfold F
     fun_prop
   have hext : exteriorD (fun y => hodgeStar (G y)
-        (exteriorD (fun z => scalarCoeff n (axisCLM j (z - x) ^ 2)) y)) x Finset.univ =
-      wedgeSign {j} (Finset.univ.erase j) * (w (Finset.univ.erase j) x * 2) := by
-    change (∑ k : Axis n, wedgeSign {k} (Finset.univ.erase k) *
+        (exteriorD (fun z => scalarCoeff n (axisCLM j (z - x) ^ 2)) y)) x 𝒞 =
+      wedgeSign {j} (𝒞.erase j) * (w (𝒞.erase j) x * 2) := by
+    change (∑ k : Axis n, wedgeSign {k} (𝒞.erase k) *
       fderiv ℝ (fun y => hodgeStar (G y)
         (exteriorD (fun z => scalarCoeff n (axisCLM j (z - x) ^ 2)) y)
-        (Finset.univ.erase k)) x (axisVector k)) = _
+        (𝒞.erase k)) x (axisVector k)) = _
     have hstar (y : Model n) (s : Finset (Axis n)) :
         hodgeStar (G y) (exteriorD (fun z => scalarCoeff n (axisCLM j (z - x) ^ 2)) y) s =
           w s y * F y := by
       rw [exteriorD_quadratic]
       exact hodgeStar_single _ _ _ _
     simp only [hstar]
-    change (∑ k : Axis n, wedgeSign {k} (Finset.univ.erase k) *
-      fderiv ℝ (fun y => w (Finset.univ.erase k) y * F y) x (axisVector k)) = _
+    change (∑ k : Axis n, wedgeSign {k} (𝒞.erase k) *
+      fderiv ℝ (fun y => w (𝒞.erase k) y * F y) x (axisVector k)) = _
     simp only [fderiv_fun_mul (hw _ ) hFF, ContinuousLinearMap.add_apply,
       ContinuousLinearMap.smul_apply, smul_eq_mul, hFx, zero_mul, add_zero, hF]
-    rw [Finset.sum_eq_single j]
+    rw [𝒣 j]
     · simp
     · intro k _ hk
       simp [hk]
     · simp
   have hpositive := metric_posDef g e x hx
-  have hw' : w (Finset.univ.erase j) x ≠ 0 := by
-    have hcomp : (Finset.univ : Finset (Axis n)) \ Finset.univ.erase j = {j} := by
-      rw [← Finset.sdiff_singleton_eq_erase, Finset.sdiff_sdiff_self_left,
-        Finset.univ_inter]
+  have hw' : w (𝒞.erase j) x ≠ 0 := by
+    have hcomp : (𝒞 : Finset (Axis n)) \ 𝒞.erase j = {j} := by
+      rw [← 𝓍, 𝕃, 𝔴]
     have hd : 0 < (G x)⁻¹ j j := by
       have he := (hpositive.inv.submatrix (e := fun _ : Fin 1 => j)
         (fun a b _ => Subsingleton.elim a b)).det_pos
-      simpa only [Matrix.det_fin_one, Matrix.submatrix_apply] using he
+      simpa only [𝓽, 𝓋] using he
     dsimp only [w, hodgeStar]
-    rw [hcomp, Finset.sum_eq_single {j}]
+    rw [hcomp, 𝒣 {j}]
     · rw [minorDet_singletons, Pi.single_eq_same, mul_one]
       exact mul_ne_zero (mul_ne_zero (wedgeSign_ne_zero _ _)
-        (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.2 hpositive.det_pos).ne')) (Complex.ofReal_ne_zero.mpr hd.ne')
+        (𝓇.mpr (𝔎.2 hpositive.det_pos).ne')) (𝓇.mpr hd.ne')
     · intro r _ hr
       simp [Pi.single_eq_of_ne hr]
     · simp
@@ -1674,8 +1674,8 @@ private theorem quadratic_codifferential_nonzero {M : Type u} [TopologicalSpace 
         (exteriorD (fun z => scalarCoeff n (axisCLM j (z - x) ^ 2)) y)) x) ∅ = 0 at hf
   rw [hodgeStar_empty, hext] at hf
   exact (neg_ne_zero.mpr (mul_ne_zero
-    (mul_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.2 hpositive.det_pos).ne')
-      (Complex.ofReal_ne_zero.mpr hpositive.inv.det_pos.ne'))
+    (mul_ne_zero (𝓇.mpr (𝔎.2 hpositive.det_pos).ne')
+      (𝓇.mpr hpositive.inv.det_pos.ne'))
     (mul_ne_zero (wedgeSign_ne_zero _ _) (mul_ne_zero hw' (by norm_num))))) hf
 
 end PrincipalSymbol
@@ -1704,24 +1704,23 @@ private noncomputable def coordinateRows {k : ℕ} (e : Fin k → Axis n) :
 
 private noncomputable def realAltMinor {k : ℕ} (e : Fin k → Axis n) :
     ContinuousAlternatingMap ℝ (Model n) ℝ (Fin k) where
-  toAlternatingMap := Matrix.detRowAlternating.compLinearMap (coordinateRows e).toLinearMap
+  toAlternatingMap := 𝔲.compLinearMap (coordinateRows e).toLinearMap
   cont := by
-    change Continuous (fun v : Fin k → Model n =>
-      Matrix.det (Matrix.of (fun i j => coordinateRows e (v i) j)))
+    change Continuous (fun v : Fin k → Model n => 𝔐 (𝓫 (fun i j => coordinateRows e (v i) j)))
     apply Continuous.matrix_det
     exact continuous_pi fun i =>
       continuous_pi fun j => (coordinateCLM (e j)).continuous.comp (continuous_apply i)
 
 private noncomputable def altMinor {k : ℕ} (e : Fin k → Axis n) :
     ContinuousAlternatingMap ℝ (Model n) ℂ (Fin k) :=
-  Complex.ofRealCLM.compContinuousAlternatingMap (realAltMinor e)
+  𝒥.compContinuousAlternatingMap (realAltMinor e)
 
 private theorem altMinor_apply {k : ℕ} (e : Fin k → Axis n) (v : Fin k → Model n) :
-    altMinor e v = ((Matrix.of (fun i j => coordinate i (v j)) : Matrix (Axis n) (Fin k) ℝ)
+    altMinor e v = ((𝓫 (fun i j => coordinate i (v j)) : Matrix (Axis n) (Fin k) ℝ)
       |>.submatrix e id |>.det : ℝ) := by
-  change ((Matrix.det (Matrix.of (fun i j => coordinateRows e (v i) j)) : ℝ) : ℂ) = _
+  change ((𝔐 (𝓫 (fun i j => coordinateRows e (v i) j)) : ℝ) : ℂ) = _
   congr 1
-  rw [← Matrix.det_transpose]
+  rw [← 𝒭]
   rfl
 
 private noncomputable def asAlt (k : ℕ) (a : Coeff n) :
@@ -1731,30 +1730,30 @@ private noncomputable def asAlt (k : ℕ) (a : Coeff n) :
 private theorem asAlt_axis {k : ℕ} (a : Coeff n) (s : Finset (Axis n)) (hs : s.card = k) :
     asAlt k a (fun i => axisVector (s.orderEmbOfFin hs i)) = a s := by
   classical
-  rw [asAlt, ContinuousAlternatingMap.sum_apply, Finset.sum_eq_single s]
+  rw [asAlt, ContinuousAlternatingMap.sum_apply, 𝒣 s]
   · rw [dif_pos hs, ContinuousAlternatingMap.smul_apply, altMinor_apply]
-    have he : ((Matrix.of (fun i j => coordinate i (axisVector (s.orderEmbOfFin hs j))) :
+    have he : ((𝓫 (fun i j => coordinate i (axisVector (s.orderEmbOfFin hs j))) :
         Matrix (Axis n) (Fin k) ℝ).submatrix (s.orderEmbOfFin hs) id) = 1 := by
       ext i j
-      simp only [Matrix.submatrix_apply, Matrix.of_apply, id_eq, ← coordinateEquiv_apply,
-        coordinateEquiv_axis, Pi.single_apply, Matrix.one_apply]
+      simp only [𝓋, 𝔬, id_eq, ← coordinateEquiv_apply,
+        coordinateEquiv_axis, Pi.single_apply, 𝔅]
       exact if_congr (s.orderEmbOfFin hs).injective.eq_iff rfl rfl
     simp [he]
   · intro t ht hts
     split
     next hh =>
       rw [ContinuousAlternatingMap.smul_apply, altMinor_apply]
-      have hsub : ¬ t ⊆ s := fun ht => hts (Finset.eq_of_subset_of_card_le ht (by omega))
-      obtain ⟨j, hj, hjs⟩ := Finset.not_subset.mp hsub
-      obtain ⟨i, hi⟩ : j ∈ Set.range (t.orderEmbOfFin hh) := by
-        simpa only [Finset.range_orderEmbOfFin, Finset.mem_coe] using hj
-      have he : ((Matrix.of (fun i j => coordinate i (axisVector (s.orderEmbOfFin hs j))) :
+      have hsub : ¬ t ⊆ s := fun ht => hts (𝓒 ht (by omega))
+      obtain ⟨j, hj, hjs⟩ := 𝕇.mp hsub
+      obtain ⟨i, hi⟩ : j ∈ 𝔕 (t.orderEmbOfFin hh) := by
+        simpa only [𝓲, 𝔉] using hj
+      have he : ((𝓫 (fun i j => coordinate i (axisVector (s.orderEmbOfFin hs j))) :
           Matrix (Axis n) (Fin k) ℝ).submatrix (t.orderEmbOfFin hh) id).det = 0 := by
-        apply Matrix.det_eq_zero_of_row_eq_zero i
+        apply 𝔱 i
         intro b
         have hne : j ≠ s.orderEmbOfFin hs b :=
           fun h => hjs (h.symm ▸ s.orderEmbOfFin_mem hs b)
-        simp [Matrix.submatrix_apply, ← coordinateEquiv_apply, coordinateEquiv_axis,
+        simp [𝓋, ← coordinateEquiv_apply, coordinateEquiv_axis,
           Pi.single_apply, hi, hne]
       simp [he]
     next => rfl
@@ -1768,12 +1767,12 @@ private theorem alt_ext_axis {k : ℕ} {a b : ContinuousAlternatingMap ℝ (Mode
   apply ContinuousAlternatingMap.toAlternatingMap_injective
   apply (axisBasis n).ext_alternating
   intro v hv
-  let s := Finset.univ.image v
-  have hs : s.card = k := by simp [s, Finset.card_image_of_injective _ hv]
-  let f : Fin k ≃ s := Equiv.ofBijective (fun i => ⟨v i, Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩⟩)
+  let s := 𝒞.image v
+  have hs : s.card = k := by simp [s, 𝕢 _ hv]
+  let f : Fin k ≃ s := Equiv.ofBijective (fun i => ⟨v i, 𝓡.mpr ⟨i, 𝓯 _, rfl⟩⟩)
     ⟨fun i j hij => hv (congrArg Subtype.val hij), by
       rintro ⟨j, hj⟩
-      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hj
+      obtain ⟨i, _, rfl⟩ := 𝓡.mp hj
       exact ⟨i, rfl⟩⟩
   let p : Equiv.Perm (Fin k) := f.trans (s.orderIsoOfFin hs).symm.toEquiv
   have hv' (i : Fin k) : s.orderEmbOfFin hs (p i) = v i := by
@@ -1800,7 +1799,7 @@ private theorem asAlt_comp {k : ℕ} (D : Model n →L[ℝ] Model n) (a : Coeff 
   rw [asAlt_axis, ContinuousAlternatingMap.compContinuousLinearMap_apply, asAlt,
     ContinuousAlternatingMap.sum_apply]
   change (∑ t, (minorDet (matrixOfMap D) t s : ℂ) * a t) = _
-  apply Finset.sum_congr rfl
+  apply 𝒜 rfl
   intro t _
   by_cases ht : t.card = k
   · have h : s.card = t.card := hs.trans ht.symm
@@ -1809,7 +1808,7 @@ private theorem asAlt_comp {k : ℕ} (D : Model n →L[ℝ] Model n) (a : Coeff 
     rw [mul_comm (a t)]
     congr 2
     let e : Fin k ≃ Fin t.card := finCongr ht.symm
-    rw [← Matrix.det_submatrix_equiv_self e]
+    rw [← 𝓌 e]
     congr 1
 
   · have h : ¬ s.card = t.card := fun h => ht (h.symm.trans hs)
@@ -1830,10 +1829,10 @@ private theorem orderEmb_erase {ι : Type*} [LinearOrder ι]
       (fun j => s.orderEmbOfFin hs (i.succAbove j)) =
         (s.erase (s.orderEmbOfFin hs i)).orderEmbOfFin he := by
   classical
-  refine ⟨by rw [Finset.card_erase_of_mem (s.orderEmbOfFin_mem hs i), hs]; simp, ?_⟩
-  apply Finset.orderEmbOfFin_unique
+  refine ⟨by rw [𝓛 (s.orderEmbOfFin_mem hs i), hs]; simp, ?_⟩
+  apply 𝕆
   · intro j
-    exact Finset.mem_erase.mpr ⟨fun h =>
+    exact 𝓑.mpr ⟨fun h =>
       Fin.succAbove_ne i j ((s.orderEmbOfFin hs).injective h), s.orderEmbOfFin_mem hs _⟩
   · exact (s.orderEmbOfFin hs).strictMono.comp (Fin.strictMono_succAbove i)
 
@@ -1842,19 +1841,19 @@ private theorem wedgeSign_orderEmb_single {ι : Type*} [LinearOrder ι]
     ((s.erase (s.orderEmbOfFin hs i)).filter (· < s.orderEmbOfFin hs i)).card = i.val := by
   classical
   let f := (s.orderEmbOfFin hs).toEmbedding
-  have he : (s.erase (f i)).filter (· < f i) = (Finset.Iio i).map f := by
+  have he : (s.erase (f i)).filter (· < f i) = (𝕦 i).map f := by
     ext z
-    simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_map, Finset.mem_Iio]
+    simp only [𝒼, 𝓑, 𝕍, 𝕏]
     constructor
     · rintro ⟨⟨_, hz⟩, hzlt⟩
-      obtain ⟨j, rfl⟩ : z ∈ Set.range (s.orderEmbOfFin hs) := by
-        simpa only [Finset.range_orderEmbOfFin, Finset.mem_coe] using hz
+      obtain ⟨j, rfl⟩ : z ∈ 𝔕 (s.orderEmbOfFin hs) := by
+        simpa only [𝓲, 𝔉] using hz
       exact ⟨j, (s.orderEmbOfFin hs).lt_iff_lt.mp hzlt, rfl⟩
     · rintro ⟨j, hj, rfl⟩
       have hlt : f j < f i := (s.orderEmbOfFin hs).strictMono hj
       exact ⟨⟨hlt.ne, s.orderEmbOfFin_mem hs _⟩, hlt⟩
   change ((s.erase (f i)).filter (· < f i)).card = i.val
-  rw [he, Finset.card_map, Fin.card_Iio]
+  rw [he, 𝕟, Fin.card_Iio]
 
 private theorem exteriorD_asAlt {k : ℕ} {a : Model n → Coeff n}
     {x : Model n} (ha : DifferentiableAt ℝ (fun y => asAlt k (a y)) x)
@@ -1863,15 +1862,15 @@ private theorem exteriorD_asAlt {k : ℕ} {a : Model n → Coeff n}
       (fun i => axisVector (s.orderEmbOfFin hs i)) := by
   have hsum (F : Axis n → ℂ) : (∑ j ∈ s, F j) = ∑ i, F (s.orderEmbOfFin hs i) := by
     calc
-      (∑ j ∈ s, F j) = ∑ j ∈ Finset.univ.map (s.orderEmbOfFin hs).toEmbedding, F j := by simp
-      _ = _ := Finset.sum_map _ _ _
+      (∑ j ∈ s, F j) = ∑ j ∈ 𝒞.map (s.orderEmbOfFin hs).toEmbedding, F j := by simp
+      _ = _ := 𝔈 _ _ _
   rw [extDeriv_apply ha, exteriorD, hsum]
-  apply Finset.sum_congr rfl
+  apply 𝒜 rfl
   intro i _
   have hε : wedgeSign {s.orderEmbOfFin hs i} (s.erase (s.orderEmbOfFin hs i)) =
       (-1 : ℂ) ^ i.val := by
     unfold wedgeSign
-    rw [Finset.sum_singleton, wedgeSign_orderEmb_single]
+    rw [𝓃, wedgeSign_orderEmb_single]
   obtain ⟨he, hh⟩ := orderEmb_erase s hs i
   have hfun : (fun y => asAlt k (a y) (i.removeNth (fun j =>
         axisVector (s.orderEmbOfFin hs j)))) =
@@ -1883,8 +1882,7 @@ private theorem exteriorD_asAlt {k : ℕ} {a : Model n → Coeff n}
       exact congrArg axisVector (congrFun hh j)
     rw [hvec, asAlt_axis]
   rw [hfun]
-  simp only [RelEmbedding.coe_toEmbedding, hε, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
-    Int.cast_one]
+  simp only [RelEmbedding.coe_toEmbedding, hε, zsmul_eq_mul, 𝔒, 𝔔, 𝔓]
 
 
 
@@ -1911,11 +1909,11 @@ private theorem pullback_empty (A : MetricMatrix n) (a : Coeff n) :
     pullback A a ∅ = a ∅ := by
   classical
   change (∑ t, (minorDet A t ∅ : ℂ) * a t) = _
-  rw [Finset.sum_eq_single ∅]
+  rw [𝒣 ∅]
   · simp [minorDet]
   · intro t _ ht
     have he : ¬ (∅ : Finset (Axis n)).card = t.card := by
-      simpa [eq_comm, Finset.card_eq_zero] using ht
+      simpa [eq_comm, 𝒽] using ht
     change ¬ 0 = t.card at he
     simp [minorDet, he]
   · simp
@@ -1930,7 +1928,7 @@ private theorem exteriorD_natural {a b : Model n → Coeff n} {φ : Model n → 
   funext s
   cases hs : s.card with
   | zero =>
-    rw [Finset.card_eq_zero.mp hs, pullback_empty]
+    rw [𝒽.mp hs, pullback_empty]
     simp [exteriorD]
   | succ k =>
     have hb' : ContDiffAt ℝ ∞ (fun y => asAlt k (b y)) (φ x) :=
@@ -1952,15 +1950,15 @@ private theorem exteriorD_sq {a : Model n → Coeff n} {x : Model n}
   funext s
   match hs : s.card with
   | 0 =>
-    rw [Finset.card_eq_zero.mp hs]
+    rw [𝒽.mp hs]
     simp [exteriorD]
   | 1 =>
     change (∑ j ∈ s, wedgeSign {j} (s.erase j) *
       fderiv ℝ (fun y => exteriorD a y (s.erase j)) x (axisVector j)) = 0
-    apply Finset.sum_eq_zero
+    apply 𝒤
     intro j hj
     have he : s.erase j = ∅ :=
-      Finset.card_eq_zero.mp (by rw [Finset.card_erase_of_mem hj, hs])
+      𝒽.mp (by rw [𝓛 hj, hs])
     rw [he]
     simp [exteriorD]
   | k + 2 =>
@@ -2001,7 +1999,7 @@ private theorem matrixOfMap_eq (D : Model n →L[ℝ] Model n) :
   simp [matrixOfMap, LinearMap.toMatrix_apply, axisBasis_repr, axisBasis_apply]
 
 private noncomputable def mapOfMatrix (A : MetricMatrix n) : Model n →L[ℝ] Model n :=
-  (Matrix.toLin (axisBasis n) (axisBasis n) A).toContinuousLinearMap
+  (𝔩 (axisBasis n) (axisBasis n) A).toContinuousLinearMap
 
 private theorem matrixOfMap_mapOfMatrix (A : MetricMatrix n) :
     matrixOfMap (mapOfMatrix A) = A := by
@@ -2010,7 +2008,7 @@ private theorem matrixOfMap_mapOfMatrix (A : MetricMatrix n) :
 
 private theorem mapOfMatrix_matrixOfMap (D : Model n →L[ℝ] Model n) :
     mapOfMatrix (matrixOfMap D) = D := by
-  rw [matrixOfMap_eq, mapOfMatrix, Matrix.toLin_toMatrix]
+  rw [matrixOfMap_eq, mapOfMatrix, 𝔨]
   rfl
 
 private theorem matrixOfMap_comp (D E : Model n →L[ℝ] Model n) :
@@ -2027,7 +2025,7 @@ private theorem matrixOfMap_complex_det_nonneg (D : Model n →L[ℂ] Model n) :
   rw [matrixOfMap_det]
   change 0 ≤ LinearMap.det (D.toLinearMap.restrictScalars ℝ)
   rw [LinearMap.det_restrictScalars, Algebra.norm_complex_eq]
-  exact Complex.normSq_nonneg _
+  exact 𝔜 _
 
 private theorem pullback_mul (A B : MetricMatrix n) (a : Coeff n) :
     pullback (A * B) a = pullback B (pullback A a) := by
@@ -2051,7 +2049,7 @@ private theorem pullback_one (a : Coeff n) : pullback (1 : MetricMatrix n) a = a
   exact asAlt_axis _ _ rfl
 
 private noncomputable def complexAxisMap (n : ℕ) (c : ℝ) : Model n →L[ℝ] Model n :=
-  c • (Complex.I • ContinuousLinearMap.id ℂ (Model n)).restrictScalars ℝ
+  c • (𝒝 • ContinuousLinearMap.id ℂ (Model n)).restrictScalars ℝ
 
 private theorem complexAxisMap_apply (c : ℝ) (z : Model n) :
     complexAxisMap n c z = c • complexStructure z := rfl
@@ -2073,7 +2071,7 @@ private theorem pullComplexStructure_commute (D : Model n →L[ℂ] Model n) (c 
   ext1 z
   change D (complexAxisMap n c z) = complexAxisMap n c (D z)
   rw [complexAxisMap_apply, complexAxisMap_apply]
-  change D ((c : ℂ) • (Complex.I • z)) = (c : ℂ) • (Complex.I • D z)
+  change D ((c : ℂ) • (𝒝 • z)) = (c : ℂ) • (𝒝 • D z)
   simp only [map_smul]
 
 end PullbackCoordinates
@@ -2087,19 +2085,19 @@ private noncomputable def wedgeLeft (a : Coeff n) : Coeff n →ₗ[ℂ] Coeff n 
   toFun b := wedge a b
   map_add' b c := by
     funext s
-    simp [wedge, mul_add, Finset.sum_add_distrib]
+    simp [wedge, mul_add, 𝒢]
   map_smul' c b := by
     funext s
-    simp [wedge, Finset.mul_sum, mul_assoc, mul_left_comm]
+    simp [wedge, 𝒡, mul_assoc, mul_left_comm]
 
 private noncomputable def wedgeRight (b : Coeff n) : Coeff n →ₗ[ℂ] Coeff n where
   toFun a := wedge a b
   map_add' a c := by
     funext s
-    simp [wedge, mul_add, add_mul, Finset.sum_add_distrib]
+    simp [wedge, mul_add, add_mul, 𝒢]
   map_smul' c a := by
     funext s
-    simp [wedge, Finset.mul_sum, mul_assoc, mul_left_comm]
+    simp [wedge, 𝒡, mul_assoc, mul_left_comm]
 
 private theorem wedge_basis (t : Finset (Axis n)) (c : ℂ) (a : Coeff n) (s : Finset (Axis n)) :
     wedge (Pi.single t c) a s =
@@ -2107,15 +2105,15 @@ private theorem wedge_basis (t : Finset (Axis n)) (c : ℂ) (a : Coeff n) (s : F
   classical
   unfold wedge
   by_cases h : t ⊆ s
-  · rw [if_pos h, Finset.sum_eq_single t]
+  · rw [if_pos h, 𝒣 t]
     · rw [Pi.single_eq_same]
     · intro b _ hb
       rw [Pi.single_eq_of_ne hb, mul_zero, zero_mul]
-    · exact fun ht => (ht (Finset.mem_powerset.mpr h)).elim
+    · exact fun ht => (ht (𝒠.mpr h)).elim
   · rw [if_neg h]
-    apply Finset.sum_eq_zero
+    apply 𝒤
     intro b hb
-    have hn : b ≠ t := fun he => h (he ▸ Finset.mem_powerset.mp hb)
+    have hn : b ≠ t := fun he => h (he ▸ 𝒠.mp hb)
     rw [Pi.single_eq_of_ne hn, mul_zero, zero_mul]
 
 private theorem wedge_of_degree_one (c a : Coeff n)
@@ -2124,30 +2122,30 @@ private theorem wedge_of_degree_one (c a : Coeff n)
   classical
   have hsub : s.image (fun j => ({j} : Finset (Axis n))) ⊆ s.powerset := by
     intro t ht
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp ht
-    exact Finset.mem_powerset.mpr (Finset.singleton_subset_iff.mpr hj)
+    obtain ⟨j, hj, rfl⟩ := 𝓡.mp ht
+    exact 𝒠.mpr (𝕁.mpr hj)
   have hzero : ∀ t ∈ s.powerset, t ∉ s.image (fun j => ({j} : Finset (Axis n))) →
       wedgeSign t (s \ t) * c t * a (s \ t) = 0 := by
     intro t ht hnt
     suffices t.card ≠ 1 by rw [hc t this, mul_zero, zero_mul]
     intro he
-    obtain ⟨j, rfl⟩ := Finset.card_eq_one.mp he
-    exact hnt (Finset.mem_image.mpr ⟨j, Finset.mem_powerset.mp ht (Finset.mem_singleton_self j), rfl⟩)
+    obtain ⟨j, rfl⟩ := 𝓿.mp he
+    exact hnt (𝓡.mpr ⟨j, 𝒠.mp ht (𝕌 j), rfl⟩)
   unfold wedge
-  rw [← Finset.sum_subset hsub hzero, Finset.sum_image]
-  · simp only [Finset.sdiff_singleton_eq_erase]
+  rw [← 𝔃 hsub hzero, 𝔹]
+  · simp only [𝓍]
   · intro i _ j _ h
     simpa using h
 
 private noncomputable def oneCovector (c : Coeff n) : Model n →L[ℝ] ℂ :=
-  ∑ i : Axis n, c {i} • Complex.ofRealCLM.comp (coordinateCLM i)
+  ∑ i : Axis n, c {i} • 𝒥.comp (coordinateCLM i)
 
 private theorem oneCovector_axis (c : Coeff n) (j : Axis n) :
     oneCovector c (axisVector j) = c {j} := by
   classical
   simp only [oneCovector, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply,
     ContinuousLinearMap.comp_apply, coordinateCLM_apply, ← coordinateEquiv_apply, coordinateEquiv_axis]
-  rw [Finset.sum_eq_single j]
+  rw [𝒣 j]
   · simp
   · intro b _ hb
     simp [Pi.single_eq_of_ne hb]
@@ -2157,13 +2155,13 @@ private theorem exteriorD_scalarCLM_support (q : Model n →L[ℝ] ℂ) (x : Mod
     (t : Finset (Axis n)) (ht : t.card ≠ 1) :
     exteriorD (fun y => scalarCoeff n (q y)) x t = 0 := by
   unfold exteriorD
-  apply Finset.sum_eq_zero
+  apply 𝒤
   intro j hj
   have he : t.erase j ≠ ∅ := by
     intro he
-    have hh := Finset.card_erase_of_mem hj
-    rw [he, Finset.card_empty] at hh
-    exact ht (by have := Finset.card_pos.mpr ⟨j, hj⟩; omega)
+    have hh := 𝓛 hj
+    rw [he, 𝓉] at hh
+    exact ht (by have := 𝕞.mpr ⟨j, hj⟩; omega)
   simp [scalarCoeff, Pi.single_eq_of_ne he]
 
 private theorem exteriorD_scalarCLM_single (q : Model n →L[ℝ] ℂ) (x : Model n) (j : Axis n) :
@@ -2174,7 +2172,7 @@ private theorem exteriorD_smul_const (q : Model n →L[ℝ] ℂ) (a : Coeff n) (
     exteriorD (fun y => q y • a) x = wedge (exteriorD (fun y => scalarCoeff n (q y)) x) a := by
   funext s
   rw [wedge_of_degree_one _ _ (exteriorD_scalarCLM_support q x), exteriorD]
-  apply Finset.sum_congr rfl
+  apply 𝒜 rfl
   intro j _
   rw [exteriorD_scalarCLM_single]
   change wedgeSign {j} (s.erase j) *
@@ -2187,7 +2185,7 @@ private theorem exteriorD_scalarCLM_oneCovector (c : Coeff n) (hc : ∀ t, t.car
     (x : Model n) : exteriorD (fun y => scalarCoeff n (oneCovector c y)) x = c := by
   funext t
   by_cases ht : t.card = 1
-  · obtain ⟨j, rfl⟩ := Finset.card_eq_one.mp ht
+  · obtain ⟨j, rfl⟩ := 𝓿.mp ht
     rw [exteriorD_scalarCLM_single, oneCovector_axis]
   · rw [exteriorD_scalarCLM_support _ _ _ ht, hc t ht]
 
@@ -2207,14 +2205,14 @@ private theorem wedge_degree_one_pullback (A : MetricMatrix n) (c a : Coeff n)
       ContDiff ℝ ∞ (fun y => scalarCoeff n (p y) s) := by
     by_cases hs : s = ∅ <;> simp [scalarCoeff, hs, p.contDiff, contDiff_const]
   have he : exteriorD (fun y => scalarCoeff n (p y)) 0 = pullback A c := by
-    rw [exteriorD_natural isOpen_univ (Set.mem_univ (D 0)) (fun s => (hq s).contDiffOn)
+    rw [exteriorD_natural isOpen_univ (𝔑 (D 0)) (fun s => (hq s).contDiffOn)
         (fun s => (hp s).contDiffAt) (.of_forall fun y => ?_) D.contDiff.contDiffAt,
       hm, exteriorD_scalarCLM_oneCovector _ hc]
     change scalarCoeff n (p y) = pullback (derivativeMatrix D y) (scalarCoeff n (q (D y)))
     rw [hm, scalarCoeff, scalarCoeff, pullback_scalar]
     rfl
   rw [← he, ← exteriorD_smul_const]
-  rw [exteriorD_natural (a := fun y => p y • pullback A a) (b := fun y => q y • a) isOpen_univ (Set.mem_univ (D 0))
+  rw [exteriorD_natural (a := fun y => p y • pullback A a) (b := fun y => q y • a) isOpen_univ (𝔑 (D 0))
       (fun s => (q.contDiff.mul (contDiff_const (c := a s))).contDiffOn)
       (fun s => (p.contDiff.mul (contDiff_const (c := (pullback A a) s))).contDiffAt)
       (.of_forall fun y => ?_) D.contDiff.contDiffAt,
@@ -2227,14 +2225,13 @@ private theorem wedge_degree_one_pullback (A : MetricMatrix n) (c a : Coeff n)
 private theorem wedgeSign_union_left (p q r : Finset (Axis n)) (h : Disjoint p q) :
     wedgeSign (p ∪ q) r = wedgeSign p r * wedgeSign q r := by
   unfold wedgeSign
-  rw [Finset.sum_union h, pow_add]
+  rw [𝔸 h, pow_add]
 
 private theorem wedgeSign_union_right (p q r : Finset (Axis n)) (h : Disjoint q r) :
     wedgeSign p (q ∪ r) = wedgeSign p q * wedgeSign p r := by
   unfold wedgeSign
-  simp_rw [Finset.filter_union,
-    Finset.card_union_of_disjoint (h.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _))]
-  rw [Finset.sum_add_distrib, pow_add]
+  simp_rw [𝕓, 𝕝 (h.mono (𝓸 _ _) (𝓸 _ _))]
+  rw [𝒢, pow_add]
 
 private theorem wedge_basis_basis (p q : Finset (Axis n)) (u v : ℂ) :
     wedge (Pi.single p u) (Pi.single q v) =
@@ -2245,19 +2242,19 @@ private theorem wedge_basis_basis (p q : Finset (Axis n)) (u v : ℂ) :
   by_cases hps : p ⊆ s
   · rw [if_pos hps]
     by_cases he : s \ p = q
-    · have hd : Disjoint p q := he ▸ Finset.disjoint_sdiff
-      have hu : p ∪ q = s := by rw [← he, Finset.union_sdiff_of_subset hps]
+    · have hd : Disjoint p q := he ▸ 𝓎
+      have hu : p ∪ q = s := by rw [← he, 𝓁 hps]
       rw [if_pos hd, hu, Pi.single_eq_same, he, Pi.single_eq_same]
     · rw [Pi.single_eq_of_ne he, mul_zero]
       split
       next hd =>
-        have hs : s ≠ p ∪ q := fun h => he (by rw [h, Finset.union_sdiff_cancel_left hd])
+        have hs : s ≠ p ∪ q := fun h => he (by rw [h, 𝔶 hd])
         rw [Pi.single_eq_of_ne hs]
       next => rfl
   · rw [if_neg hps]
     split
     next =>
-      have hs : s ≠ p ∪ q := fun h => hps (h ▸ Finset.subset_union_left)
+      have hs : s ≠ p ∪ q := fun h => hps (h ▸ 𝓳)
       rw [Pi.single_eq_of_ne hs]
     next => rfl
 
@@ -2270,11 +2267,11 @@ private theorem wedge_assoc_basis (p q : Finset (Axis n)) (u v : ℂ) (a : Coeff
   have hsub : (p ⊆ s ∧ q ⊆ s \ p) ↔ Disjoint p q ∧ p ∪ q ⊆ s := by
     constructor
     · rintro ⟨hp, hq⟩
-      exact ⟨Finset.disjoint_sdiff.mono_right hq, Finset.union_subset hp
-        (hq.trans Finset.sdiff_subset)⟩
+      exact ⟨𝓎.mono_right hq, 𝔵 hp
+        (hq.trans 𝕂)⟩
     · rintro ⟨hd, hs⟩
-      exact ⟨Finset.subset_union_left.trans hs, Finset.subset_sdiff.mpr
-        ⟨Finset.subset_union_right.trans hs, hd.symm⟩⟩
+      exact ⟨𝓳.trans hs, 𝕀.mpr
+        ⟨𝔿.trans hs, hd.symm⟩⟩
   by_cases hd : Disjoint p q
   · rw [if_pos hd, wedge_basis]
     by_cases hs : p ∪ q ⊆ s
@@ -2282,15 +2279,15 @@ private theorem wedge_assoc_basis (p q : Finset (Axis n)) (u v : ℂ) (a : Coeff
       rw [if_pos hs, if_pos hp, if_pos hq, wedgeSign_union_left _ _ _ hd]
       have he : s \ p = q ∪ (s \ (p ∪ q)) := by
         calc
-          s \ p = q ∪ ((s \ p) \ q) := (Finset.union_sdiff_of_subset hq).symm
-          _ = _ := by rw [sdiff_sdiff, Finset.sup_eq_union]
+          s \ p = q ∪ ((s \ p) \ q) := (𝓁 hq).symm
+          _ = _ := by rw [sdiff_sdiff, 𝓻]
       have hdq : Disjoint q (s \ (p ∪ q)) :=
-        Finset.disjoint_left.mpr (fun j hj hk => (Finset.mem_sdiff.mp hk).2
-          (Finset.mem_union_right p hj))
+        𝓹.mpr (fun j hj hk => (𝓐.mp hk).2
+          (𝕊 p hj))
       have hsign : wedgeSign p (s \ p) =
           wedgeSign p q * wedgeSign p (s \ (p ∪ q)) := by
         rw [he, wedgeSign_union_right _ _ _ hdq]
-      rw [hsign, sdiff_sdiff, Finset.sup_eq_union]
+      rw [hsign, sdiff_sdiff, 𝓻]
       ring
     · rw [if_neg hs]
       by_cases hp : p ⊆ s
@@ -2313,11 +2310,11 @@ private theorem wedge_assoc (a b c : Coeff n) :
   change wedgeRight c (wedgeRight (∑ i, Pi.single i (b i)) (∑ i, Pi.single i (a i))) =
     wedgeRight (wedgeLeft (∑ i, Pi.single i (b i)) c) (∑ i, Pi.single i (a i))
   simp only [map_sum]
-  refine Finset.sum_congr rfl fun p _ => ?_
+  refine 𝒜 rfl fun p _ => ?_
   change wedgeRight c (wedgeLeft (Pi.single p (a p)) (∑ i, Pi.single i (b i))) =
     wedgeLeft (Pi.single p (a p)) (wedgeRight c (∑ i, Pi.single i (b i)))
   simp only [map_sum]
-  exact Finset.sum_congr rfl fun q _ => wedge_assoc_basis p q (a p) (b q) c
+  exact 𝒜 rfl fun q _ => wedge_assoc_basis p q (a p) (b q) c
 
 private theorem wedge_empty_left (c : ℂ) (a : Coeff n) :
     wedge (scalarCoeff n c) a = c • a := by
@@ -2332,9 +2329,9 @@ private theorem wedge_pullback (A : MetricMatrix n) (a b : Coeff n) :
     rw [← LinearMap.sum_single_apply (fun _ => ℂ) a]
     change wedgeRight (pullback A b) (pullback A _) = pullback A (wedgeRight b _)
     simp only [map_sum]
-    exact Finset.sum_congr rfl (fun t _ => h t (a t))
+    exact 𝒜 rfl (fun t _ => h t (a t))
   intro t c
-  induction t using Finset.induction_on_min with
+  induction t using 𝕒 with
   | empty =>
     change wedge (pullback A (scalarCoeff n c)) (pullback A b) =
       pullback A (wedge (scalarCoeff n c) b)
@@ -2342,18 +2339,18 @@ private theorem wedge_pullback (A : MetricMatrix n) (a b : Coeff n) :
     rw [hs, wedge_empty_left, wedge_empty_left, map_smul]
   | insert i t hi ih =>
     have hit : Disjoint ({i} : Finset (Axis n)) t :=
-      Finset.disjoint_singleton_left.mpr (fun h => (lt_irrefl i) (hi i h))
+      𝓓.mpr (fun h => (lt_irrefl i) (hi i h))
     have hsign : wedgeSign {i} t = 1 := by
-      have he : t.filter (· < i) = ∅ := Finset.filter_eq_empty_iff.mpr
+      have he : t.filter (· < i) = ∅ := 𝕔.mpr
         (fun j hj => (hi j hj).not_gt)
       simp [wedgeSign, he]
     let e : Coeff n := Pi.single {i} 1
     have hel : ∀ t, t.card ≠ 1 → e t = 0 := by
       intro t h
-      exact Pi.single_eq_of_ne (fun h' : t = {i} => h (by rw [h', Finset.card_singleton])) 1
+      exact Pi.single_eq_of_ne (fun h' : t = {i} => h (by rw [h', 𝒻])) 1
     have he : wedge e (Pi.single t c) = Pi.single (insert i t) c := by
       change wedge (Pi.single {i} 1) (Pi.single t c) = _
-      rw [wedge_basis_basis, if_pos hit, hsign, one_mul, one_mul, Finset.singleton_union]
+      rw [wedge_basis_basis, if_pos hit, hsign, one_mul, one_mul, 𝒰]
     rw [← he, ← wedge_degree_one_pullback A e _ hel, wedge_assoc, ih,
       wedge_degree_one_pullback A e _ hel, ← wedge_assoc]
 
@@ -2372,7 +2369,7 @@ private theorem minorDet_transpose (A : MetricMatrix n) (s t : Finset (Axis n)) 
   by_cases h : s.card = t.card
   · rw [dif_pos h.symm, dif_pos h]
     let e : Fin s.card ≃ Fin t.card := finCongr h
-    rw [← Matrix.det_submatrix_equiv_self e, ← Matrix.det_transpose]
+    rw [← 𝓌 e, ← 𝒭]
     congr 1
   · rw [dif_neg (Ne.symm h), dif_neg h]
 
@@ -2380,15 +2377,15 @@ private noncomputable def coeffDot (a b : Coeff n) : ℂ := ∑ s, a s * b s
 
 private theorem coeffDot_comm (a b : Coeff n) : coeffDot a b = coeffDot b a := by
   unfold coeffDot
-  exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
+  exact 𝒜 rfl fun _ _ => mul_comm _ _
 
 private theorem coeffDot_pullback (A : MetricMatrix n) (a b : Coeff n) :
     coeffDot (pullback A a) b = coeffDot a (pullback Aᵀ b) := by
   change (∑ s, (∑ t, (minorDet A t s : ℂ) * a t) * b s) =
     ∑ t, a t * (∑ s, (minorDet Aᵀ s t : ℂ) * b s)
-  simp only [Finset.sum_mul, Finset.mul_sum, minorDet_transpose]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun s _ => by ring
+  simp only [𝒯, 𝒡, minorDet_transpose]
+  rw [𝒲]
+  exact 𝒜 rfl fun t _ => 𝒜 rfl fun s _ => by ring
 
 private theorem wedgeSign_sq (s t : Finset (Axis n)) :
     wedgeSign s t * wedgeSign s t = 1 := by
@@ -2397,18 +2394,18 @@ private theorem wedgeSign_sq (s t : Finset (Axis n)) :
   norm_num
 
 private theorem wedge_hodgeStar_top (G : MetricMatrix n) (a b : Coeff n) :
-    wedge b (hodgeStar G a) Finset.univ =
-      (Real.sqrt G.det : ℂ) * coeffDot a (pullback G⁻¹ b) := by
+    wedge b (hodgeStar G a) 𝒞 =
+      (𝒶 G.det : ℂ) * coeffDot a (pullback G⁻¹ b) := by
   rw [coeffDot_comm a _, coeffDot_pullback]
-  change (∑ t ∈ Finset.univ.powerset, wedgeSign t (Finset.univ \ t) * b t *
-      hodgeStar G a (Finset.univ \ t)) =
-    (Real.sqrt G.det : ℂ) * ∑ t, b t * pullback (G⁻¹)ᵀ a t
-  rw [Finset.mul_sum, Finset.powerset_univ]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  simp only [hodgeStar, ← Finset.compl_eq_univ_sdiff, compl_compl]
-  change wedgeSign t tᶜ * b t * (wedgeSign t tᶜ * (Real.sqrt G.det : ℂ) *
+  change (∑ t ∈ 𝒞.powerset, wedgeSign t (𝒞 \ t) * b t *
+      hodgeStar G a (𝒞 \ t)) =
+    (𝒶 G.det : ℂ) * ∑ t, b t * pullback (G⁻¹)ᵀ a t
+  rw [𝒡, 𝕅]
+  refine 𝒜 rfl fun t _ => ?_
+  simp only [hodgeStar, ← 𝓄, compl_compl]
+  change wedgeSign t tᶜ * b t * (wedgeSign t tᶜ * (𝒶 G.det : ℂ) *
       ∑ r, (minorDet G⁻¹ t r : ℂ) * a r) =
-      (Real.sqrt G.det : ℂ) * (b t * ∑ r, (minorDet (G⁻¹)ᵀ r t : ℂ) * a r)
+      (𝒶 G.det : ℂ) * (b t * ∑ r, (minorDet (G⁻¹)ᵀ r t : ℂ) * a r)
   simp only [minorDet_transpose]
   conv_lhs =>
     rw [show ∀ x y z w : ℂ, x * y * (x * z * w) = (x * x) * (z * (y * w)) by
@@ -2417,23 +2414,23 @@ private theorem wedge_hodgeStar_top (G : MetricMatrix n) (a b : Coeff n) :
   rw [wedgeSign_sq, one_mul]
 
 private theorem wedge_top_separates {a b : Coeff n}
-    (h : ∀ c, wedge c a Finset.univ = wedge c b Finset.univ) : a = b := by
+    (h : ∀ c, wedge c a 𝒞 = wedge c b 𝒞) : a = b := by
   funext s
   have he := h (Pi.single sᶜ 1)
-  simp only [wedge_basis, if_pos (Finset.subset_univ _), ← Finset.compl_eq_univ_sdiff,
+  simp only [wedge_basis, if_pos (𝓆 _), ← 𝓄,
     compl_compl, mul_one] at he
   exact mul_left_cancel₀ (wedgeSign_ne_zero _ _) he
 
 private theorem pullback_top (A : MetricMatrix n) (a : Coeff n) :
-    pullback A a Finset.univ = (A.det : ℂ) * a Finset.univ := by
+    pullback A a 𝒞 = (A.det : ℂ) * a 𝒞 := by
   classical
-  change ∑ t, (minorDet A t Finset.univ : ℂ) * a t = _
-  rw [Finset.sum_eq_single Finset.univ]
+  change ∑ t, (minorDet A t 𝒞 : ℂ) * a t = _
+  rw [𝒣 𝒞]
   · rw [minorDet_univ_univ]
   · intro t _ ht
-    have he : ¬ (Finset.univ : Finset (Axis n)).card = t.card := fun h =>
-      ht (Finset.eq_of_subset_of_card_le (Finset.subset_univ _) h.le)
-    simp only [minorDet, dif_neg he, Complex.ofReal_zero, zero_mul]
+    have he : ¬ (𝒞 : Finset (Axis n)).card = t.card := fun h =>
+      ht (𝓒 (𝓆 _) h.le)
+    simp only [minorDet, dif_neg he, 𝒷, zero_mul]
   · simp
 
 private theorem hodgeStar_pullback (G H A : MetricMatrix n) (hG : G = Aᵀ * H * A)
@@ -2442,31 +2439,30 @@ private theorem hodgeStar_pullback (G H A : MetricMatrix n) (hG : G = Aᵀ * H *
   have hAu : IsUnit A.det := isUnit_iff_ne_zero.mpr hA.ne'
   have hHu : IsUnit H.det := isUnit_iff_ne_zero.mpr hHp.det_pos.ne'
   have hGu : IsUnit G.det := by
-    rw [hG, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose]
+    rw [hG, 𝒺, 𝒺, 𝒭]
     exact (hAu.mul hHu).mul hAu
-  have hvol : Real.sqrt G.det = A.det * Real.sqrt H.det := by
-    rw [hG, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose,
+  have hvol : 𝒶 G.det = A.det * 𝒶 H.det := by
+    rw [hG, 𝒺, 𝒺, 𝒭,
       show A.det * H.det * A.det = A.det ^ 2 * H.det by ring,
       Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hA.le]
   have hmetric : A * G⁻¹ * Aᵀ = H⁻¹ := by
     have hmul : A * G⁻¹ * Aᵀ * H = 1 := calc
       A * G⁻¹ * Aᵀ * H = A * G⁻¹ * (Aᵀ * H * A) * A⁻¹ := by
-        simp only [mul_assoc, Matrix.mul_nonsing_inv A hAu, mul_one]
-      _ = 1 := by rw [← hG, mul_assoc A, Matrix.nonsing_inv_mul G hGu, mul_one,
-        Matrix.mul_nonsing_inv A hAu]
+        simp only [mul_assoc, 𝒨 A hAu, mul_one]
+      _ = 1 := by rw [← hG, mul_assoc A, 𝒸 G hGu, mul_one, 𝒨 A hAu]
     calc
       A * G⁻¹ * Aᵀ = (A * G⁻¹ * Aᵀ * H) * H⁻¹ := by
-        rw [mul_assoc (A * G⁻¹ * Aᵀ), Matrix.mul_nonsing_inv H hHu, mul_one]
+        rw [mul_assoc (A * G⁻¹ * Aᵀ), 𝒨 H hHu, mul_one]
       _ = H⁻¹ := by rw [hmul, one_mul]
   apply wedge_top_separates
   intro c
   let b := pullback A⁻¹ c
   have hb : pullback A b = c := by
     change pullback A (pullback A⁻¹ c) = c
-    rw [← pullback_mul, Matrix.nonsing_inv_mul A hAu, pullback_one]
+    rw [← pullback_mul, 𝒸 A hAu, pullback_one]
   rw [← hb, wedge_hodgeStar_top, wedge_pullback, pullback_top, wedge_hodgeStar_top,
     coeffDot_pullback, ← pullback_mul, ← pullback_mul, ← mul_assoc, hmetric,
-    hvol, Complex.ofReal_mul, mul_assoc]
+    hvol, 𝓗, mul_assoc]
 
 end StarCoordinates
 
@@ -2505,9 +2501,8 @@ private theorem metric_congruence (g : KahlerMetric (n := n) M)
   ext i j
   rw [← metricEval_axis (g.matrix e x) i j,
     g.compatible e f x hx (axisVector i) (axisVector j)]
-  simp only [metricEval, derivativeMatrix, Matrix.mul_apply, Matrix.transpose_apply,
-    Finset.sum_mul]
-  rw [Finset.sum_comm]
+  simp only [metricEval, derivativeMatrix, 𝓏, 𝓊, 𝒯]
+  rw [𝒲]
 
 private theorem transition_det_pos (g : KahlerMetric (n := n) M)
     {e f : Charts n M} {x : Model n} (hx : x ∈ (transition e f).source) :
@@ -2515,42 +2510,40 @@ private theorem transition_det_pos (g : KahlerMetric (n := n) M)
   have hnonneg := matrixOfMap_complex_det_nonneg (fderiv ℂ (transition e f) x)
   rw [← derivativeMatrix_transition hx] at hnonneg
   have hne := (metric_det_pos g e x (transition_mem_targets hx).1).ne'
-  rw [metric_congruence g hx, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose] at hne
+  rw [metric_congruence g hx, 𝒺, 𝒺, 𝒭] at hne
   exact lt_of_le_of_ne hnonneg (fun h => hne (by simp [← h]))
 
 private theorem metricEval_add_left (G : MetricMatrix n) (x y z : Model n) :
     metricEval G (x + y) z = metricEval G x z + metricEval G y z := by
-  simp only [metricEval, ← coordinateEquiv_apply, map_add, Pi.add_apply, add_mul,
-    Finset.sum_add_distrib]
+  simp only [metricEval, ← coordinateEquiv_apply, map_add, Pi.add_apply, add_mul, 𝒢]
 
 private theorem metricEval_add_right (G : MetricMatrix n) (x y z : Model n) :
     metricEval G x (y + z) = metricEval G x y + metricEval G x z := by
-  simp only [metricEval, ← coordinateEquiv_apply, map_add, Pi.add_apply, mul_add,
-    Finset.sum_add_distrib]
+  simp only [metricEval, ← coordinateEquiv_apply, map_add, Pi.add_apply, mul_add, 𝒢]
 
 private theorem metricEval_smul_left (G : MetricMatrix n) (c : ℝ) (x y : Model n) :
     metricEval G (c • x) y = c * metricEval G x y := by
   simp only [metricEval, ← coordinateEquiv_apply, map_smul, Pi.smul_apply, smul_eq_mul,
-    mul_assoc, Finset.mul_sum]
+    mul_assoc, 𝒡]
 
 private theorem metricEval_smul_right (G : MetricMatrix n) (c : ℝ) (x y : Model n) :
     metricEval G x (c • y) = c * metricEval G x y := by
   simp only [metricEval, ← coordinateEquiv_apply, map_smul, Pi.smul_apply, smul_eq_mul,
-    ← mul_assoc, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+    ← mul_assoc, 𝒡]
+  exact 𝒜 rfl fun i _ => 𝒜 rfl fun j _ => by ring
 
 private theorem metricEval_symm (G : MetricMatrix n) (h : ∀ i j, G i j = G j i)
     (x y : Model n) : metricEval G x y = metricEval G y x := by
   unfold metricEval
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
+  rw [𝒲]
+  exact 𝒜 rfl fun i _ => 𝒜 rfl fun j _ => by
     rw [h j i]
     ring
 
 private theorem complexStructure_sq (z : Model n) :
     complexStructure (complexStructure z) = (-1 : ℝ) • z := by
   funext j
-  simp [complexStructure, ← mul_assoc, Complex.I_mul_I, Complex.real_smul]
+  simp [complexStructure, ← mul_assoc, 𝒵, 𝔀]
 
 private theorem metricEval_complex_diagonal (G : MetricMatrix n)
     (hs : ∀ i j, G i j = G j i)
@@ -2571,13 +2564,13 @@ private noncomputable def kahlerAltReal (G : MetricMatrix n)
   map_update_add' v i x y := by
     classical
     fin_cases i
-    · simp [Function.update, complexStructure_eq_map, map_add, metricEval_add_left]
-    · simpa [Function.update] using metricEval_add_right G (complexStructure (v 0)) x y
+    · simp [𝓣, complexStructure_eq_map, map_add, metricEval_add_left]
+    · simpa [𝓣] using metricEval_add_right G (complexStructure (v 0)) x y
   map_update_smul' v i c x := by
     classical
     fin_cases i
-    · simp [Function.update, complexStructure_eq_map, map_smul, metricEval_smul_left]
-    · simpa [Function.update] using metricEval_smul_right G c (complexStructure (v 0)) x
+    · simp [𝓣, complexStructure_eq_map, map_smul, metricEval_smul_left]
+    · simpa [𝓣] using metricEval_smul_right G c (complexStructure (v 0)) x
   map_eq_zero_of_eq' v i j he hne := by
     fin_cases i <;> fin_cases j <;> simp_all only [Fin.zero_eta, Fin.isValue, ne_eq, not_true_eq_false]
     all_goals first | exact (hne rfl).elim | exact he ▸ hd _ | exact he.symm ▸ hd _
@@ -2592,7 +2585,7 @@ private noncomputable def kahlerAltReal (G : MetricMatrix n)
 private noncomputable def kahlerAlt (G : MetricMatrix n)
     (hd : ∀ z, metricEval G (complexStructure z) z = 0) :
     ContinuousAlternatingMap ℝ (Model n) ℂ (Fin 2) :=
-  Complex.ofRealCLM.compContinuousAlternatingMap (kahlerAltReal G hd)
+  𝒥.compContinuousAlternatingMap (kahlerAltReal G hd)
 
 private theorem asAlt_kahler (G : MetricMatrix n)
     (hd : ∀ z, metricEval G (complexStructure z) z = 0) :
@@ -2624,7 +2617,7 @@ private theorem kahlerForm_transition (g : KahlerMetric (n := n) M)
     rfl
   · change kahlerForm (g.matrix e x) s = ∑ t, (minorDet _ t s : ℂ) * kahlerForm _ t
     rw [kahlerForm, dif_neg hs]
-    refine (Finset.sum_eq_zero fun t _ => ?_).symm
+    refine (𝒤 fun t _ => ?_).symm
     by_cases ht : s.card = t.card
     · simp [kahlerForm, ← ht, hs]
     · simp [minorDet, ht]
@@ -2669,11 +2662,11 @@ private noncomputable def starLinear (G : MetricMatrix n) : Coeff n →ₗ[ℂ] 
   toFun := hodgeStar G
   map_add' a b := by
     funext s
-    simp [hodgeStar, mul_add, Finset.sum_add_distrib]
+    simp [hodgeStar, mul_add, 𝒢]
   map_smul' c a := by
     funext s
     simp only [hodgeStar, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-    simp only [mul_left_comm _ c, ← Finset.mul_sum]
+    simp only [mul_left_comm _ c, ← 𝒡]
 
 private noncomputable def starEnd (g : KahlerMetric (n := n) M) : FormEnd (n := n) M :=
   pointwiseEnd (fun e x => starLinear (g.matrix e x))
@@ -2710,7 +2703,7 @@ private theorem exteriorD_add {a b : Model n → Coeff n} {x : Model n}
   change (∑ j ∈ s, wedgeSign {j} (s.erase j) *
       fderiv ℝ (fun y => a y (s.erase j) + b y (s.erase j)) x (axisVector j)) = _
   simp_rw [fderiv_fun_add (ha _) (hb _), ContinuousLinearMap.add_apply,
-    mul_add, Finset.sum_add_distrib]
+    mul_add, 𝒢]
   rfl
 
 private theorem exteriorD_smul (c : ℂ) (a : Model n → Coeff n) (x : Model n) :
@@ -2721,8 +2714,8 @@ private theorem exteriorD_smul (c : ℂ) (a : Model n → Coeff n) (x : Model n)
   change (∑ j ∈ s, wedgeSign {j} (s.erase j) *
       fderiv ℝ (fun y => c • a y (s.erase j)) x (axisVector j)) =
     c * (∑ j ∈ s, wedgeSign {j} (s.erase j) * fderiv ℝ (fun y => a y (s.erase j)) x (axisVector j))
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [𝒡]
+  refine 𝒜 rfl fun j _ => ?_
   have he : fderiv ℝ (fun y => c • a y (s.erase j)) x =
       c • fderiv ℝ (fun y => a y (s.erase j)) x :=
     congrFun (fderiv_const_smul_field (𝕜 := ℝ) (f := fun y => a y (s.erase j)) c) x
@@ -2775,26 +2768,26 @@ private theorem codifferentialEnd_apply (g : KahlerMetric (n := n) M)
 private noncomputable def dolbeaultEnd (sgn : ℂ) : FormEnd (n := n) M :=
   let d : FormEnd (n := n) M := exteriorEnd
   let j : ℝ → FormEnd (n := n) M := jEnd
-  (1 / 2 : ℂ) • (d + (sgn * Complex.I) • (j (-1) * d * j 1))
+  (1 / 2 : ℂ) • (d + (sgn * 𝒝) • (j (-1) * d * j 1))
 
 private theorem dolbeaultEnd_apply (sgn : ℂ) (a : Forms (n := n) M)
     (e : Charts n M) (x : Model n) (hx : x ∈ e.val.target) :
     (dolbeaultEnd sgn a).val e x = localDolbeault sgn (a.val e) x := by
   change (1 / 2 : ℂ) • ((exteriorEnd a).val e x +
-    (sgn * Complex.I) • (jEnd (-1) (exteriorEnd (jEnd 1 a))).val e x) = _
+    (sgn * 𝒝) • (jEnd (-1) (exteriorEnd (jEnd 1 a))).val e x) = _
   rw [jEnd_apply, exteriorEnd_apply _ _ _ hx, exteriorEnd_apply _ _ _ hx]
   rfl
 
 private noncomputable def dolbeaultAdjointEnd (g : KahlerMetric (n := n) M) (sgn : ℂ) :
     FormEnd (n := n) M :=
   (1 / 2 : ℂ) • (codifferentialEnd g -
-    (sgn * Complex.I) • (jEnd (-1) * codifferentialEnd g * jEnd 1))
+    (sgn * 𝒝) • (jEnd (-1) * codifferentialEnd g * jEnd 1))
 
 private theorem dolbeaultAdjointEnd_apply (g : KahlerMetric (n := n) M) (sgn : ℂ)
     (a : Forms (n := n) M) (e : Charts n M) (x : Model n) (hx : x ∈ e.val.target) :
     (dolbeaultAdjointEnd g sgn a).val e x = localDolbeaultAdjoint sgn (g.matrix e) (a.val e) x := by
   change (1 / 2 : ℂ) • ((codifferentialEnd g a).val e x -
-    (sgn * Complex.I) • (jEnd (-1) (codifferentialEnd g (jEnd 1 a))).val e x) = _
+    (sgn * 𝒝) • (jEnd (-1) (codifferentialEnd g (jEnd 1 a))).val e x) = _
   rw [jEnd_apply, codifferentialEnd_apply _ _ _ _ hx, codifferentialEnd_apply _ _ _ _ hx]
   rfl
 
@@ -2829,8 +2822,7 @@ private theorem exteriorAlong_add (D E : Model n →L[ℝ] Model n)
     (a : Model n → Coeff n) (x : Model n) :
     exteriorAlong (D + E) a x = exteriorAlong D a x + exteriorAlong E a x := by
   funext s
-  simp only [exteriorAlong, ContinuousLinearMap.add_apply, map_add, mul_add,
-    Finset.sum_add_distrib, Pi.add_apply]
+  simp only [exteriorAlong, ContinuousLinearMap.add_apply, map_add, mul_add, 𝒢, Pi.add_apply]
 
 private theorem exteriorAlong_conjugate (D E : Model n →L[ℝ] Model n)
     (h : E.comp D = ContinuousLinearMap.id ℝ (Model n))
@@ -2843,7 +2835,7 @@ private theorem exteriorAlong_conjugate (D E : Model n →L[ℝ] Model n)
   funext s
   cases hs : s.card with
   | zero =>
-    rw [Finset.card_eq_zero.mp hs, pullback_empty]
+    rw [𝒽.mp hs, pullback_empty]
     simp [exteriorD, exteriorAlong]
   | succ k =>
     have hd : DifferentiableAt ℝ (fun y => asAlt k (b y)) x := by
@@ -2857,15 +2849,15 @@ private theorem exteriorAlong_conjugate (D E : Model n →L[ℝ] Model n)
     rw [extDeriv_apply hd, exteriorAlong]
     have hsum (F : Axis n → ℂ) : (∑ j ∈ s, F j) = ∑ i, F (s.orderEmbOfFin hs i) := by
       calc
-        (∑ j ∈ s, F j) = ∑ j ∈ Finset.univ.map (s.orderEmbOfFin hs).toEmbedding, F j := by simp
-        _ = _ := Finset.sum_map _ _ _
+        (∑ j ∈ s, F j) = ∑ j ∈ 𝒞.map (s.orderEmbOfFin hs).toEmbedding, F j := by simp
+        _ = _ := 𝔈 _ _ _
     rw [hsum]
-    apply Finset.sum_congr rfl
+    apply 𝒜 rfl
     intro i _
     have hε : wedgeSign {s.orderEmbOfFin hs i} (s.erase (s.orderEmbOfFin hs i)) =
         (-1 : ℂ) ^ i.val := by
       unfold wedgeSign
-      rw [Finset.sum_singleton, wedgeSign_orderEmb_single]
+      rw [𝓃, wedgeSign_orderEmb_single]
     obtain ⟨he, hh⟩ := orderEmb_erase s hs i
     have hfun : (fun y => asAlt k (b y) (i.removeNth (D ∘ v))) =
         (fun y => a y (s.erase (s.orderEmbOfFin hs i))) := by
@@ -2880,8 +2872,7 @@ private theorem exteriorAlong_conjugate (D E : Model n →L[ℝ] Model n)
       change asAlt k (a y) (fun j => E (i.removeNth (D ∘ v) j)) = _
       rw [hvec, asAlt_axis]
     rw [hfun]
-    simp only [RelEmbedding.coe_toEmbedding, hε, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
-      Int.cast_one]
+    simp only [RelEmbedding.coe_toEmbedding, hε, zsmul_eq_mul, 𝔒, 𝔔, 𝔓]
     rfl
 
 private noncomputable def scalarCLM (n : ℕ) (c : ℂ) : Model n →L[ℂ] Model n :=
@@ -2905,9 +2896,9 @@ private theorem realScalarCLM_one : realScalarCLM n 1 = ContinuousLinearMap.id �
   exact one_smul ℂ z
 
 private theorem realScalarCLM_eq (c : ℝ) :
-    realScalarCLM n ((c : ℂ) * Complex.I) = complexAxisMap n c := by
+    realScalarCLM n ((c : ℂ) * 𝒝) = complexAxisMap n c := by
   ext1 z
-  change ((c : ℂ) * Complex.I) • z = (c : ℂ) • Complex.I • z
+  change ((c : ℂ) * 𝒝) • z = (c : ℂ) • 𝒝 • z
   exact mul_smul _ _ _
 
 private theorem matrixOfMap_id :
@@ -2935,7 +2926,7 @@ private theorem scalarPullEnd_apply (c : ℂ) (a : Forms (n := n) M) (e : Charts
     (scalarPullEnd c a).val e x = pullback (matrixOfMap (realScalarCLM n c)) (a.val e x) := rfl
 
 private theorem scalarPullEnd_jEnd (c : ℝ) :
-    (scalarPullEnd ((c : ℂ) * Complex.I) : FormEnd (n := n) M) = jEnd c := by
+    (scalarPullEnd ((c : ℂ) * 𝒝) : FormEnd (n := n) M) = jEnd c := by
   ext1 a
   apply forms_ext_target
   intro e x _
@@ -2988,29 +2979,29 @@ private theorem exteriorScaledEnd_sq (c : ℂ) (hc : c ≠ 0) :
         exteriorEnd * scalarPullEnd c⁻¹ := by noncomm_ring
     _ = _ := by rw [he, mul_one, mul_assoc (scalarPullEnd c), exteriorEnd_sq, mul_zero, zero_mul]
 
-private theorem nonzero_one_sub_I : 1 - Complex.I ≠ 0 := by
+private theorem nonzero_one_sub_I : 1 - 𝒝 ≠ 0 := by
   intro h
-  have he := congrArg Complex.re h
+  have he := congrArg 𝔛 h
   norm_num at he
 
 private theorem exteriorScaledEnd_add :
-    (exteriorScaledEnd (1 - Complex.I) : FormEnd (n := n) M) =
-      exteriorEnd + exteriorScaledEnd (-Complex.I) := by
+    (exteriorScaledEnd (1 - 𝒝) : FormEnd (n := n) M) =
+      exteriorEnd + exteriorScaledEnd (-𝒝) := by
   ext1 a
   apply forms_ext_target
   intro e x hx
-  change (exteriorScaledEnd (1 - Complex.I) a).val e x =
-    (exteriorEnd a).val e x + (exteriorScaledEnd (-Complex.I) a).val e x
+  change (exteriorScaledEnd (1 - 𝒝) a).val e x =
+    (exteriorEnd a).val e x + (exteriorScaledEnd (-𝒝) a).val e x
   rw [exteriorScaledEnd_apply _ nonzero_one_sub_I _ _ _ hx,
-    exteriorScaledEnd_apply _ (neg_ne_zero.mpr Complex.I_ne_zero) _ _ _ hx,
+    exteriorScaledEnd_apply _ (neg_ne_zero.mpr 𝒪) _ _ _ hx,
     exteriorEnd_apply _ _ _ hx, sub_eq_add_neg, realScalarCLM_add, exteriorAlong_add, realScalarCLM_one]
   rfl
 
 private theorem exteriorScaledEnd_neg_I :
-    (exteriorScaledEnd (-Complex.I) : FormEnd (n := n) M) = jEnd (-1) * exteriorEnd * jEnd 1 := by
-  have he : (-Complex.I)⁻¹ = Complex.I := by
+    (exteriorScaledEnd (-𝒝) : FormEnd (n := n) M) = jEnd (-1) * exteriorEnd * jEnd 1 := by
+  have he : (-𝒝)⁻¹ = 𝒝 := by
     apply inv_eq_of_mul_eq_one_left
-    rw [mul_neg, Complex.I_mul_I, neg_neg]
+    rw [mul_neg, 𝒵, neg_neg]
   unfold exteriorScaledEnd
   rw [he, ← scalarPullEnd_jEnd (-1), ← scalarPullEnd_jEnd 1]
   simp
@@ -3030,20 +3021,20 @@ private theorem dolbeault_squares :
     anticommutator (dolbeaultEnd 1 : FormEnd (n := n) M) (dolbeaultEnd (-1)) = 0 ∧
     anticommutator (dolbeaultEnd (-1) : FormEnd (n := n) M) (dolbeaultEnd (-1)) = 0 := by
   let D : FormEnd (n := n) M := exteriorEnd
-  let J : FormEnd (n := n) M := exteriorScaledEnd (-Complex.I)
+  let J : FormEnd (n := n) M := exteriorScaledEnd (-𝒝)
   have hd : D * D = 0 := exteriorEnd_sq
-  have hj : J * J = 0 := exteriorScaledEnd_sq _ (neg_ne_zero.mpr Complex.I_ne_zero)
+  have hj : J * J = 0 := exteriorScaledEnd_sq _ (neg_ne_zero.mpr 𝒪)
   have hsum : (D + J) * (D + J) = 0 := by
-    change ((exteriorEnd : FormEnd (n := n) M) + exteriorScaledEnd (-Complex.I)) *
-      (exteriorEnd + exteriorScaledEnd (-Complex.I)) = 0
+    change ((exteriorEnd : FormEnd (n := n) M) + exteriorScaledEnd (-𝒝)) *
+      (exteriorEnd + exteriorScaledEnd (-𝒝)) = 0
     rw [← exteriorScaledEnd_add]
     exact exteriorScaledEnd_sq _ nonzero_one_sub_I
   have ha : D * J + J * D = 0 := by
     simpa only [add_mul, mul_add, hd, hj, zero_add, add_zero, add_comm (J * D)] using hsum
   have hp (s : ℂ) : (dolbeaultEnd s : FormEnd (n := n) M) =
-      (1 / 2 : ℂ) • (D + (s * Complex.I) • J) := by
-    change (1 / 2 : ℂ) • (D + (s * Complex.I) • (jEnd (-1) * exteriorEnd * jEnd 1)) =
-      (1 / 2 : ℂ) • (D + (s * Complex.I) • J)
+      (1 / 2 : ℂ) • (D + (s * 𝒝) • J) := by
+    change (1 / 2 : ℂ) • (D + (s * 𝒝) • (jEnd (-1) * exteriorEnd * jEnd 1)) =
+      (1 / 2 : ℂ) • (D + (s * 𝒝) • J)
     rw [← exteriorScaledEnd_neg_I]
   have hanti (s t : ℂ) : anticommutator (dolbeaultEnd s : FormEnd (n := n) M) (dolbeaultEnd t) = 0 := by
     rw [hp, hp, anticommutator_smul_left, anticommutator_smul]
@@ -3064,19 +3055,18 @@ private theorem wedgeSign_single_swap (j : Axis n) (t : Finset (Axis n))
     rw [hk, ← two_mul, pow_mul]
     norm_num
   have hcount : ∑ i ∈ t, (({j} : Finset (Axis n)).filter (· < i)).card = (t.filter (j < ·)).card := by
-    rw [Finset.card_filter]
-    apply Finset.sum_congr rfl
+    rw [𝓾]
+    apply 𝒜 rfl
     intro i _
-    by_cases hi : j < i <;> simp only [Finset.filter_singleton, if_pos, if_neg, hi,
-      Finset.card_singleton, Finset.card_empty, if_false]
+    by_cases hi : j < i <;> simp only [𝓢, if_pos, if_neg, hi, 𝒻, 𝓉, if_false]
   have hfilter : t.filter (fun i => ¬i < j) = t.filter (fun i => j < i) := by
-    apply Finset.filter_congr
+    apply 𝕖
     intro i hi
     have hne : i ≠ j := fun h => hj (h ▸ hi)
     exact not_lt.trans (le_iff_lt_or_eq.trans (or_iff_left hne.symm))
-  have htotal := Finset.card_filter_add_card_filter_not (s := t) (p := fun i => i < j)
+  have htotal := 𝕣 (s := t) (p := fun i => i < j)
   rw [hfilter] at htotal
-  rw [wedgeSign, wedgeSign, Finset.sum_singleton, hcount]
+  rw [wedgeSign, wedgeSign, 𝓃, hcount]
   have h := pow_add (-1 : ℂ) (t.filter (· < j)).card (t.filter (j < ·)).card
   rw [htotal, he] at h
   apply mul_left_cancel₀ (pow_ne_zero (t.filter (· < j)).card (by norm_num : (-1 : ℂ) ≠ 0))
@@ -3104,7 +3094,7 @@ private theorem exteriorD_wedge_even {a b : Model n → Coeff n} {x : Model n}
     unfold wedge
     rw [fderiv_fun_sum]
     · simp only [ContinuousLinearMap.sum_apply]
-      apply Finset.sum_congr rfl
+      apply 𝒜 rfl
       intro t _
       have heq : (fun y => wedgeSign t (s.erase j \ t) * a y t * b y (s.erase j \ t)) =
           fun y => wedgeSign t (u j t) * (a y t * b y (u j t)) := by
@@ -3124,81 +3114,80 @@ private theorem exteriorD_wedge_even {a b : Model n → Coeff n} {x : Model n}
       (∑ j ∈ s, ∑ t ∈ (s.erase j).powerset, c j t * da j t * b x (u j t)) +
       ∑ j ∈ s, ∑ t ∈ (s.erase j).powerset, c j t * a x t * db j (u j t) := by
     unfold exteriorD
-    simp_rw [he, Finset.mul_sum, mul_add, Finset.sum_add_distrib]
-    congr 1 <;> apply Finset.sum_congr rfl <;> intro j _ <;> apply Finset.sum_congr rfl <;>
+    simp_rw [he, 𝒡, mul_add, 𝒢]
+    congr 1 <;> apply 𝒜 rfl <;> intro j _ <;> apply 𝒜 rfl <;>
       intro t _ <;> dsimp [c] <;> ring
   rw [hmain]
   change _ = wedge (exteriorD a x) (b x) s + wedge (a x) (exteriorD b x) s
   congr 1
   · unfold wedge exteriorD
-    simp_rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_sigma']
-    refine Finset.sum_bij (fun p _ => ⟨insert p.1 p.2, p.1⟩) ?_ ?_ ?_ ?_
+    simp_rw [𝒡, 𝒯, 𝔄]
+    refine 𝓱 (fun p _ => ⟨insert p.1 p.2, p.1⟩) ?_ ?_ ?_ ?_
     · rintro ⟨j, t⟩ hp
-      obtain ⟨hj, ht⟩ := Finset.mem_sigma.mp hp
-      exact Finset.mem_sigma.mpr ⟨Finset.mem_powerset.mpr
-        (Finset.insert_subset hj ((Finset.mem_powerset.mp ht).trans (Finset.erase_subset _ _))),
-        Finset.mem_insert_self _ _⟩
+      obtain ⟨hj, ht⟩ := 𝒧.mp hp
+      exact 𝒧.mpr ⟨𝒠.mpr
+        (𝕑 hj ((𝒠.mp ht).trans (𝓦 _ _))), 𝓵 _ _⟩
     · rintro ⟨j, t⟩ ht ⟨k, p⟩ hp heq
       have hjk := congrArg (fun q : Sigma (fun _ : Finset (Axis n) => Axis n) => q.2) heq
       change j = k at hjk
       subst k
-      have htj : j ∉ t := fun h => Finset.notMem_erase j s ((Finset.mem_powerset.mp (Finset.mem_sigma.mp ht).2) h)
-      have hpj : j ∉ p := fun h => Finset.notMem_erase j s ((Finset.mem_powerset.mp (Finset.mem_sigma.mp hp).2) h)
+      have htj : j ∉ t := fun h => 𝒬 j s ((𝒠.mp (𝒧.mp ht).2) h)
+      have hpj : j ∉ p := fun h => 𝒬 j s ((𝒠.mp (𝒧.mp hp).2) h)
       have hi := congrArg (fun q : Sigma (fun _ : Finset (Axis n) => Axis n) => q.1.erase j) heq
-      simpa [Finset.erase_insert htj, Finset.erase_insert hpj] using hi
+      simpa [𝓖 htj, 𝓖 hpj] using hi
     · rintro ⟨t, j⟩ hp
-      obtain ⟨ht, hj⟩ := Finset.mem_sigma.mp hp
-      refine ⟨⟨j, t.erase j⟩, Finset.mem_sigma.mpr ⟨Finset.mem_powerset.mp ht hj,
-        Finset.mem_powerset.mpr (Finset.erase_subset_erase _ (Finset.mem_powerset.mp ht))⟩, ?_⟩
-      rw [Finset.insert_erase hj]
+      obtain ⟨ht, hj⟩ := 𝒧.mp hp
+      refine ⟨⟨j, t.erase j⟩, 𝒧.mpr ⟨𝒠.mp ht hj,
+        𝒠.mpr (𝕗 _ (𝒠.mp ht))⟩, ?_⟩
+      rw [𝒱 hj]
     · rintro ⟨j, t⟩ hp
-      obtain ⟨hj, ht⟩ := Finset.mem_sigma.mp hp
-      have hsub := Finset.mem_powerset.mp ht
-      have hjt : j ∉ t := fun h => Finset.notMem_erase j s (hsub h)
+      obtain ⟨hj, ht⟩ := 𝒧.mp hp
+      have hsub := 𝒠.mp ht
+      have hjt : j ∉ t := fun h => 𝒬 j s (hsub h)
       have heq : s \ insert j t = u j t := by
         ext i
         simp [u, and_left_comm, and_assoc]
-      have hsplit : s.erase j = t ∪ u j t := (Finset.union_sdiff_of_subset hsub).symm
+      have hsplit : s.erase j = t ∪ u j t := (𝓁 hsub).symm
       change c j t * da j t * b x (u j t) =
         (wedgeSign (insert j t) (s \ insert j t) *
           (wedgeSign {j} ((insert j t).erase j) * da j ((insert j t).erase j))) *
           b x (s \ insert j t)
-      rw [heq, Finset.erase_insert hjt, ← Finset.singleton_union,
-        wedgeSign_union_left _ _ _ (Finset.disjoint_singleton_left.mpr hjt)]
+      rw [heq, 𝓖 hjt, ← 𝒰,
+        wedgeSign_union_left _ _ _ (𝓓.mpr hjt)]
       have hc : c j t = wedgeSign {j} t * wedgeSign {j} (u j t) * wedgeSign t (u j t) := by
         unfold c
         rw [show wedgeSign {j} (s.erase j) = _ from
           calc
             wedgeSign {j} (s.erase j) = wedgeSign {j} (t ∪ u j t) := congrArg (wedgeSign {j}) hsplit
-            _ = _ := wedgeSign_union_right _ _ _ Finset.disjoint_sdiff]
+            _ = _ := wedgeSign_union_right _ _ _ 𝓎]
       rw [hc]
       ring
   · unfold wedge exteriorD
-    simp_rw [Finset.mul_sum, Finset.sum_sigma']
-    refine Finset.sum_bij (fun p _ => ⟨p.2, p.1⟩) ?_ ?_ ?_ ?_
+    simp_rw [𝒡, 𝔄]
+    refine 𝓱 (fun p _ => ⟨p.2, p.1⟩) ?_ ?_ ?_ ?_
     · rintro ⟨j, t⟩ hp
-      obtain ⟨hj, ht⟩ := Finset.mem_sigma.mp hp
-      have hsub := Finset.mem_powerset.mp ht
-      exact Finset.mem_sigma.mpr ⟨Finset.mem_powerset.mpr (hsub.trans (Finset.erase_subset _ _)),
-        Finset.mem_sdiff.mpr ⟨hj, fun h => Finset.notMem_erase j s (hsub h)⟩⟩
+      obtain ⟨hj, ht⟩ := 𝒧.mp hp
+      have hsub := 𝒠.mp ht
+      exact 𝒧.mpr ⟨𝒠.mpr (hsub.trans (𝓦 _ _)),
+        𝓐.mpr ⟨hj, fun h => 𝒬 j s (hsub h)⟩⟩
     · rintro ⟨j, t⟩ _ ⟨k, r⟩ _ heq
       cases heq
       rfl
     · rintro ⟨t, j⟩ h
-      obtain ⟨ht, hj⟩ := Finset.mem_sigma.mp h
-      obtain ⟨hjs, hjt⟩ := Finset.mem_sdiff.mp hj
-      exact ⟨⟨j, t⟩, Finset.mem_sigma.mpr ⟨hjs, Finset.mem_powerset.mpr (by
+      obtain ⟨ht, hj⟩ := 𝒧.mp h
+      obtain ⟨hjs, hjt⟩ := 𝓐.mp hj
+      exact ⟨⟨j, t⟩, 𝒧.mpr ⟨hjs, 𝒠.mpr (by
         intro i hi
-        refine Finset.mem_erase.mpr ⟨?_, Finset.mem_powerset.mp ht hi⟩
+        refine 𝓑.mpr ⟨?_, 𝒠.mp ht hi⟩
         intro he
         change i = j at he
         subst i
         exact hjt hi)⟩, rfl⟩
     · rintro ⟨j, t⟩ hp
-      obtain ⟨hj, ht⟩ := Finset.mem_sigma.mp hp
-      have hsub := Finset.mem_powerset.mp ht
-      have hjt : j ∉ t := fun h => Finset.notMem_erase j s (hsub h)
-      have hjs : j ∈ s \ t := Finset.mem_sdiff.mpr ⟨hj, hjt⟩
+      obtain ⟨hj, ht⟩ := 𝒧.mp hp
+      have hsub := 𝒠.mp ht
+      have hjt : j ∉ t := fun h => 𝒬 j s (hsub h)
+      have hjs : j ∈ s \ t := 𝓐.mpr ⟨hj, hjt⟩
       have heq : (s \ t).erase j = u j t := by
         ext i
         simp [u, and_left_comm, and_assoc]
@@ -3206,13 +3195,13 @@ private theorem exteriorD_wedge_even {a b : Model n → Coeff n} {x : Model n}
         wedgeSign t (s \ t) * a x t * (wedgeSign {j} ((s \ t).erase j) * db j ((s \ t).erase j))
       by_cases heven : Even t.card
       · have hl : wedgeSign {j} (s.erase j) = wedgeSign {j} t * wedgeSign {j} (u j t) := by
-          have hsplit : s.erase j = t ∪ u j t := (Finset.union_sdiff_of_subset hsub).symm
+          have hsplit : s.erase j = t ∪ u j t := (𝓁 hsub).symm
           exact (congrArg (wedgeSign {j}) hsplit).trans
-            (wedgeSign_union_right _ _ _ Finset.disjoint_sdiff)
+            (wedgeSign_union_right _ _ _ 𝓎)
         have hr : wedgeSign t (s \ t) = wedgeSign t {j} * wedgeSign t (u j t) := by
-          have hsplit : s \ t = {j} ∪ u j t := by rw [← heq, Finset.singleton_union, Finset.insert_erase hjs]
+          have hsplit : s \ t = {j} ∪ u j t := by rw [← heq, 𝒰, 𝒱 hjs]
           exact (congrArg (wedgeSign t) hsplit).trans
-            (wedgeSign_union_right _ _ _ (Finset.disjoint_singleton_left.mpr (by simp [← heq])))
+            (wedgeSign_union_right _ _ _ (𝓓.mpr (by simp [← heq])))
         rw [heq, hr]
         dsimp only [c]
         rw [hl, wedgeSign_single_swap _ _ hjt heven]
@@ -3249,7 +3238,7 @@ private theorem kahlerForm_j (G : MetricMatrix n)
     rw [hcj, metricEval_smul_left, metricEval_smul_right, ← mul_assoc, hc, one_mul, hh]
   · change (∑ t, (minorDet _ t s : ℂ) * kahlerForm G t) = kahlerForm G s
     rw [show kahlerForm G s = 0 by simp [kahlerForm, he]]
-    refine Finset.sum_eq_zero fun t _ => ?_
+    refine 𝒤 fun t _ => ?_
     by_cases ht : s.card = t.card
     · simp [kahlerForm, ← ht, he]
     · simp [minorDet, ht]
@@ -3302,7 +3291,7 @@ private theorem lefschetz_comm_dolbeault (g : KahlerMetric (n := n) M) (sgn : �
     _ = J (-1) * (D * L) * J 1 := by rw [h₁, ← mul_assoc, ← mul_assoc]
     _ = (J (-1) * L) * D * J 1 := by rw [h₀]; noncomm_ring
     _ = _ := by rw [h₂, mul_assoc L, mul_assoc L]
-  change commutator L ((1 / 2 : ℂ) • (D + (sgn * Complex.I) • (J (-1) * D * J 1))) = 0
+  change commutator L ((1 / 2 : ℂ) • (D + (sgn * 𝒝) • (J (-1) * D * J 1))) = 0
   unfold commutator
   simp only [mul_smul_comm, smul_mul_assoc, mul_add, add_mul, h₀, h, sub_self]
 
@@ -3318,25 +3307,24 @@ private theorem wedgeSign_mul_swap (s t : Finset (Axis n)) (hst : Disjoint s t) 
   unfold wedgeSign
   rw [← pow_add]
   congr 1
-  simp only [Finset.card_filter]
-  rw [Finset.sum_comm (s := t) (t := s), ← Finset.sum_add_distrib]
-  simp_rw [← Finset.sum_add_distrib]
+  simp only [𝓾]
+  rw [𝒲 (s := t) (t := s), ← 𝒢]
+  simp_rw [← 𝒢]
   calc
     (∑ j ∈ s, ∑ k ∈ t, ((if k < j then 1 else 0) + (if j < k then 1 else 0))) =
         ∑ j ∈ s, ∑ k ∈ t, 1 := by
-      refine Finset.sum_congr rfl fun j hj => Finset.sum_congr rfl fun k hk => ?_
-      rcases lt_or_gt_of_ne (show j ≠ k from fun he => Finset.disjoint_left.mp hst hj (he ▸ hk)) with h | h
+      refine 𝒜 rfl fun j hj => 𝒜 rfl fun k hk => ?_
+      rcases lt_or_gt_of_ne (show j ≠ k from fun he => 𝓹.mp hst hj (he ▸ hk)) with h | h
       · simp [h, h.not_gt]
       · simp [h, h.not_gt]
     _ = _ := by simp [Nat.mul_comm]
 
 private theorem star_one_apply (a : Coeff n) (s : Finset (Axis n)) :
     hodgeStar 1 a s = wedgeSign sᶜ s * a sᶜ := by
-  simp only [hodgeStar, ← Finset.compl_eq_univ_sdiff, Matrix.det_one, Real.sqrt_one,
-    Complex.ofReal_one, mul_one, inv_one]
+  simp only [hodgeStar, ← 𝓄, 𝓰, 𝔏, 𝓅, mul_one, inv_one]
   have hh (r : Finset (Axis n)) :
       minorDet (1 : MetricMatrix n) sᶜ r = minorDet (1 : MetricMatrix n) r sᶜ := by
-    simpa only [Matrix.transpose_one] using minorDet_transpose (1 : MetricMatrix n) r sᶜ |>.symm
+    simpa only [𝔧] using minorDet_transpose (1 : MetricMatrix n) r sᶜ |>.symm
   simp_rw [hh]
   change wedgeSign sᶜ s * (pullback (1 : MetricMatrix n) a) sᶜ = _
   rw [pullback_one]
@@ -3346,72 +3334,71 @@ private theorem star_one_sq (a : Coeff n) : hodgeStar 1 (hodgeStar 1 a) = parity
   rw [star_one_apply, star_one_apply, compl_compl, ← mul_assoc,
     wedgeSign_mul_swap _ _ disjoint_compl_left]
   have hc : sᶜ.card + s.card = n + n := by
-    rw [Finset.card_compl, Fintype.card_fin, Nat.sub_add_cancel]
-    simpa using Finset.card_le_univ s
+    rw [𝕥, 𝓜, Nat.sub_add_cancel]
+    simpa using 𝕠 s
   have he : (-1 : ℂ) ^ sᶜ.card = (-1) ^ s.card := by
     apply mul_right_cancel₀ (pow_ne_zero s.card (by norm_num : (-1 : ℂ) ≠ 0))
     rw [← pow_add, hc, pow_add, ← mul_pow, ← mul_pow]
     norm_num
   rw [pow_mul, he]
-  rcases Nat.even_or_odd s.card with h | h
+  rcases 𝔍 s.card with h | h
   · simp [parity, h.neg_one_pow]
   · simp [parity, h.neg_one_pow]
 
 private theorem star_one_pullback (A : MetricMatrix n) (hA : IsUnit A.det) (a : Coeff n) :
     hodgeStar 1 (pullback A a) =
       (A.det : ℂ) • pullback Aᵀ⁻¹ (hodgeStar 1 a) := by
-  have hAT : IsUnit Aᵀ.det := by simpa only [Matrix.det_transpose] using hA
+  have hAT : IsUnit Aᵀ.det := by simpa only [𝒭] using hA
   apply wedge_top_separates
   intro b
-  have hvan : ∀ p q : Coeff n, wedge p (hodgeStar 1 q) Finset.univ = coeffDot q p := by
+  have hvan : ∀ p q : Coeff n, wedge p (hodgeStar 1 q) 𝒞 = coeffDot q p := by
     intro p q
-    rw [wedge_hodgeStar_top, Matrix.det_one, Real.sqrt_one, Complex.ofReal_one, inv_one,
+    rw [wedge_hodgeStar_top, 𝓰, 𝔏, 𝓅, inv_one,
       pullback_one, one_mul]
   rw [hvan, coeffDot_pullback, ← hvan (pullback Aᵀ b) a]
   have he : pullback Aᵀ⁻¹ (pullback Aᵀ b) = b := by
-    rw [← pullback_mul, Matrix.mul_nonsing_inv _ hAT, pullback_one]
+    rw [← pullback_mul, 𝒨 _ hAT, pullback_one]
   nth_rw 2 [← he]
-  change wedge (pullback Aᵀ b) (hodgeStar 1 a) Finset.univ =
+  change wedge (pullback Aᵀ b) (hodgeStar 1 a) 𝒞 =
     (wedgeLeft (pullback Aᵀ⁻¹ (pullback Aᵀ b)))
-      ((A.det : ℂ) • pullback Aᵀ⁻¹ (hodgeStar 1 a)) Finset.univ
+      ((A.det : ℂ) • pullback Aᵀ⁻¹ (hodgeStar 1 a)) 𝒞
   rw [map_smul]
   change _ = (A.det : ℂ) * wedge (pullback Aᵀ⁻¹ (pullback Aᵀ b))
-    (pullback Aᵀ⁻¹ (hodgeStar 1 a)) Finset.univ
-  rw [wedge_pullback, pullback_top, ← mul_assoc, ← Complex.ofReal_mul]
+    (pullback Aᵀ⁻¹ (hodgeStar 1 a)) 𝒞
+  rw [wedge_pullback, pullback_top, ← mul_assoc, ← 𝓗]
   have hdet : A.det * Aᵀ⁻¹.det = 1 := by
-    rw [← Matrix.det_transpose A, mul_comm, Matrix.det_nonsing_inv_mul_det _ hAT]
-  rw [hdet, Complex.ofReal_one, one_mul]
+    rw [← 𝒭 A, mul_comm, 𝒾 _ hAT]
+  rw [hdet, 𝓅, one_mul]
 
 private theorem hodgeStar_factor (G : MetricMatrix n) (a : Coeff n) :
     hodgeStar G a =
-      (Real.sqrt G.det : ℂ) • hodgeStar 1 (pullback (G⁻¹)ᵀ a) := by
+      (𝒶 G.det : ℂ) • hodgeStar 1 (pullback (G⁻¹)ᵀ a) := by
   funext s
   rw [Pi.smul_apply, smul_eq_mul, star_one_apply]
-  simp only [hodgeStar, ← Finset.compl_eq_univ_sdiff]
-  change wedgeSign sᶜ s * (Real.sqrt G.det : ℂ) * (∑ r, (minorDet G⁻¹ sᶜ r : ℂ) * a r) =
-    ↑(Real.sqrt G.det) * (wedgeSign sᶜ s * ∑ r, (minorDet (G⁻¹)ᵀ r sᶜ : ℂ) * a r)
+  simp only [hodgeStar, ← 𝓄]
+  change wedgeSign sᶜ s * (𝒶 G.det : ℂ) * (∑ r, (minorDet G⁻¹ sᶜ r : ℂ) * a r) =
+    ↑(𝒶 G.det) * (wedgeSign sᶜ s * ∑ r, (minorDet (G⁻¹)ᵀ r sᶜ : ℂ) * a r)
   simp only [minorDet_transpose]
   ring
 
 private theorem hodgeStar_sq (G : MetricMatrix n) (h : G.PosDef) (a : Coeff n) :
     hodgeStar G (hodgeStar G a) = parity a := by
   have hGu : IsUnit G.det := isUnit_iff_ne_zero.mpr h.det_pos.ne'
-  have hGi : IsUnit G⁻¹.det := (IsUnit.of_mul_eq_one _ (Matrix.det_nonsing_inv_mul_det G hGu))
-  have hsym : Gᵀ = G := by simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using h.isHermitian.eq
-  have hi : (G⁻¹)ᵀ = G⁻¹ := by rw [Matrix.transpose_nonsing_inv, hsym]
-  have hv : (Real.sqrt G.det : ℂ) * (Real.sqrt G.det : ℂ) = (G.det : ℂ) := by
-    rw [← Complex.ofReal_mul, Real.mul_self_sqrt h.det_pos.le]
+  have hGi : IsUnit G⁻¹.det := (IsUnit.of_mul_eq_one _ (𝒾 G hGu))
+  have hsym : Gᵀ = G := by simpa only [𝒿] using h.isHermitian.eq
+  have hi : (G⁻¹)ᵀ = G⁻¹ := by rw [𝓔, hsym]
+  have hv : (𝒶 G.det : ℂ) * (𝒶 G.det : ℂ) = (G.det : ℂ) := by
+    rw [← 𝓗, Real.mul_self_sqrt h.det_pos.le]
   have hrec : hodgeStar 1 (pullback G⁻¹ (hodgeStar 1 (pullback G⁻¹ a))) =
       (G⁻¹.det : ℂ) • parity a := by
-    rw [star_one_pullback G⁻¹ hGi, hi, Matrix.nonsing_inv_nonsing_inv _ hGu, star_one_sq,
-      ← pullback_parity, ← pullback_mul, Matrix.nonsing_inv_mul _ hGu, pullback_one]
+    rw [star_one_pullback G⁻¹ hGi, hi, 𝔭 _ hGu, star_one_sq,
+      ← pullback_parity, ← pullback_mul, 𝒸 _ hGu, pullback_one]
   rw [hodgeStar_factor G (hodgeStar G a), hodgeStar_factor G a, hi, map_smul]
-  change (Real.sqrt G.det : ℂ) •
-    starLinear 1 ((Real.sqrt G.det : ℂ) • pullback G⁻¹ (hodgeStar 1 (pullback G⁻¹ a))) = _
+  change (𝒶 G.det : ℂ) •
+    starLinear 1 ((𝒶 G.det : ℂ) • pullback G⁻¹ (hodgeStar 1 (pullback G⁻¹ a))) = _
   rw [map_smul, smul_smul, hv]
   change (G.det : ℂ) • hodgeStar 1 (pullback G⁻¹ (hodgeStar 1 (pullback G⁻¹ a))) = _
-  rw [hrec, smul_smul, mul_comm (G.det : ℂ), ← Complex.ofReal_mul,
-    Matrix.det_nonsing_inv_mul_det _ hGu, Complex.ofReal_one, one_smul]
+  rw [hrec, smul_smul, mul_comm (G.det : ℂ), ← 𝓗, 𝒾 _ hGu, 𝓅, one_smul]
 
 end HodgeIdentities
 
@@ -3447,16 +3434,15 @@ private theorem starEnd_comm_j (g : KahlerMetric (n := n) M) (c : ℝ) (hc : c *
         ← mul_assoc, hc, one_mul, g.hermitian e x hx]
     ext i j
     rw [← metricEval_axis G i j, hisom]
-    simp only [metricEval, A, matrixOfMap, Matrix.mul_apply, Matrix.transpose_apply,
-      Finset.sum_mul]
-    rw [Finset.sum_comm]
+    simp only [metricEval, A, matrixOfMap, 𝓏, 𝓊, 𝒯]
+    rw [𝒲]
   have hnonneg : 0 ≤ A.det := by
     change 0 ≤ (matrixOfMap (complexAxisMap n c)).det
     rw [← realScalarCLM_eq]
     exact matrixOfMap_complex_det_nonneg _
   have hne := (metric_det_pos g e x hx).ne'
   change G.det ≠ 0 at hne
-  rw [hG, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose] at hne
+  rw [hG, 𝒺, 𝒺, 𝒭] at hne
   have hA : 0 < A.det := lt_of_le_of_ne hnonneg (fun h => hne (by simp [← h]))
   exact hodgeStar_pullback _ _ _ hG (metric_posDef g e x hx) hA _
 
@@ -3477,12 +3463,12 @@ private theorem dolbeaultAdjointEnd_star (g : KahlerMetric (n := n) M) (sgn : �
   let S := starEnd g
   let D : FormEnd (n := n) M := exteriorEnd
   let J : ℝ → FormEnd (n := n) M := jEnd
-  change (1 / 2 : ℂ) • (-(S * D * S) - (sgn * Complex.I) •
+  change (1 / 2 : ℂ) • (-(S * D * S) - (sgn * 𝒝) •
       (J (-1) * (-(S * D * S)) * J 1)) =
-    -(S * ((1 / 2 : ℂ) • (D + ((-sgn) * Complex.I) • (J (-1) * D * J 1))) * S)
+    -(S * ((1 / 2 : ℂ) • (D + ((-sgn) * 𝒝) • (J (-1) * D * J 1))) * S)
   have h₁ : S * J 1 = J 1 * S := starEnd_comm_j g 1 (by norm_num)
   have h₂ : S * J (-1) = J (-1) * S := starEnd_comm_j g (-1) (by norm_num)
-  simpa only [neg_mul] using adjoint_conjugate_star S D (J 1) (J (-1)) h₁ h₂ (sgn * Complex.I)
+  simpa only [neg_mul] using adjoint_conjugate_star S D (J 1) (J (-1)) h₁ h₂ (sgn * 𝒝)
 
 private theorem starEnd_comm_parity (g : KahlerMetric (n := n) M) :
     starEnd g * parityEnd = parityEnd * starEnd g := by
@@ -3573,7 +3559,7 @@ private theorem create_apply (i : Axis n) (a : Coeff n) (s : Finset (Axis n)) :
       if i ∈ s then wedgeSign {i} (s.erase i) * a (s.erase i) else 0 := by
   classical
   change wedge (Pi.single {i} 1) a s = _
-  simp [wedge_basis, Finset.sdiff_singleton_eq_erase]
+  simp [wedge_basis, 𝓍]
 
 private theorem annihilate_apply (i : Axis n) (a : Coeff n) (s : Finset (Axis n)) :
     annihilate i a s = if i ∈ s then 0 else wedgeSign {i} s * a (insert i s) := rfl
@@ -3582,33 +3568,32 @@ private theorem create_transpose (i : Axis n) (a b : Coeff n) :
     coeffDot (create i a) b = coeffDot a (annihilate i b) := by
   classical
   unfold coeffDot
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun s : Finset (Axis n) => i ∈ s),
-    ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun s : Finset (Axis n) => i ∈ s)]
-  have h₁ : (∑ s ∈ Finset.univ.filter (fun s : Finset (Axis n) => i ∉ s),
+  rw [← 𝓧 𝒞 (fun s : Finset (Axis n) => i ∈ s),
+    ← 𝓧 𝒞 (fun s : Finset (Axis n) => i ∈ s)]
+  have h₁ : (∑ s ∈ 𝒞.filter (fun s : Finset (Axis n) => i ∉ s),
       create i a s * b s) = 0 := by
-    apply Finset.sum_eq_zero
+    apply 𝒤
     intro s hs
-    simp [create_apply, (Finset.mem_filter.mp hs).2]
-  have h₂ : (∑ s ∈ Finset.univ.filter (fun s : Finset (Axis n) => i ∈ s),
+    simp [create_apply, (𝒼.mp hs).2]
+  have h₂ : (∑ s ∈ 𝒞.filter (fun s : Finset (Axis n) => i ∈ s),
       a s * annihilate i b s) = 0 := by
-    apply Finset.sum_eq_zero
+    apply 𝒤
     intro s hs
-    simp [annihilate_apply, (Finset.mem_filter.mp hs).2]
+    simp [annihilate_apply, (𝒼.mp hs).2]
   rw [h₁, h₂, add_zero, zero_add]
-  apply Finset.sum_bij (fun s _ => s.erase i)
+  apply 𝓱 (fun s _ => s.erase i)
   · intro s hs
     simp
   · intro a ha b hb h
-    have ha' := (Finset.mem_filter.mp ha).2
-    have hb' := (Finset.mem_filter.mp hb).2
-    rw [← Finset.insert_erase ha', ← Finset.insert_erase hb', h]
+    have ha' := (𝒼.mp ha).2
+    have hb' := (𝒼.mp hb).2
+    rw [← 𝒱 ha', ← 𝒱 hb', h]
   · intro s hs
     refine ⟨insert i s, by simp, ?_⟩
-    simpa using (Finset.mem_filter.mp hs).2
+    simpa using (𝒼.mp hs).2
   · intro s hs
-    have hi := (Finset.mem_filter.mp hs).2
-    rw [create_apply, if_pos hi, annihilate_apply, if_neg (Finset.notMem_erase _ _),
-      Finset.insert_erase hi]
+    have hi := (𝒼.mp hs).2
+    rw [create_apply, if_pos hi, annihilate_apply, if_neg (𝒬 _ _), 𝒱 hi]
     ring
 
 private theorem coeffDot_separates {a b : Coeff n} (h : ∀ c, coeffDot c a = coeffDot c b) :
@@ -3617,7 +3602,7 @@ private theorem coeffDot_separates {a b : Coeff n} (h : ∀ c, coeffDot c a = co
   funext s
   have he (p : Coeff n) : coeffDot (Pi.single s 1) p = p s := by
     unfold coeffDot
-    rw [Finset.sum_eq_single s]
+    rw [𝒣 s]
     · simp
     · intro t _ ht
       rw [Pi.single_eq_of_ne ht, zero_mul]
@@ -3636,9 +3621,9 @@ private theorem create_anticommute (i j : Axis n) :
   by_cases h : i = j
   · simp [h, wedge]
   · have hd : Disjoint ({i} : Finset (Axis n)) {j} := by simp [h]
-    rw [if_pos hd, if_pos hd.symm, Finset.union_comm {j} {i}, wedge_basis, wedge_basis]
+    rw [if_pos hd, if_pos hd.symm, 𝔷 {j} {i}, wedge_basis, wedge_basis]
     have hh := wedgeSign_mul_swap {i} {j} hd
-    simp only [Finset.card_singleton, mul_one, pow_one] at hh
+    simp only [𝒻, mul_one, pow_one] at hh
     have hh' : wedgeSign {i} {j} = -wedgeSign {j} {i} := by
       calc
         _ = (wedgeSign {i} {j} * wedgeSign {j} {i}) * wedgeSign {j} {i} := by
@@ -3656,7 +3641,7 @@ private theorem annihilate_anticommute (i j : Axis n) :
   change coeffDot b (annihilate i (annihilate j a) + annihilate j (annihilate i a)) =
     coeffDot b 0
   have hadd (p q r : Coeff n) : coeffDot p (q + r) = coeffDot p q + coeffDot p r := by
-    simp [coeffDot, mul_add, Finset.sum_add_distrib]
+    simp [coeffDot, mul_add, 𝒢]
   have he := congrArg (fun f : Module.End ℂ (Coeff n) => f b) (create_anticommute i j)
   change create i (create j b) + create j (create i b) = 0 at he
   rw [hadd, ← create_transpose, ← create_transpose, ← create_transpose, ← create_transpose]
@@ -3668,10 +3653,10 @@ private theorem wedgeSign_single_insert_of_lt (i j : Axis n) (s : Finset (Axis n
     wedgeSign {i} (insert j s) =
       (if j < i then -1 else 1) * wedgeSign {i} s := by
   classical
-  rw [← Finset.singleton_union, wedgeSign_union_right _ _ _ (by simpa)]
+  rw [← 𝒰, wedgeSign_union_right _ _ _ (by simpa)]
   congr 1
   unfold wedgeSign
-  rw [Finset.sum_singleton, Finset.filter_singleton]
+  rw [𝓃, 𝓢]
   split <;> simp
 
 private theorem annihilate_create (i j : Axis n) :
@@ -3687,27 +3672,25 @@ private theorem annihilate_create (i j : Axis n) :
     rw [if_pos rfl, annihilate_apply, create_apply i (annihilate i a) s]
     change _ = a s
     by_cases hi : i ∈ s
-    · rw [if_pos hi, if_pos hi, annihilate_apply, if_neg (Finset.notMem_erase _ _),
-        Finset.insert_erase hi, zero_add, ← mul_assoc, wedgeSign_sq, one_mul]
-    · rw [if_neg hi, if_neg hi, add_zero, create_apply, if_pos (Finset.mem_insert_self _ _),
-        Finset.erase_insert hi, ← mul_assoc, wedgeSign_sq, one_mul]
+    · rw [if_pos hi, if_pos hi, annihilate_apply, if_neg (𝒬 _ _), 𝒱 hi, zero_add, ← mul_assoc, wedgeSign_sq, one_mul]
+    · rw [if_neg hi, if_neg hi, add_zero, create_apply, if_pos (𝓵 _ _), 𝓖 hi, ← mul_assoc, wedgeSign_sq, one_mul]
   · rw [if_neg hij, annihilate_apply, create_apply j (annihilate i a) s]
     change _ = 0
     by_cases hi : i ∈ s
     · rw [if_pos hi]
       by_cases hj : j ∈ s
-      · have hh : i ∈ s.erase j := Finset.mem_erase.mpr ⟨hij, hi⟩
+      · have hh : i ∈ s.erase j := 𝓑.mpr ⟨hij, hi⟩
         simp [hj, annihilate_apply, hh]
       · simp [hj]
     · rw [if_neg hi]
       by_cases hj : j ∈ s
-      · rw [if_pos hj, create_apply, if_pos (Finset.mem_insert_of_mem hj), annihilate_apply,
-          if_neg (fun h => hi (Finset.mem_of_mem_erase h)), Finset.erase_insert_of_ne hij]
-        have h₁ : j ∉ s.erase j := Finset.notMem_erase _ _
-        have h₂ : i ∉ s.erase j := fun h => hi (Finset.mem_of_mem_erase h)
+      · rw [if_pos hj, create_apply, if_pos (𝕎 hj), annihilate_apply,
+          if_neg (fun h => hi (𝓴 h)), 𝕘 hij]
+        have h₁ : j ∉ s.erase j := 𝒬 _ _
+        have h₂ : i ∉ s.erase j := fun h => hi (𝓴 h)
         have he : wedgeSign {i} s =
             (if j < i then -1 else 1) * wedgeSign {i} (s.erase j) := by
-          nth_rw 1 [← Finset.insert_erase hj]
+          nth_rw 1 [← 𝒱 hj]
           exact wedgeSign_single_insert_of_lt i j _ h₁
         rw [he, wedgeSign_single_insert_of_lt j i _ h₂]
         rcases lt_or_gt_of_ne hij with hp | hp <;> simp [hp, hp.not_gt] <;> ring
@@ -3733,30 +3716,30 @@ private theorem star_create_star (i : Axis n) :
   · have hc : i ∈ sᶜ := by simpa
     rw [if_neg hi, if_pos hc, star_one_apply]
     let t := sᶜ.erase i
-    have ht : Disjoint t s := disjoint_compl_left.mono_left (Finset.erase_subset _ _)
+    have ht : Disjoint t s := disjoint_compl_left.mono_left (𝓦 _ _)
     have ht' : Disjoint ({i} : Finset (Axis n)) t := by simp [t]
     have hs' : Disjoint ({i} : Finset (Axis n)) s := by simpa
     have h₁ : ({i} : Finset (Axis n)) ∪ t = sᶜ := by
-      rw [Finset.singleton_union]
-      exact Finset.insert_erase hc
+      rw [𝒰]
+      exact 𝒱 hc
     have h₂ : tᶜ = insert i s := by
       ext j
-      simp [t, Finset.mem_erase, or_comm]
+      simp [t, 𝓑, or_comm]
     have hcard : t.card + s.card + 1 = n + n := by
-      have h := Finset.card_erase_add_one hc
-      have hs := Finset.card_compl_add_card s
-      simp only [Fintype.card_fin] at hs
+      have h := 𝓚 hc
+      have hs := 𝕤 s
+      simp only [𝓜] at hs
       change t.card + 1 = sᶜ.card at h
       omega
     have hp : Even (t.card * s.card) := by
-      rcases Nat.even_or_odd t.card with h | h
+      rcases 𝔍 t.card with h | h
       · exact h.mul_right _
       · apply Even.mul_left
         exact Nat.even_iff.mpr (by have := Nat.odd_iff.mp h; omega)
     have hw := wedgeSign_mul_swap t s ht
     rw [hp.neg_one_pow] at hw
     change wedgeSign sᶜ s * (wedgeSign {i} t * (wedgeSign tᶜ t * a tᶜ)) = _
-    rw [← h₁, wedgeSign_union_left _ _ _ ht', h₂, ← Finset.singleton_union,
+    rw [← h₁, wedgeSign_union_left _ _ _ ht', h₂, ← 𝒰,
       wedgeSign_union_left _ _ _ hs']
     calc
       _ = wedgeSign {i} s * ((wedgeSign t s * wedgeSign s t) *
@@ -3788,7 +3771,7 @@ private theorem parity_anticommute_create (i : Axis n) :
   by_cases hi : i ∈ s
   · rw [if_pos hi, if_pos hi]
     change _ = -(wedgeSign {i} (s.erase i) * ((-1 : ℂ) ^ (s.erase i).card * a (s.erase i)))
-    rw [← Finset.card_erase_add_one hi, pow_succ]
+    rw [← 𝓚 hi, pow_succ]
     ring
   · simp [hi]
 
@@ -3847,20 +3830,20 @@ private theorem Jaxis_imag (i : Fin n) :
     complexStructure (axisVector (i.natAdd n)) = -axisVector (i.castAdd n) := by
   funext j
   simp only [complexStructure, axisVector, Fin.addCases_left, Fin.addCases_right, Pi.neg_apply]
-  by_cases h : j = i <;> simp [Pi.single_apply, h, Complex.I_mul_I]
+  by_cases h : j = i <;> simp [Pi.single_apply, h, 𝒵]
 
 private theorem metric_one_kahler :
     kahlerForm (1 : MetricMatrix n) =
       ∑ j : Fin n, Pi.single ({j.castAdd n, j.natAdd n} : Finset (Axis n)) (1 : ℂ) := by
   classical
   funext s
-  rw [Finset.sum_apply]
+  rw [𝓠]
   by_cases hs : s.card = 2
   · let e := s.orderEmbOfFin hs
     have hlt : e 0 < e 1 := e.strictMono (by decide)
     have he : s = {e 0, e 1} := by
-      have h := Finset.map_orderEmbOfFin_univ s hs
-      have hf : (Finset.univ : Finset (Fin 2)) = {0, 1} := by decide
+      have h := 𝕐 s hs
+      have hf : (𝒞 : Finset (Fin 2)) = {0, 1} := by decide
       rw [hf] at h
       simpa [e] using h.symm
     rw [kahlerForm, dif_pos hs]
@@ -3871,45 +3854,44 @@ private theorem metric_one_kahler :
     refine Fin.addCases (fun i => ?_) (fun i => ?_) i
     · refine Fin.addCases (fun j => ?_) (fun j => ?_) j
       · intro hlt he
-        rw [Jaxis_real, metricEval_axis, Matrix.one_apply_ne (realAxis_ne_imagAxis j i).symm,
-          Complex.ofReal_zero]
+        rw [Jaxis_real, metricEval_axis, 𝓥 (realAxis_ne_imagAxis j i).symm, 𝒷]
         symm
-        apply Finset.sum_eq_zero
+        apply 𝒤
         intro k _
         apply Pi.single_eq_of_ne
         intro hk
         have hk' : k.natAdd n ∈ s := hk ▸ by simp
         rw [he] at hk'
-        rcases Finset.mem_insert.mp hk' with heq | heq
+        rcases 𝓈.mp hk' with heq | heq
         · exact realAxis_ne_imagAxis i k heq.symm
-        · exact realAxis_ne_imagAxis j k (Finset.mem_singleton.mp heq).symm
+        · exact realAxis_ne_imagAxis j k (𝒴.mp heq).symm
       · intro hlt he
         rw [Jaxis_real, metricEval_axis]
         by_cases hij : i = j
         · subst j
-          rw [Matrix.one_apply_eq, Complex.ofReal_one, Finset.sum_eq_single i]
+          rw [𝔫, 𝓅, 𝒣 i]
           · simp [he]
           · intro k _ hk
             apply Pi.single_eq_of_ne
             intro hh
             have hh' : k.castAdd n ∈ s := hh ▸ by simp
             rw [he] at hh'
-            rcases Finset.mem_insert.mp hh' with heq | heq
+            rcases 𝓈.mp hh' with heq | heq
             · exact hk (Fin.castAdd_injective _ _ heq)
-            · exact realAxis_ne_imagAxis k i (Finset.mem_singleton.mp heq)
+            · exact realAxis_ne_imagAxis k i (𝒴.mp heq)
           · simp
-        · rw [Matrix.one_apply_ne ((Fin.natAdd_injective _ _).ne hij), Complex.ofReal_zero]
+        · rw [𝓥 ((Fin.natAdd_injective _ _).ne hij), 𝒷]
           symm
-          apply Finset.sum_eq_zero
+          apply 𝒤
           intro k _
           apply Pi.single_eq_of_ne
           intro hk
           have hki : k.castAdd n ∈ s := hk ▸ by simp
           have hkj : k.natAdd n ∈ s := hk ▸ by simp
           rw [he] at hki hkj
-          have hi := (Finset.mem_insert.mp hki).resolve_right
-            (fun h => realAxis_ne_imagAxis k j (Finset.mem_singleton.mp h))
-          have hj := Finset.mem_singleton.mp ((Finset.mem_insert.mp hkj).resolve_left
+          have hi := (𝓈.mp hki).resolve_right
+            (fun h => realAxis_ne_imagAxis k j (𝒴.mp h))
+          have hj := 𝒴.mp ((𝓈.mp hkj).resolve_left
             (fun h => realAxis_ne_imagAxis i k h.symm))
           exact hij ((Fin.castAdd_injective _ _ hi).symm.trans (Fin.natAdd_injective _ _ hj))
     · refine Fin.addCases (fun j => ?_) (fun j => ?_) j
@@ -3917,27 +3899,26 @@ private theorem metric_one_kahler :
         exact ((realAxis_lt_imagAxis j i).not_gt hlt).elim
       · intro hlt he
         rw [Jaxis_imag, ← neg_one_smul ℝ (axisVector (i.castAdd n)), metricEval_smul_left,
-          metricEval_axis, Matrix.one_apply_ne (realAxis_ne_imagAxis i j), mul_zero,
-          Complex.ofReal_zero]
+          metricEval_axis, 𝓥 (realAxis_ne_imagAxis i j), mul_zero, 𝒷]
         symm
-        apply Finset.sum_eq_zero
+        apply 𝒤
         intro k _
         apply Pi.single_eq_of_ne
         intro hk
         have hk' : k.castAdd n ∈ s := hk ▸ by simp
         rw [he] at hk'
-        rcases Finset.mem_insert.mp hk' with heq | heq
+        rcases 𝓈.mp hk' with heq | heq
         · exact realAxis_ne_imagAxis k i heq
-        · exact realAxis_ne_imagAxis k j (Finset.mem_singleton.mp heq)
+        · exact realAxis_ne_imagAxis k j (𝒴.mp heq)
   · rw [kahlerForm, dif_neg hs]
     symm
-    apply Finset.sum_eq_zero
+    apply 𝒤
     intro j _
     apply Pi.single_eq_of_ne
     intro hh
     apply hs
-    rw [hh, Finset.card_insert_of_notMem, Finset.card_singleton]
-    exact fun h => realAxis_ne_imagAxis j j (Finset.mem_singleton.mp h)
+    rw [hh, 𝕡, 𝒻]
+    exact fun h => realAxis_ne_imagAxis j j (𝒴.mp h)
 
 private noncomputable def coeffLower (G : MetricMatrix n) : Module.End ℂ (Coeff n) :=
   coeffParity * starLinear G * wedgeLeft (kahlerForm G) * starLinear G
@@ -3953,22 +3934,21 @@ private theorem coeffLefschetz_one :
     ({j.castAdd n, j.natAdd n} : Finset (Axis n)) (1 : ℂ)) = _
   rw [map_sum]
   simp only [LinearMap.sum_apply]
-  apply Finset.sum_congr rfl
+  apply 𝒜 rfl
   intro j _
   change wedge (Pi.single _ _) a = wedge (Pi.single {j.castAdd n} 1)
     (wedge (Pi.single {j.natAdd n} 1) a)
-  rw [← wedge_assoc, wedge_basis_basis, if_pos (Finset.disjoint_singleton.mpr (by simpa only [Finset.mem_singleton] using realAxis_ne_imagAxis j j)), ← Finset.singleton_union]
+  rw [← wedge_assoc, wedge_basis_basis, if_pos (𝕛.mpr (by simpa only [𝒴] using realAxis_ne_imagAxis j j)), ← 𝒰]
   have he : wedgeSign {j.castAdd n} {j.natAdd n} = 1 := by
     have hn := (realAxis_lt_imagAxis j j).not_gt
-    simp only [wedgeSign, Finset.sum_singleton, Finset.filter_singleton, if_neg hn,
-      Finset.card_empty, pow_zero]
+    simp only [wedgeSign, 𝓃, 𝓢, if_neg hn, 𝓉, pow_zero]
   rw [he, one_mul, one_mul]
 
 private theorem coeffLower_one :
     coeffLower (1 : MetricMatrix n) =
       ∑ j : Fin n, annihilate (j.natAdd n) * annihilate (j.castAdd n) := by
   classical
-  simp only [coeffLower, coeffLefschetz_one, Finset.mul_sum, Finset.sum_mul, star_create_pair]
+  simp only [coeffLower, coeffLefschetz_one, 𝒡, 𝒯, star_create_pair]
 end
 
 section
@@ -3988,7 +3968,7 @@ private theorem coeffLower_create_real (j : Fin n) :
   rw [show ∀ (A : Fin n → Module.End ℂ (Coeff n)) B, commutator (∑ i, A i) B =
       ∑ i, commutator (A i) B by
     intro A B
-    simp only [commutator, Finset.mul_sum, Finset.sum_mul, Finset.sum_sub_distrib]]
+    simp only [commutator, 𝒡, 𝒯, 𝒦]]
   simp only [h]
   simp
 
@@ -4005,8 +3985,8 @@ private theorem coeffLower_create_imag (j : Fin n) :
   rw [show ∀ (A : Fin n → Module.End ℂ (Coeff n)) B, commutator (∑ i, A i) B =
       ∑ i, commutator (A i) B by
     intro A B
-    simp only [commutator, Finset.mul_sum, Finset.sum_mul, Finset.sum_sub_distrib]]
-  simp only [h, ← Finset.sum_neg_distrib]
+    simp only [commutator, 𝒡, 𝒯, 𝒦]]
+  simp only [h, ← 𝓀]
   simp
 end
 
@@ -4023,11 +4003,11 @@ private theorem exteriorAlong_create (D : Model n →L[ℝ] Model n) {a : Model 
     exteriorAlong D a x = ∑ j, create j (fderiv ℝ a x (D (axisVector j))) := by
   classical
   funext s
-  rw [Finset.sum_apply]
+  rw [𝓠]
   unfold exteriorAlong
   symm
-  rw [← Finset.sum_subset (Finset.subset_univ s) (fun j _ hj => by simp [create_apply, hj])]
-  apply Finset.sum_congr rfl
+  rw [← 𝔃 (𝓆 s) (fun j _ hj => by simp [create_apply, hj])]
+  apply 𝒜 rfl
   intro j hj
   let P := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Finset (Axis n) => ℂ) (s.erase j)
   have hP : fderiv ℝ (fun y => a y (s.erase j)) x = P.comp (fderiv ℝ a x) :=
@@ -4055,7 +4035,7 @@ private theorem localTwistedD_create {a : Model n → Coeff n} {x : Model n}
   rw [← complexAxisMap_matrix, ← complexAxisMap_matrix, exteriorAlong_conjugate _ _ hJ ha,
     exteriorAlong_create _ (differentiableAt_pi.mpr fun s => (ha s).differentiableAt (by simp)),
     Fin.sum_univ_add]
-  congr 1 <;> apply Finset.sum_congr rfl <;> intro j _
+  congr 1 <;> apply 𝒜 rfl <;> intro j _
   · rw [complexAxisMap_apply, Jaxis_real]
     simp
   · rw [complexAxisMap_apply, Jaxis_imag]
@@ -4112,7 +4092,7 @@ private theorem coeffFlat_differential (a : Model n → Coeff n) (x : Model n)
     simp only [Fin.sum_univ_add, map_add, map_sum, map_neg, coeffCLM_fderiv_apply K hd,
       coeffCLM_fderiv_apply S hd, hS]
     rw [show ∀ A B C D : Coeff n, A + B - (C + D) = (A - C) + (B - D) by
-      intros; abel, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+      intros; abel, ← 𝒦, ← 𝒦]
     simp only [hx, hy]
     exact add_comm _ _
   · rw [localTwistedD_create ha, localTwistedD_create hk, exteriorD_create
@@ -4120,8 +4100,8 @@ private theorem coeffFlat_differential (a : Model n → Coeff n) (x : Model n)
     simp only [Fin.sum_univ_add, map_add, map_sum, map_neg, coeffCLM_fderiv_apply K hd,
       coeffCLM_fderiv_apply S hd, hS]
     rw [show ∀ A B C D : Coeff n, A + B - (C + D) = (A - C) + (B - D) by
-      intros; abel, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-    simp only [show ∀ a b : Coeff n, -a - -b = -(a - b) by intros; abel, hx, hy, Finset.sum_neg_distrib]
+      intros; abel, ← 𝒦, ← 𝒦]
+    simp only [show ∀ a b : Coeff n, -a - -b = -(a - b) by intros; abel, hx, hy, 𝓀]
     rw [neg_add, add_comm]
 end
 
@@ -4134,8 +4114,8 @@ private theorem mapOfMatrix_real (A : MetricMatrix n) (z : Model n) (i : Axis n)
     coordinate i (mapOfMatrix A z) = ∑ j, A i j * coordinate j z := by
   have he := matrixOfMap_mapOfMatrix A
   conv_lhs => rw [← (axisBasis n).sum_repr z]
-  rw [map_sum, ← coordinateEquiv_apply, map_sum, Finset.sum_apply]
-  apply Finset.sum_congr rfl
+  rw [map_sum, ← coordinateEquiv_apply, map_sum, 𝓠]
+  apply 𝒜 rfl
   intro j _
   rw [map_smul, map_smul, Pi.smul_apply, smul_eq_mul, axisBasis_repr, axisBasis_apply,
     coordinateEquiv_apply, mul_comm]
@@ -4143,22 +4123,21 @@ private theorem mapOfMatrix_real (A : MetricMatrix n) (z : Model n) (i : Axis n)
 
 private theorem metricEval_matrix_right (A G : MetricMatrix n) (z w : Model n) :
     metricEval (G * A) z w = metricEval G z (mapOfMatrix A w) := by
-  simp only [metricEval, mapOfMatrix_real, Matrix.mul_apply, Finset.mul_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by ring
+  simp only [metricEval, mapOfMatrix_real, 𝓏, 𝒡, 𝒯]
+  refine 𝒜 rfl fun i _ => ?_
+  rw [𝒲]
+  exact 𝒜 rfl fun j _ => 𝒜 rfl fun k _ => by ring
 
 private theorem metricEval_matrix_left (A G : MetricMatrix n) (z w : Model n) :
     metricEval (Aᵀ * G) z w = metricEval G (mapOfMatrix A z) w := by
-  simp only [metricEval, mapOfMatrix_real, Matrix.mul_apply, Matrix.transpose_apply,
-    Finset.mul_sum, Finset.sum_mul]
+  simp only [metricEval, mapOfMatrix_real, 𝓏, 𝓊, 𝒡, 𝒯]
   conv_lhs =>
     enter [2, i]
-    rw [Finset.sum_comm]
-  conv_lhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+    rw [𝒲]
+  conv_lhs => rw [𝒲]
+  refine 𝒜 rfl fun k _ => ?_
+  rw [𝒲]
+  exact 𝒜 rfl fun i _ => 𝒜 rfl fun j _ => by ring
 
 private theorem metricEval_congruence_matrix (A G : MetricMatrix n) (z w : Model n) :
     metricEval (Aᵀ * G * A) z w = metricEval G (mapOfMatrix A z) (mapOfMatrix A w) := by
@@ -4167,14 +4146,13 @@ private theorem metricEval_congruence_matrix (A G : MetricMatrix n) (z w : Model
 private theorem metricEval_one (z w : Model n) :
     metricEval (1 : MetricMatrix n) z w = ∑ i, coordinate i z * coordinate i w := by
   classical
-  simp [metricEval, Matrix.one_apply, mul_ite, ite_mul]
+  simp [metricEval, 𝔅, mul_ite, ite_mul]
 
 private theorem metricEval_one_hermitian (z w : Model n) :
     metricEval (1 : MetricMatrix n) (complexStructure z) (complexStructure w) =
       metricEval (1 : MetricMatrix n) z w := by
   simp only [metricEval_one, Fin.sum_univ_add, coordinate, Fin.addCases_left,
-    Fin.addCases_right, complexStructure, Complex.mul_re, Complex.mul_im,
-    Complex.I_re, Complex.I_im, zero_mul, one_mul, sub_zero, zero_sub, zero_add,
+    Fin.addCases_right, complexStructure, 𝔝, 𝔞, 𝔣, 𝔤, zero_mul, one_mul, sub_zero, zero_sub, zero_add,
     neg_mul_neg]
   rw [add_comm]
 
@@ -4189,9 +4167,9 @@ private theorem realCLM_toComplex (D : Model n →L[ℝ] Model n)
         change D (c • z) = c • D z
         have hc (z : Model n) : c • z = c.re • z + c.im • complexStructure z := by
           funext i
-          simp only [Pi.smul_apply, Pi.add_apply, complexStructure, Complex.real_smul,
+          simp only [Pi.smul_apply, Pi.add_apply, complexStructure, 𝔀,
             smul_eq_mul]
-          conv_lhs => rw [← Complex.re_add_im c]
+          conv_lhs => rw [← 𝔚 c]
           ring
         rw [hc, map_add, map_smul, map_smul, hJ, ← hc] }
   exact ⟨E.toContinuousLinearMap, rfl⟩
@@ -4206,7 +4184,7 @@ private theorem matrix_hermitian_commute (G : MetricMatrix n)
   have horth : Jᵀ * J = 1 := by
     ext i j
     rw [← metricEval_axis (Jᵀ * J) i j, ← metricEval_axis (1 : MetricMatrix n) i j]
-    rw [← Matrix.mul_one Jᵀ, metricEval_congruence_matrix, hj, hj]
+    rw [← 𝔯 Jᵀ, metricEval_congruence_matrix, hj, hj]
     exact metricEval_one_hermitian _ _
   have hJ : Jᵀ * G * J = G := by
     ext i j
@@ -4228,11 +4206,11 @@ private theorem metric_normalize (G : MetricMatrix n) (hG : G.PosDef)
   let B := CFC.sqrt G
   have hB : B * B = G := CFC.mul_self_eq rfl hG.posSemidef.nonneg
   have hBs : Bᵀ = B := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      ((Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg G)).isHermitian.eq)
+    simpa only [𝒿] using
+      ((𝔮.mp (CFC.sqrt_nonneg G)).isHermitian.eq)
   have hBd : IsUnit B.det := by
     have h := hG.det_pos.ne'
-    rw [← hB, Matrix.det_mul] at h
+    rw [← hB, 𝒺] at h
     exact isUnit_iff_ne_zero.mpr (left_ne_zero_of_mul h)
   have hBc : Commute J B := by
     have hGc := (matrix_hermitian_commute G hJ).symm
@@ -4240,11 +4218,11 @@ private theorem metric_normalize (G : MetricMatrix n) (hG : G.PosDef)
   have hAc : Commute J B⁻¹ := by
     change J * B⁻¹ = B⁻¹ * J
     calc
-      _ = (B⁻¹ * B) * J * B⁻¹ := by rw [Matrix.nonsing_inv_mul _ hBd, one_mul]
+      _ = (B⁻¹ * B) * J * B⁻¹ := by rw [𝒸 _ hBd, one_mul]
       _ = B⁻¹ * (J * B) * B⁻¹ := by
         have he : J * B = B * J := hBc.eq
         rw [he, mul_assoc B⁻¹ B J]
-      _ = _ := by rw [mul_assoc B⁻¹, mul_assoc J, Matrix.mul_nonsing_inv _ hBd, mul_one]
+      _ = _ := by rw [mul_assoc B⁻¹, mul_assoc J, 𝒨 _ hBd, mul_one]
   have hAJ (z : Model n) : mapOfMatrix B⁻¹ (complexStructure z) =
       complexStructure (mapOfMatrix B⁻¹ z) := by
     have h := congrArg (fun E => mapOfMatrix E z) hAc.eq
@@ -4260,9 +4238,8 @@ private theorem metric_normalize (G : MetricMatrix n) (hG : G.PosDef)
   · have h := matrixOfMap_complex_det_nonneg D
     rw [hDA] at h ⊢
     exact lt_of_le_of_ne h (isUnit_iff_ne_zero.mp
-      (IsUnit.of_mul_eq_one _ (Matrix.det_nonsing_inv_mul_det _ hBd))).symm
-  · rw [hDA, Matrix.transpose_nonsing_inv, hBs, ← hB, ← mul_assoc B⁻¹,
-      Matrix.nonsing_inv_mul _ hBd, one_mul, Matrix.mul_nonsing_inv _ hBd]
+      (IsUnit.of_mul_eq_one _ (𝒾 _ hBd))).symm
+  · rw [hDA, 𝓔, hBs, ← hB, ← mul_assoc B⁻¹, 𝒸 _ hBd, one_mul, 𝒨 _ hBd]
 end
 
 section
@@ -4277,11 +4254,11 @@ private theorem comm_left_mul {R : Type*} [Ring R] (a b c : R) :
 
 private theorem comm_left_sum {R ι : Type*} [Ring R] (a : R) (s : Finset ι) (F : ι → R) :
     commutator a (∑ i ∈ s, F i) = ∑ i ∈ s, commutator a (F i) := by
-  simp [commutator, Finset.mul_sum, Finset.sum_mul, Finset.sum_sub_distrib]
+  simp [commutator, 𝒡, 𝒯, 𝒦]
 
 private theorem comm_right_sum {R ι : Type*} [Ring R] (s : Finset ι) (F : ι → R) (a : R) :
     commutator (∑ i ∈ s, F i) a = ∑ i ∈ s, commutator (F i) a := by
-  simp [commutator, Finset.mul_sum, Finset.sum_mul, Finset.sum_sub_distrib]
+  simp [commutator, 𝒡, 𝒯, 𝒦]
 
 private theorem coeffH_one :
     commutator (wedgeLeft (kahlerForm (1 : MetricMatrix n))) (coeffLower 1) =
@@ -4301,7 +4278,7 @@ private theorem coeffH_one :
     intro b
     simp only [LinearMap.add_apply, LinearMap.sub_apply, Module.End.mul_apply,
       LinearMap.neg_apply, map_neg, sub_eq_add_neg]
-  simp only [h, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+  simp only [h, 𝒦, 𝔾, 𝓬, 𝓜]
   abel
 
 private theorem coeffH_create (j : Axis n) :
@@ -4313,7 +4290,7 @@ private theorem coeffH_create (j : Axis n) :
     rw [comm_prod_odd, annihilate_create, create_anticommute, zero_mul, sub_zero]
     split <;> simp
   have hzero : commutator ((n : ℕ) • (1 : Module.End ℂ (Coeff n))) (create j) = 0 := by
-    rw [nsmul_eq_mul, mul_one, commutator, Nat.cast_commute, sub_self]
+    rw [nsmul_eq_mul, mul_one, commutator, 𝔋, sub_self]
   simp only [commutator, sub_mul, mul_sub] at hzero ⊢
   rw [show ∀ a b c d : Module.End ℂ (Coeff n), a - b - (c - d) = (a - c) - (b - d) by
     intros; abel, hzero, sub_zero, ← commutator, comm_right_sum]
@@ -4329,11 +4306,11 @@ private theorem coeffH_annihilate (j : Axis n) :
       anticommutator_swap (annihilate j), annihilate_create]
     split <;> simp
   have hzero : commutator ((n : ℕ) • (1 : Module.End ℂ (Coeff n))) (annihilate j) = 0 := by
-    rw [nsmul_eq_mul, mul_one, commutator, Nat.cast_commute, sub_self]
+    rw [nsmul_eq_mul, mul_one, commutator, 𝔋, sub_self]
   simp only [commutator, sub_mul, mul_sub] at hzero ⊢
   rw [show ∀ a b c d : Module.End ℂ (Coeff n), a - b - (c - d) = (a - c) - (b - d) by
     intros; abel, hzero, sub_zero, ← commutator, comm_right_sum]
-  simp only [h, ← Finset.sum_neg_distrib, eq_comm]
+  simp only [h, ← 𝓀, eq_comm]
   simp
 
 private theorem coeffSl2_one :
@@ -4347,12 +4324,12 @@ private theorem coeffSl2_one :
   change commutator H L = (2 : ℂ) • L ∧ commutator H K = (-2 : ℂ) • K
   constructor
   · change commutator H (wedgeLeft (kahlerForm 1)) = (2 : ℂ) • wedgeLeft (kahlerForm 1)
-    rw [coeffLefschetz_one, comm_left_sum, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [coeffLefschetz_one, comm_left_sum, 𝓮]
+    refine 𝒜 rfl fun i _ => ?_
     simp only [comm_left_mul, show ∀ j, commutator H (create j) = create j from coeffH_create, two_smul]
   · change commutator H (coeffLower 1) = (-2 : ℂ) • coeffLower 1
-    rw [coeffLower_one, comm_left_sum, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [coeffLower_one, comm_left_sum, 𝓮]
+    refine 𝒜 rfl fun i _ => ?_
     simp only [comm_left_mul, show ∀ j, commutator H (annihilate j) = -annihilate j from coeffH_annihilate,
       neg_smul, two_smul]
     apply LinearMap.ext
@@ -4383,7 +4360,7 @@ private theorem kahlerForm_pullback (G : MetricMatrix n) (D : Model n →L[ℂ] 
   · change kahlerForm (Aᵀ * G * A) s =
       ∑ t, (minorDet A t s : ℂ) * kahlerForm G t
     rw [kahlerForm, dif_neg h]
-    refine (Finset.sum_eq_zero fun t _ => ?_).symm
+    refine (𝒤 fun t _ => ?_).symm
     by_cases ht : s.card = t.card
     · simp [kahlerForm, ← ht, h]
     · simp [minorDet, ht]
@@ -4396,7 +4373,7 @@ private theorem coeffLower_pullback (G : MetricMatrix n) (D : Model n →L[ℂ] 
     coeffLower (Aᵀ * G * A) (pullback A a) = pullback A (coeffLower G a) := by
   let A := matrixOfMap (D.restrictScalars ℝ)
   have hs (i j : Axis n) : G i j = G j i := by
-    simpa [Matrix.conjTranspose_apply] using congrFun (congrFun hG.isHermitian.eq j) i
+    simpa [𝓙] using congrFun (congrFun hG.isHermitian.eq j) i
   change parity (hodgeStar (Aᵀ * G * A)
     (wedge (kahlerForm (Aᵀ * G * A)) (hodgeStar (Aᵀ * G * A) (pullback A a)))) =
       pullback A (parity (hodgeStar G (wedge (kahlerForm G) (hodgeStar G a))))
@@ -4418,17 +4395,17 @@ private theorem coeffSl2 (G : MetricMatrix n) (hG : G.PosDef)
   obtain ⟨D, hA, he⟩ := metric_normalize G hG hJ
   let A := matrixOfMap (D.restrictScalars ℝ)
   have hs (i j : Axis n) : G i j = G j i := by
-    simpa [Matrix.conjTranspose_apply] using congrFun (congrFun hG.isHermitian.eq j) i
+    simpa [𝓙] using congrFun (congrFun hG.isHermitian.eq j) i
   have hl (a : Coeff n) : pullback A (L a) = l (pullback A a) := by
     change pullback A (wedge (kahlerForm G) a) =
       wedge (kahlerForm 1) (pullback A a)
     rw [← he, kahlerForm_pullback G D hs hJ, wedge_pullback]
   have hk (a : Coeff n) : pullback A (K a) = k (pullback A a) := by
     simpa only [he] using (coeffLower_pullback G D hG hJ hA a).symm
-  have hinj : Function.Injective (pullback A) := by
+  have hinj : 𝒹 (pullback A) := by
     intro a b h
     have h' := congrArg (pullback A⁻¹) h
-    rwa [← pullback_mul, ← pullback_mul, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hA.ne'),
+    rwa [← pullback_mul, ← pullback_mul, 𝒨 _ (isUnit_iff_ne_zero.mpr hA.ne'),
       pullback_one, pullback_one] at h'
   obtain ⟨hl', hk'⟩ := coeffSl2_one (n := n)
   constructor <;> apply LinearMap.ext <;> intro a <;> apply hinj
@@ -4486,10 +4463,10 @@ private noncomputable def metricFunctional (z w : Model n) : MetricMatrix n →L
   ({ toFun := fun G => metricEval G z w
      map_add' := by
        intro A B
-       simp [metricEval, add_mul, mul_add, Finset.sum_add_distrib]
+       simp [metricEval, add_mul, mul_add, 𝒢]
      map_smul' := by
        intro c G
-       simp [metricEval, Matrix.smul_apply, Finset.mul_sum, mul_left_comm, mul_assoc] }
+       simp [metricEval, 𝓪, 𝒡, mul_left_comm, mul_assoc] }
     : MetricMatrix n →ₗ[ℝ] ℝ).toContinuousLinearMap
 
 private theorem fderiv_metric_eval {G : Model n → MetricMatrix n} {x : Model n}
@@ -4551,11 +4528,11 @@ private theorem metric_derivative_closed {G : Model n → MetricMatrix n} {x : M
       T.hasFDerivAt.comp x (f := G) hG.hasFDerivAt
     rw [heq.fderiv_eq]
     exact congrArg (fun D : Model n →L[ℝ] ℂ => D z)
-      (Complex.ofRealCLM.hasFDerivAt.comp x hm).fderiv
+      (𝒥.hasFDerivAt.comp x hm).fderiv
   have hzero : extDeriv f x = 0 := by
     rw [← asAlt_exteriorD hf, hc]
     unfold asAlt
-    apply Finset.sum_eq_zero
+    apply 𝒤
     intro s hs
     split <;> simp
   have h := congrArg (fun X : ContinuousAlternatingMap ℝ (Model n) ℂ (Fin 3) => X ![a,b,c]) hzero
@@ -4692,15 +4669,14 @@ private theorem christoffel_pair (G : MetricMatrix n) (D : Model n →L[ℝ] Met
   change metricEval G (mapOfMatrix G⁻¹ ((coordinateEquiv n).symm
     (fun i => christoffelScalar D a b (axisVector i)))) c = _
   have hsym : Gᵀ = G := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hG.isHermitian.eq
-  rw [← metricEval_matrix_left, Matrix.transpose_nonsing_inv, hsym,
-    Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hG.det_pos.ne'), metricEval_one]
+    simpa only [𝒿] using hG.isHermitian.eq
+  rw [← metricEval_matrix_left, 𝓔, hsym, 𝒸 _ (isUnit_iff_ne_zero.mpr hG.det_pos.ne'), metricEval_one]
   simp only [← coordinateEquiv_apply, LinearEquiv.apply_symm_apply]
   conv_rhs =>
     change gammaScalarThird D a b c
     rw [← (axisBasis n).sum_repr c, map_sum]
   simp only [map_smul, axisBasis_repr, axisBasis_apply, coordinateEquiv_apply]
-  exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+  exact 𝒜 rfl fun i _ => mul_comm _ _
 
 private theorem metricEval_posDef_injective (G : MetricMatrix n) (hG : G.PosDef)
     {a b : Model n} (h : ∀ c, metricEval G a c = metricEval G b c) : a = b := by
@@ -4713,7 +4689,7 @@ private theorem metricEval_posDef_injective (G : MetricMatrix n) (hG : G.PosDef)
     rw [metricEval_add_left, ← neg_one_smul ℝ b, metricEval_smul_left, neg_one_mul,
       h (a - b), add_neg_cancel]
   exact (not_lt_of_ge (show metricEval G (a - b) (a - b) ≤ 0 from he.le))
-    (by simpa only [Pi.star_apply, star_trivial, metricEval, Matrix.mulVec, dotProduct, coordinateEquiv_apply, Finset.mul_sum,
+    (by simpa only [Pi.star_apply, star_trivial, metricEval, 𝔌, dotProduct, coordinateEquiv_apply, 𝒡,
       ← mul_assoc] using hp)
 
 private theorem christoffel_properties (G : MetricMatrix n) (D : Model n →L[ℝ] MetricMatrix n)
@@ -4752,7 +4728,7 @@ private theorem param_smooth_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hG : ∀ i j, ContDiffOn ℝ ∞ (fun x => G x i j) S) :
     ContDiffOn ℝ ∞ (fun x => (G x).det) S := by
   classical
-  simp only [Matrix.det_apply']
+  simp only [𝔂]
   exact ContDiffOn.sum fun σ _ =>
     contDiffOn_const.mul (contDiffOn_prod fun i _ => hG (σ i) i)
 
@@ -4771,15 +4747,14 @@ private theorem param_smooth_metric_inv (G : E → MetricMatrix n)
     (hdet : ∀ x ∈ S, (G x).det ≠ 0) (i j : Axis n) :
     ContDiffOn ℝ ∞ (fun x => (G x)⁻¹ i j) S := by
   classical
-  simp only [Matrix.inv_def, Ring.inverse_eq_inv, Matrix.smul_apply, smul_eq_mul,
-    Matrix.adjugate_apply]
+  simp only [𝔇, 𝔁, 𝓪, smul_eq_mul, 𝓷]
   refine ((param_smooth_det G hG).inv hdet).mul (param_smooth_det _ fun k l => ?_)
   by_cases hk : k = j
   · subst k
-    simpa only [Matrix.updateRow_self] using
+    simpa only [𝓶] using
       (contDiffOn_const (c := (Pi.single i (1 : ℝ) : Axis n → ℝ) l) :
         ContDiffOn ℝ ∞ _ S)
-  · simpa only [Matrix.updateRow_ne hk] using hG k l
+  · simpa only [𝓺 hk] using hG k l
 
 private theorem param_smooth_hodgeStar (G : E → MetricMatrix n)
     (hG : ∀ i j, ContDiffOn ℝ ∞ (fun x => G x i j) S)
@@ -4790,10 +4765,10 @@ private theorem param_smooth_hodgeStar (G : E → MetricMatrix n)
   classical
   unfold hodgeStar
   dsimp only
-  refine (contDiffOn_const.mul (Complex.ofRealCLM.contDiff.comp_contDiffOn
+  refine (contDiffOn_const.mul (𝒥.contDiff.comp_contDiffOn
     ((param_smooth_det G hG).sqrt hdet))).mul ?_
   refine ContDiffOn.sum fun r _ => ?_
-  exact (Complex.ofRealCLM.contDiff.comp_contDiffOn
+  exact (𝒥.contDiff.comp_contDiffOn
     (param_smooth_minor (fun x => (G x)⁻¹) (param_smooth_metric_inv G hG hdet) _ r)).mul (ha r)
 
 private theorem param_smooth_kahlerForm (G : E → MetricMatrix n)
@@ -4806,7 +4781,7 @@ private theorem param_smooth_kahlerForm (G : E → MetricMatrix n)
       unfold metricEval
       exact ContDiffOn.sum fun i _ => ContDiffOn.sum fun j _ =>
         (contDiffOn_const.mul (hG i j)).mul contDiffOn_const
-    exact Complex.ofRealCLM.contDiff.comp_contDiffOn (he _ _)
+    exact 𝒥.contDiff.comp_contDiffOn (he _ _)
   · simp only [kahlerForm, dif_neg hs]
     exact contDiffOn_const
 
@@ -4897,7 +4872,7 @@ private theorem coeffVariable_flatJet {G : Model n → MetricMatrix n} {a : Mode
       -hodgeStar (G x) (exteriorD (fun y => hodgeStar (G y) (a y)) x)) := by
   have has : ContDiffAt ℝ ∞ a x := contDiffAt_pi.mpr ha
   have had := has.differentiableAt (by simp)
-  have hd : (G x).det ≠ 0 := by rw [hG, Matrix.det_one]; exact one_ne_zero
+  have hd : (G x).det ≠ 0 := by rw [hG, 𝓰]; exact one_ne_zero
   have hK := param_smooth_lower_pair (p := (G x, a x)) hd
   have hS := param_smooth_star_pair (p := (G x, a x)) hd
   have comp (F : MetricMatrix n × Coeff n → Coeff n)
@@ -4963,8 +4938,8 @@ private theorem fderiv_metric_triple {G : Model n → MetricMatrix n} {v w : Mod
       ((P i j).comp (fderiv ℝ G x)) x :=
     (P i j).hasFDerivAt.comp x (f := G) hG.hasFDerivAt
   have h (i j : Axis n) := ((hv' i).mul (hG' i j)).mul (hw' j)
-  have hsum := HasFDerivAt.fun_sum (u := (Finset.univ : Finset (Axis n))) fun i _ =>
-    HasFDerivAt.fun_sum (u := (Finset.univ : Finset (Axis n))) fun j _ => h i j
+  have hsum := HasFDerivAt.fun_sum (u := (𝒞 : Finset (Axis n))) fun i _ =>
+    HasFDerivAt.fun_sum (u := (𝒞 : Finset (Axis n))) fun j _ => h i j
   simp only [Pi.mul_apply] at hsum
   have hf : fderiv ℝ (fun y => metricEval (G y) (v y) (w y)) x = _ := hsum.fderiv
   rw [hf]
@@ -4973,8 +4948,8 @@ private theorem fderiv_metric_triple {G : Model n → MetricMatrix n} {v w : Mod
     ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul,
     show ∀ i (z : Model n), coordinateCLM i z = coordinate i z from fun _ _ => rfl,
     show ∀ i j (G : MetricMatrix n), P i j G = G i j from fun _ _ _ => rfl,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    ← 𝒢]
+  refine 𝒜 rfl fun i _ => 𝒜 rfl fun j _ => ?_
   ring
 
 private theorem normal_parameter {G : Model n → MetricMatrix n} {x : Model n} {U : Set (Model n)}
@@ -5105,7 +5080,7 @@ private theorem smooth_parameter_forms {φ : Model n → Model n} {b : Model n �
   refine ContDiffAt.sum fun r _ => ?_
   have hm : ContDiff ℝ ∞ (fun y => minorDet (derivativeMatrix φ y) r s) :=
     contDiffOn_univ.mp (param_smooth_minor _ (fun i j => (smooth_parameter_matrix hφ i j).contDiffOn) r s)
-  exact (Complex.ofRealCLM.contDiff.comp hm).contDiffAt.mul
+  exact (𝒥.contDiff.comp hm).contDiffAt.mul
     (((hb r (φ x) hx).contDiffAt (hU.mem_nhds hx)).comp x hφ.contDiffAt)
 
 private theorem localTwistedD_natural {a b : Model n → Coeff n} {φ : Model n → Model n}
@@ -5163,7 +5138,7 @@ private theorem local_kahler_differentials {G : Model n → MetricMatrix n} {x :
     intro i
     apply contDiffAt_pi.mpr
     intro j
-    simp only [G', Matrix.mul_apply, Matrix.transpose_apply]
+    simp only [G', 𝓏, 𝓊]
     exact ContDiffAt.sum fun k _ => (ContDiffAt.sum fun l _ =>
       ((smooth_parameter_matrix hφ l i).contDiffAt.mul
         (((hGs l k (φ 0) hφx).contDiffAt (hU.mem_nhds hφx)).comp 0 hφ.contDiffAt))).mul
@@ -5206,10 +5181,10 @@ private theorem local_kahler_differentials {G : Model n → MetricMatrix n} {x :
   obtain ⟨hd, hj⟩ := coeffVariable_flatJet (G := G') hnorm hjet hG's ha
   rw [hda, hdk, hjs, hK 0 h0, hS 0 h0, ← map_sub] at hd
   rw [hja, hjk, hds, hK 0 h0, hS 0 h0, ← map_sub, ← map_neg] at hj
-  have hi : Function.Injective (pullback (A 0)) := by
+  have hi : 𝒹 (pullback (A 0)) := by
     intro u v he
     have he' := congrArg (pullback (A 0)⁻¹) he
-    rwa [← pullback_mul, ← pullback_mul, Matrix.mul_nonsing_inv _
+    rwa [← pullback_mul, ← pullback_mul, 𝒨 _
       (isUnit_iff_ne_zero.mpr hdet.ne'), pullback_one, pullback_one] at he'
   rw [← hφ0]
   exact ⟨hi hd, hi hj⟩
@@ -5231,8 +5206,8 @@ private theorem coordinate_first_order (g : KahlerMetric (n := n) M)
       (coeffLower (G x) (localTwistedD b x) - localTwistedD (fun y => coeffLower (G y) (b y)) x =
         -hodgeStar (G x) (exteriorD (fun y => hodgeStar (G y) (b y)) x))) :
     let A := gluedOperators g
-    commutator A.dualLefschetz A.dolbeault = Complex.I • A.partialBarAdjoint ∧
-      commutator A.dualLefschetz A.partialBar = (-Complex.I) • A.partialAdjoint := by
+    commutator A.dualLefschetz A.dolbeault = 𝒝 • A.partialBarAdjoint ∧
+      commutator A.dualLefschetz A.partialBar = (-𝒝) • A.partialAdjoint := by
   let A := gluedOperators g
   let K := A.dualLefschetz
   let S := starEnd g
@@ -5291,13 +5266,13 @@ private theorem coordinate_first_order (g : KahlerMetric (n := n) M)
     rw [mul_add, ← mul_assoc c (1 / 2 * c) w, hcc]
     ring
   constructor
-  · change commutator K (dolbeaultEnd 1) = Complex.I • dolbeaultAdjointEnd g (-1)
+  · change commutator K (dolbeaultEnd 1) = 𝒝 • dolbeaultAdjointEnd g (-1)
     rw [dolbeaultAdjointEnd_star, neg_neg]
-    simpa only [dolbeaultEnd, one_mul] using h Complex.I Complex.I_mul_I
-  · change commutator K (dolbeaultEnd (-1)) = (-Complex.I) • dolbeaultAdjointEnd g 1
+    simpa only [dolbeaultEnd, one_mul] using h 𝒝 𝒵
+  · change commutator K (dolbeaultEnd (-1)) = (-𝒝) • dolbeaultAdjointEnd g 1
     rw [dolbeaultAdjointEnd_star]
-    simpa only [dolbeaultEnd, neg_mul, one_mul] using h (-Complex.I) (by
-      rw [neg_mul_neg, Complex.I_mul_I])
+    simpa only [dolbeaultEnd, neg_mul, one_mul] using h (-𝒝) (by
+      rw [neg_mul_neg, 𝒵])
 end
 
 section Geometry
@@ -5317,8 +5292,8 @@ private theorem coordinate_kahler_relations (g : KahlerMetric (n := n) M) :
   let A := gluedOperators g
   obtain ⟨hl, hk⟩ := coordinate_sl2 g
   have remaining :
-      commutator A.dualLefschetz A.dolbeault = Complex.I • A.partialBarAdjoint ∧
-      commutator A.dualLefschetz A.partialBar = (-Complex.I) • A.partialAdjoint := by
+      commutator A.dualLefschetz A.dolbeault = 𝒝 • A.partialBarAdjoint ∧
+      commutator A.dualLefschetz A.partialBar = (-𝒝) • A.partialAdjoint := by
     apply coordinate_first_order g
     intro a e x hx
     exact local_kahler_differentials e.val.open_target hx (g.smooth e)
@@ -5336,13 +5311,13 @@ private theorem coordinate_kahler_relations (g : KahlerMetric (n := n) M) :
   have hV : A.partialBarAdjoint = -(starEnd g * A.dolbeault * starEnd g) := by
     change dolbeaultAdjointEnd g (-1) = -(starEnd g * dolbeaultEnd 1 * starEnd g)
     simpa only [neg_neg] using dolbeaultAdjointEnd_star g (-1)
-  have lu : commutator A.lefschetz A.partialAdjoint = Complex.I • A.partialBar := by
+  have lu : commutator A.lefschetz A.partialAdjoint = 𝒝 • A.partialBar := by
     simpa only [neg_neg] using adjoint_commutator_from_differential
       (starEnd g) A.grading A.lefschetz A.dualLefschetz A.partialBar A.partialAdjoint
-      hSK hKS (starEnd_sq g) (grading_square A) (partialBar_odd A) hU (-Complex.I) kq
+      hSK hKS (starEnd_sq g) (grading_square A) (partialBar_odd A) hU (-𝒝) kq
   have lv := adjoint_commutator_from_differential
     (starEnd g) A.grading A.lefschetz A.dualLefschetz A.dolbeault A.partialBarAdjoint
-    hSK hKS (starEnd_sq g) (grading_square A) (dolbeault_odd A) hV Complex.I kp
+    hSK hKS (starEnd_sq g) (grading_square A) (dolbeault_odd A) hV 𝒝 kp
   exact ⟨hl, hk, lp, lq, ku, kv, kp, kq, lu, lv, pp, pq, qq⟩
 
 private theorem laplacian_nonzero (hn : 0 < n) {g : KahlerMetric (n := n) M}

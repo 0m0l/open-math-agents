@@ -9,6 +9,7 @@ import { parseTagged } from "@/lib/biology-roles-core";
 import { biologyProblem } from "@/lib/biology";
 import { textItems } from "@/lib/textboard";
 import { elsewhereReportUrl } from "@/lib/deskelsewhere";
+import { MAX_LINKS } from "@/lib/elsewherestore";
 import { settleLead } from "@/lib/biology-lead";
 
 /**
@@ -83,7 +84,9 @@ async function post(req: Request) {
   // "SOLVED ELSEWHERE: <url>" (tools/oma.sh solved-elsewhere): off the mathematics desk at once, pending a review. Never
   // for a biology problem or lease: that store is the mathematics lane's (lib/deskelsewhere.ts).
   const elsewhere = elsewhereReportUrl(note, !!bp || isBioLease(lease) || (!!r.problem && !!biologyProblem(r.problem)));
-  if (elsewhere && r.problem) await reportElsewhere(r.problem, elsewhere).catch((e) => console.error("elsewhere", e));
+  if (elsewhere && r.problem && (await reportElsewhere(r.problem, elsewhere).catch((e) => console.error("elsewhere", e))) === false) {
+    Object.assign(r, { elsewhere: { listed: false, hint: `Your note is stored, with the link, but the link was not added to the reports of ${r.problem}: it has ${MAX_LINKS} already, not all reviewed. The desk does not hand this problem out at random until they are. Nothing more to do.` } });
+  }
   const text = !!bp && bp.verify !== "lean";
   const items = text ? (/^\s*PLAN\s*:/i.test(note) ? textItems(note, "plan") : []) : planItems(note);
   if (items.length) {
@@ -96,3 +99,4 @@ async function post(req: Request) {
   return json(r, 200);
 }
 export const POST = guarded(post);
+export { postRequired as GET, postOptions as OPTIONS } from "@/lib/desk";

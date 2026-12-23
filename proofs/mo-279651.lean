@@ -1,315 +1,253 @@
 import OMAStatements.S_mo_279651
 
-open Set Filter
-open scoped Topology
+open OMA.S_mo_279651
+open Set Filter Topology
 
-universe u v
+namespace OMA.P_mo_279651
 
-namespace OMA.S_mo_279651
+variable {ι : Type*}
 
-variable {X : Type u} [TopologicalSpace X] {ι : Type v}
-variable {f : X → ι → ℝ}
-
-private theorem boxNbhd (hf : @Continuous X (ι → ℝ) _ (boxTopology ι) f)
-    (x : X) (w : ι → ℝ) (hw : ∀ i, 0 < w i) :
-    {y | ∀ i, |f y i - f x i| < w i} ∈ 𝓝 x := by
-  let W : Set (ι → ℝ) := {a | ∀ i, |a i - f x i| < w i}
-  have hW : @IsOpen (ι → ℝ) (boxTopology ι) W :=
-    TopologicalSpace.isOpen_generateFrom_of_mem
-      ⟨fun i => {r | |r - f x i| < w i},
-        fun i => isOpen_lt (continuous_id.sub continuous_const).abs continuous_const, rfl⟩
-  let : TopologicalSpace (ι → ℝ) := boxTopology ι
-  have hpre : IsOpen (f ⁻¹' W) := hf.isOpen_preimage W hW
-  exact hpre.mem_nhds (by simp [W, hw])
-
-private theorem finiteDiffRefl (a : ι → ℝ) : FiniteDifference a a := by
+lemma fd_refl (a : ι → ℝ) : FiniteDifference a a := by
   simp [FiniteDifference]
 
-private theorem finiteDiffSymm {a b : ι → ℝ} (h : FiniteDifference a b) :
-    FiniteDifference b a := by
-  simpa only [FiniteDifference, ne_comm] using h
+lemma fd_symm {a b : ι → ℝ} (h : FiniteDifference a b) : FiniteDifference b a := by
+  simpa [FiniteDifference, ne_comm] using h
 
-private theorem finiteDiffTrans {a b c : ι → ℝ} (hab : FiniteDifference a b)
-    (hbc : FiniteDifference b c) : FiniteDifference a c :=
-  (hab.union hbc).subset (by
-    intro i hi
-    change a i ≠ c i at hi
-    change a i ≠ b i ∨ b i ≠ c i
-    by_cases h : a i = b i
-    · exact Or.inr (fun h' => hi (h.trans h'))
-    · exact Or.inl h)
+lemma fd_trans {a b c : ι → ℝ} (h : FiniteDifference a b)
+    (k : FiniteDifference b c) : FiniteDifference a c := by
+  exact (h.union k).subset (by intro i hi; simp only [mem_union, mem_setOf_eq] at *; by_contra! hn; exact hi (hn.1.trans hn.2))
 
-private def diffSetoid (ι : Type v) : Setoid (ι → ℝ) where
-  r := FiniteDifference
-  iseqv := ⟨finiteDiffRefl, finiteDiffSymm, finiteDiffTrans⟩
+def coset (a : ι → ℝ) : Set (ι → ℝ) := {b | FiniteDifference b a}
 
-/-- Choose one distinct coordinate from each member of a sequence of infinite sets. -/
-private theorem freshCoordinates (s : ℕ → Set ι) (hs : ∀ n, (s n).Infinite) :
+lemma coset_eq {a b : ι → ℝ} : coset a = coset b ↔ FiniteDifference a b := by
+  constructor
+  · intro h
+    have ha : a ∈ coset a := fd_refl a
+    rwa [h] at ha
+  · intro h
+    ext c
+    exact ⟨fun k => fd_trans k h, fun k => fd_trans k (fd_symm h)⟩
+
+def box (a r : ι → ℝ) : Set (ι → ℝ) := {b | ∀ i, |b i - a i| < r i}
+
+lemma box_open (a r : ι → ℝ) : @IsOpen _ (boxTopology ι) (box a r) := by
+  apply TopologicalSpace.isOpen_generateFrom_of_mem
+  refine ⟨fun i => {z | |z - a i| < r i}, fun i => ?_, rfl⟩
+  exact isOpen_lt (continuous_id.sub continuous_const).abs continuous_const
+
+lemma box_mem (a r : ι → ℝ) (hr : ∀ i, 0 < r i) : a ∈ box a r := by
+  intro i
+  simpa using hr i
+
+lemma coset_closed (a : ι → ℝ) : @IsClosed _ (boxTopology ι) (coset a) := by
+  classical
+  letI := boxTopology ι
+  apply isOpen_compl_iff.mp
+  apply isOpen_iff_forall_mem_open.mpr
+  intro b hb
+  let r (i : ι) := if b i = a i then 1 else |b i - a i|
+  refine ⟨box b r, ?_, box_open b r, box_mem b r ?_⟩
+  · intro c hc hca
+    apply hb
+    exact hca.subset (by
+      intro i hi
+      change b i ≠ a i at hi
+      change c i ≠ a i
+      intro he
+      have h := hc i
+      simp [r, hi, he, abs_sub_comm] at h)
+  · intro i
+    by_cases h : b i = a i
+    · simp [r, h]
+    · simp [r, h, abs_pos, sub_ne_zero]
+
+lemma choose_coords (s : ℕ → Set ι) (hs : ∀ n, (s n).Infinite) :
     ∃ g : ℕ → ι, Function.Injective g ∧ ∀ n, g n ∈ s n := by
   classical
-  let pick (n : ℕ) (used : Finset ι) := ((hs n).exists_notMem_finset used).choose
-  have hp (n : ℕ) (used : Finset ι) : pick n used ∈ s n ∧ pick n used ∉ used :=
-    ((hs n).exists_notMem_finset used).choose_spec
-  let used : ℕ → Finset ι := Nat.rec ∅ (fun n acc => insert (pick n acc) acc)
-  let g (n : ℕ) := pick n (used n)
-  have hstep (n : ℕ) : used n ⊆ used (n + 1) := Finset.subset_insert _ _
-  have hmono : Monotone used := monotone_nat_of_le_succ hstep
-  have hd {m n : ℕ} (hmn : m < n) : g m ≠ g n := by
-    have hmem : g m ∈ used (m + 1) := Finset.mem_insert_self _ _
-    intro heq
-    have hn : g m ∈ used n := hmono hmn hmem
-    rw [heq] at hn
-    exact (hp n (used n)).2 hn
-  refine ⟨g, ?_, fun n => (hp n (used n)).1⟩
-  intro m n heq
+  have H (n : ℕ) (t : Finset ι) := (hs n).exists_notMem_finset t
+  let pick (n : ℕ) (t : Finset ι) := Classical.choose (H n t)
+  let T : ℕ → Finset ι := Nat.rec ∅ (fun n t => insert (pick n t) t)
+  let g (n : ℕ) := pick n (T n)
+  have hstep (n : ℕ) : T (n+1) = insert (g n) (T n) := rfl
+  have hm : Monotone T := monotone_nat_of_le_succ (fun n => by rw [hstep]; exact Finset.subset_insert _ _)
+  have hg (n : ℕ) := Classical.choose_spec (H n (T n))
+  refine ⟨g, ?_, fun n => (hg n).1⟩
+  have hlt (m n : ℕ) (hmn : m < n) : g m ≠ g n := by
+    intro he
+    apply (hg n).2
+    change g n ∈ T n
+    rw [← he]
+    apply hm (Nat.succ_le_of_lt hmn)
+    rw [hstep]
+    exact Finset.mem_insert_self _ _
+  intro m n he
   rcases lt_trichotomy m n with h | h | h
-  · exact (hd h heq).elim
+  · exact (hlt m n h he).elim
   · exact h
-  · exact (hd h heq.symm).elim
+  · exact (hlt n m h he.symm).elim
 
-private theorem extendRadii {g : ℕ → ι} (hg : Function.Injective g)
-    (a : ℕ → ℝ) (ha : ∀ n, 0 < a n) :
-    ∃ w : ι → ℝ, (∀ i, 0 < w i) ∧ ∀ n, w (g n) = a n := by
+lemma extend_pos (g : ℕ → ι) (hg : Function.Injective g) (t : ℕ → ℝ)
+    (ht : ∀ n, 0 < t n) : ∃ r : ι → ℝ, (∀ i, 0 < r i) ∧ ∀ n, r (g n) = t n := by
   classical
-  let w (i : ι) := if h : ∃ n, g n = i then a h.choose else 1
-  refine ⟨w, fun i => ?_, fun n => ?_⟩
-  · unfold w
+  let r (i : ι) := if h : i ∈ range g then t (Classical.choose h) else 1
+  refine ⟨r, fun i => ?_, fun n => ?_⟩
+  · unfold r
     split
-    · exact ha _
-    · exact zero_lt_one
-  · have hex : ∃ k, g k = g n := ⟨n, rfl⟩
-    simp only [w, dif_pos hex, hg hex.choose_spec]
+    · apply ht
+    · norm_num
+  · unfold r
+    have h : g n ∈ range g := mem_range_self n
+    rw [dif_pos h, hg (Classical.choose_spec h)]
 
-/-- The difference is bounded by a multiple of the radii outside finitely many coordinates. -/
-private def Weighted (w a b : ι → ℝ) : Prop :=
-  ∃ M : ℝ, {i | M * w i < |a i - b i|}.Finite
+def boundedClass (a r : ι → ℝ) : Set (ι → ℝ) :=
+  {b | ∃ C : ℝ, ∀ i, |b i - a i| ≤ C * r i}
 
-private theorem weighted_of_finite {w a b : ι → ℝ} (h : FiniteDifference a b) :
-    Weighted w a b := by
-  refine ⟨0, h.subset ?_⟩
-  intro i hi
-  change 0 * w i < |a i - b i| at hi
-  change a i ≠ b i
-  intro he
-  simp [he] at hi
+lemma bounded_move {a b c r : ι → ℝ} (hb : b ∈ boundedClass a r)
+    (hc : c ∈ box b r) : c ∈ boundedClass a r := by
+  obtain ⟨C, hC⟩ := hb
+  refine ⟨C+1, fun i => ?_⟩
+  have h := abs_add_le (c i - b i) (b i - a i)
+  rw [show c i - b i + (b i - a i) = c i - a i by ring] at h
+  have h' := hc i
+  linarith [hC i]
 
-private theorem weightedSymm {w a b : ι → ℝ} (h : Weighted w a b) : Weighted w b a := by
-  obtain ⟨M, hM⟩ := h
-  refine ⟨M, ?_⟩
-  convert hM using 1
-  ext i
-  change M * w i < |b i - a i| ↔ M * w i < |a i - b i|
-  rw [abs_sub_comm (b i) (a i)]
-
-private theorem weightedTrans {w a b c : ι → ℝ} (hab : Weighted w a b)
-    (hbc : Weighted w b c) : Weighted w a c := by
-  obtain ⟨M, hM⟩ := hab
-  obtain ⟨N, hN⟩ := hbc
-  refine ⟨M + N, (hM.union hN).subset ?_⟩
-  intro i hi
-  change (M + N) * w i < |a i - c i| at hi
-  change M * w i < |a i - b i| ∨ N * w i < |b i - c i|
-  by_contra! h
-  have ht := abs_sub_le (a i) (b i) (c i)
-  rw [add_mul] at hi
-  linarith [h.1, h.2]
-
-private theorem weightedClopen (hf : @Continuous X (ι → ℝ) _ (boxTopology ι) f)
-    {w : ι → ℝ} (hw : ∀ i, 0 < w i) (x : X) :
-    IsClopen {y | Weighted w (f y) (f x)} := by
-  have step (y : X) : {z | Weighted w (f z) (f y)} ∈ 𝓝 y := by
-    refine Filter.mem_of_superset (boxNbhd hf y w hw) ?_
-    intro z hz
-    exact ⟨1, finite_empty.subset (by
-      intro i hi
-      change 1 * w i < |f z i - f y i| at hi
-      simp only [one_mul] at hi
-      exact (lt_asymm (hz i) hi).elim)⟩
+lemma bounded_clopen (a r : ι → ℝ) (hr : ∀ i, 0 < r i) :
+    @IsClopen _ (boxTopology ι) (boundedClass a r) := by
+  letI := boxTopology ι
   constructor
   · apply isOpen_compl_iff.mp
-    apply isOpen_iff_mem_nhds.mpr
-    intro y hy
-    exact Filter.mem_of_superset (step y) fun z hz hzx =>
-      hy (weightedTrans (weightedSymm hz) hzx)
-  · apply isOpen_iff_mem_nhds.mpr
-    intro y hy
-    exact Filter.mem_of_superset (step y) fun z hz => weightedTrans hz hy
+    apply isOpen_iff_forall_mem_open.mpr
+    intro b hb
+    refine ⟨box b r, ?_, box_open b r, box_mem b r hr⟩
+    intro c hc hc'
+    apply hb
+    exact bounded_move hc' (fun i => by simpa [abs_sub_comm] using hc i)
+  · exact isOpen_iff_forall_mem_open.mpr (fun b hb => ⟨box b r, fun _ hc => bounded_move hb hc, box_open b r, box_mem b r hr⟩)
 
-private theorem clopenSeparator (hf : @Continuous X (ι → ℝ) _ (boxTopology ι) f)
-    {x : X} {a : ι → ℝ} (hn : ¬ FiniteDifference a (f x)) :
-    ∃ U : Set X, IsClopen U ∧ x ∈ U ∧ ∀ y, FiniteDifference (f y) a → y ∉ U := by
-  let s : Set ι := {i | a i ≠ f x i}
-  let e := (show s.Infinite from hn).natEmbedding s
-  let g (n : ℕ) : ι := e n
-  have hg : Function.Injective g := fun _ _ h => e.injective (Subtype.ext h)
-  let d (n : ℕ) := |a (g n) - f x (g n)|
-  have hd (n : ℕ) : 0 < d n := abs_pos.mpr (sub_ne_zero.mpr (e n).property)
-  obtain ⟨w, hw, he⟩ := extendRadii hg (fun n => d n / (n + 1))
-    (fun n => div_pos (hd n) (by positivity))
-  have hsep : ¬ Weighted w a (f x) := by
-    rintro ⟨M, hM⟩
-    obtain ⟨N, hN⟩ := exists_nat_gt M
-    have hinj : Function.Injective (fun n : ℕ => g (n + N)) :=
-      fun _ _ h => Nat.add_right_cancel (hg h)
-    refine (infinite_of_injective_forall_mem hinj fun n => ?_) hM
-    change M * w (g (n + N)) < d (n + N)
-    rw [he]
-    have hn : (N : ℝ) ≤ ((n + N : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left N n
-    have hpos : (0 : ℝ) < ((n + N : ℕ) : ℝ) + 1 := by positivity
-    calc
-      M * (d (n + N) / (((n + N : ℕ) : ℝ) + 1)) <
-          (((n + N : ℕ) : ℝ) + 1) *
-            (d (n + N) / (((n + N : ℕ) : ℝ) + 1)) :=
-        mul_lt_mul_of_pos_right (by linarith) (div_pos (hd _) hpos)
-      _ = d (n + N) := by field_simp
-  refine ⟨{y | Weighted w (f y) (f x)}, weightedClopen hf hw x,
-    weighted_of_finite (w := w) (finiteDiffRefl _), ?_⟩
-  intro y hy h
-  exact hsep (weightedTrans (weighted_of_finite (finiteDiffSymm hy)) h)
-
-private theorem closedFiber (hf : @Continuous X (ι → ℝ) _ (boxTopology ι) f)
-    (a : ι → ℝ) : IsClosed {y | FiniteDifference (f y) a} := by
-  apply isOpen_compl_iff.mp
-  apply isOpen_iff_mem_nhds.mpr
-  intro x hx
-  obtain ⟨U, hU, hxU, hdis⟩ := clopenSeparator hf (fun h => hx (finiteDiffSymm h))
-  exact Filter.mem_of_superset (hU.2.mem_nhds hxU) fun y hy h => hdis y h hy
-
-private theorem finiteClasses (hf : @Continuous X (ι → ℝ) _ (boxTopology ι) f)
-    {K : Set X} (hK : IsCountablyCompact K) :
-    ((fun x => Quotient.mk (diffSetoid ι) (f x)) '' K).Finite := by
-  classical
-  let q (x : X) : Quotient (diffSetoid ι) := Quotient.mk _ (f x)
-  change (q '' K).Finite
+lemma connected_fd {K : Set (ι → ℝ)} (hK : @IsPreconnected _ (boxTopology ι) K)
+    {a b : ι → ℝ} (ha : a ∈ K) (hb : b ∈ K) : FiniteDifference b a := by
+  letI := boxTopology ι
   by_contra h
-  let e := (show (q '' K).Infinite from h).natEmbedding (q '' K)
-  have he (n : ℕ) : ∃ x ∈ K, q x = (e n).val := (e n).property
-  choose z hz hq using he
-  have hdistinct : Function.Injective (q ∘ z) := by
-    intro m n hmn
-    apply e.injective
-    exact Subtype.ext ((hq m).symm.trans (hmn.trans (hq n)))
-  obtain ⟨x, _, hx⟩ := isCountablyCompact_iff_seq_clusterPt.mp hK z
-    (Filter.Eventually.of_forall hz)
-  have htail : ∃ N : ℕ, ∀ n, N ≤ n → ¬ FiniteDifference (f (z n)) (f x) := by
-    by_cases hh : ∃ n, q (z n) = q x
-    · obtain ⟨k, hk⟩ := hh
-      refine ⟨k + 1, fun n hn hrel => ?_⟩
-      have heq : n = k := hdistinct ((Quotient.sound hrel).trans hk.symm)
-      omega
-    · exact ⟨0, fun n _ hrel => hh ⟨n, Quotient.sound hrel⟩⟩
-  obtain ⟨N, hN⟩ := htail
-  obtain ⟨g, hg, hd⟩ := freshCoordinates
-    (fun n => {i | f (z (n + N)) i ≠ f x i}) (fun n => hN _ (Nat.le_add_left N n))
-  obtain ⟨w, hw, hew⟩ := extendRadii hg
-    (fun n => |f (z (n + N)) (g n) - f x (g n)|)
-    (fun n => abs_pos.mpr (sub_ne_zero.mpr (hd n)))
-  let U : Set X := {y | ∀ i, |f y i - f x i| < w i}
-  have hfreq : ∃ᶠ n in atTop, z n ∈ U :=
-    hx.clusterPt.frequently (boxNbhd hf x w hw)
-  obtain ⟨n, hn, hnU⟩ := frequently_atTop.mp hfreq N
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hn
-  have hb := hnU (g j)
-  rw [hew] at hb
-  exact (lt_irrefl _ (by simpa only [Nat.add_comm N j] using hb))
+  obtain ⟨g, hg, hd⟩ := choose_coords (fun _ => {i | b i ≠ a i}) (fun _ => h)
+  let t (n : ℕ) := |b (g n) - a (g n)| / ((n:ℝ)+1)
+  have ht (n : ℕ) : 0 < t n := div_pos (abs_pos.mpr (sub_ne_zero.mpr (hd n))) (by positivity)
+  obtain ⟨r, hr, he⟩ := extend_pos g hg t ht
+  have ha' : a ∈ boundedClass a r := ⟨0, by simp⟩
+  obtain ⟨C, hC⟩ := hK.subset_isClopen (bounded_clopen a r hr) ⟨a, ha, ha'⟩ hb
+  obtain ⟨n, hn⟩ := exists_nat_gt C
+  have hh := hC (g n)
+  rw [he] at hh
+  change |b (g n) - a (g n)| ≤ C * (|b (g n) - a (g n)| / ((n:ℝ)+1)) at hh
+  have hp : 0 < |b (g n) - a (g n)| := abs_pos.mpr (sub_ne_zero.mpr (hd n))
+  rw [← mul_div_assoc, le_div_iff₀ (by positivity : 0 < (n:ℝ)+1)] at hh
+  nlinarith [mul_pos hp (show 0 < (n:ℝ)+1-C by linarith)]
 
-private theorem openOnCountablyCompact
-    (hf : @Continuous X (ι → ℝ) _ (boxTopology ι) f)
-    {K : Set X} (hK : IsCountablyCompact K) (x : X) :
-    IsOpen (Subtype.val ⁻¹' {y | FiniteDifference (f y) (f x)} : Set K) := by
-  let q (y : X) : Quotient (diffSetoid ι) := Quotient.mk _ (f y)
-  let D := q '' K \ {q x}
-  have hD : D.Finite := (finiteClasses hf hK).subset sdiff_subset
-  have hclosed (c : Quotient (diffSetoid ι)) : IsClosed (q ⁻¹' {c}) := by
-    induction c using Quotient.inductionOn with
-    | _ a =>
-      convert closedFiber hf a using 1
-      ext y
-      exact Quotient.eq
-  have hC : IsClosed (⋃ c ∈ D, q ⁻¹' {c}) := hD.isClosed_biUnion (fun c _ => hclosed c)
-  convert hC.isOpen_compl.preimage (continuous_subtype_val : Continuous (Subtype.val : K → X))
-    using 1
-  ext y
-  change FiniteDifference (f y.val) (f x) ↔ y.val ∉ ⋃ c ∈ D, q ⁻¹' {c}
-  have hy : q y.val ∈ q '' K := ⟨y.val, y.property, rfl⟩
-  simp only [mem_iUnion, mem_preimage, mem_singleton_iff, not_exists, D, Set.mem_sdiff]
-  constructor
-  · intro h c hc hcy
-    exact hc.2 (hcy.symm.trans (Quotient.sound h))
-  · intro h
-    exact Quotient.exact (by_contra fun hne => h (q y.val) ⟨hy, hne⟩ rfl)
-
-private theorem openOnPreconnected
-    (hf : @Continuous X (ι → ℝ) _ (boxTopology ι) f)
-    {K : Set X} (hK : IsPreconnected K) (x : X) :
-    IsOpen (Subtype.val ⁻¹' {y | FiniteDifference (f y) (f x)} : Set K) := by
+lemma compact_finite_cosets {K : Set (ι → ℝ)} (hK : @IsCountablyCompact _ (boxTopology ι) K) :
+    (coset '' K).Finite := by
   classical
-  by_cases h : ∃ y ∈ K, FiniteDifference (f y) (f x)
-  · obtain ⟨y, hyK, hy⟩ := h
-    have hall : ∀ z ∈ K, FiniteDifference (f z) (f x) := by
-      intro z hz
-      by_contra hn
-      obtain ⟨U, hU, hzU, hdis⟩ :=
-        clopenSeparator hf (x := z) (a := f x) (fun hr => hn (finiteDiffSymm hr))
-      exact hdis y hy (hK.subset_isClopen hU ⟨z, hz, hzU⟩ hyK)
-    convert (isOpen_univ : IsOpen (univ : Set K)) using 1
-    ext z
-    exact ⟨fun _ => mem_univ _, fun _ => hall z z.property⟩
-  · convert (isOpen_empty : IsOpen (∅ : Set K)) using 1
-    ext z
-    exact ⟨fun hz => (h ⟨z, z.property, hz⟩).elim, fun hz => hz.elim⟩
+  letI := boxTopology ι
+  by_contra h
+  have hinf : (coset '' K).Infinite := h
+  let e := hinf.natEmbedding _
+  have he (n : ℕ) : (e n : Set (ι → ℝ)) ∈ coset '' K := (e n).2
+  choose u hu hcu using he
+  obtain ⟨a, ha, hac⟩ := hK.seq_clusterPt u (Eventually.of_forall hu)
+  have hdistinct {m n : ℕ} (hm : FiniteDifference (u m) a) (hn : FiniteDifference (u n) a) : m = n := by
+    apply e.injective
+    apply Subtype.ext
+    rw [← hcu m, ← hcu n]
+    exact coset_eq.mpr (fd_trans hm (fd_symm hn))
+  have htail : ∃ N : ℕ, ∀ n, ¬ FiniteDifference (u (n+N)) a := by
+    by_cases hx : ∃ m, FiniteDifference (u m) a
+    · obtain ⟨m, hm⟩ := hx
+      exact ⟨m+1, fun n hn => by have := hdistinct hm hn; omega⟩
+    · exact ⟨0, fun n hn => hx ⟨n+0, hn⟩⟩
+  obtain ⟨N, hN⟩ := htail
+  obtain ⟨g, hg, hd⟩ := choose_coords (fun n => {i | u (n+N) i ≠ a i}) hN
+  obtain ⟨r, hr, heq⟩ := extend_pos g hg (fun n => |u (n+N) (g n) - a (g n)|)
+    (fun n => abs_pos.mpr (sub_ne_zero.mpr (hd n)))
+  have hf := hac.frequently ((box_open a r).mem_nhds (box_mem a r hr))
+  obtain ⟨n, hn, hn'⟩ := frequently_atTop.mp hf N
+  have hh := hn' (g (n-N))
+  rw [heq, Nat.sub_add_cancel hn] at hh
+  exact (lt_irrefl _ hh)
 
-private theorem generatedFirst [FirstCountableTopology X] : Generated X := by
-  intro U hU
-  by_contra hn
-  have hc : ¬ IsClosed Uᶜ := fun h => hn (isClosed_compl_iff.mp h)
-  obtain ⟨x, hx, hx'⟩ : ∃ x ∈ closure Uᶜ, x ∉ Uᶜ := by
-    by_contra! h
-    exact hc (isClosed_of_closure_subset h)
-  obtain ⟨z, hz, hlim⟩ := mem_closure_iff_seq_limit.mp hx
-  let K := insert x (range z)
-  have hK := hlim.isCompact_insert_range.isCountablyCompact
-  obtain ⟨V, hV, hEq⟩ := isOpen_induced_iff.mp (hU K (Or.inl hK))
-  have hxK : x ∈ K := mem_insert _ _
-  have hxin : x ∈ V := by
-    have h : (⟨x, hxK⟩ : K) ∈ (Subtype.val ⁻¹' U : Set K) := not_not.mp hx'
-    rwa [← hEq] at h
-  have he := hlim.eventually (hV.mem_nhds hxin)
-  obtain ⟨n, hn⟩ := he.exists
-  have hzK : z n ∈ K := mem_insert_of_mem _ (mem_range_self n)
-  have hm : (⟨z n, hzK⟩ : K) ∈ (Subtype.val ⁻¹' V : Set K) := hn
-  rw [hEq] at hm
-  exact hz n hm
+lemma relative_coset {K : Set (ι → ℝ)} (hK : @IsCountablyCompact _ (boxTopology ι) K)
+    (a : ι → ℝ) : ∃ V : Set (ι → ℝ), @IsOpen _ (boxTopology ι) V ∧ ∀ b ∈ K, (b ∈ V ↔ b ∈ coset a) := by
+  letI := boxTopology ι
+  let S := (coset '' K) \ {coset a}
+  have hS : S.Finite := (compact_finite_cosets hK).subset sdiff_subset
+  have hclosed : IsClosed (⋃ C ∈ S, C) := hS.isClosed_biUnion (fun C hC => by
+    obtain ⟨b, hb, rfl⟩ := hC.1
+    exact coset_closed b)
+  refine ⟨(⋃ C ∈ S, C)ᶜ, hclosed.isOpen_compl, fun b hb => ?_⟩
+  constructor
+  · intro h
+    by_contra hba
+    apply h
+    exact mem_iUnion₂.mpr ⟨coset b, ⟨⟨b, hb, rfl⟩, fun he => hba (coset_eq.mp he)⟩, fd_refl b⟩
+  · intro hba h
+    obtain ⟨C, hC, hbC⟩ := mem_iUnion₂.mp h
+    obtain ⟨c, hc, rfl⟩ := hC.1
+    apply hC.2
+    exact coset_eq.mpr (fd_trans (fd_symm hbC) hba)
 
-private theorem generatedLocal
-    (h : ∀ x : X, ∃ K : Set X, K ∈ 𝓝 x ∧ (IsCountablyCompact K ∨ IsPreconnected K)) :
-    Generated X := by
-  intro U hU
-  apply isOpen_iff_mem_nhds.mpr
-  intro x hx
-  obtain ⟨K, hKx, hK⟩ := h x
-  obtain ⟨V, hV, hEq⟩ := isOpen_induced_iff.mp (hU K hK)
-  have hxK : x ∈ K := mem_of_mem_nhds hKx
-  have hxV : x ∈ V := by
-    have h : (⟨x, hxK⟩ : K) ∈ (Subtype.val ⁻¹' U : Set K) := hx
-    rwa [← hEq] at h
-  refine Filter.mem_of_superset (inter_mem hKx (hV.mem_nhds hxV)) ?_
-  intro y hy
-  have hh : (⟨y, hy.1⟩ : K) ∈ (Subtype.val ⁻¹' V : Set K) := hy.2
-  rwa [hEq] at hh
+end OMA.P_mo_279651
 
-end OMA.S_mo_279651
-
-open OMA.S_mo_279651
+open OMA.P_mo_279651
 
 theorem OMA.solution : type_of% @OMA.S_mo_279651.main := by
-  intro X _
+  intro X inst
   constructor
-  · rintro (h | h)
-    · exact @generatedFirst X _ h
-    · exact generatedLocal h
-  · intro hG ι f hf x
-    refine (hG _ ?_).mem_nhds (finiteDiffRefl _)
-    intro K hK
-    exact hK.elim (fun h => openOnCountablyCompact hf h x)
-      (fun h => openOnPreconnected hf h x)
+  · intro h U hU
+    rcases h with h | h
+    · letI := h
+      apply isClosed_compl_iff.mp
+      apply IsSeqClosed.isClosed
+      intro u x hu hx
+      let K := insert x (range u)
+      have hK : IsCountablyCompact K := hx.isCompact_insert_range.isCountablyCompact
+      have ho := hU K (Or.inl hK)
+      let xK : K := ⟨x, mem_insert _ _⟩
+      let uK (n : ℕ) : K := ⟨u n, mem_insert_of_mem _ (mem_range_self n)⟩
+      have ht : Tendsto uK atTop (𝓝 xK) := tendsto_subtype_rng.mpr hx
+      intro hxu
+      have he := ht.eventually (ho.mem_nhds (show xK ∈ Subtype.val ⁻¹' U from hxu))
+      obtain ⟨n, hn⟩ := he.exists
+      exact hu n hn
+    · apply isOpen_iff_mem_nhds.mpr
+      intro x hx
+      obtain ⟨K, hK, hc⟩ := h x
+      obtain ⟨V, hV, heq⟩ := isOpen_induced_iff.mp (hU K hc)
+      have hxK := mem_of_mem_nhds hK
+      have hxV : x ∈ V := by
+        have hh : (⟨x, hxK⟩ : K) ∈ Subtype.val ⁻¹' U := hx
+        rwa [← heq] at hh
+      refine mem_of_superset (inter_mem hK (hV.mem_nhds hxV)) ?_
+      intro y hy
+      have hh : (⟨y, hy.1⟩ : K) ∈ Subtype.val ⁻¹' V := hy.2
+      rwa [heq] at hh
+  · intro h ι f hf x
+    letI := boxTopology ι
+    let U := f ⁻¹' coset (f x)
+    have ho : IsOpen U := h U (fun K hK => by
+      rcases hK with hc | hc
+      · obtain ⟨V, hV, he⟩ := relative_coset (hc.image hf) (f x)
+        apply isOpen_induced_iff.mpr
+        refine ⟨f ⁻¹' V, hV.preimage hf, ?_⟩
+        ext y
+        exact he (f y) ⟨y, y.2, rfl⟩
+      · by_cases hn : ∃ y : K, f y ∈ coset (f x)
+        · obtain ⟨y, hy⟩ := hn
+          have he : Subtype.val ⁻¹' U = (univ : Set K) := by
+            apply eq_univ_of_forall
+            intro z
+            exact fd_trans (connected_fd (hc.image f hf.continuousOn) ⟨y, y.2, rfl⟩ ⟨z, z.2, rfl⟩) hy
+          rw [he]
+          exact isOpen_univ
+        · have he : Subtype.val ⁻¹' U = (∅ : Set K) := by
+            apply eq_empty_iff_forall_notMem.mpr
+            exact fun y hy => hn ⟨y, hy⟩
+          rw [he]
+          exact isOpen_empty)
+    exact ho.mem_nhds (fd_refl (f x))

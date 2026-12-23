@@ -1,115 +1,122 @@
 import OMAStatements.S_mo_374486
+import Mathlib
 
-namespace OMA.S_mo_374486
+open OMA.S_mo_374486
 
-theorem walk_const {V E : Type} {s t : E → V} {B : Set E} (f : V → Bool)
-    (hf : ∀ e ∈ B, f (s e) = f (t e)) {u v : V} (q : Walk s t B u v) : f u = f v := by
-  induction q with
-  | nil => rfl
-  | fwd e he q ih => rw [ih, hf e he]
-  | rev e he q ih => rw [ih, hf e he]
-
-theorem transport_iso {K V E : Type} [Field K] {s t : E → V} {B : Set E} (w z : E → K)
-    (g : V → K) (hg : ∀ v, g v ≠ 0) (hz : ∀ e, z e = g (t e) * w e / g (s e))
-    {u v : V} (q : Walk s t B u v) : transport z q = g v / g u * transport w q := by
+lemma OMAaux_tr {K V E : Type} [Field K] {s t : E → V} {B : Set E} (w z : E → K) (g : V → K)
+    (hg : ∀ v, g v ≠ 0) (hz : ∀ e, z e = g (t e) * w e / g (s e)) (hw : ∀ e ∈ B, w e ≠ 0)
+    {u v : V} (q : Walk s t B u v) : transport z q = g v * transport w q / g u := by
   induction q with
   | nil => simp [transport, hg]
-  | fwd e he q ih =>
-    simp only [transport, ih, hz]
-    have := hg (s e); field_simp
-  | rev e he q ih =>
-    simp only [transport, ih, hz]
-    have := hg (s e); have := hg (t e)
-    by_cases hw : w e = 0
-    · simp [hw]
-    · field_simp
+  | fwd e he p ih =>
+    have h1 := hg (s e)
+    simp only [transport]
+    rw [ih, hz]
+    field_simp [hg]
+  | rev e he p ih =>
+    have h1 := hg (s e)
+    have h2 := hg (t e)
+    have h3 := hw e he
+    simp only [transport]
+    rw [ih, hz]
+    field_simp [hg]
 
-theorem pathWeight_iso {K V E : Type} [Field K] {s t : E → V} (w z : E → K)
-    (g : V → K) (hg : ∀ v, g v ≠ 0) (hz : ∀ e, z e = g (t e) * w e / g (s e))
-    {u v : V} (q : Path s t u v) : pathWeight z q = g v / g u * pathWeight w q := by
+lemma OMAaux_pw {K V E : Type} [Field K] {s t : E → V} (w z : E → K) (g : V → K)
+    (hg : ∀ v, g v ≠ 0) (hz : ∀ e, z e = g (t e) * w e / g (s e))
+    {u v : V} (q : Path s t u v) : pathWeight z q = g v * pathWeight w q / g u := by
   induction q with
   | nil => simp [pathWeight, hg]
-  | snoc e q ih =>
-    simp only [pathWeight, ih, hz]
-    have := hg (s e); field_simp
+  | snoc e p ih =>
+    have h1 := hg (s e)
+    simp only [pathWeight]
+    rw [ih, hz]
+    field_simp [hg]
 
-theorem transport_ne {K V E : Type} [Field K] {s t : E → V} {B : Set E} (w : E → K)
-    (hw : ∀ e, w e ≠ 0 ↔ e ∈ B) {u v : V} (q : Walk s t B u v) : transport w q ≠ 0 := by
-  induction q with
-  | nil => simp [transport]
-  | fwd e he q ih => simp only [transport]; exact mul_ne_zero ih ((hw e).2 he)
-  | rev e he q ih => simp only [transport]; exact mul_ne_zero ih (inv_ne_zero ((hw e).2 he))
-
-end OMA.S_mo_374486
-
-open OMA.S_mo_374486 in
 theorem OMA.solution : type_of% @OMA.S_mo_374486.main := by
-  intro K V E _ s t A B R w hV
-  obtain ⟨hw, hB, hR⟩ := hV
+  intro K V E _ s t A B R w hw
+  obtain ⟨h1, h2, h3⟩ := hw
   refine ⟨⟨?_, ?_⟩, ?_⟩
-  · rintro ⟨⟨a, ha⟩, hI⟩
+  · rintro ⟨⟨a, ha⟩, hf⟩
     classical
     refine ⟨⟨a, ha⟩, fun v => ?_⟩
-    have := hI (fun u => decide (Nonempty (Walk s t B a u))) ?_ a ha v v.2
-    · simp only [decide_eq_decide] at this
-      exact this.1 ⟨Walk.nil a⟩
-    · intro e he
-      simp only [decide_eq_decide]
-      exact ⟨fun ⟨q⟩ => ⟨Walk.fwd e he q⟩, fun ⟨q⟩ => ⟨Walk.rev e he q⟩⟩
+    have := hf (fun x => decide (Nonempty (Walk s t B a x))) (fun e he => by
+      apply decide_eq_decide.mpr
+      exact ⟨fun ⟨q⟩ => ⟨Walk.fwd e he q⟩, fun ⟨q⟩ => ⟨Walk.rev e he q⟩⟩) a ha v v.2
+    have ha' : Nonempty (Walk s t B a a) := ⟨Walk.nil a⟩
+    exact of_decide_eq_true (this.symm.trans (decide_eq_true ha'))
   · rintro ⟨r, hr⟩
-    refine ⟨⟨r, r.2⟩, fun f hf u hu v hv => ?_⟩
-    obtain ⟨q1⟩ := hr ⟨u, hu⟩
-    obtain ⟨q2⟩ := hr ⟨v, hv⟩
-    rw [← walk_const f hf q1, ← walk_const f hf q2]
+    refine ⟨⟨r.1, r.2⟩, fun f hf u hu v hv => ?_⟩
+    have key : ∀ {a b : V} (q : Walk s t B a b), f a = f b := by
+      intro a b q
+      induction q with
+      | nil => rfl
+      | fwd e he p ih => exact ih.trans (hf e he)
+      | rev e he p ih => exact ih.trans (hf e he).symm
+    obtain ⟨qu⟩ := hr ⟨u, hu⟩
+    obtain ⟨qv⟩ := hr ⟨v, hv⟩
+    exact (key qu).symm.trans (key qv)
   · intro r p hp
     classical
-    let g : V → K := fun v => if h : v ∈ A then (transport w (p ⟨v, h⟩))⁻¹ else 1
-    have hg : ∀ v, g v ≠ 0 := by
-      intro v; simp only [g]; split_ifs
-      · exact inv_ne_zero (transport_ne w hw _)
-      · exact one_ne_zero
-    have hgr : g r = 1 := by
-      simp only [g, dif_pos r.2]
-      simp [Subtype.coe_eta, hp, transport]
-    refine ⟨fun e => g (t e) * w e / g (s e), ⟨⟨?_, ?_, ?_⟩, ⟨g, hg, fun e => rfl⟩, ?_⟩, ?_⟩
-    · intro e; rw [← hw e]
-      have := hg (t e); have := hg (s e)
-      constructor
-      · intro h h0; apply h; simp [h0]
-      · intro h; show g (t e) * w e / g (s e) ≠ 0; exact div_ne_zero (mul_ne_zero (hg _) h) (hg _)
-    · exact hB
+    have hwB : ∀ e ∈ B, w e ≠ 0 := fun e he => (h1 e).2 he
+    have hT : ∀ {a b : V} (q : Walk s t B a b), transport w q ≠ 0 := by
+      intro a b q
+      induction q with
+      | nil => simp [transport]
+      | fwd e he p ih =>
+        simp only [transport]
+        exact mul_ne_zero ih (hwB e he)
+      | rev e he p ih =>
+        simp only [transport]
+        exact mul_ne_zero ih (inv_ne_zero (hwB e he))
+    obtain ⟨g, hg, gA⟩ : ∃ g : V → K, (∀ v, g v ≠ 0) ∧
+        ∀ v : A, g v = (transport w (p v))⁻¹ := by
+      refine ⟨fun v => if h : v ∈ A then (transport w (p ⟨v, h⟩))⁻¹ else 1, ?_, ?_⟩
+      · intro v
+        dsimp only
+        split
+        · exact inv_ne_zero (hT _)
+        · exact one_ne_zero
+      · intro v
+        simp only [dif_pos v.2, Subtype.coe_eta]
+    have gr : g r = 1 := by
+      rw [gA, hp]
+      simp [transport]
+    obtain ⟨z, hz⟩ : ∃ z : E → K, ∀ e, z e = g (t e) * w e / g (s e) :=
+      ⟨fun e => g (t e) * w e / g (s e), fun _ => rfl⟩
+    have hz0 : ∀ e, z e ≠ 0 ↔ w e ≠ 0 := by
+      intro e
+      simp [hz, hg]
+    refine ⟨z, ⟨⟨?_, h2, ?_⟩, ⟨g, hg, hz⟩, ?_⟩, ?_⟩
+    · intro e
+      rw [hz0]
+      exact h1 e
     · intro u hu v x hx
-      have key : x.sum (fun q c => c * pathWeight (fun e => g (t e) * w e / g (s e)) q)
-          = g v / g u * x.sum (fun q c => c * pathWeight w q) := by
-        unfold Finsupp.sum; rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun q _ => ?_
-        simp only []
-        rw [pathWeight_iso w _ g hg (fun e => rfl)]; ring
-      rw [key, hR u hu v x hx, mul_zero]
+      have : x.sum (fun q c => c * pathWeight z q)
+          = (g v / g u) * x.sum (fun q c => c * pathWeight w q) := by
+        rw [Finsupp.mul_sum]
+        apply Finsupp.sum_congr
+        intro q _
+        rw [OMAaux_pw w z g hg hz]
+        ring
+      rw [this, h3 u hu v x hx, mul_zero]
     · intro v
-      rw [transport_iso w _ g hg (fun e => rfl), hgr]
-      simp only [g, dif_pos v.2]
-      have := transport_ne w hw (p v)
-      field_simp
-    · rintro z ⟨⟨hz1, -, -⟩, ⟨h, hh, hz⟩, hzp⟩
+      rw [OMAaux_tr w z g hg hz hwB, gr, gA, div_one, inv_mul_cancel₀ (hT _)]
+    · rintro z' ⟨_, ⟨h, hh, hz'⟩, hn⟩
+      have hv : ∀ v : A, h v = h r * g v := by
+        intro v
+        have e1 := hn v
+        rw [OMAaux_tr w z' h hh hz' hwB, div_eq_one_iff_eq (hh _)] at e1
+        rw [gA, ← e1, mul_inv_cancel_right₀ (hT _)]
       funext e
       by_cases he : e ∈ B
-      · obtain ⟨hs, ht⟩ := hB e he
-        have key : ∀ v : A, h v / h r = g v / g r := by
-          intro v
-          have h1 := hzp v
-          rw [transport_iso w z h hh hz] at h1
-          have h2 : transport w (p v) ≠ 0 := transport_ne w hw (p v)
-          rw [hgr]; simp only [g, dif_pos v.2]
-          rw [div_one]; exact eq_inv_of_mul_eq_one_left h1
-        have k1 := key ⟨t e, ht⟩
-        have k2 := key ⟨s e, hs⟩
-        simp only at k1 k2
-        rw [hz]
-        have := hh (s e); have := hh (t e); have := hh r; have := hg (s e); have := hg (t e)
-        rw [hgr, div_one] at k1 k2
-        rw [← k1, ← k2]
+      · have a : h (s e) = h r * g (s e) := hv ⟨s e, (h2 e he).1⟩
+        have b : h (t e) = h r * g (t e) := hv ⟨t e, (h2 e he).2⟩
+        rw [hz', hz, a, b]
+        have := hh r
+        have := hg (s e)
         field_simp
-      · have h1 : z e = 0 := by by_contra hc; exact he ((hz1 e).1 hc)
-        have h2 : w e = 0 := by by_contra hc; exact he ((hw e).1 hc)
-        rw [h1, h2]; simp
+      · have : w e = 0 := by
+          by_contra c
+          exact he ((h1 e).1 c)
+        rw [hz', hz, this]
+        simp

@@ -1,0 +1,4 @@
+import OMAReductions.R_WallSunSun_infinite_isWallSunSunPrime_of_disc_eq_R1_H1_R1
+
+theorem OMA.solution : OMA.R_WallSunSun_infinite_isWallSunSunPrime_of_disc_eq_R1_H1_R1.H1 :=
+  OMA.R_WallSunSun_infinite_isWallSunSunPrime_of_disc_eq_R1_H1_R1.fixed_coordinates

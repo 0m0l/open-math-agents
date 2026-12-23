@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1004_erdos_1004_R1
+open Real
 
 -- Credit: @Oceanswave
 /-! Dyadic-scale and integer-exponent bridge (`Erdos1004.erdos_1004.R1.H1`). -/
@@ -24,31 +25,31 @@ theorem OMA.solution : OMA.R_Erdos1004_erdos_1004_R1.H1 := by
   have hx_lt : x < 2 ^ (k + 1) := Nat.lt_pow_succ_log_self (by decide : 1 < 2) x
   obtain ⟨n, hn_le, hrun⟩ := hK0 k hkK0
   refine ⟨n, hn_le.trans h2k_le, ?_⟩
-  have hlog_le : Real.log (x : ℝ) ≤ (2 * k : ℝ) := by
-    have h1 : Real.log (x : ℝ) ≤ Real.log ((2 ^ (k + 1) : ℕ) : ℝ) :=
-      Real.log_le_log (Nat.cast_pos.mpr hx_pos) (by exact_mod_cast hx_lt.le)
-    have h2 : Real.log ((2 ^ (k + 1) : ℕ) : ℝ) = ((k : ℝ) + 1) * Real.log 2 := by
-      push_cast; rw [Real.log_pow]; push_cast; ring
-    have hlog2_lt1 : Real.log 2 ≤ 1 := by
-      have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-      calc Real.log 2 ≤ Real.log (Real.exp 1) := Real.log_le_log (by norm_num) h2e
-        _ = 1 := Real.log_exp 1
+  have hlog_le : log (x : ℝ) ≤ (2 * k : ℝ) := by
+    have h1 : log (x : ℝ) ≤ log ((2 ^ (k + 1) : ℕ) : ℝ) :=
+      log_le_log (Nat.cast_pos.mpr hx_pos) (by exact_mod_cast hx_lt.le)
+    have h2 : log ((2 ^ (k + 1) : ℕ) : ℝ) = ((k : ℝ) + 1) * log 2 := by
+      push_cast; rw [log_pow]; push_cast; ring
+    have hlog2_lt1 : log 2 ≤ 1 := by
+      have h2e : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+      calc log 2 ≤ log (exp 1) := log_le_log (by norm_num) h2e
+        _ = 1 := log_exp 1
     have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast (show 1 ≤ k by omega)
-    have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have hlog2_pos : 0 < log 2 := log_pos (by norm_num)
     nlinarith
-  have hlog_nonneg : 0 ≤ Real.log (x : ℝ) :=
-    Real.log_nonneg (by exact_mod_cast (show 1 ≤ x by omega))
-  have hrpow_le : (Real.log (x : ℝ)) ^ c ≤ ((k ^ d : ℕ) : ℝ) := by
+  have hlog_nonneg : 0 ≤ log (x : ℝ) :=
+    log_nonneg (by exact_mod_cast (show 1 ≤ x by omega))
+  have hrpow_le : (log (x : ℝ)) ^ c ≤ ((k ^ d : ℕ) : ℝ) := by
     have h2k_ge1 : (1 : ℝ) ≤ (2 * k : ℝ) := by
       have : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk2
       linarith
     have hcm : c ≤ (m : ℝ) := Nat.le_ceil c
-    have hstep1 : (Real.log (x : ℝ)) ^ c ≤ (2 * k : ℝ) ^ c :=
-      Real.rpow_le_rpow hlog_nonneg hlog_le hc.le
+    have hstep1 : (log (x : ℝ)) ^ c ≤ (2 * k : ℝ) ^ c :=
+      rpow_le_rpow hlog_nonneg hlog_le hc.le
     have hstep2 : (2 * k : ℝ) ^ c ≤ (2 * k : ℝ) ^ (m : ℝ) :=
-      Real.rpow_le_rpow_of_exponent_le h2k_ge1 hcm
+      rpow_le_rpow_of_exponent_le h2k_ge1 hcm
     have hstep3 : (2 * k : ℝ) ^ (m : ℝ) = ((2 ^ m * k ^ m : ℕ) : ℝ) := by
-      rw [Real.rpow_natCast, mul_pow]
+      rw [rpow_natCast, mul_pow]
       push_cast; ring
     have hstep4 : 2 ^ m * k ^ m ≤ k ^ d := by
       dsimp only [d]
@@ -56,6 +57,6 @@ theorem OMA.solution : OMA.R_Erdos1004_erdos_1004_R1.H1 := by
       exact Nat.mul_le_mul_right (k ^ m) hk2m
     have hstep4R : ((2 ^ m * k ^ m : ℕ) : ℝ) ≤ ((k ^ d : ℕ) : ℝ) := by exact_mod_cast hstep4
     linarith
-  have hfloor_le : ⌊(Real.log (x : ℝ)) ^ c⌋₊ ≤ k ^ d :=
+  have hfloor_le : ⌊(log (x : ℝ)) ^ c⌋₊ ≤ k ^ d :=
     Nat.floor_le_of_le hrpow_le
   exact hrun.mono (Set.Icc_subset_Icc_right (Nat.add_le_add_left hfloor_le n))

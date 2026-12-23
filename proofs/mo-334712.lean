@@ -1,15 +1,13 @@
 import OMAStatements.S_mo_334712
+import Mathlib
 
-open OMA.S_mo_334712
+open CategoryTheory CategoryTheory.Limits
 
 theorem OMA.solution : type_of% @OMA.S_mo_334712.main := by
   intro C _ _ _
-  have : CategoryTheory.Limits.HasBinaryProducts C :=
-    hasBinaryProducts_of_hasTerminal_and_pullbacks C
-  have : CategoryTheory.Limits.HasFiniteProducts C :=
-    CategoryTheory.hasFiniteProducts_of_has_binary_and_terminal
-  let m : CategoryTheory.CartesianMonoidalCategory C :=
-    CategoryTheory.CartesianMonoidalCategory.ofHasFiniteProducts
-  let : CategoryTheory.BraidedCategory C :=
-    CategoryTheory.BraidedCategory.ofCartesianMonoidalCategory
-  exact ⟨m, ⟨CategoryTheory.CartesianMonoidalCategory.toSymmetricCategory⟩⟩
+  letI : HasBinaryProducts C := hasBinaryProducts_of_hasTerminal_and_pullbacks C
+  letI : HasFiniteProducts C := hasFiniteProducts_of_has_binary_and_terminal
+  let m : CartesianMonoidalCategory C := CartesianMonoidalCategory.ofHasFiniteProducts
+  letI : CartesianMonoidalCategory C := m
+  letI : BraidedCategory C := BraidedCategory.ofCartesianMonoidalCategory
+  exact ⟨m, ⟨CartesianMonoidalCategory.toSymmetricCategory⟩⟩

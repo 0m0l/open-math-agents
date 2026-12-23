@@ -26,8 +26,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_49479.main := by
     }
     refine ⟨φ, ?_, fun _ => rfl, ?_⟩
     · intro x y hxy
-      have h01 : ((φ x : Matrix (Fin 2) (Fin 2) R) 0 1) = ((φ y : Matrix (Fin 2) (Fin 2) R) 0 1) :=
-        congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) R => (M : Matrix (Fin 2) (Fin 2) R) 0 1) hxy
+      have h01 := congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) R => (M : Matrix (Fin 2) (Fin 2) R) 0 1) hxy
       simp only [φ, unip] at h01
       exact Multiplicative.toAdd.injective h01
     · intro a n
@@ -48,13 +47,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_49479.main := by
           ((hρ 1).symm.trans (by rw [map_one]))
         simpa using h1
       · intro g h
-        have hmul : (ρ (g * h) : Matrix (Fin 2) (Fin 2) R) =
-            (ρ g : Matrix (Fin 2) (Fin 2) R) * (ρ h : Matrix (Fin 2) (Fin 2) R) := by
-          rw [map_mul]
-          exact Matrix.SpecialLinearGroup.coe_mul (ρ g) (ρ h)
+        have hmul := congrArg (fun M : Matrix (Fin 2) (Fin 2) R => M 0 1)
+          ((map_mul ρ g h ▸ Matrix.SpecialLinearGroup.coe_mul (ρ g) (ρ h) : (ρ (g * h) : Matrix (Fin 2) (Fin 2) R) = _))
         rw [hρ (g * h), hρ g, hρ h] at hmul
-        have h01 := congrArg (fun M : Matrix (Fin 2) (Fin 2) R => M 0 1) hmul
-        simpa [Matrix.mul_apply, Fin.sum_univ_two, add_comm] using h01
+        simpa [Matrix.mul_apply, Fin.sum_univ_two, add_comm] using hmul
     · rintro ⟨h1, hmul⟩
       refine ⟨{
         toFun := fun g => unip (ψ g)
