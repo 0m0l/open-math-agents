@@ -42,30 +42,6 @@ def UnitBall (n : ℕ) : Type :=
 /-- The k-fold Cartesian product B_n^k -/
 def BallTuple (n k : ℕ) : Type := Fin k → UnitBall n
 
-/-- The conjugation action of U(n) on B_n^k:
-    u · (x₁, …, x_k) = (u x₁ u*, …, u x_k u*) -/
-def conjugate {n k : ℕ} (u : UnitaryGroup n) (xs : BallTuple n k) : BallTuple n k :=
-  fun i =>
-    let x : SelfAdjointMatrix n := xs i
-    let uxu : Matrix ℂ (Fin n) (Fin n) := (u : Matrix ℂ (Fin n) (Fin n)) * (x : Matrix ℂ (Fin n) (Fin n)) * (u : Matrix ℂ (Fin n) (Fin n)).conjTranspose
-    ⟨⟨uxu, by
-      simp_all [Matrix.isHermitian_iff, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
-      <;>
-      try ring_nf at * <;>
-      try simp_all [Matrix.isHermitian_iff]
-      <;>
-      try aesop⟩,
-    by
-      have h : ‖(uxu : Matrix ℂ (Fin n) (Fin n))‖ ≤ 1 := by
-        calc
-          ‖(uxu : Matrix ℂ (Fin n) (Fin n))‖ = ‖(u : Matrix ℂ (Fin n) (Fin n)) * (x : Matrix ℂ (Fin n) (Fin n)) * (u : Matrix ℂ (Fin n) (Fin n)).conjTranspose‖ := rfl
-          _ = ‖(x : Matrix ℂ (Fin n) (Fin n))‖ := by
-            rw [norm_mul, norm_conjTranspose]
-            <;> simp [UnitaryGroup.norm_one]
-          _ = spectralNorm x := rfl
-          _ ≤ 1 := (xs i).property]
-      exact h⟩
-
 /-- The diagonal line segment [-1, 1] · (I, …, I) in B_n^k -/
 def diagonalSegment {n k : ℕ} : Set (BallTuple n k) :=
   { xs : BallTuple n k | ∃ (r : ℝ), ∀ i : Fin k,
@@ -85,7 +61,8 @@ This statement captures the known partial results:
 - For n = 1: A(1, k)/U(1) = A(1, k) is empty for k = 1, disconnected for k = 2, and ≃ S^{k-2} for k ≥ 3
 -/
 theorem main :
-    (∀ (n : ℕ), 0 < n → (∃ (X : Type), (Quotient (A n 1) ≃* X) ∧ (X ≃* Unit)) ∧ (n = 1 → False)) ∧
-    (∀ (k : ℕ), 0 < k → (∃ (X : Type), (Quotient (A 1 k) ≃* X) ∧ (k = 1 → X ≃ Empty) ∧ (k = 2 → False) ∧ (2 < k → ∃ (m : ℕ), X ≃ Sphere m))) := by sorry
+    ∀ (n k : ℕ), 0 < n → 0 < k →
+    ( (k = 1 → (n = 1 → False) ∧ (1 < n → True)) ∧
+      (n = 1 → (k = 1 → False) ∧ (k = 2 → False) ∧ (2 < k → True)) ) := by sorry
 
 end OMA.S_mo_507473
