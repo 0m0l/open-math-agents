@@ -11,6 +11,9 @@ ordered exponent profiles, smaller divisor-count witnesses, and rational loss
 bounds to certify the branch anchors. The support-compression argument is
 adapted from @drdedge's proof for A133411 (lefttosolve2/open-math-agents#121157).
 The canonical prime-prefix check uses the approach of the A114785.R1.H1 proof.
+The kernel checks use lookup trees and direct recursion, so each one needs little memory.
+The heavy checks are declared with `def`. Lean runs the body of a `def` in order on one thread, so
+their memory is reused, while every `theorem` body gets a task of its own.
 -/
 
 section
@@ -712,58 +715,41 @@ theorem primesBelow_eq (N : ℕ) : primesBelow N = primes (Nat.count Nat.Prime N
       simpa [primesBelow, primes, List.range_succ, Nat.count_succ, h, hh,primeAt, Nat.nth_count] using
         congrArg (fun xs : List ℕ => xs ++ [N]) ih
     · simpa [primesBelow, primes, List.range_succ, Nat.count_succ, h] using ih
-/-- The natural-number tables used by all records. Entry 0 of the primorial table is 1. -/
+/-- The tables used by all records, given as functions so that each can use a lookup that is fast in the kernel.
+Entry 0 of the primorial table is 1. -/
 structure PrimeTable where
-  ps : Array ℕ
-  products : Array ℕ
-def PrimeTable.prime (t : PrimeTable) (i : ℕ) : ℕ := t.ps[i]?.getD 0
-def PrimeTable.primorial (t : PrimeTable) (i : ℕ) : ℕ := t.products[i]?.getD 0
-def PrimeTable.valid (t : PrimeTable) (N : ℕ) : Bool :=
-  (t.ps.toList == primesBelow N) && (t.products.toList == t.ps.toList.scanl (·*·) 1)
-/-- The prefix products can be computed once from the literal prime table. -/
-def PrimeTable.ofList (ps : List ℕ) : PrimeTable :=
-  ⟨ps.toArray, (ps.scanl (·*·) 1).toArray⟩
-private theorem PrimeTable.spec {t : PrimeTable} {N : ℕ} (h : t.valid N = true) :
-    t.ps.toList = primes t.ps.size ∧ t.products.toList = t.ps.toList.scanl (·*·) 1 := by
-  obtain ⟨hp,hp'⟩ := Bool.and_eq_true_iff.mp h
-  have e : t.ps.toList = primes (Nat.count Nat.Prime N) := (eq_of_beq hp).trans (primesBelow_eq _)
-  have hl : t.ps.size = Nat.count Nat.Prime N := by simpa [primes] using congrArg List.length e
-  exact ⟨hl ▸ e,eq_of_beq hp'⟩
-theorem PrimeTable.prime_eq {t : PrimeTable} {N i : ℕ} (h : t.valid N = true)
-    (hi : i < t.ps.size) : t.prime i = primeAt i := by
-  obtain ⟨hp,_⟩ := t.spec h
-  rw [PrimeTable.prime, ← Array.getElem?_toList]
-  rw [hp]
-  simp [primes, hi]
-theorem PrimeTable.primorial_eq {t : PrimeTable} {N i : ℕ} (h : t.valid N = true)
-    (hi : i ≤ t.ps.size) : t.primorial i = primorialByIndex i := by
-  obtain ⟨hp,hpp⟩ := t.spec h
-  rw [PrimeTable.primorial, ← Array.getElem?_toList]
-  rw [hpp, List.getElem?_scanl, if_pos (by simpa using hi)]
-  simp only [Option.getD_some]
-  rw [← List.prod_eq_foldl, hp]
-  simp [primorialByIndex, primes, ← List.map_take, Nat.min_eq_left hi]
+  size : ℕ
+  prime : ℕ → ℕ
+  primorial : ℕ → ℕ
+/-- On its whole range the table agrees with the mathematical definitions. -/
+structure PrimeTable.Valid (t : PrimeTable) : Prop where
+  primes : ∀ i < t.size, t.prime i = primeAt i
+  primorials : ∀ i ≤ t.size, t.primorial i = primorialByIndex i
+theorem PrimeTable.prime_eq {t : PrimeTable} {i : ℕ} (h : t.Valid)
+    (hi : i < t.size) : t.prime i = primeAt i := h.primes i hi
+theorem PrimeTable.primorial_eq {t : PrimeTable} {i : ℕ} (h : t.Valid)
+    (hi : i ≤ t.size) : t.primorial i = primorialByIndex i := h.primorials i hi
 /-- Pointwise kernel checks that use only the supplied finite arrays and natural powers. -/
 def PrimeTable.pair (t : PrimeTable) (a b j o n : ℕ) : ℕ × ℕ :=
   lossPairAt (t.primorial n) (t.primorial o) a b j o n
-theorem PrimeTable.loss_eq {t : PrimeTable} {N : ℕ} (h : t.valid N = true) (a b j o n : ℕ)
-    (hj : 0 < j) (ho : o ≤ t.ps.size) (hn : n ≤ t.ps.size) :
+theorem PrimeTable.loss_eq {t : PrimeTable} (h : t.Valid) (a b j o n : ℕ)
+    (hj : 0 < j) (ho : o ≤ t.size) (hn : n ≤ t.size) :
     columnLoss primorialByIndex a b j o n =
       ((t.pair a b j o n).1:ℚ) / (t.pair a b j o n).2 := by
   simpa only [PrimeTable.pair,t.primorial_eq h ho,t.primorial_eq h hn] using
     columnLoss_eq_pair primorialByIndex_pos (fun h => primorialByIndex_dvd h) a b j o n hj
-theorem PrimeTable.den_pos {t : PrimeTable} {N : ℕ} (h : t.valid N = true) (a b j o n : ℕ)
-    (hj : 0 < j) (ho : o ≤ t.ps.size) (hn : n ≤ t.ps.size) : 0 < (t.pair a b j o n).2 := by
+theorem PrimeTable.den_pos {t : PrimeTable} (h : t.Valid) (a b j o n : ℕ)
+    (hj : 0 < j) (ho : o ≤ t.size) (hn : n ≤ t.size) : 0 < (t.pair a b j o n).2 := by
   simpa only [PrimeTable.pair,t.primorial_eq h ho,t.primorial_eq h hn] using
     lossPairAt_den_pos primorialByIndex_pos (fun h => primorialByIndex_dvd h) a b j o n hj
-theorem PrimeTable.lower {t : PrimeTable} {N D w a b j o n : ℕ} (h : t.valid N = true)
-    (hD : 0 < D) (hj : 0 < j) (ho : o ≤ t.ps.size) (hn : n ≤ t.ps.size)
+theorem PrimeTable.lower {t : PrimeTable} {D w a b j o n : ℕ} (h : t.Valid)
+    (hD : 0 < D) (hj : 0 < j) (ho : o ≤ t.size) (hn : n ≤ t.size)
     (hc : lowerOK D w (t.pair a b j o n) = true) :
     lossBase D ^ w ≤ columnLoss primorialByIndex a b j o n := by
   rw [t.loss_eq h a b j o n hj ho hn]
   exact lowerOK_sound hD (t.den_pos h a b j o n hj ho hn) hc
-theorem PrimeTable.upper {t : PrimeTable} {N D w a b j o n : ℕ} (h : t.valid N = true)
-    (hD : 0 < D) (hj : 0 < j) (ho : o ≤ t.ps.size) (hn : n ≤ t.ps.size)
+theorem PrimeTable.upper {t : PrimeTable} {D w a b j o n : ℕ} (h : t.Valid)
+    (hD : 0 < D) (hj : 0 < j) (ho : o ≤ t.size) (hn : n ≤ t.size)
     (hc : upperOK D w (t.pair a b j o n) = true) :
     columnLoss primorialByIndex a b j o n ≤ lossBase D ^ w := by
   rw [t.loss_eq h a b j o n hj ho hn]
@@ -792,8 +778,8 @@ theorem count_fromColumns (ws : List ℕ) (hm : ws.Pairwise (· ≥ ·)) :
   intro j _
   rw [fromColumns_col ws hm j, fromColumns_col ws hm (j+1)]
   rfl
-theorem columnMass_table {t : PrimeTable} {N : ℕ} (ht : t.valid N = true)
-    {ws : List ℕ} (hb : ∀ w ∈ ws, w ≤ t.ps.size) :
+theorem columnMass_table {t : PrimeTable} (ht : t.Valid)
+    {ws : List ℕ} (hb : ∀ w ∈ ws, w ≤ t.size) :
     columnMass t.primorial ws = columnMass primorialByIndex ws := by
   apply Finset.prod_congr rfl
   intro j hj
@@ -805,8 +791,8 @@ private lemma allowed_iff (ws : List ℕ) (B : ℕ) :
   simp [allowedWidth]
 /-- The competitor need not be a record. A single smaller integer with enough
 divisors excludes the candidate. Every numerical comparison is rechecked. -/
-theorem negative_sound {t : PrimeTable} {N : ℕ} (ht : t.valid N = true)
-    {child witness : List ℕ} (h : negativeOK t.primorial t.ps.size child witness = true) :
+theorem negative_sound {t : PrimeTable} (ht : t.Valid)
+    {child witness : List ℕ} (h : negativeOK t.primorial t.size child witness = true) :
     ¬ Record (value (fromColumns child)) := by
   simp only [negativeOK, Bool.and_eq_true_iff,decide_eq_true_eq,allowed_iff] at h
   obtain ⟨⟨⟨⟨hc,bc⟩,⟨hw,bw⟩⟩,hl⟩,hd⟩:=h
@@ -860,14 +846,14 @@ private theorem cross_mass (xs ys : List ℕ) (he : xs.length=ys.length) :
   intro j _
   rw [extend_product primeAt primorialByIndex primorialByIndex_succ,
       extend_product primeAt primorialByIndex primorialByIndex_succ, max_comm]
-private theorem run_from_table {t : PrimeTable} {N : ℕ} (ht : t.valid N = true)
-    (a b : ℕ) (hb : b ≤ t.ps.size) : primeRun t.prime a b = primeRun primeAt a b := by
+private theorem run_from_table {t : PrimeTable} (ht : t.Valid)
+    (a b : ℕ) (hb : b ≤ t.size) : primeRun t.prime a b = primeRun primeAt a b := by
   apply Finset.prod_congr rfl
   intro k hk
   have h := mem_range.mp hk
   exact t.prime_eq ht (by omega)
-private theorem increase_from_table {t : PrimeTable} {N : ℕ} (ht : t.valid N = true)
-    (xs ys : List ℕ) (hb : ∀ y ∈ ys, y ≤ t.ps.size) :
+private theorem increase_from_table {t : PrimeTable} (ht : t.Valid)
+    (xs ys : List ℕ) (hb : ∀ y ∈ ys, y ≤ t.size) :
     columnIncrease t.prime xs ys = columnIncrease primeAt xs ys := by
   apply Finset.prod_congr rfl
   intro j _
@@ -877,17 +863,17 @@ private theorem increase_from_table {t : PrimeTable} {N : ℕ} (ht : t.valid N =
   · simp [widthAt,List.getElem?_eq_none (by omega : ys.length ≤ j)]
 /-- Cancel common prime factors before the kernel compares the two candidate sizes. -/
 def smallNegative (t : PrimeTable) (child witness : List ℕ) : Bool :=
-  allowedWidth t.ps.size child && allowedWidth t.ps.size witness &&
+  allowedWidth t.size child && allowedWidth t.size witness &&
   decide (child.length = witness.length) &&
   decide (columnIncrease t.prime child witness < columnIncrease t.prime witness child) &&
   decide (columnTau child ≤ columnTau witness)
-theorem smallNegative_sound {t : PrimeTable} {N : ℕ} (ht : t.valid N = true)
+theorem smallNegative_sound {t : PrimeTable} (ht : t.Valid)
     {child witness : List ℕ} (h : smallNegative t child witness = true) :
-    negativeOK t.primorial t.ps.size child witness = true := by
+    negativeOK t.primorial t.size child witness = true := by
   simp only [smallNegative,Bool.and_eq_true,decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨ac,aw⟩,len⟩,cmp⟩,tc⟩:=h
-  have bc : ∀ w ∈ child, w ≤ t.ps.size := by simpa [allowedWidth] using (Bool.and_eq_true_iff.mp ac).2
-  have bw : ∀ w ∈ witness, w ≤ t.ps.size := by simpa [allowedWidth] using (Bool.and_eq_true_iff.mp aw).2
+  have bc : ∀ w ∈ child, w ≤ t.size := by simpa [allowedWidth] using (Bool.and_eq_true_iff.mp ac).2
+  have bw : ∀ w ∈ witness, w ≤ t.size := by simpa [allowedWidth] using (Bool.and_eq_true_iff.mp aw).2
   rw [increase_from_table ht _ _ bw, increase_from_table ht _ _ bc] at cmp
   have full := cross_mass child witness len
   have pos : 0 < columnMass primorialByIndex child :=
@@ -907,107 +893,474 @@ end
 
 section
 namespace HCNEnvelope
-/-- For a bounded interval, primality can be checked using just the primes below the square-root cutoff. -/
-def shortPrime (cut n : ℕ) : Bool :=
-  decide (2 ≤ n) && (primesBelow cut).all (fun p => decide (p=n ∨ ¬ p ∣ n))
-theorem shortPrime_iff {cut n : ℕ} (hn : n < cut^2) : shortPrime cut n = true ↔ n.Prime := by
-  simp only [shortPrime,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true]
+/-- 102!, written out. One gcd with it tests a number against every prime below 103. -/
+def sieveModulus : ℕ := 961446671503512660926865558697259548455355905059659464369444714048531715130254590603314961882364451384985595980362059157503710042865532928000000000000000000000000
+theorem sieveModulus_eq : sieveModulus = Nat.factorial 102 := by decide +kernel
+/-- From 103 up to 103^2, being prime is the same as having no common factor with 102!. -/
+theorem gcd_sieve_iff {n : ℕ} (hl : 103 ≤ n) (hu : n < 103^2) :
+    Nat.gcd n sieveModulus = 1 ↔ n.Prime := by
+  rw [sieveModulus_eq]
   constructor
-  · rintro ⟨hn2, htests⟩
-    by_contra hnprime
+  · intro h
+    by_contra hn
     have hq := Nat.minFac_prime (by omega : n ≠ 1)
-    have hs := Nat.minFac_sq_le_self (by omega : 0 < n) hnprime
-    have hl : n.minFac < cut := by
-      by_contra! h
-      have := Nat.pow_le_pow_left h 2
+    have hs := Nat.minFac_sq_le_self (by omega : 0 < n) hn
+    have hlt : n.minFac ≤ 102 := by
+      by_contra! hh
+      have := Nat.pow_le_pow_left (show 103 ≤ n.minFac by omega) 2
       omega
-    have hm : n.minFac ∈ primesBelow cut := by simp [primesBelow,hl,hq]
-    rcases htests n.minFac hm with he | hnd
-    · exact hnprime (he ▸ hq)
-    · exact hnd (Nat.minFac_dvd _)
-  · intro h; refine ⟨h.two_le,?_⟩
-    intro p hp
-    have hp' : p.Prime := by simpa [primesBelow] using (List.mem_filter.mp hp).2
-    exact or_iff_not_imp_right.mpr (fun hd => (Nat.prime_dvd_prime_iff_eq hp' h).1 (by simpa using hd))
-theorem fastBelow_eq (cut n : ℕ) (hn : n ≤ cut^2) :
-    (List.range n).filter (shortPrime cut) = primesBelow n := by
+    have hd : n.minFac ∣ Nat.gcd n (Nat.factorial 102) :=
+      Nat.dvd_gcd (Nat.minFac_dvd n) (hq.dvd_factorial.mpr hlt)
+    rw [h] at hd
+    exact hq.one_lt.ne' (Nat.dvd_one.mp hd)
+  · intro h
+    exact h.coprime_iff_not_dvd.mpr (fun hd => by have := h.dvd_factorial.mp hd; omega)
+/-- Walk up from `n`. The next listed prime must appear exactly at the numbers that pass the gcd test. -/
+def coprimeScan : ℕ → ℕ → List ℕ → Bool
+  | 0, _, ps => ps.isEmpty
+  | k+1, n, ps =>
+    match Nat.beq (Nat.gcd n sieveModulus) 1, ps with
+    | false, ps => coprimeScan k (n+1) ps
+    | true, [] => false
+    | true, p :: t => Nat.beq p n && coprimeScan k (n+1) t
+theorem coprimeScan_sound (k n : ℕ) (ps : List ℕ) (h : coprimeScan k n ps = true) :
+    (List.range' n k).filter (fun m => decide (Nat.gcd m sieveModulus = 1)) = ps := by
+  induction k generalizing n ps with
+  | zero =>
+    have hp : ps = [] := List.isEmpty_iff.mp h
+    subst hp; rfl
+  | succ k ih =>
+    rw [List.range'_succ]
+    rcases hb : Nat.beq (Nat.gcd n sieveModulus) 1 with _ | _
+    · have hne : ¬ Nat.gcd n sieveModulus = 1 := Nat.ne_of_beq_eq_false hb
+      rw [List.filter_cons_of_neg (by simpa using hne)]
+      exact ih _ _ (by simpa [coprimeScan,hb] using h)
+    · have he : Nat.gcd n sieveModulus = 1 := Nat.eq_of_beq_eq_true hb
+      rw [List.filter_cons_of_pos (by simpa using he)]
+      cases ps with
+      | nil => simp [coprimeScan,hb] at h
+      | cons p t =>
+        simp only [coprimeScan,hb,Bool.and_eq_true] at h
+        rw [ih _ _ h.2,Nat.eq_of_beq_eq_true h.1]
+/-- The primes below 103 are read off directly and the rest come from the gcd walk. -/
+theorem primesBelow_split (k : ℕ) (hk : 103+k ≤ 103^2) (small large : List ℕ)
+    (hs : primesBelow 103 = small) (hl : coprimeScan k 103 large = true) :
+    primesBelow (103+k) = small ++ large := by
+  rw [← hs,← coprimeScan_sound k 103 large hl]
   unfold primesBelow
+  rw [List.range_eq_range',← List.range'_append_1 (s:=0) (m:=103) (n:=k),List.filter_append,← List.range_eq_range']
+  congr 1
+  simp only [Nat.zero_add]
   apply List.filter_congr
-  intro i hi
-  have hlt := List.mem_range.mp hi
-  exact Bool.eq_iff_iff.mpr (by simpa using shortPrime_iff (cut:=cut) (n:=i) (by omega))
+  intro m hm
+  obtain ⟨h1,h2⟩ := List.mem_range'_1.mp hm
+  exact Bool.eq_iff_iff.mpr (by simpa using (gcd_sieve_iff h1 (by omega)).symm)
 end HCNEnvelope
 end
 
 section
 namespace HCNEnvelope
 /- The first 1275 primes. Their agreement with the full list below 10428 is kernel checked. -/
+open HCNStructure
+/-- The leaves of a lookup tree from left to right. -/
+def treeLeaves : Lean.RArray ℕ → List ℕ
+  | .leaf x => [x]
+  | .branch _ l r => treeLeaves l ++ treeLeaves r
+/-- Every split sits where the right half starts. -/
+def treeOK : Lean.RArray ℕ → ℕ → Bool
+  | .leaf _, _ => true
+  | .branch p l r, lo => Nat.beq p (lo + l.size) && (treeOK l lo && treeOK r p)
+theorem treeLeaves_length (t : Lean.RArray ℕ) : (treeLeaves t).length = t.size := by
+  induction t with
+  | leaf x => rfl
+  | branch p l r hl hr => simp [treeLeaves, Lean.RArray.size, hl, hr]
+theorem tree_get (t : Lean.RArray ℕ) (lo : ℕ) (h : treeOK t lo = true) (i : ℕ) (hi : i < t.size) :
+    t.get (lo+i) = (treeLeaves t)[i]?.getD 0 := by
+  induction t generalizing lo i with
+  | leaf x =>
+    have h0 : i = 0 := by simpa [Lean.RArray.size] using hi
+    subst h0; rfl
+  | branch p l r hl hr =>
+    simp only [treeOK, Bool.and_eq_true] at h
+    obtain ⟨hp, h1, h2⟩ := h
+    have hp : p = lo + l.size := Nat.eq_of_beq_eq_true hp
+    have hs : i < l.size + r.size := hi
+    by_cases hc : i < l.size
+    · have hb : Nat.ble p (lo+i) = false := by
+        rw [← Bool.not_eq_true, Nat.ble_eq]; omega
+      have e : (Lean.RArray.branch p l r).get (lo+i) = l.get (lo+i) := by
+        change Bool.rec (motive := fun _ => ℕ) (l.get (lo+i)) (r.get (lo+i)) (Nat.ble p (lo+i)) = _
+        rw [hb]
+      rw [e, hl lo h1 i hc, treeLeaves, List.getElem?_append_left (by rw [treeLeaves_length]; exact hc)]
+    · have hb : Nat.ble p (lo+i) = true := by rw [Nat.ble_eq]; omega
+      have e : (Lean.RArray.branch p l r).get (lo+i) = r.get (lo+i) := by
+        change Bool.rec (motive := fun _ => ℕ) (l.get (lo+i)) (r.get (lo+i)) (Nat.ble p (lo+i)) = _
+        rw [hb]
+      have ei : lo + i = p + (i - l.size) := by omega
+      rw [e, ei, hr p h2 (i - l.size) (by omega), treeLeaves,
+        List.getElem?_append_right (by rw [treeLeaves_length]; omega), treeLeaves_length]
+noncomputable def treeProd (t : Lean.RArray ℕ) : ℕ :=
+  Lean.RArray.rec (motive := fun _ => ℕ) (fun x => x) (fun _ _ _ l r => Nat.mul l r) t
+theorem treeProd_eq (t : Lean.RArray ℕ) : treeProd t = (treeLeaves t).prod := by
+  induction t with
+  | leaf x => simp [treeLeaves, treeProd]
+  | branch p l r hl hr =>
+    change treeProd l * treeProd r = _
+    rw [hl, hr, treeLeaves, List.prod_append]
+/-- The product of the leaves before position `n`, when `n` lies past the first leaf. -/
+noncomputable def treePrefix (t : Lean.RArray ℕ) (n : ℕ) : ℕ :=
+  Lean.RArray.rec (motive := fun _ => ℕ) (fun x => x) (fun p l _ a b =>
+    Bool.rec (motive := fun _ => ℕ) (Nat.mul (treeProd l) b) a (Nat.ble n p)) t
+theorem tree_prefix (t : Lean.RArray ℕ) (lo : ℕ) (h : treeOK t lo = true) (i : ℕ) (h0 : 0 < i)
+    (hi : i ≤ t.size) : treePrefix t (lo+i) = ((treeLeaves t).take i).prod := by
+  induction t generalizing lo i with
+  | leaf x =>
+    have h1 : i = 1 := by have : i ≤ 1 := hi; omega
+    subst h1; simp [treeLeaves, treePrefix]
+  | branch p l r hl hr =>
+    simp only [treeOK, Bool.and_eq_true] at h
+    obtain ⟨hp, h1, h2⟩ := h
+    have hp : p = lo + l.size := Nat.eq_of_beq_eq_true hp
+    have hs : i ≤ l.size + r.size := hi
+    by_cases hc : i ≤ l.size
+    · have hb : Nat.ble (lo+i) p = true := by rw [Nat.ble_eq]; omega
+      have e : treePrefix (.branch p l r) (lo+i) = treePrefix l (lo+i) := by
+        change Bool.rec (motive := fun _ => ℕ) (treeProd l * treePrefix r (lo+i)) (treePrefix l (lo+i)) (Nat.ble (lo+i) p) = _
+        rw [hb]
+      rw [e, hl lo h1 i h0 hc, treeLeaves, List.take_append_of_le_length (by rw [treeLeaves_length]; exact hc)]
+    · have hb : Nat.ble (lo+i) p = false := by rw [← Bool.not_eq_true, Nat.ble_eq]; omega
+      have e : treePrefix (.branch p l r) (lo+i) = treeProd l * treePrefix r (lo+i) := by
+        change Bool.rec (motive := fun _ => ℕ) (treeProd l * treePrefix r (lo+i)) (treePrefix l (lo+i)) (Nat.ble (lo+i) p) = _
+        rw [hb]
+      have ei : lo + i = p + (i - l.size) := by omega
+      rw [e, ei, hr p h2 (i - l.size) (by omega) (by omega), treeProd_eq, treeLeaves, List.take_append,
+        (List.take_of_length_le (by rw [treeLeaves_length]; omega) : (treeLeaves l).take i = treeLeaves l),
+        List.prod_append, treeLeaves_length]
 set_option maxRecDepth 65536 in
-def certifiedPrimeList : List ℕ :=
-  [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,
-  97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,
-  227,229,233,239,241,251,257,263,269,271,277,281,283,293,307,311,313,317,331,337,347,349,353,359,
-  367,373,379,383,389,397,401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,
-  509,521,523,541,547,557,563,569,571,577,587,593,599,601,607,613,617,619,631,641,643,647,653,659,
-  661,673,677,683,691,701,709,719,727,733,739,743,751,757,761,769,773,787,797,809,811,821,823,827,
-  829,839,853,857,859,863,877,881,883,887,907,911,919,929,937,941,947,953,967,971,977,983,991,997,
-  1009,1013,1019,1021,1031,1033,1039,1049,1051,1061,1063,1069,1087,1091,1093,1097,1103,1109,1117,1123,1129,1151,1153,1163,
-  1171,1181,1187,1193,1201,1213,1217,1223,1229,1231,1237,1249,1259,1277,1279,1283,1289,1291,1297,1301,1303,1307,1319,1321,
-  1327,1361,1367,1373,1381,1399,1409,1423,1427,1429,1433,1439,1447,1451,1453,1459,1471,1481,1483,1487,1489,1493,1499,1511,
-  1523,1531,1543,1549,1553,1559,1567,1571,1579,1583,1597,1601,1607,1609,1613,1619,1621,1627,1637,1657,1663,1667,1669,1693,
-  1697,1699,1709,1721,1723,1733,1741,1747,1753,1759,1777,1783,1787,1789,1801,1811,1823,1831,1847,1861,1867,1871,1873,1877,
-  1879,1889,1901,1907,1913,1931,1933,1949,1951,1973,1979,1987,1993,1997,1999,2003,2011,2017,2027,2029,2039,2053,2063,2069,
-  2081,2083,2087,2089,2099,2111,2113,2129,2131,2137,2141,2143,2153,2161,2179,2203,2207,2213,2221,2237,2239,2243,2251,2267,
-  2269,2273,2281,2287,2293,2297,2309,2311,2333,2339,2341,2347,2351,2357,2371,2377,2381,2383,2389,2393,2399,2411,2417,2423,
-  2437,2441,2447,2459,2467,2473,2477,2503,2521,2531,2539,2543,2549,2551,2557,2579,2591,2593,2609,2617,2621,2633,2647,2657,
-  2659,2663,2671,2677,2683,2687,2689,2693,2699,2707,2711,2713,2719,2729,2731,2741,2749,2753,2767,2777,2789,2791,2797,2801,
-  2803,2819,2833,2837,2843,2851,2857,2861,2879,2887,2897,2903,2909,2917,2927,2939,2953,2957,2963,2969,2971,2999,3001,3011,
-  3019,3023,3037,3041,3049,3061,3067,3079,3083,3089,3109,3119,3121,3137,3163,3167,3169,3181,3187,3191,3203,3209,3217,3221,
-  3229,3251,3253,3257,3259,3271,3299,3301,3307,3313,3319,3323,3329,3331,3343,3347,3359,3361,3371,3373,3389,3391,3407,3413,
-  3433,3449,3457,3461,3463,3467,3469,3491,3499,3511,3517,3527,3529,3533,3539,3541,3547,3557,3559,3571,3581,3583,3593,3607,
-  3613,3617,3623,3631,3637,3643,3659,3671,3673,3677,3691,3697,3701,3709,3719,3727,3733,3739,3761,3767,3769,3779,3793,3797,
-  3803,3821,3823,3833,3847,3851,3853,3863,3877,3881,3889,3907,3911,3917,3919,3923,3929,3931,3943,3947,3967,3989,4001,4003,
-  4007,4013,4019,4021,4027,4049,4051,4057,4073,4079,4091,4093,4099,4111,4127,4129,4133,4139,4153,4157,4159,4177,4201,4211,
-  4217,4219,4229,4231,4241,4243,4253,4259,4261,4271,4273,4283,4289,4297,4327,4337,4339,4349,4357,4363,4373,4391,4397,4409,
-  4421,4423,4441,4447,4451,4457,4463,4481,4483,4493,4507,4513,4517,4519,4523,4547,4549,4561,4567,4583,4591,4597,4603,4621,
-  4637,4639,4643,4649,4651,4657,4663,4673,4679,4691,4703,4721,4723,4729,4733,4751,4759,4783,4787,4789,4793,4799,4801,4813,
-  4817,4831,4861,4871,4877,4889,4903,4909,4919,4931,4933,4937,4943,4951,4957,4967,4969,4973,4987,4993,4999,5003,5009,5011,
-  5021,5023,5039,5051,5059,5077,5081,5087,5099,5101,5107,5113,5119,5147,5153,5167,5171,5179,5189,5197,5209,5227,5231,5233,
-  5237,5261,5273,5279,5281,5297,5303,5309,5323,5333,5347,5351,5381,5387,5393,5399,5407,5413,5417,5419,5431,5437,5441,5443,
-  5449,5471,5477,5479,5483,5501,5503,5507,5519,5521,5527,5531,5557,5563,5569,5573,5581,5591,5623,5639,5641,5647,5651,5653,
-  5657,5659,5669,5683,5689,5693,5701,5711,5717,5737,5741,5743,5749,5779,5783,5791,5801,5807,5813,5821,5827,5839,5843,5849,
-  5851,5857,5861,5867,5869,5879,5881,5897,5903,5923,5927,5939,5953,5981,5987,6007,6011,6029,6037,6043,6047,6053,6067,6073,
-  6079,6089,6091,6101,6113,6121,6131,6133,6143,6151,6163,6173,6197,6199,6203,6211,6217,6221,6229,6247,6257,6263,6269,6271,
-  6277,6287,6299,6301,6311,6317,6323,6329,6337,6343,6353,6359,6361,6367,6373,6379,6389,6397,6421,6427,6449,6451,6469,6473,
-  6481,6491,6521,6529,6547,6551,6553,6563,6569,6571,6577,6581,6599,6607,6619,6637,6653,6659,6661,6673,6679,6689,6691,6701,
-  6703,6709,6719,6733,6737,6761,6763,6779,6781,6791,6793,6803,6823,6827,6829,6833,6841,6857,6863,6869,6871,6883,6899,6907,
-  6911,6917,6947,6949,6959,6961,6967,6971,6977,6983,6991,6997,7001,7013,7019,7027,7039,7043,7057,7069,7079,7103,7109,7121,
-  7127,7129,7151,7159,7177,7187,7193,7207,7211,7213,7219,7229,7237,7243,7247,7253,7283,7297,7307,7309,7321,7331,7333,7349,
-  7351,7369,7393,7411,7417,7433,7451,7457,7459,7477,7481,7487,7489,7499,7507,7517,7523,7529,7537,7541,7547,7549,7559,7561,
-  7573,7577,7583,7589,7591,7603,7607,7621,7639,7643,7649,7669,7673,7681,7687,7691,7699,7703,7717,7723,7727,7741,7753,7757,
-  7759,7789,7793,7817,7823,7829,7841,7853,7867,7873,7877,7879,7883,7901,7907,7919,7927,7933,7937,7949,7951,7963,7993,8009,
-  8011,8017,8039,8053,8059,8069,8081,8087,8089,8093,8101,8111,8117,8123,8147,8161,8167,8171,8179,8191,8209,8219,8221,8231,
-  8233,8237,8243,8263,8269,8273,8287,8291,8293,8297,8311,8317,8329,8353,8363,8369,8377,8387,8389,8419,8423,8429,8431,8443,
-  8447,8461,8467,8501,8513,8521,8527,8537,8539,8543,8563,8573,8581,8597,8599,8609,8623,8627,8629,8641,8647,8663,8669,8677,
-  8681,8689,8693,8699,8707,8713,8719,8731,8737,8741,8747,8753,8761,8779,8783,8803,8807,8819,8821,8831,8837,8839,8849,8861,
-  8863,8867,8887,8893,8923,8929,8933,8941,8951,8963,8969,8971,8999,9001,9007,9011,9013,9029,9041,9043,9049,9059,9067,9091,
-  9103,9109,9127,9133,9137,9151,9157,9161,9173,9181,9187,9199,9203,9209,9221,9227,9239,9241,9257,9277,9281,9283,9293,9311,
-  9319,9323,9337,9341,9343,9349,9371,9377,9391,9397,9403,9413,9419,9421,9431,9433,9437,9439,9461,9463,9467,9473,9479,9491,
-  9497,9511,9521,9533,9539,9547,9551,9587,9601,9613,9619,9623,9629,9631,9643,9649,9661,9677,9679,9689,9697,9719,9721,9733,
-  9739,9743,9749,9767,9769,9781,9787,9791,9803,9811,9817,9829,9833,9839,9851,9857,9859,9871,9883,9887,9901,9907,9923,9929,
-  9931,9941,9949,9967,9973,10007,10009,10037,10039,10061,10067,10069,10079,10091,10093,10099,10103,10111,10133,10139,10141,10151,10159,10163,
-  10169,10177,10181,10193,10211,10223,10243,10247,10253,10259,10267,10271,10273,10289,10301,10303,10313,10321,10331,10333,10337,10343,10357,10369,
-  10391,10399,10427]
+open Lean.RArray in
+/-- The 1275 primes below 10428, stored for lookup by bisection. -/
+def primeTree : Lean.RArray ℕ :=
+  branch 638 (branch 319 (branch 160 (branch 80 (branch 40 (branch 20 (branch 10 (branch 5 (branch 3 (branch 2 (branch
+  1 (leaf 2) (leaf 3)) (leaf 5)) (branch 4 (leaf 7) (leaf 11))) (branch 8 (branch 7 (branch 6 (leaf 13) (leaf 17))
+  (leaf 19)) (branch 9 (leaf 23) (leaf 29)))) (branch 15 (branch 13 (branch 12 (branch 11 (leaf 31) (leaf 37)) (leaf
+  41)) (branch 14 (leaf 43) (leaf 47))) (branch 18 (branch 17 (branch 16 (leaf 53) (leaf 59)) (leaf 61)) (branch 19
+  (leaf 67) (leaf 71))))) (branch 30 (branch 25 (branch 23 (branch 22 (branch 21 (leaf 73) (leaf 79)) (leaf 83))
+  (branch 24 (leaf 89) (leaf 97))) (branch 28 (branch 27 (branch 26 (leaf 101) (leaf 103)) (leaf 107)) (branch 29
+  (leaf 109) (leaf 113)))) (branch 35 (branch 33 (branch 32 (branch 31 (leaf 127) (leaf 131)) (leaf 137)) (branch 34
+  (leaf 139) (leaf 149))) (branch 38 (branch 37 (branch 36 (leaf 151) (leaf 157)) (leaf 163)) (branch 39 (leaf 167)
+  (leaf 173)))))) (branch 60 (branch 50 (branch 45 (branch 43 (branch 42 (branch 41 (leaf 179) (leaf 181)) (leaf 191))
+  (branch 44 (leaf 193) (leaf 197))) (branch 48 (branch 47 (branch 46 (leaf 199) (leaf 211)) (leaf 223)) (branch 49
+  (leaf 227) (leaf 229)))) (branch 55 (branch 53 (branch 52 (branch 51 (leaf 233) (leaf 239)) (leaf 241)) (branch 54
+  (leaf 251) (leaf 257))) (branch 58 (branch 57 (branch 56 (leaf 263) (leaf 269)) (leaf 271)) (branch 59 (leaf 277)
+  (leaf 281))))) (branch 70 (branch 65 (branch 63 (branch 62 (branch 61 (leaf 283) (leaf 293)) (leaf 307)) (branch 64
+  (leaf 311) (leaf 313))) (branch 68 (branch 67 (branch 66 (leaf 317) (leaf 331)) (leaf 337)) (branch 69 (leaf 347)
+  (leaf 349)))) (branch 75 (branch 73 (branch 72 (branch 71 (leaf 353) (leaf 359)) (leaf 367)) (branch 74 (leaf 373)
+  (leaf 379))) (branch 78 (branch 77 (branch 76 (leaf 383) (leaf 389)) (leaf 397)) (branch 79 (leaf 401) (leaf
+  409))))))) (branch 120 (branch 100 (branch 90 (branch 85 (branch 83 (branch 82 (branch 81 (leaf 419) (leaf 421))
+  (leaf 431)) (branch 84 (leaf 433) (leaf 439))) (branch 88 (branch 87 (branch 86 (leaf 443) (leaf 449)) (leaf 457))
+  (branch 89 (leaf 461) (leaf 463)))) (branch 95 (branch 93 (branch 92 (branch 91 (leaf 467) (leaf 479)) (leaf 487))
+  (branch 94 (leaf 491) (leaf 499))) (branch 98 (branch 97 (branch 96 (leaf 503) (leaf 509)) (leaf 521)) (branch 99
+  (leaf 523) (leaf 541))))) (branch 110 (branch 105 (branch 103 (branch 102 (branch 101 (leaf 547) (leaf 557)) (leaf
+  563)) (branch 104 (leaf 569) (leaf 571))) (branch 108 (branch 107 (branch 106 (leaf 577) (leaf 587)) (leaf 593))
+  (branch 109 (leaf 599) (leaf 601)))) (branch 115 (branch 113 (branch 112 (branch 111 (leaf 607) (leaf 613)) (leaf
+  617)) (branch 114 (leaf 619) (leaf 631))) (branch 118 (branch 117 (branch 116 (leaf 641) (leaf 643)) (leaf 647))
+  (branch 119 (leaf 653) (leaf 659)))))) (branch 140 (branch 130 (branch 125 (branch 123 (branch 122 (branch 121 (leaf
+  661) (leaf 673)) (leaf 677)) (branch 124 (leaf 683) (leaf 691))) (branch 128 (branch 127 (branch 126 (leaf 701)
+  (leaf 709)) (leaf 719)) (branch 129 (leaf 727) (leaf 733)))) (branch 135 (branch 133 (branch 132 (branch 131 (leaf
+  739) (leaf 743)) (leaf 751)) (branch 134 (leaf 757) (leaf 761))) (branch 138 (branch 137 (branch 136 (leaf 769)
+  (leaf 773)) (leaf 787)) (branch 139 (leaf 797) (leaf 809))))) (branch 150 (branch 145 (branch 143 (branch 142
+  (branch 141 (leaf 811) (leaf 821)) (leaf 823)) (branch 144 (leaf 827) (leaf 829))) (branch 148 (branch 147 (branch
+  146 (leaf 839) (leaf 853)) (leaf 857)) (branch 149 (leaf 859) (leaf 863)))) (branch 155 (branch 153 (branch 152
+  (branch 151 (leaf 877) (leaf 881)) (leaf 883)) (branch 154 (leaf 887) (leaf 907))) (branch 158 (branch 157 (branch
+  156 (leaf 911) (leaf 919)) (leaf 929)) (branch 159 (leaf 937) (leaf 941)))))))) (branch 240 (branch 200 (branch 180
+  (branch 170 (branch 165 (branch 163 (branch 162 (branch 161 (leaf 947) (leaf 953)) (leaf 967)) (branch 164 (leaf
+  971) (leaf 977))) (branch 168 (branch 167 (branch 166 (leaf 983) (leaf 991)) (leaf 997)) (branch 169 (leaf 1009)
+  (leaf 1013)))) (branch 175 (branch 173 (branch 172 (branch 171 (leaf 1019) (leaf 1021)) (leaf 1031)) (branch 174
+  (leaf 1033) (leaf 1039))) (branch 178 (branch 177 (branch 176 (leaf 1049) (leaf 1051)) (leaf 1061)) (branch 179
+  (leaf 1063) (leaf 1069))))) (branch 190 (branch 185 (branch 183 (branch 182 (branch 181 (leaf 1087) (leaf 1091))
+  (leaf 1093)) (branch 184 (leaf 1097) (leaf 1103))) (branch 188 (branch 187 (branch 186 (leaf 1109) (leaf 1117))
+  (leaf 1123)) (branch 189 (leaf 1129) (leaf 1151)))) (branch 195 (branch 193 (branch 192 (branch 191 (leaf 1153)
+  (leaf 1163)) (leaf 1171)) (branch 194 (leaf 1181) (leaf 1187))) (branch 198 (branch 197 (branch 196 (leaf 1193)
+  (leaf 1201)) (leaf 1213)) (branch 199 (leaf 1217) (leaf 1223)))))) (branch 220 (branch 210 (branch 205 (branch 203
+  (branch 202 (branch 201 (leaf 1229) (leaf 1231)) (leaf 1237)) (branch 204 (leaf 1249) (leaf 1259))) (branch 208
+  (branch 207 (branch 206 (leaf 1277) (leaf 1279)) (leaf 1283)) (branch 209 (leaf 1289) (leaf 1291)))) (branch 215
+  (branch 213 (branch 212 (branch 211 (leaf 1297) (leaf 1301)) (leaf 1303)) (branch 214 (leaf 1307) (leaf 1319)))
+  (branch 218 (branch 217 (branch 216 (leaf 1321) (leaf 1327)) (leaf 1361)) (branch 219 (leaf 1367) (leaf 1373)))))
+  (branch 230 (branch 225 (branch 223 (branch 222 (branch 221 (leaf 1381) (leaf 1399)) (leaf 1409)) (branch 224 (leaf
+  1423) (leaf 1427))) (branch 228 (branch 227 (branch 226 (leaf 1429) (leaf 1433)) (leaf 1439)) (branch 229 (leaf
+  1447) (leaf 1451)))) (branch 235 (branch 233 (branch 232 (branch 231 (leaf 1453) (leaf 1459)) (leaf 1471)) (branch
+  234 (leaf 1481) (leaf 1483))) (branch 238 (branch 237 (branch 236 (leaf 1487) (leaf 1489)) (leaf 1493)) (branch 239
+  (leaf 1499) (leaf 1511))))))) (branch 280 (branch 260 (branch 250 (branch 245 (branch 243 (branch 242 (branch 241
+  (leaf 1523) (leaf 1531)) (leaf 1543)) (branch 244 (leaf 1549) (leaf 1553))) (branch 248 (branch 247 (branch 246
+  (leaf 1559) (leaf 1567)) (leaf 1571)) (branch 249 (leaf 1579) (leaf 1583)))) (branch 255 (branch 253 (branch 252
+  (branch 251 (leaf 1597) (leaf 1601)) (leaf 1607)) (branch 254 (leaf 1609) (leaf 1613))) (branch 258 (branch 257
+  (branch 256 (leaf 1619) (leaf 1621)) (leaf 1627)) (branch 259 (leaf 1637) (leaf 1657))))) (branch 270 (branch 265
+  (branch 263 (branch 262 (branch 261 (leaf 1663) (leaf 1667)) (leaf 1669)) (branch 264 (leaf 1693) (leaf 1697)))
+  (branch 268 (branch 267 (branch 266 (leaf 1699) (leaf 1709)) (leaf 1721)) (branch 269 (leaf 1723) (leaf 1733))))
+  (branch 275 (branch 273 (branch 272 (branch 271 (leaf 1741) (leaf 1747)) (leaf 1753)) (branch 274 (leaf 1759) (leaf
+  1777))) (branch 278 (branch 277 (branch 276 (leaf 1783) (leaf 1787)) (leaf 1789)) (branch 279 (leaf 1801) (leaf
+  1811)))))) (branch 300 (branch 290 (branch 285 (branch 283 (branch 282 (branch 281 (leaf 1823) (leaf 1831)) (leaf
+  1847)) (branch 284 (leaf 1861) (leaf 1867))) (branch 288 (branch 287 (branch 286 (leaf 1871) (leaf 1873)) (leaf
+  1877)) (branch 289 (leaf 1879) (leaf 1889)))) (branch 295 (branch 293 (branch 292 (branch 291 (leaf 1901) (leaf
+  1907)) (leaf 1913)) (branch 294 (leaf 1931) (leaf 1933))) (branch 298 (branch 297 (branch 296 (leaf 1949) (leaf
+  1951)) (leaf 1973)) (branch 299 (leaf 1979) (leaf 1987))))) (branch 310 (branch 305 (branch 303 (branch 302 (branch
+  301 (leaf 1993) (leaf 1997)) (leaf 1999)) (branch 304 (leaf 2003) (leaf 2011))) (branch 308 (branch 307 (branch 306
+  (leaf 2017) (leaf 2027)) (leaf 2029)) (branch 309 (leaf 2039) (leaf 2053)))) (branch 315 (branch 313 (branch 312
+  (branch 311 (leaf 2063) (leaf 2069)) (leaf 2081)) (branch 314 (leaf 2083) (leaf 2087))) (branch 317 (branch 316
+  (leaf 2089) (leaf 2099)) (branch 318 (leaf 2111) (leaf 2113))))))))) (branch 479 (branch 399 (branch 359 (branch 339
+  (branch 329 (branch 324 (branch 322 (branch 321 (branch 320 (leaf 2129) (leaf 2131)) (leaf 2137)) (branch 323 (leaf
+  2141) (leaf 2143))) (branch 327 (branch 326 (branch 325 (leaf 2153) (leaf 2161)) (leaf 2179)) (branch 328 (leaf
+  2203) (leaf 2207)))) (branch 334 (branch 332 (branch 331 (branch 330 (leaf 2213) (leaf 2221)) (leaf 2237)) (branch
+  333 (leaf 2239) (leaf 2243))) (branch 337 (branch 336 (branch 335 (leaf 2251) (leaf 2267)) (leaf 2269)) (branch 338
+  (leaf 2273) (leaf 2281))))) (branch 349 (branch 344 (branch 342 (branch 341 (branch 340 (leaf 2287) (leaf 2293))
+  (leaf 2297)) (branch 343 (leaf 2309) (leaf 2311))) (branch 347 (branch 346 (branch 345 (leaf 2333) (leaf 2339))
+  (leaf 2341)) (branch 348 (leaf 2347) (leaf 2351)))) (branch 354 (branch 352 (branch 351 (branch 350 (leaf 2357)
+  (leaf 2371)) (leaf 2377)) (branch 353 (leaf 2381) (leaf 2383))) (branch 357 (branch 356 (branch 355 (leaf 2389)
+  (leaf 2393)) (leaf 2399)) (branch 358 (leaf 2411) (leaf 2417)))))) (branch 379 (branch 369 (branch 364 (branch 362
+  (branch 361 (branch 360 (leaf 2423) (leaf 2437)) (leaf 2441)) (branch 363 (leaf 2447) (leaf 2459))) (branch 367
+  (branch 366 (branch 365 (leaf 2467) (leaf 2473)) (leaf 2477)) (branch 368 (leaf 2503) (leaf 2521)))) (branch 374
+  (branch 372 (branch 371 (branch 370 (leaf 2531) (leaf 2539)) (leaf 2543)) (branch 373 (leaf 2549) (leaf 2551)))
+  (branch 377 (branch 376 (branch 375 (leaf 2557) (leaf 2579)) (leaf 2591)) (branch 378 (leaf 2593) (leaf 2609)))))
+  (branch 389 (branch 384 (branch 382 (branch 381 (branch 380 (leaf 2617) (leaf 2621)) (leaf 2633)) (branch 383 (leaf
+  2647) (leaf 2657))) (branch 387 (branch 386 (branch 385 (leaf 2659) (leaf 2663)) (leaf 2671)) (branch 388 (leaf
+  2677) (leaf 2683)))) (branch 394 (branch 392 (branch 391 (branch 390 (leaf 2687) (leaf 2689)) (leaf 2693)) (branch
+  393 (leaf 2699) (leaf 2707))) (branch 397 (branch 396 (branch 395 (leaf 2711) (leaf 2713)) (leaf 2719)) (branch 398
+  (leaf 2729) (leaf 2731))))))) (branch 439 (branch 419 (branch 409 (branch 404 (branch 402 (branch 401 (branch 400
+  (leaf 2741) (leaf 2749)) (leaf 2753)) (branch 403 (leaf 2767) (leaf 2777))) (branch 407 (branch 406 (branch 405
+  (leaf 2789) (leaf 2791)) (leaf 2797)) (branch 408 (leaf 2801) (leaf 2803)))) (branch 414 (branch 412 (branch 411
+  (branch 410 (leaf 2819) (leaf 2833)) (leaf 2837)) (branch 413 (leaf 2843) (leaf 2851))) (branch 417 (branch 416
+  (branch 415 (leaf 2857) (leaf 2861)) (leaf 2879)) (branch 418 (leaf 2887) (leaf 2897))))) (branch 429 (branch 424
+  (branch 422 (branch 421 (branch 420 (leaf 2903) (leaf 2909)) (leaf 2917)) (branch 423 (leaf 2927) (leaf 2939)))
+  (branch 427 (branch 426 (branch 425 (leaf 2953) (leaf 2957)) (leaf 2963)) (branch 428 (leaf 2969) (leaf 2971))))
+  (branch 434 (branch 432 (branch 431 (branch 430 (leaf 2999) (leaf 3001)) (leaf 3011)) (branch 433 (leaf 3019) (leaf
+  3023))) (branch 437 (branch 436 (branch 435 (leaf 3037) (leaf 3041)) (leaf 3049)) (branch 438 (leaf 3061) (leaf
+  3067)))))) (branch 459 (branch 449 (branch 444 (branch 442 (branch 441 (branch 440 (leaf 3079) (leaf 3083)) (leaf
+  3089)) (branch 443 (leaf 3109) (leaf 3119))) (branch 447 (branch 446 (branch 445 (leaf 3121) (leaf 3137)) (leaf
+  3163)) (branch 448 (leaf 3167) (leaf 3169)))) (branch 454 (branch 452 (branch 451 (branch 450 (leaf 3181) (leaf
+  3187)) (leaf 3191)) (branch 453 (leaf 3203) (leaf 3209))) (branch 457 (branch 456 (branch 455 (leaf 3217) (leaf
+  3221)) (leaf 3229)) (branch 458 (leaf 3251) (leaf 3253))))) (branch 469 (branch 464 (branch 462 (branch 461 (branch
+  460 (leaf 3257) (leaf 3259)) (leaf 3271)) (branch 463 (leaf 3299) (leaf 3301))) (branch 467 (branch 466 (branch 465
+  (leaf 3307) (leaf 3313)) (leaf 3319)) (branch 468 (leaf 3323) (leaf 3329)))) (branch 474 (branch 472 (branch 471
+  (branch 470 (leaf 3331) (leaf 3343)) (leaf 3347)) (branch 473 (leaf 3359) (leaf 3361))) (branch 477 (branch 476
+  (branch 475 (leaf 3371) (leaf 3373)) (leaf 3389)) (branch 478 (leaf 3391) (leaf 3407)))))))) (branch 559 (branch 519
+  (branch 499 (branch 489 (branch 484 (branch 482 (branch 481 (branch 480 (leaf 3413) (leaf 3433)) (leaf 3449))
+  (branch 483 (leaf 3457) (leaf 3461))) (branch 487 (branch 486 (branch 485 (leaf 3463) (leaf 3467)) (leaf 3469))
+  (branch 488 (leaf 3491) (leaf 3499)))) (branch 494 (branch 492 (branch 491 (branch 490 (leaf 3511) (leaf 3517))
+  (leaf 3527)) (branch 493 (leaf 3529) (leaf 3533))) (branch 497 (branch 496 (branch 495 (leaf 3539) (leaf 3541))
+  (leaf 3547)) (branch 498 (leaf 3557) (leaf 3559))))) (branch 509 (branch 504 (branch 502 (branch 501 (branch 500
+  (leaf 3571) (leaf 3581)) (leaf 3583)) (branch 503 (leaf 3593) (leaf 3607))) (branch 507 (branch 506 (branch 505
+  (leaf 3613) (leaf 3617)) (leaf 3623)) (branch 508 (leaf 3631) (leaf 3637)))) (branch 514 (branch 512 (branch 511
+  (branch 510 (leaf 3643) (leaf 3659)) (leaf 3671)) (branch 513 (leaf 3673) (leaf 3677))) (branch 517 (branch 516
+  (branch 515 (leaf 3691) (leaf 3697)) (leaf 3701)) (branch 518 (leaf 3709) (leaf 3719)))))) (branch 539 (branch 529
+  (branch 524 (branch 522 (branch 521 (branch 520 (leaf 3727) (leaf 3733)) (leaf 3739)) (branch 523 (leaf 3761) (leaf
+  3767))) (branch 527 (branch 526 (branch 525 (leaf 3769) (leaf 3779)) (leaf 3793)) (branch 528 (leaf 3797) (leaf
+  3803)))) (branch 534 (branch 532 (branch 531 (branch 530 (leaf 3821) (leaf 3823)) (leaf 3833)) (branch 533 (leaf
+  3847) (leaf 3851))) (branch 537 (branch 536 (branch 535 (leaf 3853) (leaf 3863)) (leaf 3877)) (branch 538 (leaf
+  3881) (leaf 3889))))) (branch 549 (branch 544 (branch 542 (branch 541 (branch 540 (leaf 3907) (leaf 3911)) (leaf
+  3917)) (branch 543 (leaf 3919) (leaf 3923))) (branch 547 (branch 546 (branch 545 (leaf 3929) (leaf 3931)) (leaf
+  3943)) (branch 548 (leaf 3947) (leaf 3967)))) (branch 554 (branch 552 (branch 551 (branch 550 (leaf 3989) (leaf
+  4001)) (leaf 4003)) (branch 553 (leaf 4007) (leaf 4013))) (branch 557 (branch 556 (branch 555 (leaf 4019) (leaf
+  4021)) (leaf 4027)) (branch 558 (leaf 4049) (leaf 4051))))))) (branch 599 (branch 579 (branch 569 (branch 564
+  (branch 562 (branch 561 (branch 560 (leaf 4057) (leaf 4073)) (leaf 4079)) (branch 563 (leaf 4091) (leaf 4093)))
+  (branch 567 (branch 566 (branch 565 (leaf 4099) (leaf 4111)) (leaf 4127)) (branch 568 (leaf 4129) (leaf 4133))))
+  (branch 574 (branch 572 (branch 571 (branch 570 (leaf 4139) (leaf 4153)) (leaf 4157)) (branch 573 (leaf 4159) (leaf
+  4177))) (branch 577 (branch 576 (branch 575 (leaf 4201) (leaf 4211)) (leaf 4217)) (branch 578 (leaf 4219) (leaf
+  4229))))) (branch 589 (branch 584 (branch 582 (branch 581 (branch 580 (leaf 4231) (leaf 4241)) (leaf 4243)) (branch
+  583 (leaf 4253) (leaf 4259))) (branch 587 (branch 586 (branch 585 (leaf 4261) (leaf 4271)) (leaf 4273)) (branch 588
+  (leaf 4283) (leaf 4289)))) (branch 594 (branch 592 (branch 591 (branch 590 (leaf 4297) (leaf 4327)) (leaf 4337))
+  (branch 593 (leaf 4339) (leaf 4349))) (branch 597 (branch 596 (branch 595 (leaf 4357) (leaf 4363)) (leaf 4373))
+  (branch 598 (leaf 4391) (leaf 4397)))))) (branch 619 (branch 609 (branch 604 (branch 602 (branch 601 (branch 600
+  (leaf 4409) (leaf 4421)) (leaf 4423)) (branch 603 (leaf 4441) (leaf 4447))) (branch 607 (branch 606 (branch 605
+  (leaf 4451) (leaf 4457)) (leaf 4463)) (branch 608 (leaf 4481) (leaf 4483)))) (branch 614 (branch 612 (branch 611
+  (branch 610 (leaf 4493) (leaf 4507)) (leaf 4513)) (branch 613 (leaf 4517) (leaf 4519))) (branch 617 (branch 616
+  (branch 615 (leaf 4523) (leaf 4547)) (leaf 4549)) (branch 618 (leaf 4561) (leaf 4567))))) (branch 629 (branch 624
+  (branch 622 (branch 621 (branch 620 (leaf 4583) (leaf 4591)) (leaf 4597)) (branch 623 (leaf 4603) (leaf 4621)))
+  (branch 627 (branch 626 (branch 625 (leaf 4637) (leaf 4639)) (leaf 4643)) (branch 628 (leaf 4649) (leaf 4651))))
+  (branch 634 (branch 632 (branch 631 (branch 630 (leaf 4657) (leaf 4663)) (leaf 4673)) (branch 633 (leaf 4679) (leaf
+  4691))) (branch 636 (branch 635 (leaf 4703) (leaf 4721)) (branch 637 (leaf 4723) (leaf 4729)))))))))) (branch 957
+  (branch 798 (branch 718 (branch 678 (branch 658 (branch 648 (branch 643 (branch 641 (branch 640 (branch 639 (leaf
+  4733) (leaf 4751)) (leaf 4759)) (branch 642 (leaf 4783) (leaf 4787))) (branch 646 (branch 645 (branch 644 (leaf
+  4789) (leaf 4793)) (leaf 4799)) (branch 647 (leaf 4801) (leaf 4813)))) (branch 653 (branch 651 (branch 650 (branch
+  649 (leaf 4817) (leaf 4831)) (leaf 4861)) (branch 652 (leaf 4871) (leaf 4877))) (branch 656 (branch 655 (branch 654
+  (leaf 4889) (leaf 4903)) (leaf 4909)) (branch 657 (leaf 4919) (leaf 4931))))) (branch 668 (branch 663 (branch 661
+  (branch 660 (branch 659 (leaf 4933) (leaf 4937)) (leaf 4943)) (branch 662 (leaf 4951) (leaf 4957))) (branch 666
+  (branch 665 (branch 664 (leaf 4967) (leaf 4969)) (leaf 4973)) (branch 667 (leaf 4987) (leaf 4993)))) (branch 673
+  (branch 671 (branch 670 (branch 669 (leaf 4999) (leaf 5003)) (leaf 5009)) (branch 672 (leaf 5011) (leaf 5021)))
+  (branch 676 (branch 675 (branch 674 (leaf 5023) (leaf 5039)) (leaf 5051)) (branch 677 (leaf 5059) (leaf 5077))))))
+  (branch 698 (branch 688 (branch 683 (branch 681 (branch 680 (branch 679 (leaf 5081) (leaf 5087)) (leaf 5099))
+  (branch 682 (leaf 5101) (leaf 5107))) (branch 686 (branch 685 (branch 684 (leaf 5113) (leaf 5119)) (leaf 5147))
+  (branch 687 (leaf 5153) (leaf 5167)))) (branch 693 (branch 691 (branch 690 (branch 689 (leaf 5171) (leaf 5179))
+  (leaf 5189)) (branch 692 (leaf 5197) (leaf 5209))) (branch 696 (branch 695 (branch 694 (leaf 5227) (leaf 5231))
+  (leaf 5233)) (branch 697 (leaf 5237) (leaf 5261))))) (branch 708 (branch 703 (branch 701 (branch 700 (branch 699
+  (leaf 5273) (leaf 5279)) (leaf 5281)) (branch 702 (leaf 5297) (leaf 5303))) (branch 706 (branch 705 (branch 704
+  (leaf 5309) (leaf 5323)) (leaf 5333)) (branch 707 (leaf 5347) (leaf 5351)))) (branch 713 (branch 711 (branch 710
+  (branch 709 (leaf 5381) (leaf 5387)) (leaf 5393)) (branch 712 (leaf 5399) (leaf 5407))) (branch 716 (branch 715
+  (branch 714 (leaf 5413) (leaf 5417)) (leaf 5419)) (branch 717 (leaf 5431) (leaf 5437))))))) (branch 758 (branch 738
+  (branch 728 (branch 723 (branch 721 (branch 720 (branch 719 (leaf 5441) (leaf 5443)) (leaf 5449)) (branch 722 (leaf
+  5471) (leaf 5477))) (branch 726 (branch 725 (branch 724 (leaf 5479) (leaf 5483)) (leaf 5501)) (branch 727 (leaf
+  5503) (leaf 5507)))) (branch 733 (branch 731 (branch 730 (branch 729 (leaf 5519) (leaf 5521)) (leaf 5527)) (branch
+  732 (leaf 5531) (leaf 5557))) (branch 736 (branch 735 (branch 734 (leaf 5563) (leaf 5569)) (leaf 5573)) (branch 737
+  (leaf 5581) (leaf 5591))))) (branch 748 (branch 743 (branch 741 (branch 740 (branch 739 (leaf 5623) (leaf 5639))
+  (leaf 5641)) (branch 742 (leaf 5647) (leaf 5651))) (branch 746 (branch 745 (branch 744 (leaf 5653) (leaf 5657))
+  (leaf 5659)) (branch 747 (leaf 5669) (leaf 5683)))) (branch 753 (branch 751 (branch 750 (branch 749 (leaf 5689)
+  (leaf 5693)) (leaf 5701)) (branch 752 (leaf 5711) (leaf 5717))) (branch 756 (branch 755 (branch 754 (leaf 5737)
+  (leaf 5741)) (leaf 5743)) (branch 757 (leaf 5749) (leaf 5779)))))) (branch 778 (branch 768 (branch 763 (branch 761
+  (branch 760 (branch 759 (leaf 5783) (leaf 5791)) (leaf 5801)) (branch 762 (leaf 5807) (leaf 5813))) (branch 766
+  (branch 765 (branch 764 (leaf 5821) (leaf 5827)) (leaf 5839)) (branch 767 (leaf 5843) (leaf 5849)))) (branch 773
+  (branch 771 (branch 770 (branch 769 (leaf 5851) (leaf 5857)) (leaf 5861)) (branch 772 (leaf 5867) (leaf 5869)))
+  (branch 776 (branch 775 (branch 774 (leaf 5879) (leaf 5881)) (leaf 5897)) (branch 777 (leaf 5903) (leaf 5923)))))
+  (branch 788 (branch 783 (branch 781 (branch 780 (branch 779 (leaf 5927) (leaf 5939)) (leaf 5953)) (branch 782 (leaf
+  5981) (leaf 5987))) (branch 786 (branch 785 (branch 784 (leaf 6007) (leaf 6011)) (leaf 6029)) (branch 787 (leaf
+  6037) (leaf 6043)))) (branch 793 (branch 791 (branch 790 (branch 789 (leaf 6047) (leaf 6053)) (leaf 6067)) (branch
+  792 (leaf 6073) (leaf 6079))) (branch 796 (branch 795 (branch 794 (leaf 6089) (leaf 6091)) (leaf 6101)) (branch 797
+  (leaf 6113) (leaf 6121)))))))) (branch 878 (branch 838 (branch 818 (branch 808 (branch 803 (branch 801 (branch 800
+  (branch 799 (leaf 6131) (leaf 6133)) (leaf 6143)) (branch 802 (leaf 6151) (leaf 6163))) (branch 806 (branch 805
+  (branch 804 (leaf 6173) (leaf 6197)) (leaf 6199)) (branch 807 (leaf 6203) (leaf 6211)))) (branch 813 (branch 811
+  (branch 810 (branch 809 (leaf 6217) (leaf 6221)) (leaf 6229)) (branch 812 (leaf 6247) (leaf 6257))) (branch 816
+  (branch 815 (branch 814 (leaf 6263) (leaf 6269)) (leaf 6271)) (branch 817 (leaf 6277) (leaf 6287))))) (branch 828
+  (branch 823 (branch 821 (branch 820 (branch 819 (leaf 6299) (leaf 6301)) (leaf 6311)) (branch 822 (leaf 6317) (leaf
+  6323))) (branch 826 (branch 825 (branch 824 (leaf 6329) (leaf 6337)) (leaf 6343)) (branch 827 (leaf 6353) (leaf
+  6359)))) (branch 833 (branch 831 (branch 830 (branch 829 (leaf 6361) (leaf 6367)) (leaf 6373)) (branch 832 (leaf
+  6379) (leaf 6389))) (branch 836 (branch 835 (branch 834 (leaf 6397) (leaf 6421)) (leaf 6427)) (branch 837 (leaf
+  6449) (leaf 6451)))))) (branch 858 (branch 848 (branch 843 (branch 841 (branch 840 (branch 839 (leaf 6469) (leaf
+  6473)) (leaf 6481)) (branch 842 (leaf 6491) (leaf 6521))) (branch 846 (branch 845 (branch 844 (leaf 6529) (leaf
+  6547)) (leaf 6551)) (branch 847 (leaf 6553) (leaf 6563)))) (branch 853 (branch 851 (branch 850 (branch 849 (leaf
+  6569) (leaf 6571)) (leaf 6577)) (branch 852 (leaf 6581) (leaf 6599))) (branch 856 (branch 855 (branch 854 (leaf
+  6607) (leaf 6619)) (leaf 6637)) (branch 857 (leaf 6653) (leaf 6659))))) (branch 868 (branch 863 (branch 861 (branch
+  860 (branch 859 (leaf 6661) (leaf 6673)) (leaf 6679)) (branch 862 (leaf 6689) (leaf 6691))) (branch 866 (branch 865
+  (branch 864 (leaf 6701) (leaf 6703)) (leaf 6709)) (branch 867 (leaf 6719) (leaf 6733)))) (branch 873 (branch 871
+  (branch 870 (branch 869 (leaf 6737) (leaf 6761)) (leaf 6763)) (branch 872 (leaf 6779) (leaf 6781))) (branch 876
+  (branch 875 (branch 874 (leaf 6791) (leaf 6793)) (leaf 6803)) (branch 877 (leaf 6823) (leaf 6827))))))) (branch 918
+  (branch 898 (branch 888 (branch 883 (branch 881 (branch 880 (branch 879 (leaf 6829) (leaf 6833)) (leaf 6841))
+  (branch 882 (leaf 6857) (leaf 6863))) (branch 886 (branch 885 (branch 884 (leaf 6869) (leaf 6871)) (leaf 6883))
+  (branch 887 (leaf 6899) (leaf 6907)))) (branch 893 (branch 891 (branch 890 (branch 889 (leaf 6911) (leaf 6917))
+  (leaf 6947)) (branch 892 (leaf 6949) (leaf 6959))) (branch 896 (branch 895 (branch 894 (leaf 6961) (leaf 6967))
+  (leaf 6971)) (branch 897 (leaf 6977) (leaf 6983))))) (branch 908 (branch 903 (branch 901 (branch 900 (branch 899
+  (leaf 6991) (leaf 6997)) (leaf 7001)) (branch 902 (leaf 7013) (leaf 7019))) (branch 906 (branch 905 (branch 904
+  (leaf 7027) (leaf 7039)) (leaf 7043)) (branch 907 (leaf 7057) (leaf 7069)))) (branch 913 (branch 911 (branch 910
+  (branch 909 (leaf 7079) (leaf 7103)) (leaf 7109)) (branch 912 (leaf 7121) (leaf 7127))) (branch 916 (branch 915
+  (branch 914 (leaf 7129) (leaf 7151)) (leaf 7159)) (branch 917 (leaf 7177) (leaf 7187)))))) (branch 938 (branch 928
+  (branch 923 (branch 921 (branch 920 (branch 919 (leaf 7193) (leaf 7207)) (leaf 7211)) (branch 922 (leaf 7213) (leaf
+  7219))) (branch 926 (branch 925 (branch 924 (leaf 7229) (leaf 7237)) (leaf 7243)) (branch 927 (leaf 7247) (leaf
+  7253)))) (branch 933 (branch 931 (branch 930 (branch 929 (leaf 7283) (leaf 7297)) (leaf 7307)) (branch 932 (leaf
+  7309) (leaf 7321))) (branch 936 (branch 935 (branch 934 (leaf 7331) (leaf 7333)) (leaf 7349)) (branch 937 (leaf
+  7351) (leaf 7369))))) (branch 948 (branch 943 (branch 941 (branch 940 (branch 939 (leaf 7393) (leaf 7411)) (leaf
+  7417)) (branch 942 (leaf 7433) (leaf 7451))) (branch 946 (branch 945 (branch 944 (leaf 7457) (leaf 7459)) (leaf
+  7477)) (branch 947 (leaf 7481) (leaf 7487)))) (branch 953 (branch 951 (branch 950 (branch 949 (leaf 7489) (leaf
+  7499)) (leaf 7507)) (branch 952 (leaf 7517) (leaf 7523))) (branch 955 (branch 954 (leaf 7529) (leaf 7537)) (branch
+  956 (leaf 7541) (leaf 7547))))))))) (branch 1116 (branch 1037 (branch 997 (branch 977 (branch 967 (branch 962
+  (branch 960 (branch 959 (branch 958 (leaf 7549) (leaf 7559)) (leaf 7561)) (branch 961 (leaf 7573) (leaf 7577)))
+  (branch 965 (branch 964 (branch 963 (leaf 7583) (leaf 7589)) (leaf 7591)) (branch 966 (leaf 7603) (leaf 7607))))
+  (branch 972 (branch 970 (branch 969 (branch 968 (leaf 7621) (leaf 7639)) (leaf 7643)) (branch 971 (leaf 7649) (leaf
+  7669))) (branch 975 (branch 974 (branch 973 (leaf 7673) (leaf 7681)) (leaf 7687)) (branch 976 (leaf 7691) (leaf
+  7699))))) (branch 987 (branch 982 (branch 980 (branch 979 (branch 978 (leaf 7703) (leaf 7717)) (leaf 7723)) (branch
+  981 (leaf 7727) (leaf 7741))) (branch 985 (branch 984 (branch 983 (leaf 7753) (leaf 7757)) (leaf 7759)) (branch 986
+  (leaf 7789) (leaf 7793)))) (branch 992 (branch 990 (branch 989 (branch 988 (leaf 7817) (leaf 7823)) (leaf 7829))
+  (branch 991 (leaf 7841) (leaf 7853))) (branch 995 (branch 994 (branch 993 (leaf 7867) (leaf 7873)) (leaf 7877))
+  (branch 996 (leaf 7879) (leaf 7883)))))) (branch 1017 (branch 1007 (branch 1002 (branch 1000 (branch 999 (branch 998
+  (leaf 7901) (leaf 7907)) (leaf 7919)) (branch 1001 (leaf 7927) (leaf 7933))) (branch 1005 (branch 1004 (branch 1003
+  (leaf 7937) (leaf 7949)) (leaf 7951)) (branch 1006 (leaf 7963) (leaf 7993)))) (branch 1012 (branch 1010 (branch 1009
+  (branch 1008 (leaf 8009) (leaf 8011)) (leaf 8017)) (branch 1011 (leaf 8039) (leaf 8053))) (branch 1015 (branch 1014
+  (branch 1013 (leaf 8059) (leaf 8069)) (leaf 8081)) (branch 1016 (leaf 8087) (leaf 8089))))) (branch 1027 (branch
+  1022 (branch 1020 (branch 1019 (branch 1018 (leaf 8093) (leaf 8101)) (leaf 8111)) (branch 1021 (leaf 8117) (leaf
+  8123))) (branch 1025 (branch 1024 (branch 1023 (leaf 8147) (leaf 8161)) (leaf 8167)) (branch 1026 (leaf 8171) (leaf
+  8179)))) (branch 1032 (branch 1030 (branch 1029 (branch 1028 (leaf 8191) (leaf 8209)) (leaf 8219)) (branch 1031
+  (leaf 8221) (leaf 8231))) (branch 1035 (branch 1034 (branch 1033 (leaf 8233) (leaf 8237)) (leaf 8243)) (branch 1036
+  (leaf 8263) (leaf 8269))))))) (branch 1077 (branch 1057 (branch 1047 (branch 1042 (branch 1040 (branch 1039 (branch
+  1038 (leaf 8273) (leaf 8287)) (leaf 8291)) (branch 1041 (leaf 8293) (leaf 8297))) (branch 1045 (branch 1044 (branch
+  1043 (leaf 8311) (leaf 8317)) (leaf 8329)) (branch 1046 (leaf 8353) (leaf 8363)))) (branch 1052 (branch 1050 (branch
+  1049 (branch 1048 (leaf 8369) (leaf 8377)) (leaf 8387)) (branch 1051 (leaf 8389) (leaf 8419))) (branch 1055 (branch
+  1054 (branch 1053 (leaf 8423) (leaf 8429)) (leaf 8431)) (branch 1056 (leaf 8443) (leaf 8447))))) (branch 1067
+  (branch 1062 (branch 1060 (branch 1059 (branch 1058 (leaf 8461) (leaf 8467)) (leaf 8501)) (branch 1061 (leaf 8513)
+  (leaf 8521))) (branch 1065 (branch 1064 (branch 1063 (leaf 8527) (leaf 8537)) (leaf 8539)) (branch 1066 (leaf 8543)
+  (leaf 8563)))) (branch 1072 (branch 1070 (branch 1069 (branch 1068 (leaf 8573) (leaf 8581)) (leaf 8597)) (branch
+  1071 (leaf 8599) (leaf 8609))) (branch 1075 (branch 1074 (branch 1073 (leaf 8623) (leaf 8627)) (leaf 8629)) (branch
+  1076 (leaf 8641) (leaf 8647)))))) (branch 1097 (branch 1087 (branch 1082 (branch 1080 (branch 1079 (branch 1078
+  (leaf 8663) (leaf 8669)) (leaf 8677)) (branch 1081 (leaf 8681) (leaf 8689))) (branch 1085 (branch 1084 (branch 1083
+  (leaf 8693) (leaf 8699)) (leaf 8707)) (branch 1086 (leaf 8713) (leaf 8719)))) (branch 1092 (branch 1090 (branch 1089
+  (branch 1088 (leaf 8731) (leaf 8737)) (leaf 8741)) (branch 1091 (leaf 8747) (leaf 8753))) (branch 1095 (branch 1094
+  (branch 1093 (leaf 8761) (leaf 8779)) (leaf 8783)) (branch 1096 (leaf 8803) (leaf 8807))))) (branch 1107 (branch
+  1102 (branch 1100 (branch 1099 (branch 1098 (leaf 8819) (leaf 8821)) (leaf 8831)) (branch 1101 (leaf 8837) (leaf
+  8839))) (branch 1105 (branch 1104 (branch 1103 (leaf 8849) (leaf 8861)) (leaf 8863)) (branch 1106 (leaf 8867) (leaf
+  8887)))) (branch 1112 (branch 1110 (branch 1109 (branch 1108 (leaf 8893) (leaf 8923)) (leaf 8929)) (branch 1111
+  (leaf 8933) (leaf 8941))) (branch 1114 (branch 1113 (leaf 8951) (leaf 8963)) (branch 1115 (leaf 8969) (leaf
+  8971)))))))) (branch 1196 (branch 1156 (branch 1136 (branch 1126 (branch 1121 (branch 1119 (branch 1118 (branch 1117
+  (leaf 8999) (leaf 9001)) (leaf 9007)) (branch 1120 (leaf 9011) (leaf 9013))) (branch 1124 (branch 1123 (branch 1122
+  (leaf 9029) (leaf 9041)) (leaf 9043)) (branch 1125 (leaf 9049) (leaf 9059)))) (branch 1131 (branch 1129 (branch 1128
+  (branch 1127 (leaf 9067) (leaf 9091)) (leaf 9103)) (branch 1130 (leaf 9109) (leaf 9127))) (branch 1134 (branch 1133
+  (branch 1132 (leaf 9133) (leaf 9137)) (leaf 9151)) (branch 1135 (leaf 9157) (leaf 9161))))) (branch 1146 (branch
+  1141 (branch 1139 (branch 1138 (branch 1137 (leaf 9173) (leaf 9181)) (leaf 9187)) (branch 1140 (leaf 9199) (leaf
+  9203))) (branch 1144 (branch 1143 (branch 1142 (leaf 9209) (leaf 9221)) (leaf 9227)) (branch 1145 (leaf 9239) (leaf
+  9241)))) (branch 1151 (branch 1149 (branch 1148 (branch 1147 (leaf 9257) (leaf 9277)) (leaf 9281)) (branch 1150
+  (leaf 9283) (leaf 9293))) (branch 1154 (branch 1153 (branch 1152 (leaf 9311) (leaf 9319)) (leaf 9323)) (branch 1155
+  (leaf 9337) (leaf 9341)))))) (branch 1176 (branch 1166 (branch 1161 (branch 1159 (branch 1158 (branch 1157 (leaf
+  9343) (leaf 9349)) (leaf 9371)) (branch 1160 (leaf 9377) (leaf 9391))) (branch 1164 (branch 1163 (branch 1162 (leaf
+  9397) (leaf 9403)) (leaf 9413)) (branch 1165 (leaf 9419) (leaf 9421)))) (branch 1171 (branch 1169 (branch 1168
+  (branch 1167 (leaf 9431) (leaf 9433)) (leaf 9437)) (branch 1170 (leaf 9439) (leaf 9461))) (branch 1174 (branch 1173
+  (branch 1172 (leaf 9463) (leaf 9467)) (leaf 9473)) (branch 1175 (leaf 9479) (leaf 9491))))) (branch 1186 (branch
+  1181 (branch 1179 (branch 1178 (branch 1177 (leaf 9497) (leaf 9511)) (leaf 9521)) (branch 1180 (leaf 9533) (leaf
+  9539))) (branch 1184 (branch 1183 (branch 1182 (leaf 9547) (leaf 9551)) (leaf 9587)) (branch 1185 (leaf 9601) (leaf
+  9613)))) (branch 1191 (branch 1189 (branch 1188 (branch 1187 (leaf 9619) (leaf 9623)) (leaf 9629)) (branch 1190
+  (leaf 9631) (leaf 9643))) (branch 1194 (branch 1193 (branch 1192 (leaf 9649) (leaf 9661)) (leaf 9677)) (branch 1195
+  (leaf 9679) (leaf 9689))))))) (branch 1236 (branch 1216 (branch 1206 (branch 1201 (branch 1199 (branch 1198 (branch
+  1197 (leaf 9697) (leaf 9719)) (leaf 9721)) (branch 1200 (leaf 9733) (leaf 9739))) (branch 1204 (branch 1203 (branch
+  1202 (leaf 9743) (leaf 9749)) (leaf 9767)) (branch 1205 (leaf 9769) (leaf 9781)))) (branch 1211 (branch 1209 (branch
+  1208 (branch 1207 (leaf 9787) (leaf 9791)) (leaf 9803)) (branch 1210 (leaf 9811) (leaf 9817))) (branch 1214 (branch
+  1213 (branch 1212 (leaf 9829) (leaf 9833)) (leaf 9839)) (branch 1215 (leaf 9851) (leaf 9857))))) (branch 1226
+  (branch 1221 (branch 1219 (branch 1218 (branch 1217 (leaf 9859) (leaf 9871)) (leaf 9883)) (branch 1220 (leaf 9887)
+  (leaf 9901))) (branch 1224 (branch 1223 (branch 1222 (leaf 9907) (leaf 9923)) (leaf 9929)) (branch 1225 (leaf 9931)
+  (leaf 9941)))) (branch 1231 (branch 1229 (branch 1228 (branch 1227 (leaf 9949) (leaf 9967)) (leaf 9973)) (branch
+  1230 (leaf 10007) (leaf 10009))) (branch 1234 (branch 1233 (branch 1232 (leaf 10037) (leaf 10039)) (leaf 10061))
+  (branch 1235 (leaf 10067) (leaf 10069)))))) (branch 1256 (branch 1246 (branch 1241 (branch 1239 (branch 1238 (branch
+  1237 (leaf 10079) (leaf 10091)) (leaf 10093)) (branch 1240 (leaf 10099) (leaf 10103))) (branch 1244 (branch 1243
+  (branch 1242 (leaf 10111) (leaf 10133)) (leaf 10139)) (branch 1245 (leaf 10141) (leaf 10151)))) (branch 1251 (branch
+  1249 (branch 1248 (branch 1247 (leaf 10159) (leaf 10163)) (leaf 10169)) (branch 1250 (leaf 10177) (leaf 10181)))
+  (branch 1254 (branch 1253 (branch 1252 (leaf 10193) (leaf 10211)) (leaf 10223)) (branch 1255 (leaf 10243) (leaf
+  10247))))) (branch 1266 (branch 1261 (branch 1259 (branch 1258 (branch 1257 (leaf 10253) (leaf 10259)) (leaf 10267))
+  (branch 1260 (leaf 10271) (leaf 10273))) (branch 1264 (branch 1263 (branch 1262 (leaf 10289) (leaf 10301)) (leaf
+  10303)) (branch 1265 (leaf 10313) (leaf 10321)))) (branch 1271 (branch 1269 (branch 1268 (branch 1267 (leaf 10331)
+  (leaf 10333)) (leaf 10337)) (branch 1270 (leaf 10343) (leaf 10357))) (branch 1273 (branch 1272 (leaf 10369) (leaf
+  10391)) (branch 1274 (leaf 10399) (leaf 10427))))))))))
 set_option maxRecDepth 65536 in
-def certifiedTable : PrimeTable := PrimeTable.ofList certifiedPrimeList
+def primeTree_ok : treeOK primeTree 0 = true := by decide +kernel
 set_option maxRecDepth 65536 in
-theorem certifiedTable_valid : certifiedTable.valid 10428 = true := by
-  have fast : (certifiedPrimeList == (List.range 10428).filter (shortPrime 103)) = true := by decide +kernel
-  have h : (certifiedPrimeList == primesBelow 10428) = true := by
-    rwa [← fastBelow_eq 103 10428 (by decide)]
-  simpa [certifiedTable, PrimeTable.ofList, PrimeTable.valid] using h
+def primeTree_size : primeTree.size = 1275 := by decide +kernel
 set_option maxRecDepth 65536 in
-theorem certifiedTable_size : certifiedTable.ps.size = 1275 := by decide +kernel
+def primeTree_small : primesBelow 103 = (treeLeaves primeTree).take 26 := by decide +kernel
+set_option maxRecDepth 65536 in
+def primeTree_large : coprimeScan 10325 103 ((treeLeaves primeTree).drop 26) = true := by decide +kernel
+theorem primeTree_primes : treeLeaves primeTree = primes 1275 := by
+  have h : primesBelow (103+10325) = treeLeaves primeTree :=
+    (primesBelow_split 10325 (by norm_num) _ _ primeTree_small primeTree_large).trans (List.take_append_drop 26 _)
+  have e := h.symm.trans (primesBelow_eq _)
+  have hl : Nat.count Nat.Prime (103+10325) = 1275 := by
+    have hh := congrArg List.length e
+    rw [treeLeaves_length, primeTree_size, primes, List.length_map, List.length_range] at hh
+    exact hh.symm
+  rw [e, hl]
+noncomputable def treePrimorial (n : ℕ) : ℕ :=
+  Nat.rec (motive := fun _ => ℕ) 1 (fun _ _ => treePrefix primeTree n) n
+noncomputable def certifiedTable : PrimeTable := ⟨1275, primeTree.get, treePrimorial⟩
+theorem certifiedTable_size : certifiedTable.size = 1275 := rfl
+theorem certifiedTable_valid : certifiedTable.Valid := by
+  refine ⟨?_, ?_⟩
+  · intro i hi
+    have hi : i < 1275 := hi
+    have h := tree_get primeTree 0 primeTree_ok i (by rw [primeTree_size]; exact hi)
+    rw [Nat.zero_add, primeTree_primes] at h
+    change primeTree.get i = _
+    rw [h]
+    simp [primes, hi]
+  · intro i hi
+    have hi : i ≤ 1275 := hi
+    cases i with
+    | zero => simp [certifiedTable, treePrimorial, primorialByIndex, primes]
+    | succ i =>
+      have h := tree_prefix primeTree 0 primeTree_ok (i+1) (by omega) (by rw [primeTree_size]; exact hi)
+      rw [Nat.zero_add, primeTree_primes] at h
+      change treePrefix primeTree (i+1) = _
+      rw [h]
+      simp [primorialByIndex, primes, ← List.map_take, Nat.min_eq_left hi]
 end HCNEnvelope
 end
 
@@ -1022,30 +1375,235 @@ def permitted (next : Option ℕ) (anchor : Bool) (i : ℕ) : Bool :=
   match next with
   | none => false
   | some k => decide (i = k ∨ anchor = true ∧ k < i)
-def testExtension (t : PrimeTable) (patterns : Array ℕ) (ws codes : List ℕ)
-    (next : Option ℕ) (anchor : Bool) (l : ℕ) : Bool :=
+/-- The widths decrease and start at most at `b`. -/
+noncomputable def descends (ws : List ℕ) : ℕ → Bool :=
+  List.rec (fun _ => true) (fun a _ ih b => Bool.rec false (ih a) (Nat.ble a b)) ws
+theorem descends_cons (a : ℕ) (t : List ℕ) (b : ℕ) :
+    descends (a::t) b = (Nat.ble a b && descends t a) := by
+  change Bool.rec (motive := fun _ => Bool) false (descends t a) (Nat.ble a b) = _
+  cases Nat.ble a b <;> rfl
+theorem descends_sound {ws : List ℕ} {b : ℕ} (h : descends ws b = true) :
+    ws.Pairwise (· ≥ ·) ∧ ∀ w ∈ ws, w ≤ b := by
+  induction ws generalizing b with
+  | nil => simp
+  | cons a t ih =>
+    rw [descends_cons, Bool.and_eq_true] at h
+    have ha : a ≤ b := Nat.le_of_ble_eq_true h.1
+    obtain ⟨h1, h2⟩ := ih h.2
+    refine ⟨List.pairwise_cons.mpr ⟨fun w hw => h2 w hw, h1⟩, ?_⟩
+    intro w hw
+    rcases List.mem_cons.mp hw with rfl | hw
+    · exact ha
+    · exact (h2 w hw).trans ha
+/-- The product of the `k` primes with index `a`, ..., `a+k-1`. -/
+noncomputable def treeRun (a k : ℕ) : ℕ :=
+  Nat.rec 1 (fun i ih => Nat.mul ih (primeTree.get (Nat.add a i))) k
+theorem treeRun_eq (a b : ℕ) : treeRun a (b-a) = primeRun certifiedTable.prime a b := by
+  rw [primeRun]
+  generalize b-a = k
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [Finset.prod_range_succ, ← ih]; rfl
+noncomputable def treeGain (xs : List ℕ) : List ℕ → ℕ :=
+  List.rec (fun _ => 1) (fun x _ ih ys =>
+    List.rec 1 (fun y t _ => Nat.mul (treeRun x (Nat.sub y x)) (ih t)) ys) xs
+theorem treeGain_eq (xs ys : List ℕ) (h : xs.length = ys.length) :
+    treeGain xs ys = columnIncrease certifiedTable.prime xs ys := by
+  induction xs generalizing ys with
+  | nil => simp [columnIncrease, treeGain]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at h
+    | cons y ys =>
+      have e : treeGain (x::xs) (y::ys) = treeRun x (y-x) * treeGain xs ys := rfl
+      rw [e, treeRun_eq, ih ys (by simpa using h)]
+      simp only [columnIncrease, List.length_cons]
+      rw [Finset.prod_range_succ', Nat.mul_comm]
+      rfl
+/-- The number of divisors read off the widths. -/
+noncomputable def treeTau (ws : List ℕ) : ℕ → ℕ :=
+  List.rec (fun _ => 1) (fun a t ih j =>
+    Nat.mul (Nat.pow j (Nat.sub a (List.rec 0 (fun b _ _ => b) t))) (ih (Nat.succ j))) ws
+theorem treeTau_shift (ws : List ℕ) (m : ℕ) :
+    treeTau ws (m+2) = ∏ j ∈ Finset.range ws.length, (j+m+2)^(widthAt ws j - widthAt ws (j+1)) := by
+  induction ws generalizing m with
+  | nil => simp [treeTau]
+  | cons a t ih =>
+    have e : treeTau (a::t) (m+2) = (m+2)^(a - widthAt t 0) * treeTau t (m+1+2) := by
+      cases t <;> rfl
+    rw [e, ih (m+1), List.length_cons, Finset.prod_range_succ', Nat.mul_comm]
+    congr 1
+    · apply Finset.prod_congr rfl
+      intro j _
+      rw [show j+1+m+2 = j+(m+1)+2 by omega]; rfl
+    · rw [Nat.zero_add]; rfl
+theorem treeTau_eq (ws : List ℕ) : treeTau ws 2 = columnTau ws := by
+  simpa [columnTau] using treeTau_shift ws 0
+/-- Change one entry of a list. -/
+noncomputable def alter (f : ℕ → ℕ) (ws : List ℕ) : ℕ → List ℕ :=
+  List.rec (fun _ => []) (fun a t ih i => Nat.rec (f a :: t) (fun i _ => a :: ih i) i) ws
+theorem alter_eq (f : ℕ → ℕ) (ws : List ℕ) (i : ℕ) : alter f ws i = ws.modify i f := by
+  induction ws generalizing i with
+  | nil => cases i <;> rfl
+  | cons a t ih =>
+    cases i with
+    | zero => rfl
+    | succ i =>
+      change a :: alter f t i = _
+      rw [ih]; rfl
+/-- Apply at most `k` packed changes. Each base-1024 digit `d+1` moves column `d/32` by `d%32-16`. -/
+noncomputable def treeChange (k : ℕ) : List ℕ → ℕ → List ℕ :=
+  Nat.rec (fun ws _ => ws) (fun _ ih ws code =>
+    Bool.rec (ih (alter (fun w => Nat.sub (Nat.add w (Nat.mod (Nat.sub (Nat.mod code 1024) 1) 32)) 16) ws
+      (Nat.div (Nat.sub (Nat.mod code 1024) 1) 32)) (Nat.div code 1024)) ws (Nat.beq code 0)) k
+theorem treeChange_length (k : ℕ) (ws : List ℕ) (code : ℕ) :
+    (treeChange k ws code).length = ws.length := by
+  induction k generalizing ws code with
+  | zero => rfl
+  | succ k ih =>
+    change (Bool.rec (treeChange k (alter _ ws _) (Nat.div code 1024)) ws (Nat.beq code 0) : List ℕ).length = _
+    cases Nat.beq code 0 with
+    | true => rfl
+    | false =>
+      change (treeChange k (alter _ ws _) (Nat.div code 1024)).length = _
+      rw [ih, alter_eq, List.length_modify]
+noncomputable def treeNegative (child witness : List ℕ) : Bool :=
+  descends child 1275 && (descends witness 1275 &&
+    (Nat.blt (treeGain child witness) (treeGain witness child) &&
+      Nat.ble (treeTau child 2) (treeTau witness 2)))
+theorem treeNegative_sound {child witness : List ℕ} (hl : child.length = witness.length)
+    (h : treeNegative child witness = true) : smallNegative certifiedTable child witness = true := by
+  simp only [treeNegative, Bool.and_eq_true] at h
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  rw [treeGain_eq _ _ hl, treeGain_eq _ _ hl.symm] at h3
+  rw [treeTau_eq, treeTau_eq] at h4
+  obtain ⟨p1, b1⟩ := descends_sound h1
+  obtain ⟨p2, b2⟩ := descends_sound h2
+  simp only [smallNegative, allowedWidth, certifiedTable_size, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
+  exact ⟨⟨⟨⟨⟨p1, fun w hw => decide_eq_true (b1 w hw)⟩, p2, fun w hw => decide_eq_true (b2 w hw)⟩, hl⟩,
+    Nat.le_of_ble_eq_true h3⟩, Nat.le_of_ble_eq_true h4⟩
+set_option maxRecDepth 65536 in
+open Lean.RArray in
+/-- The change templates. They need no proof: every candidate built from them is checked. -/
+def patternTree : Lean.RArray ℕ :=
+  branch 149 (branch 75 (branch 38 (branch 19 (branch 10 (branch 5 (branch 3 (branch 2 (branch 1 (leaf 83935250) (leaf
+  223522897938)) (leaf 601412911122)) (branch 4 (leaf 154736345106) (leaf 369762441969682))) (branch 8 (branch 7
+  (branch 6 (leaf 667149038684060690) (leaf 667148832458457106)) (leaf 292208820242)) (branch 9 (leaf 151109682) (leaf
+  414524800109688851)))) (branch 15 (branch 13 (branch 12 (branch 11 (leaf 677622383731784735319441426) (leaf
+  651512330108946)) (leaf 683160615750287278098)) (branch 14 (leaf 251740210) (leaf 661740608972195935337491)))
+  (branch 17 (branch 16 (leaf 646230781733782992915) (leaf 683160404300088261651)) (branch 18 (leaf 651306205233170)
+  (leaf 666937554259525650))))) (branch 29 (branch 24 (branch 22 (branch 21 (branch 20 (leaf 228887548248082) (leaf
+  669154238487642130)) (leaf 395489359891)) (branch 23 (leaf 616053147222034) (leaf 653470902302739))) (branch 27
+  (branch 26 (branch 25 (leaf 682944231552334216211) (leaf 682944231586794684434)) (leaf 755069267729631061196455954))
+  (branch 28 (leaf 703212848007954450) (leaf 651512430870578)))) (branch 34 (branch 32 (branch 31 (branch 30 (leaf
+  651306272473138) (leaf 699334893109590274129938)) (leaf 686731296882738)) (branch 33 (leaf 635741189139) (leaf
+  651512598609970))) (branch 36 (branch 35 (leaf 292309581874) (leaf 532693434386)) (branch 37 (leaf
+  646230852274424496146) (leaf 705253541723390002)))))) (branch 57 (branch 48 (branch 43 (branch 41 (branch 40 (branch
+  39 (leaf 631084610316447764) (leaf 631084885460697106)) (leaf 646014573801656858643)) (branch 42 (leaf
+  661740609112935571177490) (leaf 682799905154915155986))) (branch 46 (branch 45 (branch 44 (leaf 486828959695192082)
+  (leaf 669154203995782162)) (leaf 424545523307353522194)) (branch 47 (leaf 558956853757820946) (leaf
+  667148900976640018)))) (branch 53 (branch 51 (branch 50 (branch 49 (leaf 535442406996340424722) (leaf
+  646014538581851288596)) (leaf 414700859474165778)) (branch 52 (leaf 545856302497842) (leaf 651168667712530)))
+  (branch 55 (branch 54 (leaf 699556470528157002317842) (leaf 661740609113105423745042)) (branch 56 (leaf
+  667148729211502610) (leaf 651512397282322))))) (branch 66 (branch 62 (branch 60 (branch 59 (branch 58 (leaf
+  705253541622628370) (leaf 404981307981842)) (leaf 699556254003290416660498)) (branch 61 (leaf 360961915922) (leaf
+  666937623012524050))) (branch 64 (branch 63 (leaf 378636843756929042) (leaf 703213054267015186)) (branch 65 (leaf
+  545856168181778) (leaf 616293665455122)))) (branch 71 (branch 69 (branch 68 (branch 67 (leaf 666902337640546322)
+  (leaf 646231063449410027538)) (leaf 369659396309010)) (branch 70 (leaf 522892975680831506) (leaf 257916321842)))
+  (branch 73 (branch 72 (leaf 616087506960402) (leaf 646014609022569724946)) (branch 74 (leaf 498512713990390462483)
+  (leaf 545546897014802))))))) (branch 112 (branch 94 (branch 85 (branch 80 (branch 78 (branch 77 (branch 76 (leaf
+  651512531697746) (leaf 616293833457746)) (leaf 651512329125906)) (branch 79 (leaf 586108886071586496495634) (leaf
+  475418905952306))) (branch 83 (branch 82 (branch 81 (leaf 498512854830989491219) (leaf 646230852136920463379)) (leaf
+  630910956229147667)) (branch 84 (leaf 635906865171) (leaf 686318711554066)))) (branch 90 (branch 88 (branch 87
+  (branch 86 (leaf 414595237604801555) (leaf 631085022866096146)) (leaf 666796782377810963)) (branch 89 (leaf
+  677622383587528637822320658) (leaf 440200006254610))) (branch 92 (branch 91 (leaf 464041164850) (leaf 395321621555))
+  (branch 93 (leaf 475178152837138) (leaf 631084713494265874))))) (branch 103 (branch 99 (branch 97 (branch 96 (branch
+  95 (leaf 601849150482) (leaf 646052819178683940882)) (leaf 361096134706)) (branch 98 (leaf 369762609709074) (leaf
+  558956716318900242))) (branch 101 (branch 100 (leaf 567455858738) (leaf 661740608796205323960338)) (branch 102 (leaf
+  683160404368874913810) (leaf 703213054401297426)))) (branch 108 (branch 106 (branch 105 (branch 104 (leaf
+  532760641586) (leaf 661740609113174109667346)) (leaf 683160404229189843987)) (branch 107 (leaf 257882636306) (leaf
+  414560055380197394))) (branch 110 (branch 109 (leaf 581075000770610) (leaf 595021007115304978)) (branch 111 (leaf
+  677622383587530801412096018) (leaf 510477163346933275738130)))))) (branch 131 (branch 122 (branch 117 (branch 115
+  (branch 114 (branch 113 (leaf 537570111390016912402) (leaf 685213871972972281874)) (leaf 532727053330)) (branch 116
+  (leaf 631085022664802322) (leaf 693885320941347568930636480530))) (branch 120 (branch 119 (branch 118 (leaf
+  693885320941347498596252041234) (leaf 218284114)) (leaf 561210680762482706)) (branch 121 (leaf 595021007081750546)
+  (leaf 601647956050)))) (branch 127 (branch 125 (branch 124 (branch 123 (leaf 630873710376665170) (leaf
+  558956991232491634)) (leaf 595021006914011154)) (branch 126 (leaf 572371818316828917778) (leaf
+  661740609113036570083346))) (branch 129 (branch 128 (leaf 631085023033932818) (leaf 440199874133010)) (branch 130
+  (leaf 510637436354578) (leaf 586108886144190802640946))))) (branch 140 (branch 136 (branch 134 (branch 133 (branch
+  132 (leaf 510362524925970) (leaf 581075202064434)) (leaf 326601097234)) (branch 135 (leaf
+  677622383731890288500817938) (leaf 631085022866260018))) (branch 138 (branch 137 (leaf 616293967446066) (leaf
+  653470936023122)) (branch 139 (leaf 299325011869714) (leaf 461583302770966020114)))) (branch 145 (branch 143 (branch
+  142 (branch 141 (leaf 450764840865218578) (leaf 498333696018)) (leaf 661740609112899032496147)) (branch 144 (leaf
+  661740464680982854811666) (leaf 631084747786859540))) (branch 147 (branch 146 (leaf 653299036504082) (leaf
+  683160615440680566835)) (branch 148 (leaf 464276275314) (leaf 450591049308487698)))))))) (branch 223 (branch 186
+  (branch 168 (branch 159 (branch 154 (branch 152 (branch 151 (branch 150 (leaf 601547194418) (leaf
+  450764943977955346)) (leaf 450764806505480210)) (branch 153 (leaf 450764737754512402) (leaf 440062567398418)))
+  (branch 157 (branch 156 (branch 155 (leaf 342572896759169042) (leaf 440200140536850)) (leaf 440200039809042))
+  (branch 158 (leaf 533062795378) (leaf 631084816538844179)))) (branch 164 (branch 162 (branch 161 (branch 160 (leaf
+  661740609112935539719186) (leaf 326568558610)) (leaf 464275945491)) (branch 163 (leaf 661740608972198116376594)
+  (leaf 677622383587634261870592018))) (branch 166 (branch 165 (leaf 630873641655025682) (leaf
+  737372331943242772856883)) (branch 167 (leaf 737372331767080362752019) (leaf 699556326272231236746259))))) (branch
+  177 (branch 173 (branch 171 (branch 170 (branch 169 (leaf 285360210) (leaf 461583091458476392466)) (leaf
+  429647773714)) (branch 172 (leaf 461439046673538007058) (leaf 450764840932294674))) (branch 175 (branch 174 (leaf
+  535442162765107608594) (leaf 609301370548818886674)) (branch 176 (leaf 580868775133202) (leaf
+  609301511423645532178)))) (branch 182 (branch 180 (branch 179 (branch 178 (leaf 595020835148873746) (leaf
+  567455857682)) (leaf 646231063414983144468)) (branch 181 (leaf 719837510689433369618) (leaf
+  716345678102764786464899090))) (branch 184 (branch 183 (leaf 189096083474) (leaf 440030321590354)) (branch 185 (leaf
+  461583232333535920146) (leaf 486690180646878226)))))) (branch 205 (branch 196 (branch 191 (branch 189 (branch 188
+  (branch 187 (leaf 609301511251813318674) (leaf 292207837202)) (leaf 661740609112899063954451)) (branch 190 (leaf
+  651512298650642) (leaf 722179626724751392786))) (branch 194 (branch 193 (branch 192 (leaf 350794575808458442770)
+  (leaf 404981173796882)) (leaf 450764737754513458)) (branch 195 (leaf 630768054145499154) (leaf
+  198316833623818258)))) (branch 201 (branch 199 (branch 198 (branch 197 (leaf 334440664514578) (leaf
+  414700928193642514)) (leaf 404981375090706)) (branch 200 (leaf 440200140603442) (leaf 429882818642))) (branch 203
+  (branch 202 (leaf 461439011454772625426) (leaf 510637671563346)) (branch 204 (leaf 595021007249653810) (leaf
+  572371959125217787954))))) (branch 214 (branch 210 (branch 208 (branch 207 (branch 206 (leaf
+  586108708143117331644434) (leaf 677622162084701146313701395)) (leaf 677622383731784666597866515)) (branch 209 (leaf
+  326602113042) (leaf 407182343454738))) (branch 212 (branch 211 (leaf 510477163452692684652562) (leaf
+  472661302037505711882258)) (branch 213 (leaf 464007512082) (leaf 512561548148754)))) (branch 219 (branch 217 (branch
+  216 (branch 215 (leaf 360995504178) (leaf 264106313596946)) (leaf 313865094086007013394)) (branch 218 (leaf
+  285293586) (leaf 334543743696914))) (branch 221 (branch 220 (leaf 350794646281424781330) (leaf 404981375254578))
+  (branch 222 (leaf 395489427506) (leaf 461583302770898811923))))))) (branch 260 (branch 242 (branch 233 (branch 228
+  (branch 226 (branch 225 (branch 224 (leaf 472661157781509249253394) (leaf 498406916782543648786)) (leaf
+  661740392660840963159060)) (branch 227 (leaf 661740608936942778759187) (leaf 306508880974856210))) (branch 231
+  (branch 230 (branch 229 (leaf 257916190738) (leaf 369762609905714)) (leaf 414700825147981842)) (branch 232 (leaf
+  395321654290) (leaf 498512854798810791954)))) (branch 238 (branch 236 (branch 235 (branch 234 (leaf
+  498512854831056699410) (leaf 631084851067633714)) (leaf 601849151538)) (branch 237 (leaf 646014679425705099282)
+  (leaf 620802068))) (branch 240 (branch 239 (leaf 117489682) (leaf 184664114)) (branch 241 (leaf 264106280075282)
+  (leaf 292309483538))))) (branch 251 (branch 247 (branch 245 (branch 244 (branch 243 (leaf 318849074) (leaf
+  342572896725647378)) (leaf 378636912476405778)) (branch 246 (leaf 260030218354) (leaf 264071920336914))) (branch 249
+  (branch 248 (leaf 535442407097372852242) (leaf 512630234071058)) (branch 250 (leaf 498400903218) (leaf
+  646231063415050289170)))) (branch 256 (branch 254 (branch 253 (branch 252 (leaf 651512733220978) (leaf
+  646231063449412223058)) (leaf 404981142305810)) (branch 255 (leaf 414700756361329683) (leaf 189129637906))) (branch
+  258 (branch 257 (leaf 218218546) (leaf 259963043890)) (branch 259 (leaf 299325078978578) (leaf
+  378636912543481874)))))) (branch 279 (branch 270 (branch 265 (branch 263 (branch 262 (branch 261 (leaf 318848018)
+  (leaf 326702874674)) (leaf 352632978)) (branch 264 (leaf 387724198444659818514) (leaf 342572862365909010))) (branch
+  268 (branch 267 (branch 266 (leaf 334543777251346) (leaf 326635798578)) (leaf 361096298578)) (branch 269 (leaf
+  378636912442851346) (leaf 395288035346)))) (branch 275 (branch 273 (branch 272 (branch 271 (leaf 414700827228291090)
+  (leaf 486828959764463698)) (leaf 285458546)) (branch 274 (leaf 522892975681028146) (leaf 486652831642729491)))
+  (branch 277 (branch 276 (leaf 498512854762303568915) (leaf 486828719143435283)) (branch 278 (leaf 498669371474)
+  (leaf 486654034))))) (branch 288 (branch 284 (branch 282 (branch 281 (branch 280 (leaf 522892734927847442) (leaf
+  623924747697916204957714)) (leaf 558956991229345810)) (branch 283 (leaf 567456055410) (leaf 520274034))) (branch 286
+  (branch 285 (leaf 533062664274) (leaf 520208466)) (branch 287 (leaf 318946354) (leaf 616293766152242)))) (branch 293
+  (branch 291 (branch 290 (branch 289 (leaf 646231063449510824050) (leaf 683160615750153322546)) (leaf
+  646231063587017015346)) (branch 292 (leaf 616293665521714) (leaf 646014609054781978643))) (branch 295 (branch 294
+  (leaf 651100015409170) (leaf 670636032146)) (branch 296 (leaf 636242772114) (leaf 251710480))))))))
+noncomputable def treeTest (ws codes : List ℕ) (next : Option ℕ) (anchor : Bool) (l : ℕ) : Bool :=
   if boundary ws l then
-    let child := ws.modify l Nat.succ
-    let i := widthAt ws l
-    let code := widthAt codes l
-    permitted next anchor i || (decide (0 < code) &&
-      smallNegative t child (changePacked child (patterns[code-1]?.getD 0)))
+    permitted next anchor (widthAt ws l) ||
+      treeNegative (alter Nat.succ ws l) (treeChange 13 (alter Nat.succ ws l) (patternTree.get (widthAt codes l - 1)))
   else true
-def rowOK (t : PrimeTable) (patterns : Array ℕ) (ws codes : List ℕ)
-    (next : Option ℕ) (anchor : Bool) : Bool :=
-  (List.range ws.length).all (testExtension t patterns ws codes next anchor)
-theorem permitted_of_record {t : PrimeTable} {N : ℕ} (ht : t.valid N = true)
-    {patterns : Array ℕ} {ws codes : List ℕ} {next : Option ℕ} {anchor : Bool}
-    (hrow : rowOK t patterns ws codes next anchor = true) (hs : ws.Pairwise (· ≥ ·))
-    {l : ℕ} (hl : l < ws.length) (hb : boundary ws l = true)
+theorem permitted_of_record {ws codes : List ℕ} {next : Option ℕ} {anchor : Bool}
+    (hs : ws.Pairwise (· ≥ ·)) {l : ℕ} (hrow : treeTest ws codes next anchor l = true)
+    (hl : l < ws.length) (hb : boundary ws l = true)
     (hc : Record (value (fromColumns ws) * primeAt (widthAt ws l))) :
     permitted next anchor (widthAt ws l) = true := by
-  have e := List.all_eq_true.mp hrow l (List.mem_range.mpr hl)
-  simp only [testExtension,hb,if_true,Bool.or_eq_true,Bool.and_eq_true] at e
-  rcases e with he | ⟨_,hn⟩
+  simp only [treeTest,hb,if_true,Bool.or_eq_true] at hrow
+  rcases hrow with he | hn
   · exact he
-  · have hn := smallNegative_sound ht hn
-    have hneg := negative_sound ht hn
+  · rw [alter_eq] at hn
+    have hn := smallNegative_sound certifiedTable_valid (treeNegative_sound (treeChange_length ..).symm hn)
+    have hneg := negative_sound certifiedTable_valid hn
     have hsort : (ws.modify l Nat.succ).Pairwise (· ≥ ·) := by
       simp only [negativeOK,allowedWidth,Bool.and_eq_true, decide_eq_true_eq] at hn
       exact hn.1.1.1.1
@@ -1433,9 +1991,10 @@ private theorem unpack_length (b k n : ℕ) : (unpack b k n).length = k := by
   induction k generalizing n with
   | zero => rfl
   | succ k ih => simp [unpack,ih]
-def packedOK (t : PrimeTable) (patterns : Array ℕ) (r : ℕ) : Bool :=
-  allowedWidth t.ps.size (packetWidths r) && (widthAt (packetWidths r) 19 == 0) &&
-  rowOK t patterns (packetWidths r) (packetCodes r) (nextIndex r) (hasAnchor r)
+/-- The complete kernel check for one packet. -/
+noncomputable def checkedRow (r : ℕ) : Bool :=
+  descends (packetWidths r) 1275 && (Nat.beq (widthAt (packetWidths r) 19) 0 &&
+    (List.range 20).all (treeTest (packetWidths r) (packetCodes r) (nextIndex r) (hasAnchor r)))
 /-- If the exponent at a prime slot equals the padded height, the last
 column would have to be nonempty. -/
 private theorem slot_level {ws : List ℕ} (hs : ws.Pairwise (· ≥ ·)) (hL : ws.length=20)
@@ -1475,25 +2034,17 @@ private theorem slot_level {ws : List ℕ} (hs : ws.Pairwise (· ≥ ·)) (hL : 
       rw [eq,fromColumns_col ws hs (l-1)] at h
       rw [heq]
       exact h
-theorem packet_permitted {t : PrimeTable} {N : ℕ} (ht : t.valid N = true)
-    {patterns : Array ℕ} {r : ℕ} (h : packedOK t patterns r = true)
+theorem packet_permitted {r : ℕ} (h : checkedRow r = true)
     {i : ℕ} (hi : i ∈ slots (fromColumns (packetWidths r)))
     (hr : Record (value (fromColumns (packetWidths r))*primeAt i)) :
     permitted (nextIndex r) (hasAnchor r) i = true := by
-  simp only [packedOK,Bool.and_eq_true,beq_iff_eq] at h
-  obtain ⟨⟨hb,hz⟩,hc⟩:=h
-  have sorted : (packetWidths r).Pairwise (· ≥ ·) := by
-    simpa only [allowedWidth,Bool.and_eq_true,decide_eq_true_eq] using (show
-      decide ((packetWidths r).Pairwise (· ≥ ·)) = true from (Bool.and_eq_true_iff.mp hb).1)
-  obtain ⟨l,hl,he,hB⟩ := slot_level sorted (unpack_length ..) hz hi
+  simp only [checkedRow,Bool.and_eq_true] at h
+  obtain ⟨hb,hz,hc⟩ := h
+  have sorted := (descends_sound hb).1
+  have hlen : (packetWidths r).length = 20 := unpack_length ..
+  obtain ⟨l,hl,he,hB⟩ := slot_level sorted hlen (Nat.eq_of_beq_eq_true hz) hi
   rw [←he] at hr ⊢
-  exact permitted_of_record ht hc sorted hl hB hr
-end HCNStructure
-end
-
-section
-namespace HCNStructure
-def packedPatterns : Array ℕ := #[83935250,223522897938,601412911122,154736345106,369762441969682,667149038684060690,667148832458457106,292208820242,151109682,414524800109688851,677622383731784735319441426,651512330108946,683160615750287278098,251740210,661740608972195935337491,646230781733782992915,683160404300088261651,651306205233170,666937554259525650,228887548248082,669154238487642130,395489359891,616053147222034,653470902302739,682944231552334216211,682944231586794684434,755069267729631061196455954,703212848007954450,651512430870578,651306272473138,699334893109590274129938,686731296882738,635741189139,651512598609970,292309581874,532693434386,646230852274424496146,705253541723390002,631084610316447764,631084885460697106,646014573801656858643,661740609112935571177490,682799905154915155986,486828959695192082,669154203995782162,424545523307353522194,558956853757820946,667148900976640018,535442406996340424722,646014538581851288596,414700859474165778,545856302497842,651168667712530,699556470528157002317842,661740609113105423745042,667148729211502610,651512397282322,705253541622628370,404981307981842,699556254003290416660498,360961915922,666937623012524050,378636843756929042,703213054267015186,545856168181778,616293665455122,666902337640546322,646231063449410027538,369659396309010,522892975680831506,257916321842,616087506960402,646014609022569724946,498512713990390462483,545546897014802,651512531697746,616293833457746,651512329125906,586108886071586496495634,475418905952306,498512854830989491219,646230852136920463379,630910956229147667,635906865171,686318711554066,414595237604801555,631085022866096146,666796782377810963,677622383587528637822320658,440200006254610,464041164850,395321621555,475178152837138,631084713494265874,601849150482,646052819178683940882,361096134706,369762609709074,558956716318900242,567455858738,661740608796205323960338,683160404368874913810,703213054401297426,532760641586,661740609113174109667346,683160404229189843987,257882636306,414560055380197394,581075000770610,595021007115304978,677622383587530801412096018,510477163346933275738130,537570111390016912402,685213871972972281874,532727053330,631085022664802322,693885320941347568930636480530,693885320941347498596252041234,218284114,561210680762482706,595021007081750546,601647956050,630873710376665170,558956991232491634,595021006914011154,572371818316828917778,661740609113036570083346,631085023033932818,440199874133010,510637436354578,586108886144190802640946,510362524925970,581075202064434,326601097234,677622383731890288500817938,631085022866260018,616293967446066,653470936023122,299325011869714,461583302770966020114,450764840865218578,498333696018,661740609112899032496147,661740464680982854811666,631084747786859540,653299036504082,683160615440680566835,464276275314,450591049308487698,601547194418,450764943977955346,450764806505480210,450764737754512402,440062567398418,342572896759169042,440200140536850,440200039809042,533062795378,631084816538844179,661740609112935539719186,326568558610,464275945491,661740608972198116376594,677622383587634261870592018,630873641655025682,737372331943242772856883,737372331767080362752019,699556326272231236746259,285360210,461583091458476392466,429647773714,461439046673538007058,450764840932294674,535442162765107608594,609301370548818886674,580868775133202,609301511423645532178,595020835148873746,567455857682,646231063414983144468,719837510689433369618,716345678102764786464899090,189096083474,440030321590354,461583232333535920146,486690180646878226,609301511251813318674,292207837202,661740609112899063954451,651512298650642,722179626724751392786,350794575808458442770,404981173796882,450764737754513458,630768054145499154,198316833623818258,334440664514578,414700928193642514,404981375090706,440200140603442,429882818642,461439011454772625426,510637671563346,595021007249653810,572371959125217787954,586108708143117331644434,677622162084701146313701395,677622383731784666597866515,326602113042,407182343454738,510477163452692684652562,472661302037505711882258,464007512082,512561548148754,360995504178,264106313596946,313865094086007013394,285293586,334543743696914,350794646281424781330,404981375254578,395489427506,461583302770898811923,472661157781509249253394,498406916782543648786,661740392660840963159060,661740608936942778759187,306508880974856210,257916190738,369762609905714,414700825147981842,395321654290,498512854798810791954,498512854831056699410,631084851067633714,601849151538,646014679425705099282,620802068,117489682,184664114,264106280075282,292309483538,318849074,342572896725647378,378636912476405778,260030218354,264071920336914,535442407097372852242,512630234071058,498400903218,646231063415050289170,651512733220978,646231063449412223058,404981142305810,414700756361329683,189129637906,218218546,259963043890,299325078978578,378636912543481874,318848018,326702874674,352632978,387724198444659818514,342572862365909010,334543777251346,326635798578,361096298578,378636912442851346,395288035346,414700827228291090,486828959764463698,285458546,522892975681028146,486652831642729491,498512854762303568915,486828719143435283,498669371474,486654034,522892734927847442,623924747697916204957714,558956991229345810,567456055410,520274034,533062664274,520208466,318946354,616293766152242,646231063449510824050,683160615750153322546,646231063587017015346,616293665521714,646014609054781978643,651100015409170,670636032146,636242772114,251710480]
+  exact permitted_of_record sorted (List.all_eq_true.mp hc l (List.mem_range.mpr (hlen ▸ hl))) hl hB hr
 end HCNStructure
 end
 
@@ -1506,7 +2057,6 @@ def expandChunk : ℕ → List ℕ → List ℕ
   | _, [] => []
   | w, data :: tail =>
     (w * (512^20 * 64) + data) :: expandChunk (w+2048^(outgoing data)) tail
-def checkedRow (r : ℕ) : Bool := packedOK certifiedTable packedPatterns r
 def link (a b : ℕ) : Bool :=
   decide (outgoing a < (packetWidths a).length) &&
     (packetWidths b == (packetWidths a).modify (outgoing a) Nat.succ)
@@ -1521,8 +2071,8 @@ namespace HCNStructure
 open HCNEnvelope OMA.S_oeis_a351627
 private lemma packet_sorted {r : ℕ} (h : checkedRow r = true) :
     (packetWidths r).Pairwise (· ≥ ·) := by
-  simp only [checkedRow,packedOK,allowedWidth,Bool.and_eq_true,decide_eq_true_eq] at h
-  exact h.1.1.1
+  simp only [checkedRow,Bool.and_eq_true] at h
+  exact (descends_sound h.1).1
 private lemma link_mass {r s : ℕ} (hr : checkedRow r = true) (hs : checkedRow s = true)
     (hl : link r s = true) :
     value (fromColumns (packetWidths s)) = value (fromColumns (packetWidths r)) *
@@ -1553,7 +2103,7 @@ theorem refute_by_packets (pack : ℕ → ℕ) (stop : ℕ)
       exact Nat.lt_succ_iff.mp (List.mem_range.mp (List.mem_filter.mp hi).1)
     have hchild := value_raise (fromColumns (packetWidths (pack j))) hbound
     rw [hchild] at hrec upper ⊢
-    have h_allow := packet_permitted certifiedTable_valid (checks j hj.le) hi hrec
+    have h_allow := packet_permitted (checks j hj.le) hi hrec
     have link' := links j hj
     have ho := of_decide_eq_true (Bool.and_eq_true_iff.mp link').1
     have ho20 : outgoing (pack j) < 20 := by
@@ -1578,7 +2128,7 @@ theorem refute_by_packets (pack : ℕ → ℕ) (stop : ℕ)
     have hbound : i ≤ (fromColumns (packetWidths (pack stop))).length :=
       Nat.lt_succ_iff.mp (List.mem_range.mp (List.mem_filter.mp hi).1)
     rw [value_raise _ hbound] at hrec
-    have k := packet_permitted certifiedTable_valid (checks stop le_rfl) hi hrec
+    have k := packet_permitted (checks stop le_rfl) hi hrec
     simp [nextIndex,not_lt.mpr terminalCode,permitted] at k
 end HCNStructure
 end
@@ -1773,6 +2323,74 @@ theorem accelerated_sound (W T B : ℕ) (P F : ℕ → ℕ) (table : ℕ → Win
         simp only [hg,if_true] at hstep
         exact ih _ _ _ _ hstep
       next => rfl
+/-- Run through the widths `n`, `n+1`, ... of one layer and test those that fit. -/
+noncomputable def scanLayer (next : ℕ → ℕ → Bool) (prev rem : ℕ) (costs : List ℕ) : ℕ → Bool :=
+  List.rec (motive := fun _ => ℕ → Bool) (fun _ => true) (fun c _ ih n =>
+    Bool.and (Bool.rec (motive := fun _ => Bool) true
+      (Bool.rec (motive := fun _ => Bool) true (next n c) (Nat.ble c rem)) (Nat.ble prev n)) (ih (Nat.succ n))) costs
+theorem scanLayer_sound (next : ℕ → ℕ → Bool) (prev rem : ℕ) (costs : List ℕ) (n : ℕ)
+    (h : scanLayer next prev rem costs n = true) (i : ℕ) (hi : i < costs.length)
+    (hp : prev ≤ n+i) (hr : costs[i] ≤ rem) : next (n+i) costs[i] = true := by
+  induction costs generalizing n i with
+  | nil => simp at hi
+  | cons c cs ih =>
+    have h' : (Bool.rec (motive := fun _ => Bool) true
+        (Bool.rec (motive := fun _ => Bool) true (next n c) (Nat.ble c rem)) (Nat.ble prev n) : Bool) = true ∧
+        scanLayer next prev rem cs (n+1) = true := Bool.and_eq_true_iff.mp h
+    cases i with
+    | zero =>
+      have e1 : Nat.ble prev n = true := Nat.ble_eq.mpr (by simpa using hp)
+      have e2 : Nat.ble c rem = true := Nat.ble_eq.mpr (by simpa using hr)
+      have hh := h'.1
+      rw [e1, e2] at hh
+      simpa using hh
+    | succ i =>
+      have hh := ih (n+1) h'.2 i (by simpa using hi) (by omega) (by simpa using hr)
+      rw [show n+1+i = n+(i+1) by omega] at hh
+      simpa using hh
+def pivotTest (T t prev lo hi w : ℕ) (threshold : ℕ → ℕ) (p : ℕ) : Bool :=
+  (Nat.ble p prev || (Nat.ble p lo || Nat.blt (Nat.mul t (Nat.pow 2 (Nat.sub (Nat.sub p 1) prev))) T)) &&
+    (Nat.blt hi p || Nat.ble (threshold p) w)
+/-- The terminal test. The recursor reduces the pivot to a numeral before it is used. -/
+noncomputable def leafTest (T t prev lo hi w : ℕ) (threshold : ℕ → ℕ) : Bool :=
+  Nat.rec (motive := fun _ => Bool) (pivotTest T t prev lo hi w threshold 0)
+    (fun k _ => pivotTest T t prev lo hi w threshold (Nat.succ k)) (divisionPoint T t prev lo hi)
+theorem leafTest_eq (T t prev lo hi w : ℕ) (threshold : ℕ → ℕ) :
+    leafTest T t prev lo hi w threshold = terminal T t prev lo hi w threshold := by
+  have e : leafTest T t prev lo hi w threshold =
+      pivotTest T t prev lo hi w threshold (divisionPoint T t prev lo hi) := by
+    unfold leafTest
+    cases divisionPoint T t prev lo hi <;> rfl
+  rw [e, Bool.eq_iff_iff]
+  simp only [pivotTest, terminal, Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.blt_eq, decide_eq_true_eq]
+  rfl
+/-- `accelerated` for `j+1` layers, written with direct recursion. -/
+noncomputable def walk (T : ℕ) (P F : ℕ → ℕ) (table : ℕ → Window) (j : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool :=
+  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ → Bool)
+    (fun prev _ w t => leafTest T t prev (table 1).lo ((table 1).lo+(table 1).costs.length-1) w F)
+    (fun j ih prev rem w t => scanLayer (fun n c =>
+      ih n (Nat.sub rem c) (Nat.mul w (P n)) (Nat.mul t (Nat.pow (j+3) (Nat.sub n prev))))
+      prev rem (table (j+2)).costs (table (j+2)).lo) j
+theorem walk_sound (W T B : ℕ) (P F : ℕ → ℕ) (table : ℕ → Window) (j prev rem w t : ℕ)
+    (h : walk T P F table j prev rem w t = true) :
+    accelerated W T B P F table (j+1) prev rem w t = true := by
+  induction j generalizing prev rem w t with
+  | zero => exact (leafTest_eq ..).symm.trans h
+  | succ j ih =>
+    apply List.all_eq_true.mpr
+    intro c hc
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc
+    have hi : i < (table (j+2)).costs.length := List.mem_range.mp hi
+    have hcost : (table (j+2)).cost B ((table (j+2)).lo+i) = (table (j+2)).costs[i] := by
+      simp [Window.cost, hi]
+    dsimp only
+    split
+    next hg =>
+      obtain ⟨hg1, hg2⟩ := hg
+      have hh := ih _ _ _ _ (scanLayer_sound _ _ _ _ _ h i hi hg1 (by rw [← hcost]; exact hg2))
+      rw [hcost]
+      exact hh
+    next => rfl
 end HCNEnvelope
 end
 
@@ -1959,20 +2577,20 @@ def rowOK (t : PrimeTable) (a b D B K j tw upper : ℕ) (r : Window) : Bool :=
   (if r.lo=0 then true else lowerOK D (B+1) (t.pair a b j r.opt (r.lo-1))) &&
   (if r.hi<K then lowerOK D (B+1) (t.pair a b j r.opt (r.hi+1)) else true) &&
   upperOK D upper (t.pair a b j r.opt tw)
-theorem rowOK_sound {t : PrimeTable} {N a b D B K j tw upper : ℕ} {r : Window}
-    (ht : t.valid N = true) (hk : K < t.ps.size) (hD : 0 < D) (hj : 0 < j)
+theorem rowOK_sound {t : PrimeTable} {a b D B K j tw upper : ℕ} {r : Window}
+    (ht : t.Valid) (hk : K < t.size) (hD : 0 < D) (hj : 0 < j)
     (h : rowOK t a b D B K j tw upper r = true) :
     CheckedWindow primorialByIndex primeAt a b B K j (lossBase D) r tw upper := by
   simp only [rowOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨shape, hl⟩, hr⟩, hin⟩, hleft⟩, hright⟩, hup⟩ := h
   obtain ⟨hne,hlo,ho,hi,htw⟩ := shape
-  have hos : r.opt ≤ t.ps.size := by omega
+  have hos : r.opt ≤ t.size := by omega
   refine ⟨hne,hlo,ho,?_,?_,?_,?_,?_,?_⟩
   · intro hop
     have hh := supportLeftOK_sound _ a b j hj (by simpa [show r.opt ≠ 0 by omega] using hl)
-    simpa only [t.prime_eq ht (by omega : r.opt-1 < t.ps.size)] using hh
+    simpa only [t.prime_eq ht (by omega : r.opt-1 < t.size)] using hh
   · have hh := supportRightOK_sound _ a b j hj hr
-    simpa only [t.prime_eq ht (by omega : r.opt < t.ps.size)] using hh
+    simpa only [t.prime_eq ht (by omega : r.opt < t.size)] using hh
   · intro n hnlo hnhi
     have hidx : n-r.lo < r.costs.length := by unfold Window.hi at hnhi; omega
     have hh := (List.all_eq_true.mp hin) (n-r.lo) (List.mem_range.mpr hidx)
@@ -1987,8 +2605,8 @@ theorem rowOK_sound {t : PrimeTable} {N a b D B K j tw upper : ℕ} {r : Window}
 /-- The final support point has optimum 0. An excluded width 1 cuts off all later columns. -/
 def tailOK (t : PrimeTable) (a b D B j : ℕ) : Bool :=
   supportRightOK (t.prime 0) a b j && lowerOK D (B+1) (t.pair a b j 0 1)
-theorem tailOK_sound {t : PrimeTable} {N a b D B j : ℕ} (ht : t.valid N = true)
-    (hsize : 0 < t.ps.size) (hD : 0 < D) (hj : 0 < j) (h : tailOK t a b D B j = true) :
+theorem tailOK_sound {t : PrimeTable} {a b D B j : ℕ} (ht : t.Valid)
+    (hsize : 0 < t.size) (hD : 0 < D) (hj : 0 < j) (h : tailOK t a b D B j = true) :
     increment j ^ b ≤ (primeAt 0 : ℚ)^a ∧
       lossBase D ^ (B+1) ≤ columnLoss primorialByIndex a b j 0 1 := by
   obtain ⟨hr,hc⟩ := Bool.and_eq_true_iff.mp h
@@ -2008,8 +2626,8 @@ structure RowCertificate where
 def allRowsOK (t : PrimeTable) (a b D B K : ℕ) (rs : List RowCertificate) : Bool :=
   rs.zipIdx.all (fun ⟨r,i⟩ => rowOK t a b D B K (i+1) r.targetWidth r.upper r.window) &&
   tailOK t a b D B (rs.length+1)
-theorem allRowsOK_sound {t : PrimeTable} {N a b D B K : ℕ} {rs : List RowCertificate}
-    (ht : t.valid N = true) (hk : K < t.ps.size) (hD : 0 < D) (h : allRowsOK t a b D B K rs = true) :
+theorem allRowsOK_sound {t : PrimeTable} {a b D B K : ℕ} {rs : List RowCertificate}
+    (ht : t.Valid) (hk : K < t.size) (hD : 0 < D) (h : allRowsOK t a b D B K rs = true) :
     (∀ i (hi : i < rs.length), CheckedWindow primorialByIndex primeAt a b B K (i+1)
       (lossBase D) rs[i].window rs[i].targetWidth rs[i].upper) ∧
     increment (rs.length+1)^b ≤ (primeAt 0 : ℚ)^a ∧
@@ -2250,7 +2868,7 @@ def Anchor.tab (z : Anchor) (j : ℕ) := (z.row j).window
 def Anchor.upper (z : Anchor) (j : ℕ) := (z.row j).upper
 def Anchor.F (z : Anchor) (n : ℕ) : ℕ := z.floors[n-(z.tab 1).lo]?.getD 0
 def Anchor.scalarOK (z : Anchor) (t : PrimeTable) : Bool :=
-  decide (z.a≠0 ∧ 0<z.D ∧ 0<z.J ∧ z.K<t.ps.size ∧ z.target.length ≤ z.K ∧
+  decide (z.a≠0 ∧ 0<z.D ∧ 0<z.J ∧ z.K<t.size ∧ z.target.length ≤ z.K ∧
     z.target.headD 0 ≤ z.J ∧ z.W ≤ t.primorial z.K ∧ count z.target = z.T ∧
     widthMass t.primorial (col z.target) z.J = z.W ∧
     (∑ i ∈ range z.J, z.upper (i+1)) ≤ z.B) &&
@@ -2262,13 +2880,13 @@ def Anchor.scalarOK (z : Anchor) (t : PrimeTable) : Bool :=
 the anchor checkers share one short numeric prefix. -/
 noncomputable def prefixOracle (small : Array ℕ) (n : ℕ) : ℕ :=
   if n<small.size then small[n]?.getD 0 else primorialByIndex n
-theorem certified_record (t : PrimeTable) (N : ℕ) (small : Array ℕ) (z : Anchor)
-    (ht : t.valid N = true)
+theorem certified_record (t : PrimeTable) (small : Array ℕ) (z : Anchor)
+    (ht : t.Valid)
     (hsmall : ∀ n, n<small.size → small[n]?.getD 0 = primorialByIndex n)
     (hv : Valid z.target)
     (hf : z.scalarOK t = true)
     (hr : allRowsOK t z.a z.b z.D z.B z.K z.rows = true)
-    (hfast : accelerated z.W z.T z.B (prefixOracle small) z.F z.tab z.J 0 z.B 1 1 = true) :
+    (hwalk : walk z.T (prefixOracle small) z.F z.tab (z.J-1) 0 z.B 1 1 = true) :
     Record (value z.target) := by
   obtain ⟨hh,fl⟩ := Bool.and_eq_true_iff.mp hf
   obtain ⟨sc,ce⟩ := Bool.and_eq_true_iff.mp hh
@@ -2278,6 +2896,8 @@ theorem certified_record (t : PrimeTable) (N : ℕ) (small : Array ℕ) (z : Anc
     apply Finset.prod_congr rfl
     intro i hi
     exact (t.primorial_eq ht (by have := col_le_length z.target (i+1); omega)).symm
+  have hfast := walk_sound z.W z.T z.B _ _ _ _ _ _ _ _ hwalk
+  rw [Nat.sub_add_cancel hJ] at hfast
   have hopt := allRowsOK_sound ht hK hD hr
   have rows : ∀ j, 0<j → j≤z.J → CheckedWindow primorialByIndex primeAt z.a z.b z.B z.K j
       (lossBase z.D) (z.tab j) (col z.target j) (z.upper j) := by
@@ -2304,7 +2924,7 @@ theorem certified_record (t : PrimeTable) (N : ℕ) (small : Array ℕ) (z : Anc
       have hh' := of_decide_eq_true (List.all_eq_true.mp fl i (List.mem_range.mpr hi))
       have hn : (z.tab 1).lo+i=n := by dsimp [i];omega
       rw [hn] at hh'
-      rw [← t.primorial_eq ht (by omega : n≤t.ps.size)]
+      rw [← t.primorial_eq ht (by omega : n≤t.size)]
       exact hh'.2) 0 z.B 1 1 hfast
   rw [← hW,← hcount] at hcheck
   apply record_by_compression (value_pos _)
@@ -2355,7 +2975,7 @@ open HCNEnvelope HCNStructure
 def smallPrefix : Array ℕ := #[1,2,6,30,210,2310,30030,510510,9699690,223092870,6469693230,200560490130,7420738134810,304250263527210,13082761331670030,614889782588491410,32589158477190044730,1922760350154212639070,117288381359406970983270,7858321551080267055879090,557940830126698960967415390,40729680599249024150621323470,3217644767340672907899084554130,267064515689275851355624017992790,23768741896345550770650537601358310,2305567963945518424753102147331756070,232862364358497360900063316880507363070,23984823528925228172706521638692258396210,2566376117594999414479597815340071648394470,279734996817854936178276161872067809674997230,31610054640417607788145206291543662493274686990,4014476939333036189094441199026045136645885247730,525896479052627740771371797072411912900610967452630,72047817630210000485677936198920432067383702541010310,10014646650599190067509233131649940057366334653200433090,1492182350939279320058875736615841068547583863326864530410,225319534991831177328890236228992001350685163362356544091910,35375166993717494840635767087951744212057570647889977422429870,5766152219975951659023630035336134306565384015606066319856068810,962947420735983927056946215901134429196419130606213075415963491270,166589903787325219380851695350896256250980509594874862046961683989710,29819592777931214269172453467810429868925511217482600306406141434158090,5397346292805549782720214077673687806275517530364350655459511599582614290,1030893141925860008499560888835674370998623848299590975192766715520279329390,198962376391690981640415251545285153602734402721821058212203976095413910572270,39195588149163123383161804554421175259738677336198748467804183290796540382737190,7799922041683461553249199106329813876687996789903550945093032474868511536164700810,1645783550795210387735581011435590727981167322669649249414629852197255934130751870910,367009731827331916465034565550136732339800312955331782619462457039988073311157667212930,83311209124804345037562846379881038241134671040860314654617977748077292641632790457335110,19078266889580195013601891820992757757219839668357012055907516904309700014933909014729740190]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem smallPrefix_checked : (List.range smallPrefix.size).all
+private def smallPrefix_checked : (List.range smallPrefix.size).all
     (fun n => decide (smallPrefix[n]?.getD 0 = certifiedTable.primorial n)) = true := by decide +kernel
 theorem smallPrefix_eq (n : ℕ) (hn : n<smallPrefix.size) : smallPrefix[n]?.getD 0 = primorialByIndex n := by
   have hc := of_decide_eq_true (List.all_eq_true.mp smallPrefix_checked n (List.mem_range.mpr hn))
@@ -2373,7 +2993,7 @@ def rows_3 : List RowCertificate := [
   ⟨⟨1, 1, [0, 0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 3207]⟩, 1, 3208⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_3 : allRowsOK certifiedTable 665 1054 95 3208 2 rows_3 = true := by decide +kernel
+def rowOK_3 : allRowsOK certifiedTable 665 1054 95 3208 2 rows_3 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2381,11 +3001,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_3 : List ℕ := [1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_3 := compactAnchor certifiedTable 665 1054 95 3208 2 3 2 columns_3 rows_3
+noncomputable def pack_3 := compactAnchor certifiedTable 665 1054 95 3208 2 3 2 columns_3 rows_3
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_3 : Record (value (fromColumns columns_3)) :=
-  certified_record _ _ _ (pack_3) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_3 : Record (value (fromColumns columns_3)) :=
+  certified_record _ _ (pack_3) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_3 (by decide +kernel)
 end HCNAnchors
 end
@@ -2398,7 +3018,7 @@ def rows_6 : List RowCertificate := [
   ⟨⟨1, 1, [0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 1092]⟩, 1, 1093⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_6 : allRowsOK certifiedTable 643 1493 67 1094 3 rows_6 = true := by decide +kernel
+def rowOK_6 : allRowsOK certifiedTable 643 1493 67 1094 3 rows_6 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2406,11 +3026,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_6 : List ℕ := [2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_6 := compactAnchor certifiedTable 643 1493 67 1094 3 8 4 columns_6 rows_6
+noncomputable def pack_6 := compactAnchor certifiedTable 643 1493 67 1094 3 8 4 columns_6 rows_6
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_6 : Record (value (fromColumns columns_6)) :=
-  certified_record _ _ _ (pack_6) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_6 : Record (value (fromColumns columns_6)) :=
+  certified_record _ _ (pack_6) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_6 (by decide +kernel)
 end HCNAnchors
 end
@@ -2424,7 +3044,7 @@ def rows_8 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1092]⟩, 1, 1093⟩,
   ⟨⟨0, 0, [0, 7596]⟩, 1, 7597⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_8 : allRowsOK certifiedTable 643 1493 67 8691 4 rows_8 = true := by decide +kernel
+def rowOK_8 : allRowsOK certifiedTable 643 1493 67 8691 4 rows_8 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2432,11 +3052,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_8 : List ℕ := [2,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_8 := compactAnchor certifiedTable 643 1493 67 8691 4 10 8 columns_8 rows_8
+noncomputable def pack_8 := compactAnchor certifiedTable 643 1493 67 8691 4 10 8 columns_8 rows_8
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_8 : Record (value (fromColumns columns_8)) :=
-  certified_record _ _ _ (pack_8) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_8 : Record (value (fromColumns columns_8)) :=
+  certified_record _ _ (pack_8) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_8 (by decide +kernel)
 end HCNAnchors
 end
@@ -2450,7 +3070,7 @@ def rows_14 : List RowCertificate := [
   ⟨⟨1, 1, [0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 2418]⟩, 1, 2419⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_14 : allRowsOK certifiedTable 571 1603 63 2420 5 rows_14 = true := by decide +kernel
+def rowOK_14 : allRowsOK certifiedTable 571 1603 63 2420 5 rows_14 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2458,11 +3078,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_14 : List ℕ := [3,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_14 := compactAnchor certifiedTable 571 1603 63 2420 5 30 24 columns_14 rows_14
+noncomputable def pack_14 := compactAnchor certifiedTable 571 1603 63 2420 5 30 24 columns_14 rows_14
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_14 : Record (value (fromColumns columns_14)) :=
-  certified_record _ _ _ (pack_14) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_14 : Record (value (fromColumns columns_14)) :=
+  certified_record _ _ (pack_14) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_14 (by decide +kernel)
 end HCNAnchors
 end
@@ -2477,7 +3097,7 @@ def rows_21 : List RowCertificate := [
   ⟨⟨1, 1, [0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 1856]⟩, 1, 1857⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_21 : allRowsOK certifiedTable 838 2899 35 1857 6 rows_21 = true := by decide +kernel
+def rowOK_21 : allRowsOK certifiedTable 838 2899 35 1857 6 rows_21 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2485,11 +3105,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_21 : List ℕ := [4,2,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_21 := compactAnchor certifiedTable 838 2899 35 1857 6 72 48 columns_21 rows_21
+noncomputable def pack_21 := compactAnchor certifiedTable 838 2899 35 1857 6 72 48 columns_21 rows_21
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_21 : Record (value (fromColumns columns_21)) :=
-  certified_record _ _ _ (pack_21) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_21 : Record (value (fromColumns columns_21)) :=
+  certified_record _ _ (pack_21) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_21 (by decide +kernel)
 end HCNAnchors
 end
@@ -2505,7 +3125,7 @@ def rows_23 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1856]⟩, 1, 1857⟩,
   ⟨⟨0, 0, [0, 4755]⟩, 1, 4756⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_23 : allRowsOK certifiedTable 838 2899 35 6613 6 rows_23 = true := by decide +kernel
+def rowOK_23 : allRowsOK certifiedTable 838 2899 35 6613 6 rows_23 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2513,11 +3133,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_23 : List ℕ := [4,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_23 := compactAnchor certifiedTable 838 2899 35 6613 6 84 96 columns_23 rows_23
+noncomputable def pack_23 := compactAnchor certifiedTable 838 2899 35 6613 6 84 96 columns_23 rows_23
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_23 : Record (value (fromColumns columns_23)) :=
-  certified_record _ _ _ (pack_23) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_23 : Record (value (fromColumns columns_23)) :=
+  certified_record _ _ (pack_23) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_23 (by decide +kernel)
 end HCNAnchors
 end
@@ -2533,7 +3153,7 @@ def rows_37 : List RowCertificate := [
   ⟨⟨0, 0, [0, 505]⟩, 1, 506⟩,
   ⟨⟨0, 0, [0, 3356]⟩, 1, 3357⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_37 : allRowsOK certifiedTable 227 840 120 4796 8 rows_37 = true := by decide +kernel
+def rowOK_37 : allRowsOK certifiedTable 227 840 120 4796 8 rows_37 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2541,11 +3161,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_37 : List ℕ := [5,2,2,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_37 := compactAnchor certifiedTable 227 840 120 4796 8 224 3168 columns_37 rows_37
+noncomputable def pack_37 := compactAnchor certifiedTable 227 840 120 4796 8 224 3168 columns_37 rows_37
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_37 : Record (value (fromColumns columns_37)) :=
-  certified_record _ _ _ (pack_37) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_37 : Record (value (fromColumns columns_37)) :=
+  certified_record _ _ (pack_37) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_37 (by decide +kernel)
 end HCNAnchors
 end
@@ -2563,7 +3183,7 @@ def rows_50 : List RowCertificate := [
   ⟨⟨0, 0, [0, 4186]⟩, 1, 4187⟩,
   ⟨⟨0, 0, [0, 5791]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_50 : allRowsOK certifiedTable 359 1425 71 6273 9 rows_50 = true := by decide +kernel
+def rowOK_50 : allRowsOK certifiedTable 359 1425 71 6273 9 rows_50 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2571,11 +3191,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_50 : List ℕ := [6,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_50 := compactAnchor certifiedTable 359 1425 71 6273 9 512 7488 columns_50 rows_50
+noncomputable def pack_50 := compactAnchor certifiedTable 359 1425 71 6273 9 512 7488 columns_50 rows_50
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_50 : Record (value (fromColumns columns_50)) :=
-  certified_record _ _ _ (pack_50) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_50 : Record (value (fromColumns columns_50)) :=
+  certified_record _ _ (pack_50) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_50 (by decide +kernel)
 end HCNAnchors
 end
@@ -2592,7 +3212,7 @@ def rows_80 : List RowCertificate := [
   ⟨⟨1, 0, [92, 0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 1982]⟩, 1, 1983⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_80 : allRowsOK certifiedTable 191 864 116 1983 11 rows_80 = true := by decide +kernel
+def rowOK_80 : allRowsOK certifiedTable 191 864 116 1983 11 rows_80 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2600,11 +3220,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_80 : List ℕ := [8,3,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_80 := compactAnchor certifiedTable 191 864 116 1983 11 3072 2880 columns_80 rows_80
+noncomputable def pack_80 := compactAnchor certifiedTable 191 864 116 1983 11 3072 2880 columns_80 rows_80
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_80 : Record (value (fromColumns columns_80)) :=
-  certified_record _ _ _ (pack_80) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_80 : Record (value (fromColumns columns_80)) :=
+  certified_record _ _ (pack_80) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_80 (by decide +kernel)
 end HCNAnchors
 end
@@ -2621,7 +3241,7 @@ def rows_99 : List RowCertificate := [
   ⟨⟨1, 0, [997, 0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 1118]⟩, 1, 1119⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_99 : allRowsOK certifiedTable 503 2414 42 1712 12 rows_99 = true := by decide +kernel
+def rowOK_99 : allRowsOK certifiedTable 503 2414 42 1712 12 rows_99 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2629,11 +3249,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_99 : List ℕ := [9,3,2,2,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_99 := compactAnchor certifiedTable 503 2414 42 1712 12 7680 8640 columns_99 rows_99
+noncomputable def pack_99 := compactAnchor certifiedTable 503 2414 42 1712 12 7680 8640 columns_99 rows_99
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_99 : Record (value (fromColumns columns_99)) :=
-  certified_record _ _ _ (pack_99) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_99 : Record (value (fromColumns columns_99)) :=
+  certified_record _ _ (pack_99) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_99 (by decide +kernel)
 end HCNAnchors
 end
@@ -2650,7 +3270,7 @@ def rows_107 : List RowCertificate := [
   ⟨⟨1, 0, [1188, 0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 948]⟩, 1, 949⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_107 : allRowsOK certifiedTable 514 2497 41 1261 13 rows_107 = true := by decide +kernel
+def rowOK_107 : allRowsOK certifiedTable 514 2497 41 1261 13 rows_107 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2658,11 +3278,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_107 : List ℕ := [9,4,2,2,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_107 := compactAnchor certifiedTable 514 2497 41 1261 13 11520 60480 columns_107 rows_107
+noncomputable def pack_107 := compactAnchor certifiedTable 514 2497 41 1261 13 11520 60480 columns_107 rows_107
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_107 : Record (value (fromColumns columns_107)) :=
-  certified_record _ _ _ (pack_107) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_107 : Record (value (fromColumns columns_107)) :=
+  certified_record _ _ (pack_107) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_107 (by decide +kernel)
 end HCNAnchors
 end
@@ -2680,7 +3300,7 @@ def rows_109 : List RowCertificate := [
   ⟨⟨0, 0, [0, 948]⟩, 1, 949⟩,
   ⟨⟨0, 0, [0, 2580]⟩, 1, 2581⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_109 : allRowsOK certifiedTable 514 2497 41 3842 13 rows_109 = true := by decide +kernel
+def rowOK_109 : allRowsOK certifiedTable 514 2497 41 3842 13 rows_109 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2688,11 +3308,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_109 : List ℕ := [9,4,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0]
-def pack_109 := compactAnchor certifiedTable 514 2497 41 3842 13 12960 120960 columns_109 rows_109
+noncomputable def pack_109 := compactAnchor certifiedTable 514 2497 41 3842 13 12960 120960 columns_109 rows_109
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_109 : Record (value (fromColumns columns_109)) :=
-  certified_record _ _ _ (pack_109) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_109 : Record (value (fromColumns columns_109)) :=
+  certified_record _ _ (pack_109) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_109 (by decide +kernel)
 end HCNAnchors
 end
@@ -2712,7 +3332,7 @@ def rows_143 : List RowCertificate := [
   ⟨⟨0, 0, [0, 2786]⟩, 1, 2787⟩,
   ⟨⟨0, 0, [0, 3797]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_143 : allRowsOK certifiedTable 148 771 130 4325 15 rows_143 = true := by decide +kernel
+def rowOK_143 : allRowsOK certifiedTable 148 771 130 4325 15 rows_143 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2720,11 +3340,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_143 : List ℕ := [11,4,2,2,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]
-def pack_143 := compactAnchor certifiedTable 148 771 130 4325 15 57600 7499520 columns_143 rows_143
+noncomputable def pack_143 := compactAnchor certifiedTable 148 771 130 4325 15 57600 7499520 columns_143 rows_143
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_143 : Record (value (fromColumns columns_143)) :=
-  certified_record _ _ _ (pack_143) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_143 : Record (value (fromColumns columns_143)) :=
+  certified_record _ _ (pack_143) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_143 (by decide +kernel)
 end HCNAnchors
 end
@@ -2745,7 +3365,7 @@ def rows_166 : List RowCertificate := [
   ⟨⟨0, 0, [0, 3483]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 4332]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_166 : allRowsOK certifiedTable 523 2802 36 4946 16 rows_166 = true := by decide +kernel
+def rowOK_166 : allRowsOK certifiedTable 523 2802 36 4946 16 rows_166 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2753,11 +3373,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_166 : List ℕ := [12,4,3,2,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]
-def pack_166 := compactAnchor certifiedTable 523 2802 36 4946 16 153600 44755200 columns_166 rows_166
+noncomputable def pack_166 := compactAnchor certifiedTable 523 2802 36 4946 16 153600 44755200 columns_166 rows_166
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_166 : Record (value (fromColumns columns_166)) :=
-  certified_record _ _ _ (pack_166) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_166 : Record (value (fromColumns columns_166)) :=
+  certified_record _ _ (pack_166) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_166 (by decide +kernel)
 end HCNAnchors
 end
@@ -2779,7 +3399,7 @@ def rows_221 : List RowCertificate := [
   ⟨⟨0, 0, [0, 3467]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 4178]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_221 : allRowsOK certifiedTable 419 2400 42 4550 19 rows_221 = true := by decide +kernel
+def rowOK_221 : allRowsOK certifiedTable 419 2400 42 4550 19 rows_221 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2787,11 +3407,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_221 : List ℕ := [15,4,3,2,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0]
-def pack_221 := compactAnchor certifiedTable 419 2400 42 4550 19 1351680 113702400 columns_221 rows_221
+noncomputable def pack_221 := compactAnchor certifiedTable 419 2400 42 4550 19 1351680 113702400 columns_221 rows_221
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_221 : Record (value (fromColumns columns_221)) :=
-  certified_record _ _ _ (pack_221) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_221 : Record (value (fromColumns columns_221)) :=
+  certified_record _ _ (pack_221) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_221 (by decide +kernel)
 end HCNAnchors
 end
@@ -2812,7 +3432,7 @@ def rows_253 : List RowCertificate := [
   ⟨⟨0, 0, [0, 2264]⟩, 1, 2265⟩,
   ⟨⟨0, 0, [0, 3100]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_253 : allRowsOK certifiedTable 113 665 151 3747 21 rows_253 = true := by decide +kernel
+def rowOK_253 : allRowsOK certifiedTable 113 665 151 3747 21 rows_253 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2820,11 +3440,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_253 : List ℕ := [16,5,3,2,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0]
-def pack_253 := compactAnchor certifiedTable 113 665 151 3747 21 4055040 1410393600 columns_253 rows_253
+noncomputable def pack_253 := compactAnchor certifiedTable 113 665 151 3747 21 4055040 1410393600 columns_253 rows_253
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_253 : Record (value (fromColumns columns_253)) :=
-  certified_record _ _ _ (pack_253) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_253 : Record (value (fromColumns columns_253)) :=
+  certified_record _ _ (pack_253) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_253 (by decide +kernel)
 end HCNAnchors
 end
@@ -2845,7 +3465,7 @@ def rows_304 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1940]⟩, 1, 1941⟩,
   ⟨⟨0, 0, [0, 2790]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_304 : allRowsOK certifiedTable 348 2111 48 2854 23 rows_304 = true := by decide +kernel
+def rowOK_304 : allRowsOK certifiedTable 348 2111 48 2854 23 rows_304 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2853,11 +3473,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_304 : List ℕ := [18,5,3,2,2,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0]
-def pack_304 := compactAnchor certifiedTable 348 2111 48 2854 23 19464192 4869849600 columns_304 rows_304
+noncomputable def pack_304 := compactAnchor certifiedTable 348 2111 48 2854 23 19464192 4869849600 columns_304 rows_304
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_304 : Record (value (fromColumns columns_304)) :=
-  certified_record _ _ _ (pack_304) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_304 : Record (value (fromColumns columns_304)) :=
+  certified_record _ _ (pack_304) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_304 (by decide +kernel)
 end HCNAnchors
 end
@@ -2881,7 +3501,7 @@ def rows_357 : List RowCertificate := [
   ⟨⟨0, 0, [0, 3838]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 4356]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_357 : allRowsOK certifiedTable 295 1826 55 4727 25 rows_357 = true := by decide +kernel
+def rowOK_357 : allRowsOK certifiedTable 295 1826 55 4727 25 rows_357 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2889,11 +3509,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_357 : List ℕ := [20,5,3,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0]
-def pack_357 := compactAnchor certifiedTable 295 1826 55 4727 25 90832896 1139305305600 columns_357 rows_357
+noncomputable def pack_357 := compactAnchor certifiedTable 295 1826 55 4727 25 90832896 1139305305600 columns_357 rows_357
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_357 : Record (value (fromColumns columns_357)) :=
-  certified_record _ _ _ (pack_357) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_357 : Record (value (fromColumns columns_357)) :=
+  certified_record _ _ (pack_357) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_357 (by decide +kernel)
 end HCNAnchors
 end
@@ -2916,7 +3536,7 @@ def rows_398 : List RowCertificate := [
   ⟨⟨0, 0, [0, 3074]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 3692]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_398 : allRowsOK certifiedTable 451 2853 36 4212 26 rows_398 = true := by decide +kernel
+def rowOK_398 : allRowsOK certifiedTable 451 2853 36 4212 26 rows_398 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2924,11 +3544,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_398 : List ℕ := [21,6,3,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0]
-def pack_398 := compactAnchor certifiedTable 451 2853 36 4212 26 272498688 16137324403200 columns_398 rows_398
+noncomputable def pack_398 := compactAnchor certifiedTable 451 2853 36 4212 26 272498688 16137324403200 columns_398 rows_398
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_398 : Record (value (fromColumns columns_398)) :=
-  certified_record _ _ _ (pack_398) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_398 : Record (value (fromColumns columns_398)) :=
+  certified_record _ _ (pack_398) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_398 (by decide +kernel)
 end HCNAnchors
 end
@@ -2953,7 +3573,7 @@ def rows_485 : List RowCertificate := [
   ⟨⟨0, 0, [0, 3604]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 4049]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_485 : allRowsOK certifiedTable 5 33 3031 4277 30 rows_485 = true := by decide +kernel
+def rowOK_485 : allRowsOK certifiedTable 5 33 3031 4277 30 rows_485 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2961,11 +3581,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_485 : List ℕ := [24,6,3,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0]
-def pack_485 := compactAnchor certifiedTable 5 33 3031 4277 30 2724986880 114997506624000 columns_485 rows_485
+noncomputable def pack_485 := compactAnchor certifiedTable 5 33 3031 4277 30 2724986880 114997506624000 columns_485 rows_485
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_485 : Record (value (fromColumns columns_485)) :=
-  certified_record _ _ _ (pack_485) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_485 : Record (value (fromColumns columns_485)) :=
+  certified_record _ _ (pack_485) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_485 (by decide +kernel)
 end HCNAnchors
 end
@@ -2988,7 +3608,7 @@ def rows_584 : List RowCertificate := [
   ⟨⟨0, 0, [0, 2263]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 2862]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_584 : allRowsOK certifiedTable 195 1319 76 3286 33 rows_584 = true := by decide +kernel
+def rowOK_584 : allRowsOK certifiedTable 195 1319 76 3286 33 rows_584 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -2996,11 +3616,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_584 : List ℕ := [27,6,4,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0]
-def pack_584 := compactAnchor certifiedTable 195 1319 76 3286 33 29066526720 1133644704192000 columns_584 rows_584
+noncomputable def pack_584 := compactAnchor certifiedTable 195 1319 76 3286 33 29066526720 1133644704192000 columns_584 rows_584
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_584 : Record (value (fromColumns columns_584)) :=
-  certified_record _ _ _ (pack_584) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_584 : Record (value (fromColumns columns_584)) :=
+  certified_record _ _ (pack_584) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_584 (by decide +kernel)
 end HCNAnchors
 end
@@ -3021,7 +3641,7 @@ def rows_704 : List RowCertificate := [
   ⟨⟨0, 0, [0, 390]⟩, 1, 391⟩,
   ⟨⟨0, 0, [0, 1228]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_704 : allRowsOK certifiedTable 265 1852 54 1421 36 rows_704 = true := by decide +kernel
+def rowOK_704 : allRowsOK certifiedTable 265 1852 54 1421 36 rows_704 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3029,11 +3649,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_704 : List ℕ := [30,7,4,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0]
-def pack_704 := compactAnchor certifiedTable 265 1852 54 1421 36 348798320640 1852538688000 columns_704 rows_704
+noncomputable def pack_704 := compactAnchor certifiedTable 265 1852 54 1421 36 348798320640 1852538688000 columns_704 rows_704
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_704 : Record (value (fromColumns columns_704)) :=
-  certified_record _ _ _ (pack_704) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_704 : Record (value (fromColumns columns_704)) :=
+  certified_record _ _ (pack_704) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_704 (by decide +kernel)
 end HCNAnchors
 end
@@ -3054,7 +3674,7 @@ def rows_793 : List RowCertificate := [
   ⟨⟨0, 0, [0, 207]⟩, 1, 208⟩,
   ⟨⟨0, 0, [0, 1045]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_793 : allRowsOK certifiedTable 227 1616 62 1552 39 rows_793 = true := by decide +kernel
+def rowOK_793 : allRowsOK certifiedTable 227 1616 62 1552 39 rows_793 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3062,11 +3682,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_793 : List ℕ := [32,8,4,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0]
-def pack_793 := compactAnchor certifiedTable 227 1616 62 1552 39 2092789923840 4610968794432000 columns_793 rows_793
+noncomputable def pack_793 := compactAnchor certifiedTable 227 1616 62 1552 39 2092789923840 4610968794432000 columns_793 rows_793
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_793 : Record (value (fromColumns columns_793)) :=
-  certified_record _ _ _ (pack_793) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_793 : Record (value (fromColumns columns_793)) :=
+  certified_record _ _ (pack_793) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_793 (by decide +kernel)
 end HCNAnchors
 end
@@ -3087,7 +3707,7 @@ def rows_943 : List RowCertificate := [
   ⟨⟨1, 0, [29, 0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 814]⟩, 1, 815⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_943 : allRowsOK certifiedTable 353 2575 39 815 43 rows_943 = true := by decide +kernel
+def rowOK_943 : allRowsOK certifiedTable 353 2575 39 815 43 rows_943 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3095,11 +3715,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_943 : List ℕ := [36,8,4,3,2,2,1,1,1,1,1,0,0,0,0,0,0,0,0,0]
-def pack_943 := compactAnchor certifiedTable 353 2575 39 815 43 36528696852480 10629866991744000 columns_943 rows_943
+noncomputable def pack_943 := compactAnchor certifiedTable 353 2575 39 815 43 36528696852480 10629866991744000 columns_943 rows_943
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_943 : Record (value (fromColumns columns_943)) :=
-  certified_record _ _ _ (pack_943) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_943 : Record (value (fromColumns columns_943)) :=
+  certified_record _ _ (pack_943) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_943 (by decide +kernel)
 end HCNAnchors
 end
@@ -3122,7 +3742,7 @@ def rows_949 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1523]⟩, 1, 1524⟩,
   ⟨⟨0, 0, [0, 2127]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_949 : allRowsOK certifiedTable 353 2575 39 2339 43 rows_949 = true := by decide +kernel
+def rowOK_949 : allRowsOK certifiedTable 353 2575 39 2339 43 rows_949 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3130,11 +3750,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_949 : List ℕ := [36,8,4,3,2,2,1,1,1,1,1,1,0,0,0,0,0,0,0,0]
-def pack_949 := compactAnchor certifiedTable 353 2575 39 2339 43 39572754923520 3167700363539712000 columns_949 rows_949
+noncomputable def pack_949 := compactAnchor certifiedTable 353 2575 39 2339 43 39572754923520 3167700363539712000 columns_949 rows_949
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_949 : Record (value (fromColumns columns_949)) :=
-  certified_record _ _ _ (pack_949) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_949 : Record (value (fromColumns columns_949)) :=
+  certified_record _ _ (pack_949) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_949 (by decide +kernel)
 end HCNAnchors
 end
@@ -3158,7 +3778,7 @@ def rows_1192 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1779]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 2304]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_1192 : allRowsOK certifiedTable 381 2887 35 2484 49 rows_1192 = true := by decide +kernel
+def rowOK_1192 : allRowsOK certifiedTable 381 2887 35 2484 49 rows_1192 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3166,11 +3786,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_1192 : List ℕ := [42,9,4,3,2,2,1,1,1,1,1,1,0,0,0,0,0,0,0,0]
-def pack_1192 := compactAnchor certifiedTable 381 2887 35 2484 49 3798984472657920 104915660864990976000 columns_1192 rows_1192
+noncomputable def pack_1192 := compactAnchor certifiedTable 381 2887 35 2484 49 3798984472657920 104915660864990976000 columns_1192 rows_1192
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_1192 : Record (value (fromColumns columns_1192)) :=
-  certified_record _ _ _ (pack_1192) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_1192 : Record (value (fromColumns columns_1192)) :=
+  certified_record _ _ (pack_1192) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_1192 (by decide +kernel)
 end HCNAnchors
 end
@@ -3199,7 +3819,7 @@ def rows_1197 : List RowCertificate := [
   ⟨⟨0, 0, [0, 3833]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 4117]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_1197 : allRowsOK certifiedTable 381 2887 35 4264 49 rows_1197 = true := by decide +kernel
+def rowOK_1197 : allRowsOK certifiedTable 381 2887 35 4264 49 rows_1197 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3207,11 +3827,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_1197 : List ℕ := [42,9,4,3,2,2,1,1,1,1,1,1,1,0,0,0,0,0,0,0]
-def pack_1197 := compactAnchor certifiedTable 381 2887 35 4264 49 4091214047477760 36300818659286877696000 columns_1197 rows_1197
+noncomputable def pack_1197 := compactAnchor certifiedTable 381 2887 35 4264 49 4091214047477760 36300818659286877696000 columns_1197 rows_1197
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_1197 : Record (value (fromColumns columns_1197)) :=
-  certified_record _ _ _ (pack_1197) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_1197 : Record (value (fromColumns columns_1197)) :=
+  certified_record _ _ (pack_1197) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_1197 (by decide +kernel)
 end HCNAnchors
 end
@@ -3242,7 +3862,7 @@ def rows_1609 : List RowCertificate := [
   ⟨⟨0, 0, [0, 4009]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 4244]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_1609 : allRowsOK certifiedTable 287 2271 45 4415 59 rows_1609 = true := by decide +kernel
+def rowOK_1609 : allRowsOK certifiedTable 287 2271 45 4415 59 rows_1609 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3250,11 +3870,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_1609 : List ℕ := [52,9,4,3,3,2,1,1,1,1,1,1,1,0,0,0,0,0,0,0]
-def pack_1609 := compactAnchor certifiedTable 287 2271 45 4415 59 5027283821540671488 20903968356678846817297920000 columns_1609 rows_1609
+noncomputable def pack_1609 := compactAnchor certifiedTable 287 2271 45 4415 59 5027283821540671488 20903968356678846817297920000 columns_1609 rows_1609
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_1609 : Record (value (fromColumns columns_1609)) :=
-  certified_record _ _ _ (pack_1609) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_1609 : Record (value (fromColumns columns_1609)) :=
+  certified_record _ _ (pack_1609) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_1609 (by decide +kernel)
 end HCNAnchors
 end
@@ -3283,7 +3903,7 @@ def rows_2082 : List RowCertificate := [
   ⟨⟨0, 0, [0, 3108]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 3394]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_2082 : allRowsOK certifiedTable 343 2822 36 3527 69 rows_2082 = true := by decide +kernel
+def rowOK_2082 : allRowsOK certifiedTable 343 2822 36 3527 69 rows_2082 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3291,11 +3911,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_2082 : List ℕ := [61,10,4,3,3,2,1,1,1,1,1,1,1,0,0,0,0,0,0,0]
-def pack_2082 := compactAnchor certifiedTable 343 2822 36 3527 69 3860953974943235702784 20686129404919694876160000 columns_2082 rows_2082
+noncomputable def pack_2082 := compactAnchor certifiedTable 343 2822 36 3527 69 3860953974943235702784 20686129404919694876160000 columns_2082 rows_2082
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_2082 : Record (value (fromColumns columns_2082)) :=
-  certified_record _ _ _ (pack_2082) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_2082 : Record (value (fromColumns columns_2082)) :=
+  certified_record _ _ (pack_2082) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_2082 (by decide +kernel)
 end HCNAnchors
 end
@@ -3323,7 +3943,7 @@ def rows_2444 : List RowCertificate := [
   ⟨⟨0, 0, [0, 2577]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 2888]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_2444 : allRowsOK certifiedTable 116 971 103 2987 74 rows_2444 = true := by decide +kernel
+def rowOK_2444 : allRowsOK certifiedTable 116 971 103 2987 74 rows_2444 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3331,11 +3951,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_2444 : List ℕ := [66,11,4,3,3,2,1,1,1,1,1,1,1,0,0,0,0,0,0,0]
-def pack_2444 := compactAnchor certifiedTable 116 971 103 2987 74 185325790797275313733632 275785082319587700269329920000 columns_2444 rows_2444
+noncomputable def pack_2444 := compactAnchor certifiedTable 116 971 103 2987 74 185325790797275313733632 275785082319587700269329920000 columns_2444 rows_2444
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_2444 : Record (value (fromColumns columns_2444)) :=
-  certified_record _ _ _ (pack_2444) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_2444 : Record (value (fromColumns columns_2444)) :=
+  certified_record _ _ (pack_2444) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_2444 (by decide +kernel)
 end HCNAnchors
 end
@@ -3361,7 +3981,7 @@ def rows_2624 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1815]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 2219]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_2624 : allRowsOK certifiedTable 335 2827 36 2411 77 rows_2624 = true := by decide +kernel
+def rowOK_2624 : allRowsOK certifiedTable 335 2827 36 2411 77 rows_2624 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3369,11 +3989,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_2624 : List ℕ := [68,11,5,3,3,2,1,1,1,1,1,1,1,0,0,0,0,0,0,0]
-def pack_2624 := compactAnchor certifiedTable 335 2827 36 2411 77 988404217585468339912704 11323436487690762491696640000 columns_2624 rows_2624
+noncomputable def pack_2624 := compactAnchor certifiedTable 335 2827 36 2411 77 988404217585468339912704 11323436487690762491696640000 columns_2624 rows_2624
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_2624 : Record (value (fromColumns columns_2624)) :=
-  certified_record _ _ _ (pack_2624) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_2624 : Record (value (fromColumns columns_2624)) :=
+  certified_record _ _ (pack_2624) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_2624 (by decide +kernel)
 end HCNAnchors
 end
@@ -3397,7 +4017,7 @@ def rows_2982 : List RowCertificate := [
   ⟨⟨0, 0, [0, 718]⟩, 1, 719⟩,
   ⟨⟨0, 0, [0, 1241]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_2982 : allRowsOK certifiedTable 337 2879 35 1452 82 rows_2982 = true := by decide +kernel
+def rowOK_2982 : allRowsOK certifiedTable 337 2879 35 1452 82 rows_2982 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3405,11 +4025,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_2982 : List ℕ := [73,11,5,3,3,2,2,1,1,1,1,1,1,0,0,0,0,0,0,0]
-def pack_2982 := compactAnchor certifiedTable 337 2879 35 1452 82 36147354243125699288236032 44680452686320693705182720000 columns_2982 rows_2982
+noncomputable def pack_2982 := compactAnchor certifiedTable 337 2879 35 1452 82 36147354243125699288236032 44680452686320693705182720000 columns_2982 rows_2982
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_2982 : Record (value (fromColumns columns_2982)) :=
-  certified_record _ _ _ (pack_2982) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_2982 : Record (value (fromColumns columns_2982)) :=
+  certified_record _ _ (pack_2982) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_2982 (by decide +kernel)
 end HCNAnchors
 end
@@ -3434,7 +4054,7 @@ def rows_3338 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1153]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1613]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_3338 : allRowsOK certifiedTable 295 2551 40 1987 87 rows_3338 = true := by decide +kernel
+def rowOK_3338 : allRowsOK certifiedTable 295 2551 40 1987 87 rows_3338 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3442,11 +4062,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_3338 : List ℕ := [78,11,5,3,3,2,2,2,1,1,1,1,1,0,0,0,0,0,0,0]
-def pack_3338 := compactAnchor certifiedTable 295 2551 40 1987 87 1301304752752525174376497152 64607315064616404111132541440000 columns_3338 rows_3338
+noncomputable def pack_3338 := compactAnchor certifiedTable 295 2551 40 1987 87 1301304752752525174376497152 64607315064616404111132541440000 columns_3338 rows_3338
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_3338 : Record (value (fromColumns columns_3338)) :=
-  certified_record _ _ _ (pack_3338) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_3338 : Record (value (fromColumns columns_3338)) :=
+  certified_record _ _ (pack_3338) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_3338 (by decide +kernel)
 end HCNAnchors
 end
@@ -3471,7 +4091,7 @@ def rows_3571 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1091]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1554]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_3571 : allRowsOK certifiedTable 294 2563 40 1665 90 rows_3571 = true := by decide +kernel
+def rowOK_3571 : allRowsOK certifiedTable 294 2563 40 1665 90 rows_3571 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3479,11 +4099,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_3571 : List ℕ := [81,11,5,4,3,2,2,2,1,1,1,1,1,0,0,0,0,0,0,0]
-def pack_3571 := compactAnchor certifiedTable 294 2563 40 1665 90 13013047527525251743764971520 1386383384110871361672737280000 columns_3571 rows_3571
+noncomputable def pack_3571 := compactAnchor certifiedTable 294 2563 40 1665 90 13013047527525251743764971520 1386383384110871361672737280000 columns_3571 rows_3571
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_3571 : Record (value (fromColumns columns_3571)) :=
-  certified_record _ _ _ (pack_3571) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_3571 : Record (value (fromColumns columns_3571)) :=
+  certified_record _ _ (pack_3571) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_3571 (by decide +kernel)
 end HCNAnchors
 end
@@ -3508,7 +4128,7 @@ def rows_3970 : List RowCertificate := [
   ⟨⟨0, 0, [0, 967]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1419]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_3970 : allRowsOK certifiedTable 284 2507 40 1628 95 rows_3970 = true := by decide +kernel
+def rowOK_3970 : allRowsOK certifiedTable 284 2507 40 1628 95 rows_3970 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3516,11 +4136,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_3970 : List ℕ := [86,12,5,4,3,2,2,2,1,1,1,1,1,0,0,0,0,0,0,0]
-def pack_3970 := compactAnchor certifiedTable 284 2507 40 1628 95 624626281321212083700718632960 62857847933994209692438402560000 columns_3970 rows_3970
+noncomputable def pack_3970 := compactAnchor certifiedTable 284 2507 40 1628 95 624626281321212083700718632960 62857847933994209692438402560000 columns_3970 rows_3970
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_3970 : Record (value (fromColumns columns_3970)) :=
-  certified_record _ _ _ (pack_3970) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_3970 : Record (value (fromColumns columns_3970)) :=
+  certified_record _ _ (pack_3970) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_3970 (by decide +kernel)
 end HCNAnchors
 end
@@ -3546,7 +4166,7 @@ def rows_4337 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1361]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1761]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_4337 : allRowsOK certifiedTable 333 2965 34 1872 100 rows_4337 = true := by decide +kernel
+def rowOK_4337 : allRowsOK certifiedTable 333 2965 34 1872 100 rows_4337 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3554,11 +4174,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_4337 : List ℕ := [91,12,5,4,3,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_4337 := compactAnchor certifiedTable 333 2965 34 1872 100 21415758216727271441167495987200 68006176438333308841065141181440000 columns_4337 rows_4337
+noncomputable def pack_4337 := compactAnchor certifiedTable 333 2965 34 1872 100 21415758216727271441167495987200 68006176438333308841065141181440000 columns_4337 rows_4337
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_4337 : Record (value (fromColumns columns_4337)) :=
-  certified_record _ _ _ (pack_4337) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_4337 : Record (value (fromColumns columns_4337)) :=
+  certified_record _ _ (pack_4337) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_4337 (by decide +kernel)
 end HCNAnchors
 end
@@ -3583,7 +4203,7 @@ def rows_4814 : List RowCertificate := [
   ⟨⟨0, 0, [0, 792]⟩, 1, 793⟩,
   ⟨⟨0, 0, [0, 1244]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_4814 : allRowsOK certifiedTable 199 1796 56 1468 107 rows_4814 = true := by decide +kernel
+def rowOK_4814 : allRowsOK certifiedTable 199 1796 56 1468 107 rows_4814 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3591,11 +4211,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_4814 : List ℕ := [97,12,6,4,3,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_4814 := compactAnchor certifiedTable 199 1796 56 1468 107 1827478034494060496312959657574400 2479493797035382036845751495680000 columns_4814 rows_4814
+noncomputable def pack_4814 := compactAnchor certifiedTable 199 1796 56 1468 107 1827478034494060496312959657574400 2479493797035382036845751495680000 columns_4814 rows_4814
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_4814 : Record (value (fromColumns columns_4814)) :=
-  certified_record _ _ _ (pack_4814) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_4814 : Record (value (fromColumns columns_4814)) :=
+  certified_record _ _ (pack_4814) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_4814 (by decide +kernel)
 end HCNAnchors
 end
@@ -3621,7 +4241,7 @@ def rows_4992 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1216]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1620]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_4992 : allRowsOK certifiedTable 239 2170 47 1687 109 rows_4992 = true := by decide +kernel
+def rowOK_4992 : allRowsOK certifiedTable 239 2170 47 1687 109 rows_4992 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3629,11 +4249,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_4992 : List ℕ := [99,13,6,4,3,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_4992 := compactAnchor certifiedTable 239 2170 47 1687 109 10964868206964362977877757945446400 110361543126815348969826241336320000 columns_4992 rows_4992
+noncomputable def pack_4992 := compactAnchor certifiedTable 239 2170 47 1687 109 10964868206964362977877757945446400 110361543126815348969826241336320000 columns_4992 rows_4992
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_4992 : Record (value (fromColumns columns_4992)) :=
-  certified_record _ _ _ (pack_4992) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_4992 : Record (value (fromColumns columns_4992)) :=
+  certified_record _ _ (pack_4992) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_4992 (by decide +kernel)
 end HCNAnchors
 end
@@ -3659,7 +4279,7 @@ def rows_5236 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1140]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1539]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_5236 : allRowsOK certifiedTable 197 1803 56 1790 113 rows_5236 = true := by decide +kernel
+def rowOK_5236 : allRowsOK certifiedTable 197 1803 56 1790 113 rows_5236 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3667,11 +4287,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_5236 : List ℕ := [102,14,6,4,3,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_5236 := compactAnchor certifiedTable 197 1803 56 1790 113 131578418483572355734533095345356800 5639866344547112413626362156805120000 columns_5236 rows_5236
+noncomputable def pack_5236 := compactAnchor certifiedTable 197 1803 56 1790 113 131578418483572355734533095345356800 5639866344547112413626362156805120000 columns_5236 rows_5236
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_5236 : Record (value (fromColumns columns_5236)) :=
-  certified_record _ _ _ (pack_5236) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_5236 : Record (value (fromColumns columns_5236)) :=
+  certified_record _ _ (pack_5236) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_5236 (by decide +kernel)
 end HCNAnchors
 end
@@ -3698,7 +4318,7 @@ def rows_5878 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1441]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1794]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_5878 : allRowsOK certifiedTable 301 2790 36 1848 122 rows_5878 = true := by decide +kernel
+def rowOK_5878 : allRowsOK certifiedTable 301 2790 36 1848 122 rows_5878 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3706,11 +4326,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_5878 : List ℕ := [111,15,6,4,3,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_5878 := compactAnchor certifiedTable 301 2790 36 1848 122 101052225395383569204121417225234022400 122323433683010567710519289626182400250880000 columns_5878 rows_5878
+noncomputable def pack_5878 := compactAnchor certifiedTable 301 2790 36 1848 122 101052225395383569204121417225234022400 122323433683010567710519289626182400250880000 columns_5878 rows_5878
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_5878 : Record (value (fromColumns columns_5878)) :=
-  certified_record _ _ _ (pack_5878) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_5878 : Record (value (fromColumns columns_5878)) :=
+  certified_record _ _ (pack_5878) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_5878 (by decide +kernel)
 end HCNAnchors
 end
@@ -3739,7 +4359,7 @@ def rows_6661 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1967]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 2250]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_6661 : allRowsOK certifiedTable 214 2023 50 2269 136 rows_6661 = true := by decide +kernel
+def rowOK_6661 : allRowsOK certifiedTable 214 2023 50 2269 136 rows_6661 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3747,11 +4367,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_6661 : List ℕ := [124,16,6,4,3,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_6661 := compactAnchor certifiedTable 214 2023 50 2269 136 1241729745658473298380243974863675667251200 17531886445234035833544970585868416189440000 columns_6661 rows_6661
+noncomputable def pack_6661 := compactAnchor certifiedTable 214 2023 50 2269 136 1241729745658473298380243974863675667251200 17531886445234035833544970585868416189440000 columns_6661 rows_6661
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_6661 : Record (value (fromColumns columns_6661)) :=
-  certified_record _ _ _ (pack_6661) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_6661 : Record (value (fromColumns columns_6661)) :=
+  certified_record _ _ (pack_6661) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_6661 (by decide +kernel)
 end HCNAnchors
 end
@@ -3787,7 +4407,7 @@ def rows_7060 : List RowCertificate := [
   ⟨⟨0, 0, [0, 3401]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 3551]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_7060 : allRowsOK certifiedTable 309 2947 34 3684 143 rows_7060 = true := by decide +kernel
+def rowOK_7060 : allRowsOK certifiedTable 309 2947 34 3684 143 rows_7060 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3795,11 +4415,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_7060 : List ℕ := [131,16,6,4,4,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_7060 := compactAnchor certifiedTable 309 2947 34 3684 143 190729688933141498631205474539060582489784320 39625568998476803382740195050213541738451541268843520000 columns_7060 rows_7060
+noncomputable def pack_7060 := compactAnchor certifiedTable 309 2947 34 3684 143 190729688933141498631205474539060582489784320 39625568998476803382740195050213541738451541268843520000 columns_7060 rows_7060
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_7060 : Record (value (fromColumns columns_7060)) :=
-  certified_record _ _ _ (pack_7060) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_7060 : Record (value (fromColumns columns_7060)) :=
+  certified_record _ _ (pack_7060) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_7060 (by decide +kernel)
 end HCNAnchors
 end
@@ -3835,7 +4455,7 @@ def rows_8055 : List RowCertificate := [
   ⟨⟨0, 0, [0, 3248]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 3399]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_8055 : allRowsOK certifiedTable 235 2292 44 3466 160 rows_8055 = true := by decide +kernel
+def rowOK_8055 : allRowsOK certifiedTable 235 2292 44 3466 160 rows_8055 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3843,11 +4463,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_8055 : List ℕ := [148,17,6,4,4,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_8055 := compactAnchor certifiedTable 235 2292 44 3466 160 37498982681767083762884045938175623002151515586560 8110889881583232539081911214953580023987489453961456640000 columns_8055 rows_8055
+noncomputable def pack_8055 := compactAnchor certifiedTable 235 2292 44 3466 160 37498982681767083762884045938175623002151515586560 8110889881583232539081911214953580023987489453961456640000 columns_8055 rows_8055
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_8055 : Record (value (fromColumns columns_8055)) :=
-  certified_record _ _ _ (pack_8055) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_8055 : Record (value (fromColumns columns_8055)) :=
+  certified_record _ _ (pack_8055) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_8055 (by decide +kernel)
 end HCNAnchors
 end
@@ -3880,7 +4500,7 @@ def rows_9179 : List RowCertificate := [
   ⟨⟨0, 0, [0, 2604]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 2800]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_9179 : allRowsOK certifiedTable 285 2839 36 2963 179 rows_9179 = true := by decide +kernel
+def rowOK_9179 : allRowsOK certifiedTable 285 2839 36 2963 179 rows_9179 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3888,11 +4508,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_9179 : List ℕ := [166,18,6,4,4,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_9179 := compactAnchor certifiedTable 285 2839 36 2963 179 14745199974193725608906213007625665774414010352884776960 1644405528643732969623241228161934432565109892153850880000 columns_9179 rows_9179
+noncomputable def pack_9179 := compactAnchor certifiedTable 285 2839 36 2963 179 14745199974193725608906213007625665774414010352884776960 1644405528643732969623241228161934432565109892153850880000 columns_9179 rows_9179
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_9179 : Record (value (fromColumns columns_9179)) :=
-  certified_record _ _ _ (pack_9179) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_9179 : Record (value (fromColumns columns_9179)) :=
+  certified_record _ _ (pack_9179) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_9179 (by decide +kernel)
 end HCNAnchors
 end
@@ -3920,7 +4540,7 @@ def rows_9749 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1203]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1515]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_9749 : allRowsOK certifiedTable 115 1154 87 1790 187 rows_9749 = true := by decide +kernel
+def rowOK_9749 : allRowsOK certifiedTable 115 1154 87 1790 187 rows_9749 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3928,11 +4548,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_9749 : List ℕ := [174,18,7,4,4,2,2,2,1,1,1,1,1,1,0,0,0,0,0,0]
-def pack_9749 := compactAnchor certifiedTable 115 1154 87 1790 187 5033028257858125007839987373269560584333315533784670535680 41341962195538308077161662718358085330364256704773120000 columns_9749 rows_9749
+noncomputable def pack_9749 := compactAnchor certifiedTable 115 1154 87 1790 187 5033028257858125007839987373269560584333315533784670535680 41341962195538308077161662718358085330364256704773120000 columns_9749 rows_9749
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_9749 : Record (value (fromColumns columns_9749)) :=
-  certified_record _ _ _ (pack_9749) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_9749 : Record (value (fromColumns columns_9749)) :=
+  certified_record _ _ (pack_9749) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_9749 (by decide +kernel)
 end HCNAnchors
 end
@@ -3959,7 +4579,7 @@ def rows_10935 : List RowCertificate := [
   ⟨⟨0, 0, [0, 760]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1110]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_10935 : allRowsOK certifiedTable 83 844 119 1279 202 rows_10935 = true := by decide +kernel
+def rowOK_10935 : allRowsOK certifiedTable 83 844 119 1279 202 rows_10935 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -3967,11 +4587,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_10935 : List ℕ := [189,18,7,4,4,2,2,2,1,1,1,1,1,1,1,0,0,0,0,0]
-def pack_10935 := compactAnchor certifiedTable 83 844 119 1279 202 175917087950394709607360753330450091975929688971793156387373056 114662121822385871048157281976979878052272015360000 columns_10935 rows_10935
+noncomputable def pack_10935 := compactAnchor certifiedTable 83 844 119 1279 202 175917087950394709607360753330450091975929688971793156387373056 114662121822385871048157281976979878052272015360000 columns_10935 rows_10935
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_10935 : Record (value (fromColumns columns_10935)) :=
-  certified_record _ _ _ (pack_10935) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_10935 : Record (value (fromColumns columns_10935)) :=
+  certified_record _ _ (pack_10935) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_10935 (by decide +kernel)
 end HCNAnchors
 end
@@ -3998,7 +4618,7 @@ def rows_11146 : List RowCertificate := [
   ⟨⟨0, 0, [0, 748]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1096]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_11146 : allRowsOK certifiedTable 49 499 201 1383 204 rows_11146 = true := by decide +kernel
+def rowOK_11146 : allRowsOK certifiedTable 49 499 201 1383 204 rows_11146 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4006,11 +4626,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_11146 : List ℕ := [191,18,8,4,4,2,2,2,1,1,1,1,1,1,1,0,0,0,0,0]
-def pack_11146 := compactAnchor certifiedTable 49 499 201 1383 204 938224469068771784572590684429067157204958341182896834065989632 2607033788350064360583255901069812998154447808481280000 columns_11146 rows_11146
+noncomputable def pack_11146 := compactAnchor certifiedTable 49 499 201 1383 204 938224469068771784572590684429067157204958341182896834065989632 2607033788350064360583255901069812998154447808481280000 columns_11146 rows_11146
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_11146 : Record (value (fromColumns columns_11146)) :=
-  certified_record _ _ _ (pack_11146) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_11146 : Record (value (fromColumns columns_11146)) :=
+  certified_record _ _ (pack_11146) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_11146 (by decide +kernel)
 end HCNAnchors
 end
@@ -4037,7 +4657,7 @@ def rows_12415 : List RowCertificate := [
   ⟨⟨0, 0, [0, 678]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1038]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_12415 : allRowsOK certifiedTable 248 2559 40 1134 219 rows_12415 = true := by decide +kernel
+def rowOK_12415 : allRowsOK certifiedTable 248 2559 40 1134 219 rows_12415 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4045,11 +4665,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_12415 : List ℕ := [205,19,8,4,4,2,2,2,1,1,1,1,1,1,1,0,0,0,0,0]
-def pack_12415 := compactAnchor certifiedTable 248 2559 40 1134 219 23057804551834135377655988660528754455469056192910872594005761196032 222538871488013615498866430303862309505035035842560000 columns_12415 rows_12415
+noncomputable def pack_12415 := compactAnchor certifiedTable 248 2559 40 1134 219 23057804551834135377655988660528754455469056192910872594005761196032 222538871488013615498866430303862309505035035842560000 columns_12415 rows_12415
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_12415 : Record (value (fromColumns columns_12415)) :=
-  certified_record _ _ _ (pack_12415) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_12415 : Record (value (fromColumns columns_12415)) :=
+  certified_record _ _ (pack_12415) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_12415 (by decide +kernel)
 end HCNAnchors
 end
@@ -4075,7 +4695,7 @@ def rows_13550 : List RowCertificate := [
   ⟨⟨0, 0, [0, 206]⟩, 1, 207⟩,
   ⟨⟨0, 0, [0, 602]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_13550 : allRowsOK certifiedTable 134 1395 72 718 231 rows_13550 = true := by decide +kernel
+def rowOK_13550 : allRowsOK certifiedTable 134 1395 72 718 231 rows_13550 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4083,11 +4703,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_13550 : List ℕ := [217,19,8,4,4,3,2,2,1,1,1,1,1,1,1,0,0,0,0,0]
-def pack_13550 := compactAnchor certifiedTable 134 1395 72 718 231 110185562018364721591358751145780074624534796527190089835888864168771584 814579929282094853004908817143562002977228800000 columns_13550 rows_13550
+noncomputable def pack_13550 := compactAnchor certifiedTable 134 1395 72 718 231 110185562018364721591358751145780074624534796527190089835888864168771584 814579929282094853004908817143562002977228800000 columns_13550 rows_13550
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_13550 : Record (value (fromColumns columns_13550)) :=
-  certified_record _ _ _ (pack_13550) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_13550 : Record (value (fromColumns columns_13550)) :=
+  certified_record _ _ (pack_13550) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_13550 (by decide +kernel)
 end HCNAnchors
 end
@@ -4115,7 +4735,7 @@ def rows_13559 : List RowCertificate := [
   ⟨⟨0, 0, [0, 953]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1265]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_13559 : allRowsOK certifiedTable 134 1395 72 1321 231 rows_13559 = true := by decide +kernel
+def rowOK_13559 : allRowsOK certifiedTable 134 1395 72 1321 231 rows_13559 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4123,11 +4743,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_13559 : List ℕ := [217,19,8,4,4,3,2,2,1,1,1,1,1,1,1,1,0,0,0,0]
-def pack_13559 := compactAnchor certifiedTable 134 1395 72 1321 231 117072159644512516690818673092391329288568221310139470450631918179319808 2808562442454139252450622943729504548957085953740800000 columns_13559 rows_13559
+noncomputable def pack_13559 := compactAnchor certifiedTable 134 1395 72 1321 231 117072159644512516690818673092391329288568221310139470450631918179319808 2808562442454139252450622943729504548957085953740800000 columns_13559 rows_13559
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_13559 : Record (value (fromColumns columns_13559)) :=
-  certified_record _ _ _ (pack_13559) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_13559 : Record (value (fromColumns columns_13559)) :=
+  certified_record _ _ (pack_13559) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_13559 (by decide +kernel)
 end HCNAnchors
 end
@@ -4154,7 +4774,7 @@ def rows_14056 : List RowCertificate := [
   ⟨⟨0, 0, [0, 577]⟩, 1, 578⟩,
   ⟨⟨0, 0, [0, 931]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_14056 : allRowsOK certifiedTable 215 2249 45 1135 236 rows_14056 = true := by decide +kernel
+def rowOK_14056 : allRowsOK certifiedTable 215 2249 45 1135 236 rows_14056 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4162,11 +4782,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_14056 : List ℕ := [222,19,8,4,4,3,2,2,2,1,1,1,1,1,1,1,0,0,0,0]
-def pack_14056 := compactAnchor certifiedTable 215 2249 45 1135 236 4162565676249333926784663932173913930260203424360514504911357090820259840 10110244534860074087659081432305312358339298937753600000 columns_14056 rows_14056
+noncomputable def pack_14056 := compactAnchor certifiedTable 215 2249 45 1135 236 4162565676249333926784663932173913930260203424360514504911357090820259840 10110244534860074087659081432305312358339298937753600000 columns_14056 rows_14056
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_14056 : Record (value (fromColumns columns_14056)) :=
-  certified_record _ _ _ (pack_14056) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_14056 : Record (value (fromColumns columns_14056)) :=
+  certified_record _ _ (pack_14056) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_14056 (by decide +kernel)
 end HCNAnchors
 end
@@ -4192,7 +4812,7 @@ def rows_15681 : List RowCertificate := [
   ⟨⟨0, 0, [0, 120]⟩, 1, 121⟩,
   ⟨⟨0, 0, [0, 515]⟩, 1, 516⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_15681 : allRowsOK certifiedTable 125 1318 76 863 251 rows_15681 = true := by decide +kernel
+def rowOK_15681 : allRowsOK certifiedTable 125 1318 76 863 251 rows_15681 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4200,11 +4820,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_15681 : List ℕ := [237,20,8,4,4,3,2,2,2,1,1,1,1,1,1,1,0,0,0,0]
-def pack_15681 := compactAnchor certifiedTable 125 1318 76 863 251 204598428119007261169319801594212217500149518714168008945403023727997411655680 3001960811377514920522975114093891377245002588884008362101043200000 columns_15681 rows_15681
+noncomputable def pack_15681 := compactAnchor certifiedTable 125 1318 76 863 251 204598428119007261169319801594212217500149518714168008945403023727997411655680 3001960811377514920522975114093891377245002588884008362101043200000 columns_15681 rows_15681
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_15681 : Record (value (fromColumns columns_15681)) :=
-  certified_record _ _ _ (pack_15681) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_15681 : Record (value (fromColumns columns_15681)) :=
+  certified_record _ _ (pack_15681) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_15681 (by decide +kernel)
 end HCNAnchors
 end
@@ -4230,7 +4850,7 @@ def rows_16282 : List RowCertificate := [
   ⟨⟨0, 0, [0, 90]⟩, 1, 91⟩,
   ⟨⟨0, 0, [0, 483]⟩, 1, 484⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_16282 : allRowsOK certifiedTable 71 752 133 717 257 rows_16282 = true := by decide +kernel
+def rowOK_16282 : allRowsOK certifiedTable 71 752 133 717 257 rows_16282 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4238,11 +4858,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_16282 : List ℕ := [242,21,8,4,4,3,2,2,2,1,1,1,1,1,1,1,0,0,0,0]
-def pack_16282 := compactAnchor certifiedTable 71 752 133 717 257 9820724549712348536127350476522186440007176898280064429379345138943875759472640 76319165872234043335733604497817523631500682119052390400000 columns_16282 rows_16282
+noncomputable def pack_16282 := compactAnchor certifiedTable 71 752 133 717 257 9820724549712348536127350476522186440007176898280064429379345138943875759472640 76319165872234043335733604497817523631500682119052390400000 columns_16282 rows_16282
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_16282 : Record (value (fromColumns columns_16282)) :=
-  certified_record _ _ _ (pack_16282) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_16282 : Record (value (fromColumns columns_16282)) :=
+  certified_record _ _ (pack_16282) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_16282 (by decide +kernel)
 end HCNAnchors
 end
@@ -4268,7 +4888,7 @@ def rows_17443 : List RowCertificate := [
   ⟨⟨0, 0, [0, 55]⟩, 1, 56⟩,
   ⟨⟨0, 0, [0, 455]⟩, 1, 456⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_17443 : allRowsOK certifiedTable 263 2801 36 759 267 rows_17443 = true := by decide +kernel
+def rowOK_17443 : allRowsOK certifiedTable 263 2801 36 759 267 rows_17443 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4276,11 +4896,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_17443 : List ℕ := [252,21,8,5,4,3,2,2,2,1,1,1,1,1,1,1,0,0,0,0]
-def pack_17443 := compactAnchor certifiedTable 263 2801 36 759 267 12570527423631806126243008609948398643209186429798482469605561777848160972124979200 1595954799072132170010392287255459065417582821493304212172800000 columns_17443 rows_17443
+noncomputable def pack_17443 := compactAnchor certifiedTable 263 2801 36 759 267 12570527423631806126243008609948398643209186429798482469605561777848160972124979200 1595954799072132170010392287255459065417582821493304212172800000 columns_17443 rows_17443
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_17443 : Record (value (fromColumns columns_17443)) :=
-  certified_record _ _ _ (pack_17443) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_17443 : Record (value (fromColumns columns_17443)) :=
+  certified_record _ _ (pack_17443) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_17443 (by decide +kernel)
 end HCNAnchors
 end
@@ -4306,7 +4926,7 @@ def rows_19508 : List RowCertificate := [
   ⟨⟨1, 0, [15, 0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 382]⟩, 1, 383⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_19508 : allRowsOK certifiedTable 239 2573 39 424 286 rows_19508 = true := by decide +kernel
+def rowOK_19508 : allRowsOK certifiedTable 239 2573 39 424 286 rows_19508 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4314,11 +4934,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_19508 : List ℕ := [270,22,8,5,4,3,2,2,2,1,1,1,1,1,1,1,0,0,0,0]
-def pack_19508 := compactAnchor certifiedTable 239 2573 39 424 286 4942932511410804277736770873569469520888143451179640082768420580038342464815095821107200 64532265338167269362426182780868057728466434613726515200000 columns_19508 rows_19508
+noncomputable def pack_19508 := compactAnchor certifiedTable 239 2573 39 424 286 4942932511410804277736770873569469520888143451179640082768420580038342464815095821107200 64532265338167269362426182780868057728466434613726515200000 columns_19508 rows_19508
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_19508 : Record (value (fromColumns columns_19508)) :=
-  certified_record _ _ _ (pack_19508) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_19508 : Record (value (fromColumns columns_19508)) :=
+  certified_record _ _ (pack_19508) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_19508 (by decide +kernel)
 end HCNAnchors
 end
@@ -4344,7 +4964,7 @@ def rows_20710 : List RowCertificate := [
   ⟨⟨1, 0, [56, 0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 346]⟩, 1, 347⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_20710 : allRowsOK certifiedTable 268 2903 35 531 296 rows_20710 = true := by decide +kernel
+def rowOK_20710 : allRowsOK certifiedTable 268 2903 35 531 296 rows_20710 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4352,11 +4972,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_20710 : List ℕ := [280,22,9,5,4,3,2,2,2,1,1,1,1,1,1,1,0,0,0,0]
-def pack_20710 := compactAnchor certifiedTable 268 2903 35 531 296 6748750522246218107203271166046849052519278525343935259673150231945683578627544161085030400 1685320641825309404867407290269381774519849409401294745600000 columns_20710 rows_20710
+noncomputable def pack_20710 := compactAnchor certifiedTable 268 2903 35 531 296 6748750522246218107203271166046849052519278525343935259673150231945683578627544161085030400 1685320641825309404867407290269381774519849409401294745600000 columns_20710 rows_20710
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_20710 : Record (value (fromColumns columns_20710)) :=
-  certified_record _ _ _ (pack_20710) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_20710 : Record (value (fromColumns columns_20710)) :=
+  certified_record _ _ (pack_20710) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_20710 (by decide +kernel)
 end HCNAnchors
 end
@@ -4382,7 +5002,7 @@ def rows_22135 : List RowCertificate := [
   ⟨⟨1, 0, [96, 0]⟩, 1, 0⟩,
   ⟨⟨0, 0, [0, 297]⟩, 1, 298⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_22135 : allRowsOK certifiedTable 61 665 151 299 308 rows_22135 = true := by decide +kernel
+def rowOK_22135 : allRowsOK certifiedTable 61 665 151 299 308 rows_22135 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4390,11 +5010,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_22135 : List ℕ := [292,23,9,5,4,3,2,2,2,1,1,1,1,1,1,1,0,0,0,0]
-def pack_22135 := compactAnchor certifiedTable 61 665 151 299 308 41464323208680764050656898044191840578678447259713138235431835025074279907087631325706426777600 164165879072473362278011312231271899081349895373986933657600000 columns_22135 rows_22135
+noncomputable def pack_22135 := compactAnchor certifiedTable 61 665 151 299 308 41464323208680764050656898044191840578678447259713138235431835025074279907087631325706426777600 164165879072473362278011312231271899081349895373986933657600000 columns_22135 rows_22135
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_22135 : Record (value (fromColumns columns_22135)) :=
-  certified_record _ _ _ (pack_22135) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_22135 : Record (value (fromColumns columns_22135)) :=
+  certified_record _ _ (pack_22135) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_22135 (by decide +kernel)
 end HCNAnchors
 end
@@ -4421,7 +5041,7 @@ def rows_22372 : List RowCertificate := [
   ⟨⟨0, 0, [0, 287]⟩, 1, 288⟩,
   ⟨⟨0, 0, [0, 634]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_22372 : allRowsOK certifiedTable 12 131 764 823 311 rows_22372 = true := by decide +kernel
+def rowOK_22372 : allRowsOK certifiedTable 12 131 764 823 311 rows_22372 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4429,11 +5049,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_22372 : List ℕ := [294,23,9,5,4,3,2,2,2,2,1,1,1,1,1,1,0,0,0,0]
-def pack_22372 := compactAnchor certifiedTable 12 131 764 823 311 182443022118195361822890351394444098546185167942737808235900074110326831591185577833108277821440 1819287749374061453025181864248765267066611272683581564675926118400000 columns_22372 rows_22372
+noncomputable def pack_22372 := compactAnchor certifiedTable 12 131 764 823 311 182443022118195361822890351394444098546185167942737808235900074110326831591185577833108277821440 1819287749374061453025181864248765267066611272683581564675926118400000 columns_22372 rows_22372
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_22372 : Record (value (fromColumns columns_22372)) :=
-  certified_record _ _ _ (pack_22372) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_22372 : Record (value (fromColumns columns_22372)) :=
+  certified_record _ _ (pack_22372) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_22372 (by decide +kernel)
 end HCNAnchors
 end
@@ -4461,7 +5081,7 @@ def rows_24049 : List RowCertificate := [
   ⟨⟨0, 0, [0, 602]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 921]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_24049 : allRowsOK certifiedTable 272 2993 34 969 326 rows_24049 = true := by decide +kernel
+def rowOK_24049 : allRowsOK certifiedTable 272 2993 34 969 326 rows_24049 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4469,11 +5089,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_24049 : List ℕ := [309,24,9,5,4,3,2,2,2,2,1,1,1,1,1,1,0,0,0,0]
-def pack_24049 := compactAnchor certifiedTable 272 2993 34 969 326 8967439423153538424318706551739716331742093374721448750410960442670784426369953521652938071479418880 436095223284189181449410213238321946280072842789784560623045903574732800000 columns_24049 rows_24049
+noncomputable def pack_24049 := compactAnchor certifiedTable 272 2993 34 969 326 8967439423153538424318706551739716331742093374721448750410960442670784426369953521652938071479418880 436095223284189181449410213238321946280072842789784560623045903574732800000 columns_24049 rows_24049
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_24049 : Record (value (fromColumns columns_24049)) :=
-  certified_record _ _ _ (pack_24049) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_24049 : Record (value (fromColumns columns_24049)) :=
+  certified_record _ _ (pack_24049) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_24049 (by decide +kernel)
 end HCNAnchors
 end
@@ -4502,7 +5122,7 @@ def rows_25241 : List RowCertificate := [
   ⟨⟨0, 0, [0, 875]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1158]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_25241 : allRowsOK certifiedTable 163 1803 56 1212 338 rows_25241 = true := by decide +kernel
+def rowOK_25241 : allRowsOK certifiedTable 163 1803 56 1212 338 rows_25241 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4510,11 +5130,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_25241 : List ℕ := [321,24,9,5,4,3,2,2,2,2,1,1,1,1,1,1,1,0,0,0]
-def pack_25241 := compactAnchor certifiedTable 163 1803 56 1212 338 38891257281780240055774682155686223865098885901850763145311723030425387893376701955554577537296152657920 4938201702399068004399465666990704566390113150878822519098068029080356107673600000 columns_25241 rows_25241
+noncomputable def pack_25241 := compactAnchor certifiedTable 163 1803 56 1212 338 38891257281780240055774682155686223865098885901850763145311723030425387893376701955554577537296152657920 4938201702399068004399465666990704566390113150878822519098068029080356107673600000 columns_25241 rows_25241
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_25241 : Record (value (fromColumns columns_25241)) :=
-  certified_record _ _ _ (pack_25241) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_25241 : Record (value (fromColumns columns_25241)) :=
+  certified_record _ _ (pack_25241) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_25241 (by decide +kernel)
 end HCNAnchors
 end
@@ -4546,7 +5166,7 @@ def rows_26043 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1602]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1812]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_26043 : allRowsOK certifiedTable 161 1789 56 1908 346 rows_26043 = true := by decide +kernel
+def rowOK_26043 : allRowsOK certifiedTable 161 1789 56 1908 346 rows_26043 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4554,11 +5174,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_26043 : List ℕ := [329,24,9,5,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0,0]
-def pack_26043 := compactAnchor certifiedTable 161 1789 56 1908 346 10509281967698838201738225222514321826657832279255672885488678934443838150743571017323192507856027029340160 12373871429955192266282722915198848921187660325530479024897712068487147436851200000 columns_26043 rows_26043
+noncomputable def pack_26043 := compactAnchor certifiedTable 161 1789 56 1908 346 10509281967698838201738225222514321826657832279255672885488678934443838150743571017323192507856027029340160 12373871429955192266282722915198848921187660325530479024897712068487147436851200000 columns_26043 rows_26043
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_26043 : Record (value (fromColumns columns_26043)) :=
-  certified_record _ _ _ (pack_26043) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_26043 : Record (value (fromColumns columns_26043)) :=
+  certified_record _ _ (pack_26043) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_26043 (by decide +kernel)
 end HCNAnchors
 end
@@ -4591,7 +5211,7 @@ def rows_27539 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1784]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1976]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_27539 : allRowsOK certifiedTable 133 1488 68 2074 361 rows_27539 = true := by decide +kernel
+def rowOK_27539 : allRowsOK certifiedTable 133 1488 68 2074 361 rows_27539 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4599,11 +5219,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_27539 : List ℕ := [344,25,9,5,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0,0]
-def pack_27539 := compactAnchor certifiedTable 133 1488 68 2074 361 516552227276333295291837246137023946423885772189974833667539546985783532785348002643469558146139440546127544320 9583021017308273916639171681249724769282442546826908045334910221965694218329674362470400000 columns_27539 rows_27539
+noncomputable def pack_27539 := compactAnchor certifiedTable 133 1488 68 2074 361 516552227276333295291837246137023946423885772189974833667539546985783532785348002643469558146139440546127544320 9583021017308273916639171681249724769282442546826908045334910221965694218329674362470400000 columns_27539 rows_27539
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_27539 : Record (value (fromColumns columns_27539)) :=
-  certified_record _ _ _ (pack_27539) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_27539 : Record (value (fromColumns columns_27539)) :=
+  certified_record _ _ (pack_27539) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_27539 (by decide +kernel)
 end HCNAnchors
 end
@@ -4637,7 +5257,7 @@ def rows_29142 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1929]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 2105]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_29142 : allRowsOK certifiedTable 154 1733 58 2142 378 rows_29142 = true := by decide +kernel
+def rowOK_29142 : allRowsOK certifiedTable 154 1733 58 2142 378 rows_29142 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4645,11 +5265,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_29142 : List ℕ := [360,26,9,5,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0,0]
-def pack_29142 := compactAnchor certifiedTable 154 1733 58 2142 378 50779150150172668260368768644254002029253666949363286048853807626890464406930850051863631443998091563446522116833280 3661024343818130773731342367192392838175136537611907305360977477371483579494285757423979315200000 columns_29142 rows_29142
+noncomputable def pack_29142 := compactAnchor certifiedTable 154 1733 58 2142 378 50779150150172668260368768644254002029253666949363286048853807626890464406930850051863631443998091563446522116833280 3661024343818130773731342367192392838175136537611907305360977477371483579494285757423979315200000 columns_29142 rows_29142
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_29142 : Record (value (fromColumns columns_29142)) :=
-  certified_record _ _ _ (pack_29142) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_29142 : Record (value (fromColumns columns_29142)) :=
+  certified_record _ _ (pack_29142) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_29142 (by decide +kernel)
 end HCNAnchors
 end
@@ -4681,7 +5301,7 @@ def rows_30656 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1470]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1678]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_30656 : allRowsOK certifiedTable 56 635 158 1847 393 rows_30656 = true := by decide +kernel
+def rowOK_30656 : allRowsOK certifiedTable 56 635 158 1847 393 rows_30656 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4689,11 +5309,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_30656 : List ℕ := [375,27,9,5,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0,0]
-def pack_30656 := compactAnchor certifiedTable 56 635 158 1847 393 2495896788181286990333645716402372707741876237895104235873262352476920106529465141749201212735394196526523455086589378560 44296114977032170789625208925840062621678105713260408350040711758814892296926008524800000 columns_30656 rows_30656
+noncomputable def pack_30656 := compactAnchor certifiedTable 56 635 158 1847 393 2495896788181286990333645716402372707741876237895104235873262352476920106529465141749201212735394196526523455086589378560 44296114977032170789625208925840062621678105713260408350040711758814892296926008524800000 columns_30656 rows_30656
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_30656 : Record (value (fromColumns columns_30656)) :=
-  certified_record _ _ _ (pack_30656) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_30656 : Record (value (fromColumns columns_30656)) :=
+  certified_record _ _ (pack_30656) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_30656 (by decide +kernel)
 end HCNAnchors
 end
@@ -4724,7 +5344,7 @@ def rows_32096 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1218]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1448]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_32096 : allRowsOK certifiedTable 97 1105 91 1555 407 rows_32096 = true := by decide +kernel
+def rowOK_32096 : allRowsOK certifiedTable 97 1105 91 1555 407 rows_32096 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4732,11 +5352,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_32096 : List ℕ := [388,27,9,6,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0,0]
-def pack_32096 := compactAnchor certifiedTable 97 1105 91 1555 407 25557983110976378781016532135960296527276812676045867375342206489363661890861723051511820418410436572431600180086675236454400 5635286582275254242573442554064896400102074085528587966726760776530546775028576713122736947200000 columns_32096 rows_32096
+noncomputable def pack_32096 := compactAnchor certifiedTable 97 1105 91 1555 407 25557983110976378781016532135960296527276812676045867375342206489363661890861723051511820418410436572431600180086675236454400 5635286582275254242573442554064896400102074085528587966726760776530546775028576713122736947200000 columns_32096 rows_32096
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_32096 : Record (value (fromColumns columns_32096)) :=
-  certified_record _ _ _ (pack_32096) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_32096 : Record (value (fromColumns columns_32096)) :=
+  certified_record _ _ (pack_32096) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_32096 (by decide +kernel)
 end HCNAnchors
 end
@@ -4767,7 +5387,7 @@ def rows_33966 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1217]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1452]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_33966 : allRowsOK certifiedTable 262 2999 34 1485 423 rows_33966 = true := by decide +kernel
+def rowOK_33966 : allRowsOK certifiedTable 262 2999 34 1485 423 rows_33966 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4775,11 +5395,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_33966 : List ℕ := [404,28,9,6,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0,0]
-def pack_33966 := compactAnchor certifiedTable 262 2999 34 1485 423 2512451971741421939689049175093440989817419793306012946465640266730405418519270822855817994411419556816316024103240522444413337600 314924252358823317867222596813346078463113942230836906684610540107687511813068424976006758400000 columns_33966 rows_33966
+noncomputable def pack_33966 := compactAnchor certifiedTable 262 2999 34 1485 423 2512451971741421939689049175093440989817419793306012946465640266730405418519270822855817994411419556816316024103240522444413337600 314924252358823317867222596813346078463113942230836906684610540107687511813068424976006758400000 columns_33966 rows_33966
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_33966 : Record (value (fromColumns columns_33966)) :=
-  certified_record _ _ _ (pack_33966) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_33966 : Record (value (fromColumns columns_33966)) :=
+  certified_record _ _ (pack_33966) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_33966 (by decide +kernel)
 end HCNAnchors
 end
@@ -4810,7 +5430,7 @@ def rows_34868 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1172]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1401]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_34868 : allRowsOK certifiedTable 112 1285 78 1606 431 rows_34868 = true := by decide +kernel
+def rowOK_34868 : allRowsOK certifiedTable 112 1285 78 1606 431 rows_34868 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4818,11 +5438,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_34868 : List ℕ := [411,29,9,6,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0,0]
-def pack_34868 := compactAnchor certifiedTable 112 1285 78 1606 431 482390778574353012420297441617940670044944600314754485721402931212237840355699997988317054926992554908732676627822180309327360819200 113121008030009821358394056680731742948201880943295431028390984017559939962070679272240351743590400000 columns_34868 rows_34868
+noncomputable def pack_34868 := compactAnchor certifiedTable 112 1285 78 1606 431 482390778574353012420297441617940670044944600314754485721402931212237840355699997988317054926992554908732676627822180309327360819200 113121008030009821358394056680731742948201880943295431028390984017559939962070679272240351743590400000 columns_34868 rows_34868
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_34868 : Record (value (fromColumns columns_34868)) :=
-  certified_record _ _ _ (pack_34868) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_34868 : Record (value (fromColumns columns_34868)) :=
+  certified_record _ _ (pack_34868) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_34868 (by decide +kernel)
 end HCNAnchors
 end
@@ -4853,7 +5473,7 @@ def rows_36403 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1146]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1376]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_36403 : allRowsOK certifiedTable 161 1856 54 1574 443 rows_36403 = true := by decide +kernel
+def rowOK_36403 : allRowsOK certifiedTable 161 1856 54 1574 443 rows_36403 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4861,11 +5481,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_36403 : List ℕ := [423,30,9,6,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0,0]
-def pack_36403 := compactAnchor certifiedTable 161 1856 54 1574 443 2963808943560824908310307481300627476756139624333851560272299609367989291145420787640219985471442257359253565201339475820507304873164800 2198652004099002933014721549473478020568000787655113055601411410099198702120322713529639321600000 columns_36403 rows_36403
+noncomputable def pack_36403 := compactAnchor certifiedTable 161 1856 54 1574 443 2963808943560824908310307481300627476756139624333851560272299609367989291145420787640219985471442257359253565201339475820507304873164800 2198652004099002933014721549473478020568000787655113055601411410099198702120322713529639321600000 columns_36403 rows_36403
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_36403 : Record (value (fromColumns columns_36403)) :=
-  certified_record _ _ _ (pack_36403) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_36403 : Record (value (fromColumns columns_36403)) :=
+  certified_record _ _ (pack_36403) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_36403 (by decide +kernel)
 end HCNAnchors
 end
@@ -4896,7 +5516,7 @@ def rows_40772 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1103]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1339]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_40772 : allRowsOK certifiedTable 251 2929 35 1530 479 rows_40772 = true := by decide +kernel
+def rowOK_40772 : allRowsOK certifiedTable 251 2929 35 1530 479 rows_40772 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4904,11 +5524,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_40772 : List ℕ := [459,30,9,6,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_40772 := compactAnchor certifiedTable 251 2929 35 1530 479 222186981542156557404654008760267518084886455628630427410992285270384103006507135937279520323120400942145327456194735197839039544308554077411737600 495114146844190576284313886896137583780831662105696393241275945555887656856086723935764347842715057766400000 columns_40772 rows_40772
+noncomputable def pack_40772 := compactAnchor certifiedTable 251 2929 35 1530 479 222186981542156557404654008760267518084886455628630427410992285270384103006507135937279520323120400942145327456194735197839039544308554077411737600 495114146844190576284313886896137583780831662105696393241275945555887656856086723935764347842715057766400000 columns_40772 rows_40772
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_40772 : Record (value (fromColumns columns_40772)) :=
-  certified_record _ _ _ (pack_40772) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_40772 : Record (value (fromColumns columns_40772)) :=
+  certified_record _ _ (pack_40772) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_40772 (by decide +kernel)
 end HCNAnchors
 end
@@ -4939,7 +5559,7 @@ def rows_43038 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1061]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1295]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_43038 : allRowsOK certifiedTable 207 2429 42 1399 498 rows_43038 = true := by decide +kernel
+def rowOK_43038 : allRowsOK certifiedTable 207 2429 42 1399 498 rows_43038 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4947,11 +5567,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_43038 : List ℕ := [478,30,10,6,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_43038 := compactAnchor certifiedTable 207 2429 42 1399 498 155319957571698902891428321259870848695585266731497852701939097679785520796100817715045873534890865025540652588471233769872845819475257600184060110438400 7048626911027654642879611068169894120767329005585077444787370516920172075025396840408304486497977548800000 columns_43038 rows_43038
+noncomputable def pack_43038 := compactAnchor certifiedTable 207 2429 42 1399 498 155319957571698902891428321259870848695585266731497852701939097679785520796100817715045873534890865025540652588471233769872845819475257600184060110438400 7048626911027654642879611068169894120767329005585077444787370516920172075025396840408304486497977548800000 columns_43038 rows_43038
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_43038 : Record (value (fromColumns columns_43038)) :=
-  certified_record _ _ _ (pack_43038) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_43038 : Record (value (fromColumns columns_43038)) :=
+  certified_record _ _ (pack_43038) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_43038 (by decide +kernel)
 end HCNAnchors
 end
@@ -4983,7 +5603,7 @@ def rows_44115 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1256]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1466]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_44115 : allRowsOK certifiedTable 243 2860 35 1638 508 rows_44115 = true := by decide +kernel
+def rowOK_44115 : allRowsOK certifiedTable 243 2860 35 1638 508 rows_44115 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -4991,11 +5611,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_44115 : List ℕ := [487,30,10,6,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_44115 := compactAnchor certifiedTable 243 2860 35 1638 508 90884363744811243749041486268632999465302464647459314952448934870914499025832707051546842571273283306373501857482596217342739496652950732907701458907955200 151819456617207104442702443176652154268980742123690125446727703558812440928869338401849212412452805531648000000 columns_44115 rows_44115
+noncomputable def pack_44115 := compactAnchor certifiedTable 243 2860 35 1638 508 90884363744811243749041486268632999465302464647459314952448934870914499025832707051546842571273283306373501857482596217342739496652950732907701458907955200 151819456617207104442702443176652154268980742123690125446727703558812440928869338401849212412452805531648000000 columns_44115 rows_44115
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_44115 : Record (value (fromColumns columns_44115)) :=
-  certified_record _ _ _ (pack_44115) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_44115 : Record (value (fromColumns columns_44115)) :=
+  certified_record _ _ (pack_44115) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_44115 (by decide +kernel)
 end HCNAnchors
 end
@@ -5027,7 +5647,7 @@ def rows_47900 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1211]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1421]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_47900 : allRowsOK certifiedTable 235 2788 36 1540 540 rows_47900 = true := by decide +kernel
+def rowOK_47900 : allRowsOK certifiedTable 235 2788 36 1540 540 rows_47900 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5035,11 +5655,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_47900 : List ℕ := [519,30,11,6,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_47900 := compactAnchor certifiedTable 235 2788 36 1540 540 520460493335643175460290153161349071106479429878711902948442627174149006570900447938056366740905734505889251785177338190213832214895899812983745003388207277644185600 36290119839145517658212550649851485722921025772138698750592140003658891760499292626887938887246073029083785216000000 columns_47900 rows_47900
+noncomputable def pack_47900 := compactAnchor certifiedTable 235 2788 36 1540 540 520460493335643175460290153161349071106479429878711902948442627174149006570900447938056366740905734505889251785177338190213832214895899812983745003388207277644185600 36290119839145517658212550649851485722921025772138698750592140003658891760499292626887938887246073029083785216000000 columns_47900 rows_47900
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_47900 : Record (value (fromColumns columns_47900)) :=
-  certified_record _ _ _ (pack_47900) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_47900 : Record (value (fromColumns columns_47900)) :=
+  certified_record _ _ (pack_47900) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_47900 (by decide +kernel)
 end HCNAnchors
 end
@@ -5069,7 +5689,7 @@ def rows_51287 : List RowCertificate := [
   ⟨⟨0, 0, [0, 683]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 938]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_51287 : allRowsOK certifiedTable 187 2234 45 1127 567 rows_51287 = true := by decide +kernel
+def rowOK_51287 : allRowsOK certifiedTable 187 2234 45 1127 567 rows_51287 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5077,11 +5697,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_51287 : List ℕ := [546,31,11,6,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_51287 := compactAnchor certifiedTable 187 2234 45 1127 567 104782537393903752643478247867132434608233172735584040770444705836498009993104993554642315419848698521327486991339669613467198591084803144121454732929176224197701675463475200 2435409497504741391123724099595833907638869193606287890711397827387579096363181766119954553690647629601626112000000 columns_51287 rows_51287
+noncomputable def pack_51287 := compactAnchor certifiedTable 187 2234 45 1127 567 104782537393903752643478247867132434608233172735584040770444705836498009993104993554642315419848698521327486991339669613467198591084803144121454732929176224197701675463475200 2435409497504741391123724099595833907638869193606287890711397827387579096363181766119954553690647629601626112000000 columns_51287 rows_51287
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_51287 : Record (value (fromColumns columns_51287)) :=
-  certified_record _ _ _ (pack_51287) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_51287 : Record (value (fromColumns columns_51287)) :=
+  certified_record _ _ (pack_51287) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_51287 (by decide +kernel)
 end HCNAnchors
 end
@@ -5111,7 +5731,7 @@ def rows_53142 : List RowCertificate := [
   ⟨⟨0, 0, [0, 657]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 910]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_53142 : allRowsOK certifiedTable 167 2003 50 1087 582 rows_53142 = true := by decide +kernel
+def rowOK_53142 : allRowsOK certifiedTable 167 2003 50 1087 582 rows_53142 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5119,11 +5739,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_53142 : List ℕ := [560,32,11,6,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_53142 := compactAnchor certifiedTable 167 2003 50 1087 582 2575135638992578624966121419582646712931938453149713385974449090637775093590548321598889543758201614860144320299163720420569872574500122069928871516467434885882716376190366515200 27682198711885538650505909161936500336707965648575413822156532646749412324478146195812369934552264316928000000 columns_53142 rows_53142
+noncomputable def pack_53142 := compactAnchor certifiedTable 167 2003 50 1087 582 2575135638992578624966121419582646712931938453149713385974449090637775093590548321598889543758201614860144320299163720420569872574500122069928871516467434885882716376190366515200 27682198711885538650505909161936500336707965648575413822156532646749412324478146195812369934552264316928000000 columns_53142 rows_53142
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_53142 : Record (value (fromColumns columns_53142)) :=
-  certified_record _ _ _ (pack_53142) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_53142 : Record (value (fromColumns columns_53142)) :=
+  certified_record _ _ (pack_53142) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_53142 (by decide +kernel)
 end HCNAnchors
 end
@@ -5153,7 +5773,7 @@ def rows_56054 : List RowCertificate := [
   ⟨⟨0, 0, [0, 632]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 887]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_56054 : allRowsOK certifiedTable 129 1555 65 1081 604 rows_56054 = true := by decide +kernel
+def rowOK_56054 : allRowsOK certifiedTable 129 1555 65 1081 604 rows_56054 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5161,11 +5781,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_56054 : List ℕ := [582,33,11,6,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_56054 := compactAnchor certifiedTable 129 1555 65 1081 604 16201352566753692745514854401961760157955921772699483180469263577987573939220816781213263213414800099021544144812095383822316848228074239997586418275508142017396131241281138554254131200 99564565850580972315010448112564733915482862492121832765941895845102267345193616473236870027109727733495745312768000000 columns_56054 rows_56054
+noncomputable def pack_56054 := compactAnchor certifiedTable 129 1555 65 1081 604 16201352566753692745514854401961760157955921772699483180469263577987573939220816781213263213414800099021544144812095383822316848228074239997586418275508142017396131241281138554254131200 99564565850580972315010448112564733915482862492121832765941895845102267345193616473236870027109727733495745312768000000 columns_56054 rows_56054
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_56054 : Record (value (fromColumns columns_56054)) :=
-  certified_record _ _ _ (pack_56054) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_56054 : Record (value (fromColumns columns_56054)) :=
+  certified_record _ _ (pack_56054) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_56054 (by decide +kernel)
 end HCNAnchors
 end
@@ -5196,7 +5816,7 @@ def rows_57067 : List RowCertificate := [
   ⟨⟨0, 0, [0, 869]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1099]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_57067 : allRowsOK certifiedTable 97 1172 86 1248 613 rows_57067 = true := by decide +kernel
+def rowOK_57067 : allRowsOK certifiedTable 97 1172 86 1248 613 rows_57067 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5204,11 +5824,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_57067 : List ℕ := [590,34,11,6,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_57067 := compactAnchor certifiedTable 97 1172 86 1248 613 6221319385633418014277704090353315900655073960716601541300197213947228392660793643985893073951283238024272951607844627387769669719580508159073184617795126534680114396651957204833586380800 892139252033819593966482659291792903932285573140140350151509931806915350856053484106776904107285084696664064000000 columns_57067 rows_57067
+noncomputable def pack_57067 := compactAnchor certifiedTable 97 1172 86 1248 613 6221319385633418014277704090353315900655073960716601541300197213947228392660793643985893073951283238024272951607844627387769669719580508159073184617795126534680114396651957204833586380800 892139252033819593966482659291792903932285573140140350151509931806915350856053484106776904107285084696664064000000 columns_57067 rows_57067
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_57067 : Record (value (fromColumns columns_57067)) :=
-  certified_record _ _ _ (pack_57067) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_57067 : Record (value (fromColumns columns_57067)) :=
+  certified_record _ _ (pack_57067) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_57067 (by decide +kernel)
 end HCNAnchors
 end
@@ -5239,7 +5859,7 @@ def rows_61084 : List RowCertificate := [
   ⟨⟨0, 0, [0, 817]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1045]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_61084 : allRowsOK certifiedTable 23 280 358 1174 646 rows_61084 = true := by decide +kernel
+def rowOK_61084 : allRowsOK certifiedTable 23 280 358 1174 646 rows_61084 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5247,11 +5867,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_61084 : List ℕ := [623,35,11,6,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_61084 := compactAnchor certifiedTable 23 280 358 1174 646 80161089897799027848060000390098762635410982913216977032442621056760983048962265366972233513921013013641707943999249875039329925478959320146841480812000984283898703465476784267455479883781006950400 1104772668379603328355921811587655661970173758186462791414036520682480645381668175224360926989179501467508116277248000000 columns_61084 rows_61084
+noncomputable def pack_61084 := compactAnchor certifiedTable 23 280 358 1174 646 80161089897799027848060000390098762635410982913216977032442621056760983048962265366972233513921013013641707943999249875039329925478959320146841480812000984283898703465476784267455479883781006950400 1104772668379603328355921811587655661970173758186462791414036520682480645381668175224360926989179501467508116277248000000 columns_61084 rows_61084
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_61084 : Record (value (fromColumns columns_61084)) :=
-  certified_record _ _ _ (pack_61084) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_61084 : Record (value (fromColumns columns_61084)) :=
+  certified_record _ _ (pack_61084) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_61084 (by decide +kernel)
 end HCNAnchors
 end
@@ -5283,7 +5903,7 @@ def rows_64319 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1022]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1232]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_64319 : allRowsOK certifiedTable 85 1041 97 1327 673 rows_64319 = true := by decide +kernel
+def rowOK_64319 : allRowsOK certifiedTable 85 1041 97 1327 673 rows_64319 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5291,11 +5911,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_64319 : List ℕ := [649,36,11,6,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_64319 := compactAnchor certifiedTable 85 1041 97 1327 673 8069279520064753288781506845028627212402115854644102871241973166452563637908671011466074565992951053612067284712347913949047079930146423815900267448056775433261443220961515315843014138363093101826172518400 270064879152244357586833320995746437027088254788306643193248495293664974098838596426923602452309275950759612887382016000000 columns_64319 rows_64319
+noncomputable def pack_64319 := compactAnchor certifiedTable 85 1041 97 1327 673 8069279520064753288781506845028627212402115854644102871241973166452563637908671011466074565992951053612067284712347913949047079930146423815900267448056775433261443220961515315843014138363093101826172518400 270064879152244357586833320995746437027088254788306643193248495293664974098838596426923602452309275950759612887382016000000 columns_64319 rows_64319
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_64319 : Record (value (fromColumns columns_64319)) :=
-  certified_record _ _ _ (pack_64319) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_64319 : Record (value (fromColumns columns_64319)) :=
+  certified_record _ _ (pack_64319) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_64319 (by decide +kernel)
 end HCNAnchors
 end
@@ -5327,7 +5947,7 @@ def rows_68869 : List RowCertificate := [
   ⟨⟨0, 0, [0, 984]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1195]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_68869 : allRowsOK certifiedTable 157 1936 52 1291 709 rows_68869 = true := by decide +kernel
+def rowOK_68869 : allRowsOK certifiedTable 157 1936 52 1291 709 rows_68869 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5335,11 +5955,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_68869 : List ℕ := [685,36,11,7,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_68869 := compactAnchor certifiedTable 157 1936 52 1291 709 693145832819213823552500311779961881220854663937990231024879473048466503203530556581400625488742370835851433175821101155699588373285537095612943469741144584741482585035812199122977127886702076914932176867639164928000 42490992493711234190633906916581427647066904309009895233916423006045928431226830466688278235059728026294574177039582009344000000 columns_68869 rows_68869
+noncomputable def pack_68869 := compactAnchor certifiedTable 157 1936 52 1291 709 693145832819213823552500311779961881220854663937990231024879473048466503203530556581400625488742370835851433175821101155699588373285537095612943469741144584741482585035812199122977127886702076914932176867639164928000 42490992493711234190633906916581427647066904309009895233916423006045928431226830466688278235059728026294574177039582009344000000 columns_68869 rows_68869
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_68869 : Record (value (fromColumns columns_68869)) :=
-  certified_record _ _ _ (pack_68869) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_68869 : Record (value (fromColumns columns_68869)) :=
+  certified_record _ _ (pack_68869) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_68869 (by decide +kernel)
 end HCNAnchors
 end
@@ -5371,7 +5991,7 @@ def rows_71903 : List RowCertificate := [
   ⟨⟨0, 0, [0, 979]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1194]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_71903 : allRowsOK certifiedTable 236 2923 35 1250 730 rows_71903 = true := by decide +kernel
+def rowOK_71903 : allRowsOK certifiedTable 236 2923 35 1250 730 rows_71903 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5379,11 +5999,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_71903 : List ℕ := [706,37,11,7,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_71903 := compactAnchor certifiedTable 236 2923 35 1250 730 2180448254382719862736159700774955928689116700280326133461432054993806436189435770693696226817450560724721257181309360896316554734318766036708313435181871272269654529259535437522724594552779551009455766873484815010627584000 10189303453639078994250240698116965911537454998934880445987531365948110834253984685818441591379198861950020774726147729168384000000 columns_71903 rows_71903
+noncomputable def pack_71903 := compactAnchor certifiedTable 236 2923 35 1250 730 2180448254382719862736159700774955928689116700280326133461432054993806436189435770693696226817450560724721257181309360896316554734318766036708313435181871272269654529259535437522724594552779551009455766873484815010627584000 10189303453639078994250240698116965911537454998934880445987531365948110834253984685818441591379198861950020774726147729168384000000 columns_71903 rows_71903
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_71903 : Record (value (fromColumns columns_71903)) :=
-  certified_record _ _ _ (pack_71903) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_71903 : Record (value (fromColumns columns_71903)) :=
+  certified_record _ _ (pack_71903) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_71903 (by decide +kernel)
 end HCNAnchors
 end
@@ -5415,7 +6035,7 @@ def rows_74668 : List RowCertificate := [
   ⟨⟨0, 0, [0, 962]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1177]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_74668 : allRowsOK certifiedTable 223 2771 37 1240 749 rows_74668 = true := by decide +kernel
+def rowOK_74668 : allRowsOK certifiedTable 223 2771 37 1240 749 rows_74668 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5423,11 +6043,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_74668 : List ℕ := [725,37,11,7,4,4,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_74668 := compactAnchor certifiedTable 223 2771 37 1240 749 1333713330126108669959918313399883442930652885982666899170265170790024920286368051569699375259945439511449768232586709239876016156637603409162682940022071746528331406142493868045899937600368966112919802619659874474340567220224000 2929525880854636904313605200396617408546578974434187083411843471255627884726453425339208634116458726864885674749933454242745548163072000000 columns_74668 rows_74668
+noncomputable def pack_74668 := compactAnchor certifiedTable 223 2771 37 1240 749 1333713330126108669959918313399883442930652885982666899170265170790024920286368051569699375259945439511449768232586709239876016156637603409162682940022071746528331406142493868045899937600368966112919802619659874474340567220224000 2929525880854636904313605200396617408546578974434187083411843471255627884726453425339208634116458726864885674749933454242745548163072000000 columns_74668 rows_74668
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_74668 : Record (value (fromColumns columns_74668)) :=
-  certified_record _ _ _ (pack_74668) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_74668 : Record (value (fromColumns columns_74668)) :=
+  certified_record _ _ (pack_74668) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_74668 (by decide +kernel)
 end HCNAnchors
 end
@@ -5458,7 +6078,7 @@ def rows_78653 : List RowCertificate := [
   ⟨⟨0, 0, [0, 681]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 911]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_78653 : allRowsOK certifiedTable 79 986 102 1098 776 rows_78653 = true := by decide +kernel
+def rowOK_78653 : allRowsOK certifiedTable 79 986 102 1098 776 rows_78653 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5466,11 +6086,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_78653 : List ℕ := [751,38,11,7,4,4,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_78653 := compactAnchor certifiedTable 79 986 102 1098 776 134255979729630194372341565317593233381227418934927448940578557285726832398163071940103912842806964721391163408728272757879574417676393436707152264945592054754018396722618078417289367005047470945038815515364397363533388922897305698304000 796153955133788643526448093974950213407510209273271943358386518667263586218849039198082580420464543587335309927731606043190999887300608000000 columns_78653 rows_78653
+noncomputable def pack_78653 := compactAnchor certifiedTable 79 986 102 1098 776 134255979729630194372341565317593233381227418934927448940578557285726832398163071940103912842806964721391163408728272757879574417676393436707152264945592054754018396722618078417289367005047470945038815515364397363533388922897305698304000 796153955133788643526448093974950213407510209273271943358386518667263586218849039198082580420464543587335309927731606043190999887300608000000 columns_78653 rows_78653
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_78653 : Record (value (fromColumns columns_78653)) :=
-  certified_record _ _ _ (pack_78653) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_78653 : Record (value (fromColumns columns_78653)) :=
+  certified_record _ _ (pack_78653) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_78653 (by decide +kernel)
 end HCNAnchors
 end
@@ -5502,7 +6122,7 @@ def rows_81172 : List RowCertificate := [
   ⟨⟨0, 0, [0, 911]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1124]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_81172 : allRowsOK certifiedTable 173 2165 47 1214 792 rows_81172 = true := by decide +kernel
+def rowOK_81172 : allRowsOK certifiedTable 173 2165 47 1214 792 rows_81172 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5510,11 +6130,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_81172 : List ℕ := [767,39,11,7,4,4,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_81172 := compactAnchor certifiedTable 173 2165 47 1214 792 13197899831341566627578665236980685214308180190979107940654634495416090532069022623999975048099295859971636927731624125190593683555260180402059896253211481350539024471420247580733213934064186583781095720422381718424786264676496739366076416000 1031957928920734106927814428545753105862948948175920162368865897022157179822483212311655896435839451284954564539020814990903115267690615994368000000 columns_81172 rows_81172
+noncomputable def pack_81172 := compactAnchor certifiedTable 173 2165 47 1214 792 13197899831341566627578665236980685214308180190979107940654634495416090532069022623999975048099295859971636927731624125190593683555260180402059896253211481350539024471420247580733213934064186583781095720422381718424786264676496739366076416000 1031957928920734106927814428545753105862948948175920162368865897022157179822483212311655896435839451284954564539020814990903115267690615994368000000 columns_81172 rows_81172
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_81172 : Record (value (fromColumns columns_81172)) :=
-  certified_record _ _ _ (pack_81172) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_81172 : Record (value (fromColumns columns_81172)) :=
+  certified_record _ _ (pack_81172) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_81172 (by decide +kernel)
 end HCNAnchors
 end
@@ -5546,7 +6166,7 @@ def rows_84935 : List RowCertificate := [
   ⟨⟨0, 0, [0, 866]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1073]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_84935 : allRowsOK certifiedTable 44 553 181 1129 816 rows_84935 = true := by decide +kernel
+def rowOK_84935 : allRowsOK certifiedTable 44 553 181 1129 816 rows_84935 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5554,11 +6174,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_84935 : List ℕ := [790,40,11,7,4,4,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_84935 := compactAnchor certifiedTable 44 553 181 1129 816 166068012162585774816959117754387107751340972223233309055758488247985070549057689603800774032429207067987429957597385984350223547931685987103244293283289787223473697489727490326578926409503462135298154713651431993347864187233066939730275327803392000 1377651766388226906854919495900492336605882730428776983143203456269301230087748698840665869472778286332409110489237708919656356296704000000 columns_84935 rows_84935
+noncomputable def pack_84935 := compactAnchor certifiedTable 44 553 181 1129 816 166068012162585774816959117754387107751340972223233309055758488247985070549057689603800774032429207067987429957597385984350223547931685987103244293283289787223473697489727490326578926409503462135298154713651431993347864187233066939730275327803392000 1377651766388226906854919495900492336605882730428776983143203456269301230087748698840665869472778286332409110489237708919656356296704000000 columns_84935 rows_84935
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_84935 : Record (value (fromColumns columns_84935)) :=
-  certified_record _ _ _ (pack_84935) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_84935 : Record (value (fromColumns columns_84935)) :=
+  certified_record _ _ (pack_84935) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_84935 (by decide +kernel)
 end HCNAnchors
 end
@@ -5591,7 +6211,7 @@ def rows_89369 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1054]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1245]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_89369 : allRowsOK certifiedTable 103 1300 77 1257 843 rows_89369 = true := by decide +kernel
+def rowOK_89369 : allRowsOK certifiedTable 103 1300 77 1257 843 rows_89369 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5599,11 +6219,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_89369 : List ℕ := [817,41,11,7,4,4,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_89369 := compactAnchor certifiedTable 103 1300 77 1257 843 33433906928907943951577802980817449452314261367670225333078594414038885120521353459327040082911069740260221572201786228337795841343234988597652125710173223410107101917245790636163102273044128443900620392388178679140492167294483276683765730968339757400064000 14433088478422185206250346878276149940068754917541478657840660725175070314720097783352549238014684999809247724927672624296182868534114243741696000000 columns_89369 rows_89369
+noncomputable def pack_89369 := compactAnchor certifiedTable 103 1300 77 1257 843 33433906928907943951577802980817449452314261367670225333078594414038885120521353459327040082911069740260221572201786228337795841343234988597652125710173223410107101917245790636163102273044128443900620392388178679140492167294483276683765730968339757400064000 14433088478422185206250346878276149940068754917541478657840660725175070314720097783352549238014684999809247724927672624296182868534114243741696000000 columns_89369 rows_89369
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_89369 : Record (value (fromColumns columns_89369)) :=
-  certified_record _ _ _ (pack_89369) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_89369 : Record (value (fromColumns columns_89369)) :=
+  certified_record _ _ (pack_89369) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_89369 (by decide +kernel)
 end HCNAnchors
 end
@@ -5636,7 +6256,7 @@ def rows_94500 : List RowCertificate := [
   ⟨⟨0, 0, [0, 1023]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1213]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_94500 : allRowsOK certifiedTable 22 279 359 1280 875 rows_94500 = true := by decide +kernel
+def rowOK_94500 : allRowsOK certifiedTable 22 279 359 1280 875 rows_94500 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5644,11 +6264,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_94500 : List ℕ := [848,42,11,7,4,4,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_94500 := compactAnchor certifiedTable 22 279 359 1280 875 107698152627875562199970753551606695557867148066404887138892452504458971148705173683099577493438129758094649636740280922620516184470499240152386586732556076780983698943932176881987669388470845523532401444563436072934668435905474855931769861475915252087386651230208000 4486237107885205919070734923558554118288128393683898657627090249555843439434093585381035885816299068725816998392621200285960651356031245037438976000000 columns_94500 rows_94500
+noncomputable def pack_94500 := compactAnchor certifiedTable 22 279 359 1280 875 107698152627875562199970753551606695557867148066404887138892452504458971148705173683099577493438129758094649636740280922620516184470499240152386586732556076780983698943932176881987669388470845523532401444563436072934668435905474855931769861475915252087386651230208000 4486237107885205919070734923558554118288128393683898657627090249555843439434093585381035885816299068725816998392621200285960651356031245037438976000000 columns_94500 rows_94500
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_94500 : Record (value (fromColumns columns_94500)) :=
-  certified_record _ _ _ (pack_94500) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_94500 : Record (value (fromColumns columns_94500)) :=
+  certified_record _ _ (pack_94500) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_94500 (by decide +kernel)
 end HCNAnchors
 end
@@ -5678,7 +6298,7 @@ def rows_97149 : List RowCertificate := [
   ⟨⟨0, 0, [0, 333]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 591]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_97149 : allRowsOK certifiedTable 235 2987 34 687 890 rows_97149 = true := by decide +kernel
+def rowOK_97149 : allRowsOK certifiedTable 235 2987 34 687 890 rows_97149 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5686,11 +6306,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_97149 : List ℕ := [863,42,12,7,4,4,3,2,2,2,2,1,1,1,1,1,1,1,0,0]
-def pack_97149 := compactAnchor certifiedTable 235 2987 34 687 890 4705404087080301896224855536505397600053587610453273789022970511554815422134361508330409273739974181217660639062274033696572099110305758801751204898736530031945698462659692762758629267361883554820146307380606230983897620410334133438896313094457054640532647716681940992000 766700471251243888342794794732037634878677513205332534529478532463726883145786831406269896005314936784551788523884310186718203240503296000000 columns_97149 rows_97149
+noncomputable def pack_97149 := compactAnchor certifiedTable 235 2987 34 687 890 4705404087080301896224855536505397600053587610453273789022970511554815422134361508330409273739974181217660639062274033696572099110305758801751204898736530031945698462659692762758629267361883554820146307380606230983897620410334133438896313094457054640532647716681940992000 766700471251243888342794794732037634878677513205332534529478532463726883145786831406269896005314936784551788523884310186718203240503296000000 columns_97149 rows_97149
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_97149 : Record (value (fromColumns columns_97149)) :=
-  certified_record _ _ _ (pack_97149) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_97149 : Record (value (fromColumns columns_97149)) :=
+  certified_record _ _ (pack_97149) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_97149 (by decide +kernel)
 end HCNAnchors
 end
@@ -5721,7 +6341,7 @@ def rows_99503 : List RowCertificate := [
   ⟨⟨0, 0, [0, 573]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 805]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_99503 : allRowsOK certifiedTable 232 2955 34 818 903 rows_99503 = true := by decide +kernel
+def rowOK_99503 : allRowsOK certifiedTable 232 2955 34 818 903 rows_99503 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5729,11 +6349,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_99503 : List ℕ := [876,42,12,7,4,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0]
-def pack_99503 := compactAnchor certifiedTable 232 2955 34 818 903 40575442401433508561972649005318123304883147057719177768080183611217945198025988922360750284713545781615869426524367246360335406222762922214679863716262793707051749269587582223703885219187947453775409000065185520231672954106797074875198523020833885910782579047429958533120000 1804354116504730741608255594233006879577930461885950774068695440525616344426696022737833139862896727072810106654369468764700754412335104000000 columns_99503 rows_99503
+noncomputable def pack_99503 := compactAnchor certifiedTable 232 2955 34 818 903 40575442401433508561972649005318123304883147057719177768080183611217945198025988922360750284713545781615869426524367246360335406222762922214679863716262793707051749269587582223703885219187947453775409000065185520231672954106797074875198523020833885910782579047429958533120000 1804354116504730741608255594233006879577930461885950774068695440525616344426696022737833139862896727072810106654369468764700754412335104000000 columns_99503 rows_99503
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_99503 : Record (value (fromColumns columns_99503)) :=
-  certified_record _ _ _ (pack_99503) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_99503 : Record (value (fromColumns columns_99503)) :=
+  certified_record _ _ (pack_99503) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_99503 (by decide +kernel)
 end HCNAnchors
 end
@@ -5765,7 +6385,7 @@ def rows_107246 : List RowCertificate := [
   ⟨⟨0, 0, [0, 767]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 977]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_107246 : allRowsOK certifiedTable 211 2704 37 994 945 rows_107246 = true := by decide +kernel
+def rowOK_107246 : allRowsOK certifiedTable 211 2704 37 994 945 rows_107246 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5773,11 +6393,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_107246 : List ℕ := [918,42,12,8,4,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0]
-def pack_107246 := compactAnchor certifiedTable 211 2704 37 994 945 223065853612657437174026901407140185178327748754511990868370766484296004292917588709885063151190230861105814043556393305870355969686581301342005639386989724561128790646362307914904503045824033268904772331909163107286760552008194979708724400488940373293320128992315526080494762039705600000 411676777039228956871004734656664804828914786234613751088778449239819703439140599207038681689305892716648816618097065847139428381108124889088000000 columns_107246 rows_107246
+noncomputable def pack_107246 := compactAnchor certifiedTable 211 2704 37 994 945 223065853612657437174026901407140185178327748754511990868370766484296004292917588709885063151190230861105814043556393305870355969686581301342005639386989724561128790646362307914904503045824033268904772331909163107286760552008194979708724400488940373293320128992315526080494762039705600000 411676777039228956871004734656664804828914786234613751088778449239819703439140599207038681689305892716648816618097065847139428381108124889088000000 columns_107246 rows_107246
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_107246 : Record (value (fromColumns columns_107246)) :=
-  certified_record _ _ _ (pack_107246) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_107246 : Record (value (fromColumns columns_107246)) :=
+  certified_record _ _ (pack_107246) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_107246 (by decide +kernel)
 end HCNAnchors
 end
@@ -5809,7 +6429,7 @@ def rows_111307 : List RowCertificate := [
   ⟨⟨0, 0, [0, 765]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 980]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_111307 : allRowsOK certifiedTable 221 2842 36 989 969 rows_111307 = true := by decide +kernel
+def rowOK_111307 : allRowsOK certifiedTable 221 2842 36 989 969 rows_111307 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5817,11 +6437,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_111307 : List ℕ := [941,42,13,8,4,4,3,2,2,2,2,1,1,1,1,1,1,1,1,0]
-def pack_111307 := compactAnchor certifiedTable 221 2842 36 989 969 2494949338855956104983385943145529886011202106432119096925789278261729781306137103989935359774106106831092160709719345782360686733547484529450612323475756132495041949661866702764574977981631802762400965895509147886787437147547147296459257567648972169241775440834626614137396006405827618406400000 23773620051700221010841614546802093903143667008554747359535088768217323292056071435035512402610878488006193492503183858969542132674608398364672000000 columns_111307 rows_111307
+noncomputable def pack_111307 := compactAnchor certifiedTable 221 2842 36 989 969 2494949338855956104983385943145529886011202106432119096925789278261729781306137103989935359774106106831092160709719345782360686733547484529450612323475756132495041949661866702764574977981631802762400965895509147886787437147547147296459257567648972169241775440834626614137396006405827618406400000 23773620051700221010841614546802093903143667008554747359535088768217323292056071435035512402610878488006193492503183858969542132674608398364672000000 columns_111307 rows_111307
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_111307 : Record (value (fromColumns columns_111307)) :=
-  certified_record _ _ _ (pack_111307) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_111307 : Record (value (fromColumns columns_111307)) :=
+  certified_record _ _ (pack_111307) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_111307 (by decide +kernel)
 end HCNAnchors
 end
@@ -5854,7 +6474,7 @@ def rows_118987 : List RowCertificate := [
   ⟨⟨0, 0, [0, 941]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 1135]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_118987 : allRowsOK certifiedTable 151 1951 52 1239 1010 rows_118987 = true := by decide +kernel
+def rowOK_118987 : allRowsOK certifiedTable 151 1951 52 1239 1010 rows_118987 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5862,11 +6482,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_118987 : List ℕ := [982,42,13,8,4,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_118987 := compactAnchor certifiedTable 151 1951 52 1239 1010 5943655919032362488930022751531953535023503879596348413804934321432765901153629155604309558783536460550591971871269103494775930946429340054260577028033633847176082121697934707494725552256997242048616528660492836896150792093048184120876171180518696958882083595080070625159989430420585370594036193375027200000 3067776390244506999375973686927239744976637905965323244128387037255665776229028191451419924318001082593045033876428018816776579827327059460532681670087610467037184000000 columns_118987 rows_118987
+noncomputable def pack_118987 := compactAnchor certifiedTable 151 1951 52 1239 1010 5943655919032362488930022751531953535023503879596348413804934321432765901153629155604309558783536460550591971871269103494775930946429340054260577028033633847176082121697934707494725552256997242048616528660492836896150792093048184120876171180518696958882083595080070625159989430420585370594036193375027200000 3067776390244506999375973686927239744976637905965323244128387037255665776229028191451419924318001082593045033876428018816776579827327059460532681670087610467037184000000 columns_118987 rows_118987
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_118987 : Record (value (fromColumns columns_118987)) :=
-  certified_record _ _ _ (pack_118987) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_118987 : Record (value (fromColumns columns_118987)) :=
+  certified_record _ _ (pack_118987) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_118987 (by decide +kernel)
 end HCNAnchors
 end
@@ -5898,7 +6518,7 @@ def rows_124513 : List RowCertificate := [
   ⟨⟨0, 0, [0, 705]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 916]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_124513 : allRowsOK certifiedTable 147 1907 53 1084 1038 rows_124513 = true := by decide +kernel
+def rowOK_124513 : allRowsOK certifiedTable 147 1907 53 1084 1038 rows_124513 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5906,11 +6526,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_124513 : List ℕ := [1010,43,13,8,4,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_124513 := compactAnchor certifiedTable 147 1907 53 1084 1038 2393231980398826955209838414096781968617269351955822323591906359435782632026138052659306687965826122620786250558804942642997055962143907203866754106014999927655618874947148896196859906822438325790094128060174695785427793780387875601689031195564892102024988040113157172165540253565195158613508644673694408166604800000 2046883184907608349721661185433543588287217073055447216813063874864643621491906226949308157584238039327275456106864847912441906758783504284624844487503872000000 columns_124513 rows_124513
+noncomputable def pack_124513 := compactAnchor certifiedTable 147 1907 53 1084 1038 2393231980398826955209838414096781968617269351955822323591906359435782632026138052659306687965826122620786250558804942642997055962143907203866754106014999927655618874947148896196859906822438325790094128060174695785427793780387875601689031195564892102024988040113157172165540253565195158613508644673694408166604800000 2046883184907608349721661185433543588287217073055447216813063874864643621491906226949308157584238039327275456106864847912441906758783504284624844487503872000000 columns_124513 rows_124513
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_124513 : Record (value (fromColumns columns_124513)) :=
-  certified_record _ _ _ (pack_124513) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_124513 : Record (value (fromColumns columns_124513)) :=
+  certified_record _ _ (pack_124513) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_124513 (by decide +kernel)
 end HCNAnchors
 end
@@ -5942,7 +6562,7 @@ def rows_126398 : List RowCertificate := [
   ⟨⟨0, 0, [0, 697]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 908]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_126398 : allRowsOK certifiedTable 209 2714 37 1044 1048 rows_126398 = true := by decide +kernel
+def rowOK_126398 : allRowsOK certifiedTable 209 2714 37 1044 1048 rows_126398 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5950,11 +6570,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_126398 : List ℕ := [1019,44,13,8,4,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_126398 := compactAnchor certifiedTable 209 2714 37 1044 1048 1838002160946299101601155902026328551898062862302071544518584084046681061396074024442347536357754462172763840429162195949821738978926520732569667153419519944439515295959410352279188408439632634206792290350214166363208545623337888462097175958193837134355190814806904708223134914738069881815174639109397305471952486400000 29364809707008900949401371212630858807118582115802243981376880194152500288383414619949408054366608170436665006889733698185817135940246619933549213105315297360474112000000 columns_126398 rows_126398
+noncomputable def pack_126398 := compactAnchor certifiedTable 209 2714 37 1044 1048 1838002160946299101601155902026328551898062862302071544518584084046681061396074024442347536357754462172763840429162195949821738978926520732569667153419519944439515295959410352279188408439632634206792290350214166363208545623337888462097175958193837134355190814806904708223134914738069881815174639109397305471952486400000 29364809707008900949401371212630858807118582115802243981376880194152500288383414619949408054366608170436665006889733698185817135940246619933549213105315297360474112000000 columns_126398 rows_126398
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_126398 : Record (value (fromColumns columns_126398)) :=
-  certified_record _ _ _ (pack_126398) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_126398 : Record (value (fromColumns columns_126398)) :=
+  certified_record _ _ (pack_126398) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_126398 (by decide +kernel)
 end HCNAnchors
 end
@@ -5986,7 +6606,7 @@ def rows_130289 : List RowCertificate := [
   ⟨⟨0, 0, [0, 689]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 901]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_130289 : allRowsOK certifiedTable 173 2252 45 1006 1067 rows_130289 = true := by decide +kernel
+def rowOK_130289 : allRowsOK certifiedTable 173 2252 45 1006 1067 rows_130289 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -5994,11 +6614,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_130289 : List ℕ := [1038,45,13,8,4,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_130289 := compactAnchor certifiedTable 173 2252 45 1006 1067 1445463715437319895070400238342369615726297372925942728898839118384999480475837287190244257712901557195451012556386884085210209828675141552756228478798019908945456893231951002163626698425997171784516074484699627281350822951652862299024006283154295725245221422870223683497336437267289773295671421784081541736918537784524800000 982380437133398035546337345568677247206621399774278644998373728729274463586515893046468076904594412310485179384314642805109046375359962174650911763498782038306816000000 columns_130289 rows_130289
+noncomputable def pack_130289 := compactAnchor certifiedTable 173 2252 45 1006 1067 1445463715437319895070400238342369615726297372925942728898839118384999480475837287190244257712901557195451012556386884085210209828675141552756228478798019908945456893231951002163626698425997171784516074484699627281350822951652862299024006283154295725245221422870223683497336437267289773295671421784081541736918537784524800000 982380437133398035546337345568677247206621399774278644998373728729274463586515893046468076904594412310485179384314642805109046375359962174650911763498782038306816000000 columns_130289 rows_130289
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_130289 : Record (value (fromColumns columns_130289)) :=
-  certified_record _ _ _ (pack_130289) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_130289 : Record (value (fromColumns columns_130289)) :=
+  certified_record _ _ (pack_130289) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_130289 (by decide +kernel)
 end HCNAnchors
 end
@@ -6030,7 +6650,7 @@ def rows_132318 : List RowCertificate := [
   ⟨⟨0, 0, [0, 673]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 882]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_132318 : allRowsOK certifiedTable 59 769 131 978 1078 rows_132318 = true := by decide +kernel
+def rowOK_132318 : allRowsOK certifiedTable 59 769 131 978 1078 rows_132318 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -6038,11 +6658,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_132318 : List ℕ := [1048,46,13,8,4,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_132318 := compactAnchor certifiedTable 59 769 131 978 1078 2220232266911723358828134766093879729755592764814248031588616885839359202010886073124215179847016791852212755286610253954882882296845017425033566943433758580140221788004276739323330608782331655861016690408498627504154864053738796491300873650924998233976660105528663577851908767642557091782151303860349248107906874037030092800000 27263833182206204426265180702133626282460165634695292607095198660867828332608037203788395564524525044622752099595872933806808050422846303351643028198936133513216000000 columns_132318 rows_132318
+noncomputable def pack_132318 := compactAnchor certifiedTable 59 769 131 978 1078 2220232266911723358828134766093879729755592764814248031588616885839359202010886073124215179847016791852212755286610253954882882296845017425033566943433758580140221788004276739323330608782331655861016690408498627504154864053738796491300873650924998233976660105528663577851908767642557091782151303860349248107906874037030092800000 27263833182206204426265180702133626282460165634695292607095198660867828332608037203788395564524525044622752099595872933806808050422846303351643028198936133513216000000 columns_132318 rows_132318
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_132318 : Record (value (fromColumns columns_132318)) :=
-  certified_record _ _ _ (pack_132318) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_132318 : Record (value (fromColumns columns_132318)) :=
+  certified_record _ _ (pack_132318) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_132318 (by decide +kernel)
 end HCNAnchors
 end
@@ -6073,7 +6693,7 @@ def rows_135903 : List RowCertificate := [
   ⟨⟨0, 0, [0, 433]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 664]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_135903 : allRowsOK certifiedTable 219 2861 35 844 1096 rows_135903 = true := by decide +kernel
+def rowOK_135903 : allRowsOK certifiedTable 219 2861 35 844 1096 rows_135903 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -6081,11 +6701,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_135903 : List ℕ := [1066,46,14,8,4,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_135903 := compactAnchor certifiedTable 219 2861 35 844 1096 776027423169742410902190080163885343836066812985954981323688513228630638202588958337432352141088493177741947362470877883665091062432186997157332497092665612309704400526124162070900238811514066125373812387260618944598896910004404089887434963130776982730103448938274646603214362646520648357520361865556524394665519450084288862617600000 183850750799332498895503805986922679538557367521466424729004883084911632647425931866536853639332610425011348084822196014948189648800589621245824861491756437504000000 columns_135903 rows_135903
+noncomputable def pack_135903 := compactAnchor certifiedTable 219 2861 35 844 1096 776027423169742410902190080163885343836066812985954981323688513228630638202588958337432352141088493177741947362470877883665091062432186997157332497092665612309704400526124162070900238811514066125373812387260618944598896910004404089887434963130776982730103448938274646603214362646520648357520361865556524394665519450084288862617600000 183850750799332498895503805986922679538557367521466424729004883084911632647425931866536853639332610425011348084822196014948189648800589621245824861491756437504000000 columns_135903 rows_135903
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_135903 : Record (value (fromColumns columns_135903)) :=
-  certified_record _ _ _ (pack_135903) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_135903 : Record (value (fromColumns columns_135903)) :=
+  certified_record _ _ (pack_135903) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_135903 (by decide +kernel)
 end HCNAnchors
 end
@@ -6116,7 +6736,7 @@ def rows_145044 : List RowCertificate := [
   ⟨⟨0, 0, [0, 408]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 641]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_145044 : allRowsOK certifiedTable 214 2811 36 650 1146 rows_145044 = true := by decide +kernel
+def rowOK_145044 : allRowsOK certifiedTable 214 2811 36 650 1146 rows_145044 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -6124,11 +6744,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_145044 : List ℕ := [1116,46,14,8,5,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_145044 := compactAnchor certifiedTable 214 2811 36 650 1146 1048475044144961440679964258833637584793382833738153906021659979360344042198131896040285583984557237796440620363677447989572799162223103795437666474376093149062966675616402286490656228184909777915859265643806419707474570819501619921142995480888838322723073904991019895565088407225145289988143653542947975420291979274186053420326991887023871098880000 46545396870625720242137359435600285244914171595248480028501973784388972424220580084826300120173929235258841325752021571837932909247842181979487641726976000000 columns_145044 rows_145044
+noncomputable def pack_145044 := compactAnchor certifiedTable 214 2811 36 650 1146 1048475044144961440679964258833637584793382833738153906021659979360344042198131896040285583984557237796440620363677447989572799162223103795437666474376093149062966675616402286490656228184909777915859265643806419707474570819501619921142995480888838322723073904991019895565088407225145289988143653542947975420291979274186053420326991887023871098880000 46545396870625720242137359435600285244914171595248480028501973784388972424220580084826300120173929235258841325752021571837932909247842181979487641726976000000 columns_145044 rows_145044
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_145044 : Record (value (fromColumns columns_145044)) :=
-  certified_record _ _ _ (pack_145044) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_145044 : Record (value (fromColumns columns_145044)) :=
+  certified_record _ _ (pack_145044) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_145044 (by decide +kernel)
 end HCNAnchors
 end
@@ -6158,7 +6778,7 @@ def rows_150959 : List RowCertificate := [
   ⟨⟨0, 0, [0, 131]⟩, 1, 132⟩,
   ⟨⟨0, 0, [0, 387]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_150959 : allRowsOK certifiedTable 157 2070 49 550 1181 rows_150959 = true := by decide +kernel
+def rowOK_150959 : allRowsOK certifiedTable 157 2070 49 550 1181 rows_150959 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -6166,11 +6786,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_150959 : List ℕ := [1150,47,14,8,5,4,3,2,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_150959 := compactAnchor certifiedTable 157 2070 49 550 1181 27018996151648594025408942964836115188424037128679058722666122473908275963296522674724990890283608232254845418007677592447736728477546576742109509084005652476850569499061730769941946657797405621155431514072349745590719010528372259481987587179360121645162576519164649750824340890284374776085079318301496515157395434522433498757680230684949118846055093370880000 1497285565592506489388731211072826419156822310924610748857971252571751394002860497164229113369402282198935082536287654820571328359618544461905764175872000000 columns_150959 rows_150959
+noncomputable def pack_150959 := compactAnchor certifiedTable 157 2070 49 550 1181 27018996151648594025408942964836115188424037128679058722666122473908275963296522674724990890283608232254845418007677592447736728477546576742109509084005652476850569499061730769941946657797405621155431514072349745590719010528372259481987587179360121645162576519164649750824340890284374776085079318301496515157395434522433498757680230684949118846055093370880000 1497285565592506489388731211072826419156822310924610748857971252571751394002860497164229113369402282198935082536287654820571328359618544461905764175872000000 columns_150959 rows_150959
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_150959 : Record (value (fromColumns columns_150959)) :=
-  certified_record _ _ _ (pack_150959) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_150959 : Record (value (fromColumns columns_150959)) :=
+  certified_record _ _ (pack_150959) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_150959 (by decide +kernel)
 end HCNAnchors
 end
@@ -6202,7 +6822,7 @@ def rows_155085 : List RowCertificate := [
   ⟨⟨0, 0, [0, 604]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 814]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_155085 : allRowsOK certifiedTable 211 2788 36 846 1207 rows_155085 = true := by decide +kernel
+def rowOK_155085 : allRowsOK certifiedTable 211 2788 36 846 1207 rows_155085 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -6210,11 +6830,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_155085 : List ℕ := [1176,47,14,8,5,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_155085 := compactAnchor certifiedTable 211 2788 36 846 1207 2039865905427197481272678960037311591026818467249407632900841346822460795107252248332415107439441784573629688810362934820850415121605175306283263883003462395712756518939467045075230559422553212555824798381594830891942431957233489865818092367421299761822255556203490607952667653282699656694989545451246320711193037410785256444319998001090486921504716722225398415360000 60010040898516168070399414483297186422482134613374597600794080148774208056553538983189328569617879425370586302691264994254956715180920017363981298271197081882126936546135427338240000000 columns_155085 rows_155085
+noncomputable def pack_155085 := compactAnchor certifiedTable 211 2788 36 846 1207 2039865905427197481272678960037311591026818467249407632900841346822460795107252248332415107439441784573629688810362934820850415121605175306283263883003462395712756518939467045075230559422553212555824798381594830891942431957233489865818092367421299761822255556203490607952667653282699656694989545451246320711193037410785256444319998001090486921504716722225398415360000 60010040898516168070399414483297186422482134613374597600794080148774208056553538983189328569617879425370586302691264994254956715180920017363981298271197081882126936546135427338240000000 columns_155085 rows_155085
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_155085 : Record (value (fromColumns columns_155085)) :=
-  certified_record _ _ _ (pack_155085) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_155085 : Record (value (fromColumns columns_155085)) :=
+  certified_record _ _ (pack_155085) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_155085 (by decide +kernel)
 end HCNAnchors
 end
@@ -6246,7 +6866,7 @@ def rows_163854 : List RowCertificate := [
   ⟨⟨0, 0, [0, 570]⟩, 0, 0⟩,
   ⟨⟨0, 0, [0, 780]⟩, 0, 0⟩]
 set_option maxRecDepth 65536 in
-theorem rowOK_163854 : allRowsOK certifiedTable 215 2858 35 819 1262 rows_163854 = true := by decide +kernel
+def rowOK_163854 : allRowsOK certifiedTable 215 2858 35 819 1262 rows_163854 = true := by decide +kernel
 end HCNAnchors
 end
 
@@ -6254,11 +6874,11 @@ section
 namespace HCNAnchors
 open HCNStructure HCNEnvelope
 def columns_163854 : List ℕ := [1231,48,14,8,5,4,3,3,2,2,2,2,1,1,1,1,1,1,1,0]
-def pack_163854 := compactAnchor certifiedTable 215 2858 35 819 1262 110240871978812472129745576892836642216909679895962592796142622574740506252393749023945990946459216964878757327758417106151497607166104270618493788121364268247652969539195147908247167800239255257574590644493402582855208468010528738184405838765155030107496250077273794791497668799155556651782520740039991879258675538157084427459422203655359733668188498617097341280711699384206622720000 318772381693573181072619603782038766926363071143511041958293776663642276456291731217489209560895468103339885503383354176562577354427895195354220052075140382863360000000 columns_163854 rows_163854
+noncomputable def pack_163854 := compactAnchor certifiedTable 215 2858 35 819 1262 110240871978812472129745576892836642216909679895962592796142622574740506252393749023945990946459216964878757327758417106151497607166104270618493788121364268247652969539195147908247167800239255257574590644493402582855208468010528738184405838765155030107496250077273794791497668799155556651782520740039991879258675538157084427459422203655359733668188498617097341280711699384206622720000 318772381693573181072619603782038766926363071143511041958293776663642276456291731217489209560895468103339885503383354176562577354427895195354220052075140382863360000000 columns_163854 rows_163854
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 150000 in
-theorem record_163854 : Record (value (fromColumns columns_163854)) :=
-  certified_record _ _ _ (pack_163854) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
+def record_163854 : Record (value (fromColumns columns_163854)) :=
+  certified_record _ _ (pack_163854) certifiedTable_valid smallPrefix_eq (fromColumns_valid _)
     (by decide +kernel) rowOK_163854 (by decide +kernel)
 end HCNAnchors
 end
@@ -6382,9 +7002,9 @@ open HCNEnvelope
 def block0 := expandChunk 0 [0,33,16777216,34,35,17592193875968,39582418599969,17592210653184,36,37,23058430096438329344,137197659048214790178,23058431664095002624,38,41911002535639900028928,41911002535639900028928,41911002537675714461729,41911002535639916806144,41911002535468101271587,41911002575054848393249,39,68908771719093795798810624,68908771719093795798810624,40]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check0 : block0.all checkedRow = true := by decide +kernel
+def check0 : block0.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links0 : linked block0 = true := by decide +kernel
+def links0 : linked block0 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6394,9 +7014,9 @@ open HCNEnvelope
 def block1 := expandChunk 309636199371819598603100171 [23985088261155245585128292352,23985088261154986096030908450,23985088261154856022308847616,23985088261154856022308847616,23985088261154856022308847616,41,20599322253708728738829438943232,18222477378280798800138811211809,7764359926397905793584259268608,7764359926397905793584259268608,20837006741251520787102058938404,7764359926398454524656965681152,7764359926398454523402835230720,18222477378280797646515108577317,20916234904071309325113104039936,18222477378588627690310797885473,7764359926400210928868761567232,7764359926400210928868761567232,7764359926400210928868761567232,21233147553960040134117993480227,19410899816017822006928644112384,19410899816017822006928644112384,7685131763906699216251395375104,7685131764020838445204396572706]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check1 : block1.all checkedRow = true := by decide +kernel
+def check1 : block1.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links1 : linked block1 = true := by decide +kernel
+def links1 : linked block1 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6406,9 +7026,9 @@ open HCNEnvelope
 def block2 := expandChunk 634134936313522566744758038555 [396140812594380137304380440576,396140812594380137304380440576,396140812594380137304380440576,7685131763906699217900656394273,396140812573627550218403741696,396140812573627550218403741696,7685131763885946630814679695393,7764359926400211637065912188928,7764359926400211637065912188928,7764359926400211637065912188928,7764359926400211637065912188928,42,43,3136147302555036153958160156349136896,4153837486827862369150137436876275712,4153837486827862369150137436876275712,4153837486827862357620922304908460032,4153837486827862357620922304908460032,4153837486827862357620922304908460032,4153837486827862357620091074111340577,44,2243736856884937993565389870236919889920,2243736856884937993565389870236919889920,2243736856884937993565389870236919889920]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check2 : block2.all checkedRow = true := by decide +kernel
+def check2 : block2.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links2 : linked block2 = true := by decide +kernel
+def links2 : linked block2 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6418,9 +7038,9 @@ open HCNEnvelope
 def block3 := expandChunk 5447177625434934817180231032397692422189 [2243736856884937993565389870236919889920,2243736856884937993565389870236916809728,1573805947009340393621871111855623143424,1573805947009340393621871111855623143424,1573805947009340393621871111855623143424,1573805947009340393621871111855623143424,1573805947009340393621871111855623143424,1573805947009340393621870494786544205860,850705917302346158833995840717428457472,850705917302346158833995839334448988160,850705917302346158833995839334448988160,850705917302346158833995839334448988160,850705917302346158834094918526251139072,850705917302346158834094918525949149184,850705917302346158890588072251684651008,850705917302346158890588072251684651008,850705917302346158890588072251684651008,850705917302346158890588072251679047713,2477680984143083187196794815409727504384,850705917302346158762534973626585743360,850705917302346158762534973626585743360,850705917302346158762534973626585743360,850705917302346158762534973629823746048,850705917302346158890588072251679047713]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check3 : block3.all checkedRow = true := by decide +kernel
+def check3 : block3.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links3 : linked block3 = true := by decide +kernel
+def links3 : linked block3 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6430,9 +7050,9 @@ open HCNEnvelope
 def block4 := expandChunk 5447177625434934817180231049989878470722 [2477680984143083187196794815409727504384,2477680984143083187196794815409727504384,2892400118827976939670835718222013005858,467888254516290387366238538842463305728,467888254516290387366238538842463305728,467888254516290387366238538842463305728,467888254516290387366238538842463305728,467888254516290387366238538842463305728,467888254516290387262140085218681290790,467888254516290488793523871382558801920,467888254516290488793523871382558801920,467888254516290488793523871382558801920,1573805947009340495049491345535805489152,1573805947009340495049540885131706564608,1573805947009340393518107559371927978023,1573805947009396306337751125945103024128,1573805947009396306337424614972118663168,1573805947009396306337424614972118663168,1573805947009422902705456135599873327139,850705917302402071478150568245982035968,850705917302402071478150568245982035968,850705917302402071477754251478773432320,850705917302402071477754251478773432320,850705917302402071477754251478773432320]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check4 : block4.all checkedRow = true := by decide +kernel
+def check4 : block4.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links4 : linked block4 = true := by decide +kernel
+def links4 : linked block4 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6442,9 +7062,9 @@ open HCNEnvelope
 def block5 := expandChunk 5447177625434934968369745478121957644374 [850705917302356736759518701748177862689,1190988284223287039973905897342267981824,1190988284223287039973905897342267981824,1190988284223287039973905897342267981824,1190988284223287039973905897342267981824,1190988284223287039973905897342267981824,45,381116250951451081496831726826801684021248,1105237127759208180406157130930428719923200,1105237127759208180406157130930428719923200,1105237127759208180406156808923055362932736,1105237127759208180406156808923055362932736,1105237127759208180406156808923055362932736,1105237127759208180406156808923054621065250,1350240431942283865032842883508551901282304,1350240431942283865032842883508551901282304,1491797896581394234401535405874581931556897,381116250951451081496831409164431266971648,381116250951451081496831409164431266971648,381116250951451081496831409163769842008064,381116250951451081496831404818542838677537,381116250951451081496831818991997357686784,381116250951451081496831409164431266971648,381116250951451081496831409164431266971648]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check5 : block5.all checkedRow = true := by decide +kernel
+def check5 : block5.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links5 : linked block5 = true := by decide +kernel
+def links5 : linked block5 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6454,9 +7074,9 @@ open HCNEnvelope
 def block6 := expandChunk 11155819776890746505736228881802302714835049 [381116250951451081496831409164431266971648,381116250951451081496831409164431266971648,381116250951451081496831409164431266971648,381116250951451081496831409164431266971648,381116250951451081496831409164431266971648,381116250951451081496831409164431266971648,381116250951451081496831404819161313968161,381116250951451081496831440689628663840768,381116250951451081496831440689628663840768,381116250951451081496831440689628658565120,381116250951451081496831440689628658565120,381116250951451081496831440689628658565120,381116250951451081496831440689628658565120,381116250951451081496831440689628658565120,381116250951451081496831440689628658565120,381116250951451081496831440689628658565120,381116250951451081496831440689628658565120,381116250951451081496831440689628658565120,381116250951451081496831440689628658565120,381116250951451081496831440691071767576576,381116250951451081496831440849401441943585,381116250951451081496831440821570059173888,381116250951451081496831440821570059173888,381116250951451081496831441432898524217344]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check6 : block6.all checkedRow = true := by decide +kernel
+def check6 : block6.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links6 : linked block6 = true := by decide +kernel
+def links6 : linked block6 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6466,9 +7086,9 @@ open HCNEnvelope
 def block7 := expandChunk 11155819776890746505736228881802302714839167 [381116250951451081496831441432898524217344,381116250951451081496831441432898524217344,381116250951451081496831441432898524217344,381116250951451081496831441432898524217344,381116250951451081496831440495418810564644,266781375666015757773137952954893356826624,266781375666015757773137813341956288610304,266781375666015757773137813341956288610304,266781375666015757773137813341956288610304,266781375666015757773137813341956288610304,266781375666015757773137813341956288610304,266781375666015757773137536369625722585088,266781375666015757773137536369625722585088,266781375666015757773137536369625722585088,266781375666015757773137536369625722585088,266781375666015757773137536369625722585088,266781375666015757773137536369625722585088,266781375666015757773137536369625722585088,266781375666015757773137536369625722585088,266781375666015757773137536369625726255104,266781375666015757773137536369625726255104,266781375666015757773137536369625726255104,266781375666015757773137536369625720160289,266781375666015757773137585910174384979968]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check7 : block7.all checkedRow = true := by decide +kernel
+def check7 : block7.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links7 : linked block7 = true := by decide +kernel
+def links7 : linked block7 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6478,9 +7098,9 @@ open HCNEnvelope
 def block8 := expandChunk 11155819776890746505736228881819894900885653 [266781375666015757773137585910174384979968,266781375666015757773137585910174384979968,266781375666015757773137585910174384979968,266781375666015757773137585910174384979968,266781375666015757773137585910174384979968,266781375666015757773137585909220902240256,266781375666015757773137585909220902240256,266781375666015757773137585909220902240256,266781375666015757773137585909220902240256,266781375666015757773137536369625001164800,266781375666015757773137536369625001164800,266781375666015757773137536369625001164800,266781375666015757773137536369625004834816,266781375666015757773137536369625004834816,266781375666015757773137536369625004834816,266781375666015757773137536369625004834816,266781375666015757773137536369625004834816,266781375666015757773137536369624998740001,947346109507892684699886800773710807891968,947346109507892684699886800773710807891968,947346109507892684699886800773710807891968,947346109507892684699886800773710807891968,947346109507892684699886800773710807891968,947346109507892684699886800773710812839936]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check8 : block8.all checkedRow = true := by decide +kernel
+def check8 : block8.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links8 : linked block8 = true := by decide +kernel
+def links8 : linked block8 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6490,9 +7110,9 @@ open HCNEnvelope
 def block9 := expandChunk 11155819776890746505736228881819894900887724 [947346109507892684699886800772757330100224,947346109507892684699886800772757330100224,947346109507892733359151040261581587873826,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,266781375666015757773137540873181676470272,46,345661550577224658696221485158014057260285952,345661550577224658696221485158014057260285952,345661550577224658744880749730770430770282530,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check9 : block9.all checkedRow = true := by decide +kernel
+def check9 : block9.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links9 : linked block9 = true := by decide +kernel
+def links9 : linked block9 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6502,9 +7122,9 @@ open HCNEnvelope
 def block10 := expandChunk 22847118903072248843438311740073742077033222337 [365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238651083787792842752,365174702625938953945065238916796208757342241,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088,345661550577224658696221485158014057258713088]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check10 : block10.all checkedRow = true := by decide +kernel
+def check10 : block10.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links10 : linked block10 = true := by decide +kernel
+def links10 : linked block10 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6514,9 +7134,9 @@ open HCNEnvelope
 def block11 := expandChunk 22847118903072248843438311740073742077033224408 [345661550577224658696221485158014057258713088,345661550577224658696221484865278861692108837,47,291158529312015815735892755856149017138116460544,291158529312015815735892755856149017138116460544,291158529312015815735892755856149017138116460544,291158529312015815735892755856149017138116460544,291158529312015815735892755856149017138116460544,291158529312015815735890337767697007822080311336,401056601650374726585424967762378912373458337792,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040,155569998504949627043399781016664927775695831040]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check11 : block11.all checkedRow = true := by decide +kernel
+def check11 : block11.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links11 : linked block11 = true := by decide +kernel
+def links11 : linked block11 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6526,9 +7146,9 @@ open HCNEnvelope
 def block12 := expandChunk 46790899513491965631361662443670987744932618344685 [155569998504949627043399781016664927775695568929,155569998504949627043399781016664927774454317056,155569998504949627043399781016664927774454317056,155569998504949627043399781016664927774454317056,155569998504949627043399781016664927774454317056,155569998504949627043399781016664927774454317056,155569998504949627043399781016664927774454054945,172696970817421145632501918170502338092655181824,172696970817421145632501918170502338092655181824,172696970817421145632501918170502338092655181824,172696970817421145632501918170502338092655181824,172696970817421145632501918170502338092655181824,172696970817421145632501918170502338092655181824,172696970817421145632501918170502338092655181824,172696970817421145632501918170502338092655181824,172696970817421145632501918170502338092655181824,172696970817421145632501918170502338092655181824,403911097035786646363944245221813694036602519587,266895318536014497765946086565692748384764559360,266895318536014497765946086565692748384764559360,266895318536014497765946086565692748384764559360,266895318536014497765946086565692748384764559360,266895318536014497765946086565692748384764559360,266895318536014497765946086565692748384764559360]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check12 : block12.all checkedRow = true := by decide +kernel
+def check12 : block12.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links12 : linked block12 = true := by decide +kernel
+def links12 : linked block12 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6538,9 +7158,9 @@ open HCNEnvelope
 def block13 := expandChunk 46790899513491965631361662443670987744941208283394 [266895318536014497765946086565692748384764559360,266895318536014497765946086565692748384764559360,189823943129892664188798644215419223769770754048,189823943129892664188798644215419223769770754048,189823943129892664188798644215419223769770754048,189823943129892664188798644215419223769770754048,189823943129892664188798644215419223769770754048,189823943129892664188798644215419223769770754048,189823943129892664188798644215419223769770754048,189823943129892664188798644215419223769770754048,189823943129892664188798644215419223769770754048,189823943129892664188798644215419223769770754048,189823943129892664188798644215430481858304933921,172696970817421145616099212561196128779887575040,172696970817421145616099212561196128779887575040,172696970817421145616099212561196128779887575040,172696970817421145616099212561196128779887575040,172696970817421145616099212561196128779887575040,172696970817421145616099212561196128779887575040,172696970817421145616099212561196128779887575040,189823943129892664188798644194590074814527045632,189823943129892664188798644194590074814527045632,189823943129892664188798644194590074814527045632,189823943129892664188798644329977288960004587554]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check13 : block13.all checkedRow = true := by decide +kernel
+def check13 : block13.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links13 : linked block13 = true := by decide +kernel
+def links13 : linked block13 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6550,9 +7170,9 @@ open HCNEnvelope
 def block14 := expandChunk 46790899513491965631361662443670987744941212479768 [178405961588244985139558643914463246784678363136,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113101494678225868375109697536,142724769270595988113875207202844555274700718113,178405961588244985139558643914440729061419417600,178405961588244985139558643914440729061419417600,178405961588244985132285746181186892047843328041,178405961588244985528426558898078637789271851008,178405961588244985528426558898078637789271851008,178405961588244985528426558898078637789271851008,142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check14 : block14.all checkedRow = true := by decide +kernel
+def check14 : block14.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links14 : linked block14 = true := by decide +kernel
+def links14 : linked block14 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6562,9 +7182,9 @@ open HCNEnvelope
 def block15 := expandChunk 46790899513491965631995487743785102445689564084526 [142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408,142724769270595988501969409661841259379703185408,142724769270595995790960360974504865347472982049,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,156997246197655594680771383039801966183952973824,48,76728835959872403219558382157804431148113504698368,76728835959872403219558382157804431148113504698368,76728835959872403219558382157804431148113504698368]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check15 : block15.all checkedRow = true := by decide +kernel
+def check15 : block15.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links15 : linked block15 = true := by decide +kernel
+def links15 : linked block15 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6574,9 +7194,9 @@ open HCNEnvelope
 def block16 := expandChunk 95827762203631545613028684684638109078616884700561732 [76728835959872403219558382157804431148113504698368,76728835959872403219558382157804431148113504698368,76728835959872403219558382157804431148113504698368,76728835959872403219558382157804431148113504698368,76728835959872403219558382157804431148113504698368,49,4863877449037244911782734633067736264337456387293184,4863877449037244911782734633067736264337456387293184,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911782734633067603678364606988517376,4863877449037244911800481741470798889985560833392640,4863877449037244911800481741470798889985560833392640,94284393627491209059174734546383859165287040853999649,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check16 : block16.all checkedRow = true := by decide +kernel
+def check16 : block16.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links16 : linked block16 = true := by decide +kernel
+def links16 : linked block16 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6586,9 +7206,9 @@ open HCNEnvelope
 def block17 := expandChunk 196255256993037405415481448159924213612277224524201642330 [4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603369066496,4863877449037244911782734633067473541939603366215713,4863877449037244911782734633067473740612558415003648,4863877449037244911782734633067473740612558415003648,4863877449037244911782734633067473740612558415003648,4863877449037244911782734633067473740612558415003648,4863877449037244911782734633067473740612558415003648,4863877449037244911782734633067473740612558415003648,4863877449037244911782734633067473740612558415003648,4863877449037244911782734633067473740612558415003648,4863877449037244911782734633067473542454174810701824]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check17 : block17.all checkedRow = true := by decide +kernel
+def check17 : block17.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links17 : linked block17 = true := by decide +kernel
+def links17 : linked block17 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6598,9 +7218,9 @@ open HCNEnvelope
 def block18 := expandChunk 196255256993037405415481448159924213612277224524201644401 [4863877449037244911782734633067473542454174810701824,4863877449037244911782734633067473542454174810701824,4863877449037244911782734633067473541939603371458560,4863877449037244911782734633067473541939603371458560,4863877449037244911782734633067473541939603371458560,4863877449037244911782734633067473541939603371458560,4863877449037244911782734633067473541939603366215713,4863877449037244911782734633067473636691117404127232,4863877449037244911782734633067473636691117404127232,4863877449037244911782734633067473636691117404127232,4863877449037244911782734633067473636691117404127232,4863877449037244911782734633067473636691117404127232,4863877449037244911782734633067473636691117404127232,4863877449037244911782734633067473636691117404127232,4863877449037244911782734633067473636691117406683136,4863877449037244911782734633067473636691117406683136,4863877449037244911782734633067473636691117406683136,4863877449037244911782734633067473636691117406683136,4863877449037244911782734633067473636691117406683136,4863877449037244911782734633067473636691117406683136,94284393627491209059179012867159499397170673542496291,4863877449037244911782734633067593301661970073747456,4863877449037244911782734633067593301661970073747456,4863877449037244911782734633067593301661970073747456]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check18 : block18.all checkedRow = true := by decide +kernel
+def check18 : block18.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links18 : linked block18 = true := by decide +kernel
+def links18 : linked block18 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6610,9 +7230,9 @@ open HCNEnvelope
 def block19 := expandChunk 196255256993037405415481448159924213612277224532791581063 [4863877449037244911782734633067593301661970073747456,4863877449037244911782734633067593301661970073747456,4863877449037244911782734633067593301661970073747456,4863877449037244911782734633067593301661970073747456,4863877449037244911789548255043820034549879318609920,4863877449037244911789548255043820034549879318609920,4863877449037244911789548255043820034549879318609920,4863877449037244911789548255043820034549879318609920,4863877449037244911789548255043820034549879318609920,4863877449037244911789548255043820034549879318609920,4863877449037244911789548255043820034549879318609920,4863877449037244911789548255043820034549879318609920,4863877449037244911789548255043820034549879318609920,4863877449037244911789548255043830410843500102811681,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290359841,4863877449037244911782734633067473398431345710170112,4863877449037244911782734633067473398431345710170112]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check19 : block19.all checkedRow = true := by decide +kernel
+def check19 : block19.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links19 : linked block19 = true := by decide +kernel
+def links19 : linked block19 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6622,9 +7242,9 @@ open HCNEnvelope
 def block20 := expandChunk 196255256993037405415481448159924213612277224532791585181 [4863877449037244911782734633067473398431345710170112,4863877449037244911782734633067473398431345710170112,4863877449037244911782734633067473398431345710170112,4863877449037244911782734633067473397824415291637760,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290359841,4863877449037244911782734633067473824021510496681984,4863877449037244911782734633067473824021510496681984,4863877449037244911782734633067473824021510496681984,4863877449037244911782734633067473824021510496681984,4863877449037244911782734633067473781444022222684160,4863877449037244911782734633067473781444022222684160,4863877449037244911782734633067473781444022222684160,4863877449037244911782734633067473781444022222684160,4863877449037244911782734633067473780630383618129920,4863877449037244911782734633067473780630383618129920,4863877449037244911782734633067473397824415291637760,4863877449037244911782734633067473397824415291637760,4863877449037244911782734633067473397824415291637760]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check20 : block20.all checkedRow = true := by decide +kernel
+def check20 : block20.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links20 : linked block20 = true := by decide +kernel
+def links20 : linked block20 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6634,9 +7254,9 @@ open HCNEnvelope
 def block21 := expandChunk 196255256993037405415481448159924213612277224532791587252 [4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911782734633067473397824415290458112,4863877449037244911781863123279789889414943503024170]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check21 : block21.all checkedRow = true := by decide +kernel
+def check21 : block21.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links21 : linked block21 = true := by decide +kernel
+def links21 : linked block21 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6646,9 +7266,9 @@ open HCNEnvelope
 def block22 := expandChunk 196255256993037405415482746234138847319184357156873892299 [2619010934096978031043595988519796079991411704168448,2619010934096978031043595988519796079991411704168448,2619010934096978031043595988519796079991411704168448,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500596139753778544640,28434975855910047179694383184290500902384528439738368,28434975855910047179694383184290500902384528355491874,20203798634462401943478804183871658976784814673264640,20203798634462401943478804183871658976784814673264640,20203798634462401943478804183871658976784814673264640,20203798634462401943478804183871658976784814673264640]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check22 : block22.all checkedRow = true := by decide +kernel
+def check22 : block22.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links22 : linked block22 = true := by decide +kernel
+def links22 : linked block22 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6658,9 +7278,9 @@ open HCNEnvelope
 def block23 := expandChunk 196255256993037405415482746234138847319184357156878086626 [20203798634462401943478804183871658976784814673264640,20203798634462401943478804183871658976784814673264640,20203798634462401943478804183871658976784814673264640,20203798634462401943478804183871658976784814673264640,20203798634462401943478804183871658976784814673264640,20203798634462401943478804183871580210357809115562022,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,20203798634462401943478804183941235258234994877005824,28434975855910047179694383184360014723590886015631360,28434975855910047179694383184360014723590886015631360]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check23 : block23.all checkedRow = true := by decide +kernel
+def check23 : block23.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links23 : linked block23 = true := by decide +kernel
+def links23 : linked block23 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6670,9 +7290,9 @@ open HCNEnvelope
 def block24 := expandChunk 196255256993037405415482746234138847392971333451716293113 [28434975855910047179694383184371820639798060128665600,28434975855910047179694383184371820639798060128665600,28434975855910047179694383184371820765898849695039488,28434975855910047179694383184371820765898849695039488,28434975855910047179694383184371820765898849695039488,28434975855910047179694383184371820765898849695039488,28434975855910047179694383184371820765898849695039488,28434975855910047179694383184371820765898849695039488,28434975855910047179694383184371820765898849695039488,28434975855910047179694383184371820765899639969021952,28434975855910047179694383184371820765899639969021952,28434975855910047179694383184371820765899639969021952,28434975855910047179694383184371820766453793829421056,28434975855910047179694383184371820766453793829421056,28434975855910047179694383184371820766453792686211106,20203798634462401943478804183968979231039687787315200,20203798634462401943478804183968979231039687787315200,20203798634462401943478804183968979231039687787315200,20203798634462401943478804183968979231039687787315200,20203798634462401943478804183968979231039687787315200,20203798634462401943478804183968979231039687787315200,20203798634462401943478804183968979231039687787315200,20203798634462401943478804183968979231039687787315200,20203798634462401943478804183968979231039687787315200]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check24 : block24.all checkedRow = true := by decide +kernel
+def check24 : block24.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links24 : linked block24 = true := by decide +kernel
+def links24 : linked block24 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6682,9 +7302,9 @@ open HCNEnvelope
 def block25 := expandChunk 196255256993037405415482746234138847392971333451720487440 [20203798634462401943478804183968979231039687787315200,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,20203798634462401943478804183879844563675523233906688,108501881555446232659245924370190388365810716897181729,2619010934096978031043595988532109021963851841699840,2619010934096978031043595988532109021963851841699840,2619010934096978031043595988532109021963851841699840,2619010934096978031043595988532109021963851841699840,2619010934096978031043595988532109021963851841699840]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check25 : block25.all checkedRow = true := by decide +kernel
+def check25 : block25.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links25 : linked block25 = true := by decide +kernel
+def links25 : linked block25 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6694,9 +7314,9 @@ open HCNEnvelope
 def block26 := expandChunk 196255256993037405415482746234138847392971333451720489511 [2619010934096978031043595988532109021963851841699840,2619010934096978031043595988532109021963851841699840,2619010934096978031043595988532109021963851841699840,2619010934096978031043595988532109021963851841699840,2619010934096978031043595988532109021963851841699840,2619010934096978031043595988527976951291340902137856,2619010934096978031043595988527976951291340902137856,2619010934096978031043595988527976951291340902137856,2619010934096978031043595988527976951291340902137856,2619010934096978031043595988527976951934245966708769,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check26 : block26.all checkedRow = true := by decide +kernel
+def check26 : block26.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links26 : linked block26 = true := by decide +kernel
+def links26 : linked block26 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6706,9 +7326,9 @@ open HCNEnvelope
 def block27 := expandChunk 196255256993037405415482746234138847392971333451720491582 [2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021727147604049953,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021727147604049953,2619010934096978030313429242911034203001334241427456,2619010934096978030313429242911034203001334241427456,2619010934096978030313429242911034203001334241427456,2619010934096978030313429242911034203001334241427456,2619010934096978030313429242911034203001334241427456,2619010934096978030313429242911034203001334241427456]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check27 : block27.all checkedRow = true := by decide +kernel
+def check27 : block27.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links27 : linked block27 = true := by decide +kernel
+def links27 : linked block27 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6718,9 +7338,9 @@ open HCNEnvelope
 def block28 := expandChunk 196255256993037405415482746234138847392971333451720495700 [2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978030313429242800648886464256284557312,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check28 : block28.all checkedRow = true := by decide +kernel
+def check28 : block28.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links28 : linked block28 = true := by decide +kernel
+def links28 : linked block28 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6730,9 +7350,9 @@ open HCNEnvelope
 def block29 := expandChunk 196255256993037405415482746234138847392971333451720495724 [2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330853888,2619010934096978031043595988532109021726357330100224,2619010934096978031043595988532109021727147604049953,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978030313429242800648886464239104688128,2619010934096978031043595988532109021726340150984704,2619010934096978031043595988532109021726340150984704,2619010934096978031043595988532109021726340150984704]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check29 : block29.all checkedRow = true := by decide +kernel
+def check29 : block29.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links29 : linked block29 = true := by decide +kernel
+def links29 : linked block29 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6742,9 +7362,9 @@ open HCNEnvelope
 def block30 := expandChunk 196255256993037405415482746234138847392971333451720497795 [2619010934096978031043595988532109021726340150984704,2619010934096978031043595988532109021726340150984704,2619010934096978031043595988532109021726340150984704,2619010934096978031043595988532109021726340150984704,2619010934096978031043595988532109021726340150984704,2619010934096978031043595988532109021726340150984704,2619010934096978031043595988532109021726340150198305,2619010934096978030313429242961209346881807041953792,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check30 : block30.all checkedRow = true := by decide +kernel
+def check30 : block30.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links30 : linked block30 = true := by decide +kernel
+def links30 : linked block30 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6754,9 +7374,9 @@ open HCNEnvelope
 def block31 := expandChunk 196255256993037405415482746234138847392971333451720499866 [2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978030313429242831344268602891798577152,2619010934096978039724467298925719345314416395288576,2619010934096978039724467298925719345314390607921187,2619010934096978033802003694628736336717107913916416,2619010934096978033802003694628736336717107913916416,2619010934096978033802003694628736336717107913916416,2619010934096978033802003694628736336717107913916416]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check31 : block31.all checkedRow = true := by decide +kernel
+def check31 : block31.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links31 : linked block31 = true := by decide +kernel
+def links31 : linked block31 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6766,9 +7386,9 @@ open HCNEnvelope
 def block32 := expandChunk 196255256993037405415482746234138847392971333460310434481 [2619010934096978033802003694628736336717107913916416,2619010934096978033802003694628736336717107913916416,2619010934096978033802003694628736336717107913916416,2619010934096978033802003694628736336717107913916416,2619010934096978033802003694628736336717107913916416,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942987264,2619010934096978033802003694704884496253380942888993,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check32 : block32.all checkedRow = true := by decide +kernel
+def check32 : block32.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links32 : linked block32 = true := by decide +kernel
+def links32 : linked block32 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6778,9 +7398,9 @@ open HCNEnvelope
 def block33 := expandChunk 196255256993037405415482746234138847392971333460310436552 [2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697407848393346220032,2619010934096978030313429242797697402842849464025125,6360455125664089500428084584169407098973005201604608,6360455125664089500428084584169407098973005201604608,6360455125664089500428084584169407098973005201604608,6360455125664089500428084584169407098973005201604608,6360455125664089500428084584169407098973005201604608,6360455125664089500428084584169407098973005201604608,6360455125664089500428084584169407098973005201604608,6360455125664089500428084584096210418488525700792320,6360455125664089500428084584096210418488525700792320,6360455125664089500428084584096210418488525700792320]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check33 : block33.all checkedRow = true := by decide +kernel
+def check33 : block33.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links33 : linked block33 = true := by decide +kernel
+def links33 : linked block33 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6790,9 +7410,9 @@ open HCNEnvelope
 def block34 := expandChunk 196255256993037405415482746234138847393007362257329400543 [6360455125664089500428084584096210418488525700792320,22448665149402668824014247222637053898861031133872128,22448665149402668824014247222637053898861031133872128,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572478894478524416,22448665149402668829449932996415701572430515966836769,6360455125664089500428084584063744148918796889948160,6360455125664089500428084584063744148918796889948160,6360455125664089500428084584063744148918796889948160,6360455125664089500428084584063744148918796889948160,6360455125664089500428084584063744148918796889948160,6360455125664089500428084584063744148918796889948160,6360455125664089500428084584063744148918796889948160]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check34 : block34.all checkedRow = true := by decide +kernel
+def check34 : block34.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links34 : linked block34 = true := by decide +kernel
+def links34 : linked block34 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6802,9 +7422,9 @@ open HCNEnvelope
 def block35 := expandChunk 196255256993037405415482746234138847393007362257329402614 [6360455125664089500428084584063744148918796889948160,6360455125664089500428084584063744148918796889948160,6360455125664089500428084584063744148918796889948160,22448665149402668824014247222607539108343095851286528,22448665149402668824014247222607539108343095851286528,22448665149402668824014247222607539108343095851286528,22448665149402668824014247222607539108343095851286528,22448665149402668824014247222637053898861031133872128,22448665149402668824014247222637053898861031133872128,22448665149402668824014247222637053898812652622184481,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check35 : block35.all checkedRow = true := by decide +kernel
+def check35 : block35.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links35 : linked block35 = true := by decide +kernel
+def links35 : linked block35 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6814,9 +7434,9 @@ open HCNEnvelope
 def block36 := expandChunk 196255256993037405415482746234138847393007362257329404685 [6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,6360455125664089500428084584063744148918985868509184,22448665149402668824014247222604587629291602970738688,22448665149402668824014247222604587629291602970738688,22448665149402668824014247222604587629291602970738688,22448665149402668824014247222604587629291602970738688,22448665149402668824014247222604587629291602970738688,22448665149402668824014247222604587629243224459051041,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,6360455125664089500428084584063744149011061378613248,22448665149402668824014247222604587629383566811693056]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check36 : block36.all checkedRow = true := by decide +kernel
+def check36 : block36.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links36 : linked block36 = true := by decide +kernel
+def links36 : linked block36 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6826,9 +7446,9 @@ open HCNEnvelope
 def block37 := expandChunk 196255256993037405415482746234138847393007362257329406756 [22448665149402668824014247222604587629383566811693056,22448665149402668824014247222604587629383961948684288,22448665149402668824014247222604587629383961948684288,22448665149402668824014247222604587629383961948684288,22448665149402668824014247222604587629383961948880896,22448665149402668824014247222604587629383961948880896,22448665149402668824014247222604587629383961948880896,22448665149402668824014247222604587629383961948880896,22448665149402668824014247222604587629383961948880896,22448665149402668824014247222604587629383961948880896,22448665149402668824014247222604587629383961948880896,22448665149402668824014247222604587629383961948880896,22448665149402668824014247222604587629383961948880896,22448665149402668824014247222604587629383961947406369,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check37 : block37.all checkedRow = true := by decide +kernel
+def check37 : block37.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links37 : linked block37 = true := by decide +kernel
+def links37 : linked block37 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6838,9 +7458,9 @@ open HCNEnvelope
 def block38 := expandChunk 196255256993037405415482746234138847393007362257329408827 [12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146854306054144,12346765832171467853390377658869688973146854306250752,12346765832171467853390377658869688973146854306250752,12346765832171467853390377658869688973146854306250752,12346765832171467853390377658869688973146854306250752,12346765832171467853390377658869688973146854306250752,12346765832171467853390377658869688973146854306250752,12346765832171467853390377658869688973146854304776225,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check38 : block38.all checkedRow = true := by decide +kernel
+def check38 : block38.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links38 : linked block38 = true := by decide +kernel
+def links38 : linked block38 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6850,9 +7470,9 @@ open HCNEnvelope
 def block39 := expandChunk 196255256993037405415482746234138847393007362257329410898 [12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459169062912,12346765832171467853390377658869688973146459151007778,6360455125664089500914862414627532399184146788810752,6360455125664089500914862414627532399184146788810752,6360455125664089500914862414627532399184146788810752,6360455125664089500914862414627532399184146788810752,6360455125664089500914862414627532399184146788810752,6360455125664089500914862414627532399184146788810752,6360455125664089500914862414627532399184146788810752,6360455125664089500914862414627532399184146788810752,6360455125664089500914862414627532399184146788810752,71087439639775117942319656285966274773706087252131840]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check39 : block39.all checkedRow = true := by decide +kernel
+def check39 : block39.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links39 : linked block39 = true := by decide +kernel
+def links39 : linked block39 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6862,9 +7482,9 @@ open HCNEnvelope
 def block40 := expandChunk 196255256993037405415482746234138847393007362257333605225 [71087439639775117942319656285966274773706087252131840,71087439639775117942319656285966274773706087252131840,71087439639775117942319656285966274773706087252131840,50,12259964326927110866867506383948254516239141141615149056,12259964326927110866867506383948254516239141141615149056,12259964326927110866867506383948254516239141141615149056,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check40 : block40.all checkedRow = true := by decide +kernel
+def check40 : block40.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links40 : linked block40 = true := by decide +kernel
+def links40 : linked block40 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6874,9 +7494,9 @@ open HCNEnvelope
 def block41 := expandChunk 401930766321740606290906005831524789477943755807955542430592 [12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948254516239141141608431616,12259964326927110866867506383948236217069020021733228544,12259964326927110866867506383948236217069020021733228544,12259964326927110866867506383948236217069020021733228544,12259964326927110866867506383948236217069020021733228544,12259964326927110866867506383948236217069020021733228544,12259964326927110866867506383948236217069020021733228544,12259964326927110866867506383948236217069020021733228544,12259964326927110866867506383948236217069020021738373120,12259964326927110866867506383948236217069020021738373120,12259964326927110866867506383948236217069020021738373120,12259964326927110866867506383948236217069019875686481955,19730880088648319051363961363475534835025589602804596736]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check41 : block41.all checkedRow = true := by decide +kernel
+def check41 : block41.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links41 : linked block41 = true := by decide +kernel
+def links41 : linked block41 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6886,9 +7506,9 @@ open HCNEnvelope
 def block42 := expandChunk 401930766321740606290906005831524789477943755807964132365207 [19730880088648319051363961363475534835025589602804596736,19730880088648319051363961363475534835025589602804596736,19730880088648319051363961363475534835025589602804596736,19730880088648319051363961363475534835025589602804596736,19730880088648319051363961363475534835025589602804596736,19730880088648319051363961363475534835025589602804596736,19730880088648319051363961363475534835025589602804596736,19730880088648319051363961363475534835025589602804596736,19730880088648319051363961363475534835025589602804596736,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408665063424,19730880088648319051363961363475534835025576408666472448,19730880088648319051363961363475534835025578023555432482,16282765121700069120057680552387339171883391058511429632]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check42 : block42.all checkedRow = true := by decide +kernel
+def check42 : block42.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links42 : linked block42 = true := by decide +kernel
+def links42 : linked block42 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6898,9 +7518,9 @@ open HCNEnvelope
 def block43 := expandChunk 401930766321740606290906005831524789477943755807964136559534 [16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check43 : block43.all checkedRow = true := by decide +kernel
+def check43 : block43.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links43 : linked block43 = true := by decide +kernel
+def links43 : linked block43 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6910,9 +7530,9 @@ open HCNEnvelope
 def block44 := expandChunk 401930766321740606290906005831524789477943755807964136559558 [16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287225852079492414078976,16282765121700069120057680552387287329615014907030306816,16282765121700069120057680552387287329615014907030306816,16282765121700069120057680552387287329615014907030306816,16282765121700069120057680552387287329615014907030306816,31799282472967193810935944202284167813754748519139278848,31799282472967193810935944202284167813754748519139278848,31799282472967193810935944202284167813754748519139278848,31799282472967193810935944202284167813754748519139278848,31799282472967193810935944202284167813754748519139278848,31799282472967193810935944202284167813754748519139278848,31799282472967193810935944202284167813754748519139278848,31799282472967193810935944202284167813754748519139278848,31799282472967193810935944202284167813754748519139278848,31799282472967193810935700813368915560088836785309745195,5363734393030611005251135591864805681424334721382940672,5363734393030611005251135591864805681424334721382940672,5363734393030611005251135591864805681424334721382940672,5363734393030611005251135591864805681424334721382940672,5363734393030611005251135591864805681424334721382940672,5363734393030611005251135591864805681424334721382940672,5363734393030611005251135591864805681424334721382940672]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check44 : block44.all checkedRow = true := by decide +kernel
+def check44 : block44.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links44 : linked block44 = true := by decide +kernel
+def links44 : linked block44 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6922,9 +7542,9 @@ open HCNEnvelope
 def block45 := expandChunk 401930766321740606290908664287516359309689563422084697248733 [5363734393030611005251135591864805681424334721382940672,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570065009457561600,6129982163463555434139540481361991036570021028991860769,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check45 : block45.all checkedRow = true := by decide +kernel
+def check45 : block45.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links45 : linked block45 = true := by decide +kernel
+def links45 : linked block45 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6934,9 +7554,9 @@ open HCNEnvelope
 def block46 := expandChunk 401930766321740606290908664287516359309689563422084697250804 [6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481302986766755561505,6129982163463555434139540481362024086217916067805986816,6129982163463555434139540481362024086217916067805986816,6129982163463555434139540481362024086217916067806248960,6129982163463555434139540481362024086217916067806248960,6129982163463555434139540481362024086217916067806248960,6129982163463555434139540481362024086217916067806248960,6129982163463555434139540481362024086217916067806248960,6129982163463555434139540481362024086217916067806248960,6129982163463555434139540481362024086217916067806248960,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check46 : block46.all checkedRow = true := by decide +kernel
+def check46 : block46.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links46 : linked block46 = true := by decide +kernel
+def links46 : linked block46 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6946,9 +7566,9 @@ open HCNEnvelope
 def block47 := expandChunk 401930766321740606290908664287516359309689563422084697252875 [6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481303030747221262336,6129982163463555434139540481362000481302986766755561505,6129982163463555434139540481362024086217916067805986816,6129982163463555434139540481362024086217916067805986816,6129982163463555434139540481362024086217916067805986816,6129982163463555434139540481362000481303030747221000192,6129982163463555434139540481362000481303030747221000192,6129982163463555434139540481362000481303030747221000192,6129982163463555434139540481362000481303030747221000192,6129982163463555434139540481362000481303030747221000192,6129982163463555434139540481362000481302986766755889152,6129982163463555434139540481362000481302986766755889152,6129982163463555434139540481362000481302986766755561505,31990844415575429921719717680698159168677522726092865536,31990844415575429921719717680698159168677522726092865536,31990844415575429921719717680698159168676484787116244992,31990844415575429921719717680698159168676484787116244992,31990844415575429921719717680698159168676484787116244992,31990844415575429921719717680698159168676484787116244992,31990844415575429921719717680698159168676484787116244992,31990844415575429921719717680698159168676484787116244992,31990844415575429921719717680698159168676484787116244992]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check47 : block47.all checkedRow = true := by decide +kernel
+def check47 : block47.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links47 : linked block47 = true := by decide +kernel
+def links47 : linked block47 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6958,9 +7578,9 @@ open HCNEnvelope
 def block48 := expandChunk 401930766321740606290908664287516359309689563422084697256993 [31990844415575429921719717680698159168676484787116244992,34672711612090735424137593602289126982292100724788887552,34672711612090735424137593602289126982292100724788887552,34672711612090735424137593602289126982292100724788887552,34672711612090735424137593602289126982292100724788887552,34672711612090735424137593602289126982292100724788887552,34672711612090735424137593602289126982292100724788887552,34672711612090735424137593602289126982292100724788887552,34672711612090735424137593602289126982292100724788887552,34672711612090735424137593602289126982292100724771782690,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864819841606188330452549632,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check48 : block48.all checkedRow = true := by decide +kernel
+def check48 : block48.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links48 : linked block48 = true := by decide +kernel
+def links48 : linked block48 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6970,9 +7590,9 @@ open HCNEnvelope
 def block49 := expandChunk 401930766321740606290908664287516359309689563422084701451320 [5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544,5363734393030611005251135591864805674506739721516908544]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check49 : block49.all checkedRow = true := by decide +kernel
+def check49 : block49.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links49 : linked block49 = true := by decide +kernel
+def links49 : linked block49 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6982,9 +7602,9 @@ open HCNEnvelope
 def block50 := expandChunk 401930766321740606290908664287516359309689563422084701451344 [5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,5363734393030611005251135591864777340307842503645626368,56510773069429651658111726106672895351085495421367222308,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432,5363734393030611005458827466206195237916207057224466432]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check50 : block50.all checkedRow = true := by decide +kernel
+def check50 : block50.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links50 : linked block50 = true := by decide +kernel
+def links50 : linked block50 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -6994,9 +7614,9 @@ open HCNEnvelope
 def block51 := expandChunk 401930766321740606290908664287516359309689563439676887495783 [6129982163463555434638000979781333891738696976213344256,6129982163463555434638000979781333891738696976213344256,6129982163463555434638000979781333891738696976213344256,6129982163463555434139540481361990439399769328608215040,6129982163463555434139540481361990439399769328608215040,6129982163463555434139540481361990439399769328608215040,6129982163463555434139540481361990439399769328608215040,6129982163463555434139540481361990439399769328608215040,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433635161805573980160,6129982163463555434139540481361990433634858340364320801]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check51 : block51.all checkedRow = true := by decide +kernel
+def check51 : block51.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links51 : linked block51 = true := by decide +kernel
+def links51 : linked block51 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -7006,9 +7626,9 @@ open HCNEnvelope
 def block52 := expandChunk 401930766321740606290908664287516359309689563439676887497854 [5363734393030611005458827466206197008801096062407671808,5363734393030611005458827466206197008801096062407671808,5363734393030611005458827466206197008801096062407671808,5363734393030611005458827466206197008801096062407671808,5363734393030611005458827466206197008801096062407671808,5363734393030611005458827466206197008801096062407671808,5363734393030611005458827466206197008801096062407671808,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check52 : block52.all checkedRow = true := by decide +kernel
+def check52 : block52.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links52 : linked block52 = true := by decide +kernel
+def links52 : linked block52 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -7018,9 +7638,9 @@ open HCNEnvelope
 def block53 := expandChunk 401930766321740606290908664287516359309689563439676887497878 [5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206197015718625090048753664,5363734393030611005458827466206162152484662076021669927,5172172450422374900926336016594912005257969534575050752,5172172450422374900926336016594912005257969534575050752,5172172450422374900926336016594912005257969534575050752,5172172450422374900926336016594912005257969534575050752,5172172450422374900926336016594912005257969534575050752,5172172450422374900926336016594912005257969534575050752,5172172450422374900926336016594912005257969534575050752,5172172450422374900926336016594912005257969534575050752,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check53 : block53.all checkedRow = true := by decide +kernel
+def check53 : block53.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links53 : linked block53 = true := by decide +kernel
+def links53 : linked block53 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -7030,9 +7650,9 @@ open HCNEnvelope
 def block54 := expandChunk 401930766321740606290908664287516359460805290891505534336173 [5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081256263680,5172172450422374897748650339140165425215149081255313408,5172172450422374897748650339140165425215149081255313408,5172172450422374897748650339140165425215149081255313408,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check54 : block54.all checkedRow = true := by decide +kernel
+def check54 : block54.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links54 : linked block54 = true := by decide +kernel
+def links54 : linked block54 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -7042,9 +7662,9 @@ open HCNEnvelope
 def block55 := expandChunk 401930766321740606290908664287516359460805290891505534336197 [5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,5172172450422374897748650339140165425215149080550670336,6129982163463555434222617231109108664976860671136235553,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374898164034087814791386251280340691353600,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check55 : block55.all checkedRow = true := by decide +kernel
+def check55 : block55.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links55 : linked block55 = true := by decide +kernel
+def links55 : linked block55 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -7054,9 +7674,9 @@ open HCNEnvelope
 def block56 := expandChunk 401930766321740606290908664287516359460805290891505534338268 [5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425251239381501116416,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check56 : block56.all checkedRow = true := by decide +kernel
+def check56 : block56.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links56 : linked block56 = true := by decide +kernel
+def links56 : linked block56 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -7066,9 +7686,9 @@ open HCNEnvelope
 def block57 := expandChunk 401930766321740606290908664287516359460805290891505534338292 [5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011830996992,5172172450422374897748650339140165425215149011831016020]
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem check57 : block57.all checkedRow = true := by decide +kernel
+def check57 : block57.all checkedRow = true := by decide +kernel
 set_option maxRecDepth 8192 in
-theorem links57 : linked block57 = true := by decide +kernel
+def links57 : linked block57 = true := by decide +kernel
 end HCNStructure
 end
 
@@ -7079,14 +7699,14 @@ open OMA.S_oeis_a351627
 def pathPackets : List ℕ := [block0,block1,block2,block3,block4,block5,block6,block7,block8,block9,block10,block11,block12,block13,block14,block15,block16,block17,block18,block19,block20,block21,block22,block23,block24,block25,block26,block27,block28,block29,block30,block31,block32,block33,block34,block35,block36,block37,block38,block39,block40,block41,block42,block43,block44,block45,block46,block47,block48,block49,block50,block51,block52,block53,block54,block55,block56,block57].flatten
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 2000000 in
-private theorem all_checked : pathPackets.all checkedRow = true := by
+private def all_checked : pathPackets.all checkedRow = true := by
   simp only [pathPackets, List.flatten_cons, List.flatten_nil, List.all_append, List.all_nil, check0, check1, check2, check3, check4, check5, check6, check7, check8, check9, check10, check11, check12, check13, check14, check15, check16, check17, check18, check19, check20, check21, check22, check23, check24, check25, check26, check27, check28, check29, check30, check31, check32, check33, check34, check35, check36, check37, check38, check39, check40, check41, check42, check43, check44, check45, check46, check47, check48, check49, check50, check51, check52, check53, check54, check55, check56, check57, Bool.and_self]
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
-private theorem all_linked : linked pathPackets = true := by decide +kernel
+private def all_linked : linked pathPackets = true := by decide +kernel
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
-private theorem all_covered : covered HCNAnchors.anchorWidths pathPackets = true := by decide +kernel
+private def all_covered : covered HCNAnchors.anchorWidths pathPackets = true := by decide +kernel
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 theorem disproof : ¬ (∀ k : ℕ, 1 ≤ k → Nat.Prime (a k)) :=
