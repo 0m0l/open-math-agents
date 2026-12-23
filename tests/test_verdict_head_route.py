@@ -35,6 +35,9 @@ case "$*" in
   "api repos/example/test/contents/"*"?ref=main --jq .sha")
     [ -z "$ON_MAIN" ] || { echo "$ON_MAIN"; exit 0; }
     echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
+  "api repos/example/test/contents/proofs/New.lean?ref=main --jq "*)   # (main's copy, as long as the head's: compared before the refusal)
+    [ -n "$ON_MAIN" ] || exit 1
+    echo "$ON_MAIN"; echo base64; echo dGhlb3JlbSB0IDogVHJ1ZSA6PSB0cml2aWFsCg== ;;
   "api -X PUT repos/example/test/pulls/7/merge"*)
     [ -z "$MERGE_FORBIDDEN" ] || { echo 'gh: Resource not accessible by integration (HTTP 403)'; exit 1; }
     [ -e "$MERGE_REFUSED" ] || { echo '{"sha": "0000000000000000000000000000000000000001"}'; exit 0; }
@@ -260,7 +263,7 @@ class HeadRouteTest(unittest.TestCase):
         self.assertEqual(on["calls"].count(put), 1)
         self.assertNotIn("merged by git", on["out"])
         self.assertTrue(on["decision"].startswith("accepted\nproofs/New.lean\n"))
-        dup = run("use 5 4102444800\n", on_main="1" * 40)
+        dup = run("use 5 4102444800\n", on_main="5389ecd09caee5c664540519f308971acf38f614")
         self.assertNotIn(put, dup["calls"])
         self.assertIn("already on main", dup["reason"])
         off = run("use 5 1600000000\n")

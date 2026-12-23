@@ -481,6 +481,14 @@ class OneFileBatchTest(unittest.TestCase):
         self.assertEqual((self.merges, self.credits, self.rc, (self.slot / "order_hold.flag").exists()), plain, self.out)
         self.assertEqual(plain, ([], [], 0, True), self.out)
 
+    def test_shorter_than_mains_copy(self):
+        # (filed before main's copy, GitHub's list says "added": tests/test_added_replace.py)
+        for old, mode in ("theorem t : True := by\n  exact " + "a" * 5000 + "\n", ["mode=replace"]), ("q\n", []):   # (not shorter: refused as before)
+            self.run_verdict("[batch] mo-9", main={"proofs/mo-9.lean": old,
+                                                  "tools/prooflen.py": (REPO / "tools/prooflen.py").read_text()},
+                             rest=lambda h: [{"filename": "proofs/mo-9.lean", "status": "added", "contents_url": f"https://api/x?ref={h}"}])
+            self.assertEqual([m.split("|")[2] for m in self.merges], mode, self.out)
+
     def test_already_on_main(self):
         gm = (2, "already on main (proofs/mo-9.lean)")
         for title in ("mo-9", "[batch] mo-9"):
