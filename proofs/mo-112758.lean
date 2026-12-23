@@ -1,376 +1,350 @@
 import OMAStatements.S_mo_112758
 
--- The diagonal radius lemma is the crux.
--- For every H G : ℝ≥0 → ℝ, if for every a b : ℝ≥0 with 0 < a ≤ b we have H b ≤ H a
--- and Tendsto G (𝓝[>] 0) atTop, there exists a monotone d : ℝ≥0 → ℝ≥0
--- with (∀ r : ℝ≥0, 2 * r ≤ d r) and Tendsto d (𝓝[>] 0) (𝓝 0),
--- such that for every B : ℝ≥0 with 0 < B, eventually in r at 𝓝[>] 0
--- both B * r ≤ d r and H (d r) ≤ G (B * r) hold.
-
 open Filter Set MeasureTheory
 open scoped Topology NNReal ENNReal
-open OMA.S_mo_112758
+
+namespace OMA.S_mo_112758.Sol
+
+private lemma finite_cover {X : Type*} [MetricSpace X] {r : ℝ≥0} {F : Set X}
+    (hF : IsCompact F) (hr : 0 < r) : N r F ≠ ⊤ := by
+  obtain ⟨A, hAF, hAfin, hAcov⟩ := Metric.exists_finite_isCover_of_isCompact hr.ne' hF
+  exact ne_top_of_le_ne_top hAfin.encard_lt_top.ne (hAcov.coveringNumber_le_encard hAF)
+
+private lemma large_cover {X : Type*} [MetricSpace X] {F : Set X}
+    (hF : F.Infinite) (m : ℕ) :
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ r : ℝ≥0, r ≤ δ → (m : ℕ∞) ≤ N r F := by
+  classical
+  obtain ⟨s, hsF, hs⟩ := hF.exists_subset_card_eq m
+  let D := s.offDiag.image (fun p => dist p.1 p.2)
+  have hδ : ∃ δ : ℝ≥0, 0 < δ ∧
+      ∀ x ∈ s, ∀ y ∈ s, x ≠ y → 2 * (δ : ℝ) < dist x y := by
+    by_cases hD : D.Nonempty
+    · let a := D.min' hD
+      have ha : 0 < a := by
+        obtain ⟨p, hp, he⟩ := Finset.mem_image.mp (Finset.min'_mem D hD)
+        change 0 < D.min' hD
+        rw [← he]
+        exact dist_pos.mpr (Finset.mem_offDiag.mp hp).2.2
+      refine ⟨⟨a / 3, by positivity⟩, ?_, ?_⟩
+      · change (0 : ℝ) < a / 3
+        positivity
+      · intro x hx y hy hxy
+        have hmem : dist x y ∈ D :=
+          Finset.mem_image.mpr ⟨(x, y), Finset.mem_offDiag.mpr ⟨hx, hy, hxy⟩, rfl⟩
+        have hle : a ≤ dist x y := Finset.min'_le D _ hmem
+        change 2 * (a / 3) < dist x y
+        linarith
+    · refine ⟨1, zero_lt_one, fun x hx y hy hxy => False.elim (hD ?_)⟩
+      exact ⟨dist x y, Finset.mem_image.mpr
+        ⟨(x, y), Finset.mem_offDiag.mpr ⟨hx, hy, hxy⟩, rfl⟩⟩
+  obtain ⟨δ, hδpos, hδdist⟩ := hδ
+  refine ⟨δ, hδpos, fun r hr => ?_⟩
+  have hsep : Metric.IsSeparated (↑(2 * r) : ℝ≥0∞) (s : Set X) := by
+    intro x hx y hy hxy
+    rw [edist_nndist, ENNReal.coe_lt_coe]
+    have hrr : (r : ℝ) ≤ δ := hr
+    change 2 * (r : ℝ) < dist x y
+    linarith [hδdist x hx y hy hxy]
+  calc
+    (m : ℕ∞) = (s : Set X).encard := by simp [hs]
+    _ ≤ Metric.packingNumber (2 * r) F := hsep.encard_le_packingNumber hsF
+    _ ≤ Metric.externalCoveringNumber r F := Metric.packingNumber_two_mul_le_externalCoveringNumber r F
+    _ ≤ N r F := Metric.externalCoveringNumber_le_coveringNumber r F
+
+private lemma entropy_top {X : Type*} [MetricSpace X] {F : Set X}
+    (hFc : IsCompact F) (hFi : F.Infinite) :
+    Tendsto (fun r => entropy r F) (𝓝[>] 0) atTop := by
+  rw [tendsto_atTop]
+  intro C
+  obtain ⟨k, hk⟩ := exists_nat_ge C
+  obtain ⟨δ, hδpos, hδ⟩ := large_cover hFi (2 ^ k)
+  filter_upwards [Ioc_mem_nhdsGT hδpos] with r hr
+  have hnat := ENat.toNat_le_toNat (hδ r hr.2) (finite_cover hFc hr.1)
+  simp only [ENat.toNat_natCast] at hnat
+  have hpow : Real.logb 2 ((2 ^ k : ℕ) : ℝ) = (k : ℝ) := by
+    push_cast
+    rw [Real.logb_pow, Real.logb_self_eq_one one_lt_two, mul_one]
+  refine hk.trans ?_
+  rw [← hpow]
+  exact Real.logb_le_logb_of_le one_lt_two (by positivity) (Nat.cast_le.mpr hnat)
+
+private lemma entropy_anti {X : Type*} [MetricSpace X] {F : Set X}
+    (hFc : IsCompact F) (hFne : F.Nonempty) {r s : ℝ≥0} (hr : 0 < r) (hrs : r ≤ s) :
+    entropy s F ≤ entropy r F := by
+  have hs := finite_cover hFc (hr.trans_le hrs)
+  have hpos : 0 < (N s F).toNat := by
+    have h : 0 < N s F := Metric.coveringNumber_pos_iff.mpr hFne
+    exact ENat.toNat_pos h.ne' hs
+  exact Real.logb_le_logb_of_le one_lt_two (Nat.cast_pos.mpr hpos)
+    (Nat.cast_le.mpr (ENat.toNat_le_toNat (Metric.coveringNumber_anti hrs) (finite_cover hFc hr)))
+
+private lemma tendsto_pos {d : ℝ≥0 → ℝ≥0}
+    (hd : Tendsto d (𝓝[>] 0) (𝓝 0)) (h : ∀ r, 2 * r ≤ d r) :
+    Tendsto d (𝓝[>] 0) (𝓝[>] 0) :=
+  tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within d hd
+    (eventually_nhdsWithin_of_forall fun r hr => (mul_pos two_pos hr).trans_le (h r))
 
 set_option maxHeartbeats 1000000 in
-private lemma diagonalRadius (H G : ℝ≥0 → ℝ)
-    (hH : ∀ ⦃a b⦄, 0 < a → a ≤ b → H b ≤ H a)
-    (hG : Tendsto G (𝓝[>] 0) atTop) :
-    ∃ d : ℝ≥0 → ℝ≥0, Monotone d ∧ (∀ r, 2 * r ≤ d r) ∧
-      Tendsto d (𝓝[>] 0) (𝓝 0) ∧
-      ∀ B : ℝ≥0, 0 < B → ∀ᶠ r in 𝓝[>] 0, B * r ≤ d r ∧ H (d r) ≤ G (B * r) := by
-  classical
-  let δ : ℕ → ℝ≥0 := fun k => ((k : ℝ≥0) + 1)⁻¹
-  have δpos (k : ℕ) : 0 < δ k := by dsimp [δ]; positivity
-  have δanti : Antitone δ := by
-    intro a b hab
-    dsimp [δ]
-    exact inv_anti₀ (by positivity) (by exact_mod_cast Nat.add_le_add_right hab 1)
-  have δlim : Tendsto δ atTop (𝓝 0) := by
-    have hcast : Tendsto (fun k : ℕ => (k : ℝ≥0)) atTop atTop :=
-      tendsto_natCast_atTop_atTop
-    have hadd : Tendsto (fun k : ℕ => (k : ℝ≥0) + 1) atTop atTop :=
-      tendsto_atTop_mono (fun _ => le_add_of_nonneg_right zero_le_one) hcast
-    exact tendsto_inv_atTop_zero.comp hadd
-  have small (k : ℕ) : ∃ t : ℝ≥0, 0 < t ∧ ∀ s : ℝ≥0, 0 < s → s ≤ t → H (δ k) ≤ G s := by
-    have he := tendsto_atTop.1 hG (H (δ k))
-    obtain ⟨t, ht, hsub⟩ := (nhdsGT_basis_Ioc (0 : ℝ≥0)).mem_iff.mp he
-    exact ⟨t, ht, fun s hs hst => hsub ⟨hs, hst⟩⟩
-  choose τ τpos τle using small
-  let σ (k : ℕ) : ℝ≥0 := min (τ (k + 1)) (δ (k + 1)) / ((↑(k + 1) : ℝ≥0) + 1)
-  have σpos (k : ℕ) : 0 < σ k := by
-    dsimp [σ]
-    exact div_pos (lt_min (τpos _) (δpos _)) (by positivity)
-  have σle (k : ℕ) : σ k ≤ δ (k + 1) := by
-    exact (div_le_self zero_le (le_add_of_nonneg_left zero_le)).trans
-      (min_le_right _ _)
-  have σsmall (r : ℝ≥0) (hr : 0 < r) : ∃ k, σ k < r := by
-    have hsucc : Tendsto (fun k : ℕ => k + 1) atTop atTop :=
-      tendsto_atTop_mono (fun k => Nat.le_succ k) tendsto_id
-    have he : ∀ᶠ k in atTop, δ (k + 1) < r :=
-      (δlim.comp hsucc).eventually (gt_mem_nhds hr)
-    obtain ⟨k, hk⟩ := he.exists
-    exact ⟨k, (σle k).trans_lt hk⟩
-  let idx (r : ℝ≥0) : ℕ := if hr : 0 < r then Nat.find (σsmall r hr) else 0
-  have idxSpec {r : ℝ≥0} (hr : 0 < r) : σ (idx r) < r := by
-    simpa only [idx, dif_pos hr] using Nat.find_spec (σsmall r hr)
-  have idxMin {r : ℝ≥0} (hr : 0 < r) {j : ℕ} (hj : j < idx r) : r ≤ σ j := by
-    simp only [idx, dif_pos hr] at hj
-    exact le_of_not_gt (Nat.find_min (σsmall r hr) hj)
-  have hpos : ∀ᶠ r : ℝ≥0 in 𝓝[>] 0, 0 < r := eventually_mem_nhdsWithin
-  have idxlim : Tendsto idx (𝓝[>] 0) atTop := by
-    apply tendsto_atTop.2
-    have hsmall (K : ℕ) : ∀ᶠ r : ℝ≥0 in 𝓝[>] 0, ∀ j < K, r ≤ σ j := by
-      induction K with
-      | zero => simp
-      | succ K ih =>
-        have hK := (gt_mem_nhds (σpos K)).filter_mono
-          (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ≥0) ≤ 𝓝 0)
-        filter_upwards [ih, hK] with r hr hK j hj
-        rcases lt_or_eq_of_le (Nat.le_of_lt_succ hj) with h | rfl
-        · exact hr j h
-        · exact hK.le
-    intro K
-    filter_upwards [hpos, hsmall K] with r hr hsmall
-    exact le_of_not_gt (fun hk => (not_lt_of_ge (hsmall _ hk)) (idxSpec hr))
-  let d (r : ℝ≥0) := if 0 < r then max (2 * r) (δ (idx r)) else 0
-  refine ⟨d, ?_, ?_, ?_, ?_⟩
-  · intro a b hab
-    by_cases ha : 0 < a
-    · have hb := ha.trans_le hab
-      simp only [d, if_pos ha, if_pos hb]
-      refine max_le_max (mul_le_mul_of_nonneg_left hab zero_le) (δanti ?_)
-      exact le_of_not_gt (fun h => (not_lt_of_ge (hab.trans (idxMin hb h))) (idxSpec ha))
-    · simp [d, ha]
-  · intro r
-    by_cases hr : 0 < r
-    · simp only [d, if_pos hr]
-      exact le_max_left _ _
-    · have : r = 0 := le_antisymm (le_of_not_gt hr) zero_le
-      simp [d, this]
-  · have hlim : Tendsto (fun r : ℝ≥0 => max (2 * r) (δ (idx r))) (𝓝[>] 0) (𝓝 0) := by
-      have hid : Tendsto (fun r : ℝ≥0 => r) (𝓝[>] 0) (𝓝 0) :=
-        tendsto_id.mono_left nhdsWithin_le_nhds
-      simpa only [mul_zero, max_self, Function.comp_def] using
-        ((tendsto_const_nhds (x := (2 : ℝ≥0))).mul hid).max (δlim.comp idxlim)
-    exact hlim.congr' (hpos.mono fun r hr => (if_pos hr).symm)
-  · intro B hB
-    obtain ⟨K, hK⟩ := exists_nat_gt B
-    filter_upwards [hpos, tendsto_atTop.1 idxlim (K + 1)] with r hr hrK
-    obtain ⟨k, hk⟩ : ∃ k, idx r = k + 1 := ⟨idx r - 1, by omega⟩
-    have hbr : B * r ≤ min (τ (k + 1)) (δ (k + 1)) := by
-      have hbound : r ≤ σ k := idxMin hr (by omega)
-      have hcast : B ≤ (↑(k + 1) : ℝ≥0) + 1 := by
-        exact hK.le.trans ((Nat.cast_le.mpr (show K ≤ k + 1 by omega)).trans (le_add_of_nonneg_right zero_le_one))
-      exact (mul_le_mul_of_nonneg_right hcast zero_le).trans (by
-        rw [mul_comm]
-        exact (le_div_iff₀ (by positivity)).1 hbound)
-    have hd : δ (k + 1) ≤ d r := by
-      simp only [d, if_pos hr, hk]
-      exact le_max_right _ _
-    exact ⟨(hbr.trans (min_le_right _ _)).trans hd,
-      (hH (δpos _) hd).trans (τle _ _ (mul_pos hB hr) (hbr.trans (min_le_left _ _)))⟩
-
-private lemma finiteCover {X : Type*} [MetricSpace X] {F : Set X}
-    (hF : IsCompact F) {r : ℝ≥0} (hr : 0 < r) : N r F ≠ ⊤ := by
-  have hr' : (0 : ℝ) < (r / 2 : ℝ≥0) := by
-    exact_mod_cast (show 0 < r / 2 from div_pos hr (by norm_num))
-  obtain ⟨A, hA, hsub⟩ := Metric.totallyBounded_iff.mp hF.totallyBounded _ hr'
-  have hcover : Metric.IsCover (r / 2) F A :=
-    Metric.isCover_iff_subset_iUnion_closedBall.mpr
-      (hsub.trans (iUnion₂_mono fun a _ => Metric.ball_subset_closedBall))
-  have hle := (Metric.coveringNumber_two_mul_le_externalCoveringNumber (r / 2) F).trans
-    hcover.externalCoveringNumber_le_encard
-  have heq : 2 * (r / 2) = r := by ring
-  rw [heq] at hle
-  exact ne_of_lt (hle.trans_lt (Set.encard_lt_top_iff.mpr hA))
-
-private lemma entropyAnti {X : Type*} [MetricSpace X] {F : Set X}
-    (hF : IsCompact F) : ∀ ⦃a b : ℝ≥0⦄, 0 < a → a ≤ b →
-      entropy b F ≤ entropy a F := by
-  intro a b ha hab
-  have hle := ENat.toNat_le_toNat (Metric.coveringNumber_anti (A := F) hab) (finiteCover hF ha)
-  by_cases hF' : F.Nonempty
-  · have hbtop := finiteCover hF (ha.trans_le hab)
-    have hb : 0 < N b F := Metric.coveringNumber_pos_iff.mpr hF'
-    have hb' : 0 < (N b F).toNat := by
-      have hc : ((N b F).toNat : ℕ∞) = N b F := ENat.coe_toNat hbtop
-      exact_mod_cast (show 0 < ((N b F).toNat : ℕ∞) by rw [hc]; exact hb)
-    exact Real.logb_le_logb_of_le (by norm_num) (by exact_mod_cast hb') (by exact_mod_cast hle)
-  · simp [Set.not_nonempty_iff_eq_empty.mp hF', entropy]
-
-private lemma entropyTendsto {X : Type*} [MetricSpace X] {F : Set X}
-    (hF : IsCompact F) (hFi : F.Infinite) :
-    Tendsto (fun r => entropy r F) (𝓝[>] 0) atTop := by
-  have hid : Tendsto (fun r : ℝ≥0 => r) (𝓝[>] 0) (𝓝 0) :=
-    tendsto_id.mono_left nhdsWithin_le_nhds
-  have hlim : Tendsto (fun r : ℝ≥0 => 2 * r) (𝓝[>] 0) (𝓝 0) := by
-    simpa only [mul_zero] using (tendsto_const_nhds (x := (2 : ℝ≥0))).mul hid
-  have hnat : Tendsto (fun r => (N r F).toNat) (𝓝[>] 0) atTop := by
-    apply tendsto_atTop.2
-    intro k
-    obtain ⟨A, hAF, hAk⟩ := hFi.exists_subset_card_eq k
-    have hsep : ∀ᶠ r : ℝ≥0 in 𝓝[>] 0,
-        ∀ p ∈ (↑A : Set X) ×ˢ (↑A : Set X), p.1 ≠ p.2 → 2 * r < nndist p.1 p.2 := by
-      apply (A.finite_toSet.prod A.finite_toSet).eventually_all.2
-      intro p _
-      by_cases hp : p.1 = p.2
-      · simp [hp]
-      · have hdist : (0 : ℝ≥0) < nndist p.1 p.2 :=
-          pos_iff_ne_zero.mpr (fun hz => hp (nndist_eq_zero.mp hz))
-        filter_upwards [hlim.eventually (gt_mem_nhds hdist)] with r hr using fun _ => hr
-    have hpos : ∀ᶠ r : ℝ≥0 in 𝓝[>] 0, 0 < r := eventually_mem_nhdsWithin
-    filter_upwards [hsep, hpos] with r hr hrpos
-    have hs : Metric.IsSeparated (↑(2 * r : ℝ≥0) : ℝ≥0∞) (↑A : Set X) := by
-      intro x hx y hy hxy
-      rw [edist_nndist, ENNReal.coe_lt_coe]
-      exact hr (x, y) ⟨hx, hy⟩ hxy
-    have hle := (hs.encard_le_packingNumber hAF).trans
-      ((Metric.packingNumber_two_mul_le_externalCoveringNumber r F).trans
-        (Metric.externalCoveringNumber_le_coveringNumber r F))
-    have hle' : (k : ℕ∞) ≤ N r F := by simpa [hAk] using hle
-    simpa using ENat.toNat_le_toNat hle' (finiteCover hF hrpos)
-  have hcast : Tendsto (fun k : ℕ => (k : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  exact (Real.tendsto_logb_atTop (by norm_num : (1 : ℝ) < 2)).comp (hcast.comp hnat)
-
-private lemma easyOfCompactSample {X Y : Type*} [MetricSpace X] [MetricSpace Y]
-    (L : ℕ → X → Y) (F : Set X) (hF : IsCompact F) (hFi : F.Infinite)
-    (h : ∃ n, IsCompact (sample L n F) ∧ (sample L n F).Infinite) : Easy L F := by
-  obtain ⟨n, hn, hni⟩ := h
-  obtain ⟨d, hdm, hdr, hdl, hB⟩ :=
-    diagonalRadius (fun r => entropy r F) (fun r => entropy r (sample L n F))
-      (entropyAnti hF) (entropyTendsto hn hni)
-  refine ⟨d, hdm, hdr, hdl, ?_⟩
-  have hpos : ∀ᶠ r : ℝ≥0 in 𝓝[>] 0, 0 < r := eventually_mem_nhdsWithin
-  have hdpos : ∀ᶠ r : ℝ≥0 in 𝓝[>] 0, d r ∈ Ioi 0 :=
-    hpos.mono fun r hr => (mul_pos (by norm_num : (0 : ℝ≥0) < 2) hr).trans_le (hdr r)
-  have hdwithin : Tendsto d (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨hdl, hdpos⟩
-  have hden := (entropyTendsto hF hFi).comp hdwithin
-  intro B hBp
+private lemma easy_of_prefix {X Y : Type} [MetricSpace X] [MetricSpace Y]
+    (L : ℕ → X → Y) (F : Set X) (hFc : IsCompact F) (hFi : F.Infinite)
+    (hS : ∃ n, IsCompact (sample L n F) ∧ (sample L n F).Infinite) :
+    Easy L F := by
+  obtain ⟨n, hSc, hSi⟩ := hS
+  let e (k : ℕ) : ℝ≥0 := 1 / ((k : ℝ≥0) + 1)
+  have he_pos (k : ℕ) : 0 < e k := by dsimp [e]; positivity
+  have he_anti : Antitone e := by
+    intro k l hkl
+    exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ hkl)
+  have he_zero : Tendsto e atTop (𝓝 0) := by
+    have h : Tendsto (fun k : ℕ => (k : ℝ≥0) + 1) atTop atTop :=
+      tendsto_atTop_mono (fun k => le_add_of_nonneg_right (by positivity))
+        (tendsto_natCast_atTop_atTop : Tendsto (fun k : ℕ => (k : ℝ≥0)) atTop atTop)
+    simpa [e, one_div, Function.comp_def] using tendsto_inv_atTop_zero.comp h
+  have hδ (k : ℕ) : ∃ δ : ℝ≥0, 0 < δ ∧ δ ≤ e k ∧
+      ∀ ε : ℝ≥0, 0 < ε → ε < δ → entropy (e k) F ≤ entropy ε (sample L n F) := by
+    have hev := (tendsto_atTop.mp (entropy_top hSc hSi)) (entropy (e k) F)
+    obtain ⟨u, hu, hfu⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' (show (0 : ℝ≥0) < 1 by norm_num)).mp hev
+    exact ⟨min u (e k), lt_min hu (he_pos k), min_le_right _ _,
+      fun ε hε hε' => hfu ⟨hε, hε'.trans_le (min_le_left _ _)⟩⟩
+  choose δ hδpos hδle hδent using hδ
+  have hδ_zero : Tendsto δ atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds he_zero (fun _ => bot_le) hδle
+  let A (r : ℝ≥0) : Set ℕ := {k | r < δ k ^ 2}
+  let K (r : ℝ≥0) := sSup (A r)
+  have hA (r : ℝ≥0) (hr : 0 < r) : BddAbove (A r) := by
+    have hsq : Tendsto (fun k => δ k ^ 2) atTop (𝓝 0) := by simpa using hδ_zero.pow 2
+    obtain ⟨k, hk⟩ := eventually_atTop.mp (hsq.eventually (gt_mem_nhds hr))
+    exact ⟨k, fun l hl => (lt_of_not_ge fun hkl => (hk l hkl).not_gt hl).le⟩
+  let D (r : ℝ≥0) := if r = 0 then 0 else e (K r)
+  have hD : Monotone D := by
+    intro r s hrs
+    by_cases hr : r = 0
+    · simp [D, hr]
+    have hpos : 0 < r := pos_iff_ne_zero.mpr hr
+    simp only [D, if_neg hr, if_neg (hpos.trans_le hrs).ne']
+    apply he_anti
+    by_cases hs : (A s).Nonempty
+    · exact csSup_le_csSup (hA r hpos) hs (fun k hk => hrs.trans_lt hk)
+    · rw [Set.not_nonempty_iff_eq_empty] at hs
+      simp [K, hs]
+  have hK : Tendsto K (𝓝[>] 0) atTop := by
+    refine tendsto_atTop.mpr fun k => ?_
+    filter_upwards [Ioo_mem_nhdsGT (pow_pos (hδpos k) 2)] with r hr
+    exact le_csSup (hA r hr.1) hr.2
+  have hD_zero : Tendsto D (𝓝[>] 0) (𝓝 0) := by
+    apply (he_zero.comp hK).congr'
+    exact eventually_nhdsWithin_of_forall (fun r hr => by simp [D, (show 0 < r from hr).ne'])
+  let d (r : ℝ≥0) := max (2 * r) (D r)
+  have hd2 (r : ℝ≥0) : 2 * r ≤ d r := le_max_left _ _
+  have hd_zero : Tendsto d (𝓝[>] 0) (𝓝 0) := by
+    have h : Tendsto (fun r : ℝ≥0 => r) (𝓝[>] 0) (𝓝 0) :=
+      tendsto_id.mono_left nhdsWithin_le_nhds
+    have hmul := (tendsto_const_nhds (x := (2 : ℝ≥0))).mul h
+    simpa [d] using hmul.max hD_zero
+  refine ⟨d, fun r s hrs => max_le_max (mul_le_mul_of_nonneg_left hrs (by positivity)) (hD hrs), hd2, hd_zero, ?_⟩
+  intro B hB
   have hqual : ∀ᶠ r in 𝓝[>] 0, qualifies L F (B * r) (d r) n := by
-    filter_upwards [hB B hBp, hpos, hdpos] with r hr hrp hdp
-    exact ⟨hr.1, finiteCover hF hdp, finiteCover hn (mul_pos hBp hrp), hr.2⟩
-  refine ⟨hqual.mono (fun _ hr => ⟨n, hr⟩), ?_⟩
-  have hdenpos : ∀ᶠ r : ℝ≥0 in 𝓝[>] 0, 0 < entropy (d r) F := hden.eventually_gt_atTop 0
-  apply squeeze_zero' _ _ (hden.const_div_atTop (n : ℝ))
-  · filter_upwards [hdenpos] with r hr using div_nonneg (Nat.cast_nonneg _) hr.le
-  · filter_upwards [hqual, hdenpos] with r hr hp
-    apply div_le_div_of_nonneg_right _ hp.le
-    exact Nat.cast_le.mpr (Nat.sInf_le hr)
+    have hbound : 0 < min (δ 0 ^ 2) ((B ^ 2)⁻¹) :=
+      lt_min (pow_pos (hδpos 0) 2) (inv_pos.mpr (pow_pos hB 2))
+    filter_upwards [Ioo_mem_nhdsGT hbound] with r hr
+    have h0 : 0 ∈ A r := hr.2.trans_le (min_le_left _ _)
+    have hkr : r < δ (K r) ^ 2 := Nat.sSup_mem ⟨0, h0⟩ (hA r hr.1)
+    have hrB : r < (B ^ 2)⁻¹ := hr.2.trans_le (min_le_right _ _)
+    have hB2r : B ^ 2 * r < 1 := by
+      rw [← one_div, lt_div_iff₀ (pow_pos hB 2), mul_comm] at hrB
+      exact hrB
+    have hsq : (B * r) ^ 2 < δ (K r) ^ 2 := by
+      calc
+        (B * r) ^ 2 = (B ^ 2 * r) * r := by ring
+        _ < 1 * r := mul_lt_mul_of_pos_right hB2r hr.1
+        _ = r := one_mul r
+        _ < δ (K r) ^ 2 := hkr
+    have hlt : B * r < δ (K r) :=
+      lt_of_not_ge fun h => hsq.not_ge (pow_le_pow_left' h 2)
+    have hDle : e (K r) ≤ d r := by
+      have hd' : D r = e (K r) := if_neg hr.1.ne'
+      rw [← hd']
+      exact le_max_right _ _
+    have hBr : B * r ≤ d r := hlt.le.trans ((hδle _).trans hDle)
+    have hp : 0 < B * r := mul_pos hB hr.1
+    exact ⟨hBr, finite_cover hFc (hp.trans_le hBr), finite_cover hSc hp,
+      (entropy_anti hFc hFi.nonempty (he_pos _) hDle).trans (hδent _ _ hp hlt)⟩
+  refine ⟨hqual.mono fun r hr => ⟨n, hr⟩, ?_⟩
+  have ht := (entropy_top hFc hFi).comp (tendsto_pos hd_zero hd2)
+  have hlim : Tendsto (fun r => (n : ℝ) / entropy (d r) F) (𝓝[>] 0) (𝓝 0) :=
+    tendsto_const_nhds.div_atTop ht
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim ?_ ?_
+  · filter_upwards [ht.eventually_ge_atTop 0] with r hr
+    exact div_nonneg (Nat.cast_nonneg _) hr
+  · filter_upwards [hqual, ht.eventually_ge_atTop 0] with r hr hnonneg
+    exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (Nat.sInf_le hr)) hnonneg
 
-private lemma variationOfEasy {X Y : Type*} [MetricSpace X] [MetricSpace Y]
-    (L : ℕ → X → Y) (F : Set X) (hF : IsCompact F) (hFi : F.Infinite)
-    (hE : Easy L F) : ∃ i x y, x ∈ F ∧ y ∈ F ∧ L i x ≠ L i y := by
-  by_contra! h
-  obtain ⟨x, hx⟩ := hFi.nonempty
-  have hs (n : ℕ) : sample L n F = {fun j => L j.val x} := by
-    ext a
+private lemma not_easy_of_const {X Y : Type} [MetricSpace X] [MetricSpace Y]
+    (L : ℕ → X → Y) (F : Set X) (hFc : IsCompact F) (hFi : F.Infinite)
+    (hconst : ∀ i x y, x ∈ F → y ∈ F → L i x = L i y) :
+    ¬ Easy L F := by
+  rintro ⟨d, _, hd2, hd0, hB⟩
+  obtain ⟨x₀, hx₀⟩ := hFi.nonempty
+  have ht := (entropy_top hFc hFi).comp (tendsto_pos hd0 hd2)
+  obtain ⟨r, hr, n, _, _, _, hle⟩ :=
+    ((ht.eventually_gt_atTop 0).and (hB 1 one_pos).1).exists
+  have hs : sample L n F = {fun i : Fin n => L i.val x₀} := by
+    ext v
+    simp only [sample, mem_image, mem_singleton_iff]
     constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact Set.mem_singleton_iff.mpr (funext fun j => h j.val y x hy hx)
-    · rw [Set.mem_singleton_iff]
-      rintro rfl
-      exact ⟨x, hx, rfl⟩
-  obtain ⟨d, _, hdr, hdl, hqual⟩ := hE
-  have hpos : ∀ᶠ r : ℝ≥0 in 𝓝[>] 0, 0 < r := eventually_mem_nhdsWithin
-  have hdwithin : Tendsto d (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨hdl, hpos.mono fun r hr =>
-      (mul_pos (by norm_num : (0 : ℝ≥0) < 2) hr).trans_le (hdr r)⟩
-  have hden := ((entropyTendsto hF hFi).comp hdwithin).eventually_gt_atTop 0
-  obtain ⟨r, ⟨n, hq⟩, hr⟩ := ((hqual 1 zero_lt_one).1.and hden).exists
-  have hle := hq.2.2.2
-  rw [hs n] at hle
-  simp [entropy, Metric.coveringNumber_singleton] at hle
-  exact (not_le_of_gt hr) hle
+    · rintro ⟨x, hx, rfl⟩
+      exact funext fun i => hconst i.val x x₀ hx hx₀
+    · rintro rfl
+      exact ⟨x₀, hx₀, rfl⟩
+  rw [hs] at hle
+  exact hr.not_ge (by simpa [entropy, Metric.coveringNumber_singleton] using hle)
 
-private lemma segmentCompact {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x y : E) : IsCompact (segment ℝ x y) := by
-  rw [segment_eq_image]
-  exact isCompact_Icc.image
-    (((continuous_const.sub continuous_id).smul continuous_const).add
-      (continuous_id.smul continuous_const))
+private lemma easy_of_separation {X Y : Type} [MetricSpace X] [MetricSpace Y]
+    (L : ℕ → X → Y) (F : Set X) (hFc : IsCompact F) (hFp : IsPreconnected F)
+    (hFi : F.Infinite) (hcont : ∀ i, ContinuousOn (L i) F)
+    (hsep : ∃ i x y, x ∈ F ∧ y ∈ F ∧ L i x ≠ L i y) : Easy L F := by
+  obtain ⟨i, x, y, hx, hy, hxy⟩ := hsep
+  let p (z : X) (j : Fin (i + 1)) := L j.val z
+  have hp : ContinuousOn p F := continuousOn_pi.mpr fun j => hcont j.val
+  refine easy_of_prefix L F hFc hFi ⟨i + 1, hFc.image_of_continuousOn hp, ?_⟩
+  refine (hFp.image p hp).infinite_of_nontrivial ?_
+  exact ⟨p x, mem_image_of_mem p hx, p y, mem_image_of_mem p hy,
+    fun h => hxy (congr_fun h ⟨i, Nat.lt_succ_self i⟩)⟩
 
-private lemma convexInfinite {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {F : Set E} (hF : Convex ℝ F) {x y : E} (hx : x ∈ F) (hy : y ∈ F)
-    (hxy : x ≠ y) : F.Infinite := by
-  apply Set.Infinite.mono (hF.segment_subset hx hy)
-  rw [segment_eq_image]
-  apply (Set.Icc_infinite (by norm_num : (0 : ℝ) < 1)).image
-  apply Function.Injective.injOn
-  have hrewrite (t : ℝ) : (1 - t) • x + t • y = t • (y - x) + x := by
-    rw [sub_smul, smul_sub, one_smul]
-    abel
-  simp_rw [hrewrite]
-  intro a b hab
-  have hzero : (a - b) • (y - x) = 0 := by
-    rw [sub_smul, add_right_cancel hab, sub_self]
-  exact sub_eq_zero.mp ((smul_eq_zero.mp hzero).resolve_right (sub_ne_zero.mpr hxy.symm))
+private lemma linear_criterion {X Y : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] (L : ℕ → X →ₗ[ℝ] Y) (F : Set X)
+    (hFc : IsCompact F) (hFcv : Convex ℝ F) (hFi : F.Infinite)
+    (hcont : ∀ i, ContinuousOn (L i) F) :
+    Easy (fun i x => L i x) F ↔ ∃ i x y, x ∈ F ∧ y ∈ F ∧ L i x ≠ L i y := by
+  constructor
+  · intro h
+    by_contra! hn
+    exact not_easy_of_const (fun i x => L i x) F hFc hFi hn h
+  · exact easy_of_separation (fun i x => L i x) F hFc hFcv.isPreconnected hFi hcont
 
-private lemma easyOfLinearVariation {X Y : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    (L : ℕ → X →ₗ[ℝ] Y) (F : Set X) (hF : IsCompact F) (hFc : Convex ℝ F)
-    (hFi : F.Infinite) (hL : ∀ i, ContinuousOn (L i) F)
-    (hv : ∃ i x y, x ∈ F ∧ y ∈ F ∧ L i x ≠ L i y) : Easy (fun i x => L i x) F := by
-  obtain ⟨i, x, y, hx, hy, hxy⟩ := hv
-  let S : X →ₗ[ℝ] (Fin (i + 1) → Y) := LinearMap.pi (fun j => L j.val)
-  have hS : ContinuousOn S F := continuousOn_pi.mpr fun j => hL j.val
-  have hne : S x ≠ S y := fun he => hxy (congrFun he ⟨i, Nat.lt_succ_self i⟩)
-  refine easyOfCompactSample _ _ hF hFi ⟨i + 1, ?_, ?_⟩
-  · exact hF.image_of_continuousOn hS
-  · exact convexInfinite (hFc.linear_image S) ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ hne
-
-private lemma linearExists {X Y : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    (L : ℕ → X →ₗ[ℝ] Y) :
+private lemma linear_exists {X Y : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] (L : ℕ → X →ₗ[ℝ] Y) :
     (∃ F : Set X, IsCompact F ∧ Convex ℝ F ∧ F.Infinite ∧
       Easy (fun i x => L i x) F) ↔ ∃ i x, L i x ≠ 0 := by
   constructor
-  · rintro ⟨F, hF, _, hFi, he⟩
-    obtain ⟨i, x, y, _, _, hxy⟩ := variationOfEasy _ _ hF hFi he
-    exact ⟨i, x - y, by simpa only [map_sub, sub_ne_zero] using hxy⟩
+  · rintro ⟨F, hFc, _, hFi, h⟩
+    by_contra! hn
+    exact not_easy_of_const (fun i x => L i x) F hFc hFi
+      (fun i x y _ _ => (hn i x).trans (hn i y).symm) h
   · rintro ⟨i, x, hx⟩
-    let F := segment ℝ (0 : X) x
-    have hF : IsCompact F := segmentCompact _ _
-    have hFc : Convex ℝ F := convex_segment _ _
-    have hne : (0 : X) ≠ x := fun he => hx (by rw [← he, map_zero])
-    have hFi : F.Infinite := convexInfinite hFc (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _) hne
-    refine ⟨F, hF, hFc, hFi, easyOfCompactSample _ _ hF hFi ⟨i + 1, ?_⟩⟩
-    let S : X →ₗ[ℝ] (Fin (i + 1) → Y) := LinearMap.pi (fun j => L j.val)
-    have hs : sample (fun j z => L j z) (i + 1) F = segment ℝ (S 0) (S x) := by
-      change S '' segment ℝ 0 x = segment ℝ (S 0) (S x)
-      rw [segment_eq_image, segment_eq_image, Set.image_image]
-      simp only [map_add, map_smul]
+    let φ := (LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight x
+    let F := φ '' Icc (0 : ℝ) 1
+    have hc : Continuous φ := continuous_id.smul continuous_const
+    have hFc : IsCompact F := isCompact_Icc.image hc
+    have hFi : F.Infinite := (Set.Icc_infinite zero_lt_one).image
+      (smul_left_injective ℝ (show x ≠ 0 from fun h => hx (by simp [h]))).injOn
+    refine ⟨F, hFc, (convex_Icc 0 1).linear_image φ, hFi,
+      easy_of_prefix (fun i x => L i x) F hFc hFi ⟨i + 1, ?_⟩⟩
+    let ψ (t : ℝ) (j : Fin (i + 1)) := t • L j.val x
+    have hs : sample (fun i x => L i x) (i + 1) F = ψ '' Icc 0 1 := by
+      unfold sample F
+      rw [Set.image_image]
+      congr 1
+      funext t j
+      exact (L j.val).map_smul t x
     rw [hs]
-    have hS : S 0 ≠ S x := by
-      intro he
-      apply hx
-      have h := congrFun he (⟨i, Nat.lt_succ_self i⟩ : Fin (i + 1))
-      change L i 0 = L i x at h
-      simpa only [map_zero] using h.symm
-    exact ⟨segmentCompact _ _, convexInfinite (convex_segment _ _)
-      (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _) hS⟩
+    exact ⟨isCompact_Icc.image (continuous_pi fun j => continuous_id.smul continuous_const),
+      (Set.Icc_infinite zero_lt_one).image (fun t _ u _ h =>
+        smul_left_injective ℝ hx (congr_fun h ⟨i, Nat.lt_succ_self i⟩))⟩
 
-private noncomputable def l2Coefficient (T : ℝ) [Fact (0 < T)] (i : ℤ) :
-    CircleL2 T →L[ℂ] ℂ := innerSL ℂ (fourierBasis (T := T) i)
+private lemma separates {X Y : Type*} {L : ℕ → X → Y}
+    (hL : Function.Injective (fun x i => L i x)) {F : Set X} (hF : F.Infinite) :
+    ∃ i x y, x ∈ F ∧ y ∈ F ∧ L i x ≠ L i y := by
+  obtain ⟨x, hx, y, hy, hxy⟩ := hF.nontrivial
+  by_contra! h
+  exact hxy (hL (funext fun i => h i x y hx hy))
 
-private lemma l2Coefficient_apply (T : ℝ) [Fact (0 < T)] (f : CircleL2 T) (i : ℤ) :
-    l2Coefficient T i f = fourierCoeff f i := by
-  rw [l2Coefficient, innerSL_apply_apply, ← HilbertBasis.repr_apply_apply, fourierBasis_repr]
+private noncomputable def coeffL2 (T : ℝ) [Fact (0 < T)] (i : ℤ) :
+    CircleL2 T →L[ℂ] ℂ :=
+  innerSL ℂ (fourierBasis (T := T) i)
 
-private lemma l2FourierInjective (T : ℝ) [Fact (0 < T)] (order : ℕ ≃ ℤ) :
-    Function.Injective (fun f j => FourierL2 T order j f) := by
-  intro f g h
-  apply (fourierBasis (T := T)).repr.injective
-  apply lp.ext
-  funext i
-  obtain ⟨j, rfl⟩ := order.surjective i
-  simpa only [fourierBasis_repr, FourierL2] using congrFun h j
-
-private noncomputable def uniformCoefficient (T : ℝ) [Fact (0 < T)] (i : ℤ) :
-    C(AddCircle T, ℂ) →L[ℝ] (ℝ × ℝ) :=
-  (Complex.reCLM.prod Complex.imCLM).comp
-    (((l2Coefficient T i).restrictScalars ℝ).comp
-      (ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := T)) ℝ))
-
-private lemma uniformCoeff_toLp (T : ℝ) [Fact (0 < T)] (f : C(AddCircle T, ℂ)) (i : ℤ) :
-    fourierCoeff ((ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := T)) ℝ) f : CircleL2 T) i =
-      fourierCoeff (f : AddCircle T → ℂ) i := by
-  exact congrFun (fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp _ (𝕜 := ℝ) f)) i
-
-private lemma uniformCoefficient_apply (T : ℝ) [Fact (0 < T)] (order : ℕ ≃ ℤ)
-    (j : ℕ) (f : C(AddCircle T, ℂ)) : uniformCoefficient T (order j) f = FourierUniform T order j f := by
-  change ((l2Coefficient T (order j) ((ContinuousMap.toLp 2 _ ℝ) f)).re,
-    (l2Coefficient T (order j) ((ContinuousMap.toLp 2 _ ℝ) f)).im) = _
-  rw [l2Coefficient_apply, uniformCoeff_toLp]
+private lemma coeffL2_apply (T : ℝ) [Fact (0 < T)] (i : ℤ) (f : CircleL2 T) :
+    coeffL2 T i f = fourierCoeff f i := by
+  rw [← fourierBasis_repr, HilbertBasis.repr_apply_apply]
   rfl
 
-private lemma uniformFourierInjective (T : ℝ) [Fact (0 < T)] (order : ℕ ≃ ℤ) :
+private noncomputable def embedL2 (T : ℝ) [Fact (0 < T)] :
+    C(AddCircle T, ℂ) →L[ℂ] CircleL2 T :=
+  ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ
+
+private lemma embedL2_inj (T : ℝ) [Fact (0 < T)] :
+    Function.Injective (embedL2 T) := by
+  intro f g h
+  exact (ContinuousMap.toLp_inj AddCircle.haarAddCircle).mp h
+
+private lemma coeff_embed (T : ℝ) [Fact (0 < T)] (i : ℤ) (f : C(AddCircle T, ℂ)) :
+    fourierCoeff (embedL2 T f) i = fourierCoeff (f : AddCircle T → ℂ) i := by
+  exact congrFun (fourierCoeff_congr_ae
+    (ContinuousMap.coeFn_toLp (p := 2) (μ := AddCircle.haarAddCircle) (𝕜 := ℂ) f)) i
+
+private noncomputable def coeffUniform (T : ℝ) [Fact (0 < T)] (i : ℤ) :
+    C(AddCircle T, ℂ) →L[ℝ] (ℝ × ℝ) :=
+  (Complex.reCLM.prod Complex.imCLM).comp (((coeffL2 T i).comp (embedL2 T)).restrictScalars ℝ)
+
+private lemma coeffUniform_apply (T : ℝ) [Fact (0 < T)] (order : ℕ ≃ ℤ) (j : ℕ)
+    (f : C(AddCircle T, ℂ)) : coeffUniform T (order j) f = FourierUniform T order j f := by
+  change ((coeffL2 T (order j) (embedL2 T f)).re, (coeffL2 T (order j) (embedL2 T f)).im) = _
+  rw [coeffL2_apply, coeff_embed]
+  rfl
+
+private lemma fourierL2_inj (T : ℝ) [Fact (0 < T)] (order : ℕ ≃ ℤ) :
+    Function.Injective (fun f j => FourierL2 T order j f) := by
+  intro f g h
+  have heq (i : ℤ) : fourierCoeff f i = fourierCoeff g i := by
+    simpa [FourierL2] using congr_fun h (order.symm i)
+  have hf := hasSum_fourier_series_L2 f
+  simp_rw [heq] at hf
+  exact hf.unique (hasSum_fourier_series_L2 g)
+
+private lemma fourierUniform_inj (T : ℝ) [Fact (0 < T)] (order : ℕ ≃ ℤ) :
     Function.Injective (fun f j => FourierUniform T order j f) := by
   intro f g h
-  apply ContinuousMap.toLp_injective (AddCircle.haarAddCircle (T := T)) (p := 2) (𝕜 := ℝ)
-  apply l2FourierInjective T order
+  apply embedL2_inj T
+  apply fourierL2_inj T order
   funext j
-  simp only [FourierL2, uniformCoeff_toLp]
-  have hj := congrFun h j
-  exact Complex.ext (congrArg Prod.fst hj) (congrArg Prod.snd hj)
+  change fourierCoeff (embedL2 T f) (order j) = fourierCoeff (embedL2 T g) (order j)
+  rw [coeff_embed, coeff_embed]
+  exact Complex.ext (congrArg Prod.fst (congr_fun h j)) (congrArg Prod.snd (congr_fun h j))
 
-private lemma easyOfInjectiveLinear {X Y : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    (L : ℕ → X →L[ℝ] Y) (hL : Function.Injective (fun x i => L i x))
-    (F : Set X) (hF : IsCompact F) (hFc : Convex ℝ F) (hFi : F.Infinite) :
-    Easy (fun i x => L i x) F := by
-  apply easyOfLinearVariation (fun i => (L i).toLinearMap) F hF hFc hFi
-    (fun i => (L i).continuous.continuousOn)
-  obtain ⟨x, hx⟩ := hFi.nonempty
-  have hne : ¬ F ⊆ {x} := fun h => hFi (Set.finite_singleton x |>.subset h)
-  obtain ⟨y, hy, hyx⟩ := Set.not_subset.mp hne
-  have hyx' : y ≠ x := fun he => hyx (Set.mem_singleton_iff.mpr he)
-  have hv : ∃ i, L i y ≠ L i x := by
-    by_contra! h
-    exact hyx' (hL (funext h))
-  obtain ⟨i, hi⟩ := hv
-  exact ⟨i, y, x, hy, hx, hi⟩
+private lemma uniform_cover (T : ℝ) [Fact (0 < T)] (r : ℝ≥0) (F : Set C(AddCircle T, ℂ)) :
+    N r F = ⨅ (A : Set C(AddCircle T, ℂ)) (_ : A ⊆ F)
+      (_ : ∀ f ∈ F, ∃ g ∈ A, ∀ x : AddCircle T, dist (f x) (g x) ≤ (r : ℝ)), A.encard := by
+  have cov (A : Set C(AddCircle T, ℂ)) :
+      Metric.IsCover r F A ↔
+        ∀ f ∈ F, ∃ g ∈ A, ∀ x : AddCircle T, dist (f x) (g x) ≤ (r : ℝ) := by
+    change (∀ f ∈ F, ∃ g ∈ A, edist f g ≤ (r : ℝ≥0∞)) ↔ _
+    simp only [edist_dist, ENNReal.ofReal_le_coe, ContinuousMap.dist_le (NNReal.coe_nonneg r)]
+  simp only [N, Metric.coveringNumber, cov]
 
-theorem OMA.solution : type_of% @OMA.S_mo_112758.main := by
-  refine ⟨easyOfCompactSample, linearExists, ?_, ?_, ?_, ?_⟩
-  · intro X Y _ _ _ _ L F hF hFc hFi hL
-    exact ⟨variationOfEasy _ _ hF hFi, easyOfLinearVariation L F hF hFc hFi hL⟩
-  · intro T _ r F
-    simp only [Metric.coveringNumber, Metric.isCover_iff_subset_iUnion_closedBall,
-      Set.subset_def, Set.mem_iUnion, exists_prop, Metric.mem_closedBall,
-      ContinuousMap.dist_le (show 0 ≤ (r : ℝ) by positivity)]
-  · intro T _ order
-    have hinj := uniformFourierInjective T order
-    refine ⟨hinj, ?_⟩
-    intro F hF hFc hFi
-    have happly := uniformCoefficient_apply T order
-    rw [← funext (fun j => funext (happly j))]
-    exact easyOfInjectiveLinear (fun j => uniformCoefficient T (order j))
-      (by simpa only [happly] using hinj) F hF hFc hFi
-  · intro T _ order F hF hFc hFi
-    have happly (j : ℕ) (f : CircleL2 T) :
-        ((l2Coefficient T (order j)).restrictScalars ℝ) f = FourierL2 T order j f :=
-      l2Coefficient_apply T f _
-    rw [← funext (fun j => funext (happly j))]
-    exact easyOfInjectiveLinear (fun j => (l2Coefficient T (order j)).restrictScalars ℝ)
-      (by simpa only [happly] using l2FourierInjective T order) F hF hFc hFi
+private lemma uniform_easy (T : ℝ) [Fact (0 < T)] (order : ℕ ≃ ℤ)
+    (F : Set C(AddCircle T, ℂ)) (hc : IsCompact F) (hv : Convex ℝ F) (hi : F.Infinite) :
+    Easy (FourierUniform T order) F := by
+  apply easy_of_separation _ _ hc hv.isPreconnected hi _ (separates (fourierUniform_inj T order) hi)
+  intro j
+  rw [← funext (coeffUniform_apply T order j)]
+  exact (coeffUniform T (order j)).continuous.continuousOn
+
+private lemma l2_easy (T : ℝ) [Fact (0 < T)] (order : ℕ ≃ ℤ)
+    (F : Set (CircleL2 T)) (hc : IsCompact F) (hv : Convex ℝ F) (hi : F.Infinite) :
+    Easy (FourierL2 T order) F := by
+  apply easy_of_separation _ _ hc hv.isPreconnected hi _ (separates (fourierL2_inj T order) hi)
+  intro j
+  change ContinuousOn (fun f : CircleL2 T => fourierCoeff f (order j)) F
+  rw [← funext (coeffL2_apply T (order j))]
+  exact (coeffL2 T (order j)).continuous.continuousOn
+
+end OMA.S_mo_112758.Sol
+
+open OMA.S_mo_112758.Sol in
+theorem OMA.solution : type_of% @OMA.S_mo_112758.main :=
+  ⟨fun L F hc hi hs => easy_of_prefix L F hc hi hs,
+   fun L => linear_exists L,
+   fun L F hc hv hi hcont => linear_criterion L F hc hv hi hcont,
+   fun T _ r F => uniform_cover T r F,
+   fun T _ order => ⟨fourierUniform_inj T order, uniform_easy T order⟩,
+   fun T _ order F hc hv hi => l2_easy T order F hc hv hi⟩

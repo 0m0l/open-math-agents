@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_360607
 
+-- Credit: @joaonevess (#85056)
+-- Source: https://mathoverflow.net/questions/360607
+
 open Set Filter MeasureTheory
 open scoped Topology NNReal ENNReal
 
@@ -47,16 +50,9 @@ lemma finite_region {d : ℕ} (f : LipZero d) (hf : ¬ gradNorm f ≤ 1) :
     apply norm_le_of_ae
     rw [ae_iff]
     simpa only [not_le] using h
-  let S (n : ℕ) : Set (E d) := V ∩ spanningSets (volume : Measure (E d)) n
-  have hunion : V = ⋃ n, S n := by
-    simp only [S, ← inter_iUnion, iUnion_spanningSets, inter_univ]
-  have hex : ∃ n, volume (S n) ≠ 0 := by
-    by_contra! hn
-    exact hpos (hunion ▸ measure_iUnion_null hn)
-  obtain ⟨n, hn⟩ := hex
-  refine ⟨S n, hV.inter (measurableSet_spanningSets _ _), hn, ?_,
-    fun x hx => hx.1⟩
-  exact ne_of_lt ((measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top _ _))
+  obtain ⟨s, hs, hsub, hp, hfin⟩ :=
+    Measure.exists_subset_measure_lt_top hV (pos_iff_ne_zero.mpr hpos)
+  exact ⟨s, hs, hp.ne', hfin.ne, fun _ hx => hsub hx⟩
 
 lemma separates {d : ℕ} (f : LipZero d) (hf : ¬ gradNorm f ≤ 1) :
     ∃ (u : E d → E d) (ε : ℝ), Integrable u volume ∧ 0 < ε ∧
@@ -77,14 +73,12 @@ lemma separates {d : ℕ} (f : LipZero d) (hf : ¬ gradNorm f ≤ 1) :
     rw [indicator_of_mem hx, real_inner_self_eq_norm_sq]
     have hprod := mul_pos (zero_lt_one.trans hlarge) (sub_pos.mpr hlarge)
     nlinarith only [hprod]
-  have houtside (x : E d) (hx : x ∉ s) : v x = 0 := by
-    simp [v, u, indicator_of_notMem hx]
   let ε := ∫ x, v x
   have hnonneg : 0 ≤ v := by
     intro x
     by_cases hx : x ∈ s
     · exact (hwithin x hx).le
-    · rw [Pi.zero_apply, houtside x hx]
+    · simp [v, u, hx]
   have hε : 0 < ε := (integral_pos_iff_support_of_nonneg hnonneg hv).mpr
     ((pos_iff_ne_zero.mpr hspos).trans_le (measure_mono fun x hx => (hwithin x hx).ne'))
   refine ⟨u, ε, hu, hε, ?_⟩
@@ -100,12 +94,8 @@ lemma separates {d : ℕ} (f : LipZero d) (hf : ¬ gradNorm f ≤ 1) :
     have hgrad : gradient (f.val - g.val) x = gradient f.val x - gradient g.val x := by
       simp only [gradient, fderiv_sub hfx hgx, map_sub]
     rw [hgrad, inner_sub_left]
-    have hinner : inner ℝ (gradient g.val x) (u x) ≤ ‖u x‖ := calc
-      _ ≤ ‖inner ℝ (gradient g.val x) (u x)‖ := le_abs_self _
-      _ ≤ ‖gradient g.val x‖ * ‖u x‖ := norm_inner_le_norm _ _
-      _ ≤ ‖u x‖ := by simpa only [one_mul] using
-        mul_le_mul_of_nonneg_right hg₁ (norm_nonneg (u x))
-    exact sub_le_sub_left hinner _
+    exact sub_le_sub_left ((real_inner_le_norm _ _).trans
+      (mul_le_of_le_one_left (norm_nonneg _) hg₁)) _
   have hi := integral_mono_ae hv (integrable_pairing (hK.sub hL) hu) hle
   exact (not_lt_of_ge (hi.trans (le_abs_self _))) hgu
 

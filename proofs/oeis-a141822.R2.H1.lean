@@ -1,52 +1,43 @@
 import OMAReductions.R_oeis_a141822_R2
-import Mathlib
 
-namespace OeisA141822R2H1
+-- Step oeis-a141822.R2.H1: hypothesis H1 of reduction oeis-a141822.R2
+-- Credit: @mihaisolomon
+-- Continuant identity via 2x2 matrices: the fold is a product of symmetric matrices,
+-- so the reversed list gives the transpose, and the middle block is a scaled square form.
 
-def F (a : ℕ) (p : ℕ × ℕ) : ℕ × ℕ := (a * p.1 + p.2, p.1)
+namespace OMA.P_oeis_a141822_R2_H1
 
-theorem lin (l : List ℕ) : ∀ s t : ℕ, List.foldr F (s, t) l =
-    (s * (List.foldr F (1, 0) l).1 + t * (List.foldr F (0, 1) l).1,
-     s * (List.foldr F (1, 0) l).2 + t * (List.foldr F (0, 1) l).2) := by
-  induction l with
-  | nil => intro s t; simp
-  | cons x l ih =>
-    intro s t
-    simp only [List.foldr_cons]
-    rw [ih s t]
-    refine Prod.ext ?_ ?_ <;> simp only [F] <;> ring
+/-- The continuant matrix of one partial quotient. -/
+def M (a : ℕ) : Matrix (Fin 2) (Fin 2) ℕ := !![a, 1; 1, 0]
 
-theorem rev (l : List ℕ) :
-    List.foldr F (1, 0) l.reverse = ((List.foldr F (1, 0) l).1, (List.foldr F (0, 1) l).1) ∧
-    List.foldr F (0, 1) l.reverse = ((List.foldr F (1, 0) l).2, (List.foldr F (0, 1) l).2) := by
-  induction l with
+lemma M_transpose (a : ℕ) : (M a).transpose = M a := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> rfl
+
+lemma fold_eq (L : List ℕ) (x y : ℕ) :
+    L.foldr (fun a p => (a * p.1 + p.2, p.1)) (x, y) =
+      (((L.map M).prod.mulVec ![x, y]) 0, ((L.map M).prod.mulVec ![x, y]) 1) := by
+  induction L with
   | nil => simp
-  | cons x l ih =>
-    obtain ⟨h1, h2⟩ := ih
-    have e1 : F x (1, 0) = (x, 1) := by simp [F]
-    have e2 : F x (0, 1) = (1, 0) := by simp [F]
-    simp only [List.reverse_cons, List.foldr_append, List.foldr_cons, List.foldr_nil]
-    rw [e1, e2, lin l.reverse x 1, h1, h2]
-    refine ⟨Prod.ext ?_ ?_, Prod.ext ?_ ?_⟩ <;> simp only [F] <;> ring
+  | cons a L ih =>
+    rw [List.foldr_cons, ih, List.map_cons, List.prod_cons, ← Matrix.mulVec_mulVec]
+    simp [M, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
-theorem L1' (u l : List ℕ) (v : ℕ × ℕ) :
-    (List.foldr F v (u ++ l)).1 = (List.foldr F v l).1 * (List.foldr F (1, 0) u).1 +
-      (List.foldr F v l).2 * (List.foldr F (0, 1) u).1 := by
-  rw [List.foldr_append]
-  generalize List.foldr F v l = w
-  obtain ⟨s, t⟩ := w
-  simp only [lin u s t]
+lemma prod_reverse (L : List ℕ) :
+    (L.reverse.map M).prod = ((L.map M).prod).transpose := by
+  rw [Matrix.transpose_list_prod, List.map_map, List.map_reverse]
+  congr 2
+  apply List.map_congr_left
+  intro a _
+  exact (M_transpose a).symm
 
-theorem key (u : List ℕ) (c y : ℕ) :
-    (List.foldr F (1, 0) (u ++ [c + 1, y, 1, c] ++ u.reverse)).1 =
-      (y + 1) * (List.foldr F (1, 0) (u ++ [c + 1])).1 ^ 2 := by
-  rw [List.append_assoc, L1' u ([c + 1, y, 1, c] ++ u.reverse) (1, 0), L1' u [c + 1] (1, 0)]
-  rw [List.foldr_append, (rev u).1]
-  simp only [List.foldr_cons, List.foldr_nil, F]
-  ring
+end OMA.P_oeis_a141822_R2_H1
 
-end OeisA141822R2H1
-
+open OMA.P_oeis_a141822_R2_H1 in
 theorem OMA.solution : OMA.R_oeis_a141822_R2.H1 := by
   intro u c y
-  exact OeisA141822R2H1.key u c y
+  rw [fold_eq, fold_eq]
+  simp only [List.map_append, List.prod_append, prod_reverse]
+  set P := (u.map M).prod with hP
+  simp [M, Matrix.mul_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.transpose_apply]
+  ring

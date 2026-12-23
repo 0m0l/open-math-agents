@@ -50,22 +50,22 @@ private lemma iterate_bind_none {σ : Type*} (step : σ → Option σ) (t : ℕ)
   | succ t ih =>
     rw [Function.iterate_succ_apply]
     exact ih
-private lemma flip_bind_some {σ : Type*} (step : σ → Option σ) (x : σ) :
+private lemma qK {σ : Type*} (step : σ → Option σ) (x : σ) :
     flip bind step (some x) = step x := rfl
-private def stmtPushes {K : Type*} {Γ : K → Type*} {Λ σ : Type*} : TM2.Stmt Γ Λ σ → ℕ
-  | .push _ _ q => 1 + stmtPushes q
-  | .peek _ _ q => stmtPushes q
-  | .pop _ _ q => stmtPushes q
-  | .load _ q => stmtPushes q
-  | .branch _ q₁ q₂ => max (stmtPushes q₁) (stmtPushes q₂)
+private def qx {K : Type*} {Γ : K → Type*} {Λ σ : Type*} : TM2.Stmt Γ Λ σ → ℕ
+  | .push _ _ q => 1 + qx q
+  | .peek _ _ q => qx q
+  | .pop _ _ q => qx q
+  | .load _ q => qx q
+  | .branch _ q₁ q₂ => max (qx q₁) (qx q₂)
   | .goto _ => 0
   | .halt => 0
 private lemma stepAux_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type*} {Λ σ : Type*}
     (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k)) (k : K) :
-    ((TM2.stepAux q v S).stk k).length ≤ (S k).length + stmtPushes q := by
+    ((TM2.stepAux q v S).stk k).length ≤ (S k).length + qx q := by
   induction q generalizing v S with
   | push k' f q ih =>
-    simp only [TM2.stepAux, stmtPushes]
+    simp only [TM2.stepAux, qx]
     have h1 := ih v (Function.update S k' (f v :: S k'))
     by_cases hk : k = k'
     · subst hk
@@ -74,10 +74,10 @@ private lemma stepAux_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type
     · simp only [Function.update_of_ne hk] at h1
       omega
   | peek k' f q ih =>
-    simp only [TM2.stepAux, stmtPushes]
+    simp only [TM2.stepAux, qx]
     exact ih _ S
   | pop k' f q ih =>
-    simp only [TM2.stepAux, stmtPushes]
+    simp only [TM2.stepAux, qx]
     have h1 := ih (f v (S k').head?) (Function.update S k' (S k').tail)
     by_cases hk : k = k'
     · subst hk
@@ -87,10 +87,10 @@ private lemma stepAux_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type
     · simp only [Function.update_of_ne hk] at h1
       exact h1
   | load a q ih =>
-    simp only [TM2.stepAux, stmtPushes]
+    simp only [TM2.stepAux, qx]
     exact ih _ S
   | branch p q₁ q₂ ih₁ ih₂ =>
-    simp only [TM2.stepAux, stmtPushes]
+    simp only [TM2.stepAux, qx]
     cases p v
     · simp only [Bool.cond_false]
       have h2 := ih₂ v S
@@ -99,11 +99,11 @@ private lemma stepAux_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type
       have h1 := ih₁ v S
       omega
   | goto _ =>
-    simp [stmtPushes]
+    simp [qx]
   | halt =>
-    simp [stmtPushes]
+    simp [qx]
 private def maxPushes (tm : FinTM2) : ℕ :=
-  Finset.univ.sup fun l : tm.Λ => stmtPushes (tm.m l)
+  Finset.univ.sup fun l : tm.Λ => qx (tm.m l)
 private lemma evals_stk_length_le (tm : FinTM2) (s : ℕ) (c c' : tm.Cfg)
     (heval : (flip bind tm.step)^[s] (some c) = some c') (k : tm.K) :
     (c'.stk k).length ≤ (c.stk k).length + s * maxPushes tm := by
@@ -112,7 +112,7 @@ private lemma evals_stk_length_le (tm : FinTM2) (s : ℕ) (c c' : tm.Cfg)
     simp only [Function.iterate_zero_apply, Option.some.injEq, zero_mul, add_zero] at heval ⊢
     rw [heval]
   | succ s ih =>
-    rw [Function.iterate_succ_apply, flip_bind_some] at heval
+    rw [Function.iterate_succ_apply, qK] at heval
     rcases c with ⟨l_opt, v, S⟩
     rcases l_opt with _ | l
     · change (flip bind tm.step)^[s] none = some c' at heval
@@ -121,8 +121,8 @@ private lemma evals_stk_length_le (tm : FinTM2) (s : ℕ) (c c' : tm.Cfg)
     · change (flip bind tm.step)^[s] (some (TM2.stepAux (tm.m l) v S)) = some c' at heval
       have hrec := ih (TM2.stepAux (tm.m l) v S) heval
       have hstep := stepAux_stk_length_le (tm.m l) v S k
-      have hle : stmtPushes (tm.m l) ≤ maxPushes tm :=
-        Finset.le_sup (f := fun l : tm.Λ => stmtPushes (tm.m l)) (Finset.mem_univ l)
+      have hle : qx (tm.m l) ≤ maxPushes tm :=
+        Finset.le_sup (f := fun l : tm.Λ => qx (tm.m l)) (Finset.mem_univ l)
       dsimp only
       rw [Nat.succ_mul]
       omega
@@ -141,24 +141,24 @@ private lemma poly_eval_mono (P : Polynomial ℕ) {a b : ℕ} (hab : a ≤ b) :
   apply Finset.sum_le_sum
   intro i _
   exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hab i)
-private def delimitRevAux : List Bool → List Bool → List Bool
+private def zh : List Bool → List Bool → List Bool
   | [], acc => acc
-  | b :: rest, acc => delimitRevAux rest (true :: b :: acc)
+  | b :: rest, acc => zh rest (true :: b :: acc)
 private lemma delimitRevAux_append (xs ys acc : List Bool) :
-    delimitRevAux (xs ++ ys) acc = delimitRevAux ys (delimitRevAux xs acc) := by
+    zh (xs ++ ys) acc = zh ys (zh xs acc) := by
   induction xs generalizing acc with
   | nil => rfl
   | cons b xs ih => exact ih (true :: b :: acc)
 private lemma delimitRevAux_reverse (L acc : List Bool) :
-    delimitRevAux L.reverse (false :: acc) = delimit L ++ acc := by
+    zh L.reverse (false :: acc) = delimit L ++ acc := by
   induction L with
   | nil => rfl
   | cons b l ih =>
-    simp only [List.reverse_cons, delimitRevAux_append, ih, delimitRevAux, delimit,
+    simp only [List.reverse_cons, delimitRevAux_append, ih, zh, delimit,
       List.cons_append]
 /-- Deterministic tape transfers often agree on control and registers by reduction.
 Only the finitely many stack contents require inspection. -/
-private theorem stackAgreement {K Λ σ : Type*} {Γ : K → Type*} {x y : TM2.Cfg Γ Λ σ}
+private theorem qG {K Λ σ : Type*} {Γ : K → Type*} {x y : TM2.Cfg Γ Λ σ}
     (hl : x.l = y.l) (hv : x.var = y.var) (hs : ∀ i, x.stk i = y.stk i) :
     some x = some y := by
   cases x
@@ -174,7 +174,7 @@ private theorem simulateSteps {X Y : Type*} {src : X → Option X} {dst : Y → 
   induction n generalizing x with
   | zero => cases run; rfl
   | succ n ih =>
-    rw [Function.iterate_succ_apply,flip_bind_some] at run ⊢
+    rw [Function.iterate_succ_apply,qK] at run ⊢
     cases h : src x with
     | none => rw [h,iterate_bind_none] at run; cases run
     | some z => rw [one x z h]; exact ih (h ▸ run)
@@ -185,13 +185,13 @@ variable (slot : K → K') (label : L → L') (get : V' → V) (put : V' → V �
   (finish : TM2.Stmt Γ L' V')
 
 /-- Embed a machine instruction into the larger register and stack space. -/
-private def liftInstruction :
+private def qX :
     TM2.Stmt (fun k => Γ (slot k)) L V → TM2.Stmt Γ L' V'
-  | .push k f s => .push (slot k) (fun v => f (get v)) (liftInstruction s)
-  | .peek k f s => .peek (slot k) (fun v o => put v (f (get v) o)) (liftInstruction s)
-  | .pop k f s => .pop (slot k) (fun v o => put v (f (get v) o)) (liftInstruction s)
-  | .load f s => .load (fun v => put v (f (get v))) (liftInstruction s)
-  | .branch p s t => .branch (fun v => p (get v)) (liftInstruction s) (liftInstruction t)
+  | .push k f s => .push (slot k) (fun v => f (get v)) (qX s)
+  | .peek k f s => .peek (slot k) (fun v o => put v (f (get v) o)) (qX s)
+  | .pop k f s => .pop (slot k) (fun v o => put v (f (get v) o)) (qX s)
+  | .load f s => .load (fun v => put v (f (get v))) (qX s)
+  | .branch p s t => .branch (fun v => p (get v)) (qX s) (qX t)
   | .goto f => .goto (fun v => label (f (get v)))
   | .halt => finish
 
@@ -204,18 +204,18 @@ private theorem liftInstruction_correct [DecidableEq K] [DecidableEq K']
     (jump : ∀ l, target (some l) = some (label l))
     (stop : ∀ v s, TM2.stepAux finish (pack v) (mem s) = ⟨target none,pack v,mem s⟩)
     (q : TM2.Stmt (fun k => Γ (slot k)) L V) (v : V) (s : ∀ k, List (Γ (slot k))) :
-    TM2.stepAux (liftInstruction slot label get put finish q) (pack v) (mem s) =
+    TM2.stepAux (qX slot label get put finish q) (pack v) (mem s) =
       (fun c : TM2.Cfg (fun k => Γ (slot k)) L V => ⟨target c.l,pack c.var,mem c.stk⟩)
         (TM2.stepAux q v s) := by
   induction q generalizing v s with
-  | push k f q ih => simpa only [liftInstruction,TM2.stepAux,readVar,readMem,writeMem] using ih v (Function.update s k (f v :: s k))
-  | peek k f q ih => simpa only [liftInstruction,TM2.stepAux,readVar,readMem,writeVar] using ih (f v (s k).head?) s
-  | pop k f q ih => simpa only [liftInstruction,TM2.stepAux,readVar,readMem,writeMem,writeVar] using ih (f v (s k).head?) (Function.update s k (s k).tail)
-  | load f q ih => simpa only [liftInstruction,TM2.stepAux,readVar,writeVar] using ih (f v) s
+  | push k f q ih => simpa only [qX,TM2.stepAux,readVar,readMem,writeMem] using ih v (Function.update s k (f v :: s k))
+  | peek k f q ih => simpa only [qX,TM2.stepAux,readVar,readMem,writeVar] using ih (f v (s k).head?) s
+  | pop k f q ih => simpa only [qX,TM2.stepAux,readVar,readMem,writeMem,writeVar] using ih (f v (s k).head?) (Function.update s k (s k).tail)
+  | load f q ih => simpa only [qX,TM2.stepAux,readVar,writeVar] using ih (f v) s
   | branch p q t ih jt =>
-    simp only [liftInstruction,TM2.stepAux,readVar]
+    simp only [qX,TM2.stepAux,readVar]
     cases p v <;> first | exact jt v s | exact ih v s
-  | goto f => simp only [liftInstruction,TM2.stepAux,readVar,jump]
+  | goto f => simp only [qX,TM2.stepAux,readVar,jump]
   | halt => exact stop v s
 end
 
@@ -248,11 +248,11 @@ private abbrev fstTM : FinTM2 where
           (.push 0 (fun v => v.getD false)
             (.load (fun _ => none) (.goto (fun _ => 2))))
           .halt)
-private abbrev mkFstCfg (l : Option (Fin 3)) (v : Option Bool) (s0 s1 : List Bool) :
+private abbrev zQ (l : Option (Fin 3)) (v : Option Bool) (s0 s1 : List Bool) :
     fstTM.Cfg :=
   ⟨l, v, fun i => if i = 0 then s0 else s1⟩
 /-- Read one symbol and push it to the accumulator on each transition. -/
-private theorem reverseScan {X : Type} (step : X → Option X)
+private theorem zf {X : Type} (step : X → Option X)
     (scan : List Bool → List Bool → X) (exit : List Bool → X)
     (empty : ∀ acc, step (scan [] acc) = some (exit acc))
     (next : ∀ b xs acc, step (scan (b::xs) acc) = some (scan xs (b::acc)))
@@ -260,38 +260,38 @@ private theorem reverseScan {X : Type} (step : X → Option X)
     (flip bind step)^[xs.length+1] (some (scan xs acc)) = some (exit (xs.reverse ++ acc)) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil,zero_add,Function.iterate_one,flip_bind_some]
+    rw [List.length_nil,zero_add,Function.iterate_one,qK]
     exact empty acc
   | cons b xs ih =>
-    rw [List.length_cons,Function.iterate_succ_apply,flip_bind_some,next,ih]
+    rw [List.length_cons,Function.iterate_succ_apply,qK,next,ih]
     simp [List.reverse_cons,List.append_assoc]
 private lemma fst_phase0 (xs rest acc : List Bool) :
-    (flip bind fstTM.step)^[xs.length + 1] (some (mkFstCfg (some 0) none (delimit xs ++ rest) acc)) =
-      some (mkFstCfg (some 1) none rest (xs.reverse ++ acc)) := by
-  apply reverseScan fstTM.step (fun xs acc => mkFstCfg (some 0) none (delimit xs ++ rest) acc) (fun acc => mkFstCfg (some 1) none rest acc)
-  all_goals intros; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    (flip bind fstTM.step)^[xs.length + 1] (some (zQ (some 0) none (delimit xs ++ rest) acc)) =
+      some (zQ (some 1) none rest (xs.reverse ++ acc)) := by
+  apply zf fstTM.step (fun xs acc => zQ (some 0) none (delimit xs ++ rest) acc) (fun acc => zQ (some 1) none rest acc)
+  all_goals intros; refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro i; fin_cases i <;> rfl
 private lemma fst_phase1 (rest s1 : List Bool) :
-    (flip bind fstTM.step)^[rest.length + 1] (some (mkFstCfg (some 1) none rest s1)) =
-      some (mkFstCfg (some 2) none [] s1) := by
+    (flip bind fstTM.step)^[rest.length + 1] (some (zQ (some 1) none rest s1)) =
+      some (zQ (some 2) none [] s1) := by
   induction rest with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
-    refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    rw [List.length_nil, zero_add, Function.iterate_one, qK]
+    refine qG ?_ ?_ ?_ <;> try rfl
     intro i; fin_cases i <;> rfl
   | cons b rest ih =>
-    have hstep : fstTM.step (mkFstCfg (some 1) none (b :: rest) s1) =
-        some (mkFstCfg (some 1) none rest s1) := by
-      refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    have hstep : fstTM.step (zQ (some 1) none (b :: rest) s1) =
+        some (zQ (some 1) none rest s1) := by
+      refine qG ?_ ?_ ?_ <;> try rfl
       intro i; fin_cases i <;> rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
+    rw [List.length_cons, Function.iterate_succ_apply, qK, hstep, ih]
 private lemma fst_phase2 (zs acc : List Bool) :
-    (flip bind fstTM.step)^[zs.length + 1] (some (mkFstCfg (some 2) none acc zs)) =
-      some (mkFstCfg none none (zs.reverse ++ acc) []) := by
-  apply reverseScan fstTM.step (fun zs acc => mkFstCfg (some 2) none acc zs) (fun acc => mkFstCfg none none acc [])
-  all_goals intros; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    (flip bind fstTM.step)^[zs.length + 1] (some (zQ (some 2) none acc zs)) =
+      some (zQ none none (zs.reverse ++ acc) []) := by
+  apply zf fstTM.step (fun zs acc => zQ (some 2) none acc zs) (fun acc => zQ none none acc [])
+  all_goals intros; refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro i; fin_cases i <;> rfl
-theorem isPolyTime_fst {α β : Type} [BitstringEncoding α] [BitstringEncoding β] :
+theorem qB {α β : Type} [BitstringEncoding α] [BitstringEncoding β] :
     IsPolyTime (Prod.fst : α × β → α) := by
   refine ⟨{
     tm := fstTM
@@ -306,18 +306,18 @@ theorem isPolyTime_fst {α β : Type} [BitstringEncoding α] [BitstringEncoding 
     (some (List.map (Equiv.refl Bool).invFun X))
     ((Polynomial.X + Polynomial.C 2).eval (delimit X ++ U).length)
   simp only [Equiv.refl, List.map_id]
-  have hinit : initList fstTM (delimit X ++ U) = mkFstCfg (some 0) none (delimit X ++ U) [] := rfl
-  have hhalt : mkFstCfg none none X [] = haltList fstTM X := rfl
+  have hinit : initList fstTM (delimit X ++ U) = zQ (some 0) none (delimit X ++ U) [] := rfl
+  have hhalt : zQ none none X [] = haltList fstTM X := rfl
   have hp0 := fst_phase0 X U []
   rw [List.append_nil] at hp0
   have hp1 := fst_phase1 U X.reverse
   have hp2 := fst_phase2 X.reverse []
   rw [List.reverse_reverse, List.append_nil, hhalt] at hp2
   let e0 : EvalsTo fstTM.step (initList fstTM (delimit X ++ U))
-      (some (mkFstCfg (some 1) none U X.reverse)) := ⟨X.length + 1, by rw [hinit]; exact hp0⟩
-  let e1 : EvalsTo fstTM.step (mkFstCfg (some 1) none U X.reverse)
-      (some (mkFstCfg (some 2) none [] X.reverse)) := ⟨U.length + 1, hp1⟩
-  let e2 : EvalsTo fstTM.step (mkFstCfg (some 2) none [] X.reverse)
+      (some (zQ (some 1) none U X.reverse)) := ⟨X.length + 1, by rw [hinit]; exact hp0⟩
+  let e1 : EvalsTo fstTM.step (zQ (some 1) none U X.reverse)
+      (some (zQ (some 2) none [] X.reverse)) := ⟨U.length + 1, hp1⟩
+  let e2 : EvalsTo fstTM.step (zQ (some 2) none [] X.reverse)
       (some (haltList fstTM X)) := ⟨X.reverse.length + 1, hp2⟩
   let eAll := EvalsTo.trans fstTM.step _ _ _ e0 (EvalsTo.trans fstTM.step _ _ _ e1 e2)
   refine ⟨eAll, ?_⟩
@@ -351,16 +351,16 @@ private lemma dropFirst_eval (xs u v : List Bool) :
       some (mkDropCfg none (delimit u ++ v)) := by
   induction xs with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
-    refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    rw [List.length_nil, zero_add, Function.iterate_one, qK]
+    refine qG ?_ ?_ ?_ <;> try rfl
     intro u'; cases u'; rfl
   | cons b xs ih =>
     have hstep : dropFirstTM.step
         (mkDropCfg (some ()) (delimit (delimit (b :: xs) ++ u) ++ v)) =
         some (mkDropCfg (some ()) (delimit (delimit xs ++ u) ++ v)) := by
-      refine stackAgreement ?_ ?_ ?_ <;> try rfl
+      refine qG ?_ ?_ ?_ <;> try rfl
       intro u'; cases u'; rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
+    rw [List.length_cons, Function.iterate_succ_apply, qK, hstep, ih]
 theorem isPolyTime_dropFirst {α β γ : Type}
     [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ] :
     IsPolyTime (fun p : (α × β) × γ => (p.1.2, p.2)) := by
@@ -386,35 +386,35 @@ theorem isPolyTime_dropFirst {α β γ : Type}
   simp only [List.length_append, length_delimit, Polynomial.eval_add, Polynomial.eval_X,
     Polynomial.eval_C]
   omega
-lemma bitEncode_pair {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
+lemma qQ {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
     (a : α) (b : β) :
     bitEncode (a, b) = delimit (bitEncode a) ++ bitEncode b := rfl
-lemma bitEncode_nil {α : Type} [BitstringEncoding α] :
+lemma zI {α : Type} [BitstringEncoding α] :
     bitEncode ([] : List α) = [] := rfl
-lemma bitEncode_cons {α : Type} [BitstringEncoding α] (a : α) (l : List α) :
+lemma qq {α : Type} [BitstringEncoding α] (a : α) (l : List α) :
     bitEncode (a :: l) = delimit (bitEncode a) ++ bitEncode l := rfl
 lemma bitEncode_singleton {α : Type} [BitstringEncoding α] (a : α) :
     bitEncode [a] = delimit (bitEncode a) := by
-  simp [bitEncode_cons, bitEncode_nil]
-lemma bitEncode_append {α : Type} [BitstringEncoding α] (xs ys : List α) :
+  simp [qq, zI]
+lemma zC {α : Type} [BitstringEncoding α] (xs ys : List α) :
     bitEncode (xs ++ ys) = bitEncode xs ++ bitEncode ys := by
   induction xs with
   | nil => rfl
-  | cons a xs ih => simp only [List.cons_append, bitEncode_cons, ih, List.append_assoc]
-lemma list_length_le_bitEncode_length {α : Type} [BitstringEncoding α] (xs : List α) :
+  | cons a xs ih => simp only [List.cons_append, qq, ih, List.append_assoc]
+lemma qR {α : Type} [BitstringEncoding α] (xs : List α) :
     xs.length ≤ (bitEncode xs).length := by
   induction xs with
-  | nil => simp [bitEncode_nil]
+  | nil => simp [zI]
   | cons a xs ih =>
-    rw [bitEncode_cons, List.length_append, length_delimit, List.length_cons]
+    rw [qq, List.length_append, length_delimit, List.length_cons]
     omega
-lemma elem_bitEncode_le_list_bitEncode {α : Type} [BitstringEncoding α]
+lemma qw {α : Type} [BitstringEncoding α]
     {a : α} {xs : List α} (ha : a ∈ xs) :
     (bitEncode a).length ≤ (bitEncode xs).length := by
   induction xs with
   | nil => cases ha
   | cons x xs ih =>
-    rw [bitEncode_cons, List.length_append, length_delimit]
+    rw [qq, List.length_append, length_delimit]
     rcases List.mem_cons.mp ha with rfl | hmem
     · omega
     · have h1 := ih hmem; omega
@@ -443,16 +443,16 @@ private lemma snd_eval (xs u : List Bool) :
       some (mkSndCfg none u) := by
   induction xs with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
-    refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    rw [List.length_nil, zero_add, Function.iterate_one, qK]
+    refine qG ?_ ?_ ?_ <;> try rfl
     intro u'; cases u'; rfl
   | cons b xs ih =>
     have hstep : sndTM.step (mkSndCfg (some ()) (delimit (b :: xs) ++ u)) =
         some (mkSndCfg (some ()) (delimit xs ++ u)) := by
-      refine stackAgreement ?_ ?_ ?_ <;> try rfl
+      refine qG ?_ ?_ ?_ <;> try rfl
       intro u'; cases u'; rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
-theorem isPolyTime_snd {α β : Type} [BitstringEncoding α] [BitstringEncoding β] :
+    rw [List.length_cons, Function.iterate_succ_apply, qK, hstep, ih]
+theorem qC {α β : Type} [BitstringEncoding α] [BitstringEncoding β] :
     IsPolyTime (Prod.snd : α × β → β) := by
   refine ⟨{
     tm := sndTM
@@ -510,16 +510,16 @@ private lemma constTM_drain (w xs : List Bool) :
       some (mkConstCfg w (some 1) []) := by
   induction xs with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
-    refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    rw [List.length_nil, zero_add, Function.iterate_one, qK]
+    refine qG ?_ ?_ ?_ <;> try rfl
     intro u; cases u; rfl
   | cons b xs ih =>
     have hstep : (constTM w).step (mkConstCfg w (some 0) (b :: xs)) =
         some (mkConstCfg w (some 0) xs) := by
-      refine stackAgreement ?_ ?_ ?_ <;> try rfl
+      refine qG ?_ ?_ ?_ <;> try rfl
       intro u; cases u; rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
-theorem isPolyTime_const {α β : Type} [BitstringEncoding α] [BitstringEncoding β] (c : β) :
+    rw [List.length_cons, Function.iterate_succ_apply, qK, hstep, ih]
+theorem qD {α β : Type} [BitstringEncoding α] [BitstringEncoding β] (c : β) :
     IsPolyTime (fun _ : α => c) := by
   let W : List Bool := bitEncode c
   refine ⟨{
@@ -540,7 +540,7 @@ theorem isPolyTime_const {α β : Type} [BitstringEncoding α] [BitstringEncodin
   rw [← hinit] at hp0
   have hp1 : (flip bind (constTM W).step)^[1] (some (mkConstCfg W (some 1) [])) =
       some (haltList (constTM W) W) := by
-    rw [Function.iterate_one, flip_bind_some]
+    rw [Function.iterate_one, qK]
     change some (TM2.stepAux (pushFoldrStmt W.reverse) none (fun _ => [])) = _
     rw [stepAux_pushFoldr, List.reverse_reverse, List.append_nil]
     exact congrArg some hhalt
@@ -549,7 +549,7 @@ theorem isPolyTime_const {α β : Type} [BitstringEncoding α] [BitstringEncodin
   dsimp only [eAll, EvalsTo.trans]
   simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
   omega
-private abbrev singletonTM (tag : Bool) : FinTM2 where
+private abbrev zP (tag : Bool) : FinTM2 where
   K := Fin 2
   k₀ := 0
   k₁ := 0
@@ -573,68 +573,68 @@ private abbrev singletonTM (tag : Bool) : FinTM2 where
             (.push 0 (fun _ => true)
               (.load (fun _ => none) (.goto (fun _ => 1)))))
           .halt)
-private abbrev mkSingCfg (tag : Bool) (l : Option (Fin 2)) (s0 s1 : List Bool) : (singletonTM tag).Cfg :=
+private abbrev mkSingCfg (tag : Bool) (l : Option (Fin 2)) (s0 s1 : List Bool) : (zP tag).Cfg :=
   ⟨l, none, fun i => if i = 0 then s0 else s1⟩
 private lemma sing_p0 (tag : Bool) (xs acc : List Bool) :
-    (flip bind (singletonTM tag).step)^[xs.length + 1] (some (mkSingCfg tag (some 0) xs acc)) =
+    (flip bind (zP tag).step)^[xs.length + 1] (some (mkSingCfg tag (some 0) xs acc)) =
       some (mkSingCfg tag (some 1) (false :: (if tag then [true,false,false] else [])) (xs.reverse ++ acc)) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
-    change TM2.step (singletonTM tag).m ⟨some 0, none, _⟩ = some ⟨some 1, none, _⟩
-    cases tag <;> simp only [Bool.false_eq_true, singletonTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_nil,
+    rw [List.length_nil, zero_add, Function.iterate_one, qK]
+    change TM2.step (zP tag).m ⟨some 0, none, _⟩ = some ⟨some 1, none, _⟩
+    cases tag <;> simp only [Bool.false_eq_true, zP, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_nil,
       Option.isSome_none, Bool.cond_false, List.tail_nil, List.reverse_nil, List.nil_append,
       Option.some.injEq, TM2.Cfg.mk.injEq, true_and] <;> funext i <;> fin_cases i <;> simp
   | cons b xs ih =>
-    have hstep : (singletonTM tag).step (mkSingCfg tag (some 0) (b :: xs) acc) =
+    have hstep : (zP tag).step (mkSingCfg tag (some 0) (b :: xs) acc) =
         some (mkSingCfg tag (some 0) xs (b :: acc)) := by
-      refine stackAgreement ?_ ?_ ?_ <;> try rfl
+      refine qG ?_ ?_ ?_ <;> try rfl
       intro i; fin_cases i <;> rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
+    rw [List.length_cons, Function.iterate_succ_apply, qK, hstep, ih,
       List.reverse_cons, List.append_assoc, List.singleton_append]
 private lemma sing_p1 (tag : Bool) (rs acc : List Bool) :
-    (flip bind (singletonTM tag).step)^[rs.length + 1] (some (mkSingCfg tag (some 1) acc rs)) =
-      some (mkSingCfg tag none (delimitRevAux rs acc) []) := by
+    (flip bind (zP tag).step)^[rs.length + 1] (some (mkSingCfg tag (some 1) acc rs)) =
+      some (mkSingCfg tag none (zh rs acc) []) := by
   induction rs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
-    refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    rw [List.length_nil, zero_add, Function.iterate_one, qK]
+    refine qG ?_ ?_ ?_ <;> try rfl
     intro i; fin_cases i <;> rfl
   | cons b rs ih =>
-    have hstep : (singletonTM tag).step (mkSingCfg tag (some 1) acc (b :: rs)) =
+    have hstep : (zP tag).step (mkSingCfg tag (some 1) acc (b :: rs)) =
         some (mkSingCfg tag (some 1) (true :: b :: acc) rs) := by
-      refine stackAgreement ?_ ?_ ?_ <;> try rfl
+      refine qG ?_ ?_ ?_ <;> try rfl
       intro i; fin_cases i <;> rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih, delimitRevAux]
+    rw [List.length_cons, Function.iterate_succ_apply, qK, hstep, ih, zh]
 private theorem delimitedOutput {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
     (tag : Bool) (f : α → β) (h : ∀ x, bitEncode (f x) = delimit (bitEncode x) ++ (if tag then [true,false,false] else [])) :
     IsPolyTime f := by
   refine ⟨{
-    tm := singletonTM tag
+    tm := zP tag
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
     time := Polynomial.C 2 * Polynomial.X + Polynomial.C 2
     outputsFun := fun x => ?_
   }⟩
   let X : List Bool := bitEncode x
-  change TM2OutputsInTime (singletonTM tag) (List.map (Equiv.refl Bool).invFun X)
+  change TM2OutputsInTime (zP tag) (List.map (Equiv.refl Bool).invFun X)
     (some (List.map (Equiv.refl Bool).invFun (bitEncode (f x))))
     ((Polynomial.C 2 * Polynomial.X + Polynomial.C 2).eval X.length)
   rw [h x]
   simp only [Equiv.refl, List.map_id]
-  have hinit : initList (singletonTM tag) X = mkSingCfg tag (some 0) X [] := rfl
-  have hhalt : mkSingCfg tag none (delimit X ++ (if tag then [true,false,false] else [])) [] = haltList (singletonTM tag) (delimit X ++ (if tag then [true,false,false] else [])) := rfl
+  have hinit : initList (zP tag) X = mkSingCfg tag (some 0) X [] := rfl
+  have hhalt : mkSingCfg tag none (delimit X ++ (if tag then [true,false,false] else [])) [] = haltList (zP tag) (delimit X ++ (if tag then [true,false,false] else [])) := rfl
   have hp0 := sing_p0 tag X []
   rw [List.append_nil, ← hinit] at hp0
   have hp1 := sing_p1 tag X.reverse (false :: (if tag then [true,false,false] else []))
   rw [delimitRevAux_reverse, hhalt] at hp1
-  let eAll := EvalsTo.trans (singletonTM tag).step _ _ _ ⟨X.length + 1, hp0⟩ ⟨X.reverse.length + 1, hp1⟩
+  let eAll := EvalsTo.trans (zP tag).step _ _ _ ⟨X.length + 1, hp0⟩ ⟨X.reverse.length + 1, hp1⟩
   refine ⟨eAll, ?_⟩
   dsimp only [eAll, EvalsTo.trans]
   simp only [List.length_reverse, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
     Polynomial.eval_X]
   omega
-theorem isPolyTime_singleton {α : Type} [BitstringEncoding α] :
+theorem qm {α : Type} [BitstringEncoding α] :
     IsPolyTime (fun x : α => [x]) :=
   delimitedOutput false _ (fun x => by simp [bitEncode_singleton])
 private structure FoldData where
@@ -653,10 +653,10 @@ private abbrev FoldData.fΓ (C : FoldData) : C.FK → Type
   | Sum.inr (Sum.inr ks) => C.tmS.Γ ks
 private def FoldData.liftI (C : FoldData) (next : C.FΛ) :
     TM2.Stmt C.tmI.Γ C.tmI.Λ C.tmI.σ → TM2.Stmt C.fΓ C.FΛ C.Fσ :=
-  liftInstruction (Γ:=C.fΓ) (fun k => Sum.inr (Sum.inl k)) (fun k => Sum.inr (Sum.inl k)) (fun v => v.2.1) (fun v w => (v.1,w,v.2.2)) (.goto (fun _ => next))
+  qX (Γ:=C.fΓ) (fun k => Sum.inr (Sum.inl k)) (fun k => Sum.inr (Sum.inl k)) (fun v => v.2.1) (fun v w => (v.1,w,v.2.2)) (.goto (fun _ => next))
 private def FoldData.liftS (C : FoldData) (next : C.FΛ) :
     TM2.Stmt C.tmS.Γ C.tmS.Λ C.tmS.σ → TM2.Stmt C.fΓ C.FΛ C.Fσ :=
-  liftInstruction (Γ:=C.fΓ) (fun k => Sum.inr (Sum.inr k)) (fun k => Sum.inr (Sum.inr k)) (fun v => v.2.2) (fun v w => (v.1,v.2.1,w)) (.goto (fun _ => next))
+  qX (Γ:=C.fΓ) (fun k => Sum.inr (Sum.inr k)) (fun k => Sum.inr (Sum.inr k)) (fun v => v.2.2) (fun v w => (v.1,v.2.1,w)) (.goto (fun _ => next))
 private def FoldData.fStmt (C : FoldData) : C.FΛ → TM2.Stmt C.fΓ C.FΛ C.Fσ
   | Sum.inl 0 =>
     .pop (Sum.inl 0) (fun v o => (o, v.2.1, v.2.2))
@@ -925,7 +925,7 @@ private theorem FoldData.finishBlock (C : FoldData) (p : BlockPhase) (seen : Wor
     simp [FoldData.scanning,FoldData.afterBlock,FoldData.frame, PortBlock.stacks,
       initList,haltList,FoldData.fTM,FoldData.fStmt,TM2.step,TM2.stepAux,delimit,
       FoldData.mkCfg,FoldData.initVar] <;>
-    refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro k; rcases k with (j | j | j)
   all_goals solve
     | (fin_cases j <;> rfl)
@@ -939,7 +939,7 @@ private theorem FoldData.moreBlock (C : FoldData) (p : BlockPhase) (b : Bool) (x
     simp [FoldData.scanning,FoldData.frame, PortBlock.stacks,
       initList,haltList,FoldData.fTM,FoldData.fStmt,TM2.step,TM2.stepAux,delimit,
       FoldData.mkCfg,FoldData.initVar] <;>
-    refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro k; rcases k with (j | j | j)
   all_goals solve
     | (fin_cases j <;> rfl)
@@ -950,7 +950,7 @@ private theorem FoldData.moreBlock (C : FoldData) (p : BlockPhase) (b : Bool) (x
 private theorem FoldData.moveBlock (C : FoldData) (p : BlockPhase) (xs : Word) :
     (flip bind C.fTM.step)^[xs.length+1] (some (C.scanning p xs [])) =
       some (C.afterBlock p xs.reverse) := by
-  simpa only [List.append_nil] using reverseScan C.fTM.step (C.scanning p) (C.afterBlock p)
+  simpa only [List.append_nil] using zf C.fTM.step (C.scanning p) (C.afterBlock p)
     (C.finishBlock p) (fun b ys acc => C.moreBlock p b ys acc) xs []
 private theorem callBlock {M : FinTM2} {X : Type} {host : X → Option X}
     (embed : M.Cfg → X) (simulate : ∀ n a b,
@@ -962,7 +962,7 @@ private theorem callBlock {M : FinTM2} {X : Type} {host : X → Option X}
   rw [enter,← leave]
   exact simulate _ _ _ run.evals_in_steps
 
-private theorem joinBlock {X : Type} {f : X → Option X} {x y z : X} {n m : ℕ}
+private theorem zL {X : Type} {f : X → Option X} {x y z : X} {n m : ℕ}
     (a : (flip bind f)^[n] (some x) = some y) (b : (flip bind f)^[m] (some y) = some z) :
     (flip bind f)^[m+n] (some x) = some z := by rw [Function.iterate_add_apply,a,b]
 
@@ -973,7 +973,7 @@ private theorem FoldData.callInit (C : FoldData) (t a u v : Word) {clock}
   let base := (C.afterBlock (.loadInit t a) u).stk
   refine callBlock (C.embedI (.inl 2) none C.tmS.initialState base)
     (fold_sim_tmI C C.fStmt (fun _ => rfl) none C.tmS.initialState base) run ?_ ?_
-  all_goals apply Option.some.inj; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+  all_goals apply Option.some.inj; refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro k; rcases k with (j | j | j) <;> rfl
 
 private theorem FoldData.callStep (C : FoldData) (t a u v : Word) {clock}
@@ -983,7 +983,7 @@ private theorem FoldData.callStep (C : FoldData) (t a u v : Word) {clock}
   let base := (C.afterBlock (.restoreContext t u) a).stk
   refine callBlock (C.embedS (.inl 9) none C.tmI.initialState base)
     (fold_sim_tmS C C.fStmt (fun _ => rfl) none C.tmI.initialState base) run ?_ ?_
-  all_goals apply Option.some.inj; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+  all_goals apply Option.some.inj; refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro k; rcases k with (j | j | j) <;> rfl
 
 private def FoldData.loopCfg (C : FoldData) (a t b : Word) :=
@@ -999,16 +999,16 @@ private theorem FoldData.beginFold (C : FoldData) (a gs b : Word) {clock}
   have hi := C.callInit gs a.reverse a b run
   simp only [List.reverse_reverse] at h1
   have start : initList C.fTM (delimit a ++ gs) = C.scanning (.saveContext gs) a [] := by
-    apply Option.some.inj; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    apply Option.some.inj; refine qG ?_ ?_ ?_ <;> try rfl
     intro k; rcases k with (i|i|i)
     · fin_cases i <;> rfl
     all_goals simp [initList,FoldData.fTM,FoldData.scanning,FoldData.frame,PortBlock.stacks]
   rw [start]
-  apply joinBlock (b:=h2)
-  apply joinBlock (b:=hi)
-  apply joinBlock h0
+  apply zL (b:=h2)
+  apply zL (b:=hi)
+  apply zL h0
   convert h1 using 3
-  apply Option.some.inj; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+  apply Option.some.inj; refine qG ?_ ?_ ?_ <;> try rfl
   intro k; rcases k with (j|j|j) <;> try rfl
   by_cases h : j = C.tmI.k₀
   · subst j; simp [FoldData.scanning,FoldData.afterBlock,FoldData.frame,PortBlock.stacks,initList]
@@ -1029,7 +1029,7 @@ private theorem word_pair_delimit (s acc tail : Word) :
   | cons b s ih => simp [delimit,ih]
 private theorem FoldData.idleStep (C : FoldData) (l : Option C.FΛ) (a b c d e : Word) :
     C.frame l a b c d e .idle (.input []) = C.frame l a b c d e := by
-  apply Option.some.inj; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+  apply Option.some.inj; refine qG ?_ ?_ ?_ <;> try rfl
   intro k; rcases k with (j|j|j) <;> try rfl
   by_cases h : j = C.tmS.k₀
   · subst j; simp [FoldData.frame,PortBlock.stacks,initList]
@@ -1044,7 +1044,7 @@ private lemma fold_one_iter (C : FoldData) (ps : Polynomial ℕ) (N M : ℕ)
       (some (C.loopCfg A rem B')) (4*N+2*M+8+ps.eval (5*N+2*M+3))) := by
   have openBlock : (flip bind C.fTM.step)^[1] (some (C.loopCfg A (delimit G ++ rem) B)) =
       some (C.scanning (.takeItem rem A.reverse B.reverse) G []) := by
-    rw [Function.iterate_one,flip_bind_some]
+    rw [Function.iterate_one,qK]
     cases G <;> rfl
   let inp := delimit (delimit A ++ B) ++ G
   have take := C.moveBlock (.takeItem rem A.reverse B.reverse) G
@@ -1056,8 +1056,8 @@ private lemma fold_one_iter (C : FoldData) (ps : Polynomial ℕ) (N M : ℕ)
   have read := C.moveBlock (.readStep rem A.reverse) B'
   simp only [FoldData.scanning,FoldData.afterBlock,List.reverse_reverse,List.flatMap_nil,
     List.nil_append,word_delimit,word_pair_delimit,FoldData.idleStep] at take item acc ctx restore call read
-  have chain := joinBlock (joinBlock (joinBlock (joinBlock (joinBlock (joinBlock
-    (joinBlock openBlock take) item) acc) ctx) restore) call) read
+  have chain := zL (zL (zL (zL (zL (zL
+    (zL openBlock take) item) acc) ctx) restore) call) read
   refine ⟨⟨⟨_,chain⟩,?_⟩⟩
   have size : inp.length ≤ 5*N+2*M+3 := by simp only [inp,List.length_append,length_delimit]; omega
   have bound := run.steps_le_m.trans (poly_eval_mono ps size)
@@ -1071,13 +1071,13 @@ private theorem FoldData.endFold (C : FoldData) (a b : Word) :
   have clear := C.moveBlock (.clearContext b.reverse) a.reverse
   have copyOut := C.moveBlock .giveResult b.reverse
   simp only [FoldData.scanning,FoldData.afterBlock,List.reverse_reverse] at clear copyOut
-  have chain := joinBlock (joinBlock firstStep clear) copyOut
+  have chain := zL (zL firstStep clear) copyOut
   refine chain.trans (congrArg some ?_)
-  apply Option.some.inj; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+  apply Option.some.inj; refine qG ?_ ?_ ?_ <;> try rfl
   intro k; rcases k with (i|i|i)
   · fin_cases i <;> rfl
   all_goals simp [FoldData.frame,PortBlock.stacks,haltList,FoldData.fTM]
-theorem isPolyTime_foldlCtx {α β γ : Type}
+theorem qN {α β γ : Type}
     [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
     {init : α → β} {step : (α × β) × γ → β}
     (hinit : IsPolyTime init) (hstep : IsPolyTime step)
@@ -1120,7 +1120,7 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
       simp only [Equiv.refl, List.map_id]
       have hA_le : A.length ≤ N := by simp only [N, List.length_append, length_delimit]; omega
       have hGS_le : GS.length ≤ N := by simp only [N, List.length_append]; omega
-      have hgs_len : gs.length ≤ N := le_trans (list_length_le_bitEncode_length gs) hGS_le
+      have hgs_len : gs.length ≤ N := le_trans (qR gs) hGS_le
       let B₀ := bitEncode (init a)
       have runI : TM2OutputsInTime C.tmI (A.map C.inI.invFun) (some (B₀.map C.outI.invFun))
           (Mi.time.eval A.length) := Mi.outputsFun a
@@ -1141,7 +1141,7 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
           intro done hdone
           rw [List.append_nil] at hdone
           subst hdone
-          simp only [bitEncode_nil, List.length_nil, zero_mul]
+          simp only [zI, List.length_nil, zero_mul]
           exact ⟨EvalsToInTime.refl _ _⟩
         | cons g rem' ih =>
           intro done hdone
@@ -1152,7 +1152,7 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
           have hG_mem : g ∈ gs := by
             rw [← hdone]; exact List.mem_append_right _ List.mem_cons_self
           have hG_le : (bitEncode g).length ≤ N :=
-            le_trans (elem_bitEncode_le_list_bitEncode hG_mem) hGS_le
+            le_trans (qw hG_mem) hGS_le
           have hB_cur : (bitEncode acc).length ≤ M := by
             have h1 := hB a done (g :: rem')
             rw [hdone] at h1; exact h1
@@ -1169,7 +1169,7 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
             exact Ms.outputsFun ((a, acc), g)
           obtain ⟨hone⟩ := fold_one_iter C Ms.time N M A (bitEncode g) (bitEncode rem')
             (bitEncode acc) (bitEncode acc') hA_le hG_le hB_cur hB_nxt hMs_g
-          rw [bitEncode_cons]
+          rw [qq]
           obtain ⟨hrest⟩ := ih (done ++ [g]) hdone'
           have hcomb := EvalsToInTime.trans C.fTM.step _ _ _ _ _ hone hrest
           refine ⟨evalsInTime_mono hcomb ?_⟩
@@ -1234,22 +1234,22 @@ private def FoldData.loading (C : FoldData) (xs seen : Word) :=
 private theorem FoldData.pipeCopy (C : FoldData) (w : Word) :
     (flip bind C.pipeTM.step)^[w.reverse.length+1 + (w.length+1)]
       (some (C.scanning (.readInit [] []) w [])) = some (C.afterBlock (.restoreContext [] w) []) := by
-  have read := reverseScan C.pipeTM.step (C.scanning (.readInit [] [])) (C.afterBlock (.readInit [] []))
+  have read := zf C.pipeTM.step (C.scanning (.readInit [] [])) (C.afterBlock (.readInit [] []))
     (C.finishBlock (.readInit [] [])) (C.moreBlock (.readInit [] [])) w []
-  have send := reverseScan C.pipeTM.step C.loading (fun bits => C.afterBlock (.restoreContext [] bits) [])
+  have send := zf C.pipeTM.step C.loading (fun bits => C.afterBlock (.restoreContext [] bits) [])
     (by
       intro seen
       change TM2.step C.pipeStmt _ = _
       simp [FoldData.loading,FoldData.afterBlock,FoldData.frame, PortBlock.stacks,
         initList,FoldData.pipeStmt,TM2.step,TM2.stepAux,FoldData.mkCfg,FoldData.initVar]
-      refine stackAgreement ?_ ?_ ?_ <;> try rfl
+      refine qG ?_ ?_ ?_ <;> try rfl
       intro k; rcases k with (j|j|j) <;> rfl)
     (by
       intro b xs seen
       change TM2.step C.pipeStmt _ = _
       simp [FoldData.loading,FoldData.frame,PortBlock.stacks,initList,FoldData.pipeStmt,
         TM2.step,TM2.stepAux,FoldData.mkCfg,FoldData.initVar]
-      refine stackAgreement ?_ ?_ ?_ <;> try rfl
+      refine qG ?_ ?_ ?_ <;> try rfl
       intro k; rcases k with (j|j|j)
       · fin_cases j <;> rfl
       · rfl
@@ -1257,9 +1257,9 @@ private theorem FoldData.pipeCopy (C : FoldData) (w : Word) :
     w.reverse []
   simp only [FoldData.afterBlock,FoldData.scanning,FoldData.loading,List.reverse_reverse,List.append_nil,
     FoldData.idleStep] at read send ⊢
-  exact joinBlock read send
+  exact zL read send
 
-theorem isPolyTime_comp {α β γ : Type}
+theorem qA {α β γ : Type}
     [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
     {f : α → β} {g : β → γ} (hf : IsPolyTime f) (hg : IsPolyTime g) :
     IsPolyTime (fun x => g (f x)) := by
@@ -1296,7 +1296,7 @@ theorem isPolyTime_comp {α β γ : Type}
       some (C.scanning (.readInit [] []) w []) := by
     refine callBlock (C.embedI (.inl 2) none C.tmS.initialState blank)
       (fold_sim_tmI C C.pipeStmt (fun _ => rfl) none C.tmS.initialState blank) rf ?_ ?_
-    all_goals apply Option.some.inj; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    all_goals apply Option.some.inj; refine qG ?_ ?_ ?_ <;> try rfl
     all_goals intro k; rcases k with (j|j|j)
     all_goals solve
       | rfl
@@ -1308,19 +1308,19 @@ theorem isPolyTime_comp {α β γ : Type}
         some (C.frame (some (.inl 9)) [] [] [] [] [] .idle (.output v)) := by
     refine callBlock (C.embedS (.inl 9) none C.tmI.initialState blank)
       (fold_sim_tmS C C.pipeStmt (fun _ => rfl) none C.tmI.initialState blank) rg ?_ ?_
-    all_goals apply Option.some.inj; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    all_goals apply Option.some.inj; refine qG ?_ ?_ ?_ <;> try rfl
     all_goals intro k; rcases k with (j|j|j) <;> first | rfl | (fin_cases j <;> rfl)
   have halt : (flip bind C.pipeTM.step)^[1] (some (C.frame (some (.inl 9)) [] [] [] [] [] .idle (.output v))) =
       some (haltList C.pipeTM (v.map C.outS.invFun)) := by
     rw [Function.iterate_one]
     change TM2.step C.pipeStmt (C.frame (some (.inl 9)) [] [] [] [] [] .idle (.output v)) = _
     change some (C.frame none [] [] [] [] [] .idle (.output v)) = _
-    refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    refine qG ?_ ?_ ?_ <;> try rfl
     intro k; rcases k with (j|j|j) <;> solve
       | rfl
       | (fin_cases j <;> rfl)
       | (by_cases h : j = C.tmS.k₁ <;> simp [FoldData.frame,FoldData.pipeTM,haltList,PortBlock.stacks,h])
-  have total := joinBlock (joinBlock (joinBlock firstRun (C.pipeCopy w)) secondRun) halt
+  have total := zL (zL (zL firstRun (C.pipeCopy w)) secondRun) halt
   refine ⟨⟨_,total⟩,?_⟩
   change rf.steps ≤ F.time.eval u.length at limF
   change rg.steps ≤ G.time.eval (P.eval u.length) at limG
@@ -1330,7 +1330,7 @@ theorem isPolyTime_comp {α β γ : Type}
 end PolyTimeLib
 namespace PolyTimeRatLib
 open ComplexityTheory BitstringEncoding Turing Computability
-theorem isPolyTime_of_bitEncode_eq_cod {α β γ : Type}
+theorem qc {α β γ : Type}
     [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
     {f : α → β} {g : α → γ} (hg : IsPolyTime g)
     (h : ∀ a, bitEncode (f a) = bitEncode (g a)) : IsPolyTime f := by
@@ -1378,11 +1378,11 @@ theorem isPolyTime_pairId {α β : Type} [BitstringEncoding α] [BitstringEncodi
     {f : α → β} (hf : IsPolyTime f) : IsPolyTime (fun x => (x, f x)) := by
   let init (x : α) : RawWord := ⟨bitEncode (f x)⟩
   let step (s : (α × RawWord) × Bool) : RawWord := ⟨bitEncode s.1⟩
-  have hi : IsPolyTime init := PolyTimeRatLib.isPolyTime_of_bitEncode_eq_cod hf (fun _ => rfl)
-  have hs : IsPolyTime step := PolyTimeRatLib.isPolyTime_of_bitEncode_eq_cod
-    (isPolyTime_fst (α:=α × RawWord) (β:=Bool)) (fun _ => rfl)
+  have hi : IsPolyTime init := PolyTimeRatLib.qc hf (fun _ => rfl)
+  have hs : IsPolyTime step := PolyTimeRatLib.qc
+    (qB (α:=α × RawWord) (β:=Bool)) (fun _ => rfl)
   obtain ⟨P,hP⟩ := outputSize hf
-  have cost := isPolyTime_foldlCtx hi hs (P + Polynomial.X * Polynomial.X) (by
+  have cost := qN hi hs (P + Polynomial.X * Polynomial.X) (by
     intro x done rem
     have size (xs : List Bool) (v : RawWord) :
         (xs.foldl (fun b g => step ((x,b),g)) v).bits.length =
@@ -1391,37 +1391,37 @@ theorem isPolyTime_pairId {α β : Type} [BitstringEncoding α] [BitstringEncodi
       | nil => simp
       | cons a xs ih =>
         rw [List.foldl_cons, ih]
-        simp only [step,bitEncode_pair,List.length_append,List.length_cons,Nat.succ_mul]
+        simp only [step,qQ,List.length_append,List.length_cons,Nat.succ_mul]
         change _ + v.bits.length + _ = _
         omega
     let N := (bitEncode (x,done ++ rem)).length
-    have hd : (delimit (bitEncode x)).length ≤ N := by simp [N,bitEncode_pair]
+    have hd : (delimit (bitEncode x)).length ≤ N := by simp [N,qQ]
     have hx : (bitEncode x).length ≤ N := by rw [length_delimit] at hd; omega
-    have hn := list_length_le_bitEncode_length (done ++ rem)
+    have hn := qR (done ++ rem)
     have hn' : done.length ≤ N := by
-      simp only [N,bitEncode_pair,List.length_append] at *
+      simp only [N,qQ,List.length_append] at *
       omega
     change (done.foldl _ (init x)).bits.length ≤ _
     rw [size,Polynomial.eval_add,Polynomial.eval_mul,Polynomial.eval_X]
     exact Nat.add_le_add ((hP x).trans (poly_eval_mono P hx)) (Nat.mul_le_mul hn' hd))
   have tagged : IsPolyTime (fun x : α => (x,[false])) :=
     delimitedOutput true (fun x => (x,[false])) (fun _ => rfl)
-  exact PolyTimeRatLib.isPolyTime_of_bitEncode_eq_cod (isPolyTime_comp tagged cost) (fun _ => rfl)
-theorem isPolyTime_pair {α β γ : Type}
+  exact PolyTimeRatLib.qc (qA tagged cost) (fun _ => rfl)
+theorem qE {α β γ : Type}
     [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
     {a : α → β} {b : α → γ}
     (ha : IsPolyTime a) (hb : IsPolyTime b) :
     IsPolyTime (fun x => (a x, b x)) := by
   have hp1 : IsPolyTime (fun x => (x, a x)) := isPolyTime_pairId ha
-  have hbfst : IsPolyTime (fun p : α × β => b p.1) := isPolyTime_comp isPolyTime_fst hb
+  have hbfst : IsPolyTime (fun p : α × β => b p.1) := qA qB hb
   have hp2 : IsPolyTime (fun p : α × β => (p, b p.1)) := isPolyTime_pairId hbfst
-  have hp12 : IsPolyTime (fun x => ((x, a x), b x)) := isPolyTime_comp hp1 hp2
-  exact isPolyTime_comp hp12 isPolyTime_dropFirst
+  have hp12 : IsPolyTime (fun x => ((x, a x), b x)) := qA hp1 hp2
+  exact qA hp12 isPolyTime_dropFirst
 /-- Apply a binary machine to two independently computed values. -/
-theorem combineP {A B C D : Type} [BitstringEncoding A] [BitstringEncoding B]
+theorem qF {A B C D : Type} [BitstringEncoding A] [BitstringEncoding B]
     [BitstringEncoding C] [BitstringEncoding D] {f : A → B} {g : A → C} {op : B × C → D}
     (hf : IsPolyTime f) (hg : IsPolyTime g) (hop : IsPolyTime op) :
-    IsPolyTime (fun a => op (f a,g a)) := isPolyTime_comp (isPolyTime_pair hf hg) hop
+    IsPolyTime (fun a => op (f a,g a)) := qA (qE hf hg) hop
 
 /-- A true input bit emits a one-element list. A false bit emits the empty list. -/
 private abbrev flagTM : FinTM2 where
@@ -1448,8 +1448,8 @@ with the first input. Thus one bounded contextual fold selects between them. -/
 theorem isPolyTime_select {β : Type} [BitstringEncoding β] :
     IsPolyTime (fun p : Bool × (β × β) => if p.1 then p.2.1 else p.2.2) := by
   let step (p : ((β × β) × β) × Bool) := p.1.1.1
-  have hs : IsPolyTime step := isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_fst) isPolyTime_fst
-  have fold := isPolyTime_foldlCtx (init:=@Prod.snd β β) isPolyTime_snd hs Polynomial.X (by
+  have hs : IsPolyTime step := qA (qA qB qB) qB
+  have fold := qN (init:=@Prod.snd β β) qC hs Polynomial.X (by
     intro x done rem
     obtain ⟨u,v⟩ := x
     have mem (xs : List Bool) (v : β) :
@@ -1464,25 +1464,25 @@ theorem isPolyTime_select {β : Type} [BitstringEncoding β] :
         | nil => rfl
         | cons a t ih => exact ih
     rcases mem done v with h | h <;> rw [h] <;>
-      simp only [Polynomial.eval_X,bitEncode_pair,List.length_append,length_delimit] <;> omega)
-  have run := combineP (isPolyTime_snd (α:=Bool) (β:=β × β))
-    (isPolyTime_comp isPolyTime_fst flagP) fold
+      simp only [Polynomial.eval_X,qQ,List.length_append,length_delimit] <;> omega)
+  have run := qF (qC (α:=Bool) (β:=β × β))
+    (qA qB flagP) fold
   convert run using 1
   funext ⟨b,u,v⟩
   cases b <;> rfl
-theorem isPolyTime_ite {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
+theorem qJ {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
     {c : α → Bool} {t e : α → β}
     (hc : IsPolyTime c) (ht : IsPolyTime t) (he : IsPolyTime e) :
     IsPolyTime (fun x => if c x then t x else e x) :=
-  combineP hc (isPolyTime_pair ht he) isPolyTime_select
+  qF hc (qE ht he) isPolyTime_select
 private theorem consP {α : Type} [BitstringEncoding α] :
     IsPolyTime (fun p : α × List α => p.1 :: p.2) :=
-  PolyTimeRatLib.isPolyTime_of_bitEncode_eq_cod isPolyTime_id (fun _ => rfl)
+  PolyTimeRatLib.qc isPolyTime_id (fun _ => rfl)
 
 private theorem reverseOntoP {α : Type} [BitstringEncoding α] :
     IsPolyTime (fun p : List α × List α => p.2.reverse ++ p.1) := by
   let step (p : (List α × List α) × α) := p.2 :: p.1.2
-  have hs : IsPolyTime step := combineP isPolyTime_snd (isPolyTime_comp isPolyTime_fst isPolyTime_snd) consP
+  have hs : IsPolyTime step := qF qC (qA qB qC) consP
   have act (xs acc : List α) : xs.foldl (fun v a => a :: v) acc = xs.reverse ++ acc := by
     induction xs generalizing acc with
     | nil => rfl
@@ -1491,22 +1491,22 @@ private theorem reverseOntoP {α : Type} [BitstringEncoding α] :
     induction xs with
     | nil => rfl
     | cons a l ih =>
-      simp only [List.reverse_cons,bitEncode_append,bitEncode_cons,bitEncode_nil,List.length_nil,List.length_append,ih]
+      simp only [List.reverse_cons,zC,qq,zI,List.length_nil,List.length_append,ih]
       omega
-  have fold := isPolyTime_foldlCtx (init:=id (α:=List α)) isPolyTime_id hs Polynomial.X (by
+  have fold := qN (init:=id (α:=List α)) isPolyTime_id hs Polynomial.X (by
     intro x done rem
     change (bitEncode (done.foldl (fun v a => a :: v) x)).length ≤ _
     rw [act]
-    simp only [bitEncode_append,List.length_append,rev,Polynomial.eval_X,bitEncode_pair,length_delimit]
+    simp only [zC,List.length_append,rev,Polynomial.eval_X,qQ,length_delimit]
     omega)
   simpa only [step,act,id_eq] using fold
 
-theorem isPolyTime_append {α : Type} [BitstringEncoding α] :
+theorem zp {α : Type} [BitstringEncoding α] :
     IsPolyTime (fun p : List α × List α => p.1 ++ p.2) := by
-  have rev := combineP (isPolyTime_const ([] : List α))
-    (isPolyTime_fst (α:=List α) (β:=List α)) reverseOntoP
+  have rev := qF (qD ([] : List α))
+    (qB (α:=List α) (β:=List α)) reverseOntoP
   simpa only [List.append_nil,List.reverse_reverse] using
-    combineP isPolyTime_snd rev reverseOntoP
+    qF qC rev reverseOntoP
 private lemma foldl_append_flatMap {γ δ : Type} (h : γ → List δ) (xs : List γ) (acc : List δ) :
     xs.foldl (fun b g => b ++ h g) acc = acc ++ xs.flatMap h := by
   induction xs generalizing acc with
@@ -1520,28 +1520,28 @@ private theorem collectWithContext {α β γ : Type}
     IsPolyTime (fun z : α × List β => z.2.flatMap (fun b => f (z.1,b))) := by
   obtain ⟨P,hP⟩ := outputSize hf
   have step : IsPolyTime (fun z : (α × List γ) × β => z.1.2 ++ f (z.1.1,z.2)) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_snd)
-      (combineP (isPolyTime_comp isPolyTime_fst isPolyTime_fst) isPolyTime_snd hf) isPolyTime_append
-  have fold := isPolyTime_foldlCtx (isPolyTime_const ([] : List γ)) step (Polynomial.X * P) (by
+    qF (qA qB qC)
+      (qF (qA qB qB) qC hf) zp
+  have fold := qN (qD ([] : List γ)) step (Polynomial.X * P) (by
     intro a used rest
     change (bitEncode (used.foldl (fun acc b => acc ++ f (a,b)) [])).length ≤ _
     rw [foldl_append_flatMap (fun b => f (a,b)),List.nil_append]
     let N := (bitEncode (a,used++rest)).length
     have sub (b) (hb : b ∈ used) : (bitEncode (a,b)).length ≤ N := by
-      have h := elem_bitEncode_le_list_bitEncode (List.mem_append_left rest hb)
-      simp only [N,bitEncode_pair,List.length_append]
+      have h := qw (List.mem_append_left rest hb)
+      simp only [N,qQ,List.length_append]
       omega
     have bound (xs : List β) (inside : ∀ b ∈ xs, b ∈ used) :
         (bitEncode (xs.flatMap (fun b => f (a,b)))).length ≤ xs.length * P.eval N := by
       induction xs with
-      | nil => simp [bitEncode_nil]
+      | nil => simp [zI]
       | cons b xs ih =>
         have one := (hP (a,b)).trans (poly_eval_mono P (sub b (inside b List.mem_cons_self)))
         have tail := ih (fun c hc => inside c (List.mem_cons_of_mem _ hc))
-        simpa only [List.flatMap_cons,bitEncode_append,List.length_append,List.length_cons,Nat.succ_mul,Nat.add_comm] using Nat.add_le_add one tail
-    have len := list_length_le_bitEncode_length (used++rest)
+        simpa only [List.flatMap_cons,zC,List.length_append,List.length_cons,Nat.succ_mul,Nat.add_comm] using Nat.add_le_add one tail
+    have len := qR (used++rest)
     have small : used.length ≤ N := by
-      simp only [N,bitEncode_pair,List.length_append]
+      simp only [N,qQ,List.length_append]
       rw [List.length_append] at len
       omega
     simpa only [Polynomial.eval_mul,Polynomial.eval_X] using
@@ -1557,16 +1557,16 @@ private theorem mapWithContext {α β γ : Type}
     induction l with
     | nil => rfl
     | cons b bs ih => simp [ih]
-  simpa only [singleton] using collectWithContext (isPolyTime_comp hf isPolyTime_singleton)
+  simpa only [singleton] using collectWithContext (qA hf qm)
 
-theorem isPolyTime_map {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
+theorem zV {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
     {g : α → β} (hg : IsPolyTime g) : IsPolyTime (fun xs : List α => xs.map g) :=
-  isPolyTime_comp (f:=fun xs : List α => (false,xs)) (g:=fun z : Bool × List α => z.2.map g)
-    (isPolyTime_pair (isPolyTime_const false) isPolyTime_id) (mapWithContext (isPolyTime_comp (isPolyTime_snd (α:=Bool)) hg))
+  qA (f:=fun xs : List α => (false,xs)) (g:=fun z : Bool × List α => z.2.map g)
+    (qE (qD false) isPolyTime_id) (mapWithContext (qA (qC (α:=Bool)) hg))
 
-def ofBitsLE : List Bool → ℕ
+def qP : List Bool → ℕ
   | [] => 0
-  | b :: bs => b.toNat + 2 * ofBitsLE bs
+  | b :: bs => b.toNat + 2 * qP bs
 private lemma getLast?_cons_nonempty {α : Type*} (a : α) {l : List α} (hl : l ≠ []) :
     (a :: l).getLast? = l.getLast? := by
   cases l with
@@ -1575,23 +1575,23 @@ private lemma getLast?_cons_nonempty {α : Type*} (a : α) {l : List α} (hl : l
 lemma getLast?_ne_nil {α : Type*} {l : List α} {x : α} (h : l.getLast? = some x) :
     l ≠ [] := by
   intro h0; subst h0; cases h
-lemma bitEncode_nat_eq (n : ℕ) : bitEncode n = encodeNat n := rfl
-private lemma ofBitsLE_encodePosNum (p : PosNum) : ofBitsLE (encodePosNum p) = (p : ℕ) := by
+lemma qS (n : ℕ) : bitEncode n = encodeNat n := rfl
+private lemma ofBitsLE_encodePosNum (p : PosNum) : qP (encodePosNum p) = (p : ℕ) := by
   induction p with
   | one => rfl
   | bit0 q ih =>
-    change 0 + 2 * ofBitsLE (encodePosNum q) = (q : ℕ) + (q : ℕ)
+    change 0 + 2 * qP (encodePosNum q) = (q : ℕ) + (q : ℕ)
     omega
   | bit1 q ih =>
-    change 1 + 2 * ofBitsLE (encodePosNum q) = (q : ℕ) + (q : ℕ) + 1
+    change 1 + 2 * qP (encodePosNum q) = (q : ℕ) + (q : ℕ) + 1
     omega
-lemma ofBitsLE_encodeNat (n : ℕ) : ofBitsLE (encodeNat n) = n := by
+lemma qO (n : ℕ) : qP (encodeNat n) = n := by
   unfold encodeNat
   have hm : ((n : Num) : ℕ) = n := Num.to_of_nat n
   cases h : (n : Num) with
   | zero =>
     rw [h] at hm
-    simpa [encodeNum, ofBitsLE] using hm
+    simpa [encodeNum, qP] using hm
   | pos p =>
     rw [h] at hm
     simpa [encodeNum, ofBitsLE_encodePosNum] using hm
@@ -1604,14 +1604,14 @@ private lemma encodePosNum_getLast (p : PosNum) : (encodePosNum p).getLast? = so
   | bit1 q ih =>
     rw [encodePosNum, getLast?_cons_nonempty _ (encodePosNum_nonempty q)]
     exact ih
-lemma encodeNat_canonical (n : ℕ) :
+lemma ze (n : ℕ) :
     encodeNat n = [] ∨ (encodeNat n).getLast? = some true := by
   unfold encodeNat
   cases (n : Num) with
   | zero => exact Or.inl rfl
   | pos p => exact Or.inr (encodePosNum_getLast p)
 private lemma ofBitsLE_pos_of_getLast_true {bs : List Bool} (h : bs.getLast? = some true) :
-    0 < ofBitsLE bs := by
+    0 < qP bs := by
   induction bs with
   | nil => cases h
   | cons b bs ih =>
@@ -1619,10 +1619,10 @@ private lemma ofBitsLE_pos_of_getLast_true {bs : List Bool} (h : bs.getLast? = s
     | nil =>
       cases b
       · cases h
-      · simp [ofBitsLE]
+      · simp [qP]
     | cons c cs =>
       have h1 := ih h
-      rw [ofBitsLE]
+      rw [qP]
       omega
 private lemma tail_canonical {b : Bool} {bs : List Bool}
     (h : (b :: bs).getLast? = some true) : bs = [] ∨ bs.getLast? = some true := by
@@ -1632,48 +1632,48 @@ private lemma tail_canonical {b : Bool} {bs : List Bool}
 private lemma ofBitsLE_inj_canonical {xs ys : List Bool}
     (hx : xs = [] ∨ xs.getLast? = some true)
     (hy : ys = [] ∨ ys.getLast? = some true)
-    (heq : ofBitsLE xs = ofBitsLE ys) : xs = ys := by
+    (heq : qP xs = qP ys) : xs = ys := by
   induction xs generalizing ys with
   | nil =>
     rcases hy with rfl | hyl
     · rfl
     · exfalso
       have hpos := ofBitsLE_pos_of_getLast_true hyl
-      change 0 = ofBitsLE ys at heq
+      change 0 = qP ys at heq
       omega
   | cons a xs ih =>
     have hxl : (a :: xs).getLast? = some true := hx.resolve_left (List.cons_ne_nil _ _)
     rcases hy with rfl | hyl
     · exfalso
       have hpos := ofBitsLE_pos_of_getLast_true hxl
-      change ofBitsLE (a :: xs) = 0 at heq
+      change qP (a :: xs) = 0 at heq
       omega
     · cases ys with
       | nil => cases hyl
       | cons b ys =>
-        rw [ofBitsLE, ofBitsLE] at heq
+        rw [qP, qP] at heq
         have hab : a = b := by cases a <;> cases b <;> simp at heq ⊢ <;> omega
-        have hrest : ofBitsLE xs = ofBitsLE ys := by cases a <;> cases b <;> simp at heq <;> omega
+        have hrest : qP xs = qP ys := by cases a <;> cases b <;> simp at heq <;> omega
         rw [hab, ih (tail_canonical hxl) (tail_canonical hyl) hrest]
 private lemma encodeNat_eq_of_ofBitsLE {n : ℕ} {bs : List Bool}
-    (hbs : bs = [] ∨ bs.getLast? = some true) (hval : ofBitsLE bs = n) :
+    (hbs : bs = [] ∨ bs.getLast? = some true) (hval : qP bs = n) :
     encodeNat n = bs :=
-  ofBitsLE_inj_canonical (encodeNat_canonical n) hbs (by rw [ofBitsLE_encodeNat, hval])
+  ofBitsLE_inj_canonical (ze n) hbs (by rw [qO, hval])
 lemma encodeNat_zero : encodeNat 0 = [] := rfl
 private lemma encodeNat_ne_nil_of_pos {n : ℕ} (hn : n ≠ 0) : encodeNat n ≠ [] := by
   intro h
-  have h0 := ofBitsLE_encodeNat n
-  rw [h, ofBitsLE] at h0
+  have h0 := qO n
+  rw [h, qP] at h0
   exact hn h0.symm
-lemma ofBitsLE_lt_two_pow (bs : List Bool) : ofBitsLE bs < 2 ^ bs.length := by
+lemma qr (bs : List Bool) : qP bs < 2 ^ bs.length := by
   induction bs with
-  | nil => simp [ofBitsLE]
+  | nil => simp [qP]
   | cons b bs ih =>
     have hb : b.toNat ≤ 1 := by cases b <;> decide
-    simp only [ofBitsLE, List.length_cons, Nat.pow_succ]
+    simp only [qP, List.length_cons, Nat.pow_succ]
     omega
-lemma two_pow_pred_le_of_getLast_true {bs : List Bool} (h : bs.getLast? = some true) :
-    2 ^ (bs.length - 1) ≤ ofBitsLE bs := by
+lemma zr {bs : List Bool} (h : bs.getLast? = some true) :
+    2 ^ (bs.length - 1) ≤ qP bs := by
   induction bs with
   | nil => cases h
   | cons b bs ih =>
@@ -1681,29 +1681,29 @@ lemma two_pow_pred_le_of_getLast_true {bs : List Bool} (h : bs.getLast? = some t
     | nil =>
       cases b
       · cases h
-      · simp [ofBitsLE]
+      · simp [qP]
     | cons c cs =>
       have h1 := ih h
-      simp only [List.length_cons, Nat.add_sub_cancel, ofBitsLE] at h1 ⊢
+      simp only [List.length_cons, Nat.add_sub_cancel, qP] at h1 ⊢
       rw [Nat.pow_succ]
       omega
-lemma encodeNat_length_le_of_lt_two_pow (n m : ℕ) (h : n < 2 ^ m) :
+lemma qg (n m : ℕ) (h : n < 2 ^ m) :
     (encodeNat n).length ≤ m := by
-  rcases encodeNat_canonical n with h0 | hlast
+  rcases ze n with h0 | hlast
   · rw [h0]; simp
-  · have h1 := two_pow_pred_le_of_getLast_true hlast
-    rw [ofBitsLE_encodeNat] at h1
+  · have h1 := zr hlast
+    rw [qO] at h1
     have hne : (encodeNat n).length ≠ 0 :=
       List.length_pos_iff.mpr (getLast?_ne_nil hlast) |> Nat.ne_of_gt
     have hlt : (encodeNat n).length - 1 < m :=
       (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (lt_of_le_of_lt h1 h)
     omega
 private lemma ofBitsLE_replicate_false_append (k : ℕ) (bs : List Bool) :
-    ofBitsLE (List.replicate k false ++ bs) = 2 ^ k * ofBitsLE bs := by
+    qP (List.replicate k false ++ bs) = 2 ^ k * qP bs := by
   induction k with
   | zero => simp
   | succ k ih =>
-    simp only [List.replicate_succ, List.cons_append, ofBitsLE, Bool.toNat_false, zero_add, ih,
+    simp only [List.replicate_succ, List.cons_append, qP, Bool.toNat_false, zero_add, ih,
       Nat.pow_succ]
     ring
 private lemma getLast?_append_of_ne_nil {α : Type*} (xs : List α) {ys : List α} (hys : ys ≠ []) :
@@ -1720,21 +1720,21 @@ private def addBits : Bool → List Bool → List Bool → List Bool
   | c, x :: xs, y :: ys =>
     xor (xor x y) c :: addBits ((x && y) || (x && c) || (y && c)) xs ys
 private lemma ofBitsLE_addBits (c : Bool) (xs ys : List Bool) :
-    ofBitsLE (addBits c xs ys) = c.toNat + ofBitsLE xs + ofBitsLE ys := by
+    qP (addBits c xs ys) = c.toNat + qP xs + qP ys := by
   induction xs generalizing c ys with
   | nil =>
     induction ys generalizing c with
-    | nil => cases c <;> simp [addBits, ofBitsLE]
+    | nil => cases c <;> simp [addBits, qP]
     | cons y ys ihy =>
-      simp only [addBits, ofBitsLE, ihy]
+      simp only [addBits, qP, ihy]
       cases c <;> cases y <;> (simp; try omega)
   | cons x xs ihx =>
     cases ys with
     | nil =>
-      simp only [addBits, ofBitsLE, ihx]
+      simp only [addBits, qP, ihx]
       cases c <;> cases x <;> (simp; try omega)
     | cons y ys =>
-      simp only [addBits, ofBitsLE, ihx]
+      simp only [addBits, qP, ihx]
       cases c <;> cases x <;> cases y <;> (simp; try omega)
 private lemma addBits_getLast_true (c : Bool) (xs ys : List Bool)
     (hne : c = true ∨ xs ≠ [] ∨ ys ≠ [])
@@ -1805,9 +1805,9 @@ private lemma encodeNat_add (a b : ℕ) :
       · exact Or.inr (Or.inl (encodeNat_ne_nil_of_pos ha))
     apply encodeNat_eq_of_ofBitsLE
     · exact Or.inr (addBits_getLast_true false _ _ hne
-        (encodeNat_canonical a) (encodeNat_canonical b))
-    · rw [ofBitsLE_addBits, Bool.toNat_false, zero_add, ofBitsLE_encodeNat, ofBitsLE_encodeNat]
-private abbrev addNatTM : FinTM2 where
+        (ze a) (ze b))
+    · rw [ofBitsLE_addBits, Bool.toNat_false, zero_add, qO, qO]
+private abbrev qi : FinTM2 where
   K := Fin 3
   k₀ := 0
   k₁ := 0
@@ -1852,73 +1852,73 @@ private abbrev addNatTM : FinTM2 where
           (.push 0 (fun v => v.1.getD false)
             (.load (fun _ => (none, none, false)) (.goto (fun _ => 3))))
           .halt)
-private abbrev mkAddCfg (l : Option (Fin 4)) (c : Bool) (s0 s1 s2 : List Bool) : addNatTM.Cfg :=
+private abbrev qt (l : Option (Fin 4)) (c : Bool) (s0 s1 s2 : List Bool) : qi.Cfg :=
   ⟨l, (none, none, c), fun i => if i = 0 then s0 else if i = 1 then s1 else s2⟩
 private lemma add_p0 (xs rest acc : List Bool) :
-    (flip bind addNatTM.step)^[xs.length + 1]
-      (some (mkAddCfg (some 0) false (delimit xs ++ rest) acc [])) =
-      some (mkAddCfg (some 1) false rest (xs.reverse ++ acc) []) := by
-  apply reverseScan addNatTM.step (fun xs acc => mkAddCfg (some 0) false (delimit xs ++ rest) acc []) (fun acc => mkAddCfg (some 1) false rest acc [])
-  all_goals intros; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    (flip bind qi.step)^[xs.length + 1]
+      (some (qt (some 0) false (delimit xs ++ rest) acc [])) =
+      some (qt (some 1) false rest (xs.reverse ++ acc) []) := by
+  apply zf qi.step (fun xs acc => qt (some 0) false (delimit xs ++ rest) acc []) (fun acc => qt (some 1) false rest acc [])
+  all_goals intros; refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro i; fin_cases i <;> rfl
 private lemma add_p1 (zs s0 acc : List Bool) :
-    (flip bind addNatTM.step)^[zs.length + 1] (some (mkAddCfg (some 1) false s0 zs acc)) =
-      some (mkAddCfg (some 2) false s0 [] (zs.reverse ++ acc)) := by
-  apply reverseScan addNatTM.step (fun zs acc => mkAddCfg (some 1) false s0 zs acc) (fun acc => mkAddCfg (some 2) false s0 [] acc)
-  all_goals intros; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    (flip bind qi.step)^[zs.length + 1] (some (qt (some 1) false s0 zs acc)) =
+      some (qt (some 2) false s0 [] (zs.reverse ++ acc)) := by
+  apply zf qi.step (fun zs acc => qt (some 1) false s0 zs acc) (fun acc => qt (some 2) false s0 [] acc)
+  all_goals intros; refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro i; fin_cases i <;> rfl
 private lemma add_p2 (c : Bool) (xs ys acc : List Bool) :
-    (flip bind addNatTM.step)^[max xs.length ys.length + 1]
-      (some (mkAddCfg (some 2) c ys acc xs)) =
-      some (mkAddCfg (some 3) false [] ((addBits c xs ys).reverse ++ acc) []) := by
+    (flip bind qi.step)^[max xs.length ys.length + 1]
+      (some (qt (some 2) c ys acc xs)) =
+      some (qt (some 3) false [] ((addBits c xs ys).reverse ++ acc) []) := by
   induction xs generalizing c ys acc with
   | nil =>
     induction ys generalizing c acc with
     | nil =>
-      rw [List.length_nil, max_self, zero_add, Function.iterate_one, flip_bind_some]
+      rw [List.length_nil, max_self, zero_add, Function.iterate_one, qK]
       cases c <;>
-        (change TM2.step addNatTM.m ⟨some 2, _, _⟩ = some ⟨some 3, _, _⟩
-         simp [addNatTM, addBits, TM2.step, TM2.stepAux]
+        (change TM2.step qi.m ⟨some 2, _, _⟩ = some ⟨some 3, _, _⟩
+         simp [qi, addBits, TM2.step, TM2.stepAux]
          funext i; fin_cases i <;> simp)
     | cons y ys ihy =>
-      have hstep : addNatTM.step (mkAddCfg (some 2) c (y :: ys) acc []) =
-          some (mkAddCfg (some 2) (y && c) ys (xor y c :: acc) []) := by
-        change TM2.step addNatTM.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
-        simp [addNatTM, TM2.step, TM2.stepAux]
+      have hstep : qi.step (qt (some 2) c (y :: ys) acc []) =
+          some (qt (some 2) (y && c) ys (xor y c :: acc) []) := by
+        change TM2.step qi.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
+        simp [qi, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
       rw [List.length_nil, List.length_cons, Nat.zero_max, Function.iterate_succ_apply,
-        flip_bind_some, hstep]
+        qK, hstep]
       have hrec := ihy (y && c) (xor y c :: acc)
       rw [List.length_nil, Nat.zero_max] at hrec
       rw [hrec, addBits, List.reverse_cons, List.append_assoc, List.singleton_append]
   | cons x xs ihx =>
     cases ys with
     | nil =>
-      have hstep : addNatTM.step (mkAddCfg (some 2) c [] acc (x :: xs)) =
-          some (mkAddCfg (some 2) (x && c) [] (xor x c :: acc) xs) := by
-        change TM2.step addNatTM.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
-        simp [addNatTM, TM2.step, TM2.stepAux]
+      have hstep : qi.step (qt (some 2) c [] acc (x :: xs)) =
+          some (qt (some 2) (x && c) [] (xor x c :: acc) xs) := by
+        change TM2.step qi.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
+        simp [qi, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
       rw [List.length_cons, List.length_nil, Nat.max_zero, Function.iterate_succ_apply,
-        flip_bind_some, hstep]
+        qK, hstep]
       have hrec := ihx (x && c) [] (xor x c :: acc)
       rw [List.length_nil, Nat.max_zero] at hrec
       rw [hrec, addBits, List.reverse_cons, List.append_assoc, List.singleton_append]
     | cons y ys =>
-      have hstep : addNatTM.step (mkAddCfg (some 2) c (y :: ys) acc (x :: xs)) =
-          some (mkAddCfg (some 2) ((x && y) || (x && c) || (y && c)) ys
+      have hstep : qi.step (qt (some 2) c (y :: ys) acc (x :: xs)) =
+          some (qt (some 2) ((x && y) || (x && c) || (y && c)) ys
             (xor (xor x y) c :: acc) xs) := by
-        change TM2.step addNatTM.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
-        simp [addNatTM, TM2.step, TM2.stepAux]
+        change TM2.step qi.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
+        simp [qi, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
       rw [List.length_cons, List.length_cons, Nat.succ_max_succ, Function.iterate_succ_apply,
-        flip_bind_some, hstep, ihx, addBits, List.reverse_cons, List.append_assoc,
+        qK, hstep, ihx, addBits, List.reverse_cons, List.append_assoc,
         List.singleton_append]
 private lemma add_p3 (zs acc : List Bool) :
-    (flip bind addNatTM.step)^[zs.length + 1] (some (mkAddCfg (some 3) false acc zs [])) =
-      some (mkAddCfg none false (zs.reverse ++ acc) [] []) := by
-  apply reverseScan addNatTM.step (fun zs acc => mkAddCfg (some 3) false acc zs []) (fun acc => mkAddCfg none false acc [] [])
-  all_goals intros; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    (flip bind qi.step)^[zs.length + 1] (some (qt (some 3) false acc zs [])) =
+      some (qt none false (zs.reverse ++ acc) [] []) := by
+  apply zf qi.step (fun zs acc => qt (some 3) false acc zs []) (fun acc => qt none false acc [] [])
+  all_goals intros; refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro i; fin_cases i <;> rfl
 private lemma addBits_length_le (c : Bool) (xs ys : List Bool) :
     (addBits c xs ys).length ≤ max xs.length ys.length + 1 := by
@@ -1940,9 +1940,9 @@ private lemma addBits_length_le (c : Bool) (xs ys : List Bool) :
       have h1 := ihx ((x && y) || (x && c) || (y && c)) ys
       simp only [addBits, List.length_cons, Nat.succ_max_succ]
       omega
-theorem isPolyTime_addNat : IsPolyTime (fun p : ℕ × ℕ => p.1 + p.2) := by
+theorem qL : IsPolyTime (fun p : ℕ × ℕ => p.1 + p.2) := by
   refine ⟨{
-    tm := addNatTM
+    tm := qi
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
     time := Polynomial.C 4 * Polynomial.X + Polynomial.C 5
@@ -1951,15 +1951,15 @@ theorem isPolyTime_addNat : IsPolyTime (fun p : ℕ × ℕ => p.1 + p.2) := by
   let A := encodeNat a
   let B := encodeNat b
   let S := addBits false A B
-  change TM2OutputsInTime addNatTM (List.map (Equiv.refl Bool).invFun (delimit A ++ B))
+  change TM2OutputsInTime qi (List.map (Equiv.refl Bool).invFun (delimit A ++ B))
     (some (List.map (Equiv.refl Bool).invFun (encodeNat (a + b))))
     ((Polynomial.C 4 * Polynomial.X + Polynomial.C 5).eval (delimit A ++ B).length)
   rw [encodeNat_add]
   simp only [Equiv.refl, List.map_id]
-  have hinit : initList addNatTM (delimit A ++ B) = mkAddCfg (some 0) false (delimit A ++ B) [] [] := by
-    dsimp [initList, mkAddCfg, addNatTM]; congr 1; funext i; fin_cases i <;> rfl
-  have hhalt : mkAddCfg none false S [] [] = haltList addNatTM S := by
-    dsimp [haltList, mkAddCfg, addNatTM]; congr 1; funext i; fin_cases i <;> rfl
+  have hinit : initList qi (delimit A ++ B) = qt (some 0) false (delimit A ++ B) [] [] := by
+    dsimp [initList, qt, qi]; congr 1; funext i; fin_cases i <;> rfl
+  have hhalt : qt none false S [] [] = haltList qi S := by
+    dsimp [haltList, qt, qi]; congr 1; funext i; fin_cases i <;> rfl
   have hp0 := add_p0 A B []
   rw [List.append_nil, ← hinit] at hp0
   have hp1 := add_p1 A.reverse B []
@@ -1968,11 +1968,11 @@ theorem isPolyTime_addNat : IsPolyTime (fun p : ℕ × ℕ => p.1 + p.2) := by
   rw [List.append_nil] at hp2
   have hp3 := add_p3 S.reverse []
   rw [List.reverse_reverse, List.append_nil, hhalt] at hp3
-  let e01 := EvalsTo.trans addNatTM.step _ _ _
+  let e01 := EvalsTo.trans qi.step _ _ _
     ⟨A.length + 1, hp0⟩ ⟨A.reverse.length + 1, hp1⟩
-  let e23 := EvalsTo.trans addNatTM.step _ _ _
+  let e23 := EvalsTo.trans qi.step _ _ _
     ⟨max A.length B.length + 1, hp2⟩ ⟨S.reverse.length + 1, hp3⟩
-  let eAll := EvalsTo.trans addNatTM.step _ _ _ e01 e23
+  let eAll := EvalsTo.trans qi.step _ _ _ e01 e23
   refine ⟨eAll, ?_⟩
   dsimp only [eAll, e01, e23, EvalsTo.trans]
   have hSlen : S.length ≤ max A.length B.length + 1 := addBits_length_le false A B
@@ -2004,16 +2004,16 @@ private lemma msb_eval (xs : List Bool) (acc : List Bool) :
       some (mkMSB none [] (bitEncode xs.reverse ++ acc)) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
-    refine stackAgreement ?_ ?_ ?_ <;> try rfl
+    rw [List.length_nil, zero_add, Function.iterate_one, qK]
+    refine qG ?_ ?_ ?_ <;> try rfl
     intro i; fin_cases i <;> rfl
   | cons b xs ih =>
     have hstep : bitsMSBTM.step (mkMSB (some ()) (b :: xs) acc) =
         some (mkMSB (some ()) xs ([true, b, false] ++ acc)) := by
-      refine stackAgreement ?_ ?_ ?_ <;> try rfl
+      refine qG ?_ ?_ ?_ <;> try rfl
       intro i; fin_cases i <;> rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, bitEncode_append, List.append_assoc, bitEncode_singleton]
+    rw [List.length_cons, Function.iterate_succ_apply, qK, hstep, ih,
+      List.reverse_cons, zC, List.append_assoc, bitEncode_singleton]
     rfl
 private theorem readBitsP {α : Type} [BitstringEncoding α] : IsPolyTime (fun x : α => (bitEncode x).reverse) := by
   refine ⟨{
@@ -2049,12 +2049,12 @@ private lemma foldl_horner_mul (a : ℕ) (bs : List Bool) (q : ℕ) :
     have hstep : (a * q + a * q) + (if bit then a else 0) = a * (2 * q + bit.toNat) := by
       cases bit <;> simp <;> ring
     rw [hstep, ih]
-private lemma ofBitsMSB_reverse (bs : List Bool) : ofBitsMSB bs.reverse = ofBitsLE bs := by
+private lemma ofBitsMSB_reverse (bs : List Bool) : ofBitsMSB bs.reverse = qP bs := by
   unfold ofBitsMSB
   induction bs with
   | nil => rfl
   | cons b bs ih =>
-    rw [List.reverse_cons, List.foldl_append, List.foldl_cons, List.foldl_nil, ih, ofBitsLE]
+    rw [List.reverse_cons, List.foldl_append, List.foldl_cons, List.foldl_nil, ih, qP]
     omega
 private lemma ofBitsMSB_lt_two_pow (bs : List Bool) : ofBitsMSB bs < 2 ^ bs.length := by
   unfold ofBitsMSB
@@ -2077,46 +2077,46 @@ private lemma ofBitsMSB_lt_two_pow (bs : List Bool) : ofBitsMSB bs < 2 ^ bs.leng
     intro q hq
     simpa using haux xs 0 q hq
   exact hgen bs 0 (by decide)
-theorem isPolyTime_mulNat : IsPolyTime (fun p : ℕ × ℕ => p.1 * p.2) := by
+theorem qf : IsPolyTime (fun p : ℕ × ℕ => p.1 * p.2) := by
   have hAcc2 : IsPolyTime (fun q : (ℕ × ℕ) × Bool => q.1.2 + q.1.2) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_snd)
-        (isPolyTime_comp isPolyTime_fst isPolyTime_snd)
-      isPolyTime_addNat
+    qF (qA qB qC)
+        (qA qB qC)
+      qL
   have hAddA : IsPolyTime (fun q : (ℕ × ℕ) × Bool => if q.2 then q.1.1 else 0) :=
-    isPolyTime_ite isPolyTime_snd
-      (isPolyTime_comp isPolyTime_fst isPolyTime_fst)
-      (isPolyTime_const 0)
+    qJ qC
+      (qA qB qB)
+      (qD 0)
   have hStep : IsPolyTime
       (fun q : (ℕ × ℕ) × Bool => (q.1.2 + q.1.2) + (if q.2 then q.1.1 else 0)) :=
-    combineP hAcc2 hAddA isPolyTime_addNat
+    qF hAcc2 hAddA qL
   have hFold : IsPolyTime (fun p : ℕ × List Bool =>
       p.2.foldl (fun acc bit => (acc + acc) + (if bit then p.1 else 0)) 0) := by
-    refine isPolyTime_foldlCtx (isPolyTime_const 0) hStep Polynomial.X ?_
+    refine qN (qD 0) hStep Polynomial.X ?_
     intro a done rem
     let N := (bitEncode (a, done ++ rem)).length
     have hval : done.foldl (fun acc bit => (acc + acc) + (if bit then a else 0)) 0 =
         a * ofBitsMSB done := by
       simpa [ofBitsMSB] using foldl_horner_mul a done 0
-    rw [hval, bitEncode_nat_eq]
-    apply encodeNat_length_le_of_lt_two_pow
+    rw [hval, qS]
+    apply qg
     simp only [Polynomial.eval_X]
     have ha : a < 2 ^ (encodeNat a).length := by
-      have h1 := ofBitsLE_lt_two_pow (encodeNat a)
-      rwa [ofBitsLE_encodeNat] at h1
+      have h1 := qr (encodeNat a)
+      rwa [qO] at h1
     have hd : ofBitsMSB done < 2 ^ done.length := ofBitsMSB_lt_two_pow done
     have hmul : a * ofBitsMSB done < 2 ^ ((encodeNat a).length + done.length) := by
       rw [Nat.pow_add]
       exact Nat.mul_lt_mul'' ha hd
     have hlen : (encodeNat a).length + done.length ≤ N := by
-      have h1 := list_length_le_bitEncode_length (done ++ rem)
+      have h1 := qR (done ++ rem)
       rw [List.length_append] at h1
-      simp only [N, bitEncode_pair, bitEncode_nat_eq, List.length_append, length_delimit]
+      simp only [N, qQ, qS, List.length_append, length_delimit]
       omega
     exact lt_of_lt_of_le hmul (Nat.pow_le_pow_right (by decide : 0 < 2) hlen)
-  have hMSB2 := isPolyTime_comp (isPolyTime_snd (α := ℕ) (β := ℕ)) isPolyTime_bitsMSB
+  have hMSB2 := qA (qC (α := ℕ) (β := ℕ)) isPolyTime_bitsMSB
   have hPrep : IsPolyTime (fun p : ℕ × ℕ => (p.1, (encodeNat p.2).reverse)) :=
-    isPolyTime_pair isPolyTime_fst hMSB2
-  have hComp := isPolyTime_comp hPrep hFold
+    qE qB hMSB2
+  have hComp := qA hPrep hFold
   have heq : (fun p : ℕ × ℕ =>
       ((encodeNat p.2).reverse).foldl (fun acc bit => (acc + acc) + (if bit then p.1 else 0)) 0) =
       (fun p : ℕ × ℕ => p.1 * p.2) := by
@@ -2124,7 +2124,7 @@ theorem isPolyTime_mulNat : IsPolyTime (fun p : ℕ × ℕ => p.1 * p.2) := by
     have h1 := foldl_horner_mul a (encodeNat b).reverse 0
     rw [Nat.mul_zero] at h1
     rw [h1, show (encodeNat b).reverse.foldl (fun r bit => 2 * r + bit.toNat) 0 =
-      ofBitsMSB (encodeNat b).reverse from rfl, ofBitsMSB_reverse, ofBitsLE_encodeNat]
+      ofBitsMSB (encodeNat b).reverse from rfl, ofBitsMSB_reverse, qO]
   exact heq ▸ hComp
 private def leBits : Bool → List Bool → List Bool → Bool
   | res, [], [] => res
@@ -2132,22 +2132,22 @@ private def leBits : Bool → List Bool → List Bool → Bool
   | res, [], y :: ys => leBits (if false == y then res else y) [] ys
   | res, x :: xs, y :: ys => leBits (if x == y then res else y) xs ys
 private lemma leBits_spec (xs ys : List Bool) :
-    leBits true xs ys = decide (ofBitsLE xs ≤ ofBitsLE ys) ∧
-      leBits false xs ys = decide (ofBitsLE xs < ofBitsLE ys) := by
+    leBits true xs ys = decide (qP xs ≤ qP ys) ∧
+      leBits false xs ys = decide (qP xs < qP ys) := by
   induction xs generalizing ys with
   | nil =>
     induction ys with
-    | nil => simp [leBits,ofBitsLE]
+    | nil => simp [leBits,qP]
     | cons y ys ih =>
       cases y <;> simp only [leBits,Bool.false_beq,Bool.not_false,Bool.not_true,
-        Bool.false_eq_true,↓reduceIte,ih.1,ih.2,ofBitsLE,Bool.toNat_false,Bool.toNat_true] <;>
+        Bool.false_eq_true,↓reduceIte,ih.1,ih.2,qP,Bool.toNat_false,Bool.toNat_true] <;>
         constructor <;> apply decide_eq_decide.mpr <;> omega
   | cons x xs ih =>
     cases ys with
     | nil =>
-      cases x <;> simp [leBits, (ih []).1, (ih []).2, ofBitsLE]
+      cases x <;> simp [leBits, (ih []).1, (ih []).2, qP]
     | cons y ys =>
-      cases x <;> cases y <;> simp [leBits, (ih ys).1, (ih ys).2, ofBitsLE] <;> omega
+      cases x <;> cases y <;> simp [leBits, (ih ys).1, (ih ys).2, qP] <;> omega
 private abbrev leNatTM : FinTM2 where
   K := Fin 3
   k₀ := 0
@@ -2189,14 +2189,14 @@ private lemma le_p0 (xs rest acc : List Bool) :
     (flip bind leNatTM.step)^[xs.length + 1]
       (some (mkLeCfg (some 0) true (delimit xs ++ rest) acc [])) =
       some (mkLeCfg (some 1) true rest (xs.reverse ++ acc) []) := by
-  apply reverseScan leNatTM.step (fun xs acc => mkLeCfg (some 0) true (delimit xs ++ rest) acc []) (fun acc => mkLeCfg (some 1) true rest acc [])
-  all_goals intros; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+  apply zf leNatTM.step (fun xs acc => mkLeCfg (some 0) true (delimit xs ++ rest) acc []) (fun acc => mkLeCfg (some 1) true rest acc [])
+  all_goals intros; refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro i; fin_cases i <;> rfl
 private lemma le_p1 (zs s0 acc : List Bool) :
     (flip bind leNatTM.step)^[zs.length + 1] (some (mkLeCfg (some 1) true s0 zs acc)) =
       some (mkLeCfg (some 2) true s0 [] (zs.reverse ++ acc)) := by
-  apply reverseScan leNatTM.step (fun zs acc => mkLeCfg (some 1) true s0 zs acc) (fun acc => mkLeCfg (some 2) true s0 [] acc)
-  all_goals intros; refine stackAgreement ?_ ?_ ?_ <;> try rfl
+  apply zf leNatTM.step (fun zs acc => mkLeCfg (some 1) true s0 zs acc) (fun acc => mkLeCfg (some 2) true s0 [] acc)
+  all_goals intros; refine qG ?_ ?_ ?_ <;> try rfl
   all_goals intro i; fin_cases i <;> rfl
 private lemma le_p2 (res : Bool) (xs ys : List Bool) :
     (flip bind leNatTM.step)^[max xs.length ys.length + 1]
@@ -2206,7 +2206,7 @@ private lemma le_p2 (res : Bool) (xs ys : List Bool) :
   | nil =>
     induction ys generalizing res with
     | nil =>
-      rw [List.length_nil, max_self, zero_add, Function.iterate_one, flip_bind_some]
+      rw [List.length_nil, max_self, zero_add, Function.iterate_one, qK]
       change TM2.step leNatTM.m ⟨some 2, _, _⟩ = some ⟨none, _, _⟩
       simp [leNatTM, leBits, TM2.step, TM2.stepAux]
       funext i; fin_cases i <;> simp
@@ -2217,7 +2217,7 @@ private lemma le_p2 (res : Bool) (xs ys : List Bool) :
         simp [leNatTM, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
       rw [List.length_nil, List.length_cons, Nat.zero_max, Function.iterate_succ_apply,
-        flip_bind_some, hstep]
+        qK, hstep]
       have hrec := ihy (if false == y then res else y)
       rw [List.length_nil, Nat.zero_max] at hrec
       rw [hrec, leBits]
@@ -2230,7 +2230,7 @@ private lemma le_p2 (res : Bool) (xs ys : List Bool) :
         simp [leNatTM, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
       rw [List.length_cons, List.length_nil, Nat.max_zero, Function.iterate_succ_apply,
-        flip_bind_some, hstep]
+        qK, hstep]
       have hrec := ihx (if x == false then res else false) []
       rw [List.length_nil, Nat.max_zero] at hrec
       rw [hrec, leBits]
@@ -2241,8 +2241,8 @@ private lemma le_p2 (res : Bool) (xs ys : List Bool) :
         simp [leNatTM, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
       rw [List.length_cons, List.length_cons, Nat.succ_max_succ, Function.iterate_succ_apply,
-        flip_bind_some, hstep, ihx, leBits]
-theorem isPolyTime_leNat : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2)) := by
+        qK, hstep, ihx, leBits]
+theorem qV : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2)) := by
   refine ⟨{
     tm := leNatTM
     inputAlphabet := Equiv.refl Bool
@@ -2257,7 +2257,7 @@ theorem isPolyTime_leNat : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2
     ((Polynomial.C 3 * Polynomial.X + Polynomial.C 3).eval (delimit A ++ B).length)
   simp only [Equiv.refl, List.map_id]
   have hspec : leBits true A B = decide (a ≤ b) := by
-    rw [(leBits_spec A B).1, ofBitsLE_encodeNat, ofBitsLE_encodeNat]
+    rw [(leBits_spec A B).1, qO, qO]
   rw [← hspec]
   have hinit : initList leNatTM (delimit A ++ B) = mkLeCfg (some 0) true (delimit A ++ B) [] [] := by
     dsimp [initList, mkLeCfg, leNatTM]; congr 1; funext i; fin_cases i <;> rfl
@@ -2278,75 +2278,75 @@ theorem isPolyTime_leNat : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2
   omega
 private lemma sumWordBound (xs : List ℕ) : xs.sum < 2^(bitEncode xs).length := by
   induction xs with
-  | nil => simp [bitEncode_nil]
+  | nil => simp [zI]
   | cons a xs ih =>
-    have digit := ofBitsLE_lt_two_pow (encodeNat a)
-    rw [ofBitsLE_encodeNat] at digit
+    have digit := qr (encodeNat a)
+    rw [qO] at digit
     let n := (bitEncode a).length
     let m := (bitEncode xs).length
     have hn : 2^n ≤ 2^(2*n+m) := Nat.pow_le_pow_right (by decide) (by omega)
     have hm : 2^m ≤ 2^(2*n+m) := Nat.pow_le_pow_right (by decide) (by omega)
     change a < 2^n at digit
     change xs.sum < 2^m at ih
-    rw [List.sum_cons,bitEncode_cons,List.length_append,length_delimit]
+    rw [List.sum_cons,qq,List.length_append,length_delimit]
     change a + xs.sum < 2 ^ (2*n+1+m)
     rw [show 2*n+1+m = (2*n+m)+1 by omega, pow_succ]
     omega
 
 theorem isPolyTime_listSum : IsPolyTime (fun xs : List ℕ => xs.sum) := by
-  have step := combineP (isPolyTime_comp (isPolyTime_fst (α:=Bool × ℕ) (β:=ℕ)) isPolyTime_snd) isPolyTime_snd
-    isPolyTime_addNat
-  have fold := isPolyTime_foldlCtx (isPolyTime_const (α:=Bool) (0:ℕ)) step Polynomial.X (by
+  have step := qF (qA (qB (α:=Bool × ℕ) (β:=ℕ)) qC) qC
+    qL
+  have fold := qN (qD (α:=Bool) (0:ℕ)) step Polynomial.X (by
     intro a used rest
     change (encodeNat (used.foldl (·+·) 0)).length ≤ _
     rw [← List.sum_eq_foldl]
-    apply (encodeNat_length_le_of_lt_two_pow _ _ (sumWordBound used)).trans
-    simp [bitEncode_pair,bitEncode_append]
+    apply (qg _ _ (sumWordBound used)).trans
+    simp [qQ,zC]
     omega)
   simpa only [← List.sum_eq_foldl,id_eq] using
-    combineP (isPolyTime_const false) (isPolyTime_id (α:=List ℕ)) fold
+    qF (qD false) (isPolyTime_id (α:=List ℕ)) fold
 theorem isPolyTime_listLength {α : Type} [BitstringEncoding α] :
     IsPolyTime (fun xs : List α => xs.length) := by
   have h1 : IsPolyTime (fun xs : List α => (xs.map (fun _ => (1 : ℕ))).sum) :=
-    isPolyTime_comp (isPolyTime_map (isPolyTime_const (1 : ℕ))) isPolyTime_listSum
+    qA (zV (qD (1 : ℕ))) isPolyTime_listSum
   have heq : (fun xs : List α => (xs.map (fun _ => (1 : ℕ))).sum) = List.length := by
     funext xs
     induction xs with
     | nil => rfl
     | cons _ xs ih => simp only [List.map_cons, List.sum_cons, List.length_cons, ih]; omega
   exact heq ▸ h1
-theorem isPolyTime_unaryBitLenSucc {α : Type} [BitstringEncoding α] :
+theorem zl {α : Type} [BitstringEncoding α] :
     IsPolyTime (fun x : α => List.replicate ((bitEncode x).length + 1) true) := by
-  have bits := isPolyTime_comp (readBitsP (α:=α)) (isPolyTime_map (isPolyTime_const (α:=Bool) true))
+  have bits := qA (readBitsP (α:=α)) (zV (qD (α:=Bool) true))
   simpa only [List.map_const',List.length_reverse,List.replicate_succ] using
-    combineP (isPolyTime_const true) bits consP
+    qF (qD true) bits consP
 private lemma encodeNat_two_pow (m : ℕ) :
     encodeNat (2 ^ m) = List.replicate m false ++ [true] := by
   apply encodeNat_eq_of_ofBitsLE
   · right
     rw [getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _)]
     rfl
-  · rw [ofBitsLE_replicate_false_append, ofBitsLE, ofBitsLE, Bool.toNat_true, mul_zero, add_zero,
+  · rw [ofBitsLE_replicate_false_append, qP, qP, Bool.toNat_true, mul_zero, add_zero,
       mul_one]
 theorem isPolyTime_pow2Len : IsPolyTime (fun us : List Bool => 2 ^ us.length) := by
   let upd (p : (Bool × ℕ) × Bool) := p.1.2 + p.1.2
-  have acc := isPolyTime_comp (isPolyTime_fst (α:=Bool × ℕ) (β:=Bool)) isPolyTime_snd
-  have hu : IsPolyTime upd := combineP acc acc isPolyTime_addNat
+  have acc := qA (qB (α:=Bool × ℕ) (β:=Bool)) qC
+  have hu : IsPolyTime upd := qF acc acc qL
   have val (xs : List Bool) (n : ℕ) : xs.foldl (fun v _ => v+v) n = n * 2^xs.length := by
     induction xs generalizing n with
     | nil => simp
     | cons a t ih => simp [ih,pow_succ]; ring
-  have fold := isPolyTime_foldlCtx (init:=fun _ : Bool => 1) (isPolyTime_const 1) hu
+  have fold := qN (init:=fun _ : Bool => 1) (qD 1) hu
     (Polynomial.X + 1) (by
       intro x done rem
       change (bitEncode (done.foldl (fun v _ => v+v) 1)).length ≤ _
-      rw [val,one_mul,bitEncode_nat_eq,encodeNat_two_pow]
-      have h := list_length_le_bitEncode_length (done ++ rem)
+      rw [val,one_mul,qS,encodeNat_two_pow]
+      have h := qR (done ++ rem)
       simp only [List.length_append,List.length_replicate,List.length_cons,List.length_nil,
-        Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one,bitEncode_pair] at *
+        Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one,qQ] at *
       omega)
   simpa only [upd,val,one_mul,id_eq] using
-    combineP (isPolyTime_const false) isPolyTime_id fold
+    qF (qD false) isPolyTime_id fold
 def revPows : ℕ → List ℕ
   | 0 => []
   | k + 1 => 2 ^ k :: revPows k
@@ -2363,9 +2363,9 @@ private lemma foldl_build_revPows (bs : List Bool) :
 private lemma bitEncode_revPows_len (k N : ℕ) (hk : k ≤ N) :
     (bitEncode (revPows k)).length ≤ k * (2 * N + 3) := by
   induction k with
-  | zero => simp [revPows, bitEncode_nil]
+  | zero => simp [revPows, zI]
   | succ k ih =>
-    rw [revPows, bitEncode_cons, List.length_append, length_delimit, bitEncode_nat_eq,
+    rw [revPows, qq, List.length_append, length_delimit, qS,
       encodeNat_two_pow, List.length_append, List.length_replicate, List.length_singleton,
       Nat.succ_mul]
     have h1 := ih (by omega)
@@ -2374,28 +2374,28 @@ theorem isPolyTime_powersDesc : IsPolyTime (fun n : ℕ => revPows (encodeNat n)
   let B : Polynomial ℕ :=
     (Polynomial.X + Polynomial.C 1) * (Polynomial.C 2 * Polynomial.X + Polynomial.C 3)
   have hDouble : IsPolyTime (fun q : (Bool × (ℕ × List ℕ)) × Bool => q.1.2.1 + q.1.2.1) :=
-    combineP (isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_fst)
-        (isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_fst)
-      isPolyTime_addNat
+    qF (qA (qA qB qC) qB)
+        (qA (qA qB qC) qB)
+      qL
   have hCons : IsPolyTime (fun q : (Bool × (ℕ × List ℕ)) × Bool => [q.1.2.1] ++ q.1.2.2) :=
-    combineP (isPolyTime_comp
-          (isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_fst)
-          isPolyTime_singleton)
-        (isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_snd)
-      isPolyTime_append
-  have hStep := isPolyTime_pair hDouble hCons
+    qF (qA
+          (qA (qA qB qC) qB)
+          qm)
+        (qA (qA qB qC) qC)
+      zp
+  have hStep := qE hDouble hCons
   have hFold : IsPolyTime (fun p : Bool × List Bool =>
       p.2.foldl (fun st _ => (st.1 + st.1, [st.1] ++ st.2)) ((1 : ℕ), ([] : List ℕ))) := by
-    refine isPolyTime_foldlCtx (isPolyTime_const ((1 : ℕ), ([] : List ℕ))) hStep B ?_
+    refine qN (qD ((1 : ℕ), ([] : List ℕ))) hStep B ?_
     intro a done rem
     let N := (bitEncode (a, done ++ rem)).length
-    rw [foldl_build_revPows, bitEncode_pair, List.length_append, length_delimit, bitEncode_nat_eq,
+    rw [foldl_build_revPows, qQ, List.length_append, length_delimit, qS,
       encodeNat_two_pow, List.length_append, List.length_replicate, List.length_singleton]
     have hdone_len : done.length ≤ N := by
-      have h1 := list_length_le_bitEncode_length (done ++ rem)
+      have h1 := qR (done ++ rem)
       rw [List.length_append] at h1
       have h2 : (bitEncode (done ++ rem)).length ≤ N := by
-        simp only [N, bitEncode_pair, List.length_append]; omega
+        simp only [N, qQ, List.length_append]; omega
       omega
     have hrev := bitEncode_revPows_len done.length N hdone_len
     have hmul : done.length * (2 * N + 3) ≤ N * (2 * N + 3) :=
@@ -2403,8 +2403,8 @@ theorem isPolyTime_powersDesc : IsPolyTime (fun n : ℕ => revPows (encodeNat n)
     simp only [B, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X]
     nlinarith
   have hPrep : IsPolyTime (fun n : ℕ => (false, (encodeNat n).reverse)) :=
-    isPolyTime_pair (isPolyTime_const false) isPolyTime_bitsMSB
-  have hComp := isPolyTime_comp (isPolyTime_comp hPrep hFold) isPolyTime_snd
+    qE (qD false) isPolyTime_bitsMSB
+  have hComp := qA (qA hPrep hFold) qC
   have heq : (fun n : ℕ =>
       (((encodeNat n).reverse).foldl (fun st _ => (st.1 + st.1, [st.1] ++ st.2))
         ((1 : ℕ), ([] : List ℕ))).2) =
@@ -2416,7 +2416,7 @@ end PolyTimeLib
 namespace PolyTimeRatLib
 open Computability Turing StateTransition BitstringEncoding ComplexityTheory BigOperators
 open PolyTimeLib
-theorem isPolyTime_of_bitEncode_eq_dom {α δ β : Type}
+theorem zB {α δ β : Type}
     [BitstringEncoding α] [BitstringEncoding δ] [BitstringEncoding β]
     {f : α → β} {g : δ → β} {enc : α → δ} (hg : IsPolyTime g)
     (he : ∀ a, bitEncode (enc a) = bitEncode a) (hf : ∀ a, f a = g (enc a)) :
@@ -2434,42 +2434,42 @@ theorem isPolyTime_of_bitEncode_eq_dom {α δ β : Type}
     (some ((bitEncode (f a)).map M.outputAlphabet.invFun)) (M.time.eval (bitEncode a).length)
   rw [← he a, hf a]
   exact hout
-theorem isPolyTime_mapCtx {α β γ : Type}
+theorem qU {α β γ : Type}
     [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
     {f : α → List β} {g : α × β → γ}
     (hf : IsPolyTime f) (hg : IsPolyTime g) :
     IsPolyTime (fun x => (f x).map fun b => g (x, b)) :=
-  isPolyTime_comp (f:=fun x => (x,f x)) (isPolyTime_pair isPolyTime_id hf) (PolyTimeLib.mapWithContext hg)
+  qA (f:=fun x => (x,f x)) (qE isPolyTime_id hf) (PolyTimeLib.mapWithContext hg)
 
 theorem isPolyTime_flatMapCtx {α β γ : Type}
     [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
     {f : α → List β} {h : α × β → List γ}
     (hf : IsPolyTime f) (hh : IsPolyTime h) :
     IsPolyTime (fun x => (f x).flatMap fun b => h (x, b)) :=
-  isPolyTime_comp (f:=fun x => (x,f x)) (isPolyTime_pair isPolyTime_id hf) (PolyTimeLib.collectWithContext hh)
+  qA (f:=fun x => (x,f x)) (qE isPolyTime_id hf) (PolyTimeLib.collectWithContext hh)
 
 theorem isPolyTime_not : IsPolyTime (fun b : Bool => !b) := by
   have h1 : IsPolyTime (fun b : Bool => if b then false else true) :=
-    isPolyTime_ite isPolyTime_id (isPolyTime_const false) (isPolyTime_const true)
+    qJ isPolyTime_id (qD false) (qD true)
   have heq : (fun b : Bool => if b then false else true) = (fun b : Bool => !b) := by
     funext b; cases b <;> rfl
   exact heq ▸ h1
 theorem isPolyTime_and : IsPolyTime (fun p : Bool × Bool => p.1 && p.2) := by
   have h1 : IsPolyTime (fun p : Bool × Bool => if p.1 then p.2 else false) :=
-    isPolyTime_ite isPolyTime_fst isPolyTime_snd (isPolyTime_const false)
+    qJ qB qC (qD false)
   have heq : (fun p : Bool × Bool => if p.1 then p.2 else false) = (fun p : Bool × Bool => p.1 && p.2) := by
     funext ⟨a, b⟩; cases a <;> rfl
   exact heq ▸ h1
 theorem isPolyTime_or : IsPolyTime (fun p : Bool × Bool => p.1 || p.2) := by
   have h1 : IsPolyTime (fun p : Bool × Bool => if p.1 then true else p.2) :=
-    isPolyTime_ite isPolyTime_fst (isPolyTime_const true) isPolyTime_snd
+    qJ qB (qD true) qC
   have heq : (fun p : Bool × Bool => if p.1 then true else p.2) = (fun p : Bool × Bool => p.1 || p.2) := by
     funext ⟨a, b⟩; cases a <;> rfl
   exact heq ▸ h1
-theorem isPolyTime_eqNat : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 = p.2)) := by
+theorem zj : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 = p.2)) := by
   have h1 : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2) && decide (p.2 ≤ p.1)) :=
-    combineP isPolyTime_leNat
-        (combineP isPolyTime_snd isPolyTime_fst isPolyTime_leNat)
+    qF qV
+        (qF qC qB qV)
       isPolyTime_and
   have heq : (fun p : ℕ × ℕ => decide (p.1 ≤ p.2) && decide (p.2 ≤ p.1)) =
       (fun p : ℕ × ℕ => decide (p.1 = p.2)) := by
@@ -2482,14 +2482,14 @@ theorem isPolyTime_eqNat : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 = p.2))
         simp [hle, hgt]
       · simp [hle]
   exact heq ▸ h1
-lemma encodeNat_length_mono {m n : ℕ} (h : m ≤ n) :
+lemma zR {m n : ℕ} (h : m ≤ n) :
     (encodeNat m).length ≤ (encodeNat n).length := by
-  rcases encodeNat_canonical m with hm0 | hmlast
+  rcases ze m with hm0 | hmlast
   · rw [hm0]; simp
-  · have h1 := two_pow_pred_le_of_getLast_true hmlast
-    rw [ofBitsLE_encodeNat] at h1
-    have h2 := ofBitsLE_lt_two_pow (encodeNat n)
-    rw [ofBitsLE_encodeNat] at h2
+  · have h1 := zr hmlast
+    rw [qO] at h1
+    have h2 := qr (encodeNat n)
+    rw [qO] at h2
     have hne : (encodeNat m).length ≠ 0 :=
       Nat.ne_of_gt (List.length_pos_iff.mpr (getLast?_ne_nil hmlast))
     have hlt : (encodeNat m).length - 1 < (encodeNat n).length :=
@@ -2531,42 +2531,42 @@ private theorem cutoffNatP (value : ℕ × ℕ → ℕ) (small : ∀ a, value a 
         have upper := mt testEq.mpr h
         apply ih <;> omega
   have cand : IsPolyTime (fun z : ((ℕ × ℕ) × ℕ) × ℕ => z.1.2+z.2) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_snd isPolyTime_addNat
+    qF (qA qB qC) qC qL
   have step : IsPolyTime (fun z : ((ℕ × ℕ) × ℕ) × ℕ => advance z.1.1 z.1.2 z.2) :=
-    isPolyTime_ite (combineP (isPolyTime_comp isPolyTime_fst isPolyTime_fst) cand ht)
-      cand (isPolyTime_comp isPolyTime_fst isPolyTime_snd)
-  have fold := isPolyTime_foldlCtx (init:=fun _ : ℕ × ℕ => 0) (isPolyTime_const 0) step Polynomial.X (by
+    qJ (qF (qA qB qB) cand ht)
+      cand (qA qB qC)
+  have fold := qN (init:=fun _ : ℕ × ℕ => 0) (qD 0) step Polynomial.X (by
     intro a used rest
     have bound := bounded a used 0 (Nat.zero_le _)
-    have len := encodeNat_length_mono (bound.trans (small a))
+    have len := zR (bound.trans (small a))
     change (encodeNat (used.foldl (advance a) 0)).length ≤ _
     obtain ⟨x,y⟩ := a
     change _ ≤ (encodeNat x).length at len
-    simp only [Polynomial.eval_X,bitEncode_pair,List.length_append,length_delimit,bitEncode_nat_eq]
+    simp only [Polynomial.eval_X,qQ,List.length_append,length_delimit,qS]
     omega)
-  have pows := isPolyTime_comp (isPolyTime_fst (α:=ℕ) (β:=ℕ)) isPolyTime_powersDesc
-  have computed := combineP isPolyTime_id pows fold
+  have pows := qA (qB (α:=ℕ) (β:=ℕ)) isPolyTime_powersDesc
+  have computed := qF isPolyTime_id pows fold
   convert computed using 1
   funext a
-  have hi := ofBitsLE_lt_two_pow (encodeNat a.1)
-  rw [ofBitsLE_encodeNat] at hi
+  have hi := qr (encodeNat a.1)
+  rw [qO] at hi
   exact (digits a _ 0 (Nat.zero_le _) (by simpa using (small a).trans_lt hi)).symm
 
-theorem isPolyTime_subNat : IsPolyTime (fun p : ℕ × ℕ => p.1 - p.2) := by
+theorem za : IsPolyTime (fun p : ℕ × ℕ => p.1 - p.2) := by
   apply cutoffNatP _ (fun a => Nat.sub_le ..) (fun z => decide (z.1.2+z.2 ≤ z.1.1))
-  · exact combineP (combineP (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_snd isPolyTime_addNat)
-      (isPolyTime_comp isPolyTime_fst isPolyTime_fst) isPolyTime_leNat
+  · exact qF (qF (qA qB qC) qC qL)
+      (qA qB qB) qV
   · intro a q pos
     simp only [decide_eq_true_eq]
     omega
 
-theorem isPolyTime_divNat : IsPolyTime (fun p : ℕ × ℕ => p.1 / p.2) := by
+theorem zc : IsPolyTime (fun p : ℕ × ℕ => p.1 / p.2) := by
   apply cutoffNatP _ (fun a => Nat.div_le_self ..)
     (fun z => decide (0 < z.1.2) && decide (z.2*z.1.2 ≤ z.1.1))
-  · have divisor : IsPolyTime (fun z : (ℕ × ℕ) × ℕ => z.1.2) := isPolyTime_comp isPolyTime_fst isPolyTime_snd
-    have nonzero := combineP (isPolyTime_const 1) divisor isPolyTime_leNat
-    exact combineP nonzero (combineP (combineP isPolyTime_snd divisor isPolyTime_mulNat)
-      (isPolyTime_comp isPolyTime_fst isPolyTime_fst) isPolyTime_leNat) isPolyTime_and
+  · have divisor : IsPolyTime (fun z : (ℕ × ℕ) × ℕ => z.1.2) := qA qB qC
+    have nonzero := qF (qD 1) divisor qV
+    exact qF nonzero (qF (qF qC divisor qf)
+      (qA qB qB) qV) isPolyTime_and
   · intro a q pos
     by_cases h : 0 < a.2
     · simp [h,Nat.le_div_iff_mul_le h]
@@ -2575,18 +2575,18 @@ theorem isPolyTime_divNat : IsPolyTime (fun p : ℕ × ℕ => p.1 / p.2) := by
 
 theorem isPolyTime_modNat : IsPolyTime (fun p : ℕ × ℕ => p.1 % p.2) := by
   simpa only [Nat.mod_eq_sub_mul_div] using
-    (combineP (isPolyTime_fst (α:=ℕ) (β:=ℕ))
-      (combineP isPolyTime_snd isPolyTime_divNat isPolyTime_mulNat) isPolyTime_subNat)
+    (qF (qB (α:=ℕ) (β:=ℕ))
+      (qF qC zc qf) za)
 
-private def euclidStep (xy : ℕ × ℕ) (_ : Bool) : ℕ × ℕ :=
+private def qn (xy : ℕ × ℕ) (_ : Bool) : ℕ × ℕ :=
   if decide (xy.2 = 0) then xy else (xy.2, xy.1 % xy.2)
-private lemma euclidStep_zero (x : ℕ) (c : Bool) : euclidStep (x, 0) c = (x, 0) := rfl
+private lemma euclidStep_zero (x : ℕ) (c : Bool) : qn (x, 0) c = (x, 0) := rfl
 private lemma euclidStep_pos {x y : ℕ} (hy : y ≠ 0) (c : Bool) :
-    euclidStep (x, y) c = (y, x % y) := by
-  simp [euclidStep, hy]
+    qn (x, y) c = (y, x % y) := by
+  simp [qn, hy]
 private lemma foldl_euclidStep_inv (a b : ℕ) (xs : List Bool) (x y : ℕ)
     (hgcd : Nat.gcd x y = Nat.gcd a b) (hmax : x ≤ max a b ∧ y ≤ max a b) :
-    let res := xs.foldl euclidStep (x, y)
+    let res := xs.foldl qn (x, y)
     Nat.gcd res.1 res.2 = Nat.gcd a b ∧ res.1 ≤ max a b ∧ res.2 ≤ max a b := by
   induction xs generalizing x y with
   | nil => exact ⟨hgcd, hmax⟩
@@ -2603,7 +2603,7 @@ private lemma foldl_euclidStep_inv (a b : ℕ) (xs : List Bool) (x y : ℕ)
       · exact ⟨hmax.2, le_trans (Nat.mod_le x y) hmax.1⟩
 /-- After two Euclidean steps, the second coordinate is at most half its previous value. -/
 private lemma euclid_halves (x y : ℕ) (c d : Bool) :
-    2 * (euclidStep (euclidStep (x,y) c) d).2 ≤ y := by
+    2 * (qn (qn (x,y) c) d).2 ≤ y := by
   rcases Nat.eq_zero_or_pos y with rfl | pos
   · simp only [euclidStep_zero, Nat.mul_zero, le_refl]
   rw [euclidStep_pos pos.ne']
@@ -2619,7 +2619,7 @@ private lemma euclid_halves (x y : ℕ) (c d : Bool) :
   omega
 
 private lemma euclid_terminal (xs : List Bool) (x y k : ℕ) (val : y < 2^k)
-    (fuel : 2*k ≤ xs.length) : (xs.foldl euclidStep (x,y)).2 = 0 := by
+    (fuel : 2*k ≤ xs.length) : (xs.foldl qn (x,y)).2 = 0 := by
   induction k generalizing xs x y with
   | zero =>
     have : y = 0 := by simpa using val
@@ -2634,106 +2634,106 @@ private lemma euclid_terminal (xs : List Bool) (x y k : ℕ) (val : y < 2^k)
     have half := euclid_halves x y c d
     rw [Nat.pow_succ] at val
     rw [List.foldl_cons,List.foldl_cons]
-    let z := euclidStep (euclidStep (x,y) c) d
-    have shrunk : z.2 < 2^k := by change (euclidStep (euclidStep (x,y) c) d).2 < 2^k; omega
+    let z := qn (qn (x,y) c) d
+    have shrunk : z.2 < 2^k := by change (qn (qn (x,y) c) d).2 < 2^k; omega
     exact ih xs z.1 z.2 shrunk (by simp only [List.length_cons] at fuel; omega)
 
 theorem isPolyTime_gcdNat : IsPolyTime (fun p : ℕ × ℕ => Nat.gcd p.1 p.2) := by
   have hCond : IsPolyTime (fun q : ((ℕ × ℕ) × (ℕ × ℕ)) × Bool => decide (q.1.2.2 = 0)) :=
-    combineP (isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_snd)
-        (isPolyTime_const 0)
-      isPolyTime_eqNat
+    qF (qA (qA qB qC) qC)
+        (qD 0)
+      zj
   have hXY : IsPolyTime (fun q : ((ℕ × ℕ) × (ℕ × ℕ)) × Bool => q.1.2) :=
-    isPolyTime_comp isPolyTime_fst isPolyTime_snd
+    qA qB qC
   have hNext : IsPolyTime (fun q : ((ℕ × ℕ) × (ℕ × ℕ)) × Bool =>
       (q.1.2.2, q.1.2.1 % q.1.2.2)) :=
-    isPolyTime_pair
-      (isPolyTime_comp hXY isPolyTime_snd)
-      (isPolyTime_comp hXY isPolyTime_modNat)
-  have hStep : IsPolyTime (fun q : ((ℕ × ℕ) × (ℕ × ℕ)) × Bool => euclidStep q.1.2 q.2) :=
-    isPolyTime_ite hCond hXY hNext
+    qE
+      (qA hXY qC)
+      (qA hXY isPolyTime_modNat)
+  have hStep : IsPolyTime (fun q : ((ℕ × ℕ) × (ℕ × ℕ)) × Bool => qn q.1.2 q.2) :=
+    qJ hCond hXY hNext
   let B : Polynomial ℕ := Polynomial.C 3 * Polynomial.X + Polynomial.C 1
-  have hFold : IsPolyTime (fun p : (ℕ × ℕ) × List Bool => p.2.foldl euclidStep p.1) := by
-    refine isPolyTime_foldlCtx isPolyTime_id hStep B ?_
+  have hFold : IsPolyTime (fun p : (ℕ × ℕ) × List Bool => p.2.foldl qn p.1) := by
+    refine qN isPolyTime_id hStep B ?_
     intro ab done rem
     let N := (bitEncode (ab, done ++ rem)).length
-    have hfold_eq : done.foldl (fun b g => euclidStep b g) (id ab) = done.foldl euclidStep ab := rfl
+    have hfold_eq : done.foldl (fun b g => qn b g) (id ab) = done.foldl qn ab := rfl
     rw [hfold_eq]
     have hinv := foldl_euclidStep_inv ab.1 ab.2 done ab.1 ab.2 rfl ⟨le_max_left _ _, le_max_right _ _⟩
     have hlen_max : (encodeNat (max ab.1 ab.2)).length ≤ (bitEncode ab).length := by
-      rw [bitEncode_pair, bitEncode_nat_eq, bitEncode_nat_eq, List.length_append, length_delimit]
+      rw [qQ, qS, qS, List.length_append, length_delimit]
       rcases max_choice ab.1 ab.2 with hmax | hmax <;> rw [hmax] <;> omega
     have hlen_ab : (bitEncode ab).length ≤ N := by
-      simp only [N, bitEncode_pair, List.length_append, length_delimit]; omega
-    have h1 : (encodeNat (done.foldl euclidStep ab).1).length ≤ N :=
-      le_trans (encodeNat_length_mono hinv.2.1) (le_trans hlen_max hlen_ab)
-    have h2 : (encodeNat (done.foldl euclidStep ab).2).length ≤ N :=
-      le_trans (encodeNat_length_mono hinv.2.2) (le_trans hlen_max hlen_ab)
-    rw [bitEncode_pair, List.length_append, length_delimit, bitEncode_nat_eq, bitEncode_nat_eq]
+      simp only [N, qQ, List.length_append, length_delimit]; omega
+    have h1 : (encodeNat (done.foldl qn ab).1).length ≤ N :=
+      le_trans (zR hinv.2.1) (le_trans hlen_max hlen_ab)
+    have h2 : (encodeNat (done.foldl qn ab).2).length ≤ N :=
+      le_trans (zR hinv.2.2) (le_trans hlen_max hlen_ab)
+    rw [qQ, List.length_append, length_delimit, qS, qS]
     simp only [B, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
     omega
   let uFn : (ℕ × ℕ) → List Bool := fun ab => List.replicate ((bitEncode ab).length + 1) true
-  have huFn : IsPolyTime uFn := isPolyTime_unaryBitLenSucc
+  have huFn : IsPolyTime uFn := zl
   have hLenList : IsPolyTime (fun ab : ℕ × ℕ => uFn ab ++ uFn ab) :=
-    isPolyTime_comp (f := fun ab : ℕ × ℕ => (uFn ab, uFn ab)) (g := fun p : List Bool × List Bool => p.1 ++ p.2)
-      (isPolyTime_pair huFn huFn) isPolyTime_append
+    qA (f := fun ab : ℕ × ℕ => (uFn ab, uFn ab)) (g := fun p : List Bool × List Bool => p.1 ++ p.2)
+      (qE huFn huFn) zp
   have hPrep : IsPolyTime (fun ab : ℕ × ℕ => (ab, uFn ab ++ uFn ab)) :=
-    isPolyTime_pair isPolyTime_id hLenList
-  have hComp := isPolyTime_comp (isPolyTime_comp hPrep hFold) isPolyTime_fst
-  have heq : (fun ab : ℕ × ℕ => ((uFn ab ++ uFn ab).foldl euclidStep ab).1) =
+    qE isPolyTime_id hLenList
+  have hComp := qA (qA hPrep hFold) qB
+  have heq : (fun ab : ℕ × ℕ => ((uFn ab ++ uFn ab).foldl qn ab).1) =
       (fun ab : ℕ × ℕ => Nat.gcd ab.1 ab.2) := by
     funext ⟨a, b⟩
     set xs := uFn (a, b) ++ uFn (a, b)
     have hinv := foldl_euclidStep_inv a b xs a b rfl ⟨le_max_left _ _, le_max_right _ _⟩
-    have hzero : (xs.foldl euclidStep (a, b)).2 = 0 := by
+    have hzero : (xs.foldl qn (a, b)).2 = 0 := by
       apply euclid_terminal xs a b (encodeNat b).length
-      · simpa only [ofBitsLE_encodeNat] using ofBitsLE_lt_two_pow (encodeNat b)
-      · simp only [xs,uFn,List.length_append,List.length_replicate,bitEncode_pair,
-          length_delimit,bitEncode_nat_eq]
+      · simpa only [qO] using qr (encodeNat b)
+      · simp only [xs,uFn,List.length_append,List.length_replicate,qQ,
+          length_delimit,qS]
         omega
     rw [← hinv.1, hzero, Nat.gcd_zero_right]
   exact heq ▸ hComp
-theorem isPolyTime_intToNat : IsPolyTime Int.toNat :=
-  isPolyTime_of_bitEncode_eq_dom isPolyTime_fst (enc := fun z : ℤ => (z.toNat, (-z).toNat))
+theorem qZ : IsPolyTime Int.toNat :=
+  zB qB (enc := fun z : ℤ => (z.toNat, (-z).toNat))
     (fun _ => rfl) (fun _ => rfl)
-theorem isPolyTime_intNegToNat : IsPolyTime (fun z : ℤ => (-z).toNat) :=
-  isPolyTime_of_bitEncode_eq_dom isPolyTime_snd (enc := fun z : ℤ => (z.toNat, (-z).toNat))
+theorem qT : IsPolyTime (fun z : ℤ => (-z).toNat) :=
+  zB qC (enc := fun z : ℤ => (z.toNat, (-z).toNat))
     (fun _ => rfl) (fun _ => rfl)
 theorem isPolyTime_intFromPair : IsPolyTime (fun p : ℕ × ℕ => (p.1 : ℤ) - (p.2 : ℤ)) := by
   have h1 : IsPolyTime (fun p : ℕ × ℕ => (p.1 - p.2, p.2 - p.1)) :=
-    isPolyTime_pair isPolyTime_subNat
-      (combineP isPolyTime_snd isPolyTime_fst isPolyTime_subNat)
-  refine isPolyTime_of_bitEncode_eq_cod h1 ?_
+    qE za
+      (qF qC qB za)
+  refine qc h1 ?_
   intro ⟨a, b⟩
   change bitEncode ((((a : ℤ) - (b : ℤ)).toNat, (-((a : ℤ) - (b : ℤ))).toNat)) =
     bitEncode (a - b, b - a)
   congr 1; ext <;> dsimp only <;> omega
-theorem isPolyTime_natToInt : IsPolyTime (fun n : ℕ => (n : ℤ)) := by
+theorem qk : IsPolyTime (fun n : ℕ => (n : ℤ)) := by
   have h1 : IsPolyTime (fun n : ℕ => (n, (0 : ℕ))) :=
-    isPolyTime_pair isPolyTime_id (isPolyTime_const (0 : ℕ))
-  refine isPolyTime_of_bitEncode_eq_cod h1 ?_
+    qE isPolyTime_id (qD (0 : ℕ))
+  refine qc h1 ?_
   intro n
   change bitEncode (((n : ℤ).toNat, (-(n : ℤ)).toNat)) = bitEncode (n, (0 : ℕ))
   congr 1; ext <;> dsimp only <;> omega
 theorem isPolyTime_negInt : IsPolyTime (fun z : ℤ => -z) := by
   have h1 : IsPolyTime (fun z : ℤ => ((-z).toNat, z.toNat)) :=
-    isPolyTime_pair isPolyTime_intNegToNat isPolyTime_intToNat
-  refine isPolyTime_of_bitEncode_eq_cod h1 ?_
+    qE qT qZ
+  refine qc h1 ?_
   intro z
   change bitEncode (((-z).toNat, (-(-z)).toNat)) = bitEncode ((-z).toNat, z.toNat)
   rw [neg_neg]
 theorem isPolyTime_addInt : IsPolyTime (fun p : ℤ × ℤ => p.1 + p.2) := by
   have hPos : IsPolyTime (fun p : ℤ × ℤ => p.1.toNat + p.2.toNat) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_intToNat)
-        (isPolyTime_comp isPolyTime_snd isPolyTime_intToNat)
-      isPolyTime_addNat
+    qF (qA qB qZ)
+        (qA qC qZ)
+      qL
   have hNeg : IsPolyTime (fun p : ℤ × ℤ => (-p.1).toNat + (-p.2).toNat) :=
-    combineP (isPolyTime_comp (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) isPolyTime_fst isPolyTime_intNegToNat)
-        (isPolyTime_comp (f := Prod.snd) (g := fun z : ℤ => (-z).toNat) isPolyTime_snd isPolyTime_intNegToNat)
-      isPolyTime_addNat
+    qF (qA (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) qB qT)
+        (qA (f := Prod.snd) (g := fun z : ℤ => (-z).toNat) qC qT)
+      qL
   have h1 : IsPolyTime (fun p : ℤ × ℤ =>
       ((p.1.toNat + p.2.toNat : ℕ) : ℤ) - ((((-p.1).toNat + (-p.2).toNat : ℕ) : ℤ))) :=
-    combineP hPos hNeg isPolyTime_intFromPair
+    qF hPos hNeg isPolyTime_intFromPair
   have heq : (fun p : ℤ × ℤ =>
       ((p.1.toNat + p.2.toNat : ℕ) : ℤ) - ((((-p.1).toNat + (-p.2).toNat : ℕ) : ℤ))) =
       (fun p : ℤ × ℤ => p.1 + p.2) := by
@@ -2741,34 +2741,34 @@ theorem isPolyTime_addInt : IsPolyTime (fun p : ℤ × ℤ => p.1 + p.2) := by
   exact heq ▸ h1
 theorem isPolyTime_subInt : IsPolyTime (fun p : ℤ × ℤ => p.1 - p.2) := by
   have h1 : IsPolyTime (fun p : ℤ × ℤ => p.1 + (-p.2)) :=
-    combineP isPolyTime_fst (isPolyTime_comp isPolyTime_snd isPolyTime_negInt)
+    qF qB (qA qC isPolyTime_negInt)
       isPolyTime_addInt
   have heq : (fun p : ℤ × ℤ => p.1 + (-p.2)) = (fun p : ℤ × ℤ => p.1 - p.2) := by
     funext ⟨a, b⟩; ring
   exact heq ▸ h1
-theorem isPolyTime_mulInt : IsPolyTime (fun p : ℤ × ℤ => p.1 * p.2) := by
+theorem zb : IsPolyTime (fun p : ℤ × ℤ => p.1 * p.2) := by
   let aPos : ℤ × ℤ → ℕ := fun p => p.1.toNat
   let aNeg : ℤ × ℤ → ℕ := fun p => (-p.1).toNat
   let bPos : ℤ × ℤ → ℕ := fun p => p.2.toNat
   let bNeg : ℤ × ℤ → ℕ := fun p => (-p.2).toNat
-  have haPos : IsPolyTime aPos := isPolyTime_comp isPolyTime_fst isPolyTime_intToNat
+  have haPos : IsPolyTime aPos := qA qB qZ
   have haNeg : IsPolyTime aNeg :=
-    isPolyTime_comp (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) isPolyTime_fst isPolyTime_intNegToNat
-  have hbPos : IsPolyTime bPos := isPolyTime_comp isPolyTime_snd isPolyTime_intToNat
+    qA (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) qB qT
+  have hbPos : IsPolyTime bPos := qA qC qZ
   have hbNeg : IsPolyTime bNeg :=
-    isPolyTime_comp (f := Prod.snd) (g := fun z : ℤ => (-z).toNat) isPolyTime_snd isPolyTime_intNegToNat
-  have hPP : IsPolyTime (fun p => aPos p * bPos p) := combineP haPos hbPos isPolyTime_mulNat
-  have hNN : IsPolyTime (fun p => aNeg p * bNeg p) := combineP haNeg hbNeg isPolyTime_mulNat
-  have hPN : IsPolyTime (fun p => aPos p * bNeg p) := combineP haPos hbNeg isPolyTime_mulNat
-  have hNP : IsPolyTime (fun p => aNeg p * bPos p) := combineP haNeg hbPos isPolyTime_mulNat
+    qA (f := Prod.snd) (g := fun z : ℤ => (-z).toNat) qC qT
+  have hPP : IsPolyTime (fun p => aPos p * bPos p) := qF haPos hbPos qf
+  have hNN : IsPolyTime (fun p => aNeg p * bNeg p) := qF haNeg hbNeg qf
+  have hPN : IsPolyTime (fun p => aPos p * bNeg p) := qF haPos hbNeg qf
+  have hNP : IsPolyTime (fun p => aNeg p * bPos p) := qF haNeg hbPos qf
   have hPos : IsPolyTime (fun p => aPos p * bPos p + aNeg p * bNeg p) :=
-    combineP hPP hNN isPolyTime_addNat
+    qF hPP hNN qL
   have hNeg : IsPolyTime (fun p => aPos p * bNeg p + aNeg p * bPos p) :=
-    combineP hPN hNP isPolyTime_addNat
+    qF hPN hNP qL
   have h1 : IsPolyTime (fun p : ℤ × ℤ =>
       ((aPos p * bPos p + aNeg p * bNeg p : ℕ) : ℤ) -
         ((aPos p * bNeg p + aNeg p * bPos p : ℕ) : ℤ)) :=
-    combineP hPos hNeg isPolyTime_intFromPair
+    qF hPos hNeg isPolyTime_intFromPair
   have heq : (fun p : ℤ × ℤ =>
       ((aPos p * bPos p + aNeg p * bNeg p : ℕ) : ℤ) -
         ((aPos p * bNeg p + aNeg p * bPos p : ℕ) : ℤ)) =
@@ -2782,30 +2782,30 @@ theorem isPolyTime_mulInt : IsPolyTime (fun p : ℤ × ℤ => p.1 * p.2) := by
   exact heq ▸ h1
 theorem isPolyTime_intNatAbs : IsPolyTime Int.natAbs := by
   have h1 : IsPolyTime (fun z : ℤ => z.toNat + (-z).toNat) :=
-    combineP isPolyTime_intToNat isPolyTime_intNegToNat isPolyTime_addNat
+    qF qZ qT qL
   have heq : (fun z : ℤ => z.toNat + (-z).toNat) = Int.natAbs := by
     funext z; omega
   exact heq ▸ h1
-theorem isPolyTime_ratNum : IsPolyTime Rat.num :=
-  isPolyTime_of_bitEncode_eq_dom isPolyTime_fst (enc := fun q : ℚ => (q.num, q.den))
+theorem qu : IsPolyTime Rat.num :=
+  zB qB (enc := fun q : ℚ => (q.num, q.den))
     (fun _ => rfl) (fun _ => rfl)
-theorem isPolyTime_ratDen : IsPolyTime Rat.den :=
-  isPolyTime_of_bitEncode_eq_dom isPolyTime_snd (enc := fun q : ℚ => (q.num, q.den))
+theorem qW : IsPolyTime Rat.den :=
+  zB qC (enc := fun q : ℚ => (q.num, q.den))
     (fun _ => rfl) (fun _ => rfl)
 theorem isPolyTime_intCastRat : IsPolyTime (fun z : ℤ => (z : ℚ)) := by
   have h1 : IsPolyTime (fun z : ℤ => (z, (1 : ℕ))) :=
-    isPolyTime_pair isPolyTime_id (isPolyTime_const (1 : ℕ))
-  refine isPolyTime_of_bitEncode_eq_cod h1 ?_
+    qE isPolyTime_id (qD (1 : ℕ))
+  refine qc h1 ?_
   intro z
   change bitEncode (((z : ℚ).num, (z : ℚ).den)) = bitEncode (z, (1 : ℕ))
   simp
-theorem isPolyTime_natToRat : IsPolyTime (fun n : ℕ => (n : ℚ)) :=
-  isPolyTime_comp (f := fun n : ℕ => (n : ℤ)) (g := fun z : ℤ => (z : ℚ))
-    isPolyTime_natToInt isPolyTime_intCastRat
-theorem isPolyTime_negRat : IsPolyTime (fun q : ℚ => -q) := by
+theorem qj : IsPolyTime (fun n : ℕ => (n : ℚ)) :=
+  qA (f := fun n : ℕ => (n : ℤ)) (g := fun z : ℤ => (z : ℚ))
+    qk isPolyTime_intCastRat
+theorem zo : IsPolyTime (fun q : ℚ => -q) := by
   have h1 : IsPolyTime (fun q : ℚ => (-q.num, q.den)) :=
-    isPolyTime_pair (isPolyTime_comp isPolyTime_ratNum isPolyTime_negInt) isPolyTime_ratDen
-  refine isPolyTime_of_bitEncode_eq_cod h1 ?_
+    qE (qA qu isPolyTime_negInt) qW
+  refine qc h1 ?_
   intro q
   change bitEncode (((-q).num, (-q).den)) = bitEncode (-q.num, q.den)
   simp
@@ -2830,63 +2830,63 @@ private lemma rat_div_nat_num_den (z : ℤ) (d : ℕ) (hd : d ≠ 0) :
     rw [Int.neg_ediv_of_dvd dvd]
     simp
 
-theorem isPolyTime_divIntRat : IsPolyTime (fun p : ℤ × ℕ => (p.1 : ℚ) / (p.2 : ℚ)) := by
+theorem zW : IsPolyTime (fun p : ℤ × ℕ => (p.1 : ℚ) / (p.2 : ℚ)) := by
   let gFn : ℤ × ℕ → ℕ := fun p => Nat.gcd p.1.natAbs p.2
   have hgFn : IsPolyTime gFn :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_intNatAbs) isPolyTime_snd
+    qF (qA qB isPolyTime_intNatAbs) qC
       isPolyTime_gcdNat
   have hCondD0 : IsPolyTime (fun p : ℤ × ℕ => decide (p.2 = 0)) :=
-    combineP isPolyTime_snd (isPolyTime_const 0) isPolyTime_eqNat
+    qF qC (qD 0) zj
   have hCondNeg : IsPolyTime (fun p : ℤ × ℕ => decide ((-p.1).toNat = 0)) :=
-    combineP (isPolyTime_comp (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) isPolyTime_fst isPolyTime_intNegToNat)
-        (isPolyTime_const 0)
-      isPolyTime_eqNat
+    qF (qA (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) qB qT)
+        (qD 0)
+      zj
   have hPosNum : IsPolyTime (fun p : ℤ × ℕ => ((p.1.toNat / gFn p : ℕ) : ℤ)) :=
-    isPolyTime_comp (f := fun p : ℤ × ℕ => p.1.toNat / gFn p) (g := fun n : ℕ => (n : ℤ))
-      (combineP (isPolyTime_comp isPolyTime_fst isPolyTime_intToNat) hgFn
-        isPolyTime_divNat)
-      isPolyTime_natToInt
+    qA (f := fun p : ℤ × ℕ => p.1.toNat / gFn p) (g := fun n : ℕ => (n : ℤ))
+      (qF (qA qB qZ) hgFn
+        zc)
+      qk
   have hNegNum : IsPolyTime (fun p : ℤ × ℕ => -((((-p.1).toNat / gFn p : ℕ) : ℤ))) :=
-    isPolyTime_comp
-      (isPolyTime_comp (f := fun p : ℤ × ℕ => (-p.1).toNat / gFn p) (g := fun n : ℕ => (n : ℤ))
-        (combineP (isPolyTime_comp (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) isPolyTime_fst isPolyTime_intNegToNat)
+    qA
+      (qA (f := fun p : ℤ × ℕ => (-p.1).toNat / gFn p) (g := fun n : ℕ => (n : ℤ))
+        (qF (qA (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) qB qT)
             hgFn
-          isPolyTime_divNat)
-        isPolyTime_natToInt)
+          zc)
+        qk)
       isPolyTime_negInt
   have hNum : IsPolyTime (fun p : ℤ × ℕ =>
       if decide (p.2 = 0) then (0 : ℤ)
       else if decide ((-p.1).toNat = 0) then ((p.1.toNat / gFn p : ℕ) : ℤ)
       else -((((-p.1).toNat / gFn p : ℕ) : ℤ))) :=
-    isPolyTime_ite hCondD0 (isPolyTime_const (0 : ℤ)) (isPolyTime_ite hCondNeg hPosNum hNegNum)
+    qJ hCondD0 (qD (0 : ℤ)) (qJ hCondNeg hPosNum hNegNum)
   have hDen : IsPolyTime (fun p : ℤ × ℕ => if decide (p.2 = 0) then (1 : ℕ) else p.2 / gFn p) :=
-    isPolyTime_ite hCondD0 (isPolyTime_const (1 : ℕ))
-      (combineP isPolyTime_snd hgFn isPolyTime_divNat)
-  refine isPolyTime_of_bitEncode_eq_cod (isPolyTime_pair hNum hDen) ?_
+    qJ hCondD0 (qD (1 : ℕ))
+      (qF qC hgFn zc)
+  refine qc (qE hNum hDen) ?_
   intro ⟨z, d⟩
   change bitEncode (((z : ℚ) / (d : ℚ)).num, ((z : ℚ) / (d : ℚ)).den) = bitEncode _
   by_cases hd : d = 0
   · subst hd; simp
   · obtain ⟨hn, hd'⟩ := rat_div_nat_num_den z d hd
     simp only [hd, decide_false, Bool.false_eq_true, ↓reduceIte, hn, hd', gFn, decide_eq_true_eq]
-theorem isPolyTime_subRat : IsPolyTime (fun p : ℚ × ℚ => p.1 - p.2) := by
+theorem zE : IsPolyTime (fun p : ℚ × ℚ => p.1 - p.2) := by
   have hAnum : IsPolyTime (fun p : ℚ × ℚ => p.1.num * (p.2.den : ℤ)) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_ratNum)
-        (isPolyTime_comp (f := fun p : ℚ × ℚ => p.2.den) (g := fun n : ℕ => (n : ℤ))
-          (isPolyTime_comp isPolyTime_snd isPolyTime_ratDen) isPolyTime_natToInt)
-      isPolyTime_mulInt
+    qF (qA qB qu)
+        (qA (f := fun p : ℚ × ℚ => p.2.den) (g := fun n : ℕ => (n : ℤ))
+          (qA qC qW) qk)
+      zb
   have hBnum : IsPolyTime (fun p : ℚ × ℚ => p.2.num * (p.1.den : ℤ)) :=
-    combineP (isPolyTime_comp isPolyTime_snd isPolyTime_ratNum)
-        (isPolyTime_comp (f := fun p : ℚ × ℚ => p.1.den) (g := fun n : ℕ => (n : ℤ))
-          (isPolyTime_comp isPolyTime_fst isPolyTime_ratDen) isPolyTime_natToInt)
-      isPolyTime_mulInt
+    qF (qA qC qu)
+        (qA (f := fun p : ℚ × ℚ => p.1.den) (g := fun n : ℕ => (n : ℤ))
+          (qA qB qW) qk)
+      zb
   have hNum : IsPolyTime (fun p : ℚ × ℚ => p.1.num * (p.2.den : ℤ) - p.2.num * (p.1.den : ℤ)) :=
-    combineP hAnum hBnum isPolyTime_subInt
+    qF hAnum hBnum isPolyTime_subInt
   have hDen : IsPolyTime (fun p : ℚ × ℚ => p.1.den * p.2.den) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_ratDen)
-        (isPolyTime_comp isPolyTime_snd isPolyTime_ratDen)
-      isPolyTime_mulNat
-  have h1 := combineP hNum hDen isPolyTime_divIntRat
+    qF (qA qB qW)
+        (qA qC qW)
+      qf
+  have h1 := qF hNum hDen zW
   have heq : (fun p : ℚ × ℚ =>
       ((p.1.num * (p.2.den : ℤ) - p.2.num * (p.1.den : ℤ) : ℤ) : ℚ) /
         ((p.1.den * p.2.den : ℕ) : ℚ)) =
@@ -2902,14 +2902,14 @@ theorem isPolyTime_subRat : IsPolyTime (fun p : ℚ × ℚ => p.1 - p.2) := by
   exact heq ▸ h1
 theorem isPolyTime_mulRat : IsPolyTime (fun p : ℚ × ℚ => p.1 * p.2) := by
   have hNum : IsPolyTime (fun p : ℚ × ℚ => p.1.num * p.2.num) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_ratNum)
-        (isPolyTime_comp isPolyTime_snd isPolyTime_ratNum)
-      isPolyTime_mulInt
+    qF (qA qB qu)
+        (qA qC qu)
+      zb
   have hDen : IsPolyTime (fun p : ℚ × ℚ => p.1.den * p.2.den) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_ratDen)
-        (isPolyTime_comp isPolyTime_snd isPolyTime_ratDen)
-      isPolyTime_mulNat
-  have h1 := combineP hNum hDen isPolyTime_divIntRat
+    qF (qA qB qW)
+        (qA qC qW)
+      qf
+  have h1 := qF hNum hDen zW
   have heq : (fun p : ℚ × ℚ =>
       ((p.1.num * p.2.num : ℤ) : ℚ) / ((p.1.den * p.2.den : ℕ) : ℚ)) =
       (fun p : ℚ × ℚ => p.1 * p.2) := by
@@ -2923,14 +2923,14 @@ theorem isPolyTime_mulRat : IsPolyTime (fun p : ℚ × ℚ => p.1 * p.2) := by
 private lemma bitEncode_range_len (k N : ℕ) (hk : k ≤ N) :
     (bitEncode (List.range k)).length ≤ k * (2 * N + 1) := by
   induction k with
-  | zero => simp [bitEncode_nil]
+  | zero => simp [zI]
   | succ k ih =>
-    rw [List.range_succ, bitEncode_append, List.length_append, bitEncode_singleton, length_delimit,
+    rw [List.range_succ, zC, List.length_append, bitEncode_singleton, length_delimit,
       Nat.succ_mul]
     have h1 := ih (by omega)
     have hlt : k < 2 ^ N := lt_trans hk (Nat.lt_two_pow_self (n := N))
     have hlen : (bitEncode k).length ≤ N := by
-      rw [bitEncode_nat_eq]; exact encodeNat_length_le_of_lt_two_pow k N hlt
+      rw [qS]; exact qg k N hlt
     nlinarith
 theorem isPolyTime_listIndices {α : Type} [BitstringEncoding α] :
     IsPolyTime (fun xs : List α => List.range xs.length) := by
@@ -2944,22 +2944,22 @@ theorem isPolyTime_listIndices {α : Type} [BitstringEncoding α] :
         ih, List.length_cons]
       congr 1
       omega
-  have acc := isPolyTime_comp (isPolyTime_fst (α:=Bool × List ℕ) (β:=α)) isPolyTime_snd
-  have step := combineP acc
-    (isPolyTime_comp (isPolyTime_comp acc isPolyTime_listLength) isPolyTime_singleton) isPolyTime_append
-  have fold := isPolyTime_foldlCtx (isPolyTime_const (α:=Bool) ([] : List ℕ)) step
+  have acc := qA (qB (α:=Bool × List ℕ) (β:=α)) qC
+  have step := qF acc
+    (qA (qA acc isPolyTime_listLength) qm) zp
+  have fold := qN (qD (α:=Bool) ([] : List ℕ)) step
     (Polynomial.X * (2 * Polynomial.X + 1)) (by
       intro a done rem
       change (bitEncode (done.foldl addIndex (List.range 0))).length ≤ _
       rw [indices,zero_add]
       let N := (bitEncode (a,done ++ rem)).length
-      have len := list_length_le_bitEncode_length (done ++ rem)
+      have len := qR (done ++ rem)
       have bound : done.length ≤ N := by
-        simp only [N,bitEncode_pair,List.length_append] at *
+        simp only [N,qQ,List.length_append] at *
         omega
       exact (bitEncode_range_len _ _ bound).trans (by
         simpa only [Polynomial.eval_mul,Polynomial.eval_add,Polynomial.eval_ofNat,Polynomial.eval_X,Polynomial.eval_one] using Nat.mul_le_mul_right (2*N+1) bound))
-  have run := combineP (isPolyTime_const false) (isPolyTime_id (α:=List α)) fold
+  have run := qF (qD false) (isPolyTime_id (α:=List α)) fold
   change IsPolyTime (fun xs : List α => xs.foldl addIndex (List.range 0)) at run
   simpa only [indices,zero_add] using run
 private lemma foldl_getD_spec {α : Type*} (i : ℕ) (xs : List α) (k : ℕ) (cur : α) :
@@ -3006,28 +3006,28 @@ private lemma foldl_getD_inv {α : Type*} (i : ℕ) (xs : List α) (k : ℕ) (cu
 theorem isPolyTime_listGetD {α : Type} [BitstringEncoding α] (d : α) :
     IsPolyTime (fun p : List α × ℕ => p.1[p.2]?.getD d) := by
   have hCond : IsPolyTime (fun q : (ℕ × (ℕ × α)) × α => decide (q.1.2.1 = q.1.1)) :=
-    combineP (isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_fst)
-        (isPolyTime_comp isPolyTime_fst isPolyTime_fst)
-      isPolyTime_eqNat
+    qF (qA (qA qB qC) qB)
+        (qA qB qB)
+      zj
   have hK : IsPolyTime (fun q : (ℕ × (ℕ × α)) × α => q.1.2.1 + 1) :=
-    isPolyTime_comp
+    qA
       (f := fun q : (ℕ × (ℕ × α)) × α => (q.1.2.1, (1 : ℕ)))
       (g := fun p : ℕ × ℕ => p.1 + p.2)
-      (isPolyTime_pair
-        (isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_fst)
-        (isPolyTime_const (1 : ℕ)))
-      isPolyTime_addNat
+      (qE
+        (qA (qA qB qC) qB)
+        (qD (1 : ℕ)))
+      qL
   have hCur : IsPolyTime (fun q : (ℕ × (ℕ × α)) × α =>
       if decide (q.1.2.1 = q.1.1) then q.2 else q.1.2.2) :=
-    isPolyTime_ite hCond isPolyTime_snd
-      (isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_snd)
-  have hStep := isPolyTime_pair hK hCur
+    qJ hCond qC
+      (qA (qA qB qC) qC)
+  have hStep := qE hK hCur
   let D : ℕ := (bitEncode d).length
   let B : Polynomial ℕ := Polynomial.C 3 * Polynomial.X + Polynomial.C (D + 1)
   have hFold : IsPolyTime (fun p : ℕ × List α =>
       p.2.foldl (fun (st : ℕ × α) (x : α) =>
         (st.1 + 1, if decide (st.1 = p.1) then x else st.2)) ((0 : ℕ), d)) := by
-    refine isPolyTime_foldlCtx (isPolyTime_const ((0 : ℕ), d)) hStep B ?_
+    refine qN (qD ((0 : ℕ), d)) hStep B ?_
     intro i done rem
     let N := (bitEncode (i, done ++ rem)).length
     have hfold_eq : done.foldl (fun b g => (b.1 + 1, if decide (b.1 = i) then g else b.2)) ((0 : ℕ), d) =
@@ -3037,27 +3037,27 @@ theorem isPolyTime_listGetD {α : Type} [BitstringEncoding α] (d : α) :
     obtain ⟨hk, hmem⟩ := foldl_getD_inv i done 0 d
     rw [zero_add] at hk
     have hdone_len : done.length ≤ N := by
-      have h1 := list_length_le_bitEncode_length (done ++ rem)
+      have h1 := qR (done ++ rem)
       rw [List.length_append] at h1
       have h2 : (bitEncode (done ++ rem)).length ≤ N := by
-        simp only [N, bitEncode_pair, List.length_append]; omega
+        simp only [N, qQ, List.length_append]; omega
       omega
     have hk_len : (encodeNat done.length).length ≤ N :=
-      encodeNat_length_le_of_lt_two_pow done.length N (lt_of_le_of_lt hdone_len Nat.lt_two_pow_self)
+      qg done.length N (lt_of_le_of_lt hdone_len Nat.lt_two_pow_self)
     have hcur_len : (bitEncode (done.foldl (fun (st : ℕ × α) (x : α) =>
         (st.1 + 1, if decide (st.1 = i) then x else st.2)) (0, d)).2).length ≤ D + N := by
       rcases hmem with heq | hmem
       · rw [heq]; omega
-      · have h1 := elem_bitEncode_le_list_bitEncode (List.mem_append_left rem hmem)
+      · have h1 := qw (List.mem_append_left rem hmem)
         have h2 : (bitEncode (done ++ rem)).length ≤ N := by
-          simp only [N, bitEncode_pair, List.length_append]; omega
+          simp only [N, qQ, List.length_append]; omega
         omega
-    rw [bitEncode_pair, List.length_append, length_delimit, bitEncode_nat_eq, hk]
+    rw [qQ, List.length_append, length_delimit, qS, hk]
     simp only [B, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
     omega
   have hPrep : IsPolyTime (fun p : List α × ℕ => (p.2, p.1)) :=
-    isPolyTime_pair isPolyTime_snd isPolyTime_fst
-  have hComp := isPolyTime_comp (isPolyTime_comp hPrep hFold) isPolyTime_snd
+    qE qC qB
+  have hComp := qA (qA hPrep hFold) qC
   have heq : (fun p : List α × ℕ =>
       (p.1.foldl (fun (st : ℕ × α) (x : α) =>
         (st.1 + 1, if decide (st.1 = p.2) then x else st.2)) ((0 : ℕ), d)).2) =
@@ -3074,22 +3074,22 @@ open Computability Turing StateTransition BitstringEncoding ComplexityTheory Big
 open PolyTimeLib PolyTimeRatLib
 theorem isPolyTime_addRat : IsPolyTime (fun p : ℚ × ℚ => p.1 + p.2) := by
   have h1 : IsPolyTime (fun p : ℚ × ℚ => p.1 - (-p.2)) :=
-    combineP isPolyTime_fst (isPolyTime_comp isPolyTime_snd isPolyTime_negRat)
-      isPolyTime_subRat
+    qF qB (qA qC zo)
+      zE
   have heq : (fun p : ℚ × ℚ => p.1 - (-p.2)) = (fun p : ℚ × ℚ => p.1 + p.2) := by
     funext ⟨a, b⟩; ring
   exact heq ▸ h1
 theorem isPolyTime_leInt : IsPolyTime (fun p : ℤ × ℤ => decide (p.1 ≤ p.2)) := by
   have hL : IsPolyTime (fun p : ℤ × ℤ => p.1.toNat + (-p.2).toNat) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_intToNat)
-        (isPolyTime_comp (f := Prod.snd) (g := fun z : ℤ => (-z).toNat) isPolyTime_snd isPolyTime_intNegToNat)
-      isPolyTime_addNat
+    qF (qA qB qZ)
+        (qA (f := Prod.snd) (g := fun z : ℤ => (-z).toNat) qC qT)
+      qL
   have hR : IsPolyTime (fun p : ℤ × ℤ => p.2.toNat + (-p.1).toNat) :=
-    combineP (isPolyTime_comp isPolyTime_snd isPolyTime_intToNat)
-        (isPolyTime_comp (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) isPolyTime_fst isPolyTime_intNegToNat)
-      isPolyTime_addNat
+    qF (qA qC qZ)
+        (qA (f := Prod.fst) (g := fun z : ℤ => (-z).toNat) qB qT)
+      qL
   have h1 : IsPolyTime (fun p : ℤ × ℤ => decide (p.1.toNat + (-p.2).toNat ≤ p.2.toNat + (-p.1).toNat)) :=
-    combineP hL hR isPolyTime_leNat
+    qF hL hR qV
   have heq : (fun p : ℤ × ℤ => decide (p.1.toNat + (-p.2).toNat ≤ p.2.toNat + (-p.1).toNat)) =
       (fun p : ℤ × ℤ => decide (p.1 ≤ p.2)) := by
     funext ⟨a, b⟩
@@ -3101,17 +3101,17 @@ theorem isPolyTime_leInt : IsPolyTime (fun p : ℤ × ℤ => decide (p.1 ≤ p.2
   exact heq ▸ h1
 theorem isPolyTime_leRat : IsPolyTime (fun p : ℚ × ℚ => decide (p.1 ≤ p.2)) := by
   have hL : IsPolyTime (fun p : ℚ × ℚ => p.1.num * (p.2.den : ℤ)) :=
-    combineP (isPolyTime_comp isPolyTime_fst isPolyTime_ratNum)
-        (isPolyTime_comp (f := fun p : ℚ × ℚ => p.2.den) (g := fun n : ℕ => (n : ℤ))
-          (isPolyTime_comp isPolyTime_snd isPolyTime_ratDen) isPolyTime_natToInt)
-      isPolyTime_mulInt
+    qF (qA qB qu)
+        (qA (f := fun p : ℚ × ℚ => p.2.den) (g := fun n : ℕ => (n : ℤ))
+          (qA qC qW) qk)
+      zb
   have hR : IsPolyTime (fun p : ℚ × ℚ => p.2.num * (p.1.den : ℤ)) :=
-    combineP (isPolyTime_comp isPolyTime_snd isPolyTime_ratNum)
-        (isPolyTime_comp (f := fun p : ℚ × ℚ => p.1.den) (g := fun n : ℕ => (n : ℤ))
-          (isPolyTime_comp isPolyTime_fst isPolyTime_ratDen) isPolyTime_natToInt)
-      isPolyTime_mulInt
+    qF (qA qC qu)
+        (qA (f := fun p : ℚ × ℚ => p.1.den) (g := fun n : ℕ => (n : ℤ))
+          (qA qB qW) qk)
+      zb
   have h1 : IsPolyTime (fun p : ℚ × ℚ => decide (p.1.num * (p.2.den : ℤ) ≤ p.2.num * (p.1.den : ℤ))) :=
-    combineP hL hR isPolyTime_leInt
+    qF hL hR isPolyTime_leInt
   have heq : (fun p : ℚ × ℚ => decide (p.1.num * (p.2.den : ℤ) ≤ p.2.num * (p.1.den : ℤ))) =
       (fun p : ℚ × ℚ => decide (p.1 ≤ p.2)) := by
     funext ⟨a, b⟩
@@ -3130,8 +3130,8 @@ theorem isPolyTime_leRat : IsPolyTime (fun p : ℚ × ℚ => decide (p.1 ≤ p.2
   exact heq ▸ h1
 theorem isPolyTime_eqRat : IsPolyTime (fun p : ℚ × ℚ => decide (p.1 = p.2)) := by
   have h1 : IsPolyTime (fun p : ℚ × ℚ => decide (p.1 ≤ p.2) && decide (p.2 ≤ p.1)) :=
-    combineP isPolyTime_leRat
-        (combineP isPolyTime_snd isPolyTime_fst isPolyTime_leRat)
+    qF isPolyTime_leRat
+        (qF qC qB isPolyTime_leRat)
       isPolyTime_and
   have heq : (fun p : ℚ × ℚ => decide (p.1 ≤ p.2) && decide (p.2 ≤ p.1)) =
       (fun p : ℚ × ℚ => decide (p.1 = p.2)) := by
@@ -3160,13 +3160,13 @@ open BitstringEncoding PolyTimeLib PolyTimeRatLib ComplexityTheory Computability
 open FixedCoverage
 private theorem product_bound (xs : List ℕ) : xs.prod ≤ 2 ^ (bitEncode xs).length := by
   induction xs with
-  | nil => simp [bitEncode_nil]
+  | nil => simp [zI]
   | cons x xs ih =>
-    have hx := ofBitsLE_lt_two_pow (encodeNat x)
-    rw [ofBitsLE_encodeNat] at hx
+    have hx := qr (encodeNat x)
+    rw [qO] at hx
     have hmul := Nat.mul_le_mul hx.le ih
     rw [← Nat.pow_add] at hmul
-    simp only [List.prod_cons, bitEncode_cons, List.length_append, length_delimit, bitEncode_nat_eq]
+    simp only [List.prod_cons, qq, List.length_append, length_delimit, qS]
     exact hmul.trans (Nat.pow_le_pow_right (by decide) (by omega))
 private theorem fold_prod (xs : List ℕ) (a : ℕ) : xs.foldl (· * ·) a = a * xs.prod := by
   induction xs generalizing a with
@@ -3174,48 +3174,48 @@ private theorem fold_prod (xs : List ℕ) (a : ℕ) : xs.foldl (· * ·) a = a *
   | cons x xs ih => simp [ih, Nat.mul_assoc]
 theorem product_poly : IsPolyTime (fun xs : List ℕ => xs.prod) := by
   let step := fun p : (Bool × ℕ) × ℕ => p.1.2 * p.2
-  have hs : IsPolyTime step := combineP (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_snd isPolyTime_mulNat
+  have hs : IsPolyTime step := qF (qA qB qC) qC qf
   have hfold : IsPolyTime (fun p : Bool × List ℕ => p.2.foldl (· * ·) 1) := by
-    refine isPolyTime_foldlCtx (isPolyTime_const 1) hs (Polynomial.X + 1) ?_
+    refine qN (qD 1) hs (Polynomial.X + 1) ?_
     intro a done rem
-    simp only [step, fold_prod, one_mul, bitEncode_nat_eq, Polynomial.eval_add, Polynomial.eval_one,
+    simp only [step, fold_prod, one_mul, qS, Polynomial.eval_add, Polynomial.eval_one,
       Polynomial.eval_X]
-    apply encodeNat_length_le_of_lt_two_pow
+    apply qg
     have hd := product_bound done
     have lt : (bitEncode done).length < (bitEncode (a,done++rem)).length + 1 := by
-      simp only [bitEncode_pair, bitEncode_append, List.length_append]
+      simp only [qQ, zC, List.length_append]
       omega
     exact hd.trans_lt ((Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mpr lt)
-  have combined := isPolyTime_comp (isPolyTime_pair (α := List ℕ) (isPolyTime_const false)
+  have combined := qA (qE (α := List ℕ) (qD false)
     isPolyTime_id) hfold
   simpa only [fold_prod, one_mul, id_eq] using combined
 def denList (xs : List ℚ) := (xs.map Rat.den).prod
 theorem denList_poly : IsPolyTime denList := by
-  refine isPolyTime_comp (f := fun xs : List ℚ => xs.map Rat.den) ?_ product_poly
-  simpa only [id_eq] using isPolyTime_mapCtx (isPolyTime_id (α := List ℚ))
-    (isPolyTime_comp (isPolyTime_snd (α := List ℚ) (β := ℚ)) isPolyTime_ratDen)
+  refine qA (f := fun xs : List ℚ => xs.map Rat.den) ?_ product_poly
+  simpa only [id_eq] using qU (isPolyTime_id (α := List ℚ))
+    (qA (qC (α := List ℚ) (β := ℚ)) qW)
 end CapacityCost
 namespace BoundedMachine
 open ComplexityTheory BitstringEncoding PolyTimeLib PolyTimeRatLib KintaliPolyExt
 variable {A B C : Type} [BitstringEncoding A] [BitstringEncoding B] [BitstringEncoding C]
 theorem fstP {f : A → B × C} (h : IsPolyTime f) : IsPolyTime (fun x => (f x).1) :=
-  isPolyTime_comp h isPolyTime_fst
+  qA h qB
 theorem sndP {f : A → B × C} (h : IsPolyTime f) : IsPolyTime (fun x => (f x).2) :=
-  isPolyTime_comp h isPolyTime_snd
+  qA h qC
 def get (d : B) (l : List B) (i : ℕ) := l[i]?.getD d
 theorem getP (d : B) {f : A → List B} {g : A → ℕ} (hf : IsPolyTime f) (hg : IsPolyTime g) :
     IsPolyTime (fun x => get d (f x) (g x)) :=
-  combineP hf hg (isPolyTime_listGetD d)
+  qF hf hg (isPolyTime_listGetD d)
 theorem idsP {f : A → List B} (hf : IsPolyTime f) :
-    IsPolyTime (fun x => List.range (f x).length) := isPolyTime_comp (g := fun l : List B => List.range l.length) hf isPolyTime_listIndices
+    IsPolyTime (fun x => List.range (f x).length) := qA (g := fun l : List B => List.range l.length) hf isPolyTime_listIndices
 theorem lenP {f : A → List B} (hf : IsPolyTime f) :
-    IsPolyTime (fun x => (f x).length) := isPolyTime_comp hf isPolyTime_listLength
+    IsPolyTime (fun x => (f x).length) := qA hf isPolyTime_listLength
 theorem eqP {f g : A → ℕ} (hf : IsPolyTime f) (hg : IsPolyTime g) :
-    IsPolyTime (fun x => decide (f x = g x)) := combineP hf hg isPolyTime_eqNat
+    IsPolyTime (fun x => decide (f x = g x)) := qF hf hg zj
 theorem andP {f g : A → Bool} (hf : IsPolyTime f) (hg : IsPolyTime g) :
-    IsPolyTime (fun x => f x && g x) := combineP hf hg isPolyTime_and
+    IsPolyTime (fun x => f x && g x) := qF hf hg isPolyTime_and
 theorem notP {f : A → Bool} (hf : IsPolyTime f) :
-    IsPolyTime (fun x => !(f x)) := isPolyTime_comp hf isPolyTime_not
+    IsPolyTime (fun x => !(f x)) := qA hf isPolyTime_not
 end BoundedMachine
 namespace FlowMachine
 open ComplexityTheory BitstringEncoding PolyTimeLib PolyTimeRatLib KintaliPolyExt BoundedMachine
@@ -3263,8 +3263,8 @@ lemma signed_sum (xs : List ℤ) : xs.sum = (posSum xs : ℤ) - (negSum xs : ℤ
 theorem intSum_poly : IsPolyTime (fun xs : List ℤ => xs.sum) := by
   have he : (fun xs : List ℤ => xs.sum) = fun xs => (posSum xs : ℤ) - (negSum xs : ℤ) := funext signed_sum
   rw [he]
-  exact combineP (isPolyTime_comp (isPolyTime_map isPolyTime_intToNat) isPolyTime_listSum)
-    (isPolyTime_comp (isPolyTime_map isPolyTime_intNegToNat) isPolyTime_listSum) isPolyTime_intFromPair
+  exact qF (qA (zV qZ) isPolyTime_listSum)
+    (qA (zV qT) isPolyTime_listSum) isPolyTime_intFromPair
 def scaled (d : ℕ) (q : ℚ) : ℤ := q.num * (d / q.den : ℕ)
 lemma scaled_eq {d : ℕ} {q : ℚ} (h : q.den ∣ d) : (scaled d q : ℚ) = d * q := by
   have hd : ((d / q.den : ℕ) : ℚ) * q.den = d := by exact_mod_cast Nat.div_mul_cancel h
@@ -3274,11 +3274,11 @@ lemma scaled_eq {d : ℕ} {q : ℚ} (h : q.den ∣ d) : (scaled d q : ℚ) = d *
   ring
 theorem ratSum_poly : IsPolyTime (fun xs : List ℚ => xs.sum) := by
   have scale : IsPolyTime (fun p : List ℚ × ℚ => scaled (denList p.1) p.2) :=
-    combineP (isPolyTime_comp isPolyTime_snd isPolyTime_ratNum)
-      (isPolyTime_comp (combineP (isPolyTime_comp isPolyTime_fst denList_poly)
-        (isPolyTime_comp isPolyTime_snd isPolyTime_ratDen) isPolyTime_divNat) isPolyTime_natToInt) isPolyTime_mulInt
-  have h := combineP (isPolyTime_comp (isPolyTime_mapCtx (isPolyTime_id (α := List ℚ)) scale) intSum_poly)
-    denList_poly isPolyTime_divIntRat
+    qF (qA qC qu)
+      (qA (qF (qA qB denList_poly)
+        (qA qC qW) zc) qk) zb
+  have h := qF (qA (qU (isPolyTime_id (α := List ℚ)) scale) intSum_poly)
+    denList_poly zW
   convert h using 1
   funext xs
   let d := denList xs
@@ -3318,12 +3318,12 @@ open Computability ComplexityTheory BitstringEncoding PolyTimeLib PolyTimeRatLib
 def bits {A : Type} [BitstringEncoding A] (a : A) := (bitEncode a).length
 def Height (q : ℚ) (n : ℕ) := q.num.natAbs ≤ 2^n ∧ q.den ≤ 2^n
 theorem pair_bits {A B : Type} [BitstringEncoding A] [BitstringEncoding B] (a : A) (b : B) :
-    bits (a,b) = 2*bits a+1+bits b := by simp [bits,bitEncode_pair,length_delimit]
+    bits (a,b) = 2*bits a+1+bits b := by simp [bits,qQ,length_delimit]
 theorem height_mono {q n m} (h : Height q n) (hn : n ≤ m) : Height q m :=
   let p := Nat.pow_le_pow_right (by decide : 0 < 2) hn
   ⟨h.1.trans p,h.2.trans p⟩
 private theorem nat_bound (n : ℕ) : n < 2^(bits n) := by
-  simpa [bits,bitEncode_nat_eq,ofBitsLE_encodeNat] using ofBitsLE_lt_two_pow (encodeNat n)
+  simpa [bits,qS,qO] using qr (encodeNat n)
 theorem height_bits (q : ℚ) : Height q (bits q) := by
   have bq := pair_bits q.num q.den
   have bn := pair_bits q.num.toNat (-q.num).toNat
@@ -3343,17 +3343,17 @@ namespace PivotMachine
 open ComplexityTheory BitstringEncoding PolyTimeLib PolyTimeRatLib KintaliPolyExt
 variable {A B : Type} [BitstringEncoding A] [BitstringEncoding B]
 theorem eqN {f h : A → ℕ} (hf : IsPolyTime f) (hh : IsPolyTime h) :
-    IsPolyTime (fun x => decide (f x=h x)) := combineP hf hh isPolyTime_eqNat
+    IsPolyTime (fun x => decide (f x=h x)) := qF hf hh zj
 private theorem leP {f h : A → ℚ} (hf : IsPolyTime f) (hh : IsPolyTime h) :
-    IsPolyTime (fun x => decide (f x≤h x)) := combineP hf hh isPolyTime_leRat
+    IsPolyTime (fun x => decide (f x≤h x)) := qF hf hh isPolyTime_leRat
 theorem ltP {f h : A → ℚ} (hf : IsPolyTime f) (hh : IsPolyTime h) :
     IsPolyTime (fun x => decide (f x<h x)) := by
-  convert isPolyTime_comp (leP hh hf) isPolyTime_not using 1
+  convert qA (leP hh hf) isPolyTime_not using 1
   funext x; by_cases ht : h x ≤ f x <;> simp [ht,lt_of_not_ge,not_lt_of_ge]
 theorem filterCtx {f : A → List B} {p : A × B → Bool} (hf : IsPolyTime f) (hp : IsPolyTime p) :
     IsPolyTime (fun x => (f x).filter (fun r => p (x,r))) := by
-  have h := isPolyTime_flatMapCtx hf (isPolyTime_ite hp (isPolyTime_comp isPolyTime_snd isPolyTime_singleton)
-    (isPolyTime_const ([] : List B)))
+  have h := isPolyTime_flatMapCtx hf (qJ hp (qA qC qm)
+    (qD ([] : List B)))
   convert h using 1
   funext x
   generalize f x = rs
@@ -3371,16 +3371,16 @@ open ComplexityTheory BitstringEncoding PolyTimeLib PolyTimeRatLib KintaliPolyEx
 variable {A B : Type} [BitstringEncoding A] [BitstringEncoding B]
 theorem allP {l : A → List B} {f : A × B → Bool} (hl : IsPolyTime l) (hf : IsPolyTime f) :
     IsPolyTime (fun x => (l x).all fun b => f (x,b)) := by
-  have h := PivotMachine.filterCtx hl (isPolyTime_comp hf isPolyTime_not)
-  have w := PivotMachine.eqN (isPolyTime_comp h isPolyTime_listLength) (isPolyTime_const 0)
+  have h := PivotMachine.filterCtx hl (qA hf isPolyTime_not)
+  have w := PivotMachine.eqN (qA h isPolyTime_listLength) (qD 0)
   convert w using 1
   funext x
   apply Bool.eq_iff_iff.mpr
   simp [List.filter_eq_nil_iff]
 theorem ratLeP {f h : A → ℚ} (hf : IsPolyTime f) (hh : IsPolyTime h) :
-    IsPolyTime (fun a => decide (f a ≤ h a)) := combineP hf hh isPolyTime_leRat
+    IsPolyTime (fun a => decide (f a ≤ h a)) := qF hf hh isPolyTime_leRat
 theorem mulP {f h : A → ℚ} (hf : IsPolyTime f) (hh : IsPolyTime h) :
-    IsPolyTime (fun a => f a * h a) := combineP hf hh isPolyTime_mulRat
+    IsPolyTime (fun a => f a * h a) := qF hf hh isPolyTime_mulRat
 end PinWalk
 end
 
@@ -3409,9 +3409,9 @@ theorem each_iff (n : ℕ) (f : ℕ → Bool) : each n f=true ↔ ∀ j : Fin n,
   simp [each,List.all_eq_true,Fin.forall_iff]
 variable {A B : Type} [BitstringEncoding A] [BitstringEncoding B]
 theorem left {f : A → B} (h : IsPolyTime f) {C : Type} [BitstringEncoding C] :
-    IsPolyTime (fun x : A × C => f x.1) := isPolyTime_comp isPolyTime_fst h
+    IsPolyTime (fun x : A × C => f x.1) := qA qB h
 theorem ratEqP {f h : A → ℚ} (hf : IsPolyTime f) (hh : IsPolyTime h) :
-    IsPolyTime (fun x => decide (f x=h x)) := combineP hf hh isPolyTime_eqRat
+    IsPolyTime (fun x => decide (f x=h x)) := qF hf hh isPolyTime_eqRat
 theorem eachP {n : A → ℕ} {f : A × ℕ → Bool} (hn : IsPolyTime (fun x => List.range (n x)))
     (hf : IsPolyTime f) : IsPolyTime (fun x => each (n x) fun i => f (x,i)) := PinWalk.allP hn hf
 theorem targetIds {g : A → GameInput} (h : IsPolyTime g) :
@@ -3428,7 +3428,7 @@ section
 open scoped BigOperators
 namespace Kintali
 /-- Ordinary records have two endpoints. Outside and vacancy records have one
-endpoint and rank last there. Smaller ranks are preferred. -/
+zH and rank last there. Smaller ranks are preferred. -/
 structure Market (Vertex Record : Type*) [DecidableEq Vertex] where
   ends : Record → Finset Vertex
   rank : Vertex → Record → ℕ
@@ -3439,21 +3439,21 @@ structure Market (Vertex Record : Type*) [DecidableEq Vertex] where
 namespace Market
 variable {Vertex Record : Type*} [DecidableEq Vertex]
 variable (M : Market Vertex Record)
-/-- An incident endpoint accepts a bid when it holds some strictly worse record. -/
+/-- An incident zH accepts a bid when it holds some strictly worse record. -/
 def Accepts (allocation : Record → ℚ) (v : Vertex) (e : Record) : Prop :=
   ∃ f, v ∈ M.ends f ∧ M.rank v e < M.rank v f ∧ 0 < allocation f
 /-- Both endpoints of an ordinary record accept it. This also tests omitted bids. -/
 def Blocks (allocation : Record → ℚ) (e : Record) : Prop :=
   (M.ends e).card = 2 ∧ ∀ v ∈ M.ends e, M.Accepts allocation v e
 variable [Fintype Record]
-/-- Stability on the retained ordinary bids. Slack records are always available. -/
-structure StableOn (retained : Finset Record) (quota : Vertex → ℚ)
+/-- Stability on the qM ordinary bids. Slack records are always available. -/
+structure StableOn (qM : Finset Record) (quota : Vertex → ℚ)
     (allocation : Record → ℚ) : Prop where
   nonneg : ∀ e, 0 ≤ allocation e
   balance : ∀ v, (∑ e, if v ∈ M.ends e then allocation e else 0) = quota v
-  support : ∀ e, (M.ends e).card = 2 → 0 < allocation e → e ∈ retained
-  stable : ∀ e ∈ retained, ¬M.Blocks allocation e
-variable {M} {retained : Finset Record} {quota quotaX quotaY : Vertex → ℚ}
+  support : ∀ e, (M.ends e).card = 2 → 0 < allocation e → e ∈ qM
+  stable : ∀ e ∈ qM, ¬M.Blocks allocation e
+variable {M} {qM : Finset Record} {quota quotaX quotaY : Vertex → ℚ}
 variable {x y : Record → ℚ}
 omit [Fintype Record] in
 private theorem rejects_slack (M : Market Vertex Record) {e : Record}
@@ -3486,7 +3486,7 @@ private theorem no_opposite_rejections (hx : ∀ e, 0 ≤ x e)
 /-- Counted rejections have one sign. The imbalance between the two signs
 is exactly the change in quota. -/
 private theorem vertex_rejection_bound
-    (hx : M.StableOn retained quotaX x) (hy : M.StableOn retained quotaY y) (v : Vertex) :
+    (hx : M.StableOn qM quotaX x) (hy : M.StableOn qM quotaY y) (v : Vertex) :
     2 * (∑ e, M.rejectionWeight x y v e) ≤
       (∑ e, if v ∈ M.ends e then |x e - y e| else 0) + |quotaX v - quotaY v| := by
   classical
@@ -3546,7 +3546,7 @@ private theorem vertex_rejection_bound
     linarith [neg_le_abs (quotaX v - quotaY v)]
 variable [Fintype Vertex]
 private theorem record_rejection_bound
-    (hx : M.StableOn retained quotaX x) (hy : M.StableOn retained quotaY y) (e : Record) :
+    (hx : M.StableOn qM quotaX x) (hy : M.StableOn qM quotaY y) (e : Record) :
     |x e - y e| ≤ ∑ v, M.rejectionWeight x y v e := by
   classical
   have hnonneg : ∀ v, 0 ≤ M.rejectionWeight x y v e := by
@@ -3582,7 +3582,7 @@ private theorem record_rejection_bound
 /-- The total variation in outside and vacancy records is bounded by the
 total variation of the quotas, even when the quotas differ. -/
 theorem slack_variation_le
-    (hx : M.StableOn retained quotaX x) (hy : M.StableOn retained quotaY y) :
+    (hx : M.StableOn qM quotaX x) (hy : M.StableOn qM quotaY y) :
     (∑ e, if (M.ends e).card = 1 then |x e - y e| else 0) ≤
       ∑ v, |quotaX v - quotaY v| := by
   classical
@@ -3615,7 +3615,7 @@ theorem slack_variation_le
   simp_rw [hsplit]
   rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
   linarith
-private theorem signed_balance (hx : M.StableOn retained quota x) (side : Vertex → ℚ) :
+private theorem signed_balance (hx : M.StableOn qM quota x) (side : Vertex → ℚ) :
     (∑ v, side v * quota v) = ∑ e, (∑ v ∈ M.ends e, side v) * x e := by
   calc
     _ = ∑ v, ∑ e, if v ∈ M.ends e then side v * x e else 0 := by
@@ -3630,10 +3630,10 @@ private theorem signed_balance (hx : M.StableOn retained quota x) (side : Vertex
       rw [Finset.sum_mul, ← Finset.sum_filter]
       simp
 /-- Orient each ordinary bid between opposite signs. When quotas change
-in the direction of the signs, every slack moves in its endpoint's direction.
+in the direction of the signs, every slack moves in its zH's direction.
 The market application uses sign −1 for buyers and +1 for sites. -/
 theorem signed_slack_change
-    (hx : M.StableOn retained quotaX x) (hy : M.StableOn retained quotaY y)
+    (hx : M.StableOn qM quotaX x) (hy : M.StableOn qM quotaY y)
     (side : Vertex → ℚ) (hside : ∀ v, side v = 1 ∨ side v = -1)
     (hcancel : ∀ f, (M.ends f).card = 2 → (∑ v ∈ M.ends f, side v) = 0)
     (hquota : ∀ v, |quotaX v - quotaY v| = side v * (quotaX v - quotaY v))
@@ -3677,12 +3677,12 @@ variable [DecidableEq Vertex] [Fintype Record] [Fintype Vertex]
 variable {M : Market Vertex Record}
 /-- At variable pressure, buyer masses stay fixed and site quotas increase
 linearly with pressure. Kintali uses rate `1 / dⱼ` at site `j`. -/
-def pressureQuota (isSite : Vertex → Bool) (rate mass : Vertex → ℚ)
+def zA (isSite : Vertex → Bool) (rate mass : Vertex → ℚ)
     (pressure : ℚ) (v : Vertex) : ℚ :=
   if isSite v then rate v * pressure else mass v
 /-- Each site's private buyers have combined mass σ. Coverage equals
 the sum of their outside balances divided by σ. -/
-def coverage (outside : Site → Finset Record) (σ : ℚ)
+def qb (outside : Site → Finset Record) (σ : ℚ)
     (allocation : Record → ℚ) (j : Site) : ℚ :=
   (∑ e ∈ outside j, allocation e) / σ
 /-- Give sites sign +1 and buyers sign −1. A zero sum on a two-ended
@@ -3690,27 +3690,27 @@ record says that it is an ordinary buyer–site bid. -/
 def side (isSite : Vertex → Bool) (v : Vertex) : ℚ :=
   if isSite v then 1 else -1
 /-- Increasing all site quotas can only decrease each buyer's outside
-balance. Apply this to the private buyers to compare coverage. -/
+balance. Apply this to the private buyers to compare qb. -/
 theorem coverage_antitone
-    {retained : Finset Record} {x y : Record → ℚ} {low high σ : ℚ}
+    {qM : Finset Record} {x y : Record → ℚ} {low high σ : ℚ}
     {isSite : Vertex → Bool} {rate mass : Vertex → ℚ}
     {outside : Site → Finset Record}
     (hBipartite : ∀ e, (M.ends e).card = 2 → (∑ v ∈ M.ends e, side isSite v) = 0)
     (hRate : ∀ v, 0 ≤ rate v) (hPressure : low ≤ high) (hσ : 0 < σ)
     (hOutside : ∀ j e, e ∈ outside j → ∃ v, isSite v = false ∧ M.ends e = {v})
-    (hx : M.StableOn retained (pressureQuota isSite rate mass high) x)
-    (hy : M.StableOn retained (pressureQuota isSite rate mass low) y) :
-    coverage outside σ x ≤ coverage outside σ y := by
+    (hx : M.StableOn qM (zA isSite rate mass high) x)
+    (hy : M.StableOn qM (zA isSite rate mass low) y) :
+    qb outside σ x ≤ qb outside σ y := by
   have hSide (v : Vertex) : side isSite v = 1 ∨ side isSite v = -1 := by
     cases h : isSite v <;> simp [side, h]
   have hQuota (v : Vertex) :
-      |pressureQuota isSite rate mass high v - pressureQuota isSite rate mass low v| =
-        side isSite v * (pressureQuota isSite rate mass high v -
-          pressureQuota isSite rate mass low v) := by
+      |zA isSite rate mass high v - zA isSite rate mass low v| =
+        side isSite v * (zA isSite rate mass high v -
+          zA isSite rate mass low v) := by
     cases h : isSite v
-    · simp [pressureQuota, side, h]
+    · simp [zA, side, h]
     · have hm := mul_le_mul_of_nonneg_left hPressure (hRate v)
-      simp [pressureQuota, side, h, abs_of_nonneg (sub_nonneg.mpr hm)]
+      simp [zA, side, h, abs_of_nonneg (sub_nonneg.mpr hm)]
   intro j
   apply div_le_div_of_nonneg_right _ hσ.le
   apply Finset.sum_le_sum
@@ -3720,14 +3720,14 @@ theorem coverage_antitone
   simp [side, hv] at hSlack
   linarith [le_abs_self (x e - y e)]
 /-- The equal-budget slice of a coordinatewise chain contains only
-one coverage vector. -/
+one qb vector. -/
 private theorem eq_of_le_of_sum_eq [Fintype Site] {x y : Site → ℚ}
     (hle : x ≤ y) (hsum : (∑ j, x j) = ∑ j, y j) : x = y := by
   funext j
   exact (Finset.sum_eq_sum_iff_of_le (fun i _ => hle i)).mp hsum j (Finset.mem_univ j)
 variable [DecidableEq Record]
 omit [DecidableEq Record] [Fintype Record] [Fintype Vertex] in
-/-- Two positive holdings rejected by the same endpoint have the same worst rank. -/
+/-- Two positive qH rejected by the same zH have the same worst rank. -/
 private theorem rejected_positive_unique {x : Record → ℚ} {v : Vertex} {e f : Record}
     (he : v ∈ M.ends e) (hf : v ∈ M.ends f) (hxe : 0 < x e) (hxf : 0 < x f)
     (hre : ¬M.Accepts x v e) (hrf : ¬M.Accepts x v f) : e = f := by
@@ -3735,21 +3735,21 @@ private theorem rejected_positive_unique {x : Record → ℚ} {v : Vertex} {e f 
   exact le_antisymm (le_of_not_gt (fun h => hrf ⟨e, he, h, hxe⟩))
     (le_of_not_gt (fun h => hre ⟨f, hf, h, hxf⟩))
 omit [DecidableEq Record] [Fintype Vertex] in
-/-- Any collection of positive ordinary holdings in a stable allocation has
+/-- Any collection of positive ordinary qH in a stable allocation has
 size at most its number of buyers plus sites. Charge a holding to the
 buyer if the buyer refuses more, and to the site otherwise. Stability
-ensures that the charged endpoint refuses more. -/
+ensures that the charged zH refuses more. -/
 theorem positive_support_card_le
-    {retained : Finset Record} {quota : Vertex → ℚ} {x : Record → ℚ}
-    (hx : M.StableOn retained quota x) (holdings : Finset Record) (buyer site : Record → Vertex)
-    (hPos : ∀ e ∈ holdings, 0 < x e)
-    (hEnds : ∀ e ∈ holdings, M.ends e = {buyer e, site e})
-    (hOrdinary : ∀ e ∈ holdings, (M.ends e).card = 2) :
-    holdings.card ≤ (holdings.image buyer).card + (holdings.image site).card := by
+    {qM : Finset Record} {quota : Vertex → ℚ} {x : Record → ℚ}
+    (hx : M.StableOn qM quota x) (qH : Finset Record) (buyer site : Record → Vertex)
+    (hPos : ∀ e ∈ qH, 0 < x e)
+    (hEnds : ∀ e ∈ qH, M.ends e = {buyer e, site e})
+    (hOrdinary : ∀ e ∈ qH, (M.ends e).card = 2) :
+    qH.card ≤ (qH.image buyer).card + (qH.image site).card := by
   classical
   let buyerAccepts (e : Record) := M.Accepts x (buyer e) e
-  let byBuyer := holdings.filter (fun e => ¬buyerAccepts e)
-  let bySite := holdings.filter buyerAccepts
+  let byBuyer := qH.filter (fun e => ¬buyerAccepts e)
+  let bySite := qH.filter buyerAccepts
   have hBuyerInj : Set.InjOn buyer byBuyer := by
     intro e he f hf hSame
     obtain ⟨he', hre⟩ := Finset.mem_filter.mp he
@@ -3761,7 +3761,7 @@ theorem positive_support_card_le
     · exact hPos f hf'
     · exact hre
     · simpa [buyerAccepts, hSame] using hrf
-  have hSiteReject {e : Record} (he : e ∈ holdings) (hAccepts : buyerAccepts e) :
+  have hSiteReject {e : Record} (he : e ∈ qH) (hAccepts : buyerAccepts e) :
       ¬M.Accepts x (site e) e := by
     intro hSite
     apply hx.stable e (hx.support e (hOrdinary e he) (hPos e he))
@@ -3782,21 +3782,21 @@ theorem positive_support_card_le
     · exact hPos f hf'
     · exact hSiteReject he' hae
     · simpa [hSame] using hSiteReject hf' haf
-  have hBuyerCount : byBuyer.card ≤ (holdings.image buyer).card := by
+  have hBuyerCount : byBuyer.card ≤ (qH.image buyer).card := by
     rw [← Finset.card_image_of_injOn hBuyerInj]
     exact Finset.card_le_card (Finset.image_subset_image (Finset.filter_subset _ _))
-  have hSiteCount : bySite.card ≤ (holdings.image site).card := by
+  have hSiteCount : bySite.card ≤ (qH.image site).card := by
     rw [← Finset.card_image_of_injOn hSiteInj]
     exact Finset.card_le_card (Finset.image_subset_image (Finset.filter_subset _ _))
   calc
-    holdings.card = bySite.card + byBuyer.card :=
+    qH.card = bySite.card + byBuyer.card :=
       (Finset.card_filter_add_card_filter_not buyerAccepts).symm
     _ ≤ _ := by omega
 /-- Lemma 6. The union retains the full contact allocation's positive
-ordinary holdings. If none of the new witness bids blocks, both
+ordinary qH. If none of the new witness bids blocks, both
 contact allocations are stable on the union at their respective pressures.
 Comparison on that single market makes their equal-budget coverages
-identical. A difference in coverage therefore identifies a witness bid
+identical. A difference in qb therefore identifies a witness bid
 omitted by the trial and blocking its allocation. -/
 theorem contact_eq_or_omitted_blocker [Fintype Site]
     {restricted full witness : Finset Record} {trial target : Record → ℚ}
@@ -3805,19 +3805,19 @@ theorem contact_eq_or_omitted_blocker [Fintype Site]
     (hBipartite : ∀ e, (M.ends e).card = 2 → (∑ v ∈ M.ends e, side isSite v) = 0)
     (hRate : ∀ v, 0 ≤ rate v) (hσ : 0 < σ)
     (hOutside : ∀ j e, e ∈ outside j → ∃ v, isSite v = false ∧ M.ends e = {v})
-    (hTrial : M.StableOn restricted (pressureQuota isSite rate mass tTrial) trial)
-    (hFull : M.StableOn full (pressureQuota isSite rate mass tFull) target)
+    (hTrial : M.StableOn restricted (zA isSite rate mass tTrial) trial)
+    (hFull : M.StableOn full (zA isSite rate mass tFull) target)
     (hSubset : restricted ⊆ full) (hWitness : witness ⊆ full)
     (hSupport : ∀ e, (M.ends e).card = 2 → 0 < target e → e ∈ restricted ∪ witness)
-    (hBudget : (∑ j, coverage outside σ trial j) = ∑ j, coverage outside σ target j) :
-    coverage outside σ trial = coverage outside σ target ∨
+    (hBudget : (∑ j, qb outside σ trial j) = ∑ j, qb outside σ target j) :
+    qb outside σ trial = qb outside σ target ∨
       ∃ e ∈ witness, e ∉ restricted ∧ M.Blocks trial e := by
   classical
   by_cases hBlocker : ∃ e ∈ witness, e ∉ restricted ∧ M.Blocks trial e
   · exact Or.inr hBlocker
   apply Or.inl
   have hTrialUnion : M.StableOn (restricted ∪ witness)
-      (pressureQuota isSite rate mass tTrial) trial := by
+      (zA isSite rate mass tTrial) trial := by
     refine ⟨hTrial.nonneg, hTrial.balance, ?_, ?_⟩
     · intro e he hp
       exact Finset.mem_union_left _ (hTrial.support e he hp)
@@ -3827,7 +3827,7 @@ theorem contact_eq_or_omitted_blocker [Fintype Site]
       · have hw := (Finset.mem_union.mp he).resolve_left hr
         exact fun hb => hBlocker ⟨e, hw, hr, hb⟩
   have hFullUnion : M.StableOn (restricted ∪ witness)
-      (pressureQuota isSite rate mass tFull) target :=
+      (zA isSite rate mass tFull) target :=
     ⟨hFull.nonneg, hFull.balance, hSupport,
       fun e he => hFull.stable e
         ((Finset.mem_union.mp he).elim (fun hr => hSubset hr) (fun hw => hWitness hw))⟩
@@ -3851,7 +3851,7 @@ abbrev bid (e : E) : Record B S E := .inl e
 abbrev outside (b : B) : Record B S E := .inr (.inl b)
 abbrev vacancy (s : S) : Record B S E := .inr (.inr s)
 /-- The ordinal market together with its buyer and site indices. Its record
-list can contain precisely the grouped private bids retained in the book. -/
+list can contain precisely the grouped private bids qM in the book. -/
 structure Book (B S E : Type*) [DecidableEq B] [DecidableEq S] [DecidableEq E] where
   market : Market (Vertex B S) (Record B S E)
   buyer : E → B
@@ -3861,14 +3861,14 @@ structure Book (B S E : Type*) [DecidableEq B] [DecidableEq S] [DecidableEq E] w
   ends_vacancy : ∀ s, market.ends (vacancy s) = {.inr s}
   records : List (Record B S E)
   complete : ∀ e, e ∈ records
-  retained : Finset E
+  qM : Finset E
 namespace Book
 variable (K : Book B S E)
 /-- The ordinary bids admitted by this restriction. -/
 def retainedRecords : Finset (Record B S E) :=
-  K.retained.map ⟨bid, Sum.inl_injective⟩
+  K.qM.map ⟨bid, Sum.inl_injective⟩
 @[simp] theorem mem_retainedRecords {e : E} :
-    bid e ∈ K.retainedRecords ↔ e ∈ K.retained := by
+    bid e ∈ K.retainedRecords ↔ e ∈ K.qM := by
   simp [retainedRecords]
 @[simp] theorem buyer_mem_bid (b : B) (e : E) :
     Sum.inl b ∈ K.market.ends (bid e) ↔ b = K.buyer e := by simp [K.ends_bid]
@@ -3883,21 +3883,21 @@ def accepts (x : Record B S E → ℚ) (v : Vertex B S) (e : Record B S E) : Boo
 @[simp] theorem accepts_iff {x : Record B S E → ℚ} {v : Vertex B S} {e : Record B S E} :
     K.accepts x v e = true ↔ K.market.Accepts x v e := by
   simp [accepts, Market.Accepts, K.complete]
-def holdings (x : Record B S E → ℚ) (b : B) : List (Record B S E) :=
+def qH (x : Record B S E → ℚ) (b : B) : List (Record B S E) :=
   K.records.filter fun e => decide (.inl b ∈ K.market.ends e ∧ 0 < x e)
 @[simp] theorem mem_holdings {x : Record B S E → ℚ} {b : B} {e : Record B S E} :
-    e ∈ K.holdings x b ↔ Sum.inl b ∈ K.market.ends e ∧ 0 < x e := by
-  simp [holdings, K.complete]
-/-- A buyer releases its worst positive record. The fallback covers a buyer
+    e ∈ K.qH x b ↔ Sum.inl b ∈ K.market.ends e ∧ 0 < x e := by
+  simp [qH, K.complete]
+/-- A buyer releases its worst positive record. The zK covers a buyer
 of mass zero, which the short paper removes before running the sweep. -/
 def worst (x : Record B S E → ℚ) (b : B) : Record B S E :=
-  ((K.holdings x b).argmax (K.market.rank (.inl b))).getD (outside b)
+  ((K.qH x b).argmax (K.market.rank (.inl b))).getD (outside b)
 def offers (x : Record B S E → ℚ) (s : S) : List (Record B S E) :=
   K.records.filter fun r => match r with
-    | .inl e => decide (e ∈ K.retained ∧ K.site e = s) && K.accepts x (.inl (K.buyer e)) (bid e)
+    | .inl e => decide (e ∈ K.qM ∧ K.site e = s) && K.accepts x (.inl (K.buyer e)) (bid e)
     | .inr _ => false
 @[simp] theorem bid_mem_offers {x : Record B S E → ℚ} {s : S} {e : E} :
-    bid e ∈ K.offers x s ↔ e ∈ K.retained ∧ K.site e = s ∧
+    bid e ∈ K.offers x s ↔ e ∈ K.qM ∧ K.site e = s ∧
       K.market.Accepts x (.inl (K.buyer e)) (bid e) := by
   simp [offers, K.complete, and_assoc]
 @[simp] theorem slack_not_mem_offers (x : Record B S E → ℚ) (s : S) (v : Vertex B S) :
@@ -3906,22 +3906,22 @@ def offers (x : Record B S E → ℚ) (s : S) : List (Record B S E) :=
 def proposal (x : Record B S E → ℚ) (s : S) : Record B S E :=
   ((K.offers x s).argmin (K.market.rank (.inr s))).getD (vacancy s)
 theorem worst_mem {x : Record B S E → ℚ} {b : B} {e : Record B S E}
-    (he : e ∈ K.holdings x b) : K.worst x b ∈ K.holdings x b := by
+    (he : e ∈ K.qH x b) : K.worst x b ∈ K.qH x b := by
   unfold worst
-  cases h : (K.holdings x b).argmax (K.market.rank (.inl b)) with
+  cases h : (K.qH x b).argmax (K.market.rank (.inl b)) with
   | none => simp [List.argmax_eq_none.mp h] at he
   | some f => exact List.argmax_mem (m := f) (Option.mem_def.mpr h)
 theorem worst_rank {x : Record B S E → ℚ} {b : B} {e : Record B S E}
-    (he : e ∈ K.holdings x b) :
+    (he : e ∈ K.qH x b) :
     K.market.rank (.inl b) e ≤ K.market.rank (.inl b) (K.worst x b) := by
   unfold worst
-  cases h : (K.holdings x b).argmax (K.market.rank (.inl b)) with
+  cases h : (K.qH x b).argmax (K.market.rank (.inl b)) with
   | none => simp [List.argmax_eq_none.mp h] at he
   | some f => exact List.le_of_mem_argmax he (Option.mem_def.mpr h)
 theorem worst_incident (x : Record B S E → ℚ) (b : B) :
     Sum.inl b ∈ K.market.ends (K.worst x b) := by
   unfold worst
-  cases h : (K.holdings x b).argmax (K.market.rank (.inl b)) with
+  cases h : (K.qH x b).argmax (K.market.rank (.inl b)) with
   | none => simp [K.ends_outside]
   | some f => exact (K.mem_holdings.mp (List.argmax_mem (Option.mem_def.mpr h))).1
 theorem rejects_worst (x : Record B S E → ℚ) (b : B) :
@@ -3943,7 +3943,7 @@ theorem proposal_rank {x : Record B S E → ℚ} {s : S} {e : Record B S E}
   | some f => exact List.le_of_mem_argmin he (Option.mem_def.mpr h)
 theorem proposal_bid {x : Record B S E → ℚ} {s : S} {e : E}
     (h : K.proposal x s = bid e) :
-    e ∈ K.retained ∧ K.site e = s ∧ K.market.Accepts x (.inl (K.buyer e)) (bid e) := by
+    e ∈ K.qM ∧ K.site e = s ∧ K.market.Accepts x (.inl (K.buyer e)) (bid e) := by
   rcases K.proposal_cases x s with hoff | hvac
   · apply K.bid_mem_offers.mp
     simpa [h] using hoff
@@ -4029,7 +4029,7 @@ theorem incoming_arrival (next : V → Option V) (inject : V → ℚ) (k : ℕ) 
     · intro z _ hzb
       simp [Ne.symm hzb]
     · simp
-/-- Total outgoing rates along the paths from each injection, evaluated
+/-- Total outgoing rates along the paths from each zN, evaluated
 for at most the number of vertices including the terminal. -/
 def pathRate (next : V → Option V) (inject : V → ℚ) (v : V) : ℚ :=
   ∑ k ∈ Finset.range (Fintype.card (Option V)), arrival next inject k v
@@ -4169,7 +4169,7 @@ theorem buyer_accepts_proposal {x : Record B S E → ℚ} {s : S} {b : B}
       exact he.2.2
     | inr v => exact False.elim (K.slack_not_mem_offers x s v (h ▸ hoff))
   · simp [hvac, K.ends_vacancy] at hb
-/-- A single update, including its endpoint, can create holdings only on
+/-- A single update, including its zH, can create qH only on
 a proposal chosen at the start of the update. -/
 def Purchases (x y : Record B S E → ℚ) : Prop :=
   ∀ e, 0 < y e → 0 < x e ∨ ∃ s, K.proposal x s = e
@@ -4260,7 +4260,7 @@ open scoped BigOperators
 namespace Kintali.QuotaSweep.Book
 variable {B S E : Type*} [DecidableEq B] [DecidableEq S] [DecidableEq E]
 variable (K : Book B S E)
-/-- The other endpoint of the record named by this vertex, with `none`
+/-- The other zH of the record named by this vertex, with `none`
 for an outside option or a vacancy. -/
 def next (x : Record B S E → ℚ) : Vertex B S → Option (Vertex B S)
   | .inl b => match K.worst x b with
@@ -4365,7 +4365,7 @@ theorem move_purchases {x : Record B S E → ℚ} {q : Vertex B S → ℚ} {δ :
       simp [show K.proposal x s ≠ e from fun h => he ⟨s, h⟩]
     simp only [move, direction, hz, zero_sub, mul_neg, ← sub_eq_add_neg] at hp
     exact Or.inl (hp.trans_le (sub_le_self _ (mul_nonneg hδ (K.released_nonneg hq e))))
-/-- Sum the quantities carried by a finite set of labelled arcs at an endpoint. -/
+/-- Sum the quantities carried by a finite set of labelled arcs at an zH. -/
 theorem sum_assign {A R : Type*} [Fintype A] [Fintype R] [DecidableEq R]
     (label : A → R) (q : A → ℚ) (P : R → Prop) [DecidablePred P] :
     (∑ e : R, if P e then ∑ a : A, (if label a = e then q a else 0) else 0) =
@@ -4379,19 +4379,19 @@ theorem sum_assign {A R : Type*} [Fintype A] [Fintype R] [DecidableEq R]
   · intro e _ hne
     simp [Ne.symm hne]
   · simp
-def injection (rate : S → ℚ) : Vertex B S → ℚ := Sum.elim (fun _ => 0) rate
+def zN (rate : S → ℚ) : Vertex B S → ℚ := Sum.elim (fun _ => 0) rate
 def quota (rate : S → ℚ) (mass : B → ℚ) (t : ℚ) : Vertex B S → ℚ :=
   Sum.elim mass (fun s => rate s * t)
 omit [DecidableEq B] [DecidableEq S] [Fintype B] [Fintype S] in
 theorem quota_eq_pressureQuota (rate : S → ℚ) (mass : B → ℚ) (t : ℚ) :
-    quota rate mass t = Market.pressureQuota (Sum.elim (fun _ => false) (fun _ => true))
-      (injection rate) (Sum.elim mass (fun _ => 0)) t := by
+    quota rate mass t = Market.zA (Sum.elim (fun _ => false) (fun _ => true))
+      (zN rate) (Sum.elim mass (fun _ => 0)) t := by
   funext v
   cases v <;> rfl
 theorem sum_direction {x : Record B S E → ℚ} {q : Vertex B S → ℚ} {rate : S → ℚ} {speed : ℚ}
-    (hflow : ∀ v, q v = speed * injection rate v + Routing.incoming (K.next x) q v)
+    (hflow : ∀ v, q v = speed * zN rate v + Routing.incoming (K.next x) q v)
     (v : Vertex B S) :
-    (∑ e, if v ∈ K.market.ends e then K.direction x q e else 0) = speed * injection rate v := by
+    (∑ e, if v ∈ K.market.ends e then K.direction x q e else 0) = speed * zN rate v := by
   have splitSub (p : Prop) [Decidable p] (a b : ℚ) :
       (if p then a - b else 0) = (if p then a else 0) - (if p then b else 0) := by
     by_cases h : p <;> simp [h]
@@ -4402,15 +4402,15 @@ theorem sum_direction {x : Record B S E → ℚ} {q : Vertex B S → ℚ} {rate 
        by rintro rfl; exact K.worst_incident x c⟩
     simp_rw [← K.incoming_at_buyer, hown]
     have h := hflow (.inl b)
-    simp [injection, Routing.incoming, Fintype.sum_sum_type] at h
-    simp [injection, h]
+    simp [zN, Routing.incoming, Fintype.sum_sum_type] at h
+    simp [zN, h]
   · have hown (t : S) : Sum.inr s ∈ K.market.ends (K.proposal x t) ↔ t = s :=
       ⟨fun h => K.incident_sites_eq (K.proposal_incident x t) h,
        by rintro rfl; exact K.proposal_incident x t⟩
     simp_rw [hown, ← K.incoming_at_site]
     have h := hflow (.inr s)
-    simp [injection, Routing.incoming, Fintype.sum_sum_type] at h
-    simp [injection, h]
+    simp [zN, Routing.incoming, Fintype.sum_sum_type] at h
+    simp [zN, h]
 /-- All balances, feasibility, support and stability hold at each point of
 the affine step up to and including its first exhaustion. -/
 theorem stable_move {x : Record B S E → ℚ} {q : Vertex B S → ℚ} {rate : S → ℚ}
@@ -4418,7 +4418,7 @@ theorem stable_move {x : Record B S E → ℚ} {q : Vertex B S → ℚ} {rate : 
     (hx : K.market.StableOn K.retainedRecords (quota rate mass t) x)
     (hq : ∀ v, 0 ≤ q v) (hδ : 0 ≤ δ)
     (hmax : ∀ b, δ * q (.inl b) ≤ x (K.worst x b))
-    (hflow : ∀ v, q v = speed * injection rate v + Routing.incoming (K.next x) q v) :
+    (hflow : ∀ v, q v = speed * zN rate v + Routing.incoming (K.next x) q v) :
     K.market.StableOn K.retainedRecords (quota rate mass (t + δ * speed)) (K.move x q δ) := by
   apply K.stable_of_purchases hx (K.move_nonneg hx.nonneg hq hδ hmax) _ (K.move_purchases hq hδ)
   intro v
@@ -4427,7 +4427,7 @@ theorem stable_move {x : Record B S E → ℚ} {q : Vertex B S → ℚ} {rate : 
         (if v ∈ K.market.ends e then K.direction x q e else 0) := by
     by_cases h : v ∈ K.market.ends e <;> simp [h, move]
   simp only [splitMove, Finset.sum_add_distrib, ← Finset.mul_sum, hx.balance, K.sum_direction hflow]
-  cases v <;> simp [injection, quota]
+  cases v <;> simp [zN, quota]
   ring
 end Kintali.QuotaSweep.Book
 end
@@ -4438,15 +4438,15 @@ namespace Kintali.QuotaSweep.Book
 variable {B S E : Type*} [DecidableEq B] [DecidableEq S] [DecidableEq E]
 variable [Fintype B] [Fintype S] (K : Book B S E)
 /-- Each buyer is listed by the position of its outside record. -/
-def buyerOrder : List B :=
+def zd : List B :=
   K.records.filterMap fun r => match r with
     | .inr (.inl b) => some b
     | _ => none
 omit [Fintype B] [Fintype S] in
-theorem mem_buyerOrder (b : B) : b ∈ K.buyerOrder := by
+theorem mem_buyerOrder (b : B) : b ∈ K.zd := by
   exact List.mem_filterMap.mpr ⟨outside b, K.complete _, rfl⟩
 def cycleBuyer (x : Record B S E → ℚ) : Option B :=
-  K.buyerOrder.find? fun b => Routing.cyclic (K.next x) (.inl b)
+  K.zd.find? fun b => Routing.cyclic (K.next x) (.inl b)
 def hasCycle (x : Record B S E → ℚ) : Bool := (K.cycleBuyer x).isSome
 def aroundCycle (x : Record B S E → ℚ) (v : Vertex B S) : ℚ :=
   match K.cycleBuyer x with
@@ -4510,23 +4510,23 @@ variable [Fintype B] [Fintype S] (K : Book B S E)
 def speed (x : Record B S E → ℚ) : ℚ := if K.hasCycle x then 0 else 1
 def through (x : Record B S E → ℚ) (rate : S → ℚ) (v : Vertex B S) : ℚ :=
   if K.hasCycle x then K.aroundCycle x v
-  else Routing.pathRate (K.next x) (injection rate) v
+  else Routing.pathRate (K.next x) (zN rate) v
 theorem through_nonneg {rate : S → ℚ} (hr : ∀ s, 0 ≤ rate s) (x : Record B S E → ℚ)
     (v : Vertex B S) : 0 ≤ K.through x rate v := by
   unfold through
   split
   · rcases K.aroundCycle_zero_or_one x v with h | h <;> simp [h]
-  · exact Routing.path_nonneg (fun u => by cases u <;> simp [injection, hr]) v
+  · exact Routing.path_nonneg (fun u => by cases u <;> simp [zN, hr]) v
 theorem through_conservation (x : Record B S E → ℚ) (rate : S → ℚ) (v : Vertex B S) :
-    K.through x rate v = K.speed x * injection rate v +
+    K.through x rate v = K.speed x * zN rate v +
       Routing.incoming (K.next x) (K.through x rate) v := by
   by_cases h : K.hasCycle x = true
   · have he : K.through x rate = K.aroundCycle x := funext fun z => by simp [through, h]
     simpa [he, speed, h] using (K.aroundCycle_conservation x v).symm
   · have h' := K.no_cyclic_vertex h
-    have he : K.through x rate = Routing.pathRate (K.next x) (injection rate) :=
+    have he : K.through x rate = Routing.pathRate (K.next x) (zN rate) :=
       funext fun z => by simp [through, h]
-    simpa [he, speed, h] using Routing.path_conservation h' (injection rate) v
+    simpa [he, speed, h] using Routing.path_conservation h' (zN rate) v
 theorem cycle_buyer {x : Record B S E → ℚ} (hc : K.hasCycle x = true) (rate : S → ℚ) :
     ∃ b, 0 < K.through x rate (.inl b) := by
   obtain ⟨b, hb⟩ := K.aroundCycle_seed hc
@@ -4537,7 +4537,7 @@ theorem worst_positive_of_flow {x : Record B S E → ℚ} {rate : S → ℚ}
     (hr : ∀ s, 0 ≤ rate s) {b : B} (hb : 0 < K.through x rate (.inl b)) :
     0 < x (K.worst x b) := by
   have hflow := K.through_conservation x rate (.inl b)
-  simp [injection, Routing.incoming, Fintype.sum_sum_type] at hflow
+  simp [zN, Routing.incoming, Fintype.sum_sum_type] at hflow
   rw [hflow] at hb
   obtain ⟨s, _, hs⟩ := (Finset.sum_pos_iff_of_nonneg (fun s _ => by
     split <;> simp [K.through_nonneg hr])).mp hb
@@ -4684,14 +4684,14 @@ theorem initial_stable (rate : S → ℚ) {mass : B → ℚ} (hm : ∀ b, 0 ≤ 
     · simp [initial] at hp
 /-- The budget variable is the sum of private outside balances. The paper's
 target for it is `σ*r`, since total purchased private mass is `σ*(m₊-r)`. -/
-def privateOutside (privateBuyers : Finset B) (x : Record B S E → ℚ) : ℚ :=
+def qY (privateBuyers : Finset B) (x : Record B S E → ℚ) : ℚ :=
   ∑ b ∈ privateBuyers, x (outside b)
 omit [Fintype E] in
 theorem privateOutside_move (p : Finset B) (x : Record B S E → ℚ)
     (q : Vertex B S → ℚ) (δ : ℚ) :
-    privateOutside p (K.move x q δ) = privateOutside p x +
-      δ * privateOutside p (K.direction x q) := by
-  simp [privateOutside, move, Finset.sum_add_distrib, Finset.mul_sum]
+    qY p (K.move x q δ) = qY p x +
+      δ * qY p (K.direction x q) := by
+  simp [qY, move, Finset.sum_add_distrib, Finset.mul_sum]
 /-- Purchases of all ordinary bids at a site. -/
 def sitePurchases (s : S) (x : Record B S E → ℚ) : ℚ :=
   ∑ e : E, if K.site e = s then x (bid e) else 0
@@ -4701,10 +4701,10 @@ theorem vacancy_balance {x : Record B S E → ℚ} {rate : S → ℚ} {mass : B 
   have h := hx.balance (.inr s)
   simpa [Fintype.sum_sum_type, sitePurchases, K.ends_bid, K.ends_outside, K.ends_vacancy,
     quota, eq_comm] using h
-/-- Vacancy forces the outside balance of each buyer with a retained bid at
+/-- Vacancy forces the outside balance of each buyer with a qM bid at
 this site to vanish if that buyer would strictly prefer the bid to outside. -/
 theorem private_filled_of_vacancy {x : Record B S E → ℚ} {q : Vertex B S → ℚ}
-    (hx : K.market.StableOn K.retainedRecords q x) {e : E} (he : e ∈ K.retained)
+    (hx : K.market.StableOn K.retainedRecords q x) {e : E} (he : e ∈ K.qM)
     (hv : 0 < x (vacancy (K.site e))) : x (outside (K.buyer e)) = 0 := by
   apply le_antisymm _ (hx.nonneg _)
   by_contra! hp
@@ -4772,18 +4772,18 @@ variable [Fintype B] [Fintype S]
 def segment (P : Parameters B S) (z : State B S E) (δ : ℚ) : State B S E :=
   ⟨z.pressure + δ * K.speed z.allocation, K.move z.allocation (K.through z.allocation P.rate) δ⟩
 def budgetSlope (P : Parameters B S) (z : State B S E) : ℚ :=
-  privateOutside P.privateBuyers (K.direction z.allocation (K.through z.allocation P.rate))
+  qY P.privateBuyers (K.direction z.allocation (K.through z.allocation P.rate))
 def budgetTime (P : Parameters B S) (z : State B S E) : ℚ :=
-  (P.target - privateOutside P.privateBuyers z.allocation) / K.budgetSlope P z
+  (P.target - qY P.privateBuyers z.allocation) / K.budgetSlope P z
 theorem budget_affine (P : Parameters B S) (z : State B S E) (δ : ℚ) :
-    privateOutside P.privateBuyers (K.segment P z δ).allocation =
-      privateOutside P.privateBuyers z.allocation + δ * K.budgetSlope P z := by
+    qY P.privateBuyers (K.segment P z δ).allocation =
+      qY P.privateBuyers z.allocation + δ * K.budgetSlope P z := by
   simp [segment, budgetSlope, K.privateOutside_move]
 theorem crossing_time {P : Parameters B S} {z : State B S E} {δ : ℚ}
-    (hδ : 0 < δ) (hstart : P.target < privateOutside P.privateBuyers z.allocation)
-    (hend : privateOutside P.privateBuyers (K.segment P z δ).allocation ≤ P.target) :
+    (hδ : 0 < δ) (hstart : P.target < qY P.privateBuyers z.allocation)
+    (hend : qY P.privateBuyers (K.segment P z δ).allocation ≤ P.target) :
     0 < K.budgetTime P z ∧ K.budgetTime P z ≤ δ ∧ K.budgetSlope P z < 0 ∧
-      privateOutside P.privateBuyers (K.segment P z (K.budgetTime P z)).allocation = P.target := by
+      qY P.privateBuyers (K.segment P z (K.budgetTime P z)).allocation = P.target := by
   rw [K.budget_affine] at hend ⊢
   have hs : K.budgetSlope P z < 0 := by
     by_contra! h
@@ -4806,13 +4806,13 @@ theorem contact_exists (P : Parameters B S) (hr : ∀ s, 0 ≤ P.rate s)
     (hm : ∀ b, 0 ≤ P.mass b) (hu : 0 < P.upper)
     (hstart : P.target < ∑ b ∈ P.privateBuyers, P.mass b)
     (hupper : ∀ z, K.Feasible P z → z.pressure = P.upper →
-      privateOutside P.privateBuyers z.allocation < P.target) :
-    ∃ z, K.Feasible P z ∧ 0 ≤ z.pressure ∧ privateOutside P.privateBuyers z.allocation = P.target := by
+      qY P.privateBuyers z.allocation < P.target) :
+    ∃ z, K.Feasible P z ∧ 0 ≤ z.pressure ∧ qY P.privateBuyers z.allocation = P.target := by
   have advance (fuel : ℕ) (z : State B S E) (hz : K.Feasible P z)
       (hn : 0 ≤ z.pressure) (ht : z.pressure < P.upper)
-      (hb : P.target < privateOutside P.privateBuyers z.allocation)
+      (hb : P.target < qY P.privateBuyers z.allocation)
       (hc : (K.remaining z.allocation).card < fuel) :
-      ∃ y, K.Feasible P y ∧ 0 ≤ y.pressure ∧ privateOutside P.privateBuyers y.allocation = P.target := by
+      ∃ y, K.Feasible P y ∧ 0 ≤ y.pressure ∧ qY P.privateBuyers y.allocation = P.target := by
     induction fuel generalizing z with
     | zero => omega
     | succ n ih =>
@@ -4822,7 +4822,7 @@ theorem contact_exists (P : Parameters B S) (hr : ∀ s, 0 ≤ P.rate s)
       have hd : 0 < δ := K.duration_pos hw ht
       have hs : 0 ≤ K.speed z.allocation := by unfold speed; split <;> decide
       have hy := K.feasible_segment hz hr hd.le le_rfl
-      by_cases cross : privateOutside P.privateBuyers y.allocation ≤ P.target
+      by_cases cross : qY P.privateBuyers y.allocation ≤ P.target
       · obtain ⟨hp,hle,_,eq⟩ := K.crossing_time hd hb cross
         exact ⟨_,K.feasible_segment hz hr hp.le hle,add_nonneg hn (mul_nonneg hp.le hs),eq⟩
       · have below := lt_of_not_ge cross
@@ -4848,7 +4848,7 @@ open Computability BigOperators ComplexityTheory BitstringEncoding PolyTimeLib P
 open BoundedMachine (fstP sndP lenP getP idsP)
 variable {A X : Type} [BitstringEncoding A] [BitstringEncoding X]
 theorem catP {f g : A → List X} (hf : IsPolyTime f) (hg : IsPolyTime g) : IsPolyTime (fun a => f a ++ g a) :=
-  isPolyTime_comp (g:=fun p : List X × List X => p.1++p.2) (isPolyTime_pair hf hg) isPolyTime_append
+  qA (g:=fun p : List X × List X => p.1++p.2) (qE hf hg) zp
 end StaticBook
 end
 
@@ -4946,7 +4946,7 @@ def search (accept : ℕ → Bool) (n : ℕ) :=
   ((List.replicate (PinWalk.bits n+1) true).foldl (fun s _ => advance accept s) (0,n)).1
 private theorem horizon (n : ℕ) : n<2^(PinWalk.bits n+1) := by
   have h : n<2^(PinWalk.bits n) := by
-    simpa [PinWalk.bits,bitEncode_nat_eq,ofBitsLE_encodeNat] using ofBitsLE_lt_two_pow (encodeNat n)
+    simpa [PinWalk.bits,qS,qO] using qr (encodeNat n)
   exact h.trans_le (Nat.pow_le_pow_right (by decide) (Nat.le_succ _))
 theorem search_spec (a : ℕ → Bool) (n : ℕ)
     (closed : ∀ i j, i ≤ j → j<n → a j=true → a i=true) :
@@ -4998,35 +4998,35 @@ private theorem within (a : ℕ → Bool) (ts : List Bool) (n : ℕ) (s : Bounds
 theorem searchP {a : A × ℕ → Bool} (ha : IsPolyTime a)
     {n : A → ℕ} (hn : IsPolyTime n) : IsPolyTime (fun x => search (fun i => a (x,i)) (n x)) := by
   let I : Type := A × ℕ
-  let arg := isPolyTime_fst (α:=I × Bounds) (β:=Bool)
+  let arg := qB (α:=I × Bounds) (β:=Bool)
   have s := sndP arg
   have l := fstP s
   have u := sndP s
   have add {B : Type} [BitstringEncoding B] {f g : B → ℕ} (hf : IsPolyTime f) (hg : IsPolyTime g) :
-      IsPolyTime (fun x => f x+g x) := combineP hf hg isPolyTime_addNat
-  have mid := add l (combineP (combineP u l isPolyTime_subNat) (isPolyTime_const 2) isPolyTime_divNat)
-  have test := combineP (fstP (fstP arg)) mid ha
-  have alive := BoundedMachine.notP (combineP u l isPolyTime_leNat)
+      IsPolyTime (fun x => f x+g x) := qF hf hg qL
+  have mid := add l (qF (qF u l za) (qD 2) zc)
+  have test := qF (fstP (fstP arg)) mid ha
+  have alive := BoundedMachine.notP (qF u l qV)
   let f (v : (I × Bounds) × Bool) := advance (fun i => a (v.1.1.1,i)) v.1.2
   have fc : IsPolyTime f := by
-    convert isPolyTime_ite alive (isPolyTime_ite test (isPolyTime_pair (add mid (isPolyTime_const 1)) u) (isPolyTime_pair l mid)) s using 1
+    convert qJ alive (qJ test (qE (add mid (qD 1)) u) (qE l mid)) s using 1
     funext v
     dsimp [f,advance,middle]
     by_cases h : v.1.2.1 < v.1.2.2 <;> (simp [h,not_le]; try rfl)
-  have init := isPolyTime_pair (isPolyTime_const (α:=I) 0) isPolyTime_snd
-  have fold := isPolyTime_foldlCtx init fc (Polynomial.C 4*Polynomial.X+1) (by
+  have init := qE (qD (α:=I) 0) qC
+  have fold := qN init fc (Polynomial.C 4*Polynomial.X+1) (by
     intro v ts more
     let res := ts.foldl (fun s _ => advance (fun i => a (v.1,i)) s) (0,v.2)
     have bounds := within (fun i => a (v.1,i)) ts v.2 (0,v.2) ⟨Nat.zero_le _,le_rfl⟩
-    have lsize : PinWalk.bits res.1 ≤ PinWalk.bits v.2 := encodeNat_length_mono (bounds.1.trans bounds.2)
-    have usize : PinWalk.bits res.2 ≤ PinWalk.bits v.2 := encodeNat_length_mono bounds.2
+    have lsize : PinWalk.bits res.1 ≤ PinWalk.bits v.2 := zR (bounds.1.trans bounds.2)
+    have usize : PinWalk.bits res.2 ≤ PinWalk.bits v.2 := zR bounds.2
     change PinWalk.bits (res.1,res.2)  ≤  _
     simp only [Polynomial.eval_add,Polynomial.eval_mul,Polynomial.eval_C,Polynomial.eval_X,Polynomial.eval_one]
     change PinWalk.bits (res.1,res.2) ≤ 4*PinWalk.bits ((v.1,v.2),ts++more)+1
     simp only [PinWalk.pair_bits]
     omega)
-  have clock := isPolyTime_comp hn isPolyTime_unaryBitLenSucc
-  exact fstP (combineP (isPolyTime_pair isPolyTime_id hn) clock fold)
+  have clock := qA hn zl
+  exact fstP (qF (qE isPolyTime_id hn) clock fold)
 def interval (buyer site : ℕ → Bool) (n : ℕ) : Bounds :=
   let high := search buyer n
   (min (search (fun z => !(site z)) n) high, high)
@@ -5055,8 +5055,8 @@ theorem intervalP {buyer site : A × ℕ → Bool} {n : A → ℕ}
     IsPolyTime (fun x => interval (fun z => buyer (x,z)) (fun z => site (x,z)) (n x)) := by
   have hi := searchP hb hn
   have lo := searchP (BoundedMachine.notP hs) hn
-  have cmp := combineP lo hi isPolyTime_leNat
-  convert isPolyTime_pair (isPolyTime_ite cmp lo hi) hi using 1
+  have cmp := qF lo hi qV
+  convert qE (qJ cmp lo hi) hi using 1
   funext x
   simp [interval,Nat.min_def]
 end QuoteInterval
@@ -5160,7 +5160,7 @@ variable {I J : Type*} {G : ℕ}
 def privateTotal (a : Holdings I J G) (j : J) : ℚ := ∑ k, a.privateBuy j k
 def physical (a : Holdings I J G) (g : Game I J) (σ : ℚ) (j : J) : ℚ :=
   if 0 < g.gain j then 1 - a.privateTotal j / σ else 0
-/-- The site's strictly worse holdings for its private bid in gap k. -/
+/-- The site's strictly worse qH for its private bid in gap k. -/
 def privateBlock (a : Holdings I J G) (σ : ℚ) (j : J) (k : Fin G) : Prop :=
   a.privateBuy j k < σ / G ∧
     (0 < a.vacancy j ∨ (∃ i z, z.val ≤ k.val ∧ 0 < a.real i j z) ∨
@@ -5170,10 +5170,10 @@ buyer tie ranks at that quote. -/
 def siteAccepts (a : Holdings I J G) (j : J) (z : Quote G) : Prop :=
   0 < a.vacancy j ∨ ∃ k, k.val < z.val ∧ 0 < a.privateBuy j k
 def quoteCost (g : Game I J) (i : I) (j : J) (z : Quote G) : ℚ := g.cost i j (price z)
-/-- The endpoint used to price the outside record. -/
-def endpoint (g : Game I J) (j : J) : ℚ := if 0 < g.gain j then 1 else 0
+/-- The zH used to price the outside record. -/
+def zH (g : Game I J) (j : J) : ℚ := if 0 < g.gain j then 1 else 0
 def outsideCost (g : Game I J) (redirect : I → J) (i : I) : ℚ :=
-  g.cost i (redirect i) (endpoint g (redirect i))
+  g.cost i (redirect i) (zH g (redirect i))
 def Eligible (g : Game I J) (redirect : I → J) (i : I) (j : J) (z : Quote G) : Prop :=
   0 < g.gain j ∧ quoteCost g i j z ≤ outsideCost g redirect i
 /-- Either the real buyer has outside balance, which ranks last even on a
@@ -5186,7 +5186,7 @@ def costBlock (a : Holdings I J G) (g : Game I J) (i : I) (j : J) (z : Quote G) 
   a.buyerAccepts g i j z ∧ a.siteAccepts j z
 variable [Fintype I] [Fintype J]
 def realTotal (a : Holdings I J G) (j : J) : ℚ := ∑ i, ∑ z, a.real i j z
-/-- Balances and retained private stability at contact. An expanded stable
+/-- Balances and qM private stability at contact. An expanded stable
 allocation supplies these facts even when optional real bids were omitted. -/
 structure Contact (a : Holdings I J G) (g : Game I J) (redirect : I → J) (σ t : ℚ) : Prop where
   grid_pos : 0 < G
@@ -5200,7 +5200,7 @@ structure Contact (a : Holdings I J G) (g : Game I J) (redirect : I → J) (σ t
   site_balance : ∀ j, 0 < g.gain j →
     a.realTotal j + a.privateTotal j + a.vacancy j = t / g.gain j
   eligible_purchase : ∀ i j z, 0 < a.real i j z → Eligible g redirect i j z
-  outside_min : ∀ i j, outsideCost g redirect i ≤ g.cost i j (endpoint g j)
+  outside_min : ∀ i j, outsideCost g redirect i ≤ g.cost i j (zH g j)
   private_stable : ∀ j, 0 < g.gain j → ∀ k, ¬a.privateBlock σ j k
   budget : (∑ j, a.physical g σ j) = g.resources
 variable {a : Holdings I J G} {g : Game I J} {redirect : I → J} {σ t : ℚ}
@@ -5322,31 +5322,31 @@ theorem held_le_target (clear : a.NextClear g redirect σ) (ηnonneg : 0 ≤ η)
       linarith [step i j site]
     · have full := le_antisymm (physical_bounds h j).2 (le_of_not_gt below)
       rw [full]
-      simp only [endpoint, if_pos site] at minCost
+      simp only [zH, if_pos site] at minCost
       linarith
-  · simp only [physical, endpoint, if_neg site] at minCost ⊢
+  · simp only [physical, zH, if_neg site] at minCost ⊢
     linarith
 include h in
 /-- Outside mass redirected into a positive-gain site goes only to a fully
 covered site. The buyer prefers the eligible cap even at equal cost. -/
 theorem outside_endpoint (clear : a.CapClear g redirect) {i : I} (out : 0 < a.outside i) :
-    a.physical g σ (redirect i) = endpoint g (redirect i) := by
+    a.physical g σ (redirect i) = zH g (redirect i) := by
   let j := redirect i
   by_cases site : 0 < g.gain j
   · have value : price (cap G) = 1 := cap_price h.grid_pos
     have eligible : Eligible g redirect i j (cap G) := by
       refine ⟨site,?_⟩
-      simp [quoteCost, outsideCost, endpoint, j, site, value]
+      simp [quoteCost, outsideCost, zH, j, site, value]
     have full : a.physical g σ j = 1 := by
       apply le_antisymm (physical_bounds h j).2
       by_contra! below
       exact clear i j eligible ⟨Or.inl out, siteAccepts_of_above h site (value ▸ below)⟩
-    change a.physical g σ j = endpoint g j
-    simpa [endpoint, site] using full
-  · change a.physical g σ j = endpoint g j
-    simp [physical, endpoint, site]
+    change a.physical g σ j = zH g j
+    simpa [zH, site] using full
+  · change a.physical g σ j = zH g j
+    simp [physical, zH, site]
 variable [DecidableEq J]
-/-- Outside balance is assigned to its endpoint-cost minimizer. -/
+/-- Outside balance is assigned to its zH-cost minimizer. -/
 def joint (a : Holdings I J G) (redirect : I → J) (i : I) (j : J) : ℚ :=
   (∑ z, a.real i j z) + if redirect i = j then a.outside i else 0
 def redirected (a : Holdings I J G) (redirect : I → J) (j : J) : ℚ :=
@@ -5399,7 +5399,7 @@ theorem pressure_at_most (caps : a.CapClear g redirect) (gain : ∀ j, 0 ≤ g.g
         by_contra! out
         have full := outside_endpoint h caps out
         rw [target] at full
-        simp [endpoint, site] at full
+        simp [zH, site] at full
         exact below.ne full
       · rfl
     rw [pressure_split, noRedirect, add_zero]
@@ -5445,7 +5445,7 @@ def site : Bid I J G → J
   | .inl (_,j,_) => j
   | .inr (j,_) => j
 abbrev realBid (i : I) (j : J) (z : Quote G) : Bid I J G := .inl (i,j,z)
-abbrev privateBid (j : J) (k : Fin G) : Bid I J G := .inr (j,k)
+abbrev zS (j : J) (k : Fin G) : Bid I J G := .inr (j,k)
 variable [DecidableEq I] [DecidableEq J]
 def ends : R I J G → Finset (V I J G)
   | .inl e => {.inl (buyer e), .inr (site e)}
@@ -5475,10 +5475,10 @@ def key (g : Game I J) (indexI : I → ℕ) (indexJ : J → ℕ) (v : V I J G) (
     toLex ((tie indexI indexJ v e).2, Encodable.encode e)))
 variable [Fintype I] [Fintype J]
 /-- An ordinal realized by counting the records with smaller keys. -/
-def ordinalRank {T K : Type*} [Fintype T] [LinearOrder K] (f : T → K) (e : T) : ℕ :=
+def zw {T K : Type*} [Fintype T] [LinearOrder K] (f : T → K) (e : T) : ℕ :=
   (Finset.univ.filter (fun a => f a < f e)).card
 theorem ordinalRank_strict {T K : Type*} [Fintype T] [LinearOrder K] (f : T → K) {e b : T}
-    (better : f e < f b) : ordinalRank f e < ordinalRank f b := by
+    (better : f e < f b) : zw f e < zw f b := by
   let cut (x : T) := Finset.univ.filter (fun y => f y < f x)
   apply Finset.card_lt_card (s := cut e) (t := cut b)
   apply Finset.ssubset_iff_subset_ne.mpr
@@ -5490,21 +5490,21 @@ theorem ordinalRank_strict {T K : Type*} [Fintype T] [LinearOrder K] (f : T → 
     rw [← equal] at inside
     exact (lt_irrefl _) (Finset.mem_filter.mp inside).2
 theorem ordinalRank_lt_iff {T K : Type*} [Fintype T] [LinearOrder K] (f : T → K) (e b : T) :
-    ordinalRank f e < ordinalRank f b ↔ f e < f b := by
+    zw f e < zw f b ↔ f e < f b := by
   refine ⟨fun lt => ?_, ordinalRank_strict f⟩
   rcases lt_trichotomy (f e) (f b) with less | eq | greater
   · exact less
-  · have same : ordinalRank f e = ordinalRank f b := by simp [ordinalRank, eq]
+  · have same : zw f e = zw f b := by simp [zw, eq]
     exact (lt.ne same).elim
   · exact (lt_asymm lt (ordinalRank_strict f greater)).elim
 def rank (g : Game I J) (indexI : I → ℕ) (indexJ : J → ℕ) (v : V I J G) (e : R I J G) : ℕ :=
-  ordinalRank (key g indexI indexJ v) e
+  zw (key g indexI indexJ v) e
 omit [DecidableEq I] [DecidableEq J] in
 theorem rank_strict (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (v : V I J G)
     {e f : R I J G} (better : key g bi si v e < key g bi si v f) :
     rank g bi si v e < rank g bi si v f := ordinalRank_strict _ better
 omit [DecidableEq I] [DecidableEq J] in
-theorem rank_lt_of_primary (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (v : V I J G)
+theorem qy (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (v : V I J G)
     {e f : R I J G} (better : primary g v e < primary g v f) :
     rank g bi si v e < rank g bi si v f :=
   rank_strict g bi si v (Prod.Lex.lt_iff.mpr (Or.inl better))
@@ -5515,9 +5515,9 @@ theorem key_injective (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (v : V I 
   exact Encodable.encode_injective <| congrArg
     (fun k : Key => (ofLex (ofLex (ofLex k).2).2).2) equal
 omit [DecidableEq I] [DecidableEq J] in
-theorem ordinary_before_slack (g : Game I J) (bi : I → ℕ) (si : J → ℕ)
+theorem zF (g : Game I J) (bi : I → ℕ) (si : J → ℕ)
     (v w : V I J G) (e : Bid I J G) : rank g bi si v (bid e) < rank g bi si v (.inr w) := by
-  apply rank_lt_of_primary
+  apply qy
   rcases e with ⟨i,j,z⟩ | ⟨j,k⟩ <;> cases v <;> exact WithTop.coe_lt_top _
 def market (g : Game I J) (bi : I → ℕ) (si : J → ℕ) : Market (V I J G) (R I J G) where
   ends := ends
@@ -5536,7 +5536,7 @@ def market (g : Game I J) (bi : I → ℕ) (si : J → ℕ) : Market (V I J G) (
     · have vu : v = u := by simpa [ends] using inc
       subst v
       rcases f with f | w
-      · exact ordinary_before_slack g bi si u u f
+      · exact zF g bi si u u f
       · exact (different (congrArg Sum.inr (Finset.mem_singleton.mp hf).symm)).elim
 def permitted (g : Game I J) (redirect : I → J) (optional : I → J → Quote G → Bool) :
     Bid I J G → Bool
@@ -5555,17 +5555,17 @@ def book (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (redirect : I → J)
       ends_vacancy := fun _ => rfl
       records := Finset.univ.sort
       complete := fun e => by simp
-      retained := Finset.univ.filter (fun e => permitted g redirect optional e) }
-theorem retained_real (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (redirect : I → J)
+      qM := Finset.univ.filter (fun e => permitted g redirect optional e) }
+theorem zG (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (redirect : I → J)
     (optional : I → J → Quote G → Bool) (i : I) (j : J) (z : Quote G) :
-    realBid i j z ∈ (book g bi si redirect optional).retained ↔
+    realBid i j z ∈ (book g bi si redirect optional).qM ↔
       Holdings.Eligible g redirect i j z ∧ (z = cap G ∨ optional i j z = true) := by
   change realBid i j z ∈ Finset.univ.filter _ ↔ _
   simp [permitted, Holdings.Eligible, and_assoc]
-theorem retained_private (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (redirect : I → J)
+theorem zi (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (redirect : I → J)
     (optional : I → J → Quote G → Bool) (j : J) (k : Fin G) :
-    privateBid j k ∈ (book g bi si redirect optional).retained ↔ 0 < g.gain j := by
-  change privateBid j k ∈ Finset.univ.filter _ ↔ _
+    zS j k ∈ (book g bi si redirect optional).qM ↔ 0 < g.gain j := by
+  change zS j k ∈ Finset.univ.filter _ ↔ _
   simp [permitted]
 end Kintali.ExactRecovery.Expanded
 end
@@ -5576,10 +5576,10 @@ open scoped BigOperators
 open Kintali.QuotaSweep
 namespace Kintali.ExactRecovery.Expanded
 variable {I J : Type*} {G : ℕ}
-def holdings (X : R I J G → ℚ) : Holdings I J G where
+def qH (X : R I J G → ℚ) : Holdings I J G where
   real i j z := X (bid (realBid i j z))
   outside i := X (outside (.inl i))
-  privateBuy j k := X (bid (privateBid j k))
+  privateBuy j k := X (bid (zS j k))
   vacancy j := X (vacancy j)
 def quota (g : Game I J) (σ t : ℚ) : V I J G → ℚ
   | .inl (.inl i) => g.prior i
@@ -5609,34 +5609,34 @@ private theorem select_table {U V W : Type*} [DecidableEq U] [Fintype U] [Fintyp
 variable (stable : Stable g bi si redirect optional σ t X)
 include stable in
 theorem real_balance (i : I) :
-    (∑ j, ∑ z, (holdings X).real i j z) + (holdings X).outside i = g.prior i := by
+    (∑ j, ∑ z, (qH X).real i j z) + (qH X).outside i = g.prior i := by
   have hb := stable.balance (.inl (.inl i))
   change (∑ r : R I J G, if Sum.inl (.inl i) ∈ ends r then X r else 0) = g.prior i at hb
   simp [ends, buyer, Fintype.sum_sum_type, Fintype.sum_prod_type] at hb
   exact (select_table i (fun i j z => X (bid (realBid i j z)))) ▸ hb
 include stable in
 theorem gap_balance (j : J) (k : Fin G) :
-    (holdings X).privateBuy j k + X (outside (.inr (j,k))) = if 0 < g.gain j then σ / G else 0 := by
+    (qH X).privateBuy j k + X (outside (.inr (j,k))) = if 0 < g.gain j then σ / G else 0 := by
   have hb := stable.balance (.inl (.inr (j,k)))
   change (∑ r : R I J G, if Sum.inl (.inr (j,k)) ∈ ends r then X r else 0) = _ at hb
-  simpa [ends, buyer, Fintype.sum_sum_type, Fintype.sum_prod_type, Finset.sum_ite_irrel, holdings,
+  simpa [ends, buyer, Fintype.sum_sum_type, Fintype.sum_prod_type, Finset.sum_ite_irrel, qH,
     quota, ite_and] using hb
 include stable in
 theorem site_balance (j : J) (active : 0 < g.gain j) :
-    (holdings X).realTotal j + (holdings X).privateTotal j + (holdings X).vacancy j = t / g.gain j := by
+    (qH X).realTotal j + (qH X).privateTotal j + (qH X).vacancy j = t / g.gain j := by
   have hb := stable.balance (.inr j)
   change (∑ r : R I J G, if Sum.inr j ∈ ends r then X r else 0) = _ at hb
   simp [ends, site, Fintype.sum_sum_type, Fintype.sum_prod_type, quota, active] at hb
   have realRow (i : I) := select_row j (fun j z => X (bid (realBid i j z)))
-  have privateRow := select_row j (fun j k => X (bid (privateBid j k)))
-  simp only [bid, realBid, privateBid] at realRow privateRow
+  have privateRow := select_row j (fun j k => X (bid (zS j k)))
+  simp only [bid, realBid, zS] at realRow privateRow
   simp only [realRow, privateRow] at hb
   exact hb
 omit [DecidableEq I] [DecidableEq J] in
 theorem real_before_lower_gap (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (i : I) (j : J)
     {z : Quote G} {k : Fin G} (lower : k.val < z.val) :
-    rank g bi si (.inr j) (bid (realBid i j z)) < rank g bi si (.inr j) (bid (privateBid j k)) := by
-  apply rank_lt_of_primary
+    rank g bi si (.inr j) (bid (realBid i j z)) < rank g bi si (.inr j) (bid (zS j k)) := by
+  apply qy
   apply WithTop.coe_lt_coe.mpr
   change -(2 * (z.val : ℚ)) < -(2 * (k.val : ℚ) + 1)
   have step : (k.val : ℚ) + 1 ≤ z.val := by exact_mod_cast lower
@@ -5644,8 +5644,8 @@ theorem real_before_lower_gap (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (
 omit [DecidableEq I] [DecidableEq J] in
 theorem gap_before_lower_real (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (i : I) (j : J)
     {z : Quote G} {k : Fin G} (lower : z.val ≤ k.val) :
-    rank g bi si (.inr j) (bid (privateBid j k)) < rank g bi si (.inr j) (bid (realBid i j z)) := by
-  apply rank_lt_of_primary
+    rank g bi si (.inr j) (bid (zS j k)) < rank g bi si (.inr j) (bid (realBid i j z)) := by
+  apply qy
   apply WithTop.coe_lt_coe.mpr
   change -(2 * (k.val : ℚ) + 1) < -(2 * (z.val : ℚ))
   have step : (z.val : ℚ) ≤ k.val := by exact_mod_cast lower
@@ -5653,56 +5653,56 @@ theorem gap_before_lower_real (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (
 omit [DecidableEq I] [DecidableEq J] in
 theorem gap_before_lower_gap (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (j : J)
     {k u : Fin G} (lower : u.val < k.val) :
-    rank g bi si (.inr j) (bid (privateBid j k)) < rank g bi si (.inr j) (bid (privateBid j u)) := by
-  apply rank_lt_of_primary
+    rank g bi si (.inr j) (bid (zS j k)) < rank g bi si (.inr j) (bid (zS j u)) := by
+  apply qy
   apply WithTop.coe_lt_coe.mpr
   change -(2 * (k.val : ℚ) + 1) < -(2 * (u.val : ℚ) + 1)
   have step : (u.val : ℚ) < k.val := by exact_mod_cast lower
   linarith
 theorem costBlock_is_block (bi : I → ℕ) (si : J → ℕ) (i : I) (j : J) (z : Quote G)
-    (block : (holdings X).costBlock g i j z) : (market g bi si).Blocks X (bid (realBid i j z)) := by
+    (block : (qH X).costBlock g i j z) : (market g bi si).Blocks X (bid (realBid i j z)) := by
   refine ⟨by simp [market, ends], ?_⟩
   intro v incident
   change v ∈ ({.inl (.inl i), .inr j} : Finset (V I J G)) at incident
   rcases Finset.mem_insert.mp incident with rfl | atSite
   · rcases block.1 with out | ⟨k,w,purchased,dearer⟩
-    · exact ⟨outside (.inl i), by simp [market, ends], ordinary_before_slack .., out⟩
+    · exact ⟨outside (.inl i), by simp [market, ends], zF .., out⟩
     · refine ⟨bid (realBid i k w), by simp [market, ends, buyer], ?_, purchased⟩
-      exact rank_lt_of_primary g bi si _ (WithTop.coe_lt_coe.mpr dearer)
+      exact qy g bi si _ (WithTop.coe_lt_coe.mpr dearer)
   · obtain rfl := Finset.mem_singleton.mp atSite
     rcases block.2 with vac | ⟨k,lower,purchased⟩
-    · exact ⟨vacancy j, by simp [market, ends], ordinary_before_slack .., vac⟩
-    · exact ⟨bid (privateBid j k), by simp [market, ends, site],
+    · exact ⟨vacancy j, by simp [market, ends], zF .., vac⟩
+    · exact ⟨bid (zS j k), by simp [market, ends, site],
         real_before_lower_gap g bi si i j lower, purchased⟩
 include stable in
 theorem no_private_block (j : J) (active : 0 < g.gain j) (k : Fin G) :
-    ¬(holdings X).privateBlock σ j k := by
+    ¬(qH X).privateBlock σ j k := by
   rintro ⟨unfilled,worse⟩
   let K := book g bi si redirect optional
-  have retained := (retained_private g bi si redirect optional j k).mpr active
-  apply stable.stable _ (K.mem_retainedRecords.mpr retained)
+  have qM := (zi g bi si redirect optional j k).mpr active
+  apply stable.stable _ (K.mem_retainedRecords.mpr qM)
   refine ⟨K.bid_degree _, ?_⟩
   intro v incident
   change v ∈ ({.inl (.inr (j,k)), .inr j} : Finset (V I J G)) at incident
   rcases Finset.mem_insert.mp incident with rfl | atSite
   · have mass := gap_balance stable j k
     rw [if_pos active] at mass
-    refine ⟨outside (.inr (j,k)), by simp [book, market, ends], ordinary_before_slack .., ?_⟩
+    refine ⟨outside (.inr (j,k)), by simp [book, market, ends], zF .., ?_⟩
     linarith
   · obtain rfl := Finset.mem_singleton.mp atSite
     rcases worse with vac | ⟨i,z,lower,hp⟩ | ⟨u,lower,hp⟩
-    · exact ⟨vacancy j, by simp [book, market, ends], ordinary_before_slack .., vac⟩
+    · exact ⟨vacancy j, by simp [book, market, ends], zF .., vac⟩
     · exact ⟨bid (realBid i j z), by simp [book, market, ends, site],
         gap_before_lower_real g bi si i j lower, hp⟩
-    · exact ⟨bid (privateBid j u), by simp [book, market, ends, site],
+    · exact ⟨bid (zS j u), by simp [book, market, ends, site],
         gap_before_lower_gap g bi si j lower, hp⟩
 include stable in
 /-- A stable expanded allocation at budget pressure provides every balance
 and private-stability condition in the elementary contact model. -/
 theorem stableContact (grid : 0 < G) (scale : 0 < σ) (pressure : 0 ≤ t)
-    (outsideMin : ∀ i j, Holdings.outsideCost g redirect i ≤ g.cost i j (Holdings.endpoint g j))
-    (budget : (∑ j, (holdings X).physical g σ j) = g.resources) :
-    (holdings X).Contact g redirect σ t := by
+    (outsideMin : ∀ i j, Holdings.outsideCost g redirect i ≤ g.cost i j (Holdings.zH g j))
+    (budget : (∑ j, (qH X).physical g σ j) = g.resources) :
+    (qH X).Contact g redirect σ t := by
   refine ⟨grid, scale, pressure, fun _ _ _ => stable.nonneg _, fun _ => stable.nonneg _,
     ?_, fun _ => stable.nonneg _, real_balance stable, site_balance stable, ?_, outsideMin,
     no_private_block stable, budget⟩
@@ -5716,26 +5716,26 @@ theorem stableContact (grid : 0 < G) (scale : 0 < σ) (pressure : 0 ≤ t)
   · intro i j z hp
     let K := book g bi si redirect optional
     have hret := K.mem_retainedRecords.mp (stable.support _ (K.bid_degree (realBid i j z)) hp)
-    exact ((retained_real g bi si redirect optional i j z).mp hret).1
+    exact ((zG g bi si redirect optional i j z).mp hret).1
 include stable in
-theorem caps_clear : (holdings X).CapClear g redirect := by
+theorem caps_clear : (qH X).CapClear g redirect := by
   intro i j eligible block
   let K := book g bi si redirect optional
-  have retained := (retained_real g bi si redirect optional i j (cap G)).mpr ⟨eligible, Or.inl rfl⟩
-  exact stable.stable _ (K.mem_retainedRecords.mpr retained) (costBlock_is_block bi si _ _ _ block)
+  have qM := (zG g bi si redirect optional i j (cap G)).mpr ⟨eligible, Or.inl rfl⟩
+  exact stable.stable _ (K.mem_retainedRecords.mpr qM) (costBlock_is_block bi si _ _ _ block)
 theorem next_clear_of_not_blocks
-    (noBlock : ∀ i j, (holdings X).physical g σ j < 1 →
-      let z := nextQuote G ((holdings X).physical g σ j)
+    (noBlock : ∀ i j, (qH X).physical g σ j < 1 →
+      let z := nextQuote G ((qH X).physical g σ j)
       Holdings.Eligible g redirect i j z → ¬(market g bi si).Blocks X (bid (realBid i j z))) :
-    (holdings X).NextClear g redirect σ := by
+    (qH X).NextClear g redirect σ := by
   intro i j below
   dsimp only
   exact fun eligible block => noBlock i j below eligible (costBlock_is_block bi si i j _ block)
-def privateOutsideSet (g : Game I J) (j : J) : Finset (R I J G) :=
+def qe (g : Game I J) (j : J) : Finset (R I J G) :=
   if 0 < g.gain j then Finset.univ.image (fun k : Fin G => outside (.inr (j,k))) else ∅
 include stable in
 theorem coverage_eq_physical (scale : 0 < σ) (grid : 0 < G) (j : J) :
-    Market.coverage (privateOutsideSet g) σ X j = (holdings X).physical g σ j := by
+    Market.qb (qe g) σ X j = (qH X).physical g σ j := by
   classical
   by_cases active : 0 < g.gain j
   · have inject : Function.Injective (fun k : Fin G => (outside (.inr (j,k)) : R I J G)) := by
@@ -5743,11 +5743,11 @@ theorem coverage_eq_physical (scale : 0 < σ) (grid : 0 < G) (j : J) :
       simpa using same
     have balance := Finset.sum_congr (s₁ := Finset.univ) rfl (fun k _ => gap_balance stable j k)
     simp only [if_pos active, Finset.sum_add_distrib, gap_mass grid] at balance
-    simp only [Market.coverage, privateOutsideSet, if_pos active, Finset.sum_image inject.injOn,
+    simp only [Market.qb, qe, if_pos active, Finset.sum_image inject.injOn,
       Holdings.physical, Holdings.privateTotal]
     field_simp [scale.ne']
     linarith
-  · simp [Market.coverage, privateOutsideSet, Holdings.physical, active]
+  · simp [Market.qb, qe, Holdings.physical, active]
 end Kintali.ExactRecovery.Expanded
 end
 
@@ -5769,72 +5769,72 @@ theorem quota_eq_sweep (g : Game I J) (σ t : ℚ) :
   · rfl
   · by_cases active : 0 < g.gain j <;>
       simp [quota, Book.quota, siteRate, active, div_eq_mul_inv, mul_comm]
-def activeSites [Fintype J] (g : Game I J) : Finset J := Finset.univ.filter fun j => 0 < g.gain j
+def qz [Fintype J] (g : Game I J) : Finset J := Finset.univ.filter fun j => 0 < g.gain j
 variable [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J] [Encodable I] [Encodable J]
 variable {g : Game I J} {bi : I → ℕ} {si : J → ℕ} {redirect : I → J}
 variable {optional : I → J → Quote G → Bool} {X Y : R I J G → ℚ} {σ t u η : ℚ}
 /-- Positive nonpermanent ordinary real bids at the fixed full contact. -/
-def supporting (Y : R I J G → ℚ) : Finset (R I J G) :=
+def zq (Y : R I J G → ℚ) : Finset (R I J G) :=
   let keep : R I J G → Bool := fun r => match r with
     | .inl (.inl (_,_,z)) => decide (z ≠ cap G ∧ 0 < Y r)
     | _ => false
   Finset.univ.filter fun r => keep r = true
-abbrev allQuotes : I → J → Quote G → Bool := fun _ _ _ => true
-abbrev retained (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (redirect : I → J)
+abbrev zO : I → J → Quote G → Bool := fun _ _ _ => true
+abbrev qM (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (redirect : I → J)
     (optional : I → J → Quote G → Bool) : Finset (R I J G) :=
   (book g bi si redirect optional).retainedRecords
 omit [DecidableEq I] [DecidableEq J] [Encodable I] [Encodable J] in
-theorem mem_supporting {r : R I J G} : r ∈ supporting Y ↔
+theorem zJ {r : R I J G} : r ∈ zq Y ↔
     ∃ i j z, r = bid (realBid i j z) ∧ z ≠ cap G ∧ 0 < Y r := by
-  rcases r with (⟨i,j,z⟩ | ⟨j,k⟩) | v <;> simp [supporting, bid, realBid]
+  rcases r with (⟨i,j,z⟩ | ⟨j,k⟩) | v <;> simp [zq, bid, realBid]
 theorem retained_subset (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (redirect : I → J)
     (optional : I → J → Quote G → Bool) :
-    retained g bi si redirect optional ⊆ retained g bi si redirect allQuotes := by
+    qM g bi si redirect optional ⊆ qM g bi si redirect zO := by
   intro r member
   obtain ⟨b, hb, rfl⟩ := Finset.mem_map.mp member
-  apply (book g bi si redirect allQuotes).mem_retainedRecords.mpr
+  apply (book g bi si redirect zO).mem_retainedRecords.mpr
   rcases b with ⟨i,j,z⟩ | ⟨j,k⟩
-  · exact (retained_real ..).mpr ⟨((retained_real ..).mp hb).1, Or.inr rfl⟩
-  · exact (retained_private ..).mpr ((retained_private ..).mp hb)
-theorem supporting_subset (full : Stable g bi si redirect allQuotes σ u Y) :
-    supporting Y ⊆ retained g bi si redirect allQuotes := by
+  · exact (zG ..).mpr ⟨((zG ..).mp hb).1, Or.inr rfl⟩
+  · exact (zi ..).mpr ((zi ..).mp hb)
+theorem supporting_subset (full : Stable g bi si redirect zO σ u Y) :
+    zq Y ⊆ qM g bi si redirect zO := by
   intro r member
-  obtain ⟨i,j,z,rfl,_,pos⟩ := mem_supporting.mp member
+  obtain ⟨i,j,z,rfl,_,pos⟩ := zJ.mp member
   exact full.support _ (by simp [book, market, ends]) pos
-theorem covers_full_purchases (full : Stable g bi si redirect allQuotes σ u Y)
+theorem covers_full_purchases (full : Stable g bi si redirect zO σ u Y)
     (optional : I → J → Quote G → Bool) (r : R I J G)
     (degree : ((market g bi si).ends r).card = 2) (pos : 0 < Y r) :
-    r ∈ retained g bi si redirect optional ∪ supporting Y := by
+    r ∈ qM g bi si redirect optional ∪ zq Y := by
   let K := book g bi si redirect optional
-  let F := book g bi si redirect (allQuotes (G := G))
+  let F := book g bi si redirect (zO (G := G))
   have mem := full.support r degree pos
   rcases r with (⟨i,j,z⟩ | ⟨j,k⟩) | v
   · by_cases capBid : z = cap G
     · apply Finset.mem_union_left _ (K.mem_retainedRecords.mpr _)
-      exact (retained_real ..).mpr ⟨((retained_real ..).mp (F.mem_retainedRecords.mp mem)).1, Or.inl capBid⟩
-    · exact Finset.mem_union_right _ (mem_supporting.mpr ⟨i,j,z,rfl,capBid,pos⟩)
+      exact (zG ..).mpr ⟨((zG ..).mp (F.mem_retainedRecords.mp mem)).1, Or.inl capBid⟩
+    · exact Finset.mem_union_right _ (zJ.mpr ⟨i,j,z,rfl,capBid,pos⟩)
   · apply Finset.mem_union_left _ (K.mem_retainedRecords.mpr _)
-    exact (retained_private ..).mpr ((retained_private ..).mp (F.mem_retainedRecords.mp mem))
+    exact (zi ..).mpr ((zi ..).mp (F.mem_retainedRecords.mp mem))
   · simp [market, ends] at degree
-theorem supporting_card (full : Stable g bi si redirect allQuotes σ u Y) :
-    (supporting Y).card ≤ Fintype.card I + (activeSites g).card := by
+theorem supporting_card (full : Stable g bi si redirect zO σ u Y) :
+    (zq Y).card ≤ Fintype.card I + (qz g).card := by
   let left : R I J G → V I J G := Sum.elim (fun e => .inl (buyer e)) id
   let right : R I J G → V I J G := Sum.elim (fun e => .inr (site e)) id
-  have counted := Market.positive_support_card_le full (supporting Y) left right
-    (by intro r hr; obtain ⟨_,_,_,_,_,pos⟩ := mem_supporting.mp hr; exact pos)
-    (by intro r hr; obtain ⟨_,_,_,rfl,_,_⟩ := mem_supporting.mp hr; rfl)
-    (by intro r hr; obtain ⟨_,_,_,rfl,_,_⟩ := mem_supporting.mp hr; simp [book, market, ends])
-  have buyers : (supporting Y).image left ⊆ Finset.univ.image (fun i : I => Sum.inl (.inl i)) := by
+  have counted := Market.positive_support_card_le full (zq Y) left right
+    (by intro r hr; obtain ⟨_,_,_,_,_,pos⟩ := zJ.mp hr; exact pos)
+    (by intro r hr; obtain ⟨_,_,_,rfl,_,_⟩ := zJ.mp hr; rfl)
+    (by intro r hr; obtain ⟨_,_,_,rfl,_,_⟩ := zJ.mp hr; simp [book, market, ends])
+  have buyers : (zq Y).image left ⊆ Finset.univ.image (fun i : I => Sum.inl (.inl i)) := by
     rintro v hv
     obtain ⟨r,hr,rfl⟩ := Finset.mem_image.mp hv
-    obtain ⟨i,j,z,rfl,_,_⟩ := mem_supporting.mp hr
+    obtain ⟨i,j,z,rfl,_,_⟩ := zJ.mp hr
     exact Finset.mem_image.mpr ⟨i,Finset.mem_univ _,rfl⟩
-  have sites : (supporting Y).image right ⊆ (activeSites g).image Sum.inr := by
+  have sites : (zq Y).image right ⊆ (qz g).image Sum.inr := by
     rintro v hv
     obtain ⟨r,hr,rfl⟩ := Finset.mem_image.mp hv
-    obtain ⟨i,j,z,rfl,_,_⟩ := mem_supporting.mp hr
-    have hret := (book g bi si redirect allQuotes).mem_retainedRecords.mp (supporting_subset full hr)
-    have active := ((retained_real ..).mp hret).1.1
+    obtain ⟨i,j,z,rfl,_,_⟩ := zJ.mp hr
+    have hret := (book g bi si redirect zO).mem_retainedRecords.mp (supporting_subset full hr)
+    have active := ((zG ..).mp hret).1.1
     exact Finset.mem_image.mpr ⟨j,Finset.mem_filter.mpr ⟨Finset.mem_univ _,active⟩,rfl⟩
   apply counted.trans (Nat.add_le_add _ _)
   · exact ((Finset.card_le_card buyers).trans Finset.card_image_le).trans_eq Finset.card_univ
@@ -5870,19 +5870,19 @@ variable {I J : Type*} {G : ℕ} [Fintype I] [Fintype J] [DecidableEq I] [Decida
   [Encodable I] [Encodable J] {g : Game I J} {bi : I → ℕ} {si : J → ℕ} {redirect : I → J}
   {optional : I → J → Quote G → Bool} {X Y : R I J G → ℚ} {σ t u : ℚ}
 theorem equal_or_support_block (trial : Stable g bi si redirect optional σ t X)
-    (full : Stable g bi si redirect allQuotes σ u Y) (grid : 0<G) (scale : 0<σ)
-    (equalBudget : (∑ j, (holdings X).physical g σ j) = ∑ j, (holdings Y).physical g σ j) :
-    (holdings X).physical g σ = (holdings Y).physical g σ ∨
-    ∃ r ∈ supporting Y, r ∉ retained g bi si redirect optional ∧ (market g bi si).Blocks X r := by
+    (full : Stable g bi si redirect zO σ u Y) (grid : 0<G) (scale : 0<σ)
+    (equalBudget : (∑ j, (qH X).physical g σ j) = ∑ j, (qH Y).physical g σ j) :
+    (qH X).physical g σ = (qH Y).physical g σ ∨
+    ∃ r ∈ zq Y, r ∉ qM g bi si redirect optional ∧ (market g bi si).Blocks X r := by
   let M := market (G := G) g bi si
   let isSite : V I J G → Bool := Sum.elim (fun _ => false) (fun _ => true)
-  let rate : V I J G → ℚ := Book.injection (siteRate g)
+  let rate : V I J G → ℚ := Book.zN (siteRate g)
   let mass : V I J G → ℚ := Sum.elim (buyerMass g σ) (fun _ => 0)
-  have qeq (s : ℚ) : quota (G := G) g σ s = Market.pressureQuota isSite rate mass s :=
+  have qeq (s : ℚ) : quota (G := G) g σ s = Market.zA isSite rate mass s :=
     (quota_eq_sweep ..).trans (Book.quota_eq_pressureQuota ..)
   have sameModel (a : R I J G → ℚ) (s : ℚ) (sel : I → J → Quote G → Bool)
       (st : Stable g bi si redirect sel σ s a) :
-      M.StableOn (retained g bi si redirect sel) (Market.pressureQuota isSite rate mass s) a := by
+      M.StableOn (qM g bi si redirect sel) (Market.zA isSite rate mass s) a := by
     rw [← qeq]
     exact st
   have bipartite (r : R I J G) (degree : (M.ends r).card = 2) :
@@ -5894,24 +5894,24 @@ theorem equal_or_support_block (trial : Stable g bi si redirect optional σ t X)
     cases v with
     | inl => exact le_rfl
     | inr j =>
-      unfold rate Book.injection siteRate
+      unfold rate Book.zN siteRate
       simp only [Sum.elim_inr]
       split_ifs with active
       · exact one_div_nonneg.mpr active.le
       · rfl
-  have outer (j : J) (r : R I J G) (hr : r ∈ privateOutsideSet g j) :
+  have outer (j : J) (r : R I J G) (hr : r ∈ qe g j) :
       ∃ v, isSite v = false ∧ M.ends r = {v} := by
     by_cases site : 0 < g.gain j
-    · simp only [privateOutsideSet, if_pos site, Finset.mem_image, Finset.mem_univ, true_and] at hr
+    · simp only [qe, if_pos site, Finset.mem_image, Finset.mem_univ, true_and] at hr
       obtain ⟨k,rfl⟩ := hr
       exact ⟨_,rfl,rfl⟩
-    · simp [privateOutsideSet, site] at hr
-  have cx : Market.coverage (privateOutsideSet g) σ X = (holdings X).physical g σ :=
+    · simp [qe, site] at hr
+  have cx : Market.qb (qe g) σ X = (qH X).physical g σ :=
     funext (coverage_eq_physical trial scale grid)
-  have cy : Market.coverage (privateOutsideSet g) σ Y = (holdings Y).physical g σ :=
+  have cy : Market.qb (qe g) σ Y = (qH Y).physical g σ :=
     funext (coverage_eq_physical full scale grid)
-  have hb : (∑ j, Market.coverage (privateOutsideSet g) σ X j) =
-      ∑ j, Market.coverage (privateOutsideSet g) σ Y j := by rwa [cx, cy]
+  have hb : (∑ j, Market.qb (qe g) σ X j) =
+      ∑ j, Market.qb (qe g) σ Y j := by rwa [cx, cy]
   rcases Market.contact_eq_or_omitted_blocker bipartite nonnegative scale outer
       (sameModel _ _ _ trial) (sameModel _ _ _ full) (retained_subset ..)
       (supporting_subset full) (covers_full_purchases full optional) hb with eqn|blocker
@@ -5922,25 +5922,25 @@ section Board
 variable {g : GameInput} {G : ℕ} {redirect : Fin g.numTypes → Fin g.numTargets}
   {optional : Fin g.numTypes → Fin g.numTargets → Quote G → Bool}
   {X Y : R (Fin g.numTypes) (Fin g.numTargets) G → ℚ} {σ t u η : ℚ}
-theorem full_success (full : Stable (model g) Fin.val Fin.val redirect allQuotes σ u Y)
+theorem full_success (full : Stable (model g) Fin.val Fin.val redirect zO σ u Y)
     (grid : 0<G) (scale : 0<σ) (press : 0≤u) (tol : 0≤η) (valid : g.Valid)
-    (outsideMin : ∀ i j, Holdings.outsideCost (model g) redirect i ≤ (model g).cost i j (Holdings.endpoint (model g) j))
-    (budget : (∑ j, (holdings Y).physical (model g) σ j)=g.1)
+    (outsideMin : ∀ i j, Holdings.outsideCost (model g) redirect i ≤ (model g).cost i j (Holdings.zH (model g) j))
+    (budget : (∑ j, (qH Y).physical (model g) σ j)=g.1)
     (step : ∀ i j, 0 < (model g).gain j → (model g).slope i j / G ≤ η)
     (small : ∀ j, (model g).gain j * σ ≤ η) :
-    Success g η (List.ofFn ((holdings Y).physical (model g) σ)) := by
+    Success g η (List.ofFn ((qH Y).physical (model g) σ)) := by
   have contact := stableContact full grid scale press outsideMin budget
-  have next : (holdings Y).NextClear (model g) redirect σ := by
+  have next : (qH Y).NextClear (model g) redirect σ := by
     apply next_clear_of_not_blocks (bi:=Fin.val) (si:=Fin.val)
     intro i j _ z eligible
     apply full.stable
-    apply (book (model g) Fin.val Fin.val redirect allQuotes).mem_retainedRecords.mpr
-    exact (retained_real ..).mpr ⟨eligible,Or.inr rfl⟩
+    apply (book (model g) Fin.val Fin.val redirect zO).mem_retainedRecords.mpr
+    exact (zG ..).mpr ⟨eligible,Or.inr rfl⟩
   have caps := caps_clear full
   have slope (i : Fin g.numTypes) (j : Fin g.numTargets) : 0≤(model g).slope i j :=
     sub_nonneg.mpr ((valid.2.2.2.2 i).2.2 j)
   have gain (j : Fin g.numTargets) : 0≤(model g).gain j := sub_nonneg.mpr (valid.2.2.2.1 j)
-  refine ⟨(holdings Y).joint redirect,u,?_⟩
+  refine ⟨(qH Y).joint redirect,u,?_⟩
   simp only [List.length_ofFn,List.getElem?_ofFn,Fin.is_lt,dif_pos,Option.getD_some]
   refine ⟨True.intro,budget,Holdings.physical_bounds contact,press,fun i =>
     ⟨Holdings.joint_sum contact i,Holdings.joint_nonneg contact i⟩,?_,?_⟩
@@ -5964,30 +5964,30 @@ def coordinates {k m G : ℕ} : R (Fin k) (Fin m) G → ℕ × ℕ × ℕ
   | _ => (0,0,0)
 variable {g : GameInput} {G : ℕ} {redirect : Fin g.numTypes → Fin g.numTargets}
   {Y : R (Fin g.numTypes) (Fin g.numTargets) G → ℚ} {σ u η : ℚ}
-theorem fixed_sparse_witness (full : Stable (model g) Fin.val Fin.val redirect allQuotes σ u Y)
+theorem fixed_sparse_witness (full : Stable (model g) Fin.val Fin.val redirect zO σ u Y)
     (grid : 0<G) (scale : 0<σ) (press : 0≤u) (tol : 0≤η) (valid : g.Valid)
-    (outsideMin : ∀ i j, Holdings.outsideCost (model g) redirect i ≤ (model g).cost i j (Holdings.endpoint (model g) j))
-    (budget : (∑ j, (holdings Y).physical (model g) σ j)=g.1)
+    (outsideMin : ∀ i j, Holdings.outsideCost (model g) redirect i ≤ (model g).cost i j (Holdings.zH (model g) j))
+    (budget : (∑ j, (qH Y).physical (model g) σ j)=g.1)
     (step : ∀ i j, 0 < (model g).gain j → (model g).slope i j / G ≤ η)
     (small : ∀ j, (model g).gain j * σ ≤ η) :
     ∃ W : List (ℕ × ℕ × ℕ), W.length ≤ g.numTypes + g.numTargets ∧
       (∀ w ∈ W, w.1 < g.numTypes ∧ w.2.1 < g.numTargets ∧ w.2.2 < G) ∧
       ∀ optional t X, Stable (model g) Fin.val Fin.val redirect optional σ t X →
-        (∑ j, (holdings X).physical (model g) σ j)=g.1 →
-        Success g η (List.ofFn ((holdings X).physical (model g) σ)) ∨
+        (∑ j, (qH X).physical (model g) σ j)=g.1 →
+        Success g η (List.ofFn ((qH X).physical (model g) σ)) ∨
         ∃ (i : Fin g.numTypes) (j : Fin g.numTargets) (z : Quote G), (i.val,j.val,z.val) ∈ W ∧ Holdings.Eligible (model g) redirect i j z ∧
-          bid (realBid i j z) ∉ retained (model g) Fin.val Fin.val redirect optional ∧
+          bid (realBid i j z) ∉ qM (model g) Fin.val Fin.val redirect optional ∧
           (market (model g) Fin.val Fin.val).Blocks X (bid (realBid i j z)) := by
   classical
-  refine ⟨(supporting Y).toList.map coordinates, ?_, ?_, ?_⟩
+  refine ⟨(zq Y).toList.map coordinates, ?_, ?_, ?_⟩
   · simp only [List.length_map,Finset.length_toList]
     have bound := supporting_card full
-    have sites := Finset.card_le_univ (activeSites (model g))
+    have sites := Finset.card_le_univ (qz (model g))
     simp only [Fintype.card_fin] at bound sites
     omega
   · intro w mem
     obtain ⟨r,hr,rfl⟩ := List.mem_map.mp mem
-    obtain ⟨i,j,z,rfl,ncap,_⟩ := mem_supporting.mp (Finset.mem_toList.mp hr)
+    obtain ⟨i,j,z,rfl,ncap,_⟩ := zJ.mp (Finset.mem_toList.mp hr)
     refine ⟨i.isLt,j.isLt,?_⟩
     change z.val < G
     by_contra! bad
@@ -6001,9 +6001,9 @@ theorem fixed_sparse_witness (full : Stable (model g) Fin.val Fin.val redirect a
     · rw [same]
       exact Or.inl (full_success full grid scale press tol valid outsideMin budget step small)
     · obtain ⟨r,member,missing,blocker⟩ := om
-      obtain ⟨i,j,z,rfl,_,_⟩ := mem_supporting.mp member
-      have ret := (book (model g) Fin.val Fin.val redirect allQuotes).mem_retainedRecords.mp (supporting_subset full member)
-      have eligible := ((retained_real ..).mp ret).1
+      obtain ⟨i,j,z,rfl,_,_⟩ := zJ.mp member
+      have ret := (book (model g) Fin.val Fin.val redirect zO).mem_retainedRecords.mp (supporting_subset full member)
+      have eligible := ((zG ..).mp ret).1
       exact Or.inr ⟨i,j,z,List.mem_map.mpr ⟨_,Finset.mem_toList.mpr member,rfl⟩,eligible,missing,blocker⟩
 end Extraction
 end
@@ -6013,7 +6013,7 @@ section
 open scoped BigOperators
 namespace Kintali
 structure Strategy (k m : ℕ) where
-  coverage : Fin m → ℚ
+  qb : Fin m → ℚ
   attacks : Fin k → Fin m → ℚ
 namespace Game
 variable {k m : ℕ} (g : Game (Fin k) (Fin m))
@@ -6051,8 +6051,8 @@ cases of the main algorithm. -/
 theorem earlyStrategy_correct (hm : 0 < m) (hBudget : g.resources ≤ m)
     (hPrior : ∀ i, 0 ≤ g.prior i) (hGain : ∀ j, 0 ≤ g.gain j)
     (hEarly : g.resources = 0 ∨ g.resources = m ∨ g.positiveTargets.length ≤ g.resources) :
-    g.IsBayesNash (g.earlyStrategy hm).coverage (g.earlyStrategy hm).attacks := by
-  let x := (g.earlyStrategy hm).coverage
+    g.IsBayesNash (g.earlyStrategy hm).qb (g.earlyStrategy hm).attacks := by
+  let x := (g.earlyStrategy hm).qb
   let q := (g.earlyStrategy hm).attacks
   change g.IsBayesNash x q
   have hx (j : Fin m) : x j = if j ∈ g.earlyDefense then 1 else 0 := rfl
@@ -6126,17 +6126,17 @@ open scoped BigOperators
 namespace Kintali.BudgetContact
 open QuotaSweep ExactRecovery
 variable {k m : ℕ}
-def activeSites (g : Game (Fin k) (Fin m)) : Finset (Fin m) :=
+def qz (g : Game (Fin k) (Fin m)) : Finset (Fin m) :=
   Finset.univ.filter fun j => 0 < g.gain j
 theorem activeSites_card (g : Game (Fin k) (Fin m)) :
-    (activeSites g).card = g.positiveTargets.length := by
-  have hf : g.positiveTargets.toFinset = activeSites g := by
+    (qz g).card = g.positiveTargets.length := by
+  have hf : g.positiveTargets.toFinset = qz g := by
     ext j
-    simp [activeSites, Game.positiveTargets]
+    simp [qz, Game.positiveTargets]
   rw [← hf]
   exact List.toFinset_card_of_nodup ((List.nodup_finRange m).filter _)
 theorem interior_budget (g : Game (Fin k) (Fin m)) (normal : ¬g.DirectCase) :
-    0 < g.resources ∧ g.resources < (activeSites g).card := by
+    0 < g.resources ∧ g.resources < (qz g).card := by
   rw [activeSites_card]
   unfold Game.DirectCase at normal
   omega
@@ -6177,33 +6177,33 @@ omit [DecidableEq H] in
 theorem privateSum_bySite (g : Game (Fin k) (Fin m)) (siteOf : H → Fin m)
     (values : Fin k ⊕ H → ℚ) :
     (∑ b ∈ privateSet g siteOf, values b) =
-      ∑ j ∈ activeSites g, ∑ h, if siteOf h = j then values (.inr h) else 0 := by
+      ∑ j ∈ qz g, ∑ h, if siteOf h = j then values (.inr h) else 0 := by
   rw [privateSet, Finset.sum_filter, Fintype.sum_sum_type]
   simp only [Bool.false_eq_true, ite_false, Finset.sum_const_zero, zero_add, decide_eq_true_eq]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro h _
   rw [Finset.sum_ite_eq]
-  simp [activeSites]
-def coverage (g : Game (Fin k) (Fin m)) (σ : ℚ) (siteOf : H → Fin m)
+  simp [qz]
+def qb (g : Game (Fin k) (Fin m)) (σ : ℚ) (siteOf : H → Fin m)
     (values : Fin k ⊕ H → ℚ) (j : Fin m) : ℚ :=
   if 0 < g.gain j then (∑ h, if siteOf h = j then values (.inr h) else 0) / σ else 0
 omit [DecidableEq H] in
 theorem coverage_sum (g : Game (Fin k) (Fin m)) (σ : ℚ) (siteOf : H → Fin m)
     (values : Fin k ⊕ H → ℚ) :
-    (∑ j, coverage g σ siteOf values j) = (∑ b ∈ privateSet g siteOf, values b) / σ := by
-  rw [privateSum_bySite, div_eq_mul_inv, Finset.sum_mul, activeSites, Finset.sum_filter]
-  simp only [coverage, div_eq_mul_inv]
+    (∑ j, qb g σ siteOf values j) = (∑ b ∈ privateSet g siteOf, values b) / σ := by
+  rw [privateSum_bySite, div_eq_mul_inv, Finset.sum_mul, qz, Finset.sum_filter]
+  simp only [qb, div_eq_mul_inv]
 omit [DecidableEq H] in
 private theorem private_mass (g : Game (Fin k) (Fin m)) (σ : ℚ) (siteOf : H → Fin m)
     (privateMass : H → ℚ)
     (hPrivate : ∀ j, (∑ h, if siteOf h = j then privateMass h else 0) =
       if 0 < g.gain j then σ else 0) :
-    (∑ b ∈ privateSet g siteOf, mass g privateMass b) = σ * (activeSites g).card := by
+    (∑ b ∈ privateSet g siteOf, mass g privateMass b) = σ * (qz g).card := by
   rw [privateSum_bySite]
   simp only [mass, Sum.elim_inr, hPrivate]
-  rw [show (∑ j ∈ activeSites g, if 0 < g.gain j then σ else 0) =
-    ∑ _j ∈ activeSites g, σ from Finset.sum_congr rfl (fun j hj => by
+  rw [show (∑ j ∈ qz g, if 0 < g.gain j then σ else 0) =
+    ∑ _j ∈ qz g, σ from Finset.sum_congr rfl (fun j hj => by
       simp [(Finset.mem_filter.mp hj).2])]
   simp [mul_comm]
 theorem upper_quota (g : Game (Fin k) (Fin m)) (σ : ℚ) (j : Fin m)
@@ -6216,7 +6216,7 @@ theorem upper_quota (g : Game (Fin k) (Fin m)) (σ : ℚ) (j : Fin m)
   linarith [mul_comm σ (g.gain j)]
 variable {E : Type*} [DecidableEq E] [Fintype E]
 /-- Reach exactly the private outside total that corresponds to the
-given coverage budget. The assumptions apply to either private
+given qb budget. The assumptions apply to either private
 representation. -/
 theorem at_budget (g : Game (Fin k) (Fin m)) (valid : g.Valid) (normal : ¬g.DirectCase)
     (σ : ℚ) (hσ : 0 < σ) (small : ∀ j, g.gain j * σ < 1)
@@ -6225,14 +6225,14 @@ theorem at_budget (g : Game (Fin k) (Fin m)) (valid : g.Valid) (normal : ¬g.Dir
     (hPrivate : ∀ j, (∑ h, if siteOf h = j then privateMass h else 0) =
       if 0 < g.gain j then σ else 0)
     (hSite : ∀ e h, K.buyer e = .inr h → K.site e = siteOf h)
-    (hRetained : ∀ h, 0 < g.gain (siteOf h) → ∃ e ∈ K.retained, K.buyer e = .inr h) :
+    (hRetained : ∀ h, 0 < g.gain (siteOf h) → ∃ e ∈ K.qM, K.buyer e = .inr h) :
     let P := parameters g σ siteOf privateMass
     ∃ z, K.Feasible P z ∧ 0 ≤ z.pressure ∧
-      Book.privateOutside P.privateBuyers z.allocation = P.target := by
+      Book.qY P.privateBuyers z.allocation = P.target := by
   let P := parameters g σ siteOf privateMass
   obtain ⟨hPositive, hInterior⟩ := interior_budget g normal
   have hPositive' : (0 : ℚ) < g.resources := by exact_mod_cast hPositive
-  have hInterior' : (g.resources : ℚ) < (activeSites g).card := by exact_mod_cast hInterior
+  have hInterior' : (g.resources : ℚ) < (qz g).card := by exact_mod_cast hInterior
   have hu : 0 < P.upper := by
     have hMax : 0 ≤ maxGain g := Finset.le_max' _ 0 (Finset.mem_insert_self _ _)
     dsimp [P, parameters]
@@ -6250,7 +6250,7 @@ theorem at_budget (g : Game (Fin k) (Fin m)) (valid : g.Valid) (normal : ¬g.Dir
   intro z hz eq
   have stable : K.market.StableOn K.retainedRecords (Book.quota P.rate P.mass P.upper) z.allocation :=
     eq ▸ hz
-  have zero : Book.privateOutside P.privateBuyers z.allocation = 0 := by
+  have zero : Book.qY P.privateBuyers z.allocation = 0 := by
     apply Finset.sum_eq_zero
     rintro (i | h) hb
     · simp [P, parameters, privateSet] at hb
@@ -6292,30 +6292,30 @@ theorem leastMinimum_spec [Fintype J] [Nonempty J] [LinearOrder J] (f : J → �
     f (leastMinimum f) ≤ f j :=
   (Finset.mem_filter.mp ((minimizers f).min'_mem (minimizers_nonempty f))).2 j
 def outsideTarget [Fintype J] [Nonempty J] [LinearOrder J] (g : Game I J) (i : I) : J :=
-  leastMinimum fun j => g.cost i j (Holdings.endpoint g j)
+  leastMinimum fun j => g.cost i j (Holdings.zH g j)
 theorem outsideTarget_min [Fintype J] [Nonempty J] [LinearOrder J] (g : Game I J) (i : I) (j : J) :
-    Holdings.outsideCost g (outsideTarget g) i ≤ g.cost i j (Holdings.endpoint g j) :=
-  leastMinimum_spec (fun k => g.cost i k (Holdings.endpoint g k)) j
+    Holdings.outsideCost g (outsideTarget g) i ≤ g.cost i j (Holdings.zH g j) :=
+  leastMinimum_spec (fun k => g.cost i k (Holdings.zH g k)) j
 /-- Number of eligible optional quotes, excluding the permanent cap G.
 For positive slope, solve the affine cost inequality and take a floor. -/
-def eligibleCount (g : Game I J) (redirect : I → J) (G : ℕ) (i : I) (j : J) : ℕ :=
+def zg (g : Game I J) (redirect : I → J) (G : ℕ) (i : I) (j : J) : ℕ :=
   if 0 < g.gain j ∧ g.intercept i j ≤ Holdings.outsideCost g redirect i then
     if g.slope i j = 0 then G else
       min G (⌊((Holdings.outsideCost g redirect i - g.intercept i j) * G) / g.slope i j⌋₊ + 1)
   else 0
 theorem eligibleCount_le (g : Game I J) (redirect : I → J) (G : ℕ) (i : I) (j : J) :
-    eligibleCount g redirect G i j ≤ G := by
-  unfold eligibleCount
+    zg g redirect G i j ≤ G := by
+  unfold zg
   split_ifs <;> first | exact le_rfl | exact min_le_left .. | exact Nat.zero_le _
 theorem eligible_iff_lt_count (g : Game I J) (redirect : I → J) {G : ℕ} (grid : 0 < G)
     (i : I) (j : J) (nonneg : 0 ≤ g.slope i j) (z : Fin G) :
-    Holdings.Eligible g redirect i j z.castSucc ↔ z.val < eligibleCount g redirect G i j := by
+    Holdings.Eligible g redirect i j z.castSucc ↔ z.val < zg g redirect G i j := by
   let w := Holdings.outsideCost g redirect i
   let a := g.intercept i j
   let b := g.slope i j
   have gp : (0 : ℚ) < G := by exact_mod_cast grid
   change (0 < g.gain j ∧ a + b * ((z.val : ℚ) / G) ≤ w) ↔ _
-  unfold eligibleCount
+  unfold zg
   by_cases admissible : 0 < g.gain j ∧ a ≤ w
   · rw [if_pos admissible]
     by_cases flat : b = 0
@@ -6367,19 +6367,19 @@ theorem reference_exists {G : ℕ} (hG : 0<G) (σ : ℚ) (hσ : 0<σ)
     (hSmall : ∀ j, g.gain j * σ < 1) (redir : Fin k → Fin m)
     (valid : g.Valid) (normal : ¬g.DirectCase) :
     ∃ (p : ℚ) (Y : R (Fin k) (Fin m) G → ℚ), 0≤p ∧
-    Stable g Fin.val Fin.val redir allQuotes σ p Y ∧ (∑ j, (holdings Y).physical g σ j) = g.resources := by
+    Stable g Fin.val Fin.val redir zO σ p Y ∧ (∑ j, (qH Y).physical g σ j) = g.resources := by
   let H := Fin m × Fin G
   let privateMass (h : H) := if 0 < g.gain h.1 then σ / G else 0
   let P := BudgetContact.parameters g σ (Prod.fst : H → Fin m) privateMass
-  let K := book g Fin.val Fin.val redir (allQuotes (G := G))
+  let K := book g Fin.val Fin.val redir (zO (G := G))
   have hSite (e : Bid (Fin k) (Fin m) G) (h : H)
       (he : K.buyer e = .inr h) : K.site e = h.1 := by
     rcases e with real | gap
     · cases he
     · have hs : gap = h := Sum.inr.inj he
       exact congrArg Prod.fst hs
-  have hRetained (h : H) (active : 0 < g.gain h.1) : ∃ e ∈ K.retained, K.buyer e = .inr h :=
-    ⟨privateBid h.1 h.2, (retained_private _ _ _ _ _ _ _).mpr active, rfl⟩
+  have hRetained (h : H) (active : 0 < g.gain h.1) : ∃ e ∈ K.qM, K.buyer e = .inr h :=
+    ⟨zS h.1 h.2, (zi _ _ _ _ _ _ _).mpr active, rfl⟩
   have hNonneg (h : H) : 0 ≤ privateMass h := by
     dsimp [privateMass]
     split <;> positivity
@@ -6393,13 +6393,13 @@ theorem reference_exists {G : ℕ} (hG : 0<G) (σ : ℚ) (hσ : 0<σ)
       simp [P, BudgetContact.parameters, BudgetContact.rate, siteRate, one_div]
     · funext a
       cases a <;> rfl
-  have hExpanded : Stable g Fin.val Fin.val redir allQuotes
+  have hExpanded : Stable g Fin.val Fin.val redir zO
       σ z.pressure z.allocation := by
     change K.market.StableOn K.retainedRecords (quota g σ z.pressure) z.allocation
     rwa [hQuota]
   have hCover (j : Fin m) :
-      (holdings z.allocation).physical g σ j =
-        BudgetContact.coverage g σ (Prod.fst : H → Fin m)
+      (qH z.allocation).physical g σ j =
+        BudgetContact.qb g σ (Prod.fst : H → Fin m)
           (fun h => z.allocation (outside h)) j := by
     rw [← coverage_eq_physical hExpanded hσ hG]
     by_cases h : 0 < g.gain j
@@ -6407,8 +6407,8 @@ theorem reference_exists {G : ℕ} (hG : 0<G) (σ : ℚ) (hσ : 0<σ)
           (outside (.inr (j, a)) : R (Fin k) (Fin m) G)) := by
         intro a b hab
         simpa using hab
-      simp only [Market.coverage, privateOutsideSet, if_pos h, Finset.sum_image hInj.injOn,
-        BudgetContact.coverage]
+      simp only [Market.qb, qe, if_pos h, Finset.sum_image hInj.injOn,
+        BudgetContact.qb]
       congr 1
       rw [Fintype.sum_prod_type, Finset.sum_eq_single j]
       · simp
@@ -6416,16 +6416,16 @@ theorem reference_exists {G : ℕ} (hG : 0<G) (σ : ℚ) (hσ : 0<σ)
         simp [hne]
       · intro hne
         exact (hne (Finset.mem_univ _)).elim
-    · simp [Market.coverage, privateOutsideSet, BudgetContact.coverage, h]
+    · simp [Market.qb, qe, BudgetContact.qb, h]
   refine ⟨z.pressure, z.allocation, hPos, hExpanded, ?_⟩
   simp_rw [hCover]
   rw [BudgetContact.coverage_sum]
-  change Book.privateOutside P.privateBuyers z.allocation / σ = g.resources
+  change Book.qY P.privateBuyers z.allocation / σ = g.resources
   rw [hBudget]
   change (σ * (g.resources : ℚ)) / σ = g.resources
   exact mul_div_cancel_left₀ _ hσ.ne'
 end
-theorem model_valid {g : GameInput} (h : g.Valid) : (model g).Valid :=
+theorem zx {g : GameInput} (h : g.Valid) : (model g).Valid :=
   ⟨h.1,h.2.1,fun i => (h.2.2.2.2 i).1,h.2.2.1,fun j => sub_nonneg.mpr (h.2.2.2.1 j),
     fun i j => sub_nonneg.mpr ((h.2.2.2.2 i).2.2 j)⟩
 end Extraction
@@ -6449,7 +6449,7 @@ theorem buyer_rank_quote (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (i : I
   have cost : Holdings.quoteCost g i j z ≤ Holdings.quoteCost g i j w :=
     add_le_add_right (mul_le_mul_of_nonneg_left step slope) _
   rcases cost.lt_or_eq with strict | equal
-  · apply rank_lt_of_primary
+  · apply qy
     exact WithTop.coe_lt_coe.mpr strict
   · apply rank_strict
     apply Prod.Lex.lt_iff.mpr
@@ -6459,7 +6459,7 @@ theorem buyer_rank_quote (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (i : I
 theorem site_rank_quote (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (i : I) (j : J)
     {z w : Quote G} (less : z < w) :
     rank g bi si (.inr j) (bid (realBid i j w)) < rank g bi si (.inr j) (bid (realBid i j z)) := by
-  apply rank_lt_of_primary
+  apply qy
   apply WithTop.coe_lt_coe.mpr
   change -(2 * (w.val : ℚ)) < -(2 * (z.val : ℚ))
   have h : (z.val : ℚ) < w.val := by exact_mod_cast less
@@ -6495,9 +6495,9 @@ section
 namespace Extraction
 open Kintali Kintali.QuotaSweep Kintali.ExactRecovery Kintali.ExactRecovery.Expanded
 open Arxiv.«2610.08796» BigOperators
-abbrev Selection := List (List (List ℕ))
-def row (Q : Selection) (i j : ℕ) : List ℕ := (Q[i]?.getD [])[j]?.getD []
-def selected {k m G : ℕ} (Q : Selection) (i : Fin k) (j : Fin m) (z : Quote G) :=
+abbrev qd := List (List (List ℕ))
+def row (Q : qd) (i j : ℕ) : List ℕ := (Q[i]?.getD [])[j]?.getD []
+def selected {k m G : ℕ} (Q : qd) (i : Fin k) (j : Fin m) (z : Quote G) :=
   decide (z.val ∈ row Q i.val j.val)
 variable {k m G : ℕ} {g : Game (Fin k) (Fin m)} {red : Fin k → Fin m}
   {X : R (Fin k) (Fin m) G → ℚ}
@@ -6510,13 +6510,13 @@ structure View (g : Game (Fin k) (Fin m)) (red : Fin k → Fin m)
   site_ok : ∀ i j (z : Fin G), Holdings.Eligible g red i j z.castSucc →
     (site i j z.val=true ↔ (market g Fin.val Fin.val).Accepts X (.inr j) (bid (realBid i j z.castSucc)))
 def bounds (v : View g red X) (i : Fin k) (j : Fin m) :=
-  QuoteInterval.interval (v.buyer i j) (v.site i j) (eligibleCount g red G i j)
+  QuoteInterval.interval (v.buyer i j) (v.site i j) (zg g red G i j)
 theorem bounds_spec (v : View g red X) (grid : 0<G) (slope : ∀ i j, 0≤g.slope i j)
     (i : Fin k) (j : Fin m) :
     let b := bounds v i j
     b.1 ≤ b.2 ∧ b.2 ≤ G ∧ ∀ (z : Fin G), (b.1 ≤ z.val ∧ z.val < b.2) ↔
       Holdings.Eligible g red i j z.castSucc ∧ (market g Fin.val Fin.val).Blocks X (bid (realBid i j z.castSucc)) := by
-  let n := eligibleCount g red G i j
+  let n := zg g red G i j
   have le : n ≤ G := eligibleCount_le .. 
   have elig (z : Fin G) : Holdings.Eligible g red i j z.castSucc ↔ z.val < n :=
     eligible_iff_lt_count _ _ grid _ _ (slope i j) z
@@ -6547,7 +6547,7 @@ theorem cell_table (v : View g red X) (i : Fin k) (j : Fin m) :
     cell (table v) i.val j.val = bounds v i j := by
   simp [cell,table]
 theorem avoids_selection (v : View g red X) (grid : 0<G) (slope : ∀ i j, 0≤g.slope i j)
-    {Q : Selection} {σ t : ℚ} (stable : Stable g Fin.val Fin.val red (selected Q) σ t X)
+    {Q : qd} {σ t : ℚ} (stable : Stable g Fin.val Fin.val red (selected Q) σ t X)
     (i : Fin k) (j : Fin m) :
     let b := bounds v i j
     b.1 ≤ b.2 ∧ b.2 ≤ G ∧ ∀ z ∈ row Q i.val j.val, ¬(b.1 ≤ z ∧ z < b.2) := by
@@ -6558,7 +6558,7 @@ theorem avoids_selection (v : View g red X) (grid : 0<G) (slope : ∀ i j, 0≤g
   obtain ⟨e,blocker⟩ := (exactQuote idx).mp inRange
   apply stable.stable _ _ blocker
   apply (book g Fin.val Fin.val red (selected Q)).mem_retainedRecords.mpr
-  exact (retained_real ..).mpr ⟨e,Or.inr (decide_eq_true mem)⟩
+  exact (zG ..).mpr ⟨e,Or.inr (decide_eq_true mem)⟩
 end Extraction
 end
 
@@ -6568,22 +6568,22 @@ namespace Extraction
 open Arxiv.«2610.08796»
 open Computability ComplexityTheory BitstringEncoding PolyTimeLib PolyTimeRatLib
 open BoundedMachine (fstP sndP)
-def magnitude (g : GameInput) : ℕ := 2^(PinWalk.bits g+1)
-def width (g : GameInput) (η : ℚ) : ℕ := (2*magnitude g+1)*η.den
+def zT (g : GameInput) : ℕ := 2^(PinWalk.bits g+1)
+def width (g : GameInput) (η : ℚ) : ℕ := (2*zT g+1)*η.den
 def scale (g : GameInput) (η : ℚ) : ℚ := 1 / (width g η : ℚ)
 theorem widthP : IsPolyTime (fun u : GameInput × ℚ => width u.1 u.2) := by
-  have m : IsPolyTime magnitude := by
+  have m : IsPolyTime zT := by
     change IsPolyTime (fun p : GameInput => 2^((bitEncode p).length+1))
     simpa only [List.length_replicate] using
-      isPolyTime_comp (isPolyTime_unaryBitLenSucc (α:=GameInput)) isPolyTime_pow2Len
-  have twice : IsPolyTime (fun u : GameInput × ℚ => 2*magnitude u.1) := isPolyTime_comp (g:=fun p : ℕ × ℕ => p.1*p.2) (isPolyTime_pair (isPolyTime_const 2) (isPolyTime_comp isPolyTime_fst m)) isPolyTime_mulNat
-  have top := combineP twice (isPolyTime_const 1) isPolyTime_addNat
-  exact combineP top (isPolyTime_comp isPolyTime_snd isPolyTime_ratDen) isPolyTime_mulNat
+      qA (zl (α:=GameInput)) isPolyTime_pow2Len
+  have twice : IsPolyTime (fun u : GameInput × ℚ => 2*zT u.1) := qA (g:=fun p : ℕ × ℕ => p.1*p.2) (qE (qD 2) (qA qB m)) qf
+  have top := qF twice (qD 1) qL
+  exact qF top (qA qC qW) qf
 theorem scaleP : IsPolyTime (fun u : GameInput × ℚ => scale u.1 u.2) :=
   by
-  simpa [scale] using combineP (isPolyTime_const (1:ℤ)) widthP isPolyTime_divIntRat
+  simpa [scale] using qF (qD (1:ℤ)) widthP zW
 private theorem memberSize {T : Type} [BitstringEncoding T] {a : T} {xs : List T} (h : a ∈ xs) :
-    PinWalk.bits a ≤ PinWalk.bits xs := elem_bitEncode_le_list_bitEncode h
+    PinWalk.bits a ≤ PinWalk.bits xs := qw h
 private theorem abs_bound {a : ℚ} {M : ℕ} (h : a.num.natAbs ≤ M) : |a| ≤ (M:ℚ) := by
   have eqn := Rat.mul_den_eq_num a
   have prod : |a| * (a.den:ℚ) ≤ M := by
@@ -6594,27 +6594,27 @@ private theorem abs_bound {a : ℚ} {M : ℕ} (h : a.num.natAbs ≤ M) : |a| ≤
   have den : (1:ℚ) ≤ a.den := by exact_mod_cast a.den_pos
   nlinarith [mul_nonneg (abs_nonneg a) (sub_nonneg.mpr den)]
 private theorem diffBound (g : GameInput) (p : ℚ×ℚ) (h : PinWalk.bits p ≤ PinWalk.bits g) :
-    p.1-p.2 ≤ 2*(magnitude g:ℚ) ∧ p.2-p.1 ≤ 2*(magnitude g:ℚ) := by
+    p.1-p.2 ≤ 2*(zT g:ℚ) ∧ p.2-p.1 ≤ 2*(zT g:ℚ) := by
   have pair := PinWalk.pair_bits p.1 p.2
   change PinWalk.bits p = _ at pair
-  have bounded (a : ℚ) (le : PinWalk.bits a ≤ PinWalk.bits g+1) : |a| ≤ (magnitude g:ℚ) :=
+  have bounded (a : ℚ) (le : PinWalk.bits a ≤ PinWalk.bits g+1) : |a| ≤ (zT g:ℚ) :=
     abs_bound (PinWalk.height_mono (PinWalk.height_bits a) le).1
   have a := abs_le.mp (bounded p.1 (by omega))
   have b := abs_le.mp (bounded p.2 (by omega))
   constructor <;> linarith
-theorem grid_parameters (g : GameInput) (valid : g.Valid) {η : ℚ} (pos : 0<η) :
+theorem qp (g : GameInput) (valid : g.Valid) {η : ℚ} (pos : 0<η) :
     0<width g η ∧ 0<scale g η ∧ (∀ j, (model g).gain j * scale g η < 1) ∧
     (∀ i j, (model g).slope i j / width g η ≤ η) ∧ (∀ j, (model g).gain j * scale g η ≤ η) := by
   have core := PinWalk.pair_bits g.1 g.2
   have halves := PinWalk.pair_bits g.2.1 g.2.2
   change PinWalk.bits g = _ at core
   change PinWalk.bits g.2 = _ at halves
-  have gain (j : Fin g.numTargets) : (model g).gain j ≤ 2*(magnitude g:ℚ) := by
+  have gain (j : Fin g.numTargets) : (model g).gain j ≤ 2*(zT g:ℚ) := by
     apply (diffBound g (g.defenderPayoff j) _).2
     have mem := memberSize (List.get_mem g.2.1 j)
     change PinWalk.bits (g.defenderPayoff j) ≤ PinWalk.bits g.2.1 at mem
     omega
-  have slope (i : Fin g.numTypes) (j : Fin g.numTargets) : (model g).slope i j ≤ 2*(magnitude g:ℚ) := by
+  have slope (i : Fin g.numTypes) (j : Fin g.numTargets) : (model g).slope i j ≤ 2*(zT g:ℚ) := by
     apply (diffBound g (g.attackerPayoff i j) _).1
     have h := memberSize (List.get_mem g.2.2 i)
     have hp := PinWalk.pair_bits (g.prior i) (g.attackerPayoffs i)
@@ -6630,13 +6630,13 @@ theorem grid_parameters (g : GameInput) (valid : g.Valid) {η : ℚ} (pos : 0<η
   have one : (1:ℚ) ≤ η*η.den := by
     rw [Rat.mul_den_eq_num]
     exact_mod_cast (show (1:ℤ) ≤ η.num from (Rat.num_pos.mpr pos))
-  have top : (0:ℚ) ≤ 2*magnitude g+1 := by positivity
-  have ht : 2*(magnitude g:ℚ)+1 ≤ η*(width g η:ℚ) := by
+  have top : (0:ℚ) ≤ 2*zT g+1 := by positivity
+  have ht : 2*(zT g:ℚ)+1 ≤ η*(width g η:ℚ) := by
     have ineq := mul_le_mul_of_nonneg_right one top
     push_cast [width]
-    linarith only [ineq,show η*(2*(magnitude g:ℚ)+1)*η.den=(η*η.den)*(2*magnitude g+1) by ring,
-      show η*((2*(magnitude g:ℚ)+1)*η.den)=(η*η.den)*(2*magnitude g+1) by ring]
-  have ht' : 2*(magnitude g:ℚ)+1 ≤ (width g η:ℚ) := by
+    linarith only [ineq,show η*(2*(zT g:ℚ)+1)*η.den=(η*η.den)*(2*zT g+1) by ring,
+      show η*((2*(zT g:ℚ)+1)*η.den)=(η*η.den)*(2*zT g+1) by ring]
+  have ht' : 2*(zT g:ℚ)+1 ≤ (width g η:ℚ) := by
     simpa [width] using mul_le_mul_of_nonneg_left ge top
   refine ⟨dpos,one_div_pos.mpr dq,?_,?_,?_⟩
   · intro j
@@ -6655,10 +6655,10 @@ section
 namespace Extraction
 open Kintali Kintali.ExactRecovery Kintali.ExactRecovery.Expanded Kintali.QuotaSweep BigOperators
 open Arxiv.«2610.08796»
-def fallback (g : GameInput) (hm : 0<g.numTargets) : Fin g.numTypes → Fin g.numTargets :=
+def zK (g : GameInput) (hm : 0<g.numTargets) : Fin g.numTypes → Fin g.numTargets :=
   letI : Nonempty (Fin g.numTargets) := ⟨⟨0,hm⟩⟩
   outsideTarget (model g)
-def Alternative (g : GameInput) (η : ℚ) (G : ℕ) (W : List (ℕ × ℕ × ℕ)) (Q : Selection)
+def Alternative (g : GameInput) (η : ℚ) (G : ℕ) (W : List (ℕ × ℕ × ℕ)) (Q : qd)
     (x : List ℚ) (B : List (List (ℕ × ℕ))) :=
   Success g η x ∨
   ((∀ i < g.numTypes, ∀ j < g.numTargets, let v := cell B i j
@@ -6669,21 +6669,21 @@ theorem interior_trial (g : GameInput) (η : ℚ) (valid : g.Valid) (tol : 0<η)
     (interior : ¬(model g).DirectCase) :
     let G := width g η
     let σ := scale g η
-    let red := fallback g valid.1
+    let red := zK g valid.1
     1 ≤ G ∧ ∃ W : List (ℕ × ℕ × ℕ), W.length ≤ g.numTypes + g.numTargets ∧
       (∀ w ∈ W, w.1 < g.numTypes ∧ w.2.1 < g.numTargets ∧ w.2.2 < G) ∧
       ∀ Q t X, Stable (G:=G) (model g) Fin.val Fin.val red (selected Q) σ t X →
-        (∑ j, (holdings X).physical (model g) σ j)=g.1 →
+        (∑ j, (qH X).physical (model g) σ j)=g.1 →
         ∀ v : View (model g) red X, Alternative g η G W Q
-          (List.ofFn ((holdings X).physical (model g) σ)) (table v) := by
+          (List.ofFn ((qH X).physical (model g) σ)) (table v) := by
   let G := width g η
   let σ := scale g η
-  let red := fallback g valid.1
-  obtain ⟨grid,hs,hSmall,hSlope,hGain⟩ := grid_parameters g valid tol
-  have hValid := model_valid valid
+  let red := zK g valid.1
+  obtain ⟨grid,hs,hSmall,hSlope,hGain⟩ := qp g valid tol
+  have hValid := zx valid
   obtain ⟨p,Y,pos,full,budget⟩ := reference_exists (model g) grid σ hs hSmall red hValid interior
   have outsideMin (i : Fin g.numTypes) (j : Fin g.numTargets) :
-      Holdings.outsideCost (model g) red i ≤ (model g).cost i j (Holdings.endpoint (model g) j) := by
+      Holdings.outsideCost (model g) red i ≤ (model g).cost i j (Holdings.zH (model g) j) := by
     let _ : Nonempty (Fin g.numTargets) := ⟨⟨0,valid.1⟩⟩
     exact outsideTarget_min _ _ _
   obtain ⟨W,size,ranges,trial⟩ := fixed_sparse_witness full grid hs pos tol.le valid outsideMin budget
@@ -6720,7 +6720,7 @@ theorem success_of_equilibrium {g : GameInput} (valid : g.Valid) {η : ℚ} (tol
   let p := (model g).pressure joint
   let openPress := insert 0 ((Finset.univ.filter (fun j => x j < 1)).image p)
   let lam := openPress.max' (Finset.insert_nonempty ..)
-  have h := model_valid valid
+  have h := zx valid
   have nn (i j) : 0≤joint i j := mul_nonneg (h.prior_nonneg i) ((eqm.distribution i).2 j)
   have pn (j) : 0≤p j := mul_nonneg (Finset.sum_nonneg (fun i _ => nn i j)) (h.gain_nonneg j)
   have lp (j) (hx : 0<x j) : lam ≤ p j := by
@@ -6750,9 +6750,9 @@ theorem success_of_equilibrium {g : GameInput} (valid : g.Valid) {η : ℚ} (tol
     exact (Finset.le_max' _ _ mem).trans (le_add_of_nonneg_right tol)
 theorem direct_trial {g : GameInput} (valid : g.Valid) {η : ℚ} (tol : 0≤η)
     (direct : (model g).DirectCase) :
-    Success g η (List.ofFn ((model g).earlyStrategy valid.1).coverage) :=
+    Success g η (List.ofFn ((model g).earlyStrategy valid.1).qb) :=
   success_of_equilibrium valid tol ((model g).earlyStrategy_correct _ valid.2.1
-    (model_valid valid).prior_nonneg (model_valid valid).gain_nonneg direct)
+    (zx valid).prior_nonneg (zx valid).gain_nonneg direct)
 end Extraction
 end
 
@@ -6792,7 +6792,7 @@ private theorem order_eq (g : GameInput) : order g = (model g).defenseOrder.map 
 theorem isDirect_spec (g : GameInput) : isDirect g=true ↔ (model g).DirectCase := by
   simp only [isDirect,decide_eq_true_eq,sites_eq,List.length_map,Game.DirectCase,model]
 theorem early_eq (g : GameInput) (hm : 0<g.numTargets) :
-    early g = List.ofFn ((model g).earlyStrategy hm).coverage := by
+    early g = List.ofFn ((model g).earlyStrategy hm).qb := by
   apply List.ext_getElem
   · simp [early]
   · intro j hj₁ hj₂
@@ -6814,32 +6814,32 @@ theorem early_eq (g : GameInput) (hm : 0<g.numTargets) :
     change (if _ then (1:ℚ) else 0) = (if site ∈ _ then 1 else 0)
     simp only [test]
 theorem activeP : IsPolyTime (fun u : GameInput × ℕ => active u.1 u.2) := by
-  have q := getP ((0,0):PayoffPair) (fstP (sndP (isPolyTime_fst (α:=GameInput) (β:=ℕ)))) isPolyTime_snd
+  have q := getP ((0,0):PayoffPair) (fstP (sndP (qB (α:=GameInput) (β:=ℕ)))) qC
   exact PivotMachine.ltP (fstP q) (sndP q)
 theorem sitesP : IsPolyTime sites :=
   PivotMachine.filterCtx (BudgetPadding.targetIds isPolyTime_id) activeP
 theorem orderP : IsPolyTime order :=
   StaticBook.catP sitesP (PivotMachine.filterCtx (BudgetPadding.targetIds isPolyTime_id) (notP activeP))
 theorem isDirectP : IsPolyTime isDirect := by
-  have r := isPolyTime_fst (α:=ℕ) (β:=List PayoffPair × List (ℚ × List PayoffPair))
-  have n := lenP (fstP (isPolyTime_snd (α:=ℕ) (β:=List PayoffPair × List (ℚ × List PayoffPair))))
-  have le := combineP (lenP sitesP) r isPolyTime_leNat
-  have tests := isPolyTime_ite (eqP r (isPolyTime_const 0)) (isPolyTime_const true)
-    (isPolyTime_ite (eqP r n) (isPolyTime_const true) le)
+  have r := qB (α:=ℕ) (β:=List PayoffPair × List (ℚ × List PayoffPair))
+  have n := lenP (fstP (qC (α:=ℕ) (β:=List PayoffPair × List (ℚ × List PayoffPair))))
+  have le := qF (lenP sitesP) r qV
+  have tests := qJ (eqP r (qD 0)) (qD true)
+    (qJ (eqP r n) (qD true) le)
   convert tests using 1
   funext g
   by_cases a : g.1=0 <;> by_cases b : g.1=g.numTargets <;> simp [isDirect,a,b,GameInput.numTargets] at *
 theorem earlyP : IsPolyTime early := by
   have o : IsPolyTime (fun p : GameInput × ℕ => order p.1) := left orderP
-  have r := BudgetPadding.left (C:=ℕ) (BudgetPadding.left (C:=ℕ) (isPolyTime_fst (α:=ℕ) (β:=List PayoffPair × List (ℚ × List PayoffPair))))
+  have r := BudgetPadding.left (C:=ℕ) (BudgetPadding.left (C:=ℕ) (qB (α:=ℕ) (β:=List PayoffPair × List (ℚ × List PayoffPair))))
   have lt : IsPolyTime (fun u : (GameInput × ℕ) × ℕ => decide (u.2<u.1.1.1)) := by
-    convert notP (combineP r isPolyTime_snd isPolyTime_leNat) using 1
+    convert notP (qF r qC qV) using 1
     funext u
     by_cases lt : u.2<u.1.1.1 <;> simp [lt,Nat.not_le_of_lt, Nat.le_of_not_gt] at *
-  have matchP := andP lt (eqP (getP 0 (left o) isPolyTime_snd) (sndP isPolyTime_fst))
+  have matchP := andP lt (eqP (getP 0 (left o) qC) (sndP qB))
   have anyP := notP (PinWalk.allP (idsP o) (notP matchP))
-  have hit := isPolyTime_ite anyP (isPolyTime_const (1:ℚ)) (isPolyTime_const 0)
-  convert isPolyTime_mapCtx (BudgetPadding.targetIds isPolyTime_id) hit using 1
+  have hit := qJ anyP (qD (1:ℚ)) (qD 0)
+  convert qU (BudgetPadding.targetIds isPolyTime_id) hit using 1
   funext g
   simp only [early,List.any_eq_not_all_not,id_eq,BoundedMachine.get]
   rfl
@@ -6852,10 +6852,10 @@ namespace Extraction
 open Arxiv.«2610.08796» Kintali Kintali.ExactRecovery Kintali.ExactRecovery.Expanded
 open ComplexityTheory PolyTimeLib BigOperators
 open BoundedMachine (fstP sndP)
-abbrev In := (GameInput × ℚ) × Selection
+abbrev In := (GameInput × ℚ) × qd
 abbrev Out := List ℚ × List (List (ℕ × ℕ))
 abbrev ExIn := In × (ℚ × List ℚ)
-def FlatContact (z : QuotaMarket.Input) (t : ℚ) (a : List ℚ) :=
+def zY (z : QuotaMarket.Input) (t : ℚ) (a : List ℚ) :=
   let E := QuotaMarket.Edge z
   let b := QuotaMarket.buyer z
   let s := QuotaMarket.site z
@@ -6873,14 +6873,14 @@ structure InteriorCompiler (build : In → QuotaMarket.Input) (extract : ExIn �
   extractP : IsPolyTime extract
   valid : ∀ g η, g.Valid → 0<η → ¬(model g).DirectCase → ∀ Q, QuotaMarket.Valid (build ((g,η),Q))
   decode : ∀ g η (hg : g.Valid), 0<η → ¬(model g).DirectCase → ∀ Q t a,
-    FlatContact (build ((g,η),Q)) t a →
+    zY (build ((g,η),Q)) t a →
     let G := width g η
-    let red := fallback g hg.1
+    let red := zK g hg.1
     let σ := scale g η
     ∃ (u : ℚ) (X : R (Fin g.numTypes) (Fin g.numTargets) G → ℚ) (v : View (model g) red X),
       Stable (model g) Fin.val Fin.val red (selected Q) σ u X ∧
-      (∑ j, (holdings X).physical (model g) σ j)=g.1 ∧
-      extract (((g,η),Q),t,a) = (List.ofFn ((holdings X).physical (model g) σ), table v)
+      (∑ j, (qH X).physical (model g) σ j)=g.1 ∧
+      extract (((g,η),Q),t,a) = (List.ofFn ((qH X).physical (model g) σ), table v)
 def dummy : QuotaMarket.Input := (0,[2],[1],[(0,0,0)],1)
 private theorem dummy_valid : QuotaMarket.Valid dummy := by
   refine ⟨?_,?_,?_,?_,by decide,?_⟩
@@ -6895,14 +6895,14 @@ def buildBranch (bd : In → QuotaMarket.Input) (s : In) := if isDirect s.1.1 th
 def extractBranch (ex : ExIn → Out) (s : ExIn) := if isDirect s.1.1.1 then (early s.1.1.1,[]) else ex s
 theorem board_of_interior_compiler {bd ex} (h : InteriorCompiler bd ex) :
     OMA.R_Arxiv_2610_08796_exists_isPolyTime_bayesNash_R3_H3_R1.H2 := by
-  have gP := fstP (isPolyTime_fst (α:=GameInput × ℚ) (β:=Selection))
-  have d := isPolyTime_comp gP isDirectP
+  have gP := fstP (qB (α:=GameInput × ℚ) (β:=qd))
+  have d := qA gP isDirectP
   refine ⟨fun u => width u.1 u.2,buildBranch bd,extractBranch ex,widthP,
-    isPolyTime_ite d (isPolyTime_const dummy) h.buildP,
-    isPolyTime_ite (BudgetPadding.left d) (isPolyTime_pair (BudgetPadding.left (isPolyTime_comp gP earlyP)) (isPolyTime_const [])) h.extractP,?_⟩
+    qJ d (qD dummy) h.buildP,
+    qJ (BudgetPadding.left d) (qE (BudgetPadding.left (qA gP earlyP)) (qD [])) h.extractP,?_⟩
   intro g η hg hη
-  have go (W : List (ℕ × ℕ × ℕ)) (Q : Selection) (hv : QuotaMarket.Valid (buildBranch bd ((g,η),Q)))
-      (decode : ∀ t a, FlatContact (buildBranch bd ((g,η),Q)) t a →
+  have go (W : List (ℕ × ℕ × ℕ)) (Q : qd) (hv : QuotaMarket.Valid (buildBranch bd ((g,η),Q)))
+      (decode : ∀ t a, zY (buildBranch bd ((g,η),Q)) t a →
         let out := extractBranch ex (((g,η),Q),t,a)
         Alternative g η (width g η) W Q out.1 out.2) :
       let (nR, bu, si, es, T) := buildBranch bd ((g, η), Q)
@@ -6923,7 +6923,7 @@ theorem board_of_interior_compiler {bd ex} (h : InteriorCompiler bd ex) :
       fun t a ht hn hb hs hm hr => decode t a ⟨ht,hn,hb,hs,hm,hr⟩⟩
   by_cases hd : (model g).DirectCase
   · have yes := (isDirect_spec g).mpr hd
-    refine ⟨(grid_parameters g hg hη).1,[],by simp,by simp,?_⟩
+    refine ⟨(qp g hg hη).1,[],by simp,by simp,?_⟩
     intro Q
     apply go [] Q (by simpa only [buildBranch,yes,if_true] using dummy_valid)
     intro t a _
@@ -6935,7 +6935,7 @@ theorem board_of_interior_compiler {bd ex} (h : InteriorCompiler bd ex) :
     intro Q
     apply go W Q (by simpa only [buildBranch,no,Bool.false_eq_true,if_false] using h.valid g η hg hη hd Q)
     intro t a hit
-    have ok : FlatContact (bd ((g,η),Q)) t a := by simpa only [buildBranch,no,Bool.false_eq_true,if_false] using hit
+    have ok : zY (bd ((g,η),Q)) t a := by simpa only [buildBranch,no,Bool.false_eq_true,if_false] using hit
     obtain ⟨u,X,v,st,bu,matchOut⟩ := h.decode g η hg hη hd Q t a ok
     simp only [extractBranch,no,Bool.false_eq_true,if_false,matchOut]
     exact trial Q u X st bu v
@@ -6953,71 +6953,71 @@ abbrev PairQuery := (GameInput × ℚ) × (ℕ × ℕ)
 def costAt (g : GameInput) (i j : ℕ) (c : ℚ) :=
   let p := BudgetPadding.payAt g i j
   (-p.1) + (p.1 - p.2) * c
-def eligibleTest (q : PairQuery) (z : ℕ) :=
+def qv (q : PairQuery) (z : ℕ) :=
   let (g,η) := q.1
   let (i,j) := q.2
   let b := costAt g i j ((z:ℚ) * scale g η)
   active g j && BudgetPadding.each g.numTargets (fun l =>
     decide (b ≤ costAt g i l (if active g l then 1 else 0)))
-def eligibleLength (q : PairQuery) := QuoteInterval.search (eligibleTest q) (width q.1.1 q.1.2)
+def zX (q : PairQuery) := QuoteInterval.search (qv q) (width q.1.1 q.1.2)
 variable {A : Type} [BitstringEncoding A]
 private theorem costP {g : A → GameInput} {i j : A → ℕ} {c : A → ℚ}
     (hg : IsPolyTime g) (hi : IsPolyTime i) (hj : IsPolyTime j) (hc : IsPolyTime c) :
     IsPolyTime (fun x => costAt (g x) (i x) (j x) (c x)) := by
   have p := getP ((0,0):PayoffPair) (sndP (getP ((0,[]):ℚ × List PayoffPair) (sndP (sndP hg)) hi)) hj
-  have neg := isPolyTime_comp (fstP p) isPolyTime_negRat
-  have diff := combineP (fstP p) (sndP p) isPolyTime_subRat
-  exact combineP neg (PinWalk.mulP diff hc) isPolyTime_addRat
-theorem eligibleTestP : IsPolyTime (fun u : PairQuery × ℕ => eligibleTest u.1 u.2) := by
-  have q := isPolyTime_fst (α:=PairQuery) (β:=ℕ)
+  have neg := qA (fstP p) zo
+  have diff := qF (fstP p) (sndP p) zE
+  exact qF neg (PinWalk.mulP diff hc) isPolyTime_addRat
+theorem eligibleTestP : IsPolyTime (fun u : PairQuery × ℕ => qv u.1 u.2) := by
+  have q := qB (α:=PairQuery) (β:=ℕ)
   have g := fstP (fstP q)
   have i := fstP (sndP q)
   have j := sndP (sndP q)
-  have quote := PinWalk.mulP (isPolyTime_comp isPolyTime_snd isPolyTime_natToRat) (isPolyTime_comp (fstP q) scaleP)
+  have quote := PinWalk.mulP (qA qC qj) (qA (fstP q) scaleP)
   have test {D : Type} [BitstringEncoding D] {g : D → GameInput} {j : D → ℕ}
-      (a : IsPolyTime g) (b : IsPolyTime j) := combineP a b activeP
+      (a : IsPolyTime g) (b : IsPolyTime j) := qF a b activeP
   have c := costP g i j quote
-  have e := isPolyTime_ite (test (left g) isPolyTime_snd) (isPolyTime_const (1:ℚ)) (isPolyTime_const 0)
+  have e := qJ (test (left g) qC) (qD (1:ℚ)) (qD 0)
   exact andP (test g j) (BudgetPadding.eachP (BudgetPadding.targetIds g)
-    (PinWalk.ratLeP (left c) (costP (left g) (left i) isPolyTime_snd e)))
-theorem eligibleLengthP : IsPolyTime eligibleLength :=
-  QuoteInterval.searchP eligibleTestP (isPolyTime_comp isPolyTime_fst widthP)
+    (PinWalk.ratLeP (left c) (costP (left g) (left i) qC e)))
+theorem eligibleLengthP : IsPolyTime zX :=
+  QuoteInterval.searchP eligibleTestP (qA qB widthP)
 private theorem cost_spec (g : GameInput) (i : Fin g.numTypes) (j : Fin g.numTargets) (c : ℚ) :
     costAt g i.val j.val c = (model g).cost i j c := by
   simp only [costAt,BudgetPadding.pay_eq]
   rfl
 theorem eligible_quote_spec (g : GameInput) (η : ℚ) (hg : g.Valid) (i : Fin g.numTypes) (j : Fin g.numTargets)
     (z : Quote (width g η)) :
-    eligibleTest ((g,η),i.val,j.val) z.val=true ↔
-      Holdings.Eligible (model g) (fallback g hg.1) i j z := by
-  let red := fallback g hg.1
+    qv ((g,η),i.val,j.val) z.val=true ↔
+      Holdings.Eligible (model g) (zK g hg.1) i j z := by
+  let red := zK g hg.1
   have best (l : Fin g.numTargets) :
-      Holdings.outsideCost (model g) red i ≤ (model g).cost i l (Holdings.endpoint (model g) l) := by
+      Holdings.outsideCost (model g) red i ≤ (model g).cost i l (Holdings.zH (model g) l) := by
     let _ : Nonempty (Fin g.numTargets) := ⟨⟨0,hg.1⟩⟩
     exact outsideTarget_min _ _ _
-  simp only [eligibleTest,Bool.and_eq_true,active_fin,decide_eq_true_eq,BudgetPadding.each_iff,cost_spec]
+  simp only [qv,Bool.and_eq_true,active_fin,decide_eq_true_eq,BudgetPadding.each_iff,cost_spec]
   have price_eq : (z.val:ℚ)*scale g η = price z := by simp [scale,price,div_eq_mul_inv]
   rw [price_eq]
   refine and_congr_right fun _ => ⟨fun all => ?_,fun h l => ?_⟩
-  · simpa only [active_fin,decide_eq_true_eq,Holdings.endpoint,Holdings.outsideCost,Holdings.quoteCost] using all (fallback g hg.1 i)
+  · simpa only [active_fin,decide_eq_true_eq,Holdings.zH,Holdings.outsideCost,Holdings.quoteCost] using all (zK g hg.1 i)
   · exact h.trans (best l)
 theorem eligible_spec (g : GameInput) (η : ℚ) (hg : g.Valid) (i : Fin g.numTypes) (j : Fin g.numTargets)
     (z : Fin (width g η)) :
-    eligibleTest ((g,η),i.val,j.val) z.val=true ↔
-      Holdings.Eligible (model g) (fallback g hg.1) i j z.castSucc := eligible_quote_spec g η hg i j z.castSucc
+    qv ((g,η),i.val,j.val) z.val=true ↔
+      Holdings.Eligible (model g) (zK g hg.1) i j z.castSucc := eligible_quote_spec g η hg i j z.castSucc
 theorem eligibleLength_eq (g : GameInput) (η : ℚ) (hg : g.Valid) (pos : 0<η)
     (i : Fin g.numTypes) (j : Fin g.numTargets) :
-    eligibleLength ((g,η),i.val,j.val) = eligibleCount (model g) (fallback g hg.1) (width g η) i j := by
+    zX ((g,η),i.val,j.val) = zg (model g) (zK g hg.1) (width g η) i j := by
   let G := width g η
   let q : PairQuery := ((g,η),i.val,j.val)
-  let n := eligibleCount (model g) (fallback g hg.1) G i j
+  let n := zg (model g) (zK g hg.1) G i j
   have le : n ≤ G := eligibleCount_le ..
-  have test (z) (hz : z < G) : eligibleTest q z=true ↔ z<n :=
-    (eligible_spec g η hg i j ⟨z,hz⟩).trans (eligible_iff_lt_count _ _ (grid_parameters g hg pos).1 _ _ ((model_valid hg).slope_nonneg i j) ⟨z,hz⟩)
-  obtain ⟨ub,cut⟩ := QuoteInterval.search_spec (eligibleTest q) G (by
+  have test (z) (hz : z < G) : qv q z=true ↔ z<n :=
+    (eligible_spec g η hg i j ⟨z,hz⟩).trans (eligible_iff_lt_count _ _ (qp g hg pos).1 _ _ ((zx hg).slope_nonneg i j) ⟨z,hz⟩)
+  obtain ⟨ub,cut⟩ := QuoteInterval.search_spec (qv q) G (by
     intro a b ab hb hit
     exact (test a (ab.trans_lt hb)).mpr (ab.trans_lt ((test b hb).mp hit)))
-  change QuoteInterval.search (eligibleTest q) G = n
+  change QuoteInterval.search (qv q) G = n
   apply le_antisymm
   · by_contra! h
     have hn := (test n (h.trans_le ub)).mp ((cut n (h.trans_le ub)).mpr h)
@@ -7035,89 +7035,89 @@ open Kintali Kintali.ExactRecovery Kintali.ExactRecovery.Expanded Arxiv.«2610.0
 open Computability ComplexityTheory BitstringEncoding PolyTimeLib PolyTimeRatLib
 open BoundedMachine (fstP sndP getP idsP eqP notP)
 open BudgetPadding (left)
-def insertNew (xs : List ℕ) (z : ℕ) := if xs.any (fun w => decide (w=z)) then xs else z::xs
-def unique (xs : List ℕ) := xs.foldl insertNew []
+def zM (xs : List ℕ) (z : ℕ) := if xs.any (fun w => decide (w=z)) then xs else z::xs
+def unique (xs : List ℕ) := xs.foldl zM []
 private theorem unique_aux (xs acc : List ℕ) (ok : acc.Nodup) :
-    (xs.foldl insertNew acc).Nodup ∧ ∀ z, z ∈ xs.foldl insertNew acc ↔ z ∈ acc ∨ z ∈ xs := by
+    (xs.foldl zM acc).Nodup ∧ ∀ z, z ∈ xs.foldl zM acc ↔ z ∈ acc ∨ z ∈ xs := by
   induction xs generalizing acc with
   | nil => simp [ok]
   | cons a xs ih =>
     rw [List.foldl_cons]
     by_cases mem : a ∈ acc
-    · simp [insertNew,List.any_eq_true,mem]
+    · simp [zM,List.any_eq_true,mem]
       obtain ⟨n,iff⟩ := ih acc ok
       exact ⟨n,fun z => by rw [iff]; by_cases same : z=a <;> simp_all⟩
-    · simp [insertNew,List.any_eq_true,mem]
+    · simp [zM,List.any_eq_true,mem]
       obtain ⟨n,iff⟩ := ih (a::acc) (List.nodup_cons.mpr ⟨mem,ok⟩)
       exact ⟨n,fun z => by simp only [iff,List.mem_cons]; tauto⟩
 private theorem unique_bits (xs acc : List ℕ) :
-    PinWalk.bits (xs.foldl insertNew acc) ≤ PinWalk.bits xs+PinWalk.bits acc := by
+    PinWalk.bits (xs.foldl zM acc) ≤ PinWalk.bits xs+PinWalk.bits acc := by
   induction xs generalizing acc with
-  | nil => simp [PinWalk.bits,bitEncode_nil]
+  | nil => simp [PinWalk.bits,zI]
   | cons a xs ih =>
-    have h := ih (insertNew acc a)
+    have h := ih (zM acc a)
     rw [List.foldl_cons]
     apply h.trans
-    unfold insertNew PinWalk.bits
-    split <;> simp only [bitEncode_cons,List.length_append,length_delimit] <;> omega
+    unfold zM PinWalk.bits
+    split <;> simp only [qq,List.length_append,length_delimit] <;> omega
 theorem uniqueP : IsPolyTime unique := by
-  let step (u : (Bool × List ℕ) × ℕ) := insertNew u.1.2 u.2
-  have xs := sndP (isPolyTime_fst (α:=Bool × List ℕ) (β:=ℕ))
-  have z := isPolyTime_snd (α:=Bool × List ℕ) (β:=ℕ)
-  have anyP := notP (PinWalk.allP xs (notP (eqP isPolyTime_snd (left z))))
-  have prepend := StaticBook.catP (isPolyTime_comp z isPolyTime_singleton) xs
+  let step (u : (Bool × List ℕ) × ℕ) := zM u.1.2 u.2
+  have xs := sndP (qB (α:=Bool × List ℕ) (β:=ℕ))
+  have z := qC (α:=Bool × List ℕ) (β:=ℕ)
+  have anyP := notP (PinWalk.allP xs (notP (eqP qC (left z))))
+  have prepend := StaticBook.catP (qA z qm) xs
   have sc : IsPolyTime step := by
-    convert isPolyTime_ite anyP xs prepend using 1
+    convert qJ anyP xs prepend using 1
     funext u
-    simp only [step,insertNew,List.any_eq_not_all_not,List.singleton_append]
-  have fold := isPolyTime_foldlCtx (isPolyTime_const ([] : List ℕ)) sc Polynomial.X (by
+    simp only [step,zM,List.any_eq_not_all_not,List.singleton_append]
+  have fold := qN (qD ([] : List ℕ)) sc Polynomial.X (by
     intro _ done rem
     have h := unique_bits done []
-    change PinWalk.bits (done.foldl insertNew []) ≤ _
+    change PinWalk.bits (done.foldl zM []) ≤ _
     simp only [Polynomial.eval_X]
     change _ ≤ PinWalk.bits (_,done++rem)
     simp only [PinWalk.pair_bits]
-    simp only [PinWalk.bits,bitEncode_nil,List.length_nil,Nat.add_zero] at h
+    simp only [PinWalk.bits,zI,List.length_nil,Nat.add_zero] at h
     unfold PinWalk.bits
-    rw [bitEncode_append,List.length_append]
+    rw [zC,List.length_append]
     omega)
-  exact isPolyTime_comp (g:=fun p : Bool × List ℕ => p.2.foldl insertNew []) (isPolyTime_pair (isPolyTime_const false) isPolyTime_id) fold
-abbrev RealInput := PairQuery × Selection
+  exact qA (g:=fun p : Bool × List ℕ => p.2.foldl zM []) (qE (qD false) isPolyTime_id) fold
+abbrev RealInput := PairQuery × qd
 def pairQuotes (u : RealInput) :=
   let q := u.1
   let G := width q.1.1 q.1.2
-  let zs := unique ((row u.2 q.2.1 q.2.2).filter fun z => decide (z < eligibleLength q))
-  if eligibleTest q G then G::zs else zs
+  let zs := unique ((row u.2 q.2.1 q.2.2).filter fun z => decide (z < zX q))
+  if qv q G then G::zs else zs
 theorem pairQuotesP : IsPolyTime pairQuotes := by
-  have q := isPolyTime_fst (α:=PairQuery) (β:=Selection)
-  have G := isPolyTime_comp (fstP q) widthP
-  have sel := getP ([]:List ℕ) (getP ([]:List (List ℕ)) isPolyTime_snd (fstP (sndP q))) (sndP (sndP q))
-  have lt := notP (combineP (left (isPolyTime_comp q eligibleLengthP)) isPolyTime_snd isPolyTime_leNat)
-  have kept := isPolyTime_comp (PivotMachine.filterCtx sel lt) uniqueP
-  have capTest := combineP q G eligibleTestP
-  convert isPolyTime_ite capTest (StaticBook.catP (isPolyTime_comp G isPolyTime_singleton) kept) kept using 1
+  have q := qB (α:=PairQuery) (β:=qd)
+  have G := qA (fstP q) widthP
+  have sel := getP ([]:List ℕ) (getP ([]:List (List ℕ)) qC (fstP (sndP q))) (sndP (sndP q))
+  have lt := notP (qF (left (qA q eligibleLengthP)) qC qV)
+  have kept := qA (PivotMachine.filterCtx sel lt) uniqueP
+  have capTest := qF q G eligibleTestP
+  convert qJ capTest (StaticBook.catP (qA G qm) kept) kept using 1
   funext u
   simp [pairQuotes,row,BoundedMachine.get,← decide_not,not_le]
-theorem pairQuotes_spec (g : GameInput) (η : ℚ) (hg : g.Valid) (pos : 0<η) (Q : Selection)
+theorem pairQuotes_spec (g : GameInput) (η : ℚ) (hg : g.Valid) (pos : 0<η) (Q : qd)
     (i : Fin g.numTypes) (j : Fin g.numTargets) :
     let G := width g η
     let qs := pairQuotes (((g,η),i.val,j.val),Q)
     qs.Nodup ∧ (∀ n ∈ qs, n ≤ G) ∧ ∀ z : Quote G, z.val ∈ qs ↔
-      realBid i j z ∈ (book (model g) Fin.val Fin.val (fallback g hg.1) (selected Q)).retained := by
+      realBid i j z ∈ (book (model g) Fin.val Fin.val (zK g hg.1) (selected Q)).qM := by
   let G := width g η
   let q : PairQuery := ((g,η),i.val,j.val)
-  let zs := unique ((row Q i.val j.val).filter fun z => decide (z < eligibleLength q))
-  have hz := unique_aux ((row Q i.val j.val).filter fun z => decide (z < eligibleLength q)) [] (by simp)
-  have mem (x : ℕ) : x ∈ zs ↔ x ∈ row Q i.val j.val ∧ x < eligibleLength q := by
+  let zs := unique ((row Q i.val j.val).filter fun z => decide (z < zX q))
+  have hz := unique_aux ((row Q i.val j.val).filter fun z => decide (z < zX q)) [] (by simp)
+  have mem (x : ℕ) : x ∈ zs ↔ x ∈ row Q i.val j.val ∧ x < zX q := by
     simpa [zs,unique] using hz.2 x
-  have nle : eligibleLength q ≤ G := (eligibleLength_eq g η hg pos i j).trans_le (eligibleCount_le ..)
+  have nle : zX q ≤ G := (eligibleLength_eq g η hg pos i j).trans_le (eligibleCount_le ..)
   have absent : G ∉ zs := fun hm => (not_lt_of_ge nle) ((mem G).mp hm).2
   have capEq := eligible_quote_spec g η hg i j (cap G)
-  change eligibleTest q G=true ↔ _ at capEq
-  have contains (x : ℕ) : x ∈ pairQuotes (q,Q) ↔ (x=G ∧ eligibleTest q G=true) ∨ x∈zs := by
-    cases eqn : eligibleTest q G <;> simp [pairQuotes,zs,q,G] at eqn ⊢ <;> simp [eqn]
+  change qv q G=true ↔ _ at capEq
+  have contains (x : ℕ) : x ∈ pairQuotes (q,Q) ↔ (x=G ∧ qv q G=true) ∨ x∈zs := by
+    cases eqn : qv q G <;> simp [pairQuotes,zs,q,G] at eqn ⊢ <;> simp [eqn]
   have nodup : (pairQuotes (q,Q)).Nodup := by
-    change (if eligibleTest q G then G::zs else zs).Nodup
+    change (if qv q G then G::zs else zs).Nodup
     split
     · exact List.nodup_cons.mpr ⟨absent,hz.1⟩
     · exact hz.1
@@ -7127,16 +7127,16 @@ theorem pairQuotes_spec (g : GameInput) (η : ℚ) (hg : g.Valid) (pos : 0<η) (
     · rfl
     · exact ((mem x).mp hm).2.le.trans nle
   · intro z
-    rw [contains,retained_real]
+    rw [contains,zG]
     by_cases eqn : z = cap G
     · subst z
-      change (G=G ∧ eligibleTest q G=true ∨ G∈zs) ↔ _ ∧ (cap G=cap G ∨ _)
+      change (G=G ∧ qv q G=true ∨ G∈zs) ↔ _ ∧ (cap G=cap G ∨ _)
       simpa only [absent,or_false,true_and,eq_self,true_or,and_true] using capEq
     · have diff : z.val ≠ G := fun e => eqn (Fin.ext e)
       have lt : z.val < G := by have := z.isLt; omega
       let z' : Fin G := ⟨z.val,lt⟩
       have eq : z'.castSucc=z := Fin.ext rfl
-      have hit := eligible_iff_lt_count (model g) (fallback g hg.1) (grid_parameters g hg pos).1 i j ((model_valid hg).slope_nonneg i j) z'
+      have hit := eligible_iff_lt_count (model g) (zK g hg.1) (qp g hg pos).1 i j ((zx hg).slope_nonneg i j) z'
       rw [eq,← eligibleLength_eq g η hg pos i j] at hit
       change (_ ∧ _ ∨ _) ↔ _ ∧ (z=cap G ∨ _)
       simp only [diff,false_and,false_or,eqn,selected,decide_eq_true_eq,mem]
@@ -7167,21 +7167,21 @@ private theorem tagged_nodup {T : Type} {n : ℕ} {f : ℕ → List T}
 private theorem taggedP {A T : Type} [BitstringEncoding A] [BitstringEncoding T] {n : A → ℕ}
     {f : A × ℕ → List T} (hn : IsPolyTime (fun x => List.range (n x))) (hf : IsPolyTime f) :
     IsPolyTime (fun x => tagged (n x) (fun i => f (x,i))) :=
-  isPolyTime_flatMapCtx hn (isPolyTime_mapCtx hf (isPolyTime_pair (sndP isPolyTime_fst) isPolyTime_snd))
-def realBook (s : In) := tagged s.1.1.numTypes (fun i => tagged s.1.1.numTargets
+  isPolyTime_flatMapCtx hn (qU hf (qE (sndP qB) qC))
+def zu (s : In) := tagged s.1.1.numTypes (fun i => tagged s.1.1.numTargets
   (fun j => pairQuotes ((s.1,i,j),s.2)))
-theorem realBookP : IsPolyTime realBook := by
-  have sg := isPolyTime_fst (α:=GameInput × ℚ) (β:=Selection)
-  have loc := isPolyTime_fst (α:=In × ℕ) (β:=ℕ)
-  have arg := isPolyTime_pair (isPolyTime_pair (fstP (fstP loc)) (isPolyTime_pair (sndP loc) isPolyTime_snd)) (sndP (fstP loc))
+theorem realBookP : IsPolyTime zu := by
+  have sg := qB (α:=GameInput × ℚ) (β:=qd)
+  have loc := qB (α:=In × ℕ) (β:=ℕ)
+  have arg := qE (qE (fstP (fstP loc)) (qE (sndP loc) qC)) (sndP (fstP loc))
   exact taggedP (BudgetPadding.typeIds (fstP sg))
-    (taggedP (BudgetPadding.targetIds (left (fstP sg))) (isPolyTime_comp arg pairQuotesP))
-theorem realBook_spec (g : GameInput) (η : ℚ) (valid : g.Valid) (pos : 0<η) (Q : Selection) :
-    let edges := realBook ((g,η),Q)
+    (taggedP (BudgetPadding.targetIds (left (fstP sg))) (qA arg pairQuotesP))
+theorem realBook_spec (g : GameInput) (η : ℚ) (valid : g.Valid) (pos : 0<η) (Q : qd) :
+    let edges := zu ((g,η),Q)
     let G := width g η
     edges.Nodup ∧ (∀ w ∈ edges, w.1<g.numTypes ∧ w.2.1<g.numTargets ∧ w.2.2 ≤ G) ∧
       ∀ (i : Fin g.numTypes) (j : Fin g.numTargets) (z : Quote G),
-        (i.val,j.val,z.val) ∈ edges ↔ realBid i j z ∈ (book (model g) Fin.val Fin.val (fallback g valid.1) (selected Q)).retained := by
+        (i.val,j.val,z.val) ∈ edges ↔ realBid i j z ∈ (book (model g) Fin.val Fin.val (zK g valid.1) (selected Q)).qM := by
   have spec := pairQuotes_spec g η valid pos Q
   refine ⟨tagged_nodup (fun i hi => tagged_nodup (fun j hj => (spec ⟨i,hi⟩ ⟨j,hj⟩).1)),?_,?_⟩
   · rintro ⟨i,j,z⟩ mem
@@ -7189,7 +7189,7 @@ theorem realBook_spec (g : GameInput) (η : ℚ) (valid : g.Valid) (pos : 0<η) 
     obtain ⟨hj,mem⟩ := mem_tagged.mp mem
     exact ⟨hi,hj,(spec ⟨i,hi⟩ ⟨j,hj⟩).2.1 z mem⟩
   · intro i j z
-    simp only [realBook,mem_tagged,Fin.is_lt,true_and]
+    simp only [zu,mem_tagged,Fin.is_lt,true_and]
     exact (spec i j).2.2 z
 end Extraction
 end
@@ -7241,7 +7241,7 @@ variable [DecidableEq I] [DecidableEq J] [DecidableEq A] [DecidableEq H]
 variable [Encodable I] [Encodable J]
 def rank (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (L : Layout I J G A H) (v : V I J H)
     (r : R I J A H) : ℕ :=
-  Expanded.ordinalRank (fun f => Expanded.key g bi si (L.embedVertex v) (L.embedRecord f)) r
+  Expanded.zw (fun f => Expanded.key g bi si (L.embedVertex v) (L.embedRecord f)) r
 omit [DecidableEq I] [DecidableEq J] [DecidableEq A] [DecidableEq H] in
 theorem rank_lt_iff (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (L : Layout I J G A H)
     (v : V I J H) (r s : R I J A H) :
@@ -7269,10 +7269,10 @@ def market (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (L : Layout I J G A 
     · have same : v = w := Finset.mem_singleton.mp hv
       subst v
       rcases f with e | u
-      · exact (rank_lt_iff g bi si L w (.inl e) (.inr w)).mpr (Expanded.ordinary_before_slack ..)
+      · exact (rank_lt_iff g bi si L w (.inl e) (.inr w)).mpr (Expanded.zF ..)
       · exact (hne (congrArg Sum.inr (Finset.mem_singleton.mp hf).symm)).elim
 variable [Encodable A] [Encodable H]
-/-- All listed real bids are retained. A private group is retained precisely
+/-- All listed real bids are qM. A private group is qM precisely
 at an active site. The layout's real embedding is supplied by the selected
 eligible quotes and caps. -/
 def book (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (L : Layout I J G A H) :
@@ -7287,12 +7287,12 @@ def book (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (L : Layout I J G A H)
       ends_vacancy := fun _ => rfl
       records := Finset.univ.sort
       complete := fun _ => by simp
-      retained := Finset.univ.filter fun e => Sum.elim (fun _ => true)
+      qM := Finset.univ.filter fun e => Sum.elim (fun _ => true)
         (fun h => decide (0 < g.gain (L.representative h).1)) e = true }
 theorem real_retained (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (L : Layout I J G A H)
-    (a : A) : Sum.inl a ∈ (book g bi si L).retained := by simp [book]
+    (a : A) : Sum.inl a ∈ (book g bi si L).qM := by simp [book]
 theorem group_retained (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (L : Layout I J G A H)
-    (h : H) : Sum.inr h ∈ (book g bi si L).retained ↔ 0 < g.gain (L.representative h).1 := by
+    (h : H) : Sum.inr h ∈ (book g bi si L).qM ↔ 0 < g.gain (L.representative h).1 := by
   simp [book]
 def mass (g : Game I J) (σ : ℚ) (L : Layout I J G A H) : B I H → ℚ
   | .inl i => g.prior i
@@ -7321,13 +7321,13 @@ theorem positive_image {i : A ↪ R} {x : A → ℚ} {r : R} (h : 0 < extend i x
   · have hz := extend_zero x (fun a ha => hm ⟨a, ha⟩)
     simp [hz] at h
 /-- Lift a stable restricted allocation into the same restriction expressed
-inside the larger grid. This conclusion concerns the retained image bids. -/
+inside the larger grid. This conclusion concerns the qM image bids. -/
 theorem stable_extend [Fintype R] {small : Market V A} {big : Market V R}
     (i : A ↪ R) (ends : ∀ a, big.ends (i a) = small.ends a)
     (rank : ∀ v a b, v ∈ small.ends a → v ∈ small.ends b →
       big.rank v (i a) < big.rank v (i b) → small.rank v a < small.rank v b)
-    {retained : Finset A} {q : V → ℚ} {x : A → ℚ} (hx : small.StableOn retained q x) :
-    big.StableOn (retained.map i) q (extend i x) := by
+    {qM : Finset A} {q : V → ℚ} {x : A → ℚ} (hx : small.StableOn qM q x) :
+    big.StableOn (qM.map i) q (extend i x) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro r
     exact Finset.sum_nonneg fun _ _ => by split; exact hx.nonneg _; exact le_rfl
@@ -7366,14 +7366,14 @@ variable [Fintype I] [Fintype J] [Fintype A] [DecidableEq I] [DecidableEq J] [De
 variable [Encodable I] [Encodable J] [Encodable A]
 variable {g : Game I J} {bi : I → ℕ} {si : J → ℕ} {redirect : I → J}
 variable {optional : I → J → Quote G → Bool} {L : Layout I J G A H}
-/-- The sparse real index contains exactly the retained grid quotes. -/
+/-- The sparse real index contains exactly the qM grid quotes. -/
 def ListsReal (L : Layout I J G A H) (g : Game I J) (bi : I → ℕ) (si : J → ℕ)
     (redirect : I → J) (optional : I → J → Quote G → Bool) : Prop :=
   ∀ d : I × (J × Quote G), (∃ a, L.real a = d) ↔
-    Sum.inl d ∈ (Expanded.book g bi si redirect optional).retained
+    Sum.inl d ∈ (Expanded.book g bi si redirect optional).qM
 theorem elementary_retained_image (listed : ListsReal L g bi si redirect optional) :
     ((book g bi si L.elementary).retainedRecords.map L.elementary.embedRecord) =
-      Expanded.retained g bi si redirect optional := by
+      Expanded.qM g bi si redirect optional := by
   let S := book g bi si L.elementary
   let K := Expanded.book g bi si redirect optional
   ext r
@@ -7384,18 +7384,18 @@ theorem elementary_retained_image (listed : ListsReal L g bi si redirect optiona
     apply K.mem_retainedRecords.mpr
     rcases b with a | ⟨j,k⟩
     · exact (listed (L.real a)).mp ⟨a,rfl⟩
-    · exact (Expanded.retained_private ..).mpr ((group_retained ..).mp hb)
+    · exact (Expanded.zi ..).mpr ((group_retained ..).mp hb)
   · rintro member
     obtain ⟨b,hb,rfl⟩ := Finset.mem_map.mp member
     rcases b with d | ⟨j,k⟩
     · obtain ⟨a,rfl⟩ := (listed d).mpr hb
       exact Finset.mem_map.mpr ⟨bid (.inl a), S.mem_retainedRecords.mpr (real_retained ..), rfl⟩
     · exact Finset.mem_map.mpr ⟨bid (.inr (j,k)), S.mem_retainedRecords.mpr
-        ((group_retained ..).mpr ((Expanded.retained_private ..).mp hb)), rfl⟩
+        ((group_retained ..).mpr ((Expanded.zi ..).mp hb)), rfl⟩
 theorem elementary_stable_extend (listed : ListsReal L g bi si redirect optional)
     {q : Expanded.V I J G → ℚ} {x : R I J A (J × Fin G) → ℚ}
     (stable : (book g bi si L.elementary).market.StableOn (book g bi si L.elementary).retainedRecords q x) :
-    (Expanded.market g bi si).StableOn (Expanded.retained g bi si redirect optional) q
+    (Expanded.market g bi si).StableOn (Expanded.qM g bi si redirect optional) q
       (Restriction.extend L.elementary.embedRecord x) := by
   rw [← elementary_retained_image listed]
   apply Restriction.stable_extend L.elementary.embedRecord _ _ stable
@@ -7447,7 +7447,7 @@ theorem group_sum {w p : ℚ} {n : ℕ} (hp : 0 ≤ p) (hn : p ≤ (n : ℚ)*w) 
 theorem outside_sum {w p : ℚ} {n : ℕ} (hp : 0 ≤ p) (hn : p ≤ (n : ℚ)*w) :
     (∑ k : Fin n, (w - fill w p k.val)) = (n : ℚ)*w - p := by
   simp [Finset.sum_sub_distrib, group_sum hp hn]
-/-- A finite partition with members numbered from highest to lowest
+/-- A finite qI with members numbered from highest to lowest
 site priority. Empty groups are permitted. -/
 structure Partition (F H : Type*) where
   size : H → ℕ
@@ -7476,12 +7476,12 @@ open scoped BigOperators
 namespace Kintali.QuotaSweep.Grouping
 abbrev PrivateBook (I S R F : Type*) [DecidableEq I] [DecidableEq S] [DecidableEq R]
     [DecidableEq F] := Book (I ⊕ F) S (R ⊕ F)
-abbrev PrivateRecord (I S R F : Type*) := Record (I ⊕ F) S (R ⊕ F)
+abbrev ql (I S R F : Type*) := Record (I ⊕ F) S (R ⊕ F)
 namespace Partition
 variable {I S R F H : Type*} (P : Partition F H)
 def buyer : I ⊕ F → I ⊕ H := Sum.map id P.group
 def edge : R ⊕ F → R ⊕ H := Sum.map id P.group
-def record : PrivateRecord I S R F → PrivateRecord I S R H :=
+def record : ql I S R F → ql I S R H :=
   Sum.map P.edge (Sum.map P.buyer id)
 def coarseMass (realMass : I → ℚ) (unit : H → ℚ) : I ⊕ H → ℚ :=
   Sum.elim realMass (fun h => (P.size h : ℚ) * unit h)
@@ -7489,7 +7489,7 @@ def fineMass (realMass : I → ℚ) (unit : H → ℚ) : I ⊕ F → ℚ :=
   Sum.elim realMass (fun f => unit (P.group f))
 /-- Keep real records and vacancies fixed and fill each private group from
 highest rank down; assign each fine buyer the remaining outside balance. -/
-def expand (unit : H → ℚ) (x : PrivateRecord I S R H → ℚ) : PrivateRecord I S R F → ℚ
+def expand (unit : H → ℚ) (x : ql I S R H → ℚ) : ql I S R F → ℚ
   | .inl (.inl e) => x (bid (.inl e))
   | .inl (.inr f) => fill (unit (P.group f)) (x (bid (.inr (P.group f)))) (P.index f)
   | .inr (.inl (.inl i)) => x (outside (.inl i))
@@ -7500,7 +7500,7 @@ end Partition
 variable {I S R F H : Type*} [DecidableEq I] [DecidableEq S] [DecidableEq R]
 variable [DecidableEq F] [DecidableEq H]
 variable {P : Partition F H} {C : PrivateBook I S R H} {L : PrivateBook I S R F}
-/-- Structural data for splitting private groups while preserving the retained
+/-- Structural data for splitting private groups while preserving the qM
 real bids and every strict comparison between distinct coarse records. -/
 structure Refinement (P : Partition F H) (C : PrivateBook I S R H) (L : PrivateBook I S R F) where
   realOwner : R → I
@@ -7509,7 +7509,7 @@ structure Refinement (P : Partition F H) (C : PrivateBook I S R H) (L : PrivateB
   coarse_private : ∀ h, C.buyer (.inr h) = .inr h
   fine_private : ∀ f, L.buyer (.inr f) = .inr f
   sites : ∀ e, L.site e = C.site (P.edge e)
-  retained : ∀ e, e ∈ L.retained ↔ P.edge e ∈ C.retained
+  qM : ∀ e, e ∈ L.qM ↔ P.edge e ∈ C.qM
   buyer_rank : ∀ b e f, Sum.inl b ∈ L.market.ends e → Sum.inl b ∈ L.market.ends f →
     L.market.rank (.inl b) e < L.market.rank (.inl b) f →
     C.market.rank (.inl (P.buyer b)) (P.record e) < C.market.rank (.inl (P.buyer b)) (P.record f)
@@ -7525,7 +7525,7 @@ include A
 theorem owners (e : R ⊕ F) : P.buyer (L.buyer e) = C.buyer (P.edge e) := by
   cases e <;> simp [Partition.buyer, Partition.edge, A.coarse_real, A.fine_real,
     A.coarse_private, A.fine_private]
-theorem maps_buyer {b : I ⊕ F} {e : PrivateRecord I S R F} (h : Sum.inl b ∈ L.market.ends e) :
+theorem maps_buyer {b : I ⊕ F} {e : ql I S R F} (h : Sum.inl b ∈ L.market.ends e) :
     Sum.inl (P.buyer b) ∈ C.market.ends (P.record e) := by
   rcases e with e | b' | s
   · change Sum.inl (P.buyer b) ∈ C.market.ends (bid (P.edge e))
@@ -7537,7 +7537,7 @@ theorem maps_buyer {b : I ⊕ F} {e : PrivateRecord I S R F} (h : Sum.inl b ∈ 
     simp [h, C.ends_outside]
   · change Sum.inl b ∈ L.market.ends (vacancy s) at h
     simp [L.ends_vacancy] at h
-theorem maps_site {s : S} {e : PrivateRecord I S R F} (h : Sum.inr s ∈ L.market.ends e) :
+theorem maps_site {s : S} {e : ql I S R F} (h : Sum.inr s ∈ L.market.ends e) :
     Sum.inr s ∈ C.market.ends (P.record e) := by
   rcases e with e | b | t
   · change Sum.inr s ∈ C.market.ends (bid (P.edge e))
@@ -7549,7 +7549,7 @@ theorem maps_site {s : S} {e : PrivateRecord I S R F} (h : Sum.inr s ∈ L.marke
     simpa [L.ends_vacancy, C.ends_vacancy] using h
 /-- A fine private buyer can accept its unique ordinary bid only by
 surrendering positive outside mass. -/
-theorem private_accepts {y : PrivateRecord I S R F → ℚ} {f : F}
+theorem private_accepts {y : ql I S R F → ℚ} {f : F}
     (ha : L.market.Accepts y (.inl (.inr f)) (bid (.inr f))) :
     0 < y (outside (.inr f)) := by
   obtain ⟨r, hi, hr, hp⟩ := ha
@@ -7566,14 +7566,14 @@ theorem private_accepts {y : PrivateRecord I S R F → ℚ} {f : F}
   · change Sum.inl (Sum.inr f) ∈ L.market.ends (vacancy s) at hi
     simp [L.ends_vacancy] at hi
 variable [Fintype I] [Fintype S] [Fintype R] [Fintype H]
-theorem private_row {x : PrivateRecord I S R H → ℚ} {rate : S → ℚ} {mass : I → ℚ}
+theorem private_row {x : ql I S R H → ℚ} {rate : S → ℚ} {mass : I → ℚ}
     {unit : H → ℚ} {t : ℚ}
     (hx : C.market.StableOn C.retainedRecords (Book.quota rate (P.coarseMass mass unit) t) x)
     (h : H) :
     x (bid (.inr h)) + x (outside (.inr h)) = (P.size h : ℚ)*unit h := by
   simpa [Fintype.sum_sum_type, A.coarse_real, A.coarse_private, Partition.coarseMass] using
     C.buyer_balance hx (.inr h)
-theorem outside_fiber {x : PrivateRecord I S R H → ℚ} {rate : S → ℚ} {mass : I → ℚ}
+theorem outside_fiber {x : ql I S R H → ℚ} {rate : S → ℚ} {mass : I → ℚ}
     {unit : H → ℚ} {t : ℚ}
     (hx : C.market.StableOn C.retainedRecords (Book.quota rate (P.coarseMass mass unit) t) x)
     (h : H) :
@@ -7584,10 +7584,10 @@ theorem outside_fiber {x : PrivateRecord I S R H → ℚ} {rate : S → ℚ} {ma
   simp only [Partition.expand, Partition.group_symm, Partition.index_symm]
   rw [outside_sum (hx.nonneg _) hcap]
   linarith
-theorem positive_coarse {x : PrivateRecord I S R H → ℚ} {rate : S → ℚ} {mass : I → ℚ}
+theorem positive_coarse {x : ql I S R H → ℚ} {rate : S → ℚ} {mass : I → ℚ}
     {unit : H → ℚ} {t : ℚ} (hw : ∀ h, 0 ≤ unit h)
     (hx : C.market.StableOn C.retainedRecords (Book.quota rate (P.coarseMass mass unit) t) x)
-    {e : PrivateRecord I S R F} (hp : 0 < P.expand unit x e) : 0 < x (P.record e) := by
+    {e : ql I S R F} (hp : 0 < P.expand unit x e) : 0 < x (P.record e) := by
   rcases e with (e | f) | (i | f) | s
   · exact hp
   · change 0 < x (bid (.inr (P.group f)))
@@ -7642,7 +7642,7 @@ variable {P : Partition F H} {C : PrivateBook I S R H} {L : PrivateBook I S R F}
 variable (A : Refinement P C L)
 include A
 private theorem same_group_impossible {unit : H → ℚ} (hw : ∀ h, 0 ≤ unit h)
-    {x : PrivateRecord I S R H → ℚ} {e : R ⊕ F} {r : PrivateRecord I S R F}
+    {x : ql I S R H → ℚ} {e : R ⊕ F} {r : ql I S R F}
     (heq : P.record (bid e) = P.record r)
     (ha : L.market.Accepts (P.expand unit x) (.inl (L.buyer e)) (bid e))
     (hlt : L.market.rank (.inr (L.site e)) (bid e) < L.market.rank (.inr (L.site e)) r)
@@ -7661,7 +7661,7 @@ private theorem same_group_impossible {unit : H → ℚ} (hw : ∀ h, 0 ≤ unit
     exact (lt_irrefl _) hpa
 variable [Fintype I] [Fintype S] [Fintype R] [Fintype H]
 variable {rate : S → ℚ} {mass : I → ℚ} {unit : H → ℚ} {t : ℚ}
-variable {x : PrivateRecord I S R H → ℚ}
+variable {x : ql I S R H → ℚ}
 theorem block_projects (hw : ∀ h, 0 ≤ unit h)
     (hx : C.market.StableOn C.retainedRecords (Book.quota rate (P.coarseMass mass unit) t) x)
     {e : R ⊕ F} (hb : L.market.Blocks (P.expand unit x) (bid e)) :
@@ -7718,7 +7718,7 @@ private theorem fine_site_balance
   erw [hpriv]
   exact hcoarse
 /-- The expansion conserves individual buyer balances and site quotas, uses
-only retained ordinary bids and is stable in the full elementary private
+only qM ordinary bids and is stable in the full elementary private
 book. Real purchases and vacant masses are definitionally the original ones. -/
 theorem stable_expand (hw : ∀ h, 0 ≤ unit h)
     (hx : C.market.StableOn C.retainedRecords (Book.quota rate (P.coarseMass mass unit) t) x) :
@@ -7735,7 +7735,7 @@ theorem stable_expand (hw : ∀ h, 0 ≤ unit h)
     · exact A.fine_buyer_balance hx b
     · exact A.fine_site_balance hx s
   · rintro (e | b | s) hc hp
-    · apply L.mem_retainedRecords.mpr ((A.retained e).mpr ?_)
+    · apply L.mem_retainedRecords.mpr ((A.qM e).mpr ?_)
       exact C.mem_retainedRecords.mp
         (hx.support (bid (P.edge e)) (C.bid_degree _) (A.positive_coarse hw hx hp))
     · change (L.market.ends (outside b)).card = 2 at hc
@@ -7744,7 +7744,7 @@ theorem stable_expand (hw : ∀ h, 0 ≤ unit h)
       simp [L.ends_vacancy] at hc
   · intro r hr hb
     obtain ⟨e, hm, rfl⟩ := Finset.mem_map.mp hr
-    exact hx.stable (bid (P.edge e)) (C.mem_retainedRecords.mpr ((A.retained e).mp hm))
+    exact hx.stable (bid (P.edge e)) (C.mem_retainedRecords.mpr ((A.qM e).mp hm))
       (A.block_projects hw hx hb)
 end Kintali.QuotaSweep.Grouping.Refinement
 end
@@ -7780,12 +7780,12 @@ theorem fineMass_eq (g : Game I J) (σ : ℚ) (geo : Geometry L P) :
 variable [Fintype I] [Fintype J] [Fintype A]
 variable [DecidableEq I] [DecidableEq J] [DecidableEq A]
 /-- Expand the grouped private buyers and extend unlisted real records by zero. -/
-def expandedAllocation (g : Game I J) (σ : ℚ) (L : Layout I J G A H)
+def zm (g : Game I J) (σ : ℚ) (L : Layout I J G A H)
     (P : Grouping.Partition (J × Fin G) H) (x : R I J A H → ℚ) : Expanded.R I J G → ℚ :=
   Restriction.extend L.elementary.embedRecord (P.expand (groupUnit g σ L) x)
 @[simp] theorem expanded_outside (g : Game I J) (σ : ℚ) (L : Layout I J G A H)
     (P : Grouping.Partition (J × Fin G) H) (x : R I J A H → ℚ) (f : J × Fin G) :
-    expandedAllocation g σ L P x (outside (.inr f)) =
+    zm g σ L P x (outside (.inr f)) =
       P.expand (groupUnit g σ L) x (outside (.inr f)) :=
   Restriction.extend_image L.elementary.embedRecord _ (outside (.inr f))
 variable [Fintype H] [DecidableEq H] [Encodable I] [Encodable J] [Encodable A] [Encodable H]
@@ -7794,7 +7794,7 @@ theorem siteOutside_eq (geo : Geometry L P)
     (refines : Grouping.Refinement P (book g bi si L) (book g bi si L.elementary))
     (hs : (book g bi si L).market.StableOn (book g bi si L).retainedRecords
       (Book.quota (Expanded.siteRate g) (mass g σ L) t) x) (j : J) :
-    (∑ k : Fin G, expandedAllocation g σ L P x (outside (.inr (j,k)))) = siteOutside L x j := by
+    (∑ k : Fin G, zm g σ L P x (outside (.inr (j,k)))) = siteOutside L x j := by
   rw [← coarseMass_eq g σ geo] at hs
   let y := P.expand (groupUnit g σ L) x
   have rows (h : H) := refines.outside_fiber hs h
@@ -7820,7 +7820,7 @@ variable {I J A H : Type*} {G : ℕ} [Fintype I] [Fintype J] [Encodable I] [Enco
 private theorem low_gap (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (s : J)
     (d : I × (J × Quote G)) (f : J × Fin G) (lower : f.2.val < d.2.2.val) :
     Expanded.rank g bi si (.inr s) (bid (.inl d)) < Expanded.rank g bi si (.inr s) (bid (.inr f)) := by
-  apply Expanded.rank_lt_of_primary
+  apply Expanded.qy
   apply WithTop.coe_lt_coe.mpr
   change -(2 * (d.2.2.val : ℚ)) < -(2 * (f.2.val : ℚ) + 1)
   have step : (f.2.val : ℚ) + 1 ≤ d.2.2.val := by exact_mod_cast lower
@@ -7828,7 +7828,7 @@ private theorem low_gap (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (s : J)
 private theorem high_gap (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (s : J)
     (d : I × (J × Quote G)) (f : J × Fin G) (higher : d.2.2.val ≤ f.2.val) :
     Expanded.rank g bi si (.inr s) (bid (.inr f)) < Expanded.rank g bi si (.inr s) (bid (.inl d)) := by
-  apply Expanded.rank_lt_of_primary
+  apply Expanded.qy
   apply WithTop.coe_lt_coe.mpr
   change -(2 * (f.2.val : ℚ) + 1) < -(2 * (d.2.2.val : ℚ))
   have step : (d.2.2.val : ℚ) ≤ f.2.val := by exact_mod_cast higher
@@ -7836,7 +7836,7 @@ private theorem high_gap (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (s : J
 private theorem gap_order (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (s : J)
     (f u : J × Fin G) (order : u.2.val < f.2.val) :
     Expanded.rank g bi si (.inr s) (bid (.inr f)) < Expanded.rank g bi si (.inr s) (bid (.inr u)) := by
-  apply Expanded.rank_lt_of_primary
+  apply Expanded.qy
   apply WithTop.coe_lt_coe.mpr
   change -(2 * (f.2.val : ℚ) + 1) < -(2 * (u.2.val : ℚ) + 1)
   have step : (u.2.val : ℚ) < f.2.val := by exact_mod_cast order
@@ -7896,8 +7896,8 @@ theorem buyer_rank_reflect (g : Game I J) (bi : I → ℕ) (si : J → ℕ)
   · rcases record_at_private_buyer he with rfl | rfl <;>
       rcases record_at_private_buyer hf with rfl | rfl
     · exact (lt_irrefl _ better).elim
-    · exact Expanded.ordinary_before_slack ..
-    · exact (lt_asymm expBetter (Expanded.ordinary_before_slack ..)).elim
+    · exact Expanded.zF ..
+    · exact (lt_asymm expBetter (Expanded.zF ..)).elim
     · exact (lt_irrefl _ better).elim
 theorem site_rank_reflect (geo : Geometry L P) (g : Game I J) (bi : I → ℕ) (si : J → ℕ)
     (s : J) (e f : R I J A (J × Fin G))
@@ -7915,7 +7915,7 @@ theorem site_rank_reflect (geo : Geometry L P) (g : Game I J) (bi : I → ℕ) (
       intro no
       have wrong := (geo.quote_side a w (sa.symm.trans sw)).mpr no
       exact lt_asymm expBetter (high_gap g bi si s (L.real a) w wrong)
-    · exact Expanded.ordinary_before_slack ..
+    · exact Expanded.zF ..
   · rcases records_at_site s hf with ⟨c,rfl,sc⟩ | ⟨w,rfl,sw⟩ | rfl
     · apply high_gap
       apply (geo.quote_side c v (sc.symm.trans sv)).mp
@@ -7928,10 +7928,10 @@ theorem site_rank_reflect (geo : Geometry L P) (g : Game I J) (bi : I → ℕ) (
         rw [eq]
       exact geo.group_order w v (sw.symm.trans sv) groups
         (gap_index_of_better g bi si s v w (sv.symm.trans sw) expBetter)
-    · exact Expanded.ordinary_before_slack ..
+    · exact Expanded.zF ..
   · rcases records_at_site s hf with ⟨c,rfl,_⟩ | ⟨w,rfl,_⟩ | rfl
-    · exact (lt_asymm expBetter (Expanded.ordinary_before_slack ..)).elim
-    · exact (lt_asymm expBetter (Expanded.ordinary_before_slack ..)).elim
+    · exact (lt_asymm expBetter (Expanded.zF ..)).elim
+    · exact (lt_asymm expBetter (Expanded.zF ..)).elim
     · exact (lt_irrefl _ better).elim
 variable [DecidableEq A] [DecidableEq H] [Encodable A] [Encodable H]
 /-- The arithmetic cut positions imply every abstract comparison required by
@@ -7947,10 +7947,10 @@ def refinement (g : Game I J) (bi : I → ℕ) (si : J → ℕ) (geo : Geometry 
     rcases e with a | f
     · rfl
     · exact (geo.same_site f).symm
-  retained e := by
+  qM e := by
     rcases e with a | f
     · exact iff_of_true (real_retained ..) (real_retained ..)
-    · change Sum.inr f ∈ (book g bi si L.elementary).retained ↔ Sum.inr (P.group f) ∈ (book g bi si L).retained
+    · change Sum.inr f ∈ (book g bi si L.elementary).qM ↔ Sum.inr (P.group f) ∈ (book g bi si L).qM
       rw [group_retained, group_retained, geo.same_site]
       rfl
   buyer_rank := buyer_rank_reflect g bi si
@@ -7980,7 +7980,7 @@ variable {redirect : I → J} {optional : I → J → Quote G → Bool}
 theorem expanded_stable (geo : Geometry L P) (listed : ListsReal L g bi si redirect optional)
     (hσ : 0 ≤ σ) (hs : (book g bi si L).market.StableOn (book g bi si L).retainedRecords
       (Book.quota (Expanded.siteRate g) (mass g σ L) t) x) :
-    Expanded.Stable g bi si redirect optional σ t (expandedAllocation g σ L P x) := by
+    Expanded.Stable g bi si redirect optional σ t (zm g σ L P x) := by
   rw [← coarseMass_eq g σ geo] at hs
   have hw (h : H) : 0 ≤ groupUnit g σ L h := by
     unfold groupUnit
@@ -7994,16 +7994,16 @@ theorem siteCoverage_eq_physical (geo : Geometry L P) (listed : ListsReal L g bi
     (hG : 0 < G) (hσ : 0 < σ)
     (hs : (book g bi si L).market.StableOn (book g bi si L).retainedRecords
       (Book.quota (Expanded.siteRate g) (mass g σ L) t) x) (j : J) :
-    siteCoverage g σ L x j = (Expanded.holdings (expandedAllocation g σ L P x)).physical g σ j := by
+    siteCoverage g σ L x j = (Expanded.qH (zm g σ L P x)).physical g σ j := by
   rw [← Expanded.coverage_eq_physical (expanded_stable geo listed hσ.le hs) hσ hG j]
   by_cases ha : 0 < g.gain j
   · have hi : Function.Injective (fun k : Fin G => (outside (.inr (j,k)) : Expanded.R I J G)) := by
       intro k l h
       simpa using h
-    simp only [siteCoverage, ha, ↓reduceIte, Market.coverage, Expanded.privateOutsideSet,
+    simp only [siteCoverage, ha, ↓reduceIte, Market.qb, Expanded.qe,
       Finset.sum_image hi.injOn]
     rw [siteOutside_eq geo (refinement g bi si geo) hs]
-  · simp [siteCoverage, ha, Market.coverage, Expanded.privateOutsideSet]
+  · simp [siteCoverage, ha, Market.qb, Expanded.qe]
 end General
 end Kintali.ExactRecovery.Sparse
 end
@@ -8110,7 +8110,7 @@ theorem size_sum : (∑ h : Fin D.groups, D.size h) = G := by
     have hlast : c (Fin.last D.groups) = G := by simp [c, D.last]
     linarith
   exact_mod_cast h
-/-- Construct interval endpoints from an explicit set of retained
+/-- Construct interval endpoints from an explicit set of qM
 quotes containing the boundary levels. -/
 def ofCuts (cuts : Finset ℕ) (hz : 0 ∈ cuts) (hg : G ∈ cuts) (hb : ∀ j ∈ cuts, j ≤ G) :
     QuotePartition G := by
@@ -8191,22 +8191,22 @@ theorem gap_in_group (D : QuotePartition G) (k : Fin G) :
   have he : D.gapAt (D.equivalence.symm k) = k := D.equivalence.apply_symm_apply k
   rw [he] at hb
   exact hb
-theorem representative_in_group (D : QuotePartition G) (h : Fin D.groups) :
+theorem zt (D : QuotePartition G) (h : Fin D.groups) :
     D.lo h ≤ (D.representative h).val ∧ (D.representative h).val < D.hi h :=
   D.gapAt_bounds ⟨h, ⟨0, Nat.sub_pos_of_lt (D.lo_lt_hi h)⟩⟩
 theorem representative_lt_cut_iff (D : QuotePartition G) (k : Fin G)
     (q : Fin (D.groups+1)) :
     (D.representative (groupIndex D k)).val < D.cut q ↔ k.val < D.cut q := by
   have hk := gap_in_group D k
-  have hr := representative_in_group D (groupIndex D k)
+  have hr := zt D (groupIndex D k)
   rcases D.cut_outside_open (groupIndex D k) q with h | h <;> omega
 theorem representative_strict (D : QuotePartition G) {k l : Fin G}
     (hne : groupIndex D k ≠ groupIndex D l) (h : k < l) :
     D.representative (groupIndex D k) < D.representative (groupIndex D l) := by
   have hk := gap_in_group D k
   have hl := gap_in_group D l
-  have hrk := representative_in_group D (groupIndex D k)
-  have hrl := representative_in_group D (groupIndex D l)
+  have hrk := zt D (groupIndex D k)
+  have hrl := zt D (groupIndex D l)
   rcases lt_or_gt_of_ne hne with horder | horder
   · exact hrk.2.trans_le ((D.separated horder).trans hrl.1)
   · have sep := D.separated horder
@@ -8229,7 +8229,7 @@ open scoped BigOperators
 namespace Kintali.ExactRecovery.Sparse
 open Kintali.QuotaSweep
 variable {I J A : Type*} {G : ℕ}
-/-- A retained real quote is a boundary of its own site's partition.
+/-- A qM real quote is a boundary of its own site's qI.
 This guarantees comparison with every individual gap gives the same
 answer as comparison with that group's representative. -/
 theorem interval_geometry (real : A ↪ (I × J × Quote G)) (D : J → QuotePartition G)
@@ -8277,18 +8277,18 @@ def matrix (buy sell : CellQuery × ℕ → Bool) (s : ExIn) : List (List (ℕ �
   let g := s.1.1.1
   (List.range g.numTypes).map fun i => (List.range g.numTargets).map fun j =>
     let cell := ((s,i),j)
-    QuoteInterval.interval (fun z => buy (cell,z)) (fun z => sell (cell,z)) (eligibleLength (pairOf cell))
+    QuoteInterval.interval (fun z => buy (cell,z)) (fun z => sell (cell,z)) (zX (pairOf cell))
 theorem matrixP {buy sell : CellQuery × ℕ → Bool} (hb : IsPolyTime buy) (hs : IsPolyTime sell) :
     IsPolyTime (matrix buy sell) := by
-  have loc := isPolyTime_fst (α:=ExIn × ℕ) (β:=ℕ)
-  have pairP : IsPolyTime pairOf := isPolyTime_pair (fstP (fstP (fstP loc))) (isPolyTime_pair (sndP loc) isPolyTime_snd)
-  have boundsP := QuoteInterval.intervalP hb hs (isPolyTime_comp pairP eligibleLengthP)
-  have gg := fstP (fstP (isPolyTime_fst (α:=In) (β:=ℚ × List ℚ)))
-  exact isPolyTime_mapCtx (BudgetPadding.typeIds gg) (isPolyTime_mapCtx (BudgetPadding.targetIds (left gg)) boundsP)
-theorem matrix_eq {buy sell : CellQuery × ℕ → Bool} (g : GameInput) (η : ℚ) (Q : Selection)
+  have loc := qB (α:=ExIn × ℕ) (β:=ℕ)
+  have pairP : IsPolyTime pairOf := qE (fstP (fstP (fstP loc))) (qE (sndP loc) qC)
+  have boundsP := QuoteInterval.intervalP hb hs (qA pairP eligibleLengthP)
+  have gg := fstP (fstP (qB (α:=In) (β:=ℚ × List ℚ)))
+  exact qU (BudgetPadding.typeIds gg) (qU (BudgetPadding.targetIds (left gg)) boundsP)
+theorem matrix_eq {buy sell : CellQuery × ℕ → Bool} (g : GameInput) (η : ℚ) (Q : qd)
     (t : ℚ) (a : List ℚ) (valid : g.Valid) (tol : 0<η)
     {X : R (Fin g.numTypes) (Fin g.numTargets) (width g η) → ℚ}
-    (v : View (model g) (fallback g valid.1) X)
+    (v : View (model g) (zK g valid.1) X)
     (hb : ∀ (i : Fin g.numTypes) (j : Fin g.numTargets) z,
       buy ((((((g,η),Q),t,a),i.val),j.val),z)=v.buyer i j z)
     (hs : ∀ (i : Fin g.numTypes) (j : Fin g.numTargets) z,
@@ -8321,26 +8321,26 @@ structure GroupedFields (bd : In → QuotaMarket.Input) (cov : ExIn → List ℚ
   siteP : IsPolyTime sell
   valid : ∀ g η, g.Valid → 0<η → ¬(model g).DirectCase → ∀ Q, QuotaMarket.Valid (bd ((g,η),Q))
   expand : ∀ g η (hg : g.Valid), 0<η → ¬(model g).DirectCase → ∀ Q t a,
-    FlatContact (bd ((g,η),Q)) t a →
+    zY (bd ((g,η),Q)) t a →
     let G := width g η
-    let red := fallback g hg.1
+    let red := zK g hg.1
     let σ := scale g η
     let arg : ExIn := (((g,η),Q),t,a)
     ∃ (u : ℚ) (X : R (Fin g.numTypes) (Fin g.numTargets) G → ℚ),
       Stable (model g) Fin.val Fin.val red (selected Q) σ u X ∧
-      (∑ j, (holdings X).physical (model g) σ j)=g.1 ∧
-      cov arg = List.ofFn ((holdings X).physical (model g) σ) ∧
+      (∑ j, (qH X).physical (model g) σ j)=g.1 ∧
+      cov arg = List.ofFn ((qH X).physical (model g) σ) ∧
       ∀ i j (z : Fin G), Holdings.Eligible (model g) red i j z.castSucc →
         let bidRecord := QuotaSweep.bid (realBid i j z.castSucc)
         (buy (((arg,i.val),j.val),z.val)=true ↔ (market (model g) Fin.val Fin.val).Accepts X (.inl (.inl i)) bidRecord) ∧
         (sell (((arg,i.val),j.val),z.val)=true ↔ (market (model g) Fin.val Fin.val).Accepts X (.inr j) bidRecord)
 theorem compiler_of_fields {bd cov buy sell} (f : GroupedFields bd cov buy sell) :
     InteriorCompiler bd (fun s => (cov s,matrix buy sell s)) := by
-  refine ⟨f.buildP,isPolyTime_pair f.coverageP (matrixP f.buyerP f.siteP),f.valid,?_⟩
+  refine ⟨f.buildP,qE f.coverageP (matrixP f.buyerP f.siteP),f.valid,?_⟩
   intro g η hg pos nd Q t a ok
   let arg : ExIn := (((g,η),Q),t,a)
   obtain ⟨u,X,st,budget,covered,acc⟩ := f.expand g η hg pos nd Q t a ok
-  let v : View (model g) (fallback g hg.1) X :=
+  let v : View (model g) (zK g hg.1) X :=
     ⟨fun i j z => buy (((arg,i.val),j.val),z),fun i j z => sell (((arg,i.val),j.val),z),
       fun i j z e => (acc i j z e).1,fun i j z e => (acc i j z e).2⟩
   exact ⟨u,X,v,st,budget,Prod.ext covered (matrix_eq g η Q t a hg pos v (fun _ _ _ => rfl) (fun _ _ _ => rfl))⟩
@@ -8358,7 +8358,7 @@ namespace Kintali.ExactRecovery
 namespace Holdings
 variable {I J : Type*} [Fintype I] [Fintype J] {G : ℕ} {a : Holdings I J G}
 variable {g : Game I J} {redirect : I → J} {σ t : ℚ}
-/-- A positive private holding *strictly* below p puts physical coverage
+/-- A positive private holding *strictly* below p puts physical qb
 strictly below p: all G−z gaps above p are already full. -/
 theorem above_physical_of_private_below (h : a.Contact g redirect σ t) {j : J}
     (site : 0 < g.gain j) {z : Quote G} {k : Fin G} (low : k.val < z.val)
@@ -8388,7 +8388,7 @@ theorem site_real_better_iff (g : Game I J) (bi : I → ℕ) (si : J → ℕ)
       w < z ∨ w = z ∧ bi i < bi b := by
   have byQuote (a c : I) {p q : Quote G} (lt : p < q) :
       rank g bi si (.inr j) (bid (realBid a j q)) < rank g bi si (.inr j) (bid (realBid c j p)) := by
-    apply rank_lt_of_primary
+    apply qy
     apply WithTop.coe_lt_coe.mpr
     change -(2 * (q.val : ℚ)) < -(2 * (p.val : ℚ))
     have h : (p.val : ℚ) < q.val := by exact_mod_cast lt
@@ -8413,9 +8413,9 @@ variable {g : Game I J} {bi : I → ℕ} {si : J → ℕ} {X : R I J G → ℚ}
 variable {redirect : I → J} {σ t : ℚ}
 theorem site_accepts_iff_records (unique : Function.Injective bi) (i : I) (j : J) (z : Quote G) :
     (market g bi si).Accepts X (.inr j) (bid (realBid i j z)) ↔
-    0 < (holdings X).vacancy j ∨
-      (∃ k : Fin G, k.val < z.val ∧ 0 < (holdings X).privateBuy j k) ∨
-      ∃ b w, (w < z ∨ w = z ∧ bi i < bi b) ∧ 0 < (holdings X).real b j w := by
+    0 < (qH X).vacancy j ∨
+      (∃ k : Fin G, k.val < z.val ∧ 0 < (qH X).privateBuy j k) ∨
+      ∃ b w, (w < z ∨ w = z ∧ bi i < bi b) ∧ 0 < (qH X).real b j w := by
   constructor
   · rintro ⟨r,inc,better,pos⟩
     rcases r with (⟨b,k,w⟩ | ⟨k,u⟩) | (v | k)
@@ -8432,24 +8432,24 @@ theorem site_accepts_iff_records (unique : Function.Injective bi) (i : I) (j : J
       subst k
       exact Or.inl pos
   · rintro (vac | ⟨k,lower,pos⟩ | ⟨b,w,order,pos⟩)
-    · exact ⟨vacancy j, by simp [market, ends], ordinary_before_slack .., vac⟩
-    · exact ⟨bid (privateBid j k), by simp [market, ends, site], real_before_lower_gap g bi si i j lower,pos⟩
+    · exact ⟨vacancy j, by simp [market, ends], zF .., vac⟩
+    · exact ⟨bid (zS j k), by simp [market, ends, site], real_before_lower_gap g bi si i j lower,pos⟩
     · exact ⟨bid (realBid b j w), by simp [market, ends, site],
         (site_real_better_iff g bi si unique i b j z w).mpr order,pos⟩
-/-- Section 2's exact cutoff, including omitted real bids: above coverage
+/-- Section 2's exact cutoff, including omitted real bids: above qb
 the site always accepts, below it always refuses, and at equality only a
 vacancy or a lower-priority real holding suffices. -/
-theorem site_accepts_iff_cutoff (h : (holdings X).Contact g redirect σ t) (unique : Function.Injective bi)
+theorem site_accepts_iff_cutoff (h : (qH X).Contact g redirect σ t) (unique : Function.Injective bi)
     (i : I) (j : J) (site : 0 < g.gain j) (z : Quote G) :
     (market g bi si).Accepts X (.inr j) (bid (realBid i j z)) ↔
-      (holdings X).physical g σ j < price z ∨
-        (holdings X).physical g σ j = price z ∧
-        (0 < (holdings X).vacancy j ∨ ∃ b, bi i < bi b ∧ 0 < (holdings X).real b j z) := by
+      (qH X).physical g σ j < price z ∨
+        (qH X).physical g σ j = price z ∧
+        (0 < (qH X).vacancy j ∨ ∃ b, bi i < bi b ∧ 0 < (qH X).real b j z) := by
   rw [site_accepts_iff_records unique]
   constructor
   · rintro (vac | ⟨k,lower,pos⟩ | ⟨b,w,order,pos⟩)
     · have zero := Holdings.vacancy_implies_zero h vac
-      have le : (holdings X).physical g σ j ≤ price z := by
+      have le : (qH X).physical g σ j ≤ price z := by
         rw [zero]
         exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
       exact le.lt_or_eq.imp_right (fun eq => ⟨eq,Or.inl vac⟩)
@@ -8500,7 +8500,7 @@ theorem represents_expansion (L : Layout I J G A H) (P : Grouping.Partition (J �
     exact Restriction.extend_image E (P.expand unit x) (vacancy j)
 theorem represents_expandedAllocation (g : Game I J) (σ : ℚ) (L : Layout I J G A H)
     (P : Grouping.Partition (J × Fin G) H) (x : R I J A H → ℚ) :
-    RepresentsReal L x (expandedAllocation g σ L P x) :=
+    RepresentsReal L x (zm g σ L P x) :=
   represents_expansion L P (groupUnit g σ L) x
 variable {L : Layout I J G A H} {x : R I J A H → ℚ} {Y : Expanded.R I J G → ℚ}
 omit [DecidableEq I] [DecidableEq J] [DecidableEq A] [Fintype I] [Fintype J] [Fintype A] in
@@ -8527,7 +8527,7 @@ theorem buyerAcceptsQuote_iff (g : Game I J) (bi : I → ℕ) (si : J → ℕ)
   constructor
   · rintro (out | ⟨a,owner,pos,preference⟩)
     · exact ⟨outside (.inl i), by simp [Expanded.market, Expanded.ends],
-        Expanded.ordinary_before_slack ..,(rep.outside i).symm ▸ out⟩
+        Expanded.zF ..,(rep.outside i).symm ▸ out⟩
     · refine ⟨bid (.inl (L.real a)), ?_, Expanded.rank_strict g bi si _ preference, (rep.listed a).symm ▸ pos⟩
       simp [Expanded.market, Expanded.ends, Expanded.buyer, owner]
   · rintro ⟨r,inc,better,pos⟩
@@ -8541,22 +8541,22 @@ theorem buyerAcceptsQuote_iff (g : Game I J) (bi : I → ℕ) (si : J → ℕ)
       exact Or.inl ((rep.outside i) ▸ pos)
     · simp [Expanded.market, Expanded.ends] at inc
     · simp [Expanded.market, Expanded.ends] at inc
-/-- The site checks its coverage cutoff and, only at equality, vacancy or
+/-- The site checks its qb cutoff and, only at equality, vacancy or
 a same-quote positive real purchase with lower buyer priority. -/
-def siteAcceptsQuote (coverage : J → ℚ) (bi : I → ℕ) (L : Layout I J G A H)
+def siteAcceptsQuote (qb : J → ℚ) (bi : I → ℕ) (L : Layout I J G A H)
     (x : R I J A H → ℚ) (i : I) (j : J) (z : Quote G) : Bool :=
-  decide (coverage j < price z ∨ coverage j = price z ∧
+  decide (qb j < price z ∨ qb j = price z ∧
     (0 < x (vacancy j) ∨ ∃ a : A, (L.real a).2 = (j,z) ∧ bi i < bi (L.real a).1 ∧ 0 < x (bid (.inl a))))
 omit [DecidableEq A] in
 theorem siteAcceptsQuote_iff {g : Game I J} {redirect : I → J} {σ t : ℚ}
     (bi : I → ℕ) (si : J → ℕ) (unique : Function.Injective bi) (rep : RepresentsReal L x Y)
-    (contact : (Expanded.holdings Y).Contact g redirect σ t) (coverage : J → ℚ)
-    (correct : coverage = (Expanded.holdings Y).physical g σ) (i : I) (j : J)
+    (contact : (Expanded.qH Y).Contact g redirect σ t) (qb : J → ℚ)
+    (correct : qb = (Expanded.qH Y).physical g σ) (i : I) (j : J)
     (site : 0 < g.gain j) (z : Quote G) :
-    siteAcceptsQuote coverage bi L x i j z = true ↔
+    siteAcceptsQuote qb bi L x i j z = true ↔
       (Expanded.market g bi si).Accepts Y (.inr j) (bid (Expanded.realBid i j z)) := by
   rw [Expanded.site_accepts_iff_cutoff contact unique i j site z]
-  simp only [siteAcceptsQuote, decide_eq_true_eq, correct, Expanded.holdings, rep.vacancy]
+  simp only [siteAcceptsQuote, decide_eq_true_eq, correct, Expanded.qH, rep.vacancy]
   refine or_congr Iff.rfl (and_congr Iff.rfl (or_congr Iff.rfl ?_))
   constructor
   · rintro ⟨a,equal,index,pos⟩
@@ -8605,27 +8605,27 @@ theorem arrange_perm (p : T → T → Bool) (xs : List T) : (arrange p xs).Perm 
 private theorem perm_bits [BitstringEncoding T] {xs ys : List T} (perm : xs.Perm ys) : PinWalk.bits xs = PinWalk.bits ys := by
   induction perm with
   | nil => rfl
-  | cons a _ ih => simpa [PinWalk.bits,bitEncode_cons] using ih
-  | swap a b xs => simp [PinWalk.bits,bitEncode_cons]; omega
+  | cons a _ ih => simpa [PinWalk.bits,qq] using ih
+  | swap a b xs => simp [PinWalk.bits,qq]; omega
   | trans _ _ h₁ h₂ => exact h₁.trans h₂
 
 theorem arrangeP [BitstringEncoding A] [BitstringEncoding T] {xs : A → List T} {p : (A × T) × T → Bool} (hx : IsPolyTime xs) (hp : IsPolyTime p) :
     IsPolyTime fun a => arrange (fun b c => p ((a,b),c)) (xs a) := by
   let f (u : (A × List T) × T) := put (fun b c => p ((u.1.1,b),c)) u.1.2 u.2
-  have arg := isPolyTime_fst (α:=(A × List T) × T) (β:=T)
-  have pred := combineP (isPolyTime_pair (fstP (fstP arg)) isPolyTime_snd) (sndP arg) hp
-  have data := sndP (isPolyTime_fst (α:=A × List T) (β:=T))
+  have arg := qB (α:=(A × List T) × T) (β:=T)
+  have pred := qF (qE (fstP (fstP arg)) qC) (sndP arg) hp
+  have data := sndP (qB (α:=A × List T) (β:=T))
   have sc : IsPolyTime f := StaticBook.catP (PivotMachine.filterCtx data pred) (StaticBook.catP
-    (isPolyTime_comp isPolyTime_snd isPolyTime_singleton) (PivotMachine.filterCtx data (notP pred)))
-  have fold := isPolyTime_foldlCtx (isPolyTime_const ([] : List T)) sc Polynomial.X (by
+    (qA qC qm) (PivotMachine.filterCtx data (notP pred)))
+  have fold := qN (qD ([] : List T)) sc Polynomial.X (by
     intro a done rem
     change PinWalk.bits (arrange (fun b c => p ((a,b),c)) done) ≤ _
     rw [perm_bits (arrange_perm ..),Polynomial.eval_X]
     change _ ≤ PinWalk.bits (a,done++rem)
     rw [PinWalk.pair_bits]
-    simp only [PinWalk.bits,bitEncode_append,List.length_append]
+    simp only [PinWalk.bits,zC,List.length_append]
     omega)
-  exact combineP isPolyTime_id hx fold
+  exact qF isPolyTime_id hx fold
 
 theorem arrange_order {S : Type*} [LinearOrder S] (key : T → S) (xs : List T) :
     (arrange (fun a b => decide (key a < key b)) xs).Pairwise (fun a b => key a ≤ key b) := by
@@ -8666,21 +8666,21 @@ open BudgetPadding (left)
 abbrev Triple := ℕ × ℕ × ℕ
 
 def levels (s : In) (j : ℕ) : List ℕ :=
-  0 :: width s.1.1 s.1.2 :: (((realBook s).filter (fun e => decide (e.2.1=j))).map fun e => e.2.2)
+  0 :: width s.1.1 s.1.2 :: (((zu s).filter (fun e => decide (e.2.1=j))).map fun e => e.2.2)
 def cuts (s : In) (j : ℕ) :=
   arrange (fun a b : ℕ => decide (a<b)) (unique (levels s j))
 
 private theorem unique_aux (xs acc : List ℕ) (ok : acc.Nodup) :
-    (xs.foldl insertNew acc).Nodup ∧ ∀ z, z ∈ xs.foldl insertNew acc ↔ z ∈ acc ∨ z ∈ xs := by
+    (xs.foldl zM acc).Nodup ∧ ∀ z, z ∈ xs.foldl zM acc ↔ z ∈ acc ∨ z ∈ xs := by
   induction xs generalizing acc with
   | nil => simp [ok]
   | cons a xs ih =>
     rw [List.foldl_cons]
     by_cases mem : a ∈ acc
-    · simp [insertNew,List.any_eq_true,mem]
+    · simp [zM,List.any_eq_true,mem]
       obtain ⟨n,iff⟩ := ih acc ok
       exact ⟨n,fun z => by rw [iff]; by_cases same : z=a <;> simp_all⟩
-    · simp [insertNew,List.any_eq_true,mem]
+    · simp [zM,List.any_eq_true,mem]
       obtain ⟨n,iff⟩ := ih (a::acc) (List.nodup_cons.mpr ⟨mem,ok⟩)
       exact ⟨n,fun z => by simp only [iff,List.mem_cons]; tauto⟩
 
@@ -8696,19 +8696,19 @@ theorem cuts_strict (s : In) (j : ℕ) : (cuts s j).SortedLT := by
   exact (ord.and nd).imp (fun h => lt_of_le_of_ne h.1 h.2)
 
 theorem cutsP : IsPolyTime (fun x : In × ℕ => cuts x.1 x.2) := by
-  have s := isPolyTime_fst (α:=In) (β:=ℕ)
-  have rows := isPolyTime_comp s realBookP
-  have hs := PivotMachine.filterCtx rows (eqP (fstP (sndP isPolyTime_snd)) (sndP isPolyTime_fst))
-  have zs := isPolyTime_comp hs (isPolyTime_map (sndP (isPolyTime_snd (α:=ℕ) (β:=ℕ × ℕ))))
-  have w := isPolyTime_comp (fstP s) widthP
-  have prefixP := StaticBook.catP (isPolyTime_comp w isPolyTime_singleton) zs
-  have data := isPolyTime_comp (StaticBook.catP (isPolyTime_const [0]) prefixP) uniqueP
+  have s := qB (α:=In) (β:=ℕ)
+  have rows := qA s realBookP
+  have hs := PivotMachine.filterCtx rows (eqP (fstP (sndP qC)) (sndP qB))
+  have zs := qA hs (zV (sndP (qC (α:=ℕ) (β:=ℕ × ℕ))))
+  have w := qA (fstP s) widthP
+  have prefixP := StaticBook.catP (qA w qm) zs
+  have data := qA (StaticBook.catP (qD [0]) prefixP) uniqueP
   apply arrangeP (p := fun y : ((In × ℕ) × ℕ) × ℕ => decide (y.1.2 < y.2)) data
-  simpa only [← decide_not,not_le] using BoundedMachine.notP (combineP (isPolyTime_snd (α:=(In × ℕ) × ℕ) (β:=ℕ)) (sndP isPolyTime_fst) isPolyTime_leNat)
+  simpa only [← decide_not,not_le] using BoundedMachine.notP (qF (qC (α:=(In × ℕ) × ℕ) (β:=ℕ)) (sndP qB) qV)
 
-abbrev Query (g : GameInput) (η : ℚ) (Q : Selection) : In := ((g,η),Q)
+abbrev Query (g : GameInput) (η : ℚ) (Q : qd) : In := ((g,η),Q)
 section Valid
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
 
 include hg pos in
 theorem end_bounds (j : ℕ) : 0 ∈ cuts (Query g η Q) j ∧ (width g η) ∈ cuts (Query g η Q) j ∧ ∀ x ∈ cuts (Query g η Q) j, x ≤ (width g η) := by
@@ -8719,7 +8719,7 @@ theorem end_bounds (j : ℕ) : 0 ∈ cuts (Query g η Q) j ∧ (width g η) ∈ 
   · rfl
   · exact ((realBook_spec g η hg pos Q).2.1 _ hw).2.2
 
-def partition (j : Fin g.numTargets) : QuotePartition (width g η) :=
+def qI (j : Fin g.numTargets) : QuotePartition (width g η) :=
   let ls := cuts (Query g η Q) j.val
   let ends := end_bounds hg pos Q j.val
   let cs := ls.toFinset
@@ -8731,12 +8731,12 @@ theorem sorted_levels (j : ℕ) : (cuts (Query g η Q) j).toFinset.sort = cuts (
   simp
 
 theorem groups_eq (j : Fin g.numTargets) :
-    (partition hg pos Q j).groups = (cuts (Query g η Q) j.val).length-1 := by
+    (qI hg pos Q j).groups = (cuts (Query g η Q) j.val).length-1 := by
   change (cuts (Query g η Q) j.val).toFinset.sort.length-1=_
   rw [sorted_levels]
 
-theorem cut_get (j : Fin g.numTargets) (i : Fin ((partition hg pos Q j).groups+1)) :
-    (partition hg pos Q j).cut i = (cuts (Query g η Q) j.val)[i.val]?.getD 0 := by
+theorem cut_get (j : Fin g.numTargets) (i : Fin ((qI hg pos Q j).groups+1)) :
+    (qI hg pos Q j).cut i = (cuts (Query g η Q) j.val)[i.val]?.getD 0 := by
   change (cuts (Query g η Q) j.val).toFinset.sort.get _ = _
   have e : (cuts (Query g η Q) j.val).toFinset.sort = cuts (Query g η Q) j.val := sorted_levels Q j.val
   have ii : i.val < (cuts (Query g η Q) j.val).toFinset.sort.length := by
@@ -8749,10 +8749,10 @@ theorem cut_get (j : Fin g.numTargets) (i : Fin ((partition hg pos Q j).groups+1
     _ = (cuts (Query g η Q) j.val).toFinset.sort[i.val]?.getD 0 := by rw [List.getElem?_eq_getElem ii]; rfl
     _ = _ := by rw [e]
 
-abbrev RealIndex := Fin (realBook (Query g η Q)).length
+abbrev RealIndex := Fin (zu (Query g η Q)).length
 def encodeReal : RealIndex (g:=g) (η:=η) (Q:=Q) ↪ (Fin g.numTypes × Fin g.numTargets × Quote (width g η)) where
   toFun a :=
-    let x := (realBook (Query g η Q)).get a
+    let x := (zu (Query g η Q)).get a
     let h := (realBook_spec g η hg pos Q).2.1 _ (List.get_mem _ a)
     (⟨x.1,h.1⟩,⟨x.2.1,h.2.1⟩,⟨x.2.2,Nat.lt_succ_of_le h.2.2⟩)
   inj' := by
@@ -8760,8 +8760,8 @@ def encodeReal : RealIndex (g:=g) (η:=η) (Q:=Q) ↪ (Fin g.numTypes × Fin g.n
     apply (List.nodup_iff_injective_get.mp (realBook_spec g η hg pos Q).1)
     exact congrArg (fun v : Fin g.numTypes × Fin g.numTargets × Quote (width g η) => (v.1.val,v.2.1.val,v.2.2.val)) he
 
-def layout := Sparse.intervalLayout (encodeReal hg pos Q) (partition hg pos Q)
-theorem geometry : Sparse.Geometry (layout hg pos Q) (Sparse.intervalGroups (partition hg pos Q)) := by
+def layout := Sparse.intervalLayout (encodeReal hg pos Q) (qI hg pos Q)
+theorem geometry : Sparse.Geometry (layout hg pos Q) (Sparse.intervalGroups (qI hg pos Q)) := by
   apply Sparse.interval_geometry
   intro a
   let j := ((encodeReal hg pos Q) a).2.1
@@ -8775,7 +8775,7 @@ theorem geometry : Sparse.Geometry (layout hg pos Q) (Sparse.intervalGroups (par
   exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨List.get_mem _ a,by exact decide_eq_true rfl⟩,rfl⟩
 
 theorem lists_real : Sparse.ListsReal (layout hg pos Q) (model g) Fin.val Fin.val
-    (fallback g hg.1) (selected Q) := by
+    (zK g hg.1) (selected Q) := by
   rintro ⟨i,j,z⟩
   rw [← (realBook_spec g η hg pos Q).2.2 i j z]
   constructor
@@ -8805,7 +8805,7 @@ open ComplexityTheory BitstringEncoding PolyTimeLib PolyTimeRatLib
 open BoundedMachine (fstP sndP getP idsP lenP)
 private theorem natLtP {A : Type} [BitstringEncoding A] {f g : A → ℕ} (a : IsPolyTime f) (b : IsPolyTime g) :
     IsPolyTime (fun x => decide (f x < g x)) := by
-  simpa only [← decide_not,not_le] using BoundedMachine.notP (combineP b a isPolyTime_leNat)
+  simpa only [← decide_not,not_le] using BoundedMachine.notP (qF b a qV)
 
 def positions (xs : List ℕ) := (List.range xs.length).filter fun i => decide (i+1 < xs.length)
 theorem positions_eq (xs : List ℕ) : positions xs = List.range (xs.length-1) := by
@@ -8822,44 +8822,44 @@ theorem positions_eq (xs : List ℕ) : positions xs = List.range (xs.length-1) :
 
 theorem positionsP : IsPolyTime positions :=
   PivotMachine.filterCtx (idsP isPolyTime_id) (natLtP
-    (combineP isPolyTime_snd (isPolyTime_const 1) isPolyTime_addNat)
-    (lenP isPolyTime_fst))
+    (qF qC (qD 1) qL)
+    (lenP qB))
 
 def privateAt (s : In) (j : ℕ) : List Triple :=
   let xs := cuts s j
   (positions xs).map fun i => (j,xs[i]?.getD 0,xs[i+1]?.getD 0)
-def privateRows (s : In) : List Triple := (List.range s.1.1.numTargets).flatMap (privateAt s)
+def qh (s : In) : List Triple := (List.range s.1.1.numTargets).flatMap (privateAt s)
 
 theorem privateAtP : IsPolyTime (fun y : In × ℕ => privateAt y.1 y.2) := by
-  have src := isPolyTime_comp (isPolyTime_fst (α:=In × ℕ) (β:=ℕ)) cutsP
-  have i := isPolyTime_snd (α:=In × ℕ) (β:=ℕ)
-  have hi := combineP i (isPolyTime_const 1) isPolyTime_addNat
-  exact isPolyTime_mapCtx (isPolyTime_comp cutsP positionsP)
-    (isPolyTime_pair (sndP isPolyTime_fst) (isPolyTime_pair (getP 0 src i) (getP 0 src hi)))
+  have src := qA (qB (α:=In × ℕ) (β:=ℕ)) cutsP
+  have i := qC (α:=In × ℕ) (β:=ℕ)
+  have hi := qF i (qD 1) qL
+  exact qU (qA cutsP positionsP)
+    (qE (sndP qB) (qE (getP 0 src i) (getP 0 src hi)))
 
-theorem privateRowsP : IsPolyTime privateRows :=
-  isPolyTime_flatMapCtx (BudgetPadding.targetIds (fstP (isPolyTime_fst (α:=GameInput × ℚ) (β:=Selection)))) privateAtP
+theorem privateRowsP : IsPolyTime qh :=
+  isPolyTime_flatMapCtx (BudgetPadding.targetIds (fstP (qB (α:=GameInput × ℚ) (β:=qd)))) privateAtP
 
 section
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
-def privateCode (h : (Sparse.IntervalGroup (partition hg pos Q))) : Triple := (h.1.val,((partition hg pos Q) h.1).lo h.2,((partition hg pos Q) h.1).hi h.2)
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
+def zD (h : (Sparse.IntervalGroup (qI hg pos Q))) : Triple := (h.1.val,((qI hg pos Q) h.1).lo h.2,((qI hg pos Q) h.1).hi h.2)
 
 theorem rows_at (j : Fin g.numTargets) : privateAt (Query g η Q) j.val =
-    List.ofFn (fun k : Fin ((partition hg pos Q) j).groups => privateCode hg pos Q ⟨j,k⟩) := by
+    List.ofFn (fun k : Fin ((qI hg pos Q) j).groups => zD hg pos Q ⟨j,k⟩) := by
   dsimp only [privateAt]
   rw [positions_eq,← groups_eq hg pos Q j, FlowMachine.range_map]
   congr 1
   funext k
   exact Prod.ext rfl (Prod.ext (cut_get hg pos Q j k.castSucc).symm (cut_get hg pos Q j k.succ).symm)
 
-theorem privateCode_inj : Function.Injective (privateCode hg pos Q) := by
+theorem privateCode_inj : Function.Injective (zD hg pos Q) := by
   rintro ⟨j,k⟩ ⟨l,u⟩ eq
   obtain rfl : j=l := Fin.ext (congrArg Prod.fst eq)
-  have same := ((partition hg pos Q) j).increasing.injective (show ((partition hg pos Q) j).cut k.castSucc = ((partition hg pos Q) j).cut u.castSucc from congrArg (fun a : Triple => a.2.1) eq)
+  have same := ((qI hg pos Q) j).increasing.injective (show ((qI hg pos Q) j).cut k.castSucc = ((qI hg pos Q) j).cut u.castSucc from congrArg (fun a : Triple => a.2.1) eq)
   exact congrArg (Sigma.mk j) (Fin.castSucc_injective _ same)
 
-theorem mem_privateRows (r : Triple) : r ∈ privateRows (Query g η Q) ↔ ∃ h : (Sparse.IntervalGroup (partition hg pos Q)), privateCode hg pos Q h = r := by
-  simp only [privateRows,List.mem_flatMap,List.mem_range]
+theorem mem_privateRows (r : Triple) : r ∈ qh (Query g η Q) ↔ ∃ h : (Sparse.IntervalGroup (qI hg pos Q)), zD hg pos Q h = r := by
+  simp only [qh,List.mem_flatMap,List.mem_range]
   constructor
   · rintro ⟨j,hj,mem⟩
     rw [rows_at hg pos Q (⟨j,hj⟩ : Fin g.numTargets),List.mem_ofFn] at mem
@@ -8869,7 +8869,7 @@ theorem mem_privateRows (r : Triple) : r ∈ privateRows (Query g η Q) ↔ ∃ 
     exact ⟨j.val,j.isLt,by rw [rows_at hg pos Q j]; exact List.mem_ofFn.mpr ⟨k,rfl⟩⟩
 
 include hg pos in
-theorem privateRows_nodup : (privateRows (Query g η Q)).Nodup := by
+theorem privateRows_nodup : (qh (Query g η Q)).Nodup := by
   apply List.nodup_flatMap.mpr
   refine ⟨?_,?_⟩
   · intro j hj
@@ -8917,22 +8917,22 @@ def fields (site : Bool) (u : GameInput × ℚ) (e : Offer) : Fields :=
 variable {A : Type} [BitstringEncoding A]
 private theorem nlt {f g : A → ℕ} (a : IsPolyTime f) (b : IsPolyTime g) :
     IsPolyTime (fun x => decide (f x<g x)) := by
-  simpa only [← decide_not,not_le] using notP (combineP b a isPolyTime_leNat)
+  simpa only [← decide_not,not_le] using notP (qF b a qV)
 private theorem plus {f g : A → ℕ} (a : IsPolyTime f) (b : IsPolyTime g) :
-    IsPolyTime (fun x => f x+g x) := combineP a b isPolyTime_addNat
+    IsPolyTime (fun x => f x+g x) := qF a b qL
 private theorem times {f g : A → ℕ} (a : IsPolyTime f) (b : IsPolyTime g) :
-    IsPolyTime (fun x => f x*g x) := combineP a b isPolyTime_mulNat
+    IsPolyTime (fun x => f x*g x) := qF a b qf
 private theorem pairP {f g : A → ℕ} (a : IsPolyTime f) (b : IsPolyTime g) :
     IsPolyTime (fun x => Nat.pair (f x) (g x)) := by
-  simpa only [Nat.pair, decide_eq_true_eq] using isPolyTime_ite (nlt a b)
+  simpa only [Nat.pair, decide_eq_true_eq] using qJ (nlt a b)
     (plus (times b b) a) (plus (plus (times a a) a) b)
 private theorem costMachine {u : A → GameInput × ℚ} {r : A → Triple} (a : IsPolyTime u) (b : IsPolyTime r) :
     IsPolyTime (fun x => realCost (u x) (r x)) := by
   have g := fstP a
   have pay := getP ((0,0):PayoffPair) (sndP (getP ((0,[]):ℚ × List PayoffPair) (sndP (sndP g)) (fstP b))) (fstP (sndP b))
-  have c := PinWalk.mulP (isPolyTime_comp (sndP (sndP b)) isPolyTime_natToRat) (isPolyTime_comp a scaleP)
-  exact combineP (isPolyTime_comp (fstP pay) isPolyTime_negRat)
-    (PinWalk.mulP (combineP (fstP pay) (sndP pay) isPolyTime_subRat) c) isPolyTime_addRat
+  have c := PinWalk.mulP (qA (sndP (sndP b)) qj) (qA a scaleP)
+  exact qF (qA (fstP pay) zo)
+    (PinWalk.mulP (qF (fstP pay) (sndP pay) zE) c) isPolyTime_addRat
 
 theorem fieldsP (site : Bool) {u : A → GameInput × ℚ} {e : A → Offer} (a : IsPolyTime u) (b : IsPolyTime e) :
     IsPolyTime (fun x => fields site (u x) (e x)) := by
@@ -8940,24 +8940,24 @@ theorem fieldsP (site : Bool) {u : A → GameInput × ℚ} {e : A → Offer} (a 
   have i := fstP r
   have j := fstP (sndP r)
   have z := sndP (sndP r)
-  have k := combineP z (isPolyTime_const 1) isPolyTime_subNat
-  have twoN : IsPolyTime (fun _ : A => (2:ℕ)) := isPolyTime_const _
-  have twoQ : IsPolyTime (fun _ : A => (2:ℚ)) := isPolyTime_const _
-  have pcode := times twoN (plus (times twoN (pairP i k)) (isPolyTime_const 1))
+  have k := qF z (qD 1) za
+  have twoN : IsPolyTime (fun _ : A => (2:ℕ)) := qD _
+  have twoQ : IsPolyTime (fun _ : A => (2:ℚ)) := qD _
+  have pcode := times twoN (plus (times twoN (pairP i k)) (qD 1))
   have rcode := times twoN (times twoN (pairP i (pairP j z)))
-  have pk := isPolyTime_comp (combineP (PinWalk.mulP twoQ (isPolyTime_comp k isPolyTime_natToRat)) (isPolyTime_const (1:ℚ)) isPolyTime_addRat) isPolyTime_negRat
-  have rk := isPolyTime_comp (PinWalk.mulP twoQ (isPolyTime_comp z isPolyTime_natToRat)) isPolyTime_negRat
+  have pk := qA (qF (PinWalk.mulP twoQ (qA k qj)) (qD (1:ℚ)) isPolyTime_addRat) zo
+  have rk := qA (PinWalk.mulP twoQ (qA z qj)) zo
   cases site
-  · exact isPolyTime_ite (fstP b) (isPolyTime_pair (isPolyTime_const (0:ℚ)) (isPolyTime_pair (isPolyTime_const 0) (isPolyTime_pair (isPolyTime_const 0) pcode)))
-      (isPolyTime_pair (costMachine a r) (isPolyTime_pair j (isPolyTime_pair z rcode)))
-  · exact isPolyTime_ite (fstP b) (isPolyTime_pair pk (isPolyTime_pair (isPolyTime_const 0) (isPolyTime_pair (isPolyTime_const 0) pcode)))
-      (isPolyTime_pair rk (isPolyTime_pair i (isPolyTime_pair (isPolyTime_const 0) rcode)))
+  · exact qJ (fstP b) (qE (qD (0:ℚ)) (qE (qD 0) (qE (qD 0) pcode)))
+      (qE (costMachine a r) (qE j (qE z rcode)))
+  · exact qJ (fstP b) (qE pk (qE (qD 0) (qE (qD 0) pcode)))
+      (qE rk (qE i (qE (qD 0) rcode)))
 
 def less (a b : Fields) := decide (orderKey a < orderKey b)
 theorem lessP {a b : A → Fields} (ha : IsPolyTime a) (hb : IsPolyTime b) : IsPolyTime (fun x => less (a x) (b x)) := by
   have lt := notP (PinWalk.ratLeP (fstP hb) (fstP ha))
-  have eq := combineP (fstP ha) (fstP hb) isPolyTime_eqRat
-  let join {a b : A → Bool} (ha : IsPolyTime a) (hb : IsPolyTime b) := combineP ha hb isPolyTime_or
+  have eq := qF (fstP ha) (fstP hb) isPolyTime_eqRat
+  let join {a b : A → Bool} (ha : IsPolyTime a) (hb : IsPolyTime b) := qF ha hb isPolyTime_or
   have a := sndP ha
   have b := sndP hb
   have u := sndP a
@@ -8973,29 +8973,29 @@ theorem less_iff (a b : Fields) : less a b=true ↔ fullKey a < fullKey b := by
   simp [less,orderKey,fullKey,Prod.Lex.lt_iff]
 
 section
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
-abbrev OfferIndex := Sparse.E (RealIndex (g:=g) (η:=η) Q) (Sparse.IntervalGroup (partition hg pos Q))
-def offerCode : OfferIndex hg pos Q → Offer
-  | .inl a => (false,(realBook (Query g η Q)).get a)
-  | .inr h => (true,privateCode hg pos Q h)
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
+abbrev qa := Sparse.E (RealIndex (g:=g) (η:=η) Q) (Sparse.IntervalGroup (qI hg pos Q))
+def zZ : qa hg pos Q → Offer
+  | .inl a => (false,(zu (Query g η Q)).get a)
+  | .inr h => (true,zD hg pos Q h)
 def atSite {B S : Type} : B ⊕ S → Bool | .inl _ => false | .inr _ => true
 
-theorem key_spec (v : Sparse.V (Fin g.numTypes) (Fin g.numTargets) (Sparse.IntervalGroup (partition hg pos Q)))
-    (e : OfferIndex hg pos Q) :
-    fullKey (fields (atSite v) (g,η) (offerCode hg pos Q e)) =
+theorem key_spec (v : Sparse.V (Fin g.numTypes) (Fin g.numTargets) (Sparse.IntervalGroup (qI hg pos Q)))
+    (e : qa hg pos Q) :
+    fullKey (fields (atSite v) (g,η) (zZ hg pos Q e)) =
     Expanded.key (model g) Fin.val Fin.val (((layout hg pos Q)).embedVertex v) (((layout hg pos Q)).embedRecord (bid e)) := by
-  have cost (a : RealIndex (g:=g) (η:=η) Q) : realCost (g,η) ((realBook (Query g η Q)).get a) =
+  have cost (a : RealIndex (g:=g) (η:=η) Q) : realCost (g,η) ((zu (Query g η Q)).get a) =
       Holdings.quoteCost (model g) (((layout hg pos Q)).real a).1 (((layout hg pos Q)).real a).2.1 (((layout hg pos Q)).real a).2.2 := by
     change costAt g (((layout hg pos Q)).real a).1.val (((layout hg pos Q)).real a).2.1.val (((((layout hg pos Q)).real a).2.2.val : ℚ)*scale g η) = (model g).cost _ _ _
     simp only [costAt,BudgetPadding.pay_eq,scale,price,div_eq_mul_inv,one_mul]
     rfl
   rcases e with a|h
-  · cases v <;> simp only [offerCode,fields,atSite,Bool.false_eq_true,↓reduceIte,cost] <;> rfl
+  · cases v <;> simp only [zZ,fields,atSite,Bool.false_eq_true,↓reduceIte,cost] <;> rfl
   · cases v <;> rfl
 
-theorem less_rank (v : Sparse.V (Fin g.numTypes) (Fin g.numTargets) (Sparse.IntervalGroup (partition hg pos Q)))
-    (a b : OfferIndex hg pos Q) :
-    less (fields (atSite v) (g,η) (offerCode hg pos Q a)) (fields (atSite v) (g,η) (offerCode hg pos Q b)) = true ↔
+theorem less_rank (v : Sparse.V (Fin g.numTypes) (Fin g.numTargets) (Sparse.IntervalGroup (qI hg pos Q)))
+    (a b : qa hg pos Q) :
+    less (fields (atSite v) (g,η) (zZ hg pos Q a)) (fields (atSite v) (g,η) (zZ hg pos Q b)) = true ↔
       Sparse.rank (model g) Fin.val Fin.val (layout hg pos Q) v (bid a) < Sparse.rank (model g) Fin.val Fin.val (layout hg pos Q) v (bid b) := by
   rw [less_iff,key_spec,key_spec,Sparse.rank_lt_iff,Expanded.rank_lt_iff_key]
 end
@@ -9021,24 +9021,24 @@ abbrev Ranked := ℕ × Named
 def addr {A : Type} (d : A) (xs : List A) := (List.range xs.length).map fun i => (i,xs[i]?.getD d)
 theorem addrP {A T : Type} [BitstringEncoding A] [BitstringEncoding T] (d : T) {f : A → List T} (hf : IsPolyTime f) :
     IsPolyTime (fun x => addr d (f x)) :=
-  isPolyTime_mapCtx (idsP hf) (isPolyTime_pair isPolyTime_snd (getP d (isPolyTime_comp isPolyTime_fst hf) isPolyTime_snd))
+  qU (idsP hf) (qE qC (getP d (qA qB hf) qC))
 def privateEntries (s : In) : List Named :=
-  (addr (0,0,0) (privateRows s)).map fun p => (s.1.1.numTypes+p.1,true,p.2)
+  (addr (0,0,0) (qh s)).map fun p => (s.1.1.numTypes+p.1,true,p.2)
 def entries (s : In) : List Named :=
-  ((realBook s).map fun r => (r.1,false,r)) ++ privateEntries s
+  ((zu s).map fun r => (r.1,false,r)) ++ privateEntries s
 def live (s : In) (n : Named) := if n.2.1 then active s.1.1 n.2.2.1 else decide (0 < priorAt s.1.1 n.1)
 def siteOf (e : Offer) := if e.1 then e.2.1 else e.2.2.1
-def buyerOrder (s : In) := arrange (fun a b : Named => less (fields false s.1 a.2) (fields false s.1 b.2))
+def zd (s : In) := arrange (fun a b : Named => less (fields false s.1 a.2) (fields false s.1 b.2))
   ((entries s).filter (live s))
 def orders (s : In) := arrange (fun a b : Ranked => less (fields true s.1 a.2.2) (fields true s.1 b.2.2))
-  (addr (0,false,0,0,0) (buyerOrder s))
+  (addr (0,false,0,0,0) (zd s))
 def privateSupply (s : In) (r : Triple) : ℚ := ((r.2.2-r.2.1 : ℕ) : ℚ) * (scale s.1.1 s.1.2 * scale s.1.1 s.1.2)
 def posSlot (a : ℚ) := if decide (0<a) then a else 1
 def positiveInverse (q : ℚ) := ((q.den : ℤ) : ℚ) / (q.num.toNat : ℚ)
 def rate (g : GameInput) (j : ℕ) := if active g j then positiveInverse (delta g j) else 1
 def compile (s : In) : QuotaMarket.Input :=
   let g := s.1.1
-  (g.numTypes, (g.2.2.map fun p => posSlot p.1) ++ (privateRows s).map (privateSupply s),
+  (g.numTypes, (g.2.2.map fun p => posSlot p.1) ++ (qh s).map (privateSupply s),
    (List.range g.numTargets).map (rate g), (orders s).map (fun p => (p.2.1,siteOf p.2.2,p.1)),
    scale g s.1.2 * (((sites g).length:ℚ) - (g.1:ℚ)))
 
@@ -9047,57 +9047,57 @@ theorem priorP {g : A → GameInput} {i : A → ℕ} (hg : IsPolyTime g) (hi : I
     IsPolyTime (fun x => priorAt (g x) (i x)) :=
   fstP (getP ((0:ℚ),([]:List PayoffPair)) (sndP (sndP hg)) hi)
 theorem siteOfP : IsPolyTime siteOf :=
-  isPolyTime_ite isPolyTime_fst (fstP isPolyTime_snd) (fstP (sndP isPolyTime_snd))
+  qJ qB (fstP qC) (fstP (sndP qC))
 theorem entriesP : IsPolyTime entries := by
-  have u := isPolyTime_fst (α:=In) (β:=ℕ × Triple)
+  have u := qB (α:=In) (β:=ℕ × Triple)
   have k := lenP (sndP (sndP (fstP (fstP u))))
-  have owner := combineP k (fstP isPolyTime_snd) isPolyTime_addNat
-  have priv := isPolyTime_mapCtx (addrP (0,0,0) privateRowsP)
-    (isPolyTime_pair owner (isPolyTime_pair (isPolyTime_const true) (sndP isPolyTime_snd)))
-  exact StaticBook.catP (isPolyTime_comp realBookP (isPolyTime_map (isPolyTime_pair isPolyTime_fst
-    (isPolyTime_pair (isPolyTime_const false) isPolyTime_id)))) priv
+  have owner := qF k (fstP qC) qL
+  have priv := qU (addrP (0,0,0) privateRowsP)
+    (qE owner (qE (qD true) (sndP qC)))
+  exact StaticBook.catP (qA realBookP (zV (qE qB
+    (qE (qD false) isPolyTime_id)))) priv
 
-theorem buyerOrderP : IsPolyTime buyerOrder := by
-  have s := isPolyTime_fst (α:=In) (β:=Named)
-  have n := isPolyTime_snd (α:=In) (β:=Named)
+theorem buyerOrderP : IsPolyTime zd := by
+  have s := qB (α:=In) (β:=Named)
+  have n := qC (α:=In) (β:=Named)
   have g := fstP (fstP s)
-  have alive := isPolyTime_ite (fstP (sndP n)) (combineP g (fstP (sndP (sndP n))) activeP)
-    (PivotMachine.ltP (isPolyTime_const (0:ℚ)) (priorP g (fstP n)))
-  have u := fstP (fstP (isPolyTime_fst (α:=In × Named) (β:=Named)))
+  have alive := qJ (fstP (sndP n)) (qF g (fstP (sndP (sndP n))) activeP)
+    (PivotMachine.ltP (qD (0:ℚ)) (priorP g (fstP n)))
+  have u := fstP (fstP (qB (α:=In × Named) (β:=Named)))
   exact arrangeP (PivotMachine.filterCtx entriesP alive)
-    (lessP (fieldsP false u (sndP (sndP isPolyTime_fst))) (fieldsP false u (sndP isPolyTime_snd)))
+    (lessP (fieldsP false u (sndP (sndP qB))) (fieldsP false u (sndP qC)))
 
 theorem ordersP : IsPolyTime orders := by
-  have u := fstP (fstP (isPolyTime_fst (α:=In × Ranked) (β:=Ranked)))
+  have u := fstP (fstP (qB (α:=In × Ranked) (β:=Ranked)))
   exact arrangeP (addrP (0,false,0,0,0) buyerOrderP)
-    (lessP (fieldsP true u (sndP (sndP (sndP isPolyTime_fst)))) (fieldsP true u (sndP (sndP isPolyTime_snd))))
+    (lessP (fieldsP true u (sndP (sndP (sndP qB)))) (fieldsP true u (sndP (sndP qC))))
 
 theorem privateSupplyP : IsPolyTime (fun p : In × Triple => privateSupply p.1 p.2) := by
-  have r := isPolyTime_snd (α:=In) (β:=Triple)
-  have sz := combineP (sndP (sndP r)) (fstP (sndP r)) isPolyTime_subNat
-  have sc := isPolyTime_comp (fstP (isPolyTime_fst (α:=In) (β:=Triple))) scaleP
-  exact PinWalk.mulP (isPolyTime_comp sz isPolyTime_natToRat) (PinWalk.mulP sc sc)
+  have r := qC (α:=In) (β:=Triple)
+  have sz := qF (sndP (sndP r)) (fstP (sndP r)) za
+  have sc := qA (fstP (qB (α:=In) (β:=Triple))) scaleP
+  exact PinWalk.mulP (qA sz qj) (PinWalk.mulP sc sc)
 
 theorem compileP : IsPolyTime compile := by
-  have g := fstP (isPolyTime_fst (α:=GameInput × ℚ) (β:=Selection))
-  have gg := isPolyTime_comp (isPolyTime_fst (α:=In) (β:=ℕ)) g
-  have p := getP ((0,0):PayoffPair) (fstP (sndP gg)) isPolyTime_snd
-  have gain := combineP (sndP p) (fstP p) isPolyTime_subRat
-  have inv : IsPolyTime positiveInverse := isPolyTime_comp (g := fun x : ℤ × ℕ => (x.1:ℚ)/(x.2:ℚ))
-    (isPolyTime_pair (isPolyTime_comp isPolyTime_ratDen isPolyTime_natToInt)
-      (isPolyTime_comp isPolyTime_ratNum isPolyTime_intToNat)) isPolyTime_divIntRat
-  have rates := isPolyTime_mapCtx (BudgetPadding.targetIds g) (isPolyTime_ite
-    (combineP gg isPolyTime_snd activeP) (isPolyTime_comp gain inv) (isPolyTime_const (1:ℚ)))
+  have g := fstP (qB (α:=GameInput × ℚ) (β:=qd))
+  have gg := qA (qB (α:=In) (β:=ℕ)) g
+  have p := getP ((0,0):PayoffPair) (fstP (sndP gg)) qC
+  have gain := qF (sndP p) (fstP p) zE
+  have inv : IsPolyTime positiveInverse := qA (g := fun x : ℤ × ℕ => (x.1:ℚ)/(x.2:ℚ))
+    (qE (qA qW qk)
+      (qA qu qZ)) zW
+  have rates := qU (BudgetPadding.targetIds g) (qJ
+    (qF gg qC activeP) (qA gain inv) (qD (1:ℚ)))
   have buys := sndP (sndP g)
-  have q := isPolyTime_fst (α:=ℚ) (β:=List PayoffPair)
-  have slot := isPolyTime_ite (PivotMachine.ltP (isPolyTime_const (0:ℚ)) q) q (isPolyTime_const (1:ℚ))
-  have bs := StaticBook.catP (isPolyTime_comp buys (isPolyTime_map slot)) (isPolyTime_mapCtx privateRowsP privateSupplyP)
+  have q := qB (α:=ℚ) (β:=List PayoffPair)
+  have slot := qJ (PivotMachine.ltP (qD (0:ℚ)) q) q (qD (1:ℚ))
+  have bs := StaticBook.catP (qA buys (zV slot)) (qU privateRowsP privateSupplyP)
   have row := isPolyTime_id (α:=Ranked)
-  have es := isPolyTime_comp ordersP (isPolyTime_map (isPolyTime_pair (fstP (sndP row))
-    (isPolyTime_pair (isPolyTime_comp (sndP (sndP row)) siteOfP) (fstP row))))
-  have count := isPolyTime_comp (lenP (isPolyTime_comp g sitesP)) isPolyTime_natToRat
-  have tar := PinWalk.mulP (isPolyTime_comp isPolyTime_fst scaleP) (combineP count (isPolyTime_comp (fstP g) isPolyTime_natToRat) isPolyTime_subRat)
-  exact isPolyTime_pair (lenP buys) (isPolyTime_pair bs (isPolyTime_pair rates (isPolyTime_pair es tar)))
+  have es := qA ordersP (zV (qE (fstP (sndP row))
+    (qE (qA (sndP (sndP row)) siteOfP) (fstP row))))
+  have count := qA (lenP (qA g sitesP)) qj
+  have tar := PinWalk.mulP (qA qB scaleP) (qF count (qA (fstP g) qj) zE)
+  exact qE (lenP buys) (qE bs (qE rates (qE es tar)))
 end GroupMarket
 
 end
@@ -9108,7 +9108,7 @@ section
 
 
 /- Correspondence between actual bid occurrences in the two serialized orders
-and the positive-mass, retained ordinary edges in the companion market. -/
+and the positive-mass, qM ordinary edges in the companion market. -/
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali Kintali.QuotaSweep Kintali.ExactRecovery
 variable {T : Type}
@@ -9124,13 +9124,13 @@ theorem addr_values (d : T) (xs : List T) : (addr d xs).map Prod.snd = xs := by
   · intro i _ h
     simp [addr,h]
 
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
-def slot : Fin g.numTypes ⊕ (Sparse.IntervalGroup (partition hg pos Q)) → ℕ
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
+def slot : Fin g.numTypes ⊕ (Sparse.IntervalGroup (qI hg pos Q)) → ℕ
   | .inl i => i.val
-  | .inr h => g.numTypes + (privateRows (Query g η Q)).idxOf (privateCode hg pos Q h)
-def named (e : (OfferIndex hg pos Q)) : Named := (slot hg pos Q (((layout hg pos Q)).buyer e),offerCode hg pos Q e)
+  | .inr h => g.numTypes + (qh (Query g η Q)).idxOf (zD hg pos Q h)
+def named (e : (qa hg pos Q)) : Named := (slot hg pos Q (((layout hg pos Q)).buyer e),zZ hg pos Q e)
 
-private theorem rows_mem (h : (Sparse.IntervalGroup (partition hg pos Q))) : privateCode hg pos Q h ∈ privateRows (Query g η Q) :=
+private theorem rows_mem (h : (Sparse.IntervalGroup (qI hg pos Q))) : zD hg pos Q h ∈ qh (Query g η Q) :=
   (mem_privateRows hg pos Q _).mpr ⟨h,rfl⟩
 theorem slot_inj : Function.Injective (slot hg pos Q) := by
   rintro (i|h) (j|k) eq
@@ -9143,11 +9143,11 @@ theorem slot_inj : Function.Injective (slot hg pos Q) := by
     omega
   · change g.numTypes + _ = g.numTypes + _ at eq
     have same := Nat.add_left_cancel eq
-    have val (h : (Sparse.IntervalGroup (partition hg pos Q))) : (privateRows (Query g η Q))[(privateRows (Query g η Q)).idxOf (privateCode hg pos Q h)]?.getD (0,0,0)
-        = privateCode hg pos Q h := by simp [List.getElem?_idxOf,rows_mem hg pos Q h]
-    exact congrArg Sum.inr (privateCode_inj hg pos Q ((val h).symm.trans ((congrArg (fun i : ℕ => (privateRows (Query g η Q))[i]?.getD (0,0,0)) same).trans (val k))))
+    have val (h : (Sparse.IntervalGroup (qI hg pos Q))) : (qh (Query g η Q))[(qh (Query g η Q)).idxOf (zD hg pos Q h)]?.getD (0,0,0)
+        = zD hg pos Q h := by simp [List.getElem?_idxOf,rows_mem hg pos Q h]
+    exact congrArg Sum.inr (privateCode_inj hg pos Q ((val h).symm.trans ((congrArg (fun i : ℕ => (qh (Query g η Q))[i]?.getD (0,0,0)) same).trans (val k))))
 
-theorem code_inj : Function.Injective (offerCode hg pos Q) := by
+theorem code_inj : Function.Injective (zZ hg pos Q) := by
   rintro (a|h) (b|k) eq
   · apply congrArg Sum.inl
     exact List.nodup_iff_injective_get.mp (realBook_spec g η hg pos Q).1 (congrArg Prod.snd eq)
@@ -9157,7 +9157,7 @@ theorem code_inj : Function.Injective (offerCode hg pos Q) := by
 theorem named_inj : Function.Injective (named hg pos Q) :=
   fun _ _ eq => code_inj hg pos Q (congrArg Prod.snd eq)
 
-theorem entries_spec (n : Named) : n ∈ entries (Query g η Q) ↔ ∃ e : (OfferIndex hg pos Q), named hg pos Q e=n := by
+theorem entries_spec (n : Named) : n ∈ entries (Query g η Q) ↔ ∃ e : (qa hg pos Q), named hg pos Q e=n := by
   simp only [entries,List.mem_append,List.mem_map,privateEntries]
   constructor
   · rintro (⟨r,mem,rfl⟩ | ⟨p,mem,rfl⟩)
@@ -9166,7 +9166,7 @@ theorem entries_spec (n : Named) : n ∈ entries (Query g η Q) ↔ ∃ e : (Off
     · obtain ⟨i,rfl⟩ := (addr_mem ..).mp mem
       obtain ⟨h,he⟩ := (mem_privateRows hg pos Q _).mp (List.get_mem _ i)
       refine ⟨.inr h,?_⟩
-      change (g.numTypes + (privateRows (Query g η Q)).idxOf (privateCode hg pos Q h),true,privateCode hg pos Q h) = _
+      change (g.numTypes + (qh (Query g η Q)).idxOf (zD hg pos Q h),true,zD hg pos Q h) = _
       rw [he]
       simp only [List.get_eq_getElem, (privateRows_nodup hg pos Q).idxOf_getElem]
   · rintro ⟨a,rfl⟩
@@ -9175,7 +9175,7 @@ theorem entries_spec (n : Named) : n ∈ entries (Query g η Q) ↔ ∃ e : (Off
     | inr h =>
       obtain ⟨i,hi⟩ := List.mem_iff_get.mp (rows_mem hg pos Q h)
       refine Or.inr ⟨_,(addr_mem ..).mpr ⟨i,rfl⟩,?_⟩
-      change (g.numTypes + i.val,true,(privateRows (Query g η Q)).get i) = (g.numTypes + (privateRows (Query g η Q)).idxOf _,true,_)
+      change (g.numTypes + i.val,true,(qh (Query g η Q)).get i) = (g.numTypes + (qh (Query g η Q)).idxOf _,true,_)
       rw [←hi]
       simp [(privateRows_nodup hg pos Q).idxOf_getElem]
 
@@ -9195,18 +9195,18 @@ theorem entries_unique : (entries (Query g η Q)).Nodup := by
     obtain ⟨p,_,rfl⟩ := List.mem_map.mp hb
     exact Bool.false_ne_true (congrArg (fun n : Named => n.2.1) eq)
 
-def issued (e : (OfferIndex hg pos Q)) : Prop := live (Query g η Q) (named hg pos Q e) = true
+def issued (e : (qa hg pos Q)) : Prop := live (Query g η Q) (named hg pos Q e) = true
 theorem buyerOrder_spec (n : Named) :
-    n ∈ buyerOrder (Query g η Q) ↔ ∃ e : (OfferIndex hg pos Q), issued hg pos Q e ∧ named hg pos Q e=n := by
-  rw [buyerOrder,(arrange_perm ..).mem_iff,List.mem_filter,entries_spec hg pos Q]
+    n ∈ zd (Query g η Q) ↔ ∃ e : (qa hg pos Q), issued hg pos Q e ∧ named hg pos Q e=n := by
+  rw [zd,(arrange_perm ..).mem_iff,List.mem_filter,entries_spec hg pos Q]
   constructor
   · rintro ⟨⟨e,rfl⟩,ok⟩; exact ⟨e,ok,rfl⟩
   · rintro ⟨e,ok,rfl⟩; exact ⟨⟨e,rfl⟩,ok⟩
 
-theorem orders_values : ((orders (Query g η Q)).map Prod.snd).Perm (buyerOrder (Query g η Q)) :=
+theorem orders_values : ((orders (Query g η Q)).map Prod.snd).Perm (zd (Query g η Q)) :=
   ((arrange_perm ..).map Prod.snd).trans (addr_values _ _ ▸ List.Perm.refl _)
 
-abbrev Signed := {e : (OfferIndex hg pos Q) // issued hg pos Q e}
+abbrev Signed := {e : (qa hg pos Q) // issued hg pos Q e}
 def namedAt (i : QuotaMarket.Edge (compile (Query g η Q))) := (orders (Query g η Q)).get ⟨i.val,by simpa [compile,QuotaMarket.bids] using i.isLt⟩
 
 theorem namedAt_spec (i : QuotaMarket.Edge (compile (Query g η Q))) : ∃ e : Signed hg pos Q, named hg pos Q e.val = (namedAt Q i).2 := by
@@ -9218,8 +9218,8 @@ noncomputable def readEdge (i : QuotaMarket.Edge (compile (Query g η Q))) := (n
 theorem read_spec (i : QuotaMarket.Edge (compile (Query g η Q))) : named hg pos Q (readEdge hg pos Q i).val = (namedAt Q i).2 :=
   (namedAt_spec hg pos Q i).choose_spec
 
-theorem read_bijective : Function.Bijective (readEdge hg pos Q) := by
-  have nod : (buyerOrder (Query g η Q)).Nodup := (arrange_perm ..).nodup_iff.mpr ((entries_unique hg pos Q).filter _)
+theorem zk : Function.Bijective (readEdge hg pos Q) := by
+  have nod : (zd (Query g η Q)).Nodup := (arrange_perm ..).nodup_iff.mpr ((entries_unique hg pos Q).filter _)
   have no := (orders_values Q).nodup_iff.mpr nod
   constructor
   · intro i j e
@@ -9248,13 +9248,13 @@ section
 the ordinary bids which occur in the emitted list. -/
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali Kintali.QuotaSweep Kintali.ExactRecovery
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
 
-theorem bid_fields (i : QuotaMarket.Edge (compile (Query g η Q))) :
+theorem qo (i : QuotaMarket.Edge (compile (Query g η Q))) :
     QuotaMarket.buyer (compile (Query g η Q)) i = slot hg pos Q (((layout hg pos Q)).buyer ((readEdge hg pos Q) i).val) ∧
     QuotaMarket.site (compile (Query g η Q)) i = (((layout hg pos Q)).site ((readEdge hg pos Q) i).val).val ∧ QuotaMarket.rank (compile (Query g η Q)) i = (namedAt Q i).1 := by
   have eq := read_spec hg pos Q i
-  have site (a : OfferIndex hg pos Q) : siteOf (offerCode hg pos Q a) = (((layout hg pos Q)).site a).val := by cases a <;> rfl
+  have site (a : qa hg pos Q) : siteOf (zZ hg pos Q a) = (((layout hg pos Q)).site a).val := by cases a <;> rfl
   have hi : ((QuotaMarket.bids (compile (Query g η Q))).get i) = ((namedAt Q i).2.1,siteOf (namedAt Q i).2.2,(namedAt Q i).1) := by
     change ((orders (Query g η Q)).map _)[i.val] = _
     rw [List.getElem_map]
@@ -9264,11 +9264,11 @@ theorem bid_fields (i : QuotaMarket.Edge (compile (Query g η Q))) :
 
 include hg pos in
 private theorem buyer_at (i : QuotaMarket.Edge (compile (Query g η Q))) :
-    ∃ k : Fin (buyerOrder (Query g η Q)).length, k.val=QuotaMarket.rank (compile (Query g η Q)) i ∧ (buyerOrder (Query g η Q)).get k = (namedAt Q i).2 := by
+    ∃ k : Fin (zd (Query g η Q)).length, k.val=QuotaMarket.rank (compile (Query g η Q)) i ∧ (zd (Query g η Q)).get k = (namedAt Q i).2 := by
   let ii : Fin (orders (Query g η Q)).length := ⟨i.val,by simpa [compile,QuotaMarket.bids] using i.isLt⟩
-  have m : (namedAt Q i) ∈ addr (0,false,0,0,0) (buyerOrder (Query g η Q)) := (arrange_perm ..).mem_iff.mp (List.get_mem _ ii)
+  have m : (namedAt Q i) ∈ addr (0,false,0,0,0) (zd (Query g η Q)) := (arrange_perm ..).mem_iff.mp (List.get_mem _ ii)
   obtain ⟨k,eq⟩ := (addr_mem ..).mp m
-  exact ⟨k,(congrArg Prod.fst eq).trans (bid_fields hg pos Q i).2.2.symm,congrArg Prod.snd eq⟩
+  exact ⟨k,(congrArg Prod.fst eq).trans (qo hg pos Q i).2.2.symm,congrArg Prod.snd eq⟩
 
 include hg pos in
 theorem board_rank_inj : Function.Injective (QuotaMarket.rank (compile (Query g η Q))) := by
@@ -9276,7 +9276,7 @@ theorem board_rank_inj : Function.Injective (QuotaMarket.rank (compile (Query g 
   obtain ⟨a,ha,va⟩ := buyer_at hg pos Q i
   obtain ⟨b,hb,vb⟩ := buyer_at hg pos Q j
   obtain rfl : a=b := Fin.ext (ha.trans (eq.trans hb.symm))
-  apply (read_bijective hg pos Q).injective
+  apply (zk hg pos Q).injective
   exact Subtype.ext (named_inj hg pos Q ((read_spec hg pos Q i).trans (va.symm.trans (vb.trans (read_spec hg pos Q j).symm))))
 
 private theorem pos_of_lt {T S : Type} [LinearOrder S] (f : T → S) {xs : List T}
@@ -9286,13 +9286,13 @@ private theorem pos_of_lt {T S : Type} [LinearOrder S] (f : T → S) {xs : List 
   · exact (lt_irrefl _ h).elim
   · exact (not_lt_of_ge (ord.rel_get_of_lt no) h).elim
 
-theorem board_preference (i j : QuotaMarket.Edge (compile (Query g η Q))) (v : (Sparse.V (Fin g.numTypes) (Fin g.numTargets) (Sparse.IntervalGroup (partition hg pos Q)))) :
+theorem board_preference (i j : QuotaMarket.Edge (compile (Query g η Q))) (v : (Sparse.V (Fin g.numTypes) (Fin g.numTargets) (Sparse.IntervalGroup (qI hg pos Q)))) :
     Sparse.rank (model g) Fin.val Fin.val (layout hg pos Q) v (bid ((readEdge hg pos Q) i).val) <
         Sparse.rank (model g) Fin.val Fin.val (layout hg pos Q) v (bid ((readEdge hg pos Q) j).val) →
     if atSite v then i.val<j.val else QuotaMarket.rank (compile (Query g η Q)) i < QuotaMarket.rank (compile (Query g η Q)) j := by
   intro before
   have cmp := (less_rank hg pos Q v _ _).mpr before
-  have proj (i : QuotaMarket.Edge (compile (Query g η Q))) : offerCode hg pos Q ((readEdge hg pos Q) i).val = (namedAt Q i).2.2 := congrArg Prod.snd (read_spec hg pos Q i)
+  have proj (i : QuotaMarket.Edge (compile (Query g η Q))) : zZ hg pos Q ((readEdge hg pos Q) i).val = (namedAt Q i).2.2 := congrArg Prod.snd (read_spec hg pos Q i)
   rw [proj,proj] at cmp
   rcases v with b|j'
   · obtain ⟨m,hm,vm⟩ := buyer_at hg pos Q i
@@ -9301,7 +9301,7 @@ theorem board_preference (i j : QuotaMarket.Edge (compile (Query g η Q))) (v : 
     rw [←hm,←hn]
     let f (p : Named) := orderKey (fields false (Query g η Q).1 p.2)
     apply pos_of_lt f (arrange_order f _) (i:=m) (j:=n)
-    change orderKey (fields false _ ((buyerOrder (Query g η Q)).get m).2) < orderKey (fields false _ ((buyerOrder (Query g η Q)).get n).2)
+    change orderKey (fields false _ ((zd (Query g η Q)).get m).2) < orderKey (fields false _ ((zd (Query g η Q)).get n).2)
     rw [vm,vn]
     exact of_decide_eq_true cmp
   · let ix (i : QuotaMarket.Edge (compile (Query g η Q))) : Fin (orders (Query g η Q)).length := ⟨i.val,by simpa [compile,QuotaMarket.bids] using i.isLt⟩
@@ -9322,40 +9322,40 @@ the board input. The budget equality here is the purchased-private-mass
 condition of the list interface, transported to the indexed coarse bids. -/
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali Kintali.ExactRecovery Kintali.QuotaSweep BigOperators
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0 < η) (Q : Selection)
-abbrev Coarse := Sparse.R (Fin g.numTypes) (Fin g.numTargets) (RealIndex (g:=g) (η:=η) Q) (Sparse.IntervalGroup (partition hg pos Q))
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0 < η) (Q : qd)
+abbrev Coarse := Sparse.R (Fin g.numTypes) (Fin g.numTargets) (RealIndex (g:=g) (η:=η) Q) (Sparse.IntervalGroup (qI hg pos Q))
 abbrev CoarseStable (t : ℚ) (x : Coarse hg pos Q → ℚ) :=
   ((Sparse.book (model g) Fin.val Fin.val (layout hg pos Q))).market.StableOn ((Sparse.book (model g) Fin.val Fin.val (layout hg pos Q))).retainedRecords (Book.quota (Expanded.siteRate (model g)) (Sparse.mass (model g) (scale g η) (layout hg pos Q)) t) x
-def capacityCount (g : GameInput) : ℚ :=
+def zU (g : GameInput) : ℚ :=
   ∑ j : Fin g.numTargets, if 0 < (model g).gain j then (1:ℚ) else 0
 
 theorem site_balance {t : ℚ} {x : Coarse hg pos Q → ℚ} (st : CoarseStable hg pos Q t x) (j : Fin g.numTargets) :
-    (scale g η) * Sparse.siteCoverage (model g) (scale g η) (layout hg pos Q) x j + (∑ k : Fin ((partition hg pos Q) j).groups, x (bid (.inr ⟨j,k⟩))) =
+    (scale g η) * Sparse.siteCoverage (model g) (scale g η) (layout hg pos Q) x j + (∑ k : Fin ((qI hg pos Q) j).groups, x (bid (.inr ⟨j,k⟩))) =
       (scale g η) * (if 0 < ((model g)).gain j then (1:ℚ) else 0) := by
-  obtain ⟨grid,hs,-⟩ := grid_parameters g hg pos
-  have hb (h : (Sparse.IntervalGroup (partition hg pos Q))) : x (bid (.inr h)) + x (outside (.inr h)) = Sparse.mass (model g) (scale g η) (layout hg pos Q) (.inr h) := by
+  obtain ⟨grid,hs,-⟩ := qp g hg pos
+  have hb (h : (Sparse.IntervalGroup (qI hg pos Q))) : x (bid (.inr h)) + x (outside (.inr h)) = Sparse.mass (model g) (scale g η) (layout hg pos Q) (.inr h) := by
     have eq := ((Sparse.book (model g) Fin.val Fin.val (layout hg pos Q))).buyer_balance st (.inr h)
     change (∑ e : Sparse.E _ _, if ((layout hg pos Q)).buyer e = Sum.inr h then x (bid e) else 0) + _ = _ at eq
     simpa [Fintype.sum_sum_type,Sparse.Layout.buyer] using eq
   have bal := Finset.sum_congr (s₁:=Finset.univ) rfl (fun k _ => hb ⟨j,k⟩)
   rw [Finset.sum_add_distrib] at bal
-  have out : Sparse.siteOutside (layout hg pos Q) x j = ∑ k : Fin ((partition hg pos Q) j).groups, x (outside (.inr ⟨j,k⟩)) := by
-    change (∑ h : (Sparse.IntervalGroup (partition hg pos Q)), if h.1=j then x (outside (.inr h)) else 0) = _
+  have out : Sparse.siteOutside (layout hg pos Q) x j = ∑ k : Fin ((qI hg pos Q) j).groups, x (outside (.inr ⟨j,k⟩)) := by
+    change (∑ h : (Sparse.IntervalGroup (qI hg pos Q)), if h.1=j then x (outside (.inr h)) else 0) = _
     rw [Fintype.sum_sigma,Finset.sum_eq_single j]
     · simp
     · intro a _ ne; simp [ne]
     · simp
   by_cases act : 0 < ((model g)).gain j
-  · have mass : (∑ k : Fin ((partition hg pos Q) j).groups, Sparse.mass (model g) (scale g η) (layout hg pos Q) (.inr ⟨j,k⟩)) = (scale g η) := by
-      change (∑ k, if 0 < ((model g)).gain j then (((partition hg pos Q) j).size k : ℚ) * ((scale g η)/(width g η)) else 0) = (scale g η)
-      have sizes : (∑ k, (((partition hg pos Q) j).size k : ℚ)) = ((width g η) : ℚ) := by exact_mod_cast ((partition hg pos Q) j).size_sum
+  · have mass : (∑ k : Fin ((qI hg pos Q) j).groups, Sparse.mass (model g) (scale g η) (layout hg pos Q) (.inr ⟨j,k⟩)) = (scale g η) := by
+      change (∑ k, if 0 < ((model g)).gain j then (((qI hg pos Q) j).size k : ℚ) * ((scale g η)/(width g η)) else 0) = (scale g η)
+      have sizes : (∑ k, (((qI hg pos Q) j).size k : ℚ)) = ((width g η) : ℚ) := by exact_mod_cast ((qI hg pos Q) j).size_sum
       simp only [act,↓reduceIte,← Finset.sum_mul,sizes]
       field_simp [show ((width g η) : ℚ) ≠ 0 by exact_mod_cast grid.ne']
     rw [mass] at bal
     simp only [Sparse.siteCoverage,act,↓reduceIte,mul_one,out]
     field_simp [hs.ne']
     linarith
-  · have zero (k : Fin ((partition hg pos Q) j).groups) : x (bid (.inr ⟨j,k⟩)) = 0 := by
+  · have zero (k : Fin ((qI hg pos Q) j).groups) : x (bid (.inr ⟨j,k⟩)) = 0 := by
       have e := hb ⟨j,k⟩
       change _ + _ = (if 0 < ((model g)).gain j then _ else 0) at e
       rw [if_neg act] at e
@@ -9363,31 +9363,31 @@ theorem site_balance {t : ℚ} {x : Coarse hg pos Q → ℚ} (st : CoarseStable 
     simp [Sparse.siteCoverage,act,zero]
 
 theorem budget_of_purchases {t : ℚ} {x : Coarse hg pos Q → ℚ} (st : CoarseStable hg pos Q t x)
-    (purchases : (∑ h : (Sparse.IntervalGroup (partition hg pos Q)), x (bid (.inr h))) = (scale g η) * (capacityCount g - g.1)) :
+    (purchases : (∑ h : (Sparse.IntervalGroup (qI hg pos Q)), x (bid (.inr h))) = (scale g η) * (zU g - g.1)) :
     (∑ j, Sparse.siteCoverage (model g) (scale g η) (layout hg pos Q) x j) = g.1 := by
-  have hs := (grid_parameters g hg pos).2.1
+  have hs := (qp g hg pos).2.1
   have hj := site_balance hg pos Q st
   have all := Finset.sum_congr (s₁:=Finset.univ) rfl (fun j _ => hj j)
   rw [Fintype.sum_sigma] at purchases
   rw [Finset.sum_add_distrib,← Finset.mul_sum, purchases,← Finset.mul_sum] at all
-  change _ = (scale g η) * capacityCount g at all
+  change _ = (scale g η) * zU g at all
   apply (mul_left_cancel₀ hs.ne' : ∀ {a b : ℚ}, (scale g η)*a = (scale g η)*b → a=b)
   linear_combination all
 
 theorem expand_contact {t : ℚ} {x : Coarse hg pos Q → ℚ} (press : 0 ≤ t) (st : CoarseStable hg pos Q t x)
-    (purchases : (∑ h : (Sparse.IntervalGroup (partition hg pos Q)), x (bid (.inr h))) = (scale g η) * (capacityCount g - g.1)) :
-    let X := Sparse.expandedAllocation (model g) (scale g η) (layout hg pos Q) (Sparse.intervalGroups (partition hg pos Q)) x
+    (purchases : (∑ h : (Sparse.IntervalGroup (qI hg pos Q)), x (bid (.inr h))) = (scale g η) * (zU g - g.1)) :
+    let X := Sparse.zm (model g) (scale g η) (layout hg pos Q) (Sparse.intervalGroups (qI hg pos Q)) x
     let C := Sparse.siteCoverage (model g) (scale g η) (layout hg pos Q) x
-    Expanded.Stable (model g) Fin.val Fin.val (fallback g hg.1) (selected Q) (scale g η) t X ∧
-    (∑ j, (Expanded.holdings X).physical (model g) (scale g η) j) = g.1 ∧
-    C = (Expanded.holdings X).physical (model g) (scale g η) ∧
+    Expanded.Stable (model g) Fin.val Fin.val (zK g hg.1) (selected Q) (scale g η) t X ∧
+    (∑ j, (Expanded.qH X).physical (model g) (scale g η) j) = g.1 ∧
+    C = (Expanded.qH X).physical (model g) (scale g η) ∧
     ∀ i j (z : Quote (width g η)), 0 < ((model g)).gain j →
       (Sparse.buyerAcceptsQuote (model g) Fin.val Fin.val (layout hg pos Q) x i j z = true ↔
         (Expanded.market (model g) Fin.val Fin.val).Accepts X (.inl (.inl i)) (bid (Expanded.realBid i j z))) ∧
       (Sparse.siteAcceptsQuote C Fin.val (layout hg pos Q) x i j z = true ↔
         (Expanded.market (model g) Fin.val Fin.val).Accepts X (.inr j) (bid (Expanded.realBid i j z))) := by
   dsimp only
-  obtain ⟨grid,hs,-⟩ := grid_parameters g hg pos
+  obtain ⟨grid,hs,-⟩ := qp g hg pos
   have geo := geometry hg pos Q
   have listed := lists_real hg pos Q
   have stable := Sparse.expanded_stable geo listed hs.le st
@@ -9395,11 +9395,11 @@ theorem expand_contact {t : ℚ} {x : Coarse hg pos Q → ℚ} (press : 0 ≤ t)
   have budget := budget_of_purchases hg pos Q st purchases
   rw [cov] at budget
   have outsideMin (i : Fin g.numTypes) (j : Fin g.numTargets) :
-      Holdings.outsideCost (model g) (fallback g hg.1) i ≤ ((model g)).cost i j (Holdings.endpoint (model g) j) := by
+      Holdings.outsideCost (model g) (zK g hg.1) i ≤ ((model g)).cost i j (Holdings.zH (model g) j) := by
     let _ : Nonempty (Fin g.numTargets) := ⟨⟨0,hg.1⟩⟩
     exact outsideTarget_min _ _ _
   have contact := Expanded.stableContact stable grid hs press outsideMin budget
-  have rep := Sparse.represents_expandedAllocation (model g) (scale g η) (layout hg pos Q) (Sparse.intervalGroups (partition hg pos Q)) x
+  have rep := Sparse.represents_expandedAllocation (model g) (scale g η) (layout hg pos Q) (Sparse.intervalGroups (qI hg pos Q)) x
   exact ⟨stable,budget,cov,fun i j z act => ⟨Sparse.buyerAcceptsQuote_iff (model g) Fin.val Fin.val rep i j z,
     Sparse.siteAcceptsQuote_iff Fin.val Fin.val Fin.val_injective rep contact _ cov i j act z⟩⟩
 end GroupMarket
@@ -9415,71 +9415,71 @@ section
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali Kintali.QuotaSweep Kintali.ExactRecovery BigOperators
 open QuotaMarket (buys rates buyer)
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
 
-noncomputable def matching : QuotaMarket.Edge (compile (Query g η Q)) ≃ Signed hg pos Q := Equiv.ofBijective _ (read_bijective hg pos Q)
+noncomputable def matching : QuotaMarket.Edge (compile (Query g η Q)) ≃ Signed hg pos Q := Equiv.ofBijective _ (zk hg pos Q)
 
-theorem sum_issued (f : (OfferIndex hg pos Q) → ℚ) (zero : ∀ e, ¬issued hg pos Q e → f e=0) :
+theorem sum_issued (f : (qa hg pos Q) → ℚ) (zero : ∀ e, ¬issued hg pos Q e → f e=0) :
     (∑ i : QuotaMarket.Edge (compile (Query g η Q)), f ((readEdge hg pos Q) i).val) = ∑ e, f e := by
   classical
   have iso := (matching hg pos Q).sum_comp (fun y => f y.val)
   have split := Fintype.sum_subtype_add_sum_subtype (issued hg pos Q) f
-  have nils : (∑ y : {e : (OfferIndex hg pos Q) // ¬issued hg pos Q e}, f y.val) = 0 := Finset.sum_eq_zero fun y _ => zero y.val y.property
+  have nils : (∑ y : {e : (qa hg pos Q) // ¬issued hg pos Q e}, f y.val) = 0 := Finset.sum_eq_zero fun y _ => zero y.val y.property
   rw [nils,add_zero] at split
   exact iso.trans split
 
-theorem private_get (h : (Sparse.IntervalGroup (partition hg pos Q))) : (buys (compile (Query g η Q)))[slot hg pos Q (.inr h)]?.getD 0 =
-    privateSupply (Query g η Q) (privateCode hg pos Q h) := by
-  let r := privateCode hg pos Q h
-  have mem : r ∈ privateRows (Query g η Q) := (mem_privateRows hg pos Q r).mpr ⟨h,rfl⟩
-  change (_ ++ (privateRows (Query g η Q)).map (privateSupply (Query g η Q)))[g.numTypes+(privateRows (Query g η Q)).idxOf r]?.getD 0 = _
+theorem private_get (h : (Sparse.IntervalGroup (qI hg pos Q))) : (buys (compile (Query g η Q)))[slot hg pos Q (.inr h)]?.getD 0 =
+    privateSupply (Query g η Q) (zD hg pos Q h) := by
+  let r := zD hg pos Q h
+  have mem : r ∈ qh (Query g η Q) := (mem_privateRows hg pos Q r).mpr ⟨h,rfl⟩
+  change (_ ++ (qh (Query g η Q)).map (privateSupply (Query g η Q)))[g.numTypes+(qh (Query g η Q)).idxOf r]?.getD 0 = _
   rw [List.getElem?_append_right (by simp [GameInput.numTypes])]
   simp [GameInput.numTypes,List.getElem?_idxOf mem,r]
 
 theorem real_get (i : Fin g.numTypes) : (buys (compile (Query g η Q)))[slot hg pos Q (.inl i)]?.getD 0 = posSlot (g.prior i) := by
-  change (_ ++ (privateRows (Query g η Q)).map _)[i.val]?.getD 0 = _
+  change (_ ++ (qh (Query g η Q)).map _)[i.val]?.getD 0 = _
   rw [List.getElem?_append_left (by rw [List.length_map]; exact i.isLt)]
   change ((g.2.2.map (fun p => posSlot p.1))[i.val]?).getD 0 = _
   simp [GameInput.prior,List.getElem?_eq_getElem i.isLt]
   rfl
 
-theorem private_value (h : (Sparse.IntervalGroup (partition hg pos Q))) : privateSupply (Query g η Q) (privateCode hg pos Q h) =
-    ((((partition hg pos Q) h.1).size h.2 : ℕ) : ℚ) * ((scale g η) / (width g η)) := by
-  simp only [privateSupply,privateCode,QuotePartition.size,scale,div_eq_mul_inv,one_mul]
+theorem private_value (h : (Sparse.IntervalGroup (qI hg pos Q))) : privateSupply (Query g η Q) (zD hg pos Q h) =
+    ((((qI hg pos Q) h.1).size h.2 : ℕ) : ℚ) * ((scale g η) / (width g η)) := by
+  simp only [privateSupply,zD,QuotePartition.size,scale,div_eq_mul_inv,one_mul]
 
 theorem issued_real (a : RealIndex (g:=g) (η:=η) Q) : issued hg pos Q (.inl a) ↔ 0 < ((model g)).prior (((layout hg pos Q)).real a).1 := by
   change decide (0 < FixedCoverage.priorAt g (((layout hg pos Q)).real a).1.val) = true ↔ _
   rw [FixedCoverage.prior_eq,decide_eq_true_eq]
   rfl
-theorem issued_private (h : (Sparse.IntervalGroup (partition hg pos Q))) : issued hg pos Q (.inr h) ↔ 0 < ((model g)).gain h.1 := by
+theorem issued_private (h : (Sparse.IntervalGroup (qI hg pos Q))) : issued hg pos Q (.inr h) ↔ 0 < ((model g)).gain h.1 := by
   change active g h.1.val=true ↔ _
   rw [active_fin,decide_eq_true_eq]
 
-theorem target_count (g : GameInput) : ((sites g).length : ℚ) = capacityCount g := by
+theorem target_count (g : GameInput) : ((sites g).length : ℚ) = zU g := by
   let f := fun j : Fin g.numTargets => 0 < (model g).gain j
   have nd : ((model g).positiveTargets).Nodup := (List.nodup_finRange _).filter _
   have eq : (model g).positiveTargets.toFinset = Finset.univ.filter f := by ext i; simp [Game.positiveTargets,f]
   rw [sites_eq,List.length_map,← List.toFinset_card_of_nodup nd,eq]
-  simp [capacityCount,f]
+  simp [zU,f]
 
-theorem private_total : (∑ h : (Sparse.IntervalGroup (partition hg pos Q)), (Sparse.mass (model g) (scale g η) (layout hg pos Q)) (.inr h)) = (scale g η) * capacityCount g := by
-  obtain ⟨grid,hs,-⟩ := grid_parameters g hg pos
-  rw [Fintype.sum_sigma,capacityCount,Finset.mul_sum]
+theorem private_total : (∑ h : (Sparse.IntervalGroup (qI hg pos Q)), (Sparse.mass (model g) (scale g η) (layout hg pos Q)) (.inr h)) = (scale g η) * zU g := by
+  obtain ⟨grid,hs,-⟩ := qp g hg pos
+  rw [Fintype.sum_sigma,zU,Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro j _
-  change (∑ k : Fin ((partition hg pos Q) j).groups, if 0 < ((model g)).gain j then (((partition hg pos Q) j).size k : ℚ)*((scale g η)/(width g η)) else 0) = _
+  change (∑ k : Fin ((qI hg pos Q) j).groups, if 0 < ((model g)).gain j then (((qI hg pos Q) j).size k : ℚ)*((scale g η)/(width g η)) else 0) = _
   by_cases act : 0 < ((model g)).gain j
-  · have sizes : (∑ k, (((partition hg pos Q) j).size k : ℚ)) = ((width g η) : ℚ) := by exact_mod_cast ((partition hg pos Q) j).size_sum
+  · have sizes : (∑ k, (((qI hg pos Q) j).size k : ℚ)) = ((width g η) : ℚ) := by exact_mod_cast ((qI hg pos Q) j).size_sum
     simp only [act,↓reduceIte,mul_one,← Finset.sum_mul,sizes]
     field_simp [show ((width g η) : ℚ) ≠ 0 by exact_mod_cast grid.ne']
   · simp [act]
 
-theorem flag (e : (OfferIndex hg pos Q)) : (g.numTypes ≤ slot hg pos Q (((layout hg pos Q)).buyer e)) ↔ e.isRight := by
+theorem flag (e : (qa hg pos Q)) : (g.numTypes ≤ slot hg pos Q (((layout hg pos Q)).buyer e)) ↔ e.isRight := by
   cases e with
   | inl a => exact iff_of_false (Nat.not_le.mpr (((layout hg pos Q)).real a).1.isLt) Bool.false_ne_true
   | inr h => exact iff_of_true (Nat.le_add_right ..) rfl
 
-theorem mass_list (e : (OfferIndex hg pos Q)) (ok : issued hg pos Q e) :
+theorem mass_list (e : (qa hg pos Q)) (ok : issued hg pos Q e) :
     (buys (compile (Query g η Q)))[slot hg pos Q (((layout hg pos Q)).buyer e)]?.getD 0 = (Sparse.mass (model g) (scale g η) (layout hg pos Q)) (((layout hg pos Q)).buyer e) := by
   cases e with
   | inl a =>
@@ -9491,13 +9491,13 @@ theorem mass_list (e : (OfferIndex hg pos Q)) (ok : issued hg pos Q e) :
     exact (if_pos ((issued_private hg pos Q h).mp ok)).symm
 
 include hg pos in
-theorem private_sum_list : (∑ i : QuotaMarket.Edge (compile (Query g η Q)), if (compile (Query g η Q)).1 ≤ buyer (compile (Query g η Q)) i then (buys (compile (Query g η Q)))[buyer (compile (Query g η Q)) i]?.getD 0 else 0) = (scale g η) * capacityCount g := by
-  let f (e : (OfferIndex hg pos Q)) : ℚ := if e.isRight then (Sparse.mass (model g) (scale g η) (layout hg pos Q)) (((layout hg pos Q)).buyer e) else 0
+theorem private_sum_list : (∑ i : QuotaMarket.Edge (compile (Query g η Q)), if (compile (Query g η Q)).1 ≤ buyer (compile (Query g η Q)) i then (buys (compile (Query g η Q)))[buyer (compile (Query g η Q)) i]?.getD 0 else 0) = (scale g η) * zU g := by
+  let f (e : (qa hg pos Q)) : ℚ := if e.isRight then (Sparse.mass (model g) (scale g η) (layout hg pos Q)) (((layout hg pos Q)).buyer e) else 0
   calc
     _ = ∑ i : QuotaMarket.Edge (compile (Query g η Q)), f ((readEdge hg pos Q) i).val := by
       apply Finset.sum_congr rfl
       intro i _
-      rw [(bid_fields hg pos Q i).1,mass_list hg pos Q _ ((readEdge hg pos Q) i).property]
+      rw [(qo hg pos Q i).1,mass_list hg pos Q _ ((readEdge hg pos Q) i).property]
       change (if g.numTypes ≤ _ then _ else 0) = _
       simp only [f,flag hg pos Q]
     _ = ∑ e, f e := sum_issued hg pos Q f (by
@@ -9519,7 +9519,7 @@ section
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali Kintali.QuotaSweep Kintali.ExactRecovery BigOperators
 open QuotaMarket (buys rates buyer)
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
 
 theorem inv_correct {q : ℚ} (h : 0 ≤ q) : positiveInverse q = q⁻¹ := by
   have hn := Rat.num_nonneg.mpr h
@@ -9540,8 +9540,8 @@ theorem rate_get (j : Fin g.numTargets) : (rates (compile (Query g η Q)))[j.val
   · exact inv_correct (le_of_lt ‹_›)
   · rfl
 
-theorem slot_lt (b : Fin g.numTypes ⊕ (Sparse.IntervalGroup (partition hg pos Q))) : slot hg pos Q b < (buys (compile (Query g η Q))).length := by
-  have len : (buys (compile (Query g η Q))).length=g.numTypes+(privateRows (Query g η Q)).length := by simp [buys,compile,GameInput.numTypes]
+theorem slot_lt (b : Fin g.numTypes ⊕ (Sparse.IntervalGroup (qI hg pos Q))) : slot hg pos Q b < (buys (compile (Query g η Q))).length := by
+  have len : (buys (compile (Query g η Q))).length=g.numTypes+(qh (Query g η Q)).length := by simp [buys,compile,GameInput.numTypes]
   rw [len]
   cases b with
   | inl i => exact lt_of_lt_of_le i.isLt (Nat.le_add_right ..)
@@ -9551,7 +9551,7 @@ theorem slot_lt (b : Fin g.numTypes ⊕ (Sparse.IntervalGroup (partition hg pos 
 
 include hg pos in
 theorem valid_compiler (nd : ¬((model g)).DirectCase) : QuotaMarket.Valid (compile (Query g η Q)) := by
-  obtain ⟨grid,hs,-⟩ := grid_parameters g hg pos
+  obtain ⟨grid,hs,-⟩ := qp g hg pos
   have bounds : 0 < g.1 ∧ g.1 < (sites g).length := by
     rw [sites_eq,List.length_map]
     change ¬(g.1=0 ∨ g.1=g.numTargets ∨ ((model g)).positiveTargets.length ≤ g.1) at nd
@@ -9566,7 +9566,7 @@ theorem valid_compiler (nd : ¬((model g)).DirectCase) : QuotaMarket.Valid (comp
       obtain ⟨h,rfl⟩ := (mem_privateRows hg pos Q r).mp inside
       rw [private_value hg pos Q]
       apply mul_pos _ (div_pos hs (by exact_mod_cast grid))
-      exact_mod_cast Nat.sub_pos_of_lt (((partition hg pos Q) h.1).lo_lt_hi h.2)
+      exact_mod_cast Nat.sub_pos_of_lt (((qI hg pos Q) h.1).lo_lt_hi h.2)
   · intro a mem
     change a ∈ (List.range g.numTargets).map _ at mem
     obtain ⟨j,m,rfl⟩ := List.mem_map.mp mem
@@ -9577,14 +9577,14 @@ theorem valid_compiler (nd : ¬((model g)).DirectCase) : QuotaMarket.Valid (comp
     · exact (inv_correct (le_of_lt ‹_›)).symm ▸ inv_pos.mpr ‹_›
     · exact zero_lt_one
   · intro i
-    have eq := bid_fields hg pos Q i
+    have eq := qo hg pos Q i
     rw [eq.1,eq.2.1]
     exact ⟨slot_lt hg pos Q _,by simp [rates,compile]⟩
   · intro i j diff owner
     refine ⟨fun eq => diff (board_rank_inj hg pos Q eq),?_⟩
-    rw [(bid_fields hg pos Q i).1,(bid_fields hg pos Q j).1] at owner
+    rw [(qo hg pos Q i).1,(qo hg pos Q j).1] at owner
     have same := slot_inj hg pos Q owner
-    rw [(bid_fields hg pos Q i).1]
+    rw [(qo hg pos Q i).1]
     cases ei : ((readEdge hg pos Q) i).val with
     | inl a => exact (((layout hg pos Q)).real a).1.isLt
     | inr h =>
@@ -9592,8 +9592,8 @@ theorem valid_compiler (nd : ¬((model g)).DirectCase) : QuotaMarket.Valid (comp
       cases ej : ((readEdge hg pos Q) j).val with
       | inl a => rw [ei,ej] at same; contradiction
       | inr k =>
-        have eq : h=k := Sum.inr.inj (by simpa only [ei,ej,Sparse.Layout.buyer] using same : (Sum.inr h : Fin g.numTypes ⊕ (Sparse.IntervalGroup (partition hg pos Q)))=.inr k)
-        exact diff ((read_bijective hg pos Q).injective (Subtype.ext (ei.trans ((congrArg Sum.inr eq).trans ej.symm))))
+        have eq : h=k := Sum.inr.inj (by simpa only [ei,ej,Sparse.Layout.buyer] using same : (Sum.inr h : Fin g.numTypes ⊕ (Sparse.IntervalGroup (qI hg pos Q)))=.inr k)
+        exact diff ((zk hg pos Q).injective (Subtype.ext (ei.trans ((congrArg Sum.inr eq).trans ej.symm))))
   · exact mul_pos hs (sub_pos.mpr (by exact_mod_cast bounds.2))
   · rw [private_sum_list hg pos Q,← target_count]
     change (scale g η)*(_-_) < (scale g η)*_
@@ -9608,78 +9608,78 @@ section
 
 
 /- Pull back every flat stable contact, extending discarded zero-mass bids
-by zero and reconstructing the true outside and vacancy holdings. -/
+by zero and reconstructing the true outside and vacancy qH. -/
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali Kintali.QuotaSweep Kintali.ExactRecovery BigOperators
 open QuotaMarket (buys rates buyer site edgeVal)
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
 
 section
 open Classical in
-noncomputable def pulled (a : List ℚ) (e : (OfferIndex hg pos Q)) : ℚ :=
+noncomputable def pulled (a : List ℚ) (e : (qa hg pos Q)) : ℚ :=
   if h : issued hg pos Q e then edgeVal a ((matching hg pos Q).symm ⟨e,h⟩) else 0
-theorem pulled_read (a : List ℚ) (i : QuotaMarket.Edge (compile (Query g η Q))) : pulled hg pos Q a ((readEdge hg pos Q) i).val = edgeVal a i := by
+theorem zv (a : List ℚ) (i : QuotaMarket.Edge (compile (Query g η Q))) : pulled hg pos Q a ((readEdge hg pos Q) i).val = edgeVal a i := by
   simp only [pulled,dif_pos ((readEdge hg pos Q) i).property]
   exact congrArg (edgeVal a) ((matching hg pos Q).symm_apply_apply i)
-theorem pulled_dead (a : List ℚ) (e : (OfferIndex hg pos Q)) (no : ¬issued hg pos Q e) : pulled hg pos Q a e=0 := dif_neg no
+theorem zn (a : List ℚ) (e : (qa hg pos Q)) (no : ¬issued hg pos Q e) : pulled hg pos Q a e=0 := dif_neg no
 noncomputable def allocation (t : ℚ) (a : List ℚ) : Coarse hg pos Q → ℚ
   | .inl e => pulled hg pos Q a e
   | .inr (.inl b) => (Sparse.mass (model g) (scale g η) (layout hg pos Q)) b - spent (z:=(compile (Query g η Q))) a (slot hg pos Q b)
   | .inr (.inr j) => t*Expanded.siteRate (model g) j - sold (z:=(compile (Query g η Q))) a j.val
 
-theorem site_active (e : (OfferIndex hg pos Q)) (ok : issued hg pos Q e) : 0 < ((model g)).gain (((layout hg pos Q)).site e) := by
+theorem site_active (e : (qa hg pos Q)) (ok : issued hg pos Q e) : 0 < ((model g)).gain (((layout hg pos Q)).site e) := by
   cases e with
   | inr h => exact (issued_private hg pos Q h).mp ok
   | inl a =>
     have h := (lists_real hg pos Q (((layout hg pos Q)).real a)).mp ⟨a,rfl⟩
-    exact ((Expanded.retained_real ..).mp h).1.1
+    exact ((Expanded.zG ..).mp h).1.1
 
-theorem grouped_spent (a : List ℚ) (b : (Fin g.numTypes ⊕ (Sparse.IntervalGroup (partition hg pos Q)))) :
-    (∑ e : (OfferIndex hg pos Q), if ((layout hg pos Q)).buyer e=b then pulled hg pos Q a e else 0) = spent (z:=(compile (Query g η Q))) a (slot hg pos Q b) := by
-  rw [← sum_issued hg pos Q _ (fun e no => by simp [pulled_dead hg pos Q a e no])]
+theorem grouped_spent (a : List ℚ) (b : (Fin g.numTypes ⊕ (Sparse.IntervalGroup (qI hg pos Q)))) :
+    (∑ e : (qa hg pos Q), if ((layout hg pos Q)).buyer e=b then pulled hg pos Q a e else 0) = spent (z:=(compile (Query g η Q))) a (slot hg pos Q b) := by
+  rw [← sum_issued hg pos Q _ (fun e no => by simp [zn hg pos Q a e no])]
   apply Finset.sum_congr rfl
   intro i _
-  rw [pulled_read,(bid_fields hg pos Q i).1]
+  rw [zv,(qo hg pos Q i).1]
   simp only [(slot_inj hg pos Q).eq_iff]
 
 theorem grouped_sold (a : List ℚ) (j : Fin g.numTargets) :
-    (∑ e : (OfferIndex hg pos Q), if ((layout hg pos Q)).site e=j then pulled hg pos Q a e else 0) = sold (z:=(compile (Query g η Q))) a j.val := by
-  rw [← sum_issued hg pos Q _ (fun e no => by simp [pulled_dead hg pos Q a e no])]
+    (∑ e : (qa hg pos Q), if ((layout hg pos Q)).site e=j then pulled hg pos Q a e else 0) = sold (z:=(compile (Query g η Q))) a j.val := by
+  rw [← sum_issued hg pos Q _ (fun e no => by simp [zn hg pos Q a e no])]
   apply Finset.sum_congr rfl
   intro i _
-  rw [pulled_read,(bid_fields hg pos Q i).2.1]
+  rw [zv,(qo hg pos Q i).2.1]
   simp only [Fin.val_inj]
 
-theorem grouped_purchases {t : ℚ} {a : List ℚ} (c : FlatContact (compile (Query g η Q)) t a) :
-    (∑ h : (Sparse.IntervalGroup (partition hg pos Q)), allocation hg pos Q t a (bid (.inr h))) = (scale g η)*(capacityCount g - g.1) := by
-  let f (e : (OfferIndex hg pos Q)) := if e.isRight then pulled hg pos Q a e else 0
+theorem grouped_purchases {t : ℚ} {a : List ℚ} (c : zY (compile (Query g η Q)) t a) :
+    (∑ h : (Sparse.IntervalGroup (qI hg pos Q)), allocation hg pos Q t a (bid (.inr h))) = (scale g η)*(zU g - g.1) := by
+  let f (e : (qa hg pos Q)) := if e.isRight then pulled hg pos Q a e else 0
   have paid : (∑ e, f e) = ∑ i : QuotaMarket.Edge (compile (Query g η Q)), if (compile (Query g η Q)).1 ≤ buyer (compile (Query g η Q)) i then edgeVal a i else 0 := by
-    rw [← sum_issued hg pos Q _ (fun e no => by simp [f,pulled_dead hg pos Q a e no])]
+    rw [← sum_issued hg pos Q _ (fun e no => by simp [f,zn hg pos Q a e no])]
     apply Finset.sum_congr rfl
     intro i _
-    simp only [f,pulled_read,(bid_fields hg pos Q i).1]
+    simp only [f,zv,(qo hg pos Q i).1]
     change (if _ then _ else _) = if g.numTypes ≤ _ then _ else _
     simp only [flag hg pos Q]
   have budget := paid.trans c.2.2.2.2.1
-  change (∑ h : (Sparse.IntervalGroup (partition hg pos Q)), pulled hg pos Q a (.inr h)) = _
+  change (∑ h : (Sparse.IntervalGroup (qI hg pos Q)), pulled hg pos Q a (.inr h)) = _
   simpa [f,Fintype.sum_sum_type,QuotaMarket.target,compile,target_count] using budget
 
-private theorem mass_nonneg (b : (Fin g.numTypes ⊕ (Sparse.IntervalGroup (partition hg pos Q)))) : 0 ≤ (Sparse.mass (model g) (scale g η) (layout hg pos Q)) b := by
+private theorem mass_nonneg (b : (Fin g.numTypes ⊕ (Sparse.IntervalGroup (qI hg pos Q)))) : 0 ≤ (Sparse.mass (model g) (scale g η) (layout hg pos Q)) b := by
   cases b with
-  | inl i => exact (model_valid hg).prior_nonneg i
+  | inl i => exact (zx hg).prior_nonneg i
   | inr h =>
-    change 0 ≤ if 0 < ((model g)).gain h.1 then (((partition hg pos Q) h.1).size h.2:ℚ)*((scale g η) / width g η) else 0
+    change 0 ≤ if 0 < ((model g)).gain h.1 then (((qI hg pos Q) h.1).size h.2:ℚ)*((scale g η) / width g η) else 0
     split
-    · exact mul_nonneg (Nat.cast_nonneg _) (div_nonneg (grid_parameters g hg pos).2.1.le (Nat.cast_nonneg _))
+    · exact mul_nonneg (Nat.cast_nonneg _) (div_nonneg (qp g hg pos).2.1.le (Nat.cast_nonneg _))
     · rfl
 
-private theorem bought_nonneg {t a} (c : FlatContact (compile (Query g η Q)) t a) (e : (OfferIndex hg pos Q)) : 0 ≤ pulled hg pos Q a e := by
+private theorem bought_nonneg {t a} (c : zY (compile (Query g η Q)) t a) (e : (qa hg pos Q)) : 0 ≤ pulled hg pos Q a e := by
   unfold pulled
   split
   · exact c.2.1 _
   · rfl
 
-private theorem spend_bound {t a} (c : FlatContact (compile (Query g η Q)) t a) (b : (Fin g.numTypes ⊕ (Sparse.IntervalGroup (partition hg pos Q)))) :
+private theorem spend_bound {t a} (c : zY (compile (Query g η Q)) t a) (b : (Fin g.numTypes ⊕ (Sparse.IntervalGroup (qI hg pos Q)))) :
     spent (z:=(compile (Query g η Q))) a (slot hg pos Q b) ≤ (Sparse.mass (model g) (scale g η) (layout hg pos Q)) b := by
   by_cases used : ∃ i : QuotaMarket.Edge (compile (Query g η Q)), ((layout hg pos Q)).buyer ((readEdge hg pos Q) i).val=b
   · obtain ⟨i,rfl⟩ := used
@@ -9687,12 +9687,12 @@ private theorem spend_bound {t a} (c : FlatContact (compile (Query g η Q)) t a)
   · have zero : spent (z:=(compile (Query g η Q))) a (slot hg pos Q b)=0 := by
       apply Finset.sum_eq_zero
       intro i _
-      rw [(bid_fields hg pos Q i).1,if_neg (fun eq => used ⟨i,slot_inj hg pos Q eq⟩)]
+      rw [(qo hg pos Q i).1,if_neg (fun eq => used ⟨i,slot_inj hg pos Q eq⟩)]
     rw [zero]
     exact mass_nonneg hg pos Q b
 
 include hg pos in
-private theorem sale_bound {t a} (c : FlatContact (compile (Query g η Q)) t a) (j : Fin g.numTargets) :
+private theorem sale_bound {t a} (c : zY (compile (Query g η Q)) t a) (j : Fin g.numTargets) :
     sold (z:=(compile (Query g η Q))) a j.val ≤ t*Expanded.siteRate (model g) j := by
   by_cases act : 0 < ((model g)).gain j
   · have h := c.2.2.2.1 j.val
@@ -9703,11 +9703,11 @@ private theorem sale_bound {t a} (c : FlatContact (compile (Query g η Q)) t a) 
       intro i _
       apply if_neg
       intro eq
-      rw [(bid_fields hg pos Q i).2.1] at eq
+      rw [(qo hg pos Q i).2.1] at eq
       exact act ((Fin.ext eq : ((layout hg pos Q)).site ((readEdge hg pos Q) i).val=j) ▸ site_active hg pos Q _ ((readEdge hg pos Q) i).property)
     simp [zero,Expanded.siteRate,act]
 
-theorem lifted_stable {t a} (c : FlatContact (compile (Query g η Q)) t a) : CoarseStable hg pos Q t (allocation hg pos Q t a) := by
+theorem lifted_stable {t a} (c : zY (compile (Query g η Q)) t a) : CoarseStable hg pos Q t (allocation hg pos Q t a) := by
   let x := allocation hg pos Q t a
   have nonneg : ∀ r, 0 ≤ x r := by
     rintro (e|b|j)
@@ -9731,7 +9731,7 @@ theorem lifted_stable {t a} (c : FlatContact (compile (Query g η Q)) t a) : Coa
     · apply ((Sparse.book (model g) Fin.val Fin.val (layout hg pos Q))).mem_retainedRecords.mpr
       apply (Sparse.group_retained ..).mpr
       by_contra dead
-      exact positive.ne' (pulled_dead hg pos Q a _ (fun ok => dead ((issued_private hg pos Q h).mp ok)))
+      exact positive.ne' (zn hg pos Q a _ (fun ok => dead ((issued_private hg pos Q h).mp ok)))
     · change (((layout hg pos Q)).ends (.inr v)).card=2 at deg
       simp [Sparse.Layout.ends] at deg
   · intro r ret block
@@ -9746,18 +9746,18 @@ theorem lifted_stable {t a} (c : FlatContact (compile (Query g η Q)) t a) : Coa
       · change (Sum.inl (((layout hg pos Q)).buyer e)) ∈ ((layout hg pos Q)).ends (.inl f) at inc
         have same : ((layout hg pos Q)).buyer e=((layout hg pos Q)).buyer f := by simpa [Sparse.Layout.ends] using inc
         by_cases ok : issued hg pos Q f
-        · obtain ⟨j,hj⟩ := (read_bijective hg pos Q).surjective ⟨f,ok⟩
+        · obtain ⟨j,hj⟩ := (zk hg pos Q).surjective ⟨f,ok⟩
           have ej : ((readEdge hg pos Q) j).val=f := congrArg Subtype.val hj
           have pref := board_preference hg pos Q i j (.inl (((layout hg pos Q)).buyer e)) (by rw [ei,ej]; exact prio)
-          have val := worse j (by rw [(bid_fields hg pos Q j).1,(bid_fields hg pos Q i).1,ei,ej,same]) pref
-          exact hp.ne' (show pulled hg pos Q a f=0 by rw [←ej,pulled_read]; exact val)
-        · exact hp.ne' (pulled_dead hg pos Q a f ok)
+          have val := worse j (by rw [(qo hg pos Q j).1,(qo hg pos Q i).1,ei,ej,same]) pref
+          exact hp.ne' (show pulled hg pos Q a f=0 by rw [←ej,zv]; exact val)
+        · exact hp.ne' (zn hg pos Q a f ok)
       · have same : Sum.inl (((layout hg pos Q)).buyer e)=v := by simpa [Sparse.Layout.ends] using (show _ ∈ ((layout hg pos Q)).ends (.inr v) from inc)
         subst v
-        rw [(bid_fields hg pos Q i).1,mass_list hg pos Q _ ((readEdge hg pos Q) i).property,ei] at full
+        rw [(qo hg pos Q i).1,mass_list hg pos Q _ ((readEdge hg pos Q) i).property,ei] at full
         exact hp.ne' (sub_eq_zero.mpr full.symm)
     by_cases ok : issued hg pos Q e
-    · obtain ⟨i,hi⟩ := (read_bijective hg pos Q).surjective ⟨e,ok⟩
+    · obtain ⟨i,hi⟩ := (zk hg pos Q).surjective ⟨e,ok⟩
       have ei := congrArg Subtype.val hi
       rcases c.2.2.2.2.2 i with ⟨full,worse⟩|⟨full,worse⟩
       · exact buyerReject i ei full worse
@@ -9765,32 +9765,32 @@ theorem lifted_stable {t a} (c : FlatContact (compile (Query g η Q)) t a) : Coa
         rcases r with f|v
         · have same : ((layout hg pos Q)).site e=((layout hg pos Q)).site f := by simpa [Sparse.Layout.ends] using (show _ ∈ ((layout hg pos Q)).ends (.inl f) from inc)
           by_cases yes : issued hg pos Q f
-          · obtain ⟨j,hj⟩ := (read_bijective hg pos Q).surjective ⟨f,yes⟩
+          · obtain ⟨j,hj⟩ := (zk hg pos Q).surjective ⟨f,yes⟩
             have ej : ((readEdge hg pos Q) j).val=f := congrArg Subtype.val hj
             have pref := board_preference hg pos Q i j (.inr (((layout hg pos Q)).site e)) (by rw [ei,ej]; exact prio)
-            have val := worse j (by rw [(bid_fields hg pos Q j).2.1,(bid_fields hg pos Q i).2.1,ei,ej,same]) pref
-            exact hp.ne' (show pulled hg pos Q a f=0 by rw [←ej,pulled_read]; exact val)
-          · exact hp.ne' (pulled_dead hg pos Q a f yes)
+            have val := worse j (by rw [(qo hg pos Q j).2.1,(qo hg pos Q i).2.1,ei,ej,same]) pref
+            exact hp.ne' (show pulled hg pos Q a f=0 by rw [←ej,zv]; exact val)
+          · exact hp.ne' (zn hg pos Q a f yes)
         · have same : Sum.inr (((layout hg pos Q)).site e)=v := by simpa [Sparse.Layout.ends] using (show _ ∈ ((layout hg pos Q)).ends (.inr v) from inc)
           subst v
           have act := site_active hg pos Q e ok
           change sold (z:=(compile (Query g η Q))) a (site (compile (Query g η Q)) i) = t*(rates (compile (Query g η Q)))[site (compile (Query g η Q)) i]?.getD 0 at full
-          rw [(bid_fields hg pos Q i).2.1,ei,rate_get Q,if_pos act] at full
+          rw [(qo hg pos Q i).2.1,ei,rate_get Q,if_pos act] at full
           change 0 < t*Expanded.siteRate (model g) (((layout hg pos Q)).site e) - _ at hp
           simp [Expanded.siteRate,act,one_div,full] at hp
     · cases e with
       | inr h =>
-        exact ok ((issued_private hg pos Q h).mpr ((Sparse.group_retained ..).mp ‹_ ∈ ((Sparse.book (model g) Fin.val Fin.val (layout hg pos Q))).retained›))
+        exact ok ((issued_private hg pos Q h).mpr ((Sparse.group_retained ..).mp ‹_ ∈ ((Sparse.book (model g) Fin.val Fin.val (layout hg pos Q))).qM›))
       | inl a' =>
         let b := (((layout hg pos Q)).real a').1
-        have zero : ((model g)).prior b=0 := le_antisymm (le_of_not_gt (fun yes => ok ((issued_real hg pos Q a').mpr yes))) ((model_valid hg).prior_nonneg _)
+        have zero : ((model g)).prior b=0 := le_antisymm (le_of_not_gt (fun yes => ok ((issued_real hg pos Q a').mpr yes))) ((zx hg).prior_nonneg _)
         obtain ⟨r,inc,_,hp⟩ := leftEnd
         rcases r with f|v
         · have own : ((layout hg pos Q)).buyer f = Sum.inl b := by exact Eq.symm (((Sparse.book (model g) Fin.val Fin.val (layout hg pos Q))).buyer_mem_bid _ _ |>.mp inc)
           cases f with
           | inl k =>
             have same : (((layout hg pos Q)).real k).1=b := Sum.inl.inj own
-            exact hp.ne' (pulled_dead hg pos Q a _ (fun yes => by have t' := (issued_real hg pos Q k).mp yes; rw [same,zero] at t'; exact lt_irrefl _ t'))
+            exact hp.ne' (zn hg pos Q a _ (fun yes => by have t' := (issued_real hg pos Q k).mp yes; rw [same,zero] at t'; exact lt_irrefl _ t'))
           | inr h => contradiction
         · have same : Sum.inl (Sum.inl b)=v := by exact Finset.mem_singleton.mp inc
           subst v
@@ -9808,7 +9808,7 @@ end
 section
 
 
-/- Board-list coverage and acceptance decoders. They scan only emitted bids;
+/- Board-list qb and acceptance decoders. They scan only emitted bids;
 the queried real quote can be absent from the selection. -/
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali
@@ -9821,8 +9821,8 @@ def amounts (u : ExIn) (p : Named → Bool) := ((observations u).map (fun w => i
 def positiveReal (u : ExIn) (p : Triple → Bool) := (observations u).any fun w =>
   !(w.1.2.1) && decide (0<w.2) && p w.1.2.2
 def privateBought (u : ExIn) (j : ℕ) := amounts u fun n => n.2.1 && decide (siteOf n.2=j)
-def coverage (u : ExIn) (j : ℕ) := if active u.1.1.1 j then 1 - (width u.1.1.1 u.1.1.2 : ℚ)*privateBought u j else 0
-def decoded (u : ExIn) := (List.range u.1.1.1.numTargets).map (coverage u)
+def qb (u : ExIn) (j : ℕ) := if active u.1.1.1 j then 1 - (width u.1.1.1 u.1.1.2 : ℚ)*privateBought u j else 0
+def decoded (u : ExIn) := (List.range u.1.1.1.numTargets).map (qb u)
 def freeBuyer (u : ExIn) (i : ℕ) := FixedCoverage.priorAt u.1.1.1 i - amounts u (fun n => decide (n.1=i))
 def freeSite (u : ExIn) (j : ℕ) := u.2.1 * ((QuotaMarket.rates (compile u.1))[j]?.getD 0) - amounts u (fun n => decide (siteOf n.2=j))
 def worseReal (u : ExIn) (r a : Triple) := decide (a.1=r.1) &&
@@ -9830,7 +9830,7 @@ def worseReal (u : ExIn) (r a : Triple) := decide (a.1=r.1) &&
 def lowerTie (r a : Triple) := decide (a.2.1=r.2.1) && decide (a.2.2=r.2.2) && decide (r.1<a.1)
 def buyTest (u : ExIn) (r : Triple) := decide (0<freeBuyer u r.1) || positiveReal u (worseReal u r)
 def sellTest (u : ExIn) (r : Triple) :=
-  let c := coverage u r.2.1
+  let c := qb u r.2.1
   let p := (r.2.2:ℚ)*scale u.1.1.1 u.1.1.2
   decide (c<p) || (decide (c=p) && (decide (0<freeSite u r.2.1) || positiveReal u (lowerTie r)))
 def queryArg (q : CellQuery × ℕ) : ExIn × Triple := (q.1.1.1,q.1.1.2,q.1.2,q.2)
@@ -9850,7 +9850,7 @@ section
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali Kintali.QuotaSweep Kintali.ExactRecovery BigOperators
 open QuotaMarket (buyer site edgeVal)
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
 variable (t : ℚ) (a : List ℚ)
 
 theorem observations_eq : observations ((((Query g η Q),t,a) : ExIn)) = List.ofFn (fun i : QuotaMarket.Edge (compile (Query g η Q)) => ((namedAt Q i).2,edgeVal a i)) := by
@@ -9867,40 +9867,40 @@ theorem amounts_eq (p : Named → Bool) : amounts ((((Query g η Q),t,a) : ExIn)
   simp only [List.map_ofFn,List.sum_ofFn,Function.comp_def,read_spec]
 
 theorem paid_private (j : Fin g.numTargets) : privateBought ((((Query g η Q),t,a) : ExIn)) j.val =
-    ∑ k : Fin ((partition hg pos Q) j).groups, (allocation hg pos Q t a) (bid (.inr ⟨j,k⟩)) := by
-  let f (e : (OfferIndex hg pos Q)) := if e.isRight && decide (((layout hg pos Q)).site e=j) then pulled hg pos Q a e else 0
-  have coded (e : (OfferIndex hg pos Q)) : (offerCode hg pos Q e).1=e.isRight ∧ siteOf (offerCode hg pos Q e)=(((layout hg pos Q)).site e).val := by cases e <;> exact ⟨rfl,rfl⟩
+    ∑ k : Fin ((qI hg pos Q) j).groups, (allocation hg pos Q t a) (bid (.inr ⟨j,k⟩)) := by
+  let f (e : (qa hg pos Q)) := if e.isRight && decide (((layout hg pos Q)).site e=j) then pulled hg pos Q a e else 0
+  have coded (e : (qa hg pos Q)) : (zZ hg pos Q e).1=e.isRight ∧ siteOf (zZ hg pos Q e)=(((layout hg pos Q)).site e).val := by cases e <;> exact ⟨rfl,rfl⟩
   calc
     _ = ∑ i : QuotaMarket.Edge (compile (Query g η Q)), f ((readEdge hg pos Q) i).val := by
       rw [privateBought,amounts_eq hg pos Q]
       apply Finset.sum_congr rfl
       intro i _
-      simp only [named,coded,f,pulled_read,Fin.val_inj]
-    _ = ∑ e, f e := sum_issued hg pos Q f (fun e no => by simp [f,pulled_dead hg pos Q a e no])
+      simp only [named,coded,f,zv,Fin.val_inj]
+    _ = ∑ e, f e := sum_issued hg pos Q f (fun e no => by simp [f,zn hg pos Q a e no])
     _ = _ := by
       simp only [Fintype.sum_sum_type,f,Sum.isRight_inl,Sum.isRight_inr,Bool.false_and,Bool.true_and,Bool.false_eq_true,↓reduceIte,Finset.sum_const_zero,zero_add,decide_eq_true_eq,Fintype.sum_sigma]
-      change (∑ j' : Fin g.numTargets, ∑ k : Fin ((partition hg pos Q) j').groups, if j'=j then pulled hg pos Q a (.inr ⟨j',k⟩) else 0) = _
+      change (∑ j' : Fin g.numTargets, ∑ k : Fin ((qI hg pos Q) j').groups, if j'=j then pulled hg pos Q a (.inr ⟨j',k⟩) else 0) = _
       rw [Finset.sum_eq_single j]
       · simp [allocation]
       · intro j' _ ne; simp [ne]
       · simp
 
-theorem coverage_eq (c : FlatContact (compile (Query g η Q)) t a) (j : Fin g.numTargets) :
-    coverage ((((Query g η Q),t,a) : ExIn)) j.val = Sparse.siteCoverage (model g) (scale g η) (layout hg pos Q) (allocation hg pos Q t a) j := by
+theorem coverage_eq (c : zY (compile (Query g η Q)) t a) (j : Fin g.numTargets) :
+    qb ((((Query g η Q),t,a) : ExIn)) j.val = Sparse.siteCoverage (model g) (scale g η) (layout hg pos Q) (allocation hg pos Q t a) j := by
   have st := lifted_stable hg pos Q c
   have eq := site_balance hg pos Q st j
-  have sz := (grid_parameters g hg pos).1
+  have sz := (qp g hg pos).1
   have sc : ((width g η):ℚ)*(scale g η)=1 := by
     change ((width g η):ℚ)*(1/((width g η):ℚ))=1
     field_simp [show ((width g η):ℚ) ≠ 0 by exact_mod_cast sz.ne']
   by_cases act : 0 < ((model g)).gain j
-  · simp only [coverage,active_fin,act,decide_true,↓reduceIte,paid_private hg pos Q]
+  · simp only [qb,active_fin,act,decide_true,↓reduceIte,paid_private hg pos Q]
     simp only [act,↓reduceIte,mul_one] at eq
     linear_combination -((width g η):ℚ)*eq + (1-Sparse.siteCoverage (model g) (scale g η) (layout hg pos Q) (allocation hg pos Q t a) j)*(- (sc))
-  · simp [coverage,active_fin,act,Sparse.siteCoverage]
+  · simp [qb,active_fin,act,Sparse.siteCoverage]
 
 theorem positive_iff (p : Triple → Bool) : positiveReal ((((Query g η Q),t,a) : ExIn)) p=true ↔
-    ∃ b : (RealIndex (g:=g) (η:=η) Q), 0 < (allocation hg pos Q t a) (bid (.inl b)) ∧ p ((realBook (Query g η Q)).get b)=true := by
+    ∃ b : (RealIndex (g:=g) (η:=η) Q), 0 < (allocation hg pos Q t a) (bid (.inl b)) ∧ p ((zu (Query g η Q)).get b)=true := by
   simp only [positiveReal,observations_eq Q t a,List.any_eq_true,List.mem_ofFn]
   constructor
   · rintro ⟨w,⟨i,rfl⟩,ok⟩
@@ -9908,21 +9908,21 @@ theorem positive_iff (p : Triple → Bool) : positiveReal ((((Query g η Q),t,a)
     generalize eq : ((readEdge hg pos Q) i).val=e at ok
     cases e with
     | inl b =>
-      have raw : 0<edgeVal a i ∧ p ((realBook (Query g η Q)).get b)=true := by
-        simpa [named,offerCode] using ok
+      have raw : 0<edgeVal a i ∧ p ((zu (Query g η Q)).get b)=true := by
+        simpa [named,zZ] using ok
       refine ⟨b,?_,raw.2⟩
       change 0 < pulled hg pos Q a (.inl b)
-      rw [←eq,pulled_read]
+      rw [←eq,zv]
       exact raw.1
-    | inr h => simp [named,offerCode] at ok
+    | inr h => simp [named,zZ] at ok
   · rintro ⟨b,positive,test⟩
     have yes : issued hg pos Q (.inl b) := by
       by_contra no
-      exact positive.ne' (pulled_dead hg pos Q a _ no)
-    obtain ⟨i,hi⟩ := (read_bijective hg pos Q).surjective ⟨.inl b,yes⟩
+      exact positive.ne' (zn hg pos Q a _ no)
+    obtain ⟨i,hi⟩ := (zk hg pos Q).surjective ⟨.inl b,yes⟩
     have eq : ((readEdge hg pos Q) i).val = .inl b := congrArg Subtype.val hi
-    have hp : 0 < edgeVal a i := by rw [←pulled_read hg pos Q a i,eq]; exact positive
-    exact ⟨_,⟨i,rfl⟩,by simp [← read_spec hg pos Q i,eq,named,offerCode,hp]; exact test⟩
+    have hp : 0 < edgeVal a i := by rw [←zv hg pos Q a i,eq]; exact positive
+    exact ⟨_,⟨i,rfl⟩,by simp [← read_spec hg pos Q i,eq,named,zZ,hp]; exact test⟩
 
 set_option maxHeartbeats 1000000 in
 theorem free_buyer_eq (i : Fin g.numTypes) : freeBuyer ((((Query g η Q),t,a) : ExIn)) i.val = (allocation hg pos Q t a) (outside (.inl i)) := by
@@ -9932,7 +9932,7 @@ theorem free_buyer_eq (i : Fin g.numTypes) : freeBuyer ((((Query g η Q),t,a) : 
   apply congrArg (fun v : ℚ => g.prior i-v)
   apply Finset.sum_congr rfl
   intro k _
-  simp only [(bid_fields hg pos Q k).1,named]
+  simp only [(qo hg pos Q k).1,named]
   by_cases same : slot hg pos Q (((layout hg pos Q)).buyer ((readEdge hg pos Q) k).val)=i.val <;> simp [same]
 
 set_option maxHeartbeats 1000000 in
@@ -9945,8 +9945,8 @@ theorem free_site_eq (j : Fin g.numTargets) (act : 0 < ((model g)).gain j) :
   apply congrArg (fun v : ℚ => t*(((model g)).gain j)⁻¹-v)
   apply Finset.sum_congr rfl
   intro k _
-  have e := bid_fields hg pos Q k
-  have code (e : (OfferIndex hg pos Q)) : siteOf (offerCode hg pos Q e)=(((layout hg pos Q)).site e).val := by cases e <;> rfl
+  have e := qo hg pos Q k
+  have code (e : (qa hg pos Q)) : siteOf (zZ hg pos Q e)=(((layout hg pos Q)).site e).val := by cases e <;> rfl
   simp only [named,code,e.2.1,decide_eq_true_eq]
 end GroupMarket
 
@@ -9957,7 +9957,7 @@ end
 section
 
 
-/- Board-list coverage and acceptance decoders. They scan only emitted bids;
+/- Board-list qb and acceptance decoders. They scan only emitted bids;
 the queried real quote can be absent from the selection. -/
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali
@@ -9965,80 +9965,80 @@ open ComplexityTheory BitstringEncoding PolyTimeLib PolyTimeRatLib KintaliPolyEx
 open BoundedMachine (fstP sndP getP andP eqP notP)
 variable {A : Type} [BitstringEncoding A]
 theorem observationsP : IsPolyTime observations := by
-  have s := isPolyTime_fst (α:=In) (β:=ℚ × List ℚ)
-  have loc := isPolyTime_fst (α:=ExIn) (β:=ℕ × Ranked)
-  have mk := isPolyTime_mapCtx (addrP (0,0,false,0,0,0) (isPolyTime_comp s ordersP)) (isPolyTime_pair
-    (sndP (sndP isPolyTime_snd)) (getP 0 (sndP (sndP loc)) (fstP isPolyTime_snd)))
+  have s := qB (α:=In) (β:=ℚ × List ℚ)
+  have loc := qB (α:=ExIn) (β:=ℕ × Ranked)
+  have mk := qU (addrP (0,0,false,0,0,0) (qA s ordersP)) (qE
+    (sndP (sndP qC)) (getP 0 (sndP (sndP loc)) (fstP qC)))
   exact mk
 theorem amountsP {u : A → ExIn} {p : A × Named → Bool} (hu : IsPolyTime u) (hp : IsPolyTime p) :
     IsPolyTime (fun x => amounts (u x) (fun n => p (x,n))) := by
-  have test := combineP isPolyTime_fst (fstP (isPolyTime_snd (α:=A) (β:=Observation))) hp
-  have mapped := isPolyTime_mapCtx (isPolyTime_comp hu observationsP)
-    (isPolyTime_ite test (sndP isPolyTime_snd) (isPolyTime_const (0:ℚ)))
-  exact isPolyTime_comp (g:=List.sum) mapped RecoveryMachine.ratSum_poly
+  have test := qF qB (fstP (qC (α:=A) (β:=Observation))) hp
+  have mapped := qU (qA hu observationsP)
+    (qJ test (sndP qC) (qD (0:ℚ)))
+  exact qA (g:=List.sum) mapped RecoveryMachine.ratSum_poly
 theorem positiveRealP {u : A → ExIn} {p : A × Triple → Bool} (hu : IsPolyTime u) (hp : IsPolyTime p) :
     IsPolyTime (fun x => positiveReal (u x) (fun r => p (x,r))) := by
-  have w := isPolyTime_snd (α:=A) (β:=Observation)
+  have w := qC (α:=A) (β:=Observation)
   have e := sndP (fstP w)
-  have hit := andP (andP (notP (fstP e)) (PivotMachine.ltP (isPolyTime_const (0:ℚ)) (sndP w)))
-    (combineP isPolyTime_fst (sndP e) hp)
-  simpa only [positiveReal,List.any_eq_not_all_not] using notP (PinWalk.allP (isPolyTime_comp hu observationsP) (notP hit))
+  have hit := andP (andP (notP (fstP e)) (PivotMachine.ltP (qD (0:ℚ)) (sndP w)))
+    (qF qB (sndP e) hp)
+  simpa only [positiveReal,List.any_eq_not_all_not] using notP (PinWalk.allP (qA hu observationsP) (notP hit))
 
 theorem coverageP {u : A → ExIn} {j : A → ℕ} (hu : IsPolyTime u) (hj : IsPolyTime j) :
-    IsPolyTime (fun x => coverage (u x) (j x)) := by
+    IsPolyTime (fun x => qb (u x) (j x)) := by
   have g := fstP (fstP (fstP hu))
-  have n := isPolyTime_snd (α:=A) (β:=Named)
-  have b := amountsP hu (andP (fstP (sndP n)) (eqP (isPolyTime_comp (sndP n) siteOfP) (BudgetPadding.left hj)))
-  have sz := isPolyTime_comp (isPolyTime_comp (fstP (fstP hu)) widthP) isPolyTime_natToRat
-  exact isPolyTime_ite (combineP g hj activeP)
-    (isPolyTime_comp (g:=fun v : ℚ × ℚ => v.1-v.2) (isPolyTime_pair (isPolyTime_const (1:ℚ)) (PinWalk.mulP sz b)) isPolyTime_subRat) (isPolyTime_const (0:ℚ))
-theorem decodedP : IsPolyTime decoded := isPolyTime_mapCtx
-  (BudgetPadding.targetIds (fstP (fstP (isPolyTime_fst (α:=In) (β:=ℚ × List ℚ))))) (coverageP isPolyTime_fst isPolyTime_snd)
+  have n := qC (α:=A) (β:=Named)
+  have b := amountsP hu (andP (fstP (sndP n)) (eqP (qA (sndP n) siteOfP) (BudgetPadding.left hj)))
+  have sz := qA (qA (fstP (fstP hu)) widthP) qj
+  exact qJ (qF g hj activeP)
+    (qA (g:=fun v : ℚ × ℚ => v.1-v.2) (qE (qD (1:ℚ)) (PinWalk.mulP sz b)) zE) (qD (0:ℚ))
+theorem decodedP : IsPolyTime decoded := qU
+  (BudgetPadding.targetIds (fstP (fstP (qB (α:=In) (β:=ℚ × List ℚ))))) (coverageP qB qC)
 
 private theorem anyOr {f h : A → Bool} (a : IsPolyTime f) (b : IsPolyTime h) :
-    IsPolyTime (fun x => f x || h x) := combineP a b isPolyTime_or
+    IsPolyTime (fun x => f x || h x) := qF a b isPolyTime_or
 private theorem queryP : IsPolyTime queryArg := by
-  have c := isPolyTime_fst (α:=CellQuery) (β:=ℕ)
-  exact isPolyTime_pair (fstP (fstP c)) (isPolyTime_pair (sndP (fstP c)) (isPolyTime_pair (sndP c) isPolyTime_snd))
+  have c := qB (α:=CellQuery) (β:=ℕ)
+  exact qE (fstP (fstP c)) (qE (sndP (fstP c)) (qE (sndP c) qC))
 set_option maxHeartbeats 2000000 in
 theorem buyQueryP : IsPolyTime buyQuery := by
-  have u := isPolyTime_fst (α:=ExIn) (β:=Triple)
-  have r := isPolyTime_snd (α:=ExIn) (β:=Triple)
-  have n := isPolyTime_snd (α:=ExIn × Triple) (β:=Named)
+  have u := qB (α:=ExIn) (β:=Triple)
+  have r := qC (α:=ExIn) (β:=Triple)
+  have n := qC (α:=ExIn × Triple) (β:=Named)
   have used := amountsP u (eqP (fstP n) (BudgetPadding.left (fstP r)))
-  have free := combineP (priorP (fstP (fstP (fstP u))) (fstP r)) used isPolyTime_subRat
-  have a := isPolyTime_snd (α:=ExIn × Triple) (β:=Triple)
+  have free := qF (priorP (fstP (fstP (fstP u))) (fstP r)) used zE
+  have a := qC (α:=ExIn × Triple) (β:=Triple)
   have v := BudgetPadding.left (C:=Triple) (fstP (fstP u))
   have pair := BudgetPadding.left (C:=Triple) r
   have hit := andP (eqP (fstP a) (fstP pair)) (lessP
-    (fieldsP false v (isPolyTime_pair (isPolyTime_const false) pair))
-    (fieldsP false v (isPolyTime_pair (isPolyTime_const false) a)))
+    (fieldsP false v (qE (qD false) pair))
+    (fieldsP false v (qE (qD false) a)))
   have anyHit := positiveRealP (p:=fun x : (ExIn × Triple) × Triple => worseReal x.1.1 x.1.2 x.2) u hit
-  have machine := anyOr (PivotMachine.ltP (isPolyTime_const (0:ℚ)) free) anyHit
-  exact isPolyTime_comp (g:=fun x : ExIn × Triple => buyTest x.1 x.2) queryP machine
+  have machine := anyOr (PivotMachine.ltP (qD (0:ℚ)) free) anyHit
+  exact qA (g:=fun x : ExIn × Triple => buyTest x.1 x.2) queryP machine
 set_option maxHeartbeats 2000000 in
 theorem sellQueryP : IsPolyTime sellQuery := by
-  have u := isPolyTime_fst (α:=ExIn) (β:=Triple)
-  have r := isPolyTime_snd (α:=ExIn) (β:=Triple)
+  have u := qB (α:=ExIn) (β:=Triple)
+  have r := qC (α:=ExIn) (β:=Triple)
   have j := fstP (sndP r)
   have z := sndP (sndP r)
   have c := coverageP u j
-  have p := PinWalk.mulP (isPolyTime_comp z isPolyTime_natToRat) (isPolyTime_comp (fstP (fstP u)) scaleP)
-  have n := isPolyTime_snd (α:=ExIn × Triple) (β:=Named)
-  have used := amountsP u (eqP (isPolyTime_comp (sndP n) siteOfP) (BudgetPadding.left j))
-  have bd := isPolyTime_comp (fstP u) compileP
+  have p := PinWalk.mulP (qA z qj) (qA (fstP (fstP u)) scaleP)
+  have n := qC (α:=ExIn × Triple) (β:=Named)
+  have used := amountsP u (eqP (qA (sndP n) siteOfP) (BudgetPadding.left j))
+  have bd := qA (fstP u) compileP
   have cap := PinWalk.mulP (fstP (sndP u)) (getP 0 (fstP (sndP (sndP bd))) j)
-  have free := combineP cap used isPolyTime_subRat
-  have a := isPolyTime_snd (α:=ExIn × Triple) (β:=Triple)
+  have free := qF cap used zE
+  have a := qC (α:=ExIn × Triple) (β:=Triple)
   have ii := BudgetPadding.left (C:=Triple) (fstP r)
-  have ord := notP (combineP (fstP a) ii isPolyTime_leNat)
+  have ord := notP (qF (fstP a) ii qV)
   have test : IsPolyTime (fun x : (ExIn × Triple) × Triple => lowerTie x.1.2 x.2) := by
     simpa only [lowerTie,←decide_not,not_le] using andP
       (andP (eqP (fstP (sndP a)) (BudgetPadding.left j)) (eqP (sndP (sndP a)) (BudgetPadding.left z))) ord
   have anyHit := positiveRealP (p:=fun x : (ExIn × Triple) × Triple => lowerTie x.1.2 x.2) u test
   have machine := anyOr (PivotMachine.ltP c p) (andP (BudgetPadding.ratEqP c p)
-    (anyOr (PivotMachine.ltP (isPolyTime_const (0:ℚ)) free) anyHit))
-  exact isPolyTime_comp (g:=fun x : ExIn × Triple => sellTest x.1 x.2) queryP machine
+    (anyOr (PivotMachine.ltP (qD (0:ℚ)) free) anyHit))
+  exact qA (g:=fun x : ExIn × Triple => sellTest x.1 x.2) queryP machine
 end GroupMarket
 
 end
@@ -10053,7 +10053,7 @@ The game-theoretic construction is Kintali's; the grouped expansion and sparse
 acceptance criteria use the Collins companion. -/
 namespace GroupMarket
 open Extraction Arxiv.«2610.08796» Kintali Kintali.QuotaSweep Kintali.ExactRecovery BigOperators
-variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : Selection)
+variable {g : GameInput} {η : ℚ} (hg : g.Valid) (pos : 0<η) (Q : qd)
 variable (t : ℚ) (a : List ℚ)
 
 private theorem quote_price (z : Quote (width g η)) : (z.val:ℚ)*(scale g η) = price z := by simp [scale,price,div_eq_mul_inv]
@@ -10076,11 +10076,11 @@ theorem buy_spec (i : Fin g.numTypes) (j : Fin g.numTargets) (z : Quote (width g
   apply or_congr Iff.rfl
   apply exists_congr
   intro b
-  have fields_eq : (realBook (Query g η Q)).get b = ((((layout hg pos Q)).real b).1.val,(((layout hg pos Q)).real b).2.1.val,(((layout hg pos Q)).real b).2.2.val) := rfl
+  have fields_eq : (zu (Query g η Q)).get b = ((((layout hg pos Q)).real b).1.val,(((layout hg pos Q)).real b).2.1.val,(((layout hg pos Q)).real b).2.2.val) := rfl
   simp only [fields_eq,worseReal,Bool.and_eq_true,decide_eq_true_eq,Fin.val_inj,less_iff,real_key (b:=i)]
   tauto
 
-theorem sell_spec (c : FlatContact (compile (Query g η Q)) t a) (i : Fin g.numTypes) (j : Fin g.numTargets) (z : Quote (width g η)) (act : 0 < ((model g)).gain j) :
+theorem sell_spec (c : zY (compile (Query g η Q)) t a) (i : Fin g.numTypes) (j : Fin g.numTargets) (z : Quote (width g η)) (act : 0 < ((model g)).gain j) :
     sellTest ((((Query g η Q),t,a) : ExIn)) (i.val,j.val,z.val) = Sparse.siteAcceptsQuote (Sparse.siteCoverage (model g) (scale g η) (layout hg pos Q) (allocation hg pos Q t a)) Fin.val (layout hg pos Q) (allocation hg pos Q t a) i j z := by
   apply Bool.eq_iff_iff.mpr
   simp only [sellTest,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq,coverage_eq hg pos Q t a c j,
@@ -10090,7 +10090,7 @@ theorem sell_spec (c : FlatContact (compile (Query g η Q)) t a) (i : Fin g.numT
   apply or_congr Iff.rfl
   apply exists_congr
   intro b
-  have fields_eq : (realBook (Query g η Q)).get b = ((((layout hg pos Q)).real b).1.val,(((layout hg pos Q)).real b).2.1.val,(((layout hg pos Q)).real b).2.2.val) := rfl
+  have fields_eq : (zu (Query g η Q)).get b = ((((layout hg pos Q)).real b).1.val,(((layout hg pos Q)).real b).2.1.val,(((layout hg pos Q)).real b).2.2.val) := rfl
   simp only [fields_eq,lowerTie,Bool.and_eq_true,decide_eq_true_eq,Fin.val_inj,Prod.ext_iff]
   tauto
 
