@@ -36,8 +36,8 @@ jobs:
           GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
         run: |
-          # the same lanes as the loop's shard 0: the first SITE_LANE_COUNT (1 to 6, default 2), and the gate if it is on
-          nl=2; [[ $LANE_COUNT =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          # the same lanes as the loop's shard 0: the first SITE_LANE_COUNT (1 to 6, or 7: site-6 too; default 2), and the gate if it is on
+          nl=2; [[ $LANE_COUNT =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 7 )) || nl=6
           lanes=(); for (( i = 0; i < nl; i++ )); do lanes+=("site-$i"); done
           [[ $GATE_WORKERS =~ ^0*[1-9][0-9]{0,5}$ ]] && lanes+=(gate)
           # "<status> <conclusion or -> <end, epoch s> <minutes it ran> <event> <title>", newest first: the last 100 runs,

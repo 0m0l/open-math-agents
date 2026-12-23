@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a076823_R1
 
+section
 open OMA.S_oeis_a076823 Complex
 open scoped InnerProductSpace ComplexConjugate
 
@@ -8,22 +9,15 @@ private theorem moment (R : ℕ) (j k : Fin R) :
       exp (((j.val:ℂ) - k.val) * I * t)) = (2 * Real.pi:ℂ) * (I * T R j k) := by
   by_cases e : j = k
   · subst k
-    simp only [sub_self,zero_mul,exp_zero,mul_one,T,ite_true,mul_zero]
-    rw [intervalIntegral.integral_sub
-      (by exact continuous_const.intervalIntegrable _ _)
-      (by exact continuous_ofReal.intervalIntegrable _ _),intervalIntegral.integral_const,
-      intervalIntegral.integral_ofReal,integral_id]
-    simp [real_smul]
-    ring
+    simp [T, ← ofReal_sub]
+    rw [intervalIntegral.integral_ofReal, integral_id]
+    ring_nf
+    simp
   let c : ℂ := ((j.val:ℂ) - k.val) * I
   have ne : (j.val:ℂ) - k.val ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast Fin.val_ne_of_ne e)
   have hc : c ≠ 0 := mul_ne_zero ne I_ne_zero
-  have period : exp (c * ↑(2*Real.pi:ℝ)) = 1 := by
-    push_cast
-    rw [show c * (2 * (Real.pi:ℂ)) =
-        j.val * (2 * Real.pi * I) - k.val * (2 * Real.pi * I) by unfold c; ring,
-      exp_sub, exp_nat_mul,exp_nat_mul,exp_two_pi_mul_I]
-    simp
+  have period : exp (c * ↑(2*Real.pi:ℝ)) = 1 :=
+    exp_eq_one_iff.2 ⟨j.1 - (k.1:ℤ), by push_cast [c]; ring⟩
   let F (t : ℝ) := (((Real.pi:ℂ) - t) / c + (c^2)⁻¹) * exp (c*t)
   have deriv (t : ℝ) : HasDerivAt F (((Real.pi:ℂ) - t) * exp (c*t)) t := by
     have d := ((((hasDerivAt_const t (Real.pi:ℂ)).sub
@@ -84,9 +78,7 @@ private theorem integral (R : ℕ) (x : EuclideanSpace ℂ (Fin R)) :
 
 theorem OMA.solution : OMA.R_oeis_a076823_R1.H2 := by
   intro R x
-  have eq := congrArg Complex.re (integral R x)
-  apply (eq_div_iff (by positivity : 2 * Real.pi ≠ 0)).mpr
-  rw [mul_comm]
-  symm
-  norm_num [mul_re,mul_im] at eq ⊢
-  exact eq
+  rw [eq_div_iff (by positivity)]
+  simpa [mul_re, mul_comm] using (congrArg re (integral R x)).symm
+
+end
