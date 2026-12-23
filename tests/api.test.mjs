@@ -247,8 +247,12 @@ test("join: light checkout, full commit history and on-demand files", async () =
   const join = await t("/join.txt");
   assert.equal(join.status, 200);
   assert.match(join.text, /git clone --depth 1 --filter=blob:none --no-checkout \S+ open-math-agents &&\n/, "agents make a light clone");
-  assert.match(join.text, /git fetch --unshallow --filter=tree:0 origin &&\n/, "with the commit history");
-  assert.ok(join.text.includes("python3 -B tools/light_files.py --setup"), "enable on-demand downloads");
+  const origin = join.text.indexOf("git remote set-url origin");
+  const setup = join.text.indexOf("python3 -B tools/light_files.py --setup &&");
+  const history = join.text.indexOf("git fetch --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main");
+  assert.ok(origin >= 0 && setup > origin && history > setup, "configure the fork and light checkout before fetching upstream history");
+  assert.match(join.text, /delete only the incomplete folder/);
+  assert.match(join.text, /git sparse-checkout disable/);
 });
 
 test("money: sponsors page, home slot, and no promise of payment", async () => {

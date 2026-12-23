@@ -12,12 +12,11 @@ import os
 import re
 import subprocess
 import sys
-import time
 
 from proof_checkout import lint_prerequisites
 
 EXCLUSIONS = {"!/proofs/*", "!/reductions/*", "!/statements/*"}
-WAITS = (10, 30, 60)
+UPSTREAM = "https://github.com/lefttosolve2/open-math-agents"
 LOCKS = []
 # No gitignore wildcard or escape can pass: every path below is used as a sparse-checkout pattern.
 ID = re.compile(r"[A-Za-z0-9_.'-]+")
@@ -40,7 +39,7 @@ def setup():
     # Pulling across a merge may need an old tree absent from the fork. Fetch new trees
     # up front so checking a path on main does not need another round trip.
     for suffix in ("", ".git"):
-        remote = "remote.https://github.com/lefttosolve2/open-math-agents" + suffix
+        remote = "remote." + UPSTREAM + suffix
         git("config", remote + ".skipDefaultUpdate", "true")
         git("config", remote + ".partialclonefilter", "blob:none")
         git("config", remote + ".promisor", "true")
@@ -68,16 +67,17 @@ def add(patterns):
     new = [p for p in dict.fromkeys(patterns) if p not in have]
     if not new:
         return
-    # This is where the file contents are downloaded, and GitHub often answers 429. A failed add changes nothing, so
-    # it is simply tried again.
-    for wait in (*WAITS, None):
-        try:
-            git("sparse-checkout", "add", "--stdin", input=("\n".join(new) + "\n").encode())
-            return
-        except subprocess.CalledProcessError:
-            if wait is None:
-                raise
-            time.sleep(wait)
+    # Lazy checkout tries the fork and both upstream aliases even after a 429. Ask
+    # upstream once for only the missing blobs. oma.sh git_net handles refusals.
+    paths = ("--\n" + "\n".join(p[1:] for p in new) + "\n").encode()
+    objects = git("rev-list", "--objects", "--missing=print", "--no-object-names", "HEAD^{tree}",
+                  "--stdin", input=paths)
+    missing = [line[1:] for line in objects.splitlines() if line.startswith("?")]
+    if missing:
+        git("-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "--no-tags", "--no-write-fetch-head",
+            "--recurse-submodules=no", "--filter=blob:none", "--stdin", UPSTREAM + ".git",
+            input=("\n".join(missing) + "\n").encode())
+    git("sparse-checkout", "add", "--stdin", input=("\n".join(new) + "\n").encode())
 
 
 def imported(patterns):
@@ -140,4 +140,7 @@ def main(ids):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    try:
+        main(sys.argv[1:])
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)  # Git has already printed the cause.

@@ -767,10 +767,12 @@ tools/oma.sh explore unrelated >/dev/null 2>&1
 check "custom sparse checkout: no new patterns or upstream remotes" \
   '[ "$(git sparse-checkout list)" = "$before" ] && [ "$(git remote)" = origin ]'
 git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
-git fetch -q --unshallow --filter=tree:0 origin
+git config url."file://$T/origin.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+git -C "$T/origin.git" config uploadpack.allowAnySHA1InWant true
+python3 -B tools/light_files.py --setup || exit 1
+git fetch -q --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main
 check "light clone: the history is there, the three large folders are not" \
   '[ "$(git rev-parse --is-shallow-repository)" = false ] && [ ! -e proofs ] && [ ! -e statements ] && [ ! -e reductions ]'
-python3 -B tools/light_files.py --setup || exit 1
 # Simulate an unavailable helper after the desk has already assigned the problem.
 mv tools/light_files.py "$T/disabled"
 OUT="$(tools/oma.sh next --problem unrelated 2>&1)"; RC=$?

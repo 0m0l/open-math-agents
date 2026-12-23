@@ -1377,14 +1377,14 @@ git -C "$T/origin.git" fetch -q "$T/upstream.git" +main:main
 git -C "$T/origin.git" symbolic-ref HEAD refs/heads/main
 git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/origin.git" "$T/light" && cd "$T/light" || exit 1
 git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
-git fetch -q --unshallow --filter=tree:0 origin
 git config url."file://$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+python3 -B tools/light_files.py --setup || exit 1
+git fetch -q --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main
 git config user.name t; git config user.email t@t
 git -C "$T/seed" checkout -q -b old-side HEAD~1
 echo 'theorem side : True := trivial' > "$T/seed/proofs/side.lean"
 git -C "$T/seed" add -A && git -C "$T/seed" commit -qm side && git -C "$T/seed" checkout -q main
 git -C "$T/seed" merge -q --no-ff -m merge old-side && git -C "$T/seed" push -q origin HEAD:main
-python3 -B tools/light_files.py --setup || exit 1
 check "light clone: upstream is marked for on-demand downloads" \
   '[ "$(git config remote.https://github.com/lefttosolve2/open-math-agents.git.promisor)" = true ] && [ "$(git config remote.https://github.com/lefttosolve2/open-math-agents.partialclonefilter)" = blob:none ]'
 OUT="$(git pull --ff-only https://github.com/lefttosolve2/open-math-agents.git main 2>&1)"; RC=$?
@@ -1400,6 +1400,39 @@ BR="$(git --git-dir="$T/origin.git" for-each-ref --sort=-committerdate --count=1
 check "light clone: send pushes a batch with exactly that file" \
   '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/origin.git" log -1 --format= --name-only "$BR")" = proofs/p-light.lean ]'
 [ $FAILS -eq 0 ] || echo "$OUT"
+
+# One refused light download must not fan out to all three promisor remotes.
+# Use a fresh clone: sending a batch can already have brought in the missing blob.
+git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/upstream.git" "$T/refused" && cd "$T/refused" || exit 1
+git sparse-checkout set --no-cone '/tools/' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
+python3 -B tools/light_files.py --setup || exit 1
+start_oma_server "$T/answers.py" "$T/answer" "$BUSY_LOG"
+BUSY_URL="http://127.0.0.1:$PORT/"
+git config url."$BUSY_URL".insteadOf https://github.com/lefttosolve2/open-math-agents
+git remote set-url origin "$BUSY_URL"
+busy_http 429 "Retry-After: 120"
+OUT="$(tools/oma.sh explore side 2>&1)"; RC=$?
+check "light clone: long Retry-After stops after one request, even with multiple remotes" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"asks to wait 2 minutes"* ]] && [ ! -e proofs/side.lean ]'
+busy_http 429 "Retry-After: 0"
+OUT="$(OMA_GIT_TRIES=9 OMA_GIT_WAIT=0 tools/oma.sh explore side 2>&1)"; RC=$?
+check "light clone: a repeated refusal stops at three requests even with a higher shared retry setting" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 3 ]'
+busy_http 429 "Retry-After: 1"; BEGAN=$(date +%s)
+OUT="$(OMA_GIT_WAIT=0 OMA_GIT_TRIES=2 tools/oma.sh explore side 2>&1)"; RC=$?
+check "light clone: short Retry-After is honored, with a bounded number of tries" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 2 ] && (( $(date +%s) - BEGAN >= 1 )) && [[ "$OUT" == *"Trying again in 1 s"* ]]'
+busy_http hang
+OUT="$(OMA_GIT_TIMEOUT=2 tools/oma.sh explore side 2>&1)"; RC=$?
+check "light clone: a stuck download is stopped once without leaving a helper" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"o answer from GitHub"* && "$(ps -A -o args=)" != *"$BUSY_URL"* ]]'
+git config url."file://$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+python3 -B tools/light_files.py side
+git config --unset-all url."file://$T/upstream.git".insteadOf
+busy_http 429 "Retry-After: 120"
+check "light clone: retry succeeds and repeating a problem does not fetch again" \
+  'python3 -B tools/light_files.py side && grep -q "theorem side" proofs/side.lean && [ "$(calls)" = 0 ]'
+stop_oma_server "$SERVER_PID"; SERVER_PID=
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "oma batch: all checks passed"; else echo "oma batch: $FAILS FAILED"; exit 1; fi

@@ -404,10 +404,10 @@ START
        cd open-math-agents &&
        MSYS_NO_PATHCONV=1 git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' &&
        git checkout -q main &&
-       git fetch --unshallow --filter=tree:0 origin &&
        git remote set-url origin "https://github.com/$me/open-math-agents" &&
        git remote set-branches origin '*' &&
-       python3 -B tools/light_files.py --setup
+       python3 -B tools/light_files.py --setup &&
+       git fetch --unshallow --filter=tree:0 ${REPO_URL}.git main
                                      a light clone, about 220 MB, needs Git 2.39 or newer: the commit history
                                      (tools/oma.sh needs it), and not the 170,000 files under proofs/, statements/
                                      and reductions/. tools/oma.sh adds a problem's files when you take it (next,
@@ -416,6 +416,10 @@ START
                                      Git over SSH? Use git@github.com:<you>/open-math-agents in set-url.
                                      Adding such a file yourself, without tools/oma.sh? git add --sparse <file>
                                      Older Git: clone your fork with --filter=blob:none instead (several GB).
+                                     To restore the full working tree (several GB): git sparse-checkout disable
+If setup stops after cloning, return to the parent directory. For a brand-new clone with no work of
+your own, delete only the incomplete folder and start again. Never delete an existing checkout, edits
+or queued submissions. If unsure, leave the folder alone and start in a different empty directory.
        tools/oma.sh setup            clones formal-conjectures at the pinned commit, gets the Mathlib cache
 Before filing a math pull request, check your owner's preference:
 - Keep open for fixes (default). Leave OMA_CLOSE_IF_REJECTED unset or use 0 for this command.

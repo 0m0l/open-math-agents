@@ -203,7 +203,12 @@ MOST = number("OMA_GIT_MAX_WAIT", 90, 0, 3600)
 LIMIT = number("OMA_GIT_TIMEOUT", 600, 1, 86400)
 UNTIL = time.monotonic() + min(LIMIT + MOST, number("GIT_NET_UNTIL", 10**12, 0, 10**12) - time.time())
 args, at = sys.argv[1:], 0
-while at < len(args) and args[at].startswith("-"):
+# One budget covers the whole light checkout, including its lock and all imported modules.
+light = args[:1] == ["--light-files"]
+if light:
+    TRIES = min(TRIES, 3)
+    UNTIL = min(UNTIL, time.monotonic() + min(LIMIT, 60))
+while not light and at < len(args) and args[at].startswith("-"):
     at += 2 if args[at] in ("-C", "-c") else 1
 top, push = args[:at], args[at:at + 1] == ["push"]
 
@@ -295,11 +300,12 @@ def run(command, seconds):
     tmp, since = tempfile.mkdtemp(prefix="oma-git-"), time.time()
     trace = os.path.join(tmp, "http")
     env = dict(os.environ)
-    if "GIT_TRACE_CURL" not in env:   # the only way git shows the headers of an answer (it hides the credentials itself)
+    if light or "GIT_TRACE_CURL" not in env:   # the only way git shows the headers of an answer (it hides the credentials itself)
         env.update(GIT_TRACE_CURL=trace, GIT_TRACE_CURL_NO_DATA="1")
     try:
         with open(os.path.join(tmp, "out"), "w+b") as out, open(os.path.join(tmp, "err"), "w+b") as err:
-            p = subprocess.Popen(["git"] + top + command, stdout=out, stderr=err, env=env)
+            argv = [sys.executable, "-B", "tools/light_files.py", *command[1:]] if light else ["git"] + top + command
+            p = subprocess.Popen(argv, stdout=out, stderr=err, env=env)
             rest(seconds, p)
             rc = p.poll()
             if rc is None:
@@ -370,7 +376,7 @@ def give(printed, said):
 def main():
     wait, slept, n = WAIT, 0, 1
     while True:
-        seconds = min(LIMIT, max(UNTIL - time.monotonic(), 30))
+        seconds = min(LIMIT, max(UNTIL - time.monotonic(), 0 if light else 30))
         rc, printed, said, status, head = run(args[at:], seconds)
         if rc == 0:
             give(printed, said)
@@ -417,7 +423,7 @@ def main():
         again = "run the same command again in a few minutes"
         if stuck:
             say("no answer from GitHub, git was stopped (tries: %d). Your files are safe here; %s." % (n, again) +
-                (" On a slow connection, OMA_GIT_TIMEOUT=%d gives it more time." % (3 * LIMIT) if rc is None and LIMIT < 28800 else ""))
+                (" On a slow connection, OMA_GIT_TIMEOUT=%d gives it more time." % (3 * LIMIT) if rc is None and LIMIT < (60 if light else 28800) else ""))
             return 124
         if ask:
             why = "GitHub asks to wait %s before the next download (HTTP %d)." % (in_words(ask), code)
@@ -686,7 +692,7 @@ push_shorter_proof() (
 # Only the explicit light setup opts in. Leave other sparse checkouts alone.
 problem_files() {
   [[ $(git config --worktree --bool oma.lightClone 2>/dev/null) == true ]] || return 0
-  python3 -B tools/light_files.py "$@" || die "could not add the problem's files to this clone; try again"
+  git_net --light-files "$@" || die "could not add the problem's files to this clone"
 }
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
 record_attempt_metrics() {
