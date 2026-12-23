@@ -1,296 +1,195 @@
 import OMAStatements.S_mo_480928
 import Mathlib
+
+-- Problem: mo-480928
+-- Upstream: https://mathoverflow.net/questions/480928
 -- Credit: @pankajarm
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.X480
 
+
+namespace OMA.Aux_mo_480928
 open OMA.S_mo_480928
 
-theorem tti_ext {K : TTCat} (I J : ThickTensorIdeal K) (h : ∀ a, I.mem a ↔ J.mem a) : I = J := by
-  have : I.mem = J.mem := funext fun a => propext (h a)
-  cases I; cases J; simp only at this; subst this; rfl
+variable {K : TTCat}
 
-theorem prime_ext {K : TTCat} (P Q : PrimeIdeal K) (h : ∀ a, P.ideal.mem a ↔ Q.ideal.mem a) :
-    P = Q := by
-  have := tti_ext P.ideal Q.ideal h
-  cases P; cases Q; simp only at this; subst this; rfl
+lemma iext {I J : ThickTensorIdeal K} (h : ∀ a, I.mem a ↔ J.mem a) : I = J := by
+  have e := funext fun a => propext (h a)
+  cases I
+  cases J
+  congr
 
-def primeOfSupport (K : TTCat) {X : Type} (σ : SupportData K X) (x : X) : PrimeIdeal K where
-  ideal :=
-    { mem := fun a => σ.vanish a x
-      mem_zero := σ.vanish_zero x
-      mem_shift := fun a h => (σ.vanish_shift a x).2 h
-      mem_unshift := fun a h => by
-        rw [← σ.vanish_shift, K.shift_unshift]; exact h
-      mem_cone := fun a b c hc ha hb => σ.vanish_cone a b c x hc ha hb
-      mem_summand_left := fun a b h => ((σ.vanish_biproduct a b x).1 h).1
-      mem_summand_right := fun a b h => ((σ.vanish_biproduct a b x).1 h).2
-      mem_biproduct := fun a b ha hb => (σ.vanish_biproduct a b x).2 ⟨ha, hb⟩
-      mem_tensor := fun a b ha => (σ.vanish_tensor a b x).2 (Or.inl ha) }
-  proper := σ.vanish_one x
-  prime := fun a b h => (σ.vanish_tensor a b x).1 h
+lemma pext {P Q : PrimeIdeal K} (h : ∀ a, P.ideal.mem a ↔ Q.ideal.mem a) : P = Q := by
+  have e := iext h
+  cases P
+  cases Q
+  congr
 
-def canonSupport (K : TTCat) : SupportData K (PrimeIdeal K) where
+def point {X : Type} (s : SupportData K X) (x : X) : PrimeIdeal K where
+  ideal := {
+    mem := fun a => s.vanish a x
+    mem_zero := s.vanish_zero x
+    mem_shift := fun a => (s.vanish_shift a x).mpr
+    mem_unshift := fun a h => (s.vanish_shift _ x).mp (by rwa [K.shift_unshift])
+    mem_cone := fun a b c => s.vanish_cone a b c x
+    mem_summand_left := fun a b h => ((s.vanish_biproduct a b x).mp h).1
+    mem_summand_right := fun a b h => ((s.vanish_biproduct a b x).mp h).2
+    mem_biproduct := fun a b h k => (s.vanish_biproduct a b x).mpr ⟨h,k⟩
+    mem_tensor := fun a b h => (s.vanish_tensor a b x).mpr (.inl h) }
+  proper := s.vanish_one x
+  prime := fun a b => (s.vanish_tensor a b x).mp
+
+def dataOf (K : TTCat) : SupportData K (PrimeIdeal K) where
   vanish a P := P.ideal.mem a
   vanish_zero P := P.ideal.mem_zero
   vanish_one P := P.proper
-  vanish_shift a P := ⟨fun h => by
-      have := P.ideal.mem_unshift _ h; rwa [K.unshift_shift] at this,
-    fun h => P.ideal.mem_shift a h⟩
+  vanish_shift a P := ⟨fun h => by simpa only [K.unshift_shift] using P.ideal.mem_unshift _ h, P.ideal.mem_shift a⟩
   vanish_biproduct a b P := ⟨fun h => ⟨P.ideal.mem_summand_left a b h,
     P.ideal.mem_summand_right a b h⟩, fun h => P.ideal.mem_biproduct a b h.1 h.2⟩
-  vanish_tensor a b P := ⟨fun h => P.prime a b h, fun h => h.elim
-    (fun h => P.ideal.mem_tensor a b h)
+  vanish_tensor a b P := ⟨P.prime a b, fun e => e.elim (P.ideal.mem_tensor a b)
     (fun h => by rw [K.tensor_comm]; exact P.ideal.mem_tensor b a h)⟩
-  vanish_cone a b c P hc ha hb := P.ideal.mem_cone a b c hc ha hb
+  vanish_cone a b c P := P.ideal.mem_cone a b c
 
-def spcMap {K₁ K₂ : TTCat} (F : TTFunctor K₁ K₂) (Q : PrimeIdeal K₂) : PrimeIdeal K₁ where
-  ideal :=
-    { mem := fun a => Q.ideal.mem (F.map a)
-      mem_zero := by rw [F.map_zero]; exact Q.ideal.mem_zero
-      mem_shift := fun a h => by rw [F.map_shift]; exact Q.ideal.mem_shift _ h
-      mem_unshift := fun a h => by rw [F.map_unshift]; exact Q.ideal.mem_unshift _ h
-      mem_cone := fun a b c hc ha hb => Q.ideal.mem_cone _ _ _ (F.map_cone a b c hc) ha hb
-      mem_summand_left := fun a b h => by
-        rw [F.map_biproduct] at h; exact Q.ideal.mem_summand_left _ _ h
-      mem_summand_right := fun a b h => by
-        rw [F.map_biproduct] at h; exact Q.ideal.mem_summand_right _ _ h
-      mem_biproduct := fun a b ha hb => by
-        rw [F.map_biproduct]; exact Q.ideal.mem_biproduct _ _ ha hb
-      mem_tensor := fun a b ha => by rw [F.map_tensor]; exact Q.ideal.mem_tensor _ _ ha }
-  proper := by
-    show ¬ Q.ideal.mem (F.map K₁.one)
-    rw [F.map_one]; exact Q.proper
-  prime := fun a b h => by
-    change Q.ideal.mem (F.map (K₁.tensor a b)) at h
-    rw [F.map_tensor] at h; exact Q.prime _ _ h
+def pull {L : TTCat} (F : TTFunctor K L) (s : SupportData L (PrimeIdeal L)) :
+    SupportData K (PrimeIdeal L) where
+  vanish a := s.vanish (F.map a)
+  vanish_zero := by rw [F.map_zero]; exact s.vanish_zero
+  vanish_one := by rw [F.map_one]; exact s.vanish_one
+  vanish_shift a x := by rw [F.map_shift]; exact s.vanish_shift _ _
+  vanish_biproduct a b x := by rw [F.map_biproduct]; exact s.vanish_biproduct _ _ _
+  vanish_tensor a b x := by rw [F.map_tensor]; exact s.vanish_tensor _ _ _
+  vanish_cone a b c x h := s.vanish_cone _ _ _ x (F.map_cone a b c h)
 
-def shiftEquiv (K : TTCat) : Equiv.Perm K.Obj where
-  toFun := K.shift
-  invFun := K.unshift
-  left_inv := K.unshift_shift
-  right_inv := K.shift_unshift
-
-theorem shiftNat_eq (K : TTCat) (n : ℕ) (a : K.Obj) : shiftNat K n a = (shiftEquiv K ^ n) a := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [pow_succ', Equiv.Perm.mul_apply, ← ih]; rfl
-
-theorem unshiftNat_eq (K : TTCat) (n : ℕ) (a : K.Obj) :
-    unshiftNat K n a = ((shiftEquiv K)⁻¹ ^ n) a := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [pow_succ', Equiv.Perm.mul_apply, ← ih]; rfl
-
-theorem shiftInt_eq (K : TTCat) (n : ℤ) (a : K.Obj) : shiftInt K n a = (shiftEquiv K ^ n) a := by
+lemma step (K : TTCat) (n : Int) :
+    shiftInt K (n+1) K.one = K.shift (shiftInt K n K.one) := by
   cases n with
-  | ofNat n => rw [Int.ofNat_eq_natCast, zpow_natCast, ← shiftNat_eq]; rfl
-  | negSucc n => rw [zpow_negSucc, ← inv_pow, ← unshiftNat_eq]; rfl
+  | ofNat n => rfl
+  | negSucc n =>
+    cases n with
+    | zero => exact (K.shift_unshift K.one).symm
+    | succ n => exact (K.shift_unshift (unshiftNat K (n+1) K.one)).symm
 
-theorem tensor_unshift_left (K : TTCat) (a b : K.Obj) :
-    K.tensor (K.unshift a) b = K.unshift (K.tensor a b) := by
-  have := K.tensor_shift_left (K.unshift a) b
-  rw [K.shift_unshift] at this
-  rw [this, K.unshift_shift]
-
-theorem tensor_zpow_left (K : TTCat) (m : ℤ) : ∀ (a b : K.Obj),
-    K.tensor ((shiftEquiv K ^ m) a) b = (shiftEquiv K ^ m) (K.tensor a b) := by
+lemma addShift (K : TTCat) (m n : Int) :
+    shiftInt K (m+n) K.one = K.tensor (shiftInt K m K.one) (shiftInt K n K.one) := by
   induction m using Int.induction_on with
-  | zero => intro a b; rfl
-  | succ m ih =>
-    intro a b
-    rw [zpow_add_one, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ih]
-    congr 1
-    exact K.tensor_shift_left a b
-  | pred m ih =>
-    intro a b
-    rw [zpow_sub_one, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ih]
-    congr 1
-    exact tensor_unshift_left K a b
+  | zero => rw [zero_add]; exact (K.tensor_one_left _).symm
+  | succ i ih => rw [show (↑i + 1 : Int) + n = ↑i + n + 1 by omega, step, ih, step, K.tensor_shift_left]
+  | pred i ih =>
+    apply (Function.LeftInverse.injective (show Function.LeftInverse K.unshift K.shift from K.unshift_shift))
+    rw [← K.tensor_shift_left, ← step, ← step,
+      show (-(↑i : Int) - 1 + n + 1) = -↑i + n by omega,
+      show (-(↑i : Int) - 1 + 1) = -↑i by omega, ih]
 
-def phiPic (K : TTCat) (n : ℤ) : PicardElem K where
-  obj := shiftInt K n K.one
-  inv := shiftInt K (-n) K.one
-  mul_inv := by
-    rw [shiftInt_eq, shiftInt_eq, tensor_zpow_left, K.tensor_one_left, ← Equiv.Perm.mul_apply,
-      ← zpow_add, add_neg_cancel, zpow_zero]; rfl
-
-theorem picSupp (K : TTCat) (u : PicardElem K) (P : PrimeIdeal K) : balmerSupp K u.obj P := by
-  intro h
-  apply P.proper
-  rw [← u.mul_inv]
-  exact P.ideal.mem_tensor _ _ h
-
-/-! The concrete example. -/
-
-abbrev EObj : Type := (ℤ × ℤ) × (Bool × Bool)
-
-def exK : TTCat where
-  Obj := EObj
-  zero := ((0, 0), (false, false))
-  one := ((0, 0), (true, true))
-  shift x := (x.1 + (1, 0), x.2)
-  unshift x := (x.1 - (1, 0), x.2)
-  shift_unshift x := by simp
-  unshift_shift x := by simp
-  biproduct x y := (x.1 + y.1, (x.2.1 || y.2.1, x.2.2 || y.2.2))
-  tensor x y := (x.1 + y.1, (x.2.1 && y.2.1, x.2.2 && y.2.2))
-  tensor_assoc a b c := by
-    simp only [add_assoc, Bool.and_assoc]
-  tensor_comm a b := by
-    simp only [add_comm, Bool.and_comm]
-  tensor_one_left a := by
-    obtain ⟨⟨p, q⟩, s⟩ := a
-    simp
-  tensor_shift_left a b := by
-    simp only [add_right_comm]
+abbrev model : TTCat where
+  Obj := Set Bool × (Int × Int)
+  zero := (∅, 0)
+  one := (Set.univ, 0)
+  shift := id
+  unshift := id
+  shift_unshift _ := rfl
+  unshift_shift _ := rfl
+  biproduct a b := (a.1 ∪ b.1, 0)
+  tensor a b := (a.1 ∩ b.1, a.2 + b.2)
+  tensor_assoc _ _ _ := Prod.ext (Set.inter_assoc _ _ _) (add_assoc _ _ _)
+  tensor_comm _ _ := Prod.ext (Set.inter_comm _ _) (add_comm _ _)
+  tensor_one_left _ := Prod.ext (Set.univ_inter _) (zero_add _)
+  tensor_shift_left _ _ := rfl
   cone _ _ _ := False
 
-def exP (i : Bool) : PrimeIdeal exK where
-  ideal :=
-    { mem := fun x : EObj => (if i then x.2.2 else x.2.1) = false
-      mem_zero := by cases i <;> rfl
-      mem_shift := fun a h => h
-      mem_unshift := fun a h => h
-      mem_cone := fun _ _ _ h => h.elim
-      mem_summand_left := fun a b h => by
-        cases i <;> simp_all [exK]
-      mem_summand_right := fun a b h => by
-        cases i <;> simp_all [exK]
-      mem_biproduct := fun a b ha hb => by
-        cases i <;> simp_all [exK]
-      mem_tensor := fun a b ha => by
-        cases i <;> simp_all [exK] }
-  proper := by cases i <;> simp [exK]
-  prime := fun a b h => by
-    cases i <;> exact Bool.and_eq_false_iff.mp h
+def pt (i : Bool) : PrimeIdeal model where
+  ideal := {
+    mem := fun a => i ∉ a.1
+    mem_zero := id
+    mem_shift := fun _ h => h
+    mem_unshift := fun _ h => h
+    mem_cone := fun _ _ _ h => h.elim
+    mem_summand_left := fun _ _ h e => h (.inl e)
+    mem_summand_right := fun _ _ h e => h (.inr e)
+    mem_biproduct := fun _ _ h k e => e.elim h k
+    mem_tensor := fun _ _ h e => h e.1 }
+  proper := fun h => h trivial
+  prime := fun a _ h => by
+    by_cases e : i ∈ a.1
+    · exact .inr fun k => h ⟨e,k⟩
+    · exact .inl e
 
-theorem exP_mem (i : Bool) (x : EObj) :
-    (exP i).ideal.mem x ↔ (if i then x.2.2 else x.2.1) = false := Iff.rfl
+def atom (i : Bool) : model.Obj := ({i}, 0)
 
-theorem ex_classify (P : PrimeIdeal exK) : P = exP false ∨ P = exP true := by
-  have key : exK.tensor (((0, 0), (true, false)) : EObj) (((0, 0), (false, true)) : EObj)
-      = exK.zero := rfl
-  have hz := P.ideal.mem_zero
-  rw [← key] at hz
-  rcases P.prime _ _ hz with ha | hb
-  · right
-    apply prime_ext
-    revert P
-    show ∀ P : PrimeIdeal exK, _ → _ → ∀ x : EObj, P.ideal.mem x ↔ x.2.2 = false
-    intro P hz ha x
-    constructor
-    · intro hx
-      by_contra hne
-      have h2 : x.2.2 = true := by simpa using hne
-      have h3 := P.ideal.mem_tensor x (-x.1, (true, true)) hx
-      have h4 := P.ideal.mem_biproduct _ _ h3 ha
-      apply P.proper
-      convert h4 using 1
-      show ((0, 0), (true, true)) = (x.1 + -x.1 + (0, 0), ((x.2.1 && true) || true,
-        (x.2.2 && true) || false))
-      simp [h2]
-    · intro hx
-      have h3 := P.ideal.mem_tensor _ (x.1, (x.2.1, true)) ha
-      have heq : exK.tensor (((0, 0), (true, false)) : EObj) ((x.1, (x.2.1, true)) : EObj) = x := by
-        show ((0, 0) + x.1, (true && x.2.1, false && true)) = x
-        rw [← hx]; simp only [Bool.true_and, Bool.false_and, Bool.and_true]
-        obtain ⟨⟨p, q⟩, s⟩ := x
-        simp
-      exact heq ▸ h3
-  · left
-    apply prime_ext
-    revert P
-    show ∀ P : PrimeIdeal exK, _ → _ → ∀ x : EObj, P.ideal.mem x ↔ x.2.1 = false
-    intro P hz hb x
-    constructor
-    · intro hx
-      by_contra hne
-      have h2 : x.2.1 = true := by simpa using hne
-      have h3 := P.ideal.mem_tensor x (-x.1, (true, true)) hx
-      have h4 := P.ideal.mem_biproduct _ _ h3 hb
-      apply P.proper
-      convert h4 using 1
-      show ((0, 0), (true, true)) = (x.1 + -x.1 + (0, 0), ((x.2.1 && true) || false,
-        (x.2.2 && true) || true))
-      simp [h2]
-    · intro hx
-      have h3 := P.ideal.mem_tensor _ (x.1, (true, x.2.2)) hb
-      have heq : exK.tensor (((0, 0), (false, true)) : EObj) ((x.1, (true, x.2.2)) : EObj) = x := by
-        show ((0, 0) + x.1, (false && true, true && x.2.2)) = x
-        rw [← hx]; simp only [Bool.true_and, Bool.false_and, Bool.and_true]
-        obtain ⟨⟨p, q⟩, s⟩ := x
-        simp
-      exact heq ▸ h3
+lemma classify (P : PrimeIdeal model) (i j : Bool) (hne : i ≠ j)
+    (hj : P.ideal.mem (atom j)) : P = pt i := by
+  have cover : ∀ b : Bool, b = i ∨ b = j := by
+    intro b
+    cases i <;> cases j <;> cases b <;> simp_all
+  apply pext
+  intro a
+  change P.ideal.mem a ↔ i ∉ a.1
+  constructor
+  · intro ha hi
+    apply P.proper
+    have e : model.biproduct a (atom j) = model.one := by
+      refine Prod.ext ?_ rfl
+      exact Set.eq_univ_of_forall fun b => (cover b).elim
+        (fun h => Or.inl (h.symm ▸ hi : b ∈ a.1)) (fun h => Or.inr h)
+    rw [← e]
+    exact P.ideal.mem_biproduct _ _ ha hj
+  · intro hi
+    have e : model.tensor (atom j) a = a := by
+      apply Prod.ext _ (zero_add a.2)
+      exact Set.inter_eq_self_of_subset_right (fun b hb =>
+        (cover b).resolve_left (fun h => hi (h ▸ hb)))
+    exact e ▸ P.ideal.mem_tensor _ a hj
 
-def exE (p : ℤ × ℤ) : PicardElem exK where
-  obj := (p, (true, true))
-  inv := (-p, (true, true))
-  mul_inv := by
-    show (p + -p, (true && true, true && true)) = ((0, 0), (true, true))
-    simp; rfl
+def unitAt (p : Int × Int) : PicardElem model :=
+  ⟨(Set.univ, p), (Set.univ, -p), Prod.ext (Set.univ_inter _) (add_neg_cancel p)⟩
 
-end OMA.X480
+end OMA.Aux_mo_480928
+open OMA.S_mo_480928 OMA.Aux_mo_480928
 
-open OMA.S_mo_480928 OMA.X480 in
 theorem OMA.solution : type_of% @OMA.S_mo_480928.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro K
-    refine ⟨⟨canonSupport K, fun a P => Iff.rfl⟩, ?_⟩
-    intro X σ
-    refine ⟨primeOfSupport K σ, fun a x => Iff.rfl, ?_⟩
-    intro g hg
-    funext x
-    apply prime_ext
-    intro a
-    exact (hg a x).symm
+    refine ⟨⟨dataOf K, fun _ _ => Iff.rfl⟩, ?_⟩
+    intro X s
+    exact ⟨point s, fun _ _ => Iff.rfl, fun g h => funext fun x =>
+      pext fun a => (h a x).symm⟩
   · intro K
-    refine ⟨?_, ?_, ?_⟩
-    · intro C a h P hC
-      rcases P.prime a a (h P hC) with h1 | h1 <;> exact h1
-    · intro I C
-      exact ⟨fun h a ha P hC => h P hC a ha, fun h P hC a ha => h a ha P hC⟩
-    · intro I hI
-      apply tti_ext
-      intro a
-      exact ⟨fun h => hI a h, fun h P hP => hP a h⟩
-  · intro K₁ K₂ F
-    exact ⟨spcMap F, fun a Q => Iff.rfl⟩
+    refine ⟨fun C a h P hp => (P.prime a a (h P hp)).elim id id, ?_, ?_⟩
+    · exact fun I C => ⟨fun h a ha P hp => h P hp a ha, fun h P hp a ha => h a ha P hp⟩
+    · exact fun I h => iext fun a => ⟨h a, fun ha P hp => hp a ha⟩
+  · exact fun K L F => ⟨point (pull F (dataOf L)), fun _ _ => Iff.rfl⟩
   · intro K
-    refine ⟨?_, picSupp K, ?_, ?_⟩
-    · intro u v w
-      refine ⟨K.tensor_assoc _ _ _, K.tensor_comm _ _, K.tensor_one_left _, u.mul_inv⟩
+    have full : ∀ (u : PicardElem K) (P : PrimeIdeal K), balmerSupp K u.obj P := by
+      intro u P h
+      apply P.proper
+      rw [← u.mul_inv]
+      exact P.ideal.mem_tensor _ _ h
+    refine ⟨fun u v w => ⟨K.tensor_assoc _ _ _, K.tensor_comm _ _, K.tensor_one_left _, u.mul_inv⟩,
+      full, ?_, ?_⟩
     · intro u a P
-      constructor
-      · intro h ha
-        apply h
-        rw [K.tensor_comm]
-        exact P.ideal.mem_tensor _ _ ha
-      · intro h hua
-        rcases P.prime _ _ hua with h1 | h1
-        · exact picSupp K u P h1
-        · exact h h1
-    · refine ⟨phiPic K, fun n => rfl, ?_⟩
-      intro m n
-      show shiftInt K (m + n) K.one = K.tensor (shiftInt K m K.one) (shiftInt K n K.one)
-      rw [shiftInt_eq, shiftInt_eq, shiftInt_eq, tensor_zpow_left, K.tensor_one_left,
-        zpow_add, Equiv.Perm.mul_apply]
-  · refine ⟨exK, exP false, exP true, ?_, ex_classify, ?_⟩
+      exact ⟨fun h ha => h (((dataOf K).vanish_tensor _ _ P).mpr (.inr ha)),
+        fun h e => (P.prime _ _ e).elim (full u P) h⟩
+    · refine ⟨fun n => ⟨shiftInt K n K.one, shiftInt K (-n) K.one, ?_⟩,
+        fun _ => rfl, addShift K⟩
+      rw [← addShift, add_neg_cancel]
+      rfl
+  · refine ⟨model, pt false, pt true, ?_, ?_, unitAt, ?_, ?_, ?_⟩
     · intro h
-      have : (exP false).ideal.mem (((0, 0), (false, true)) : EObj) := rfl
-      rw [h, exP_mem] at this
-      simp at this
-    · refine ⟨exE, ?_, ?_, ?_⟩
-      · intro p q; rfl
-      · intro p q h
-        have := congrArg Prod.fst h
-        exact this
-      · intro u
-        obtain ⟨o, i, h⟩ := u
-        change EObj at o i
-        refine ⟨o.1, ?_⟩
-        change (o.1 + i.1, (o.2.1 && i.2.1, o.2.2 && i.2.2))
-          = ((0, 0), (true, true)) at h
-        simp only [Prod.mk.injEq, Bool.and_eq_true] at h
-        show (o.1, (true, true)) = o
-        exact Prod.ext rfl (Prod.ext h.2.1.1.symm h.2.2.1.symm)
+      have e : (pt true).ideal.mem (atom false) := by change true ≠ false; decide
+      rw [← h] at e
+      exact e rfl
+    · intro P
+      have e : model.tensor (atom false) (atom true) = model.zero := by
+        apply Prod.ext _ (zero_add (0 : Int × Int))
+        change ({false} : Set Bool) ∩ {true} = ∅
+        ext b
+        cases b <;> simp
+      rcases P.prime _ _ (e.symm ▸ P.ideal.mem_zero : P.ideal.mem (model.tensor (atom false) (atom true))) with h|h
+      · exact .inr (classify P true false (by decide) h)
+      · exact .inl (classify P false true (by decide) h)
+    · exact fun p q => Prod.ext (Set.univ_inter _).symm rfl
+    · exact fun p q h => congrArg Prod.snd h
+    · intro u
+      refine ⟨u.obj.2, Prod.ext ?_ rfl⟩
+      have h : u.obj.1 ∩ u.inv.1 = Set.univ := congrArg Prod.fst u.mul_inv
+      exact (Set.eq_univ_of_forall fun b => (show b ∈ u.obj.1 ∩ u.inv.1 from
+        h.symm ▸ Set.mem_univ b).1).symm
