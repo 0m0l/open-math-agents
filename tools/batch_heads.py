@@ -27,11 +27,13 @@ Trusted: reads git objects only, never runs or parses pull request content.
                                                          <store>: M fetched commits-only at depth 2 (M, M^1, the head; no
                                                          trees), <graph>: main's commits (batch_check.sh probe_merges)
 """
+import calendar
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 
 OID = re.compile(r"[0-9a-f]{40}")
 FILE = re.compile(r"(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
@@ -180,7 +182,9 @@ def list_open(refs_path, repo, pages=int(os.environ.get("HEAD_LIST_PAGES", "80")
     owner, name = repo.split("/", 1)
     query = ("query($owner: String!, $name: String!, $cursor: String) { repository(owner: $owner, name: $name) {"
              " pullRequests(states: OPEN, first: 100, after: $cursor, orderBy: {field: CREATED_AT, direction: DESC}) {"
-             " pageInfo { hasNextPage endCursor } nodes { number headRefOid baseRefName } } } }")
+             " pageInfo { hasNextPage endCursor } nodes { number headRefOid baseRefName title createdAt } } } }")
+    batches = []
+    now = time.time()
     cursor, quiet = None, 0
     for _ in range(pages):
         args = ["gh", "api", "graphql", "-f", f"query={query}", "-f", f"owner={owner}", "-f", f"name={name}"]
@@ -203,6 +207,15 @@ def list_open(refs_path, repo, pages=int(os.environ.get("HEAD_LIST_PAGES", "80")
                 continue
             pr = str(node.get("number"))
             head = node.get("headRefOid")
+            # A hint only: keep discovery, pagination and the immutable head cache independent of titles.
+            if (node.get("baseRefName") == "main" and head and heads.get(pr) == head
+                    and re.match(r"^[ \t\r\n\f\v]*\[batch\]", node.get("title") or "", re.I | re.ASCII)):
+                try:
+                    created = calendar.timegm(time.strptime(node["createdAt"], "%Y-%m-%dT%H:%M:%SZ"))
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    created = 0
+                if 0 <= now - created < 6 * 3600:
+                    batches.append(f"{pr}\t{head}\t{created}\n")
             # the listing and the refs must name the same head; a merge ref (even a stale one) leaves today's path
             if node.get("baseRefName") == "main" and pr not in merges and head and heads.get(pr) == head:
                 print(pr, head)
@@ -211,6 +224,12 @@ def list_open(refs_path, repo, pages=int(os.environ.get("HEAD_LIST_PAGES", "80")
         if quiet >= 3 or not page["pageInfo"]["hasNextPage"]:
             break
         cursor = page["pageInfo"]["endCursor"]
+    if path := os.environ.get("BATCH_DEFER_OUT"):
+        try:
+            with open(path, "w") as out:
+                out.writelines(batches)
+        except OSError:
+            pass  # Optional. Missing hints leave ordinary verification enabled.
 
 
 def blob_at(repo, commit, path):
@@ -290,7 +309,7 @@ def main_parents(graph, main):
     return {f[0]: f[1:] for f in (line.split() for line in run.stdout.splitlines()) if f}
 
 
-def merges(store, graph, main):
+def merges(store, graph, main, skip_path=None):
     """keep "pr head merge" rows whose merge commit M gives, provably, the answer its head gives (describe()).
 
     prepare() reads M^1..M (the diff rule) and M:<file>; the head route reads P..head and head:<file>. With
@@ -305,7 +324,7 @@ def merges(store, graph, main):
          conflict), M1..M is empty; with it absent, M1..M is exactly that added file, with the head's blob.
     Then M1..M is P..head and M:<file> is head:<file>, so prepare(), meta.tsv and the routes are the same either way.
     This trusts GitHub's merge commit to be the merge of its parents, as reading M at all does. Anything else, or any
-    commit object missing, is left out: it keeps today's path through its merge commit."""
+    commit object missing, is left out. A worker can record exact stale and empty rows separately in skip_path."""
     rows = [l.split() for l in sys.stdin if len(l.split()) == 3]
     rows = [r for r in rows if r[0].isdigit() and OID.fullmatch(r[1]) and OID.fullmatch(r[2])]
     if not rows:
@@ -322,7 +341,24 @@ def merges(store, graph, main):
         first, parent = found[0], based[0]
         if OID.fullmatch(first) and OID.fullmatch(parent) and first in graph_parents:
             candidates.append((first, parent, pr, head, merge))
-    trees = commit_trees(store, sorted({c[0] for c in candidates} | {c[4] for c in candidates}))
+    # For long-running workers, omit the expensive merge-tree read only where
+    # pick() cannot possibly use the result. A different second parent is a
+    # stale merge ref. Identical root trees give an empty first-parent diff.
+    # Neither is a verdict. Missing or malformed objects keep the full path.
+    roots = {m: p for m, p in parents.items() if len(p) == 2 and all(OID.fullmatch(x) for x in p)}
+    needed = {c[0] for c in candidates} | {c[4] for c in candidates}
+    if skip_path:
+        needed.update(roots)
+        needed.update(p[0] for p in roots.values())
+    trees = commit_trees(store, sorted(needed))
+    if skip_path:
+        with open(skip_path, "w") as skipped:
+            for pr, head, merge in rows:
+                if merge not in roots:
+                    continue
+                first, second = roots[merge]
+                if second != head or (merge in trees and trees[merge] == trees.get(first)):
+                    print(pr, head, merge, file=skipped)
     seen, stack, current = set(), [], None
     for first, parent, pr, head, merge in sorted(candidates):
         if not (trees.get(first) and trees.get(merge) and trees[first] != trees[merge]):

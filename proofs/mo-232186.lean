@@ -1,1665 +1,1114 @@
 import OMAStatements.S_mo_232186
 
-open OMA.S_mo_232186
+open OMA.S_mo_232186 Complex MeasureTheory Set Filter Topology
 
-namespace OMA.P_mo_232186
+/-- direction `e^{iα}` -/
+noncomputable def om (α : ℝ) : ℂ := Complex.exp ((α : ℂ) * Complex.I)
 
-open Complex MeasureTheory Filter Set Topology
-open scoped Real
+/-- `w = -μ = 1 - s e^{iα}` -/
+noncomputable def wv (α s : ℝ) : ℂ := 1 - (s : ℂ) * om α
 
-/-! ### Section 1: Basic geometry of dirUp and dirDown -/
+/-- `e^{-tμ} (-μ)^{-x}` -/
+noncomputable def Fn (t x α s : ℝ) : ℂ :=
+  Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α)) * (wv α s) ^ (-(x : ℂ))
 
-lemma dirUp_eq : dirUp = Complex.exp ((Real.pi / 4 : ℝ) * I) := by
-  simp [dirUp]
+lemma om_re (α : ℝ) : (om α).re = Real.cos α := by
+  simp [om, Complex.exp_ofReal_mul_I_re]
 
-lemma dirDown_eq : dirDown = Complex.exp (-(Real.pi / 4 : ℝ) * I) := by
-  simp [dirDown]
+lemma om_im (α : ℝ) : (om α).im = Real.sin α := by
+  simp [om, Complex.exp_ofReal_mul_I_im]
 
-lemma dirUp_re : dirUp.re = Real.cos (Real.pi / 4) := by
-  rw [dirUp_eq, Complex.exp_ofReal_mul_I_re]
+lemma norm_om (α : ℝ) : ‖om α‖ = 1 := by
+  simp [om, Complex.norm_exp_ofReal_mul_I]
 
-lemma dirUp_im : dirUp.im = Real.sin (Real.pi / 4) := by
-  rw [dirUp_eq, Complex.exp_ofReal_mul_I_im]
+lemma wv_re (α s : ℝ) : (wv α s).re = 1 - s * Real.cos α := by
+  simp [wv, om_re]
 
-lemma dirUp_re_pos : 0 < dirUp.re := by
-  rw [dirUp_re]
-  exact Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
+lemma wv_im (α s : ℝ) : (wv α s).im = -(s * Real.sin α) := by
+  simp [wv, om_im]
 
-lemma dirUp_im_pos : 0 < dirUp.im := by
-  rw [dirUp_im]
-  exact Real.sin_pos_of_pos_of_lt_pi (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])
+lemma wv_normSq (α s : ℝ) : Complex.normSq (wv α s) = 1 - 2 * s * Real.cos α + s ^ 2 := by
+  rw [Complex.normSq_apply, wv_re, wv_im]
+  nlinarith [Real.sin_sq_add_cos_sq α]
 
-lemma dirUp_re_eq_im : dirUp.re = dirUp.im := by
-  rw [dirUp_re, dirUp_im, Real.cos_pi_div_four, Real.sin_pi_div_four]
+lemma wv_slit {α s : ℝ} (hα : 0 < α) (hα2 : α < Real.pi) (hs : 0 < s) : wv α s ∈ slitPlane := by
+  right
+  rw [wv_im]
+  have := Real.sin_pos_of_pos_of_lt_pi hα hα2
+  have : 0 < s * Real.sin α := mul_pos hs this
+  linarith
 
-lemma dirUp_re_sq : dirUp.re ^ 2 = 1 / 2 := by
-  rw [dirUp_re, Real.cos_pi_div_four]
-  have h2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  nlinarith
+lemma norm_wv_sq (α s : ℝ) : ‖wv α s‖ ^ 2 = 1 - 2 * s * Real.cos α + s ^ 2 := by
+  rw [Complex.sq_norm, wv_normSq]
 
-lemma norm_dirUp : ‖dirUp‖ = 1 := by
-  rw [dirUp_eq, Complex.norm_exp_ofReal_mul_I]
+lemma sin_le_norm_wv {α : ℝ} (_hα : 0 ≤ Real.sin α) (s : ℝ) : Real.sin α ≤ ‖wv α s‖ := by
+  apply le_of_sq_le_sq _ (norm_nonneg _)
+  rw [norm_wv_sq]
+  nlinarith [Real.sin_sq_add_cos_sq α, sq_nonneg (s - Real.cos α)]
 
-lemma norm_dirDown : ‖dirDown‖ = 1 := by
-  rw [dirDown_eq]
-  have : -((Real.pi / 4 : ℝ) : ℂ) * I = ((-(Real.pi / 4) : ℝ) : ℂ) * I := by push_cast; ring
-  rw [this, Complex.norm_exp_ofReal_mul_I]
+lemma abs_sub_le_norm_wv {α s : ℝ} (hs : 0 ≤ s) (hα : Real.cos α ≤ 1) : |s - 1| ≤ ‖wv α s‖ := by
+  apply le_of_sq_le_sq _ (norm_nonneg _)
+  rw [norm_wv_sq, sq_abs]
+  nlinarith [mul_nonneg hs (sub_nonneg.2 hα)]
 
-lemma conj_dirUp : starRingEnd ℂ dirUp = dirDown := by
-  rw [dirUp_eq, dirDown_eq, ← Complex.exp_conj]
+lemma norm_wv_le (α : ℝ) {s : ℝ} (hs : 0 ≤ s) : ‖wv α s‖ ≤ 1 + s := by
+  calc ‖wv α s‖ ≤ ‖(1 : ℂ)‖ + ‖(s : ℂ) * om α‖ := by
+        unfold wv; exact norm_sub_le _ _
+    _ = 1 + s := by simp [norm_om, abs_of_nonneg hs]
+
+lemma norm_Fn (t x α s : ℝ) (hw : wv α s ≠ 0) :
+    ‖Fn t x α s‖ = Real.exp (t - t * s * Real.cos α) * ‖wv α s‖ ^ (-x) := by
+  unfold Fn
+  rw [norm_mul, Complex.norm_exp]
   congr 1
-  simp [map_ofNat]
-
-lemma ray_neg_mem_slitPlane {a s : ℝ} (ha : 0 < a) (hs : 0 ≤ s) :
-    (a : ℂ) - (s : ℂ) * dirUp ∈ Complex.slitPlane := by
-  rw [Complex.mem_slitPlane_iff]
-  rcases eq_or_lt_of_le hs with rfl | hs_pos
-  · left
-    simp [ha]
-  · right
-    simp only [sub_im, ofReal_im, mul_im, ofReal_re, zero_mul, add_zero, zero_sub]
-    exact neg_ne_zero.mpr (mul_pos hs_pos dirUp_im_pos).ne'
-
-lemma ray_neg_down_mem_slitPlane {a s : ℝ} (ha : 0 < a) (hs : 0 ≤ s) :
-    (a : ℂ) - (s : ℂ) * dirDown ∈ Complex.slitPlane := by
-  rw [Complex.mem_slitPlane_iff]
-  rcases eq_or_lt_of_le hs with rfl | hs_pos
-  · left
-    simp [ha]
-  · right
-    have hdim : dirDown.im = -dirUp.im := by
-      rw [← conj_dirUp, Complex.conj_im]
-    simp only [sub_im, ofReal_im, mul_im, ofReal_re, zero_mul, add_zero, zero_sub, hdim, mul_neg,
-      neg_neg]
-    exact (mul_pos hs_pos dirUp_im_pos).ne'
-
-lemma norm_sub_mul_dirUp_ge {a : ℝ} (ha : 0 ≤ a) (s : ℝ) :
-    a / Real.sqrt 2 ≤ ‖(a : ℂ) - (s : ℂ) * dirUp‖ := by
-  have hsq : (a / Real.sqrt 2) ^ 2 ≤ ‖(a : ℂ) - (s : ℂ) * dirUp‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    simp only [sub_re, ofReal_re, mul_re, ofReal_im, zero_mul, sub_zero,
-      sub_im, mul_im, add_zero, zero_sub, neg_mul, mul_neg, neg_neg]
-    have hre : dirUp.re = dirUp.im := dirUp_re_eq_im
-    have hre2 : dirUp.re ^ 2 = 1 / 2 := dirUp_re_sq
-    have hsqrt2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    have hdiv : (a / Real.sqrt 2) ^ 2 = a ^ 2 / 2 := by
-      rw [div_pow, hsqrt2]
-    rw [hdiv, ← hre]
-    nlinarith [sq_nonneg (s * dirUp.re - a / 2)]
-  have h1 : 0 ≤ a / Real.sqrt 2 := div_nonneg ha (Real.sqrt_nonneg 2)
-  nlinarith [norm_nonneg ((a : ℂ) - (s : ℂ) * dirUp)]
-
-lemma norm_sub_mul_dirDown_ge {a : ℝ} (ha : 0 ≤ a) (s : ℝ) :
-    a / Real.sqrt 2 ≤ ‖(a : ℂ) - (s : ℂ) * dirDown‖ := by
-  have hconj : starRingEnd ℂ ((a : ℂ) - (s : ℂ) * dirUp) = (a : ℂ) - (s : ℂ) * dirDown := by
-    simp [conj_dirUp]
-  rw [← hconj, Complex.norm_conj]
-  exact norm_sub_mul_dirUp_ge ha s
-
-lemma norm_sub_mul_dirUp_ge_im {a s : ℝ} (hs : 0 ≤ s) :
-    s * dirUp.im ≤ ‖(a : ℂ) - (s : ℂ) * dirUp‖ := by
-  have h1 : |((a : ℂ) - (s : ℂ) * dirUp).im| ≤ ‖(a : ℂ) - (s : ℂ) * dirUp‖ :=
-    Complex.abs_im_le_norm _
-  have h2 : ((a : ℂ) - (s : ℂ) * dirUp).im = -(s * dirUp.im) := by
+  · congr 1
+    simp [om_re]
+    ring
+  · rw [Complex.norm_cpow_of_ne_zero hw]
     simp
-  rw [h2, abs_neg, abs_of_nonneg (mul_nonneg hs dirUp_im_pos.le)] at h1
-  exact h1
 
-lemma log_cpow_half {z : ℂ} (hz : z ≠ 0) :
-    Complex.log (z ^ (1 / 2 : ℂ)) = (1 / 2 : ℂ) * Complex.log z := by
-  rw [Complex.cpow_def_of_ne_zero hz, mul_comm (Complex.log z)]
-  apply Complex.log_exp
-  · simp only [one_div, mul_im, inv_re, re_ofNat, normSq_ofNat, div_self_mul_self',
-      inv_im, im_ofNat, neg_zero, zero_div, zero_mul, add_zero, Complex.log_im]
-    have := Complex.neg_pi_lt_arg z
-    linarith [Real.pi_pos]
-  · simp only [one_div, mul_im, inv_re, re_ofNat, normSq_ofNat, div_self_mul_self',
-      inv_im, im_ofNat, neg_zero, zero_div, zero_mul, add_zero, Complex.log_im]
-    have := Complex.arg_le_pi z
-    linarith [Real.pi_pos]
+lemma rpow_norm_le {w : ℂ} {σ s : ℝ} (hσ0 : 0 < σ) (hσ1 : σ ≤ 1) (hs : 0 ≤ s)
+    (h1 : σ ≤ ‖w‖) (h2 : ‖w‖ ≤ 1 + s) (y : ℝ) :
+    ‖w‖ ^ y ≤ σ ^ (-|y|) * (1 + s) ^ |y| := by
+  have hw0 : 0 < ‖w‖ := lt_of_lt_of_le hσ0 h1
+  have hone : (1:ℝ) ≤ (1 + s) ^ |y| := Real.one_le_rpow (by linarith) (abs_nonneg y)
+  have hσge : (1:ℝ) ≤ σ ^ (-|y|) :=
+    Real.one_le_rpow_of_pos_of_le_one_of_nonpos hσ0 hσ1 (by linarith [abs_nonneg y])
+  rcases le_or_gt 0 y with hy | hy
+  · calc ‖w‖ ^ y ≤ (1 + s) ^ y := Real.rpow_le_rpow hw0.le h2 hy
+      _ = (1 + s) ^ |y| := by rw [abs_of_nonneg hy]
+      _ ≤ σ ^ (-|y|) * (1 + s) ^ |y| := by nlinarith
+  · calc ‖w‖ ^ y ≤ σ ^ y := Real.rpow_le_rpow_of_nonpos hσ0 h1 hy.le
+      _ = σ ^ (-|y|) := by rw [abs_of_neg hy, neg_neg]
+      _ ≤ σ ^ (-|y|) * (1 + s) ^ |y| := by nlinarith
 
-lemma norm_complex_log_le {z : ℂ} (hz : z ≠ 0) :
-    ‖Complex.log z‖ ≤ |Real.log ‖z‖| + Real.pi := by
-  have h1 : ‖Complex.log z‖ ≤ |(Complex.log z).re| + |(Complex.log z).im| :=
-    Complex.norm_le_abs_re_add_abs_im _
-  rw [Complex.log_re, Complex.log_im] at h1
-  have h2 : |z.arg| ≤ Real.pi := Complex.abs_arg_le_pi z
+lemma int_poly_exp (r β : ℝ) (hβ : 0 < β) :
+    IntegrableOn (fun s : ℝ => Real.exp (-β * s) * (1 + s) ^ r) (Ioi 0) := by
+  have hcont : ContinuousOn (fun s : ℝ => Real.exp (-β * s) * (1 + s) ^ r) (Ici 0) := by
+    refine ContinuousOn.mul (by fun_prop) ?_
+    refine ContinuousOn.rpow_const (by fun_prop) ?_
+    intro s hs
+    left
+    have : (0 : ℝ) ≤ s := hs
+    linarith
+  refine integrable_of_isBigO_exp_neg (b := β / 2) (by linarith) hcont ?_
+  have h1 := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero r (β / 2) (by linarith)
+  have h2 : Tendsto (fun s : ℝ => (1 + s) ^ r * Real.exp (-(β / 2) * (1 + s))) atTop (𝓝 0) :=
+    h1.comp (tendsto_atTop_add_const_left atTop 1 tendsto_id)
+  have h3 := (h2.mul_const (Real.exp (β / 2))).isBigO_one ℝ
+  have h4 := h3.mul (Asymptotics.isBigO_refl (fun s : ℝ => Real.exp (-(β / 2) * s)) atTop)
+  simp only [one_mul] at h4
+  refine h4.congr_left (fun s => ?_)
+  show (1 + s) ^ r * Real.exp (-(β / 2) * (1 + s)) * Real.exp (β / 2) * Real.exp (-(β / 2) * s)
+    = Real.exp (-β * s) * (1 + s) ^ r
+  rw [mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
+  rw [mul_comm]
+  congr 2
+  ring
+
+noncomputable def Bn (t x α s : ℝ) : ℂ := Fn t x α s * om α
+
+lemma norm_eexp (t α s : ℝ) :
+    ‖Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α))‖ = Real.exp (t - t * s * Real.cos α) := by
+  rw [Complex.norm_exp]
+  congr 1
+  simp [om_re]
+  ring
+
+lemma wv_ne_zero {α : ℝ} (hα : 0 < Real.sin α) (s : ℝ) : wv α s ≠ 0 := by
+  intro h
+  have := sin_le_norm_wv hα.le s
+  rw [h, norm_zero] at this
   linarith
 
-lemma abs_log_le_of_mem_Icc {u x v : ℝ} (hu : 0 < u) (hux : u ≤ x) (hxv : x ≤ v) :
-    |Real.log x| ≤ |Real.log u| + |Real.log v| := by
-  have h1 : Real.log u ≤ Real.log x := Real.log_le_log hu hux
-  have h2 : Real.log x ≤ Real.log v := Real.log_le_log (hu.trans_le hux) hxv
-  rw [abs_le]
-  constructor
-  · linarith [neg_abs_le (Real.log u), abs_nonneg (Real.log v)]
-  · linarith [le_abs_self (Real.log v), abs_nonneg (Real.log u)]
+lemma rpow_norm_le' {w : ℂ} {σ s : ℝ} (hσ0 : 0 < σ) (hσ1 : σ ≤ 1) (hs : 0 ≤ s)
+    (h1 : σ ≤ ‖w‖) (h2 : ‖w‖ ≤ 1 + s) (y N : ℝ) (hy : |y| ≤ N) :
+    ‖w‖ ^ y ≤ σ ^ (-N) * (1 + s) ^ N := by
+  refine (rpow_norm_le hσ0 hσ1 hs h1 h2 y).trans ?_
+  have h3 : σ ^ (-|y|) ≤ σ ^ (-N) := Real.rpow_le_rpow_of_exponent_ge hσ0 hσ1 (by linarith)
+  have h4 : (1 + s) ^ |y| ≤ (1 + s) ^ N :=
+    Real.rpow_le_rpow_of_exponent_le (by linarith) hy
+  have h5 : 0 ≤ σ ^ (-|y|) := Real.rpow_nonneg hσ0.le _
+  have h6 : 0 ≤ (1 + s) ^ N := Real.rpow_nonneg (by linarith) _
+  exact mul_le_mul h3 h4 (Real.rpow_nonneg (by linarith) _) (Real.rpow_nonneg hσ0.le _)
 
-/-! ### Section 2: Universal integrability and asymptotic helpers -/
+lemma norm_Bn_le (t x : ℝ) {α σ c1 : ℝ} (hσ0 : 0 < σ) (hσ : σ ≤ Real.sin α) (hc : c1 ≤ Real.cos α)
+    (hsin1 : Real.sin α ≤ 1) {s : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    ‖Bn t x α s‖ ≤ Real.exp t * (Real.exp (-(t * c1) * s) * (σ ^ (-|x|) * (1 + s) ^ |x|)) := by
+  have hw0 : wv α s ≠ 0 := wv_ne_zero (lt_of_lt_of_le hσ0 hσ) s
+  unfold Bn
+  rw [norm_mul, norm_om, mul_one, norm_Fn t x α s hw0]
+  have h1 : ‖wv α s‖ ^ (-x) ≤ σ ^ (-|x|) * (1 + s) ^ |x| := by
+    refine rpow_norm_le' hσ0 (hσ.trans hsin1) hs (hσ.trans (sin_le_norm_wv (hσ0.le.trans hσ) s))
+      (norm_wv_le α hs) (-x) |x| (by rw [abs_neg])
+  have h2 : Real.exp (t - t * s * Real.cos α) ≤ Real.exp t * Real.exp (-(t * c1) * s) := by
+    rw [← Real.exp_add]
+    apply Real.exp_le_exp.2
+    nlinarith [mul_nonneg (mul_nonneg ht hs) (sub_nonneg.2 hc)]
+  calc Real.exp (t - t * s * Real.cos α) * ‖wv α s‖ ^ (-x)
+      ≤ (Real.exp t * Real.exp (-(t * c1) * s)) * (σ ^ (-|x|) * (1 + s) ^ |x|) :=
+        mul_le_mul h2 h1 (Real.rpow_nonneg (norm_nonneg _) _) (by positivity)
+    _ = _ := by ring
 
-lemma integrableOn_Ioi_pow_mul_exp_neg {c : ℝ} (hc : 0 < c) (n : ℕ) :
-    IntegrableOn (fun s : ℝ => s ^ n * Real.exp (-c * s)) (Ioi 0) := by
-  have h1 : IntegrableOn (fun s : ℝ => Real.exp (-(c / 2) * s)) (Ioi 0) := by
-    have := integrableOn_exp_mul_Ioi (a := -(c / 2)) (by linarith) 0
-    simpa only [neg_mul] using this
-  have hlim : Tendsto (fun s : ℝ => s ^ n * Real.exp (-(c / 2) * s)) atTop (𝓝 0) := by
-    have h2 : Tendsto (fun s : ℝ => ((c / 2) * s) ^ n * Real.exp (-((c / 2) * s))) atTop (𝓝 0) :=
-      (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero n).comp
-        (tendsto_id.const_mul_atTop (half_pos hc))
-    have h3 : Tendsto (fun s : ℝ => ((c / 2) ^ n)⁻¹ * (((c / 2) * s) ^ n * Real.exp (-((c / 2) * s))))
-        atTop (𝓝 0) := by
-      simpa using h2.const_mul (((c / 2) ^ n)⁻¹)
-    refine h3.congr fun s => ?_
-    rw [mul_pow, ← mul_assoc, inv_mul_cancel_left₀ (pow_ne_zero n (half_pos hc).ne'), neg_mul]
-  obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp (hlim.eventually (Metric.ball_mem_nhds 0 one_pos))
-  have hM' : ∀ s : ℝ, max 0 M ≤ s → s ^ n * Real.exp (-c * s) ≤ Real.exp (-(c / 2) * s) := by
-    intro s hs
-    have hsM : M ≤ s := (le_max_right 0 M).trans hs
-    have hs0 : 0 ≤ s := (le_max_left 0 M).trans hs
-    have hb : |s ^ n * Real.exp (-(c / 2) * s)| < 1 := by
-      simpa [Real.dist_eq] using hM s hsM
-    have hle : s ^ n * Real.exp (-(c / 2) * s) ≤ 1 := (le_abs_self _).trans hb.le
-    calc s ^ n * Real.exp (-c * s)
-        = (s ^ n * Real.exp (-(c / 2) * s)) * Real.exp (-(c / 2) * s) := by
-          rw [mul_assoc, ← Real.exp_add]; congr 2; ring
-      _ ≤ 1 * Real.exp (-(c / 2) * s) :=
-          mul_le_mul_of_nonneg_right hle (Real.exp_pos _).le
-      _ = Real.exp (-(c / 2) * s) := one_mul _
-  have hsplit : Ioi (0 : ℝ) = Ioc 0 (max 0 M) ∪ Ioi (max 0 M) :=
-    (Ioc_union_Ioi_eq_Ioi (le_max_left 0 M)).symm
-  rw [hsplit]
-  refine IntegrableOn.union ?_ ?_
-  · exact (Continuous.continuousOn (by fun_prop)).integrableOn_Icc.mono_set Ioc_subset_Icc_self
-  · refine (h1.mono_set (Ioi_subset_Ioi (le_max_left 0 M))).mono'
-      (by fun_prop) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-    have hs0 : 0 ≤ s := (le_max_left 0 M).trans hs.le
-    rw [Real.norm_of_nonneg (mul_nonneg (pow_nonneg hs0 n) (Real.exp_pos _).le)]
-    exact hM' s hs.le
+lemma continuousOn_wpow (α : ℝ) (hα : 0 < α) (hα2 : α < Real.pi) (y : ℂ) :
+    ContinuousOn (fun s : ℝ => (wv α s) ^ y) (Ioi 0) := by
+  refine ContinuousOn.cpow_const ?_ (fun s hs => wv_slit hα hα2 hs)
+  unfold wv
+  fun_prop
 
-lemma abs_log_pow_le_rpow_on_Ioc {s : ℝ} (hs0 : 0 < s) (hs1 : s ≤ 1) (k : ℕ) :
-    |Real.log s| ^ k ≤ ((2 * (k + 1) : ℝ) ^ k) * s ^ (-(1 / 2 : ℝ)) := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · simp only [pow_zero, one_mul]
-    have : (1 : ℝ) ≤ s ^ (-(1 / 2 : ℝ)) := by
-      rw [Real.rpow_neg hs0.le]
-      exact (one_le_inv₀ (Real.rpow_pos_of_pos hs0 _)).mpr (Real.rpow_le_one hs0.le hs1 (by norm_num))
+lemma continuousOn_Bn (t x α : ℝ) (hα : 0 < α) (hα2 : α < Real.pi) :
+    ContinuousOn (fun s : ℝ => Bn t x α s) (Ioi 0) := by
+  have := continuousOn_wpow α hα hα2 (-(x : ℂ))
+  unfold Bn Fn
+  fun_prop
+
+lemma tendsto_poly_exp (r β : ℝ) (hβ : 0 < β) :
+    Tendsto (fun s : ℝ => Real.exp (-β * s) * (1 + s) ^ r) atTop (𝓝 0) := by
+  have h1 := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero r β hβ
+  have h2 : Tendsto (fun s : ℝ => (1 + s) ^ r * Real.exp (-β * (1 + s))) atTop (𝓝 0) :=
+    h1.comp (tendsto_atTop_add_const_left atTop 1 tendsto_id)
+  have h3 := h2.mul_const (Real.exp β)
+  simp only [zero_mul] at h3
+  refine h3.congr (fun s => ?_)
+  rw [mul_assoc, ← Real.exp_add, mul_comm]
+  congr 2
+  ring
+
+noncomputable def Ed (t x α s : ℝ) : ℂ :=
+  (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α)) * (-(t : ℂ) * ((s : ℂ) * (Complex.I * om α)))
+      * (wv α s) ^ (-(x : ℂ))
+    + Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α))
+      * ((-(x : ℂ)) * (wv α s) ^ (-(x : ℂ) - 1) * (-((s : ℂ) * (Complex.I * om α))))) * om α
+  + Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α)) * (wv α s) ^ (-(x : ℂ)) * (Complex.I * om α)
+
+noncomputable def Kn (t x α s : ℝ) : ℂ := Complex.I * (s : ℂ) * om α * Fn t x α s
+
+lemma hasDerivAt_om (α : ℝ) : HasDerivAt om (Complex.I * om α) α := by
+  have h := ((hasDerivAt_id' α).ofReal_comp.mul_const Complex.I).cexp
+  unfold om
+  convert h using 1
+  simp
+  ring
+
+lemma hasDerivAt_Bn (t x : ℝ) {α s : ℝ} (hα : 0 < α) (hα2 : α < Real.pi) (hs : 0 < s) :
+    HasDerivAt (fun a : ℝ => Bn t x a s) (Ed t x α s) α := by
+  have ho := hasDerivAt_om α
+  have hmu : HasDerivAt (fun a : ℝ => (-1 : ℂ) + (s : ℂ) * om a)
+      ((s : ℂ) * (Complex.I * om α)) α :=
+    (ho.const_mul (s : ℂ)).const_add (-1)
+  have he : HasDerivAt (fun a : ℝ => Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om a)))
+      (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α)) * (-(t : ℂ) * ((s : ℂ) * (Complex.I * om α)))) α :=
+    (hmu.const_mul (-(t : ℂ))).cexp
+  have hw : HasDerivAt (fun a : ℝ => wv a s) (-((s : ℂ) * (Complex.I * om α))) α := by
+    have := (ho.const_mul (s : ℂ)).const_sub (1 : ℂ)
     exact this
-  · have hlog_nonpos : Real.log s ≤ 0 := Real.log_nonpos hs0.le hs1
-    rw [abs_of_nonpos hlog_nonpos]
-    set r : ℝ := 1 / (2 * (k : ℝ))
-    have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hk)
-    have hr_pos : 0 < r := by positivity
-    have hlog_le : -Real.log s ≤ (2 * (k : ℝ)) * s ^ (-r) := by
-      have h1 : Real.log (s ^ (-r)) ≤ s ^ (-r) := (Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos hs0 _)).trans (by linarith)
-      rw [Real.log_rpow hs0] at h1
-      have h2 : (-r) * Real.log s = r * (-Real.log s) := by ring
-      rw [h2] at h1
-      have h3 : (2 * (k : ℝ)) * (r * (-Real.log s)) ≤ (2 * (k : ℝ)) * s ^ (-r) :=
-        mul_le_mul_of_nonneg_left h1 (by positivity)
-      have h4 : (2 * (k : ℝ)) * r = 1 := by
-        simp only [r]
-        field_simp
-      rwa [← mul_assoc, h4, one_mul] at h3
-    calc (-Real.log s) ^ k
-        ≤ ((2 * (k : ℝ)) * s ^ (-r)) ^ k :=
-          pow_le_pow_left₀ (neg_nonneg.mpr hlog_nonpos) hlog_le k
-      _ = (2 * (k : ℝ)) ^ k * (s ^ (-r)) ^ k := mul_pow _ _ _
-      _ = (2 * (k : ℝ)) ^ k * s ^ (-(1 / 2 : ℝ)) := by
-          congr 1
-          rw [← Real.rpow_natCast, ← Real.rpow_mul hs0.le]
-          congr 1
-          simp only [r]
-          field_simp
-      _ ≤ (2 * ((k : ℝ) + 1)) ^ k * s ^ (-(1 / 2 : ℝ)) := by
-          gcongr
-          linarith
+  have hp : HasDerivAt (fun a : ℝ => (wv a s) ^ (-(x : ℂ)))
+      ((-(x : ℂ)) * (wv α s) ^ (-(x : ℂ) - 1) * (-((s : ℂ) * (Complex.I * om α)))) α :=
+    by
+      have hc := (Complex.hasStrictDerivAt_cpow_const (c := -(x : ℂ)) (wv_slit hα hα2 hs)).hasDerivAt
+      have hh := hc.comp α hw
+      exact hh
+  have := (he.mul hp).mul ho
+  exact this
 
-lemma integrableOn_Ioi_poly_exp_log {c : ℝ} (hc : 0 < c) (p k : ℕ) :
-    IntegrableOn (fun s : ℝ => s ^ p * Real.exp (-c * s) * |Real.log s| ^ k) (Ioi 0) := by
-  have hsplit : Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 := (Ioc_union_Ioi_eq_Ioi zero_le_one).symm
-  rw [hsplit]
-  refine IntegrableOn.union ?_ ?_
-  · have hrpow : IntegrableOn (fun s : ℝ => ((2 * (k + 1) : ℝ) ^ k) * s ^ (-(1 / 2 : ℝ))) (Ioc 0 1) := by
-      have h0 : IntervalIntegrable (fun s : ℝ => s ^ (-(1 / 2 : ℝ))) volume 0 1 :=
-        intervalIntegral.intervalIntegrable_rpow' (by norm_num)
-      rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one] at h0
-      exact h0.const_mul _
-    refine hrpow.mono' ?_ ?_
-    · exact ((continuousOn_pow p).mul (Continuous.continuousOn (by fun_prop)) |>.mul
-        ((Real.continuousOn_log.mono fun x hx => ne_of_gt hx.1).abs.pow k)).aestronglyMeasurable
-        measurableSet_Ioc
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-      have hs0 : 0 ≤ s := hs.1.le
-      have hsp : s ^ p ≤ 1 := pow_le_one₀ hs0 hs.2
-      have hexp : Real.exp (-c * s) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith [hs.1])
-      rw [Real.norm_of_nonneg (by positivity)]
-      calc s ^ p * Real.exp (-c * s) * |Real.log s| ^ k
-          ≤ 1 * 1 * |Real.log s| ^ k := by
-            gcongr
-        _ = |Real.log s| ^ k := by ring
-        _ ≤ ((2 * (k + 1) : ℝ) ^ k) * s ^ (-(1 / 2 : ℝ)) :=
-            abs_log_pow_le_rpow_on_Ioc hs.1 hs.2 k
-  · have hdom : IntegrableOn (fun s : ℝ => s ^ (p + k) * Real.exp (-c * s)) (Ioi 1) :=
-      (integrableOn_Ioi_pow_mul_exp_neg hc (p + k)).mono_set (Ioi_subset_Ioi zero_le_one)
-    refine hdom.mono' ?_ ?_
-    · exact ((continuousOn_pow p).mul (Continuous.continuousOn (by fun_prop)) |>.mul
-        ((Real.continuousOn_log.mono fun x hx => ne_of_gt (zero_lt_one.trans hx)).abs.pow k)).aestronglyMeasurable
-        measurableSet_Ioi
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-      have hs0 : 0 < s := zero_lt_one.trans hs
-      have hlog_nonneg : 0 ≤ Real.log s := Real.log_nonneg hs.le
-      have hlog_le : |Real.log s| ≤ s := by
-        rw [abs_of_nonneg hlog_nonneg]
-        exact (Real.log_le_sub_one_of_pos hs0).trans (by linarith)
-      rw [Real.norm_of_nonneg (by positivity)]
-      calc s ^ p * Real.exp (-c * s) * |Real.log s| ^ k
-          ≤ s ^ p * Real.exp (-c * s) * s ^ k := by gcongr
-        _ = s ^ (p + k) * Real.exp (-c * s) := by rw [pow_add]; ring
+lemma hasDerivAt_Kn (t x : ℝ) {α s : ℝ} (hα : 0 < α) (hα2 : α < Real.pi) (hs : 0 < s) :
+    HasDerivAt (fun r : ℝ => Kn t x α r) (Ed t x α s) s := by
+  have hmu : HasDerivAt (fun r : ℝ => (-1 : ℂ) + (r : ℂ) * om α) (om α) s := by
+    have := ((hasDerivAt_id s).ofReal_comp.mul_const (om α)).const_add (-1 : ℂ)
+    simpa using this
+  have he : HasDerivAt (fun r : ℝ => Complex.exp (-(t : ℂ) * (-1 + (r : ℂ) * om α)))
+      (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α)) * (-(t : ℂ) * om α)) s :=
+    (hmu.const_mul (-(t : ℂ))).cexp
+  have hw : HasDerivAt (fun r : ℝ => wv α r) (-(om α)) s := by
+    have := ((hasDerivAt_id s).ofReal_comp.mul_const (om α)).const_sub (1 : ℂ)
+    simpa [wv] using this
+  have hp : HasDerivAt (fun r : ℝ => (wv α r) ^ (-(x : ℂ)))
+      ((-(x : ℂ)) * (wv α s) ^ (-(x : ℂ) - 1) * (-(om α))) s :=
+    (Complex.hasStrictDerivAt_cpow_const (c := -(x : ℂ)) (wv_slit hα hα2 hs)).hasDerivAt.comp s hw
+  have hI : HasDerivAt (fun r : ℝ => Complex.I * (r : ℂ) * om α) (Complex.I * om α) s := by
+    have := (((hasDerivAt_id s).ofReal_comp.const_mul Complex.I).mul_const (om α))
+    simpa using this
+  have := hI.mul (he.mul hp)
+  have h2 := this.congr_deriv (g' := Ed t x α s) (by
+    simp only [Pi.mul_apply]
+    unfold Ed
+    ring)
+  exact h2
 
-lemma tendsto_mul_abs_log_pow_nhdsGT_zero (k : ℕ) :
-    Tendsto (fun s : ℝ => s * |Real.log s| ^ k) (𝓝[>] 0) (𝓝 0) := by
-  refine squeeze_zero_norm' (a := fun s : ℝ => ((2 * (k + 1) : ℝ) ^ k) * s ^ (1 / 2 : ℝ)) ?_ ?_
-  · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with s hs
-    have hs0 : 0 ≤ s := hs.1.le
-    rw [Real.norm_of_nonneg (by positivity)]
-    calc s * |Real.log s| ^ k
-        ≤ s * (((2 * (k + 1) : ℝ) ^ k) * s ^ (-(1 / 2 : ℝ))) :=
-          mul_le_mul_of_nonneg_left (abs_log_pow_le_rpow_on_Ioc hs.1 hs.2.le k) hs.1.le
-      _ = ((2 * (k + 1) : ℝ) ^ k) * (s ^ (1 : ℝ) * s ^ (-(1 / 2 : ℝ))) := by
-          rw [Real.rpow_one]; ring
-      _ = ((2 * (k + 1) : ℝ) ^ k) * s ^ (1 / 2 : ℝ) := by
-          rw [← Real.rpow_add hs.1]; norm_num
-  · have h1 : Tendsto (fun s : ℝ => s ^ (1 / 2 : ℝ)) (𝓝[>] 0) (𝓝 0) := by
-      have h0 := ((Real.continuous_rpow_const (by norm_num : (0 : ℝ) ≤ 1 / 2)).continuousAt (x := (0 : ℝ))).tendsto
-      rw [Real.zero_rpow (by norm_num)] at h0
-      exact h0.mono_left nhdsWithin_le_nhds
-    simpa using h1.const_mul ((2 * (k + 1) : ℝ) ^ k)
-
-lemma tendsto_pow_mul_exp_neg_mul_abs_log_pow_atTop {c : ℝ} (hc : 0 < c) (p k : ℕ) :
-    Tendsto (fun s : ℝ => s ^ p * Real.exp (-c * s) * |Real.log s| ^ k) atTop (𝓝 0) := by
-  have hlim : Tendsto (fun s : ℝ => s ^ (p + k) * Real.exp (-c * s)) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun s : ℝ => (c * s) ^ (p + k) * Real.exp (-(c * s))) atTop (𝓝 0) :=
-      (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero (p + k)).comp
-        (tendsto_id.const_mul_atTop hc)
-    have h2 : Tendsto (fun s : ℝ => (c ^ (p + k))⁻¹ * ((c * s) ^ (p + k) * Real.exp (-(c * s))))
-        atTop (𝓝 0) := by simpa using h1.const_mul ((c ^ (p + k))⁻¹)
-    refine h2.congr fun s => ?_
-    rw [mul_pow, ← mul_assoc, inv_mul_cancel_left₀ (pow_ne_zero _ hc.ne'), neg_mul]
-  refine squeeze_zero_norm' (a := fun s : ℝ => s ^ (p + k) * Real.exp (-c * s)) ?_ hlim
-  filter_upwards [eventually_gt_atTop (1 : ℝ)] with s hs
-  have hs0 : 0 < s := zero_lt_one.trans hs
-  have hlog_le : |Real.log s| ≤ s := by
-    rw [abs_of_nonneg (Real.log_nonneg hs.le)]
-    exact (Real.log_le_sub_one_of_pos hs0).trans (by linarith)
-  rw [Real.norm_of_nonneg (by positivity)]
-  calc s ^ p * Real.exp (-c * s) * |Real.log s| ^ k
-      ≤ s ^ p * Real.exp (-c * s) * s ^ k := by gcongr
-    _ = s ^ (p + k) * Real.exp (-c * s) := by rw [pow_add]; ring
-
-/-! ### Section 3: Real Gamma derivative and Euler-Mascheroni integrals -/
-
-lemma integral_exp_neg_mul_log_one :
-    ∫ x in Ioi (0 : ℝ), Real.exp (-x) * Real.log x = -Real.eulerMascheroniConstant := by
-  have h1 : HasDerivAt Complex.GammaIntegral
-      (∫ x : ℝ in Ioi (0 : ℝ), (x : ℂ) ^ ((1 : ℂ) - 1) * ((Real.log x : ℂ) * (Real.exp (-x) : ℂ))) 1 :=
-    Complex.hasDerivAt_GammaIntegral (by simp)
-  have heq : Complex.Gamma =ᶠ[𝓝 (1 : ℂ)] Complex.GammaIntegral := by
-    have hopen : IsOpen {s : ℂ | 0 < s.re} := continuous_re.isOpen_preimage _ isOpen_Ioi
-    filter_upwards [hopen.mem_nhds (by simp : (0 : ℝ) < (1 : ℂ).re)] with s hs
-    exact Complex.Gamma_eq_integral hs
-  have h2 : HasDerivAt Complex.Gamma
-      (∫ x : ℝ in Ioi (0 : ℝ), (x : ℂ) ^ ((1 : ℂ) - 1) * ((Real.log x : ℂ) * (Real.exp (-x) : ℂ))) 1 :=
-    h1.congr_of_eventuallyEq heq
-  have h3 := h2.unique Complex.hasDerivAt_Gamma_one
-  have h4 : (∫ x : ℝ in Ioi (0 : ℝ), (x : ℂ) ^ ((1 : ℂ) - 1) * ((Real.log x : ℂ) * (Real.exp (-x) : ℂ)))
-      = ((∫ x : ℝ in Ioi (0 : ℝ), Real.exp (-x) * Real.log x : ℝ) : ℂ) := by
-    have hof : ((∫ x : ℝ in Ioi (0 : ℝ), Real.exp (-x) * Real.log x : ℝ) : ℂ) =
-        ∫ x : ℝ in Ioi (0 : ℝ), ((Real.exp (-x) * Real.log x : ℝ) : ℂ) :=
-      (integral_ofReal (𝕜 := ℂ)).symm
-    rw [hof]
-    refine setIntegral_congr_fun measurableSet_Ioi fun x hx => ?_
-    simp [mul_comm]
-  rw [h4] at h3
-  exact_mod_cast h3
-
-lemma integral_exp_neg_mul {t : ℝ} (ht : 0 < t) :
-    ∫ x in Ioi (0 : ℝ), Real.exp (-t * x) = 1 / t := by
-  have hderiv : ∀ x ∈ Ici (0 : ℝ),
-      HasDerivAt (fun s : ℝ => -Real.exp (-t * s) / t) (Real.exp (-t * x)) x := by
-    intro x _
-    have h1 : HasDerivAt (fun s : ℝ => -t * s) (-t) x := by
-      simpa using (hasDerivAt_id x).const_mul (-t)
-    have h2 : HasDerivAt (fun s : ℝ => -Real.exp (-t * s) / t)
-        (-(Real.exp (-t * x) * (-t)) / t) x :=
-      ((h1.exp).fun_neg).div_const t
-    convert h2 using 1
-    field_simp
-  have hint : IntegrableOn (fun x : ℝ => Real.exp (-t * x)) (Ioi 0) := by
-    have := integrableOn_exp_mul_Ioi (a := -t) (by linarith) 0
-    simpa only [neg_mul] using this
-  have hlim : Tendsto (fun s : ℝ => -Real.exp (-t * s) / t) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun s : ℝ => -t * s) atTop atBot :=
-      Tendsto.const_mul_atTop_of_neg (by linarith) tendsto_id
-    have h2 : Tendsto (fun s : ℝ => Real.exp (-t * s)) atTop (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp h1
-    simpa using (h2.neg).div_const t
-  rw [integral_Ioi_of_hasDerivAt_of_tendsto' hderiv hint hlim]
+lemma norm_wpow (w : ℂ) (hw : w ≠ 0) (y : ℝ) : ‖w ^ (y : ℂ)‖ = ‖w‖ ^ y := by
+  rw [Complex.norm_cpow_of_ne_zero hw]
   simp
-  ring
 
-lemma integral_exp_neg_mul_log {t : ℝ} (ht : 0 < t) :
-    ∫ x in Ioi (0 : ℝ), Real.exp (-t * x) * Real.log x =
-      (-Real.eulerMascheroniConstant - Real.log t) / t := by
-  have hsub := MeasureTheory.integral_comp_mul_left_Ioi
-    (fun u : ℝ => Real.exp (-u) * Real.log (t⁻¹ * u)) (0 : ℝ) ht
-  simp only [mul_zero, smul_eq_mul] at hsub
-  have hrewrite : ∫ x in Ioi (0 : ℝ), Real.exp (-t * x) * Real.log x =
-      t⁻¹ * ∫ u in Ioi (0 : ℝ), Real.exp (-u) * Real.log (t⁻¹ * u) := by
-    rw [← hsub]
-    refine setIntegral_congr_fun measurableSet_Ioi fun x hx => ?_
-    simp [neg_mul, inv_mul_cancel_left₀ ht.ne']
-  rw [hrewrite]
-  have hsplit : ∫ u in Ioi (0 : ℝ), Real.exp (-u) * Real.log (t⁻¹ * u) =
-      (∫ u in Ioi (0 : ℝ), Real.exp (-u) * Real.log u) -
-        Real.log t * ∫ u in Ioi (0 : ℝ), Real.exp (-u) := by
-    have h1 : IntegrableOn (fun u : ℝ => Real.exp (-u) * Real.log u) (Ioi 0) := by
-      have hdom := integrableOn_Ioi_poly_exp_log one_pos 0 1
-      refine hdom.mono' ?_ ?_
-      · exact ((Continuous.continuousOn (by fun_prop)).mul
-          (Real.continuousOn_log.mono fun x hx => ne_of_gt hx)).aestronglyMeasurable measurableSet_Ioi
-      · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u _
-        simp [abs_mul, abs_of_pos (Real.exp_pos _)]
-    have h2 : IntegrableOn (fun u : ℝ => Real.log t * Real.exp (-u)) (Ioi 0) := by
-      change Integrable _ _
-      have := integrableOn_exp_mul_Ioi (a := -1) (by norm_num) 0
-      simpa only [neg_one_mul] using this.const_mul (Real.log t)
-    rw [← integral_const_mul, ← integral_sub h1 h2]
-    refine setIntegral_congr_fun measurableSet_Ioi fun u hu => ?_
-    rw [Real.log_mul (inv_ne_zero ht.ne') (ne_of_gt hu), Real.log_inv]
+lemma norm_Ed_le (t x : ℝ) {α σ c1 : ℝ} (hσ0 : 0 < σ) (hσ : σ ≤ Real.sin α) (hc : c1 ≤ Real.cos α)
+    (hsin1 : Real.sin α ≤ 1) {s : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    ‖Ed t x α s‖ ≤ Real.exp t * σ ^ (-(|x| + 1)) * (1 + t + |x|) *
+      (Real.exp (-(t * c1) * s) * (1 + s) ^ (|x| + 1 + 1)) := by
+  have hw0 : wv α s ≠ 0 := wv_ne_zero (lt_of_lt_of_le hσ0 hσ) s
+  have hσ1 : σ ≤ 1 := hσ.trans hsin1
+  have hlow : σ ≤ ‖wv α s‖ := hσ.trans (sin_le_norm_wv (hσ0.le.trans hσ) s)
+  have hup := norm_wv_le α hs
+  have hW1 : ‖(wv α s) ^ (-(x : ℂ))‖ ≤ σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1) := by
+    have : (-(x : ℂ)) = ((-x : ℝ) : ℂ) := by push_cast; ring
+    rw [this, norm_wpow _ hw0]
+    exact rpow_norm_le' hσ0 hσ1 hs hlow hup (-x) (|x| + 1) (by rw [abs_neg]; linarith)
+  have hW2 : ‖(wv α s) ^ (-(x : ℂ) - 1)‖ ≤ σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1) := by
+    have : (-(x : ℂ) - 1) = ((-x - 1 : ℝ) : ℂ) := by push_cast; ring
+    rw [this, norm_wpow _ hw0]
+    refine rpow_norm_le' hσ0 hσ1 hs hlow hup (-x - 1) (|x| + 1) ?_
+    rw [abs_le]
+    rcases abs_cases x with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> constructor <;> linarith
+  have hE : ‖Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α))‖
+      ≤ Real.exp t * Real.exp (-(t * c1) * s) := by
+    rw [norm_eexp, ← Real.exp_add]
+    apply Real.exp_le_exp.2
+    nlinarith [mul_nonneg (mul_nonneg ht hs) (sub_nonneg.2 hc)]
+  set a := Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α)) with ha
+  set W1 := (wv α s) ^ (-(x : ℂ)) with hW1def
+  set W2 := (wv α s) ^ (-(x : ℂ) - 1) with hW2def
+  have hP : ‖a * (-(t : ℂ) * ((s : ℂ) * (Complex.I * om α))) * W1‖ = ‖a‖ * (t * s) * ‖W1‖ := by
+    simp [norm_om, abs_of_nonneg ht, abs_of_nonneg hs]
+  have hQ : ‖a * ((-(x : ℂ)) * W2 * (-((s : ℂ) * (Complex.I * om α))))‖
+      = ‖a‖ * (|x| * s) * ‖W2‖ := by
+    simp [norm_om, abs_of_nonneg hs]
     ring
-  rw [hsplit, integral_exp_neg_mul_log_one]
-  have hexp1 : ∫ u in Ioi (0 : ℝ), Real.exp (-u) = 1 := by
-    simpa using integral_exp_neg_mul one_pos
-  rw [hexp1]
-  ring
-
-/-! ### Section 4: Ray rotation from angle pi/4 down to 0+ -/
-
-noncomputable def rotIntegrand (k : ℕ) (t θ s : ℝ) : ℂ :=
-  Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I))
-    * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ k
-    * Complex.exp ((θ : ℂ) * I)
-
-lemma norm_rotIntegrand_le {k : ℕ} {t θ s : ℝ} (ht : 0 < t)
-    (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ Real.pi / 3) (hs : 0 < s) :
-    ‖rotIntegrand k t θ s‖ ≤ Real.exp (-(t / 2) * s) * (|Real.log s| + Real.pi) ^ k := by
-  have hcos : 1 / 2 ≤ Real.cos θ := by
-    rw [← Real.cos_pi_div_three]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi hθ0 (by linarith [Real.pi_pos]) hθ1
-  have hexp : ‖Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I))‖ ≤
-      Real.exp (-(t / 2) * s) := by
-    rw [Complex.norm_exp]
-    apply Real.exp_le_exp.mpr
-    have hre : (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I)).re = -t * s * Real.cos θ := by
-      simp [Complex.exp_ofReal_mul_I_re]
-    rw [hre]
-    have hts : 0 < t * s := mul_pos ht hs
-    nlinarith
-  have hlog : ‖((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I)‖ ≤ |Real.log s| + Real.pi := by
-    have h1 := Complex.norm_le_abs_re_add_abs_im ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I)
-    simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
-      add_zero, add_im, mul_im, zero_mul, zero_add] at h1
-    have h2 : |θ - Real.pi| ≤ Real.pi := by
-      rw [abs_le]
-      constructor <;> linarith [Real.pi_pos]
+  have hR : ‖a * W1 * (Complex.I * om α)‖ = ‖a‖ * ‖W1‖ := by
+    simp [norm_om]
+  have hmain : ‖Ed t x α s‖ ≤ ‖a‖ * (t * s) * ‖W1‖ + ‖a‖ * (|x| * s) * ‖W2‖ + ‖a‖ * ‖W1‖ := by
+    unfold Ed
+    refine (norm_add_le _ _).trans ?_
+    refine add_le_add ?_ hR.le
+    rw [norm_mul, norm_om, mul_one]
+    refine (norm_add_le _ _).trans ?_
+    rw [hP, hQ]
+  have hPw : 0 ≤ σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1) :=
+    mul_nonneg (Real.rpow_nonneg hσ0.le _) (Real.rpow_nonneg (by linarith) _)
+  have ha0 : 0 ≤ ‖a‖ := norm_nonneg _
+  have hW1n : 0 ≤ ‖W1‖ := norm_nonneg _
+  have hW2n : 0 ≤ ‖W2‖ := norm_nonneg _
+  have hsum : ‖a‖ * (t * s) * ‖W1‖ + ‖a‖ * (|x| * s) * ‖W2‖ + ‖a‖ * ‖W1‖
+      ≤ ‖a‖ * ((1 + t + |x|) * (1 + s)) * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1)) := by
+    have hx0 := abs_nonneg x
+    have e1 : ‖a‖ * (t * s) * ‖W1‖ ≤ ‖a‖ * (t * s) * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1)) :=
+      mul_le_mul_of_nonneg_left hW1 (by positivity)
+    have e2 : ‖a‖ * (|x| * s) * ‖W2‖
+        ≤ ‖a‖ * (|x| * s) * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1)) :=
+      mul_le_mul_of_nonneg_left hW2 (by positivity)
+    have e3 : ‖a‖ * ‖W1‖ ≤ ‖a‖ * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1)) :=
+      mul_le_mul_of_nonneg_left hW1 ha0
+    have e4 : ‖a‖ * (t * s) * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1))
+        + ‖a‖ * (|x| * s) * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1))
+        + ‖a‖ * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1))
+        ≤ ‖a‖ * ((1 + t + |x|) * (1 + s)) * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1)) := by
+      have : 0 ≤ ‖a‖ * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1)) := mul_nonneg ha0 hPw
+      nlinarith [mul_nonneg this (mul_nonneg ht hs), mul_nonneg this (mul_nonneg hx0 hs),
+        mul_nonneg this hs, mul_nonneg this ht, mul_nonneg this hx0]
     linarith
-  simp only [rotIntegrand, norm_mul, norm_pow, Complex.norm_exp_ofReal_mul_I, mul_one]
-  exact mul_le_mul hexp (pow_le_pow_left₀ (norm_nonneg _) hlog k) (by positivity) (Real.exp_pos _).le
-
-lemma integrableOn_abs_log_add_pi_pow {c : ℝ} (hc : 0 < c) (p k : ℕ) :
-    IntegrableOn (fun s : ℝ => s ^ p * Real.exp (-c * s) * (|Real.log s| + Real.pi) ^ k) (Ioi 0) := by
-  have hexpand : ∀ s : ℝ, s ^ p * Real.exp (-c * s) * (|Real.log s| + Real.pi) ^ k =
-      ∑ j ∈ Finset.range (k + 1),
-        (k.choose j : ℝ) * Real.pi ^ (k - j) * (s ^ p * Real.exp (-c * s) * |Real.log s| ^ j) := by
-    intro s
-    rw [add_pow, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  have hs1 : (1 + s) * (1 + s) ^ (|x| + 1) = (1 + s) ^ (|x| + 1 + 1) := by
+    rw [Real.rpow_add_one (ne_of_gt (by linarith : (0 : ℝ) < 1 + s)) (|x| + 1)]
     ring
-  simp_rw [hexpand]
-  refine integrable_finset_sum _ fun j _ => ?_
-  exact (integrableOn_Ioi_poly_exp_log hc p j).const_mul _
-
-lemma hasDerivAt_rotIntegrand_theta (k : ℕ) (t θ s : ℝ) :
-    HasDerivAt (fun θ' : ℝ => rotIntegrand k t θ' s)
-      (I * (Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I))
-        * Complex.exp ((θ : ℂ) * I)
-        * ((-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I) + 1)
-            * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ k
-          + (k : ℂ) * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ (k - 1)))) θ := by
-  have he : HasDerivAt (fun θ' : ℝ => Complex.exp ((θ' : ℂ) * I)) (I * Complex.exp ((θ : ℂ) * I)) θ := by
-    have h1 : HasDerivAt (fun θ' : ℝ => (θ' : ℂ) * I) I θ := by
-      simpa using (Complex.ofRealCLM.hasDerivAt (x := θ)).mul_const I
-    simpa [mul_comm] using h1.cexp
-  have hexp : HasDerivAt (fun θ' : ℝ => Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I)))
-      ((-(t : ℂ) * (s : ℂ) * (I * Complex.exp ((θ : ℂ) * I)))
-        * Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I))) θ := by
-    have h1 := he.const_mul (-(t : ℂ) * (s : ℂ))
-    simpa [mul_comm] using h1.cexp
-  have hlog : HasDerivAt (fun θ' : ℝ => ((Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I) ^ k)
-      ((k : ℂ) * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ (k - 1) * I) θ := by
-    have h1 : HasDerivAt (fun θ' : ℝ => (Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I) I θ := by
-      have ha : HasDerivAt (fun θ' : ℝ => ((θ' - Real.pi : ℝ) : ℂ)) 1 θ := by
-        have := (hasDerivAt_id θ).sub_const Real.pi
-        simpa using this.ofReal_comp
-      simpa using (ha.mul_const I).const_add (Real.log s : ℂ)
-    exact h1.fun_pow k
-  have hprod := (hexp.fun_mul hlog).fun_mul he
-  refine hprod.congr_deriv ?_
-  ring
-
-lemma hasDerivAt_s_mul_rotIntegrand (k : ℕ) (t θ : ℝ) {s : ℝ} (hs : 0 < s) :
-    HasDerivAt (fun s' : ℝ => (s' : ℂ) * rotIntegrand k t θ s')
-      (Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I))
-        * Complex.exp ((θ : ℂ) * I)
-        * ((-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I) + 1)
-            * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ k
-          + (k : ℂ) * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ (k - 1))) s := by
-  have hs' : HasDerivAt (fun s' : ℝ => (s' : ℂ)) 1 s := Complex.ofRealCLM.hasDerivAt
-  have hexp : HasDerivAt (fun s' : ℝ => Complex.exp (-(t : ℂ) * (s' : ℂ) * Complex.exp ((θ : ℂ) * I)))
-      ((-(t : ℂ) * Complex.exp ((θ : ℂ) * I))
-        * Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I))) s := by
-    have h1 : HasDerivAt (fun s' : ℝ => -(t : ℂ) * (s' : ℂ) * Complex.exp ((θ : ℂ) * I))
-        (-(t : ℂ) * 1 * Complex.exp ((θ : ℂ) * I)) s :=
-      (hs'.const_mul (-(t : ℂ))).mul_const (Complex.exp ((θ : ℂ) * I))
-    simpa [mul_comm] using h1.cexp
-  have hlog : HasDerivAt (fun s' : ℝ => ((Real.log s' : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ k)
-      ((k : ℂ) * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ (k - 1) * (s : ℂ)⁻¹) s := by
-    have h1 : HasDerivAt (fun s' : ℝ => (Real.log s' : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) (s : ℂ)⁻¹ s := by
-      have ha : HasDerivAt (fun s' : ℝ => (Real.log s' : ℂ)) (s : ℂ)⁻¹ s := by
-        simpa using (Real.hasDerivAt_log hs.ne').ofReal_comp
-      exact ha.add_const _
-    exact h1.fun_pow k
-  have hprod := ((hs'.fun_mul hexp).fun_mul hlog).mul_const (Complex.exp ((θ : ℂ) * I))
-  refine (hprod.congr_of_eventuallyEq (Eventually.of_forall fun s' => by
-    simp only [rotIntegrand]; ring)).congr_deriv ?_
-  have hs_ne : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs.ne'
-  field_simp [hs_ne]
-  ring
-
-lemma hasDerivAt_rotIntegral_zero (k : ℕ) {t θ : ℝ} (ht : 0 < t)
-    (hθ : θ ∈ Ioo (0 : ℝ) (Real.pi / 3)) :
-    HasDerivAt (fun θ' : ℝ => ∫ s in Ioi (0 : ℝ), rotIntegrand k t θ' s) 0 θ := by
-  let F' : ℝ → ℝ → ℂ := fun θ' s =>
-    I * (Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I))
-      * Complex.exp ((θ' : ℂ) * I)
-      * ((-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I) + 1)
-          * ((Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I) ^ k
-        + (k : ℂ) * ((Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I) ^ (k - 1)))
-  let bound : ℝ → ℝ := fun s =>
-    Real.exp (-(t / 2) * s) * ((t * s + 1) * (|Real.log s| + Real.pi) ^ k
-      + (k : ℝ) * (|Real.log s| + Real.pi) ^ (k - 1))
-  have hbound_int : IntegrableOn bound (Ioi 0) := by
-    have h1 := (integrableOn_abs_log_add_pi_pow (half_pos ht) 1 k).const_mul t
-    have h2 := integrableOn_abs_log_add_pi_pow (half_pos ht) 0 k
-    have h3 := (integrableOn_abs_log_add_pi_pow (half_pos ht) 0 (k - 1)).const_mul (k : ℝ)
-    refine ((h1.add h2).add h3).congr (Eventually.of_forall fun s => ?_)
-    simp only [bound, pow_one, pow_zero, one_mul, Pi.add_apply]
-    ring
-  have hmeas : ∀ θ' : ℝ, AEStronglyMeasurable (rotIntegrand k t θ') (volume.restrict (Ioi 0)) := by
-    intro θ'
-    have hc : ContinuousOn (rotIntegrand k t θ') (Ioi 0) := by
-      refine ContinuousOn.mul (ContinuousOn.mul ?_ ?_) continuousOn_const
-      · exact Continuous.continuousOn (by fun_prop)
-      · exact ((ContinuousOn.comp continuous_ofReal.continuousOn
-          (Real.continuousOn_log.mono fun x hx => ne_of_gt hx) (mapsTo_univ _ _)).add
-          continuousOn_const).pow k
-    exact hc.aestronglyMeasurable measurableSet_Ioi
-  have hF'_meas : AEStronglyMeasurable (F' θ) (volume.restrict (Ioi 0)) := by
-    have hc : ContinuousOn (F' θ) (Ioi 0) := by
-      refine continuousOn_const.mul (ContinuousOn.mul
-        (ContinuousOn.mul (Continuous.continuousOn (by fun_prop)) continuousOn_const) ?_)
-      have hlogc : ContinuousOn (fun s : ℝ => (Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) (Ioi 0) :=
-        (ContinuousOn.comp continuous_ofReal.continuousOn
-          (Real.continuousOn_log.mono fun x hx => ne_of_gt hx) (mapsTo_univ _ _)).add
-          continuousOn_const
-      exact ((Continuous.continuousOn (by fun_prop)).mul (hlogc.pow k)).add
-        (continuousOn_const.mul (hlogc.pow (k - 1)))
-    exact hc.aestronglyMeasurable measurableSet_Ioi
-  have hF_int : IntegrableOn (rotIntegrand k t θ) (Ioi 0) := by
-    refine (integrableOn_abs_log_add_pi_pow (half_pos ht) 0 k).mono' (hmeas θ) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-    simpa only [pow_zero, one_mul] using norm_rotIntegrand_le ht hθ.1.le hθ.2.le hs
-  have hle : ∀ᵐ s ∂(volume.restrict (Ioi 0)), ∀ θ' ∈ Ioo (0 : ℝ) (Real.pi / 3),
-      ‖F' θ' s‖ ≤ bound s := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs θ' hθ'
-    have hs0 : 0 < s := hs
-    have hcos : 1 / 2 ≤ Real.cos θ' := by
-      rw [← Real.cos_pi_div_three]
-      exact Real.cos_le_cos_of_nonneg_of_le_pi hθ'.1.le (by linarith [Real.pi_pos]) hθ'.2.le
-    have hexp : ‖Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I))‖ ≤
-        Real.exp (-(t / 2) * s) := by
-      rw [Complex.norm_exp]
-      apply Real.exp_le_exp.mpr
-      have hre : (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I)).re = -t * s * Real.cos θ' := by
-        simp [Complex.exp_ofReal_mul_I_re]
-      rw [hre]
-      have hts : 0 < t * s := mul_pos ht hs0
-      nlinarith
-    have hlog : ‖((Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I)‖ ≤ |Real.log s| + Real.pi := by
-      have h1 := Complex.norm_le_abs_re_add_abs_im ((Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I)
-      simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
-        add_zero, add_im, mul_im, zero_mul, zero_add] at h1
-      have h2 : |θ' - Real.pi| ≤ Real.pi := by
-        rw [abs_le]
-        constructor <;> linarith [Real.pi_pos, hθ'.1, hθ'.2]
-      linarith
-    have hfac : ‖-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I) + 1‖ ≤ t * s + 1 := by
-      calc ‖-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I) + 1‖
-          ≤ ‖-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I)‖ + ‖(1 : ℂ)‖ := norm_add_le _ _
-        _ = t * s + 1 := by
-            simp [abs_of_pos ht, abs_of_pos hs0, Complex.norm_exp_ofReal_mul_I]
-    simp only [F', norm_mul, Complex.norm_I, one_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-    refine mul_le_mul hexp ?_ (norm_nonneg _) (Real.exp_pos _).le
-    calc ‖(-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I) + 1)
-            * ((Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I) ^ k
-          + (k : ℂ) * ((Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I) ^ (k - 1)‖
-        ≤ ‖(-(t : ℂ) * (s : ℂ) * Complex.exp ((θ' : ℂ) * I) + 1)
-            * ((Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I) ^ k‖
-          + ‖(k : ℂ) * ((Real.log s : ℂ) + ((θ' - Real.pi : ℝ) : ℂ) * I) ^ (k - 1)‖ := norm_add_le _ _
-      _ ≤ (t * s + 1) * (|Real.log s| + Real.pi) ^ k + (k : ℝ) * (|Real.log s| + Real.pi) ^ (k - 1) := by
-          rw [norm_mul, norm_mul, norm_pow, norm_pow, Complex.norm_natCast]
-          gcongr
-  have hdiff : ∀ᵐ s ∂(volume.restrict (Ioi 0)), ∀ θ' ∈ Ioo (0 : ℝ) (Real.pi / 3),
-      HasDerivAt (fun θ'' => rotIntegrand k t θ'' s) (F' θ' s) θ' :=
-    Eventually.of_forall fun s θ' _ => hasDerivAt_rotIntegrand_theta k t θ' s
-  have hleib := hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (isOpen_Ioo.mem_nhds hθ) (Eventually.of_forall hmeas) hF_int hF'_meas hle hbound_int hdiff
-  refine hleib.2.congr_deriv ?_
-  have hint_s : IntegrableOn (fun s : ℝ =>
-      Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I))
-        * Complex.exp ((θ : ℂ) * I)
-        * ((-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I) + 1)
-            * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ k
-          + (k : ℂ) * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ (k - 1))) (Ioi 0) := by
-    have h1 := hleib.1.const_mul (-I)
-    refine h1.congr (Eventually.of_forall fun s => ?_)
-    simp [F', ← mul_assoc]
-  have hcont0 : ContinuousWithinAt (fun s : ℝ => (s : ℂ) * rotIntegrand k t θ s) (Ici 0) 0 := by
-    have hici : Ici (0 : ℝ) = insert 0 (Ioi 0) := by
-      ext x; simp [le_iff_eq_or_lt, eq_comm]
-    rw [ContinuousWithinAt, hici, nhdsWithin_insert, tendsto_sup]
-    have hval : ((0 : ℝ) : ℂ) * rotIntegrand k t θ 0 = 0 := by simp
-    rw [hval]
-    refine ⟨by simpa only [ofReal_zero, zero_mul] using
-      tendsto_pure_nhds (fun s : ℝ => (s : ℂ) * rotIntegrand k t θ s) 0, ?_⟩
-    refine squeeze_zero_norm' (a := fun s : ℝ => s * (|Real.log s| + Real.pi) ^ k) ?_ ?_
-    · filter_upwards [self_mem_nhdsWithin] with s hs
-      have hs0 : 0 < s := hs
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le]
-      have h1 := norm_rotIntegrand_le (k := k) ht hθ.1.le hθ.2.le hs0
-      have hexp : Real.exp (-(t / 2) * s) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
-      calc s * ‖rotIntegrand k t θ s‖
-          ≤ s * (Real.exp (-(t / 2) * s) * (|Real.log s| + Real.pi) ^ k) :=
-            mul_le_mul_of_nonneg_left h1 hs0.le
-        _ ≤ s * (1 * (|Real.log s| + Real.pi) ^ k) := by gcongr
-        _ = s * (|Real.log s| + Real.pi) ^ k := by ring
-    · have hexp : ∀ s : ℝ, s * (|Real.log s| + Real.pi) ^ k =
-          ∑ j ∈ Finset.range (k + 1), (k.choose j : ℝ) * Real.pi ^ (k - j) * (s * |Real.log s| ^ j) := by
-        intro s
-        rw [add_pow, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+  calc ‖Ed t x α s‖ ≤ _ := hmain
+    _ ≤ _ := hsum
+    _ ≤ (Real.exp t * Real.exp (-(t * c1) * s)) * ((1 + t + |x|) * (1 + s))
+          * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1)) := by
+        have h0 : 0 ≤ (1 + t + |x|) * (1 + s) * (σ ^ (-(|x| + 1)) * (1 + s) ^ (|x| + 1)) :=
+          mul_nonneg (by positivity) hPw
+        nlinarith [mul_le_mul_of_nonneg_right hE h0]
+    _ = _ := by
+        rw [← hs1]
+        generalize (1 + s) ^ (|x| + 1) = P
         ring
-      simp_rw [hexp]
-      simpa using tendsto_finset_sum (Finset.range (k + 1)) fun j _ =>
-        (tendsto_mul_abs_log_pow_nhdsGT_zero j).const_mul ((k.choose j : ℝ) * Real.pi ^ (k - j))
-  have hlimTop : Tendsto (fun s : ℝ => (s : ℂ) * rotIntegrand k t θ s) atTop (𝓝 0) := by
-    refine squeeze_zero_norm'
-      (a := fun s : ℝ => s * Real.exp (-(t / 2) * s) * (|Real.log s| + Real.pi) ^ k) ?_ ?_
-    · filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hs.le]
-      calc s * ‖rotIntegrand k t θ s‖
-          ≤ s * (Real.exp (-(t / 2) * s) * (|Real.log s| + Real.pi) ^ k) :=
-            mul_le_mul_of_nonneg_left (norm_rotIntegrand_le ht hθ.1.le hθ.2.le hs) hs.le
-        _ = s * Real.exp (-(t / 2) * s) * (|Real.log s| + Real.pi) ^ k := by ring
-    · have hexp : ∀ s : ℝ, s * Real.exp (-(t / 2) * s) * (|Real.log s| + Real.pi) ^ k =
-          ∑ j ∈ Finset.range (k + 1),
-            (k.choose j : ℝ) * Real.pi ^ (k - j) * (s ^ 1 * Real.exp (-(t / 2) * s) * |Real.log s| ^ j) := by
-        intro s
-        rw [add_pow, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        ring
-      simp_rw [hexp]
-      simpa using tendsto_finset_sum (Finset.range (k + 1)) fun j _ =>
-        (tendsto_pow_mul_exp_neg_mul_abs_log_pow_atTop (half_pos ht) 1 j).const_mul
-          ((k.choose j : ℝ) * Real.pi ^ (k - j))
-  have hftc := integral_Ioi_of_hasDerivAt_of_tendsto hcont0
-    (fun s hs => hasDerivAt_s_mul_rotIntegrand k t θ hs) hint_s hlimTop
-  have hzero : ((0 : ℝ) : ℂ) * rotIntegrand k t θ 0 = 0 := by simp
-  rw [hzero, sub_zero] at hftc
-  have hpull : ∫ s in Ioi (0 : ℝ), F' θ s = I * ∫ s in Ioi (0 : ℝ),
-      (Complex.exp (-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I))
-        * Complex.exp ((θ : ℂ) * I)
-        * ((-(t : ℂ) * (s : ℂ) * Complex.exp ((θ : ℂ) * I) + 1)
-            * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ k
-          + (k : ℂ) * ((Real.log s : ℂ) + ((θ - Real.pi : ℝ) : ℂ) * I) ^ (k - 1))) :=
-    integral_const_mul I _
-  rw [hpull, hftc, mul_zero]
 
-lemma rotIntegral_pi_div_four (k : ℕ) {t : ℝ} (ht : 0 < t) :
-    ∫ s in Ioi (0 : ℝ), rotIntegrand k t (Real.pi / 4) s =
-      ∫ s in Ioi (0 : ℝ), Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ k := by
-  have hconst : ∀ θ ∈ Ioo (0 : ℝ) (Real.pi / 3),
-      (∫ s in Ioi (0 : ℝ), rotIntegrand k t θ s) =
-        ∫ s in Ioi (0 : ℝ), rotIntegrand k t (Real.pi / 4) s := by
-    intro θ hθ
-    exact isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
-      (fun x hx => (hasDerivAt_rotIntegral_zero k ht hx).differentiableAt.differentiableWithinAt)
-      (fun x hx => (hasDerivAt_rotIntegral_zero k ht hx).deriv)
-      hθ ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
-  have htend : Tendsto (fun θ : ℝ => ∫ s in Ioi (0 : ℝ), rotIntegrand k t θ s) (𝓝[>] 0)
-      (𝓝 (∫ s in Ioi (0 : ℝ), Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ k)) := by
-    refine tendsto_integral_filter_of_dominated_convergence
-      (fun s : ℝ => Real.exp (-(t / 2) * s) * (|Real.log s| + Real.pi) ^ k) ?_ ?_ ?_ ?_
-    · refine Eventually.of_forall fun θ => ?_
-      have hc : ContinuousOn (rotIntegrand k t θ) (Ioi 0) := by
-        refine ContinuousOn.mul (ContinuousOn.mul (Continuous.continuousOn (by fun_prop)) ?_) continuousOn_const
-        exact ((ContinuousOn.comp continuous_ofReal.continuousOn
-          (Real.continuousOn_log.mono fun x hx => ne_of_gt hx) (mapsTo_univ _ _)).add
-          continuousOn_const).pow k
-      exact hc.aestronglyMeasurable measurableSet_Ioi
-    · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < Real.pi / 3 by positivity)] with θ hθ
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-      exact norm_rotIntegrand_le ht hθ.1.le hθ.2.le hs
-    · exact (integrableOn_abs_log_add_pi_pow (half_pos ht) 0 k).congr_fun
-        (fun s _ => by simp) measurableSet_Ioi
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s _
-      have hc : Continuous (fun θ : ℝ => rotIntegrand k t θ s) := by
-        unfold rotIntegrand
+lemma integrable_Bn {t : ℝ} (ht : 0 < t) (x : ℝ) {α : ℝ} (hα : 0 < α) (hα2 : α < Real.pi / 2) :
+    IntegrableOn (fun s => Bn t x α s) (Ioi 0) := by
+  have hsin : 0 < Real.sin α := Real.sin_pos_of_pos_of_lt_pi hα (by linarith [Real.pi_pos])
+  have hcos : 0 < Real.cos α := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], hα2⟩
+  have hg := int_poly_exp |x| (t * Real.cos α) (mul_pos ht hcos)
+  refine Integrable.mono' (hg.const_mul (Real.exp t * Real.sin α ^ (-|x|)))
+    ((continuousOn_Bn t x α hα (by linarith [Real.pi_pos])).aestronglyMeasurable measurableSet_Ioi) ?_
+  refine ae_restrict_of_forall_mem measurableSet_Ioi (fun s hs => ?_)
+  have := norm_Bn_le t x hsin (le_refl _) (le_refl _) (Real.sin_le_one α) (le_of_lt hs) ht.le
+  calc ‖Bn t x α s‖ ≤ _ := this
+    _ = _ := by ring
+
+lemma integral_Ed_zero {t : ℝ} (ht : 0 < t) (x : ℝ) {α : ℝ} (hα : 0 < α) (hα2 : α < Real.pi / 2) :
+    ∫ s in Ioi (0 : ℝ), Ed t x α s = 0 := by
+  have hpi := Real.pi_pos
+  have hsin : 0 < Real.sin α := Real.sin_pos_of_pos_of_lt_pi hα (by linarith)
+  have hcos : 0 < Real.cos α := Real.cos_pos_of_mem_Ioo ⟨by linarith, hα2⟩
+  have hβ : 0 < t * Real.cos α := mul_pos ht hcos
+  -- integrability of Ed
+  have hEdint : IntegrableOn (fun s => Ed t x α s) (Ioi 0) := by
+    have hg := (int_poly_exp (|x| + 1 + 1) (t * Real.cos α) hβ).const_mul
+      (Real.exp t * Real.sin α ^ (-(|x| + 1)) * (1 + t + |x|))
+    have hm : AEStronglyMeasurable (fun s => deriv (fun r => Kn t x α r) s)
+        (volume.restrict (Ioi (0 : ℝ))) := (measurable_deriv _).aestronglyMeasurable
+    have hm2 : AEStronglyMeasurable (fun s => Ed t x α s) (volume.restrict (Ioi (0 : ℝ))) := by
+      refine hm.congr ?_
+      refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun s hs => ?_)
+      exact (hasDerivAt_Kn t x hα (by linarith) hs).deriv
+    refine Integrable.mono' hg hm2 ?_
+    refine ae_restrict_of_forall_mem measurableSet_Ioi (fun s hs => ?_)
+    exact norm_Ed_le t x hsin (le_refl _) (le_refl _) (Real.sin_le_one α) (le_of_lt hs) ht.le
+  have hK0 : ContinuousAt (fun r : ℝ => Kn t x α r) 0 := by
+    have h1 : ContinuousAt (fun r : ℝ => (wv α r) ^ (-(x : ℂ))) 0 := by
+      refine ContinuousAt.cpow (by unfold wv; fun_prop) continuousAt_const ?_
+      simp [wv]
+    unfold Kn Fn
+    fun_prop
+  have hKtend : Tendsto (fun r : ℝ => Kn t x α r) atTop (𝓝 0) := by
+    have hg := tendsto_poly_exp (|x| + 1) (t * Real.cos α) hβ
+    have hg2 := hg.const_mul (Real.exp t * Real.sin α ^ (-|x|))
+    simp only [mul_zero] at hg2
+    refine squeeze_zero_norm' ?_ hg2
+    filter_upwards [eventually_gt_atTop 0] with s hs
+    have := norm_Bn_le t x hsin (le_refl _) (le_refl _) (Real.sin_le_one α) hs.le ht.le
+    have hK : ‖Kn t x α s‖ = s * ‖Fn t x α s‖ := by
+      unfold Kn
+      simp [norm_om, abs_of_pos hs]
+    have hB : ‖Bn t x α s‖ = ‖Fn t x α s‖ := by
+      unfold Bn; rw [norm_mul, norm_om, mul_one]
+    rw [hK, ← hB]
+    have h1s : (1 + s) ^ (|x| + 1) = (1 + s) ^ |x| * (1 + s) := by
+      rw [Real.rpow_add (by linarith : (0 : ℝ) < 1 + s), Real.rpow_one]
+    have hpos : 0 ≤ Real.exp t * (Real.exp (-(t * Real.cos α) * s) * (Real.sin α ^ (-|x|) * (1 + s) ^ |x|)) :=
+      by positivity
+    calc s * ‖Bn t x α s‖ ≤ (1 + s) * ‖Bn t x α s‖ :=
+          mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
+      _ ≤ (1 + s) * (Real.exp t * (Real.exp (-(t * Real.cos α) * s) *
+            (Real.sin α ^ (-|x|) * (1 + s) ^ |x|))) :=
+          mul_le_mul_of_nonneg_left this (by linarith)
+      _ = _ := by
+          rw [h1s]
+          ring
+  have := integral_Ioi_of_hasDerivAt_of_tendsto (f := fun r : ℝ => Kn t x α r)
+    (f' := fun s => Ed t x α s) (a := 0) (m := 0) hK0.continuousWithinAt
+    (fun s hs => hasDerivAt_Kn t x hα (by linarith) hs) hEdint hKtend
+  rw [this]
+  simp [Kn]
+
+lemma hasDerivAt_Aint {t : ℝ} (ht : 0 < t) (x : ℝ) {α : ℝ} (hα : 0 < α) (hα2 : α < Real.pi / 2) :
+    HasDerivAt (fun a : ℝ => ∫ s in Ioi (0 : ℝ), Bn t x a s) 0 α := by
+  have hpi := Real.pi_pos
+  have ha0 : 0 < α / 2 := by positivity
+  have hab : α / 2 < α := by linarith
+  have hbα : α < (α + Real.pi / 2) / 2 := by linarith
+  have hb2 : (α + Real.pi / 2) / 2 < Real.pi / 2 := by linarith
+  have hσ0 : 0 < Real.sin (α / 2) := Real.sin_pos_of_pos_of_lt_pi ha0 (by linarith)
+  have hc1 : 0 < Real.cos ((α + Real.pi / 2) / 2) :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith, hb2⟩
+  have hmem : Ioo (α / 2) ((α + Real.pi / 2) / 2) ∈ 𝓝 α := Ioo_mem_nhds hab hbα
+  have hbound_int : Integrable (fun s : ℝ =>
+      (Real.exp t * Real.sin (α / 2) ^ (-(|x| + 1)) * (1 + t + |x|)) *
+        (Real.exp (-(t * Real.cos ((α + Real.pi / 2) / 2)) * s) * (1 + s) ^ (|x| + 1 + 1)))
+      (volume.restrict (Ioi (0 : ℝ))) :=
+    (int_poly_exp _ _ (mul_pos ht hc1)).const_mul _
+  have hm1 : ∀ᶠ a' in 𝓝 α, AEStronglyMeasurable (fun s => Bn t x a' s)
+      (volume.restrict (Ioi (0 : ℝ))) := by
+    filter_upwards [hmem] with a' ha'
+    exact (continuousOn_Bn t x a' (by linarith [ha'.1]) (by linarith [ha'.2])).aestronglyMeasurable
+      measurableSet_Ioi
+  have hm2 : AEStronglyMeasurable (fun s => Ed t x α s) (volume.restrict (Ioi (0 : ℝ))) := by
+    have hm : AEStronglyMeasurable (fun s => deriv (fun r => Kn t x α r) s)
+        (volume.restrict (Ioi (0 : ℝ))) := (measurable_deriv _).aestronglyMeasurable
+    refine hm.congr ?_
+    refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun s hs => ?_)
+    exact (hasDerivAt_Kn t x hα (by linarith) hs).deriv
+  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (μ := volume.restrict (Ioi (0 : ℝ))) (F := fun a s => Bn t x a s)
+    (F' := fun a s => Ed t x a s) (x₀ := α) hmem hm1 (integrable_Bn ht x hα hα2) hm2 ?_ hbound_int ?_
+  · have h0 := integral_Ed_zero ht x hα hα2
+    rw [h0] at key
+    exact key.2
+  · refine ae_restrict_of_forall_mem measurableSet_Ioi (fun s hs a' ha' => ?_)
+    have h1 : Real.sin (α / 2) ≤ Real.sin a' :=
+      Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith [ha'.2]) ha'.1.le
+    have h2 : Real.cos ((α + Real.pi / 2) / 2) ≤ Real.cos a' :=
+      Real.cos_le_cos_of_nonneg_of_le_pi (by linarith [ha'.1]) (by linarith) ha'.2.le
+    exact norm_Ed_le t x hσ0 h1 h2 (Real.sin_le_one a') (le_of_lt hs) ht.le
+  · refine ae_restrict_of_forall_mem measurableSet_Ioi (fun s hs a' ha' => ?_)
+    exact hasDerivAt_Bn t x (by linarith [ha'.1]) (by linarith [ha'.2]) hs
+
+lemma Aint_const {t : ℝ} (ht : 0 < t) (x : ℝ) {α : ℝ} (hα : 0 < α) (hα2 : α < Real.pi / 2) :
+    ∫ s in Ioi (0 : ℝ), Bn t x α s = ∫ s in Ioi (0 : ℝ), Bn t x (Real.pi / 4) s := by
+  have hpi := Real.pi_pos
+  exact IsOpen.is_const_of_deriv_eq_zero (𝕜 := ℝ)
+    (f := fun a : ℝ => ∫ s in Ioi (0 : ℝ), Bn t x a s) (s := Ioo 0 (Real.pi / 2))
+    isOpen_Ioo isPreconnected_Ioo
+    (fun a ha => (hasDerivAt_Aint ht x ha.1 ha.2).differentiableAt.differentiableWithinAt)
+    (fun a ha => (hasDerivAt_Aint ht x ha.1 ha.2).deriv)
+    (x := α) (y := Real.pi / 4) ⟨hα, hα2⟩ ⟨by linarith, by linarith⟩
+
+lemma continuous_om : Continuous om := by
+  unfold om
+  fun_prop
+
+lemma Bn_zero_im {t x s : ℝ} (hs1 : s ≤ 1) : (Bn t x 0 s).im = 0 := by
+  have h : Bn t x 0 s = ((Real.exp (-t * (-1 + s)) * (1 - s) ^ (-x) : ℝ) : ℂ) := by
+    have h1 : (1 - (s : ℂ)) = ((1 - s : ℝ) : ℂ) := by push_cast; ring
+    have h2 : (-(x : ℂ)) = ((-x : ℝ) : ℂ) := by push_cast; ring
+    simp only [Bn, Fn, om, wv, Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one]
+    rw [h1, h2, ← Complex.ofReal_cpow (by linarith)]
+    push_cast
+    ring_nf
+  rw [h]
+  exact Complex.ofReal_im _
+
+lemma tendsto_im_lt {t x s : ℝ} (hs1 : s < 1) :
+    Tendsto (fun α : ℝ => (Bn t x α s).im) (𝓝[>] 0) (𝓝 0) := by
+  have hc : ContinuousAt (fun α : ℝ => Bn t x α s) 0 := by
+    have h1 : ContinuousAt (fun α : ℝ => (wv α s) ^ (-(x : ℂ))) 0 := by
+      refine ContinuousAt.cpow ?_ continuousAt_const ?_
+      · unfold wv
+        have := continuous_om
         fun_prop
-      have h0 : rotIntegrand k t 0 s =
-          Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ k := by
-        simp [rotIntegrand, sub_eq_add_neg]
-      rw [← h0]
-      exact hc.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-  have htend2 : Tendsto (fun θ : ℝ => ∫ s in Ioi (0 : ℝ), rotIntegrand k t θ s) (𝓝[>] 0)
-      (𝓝 (∫ s in Ioi (0 : ℝ), rotIntegrand k t (Real.pi / 4) s)) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < Real.pi / 3 by positivity)] with θ hθ
-    exact (hconst θ hθ).symm
-  exact tendsto_nhds_unique htend2 htend
-
-lemma log_neg_mul_dirUp {s : ℝ} (hs : 0 < s) :
-    Complex.log (-((s : ℂ) * dirUp)) = (Real.log s : ℂ) + ((Real.pi / 4 - Real.pi : ℝ) : ℂ) * I := by
-  have heq : -((s : ℂ) * dirUp) = Complex.exp ((Real.log s : ℂ) + ((Real.pi / 4 - Real.pi : ℝ) : ℂ) * I) := by
-    rw [Complex.exp_add, ← Complex.ofReal_exp, Real.exp_log hs, dirUp_eq]
-    have h1 : ((Real.pi / 4 - Real.pi : ℝ) : ℂ) * I = (Real.pi / 4 : ℝ) * I + -(Real.pi * I) := by
-      push_cast; ring
-    rw [h1, Complex.exp_add, Complex.exp_neg, Complex.exp_pi_mul_I]
-    ring
-  rw [heq]
-  apply Complex.log_exp
-  · simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero, zero_add]
-    linarith [Real.pi_pos]
-  · simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero, zero_add]
-    linarith [Real.pi_pos]
-
-/-! ### Section 5: Apex shift from a = 1 down to a -> 0+ -/
-
-noncomputable def apexIntegrand (k : ℕ) (t a s : ℝ) : ℂ :=
-  Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp))
-    * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ k * dirUp
-
-lemma hasDerivAt_apex_a (k : ℕ) (t : ℝ) {a s : ℝ} (ha : 0 < a) (hs : 0 ≤ s) :
-    HasDerivAt (fun a' : ℝ => apexIntegrand k t a' s)
-      (Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp)) * dirUp
-        * ((t : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ k
-          + (k : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ (k - 1)
-            * ((a : ℂ) - (s : ℂ) * dirUp)⁻¹)) a := by
-  have ha' : HasDerivAt (fun a' : ℝ => (a' : ℂ)) 1 a := Complex.ofRealCLM.hasDerivAt
-  have hexp : HasDerivAt (fun a' : ℝ => Complex.exp (-(t : ℂ) * (-(a' : ℂ) + (s : ℂ) * dirUp)))
-      ((t : ℂ) * Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp))) a := by
-    have h1 : HasDerivAt (fun a' : ℝ => -(t : ℂ) * (-(a' : ℂ) + (s : ℂ) * dirUp)) (t : ℂ) a := by
-      have := ((ha'.neg).add_const ((s : ℂ) * dirUp)).const_mul (-(t : ℂ))
-      simpa using this
-    simpa [mul_comm] using h1.cexp
-  have hlog : HasDerivAt (fun a' : ℝ => (Complex.log ((a' : ℂ) - (s : ℂ) * dirUp)) ^ k)
-      ((k : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ (k - 1)
-        * ((a : ℂ) - (s : ℂ) * dirUp)⁻¹) a := by
-    have h1 : HasDerivAt (fun a' : ℝ => Complex.log ((a' : ℂ) - (s : ℂ) * dirUp))
-        (((a : ℂ) - (s : ℂ) * dirUp)⁻¹) a := by
-      have := (ha'.sub_const ((s : ℂ) * dirUp)).clog_real (ray_neg_mem_slitPlane ha hs)
-      simpa using this
-    exact h1.fun_pow k
-  refine ((hexp.mul hlog).mul_const dirUp).congr_deriv ?_
-  ring
-
-lemma hasDerivAt_apex_s (k : ℕ) (t : ℝ) {a s : ℝ} (ha : 0 < a) (hs : 0 ≤ s) :
-    HasDerivAt (fun s' : ℝ =>
-        Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s' : ℂ) * dirUp))
-          * (Complex.log ((a : ℂ) - (s' : ℂ) * dirUp)) ^ k)
-      (-(Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp)) * dirUp
-        * ((t : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ k
-          + (k : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ (k - 1)
-            * ((a : ℂ) - (s : ℂ) * dirUp)⁻¹))) s := by
-  have hs' : HasDerivAt (fun s' : ℝ => (s' : ℂ)) 1 s := Complex.ofRealCLM.hasDerivAt
-  have hexp : HasDerivAt (fun s' : ℝ => Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s' : ℂ) * dirUp)))
-      ((-(t : ℂ) * dirUp) * Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp))) s := by
-    have h1 : HasDerivAt (fun s' : ℝ => -(t : ℂ) * (-(a : ℂ) + (s' : ℂ) * dirUp))
-        (-(t : ℂ) * dirUp) s := by
-      have := ((hs'.mul_const dirUp).const_add (-(a : ℂ))).const_mul (-(t : ℂ))
-      simpa using this
-    simpa [mul_comm] using h1.cexp
-  have hlog : HasDerivAt (fun s' : ℝ => (Complex.log ((a : ℂ) - (s' : ℂ) * dirUp)) ^ k)
-      ((k : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ (k - 1)
-        * (-dirUp / ((a : ℂ) - (s : ℂ) * dirUp))) s := by
-    have h1 : HasDerivAt (fun s' : ℝ => Complex.log ((a : ℂ) - (s' : ℂ) * dirUp))
-        (-dirUp / ((a : ℂ) - (s : ℂ) * dirUp)) s := by
-      have := ((hs'.mul_const dirUp).const_sub (a : ℂ)).clog_real (ray_neg_mem_slitPlane ha hs)
-      simpa using this
-    exact h1.fun_pow k
-  refine (hexp.mul hlog).congr_deriv ?_
-  rw [div_eq_mul_inv]
-  ring
-
-lemma norm_log_ray_le_of_pos {a s : ℝ} (ha : 0 < a) (hs : 0 ≤ s) :
-    ‖Complex.log ((a : ℂ) - (s : ℂ) * dirUp)‖ ≤
-      |Real.log (a / Real.sqrt 2)| + |Real.log (a + s)| + Real.pi := by
-  have hlo : a / Real.sqrt 2 ≤ ‖(a : ℂ) - (s : ℂ) * dirUp‖ := norm_sub_mul_dirUp_ge ha.le s
-  have hlo_pos : 0 < a / Real.sqrt 2 := div_pos ha (Real.sqrt_pos.mpr zero_lt_two)
-  have hne : (a : ℂ) - (s : ℂ) * dirUp ≠ 0 := by
-    intro h
-    rw [h, norm_zero] at hlo
-    linarith
-  have hhi : ‖(a : ℂ) - (s : ℂ) * dirUp‖ ≤ a + s := by
-    calc ‖(a : ℂ) - (s : ℂ) * dirUp‖
-        ≤ ‖(a : ℂ)‖ + ‖(s : ℂ) * dirUp‖ := norm_sub_le _ _
-      _ = a + s := by simp [abs_of_pos ha, abs_of_nonneg hs, norm_dirUp]
-  have h1 := norm_complex_log_le hne
-  have h2 := abs_log_le_of_mem_Icc hlo_pos hlo hhi
-  linarith
-
-lemma abs_log_add_le (M s : ℝ) (hM : 1 ≤ M) (hs : 0 ≤ s) :
-    |Real.log (M + s)| ≤ M + s := by
-  have hpos : 0 < M + s := by linarith
-  rw [abs_of_nonneg (Real.log_nonneg (by linarith))]
-  exact (Real.log_le_sub_one_of_pos hpos).trans (by linarith)
-
-lemma integrableOn_Ioi_poly_add_exp {c : ℝ} (hc : 0 < c) (C : ℝ) (k : ℕ) :
-    IntegrableOn (fun s : ℝ => Real.exp (-c * s) * (C + s) ^ k) (Ioi 0) := by
-  have hexp : ∀ s : ℝ, Real.exp (-c * s) * (C + s) ^ k =
-      ∑ j ∈ Finset.range (k + 1),
-        (k.choose j : ℝ) * C ^ (k - j) * (s ^ j * Real.exp (-c * s)) := by
-    intro s
-    rw [add_comm C s, add_pow, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    ring
-  simp_rw [hexp]
-  refine integrable_finset_sum _ fun j _ => ?_
-  exact (integrableOn_Ioi_pow_mul_exp_neg hc j).const_mul _
-
-lemma hasDerivAt_apexIntegral (k : ℕ) {t a₀ : ℝ} (ht : 0 < t) (ha₀ : 0 < a₀) :
-    HasDerivAt (fun a : ℝ => ∫ s in Ioi (0 : ℝ), apexIntegrand k t a s)
-      (Complex.exp ((t : ℂ) * (a₀ : ℂ)) * (Complex.log (a₀ : ℂ)) ^ k) a₀ := by
-  let U : Set ℝ := Ioo (a₀ / 2) (2 * a₀)
-  have hU_mem : U ∈ 𝓝 a₀ := isOpen_Ioo.mem_nhds ⟨by linarith, by linarith⟩
-  let F' : ℝ → ℝ → ℂ := fun a s =>
-    Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp)) * dirUp
-      * ((t : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ k
-        + (k : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ (k - 1)
-          * ((a : ℂ) - (s : ℂ) * dirUp)⁻¹)
-  set M : ℝ := max 1 (2 * a₀)
-  set C : ℝ := |Real.log (a₀ / 2 / Real.sqrt 2)| + Real.pi + M
-  have hC_nonneg : 0 ≤ C := by positivity
-  let bound : ℝ → ℝ := fun s =>
-    Real.exp (t * (2 * a₀)) * Real.exp (-(t * dirUp.re) * s)
-      * (t * (C + s) ^ k + (k : ℝ) * (C + s) ^ (k - 1) * (a₀ / 2 / Real.sqrt 2)⁻¹)
-  have htr : 0 < t * dirUp.re := mul_pos ht dirUp_re_pos
-  have hbound_int : IntegrableOn bound (Ioi 0) := by
-    have h1 := (integrableOn_Ioi_poly_add_exp htr C k).const_mul (Real.exp (t * (2 * a₀)) * t)
-    have h2 := (integrableOn_Ioi_poly_add_exp htr C (k - 1)).const_mul
-      (Real.exp (t * (2 * a₀)) * ((k : ℝ) * (a₀ / 2 / Real.sqrt 2)⁻¹))
-    refine (h1.add h2).congr (Eventually.of_forall fun s => ?_)
-    simp only [bound, Pi.add_apply]
-    ring
-  have hmeas : ∀ a ∈ U, AEStronglyMeasurable (apexIntegrand k t a) (volume.restrict (Ioi 0)) := by
-    intro a ha
-    have ha_pos : 0 < a := (half_pos ha₀).trans ha.1
-    have hc : ContinuousOn (apexIntegrand k t a) (Ioi 0) := by
-      refine ContinuousOn.mul (ContinuousOn.mul (Continuous.continuousOn (by fun_prop)) ?_) continuousOn_const
-      refine ContinuousOn.pow (fun s hs => ?_) k
-      exact ((Complex.hasDerivAt_log (ray_neg_mem_slitPlane ha_pos hs.le)).continuousAt).comp
-        (f := fun s' : ℝ => (a : ℂ) - (s' : ℂ) * dirUp) (by fun_prop) |>.continuousWithinAt
-    exact hc.aestronglyMeasurable measurableSet_Ioi
-  have hF_int : IntegrableOn (apexIntegrand k t a₀) (Ioi 0) := by
-    refine ((integrableOn_Ioi_poly_add_exp htr C k).const_mul (Real.exp (t * (2 * a₀)))).mono'
-      (hmeas a₀ ⟨by linarith, by linarith⟩) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-    have hlog : ‖Complex.log ((a₀ : ℂ) - (s : ℂ) * dirUp)‖ ≤ C + s := by
-      have h1 := norm_log_ray_le_of_pos ha₀ hs.le
-      have hlo : a₀ / 2 / Real.sqrt 2 ≤ ‖(a₀ : ℂ) - (s : ℂ) * dirUp‖ :=
-        (div_le_div_of_nonneg_right (by linarith) (Real.sqrt_nonneg 2)).trans
-          (norm_sub_mul_dirUp_ge ha₀.le s)
-      have hhi : ‖(a₀ : ℂ) - (s : ℂ) * dirUp‖ ≤ M + s := by
-        have hs0 : 0 < s := hs
-        calc ‖(a₀ : ℂ) - (s : ℂ) * dirUp‖
-            ≤ ‖(a₀ : ℂ)‖ + ‖(s : ℂ) * dirUp‖ := norm_sub_le _ _
-          _ = a₀ + s := by simp [abs_of_pos ha₀, abs_of_pos hs0, norm_dirUp]
-          _ ≤ M + s := by linarith [le_max_right (1 : ℝ) (2 * a₀)]
-      have hne : (a₀ : ℂ) - (s : ℂ) * dirUp ≠ 0 := by
-        intro h
-        rw [h, norm_zero] at hlo
-        have hpos : 0 < a₀ / 2 / Real.sqrt 2 := by positivity
+      · left
+        simp [wv, om]
         linarith
-      have h2 := norm_complex_log_le hne
-      have h3 := abs_log_le_of_mem_Icc (by positivity) hlo hhi
-      have h4 := abs_log_add_le M s (le_max_left 1 (2 * a₀)) hs.le
-      simp only [C]
-      linarith
-    have hexp : ‖Complex.exp (-(t : ℂ) * (-(a₀ : ℂ) + (s : ℂ) * dirUp))‖ ≤
-        Real.exp (t * (2 * a₀)) * Real.exp (-(t * dirUp.re) * s) := by
-      rw [Complex.norm_exp, ← Real.exp_add]
-      apply Real.exp_le_exp.mpr
-      have hre : (-(t : ℂ) * (-(a₀ : ℂ) + (s : ℂ) * dirUp)).re = t * a₀ - t * s * dirUp.re := by
-        simp; ring
-      rw [hre]
+    have := continuous_om
+    unfold Bn Fn
+    fun_prop
+  have h0 := Bn_zero_im (t := t) (x := x) hs1.le
+  have h2 := (Complex.continuous_im.continuousAt.tendsto).comp hc.tendsto
+  rw [h0] at h2
+  exact h2.mono_left nhdsWithin_le_nhds
+
+lemma tendsto_Bn_gt {t x s : ℝ} (hs : 1 < s) :
+    Tendsto (fun α : ℝ => Bn t x α s) (𝓝[>] 0)
+      (𝓝 (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ))
+        + (((Real.log (s - 1) : ℝ) : ℂ) - (Real.pi : ℂ) * Complex.I) * (-(x : ℂ))))) := by
+  have hcomp : Continuous (fun α : ℝ => wv α s) := by
+    unfold wv
+    have := continuous_om
+    fun_prop
+  have hwlim : Tendsto (fun α : ℝ => wv α s) (𝓝[>] 0) (𝓝[{z : ℂ | z.im < 0}] (wv 0 s)) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · exact (hcomp.tendsto 0).mono_left nhdsWithin_le_nhds
+    · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < Real.pi by positivity)] with α hα
+      show (wv α s).im < 0
+      rw [wv_im]
+      have := Real.sin_pos_of_pos_of_lt_pi hα.1 hα.2
       nlinarith
-    simp only [apexIntegrand, norm_mul, norm_pow, norm_dirUp, mul_one]
-    calc ‖Complex.exp (-(t : ℂ) * (-(a₀ : ℂ) + (s : ℂ) * dirUp))‖
-          * ‖Complex.log ((a₀ : ℂ) - (s : ℂ) * dirUp)‖ ^ k
-        ≤ (Real.exp (t * (2 * a₀)) * Real.exp (-(t * dirUp.re) * s)) * (C + s) ^ k :=
-          mul_le_mul hexp (pow_le_pow_left₀ (norm_nonneg _) hlog k) (by positivity) (by positivity)
-      _ = Real.exp (t * (2 * a₀)) * (Real.exp (-(t * dirUp.re) * s) * (C + s) ^ k) := by ring
-  have hF'_meas : AEStronglyMeasurable (F' a₀) (volume.restrict (Ioi 0)) := by
-    have hc : ContinuousOn (F' a₀) (Ioi 0) := by
-      have hlogc : ContinuousOn (fun s : ℝ => Complex.log ((a₀ : ℂ) - (s : ℂ) * dirUp)) (Ioi 0) :=
-        fun s hs => ((Complex.hasDerivAt_log (ray_neg_mem_slitPlane ha₀ hs.le)).continuousAt).comp
-          (f := fun s' : ℝ => (a₀ : ℂ) - (s' : ℂ) * dirUp) (by fun_prop) |>.continuousWithinAt
-      have hinvc : ContinuousOn (fun s : ℝ => ((a₀ : ℂ) - (s : ℂ) * dirUp)⁻¹) (Ioi 0) := by
-        refine ContinuousOn.inv₀ (Continuous.continuousOn (by fun_prop)) fun s hs => ?_
-        exact Complex.slitPlane_ne_zero (ray_neg_mem_slitPlane ha₀ hs.le)
-      exact (ContinuousOn.mul (Continuous.continuousOn (by fun_prop)) continuousOn_const).mul
-        ((continuousOn_const.mul (hlogc.pow k)).add
-          ((continuousOn_const.mul (hlogc.pow (k - 1))).mul hinvc))
-    exact hc.aestronglyMeasurable measurableSet_Ioi
-  have hle : ∀ᵐ s ∂(volume.restrict (Ioi 0)), ∀ a ∈ U, ‖F' a s‖ ≤ bound s := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs a ha
-    have ha_pos : 0 < a := (half_pos ha₀).trans ha.1
-    have hlo : a₀ / 2 / Real.sqrt 2 ≤ ‖(a : ℂ) - (s : ℂ) * dirUp‖ :=
-      (div_le_div_of_nonneg_right ha.1.le (Real.sqrt_nonneg 2)).trans
-        (norm_sub_mul_dirUp_ge ha_pos.le s)
-    have hlo_pos : 0 < a₀ / 2 / Real.sqrt 2 := by positivity
-    have hne : (a : ℂ) - (s : ℂ) * dirUp ≠ 0 := by
-      intro h; rw [h, norm_zero] at hlo; linarith
-    have hhi : ‖(a : ℂ) - (s : ℂ) * dirUp‖ ≤ M + s := by
-      have hs0 : 0 < s := hs
-      calc ‖(a : ℂ) - (s : ℂ) * dirUp‖
-          ≤ ‖(a : ℂ)‖ + ‖(s : ℂ) * dirUp‖ := norm_sub_le _ _
-        _ = a + s := by simp [abs_of_pos ha_pos, abs_of_pos hs0, norm_dirUp]
-        _ ≤ M + s := by linarith [ha.2, le_max_right (1 : ℝ) (2 * a₀)]
-    have hlog : ‖Complex.log ((a : ℂ) - (s : ℂ) * dirUp)‖ ≤ C + s := by
-      have h2 := norm_complex_log_le hne
-      have h3 := abs_log_le_of_mem_Icc hlo_pos hlo hhi
-      have h4 := abs_log_add_le M s (le_max_left 1 (2 * a₀)) hs.le
-      simp only [C]
-      linarith
-    have hinv : ‖((a : ℂ) - (s : ℂ) * dirUp)⁻¹‖ ≤ (a₀ / 2 / Real.sqrt 2)⁻¹ := by
-      rw [norm_inv]
-      exact inv_anti₀ hlo_pos hlo
-    have hexp : ‖Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp))‖ ≤
-        Real.exp (t * (2 * a₀)) * Real.exp (-(t * dirUp.re) * s) := by
-      rw [Complex.norm_exp, ← Real.exp_add]
-      apply Real.exp_le_exp.mpr
-      have hre : (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp)).re = t * a - t * s * dirUp.re := by
-        simp; ring
-      rw [hre]
-      nlinarith [ha.2]
-    simp only [F', bound, norm_mul, norm_dirUp, mul_one]
-    refine mul_le_mul hexp ?_ (norm_nonneg _) (by positivity)
-    calc ‖(t : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ k
-          + (k : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ (k - 1)
-            * ((a : ℂ) - (s : ℂ) * dirUp)⁻¹‖
-        ≤ ‖(t : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ k‖
-          + ‖(k : ℂ) * (Complex.log ((a : ℂ) - (s : ℂ) * dirUp)) ^ (k - 1)
-            * ((a : ℂ) - (s : ℂ) * dirUp)⁻¹‖ := norm_add_le _ _
-      _ ≤ t * (C + s) ^ k + (k : ℝ) * (C + s) ^ (k - 1) * (a₀ / 2 / Real.sqrt 2)⁻¹ := by
-          rw [norm_mul, norm_mul, norm_mul, norm_pow, norm_pow, Complex.norm_real,
-            Real.norm_of_nonneg ht.le, Complex.norm_natCast]
-          have hs0 : 0 ≤ s := hs.out.le
-          gcongr
-  have hdiff : ∀ᵐ s ∂(volume.restrict (Ioi 0)), ∀ a ∈ U,
-      HasDerivAt (fun a' => apexIntegrand k t a' s) (F' a s) a := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs a ha
-    exact hasDerivAt_apex_a k t ((half_pos ha₀).trans ha.1) hs.le
-  have hleib := hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    hU_mem (Eventually.mono hU_mem hmeas) hF_int hF'_meas hle hbound_int hdiff
-  refine hleib.2.congr_deriv ?_
-  have hderiv_s : ∀ s ∈ Ici (0 : ℝ),
-      HasDerivAt (fun s' : ℝ =>
-        -(Complex.exp (-(t : ℂ) * (-(a₀ : ℂ) + (s' : ℂ) * dirUp))
-          * (Complex.log ((a₀ : ℂ) - (s' : ℂ) * dirUp)) ^ k)) (F' a₀ s) s := by
-    intro s hs
-    simpa only [F', neg_neg] using! (hasDerivAt_apex_s k t ha₀ hs).fun_neg
-  have hlimTop : Tendsto (fun s : ℝ =>
-      -(Complex.exp (-(t : ℂ) * (-(a₀ : ℂ) + (s : ℂ) * dirUp))
-        * (Complex.log ((a₀ : ℂ) - (s : ℂ) * dirUp)) ^ k)) atTop (𝓝 0) := by
-    refine squeeze_zero_norm'
-      (a := fun s : ℝ => Real.exp (t * (2 * a₀)) * Real.exp (-(t * dirUp.re) * s) * (C + s) ^ k) ?_ ?_
-    · filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
-      rw [norm_neg, norm_mul, norm_pow]
-      have hlo : a₀ / 2 / Real.sqrt 2 ≤ ‖(a₀ : ℂ) - (s : ℂ) * dirUp‖ :=
-        (div_le_div_of_nonneg_right (by linarith) (Real.sqrt_nonneg 2)).trans
-          (norm_sub_mul_dirUp_ge ha₀.le s)
-      have hhi : ‖(a₀ : ℂ) - (s : ℂ) * dirUp‖ ≤ M + s := by
-        have hs0 : 0 < s := hs
-        calc ‖(a₀ : ℂ) - (s : ℂ) * dirUp‖
-            ≤ ‖(a₀ : ℂ)‖ + ‖(s : ℂ) * dirUp‖ := norm_sub_le _ _
-          _ = a₀ + s := by simp [abs_of_pos ha₀, abs_of_pos hs0, norm_dirUp]
-          _ ≤ M + s := by linarith [le_max_right (1 : ℝ) (2 * a₀)]
-      have hne : (a₀ : ℂ) - (s : ℂ) * dirUp ≠ 0 := by
-        intro h
-        rw [h, norm_zero] at hlo
-        have hpos : 0 < a₀ / 2 / Real.sqrt 2 := by positivity
-        linarith
-      have hlog : ‖Complex.log ((a₀ : ℂ) - (s : ℂ) * dirUp)‖ ≤ C + s := by
-        have h2 := norm_complex_log_le hne
-        have h3 := abs_log_le_of_mem_Icc (by positivity) hlo hhi
-        have h4 := abs_log_add_le M s (le_max_left 1 (2 * a₀)) hs.le
-        simp only [C]; linarith
-      have hexp : ‖Complex.exp (-(t : ℂ) * (-(a₀ : ℂ) + (s : ℂ) * dirUp))‖ ≤
-          Real.exp (t * (2 * a₀)) * Real.exp (-(t * dirUp.re) * s) := by
-        rw [Complex.norm_exp, ← Real.exp_add]
-        apply Real.exp_le_exp.mpr
-        have hre : (-(t : ℂ) * (-(a₀ : ℂ) + (s : ℂ) * dirUp)).re = t * a₀ - t * s * dirUp.re := by
-          simp; ring
-        rw [hre]; nlinarith
-      exact mul_le_mul hexp (pow_le_pow_left₀ (norm_nonneg _) hlog k) (by positivity) (by positivity)
-    · have hexp : ∀ s : ℝ, Real.exp (t * (2 * a₀)) * Real.exp (-(t * dirUp.re) * s) * (C + s) ^ k =
-          ∑ j ∈ Finset.range (k + 1),
-            Real.exp (t * (2 * a₀)) * (k.choose j : ℝ) * C ^ (k - j)
-              * (s ^ j * Real.exp (-(t * dirUp.re) * s) * |Real.log s| ^ 0) := by
-        intro s
-        rw [add_comm C s, add_pow, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        simp only [pow_zero, mul_one]; ring
-      simp_rw [hexp]
-      simpa using tendsto_finset_sum (Finset.range (k + 1)) fun j _ =>
-        (tendsto_pow_mul_exp_neg_mul_abs_log_pow_atTop htr j 0).const_mul _
-  rw [integral_Ioi_of_hasDerivAt_of_tendsto' hderiv_s hleib.1 hlimTop]
-  simp
-
-lemma apexIntegral_im_eq (k : ℕ) {t : ℝ} (ht : 0 < t) :
-    (∫ s in Ioi (0 : ℝ), apexIntegrand k t 1 s).im =
-      (∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ k).im := by
-  have hconst : ∀ a ∈ Ioi (0 : ℝ),
-      (∫ s in Ioi (0 : ℝ), apexIntegrand k t a s).im =
-        (∫ s in Ioi (0 : ℝ), apexIntegrand k t 1 s).im := by
-    intro a ha
-    have hder : ∀ x ∈ Ioi (0 : ℝ),
-        HasDerivAt (fun a' : ℝ => (∫ s in Ioi (0 : ℝ), apexIntegrand k t a' s).im) 0 x := by
-      intro x hx
-      have h1 := (Complex.imCLM.hasFDerivAt.comp_hasDerivAt x (hasDerivAt_apexIntegral k ht hx))
-      refine h1.congr_deriv ?_
-      change (Complex.exp ((t : ℂ) * (x : ℂ)) * (Complex.log (x : ℂ)) ^ k).im = 0
-      rw [← Complex.ofReal_mul, ← Complex.ofReal_exp, ← Complex.ofReal_log hx.le,
-        ← Complex.ofReal_pow, ← Complex.ofReal_mul, Complex.ofReal_im]
-    exact isOpen_Ioi.is_const_of_deriv_eq_zero isPreconnected_Ioi
-      (fun x hx => (hder x hx).differentiableAt.differentiableWithinAt)
-      (fun x hx => (hder x hx).deriv) ha (mem_Ioi.mpr zero_lt_one)
-  have htr : 0 < t * dirUp.re := mul_pos ht dirUp_re_pos
-  let dom : ℝ → ℝ := fun s =>
-    Real.exp t * Real.exp (-(t * dirUp.re) * s)
-      * (|Real.log s| + (|Real.log dirUp.im| + 1 + Real.pi + s)) ^ k
-  have hdom_int : IntegrableOn dom (Ioi 0) := by
-    set B : ℝ := |Real.log dirUp.im| + 1 + Real.pi
-    have hexp : ∀ s : ℝ, dom s =
-        ∑ j ∈ Finset.range (k + 1), ∑ l ∈ Finset.range (k - j + 1),
-          Real.exp t * (k.choose j : ℝ) * ((k - j).choose l : ℝ) * B ^ (k - j - l)
-            * (s ^ l * Real.exp (-(t * dirUp.re) * s) * |Real.log s| ^ j) := by
-      intro s
-      have hdoms : dom s = Real.exp t * Real.exp (-(t * dirUp.re) * s) * (|Real.log s| + (s + B)) ^ k := by
-        simp only [dom, B]; ring
-      rw [hdoms, add_pow, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [add_pow, Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun l _ => ?_
-      ring
-    have hexp' : dom = fun s : ℝ =>
-        ∑ j ∈ Finset.range (k + 1), ∑ l ∈ Finset.range (k - j + 1),
-          Real.exp t * (k.choose j : ℝ) * ((k - j).choose l : ℝ) * B ^ (k - j - l)
-            * (s ^ l * Real.exp (-(t * dirUp.re) * s) * |Real.log s| ^ j) := funext hexp
-    rw [hexp']
-    refine integrable_finset_sum _ fun j _ => integrable_finset_sum _ fun l _ => ?_
-    exact (integrableOn_Ioi_poly_exp_log htr l j).const_mul _
-  have htend : Tendsto (fun a : ℝ => ∫ s in Ioi (0 : ℝ), apexIntegrand k t a s) (𝓝[>] 0)
-      (𝓝 (∫ s in Ioi (0 : ℝ), rotIntegrand k t (Real.pi / 4) s)) := by
-    refine tendsto_integral_filter_of_dominated_convergence dom ?_ ?_ hdom_int ?_
-    · filter_upwards [self_mem_nhdsWithin] with a ha
-      have hc : ContinuousOn (apexIntegrand k t a) (Ioi 0) := by
-        refine ContinuousOn.mul (ContinuousOn.mul (Continuous.continuousOn (by fun_prop)) ?_) continuousOn_const
-        refine ContinuousOn.pow (fun s hs => ?_) k
-        exact ((Complex.hasDerivAt_log (ray_neg_mem_slitPlane ha hs.le)).continuousAt).comp
-          (f := fun s' : ℝ => (a : ℂ) - (s' : ℂ) * dirUp) (by fun_prop) |>.continuousWithinAt
-      exact hc.aestronglyMeasurable measurableSet_Ioi
-    · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with a ha
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-      have hs0 : 0 < s := hs
-      have hlo : s * dirUp.im ≤ ‖(a : ℂ) - (s : ℂ) * dirUp‖ := norm_sub_mul_dirUp_ge_im hs0.le
-      have hlo_pos : 0 < s * dirUp.im := mul_pos hs0 dirUp_im_pos
-      have hne : (a : ℂ) - (s : ℂ) * dirUp ≠ 0 := by
-        intro h; rw [h, norm_zero] at hlo; linarith
-      have hhi : ‖(a : ℂ) - (s : ℂ) * dirUp‖ ≤ 1 + s := by
-        calc ‖(a : ℂ) - (s : ℂ) * dirUp‖
-            ≤ ‖(a : ℂ)‖ + ‖(s : ℂ) * dirUp‖ := norm_sub_le _ _
-          _ = a + s := by simp [abs_of_pos ha.1, abs_of_pos hs0, norm_dirUp]
-          _ ≤ 1 + s := by linarith [ha.2]
-      have hlog : ‖Complex.log ((a : ℂ) - (s : ℂ) * dirUp)‖ ≤
-          |Real.log s| + (|Real.log dirUp.im| + 1 + Real.pi + s) := by
-        have h1 := norm_complex_log_le hne
-        have h2 := abs_log_le_of_mem_Icc hlo_pos hlo hhi
-        have h3 : |Real.log (s * dirUp.im)| ≤ |Real.log s| + |Real.log dirUp.im| := by
-          rw [Real.log_mul hs.ne' dirUp_im_pos.ne']
-          exact abs_add_le _ _
-        have h4 := abs_log_add_le 1 s le_rfl hs.le
-        linarith
-      have hexp : ‖Complex.exp (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp))‖ ≤
-          Real.exp t * Real.exp (-(t * dirUp.re) * s) := by
-        rw [Complex.norm_exp, ← Real.exp_add]
-        apply Real.exp_le_exp.mpr
-        have hre : (-(t : ℂ) * (-(a : ℂ) + (s : ℂ) * dirUp)).re = t * a - t * s * dirUp.re := by
-          simp; ring
-        rw [hre]
-        nlinarith [ha.2]
-      simp only [apexIntegrand, dom, norm_mul, norm_pow, norm_dirUp, mul_one]
-      exact mul_le_mul hexp (pow_le_pow_left₀ (norm_nonneg _) hlog k) (by positivity) (by positivity)
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-      have hslit : -((s : ℂ) * dirUp) ∈ Complex.slitPlane := by
-        rw [Complex.mem_slitPlane_iff]
-        right
-        simp only [neg_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero]
-        exact neg_ne_zero.mpr (mul_pos hs dirUp_im_pos).ne'
-      have hcont : ContinuousAt (fun a : ℝ => apexIntegrand k t a s) 0 := by
-        unfold apexIntegrand
-        refine ContinuousAt.mul (ContinuousAt.mul (by fun_prop) ?_) continuousAt_const
-        refine ContinuousAt.pow ?_ k
-        have h1 : ContinuousAt (fun a : ℝ => (a : ℂ) - (s : ℂ) * dirUp) 0 := by fun_prop
-        have h2 : ((0 : ℝ) : ℂ) - (s : ℂ) * dirUp = -((s : ℂ) * dirUp) := by simp
-        exact ((Complex.hasDerivAt_log (h2 ▸ hslit)).continuousAt).comp h1
-      have hval : apexIntegrand k t 0 s = rotIntegrand k t (Real.pi / 4) s := by
-        simp only [apexIntegrand, rotIntegrand, ofReal_zero, neg_zero, zero_add, zero_sub]
-        rw [log_neg_mul_dirUp hs, dirUp_eq]
-        ring_nf
-      rw [← hval]
-      exact hcont.tendsto.mono_left nhdsWithin_le_nhds
-  have htend_im := (Complex.continuous_im.continuousAt.tendsto.comp htend)
-  have htend_const : Tendsto (fun a : ℝ => (∫ s in Ioi (0 : ℝ), apexIntegrand k t a s).im) (𝓝[>] 0)
-      (𝓝 (∫ s in Ioi (0 : ℝ), apexIntegrand k t 1 s).im) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with a ha
-    exact (hconst a ha).symm
-  rw [tendsto_nhds_unique htend_const htend_im, rotIntegral_pi_div_four k ht]
-
-/-! ### Section 6: Exact values of contour integrals with log and log^2 -/
-
-lemma contour_log_pow_eq (k : ℕ) {t : ℝ} (ht : 0 < t) :
-    (∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirUp)) * (Complex.log (1 - (s : ℂ) * dirUp)) ^ k * dirUp)
-      - (∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirDown)) * (Complex.log (1 - (s : ℂ) * dirDown)) ^ k * dirDown)
-    = 2 * I * ((∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ k).im : ℂ) := by
-  have hconj : (∫ s in Ioi (0 : ℝ),
-      Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirDown)) * (Complex.log (1 - (s : ℂ) * dirDown)) ^ k * dirDown)
-      = starRingEnd ℂ (∫ s in Ioi (0 : ℝ),
-          Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirUp)) * (Complex.log (1 - (s : ℂ) * dirUp)) ^ k * dirUp) := by
-    rw [← integral_conj]
-    refine setIntegral_congr_fun measurableSet_Ioi fun s hs => ?_
-    have harg : (1 - (s : ℂ) * dirUp).arg ≠ Real.pi := by
-      intro h
-      have him : (1 - (s : ℂ) * dirUp).im = 0 := (Complex.arg_eq_pi_iff.mp h).2
-      simp only [sub_im, one_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero, zero_sub] at him
-      linarith [mul_pos hs dirUp_im_pos]
-    have hlogc : Complex.log (1 - (s : ℂ) * dirDown) =
-        starRingEnd ℂ (Complex.log (1 - (s : ℂ) * dirUp)) := by
-      rw [← Complex.log_conj _ harg]
-      simp [conj_dirUp]
-    simp only [map_mul, map_pow, ← Complex.exp_conj, map_add, map_neg, map_one, Complex.conj_ofReal,
-      conj_dirUp, hlogc]
-  rw [hconj, Complex.sub_conj]
-  have h1 : (∫ s in Ioi (0 : ℝ),
-      Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirUp)) * (Complex.log (1 - (s : ℂ) * dirUp)) ^ k * dirUp)
-      = ∫ s in Ioi (0 : ℝ), apexIntegrand k t 1 s := by
-    simp [apexIntegrand]
-  rw [h1, apexIntegral_im_eq k ht]
-  push_cast
-  ring
-
-lemma contour_log_one {t : ℝ} (ht : 0 < t) :
-    (∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirUp)) * Complex.log (1 - (s : ℂ) * dirUp) * dirUp)
-      - (∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirDown)) * Complex.log (1 - (s : ℂ) * dirDown) * dirDown)
-    = -2 * (Real.pi : ℂ) * I / (t : ℂ) := by
-  have h := contour_log_pow_eq 1 ht
-  simp only [pow_one] at h
-  rw [h]
-  have hint : IntegrableOn (fun s : ℝ =>
-      Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I)) (Ioi 0) := by
-    have h1 := integrableOn_abs_log_add_pi_pow ht 0 1
-    refine h1.mono' ?_ ?_
-    · exact ((Continuous.continuousOn (by fun_prop)).mul
-        ((ContinuousOn.comp continuous_ofReal.continuousOn
-          (Real.continuousOn_log.mono fun x hx => ne_of_gt hx) (mapsTo_univ _ _)).sub
-          continuousOn_const)).aestronglyMeasurable measurableSet_Ioi
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s _
-      rw [norm_mul, Complex.norm_exp]
-      have hre : (-(t : ℂ) * (s : ℂ)).re = -t * s := by simp
-      rw [hre, pow_zero, one_mul, pow_one]
-      refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-      have := Complex.norm_le_abs_re_add_abs_im ((Real.log s : ℂ) - (Real.pi : ℂ) * I)
-      simpa [abs_of_pos Real.pi_pos] using this
-  have him : (∫ s in Ioi (0 : ℝ),
-      Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I)).im
-      = -Real.pi / t := by
-    change Complex.imCLM (∫ s in Ioi (0 : ℝ),
-      Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I)) = -Real.pi / t
-    rw [← Complex.imCLM.integral_comp_comm hint]
-    have hfun : ∀ s : ℝ,
-        Complex.imCLM (Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I))
-        = (-Real.pi) * Real.exp (-t * s) := by
-      intro s
-      change (Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I)).im = _
-      have hexp : Complex.exp (-(t : ℂ) * (s : ℂ)) = (Real.exp (-t * s) : ℂ) := by
-        rw [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp]
-      rw [hexp, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
-      simp [mul_comm]
-    simp_rw [hfun]
-    rw [integral_const_mul, integral_exp_neg_mul ht]
+  have hw0 : wv 0 s = ((1 - s : ℝ) : ℂ) := by
+    simp [wv, om]
+  have hre : (wv 0 s).re < 0 := by rw [hw0]; simp; linarith
+  have him : (wv 0 s).im = 0 := by rw [hw0]; simp
+  have hlog := (Complex.tendsto_log_nhdsWithin_im_neg_of_re_neg_of_im_zero hre him).comp hwlim
+  have hn : ‖wv 0 s‖ = s - 1 := by
+    rw [hw0, Complex.norm_real, Real.norm_eq_abs, abs_of_neg (by linarith)]
     ring
-  rw [him]
-  push_cast
-  ring
+  rw [hn] at hlog
+  have hA : Tendsto (fun α : ℝ => -(t : ℂ) * (-1 + (s : ℂ) * om α)) (𝓝[>] 0)
+      (𝓝 (-(t : ℂ) * (-1 + (s : ℂ)))) := by
+    have : Continuous (fun α : ℝ => -(t : ℂ) * (-1 + (s : ℂ) * om α)) := by
+      have := continuous_om
+      fun_prop
+    have h := this.tendsto 0
+    simp only [om, Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one] at h
+    exact h.mono_left nhdsWithin_le_nhds
+  have hom : Tendsto om (𝓝[>] 0) (𝓝 1) := by
+    have h := continuous_om.tendsto 0
+    simp only [om, Complex.ofReal_zero, zero_mul, Complex.exp_zero] at h
+    exact h.mono_left nhdsWithin_le_nhds
+  have hsum := hA.add (hlog.mul_const (-(x : ℂ)))
+  have hexp := ((Complex.continuous_exp.tendsto _).comp hsum).mul hom
+  simp only [mul_one] at hexp
+  refine hexp.congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < Real.pi by positivity)] with α hα
+  have hwα : wv α s ≠ 0 := by
+    intro h0
+    have : (wv α s).im = 0 := by rw [h0]; simp
+    rw [wv_im] at this
+    have := Real.sin_pos_of_pos_of_lt_pi hα.1 hα.2
+    nlinarith
+  unfold Bn Fn
+  simp only [Function.comp]
+  rw [Complex.cpow_def_of_ne_zero hwα, Complex.exp_add]
 
-lemma contour_log_two {t : ℝ} (ht : 0 < t) :
-    (∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirUp)) * (Complex.log (1 - (s : ℂ) * dirUp)) ^ 2 * dirUp)
-      - (∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirDown)) * (Complex.log (1 - (s : ℂ) * dirDown)) ^ 2 * dirDown)
-    = 4 * (Real.pi : ℂ) * I * ((Real.eulerMascheroniConstant : ℂ) + (Real.log t : ℂ)) / (t : ℂ) := by
-  have h := contour_log_pow_eq 2 ht
-  rw [h]
-  have hint : IntegrableOn (fun s : ℝ =>
-      Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ 2) (Ioi 0) := by
-    have h1 := integrableOn_abs_log_add_pi_pow ht 0 2
-    refine h1.mono' ?_ ?_
-    · exact ((Continuous.continuousOn (by fun_prop)).mul
-        (((ContinuousOn.comp continuous_ofReal.continuousOn
-          (Real.continuousOn_log.mono fun x hx => ne_of_gt hx) (mapsTo_univ _ _)).sub
-          continuousOn_const).pow 2)).aestronglyMeasurable measurableSet_Ioi
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s _
-      rw [norm_mul, norm_pow, Complex.norm_exp]
-      have hre : (-(t : ℂ) * (s : ℂ)).re = -t * s := by simp
-      rw [hre, pow_zero, one_mul]
-      refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-      have h2 := Complex.norm_le_abs_re_add_abs_im ((Real.log s : ℂ) - (Real.pi : ℂ) * I)
-      have h3 : ‖(Real.log s : ℂ) - (Real.pi : ℂ) * I‖ ≤ |Real.log s| + Real.pi := by
-        simpa [abs_of_pos Real.pi_pos] using h2
-      exact pow_le_pow_left₀ (norm_nonneg _) h3 2
-  have him : (∫ s in Ioi (0 : ℝ),
-      Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ 2).im
-      = 2 * Real.pi * (Real.eulerMascheroniConstant + Real.log t) / t := by
-    change Complex.imCLM (∫ s in Ioi (0 : ℝ),
-      Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ 2) = _
-    rw [← Complex.imCLM.integral_comp_comm hint]
-    have hfun : ∀ s : ℝ,
-        Complex.imCLM (Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ 2)
-        = (-2 * Real.pi) * (Real.exp (-t * s) * Real.log s) := by
-      intro s
-      change (Complex.exp (-(t : ℂ) * (s : ℂ)) * ((Real.log s : ℂ) - (Real.pi : ℂ) * I) ^ 2).im = _
-      have hexp : Complex.exp (-(t : ℂ) * (s : ℂ)) = (Real.exp (-t * s) : ℂ) := by
-        rw [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp]
-      rw [hexp, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
-      simp [sq]
-      ring
-    simp_rw [hfun]
-    rw [integral_const_mul, integral_exp_neg_mul_log ht]
-    ring
-  rw [him]
-  push_cast
-  ring
+lemma integrable_bound_lim {t : ℝ} (ht : 0 < t) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
+    IntegrableOn (fun s : ℝ => Real.exp (-(t / 2) * s) * |s - 1| ^ (-x)) (Ioi 0) := by
+  have hr : (-1 : ℝ) < -x := by linarith
+  have h01 : IntegrableOn (fun s : ℝ => |s - 1| ^ (-x)) (Ioc 0 1) := by
+    have h1 := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1) hr).comp_sub_left 1
+    have h2 : IntervalIntegrable (fun s : ℝ => (1 - s) ^ (-x)) volume 0 1 := by
+      simpa using h1.symm
+    have h3 := (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).1 h2
+    refine h3.congr_fun (fun s hs => ?_) measurableSet_Ioc
+    show (1 - s) ^ (-x) = |s - 1| ^ (-x)
+    rw [abs_sub_comm, abs_of_nonneg (by linarith [hs.2])]
+  have h12 : IntegrableOn (fun s : ℝ => |s - 1| ^ (-x)) (Ioc 1 2) := by
+    have h1 := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1) hr).comp_sub_right 1
+    have h2 : IntervalIntegrable (fun s : ℝ => (s - 1) ^ (-x)) volume 1 2 := by
+      simpa [one_add_one_eq_two] using h1
+    have h3 := (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).1 h2
+    refine h3.congr_fun (fun s hs => ?_) measurableSet_Ioc
+    show (s - 1) ^ (-x) = |s - 1| ^ (-x)
+    rw [abs_of_nonneg (by linarith [hs.1])]
+  have h02 : IntegrableOn (fun s : ℝ => |s - 1| ^ (-x)) (Ioc 0 2) := by
+    have := h01.union h12
+    rwa [Ioc_union_Ioc_eq_Ioc (by norm_num) (by norm_num)] at this
+  have hmeas : AEStronglyMeasurable (fun s : ℝ => Real.exp (-(t / 2) * s) * |s - 1| ^ (-x))
+      (volume.restrict (Ioi (0 : ℝ))) := by
+    refine Measurable.aestronglyMeasurable ?_
+    fun_prop
+  have hA : IntegrableOn (fun s : ℝ => Real.exp (-(t / 2) * s) * |s - 1| ^ (-x)) (Ioc 0 2) := by
+    refine Integrable.mono' h02 (hmeas.mono_measure (Measure.restrict_mono
+      (Ioc_subset_Ioi_self.trans (subset_refl _)) le_rfl)) ?_
+    refine ae_restrict_of_forall_mem measurableSet_Ioc (fun s hs => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    have : Real.exp (-(t / 2) * s) ≤ 1 := by
+      rw [Real.exp_le_one_iff]
+      nlinarith [hs.1]
+    have h0 : 0 ≤ |s - 1| ^ (-x) := Real.rpow_nonneg (abs_nonneg _) _
+    nlinarith
+  have hB : IntegrableOn (fun s : ℝ => Real.exp (-(t / 2) * s) * |s - 1| ^ (-x)) (Ioi 2) := by
+    have h1 := int_poly_exp 0 (t / 2) (by linarith)
+    simp only [Real.rpow_zero, mul_one] at h1
+    refine Integrable.mono' (h1.mono_set (Ioi_subset_Ioi (by norm_num)))
+      (hmeas.mono_measure (Measure.restrict_mono (Ioi_subset_Ioi (by norm_num)) le_rfl)) ?_
+    refine ae_restrict_of_forall_mem measurableSet_Ioi (fun s hs => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    have h2 : (1 : ℝ) ≤ |s - 1| := by
+      rw [abs_of_nonneg (by linarith [hs.out])]
+      linarith [hs.out]
+    have : |s - 1| ^ (-x) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos h2 (by linarith)
+    have h3 : 0 ≤ Real.exp (-(t / 2) * s) := (Real.exp_pos _).le
+    nlinarith
+  have := hA.union hB
+  rwa [Ioc_union_Ioi_eq_Ioi (by norm_num)] at this
 
-/-! ### Section 7: Integration by parts along the rays and induction on m -/
+lemma norm_Bn_le_lim {t : ℝ} (ht : 0 < t) {x : ℝ} (hx0 : 0 ≤ x) {α s : ℝ} (hα0 : 0 < α)
+    (hα : α ≤ Real.pi / 3) (hs : 0 < s) (hs1 : s ≠ 1) :
+    ‖Bn t x α s‖ ≤ Real.exp t * (Real.exp (-(t / 2) * s) * |s - 1| ^ (-x)) := by
+  have hpi := Real.pi_pos
+  have hsin : 0 < Real.sin α := Real.sin_pos_of_pos_of_lt_pi hα0 (by linarith)
+  have hcos : (1 : ℝ) / 2 ≤ Real.cos α := by
+    rw [← Real.cos_pi_div_three]
+    exact Real.cos_le_cos_of_nonneg_of_le_pi hα0.le (by linarith) hα
+  have hw1 : |s - 1| ≤ ‖wv α s‖ := abs_sub_le_norm_wv hs.le (Real.cos_le_one α)
+  have habs : 0 < |s - 1| := abs_pos.2 (sub_ne_zero.2 hs1)
+  have hw0 : wv α s ≠ 0 := wv_ne_zero hsin s
+  unfold Bn
+  rw [norm_mul, norm_om, mul_one, norm_Fn t x α s hw0]
+  have h1 : ‖wv α s‖ ^ (-x) ≤ |s - 1| ^ (-x) :=
+    Real.rpow_le_rpow_of_nonpos habs hw1 (by linarith)
+  have h2 : Real.exp (t - t * s * Real.cos α) ≤ Real.exp t * Real.exp (-(t / 2) * s) := by
+    rw [← Real.exp_add]
+    apply Real.exp_le_exp.2
+    nlinarith [mul_nonneg (mul_nonneg ht.le hs.le) (sub_nonneg.2 hcos)]
+  calc Real.exp (t - t * s * Real.cos α) * ‖wv α s‖ ^ (-x)
+      ≤ (Real.exp t * Real.exp (-(t / 2) * s)) * |s - 1| ^ (-x) :=
+        mul_le_mul h2 h1 (Real.rpow_nonneg (norm_nonneg _) _) (by positivity)
+    _ = _ := by ring
 
-noncomputable def Jray (d : ℂ) (t : ℝ) (m : ℕ) (s : ℝ) : ℂ :=
-  Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * ((1 - (s : ℂ) * d) ^ m)⁻¹ * d
+lemma gamma_int {t : ℝ} (ht : 0 < t) {x : ℝ} (hx1 : x < 1) :
+    ∫ u in Ioi (0 : ℝ), Real.exp (-(t * u)) * u ^ (-x) = (1 / t) ^ (1 - x) * Real.Gamma (1 - x) := by
+  have := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := 1 - x) (r := t) (by linarith) ht
+  rw [← this]
+  refine setIntegral_congr_fun measurableSet_Ioi (fun u hu => ?_)
+  show Real.exp (-(t * u)) * u ^ (-x) = u ^ (1 - x - 1) * Real.exp (-(t * u))
+  rw [show 1 - x - 1 = -x by ring, mul_comm]
 
-noncomputable def Lray (d : ℂ) (t : ℝ) (m : ℕ) (s : ℝ) : ℂ :=
-  Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * ((1 - (s : ℂ) * d) ^ m)⁻¹
-    * Complex.log (1 - (s : ℂ) * d) * d
-
-lemma ray_mem_slitPlane_both {d : ℂ} (hd : d = dirUp ∨ d = dirDown) {s : ℝ} (hs : 0 ≤ s) :
-    1 - (s : ℂ) * d ∈ Complex.slitPlane := by
-  rcases hd with rfl | rfl
-  · simpa using ray_neg_mem_slitPlane one_pos hs
-  · simpa using ray_neg_down_mem_slitPlane one_pos hs
-
-lemma norm_ray_ge_both {d : ℂ} (hd : d = dirUp ∨ d = dirDown) (s : ℝ) :
-    1 / Real.sqrt 2 ≤ ‖1 - (s : ℂ) * d‖ := by
-  rcases hd with rfl | rfl
-  · simpa using norm_sub_mul_dirUp_ge zero_le_one s
-  · simpa using norm_sub_mul_dirDown_ge zero_le_one s
-
-lemma norm_d_eq_one {d : ℂ} (hd : d = dirUp ∨ d = dirDown) : ‖d‖ = 1 := by
-  rcases hd with rfl | rfl
-  · exact norm_dirUp
-  · exact norm_dirDown
-
-lemma re_d_eq {d : ℂ} (hd : d = dirUp ∨ d = dirDown) : d.re = dirUp.re := by
-  rcases hd with rfl | rfl
-  · rfl
-  · rw [← conj_dirUp, Complex.conj_re]
-
-lemma integrableOn_Jray {d : ℂ} (hd : d = dirUp ∨ d = dirDown) {t : ℝ} (ht : 0 < t) (m : ℕ) :
-    IntegrableOn (Jray d t m) (Ioi 0) := by
-  have htr : 0 < t * dirUp.re := mul_pos ht dirUp_re_pos
-  have hdom : IntegrableOn (fun s : ℝ =>
-      Real.exp t * (Real.sqrt 2) ^ m * Real.exp (-(t * dirUp.re) * s)) (Ioi 0) := by
-    change Integrable _ _
-    have := integrableOn_exp_mul_Ioi (a := -(t * dirUp.re)) (by linarith) 0
-    simpa only [neg_mul] using this.const_mul (Real.exp t * (Real.sqrt 2) ^ m)
-  refine hdom.mono' ?_ ?_
-  · have hc : ContinuousOn (Jray d t m) (Ioi 0) := by
-      refine ContinuousOn.mul (ContinuousOn.mul (Continuous.continuousOn (by fun_prop)) ?_) continuousOn_const
-      refine ContinuousOn.inv₀ (Continuous.continuousOn (by fun_prop)) fun s hs => ?_
-      exact pow_ne_zero m (Complex.slitPlane_ne_zero (ray_mem_slitPlane_both hd hs.le))
-    exact hc.aestronglyMeasurable measurableSet_Ioi
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s _
-    have hlo : 1 / Real.sqrt 2 ≤ ‖1 - (s : ℂ) * d‖ := norm_ray_ge_both hd s
-    have hinv : ‖((1 - (s : ℂ) * d) ^ m)⁻¹‖ ≤ (Real.sqrt 2) ^ m := by
-      rw [norm_inv, norm_pow, ← inv_pow]
-      refine pow_le_pow_left₀ (by positivity) ?_ m
-      have := inv_anti₀ (by positivity) hlo
-      simpa using this
-    have hexp : ‖Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d))‖ =
-        Real.exp t * Real.exp (-(t * dirUp.re) * s) := by
-      rw [Complex.norm_exp, ← Real.exp_add]
+lemma tendsto_J0 {t : ℝ} (ht : 0 < t) {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
+    Tendsto (fun α : ℝ => ∫ s in Ioi (0 : ℝ), (Bn t x α s).im) (𝓝[>] 0)
+      (𝓝 (Real.sin (Real.pi * x) * ∫ u in Ioi (0 : ℝ), Real.exp (-(t * u)) * u ^ (-x))) := by
+  have hpi := Real.pi_pos
+  let L : ℝ → ℝ := (Ioi (1 : ℝ)).indicator
+    (fun s => Real.sin (Real.pi * x) * (Real.exp (-(t * (s - 1))) * (s - 1) ^ (-x)))
+  have hlim := tendsto_integral_filter_of_dominated_convergence
+    (μ := volume.restrict (Ioi (0 : ℝ))) (l := 𝓝[>] (0 : ℝ))
+    (F := fun α s => (Bn t x α s).im) (f := L)
+    (fun s => Real.exp t * (Real.exp (-(t / 2) * s) * |s - 1| ^ (-x))) ?_ ?_
+    ((integrable_bound_lim ht hx0.le hx1).const_mul (Real.exp t)) ?_
+  · have hI : ∫ s in Ioi (0 : ℝ), L s
+        = Real.sin (Real.pi * x) * ∫ u in Ioi (0 : ℝ), Real.exp (-(t * u)) * u ^ (-x) := by
+      show ∫ s in Ioi (0 : ℝ), (Ioi (1 : ℝ)).indicator _ s = _
+      rw [setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, integral_const_mul]
       congr 1
-      have hre : (-(t : ℂ) * (-1 + (s : ℂ) * d)).re = t - t * s * d.re := by simp; ring
-      rw [hre, re_d_eq hd]; ring
-    simp only [Jray, norm_mul, norm_d_eq_one hd, mul_one, hexp]
-    calc Real.exp t * Real.exp (-(t * dirUp.re) * s) * ‖((1 - (s : ℂ) * d) ^ m)⁻¹‖
-        ≤ Real.exp t * Real.exp (-(t * dirUp.re) * s) * (Real.sqrt 2) ^ m :=
-          mul_le_mul_of_nonneg_left hinv (by positivity)
-      _ = Real.exp t * (Real.sqrt 2) ^ m * Real.exp (-(t * dirUp.re) * s) := by ring
-
-lemma integrableOn_Lray_pow {d : ℂ} (hd : d = dirUp ∨ d = dirDown) {t : ℝ} (ht : 0 < t) (m k : ℕ) :
-    IntegrableOn (fun s : ℝ =>
-      Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * ((1 - (s : ℂ) * d) ^ m)⁻¹
-        * (Complex.log (1 - (s : ℂ) * d)) ^ k * d) (Ioi 0) := by
-  have htr : 0 < t * dirUp.re := mul_pos ht dirUp_re_pos
-  set C : ℝ := |Real.log (1 / Real.sqrt 2)| + Real.pi + 1
-  have hdom := (integrableOn_Ioi_poly_add_exp htr C k).const_mul (Real.exp t * (Real.sqrt 2) ^ m)
-  refine hdom.mono' ?_ ?_
-  · have hlogc : ContinuousOn (fun s : ℝ => Complex.log (1 - (s : ℂ) * d)) (Ioi 0) :=
-      fun s hs => ((Complex.hasDerivAt_log (ray_mem_slitPlane_both hd hs.le)).continuousAt).comp
-        (f := fun s' : ℝ => 1 - (s' : ℂ) * d) (by fun_prop) |>.continuousWithinAt
-    have hinvc : ContinuousOn (fun s : ℝ => ((1 - (s : ℂ) * d) ^ m)⁻¹) (Ioi 0) :=
-      ContinuousOn.inv₀ (Continuous.continuousOn (by fun_prop)) fun s hs =>
-        pow_ne_zero m (Complex.slitPlane_ne_zero (ray_mem_slitPlane_both hd hs.le))
-    exact (((Continuous.continuousOn (by fun_prop)).mul hinvc).mul (hlogc.pow k) |>.mul
-      continuousOn_const).aestronglyMeasurable measurableSet_Ioi
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-    have hlo : 1 / Real.sqrt 2 ≤ ‖1 - (s : ℂ) * d‖ := norm_ray_ge_both hd s
-    have hlo_pos : 0 < 1 / Real.sqrt 2 := by positivity
-    have hne : 1 - (s : ℂ) * d ≠ 0 := Complex.slitPlane_ne_zero (ray_mem_slitPlane_both hd hs.le)
-    have hhi : ‖1 - (s : ℂ) * d‖ ≤ 1 + s := by
-      have hs0 : 0 < s := hs
-      calc ‖1 - (s : ℂ) * d‖
-          ≤ ‖(1 : ℂ)‖ + ‖(s : ℂ) * d‖ := norm_sub_le _ _
-        _ = 1 + s := by simp [abs_of_pos hs0, norm_d_eq_one hd]
-    have hlog : ‖Complex.log (1 - (s : ℂ) * d)‖ ≤ C + s := by
-      have h1 := norm_complex_log_le hne
-      have h2 := abs_log_le_of_mem_Icc hlo_pos hlo hhi
-      have h3 := abs_log_add_le 1 s le_rfl hs.le
-      simp only [C]; linarith
-    have hinv : ‖((1 - (s : ℂ) * d) ^ m)⁻¹‖ ≤ (Real.sqrt 2) ^ m := by
-      rw [norm_inv, norm_pow, ← inv_pow]
-      refine pow_le_pow_left₀ (by positivity) ?_ m
-      simpa using inv_anti₀ hlo_pos hlo
-    have hexp : ‖Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d))‖ =
-        Real.exp t * Real.exp (-(t * dirUp.re) * s) := by
-      rw [Complex.norm_exp, ← Real.exp_add]
-      congr 1
-      have hre : (-(t : ℂ) * (-1 + (s : ℂ) * d)).re = t - t * s * d.re := by simp; ring
-      rw [hre, re_d_eq hd]; ring
-    simp only [norm_mul, norm_pow, norm_d_eq_one hd, mul_one, hexp]
-    calc Real.exp t * Real.exp (-(t * dirUp.re) * s) * ‖((1 - (s : ℂ) * d) ^ m)⁻¹‖
-          * ‖Complex.log (1 - (s : ℂ) * d)‖ ^ k
-        ≤ Real.exp t * Real.exp (-(t * dirUp.re) * s) * (Real.sqrt 2) ^ m * (C + s) ^ k := by
-          gcongr
-      _ = Real.exp t * (Real.sqrt 2) ^ m * (Real.exp (-(t * dirUp.re) * s) * (C + s) ^ k) := by ring
-
-lemma tendsto_ray_boundary_atTop {d : ℂ} (hd : d = dirUp ∨ d = dirDown) {t : ℝ} (ht : 0 < t)
-    (m k : ℕ) :
-    Tendsto (fun s : ℝ =>
-      Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * ((1 - (s : ℂ) * d) ^ m)⁻¹
-        * (Complex.log (1 - (s : ℂ) * d)) ^ k) atTop (𝓝 0) := by
-  have htr : 0 < t * dirUp.re := mul_pos ht dirUp_re_pos
-  set C : ℝ := |Real.log (1 / Real.sqrt 2)| + Real.pi + 1
-  refine squeeze_zero_norm'
-    (a := fun s : ℝ => Real.exp t * (Real.sqrt 2) ^ m * Real.exp (-(t * dirUp.re) * s) * (C + s) ^ k) ?_ ?_
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
-    have hlo : 1 / Real.sqrt 2 ≤ ‖1 - (s : ℂ) * d‖ := norm_ray_ge_both hd s
-    have hlo_pos : 0 < 1 / Real.sqrt 2 := by positivity
-    have hne : 1 - (s : ℂ) * d ≠ 0 := Complex.slitPlane_ne_zero (ray_mem_slitPlane_both hd hs.le)
-    have hhi : ‖1 - (s : ℂ) * d‖ ≤ 1 + s := by
-      calc ‖1 - (s : ℂ) * d‖ ≤ ‖(1 : ℂ)‖ + ‖(s : ℂ) * d‖ := norm_sub_le _ _
-        _ = 1 + s := by simp [abs_of_pos hs, norm_d_eq_one hd]
-    have hlog : ‖Complex.log (1 - (s : ℂ) * d)‖ ≤ C + s := by
-      have h1 := norm_complex_log_le hne
-      have h2 := abs_log_le_of_mem_Icc hlo_pos hlo hhi
-      have h3 := abs_log_add_le 1 s le_rfl hs.le
-      simp only [C]; linarith
-    have hinv : ‖((1 - (s : ℂ) * d) ^ m)⁻¹‖ ≤ (Real.sqrt 2) ^ m := by
-      rw [norm_inv, norm_pow, ← inv_pow]
-      refine pow_le_pow_left₀ (by positivity) ?_ m
-      simpa using inv_anti₀ hlo_pos hlo
-    have hexp : ‖Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d))‖ =
-        Real.exp t * Real.exp (-(t * dirUp.re) * s) := by
-      rw [Complex.norm_exp, ← Real.exp_add]
-      congr 1
-      have hre : (-(t : ℂ) * (-1 + (s : ℂ) * d)).re = t - t * s * d.re := by simp; ring
-      rw [hre, re_d_eq hd]; ring
-    simp only [norm_mul, norm_pow, hexp]
-    calc Real.exp t * Real.exp (-(t * dirUp.re) * s) * ‖((1 - (s : ℂ) * d) ^ m)⁻¹‖
-          * ‖Complex.log (1 - (s : ℂ) * d)‖ ^ k
-        ≤ Real.exp t * Real.exp (-(t * dirUp.re) * s) * (Real.sqrt 2) ^ m * (C + s) ^ k := by
-          gcongr
-      _ = Real.exp t * (Real.sqrt 2) ^ m * Real.exp (-(t * dirUp.re) * s) * (C + s) ^ k := by ring
-  · have hexp : ∀ s : ℝ, Real.exp t * (Real.sqrt 2) ^ m * Real.exp (-(t * dirUp.re) * s) * (C + s) ^ k =
-        ∑ j ∈ Finset.range (k + 1),
-          Real.exp t * (Real.sqrt 2) ^ m * (k.choose j : ℝ) * C ^ (k - j)
-            * (s ^ j * Real.exp (-(t * dirUp.re) * s) * |Real.log s| ^ 0) := by
-      intro s
-      rw [add_comm C s, add_pow, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      simp only [pow_zero, mul_one]; ring
-    simp_rw [hexp]
-    simpa using tendsto_finset_sum (Finset.range (k + 1)) fun j _ =>
-      (tendsto_pow_mul_exp_neg_mul_abs_log_pow_atTop htr j 0).const_mul _
-
-lemma ibp_J_base {d : ℂ} (hd : d = dirUp ∨ d = dirDown) {t : ℝ} (ht : 0 < t) :
-    ∫ s in Ioi (0 : ℝ), Jray d t 1 s =
-      -(t : ℂ) * ∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * Complex.log (1 - (s : ℂ) * d) * d := by
-  have hderiv : ∀ s ∈ Ici (0 : ℝ),
-      HasDerivAt (fun s' : ℝ =>
-        -(Complex.exp (-(t : ℂ) * (-1 + (s' : ℂ) * d)) * Complex.log (1 - (s' : ℂ) * d)))
-        ((t : ℂ) * (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * Complex.log (1 - (s : ℂ) * d) * d)
-          + Jray d t 1 s) s := by
-    intro s hs
-    have hs' : HasDerivAt (fun s' : ℝ => (s' : ℂ)) 1 s := Complex.ofRealCLM.hasDerivAt
-    have hexp : HasDerivAt (fun s' : ℝ => Complex.exp (-(t : ℂ) * (-1 + (s' : ℂ) * d)))
-        ((-(t : ℂ) * d) * Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d))) s := by
-      have h1 := ((hs'.mul_const d).const_add (-1 : ℂ)).const_mul (-(t : ℂ))
-      simpa [mul_comm] using h1.cexp
-    have hlog : HasDerivAt (fun s' : ℝ => Complex.log (1 - (s' : ℂ) * d))
-        (-d / (1 - (s : ℂ) * d)) s := by
-      have := ((hs'.mul_const d).const_sub (1 : ℂ)).clog_real (ray_mem_slitPlane_both hd hs)
-      simpa using this
-    refine (hexp.mul hlog).neg.congr_deriv ?_
-    simp only [Jray, pow_one, div_eq_mul_inv]
-    ring
-  have hint1 : IntegrableOn (fun s : ℝ =>
-      (t : ℂ) * (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * Complex.log (1 - (s : ℂ) * d) * d)) (Ioi 0) := by
-    change Integrable _ _
-    have := (integrableOn_Lray_pow hd ht 0 1).const_mul (t : ℂ)
-    simpa only [pow_zero, inv_one, mul_one, pow_one] using this
-  have hint2 := integrableOn_Jray hd ht 1
-  have hlim : Tendsto (fun s : ℝ =>
-      -(Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * Complex.log (1 - (s : ℂ) * d))) atTop (𝓝 0) := by
-    have := (tendsto_ray_boundary_atTop hd ht 0 1).neg
-    simpa only [pow_zero, inv_one, mul_one, pow_one, neg_zero] using this
-  have hftc := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (hint1.add hint2) hlim
-  simp only [ofReal_zero, zero_mul, sub_zero, Complex.log_one, mul_zero, neg_zero] at hftc
-  rw [integral_add hint1 hint2, integral_const_mul] at hftc
-  linear_combination hftc
-
-lemma ibp_L_base {d : ℂ} (hd : d = dirUp ∨ d = dirDown) {t : ℝ} (ht : 0 < t) :
-    2 * ∫ s in Ioi (0 : ℝ), Lray d t 1 s =
-      -(t : ℂ) * ∫ s in Ioi (0 : ℝ),
-        Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * (Complex.log (1 - (s : ℂ) * d)) ^ 2 * d := by
-  have hderiv : ∀ s ∈ Ici (0 : ℝ),
-      HasDerivAt (fun s' : ℝ =>
-        -(Complex.exp (-(t : ℂ) * (-1 + (s' : ℂ) * d)) * (Complex.log (1 - (s' : ℂ) * d)) ^ 2))
-        ((t : ℂ) * (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * (Complex.log (1 - (s : ℂ) * d)) ^ 2 * d)
-          + 2 * Lray d t 1 s) s := by
-    intro s hs
-    have hs' : HasDerivAt (fun s' : ℝ => (s' : ℂ)) 1 s := Complex.ofRealCLM.hasDerivAt
-    have hexp : HasDerivAt (fun s' : ℝ => Complex.exp (-(t : ℂ) * (-1 + (s' : ℂ) * d)))
-        ((-(t : ℂ) * d) * Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d))) s := by
-      have h1 := ((hs'.mul_const d).const_add (-1 : ℂ)).const_mul (-(t : ℂ))
-      simpa [mul_comm] using h1.cexp
-    have hlog : HasDerivAt (fun s' : ℝ => (Complex.log (1 - (s' : ℂ) * d)) ^ 2)
-        (2 * Complex.log (1 - (s : ℂ) * d) * (-d / (1 - (s : ℂ) * d))) s := by
-      have h1 : HasDerivAt (fun s' : ℝ => Complex.log (1 - (s' : ℂ) * d))
-          (-d / (1 - (s : ℂ) * d)) s := by
-        have := ((hs'.mul_const d).const_sub (1 : ℂ)).clog_real (ray_mem_slitPlane_both hd hs)
+      have hmp := (measurePreserving_add_right (volume : Measure ℝ) (1 : ℝ)).setIntegral_preimage_emb
+        (measurableEmbedding_addRight (1 : ℝ))
+        (fun y => Real.exp (-(t * (y - 1))) * (y - 1) ^ (-x)) (Ioi 1)
+      have hpre : (fun y : ℝ => y + 1) ⁻¹' Ioi 1 = Ioi 0 := by
+        ext y; simp
+      rw [hpre] at hmp
+      simp only [add_sub_cancel_right] at hmp
+      rw [max_eq_right (by norm_num : (0 : ℝ) ≤ 1)]
+      exact hmp.symm
+    rw [hI] at hlim
+    exact hlim
+  · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < Real.pi / 3 by positivity)] with α hα
+    have hc := continuousOn_Bn t x α hα.1 (by linarith [hα.2, Real.pi_pos])
+    exact (Complex.continuous_im.comp_continuousOn hc).aestronglyMeasurable measurableSet_Ioi
+  · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < Real.pi / 3 by positivity)] with α hα
+    have hne : ∀ᵐ s ∂(volume.restrict (Ioi (0 : ℝ))), s ≠ 1 := by
+      have : ∀ᵐ s ∂(volume : Measure ℝ), s ≠ 1 := by
+        have := (Set.countable_singleton (1 : ℝ)).ae_notMem (volume : Measure ℝ)
         simpa using this
-      simpa using! h1.fun_pow 2
-    refine (hexp.mul hlog).neg.congr_deriv ?_
-    simp only [Lray, pow_one, div_eq_mul_inv]
-    ring
-  have hint1 : IntegrableOn (fun s : ℝ =>
-      (t : ℂ) * (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * (Complex.log (1 - (s : ℂ) * d)) ^ 2 * d)) (Ioi 0) := by
-    change Integrable _ _
-    have := (integrableOn_Lray_pow hd ht 0 2).const_mul (t : ℂ)
-    simpa only [pow_zero, inv_one, mul_one] using this
-  have hint2 : IntegrableOn (fun s : ℝ => 2 * Lray d t 1 s) (Ioi 0) := by
-    change Integrable _ _
-    have := (integrableOn_Lray_pow hd ht 1 1).const_mul (2 : ℂ)
-    simpa only [Lray, pow_one] using this
-  have hlim : Tendsto (fun s : ℝ =>
-      -(Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * (Complex.log (1 - (s : ℂ) * d)) ^ 2)) atTop (𝓝 0) := by
-    have := (tendsto_ray_boundary_atTop hd ht 0 2).neg
-    simpa only [pow_zero, inv_one, mul_one, neg_zero] using this
-  have hftc := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (hint1.add hint2) hlim
-  simp only [ofReal_zero, zero_mul, sub_zero, Complex.log_one, zero_pow two_ne_zero, mul_zero, neg_zero] at hftc
-  rw [integral_add hint1 hint2, integral_const_mul, integral_const_mul] at hftc
-  linear_combination hftc
+      exact ae_restrict_of_ae this
+    filter_upwards [ae_restrict_mem measurableSet_Ioi, hne] with s hs hs1
+    calc ‖(Bn t x α s).im‖ ≤ ‖Bn t x α s‖ := Complex.abs_im_le_norm _
+      _ ≤ _ := norm_Bn_le_lim ht hx0.le hα.1 hα.2.le hs hs1
+  · have hne : ∀ᵐ s ∂(volume.restrict (Ioi (0 : ℝ))), s ≠ 1 := by
+      have : ∀ᵐ s ∂(volume : Measure ℝ), s ≠ 1 := by
+        have := (Set.countable_singleton (1 : ℝ)).ae_notMem (volume : Measure ℝ)
+        simpa using this
+      exact ae_restrict_of_ae this
+    filter_upwards [hne] with s hs1
+    rcases lt_or_gt_of_ne hs1 with h | h
+    · have : L s = 0 := by
+        simp only [L]
+        exact Set.indicator_of_notMem (by simp; linarith) _
+      rw [this]
+      exact tendsto_im_lt h
+    · have hz := (Complex.continuous_im.tendsto _).comp (tendsto_Bn_gt (t := t) (x := x) h)
+      have : L s = Real.sin (Real.pi * x) * (Real.exp (-(t * (s - 1))) * (s - 1) ^ (-x)) := by
+        simp only [L]
+        exact Set.indicator_of_mem (by simpa using h) _
+      have hval : (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ))
+          + (((Real.log (s - 1) : ℝ) : ℂ) - (Real.pi : ℂ) * Complex.I) * (-(x : ℂ)))).im
+          = Real.sin (Real.pi * x) * (Real.exp (-(t * (s - 1))) * (s - 1) ^ (-x)) := by
+        rw [Complex.exp_im]
+        simp
+        have e1 : -(t * (-1 + s)) = -(t * (s - 1)) := by ring
+        have e2 : -(Real.log (s - 1) * x) = Real.log (s - 1) * (-x) := by ring
+        rw [e1, e2, Real.exp_add, Real.rpow_def_of_pos (by linarith : 0 < s - 1)]
+        ring
+      rw [this, ← hval]
+      exact hz
 
-lemma ibp_J_step {d : ℂ} (hd : d = dirUp ∨ d = dirDown) {t : ℝ} (ht : 0 < t) {m : ℕ} (hm : 1 ≤ m) :
-    (m : ℂ) * (∫ s in Ioi (0 : ℝ), Jray d t (m + 1) s)
-      - (t : ℂ) * (∫ s in Ioi (0 : ℝ), Jray d t m s) = -Complex.exp (t : ℂ) := by
-  obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = k + 1 := ⟨m - 1, (Nat.sub_add_cancel hm).symm⟩
-  have hderiv : ∀ s ∈ Ici (0 : ℝ),
-      HasDerivAt (fun s' : ℝ =>
-        Complex.exp (-(t : ℂ) * (-1 + (s' : ℂ) * d)) * ((1 - (s' : ℂ) * d) ^ (k + 1))⁻¹)
-        (((k + 1 : ℕ) : ℂ) * Jray d t (k + 2) s - (t : ℂ) * Jray d t (k + 1) s) s := by
-    intro s hs
-    have hs' : HasDerivAt (fun s' : ℝ => (s' : ℂ)) 1 s := Complex.ofRealCLM.hasDerivAt
-    have hne : 1 - (s : ℂ) * d ≠ 0 := Complex.slitPlane_ne_zero (ray_mem_slitPlane_both hd hs)
-    have hlin : HasDerivAt (fun s' : ℝ => 1 - (s' : ℂ) * d) (-d) s := by
-      simpa using (hs'.mul_const d).const_sub (1 : ℂ)
-    have hexp : HasDerivAt (fun s' : ℝ => Complex.exp (-(t : ℂ) * (-1 + (s' : ℂ) * d)))
-        ((-(t : ℂ) * d) * Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d))) s := by
-      have h1 := ((hs'.mul_const d).const_add (-1 : ℂ)).const_mul (-(t : ℂ))
-      simpa [mul_comm] using h1.cexp
-    have hpow : HasDerivAt (fun s' : ℝ => ((1 - (s' : ℂ) * d) ^ (k + 1))⁻¹)
-        (-(((k + 1 : ℕ) : ℂ) * (1 - (s : ℂ) * d) ^ k * (-d)) / ((1 - (s : ℂ) * d) ^ (k + 1)) ^ 2) s := by
-      have h1 : HasDerivAt (fun s' : ℝ => (1 - (s' : ℂ) * d) ^ (k + 1))
-          (((k + 1 : ℕ) : ℂ) * (1 - (s : ℂ) * d) ^ k * (-d)) s := by
-        simpa using! hlin.fun_pow (k + 1)
-      exact h1.inv (pow_ne_zero (k + 1) hne)
-    refine (hexp.fun_mul hpow).congr_deriv ?_
-    simp only [Jray, pow_succ]
-    have hk_ne : (1 - (s : ℂ) * d) ^ k ≠ 0 := pow_ne_zero k hne
-    field_simp [hne, hk_ne]
-    ring
-  have hint1 := (integrableOn_Jray hd ht (k + 2)).const_mul ((k + 1 : ℕ) : ℂ)
-  have hint2 := (integrableOn_Jray hd ht (k + 1)).const_mul (t : ℂ)
-  have hlim : Tendsto (fun s : ℝ =>
-      Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * ((1 - (s : ℂ) * d) ^ (k + 1))⁻¹) atTop (𝓝 0) := by
-    simpa only [pow_zero, mul_one] using tendsto_ray_boundary_atTop hd ht (k + 1) 0
-  have hftc := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (hint1.sub hint2) hlim
-  rw [integral_sub hint1 hint2, integral_const_mul, integral_const_mul] at hftc
-  simpa using hftc
+noncomputable def Gn (t x : ℝ) : ℂ := ∫ s in Ioi (0 : ℝ), Bn t x (Real.pi / 4) s
 
-lemma ibp_L_step {d : ℂ} (hd : d = dirUp ∨ d = dirDown) {t : ℝ} (ht : 0 < t) {m : ℕ} (hm : 1 ≤ m) :
-    (m : ℂ) * (∫ s in Ioi (0 : ℝ), Lray d t (m + 1) s)
-      - (t : ℂ) * (∫ s in Ioi (0 : ℝ), Lray d t m s)
-      - (∫ s in Ioi (0 : ℝ), Jray d t (m + 1) s) = 0 := by
-  obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = k + 1 := ⟨m - 1, (Nat.sub_add_cancel hm).symm⟩
-  have hderiv : ∀ s ∈ Ici (0 : ℝ),
-      HasDerivAt (fun s' : ℝ =>
-        Complex.exp (-(t : ℂ) * (-1 + (s' : ℂ) * d)) * ((1 - (s' : ℂ) * d) ^ (k + 1))⁻¹
-          * Complex.log (1 - (s' : ℂ) * d))
-        (((k + 1 : ℕ) : ℂ) * Lray d t (k + 2) s - (t : ℂ) * Lray d t (k + 1) s - Jray d t (k + 2) s) s := by
-    intro s hs
-    have hs' : HasDerivAt (fun s' : ℝ => (s' : ℂ)) 1 s := Complex.ofRealCLM.hasDerivAt
-    have hne : 1 - (s : ℂ) * d ≠ 0 := Complex.slitPlane_ne_zero (ray_mem_slitPlane_both hd hs)
-    have hlin : HasDerivAt (fun s' : ℝ => 1 - (s' : ℂ) * d) (-d) s := by
-      simpa using (hs'.mul_const d).const_sub (1 : ℂ)
-    have hexp : HasDerivAt (fun s' : ℝ => Complex.exp (-(t : ℂ) * (-1 + (s' : ℂ) * d)))
-        ((-(t : ℂ) * d) * Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d))) s := by
-      have h1 := ((hs'.mul_const d).const_add (-1 : ℂ)).const_mul (-(t : ℂ))
-      simpa [mul_comm] using h1.cexp
-    have hpow : HasDerivAt (fun s' : ℝ => ((1 - (s' : ℂ) * d) ^ (k + 1))⁻¹)
-        (-(((k + 1 : ℕ) : ℂ) * (1 - (s : ℂ) * d) ^ k * (-d)) / ((1 - (s : ℂ) * d) ^ (k + 1)) ^ 2) s := by
-      have h1 : HasDerivAt (fun s' : ℝ => (1 - (s' : ℂ) * d) ^ (k + 1))
-          (((k + 1 : ℕ) : ℂ) * (1 - (s : ℂ) * d) ^ k * (-d)) s := by
-        simpa using! hlin.fun_pow (k + 1)
-      exact h1.inv (pow_ne_zero (k + 1) hne)
-    have hlog : HasDerivAt (fun s' : ℝ => Complex.log (1 - (s' : ℂ) * d))
-        (-d / (1 - (s : ℂ) * d)) s :=
-      hlin.clog_real (ray_mem_slitPlane_both hd hs)
-    refine ((hexp.fun_mul hpow).fun_mul hlog).congr_deriv ?_
-    simp only [Lray, Jray, pow_succ]
-    have hk_ne : (1 - (s : ℂ) * d) ^ k ≠ 0 := pow_ne_zero k hne
-    field_simp [hne, hk_ne]
-    ring
-  have hint1 : IntegrableOn (fun s : ℝ => ((k + 1 : ℕ) : ℂ) * Lray d t (k + 2) s) (Ioi 0) := by
-    change Integrable _ _
-    simpa only [Lray, pow_one] using (integrableOn_Lray_pow hd ht (k + 2) 1).const_mul ((k + 1 : ℕ) : ℂ)
-  have hint2 : IntegrableOn (fun s : ℝ => (t : ℂ) * Lray d t (k + 1) s) (Ioi 0) := by
-    change Integrable _ _
-    simpa only [Lray, pow_one] using (integrableOn_Lray_pow hd ht (k + 1) 1).const_mul (t : ℂ)
-  have hint3 := integrableOn_Jray hd ht (k + 2)
-  have hint12 : IntegrableOn (fun s : ℝ => ((k + 1 : ℕ) : ℂ) * Lray d t (k + 2) s - (t : ℂ) * Lray d t (k + 1) s) (Ioi 0) :=
-    hint1.sub hint2
-  have hlim : Tendsto (fun s : ℝ =>
-      Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * d)) * ((1 - (s : ℂ) * d) ^ (k + 1))⁻¹
-        * Complex.log (1 - (s : ℂ) * d)) atTop (𝓝 0) := by
-    simpa only [pow_one] using tendsto_ray_boundary_atTop hd ht (k + 1) 1
-  have hftc := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (hint12.sub hint3) hlim
-  rw [integral_sub hint12 hint3, integral_sub hint1 hint2,
-    integral_const_mul, integral_const_mul] at hftc
-  simpa using hftc
+lemma Gn_im {t : ℝ} (ht : 0 < t) (x : ℝ) {α : ℝ} (hα : 0 < α) (hα2 : α < Real.pi / 2) :
+    (Gn t x).im = ∫ s in Ioi (0 : ℝ), (Bn t x α s).im := by
+  have hpi := Real.pi_pos
+  unfold Gn
+  rw [← Aint_const ht x hα hα2]
+  have := ContinuousLinearMap.integral_comp_comm Complex.imCLM (integrable_Bn ht x hα hα2)
+  simpa using this.symm
 
-lemma J_contour_eq {t : ℝ} (ht : 0 < t) :
-    ∀ n : ℕ,
-      (∫ s in Ioi (0 : ℝ), Jray dirUp t (n + 1) s) - (∫ s in Ioi (0 : ℝ), Jray dirDown t (n + 1) s)
-      = 2 * (Real.pi : ℂ) * I * (t : ℂ) ^ n / (n.factorial : ℂ) := by
+lemma Gn_im_base {t : ℝ} (ht : 0 < t) {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
+    (Gn t x).im = Real.sin (Real.pi * x) * ((1 / t) ^ (1 - x) * Real.Gamma (1 - x)) := by
+  have hpi := Real.pi_pos
+  have h1 := tendsto_J0 ht hx0 hx1
+  have h2 : Tendsto (fun α : ℝ => ∫ s in Ioi (0 : ℝ), (Bn t x α s).im) (𝓝[>] 0)
+      (𝓝 (Gn t x).im) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < Real.pi / 3 by positivity)] with α hα
+    exact Gn_im ht x hα.1 (by linarith [hα.2])
+  rw [gamma_int ht hx1] at h1
+  exact tendsto_nhds_unique h2 h1
+
+lemma hasDerivAt_Fn (t x : ℝ) {α s : ℝ} (hα : 0 < α) (hα2 : α < Real.pi) (hs : 0 < s) :
+    HasDerivAt (fun r : ℝ => Fn t x α r)
+      (om α * (-(t : ℂ) * Fn t x α s + (x : ℂ) * Fn t (x + 1) α s)) s := by
+  have hmu : HasDerivAt (fun r : ℝ => (-1 : ℂ) + (r : ℂ) * om α) (om α) s := by
+    have := ((hasDerivAt_id s).ofReal_comp.mul_const (om α)).const_add (-1 : ℂ)
+    simpa using this
+  have he : HasDerivAt (fun r : ℝ => Complex.exp (-(t : ℂ) * (-1 + (r : ℂ) * om α)))
+      (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α)) * (-(t : ℂ) * om α)) s :=
+    (hmu.const_mul (-(t : ℂ))).cexp
+  have hw : HasDerivAt (fun r : ℝ => wv α r) (-(om α)) s := by
+    have := ((hasDerivAt_id s).ofReal_comp.mul_const (om α)).const_sub (1 : ℂ)
+    simpa [wv] using this
+  have hp : HasDerivAt (fun r : ℝ => (wv α r) ^ (-(x : ℂ)))
+      ((-(x : ℂ)) * (wv α s) ^ (-(x : ℂ) - 1) * (-(om α))) s :=
+    (Complex.hasStrictDerivAt_cpow_const (c := -(x : ℂ)) (wv_slit hα hα2 hs)).hasDerivAt.comp s hw
+  have := he.mul hp
+  have h2 := this.congr_deriv (g' := om α * (-(t : ℂ) * Fn t x α s + (x : ℂ) * Fn t (x + 1) α s)) (by
+    unfold Fn
+    have : (-(((x + 1 : ℝ)) : ℂ)) = -(x : ℂ) - 1 := by push_cast; ring
+    rw [this]
+    ring)
+  exact h2
+
+lemma Fn_zero (t x α : ℝ) : Fn t x α 0 = (Real.exp t : ℂ) := by
+  simp [Fn, wv]
+
+lemma tendsto_Fn {t : ℝ} (ht : 0 < t) (x : ℝ) {α : ℝ} (hα : 0 < α) (hα2 : α < Real.pi / 2) :
+    Tendsto (fun r : ℝ => Fn t x α r) atTop (𝓝 0) := by
+  have hpi := Real.pi_pos
+  have hsin : 0 < Real.sin α := Real.sin_pos_of_pos_of_lt_pi hα (by linarith)
+  have hcos : 0 < Real.cos α := Real.cos_pos_of_mem_Ioo ⟨by linarith, hα2⟩
+  have hg := tendsto_poly_exp |x| (t * Real.cos α) (mul_pos ht hcos)
+  have hg2 := hg.const_mul (Real.exp t * Real.sin α ^ (-|x|))
+  simp only [mul_zero] at hg2
+  refine squeeze_zero_norm' ?_ hg2
+  filter_upwards [eventually_gt_atTop 0] with s hs
+  have := norm_Bn_le t x hsin (le_refl _) (le_refl _) (Real.sin_le_one α) hs.le ht.le
+  have hB : ‖Bn t x α s‖ = ‖Fn t x α s‖ := by
+    unfold Bn; rw [norm_mul, norm_om, mul_one]
+  rw [← hB]
+  calc ‖Bn t x α s‖ ≤ _ := this
+    _ = _ := by ring
+
+lemma Gn_rec {t : ℝ} (ht : 0 < t) (x : ℝ) :
+    -(t : ℂ) * Gn t x + (x : ℂ) * Gn t (x + 1) = -(Real.exp t : ℂ) := by
+  have hpi := Real.pi_pos
+  have hα : 0 < Real.pi / 4 := by positivity
+  have hα2 : Real.pi / 4 < Real.pi / 2 := by linarith
+  have hα3 : Real.pi / 4 < Real.pi := by linarith
+  have hint : IntegrableOn (fun s => om (Real.pi / 4) *
+      (-(t : ℂ) * Fn t x (Real.pi / 4) s + (x : ℂ) * Fn t (x + 1) (Real.pi / 4) s)) (Ioi 0) := by
+    have h1 := (integrable_Bn ht x hα hα2).const_mul (-(t : ℂ))
+    have h2 := (integrable_Bn ht (x + 1) hα hα2).const_mul (x : ℂ)
+    refine IntegrableOn.congr_fun (h1.add h2) (fun s _ => ?_) measurableSet_Ioi
+    simp only [Pi.add_apply, Bn]
+    ring
+  have hK0 : ContinuousAt (fun r : ℝ => Fn t x (Real.pi / 4) r) 0 := by
+    have h1 : ContinuousAt (fun r : ℝ => (wv (Real.pi / 4) r) ^ (-(x : ℂ))) 0 := by
+      refine ContinuousAt.cpow (by unfold wv; fun_prop) continuousAt_const ?_
+      simp [wv]
+    unfold Fn
+    fun_prop
+  have key := integral_Ioi_of_hasDerivAt_of_tendsto (f := fun r : ℝ => Fn t x (Real.pi / 4) r)
+    (f' := fun s => om (Real.pi / 4) *
+      (-(t : ℂ) * Fn t x (Real.pi / 4) s + (x : ℂ) * Fn t (x + 1) (Real.pi / 4) s))
+    (a := 0) (m := 0) hK0.continuousWithinAt
+    (fun s hs => hasDerivAt_Fn t x hα hα3 hs) hint (tendsto_Fn ht x hα hα2)
+  rw [Fn_zero] at key
+  have h1 := (integrable_Bn ht x hα hα2).const_mul (-(t : ℂ))
+  have h2 := (integrable_Bn ht (x + 1) hα hα2).const_mul (x : ℂ)
+  have hsplit : ∫ s in Ioi (0 : ℝ), om (Real.pi / 4) *
+      (-(t : ℂ) * Fn t x (Real.pi / 4) s + (x : ℂ) * Fn t (x + 1) (Real.pi / 4) s)
+      = -(t : ℂ) * Gn t x + (x : ℂ) * Gn t (x + 1) := by
+    unfold Gn
+    rw [← integral_const_mul, ← integral_const_mul, ← integral_add h1 h2]
+    refine setIntegral_congr_fun measurableSet_Ioi (fun s _ => ?_)
+    simp only [Bn]
+    ring
+  rw [← hsplit, key]
+  ring
+
+noncomputable def Psi (t x : ℝ) : ℝ := Real.pi * t ^ (x - 1) / Real.Gamma x
+
+lemma Psi_succ {t : ℝ} (ht : 0 < t) {z : ℝ} (hz : 0 < z) :
+    Psi t (z + 1) = t * Psi t z / z := by
+  unfold Psi
+  have e1 : t ^ (z + 1 - 1) = t ^ z := by ring_nf
+  have e2 : t ^ z = t ^ (z - 1) * t := by
+    rw [← Real.rpow_add_one ht.ne' (z - 1)]
+    ring_nf
+  have hg : 0 < Real.Gamma z := Real.Gamma_pos_of_pos hz
+  rw [Real.Gamma_add_one hz.ne', e1, e2]
+  field_simp
+
+lemma Gn_im_rec {t : ℝ} (ht : 0 < t) (x : ℝ) :
+    -t * (Gn t x).im + x * (Gn t (x + 1)).im = 0 := by
+  have := congrArg Complex.im (Gn_rec ht x)
+  simpa using this
+
+lemma Gn_im_eq_Psi {t : ℝ} (ht : 0 < t) :
+    ∀ n : ℕ, ∀ y : ℝ, 0 < y → y < 1 → (Gn t (y + n)).im = Psi t (y + n) := by
   intro n
   induction n with
   | zero =>
-    rw [ibp_J_base (Or.inl rfl) ht, ibp_J_base (Or.inr rfl) ht, ← mul_sub, contour_log_one ht]
-    have ht_ne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
-    field_simp [ht_ne]
-    ring
+    intro y hy0 hy1
+    simp only [Nat.cast_zero, add_zero]
+    rw [Gn_im_base ht hy0 hy1]
+    unfold Psi
+    have hs : 0 < Real.sin (Real.pi * y) :=
+      Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])
+    have hg : 0 < Real.Gamma y := Real.Gamma_pos_of_pos hy0
+    have hrefl := Real.Gamma_mul_Gamma_one_sub y
+    have hpow : (1 / t) ^ (1 - y) = t ^ (y - 1) := by
+      rw [one_div, Real.inv_rpow ht.le, ← Real.rpow_neg ht.le]
+      congr 1
+      ring
+    rw [hpow]
+    field_simp
+    rw [eq_div_iff hs.ne'] at hrefl
+    nlinarith [hrefl]
   | succ n ih =>
-    have hup := ibp_J_step (Or.inl rfl) ht (Nat.succ_pos n)
-    have hdn := ibp_J_step (Or.inr rfl) ht (Nat.succ_pos n)
-    have hsub : ((n + 1 : ℕ) : ℂ) * ((∫ s in Ioi (0 : ℝ), Jray dirUp t (n + 2) s)
-        - (∫ s in Ioi (0 : ℝ), Jray dirDown t (n + 2) s))
-        = (t : ℂ) * ((∫ s in Ioi (0 : ℝ), Jray dirUp t (n + 1) s)
-          - (∫ s in Ioi (0 : ℝ), Jray dirDown t (n + 1) s)) := by
-      linear_combination hup - hdn
-    rw [ih] at hsub
-    have hn_ne : ((n + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-    have hfac_ne : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-    have hfac_succ : ((n + 1).factorial : ℂ) = ((n + 1 : ℕ) : ℂ) * (n.factorial : ℂ) := by
-      rw [Nat.factorial_succ, Nat.cast_mul]
-    rw [hfac_succ]
-    apply mul_left_cancel₀ hn_ne
-    rw [hsub]
-    field_simp [hn_ne, hfac_ne]
-    push_cast
-    ring
+    intro y hy0 hy1
+    have hpos : 0 < y + n := by positivity
+    have h1 := Gn_im_rec ht (y + n)
+    have h2 := ih y hy0 hy1
+    have e : y + ((n + 1 : ℕ) : ℝ) = y + n + 1 := by push_cast; ring
+    rw [e, Psi_succ ht hpos, ← h2]
+    rw [eq_div_iff hpos.ne']
+    linarith
 
-lemma L_contour_eq {t : ℝ} (ht : 0 < t) :
-    ∀ n : ℕ,
-      (∫ s in Ioi (0 : ℝ), Lray dirUp t (n + 1) s) - (∫ s in Ioi (0 : ℝ), Lray dirDown t (n + 1) s)
-      = 2 * (Real.pi : ℂ) * I * (t : ℂ) ^ n
-          * (-(Real.eulerMascheroniConstant : ℂ) + ((harmonic n : ℚ) : ℂ) - (Real.log t : ℂ))
-          / (n.factorial : ℂ) := by
-  intro n
-  induction n with
-  | zero =>
-    have hup := ibp_L_base (Or.inl rfl) ht
-    have hdn := ibp_L_base (Or.inr rfl) ht
-    have hsub : 2 * ((∫ s in Ioi (0 : ℝ), Lray dirUp t 1 s) - (∫ s in Ioi (0 : ℝ), Lray dirDown t 1 s))
-        = -(t : ℂ) * ((∫ s in Ioi (0 : ℝ),
-            Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirUp)) * (Complex.log (1 - (s : ℂ) * dirUp)) ^ 2 * dirUp)
-          - (∫ s in Ioi (0 : ℝ),
-            Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * dirDown)) * (Complex.log (1 - (s : ℂ) * dirDown)) ^ 2 * dirDown)) := by
-      linear_combination hup - hdn
-    rw [contour_log_two ht] at hsub
-    have ht_ne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
-    simp only [pow_zero, mul_one, harmonic_zero, Rat.cast_zero, add_zero, Nat.factorial_zero,
-      Nat.cast_one, div_one]
-    apply mul_left_cancel₀ (two_ne_zero : (2 : ℂ) ≠ 0)
-    rw [hsub]
-    field_simp [ht_ne]
-    ring
-  | succ n ih =>
-    have hup := ibp_L_step (Or.inl rfl) ht (Nat.succ_pos n)
-    have hdn := ibp_L_step (Or.inr rfl) ht (Nat.succ_pos n)
-    have hsub : ((n + 1 : ℕ) : ℂ) * ((∫ s in Ioi (0 : ℝ), Lray dirUp t (n + 2) s)
-        - (∫ s in Ioi (0 : ℝ), Lray dirDown t (n + 2) s))
-        = (t : ℂ) * ((∫ s in Ioi (0 : ℝ), Lray dirUp t (n + 1) s)
-            - (∫ s in Ioi (0 : ℝ), Lray dirDown t (n + 1) s))
-          + ((∫ s in Ioi (0 : ℝ), Jray dirUp t (n + 2) s)
-            - (∫ s in Ioi (0 : ℝ), Jray dirDown t (n + 2) s)) := by
-      linear_combination hup - hdn
-    rw [ih, J_contour_eq ht (n + 1)] at hsub
-    have hn_ne : ((n + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-    have hfac_ne : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-    have hfac_succ : ((n + 1).factorial : ℂ) = ((n + 1 : ℕ) : ℂ) * (n.factorial : ℂ) := by
-      rw [Nat.factorial_succ, Nat.cast_mul]
-    rw [harmonic_succ]
-    push_cast
-    rw [hfac_succ] at hsub ⊢
-    apply mul_left_cancel₀ hn_ne
-    rw [hsub]
-    field_simp [hn_ne, hfac_ne]
-    push_cast
-    ring
+noncomputable def Dx (t x α s : ℝ) : ℂ := -Complex.log (wv α s) * Bn t x α s
 
-end OMA.P_mo_232186
+lemma hasDerivAt_Bn_x (t x : ℝ) {α s : ℝ} (hα : 0 < α) (hα2 : α < Real.pi) (hs : 0 < s) :
+    HasDerivAt (fun y : ℝ => Bn t y α s) (Dx t x α s) x := by
+  have hw0 : wv α s ≠ 0 := slitPlane_ne_zero (wv_slit hα hα2 hs)
+  have hg : HasDerivAt (fun y : ℝ => -(y : ℂ)) (-1) x := by
+    exact (hasDerivAt_id' x).ofReal_comp.neg
+  have hc : HasDerivAt (fun y : ℝ => (wv α s) ^ (-(y : ℂ)))
+      ((wv α s) ^ (-(x : ℂ)) * Complex.log (wv α s) * (-1)) x :=
+    (Complex.hasStrictDerivAt_const_cpow (y := -(x : ℂ)) (Or.inl hw0)).hasDerivAt.comp x hg
+  have := (hc.const_mul (Complex.exp (-(t : ℂ) * (-1 + (s : ℂ) * om α)))).mul_const (om α)
+  have h2 := this.congr_deriv (g' := Dx t x α s) (by unfold Dx Bn Fn; ring)
+  exact h2
+
+lemma norm_log_le {w : ℂ} {σ : ℝ} (hσ : 0 < σ) (h1 : σ ≤ ‖w‖) :
+    ‖Complex.log w‖ ≤ ‖w‖ + 1 / σ + Real.pi := by
+  have hw0 : 0 < ‖w‖ := lt_of_lt_of_le hσ h1
+  have hlog : |Real.log ‖w‖| ≤ ‖w‖ + 1 / σ := by
+    rcases le_or_gt 1 ‖w‖ with h | h
+    · rw [abs_of_nonneg (Real.log_nonneg h)]
+      have := Real.log_le_sub_one_of_pos hw0
+      have : 0 ≤ 1 / σ := by positivity
+      linarith
+    · rw [abs_of_neg (Real.log_neg hw0 h)]
+      have h2 := Real.log_le_sub_one_of_pos (inv_pos.2 hw0)
+      rw [Real.log_inv] at h2
+      have h3 : ‖w‖⁻¹ ≤ 1 / σ := by
+        rw [one_div]
+        exact inv_anti₀ hσ h1
+      linarith
+  calc ‖Complex.log w‖ ≤ |(Complex.log w).re| + |(Complex.log w).im| :=
+        Complex.norm_le_abs_re_add_abs_im _
+    _ ≤ (‖w‖ + 1 / σ) + Real.pi := by
+        rw [Complex.log_re, Complex.log_im]
+        exact add_le_add hlog (Complex.abs_arg_le_pi w)
+
+lemma norm_Bn_le_N (t x N : ℝ) {α σ c1 : ℝ} (hσ0 : 0 < σ) (hσ : σ ≤ Real.sin α)
+    (hc : c1 ≤ Real.cos α) (hsin1 : Real.sin α ≤ 1) {s : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
+    (hxN : |x| ≤ N) :
+    ‖Bn t x α s‖ ≤ Real.exp t * (Real.exp (-(t * c1) * s) * (σ ^ (-N) * (1 + s) ^ N)) := by
+  have hw0 : wv α s ≠ 0 := wv_ne_zero (lt_of_lt_of_le hσ0 hσ) s
+  unfold Bn
+  rw [norm_mul, norm_om, mul_one, norm_Fn t x α s hw0]
+  have h1 : ‖wv α s‖ ^ (-x) ≤ σ ^ (-N) * (1 + s) ^ N := by
+    refine rpow_norm_le' hσ0 (hσ.trans hsin1) hs (hσ.trans (sin_le_norm_wv (hσ0.le.trans hσ) s))
+      (norm_wv_le α hs) (-x) N (by rw [abs_neg]; exact hxN)
+  have h2 : Real.exp (t - t * s * Real.cos α) ≤ Real.exp t * Real.exp (-(t * c1) * s) := by
+    rw [← Real.exp_add]
+    apply Real.exp_le_exp.2
+    nlinarith [mul_nonneg (mul_nonneg ht hs) (sub_nonneg.2 hc)]
+  have hN0 : 0 ≤ σ ^ (-N) * (1 + s) ^ N :=
+    mul_nonneg (Real.rpow_nonneg hσ0.le _) (Real.rpow_nonneg (by linarith) _)
+  calc Real.exp (t - t * s * Real.cos α) * ‖wv α s‖ ^ (-x)
+      ≤ (Real.exp t * Real.exp (-(t * c1) * s)) * (σ ^ (-N) * (1 + s) ^ N) :=
+        mul_le_mul h2 h1 (Real.rpow_nonneg (norm_nonneg _) _) (by positivity)
+    _ = _ := by ring
+
+lemma norm_Dx_le (t x N : ℝ) {α σ c1 : ℝ} (hσ0 : 0 < σ) (hσ : σ ≤ Real.sin α)
+    (hc : c1 ≤ Real.cos α) (hsin1 : Real.sin α ≤ 1) {s : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
+    (hxN : |x| ≤ N) :
+    ‖Dx t x α s‖ ≤ ((1 + 1 / σ + Real.pi) * Real.exp t * σ ^ (-N)) *
+      (Real.exp (-(t * c1) * s) * (1 + s) ^ (N + 1)) := by
+  have hpi := Real.pi_pos
+  have hlow : σ ≤ ‖wv α s‖ := hσ.trans (sin_le_norm_wv (hσ0.le.trans hσ) s)
+  have hup := norm_wv_le α hs
+  have hlog := norm_log_le hσ0 hlow
+  have hB := norm_Bn_le_N t x N hσ0 hσ hc hsin1 hs ht hxN
+  have hK : ‖Complex.log (wv α s)‖ ≤ (1 + 1 / σ + Real.pi) * (1 + s) := by
+    have : 0 ≤ 1 / σ := by positivity
+    nlinarith
+  have hs1 : (1 + s) * (1 + s) ^ N = (1 + s) ^ (N + 1) := by
+    rw [Real.rpow_add_one (ne_of_gt (by linarith : (0 : ℝ) < 1 + s)) N]
+    ring
+  unfold Dx
+  rw [norm_mul, norm_neg]
+  have hBn : 0 ≤ ‖Bn t x α s‖ := norm_nonneg _
+  have hpos : 0 ≤ Real.exp t * (Real.exp (-(t * c1) * s) * (σ ^ (-N) * (1 + s) ^ N)) := by
+    positivity
+  calc ‖Complex.log (wv α s)‖ * ‖Bn t x α s‖
+      ≤ ((1 + 1 / σ + Real.pi) * (1 + s)) *
+        (Real.exp t * (Real.exp (-(t * c1) * s) * (σ ^ (-N) * (1 + s) ^ N))) :=
+        mul_le_mul hK hB hBn (by positivity)
+    _ = _ := by
+        rw [← hs1]
+        generalize (1 + s) ^ N = P
+        ring
+
+lemma continuousOn_Dx (t x α : ℝ) (hα : 0 < α) (hα2 : α < Real.pi) :
+    ContinuousOn (fun s : ℝ => Dx t x α s) (Ioi 0) := by
+  have h1 : ContinuousOn (fun s : ℝ => Complex.log (wv α s)) (Ioi 0) := by
+    refine ContinuousOn.clog ?_ (fun s hs => wv_slit hα hα2 hs)
+    unfold wv
+    have := continuous_om
+    fun_prop
+  have h2 := continuousOn_Bn t x α hα hα2
+  unfold Dx
+  exact h1.neg.mul h2
+
+lemma abs_le_of_mem (x₀ y : ℝ) (hy : y ∈ Ioo (x₀ - 1) (x₀ + 1)) : |y| ≤ |x₀| + 1 := by
+  rw [abs_le]
+  rcases abs_cases x₀ with ⟨h, h'⟩ | ⟨h, h'⟩ <;> constructor <;> linarith [hy.1, hy.2]
+
+lemma hasDerivAt_Gn_x {t : ℝ} (ht : 0 < t) (x₀ : ℝ) :
+    HasDerivAt (Gn t) (∫ s in Ioi (0 : ℝ), Dx t x₀ (Real.pi / 4) s) x₀ := by
+  have hpi := Real.pi_pos
+  have hα : 0 < Real.pi / 4 := by positivity
+  have hα2 : Real.pi / 4 < Real.pi / 2 := by linarith
+  have hα3 : Real.pi / 4 < Real.pi := by linarith
+  have hsin : 0 < Real.sin (Real.pi / 4) := Real.sin_pos_of_pos_of_lt_pi hα hα3
+  have hcos : 0 < Real.cos (Real.pi / 4) := Real.cos_pos_of_mem_Ioo ⟨by linarith, hα2⟩
+  have hmem : Ioo (x₀ - 1) (x₀ + 1) ∈ 𝓝 x₀ := Ioo_mem_nhds (by linarith) (by linarith)
+  have hbound_int : Integrable (fun s : ℝ =>
+      ((1 + 1 / Real.sin (Real.pi / 4) + Real.pi) * Real.exp t * Real.sin (Real.pi / 4) ^ (-(|x₀| + 1))) *
+        (Real.exp (-(t * Real.cos (Real.pi / 4)) * s) * (1 + s) ^ (|x₀| + 1 + 1)))
+      (volume.restrict (Ioi (0 : ℝ))) :=
+    (int_poly_exp _ _ (mul_pos ht hcos)).const_mul _
+  have hm1 : ∀ᶠ y in 𝓝 x₀, AEStronglyMeasurable (fun s => Bn t y (Real.pi / 4) s)
+      (volume.restrict (Ioi (0 : ℝ))) :=
+    Eventually.of_forall (fun y =>
+      (continuousOn_Bn t y _ hα hα3).aestronglyMeasurable measurableSet_Ioi)
+  have hm2 : AEStronglyMeasurable (fun s => Dx t x₀ (Real.pi / 4) s)
+      (volume.restrict (Ioi (0 : ℝ))) :=
+    (continuousOn_Dx t x₀ _ hα hα3).aestronglyMeasurable measurableSet_Ioi
+  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (μ := volume.restrict (Ioi (0 : ℝ))) (F := fun y s => Bn t y (Real.pi / 4) s)
+    (F' := fun y s => Dx t y (Real.pi / 4) s) (x₀ := x₀) hmem hm1
+    (integrable_Bn ht x₀ hα hα2) hm2 ?_ hbound_int ?_
+  · exact key.2
+  · refine ae_restrict_of_forall_mem measurableSet_Ioi (fun s hs y hy => ?_)
+    exact norm_Dx_le t y (|x₀| + 1) hsin le_rfl le_rfl (Real.sin_le_one _) (le_of_lt hs) ht.le
+      (abs_le_of_mem x₀ y hy)
+  · refine ae_restrict_of_forall_mem measurableSet_Ioi (fun s hs y hy => ?_)
+    exact hasDerivAt_Bn_x t y hα hα3 hs
+
+noncomputable def PsiD (t : ℝ) (k : ℕ) : ℝ :=
+  Real.pi * t ^ k * (Real.log t - (-Real.eulerMascheroniConstant + (harmonic k : ℝ)))
+    / (k.factorial : ℝ)
+
+lemma hasDerivAt_Psi {t : ℝ} (ht : 0 < t) (k : ℕ) :
+    HasDerivAt (Psi t) (PsiD t k) ((k : ℝ) + 1) := by
+  have hΓ := Real.hasDerivAt_Gamma_nat k
+  have hΓ0 : Real.Gamma ((k : ℝ) + 1) ≠ 0 := (Real.Gamma_pos_of_pos (by positivity)).ne'
+  have ht' : HasDerivAt (fun x : ℝ => t ^ (x - 1))
+      (Real.log t * 1 * t ^ ((k : ℝ) + 1 - 1)) ((k : ℝ) + 1) :=
+    HasDerivAt.const_rpow ht ((hasDerivAt_id' ((k : ℝ) + 1)).sub_const 1)
+  have h := (ht'.const_mul Real.pi).div hΓ hΓ0
+  have hk : Real.Gamma ((k : ℝ) + 1) = (k.factorial : ℝ) := Real.Gamma_nat_eq_factorial k
+  have hk0 : (k.factorial : ℝ) ≠ 0 := by positivity
+  have h2 := h.congr_deriv (g' := PsiD t k) (by
+    rw [hk]
+    unfold PsiD
+    rw [show (k : ℝ) + 1 - 1 = (k : ℝ) by ring, Real.rpow_natCast]
+    field_simp)
+  exact h2
+
+lemma Gn_deriv_im {t : ℝ} (ht : 0 < t) (k : ℕ) :
+    (∫ s in Ioi (0 : ℝ), Dx t ((k : ℝ) + 1) (Real.pi / 4) s).im = PsiD t k := by
+  have hG := hasDerivAt_Gn_x ht ((k : ℝ) + 1)
+  have hJ : HasDerivAt (fun x => (Gn t x).im)
+      ((∫ s in Ioi (0 : ℝ), Dx t ((k : ℝ) + 1) (Real.pi / 4) s).im) ((k : ℝ) + 1) := by
+    have := Complex.imCLM.hasFDerivAt.comp_hasDerivAt ((k : ℝ) + 1) hG
+    exact this
+  have hΨ := hasDerivAt_Psi ht k
+  have hpunct : ∀ᶠ x in 𝓝[≠] ((k : ℝ) + 1), (Gn t x).im = Psi t x := by
+    have hmem : Ioo ((k : ℝ)) ((k : ℝ) + 2) ∈ 𝓝 ((k : ℝ) + 1) :=
+      Ioo_mem_nhds (by linarith) (by linarith)
+    filter_upwards [nhdsWithin_le_nhds hmem, self_mem_nhdsWithin] with x hx hx1
+    have hx1' : x ≠ (k : ℝ) + 1 := hx1
+    rcases lt_or_gt_of_ne hx1' with h | h
+    · have := Gn_im_eq_Psi ht k (x - k) (by linarith [hx.1]) (by linarith)
+      simpa using this
+    · have := Gn_im_eq_Psi ht (k + 1) (x - (k + 1)) (by linarith) (by linarith [hx.2])
+      simpa using this
+  have hJcont := hJ.continuousAt
+  have hΨcont := hΨ.continuousAt
+  have hl1 : Tendsto (fun x => (Gn t x).im) (𝓝[≠] ((k : ℝ) + 1)) (𝓝 ((Gn t ((k : ℝ) + 1)).im)) :=
+    hJcont.tendsto.mono_left nhdsWithin_le_nhds
+  have hl2 : Tendsto (fun x => (Gn t x).im) (𝓝[≠] ((k : ℝ) + 1)) (𝓝 (Psi t ((k : ℝ) + 1))) :=
+    (hΨcont.tendsto.mono_left nhdsWithin_le_nhds).congr' (hpunct.mono (fun x hx => hx.symm))
+  have hval : (Gn t ((k : ℝ) + 1)).im = Psi t ((k : ℝ) + 1) := tendsto_nhds_unique hl1 hl2
+  have hev : ∀ᶠ x in 𝓝 ((k : ℝ) + 1), Psi t x = (Gn t x).im := by
+    have := eventually_nhdsWithin_iff.1 hpunct
+    filter_upwards [this] with x hx
+    by_cases hxe : x = (k : ℝ) + 1
+    · rw [hxe, hval]
+    · exact (hx hxe).symm
+  have hΨ2 := hJ.congr_of_eventuallyEq hev
+  exact hΨ2.unique hΨ
+
+lemma dirUp_eq : dirUp = om (Real.pi / 4) := by
+  unfold dirUp om
+  congr 1
+  push_cast
+  ring
+
+lemma dirDown_eq : dirDown = (starRingEnd ℂ) dirUp := by
+  unfold dirDown dirUp
+  rw [← Complex.exp_conj]
+  congr 1
+  simp [map_mul, map_div₀, Complex.conj_ofReal, Complex.conj_I, map_ofNat]
+
+lemma log_sqrt {w : ℂ} (hw : w ≠ 0) : Complex.log (w ^ (1 / 2 : ℂ)) = (1 / 2 : ℂ) * Complex.log w := by
+  rw [Complex.cpow_def_of_ne_zero hw]
+  have h1 : -Real.pi < (Complex.log w * (1 / 2 : ℂ)).im := by
+    have := Complex.neg_pi_lt_arg w
+    have hpi := Real.pi_pos
+    simp [Complex.log_im]
+    linarith
+  have h2 : (Complex.log w * (1 / 2 : ℂ)).im ≤ Real.pi := by
+    have := Complex.arg_le_pi w
+    have hpi := Real.pi_pos
+    simp [Complex.log_im]
+    linarith
+  rw [Complex.log_exp h1 h2]
+  ring
+
+lemma integrand_eq {t : ℝ} {m : ℕ} {s : ℝ} (hs : 0 < s) :
+    integrand t m (-1 + (s : ℂ) * dirUp) * dirUp
+      = -(1 / 2 : ℂ) * Dx t (m : ℝ) (Real.pi / 4) s := by
+  have hα : 0 < Real.pi / 4 := by positivity
+  have hα3 : Real.pi / 4 < Real.pi := by linarith [Real.pi_pos]
+  have hw0 : wv (Real.pi / 4) s ≠ 0 := slitPlane_ne_zero (wv_slit hα hα3 hs)
+  have hneg : -(-1 + (s : ℂ) * dirUp) = wv (Real.pi / 4) s := by
+    rw [dirUp_eq]; unfold wv; ring
+  unfold integrand
+  rw [hneg, log_sqrt hw0, dirUp_eq]
+  unfold Dx Bn Fn
+  have : (-(((m : ℝ)) : ℂ)) = -(m : ℂ) := by push_cast; ring
+  rw [this, Complex.cpow_neg, Complex.cpow_natCast]
+  ring
+
+lemma integrand_conj {t : ℝ} {m : ℕ} {μ : ℂ} (him : μ.im ≠ 0) :
+    integrand t m ((starRingEnd ℂ) μ) = (starRingEnd ℂ) (integrand t m μ) := by
+  have hslit : -μ ∈ slitPlane := Or.inr (by simpa using him)
+  have harg : (-μ).arg ≠ Real.pi := (Complex.mem_slitPlane_iff_arg.1 hslit).1
+  have hw0 : -μ ≠ 0 := (Complex.mem_slitPlane_iff_arg.1 hslit).2
+  have e1 : -(starRingEnd ℂ) μ = (starRingEnd ℂ) (-μ) := (map_neg _ _).symm
+  have hw1 : (starRingEnd ℂ) (-μ) ≠ 0 := (map_ne_zero _).2 hw0
+  have hexp : Complex.exp (-(t : ℂ) * (starRingEnd ℂ) μ)
+      = (starRingEnd ℂ) (Complex.exp (-(t : ℂ) * μ)) := by
+    rw [← Complex.exp_conj]
+    simp [Complex.conj_ofReal]
+  unfold integrand
+  rw [e1, log_sqrt hw1, log_sqrt hw0, Complex.log_conj _ harg, hexp]
+  simp only [map_mul, map_inv₀, map_pow, map_neg, map_div₀, map_one, map_ofNat]
 
 theorem OMA.solution : type_of% @OMA.S_mo_232186.main := by
   intro m hm t ht
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = n + 1 := ⟨m - 1, (Nat.sub_add_cancel hm).symm⟩
-  have hup : (∫ s in Set.Ioi (0 : ℝ), integrand t (n + 1) (-1 + (s : ℂ) * dirUp) * dirUp)
-      = (1 / 2 : ℂ) * ∫ s in Set.Ioi (0 : ℝ), OMA.P_mo_232186.Lray dirUp t (n + 1) s := by
-    rw [← MeasureTheory.integral_const_mul]
-    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun s hs => ?_
-    have hneg : -(-1 + (s : ℂ) * dirUp) = 1 - (s : ℂ) * dirUp := by ring
-    have hne : 1 - (s : ℂ) * dirUp ≠ 0 :=
-      Complex.slitPlane_ne_zero (OMA.P_mo_232186.ray_mem_slitPlane_both (Or.inl rfl) hs.le)
-    simp only [integrand, OMA.P_mo_232186.Lray, hneg, OMA.P_mo_232186.log_cpow_half hne]
-    ring
-  have hdn : (∫ s in Set.Ioi (0 : ℝ), integrand t (n + 1) (-1 + (s : ℂ) * dirDown) * dirDown)
-      = (1 / 2 : ℂ) * ∫ s in Set.Ioi (0 : ℝ), OMA.P_mo_232186.Lray dirDown t (n + 1) s := by
-    rw [← MeasureTheory.integral_const_mul]
-    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun s hs => ?_
-    have hneg : -(-1 + (s : ℂ) * dirDown) = 1 - (s : ℂ) * dirDown := by ring
-    have hne : 1 - (s : ℂ) * dirDown ≠ 0 :=
-      Complex.slitPlane_ne_zero (OMA.P_mo_232186.ray_mem_slitPlane_both (Or.inr rfl) hs.le)
-    simp only [integrand, OMA.P_mo_232186.Lray, hneg, OMA.P_mo_232186.log_cpow_half hne]
-    ring
-  rw [hup, hdn, ← mul_sub, OMA.P_mo_232186.L_contour_eq ht n]
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+  have hpi := Real.pi_pos
+  have hconj : ∀ s ∈ Ioi (0 : ℝ), integrand t (k + 1) (-1 + (s : ℂ) * dirDown) * dirDown
+      = (starRingEnd ℂ) (integrand t (k + 1) (-1 + (s : ℂ) * dirUp) * dirUp) := by
+    intro s hs
+    have him : (-1 + (s : ℂ) * dirUp).im ≠ 0 := by
+      rw [dirUp_eq]
+      have h1 : (-1 + (s : ℂ) * om (Real.pi / 4)).im = s * Real.sin (Real.pi / 4) := by
+        simp [om_im]
+      rw [h1]
+      exact (mul_pos (mem_Ioi.1 hs)
+        (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith))).ne'
+    have e : -1 + (s : ℂ) * dirDown = (starRingEnd ℂ) (-1 + (s : ℂ) * dirUp) := by
+      rw [dirDown_eq]
+      simp
+    rw [e, map_mul, ← dirDown_eq, integrand_conj him]
+  rw [setIntegral_congr_fun measurableSet_Ioi hconj, integral_conj]
+  have hmain : ∫ s in Ioi (0 : ℝ), integrand t (k + 1) (-1 + (s : ℂ) * dirUp) * dirUp
+      = -(1 / 2 : ℂ) * ∫ s in Ioi (0 : ℝ), Dx t ((k : ℝ) + 1) (Real.pi / 4) s := by
+    rw [← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi (fun s hs => ?_)
+    have := integrand_eq (t := t) (m := k + 1) hs
+    push_cast at this
+    exact this
+  rw [hmain]
+  set D := ∫ s in Ioi (0 : ℝ), Dx t ((k : ℝ) + 1) (Real.pi / 4) s with hD
+  have hDim := Gn_deriv_im ht k
+  rw [← hD] at hDim
+  have him : (-(1 / 2 : ℂ) * D).im = -(1 / 2) * D.im := by
+    simp [Complex.mul_im]
+  rw [Complex.sub_conj, him, hDim]
   simp only [Nat.add_sub_cancel]
+  unfold PsiD
+  push_cast
+  field_simp
   ring
+

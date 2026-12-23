@@ -126,7 +126,7 @@ private theorem isTwoCatGpd : IsTwoCatGpd.{u} := by
 
 /-! ### Part 2: The Bag 2-endofunctor and its pseudomonad structure -/
 
-private def bagOnFun {G H : Grpd.{u}} (F : GrpdFunctor G H) :
+private def X4 {G H : Grpd.{u}} (F : GrpdFunctor G H) :
     GrpdFunctor (bagGrpd G) (bagGrpd H) where
   obj x := ⟨x.size, fun i => F.obj (x.elem i)⟩
   map f := ⟨f.perm, fun i => F.map (f.maps i)⟩
@@ -138,7 +138,7 @@ private def bagOnFun {G H : Grpd.{u}} (F : GrpdFunctor G H) :
     erw [eqToHom_comp_id]; exact F.map_comp (f.maps i) (g.maps (f.perm.toFun i))
 
 private def bagOnNat {G H : Grpd.{u}} {F K : GrpdFunctor G H} (α : GrpdNatIso F K) :
-    GrpdNatIso (bagOnFun F) (bagOnFun K) where
+    GrpdNatIso (X4 F) (X4 K) where
   app x := ⟨Bij.id (Fin x.size), fun i => α.app (x.elem i)⟩
   naturality f := by
     refine bagHom_ext (fun _ => rfl) fun i => ?_
@@ -146,7 +146,7 @@ private def bagOnNat {G H : Grpd.{u}} {F K : GrpdFunctor G H} (α : GrpdNatIso F
 
 private def bagTwoFunctor : TwoEndoFunctorGpd.{u} where
   onObj := bagGrpd
-  onFun := bagOnFun
+  onFun := X4
   onNat := bagOnNat
   onFun_id _ := rfl
   onFun_comp _ _ := rfl
@@ -165,7 +165,7 @@ private def bagTwoFunctor : TwoEndoFunctorGpd.{u} where
 
 /-! #### Constructive finite coproduct and dependent sum bijections -/
 
-private def finSplit (a b : Nat) : Bij (Sum (Fin a) (Fin b)) (Fin (a + b)) where
+private def X3 (a b : Nat) : Bij (Sum (Fin a) (Fin b)) (Fin (a + b)) where
   toFun s := match s with
     | Sum.inl i => ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right a b)⟩
     | Sum.inr j => ⟨a + j.val, Nat.add_lt_add_left j.isLt a⟩
@@ -189,7 +189,7 @@ private def finSplit (a b : Nat) : Bij (Sum (Fin a) (Fin b)) (Fin (a + b)) where
       apply Fin.ext
       exact Nat.add_sub_of_le (Nat.le_of_not_lt h)
 
-private def sumBij {α₁ α₂ β₁ β₂ : Type u} (f : Bij α₁ β₁) (g : Bij α₂ β₂) :
+private def X17 {α₁ α₂ β₁ β₂ : Type u} (f : Bij α₁ β₁) (g : Bij α₂ β₂) :
     Bij (Sum α₁ α₂) (Sum β₁ β₂) where
   toFun s := match s with
     | Sum.inl a => Sum.inl (f.toFun a)
@@ -206,9 +206,9 @@ private def sumBij {α₁ α₂ β₁ β₂ : Type u} (f : Bij α₁ β₁) (g :
     | inl b => exact congrArg Sum.inl (f.right_inv b)
     | inr b => exact congrArg Sum.inr (g.right_inv b)
 
-private def sumFin : (k : Nat) → (Fin k → Nat) → Nat
+private def X22 : (k : Nat) → (Fin k → Nat) → Nat
   | 0, _ => 0
-  | k + 1, f => f ⟨0, Nat.zero_lt_succ k⟩ + sumFin k (fun i => f i.succ)
+  | k + 1, f => f ⟨0, Nat.zero_lt_succ k⟩ + X22 k (fun i => f i.succ)
 
 private def sigmaSplit (k : Nat) (f : Fin (k + 1) → Nat) :
     Bij ((i : Fin (k + 1)) × Fin (f i))
@@ -229,8 +229,8 @@ private def sigmaSplit (k : Nat) (f : Fin (k + 1) → Nat) :
     | inl j => rfl
     | inr p => rcases p with ⟨⟨m, hm⟩, j⟩; rfl
 
-private def flattenBij : (k : Nat) → (f : Fin k → Nat) →
-    Bij ((i : Fin k) × Fin (f i)) (Fin (sumFin k f))
+private def X8 : (k : Nat) → (f : Fin k → Nat) →
+    Bij ((i : Fin k) × Fin (f i)) (Fin (X22 k f))
   | 0, _ =>
     { toFun := fun p => Fin.elim0 p.1
       invFun := fun k => Fin.elim0 k
@@ -238,8 +238,8 @@ private def flattenBij : (k : Nat) → (f : Fin k → Nat) →
       right_inv := fun k => Fin.elim0 k }
   | k + 1, f =>
     Bij.comp (sigmaSplit k f)
-      (Bij.comp (sumBij (Bij.id _) (flattenBij k (fun i => f i.succ)))
-        (finSplit (f ⟨0, Nat.zero_lt_succ k⟩) (sumFin k (fun i => f i.succ))))
+      (Bij.comp (X17 (Bij.id _) (X8 k (fun i => f i.succ)))
+        (X3 (f ⟨0, Nat.zero_lt_succ k⟩) (X22 k (fun i => f i.succ))))
 
 /-! #### Unit and Multiplication 2-natural transformations -/
 
@@ -256,12 +256,12 @@ private def bagUnit : TwoNatTrans TwoEndoFunctorGpd.id bagTwoFunctor.{u} where
     erw [eqToHom_comp_id, eqToHom_id_comp]
     rfl
 
-private def flatBijOf {G : Grpd.{u}} (xx : BagObj (bagGrpd G)) :
+private def X0 {G : Grpd.{u}} (xx : BagObj (bagGrpd G)) :
     Bij ((i : Fin xx.size) × Fin (xx.elem i).size)
-      (Fin (sumFin xx.size (fun i => (xx.elem i).size))) :=
-  flattenBij xx.size (fun i => (xx.elem i).size)
+      (Fin (X22 xx.size (fun i => (xx.elem i).size))) :=
+  X8 xx.size (fun i => (xx.elem i).size)
 
-private def sigmaMapOf {G : Grpd.{u}} {xx yy : BagObj (bagGrpd G)} (ff : BagHom xx yy) :
+private def X18 {G : Grpd.{u}} {xx yy : BagObj (bagGrpd G)} (ff : BagHom xx yy) :
     Bij ((i : Fin xx.size) × Fin (xx.elem i).size)
       ((i : Fin yy.size) × Fin (yy.elem i).size) where
   toFun p := ⟨ff.perm.toFun p.1, (ff.maps p.1).perm.toFun p.2⟩
@@ -291,65 +291,65 @@ private def sigmaMapOf {G : Grpd.{u}} {xx yy : BagObj (bagGrpd G)} (ff : BagHom 
     exact hstep (ff.perm.toFun (ff.perm.invFun i')) hi' _
       ((ff.maps (ff.perm.invFun i')).perm.right_inv _)
 
-private def bagMulObj {G : Grpd.{u}} (xx : BagObj (bagGrpd G)) : BagObj G where
-  size := sumFin xx.size (fun i => (xx.elem i).size)
+private def X1 {G : Grpd.{u}} (xx : BagObj (bagGrpd G)) : BagObj G where
+  size := X22 xx.size (fun i => (xx.elem i).size)
   elem p :=
-    let s := (flatBijOf xx).invFun p
+    let s := (X0 xx).invFun p
     (xx.elem s.1).elem s.2
 
-private def bagMulMap {G : Grpd.{u}} {xx yy : BagObj (bagGrpd G)} (ff : BagHom xx yy) :
-    BagHom (bagMulObj xx) (bagMulObj yy) where
-  perm := Bij.comp (flatBijOf xx).symm (Bij.comp (sigmaMapOf ff) (flatBijOf yy))
+private def X5 {G : Grpd.{u}} {xx yy : BagObj (bagGrpd G)} (ff : BagHom xx yy) :
+    BagHom (X1 xx) (X1 yy) where
+  perm := Bij.comp (X0 xx).symm (Bij.comp (X18 ff) (X0 yy))
   maps p :=
-    let s := (flatBijOf xx).invFun p
+    let s := (X0 xx).invFun p
     G.comp ((ff.maps s.1).maps s.2)
       (Grpd.eqToHom
         (congrArg (fun t : (i : Fin yy.size) × Fin (yy.elem i).size => (yy.elem t.1).elem t.2)
-          ((flatBijOf yy).left_inv ((sigmaMapOf ff).toFun s))).symm)
+          ((X0 yy).left_inv ((X18 ff).toFun s))).symm)
 
 private theorem bagMulMap_invFun_perm {G : Grpd.{u}} {xx yy : BagObj (bagGrpd G)}
-    (ff : BagHom xx yy) (p : Fin (bagMulObj xx).size) :
-    (flatBijOf yy).invFun ((bagMulMap ff).perm.toFun p) =
-      ⟨ff.perm.toFun ((flatBijOf xx).invFun p).1,
-        (ff.maps ((flatBijOf xx).invFun p).1).perm.toFun ((flatBijOf xx).invFun p).2⟩ :=
-  (flatBijOf yy).left_inv _
+    (ff : BagHom xx yy) (p : Fin (X1 xx).size) :
+    (X0 yy).invFun ((X5 ff).perm.toFun p) =
+      ⟨ff.perm.toFun ((X0 xx).invFun p).1,
+        (ff.maps ((X0 xx).invFun p).1).perm.toFun ((X0 xx).invFun p).2⟩ :=
+  (X0 yy).left_inv _
 
-private def bagMulComp (G : Grpd.{u}) :
+private def X2 (G : Grpd.{u}) :
     GrpdFunctor (bagGrpd (bagGrpd G)) (bagGrpd G) where
-  obj := bagMulObj
-  map := bagMulMap
+  obj := X1
+  map := X5
   map_id xx := by
     refine bagHom_ext ?_ ?_
     · intro p
-      exact (flatBijOf xx).right_inv p
+      exact (X0 xx).right_inv p
     · intro p
       change G.comp (G.comp (G.id _) (Grpd.eqToHom _)) (Grpd.eqToHom _) = G.id _
       rw [G.id_comp]; erw [eqToHom_trans]; rfl
   map_comp {xx yy zz} ff gg := by
     refine bagHom_ext ?_ ?_
     · intro p
-      change (flatBijOf zz).toFun ((sigmaMapOf ((bagGrpd (bagGrpd G)).comp ff gg)).toFun ((flatBijOf xx).invFun p)) =
-        (flatBijOf zz).toFun ((sigmaMapOf gg).toFun ((flatBijOf yy).invFun ((flatBijOf yy).toFun ((sigmaMapOf ff).toFun ((flatBijOf xx).invFun p)))))
-      rw [(flatBijOf yy).left_inv]
+      change (X0 zz).toFun ((X18 ((bagGrpd (bagGrpd G)).comp ff gg)).toFun ((X0 xx).invFun p)) =
+        (X0 zz).toFun ((X18 gg).toFun ((X0 yy).invFun ((X0 yy).toFun ((X18 ff).toFun ((X0 xx).invFun p)))))
+      rw [(X0 yy).left_inv]
       rfl
     · intro p
-      change G.comp (G.comp (G.comp ((ff.maps ((flatBijOf xx).invFun p).1).maps ((flatBijOf xx).invFun p).2)
-            ((gg.maps (ff.perm.toFun ((flatBijOf xx).invFun p).1)).maps ((ff.maps ((flatBijOf xx).invFun p).1).perm.toFun ((flatBijOf xx).invFun p).2)))
+      change G.comp (G.comp (G.comp ((ff.maps ((X0 xx).invFun p).1).maps ((X0 xx).invFun p).2)
+            ((gg.maps (ff.perm.toFun ((X0 xx).invFun p).1)).maps ((ff.maps ((X0 xx).invFun p).1).perm.toFun ((X0 xx).invFun p).2)))
           (Grpd.eqToHom _))
           (Grpd.eqToHom _) =
-        G.comp (G.comp ((ff.maps ((flatBijOf xx).invFun p).1).maps ((flatBijOf xx).invFun p).2) (Grpd.eqToHom _))
-          (G.comp ((gg.maps ((flatBijOf yy).invFun ((bagMulMap ff).perm.toFun p)).1).maps
-              ((flatBijOf yy).invFun ((bagMulMap ff).perm.toFun p)).2)
+        G.comp (G.comp ((ff.maps ((X0 xx).invFun p).1).maps ((X0 xx).invFun p).2) (Grpd.eqToHom _))
+          (G.comp ((gg.maps ((X0 yy).invFun ((X5 ff).perm.toFun p)).1).maps
+              ((X0 yy).invFun ((X5 ff).perm.toFun p)).2)
             (Grpd.eqToHom _))
-      let s := (flatBijOf xx).invFun p
-      let t := (sigmaMapOf ff).toFun s
-      have hleft : (flatBijOf yy).invFun ((bagMulMap ff).perm.toFun p) = t := (flatBijOf yy).left_inv t
+      let s := (X0 xx).invFun p
+      let t := (X18 ff).toFun s
+      have hleft : (X0 yy).invFun ((X5 ff).perm.toFun p) = t := (X0 yy).left_inv t
       have hnat : ∀ (t' : (i : Fin yy.size) × Fin (yy.elem i).size) (ht : t' = t)
           (h1 : (yy.elem t.1).elem t.2 = (yy.elem t'.1).elem t'.2)
           (h2 : (zz.elem (gg.perm.toFun t'.1)).elem ((gg.maps t'.1).perm.toFun t'.2) =
-                (bagMulObj zz).elem ((bagMulMap gg).perm.toFun ((bagMulMap ff).perm.toFun p)))
+                (X1 zz).elem ((X5 gg).perm.toFun ((X5 ff).perm.toFun p)))
           (h3 : (zz.elem (gg.perm.toFun t.1)).elem ((gg.maps t.1).perm.toFun t.2) =
-                (bagMulObj zz).elem ((bagMulMap gg).perm.toFun ((bagMulMap ff).perm.toFun p))),
+                (X1 zz).elem ((X5 gg).perm.toFun ((X5 ff).perm.toFun p))),
           G.comp ((gg.maps t.1).maps t.2) (Grpd.eqToHom h3) =
           G.comp (Grpd.eqToHom h1) (G.comp ((gg.maps t'.1).maps t'.2) (Grpd.eqToHom h2)) := by
         intro t' ht h1 h2 h3; subst ht
@@ -358,32 +358,32 @@ private def bagMulComp (G : Grpd.{u}) :
       exact congrArg (G.comp ((ff.maps s.1).maps s.2)) (hnat _ hleft _ _ _)
 
 private theorem bagMul_nat_fun {G H : Grpd.{u}} (F : GrpdFunctor G H) :
-    GrpdFunctor.comp ((TwoEndoFunctorGpd.comp bagTwoFunctor bagTwoFunctor).onFun F) (bagMulComp H) =
-      GrpdFunctor.comp (bagMulComp G) (bagTwoFunctor.onFun F) := by
+    GrpdFunctor.comp ((TwoEndoFunctorGpd.comp bagTwoFunctor bagTwoFunctor).onFun F) (X2 H) =
+      GrpdFunctor.comp (X2 G) (bagTwoFunctor.onFun F) := by
   have hm : ∀ {xx yy : BagObj (bagGrpd G)} (ff : BagHom xx yy),
-      (bagMulComp H).map ((bagOnFun (bagOnFun F)).map ff) =
-        (bagOnFun F).map ((bagMulComp G).map ff) := by
+      (X2 H).map ((X4 (X4 F)).map ff) =
+        (X4 F).map ((X2 G).map ff) := by
     intro xx yy ff
     refine bagHom_ext (fun _ => rfl) fun p => ?_
     change H.comp (H.comp (F.map _) (Grpd.eqToHom _)) (Grpd.eqToHom _) =
       F.map (G.comp _ (Grpd.eqToHom _))
     erw [eqToHom_comp_id, F.map_comp, map_eqToHom]; rfl
-  cases h1 : GrpdFunctor.comp ((TwoEndoFunctorGpd.comp bagTwoFunctor bagTwoFunctor).onFun F) (bagMulComp H) with
+  cases h1 : GrpdFunctor.comp ((TwoEndoFunctorGpd.comp bagTwoFunctor bagTwoFunctor).onFun F) (X2 H) with
   | mk o1 m1 mi1 mc1 =>
-    cases h2 : GrpdFunctor.comp (bagMulComp G) (bagTwoFunctor.onFun F) with
+    cases h2 : GrpdFunctor.comp (X2 G) (bagTwoFunctor.onFun F) with
     | mk o2 m2 mi2 mc2 =>
       have ho : o1 = o2 := (congrArg GrpdFunctor.obj h1).symm.trans (congrArg GrpdFunctor.obj h2)
       have hm_eq : HEq (@m1) (@m2) := by
         have hm1 : HEq (@m1) (fun {xx yy : BagObj (bagGrpd G)} (ff : BagHom xx yy) =>
-            (bagMulComp H).map ((bagOnFun (bagOnFun F)).map ff)) := by
+            (X2 H).map ((X4 (X4 F)).map ff)) := by
           cases h1; exact HEq.rfl
         have hm2 : HEq (@m2) (fun {xx yy : BagObj (bagGrpd G)} (ff : BagHom xx yy) =>
-            (bagOnFun F).map ((bagMulComp G).map ff)) := by
+            (X4 F).map ((X2 G).map ff)) := by
           cases h2; exact HEq.rfl
         have hm12 : (fun {xx yy : BagObj (bagGrpd G)} (ff : BagHom xx yy) =>
-            (bagMulComp H).map ((bagOnFun (bagOnFun F)).map ff)) =
+            (X2 H).map ((X4 (X4 F)).map ff)) =
           (fun {xx yy : BagObj (bagGrpd G)} (ff : BagHom xx yy) =>
-            (bagOnFun F).map ((bagMulComp G).map ff)) := by
+            (X4 F).map ((X2 G).map ff)) := by
           funext xx yy ff; exact hm ff
         exact hm1.trans ((heq_of_eq hm12).trans hm2.symm)
       subst ho
@@ -391,13 +391,13 @@ private theorem bagMul_nat_fun {G H : Grpd.{u}} (F : GrpdFunctor G H) :
       rfl
 
 private def bagMul : TwoNatTrans (TwoEndoFunctorGpd.comp bagTwoFunctor bagTwoFunctor) bagTwoFunctor.{u} where
-  comp := bagMulComp
+  comp := X2
   nat_fun := bagMul_nat_fun
   nat_two {G H} {F K} α xx := by
     erw [eqToHom_comp_id, eqToHom_id_comp]
     refine bagHom_ext ?_ ?_
     · intro p
-      exact (flatBijOf ((bagOnFun (bagOnFun K)).obj xx)).right_inv p
+      exact (X0 ((X4 (X4 K)).obj xx)).right_inv p
     · intro p
       change H.comp (H.comp (α.app _) (Grpd.eqToHom _)) (Grpd.eqToHom _) = α.app _
       rw [H.comp_assoc]
@@ -405,20 +405,20 @@ private def bagMul : TwoNatTrans (TwoEndoFunctorGpd.comp bagTwoFunctor bagTwoFun
 
 /-! #### Unitors `leftUnit`, `rightUnit` -/
 
-private def leftUnitBij (n : Nat) : Bij (Fin (sumFin 1 (fun _ : Fin 1 => n))) (Fin n) where
-  toFun p := ((flattenBij 1 (fun _ => n)).invFun p).2
-  invFun i := (flattenBij 1 (fun _ => n)).toFun ⟨⟨0, Nat.zero_lt_one⟩, i⟩
+private def leftUnitBij (n : Nat) : Bij (Fin (X22 1 (fun _ : Fin 1 => n))) (Fin n) where
+  toFun p := ((X8 1 (fun _ => n)).invFun p).2
+  invFun i := (X8 1 (fun _ => n)).toFun ⟨⟨0, Nat.zero_lt_one⟩, i⟩
   left_inv p := by
-    cases hs : (flattenBij 1 (fun _ => n)).invFun p with
+    cases hs : (X8 1 (fun _ => n)).invFun p with
     | mk i j =>
       have hi : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.isLt)
       subst hi
       dsimp only
       rw [← hs]
-      exact (flattenBij 1 (fun _ => n)).right_inv p
+      exact (X8 1 (fun _ => n)).right_inv p
   right_inv i := by
-    change ((flattenBij 1 (fun _ => n)).invFun ((flattenBij 1 (fun _ => n)).toFun ⟨⟨0, Nat.zero_lt_one⟩, i⟩)).2 = i
-    rw [(flattenBij 1 (fun _ => n)).left_inv]
+    change ((X8 1 (fun _ => n)).invFun ((X8 1 (fun _ => n)).toFun ⟨⟨0, Nat.zero_lt_one⟩, i⟩)).2 = i
+    rw [(X8 1 (fun _ => n)).left_inv]
 
 private def bagLeftUnit (G : Grpd.{u}) :
     GrpdNatIso (GrpdFunctor.comp (bagUnit.comp (bagGrpd G)) (bagMul.comp G))
@@ -429,30 +429,30 @@ private def bagLeftUnit (G : Grpd.{u}) :
   naturality {x y} f := by
     refine bagHom_ext ?_ ?_
     · intro p
-      change ((flattenBij 1 (fun _ => y.size)).invFun
-        ((flattenBij 1 (fun _ => y.size)).toFun
-          ⟨((flattenBij 1 (fun _ => x.size)).invFun p).1, f.perm.toFun ((leftUnitBij x.size).toFun p)⟩)).2 =
+      change ((X8 1 (fun _ => y.size)).invFun
+        ((X8 1 (fun _ => y.size)).toFun
+          ⟨((X8 1 (fun _ => x.size)).invFun p).1, f.perm.toFun ((leftUnitBij x.size).toFun p)⟩)).2 =
         f.perm.toFun ((leftUnitBij x.size).toFun p)
-      rw [(flattenBij 1 (fun _ => y.size)).left_inv]
+      rw [(X8 1 (fun _ => y.size)).left_inv]
     · intro p
       change G.comp (G.comp (G.comp (f.maps _) (Grpd.eqToHom _)) (G.id _)) (Grpd.eqToHom _) =
         G.comp (G.id _) (f.maps _)
       erw [G.comp_id, G.id_comp, G.comp_assoc, eqToHom_trans, eqToHom_comp_id]
 
-private def rightUnitBij (n : Nat) : Bij (Fin (sumFin n (fun _ : Fin n => 1))) (Fin n) where
-  toFun p := ((flattenBij n (fun _ => 1)).invFun p).1
-  invFun i := (flattenBij n (fun _ => 1)).toFun ⟨i, ⟨0, Nat.zero_lt_one⟩⟩
+private def rightUnitBij (n : Nat) : Bij (Fin (X22 n (fun _ : Fin n => 1))) (Fin n) where
+  toFun p := ((X8 n (fun _ => 1)).invFun p).1
+  invFun i := (X8 n (fun _ => 1)).toFun ⟨i, ⟨0, Nat.zero_lt_one⟩⟩
   left_inv p := by
-    cases hs : (flattenBij n (fun _ => 1)).invFun p with
+    cases hs : (X8 n (fun _ => 1)).invFun p with
     | mk i j =>
       have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.isLt)
       subst hj
       dsimp only
       rw [← hs]
-      exact (flattenBij n (fun _ => 1)).right_inv p
+      exact (X8 n (fun _ => 1)).right_inv p
   right_inv i := by
-    change ((flattenBij n (fun _ => 1)).invFun ((flattenBij n (fun _ => 1)).toFun ⟨i, ⟨0, Nat.zero_lt_one⟩⟩)).1 = i
-    rw [(flattenBij n (fun _ => 1)).left_inv]
+    change ((X8 n (fun _ => 1)).invFun ((X8 n (fun _ => 1)).toFun ⟨i, ⟨0, Nat.zero_lt_one⟩⟩)).1 = i
+    rw [(X8 n (fun _ => 1)).left_inv]
 
 private def bagRightUnit (G : Grpd.{u}) :
     GrpdNatIso (GrpdFunctor.comp (bagTwoFunctor.onFun (bagUnit.comp G)) (bagMul.comp G))
@@ -463,10 +463,10 @@ private def bagRightUnit (G : Grpd.{u}) :
   naturality {x y} f := by
     refine bagHom_ext ?_ ?_
     · intro p
-      change ((flattenBij y.size (fun _ => 1)).invFun
-        ((flattenBij y.size (fun _ => 1)).toFun ⟨f.perm.toFun ((rightUnitBij x.size).toFun p), _⟩)).1 =
+      change ((X8 y.size (fun _ => 1)).invFun
+        ((X8 y.size (fun _ => 1)).toFun ⟨f.perm.toFun ((rightUnitBij x.size).toFun p), _⟩)).1 =
         f.perm.toFun ((rightUnitBij x.size).toFun p)
-      rw [(flattenBij y.size (fun _ => 1)).left_inv]
+      rw [(X8 y.size (fun _ => 1)).left_inv]
     · intro p
       change G.comp (G.comp (G.comp (f.maps _) (Grpd.eqToHom _)) (G.id _)) (Grpd.eqToHom _) =
         G.comp (G.id _) (f.maps _)
@@ -474,148 +474,148 @@ private def bagRightUnit (G : Grpd.{u}) :
 
 /-! #### Associator `assoc` via triple-index bijections -/
 
-private abbrev TripleIdx {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) : Type :=
+private abbrev X12 {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) : Type :=
   (i : Fin xxx.size) × (j : Fin (xxx.elem i).size) × Fin ((xxx.elem i).elem j).size
 
-private def tripleElem {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G)))
-    (t : TripleIdx xxx) : G.Obj :=
+private def X14 {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G)))
+    (t : X12 xxx) : G.Obj :=
   ((xxx.elem t.1).elem t.2.1).elem t.2.2
 
-private def tripleBijL {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) :
-    Bij (Fin (bagMulObj ((bagOnFun (bagMulComp G)).obj xxx)).size) (TripleIdx xxx) where
+private def X6 {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) :
+    Bij (Fin (X1 ((X4 (X2 G)).obj xxx)).size) (X12 xxx) where
   toFun p :=
-    let s1 := (flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).invFun p
-    let s2 := (flatBijOf (xxx.elem s1.1)).invFun s1.2
+    let s1 := (X0 ((X4 (X2 G)).obj xxx)).invFun p
+    let s2 := (X0 (xxx.elem s1.1)).invFun s1.2
     ⟨s1.1, s2.1, s2.2⟩
   invFun t :=
-    (flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).toFun
-      ⟨t.1, (flatBijOf (xxx.elem t.1)).toFun ⟨t.2.1, t.2.2⟩⟩
+    (X0 ((X4 (X2 G)).obj xxx)).toFun
+      ⟨t.1, (X0 (xxx.elem t.1)).toFun ⟨t.2.1, t.2.2⟩⟩
   left_inv p := by
     dsimp only
-    cases hs1 : (flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).invFun p with
+    cases hs1 : (X0 ((X4 (X2 G)).obj xxx)).invFun p with
     | mk i q =>
       dsimp only
-      cases hs2 : (flatBijOf (xxx.elem i)).invFun q with
+      cases hs2 : (X0 (xxx.elem i)).invFun q with
       | mk j k =>
         dsimp only
-        rw [← hs2]; erw [(flatBijOf (xxx.elem i)).right_inv]; rw [← hs1]
-        exact (flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).right_inv p
+        rw [← hs2]; erw [(X0 (xxx.elem i)).right_inv]; rw [← hs1]
+        exact (X0 ((X4 (X2 G)).obj xxx)).right_inv p
   right_inv t := by
     rcases t with ⟨i, j, k⟩
     dsimp only
-    have hl := (flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).left_inv
-      ⟨i, (flatBijOf (xxx.elem i)).toFun ⟨j, k⟩⟩
-    have hstep : ∀ (u : (i : Fin xxx.size) × Fin (bagMulObj (xxx.elem i)).size)
-        (hu : u = ⟨i, (flatBijOf (xxx.elem i)).toFun ⟨j, k⟩⟩),
-        (⟨u.1, ((flatBijOf (xxx.elem u.1)).invFun u.2).1,
-          ((flatBijOf (xxx.elem u.1)).invFun u.2).2⟩ : TripleIdx xxx) = ⟨i, j, k⟩ := by
+    have hl := (X0 ((X4 (X2 G)).obj xxx)).left_inv
+      ⟨i, (X0 (xxx.elem i)).toFun ⟨j, k⟩⟩
+    have hstep : ∀ (u : (i : Fin xxx.size) × Fin (X1 (xxx.elem i)).size)
+        (hu : u = ⟨i, (X0 (xxx.elem i)).toFun ⟨j, k⟩⟩),
+        (⟨u.1, ((X0 (xxx.elem u.1)).invFun u.2).1,
+          ((X0 (xxx.elem u.1)).invFun u.2).2⟩ : X12 xxx) = ⟨i, j, k⟩ := by
       intro u hu; subst hu
       dsimp only
-      rw [(flatBijOf (xxx.elem i)).left_inv]
+      rw [(X0 (xxx.elem i)).left_inv]
     exact hstep _ hl
 
-private def tripleBijR {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) :
-    Bij (Fin (bagMulObj (bagMulObj xxx)).size) (TripleIdx xxx) where
+private def X9 {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) :
+    Bij (Fin (X1 (X1 xxx)).size) (X12 xxx) where
   toFun r :=
-    let s1 := (flatBijOf (bagMulObj xxx)).invFun r
-    let s2 := (flatBijOf xxx).invFun s1.1
+    let s1 := (X0 (X1 xxx)).invFun r
+    let s2 := (X0 xxx).invFun s1.1
     ⟨s2.1, s2.2, s1.2⟩
   invFun t :=
-    let q := (flatBijOf xxx).toFun ⟨t.1, t.2.1⟩
-    let hsz : ((xxx.elem t.1).elem t.2.1).size = ((bagMulObj xxx).elem q).size :=
+    let q := (X0 xxx).toFun ⟨t.1, t.2.1⟩
+    let hsz : ((xxx.elem t.1).elem t.2.1).size = ((X1 xxx).elem q).size :=
       congrArg (fun u : (i : Fin xxx.size) × Fin (xxx.elem i).size => ((xxx.elem u.1).elem u.2).size)
-        ((flatBijOf xxx).left_inv ⟨t.1, t.2.1⟩).symm
-    (flatBijOf (bagMulObj xxx)).toFun ⟨q, Fin.cast hsz t.2.2⟩
+        ((X0 xxx).left_inv ⟨t.1, t.2.1⟩).symm
+    (X0 (X1 xxx)).toFun ⟨q, Fin.cast hsz t.2.2⟩
   left_inv r := by
     dsimp only
-    let s1 := (flatBijOf (bagMulObj xxx)).invFun r
-    have hq : (flatBijOf xxx).toFun ((flatBijOf xxx).invFun s1.1) = s1.1 :=
-      (flatBijOf xxx).right_inv s1.1
-    have hpair : ∀ (q' : Fin (bagMulObj xxx).size) (hq' : q' = s1.1)
-        (k' : Fin ((bagMulObj xxx).elem q').size) (hk' : HEq k' s1.2),
-        (⟨q', k'⟩ : (i : Fin (bagMulObj xxx).size) × Fin ((bagMulObj xxx).elem i).size) = s1 := by
+    let s1 := (X0 (X1 xxx)).invFun r
+    have hq : (X0 xxx).toFun ((X0 xxx).invFun s1.1) = s1.1 :=
+      (X0 xxx).right_inv s1.1
+    have hpair : ∀ (q' : Fin (X1 xxx).size) (hq' : q' = s1.1)
+        (k' : Fin ((X1 xxx).elem q').size) (hk' : HEq k' s1.2),
+        (⟨q', k'⟩ : (i : Fin (X1 xxx).size) × Fin ((X1 xxx).elem i).size) = s1 := by
       intro q' hq' k' hk'; subst hq'; cases eq_of_heq hk'; rfl
-    have heqPair : (⟨(flatBijOf xxx).toFun ((flatBijOf xxx).invFun s1.1),
+    have heqPair : (⟨(X0 xxx).toFun ((X0 xxx).invFun s1.1),
         Fin.cast (congrArg (fun u : (i : Fin xxx.size) × Fin (xxx.elem i).size => ((xxx.elem u.1).elem u.2).size)
-          ((flatBijOf xxx).left_inv ((flatBijOf xxx).invFun s1.1)).symm) s1.2⟩ :
-        (i : Fin (bagMulObj xxx).size) × Fin ((bagMulObj xxx).elem i).size) = s1 :=
+          ((X0 xxx).left_inv ((X0 xxx).invFun s1.1)).symm) s1.2⟩ :
+        (i : Fin (X1 xxx).size) × Fin ((X1 xxx).elem i).size) = s1 :=
       hpair _ hq _ (finCast_heq _ s1.2)
     rw [heqPair]
-    exact (flatBijOf (bagMulObj xxx)).right_inv r
+    exact (X0 (X1 xxx)).right_inv r
   right_inv t := by
     rcases t with ⟨i, j, k⟩
     dsimp only
-    have hl1 := (flatBijOf (bagMulObj xxx)).left_inv
-      ⟨(flatBijOf xxx).toFun ⟨i, j⟩,
+    have hl1 := (X0 (X1 xxx)).left_inv
+      ⟨(X0 xxx).toFun ⟨i, j⟩,
         Fin.cast (congrArg (fun u : (i : Fin xxx.size) × Fin (xxx.elem i).size => ((xxx.elem u.1).elem u.2).size)
-          ((flatBijOf xxx).left_inv ⟨i, j⟩).symm) k⟩
-    have hstep1 : ∀ (v : (i : Fin (bagMulObj xxx).size) × Fin ((bagMulObj xxx).elem i).size)
-        (hv : v = ⟨(flatBijOf xxx).toFun ⟨i, j⟩,
+          ((X0 xxx).left_inv ⟨i, j⟩).symm) k⟩
+    have hstep1 : ∀ (v : (i : Fin (X1 xxx).size) × Fin ((X1 xxx).elem i).size)
+        (hv : v = ⟨(X0 xxx).toFun ⟨i, j⟩,
           Fin.cast (congrArg (fun u : (i : Fin xxx.size) × Fin (xxx.elem i).size => ((xxx.elem u.1).elem u.2).size)
-            ((flatBijOf xxx).left_inv ⟨i, j⟩).symm) k⟩),
-        (⟨((flatBijOf xxx).invFun v.1).1, ((flatBijOf xxx).invFun v.1).2, v.2⟩ : TripleIdx xxx) =
+            ((X0 xxx).left_inv ⟨i, j⟩).symm) k⟩),
+        (⟨((X0 xxx).invFun v.1).1, ((X0 xxx).invFun v.1).2, v.2⟩ : X12 xxx) =
         ⟨i, j, k⟩ := by
       intro v hv; subst hv
       dsimp only
-      have hl2 := (flatBijOf xxx).left_inv ⟨i, j⟩
+      have hl2 := (X0 xxx).left_inv ⟨i, j⟩
       have hstep2 : ∀ (u : (i : Fin xxx.size) × Fin (xxx.elem i).size) (hu : u = ⟨i, j⟩),
           (⟨u.1, u.2, Fin.cast (congrArg (fun w : (i : Fin xxx.size) × Fin (xxx.elem i).size =>
-            ((xxx.elem w.1).elem w.2).size) hu.symm) k⟩ : TripleIdx xxx) = ⟨i, j, k⟩ := by
+            ((xxx.elem w.1).elem w.2).size) hu.symm) k⟩ : X12 xxx) = ⟨i, j, k⟩ := by
         intro u hu; subst hu; rfl
       exact hstep2 _ hl2
     exact hstep1 _ hl1
 
 private theorem tripleBijL_elem {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G)))
-    (p : Fin (bagMulObj ((bagOnFun (bagMulComp G)).obj xxx)).size) :
-    (bagMulObj ((bagOnFun (bagMulComp G)).obj xxx)).elem p =
-      tripleElem xxx ((tripleBijL xxx).toFun p) := rfl
+    (p : Fin (X1 ((X4 (X2 G)).obj xxx)).size) :
+    (X1 ((X4 (X2 G)).obj xxx)).elem p =
+      X14 xxx ((X6 xxx).toFun p) := rfl
 
 private theorem tripleBijR_elem {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G)))
-    (r : Fin (bagMulObj (bagMulObj xxx)).size) :
-    (bagMulObj (bagMulObj xxx)).elem r =
-      tripleElem xxx ((tripleBijR xxx).toFun r) := rfl
+    (r : Fin (X1 (X1 xxx)).size) :
+    (X1 (X1 xxx)).elem r =
+      X14 xxx ((X9 xxx).toFun r) := rfl
 
-private def bagAssocPerm {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) :
-    Bij (Fin (bagMulObj ((bagOnFun (bagMulComp G)).obj xxx)).size)
-      (Fin (bagMulObj (bagMulObj xxx)).size) :=
-  Bij.comp (tripleBijL xxx) (tripleBijR xxx).symm
+private def X11 {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) :
+    Bij (Fin (X1 ((X4 (X2 G)).obj xxx)).size)
+      (Fin (X1 (X1 xxx)).size) :=
+  Bij.comp (X6 xxx) (X9 xxx).symm
 
 private theorem tripleBijR_bagAssocPerm {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G)))
-    (p : Fin (bagMulObj ((bagOnFun (bagMulComp G)).obj xxx)).size) :
-    (tripleBijR xxx).toFun ((bagAssocPerm xxx).toFun p) = (tripleBijL xxx).toFun p :=
-  (tripleBijR xxx).right_inv ((tripleBijL xxx).toFun p)
+    (p : Fin (X1 ((X4 (X2 G)).obj xxx)).size) :
+    (X9 xxx).toFun ((X11 xxx).toFun p) = (X6 xxx).toFun p :=
+  (X9 xxx).right_inv ((X6 xxx).toFun p)
 
-private def bagAssocApp {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) :
-    BagHom (bagMulObj ((bagOnFun (bagMulComp G)).obj xxx)) (bagMulObj (bagMulObj xxx)) where
-  perm := bagAssocPerm xxx
+private def X13 {G : Grpd.{u}} (xxx : BagObj (bagGrpd (bagGrpd G))) :
+    BagHom (X1 ((X4 (X2 G)).obj xxx)) (X1 (X1 xxx)) where
+  perm := X11 xxx
   maps p :=
     Grpd.eqToHom (by
       rw [tripleBijL_elem, tripleBijR_elem]
-      exact congrArg (tripleElem xxx) (tripleBijR_bagAssocPerm xxx p).symm)
+      exact congrArg (X14 xxx) (tripleBijR_bagAssocPerm xxx p).symm)
 
-private def tripleMap {G : Grpd.{u}} {xxx yyy : BagObj (bagGrpd (bagGrpd G))}
-    (fff : BagHom xxx yyy) (t : TripleIdx xxx) : TripleIdx yyy :=
+private def X15 {G : Grpd.{u}} {xxx yyy : BagObj (bagGrpd (bagGrpd G))}
+    (fff : BagHom xxx yyy) (t : X12 xxx) : X12 yyy :=
   ⟨fff.perm.toFun t.1, (fff.maps t.1).perm.toFun t.2.1, ((fff.maps t.1).maps t.2.1).perm.toFun t.2.2⟩
 
 private theorem tripleBijL_bagMul_onFun {G : Grpd.{u}} {xxx yyy : BagObj (bagGrpd (bagGrpd G))}
     (fff : BagHom xxx yyy)
-    (p : Fin (bagMulObj ((bagOnFun (bagMulComp G)).obj xxx)).size) :
-    (tripleBijL yyy).toFun ((bagMulMap ((bagOnFun (bagMulComp G)).map fff)).perm.toFun p) =
-      tripleMap fff ((tripleBijL xxx).toFun p) := by
-  dsimp only [tripleBijL]
-  have h1 := bagMulMap_invFun_perm ((bagOnFun (bagMulComp G)).map fff) p
-  have hstep : ∀ (u : (i : Fin yyy.size) × Fin (bagMulObj (yyy.elem i)).size)
-      (hu : u = ⟨fff.perm.toFun ((flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).invFun p).1,
-        (bagMulMap (fff.maps ((flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).invFun p).1)).perm.toFun
-          ((flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).invFun p).2⟩),
-      (⟨u.1, ((flatBijOf (yyy.elem u.1)).invFun u.2).1,
-        ((flatBijOf (yyy.elem u.1)).invFun u.2).2⟩ : TripleIdx yyy) =
-      tripleMap fff ((tripleBijL xxx).toFun p) := by
+    (p : Fin (X1 ((X4 (X2 G)).obj xxx)).size) :
+    (X6 yyy).toFun ((X5 ((X4 (X2 G)).map fff)).perm.toFun p) =
+      X15 fff ((X6 xxx).toFun p) := by
+  dsimp only [X6]
+  have h1 := bagMulMap_invFun_perm ((X4 (X2 G)).map fff) p
+  have hstep : ∀ (u : (i : Fin yyy.size) × Fin (X1 (yyy.elem i)).size)
+      (hu : u = ⟨fff.perm.toFun ((X0 ((X4 (X2 G)).obj xxx)).invFun p).1,
+        (X5 (fff.maps ((X0 ((X4 (X2 G)).obj xxx)).invFun p).1)).perm.toFun
+          ((X0 ((X4 (X2 G)).obj xxx)).invFun p).2⟩),
+      (⟨u.1, ((X0 (yyy.elem u.1)).invFun u.2).1,
+        ((X0 (yyy.elem u.1)).invFun u.2).2⟩ : X12 yyy) =
+      X15 fff ((X6 xxx).toFun p) := by
     intro u hu; subst hu
-    dsimp only [tripleMap, tripleBijL]
+    dsimp only [X15, X6]
     have h2 := bagMulMap_invFun_perm
-      (fff.maps ((flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).invFun p).1)
-      ((flatBijOf ((bagOnFun (bagMulComp G)).obj xxx)).invFun p).2
+      (fff.maps ((X0 ((X4 (X2 G)).obj xxx)).invFun p).1)
+      ((X0 ((X4 (X2 G)).obj xxx)).invFun p).2
     rw [h2]
   exact hstep _ h1
 
@@ -630,35 +630,35 @@ private theorem bagEqToHom_maps {G : Grpd.{u}} {a b : BagObj G} (h : a = b) (i :
 
 private theorem tripleBijR_bagMul_bagMul {G : Grpd.{u}} {xxx yyy : BagObj (bagGrpd (bagGrpd G))}
     (fff : BagHom xxx yyy)
-    (r : Fin (bagMulObj (bagMulObj xxx)).size) :
-    (tripleBijR yyy).toFun ((bagMulMap (bagMulMap fff)).perm.toFun r) =
-      tripleMap fff ((tripleBijR xxx).toFun r) := by
-  dsimp only [tripleBijR]
-  have h1 := bagMulMap_invFun_perm (bagMulMap fff) r
-  have hstep : ∀ (u : (i : Fin (bagMulObj yyy).size) × Fin ((bagMulObj yyy).elem i).size)
-      (hu : u = ⟨(bagMulMap fff).perm.toFun ((flatBijOf (bagMulObj xxx)).invFun r).1,
-        ((bagMulMap fff).maps ((flatBijOf (bagMulObj xxx)).invFun r).1).perm.toFun
-          ((flatBijOf (bagMulObj xxx)).invFun r).2⟩),
-      (⟨((flatBijOf yyy).invFun u.1).1, ((flatBijOf yyy).invFun u.1).2, u.2⟩ : TripleIdx yyy) =
-      tripleMap fff ((tripleBijR xxx).toFun r) := by
+    (r : Fin (X1 (X1 xxx)).size) :
+    (X9 yyy).toFun ((X5 (X5 fff)).perm.toFun r) =
+      X15 fff ((X9 xxx).toFun r) := by
+  dsimp only [X9]
+  have h1 := bagMulMap_invFun_perm (X5 fff) r
+  have hstep : ∀ (u : (i : Fin (X1 yyy).size) × Fin ((X1 yyy).elem i).size)
+      (hu : u = ⟨(X5 fff).perm.toFun ((X0 (X1 xxx)).invFun r).1,
+        ((X5 fff).maps ((X0 (X1 xxx)).invFun r).1).perm.toFun
+          ((X0 (X1 xxx)).invFun r).2⟩),
+      (⟨((X0 yyy).invFun u.1).1, ((X0 yyy).invFun u.1).2, u.2⟩ : X12 yyy) =
+      X15 fff ((X9 xxx).toFun r) := by
     intro u hu; subst hu
-    dsimp only [tripleMap, tripleBijR]
-    have h2 := bagMulMap_invFun_perm fff ((flatBijOf (bagMulObj xxx)).invFun r).1
+    dsimp only [X15, X9]
+    have h2 := bagMulMap_invFun_perm fff ((X0 (X1 xxx)).invFun r).1
     have hstep2 : ∀ (v : (i : Fin yyy.size) × Fin (yyy.elem i).size)
-        (hv : v = ⟨fff.perm.toFun ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).1,
-          (fff.maps ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).1).perm.toFun
-            ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).2⟩)
+        (hv : v = ⟨fff.perm.toFun ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).1,
+          (fff.maps ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).1).perm.toFun
+            ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).2⟩)
         (k0 : Fin ((yyy.elem v.1).elem v.2).size)
-        (hk0 : HEq k0 (((fff.maps ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).1).maps
-            ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).2).perm.toFun
-            ((flatBijOf (bagMulObj xxx)).invFun r).2)),
-        (⟨v.1, v.2, k0⟩ : TripleIdx yyy) =
-        ⟨fff.perm.toFun ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).1,
-          (fff.maps ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).1).perm.toFun
-            ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).2,
-          ((fff.maps ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).1).maps
-            ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).2).perm.toFun
-            ((flatBijOf (bagMulObj xxx)).invFun r).2⟩ := by
+        (hk0 : HEq k0 (((fff.maps ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).1).maps
+            ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).2).perm.toFun
+            ((X0 (X1 xxx)).invFun r).2)),
+        (⟨v.1, v.2, k0⟩ : X12 yyy) =
+        ⟨fff.perm.toFun ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).1,
+          (fff.maps ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).1).perm.toFun
+            ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).2,
+          ((fff.maps ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).1).maps
+            ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).2).perm.toFun
+            ((X0 (X1 xxx)).invFun r).2⟩ := by
       intro v hv k0 hk0; subst hv; cases eq_of_heq hk0; rfl
     apply hstep2 _ h2
     change HEq ((@Grpd.eqToHom (bagGrpd G) _ _ _).perm.toFun _) _
@@ -668,13 +668,13 @@ private theorem tripleBijR_bagMul_bagMul {G : Grpd.{u}} {xxx yyy : BagObj (bagGr
 
 private theorem bagMulMap_onFun_maps {G : Grpd.{u}} {xxx yyy : BagObj (bagGrpd (bagGrpd G))}
     (fff : BagHom xxx yyy)
-    (p : Fin (bagMulObj ((bagOnFun (bagMulComp G)).obj xxx)).size) :
-    ∃ h : tripleElem yyy (tripleMap fff ((tripleBijL xxx).toFun p)) =
-        (bagMulObj ((bagOnFun (bagMulComp G)).obj yyy)).elem
-          ((bagMulMap ((bagOnFun (bagMulComp G)).map fff)).perm.toFun p),
-      (bagMulMap ((bagOnFun (bagMulComp G)).map fff)).maps p =
-        G.comp (((fff.maps ((tripleBijL xxx).toFun p).1).maps ((tripleBijL xxx).toFun p).2.1).maps
-          ((tripleBijL xxx).toFun p).2.2) (Grpd.eqToHom h) := by
+    (p : Fin (X1 ((X4 (X2 G)).obj xxx)).size) :
+    ∃ h : X14 yyy (X15 fff ((X6 xxx).toFun p)) =
+        (X1 ((X4 (X2 G)).obj yyy)).elem
+          ((X5 ((X4 (X2 G)).map fff)).perm.toFun p),
+      (X5 ((X4 (X2 G)).map fff)).maps p =
+        G.comp (((fff.maps ((X6 xxx).toFun p).1).maps ((X6 xxx).toFun p).2.1).maps
+          ((X6 xxx).toFun p).2.2) (Grpd.eqToHom h) := by
   refine ⟨?_, ?_⟩
   · rw [tripleBijL_elem, tripleBijL_bagMul_onFun]
   · change G.comp (G.comp (((fff.maps _).maps _).maps _) (Grpd.eqToHom _)) (Grpd.eqToHom _) = _
@@ -683,54 +683,54 @@ private theorem bagMulMap_onFun_maps {G : Grpd.{u}} {xxx yyy : BagObj (bagGrpd (
 
 private theorem bagMulMap_bagMul_maps {G : Grpd.{u}} {xxx yyy : BagObj (bagGrpd (bagGrpd G))}
     (fff : BagHom xxx yyy)
-    (r : Fin (bagMulObj (bagMulObj xxx)).size) :
-    ∃ h : tripleElem yyy (tripleMap fff ((tripleBijR xxx).toFun r)) =
-        (bagMulObj (bagMulObj yyy)).elem ((bagMulMap (bagMulMap fff)).perm.toFun r),
-      (bagMulMap (bagMulMap fff)).maps r =
-        G.comp (((fff.maps ((tripleBijR xxx).toFun r).1).maps ((tripleBijR xxx).toFun r).2.1).maps
-          ((tripleBijR xxx).toFun r).2.2) (Grpd.eqToHom h) := by
+    (r : Fin (X1 (X1 xxx)).size) :
+    ∃ h : X14 yyy (X15 fff ((X9 xxx).toFun r)) =
+        (X1 (X1 yyy)).elem ((X5 (X5 fff)).perm.toFun r),
+      (X5 (X5 fff)).maps r =
+        G.comp (((fff.maps ((X9 xxx).toFun r).1).maps ((X9 xxx).toFun r).2.1).maps
+          ((X9 xxx).toFun r).2.2) (Grpd.eqToHom h) := by
   refine ⟨?_, ?_⟩
   · rw [tripleBijR_elem, tripleBijR_bagMul_bagMul]
   · change G.comp (G.comp (((fff.maps _).maps _).maps _)
         ((@Grpd.eqToHom (bagGrpd G) _ _ _).maps _)) (Grpd.eqToHom _) = _
     rcases bagEqToHom_maps (G := G)
       (congrArg (fun t : (i : Fin yyy.size) × Fin (yyy.elem i).size => (yyy.elem t.1).elem t.2)
-        ((flatBijOf yyy).left_inv ((sigmaMapOf fff).toFun ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1)))).symm
-      (((fff.maps ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).1).maps
-          ((flatBijOf xxx).invFun ((flatBijOf (bagMulObj xxx)).invFun r).1).2).perm.toFun
-        ((flatBijOf (bagMulObj xxx)).invFun r).2) with ⟨h', eh'⟩
+        ((X0 yyy).left_inv ((X18 fff).toFun ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1)))).symm
+      (((fff.maps ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).1).maps
+          ((X0 xxx).invFun ((X0 (X1 xxx)).invFun r).1).2).perm.toFun
+        ((X0 (X1 xxx)).invFun r).2) with ⟨h', eh'⟩
     erw [eh', G.comp_assoc, eqToHom_trans]; rfl
 
-private def bagAssoc (G : Grpd.{u}) :
+private def X19 (G : Grpd.{u}) :
     GrpdNatIso
       (GrpdFunctor.comp (bagTwoFunctor.onFun (bagMul.comp G)) (bagMul.comp G))
       (GrpdFunctor.comp (bagMul.comp (bagGrpd G)) (bagMul.comp G)) where
-  app := bagAssocApp
+  app := X13
   naturality {xxx yyy} fff := by
     refine bagHom_ext ?_ ?_
     · intro p
-      apply bij_injective (tripleBijR yyy)
-      change (tripleBijR yyy).toFun ((bagAssocPerm yyy).toFun ((bagMulMap ((bagOnFun (bagMulComp G)).map fff)).perm.toFun p)) =
-        (tripleBijR yyy).toFun ((bagMulMap (bagMulMap fff)).perm.toFun ((bagAssocPerm xxx).toFun p))
+      apply bij_injective (X9 yyy)
+      change (X9 yyy).toFun ((X11 yyy).toFun ((X5 ((X4 (X2 G)).map fff)).perm.toFun p)) =
+        (X9 yyy).toFun ((X5 (X5 fff)).perm.toFun ((X11 xxx).toFun p))
       erw [tripleBijR_bagAssocPerm, tripleBijL_bagMul_onFun, tripleBijR_bagMul_bagMul, tripleBijR_bagAssocPerm]
     · intro p
       rcases bagMulMap_onFun_maps fff p with ⟨hL, eL⟩
-      rcases bagMulMap_bagMul_maps fff ((bagAssocPerm xxx).toFun p) with ⟨hR, eR⟩
-      change G.comp (G.comp ((bagMulMap ((bagOnFun (bagMulComp G)).map fff)).maps p)
-            ((bagAssocApp yyy).maps _)) (Grpd.eqToHom _) =
-        G.comp ((bagAssocApp xxx).maps p) ((bagMulMap (bagMulMap fff)).maps ((bagAssocPerm xxx).toFun p))
+      rcases bagMulMap_bagMul_maps fff ((X11 xxx).toFun p) with ⟨hR, eR⟩
+      change G.comp (G.comp ((X5 ((X4 (X2 G)).map fff)).maps p)
+            ((X13 yyy).maps _)) (Grpd.eqToHom _) =
+        G.comp ((X13 xxx).maps p) ((X5 (X5 fff)).maps ((X11 xxx).toFun p))
       rw [eL, eR]
-      dsimp only [bagAssocApp]
+      dsimp only [X13]
       erw [G.comp_assoc, G.comp_assoc, eqToHom_trans, eqToHom_trans]
       have htr := tripleBijR_bagAssocPerm xxx p
-      have hmid : ∀ (t' : TripleIdx xxx) (ht' : t' = (tripleBijL xxx).toFun p)
-          (h1 : tripleElem xxx ((tripleBijL xxx).toFun p) = tripleElem xxx t')
-          (h2 : tripleElem yyy (tripleMap fff t') =
-                (bagMulObj (bagMulObj yyy)).elem ((bagMulMap (bagMulMap fff)).perm.toFun ((bagAssocPerm xxx).toFun p)))
-          (h3 : tripleElem yyy (tripleMap fff ((tripleBijL xxx).toFun p)) =
-                (bagMulObj (bagMulObj yyy)).elem ((bagMulMap (bagMulMap fff)).perm.toFun ((bagAssocPerm xxx).toFun p))),
-          G.comp (((fff.maps ((tripleBijL xxx).toFun p).1).maps ((tripleBijL xxx).toFun p).2.1).maps
-              ((tripleBijL xxx).toFun p).2.2) (Grpd.eqToHom h3) =
+      have hmid : ∀ (t' : X12 xxx) (ht' : t' = (X6 xxx).toFun p)
+          (h1 : X14 xxx ((X6 xxx).toFun p) = X14 xxx t')
+          (h2 : X14 yyy (X15 fff t') =
+                (X1 (X1 yyy)).elem ((X5 (X5 fff)).perm.toFun ((X11 xxx).toFun p)))
+          (h3 : X14 yyy (X15 fff ((X6 xxx).toFun p)) =
+                (X1 (X1 yyy)).elem ((X5 (X5 fff)).perm.toFun ((X11 xxx).toFun p))),
+          G.comp (((fff.maps ((X6 xxx).toFun p).1).maps ((X6 xxx).toFun p).2.1).maps
+              ((X6 xxx).toFun p).2.2) (Grpd.eqToHom h3) =
           G.comp (Grpd.eqToHom h1)
             (G.comp (((fff.maps t'.1).maps t'.2.1).maps t'.2.2) (Grpd.eqToHom h2)) := by
         intro t' ht' h1 h2 h3; subst ht'
@@ -741,7 +741,7 @@ private def bagAssoc (G : Grpd.{u}) :
 
 private theorem bagTriangle (G : Grpd.{u}) (xx : BagObj (bagGrpd G)) :
     (bagGrpd G).comp
-      ((bagAssoc G).app ((bagTwoFunctor.onFun (bagUnit.comp (bagGrpd G))).obj xx))
+      ((X19 G).app ((bagTwoFunctor.onFun (bagUnit.comp (bagGrpd G))).obj xx))
       ((bagMul.comp G).map ((bagRightUnit (bagGrpd G)).app xx)) =
     (bagGrpd G).comp
       (Grpd.eqToHom
@@ -756,55 +756,55 @@ private theorem bagTriangle (G : Grpd.{u}) (xx : BagObj (bagGrpd G)) :
   erw [eqToHom_id_comp, eqToHom_comp_id]
   apply bagHom_ext_eqToHom
   · intro p
-    apply bij_injective (flatBijOf xx).symm
-    let xxx := (bagOnFun (bagUnitComp (bagGrpd G))).obj xx
-    change (flatBijOf xx).invFun ((bagMulMap ((bagRightUnit (bagGrpd G)).app xx)).perm.toFun ((bagAssocPerm xxx).toFun p)) =
-      (flatBijOf xx).invFun ((bagMulMap ((bagOnNat (bagLeftUnit G)).app xx)).perm.toFun p)
+    apply bij_injective (X0 xx).symm
+    let xxx := (X4 (bagUnitComp (bagGrpd G))).obj xx
+    change (X0 xx).invFun ((X5 ((bagRightUnit (bagGrpd G)).app xx)).perm.toFun ((X11 xxx).toFun p)) =
+      (X0 xx).invFun ((X5 ((bagOnNat (bagLeftUnit G)).app xx)).perm.toFun p)
     erw [bagMulMap_invFun_perm, bagMulMap_invFun_perm]
     have htr := tripleBijR_bagAssocPerm xxx p
-    have htr_proj : ∀ (a b : TripleIdx xxx), a = b →
+    have htr_proj : ∀ (a b : X12 xxx), a = b →
         (⟨a.1, a.2.2⟩ : (i : Fin xx.size) × Fin (xx.elem i).size) = ⟨b.1, b.2.2⟩ := by
       intro a b hab; subst hab; rfl
     exact htr_proj _ _ htr
   · intro p
-    change ∃ h, G.comp ((bagAssocApp _).maps p)
+    change ∃ h, G.comp ((X13 _).maps p)
       (G.comp (G.id _) (Grpd.eqToHom _)) = Grpd.eqToHom h
     exact is_eqToHom_comp ⟨_, rfl⟩ (is_eqToHom_comp (is_eqToHom_id _) ⟨_, rfl⟩)
   · intro p
     change ∃ h, G.comp (G.id _) (Grpd.eqToHom _) = Grpd.eqToHom h
     exact is_eqToHom_comp (is_eqToHom_id _) ⟨_, rfl⟩
 
-private abbrev QuadIdx {G : Grpd.{u}} (xxxx : BagObj (bagGrpd (bagGrpd (bagGrpd G)))) : Type :=
+private abbrev X20 {G : Grpd.{u}} (xxxx : BagObj (bagGrpd (bagGrpd (bagGrpd G)))) : Type :=
   (i : Fin xxxx.size) × (j : Fin (xxxx.elem i).size) ×
     (k : Fin ((xxxx.elem i).elem j).size) × Fin (((xxxx.elem i).elem j).elem k).size
 
-private def quadOfV3 {G : Grpd.{u}} (xxxx : BagObj (bagGrpd (bagGrpd (bagGrpd G))))
-    (r : Fin (bagMulObj (bagMulObj (bagMulObj xxxx))).size) : QuadIdx xxxx :=
-  let s1 := (flatBijOf (bagMulObj (bagMulObj xxxx))).invFun r
-  let s2 := (flatBijOf (bagMulObj xxxx)).invFun s1.1
-  let s3 := (flatBijOf xxxx).invFun s2.1
+private def X21 {G : Grpd.{u}} (xxxx : BagObj (bagGrpd (bagGrpd (bagGrpd G))))
+    (r : Fin (X1 (X1 (X1 xxxx))).size) : X20 xxxx :=
+  let s1 := (X0 (X1 (X1 xxxx))).invFun r
+  let s2 := (X0 (X1 xxxx)).invFun s1.1
+  let s3 := (X0 xxxx).invFun s2.1
   ⟨s3.1, s3.2, s2.2, s1.2⟩
 
 private theorem quad_eq_parts {G : Grpd.{u}} {xxxx : BagObj (bagGrpd (bagGrpd (bagGrpd G)))}
     {i₁ i₂ : Fin xxxx.size} {j₁ : Fin (xxxx.elem i₁).size} {j₂ : Fin (xxxx.elem i₂).size}
     {k₁ : Fin ((xxxx.elem i₁).elem j₁).size} {k₂ : Fin ((xxxx.elem i₂).elem j₂).size}
     {l₁ : Fin (((xxxx.elem i₁).elem j₁).elem k₁).size} {l₂ : Fin (((xxxx.elem i₂).elem j₂).elem k₂).size}
-    (h : (⟨i₁, j₁, k₁, l₁⟩ : QuadIdx xxxx) = ⟨i₂, j₂, k₂, l₂⟩) :
+    (h : (⟨i₁, j₁, k₁, l₁⟩ : X20 xxxx) = ⟨i₂, j₂, k₂, l₂⟩) :
     (⟨i₁, j₁⟩ : (i : Fin xxxx.size) × Fin (xxxx.elem i).size) = ⟨i₂, j₂⟩ ∧ HEq k₁ k₂ ∧ HEq l₁ l₂ := by
   cases h; exact ⟨rfl, HEq.rfl, HEq.rfl⟩
 
 private theorem quadOfV3_injective {G : Grpd.{u}} (xxxx : BagObj (bagGrpd (bagGrpd (bagGrpd G))))
-    {r₁ r₂ : Fin (bagMulObj (bagMulObj (bagMulObj xxxx))).size}
-    (h : quadOfV3 xxxx r₁ = quadOfV3 xxxx r₂) : r₁ = r₂ := by
-  dsimp only [quadOfV3] at h
+    {r₁ r₂ : Fin (X1 (X1 (X1 xxxx))).size}
+    (h : X21 xxxx r₁ = X21 xxxx r₂) : r₁ = r₂ := by
+  dsimp only [X21] at h
   rcases quad_eq_parts h with ⟨hij, hk, hl⟩
-  have hq : ((flatBijOf (bagMulObj xxxx)).invFun ((flatBijOf (bagMulObj (bagMulObj xxxx))).invFun r₁).1).1 =
-      ((flatBijOf (bagMulObj xxxx)).invFun ((flatBijOf (bagMulObj (bagMulObj xxxx))).invFun r₂).1).1 :=
-    bij_injective (flatBijOf xxxx).symm hij
-  have hp : ((flatBijOf (bagMulObj (bagMulObj xxxx))).invFun r₁).1 =
-      ((flatBijOf (bagMulObj (bagMulObj xxxx))).invFun r₂).1 :=
-    bij_injective (flatBijOf (bagMulObj xxxx)).symm (sigma_heq_ext hq hk)
-  exact bij_injective (flatBijOf (bagMulObj (bagMulObj xxxx))).symm (sigma_heq_ext hp hl)
+  have hq : ((X0 (X1 xxxx)).invFun ((X0 (X1 (X1 xxxx))).invFun r₁).1).1 =
+      ((X0 (X1 xxxx)).invFun ((X0 (X1 (X1 xxxx))).invFun r₂).1).1 :=
+    bij_injective (X0 xxxx).symm hij
+  have hp : ((X0 (X1 (X1 xxxx))).invFun r₁).1 =
+      ((X0 (X1 (X1 xxxx))).invFun r₂).1 :=
+    bij_injective (X0 (X1 xxxx)).symm (sigma_heq_ext hq hk)
+  exact bij_injective (X0 (X1 (X1 xxxx))).symm (sigma_heq_ext hp hl)
 
 private theorem bagPentagon (G : Grpd.{u}) (xxxx : BagObj (bagGrpd (bagGrpd (bagGrpd G)))) :
     (bagGrpd G).comp
@@ -813,121 +813,121 @@ private theorem bagPentagon (G : Grpd.{u}) (xxxx : BagObj (bagGrpd (bagGrpd (bag
           (congrFun (congrArg GrpdFunctor.obj
             (bagTwoFunctor.onFun_comp (bagTwoFunctor.onFun (bagMul.comp G)) (bagMul.comp G))).symm xxxx)))
       ((bagGrpd G).comp
-        ((bagMul.comp G).map ((bagTwoFunctor.onNat (bagAssoc G)).app xxxx))
+        ((bagMul.comp G).map ((bagTwoFunctor.onNat (X19 G)).app xxxx))
         ((bagGrpd G).comp
           (Grpd.eqToHom
             (congrArg (bagMul.comp G).obj
               (congrFun (congrArg GrpdFunctor.obj
                 (bagTwoFunctor.onFun_comp (bagMul.comp (bagGrpd G)) (bagMul.comp G))) xxxx)))
           ((bagGrpd G).comp
-            ((bagAssoc G).app ((bagTwoFunctor.onFun (bagMul.comp (bagGrpd G))).obj xxxx))
-            ((bagMul.comp G).map ((bagAssoc (bagGrpd G)).app xxxx))))) =
+            ((X19 G).app ((bagTwoFunctor.onFun (bagMul.comp (bagGrpd G))).obj xxxx))
+            ((bagMul.comp G).map ((X19 (bagGrpd G)).app xxxx))))) =
     (bagGrpd G).comp
-      ((bagAssoc G).app ((bagTwoFunctor.onFun (bagTwoFunctor.onFun (bagMul.comp G))).obj xxxx))
+      ((X19 G).app ((bagTwoFunctor.onFun (bagTwoFunctor.onFun (bagMul.comp G))).obj xxxx))
       ((bagGrpd G).comp
         (Grpd.eqToHom
           (congrArg (bagMul.comp G).obj
             (congrFun (congrArg GrpdFunctor.obj (bagMul.nat_fun (bagMul.comp G))) xxxx)))
-        ((bagAssoc G).app ((bagMul.comp (bagGrpd (bagGrpd G))).obj xxxx))) := by
+        ((X19 G).app ((bagMul.comp (bagGrpd (bagGrpd G))).obj xxxx))) := by
   refine (eqToHom_id_comp (G := bagGrpd G) _ _).trans ?_
   refine Eq.trans ?_ (congrArg ((bagGrpd G).comp _) (eqToHom_id_comp (G := bagGrpd G) _ _)).symm
   refine (congrArg ((bagGrpd G).comp _) (eqToHom_id_comp (G := bagGrpd G) _ _)).trans ?_
   apply bagHom_ext_eqToHom
   · intro p
     apply quadOfV3_injective xxxx
-    let v0 := (bagOnFun (bagMulComp G)).obj ((bagOnFun (bagOnFun (bagMulComp G))).obj xxxx)
-    let s0 := (flatBijOf v0).invFun p
-    let t0 := (tripleBijL (xxxx.elem s0.1)).toFun s0.2
-    let p1 := (bagMulMap ((bagOnNat (bagAssoc G)).app xxxx)).perm.toFun p
-    let p2 := (bagAssocPerm ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx)).toFun p1
-    let p3 := (bagMulMap (bagAssocApp xxxx)).perm.toFun p2
-    have hLHS : quadOfV3 xxxx p3 = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
-      dsimp only [quadOfV3]
-      have hp3 : (flatBijOf (bagMulObj (bagMulObj xxxx))).invFun p3 =
-          ⟨(bagAssocPerm xxxx).toFun ((flatBijOf (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p2).1,
-            ((bagAssocApp xxxx).maps ((flatBijOf (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p2).1).perm.toFun
-              ((flatBijOf (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p2).2⟩ :=
-        bagMulMap_invFun_perm (bagAssocApp xxxx) p2
-      have hstep3 : ∀ (u : (a : Fin (bagMulObj (bagMulObj xxxx)).size) × Fin ((bagMulObj (bagMulObj xxxx)).elem a).size)
-          (hu : u = ⟨(bagAssocPerm xxxx).toFun ((flatBijOf (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p2).1,
-            ((bagAssocApp xxxx).maps ((flatBijOf (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p2).1).perm.toFun
-              ((flatBijOf (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p2).2⟩),
-          (⟨((flatBijOf xxxx).invFun ((flatBijOf (bagMulObj xxxx)).invFun u.1).1).1,
-            ((flatBijOf xxxx).invFun ((flatBijOf (bagMulObj xxxx)).invFun u.1).1).2,
-            ((flatBijOf (bagMulObj xxxx)).invFun u.1).2, u.2⟩ : QuadIdx xxxx) =
+    let v0 := (X4 (X2 G)).obj ((X4 (X4 (X2 G))).obj xxxx)
+    let s0 := (X0 v0).invFun p
+    let t0 := (X6 (xxxx.elem s0.1)).toFun s0.2
+    let p1 := (X5 ((bagOnNat (X19 G)).app xxxx)).perm.toFun p
+    let p2 := (X11 ((X4 (X2 (bagGrpd G))).obj xxxx)).toFun p1
+    let p3 := (X5 (X13 xxxx)).perm.toFun p2
+    have hLHS : X21 xxxx p3 = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
+      dsimp only [X21]
+      have hp3 : (X0 (X1 (X1 xxxx))).invFun p3 =
+          ⟨(X11 xxxx).toFun ((X0 (X1 ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p2).1,
+            ((X13 xxxx).maps ((X0 (X1 ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p2).1).perm.toFun
+              ((X0 (X1 ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p2).2⟩ :=
+        bagMulMap_invFun_perm (X13 xxxx) p2
+      have hstep3 : ∀ (u : (a : Fin (X1 (X1 xxxx)).size) × Fin ((X1 (X1 xxxx)).elem a).size)
+          (hu : u = ⟨(X11 xxxx).toFun ((X0 (X1 ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p2).1,
+            ((X13 xxxx).maps ((X0 (X1 ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p2).1).perm.toFun
+              ((X0 (X1 ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p2).2⟩),
+          (⟨((X0 xxxx).invFun ((X0 (X1 xxxx)).invFun u.1).1).1,
+            ((X0 xxxx).invFun ((X0 (X1 xxxx)).invFun u.1).1).2,
+            ((X0 (X1 xxxx)).invFun u.1).2, u.2⟩ : X20 xxxx) =
           ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
         intro u hu; subst hu
         dsimp only
         have htrX := tripleBijR_bagAssocPerm xxxx
-          ((flatBijOf (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p2).1
-        dsimp only [tripleBijR] at htrX
-        have htrP2 := tripleBijR_bagAssocPerm ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx) p1
-        have hp1 : (flatBijOf ((bagOnFun (bagMulComp G)).obj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p1 =
-            ⟨s0.1, (bagAssocPerm (xxxx.elem s0.1)).toFun s0.2⟩ :=
-          bagMulMap_invFun_perm ((bagOnNat (bagAssoc G)).app xxxx) p
-        have hstepX : ∀ (w : TripleIdx xxxx)
-            (hw : w = (tripleBijL xxxx).toFun ((flatBijOf (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p2).1)
+          ((X0 (X1 ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p2).1
+        dsimp only [X9] at htrX
+        have htrP2 := tripleBijR_bagAssocPerm ((X4 (X2 (bagGrpd G))).obj xxxx) p1
+        have hp1 : (X0 ((X4 (X2 G)).obj ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p1 =
+            ⟨s0.1, (X11 (xxxx.elem s0.1)).toFun s0.2⟩ :=
+          bagMulMap_invFun_perm ((bagOnNat (X19 G)).app xxxx) p
+        have hstepX : ∀ (w : X12 xxxx)
+            (hw : w = (X6 xxxx).toFun ((X0 (X1 ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p2).1)
             (l0 : Fin (((xxxx.elem w.1).elem w.2.1).elem w.2.2).size)
-            (hl0 : HEq l0 ((flatBijOf (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))).invFun p2).2),
-            (⟨w.1, w.2.1, w.2.2, l0⟩ : QuadIdx xxxx) = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
+            (hl0 : HEq l0 ((X0 (X1 ((X4 (X2 (bagGrpd G))).obj xxxx))).invFun p2).2),
+            (⟨w.1, w.2.1, w.2.2, l0⟩ : X20 xxxx) = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
           intro w hw l0 hl0; subst hw
-          dsimp only [tripleBijL] at l0 hl0 ⊢
-          have hstepP2 : ∀ (v : TripleIdx ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx))
-              (hv : v = (tripleBijL ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx)).toFun p1)
-              (l1 : Fin ((bagMulObj (xxxx.elem v.1)).elem v.2.1).size) (hl1 : HEq l1 v.2.2),
-              (⟨v.1, ((flatBijOf (xxxx.elem v.1)).invFun v.2.1).1,
-                ((flatBijOf (xxxx.elem v.1)).invFun v.2.1).2, l1⟩ : QuadIdx xxxx) =
+          dsimp only [X6] at l0 hl0 ⊢
+          have hstepP2 : ∀ (v : X12 ((X4 (X2 (bagGrpd G))).obj xxxx))
+              (hv : v = (X6 ((X4 (X2 (bagGrpd G))).obj xxxx)).toFun p1)
+              (l1 : Fin ((X1 (xxxx.elem v.1)).elem v.2.1).size) (hl1 : HEq l1 v.2.2),
+              (⟨v.1, ((X0 (xxxx.elem v.1)).invFun v.2.1).1,
+                ((X0 (xxxx.elem v.1)).invFun v.2.1).2, l1⟩ : X20 xxxx) =
               ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
             intro v hv l1 hl1; subst hv
-            dsimp only [tripleBijL] at l1 hl1 ⊢
-            have hstepP1 : ∀ (q : (i : Fin xxxx.size) × Fin (bagMulObj (bagMulObj (xxxx.elem i))).size)
-                (hq : q = ⟨s0.1, (bagAssocPerm (xxxx.elem s0.1)).toFun s0.2⟩)
-                (l2 : Fin ((bagMulObj (xxxx.elem q.1)).elem ((flatBijOf (bagMulObj (xxxx.elem q.1))).invFun q.2).1).size)
-                (hl2 : HEq l2 ((flatBijOf (bagMulObj (xxxx.elem q.1))).invFun q.2).2),
-                (⟨q.1, ((flatBijOf (xxxx.elem q.1)).invFun ((flatBijOf (bagMulObj (xxxx.elem q.1))).invFun q.2).1).1,
-                  ((flatBijOf (xxxx.elem q.1)).invFun ((flatBijOf (bagMulObj (xxxx.elem q.1))).invFun q.2).1).2,
-                  l2⟩ : QuadIdx xxxx) = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
+            dsimp only [X6] at l1 hl1 ⊢
+            have hstepP1 : ∀ (q : (i : Fin xxxx.size) × Fin (X1 (X1 (xxxx.elem i))).size)
+                (hq : q = ⟨s0.1, (X11 (xxxx.elem s0.1)).toFun s0.2⟩)
+                (l2 : Fin ((X1 (xxxx.elem q.1)).elem ((X0 (X1 (xxxx.elem q.1))).invFun q.2).1).size)
+                (hl2 : HEq l2 ((X0 (X1 (xxxx.elem q.1))).invFun q.2).2),
+                (⟨q.1, ((X0 (xxxx.elem q.1)).invFun ((X0 (X1 (xxxx.elem q.1))).invFun q.2).1).1,
+                  ((X0 (xxxx.elem q.1)).invFun ((X0 (X1 (xxxx.elem q.1))).invFun q.2).1).2,
+                  l2⟩ : X20 xxxx) = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
               intro q hq l2 hl2; subst hq
               dsimp only at l2 hl2 ⊢
               have htr0 := tripleBijR_bagAssocPerm (xxxx.elem s0.1) s0.2
               cases eq_of_heq hl2
-              have htr0_eq : ∀ (a b : TripleIdx (xxxx.elem s0.1)), a = b →
-                  (⟨s0.1, a.1, a.2.1, a.2.2⟩ : QuadIdx xxxx) = ⟨s0.1, b.1, b.2.1, b.2.2⟩ := by
+              have htr0_eq : ∀ (a b : X12 (xxxx.elem s0.1)), a = b →
+                  (⟨s0.1, a.1, a.2.1, a.2.2⟩ : X20 xxxx) = ⟨s0.1, b.1, b.2.1, b.2.2⟩ := by
                 intro a b hab; subst hab; rfl
               exact htr0_eq _ _ htr0
             exact hstepP1 _ hp1 l1 hl1
-          exact hstepP2 ((tripleBijR ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx)).toFun p2) htrP2 l0 hl0
-        apply hstepX ((tripleBijR xxxx).toFun _) htrX
+          exact hstepP2 ((X9 ((X4 (X2 (bagGrpd G))).obj xxxx)).toFun p2) htrP2 l0 hl0
+        apply hstepX ((X9 xxxx).toFun _) htrX
         change HEq ((@Grpd.eqToHom (bagGrpd G) _ _ _).perm.toFun _) _
         erw [bagEqToHom_perm]
         exact finCast_heq _ _
       exact hstep3 _ hp3
-    let rB1 := (bagAssocPerm ((bagOnFun (bagOnFun (bagMulComp G))).obj xxxx)).toFun p
-    let rB2 := (bagAssocPerm (bagMulObj xxxx)).toFun rB1
-    have hRHS : quadOfV3 xxxx rB2 = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
-      dsimp only [quadOfV3]
-      have hB2 := tripleBijR_bagAssocPerm (bagMulObj xxxx) rB1
-      have hB1 := tripleBijR_bagAssocPerm ((bagOnFun (bagOnFun (bagMulComp G))).obj xxxx) p
-      have hstepB2 : ∀ (w : TripleIdx (bagMulObj xxxx))
-          (hw : w = (tripleBijL (bagMulObj xxxx)).toFun rB1),
-          (⟨((flatBijOf xxxx).invFun w.1).1, ((flatBijOf xxxx).invFun w.1).2, w.2.1, w.2.2⟩ :
-            QuadIdx xxxx) = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
+    let rB1 := (X11 ((X4 (X4 (X2 G))).obj xxxx)).toFun p
+    let rB2 := (X11 (X1 xxxx)).toFun rB1
+    have hRHS : X21 xxxx rB2 = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
+      dsimp only [X21]
+      have hB2 := tripleBijR_bagAssocPerm (X1 xxxx) rB1
+      have hB1 := tripleBijR_bagAssocPerm ((X4 (X4 (X2 G))).obj xxxx) p
+      have hstepB2 : ∀ (w : X12 (X1 xxxx))
+          (hw : w = (X6 (X1 xxxx)).toFun rB1),
+          (⟨((X0 xxxx).invFun w.1).1, ((X0 xxxx).invFun w.1).2, w.2.1, w.2.2⟩ :
+            X20 xxxx) = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
         intro w hw; subst hw
-        dsimp only [tripleBijL]
-        have hstepB1 : ∀ (v : TripleIdx ((bagOnFun (bagOnFun (bagMulComp G))).obj xxxx))
-            (hv : v = (tripleBijL ((bagOnFun (bagOnFun (bagMulComp G))).obj xxxx)).toFun p),
+        dsimp only [X6]
+        have hstepB1 : ∀ (v : X12 ((X4 (X4 (X2 G))).obj xxxx))
+            (hv : v = (X6 ((X4 (X4 (X2 G))).obj xxxx)).toFun p),
             (⟨v.1, v.2.1,
-              ((flatBijOf ((xxxx.elem v.1).elem v.2.1)).invFun v.2.2).1,
-              ((flatBijOf ((xxxx.elem v.1).elem v.2.1)).invFun v.2.2).2⟩ :
-              QuadIdx xxxx) = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
+              ((X0 ((xxxx.elem v.1).elem v.2.1)).invFun v.2.2).1,
+              ((X0 ((xxxx.elem v.1).elem v.2.1)).invFun v.2.2).2⟩ :
+              X20 xxxx) = ⟨s0.1, t0.1, t0.2.1, t0.2.2⟩ := by
           intro v hv; subst hv; rfl
-        exact hstepB1 ((tripleBijR ((bagOnFun (bagOnFun (bagMulComp G))).obj xxxx)).toFun rB1) hB1
-      exact hstepB2 ((tripleBijR (bagMulObj xxxx)).toFun rB2) hB2
+        exact hstepB1 ((X9 ((X4 (X4 (X2 G))).obj xxxx)).toFun rB1) hB1
+      exact hstepB2 ((X9 (X1 xxxx)).toFun rB2) hB2
     exact hLHS.trans hRHS.symm
   · intro p
-    have h4 : ∀ (a : Fin (bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx)).size)
-        (b : Fin ((bagMulObj ((bagOnFun (bagMulComp (bagGrpd G))).obj xxxx)).elem a).size),
-        ∃ h, ((bagAssocApp xxxx).maps a).maps b = Grpd.eqToHom h :=
+    have h4 : ∀ (a : Fin (X1 ((X4 (X2 (bagGrpd G))).obj xxxx)).size)
+        (b : Fin ((X1 ((X4 (X2 (bagGrpd G))).obj xxxx)).elem a).size),
+        ∃ h, ((X13 xxxx).maps a).maps b = Grpd.eqToHom h :=
       fun a b => bagEqToHom_maps _ b
     exact is_eqToHom_comp
       (is_eqToHom_comp ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -940,7 +940,7 @@ private def bagPseudoMonad : PseudoMonadOnGpd bagTwoFunctor.{u} where
   mul := bagMul
   leftUnit := bagLeftUnit
   rightUnit := bagRightUnit
-  assoc := bagAssoc
+  assoc := X19
   triangle := bagTriangle
   pentagon := bagPentagon
 
@@ -962,58 +962,58 @@ private def bagEmpty (G : Grpd.{u}) : (bagGrpd G).Obj where
   size := 0
   elem := Fin.elim0
 
-private def bagUnionObj {G : Grpd.{u}} (xy : BagObj G × BagObj G) : BagObj G where
+private def X7 {G : Grpd.{u}} (xy : BagObj G × BagObj G) : BagObj G where
   size := xy.1.size + xy.2.size
   elem k :=
-    match (finSplit xy.1.size xy.2.size).invFun k with
+    match (X3 xy.1.size xy.2.size).invFun k with
     | Sum.inl i => xy.1.elem i
     | Sum.inr j => xy.2.elem j
 
 private theorem bagUnionObj_elem_inl {G : Grpd.{u}} (x y : BagObj G) (i : Fin x.size) :
-    (bagUnionObj (x, y)).elem ((finSplit x.size y.size).toFun (Sum.inl i)) = x.elem i := by
-  dsimp only [bagUnionObj]
-  rw [(finSplit x.size y.size).left_inv]
+    (X7 (x, y)).elem ((X3 x.size y.size).toFun (Sum.inl i)) = x.elem i := by
+  dsimp only [X7]
+  rw [(X3 x.size y.size).left_inv]
 
 private theorem bagUnionObj_elem_inr {G : Grpd.{u}} (x y : BagObj G) (j : Fin y.size) :
-    (bagUnionObj (x, y)).elem ((finSplit x.size y.size).toFun (Sum.inr j)) = y.elem j := by
-  dsimp only [bagUnionObj]
-  rw [(finSplit x.size y.size).left_inv]
+    (X7 (x, y)).elem ((X3 x.size y.size).toFun (Sum.inr j)) = y.elem j := by
+  dsimp only [X7]
+  rw [(X3 x.size y.size).left_inv]
 
-private def bagUnionMap {G : Grpd.{u}} {xy₁ xy₂ : BagObj G × BagObj G}
+private def X10 {G : Grpd.{u}} {xy₁ xy₂ : BagObj G × BagObj G}
     (fg : BagHom xy₁.1 xy₂.1 × BagHom xy₁.2 xy₂.2) :
-    BagHom (bagUnionObj xy₁) (bagUnionObj xy₂) where
-  perm := Bij.comp (finSplit xy₁.1.size xy₁.2.size).symm
-    (Bij.comp (sumBij fg.1.perm fg.2.perm) (finSplit xy₂.1.size xy₂.2.size))
+    BagHom (X7 xy₁) (X7 xy₂) where
+  perm := Bij.comp (X3 xy₁.1.size xy₁.2.size).symm
+    (Bij.comp (X17 fg.1.perm fg.2.perm) (X3 xy₂.1.size xy₂.2.size))
   maps k :=
-    match h : (finSplit xy₁.1.size xy₁.2.size).invFun k with
+    match h : (X3 xy₁.1.size xy₁.2.size).invFun k with
     | Sum.inl i =>
-      G.comp (Grpd.eqToHom (by dsimp only [bagUnionObj]; rw [h]))
+      G.comp (Grpd.eqToHom (by dsimp only [X7]; rw [h]))
         (G.comp (fg.1.maps i)
           (Grpd.eqToHom (by
             change xy₂.1.elem (fg.1.perm.toFun i) =
-              (bagUnionObj xy₂).elem ((finSplit xy₂.1.size xy₂.2.size).toFun
-                ((sumBij fg.1.perm fg.2.perm).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k)))
+              (X7 xy₂).elem ((X3 xy₂.1.size xy₂.2.size).toFun
+                ((X17 fg.1.perm fg.2.perm).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k)))
             rw [h]; exact (bagUnionObj_elem_inl xy₂.1 xy₂.2 (fg.1.perm.toFun i)).symm)))
     | Sum.inr j =>
-      G.comp (Grpd.eqToHom (by dsimp only [bagUnionObj]; rw [h]))
+      G.comp (Grpd.eqToHom (by dsimp only [X7]; rw [h]))
         (G.comp (fg.2.maps j)
           (Grpd.eqToHom (by
             change xy₂.2.elem (fg.2.perm.toFun j) =
-              (bagUnionObj xy₂).elem ((finSplit xy₂.1.size xy₂.2.size).toFun
-                ((sumBij fg.1.perm fg.2.perm).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k)))
+              (X7 xy₂).elem ((X3 xy₂.1.size xy₂.2.size).toFun
+                ((X17 fg.1.perm fg.2.perm).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k)))
             rw [h]; exact (bagUnionObj_elem_inr xy₂.1 xy₂.2 (fg.2.perm.toFun j)).symm)))
 
 private theorem bagUnionMap_maps_inl {G : Grpd.{u}} {xy₁ xy₂ : BagObj G × BagObj G}
     (fg : BagHom xy₁.1 xy₂.1 × BagHom xy₁.2 xy₂.2)
-    (k : Fin (bagUnionObj xy₁).size) (i : Fin xy₁.1.size)
-    (h : (finSplit xy₁.1.size xy₁.2.size).invFun k = Sum.inl i) :
-    ∃ (h1 : (bagUnionObj xy₁).elem k = xy₁.1.elem i)
-      (h2 : xy₂.1.elem (fg.1.perm.toFun i) = (bagUnionObj xy₂).elem ((bagUnionMap fg).perm.toFun k)),
-      (bagUnionMap fg).maps k = G.comp (Grpd.eqToHom h1) (G.comp (fg.1.maps i) (Grpd.eqToHom h2)) := by
-  dsimp only [bagUnionMap]
-  refine ⟨by dsimp only [bagUnionObj]; rw [h],
-    by change xy₂.1.elem (fg.1.perm.toFun i) = (bagUnionObj xy₂).elem ((finSplit xy₂.1.size xy₂.2.size).toFun
-        ((sumBij fg.1.perm fg.2.perm).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k)))
+    (k : Fin (X7 xy₁).size) (i : Fin xy₁.1.size)
+    (h : (X3 xy₁.1.size xy₁.2.size).invFun k = Sum.inl i) :
+    ∃ (h1 : (X7 xy₁).elem k = xy₁.1.elem i)
+      (h2 : xy₂.1.elem (fg.1.perm.toFun i) = (X7 xy₂).elem ((X10 fg).perm.toFun k)),
+      (X10 fg).maps k = G.comp (Grpd.eqToHom h1) (G.comp (fg.1.maps i) (Grpd.eqToHom h2)) := by
+  dsimp only [X10]
+  refine ⟨by dsimp only [X7]; rw [h],
+    by change xy₂.1.elem (fg.1.perm.toFun i) = (X7 xy₂).elem ((X3 xy₂.1.size xy₂.2.size).toFun
+        ((X17 fg.1.perm fg.2.perm).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k)))
        rw [h]; exact (bagUnionObj_elem_inl xy₂.1 xy₂.2 (fg.1.perm.toFun i)).symm, ?_⟩
   split
   · rename_i i' hi'
@@ -1024,15 +1024,15 @@ private theorem bagUnionMap_maps_inl {G : Grpd.{u}} {xy₁ xy₂ : BagObj G × B
 
 private theorem bagUnionMap_maps_inr {G : Grpd.{u}} {xy₁ xy₂ : BagObj G × BagObj G}
     (fg : BagHom xy₁.1 xy₂.1 × BagHom xy₁.2 xy₂.2)
-    (k : Fin (bagUnionObj xy₁).size) (j : Fin xy₁.2.size)
-    (h : (finSplit xy₁.1.size xy₁.2.size).invFun k = Sum.inr j) :
-    ∃ (h1 : (bagUnionObj xy₁).elem k = xy₁.2.elem j)
-      (h2 : xy₂.2.elem (fg.2.perm.toFun j) = (bagUnionObj xy₂).elem ((bagUnionMap fg).perm.toFun k)),
-      (bagUnionMap fg).maps k = G.comp (Grpd.eqToHom h1) (G.comp (fg.2.maps j) (Grpd.eqToHom h2)) := by
-  dsimp only [bagUnionMap]
-  refine ⟨by dsimp only [bagUnionObj]; rw [h],
-    by change xy₂.2.elem (fg.2.perm.toFun j) = (bagUnionObj xy₂).elem ((finSplit xy₂.1.size xy₂.2.size).toFun
-        ((sumBij fg.1.perm fg.2.perm).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k)))
+    (k : Fin (X7 xy₁).size) (j : Fin xy₁.2.size)
+    (h : (X3 xy₁.1.size xy₁.2.size).invFun k = Sum.inr j) :
+    ∃ (h1 : (X7 xy₁).elem k = xy₁.2.elem j)
+      (h2 : xy₂.2.elem (fg.2.perm.toFun j) = (X7 xy₂).elem ((X10 fg).perm.toFun k)),
+      (X10 fg).maps k = G.comp (Grpd.eqToHom h1) (G.comp (fg.2.maps j) (Grpd.eqToHom h2)) := by
+  dsimp only [X10]
+  refine ⟨by dsimp only [X7]; rw [h],
+    by change xy₂.2.elem (fg.2.perm.toFun j) = (X7 xy₂).elem ((X3 xy₂.1.size xy₂.2.size).toFun
+        ((X17 fg.1.perm fg.2.perm).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k)))
        rw [h]; exact (bagUnionObj_elem_inr xy₂.1 xy₂.2 (fg.2.perm.toFun j)).symm, ?_⟩
   split
   · rename_i i' hi'
@@ -1043,26 +1043,26 @@ private theorem bagUnionMap_maps_inr {G : Grpd.{u}} {xy₁ xy₂ : BagObj G × B
 
 private def bagUnion (G : Grpd.{u}) :
     GrpdFunctor (prodGrpd (bagGrpd G) (bagGrpd G)) (bagGrpd G) where
-  obj := bagUnionObj
-  map := bagUnionMap
+  obj := X7
+  map := X10
   map_id xy := by
     refine bagHom_ext ?_ ?_
     · intro k
-      change (finSplit xy.1.size xy.2.size).toFun
-        ((sumBij (Bij.id _) (Bij.id _)).toFun ((finSplit xy.1.size xy.2.size).invFun k)) = k
-      cases h : (finSplit xy.1.size xy.2.size).invFun k with
+      change (X3 xy.1.size xy.2.size).toFun
+        ((X17 (Bij.id _) (Bij.id _)).toFun ((X3 xy.1.size xy.2.size).invFun k)) = k
+      cases h : (X3 xy.1.size xy.2.size).invFun k with
       | inl i =>
-        dsimp only [sumBij, Bij.id]
+        dsimp only [X17, Bij.id]
         rw [← h]
-        exact (finSplit xy.1.size xy.2.size).right_inv k
+        exact (X3 xy.1.size xy.2.size).right_inv k
       | inr j =>
-        dsimp only [sumBij, Bij.id]
+        dsimp only [X17, Bij.id]
         rw [← h]
-        exact (finSplit xy.1.size xy.2.size).right_inv k
+        exact (X3 xy.1.size xy.2.size).right_inv k
     · intro k
-      change G.comp ((bagUnionMap ((bagGrpd G).id xy.1, (bagGrpd G).id xy.2)).maps k)
+      change G.comp ((X10 ((bagGrpd G).id xy.1, (bagGrpd G).id xy.2)).maps k)
         (Grpd.eqToHom _) = G.id _
-      rcases sum_cases ((finSplit xy.1.size xy.2.size).invFun k) with ⟨i, h⟩ | ⟨j, h⟩
+      rcases sum_cases ((X3 xy.1.size xy.2.size).invFun k) with ⟨i, h⟩ | ⟨j, h⟩
       · rcases bagUnionMap_maps_inl ((bagGrpd G).id xy.1, (bagGrpd G).id xy.2) k i h with ⟨h1, h2, e⟩
         rw [e]; erw [G.id_comp, eqToHom_trans, eqToHom_trans]; rfl
       · rcases bagUnionMap_maps_inr ((bagGrpd G).id xy.1, (bagGrpd G).id xy.2) k j h with ⟨h1, h2, e⟩
@@ -1070,30 +1070,30 @@ private def bagUnion (G : Grpd.{u}) :
   map_comp {xy₁ xy₂ xy₃} fg₁ fg₂ := by
     refine bagHom_ext ?_ ?_
     · intro k
-      change (finSplit xy₃.1.size xy₃.2.size).toFun
-          ((sumBij (Bij.comp fg₁.1.perm fg₂.1.perm) (Bij.comp fg₁.2.perm fg₂.2.perm)).toFun
-            ((finSplit xy₁.1.size xy₁.2.size).invFun k)) =
-        (finSplit xy₃.1.size xy₃.2.size).toFun
-          ((sumBij fg₂.1.perm fg₂.2.perm).toFun
-            ((finSplit xy₂.1.size xy₂.2.size).invFun
-              ((finSplit xy₂.1.size xy₂.2.size).toFun
-                ((sumBij fg₁.1.perm fg₁.2.perm).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k)))))
-      rw [(finSplit xy₂.1.size xy₂.2.size).left_inv]
-      cases (finSplit xy₁.1.size xy₁.2.size).invFun k <;> rfl
+      change (X3 xy₃.1.size xy₃.2.size).toFun
+          ((X17 (Bij.comp fg₁.1.perm fg₂.1.perm) (Bij.comp fg₁.2.perm fg₂.2.perm)).toFun
+            ((X3 xy₁.1.size xy₁.2.size).invFun k)) =
+        (X3 xy₃.1.size xy₃.2.size).toFun
+          ((X17 fg₂.1.perm fg₂.2.perm).toFun
+            ((X3 xy₂.1.size xy₂.2.size).invFun
+              ((X3 xy₂.1.size xy₂.2.size).toFun
+                ((X17 fg₁.1.perm fg₁.2.perm).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k)))))
+      rw [(X3 xy₂.1.size xy₂.2.size).left_inv]
+      cases (X3 xy₁.1.size xy₁.2.size).invFun k <;> rfl
     · intro k
-      change G.comp ((bagUnionMap ((bagGrpd G).comp fg₁.1 fg₂.1, (bagGrpd G).comp fg₁.2 fg₂.2)).maps k)
+      change G.comp ((X10 ((bagGrpd G).comp fg₁.1 fg₂.1, (bagGrpd G).comp fg₁.2 fg₂.2)).maps k)
           (Grpd.eqToHom _) =
-        G.comp ((bagUnionMap fg₁).maps k) ((bagUnionMap fg₂).maps ((bagUnionMap fg₁).perm.toFun k))
-      rcases sum_cases ((finSplit xy₁.1.size xy₁.2.size).invFun k) with ⟨i, h⟩ | ⟨j, h⟩
-      · have h2 : (finSplit xy₂.1.size xy₂.2.size).invFun ((bagUnionMap fg₁).perm.toFun k) =
+        G.comp ((X10 fg₁).maps k) ((X10 fg₂).maps ((X10 fg₁).perm.toFun k))
+      rcases sum_cases ((X3 xy₁.1.size xy₁.2.size).invFun k) with ⟨i, h⟩ | ⟨j, h⟩
+      · have h2 : (X3 xy₂.1.size xy₂.2.size).invFun ((X10 fg₁).perm.toFun k) =
             Sum.inl (fg₁.1.perm.toFun i) := by
-          change (finSplit xy₂.1.size xy₂.2.size).invFun
-            ((finSplit xy₂.1.size xy₂.2.size).toFun
-              ((sumBij fg₁.1.perm fg₁.2.perm).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k))) = _
-          rw [h]; exact (finSplit xy₂.1.size xy₂.2.size).left_inv _
+          change (X3 xy₂.1.size xy₂.2.size).invFun
+            ((X3 xy₂.1.size xy₂.2.size).toFun
+              ((X17 fg₁.1.perm fg₁.2.perm).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k))) = _
+          rw [h]; exact (X3 xy₂.1.size xy₂.2.size).left_inv _
         rcases bagUnionMap_maps_inl ((bagGrpd G).comp fg₁.1 fg₂.1, (bagGrpd G).comp fg₁.2 fg₂.2) k i h with ⟨_, _, e12⟩
         rcases bagUnionMap_maps_inl fg₁ k i h with ⟨_, _, e1⟩
-        rcases bagUnionMap_maps_inl fg₂ ((bagUnionMap fg₁).perm.toFun k) (fg₁.1.perm.toFun i) h2 with ⟨_, _, e2⟩
+        rcases bagUnionMap_maps_inl fg₂ ((X10 fg₁).perm.toFun k) (fg₁.1.perm.toFun i) h2 with ⟨_, _, e2⟩
         rw [e12, e1, e2]
         change G.comp (G.comp (Grpd.eqToHom _) (G.comp (G.comp (fg₁.1.maps i) (fg₂.1.maps (fg₁.1.perm.toFun i))) (Grpd.eqToHom _))) (Grpd.eqToHom _) =
           G.comp (G.comp (Grpd.eqToHom _) (G.comp (fg₁.1.maps i) (Grpd.eqToHom _)))
@@ -1102,15 +1102,15 @@ private def bagUnion (G : Grpd.{u}) :
         erw [eqToHom_trans]
         rw [G.comp_assoc, G.comp_assoc, ← G.comp_assoc (Grpd.eqToHom _) (Grpd.eqToHom _)]
         erw [eqToHom_trans, eqToHom_id_comp]
-      · have h2 : (finSplit xy₂.1.size xy₂.2.size).invFun ((bagUnionMap fg₁).perm.toFun k) =
+      · have h2 : (X3 xy₂.1.size xy₂.2.size).invFun ((X10 fg₁).perm.toFun k) =
             Sum.inr (fg₁.2.perm.toFun j) := by
-          change (finSplit xy₂.1.size xy₂.2.size).invFun
-            ((finSplit xy₂.1.size xy₂.2.size).toFun
-              ((sumBij fg₁.1.perm fg₁.2.perm).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k))) = _
-          rw [h]; exact (finSplit xy₂.1.size xy₂.2.size).left_inv _
+          change (X3 xy₂.1.size xy₂.2.size).invFun
+            ((X3 xy₂.1.size xy₂.2.size).toFun
+              ((X17 fg₁.1.perm fg₁.2.perm).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k))) = _
+          rw [h]; exact (X3 xy₂.1.size xy₂.2.size).left_inv _
         rcases bagUnionMap_maps_inr ((bagGrpd G).comp fg₁.1 fg₂.1, (bagGrpd G).comp fg₁.2 fg₂.2) k j h with ⟨_, _, e12⟩
         rcases bagUnionMap_maps_inr fg₁ k j h with ⟨_, _, e1⟩
-        rcases bagUnionMap_maps_inr fg₂ ((bagUnionMap fg₁).perm.toFun k) (fg₁.2.perm.toFun j) h2 with ⟨_, _, e2⟩
+        rcases bagUnionMap_maps_inr fg₂ ((X10 fg₁).perm.toFun k) (fg₁.2.perm.toFun j) h2 with ⟨_, _, e2⟩
         rw [e12, e1, e2]
         change G.comp (G.comp (Grpd.eqToHom _) (G.comp (G.comp (fg₁.2.maps j) (fg₂.2.maps (fg₁.2.perm.toFun j))) (Grpd.eqToHom _))) (Grpd.eqToHom _) =
           G.comp (G.comp (Grpd.eqToHom _) (G.comp (fg₁.2.maps j) (Grpd.eqToHom _)))
@@ -1120,7 +1120,7 @@ private def bagUnion (G : Grpd.{u}) :
         rw [G.comp_assoc, G.comp_assoc, ← G.comp_assoc (Grpd.eqToHom _) (Grpd.eqToHom _)]
         erw [eqToHom_trans, eqToHom_id_comp]
 
-private def sumSwap (α β : Type u) : Bij (Sum α β) (Sum β α) where
+private def X16 (α β : Type u) : Bij (Sum α β) (Sum β α) where
   toFun s := match s with | Sum.inl a => Sum.inr a | Sum.inr b => Sum.inl b
   invFun s := match s with | Sum.inl b => Sum.inr b | Sum.inr a => Sum.inl a
   left_inv s := by cases s <;> rfl
@@ -1129,53 +1129,53 @@ private def sumSwap (α β : Type u) : Bij (Sum α β) (Sum β α) where
 private def bagSwap (G : Grpd.{u}) :
     GrpdNatIso (bagUnion G) (GrpdFunctor.comp (swapProdGrpd (bagGrpd G)) (bagUnion G)) where
   app xy :=
-    { perm := Bij.comp (finSplit xy.1.size xy.2.size).symm
-        (Bij.comp (sumSwap (Fin xy.1.size) (Fin xy.2.size)) (finSplit xy.2.size xy.1.size))
+    { perm := Bij.comp (X3 xy.1.size xy.2.size).symm
+        (Bij.comp (X16 (Fin xy.1.size) (Fin xy.2.size)) (X3 xy.2.size xy.1.size))
       maps := fun k =>
         Grpd.eqToHom (by
-          change (bagUnionObj xy).elem k =
-            (bagUnionObj (xy.2, xy.1)).elem ((finSplit xy.2.size xy.1.size).toFun
-              ((sumSwap _ _).toFun ((finSplit xy.1.size xy.2.size).invFun k)))
-          dsimp only [bagUnionObj]
-          cases h : (finSplit xy.1.size xy.2.size).invFun k with
+          change (X7 xy).elem k =
+            (X7 (xy.2, xy.1)).elem ((X3 xy.2.size xy.1.size).toFun
+              ((X16 _ _).toFun ((X3 xy.1.size xy.2.size).invFun k)))
+          dsimp only [X7]
+          cases h : (X3 xy.1.size xy.2.size).invFun k with
           | inl i =>
-            dsimp only [sumSwap]
-            rw [(finSplit xy.2.size xy.1.size).left_inv]
+            dsimp only [X16]
+            rw [(X3 xy.2.size xy.1.size).left_inv]
           | inr j =>
-            dsimp only [sumSwap]
-            rw [(finSplit xy.2.size xy.1.size).left_inv]) }
+            dsimp only [X16]
+            rw [(X3 xy.2.size xy.1.size).left_inv]) }
   naturality {xy₁ xy₂} fg := by
     refine bagHom_ext ?_ ?_
     · intro k
-      change (finSplit xy₂.2.size xy₂.1.size).toFun
-          ((sumSwap _ _).toFun ((finSplit xy₂.1.size xy₂.2.size).invFun
-            ((finSplit xy₂.1.size xy₂.2.size).toFun
-              ((sumBij fg.1.perm fg.2.perm).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k))))) =
-        (finSplit xy₂.2.size xy₂.1.size).toFun
-          ((sumBij fg.2.perm fg.1.perm).toFun ((finSplit xy₁.2.size xy₁.1.size).invFun
-            ((finSplit xy₁.2.size xy₁.1.size).toFun
-              ((sumSwap _ _).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k)))))
-      rw [(finSplit xy₂.1.size xy₂.2.size).left_inv, (finSplit xy₁.2.size xy₁.1.size).left_inv]
-      cases (finSplit xy₁.1.size xy₁.2.size).invFun k <;> rfl
+      change (X3 xy₂.2.size xy₂.1.size).toFun
+          ((X16 _ _).toFun ((X3 xy₂.1.size xy₂.2.size).invFun
+            ((X3 xy₂.1.size xy₂.2.size).toFun
+              ((X17 fg.1.perm fg.2.perm).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k))))) =
+        (X3 xy₂.2.size xy₂.1.size).toFun
+          ((X17 fg.2.perm fg.1.perm).toFun ((X3 xy₁.2.size xy₁.1.size).invFun
+            ((X3 xy₁.2.size xy₁.1.size).toFun
+              ((X16 _ _).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k)))))
+      rw [(X3 xy₂.1.size xy₂.2.size).left_inv, (X3 xy₁.2.size xy₁.1.size).left_inv]
+      cases (X3 xy₁.1.size xy₁.2.size).invFun k <;> rfl
     · intro k
-      change G.comp (G.comp ((bagUnionMap fg).maps k) (Grpd.eqToHom _)) (Grpd.eqToHom _) =
-        G.comp (Grpd.eqToHom _) ((bagUnionMap (xy₁ := (xy₁.2, xy₁.1)) (xy₂ := (xy₂.2, xy₂.1)) (fg.2, fg.1)).maps
-          ((finSplit xy₁.2.size xy₁.1.size).toFun ((sumSwap _ _).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k))))
-      rcases sum_cases ((finSplit xy₁.1.size xy₁.2.size).invFun k) with ⟨i, h⟩ | ⟨j, h⟩
-      · have h2 : (finSplit xy₁.2.size xy₁.1.size).invFun
-            ((finSplit xy₁.2.size xy₁.1.size).toFun ((sumSwap _ _).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k))) =
+      change G.comp (G.comp ((X10 fg).maps k) (Grpd.eqToHom _)) (Grpd.eqToHom _) =
+        G.comp (Grpd.eqToHom _) ((X10 (xy₁ := (xy₁.2, xy₁.1)) (xy₂ := (xy₂.2, xy₂.1)) (fg.2, fg.1)).maps
+          ((X3 xy₁.2.size xy₁.1.size).toFun ((X16 _ _).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k))))
+      rcases sum_cases ((X3 xy₁.1.size xy₁.2.size).invFun k) with ⟨i, h⟩ | ⟨j, h⟩
+      · have h2 : (X3 xy₁.2.size xy₁.1.size).invFun
+            ((X3 xy₁.2.size xy₁.1.size).toFun ((X16 _ _).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k))) =
             Sum.inr i := by
-          rw [h]; exact (finSplit xy₁.2.size xy₁.1.size).left_inv _
+          rw [h]; exact (X3 xy₁.2.size xy₁.1.size).left_inv _
         rcases bagUnionMap_maps_inl fg k i h with ⟨_, _, e1⟩
         rcases bagUnionMap_maps_inr (xy₁ := (xy₁.2, xy₁.1)) (xy₂ := (xy₂.2, xy₂.1)) (fg.2, fg.1) _ i h2 with ⟨_, _, e2⟩
         rw [e1, e2]
         rw [G.comp_assoc, G.comp_assoc, G.comp_assoc]
         erw [eqToHom_trans, eqToHom_trans]
         erw [← G.comp_assoc (Grpd.eqToHom _) (Grpd.eqToHom _), eqToHom_trans]
-      · have h2 : (finSplit xy₁.2.size xy₁.1.size).invFun
-            ((finSplit xy₁.2.size xy₁.1.size).toFun ((sumSwap _ _).toFun ((finSplit xy₁.1.size xy₁.2.size).invFun k))) =
+      · have h2 : (X3 xy₁.2.size xy₁.1.size).invFun
+            ((X3 xy₁.2.size xy₁.1.size).toFun ((X16 _ _).toFun ((X3 xy₁.1.size xy₁.2.size).invFun k))) =
             Sum.inl j := by
-          rw [h]; exact (finSplit xy₁.2.size xy₁.1.size).left_inv _
+          rw [h]; exact (X3 xy₁.2.size xy₁.1.size).left_inv _
         rcases bagUnionMap_maps_inr fg k j h with ⟨_, _, e1⟩
         rcases bagUnionMap_maps_inl (xy₁ := (xy₁.2, xy₁.1)) (xy₂ := (xy₂.2, xy₂.1)) (fg.2, fg.1) _ j h2 with ⟨_, _, e2⟩
         rw [e1, e2]
@@ -1188,19 +1188,19 @@ private theorem bagSwap_involutive (G : Grpd.{u}) (x y : (bagGrpd G).Obj) :
       (bagGrpd G).id ((bagUnion G).obj (x, y)) := by
   apply bagHom_ext_eqToHom
   · intro k
-    change (finSplit x.size y.size).toFun
-        ((sumSwap _ _).toFun ((finSplit y.size x.size).invFun
-          ((finSplit y.size x.size).toFun ((sumSwap _ _).toFun ((finSplit x.size y.size).invFun k))))) = k
-    rw [(finSplit y.size x.size).left_inv]
-    cases h : (finSplit x.size y.size).invFun k with
+    change (X3 x.size y.size).toFun
+        ((X16 _ _).toFun ((X3 y.size x.size).invFun
+          ((X3 y.size x.size).toFun ((X16 _ _).toFun ((X3 x.size y.size).invFun k))))) = k
+    rw [(X3 y.size x.size).left_inv]
+    cases h : (X3 x.size y.size).invFun k with
     | inl i =>
-      dsimp only [sumSwap]
+      dsimp only [X16]
       rw [← h]
-      exact (finSplit x.size y.size).right_inv k
+      exact (X3 x.size y.size).right_inv k
     | inr j =>
-      dsimp only [sumSwap]
+      dsimp only [X16]
       rw [← h]
-      exact (finSplit x.size y.size).right_inv k
+      exact (X3 x.size y.size).right_inv k
   · intro k
     exact is_eqToHom_comp ⟨_, rfl⟩ ⟨_, rfl⟩
   · intro k

@@ -1,4 +1,5 @@
 import "server-only";
+import { ledgerStepIndex } from "@/lib/steps";
 import { env as cfEnv } from "cloudflare:workers";
 import { getProblem } from "@/lib/catalog";
 import { REPO } from "@/lib/site";
@@ -204,10 +205,10 @@ const COMPENSATION = COMPENSATION_FILES;
 
 /** Credits computed from the ledger (lib/ledgercore.ts computeWorld), recomputed when the ledger changes. The
  * database's steps (a cached shared read) give the points of the steps it registered. */
-export async function getWorld(dbSteps: () => Promise<{ id: string; points: number; reduction: string }[]>): Promise<World> {
+export async function getWorld(dbSteps: () => Promise<Parameters<typeof ledgerStepIndex>[0]>): Promise<World> {
   const led = await readLedger();
   if (WORLD && WORLD.key === led.version && Date.now() - WORLD.at < 10 * TTL) return WORLD.world;
-  const steps = new Map((await dbSteps().catch(() => [])).map((s) => [s.id, { points: s.points, reduction: s.reduction }]));
+  const steps = ledgerStepIndex(await dbSteps().catch(() => []));
   const world = computeWorld(led.list, getProblem, steps, REPO, ESCROW_FROM, physics(), COMPENSATION);
   WORLD = { key: led.version, at: Date.now(), world };
   return world;

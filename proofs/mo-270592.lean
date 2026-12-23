@@ -1,60 +1,35 @@
 import OMAStatements.S_mo_270592
 import Mathlib
 
-namespace OMA.W256a
-open NormedSpace
+open NormedSpace ContinuousLinearMap
 
-theorem key {𝔸 : Type} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
-    (T : 𝔸 →L[ℝ] 𝔸) (B : 𝔸) :
-    HasSum (fun k : ℕ => ((k.factorial : ℝ)⁻¹) • (T ^ k) B) ((exp T) B) := by
-  have h := (exp_series_hasSum_exp' (𝕂 := ℝ) T).mapL (ContinuousLinearMap.apply ℝ 𝔸 B)
-  simpa using h
+private lemma hs {E : Type} [NormedRing E] [NormedAlgebra ℝ E] [CompleteSpace E] (A : E) : HasSum (fun n : ℕ => (n.factorial : ℝ)⁻¹ • A^n) (exp A) := by simpa only [expSeries_apply_eq] using (expSeries_hasSum_exp (𝕂 := ℝ) A)
 
-theorem expL {𝔸 : Type} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
-    (A B : 𝔸) : (exp (ContinuousLinearMap.mul ℝ 𝔸 A)) B = exp A * B := by
-  have h1 := key (ContinuousLinearMap.mul ℝ 𝔸 A) B
-  have h2 := (exp_series_hasSum_exp' (𝕂 := ℝ) A).mul_right B
-  have hp : ∀ k : ℕ, ((ContinuousLinearMap.mul ℝ 𝔸 A) ^ k) B = A ^ k * B := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ', ContinuousLinearMap.mul_apply, ih]; simp [pow_succ', mul_assoc]
-  simp only [hp] at h1
-  simp only [smul_mul_assoc] at h2
-  exact h1.unique h2
-
-theorem expR {𝔸 : Type} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
-    (A B : 𝔸) : (exp ((ContinuousLinearMap.mul ℝ 𝔸).flip A)) B = B * exp A := by
-  have h1 := key ((ContinuousLinearMap.mul ℝ 𝔸).flip A) B
-  have h2 := (exp_series_hasSum_exp' (𝕂 := ℝ) A).mul_left B
-  have hp : ∀ k : ℕ, (((ContinuousLinearMap.mul ℝ 𝔸).flip A) ^ k) B = B * A ^ k := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ', ContinuousLinearMap.mul_apply, ih]; simp [pow_succ, mul_assoc]
-  simp only [hp] at h1
-  simp only [mul_smul_comm] at h2
-  exact h1.unique h2
-
-end OMA.W256a
-
-open NormedSpace in
 theorem OMA.solution : type_of% @OMA.S_mo_270592.main := by
-  intro 𝔸 _ _ _ A B
-  set R := (ContinuousLinearMap.mul ℝ 𝔸).flip A
-  set Lm := ContinuousLinearMap.mul ℝ 𝔸 A
-  have hc : Commute R Lm := by
-    ext x
-    simp [R, Lm, mul_assoc]
-  have hL : ∀ k : ℕ, (fun X => X * A + A * X)^[k] B = ((R + Lm) ^ k) B := by
-    intro k
-    induction k with
+  intro E _ _ _ A B
+  let L := ContinuousLinearMap.mul ℝ E A
+  let R := (ContinuousLinearMap.mul ℝ E).flip A
+  have hc : Commute R L := by ext x; exact mul_assoc _ _ _
+  have pl (n : ℕ) (x : E) : (L^n) x = A^n * x := by
+    induction n with
     | zero => simp
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', ih, pow_succ', ContinuousLinearMap.mul_apply]
-      simp [R, Lm]
-  have h := OMA.W256a.key (R + Lm) B
-  simp only [← hL] at h
-  convert h using 1
-  letI : NormedAlgebra ℚ (𝔸 →L[ℝ] 𝔸) := NormedAlgebra.restrictScalars ℚ ℝ _
-  rw [exp_add_of_commute hc, ContinuousLinearMap.mul_apply, OMA.W256a.expL, OMA.W256a.expR]
+    | succ n ih => rw [pow_succ' L, pow_succ' A, ContinuousLinearMap.mul_apply, ih, mul_assoc]; rfl
+  have pr (n : ℕ) (x : E) : (R^n) x = x * A^n := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ' R, pow_succ A, ContinuousLinearMap.mul_apply, ih, ← mul_assoc]; rfl
+  have el (x : E) : exp L x = exp A * x := by
+    apply HasSum.unique ((ContinuousLinearMap.apply ℝ E x).hasSum (hs L))
+    simpa [pl] using ((ContinuousLinearMap.mul ℝ E).flip x).hasSum (hs A)
+  have er (x : E) : exp R x = x * exp A := by
+    apply HasSum.unique ((ContinuousLinearMap.apply ℝ E x).hasSum (hs R))
+    simpa [pr] using (ContinuousLinearMap.mul ℝ E x).hasSum (hs A)
+  have h := (ContinuousLinearMap.apply ℝ E B).hasSum (hs (R+L))
+  letI : NormedAlgebra ℚ (E →L[ℝ] E) := NormedAlgebra.restrictScalars ℚ ℝ _
+  rw [exp_add_of_commute hc] at h
+  simp only [apply_apply, mul_apply_eq_comp, er, el, map_smul] at h
+  have hi (n : ℕ) (x : E) : ((R+L)^n) x = (fun y : E => y*A+A*y)^[n] x := by
+    induction n generalizing x with
+    | zero => rfl
+    | succ n ih => rw [pow_succ, mul_apply_eq_comp, Function.iterate_succ_apply]; exact ih _
+  simpa only [hi] using h

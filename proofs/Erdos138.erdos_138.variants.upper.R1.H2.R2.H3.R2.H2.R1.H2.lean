@@ -32,7 +32,7 @@ open scoped BigOperators
 /- ### Section 1: Basic complex exponential and Fejér kernel -/
 
 private noncomputable def e (x : ℝ) : ℂ :=
-  Complex.exp (2 * Real.pi * Complex.I * (x : ℂ))
+  Complex.exp (2 * Real.pi * I * (x : ℂ))
 
 private lemma e_zero : e 0 = 1 := by
   simp [e]
@@ -53,35 +53,35 @@ private lemma e_nat_mul (m : ℕ) (x : ℝ) : e ((m : ℝ) * x) = (e x) ^ m := b
 
 private lemma norm_e (x : ℝ) : ‖e x‖ = 1 := by
   unfold e
-  rw [show 2 * (Real.pi : ℂ) * Complex.I * (x : ℂ) = ((2 * Real.pi * x : ℝ) : ℂ) * Complex.I by
+  rw [show 2 * (Real.pi : ℂ) * I * (x : ℂ) = ((2 * Real.pi * x : ℝ) : ℂ) * I by
     push_cast; ring]
   exact Complex.norm_exp_ofReal_mul_I _
 
 private lemma e_int (n : ℤ) : e (n : ℝ) = 1 := by
   unfold e
-  rw [show 2 * (Real.pi : ℂ) * Complex.I * ((n : ℝ) : ℂ) =
-      (n : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring]
-  exact Complex.exp_int_mul_two_pi_mul_I n
+  rw [show 2 * (Real.pi : ℂ) * I * ((n : ℝ) : ℂ) =
+      (n : ℂ) * (2 * Real.pi * I) by push_cast; ring]
+  exact exp_int_mul_two_pi_mul_I n
 
 private lemma e_add_int (x : ℝ) (n : ℤ) : e (x + n) = e x := by
   rw [e_add, e_int, mul_one]
 
 private lemma conj_e (x : ℝ) : starRingEnd ℂ (e x) = e (-x) := by
   unfold e
-  rw [← Complex.exp_conj]
+  rw [← exp_conj]
   congr 1
-  simp only [map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I]
+  simp only [map_mul, map_ofNat, Complex.conj_ofReal, conj_I]
   push_cast
   ring
 
 private lemma re_e_neg (x : ℝ) : (e (-x)).re = (e x).re := by
-  rw [← conj_e, Complex.conj_re]
+  rw [← conj_e, conj_re]
 
 private lemma norm_sq_add_complex (z w : ℂ) :
     ‖z + w‖ ^ 2 = ‖z‖ ^ 2 + ‖w‖ ^ 2 + 2 * (z * starRingEnd ℂ w).re := by
-  rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq]
-  simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-    Complex.conj_re, Complex.conj_im]
+  rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq, ← normSq_eq_norm_sq]
+  simp only [normSq_apply, add_re, add_im, mul_re,
+    conj_re, conj_im]
   ring
 
 private lemma four_mul_abs_sub_round_le_norm_e_sub_one (x : ℝ) :
@@ -91,17 +91,17 @@ private lemma four_mul_abs_sub_round_le_norm_e_sub_one (x : ℝ) :
   have he : e x = e t := by rw [hxt, e_add_int]
   rw [he]
   have hfactor : e t - 1 =
-      Complex.exp ((Real.pi * t : ℝ) * Complex.I) *
-        (2 * Complex.I * ((Real.sin (Real.pi * t) : ℝ) : ℂ)) := by
-    have hsin : 2 * Complex.I * ((Real.sin (Real.pi * t) : ℝ) : ℂ) =
-        Complex.exp ((Real.pi * t : ℝ) * Complex.I) -
-          Complex.exp (-((Real.pi * t : ℝ) * Complex.I)) := by
+      Complex.exp ((Real.pi * t : ℝ) * I) *
+        (2 * I * ((Real.sin (Real.pi * t) : ℝ) : ℂ)) := by
+    have hsin : 2 * I * ((Real.sin (Real.pi * t) : ℝ) : ℂ) =
+        Complex.exp ((Real.pi * t : ℝ) * I) -
+          Complex.exp (-((Real.pi * t : ℝ) * I)) := by
       rw [Complex.ofReal_sin, Complex.sin]
-      have h1 : Complex.exp (-((Real.pi * t : ℝ) : ℂ) * Complex.I) =
-          Complex.exp (-((Real.pi * t : ℝ) * Complex.I)) := by congr 1; ring
+      have h1 : Complex.exp (-((Real.pi * t : ℝ) : ℂ) * I) =
+          Complex.exp (-((Real.pi * t : ℝ) * I)) := by congr 1; ring
       rw [h1]
       ring_nf
-      rw [Complex.I_sq]
+      rw [I_sq]
       ring
     rw [hsin, mul_sub, ← Complex.exp_add, ← Complex.exp_add]
     rw [add_neg_cancel, Complex.exp_zero]
@@ -114,52 +114,52 @@ private lemma four_mul_abs_sub_round_le_norm_e_sub_one (x : ℝ) :
   have ht_le : |t| ≤ 1 / 2 := abs_sub_round x
   have hpi_nonneg : 0 ≤ Real.pi * |t| := by positivity
   have hpi_le : Real.pi * |t| ≤ Real.pi / 2 := by
-    have := mul_le_mul_of_nonneg_left ht_le Real.pi_pos.le
+    have := mul_le_mul_of_nonneg_left ht_le pi_pos.le
     linarith
   have hsin_abs : |Real.sin (Real.pi * t)| = Real.sin (Real.pi * |t|) := by
     rcases le_or_gt 0 t with ht0 | ht0
     · rw [abs_of_nonneg ht0] at hpi_le ⊢
       exact abs_of_nonneg
-        (Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) (by linarith [Real.pi_pos]))
+        (Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) (by linarith [pi_pos]))
     · rw [abs_of_neg ht0] at hpi_le ⊢
       have h1 : Real.pi * t = -(Real.pi * (-t)) := by ring
       rw [h1, Real.sin_neg, abs_neg]
       exact abs_of_nonneg
-        (Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [Real.pi_pos]) (by linarith [Real.pi_pos]))
+        (Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [pi_pos]) (by linarith [pi_pos]))
   rw [hsin_abs]
-  have hsin_ge := Real.mul_le_sin hpi_nonneg hpi_le
-  have hpi_ne : Real.pi ≠ 0 := Real.pi_pos.ne'
+  have hsin_ge := mul_le_sin hpi_nonneg hpi_le
+  have hpi_ne : Real.pi ≠ 0 := pi_pos.ne'
   have hsimp : 2 / Real.pi * (Real.pi * |t|) = 2 * |t| := by
     field_simp
   linarith
 
 private lemma norm_geom_sum_range_e_le (N : ℕ) {x : ℝ} (hx : 0 < |x - round x|) :
-    ‖∑ m ∈ Finset.range N, e ((m : ℝ) * x)‖ ≤ (2 * |x - round x|)⁻¹ := by
-  have hrew : ∑ m ∈ Finset.range N, e ((m : ℝ) * x) = ∑ m ∈ Finset.range N, (e x) ^ m := by
-    refine Finset.sum_congr rfl fun m _ => e_nat_mul m x
+    ‖∑ m ∈ range N, e ((m : ℝ) * x)‖ ≤ (2 * |x - round x|)⁻¹ := by
+  have hrew : ∑ m ∈ range N, e ((m : ℝ) * x) = ∑ m ∈ range N, (e x) ^ m := by
+    refine sum_congr rfl fun m _ => e_nat_mul m x
   rw [hrew]
-  have hmul : (∑ m ∈ Finset.range N, (e x) ^ m) * (e x - 1) = (e x) ^ N - 1 :=
+  have hmul : (∑ m ∈ range N, (e x) ^ m) * (e x - 1) = (e x) ^ N - 1 :=
     geom_sum_mul (e x) N
-  have hnorm_mul : ‖∑ m ∈ Finset.range N, (e x) ^ m‖ * ‖e x - 1‖ ≤ 2 := by
+  have hnorm_mul : ‖∑ m ∈ range N, (e x) ^ m‖ * ‖e x - 1‖ ≤ 2 := by
     rw [← norm_mul, hmul]
     calc ‖(e x) ^ N - 1‖ ≤ ‖(e x) ^ N‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ = ‖e x‖ ^ N + 1 := by rw [norm_pow, norm_one]
       _ = 2 := by rw [norm_e, one_pow]; norm_num
   have hlb : 4 * |x - round x| ≤ ‖e x - 1‖ := four_mul_abs_sub_round_le_norm_e_sub_one x
   have hpos : 0 < 2 * |x - round x| := by positivity
-  have h1 : ‖∑ m ∈ Finset.range N, (e x) ^ m‖ * (4 * |x - round x|) ≤ 2 :=
+  have h1 : ‖∑ m ∈ range N, (e x) ^ m‖ * (4 * |x - round x|) ≤ 2 :=
     (mul_le_mul_of_nonneg_left hlb (norm_nonneg _)).trans hnorm_mul
   rw [← one_div, le_div_iff₀ hpos]
   linarith
 
 private lemma sum_Icc_one_e_eq (N : ℕ) (x : ℝ) :
-    ∑ r ∈ Finset.Icc 1 N, e ((r : ℝ) * x) = e x * ∑ m ∈ Finset.range N, e ((m : ℝ) * x) := by
+    ∑ r ∈ Icc 1 N, e ((r : ℝ) * x) = e x * ∑ m ∈ range N, e ((m : ℝ) * x) := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [show Finset.Icc 1 (N + 1) = insert (N + 1) (Finset.Icc 1 N) by
-      ext a; simp only [Finset.mem_Icc, Finset.mem_insert]; omega]
-    rw [Finset.sum_insert (by simp), Finset.sum_range_succ, mul_add, ← ih, add_comm]
+    rw [show Icc 1 (N + 1) = insert (N + 1) (Icc 1 N) by
+      ext a; simp only [mem_Icc, mem_insert]; omega]
+    rw [sum_insert (by simp), sum_range_succ, mul_add, ← ih, add_comm]
     congr 1
     rw [← e_add]
     congr 1
@@ -167,43 +167,43 @@ private lemma sum_Icc_one_e_eq (N : ℕ) (x : ℝ) :
     ring
 
 private lemma norm_sum_Icc_one_e_le (N : ℕ) {x : ℝ} (hx : 0 < |x - round x|) :
-    ‖∑ r ∈ Finset.Icc 1 N, e ((r : ℝ) * x)‖ ≤ (2 * |x - round x|)⁻¹ := by
+    ‖∑ r ∈ Icc 1 N, e ((r : ℝ) * x)‖ ≤ (2 * |x - round x|)⁻¹ := by
   rw [sum_Icc_one_e_eq, norm_mul, norm_e, one_mul]
   exact norm_geom_sum_range_e_le N hx
 
 private lemma norm_sum_Icc_one_e_le_card (N : ℕ) (x : ℝ) :
-    ‖∑ r ∈ Finset.Icc 1 N, e ((r : ℝ) * x)‖ ≤ (N : ℝ) := by
-  calc ‖∑ r ∈ Finset.Icc 1 N, e ((r : ℝ) * x)‖
-      ≤ ∑ r ∈ Finset.Icc 1 N, ‖e ((r : ℝ) * x)‖ := norm_sum_le _ _
-    _ = ∑ _r ∈ Finset.Icc 1 N, (1 : ℝ) := Finset.sum_congr rfl fun _ _ => norm_e _
+    ‖∑ r ∈ Icc 1 N, e ((r : ℝ) * x)‖ ≤ (N : ℝ) := by
+  calc ‖∑ r ∈ Icc 1 N, e ((r : ℝ) * x)‖
+      ≤ ∑ r ∈ Icc 1 N, ‖e ((r : ℝ) * x)‖ := norm_sum_le _ _
+    _ = ∑ _r ∈ Icc 1 N, (1 : ℝ) := sum_congr rfl fun _ _ => norm_e _
     _ = (N : ℝ) := by simp
 
 private lemma fejer_sq_norm (M : ℕ) (x : ℝ) :
-    ‖∑ m ∈ Finset.range M, e ((m : ℝ) * x)‖ ^ 2 =
-      (M : ℝ) + 2 * ∑ k ∈ Finset.Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * x)).re := by
+    ‖∑ m ∈ range M, e ((m : ℝ) * x)‖ ^ 2 =
+      (M : ℝ) + 2 * ∑ k ∈ Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * x)).re := by
   induction M with
   | zero => simp
   | succ M ih =>
-    rw [Finset.sum_range_succ, norm_sq_add_complex, ih, norm_e, one_pow]
-    have hcross : ((∑ m ∈ Finset.range M, e ((m : ℝ) * x)) * starRingEnd ℂ (e ((M : ℝ) * x))).re =
-        ∑ k ∈ Finset.Ico 1 (M + 1), (e ((k : ℝ) * x)).re := by
-      rw [conj_e, Finset.sum_mul, Complex.re_sum]
-      refine Finset.sum_nbij (fun m => M - m) ?_ ?_ ?_ ?_
+    rw [sum_range_succ, norm_sq_add_complex, ih, norm_e, one_pow]
+    have hcross : ((∑ m ∈ range M, e ((m : ℝ) * x)) * starRingEnd ℂ (e ((M : ℝ) * x))).re =
+        ∑ k ∈ Ico 1 (M + 1), (e ((k : ℝ) * x)).re := by
+      rw [conj_e, sum_mul, re_sum]
+      refine sum_nbij (fun m => M - m) ?_ ?_ ?_ ?_
       · intro m hm
-        simp only [Finset.mem_range] at hm
-        simp only [Finset.mem_Ico]
+        simp only [mem_range] at hm
+        simp only [mem_Ico]
         omega
       · intro m₁ hm₁ m₂ hm₂ h
-        simp only [Finset.mem_coe, Finset.mem_range] at hm₁ hm₂
+        simp only [mem_coe, mem_range] at hm₁ hm₂
         dsimp only at h
         omega
       · intro k hk
-        simp only [Finset.mem_coe, Finset.mem_Ico] at hk
-        refine ⟨M - k, by simp only [Finset.mem_coe, Finset.mem_range]; omega, ?_⟩
+        simp only [mem_coe, mem_Ico] at hk
+        refine ⟨M - k, by simp only [mem_coe, mem_range]; omega, ?_⟩
         dsimp only
         omega
       · intro m hm
-        simp only [Finset.mem_range] at hm
+        simp only [mem_range] at hm
         rw [← e_add]
         have harg : (m : ℝ) * x + -((M : ℝ) * x) = -(((M - m : ℕ) : ℝ) * x) := by
           rw [Nat.cast_sub hm.le]
@@ -212,18 +212,18 @@ private lemma fejer_sq_norm (M : ℕ) (x : ℝ) :
     rw [hcross]
     rcases Nat.eq_zero_or_pos M with rfl | hM
     · simp
-    · have hIco : Finset.Ico 1 (M + 1) = insert M (Finset.Ico 1 M) := by
-        ext a; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-      rw [hIco, Finset.sum_insert (by simp), Finset.sum_insert (by simp)]
+    · have hIco : Ico 1 (M + 1) = insert M (Ico 1 M) := by
+        ext a; simp only [mem_Ico, mem_insert]; omega
+      rw [hIco, sum_insert (by simp), sum_insert (by simp)]
       have hterm : ((M + 1 - M : ℕ) : ℝ) = 1 := by
         rw [show M + 1 - M = 1 by omega]; simp
       rw [hterm, one_mul]
-      have hsum : ∑ k ∈ Finset.Ico 1 M, ((M + 1 - k : ℕ) : ℝ) * (e ((k : ℝ) * x)).re =
-          ∑ k ∈ Finset.Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * x)).re +
-          ∑ k ∈ Finset.Ico 1 M, (e ((k : ℝ) * x)).re := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun k hk => ?_
-        simp only [Finset.mem_Ico] at hk
+      have hsum : ∑ k ∈ Ico 1 M, ((M + 1 - k : ℕ) : ℝ) * (e ((k : ℝ) * x)).re =
+          ∑ k ∈ Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * x)).re +
+          ∑ k ∈ Ico 1 M, (e ((k : ℝ) * x)).re := by
+        rw [← sum_add_distrib]
+        refine sum_congr rfl fun k hk => ?_
+        simp only [mem_Ico] at hk
         have hsub : M + 1 - k = (M - k) + 1 := by omega
         rw [hsub]
         push_cast
@@ -233,16 +233,16 @@ private lemma fejer_sq_norm (M : ℕ) (x : ℝ) :
       ring
 
 private lemma exists_large_exp_sum (D Q R : ℕ) (α : ℝ) (hQ : 2 ≤ Q) (hR : 1 ≤ R)
-    (hdist : ∀ r ∈ Finset.Icc 1 R, (Q : ℝ)⁻¹ < |α * (r : ℝ) ^ D - round (α * (r : ℝ) ^ D)|) :
-    ∃ k ∈ Finset.Ico 1 (Q ^ 2),
-      3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2) ≤ ‖∑ r ∈ Finset.Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖ := by
+    (hdist : ∀ r ∈ Icc 1 R, (Q : ℝ)⁻¹ < |α * (r : ℝ) ^ D - round (α * (r : ℝ) ^ D)|) :
+    ∃ k ∈ Ico 1 (Q ^ 2),
+      3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2) ≤ ‖∑ r ∈ Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖ := by
   set M : ℕ := Q ^ 2
   have hQR : (2 : ℝ) ≤ (Q : ℝ) := by exact_mod_cast hQ
   have hQpos : (0 : ℝ) < (Q : ℝ) := by linarith
   have hMpos : 1 ≤ M := Nat.one_le_pow 2 Q (by omega)
   have hMR : (M : ℝ) = (Q : ℝ) ^ 2 := by simp only [M]; push_cast; rfl
-  have hfejer_le : ∀ r ∈ Finset.Icc 1 R,
-      ‖∑ m ∈ Finset.range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ) ≤ 1 / 4 := by
+  have hfejer_le : ∀ r ∈ Icc 1 R,
+      ‖∑ m ∈ range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ) ≤ 1 / 4 := by
     intro r hr
     have hd := hdist r hr
     have hdpos : 0 < |α * (r : ℝ) ^ D - round (α * (r : ℝ) ^ D)| := lt_trans (by positivity) hd
@@ -253,58 +253,58 @@ private lemma exists_large_exp_sum (D Q R : ℕ) (α : ℝ) (hQ : 2 ≤ Q) (hR :
       have h3 : (2 * (Q : ℝ)⁻¹)⁻¹ = (Q : ℝ) / 2 := by field_simp
       linarith
     have hnorm := hgeom.trans hbound
-    have hsq : ‖∑ m ∈ Finset.range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 ≤ ((Q : ℝ) / 2) ^ 2 :=
+    have hsq : ‖∑ m ∈ range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 ≤ ((Q : ℝ) / 2) ^ 2 :=
       pow_le_pow_left₀ (norm_nonneg _) hnorm 2
     rw [div_le_iff₀ (by positivity : (0 : ℝ) < (M : ℝ)), hMR]
     linarith
   have hsum_le :
-      ∑ r ∈ Finset.Icc 1 R,
-        (‖∑ m ∈ Finset.range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ)) ≤ (R : ℝ) / 4 := by
-    calc ∑ r ∈ Finset.Icc 1 R,
-          (‖∑ m ∈ Finset.range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ))
-        ≤ ∑ _r ∈ Finset.Icc 1 R, ((1 : ℝ) / 4) := Finset.sum_le_sum hfejer_le
+      ∑ r ∈ Icc 1 R,
+        (‖∑ m ∈ range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ)) ≤ (R : ℝ) / 4 := by
+    calc ∑ r ∈ Icc 1 R,
+          (‖∑ m ∈ range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ))
+        ≤ ∑ _r ∈ Icc 1 R, ((1 : ℝ) / 4) := sum_le_sum hfejer_le
       _ = (R : ℝ) / 4 := by simp; ring
   have hsum_eq :
-      ∑ r ∈ Finset.Icc 1 R,
-        (‖∑ m ∈ Finset.range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ)) =
-        (R : ℝ) + (2 / (M : ℝ)) * ∑ k ∈ Finset.Ico 1 M,
-          ((M - k : ℕ) : ℝ) * (∑ r ∈ Finset.Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)).re := by
-    have hterm : ∀ r ∈ Finset.Icc 1 R,
-        ‖∑ m ∈ Finset.range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ) =
-          1 + (2 / (M : ℝ)) * ∑ k ∈ Finset.Ico 1 M,
+      ∑ r ∈ Icc 1 R,
+        (‖∑ m ∈ range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ)) =
+        (R : ℝ) + (2 / (M : ℝ)) * ∑ k ∈ Ico 1 M,
+          ((M - k : ℕ) : ℝ) * (∑ r ∈ Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)).re := by
+    have hterm : ∀ r ∈ Icc 1 R,
+        ‖∑ m ∈ range M, e ((m : ℝ) * (α * (r : ℝ) ^ D))‖ ^ 2 / (M : ℝ) =
+          1 + (2 / (M : ℝ)) * ∑ k ∈ Ico 1 M,
             ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * α * (r : ℝ) ^ D)).re := by
       intro r _
       rw [fejer_sq_norm]
       have hMne : (M : ℝ) ≠ 0 := by positivity
-      have harg : ∑ k ∈ Finset.Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * (α * (r : ℝ) ^ D))).re =
-          ∑ k ∈ Finset.Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * α * (r : ℝ) ^ D)).re := by
-        refine Finset.sum_congr rfl fun k _ => by rw [mul_assoc]
+      have harg : ∑ k ∈ Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * (α * (r : ℝ) ^ D))).re =
+          ∑ k ∈ Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * α * (r : ℝ) ^ D)).re := by
+        refine sum_congr rfl fun k _ => by rw [mul_assoc]
       rw [harg]
-      generalize ∑ k ∈ Finset.Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * α * (r : ℝ) ^ D)).re = S
+      generalize ∑ k ∈ Ico 1 M, ((M - k : ℕ) : ℝ) * (e ((k : ℝ) * α * (r : ℝ) ^ D)).re = S
       field_simp
-    rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
-    have hconst : ∑ _r ∈ Finset.Icc 1 R, (1 : ℝ) = (R : ℝ) := by simp
-    rw [hconst, ← Finset.mul_sum]
+    rw [sum_congr rfl hterm, sum_add_distrib]
+    have hconst : ∑ _r ∈ Icc 1 R, (1 : ℝ) = (R : ℝ) := by simp
+    rw [hconst, ← mul_sum]
     congr 2
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [← Finset.mul_sum, Complex.re_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun k _ => ?_
+    rw [← mul_sum, re_sum]
   have hlower_L1 :
       (3 / 8 : ℝ) * (R : ℝ) ≤
-        ∑ k ∈ Finset.Ico 1 M, ‖∑ r ∈ Finset.Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖ := by
+        ∑ k ∈ Ico 1 M, ‖∑ r ∈ Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖ := by
     have h1 : (3 / 4 : ℝ) * (R : ℝ) ≤
-        (2 / (M : ℝ)) * (-(∑ k ∈ Finset.Ico 1 M,
-          ((M - k : ℕ) : ℝ) * (∑ r ∈ Finset.Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)).re)) := by
+        (2 / (M : ℝ)) * (-(∑ k ∈ Ico 1 M,
+          ((M - k : ℕ) : ℝ) * (∑ r ∈ Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)).re)) := by
       linarith [hsum_le, hsum_eq]
-    have h2 : (2 / (M : ℝ)) * (-(∑ k ∈ Finset.Ico 1 M,
-          ((M - k : ℕ) : ℝ) * (∑ r ∈ Finset.Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)).re)) ≤
-        2 * ∑ k ∈ Finset.Ico 1 M, ‖∑ r ∈ Finset.Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖ := by
-      rw [← Finset.sum_neg_distrib, Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_le_sum fun k hk => ?_
-      simp only [Finset.mem_Ico] at hk
-      set S : ℂ := ∑ r ∈ Finset.Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)
+    have h2 : (2 / (M : ℝ)) * (-(∑ k ∈ Ico 1 M,
+          ((M - k : ℕ) : ℝ) * (∑ r ∈ Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)).re)) ≤
+        2 * ∑ k ∈ Ico 1 M, ‖∑ r ∈ Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖ := by
+      rw [← sum_neg_distrib, mul_sum, mul_sum]
+      refine sum_le_sum fun k hk => ?_
+      simp only [mem_Ico] at hk
+      set S : ℂ := ∑ r ∈ Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)
       have hre : -S.re ≤ ‖S‖ := by
-        have := Complex.abs_re_le_norm S
+        have := abs_re_le_norm S
         linarith [neg_le_abs S.re]
       have hcoeff : ((M - k : ℕ) : ℝ) / (M : ℝ) ≤ 1 := by
         rw [div_le_one (by positivity : (0 : ℝ) < (M : ℝ))]
@@ -321,18 +321,18 @@ private lemma exists_large_exp_sum (D Q R : ℕ) (α : ℝ) (hQ : 2 ≤ Q) (hR :
   have hM2 : 2 ≤ M := by
     have : 4 ≤ Q ^ 2 := by nlinarith
     omega
-  have hcard_lt : ((Finset.Ico 1 M).card : ℝ) < (M : ℝ) := by
+  have hcard_lt : ((Ico 1 M).card : ℝ) < (M : ℝ) := by
     rw [Nat.card_Ico]
     have : M - 1 < M := by omega
     exact_mod_cast this
-  have hbound : ∑ k ∈ Finset.Ico 1 M, ‖∑ r ∈ Finset.Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖ ≤
-      ((Finset.Ico 1 M).card : ℝ) * (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) := by
-    calc ∑ k ∈ Finset.Ico 1 M, ‖∑ r ∈ Finset.Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖
-        ≤ ∑ _k ∈ Finset.Ico 1 M, (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) :=
-          Finset.sum_le_sum fun k hk => (hno k hk).le
-      _ = ((Finset.Ico 1 M).card : ℝ) * (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) := by simp
+  have hbound : ∑ k ∈ Ico 1 M, ‖∑ r ∈ Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖ ≤
+      ((Ico 1 M).card : ℝ) * (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) := by
+    calc ∑ k ∈ Ico 1 M, ‖∑ r ∈ Icc 1 R, e ((k : ℝ) * α * (r : ℝ) ^ D)‖
+        ≤ ∑ _k ∈ Ico 1 M, (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) :=
+          sum_le_sum fun k hk => (hno k hk).le
+      _ = ((Ico 1 M).card : ℝ) * (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) := by simp
   have hRpos : (0 : ℝ) < (R : ℝ) := by exact_mod_cast hR
-  have hstrict : ((Finset.Ico 1 M).card : ℝ) * (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) <
+  have hstrict : ((Ico 1 M).card : ℝ) * (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) <
       (M : ℝ) * (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) :=
     mul_lt_mul_of_pos_right hcard_lt (by positivity)
   have heq : (M : ℝ) * (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) = (3 / 8 : ℝ) * (R : ℝ) := by
@@ -343,35 +343,35 @@ private lemma exists_large_exp_sum (D Q R : ℕ) (α : ℝ) (hQ : 2 ≤ Q) (hR :
 /- ### Section 2: General iterated Weyl differencing -/
 
 private lemma weyl_step_eq (L : ℕ) (f : ℕ → ℝ) :
-    ‖∑ r ∈ Finset.Icc 1 L, e (f r)‖ ^ 2 =
-      (L : ℝ) + 2 * ∑ h ∈ Finset.Ico 1 L,
-        (∑ r ∈ Finset.Icc 1 (L - h), e (f (r + h) - f r)).re := by
+    ‖∑ r ∈ Icc 1 L, e (f r)‖ ^ 2 =
+      (L : ℝ) + 2 * ∑ h ∈ Ico 1 L,
+        (∑ r ∈ Icc 1 (L - h), e (f (r + h) - f r)).re := by
   induction L with
   | zero => simp
   | succ L ih =>
-    have hIcc : Finset.Icc 1 (L + 1) = insert (L + 1) (Finset.Icc 1 L) := by
-      ext a; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [hIcc, Finset.sum_insert (by simp), add_comm (e _), norm_sq_add_complex, ih, norm_e, one_pow]
+    have hIcc : Icc 1 (L + 1) = insert (L + 1) (Icc 1 L) := by
+      ext a; simp only [mem_Icc, mem_insert]; omega
+    rw [hIcc, sum_insert (by simp), add_comm (e _), norm_sq_add_complex, ih, norm_e, one_pow]
     have hcross :
-        ((∑ r ∈ Finset.Icc 1 L, e (f r)) * starRingEnd ℂ (e (f (L + 1)))).re =
-        ∑ h ∈ Finset.Ico 1 (L + 1), (e (f (L + 1) - f (L + 1 - h))).re := by
-      rw [conj_e, Finset.sum_mul, Complex.re_sum]
-      refine Finset.sum_nbij (fun r => L + 1 - r) ?_ ?_ ?_ ?_
+        ((∑ r ∈ Icc 1 L, e (f r)) * starRingEnd ℂ (e (f (L + 1)))).re =
+        ∑ h ∈ Ico 1 (L + 1), (e (f (L + 1) - f (L + 1 - h))).re := by
+      rw [conj_e, sum_mul, re_sum]
+      refine sum_nbij (fun r => L + 1 - r) ?_ ?_ ?_ ?_
       · intro r hr
-        simp only [Finset.mem_Icc] at hr
-        simp only [Finset.mem_Ico]
+        simp only [mem_Icc] at hr
+        simp only [mem_Ico]
         omega
       · intro r₁ hr₁ r₂ hr₂ h
-        simp only [Finset.mem_coe, Finset.mem_Icc] at hr₁ hr₂
+        simp only [mem_coe, mem_Icc] at hr₁ hr₂
         dsimp only at h
         omega
       · intro h hh
-        simp only [Finset.mem_coe, Finset.mem_Ico] at hh
-        refine ⟨L + 1 - h, by simp only [Finset.mem_coe, Finset.mem_Icc]; omega, ?_⟩
+        simp only [mem_coe, mem_Ico] at hh
+        refine ⟨L + 1 - h, by simp only [mem_coe, mem_Icc]; omega, ?_⟩
         dsimp only
         omega
       · intro r hr
-        simp only [Finset.mem_Icc] at hr
+        simp only [mem_Icc] at hr
         rw [← e_add, ← re_e_neg]
         congr 2
         have hrr : L + 1 - (L + 1 - r) = r := by omega
@@ -380,22 +380,22 @@ private lemma weyl_step_eq (L : ℕ) (f : ℕ → ℝ) :
     rw [hcross]
     rcases Nat.eq_zero_or_pos L with rfl | hL
     · simp
-    · have hIco : Finset.Ico 1 (L + 1) = insert L (Finset.Ico 1 L) := by
-        ext a; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-      rw [hIco, Finset.sum_insert (by simp), Finset.sum_insert (by simp)]
+    · have hIco : Ico 1 (L + 1) = insert L (Ico 1 L) := by
+        ext a; simp only [mem_Ico, mem_insert]; omega
+      rw [hIco, sum_insert (by simp), sum_insert (by simp)]
       have hL1 : L + 1 - L = 1 := by omega
-      have hIcc1 : Finset.Icc 1 (L + 1 - L) = {1} := by rw [hL1]; rfl
-      rw [hIcc1, Finset.sum_singleton, hL1, show 1 + L = L + 1 by omega]
+      have hIcc1 : Icc 1 (L + 1 - L) = {1} := by rw [hL1]; rfl
+      rw [hIcc1, sum_singleton, hL1, show 1 + L = L + 1 by omega]
       have hsum :
-          ∑ h ∈ Finset.Ico 1 L, (∑ r ∈ Finset.Icc 1 (L + 1 - h), e (f (r + h) - f r)).re =
-          ∑ h ∈ Finset.Ico 1 L, (∑ r ∈ Finset.Icc 1 (L - h), e (f (r + h) - f r)).re +
-          ∑ h ∈ Finset.Ico 1 L, (e (f (L + 1) - f (L + 1 - h))).re := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun h hh => ?_
-        simp only [Finset.mem_Ico] at hh
-        have hIcc' : Finset.Icc 1 (L + 1 - h) = insert (L + 1 - h) (Finset.Icc 1 (L - h)) := by
-          ext a; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-        rw [hIcc', Finset.sum_insert (by simp only [Finset.mem_Icc]; omega), Complex.add_re]
+          ∑ h ∈ Ico 1 L, (∑ r ∈ Icc 1 (L + 1 - h), e (f (r + h) - f r)).re =
+          ∑ h ∈ Ico 1 L, (∑ r ∈ Icc 1 (L - h), e (f (r + h) - f r)).re +
+          ∑ h ∈ Ico 1 L, (e (f (L + 1) - f (L + 1 - h))).re := by
+        rw [← sum_add_distrib]
+        refine sum_congr rfl fun h hh => ?_
+        simp only [mem_Ico] at hh
+        have hIcc' : Icc 1 (L + 1 - h) = insert (L + 1 - h) (Icc 1 (L - h)) := by
+          ext a; simp only [mem_Icc, mem_insert]; omega
+        rw [hIcc', sum_insert (by simp only [mem_Icc]; omega), add_re]
         rw [show L + 1 - h + h = L + 1 by omega]
         ring
       rw [hsum]
@@ -403,20 +403,20 @@ private lemma weyl_step_eq (L : ℕ) (f : ℕ → ℝ) :
       ring
 
 private lemma weyl_step_le {L N : ℕ} (hLN : L ≤ N) (f : ℕ → ℝ) :
-    ‖∑ r ∈ Finset.Icc 1 L, e (f r)‖ ^ 2 ≤
-      (N : ℝ) + 2 * ∑ h ∈ Finset.Ico 1 N, ‖∑ r ∈ Finset.Icc 1 (L - h), e (f (r + h) - f r)‖ := by
-  have h1 : ‖∑ r ∈ Finset.Icc 1 L, e (f r)‖ ^ 2 ≤
-      (L : ℝ) + 2 * ∑ h ∈ Finset.Ico 1 L, ‖∑ r ∈ Finset.Icc 1 (L - h), e (f (r + h) - f r)‖ := by
+    ‖∑ r ∈ Icc 1 L, e (f r)‖ ^ 2 ≤
+      (N : ℝ) + 2 * ∑ h ∈ Ico 1 N, ‖∑ r ∈ Icc 1 (L - h), e (f (r + h) - f r)‖ := by
+  have h1 : ‖∑ r ∈ Icc 1 L, e (f r)‖ ^ 2 ≤
+      (L : ℝ) + 2 * ∑ h ∈ Ico 1 L, ‖∑ r ∈ Icc 1 (L - h), e (f (r + h) - f r)‖ := by
     rw [weyl_step_eq]
     gcongr with h _
-    exact Complex.re_le_norm _
-  have hsub : Finset.Ico 1 L ⊆ Finset.Ico 1 N := by
+    exact re_le_norm _
+  have hsub : Ico 1 L ⊆ Ico 1 N := by
     intro h hh
-    simp only [Finset.mem_Ico] at hh ⊢
+    simp only [mem_Ico] at hh ⊢
     omega
-  have hsum : ∑ h ∈ Finset.Ico 1 L, ‖∑ r ∈ Finset.Icc 1 (L - h), e (f (r + h) - f r)‖ ≤
-      ∑ h ∈ Finset.Ico 1 N, ‖∑ r ∈ Finset.Icc 1 (L - h), e (f (r + h) - f r)‖ :=
-    Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => norm_nonneg _
+  have hsum : ∑ h ∈ Ico 1 L, ‖∑ r ∈ Icc 1 (L - h), e (f (r + h) - f r)‖ ≤
+      ∑ h ∈ Ico 1 N, ‖∑ r ∈ Icc 1 (L - h), e (f (r + h) - f r)‖ :=
+    sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => norm_nonneg _
   have hLNR : (L : ℝ) ≤ (N : ℝ) := by exact_mod_cast hLN
   linarith
 
@@ -433,11 +433,11 @@ private lemma iterDiff_snoc {j : ℕ} (h : Fin j → ℕ) (x : ℕ) (f : ℕ →
 private lemma sum_piFinset_succ {j : ℕ} (s : Finset ℕ) (g : (Fin (j + 1) → ℕ) → ℝ) :
     ∑ h ∈ Fintype.piFinset (fun _ : Fin (j + 1) => s), g h =
       ∑ h ∈ Fintype.piFinset (fun _ : Fin j => s), ∑ x ∈ s, g (Fin.snoc h x) := by
-  rw [← Finset.sum_product']
+  rw [← sum_product']
   symm
-  refine Finset.sum_nbij (fun p : (Fin j → ℕ) × ℕ => Fin.snoc p.1 p.2) ?_ ?_ ?_ ?_
+  refine sum_nbij (fun p : (Fin j → ℕ) × ℕ => Fin.snoc p.1 p.2) ?_ ?_ ?_ ?_
   · intro p hp
-    simp only [Finset.mem_product, Fintype.mem_piFinset] at hp ⊢
+    simp only [mem_product, Fintype.mem_piFinset] at hp ⊢
     intro i
     refine Fin.lastCases ?_ ?_ i
     · simpa only [Fin.snoc_last] using hp.2
@@ -451,9 +451,9 @@ private lemma sum_piFinset_succ {j : ℕ} (s : Finset ℕ) (g : (Fin (j + 1) →
     · have h2 := congrFun heq (Fin.last j)
       simpa only [Fin.snoc_last] using h2
   · intro h hh
-    simp only [Finset.mem_coe, Fintype.mem_piFinset] at hh
+    simp only [mem_coe, Fintype.mem_piFinset] at hh
     refine ⟨(fun i => h i.castSucc, h (Fin.last j)), ?_, ?_⟩
-    · simp only [Finset.mem_coe, Finset.mem_product, Fintype.mem_piFinset]
+    · simp only [mem_coe, mem_product, Fintype.mem_piFinset]
       exact ⟨fun i => hh i.castSucc, hh (Fin.last j)⟩
     · dsimp only
       ext i
@@ -468,96 +468,96 @@ private lemma card_piFinset_const (j : ℕ) (s : Finset ℕ) :
   | zero =>
     have h1 : Fintype.piFinset (fun _ : Fin 0 => s) = {Fin.elim0} := by
       ext f
-      simp only [Fintype.mem_piFinset, Finset.mem_singleton]
+      simp only [Fintype.mem_piFinset, mem_singleton]
       constructor
       · intro _; ext i; exact Fin.elim0 i
       · intro _ i; exact Fin.elim0 i
-    rw [h1, Finset.card_singleton, pow_zero]
+    rw [h1, card_singleton, pow_zero]
   | succ j ih =>
     have hsum : ((Fintype.piFinset (fun _ : Fin (j + 1) => s)).card : ℝ) =
         ((s.card ^ (j + 1) : ℕ) : ℝ) := by
       have h1 := sum_piFinset_succ (j := j) s (fun _ => (1 : ℝ))
-      simp only [Finset.sum_const, nsmul_eq_mul, mul_one] at h1
+      simp only [sum_const, nsmul_eq_mul, mul_one] at h1
       rw [h1, ih]
       push_cast
       ring
     exact_mod_cast hsum
 
 private lemma weyl_iter_le (j L : ℕ) (hL : 1 ≤ L) (f : ℕ → ℝ) :
-    ‖∑ r ∈ Finset.Icc 1 L, e (f r)‖ ^ (2 ^ j) ≤
+    ‖∑ r ∈ Icc 1 L, e (f r)‖ ^ (2 ^ j) ≤
       (4 : ℝ) ^ (2 ^ j - 1) * (L : ℝ) ^ (2 ^ j - 1) +
       (4 : ℝ) ^ (2 ^ j - 1) * (L : ℝ) ^ (2 ^ j - j - 1) *
-        ∑ h ∈ Fintype.piFinset (fun _ : Fin j => Finset.Ico 1 L),
-          ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ := by
+        ∑ h ∈ Fintype.piFinset (fun _ : Fin j => Ico 1 L),
+          ‖∑ r ∈ Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ := by
   have hLR : (1 : ℝ) ≤ (L : ℝ) := by exact_mod_cast hL
   induction j with
   | zero =>
-    have hpi : Fintype.piFinset (fun _ : Fin 0 => Finset.Ico 1 L) = {Fin.elim0} := by
+    have hpi : Fintype.piFinset (fun _ : Fin 0 => Ico 1 L) = {Fin.elim0} := by
       ext h
-      simp only [Fintype.mem_piFinset, Finset.mem_singleton]
+      simp only [Fintype.mem_piFinset, mem_singleton]
       constructor
       · intro _; ext i; exact Fin.elim0 i
       · intro _ i; exact Fin.elim0 i
-    rw [hpi, Finset.sum_singleton]
-    simp only [pow_zero, Nat.sub_self, pow_one, one_mul, Finset.univ_eq_empty, Finset.sum_empty,
+    rw [hpi, sum_singleton]
+    simp only [pow_zero, Nat.sub_self, pow_one, one_mul, univ_eq_empty, sum_empty,
       Nat.sub_zero, iterDiff]
     linarith [show (0 : ℝ) ≤ 1 by norm_num]
   | succ j ih =>
-    set P : Finset (Fin j → ℕ) := Fintype.piFinset (fun _ : Fin j => Finset.Ico 1 L)
-    set T : ℝ := ∑ h ∈ P, ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖
+    set P : Finset (Fin j → ℕ) := Fintype.piFinset (fun _ : Fin j => Ico 1 L)
+    set T : ℝ := ∑ h ∈ P, ‖∑ r ∈ Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖
     set A : ℝ := (4 : ℝ) ^ (2 ^ j - 1) * (L : ℝ) ^ (2 ^ j - 1)
     set B : ℝ := (4 : ℝ) ^ (2 ^ j - 1) * (L : ℝ) ^ (2 ^ j - j - 1) * T
-    have hpow2 : ‖∑ r ∈ Finset.Icc 1 L, e (f r)‖ ^ (2 ^ (j + 1)) =
-        (‖∑ r ∈ Finset.Icc 1 L, e (f r)‖ ^ (2 ^ j)) ^ 2 := by
+    have hpow2 : ‖∑ r ∈ Icc 1 L, e (f r)‖ ^ (2 ^ (j + 1)) =
+        (‖∑ r ∈ Icc 1 L, e (f r)‖ ^ (2 ^ j)) ^ 2 := by
       rw [← pow_mul, pow_succ]
-    have hsq_le : (‖∑ r ∈ Finset.Icc 1 L, e (f r)‖ ^ (2 ^ j)) ^ 2 ≤ (A + B) ^ 2 :=
+    have hsq_le : (‖∑ r ∈ Icc 1 L, e (f r)‖ ^ (2 ^ j)) ^ 2 ≤ (A + B) ^ 2 :=
       pow_le_pow_left₀ (by positivity) ih 2
     have hAB_sq : (A + B) ^ 2 ≤ 2 * A ^ 2 + 2 * B ^ 2 := by
       nlinarith [sq_nonneg (A - B)]
     -- Cauchy-Schwarz on T
     have hcard_P : (P.card : ℝ) ≤ (L : ℝ) ^ j := by
-      have hc : P.card = (Finset.Ico 1 L).card ^ j := card_piFinset_const j (Finset.Ico 1 L)
+      have hc : P.card = (Ico 1 L).card ^ j := card_piFinset_const j (Ico 1 L)
       rw [hc, Nat.card_Ico]
       exact_mod_cast Nat.pow_le_pow_left (Nat.sub_le L 1) j
     have hT_sq : T ^ 2 ≤ (L : ℝ) ^ j * ∑ h ∈ P,
-        ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ ^ 2 := by
+        ‖∑ r ∈ Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ ^ 2 := by
       have hcs := sq_sum_le_card_mul_sum_sq (s := P)
-        (f := fun h => ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖)
+        (f := fun h => ‖∑ r ∈ Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖)
       have hsum_nn : 0 ≤ ∑ h ∈ P,
-          ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ ^ 2 :=
-        Finset.sum_nonneg fun _ _ => sq_nonneg _
+          ‖∑ r ∈ Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ ^ 2 :=
+        sum_nonneg fun _ _ => sq_nonneg _
       exact hcs.trans (mul_le_mul_of_nonneg_right hcard_P hsum_nn)
     -- Apply one-step Weyl squaring to each inner sum
-    set T' : ℝ := ∑ h ∈ Fintype.piFinset (fun _ : Fin (j + 1) => Finset.Ico 1 L),
-        ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖
-    have hsum_sq : ∑ h ∈ P, ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ ^ 2 ≤
+    set T' : ℝ := ∑ h ∈ Fintype.piFinset (fun _ : Fin (j + 1) => Ico 1 L),
+        ‖∑ r ∈ Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖
+    have hsum_sq : ∑ h ∈ P, ‖∑ r ∈ Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ ^ 2 ≤
         (L : ℝ) ^ (j + 1) + 2 * T' := by
       have hpoint : ∀ h ∈ P,
-          ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ ^ 2 ≤
-            (L : ℝ) + 2 * ∑ x ∈ Finset.Ico 1 L,
-              ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, Fin.snoc h x i), e (iterDiff (Fin.snoc h x) f r)‖ := by
+          ‖∑ r ∈ Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖ ^ 2 ≤
+            (L : ℝ) + 2 * ∑ x ∈ Ico 1 L,
+              ‖∑ r ∈ Icc 1 (L - ∑ i, Fin.snoc h x i), e (iterDiff (Fin.snoc h x) f r)‖ := by
         intro h _
         have hstep := weyl_step_le (Nat.sub_le L (∑ i, h i)) (iterDiff h f)
         refine hstep.trans_eq ?_
         congr 2
-        refine Finset.sum_congr rfl fun x _ => ?_
+        refine sum_congr rfl fun x _ => ?_
         have hsub_eq : L - ∑ i, h i - x = L - ∑ i, Fin.snoc h x i := by
           rw [Fin.sum_univ_castSucc]
           simp only [Fin.snoc_castSucc, Fin.snoc_last]
           omega
         rw [hsub_eq]
         congr 1
-        refine Finset.sum_congr rfl fun r _ => ?_
+        refine sum_congr rfl fun r _ => ?_
         rw [iterDiff_snoc]
-      have hsum1 := Finset.sum_le_sum hpoint
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum1
-      have hT'_eq : ∑ h ∈ P, ∑ x ∈ Finset.Ico 1 L,
-          ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, Fin.snoc h x i), e (iterDiff (Fin.snoc h x) f r)‖ = T' :=
-        (sum_piFinset_succ (j := j) (Finset.Ico 1 L)
-          (fun h => ‖∑ r ∈ Finset.Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖)).symm
+      have hsum1 := sum_le_sum hpoint
+      rw [sum_add_distrib, ← mul_sum] at hsum1
+      have hT'_eq : ∑ h ∈ P, ∑ x ∈ Ico 1 L,
+          ‖∑ r ∈ Icc 1 (L - ∑ i, Fin.snoc h x i), e (iterDiff (Fin.snoc h x) f r)‖ = T' :=
+        (sum_piFinset_succ (j := j) (Ico 1 L)
+          (fun h => ‖∑ r ∈ Icc 1 (L - ∑ i, h i), e (iterDiff h f r)‖)).symm
       rw [hT'_eq] at hsum1
       have hconst : ∑ _h ∈ P, (L : ℝ) ≤ (L : ℝ) ^ (j + 1) := by
-        rw [Finset.sum_const, nsmul_eq_mul, pow_succ]
+        rw [sum_const, nsmul_eq_mul, pow_succ]
         exact mul_le_mul_of_nonneg_right hcard_P (by positivity)
       linarith
     -- Exponent arithmetic
@@ -616,13 +616,13 @@ private lemma weyl_iter_le (j L : ℕ) (hL : 1 ≤ L) (f : ℕ → ℝ) :
 /- ### Section 3: Iterated forward differences of monomials -/
 
 private def evalPoly (c : ℕ → ℝ) (d : ℕ) (r : ℕ) : ℝ :=
-  ∑ k ∈ Finset.range (d + 1), c k * (r : ℝ) ^ k
+  ∑ k ∈ range (d + 1), c k * (r : ℝ) ^ k
 
 private lemma diff_pow_eq (k h r : ℕ) :
     ((r + h : ℕ) : ℝ) ^ k - (r : ℝ) ^ k =
-      ∑ i ∈ Finset.range k, (r : ℝ) ^ i * (h : ℝ) ^ (k - i) * (k.choose i : ℝ) := by
+      ∑ i ∈ range k, (r : ℝ) ^ i * (h : ℝ) ^ (k - i) * (k.choose i : ℝ) := by
   have h1 : ((r + h : ℕ) : ℝ) ^ k = ((r : ℝ) + (h : ℝ)) ^ k := by push_cast; rfl
-  rw [h1, add_pow, Finset.sum_range_succ]
+  rw [h1, add_pow, sum_range_succ]
   simp only [Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one]
   ring
 
@@ -631,47 +631,47 @@ private lemma diff_evalPoly (c : ℕ → ℝ) (d h : ℕ) :
       (∀ r : ℕ, evalPoly c (d + 1) (r + h) - evalPoly c (d + 1) r = evalPoly c' d r) ∧
       c' d = ((d + 1 : ℕ) : ℝ) * (h : ℝ) * c (d + 1) := by
   let c' : ℕ → ℝ := fun i =>
-    ∑ k ∈ Finset.Ico (i + 1) (d + 2), c k * (h : ℝ) ^ (k - i) * (k.choose i : ℝ)
+    ∑ k ∈ Ico (i + 1) (d + 2), c k * (h : ℝ) ^ (k - i) * (k.choose i : ℝ)
   refine ⟨c', ?_, ?_⟩
   · intro r
-    simp only [evalPoly, ← Finset.sum_sub_distrib]
+    simp only [evalPoly, ← sum_sub_distrib]
     have hstep1 :
-        ∑ k ∈ Finset.range (d + 2), (c k * ((r + h : ℕ) : ℝ) ^ k - c k * (r : ℝ) ^ k) =
-        ∑ k ∈ Finset.range (d + 2),
-          ∑ i ∈ Finset.range k, c k * (h : ℝ) ^ (k - i) * (k.choose i : ℝ) * (r : ℝ) ^ i := by
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [← mul_sub, diff_pow_eq, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => by ring
+        ∑ k ∈ range (d + 2), (c k * ((r + h : ℕ) : ℝ) ^ k - c k * (r : ℝ) ^ k) =
+        ∑ k ∈ range (d + 2),
+          ∑ i ∈ range k, c k * (h : ℝ) ^ (k - i) * (k.choose i : ℝ) * (r : ℝ) ^ i := by
+      refine sum_congr rfl fun k _ => ?_
+      rw [← mul_sub, diff_pow_eq, mul_sum]
+      refine sum_congr rfl fun i _ => by ring
     rw [hstep1]
     have hswap :
-        ∑ k ∈ Finset.range (d + 2),
-          ∑ i ∈ Finset.range k, c k * (h : ℝ) ^ (k - i) * (k.choose i : ℝ) * (r : ℝ) ^ i =
-        ∑ i ∈ Finset.range (d + 1),
-          ∑ k ∈ Finset.Ico (i + 1) (d + 2),
+        ∑ k ∈ range (d + 2),
+          ∑ i ∈ range k, c k * (h : ℝ) ^ (k - i) * (k.choose i : ℝ) * (r : ℝ) ^ i =
+        ∑ i ∈ range (d + 1),
+          ∑ k ∈ Ico (i + 1) (d + 2),
             c k * (h : ℝ) ^ (k - i) * (k.choose i : ℝ) * (r : ℝ) ^ i := by
       let g : ℕ → ℕ → ℝ := fun k i => c k * (h : ℝ) ^ (k - i) * (k.choose i : ℝ) * (r : ℝ) ^ i
-      have hL : ∑ k ∈ Finset.range (d + 2), ∑ i ∈ Finset.range k, g k i =
-          ∑ k ∈ Finset.range (d + 2), ∑ i ∈ Finset.range (d + 1), if i < k then g k i else 0 := by
-        refine Finset.sum_congr rfl fun k hk => ?_
-        simp only [Finset.mem_range] at hk
-        rw [← Finset.sum_filter]
-        refine Finset.sum_congr ?_ fun _ _ => rfl
-        ext i; simp only [Finset.mem_range, Finset.mem_filter]; omega
-      have hR : ∑ i ∈ Finset.range (d + 1), ∑ k ∈ Finset.Ico (i + 1) (d + 2), g k i =
-          ∑ i ∈ Finset.range (d + 1), ∑ k ∈ Finset.range (d + 2), if i < k then g k i else 0 := by
-        refine Finset.sum_congr rfl fun i hi => ?_
-        simp only [Finset.mem_range] at hi
-        rw [← Finset.sum_filter]
-        refine Finset.sum_congr ?_ fun _ _ => rfl
-        ext k; simp only [Finset.mem_Ico, Finset.mem_filter, Finset.mem_range]; omega
-      rw [hL, hR, Finset.sum_comm]
+      have hL : ∑ k ∈ range (d + 2), ∑ i ∈ range k, g k i =
+          ∑ k ∈ range (d + 2), ∑ i ∈ range (d + 1), if i < k then g k i else 0 := by
+        refine sum_congr rfl fun k hk => ?_
+        simp only [mem_range] at hk
+        rw [← sum_filter]
+        refine sum_congr ?_ fun _ _ => rfl
+        ext i; simp only [mem_range, mem_filter]; omega
+      have hR : ∑ i ∈ range (d + 1), ∑ k ∈ Ico (i + 1) (d + 2), g k i =
+          ∑ i ∈ range (d + 1), ∑ k ∈ range (d + 2), if i < k then g k i else 0 := by
+        refine sum_congr rfl fun i hi => ?_
+        simp only [mem_range] at hi
+        rw [← sum_filter]
+        refine sum_congr ?_ fun _ _ => rfl
+        ext k; simp only [mem_Ico, mem_filter, mem_range]; omega
+      rw [hL, hR, sum_comm]
     rw [hswap]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [c', Finset.sum_mul]
+    refine sum_congr rfl fun i _ => ?_
+    simp only [c', sum_mul]
   · simp only [c']
-    have hIco : Finset.Ico (d + 1) (d + 2) = {d + 1} := by
-      ext k; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega
-    rw [hIco, Finset.sum_singleton, show d + 1 - d = 1 by omega, pow_one,
+    have hIco : Ico (d + 1) (d + 2) = {d + 1} := by
+      ext k; simp only [mem_Ico, mem_singleton]; omega
+    rw [hIco, sum_singleton, show d + 1 - d = 1 by omega, pow_one,
       Nat.choose_succ_self_right]
     ring
 
@@ -699,16 +699,16 @@ private lemma iterDiff_evalPoly (D j : ℕ) (hj : j ≤ D) (c : ℕ → ℝ) (h 
       ring
 
 private lemma iterDiff_monomial_norm_eq (D : ℕ) (hD : 1 ≤ D) (β : ℝ) (h : Fin (D - 1) → ℕ) (L : ℕ) :
-    ‖∑ r ∈ Finset.Icc 1 L, e (iterDiff h (fun n => β * (n : ℝ) ^ D) r)‖ =
-      ‖∑ r ∈ Finset.Icc 1 L, e (((D.factorial : ℝ) * β * ∏ i, (h i : ℝ)) * (r : ℝ))‖ := by
+    ‖∑ r ∈ Icc 1 L, e (iterDiff h (fun n => β * (n : ℝ) ^ D) r)‖ =
+      ‖∑ r ∈ Icc 1 L, e (((D.factorial : ℝ) * β * ∏ i, (h i : ℝ)) * (r : ℝ))‖ := by
   let c : ℕ → ℝ := fun k => if k = D then β else 0
   have hfun : (fun n : ℕ => β * (n : ℝ) ^ D) = evalPoly c D := by
     ext n
     simp only [evalPoly, c]
-    rw [Finset.sum_eq_single D]
+    rw [sum_eq_single D]
     · simp
     · intro k _ hk; simp [hk]
-    · intro hmem; simp only [Finset.mem_range] at hmem; omega
+    · intro hmem; simp only [mem_range] at hmem; omega
   rw [hfun]
   obtain ⟨c', hc'_eval, hc'_top⟩ := iterDiff_evalPoly D (D - 1) (Nat.sub_le D 1) c h
   have hD1 : D - (D - 1) = 1 := by omega
@@ -722,13 +722,13 @@ private lemma iterDiff_monomial_norm_eq (D : ℕ) (hD : 1 ≤ D) (β : ℝ) (h :
     rw [hc'_top', hdesc]
     simp only [c, ite_true]
     ring
-  have hsum_eq : ∑ r ∈ Finset.Icc 1 L, e (iterDiff h (evalPoly c D) r) =
-      e (c' 0) * ∑ r ∈ Finset.Icc 1 L, e (((D.factorial : ℝ) * β * ∏ i, (h i : ℝ)) * (r : ℝ)) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
+  have hsum_eq : ∑ r ∈ Icc 1 L, e (iterDiff h (evalPoly c D) r) =
+      e (c' 0) * ∑ r ∈ Icc 1 L, e (((D.factorial : ℝ) * β * ∏ i, (h i : ℝ)) * (r : ℝ)) := by
+    rw [mul_sum]
+    refine sum_congr rfl fun r _ => ?_
     rw [hc'_eval r, hD1, ← e_add]
     congr 1
-    simp only [evalPoly, Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, mul_one,
+    simp only [evalPoly, sum_range_succ, sum_range_zero, zero_add, pow_zero, mul_one,
       pow_one, hc'_1]
   rw [hsum_eq, norm_mul, norm_e, one_mul]
 
@@ -736,15 +736,15 @@ private lemma iterDiff_monomial_norm_eq (D : ℕ) (hD : 1 ≤ D) (β : ℝ) (h :
 
 private lemma card_divisors_prime_pow_le {p : ℕ} (hp : p.Prime) (e : ℕ) :
     (p ^ e).divisors.card ≤ e + 1 := by
-  have hsub : (p ^ e).divisors ⊆ (Finset.range (e + 1)).image (fun i => p ^ i) := by
+  have hsub : (p ^ e).divisors ⊆ (range (e + 1)).image (fun i => p ^ i) := by
     intro d hd
     rw [Nat.mem_divisors_prime_pow hp] at hd
     rcases hd with ⟨i, hi, rfl⟩
-    exact Finset.mem_image.2 ⟨i, Finset.mem_range.2 (by omega), rfl⟩
+    exact mem_image.2 ⟨i, mem_range.2 (by omega), rfl⟩
   calc (p ^ e).divisors.card
-      ≤ ((Finset.range (e + 1)).image (fun i => p ^ i)).card := Finset.card_le_card hsub
-    _ ≤ (Finset.range (e + 1)).card := Finset.card_image_le
-    _ = e + 1 := Finset.card_range (e + 1)
+      ≤ ((range (e + 1)).image (fun i => p ^ i)).card := card_le_card hsub
+    _ ≤ (range (e + 1)).card := card_image_le
+    _ = e + 1 := card_range (e + 1)
 
 private lemma prime_pow_divisor_ineq {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) (e : ℕ) :
     (e + 1) ^ k ≤ (if p < 2 ^ k then k ^ k else 1) * p ^ e := by
@@ -775,13 +775,13 @@ private lemma prime_pow_divisor_ineq {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) (
 private lemma card_divisors_pow_le_aux (k : ℕ) (hk : 1 ≤ k) :
     ∀ n : ℕ, 1 ≤ n →
       n.divisors.card ^ k ≤
-        (k ^ k) ^ (((Finset.range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card) * n := by
+        (k ^ k) ^ (((range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card) * n := by
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro hn
     rcases eq_or_lt_of_le hn with rfl | hn2
-    · simp only [Nat.divisors_one, Finset.card_singleton, one_pow, mul_one]
+    · simp only [Nat.divisors_one, card_singleton, one_pow, mul_one]
       exact Nat.one_le_pow _ _ (Nat.one_le_pow _ _ hk)
     · set p := n.minFac
       have hp : p.Prime := Nat.minFac_prime (by omega)
@@ -816,15 +816,15 @@ private lemma card_divisors_pow_le_aux (k : ℕ) (hk : 1 ≤ k) :
         exact hcop.card_divisors_mul
       have hdiv_pe : (p ^ e).divisors.card ≤ e + 1 := card_divisors_prime_pow_le hp e
       have hpe_bound := prime_pow_divisor_ineq hp hk e
-      set Sm := (Finset.range (2 ^ k)).filter (fun q => q.Prime ∧ q ∣ m)
-      set Sn := (Finset.range (2 ^ k)).filter (fun q => q.Prime ∧ q ∣ n)
+      set Sm := (range (2 ^ k)).filter (fun q => q.Prime ∧ q ∣ m)
+      set Sn := (range (2 ^ k)).filter (fun q => q.Prime ∧ q ∣ n)
       have hSm_sub : Sm ⊆ Sn := by
         intro q hq
-        simp only [Sm, Sn, Finset.mem_filter, Finset.mem_range] at hq ⊢
+        simp only [Sm, Sn, mem_filter, mem_range] at hq ⊢
         exact ⟨hq.1, hq.2.1, hq.2.2.trans (hnm ▸ dvd_mul_left m (p ^ e))⟩
       have hp_not_Sm : p ∉ Sm := by
         intro hmem
-        simp only [Sm, Finset.mem_filter] at hmem
+        simp only [Sm, mem_filter] at hmem
         have hd1 : p ∣ Nat.gcd p m := Nat.dvd_gcd dvd_rfl hmem.2.2
         rw [hcop_pm.gcd_eq_one] at hd1
         have := Nat.le_of_dvd (by norm_num) hd1
@@ -833,12 +833,12 @@ private lemma card_divisors_pow_le_aux (k : ℕ) (hk : 1 ≤ k) :
       by_cases hp_lt : p < 2 ^ k
       · simp only [hp_lt, ite_true] at hpe_bound
         have hp_Sn : p ∈ Sn := by
-          simp only [Sn, Finset.mem_filter, Finset.mem_range]
+          simp only [Sn, mem_filter, mem_range]
           exact ⟨hp_lt, hp, hp_dvd⟩
         have hcard_lt : Sm.card + 1 ≤ Sn.card := by
-          have hsub' : insert p Sm ⊆ Sn := Finset.insert_subset_iff.2 ⟨hp_Sn, hSm_sub⟩
-          have h1 := Finset.card_le_card hsub'
-          rw [Finset.card_insert_of_notMem hp_not_Sm] at h1
+          have hsub' : insert p Sm ⊆ Sn := insert_subset_iff.2 ⟨hp_Sn, hSm_sub⟩
+          have h1 := card_le_card hsub'
+          rw [card_insert_of_notMem hp_not_Sm] at h1
           exact h1
         have hkk_pos : 1 ≤ k ^ k := Nat.one_le_pow k k (by omega)
         calc n.divisors.card ^ k
@@ -851,7 +851,7 @@ private lemma card_divisors_pow_le_aux (k : ℕ) (hk : 1 ≤ k) :
               rw [hnm]
               exact Nat.mul_le_mul_right n (Nat.pow_le_pow_right hkk_pos hcard_lt)
       · simp only [hp_lt, ite_false, one_mul] at hpe_bound
-        have hcard_le : Sm.card ≤ Sn.card := Finset.card_le_card hSm_sub
+        have hcard_le : Sm.card ≤ Sn.card := card_le_card hSm_sub
         have hkk_pos : 1 ≤ k ^ k := Nat.one_le_pow k k (by omega)
         calc n.divisors.card ^ k
             = (p ^ e).divisors.card ^ k * m.divisors.card ^ k := by rw [hdiv_mul, mul_pow]
@@ -866,20 +866,20 @@ private lemma card_divisors_pow_le_aux (k : ℕ) (hk : 1 ≤ k) :
 private lemma card_divisors_pow_le {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) :
     n.divisors.card ^ k ≤ (k ^ (2 ^ k)) ^ k * n := by
   have h1 := card_divisors_pow_le_aux k hk n hn
-  have hcard : ((Finset.range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card ≤ 2 ^ k := by
-    calc ((Finset.range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card
-        ≤ (Finset.range (2 ^ k)).card := Finset.card_filter_le _ _
-      _ = 2 ^ k := Finset.card_range _
+  have hcard : ((range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card ≤ 2 ^ k := by
+    calc ((range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card
+        ≤ (range (2 ^ k)).card := card_filter_le _ _
+      _ = 2 ^ k := card_range _
   have hkk : 1 ≤ k ^ k := Nat.one_le_pow k k (by omega)
-  have hpow : (k ^ k) ^ (((Finset.range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card) ≤
+  have hpow : (k ^ k) ^ (((range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card) ≤
       (k ^ (2 ^ k)) ^ k := by
-    calc (k ^ k) ^ (((Finset.range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card)
+    calc (k ^ k) ^ (((range (2 ^ k)).filter (fun p => p.Prime ∧ p ∣ n)).card)
         ≤ (k ^ k) ^ (2 ^ k) := Nat.pow_le_pow_right hkk hcard
       _ = (k ^ (2 ^ k)) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
   exact h1.trans (Nat.mul_le_mul_right n hpow)
 
 private lemma card_tuples_prod_eq_le : ∀ (j R u : ℕ), 1 ≤ j → 1 ≤ u →
-    ((Fintype.piFinset (fun _ : Fin j => Finset.Ico 1 R)).filter (fun h => ∏ i, h i = u)).card ≤
+    ((Fintype.piFinset (fun _ : Fin j => Ico 1 R)).filter (fun h => ∏ i, h i = u)).card ≤
       u.divisors.card ^ (j - 1) := by
   intro j
   induction j with
@@ -888,44 +888,44 @@ private lemma card_tuples_prod_eq_le : ∀ (j R u : ℕ), 1 ≤ j → 1 ≤ u �
     intro R u _ hu
     rcases Nat.eq_zero_or_pos j with rfl | hj
     · simp only [Nat.sub_self, pow_zero]
-      refine Finset.card_le_one.2 ?_
+      refine card_le_one.2 ?_
       intro h₁ hh₁ h₂ hh₂
-      simp only [Finset.mem_filter] at hh₁ hh₂
+      simp only [mem_filter] at hh₁ hh₂
       ext i
       have hi : i = 0 := Fin.eq_zero i
       subst hi
       have e1 : h₁ 0 = u := by simpa using hh₁.2
       have e2 : h₂ 0 = u := by simpa using hh₂.2
       exact e1.trans e2.symm
-    · set A := (Fintype.piFinset (fun _ : Fin (j + 1) => Finset.Ico 1 R)).filter
+    · set A := (Fintype.piFinset (fun _ : Fin (j + 1) => Ico 1 R)).filter
         (fun h => ∏ i, h i = u)
       have hmaps : ∀ h ∈ A, h (Fin.last j) ∈ u.divisors := by
         intro h hh
-        simp only [A, Finset.mem_filter] at hh
+        simp only [A, mem_filter] at hh
         rw [Nat.mem_divisors]
         refine ⟨?_, by omega⟩
         have hprod := hh.2
         rw [Fin.prod_univ_castSucc] at hprod
         exact ⟨∏ i : Fin j, h i.castSucc, by linarith⟩
-      rw [Finset.card_eq_sum_ones, ← Finset.sum_fiberwise_of_maps_to hmaps]
+      rw [card_eq_sum_ones, ← sum_fiberwise_of_maps_to hmaps]
       have hfiber : ∀ d ∈ u.divisors,
           ∑ _h ∈ A.filter (fun h => h (Fin.last j) = d), (1 : ℕ) ≤ u.divisors.card ^ (j - 1) := by
         intro d hd
-        rw [Finset.sum_const, smul_eq_mul, mul_one]
+        rw [sum_const, smul_eq_mul, mul_one]
         rw [Nat.mem_divisors] at hd
         have hd_pos : 0 < d := Nat.pos_of_dvd_of_pos hd.1 (by omega)
-        set B := (Fintype.piFinset (fun _ : Fin j => Finset.Ico 1 R)).filter
+        set B := (Fintype.piFinset (fun _ : Fin j => Ico 1 R)).filter
           (fun g => ∏ i, g i = u / d)
         have hcard_le : (A.filter (fun h => h (Fin.last j) = d)).card ≤ B.card := by
-          refine Finset.card_le_card_of_injOn (fun h i => h i.castSucc) ?_ ?_
+          refine card_le_card_of_injOn (fun h i => h i.castSucc) ?_ ?_
           · intro h hh
-            simp only [A, B, Finset.mem_coe, Finset.mem_filter, Fintype.mem_piFinset] at hh ⊢
+            simp only [A, B, mem_coe, mem_filter, Fintype.mem_piFinset] at hh ⊢
             refine ⟨fun i => hh.1.1 i.castSucc, ?_⟩
             have hprod := hh.1.2
             rw [Fin.prod_univ_castSucc, hh.2] at hprod
             exact Nat.eq_div_of_mul_eq_left hd_pos.ne' hprod
           · intro h₁ hh₁ h₂ hh₂ heq
-            simp only [Finset.mem_coe, Finset.mem_filter] at hh₁ hh₂
+            simp only [mem_coe, mem_filter] at hh₁ hh₂
             ext i
             refine Fin.lastCases ?_ ?_ i
             · exact hh₁.2.trans hh₂.2.symm
@@ -938,13 +938,13 @@ private lemma card_tuples_prod_eq_le : ∀ (j R u : ℕ), 1 ≤ j → 1 ≤ u �
           omega
         have hih := ih R (u / d) hj hud_pos
         have hdiv_le : (u / d).divisors.card ≤ u.divisors.card := by
-          refine Finset.card_le_card ?_
+          refine card_le_card ?_
           intro x hx
           rw [Nat.mem_divisors] at hx ⊢
           exact ⟨hx.1.trans (Nat.div_dvd_of_dvd hd.1), by omega⟩
         exact hcard_le.trans (hih.trans (Nat.pow_le_pow_left hdiv_le (j - 1)))
       calc ∑ d ∈ u.divisors, ∑ _h ∈ A.filter (fun h => h (Fin.last j) = d), (1 : ℕ)
-          ≤ ∑ _d ∈ u.divisors, u.divisors.card ^ (j - 1) := Finset.sum_le_sum hfiber
+          ≤ ∑ _d ∈ u.divisors, u.divisors.card ^ (j - 1) := sum_le_sum hfiber
         _ = u.divisors.card * u.divisors.card ^ (j - 1) := by simp
         _ = u.divisors.card ^ j := by
             rw [← pow_succ', show j - 1 + 1 = j by omega]
@@ -952,15 +952,15 @@ private lemma card_tuples_prod_eq_le : ∀ (j R u : ℕ), 1 ≤ j → 1 ≤ u �
 /- ### Section 5: Harmonic log bound and residue-block sum -/
 
 private lemma sum_inv_Icc_le_one_add_log (n : ℕ) (hn : 1 ≤ n) :
-    ∑ k ∈ Finset.Icc 1 n, ((k : ℝ))⁻¹ ≤ 1 + Real.log (n : ℝ) := by
+    ∑ k ∈ Icc 1 n, ((k : ℝ))⁻¹ ≤ 1 + Real.log (n : ℝ) := by
   induction n with
   | zero => omega
   | succ n ih =>
     rcases Nat.eq_zero_or_pos n with rfl | hn1
     · simp
-    · have hIcc : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) := by
-        ext a; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-      rw [hIcc, Finset.sum_insert (by simp)]
+    · have hIcc : Icc 1 (n + 1) = insert (n + 1) (Icc 1 n) := by
+        ext a; simp only [mem_Icc, mem_insert]; omega
+      rw [hIcc, sum_insert (by simp)]
       have hih := ih hn1
       have hnR : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn1
       have hn1R : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
@@ -976,11 +976,11 @@ private lemma sum_inv_Icc_le_one_add_log (n : ℕ) (hn : 1 ≤ n) :
       linarith
 
 private lemma sum_inv_Ico_le_one_add_log (q : ℕ) (hq : 1 ≤ q) :
-    ∑ v ∈ Finset.Ico 1 q, ((v : ℝ))⁻¹ ≤ 1 + Real.log (q : ℝ) := by
+    ∑ v ∈ Ico 1 q, ((v : ℝ))⁻¹ ≤ 1 + Real.log (q : ℝ) := by
   rcases eq_or_lt_of_le hq with rfl | hq2
   · simp
-  · have hEq : Finset.Ico 1 q = Finset.Icc 1 (q - 1) := by
-      ext a; simp only [Finset.mem_Ico, Finset.mem_Icc]; omega
+  · have hEq : Ico 1 q = Icc 1 (q - 1) := by
+      ext a; simp only [mem_Ico, mem_Icc]; omega
     rw [hEq]
     have h1 := sum_inv_Icc_le_one_add_log (q - 1) (by omega)
     have hlog : Real.log ((q - 1 : ℕ) : ℝ) ≤ Real.log (q : ℝ) :=
@@ -1033,12 +1033,12 @@ private lemma linBound_nonneg (R : ℕ) (γ : ℝ) (u : ℕ) : 0 ≤ linBound R 
   · exact le_min (by positivity) (by positivity)
 
 private lemma norm_sum_Icc_le_linBound {L R : ℕ} (hLR : L ≤ R) (γ : ℝ) (u : ℕ) :
-    ‖∑ r ∈ Finset.Icc 1 L, e (((u : ℝ) * γ) * (r : ℝ))‖ ≤ linBound R γ u := by
-  have hrew : ∑ r ∈ Finset.Icc 1 L, e (((u : ℝ) * γ) * (r : ℝ)) =
-      ∑ r ∈ Finset.Icc 1 L, e ((r : ℝ) * ((u : ℝ) * γ)) :=
-    Finset.sum_congr rfl fun r _ => by congr 1; ring
+    ‖∑ r ∈ Icc 1 L, e (((u : ℝ) * γ) * (r : ℝ))‖ ≤ linBound R γ u := by
+  have hrew : ∑ r ∈ Icc 1 L, e (((u : ℝ) * γ) * (r : ℝ)) =
+      ∑ r ∈ Icc 1 L, e ((r : ℝ) * ((u : ℝ) * γ)) :=
+    sum_congr rfl fun r _ => by congr 1; ring
   rw [hrew]
-  have hcard : ‖∑ r ∈ Finset.Icc 1 L, e ((r : ℝ) * ((u : ℝ) * γ))‖ ≤ (R : ℝ) :=
+  have hcard : ‖∑ r ∈ Icc 1 L, e ((r : ℝ) * ((u : ℝ) * γ))‖ ≤ (R : ℝ) :=
     (norm_sum_Icc_one_e_le_card L _).trans (by exact_mod_cast hLR)
   unfold linBound
   split_ifs with hz
@@ -1051,7 +1051,7 @@ private lemma sum_linBound_le (U R q : ℕ) (hq : 1 ≤ q) (a : ℤ)
     (hcop : Nat.Coprime a.natAbs q) (γ : ℝ)
     (happrox : ∀ u, 1 ≤ u → u ≤ U →
       |(u : ℝ) * γ - ((u : ℤ) * a : ℝ) / (q : ℝ)| ≤ (2 * (q : ℝ))⁻¹) :
-    ∑ u ∈ Finset.Icc 1 U, linBound R γ u ≤
+    ∑ u ∈ Icc 1 U, linBound R γ u ≤
       ((U : ℝ) / (q : ℝ) + 1) * ((R : ℝ) + 2 * (q : ℝ) * (1 + Real.log (q : ℝ))) := by
   have hq0 : 0 < q := by omega
   have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq0
@@ -1061,17 +1061,17 @@ private lemma sum_linBound_le (U R q : ℕ) (hq : 1 ≤ q) (a : ℤ)
     split_ifs
     · exact linBound_nonneg R γ u
     · exact le_rfl
-  have hf_eq : ∑ u ∈ Finset.Icc 1 U, linBound R γ u = ∑ u ∈ Finset.Icc 1 U, f u := by
-    refine Finset.sum_congr rfl fun u hu => ?_
-    simp only [Finset.mem_Icc] at hu
+  have hf_eq : ∑ u ∈ Icc 1 U, linBound R γ u = ∑ u ∈ Icc 1 U, f u := by
+    refine sum_congr rfl fun u hu => ?_
+    simp only [mem_Icc] at hu
     simp only [f, hu, and_self, ite_true]
   rw [hf_eq]
   let J : ℕ := U / q + 1
   have hblock_cover :
-      ∑ u ∈ Finset.Icc 1 U, f u ≤
-        ∑ j ∈ Finset.range J, ∑ t ∈ Finset.range q, f (j * q + t) := by
-    rw [← Finset.sum_product']
-    have hinj : Set.InjOn (fun u : ℕ => (u / q, u % q)) (Finset.Icc 1 U : Set ℕ) := by
+      ∑ u ∈ Icc 1 U, f u ≤
+        ∑ j ∈ range J, ∑ t ∈ range q, f (j * q + t) := by
+    rw [← sum_product']
+    have hinj : Set.InjOn (fun u : ℕ => (u / q, u % q)) (Icc 1 U : Set ℕ) := by
       intro u₁ _ u₂ _ heq
       have hd : u₁ / q = u₂ / q := congrArg Prod.fst heq
       have hm : u₁ % q = u₂ % q := congrArg Prod.snd heq
@@ -1079,30 +1079,30 @@ private lemma sum_linBound_le (U R q : ℕ) (hq : 1 ≤ q) (a : ℤ)
       have e2 := Nat.div_add_mod u₂ q
       rw [hd, hm] at e1
       linarith
-    have hmaps : Finset.image (fun u : ℕ => (u / q, u % q)) (Finset.Icc 1 U) ⊆
-        Finset.range J ×ˢ Finset.range q := by
+    have hmaps : image (fun u : ℕ => (u / q, u % q)) (Icc 1 U) ⊆
+        range J ×ˢ range q := by
       intro p hp
-      rcases Finset.mem_image.1 hp with ⟨u, hu, rfl⟩
-      simp only [Finset.mem_Icc] at hu
-      simp only [Finset.mem_product, Finset.mem_range, J]
+      rcases mem_image.1 hp with ⟨u, hu, rfl⟩
+      simp only [mem_Icc] at hu
+      simp only [mem_product, mem_range, J]
       exact ⟨Nat.lt_succ_of_le (Nat.div_le_div_right hu.2), Nat.mod_lt u hq0⟩
-    have hrew : ∑ u ∈ Finset.Icc 1 U, f u =
-        ∑ p ∈ Finset.image (fun u : ℕ => (u / q, u % q)) (Finset.Icc 1 U),
+    have hrew : ∑ u ∈ Icc 1 U, f u =
+        ∑ p ∈ image (fun u : ℕ => (u / q, u % q)) (Icc 1 U),
           f (p.1 * q + p.2) := by
-      rw [Finset.sum_image hinj]
-      refine Finset.sum_congr rfl fun u _ => ?_
+      rw [sum_image hinj]
+      refine sum_congr rfl fun u _ => ?_
       congr 1
       have := Nat.div_add_mod u q
       linarith
     rw [hrew]
-    exact Finset.sum_le_sum_of_subset_of_nonneg hmaps fun _ _ _ => hf_nonneg _
+    exact sum_le_sum_of_subset_of_nonneg hmaps fun _ _ _ => hf_nonneg _
   let g : ℕ → ℝ := fun v =>
     if v = 0 then (R : ℝ) else (q : ℝ) / (v : ℝ) + (q : ℝ) / ((q - v : ℕ) : ℝ)
   have hg_nonneg : ∀ v, 0 ≤ g v := fun v => by
     dsimp only [g]
     split_ifs <;> positivity
   have hblock_bound : ∀ j : ℕ,
-      ∑ t ∈ Finset.range q, f (j * q + t) ≤ (R : ℝ) + 2 * (q : ℝ) * (1 + Real.log (q : ℝ)) := by
+      ∑ t ∈ range q, f (j * q + t) ≤ (R : ℝ) + 2 * (q : ℝ) * (1 + Real.log (q : ℝ)) := by
     intro j
     let φ : ℕ → ℕ := fun t => ((((j * q + t : ℕ) : ℤ) * a) % (q : ℤ)).toNat
     have hφ_lt : ∀ t, φ t < q := fun t => by
@@ -1111,9 +1111,9 @@ private lemma sum_linBound_le (U R q : ℕ) (hq : 1 ≤ q) (a : ℤ)
       have h1 := Int.emod_lt_of_pos ((((j * q + t : ℕ) : ℤ) * a)) hqZ
       have h2 := Int.emod_nonneg ((((j * q + t : ℕ) : ℤ) * a)) hqZ.ne'
       omega
-    have hφ_inj : Set.InjOn φ (Finset.range q : Set ℕ) := by
+    have hφ_inj : Set.InjOn φ (range q : Set ℕ) := by
       intro t₁ ht₁ t₂ ht₂ heq
-      simp only [Finset.mem_coe, Finset.mem_range] at ht₁ ht₂
+      simp only [mem_coe, mem_range] at ht₁ ht₂
       have hqZ : (0 : ℤ) < (q : ℤ) := by exact_mod_cast hq0
       have hr1 := Int.emod_nonneg ((((j * q + t₁ : ℕ) : ℤ) * a)) hqZ.ne'
       have hr2 := Int.emod_nonneg ((((j * q + t₂ : ℕ) : ℤ) * a)) hqZ.ne'
@@ -1144,7 +1144,7 @@ private lemma sum_linBound_le (U R q : ℕ) (hq : 1 ≤ q) (a : ℤ)
       have hzero : ((t₁ : ℤ) - (t₂ : ℤ)).natAbs = 0 :=
         Nat.eq_zero_of_dvd_of_lt hdvd_diff hlt_diff
       omega
-    have hfg : ∀ t ∈ Finset.range q, f (j * q + t) ≤ g (φ t) := by
+    have hfg : ∀ t ∈ range q, f (j * q + t) ≤ g (φ t) := by
       intro t _
       set h := j * q + t
       dsimp only [f]
@@ -1213,56 +1213,56 @@ private lemma sum_linBound_le (U R q : ℕ) (hq : 1 ≤ q) (a : ℤ)
               linarith [show (0 : ℝ) ≤ (q : ℝ) / (v : ℝ) by positivity]
           exact hlb_le.trans hu_le
       · exact hg_nonneg _
-    have hsum_g : ∑ t ∈ Finset.range q, f (j * q + t) ≤ ∑ v ∈ Finset.range q, g v := by
-      calc ∑ t ∈ Finset.range q, f (j * q + t)
-          ≤ ∑ t ∈ Finset.range q, g (φ t) := Finset.sum_le_sum hfg
-        _ = ∑ v ∈ (Finset.range q).image φ, g v := (Finset.sum_image hφ_inj).symm
-        _ ≤ ∑ v ∈ Finset.range q, g v := by
-            refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hg_nonneg _
+    have hsum_g : ∑ t ∈ range q, f (j * q + t) ≤ ∑ v ∈ range q, g v := by
+      calc ∑ t ∈ range q, f (j * q + t)
+          ≤ ∑ t ∈ range q, g (φ t) := sum_le_sum hfg
+        _ = ∑ v ∈ (range q).image φ, g v := (sum_image hφ_inj).symm
+        _ ≤ ∑ v ∈ range q, g v := by
+            refine sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hg_nonneg _
             intro v hv
-            rcases Finset.mem_image.1 hv with ⟨t, _, rfl⟩
-            exact Finset.mem_range.2 (hφ_lt t)
-    have hsplit : Finset.range q = insert 0 (Finset.Ico 1 q) := by
-      ext v; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
-    have hval : ∑ v ∈ Finset.range q, g v =
-        (R : ℝ) + 2 * (q : ℝ) * ∑ v ∈ Finset.Ico 1 q, ((v : ℝ))⁻¹ := by
-      rw [hsplit, Finset.sum_insert (by simp)]
+            rcases mem_image.1 hv with ⟨t, _, rfl⟩
+            exact mem_range.2 (hφ_lt t)
+    have hsplit : range q = insert 0 (Ico 1 q) := by
+      ext v; simp only [mem_range, mem_insert, mem_Ico]; omega
+    have hval : ∑ v ∈ range q, g v =
+        (R : ℝ) + 2 * (q : ℝ) * ∑ v ∈ Ico 1 q, ((v : ℝ))⁻¹ := by
+      rw [hsplit, sum_insert (by simp)]
       have hg0 : g 0 = (R : ℝ) := by simp [g]
       rw [hg0]
       congr 1
-      have hbody : ∑ v ∈ Finset.Ico 1 q, g v =
-          ∑ v ∈ Finset.Ico 1 q, (q : ℝ) / (v : ℝ) +
-          ∑ v ∈ Finset.Ico 1 q, (q : ℝ) / ((q - v : ℕ) : ℝ) := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun v hv => ?_
-        simp only [Finset.mem_Ico] at hv
+      have hbody : ∑ v ∈ Ico 1 q, g v =
+          ∑ v ∈ Ico 1 q, (q : ℝ) / (v : ℝ) +
+          ∑ v ∈ Ico 1 q, (q : ℝ) / ((q - v : ℕ) : ℝ) := by
+        rw [← sum_add_distrib]
+        refine sum_congr rfl fun v hv => ?_
+        simp only [mem_Ico] at hv
         have hv0 : v ≠ 0 := by omega
         simp only [g, hv0, ite_false]
       rw [hbody]
-      have hrev : ∑ v ∈ Finset.Ico 1 q, (q : ℝ) / ((q - v : ℕ) : ℝ) =
-          ∑ v ∈ Finset.Ico 1 q, (q : ℝ) / (v : ℝ) := by
-        refine Finset.sum_nbij (fun v => q - v) ?_ ?_ ?_ ?_
-        · intro v hv; simp only [Finset.mem_Ico] at hv ⊢; omega
+      have hrev : ∑ v ∈ Ico 1 q, (q : ℝ) / ((q - v : ℕ) : ℝ) =
+          ∑ v ∈ Ico 1 q, (q : ℝ) / (v : ℝ) := by
+        refine sum_nbij (fun v => q - v) ?_ ?_ ?_ ?_
+        · intro v hv; simp only [mem_Ico] at hv ⊢; omega
         · intro v₁ hv₁ v₂ hv₂ h
-          simp only [Finset.mem_coe, Finset.mem_Ico] at hv₁ hv₂
+          simp only [mem_coe, mem_Ico] at hv₁ hv₂
           dsimp only at h
           omega
         · intro w hw
-          simp only [Finset.mem_coe, Finset.mem_Ico] at hw
-          refine ⟨q - w, by simp only [Finset.mem_coe, Finset.mem_Ico]; omega, ?_⟩
+          simp only [mem_coe, mem_Ico] at hw
+          refine ⟨q - w, by simp only [mem_coe, mem_Ico]; omega, ?_⟩
           dsimp only
           omega
         · intro v _; rfl
-      have hdiv : ∑ v ∈ Finset.Ico 1 q, (q : ℝ) / (v : ℝ) =
-          (q : ℝ) * ∑ v ∈ Finset.Ico 1 q, ((v : ℝ))⁻¹ := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun v _ => div_eq_mul_inv _ _
+      have hdiv : ∑ v ∈ Ico 1 q, (q : ℝ) / (v : ℝ) =
+          (q : ℝ) * ∑ v ∈ Ico 1 q, ((v : ℝ))⁻¹ := by
+        rw [mul_sum]
+        refine sum_congr rfl fun v _ => div_eq_mul_inv _ _
       rw [hrev, ← two_mul, hdiv]
       ring
     have hharm := sum_inv_Ico_le_one_add_log q hq
-    calc ∑ t ∈ Finset.range q, f (j * q + t)
-        ≤ ∑ v ∈ Finset.range q, g v := hsum_g
-      _ = (R : ℝ) + 2 * (q : ℝ) * ∑ v ∈ Finset.Ico 1 q, ((v : ℝ))⁻¹ := hval
+    calc ∑ t ∈ range q, f (j * q + t)
+        ≤ ∑ v ∈ range q, g v := hsum_g
+      _ = (R : ℝ) + 2 * (q : ℝ) * ∑ v ∈ Ico 1 q, ((v : ℝ))⁻¹ := hval
       _ ≤ (R : ℝ) + 2 * (q : ℝ) * (1 + Real.log (q : ℝ)) := by gcongr
   have hJ_le : (J : ℝ) ≤ (U : ℝ) / (q : ℝ) + 1 := by
     simp only [J]
@@ -1274,10 +1274,10 @@ private lemma sum_linBound_le (U R q : ℕ) (hq : 1 ≤ q) (a : ℤ)
   have hlog_nn : 0 ≤ 1 + Real.log (q : ℝ) := by
     have h1 : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
     linarith [Real.log_nonneg h1]
-  calc ∑ u ∈ Finset.Icc 1 U, f u
-      ≤ ∑ j ∈ Finset.range J, ∑ t ∈ Finset.range q, f (j * q + t) := hblock_cover
-    _ ≤ ∑ _j ∈ Finset.range J, ((R : ℝ) + 2 * (q : ℝ) * (1 + Real.log (q : ℝ))) :=
-        Finset.sum_le_sum fun j _ => hblock_bound j
+  calc ∑ u ∈ Icc 1 U, f u
+      ≤ ∑ j ∈ range J, ∑ t ∈ range q, f (j * q + t) := hblock_cover
+    _ ≤ ∑ _j ∈ range J, ((R : ℝ) + 2 * (q : ℝ) * (1 + Real.log (q : ℝ))) :=
+        sum_le_sum fun j _ => hblock_bound j
     _ = (J : ℝ) * ((R : ℝ) + 2 * (q : ℝ) * (1 + Real.log (q : ℝ))) := by simp; ring
     _ ≤ ((U : ℝ) / (q : ℝ) + 1) * ((R : ℝ) + 2 * (q : ℝ) * (1 + Real.log (q : ℝ))) := by
         gcongr
@@ -1753,7 +1753,7 @@ private lemma danicic_ge_two (D : ℕ) (hD : 3 ≤ D) (α : ℝ) (Q : ℕ) (hQ :
     have hU : 0 < U := Nat.pos_of_ne_zero (pow_ne_zero _ (by omega))
     positivity
   obtain ⟨q0, hq0_pos, hq0_le, hq0_approx⟩ :=
-    Real.exists_nat_abs_mul_sub_round_le α (n := X) hX_pos
+    exists_nat_abs_mul_sub_round_le α (n := X) hX_pos
   set a0 : ℤ := round ((q0 : ℝ) * α)
   set g : ℕ := Nat.gcd a0.natAbs q0
   have hg_pos : 0 < g := Nat.gcd_pos_of_pos_right _ hq0_pos
@@ -1818,13 +1818,13 @@ private lemma danicic_ge_two (D : ℕ) (hD : 3 ≤ D) (α : ℝ) (Q : ℕ) (hQ :
   · push Not at hqY
     by_contra hcontra
     push Not at hcontra
-    have hdist_gt : ∀ r ∈ Finset.Icc 1 R,
+    have hdist_gt : ∀ r ∈ Icc 1 R,
         (Q : ℝ)⁻¹ < |α * (r : ℝ) ^ D - round (α * (r : ℝ) ^ D)| := by
       intro r hr
-      simp only [Finset.mem_Icc] at hr
+      simp only [mem_Icc] at hr
       exact hcontra r (round (α * (r : ℝ) ^ D)) hr.1 hr.2
     obtain ⟨k0, hk0_mem, hk0_lb⟩ := exists_large_exp_sum D Q R α hQ hR_pos hdist_gt
-    simp only [Finset.mem_Ico] at hk0_mem
+    simp only [mem_Ico] at hk0_mem
     have hweyl := weyl_iter_le (D - 1) R hR_pos (fun r => (k0 : ℝ) * α * (r : ℝ) ^ D)
     set m : ℕ := D.factorial * k0
     have hm_pos : 1 ≤ m := Nat.mul_pos (Nat.factorial_pos D) (by omega)
@@ -1849,13 +1849,13 @@ private lemma danicic_ge_two (D : ℕ) (hD : 3 ≤ D) (α : ℝ) (Q : ℕ) (hQ :
     set γ : ℝ := (m : ℝ) * α
     set KD : ℕ := (k ^ (2 ^ k)) ^ (D - 2)
     have hweyl_sum_le :
-        ∑ h ∈ Fintype.piFinset (fun _ : Fin (D - 1) => Finset.Ico 1 R),
-          ‖∑ r ∈ Finset.Icc 1 (R - ∑ i, h i),
+        ∑ h ∈ Fintype.piFinset (fun _ : Fin (D - 1) => Ico 1 R),
+          ‖∑ r ∈ Icc 1 (R - ∑ i, h i),
             e (iterDiff h (fun n => (k0 : ℝ) * α * (n : ℝ) ^ D) r)‖ ≤
-          (KD : ℝ) * (S : ℝ) ^ ((D - 1) * (D - 2)) * ∑ u ∈ Finset.Icc 1 U, linBound R γ u := by
-      set P := Fintype.piFinset (fun _ : Fin (D - 1) => Finset.Ico 1 R)
+          (KD : ℝ) * (S : ℝ) ^ ((D - 1) * (D - 2)) * ∑ u ∈ Icc 1 U, linBound R γ u := by
+      set P := Fintype.piFinset (fun _ : Fin (D - 1) => Ico 1 R)
       have hterm_le : ∀ h ∈ P,
-          ‖∑ r ∈ Finset.Icc 1 (R - ∑ i, h i),
+          ‖∑ r ∈ Icc 1 (R - ∑ i, h i),
             e (iterDiff h (fun n => (k0 : ℝ) * α * (n : ℝ) ^ D) r)‖ ≤
           linBound R γ (∏ i, h i) := by
         intro h _
@@ -1866,19 +1866,19 @@ private lemma danicic_ge_two (D : ℕ) (hD : 3 ≤ D) (α : ℝ) (Q : ℕ) (hQ :
           ring
         rw [harg]
         exact norm_sum_Icc_le_linBound (Nat.sub_le R _) γ (∏ i, h i)
-      have hmaps : ∀ h ∈ P, (∏ i, h i) ∈ Finset.Icc 1 U := by
+      have hmaps : ∀ h ∈ P, (∏ i, h i) ∈ Icc 1 U := by
         intro h hh
         simp only [P, Fintype.mem_piFinset] at hh
-        simp only [Finset.mem_Icc, U]
+        simp only [mem_Icc, U]
         constructor
-        · exact Finset.one_le_prod' fun i _ => (Finset.mem_Ico.1 (hh i)).1
+        · exact one_le_prod' fun i _ => (mem_Ico.1 (hh i)).1
         · calc ∏ i : Fin (D - 1), h i
-              ≤ ∏ _i : Fin (D - 1), R := Finset.prod_le_prod' fun i _ => (Finset.mem_Ico.1 (hh i)).2.le
+              ≤ ∏ _i : Fin (D - 1), R := prod_le_prod' fun i _ => (mem_Ico.1 (hh i)).2.le
             _ = R ^ (D - 1) := by simp
-      have hfiber_card : ∀ u ∈ Finset.Icc 1 U,
+      have hfiber_card : ∀ u ∈ Icc 1 U,
           (P.filter (fun h => ∏ i, h i = u)).card ≤ KD * S ^ ((D - 1) * (D - 2)) := by
         intro u hu
-        simp only [Finset.mem_Icc] at hu
+        simp only [mem_Icc] at hu
         have h1 := card_tuples_prod_eq_le (D - 1) R u (by omega) hu.1
         have h2 := card_divisors_pow_le hk_pos hu.1
         have hU_Sk : U = (S ^ (D - 1)) ^ k := by
@@ -1903,25 +1903,25 @@ private lemma danicic_ge_two (D : ℕ) (hD : 3 ≤ D) (α : ℝ) (Q : ℕ) (hQ :
               rw [mul_pow]
               change KD * (S ^ (D - 1)) ^ (D - 2) = KD * S ^ ((D - 1) * (D - 2))
               rw [← pow_mul]
-      calc ∑ h ∈ P, ‖∑ r ∈ Finset.Icc 1 (R - ∑ i, h i),
+      calc ∑ h ∈ P, ‖∑ r ∈ Icc 1 (R - ∑ i, h i),
               e (iterDiff h (fun n => (k0 : ℝ) * α * (n : ℝ) ^ D) r)‖
-          ≤ ∑ h ∈ P, linBound R γ (∏ i, h i) := Finset.sum_le_sum hterm_le
-        _ = ∑ u ∈ Finset.Icc 1 U, ∑ h ∈ P.filter (fun h => ∏ i, h i = u), linBound R γ (∏ i, h i) :=
-            (Finset.sum_fiberwise_of_maps_to hmaps _).symm
-        _ = ∑ u ∈ Finset.Icc 1 U, ((P.filter (fun h => ∏ i, h i = u)).card : ℝ) * linBound R γ u := by
-            refine Finset.sum_congr rfl fun u _ => ?_
+          ≤ ∑ h ∈ P, linBound R γ (∏ i, h i) := sum_le_sum hterm_le
+        _ = ∑ u ∈ Icc 1 U, ∑ h ∈ P.filter (fun h => ∏ i, h i = u), linBound R γ (∏ i, h i) :=
+            (sum_fiberwise_of_maps_to hmaps _).symm
+        _ = ∑ u ∈ Icc 1 U, ((P.filter (fun h => ∏ i, h i = u)).card : ℝ) * linBound R γ u := by
+            refine sum_congr rfl fun u _ => ?_
             have hconst : ∑ h ∈ P.filter (fun h => ∏ i, h i = u), linBound R γ (∏ i, h i) =
                 ∑ _h ∈ P.filter (fun h => ∏ i, h i = u), linBound R γ u :=
-              Finset.sum_congr rfl fun h hh => by rw [(Finset.mem_filter.1 hh).2]
-            rw [hconst, Finset.sum_const, nsmul_eq_mul]
-        _ ≤ ∑ u ∈ Finset.Icc 1 U, ((KD : ℝ) * (S : ℝ) ^ ((D - 1) * (D - 2))) * linBound R γ u := by
-            refine Finset.sum_le_sum fun u hu => ?_
+              sum_congr rfl fun h hh => by rw [(mem_filter.1 hh).2]
+            rw [hconst, sum_const, nsmul_eq_mul]
+        _ ≤ ∑ u ∈ Icc 1 U, ((KD : ℝ) * (S : ℝ) ^ ((D - 1) * (D - 2))) * linBound R γ u := by
+            refine sum_le_sum fun u hu => ?_
             have hc : ((P.filter (fun h => ∏ i, h i = u)).card : ℝ) ≤
                 (KD : ℝ) * (S : ℝ) ^ ((D - 1) * (D - 2)) := by
               exact_mod_cast hfiber_card u hu
             exact mul_le_mul_of_nonneg_right hc (linBound_nonneg R γ u)
-        _ = (KD : ℝ) * (S : ℝ) ^ ((D - 1) * (D - 2)) * ∑ u ∈ Finset.Icc 1 U, linBound R γ u := by
-            rw [← Finset.mul_sum]
+        _ = (KD : ℝ) * (S : ℝ) ^ ((D - 1) * (D - 2)) * ∑ u ∈ Icc 1 U, linBound R γ u := by
+            rw [← mul_sum]
     have happrox_m : ∀ u, 1 ≤ u → u ≤ U →
         |(u : ℝ) * γ - ((u : ℤ) * am : ℝ) / (qm : ℝ)| ≤ (2 * (qm : ℝ))⁻¹ := by
       intro u _ huU
@@ -1982,12 +1982,12 @@ private lemma danicic_ge_two (D : ℕ) (hD : 3 ≤ D) (α : ℝ) (Q : ℕ) (hQ :
     have hX_S : X = 2 * D.factorial * Q ^ 2 * (S ^ (2 * D ^ 2)) ^ (D - 1) := by
       change 2 * D.factorial * Q ^ 2 * R ^ (D - 1) = _
       rw [hR_Sk]
-    have hlin_bound : ∑ u ∈ Finset.Icc 1 U, linBound R γ u ≤
+    have hlin_bound : ∑ u ∈ Icc 1 U, linBound R γ u ≤
         32 * (D.factorial : ℝ) ^ 2 * (D : ℝ) ^ 3 * (Q : ℝ) ^ 4 * (S : ℝ) * (U : ℝ) :=
       hlin_sum.trans (danicic_lin_bound D Q S R U X qm hD hQ hS_pos hR_pos hqm_pos
         rfl rfl hX_S hqm_lb hqm_ub)
     have hLHS : (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) ^ (2 ^ (D - 1)) ≤
-        ‖∑ r ∈ Finset.Icc 1 R, e ((k0 : ℝ) * α * (r : ℝ) ^ D)‖ ^ (2 ^ (D - 1)) :=
+        ‖∑ r ∈ Icc 1 R, e ((k0 : ℝ) * α * (r : ℝ) ^ D)‖ ^ (2 ^ (D - 1)) :=
       pow_le_pow_left₀ (by positivity) hk0_lb _
     have hfull :
         (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) ^ (2 ^ (D - 1)) ≤
@@ -1997,11 +1997,11 @@ private lemma danicic_ge_two (D : ℕ) (hD : 3 ≤ D) (α : ℝ) (Q : ℕ) (hQ :
               (32 * (D.factorial : ℝ) ^ 2 * (D : ℝ) ^ 3 * (Q : ℝ) ^ 4 * (S : ℝ) * (U : ℝ))) := by
       have hstep := hweyl_sum_le.trans (mul_le_mul_of_nonneg_left hlin_bound (by positivity))
       calc (3 * (R : ℝ) / (8 * (Q : ℝ) ^ 2)) ^ (2 ^ (D - 1))
-          ≤ ‖∑ r ∈ Finset.Icc 1 R, e ((k0 : ℝ) * α * (r : ℝ) ^ D)‖ ^ (2 ^ (D - 1)) := hLHS
+          ≤ ‖∑ r ∈ Icc 1 R, e ((k0 : ℝ) * α * (r : ℝ) ^ D)‖ ^ (2 ^ (D - 1)) := hLHS
         _ ≤ (4 : ℝ) ^ (2 ^ (D - 1) - 1) * (R : ℝ) ^ (2 ^ (D - 1) - 1) +
             (4 : ℝ) ^ (2 ^ (D - 1) - 1) * (R : ℝ) ^ (2 ^ (D - 1) - (D - 1) - 1) *
-              ∑ h ∈ Fintype.piFinset (fun _ : Fin (D - 1) => Finset.Ico 1 R),
-                ‖∑ r ∈ Finset.Icc 1 (R - ∑ i, h i),
+              ∑ h ∈ Fintype.piFinset (fun _ : Fin (D - 1) => Ico 1 R),
+                ‖∑ r ∈ Icc 1 (R - ∑ i, h i),
                   e (iterDiff h (fun n => (k0 : ℝ) * α * (n : ℝ) ^ D) r)‖ := hweyl
         _ ≤ (4 : ℝ) ^ (2 ^ (D - 1) - 1) * (R : ℝ) ^ (2 ^ (D - 1) - 1) +
             (4 : ℝ) ^ (2 ^ (D - 1) - 1) * (R : ℝ) ^ (2 ^ (D - 1) - (D - 1) - 1) *

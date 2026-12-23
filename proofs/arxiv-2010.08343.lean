@@ -1,29 +1,24 @@
 import OMAStatements.S_arxiv_2010_08343
-import Mathlib
 
-open Matrix
-
+open Matrix in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2010_08343.main := by
-  intro F _ _ k r A
-  refine ⟨?_, ?_⟩
-  · intro z
-    refine ⟨Sum.elim 0 z, ?_⟩
-    rw [fromCols_mulVec_sumElim, mulVec_zero, one_mulVec, zero_add]
+  intro F _ _ k r A G H
+  constructor
+  · intro y
+    refine ⟨Sum.elim 0 y, ?_⟩
+    simp [H, fromCols_mulVec_sumElim]
   · intro c
-    have hc : c = Sum.elim (c ∘ Sum.inl) (c ∘ Sum.inr) := by
-      funext i; cases i <;> rfl
+    simp only [H, G, fromCols_mulVec, vecMul_fromCols, Matrix.vecMul_one, Matrix.one_mulVec,
+      Matrix.neg_mulVec, Matrix.mulVec_transpose]
     constructor
     · intro h
       refine ⟨c ∘ Sum.inl, ?_⟩
-      rw [hc, fromCols_mulVec_sumElim, one_mulVec, neg_mulVec, mulVec_transpose] at h
-      rw [vecMul_fromCols, vecMul_one]
-      conv_rhs => rw [hc]
-      congr 1
-      have : c ∘ Sum.inr = (c ∘ Sum.inl) ᵥ* A := by
-        have h' := h
-        rw [neg_add_eq_zero] at h'
-        exact h'.symm
-      exact this.symm
+      have h' : c ∘ Sum.inr = (c ∘ Sum.inl) ᵥ* A := by
+        rw [neg_add_eq_zero] at h; exact h.symm
+      ext (i | i)
+      · rfl
+      · simp only [Sum.elim_inr]
+        rw [← h']
+        rfl
     · rintro ⟨x, rfl⟩
-      rw [vecMul_fromCols, vecMul_one, fromCols_mulVec_sumElim, one_mulVec, neg_mulVec,
-        mulVec_transpose, neg_add_cancel]
+      simp

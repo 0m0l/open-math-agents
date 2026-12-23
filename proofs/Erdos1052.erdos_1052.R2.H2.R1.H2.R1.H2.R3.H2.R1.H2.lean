@@ -13,8 +13,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R1_H2_R3_H2_R1.H2 
       rcases (by omega : p % 4 = 1 ∨ p % 4 = 3) with h | h <;> simp [h]
     · rw [Nat.pow_mod, h1]; simp
   have z : 1 + p ^ e ≠ 0 := by omega
-  have e1 := Nat.prime_two.pow_dvd_iff_le_factorization (k := 1) z
-  have e2 := Nat.prime_two.pow_dvd_iff_le_factorization (k := 2) z
-  simp only [pow_one] at e1
-  norm_num at e2
+  have step (k : ℕ) := Nat.prime_two.pow_dvd_iff_le_factorization (k := k) z
+  have one := step 1
+  have two := step 2
+  norm_num at one two
   omega

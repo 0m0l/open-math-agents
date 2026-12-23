@@ -107,28 +107,8 @@ private inductive SierpBool : Type
 private instance instTopSierpBool : TopologicalSpace SierpBool where
   IsOpen s := s = ∅ ∨ s = {SierpBool.tt} ∨ s = Set.univ
   isOpen_univ := Or.inr (Or.inr rfl)
-  isOpen_inter s t hs ht := by
-    rcases hs with rfl | rfl | rfl <;> rcases ht with rfl | rfl | rfl <;> simp
-  isOpen_sUnion S hS := by
-    by_cases hfalse : SierpBool.ff ∈ ⋃₀ S
-    · obtain ⟨s, hs, hfs⟩ := hfalse
-      rcases hS s hs with rfl | rfl | rfl
-      · exact False.elim hfs
-      · simp at hfs
-      · right; right
-        ext b
-        exact ⟨fun _ => trivial, fun _ => ⟨Set.univ, hs, trivial⟩⟩
-    · by_cases htrue : SierpBool.tt ∈ ⋃₀ S
-      · right; left
-        ext b
-        cases b
-        · simp [hfalse]
-        · simp [htrue]
-      · left
-        ext b
-        cases b
-        · simp [hfalse]
-        · simp [htrue]
+  isOpen_inter s t hs ht := by grind
+  isOpen_sUnion S hS := by grind
 
 open Classical in
 private noncomputable def sierpCount (U : Opens (TopCat.of SierpBool)) : ℕ :=
@@ -157,10 +137,7 @@ private noncomputable def sierpPresheaf :
     (TopCat.of SierpBool).Presheaf AddCommGrpCat.{0} where
   obj U := AddCommGrpCat.of (ZMod (sierpCount U.unop))
   map f := AddCommGrpCat.ofHom (ZMod.castHom (sierpCount_dvd (leOfHom f.unop)) _).toAddMonoidHom
-  map_id U := by
-    apply AddCommGrpCat.hom_ext
-    ext x
-    exact congrArg (fun φ : _ →+* _ => φ x) ZMod.castHom_self
+  map_id U := by simp
   map_comp f g := by
     apply AddCommGrpCat.hom_ext
     ext x
@@ -178,13 +155,10 @@ private lemma sierpCover_exists_superset
     refine ⟨i₀, fun b _ => ?_⟩
     have hi₀' : SierpBool.ff ∈ (U i₀).carrier := hi₀
     rcases (U i₀).2 with h0 | h1 | h2
-    · rw [h0] at hi₀'
-      exact False.elim hi₀'
+    · grind
     · rw [h1] at hi₀'
       simp at hi₀'
-    · change b ∈ (U i₀).carrier
-      rw [h2]
-      trivial
+    · simp_all
   · by_cases ht : SierpBool.tt ∈ iSup U
     · rw [Opens.mem_iSup] at ht
       obtain ⟨i₀, hi₀⟩ := ht
@@ -196,10 +170,8 @@ private lemma sierpCover_exists_superset
     · left
       ext b
       cases b
-      · simp only [Opens.coe_bot, Set.mem_empty_iff_false, iff_false]
-        exact hf
-      · simp only [Opens.coe_bot, Set.mem_empty_iff_false, iff_false]
-        exact ht
+      · tauto
+      · tauto
 
 private lemma sierpIsSheaf : sierpPresheaf.IsSheaf := by
   rw [TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing]
@@ -208,12 +180,8 @@ private lemma sierpIsSheaf : sierpPresheaf.IsSheaf := by
   · have hsub : Subsingleton (ToType (sierpPresheaf.obj (op (iSup U)))) := by
       have hcnt : sierpCount (iSup U) = 1 := by
         classical
-        have hf : SierpBool.ff ∉ ((iSup U : Opens (TopCat.of SierpBool)) : Set SierpBool) := by
-          rw [hbot]
-          exact Set.notMem_empty _
-        have ht : SierpBool.tt ∉ ((iSup U : Opens (TopCat.of SierpBool)) : Set SierpBool) := by
-          rw [hbot]
-          exact Set.notMem_empty _
+        have hf : SierpBool.ff ∉ ((iSup U : Opens (TopCat.of SierpBool)) : Set SierpBool) := by simp_all
+        have ht : SierpBool.tt ∉ ((iSup U : Opens (TopCat.of SierpBool)) : Set SierpBool) := by simp_all
         dsimp [sierpCount]
         rw [if_neg hf, if_neg ht]
       change Subsingleton (ZMod (sierpCount (iSup U)))
@@ -221,15 +189,7 @@ private lemma sierpIsSheaf : sierpPresheaf.IsSheaf := by
       infer_instance
     refine ⟨0, fun i => ?_, fun s' _ => Subsingleton.elim _ _⟩
     have hUi : U i = ⊥ := le_antisymm ((le_iSup U i).trans hbot.le) bot_le
-    have hsubi : Subsingleton (ToType (sierpPresheaf.obj (op (U i)))) := by
-      have hcnt : sierpCount (U i) = 1 := by
-        classical
-        dsimp [sierpCount]
-        rw [hUi]
-        simp
-      change Subsingleton (ZMod (sierpCount (U i)))
-      rw [hcnt]
-      infer_instance
+    have hsubi : Subsingleton (ToType (sierpPresheaf.obj (op (U i)))) := by grind
     exact Subsingleton.elim _ _
   · refine ⟨sierpPresheaf.map (homOfLE hi₀).op (sf i₀), fun i => ?_, fun s' hs' => ?_⟩
     · have hc := hcompat i i₀
@@ -305,12 +265,8 @@ private lemma sierpSheaf_no_retraction :
     simp
   have hcnt_true : sierpCount Utrue = 2 := by
     classical
-    have hff : SierpBool.ff ∉ (Utrue : Set SierpBool) := by
-      change SierpBool.ff ∉ ({SierpBool.tt} : Set SierpBool)
-      simp
-    have htt : SierpBool.tt ∈ (Utrue : Set SierpBool) := by
-      change SierpBool.tt ∈ ({SierpBool.tt} : Set SierpBool)
-      simp
+    have hff : SierpBool.ff ∉ (Utrue : Set SierpBool) := by tauto
+    have htt : SierpBool.tt ∈ (Utrue : Set SierpBool) := by rfl
     dsimp [sierpCount]
     rw [if_neg hff, if_pos htt]
   exact zmod_no_section_aux (sierpCount (⊤ : Opens (TopCat.of SierpBool))) (sierpCount Utrue)
@@ -331,8 +287,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_372702.main := by
     let adj := TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{0}
       (OMA.S_mo_372702.discreteIncl X)
     constructor
-    · rintro ⟨ρ, hρ⟩
-      exact ⟨_, adj.unit.app F, ρ, hρ⟩
+    · grind
     · rintro ⟨G, s, r, hsr⟩
       let f := (adj.homEquiv F G).symm s
       refine ⟨(TopCat.Sheaf.pushforward AddCommGrpCat.{0}
@@ -343,4 +298,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_372702.main := by
         dsimp [adj]
         rw [← Adjunction.homEquiv_unit]
         exact (adj.homEquiv F G).apply_symm_apply s
-      rw [← Category.assoc, hfac, hsr]
+      grind
