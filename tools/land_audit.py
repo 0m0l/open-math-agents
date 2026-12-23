@@ -50,6 +50,7 @@ import io
 import json
 import os
 from pathlib import Path
+import random
 import re
 import shutil
 import subprocess
@@ -70,13 +71,15 @@ WEBFLOW_EMAIL = 'noreply@github.com'   # the committer of a merge-API squash (to
 ERROR_LINE = re.compile(r'(^|:)[0-9]+:[0-9]+: error', re.M)   # a compiler error in check.sh's log (its own scan)
 STOP_FILE = '.github/land-audit-stop'
 SWITCH_FILE = '.github/land-audit'
-KEEP_S = 72 * 3600          # remote accepts and pull request landings kept this long (the census holds 3 hours)
+KEEP_S = 72 * 3600          # remote accepts and pull request landings kept this long (the census holds 3 hours), and longer
+                            # while a census is not read yet or main not read to its end (plan)
 SCAN_MAX = 20000            # main commits read in one plan at most (the rest: the next run)
 TRIES = 2                   # a timeout, a kill, a fault: tried once more, then reported (unresolved)
 UNRESOLVED_RETRY_S = 6 * 3600   # an unresolved file (never dropped) is checked again this often, until the stock check gives its word
 LEAN_LOG_MAX = 16 << 20   # the lake wrapper's copy of Lean's messages: its first 16 MB,
 LEAN_TAIL_MAX = 4 << 20   # and the last 4 MB of the rest (<copy>.tail)
 CARRY = ('log.tsv', 'mismatch.tsv', 'census-seen.json', 'stop-pending.json', 'stop-done.json', 'alert-unsent.md')   # kept from run to run as they are
+STATE_FETCH_S = 120         # one read of the state branch's last commit (as the workflow's own reads of it)
 FETCH_OVER = "main's history could not be fetched in full within"   # (fetch-main's budget spent: plan is FATAL)
 BORN_TAG = 'refs/tags/land-audit-state-born'   # pushed with the first state: a state branch gone while it is there is lost
 
@@ -86,6 +89,33 @@ def git(repo, *args, data=None, check=True):
     if check and out.returncode:
         raise RuntimeError(f"git {args[0]}: {out.stderr.decode(errors='replace')[-300:]}")
     return out.stdout.decode('utf-8', errors='replace')
+
+
+REFUSED = re.compile(r'returned error: 429|HTTP 429|unable to access|RPC failed|unexpected disconnect|early EOF|'
+                     r'remote end hung up|Could not resolve|Connection (?:reset|refused|timed out)')
+
+
+def run_git(cmd, seconds, **kw):
+    """subprocess.run of a Git command that may hang on GitHub, stopped with SIGTERM (SIGKILL only 10 s later): Git
+    then removes its lock files. Killed at once, a fetch leaves shallow.lock, and every later fetch in that repository
+    fails ("File exists"). TimeoutExpired when it was stopped, as subprocess.run's own timeout."""
+    r = subprocess.run(['timeout', '-k', '10', str(seconds), *cmd], capture_output=True, timeout=seconds + 30, **kw)
+    if r.returncode in (124, 137):
+        raise subprocess.TimeoutExpired(cmd, seconds)
+    return r
+
+
+def read_again(cmd, timeout, deadline=None, tries=6):
+    """A Git command of the audit that may read from GitHub (a fetch; a checkout, a restore or a cat-file, whose missing
+    contents Git fetches itself), asked again after a growing random wait when GitHub refused it (HTTP 429) or the
+    connection broke. Its last answer, whatever it is: a failure stays the fault that it was, never a verdict."""
+    for attempt in range(1, tries + 1):
+        r = run_git(cmd, timeout)
+        wait = backoff(attempt) * random.uniform(0.5, 1)
+        if (r.returncode == 0 or attempt == tries or not REFUSED.search(r.stderr.decode(errors='replace'))
+                or (deadline and time.time() + wait + 60 > deadline)):
+            return r
+        time.sleep(wait)
 
 
 def jsonl(path):
@@ -530,10 +560,24 @@ def plan(args):
     if known_env:
         notes.append(f'{known_env} [batch] files queued with no main named: the census names it now (planned again '
                      'if parked as prereq-unknown)')
+    new_cursor = scanned[-1][0] if scanned else main
+    # (nothing is forgotten while its other half may still come: a census not read yet (census-fetch's count, "unknown"
+    # when it could not be listed) may hold the accept of an old landing; main not read to its end, the landing of an
+    # old accept. An old landing kept so is said, and the run is red)
+    unread = read_text(state / 'census-left').strip()
+    unread = '' if unread == '0' else unread
     cut = now - KEEP_S
+    old = sum(1 for r in prs if r.get('t', 0) < cut and not r.get('queued'))
+    if unread and old:
+        text = (f'{unread} census files are not read yet: {old} pull request landings older than {KEEP_S // 3600} h are kept '
+                'until they are')
+        notes.append(text)
+        print(f'::error title=Land audit census::{text}', file=sys.stderr)
+        (out / 'census-problem.txt').write_text(text + '\n' + read_text(out / 'census-problem.txt'))
+    if unread or new_cursor != main:
+        cut = 0
     prs = [r for r in prs if r.get('t', 0) >= cut]
     remote = [dict(pr=pr, head=head, t=t, env=env) for (pr, head), (t, env) in sorted(acc.items()) if t >= cut]
-    new_cursor = scanned[-1][0] if scanned else main
     # the plan: the oldest first, at most max_items, in shards of per_job; an unresolved file waits its turn (not_before)
     due = [r for r in queue if int(r.get('not_before', 0)) <= now and not r.get('parked')]
     todo = sorted(due, key=lambda r: (r.get('landed', 0), r['id']))[:max(0, args.max_items)]
@@ -673,8 +717,8 @@ def prereq_changed(ws, item, commit, path, wanted):
     env = item.get('env') or ''
     if not OID.fullmatch(env) or env == commit:
         return None
-    f = subprocess.run(['git', '-C', str(ws), 'fetch', '-q', '--no-tags', '--filter=blob:none', '--depth', '1',
-                        'origin', env], capture_output=True, timeout=600)
+    f = read_again(['git', '-C', str(ws), 'fetch', '-q', '--no-tags', '--filter=blob:none', '--depth', '1',
+                    'origin', env], 600, tries=4)
     if f.returncode:
         raise RuntimeError('the main the checking server checked it on could not be fetched')
     own = set(changed_paths(ws, commit)) if item['source'] == 'site' else set()
@@ -847,8 +891,8 @@ def set_prereqs(ws, source, changed, written):
     back = [p for p in changed if p in at]
     written += [p for p in back if not (ws / p).exists() and p not in written]
     if back:
-        subprocess.run(['git', '--literal-pathspecs', '-C', str(ws), 'restore', '--ignore-skip-worktree-bits',
-                        f'--source={source}', '--worktree', '--', *back], check=True, capture_output=True, timeout=300)
+        read_again(['git', '--literal-pathspecs', '-C', str(ws), 'restore', '--ignore-skip-worktree-bits',
+                    f'--source={source}', '--worktree', '--', *back], 300, tries=4).check_returncode()
 
 
 def recheck_at(args, ws, work, tag, path, deadline, env, changed, written):
@@ -891,8 +935,8 @@ def audit(args):
             if not OID.fullmatch(commit):
                 out.update(cls='skip', reason='not a commit id')
                 continue
-            fetch = subprocess.run(['git', '-C', str(ws), 'fetch', '-q', '--no-tags', '--filter=blob:none',
-                                    '--depth', '2', 'origin', commit], capture_output=True, timeout=600)
+            fetch = read_again(['git', '-C', str(ws), 'fetch', '-q', '--no-tags', '--filter=blob:none',
+                                '--depth', '2', 'origin', commit], 600, deadline)
             if fetch.returncode:
                 out.update(cls='fault', reason='the landing commit could not be fetched')
                 continue
@@ -908,10 +952,11 @@ def audit(args):
                 out.update(cls='skip', reason='the commit does not change the file it names')
                 continue
             out['path'] = path
-            subprocess.run(['git', '-C', str(ws), 'checkout', '-q', '-f', '--detach', commit], check=True,
-                           capture_output=True, timeout=600)
+            read_again(['git', '-C', str(ws), 'checkout', '-q', '-f', '--detach', commit], 600, deadline).check_returncode()
             if pin:
-                want = json.loads(git(ws, 'show', f'{commit}:data/catalog.json'))['meta']['upstreamCommit']
+                shown = read_again(['git', '-C', str(ws), 'show', f'{commit}:data/catalog.json'], 300, deadline)
+                shown.check_returncode()
+                want = json.loads(shown.stdout)['meta']['upstreamCommit']
                 if want != pin:
                     out.update(cls='fault', reason=f'formal-conjectures pin {want[:12]} at the commit, {pin[:12]} here')
                     continue
@@ -919,8 +964,9 @@ def audit(args):
             target.parent.mkdir(parents=True, exist_ok=True)
             if not target.exists():
                 written.append(path)
-            target.write_bytes(subprocess.run(['git', '-C', str(ws), 'cat-file', 'blob', f'{commit}:{path}'],
-                                              check=True, capture_output=True, timeout=300).stdout)
+            blob = read_again(['git', '-C', str(ws), 'cat-file', 'blob', f'{commit}:{path}'], 300, deadline)
+            blob.check_returncode()
+            target.write_bytes(blob.stdout)
             pre = subprocess.run([sys.executable, '-I', 'tools/proof_checkout.py', '--prerequisites', path], cwd=ws,
                                  capture_output=True, text=True, timeout=60)
             if pre.returncode:
@@ -933,9 +979,8 @@ def audit(args):
                 present = [p for p in listed.split('\0') if p]
                 written += [p for p in present if not (ws / p).exists()]
                 if present:
-                    subprocess.run(['git', '--literal-pathspecs', '-C', str(ws), 'restore', '--ignore-skip-worktree-bits',
-                                    f'--source={commit}', '--worktree', '--', *present], check=True,
-                                   capture_output=True, timeout=300)
+                    read_again(['git', '--literal-pathspecs', '-C', str(ws), 'restore', '--ignore-skip-worktree-bits',
+                                f'--source={commit}', '--worktree', '--', *present], 300, deadline).check_returncode()
             rc, verdict, tail, lean_errors = run_check(args, ws, work, n, path, deadline)
             cls = classify(verdict, rc, lean_errors)
             out.update(rc=rc, verdict=verdict.get('verdict') if isinstance(verdict, dict) else None,
@@ -1218,8 +1263,8 @@ def main_history(repo, src, t, filt):
         tries.append([])
     for extra in tries:
         try:
-            f = subprocess.run(['git', '-C', str(repo), 'fetch', '-q', '--no-tags', filt, *extra, src,
-                                f'+refs/heads/main:{ref}'], capture_output=True, timeout=600)
+            f = run_git(['git', '-C', str(repo), 'fetch', '-q', '--no-tags', filt, *extra, src,
+                         f'+refs/heads/main:{ref}'], 600)
         except subprocess.TimeoutExpired:
             continue
         if f.returncode == 0:
@@ -1261,8 +1306,8 @@ def stop_in_history(repo, key, pending):
                 # (its first parent not fetched: the oldest commit of the history read, a shallow boundary. One commit
                 # deeper, once, and read again; still unreadable: unknown, as before)
                 try:
-                    subprocess.run(['git', '-C', str(repo), 'fetch', '-q', '--no-tags', '--filter=tree:0', '--deepen=1',
-                                    'origin', f'+refs/heads/main:{ref}'], capture_output=True, timeout=600)
+                    run_git(['git', '-C', str(repo), 'fetch', '-q', '--no-tags', '--filter=tree:0', '--deepen=1',
+                             'origin', f'+refs/heads/main:{ref}'], 600)
                 except subprocess.TimeoutExpired:
                     pass
                 added = git(repo, *diff)
@@ -1324,8 +1369,8 @@ def stop(args):
         return 4
     for attempt in range(1, args.tries + 1):
         try:
-            f = subprocess.run(['git', '-C', repo, 'fetch', '-q', '--no-tags', '--filter=blob:none', '--depth', '1',
-                                'origin', '+refs/heads/main:refs/land-audit/main'], capture_output=True, timeout=300)
+            f = run_git(['git', '-C', repo, 'fetch', '-q', '--no-tags', '--filter=blob:none', '--depth', '1',
+                         'origin', '+refs/heads/main:refs/land-audit/main'], 300)
         except subprocess.TimeoutExpired:
             f = None
         if f is None or f.returncode:
@@ -1403,10 +1448,29 @@ def stop(args):
 def save_state(args):
     """The files of args.dir as the tree of a new commit on the branch args.branch (its parent: the branch's tip as
     fetched now; none: the first), pushed without force; then the birth tag (BORN_TAG) when it is not there yet, so a
-    branch lost later is told from a first run. 0: saved; 1: not (the next run starts from the old state)."""
+    branch lost later is told from a first run. A read or a push that fails is tried again after a growing pause, on
+    the branch's tip as it is then (args.tries tries): a state pushed by hand meanwhile would stay in the branch's
+    history, under this one (the audit's runs come one at a time). Quick refusals: about 16 minutes; none started
+    after args.budget seconds (tries that hang). 0: saved; 1: not (the next run starts from the old
+    state)."""
+    end = time.monotonic() + args.budget
+    for attempt in range(1, args.tries + 1):
+        try:
+            if save_once(args) == 0:
+                return 0
+        except subprocess.TimeoutExpired as error:
+            print(f'state: timed out ({str(error)[:100]})', file=sys.stderr)
+        if attempt == args.tries or time.monotonic() + backoff(attempt) > end:
+            break
+        time.sleep(backoff(attempt))
+    return 1
+
+
+def save_once(args):
+    """One try of save_state."""
     repo = args.repo
-    f = subprocess.run(['git', '-C', repo, 'fetch', '-q', '--no-tags', '--depth', '1', 'origin',
-                        f'+refs/heads/{args.branch}:refs/land-audit/state'], capture_output=True, timeout=300)
+    f = run_git(['git', '-C', repo, 'fetch', '-q', '--no-tags', '--depth', '1', 'origin',
+                 f'+refs/heads/{args.branch}:refs/land-audit/state'], STATE_FETCH_S)
     parent = []
     if f.returncode == 0:
         parent = ['-p', git(repo, 'rev-parse', 'refs/land-audit/state').strip()]
@@ -1431,12 +1495,15 @@ def save_state(args):
         print(f"state: push refused: {p.stderr.decode(errors='replace').strip()[-200:]}", file=sys.stderr)
         return 1
     print(f'state: saved ({commit[:12]})')
-    tag = subprocess.run(['git', '-C', repo, 'ls-remote', '--exit-code', 'origin', BORN_TAG], capture_output=True,
-                         timeout=120)
-    if tag.returncode == 2:
-        t = subprocess.run(['git', '-C', repo, 'push', '-q', 'origin', f'{commit}:{BORN_TAG}'], capture_output=True,
-                           timeout=300)
-        print('state: birth tag ' + ('pushed' if t.returncode == 0 else 'not pushed (tried again next run)'))
+    try:   # (saved, whatever happens to the tag)
+        tag = subprocess.run(['git', '-C', repo, 'ls-remote', '--exit-code', 'origin', BORN_TAG], capture_output=True,
+                             timeout=120)
+        if tag.returncode == 2:
+            t = subprocess.run(['git', '-C', repo, 'push', '-q', 'origin', f'{commit}:{BORN_TAG}'], capture_output=True,
+                               timeout=300)
+            print('state: birth tag ' + ('pushed' if t.returncode == 0 else 'not pushed (tried again next run)'))
+    except subprocess.TimeoutExpired:
+        print('state: birth tag not pushed (timed out; tried again next run)')
     return 0
 
 
@@ -1449,7 +1516,8 @@ def census_fetch(args):
     the ids read (and those found untrusted) are kept in state/census-seen.json for 8 days. A listing, a run read or a
     download that fails is tried again (args.tries times, with pauses); still failing, the artifact stays unread (tried
     again next run, never passed over) and state/census-problem.txt says so: the run is red and alerted (record). An
-    artifact that expires before it could be read is said the same way, once."""
+    artifact that expires before it could be read is said the same way, once. state/census-left: how many are left
+    unread ("unknown" when they could not be listed): plan forgets no landing meanwhile."""
     state, out = Path(args.state), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     now = int(args.now or time.time())
@@ -1479,6 +1547,7 @@ def census_fetch(args):
         kept = {k: v for k, v in seen.items() if isinstance(v, dict) and int(v.get('t', 0)) >= now - 8 * 86400}
         # (taken by plan into the new state only when it read these files: a FATAL plan keeps the old one)
         (state / 'census-seen.next.json').write_text(json.dumps(kept, sort_keys=True) + '\n')
+        (state / 'census-left').write_text(f'{left}\n')
         if problems:
             (state / 'census-problem.txt').write_text('\n'.join(problems) + '\n')
             for p in problems:
@@ -1490,7 +1559,7 @@ def census_fetch(args):
     r = call(['api', '--paginate', f'repos/{args.repo_name}/actions/artifacts?name=bcensus&per_page=100', '--jq', jq], 300)
     if r is None or r.returncode:
         problems.append(f'the census artifacts could not be listed ({args.tries} tries): none read this run')
-        return finish()
+        return finish(left='unknown')
     arts = []
     for line in r.stdout.splitlines():
         f = line.split('\t')
@@ -1507,7 +1576,10 @@ def census_fetch(args):
     todo = [a for a in arts if str(a[1]) not in seen]
     trusted = {}
     read = 0
+    until = time.monotonic() + args.budget
     for created, aid, rid, branch in todo[:max(0, args.max)]:
+        if time.monotonic() > until:
+            break   # (GitHub answers slowly or refuses: the others are left for the next run, and counted as left)
         if branch != 'main':
             seen[str(aid)] = dict(t=now, skip='not main')
             continue
@@ -1553,7 +1625,8 @@ def fetch_main(args):
     the wanted commits looked for in main's history only, and "whole" only when no shallow boundary is a commit of main
     (another ref of the repository, the state branch fetched shallow, never counts). One still missing then is not on
     main; the budget spent first: main's history could not be read in full. Either is said in args.problem (plan names
-    it with its FATAL: nothing skipped). 0: fetched (complete, or the problem said); 1: a fetch failed (the run is red).
+    it with its FATAL: nothing skipped). A fetch that fails is tried again after a growing random pause while the budget
+    lasts. 0: fetched (complete, or the problem said); 1: a fetch kept failing (the run is red).
     args.force_start_at (a forced start_at, a recovery): only it is wanted; the old cursor, maybe off main, is never
     searched for (that search could spend the budget and make the run FATAL before start_at is read)."""
     want = [c for c in args.want if OID.fullmatch(c or '')]
@@ -1562,13 +1635,22 @@ def fetch_main(args):
     end = time.time() + args.budget
 
     def fetch(*extra):
+        attempt = 0
+        while (ok := fetch_once(*extra)) is False:
+            attempt += 1
+            wait = backoff(attempt) * random.uniform(0.5, 1)
+            if attempt >= args.tries or time.time() + wait >= end:
+                break
+            time.sleep(wait)
+        return ok
+
+    def fetch_once(*extra):
         left = end - time.time()
         if left <= 0:
             return None
         try:
-            r = subprocess.run(['git', '-C', args.repo, 'fetch', '-q', '--no-tags', '--filter=tree:0', *extra, args.url,
-                                '+refs/heads/main:refs/heads/main'], capture_output=True, text=True,
-                               timeout=max(1, min(args.timeout, left)))
+            r = run_git(['git', '-C', args.repo, 'fetch', '-q', '--no-tags', '--filter=tree:0', *extra, args.url,
+                         '+refs/heads/main:refs/heads/main'], max(1, min(args.timeout, left)), text=True)
         except subprocess.TimeoutExpired:
             print(f"fetch-main: timed out ({' '.join(extra)})", file=sys.stderr)
             return None if time.time() >= end - 1 else False
@@ -1932,6 +2014,8 @@ def main(argv):
     v.add_argument('--dir', required=True)
     v.add_argument('--branch', default='land-audit-state')
     v.add_argument('--message', default='land audit state')
+    v.add_argument('--tries', type=int, default=12)
+    v.add_argument('--budget', type=int, default=2700)
     m = sub.add_parser('mode')
     m.add_argument('file')
     c = sub.add_parser('census-fetch')
@@ -1940,6 +2024,7 @@ def main(argv):
     c.add_argument('--out', required=True)
     c.add_argument('--gh', default='gh')
     c.add_argument('--max', type=int, default=48)
+    c.add_argument('--budget', type=int, default=1500)
     c.add_argument('--tries', type=int, default=3)
     c.add_argument('--now', type=int, default=0)
     f = sub.add_parser('fetch-main')
@@ -1948,7 +2033,8 @@ def main(argv):
     f.add_argument('--problem', required=True)
     f.add_argument('--depth', type=int, default=300)
     f.add_argument('--timeout', type=int, default=600)
-    f.add_argument('--budget', type=int, default=480)   # (the whole fetch, every deepening included: 8 minutes)
+    f.add_argument('--budget', type=int, default=900)   # (the whole fetch, every deepening and pause included: 15 minutes)
+    f.add_argument('--tries', type=int, default=12)   # (one fetch)
     f.add_argument('--want', nargs='*', default=[])
     f.add_argument('--force-start-at', default='')   # (a forced start_at: only it is fetched for)
     al = sub.add_parser('alert')

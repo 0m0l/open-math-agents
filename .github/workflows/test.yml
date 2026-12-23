@@ -137,12 +137,14 @@ jobs:
         run: python3 -I tests/test_one_file_batch.py
       - name: Older accepts given once more without a second Lean check; a one-file batch landed by the merger and the batch job at once
         run: python3 -I tests/test_old_accepts.py && bash tests/test_one_file_batch_lanes.sh
+      - name: A shorter proof filed before main's copy of its file lands as a replacement
+        run: python3 -I tests/test_added_replace.py
       - name: One more read before an accept counts
         run: bash tests/test_verdict_accept_read.sh
       - name: GitHub read retries and gone-PR detection
         run: bash tests/test_gh_get.sh && bash tests/test_merger_gone.sh
       - name: Trusted review queue
-        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh
+        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh && bash tests/test_merger_same_file.sh
       - name: Review worker watchdog and process cleanup
         timeout-minutes: 5
         run: bash tests/test_verdict_prepath.sh

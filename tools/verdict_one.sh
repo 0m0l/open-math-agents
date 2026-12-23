@@ -1212,6 +1212,28 @@ if [[ $VERDICT == accepted && ${VERDICT_MODE:-} != batch ]]; then accept_read; f
 # The trusted head and one-file diff already fixed the only possible write.
 # An older review can still be held or rejected by the checks below.
 if [[ $VERDICT == accepted ]]; then publish_order_path "$FPATH"; fi
+# One file under review at a time (tools/merger_turn.py step_back; 23 Dec: 130 reviews an hour waited about 2 minutes in
+# their slot for an older review of the same file). An older pull request's review of this file is running, or keeps its
+# file turn: this one leaves now, before main and the lint are read. Its row and its file turn stay, and the dispatcher
+# queues it again as soon as the file is free (15 minutes at most). Nothing is decided. Off: "off" in
+# .github/merger-same-file on main (read from the runner's base), or MERGER_SAME_FILE=0.
+same_file_hold() {
+  local ctl=""
+  [[ $VERDICT == accepted && ${OMA_ORDER_MODE:-} == use && ${MERGER_SAME_FILE:-1} == 1 && $PR =~ ^[1-9][0-9]{0,8}$ &&
+     -n ${OMA_ORDER_TICKET:-} && -n ${OMA_ORDER_ROW:-} && -n ${OMA_WRITER_TURN:-} && -n $FPATH ]] || return 1
+  # (a decision store that holds a decision or stops main: as before, in the slot)
+  ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
+       ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] || return 1
+  read -r ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-same-file" || :
+  [[ ${ctl,,} != off* ]] || return 1
+  python3 -I base/tools/merger_turn.py same "$OMA_ORDER_TICKET" "$FPATH" "$OMA_WRITER_TURN" "$OMA_ORDER_ROW" "$PR"
+}
+if same_file_hold; then
+  tick samefile; tick orderstop   # (orderstop: merger_loop.sh note_review_failure counts no failure)
+  INTAKE=0   # (its file turn is saved: intake_keep_turn has nothing to add)
+  echo "same file: an older review of $FPATH goes first, this row waits without a slot"
+  exit 1
+fi
 # A flagged statement (content/open_review.json "flagged" on main: mis-stated, vacuous or trivial) is not proved for
 # points: a proof of its id while main has none yet gets no verdict, comment, label, close or merge, exactly like a
 # number in tools/merger_hold.txt. The run is not marked done (order_hold.flag), so it gets its verdict, in its place,
@@ -1619,6 +1641,84 @@ lint_keep_turn() {  # like save_writer_turn below: a retried review keeps its pl
   mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
     mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN" || true
 }
+# A proof filed before main's copy of its file: GitHub's list compares with the pull request's old base and says "added"
+# for good, so a shorter one ended as "already on main" too (23 Dec: 250 characters against 2,746 in
+# lefttosolve2/open-math-agents#227516). When it is shorter by the shortest-proof rule, it goes on as any replacement
+# does (MODE=replace: same headers, lint, order, landing and credit). An equal or a longer one ends as before.
+# Off: "off" in .github/merger-added-replace on main (the runner's base), or MERGER_ADDED_REPLACE=0.
+AS_REPLACE=0 ADDED_COMPARED=0
+added_replace_on() {
+  local w=""
+  [[ ${MERGER_ADDED_REPLACE:-1} == 1 && ${MODE:-} == new && $FPATH == proofs/* && -n ${GITHUB_WORKSPACE:-} &&
+     -z ${WRITER_ADMISSION:-} && ${PUBLISHER_MODE:-} != use ]] || return 1
+  read -r w 2>/dev/null < "$GITHUB_WORKSPACE/base/.github/merger-added-replace" || :
+  [[ ${w,,} != off* ]]
+}
+main_copy() {  # $1 a commit of main: its $FPATH in old.lean. 1: that commit does not list it here, 2: not read
+  local oid
+  oid=$(GIT_NO_LAZY_FETCH=1 "${LINT_GIT[@]}" -C base ls-tree "$1" -- "$FPATH" 2>/dev/null) &&
+    [[ $oid =~ ^100(644|755)\ blob\ ([0-9a-f]{40})$'\t' && ${oid#*$'\t'} == "$FPATH" ]] || return 1
+  oid=${BASH_REMATCH[2]}
+  # (this slot, then the dispatcher's checkout, on this disk; GitHub last)
+  if GIT_NO_LAZY_FETCH=1 "${LINT_GIT[@]}" -C base cat-file blob "$oid" > old.lean.part 2>/dev/null ||
+     GIT_NO_LAZY_FETCH=1 git -C "$GITHUB_WORKSPACE/base" cat-file blob "$oid" > old.lean.part 2>/dev/null; then
+    mv -f -- old.lean.part old.lean || return 2
+  else
+    rm -f -- old.lean.part
+    gh_checked_file "$FPATH" "$1" old.lean || return 2
+  fi
+}
+# (the words "file list read through the REST API" are those of tools/merger_loop.sh note_review_failure: ten minutes)
+added_wait() { echo "$FPATH is on main by now, and $1: retried in ten minutes (file list read through the REST API)"; }
+added_as_replacement() {  # $1 the main this review reads
+  local rc=0 said=""
+  [[ -n $1 ]] && added_replace_on || return 0
+  main_copy "$1" || rc=$?
+  (( rc != 1 )) || return 0
+  if (( ! rc )); then   # (the very same file, often its own landing: as before)
+    if cmp -s old.lean checked.lean; then ADDED_COMPARED=1; return 0; fi
+    said=$(python3 -I base/tools/prooflen.py old.lean checked.lean 2>/dev/null) || said=""
+  fi
+  case $said in
+    "shorter "*)
+      # (kept over a hand-over by its name, for every later try of the credit: tools/credit.sh)
+      touch -- "$GITHUB_WORKSPACE/done/asreplace.$PR.$HEAD_SHA" || exit 1
+      MODE=replace AS_REPLACE=1; tick addedshorter ;;
+    "not_shorter "*) ADDED_COMPARED=1 ;;
+    *) lint_keep_turn; added_wait "the two could not be compared"; exit 1 ;;
+  esac
+}
+# The rule of the landing said "already on main", and the main this review read did not list the file: compared now, before
+# anything is said to the author. 0: shorter, or not known; the next review, on a newer main, lands it as a replacement.
+added_later() {
+  local said=""
+  added_replace_on && (( ! ADDED_COMPARED )) || return 1
+  if gh_checked_file "$FPATH" main old.lean; then said=$(python3 -I base/tools/prooflen.py old.lean checked.lean 2>/dev/null) || said=""; fi
+  case $said in
+    "not_shorter "*) return 1 ;;
+    "shorter "*) added_wait "this proof is shorter" ;;
+    *) added_wait "the two could not be compared" ;;
+  esac
+}
+# The mark says "replacement" to every try of the credit: it goes when the landing added the file after all (main's copy was
+# removed before it). The landing's own parent says so when this slot has it, else the mode of the review that landed it.
+added_mark_check() {
+  local mark="${GITHUB_WORKSPACE:-}/done/asreplace.$PR.$HEAD_SHA" listed
+  [[ -n ${GITHUB_WORKSPACE:-} && -e $mark ]] || return 0
+  if [[ ${MERGE_SHA:-} =~ ^[0-9a-f]{40}$ ]] && listed=$(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$MERGE_SHA^1" -- "$FPATH" 2>/dev/null); then
+    [[ -n $listed ]] || rm -f -- "$mark"
+  elif [[ $MODE == new && ! -e merged-earlier.flag ]]; then rm -f -- "$mark"; fi
+}
+missing_header_lines() {  # the header lines of $1 that $2 lacks, for the author: as code, so that no @name in them is notified
+  local line out="" n=0
+  while IFS= read -r line; do
+    [[ ${line,,} =~ ^--\ *(credit|source): ]] || continue
+    if (( ++n > 5 )); then out+=", ..."; break; fi
+    line=${line//[\`[:cntrl:]]/}
+    out+="${out:+, }\`${line:0:160}\`"
+  done < <(python3 -I base/tools/prooflen.py --check-headers "$1" "$2" 2>&1 >/dev/null)
+  printf '%s' "$out"
+}
 # Lint failed on a tree that is not live main's (the runner's recent main, or a fetch or checkout that failed): once
 # more on live main before any rejection. Live main unreadable: no verdict now (exit 1, the run is retried later), its
 # file turn kept, and the failed read counted by the dispatcher's back-off ("GitHub read failed or timed out").
@@ -1869,7 +1969,8 @@ if [ "$VERDICT" = "accepted" ]; then
     fi
   fi
   mkdir -p "base/$(dirname "$FPATH")"
-  if [ "$MODE" = replace ]; then
+  added_as_replacement "$lint_main"
+  if [ "$MODE" = replace ] && (( ! AS_REPLACE )); then   # (AS_REPLACE: old.lean is there, from $lint_main)
     # Shortest-proof rule, re-checked here with trusted code: the proof on main right now against the checked one.
     incumbent=$lint_main
     if [ "$GITREF" = 1 ]; then incumbent=$(<mergebase.txt); fi
@@ -1890,6 +1991,7 @@ if [ "$VERDICT" = "accepted" ]; then
       VERDICT=rejected; REASON="already proved: \`$FPATH\` is on main; a new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: $NEWLEN, current: $OLDLEN)"
     elif ! python3 -I base/tools/prooflen.py --check-headers old.lean "base/$FPATH" >/dev/null 2>&1; then
       VERDICT=rejected; REASON="replacement proof for \`$FPATH\` must preserve existing \`-- Credit:\` and \`-- Source:\` header lines"
+      MISSING=$(missing_header_lines old.lean "base/$FPATH"); REASON+="${MISSING:+; missing: $MISSING}"
     fi
   fi
 tick lintprep
@@ -1900,7 +2002,7 @@ tick lintprep
     # No complete main tree was checked out (every main read failed, or its checkout failed), so the pass above was on
     # the slot's own or a partial tree: it counts only after the same live re-check (a failure rejects; live main unreadable: no verdict, retried later with its file turn kept).
     VERDICT=rejected; REASON="lint (trusted re-check): $(python3 -I -c 'import json,os;print("; ".join(json.load(open(os.environ.get("RELINT","/tmp/relint.json")))["errors"]))')"
-  elif [[ $MODE == new ]] && ! grandfathered && filed_before_prerequisite accepted; then
+  elif { [[ $MODE == new ]] || (( AS_REPLACE )); } && ! grandfathered && filed_before_prerequisite accepted; then
     # Opened before its statement or reduction was merged, pushed again after (#143154): checked here, at its merge turn.
     PREFILED=1; VERDICT=rejected
     REASON="filed before its prerequisite \`$PREREQ\` statement/reduction was merged; open a new pull request once it is on main"
@@ -2362,6 +2464,7 @@ case "$VERDICT" in
       [ "$MERGED" = 1 ] || intake_live   # (every branch below but the first comments on the pull request)
       if [ "$MERGED" = 1 ]; then
         tick merged
+        added_mark_check
         if (( publication_ok )) && [[ $FPATH != proofs/* ]]; then
           record_publication || echo "could not record publication of $FPATH" >&2
         fi
@@ -2379,6 +2482,7 @@ case "$VERDICT" in
         comment_rejection "Not merged: a proof of \`$PID\` at least as short was merged on main meanwhile (the shortest-proof rule is checked again when merging)." \
           "This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone."
       elif [ "$GMRC" = 2 ] || { [ "$MODE" = new ] && gh api "repos/$REPO/contents/$FPATH?ref=main" >/dev/null 2>&1; }; then
+        if added_later; then save_writer_turn; exit 1; fi
         printf 'already on main: another proof of this problem was merged first\n' > reason.txt
         comment_rejection "Not merged: \`$FPATH\` is already on main (someone else's proof was merged first)." \
           "This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone."

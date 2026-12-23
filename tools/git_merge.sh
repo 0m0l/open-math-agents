@@ -272,9 +272,13 @@ late_head() {  # this review's own head is confirmed so, now
      $(late_refs "$PR:$HEAD_SHA:$head_ref_seen") == "$HEAD_SHA"$'\t'"refs/pull/$PR/head" ]]
 }
 head_again() {  # right before a merge alone: a head that did not come with its ref is still the pull request's
+  local said
   if [[ -n $head_ref_seen && $head_ref_seen != "$HEAD_SHA" ]]; then late_head; return; fi
-  [[ $(python3 -I base/tools/verify_writer_head.py --api-refs "refs/pull/$PR/head" 2>/dev/null) == "$HEAD_SHA"$'\t'"refs/pull/$PR/head" ||
-     $(timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) == "$HEAD_SHA" ]]
+  # The ref is read only when the API gave no head: a ref can lag behind the pull request, so a head that the API names
+  # and that is not the checked one is a newer push, whatever the ref says.
+  said=$(python3 -I base/tools/verify_writer_head.py --api-refs "refs/pull/$PR/head" 2>/dev/null) || said=""
+  if [[ -n $said ]]; then [[ $said == "$HEAD_SHA"$'\t'"refs/pull/$PR/head" ]]; return; fi
+  [[ $(timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) == "$HEAD_SHA" ]]
 }
 read_late_head() {
   late_head && fetch_head "$HEAD_SHA" && $G --no-lazy-fetch cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null || return 1
@@ -597,11 +601,28 @@ catalogue_pin_physics() {
   [[ ${OMA_CATALOGUE_PIN:-} == unknown || " ${OMA_CATALOGUE_PIN:-} " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ]]
 }
 
+# The blob of a file on a main ("" when that main does not list it). Its tree is asked, never the blob: a slot without
+# blobs asks GitHub for one, and a refused read is not an absent file. Fails when the tree is not read.
+main_blob() {  # $1 commit, $2 path
+  local e
+  e=$($G ls-tree "$1" -- "$2" 2>/dev/null) || return 1
+  [[ -n $e ]] || return 0
+  [[ $e =~ ^100(644|755)\ blob\ ([0-9a-f]{40})$'\t' && ${e#*$'\t'} == "$2" ]] || return 1
+  echo "${BASH_REMATCH[2]}"
+}
+# May the new blob replace main's? 0: yes; 1: not shorter; 2: a header line is missing; 3: one of the two was not read.
+may_replace() {  # $1 main's blob, $2 the new one
+  local res="" rc=0
+  $G cat-file blob "$1" > gm_old.lean && $G cat-file blob "$2" > gm_new.lean || return 3
+  read -r res _ _ < <(python3 -I base/tools/prooflen.py gm_old.lean gm_new.lean) || :
+  case $res in shorter) ;; not_shorter) return 1 ;; *) return 3 ;; esac
+  python3 -I base/tools/prooflen.py --check-headers gm_old.lean gm_new.lean >/dev/null 2>&1 || return 2
+}
 merge_alone() {
   (( ! ${THIN:-0} )) || rest_drop
   ensure_head
   [[ -z $pooled_blob ]] || fail "checked addition needs a confirmed group" 3
-  local TRY C OUT MAIN CHANGES TREE RES PRC t_push AHEAD
+  local TRY C OUT MAIN CHANGES TREE OLD RES PRC t_push AHEAD
   local -a push_known=() main_tip=() neg=(-c push.negotiate=false)
   (( ! ${THIN:-0} )) || main_tip=("--negotiation-tip=$(thin_have)")
   publisher_owns_main && fail "publisher owns main" 3
@@ -613,12 +634,16 @@ merge_alone() {
     timeout -k 5 "$FETCH_TIMEOUT" $G fetch -q --no-tags --depth 1 "${main_tip[@]}" origin main || { flock -u 8; sleep 5; continue; }
     MAIN=$($G rev-parse FETCH_HEAD)
     if (( head_by_id )) && ! head_again; then flock -u 8; fail "the head could not be confirmed again" 3; fi
-    if $G cat-file -e "$MAIN:$FPATH" 2>/dev/null; then
+    OLD=$(main_blob "$MAIN" "$FPATH") || fail "main's files could not be listed: reviewed again" 3
+    if [[ -n $OLD ]]; then
       [ "$MODE" = replace ] || fail "already on main" 2
-      $G show "$MAIN:$FPATH" > gm_old.lean; $G show "$BLOB" > gm_new.lean
-      read -r RES _ _ < <(python3 -I base/tools/prooflen.py gm_old.lean gm_new.lean)
-      [ "$RES" = shorter ] || fail "not shorter than the proof on main" 2
-      python3 -I base/tools/prooflen.py --check-headers gm_old.lean gm_new.lean >/dev/null 2>&1 || fail "replacement proof removed -- Credit: or -- Source: header lines" 2
+      RES=0; may_replace "$OLD" "$BLOB" || RES=$?
+      case $RES in
+        0) ;;
+        1) fail "not shorter than the proof on main" 2 ;;
+        2) fail "replacement proof removed -- Credit: or -- Source: header lines" 2 ;;
+        *) fail "the file on main could not be read: reviewed again" 3 ;;
+      esac
     fi
     if [[ -n ${LAND_AUDIT_REMOTE:-} ]] && land_stop_on "$MAIN"; then fail "held: the land audit stop is on main ${MAIN:0:12}" 4; fi
     catalogue_pin_ok "$MAIN" || fail "its problem's catalogue file changed on main ${MAIN:0:12} since the lint, or could not be read: reviewed again" 3
@@ -782,12 +807,16 @@ build_group() {
     fi
     B=$($G rev-parse "$H:$F" 2>/dev/null) || { declare -F rest_blob >/dev/null && B=$(rest_blob "$H" "$F"); } ||
       { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
-    if $G cat-file -e "$TIP:$F" 2>/dev/null; then
+    OLD=$(main_blob "$TIP" "$F") || { printf '%s\tDEFER\t-\n' "$R" >> gm_results; continue; }
+    if [[ -n $OLD ]]; then
       [ "$M" = replace ] || { printf '%s\tRULE\talready on main\n' "$R" >> gm_results; continue; }
-      $G show "$TIP:$F" > gm_old.lean; $G show "$B" > gm_new.lean
-      read -r RES _ _ < <(python3 -I base/tools/prooflen.py gm_old.lean gm_new.lean)
-      [ "$RES" = shorter ] || { printf '%s\tRULE\tnot shorter than the proof on main\n' "$R" >> gm_results; continue; }
-      python3 -I base/tools/prooflen.py --check-headers gm_old.lean gm_new.lean >/dev/null 2>&1 || { printf '%s\tRULE\treplacement proof removed -- Credit: or -- Source: header lines\n' "$R" >> gm_results; continue; }
+      RES=0; may_replace "$OLD" "$B" || RES=$?
+      case $RES in
+        0) ;;
+        1) printf '%s\tRULE\tnot shorter than the proof on main\n' "$R" >> gm_results; continue ;;
+        2) printf '%s\tRULE\treplacement proof removed -- Credit: or -- Source: header lines\n' "$R" >> gm_results; continue ;;
+        *) printf '%s\tDEFER\t-\n' "$R" >> gm_results; continue ;;
+      esac
     fi
     if [ "$INDEX_TIP" != "$TIP" ]; then
       rm -f "$IDX"
