@@ -1,443 +1,375 @@
 import OMAStatements.S_mo_404499
 import Mathlib
 
-namespace OMA.W2651
 open OMA.S_mo_404499
 
-theorem g3_t3a {M : Type} [Monoid M] (s1 s2 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) : ∀ z, s1 * (s2 * (s1 * (s2 * (s1 * (s2 * z))))) = s1 * (s2 * (s1 * (s1 * (s2 * (s1 * z))))) := by
-  intro z
-  calc s1 * (s2 * (s1 * (s2 * (s1 * (s2 * z))))) = s1 * (s2 * (s1 * (s2 * (s1 * (s2 * z))))) := rfl
-    _ = s1 * (s2 * (s1 * (s1 * (s2 * (s1 * z))))) := congrArg (fun y => s1 * (s2 * (s1 * y))) ((r12 (z)).symm)
-theorem g3_t3b {M : Type} [Monoid M] (s1 s2 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) : ∀ z, s1 * (s2 * (s1 * (s2 * (s1 * (s2 * (s1 * z)))))) = s1 * (s1 * (s2 * (s1 * (s2 * (s1 * (s2 * z)))))) := by
-  intro z
-  calc s1 * (s2 * (s1 * (s2 * (s1 * (s2 * (s1 * z)))))) = s1 * (s2 * (s1 * (s2 * (s1 * (s2 * (s1 * z)))))) := rfl
-    _ = s1 * (s2 * (s1 * (s2 * (s2 * (s1 * (s2 * z)))))) := congrArg (fun y => s1 * (s2 * (s1 * (s2 * y)))) (r12 (z))
-    _ = s1 * (s1 * (s2 * (s1 * (s2 * (s1 * (s2 * z)))))) := congrArg (fun y => s1 * y) ((r12 (s2 * (s1 * (s2 * z)))).symm)
-theorem g3_t3c {M : Type} [Monoid M] (s1 s2 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) : ∀ z, s1 * (s2 * (s1 * (s2 * (s1 * (s2 * (s2 * z)))))) = s2 * (s1 * (s2 * (s1 * (s2 * (s1 * (s2 * z)))))) := by
-  intro z
-  calc s1 * (s2 * (s1 * (s2 * (s1 * (s2 * (s2 * z)))))) = s1 * (s2 * (s1 * (s2 * (s1 * (s2 * (s2 * z)))))) := rfl
-    _ = s2 * (s1 * (s2 * (s2 * (s1 * (s2 * (s2 * z)))))) := r12 (s2 * (s1 * (s2 * (s2 * z))))
-    _ = s2 * (s1 * (s2 * (s1 * (s2 * (s1 * (s2 * z)))))) := congrArg (fun y => s2 * (s1 * (s2 * y))) ((r12 (s2 * z)).symm)
-theorem g4_d1 {M : Type} [Monoid M] (s1 s2 s3 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) (r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z))) (r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z)) : ∀ z, s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * z)))))) = s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z)))))) := by
-  intro z
-  calc s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * z)))))) = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * z)))))) := rfl
-    _ = s1 * (s2 * (s3 * (s2 * (s1 * (s2 * (s1 * z)))))) := congrArg (fun y => s1 * (s2 * (s3 * y))) (r12 (s1 * z))
-    _ = s1 * (s3 * (s2 * (s3 * (s1 * (s2 * (s1 * z)))))) := congrArg (fun y => s1 * y) (r23 (s1 * (s2 * (s1 * z))))
-    _ = s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z)))))) := r13 (s2 * (s3 * (s1 * (s2 * (s1 * z)))))
-theorem g4_d2 {M : Type} [Monoid M] (s1 s2 s3 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) (r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z))) (r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z)) : ∀ z, s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s2 * z)))))) = s2 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z)))))) := by
-  intro z
-  calc s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s2 * z)))))) = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s2 * z)))))) := rfl
-    _ = s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s1 * z)))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * y)))) ((r12 (z)).symm)
-    _ = s1 * (s2 * (s1 * (s3 * (s1 * (s2 * (s1 * z)))))) := congrArg (fun y => s1 * (s2 * y)) ((r13 (s1 * (s2 * (s1 * z)))).symm)
-    _ = s2 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z)))))) := r12 (s3 * (s1 * (s2 * (s1 * z))))
-theorem g4_d3 {M : Type} [Monoid M] (s1 s2 s3 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) (r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z))) (r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z)) : ∀ z, s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s3 * z)))))) = s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z)))))) := by
-  intro z
-  calc s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s3 * z)))))) = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s3 * z)))))) := rfl
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * z)))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * y))))) (r13 (z))
-    _ = s1 * (s2 * (s1 * (s3 * (s2 * (s3 * (s1 * z)))))) := congrArg (fun y => s1 * (s2 * y)) ((r13 (s2 * (s3 * (s1 * z)))).symm)
-    _ = s1 * (s2 * (s1 * (s2 * (s3 * (s2 * (s1 * z)))))) := congrArg (fun y => s1 * (s2 * (s1 * y))) ((r23 (s1 * z)).symm)
-    _ = s1 * (s1 * (s2 * (s1 * (s3 * (s2 * (s1 * z)))))) := congrArg (fun y => s1 * y) ((r12 (s3 * (s2 * (s1 * z)))).symm)
-    _ = s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z)))))) := congrArg (fun y => s1 * (s1 * (s2 * y))) (r13 (s2 * (s1 * z)))
-theorem g4_a4 {M : Type} [Monoid M] (s1 s2 s3 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) (r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z))) (r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z)) : ∀ z, s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z))))))))))) = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z))))))))))) := by
-  intro z
-  calc s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z))))))))))) = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z))))))))))) := rfl
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s3 * (s2 * (s3 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * y)))))))) ((r13 (s2 * (s3 * z))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s2 * (s3 * (s2 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * y))))))))) ((r23 (z)).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s1 * (s3 * (s2 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * y))))))) ((r12 (s3 * (s2 * z))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * y))))))))) (r13 (s2 * z))
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * y))))) ((r13 (s1 * (s2 * (s3 * (s1 * (s2 * z)))))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * (s3 * (s2 * (s3 * (s1 * (s2 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s1 * y)))))) ((r13 (s2 * (s3 * (s1 * (s2 * z))))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * (s2 * (s3 * (s2 * (s1 * (s2 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * y))))))) ((r23 (s1 * (s2 * z))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * (s2 * (s3 * y))))))))) ((r12 (z)).symm)
-theorem g4_b3 {M : Type} [Monoid M] (s1 s2 s3 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) (r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z))) (r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z)) : ∀ z, s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * z))))))))))) = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z))))))))))) := by
-  intro z
-  calc s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * z))))))))))) = s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * z))))))))))) := rfl
-    _ = s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s1 * (s3 * (s1 * (s2 * (s3 * (s1 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s1 * (s2 * y)))))) ((r13 (s1 * (s2 * (s3 * (s1 * z))))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s1 * (s1 * (s3 * (s2 * (s3 * (s1 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s1 * y))))))) ((r13 (s2 * (s3 * (s1 * z)))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s1 * (s1 * (s2 * (s3 * (s2 * (s1 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s1 * (s1 * y)))))))) ((r23 (s1 * z)).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s2 * (s1 * (s2 * (s3 * (s2 * (s1 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * y)))) (r12 (s1 * (s2 * (s3 * (s2 * (s1 * z))))))
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * (s2 * (s1 * (s3 * (s2 * (s1 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s1 * y)))))) ((r12 (s3 * (s2 * (s1 * z)))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * z))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s1 * (s2 * y)))))))) (r13 (s2 * (s1 * z)))
-theorem g4_as1 {M : Type} [Monoid M] (s1 s2 s3 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) (r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z))) (r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z)) : ∀ z, s1 * (s2 * (s3 * (s1 * z))) = s2 * (s1 * (s2 * (s3 * z))) := by
-  intro z
-  calc s1 * (s2 * (s3 * (s1 * z))) = s1 * (s2 * (s3 * (s1 * z))) := rfl
-    _ = s1 * (s2 * (s1 * (s3 * z))) := congrArg (fun y => s1 * (s2 * y)) ((r13 (z)).symm)
-    _ = s2 * (s1 * (s2 * (s3 * z))) := r12 (s3 * z)
-theorem g4_as2 {M : Type} [Monoid M] (s1 s2 s3 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) (r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z))) (r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z)) : ∀ z, s1 * (s2 * (s3 * (s2 * z))) = s3 * (s1 * (s2 * (s3 * z))) := by
-  intro z
-  calc s1 * (s2 * (s3 * (s2 * z))) = s1 * (s2 * (s3 * (s2 * z))) := rfl
-    _ = s1 * (s3 * (s2 * (s3 * z))) := congrArg (fun y => s1 * y) (r23 (z))
-    _ = s3 * (s1 * (s2 * (s3 * z))) := r13 (s2 * (s3 * z))
-theorem g4_aas1 {M : Type} [Monoid M] (s1 s2 s3 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) (r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z))) (r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z)) : ∀ z, s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * z)))))) = s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))) := by
-  intro z
-  calc s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * z)))))) = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * z)))))) := rfl
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s3 * z)))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * y))))) ((r13 (z)).symm)
-    _ = s1 * (s2 * (s3 * (s2 * (s1 * (s2 * (s3 * z)))))) := congrArg (fun y => s1 * (s2 * (s3 * y))) (r12 (s3 * z))
-    _ = s1 * (s3 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))) := congrArg (fun y => s1 * y) (r23 (s1 * (s2 * (s3 * z))))
-    _ = s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))) := r13 (s2 * (s3 * (s1 * (s2 * (s3 * z)))))
-theorem g4_hc {M : Type} [Monoid M] (s1 s2 s3 : M) (r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z))) (r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z))) (r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z)) : ∀ z, s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * z)))))))))))))))) = s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))))))))))))) := by
-  intro z
-  calc s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * z)))))))))))))))) = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * z)))))))))))))))) := rfl
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s3 * z)))))))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * y))))))))))))))) ((r13 (z)).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s2 * (s1 * (s2 * (s3 * z)))))))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * y))))))))))))) (r12 (s3 * z))
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s3 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * y))))))))))) (r23 (s1 * (s2 * (s3 * z))))
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * y)))))))))) (r13 (s2 * (s3 * (s1 * (s2 * (s3 * z))))))
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * y))))))))) (r13 (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))))
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s3 * (s2 * (s3 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * y))))) ((r13 (s2 * (s3 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z))))))))))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s2 * (s1 * (s2 * (s3 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s2 * (s1 * y)))))) ((r23 (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z))))))))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s1 * (s3 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * y)))) ((r12 (s3 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z))))))))))).symm)
-    _ = s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z)))))))))))))))) := congrArg (fun y => s1 * (s2 * (s3 * (s1 * (s1 * (s2 * y)))))) (r13 (s2 * (s3 * (s1 * (s1 * (s2 * (s3 * (s1 * (s2 * (s3 * z))))))))))
-theorem go_c13 {M : Type} [Monoid M] (a b : M) (ra : ∀ z : M, a * (a * (a * (a * z))) = z) (rb : ∀ z : M, b * (b * (b * z)) = z) (rc : ∀ z : M, a * (a * (b * (a * (b * z)))) = b * (a * (b * (a * (a * z))))) : ∀ z, a * (a * (a * (b * (a * (b * (a * (a * z))))))) = a * (b * (a * (a * (a * (a * (a * (b * z))))))) := by
-  intro z
-  calc a * (a * (a * (b * (a * (b * (a * (a * z))))))) = a * (a * (a * (b * (a * (b * (a * (a * z))))))) := rfl
-    _ = a * (a * (a * (a * (a * (b * (a * (b * z))))))) := congrArg (fun y => a * (a * (a * y))) ((rc (z)).symm)
-    _ = a * (b * (a * (b * z))) := ra (a * (b * (a * (b * z))))
-    _ = a * (b * (a * (a * (a * (a * (a * (b * z))))))) := congrArg (fun y => a * (b * y)) ((ra (a * (b * z))).symm)
-theorem go_br12 {M : Type} [Monoid M] (a b : M) (ra : ∀ z : M, a * (a * (a * (a * z))) = z) (rb : ∀ z : M, b * (b * (b * z)) = z) (rc : ∀ z : M, a * (a * (b * (a * (b * z)))) = b * (a * (b * (a * (a * z))))) : ∀ z, a * (a * (a * (b * (b * (a * (a * (a * (a * (a * (a * (b * z))))))))))) = b * (a * (a * (a * (a * (a * (a * (b * (b * (a * (a * (a * z))))))))))) := by
-  intro z
-  calc a * (a * (a * (b * (b * (a * (a * (a * (a * (a * (a * (b * z))))))))))) = a * (a * (a * (b * (b * (a * (a * (a * (a * (a * (a * (b * z))))))))))) := rfl
-    _ = a * (a * (a * (b * (b * (a * (a * (b * z))))))) := congrArg (fun y => a * (a * (a * (b * (b * y))))) (ra (a * (a * (b * z))))
-    _ = a * (a * (a * (b * (b * (a * (a * (b * (a * (a * (a * (a * z))))))))))) := congrArg (fun y => a * (a * (a * (b * (b * (a * (a * (b * y)))))))) ((ra (z)).symm)
-    _ = a * (a * (a * (b * (b * (a * (a * (b * (a * (b * (b * (b * (a * (a * (a * z)))))))))))))) := congrArg (fun y => a * (a * (a * (b * (b * (a * (a * (b * (a * y))))))))) ((rb (a * (a * (a * z)))).symm)
-    _ = a * (a * (a * (b * (b * (b * (a * (b * (a * (a * (b * (b * (a * (a * (a * z)))))))))))))) := congrArg (fun y => a * (a * (a * (b * (b * y))))) (rc (b * (b * (a * (a * (a * z))))))
-    _ = a * (a * (a * (a * (b * (a * (a * (b * (b * (a * (a * (a * z))))))))))) := congrArg (fun y => a * (a * (a * y))) (rb (a * (b * (a * (a * (b * (b * (a * (a * (a * z))))))))))
-    _ = b * (a * (a * (b * (b * (a * (a * (a * z))))))) := ra (b * (a * (a * (b * (b * (a * (a * (a * z))))))))
-    _ = b * (a * (a * (a * (a * (a * (a * (b * (b * (a * (a * (a * z))))))))))) := congrArg (fun y => b * y) ((ra (a * (a * (b * (b * (a * (a * (a * z)))))))).symm)
-theorem go_br23 {M : Type} [Monoid M] (a b : M) (ra : ∀ z : M, a * (a * (a * (a * z))) = z) (rb : ∀ z : M, b * (b * (b * z)) = z) (rc : ∀ z : M, a * (a * (b * (a * (b * z)))) = b * (a * (b * (a * (a * z))))) : ∀ z, b * (a * (a * (a * (a * (b * (a * (a * (b * (a * (a * (a * z))))))))))) = a * (b * (a * (a * (b * (a * (a * (a * (a * (b * (a * (a * z))))))))))) := by
-  intro z
-  calc b * (a * (a * (a * (a * (b * (a * (a * (b * (a * (a * (a * z))))))))))) = b * (a * (a * (a * (a * (b * (a * (a * (b * (a * (a * (a * z))))))))))) := rfl
-    _ = b * (b * (a * (a * (b * (a * (a * (a * z))))))) := congrArg (fun y => b * y) (ra (b * (a * (a * (b * (a * (a * (a * z))))))))
-    _ = b * (b * (a * (a * (b * (a * (b * (b * (b * (a * (a * z)))))))))) := congrArg (fun y => b * (b * (a * (a * (b * (a * y)))))) ((rb (a * (a * z))).symm)
-    _ = b * (b * (b * (a * (b * (a * (a * (b * (b * (a * (a * z)))))))))) := congrArg (fun y => b * (b * y)) (rc (b * (b * (a * (a * z)))))
-    _ = a * (b * (a * (a * (b * (b * (a * (a * z))))))) := rb (a * (b * (a * (a * (b * (b * (a * (a * z))))))))
-    _ = a * (b * (a * (a * (b * (a * (a * (a * (a * (b * (a * (a * z))))))))))) := congrArg (fun y => a * (b * (a * (a * (b * y))))) ((ra (b * (a * (a * z)))).symm)
-theorem go_rta {M : Type} [Monoid M] (a b : M) (ra : ∀ z : M, a * (a * (a * (a * z))) = z) (rb : ∀ z : M, b * (b * (b * z)) = z) (rc : ∀ z : M, a * (a * (b * (a * (b * z)))) = b * (a * (b * (a * (a * z))))) : ∀ z, a * (a * (a * (b * (b * (a * (a * (a * (a * (b * (a * (a * z))))))))))) = a * z := by
-  intro z
-  calc a * (a * (a * (b * (b * (a * (a * (a * (a * (b * (a * (a * z))))))))))) = a * (a * (a * (b * (b * (a * (a * (a * (a * (b * (a * (a * z))))))))))) := rfl
-    _ = a * (a * (a * (b * (b * (b * (a * (a * z))))))) := congrArg (fun y => a * (a * (a * (b * (b * y))))) (ra (b * (a * (a * z))))
-    _ = a * (a * (a * (a * (a * z)))) := congrArg (fun y => a * (a * (a * y))) (rb (a * (a * z)))
-    _ = a * z := ra (a * z)
-theorem go_rtb {M : Type} [Monoid M] (a b : M) (ra : ∀ z : M, a * (a * (a * (a * z))) = z) (rb : ∀ z : M, b * (b * (b * z)) = z) (rc : ∀ z : M, a * (a * (b * (a * (b * z)))) = b * (a * (b * (a * (a * z))))) : ∀ z, a * (a * (a * (a * (b * z)))) = b * z := by
-  intro z
-  calc a * (a * (a * (a * (b * z)))) = a * (a * (a * (a * (b * z)))) := rfl
-    _ = b * z := ra (b * z)
+namespace BraidProof
 
-theorem B3facts {M : Type} [Monoid M] (s1 s2 : M) (h : s1 * s2 * s1 = s2 * s1 * s2) :
-    (s1 * s2) ^ 3 = (s1 * s2 * s1) ^ 2 ∧ (s1 * s2) ^ 3 * s1 = s1 * (s1 * s2) ^ 3 ∧
-    (s1 * s2) ^ 3 * s2 = s2 * (s1 * s2) ^ 3 := by
-  have r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z)) := fun z => by
-    simp only [← mul_assoc, h]
-  refine ⟨?_, ?_, ?_⟩
-  · have := g3_t3a s1 s2 r12 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g3_t3b s1 s2 r12 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g3_t3c s1 s2 r12 1
-    simpa [pow_succ, mul_assoc] using this
-
-theorem B3round {M : Type} [Monoid M] (s1 s2 : M) (h : s1 * s2 * s1 = s2 * s1 * s2)
-    (ht : (s1 * s2) ^ 3 = 1) :
-    s1 * s2 * (s1 * s2) * (s1 * s2 * s1) = s1 ∧ s1 * s2 * s1 * (s1 * s2) * (s1 * s2) = s2 := by
-  obtain ⟨f1, -, -⟩ := B3facts s1 s2 h
-  constructor
-  · have e : s1 * s2 * (s1 * s2) * (s1 * s2 * s1) = (s1 * s2) ^ 3 * s1 := by
-      simp only [pow_succ, pow_zero, one_mul, mul_assoc]
-    rw [e, ht, one_mul]
-  · have e : s1 * s2 * s1 * (s1 * s2) * (s1 * s2) = (s1 * s2 * s1) ^ 2 * s2 := by
-      simp only [pow_succ, pow_zero, one_mul, mul_assoc]
-    rw [e, ← f1, ht, one_mul]
-
-theorem O3facts {M : Type} [Monoid M] (a b : M) (ha : a ^ 2 = 1) (hb : b ^ 3 = 1) :
-    (b * b * a) * (a * b * b) * (b * b * a) = (a * b * b) * (b * b * a) * (a * b * b) ∧
-    ((b * b * a) * (a * b * b)) ^ 3 = 1 ∧
-    (b * b * a) * (a * b * b) * (b * b * a) = a ∧ (b * b * a) * (a * b * b) = b := by
-  have ha0 : a * a = 1 := by rw [← pow_two, ha]
-  have hb0 : b * (b * b) = 1 := by rw [← hb]; simp only [pow_succ, pow_zero, one_mul, mul_assoc]
-  have ha' : ∀ z : M, a * (a * z) = z := fun z => by rw [← mul_assoc, ha0, one_mul]
-  have hb' : ∀ z : M, b * (b * (b * z)) = z := fun z => by
-    have := congrArg (· * z) hb
-    simpa [pow_succ, mul_assoc] using this
-  refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    simp [pow_succ, mul_assoc, ha', hb', ha0, hb0]
-
-theorem B4facts {M : Type} [Monoid M] (s1 s2 s3 : M) (h12 : s1 * s2 * s1 = s2 * s1 * s2)
-    (h23 : s2 * s3 * s2 = s3 * s2 * s3) (h13 : s1 * s3 = s3 * s1) :
-    (s1 * s2 * s3 * s1 * s2 * s1) * s1 = s3 * (s1 * s2 * s3 * s1 * s2 * s1) ∧
-    (s1 * s2 * s3 * s1 * s2 * s1) * s2 = s2 * (s1 * s2 * s3 * s1 * s2 * s1) ∧
-    (s1 * s2 * s3 * s1 * s2 * s1) * s3 = s1 * (s1 * s2 * s3 * s1 * s2 * s1) ∧
-    (s1 * s2 * s3) ^ 4 = (s1 * s2 * s3 * s1 * s2 * s1) * (s1 * s2 * s3 * s1 * s2 * s1) ∧
-    (s1 * s2 * s3 * s1) ^ 3 = (s1 * s2 * s3 * s1 * s2 * s1) * (s1 * s2 * s3 * s1 * s2 * s1) ∧
-    (s1 * s2 * s3) ^ 2 * ((s1 * s2 * s3 * s1) * (s1 * s2 * s3) * (s1 * s2 * s3 * s1)) =
-      (s1 * s2 * s3 * s1) * (s1 * s2 * s3) * (s1 * s2 * s3 * s1) * (s1 * s2 * s3) ^ 2 ∧
-    (s1 * s2 * s3) * s1 = s2 * (s1 * s2 * s3) ∧
-    (s1 * s2 * s3) * s2 = s3 * (s1 * s2 * s3) ∧
-    (s1 * s2 * s3) * (s1 * s2 * s3) * s1 = s3 * ((s1 * s2 * s3) * (s1 * s2 * s3)) := by
-  have r12 : ∀ z : M, s1 * (s2 * (s1 * z)) = s2 * (s1 * (s2 * z)) := fun z => by
-    simp only [← mul_assoc, h12]
-  have r23 : ∀ z : M, s2 * (s3 * (s2 * z)) = s3 * (s2 * (s3 * z)) := fun z => by
-    simp only [← mul_assoc, h23]
-  have r13 : ∀ z : M, s1 * (s3 * z) = s3 * (s1 * z) := fun z => by
-    simp only [← mul_assoc, h13]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have := g4_d1 s1 s2 s3 r12 r23 r13 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g4_d2 s1 s2 s3 r12 r23 r13 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g4_d3 s1 s2 s3 r12 r23 r13 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g4_a4 s1 s2 s3 r12 r23 r13 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g4_b3 s1 s2 s3 r12 r23 r13 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g4_hc s1 s2 s3 r12 r23 r13 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g4_as1 s1 s2 s3 r12 r23 r13 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g4_as2 s1 s2 s3 r12 r23 r13 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := g4_aas1 s1 s2 s3 r12 r23 r13 1
-    simpa [pow_succ, mul_assoc] using this
-
-theorem Dcomm {M : Type} [Monoid M] (D x y : M) (h1 : D * x = y * D) (h2 : D * y = x * D) :
-    D * D * x = x * (D * D) := by
-  rw [mul_assoc, h1, ← mul_assoc, h2, mul_assoc]
-
-theorem B4round {M : Type} [Monoid M] (a s1 s2 s3 : M) (ha4 : a ^ 4 = 1)
-    (h1 : a * s1 = s2 * a) (h2 : a * a * s1 = s3 * (a * a)) :
-    a * a * a * (a * s1) = s1 ∧ a * s1 * a * a * a = s2 ∧ a * (a * s1) * a * a = s3 := by
-  refine ⟨?_, ?_, ?_⟩
-  · have e : a * a * a * (a * s1) = a ^ 4 * s1 := by
-      simp only [pow_succ, pow_zero, one_mul, mul_assoc]
-    rw [e, ha4, one_mul]
-  · rw [h1]
-    have e : s2 * a * a * a * a = s2 * a ^ 4 := by
-      simp only [pow_succ, pow_zero, one_mul, mul_assoc]
-    rw [e, ha4, mul_one]
-  · have e : a * (a * s1) * a * a = a * a * s1 * (a * a) := by simp only [mul_assoc]
-    rw [e, h2]
-    have e2 : s3 * (a * a) * (a * a) = s3 * a ^ 4 := by
-      simp only [pow_succ, pow_zero, one_mul, mul_assoc]
-    rw [e2, ha4, mul_one]
-
-theorem O4facts {M : Type} [Monoid M] (a b : M) (ha : a ^ 4 = 1) (hb : b ^ 3 = 1)
-    (hc : a ^ 2 * (b * a * b) = b * a * b * a ^ 2) :
-    (a * a * a * b) * (b * a * a * a) * (a * a * a * b) =
-      (b * a * a * a) * (a * a * a * b) * (b * a * a * a) ∧
-    (b * a * a * a) * (a * b * a * a) * (b * a * a * a) =
-      (a * b * a * a) * (b * a * a * a) * (a * b * a * a) ∧
-    (a * a * a * b) * (a * b * a * a) = (a * b * a * a) * (a * a * a * b) ∧
-    (a * a * a * b) * (b * a * a * a) * (a * b * a * a) = a ∧
-    (a * a * a * b) * (b * a * a * a) * (a * b * a * a) * (a * a * a * b) = b := by
-  have ra : ∀ z : M, a * (a * (a * (a * z))) = z := fun z => by
-    have := congrArg (· * z) ha
-    simpa [pow_succ, mul_assoc] using this
-  have rb : ∀ z : M, b * (b * (b * z)) = z := fun z => by
-    have := congrArg (· * z) hb
-    simpa [pow_succ, mul_assoc] using this
-  have rc : ∀ z : M, a * (a * (b * (a * (b * z)))) = b * (a * (b * (a * (a * z)))) := fun z => by
-    have := congrArg (· * z) hc
-    simpa [pow_succ, mul_assoc] using this
-  have e4 : (a * a * a * b) * (b * a * a * a) * (a * b * a * a) = a := by
-    have := go_rta a b ra rb rc 1
-    simpa [pow_succ, mul_assoc] using this
-  refine ⟨?_, ?_, ?_, e4, ?_⟩
-  · have := go_br12 a b ra rb rc 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := go_br23 a b ra rb rc 1
-    simpa [pow_succ, mul_assoc] using this
-  · have := go_c13 a b ra rb rc 1
-    simpa [pow_succ, mul_assoc] using this
-  · rw [e4]
-    have := go_rtb a b ra rb rc 1
-    simpa [pow_succ, mul_assoc] using this
-
-instance mon (G : GroupData) : Monoid G.Carrier where
+local instance asGroup (G : GroupData) : Group G.Carrier where
   mul := G.mul
   one := G.one
+  inv := G.inv
   mul_assoc := G.mul_assoc
   one_mul := G.one_mul
   mul_one := G.mul_one
+  inv_mul_cancel := G.mul_left_inv
 
-theorem gp (G : GroupData) (x : G.Carrier) (n : Nat) : gPow G x n = x ^ n := by
-  induction n with
-  | zero => rfl
-  | succ k ih => rw [pow_succ, ← ih]; rfl
+variable {G : GroupData}
 
-theorem gm (G : GroupData) (x y : G.Carrier) : G.mul x y = x * y := rfl
+lemma squareMove {d x y : G.Carrier} (h : d * x = y * d) (k : d * y = x * d) :
+    d * d * x = x * (d * d) := by
+  rw [mul_assoc, h, ← mul_assoc, k, mul_assoc]
 
-theorem b3ext {G : GroupData} (r r' : B3CentralRep G) (h1 : r.s1 = r'.s1) (h2 : r.s2 = r'.s2) :
-    r = r' := by
-  rcases r with ⟨⟨x, y, h⟩, t⟩
-  rcases r' with ⟨⟨x', y', h'⟩, t'⟩
-  simp only at h1 h2
-  subst h1; subst h2; rfl
+lemma triple {x y : G.Carrier} (h : x * y * x = y * x * y) :
+    x * y * x * x = y * (x * y * x) ∧
+    x * y * x * y = x * (x * y * x) ∧
+    (x * y) ^ 3 = (x * y * x) ^ 2 := by
+  refine ⟨?_, ?_, ?_⟩
+  · nth_rw 1 [h]
+    simp only [mul_assoc]
+  · rw [mul_assoc (x * y), mul_assoc x y, ← mul_assoc y x y, ← h]
+  · rw [pow_succ, sq, sq]
+    calc
+      _ = (x * y * x) * (y * x * y) := by simp only [mul_assoc]
+      _ = _ := by rw [← h]
 
-theorem o3ext {G : GroupData} (r r' : Orb3Rep G) (h1 : r.a = r'.a) (h2 : r.b = r'.b) :
-    r = r' := by
-  rcases r with ⟨x, y, h, t⟩
-  rcases r' with ⟨x', y', h', t'⟩
-  simp only at h1 h2
-  subst h1; subst h2; rfl
+lemma facts3 (r : B3Rep G) :
+    b3FullTwist r = (r.s1 * r.s2 * r.s1) ^ 2 ∧
+    b3FullTwist r * r.s1 = r.s1 * b3FullTwist r ∧
+    b3FullTwist r * r.s2 = r.s2 * b3FullTwist r := by
+  obtain ⟨h, k, e⟩ := triple (x := r.s1) (y := r.s2) r.braid12
+  refine ⟨e, ?_⟩
+  change b3FullTwist r = _ at e
+  rw [e, sq]
+  exact ⟨squareMove h k, squareMove k h⟩
 
-theorem b4ext {G : GroupData} (r r' : B4CentralRep G) (h1 : r.s1 = r'.s1) (h2 : r.s2 = r'.s2)
-    (h3 : r.s3 = r'.s3) : r = r' := by
-  rcases r with ⟨⟨x, y, w, h, hh, hhh⟩, t⟩
-  rcases r' with ⟨⟨x', y', w', h', hh', hhh'⟩, t'⟩
-  simp only at h1 h2 h3
-  subst h1; subst h2; subst h3; rfl
-
-theorem o4ext {G : GroupData} (r r' : Orb4Rep G) (h1 : r.a = r'.a) (h2 : r.b = r'.b) :
-    r = r' := by
-  rcases r with ⟨x, y, h, t, u⟩
-  rcases r' with ⟨x', y', h', t', u'⟩
-  simp only at h1 h2
-  subst h1; subst h2; rfl
-
-def toOrb3 (G : GroupData) (r : B3CentralRep G) : Orb3Rep G where
+def to3 (r : B3CentralRep G) : Orb3Rep G where
   a := r.s1 * r.s2 * r.s1
   b := r.s1 * r.s2
-  ha2 := by
-    have ht : (r.s1 * r.s2) ^ 3 = 1 := by rw [← gp]; exact r.twist_one
-    rw [gp, ← (B3facts r.s1 r.s2 r.braid12).1]; exact ht
+  ha2 := (facts3 r.toB3Rep).1.symm.trans r.twist_one
   hb3 := r.twist_one
 
-def ofOrb3 (G : GroupData) (o : Orb3Rep G) : B3CentralRep G where
-  s1 := o.b * o.b * o.a
-  s2 := o.a * o.b * o.b
-  braid12 := (O3facts o.a o.b (by rw [← gp]; exact o.ha2) (by rw [← gp]; exact o.hb3)).1
-  twist_one := by
-    rw [gp]
-    exact (O3facts o.a o.b (by rw [← gp]; exact o.ha2) (by rw [← gp]; exact o.hb3)).2.1
+lemma recover3 (o : Orb3Rep G) :
+    let x := o.b⁻¹ * o.a
+    let y := x⁻¹ * o.b
+    x * y = o.b ∧ x * y * x = o.a ∧ x * y * x = y * x * y := by
+  intro x y
+  have h : x * y = o.b := mul_inv_cancel_left _ _
+  have k : x * y * x = o.a := by rw [h]; exact mul_inv_cancel_left _ _
+  refine ⟨h, k, ?_⟩
+  apply mul_left_cancel (a := x)
+  rw [k, ← mul_assoc x (y * x), ← mul_assoc x y, mul_assoc (x * y), h]
+  have ha : o.a ^ 2 = 1 := o.ha2
+  have hb : o.b ^ 3 = 1 := o.hb3
+  change o.b⁻¹ * o.a * o.a = _
+  rw [mul_assoc, ← sq, ha, mul_one]
+  apply mul_left_cancel (a := o.b)
+  rw [mul_inv_cancel, ← mul_assoc, ← sq, ← pow_succ, hb]
 
-def toOrb4 (G : GroupData) (r : B4CentralRep G) : Orb4Rep G where
+def of3 (o : Orb3Rep G) : B3CentralRep G where
+  s1 := o.b⁻¹ * o.a
+  s2 := (o.b⁻¹ * o.a)⁻¹ * o.b
+  braid12 := (recover3 o).2.2
+  twist_one := (congrArg (fun x => gPow G x 3) (recover3 o).1).trans o.hb3
+
+lemma back3 (r : B3CentralRep G) : of3 (to3 r) = r := by
+  have e : (of3 (to3 r)).s1 = r.s1 := inv_mul_cancel_left (r.s1 * r.s2) r.s1
+  have f : (of3 (to3 r)).s2 = r.s2 := by
+    change (of3 (to3 r)).s1⁻¹ * (r.s1 * r.s2) = _
+    rw [e, inv_mul_cancel_left]
+  exact congr3rep _ _ e f
+  where
+    congr3rep (p q : B3CentralRep G) (h : p.s1 = q.s1) (k : p.s2 = q.s2) : p = q := by
+      rcases p with ⟨⟨_, _, _⟩, _⟩
+      rcases q with ⟨⟨_, _, _⟩, _⟩
+      congr 2
+
+lemma forth3 (o : Orb3Rep G) : to3 (of3 o) = o := by
+  have e : (to3 (of3 o)).a = o.a := (recover3 o).2.1
+  have f : (to3 (of3 o)).b = o.b := (recover3 o).1
+  exact eqOrb _ _ e f
+  where
+    eqOrb (u v : Orb3Rep G) (h : u.a = v.a) (k : u.b = v.b) : u = v := by
+      cases u
+      cases v
+      congr 1
+
+variable {x y z a : G.Carrier}
+
+lemma cube (h : a * x = y * a) (k : a * y = z * a) :
+    (a * x) ^ 3 = a * (x * y * z) * a ^ 2 := by
+  have t : a * a * x = z * (a * a) := by
+    rw [mul_assoc, h, ← mul_assoc, k, mul_assoc]
+  rw [pow_succ, sq, sq]
+  calc
+    _ = a * x * (y * a) * (a * x) := by rw [← h]
+    _ = a * x * y * (a * a * x) := by simp only [mul_assoc]
+    _ = _ := by rw [t]; simp only [mul_assoc]
+
+lemma commPair (h : a * x = y * a) (k : a * y = z * a)
+    (c : a ^ 4 * x = x * a ^ 4) :
+    a ^ 2 * (a * x * a * (a * x)) = a * x * a * (a * x) * a ^ 2 ↔
+      x * z = z * x := by
+  have t : a ^ 2 * x = z * a ^ 2 := by
+    rw [sq, mul_assoc, h, ← mul_assoc, k, mul_assoc]
+  have u : a ^ 2 * z = x * a ^ 2 := by
+    apply mul_right_cancel (b := a ^ 2)
+    rw [mul_assoc, ← t, ← mul_assoc, mul_assoc x, ← pow_add, c]
+  have e : a * x * a * (a * x) = a * (x * z) * a ^ 2 := by
+    calc
+      _ = a * x * (a ^ 2 * x) := by rw [sq]; simp only [mul_assoc]
+      _ = _ := by rw [t]; simp only [mul_assoc]
+  have m : a ^ 2 * a = a * a ^ 2 := by rw [sq, mul_assoc]
+  have n : a ^ 2 * (x * z) = z * x * a ^ 2 := by
+    rw [← mul_assoc, t, mul_assoc, u, mul_assoc]
+  rw [e, ← mul_assoc, ← mul_assoc (a ^ 2), m, mul_assoc a (a ^ 2), n]
+  simp only [← mul_assoc, mul_left_inj]
+  rw [mul_assoc, mul_assoc a x, mul_right_inj]
+  exact eq_comm
+
+lemma shifts (r : B4Rep G) :
+    let a := r.s1 * r.s2 * r.s3
+    a * r.s1 = r.s2 * a ∧ a * r.s2 = r.s3 * a := by
+  let x := r.s1
+  let y := r.s2
+  let z := r.s3
+  have h : x * y * x = y * x * y := r.braid12
+  have k : y * z * y = z * y * z := r.braid23
+  have c : x * z = z * x := r.comm13
+  change x * y * z * x = y * (x * y * z) ∧ x * y * z * y = z * (x * y * z)
+  constructor
+  · rw [mul_assoc (x * y), ← c, ← mul_assoc, h]
+    simp only [mul_assoc]
+  · rw [mul_assoc x y z, mul_assoc x, k, ← mul_assoc x (z * y), ← mul_assoc x z, c]
+    simp only [mul_assoc]
+
+lemma delta (r : B4Rep G) :
+    let d := b4HalfTwist r
+    let a := r.s1 * r.s2 * r.s3
+    d * r.s1 = r.s3 * d ∧ d * r.s2 = r.s2 * d ∧ d * r.s3 = r.s1 * d ∧
+    a ^ 4 = d * d := by
+  let x := r.s1
+  let y := r.s2
+  let z := r.s3
+  let a := x * y * z
+  let d := a * x * y * x
+  have h : a * x = y * a := (shifts r).1
+  have k : a * y = z * a := (shifts r).2
+  have c : x * z = z * x := r.comm13
+  obtain ⟨p, q, _⟩ := triple (x := x) (y := y) r.braid12
+  have e : d = a * (x * y * x) := by unfold d; simp only [mul_assoc]
+  have dx : d * x = z * d := by
+    rw [e, mul_assoc, p, ← mul_assoc, k, mul_assoc]
+  have dy : d * y = y * d := by
+    rw [e, mul_assoc, q, ← mul_assoc, h, mul_assoc]
+  have dz : d * z = a ^ 2 * x := by
+    unfold d
+    rw [mul_assoc (a * x * y) x z, c, sq]
+    unfold a
+    simp only [mul_assoc]
+  have xd : x * d = a ^ 2 * x := by
+    unfold d
+    rw [h, mul_assoc y a y, k, sq]
+    unfold a
+    simp only [mul_assoc]
+  refine ⟨dx, dy, dz.trans xd.symm, ?_⟩
+  change a ^ 4 = d * d
+  apply mul_right_cancel (b := x)
+  calc
+    _ = a ^ 2 * (a ^ 2 * x) := by rw [← mul_assoc, ← pow_add]
+    _ = a ^ 2 * (x * d) := by rw [xd]
+    _ = d * d * x := by rw [← mul_assoc, ← dz, mul_assoc, ← dx, ← mul_assoc]
+
+lemma facts4 (r : B4Rep G) :
+    let d := b4HalfTwist r
+    let a := r.s1 * r.s2 * r.s3
+    let b := a * r.s1
+    d * r.s1 = r.s3 * d ∧ d * r.s2 = r.s2 * d ∧ d * r.s3 = r.s1 * d ∧
+    b4FullTwist r * r.s1 = r.s1 * b4FullTwist r ∧
+    b4FullTwist r * r.s2 = r.s2 * b4FullTwist r ∧
+    b4FullTwist r * r.s3 = r.s3 * b4FullTwist r ∧
+    a ^ 4 = b4FullTwist r ∧ b ^ 3 = b4FullTwist r ∧
+    a ^ 2 * (b * a * b) = b * a * b * a ^ 2 := by
+  intro d a b
+  obtain ⟨p, q, s, e⟩ := delta r
+  obtain ⟨h, k⟩ := shifts r
+  refine ⟨p, q, s, squareMove p s, squareMove q q, squareMove s p, e, ?_, ?_⟩
+  · have t : b ^ 3 = a * a * a ^ 2 := cube h k
+    rw [t, ← sq, ← pow_add]
+    exact e
+  · have t : a ^ 4 * r.s1 = r.s1 * a ^ 4 := by
+      change a ^ 4 = d * d at e
+      rw [e]
+      exact squareMove p s
+    exact (commPair h k t).2 r.comm13
+
+def to4 (r : B4CentralRep G) : Orb4Rep G where
   a := r.s1 * r.s2 * r.s3
   b := r.s1 * r.s2 * r.s3 * r.s1
-  ha4 := by
-    rw [gp, (B4facts r.s1 r.s2 r.s3 r.braid12 r.braid23 r.comm13).2.2.2.1]; exact r.twist_one
-  hb3 := by
-    rw [gp, (B4facts r.s1 r.s2 r.s3 r.braid12 r.braid23 r.comm13).2.2.2.2.1]; exact r.twist_one
-  hcomm := by
-    rw [gp]
-    exact (B4facts r.s1 r.s2 r.s3 r.braid12 r.braid23 r.comm13).2.2.2.2.2.1
+  ha4 := (delta r.toB4Rep).2.2.2.trans r.twist_one
+  hb3 := (facts4 r.toB4Rep).2.2.2.2.2.2.2.1.trans r.twist_one
+  hcomm := (facts4 r.toB4Rep).2.2.2.2.2.2.2.2
 
-theorem o4h {G : GroupData} (o : Orb4Rep G) :
-    o.a ^ 4 = 1 ∧ o.b ^ 3 = 1 ∧ o.a ^ 2 * (o.b * o.a * o.b) = o.b * o.a * o.b * o.a ^ 2 := by
-  refine ⟨by rw [← gp]; exact o.ha4, by rw [← gp]; exact o.hb3, ?_⟩
-  have := o.hcomm
-  rw [gp] at this
-  exact this
+def first (o : Orb4Rep G) := o.a⁻¹ * o.b
+def second (o : Orb4Rep G) := o.a * first o * o.a⁻¹
+def third (o : Orb4Rep G) := o.a * second o * o.a⁻¹
 
-def ofOrb4 (G : GroupData) (o : Orb4Rep G) : B4CentralRep G where
-  s1 := o.a * o.a * o.a * o.b
-  s2 := o.b * o.a * o.a * o.a
-  s3 := o.a * o.b * o.a * o.a
-  braid12 := (O4facts o.a o.b (o4h o).1 (o4h o).2.1 (o4h o).2.2).1
-  braid23 := (O4facts o.a o.b (o4h o).1 (o4h o).2.1 (o4h o).2.2).2.1
-  comm13 := (O4facts o.a o.b (o4h o).1 (o4h o).2.1 (o4h o).2.2).2.2.1
+lemma recover4 (o : Orb4Rep G) :
+    let x := first o
+    let y := second o
+    let z := third o
+    x * y * z = o.a ∧ x * z = z * x ∧
+    x * y * x = y * x * y ∧ y * z * y = z * y * z := by
+  intro x y z
+  have h : o.a * x = y * o.a := (inv_mul_cancel_right _ _).symm
+  have k : o.a * y = z * o.a := (inv_mul_cancel_right _ _).symm
+  have b : o.a * x = o.b := mul_inv_cancel_left _ _
+  have ha : o.a ^ 4 = 1 := o.ha4
+  have hb : o.b ^ 3 = 1 := o.hb3
+  have e : x * y * z = o.a := by
+    apply mul_left_cancel (a := o.a)
+    apply mul_right_cancel (b := o.a ^ 2)
+    rw [← cube h k, b, hb, ← sq, ← pow_add]
+    exact ha.symm
+  have c : x * z = z * x := by
+    have t : o.a ^ 4 * x = x * o.a ^ 4 := by rw [ha, one_mul, mul_one]
+    apply (commPair h k t).1
+    rw [b]
+    exact o.hcomm
+  refine ⟨e, c, ?_, ?_⟩
+  · apply mul_right_cancel (b := z)
+    calc
+      _ = (x * y * z) * x := by rw [mul_assoc (x * y), c, ← mul_assoc]
+      _ = y * (x * y * z) := by rw [e, h]
+      _ = _ := by simp only [mul_assoc]
+  · apply mul_left_cancel (a := x)
+    calc
+      _ = (x * y * z) * y := by simp only [mul_assoc]
+      _ = z * (x * y * z) := by rw [e, k]
+      _ = _ := by rw [mul_assoc x y z, ← mul_assoc z x, ← c, mul_assoc, mul_assoc z]
+
+def lift4 (o : Orb4Rep G) : B4Rep G where
+  s1 := first o
+  s2 := second o
+  s3 := third o
+  braid12 := (recover4 o).2.2.1
+  braid23 := (recover4 o).2.2.2
+  comm13 := (recover4 o).2.1
+
+def of4 (o : Orb4Rep G) : B4CentralRep G where
+  toB4Rep := lift4 o
   twist_one := by
-    obtain ⟨k1, k2, k3, k4, -⟩ := O4facts o.a o.b (o4h o).1 (o4h o).2.1 (o4h o).2.2
-    have f := (B4facts _ _ _ k1 k2 k3).2.2.2.1
-    have g : ((o.a * o.a * o.a * o.b) * (o.b * o.a * o.a * o.a) * (o.a * o.b * o.a * o.a)) ^ 4 = 1 := by
-      rw [k4]; exact (o4h o).1
-    exact f.symm.trans g
+    have e : (first o * second o * third o) ^ 4 = b4FullTwist (lift4 o) :=
+      (delta (lift4 o)).2.2.2
+    rw [(recover4 o).1] at e
+    exact e.symm.trans o.ha4
 
-def t01 : Perm4 where
-  toFun := ![1, 0, 2, 3]
-  invFun := ![1, 0, 2, 3]
-  left_inv := by decide
-  right_inv := by decide
+lemma back4 (r : B4CentralRep G) : of4 (to4 r) = r := by
+  let a := r.s1 * r.s2 * r.s3
+  have h : a * r.s1 = r.s2 * a := (shifts r.toB4Rep).1
+  have k : a * r.s2 = r.s3 * a := (shifts r.toB4Rep).2
+  have e : first (to4 r) = r.s1 := inv_mul_cancel_left a r.s1
+  have f : second (to4 r) = r.s2 := by
+    change a * first (to4 r) * a⁻¹ = _
+    rw [e, h, mul_inv_cancel_right]
+  have g : third (to4 r) = r.s3 := by
+    change a * second (to4 r) * a⁻¹ = _
+    rw [f, k, mul_inv_cancel_right]
+  exact eqRep (of4 (to4 r)) r e f g
+  where
+    eqRep (u v : B4CentralRep G) (h : u.s1 = v.s1) (k : u.s2 = v.s2)
+        (l : u.s3 = v.s3) : u = v := by
+      rcases u with ⟨⟨_, _, _, _, _, _⟩, _⟩
+      rcases v with ⟨⟨_, _, _, _, _, _⟩, _⟩
+      congr 2
 
-def t12 : Perm4 where
-  toFun := ![0, 2, 1, 3]
-  invFun := ![0, 2, 1, 3]
-  left_inv := by decide
-  right_inv := by decide
+lemma forth4 (o : Orb4Rep G) : to4 (of4 o) = o := by
+  have e : (to4 (of4 o)).a = o.a := (recover4 o).1
+  have f : (to4 (of4 o)).b = o.b := by
+    change (to4 (of4 o)).a * first o = _
+    rw [e]
+    exact mul_inv_cancel_left _ _
+  exact eqOrb _ _ e f
+  where
+    eqOrb (u v : Orb4Rep G) (h : u.a = v.a) (k : u.b = v.b) : u = v := by
+      cases u
+      cases v
+      congr 1
 
-def t23 : Perm4 where
-  toFun := ![0, 1, 3, 2]
-  invFun := ![0, 1, 3, 2]
-  left_inv := by decide
-  right_inv := by decide
-
-theorem p4ext (p q : Perm4) (h1 : ∀ x, p.toFun x = q.toFun x) (h2 : ∀ x, p.invFun x = q.invFun x) :
-    p = q := by
-  rcases p with ⟨f, g, a, b⟩
-  rcases q with ⟨f', g', a', b'⟩
-  have e1 : f = f' := funext h1
-  have e2 : g = g' := funext h2
-  subst e1; subst e2; rfl
-
-def r4 : B4CentralRep sym4Group where
-  s1 := t01
-  s2 := t12
-  s3 := t23
-  braid12 := by apply p4ext <;> decide
-  braid23 := by apply p4ext <;> decide
-  comm13 := by apply p4ext <;> decide
-  twist_one := by apply p4ext <;> decide
-
-theorem part1 (n p : Nat) (hn : 3 ≤ n) (hp : 2 ≤ p) :
-      (n * p < 2 * (n + p) ↔ (n - 2) * (p - 2) < 4) ∧
-      (n = 3 → (n * p < 2 * (n + p) ↔ p = 2 ∨ p = 3 ∨ p = 4 ∨ p = 5)) ∧
-      (n = 4 → (n * p < 2 * (n + p) ↔ p = 2 ∨ p = 3)) ∧
-      (n = 5 → (n * p < 2 * (n + p) ↔ p = 2 ∨ p = 3)) ∧
-      (6 ≤ n → (n * p < 2 * (n + p) ↔ p = 2)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-    obtain ⟨q, rfl⟩ : ∃ q, p = q + 2 := ⟨p - 2, by omega⟩
-    simp only [Nat.add_sub_cancel]
+lemma classify (n p : Nat) (hn : 3 ≤ n) (hp : 2 ≤ p) :
+    (n * p < 2 * (n + p) ↔ (n - 2) * (p - 2) < 4) ∧
+    (n = 3 → (n * p < 2 * (n + p) ↔ p = 2 ∨ p = 3 ∨ p = 4 ∨ p = 5)) ∧
+    (n = 4 → (n * p < 2 * (n + p) ↔ p = 2 ∨ p = 3)) ∧
+    (n = 5 → (n * p < 2 * (n + p) ↔ p = 2 ∨ p = 3)) ∧
+    (6 ≤ n → (n * p < 2 * (n + p) ↔ p = 2)) := by
+  have e : n * p < 2 * (n + p) ↔ (n - 2) * (p - 2) < 4 := by
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (show 2 ≤ n by omega)
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hp
+    rw [Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]
     constructor <;> intro h <;> nlinarith
-  · rintro rfl; omega
-  · rintro rfl; omega
-  · rintro rfl; omega
-  · intro h6
+  refine ⟨e, ?_, ?_, ?_, ?_⟩
+  · rintro rfl
+    omega
+  · rintro rfl
+    omega
+  · rintro rfl
+    omega
+  · intro hn6
+    rw [e]
     constructor
     · intro h
-      by_contra hne
-      obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-      obtain ⟨q, rfl⟩ : ∃ q, p = q + 3 := ⟨p - 3, by omega⟩
-      nlinarith [Nat.zero_le (m * q)]
-    · rintro rfl; omega
+      by_contra hp2
+      have := Nat.mul_le_mul (show 4 ≤ n - 2 by omega) (show 1 ≤ p - 2 by omega)
+      omega
+    · rintro rfl
+      simp
 
-end OMA.W2651
+def swap4 (i j : Fin 4) : Perm4 :=
+  let s := Equiv.swap i j
+  ⟨s, s.symm, s.left_inv, s.right_inv⟩
 
-open OMA.S_mo_404499 OMA.W2651 in
+lemma permEq {p q : Perm4}
+    (h : ∀ i, Perm4.toFun p i = Perm4.toFun q i) : p = q := by
+  have k : ∀ i, Perm4.invFun p i = Perm4.invFun q i := by
+    intro i
+    rw [← Perm4.left_inv p (Perm4.invFun q i), h, Perm4.right_inv]
+  cases p
+  cases q
+  have := funext h
+  have := funext k
+  congr 1
+
+def swaps : B4CentralRep sym4Group where
+  s1 := swap4 0 1
+  s2 := swap4 1 2
+  s3 := swap4 2 3
+  braid12 := by apply permEq; decide
+  braid23 := by apply permEq; decide
+  comm13 := by apply permEq; decide
+  twist_one := by apply permEq; decide
+
+lemma witness :
+    gPow sym4Group swaps.s1 2 = sym4Group.one ∧
+    swaps.s1 ≠ sym4Group.one ∧
+    gPow sym4Group (sym4Group.mul (sym4Group.mul swaps.s1 swaps.s2) swaps.s3) 2 ≠
+      sym4Group.one := by
+  refine ⟨?_, ?_, ?_⟩
+  · apply permEq
+    decide
+  · intro h
+    have e : (1 : Fin 4) = 0 := congrArg (fun p : Perm4 => p.toFun 0) h
+    exact one_ne_zero e
+  · intro h
+    have e : (2 : Fin 4) = 0 := congrArg (fun p : Perm4 => p.toFun 0) h
+    exact (by decide : (2 : Fin 4) ≠ 0) e
+
+end BraidProof
+
+open BraidProof
+
 theorem OMA.solution : type_of% @OMA.S_mo_404499.main := by
-  refine ⟨part1, ?_, ?_, ⟨r4, ?_, ?_, ?_⟩⟩
+  refine ⟨classify, ?_, ?_, swaps, witness⟩
   · intro G
-    refine ⟨?_, toOrb3 G, ofOrb3 G, ?_, ?_⟩
-    · intro r
-      simp only [b3FullTwist, gp, gm]
-      exact B3facts r.s1 r.s2 r.braid12
-    · intro r
-      have ht : (r.s1 * r.s2) ^ 3 = 1 := by rw [← gp]; exact r.twist_one
-      obtain ⟨e1, e2⟩ := B3round r.s1 r.s2 r.braid12 ht
-      exact b3ext _ _ e1 e2
-    · intro o
-      obtain ⟨-, -, e1, e2⟩ :=
-        O3facts o.a o.b (by rw [← gp]; exact o.ha2) (by rw [← gp]; exact o.hb3)
-      exact o3ext _ _ e1 e2
+    exact ⟨facts3, to3, of3, back3, forth3⟩
   · intro G
-    refine ⟨?_, toOrb4 G, ofOrb4 G, ?_, ?_⟩
-    · intro r
-      obtain ⟨f1, f2, f3, f4, f5, f6, -⟩ := B4facts r.s1 r.s2 r.s3 r.braid12 r.braid23 r.comm13
-      simp only [b4HalfTwist, b4FullTwist, gp, gm]
-      exact ⟨f1, f2, f3, Dcomm _ _ _ f1 f3, Dcomm _ _ _ f2 f2, Dcomm _ _ _ f3 f1, f4, f5, f6⟩
-    · intro r
-      obtain ⟨-, -, -, f4, -, -, f7, -, f9⟩ :=
-        B4facts r.s1 r.s2 r.s3 r.braid12 r.braid23 r.comm13
-      have ha4 : (r.s1 * r.s2 * r.s3) ^ 4 = 1 := f4.trans r.twist_one
-      obtain ⟨e1, e2, e3⟩ := B4round _ _ _ _ ha4 f7 f9
-      exact b4ext _ _ e1 e2 e3
-    · intro o
-      obtain ⟨-, -, -, e1, e2⟩ := O4facts o.a o.b (o4h o).1 (o4h o).2.1 (o4h o).2.2
-      exact o4ext _ _ e1 e2
-  · apply p4ext <;> decide
-  · intro h
-    have := congrArg (fun p => p.toFun 0) h
-    revert this
-    decide
-  · intro h
-    have := congrArg (fun p => p.toFun 0) h
-    revert this
-    decide
+    exact ⟨facts4, to4, of4, back4, forth4⟩
