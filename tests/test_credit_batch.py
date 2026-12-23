@@ -112,6 +112,18 @@ class Transport(unittest.TestCase):
             self.assertEqual(batch.post_single({"pr": 1, "oidc": "untrusted"}), (409, {"error": "unknown_problem"}))
             self.assertEqual(json.loads(curl.call_args.kwargs["input"]), {"pr": 1, "oidc": "trusted"})
 
+    def test_an_empty_site_variable_means_the_default_site(self):
+        # An unset repository variable reaches the job as an empty string, not as a missing one.
+        for value, host in (("", "https://lefttosolve.com"), ("https://fixture.invalid/", "https://fixture.invalid")):
+            with mock.patch.dict(os.environ, {"OMA_SITE": value}), mock.patch.object(batch, "token", return_value="t"), \
+                    mock.patch.object(batch.subprocess, "run") as curl:
+                curl.return_value.stdout = b'{"results":[{"index":0,"status":200,"body":{"ok":true}}]}\n200'
+                batch.post([{"pr": 1}])
+                self.assertIn(host + "/api/verdict/batch", curl.call_args.args[0])
+                curl.return_value.stdout = b'{"ok":true}\n200'
+                batch.post_single({"pr": 1})
+                self.assertIn(host + "/api/verdict", curl.call_args.args[0])
+
     def test_disabled_fallback_keeps_child_first_retry_until_parent_is_registered(self):
         for error in ("unknown_step", "unknown_target"):
             with self.subTest(error=error), tempfile.TemporaryDirectory() as tmp:
