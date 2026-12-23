@@ -1,234 +1,181 @@
 import OMAStatements.S_oeis_a237628
 import Mathlib
 
-namespace OMA.Pf_oeis_a237628
+namespace OMA.OEISA237628
 
 open OMA.S_oeis_a237628
 
-/-- The odd primes below 64. -/
-def oddPrimes : List ℕ := [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61]
+open OMA.S_oeis_a237628
 
-/-- The even targets 6, 8, ..., 2n. -/
-def targets (n : ℕ) : List ℕ := (List.range (n - 2)).map fun j => 2 * j + 6
+def candAll : List ℕ := [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61]
 
-/-- Every target is a sum of two members of `L` (propositional form). -/
-def Hits (T L : List ℕ) : Prop := ∀ t ∈ T, ∃ p ∈ L, ∃ q ∈ L, p + q = t
+def covB (L : List ℕ) (e : ℕ) : Bool := L.any (fun p => L.any (fun q => p + q == e))
 
-/-- Boolean form of `Hits`. -/
-def hitsB (T L : List ℕ) : Bool :=
-  T.all fun t => L.any fun p => decide (p ≤ t) && L.contains (t - p)
+def covAllB (n : ℕ) (L : List ℕ) : Bool :=
+  (List.range (n - 2)).all (fun k => covB L (2 * k + 6))
 
-theorem hitsB_iff (T L : List ℕ) : hitsB T L = true ↔ Hits T L := by
-  unfold hitsB Hits
-  simp only [List.all_eq_true, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq,
-    List.contains_iff_mem]
-  constructor
-  · intro h t ht
-    obtain ⟨p, hp, hle, hq⟩ := h t ht
-    exact ⟨p, hp, t - p, hq, by omega⟩
-  · intro h t ht
-    obtain ⟨p, hp, q, hq, hpq⟩ := h t ht
-    refine ⟨p, hp, by omega, ?_⟩
-    have : t - p = q := by omega
-    rw [this]; exact hq
+def Cov (n : ℕ) (mem : ℕ → Prop) : Prop :=
+  ∀ k, k < n - 2 → ∃ p, mem p ∧ ∃ q, mem q ∧ p + q = 2 * k + 6
 
-theorem Hits.mono {T L L' : List ℕ} (h : Hits T L) (hsub : ∀ x ∈ L, x ∈ L') : Hits T L' := by
-  intro t ht
-  obtain ⟨p, hp, q, hq, hpq⟩ := h t ht
-  exact ⟨p, hsub p hp, q, hsub q hq, hpq⟩
+theorem cov_mono {n : ℕ} {m1 m2 : ℕ → Prop} (h : ∀ x, m1 x → m2 x) (hc : Cov n m1) :
+    Cov n m2 := by
+  intro k hk
+  obtain ⟨p, hp, q, hq, hpq⟩ := hc k hk
+  exact ⟨p, h p hp, q, h q hq, hpq⟩
 
-/-- Branch and bound over the sublists of the remaining primes: returns `true` when no way of
-completing the chosen list `C` (with product `P`) hits all targets with product below `V`. -/
-def search (V : ℕ) (T : List ℕ) : List ℕ → List ℕ → ℕ → Bool
-  | [], C, P => decide (V ≤ P) || !hitsB T C
-  | q :: r, C, P =>
-      decide (V ≤ P) ||
-        (search V T r (q :: C) (P * q) && (!hitsB T (C ++ r) || search V T r C P))
+theorem covAllB_iff (n : ℕ) (L : List ℕ) : covAllB n L = true ↔ Cov n (fun x => x ∈ L) := by
+  simp only [covAllB, covB, Cov, List.all_eq_true, List.mem_range, List.any_eq_true, beq_iff_eq]
 
-theorem one_le_prod_of_sublist {S rem : List ℕ} (hS : S.Sublist rem) (hpos : ∀ x ∈ rem, 1 ≤ x) :
-    1 ≤ S.prod := by
-  have : ∀ x ∈ S, 1 ≤ x := fun x hx => hpos x (hS.subset hx)
-  have h0 : S.prod ≠ 0 := by
-    intro h
-    have := List.prod_eq_zero_iff.mp h
-    have := hpos 0 (hS.subset this)
-    omega
+def good (n a : ℕ) : List ℕ → List ℕ → ℕ → Bool
+  | [], S, prod => decide (a ≤ prod) || !(covAllB n S)
+  | p :: rest, S, prod =>
+      (decide (a ≤ prod * p) || good n a rest (p :: S) (prod * p)) &&
+      (!(covAllB n (S ++ rest)) || good n a rest S prod)
+
+theorem good_sound (n a : ℕ) : ∀ (rest S : List ℕ) (prod : ℕ), (∀ x ∈ rest, 0 < x) →
+    good n a rest S prod = true → ∀ sel : ℕ → Bool,
+      Cov n (fun x => x ∈ S ∨ (x ∈ rest ∧ sel x = true)) →
+      a ≤ prod * (rest.filter sel).prod := by
+  intro rest
+  induction rest with
+  | nil =>
+    intro S prod _ hg sel hc
+    have h1 : covAllB n S = true := (covAllB_iff n S).mpr (cov_mono (fun x hx => by
+      rcases hx with hx | hx
+      · exact hx
+      · exact absurd hx.1 (by simp)) hc)
+    have h2 : (decide (a ≤ prod) || !(covAllB n S)) = true := hg
+    rw [h1] at h2
+    simp at h2
+    simpa using h2
+  | cons p rest ih =>
+    intro S prod hpos hg sel hc
+    have hg' : ((decide (a ≤ prod * p) || good n a rest (p :: S) (prod * p)) &&
+      (!(covAllB n (S ++ rest)) || good n a rest S prod)) = true := hg
+    rw [Bool.and_eq_true] at hg'
+    obtain ⟨hA, hB⟩ := hg'
+    have hpos' : ∀ x ∈ rest, 0 < x := fun x hx => hpos x (List.mem_cons_of_mem p hx)
+    have hR : 0 < (rest.filter sel).prod :=
+      List.prod_pos (fun x hx => hpos' x (List.mem_of_mem_filter hx))
+    by_cases hs : sel p = true
+    · rw [List.filter_cons_of_pos hs, List.prod_cons]
+      rcases Bool.or_eq_true_iff.mp hA with h | h
+      · have h' : a ≤ prod * p := of_decide_eq_true h
+        calc a ≤ prod * p := h'
+          _ ≤ prod * p * (rest.filter sel).prod := Nat.le_mul_of_pos_right _ hR
+          _ = prod * (p * (rest.filter sel).prod) := Nat.mul_assoc _ _ _
+      · have h3 := ih (p :: S) (prod * p) hpos' h sel (cov_mono (fun x hx => by
+          rcases hx with hx | ⟨hx1, hx2⟩
+          · exact Or.inl (List.mem_cons_of_mem p hx)
+          · rcases List.mem_cons.mp hx1 with hx1 | hx1
+            · exact Or.inl (List.mem_cons.mpr (Or.inl hx1))
+            · exact Or.inr ⟨hx1, hx2⟩) hc)
+        rw [Nat.mul_assoc] at h3
+        exact h3
+    · rw [List.filter_cons_of_neg hs]
+      have hc' : Cov n (fun x => x ∈ S ∨ (x ∈ rest ∧ sel x = true)) :=
+        cov_mono (fun x hx => by
+          rcases hx with hx | ⟨hx1, hx2⟩
+          · exact Or.inl hx
+          · rcases List.mem_cons.mp hx1 with hx1 | hx1
+            · rw [hx1] at hx2
+              exact absurd hx2 hs
+            · exact Or.inr ⟨hx1, hx2⟩) hc
+      rcases Bool.or_eq_true_iff.mp hB with h | h
+      · have h1 : covAllB n (S ++ rest) = true :=
+          (covAllB_iff n (S ++ rest)).mpr (cov_mono (fun x hx => by
+            rcases hx with hx | ⟨hx1, _⟩
+            · exact List.mem_append_left _ hx
+            · exact List.mem_append_right _ hx1) hc')
+        rw [h1] at h
+        exact absurd h (by decide)
+      · exact ih S prod hpos' h sel hc'
+
+theorem cand_prime : ∀ p ∈ candAll, p.Prime := by
+  norm_num [candAll]
+
+theorem cand_complete (p : ℕ) (h61 : p ≤ 61) (hp : p.Prime) (h3 : 3 ≤ p) : p ∈ candAll := by
+  interval_cases p <;> first | decide | exact absurd hp (by norm_num)
+
+theorem cand_nodup : candAll.Nodup := by decide
+
+def cand (n : ℕ) : List ℕ := candAll.filter (fun x => decide (x ≤ 2 * n - 3))
+
+def wit (a : ℕ) : List ℕ := candAll.filter (fun p => decide (p ∣ a))
+
+theorem three_le_of {p q k : ℕ} (hp : p.Prime) (hq : q.Prime) (h : p + q = 2 * k + 6) :
+    3 ≤ p := by
+  have h2 := hp.two_le
+  by_contra hlt
+  have hp2 : p = 2 := by omega
+  subst hp2
+  have hq2 : q = 2 * (k + 2) := by omega
+  have h4 : 2 = q := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hq).mp ⟨k + 2, hq2⟩
   omega
 
-theorem search_sound (V : ℕ) (T : List ℕ) :
-    ∀ (rem C : List ℕ) (P : ℕ) (S : List ℕ), S.Sublist rem → (∀ x ∈ rem, 1 ≤ x) →
-      search V T rem C P = true → Hits T (C ++ S) → V ≤ P * S.prod := by
-  intro rem
-  induction rem with
-  | nil =>
-    intro C P S hS _ hsearch hhit
-    have hS' : S = [] := List.sublist_nil.mp hS
-    subst hS'
-    simp only [search, Bool.or_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hsearch
-    rcases hsearch with h | h
-    · simpa using h
-    · rw [List.append_nil] at hhit
-      have := (hitsB_iff T C).mpr hhit
-      rw [h] at this
-      exact absurd this (by simp)
-  | cons q r ih =>
-    intro C P S hS hpos hsearch hhit
-    have hposr : ∀ x ∈ r, 1 ≤ x := fun x hx => hpos x (List.mem_cons_of_mem _ hx)
-    simp only [search, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true,
-      Bool.not_eq_true'] at hsearch
-    rcases hsearch with h | ⟨hin, hout⟩
-    · have h1 := one_le_prod_of_sublist hS hpos
-      calc V ≤ P := h
-        _ = P * 1 := (Nat.mul_one P).symm
-        _ ≤ P * S.prod := Nat.mul_le_mul_left P h1
-    · cases hS with
-      | cons _ hS' =>
-        -- `q` is not used
-        have hfeas : Hits T (C ++ r) := hhit.mono (by
-          intro x hx
-          rcases List.mem_append.mp hx with hx | hx
-          · exact List.mem_append_left _ hx
-          · exact List.mem_append_right _ (hS'.subset hx))
-        have hb := (hitsB_iff T (C ++ r)).mpr hfeas
-        rcases hout with h | h
-        · rw [h] at hb; exact absurd hb (by simp)
-        · exact ih C P S hS' hposr h hhit
-      | cons_cons _ hS' =>
-        rename_i S'
-        have hhit' : Hits T ((q :: C) ++ S') := hhit.mono (by
-          intro x hx
-          simp only [List.mem_append, List.mem_cons] at hx ⊢
-          tauto)
-        have := ih (q :: C) (P * q) S' hS' hposr hin hhit'
-        rw [List.prod_cons]
-        calc V ≤ P * q * S'.prod := this
-          _ = P * (q * S'.prod) := Nat.mul_assoc _ _ _
-
-theorem mem_targets {n t : ℕ} : t ∈ targets n ↔ Even t ∧ 6 ≤ t ∧ t ≤ 2 * n := by
-  unfold targets
-  simp only [List.mem_map, List.mem_range]
-  constructor
-  · rintro ⟨j, hj, rfl⟩
-    exact ⟨⟨j + 3, by omega⟩, by omega, by omega⟩
-  · rintro ⟨⟨c, hc⟩, h6, hn⟩
-    exact ⟨c - 3, by omega, by omega⟩
-
-theorem oddPrimes_prime : ∀ p ∈ oddPrimes, p.Prime := by
-  intro p hp
-  simp only [oddPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl <;> norm_num
-
-theorem mem_oddPrimes {p : ℕ} (hp : p.Prime) (h2 : p ≠ 2) (h64 : p ≤ 64) : p ∈ oddPrimes := by
-  have h2' := hp.two_le
-  interval_cases p <;> first | (exfalso; exact h2 rfl) | (exfalso; norm_num at hp; done) | decide
-
-theorem oddPrimes_nodup : oddPrimes.Nodup := by decide
-
-/-- A duplicate-free list of primes that all divide `m` has product dividing `m`. -/
-theorem prod_dvd_of_primes {L : List ℕ} (hnd : L.Nodup) (hpr : ∀ p ∈ L, p.Prime) {m : ℕ}
-    (hdvd : ∀ p ∈ L, p ∣ m) : L.prod ∣ m := by
-  have h := Finset.prod_primes_dvd (s := L.toFinset) m
-    (fun p hp => (hpr p (List.mem_toFinset.mp hp)).prime)
-    (fun p hp => hdvd p (List.mem_toFinset.mp hp))
-  rw [List.prod_toFinset _ hnd] at h
-  simpa using h
-
-/-- Lower bound: a successful search shows every `m` with the property is at least `V`. -/
-theorem lower_bound {n V : ℕ} (hn : 3 ≤ n) (hn32 : n ≤ 32)
-    (hsearch : search V (targets n) oddPrimes [] 1 = true) {m : ℕ} (hm : GoldbachUpTo n m) :
-    V ≤ m := by
+theorem lower (n a : ℕ) (hn : 3 ≤ n) (hn2 : n ≤ 32) (hg : good n a (cand n) [] 1 = true)
+    (m : ℕ) (hm : GoldbachUpTo n m) : a ≤ m := by
   have hm0 : m ≠ 0 := by
-    intro h0
-    obtain ⟨p, hp, -⟩ := hm 6 (by decide) le_rfl (by omega)
-    rw [h0] at hp
-    simp at hp
-  set S := oddPrimes.filter (fun p => p ∣ m) with hS
-  have hsub : S.Sublist oddPrimes := List.filter_sublist
-  have hhit : Hits (targets n) ([] ++ S) := by
-    intro t ht
-    obtain ⟨hev, h6, htn⟩ := mem_targets.mp ht
-    obtain ⟨p, hp, q, hq, hpq⟩ := hm t hev h6 htn
-    have hpp := Nat.prime_of_mem_primeFactors hp
-    have hqp := Nat.prime_of_mem_primeFactors hq
-    have hpd := Nat.dvd_of_mem_primeFactors hp
-    have hqd := Nat.dvd_of_mem_primeFactors hq
-    obtain ⟨c, hc⟩ := hev
-    have hp2 : p ≠ 2 := by
-      intro h
-      have hqe : Even q := ⟨c - 1, by omega⟩
-      have := (Nat.Prime.even_iff hqp).mp hqe
-      omega
-    have hq2 : q ≠ 2 := by
-      intro h
-      have hpe : Even p := ⟨c - 1, by omega⟩
-      have := (Nat.Prime.even_iff hpp).mp hpe
-      omega
-    have hpm : p ∈ S := by
-      rw [hS, List.mem_filter]
-      exact ⟨mem_oddPrimes hpp hp2 (by omega), by simpa using hpd⟩
-    have hqm : q ∈ S := by
-      rw [hS, List.mem_filter]
-      exact ⟨mem_oddPrimes hqp hq2 (by omega), by simpa using hqd⟩
-    exact ⟨p, by simpa using hpm, q, by simpa using hqm, hpq⟩
-  have hpos : ∀ x ∈ oddPrimes, 1 ≤ x := fun x hx => (oddPrimes_prime x hx).one_le
-  have hV := search_sound V (targets n) oddPrimes [] 1 S hsub hpos hsearch hhit
-  rw [Nat.one_mul] at hV
-  have hdvd : S.prod ∣ m := by
-    apply prod_dvd_of_primes (hsub.nodup oddPrimes_nodup)
-    · intro p hp; exact oddPrimes_prime p (hsub.subset hp)
-    · intro p hp
-      rw [hS, List.mem_filter] at hp
-      simpa using hp.2
-  exact hV.trans (Nat.le_of_dvd (Nat.pos_of_ne_zero hm0) hdvd)
+    obtain ⟨p, hp, _, _, _⟩ := hm 6 (by decide) le_rfl (by omega)
+    exact (Nat.mem_primeFactors.mp hp).2.2
+  have hcov : Cov n (fun x => x ∈ ([] : List ℕ) ∨
+      (x ∈ cand n ∧ decide (x ∈ m.primeFactors) = true)) := by
+    intro k hk
+    obtain ⟨p, hp, q, hq, hpq⟩ := hm (2 * k + 6) ⟨k + 3, by omega⟩ (by omega) (by omega)
+    have hp' := (Nat.mem_primeFactors.mp hp).1
+    have hq' := (Nat.mem_primeFactors.mp hq).1
+    have h3p := three_le_of hp' hq' hpq
+    have h3q := three_le_of (k := k) hq' hp' (by omega)
+    refine ⟨p, Or.inr ⟨?_, decide_eq_true hp⟩, q, Or.inr ⟨?_, decide_eq_true hq⟩, hpq⟩
+    · exact List.mem_filter.mpr ⟨cand_complete p (by omega) hp' h3p, decide_eq_true (by omega)⟩
+    · exact List.mem_filter.mpr ⟨cand_complete q (by omega) hq' h3q, decide_eq_true (by omega)⟩
+  have hpos : ∀ x ∈ cand n, 0 < x :=
+    fun x hx => (cand_prime x (List.mem_of_mem_filter hx)).pos
+  have h1 := good_sound n a (cand n) [] 1 hpos hg (fun x => decide (x ∈ m.primeFactors)) hcov
+  rw [one_mul] at h1
+  have hnd : ((cand n).filter (fun x => decide (x ∈ m.primeFactors))).Nodup :=
+    (cand_nodup.filter _).filter _
+  have e1 := List.prod_toFinset (fun x : ℕ => x) hnd
+  rw [List.map_id'] at e1
+  have hsub : ((cand n).filter (fun x => decide (x ∈ m.primeFactors))).toFinset ⊆
+      m.primeFactors := by
+    intro x hx
+    exact of_decide_eq_true (List.mem_filter.mp (List.mem_toFinset.mp hx)).2
+  have hd : ((cand n).filter (fun x => decide (x ∈ m.primeFactors))).prod ∣ m := by
+    rw [← e1]
+    exact (Finset.prod_dvd_prod_of_subset _ _ _ hsub).trans (Nat.prod_primeFactors_dvd m)
+  exact h1.trans (Nat.le_of_dvd (Nat.pos_of_ne_zero hm0) hd)
 
-/-- Upper bound: the product of a list of odd primes hitting all targets has the property. -/
-theorem has_property {n : ℕ} {L : List ℕ} (hL : ∀ p ∈ L, p ∈ oddPrimes)
-    (hhit : hitsB (targets n) L = true) : GoldbachUpTo n L.prod := by
-  have hpr : ∀ p ∈ L, p.Prime := fun p hp => oddPrimes_prime p (hL p hp)
-  have h0 : L.prod ≠ 0 := by
-    intro h
-    have := hpr 0 (List.prod_eq_zero_iff.mp h)
-    exact Nat.not_prime_zero this
-  have hmem : ∀ p ∈ L, p ∈ L.prod.primeFactors := fun p hp =>
-    Nat.mem_primeFactors.mpr ⟨hpr p hp, List.dvd_prod hp, h0⟩
-  intro e hev h6 hen
-  obtain ⟨p, hp, q, hq, hpq⟩ := (hitsB_iff _ _).mp hhit e (mem_targets.mpr ⟨hev, h6, hen⟩)
-  exact ⟨p, hmem p hp, q, hmem q hq, hpq⟩
+theorem upper (n a : ℕ) (h2 : covAllB n (wit a) = true) (h3 : (wit a).prod = a) :
+    GoldbachUpTo n a := by
+  intro e he h6 hle
+  obtain ⟨r, hr⟩ := he
+  obtain ⟨p, hp, q, hq, hpq⟩ := (covAllB_iff n (wit a)).mp h2 (r - 3) (by omega)
+  have hprime : ∀ x ∈ wit a, x.Prime := fun x hx => cand_prime x (List.mem_of_mem_filter hx)
+  have hne : a ≠ 0 := by
+    rw [← h3]
+    exact (List.prod_pos (fun x hx => (hprime x hx).pos)).ne'
+  have hdvd : ∀ x ∈ wit a, x ∣ a := fun x hx => of_decide_eq_true (List.mem_filter.mp hx).2
+  exact ⟨p, Nat.mem_primeFactors.mpr ⟨hprime p hp, hdvd p hp, hne⟩, q,
+    Nat.mem_primeFactors.mpr ⟨hprime q hq, hdvd q hq, hne⟩, by omega⟩
 
-/-- For each listed term, a set of primes with that product hitting all targets. -/
-def witnesses : List (List ℕ) :=
-  [[3], [3, 5], [3, 5], [3, 5, 7], [3, 5, 7], [3, 5, 7, 11], [3, 5, 7, 11], [3, 5, 7, 13],
-   [3, 5, 7, 11, 13], [3, 5, 7, 11, 13], [3, 5, 7, 11, 13], [3, 5, 7, 11, 13, 17],
-   [3, 5, 7, 11, 13, 17], [3, 5, 7, 13, 19, 23], [3, 5, 7, 11, 13, 17, 19],
-   [3, 5, 7, 11, 13, 17, 19], [3, 5, 7, 11, 13, 17, 19], [3, 5, 7, 13, 17, 19, 23],
-   [3, 5, 7, 13, 17, 19, 23], [3, 5, 7, 11, 13, 17, 19, 37], [3, 5, 7, 11, 13, 17, 29, 31],
-   [3, 5, 7, 11, 13, 17, 29, 31], [3, 5, 7, 11, 13, 19, 23, 37], [3, 5, 7, 13, 19, 23, 29, 37],
-   [3, 5, 7, 11, 13, 19, 23, 29, 31], [3, 5, 7, 11, 13, 17, 19, 37, 41],
-   [3, 5, 7, 11, 13, 17, 19, 37, 41], [3, 5, 7, 11, 13, 17, 19, 37, 41],
-   [3, 5, 7, 11, 13, 23, 29, 31, 43], [3, 5, 7, 11, 13, 17, 19, 23, 41, 43]]
-
-/-- The whole finite verification for index `i`. -/
-def check (i : ℕ) : Bool :=
-  let L := witnesses.getD i []
-  let V := listedTerms.getD i 0
-  (L.prod == V) && L.all (fun p => oddPrimes.contains p) && hitsB (targets (i + 3)) L &&
-    search V (targets (i + 3)) oddPrimes [] 1
-
-theorem check_all : ∀ i : ℕ, i < 30 → check i = true := by
+theorem allgood : ∀ i, i < 30 →
+    (good (i + 3) (listedTerms.getD i 0) (cand (i + 3)) [] 1 &&
+      (covAllB (i + 3) (wit (listedTerms.getD i 0)) &&
+        decide ((wit (listedTerms.getD i 0)).prod = listedTerms.getD i 0))) = true := by
   decide +kernel
 
-end OMA.Pf_oeis_a237628
-
-open OMA.S_oeis_a237628 OMA.Pf_oeis_a237628 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a237628.main := by
+theorem main' : 
+    ∀ i : ℕ, i < 30 →
+      IsLeast {m : ℕ | GoldbachUpTo (i + 3) m} (listedTerms.getD i 0)
+    := by
   intro i hi
-  have hc := check_all i hi
-  simp only [check, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.contains_iff_mem] at hc
-  obtain ⟨⟨⟨hprod, hodd⟩, hhit⟩, hsearch⟩ := hc
-  constructor
-  · show GoldbachUpTo (i + 3) (listedTerms.getD i 0)
-    rw [← hprod]
-    exact has_property hodd hhit
-  · intro m hm
-    exact lower_bound (by omega) (by omega) hsearch hm
+  have h := allgood i hi
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h1, h2, h3⟩ := h
+  exact ⟨upper _ _ h2 h3, fun m hm => lower _ _ (by omega) (by omega) h1 m hm⟩
+
+end OMA.OEISA237628
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a237628.main := by
+  exact OMA.OEISA237628.main'
