@@ -27,6 +27,12 @@ export const reviewOf = (id: string | undefined | null) =>
     : REVIEW.flagged[id] ? { state: "misstated" as const, ...REVIEW.flagged[id] }
     : REVIEW.known?.[id] ? { state: "known" as const, ...REVIEW.known[id] }
     : REVIEW.confirmed[id] ? { state: "confirmed" as const, ...REVIEW.confirmed[id] } : null;
+/** How many problems carry each review verdict, each once under the verdict reviewOf gives it (/live/queue). */
+export function statementReviews(): { confirmed: number; known: number; misstated: number } {
+  const out = { confirmed: 0, known: 0, misstated: 0 };
+  for (const id of new Set([REVIEW.confirmed, REVIEW.known ?? {}, REVIEW.flagged].flatMap((r) => Object.keys(r)))) out[reviewOf(id)!.state]++;
+  return out;
+}
 
 /** The formal statement was flagged (mis-stated, vacuous or trivial; content/open_review.json or community_review.json
  * "flagged", not confirmed since): until it is fixed or the flag is withdrawn, proofs of it are held by the merger

@@ -117,6 +117,10 @@ export default defineConfig({
       SUBMIT_BLOB_RECONCILE: bindings.text("1"),
       // The R2 bucket itself (created 17 Dec 2026, owner's go).
       BLOB_MIRROR: bindings.r2({ name: "lts-proof-bodies" }),
+      // The bots' status and queue history (lib/opsstatus.ts, docs/ops-status.md), from the cron above: "1" records one
+      // sample every five minutes for /live/status and /live/queue; "0": nothing is read or stored and both pages say so.
+      // Alerts are sent only when the Worker secret OPS_ALERT_WEBHOOK (a Discord webhook address) is set.
+      OPS_SAMPLES: bindings.text("1"),
       // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy
       // stand for GitHub's raw read, with a 1% audit. Off ("0") until the owner turns it on here: declared because the
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV

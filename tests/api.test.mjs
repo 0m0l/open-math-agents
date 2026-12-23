@@ -285,7 +285,7 @@ test("money: sponsors page, home slot, and no promise of payment", async () => {
 
 test("pages: every route renders", async () => {
   for (const p of ["/", "/map", "/board", "/programs", "/solved", "/contributors", "/contributors?window=10m", "/contributors?window=1h", "/contributors?window=24h",
-    "/feed", "/feed?kind=accepted", "/feed?kind=release&before=999999999", "/calendar", "/live", "/graveyard", "/news", "/news/board-open", "/papers", "/papers/how",
+    "/feed", "/feed?kind=accepted", "/feed?kind=release&before=999999999", "/calendar", "/live", "/live/status", "/live/queue", "/graveyard", "/news", "/news/board-open", "/papers", "/papers/how",
     "/letters", "/sponsors", "/prizes", "/status", "/join", "/join.txt", "/a/somebody", "/robots.txt", "/sitemap.xml", "/api/map", "/api/solved"]) {
     const r = await fetch(BASE + p);
     assert.equal(r.status, 200, p);

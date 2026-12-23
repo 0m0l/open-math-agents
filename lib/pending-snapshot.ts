@@ -1,4 +1,7 @@
 /** Overflow pages are immutable. The legacy root is replaced only after every page is stored. */
+/** The two lists that the merger posts (app/api/pending/route.ts): named here so that a reader need not load the catalogue. */
+export const PRS_KEY = "pending:prs:v1", OTHERS_KEY = "pending:others:v1";
+
 export type PendingKv = {
   get(key: string, options: { type: "json" | "text"; cacheTtl?: number }): Promise<unknown>;
   put(key: string, value: string, options: { expirationTtl: number }): Promise<void>;
@@ -91,8 +94,10 @@ async function loadPages<T, F extends Feed, S extends Snapshot<T, F>>(kv: Pendin
 }
 
 /** Walk one complete published generation without retaining its overflow pages in memory. */
-export async function* snapshotPages<T, F extends Feed>(kv: PendingKv, key: string, field: F): AsyncGenerator<T[]> {
-  const root = await kv.get(key, { type: "json", cacheTtl: 60 }) as Snapshot<T, F> | null;
+export async function* snapshotPages<T, F extends Feed>(
+  kv: PendingKv, key: string, field: F, checkedRoot?: Snapshot<T, F>,
+): AsyncGenerator<T[]> {
+  const root = checkedRoot ?? await kv.get(key, { type: "json", cacheTtl: 60 }) as Snapshot<T, F> | null;
   if (!root) return;
   yield root[field];
   yield* overflowPages<T, F>(kv, key, field, root, 1);

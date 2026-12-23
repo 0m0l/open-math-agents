@@ -1,5 +1,5 @@
 import "server-only";
-import { readSnapshot } from "@/lib/pending-snapshot";
+import { OTHERS_KEY, readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
 import { withMergedNotes, type OtherPr } from "@/lib/otherprs-core";
 
@@ -8,7 +8,7 @@ import { withMergedNotes, type OtherPr } from "@/lib/otherprs-core";
  * from the merger's post (every 15 minutes, kept two hours like the submission list): the "Proposals and notes"
  * section of /a/<handle>. Display only: nothing here holds a problem back from the desk.
  */
-export const OTHERS_KEY = "pending:others:v1";
+export { OTHERS_KEY };
 export type OtherList = { at: string; others: OtherPr[] };
 export type OthersFeed = { at: string; rows: OtherPr[] };
 
