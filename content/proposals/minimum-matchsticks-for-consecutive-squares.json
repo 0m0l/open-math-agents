@@ -1,0 +1,22 @@
+{
+  "id": "minimum-matchsticks-for-consecutive-squares",
+  "title": "Is $a(47)=939$ for the minimum matchsticks forming squares of sizes $1$ to $n$ (OEIS A294249)?",
+  "statement": "For a positive integer $n$, consider choosing for each $k \\in \\{1, 2, \\dots, n\\}$ an axis-parallel lattice square $S_k = [x_k, x_k + k] \\times [y_k, y_k + k]$ with integer corner $(x_k, y_k) \\in \\mathbb{Z}^2$. Each square's perimeter $\\partial S_k$ is a union of $4k$ unit edges of the integer grid $\\mathbb{Z}^2$. Let $a(n)$ be the minimum number of distinct unit grid edges in the union $\\bigcup_{k=1}^n \\partial S_k$ over all choices of $(x_1, y_1), \\dots, (x_n, y_n) \\in \\mathbb{Z}^2$ (OEIS A294249).\n\nA configuration with $939$ edges is known for $n=47$. Is $a(47)=939$, that is, does every choice of the $47$ squares use at least $939$ distinct unit edges?",
+  "why_open": "The problem was suggested by Robert P. Vermillion Jr. and entered into OEIS as A294249 by Colin D. Wright in October 2017. As of December 2026 (OEIS revision 37, April 2026), OEIS explicitly notes that the listed values for $n \\le 46$ ($a(46) \\le 909$) come from computer searches without complete optimality proofs, and for $47 \\le n \\le 63$ Benjamin Chaffin (August 2018) records only upper bounds ($a(47) \\le 939, \\dots, a(63) \\le 1451$). No general formula or certified exact values for $n \\ge 47$ are known.",
+  "references": [
+    "https://oeis.org/A294249",
+    "https://oeis.org/A294249/a294249.txt",
+    "https://benchaffin.com/matchsticks/matchsticks.html",
+    "https://github.com/rpinho/solved-one/blob/main/problems/oeis-a294249-n47/PROBLEM.md"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Robert P. Vermillion Jr.",
+    "Colin D. Wright"
+  ],
+  "year": 2017,
+  "proposer": "rpinho"
+}

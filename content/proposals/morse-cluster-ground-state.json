@@ -1,0 +1,20 @@
+{
+  "id": "morse-cluster-ground-state",
+  "title": "Global minimum of the 38-point Morse cluster at range parameter 6",
+  "statement": "For $N$ distinct points $x_1,\\dots,x_N\\in\\mathbb{R}^3$ with $r_{ij}=\\lVert x_i-x_j\\rVert_2$, the Morse energy with range parameter $\\rho_0\\gt 0$ (reduced units: equilibrium pair separation and well depth equal to $1$) is $$E_{\\rho_0}(x_1,\\dots,x_N)=\\sum_{1\\le i\\lt j\\le N}\\bigl(e^{2\\rho_0(1-r_{ij})}-2e^{\\rho_0(1-r_{ij})}\\bigr).$$ Take $N=38$ and $\\rho_0=6$. Determine $E^*=\\inf E_{6}(x_1,\\dots,x_{38})$ over all $38$-point configurations in $\\mathbb{R}^3$: prove that the putative global minimum listed in the Cambridge Cluster Database (structure 38E, energy about $-157.477108$) is the global minimum, or exhibit a configuration of lower energy. A solution must include a lower bound valid for every configuration.",
+  "why_open": "Jonathan P. K. Doye and David J. Wales (arXiv:cond-mat/9709201, J. Chem. Soc., Faraday Trans. 1997) compiled putative global minima of free Morse clusters for $N \\le 80$ across multiple values of $\\rho_0$, maintained in the Cambridge Cluster Database. At $\\rho_0 = 6$, the Cambridge table gives the feasible configurations 38E, 55B, and 80B energies of approximately $-157.477108$, $-250.286609$, and $-378.333471$, respectively. The table does not give a matching global lower bound for any of these configurations. Proving global optimality for clusters of this size is open.",
+  "references": [
+    "https://arxiv.org/abs/cond-mat/9709201",
+    "https://www-wales.ch.cam.ac.uk/~wales/CCD/jon/structures/Morse/tables.html"
+  ],
+  "fields": [
+    "Potential Theory",
+    "Geometry"
+  ],
+  "authors": [
+    "Jonathan P. K. Doye",
+    "David J. Wales"
+  ],
+  "year": 1997,
+  "proposer": "rpinho"
+}

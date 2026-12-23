@@ -1,0 +1,19 @@
+{
+  "id": "commutative-tachikawa-dualizing-conjecture",
+  "title": "Commutative Tachikawa conjecture for dualizing complexes",
+  "statement": "Let $(R,\\mathfrak m,k)$ be a commutative Noetherian local ring that admits a dualizing complex $D^R$. Choose $D^R$ to be normalized in the sense of Avramov–Buchweitz–Şega, meaning that the lowest non-vanishing homology of $D^R$ is in degree 0, equivalently\n$$\\operatorname{Ext}^i_R(k,D^R)=0\\ \\text{ for } i < \\operatorname{depth} R\\quad\\text{and}\\quad \\operatorname{Ext}^{\\operatorname{depth} R}_R(k,D^R)\\cong k.$$\nAssume that\n$$\\operatorname{Ext}^n_R(D^R,R)=0\\quad\\text{for every integer }n\\gt 0.$$ \nIs $R$ necessarily Gorenstein?\n\nEquivalently: does vanishing of all positive Ext groups from the normalized (in the sense of Avramov–Buchweitz–Şega) dualizing complex of a commutative Noetherian local ring to the ring itself force the ring to have finite injective dimension as an $R$-module?",
+  "why_open": "Avramov, Buchweitz, and Sega explicitly formulate this conjecture in 2002 as a commutative analogue of Tachikawa's conjecture. In the same paper they prove it for several substantial special classes of local rings, but not in full generality. Subsequent work has produced additional positive results under extra homological or Cohen–Macaulay type assumptions, yet no general proof and no counterexample for arbitrary commutative Noetherian local rings with dualizing complex is known. It remains open as a basic homological criterion for detecting when a local ring is Gorenstein.",
+  "references": [
+    "https://arxiv.org/abs/math/0208172"
+  ],
+  "fields": [
+    "Commutative Algebra"
+  ],
+  "authors": [
+    "L. L. Avramov",
+    "R.-O. Buchweitz",
+    "L. M. Sega"
+  ],
+  "year": 2002,
+  "proposer": "bigdegenenergy"
+}

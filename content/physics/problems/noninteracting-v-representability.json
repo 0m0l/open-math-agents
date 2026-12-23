@@ -1,0 +1,26 @@
+{
+  "id": "noninteracting-v-representability",
+  "title": "Non-interacting v-representability of interacting ground-state densities (the Kohn-Sham assumption)",
+  "statement": "Consider $N$ electrons in $\\mathbb{R}^3$ with Hamiltonian $H_\\lambda(v) = -\\tfrac12\\sum_{i=1}^N \\Delta_i + \\lambda \\sum_{i \\lt j} |x_i - x_j|^{-1} + \\sum_{i=1}^N v(x_i)$ acting on antisymmetric wave functions, with $v \\in L^{3/2}(\\mathbb{R}^3) + L^\\infty(\\mathbb{R}^3)$. Let $\\mathcal{I}_N = \\{\\rho \\ge 0 : \\sqrt{\\rho} \\in H^1(\\mathbb{R}^3), \\int \\rho = N\\}$. For $\\lambda \\in \\{0, 1\\}$ let $\\mathcal{A}_N^\\lambda \\subset \\mathcal{I}_N$ be the set of densities of ground states (pure or mixed, i.e. ensemble) of $H_\\lambda(v)$ for some such $v$. The Kohn-Sham scheme assumes $\\mathcal{A}_N^1 \\subseteq \\mathcal{A}_N^0$: every interacting ground-state density is also the ground-state density of some non-interacting system. Prove or disprove this inclusion for $N \\ge 2$. Equivalently, in Lieb's convex formulation: is the subdifferential of the non-interacting Lieb functional $F_0$ non-empty at every $\\rho \\in \\mathcal{A}_N^1$?",
+  "why_open": "Lieb (1983) put DFT on a convex-analysis footing and showed that not every density in I_N is v-representable, so representability cannot be taken for granted; Lammert (2007) showed the Lieb functional is not Gateaux differentiable, which removes the simplest route to a proof. Positive results exist only in reduced settings: finite lattices, and one-dimensional tori with distributional potentials (2025). Trushin, Erhard and Görling (Phys. Rev. A 110, L020802, 2024) report numerical indications that densities of real systems are not always non-interacting v-representable; this is evidence, not a proof. A 2026 review states that no inclusion between the interacting and non-interacting v-representable classes is known in general.",
+  "references": [
+    "https://doi.org/10.1002/qua.560240302",
+    "https://doi.org/10.1103/PhysRevA.110.L020802",
+    "https://www.researchgate.net/publication/227703418_Differentiability_of_Lieb_functional_in_electronic_density_functional_theory",
+    "https://arxiv.org/abs/2102.03637",
+    "https://arxiv.org/abs/2501.13513",
+    "https://arxiv.org/abs/2603.23399"
+  ],
+  "fields": [
+    "Mathematical Physics",
+    "Condensed Matter",
+    "Quantum Mechanics"
+  ],
+  "verify": "review",
+  "verify_note": "The question is a theorem about unbounded operators on Sobolev spaces; no Lean library covers it and no computation can settle an infinite-dimensional inclusion. A proof, a counterexample, or a proof in a restricted setting can only be judged as a written argument, so acceptance means reviewed, not solved.",
+  "authors": [
+    "Elliott H. Lieb"
+  ],
+  "year": 1983,
+  "proposer": "0jz"
+}

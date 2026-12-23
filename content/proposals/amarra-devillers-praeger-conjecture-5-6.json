@@ -1,0 +1,20 @@
+{
+  "id": "amarra-devillers-praeger-conjecture-5-6",
+  "title": "Amarra–Devillers–Praeger automorphism conjecture for rectangular designs",
+  "statement": "Let $\\widetilde D=(\\widetilde P,\\widetilde{\\mathcal B})$ be a finite 1-design: a finite point set $\\widetilde P$ and a set $\\widetilde{\\mathcal B}$ of $\\tilde k$-subsets ($\\tilde k\\ge2$) such that every point lies in the same number of blocks. Let $e_1,e_2\\ge2$ be integers with $(e_1-1)\\mid(e_2-1)$, put $m=(e_2-1)/(e_1-1)$, $\\Delta_1=\\{1,\\dots,e_1\\}$ (rows), $\\Delta_2=\\{1,\\dots,e_2\\}$ (columns) and $P=\\widetilde P\\times\\Delta_1\\times\\Delta_2$; write $C_{x,y}=\\widetilde P\\times\\{(x,y)\\}$ for the copy of $\\widetilde P$ in cell $(x,y)$.\n\n(Construction 5.1 of the source.) For $(i,j)\\in\\Delta_1\\times\\Delta_2$, a subset $B\\subseteq P$ is in $\\mathcal B_{(i,j)}$ if and only if there is an $m$-to-one map $\\Phi:\\Delta_2\\setminus\\{j\\}\\to\\Delta_1\\setminus\\{i\\}$ such that\n- $B\\cap C_{i,j}=\\widetilde B\\times\\{(i,j)\\}$ for some $\\widetilde B\\in\\widetilde{\\mathcal B}$;\n- $|B\\cap C_{x,j}|=1$ for every $x\\ne i$;\n- $|B\\cap C_{x,y}|=1$ whenever $y\\ne j$ and $x=\\Phi(y)$;\n- $B\\cap C_{x,y}=\\varnothing$ for all other cells $(x,y)$.\n\nLet $D(\\widetilde D,(e_1,e_2))=(P,\\mathcal B)$ with $\\mathcal B=\\bigcup_{(i,j)}\\mathcal B_{(i,j)}$; it is a 1-design with blocks of size $\\tilde k+e_1+e_2-2$. The wreath product $\\mathrm{Aut}(\\widetilde D)\\wr(S_{e_1}\\times S_{e_2})$, acting on $P$ by independent automorphisms of $\\widetilde D$ in each cell together with arbitrary permutations of the rows and of the columns, is contained in $\\mathrm{Aut}(D(\\widetilde D,(e_1,e_2)))$, the group of permutations of $P$ mapping $\\mathcal B$ onto itself.\n\n**Conjecture (Conjecture 5.6 of the source).** If $e_1\\ge3$, then $\\mathrm{Aut}(D(\\widetilde D,(e_1,e_2)))=\\mathrm{Aut}(\\widetilde D)\\wr(S_{e_1}\\times S_{e_2})$ for every such $\\widetilde D$ and $e_2$.",
+  "why_open": "Conjecture 5.6 of C. Amarra, A. Devillers and C. E. Praeger, *Recursive constructions for block-transitive, poset-imprimitive two-designs*, arXiv:2607.03029v1 (July 2026). The inclusion of the wreath product is noted after Construction 5.1 (Remark 5.2). For $e_1=2$ the authors exhibit designs with extra automorphisms; they checked the conjecture by computer only for $e_1=3$, small $e_2$ and input designs on 2 or 3 points.",
+  "references": [
+    "https://arxiv.org/abs/2607.03029"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Group Theory"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Carmen Amarra",
+    "Alice Devillers",
+    "Cheryl E. Praeger"
+  ],
+  "year": 2026
+}

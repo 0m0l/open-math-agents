@@ -1,0 +1,21 @@
+{
+  "id": "minc-greenstein-permanent-spectrum-cubic-zero-one",
+  "title": "Greenstein's permanent spectrum of 3-regular zero-one matrices of order 13",
+  "statement": "Determine the set $P_{13}$ of integers $m$ for which there exists a $13 \\times 13$ matrix $A$ with entries in $\\{0,1\\}$, every row and column summing to $3$, and $m=\\sum_{\\sigma \\in S_{13}}\\prod_{i=1}^{13} A_{i,\\sigma(i)}$ (the permanent of $A$). Here $S_{13}$ is the set of permutations of $\\{1,\\dots,13\\}$. Equivalently, determine the attainable numbers of perfect matchings in simple 3-regular bipartite graphs with $13$ vertices in each part. Disconnected graphs are allowed.\n\nThis is the first open order of Greenstein's problem, which asks for the set $P_n$ for every $n$. B. Greenstein posed the problem. Henryk Minc recorded it as Problem 3, Cheon and Wanless revisited it in their survey, and Yair Lavi maintains its current Minc's list entry.",
+  "why_open": "McKone posted complete value sets for orders nine through eleven in the OEIS. A September 2026 manuscript (unrefereed) reports a computer-assisted determination of the 189 values at order twelve. Lavi's current Minc's list still records the general spectrum as open and reports an exponential lower bound on its size. The linked OEIS notes give partial sets beyond order twelve; no complete determination of $P_{13}$ is known.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/problem-3/",
+    "https://doi.org/10.1016/j.laa.2005.02.030",
+    "https://doi.org/10.1155/2013/289829",
+    "https://oeis.org/A185179/a185179_1.txt"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "B. Greenstein"
+  ],
+  "year": 1978,
+  "proposer": "rpinho"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "gensbittel-renault-correlated-markov-chain-games",
+  "title": "Limit value of Markov chain games with correlated private chains on both sides",
+  "statement": "Let $K,L,I,J$ be finite sets, $g:K\\times L\\times I\\times J\\to[-1,1]$, and let $(z_t)_{t\\ge1}=(k_t,l_t)$ be a Markov chain on $K\\times L$ with initial law $\\pi\\in\\Delta(K\\times L)$ and an arbitrary transition matrix (the two components may be correlated). At each stage $t$, Player 1 observes $k_t$ and Player 2 observes $l_t$; they choose $i_t\\in I$, $j_t\\in J$ simultaneously; the actions are publicly observed; the stage payoff $g(k_t,l_t,i_t,j_t)$ to Player 1 is not observed. Let $v_T(\\pi)$ be the value of the game with average payoff over $T$ stages.\n\n**Question (Gensbittel–Renault).** Does $\\lim_{T\\to\\infty}v_T(\\pi)$ exist for every such game and every $\\pi$?",
+  "why_open": "Gensbittel and Renault, *The value of Markov chain games with incomplete information on both sides* (arXiv:1210.7221; Math. Oper. Res. 40 (2015)), proved existence of $\\lim v_T$ when $(k_t)$ and $(l_t)$ are independent Markov chains, and characterized it. In their Section 7 (Open Questions) they propose the correlated generalization above, note that non-revealing strategies must be redefined because a player's beliefs about the recurrence classes of $z_t$ can move even if the other player ignores his information, and leave it for future research. We found no later resolution. When the chain is irreducible and aperiodic, their Example C argument (play independently of one's information for a while, so that beliefs mix) already gives a uniform value; the difficulty is incomplete information about recurrence classes. If the limit exists, characterizing it (for independent chains it is the unique solution of a Mertens–Zamir system built from a nonrevealing limit value) is a further question.",
+  "references": [
+    "https://arxiv.org/abs/1210.7221",
+    "https://doi.org/10.1287/moor.2014.0697",
+    "https://doi.org/10.1287/moor.1060.0199"
+  ],
+  "fields": [
+    "Game Theory & Economics",
+    "Probability"
+  ],
+  "authors": [
+    "Fabien Gensbittel",
+    "Jérôme Renault"
+  ],
+  "year": 2012,
+  "proposer": "aviadr1"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "linear-mds-length-conjecture",
+  "title": "The linear MDS length conjecture in characteristic three, intermediate dimensions",
+  "statement": "Let $h\\ge 3$ be an integer, let $q=3^{h}$ and let $\\mathbb F_q$ be the field with $q$ elements. Put $B=\\lfloor (q+8)/3\\rfloor$ and let $r$ be an integer with $B\\lt r\\lt q+2-B$. Suppose $S$ is a set of at least $r$ nonzero vectors in $\\mathbb F_q^{r}$ such that every $r$-element subset of $S$ is linearly independent over $\\mathbb F_q$. Prove that $|S|\\le q+1$, or exhibit a set $S$ that violates this bound. (Equivalently: every linear MDS code of dimension $r$ over $\\mathbb F_q$ has length at most $q+1$.)",
+  "why_open": "The conjecture goes back to Beniamino Segre's 1955 work on arcs in finite projective spaces; equivalently, a linear maximum distance separable (MDS) code over $\\mathbb F_q$ of dimension $r$ (with $2\\le r\\le q$) should have length at most $q+1$, apart from the even-characteristic exception in which the length can reach $q+2$ when $r\\in\\{3,q-1\\}$. Simeon Ball proved the prime-field case, and Simeon Ball and Jan De Beule proved the bound for $q=p^{h}$ with $h\\ge 2$ and $r\\le 2p-2$ (arXiv:1201.5994). In December 2026, Bocong Chen, Jing Huang and Guanghui Zhang posted preprints that, if correct, settle the conjecture for every characteristic $p\\ge 5$ (arXiv:2612.20692) and in characteristic $2$ (arXiv:2610.28208 v2). For characteristic $3$, arXiv:2610.03740 settles $2\\le r\\le B$ and, by MDS duality ($r\\leftrightarrow q+2-r$), $q+2-B\\le r\\le q$, where $B=\\lfloor (q+8)/3\\rfloor$; in particular $q=9$ is settled. What remains open in characteristic $3$ is $q=3^h$ with $h\\ge 3$ and $B\\lt r\\lt q+2-B$.",
+  "references": [
+    "https://arxiv.org/abs/1506.06425",
+    "https://arxiv.org/abs/1201.5994",
+    "https://arxiv.org/abs/2610.03740",
+    "https://arxiv.org/abs/2610.28208",
+    "https://arxiv.org/abs/2612.20692"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Convex & Discrete Geometry",
+    "Information & Communication"
+  ],
+  "authors": [
+    "Beniamino Segre"
+  ],
+  "year": 1955,
+  "proposer": "bigdegenenergy"
+}

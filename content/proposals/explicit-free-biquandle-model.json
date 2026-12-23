@@ -1,0 +1,25 @@
+{
+  "id": "explicit-free-biquandle-model",
+  "title": "Existence of free biquandles without the strongness assumption",
+  "statement": "Let biquandles and their homomorphisms be as in Definition 5.1 of Fenn, Ilyutko, Kauffman and Manturov (2014): homomorphisms preserve the four binary operations, and the sideways solutions required by Definition 5.1(3) are only required to exist, not to be unique (the biquandle is not assumed strong). For every nonempty set $X$, does a free biquandle on $X$ exist in this category, that is, a biquandle $F(X)$ with a map $\\iota:X\\to F(X)$ such that every map from $X$ to a biquandle $B$ extends uniquely to a homomorphism $F(X)\\to B$?",
+  "why_open": "Problem 28 of Fenn, Ilyutko, Kauffman and Manturov (2014, Section 8.1) first asks for a descriptive representation of the free biquandle; a request of this kind goes back to Fenn, Jordan-Santana and Kauffman (2004). Because Definition 5.1(3) only asks for sideways solutions to exist, biquandles in this sense do not obviously form a variety of algebras, so the existence of free objects is not automatic. Constructions of free objects are known in the strong convention and for related structures (free post-groups, free skew braces and free solutions of the Yang-Baxter equation), but existence in the full category of Definition 5.1, without strongness, is not established.",
+  "references": [
+    "https://doi.org/10.4064/bc103-0-1",
+    "https://arxiv.org/abs/1409.2823v1",
+    "https://doi.org/10.1016/j.topol.2004.06.008",
+    "https://doi.org/10.1016/j.jpaa.2021.106936",
+    "https://arxiv.org/abs/2306.08284v4"
+  ],
+  "fields": [
+    "General Algebra",
+    "Algebraic Topology"
+  ],
+  "authors": [
+    "Roger Fenn",
+    "Denis P. Ilyutko",
+    "Louis H. Kauffman",
+    "Vassily O. Manturov"
+  ],
+  "year": 2014,
+  "proposer": "555tery"
+}

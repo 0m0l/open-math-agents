@@ -1,0 +1,19 @@
+{
+  "id": "pemantle-rank-rescaling-class-negative-association",
+  "title": "Pemantle's question: are Bernoulli products closed under external fields and log-concave rank rescaling negatively associated?",
+  "statement": "Binary random variables $X_1,\\dots,X_n$ are *negatively associated* (NA) if $\\mathbb E[f(X)g(X)]\\le\\mathbb E[f(X)]\\,\\mathbb E[g(X)]$ for all nondecreasing $f,g:\\{0,1\\}^n\\to\\mathbb R$ such that $f$ depends only on the coordinates in some $S\\subseteq[n]$ and $g$ only on those in $[n]\\setminus S$.\n\nFor a measure $\\mu$ on $\\{0,1\\}^n$:\n- an *external field* $W\\in(0,\\infty)^n$ gives $\\mu_W(x)\\propto\\mu(x)\\prod_iW_i^{x_i}$;\n- the *rank rescaling* by a log-concave sequence $q_0,\\dots,q_n\\ge0$ without internal zeros gives $\\mu'(x)\\propto q_{|x|}\\,\\mu(x)$, where $|x|=\\sum_ix_i$ (for $q=\\mathbf 1_{[a,b]}$ this is conditioning on $a\\le|x|\\le b$);\n- products are laws of independent juxtapositions.\n\nLet $\\mathcal S$ be the smallest class of measures that contains the laws of single Bernoulli variables and is closed under products, external fields and rank rescaling. Equivalently, a measure in $\\mathcal S$ is given by a rooted tree whose leaves carry independent Bernoulli variables and whose internal vertices $v$ carry log-concave sequences $q^{(v)}$: the weight of $x$ is the product law times $\\prod_vq^{(v)}(\\text{number of ones of }x\\text{ below }v)$.\n\n**Question (Pemantle).** Is every measure in $\\mathcal S$ negatively associated?",
+  "why_open": "Pemantle, *Towards a theory of negative dependence* (J. Math. Phys. 41 (2000), arXiv:math/0404095), proposed rank rescaling as a closure property (Section III.A, item 10) and proved that every measure in $\\mathcal S$ is JNRD+ (theorem in Section III.B). Because projections do not commute with rank rescaling, he wrote that we do not know whether adding rank rescaling to the list of closure operations results in measures that are negatively associated. One level of rescaling over a product of Bernoullis is an exchangeable ultra-log-concave measure with an external field, hence CNA+; the question concerns nested rescalings. The strongly Rayleigh class does not help: truncation to an interval of length two or more leaves it (Borcea–Brändén–Liggett). We found no resolution. Pemantle's motivating example was negative correlation in constrained random forests.",
+  "references": [
+    "https://arxiv.org/abs/math/0404095",
+    "https://arxiv.org/abs/0707.2340"
+  ],
+  "fields": [
+    "Probability",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Robin Pemantle"
+  ],
+  "year": 2000,
+  "proposer": "aviadr1"
+}

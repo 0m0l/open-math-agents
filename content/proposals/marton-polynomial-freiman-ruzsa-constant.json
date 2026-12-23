@@ -1,0 +1,22 @@
+{
+  "id": "marton-polynomial-freiman-ruzsa-constant",
+  "title": "Optimal exponent in Marton's conjecture (Polynomial Freiman–Ruzsa over $\\mathbb{F}_2^n$)",
+  "statement": "Let $C_{18a}$ be the infimum of all real numbers $C \\gt 0$ with the following property: for every $\\varepsilon \\gt 0$, there exists $K_0(\\varepsilon)$ such that whenever $n \\ge 1$, $K \\ge K_0(\\varepsilon)$, and $A \\subseteq \\mathbb{F}_2^n$ is a finite nonempty subset with $|A + A| \\le K |A|$, there exists a linear subspace $H \\le \\mathbb{F}_2^n$ with $|H| \\le |A|$ such that $A$ can be covered by at most $K^{C + \\varepsilon}$ cosets of $H$.\n\nDetermine the exact value of $C_{18a}$.",
+  "why_open": "Katalin Marton conjectured that $C_{18a} \\lt \\infty$ (recorded by Ruzsa, Astérisque 1999). Gowers, Green, Manners, and Tao (arXiv:2311.05762; Annals of Mathematics 201, 2025) proved Marton's conjecture with $C_{18a} \\le 7 + \\sqrt{17} \\approx 11.123$ (often stated as $12$), and J.-J. Liao (arXiv:2404.09639, 2024) improved the upper bound to $C_{18a} \\le 9$. The September 2026 preprint of Zhao Song and Song Yue (Theorems 1.1 and 4.21) gives a cover by at most $2K^{5.287}$ cosets. Absorbing the factor $2$ into $K^\\varepsilon$ for sufficiently large $K$ gives $C_{18a}\\le 5.287$. For the lower bound, Green and Tao (Combin. Probab. Comput. 18, 2009) used Hamming balls to prove $C_{18a} \\ge 1.46601$. Song and Yue explicitly ask for the optimal exponent. Their preprint leaves the sharp exponent open within $1.46601\\le C_{18a}\\le 5.287$. Left to Solve lists `mo-123940`, which concerns only the special case where $f$ is a bijection.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/18a.md",
+    "https://arxiv.org/abs/2311.05762",
+    "https://arxiv.org/abs/2404.09639",
+    "https://arxiv.org/abs/2608.30336v2"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Katalin Marton",
+    "Imre Z. Ruzsa"
+  ],
+  "year": 1999,
+  "proposer": "rpinho"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "uniform-rwise-t-intersection-extremal",
+  "title": "Uniform extremal conjecture for $r$-wise $t$-intersecting families",
+  "statement": "For integers $r \\ge 3$ and $1 \\le t \\le k \\le (r-1)n/r$, write $[n] = \\{1, 2, \\dots, n\\}$ and let $\\binom{[n]}{k}$ be the set of all $k$-element subsets of $[n]$. A family $\\mathcal{F} \\subseteq \\binom{[n]}{k}$ is called $r$-wise $t$-intersecting if for every choice of $r$ members $F_1, \\dots, F_r \\in \\mathcal{F}$ (allowing repetitions),\n$$|F_1 \\cap F_2 \\cap \\cdots \\cap F_r| \\ge t.$$\nFor each integer $i$ with $0 \\le i \\le \\min\\{k-t, \\lfloor (n-t)/r \\rfloor\\}$ and each fixed $(t+ri)$-subset $M \\subseteq [n]$, define\n$$\\mathcal{H}_i(M) = \\left\\{A \\in \\binom{[n]}{k} : |M \\setminus A| \\le i\\right\\}.$$\n\nConjecture (Frankl's uniform $r$-wise $t$-intersection conjecture): For all integers $r \\ge 3$ and $1 \\le t \\le k \\le (r-1)n/r$, every $r$-wise $t$-intersecting family $\\mathcal{F} \\subseteq \\binom{[n]}{k}$ satisfies\n$$|\\mathcal{F}| \\le \\max_{0 \\le i \\le \\min\\{k-t, \\lfloor (n-t)/r \\rfloor\\}} |\\mathcal{H}_i(M_i)|,$$\nwhere $M_i$ is any $(t+ri)$-subset of $[n]$.",
+  "why_open": "In arXiv:2612.29659 (2026), Yulai Ma proves the original Erdős–Frankl conjecture in the full Boolean cube for all $r \\ge 3$, and states Frankl's uniform analogue for $t \\le k \\le (r-1)n/r$. The paper proves the uniform conjecture when $t \\le k \\le (r-1)n/r$ and $2k \\le n+t+r-3$, extends it for fixed $r,t$ to all $k \\le (1/2 + \\eta)n$ for some $\\eta = \\eta(r,t) > 0$, and shows that for $r \\ge 180t$ the only extremal families on $t \\le k \\le (r-1)n/r$ are the full $t$-stars. The full range $t \\le k \\le (r-1)n/r$ for general $n, k, r, t$ remains open.",
+  "references": [
+    "https://arxiv.org/abs/2612.29659"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Peter Frankl",
+    "Yulai Ma"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

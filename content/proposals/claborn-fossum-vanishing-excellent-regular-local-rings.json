@@ -1,0 +1,20 @@
+{
+  "id": "claborn-fossum-vanishing-excellent-regular-local-rings",
+  "title": "Claborn–Fossum vanishing for excellent regular local rings in mixed characteristic",
+  "statement": "Let $R$ be an excellent regular local ring of **mixed characteristic** $(0, p)$ such that for every point $x \\in \\operatorname{Spec} R$ of positive characteristic, the residue field $\\kappa(x)$ is $F$-finite (for instance, a regular local ring essentially of finite type over $\\mathbb{Z}$). The Claborn–Fossum vanishing conjecture asks whether the Chow groups satisfy\n$$\\operatorname{CH}^j(\\operatorname{Spec} R) = 0 \\quad \\text{for all integers } j > 0$$\nunconditionally (without assuming the existence of projective resolutions of singularities).",
+  "why_open": "The equal-characteristic case is already known unconditionally (beginning with Quillen for smooth semilocal rings over a field, and extensions via Gersten's conjecture; see also Gillet–Levine for the relative smooth case over a DVR and Dutta's survey). What remains open unconditionally is the mixed-characteristic case. In arXiv:2612.15456 (December 2026), Xuyan Chen and Honghui Ding prove $\\operatorname{CH}^j(\\operatorname{Spec} R) = 0$ for all $j > 0$ for excellent regular local rings with $F$-finite positive-characteristic residue fields assuming the projective resolution of singularities and of pairs announced in December 2026. Without assuming those resolution-of-singularities results, the mixed-characteristic statement remains open.",
+  "references": [
+    "https://arxiv.org/abs/2612.15456"
+  ],
+  "fields": [
+    "Algebraic Geometry",
+    "K-Theory",
+    "Commutative Algebra"
+  ],
+  "authors": [
+    "Luther Claborn",
+    "Robert Fossum"
+  ],
+  "year": 1968,
+  "proposer": "bigdegenenergy"
+}
