@@ -258,7 +258,7 @@ variable {s : Sig} (M : FStruct s)
 lemma FTerm.eval_congr (ρ₁ ρ₂ : ℕ→M.carrier) (t : FTerm)
     (h : ∀ x,t.hasVar x = true→ρ₁ x = ρ₂ x) : t.eval M ρ₁ = t.eval M ρ₂ := by
   cases t with
-  | var x => simp [FTerm.eval];exact h x (by simp [FTerm.hasVar])
+  | var x => simp [FTerm.eval];exact h x (by simp [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func])
   | cst _ => simp [FTerm.eval]
   | func f args =>
       simp only [FTerm.eval]
@@ -267,7 +267,7 @@ lemma FTerm.eval_congr (ρ₁ ρ₂ : ℕ→M.carrier) (t : FTerm)
       intro t' ht'
       exact FTerm.eval_congr ρ₁ ρ₂ t' fun x hx =>
         h x (by
-          simp only [FTerm.hasVar,List.any_eq_true]
+          simp only [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,List.any_eq_true]
           exact ⟨t',ht',hx⟩)
 lemma FTerm.eval_subst (ρ : ℕ→M.carrier) (x : ℕ) (u t : FTerm) :
     (t.subst x u).eval M ρ = t.eval M (Function.update ρ x (u.eval M ρ)) := by
@@ -327,11 +327,11 @@ lemma FTerm.subst_eq_self_of_not_hasVar (x : ℕ) (u t : FTerm)
     (h : t.hasVar x = false) : t.subst x u = t := by
   cases t with
   | var y =>
-      simp only [FTerm.hasVar,beq_eq_false_iff_ne] at h
+      simp only [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,beq_eq_false_iff_ne] at h
       simp [FTerm.subst,h]
   | cst _ => simp [FTerm.subst]
   | func f args =>
-      simp only [FTerm.hasVar,List.any_eq_false] at h
+      simp only [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,List.any_eq_false] at h
       simp only [FTerm.subst]
       congr 1
       have : args.map (fun t => t.subst x u) = args.map id := by
@@ -540,26 +540,26 @@ lemma FTerm.hasVar_eq_false_of_varBound_le (t : FTerm) {x : ℕ} (hx : t.varBoun
   cases t with
   | var y =>
       simp only [FTerm.varBound] at hx
-      simp only [FTerm.hasVar,beq_eq_false_iff_ne]
+      simp only [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,beq_eq_false_iff_ne]
       omega
-  | cst _ => simp [FTerm.hasVar]
+  | cst _ => simp [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func]
   | func f args =>
       simp only [FTerm.varBound] at hx
-      simp only [FTerm.hasVar,List.any_eq_false]
+      simp only [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,List.any_eq_false]
       intro t' ht'
       have htb : t'.varBound ≤ x := le_trans (foldl_map_max_ge_mem FTerm.varBound args 0 ht') hx
       simp [FTerm.hasVar_eq_false_of_varBound_le t' htb]
 lemma FTerm.hasCst_eq_false_of_cstBound_le (t : FTerm) {c : ℕ} (hc : t.cstBound ≤ c) :
     t.hasCst c = false := by
   cases t with
-  | var _ => simp [FTerm.hasCst]
+  | var _ => simp [FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func]
   | cst d =>
       simp only [FTerm.cstBound] at hc
-      simp only [FTerm.hasCst,beq_eq_false_iff_ne]
+      simp only [FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func,beq_eq_false_iff_ne]
       omega
   | func f args =>
       simp only [FTerm.cstBound] at hc
-      simp only [FTerm.hasCst,List.any_eq_false]
+      simp only [FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func,List.any_eq_false]
       intro t' ht'
       have htb : t'.cstBound ≤ c := le_trans (foldl_map_max_ge_mem FTerm.cstBound args 0 ht') hc
       simp [FTerm.hasCst_eq_false_of_cstBound_le t' htb]
@@ -652,11 +652,11 @@ lemma Prov.eq_trans {Γ : Set FForm} (t₁ t₂ t₃ : FTerm) :
 lemma FTerm.hasVar_eq_false_of_isClosed {t : FTerm} (ht : t.isClosed = true) (x : ℕ) :
     t.hasVar x = false := by
   cases t with
-  | var _ => simp [FTerm.isClosed] at ht
-  | cst _ => simp [FTerm.hasVar]
+  | var _ => simp [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func] at ht
+  | cst _ => simp [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func]
   | func _ args =>
-      simp only [FTerm.isClosed,List.all_eq_true] at ht
-      simp only [FTerm.hasVar,List.any_eq_false]
+      simp only [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func,List.all_eq_true] at ht
+      simp only [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,List.any_eq_false]
       intro t' ht'
       simp [FTerm.hasVar_eq_false_of_isClosed (ht t' ht') x]
 lemma FForm.freeFor_of_isClosed {x : ℕ} {u : FTerm} (hu : u.isClosed = true) :
@@ -789,10 +789,10 @@ lemma FTerm.replCst_eq_self {t : FTerm} {c y : ℕ} (h : t.hasCst c = false) :
   cases t with
   | var _ => simp [FTerm.replCst]
   | cst d =>
-      simp only [FTerm.hasCst,beq_eq_false_iff_ne] at h
+      simp only [FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func,beq_eq_false_iff_ne] at h
       simp [FTerm.replCst,h]
   | func f args =>
-      simp only [FTerm.hasCst,List.any_eq_false] at h
+      simp only [FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func,List.any_eq_false] at h
       simp only [FTerm.replCst]
       congr 1
       have : args.map (FTerm.replCst c y) = args.map id :=
@@ -822,14 +822,14 @@ lemma FForm.replCst_eq_self :
 lemma FTerm.hasVar_replCst {t : FTerm} {c y x : ℕ} (hxy : x ≠ y) :
     (t.replCst c y).hasVar x = t.hasVar x := by
   cases t with
-  | var z => simp [FTerm.replCst,FTerm.hasVar]
+  | var z => simp [FTerm.replCst,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func]
   | cst d =>
-      simp only [FTerm.replCst,FTerm.hasVar]
+      simp only [FTerm.replCst,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func]
       by_cases hd : d = c
-      · simp [hd,FTerm.hasVar,Ne.symm hxy]
-      · simp [hd,FTerm.hasVar]
+      · simp [hd,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,Ne.symm hxy]
+      · simp [hd,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func]
   | func f args =>
-      simp only [FTerm.replCst,FTerm.hasVar,List.any_map]
+      simp only [FTerm.replCst,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,List.any_map]
       apply Bool.eq_iff_iff.mpr
       simp only [List.any_eq_true,Function.comp_apply]
       constructor
@@ -988,14 +988,14 @@ lemma FTerm.subst_subst_var_cancel (x y : ℕ) :
   intro t h
   cases t with
   | var z =>
-      simp only [FTerm.hasVar,beq_eq_false_iff_ne] at h
+      simp only [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,beq_eq_false_iff_ne] at h
       simp only [FTerm.subst]
       by_cases hzx : z = x
       · simp [hzx,FTerm.subst]
       · simp [hzx,h,FTerm.subst]
   | cst _ => simp [FTerm.subst]
   | func f args =>
-      simp only [FTerm.hasVar,List.any_eq_false] at h
+      simp only [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,List.any_eq_false] at h
       simp only [FTerm.subst,List.map_map]
       congr 1
       have : args.map ((fun t => t.subst y (.var x)) ∘ fun t => t.subst x (.var y)) = args.map id :=
@@ -1081,9 +1081,9 @@ lemma FForm.freeFor_subst_var_cancel (x y : ℕ) :
       have hpy : p.isFree y = false := h.resolve_left hzy
       simp only [FForm.subst]
       by_cases hzx : z = x
-      · simp [hzx,FForm.freeFor,FTerm.hasVar,hpy]
+      · simp [hzx,FForm.freeFor,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,hpy]
       · simp only [hzx,ite_false,FForm.freeFor,hzy]
-        have hzx' : (FTerm.var x).hasVar z = false := by simp [FTerm.hasVar,Ne.symm hzx]
+        have hzx' : (FTerm.var x).hasVar z = false := by simp [FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,Ne.symm hzx]
         simp [hzx',FForm.freeFor_subst_var_cancel x y p hpy hb.2]
 lemma Prov.gen_of_fresh_cst {Γ : Set FForm} {x c : ℕ} {p : FForm}
     (hΓ : ∀ q ∈ Γ,q.isSent)
@@ -1179,15 +1179,15 @@ lemma FTerm.hasVar_subst_closed {x : ℕ} {u : FTerm} (hu : u.isClosed = true) :
   | .var y,z => by
       simp only [FTerm.subst]
       by_cases hy : y = x
-      · simp only [hy,ite_true,FTerm.hasVar_eq_false_of_isClosed hu z,FTerm.hasVar]
+      · simp only [hy,ite_true,FTerm.hasVar_eq_false_of_isClosed hu z,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func]
         by_cases hzx : z = x <;> simp [hzx,Ne.symm]
-      · simp only [hy,ite_false,FTerm.hasVar]
+      · simp only [hy,ite_false,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func]
         by_cases hzx : z = x
         · subst hzx;simp [hy]
         · simp [hzx]
-  | .cst _,z => by simp [FTerm.subst,FTerm.hasVar]
+  | .cst _,z => by simp [FTerm.subst,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func]
   | .func f args,z => by
-      simp only [FTerm.subst,FTerm.hasVar,List.any_map]
+      simp only [FTerm.subst,FTerm.hasVar_var,FTerm.hasVar_cst,FTerm.hasVar_func,List.any_map]
       by_cases hzx : z = x
       · simp only [hzx,ite_true,List.any_eq_false]
         intro t' _
@@ -1254,11 +1254,11 @@ lemma FForm.isSent_subst_closed {x : ℕ} {u : FTerm} (hu : u.isClosed = true)
 lemma FTerm.hasCst_eq_false_of_isPure {t : FTerm} (ht : t.isPure = true) (c : ℕ) :
     t.hasCst c = false := by
   cases t with
-  | var _ => simp [FTerm.hasCst]
-  | cst _ => simp [FTerm.isPure] at ht
+  | var _ => simp [FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func]
+  | cst _ => simp [FTerm.isPure_var,FTerm.isPure_cst,FTerm.isPure_func] at ht
   | func _ args =>
-      simp only [FTerm.isPure,List.all_eq_true] at ht
-      simp only [FTerm.hasCst,List.any_eq_false]
+      simp only [FTerm.isPure_var,FTerm.isPure_cst,FTerm.isPure_func,List.all_eq_true] at ht
+      simp only [FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func,List.any_eq_false]
       intro t' ht'
       simp [FTerm.hasCst_eq_false_of_isPure (ht t' ht') c]
 lemma FForm.hasCst_eq_false_of_isPure :
@@ -1482,7 +1482,7 @@ lemma henkinChain_isSent (s : Sig) (S : Set FForm) (enum : ℕ→FForm)
             · intro z
               simp only [FForm.isFree,Bool.or_eq_false_iff,Bool.and_eq_false_iff,
                 bne_eq_false_iff_eq]
-              refine ⟨FForm.isSent_subst_closed (by simp [FTerm.isClosed]) hcond z,?_⟩
+              refine ⟨FForm.isSent_subst_closed (by simp [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func]) hcond z,?_⟩
               have := hcond z
               simp only [FForm.isFree,Bool.and_eq_false_iff,bne_eq_false_iff_eq] at this
               exact this
@@ -1493,11 +1493,11 @@ lemma FTerm.hasCst_subst_cst {x c d : ℕ} (hd : d ≠ c) :
     ∀ {t : FTerm},t.hasCst c = false→(t.subst x (.cst d)).hasCst c = false
   | .var y,_ => by
       simp only [FTerm.subst]
-      by_cases hy : y = x <;> simp [hy,FTerm.hasCst,hd]
+      by_cases hy : y = x <;> simp [hy,FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func,hd]
   | .cst _,ht => by simpa [FTerm.subst] using ht
   | .func f args,ht => by
-      simp only [FTerm.hasCst,List.any_eq_false] at ht
-      simp only [FTerm.subst,FTerm.hasCst,List.any_map,List.any_eq_false]
+      simp only [FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func,List.any_eq_false] at ht
+      simp only [FTerm.subst,FTerm.hasCst_var,FTerm.hasCst_cst,FTerm.hasCst_func,List.any_map,List.any_eq_false]
       intro t' ht'
       simp [FTerm.hasCst_subst_cst hd (Bool.eq_false_iff.mpr (ht t' ht'))]
 lemma FForm.hasCst_subst_cst {x c d : ℕ} (hd : d ≠ c) :
@@ -1577,7 +1577,7 @@ lemma henkinChain_consistent (s : Sig) (S : Set FForm) (enum : ℕ→FForm)
               intro z
               simp only [FForm.isFree,Bool.or_eq_false_iff,Bool.and_eq_false_iff,
                 bne_eq_false_iff_eq]
-              refine ⟨FForm.isSent_subst_closed (by simp [FTerm.isClosed]) hcond z,?_⟩
+              refine ⟨FForm.isSent_subst_closed (by simp [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func]) hcond z,?_⟩
               have := hcond z
               simp only [FForm.isFree,Bool.and_eq_false_iff,bne_eq_false_iff_eq] at this
               exact this
@@ -1585,7 +1585,7 @@ lemma henkinChain_consistent (s : Sig) (S : Set FForm) (enum : ℕ→FForm)
               Prov.deduct haxSent hbad
             have hA : Prov Γ (p.subst x (.cst c)) := by
               have hsubSent : (p.subst x (.cst c)).isSent :=
-                FForm.isSent_subst_closed (by simp [FTerm.isClosed]) hcond
+                FForm.isSent_subst_closed (by simp [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func]) hcond
               have hnotSubSent : (p.subst x (.cst c)).not.isSent :=
                 fun z => by simp [FForm.not,FForm.isFree,hsubSent z]
               apply Prov.of_not_not
@@ -1790,20 +1790,20 @@ noncomputable def henkinModel (s : Sig) (M : Set FForm) : FStruct s where
   funMap f xs :=
     Quotient.mk (ctermSetoid M)
       ⟨.func f (xs.map fun q => (Quotient.out q).1),by
-        simp only [FTerm.isClosed,List.all_eq_true,List.mem_map]
+        simp only [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func,List.all_eq_true,List.mem_map]
         rintro _ ⟨q,_,rfl⟩
         exact (Quotient.out q).2⟩
   relMap r xs :=
     Prov M (.rel r (xs.map fun q => (Quotient.out q).1))
-  cstMap c := Quotient.mk (ctermSetoid M) ⟨.cst c,by simp [FTerm.isClosed]⟩
+  cstMap c := Quotient.mk (ctermSetoid M) ⟨.cst c,by simp [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func]⟩
 lemma eval_henkinModel (s : Sig) (M : Set FForm) (ρ : ℕ→Quotient (ctermSetoid M))
     (t : FTerm) (ht : t.isClosed = true) :
     t.eval (henkinModel s M) ρ = Quotient.mk (ctermSetoid M) ⟨t,ht⟩ := by
   cases t with
-  | var _ => simp [FTerm.isClosed] at ht
+  | var _ => simp [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func] at ht
   | cst c => simp [FTerm.eval,henkinModel]
   | func f args =>
-      simp only [FTerm.isClosed,List.all_eq_true] at ht
+      simp only [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func,List.all_eq_true] at ht
       simp only [FTerm.eval,henkinModel]
       apply Quotient.sound
       change Prov M (.equal (.func f _) (.func f args))
@@ -1959,7 +1959,7 @@ lemma truthLemma (s : Sig) (S : Set FForm) (enum : ℕ→FForm)
             · obtain ⟨c,hc⟩ := henkinTheory_has_witness s S enum hsurj hsent
               have haxM : FForm.imp (p.subst x (.cst c)) (.all x p) ∈ M :=
                 Set.mem_iUnion.mpr ⟨0,hc⟩
-              have hc_closed : (FTerm.cst c).isClosed = true := by simp [FTerm.isClosed]
+              have hc_closed : (FTerm.cst c).isClosed = true := by simp [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func]
               have hsub_sent : (p.subst x (.cst c)).isSent :=
                 FForm.isSent_subst_closed hc_closed hsent
               have hsub_sat : (p.subst x (.cst c)).sat (henkinModel s M) ρ :=
@@ -1996,7 +1996,7 @@ theorem completeness (s : Sig) (S : Set FForm)
   let S_H := henkinTheory s S enum
   let M := lindenbaum S_H enum
   let H := henkinModel s M
-  have hne : Nonempty H.carrier := ⟨Quotient.mk (ctermSetoid M) ⟨.cst 0,by simp [FTerm.isClosed]⟩⟩
+  have hne : Nonempty H.carrier := ⟨Quotient.mk (ctermSetoid M) ⟨.cst 0,by simp [FTerm.isClosed_var,FTerm.isClosed_cst,FTerm.isClosed_func]⟩⟩
   refine ⟨H,hne,fun q hq ρ => ?_⟩
   have hqM : q ∈ M :=
     Set.mem_iUnion.mpr ⟨0,Set.mem_iUnion.mpr ⟨0,hq⟩⟩
