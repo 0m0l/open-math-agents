@@ -23,487 +23,15 @@ with `4 * p ^ 8 < n` and fewer than `4` distinct odd split primes `p` with `4 * 
 namespace PackingTheory223
 open Quaternion OMA.S_oeis_a223734
 
--- Neighbor, primitive transport and signed rotations from the A223734 parent.
-private theorem w_inv {p : ℕ} (hp : p.Prime) {t : ℤ} (ht : ¬ (p:ℤ) ∣ t) :
-    IsCoprime t (p:ℤ) := by
-  apply Int.isCoprime_iff_gcd_eq_one.mpr
-  have hd := Int.gcd_dvd_right t (p:ℤ)
-  rcases (Nat.dvd_prime hp).mp (by exact_mod_cast hd : Int.gcd t (p:ℤ) ∣ p) with h|h
-  · exact h
-  · exact False.elim (ht (h ▸ Int.gcd_dvd_left t (p:ℤ)))
-
-private theorem w_cancel {p : ℕ} (hp : p.Prime) {t : ℤ} (ht : ¬ (p:ℤ) ∣ t)
-    {u z : ℍ[ℤ]} (he : t • u = (p:ℤ) • z) : ∃ w : ℍ[ℤ], u = (p:ℤ) • w := by
-  obtain ⟨a,b,hab⟩ := w_inv hp ht
-  use a • z + b • u
-  calc
-    u = (a*t+b*(p:ℤ)) • u := by rw [hab,one_smul]
-    _ = _ := by rw [add_smul,mul_smul,he]; module
-
-private theorem w_prim_u {p : ℕ} (hp : p.Prime)
-    {u : ℍ[ℤ]} (hu : normSq u = (p:ℤ)) : ∀ z : ℍ[ℤ], u ≠ (p:ℤ) • z := by
-  rintro z rfl
-  rw [normSq_smul,sq,mul_assoc] at hu
-  have hh : (p:ℤ)*normSq z = 1 := by
-    apply mul_left_cancel₀ (by exact_mod_cast hp.ne_zero : (p:ℤ) ≠ 0)
-    rwa [mul_one]
-  exact hp.ne_one (Nat.dvd_one.mp (by exact_mod_cast (show (p:ℤ) ∣ 1 from ⟨_,hh.symm⟩)))
-
-private theorem w_bez {x y z : ℤ} (h : ∀ d : ℕ, (d:ℤ) ∣ x → (d:ℤ) ∣ y → (d:ℤ) ∣ z → d = 1) :
-    ∃ a b c : ℤ, a*x + b*y + c*z = 1 := by
-  have h₁ := Int.gcd_dvd_left ((Int.gcd x y):ℤ) z
-  have h₂ := Int.gcd_dvd_right ((Int.gcd x y):ℤ) z
-  have hg := h _ (h₁.trans (Int.gcd_dvd_left ..)) (h₁.trans (Int.gcd_dvd_right ..)) h₂
-  have hh : IsCoprime ((Int.gcd x y):ℤ) z := Int.isCoprime_iff_gcd_eq_one.mpr hg
-  obtain ⟨u,v,he⟩ := hh
-  rw [Int.gcd_eq_gcd_ab] at he
-  use u * Int.gcdA x y, u * Int.gcdB x y, v
-  linear_combination he
-
-private theorem w_mult {q : ℍ[ℤ]} {d : ℤ} (hq : q.re = 0)
-    (hi : d ∣ q.imI) (hj : d ∣ q.imJ) (hk : d ∣ q.imK) :
-    ∃ r : ℍ[ℤ], q=d • r := by
-  obtain ⟨i,hi⟩ := hi
-  obtain ⟨j,hj⟩ := hj
-  obtain ⟨k,hk⟩ := hk
-  let w : ℍ[ℤ] := ⟨0,i,j,k⟩
-  refine ⟨w,?_⟩
-  apply Quaternion.ext <;> simp only [re_smul,imI_smul,imJ_smul,imK_smul,smul_eq_mul] <;> simp [w,hq,hi,hj,hk]
-
-private theorem w_prim {p : ℕ} (hp : p.Prime) {t : ℤ} (ht : ¬ (p:ℤ) ∣ t)
-    {V W u z : ℍ[ℤ]} (hu : normSq u = (p:ℤ)) (hw : W.re = 0)
-    (hprim : ∃ a b c : ℤ, a*V.imI + b*V.imJ + c*V.imK = 1)
-    (he : W*u = u*V) (hz : W*u = t • u + (p:ℤ) • z) :
-    ∃ a b c : ℤ, a*W.imI + b*W.imJ + c*W.imK = 1 := by
-  obtain ⟨a,b,c,hab⟩ := hprim
-  apply w_bez
-  intro d hi hj hk
-  obtain ⟨r,hr⟩ := w_mult hw hi hj hk
-  have hf : (p:ℤ) • V = (d:ℤ) • (star u * (r*u)) := by
-    rw [← mul_smul_comm,← smul_mul_assoc,← hr,he,← mul_assoc,star_mul_self,hu,coe_mul_eq_smul]
-  have hd : (d:ℤ) ∣ (p:ℤ) := by
-    let s := star u * (r*u)
-    use a*s.imI + b*s.imJ + c*s.imK
-    have H := congrArg (fun q : ℍ[ℤ] => a*q.imI + b*q.imJ + c*q.imK) hf
-    simp only [imI_smul,imJ_smul,imK_smul,smul_eq_mul] at H
-    dsimp only [s]
-    linear_combination H - p*hab
-  rcases (Nat.dvd_prime hp).mp (by exact_mod_cast hd : d ∣ p) with h|hdp
-  · exact h
-  · subst d
-    rw [hr,smul_mul_assoc] at hz
-    obtain ⟨w,hw'⟩ := w_cancel hp ht (show t • u = (p:ℤ) • (r*u-z) by rw [smul_sub, hz,add_sub_cancel_right])
-    exact False.elim (w_prim_u hp hu w hw')
-
-private theorem th_transport {p : ℕ} (hp : p.Prime)
-    {t : ℤ} {V u z : ℍ[ℤ]} (hv : V.re = 0)
-    (hu : normSq u = (p:ℤ)) (hz : u*V = t • u + (p:ℤ) • z) :
-    ∃ W : ℍ[ℤ], W.re = 0 ∧ normSq W = normSq V ∧ W*u = u*V := by
-  let W := Quaternion.coe t + z * star u
-  have he : W*u = u*V := by
-    rw [hz]
-    dsimp only [W]
-    rw [add_mul, mul_assoc,star_mul_self,hu,coe_mul_eq_smul,mul_coe_eq_smul]
-  have hpos : normSq u ≠ 0 := by rw [hu]; exact_mod_cast hp.ne_zero
-  have hu' := normSq_ne_zero.mp hpos
-  have hn : normSq W = normSq V := by
-    have e := congrArg normSq he
-    rw [map_mul,map_mul,mul_comm (normSq u)] at e
-    exact mul_right_cancel₀ hpos e
-  refine ⟨W,sq_eq_neg_normSq.mp ?_,hn,he⟩
-  apply mul_right_cancel₀ hu'
-  rw [sq,mul_assoc,he,← mul_assoc,he,mul_assoc,← sq,sq_eq_neg_normSq.mpr hv,hn,
-    mul_neg,neg_mul,coe_commutes]
-
-
-private theorem w_step {n p : ℕ} (hp : p.Prime) (ho : p ≠ 2) {t : ℤ}
-    (ht : ¬ (p:ℤ) ∣ t) (hd : (p:ℤ) ∣ t^2+(n:ℤ)) (V : ℍ[ℤ])
-    (hv : V.re = 0) (hnv : normSq V = (n:ℤ))
-    (hprim : ∃ a b c : ℤ, a*V.imI + b*V.imJ + c*V.imK = 1) :
-    ∃ W : ℍ[ℤ], (W.re = 0 ∧ normSq W = (n:ℤ) ∧
-        ∃ a b c : ℤ, a*W.imI + b*W.imJ + c*W.imK = 1) ∧
-      ∃ u z : ℍ[ℤ], normSq u = (p:ℤ) ∧ W*u = u*V ∧ W*u = t • u + (p:ℤ) • z := by
-  let a := V.imI
-  let b := V.imJ
-  let c := V.imK
-  have hn : a^2 + b^2 + c^2 = (n:ℤ) := by
-    rw [normSq_def',hv] at hnv
-    simpa [a,b,c] using hnv
-  have hvp : ¬ ((p:ℤ) ∣ a ∧ (p:ℤ) ∣ b ∧ (p:ℤ) ∣ c) := by
-    rintro ⟨h₁,h₂,h₃⟩
-    obtain ⟨r,s,l,he⟩ := hprim
-    have hu : (p:ℤ) ∣ 1 := by
-      rw [← he]
-      exact dvd_add (dvd_add (dvd_mul_of_dvd_right h₁ _) (dvd_mul_of_dvd_right h₂ _))
-        (dvd_mul_of_dvd_right h₃ _)
-    exact hp.ne_one (Nat.dvd_one.mp (by exact_mod_cast hu))
-  obtain ⟨w,x,y,z,hw,⟨d,hd₁⟩,⟨e,hd₂⟩,⟨f,hd₃⟩,⟨g,hd₄⟩⟩ :=
-    UniqueInd.neighbor hp ho t a b c hvp (by rw [← hn] at hd; simpa only [add_assoc] using hd)
-  let u : ℍ[ℤ] := ⟨w,x,y,z⟩
-  let l : ℍ[ℤ] := ⟨d,e,f,g⟩
-  have hu : normSq u = (p:ℤ) := by rw [normSq_def']; exact hw
-  have hz : u*V = t • u + (p:ℤ) • l := by
-    apply Quaternion.ext <;>
-      simp only [re_mul, imI_mul, imJ_mul, imK_mul,re_add, imI_add, imJ_add, imK_add,
-        re_smul, imI_smul, imJ_smul, imK_smul,smul_eq_mul] <;> simp only [u,l,hv] <;> dsimp only [a,b,c] at hd₁ hd₂ hd₃ hd₄ <;> linarith
-  obtain ⟨W,hw₀,hw₁,he⟩ := th_transport hp hv hu hz
-  have hwz := he.trans hz
-  exact ⟨W,⟨hw₀,hw₁.trans hnv,w_prim hp ht hu hw₀ hprim he hwz⟩,u,l,hu,he,hwz⟩
-
-private theorem w_nd2 {p : ℕ} (hp : p.Prime) (ho : p ≠ 2) : ¬ (p:ℤ) ∣ 2 := by
-  intro hd
-  have h : p ∣ 2 := by exact_mod_cast hd
-  exact ho ((Nat.dvd_prime Nat.prime_two).mp h |>.resolve_left hp.ne_one)
-
-private theorem w_opposite {p : ℕ} (hp : p.Prime) (ho : p ≠ 2) {t : ℤ}
-    (ht : ¬ (p:ℤ) ∣ t) {X Q z r : ℍ[ℤ]}
-    (hq : ∀ a : ℍ[ℤ], Q ≠ (p:ℤ) • a)
-    (he : X*Q = t • Q + (p:ℤ) • z) (hf : X*Q = -(t • Q) + (p:ℤ) • r) : False := by
-  have hpr : Prime (p:ℤ) := Int.prime_iff_natAbs_prime.mpr (by simpa using hp)
-  have he' : (2*t) • Q = (p:ℤ) • (r-z) := by
-    have hh : (p:ℤ) • r = t • Q + (t • Q + (p:ℤ) • z) := by
-      rw [← he,hf,← add_assoc,add_neg_cancel,zero_add]
-    rw [smul_sub,hh,mul_smul,two_smul,← add_assoc,add_sub_cancel_right]
-  obtain ⟨a,ha⟩ := w_cancel hp (hpr.not_dvd_mul (w_nd2 hp ho) ht) he'
-  exact hq a ha
-
-
-private theorem w_prod_neg (u v w : ℍ[ℤ])
-    (h₁ : u.re*v.re-u.imI*v.imI-u.imJ*v.imJ-u.imK*v.imK =
-      -(w.re*u.re-w.imI*u.imI-w.imJ*u.imJ-w.imK*u.imK))
-    (h₂ : u.re*v.imI+u.imI*v.re+u.imJ*v.imK-u.imK*v.imJ =
-      -(w.re*u.imI+w.imI*u.re+w.imJ*u.imK-w.imK*u.imJ))
-    (h₃ : u.re*v.imJ-u.imI*v.imK+u.imJ*v.re+u.imK*v.imI =
-      -(w.re*u.imJ-w.imI*u.imK+w.imJ*u.re+w.imK*u.imI))
-    (h₄ : u.re*v.imK+u.imI*v.imJ-u.imJ*v.imI+u.imK*v.re =
-      -(w.re*u.imK+w.imI*u.imJ-w.imJ*u.imI+w.imK*u.re)) :
-    u*v = -(w*u) := by
-  apply Quaternion.ext <;> simp only [re_mul, imI_mul, imJ_mul, imK_mul, re_neg, imI_neg, imJ_neg, imK_neg] <;> assumption
-
-private lemma zero_reverser {V : ℍ[ℤ]} (hv : V.re = 0)
-    (hz : V.imI = 0 ∨ V.imJ = 0 ∨ V.imK = 0) :
-    ∃ E : ℍ[ℤ], normSq E = 1 ∧ E * V = -(V * E) := by
-  rcases hz with h | h | h
-  · refine ⟨⟨0, 1, 0, 0⟩, by decide, ?_⟩
-    apply w_prod_neg <;> (dsimp only; rw [hv, h]; ring)
-  · refine ⟨⟨0, 0, 1, 0⟩, by decide, ?_⟩
-    apply w_prod_neg <;> (dsimp only; rw [hv, h]; ring)
-  · refine ⟨⟨0, 0, 0, 1⟩, by decide, ?_⟩
-    apply w_prod_neg <;> (dsimp only; rw [hv, h]; ring)
-
-private lemma no_zero_of_mod4_eq_three {n : ℕ} (h4 : n % 4 = 3)
-    {V : ℍ[ℤ]} (hv : V.re = 0) (hn : normSq V = (n : ℤ)) :
-    V.imI ≠ 0 ∧ V.imJ ≠ 0 ∧ V.imK ≠ 0 := by
-  have hsq4 : ∀ x : ℤ, x ^ 2 % 4 = 0 ∨ x ^ 2 % 4 = 1 := by
-    intro x
-    have hu : x%2 = 0 ∨ x%2 = 1 := by omega
-    rcases hu with h|h
-    · have he : x^2 = 4*(x/2)^2 := by
-        conv_lhs => rw [show x=2*(x/2) by omega]
-        ring
-      omega
-    · have he : x^2 = 4*((x/2)^2+x/2)+1 := by
-        conv_lhs => rw [show x=2*(x/2)+1 by omega]
-        ring
-      omega
-  rw [normSq_def', hv] at hn
-  have h1 := hsq4 V.imI; have h2 := hsq4 V.imJ; have h3 := hsq4 V.imK
-  refine ⟨?_, ?_, ?_⟩ <;> (intro h0; rw [h0] at hn; omega)
-
-
-private theorem th_prod (u v w : ℍ[ℤ])
-    (h₁ : u.re*v.re-u.imI*v.imI-u.imJ*v.imJ-u.imK*v.imK =
-      w.re*u.re-w.imI*u.imI-w.imJ*u.imJ-w.imK*u.imK)
-    (h₂ : u.re*v.imI+u.imI*v.re+u.imJ*v.imK-u.imK*v.imJ =
-      w.re*u.imI+w.imI*u.re+w.imJ*u.imK-w.imK*u.imJ)
-    (h₃ : u.re*v.imJ-u.imI*v.imK+u.imJ*v.re+u.imK*v.imI =
-      w.re*u.imJ-w.imI*u.imK+w.imJ*u.re+w.imK*u.imI)
-    (h₄ : u.re*v.imK+u.imI*v.imJ-u.imJ*v.imI+u.imK*v.re =
-      w.re*u.imK+w.imI*u.imJ-w.imJ*u.imI+w.imK*u.re) :
-    u*v = w*u := by
-  apply Quaternion.ext <;> simp only [re_mul, imI_mul, imJ_mul, imK_mul] <;> assumption
-
-private theorem th_prod_neg (u v w : ℍ[ℤ])
-    (h₁ : u.re*v.re-u.imI*v.imI-u.imJ*v.imJ-u.imK*v.imK =
-      -(w.re*u.re-w.imI*u.imI-w.imJ*u.imJ-w.imK*u.imK))
-    (h₂ : u.re*v.imI+u.imI*v.re+u.imJ*v.imK-u.imK*v.imJ =
-      -(w.re*u.imI+w.imI*u.re+w.imJ*u.imK-w.imK*u.imJ))
-    (h₃ : u.re*v.imJ-u.imI*v.imK+u.imJ*v.re+u.imK*v.imI =
-      -(w.re*u.imJ-w.imI*u.imK+w.imJ*u.re+w.imK*u.imI))
-    (h₄ : u.re*v.imK+u.imI*v.imJ-u.imJ*v.imI+u.imK*v.re =
-      -(w.re*u.imK+w.imI*u.imJ-w.imJ*u.imI+w.imK*u.re)) :
-    u*v = -(w*u) := by
-  apply Quaternion.ext <;> simp only [re_mul, imI_mul, imJ_mul, imK_mul, re_neg, imI_neg, imJ_neg, imK_neg] <;> assumption
-
-private theorem th_sort (x y z : ℕ) :
-    ∃ a b c : ℕ, a ≤ b ∧ b ≤ c ∧ a^2+b^2+c^2=x^2+y^2+z^2 ∧
-    ((x = a ∧ y = b ∧ z = c) ∨
-     (x = a ∧ y = c ∧ z = b) ∨
-     (x = b ∧ y = a ∧ z = c) ∨
-     (x = b ∧ y = c ∧ z = a) ∨
-     (x = c ∧ y = a ∧ z = b) ∨
-     (x = c ∧ y = b ∧ z = a)) := by
-  rcases le_total x y with h|h
-  · rcases le_total y z with k|k
-    · refine ⟨x,y,z,h,k,rfl,Or.inl ⟨rfl,rfl,rfl⟩⟩
-    rcases le_total x z with l|l
-    · refine ⟨x,z,y,l,k,by ring,?_⟩
-      right; left; exact ⟨rfl,rfl,rfl⟩
-    · refine ⟨z,x,y,l,h,by ring,?_⟩
-      right; right; right; left; exact ⟨rfl,rfl,rfl⟩
-  · rcases le_total x z with k|k
-    · refine ⟨y,x,z,h,k,by ring,?_⟩
-      right; right; left; exact ⟨rfl,rfl,rfl⟩
-    rcases le_total y z with l|l
-    · refine ⟨y,z,x,l,k,by ring,?_⟩
-      right; right; right; right; left; exact ⟨rfl,rfl,rfl⟩
-    · refine ⟨z,y,x,l,h,by ring,?_⟩
-      right; right; right; right; right; exact ⟨rfl,rfl,rfl⟩
-
-private theorem th_sign {x : ℤ} {a : ℕ} (h : x.natAbs = a) :
-    x = (a:ℤ) ∨ x = -(a:ℤ) := by omega
-
-set_option maxHeartbeats 2600000 in
-private theorem th_lift (a b c : ℕ) (x y z : ℤ)
-    (h : (x.natAbs = a ∧ y.natAbs = b ∧ z.natAbs = c) ∨
-     (x.natAbs = a ∧ y.natAbs = c ∧ z.natAbs = b) ∨
-     (x.natAbs = b ∧ y.natAbs = a ∧ z.natAbs = c) ∨
-     (x.natAbs = b ∧ y.natAbs = c ∧ z.natAbs = a) ∨
-     (x.natAbs = c ∧ y.natAbs = a ∧ z.natAbs = b) ∨
-     (x.natAbs = c ∧ y.natAbs = b ∧ z.natAbs = a)) :
-    ∃ e : ℍ[ℤ], (normSq e = 1 ∨ normSq e = 2 ∨ normSq e = 4) ∧
-      (e * (show ℍ[ℤ] from ⟨0,x,y,z⟩) = (show ℍ[ℤ] from ⟨0,a,b,c⟩) * e ∨
-       e * (show ℍ[ℤ] from ⟨0,x,y,z⟩) = -((show ℍ[ℤ] from ⟨0,a,b,c⟩) * e)) := by
-  rcases h with ⟨h,k,l⟩ | ⟨h,k,l⟩ | ⟨h,k,l⟩ | ⟨h,k,l⟩ | ⟨h,k,l⟩ | ⟨h,k,l⟩ <;>
-    rcases th_sign h with rfl|rfl <;> rcases th_sign k with rfl|rfl <;>
-      rcases th_sign l with rfl|rfl
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,0,0⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,0,0,1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,0,1,0⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,0,0⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,0,0⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,0,1,0⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,0,0,1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,0,0⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,0,1,-1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,0,0⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,0,0⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,0,1,1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,0,1,1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,0,0⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,0,0⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,0,1,-1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,-1,0⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,1,0⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,0,1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,0,-1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,0,-1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,0,1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,1,0⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,-1,0⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,1,1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,1,-1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,-1,-1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,-1,1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,-1,1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,-1,-1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,1,-1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,1,1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,-1,-1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,1,1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,1,-1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,-1,1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,-1,1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,1,1,-1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,1,1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,-1,-1,-1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,0,-1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,-1,0⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,0,1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,1,0⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,1,0⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,0,1⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨1,0,-1,0⟩),by decide,Or.inr ?_⟩
-    apply th_prod_neg <;> (dsimp only; ring)
-  · refine ⟨(show ℍ[ℤ] from ⟨0,1,0,-1⟩),by decide,Or.inl ?_⟩
-    apply th_prod <;> (dsimp only; ring)
-
-
-private lemma gcd_one_of_bezout {x y z : ℤ}
-    (h : ∃ a b c : ℤ, a * x + b * y + c * z = 1) :
-    Nat.gcd x.natAbs (Nat.gcd y.natAbs z.natAbs) = 1 := by
-  obtain ⟨a, b, c, habc⟩ := h
-  set d := Nat.gcd x.natAbs (Nat.gcd y.natAbs z.natAbs)
-  have hdx : (d : ℤ) ∣ x := Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _)
-  have hdy : (d : ℤ) ∣ y := Int.ofNat_dvd_left.mpr
-    (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _))
-  have hdz : (d : ℤ) ∣ z := Int.ofNat_dvd_left.mpr
-    (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_right _ _))
-  have hd1 : (d : ℤ) ∣ 1 := by
-    rw [← habc]
-    exact dvd_add (dvd_add (dvd_mul_of_dvd_right hdx a) (dvd_mul_of_dvd_right hdy b))
-      (dvd_mul_of_dvd_right hdz c)
-  exact Nat.dvd_one.mp (Int.ofNat_dvd.mp hd1)
-
-
-private lemma exists_three_of_encard_eq_three {α : Type*} {S : Set α} (h : S.encard = 3) :
-    ∃ t1 t2 t3 : α, t1 ∈ S ∧ ∀ t ∈ S, t = t1 ∨ t = t2 ∨ t = t3 := by
-  classical
-  have hfin : S.Finite := Set.encard_lt_top_iff.mp (by rw [h]; decide)
-  have hcard : hfin.toFinset.card = 3 := by
-    have he := hfin.encard_eq_coe_toFinset_card
-    rw [h] at he
-    exact_mod_cast he.symm
-  obtain ⟨t1, t2, t3, -, -, -, hset⟩ := Finset.card_eq_three.mp hcard
-  refine ⟨t1, t2, t3, ?_, ?_⟩
-  · have : t1 ∈ hfin.toFinset := by rw [hset]; simp
-    exact hfin.mem_toFinset.mp this
-  · intro t ht
-    have : t ∈ hfin.toFinset := hfin.mem_toFinset.mpr ht
-    rw [hset] at this
-    simpa using this
-
-
-private lemma classify_pos {n : ℕ} {t1 t2 t3 : ℕ × ℕ × ℕ}
-    (hall : ∀ t : ℕ × ℕ × ℕ,
-      0 < t.1 ∧ t.1 ≤ t.2.1 ∧ t.2.1 ≤ t.2.2 ∧
-      t.1 ^ 2 + t.2.1 ^ 2 + t.2.2 ^ 2 = n ∧ Nat.gcd t.1 (Nat.gcd t.2.1 t.2.2) = 1 →
-      t = t1 ∨ t = t2 ∨ t = t3)
-    {W : ℍ[ℤ]} (hre : W.re = 0) (hnorm : normSq W = (n : ℤ))
-    (hprim : ∃ a b c : ℤ, a * W.imI + b * W.imJ + c * W.imK = 1)
-    (hnz : W.imI ≠ 0 ∧ W.imJ ≠ 0 ∧ W.imK ≠ 0) :
-    ∃ (c : Fin 6) (E : ℍ[ℤ]),
-      (normSq E = 1 ∨ normSq E = 2 ∨ normSq E = 4) ∧
-      ((c = 0 ∧ E * W = (show ℍ[ℤ] from ⟨0, t1.1, t1.2.1, t1.2.2⟩) * E) ∨
-       (c = 1 ∧ E * W = -((show ℍ[ℤ] from ⟨0, t1.1, t1.2.1, t1.2.2⟩) * E)) ∨
-       (c = 2 ∧ E * W = (show ℍ[ℤ] from ⟨0, t2.1, t2.2.1, t2.2.2⟩) * E) ∨
-       (c = 3 ∧ E * W = -((show ℍ[ℤ] from ⟨0, t2.1, t2.2.1, t2.2.2⟩) * E)) ∨
-       (c = 4 ∧ E * W = (show ℍ[ℤ] from ⟨0, t3.1, t3.2.1, t3.2.2⟩) * E) ∨
-       (c = 5 ∧ E * W = -((show ℍ[ℤ] from ⟨0, t3.1, t3.2.1, t3.2.2⟩) * E))) := by
-  have hsum : W.imI.natAbs ^ 2 + W.imJ.natAbs ^ 2 + W.imK.natAbs ^ 2 = n := by
-    rw [normSq_def', hre] at hnorm
-    have hZ : (W.imI.natAbs : ℤ) ^ 2 + (W.imJ.natAbs : ℤ) ^ 2 + (W.imK.natAbs : ℤ) ^ 2 = (n : ℤ) := by
-      simp only [Int.natCast_natAbs, sq_abs]
-      simpa using hnorm
-    exact_mod_cast hZ
-  have hgcd_raw : Nat.gcd W.imI.natAbs (Nat.gcd W.imJ.natAbs W.imK.natAbs) = 1 :=
-    gcd_one_of_bezout hprim
-  obtain ⟨a, b, c, hab, hbc, hsq, hperm⟩ := th_sort W.imI.natAbs W.imJ.natAbs W.imK.natAbs
-  have hpos_a : 0 < a := by
-    have h1 : 0 < W.imI.natAbs := Int.natAbs_pos.mpr hnz.1
-    have h2 : 0 < W.imJ.natAbs := Int.natAbs_pos.mpr hnz.2.1
-    have h3 : 0 < W.imK.natAbs := Int.natAbs_pos.mpr hnz.2.2
-    rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> assumption
-  have hgcd_abc : Nat.gcd a (Nat.gcd b c) = 1 := by
-    have hperm_gcd : ∀ x y z : ℕ, Nat.gcd x (Nat.gcd y z) = 1 →
-        Nat.gcd x (Nat.gcd z y) = 1 ∧ Nat.gcd y (Nat.gcd x z) = 1 ∧
-        Nat.gcd y (Nat.gcd z x) = 1 ∧ Nat.gcd z (Nat.gcd x y) = 1 ∧
-        Nat.gcd z (Nat.gcd y x) = 1 := by
-      intro x y z h
-      refine ⟨by rwa [Nat.gcd_comm z y], by rwa [Nat.gcd_left_comm],
-        by rw [Nat.gcd_comm z x, Nat.gcd_left_comm]; exact h,
-        by rw [Nat.gcd_left_comm, Nat.gcd_comm z y]; exact h,
-        by rw [Nat.gcd_comm y x, Nat.gcd_left_comm, Nat.gcd_comm z y]; exact h⟩
-    have hp := hperm_gcd _ _ _ hgcd_raw
-    rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-    · exact hgcd_raw
-    · exact hp.1
-    · exact hp.2.1
-    · exact hp.2.2.2.1
-    · exact hp.2.2.1
-    · exact hp.2.2.2.2
-  have hmem := hall (a, b, c) ⟨hpos_a, hab, hbc, hsq.trans hsum, hgcd_abc⟩
-  obtain ⟨E, hEN, hEW⟩ := th_lift a b c W.imI W.imJ W.imK hperm
-  have hW_eq : W = (show ℍ[ℤ] from ⟨0, W.imI, W.imJ, W.imK⟩) := by
-    apply Quaternion.ext <;> first | exact hre | rfl
-  rw [← hW_eq] at hEW
-  rcases hmem with heq | heq | heq
-  · have h1 : a = t1.1 := congrArg Prod.fst heq
-    have h2 : b = t1.2.1 := congrArg (fun p => p.2.1) heq
-    have h3 : c = t1.2.2 := congrArg (fun p => p.2.2) heq
-    rw [h1, h2, h3] at hEW
-    rcases hEW with hpos | hneg
-    · exact ⟨0, E, hEN, Or.inl ⟨rfl, hpos⟩⟩
-    · exact ⟨1, E, hEN, Or.inr (Or.inl ⟨rfl, hneg⟩)⟩
-  · have h1 : a = t2.1 := congrArg Prod.fst heq
-    have h2 : b = t2.2.1 := congrArg (fun p => p.2.1) heq
-    have h3 : c = t2.2.2 := congrArg (fun p => p.2.2) heq
-    rw [h1, h2, h3] at hEW
-    rcases hEW with hpos | hneg
-    · exact ⟨2, E, hEN, Or.inr (Or.inr (Or.inl ⟨rfl, hpos⟩))⟩
-    · exact ⟨3, E, hEN, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hneg⟩)))⟩
-  · have h1 : a = t3.1 := congrArg Prod.fst heq
-    have h2 : b = t3.2.1 := congrArg (fun p => p.2.1) heq
-    have h3 : c = t3.2.2 := congrArg (fun p => p.2.2) heq
-    rw [h1, h2, h3] at hEW
-    rcases hEW with hpos | hneg
-    · exact ⟨4, E, hEN, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hpos⟩))))⟩
-    · exact ⟨5, E, hEN, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hneg⟩))))⟩
-
-
-private theorem w_coord {x y z A B C a b c : ℤ}
-    (hab : a*A+b*B+c*C=1) (h₁ : y*C-z*B = B*z-C*y)
-    (h₂ : z*A-x*C = C*x-A*z) (h₃ : x*B-y*A = A*y-B*x) :
-    x = (a*x+b*y+c*z)*A ∧ y = (a*x+b*y+c*z)*B ∧ z = (a*x+b*y+c*z)*C := by
-  refine ⟨?_,?_,?_⟩ <;> apply mul_left_cancel₀ (by decide : (2:ℤ) ≠ 0)
-  · linear_combination -2*x*hab + b*h₃ - c*h₂
-  · linear_combination -2*y*hab + c*h₁ - a*h₃
-  · linear_combination -2*z*hab + a*h₂ - b*h₁
+-- Lemmas shared verbatim with the parent reduction module.
+open private w_inv w_prim_u w_step w_nd2 w_opposite WalkInd.zero_reverser
+  WalkInd.no_zero_of_mod4_eq_three exists_three_of_encard_eq_three classify_pos w_coord
+  sq_mod8_cases
+  from OMAReductions.R_oeis_a223734_R1_H3_R1_H2_R1
 
 private theorem th_nd {p : ℕ} (hp : p.Prime) (ho : p ≠ 2) {k : ℤ}
     (hk : k = 1 ∨ k = 2 ∨ k = 4) : ¬ (p:ℤ) ∣ k := by
-  have ht : ¬ (p:ℤ) ∣ 2 := by
-    intro hd
-    have h : p ∣ 2 := by exact_mod_cast hd
-    exact ho ((Nat.dvd_prime Nat.prime_two).mp h |>.resolve_left hp.ne_one)
+  have ht := w_nd2 hp ho
   have he := Int.prime_iff_natAbs_prime.mpr (by simpa using hp : (p:ℤ).natAbs.Prime)
   rcases hk with rfl|rfl|rfl
   · intro h; exact ht (dvd_trans h (one_dvd _))
@@ -855,18 +383,6 @@ private theorem plane (P : Finset ℕ) (u v : ℕ → ℝ) {B : ℝ} (hB : 0 < B
   rw [← eq,Nat.cast_add]
   linarith
 
-private theorem sq_four (x : ℤ) : x ^ 2 % 4 = 0 ∨ x ^ 2 % 4 = 1 := by
-  have hh : x%2 = 0 ∨ x%2 = 1 := by omega
-  rcases hh with h|h
-  · have he : x^2 = 4*(x/2)^2 := by
-      conv_lhs => rw [show x=2*(x/2) by omega]
-      ring
-    omega
-  · have he : x^2 = 4*((x/2)^2+x/2)+1 := by
-      conv_lhs => rw [show x=2*(x/2)+1 by omega]
-      ring
-    omega
-
 private theorem scale_bound {n X p q : ℕ} {a b d z k : ℤ}
     (hn : k=4 ∨ (k=2 ∧ (n%4=1 ∨ n%4=2)))
     (hp : p ≤ X) (hq : q ≤ X) (ha : a=p ∨ a=2*(p:ℤ) ∨ a=4*(p:ℤ))
@@ -889,10 +405,10 @@ private theorem scale_bound {n X p q : ℕ} {a b d z k : ℤ}
   by_cases hh : d^2 = 1
   · rw [hh] at he ⊢
     rw [mul_one] at he
-    have := sq_four z
+    have := sq_mod8_cases z
     norm_num
     rcases hprod with h|h|h|h|h <;> omega
-  · have hf := sq_four d
+  · have hf := sq_mod8_cases d
     have hh' : 4 ≤ d^2 := by omega
     nlinarith only [hup,mul_le_mul_of_nonneg_left hh' (sq_nonneg (X:ℤ))]
 
@@ -982,7 +498,7 @@ private def Reach (n : ℕ) (V : ℍ[ℤ]) (p : ℕ) : Prop :=
 
 private theorem rev_of_not_pos {V : ℍ[ℤ]} (hv : V.re=0) (hz : ¬ Pos V) :
     ∃ E : ℍ[ℤ], normSq E = 1 ∧ E*V = -(V*E) := by
-  apply zero_reverser hv
+  apply WalkInd.zero_reverser hv
   unfold Pos at hz
   tauto
 
@@ -1053,9 +569,9 @@ private theorem mod4_nonzero {n : ℕ} {V : ℍ[ℤ]} (hv : Prim n V) : n%4 ≠ 
   have hh (t : ℤ) : t^2 % 4 = 0 → 2 ∣ t := by
     intro ht
     exact Int.prime_two.dvd_of_dvd_pow (show (2:ℤ) ∣ t^2 by omega)
-  have := sq_four V.imI
-  have := sq_four V.imJ
-  have := sq_four V.imK
+  have := sq_mod8_cases V.imI
+  have := sq_mod8_cases V.imJ
+  have := sq_mod8_cases V.imK
   have hd : (2:ℤ) ∣ 1 := by
     rw [← hbez]
     exact dvd_add (dvd_add (dvd_mul_of_dvd_right (hh _ (by omega)) _)
@@ -1095,7 +611,7 @@ theorem count_split_of_term {n X : ℕ} (hn : 6000 < n) (hX : 0 < X) (hterm : Is
   · obtain ⟨U,hU,hu⟩ := hz
     have h4 : n%4 = 1 ∨ n%4 = 2 := by
       have hh := mod4_nonzero hU
-      have h3 : n%4 ≠ 3 := fun e => hu (no_zero_of_mod4_eq_three e hU.1 hU.2.1)
+      have h3 : n%4 ≠ 3 := fun e => hu (WalkInd.no_zero_of_mod4_eq_three e hU.1 hU.2.1)
       omega
     let f := Reach n V
     have h1 := reach_count hn0 hX hterm (k:=2) (Or.inr ⟨rfl,h4⟩) hV (P.filter f)
