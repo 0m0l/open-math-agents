@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a275115_R1
 
+-- Previous proof credited @qwe75983 (#330614); shortened by @cgaray using Claude Code.
+
 -- Credit: @qwe75983
 
 /-!
@@ -20,9 +22,9 @@ private def box (n p : ℕ) : Bool :=
       decide (1 < d ∧ d < m ∧ m % d = 0)
 
 private theorem witness (d n x r : ℕ)
-    (hp : (n + d).Prime) (data : 1 ≤ n ∧ 0 < x ∧ n + d = x ^ 2 + n * 2 ^ 2 ∧
-      n + d ≤ 88 ^ 2 ∧ n + d ≤ n * 3 ^ 2 ∧ r ^ 2 < d ∧ d < (r + 1) ^ 2)
-    (tested : box n (n + d) = true) :
+    (hp : (n + d).Prime := by norm_num) (data : 1 ≤ n ∧ 0 < x ∧ n + d = x ^ 2 + n * 2 ^ 2 ∧
+      n + d ≤ 88 ^ 2 ∧ n + d ≤ n * 3 ^ 2 ∧ r ^ 2 < d ∧ d < (r + 1) ^ 2 := by decide)
+    (tested : box n (n + d) = true := by decide +kernel) :
     ∃ m p : ℕ, 1 ≤ m ∧ IsLeast (S m) p ∧ d = p - m ∧ ¬ IsSquare d := by
   obtain ⟨hn, hx, eq, bigX, bigY, lo, hi⟩ := data
   refine ⟨n, n + d, hn, ⟨⟨hp, x, 2, hx, by decide, eq⟩, ?_⟩, by omega, ?_⟩
@@ -55,14 +57,14 @@ theorem OMA.solution : OMA.R_oeis_a275115_R1.H2 := by
   intro d hd
   simp only [known, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact A275115.witness 24 5 3 4 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 132 41 3 11 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 258 59 9 16 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 1032 341 3 32 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 1167 314 15 34 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 1518 479 9 38 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 2103 626 15 45 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 2472 749 15 49 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 2652 881 3 51 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 2706 755 21 52 (by norm_num) (by decide) (by decide +kernel)
-  · exact A275115.witness 5793 1784 21 76 (by norm_num) (by decide) (by decide +kernel)
+  · exact A275115.witness 24 5 3 4
+  · exact A275115.witness 132 41 3 11
+  · exact A275115.witness 258 59 9 16
+  · exact A275115.witness 1032 341 3 32
+  · exact A275115.witness 1167 314 15 34
+  · exact A275115.witness 1518 479 9 38
+  · exact A275115.witness 2103 626 15 45
+  · exact A275115.witness 2472 749 15 49
+  · exact A275115.witness 2652 881 3 51
+  · exact A275115.witness 2706 755 21 52
+  · exact A275115.witness 5793 1784 21 76
