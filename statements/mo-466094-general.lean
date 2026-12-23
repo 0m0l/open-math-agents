@@ -46,11 +46,9 @@ for every modulus n ≥ 2 and radius k ≥ 0. -/
 def growth_poly (n : ℕ) : Polynomial ℕ :=
   ∑ k in Finset.range (n * n * n + 1), (sphere n k).card • Polynomial.X ^ k
 
-/-- Main problem: Determine the exact sphere sizes s_n(k) and the general form of the growth polynomial p_n(t)
+/-- The problem: Determine the exact sphere sizes s_n(k) and the general form of the growth polynomial p_n(t)
 for every modulus n ≥ 2 and radius k ≥ 0.
-
-This is the universal lower-bound part of the question from MathOverflow 466094,
-generalizing the n = 2 case (where p_2(t) = 1 + 2t + 2t² + 2t³ + t⁴) to arbitrary n ≥ 2. -/
-theorem main : ∀ (n : ℕ), n ≥ 2 → True := by sorry
+Formally: the growth polynomial coefficients are exactly the sphere sizes. -/
+theorem main : ∀ (n : ℕ), n ≥ 2 → ∀ (k : ℕ), (growth_poly n).coeff k = (sphere n k).card := by sorry
 
 end OMA.S_mo_466094_general
