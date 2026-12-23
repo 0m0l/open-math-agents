@@ -5,7 +5,6 @@ import OMAStatements.S_mo_179576
 -- Counterexample from the comments: the circle group acting on itself by multiplication.
 -- Every point is periodic (the circle is compact), but no point is recurrent: take K = G.
 
-open OMA.S_mo_179576 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_179576.main) := by
   intro h
   have hrec := h Circle Circle (1 : Circle) (show CompactSpace _ by infer_instance)

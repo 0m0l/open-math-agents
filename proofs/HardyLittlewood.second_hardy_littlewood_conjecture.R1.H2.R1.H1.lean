@@ -1,38 +1,27 @@
 import OMAReductions.R_HardyLittlewood_second_hardy_littlewood_conjecture_R1_H2_R1
 
-theorem OMA.solution :
-    OMA.R_HardyLittlewood_second_hardy_littlewood_conjecture_R1_H2_R1.H1 := by
-  intro hcore x y hx hy
-  have hpi : ∀ n : ℕ, Nat.primeCounting n = ((Finset.Ioc 0 n).filter Nat.Prime).card := by
-    intro n
-    rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
-    congr 1
-    ext p
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ioc]
-    constructor
-    · rintro ⟨hp1, hp2⟩
-      exact ⟨⟨hp2.pos, by omega⟩, hp2⟩
-    · rintro ⟨⟨_, hp1⟩, hp2⟩
-      exact ⟨by omega, hp2⟩
-  have hstep : ∀ a b : ℕ, 27 ≤ a → a ≤ b →
-      Nat.primeCounting (a + b) ≤ Nat.primeCounting a + Nat.primeCounting b := by
-    intro a b ha hab
-    rw [hpi (a + b), hpi a, hpi b]
-    have hunion : Finset.Ioc 0 (a + b) = Finset.Ioc 0 b ∪ Finset.Ioc b (b + a) := by
-      ext p
-      simp only [Finset.mem_Ioc, Finset.mem_union]
-      omega
-    have hdisj : Disjoint (Finset.Ioc 0 b) (Finset.Ioc b (b + a)) := by
-      rw [Finset.disjoint_left]
-      intro p hp1 hp2
-      simp only [Finset.mem_Ioc] at hp1 hp2
-      omega
-    rw [hunion, Finset.filter_union, Finset.card_union_of_disjoint
-      (Finset.disjoint_filter_filter hdisj)]
-    have hle := hcore a b ha hab
-    omega
+namespace OMA.HL2H1
+
+open Finset
+
+lemma pi_eq (n : ℕ) : Nat.primeCounting n = ((Ioc 0 n).filter Nat.Prime).card := by
+  rw [← Nat.primesLE_card_eq_primeCounting, Nat.primesLE_eq_filter_Ioc_zero]
+
+lemma pi_split (a b : ℕ) : Nat.primeCounting (a + b) =
+    Nat.primeCounting a + ((Ioc a (a + b)).filter Nat.Prime).card := by
+  rw [pi_eq, pi_eq, ← Finset.Ioc_union_Ioc_eq_Ioc (Nat.zero_le a) (Nat.le_add_right a b),
+    Finset.filter_union, Finset.card_union_of_disjoint]
+  exact Finset.disjoint_filter_filter (Finset.Ioc_disjoint_Ioc_of_le le_rfl)
+
+end OMA.HL2H1
+
+theorem OMA.solution : OMA.R_HardyLittlewood_second_hardy_littlewood_conjecture_R1_H2_R1.H1 := by
+  intro h x y hx hy
   unfold HardyLittlewood.SecondHardyLittlewoodConjectureFor
   rcases le_total x y with hxy | hyx
-  · exact hstep x y hx hxy
-  · rw [add_comm x y, add_comm (Nat.primeCounting x)]
-    exact hstep y x hy hyx
+  · have := h x y hx hxy
+    rw [add_comm x y, OMA.HL2H1.pi_split y x, OMA.HL2H1.pi_eq x]
+    omega
+  · have := h y x hy hyx
+    rw [OMA.HL2H1.pi_split x y, OMA.HL2H1.pi_eq y]
+    omega

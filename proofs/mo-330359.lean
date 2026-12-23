@@ -1,119 +1,50 @@
 import OMAStatements.S_mo_330359
 import Mathlib
 
-namespace MO330359P
+open Real OMA.S_mo_330359
+private lemma constPos {g : ℝ → ℝ} (h : ∀ x, 0 < x → HasDerivAt g 0 x) {x : ℝ} (hx : 0 < x) : g x = g 1 := by
+  apply (convex_Ioi (0 : ℝ)).is_const_of_fderivWithin_eq_zero (𝕜 := ℝ) (fun y hy => (h y hy).differentiableAt.differentiableWithinAt) _ hx (by norm_num : (1 : ℝ) ∈ Set.Ioi 0)
+  intro y hy
+  rw [(h y hy).differentiableAt.fderivWithin (uniqueDiffOn_Ioi _ _ hy), (h y hy).hasFDerivAt.fderiv]
+  simp
 
-lemma const_on {g : ℝ → ℝ} (h : ∀ x, 0 < x → HasDerivAt g 0 x) :
-    ∀ x, 0 < x → g x = g 1 := by
-  intro x hx
-  exact IsOpen.is_const_of_deriv_eq_zero isOpen_Ioi (convex_Ioi (0:ℝ)).isPreconnected
-    (fun y hy => (h y hy).differentiableAt.differentiableWithinAt)
-    (fun y hy => (h y hy).deriv) hx (show (0:ℝ) < 1 by norm_num)
+private lemma uniq {u v w : ℝ → ℝ} (d : ∀ x, 0 < x → HasDerivAt u (v x) x ∧ HasDerivAt v (w x) x) (eqn : ∀ x, 0 < x → x*w x-(2*x-1)*v x+(x-1)*u x=0) (a : u 1=0) (b : v 1=0) {x : ℝ} (hx : 0<x) : u x=0 := by
+  have de (y : ℝ) : HasDerivAt (fun t => exp (-t)) (-exp (-y)) y := by simpa [Function.comp_def] using (Real.hasDerivAt_exp (-y)).comp y (hasDerivAt_neg y)
+  have hv (y : ℝ) (hy : 0<y) : v y = u y := by
+    have H := constPos (g := fun t => t * (v t-u t)*exp (-t)) (fun t ht => by
+      convert (((hasDerivAt_id t).mul ((d t ht).2.sub (d t ht).1)).mul (de t)) using 1 <;> first | rfl | (try dsimp); linear_combination -exp (-t) * eqn t ht) hy
+    simp [a,b,hy.ne', sub_eq_zero] at H
+    tauto
+  have H := constPos (g := fun t => u t * exp (-t)) (fun t ht => by
+    convert ((d t ht).1.mul (de t)) using 1 <;> first | rfl | (rw [hv t ht]; ring)) hx
+  simpa [a] using H
 
-lemma forward (f f' f'' : ℝ → ℝ)
-    (hd : ∀ x, 0 < x → HasDerivAt f (f' x) x ∧ HasDerivAt f' (f'' x) x)
-    (hode : ∀ x, 0 < x → x * f'' x - (2 * x - 1) * f' x + (x - 1) * f x = x ^ 2 - 3 * x + 1)
-    (h1 : f 1 = 1) (h2 : f'' 1 = Real.exp 1) : ∀ x, 0 < x → f x = OMA.S_mo_330359.L x := by
-  have hf'1 : f' 1 = Real.exp 1 + 1 := by
-    have := hode 1 one_pos
-    rw [h2] at this
-    linarith
-  -- W x = x * exp(-x) * (f' x - f x) + exp(-x) * (x^2 - x) is constant
-  set W : ℝ → ℝ := fun x => x * Real.exp (-x) * (f' x - f x) + Real.exp (-x) * (x * x - x) with hW
-  have hWd : ∀ x, 0 < x → HasDerivAt W 0 x := by
-    intro x hx
-    have he : HasDerivAt (fun x => Real.exp (-x)) (Real.exp (-x) * (-1)) x :=
-      (hasDerivAt_neg x).exp
-    have h1' := ((hasDerivAt_id x).mul he).mul ((hd x hx).2.sub (hd x hx).1)
-    have h2' := he.mul (((hasDerivAt_id x).mul (hasDerivAt_id x)).sub (hasDerivAt_id x))
-    have := h1'.add h2'
-    refine this.congr_deriv ?_
-    have := hode x hx
-    simp only [id_eq, Pi.sub_apply, Pi.mul_apply, Pi.add_apply]
-    have e : Real.exp (-x) * (x * f'' x - (2 * x - 1) * f' x + (x - 1) * f x - (x ^ 2 - 3 * x + 1)) = 0 := by
-      rw [this]; ring
-    linear_combination e
-  have hW1 : W 1 = 1 := by
-    simp only [hW, hf'1, h1]
-    rw [Real.exp_neg]
-    field_simp
-    ring
-  have hWx : ∀ x, 0 < x → W x = 1 := fun x hx => (const_on hWd x hx).trans hW1
-  set V : ℝ → ℝ := fun x => Real.exp (-x) * f x - Real.log x - x * Real.exp (-x) with hV
-  have hVd : ∀ x, 0 < x → HasDerivAt V 0 x := by
-    intro x hx
-    have he : HasDerivAt (fun x => Real.exp (-x)) (Real.exp (-x) * (-1)) x :=
-      (hasDerivAt_neg x).exp
-    have := ((he.mul (hd x hx).1).sub (Real.hasDerivAt_log hx.ne')).sub ((hasDerivAt_id x).mul he)
-    refine this.congr_deriv ?_
-    have hw := hWx x hx
-    simp only [hW] at hw
-    simp only [id_eq, Pi.sub_apply, Pi.mul_apply, Pi.add_apply]
-    field_simp
-    linear_combination hw
-  have hV1 : V 1 = 0 := by
-    simp only [hV, h1, Real.log_one]
-    ring
-  intro x hx
-  have hv := (const_on hVd x hx).trans hV1
-  simp only [hV] at hv
-  unfold OMA.S_mo_330359.L
-  have hpos : Real.exp (-x) * Real.exp x = 1 := by rw [← Real.exp_add]; simp
-  have : f x = Real.exp x * (Real.exp (-x) * f x) := by
-    rw [← mul_assoc, mul_comm (Real.exp x), hpos, one_mul]
-  rw [this]
-  have : Real.exp (-x) * f x = Real.log x + x * Real.exp (-x) := by linarith
-  rw [this]
-  linear_combination x * hpos
-
-noncomputable def L1 (x : ℝ) : ℝ := 1 + Real.exp x * Real.log x + Real.exp x / x
-noncomputable def L2 (x : ℝ) : ℝ :=
-  Real.exp x * Real.log x + 2 * (Real.exp x / x) - Real.exp x / x ^ 2
-
-lemma hasDerivAt_L {x : ℝ} (hx : 0 < x) : HasDerivAt OMA.S_mo_330359.L (L1 x) x := by
-  have := (hasDerivAt_id x).add ((Real.hasDerivAt_exp x).mul (Real.hasDerivAt_log hx.ne'))
-  refine this.congr_deriv ?_
-  simp only [L1]
-  field_simp
-  ring
-
-lemma hasDerivAt_L1 {x : ℝ} (hx : 0 < x) : HasDerivAt L1 (L2 x) x := by
-  have := ((hasDerivAt_const x (1:ℝ)).add ((Real.hasDerivAt_exp x).mul
-    (Real.hasDerivAt_log hx.ne'))).add ((Real.hasDerivAt_exp x).div (hasDerivAt_id x) hx.ne')
-  have h : HasDerivAt ((fun _ => (1:ℝ)) + Real.exp * Real.log + Real.exp / id) (L2 x) x :=
-    this.congr_deriv (by simp only [L2, id_eq]; field_simp; ring)
-  exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall (fun y => by simp [L1]))
-
-lemma backward (f f' f'' : ℝ → ℝ)
-    (hd : ∀ x, 0 < x → HasDerivAt f (f' x) x ∧ HasDerivAt f' (f'' x) x)
-    (hL : ∀ x, 0 < x → f x = OMA.S_mo_330359.L x) :
-    ((∀ x, 0 < x → x * f'' x - (2 * x - 1) * f' x + (x - 1) * f x = x ^ 2 - 3 * x + 1) ∧
-          f 1 = 1 ∧ f'' 1 = Real.exp 1) := by
-  have hf' : ∀ x, 0 < x → f' x = L1 x := by
-    intro x hx
-    have hev : f =ᶠ[nhds x] OMA.S_mo_330359.L :=
-      Filter.eventually_of_mem (isOpen_Ioi.mem_nhds hx) (fun y hy => hL y hy)
-    exact (hd x hx).1.unique ((hasDerivAt_L hx).congr_of_eventuallyEq hev)
-  have hf'' : ∀ x, 0 < x → f'' x = L2 x := by
-    intro x hx
-    have hev : f' =ᶠ[nhds x] L1 :=
-      Filter.eventually_of_mem (isOpen_Ioi.mem_nhds hx) (fun y hy => hf' y hy)
-    exact (hd x hx).2.unique ((hasDerivAt_L1 hx).congr_of_eventuallyEq hev)
-  refine ⟨?_, ?_, ?_⟩
-  · intro x hx
-    rw [hf'' x hx, hf' x hx, hL x hx]
-    simp only [L1, L2, OMA.S_mo_330359.L]
-    field_simp
-    ring
-  · rw [hL 1 one_pos]; simp [OMA.S_mo_330359.L]
-  · rw [hf'' 1 one_pos]; simp [L2]; ring
-
-end MO330359P
-
-theorem OMA.solution : type_of% @OMA.S_mo_330359.main := by
-  intro f f' f'' hd
+ theorem OMA.solution : type_of% @OMA.S_mo_330359.main := by
+  intro f p q d
+  let P := fun x : ℝ => 1 + (exp x * log x + exp x * x⁻¹)
+  let Q := fun x : ℝ => (exp x * log x + exp x * x⁻¹) + (exp x * x⁻¹ + exp x * (-1 / x^2))
+  have D (x : ℝ) (hx : 0<x) : HasDerivAt L (P x) x ∧ HasDerivAt P (Q x) x := by
+    have E := Real.hasDerivAt_exp x
+    have A := E.mul (Real.hasDerivAt_log hx.ne')
+    constructor
+    · exact (hasDerivAt_id x).add A
+    · simpa [P,Q] using ((A.add (E.mul ((hasDerivAt_id x).inv hx.ne'))).const_add 1)
+  have eqn (x : ℝ) (hx : 0<x) : x*Q x-(2*x-1)*P x+(x-1)*L x=x^2-3*x+1 := by
+    dsimp [Q,P,L]; field_simp; ring
   constructor
-  · rintro ⟨hode, h1, h2⟩
-    exact MO330359P.forward f f' f'' hd hode h1 h2
-  · intro hL
-    exact MO330359P.backward f f' f'' hd hL
+  · rintro ⟨h,a,b⟩ x hx
+    apply sub_eq_zero.mp
+    apply uniq (u := fun t => f t-L t) (v := fun t => p t-P t) (w := fun t => q t-Q t) _ _ _ _ hx
+    · intro t ht; exact ⟨((d t ht).1.sub (D t ht).1), ((d t ht).2.sub (D t ht).2)⟩
+    · intro t ht; linear_combination h t ht - eqn t ht
+    · simp [a,L]
+    · have H := h 1 (by norm_num); simp [a,b,P] at * <;> linarith
+  · intro h
+    have trans {g k : ℝ → ℝ} (e : ∀ t, 0<t → g t=k t) {x z : ℝ} (hx : 0<x) (dz : HasDerivAt k z x) : HasDerivAt g z x := by
+      apply dz.congr_of_eventuallyEq
+      filter_upwards [isOpen_Ioi.eventually_mem hx] with t ht using e t ht
+    have hp (x : ℝ) (hx : 0<x) := (d x hx).1.unique (trans h hx (D x hx).1)
+    have hq (x : ℝ) (hx : 0<x) := (d x hx).2.unique (trans hp hx (D x hx).2)
+    refine ⟨fun x hx => by rw [hp x hx,hq x hx,h x hx]; exact eqn x hx, ?_, ?_⟩
+    · simpa [L] using h 1 (by norm_num)
+    · rw [hq 1 (by norm_num)]; simp [Q]

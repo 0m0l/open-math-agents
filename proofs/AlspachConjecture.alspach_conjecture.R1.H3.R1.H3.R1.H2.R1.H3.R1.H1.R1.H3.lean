@@ -1,10 +1,13 @@
 import OMAReductions.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H2_R1_H3_R1_H1_R1
-import Mathlib.Combinatorics.SimpleGraph.Circulant
+import Mathlib
 
-/-! Even-order decompositions of C_n(1,2,3) with one Hamilton cycle, n at least 18.
-The two-path (Hamilton plus middle cycle) machinery follows the odd-order sibling step. -/
+/-!
+The circulant with jumps one, two, and three admits the prescribed decomposition
+with a Hamilton cycle, cycles of lengths three through five, and at most one
+additional cycle. A spanning path is extended in consecutive intervals and then closed.
+-/
 
-/- Circulant -/
+/- adapted from `sizeThreeHam` in AlspachConjecture.alspach_conjecture.R1.H3.R1.H3.R1.H1.R1.H3.R1.H4.lean -/
 section
 open SimpleGraph AlspachConjecture
 
@@ -18,54 +21,10 @@ def Realizes {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (m : Multiset ℕ) : Prop :=
   ∃ C : Multiset (Cycle G), IsCycleDecomposition G C ∧ lengths C = m
 
-variable {V : Type*} {G H K : SimpleGraph V}
-
-def liftCycle (h : G ≤ K) (c : Cycle G) : Cycle K :=
-  ⟨c.base, c.walk.mapLe h, c.isCycle.map (by exact Function.injective_id)⟩
-
-@[simp] theorem lift_edges (h : G ≤ K) (c : Cycle G) :
-    (liftCycle h c).edges = c.edges := c.walk.edges_mapLe_eq_edges h
-
-@[simp] theorem lift_length (h : G ≤ K) (c : Cycle G) :
-    (liftCycle h c).length = c.length := c.walk.length_mapLe h
-
-open Classical in
-private theorem count_lift [DecidableEq V] (h : G ≤ K) (C : Multiset (Cycle G)) (e : Sym2 V) :
-    ((C.map (liftCycle h)).filter fun c => e ∈ c.edges).card =
-      (C.filter fun c => e ∈ c.edges).card := by
-  induction C using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih => by_cases he : e ∈ a.edges <;> simp [he, ih]
-
-open Classical in
-private theorem count_edges [Fintype V] [DecidableEq V] (C : Multiset (Cycle G)) (hc : IsCycleDecomposition G C)
-    (e : Sym2 V) : (C.filter fun c => e ∈ c.edges).card = if e ∈ G.edgeSet then 1 else 0 := by
-  split_ifs with he
-  · exact hc e (mem_edgeFinset.mpr he)
-  · suffices C.filter (fun c => e ∈ c.edges) = 0 by simp [this]
-    apply Multiset.eq_zero_iff_forall_notMem.mpr
-    intro c hc'
-    exact he (c.walk.edges_subset_edgeSet (Multiset.mem_filter.mp hc').2)
-
-theorem join [Fintype V] [DecidableEq V] {m r : Multiset ℕ} (hg : G ≤ K) (hh : H ≤ K)
-    (partition : ∀ e ∈ K.edgeSet, e ∈ H.edgeSet ↔ e ∉ G.edgeSet)
-    (a : Realizes G m) (b : Realizes H r) : Realizes K (m + r) := by
-  classical
-  obtain ⟨A, hA, rfl⟩ := a
-  obtain ⟨B, hB, rfl⟩ := b
-  refine ⟨A.map (liftCycle hg) + B.map (liftCycle hh), ?_, ?_⟩
-  · intro e he
-    rw [Multiset.filter_add, Multiset.card_add, count_lift, count_lift,
-      count_edges A hA, count_edges B hB]
-    have := partition e (mem_edgeFinset.mp he)
-    split_ifs <;> tauto
-  · simp [lengths, Multiset.map_map]
-
-
 end TwoHams
 end
 
-/- Difference -/
+/- A short jump and its starting vertex determine an undirected edge uniquely. -/
 section
 open SimpleGraph AlspachConjecture Fin.NatCast
 
@@ -107,77 +66,10 @@ theorem circulant_edge_iff (short : Short n S) (e : Sym2 (Fin n)) :
       have nz : (d : Fin n) ≠ 0 := by intro hz; rw [hz] at val; simp at val; omega
       rcases Sym2.eq_iff.mp he with ⟨ha,hb⟩|⟨ha,hb⟩ <;> subst a <;> subst b <;> simp_all
 
-def shift (t : Fin n) : Circulant n S →g Circulant n S where
-  toFun x := x+t
-  map_rel' := (circulantGraph_adj_translate).mpr
-
-def shiftCycle (t : Fin n) (c : Cycle (Circulant n S)) : Cycle (Circulant n S) :=
-  ⟨c.base+t, c.walk.map (shift t), c.isCycle.map (add_left_injective t)⟩
-
-@[simp] theorem shift_length (t : Fin n) (c : Cycle (Circulant n S)) :
-    (shiftCycle t c).length = c.length := c.walk.length_map _
-
-
-
 end TwoHams
 end
 
-/- Relabel -/
-section
-open SimpleGraph AlspachConjecture
-
-namespace TwoHams
-
-variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-
-def relabelCycle (f : G ≃g H) (c : Cycle G) : Cycle H :=
-  ⟨f c.base, c.walk.map f.toHom, c.isCycle.map f.injective⟩
-
-@[simp] theorem relabel_length (f : G ≃g H) (c : Cycle G) :
-    (relabelCycle f c).length = c.length := c.walk.length_map _
-
-
-
-end TwoHams
-end
-
-/- EmbeddedCycles -/
-section
-open SimpleGraph AlspachConjecture
-
-namespace TwoHams
-
-theorem realizes_map {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
-    (f : V ↪ W) {G : SimpleGraph V} {m : Multiset ℕ} (h : Realizes G m) :
-    Realizes (G.map f) m := by
-  classical
-  let hom := (Embedding.map f G).toHom
-  let move (c : Cycle G) : Cycle (G.map f) :=
-    ⟨f c.base,c.walk.map hom,c.isCycle.map f.injective⟩
-  have edge (c : Cycle G) (e : Sym2 V) :
-      f.sym2Map e ∈ (move c).edges ↔ e ∈ c.edges := by
-    change _ ∈ (c.walk.map hom).edges ↔ _
-    rw [Walk.edges_map,List.mem_map]
-    exact ⟨fun ⟨d,hd,eq⟩ => f.sym2Map.injective eq ▸ hd,fun he => ⟨_,he,rfl⟩⟩
-  obtain ⟨C,dec,rfl⟩ := h
-  refine ⟨C.map move,?_,?_⟩
-  · intro e he
-    have mem : e ∈ (G.map f).edgeSet := by
-      apply mem_edgeFinset.mp
-      convert he using 0
-      congr!
-    rw [edgeSet_map] at mem
-    obtain ⟨d,hd,rfl⟩ := mem
-    rw [Multiset.filter_map,Multiset.card_map]
-    simpa only [Function.comp_def,edge] using dec d (mem_edgeFinset.mpr hd)
-  · change Multiset.map _ (Multiset.map move C) = Multiset.map _ C
-    rw [Multiset.map_map]
-    exact congrArg (fun g => Multiset.map g C) (funext fun c => c.walk.length_map hom)
-
-end TwoHams
-end
-
-/- Tables -/
+/- Read a cycle from a list of successive vertices. -/
 section
 open SimpleGraph AlspachConjecture
 
@@ -201,26 +93,12 @@ def cycle? : List V → Option (Cycle G)
 
 def cycles (rows : List (List V)) := rows.filterMap (cycle? G)
 
-theorem realizes [Fintype V] (rows : List (List V)) (m : Multiset ℕ)
-    (coverage : ∀ x y, G.Adj x y →
-      ((cycles G rows).filter fun c => decide (s(x,y) ∈ c.edges)).length = 1)
-    (sizes : ((cycles G rows).map SimpleGraph.Cycle.length : Multiset ℕ) = m) : Realizes G m := by
-  have hc : IsCycleDecomposition G (cycles G rows : Multiset _) := by
-    intro e he
-    induction e using Sym2.ind with
-    | h x y => exact coverage x y (mem_edgeFinset.mp he)
-  unfold Realizes
-  refine ⟨(cycles G rows : Multiset (Cycle G)), ?_, ?_⟩
-  · convert hc using 0
-    congr!
-  · simpa only [lengths, Multiset.map_coe] using sizes
-
 end Table
 
 end TwoHams
 end
 
-/- JGraph -/
+/- Split the edges into blocks indexed by the starting vertices of the jumps. -/
 section
 open SimpleGraph Fin.NatCast
 
@@ -281,18 +159,6 @@ theorem split_block (hs : Short n S) (o : ℕ → ℕ) {a t u : ℕ} (room : a+t
     simp only [Fin.val_natCast,Nat.mod_eq_of_lt (show i<n by omega),
       Nat.mod_eq_of_lt (show j<n by omega)] at v
     omega
-
-theorem concat (hs : Short n S) (o : ℕ → ℕ) {a t u : ℕ}
-    (room : a+t+u ≤ n) {m r : Multiset ℕ}
-    (left : Realizes (block n S o a t) m)
-    (right : Realizes (block n S o (a+t) u) r) :
-    Realizes (block n S o a (t+u)) (m+r) := by
-  obtain ⟨eq,dis⟩ := split_block hs o room
-  rw [eq]
-  apply join le_sup_left le_sup_right _ left right
-  intro e he
-  rw [edgeSet_sup,Set.mem_union] at he
-  exact ⟨fun h₂ h₁ => Set.disjoint_left.mp dis h₁ h₂,he.resolve_left⟩
 
 def forward (S : Finset ℕ) (o : ℕ → ℕ) (t x y : ℕ) : Prop :=
   x < y ∧ y-x ∈ S ∧ o (y-x) ≤ x ∧ x < t+o (y-x)
@@ -367,11 +233,6 @@ theorem map_window (hs : Short n S) (o : ℕ → ℕ) {k t : ℕ} (hk : k ≤ n)
       rw [← Nat.cast_add]
       congr 1
       omega
-
-theorem place (hs : Short n S) (o : ℕ → ℕ) {k t : ℕ} (hk : k ≤ n)
-    (bound : ∀ d ∈ S, t + o d + d ≤ k) (a : ℕ) {m : Multiset ℕ}
-    (h : Realizes (window k S o t) m) : Realizes (block n S o a t) m := by
-  exact map_window hs o hk bound a ▸ realizes_map (windowEmbedding a hk) h
 
 end TwoHams.JGraph
 
@@ -452,7 +313,7 @@ theorem valid_count {n : ℕ} {E : Multiset (Sym2 (Fin n))} {S o t} (h : Valid E
 end TwoHams.JGraph.Fast
 end
 
-/- JGraphPaths -/
+/- Keep one open path while extending a decomposition by two paths at its endpoints. -/
 section
 open SimpleGraph AlspachConjecture
 
@@ -510,35 +371,10 @@ def OpenPiece.close {u v} (p : OpenPiece G u v) (q : G.Walk v u) (hq : q.IsPath)
     (long : 1<p.path.length ∨ 1<q.length) : SimpleGraph.Cycle G :=
   ⟨u,p.path.append q,p.simple.isCycle_append hq sep long⟩
 
-theorem OpenPiece.finish [Fintype V] {u v} (p : OpenPiece G u v) (q : G.Walk v u)
-    (hq : q.IsPath) (sep : p.path.support.tail.Disjoint q.support.tail)
-    (long : 1<p.path.length ∨ 1<q.length)
-    (cover : ∀ e ∈ G.edgeSet, p.uses e + q.edges.count e = 1) :
-    Realizes G (lengths p.cycles + {p.path.length+q.length}) := by
-  classical
-  let c := p.close q hq sep long
-  refine ⟨p.cycles+{c},?_,?_⟩
-  · intro e he
-    have cov := cover e (mem_edgeFinset.mp he)
-    have edges : c.edges = p.path.edges ++ q.edges := Walk.edges_append ..
-    dsimp only [OpenPiece.uses] at cov
-    rw [Multiset.filter_add,Multiset.card_add]
-    by_cases hit : e ∈ c.edges
-    · have nonzero := List.count_pos_iff.mpr hit
-      rw [edges,List.count_append] at nonzero
-      rw [Multiset.filter_singleton,if_pos hit,Multiset.card_singleton]
-      omega
-    · have zero := List.count_eq_zero.mpr hit
-      rw [edges,List.count_append] at zero
-      rw [Multiset.filter_singleton,if_neg hit]
-      change _ + 0 = 1
-      omega
-  · simp [lengths,c,OpenPiece.close,SimpleGraph.Cycle.length]
-
 end TwoHams.JGraph
 end
 
-/- JGraphSeam -/
+/- Reserve one edge to close the open path. -/
 section
 open SimpleGraph AlspachConjecture
 
@@ -581,27 +417,10 @@ def Marked.extend {a u v b : V} (p : Marked K B u v) (q : Extension K T a u v b)
       split_ifs <;> simp_all
     omega
 
-
-theorem Marked.finish [Fintype V] {u v : V} (p : Marked K K u v)
-    (long : 1<p.piece.path.length) :
-    Realizes K (lengths p.piece.cycles+{p.piece.path.length+1}) := by
-  refine p.piece.finish p.closing.toWalk p.closing.isPath_toWalk ?_ (Or.inl long) ?_
-  · have nd := p.piece.simple.support_nodup
-    have start := p.piece.path.cons_tail_support.symm
-    rw [start] at nd
-    have fresh := (List.nodup_cons.mp nd).1
-    simpa [List.disjoint_singleton] using fresh
-  · intro e he
-    have h := p.cover e
-    rw [SimpleGraph.Adj.edges_toWalk,Sym2.eq_swap (a := v) (b := u)]
-    by_cases hit : e=s(u,v)
-    · subst e; simpa [edgeCount,he,List.count_cons] using h
-    · simpa [edgeCount,he,hit,Ne.symm hit,List.count_cons] using h
-
 end TwoHams.JGraph
 end
 
-/- JGraphTransport -/
+/- Translate an interval and embed its walks in the ambient graph. -/
 section
 open SimpleGraph
 
@@ -740,18 +559,10 @@ def Marked.map {T : SimpleGraph V} {a b} (p : Marked (completeGraph V) T a b) (f
           p.piece.asArms.outside f e hit
       simp [zero,ab.symm,edgeCount,absent]
 
-def Extension.place {n k t : ℕ} [NeZero n] {S : Finset ℕ} {o : ℕ → ℕ}
-    {a u v b : Fin k}
-    (q : Extension (completeGraph (Fin k)) (window k S o t) a u v b)
-    (hs : Short n S) (hk : k≤n) (bound : ∀ d∈S, t+o d+d≤k) (start : ℕ) :
-    let f := windowEmbedding start hk
-    Extension (completeGraph (Fin n)) (block n S o start t) (f a) (f u) (f v) (f b) :=
-  map_window hs o hk bound start ▸ q.map (windowEmbedding start hk)
-
 end TwoHams.JGraph
 end
 
-/- JGraphClose -/
+/- A family with the correct edge counts realizes a cycle decomposition. -/
 section
 open SimpleGraph AlspachConjecture
 
@@ -823,7 +634,6 @@ theorem Marked.finish_block {u v} (p : Marked K B u v) (long : 1<p.piece.path.le
 end TwoHams.JGraph
 end
 
-/- Ancestor -/
 section
 namespace TwoHams
 
@@ -831,157 +641,43 @@ abbrev rep (k d : ℕ) := Multiset.replicate k d
 
 def parts (x y z : ℕ) := rep x 3 + rep y 4 + rep z 5
 
-def middle (n : ℕ) (a : Multiset ℕ) := a.filter fun x => 6 ≤ x ∧ x < n
-
-def Ancestor (n : ℕ) (a : Multiset ℕ) : Prop :=
-  (middle n a).card ≤ 1 ∧
-  (3 ≤ a.count 5 → 2 * a.count 4 + 6 ≤ n) ∧
-  (2 ≤ a.count 5 → 3 * a.count 3 + 10 ≤ n) ∧
-  (1 ≤ a.count 4 → 1 ≤ a.count 5 → 3 * a.count 3 + 9 ≤ n) ∧
-  (1 ≤ a.count 4 → ∀ x : ℕ, n ≤ x + 2 → x < n → a.count x = 0) ∧
-  (1 ≤ a.count 5 → ∀ x : ℕ, n ≤ x + 4 → x < n → a.count x = 0)
-
-
-
-
 @[simp] theorem sum_parts (x y z : ℕ) : (parts x y z).sum = 3*x + 4*y + 5*z := by
   simp [parts, rep, Nat.mul_comm]
 
-
 end TwoHams
 end
 
-/- Selection -/
-section
-namespace TwoHams
-
-structure Selection (w p q r d : ℕ) (few other : Prop) where
-  i : ℕ
-  j : ℕ
-  k : ℕ
-  l : ℕ
-  t : ℕ
-  u : ℕ
-  v : ℕ
-  h : ℕ
-  p_eq : p = i+t
-  q_eq : q = j+u
-  r_eq : r = k+v
-  d_eq : d = l+h
-  size : ℕ
-  width : size = w + 3*i + 4*j + 5*k + l
-  range : 2 ≤ size ∧ size ≤ 8
-  low : few → size ≤ 7
-  tiny : size ≤ 3 → t = 0 ∧ u = 0 ∧ v = 0 ∧ 1 ≤ h ∧ l ≤ 1
-  two : size = 2 → l = 1
-  large : 4 ≤ size → 2 ≤ h ∧ l = 0
-  types : (few → v = 0) ∧ (¬ few → t = 0 ∧ u = 0)
-  exception : size = 5 → 0 < j ∨ 0 < k ∨ other
-
-
-end TwoHams
-end
-
-/- MsLemma -/
 section
 namespace TwoHams
 
 def smallList (n x y z l : ℕ) (E : Multiset ℕ) := parts x y z + E + rep l n
 
-
-
-
-
-
-
 end TwoHams
 end
 
-/- SmallSpec -/
 section
 namespace TwoHams
 
 def jumps (w : ℕ) : Finset ℕ :=
   if w = 5 ∨ w = 6 then insert (w+1) (Finset.Icc 1 (w-1)) else Finset.Icc 1 w
 
-
 end TwoHams
 end
 
-/- JGraphPacking -/
 section
 open SimpleGraph Fin.NatCast
 
 namespace TwoHams.JGraph
-
-variable {n : ℕ} [NeZero n] {S : Finset ℕ} {o : ℕ → ℕ}
-
-def Pack (n : ℕ) [NeZero n] (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) (m : Multiset ℕ) :=
-  ∀ a, a+t ≤ n → Realizes (block n S o a t) m
-
-
-theorem Pack.add {t u : ℕ} {m r : Multiset ℕ} (h : Pack n S o t m)
-    (g : Pack n S o u r) (hs : Short n S) : Pack n S o (t+u) (m+r) := by
-  intro a room
-  exact concat hs o (by omega) (h a (by omega)) (g (a+t) (by omega))
-
-theorem Pack.finish {m : Multiset ℕ} (h : Pack n S o n m) (hs : Short n S) :
-    Realizes (Circulant n S) m := full hs o ▸ h 0 (by omega)
 
 theorem parts_add (x y z i j k : ℕ) :
     parts (x+i) (y+j) (z+k) = parts x y z + parts i j k := by
   simp only [parts,rep,Multiset.replicate_add]
   ac_rfl
 
-
-structure ClosedTile where
-  cells : ℕ
-  x : ℕ
-  y : ℕ
-  z : ℕ
-  rows : List (List ℕ)
-  deriving DecidableEq
-
-def ClosedTile.vertices (p : ClosedTile) (k : ℕ) [NeZero k] : List (List (Fin k)) :=
-  p.rows.map (List.map fun v : ℕ => (v : Fin k))
-
-def ClosedTile.CheckedWith (p : ClosedTile) (extra : Multiset ℕ) (w pad : ℕ) (S : Finset ℕ) (o : ℕ → ℕ) : Prop :=
-  let k := p.cells+pad+1
-  let G := window k S o p.cells
-  let C := Table.cycles G (p.vertices k)
-  Fast.Valid (Fast.family (G:=G) C) S o p.cells ∧
-    (C.map SimpleGraph.Cycle.length : Multiset ℕ) = parts p.x p.y p.z + extra ∧
-    0 < p.cells ∧ 3*p.x+4*p.y+5*p.z+extra.sum=w*p.cells
-
-instance (p : ClosedTile) (extra : Multiset ℕ) (w pad : ℕ) (S : Finset ℕ) (o : ℕ → ℕ) :
-    Decidable (p.CheckedWith extra w pad S o) := by unfold ClosedTile.CheckedWith; infer_instance
-
-abbrev ClosedTile.Checked (p : ClosedTile) := p.CheckedWith 0
-
-theorem ClosedTile.packWith {p : ClosedTile} {extra : Multiset ℕ} {w pad : ℕ} (hs : Short n S)
-    (bound : ∀ d ∈ S, o d+d ≤ pad+1) (room : p.cells+pad+1 ≤ n)
-    (h : p.CheckedWith extra w pad S o) : Pack n S o p.cells (parts p.x p.y p.z + extra) := by
-  intro a _
-  apply place hs o room (fun d hd => by have := bound d hd; omega)
-  apply Table.realizes _ (p.vertices _) _ _ h.2.1
-  intro i j adj
-  simpa only [if_pos adj, Fast.count_family, Multiset.filter_coe, Multiset.coe_card] using
-    Fast.valid_count h.1 i j
-
-def ClosedTile.Usable (p : ClosedTile) (P : ℕ → ℕ → ℕ → Prop) (x y z : ℕ) : Prop :=
-  p.x ≤ x ∧ p.y ≤ y ∧ p.z ≤ z ∧ P (x-p.x) (y-p.y) (z-p.z)
-
-instance (p : ClosedTile) (P : ℕ → ℕ → ℕ → Prop) [∀ a b c, Decidable (P a b c)] (x y z : ℕ) :
-    Decidable (p.Usable P x y z) := by unfold ClosedTile.Usable; infer_instance
-
-
-
-
-
 end TwoHams.JGraph
 end
 
-/- JGraph3 -/
+/- The starts of the jump-two edges are shifted by one vertex within each block. -/
 section
 open SimpleGraph
 
@@ -996,30 +692,10 @@ def o : ℕ → ℕ
   | 2 => 1
   | _ => 0
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private def tiles : List ClosedTile := [
-  ⟨1,1,0,0,
-    [[0,1,3]]⟩,
-  ⟨3,0,1,1,
-    [[0,1,4,2,3], [1,2,5,3]]⟩,
-  ⟨4,0,3,0,
-    [[0,1,2,3], [1,3,6,4], [2,4,3,5]]⟩,
-  ⟨5,0,0,3,
-    [[0,1,4,2,3], [1,2,5,4,3], [3,6,4,7,5]]⟩]
-
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem checked : ∀ p ∈ tiles, p.Checked 3 2 S o := by decide +kernel
-
-
-
-
 end TwoHams.JGraph.Width3
 end
 
-/- JGraph3StarBases -/
+/- Initial decompositions with a marked cycle of length eleven through sixteen. -/
 section
 open SimpleGraph AlspachConjecture Fin.NatCast
 
@@ -1168,7 +844,7 @@ theorem star_base (t x y z : ℕ) (lo : 11≤t) (hi : t≤16) (sum : 3*x+4*y+5*z
 end TwoHams.JGraph.Width3
 end
 
-/- JGraph3Extensions -/
+/- The extension pieces supply two pentagons, three squares, four triangles, or one of each. -/
 section
 open SimpleGraph AlspachConjecture
 
@@ -1242,7 +918,7 @@ theorem square_extension :
 end TwoHams.JGraph.Width3
 end
 
-/- JGraph3Star -/
+/- Lengthen the marked cycle while keeping its path within the current interval. -/
 section
 open SimpleGraph AlspachConjecture Fin.NatCast
 
@@ -1470,12 +1146,12 @@ theorem star_with_room {n : ℕ} [NeZero n] (t x y z : ℕ) (lo : 11 ≤ t) (hi 
     simpa only [Nat.sub_add_cancel (by omega : 6 ≤ t),Nat.add_zero,Nat.sub_add_cancel tri]
       using s.grow g (by omega) (by omega)
 
-
 theorem Star.finish {n t x y z : ℕ} [NeZero n] (s : Star n t x y z) (lo : 3 ≤ t) :
     Realizes (block n S o 0 t) (parts x y z+{t}) := by
   have len := s.length
   simpa only [s.sizes,len,add_zero] using s.mark.finish_block (by omega)
 
+/- adapted from `hamilton_middle_of_near` in AlspachConjecture.alspach_conjecture.R1.H3.R1.H3.R1.H1.R1.H3.R1.H4.lean -/
 theorem hamilton_middle_of_near {n k : ℕ} [NeZero n] (hn : 15 ≤ n) (hk : 6 ≤ k) (kn : k<n)
     (near : ∀ t x y z, k<t → t ≤ k+6 → t ≤ n → 3*x+4*y+5*z+k=2*t →
       Nonempty (Star n t x y z {k}))
@@ -1509,7 +1185,7 @@ theorem hamilton_middle_of_near {n k : ℕ} [NeZero n] (hn : 15 ≤ n) (hk : 6 �
 
 end TwoHams.JGraph.Width3
 end
-/- JGraphMass -/
+/- Edge multiplicities under embeddings. -/
 section
 open SimpleGraph
 
@@ -1578,7 +1254,7 @@ theorem push_arms (f : V ↪ W) {a u v b} (q : Arms (completeGraph V) a u v b) :
 end TwoHams.JGraph
 end
 
-/- JGraphRoutes -/
+/- Keep the two ends of each path at the boundary of the current interval. -/
 section
 open SimpleGraph AlspachConjecture Fin.NatCast
 
@@ -1738,7 +1414,7 @@ theorem Lane.route_ordered {n s : ℕ} [NeZero n] {t low lo hi cut : ℕ} (L : L
 end TwoHams.JGraph
 end
 
-/- JGraphTwin -/
+/- Extend two paths together to build both the spanning cycle and the additional cycle. -/
 section
 open SimpleGraph AlspachConjecture Fin.NatCast
 
@@ -1875,7 +1551,7 @@ theorem extend_prefix {n t k d x y z : ℕ} [NeZero n] {m : Multiset ℕ}
 end TwoHams.JGraph.Width3
 end
 
-/- JGraphTwinCap -/
+/- Close the additional path while keeping a marked spanning path. -/
 section
 open SimpleGraph AlspachConjecture Fin.NatCast
 
@@ -1980,7 +1656,7 @@ theorem close_prefix {n t k d x y z r X Y Z : ℕ} [NeZero n] {m : Multiset ℕ}
 end TwoHams.JGraph.Width3
 end
 
-/- JGraphTwinTiles -/
+/- Pieces for extending both paths and for closing the additional path. -/
 section
 open SimpleGraph AlspachConjecture Fin.NatCast
 
@@ -2277,7 +1953,6 @@ def terminal5 : EndTile 6 2 0 0 3 := by
 end TwoHams.JGraph.Width3
 end
 
-/- JGraphTwinSeed -/
 section
 open SimpleGraph AlspachConjecture Fin.NatCast
 
@@ -2354,7 +2029,7 @@ theorem lift_start {n t k : ℕ} [NeZero n] {m : Multiset ℕ}
 end TwoHams.JGraph.Width3
 end
 
-/- JGraphTwinHeads -/
+/- Initial interval decompositions with two open paths. -/
 section
 open SimpleGraph AlspachConjecture Fin.NatCast
 
@@ -2489,7 +2164,7 @@ theorem checked_heads : ∀ b∈headRows, b.Valid := by decide +kernel
 end TwoHams.JGraph.Width3
 end
 
-/- JGraphHamilton -/
+/- For an additional cycle close to spanning, enlarge both paths until the desired lengths are reached. -/
 section
 open SimpleGraph
 
@@ -2712,6 +2387,7 @@ private theorem base_ready {n : ℕ} [NeZero n] (hn : 17 ≤ n) (t k x y z : ℕ
   change h.z+c.z=z at zz
   rw [xx,yy,zz]
 
+/- adapted from `ready_all` in AlspachConjecture.alspach_conjecture.R1.H3.R1.H3.R1.H1.R1.H3.R1.H4.lean -/
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
 private theorem ready_all {n : ℕ} [NeZero n] (hn : 17 ≤ n) (t k x y z : ℕ) (lo : 6 ≤ k)
@@ -2735,33 +2411,22 @@ private theorem ready_all {n : ℕ} [NeZero n] (hn : 17 ≤ n) (t k x y z : ℕ)
     · exact grow 5 0 0 1 neutral5 (by decide) (by decide) (by omega) (by omega) quints rfl
     exact grow 6 2 0 0 neutral3 (by decide) (by decide) (by omega) (by omega) (by omega) rfl
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-theorem sizeThreeHamEven {n : ℕ} [NeZero n] (order : 17 ≤ n) (x y z : ℕ)
-    (E : Multiset ℕ) (card : E.card ≤ 1) (bounds : ∀ k∈E, 6 ≤ k ∧ k<n)
-    (total : (smallList n x y z 1 E).sum=3*n) :
-    Realizes (Circulant n (jumps 3)) (smallList n x y z 1 E) := by
-  have hn : 15 ≤ n := by omega
-  by_cases empty : E=0
-  · subst E
-    have eq : 3*x+4*y+5*z+n=3*n := by simpa [smallList,rep] using total
-    obtain ⟨s⟩ := star_with_room n x y z (by omega) le_rfl (by omega) (by omega)
-    have h := s.finish (by omega)
-    rw [full (o:=o) (n:=n) (S:=S) (by
-      intro d hd
-      simp only [S,Finset.mem_insert,Finset.mem_singleton] at hd
-      omega)] at h
-    simpa [smallList,rep,show jumps 3 = S by decide] using h
-  obtain ⟨k,rfl⟩ := Multiset.card_eq_one.mp (show E.card=1 by
-    have : E.card≠0 := fun h => empty (Multiset.card_eq_zero.mp h)
-    omega)
-  obtain ⟨kl,kn⟩ := bounds k (by simp)
-  have eq : 3*x+4*y+5*z+k+n=3*n := by simpa [smallList,rep] using total
-  simp only [smallList,rep,Multiset.replicate_one]
-  apply hamilton_middle_of_near hn kl kn _ x y z (by omega)
-  intro t a b c low high room wt
-  obtain ⟨R⟩ := ready_all order t k a b c kl low high room wt
-  exact R.close hn room (by omega)
+end TwoHams.JGraph.Width3
+end
+
+section
+namespace TwoHams.JGraph.Width3
+
+/- adapted from `hamilton_closed` in AlspachConjecture.alspach_conjecture.R1.H3.R1.H3.R1.H1.R1.H3.R1.H4.lean -/
+private theorem hamilton_closed_large {n : ℕ} [NeZero n] (large : 17 ≤ n) (x y z : ℕ)
+    (total : 3*x+4*y+5*z=2*n) :
+    Realizes (Circulant n (jumps 3)) (parts x y z+{n}) := by
+  obtain ⟨s⟩ := star_with_room n x y z (by omega) le_rfl total (by omega)
+  rw [show jumps 3 = S by decide, ←full (o:=o) (n:=n) (S:=S) (by
+    intro d hd
+    simp only [S,Finset.mem_insert,Finset.mem_singleton] at hd
+    omega)]
+  exact s.finish (by omega)
 
 end TwoHams.JGraph.Width3
 end
@@ -2771,7 +2436,23 @@ open scoped Classical
 
 theorem OMA.solution : OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H2_R1_H3_R1_H1_R1.H3 := by
   dsimp only [OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H2_R1_H3_R1_H1_R1.H3]
-  intro n ev hn inst w x y z l E ⟨big,hl⟩ width room room7 mode card bounds ok total
-  subst hl
+  intro n _even _hn inst w x y z l E condition width _room _room7 _mode card bounds _ok total
+  obtain ⟨large, hl⟩ := condition
+  subst l
   obtain rfl : w = 3 := by omega
-  exact JGraph.Width3.sizeThreeHamEven big x y z E card bounds total
+  change (TwoHams.smallList n x y z 1 E).sum = 3*n at total
+  change Realizes (Circulant n (jumps 3)) (TwoHams.smallList n x y z 1 E)
+  by_cases empty : E = 0
+  · subst E
+    have eq : 3*x+4*y+5*z+n=3*n := by simpa [TwoHams.smallList,rep] using total
+    simpa [TwoHams.smallList,rep] using JGraph.Width3.hamilton_closed_large large x y z (by omega)
+  obtain ⟨k,rfl⟩ := Multiset.card_eq_one.mp (show E.card=1 by
+    have : E.card≠0 := fun h => empty (Multiset.card_eq_zero.mp h)
+    omega)
+  obtain ⟨kl,kn⟩ := bounds k (by simp)
+  have eq : 3*x+4*y+5*z+k+n=3*n := by simpa [TwoHams.smallList,rep] using total
+  simp only [TwoHams.smallList,rep,Multiset.replicate_one]
+  apply JGraph.Width3.hamilton_middle_of_near (by omega) kl kn _ x y z (by omega)
+  intro t a b c low high room wt
+  obtain ⟨R⟩ := JGraph.Width3.ready_all large t k a b c kl low high room wt
+  exact R.close (by omega) room (by omega)

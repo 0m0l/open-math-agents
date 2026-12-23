@@ -77,11 +77,6 @@ lemma D.inv {u : ℕ} (hu : ¬ p ∣ u) : D p 0 ((u : ℚ)⁻¹) := by
 lemma D.sum {ι : Type*} {e : ℕ} (s : Finset ι) (f : ι → ℚ) (h : ∀ i ∈ s, D p e (f i)) :
     D p e (∑ i ∈ s, f i) :=
   Finset.sum_induction f (D p e) (fun _ _ ha hb => ha.add hb) (D.zero e) h
-
-lemma D.prod {ι : Type*} (s : Finset ι) (f : ι → ℚ) (h : ∀ i ∈ s, D p 0 (f i)) :
-    D p 0 (∏ i ∈ s, f i) :=
-  Finset.prod_induction f (D p 0) (fun _ _ ha hb => (ha.mul hb).le (by omega)) D.one h
-
 lemma D.pow {e : ℕ} {x : ℚ} (hx : D p e x) (n : ℕ) : D p (e * n) (x ^ n) := by
   induction n with
   | zero => simpa using (D.one (p := p))
@@ -135,130 +130,8 @@ lemma sum_U_blocks {q : ℕ} (hpq : p ∣ q) (f : ℕ → ℚ) (t : ℕ) :
     refine Finset.sum_congr rfl fun x _ => ?_
     have h1 : p ∣ t * q + x ↔ p ∣ x := Nat.dvd_add_right (dvd_mul_of_dvd_right hpq t)
     simp only [h1]
-
-lemma sum_range_mul_split {M : Type*} [AddCommMonoid M] (m n : ℕ) (hm : 0 < m)
-    (f : ℕ → M) :
-    ∑ k ∈ Finset.range (m * n), f k =
-      ∑ k ∈ (Finset.range (m * n)).filter (fun k => ¬ m ∣ k), f k +
-        ∑ c ∈ Finset.range n, f (m * c) := by
-  rw [← Finset.sum_filter_add_sum_filter_not (Finset.range (m * n)) (fun k => m ∣ k), add_comm]
-  congr 1
-  have h1 : (Finset.range (m * n)).filter (fun k => m ∣ k) =
-      (Finset.range n).image (fun c => m * c) := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
-    constructor
-    · rintro ⟨hk, c, rfl⟩
-      exact ⟨c, lt_of_mul_lt_mul_left hk (Nat.zero_le m), rfl⟩
-    · rintro ⟨c, hc, rfl⟩
-      exact ⟨by nlinarith, dvd_mul_right m c⟩
-  rw [h1, Finset.sum_image]
-  intro x _ y _ h
-  exact Nat.eq_of_mul_eq_mul_left hm h
-
-lemma prod_range_mul_split {M : Type*} [CommMonoid M] (m n : ℕ) (hm : 0 < m)
-    (f : ℕ → M) :
-    ∏ k ∈ Finset.range (m * n), f k =
-      (∏ k ∈ (Finset.range (m * n)).filter (fun k => ¬ m ∣ k), f k) *
-        ∏ c ∈ Finset.range n, f (m * c) := by
-  rw [← Finset.prod_filter_mul_prod_filter_not (Finset.range (m * n)) (fun k => m ∣ k), mul_comm]
-  congr 1
-  have h1 : (Finset.range (m * n)).filter (fun k => m ∣ k) =
-      (Finset.range n).image (fun c => m * c) := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
-    constructor
-    · rintro ⟨hk, c, rfl⟩
-      exact ⟨c, lt_of_mul_lt_mul_left hk (Nat.zero_le m), rfl⟩
-    · rintro ⟨c, hc, rfl⟩
-      exact ⟨by nlinarith, dvd_mul_right m c⟩
-  rw [h1, Finset.prod_image]
-  intro x _ y _ h
-  exact Nat.eq_of_mul_eq_mul_left hm h
-
-/-! ### binomials as products -/
-
-/-- `Gp n m = ∏_{0 < i < m} (1 - n / i)` (the factor `i = 0` is `1`). -/
-def Gp (n : ℚ) (m : ℕ) : ℚ := ∏ i ∈ Finset.range m, (1 - n / (i : ℚ))
-
-omit hp in
-lemma choose_mul_eq (n k : ℕ) :
-    (n.choose (k + 1) : ℚ) * ((k : ℚ) + 1) = (n : ℚ) * (-1) ^ k * Gp n (k + 1) := by
-  induction k with
-  | zero => simp [Gp]
-  | succ k ih =>
-    have h1 : (n.choose (k + 1 + 1) : ℚ) * ((k : ℚ) + 1 + 1) =
-        (n.choose (k + 1) : ℚ) * ((n : ℚ) - ((k : ℚ) + 1)) := by
-      rcases le_or_gt (k + 1) n with h | h
-      · have h2 := congrArg (Nat.cast (R := ℚ)) (Nat.choose_succ_right_eq n (k + 1))
-        push_cast [Nat.cast_sub h] at h2
-        linarith
-      · rw [Nat.choose_eq_zero_of_lt (by omega : n < k + 1 + 1), Nat.choose_eq_zero_of_lt h]
-        simp
-    have hG : Gp n (k + 1 + 1) = Gp n (k + 1) * (1 - (n : ℚ) / ((k : ℚ) + 1)) := by
-      unfold Gp
-      rw [Finset.prod_range_succ]
-      push_cast
-      ring
-    have hk : ((k : ℚ) + 1) ≠ 0 := by positivity
-    have h3 : (n : ℚ) * (-1) ^ (k + 1) * (Gp n (k + 1) * (1 - (n : ℚ) / ((k : ℚ) + 1))) =
-        ((n : ℚ) * (-1) ^ k * Gp n (k + 1)) * (((n : ℚ) - ((k : ℚ) + 1)) / ((k : ℚ) + 1)) := by
-      field_simp
-      ring
-    have h4 : ((n.choose (k + 1) : ℚ) * ((k : ℚ) + 1)) * (((n : ℚ) - ((k : ℚ) + 1)) / ((k : ℚ) + 1)) =
-        (n.choose (k + 1) : ℚ) * ((n : ℚ) - ((k : ℚ) + 1)) := by
-      field_simp
-    push_cast
-    rw [hG, h3, ← ih, h4, ← h1]
-
-omit hp in
-lemma choose_mul_eq' (n k : ℕ) (hk : 1 ≤ k) :
-    (n.choose k : ℚ) * (k : ℚ) = -((n : ℚ) * (-1) ^ k * Gp n k) := by
-  obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-  have h := choose_mul_eq n k'
-  push_cast
-  rw [h, pow_succ]
-  ring
-
 /-- `R p x L = ∏_{0 < i < L, p ∤ i} (1 - x / i)` -/
 def R (p : ℕ) (x : ℚ) (L : ℕ) : ℚ := ∏ i ∈ U p L, (1 - x / (i : ℚ))
-
-omit hp in
-lemma Gp_split (hp0 : 0 < p) (x : ℚ) (j : ℕ) :
-    Gp x (p * j) = R p x (p * j) * Gp (x / p) j := by
-  unfold Gp R U
-  rw [prod_range_mul_split p j hp0]
-  congr 1
-  refine Finset.prod_congr rfl fun c _ => ?_
-  push_cast
-  rw [div_div]
-
-lemma choose_ratio (hp2 : p ≠ 2) (n j : ℕ) :
-    ((p * n).choose (p * j) : ℚ) = (n.choose j : ℚ) * R p ((p * n : ℕ) : ℚ) (p * j) := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp [R, U]
-  have hp0 : 0 < p := hp.out.pos
-  have hodd : Odd p := hp.out.odd_of_ne_two hp2
-  have h1 := choose_mul_eq' (p * n) (p * j) (by nlinarith)
-  have h2 := choose_mul_eq' n j hj
-  have h3 := Gp_split hp0 ((p * n : ℕ) : ℚ) j
-  have h4 : ((p * n : ℕ) : ℚ) / (p : ℚ) = (n : ℚ) := by
-    push_cast
-    field_simp
-  have h5 : (-1 : ℚ) ^ (p * j) = (-1) ^ j := by
-    rw [pow_mul, hodd.neg_one_pow]
-  rw [h3, h4, h5] at h1
-  have hpj : ((p * j : ℕ) : ℚ) ≠ 0 := by
-    have : 0 < p * j := Nat.mul_pos hp0 hj
-    positivity
-  have hj0 : (j : ℚ) ≠ 0 := by positivity
-  have hpq : (p : ℚ) ≠ 0 := by positivity
-  apply mul_right_cancel₀ hpj
-  rw [h1]
-  push_cast
-  have h6 : (n : ℚ) * (-1) ^ j * Gp n j = -((n.choose j : ℚ) * (j : ℚ)) := by rw [h2]; ring
-  linear_combination (-(p : ℚ) * R p ((p : ℚ) * (n : ℚ)) (p * j)) * h6
-
 /-! ### expansions of `1/(u+a)^j` -/
 
 lemma D.pow0 {x : ℚ} (hx : D p 0 x) (n : ℕ) : D p 0 (x ^ n) :=
@@ -306,47 +179,6 @@ lemma exp3_D {s : ℕ} {u v a : ℚ} (hu0 : u ≠ 0) (hv0 : v ≠ 0) (h : v = u 
     ((D.two.mul0 (D.three.mul0 (hu'.pow0 2))).add
       (D.two.mul0 (D.two.mul0 (D.two.mul0 (hu'.mul0 ha0))))).add (D.three.mul0 (ha0.pow0 2))
   exact ((ha.pow 2).mul0 ((h2.mul0 (hu.pow0 4)).mul0 (hv.pow0 3))).le (by omega)
-
-/-! ### products -/
-
-lemma prod_congr_D {ι : Type*} [DecidableEq ι] {e : ℕ} (s : Finset ι) (f g : ι → ℚ)
-    (hf : ∀ i ∈ s, D p 0 (f i)) (hg : ∀ i ∈ s, D p 0 (g i)) (h : ∀ i ∈ s, D p e (f i - g i)) :
-    D p e (∏ i ∈ s, f i - ∏ i ∈ s, g i) := by
-  induction s using Finset.induction_on with
-  | empty => simpa using D.zero (p := p) e
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    have h1 : f a * ∏ i ∈ s, f i - g a * ∏ i ∈ s, g i =
-        (f a - g a) * ∏ i ∈ s, f i + g a * (∏ i ∈ s, f i - ∏ i ∈ s, g i) := by ring
-    rw [h1]
-    have hs : ∀ i ∈ s, i ∈ insert a s := fun i hi => Finset.mem_insert_of_mem hi
-    exact ((h a (Finset.mem_insert_self a s)).mul0 (D.prod s f fun i hi => hf i (hs i hi))).add
-      ((hg a (Finset.mem_insert_self a s)).mul0'
-        (ih (fun i hi => hf i (hs i hi)) (fun i hi => hg i (hs i hi)) (fun i hi => h i (hs i hi))))
-
-lemma prod_expand2 {ι : Type*} [DecidableEq ι] (hp2 : ¬ p ∣ 2) (s : Finset ι)
-    (a : ι → ℚ) (x : ℚ) (hx : D p 0 x) (ha : ∀ i ∈ s, D p 0 (a i)) :
-    ∃ W : ℚ, D p 0 W ∧ ∏ i ∈ s, (1 - x * a i) =
-      1 - x * (∑ i ∈ s, a i) + x ^ 2 * (((∑ i ∈ s, a i) ^ 2 - ∑ i ∈ s, a i ^ 2) / 2) +
-        x ^ 3 * W := by
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, D.zero 0, by simp⟩
-  | insert b s hb ih =>
-    obtain ⟨W, hW, hprod⟩ := ih (fun i hi => ha i (Finset.mem_insert_of_mem hi))
-    have hab := ha b (Finset.mem_insert_self b s)
-    have hS1 : D p 0 (∑ i ∈ s, a i) :=
-      D.sum s a fun i hi => ha i (Finset.mem_insert_of_mem hi)
-    have hS2 : D p 0 (∑ i ∈ s, a i ^ 2) :=
-      D.sum s _ fun i hi => (ha i (Finset.mem_insert_of_mem hi)).pow0 2
-    have h2 : D p 0 ((2 : ℚ)⁻¹) := by simpa using D.inv (p := p) hp2
-    have hE : D p 0 (((∑ i ∈ s, a i) ^ 2 - ∑ i ∈ s, a i ^ 2) / 2) := by
-      rw [div_eq_mul_inv]
-      exact ((hS1.pow0 2).sub hS2).mul0 h2
-    refine ⟨W - a b * (((∑ i ∈ s, a i) ^ 2 - ∑ i ∈ s, a i ^ 2) / 2) - x * a b * W, ?_, ?_⟩
-    · exact (hW.sub (hab.mul0 hE)).sub ((hx.mul0 hab).mul0 hW)
-    · rw [Finset.prod_insert hb, Finset.sum_insert hb, Finset.sum_insert hb, hprod]
-      ring
-
 /-! ### symmetries of `U p q` -/
 
 omit hp in
@@ -679,40 +511,6 @@ lemma hs1_blocks (h5 : 5 ≤ p) {ε : ℕ} (hε : Eps p ε) {s : ℕ} (hs : 1 �
     rw [Finset.sum_range_succ]
     push_cast
     ring
-
-/-- `h_2(t q) = t H_2(q)` to precision `2s` -/
-lemma hs2_blocks (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) :
-    D p (2 * s) (sg p (t * p ^ s) 2 - (t : ℚ) * sg p (p ^ s) 2) := by
-  have hpq : p ∣ p ^ s := dvd_pow_self p (by omega)
-  have hε : Eps p (if p = 5 then 1 else 0) := by
-    by_cases h : p = 5
-    · right; simp [h]
-    · left
-      refine ⟨by simp [h], ?_⟩
-      intro hd
-      have h15 : (15 : ℕ) = 3 * 5 := by norm_num
-      rw [h15] at hd
-      rcases (Nat.Prime.dvd_mul hp.out).mp hd with h1 | h1
-      · have := Nat.le_of_dvd (by norm_num) h1; omega
-      · have := Nat.le_of_dvd (by norm_num) h1; omega
-  obtain ⟨h3, _⟩ := sg3 h5 hε hs
-  have hb : sg p (t * p ^ s) 2 =
-      ∑ h ∈ Finset.range t, ∑ u ∈ U p (p ^ s), (((h * p ^ s + u : ℕ) : ℚ))⁻¹ ^ 2 := by
-    unfold sg
-    rw [sum_U_blocks hpq]
-  rw [hb]
-  clear hb
-  induction t with
-  | zero => exact (D.zero _).congr (by simp)
-  | succ t ih =>
-    obtain ⟨_, hT, _⟩ := trans_sums (p := p) hs t
-    have h7 := ih.add (hT.sub (D.two.mul0' (((D.nat t).mul0' ((D.ppow s).mul h3)).le
-      (by omega : 2 * s ≤ s + s))))
-    refine h7.congr ?_
-    rw [Finset.sum_range_succ]
-    push_cast
-    ring
-
 /-! ### the non-unit part: auxiliary sums -/
 
 lemma exists_eps (h5 : 5 ≤ p) : ∃ ε, Eps p ε := by
@@ -727,21 +525,6 @@ lemma exists_eps (h5 : 5 ≤ p) : ∃ ε, Eps p ε := by
       omega
     · have := Nat.le_of_dvd (by norm_num) h1
       omega
-
-lemma sg1' (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) : D p (2 * s) (sg p (p ^ s) 1) := by
-  have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
-  obtain ⟨ε, hε⟩ := exists_eps (p := p) h5
-  have hε1 := hε.le_one
-  have h1 := sg1 h5 hε hs
-  have h2 : D p (4 * s - ε) (2 * sg p (p ^ s) 1 + (p : ℚ) ^ s * sg p (p ^ s) 2) := by
-    apply D.cancel (c := ε)
-    rw [show 4 * s - ε + ε = 4 * s by omega]
-    exact h1
-  have h6 : D p (2 * s) (((2 : ℕ) : ℚ) * sg p (p ^ s) 1) := by
-    have h7 := (h2.le (by omega : 2 * s ≤ 4 * s - ε)).sub
-      (((D.ppow s).mul (sg2 h5 hs)).le (by omega : 2 * s ≤ s + s))
-    exact h7.congr (by push_cast; ring)
-  exact D.ucancel hp2 h6
 /-! ### Wolstenholme type sums below `t p^s` -/
 
 lemma S1_D (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) : D p (2 * s) (sg p (t * p ^ s) 1) := by
@@ -759,72 +542,6 @@ lemma S1_D (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) : D p (2 * s) (sg p
       ((((D.ppow s).mul0 ((D.nat t).pow0 2)).mul (sg2 h5 hs)).le (by omega : 2 * s ≤ s + s))
     exact h7.congr (by push_cast; ring)
   exact D.ucancel hp2 h6
-
-lemma S2_D (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) : D p s (sg p (t * p ^ s) 2) := by
-  have h := (hs2_blocks h5 hs t).le (by omega : s ≤ 2 * s)
-  exact (h.add ((D.nat t).mul0' (sg2 h5 hs))).congr (by ring)
-
-/-- `∏_{0<i<t p^s, p ∤ i} (1 - A p^s / i) ≡ 1 mod p^(3s)` -/
-lemma R_D (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (A t : ℕ) :
-    D p (3 * s) (R p ((A : ℚ) * (p : ℚ) ^ s) (t * p ^ s) - 1) := by
-  have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
-  obtain ⟨W, hW, hprod⟩ := prod_expand2 hp2 (U p (t * p ^ s)) (fun i => (A : ℚ) * ((i : ℚ)⁻¹))
-    ((p : ℚ) ^ s) ((D.ppow s).le (Nat.zero_le _))
-    (fun i hi => (D.nat A).mul0 (D.inv (mem_U.mp hi).2))
-  have hR : R p ((A : ℚ) * (p : ℚ) ^ s) (t * p ^ s) =
-      ∏ i ∈ U p (t * p ^ s), (1 - (p : ℚ) ^ s * ((A : ℚ) * ((i : ℚ)⁻¹))) := by
-    unfold R
-    refine Finset.prod_congr rfl fun i _ => ?_
-    rw [div_eq_mul_inv]; ring
-  have h1 : ∑ i ∈ U p (t * p ^ s), (A : ℚ) * ((i : ℚ)⁻¹) = (A : ℚ) * sg p (t * p ^ s) 1 := by
-    unfold sg; rw [Finset.mul_sum]; simp only [pow_one]
-  have h2 : ∑ i ∈ U p (t * p ^ s), ((A : ℚ) * ((i : ℚ)⁻¹)) ^ 2 =
-      (A : ℚ) ^ 2 * sg p (t * p ^ s) 2 := by
-    unfold sg; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-  rw [hR, hprod, h1, h2]
-  have hS1 := S1_D h5 hs t
-  have hS2 := S2_D h5 hs t
-  have hi2 : D p 0 ((2 : ℚ)⁻¹) := by simpa using D.inv (p := p) hp2
-  have e1 : D p (3 * s) ((p : ℚ) ^ s * ((A : ℚ) * sg p (t * p ^ s) 1)) :=
-    ((D.ppow s).mul ((D.nat A).mul0' hS1)).le (by omega)
-  have e2 : D p (3 * s) (((p : ℚ) ^ s) ^ 2 *
-      (((A : ℚ) * sg p (t * p ^ s) 1) ^ 2 - (A : ℚ) ^ 2 * sg p (t * p ^ s) 2)) := by
-    have hin : D p s (((A : ℚ) * sg p (t * p ^ s) 1) ^ 2 - (A : ℚ) ^ 2 * sg p (t * p ^ s) 2) :=
-      ((((D.nat A).mul0' hS1).pow 2).le (by omega)).sub (((D.nat A).pow0 2).mul0' hS2)
-    exact (((D.ppow s).pow 2).mul hin).le (by omega)
-  have e3 : D p (3 * s) (((p : ℚ) ^ s) ^ 3 * W) :=
-    (((D.ppow s).pow 3).mul0 hW).le (by omega)
-  exact ((e1.neg.add (e2.mul0 hi2)).add e3).congr (by ring)
-
-/-! ### the main theorem -/
-
-/-- Jacobsthal-Kazandzidis type: `C(a p^r, b p^r) ≡ C(a p^(r-1), b p^(r-1)) mod p^(3r)`. -/
-theorem jacobsthal (h5 : 5 ≤ p) (a b r : ℕ) (hr : 1 ≤ r) :
-    (p : ℤ) ^ (3 * r) ∣ (Nat.choose (a * p ^ r) (b * p ^ r) : ℤ) -
-      (Nat.choose (a * p ^ (r - 1)) (b * p ^ (r - 1)) : ℤ) := by
-  have hp2 : p ≠ 2 := by omega
-  have hc := choose_ratio (p := p) hp2 (a * p ^ (r - 1)) (b * p ^ (r - 1))
-  obtain ⟨k, rfl⟩ : ∃ k, r = k + 1 := ⟨r - 1, by omega⟩
-  simp only [Nat.add_sub_cancel] at hc ⊢
-  have e1 : p * (a * p ^ k) = a * p ^ (k + 1) := by ring
-  have e2 : p * (b * p ^ k) = b * p ^ (k + 1) := by ring
-  rw [e1, e2] at hc
-  have e3 : ((a * p ^ (k + 1) : ℕ) : ℚ) = (a : ℚ) * (p : ℚ) ^ (k + 1) := by push_cast; ring
-  rw [e3] at hc
-  apply D.dvd
-  have hR := R_D h5 (by omega : 1 ≤ k + 1) a b
-  refine ((D.nat ((a * p ^ k).choose (b * p ^ k))).mul0' hR).congr ?_
-  push_cast
-  rw [hc]
-  ring
-
-/-- the same with an explicit primality hypothesis -/
-theorem jacobsthal' {q : ℕ} (hq : q.Prime) (h5 : 5 ≤ q) (a b r : ℕ) (hr : 1 ≤ r) :
-    (q : ℤ) ^ (3 * r) ∣ (Nat.choose (a * q ^ r) (b * q ^ r) : ℤ) -
-      (Nat.choose (a * q ^ (r - 1)) (b * q ^ (r - 1)) : ℤ) := by
-  have : Fact q.Prime := ⟨hq⟩
-  exact jacobsthal h5 a b r hr
-
 end LtsJacobsthal
 
 example : True := trivial

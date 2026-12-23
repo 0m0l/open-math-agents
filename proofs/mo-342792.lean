@@ -1,64 +1,50 @@
 import OMAStatements.S_mo_342792
 import Mathlib
 
-namespace OMA.Aux342792
-
+namespace OMA.P342792
 open OMA.S_mo_342792
 
-lemma general {G H : Type*} [Group G] [Group H] (f : G →* H) (K : Subgroup G) :
+theorem part1 {G H : Type*} [Group G] [Group H] (f : G →* H) (K : Subgroup G) :
     IsOrbitPushforward f K (K.map f) := by
-  refine ⟨le_rfl, ?_⟩
-  intro Y _ u hu
-  have hmk : ∀ k ∈ K, (QuotientGroup.mk k : G ⧸ K) = QuotientGroup.mk 1 := by
-    intro k hk
-    rw [QuotientGroup.eq]
-    simpa using K.inv_mem hk
-  have hu1 : ∀ k ∈ K, f k • u (QuotientGroup.mk 1) = u (QuotientGroup.mk 1) := by
-    intro k hk
-    rw [← hu k (QuotientGroup.mk 1), MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, hmk k hk]
-  let v : H ⧸ K.map f → Y := fun x =>
-    Quotient.liftOn' x (fun h => h • u (QuotientGroup.mk 1)) (by
-      intro a b hab
-      have hab' : a⁻¹ * b ∈ K.map f := QuotientGroup.leftRel_apply.mp hab
-      obtain ⟨k, hk, hkab⟩ := Subgroup.mem_map.mp hab'
-      show a • u (QuotientGroup.mk 1) = b • u (QuotientGroup.mk 1)
-      have hb : b = a * f k := by
-        rw [hkab]
-        group
-      rw [hb, mul_smul, hu1 k hk])
-  have hv_mk : ∀ h : H, v (QuotientGroup.mk h) = h • u (QuotientGroup.mk 1) := fun h => rfl
-  refine ⟨v, ⟨?_, ?_⟩, ?_⟩
-  · intro h x
-    rcases QuotientGroup.mk_surjective x with ⟨h', rfl⟩
-    rw [MulAction.Quotient.smul_mk, hv_mk, hv_mk, smul_eq_mul, mul_smul]
-  · intro a
-    rw [hv_mk, ← hu a (QuotientGroup.mk 1), MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
-  · rintro v' ⟨hv'1, hv'2⟩
-    funext x
-    rcases QuotientGroup.mk_surjective x with ⟨h, rfl⟩
-    rw [hv_mk]
-    have h1 : (QuotientGroup.mk h : H ⧸ K.map f) = h • (QuotientGroup.mk 1 : H ⧸ K.map f) := by
-      rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
-    rw [h1, hv'1]
+  refine ⟨le_rfl, fun Y _ u hu => ?_⟩
+  have hfix : ∀ l ∈ K.map f, l • u (QuotientGroup.mk 1) = u (QuotientGroup.mk 1) := by
+    rintro l ⟨k, hk, rfl⟩
+    rw [← hu k (QuotientGroup.mk 1)]
     congr 1
-    have h2 := hv'2 1
-    rw [map_one] at h2
-    exact h2
+    rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, QuotientGroup.eq]
+    simpa using hk
+  let v : H ⧸ K.map f → Y := fun x => Quotient.liftOn' x (fun h => h • u (QuotientGroup.mk 1))
+    (by
+      intro a b hab
+      rw [QuotientGroup.leftRel_apply] at hab
+      have := hfix _ hab
+      calc a • u (QuotientGroup.mk 1) = a • ((a⁻¹ * b) • u (QuotientGroup.mk 1)) := by rw [this]
+        _ = b • u (QuotientGroup.mk 1) := by rw [smul_smul, mul_inv_cancel_left])
+  have hv : ∀ h : H, v (QuotientGroup.mk h) = h • u (QuotientGroup.mk 1) := fun h => rfl
+  refine ⟨v, ⟨fun h x => ?_, fun a => ?_⟩, ?_⟩
+  · induction x using QuotientGroup.induction_on with
+    | H z => rw [MulAction.Quotient.smul_mk, hv, hv, smul_smul, smul_eq_mul]
+  · rw [hv, ← hu a (QuotientGroup.mk 1), MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
+  · rintro w ⟨hw1, hw2⟩
+    funext x
+    induction x using QuotientGroup.induction_on with
+    | H z =>
+      have h1 : (QuotientGroup.mk z : H ⧸ K.map f) = z • (QuotientGroup.mk 1 : H ⧸ K.map f) := by
+        rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
+      rw [hv, h1, hw1]
+      congr 1
+      have h2 : (QuotientGroup.mk 1 : H ⧸ K.map f) = QuotientGroup.mk (f 1) := by rw [map_one]
+      rw [h2, hw2]
 
-lemma period_map (n k : ℕ) :
-    (OMA.S_mo_342792.period n).map (OMA.S_mo_342792.circleMap k) =
-      OMA.S_mo_342792.period (k * n) := by
-  unfold OMA.S_mo_342792.period OMA.S_mo_342792.circleMap
-  rw [MonoidHom.map_zpowers]
-  congr 1
-  rw [zpowersHom_apply, toAdd_ofAdd, ← ofAdd_zsmul, smul_eq_mul]
-  push_cast
-  rw [mul_comm]
-
-end OMA.Aux342792
+end OMA.P342792
 
 theorem OMA.solution : type_of% @OMA.S_mo_342792.main := by
-  refine ⟨fun f K => OMA.Aux342792.general f K, ?_⟩
-  intro n k hn hk
-  rw [← OMA.Aux342792.period_map]
-  exact OMA.Aux342792.general _ _
+  refine ⟨fun f K => OMA.P342792.part1 f K, fun n k _ _ => ?_⟩
+  have h : OMA.S_mo_342792.period (k * n) =
+      (OMA.S_mo_342792.period n).map (OMA.S_mo_342792.circleMap k) := by
+    unfold OMA.S_mo_342792.period OMA.S_mo_342792.circleMap
+    rw [MonoidHom.map_zpowers]
+    congr 1
+    simp [zpowersHom_apply]
+  rw [h]
+  exact OMA.P342792.part1 _ _

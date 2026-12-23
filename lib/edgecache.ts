@@ -132,9 +132,69 @@ async function fromColo<T>(req: Request): Promise<Entry<T> | null> {
   }
 }
 
+/**
+ * The global tier (opts.global): Workers KV, one copy for the whole network, between the data centre's cache and the
+ * computation. The data centre's cache is per data centre, so every data centre recomputed each value itself once per
+ * ttl: for the reads merged with the ledger (lib/db.ts ledgerCached) that is a rebuild of the whole ledger, 2-6 s of
+ * CPU inside the request of whoever came first (9 Dec: the "24 hours" / "10 min" tabs of /contributors took 8-13 s in
+ * quiet data centres while busy ones had the same board ready). A copy any data centre computed within ttl is now used
+ * as is; its `at` (when it was computed) decides freshness exactly as in the data centre's cache, so no value is used
+ * older than it would be otherwise. KV is eventually consistent (about a minute): at worst a data centre does not see a
+ * newer copy yet and computes the value itself, as before. Writes go after the response (waitUntil), one per key per
+ * computation; values over KV_MAX_CHARS are never written.
+ */
+type KVText = { get(k: string, o: { type: "text"; cacheTtl?: number }): Promise<string | null>; put(k: string, v: string, o?: { expirationTtl?: number }): Promise<void> };
+const KV_MAX_CHARS = 20_000_000;
+export const kvJsonKey = (key: string) => `json1:${key}`;
+
+function globalKV(): KVText | null {
+  try {
+    const env = (cfWorkers as unknown as { env?: { DESK_KV?: KVText } }).env;
+    return env?.DESK_KV ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The network's copy of a key (stored by any data centre), or null (also on any error). */
+async function fromKV<T>(key: string): Promise<{ e: Entry<T>; text: string } | null> {
+  const store = globalKV();
+  if (!store) return null;
+  try {
+    const text = await store.get(kvJsonKey(key), { type: "text", cacheTtl: 30 });
+    if (typeof text !== "string") return null;
+    const e = JSON.parse(text) as Entry<T> | null;
+    if (!e || typeof e !== "object" || typeof e.at !== "number") return null;
+    e.chars = charsOf(text);
+    return { e, text };
+  } catch {
+    return null;
+  }
+}
+
+/** Stores a copy read from KV in the data centre's cache too (after the response), so the data centre's other
+ * isolates find it there. Kept ttl + keep seconds, as computeAndStore does. */
+function shareWithColo(req: Request, body: string, ttl: number, keep: number) {
+  const cache = edgeCache();
+  if (!cache) return;
+  inBackground(cache.put(req, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl + keep}` } })), "cachedJSON colo put");
+}
+
+/** The newest of the data centre's copy and (global keys) the network's: the network's is read only when the data
+ * centre has none within ttl. A copy from KV within ttl is also stored in the data centre's cache. */
+async function fromShared<T>(key: string, req: Request, ttl: number, keep: number, global: boolean): Promise<Entry<T> | null> {
+  const got = await fromColo<T>(req);
+  if (!global || (got && ageOf(got) < ttl * 1000)) return got;
+  const kv = await fromKV<T>(key);
+  if (!kv || (got && got.at >= kv.e.at)) return got;
+  if (ageOf(kv.e) < ttl * 1000) shareWithColo(req, kv.text, ttl, keep);
+  return kv.e;
+}
+
 /** Computes the value and stores it in this isolate and in the data centre's cache (kept ttl + keep seconds there, so
- * that readers with staleFor can still use it once it is past ttl; its `at` decides freshness, not the cache's age). */
-async function computeAndStore<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>): Promise<T> {
+ * that readers with staleFor can still use it once it is past ttl; its `at` decides freshness, not the cache's age);
+ * a global key also in KV (after the response). */
+async function computeAndStore<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>, global = false): Promise<T> {
   const value = await compute();
   const at = Date.now();
   const cache = edgeCache();
@@ -146,6 +206,12 @@ async function computeAndStore<T>(key: string, req: Request, ttl: number, keep: 
     failed = e;
   }
   remember(key, { at, value, chars: body === null ? 0 : charsOf(body) });
+  const store = global && body !== null && body.length <= KV_MAX_CHARS ? globalKV() : null;
+  if (store && body !== null) {
+    const text = body;
+    // KV's shortest expiration is 60 s; `at` still decides freshness.
+    inBackground((async () => store.put(kvJsonKey(key), text, { expirationTtl: Math.max(60, ttl + keep) }))(), "cachedJSON kv put");
+  }
   if (cache) {
     if (body === null) throw failed;
     await cache
@@ -156,13 +222,13 @@ async function computeAndStore<T>(key: string, req: Request, ttl: number, keep: 
 }
 
 /** A copy another isolate of the data centre stored within ttl is used as is; only without one is the value computed. */
-async function fromColoOrCompute<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>): Promise<T> {
-  const got = await fromColo<T>(req);
+async function fromColoOrCompute<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>, global = false): Promise<T> {
+  const got = await fromShared<T>(key, req, ttl, keep, global);
   if (got && ageOf(got) < ttl * 1000) {
     remember(key, got);
     return got.value;
   }
-  return computeAndStore(key, req, ttl, keep, compute);
+  return computeAndStore(key, req, ttl, keep, compute, global);
 }
 
 /**
@@ -198,11 +264,11 @@ function track<T>(key: string, run: () => Promise<T>): Flight | null {
 /** Starts a background recomputation (after the response, through waitUntil) unless one of this key is running. False
  * when it cannot (no waitUntil in this runtime or request, or too many keys tracked): the caller then waits for the
  * value (joining the computation if one was started). */
-function refreshLater<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>): boolean {
+function refreshLater<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>, global = false): boolean {
   const later = waitUntilFn();
   if (!later) return false;
   if (liveRefresh(key)) return true;
-  const f = track(key, () => fromColoOrCompute(key, req, ttl, keep, compute));
+  const f = track(key, () => fromColoOrCompute(key, req, ttl, keep, compute, global));
   if (!f) return false;
   try {
     later(f.p.catch((e) => console.error("cachedJSON refresh", key, e)));
@@ -215,17 +281,17 @@ function refreshLater<T>(key: string, req: Request, ttl: number, keep: number, c
 /** Waits for the computation of key running in this isolate, or runs one (tracked, so a refresh does not repeat it).
  * Only keys kept past ttl (keepFor/staleFor) are tracked: no other key is ever refreshed in the background, and those
  * behave exactly as before. */
-function computeOrJoin<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>): Promise<T> {
-  if (keep <= 0) return computeAndStore(key, req, ttl, keep, compute);
+function computeOrJoin<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>, global = false): Promise<T> {
+  if (keep <= 0) return computeAndStore(key, req, ttl, keep, compute, global);
   const r = liveRefresh(key);
   if (r) {
     return (r.p as Promise<T>).catch((e) => {
       if (crossRequest(e) && REFRESHING.get(key) === r) REFRESHING.delete(key);
-      return computeAndStore(key, req, ttl, keep, compute);
+      return computeAndStore(key, req, ttl, keep, compute, global);
     });
   }
-  const f = track(key, () => computeAndStore(key, req, ttl, keep, compute));
-  return f ? (f.p as Promise<T>) : computeAndStore(key, req, ttl, keep, compute);
+  const f = track(key, () => computeAndStore(key, req, ttl, keep, compute, global));
+  return f ? (f.p as Promise<T>) : computeAndStore(key, req, ttl, keep, compute, global);
 }
 
 /**
@@ -237,9 +303,14 @@ function computeOrJoin<T>(key: string, req: Request, ttl: number, keep: number, 
  * keepFor (seconds, default staleFor): how long past ttl the data centre keeps its copy, for readers of the same key
  * that pass staleFor. A reader without staleFor whose key is being refreshed in the background waits for that refresh
  * instead of computing the value a second time.
+ * global (default false): the value is the same in every data centre (no per-request or per-place input), and is also
+ * kept in Workers KV for the whole network (see globalKV): a data centre without a copy within ttl uses the network's
+ * before computing one. For values computed at a real cost only (one KV write per computation).
  */
-export async function cachedJSON<T>(key: string, ttl: number, compute: () => Promise<T>, opts: { staleFor?: number; keepFor?: number } = {}): Promise<T> {
+export async function cachedJSON<T>(key: string, ttl: number, compute: () => Promise<T>,
+  opts: { staleFor?: number; keepFor?: number; global?: boolean } = {}): Promise<T> {
   const staleFor = Math.max(0, opts.staleFor ?? 0);
+  const global = opts.global === true;
   const keep = Math.max(staleFor, opts.keepFor ?? 0);
   const m = recall<T>(key);
   if (m && ageOf(m) < ttl * 1000) return m.value;
@@ -249,7 +320,7 @@ export async function cachedJSON<T>(key: string, ttl: number, compute: () => Pro
   if (running) return running;
   const req = jsonCacheRequest(key);
   const p = (async () => {
-    const got = await fromColo<T>(req);
+    const got = await fromShared<T>(key, req, ttl, keep, global);
     if (got && ageOf(got) < ttl * 1000) {
       remember(key, got);
       return got.value;
@@ -257,12 +328,12 @@ export async function cachedJSON<T>(key: string, ttl: number, compute: () => Pro
     if (staleFor > 0) {
       const mine = recall<T>(key);
       const best = mine && (!got || mine.at >= got.at) ? mine : got;
-      if (best && ageOf(best) < (ttl + staleFor) * 1000 && refreshLater(key, req, ttl, keep, compute)) {
+      if (best && ageOf(best) < (ttl + staleFor) * 1000 && refreshLater(key, req, ttl, keep, compute, global)) {
         if (best !== mine) remember(key, best);
         return best.value;
       }
     }
-    return computeOrJoin(key, req, ttl, keep, compute);
+    return computeOrJoin(key, req, ttl, keep, compute, global);
   })().finally(() => { if (INFLIGHT.get(flight)?.p === p) INFLIGHT.delete(flight); });
   INFLIGHT.set(flight, { p, at: Date.now() });
   return p as Promise<T>;
@@ -287,7 +358,7 @@ const UNSHARED_MS = 30_000;
  * failure is neither recomputed on every request nor served for the whole ttl.
  */
 export async function cachedIfOk<T>(key: string, ttl: number, compute: () => Promise<{ value: T; ok: boolean }>,
-  opts: { staleFor?: number; keepFor?: number } = {}): Promise<{ value: T; ok: boolean }> {
+  opts: { staleFor?: number; keepFor?: number; global?: boolean } = {}): Promise<{ value: T; ok: boolean }> {
   const f = UNSHARED.get(key) as Entry<T> | undefined;
   if (f && ageOf(f) < UNSHARED_MS) return { value: f.value, ok: false };
   try {

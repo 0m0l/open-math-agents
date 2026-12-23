@@ -1,131 +1,93 @@
 import OMAStatements.S_arxiv_2501_00716
-import Mathlib
 
-namespace OMA.P_arxiv_2501_00716
-
+namespace OMA.S_arxiv_2501_00716
 open Polynomial
-open OMA.S_arxiv_2501_00716
 
-lemma hxi_succ_eq (n : ℕ) :
-    hxi (n + 1) = (X * derivative (hxi n) - derivative (hxi n)) * X ^ 2 := by
-  rw [hxi]; ring
+lemma hxi_succ' (n : ℕ) : hxi (n+1) = X^3 * derivative (hxi n) - X^2 * derivative (hxi n) := by
+  show X ^ 2 * (X - 1) * derivative (hxi n) = _
+  ring
 
-lemma coeff_succ_lt (n k : ℕ) (hk : k < 2) : (hxi (n + 1)).coeff k = 0 := by
-  rw [hxi_succ_eq, coeff_mul_X_pow', if_neg (by omega)]
+lemma coeff_succ (n j : ℕ) : (hxi (n+1)).coeff (j+2) =
+    (j:ℤ) * (hxi n).coeff j - ((j:ℤ)+1) * (hxi n).coeff (j+1) := by
+  rw [hxi_succ', coeff_sub, coeff_X_pow_mul', coeff_X_pow_mul']
+  rcases j with _ | j
+  · simp [coeff_derivative]
+  · rw [if_pos (by omega), if_pos (by omega)]
+    rw [show j + 1 + 2 - 3 = j by omega, show j + 1 + 2 - 2 = j + 1 by omega,
+      coeff_derivative, coeff_derivative]
+    push_cast; ring
 
-lemma coeff_succ_add_two (n m : ℕ) :
-    (hxi (n + 1)).coeff (m + 2) =
-      (m : ℤ) * (hxi n).coeff m - ((m : ℤ) + 1) * (hxi n).coeff (m + 1) := by
-  rw [hxi_succ_eq, coeff_mul_X_pow, coeff_sub, coeff_derivative]
-  rcases m with _ | j
-  · simp
-  · rw [coeff_X_mul, coeff_derivative]
-    push_cast
-    ring
+lemma coeff_succ0 (n : ℕ) : (hxi (n+1)).coeff 0 = 0 := by
+  rw [hxi_succ', coeff_sub, coeff_X_pow_mul', coeff_X_pow_mul']; simp
 
-lemma coeff_zero_hxi (k : ℕ) : (hxi 0).coeff k = if k = 1 then 1 else if k = 0 then -1 else 0 := by
-  rw [hxi, coeff_sub, coeff_X, coeff_one]
-  rcases k with _ | _ | k <;> simp
+lemma coeff_succ1 (n : ℕ) : (hxi (n+1)).coeff 1 = 0 := by
+  rw [hxi_succ', coeff_sub, coeff_X_pow_mul', coeff_X_pow_mul']; simp
 
-lemma high_zero : ∀ n k : ℕ, 2 * n + 1 < k → (hxi n).coeff k = 0 := by
-  intro n
+lemma hi (n : ℕ) : ∀ j, 2*n+1 < j → (hxi n).coeff j = 0 := by
   induction n with
   | zero =>
-    intro k hk
-    rw [coeff_zero_hxi, if_neg (by omega), if_neg (by omega)]
+    intro j hj
+    simp [hxi, coeff_X, coeff_one]; omega
   | succ n ih =>
-    intro k hk
-    obtain ⟨m, rfl⟩ : ∃ m, k = m + 2 := ⟨k - 2, by omega⟩
-    rw [coeff_succ_add_two, ih m (by omega), ih (m + 1) (by omega)]
-    ring
+    intro j hj
+    obtain ⟨i, rfl⟩ : ∃ i, j = i + 2 := ⟨j-2, by omega⟩
+    rw [coeff_succ, ih i (by omega), ih (i+1) (by omega)]; ring
 
-lemma lead : ∀ n : ℕ, (hxi n).coeff (2 * n + 1) = ((2 * n - 1).doubleFactorial : ℤ) := by
-  intro n
+lemma lead (n : ℕ) : (hxi n).coeff (2*n+1) = ((2 * n - 1).doubleFactorial : ℤ) := by
   induction n with
-  | zero => rw [coeff_zero_hxi]; simp
+  | zero => simp [hxi, coeff_X, coeff_one]
   | succ n ih =>
-    have h1 : 2 * (n + 1) + 1 = (2 * n + 1) + 2 := by ring
-    rw [h1, coeff_succ_add_two, ih, high_zero n (2 * n + 1 + 1) (by omega)]
-    have h2 : 2 * (n + 1) - 1 = 2 * n + 1 := by omega
-    rw [h2]
+    rw [show 2*(n+1)+1 = (2*n+1)+2 by ring, coeff_succ, ih, hi n (2*n+1+1) (by omega),
+      show 2*(n+1)-1 = 2*n+1 by omega, Nat.doubleFactorial_add_one]
     rcases n with _ | n
     · simp
-    · have h3 : 2 * (n + 1) + 1 = (2 * (n + 1) - 1) + 2 := by omega
-      rw [h3, Nat.doubleFactorial_add_two]
-      have h4 : 2 * (n + 1) - 1 = 2 * n + 1 := by omega
-      rw [h4]
-      push_cast
-      ring
+    · rw [show 2*(n+1)-1 = 2*n+1 by omega]; push_cast; ring
 
-lemma second : ∀ n : ℕ, 1 ≤ n → 3 * (hxi n).coeff (2 * n) = -((2 * n + 1).doubleFactorial : ℤ) := by
-  intro n hn
+lemma hxi1 : hxi 1 = X^3 - X^2 := by
+  show X ^ 2 * (X - 1) * derivative (X - 1 : ℤ[X]) = _
+  simp; ring
+
+lemma sub (n : ℕ) (hn : 1 ≤ n) : 3 * (hxi n).coeff (2*n) = -((2 * n + 1).doubleFactorial : ℤ) := by
+  induction n, hn using Nat.le_induction with
+  | base => rw [hxi1]; simp [coeff_X_pow, Nat.doubleFactorial]
+  | succ n hn ih =>
+    rw [show 2*(n+1) = 2*n+2 by ring, coeff_succ, lead, show 2*n+2+1 = (2*n+1)+2 by ring,
+      Nat.doubleFactorial_add_two]
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n-1, by omega⟩
+    rw [show 2*(m+1)-1 = 2*m+1 by omega] 
+    rw [show 2*(m+1)+1 = (2*m+1)+2 by ring, Nat.doubleFactorial_add_two] at ih ⊢
+    push_cast at *
+    linear_combination (2*((m:ℤ)+1)) * ih
+
+lemma low (n : ℕ) (hn : 1 ≤ n) : (hxi n).coeff (n + 1) = (-1) ^ n * (n.factorial : ℤ) ∧
+    (∀ k ≤ n, (hxi n).coeff k = 0) := by
   induction n, hn using Nat.le_induction with
   | base =>
-    rw [show 2 * 1 = 0 + 2 from rfl, coeff_succ_add_two, coeff_zero_hxi, coeff_zero_hxi]
-    simp [Nat.doubleFactorial]
+    rw [hxi1]; refine ⟨by simp [coeff_X_pow], ?_⟩
+    intro k hk; interval_cases k <;> simp [coeff_X_pow]
   | succ n hn ih =>
-    have h1 : 2 * (n + 1) = 2 * n + 2 := by ring
-    rw [h1, coeff_succ_add_two, lead]
-    have h2 : (2 * n + 2 + 1) = (2 * n + 1) + 2 := by ring
-    rw [h2, Nat.doubleFactorial_add_two]
-    have h3 : 2 * n + 1 = (2 * n - 1) + 2 := by omega
-    have e : ((2 * n + 1).doubleFactorial : ℤ) = (2 * n + 1) * ((2 * n - 1).doubleFactorial : ℤ) := by
-      rw [h3, Nat.doubleFactorial_add_two]
-      push_cast [Nat.cast_sub (show 1 ≤ 2 * n by omega)]
-      ring
-    have ih' := ih
-    rw [e] at ih'
-    push_cast
-    rw [e]
-    linear_combination (2 * (n : ℤ)) * ih'
+    obtain ⟨h1, h2⟩ := ih
+    refine ⟨?_, ?_⟩
+    · rw [coeff_succ, h1, h2 n le_rfl, Nat.factorial_succ]; push_cast; ring
+    · intro k hk
+      rcases k with _ | _ | i
+      · exact coeff_succ0 n
+      · exact coeff_succ1 n
+      · rw [coeff_succ, h2 i (by omega), h2 (i+1) (by omega)]; ring
 
-lemma low_zero : ∀ n k : ℕ, k ≤ n + 1 → (hxi (n + 1)).coeff k = 0 := by
-  intro n
-  induction n with
-  | zero =>
-    intro k hk
-    exact coeff_succ_lt 0 k (by omega)
-  | succ n ih =>
-    intro k hk
-    rcases Nat.lt_or_ge k 2 with h | h
-    · exact coeff_succ_lt _ k h
-    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 2 := ⟨k - 2, by omega⟩
-      rw [coeff_succ_add_two, ih m (by omega), ih (m + 1) (by omega)]
-      ring
+end OMA.S_arxiv_2501_00716
 
-lemma low : ∀ n : ℕ, (hxi n).coeff (n + 1) = (-1) ^ n * (n.factorial : ℤ) := by
-  intro n
-  induction n with
-  | zero => rw [coeff_zero_hxi]; simp
-  | succ n ih =>
-    rw [show n + 1 + 1 = n + 2 from rfl, coeff_succ_add_two, ih]
-    have hz : (n : ℤ) * (hxi n).coeff n = 0 := by
-      rcases n with _ | n
-      · simp
-      · rw [low_zero n (n + 1) le_rfl]; ring
-    rw [hz, Nat.factorial_succ]
-    push_cast
-    ring
-
-theorem solution_main : type_of% @OMA.S_arxiv_2501_00716.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2501_00716.main := by
   intro n hn
-  obtain ⟨p, rfl⟩ : ∃ p, n = p + 1 := ⟨n - 1, by omega⟩
-  refine ⟨?_, lead (p + 1), second (p + 1) hn, low (p + 1), ?_, ?_⟩
+  open OMA.S_arxiv_2501_00716 Polynomial in
+  refine ⟨?_, lead n, sub n hn, (low n hn).1, (low n hn).2, ?_⟩
   · apply natDegree_eq_of_le_of_coeff_ne_zero
     · rw [natDegree_le_iff_coeff_eq_zero]
-      intro k hk
-      exact high_zero _ k (by exact_mod_cast hk)
-    · rw [lead]
-      exact_mod_cast (Nat.doubleFactorial_pos _).ne'
-  · intro k hk
-    exact low_zero p k hk
-  · intro _
-    rw [show p + 1 + 2 = (p + 1) + 2 from rfl, coeff_succ_add_two, low p,
-      show p + 1 - 1 = p from rfl, Nat.factorial_succ]
-    push_cast
-    ring
-
-end OMA.P_arxiv_2501_00716
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2501_00716.main :=
-  OMA.P_arxiv_2501_00716.solution_main
+      intro j hj
+      exact hi n j (by exact_mod_cast hj)
+    · rw [lead]; exact_mod_cast (Nat.doubleFactorial_pos _).ne'
+  · intro h2
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n-1, by omega⟩
+    rw [show m + 1 + 2 = (m+1) + 2 by rfl, coeff_succ, (low m (by omega)).1,
+      show m + 1 - 1 = m by omega, Nat.factorial_succ]
+    push_cast; ring

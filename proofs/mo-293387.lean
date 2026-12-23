@@ -1,257 +1,181 @@
 import OMAStatements.S_mo_293387
 
-open Filter Set ValuativeRel
-open scoped Classical Topology
+open OMA.S_mo_293387
+open Filter Set
+open scoped Topology
 
-namespace OMA.S_mo_293387
+namespace OMA.P_mo_293387
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [CommRing R] [TopologicalSpace R]
 
-/-- The comparisons picked out by the ultrafilter again form a valuative relation. -/
-private abbrev limitRel [TopologicalSpace R] {P : Subring R} (F : Ultrafilter (Spa P)) : ValuativeRel R := by
-  let lim : R → R → Prop := fun x y =>
-    {q : Spa P | @ValuativeRel.vle R _ q.val x y} ∈ (F : Filter (Spa P))
-  refine ⟨lim, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro a b
-    exact Ultrafilter.eventually_or.mp (.of_forall fun (q : Spa P) => q.val.vle_total a b)
-  · intro z y x h₁ h₂
-    filter_upwards [h₁, h₂] with q h₁ h₂ using q.val.vle_trans h₁ h₂
-  · intro x y z h₁ h₂
-    filter_upwards [h₁, h₂] with q h₁ h₂ using q.val.vle_add h₁ h₂
-  · intro x y h z
-    filter_upwards [h] with q h using q.val.mul_vle_mul_left h z
-  · intro x y z hz h
-    filter_upwards [Ultrafilter.eventually_not.mpr hz, h] with q hz h
-    exact q.val.vle_mul_cancel hz h
-  · exact Ultrafilter.eventually_not.mp (.of_forall fun (q : Spa P) => q.val.not_vle_one_zero)
-  · intro x y
-    exact Filter.Eventually.of_forall fun (q : Spa P) => q.val.vle_mul_comm
+def limitRel (P : Subring R) (u : Ultrafilter (Spa P)) : ValuativeRel R where
+  vle x y := ∀ᶠ q : Spa P in u, q.val.vle x y
+  vle_total x y := Ultrafilter.eventually_or.mp (Eventually.of_forall fun q => q.val.vle_total x y)
+  vle_trans h k := (h.and k).mono fun q hq => q.val.vle_trans hq.1 hq.2
+  vle_add h k := (h.and k).mono fun q hq => q.val.vle_add hq.1 hq.2
+  mul_vle_mul_left h z := h.mono fun q hq => q.val.mul_vle_mul_left hq z
+  vle_mul_cancel h k :=
+    ((Ultrafilter.eventually_not.mpr h).and k).mono fun q hq => q.val.vle_mul_cancel hq.1 hq.2
+  not_vle_one_zero := Ultrafilter.eventually_not.mp (Eventually.of_forall fun (q : Spa P) => q.val.not_vle_one_zero)
+  vle_mul_comm := Eventually.of_forall fun (q : Spa P) => q.val.vle_mul_comm
 
-variable {Γ : Type*} [LinearOrderedCommGroupWithZero Γ]
+end OMA.P_mo_293387
 
-private def Small (v : Valuation R Γ) (u x : R) : Prop :=
-  ∀ n : ℕ, v x ≤ v u ^ n
+open OMA.P_mo_293387
 
-private theorem small_zero (v : Valuation R Γ) (u : R) : Small v u 0 := by
-  intro n
-  simp
-
-private theorem small_mul (v : Valuation R Γ) (u : R)
-    (hbound : ∀ y : R, ∃ m : ℕ, v (u ^ m * y) ≤ 1) {x : R}
-    (hx : Small v u x) (y : R) : Small v u (x * y) := by
-  intro n
-  by_cases h : v u = 0
-  · have hx0 : v x = 0 := le_antisymm (by simpa [h] using hx 1) zero_le
-    simp [hx0]
-  obtain ⟨m, hm⟩ := hbound y
-  simp only [map_mul, map_pow] at hm
-  have hp : 0 < v u ^ m := pow_pos (pos_iff_ne_zero.mpr h) _
-  rw [map_mul, ← mul_le_mul_iff_left₀ hp]
-  calc
-    (v x * v y) * v u ^ m = v x * (v u ^ m * v y) := by ac_rfl
-    _ ≤ v x := by simpa only [mul_one] using (mul_le_mul' (le_refl (v x)) hm)
-    _ ≤ v u ^ (n + m) := hx _
-    _ = v u ^ n * v u ^ m := pow_add _ _ _
-
-private theorem not_small_mul (v : Valuation R Γ) (u : R) {x y : R}
-    (hx : ¬ Small v u x) (hy : ¬ Small v u y) : ¬ Small v u (x * y) := by
-  obtain ⟨m, hm⟩ := not_forall.mp hx
-  obtain ⟨n, hn⟩ := not_forall.mp hy
-  have hxpos : 0 < v x := zero_le.trans_lt (lt_of_not_ge hm)
-  intro h
-  have hh := h (m + n)
-  rw [map_mul, pow_add] at hh
-  exact (not_lt_of_ge hh) (lt_of_le_of_lt
-    (mul_le_mul' (le_of_not_ge hm) le_rfl)
-    (mul_lt_mul_of_pos_left (lt_of_not_ge hn) hxpos))
-
-/-- Collapse the values below every power of the chosen generator. -/
-private noncomputable def truncate (v : Valuation R Γ) (u : R) (hu : v u < 1)
-    (hbound : ∀ y : R, ∃ m : ℕ, v (u ^ m * y) ≤ 1) : Valuation R Γ := by
-  classical
-  have h₁ : ¬ Small v u 1 := by intro h; exact (not_le_of_gt hu) (by simpa using h 1)
-  have hdown : ∀ {x y}, v x ≤ v y → Small v u y → Small v u x :=
-    fun h hy n => h.trans (hy n)
-  refine
-    { toFun := fun x => if Small v u x then 0 else v x
-      map_zero' := by simp [small_zero]
-      map_one' := by simp [h₁]
-      map_mul' := ?_
-      map_add_le_max' := ?_ }
-  · intro x y
-    by_cases hx : Small v u x
-    · simp [hx, small_mul v u hbound hx y]
-    by_cases hy : Small v u y
-    · have hxy : Small v u (x * y) := by simpa [mul_comm] using small_mul v u hbound hy x
-      simp [hx, hy, hxy]
-    · simp [hx, hy, not_small_mul v u hx hy]
-  · intro x y
-    by_cases hxy : Small v u (x + y)
-    · simp [hxy]
-    rw [if_neg hxy]
-    rcases le_total (v x) (v y) with h | h
-    · have hh := (v.map_add x y).trans (max_eq_right h).le
-      have hy : ¬ Small v u y := fun h => hxy (hdown hh h)
-      exact hh.trans (by rw [if_neg hy]; exact le_max_right _ _)
-    · have hh := (v.map_add x y).trans (max_eq_left h).le
-      have hx : ¬ Small v u x := fun h => hxy (hdown hh h)
-      exact hh.trans (by rw [if_neg hx]; exact le_max_left _ _)
-
-private theorem truncate_eq (v : Valuation R Γ) (u : R) (hu : v u < 1) (hbound)
-    (x : R) :
-    truncate v u hu hbound x = if Small v u x then 0 else v x := by
-  classical
-  rfl
-
-/-- Powers of the ideal of definition admit uniform bounds under a valuation
-bounded by one on a fixed power of that ideal. -/
-private theorem bound_pow (v : Valuation R Γ) (A₀ : Subring R) (G : Finset A₀)
-    (s : Γ) (hG : ∀ z ∈ G, v (z : R) ≤ s) (N : ℕ)
-    (hN : ∀ z ∈ (Ideal.span (G : Set A₀)) ^ N, v (z : R) ≤ 1) :
-    ∀ n (z : A₀), z ∈ (Ideal.span (G : Set A₀)) ^ (n + N) → v (z : R) ≤ s ^ n := by
-  let I : Ideal A₀ := Ideal.span (G : Set A₀)
-  intro n
-  induction n with
-  | zero =>
-    intro z hz
-    simpa [I] using hN z (by simpa [I] using hz)
-  | succ n ih =>
-    intro z hz
-    change z ∈ I ^ (n + 1 + N) at hz
-    rw [show n + 1 + N = (n + N) + 1 by omega, pow_succ'] at hz
-    refine Submodule.mul_induction_on hz ?_ ?_
-    · intro a ha b hb
-      revert b hb
-      change a ∈ Ideal.span (G : Set A₀) at ha
-      refine Submodule.span_induction (p := fun a _ =>
-        ∀ b ∈ I ^ (n + N), v ((a * b : A₀) : R) ≤ s ^ (n + 1)) ?_ ?_ ?_ ?_ ha
-      · intro a ha b hb
-        simp only [Subring.coe_mul, map_mul, pow_succ]
-        calc
-          v (a : R) * v (b : R) ≤ s * s ^ n := mul_le_mul' (hG a ha) (ih b hb)
-          _ = s ^ n * s := mul_comm _ _
-      · simp
-      · intro a₁ a₂ _ _ h₁ h₂ b hb
-        rw [add_mul, Subring.coe_add]
-        exact (v.map_add _ _).trans (max_le (h₁ b hb) (h₂ b hb))
-      · intro c a _ h b hb
-        rw [smul_eq_mul]
-        have he : (c * a) * b = a * (c * b) := by ac_rfl
-        rw [he]
-        exact h (c * b) (Ideal.mul_mem_left _ _ hb)
-    · intro a b ha hb
-      rw [Subring.coe_add]
-      exact (v.map_add _ _).trans (max_le ha hb)
-
-end OMA.S_mo_293387
-
-open OMA.S_mo_293387 in
-/-- Take ultrafilter limits of the valuation comparisons and collapse the
-infinitesimal values. The resulting continuous valuation is a limit in the
-rational topology. -/
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_293387.main := by
-  intro R _ _ _ A₀ P G hP hA
   classical
-  rw [isCompact_iff_ultrafilter_le_nhds']
-  intro F _
-  letI : ValuativeRel R := limitRel F
-  let v := ValuativeRel.valuation R
-  have hvle (a b : R) :
-      (∀ᶠ q : Spa P in (F : Filter (Spa P)), q.val.vle a b) ↔ v a ≤ v b :=
-    Valuation.Compatible.vle_iff_le (v := ValuativeRel.valuation R) a b
+  intro R _ _ _ A₀ P G hP hB
   let I : Ideal A₀ := Ideal.span (G : Set A₀)
-  have hpv (x : R) (hx : x ∈ P) : v x ≤ 1 := by
-    rw [← map_one v, ← hvle]
-    exact .of_forall fun q => q.prop.2 x hx
-  obtain ⟨u, huG, huMax⟩ := Finset.exists_max_image (insert 0 G)
-    (fun x : A₀ => v (x : R)) (by simp)
-  have huI : u ∈ I := by
-    rcases Finset.mem_insert.mp huG with h | h
-    · rw [h]; exact I.zero_mem
-    · exact Ideal.subset_span h
-  have huPow (n : ℕ) :
-      ((u : R) ^ n) ∈ Subtype.val '' ((I ^ n : Ideal A₀) : Set A₀) :=
-    ⟨u ^ n, Ideal.pow_mem_pow huI n, by simp⟩
-  have huNeg : v (u : R) < 1 := by
-    rw [← map_one v, lt_iff_not_ge, ← hvle]
-    refine Ultrafilter.eventually_not.mp (.of_forall fun (q : Spa P) => ?_)
+  change (𝓝 (0 : R)).HasBasis (fun _ : ℕ => True)
+    (fun n => Subtype.val '' (↑(I ^ n) : Set A₀)) at hB
+  rw [isCompact_iff_ultrafilter_le_nhds]
+  intro u _
+  let r := limitRel P u
+  letI : ValuativeRel R := r
+  let v := ValuativeRel.valuation R
+  have hv (x y : R) : v x ≤ v y ↔ ∀ᶠ q : Spa P in u, q.val.vle x y :=
+    (Valuation.Compatible.vle_iff_le (v := v) x y).symm
+  have hPv (x : R) (hx : x ∈ P) : v x ≤ 1 := by
+    rw [← map_one v, hv]
+    exact Eventually.of_forall fun q => q.prop.2 x hx
+  have hg (g : A₀) (hm : g ∈ G) : v (g : R) < 1 := by
+    rw [← map_one v, lt_iff_not_ge, hv, ← Ultrafilter.eventually_not]
+    apply Eventually.of_forall
+    intro q
     letI : ValuativeRel R := q.val
     let z := ValuativeRel.valuation R
-    have hh := q.prop.1 1 1 q.val.not_vle_one_zero q.val.not_vle_one_zero
-    simp only [mul_one] at hh
-    obtain ⟨n, -, hn⟩ := hA.mem_iff.mp hh
-    have hlt : z (u : R) ^ n < 1 := by
-      simpa only [map_pow, map_one] using z.vlt_iff_lt.mp (hn (huPow n))
+    have hrel (a b : R) : q.val.vle a b ↔ z a ≤ z b :=
+      Valuation.Compatible.vle_iff_le (v := z) a b
+    have hc := q.prop.1 1 1 q.val.not_vle_one_zero q.val.not_vle_one_zero
+    obtain ⟨n, -, hn⟩ := hB.mem_iff.mp hc
+    have hgn := hn (show (g : R)^n ∈ Subtype.val '' (↑(I ^ n) : Set A₀) from
+      ⟨g^n, Ideal.pow_mem_pow (Ideal.subset_span hm) n, rfl⟩)
+    change ¬ q.val.vle 1 ((g : R)^n * 1) at hgn
+    rw [mul_one, hrel, map_one, map_pow] at hgn
     intro h
-    have hge : 1 ≤ z (u : R) := by simpa only [map_one] using z.vle_iff_le.mp h
-    exact (not_lt_of_ge (one_le_pow₀ hge)) hlt
-  have hbound (x : R) : ∃ m : ℕ, v ((u : R) ^ m * x) ≤ 1 := by
-    have hc : ContinuousAt (fun z : R => z * x) 0 :=
-      (continuous_id.mul continuous_const).continuousAt
-    have h : {z : R | z * x ∈ P} ∈ 𝓝 (0 : R) :=
-      hc.eventually (by
-        change ∀ᶠ y : R in 𝓝 ((0 : R) * x), y ∈ P
-        rw [zero_mul]
-        exact hP)
-    obtain ⟨m, -, hm⟩ := hA.mem_iff.mp h
-    exact ⟨m, hpv _ (hm (huPow m))⟩
-  let w := truncate v (u : R) huNeg hbound
-  have hw (x : R) : w x = if Small v (u : R) x then 0 else v x :=
-    truncate_eq v (u : R) huNeg hbound x
-  let r := ValuativeRel.ofValuation w
-  obtain ⟨N, -, hN⟩ := hA.mem_iff.mp hP
-  have hpow := bound_pow v A₀ G (v (u : R))
-    (fun z hz => huMax z (Finset.mem_insert_of_mem hz)) N
-    (fun z hz => hpv _ (hN ⟨z, hz, rfl⟩))
-  have hrC : IsContinuous r := by
-    intro a b ha _
-    change ¬ w a ≤ w 0 at ha
-    rw [map_zero, hw] at ha
-    have has : ¬ Small v (u : R) a := by
-      intro h
-      exact ha (by simp [h])
-    obtain ⟨n, hn⟩ := not_forall.mp has
-    obtain ⟨m, hm⟩ := hbound b
-    simp only [map_mul, map_pow] at hm
-    apply hA.mem_iff.mpr
-    refine ⟨m + n + N, trivial, ?_⟩
-    rintro x ⟨y, hy, rfl⟩
-    change ¬ w a ≤ w ((y : R) * b)
-    rw [hw, if_neg has, hw]
-    have hpos : 0 < v a := zero_le.trans_lt (lt_of_not_ge hn)
-    have hxy : v ((y : R) * b) ≤ v (u : R) ^ n := by
-      rw [map_mul]
-      calc
-        v (y : R) * v b ≤ v (u : R) ^ (m + n) * v b :=
-          mul_le_mul' (hpow (m + n) y hy) le_rfl
-        _ = (v (u : R) ^ m * v b) * v (u : R) ^ n := by
-          rw [pow_add]; ac_rfl
-        _ ≤ v (u : R) ^ n := by simpa only [one_mul] using (mul_le_mul' hm (le_refl (v (u : R) ^ n)))
-    split
-    · exact not_le_of_gt hpos
-    · exact not_le_of_gt (hxy.trans_lt (lt_of_not_ge hn))
-  let q : Spa P := ⟨r, hrC, fun x hx => by
-    change w x ≤ w 1
-    rw [map_one, hw]
-    split
-    · exact zero_le_one
-    · exact hpv x hx⟩
-  refine ⟨q, trivial, ?_⟩
-  change Tendsto id (F : Filter (Spa P)) _
-  apply TopologicalSpace.tendsto_nhds_generateFrom_iff.mpr
-  rintro U ⟨T, s, _, rfl⟩ hU
-  change (¬ w s ≤ w 0) ∧ (∀ x ∈ T, w x ≤ w s) at hU
-  have hss : ¬ Small v (u : R) s := by
-    intro h
-    exact hU.1 (by simp [hw s, h])
-  have hs : ¬ v s ≤ v 0 := by simpa only [hw s, if_neg hss, map_zero] using hU.1
-  change ∀ᶠ p in (F : Filter (Spa P)), ¬ p.val.vle s 0 ∧ ∀ x ∈ T, p.val.vle x s
-  have hsF : ∀ᶠ p in (F : Filter (Spa P)), ¬ p.val.vle s 0 :=
-    Ultrafilter.eventually_not.mpr (fun h => hs ((hvle s 0).mp h))
-  have hxF (x : R) (hx : x ∈ T) : ∀ᶠ p in (F : Filter (Spa P)), p.val.vle x s := by
-    apply (hvle x s).mpr
-    by_cases h : Small v (u : R) x
-    · obtain ⟨n, hn⟩ := not_forall.mp hss
-      exact (h n).trans (le_of_not_ge hn)
-    · simpa only [hw x, hw s, if_neg h, if_neg hss] using hU.2 x hx
-  exact hsF.and ((Filter.eventually_all_finset T).mpr hxF)
+    rw [hrel, map_one] at h
+    exact hgn (one_le_pow₀ h)
+  let good (a : R) : Prop := ∀ᶠ x in 𝓝 (0 : R), v x < v a
+  have goodPos (a : R) (ha : good a) : 0 < v a := by
+    have h := mem_of_mem_nhds ha
+    change v 0 < v a at h
+    simpa using h
+  have goodMono {a b : R} (h : v a ≤ v b) (ha : good a) : good b :=
+    ha.mono fun x hx => hx.trans_le h
+  have goodOne : good 1 := by
+    obtain ⟨k, -, hk⟩ := hB.mem_iff.mp hP
+    apply hB.mem_iff.mpr
+    refine ⟨k+1, trivial, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    change v (x : R) < v 1
+    have hx' : x ∈ I ^ k • Submodule.span A₀ (Set.range (fun g : (G : Set A₀) => (g : A₀))) := by
+      rw [Subtype.range_coe]
+      change x ∈ I ^ k • I
+      rw [Ideal.smul_eq_mul]
+      change x ∈ I ^ (k+1) at hx
+      simpa only [pow_succ] using hx
+    obtain ⟨a, ha, hax⟩ := (Submodule.mem_ideal_smul_span_iff_exists_sum (I ^ k) _ x).mp hx'
+    rw [← hax, map_one]
+    change v (↑(a.sum fun i c => c * (i : A₀)) : R) < 1
+    change v (A₀.subtype (∑ i ∈ a.support, a i * (i : A₀))) < 1
+    rw [map_sum]
+    simp only [map_mul, Subring.subtype_apply]
+    apply v.map_sum_lt' zero_lt_one
+    intro i _
+    rw [map_mul]
+    exact (mul_le_mul_of_nonneg_right (hPv _ (hk ⟨a i, ha i, rfl⟩)) zero_le).trans_lt (by simpa using hg i i.prop)
+  have mulGoodLeft (a b : R) (h : good (a*b)) : good a := by
+    have hb : 0 < v b := by
+      have hp := goodPos _ h
+      rw [map_mul] at hp
+      exact pos_of_mul_pos_right hp zero_le
+    have ht : Tendsto (fun x : R => x*b) (𝓝 0) (𝓝 0) := by
+      simpa using (continuous_mul_const b).tendsto (0 : R)
+    filter_upwards [ht.eventually h] with x hx
+    change v (x*b) < v (a*b) at hx
+    simpa only [map_mul, mul_lt_mul_iff_of_pos_right hb] using hx
+  have goodMul (a b : R) : good (a*b) ↔ good a ∧ good b := by
+    constructor
+    · intro h
+      exact ⟨mulGoodLeft a b h, mulGoodLeft b a (mul_comm a b ▸ h)⟩
+    · rintro ⟨ha,hb⟩
+      obtain ⟨m, -, hm⟩ := hB.mem_iff.mp ha
+      obtain ⟨n, -, hn⟩ := hB.mem_iff.mp hb
+      apply hB.mem_iff.mpr
+      refine ⟨m+n, trivial, ?_⟩
+      rintro _ ⟨x, hx, rfl⟩
+      change v (x : R) < v (a*b)
+      change x ∈ I ^ (m+n) at hx
+      rw [pow_add] at hx
+      refine Submodule.mul_induction_on hx ?_ ?_
+      · intro y hy z hz
+        have h1 := hm ⟨y, hy, rfl⟩
+        have h2 := hn ⟨z, hz, rfl⟩
+        change v (y : R) < v a at h1
+        change v (z : R) < v b at h2
+        rw [Subring.coe_mul, map_mul, map_mul]
+        exact (mul_le_mul_of_nonneg_right h1.le zero_le).trans_lt (mul_lt_mul_of_pos_left h2 (goodPos _ ha))
+      · intro y z hy hz
+        rw [Subring.coe_add]
+        exact (v.map_add _ _).trans_lt (max_lt hy hz)
+  let wfun (a : R) := if good a then v a else 0
+  have hwle (a : R) : wfun a ≤ v a := by
+    dsimp [wfun]; split_ifs <;> simp
+  have hcmp (a b : R) (hb : good b) (h : wfun a ≤ wfun b) : v a ≤ v b := by
+    by_contra! h'
+    have ha := goodMono h'.le hb
+    exact h.not_gt (by simpa [wfun, ha, hb] using h')
+  let w : Valuation R (ValuativeRel.ValueGroupWithZero R) :=
+    { toFun := wfun
+      map_zero' := by simp [wfun]
+      map_one' := by simp [wfun, goodOne]
+      map_mul' := by
+        intro a b
+        by_cases ha : good a <;> by_cases hb : good b <;>
+          simp [wfun, goodMul, ha, hb]
+      map_add_le_max' := by
+        intro a b
+        by_cases hab : good (a+b)
+        · rcases le_total (v a) (v b) with h | h
+          · have h' := (v.map_add a b).trans (max_eq_right h).le
+            have hb := goodMono h' hab
+            exact (hwle _).trans (h'.trans (by simpa [wfun, hb] using le_max_right (wfun a) (v b)))
+          · have h' := (v.map_add a b).trans (max_eq_left h).le
+            have ha := goodMono h' hab
+            exact (hwle _).trans (h'.trans (by simpa [wfun, ha] using le_max_left (v a) (wfun b)))
+        · simp [wfun, hab] }
+  have hw1 (a : R) : w a = wfun a := rfl
+  have hpos {a : R} (h : ¬ w a ≤ w 0) : good a := by
+    rw [map_zero, hw1] at h
+    by_contra hn
+    simp [wfun, hn] at h
+  let q : Spa P := ⟨ValuativeRel.ofValuation w, by
+    constructor
+    · intro a b ha hb
+      change ¬ w a ≤ w 0 at ha
+      have hga := hpos ha
+      have ht : Tendsto (fun x : R => x*b) (𝓝 0) (𝓝 0) := by
+        simpa using (continuous_mul_const b).tendsto (0 : R)
+      filter_upwards [ht.eventually hga] with x hx
+      change ¬ w a ≤ w (x*b)
+      exact not_le_of_gt ((hwle _).trans_lt (by simpa [hw1, wfun, hga] using hx))
+    · intro x hx
+      change w x ≤ w 1
+      rw [map_one]
+      exact (hwle _).trans (hPv x hx)⟩
+  refine ⟨q, mem_univ _, ?_⟩
+  change (↑u : Filter (Spa P)) ≤ @nhds _ (TopologicalSpace.generateFrom _) q
+  rw [TopologicalSpace.nhds_generateFrom]
+  refine le_iInf₂ fun U hU => ?_
+  obtain ⟨hq, T, s, _, rfl⟩ := hU
+  change (¬ w s ≤ w 0) ∧ (∀ t ∈ T, w t ≤ w s) at hq
+  have hs := hpos hq.1
+  have hvs : ∀ᶠ p : Spa P in u, ¬ p.val.vle s 0 := by
+    rw [Ultrafilter.eventually_not, ← hv]
+    simpa using not_le_of_gt (goodPos _ hs)
+  have ht : ∀ t ∈ T, ∀ᶠ p : Spa P in u, p.val.vle t s := fun t ht =>
+    (hv _ _).mp (hcmp _ _ hs (hq.2 t ht))
+  rw [le_principal_iff]
+  exact hvs.and ((Filter.eventually_all_finset T).mpr ht)

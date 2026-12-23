@@ -5,55 +5,18 @@ open OMA.S_mo_453390
 
 theorem OMA.solution : type_of% @OMA.S_mo_453390.main := by
   intro M _ N f hs
-  let act : N → Point N → Point N := fun n => Quotient.lift
-    (fun x : M => (project ((n : M) + x) : Point N)) (by
-      intro a b hab
-      apply Quotient.sound
-      change (n : M) + a = (n : M) + b ∨ ((n : M) + a ∈ N ∧ (n : M) + b ∈ N)
-      change a = b ∨ (a ∈ N ∧ b ∈ N) at hab
-      rcases hab with rfl | ⟨ha, hb⟩
-      · exact .inl rfl
-      · exact .inr ⟨N.add_mem n.property ha, N.add_mem n.property hb⟩)
-  have heq (x y : M) : (project x : Point N) = project y ↔ x = y ∨ (x ∈ N ∧ y ∈ N) := Quotient.eq
+  have heq (x y : M) : (project x : Point N) = project y ↔ x = y ∨ (x ∈ N ∧ y ∈ N) := ⟨Quotient.exact, (Quotient.sound ·)⟩
   have hz (x : M) : (project x : Point N) = project 0 ↔ x ∈ N := by
-    rw [heq]
-    exact ⟨fun h => h.elim (fun e => e.symm ▸ N.zero_mem) And.left,
-      fun h => .inr ⟨h, N.zero_mem⟩⟩
-  refine ⟨act, fun _ _ => rfl, ?_, ?_, ?_, hz, ?_, ?_, ?_, ?_⟩
-  · intro q
-    refine Quotient.inductionOn q (fun x => ?_)
-    exact congrArg project (zero_add x)
-  · intro n m q
-    refine Quotient.inductionOn q (fun x => ?_)
-    change project (((n : M) + (m : M)) + x) = (project ((n : M) + ((m : M) + x)) : Point N)
-    rw [add_assoc]
-  · intro n
-    exact (hz _).2 (by simpa using n.property)
-  · intro x y hx
-    rw [heq]
-    exact ⟨fun h => h.elim id (fun h' => (hx h'.1).elim), Or.inl⟩
-  · intro q
-    refine Quotient.inductionOn q (fun x => ?_)
-    obtain ⟨k, l, h⟩ := hs x
-    refine ⟨k, (hz _).2 ?_⟩
-    change k • (f : M) + x ∈ N
-    rw [add_comm, h]
-    exact N.nsmul_mem f.property l
-  · constructor
-    · intro h
-      exact top_unique (fun x _ => (hz x).1 (h.elim _ _))
-    · intro h
-      have hall (q : Point N) : q = project (0 : M) := by
-        refine Quotient.inductionOn q (fun x => (hz x).2 ?_)
-        simp [h]
-      exact ⟨fun a b => (hall a).trans (hall b).symm⟩
-  · intro A g hg
-    refine ⟨Quotient.lift g ?_, fun _ => rfl, ?_⟩
-    · intro a b hab
-      change a = b ∨ (a ∈ N ∧ b ∈ N) at hab
-      rcases hab with rfl | ⟨ha, hb⟩
-      · rfl
-      · exact (hg a ha).trans (hg b hb).symm
-    · intro h hh
-      funext q
-      exact Quotient.inductionOn q hh
+    rw [heq]; exact ⟨fun h => h.elim (· ▸ N.zero_mem) And.left, fun h => .inr ⟨h, N.zero_mem⟩⟩
+  refine ⟨fun n => Quotient.lift (fun x => project (n + x)) fun a b h => (heq _ _).2 (Or.imp (congrArg _)
+    (fun ⟨ha, hb⟩ => ⟨N.add_mem n.2 ha, N.add_mem n.2 hb⟩) h), fun _ _ => rfl,
+    fun q => Quotient.inductionOn q fun x => congrArg project (zero_add x),
+    fun n m q => Quotient.inductionOn q fun x => congrArg project (add_assoc _ _ x),
+    fun n => (hz ((n : M) + 0)).2 (by simp), hz, fun x y hx => by rw [heq]; exact ⟨fun h => h.resolve_right (hx ·.1), .inl⟩,
+    fun q => Quotient.inductionOn q fun x => ?_, ⟨fun h => top_unique fun x _ => (hz x).1 (h.elim _ _), ?_⟩,
+    fun A g hg => ⟨Quotient.lift g fun a b h => Or.elim h (congrArg g) fun ⟨ha, hb⟩ => (hg a ha).trans (hg b hb).symm,
+      fun _ => rfl, fun h hh => funext fun q => Quotient.inductionOn q hh⟩⟩
+  · rintro rfl
+    exact ⟨fun a b => Quotient.inductionOn₂ a b fun x y => (heq x y).2 (.inr ⟨trivial, trivial⟩)⟩
+  · obtain ⟨k, l, h⟩ := hs x
+    exact ⟨k, (hz (k • (f : M) + x)).2 (by rw [add_comm, h]; exact N.nsmul_mem f.2 l)⟩

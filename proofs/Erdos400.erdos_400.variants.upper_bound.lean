@@ -73,23 +73,12 @@ theorem OMA.solution : type_of% @Erdos400.erdos_400.variants.upper_bound := by
     exact key k n (by omega) a ha
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hlogn : 1 ≤ Real.log n := by
-    have he : Real.exp 1 ≤ (n : ℝ) := by
-      have := Real.exp_one_lt_d9
-      linarith
-    calc (1 : ℝ) = Real.log (Real.exp 1) := (Real.log_exp 1).symm
-      _ ≤ Real.log n := Real.log_le_log (Real.exp_pos 1) he
-  have hL : (Nat.log 2 n : ℝ) * Real.log 2 ≤ Real.log n := by
-    have h1 : 2 ^ Nat.log 2 n ≤ n := Nat.pow_log_le_self 2 (by omega)
-    have h2 : ((2 : ℝ)) ^ Nat.log 2 n ≤ n := by exact_mod_cast h1
-    have h3 := Real.log_le_log (by positivity) h2
-    rwa [Real.log_pow] at h3
+  have hlogn : 1 ≤ Real.log n :=
+    (Real.le_log_iff_exp_le (by linarith)).2 (by linarith [Real.exp_one_lt_d9])
   have hL' : (Nat.log 2 n : ℝ) ≤ Real.log n / Real.log 2 := by
-    rw [le_div_iff₀ hlog2]
-    exact hL
-  have hg' : ((Erdos400.g k n : ℕ) : ℝ) ≤ (k : ℝ) * ((Nat.log 2 n : ℝ) + 1) := by
-    exact_mod_cast hg
+    rw [le_div_iff₀ hlog2, ← Real.log_pow]
+    exact Real.log_le_log (by positivity) (by exact_mod_cast Nat.pow_log_le_self 2 (by omega))
   rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (by linarith)]
-  calc ((Erdos400.g k n : ℕ) : ℝ) ≤ (k : ℝ) * ((Nat.log 2 n : ℝ) + 1) := hg'
+  calc ((Erdos400.g k n : ℕ) : ℝ) ≤ (k : ℝ) * ((Nat.log 2 n : ℝ) + 1) := by exact_mod_cast hg
     _ ≤ (k : ℝ) * (Real.log n / Real.log 2 + Real.log n) := by gcongr
     _ = (k : ℝ) * (1 / Real.log 2 + 1) * Real.log n := by ring

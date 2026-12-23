@@ -12,76 +12,76 @@ la marche aléatoire simple : cycles homomorphes de poids `∏ P(x_i, x_(i+1))`,
 open SimpleGraph Finset Filter Asymptotics Matrix
 open scoped Classical
 
-namespace E147H3
+namespace E7
 
-/-- Matrice de la marche aléatoire simple : `walkM G u v = 1 / d(u)` si `u ~ v`, `0` sinon. -/
-noncomputable def walkM {W : Type} [Fintype W] (G : SimpleGraph W) : Matrix W W ℝ :=
+/-- Matrice de la marche aléatoire simple : `wM G u v = 1 / d(u)` si `u ~ v`, `0` sinon. -/
+noncomputable def wM {W : Type} [Fintype W] (G : SimpleGraph W) : Matrix W W ℝ :=
   fun u v => if G.Adj u v then ((G.degree u : ℝ))⁻¹ else 0
 
 /-- Poids d'un uplet cyclique `x : Fin L → W` : produit des `M (x i) (x (i+1 mod L))`. -/
-noncomputable def cycW {W : Type} [Fintype W] (M : Matrix W W ℝ) {L : ℕ} (x : Fin L → W) : ℝ :=
+noncomputable def cW {W : Type} [Fintype W] (M : Matrix W W ℝ) {L : ℕ} (x : Fin L → W) : ℝ :=
   ∏ i : Fin L, M (x i) (x ⟨(i.val + 1) % L, Nat.mod_lt _ i.pos⟩)
 
 -- Lemme 9 : découpe des uplets cycliques, borne de Cauchy–Schwarz pondérée.
 
-private def ext9 {W : Type} {n : ℕ} (x : Fin n → W) (z : W) (i : ℕ) : W :=
+def e9 {W : Type} {n : ℕ} (x : Fin n → W) (z : W) (i : ℕ) : W :=
   if h : i < n then x ⟨i,h⟩ else z
 
-private noncomputable def path9 {W : Type} [Fintype W] (M : Matrix W W ℝ)
+private noncomputable def p9 {W : Type} [Fintype W] (M : Matrix W W ℝ)
     {n : ℕ} (x : Fin n → W) (z : W) : ℝ :=
-  ∏ i : Fin n, M (ext9 x z i) (ext9 x z (i.val+1))
+  ∏ i : Fin n, M (e9 x z i) (e9 x z (i.val+1))
 
-private def drop9 {W : Type} (n : ℕ) {s : ℕ} (x : Fin (s+n) → W) : Fin s → W :=
+def d9 {W : Type} (n : ℕ) {s : ℕ} (x : Fin (s+n) → W) : Fin s → W :=
   fun i => x ⟨n+i.val, by omega⟩
 
-private theorem cons9_val {W : Type} {n : ℕ} (a : W) (x : Fin n → W) (i : Fin (n+1))
+lemma c9_v {W : Type} {n : ℕ} (a : W) (x : Fin n → W) (i : Fin (n+1))
     (j : Fin n) (h : i.val = j.val+1) : Fin.cons (α := fun _ => W) a x i = x j := by
   rw [show i = j.succ from Fin.ext h, Fin.cons_succ]
 
-private theorem ext9_zero_cons {W : Type} {n : ℕ} (a z : W) (x : Fin n → W) :
-    ext9 (Fin.cons a x) z 0 = a := by simp [ext9]
+lemma ez_c {W : Type} {n : ℕ} (a z : W) (x : Fin n → W) :
+    e9 (Fin.cons a x) z 0 = a := by simp [e9]
 
-private theorem ext9_succ_cons {W : Type} {n : ℕ} (a z : W) (x : Fin n → W) (i : ℕ) :
-    ext9 (Fin.cons a x) z (i+1) = ext9 x z i := by
+lemma ext9_succ_cons {W : Type} {n : ℕ} (a z : W) (x : Fin n → W) (i : ℕ) :
+    e9 (Fin.cons a x) z (i+1) = e9 x z i := by
   by_cases h : i < n
-  · simp only [ext9, dif_pos (Nat.succ_lt_succ h), dif_pos h]
-    exact cons9_val a x _ _ rfl
-  · simp [ext9, h]
+  · simp only [e9, dif_pos (Nat.succ_lt_succ h), dif_pos h]
+    exact c9_v a x _ _ rfl
+  · simp [e9, h]
 
-private theorem path9_cons {W : Type} [Fintype W] (M : Matrix W W ℝ)
+lemma p9_c {W : Type} [Fintype W] (M : Matrix W W ℝ)
     {n : ℕ} (a z : W) (x : Fin n → W) :
-    path9 M (Fin.cons a x) z = M a (ext9 x z 0) * path9 M x z := by
-  simp [path9, Fin.prod_univ_succ, ext9_zero_cons, ext9_succ_cons]
+    p9 M (Fin.cons a x) z = M a (e9 x z 0) * p9 M x z := by
+  simp [p9, Fin.prod_univ_succ, ez_c, ext9_succ_cons]
 
-private theorem drop9_cons {W : Type} (s n : ℕ) (a : W) (x : Fin (s+n) → W) :
-    drop9 (n+1) (Fin.cons a x) = drop9 n x := by
+lemma drop9_cons {W : Type} (s n : ℕ) (a : W) (x : Fin (s+n) → W) :
+    d9 (n+1) (Fin.cons a x) = d9 n x := by
   funext i
-  unfold drop9
-  exact cons9_val a x _ _ (by dsimp; omega)
+  unfold d9
+  exact c9_v a x _ _ (by dsimp; omega)
 
-private theorem sumCons9 {W : Type} [Fintype W] {n : ℕ} (H : (Fin (n+1) → W) → ℝ) :
+lemma sumCons9 {W : Type} [Fintype W] {n : ℕ} (H : (Fin (n+1) → W) → ℝ) :
     ∑ x, H x = ∑ a, ∑ x, H (Fin.cons a x) := by
   rw [← (Fin.consEquiv (fun _ : Fin (n+1) => W)).sum_comp H, Fintype.sum_prod_type]
   rfl
 
-private theorem cut9 {W : Type} [Fintype W] (M : Matrix W W ℝ) (s n : ℕ) (z : W)
+lemma cut9 {W : Type} [Fintype W] (M : Matrix W W ℝ) (s n : ℕ) (z : W)
     (H : W → (Fin s → W) → ℝ) :
-    ∑ x : Fin (s+n) → W, path9 M x z * H (ext9 x z 0) (drop9 n x) =
-    ∑ b, ∑ y : Fin s → W, path9 M y z * ((M^n) b (ext9 y z 0) * H b y) := by
+    ∑ x : Fin (s+n) → W, p9 M x z * H (e9 x z 0) (d9 n x) =
+    ∑ b, ∑ y : Fin s → W, p9 M y z * ((M^n) b (e9 y z 0) * H b y) := by
   classical
   induction n generalizing H with
   | zero =>
     rw [sum_comm]
-    have hd (x : Fin s → W) : drop9 0 x = x := by funext i; simp [drop9]
+    have hd (x : Fin s → W) : d9 0 x = x := by funext i; simp [d9]
     simp [Matrix.one_apply, hd, mul_ite, ite_mul]
   | succ n ih =>
-    refine (sumCons9 (n := s+n) (fun x => path9 M x z * H (ext9 x z 0) (drop9 (n+1) x))).trans ?_
-    simp only [path9_cons, ext9_zero_cons, drop9_cons]
+    refine (sumCons9 (n := s+n) (fun x => p9 M x z * H (e9 x z 0) (d9 (n+1) x))).trans ?_
+    simp only [p9_c, ez_c, drop9_cons]
     apply sum_congr rfl
     intro b _
     calc
-      _ = ∑ x : Fin (s+n) → W, path9 M x z *
-          ((fun e y => M b e * H b y) (ext9 x z 0) (drop9 n x)) := by
+      _ = ∑ x : Fin (s+n) → W, p9 M x z *
+          ((fun e y => M b e * H b y) (e9 x z 0) (d9 n x)) := by
         apply sum_congr rfl; intros; ring
       _ = _ := ih (fun e y => M b e * H b y)
       _ = _ := by
@@ -94,20 +94,20 @@ private theorem cut9 {W : Type} [Fintype W] (M : Matrix W W ℝ) (s n : ℕ) (z 
         intros
         ring
 
-private theorem cyc9 {W : Type} [Fintype W] (M : Matrix W W ℝ) {n : ℕ}
-    (x : Fin (n+1) → W) : cycW M x = path9 M x (x 0) := by
+lemma cyc9 {W : Type} [Fintype W] (M : Matrix W W ℝ) {n : ℕ}
+    (x : Fin (n+1) → W) : cW M x = p9 M x (x 0) := by
   apply prod_congr rfl
   intro i _
-  simp only [ext9, dif_pos i.isLt]
+  simp only [e9, dif_pos i.isLt]
   by_cases hi : i.val+1 < n+1
   · simp [hi, Nat.mod_eq_of_lt hi]
   · have he : i.val+1 = n+1 := by omega
     simp [he]
 
-private theorem split9 {W : Type} [Fintype W] (M : Matrix W W ℝ)
+lemma split9 {W : Type} [Fintype W] (M : Matrix W W ℝ)
     (L j l n m s : ℕ) (hL : L = 0+s+m+n+1) (hj : j = n+1)
     (hl : l = j+m) (hs : 0<s) (F : W → W → W → W → ℝ) :
-    ∑ x : Fin L → W, cycW M x *
+    ∑ x : Fin L → W, cW M x *
       F (x ⟨0,by omega⟩) (x ⟨1,by omega⟩) (x ⟨j,by omega⟩) (x ⟨l,by omega⟩) =
     ∑ a, ∑ b, ∑ e, ∑ c, M a b * (M^n) b e * (M^m) e c * (M^s) c a * F a b e c := by
   subst L l j
@@ -115,94 +115,94 @@ private theorem split9 {W : Type} [Fintype W] (M : Matrix W W ℝ)
   apply sum_congr rfl
   intro a _
   let H := fun (b : W) (y : Fin (0+s+m) → W) =>
-    M a b * F a b (ext9 y a 0) (ext9 (drop9 m y) a 0)
+    M a b * F a b (e9 y a 0) (e9 (d9 m y) a 0)
   calc
-    _ = ∑ x : Fin (0+s+m+n) → W, path9 M x a * H (ext9 x a 0) (drop9 n x) := by
+    _ = ∑ x : Fin (0+s+m+n) → W, p9 M x a * H (e9 x a 0) (d9 n x) := by
       apply sum_congr rfl
       intro x _
       rw [cyc9]
-      simp only [Fin.cons_zero, path9_cons, H]
+      simp only [Fin.cons_zero, p9_c, H]
       have hpos : 0 < 0+s+m+n := by omega
       have hpos' : 0 < 0+s+m := by omega
-      simp only [ext9, dif_pos hpos, dif_pos hpos', dif_pos (by omega : 0 < 0+s), drop9]
+      simp only [e9, dif_pos hpos, dif_pos hpos', dif_pos (by omega : 0 < 0+s), d9]
       simp only [Nat.add_zero]
-      rw [cons9_val a x ⟨1,by omega⟩ ⟨0,hpos⟩ rfl,
-        cons9_val a x ⟨n+1,by omega⟩ ⟨n,by omega⟩ rfl,
-        cons9_val a x ⟨n+1+m,by omega⟩ ⟨n+m,by omega⟩ (by dsimp; omega)]
+      rw [c9_v a x ⟨1,by omega⟩ ⟨0,hpos⟩ rfl,
+        c9_v a x ⟨n+1,by omega⟩ ⟨n,by omega⟩ rfl,
+        c9_v a x ⟨n+1+m,by omega⟩ ⟨n+m,by omega⟩ (by dsimp; omega)]
       rw [show (⟨0, by omega⟩ : Fin (0+s+m+n+1)) = 0 from rfl, Fin.cons_zero]
       ring
     _ = _ := cut9 M _ _ a H
     _ = _ := by
       apply sum_congr rfl
       intro b _
-      change (∑ y : Fin (0+s+m) → W, path9 M y a *
-        ((fun e t => (M^n) b e * (M a b * F a b e (ext9 t a 0)))
-          (ext9 y a 0) (drop9 m y))) = _
-      rw [cut9 M (0+s) m a (fun e t => (M^n) b e * (M a b * F a b e (ext9 t a 0)))]
+      change (∑ y : Fin (0+s+m) → W, p9 M y a *
+        ((fun e t => (M^n) b e * (M a b * F a b e (e9 t a 0)))
+          (e9 y a 0) (d9 m y))) = _
+      rw [cut9 M (0+s) m a (fun e t => (M^n) b e * (M a b * F a b e (e9 t a 0)))]
       apply sum_congr rfl
       intro e _
-      change (∑ t : Fin (0+s) → W, path9 M t a *
+      change (∑ t : Fin (0+s) → W, p9 M t a *
         ((fun c (_ : Fin 0 → W) => (M^m) e c * ((M^n) b e * (M a b * F a b e c)))
-          (ext9 t a 0) (drop9 s t))) = _
+          (e9 t a 0) (d9 s t))) = _
       rw [cut9 M 0 s a (fun c _ => (M^m) e c * ((M^n) b e * (M a b * F a b e c)))]
       apply sum_congr rfl
       intro c _
-      simp [path9, ext9]
+      simp [p9, e9]
       ring
 
 /-- Découpe d'un uplet cyclique de longueur `2k` aux positions `0, 1, j, k+1`. -/
-theorem cyc_split {W : Type} [Fintype W] (M : Matrix W W ℝ) (k j : ℕ) (hk : 2 ≤ k)
+lemma c_sp {W : Type} [Fintype W] (M : Matrix W W ℝ) (k j : ℕ) (hk : 2 ≤ k)
     (hj1 : 1 ≤ j) (hjk : j ≤ k) (F : W → W → W → W → ℝ) :
-    ∑ x : Fin (2 * k) → W, cycW M x *
+    ∑ x : Fin (2 * k) → W, cW M x *
         F (x ⟨0, by omega⟩) (x ⟨1, by omega⟩) (x ⟨j, by omega⟩) (x ⟨k + 1, by omega⟩) =
       ∑ a, ∑ b, ∑ e, ∑ c, M a b * (M ^ (j - 1)) b e * (M ^ (k + 1 - j)) e c *
         (M ^ (k - 1)) c a * F a b e c := by
   exact split9 M (2*k) j (k+1) (j-1) (k+1-j) (k-1)
     (by omega) (by omega) (by omega) (by omega) F
 
-private theorem trip9 {W : Type} [Fintype W] (M : Matrix W W ℝ) (k : ℕ) (hk : 2 ≤ k)
+lemma trip9 {W : Type} [Fintype W] (M : Matrix W W ℝ) (k : ℕ) (hk : 2 ≤ k)
     (F : W → W → W → ℝ) :
-    ∑ x : Fin (2*k) → W, cycW M x * F (x ⟨0,by omega⟩) (x ⟨1,by omega⟩) (x ⟨k+1,by omega⟩) =
+    ∑ x : Fin (2*k) → W, cW M x * F (x ⟨0,by omega⟩) (x ⟨1,by omega⟩) (x ⟨k+1,by omega⟩) =
     ∑ a, ∑ b, ∑ c, M a b * (M^k) b c * (M^(k-1)) c a * F a b c := by
   classical
-  rw [cyc_split M k 1 hk (by omega) (by omega) (fun a b _ c => F a b c)]
+  rw [c_sp M k 1 hk (by omega) (by omega) (fun a b _ c => F a b c)]
   simp [Matrix.one_apply, mul_ite, ite_mul, sum_ite_irrel]
 
-private theorem nn9 {W : Type} [Fintype W] (G : SimpleGraph W) (a b : W) :
-    0 ≤ walkM G a b := by unfold walkM; split <;> positivity
+lemma nn9 {W : Type} [Fintype W] (G : SimpleGraph W) (a b : W) :
+    0 ≤ wM G a b := by unfold wM; split <;> positivity
 
-private theorem row9 {W : Type} [Fintype W] (G : SimpleGraph W) (a : W) :
-    ∑ b, walkM G a b ≤ 1 := by
+lemma row9 {W : Type} [Fintype W] (G : SimpleGraph W) (a : W) :
+    ∑ b, wM G a b ≤ 1 := by
   classical
-  simp only [walkM, ← sum_filter, sum_const, nsmul_eq_mul, ← G.neighborFinset_eq_filter,
+  simp only [wM, ← sum_filter, sum_const, nsmul_eq_mul, ← G.neighborFinset_eq_filter,
     G.card_neighborFinset_eq_degree]
   by_cases h : (G.degree a : ℝ) = 0 <;> simp [h]
 
-private theorem iso9 {W : Type} [Fintype W] (G : SimpleGraph W) (m : ℕ) (hm : 0 < m)
-    (a b : W) (ha : G.degree a = 0) : (walkM G ^ m) a b = 0 := by
+lemma iso9 {W : Type} [Fintype W] (G : SimpleGraph W) (m : ℕ) (hm : 0 < m)
+    (a b : W) (ha : G.degree a = 0) : (wM G ^ m) a b = 0 := by
   obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
   rw [pow_succ', Matrix.mul_apply]
-  simp [walkM, ha]
+  simp [wM, ha]
 
-private theorem trace9 {W : Type} [Fintype W] (M : Matrix W W ℝ) (p q : ℕ) :
+lemma trace9 {W : Type} [Fintype W] (M : Matrix W W ℝ) (p q : ℕ) :
     trace (M ^ (p+q)) = ∑ a, ∑ b, (M^p) a b * (M^q) b a := by
   simp only [pow_add, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
 
-private theorem ratio9 {U V : ℝ} (hU : 0 ≤ U) (_hV : 0 ≤ V) : V * (U / V) ≤ U := by
+lemma ratio9 {U V : ℝ} (hU : 0 ≤ U) (_hV : 0 ≤ V) : V * (U / V) ≤ U := by
   by_cases h : V = 0
   · simp [h, hU]
   · exact le_of_eq (by field_simp)
 
-private theorem upperFirst9 {W : Type} [Fintype W] (G : SimpleGraph W) (k : ℕ) (hk : 2 ≤ k) :
-    ∑ x : Fin (2*k) → W, cycW (walkM G) x *
-      (((walkM G)^(k-1)) (x ⟨0,by omega⟩) (x ⟨k+1,by omega⟩) /
-       ((walkM G)^k) (x ⟨1,by omega⟩) (x ⟨k+1,by omega⟩)) ≤
-    trace (walkM G ^ (2*(k-1))) := by
+lemma upperFirst9 {W : Type} [Fintype W] (G : SimpleGraph W) (k : ℕ) (hk : 2 ≤ k) :
+    ∑ x : Fin (2*k) → W, cW (wM G) x *
+      (((wM G)^(k-1)) (x ⟨0,by omega⟩) (x ⟨k+1,by omega⟩) /
+       ((wM G)^k) (x ⟨1,by omega⟩) (x ⟨k+1,by omega⟩)) ≤
+    trace (wM G ^ (2*(k-1))) := by
   classical
-  let M := walkM G
+  let M := wM G
   let P := fun n : ℕ => M^n
   have hn := Matrix.pow_apply_nonneg (nn9 G)
-  rw [trip9 (walkM G) k hk (fun a b c => (P (k-1)) a c / (P k) b c),
+  rw [trip9 (wM G) k hk (fun a b c => (P (k-1)) a c / (P k) b c),
     two_mul, trace9]
   apply sum_le_sum
   intro a _
@@ -221,13 +221,13 @@ private theorem upperFirst9 {W : Type} [Fintype W] (G : SimpleGraph W) (k : ℕ)
       rw [← sum_mul]
       exact mul_le_of_le_one_left (mul_nonneg (hn _ _ _) (hn _ _ _)) (row9 G a)
 
-private theorem mass9 {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W → Prop)
+lemma mass9 {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W → Prop)
     (hr : ∀ u w, r u w → r w u) (α : ℝ)
     (hrel : ∀ u v, (#((G.neighborFinset v).filter (r u)) : ℝ) ≤ α * G.degree v)
     (n : ℕ) (hn : 0 < n)
-    (hrev : ∀ a c, (G.degree a : ℝ) * (walkM G^n) a c = G.degree c * (walkM G^n) c a)
+    (hrev : ∀ a c, (G.degree a : ℝ) * (wM G^n) a c = G.degree c * (wM G^n) c a)
     (b e c : W) :
-    ∑ a, (if r a e then walkM G a b * (walkM G^n) c a / (walkM G^n) a c else 0) ≤
+    ∑ a, (if r a e then wM G a b * (wM G^n) c a / (wM G^n) a c else 0) ≤
       α * G.degree b / G.degree c := by
   classical
   calc
@@ -238,20 +238,20 @@ private theorem mass9 {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W �
       · rw [if_pos h]
         by_cases hab : G.Adj a b
         · rw [if_pos ⟨hab.symm, hr _ _ h⟩]
-          simp only [walkM, if_pos hab]
+          simp only [wM, if_pos hab]
           by_cases hc : G.degree c = 0
           · simp [hc, iso9 G n hn c a hc]
-          by_cases hp : (walkM G^n) a c = 0
+          by_cases hp : (wM G^n) a c = 0
           · rw [hp]
             simp
           have ha : (G.degree a : ℝ) ≠ 0 := by exact_mod_cast hab.degree_pos_left.ne'
           have hc' : (G.degree c : ℝ) ≠ 0 := by exact_mod_cast hc
-          change (G.degree a : ℝ)⁻¹ * (walkM G^n) c a / (walkM G^n) a c ≤ _
+          change (G.degree a : ℝ)⁻¹ * (wM G^n) c a / (wM G^n) a c ≤ _
           apply le_of_eq
           field_simp [ha,hc',hp]
           linarith only [hrev a c]
         · have hba : ¬ G.Adj b a := fun h => hab h.symm
-          simp [walkM, hab, hba]
+          simp [wM, hab, hba]
       · simp only [if_neg h]
         positivity
     _ = (#((G.neighborFinset b).filter (r e)) : ℝ) / G.degree c := by
@@ -262,23 +262,23 @@ private theorem mass9 {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W �
       rw [hs]
     _ ≤ _ := div_le_div_of_nonneg_right (hrel e b) (by positivity)
 
-private theorem upperOne9 {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W → Prop)
+lemma upperOne9 {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W → Prop)
     (hr : ∀ u w, r u w → r w u) (α : ℝ) (hα : 0 ≤ α)
     (hrel : ∀ u v, (#((G.neighborFinset v).filter (r u)) : ℝ) ≤ α * G.degree v)
     (hrev : ∀ (m : ℕ) (u v : W),
-      (G.degree u : ℝ) * (walkM G ^ m) u v = G.degree v * (walkM G ^ m) v u)
+      (G.degree u : ℝ) * (wM G ^ m) u v = G.degree v * (wM G ^ m) v u)
     (k j : ℕ) (hk : 2 ≤ k) (hj : 1 ≤ j) (hjk : j ≤ k) :
-    ∑ x : Fin (2*k) → W, cycW (walkM G) x *
+    ∑ x : Fin (2*k) → W, cW (wM G) x *
       (if r (x ⟨0,by omega⟩) (x ⟨j,by omega⟩) then
-       ((walkM G)^k) (x ⟨1,by omega⟩) (x ⟨k+1,by omega⟩) /
-       ((walkM G)^(k-1)) (x ⟨0,by omega⟩) (x ⟨k+1,by omega⟩) else 0) ≤
-    α * trace (walkM G ^ (2*k)) := by
+       ((wM G)^k) (x ⟨1,by omega⟩) (x ⟨k+1,by omega⟩) /
+       ((wM G)^(k-1)) (x ⟨0,by omega⟩) (x ⟨k+1,by omega⟩) else 0) ≤
+    α * trace (wM G ^ (2*k)) := by
   classical
-  let M := walkM G
+  let M := wM G
   let P := fun n : ℕ => M^n
   let D := fun a : W => (G.degree a : ℝ)
   have hn := Matrix.pow_apply_nonneg (nn9 G)
-  rw [cyc_split (walkM G) k j hk hj hjk
+  rw [c_sp (wM G) k j hk hj hjk
     (fun a b e c => if r a e then (P k) b c / (P (k-1)) a c else 0),
     two_mul, trace9, mul_sum]
   rw [sum_comm]
@@ -326,21 +326,21 @@ private theorem upperOne9 {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → 
       rw [← mul_assoc]
       exact mul_le_mul_of_nonneg_left hc (mul_nonneg hα (hn _ _ _))
 
-private theorem cw9_nonneg {W : Type} [Fintype W] (G : SimpleGraph W) {N : ℕ}
-    (x : Fin N → W) : 0 ≤ cycW (walkM G) x :=
+lemma c9_nn {W : Type} [Fintype W] (G : SimpleGraph W) {N : ℕ}
+    (x : Fin N → W) : 0 ≤ cW (wM G) x :=
   prod_nonneg (fun _ _ => nn9 G _ _)
 
-private theorem support9 {W : Type} [Fintype W] (G : SimpleGraph W)
+lemma support9 {W : Type} [Fintype W] (G : SimpleGraph W)
     (hrev : ∀ (m : ℕ) (u v : W),
-      (G.degree u : ℝ) * (walkM G ^ m) u v = G.degree v * (walkM G ^ m) v u)
-    (k : ℕ) (hk : 2 ≤ k) (x : Fin (2*k) → W) (hx : cycW (walkM G) x ≠ 0) :
-    (walkM G^(k-1)) (x ⟨0,by omega⟩) (x ⟨k+1,by omega⟩) ≠ 0 ∧
-    (walkM G^k) (x ⟨1,by omega⟩) (x ⟨k+1,by omega⟩) ≠ 0 := by
+      (G.degree u : ℝ) * (wM G ^ m) u v = G.degree v * (wM G ^ m) v u)
+    (k : ℕ) (hk : 2 ≤ k) (x : Fin (2*k) → W) (hx : cW (wM G) x ≠ 0) :
+    (wM G^(k-1)) (x ⟨0,by omega⟩) (x ⟨k+1,by omega⟩) ≠ 0 ∧
+    (wM G^k) (x ⟨1,by omega⟩) (x ⟨k+1,by omega⟩) ≠ 0 := by
   classical
-  let M := walkM G
+  let M := wM G
   let P := fun n : ℕ => M^n
   let bad := fun a b c : W => if (P (k-1)) a c = 0 ∨ (P k) b c = 0 then (1:ℝ) else 0
-  let term := fun y : Fin (2*k) → W => cycW M y * bad (y ⟨0,by omega⟩) (y ⟨1,by omega⟩)
+  let term := fun y : Fin (2*k) → W => cW M y * bad (y ⟨0,by omega⟩) (y ⟨1,by omega⟩)
     (y ⟨k+1,by omega⟩)
   have hzero : ∑ y, term y = 0 := by
     dsimp only [term]
@@ -367,7 +367,7 @@ private theorem support9 {W : Type} [Fintype W] (G : SimpleGraph W)
       · simp [bad, ha, hb]
   have hn (y) (_ : y ∈ univ) : 0 ≤ term y := by
     dsimp only [term,bad]
-    exact mul_nonneg (cw9_nonneg G y) (by split <;> norm_num)
+    exact mul_nonneg (c9_nn G y) (by split <;> norm_num)
   have hh := (sum_eq_zero_iff_of_nonneg hn).mp hzero x (mem_univ x)
   dsimp only [term,bad] at hh
   by_contra! h
@@ -378,26 +378,26 @@ private theorem support9 {W : Type} [Fintype W] (G : SimpleGraph W)
 
 /-- Poids des uplets cycliques en conflit depuis la position 0 (lemme clé de Janzer [Ja20],
 version pondérée par la marche aléatoire). -/
-theorem conflict0_le {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W → Prop)
+lemma conflict0_le {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W → Prop)
     (hr : ∀ u w, r u w → r w u) (α : ℝ) (hα : 0 ≤ α)
     (hrel : ∀ u v, (#((G.neighborFinset v).filter (r u)) : ℝ) ≤ α * G.degree v)
     (hrev : ∀ (m : ℕ) (u v : W),
-      (G.degree u : ℝ) * (walkM G ^ m) u v = G.degree v * (walkM G ^ m) v u)
+      (G.degree u : ℝ) * (wM G ^ m) u v = G.degree v * (wM G ^ m) v u)
     (k : ℕ) (hk : 2 ≤ k) :
     ∑ x : Fin (2 * k) → W,
         (if ∃ j : Fin (2 * k), 1 ≤ j.val ∧ j.val ≤ k ∧ r (x ⟨0, by omega⟩) (x j)
-          then cycW (walkM G) x else 0) ≤
-      Real.sqrt (k * α * trace (walkM G ^ (2 * (k - 1))) * trace (walkM G ^ (2 * k))) := by
+          then cW (wM G) x else 0) ≤
+      Real.sqrt (k * α * trace (wM G ^ (2 * (k - 1))) * trace (wM G ^ (2 * k))) := by
   classical
   let X := Fin (2*k) → W
-  let M := walkM G
+  let M := wM G
   let P := fun n : ℕ => M^n
   let a := fun x : X => x ⟨0,by omega⟩
   let b := fun x : X => x ⟨1,by omega⟩
   let c := fun x : X => x ⟨k+1,by omega⟩
   let hit := fun x : X =>
     ∃ j : Fin (2*k), 1 ≤ j.val ∧ j.val ≤ k ∧ r (a x) (x j)
-  let T := fun x : X => if hit x then cycW M x else 0
+  let T := fun x : X => if hit x then cW M x else 0
   let A := fun x : X => (P (k-1)) (a x) (c x)
   let B := fun x : X => (P k) (b x) (c x)
   have hn := Matrix.pow_apply_nonneg (nn9 G)
@@ -406,14 +406,14 @@ theorem conflict0_le {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W →
   have hT (x : X) : 0 ≤ T x := by
     dsimp only [T]
     split
-    · exact cw9_nonneg G x
+    · exact c9_nn G x
     · rfl
   have hf (x : X) : 0 ≤ T x * (A x / B x) := mul_nonneg (hT x) (div_nonneg (hA x) (hB x))
   have hg (x : X) : 0 ≤ T x * (B x / A x) := mul_nonneg (hT x) (div_nonneg (hB x) (hA x))
   have cs := sum_sq_le_sum_mul_sum_of_sq_le_mul (univ : Finset X)
     (fun x _ => hf x) (fun x _ => hg x) (r := T) (by
       intro x _
-      by_cases h : cycW M x = 0
+      by_cases h : cW M x = 0
       · simp [T,h]
       · obtain ⟨h₁,h₂⟩ := support9 G hrev k hk x h
         have h₁' : A x ≠ 0 := h₁
@@ -424,17 +424,17 @@ theorem conflict0_le {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W →
     apply le_trans _ (upperFirst9 G k hk)
     apply sum_le_sum
     intro x _
-    change T x * (A x / B x) ≤ cycW M x * (A x / B x)
+    change T x * (A x / B x) ≤ cW M x * (A x / B x)
     apply mul_le_mul_of_nonneg_right _ (div_nonneg (hA x) (hB x))
     dsimp only [T]
     split
     · rfl
-    · exact cw9_nonneg G x
+    · exact c9_nn G x
   let idx := fun p : Fin k => (⟨p.val+1,by omega⟩ : Fin (2*k))
   let term := fun (x : X) (p : Fin k) =>
-    cycW M x * (if r (a x) (x (idx p)) then B x / A x else 0)
+    cW M x * (if r (a x) (x (idx p)) then B x / A x else 0)
   have hterm (x p) : 0 ≤ term x p := by
-    apply mul_nonneg (cw9_nonneg G x)
+    apply mul_nonneg (c9_nn G x)
     split
     · exact div_nonneg (hB x) (hA x)
     · rfl
@@ -469,28 +469,28 @@ theorem conflict0_le {W : Type} [Fintype W] (G : SimpleGraph W) (r : W → W →
 
 -- Lemme 10 : réversibilité, traces paires, rotations.
 
-theorem walkM_nonneg {W : Type} [Fintype W] (G : SimpleGraph W) (u v : W) :
-    0 ≤ walkM G u v := by
-  unfold walkM
+lemma w_nn {W : Type} [Fintype W] (G : SimpleGraph W) (u v : W) :
+    0 ≤ wM G u v := by
+  unfold wM
   split <;> positivity
 
-theorem walkM_pow_nonneg {W : Type} [Fintype W] (G : SimpleGraph W) (m : ℕ) (u v : W) :
-    0 ≤ (walkM G ^ m) u v := by
+lemma wp_nn {W : Type} [Fintype W] (G : SimpleGraph W) (m : ℕ) (u v : W) :
+    0 ≤ (wM G ^ m) u v := by
   induction m generalizing u v with
   | zero => simp only [pow_zero, Matrix.one_apply]; split <;> norm_num
   | succ m ih =>
     rw [pow_succ, Matrix.mul_apply]
-    exact sum_nonneg fun _ _ ↦ mul_nonneg (ih ..) (walkM_nonneg ..)
+    exact sum_nonneg fun _ _ ↦ mul_nonneg (ih ..) (w_nn ..)
 
-private theorem walkM_balance {W : Type} [Fintype W] (G : SimpleGraph W) (w : W → ℝ)
+lemma w_bal {W : Type} [Fintype W] (G : SimpleGraph W) (w : W → ℝ)
     (hw : ∀ u, 0 < G.degree u → w u = G.degree u) (m : ℕ) (u v : W) :
-    w u * (walkM G ^ m) u v = w v * (walkM G ^ m) v u := by
-  have base (a b : W) : w a * walkM G a b = w b * walkM G b a := by
+    w u * (wM G ^ m) u v = w v * (wM G ^ m) v u := by
+  have base (a b : W) : w a * wM G a b = w b * wM G b a := by
     by_cases h : G.Adj a b
-    · simp [walkM, h, h.symm, hw a h.degree_pos_left, hw b h.degree_pos_right,
+    · simp [wM, h, h.symm, hw a h.degree_pos_left, hw b h.degree_pos_right,
           h.degree_pos_left.ne', h.degree_pos_right.ne']
     · have h' : ¬G.Adj b a := fun e ↦ h e.symm
-      simp [walkM, h, h']
+      simp [wM, h, h']
   induction m generalizing u v with
   | zero =>
     by_cases h : u = v <;> simp [h, Ne.symm]
@@ -499,46 +499,46 @@ private theorem walkM_balance {W : Type} [Fintype W] (G : SimpleGraph W) (w : W 
     conv_rhs => rw [pow_succ, Matrix.mul_apply, Finset.mul_sum]
     apply sum_congr rfl
     intro z _
-    linear_combination (walkM G ^ m) z v * base u z + walkM G z u * ih z v
+    linear_combination (wM G ^ m) z v * base u z + wM G z u * ih z v
 
 /-- Réversibilité de la marche aléatoire : `d(u) Pᵐ(u,v) = d(v) Pᵐ(v,u)`. -/
-theorem walkM_pow_rev {W : Type} [Fintype W] (G : SimpleGraph W) (m : ℕ) (u v : W) :
-    (G.degree u : ℝ) * (walkM G ^ m) u v = G.degree v * (walkM G ^ m) v u := by
-  exact walkM_balance G _ (fun _ _ ↦ rfl) m u v
+lemma wp_rv {W : Type} [Fintype W] (G : SimpleGraph W) (m : ℕ) (u v : W) :
+    (G.degree u : ℝ) * (wM G ^ m) u v = G.degree v * (wM G ^ m) v u := by
+  exact w_bal G _ (fun _ _ ↦ rfl) m u v
 
-private theorem trace_split_walkM {W : Type} [Fintype W] (G : SimpleGraph W) (a b : ℕ) :
-    trace (walkM G ^ (a + b)) = ∑ p : W × W, (walkM G ^ a) p.1 p.2 * (walkM G ^ b) p.2 p.1 := by
+lemma ts_w {W : Type} [Fintype W] (G : SimpleGraph W) (a b : ℕ) :
+    trace (wM G ^ (a + b)) = ∑ p : W × W, (wM G ^ a) p.1 p.2 * (wM G ^ b) p.2 p.1 := by
   simp [pow_add, Matrix.trace, Matrix.mul_apply, Fintype.sum_prod_type]
 
 /-- Log-convexité des traces paires. -/
-theorem trace_walkM_logconvex {W : Type} [Fintype W] (G : SimpleGraph W) (j : ℕ) (hj : 1 ≤ j) :
-    trace (walkM G ^ (2 * j)) ^ 2 ≤
-      trace (walkM G ^ (2 * (j - 1))) * trace (walkM G ^ (2 * (j + 1))) := by
+lemma tw_lc {W : Type} [Fintype W] (G : SimpleGraph W) (j : ℕ) (hj : 1 ≤ j) :
+    trace (wM G ^ (2 * j)) ^ 2 ≤
+      trace (wM G ^ (2 * (j - 1))) * trace (wM G ^ (2 * (j + 1))) := by
   let w (u : W) : ℝ := if G.degree u = 0 then 1 else G.degree u
   have hw (u : W) (hu : 0 < G.degree u) : w u = G.degree u := by simp [w, hu.ne']
   have hw' (u : W) : w u ≠ 0 := by unfold w; split <;> simp_all
   let a := j - 1
   let b := j + 1
-  rw [show 2 * j = a + b by dsimp [a, b]; omega, trace_split_walkM,
-      show 2 * (j - 1) = a + a by dsimp [a]; omega, trace_split_walkM,
-      show 2 * (j + 1) = b + b by dsimp [b]; omega, trace_split_walkM]
+  rw [show 2 * j = a + b by dsimp [a, b]; omega, ts_w,
+      show 2 * (j - 1) = a + a by dsimp [a]; omega, ts_w,
+      show 2 * (j + 1) = b + b by dsimp [b]; omega, ts_w]
   apply sum_sq_le_sum_mul_sum_of_sq_le_mul
-  · exact fun _ _ ↦ mul_nonneg (walkM_pow_nonneg ..) (walkM_pow_nonneg ..)
-  · exact fun _ _ ↦ mul_nonneg (walkM_pow_nonneg ..) (walkM_pow_nonneg ..)
+  · exact fun _ _ ↦ mul_nonneg (wp_nn ..) (wp_nn ..)
+  · exact fun _ _ ↦ mul_nonneg (wp_nn ..) (wp_nn ..)
   · rintro ⟨u, v⟩ _
     dsimp only
-    have he : (walkM G ^ a) u v * (walkM G ^ b) v u =
-        (walkM G ^ a) v u * (walkM G ^ b) u v := by
+    have he : (wM G ^ a) u v * (wM G ^ b) v u =
+        (wM G ^ a) v u * (wM G ^ b) u v := by
       apply mul_left_cancel₀ (hw' u)
-      linear_combination (walkM G ^ b) v u * walkM_balance G w hw a u v -
-          (walkM G ^ a) v u * walkM_balance G w hw b u v
+      linear_combination (wM G ^ b) v u * w_bal G w hw a u v -
+          (wM G ^ a) v u * w_bal G w hw b u v
     apply le_of_eq
-    linear_combination (walkM G ^ a) u v * (walkM G ^ b) v u * he
+    linear_combination (wM G ^ a) u v * (wM G ^ b) v u * he
 
-private theorem walkM_row {W : Type} [Fintype W] (G : SimpleGraph W) (m : ℕ)
-    (u : W) (hu : 0 < G.degree u) : ∑ v, (walkM G ^ m) u v = 1 := by
-  have row (z : W) (hz : 0 < G.degree z) : ∑ v, walkM G z v = 1 := by
-    simp only [walkM, ← Finset.sum_filter, ← G.neighborFinset_eq_filter,
+lemma walkM_row {W : Type} [Fintype W] (G : SimpleGraph W) (m : ℕ)
+    (u : W) (hu : 0 < G.degree u) : ∑ v, (wM G ^ m) u v = 1 := by
+  have row (z : W) (hz : 0 < G.degree z) : ∑ v, wM G z v = 1 := by
+    simp only [wM, ← Finset.sum_filter, ← G.neighborFinset_eq_filter,
       sum_const, card_neighborFinset_eq_degree, nsmul_eq_mul]
     simp [hz.ne']
   induction m generalizing u with
@@ -552,12 +552,12 @@ private theorem walkM_row {W : Type} [Fintype W] (G : SimpleGraph W) (m : ℕ)
     intro z _
     by_cases h : G.Adj u z
     · rw [ih z h.degree_pos_right, mul_one]
-    · simp [walkM, h]
+    · simp [wM, h]
 
-theorem one_le_trace_walkM {W : Type} [Fintype W] (G : SimpleGraph W)
-    (hG : G.edgeFinset.Nonempty) (k : ℕ) : 1 ≤ trace (walkM G ^ (2 * k)) := by
+lemma ol_tw {W : Type} [Fintype W] (G : SimpleGraph W)
+    (hG : G.edgeFinset.Nonempty) (k : ℕ) : 1 ≤ trace (wM G ^ (2 * k)) := by
   let d (u : W) : ℝ := G.degree u
-  let P := walkM G ^ k
+  let P := wM G ^ k
   have hsum : ∑ p : W × W, d p.1 * P p.1 p.2 = ∑ u, d u := by
     rw [Fintype.sum_prod_type]
     apply sum_congr rfl
@@ -578,27 +578,27 @@ theorem one_le_trace_walkM {W : Type} [Fintype W] (G : SimpleGraph W)
   have hc : (∑ p : W × W, d p.1 * P p.1 p.2) ^ 2 ≤
       (∑ p : W × W, P p.1 p.2 * P p.2 p.1) * ∑ p : W × W, d p.1 * d p.2 := by
     apply sum_sq_le_sum_mul_sum_of_sq_le_mul
-    · exact fun _ _ ↦ mul_nonneg (walkM_pow_nonneg ..) (walkM_pow_nonneg ..)
+    · exact fun _ _ ↦ mul_nonneg (wp_nn ..) (wp_nn ..)
     · intro i _; dsimp [d]; positivity
     · rintro ⟨u, v⟩ _
       apply le_of_eq
       dsimp [d, P]
-      linear_combination (G.degree u : ℝ) * (walkM G ^ k) u v * walkM_pow_rev G k u v
-  rw [hsum, hsq, ← trace_split_walkM G k k] at hc
+      linear_combination (G.degree u : ℝ) * (wM G ^ k) u v * wp_rv G k u v
+  rw [hsum, hsq, ← ts_w G k k] at hc
   rw [two_mul]
   exact le_of_mul_le_mul_right (by simpa only [one_mul] using hc :
     1 * (∑ u, d u) ^ 2 ≤ _ * _) (sq_pos_of_pos hpos)
 
-theorem trace_walkM_interp {W : Type} [Fintype W] (G : SimpleGraph W)
+lemma tw_it {W : Type} [Fintype W] (G : SimpleGraph W)
     (hG : G.edgeFinset.Nonempty) (k : ℕ) (hk : 1 ≤ k) :
-    trace (walkM G ^ (2 * (k - 1))) ≤
-      (Fintype.card W : ℝ) ^ (1 / (k : ℝ)) * trace (walkM G ^ (2 * k)) ^ (1 - 1 / (k : ℝ)) := by
-  let T (n : ℕ) := trace (walkM G ^ (2 * n))
-  have pos (n : ℕ) : 0 < T n := lt_of_lt_of_le zero_lt_one (one_le_trace_walkM G hG n)
+    trace (wM G ^ (2 * (k - 1))) ≤
+      (Fintype.card W : ℝ) ^ (1 / (k : ℝ)) * trace (wM G ^ (2 * k)) ^ (1 - 1 / (k : ℝ)) := by
+  let T (n : ℕ) := trace (wM G ^ (2 * n))
+  have pos (n : ℕ) : 0 < T n := lt_of_lt_of_le zero_lt_one (ol_tw G hG n)
   let a (n : ℕ) := Real.log (T n)
   have step (n : ℕ) : a (n + 1) - a n ≤ a (n + 2) - a (n + 1) := by
     have h : T (n + 1) ^ 2 ≤ T n * T (n + 2) := by
-      simpa [T] using trace_walkM_logconvex G (n + 1) (by omega)
+      simpa [T] using tw_lc G (n + 1) (by omega)
     have h' := Real.log_le_log (sq_pos_of_pos (pos _)) h
     rw [Real.log_pow, Real.log_mul (pos _).ne' (pos _).ne'] at h'
     dsimp [a]; norm_num at h'; linarith
@@ -623,23 +623,23 @@ theorem trace_walkM_interp {W : Type} [Fintype W] (G : SimpleGraph W)
 
 /-- Union sur les rotations : un conflit entre deux positions quelconques se ramène, par
 rotation, à un conflit entre la position 0 et une position de `[1, k]`. -/
-theorem bad_le_rot {W : Type} [Fintype W] (M : Matrix W W ℝ) (hM : ∀ u v, 0 ≤ M u v)
+lemma bad_le_rot {W : Type} [Fintype W] (M : Matrix W W ℝ) (hM : ∀ u v, 0 ≤ M u v)
     (r : W → W → Prop) (hr : ∀ u w, r u w → r w u) (k : ℕ) (hk : 2 ≤ k) :
     ∑ x : Fin (2 * k) → W,
-        (if ∃ i j : Fin (2 * k), i ≠ j ∧ r (x i) (x j) then cycW M x else 0) ≤
+        (if ∃ i j : Fin (2 * k), i ≠ j ∧ r (x i) (x j) then cW M x else 0) ≤
       2 * k * ∑ x : Fin (2 * k) → W,
         (if ∃ j : Fin (2 * k), 1 ≤ j.val ∧ j.val ≤ k ∧ r (x ⟨0, by omega⟩) (x j)
-          then cycW M x else 0) := by
+          then cW M x else 0) := by
   classical
   let : NeZero (2 * k) := ⟨by omega⟩
   let I := Fin (2 * k)
   let rot (s : I) (x : I → W) := fun i : I ↦ x (i + s)
   let good (x : I → W) := ∃ j : I, 1 ≤ j.val ∧ j.val ≤ k ∧ r (x 0) (x j)
-  let B (x : I → W) : ℝ := if good x then cycW M x else 0
-  have cycpos (x : I → W) : 0 ≤ cycW M x := prod_nonneg fun _ _ ↦ hM ..
+  let B (x : I → W) : ℝ := if good x then cW M x else 0
+  have cycpos (x : I → W) : 0 ≤ cW M x := prod_nonneg fun _ _ ↦ hM ..
   have bpos (x : I → W) : 0 ≤ B x := by dsimp [B]; split <;> simp_all only [le_refl]
   let δ : I := ⟨1, by omega⟩
-  have cyc (s : I) (x : I → W) : cycW M (rot s x) = cycW M x := by
+  have cyc (s : I) (x : I → W) : cW M (rot s x) = cW M x := by
     change (∏ i : I, M (x (i + s)) (x ((i + δ) + s))) = ∏ i : I, M (x i) (x (i + δ))
     simp_rw [add_right_comm _ δ s]
     exact Equiv.prod_comp (Equiv.addRight s) (fun i : I ↦ M (x i) (x (i + δ)))
@@ -671,28 +671,28 @@ theorem bad_le_rot {W : Type} [Fintype W] (M : Matrix W W ℝ) (hM : ∀ u v, 0 
         obtain ⟨s, hs⟩ : ∃ s : I, good (rot s x) :=
           (lt_or_gt_of_ne hval).elim (fun h ↦ ordered x i j h hij) (fun h ↦ ordered x j i h (hr _ _ hij))
         calc
-          cycW M x = B (rot s x) := by simp [B, hs, cyc]
+          cW M x = B (rot s x) := by simp [B, hs, cyc]
           _ ≤ _ := single_le_sum (fun z _ ↦ bpos (rot z x)) (mem_univ s)
       · exact sum_nonneg fun _ _ ↦ bpos _
     _ = _ := by rw [sum_comm]; simp [reindex, I]
 
-end E147H3
+end E7
 
-open E147H3 in
-private theorem total_cycW_eq_trace {W : Type} [Fintype W] (M : Matrix W W ℝ)
+open E7 in
+lemma tc_tr {W : Type} [Fintype W] (M : Matrix W W ℝ)
     (k : ℕ) (hk : 2 ≤ k) :
-    ∑ x : Fin (2 * k) → W, cycW M x = trace (M ^ (2 * k)) := by
+    ∑ x : Fin (2 * k) → W, cW M x = trace (M ^ (2 * k)) := by
   classical
   calc
     _ = trace (M * (M ^ (1 - 1 : ℕ) * (M ^ (k + 1 - 1) * M ^ (k - 1)))) := by
       simpa only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Finset.mul_sum,
-        mul_one, mul_assoc] using cyc_split M k 1 hk le_rfl (by omega) (fun _ _ _ _ => 1)
+        mul_one, mul_assoc] using c_sp M k 1 hk le_rfl (by omega) (fun _ _ _ _ => 1)
     _ = _ := by
       simp only [← pow_add, ← pow_succ']
       congr 2
       omega
 
-private theorem strict_conflict_bound {n k θ p t : ℝ} (hn : 0 < n) (hk : 0 < k)
+lemma sc_bd {n k θ p t : ℝ} (hn : 0 < n) (hk : 0 < k)
     (ht : 1 ≤ t) (hp : p ≤ n ^ (1 / k) * t ^ (1 - 1 / k))
     (hbig : 4 * k ^ 3 < n ^ θ) :
     2 * k * Real.sqrt (k * n ^ (-(1 / k + θ)) * p * t) < t := by
@@ -719,7 +719,7 @@ private theorem strict_conflict_bound {n k θ p t : ℝ} (hn : 0 < n) (hk : 0 < 
       rw [hexp]
       simpa only [one_mul] using mul_lt_mul_of_pos_right hfac (sq_pos_of_pos ht')
 
-open E147H3 in
+open E7 in
 theorem OMA.solution : OMA.R_Erdos147_erdos_147_variants_cubic_R1.H3 := by
   classical
   intro k hk θ hθ
@@ -728,33 +728,33 @@ theorem OMA.solution : OMA.R_Erdos147_erdos_147_variants_cubic_R1.H3 := by
   filter_upwards [eventually_ge_atTop 1, hlim.eventually_gt_atTop (4 * (k : ℝ) ^ 3)]
     with N hN hbig
   intro W _ hW G r hr hG hrel
-  let M := walkM G
+  let M := wM G
   let bad (x : Fin (2 * k) → W) := ∃ i j, i ≠ j ∧ r (x i) (x j)
-  have ht := one_le_trace_walkM G hG k
-  have hp := trace_walkM_interp G hG k (by omega)
+  have ht := ol_tw G hG k
+  have hp := tw_it G hG k (by omega)
   rw [hW] at hp
   have hN' : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
   have hk' : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
-  have hc := conflict0_le G r hr _ (Real.rpow_nonneg hN'.le _) hrel (walkM_pow_rev G) k hk
-  have hbad : (∑ x : Fin (2 * k) → W, if bad x then cycW M x else 0) <
+  have hc := conflict0_le G r hr _ (Real.rpow_nonneg hN'.le _) hrel (wp_rv G) k hk
+  have hbad : (∑ x : Fin (2 * k) → W, if bad x then cW M x else 0) <
       trace (M ^ (2 * k)) :=
-    (bad_le_rot M (walkM_nonneg G) r hr k hk).trans_lt
+    (bad_le_rot M (w_nn G) r hr k hk).trans_lt
       ((mul_le_mul_of_nonneg_left hc (by positivity)).trans_lt
-        (strict_conflict_bound hN' hk' ht hp hbig))
-  obtain ⟨x, hx, hb⟩ : ∃ x : Fin (2 * k) → W, cycW M x ≠ 0 ∧ ¬ bad x := by
+        (sc_bd hN' hk' ht hp hbig))
+  obtain ⟨x, hx, hb⟩ : ∃ x : Fin (2 * k) → W, cW M x ≠ 0 ∧ ¬ bad x := by
     by_contra h
     apply (not_le_of_gt hbad)
-    rw [← total_cycW_eq_trace M k hk]
+    rw [← tc_tr M k hk]
     apply Finset.sum_le_sum
     intro x _
     split_ifs with hb
     · exact le_rfl
-    · by_cases hw : cycW M x = 0
+    · by_cases hw : cW M x = 0
       · rw [hw]
       · exact (h ⟨x, hw, hb⟩).elim
   refine ⟨x, ?_, fun i j hij hr' => hb ⟨i, j, hij, hr'⟩⟩
   intro i
   by_contra hadj
   apply hx
-  unfold cycW
-  exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [M, walkM, hadj])
+  unfold cW
+  exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [M, wM, hadj])

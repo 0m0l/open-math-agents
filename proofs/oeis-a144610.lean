@@ -26,7 +26,7 @@ theorem inv {s : ℝ} (hs : 0 ≤ s) (m : ℕ) :
       dsimp only
       refine ⟨by omega, by omega, ?_, ?_⟩
       · exact le_trans h3 (floor_mono hs (by omega))
-      · rw [show (pos s m).1 + 1 - 1 = (pos s m).1 by omega]
+      · rw [Nat.add_sub_cancel]
         omega
 
 theorem sturm_eq_zero_iff {s : ℝ} (hs : 0 ≤ s) (m : ℕ) :
@@ -37,12 +37,12 @@ theorem sturm_eq_zero_iff {s : ℝ} (hs : 0 ≤ s) (m : ℕ) :
   · rw [up_iff hs] at hc
     simp only [false_iff, not_exists, not_and]
     intro k hk heq
-    rcases Nat.lt_trichotomy (pos s m).1 k with hlt | heq' | hgt
-    · have := floor_mono hs (s := s) hlt.le
+    rcases lt_trichotomy (pos s m).1 k with hlt | heq' | hgt
+    · have := floor_mono hs hlt.le
       omega
     · rw [heq'] at hc h2
       omega
-    · have := floor_mono hs (s := s) (show k ≤ (pos s m).1 - 1 by omega)
+    · have := floor_mono hs (show k ≤ (pos s m).1 - 1 by omega)
       omega
   · rw [up_iff hs] at hc
     simp only [true_iff]
@@ -58,17 +58,15 @@ theorem sturm_le_one (s : ℝ) (n : ℕ) : sturm s n ≤ 1 := by
 theorem conjecture : ∀ n : ℕ, 1 ≤ n → sturm (Real.exp 1) n = cut n := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hs : (0 : ℝ) ≤ Real.exp 1 := (Real.exp_pos 1).le
+  have hs := Real.exp_nonneg 1
   have hiff := sturm_eq_zero_iff hs m
   have hle := sturm_le_one (Real.exp 1) (m + 1)
   unfold cut
-  by_cases h : ∃ k : ℕ, 1 ≤ k ∧ m + 1 = k + ⌊(k : ℝ) * Real.exp 1⌋₊
-  · rw [if_pos h]
-    apply hiff.mpr
+  split_ifs with h
+  · apply hiff.mpr
     obtain ⟨k, hk, heq⟩ := h
     exact ⟨k, hk, by rw [heq, mul_comm]⟩
-  · rw [if_neg h]
-    have : sturm (Real.exp 1) (m + 1) ≠ 0 := by
+  · have : sturm (Real.exp 1) (m + 1) ≠ 0 := by
       intro h0
       obtain ⟨k, hk, heq⟩ := hiff.mp h0
       exact h ⟨k, hk, by rw [heq, mul_comm]⟩

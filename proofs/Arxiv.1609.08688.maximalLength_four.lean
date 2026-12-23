@@ -1,19 +1,31 @@
 import FormalConjectures.Arxiv.«1609.08688».sIncreasingrTuples
 
+-- SPDX-License-Identifier: Apache-2.0
+-- Credit: @science-prince
+-- Eight-color method from the retained proof; @kyka776 also used eight colors.
+-- See also pending #268098 for a different shortening of the retained proof.
 /-!
-Each three-bit digit colors one triple, in lexicographic order starting at the low bits.
-Different colors are required whenever two triples can occur in order in an increasing list.
-The witness is from @Genbox (#396). @kyka776 independently used an eight-color certificate.
+This keeps the main proof's packing idea and the lower witness from @Genbox (#396).
+Use interval subtypes instead of reindexing the triples: the inclusion now reduces
+definitionally, so no subtraction bounds, coordinate reconstruction, or rewriting
+of either endpoint are needed.
+
+The independent-set cover has four colors when the median is at most two:
+two ones give color zero; a unique one gives its position (one-based);
+otherwise take the position above two (the middle position for 222).
+Use complementary colors after reversing the alphabet for larger medians.
+The low-first octal digits below encode this symmetric cover lexicographically.
 -/
+
 open Arxiv.«1609.08688» List
 
 def OMA.color (a : Fin 3 → ℕ) : Fin 8 :=
-  Fin.ofNat 8 (0xffffb6f8bf90f6d92494b950f539936cb490f48988248000 >>>
-    (3 * (16 * (a 0 - 1) + 4 * (a 1 - 1) + (a 2 - 1))))
+  Fin.ofNat 8 (0xffffb6f8bf90f6d96494b950f539936d3490f48988248000 >>>
+    (48 * a 0 + 12 * a 1 + 3 * a 2 - 63))
 
-def OMA.decode (a : Fin 3 → Fin 4) (i : Fin 3) : ℕ := (a i : ℕ) + 1
+def OMA.val (a : Fin 3 → Set.Icc (1 : ℕ) 4) (i : Fin 3) : ℕ := a i
 
-lemma OMA.separates : ∀ a b, lt₂ (decode a) (decode b) → color (decode a) ≠ color (decode b) := by
+lemma OMA.sep : ∀ a b, lt₂ (val a) (val b) → color (val a) ≠ color (val b) := by
   unfold lt₂
   decide +kernel
 
@@ -22,12 +34,7 @@ theorem OMA.solution : type_of% @Arxiv.«1609.08688».maximalLength_four := by
     ![3,3,1], ![3,4,2], ![4,3,3], ![4,4,4]], by simp [Set.range_subset_iff, Fin.forall_fin_succ],
     by unfold IsIncreasing₂ lt₂; decide, rfl⟩, ?_⟩
   rintro _ ⟨s, r, h, rfl⟩
-  have enc a (ha : a ∈ s) : ∃ x, decode x = a := by
-    have hr (i : Fin 3) : a i ∈ Set.Icc 1 4 := r a ha ⟨i,rfl⟩
-    exact ⟨fun i => ⟨a i - 1, by have := (hr i).2; omega⟩,
-      funext fun i => by have := (hr i).1; simp [decode]; omega⟩
-  have d : (s.map color).Nodup := pairwise_map.2 <| Pairwise.imp_of_mem (fun ha hb hab => by
-    obtain ⟨a, rfl⟩ := enc _ ha
-    obtain ⟨b, rfl⟩ := enc _ hb
-    exact separates a b hab) h
+  let box a (ha : a ∈ s) (i) : Set.Icc (1 : ℕ) 4 := ⟨a i, r a ha ⟨i, rfl⟩⟩
+  have d : (s.map color).Nodup := pairwise_map.2 <|
+    Pairwise.imp_of_mem (fun ha hb => sep (box _ ha) (box _ hb)) h
   simpa using d.length_le_card

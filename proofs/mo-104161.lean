@@ -8,18 +8,21 @@ The two cyclic words are encodings of twelve-letter binary words with each bit r
 
 open OMA.S_mo_104161
 
-private def word (b : ℕ) (i : Fin 24) := b.testBit i.val
+def word (b : ℕ) (i : Fin 24) := b.testBit i.val
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_104161.main) := by
   intro h
+  let a := word 5855850
+  let b := word 6904170
   have c : ∀ p q r : Fin 25, p.val + q.val + r.val = 24 →
-      cyclicBlockCounts (word 5855850) p q r = cyclicBlockCounts (word 6904170) p q r := by
+      cyclicBlockCounts (a) p q r = cyclicBlockCounts (b) p q r := by
     intro p
     fin_cases p <;> decide +kernel
-  obtain ⟨t, ht⟩ := h 24 (word 5855850) (word 6904170) fun p q r hp =>
+  obtain ⟨t, ht⟩ := h 24 (a) (b) fun p q r hp =>
     c ⟨p, by omega⟩ ⟨q, by omega⟩ ⟨r, by omega⟩ hp
   exact (by decide +kernel : ¬ ∃ t : Fin 24, ∀ i,
-      cyclicBit (word 5855850) i t = word 6904170 i)
+      cyclicBit (a) i t = b i)
     ⟨⟨t % 24, by omega⟩, fun i => by simpa only [cyclicBit, Nat.add_mod_mod] using ht i⟩
+

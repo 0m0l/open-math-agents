@@ -6,7 +6,7 @@ private def cycle : Finset ℕ := {1376, 8016, 5346, 2970, 1650}
 
 private theorem cycle_properties {n : ℕ} (hm : n ∈ cycle) :
     step n ∈ cycle ∧ step n ≠ n ∧ n ≤ 8016 := by
-  simp only [cycle, Finset.mem_insert, Finset.mem_singleton] at hm
+  simp [cycle] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl <;> decide
 
 private theorem orbit_mem_cycle (k : ℕ) : orbit 1376 k ∈ cycle := by

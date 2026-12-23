@@ -1,83 +1,72 @@
 import OMAStatements.S_arxiv_1905_13114
-
+import Mathlib
+open Filter Topology OMA.S_arxiv_1905_13114 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1905_13114.main := by
-  intro α β h₁ h₂ z hz
-  have hl1 : 0 < Real.log ‖α‖ := Real.log_pos h₁
-  have hl2 : Real.log ‖α‖ ≤ Real.log ‖β‖ :=
-    Real.log_le_log (by linarith) h₂
-  have hd : 0 < Real.log ‖α‖ + Real.log ‖β‖ := by linarith
-  have hp : 0 < OMA.S_arxiv_1905_13114.k₁ α β := div_pos hl1 hd
-  have hpq : OMA.S_arxiv_1905_13114.k₁ α β ≤ OMA.S_arxiv_1905_13114.k₂ α β :=
-    div_le_div_of_nonneg_right hl2 hd.le
-  generalize OMA.S_arxiv_1905_13114.k₁ α β = p at hp hpq ⊢
-  generalize OMA.S_arxiv_1905_13114.k₂ α β = q at hpq ⊢
-  have hq : 0 < q := lt_of_lt_of_le hp hpq
-  generalize ha : ‖z.1‖ ^ 2 = a
-  generalize hb : ‖z.2‖ ^ 2 = b
-  have ha0 : 0 ≤ a := ha ▸ by positivity
-  have hb0 : 0 ≤ b := hb ▸ by positivity
-  have hab : 0 < a + b := by
-    rw [← ha, ← hb]
-    by_contra h
-    apply hz
-    have h1 : ‖z.1‖ = 0 := by nlinarith [sq_nonneg ‖z.1‖, sq_nonneg ‖z.2‖]
-    have h2 : ‖z.2‖ = 0 := by nlinarith [sq_nonneg ‖z.1‖, sq_nonneg ‖z.2‖]
-    exact Prod.ext (norm_eq_zero.mp h1) (norm_eq_zero.mp h2)
-  clear ha hb
-  have key : ∀ s t : ℝ, 0 < s → s < t →
-      a * t ^ (-2 * p) + b * t ^ (-2 * q) < a * s ^ (-2 * p) + b * s ^ (-2 * q) := by
+  intro α β hα hαβ z hz
+  have la : 0 < Real.log ‖α‖ := Real.log_pos hα
+  have lb : Real.log ‖α‖ ≤ Real.log ‖β‖ := Real.log_le_log (by linarith) hαβ
+  have hk1 : 0 < k₁ α β := div_pos la (by linarith)
+  have hk2 : 0 < k₂ α β := div_pos (by linarith) (by linarith)
+  have hk12 : k₁ α β ≤ k₂ α β := div_le_div_of_nonneg_right lb (by linarith)
+  set k1 := k₁ α β
+  set k2 := k₂ α β
+  set a := ‖z.1‖ ^ 2 with ha_def
+  set b := ‖z.2‖ ^ 2 with hb_def
+  have ha : 0 ≤ a := by positivity
+  have hb : 0 ≤ b := by positivity
+  have hT : 0 < a + b := by
+    by_contra hc
+    push Not at hc
+    have h1 : a = 0 := by linarith
+    have h2 : b = 0 := by linarith
+    rw [ha_def, pow_eq_zero_iff two_ne_zero, norm_eq_zero] at h1
+    rw [hb_def, pow_eq_zero_iff two_ne_zero, norm_eq_zero] at h2
+    exact hz (Prod.ext h1 h2)
+  set F : ℝ → ℝ := fun s => a * s ^ (-2 * k1) + b * s ^ (-2 * k2) with hF
+  have hanti : ∀ s t : ℝ, 0 < s → s < t → F t < F s := by
     intro s t hs hst
-    have h1 : t ^ (-2 * p) < s ^ (-2 * p) := Real.rpow_lt_rpow_of_neg hs hst (by linarith)
-    have h2 : t ^ (-2 * q) < s ^ (-2 * q) := Real.rpow_lt_rpow_of_neg hs hst (by linarith)
-    rcases ha0.eq_or_lt with h | h
-    · subst h
-      have : 0 < b := by linarith
-      nlinarith
-    · nlinarith
-  have cont : ContinuousOn (fun s : ℝ => a * s ^ (-2 * p) + b * s ^ (-2 * q)) (Set.Ioi 0) := by
-    apply ContinuousOn.add
-    · exact continuousOn_const.mul (ContinuousOn.rpow_const continuousOn_id (fun x hx => Or.inl (ne_of_gt hx)))
-    · exact continuousOn_const.mul (ContinuousOn.rpow_const continuousOn_id (fun x hx => Or.inl (ne_of_gt hx)))
-  set c := (a + b) ^ (1 / (2 * p)) with hc
-  have hcpos : 0 < c := Real.rpow_pos_of_pos hab _
-  have hcp : c ^ (2 * p) = a + b := by
-    rw [hc, ← Real.rpow_mul hab.le]; field_simp; simp
-  have hs0 : 0 < min 1 c := lt_min one_pos hcpos
-  have hs1 : 0 < max 1 c := lt_of_lt_of_le one_pos (le_max_left _ _)
-  have low : 1 ≤ a * (min 1 c) ^ (-2 * p) + b * (min 1 c) ^ (-2 * q) := by
-    have hle1 : min 1 c ≤ 1 := min_le_left _ _
-    have hlec : min 1 c ≤ c := min_le_right _ _
-    have e1 : (min 1 c) ^ (-2 * p) ≤ (min 1 c) ^ (-2 * q) :=
-      Real.rpow_le_rpow_of_exponent_ge hs0 hle1 (by linarith)
-    have e2 : (min 1 c) ^ (2 * p) ≤ a + b := by
-      rw [← hcp]; exact Real.rpow_le_rpow hs0.le hlec (by linarith)
-    have e3 : (min 1 c) ^ (-2 * p) * (min 1 c) ^ (2 * p) = 1 := by
-      rw [← Real.rpow_add hs0]; simp
-    have e4 : 0 < (min 1 c) ^ (-2 * p) := Real.rpow_pos_of_pos hs0 _
-    nlinarith [mul_le_mul_of_nonneg_left e1 hb0]
-  have high : a * (max 1 c) ^ (-2 * p) + b * (max 1 c) ^ (-2 * q) ≤ 1 := by
-    have hge1 : 1 ≤ max 1 c := le_max_left _ _
-    have hgec : c ≤ max 1 c := le_max_right _ _
-    have e1 : (max 1 c) ^ (-2 * q) ≤ (max 1 c) ^ (-2 * p) :=
-      Real.rpow_le_rpow_of_exponent_le hge1 (by linarith)
-    have e2 : a + b ≤ (max 1 c) ^ (2 * p) := by
-      rw [← hcp]; exact Real.rpow_le_rpow hcpos.le hgec (by linarith)
-    have e3 : (max 1 c) ^ (-2 * p) * (max 1 c) ^ (2 * p) = 1 := by
-      rw [← Real.rpow_add hs1]; simp
-    have e4 : 0 < (max 1 c) ^ (-2 * p) := Real.rpow_pos_of_pos hs1 _
-    nlinarith [mul_le_mul_of_nonneg_left e1 hb0]
-  have hle : min 1 c ≤ max 1 c := (min_le_left _ _).trans (le_max_left _ _)
-  have hsub : Set.Icc (min 1 c) (max 1 c) ⊆ Set.Ioi 0 := fun x hx => lt_of_lt_of_le hs0 hx.1
-  obtain ⟨s, hsI, hs⟩ := intermediate_value_Icc' hle (cont.mono hsub) ⟨high, low⟩
-  have hspos : 0 < s := lt_of_lt_of_le hs0 hsI.1
-  refine ⟨s, ⟨hspos, ?_⟩, ?_⟩
-  · exact hs
-  · rintro t ⟨ht, hteq⟩
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with h | h
-    · have := key t s ht h
-      have hs' : a * s ^ (-2 * p) + b * s ^ (-2 * q) = 1 := hs
-      linarith
-    · have := key s t hspos h
-      have hs' : a * s ^ (-2 * p) + b * s ^ (-2 * q) = 1 := hs
-      linarith
+    have h1 : t ^ (-2 * k1) < s ^ (-2 * k1) := Real.rpow_lt_rpow_of_neg hs hst (by linarith)
+    have h2 : t ^ (-2 * k2) < s ^ (-2 * k2) := Real.rpow_lt_rpow_of_neg hs hst (by linarith)
+    simp only [hF]
+    by_cases hapos : 0 < a
+    · nlinarith [mul_le_mul_of_nonneg_left h2.le hb]
+    · have hbpos : 0 < b := by linarith
+      nlinarith [mul_le_mul_of_nonneg_left h1.le ha]
+  have hcont : ContinuousOn F (Set.Ioi 0) := by
+    intro x hx
+    have hx0 : x ≠ 0 := ne_of_gt hx
+    exact ((continuousAt_const.mul (Real.continuousAt_rpow_const x _ (Or.inl hx0))).add
+      (continuousAt_const.mul (Real.continuousAt_rpow_const x _ (Or.inl hx0)))).continuousWithinAt
+  have hlim0 : Tendsto F atTop (𝓝 0) := by
+    have := ((tendsto_rpow_neg_atTop (by linarith : 0 < 2 * k1)).const_mul a).add
+      ((tendsto_rpow_neg_atTop (by linarith : 0 < 2 * k2)).const_mul b)
+    simp only [mul_zero, add_zero] at this
+    refine this.congr (fun s => ?_)
+    simp only [hF, neg_mul]
+  obtain ⟨s2, hs2F, hs2pos⟩ := ((hlim0.eventually (gt_mem_nhds zero_lt_one)).and
+    (eventually_gt_atTop 0)).exists
+  have hliminf : Tendsto (fun s : ℝ => (a + b) * s ^ (-2 * k1)) (𝓝[>] 0) atTop :=
+    (tendsto_rpow_neg_nhdsGT_zero (by linarith : -2 * k1 < 0)).const_mul_atTop hT
+  have hev : ∀ᶠ s in 𝓝[>] (0 : ℝ), 1 < (a + b) * s ^ (-2 * k1) ∧ s ∈ Set.Ioo 0 (min 1 s2) :=
+    (hliminf.eventually (eventually_gt_atTop 1)).and (Ioo_mem_nhdsGT (lt_min one_pos hs2pos))
+  obtain ⟨s1, hs1big, hs1mem⟩ := hev.exists
+  have hs1le1 : s1 ≤ 1 := le_trans hs1mem.2.le (min_le_left _ _)
+  have hs1s2 : s1 < s2 := lt_of_lt_of_le hs1mem.2 (min_le_right _ _)
+  have hF1 : 1 < F s1 := by
+    have h := Real.rpow_le_rpow_of_exponent_ge hs1mem.1 hs1le1 (by linarith : -2 * k2 ≤ -2 * k1)
+    simp only [hF]
+    nlinarith [mul_le_mul_of_nonneg_left h hb]
+  have hIcc : ContinuousOn F (Set.Icc s1 s2) :=
+    hcont.mono (fun x hx => lt_of_lt_of_le hs1mem.1 hx.1)
+  obtain ⟨s, hsI, hFs⟩ := intermediate_value_Icc' hs1s2.le hIcc ⟨hs2F.le, hF1.le⟩
+  have hspos : 0 < s := lt_of_lt_of_le hs1mem.1 hsI.1
+  refine ⟨s, ⟨hspos, hFs⟩, ?_⟩
+  rintro t ⟨ht, hFt⟩
+  rcases lt_trichotomy t s with h | h | h
+  · have := hanti t s ht h
+    change F s < F t at this
+    linarith [show F t = 1 from hFt]
+  · exact h
+  · have := hanti s t hspos h
+    change F t < F s at this
+    linarith [show F t = 1 from hFt]
