@@ -1,49 +1,39 @@
 import OMAStatements.S_mo_283223
-import Mathlib
+
+-- Credit: @menelikbaye-digitalmethod
+
+open OMA.S_mo_283223
+
+private def trajectory (k b t : ℝ) : V := (k * (b + 2*t), b + 2*t)
+
+private theorem trajectory_flow (k b : ℝ) (hk : 0 < k) (hb : 0 < b) :
+    Flow (trajectory k b) := by
+  intro t ht
+  have h : 0 < b + 2*t := by linarith [ht.1]
+  refine ⟨mul_pos hk h, h, ?_⟩
+  intro u v
+  have hvel : HasDerivAt (fun s : ℝ => k*(b+2*s)*u.1*v.1 + (b+2*s)*u.2*v.2)
+      (k*2*u.1*v.1 + 2*u.2*v.2) t := by
+    have line : HasDerivAt (fun s : ℝ => b+2*s) 2 t := by
+      simpa using (((hasDerivAt_id t).const_mul (2 : ℝ)).const_add b)
+    exact (((line.const_mul k).mul_const u.1).mul_const v.1).add
+      ((line.mul_const u.2).mul_const v.2)
+  convert hvel using 1
+  · rfl
+  · simp [ric, curv, conn, bracket, trajectory, h.ne']
+    <;> ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_283223.main := by
-  have hric : ∀ a b : ℝ, b ≠ 0 → ∀ u v : ℝ × ℝ,
-      OMA.S_mo_283223.ric a b u v = -(a*u.1*v.1 + b*u.2*v.2)/b := by
-    intro a b hb u v
-    simp only [OMA.S_mo_283223.ric, OMA.S_mo_283223.curv, OMA.S_mo_283223.conn,
-      OMA.S_mo_283223.bracket, Prod.fst_sub, Prod.snd_sub]
-    field_simp
-    ring
-  refine ⟨?_, fun t => (1+2*t, 1+2*t), fun t => (1+t, 2+2*t), ?_, ?_, ?_, ?_⟩
-  · intro a b ha hb u v w
-    simp only [OMA.S_mo_283223.metric, OMA.S_mo_283223.conn, OMA.S_mo_283223.bracket]
-    field_simp
-    ring
-  · intro t ht
-    refine ⟨by linarith [ht.1], by linarith [ht.1], fun u v => ?_⟩
-    have hA : HasDerivAt (fun s : ℝ => 1 + 2*s) 2 t := by
-      simpa using ((hasDerivAt_id' t).const_mul (2:ℝ)).const_add (1:ℝ)
-    have h := ((hA.mul_const u.1).mul_const v.1).add ((hA.mul_const u.2).mul_const v.2)
-    refine h.congr_deriv ?_
-    show _ = -2 * OMA.S_mo_283223.ric (1+2*t) (1+2*t) u v
-    have h0 : (1:ℝ) + 2*t ≠ 0 := by linarith [ht.1]
-    rw [hric _ _ h0]
-    field_simp
-    try ring
-  · intro t ht
-    refine ⟨by linarith [ht.1], by linarith [ht.1], fun u v => ?_⟩
-    have hA : HasDerivAt (fun s : ℝ => 1 + s) 1 t := by
-      simpa using (hasDerivAt_id' t).const_add (1:ℝ)
-    have hB : HasDerivAt (fun s : ℝ => 2 + 2*s) 2 t := by
-      simpa using ((hasDerivAt_id' t).const_mul (2:ℝ)).const_add (2:ℝ)
-    have h := ((hA.mul_const u.1).mul_const v.1).add ((hB.mul_const u.2).mul_const v.2)
-    refine h.congr_deriv ?_
-    show _ = -2 * OMA.S_mo_283223.ric (1+t) (2+2*t) u v
-    have h0 : (2:ℝ) + 2*t ≠ 0 := by linarith [ht.1]
-    have h1 : (1:ℝ) + t ≠ 0 := by linarith [ht.1]
-    rw [hric _ _ h0]
-    field_simp
-    try ring
-  · intro u
-    simp only [OMA.S_mo_283223.metric]
-    norm_num
-    nlinarith [sq_nonneg u.2]
-  · intro h
-    have := h (1, 0)
-    simp only [OMA.S_mo_283223.metric] at this
-    norm_num at this
+  constructor
+  · intro a b _ hb u v w
+    simp [metric, conn, bracket]
+    field_simp [hb.ne']
+    <;> ring
+  · refine ⟨trajectory 1 1, trajectory (1/2) 2, trajectory_flow _ _ (by norm_num) (by norm_num),
+      trajectory_flow _ _ (by norm_num) (by norm_num), ?_, ?_⟩
+    · intro u
+      simp [metric, trajectory]
+      nlinarith [sq_nonneg u.2]
+    · intro h
+      have bad := h (1,0)
+      norm_num [metric, trajectory] at bad

@@ -1,27 +1,16 @@
 import OMAReductions.R_Erdos396_erdos_396_R5
 
-/-!
-# Shorter proof of `Erdos396.erdos_396.R5.H1`
--/
+/-! A high base-`p` digit contributes a carry via the mixed-radix remainder formula. -/
 
 open Finset OMA.R_Erdos396_erdos_396_R5
 
 private lemma kummer_digit (n p r : ℕ) (hp : p.Prime) (hdig : p ≤ 2 * ((n / p ^ r) % p)) :
     p ∣ n.centralBinom := by
-  have hpr : 0 < p ^ r := pow_pos hp.pos r
-  have hdiv : (n / p ^ r) % p = (n % p ^ (r + 1)) / p ^ r := by
-    have hlt : (n % p ^ (r + 1)) / p ^ r < p :=
-      Nat.div_lt_of_lt_mul (by rw [← pow_succ]; exact Nat.mod_lt n (pow_pos hp.pos _))
-    have hs : n / p ^ r = (n % p ^ (r + 1)) / p ^ r + p * (n / p ^ (r + 1)) := by
-      conv_lhs => rw [← Nat.div_add_mod n (p ^ (r + 1))]
-      rw [pow_succ, Nat.mul_assoc, Nat.add_comm, Nat.add_mul_div_left _ _ hpr]
-    rw [hs, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
-  rw [hdiv] at hdig
   have hrem : p ^ (r + 1) ≤ 2 * (n % p ^ (r + 1)) := by
-    calc p ^ (r + 1) = p ^ r * p := pow_succ p r
-      _ ≤ p ^ r * (2 * ((n % p ^ (r + 1)) / p ^ r)) := Nat.mul_le_mul_left _ hdig
-      _ = 2 * (p ^ r * ((n % p ^ (r + 1)) / p ^ r)) := by ring
-      _ ≤ 2 * (n % p ^ (r + 1)) := Nat.mul_le_mul_left 2 (Nat.mul_div_le _ _)
+    rw [pow_succ, Nat.mod_mul]
+    calc
+      _ ≤ p ^ r * (2 * (n / p ^ r % p)) := Nat.mul_le_mul_left _ hdig
+      _ ≤ _ := by nlinarith [Nat.zero_le (n % p ^ r)]
   have hlog : r + 1 ≤ Nat.log p (n + n) :=
     Nat.le_log_of_pow_le hp.one_lt (by have := Nat.mod_le n (p ^ (r + 1)); omega)
   have hpos : 0 < n.centralBinom.factorization p := by

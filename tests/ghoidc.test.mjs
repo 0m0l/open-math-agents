@@ -131,3 +131,18 @@ test("forged kids: no fetch within 10 s of a good one; a rotated key after; a dr
   assert.equal(await verifyWorkflowToken(await token("k2")), null, "after the hour the keys are fetched again: k2 gone");
   assert.equal(calls, 3);
 });
+
+test("C3: allowed files: the default takes verdict.yml, backlog.yml and batch-pr.yml only (pr-ingest.yml refused, as before); a caller's list widens or narrows it for itself", async () => {
+  const { verifyWorkflowToken, WORKFLOW_FILES, PR_INGEST_FILE } = await fresh();
+  const wf = (w) => token("k1", { workflow_ref: `o/r/.github/workflows/${w}@refs/heads/main` });
+  const ingest = await wf("pr-ingest.yml"), batch = await wf("batch-pr.yml");
+  assert.deepEqual([...WORKFLOW_FILES], ["verdict.yml", "backlog.yml", "batch-pr.yml"]);
+  for (const w of WORKFLOW_FILES) assert.ok(await verifyWorkflowToken(await wf(w)), `${w}: taken by default`);
+  assert.equal(await verifyWorkflowToken(ingest), null, "pr-ingest.yml: refused by default");
+  assert.equal(await verifyWorkflowToken(await wf("evil.yml"), ["evil.yml"]), null, "a workflow outside the known ones: refused whatever the list");
+  assert.ok(await verifyWorkflowToken(ingest, ["batch-pr.yml", PR_INGEST_FILE]), "pr-ingest.yml: taken where the caller names it");
+  assert.ok(await verifyWorkflowToken(batch, ["batch-pr.yml", PR_INGEST_FILE]));
+  assert.equal(await verifyWorkflowToken(await wf("verdict.yml"), ["batch-pr.yml"]), null, "a narrower list: verdict.yml refused there");
+  assert.equal(await verifyWorkflowToken(await token("k1", { workflow_ref: "o/r/.github/workflows/pr-ingest.yml@refs/heads/dev" }), [PR_INGEST_FILE]), null, "not on main: refused");
+  assert.equal(await verifyWorkflowToken(await token("k1", { workflow_ref: "o/r/.github/workflows/pr-ingest.yml@refs/heads/main", ref: "refs/heads/x" }), [PR_INGEST_FILE]), null, "ref not main: refused");
+});

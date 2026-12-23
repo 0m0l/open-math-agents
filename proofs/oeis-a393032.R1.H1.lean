@@ -1,320 +1,306 @@
 import OMAReductions.R_oeis_a393032_R1
+import Mathlib
 
-/-!
-# Proof of `OMA.R_oeis_a393032_R1.H1` (`ways 2879 = 5`)
+-- Step oeis-a393032.R1.H1: hypothesis H1 of reduction oeis-a393032.R1
+-- Credit: @YevhenDiachenko0
+-- H1 := ways 2879 = 5
+--
+-- Proof by a verified exhaustive search.
+-- (1) `Valid a e n L`: L lists pairs (s, x) with bases above a strictly increasing, exponents
+--     below e strictly decreasing and at least 2, and powers summing to n.
+-- (2) `enum f a e n` lists candidates by trying every exponent x < e and every base s > a with
+--     s ^ x ≤ n, then recursing on n - s ^ x; we prove it contains every `Valid` list (n < f).
+-- (3) In a way of writing 2879 every base after the first is ≥ 2, so its exponent is ≤ 11.
+--     If the first base is ≥ 2 the list is `Valid 1 12 2879`. If it is 1, the rest T is
+--     `Valid 1 12 2878`, and the restriction fixes the first pair as (1, y + 1), y the first
+--     exponent of T (T = [] is impossible since 1 ≠ 2879).
+-- (4) The kernel runs both searches (split by first exponent, about 87000 loop steps): search A
+--     finds 3 lists and search B finds 2 tails, giving exactly the 5 lists of `S5`; conversely
+--     each list of `S5` is checked to be a way.
 
-We show that `{L : List (ℕ × ℕ) | Rep 2879 L}` consists of the exact five lists:
-* `[(1, 7), (2, 6), (4, 4), (13, 3), (19, 2)]`
-* `[(1, 10), (2, 9), (3, 5), (6, 4), (7, 3), (22, 2)]`
-* `[(2, 9), (3, 5), (5, 4), (7, 3), (34, 2)]`
-* `[(2, 11), (3, 4), (5, 3), (25, 2)]`
-* `[(3, 6), (5, 3), (45, 2)]`
+namespace OMA.A393032R1H1
 
-Completeness is established by a structurally recursive bounded enumerator over exponents
-descending from `11` down to `2` (verified in the Lean kernel by `rfl`, without `native_decide`).
--/
+open OMA.S_oeis_a393032
 
-namespace OMA.Proof_oeis_a393032_R1_H1
+/-! ### Admissible chains -/
 
-open OMA.S_oeis_a393032 OMA.R_oeis_a393032_R1
+/-- `Valid a e n L`: bases above `a` increase, exponents below `e` decrease (all `≥ 2`), and the
+powers sum to `n`. -/
+def Valid : ℕ → ℕ → ℕ → List (ℕ × ℕ) → Prop
+  | _, _, n, [] => n = 0
+  | a, e, n, p :: L => a < p.1 ∧ 2 ≤ p.2 ∧ p.2 < e ∧ p.1 ^ p.2 ≤ n ∧ Valid p.1 p.2 (n - p.1 ^ p.2) L
 
-private def L1 : List (ℕ × ℕ) := [(1, 7), (2, 6), (4, 4), (13, 3), (19, 2)]
-private def L2 : List (ℕ × ℕ) := [(1, 10), (2, 9), (3, 5), (6, 4), (7, 3), (22, 2)]
-private def L3 : List (ℕ × ℕ) := [(2, 9), (3, 5), (5, 4), (7, 3), (34, 2)]
-private def L4 : List (ℕ × ℕ) := [(2, 11), (3, 4), (5, 3), (25, 2)]
-private def L5 : List (ℕ × ℕ) := [(3, 6), (5, 3), (45, 2)]
+lemma toValid : ∀ (L : List (ℕ × ℕ)) (a e : ℕ),
+    L.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2) → (∀ p ∈ L, 0 < p.1 ∧ 1 < p.2) →
+    (∀ p ∈ L, a < p.1 ∧ p.2 < e) → Valid a e (L.map (fun a => a.1 ^ a.2)).sum L := by
+  intro L
+  induction L with
+  | nil => intro a e _ _ _; rfl
+  | cons p L ih =>
+    intro a e hpw hpos hb
+    rw [List.pairwise_cons] at hpw
+    have hp := hb p List.mem_cons_self
+    have hp2 := hpos p List.mem_cons_self
+    simp only [List.map_cons, List.sum_cons]
+    refine ⟨hp.1, by omega, hp.2, Nat.le_add_right _ _, ?_⟩
+    rw [Nat.add_sub_cancel_left]
+    exact ih p.1 p.2 hpw.2 (fun q hq => hpos q (List.mem_cons_of_mem _ hq))
+      (fun q hq => hpw.1 q hq)
 
-private def GoodTail (minS maxX rem : ℕ) (L : List (ℕ × ℕ)) : Prop :=
-  L.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2) ∧
-    (∀ a ∈ L, minS ≤ a.1 ∧ 2 ≤ a.2 ∧ a.2 ≤ maxX) ∧
-    (L.map (fun a => a.1 ^ a.2)).sum = rem
+/-! ### The enumerator -/
 
-/-- Structural binary search for an exact square root `s ∈ [lo, hi]` with `s * s = m`. -/
-private def findSqrt (m : ℕ) : ℕ → ℕ → ℕ → Option ℕ
-  | 0, lo, _ => if lo * lo = m then some lo else none
-  | d + 1, lo, hi =>
-    let mid := (lo + hi) / 2
-    if mid * mid < m then findSqrt m d (mid + 1) hi
-    else findSqrt m d lo mid
+abbrev LL := List (List (ℕ × ℕ))
 
-private lemma findSqrt_complete (m : ℕ) :
-    ∀ d lo hi s : ℕ, lo ≤ s → s ≤ hi → hi - lo < 2 ^ d → s * s = m →
-      findSqrt m d lo hi = some s := by
-  intro d
-  induction d with
-  | zero =>
-    intro lo hi s hlo hhi hspan hsq
-    have hpow : (2 : ℕ) ^ 0 = 1 := rfl
-    have heq : lo = s := by omega
-    subst heq
-    simp [findSqrt, hsq]
-  | succ d ih =>
-    intro lo hi s hlo hhi hspan hsq
-    dsimp [findSqrt]
-    set mid := (lo + hi) / 2
-    by_cases hlt : mid * mid < m
-    · rw [if_pos hlt]
-      have hms : mid < s := by
-        by_contra hge
-        have hle : s ≤ mid := by omega
-        have : s * s ≤ mid * mid := Nat.mul_le_mul hle hle
-        omega
-      apply ih (mid + 1) hi s (by omega) hhi _ hsq
-      have : 2 ^ (d + 1) = 2 * 2 ^ d := by ring
-      omega
-    · rw [if_neg hlt]
-      have hsm : s ≤ mid := by
-        by_contra hgt
-        have hltm : mid < s := by omega
-        have : mid * mid < s * s := Nat.mul_lt_mul'' hltm hltm
-        omega
-      apply ih lo mid s hlo hsm _ hsq
-      have : 2 ^ (d + 1) = 2 * 2 ^ d := by ring
-      omega
+/-- Bases `s, s + 1, …` (at most `k` of them) while `s ^ x ≤ n`. -/
+def sLoop (E : ℕ → ℕ → ℕ → LL) (x n : ℕ) (k : ℕ) : ℕ → LL :=
+  Nat.rec (motive := fun _ => ℕ → LL) (fun _ => [])
+    (fun _ ih s => cond (Nat.ble (s ^ x) n) ((E s x (n - s ^ x)).map (List.cons (s, x)) ++ ih (s + 1))
+      []) k
 
-private def enumLoop (rem maxX s : ℕ) (rec : ℕ → ℕ → List (List (ℕ × ℕ))) :
-    ℕ → List (List (ℕ × ℕ))
-  | 0 => []
-  | fuel + 1 =>
-    if s ^ maxX ≤ rem then
-      ((rec (rem - s ^ maxX) (s + 1)).map ((s, maxX) :: ·)) ++
-        enumLoop rem maxX (s + 1) rec fuel
-    else []
+/-- Exponents `2 ≤ x < e`. -/
+def xLoop (E : ℕ → ℕ → ℕ → LL) (a n : ℕ) (e : ℕ) : LL :=
+  Nat.rec (motive := fun _ => LL) []
+    (fun x ih => cond (Nat.ble 2 x) (sLoop E x n n (a + 1)) [] ++ ih) e
 
-private lemma enumLoop_mem {rem maxX s : ℕ}
-    (hle : s ^ maxX ≤ rem) {rec : ℕ → ℕ → List (List (ℕ × ℕ))}
-    {t : List (ℕ × ℕ)} (ht : t ∈ rec (rem - s ^ maxX) (s + 1)) :
-    ∀ (s0 fuel : ℕ), s0 ≤ s → s - s0 < fuel →
-      (s, maxX) :: t ∈ enumLoop rem maxX s0 rec fuel := by
-  intro s0 fuel hs0 hfuel
-  induction fuel generalizing s0 with
-  | zero => omega
-  | succ fuel ih =>
-    dsimp [enumLoop]
-    have hsd : s0 ^ maxX ≤ s ^ maxX := Nat.pow_le_pow_left hs0 maxX
-    rw [if_pos (le_trans hsd hle)]
-    rcases eq_or_lt_of_le hs0 with rfl | hlt
-    · exact List.mem_append_left _ (List.mem_map.mpr ⟨t, ht, rfl⟩)
-    · exact List.mem_append_right _ (ih (s0 + 1) (by omega) (by omega))
+def enum (f : ℕ) : ℕ → ℕ → ℕ → LL :=
+  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → LL) (fun _ _ _ => [])
+    (fun _ ih a e n => cond (Nat.beq n 0) [[]] [] ++ xLoop ih a n e) f
 
-private def enumNoOne : ℕ → ℕ → ℕ → List (List (ℕ × ℕ))
-  | 0, _, _ => [[]]
-  | _ + 1, _, 0 => []
-  | _ + 1, _, 1 => []
-  | rem + 1, minS, 2 =>
-    match findSqrt (rem + 1) 12 minS (rem + 1) with
-    | some s => [[(s, 2)]]
-    | none => []
-  | rem + 1, minS, k + 3 =>
-    enumNoOne (rem + 1) minS (k + 2) ++
-      enumLoop (rem + 1) (k + 3) minS (fun r m => enumNoOne r m (k + 2)) (rem + 2)
+lemma sLoop_succ (E : ℕ → ℕ → ℕ → LL) (x n k s : ℕ) : sLoop E x n (k + 1) s =
+    cond (Nat.ble (s ^ x) n) ((E s x (n - s ^ x)).map (List.cons (s, x)) ++ sLoop E x n k (s + 1))
+      [] := rfl
 
-private lemma goodTail_cons {minS maxX rem s y : ℕ} {M : List (ℕ × ℕ)}
-    (h : GoodTail minS maxX rem ((s, y) :: M)) :
-    minS ≤ s ∧ 2 ≤ y ∧ y ≤ maxX ∧ s ^ y ≤ rem ∧
-      GoodTail (s + 1) (y - 1) (rem - s ^ y) M := by
-  rcases h with ⟨hpw, hmem, hsum⟩
-  rw [List.pairwise_cons] at hpw
-  rcases hpw with ⟨hmems, hpwM⟩
-  have ha := hmem (s, y) (List.mem_cons_self ..)
-  simp only [List.map_cons, List.sum_cons] at hsum
-  have hle : s ^ y ≤ rem := by omega
-  refine ⟨ha.1, ha.2.1, ha.2.2, hle, hpwM, fun b hb => ?_, by omega⟩
-  have hbM := hmem b (List.mem_cons_of_mem _ hb)
-  have hrel := hmems b hb
-  omega
+lemma xLoop_succ (E : ℕ → ℕ → ℕ → LL) (a n x : ℕ) :
+    xLoop E a n (x + 1) = cond (Nat.ble 2 x) (sLoop E x n n (a + 1)) [] ++ xLoop E a n x := rfl
 
-private lemma enumNoOne_complete :
-    ∀ (maxX rem minS : ℕ) (L : List (ℕ × ℕ)),
-      2 ≤ minS → rem ≤ 2879 → GoodTail minS maxX rem L → L ∈ enumNoOne rem minS maxX := by
-  intro maxX
-  induction maxX with
-  | zero =>
-    intro rem minS L hmin _ hgood
-    cases rem with
-    | zero =>
-      cases L with
-      | nil => exact List.mem_singleton.mpr rfl
-      | cons a M =>
-        obtain ⟨_, _, _, hle, _⟩ := goodTail_cons hgood
-        have hpos : 0 < a.1 ^ a.2 := Nat.pow_pos (by omega)
-        omega
-    | succ r =>
-      cases L with
-      | nil =>
-        rcases hgood with ⟨_, _, hsum⟩
-        simp at hsum
-      | cons a M =>
-        obtain ⟨_, _, ha0, _, _⟩ := goodTail_cons hgood
-        omega
-  | succ maxX ih =>
-    intro rem minS L hmin hrem hgood
-    cases rem with
-    | zero =>
-      cases L with
-      | nil => exact List.mem_singleton.mpr rfl
-      | cons a M =>
-        obtain ⟨hsa, _, _, hle, _⟩ := goodTail_cons hgood
-        have hpos : 0 < a.1 ^ a.2 := Nat.pow_pos (by omega)
-        omega
-    | succ r =>
-      cases L with
-      | nil =>
-        rcases hgood with ⟨_, _, hsum⟩
-        simp at hsum
-      | cons a M =>
-        rcases a with ⟨s, y⟩
-        obtain ⟨hs, hy2, hy_le, hle, hM⟩ := goodTail_cons hgood
-        match maxX with
-        | 0 => omega
-        | 1 =>
-          have hy_eq : y = 2 := by omega
-          subst hy_eq
-          cases M with
-          | nil =>
-            rcases hM with ⟨_, _, hsumM⟩
-            simp only [List.map_nil, List.sum_nil] at hsumM
-            have hsq : s * s = r + 1 := by
-              have : s ^ 2 = r + 1 := by omega
-              linarith [show s ^ 2 = s * s from sq s]
-            have hs_le : s ≤ r + 1 := by nlinarith
-            have hfs : findSqrt (r + 1) 12 minS (r + 1) = some s :=
-              findSqrt_complete (r + 1) 12 minS (r + 1) s hs hs_le (by omega) hsq
-            dsimp [enumNoOne]
-            rw [hfs, List.mem_singleton]
-          | cons b M' =>
-            have hb := hM.2.1 b (List.mem_cons_self ..)
-            omega
-        | k + 2 =>
-          dsimp [enumNoOne]
-          rcases Nat.lt_or_eq_of_le hy_le with hlt | heq
-          · refine List.mem_append_left _ (ih (r + 1) minS ((s, y) :: M) hmin hrem ?_)
-            rcases hgood with ⟨hpw, hmem, hsum⟩
-            refine ⟨hpw, fun b hb => ?_, hsum⟩
-            rcases List.mem_cons.mp hb with rfl | hbM
-            · exact ⟨hs, hy2, by omega⟩
-            · have := hmem b (List.mem_cons_of_mem _ hbM)
-              have hrel := (List.pairwise_cons.mp hpw).1 b hbM
-              exact ⟨this.1, this.2.1, by omega⟩
-          · subst heq
-            refine List.mem_append_right _ ?_
-            have hM_in : M ∈ enumNoOne (r + 1 - s ^ (k + 3)) (s + 1) (k + 2) := by
-              apply ih _ _ M (by omega) (by omega)
-              simpa only [Nat.add_sub_cancel] using hM
-            have hs_le_r : s ≤ r + 1 :=
-              le_trans (Nat.le_self_pow (by omega : k + 3 ≠ 0) s) hle
-            exact enumLoop_mem hle hM_in minS (r + 2) hs (by omega)
+lemma enum_succ (f a e n : ℕ) :
+    enum (f + 1) a e n = cond (Nat.beq n 0) [[]] [] ++ xLoop (enum f) a n e := rfl
 
-private lemma tail_exp_le_eleven {L : List (ℕ × ℕ)} (hmin : ∀ a ∈ L, 2 ≤ a.1)
-    (hsum : (L.map (fun a => a.1 ^ a.2)).sum ≤ 2879) :
-    ∀ a ∈ L, a.2 ≤ 11 := by
-  intro a ha
-  have hs : 2 ≤ a.1 := hmin a ha
-  have hmem_pow : a.1 ^ a.2 ∈ L.map (fun b => b.1 ^ b.2) := List.mem_map.mpr ⟨a, ha, rfl⟩
-  have hle_sum : a.1 ^ a.2 ≤ (L.map (fun b => b.1 ^ b.2)).sum := List.le_sum_of_mem hmem_pow
-  have h2pow : 2 ^ a.2 ≤ a.1 ^ a.2 := Nat.pow_le_pow_left hs a.2
-  by_contra hgt
-  have h12 : 12 ≤ a.2 := by omega
-  have hpow12 : 2 ^ 12 ≤ 2 ^ a.2 := Nat.pow_le_pow_right (by omega) h12
-  omega
+lemma sLoop_mem (E : ℕ → ℕ → ℕ → LL) (x n s0 : ℕ) (l : List (ℕ × ℕ)) (hx : s0 ^ x ≤ n)
+    (hl : l ∈ E s0 x (n - s0 ^ x)) :
+    ∀ k s, s ≤ s0 → s0 < s + k → (s0, x) :: l ∈ sLoop E x n k s := by
+  intro k
+  induction k with
+  | zero => intro s h1 h2; omega
+  | succ k ih =>
+    intro s h1 h2
+    rw [sLoop_succ]
+    have hs : Nat.ble (s ^ x) n = true :=
+      Nat.ble_eq.mpr (le_trans (Nat.pow_le_pow_left h1 x) hx)
+    rw [hs, cond_true, List.mem_append]
+    by_cases e : s = s0
+    · subst e
+      exact Or.inl (List.mem_map_of_mem hl)
+    · exact Or.inr (ih (s + 1) (by omega) (by omega))
 
-private lemma enum_2879_eq :
-    enumNoOne 2879 2 11 = [L5, L3, L4] := by
-  rfl
+lemma xLoop_mem (E : ℕ → ℕ → ℕ → LL) (a n x : ℕ) (hx : 2 ≤ x) (l : List (ℕ × ℕ))
+    (hl : l ∈ sLoop E x n n (a + 1)) : ∀ e, x < e → l ∈ xLoop E a n e := by
+  intro e
+  induction e with
+  | zero => intro h; omega
+  | succ e ih =>
+    intro h
+    rw [xLoop_succ, List.mem_append]
+    by_cases h' : x = e
+    · subst h'
+      rw [Nat.ble_eq.mpr hx, cond_true]
+      exact Or.inl hl
+    · exact Or.inr (ih (by omega))
 
-private lemma enum_2878_eq :
-    enumNoOne 2878 2 11 = [
-      [(2, 6), (4, 4), (13, 3), (19, 2)],
-      [(2, 9), (3, 5), (6, 4), (7, 3), (22, 2)]
-    ] := by
-  rfl
-
-private lemma rep_2879_iff (L : List (ℕ × ℕ)) :
-    Rep 2879 L ↔ L = L1 ∨ L = L2 ∨ L = L3 ∨ L = L4 ∨ L = L5 := by
-  constructor
-  · rintro ⟨hne, hpw, hpos, hsum, hsingle, hcons⟩
+lemma enum_complete : ∀ f a e n (L : List (ℕ × ℕ)), n < f → Valid a e n L → L ∈ enum f a e n := by
+  intro f
+  induction f with
+  | zero => intro a e n L h; omega
+  | succ f ih =>
+    intro a e n L hn hv
+    rw [enum_succ, List.mem_append]
     cases L with
-    | nil => exact (hne rfl).elim
-    | cons a M =>
-      rcases a with ⟨s, x⟩
-      have hsa : 0 < s ∧ 1 < x := hpos (s, x) (List.mem_cons_self ..)
-      by_cases hs1 : s = 1
-      · subst hs1
-        cases M with
-        | nil =>
-          have hx2 := hsingle x rfl
-          subst hx2
-          simp at hsum
-        | cons b M' =>
-          have hx := hcons x b M' rfl
-          have hpw_cons := List.pairwise_cons.mp hpw
-          have h1b : 1 < b.1 := (hpw_cons.1 b (List.mem_cons_self ..)).1
-          have hminM : ∀ c ∈ b :: M', 2 ≤ c.1 := by
-            intro c hc
-            rcases List.mem_cons.mp hc with rfl | hc'
-            · omega
-            · have hbc := (List.pairwise_cons.mp hpw_cons.2).1 c hc'
-              omega
-          have hsumM : ((b :: M').map (fun a => a.1 ^ a.2)).sum = 2878 := by
-            simp only [List.map_cons, List.sum_cons, one_pow] at hsum ⊢
-            omega
-          have hexpM : ∀ c ∈ b :: M', c.2 ≤ 11 :=
-            tail_exp_le_eleven hminM (by omega)
-          have hGoodM : GoodTail 2 11 2878 (b :: M') := by
-            refine ⟨hpw_cons.2, fun c hc => ?_, hsumM⟩
-            exact ⟨hminM c hc, (hpos c (List.mem_cons_of_mem _ hc)).2, hexpM c hc⟩
-          have hMem := enumNoOne_complete 11 2878 2 (b :: M') (by omega) (by omega) hGoodM
-          rw [enum_2878_eq] at hMem
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hMem
-          rcases hMem with hM1 | hM2
-          · left
-            have hb : b = (2, 6) := (List.cons.inj hM1).1
-            rw [hM1, hx, hb]
-            rfl
-          · right; left
-            have hb : b = (2, 9) := (List.cons.inj hM2).1
-            rw [hM2, hx, hb]
-            rfl
-      · have hminL : ∀ c ∈ (s, x) :: M, 2 ≤ c.1 := by
-          intro c hc
-          rcases List.mem_cons.mp hc with rfl | hcM
-          · omega
-          · have hrel := (List.pairwise_cons.mp hpw).1 c hcM
-            omega
-        have hexpL : ∀ c ∈ (s, x) :: M, c.2 ≤ 11 :=
-          tail_exp_le_eleven hminL hsum.le
-        have hGoodL : GoodTail 2 11 2879 ((s, x) :: M) := by
-          refine ⟨hpw, fun c hc => ?_, hsum⟩
-          exact ⟨hminL c hc, (hpos c hc).2, hexpL c hc⟩
-        have hMem := enumNoOne_complete 11 2879 2 ((s, x) :: M) (by omega) (by omega) hGoodL
-        rw [enum_2879_eq] at hMem
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hMem
-        rcases hMem with h | h | h
-        · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-        · exact Or.inr (Or.inr (Or.inl h))
-        · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
-  · rintro (rfl | rfl | rfl | rfl | rfl)
-    · refine ⟨by decide, by decide, by decide, by norm_num [L1], (fun _ h => by cases h), ?_⟩
-      intro _ _ _ h; cases h; rfl
-    · refine ⟨by decide, by decide, by decide, by norm_num [L2], (fun _ h => by cases h), ?_⟩
-      intro _ _ _ h; cases h; rfl
-    · refine ⟨by decide, by decide, by decide, by norm_num [L3], (fun _ h => by cases h), ?_⟩
-      intro _ _ _ h; cases h
-    · refine ⟨by decide, by decide, by decide, by norm_num [L4], (fun _ h => by cases h), ?_⟩
-      intro _ _ _ h; cases h
-    · refine ⟨by decide, by decide, by decide, by norm_num [L5], (fun _ h => by cases h), ?_⟩
-      intro _ _ _ h; cases h
+    | nil =>
+      have h0 : n = 0 := hv
+      subst h0
+      left
+      simp
+    | cons p L =>
+      right
+      obtain ⟨s, x⟩ := p
+      obtain ⟨h1, h2, h3, h4, h5⟩ := hv
+      simp only at h1 h2 h3 h4 h5
+      have hs1 : 1 ≤ s ^ x := Nat.one_le_pow _ _ (by omega)
+      have hsn : s ≤ n := le_trans (Nat.le_self_pow (by omega) s) h4
+      have hL := ih s x (n - s ^ x) L (by omega) h5
+      exact xLoop_mem _ a n x h2 _ (sLoop_mem _ x n s L h4 hL n (a + 1) (by omega) (by omega)) e h3
 
-private theorem h1_proof : H1 := by
-  dsimp [H1, ways]
-  have hset : {L : List (ℕ × ℕ) | Rep 2879 L} = ({L1, L2, L3, L4, L5} : Finset (List (ℕ × ℕ))) := by
+/-! ### The search -/
+
+lemma xLoop_inv (E : ℕ → ℕ → ℕ → LL) (a n : ℕ) (l : List (ℕ × ℕ)) :
+    ∀ e, l ∈ xLoop E a n e → ∃ x, 2 ≤ x ∧ x < e ∧ l ∈ sLoop E x n n (a + 1) := by
+  intro e
+  induction e with
+  | zero => intro h; exact absurd h List.not_mem_nil
+  | succ e ih =>
+    intro h
+    rw [xLoop_succ, List.mem_append] at h
+    rcases h with h | h
+    · cases hb : Nat.ble 2 e
+      · rw [hb, cond_false] at h
+        exact absurd h List.not_mem_nil
+      · rw [hb, cond_true] at h
+        exact ⟨e, Nat.ble_eq.mp hb, by omega, h⟩
+    · obtain ⟨x, h1, h2, h3⟩ := ih h
+      exact ⟨x, h1, by omega, h3⟩
+
+def S5 : LL :=
+  [[(2, 11), (3, 4), (5, 3), (25, 2)], [(1, 10), (2, 9), (3, 5), (6, 4), (7, 3), (22, 2)],
+    [(2, 9), (3, 5), (5, 4), (7, 3), (34, 2)], [(1, 7), (2, 6), (4, 4), (13, 3), (19, 2)],
+    [(3, 6), (5, 3), (45, 2)]]
+
+/-- Prefix a list `T` (starting with exponent `y`) with `(1, y + 1)`. -/
+def ext : List (ℕ × ℕ) → List (ℕ × ℕ)
+  | [] => []
+  | p :: T => (1, p.2 + 1) :: p :: T
+
+/-- Search A: ways of writing 2879 with all bases at least 2 (split by the first exponent). -/
+def okA (x : ℕ) : Bool := (sLoop (enum 2879) x 2879 2879 2).all (fun L => decide (L ∈ S5))
+
+/-- Search B: ways of writing 2878 with all bases at least 2 and exponents below 12. -/
+def okB (x : ℕ) : Bool := (sLoop (enum 2878) x 2878 2878 2).all (fun T => decide (ext T ∈ S5))
+
+lemma okA2 : okA 2 = true := by decide +kernel
+
+lemma okA3 : okA 3 = true := by decide +kernel
+
+lemma okA4 : okA 4 = true := by decide +kernel
+
+lemma okA5 : okA 5 = true := by decide +kernel
+
+lemma okA6 : okA 6 = true := by decide +kernel
+
+lemma okA7 : okA 7 = true := by decide +kernel
+
+lemma okA8 : okA 8 = true := by decide +kernel
+
+lemma okA9 : okA 9 = true := by decide +kernel
+
+lemma okA10 : okA 10 = true := by decide +kernel
+
+lemma okA11 : okA 11 = true := by decide +kernel
+
+lemma okB2 : okB 2 = true := by decide +kernel
+
+lemma okB3 : okB 3 = true := by decide +kernel
+
+lemma okB4 : okB 4 = true := by decide +kernel
+
+lemma okB5 : okB 5 = true := by decide +kernel
+
+lemma okB6 : okB 6 = true := by decide +kernel
+
+lemma okB7 : okB 7 = true := by decide +kernel
+
+lemma okB8 : okB 8 = true := by decide +kernel
+
+lemma okB9 : okB 9 = true := by decide +kernel
+
+lemma okB10 : okB 10 = true := by decide +kernel
+
+lemma okB11 : okB 11 = true := by decide +kernel
+
+lemma okA_all (x : ℕ) (h1 : 2 ≤ x) (h2 : x < 12) : okA x = true := by
+  interval_cases x
+  exacts [okA2, okA3, okA4, okA5, okA6, okA7, okA8, okA9, okA10, okA11]
+
+lemma okB_all (x : ℕ) (h1 : 2 ≤ x) (h2 : x < 12) : okB x = true := by
+  interval_cases x
+  exacts [okB2, okB3, okB4, okB5, okB6, okB7, okB8, okB9, okB10, okB11]
+
+lemma memA (L : List (ℕ × ℕ)) (h : Valid 1 12 2879 L) : L ∈ S5 := by
+  have hm := enum_complete 2880 1 12 2879 L (by norm_num) h
+  rw [enum_succ, List.mem_append] at hm
+  rcases hm with hm | hm
+  · rw [show Nat.beq 2879 0 = false from rfl, cond_false] at hm
+    exact absurd hm List.not_mem_nil
+  · obtain ⟨x, h1, h2, h3⟩ := xLoop_inv _ 1 2879 L 12 hm
+    exact of_decide_eq_true (List.all_eq_true.mp (okA_all x h1 h2) L h3)
+
+lemma memB (T : List (ℕ × ℕ)) (h : Valid 1 12 2878 T) : ext T ∈ S5 := by
+  have hm := enum_complete 2879 1 12 2878 T (by norm_num) h
+  rw [enum_succ, List.mem_append] at hm
+  rcases hm with hm | hm
+  · rw [show Nat.beq 2878 0 = false from rfl, cond_false] at hm
+    exact absurd hm List.not_mem_nil
+  · obtain ⟨x, h1, h2, h3⟩ := xLoop_inv _ 1 2878 T 12 hm
+    exact of_decide_eq_true (List.all_eq_true.mp (okB_all x h1 h2) T h3)
+
+/-! ### Exponent bound -/
+
+lemma exp_le (s x : ℕ) (hs : 2 ≤ s) (h : s ^ x ≤ 2879) : x ≤ 11 := by
+  by_contra hx
+  have h1 : 2 ^ 12 ≤ s ^ x :=
+    le_trans (Nat.pow_le_pow_right (by norm_num) (by omega)) (Nat.pow_le_pow_left hs x)
+  norm_num at h1
+  omega
+
+lemma rep_mem (L : List (ℕ × ℕ)) (h : Rep 2879 L) : L ∈ S5 := by
+  obtain ⟨hne, hpw, hpos, hsum, h1, h2⟩ := h
+  have hle : ∀ p ∈ L, p.1 ^ p.2 ≤ 2879 := fun p hp =>
+    hsum ▸ List.le_sum_of_mem (List.mem_map_of_mem hp)
+  cases L with
+  | nil => exact absurd rfl hne
+  | cons q L' =>
+    have hq0 := (hpos q List.mem_cons_self).1
+    have hpw' := List.pairwise_cons.mp hpw
+    -- every later base is at least 2, so every later exponent is at most 11
+    have htail : ∀ p ∈ L', 1 < p.1 ∧ p.2 < 12 := by
+      intro p hp
+      have hqp := (hpw'.1 p hp).1
+      have := exp_le p.1 p.2 (by omega) (hle p (List.mem_cons_of_mem _ hp))
+      exact ⟨by omega, by omega⟩
+    have hpos' : ∀ p ∈ L', 0 < p.1 ∧ 1 < p.2 := fun p hp => hpos p (List.mem_cons_of_mem _ hp)
+    by_cases hq1 : q.1 = 1
+    · obtain ⟨s, x⟩ := q
+      simp only at hq1
+      subst hq1
+      simp only [List.map_cons, List.sum_cons, one_pow] at hsum
+      have hv := toValid L' 1 12 hpw'.2 hpos' htail
+      rw [show (L'.map (fun a => a.1 ^ a.2)).sum = 2878 by omega] at hv
+      have hm := memB L' hv
+      cases L' with
+      | nil => simp at hsum
+      | cons b M =>
+        have hx := h2 x b M rfl
+        subst hx
+        exact hm
+    · have hq2 : 1 < q.1 ∧ q.2 < 12 := by
+        have := exp_le q.1 q.2 (by omega) (hle q List.mem_cons_self)
+        exact ⟨by omega, by omega⟩
+      have hv := toValid (q :: L') 1 12 hpw hpos (by
+        intro p hp
+        rcases List.mem_cons.mp hp with rfl | hp
+        · exact hq2
+        · exact htail p hp)
+      rw [hsum] at hv
+      exact memA _ hv
+
+lemma mem_rep (L : List (ℕ × ℕ)) (h : L ∈ S5) : Rep 2879 L := by
+  simp only [S5, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl <;>
+  refine ⟨by decide, by decide, by decide, by decide, fun x h => by simp at h, ?_⟩ <;>
+  · intro x b M h
+    injection h with h1 h2
+    injection h1 with h3 h4
+    injection h2 with h5 h6
+    subst h4 h5
+    first | rfl | omega
+
+end OMA.A393032R1H1
+
+open OMA.S_oeis_a393032 OMA.A393032R1H1 in
+theorem OMA.solution : OMA.R_oeis_a393032_R1.H1 := by
+  show ways 2879 = 5
+  have hset : {L : List (ℕ × ℕ) | Rep 2879 L} = (S5.toFinset : Set (List (ℕ × ℕ))) := by
+    rw [List.coe_toFinset]
     ext L
-    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton]
-    exact rep_2879_iff L
+    exact ⟨rep_mem L, mem_rep L⟩
+  unfold ways
   rw [hset, Set.ncard_coe_finset]
   decide
-
-end OMA.Proof_oeis_a393032_R1_H1
-
-theorem OMA.solution : OMA.R_oeis_a393032_R1.H1 :=
-  OMA.Proof_oeis_a393032_R1_H1.h1_proof

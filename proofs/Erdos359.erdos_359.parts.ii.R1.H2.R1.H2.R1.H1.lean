@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos359_erdos_359_parts_ii_R1_H2_R1_H2_R1
+
+theorem OMA.solution : OMA.R_Erdos359_erdos_359_parts_ii_R1_H2_R1_H2_R1.H1 :=
+  OMA.R_Erdos359_erdos_359_parts_ii_R1_H2_R1_H2_R1.interpolation

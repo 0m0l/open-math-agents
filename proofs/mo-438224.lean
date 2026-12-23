@@ -5,48 +5,12 @@ open OMA.S_mo_438224
 theorem OMA.solution : type_of% @OMA.S_mo_438224.main := by
   classical
   intro W P R V m n Φ
-  have mem (i : Fin m) (x : Fin (n i) → W) (w : W) :
-      w ∈ (⋃ q, mismatch R V (Φ i) x q) ↔
-        ∃ q, ¬ (satisfies R V q w ↔ denote R V (Φ i) x (fun _ => q)) := by
-    simp [mismatch]
-  have candidate (A : (i : Fin m) → (Fin (n i) → W) → W) :
-      IsALM R V n Φ A ↔ ∀ i x, A i x ∉ ⋃ q, mismatch R V (Φ i) x q :=
-    ⟨fun h i x hw => by
-      obtain ⟨q,hq⟩ := (mem i x _).mp hw
-      exact hq (h i x q), fun h i x q => by
-      by_contra hq
-      exact h i x ((mem i x _).mpr ⟨q,hq⟩)⟩
-  have obstruction : (¬ ∃ A, IsALM R V n Φ A) ↔
-      ∃ i x, (⋃ q, mismatch R V (Φ i) x q) = Set.univ := by
-    constructor
-    · intro h
-      by_contra hn
-      have e (i : Fin m) (x : Fin (n i) → W) :
-          ∃ w, w ∉ ⋃ q, mismatch R V (Φ i) x q := by
-        by_contra hnone
-        apply hn
-        refine ⟨i, x, Set.eq_univ_of_forall ?_⟩
-        intro w
-        by_contra hw
-        exact hnone ⟨w,hw⟩
-      exact h ⟨fun i x => (e i x).choose, (candidate _).2 (fun i x => (e i x).choose_spec)⟩
-    · rintro ⟨i,x,h⟩ ⟨A,hA⟩
-      exact (candidate _).1 hA i x (h ▸ Set.mem_univ _)
-  refine ⟨candidate, obstruction, ?_⟩
-  intro inst
-  rw [obstruction]
-  constructor
-  · rintro ⟨i,x,h⟩
-    have e (w : W) : ∃ q, w ∈ mismatch R V (Φ i) x q :=
-      Set.mem_iUnion.mp (show w ∈ ⋃ q, mismatch R V (Φ i) x q by rw [h]; exact Set.mem_univ _)
-    let f (w : W) := (e w).choose
-    let s := Finset.univ.image f
-    refine ⟨i,x,s,Finset.card_image_le.trans_eq (Finset.card_univ),Set.eq_univ_of_forall ?_⟩
-    intro w
-    exact Set.mem_iUnion.mpr ⟨f w, Set.mem_iUnion.mpr
-      ⟨Finset.mem_image.mpr ⟨w, Finset.mem_univ _, rfl⟩, (e w).choose_spec⟩⟩
-  · rintro ⟨i,x,s,_,h⟩
-    refine ⟨i,x,Set.eq_univ_of_forall ?_⟩
-    intro w
-    obtain ⟨q,_,hq⟩ := Set.mem_iUnion₂.mp (h ▸ Set.mem_univ _)
-    exact Set.mem_iUnion.2 ⟨q,hq⟩
+  have h1 A : IsALM R V n Φ A ↔ ∀ i x, A i x ∉ ⋃ q, mismatch R V (Φ i) x q := by simp [IsALM, mismatch]
+  have h2 : (¬ ∃ A, IsALM R V n Φ A) ↔ ∃ i x, (⋃ q, mismatch R V (Φ i) x q) = Set.univ := by
+    refine ⟨fun h => ?_, fun ⟨i, x, h⟩ ⟨A, hA⟩ => (h1 A).1 hA i x (h ▸ trivial)⟩
+    by_contra! hn
+    choose A hA using fun i x => (Set.ne_univ_iff_exists_notMem _).1 (hn i x)
+    exact h ⟨A, (h1 A).2 hA⟩
+  refine ⟨h1, h2, h2.trans (exists_congr fun i => exists_congr fun x => ⟨fun h => ?_, fun ⟨s, _, h⟩ => Set.eq_univ_of_univ_subset (h ▸ Set.iUnion₂_subset_iUnion _ _)⟩)⟩
+  choose f hf using fun w => Set.mem_iUnion.1 (h ▸ Set.mem_univ w)
+  exact ⟨Finset.univ.image f, Finset.card_image_le, Set.eq_univ_of_forall fun w => by simpa using ⟨w, hf w⟩⟩
