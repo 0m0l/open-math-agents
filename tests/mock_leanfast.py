@@ -39,11 +39,13 @@ Verdicts by content: rejectme -> rejected (a Lean error line in the log), slowpo
 slowbuild -> fault timed_out in phase build, flaky -> fault, lintbad -> fault "lint: ...", noparity -> accepted without
 the parity fields, sorrywarn -> accepted with a sorry warning in its log, silent -> accepted but no job event (only GET
 /v1/batches/{id} has it), slowcut -> fault timed_out in phase lean with Lean's limit cut to 900 s (the build used the
-rest), lockwait -> fault timed_out in phase build waiting for the module build lock (Lean never ran), noverdict -> a
+rest), repeatslow -> hz1's repeat-timeout fault ("timeout (repeat: 3 earlier timeouts ..."),
+lockwait -> fault timed_out in phase build waiting for the module build lock (Lean never ran), noverdict -> a
 job cancelled before it started (verdict null, reason "cancelled", as lts-api's DELETE), leaseexp -> a queued job
 cancelled by its batch's lease (verdict null, reason "lease expired", as expire_leases), cancelrun -> a running job
 cancelled (a batch DELETE: started, verdict null, no event), ranempty -> a job that ran and failed with a null verdict,
-syncbusy -> fault "server: main checkout is behind oma_commit ... (sync busy)", noserver -> fault "leanfast: no server
+syncbusy -> fault "server: main checkout is behind oma_commit ... (sync busy)" (syncbusyonce: only the
+first time its path is checked in a case, then as any other), noserver -> fault "leanfast: no server
 answered" (lts-check exit 75), nostart -> fault "server: cannot start the checker", auditmark -> fault "server: the
 audit marker line did not elaborate" (after the compile step), paritychg -> fault "parity: main's tools/check.sh
 changed", forgeleanfast -> fault "leanfast: no server answered" with Lean's exit 0 (the file printed it), shortread -> fault
@@ -178,10 +180,17 @@ def result0(content, commit, path):
         return {"verdict": "rejected", "reason": reason, "env_commit": env}
     if "oldsize" in content:
         return {"verdict": "rejected", "reason": "lint: file larger than 512 KiB", "env_commit": env}
+    if "rejectgithub" in content:   # a real rejection whose text happens to quote the sync fault's message
+        return {"verdict": "rejected", "reason": "Lean error: GitHub compare unavailable (quoted in the proof)", "env_commit": env}
+    if "githubdown" in content:   # hz1 could not sync to a newer oma_commit (a GitHub error): a fast fault, no check run
+        return {"verdict": "fault", "reason": "GitHub compare unavailable"}
     if "rejectme" in content:
         return {"verdict": "rejected", "reason": "Lean error", "log": "Main.lean:3:1: error: unknown identifier 'foo'\n", "env_commit": env}
     if "slowpoke" in content:
         return {"verdict": "fault", "reason": "timeout: Lean over 1780 s", "timed_out": True, "timeout_s": 1780, "timeout_phase": "lean", "env_commit": env}
+    if "repeatslow" in content:   # (hz1's own repeat-timeout fault: the same bytes timed out before within 6 h)
+        return {"verdict": "fault", "reason": "timeout (repeat: 3 earlier timeouts on this input within 6 h)", "timed_out": True,
+                "env_commit": env}
     if "slowcut" in content:
         return {"verdict": "fault", "reason": "timeout: Lean over 900 s", "timed_out": True, "timeout_s": 900, "timeout_phase": "lean", "env_commit": env}
     if "noverdict" in content or "cancelrun" in content:
@@ -190,7 +199,12 @@ def result0(content, commit, path):
         return {"verdict": None, "reason": "lease expired"}
     if "ranempty" in content:
         return {"verdict": None, "reason": "", "checks": ["shortest", "lint", "compile"], "env_commit": env}
-    if "syncbusy" in content:
+    if "syncbusyonce" in content:   # busy the first time this path is checked in a case, then checked (accepted)
+        mark = os.path.join(D, "syncbusyonce." + sha(path)[:16])
+        if not os.path.exists(mark):
+            open(mark, "w").close()
+            return {"verdict": "fault", "reason": "server: main checkout is behind oma_commit %s (sync busy)" % commit, "env_pinned": False}
+    elif "syncbusy" in content:
         return {"verdict": "fault", "reason": "server: main checkout is behind oma_commit %s (sync busy)" % commit, "env_pinned": False}
     if "noserver" in content:
         return {"verdict": "fault", "reason": "leanfast: no server answered", "exit_code": 75, "checks": ["shortest", "lint", "compile"], "env_commit": env}
@@ -232,6 +246,41 @@ def result0(content, commit, path):
                 "checks": checks, "parity": "reviewed", "env_commit": env}
     return {"verdict": "accepted", "reason": "kernel accepted; axioms within propext, Classical.choice, Quot.sound",
             "checks": checks, "parity": "reviewed", "env_commit": env}
+
+
+def receipt(f, r, commit, bid, job_id, cbid=None):
+    """A signed receipt {record, sig, key_id} (as hz1's lts-api: lib/hzreceipt.ts) for an accepted or rejected result,
+    only when MOCK_LF_RECEIPT_SEED (hex, 32 bytes: an Ed25519 private key) is set; key_id: the first 16 hex of sha256 of
+    the public key, or MOCK_LF_RECEIPT_KID. The file's id "s<seq>" gives seq. Markers in the content: forgereceipt (the
+    signature altered), otherseqreceipt (the receipt of another seq), noreceipt (none), expiredreceipt (expired),
+    otherbytesreceipt (validly signed, but its sha256 and git blob are those of other bytes than the ones received)."""
+    seed = os.environ.get("MOCK_LF_RECEIPT_SEED", "")
+    c = f.get("content", "")
+    if not seed or r.get("verdict") not in ("accepted", "rejected") or "noreceipt" in c:
+        return None
+    import importlib.util   # (pure-Python Ed25519, tests/ed25519_ref.py: no `cryptography` needed)
+    spec = importlib.util.spec_from_file_location("ed25519_ref", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ed25519_ref.py"))
+    ed = importlib.util.module_from_spec(spec); spec.loader.exec_module(ed)
+    sk = bytes.fromhex(seed)
+    pub = ed.public_key(sk)
+    kid = os.environ.get("MOCK_LF_RECEIPT_KID") or hashlib.sha256(pub).hexdigest()[:16]
+    fid = str(f.get("id") or "")
+    seq = int(fid[1:]) if fid.startswith("s") and fid[1:].isdigit() else 0
+    now = int(time.time())
+    acc = r["verdict"] == "accepted"
+    rec = {"alg": "ed25519", "attempt": 1, "batch_id": bid, "bytes": len(c.encode("utf-8", "surrogatepass")),
+           "checker_sha256": "c" * 64 if acc else None, "checks": r.get("checks") or [], "client_batch_id": cbid if os.environ.get("MOCK_LF_RECEIPT_CBID") == "1" else None,
+           "engine": "leanfast", "env_commit": r.get("env_commit") or commit, "expires": now - 10 if "expiredreceipt" in c else now + 3600,
+           "failed_check": None if acc else "compile", "git_blob": blob(c + "x" if "otherbytesreceipt" in c else c), "issued": now, "job_id": job_id, "key_id": kid,
+           "leanfast_release": "mock", "lts_check_commit": "1" * 40, "parity": r.get("parity"), "path": f["path"], "prereqs": [],
+           "seq": seq + (1000 if "otherseqreceipt" in c else 0), "sha256": sha(c + "x" if "otherbytesreceipt" in c else c), "snapshot_commit": "d" * 40, "toolchain": "lean-mock",
+           "v": 1, "verdict": r["verdict"]}
+    record = json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    sig = ed.sign(sk, record.encode("utf-8"))
+    if "forgereceipt" in c:
+        sig = bytes([sig[0] ^ 1]) + sig[1:]
+    import base64
+    return {"record": record, "sig": base64.b64encode(sig).decode(), "key_id": kid}
 
 
 class H(BaseHTTPRequestHandler):
@@ -285,6 +334,13 @@ class H(BaseHTTPRequestHandler):
             return
         u = urllib.parse.urlparse(self.path)
         q = dict(urllib.parse.parse_qsl(u.query))
+        if u.path == "/v1/health":   # (lts-api's health: its workers, those running, the jobs queued; health_down: 503)
+            if read("health_down", None) is not None:
+                return self.send(503, {"error": "mock: health down"})
+            with LOCK:
+                now = time.time()
+                q = queued_now()
+            return self.send(200, {"ok": True, "workers": 8, "running": min(q, 8), "queued": max(q - 8, 0)})
         if u.path == "/v1/capacity":
             with LOCK:
                 ds = read("capdelays").split()
@@ -435,6 +491,9 @@ class H(BaseHTTPRequestHandler):
                      "result": result(f["content"], b.get("oma_commit", ""), f["path"])} for n, f in enumerate(b["files"])]
             for j, f in zip(jobs, b["files"]):
                 j["sha"], j["bytes"] = job_sha(f["content"])
+                rc = receipt(f, j["result"], b.get("oma_commit", ""), bid, j["job_id"], b.get("client_batch_id"))
+                if rc:
+                    j["result"]["receipt"] = rc
             for j in jobs:
                 j["result"].setdefault("verdict", None)
                 c = j.pop("content")

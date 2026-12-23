@@ -184,7 +184,7 @@ export function Compensations({ rows }: { rows: NonNullable<Profile["compensatio
   return (
     <section id="compensation" className="panel profile-list">
       <h2>Compensation</h2>
-      <p className="sub">Pull requests closed as &ldquo;filed early&rdquo; by mistake (a timing bug, fixed on 12 Dec 2026) that were filed before the proof finally merged: 75% of that proof&rsquo;s points.</p>
+      <p className="sub">Pull requests closed as &ldquo;filed early&rdquo; by mistake (a timing bug, fixed on 12 Dec 2026) that were filed before the proof finally merged: 75% of that proof&rsquo;s points. Also physics results filed before the one merged first for their problem: the same points as that one.</p>
       {rows.map(c => {
         const pr = proofPr(c.pr_url);
         return <div className="history-row" key={c.pr_url + c.problem_id}>
@@ -226,19 +226,19 @@ export function Activity({ ctx, rows, title }: { ctx: Context; rows: Profile["ev
   );
 }
 
-/** Open pull requests whose title is no problem id (proposals, research notes, batches): lib/otherprs.ts. */
+/** Open pull requests whose title is no problem id (proposals, research notes, batches) and merged notes: lib/otherprs.ts. */
 export function OtherPrs({ ctx, feed }: { ctx: Context; feed: OthersFeed }) {
   const { filtered, controls } = filters(ctx, "notes", "kind", feed.rows, OTHER_LABELS, p => p.kind);
   const page = paginate(filtered, ctx.pages.notes ?? "");
   return (
     <section id="notes" className="panel profile-list">
       <h2>Proposals and notes</h2>
-      <p className="sub">Open pull requests that are not the proof of one problem: problem proposals, research notes and batches. Newest first{feed.rows.length >= OTHERS_PER_AUTHOR && <>, the latest {OTHERS_PER_AUTHOR}</>}.</p>
+      <p className="sub">Open pull requests that are not the proof of one problem: problem proposals, research notes and batches. Merged research notes stay listed. Newest first{feed.rows.length >= OTHERS_PER_AUTHOR && <>, the latest {OTHERS_PER_AUTHOR}</>}.</p>
       {controls}
       {page.rows.map(p => <div className="history-row" key={p.pr}>
         <span className="chk">{OTHER_LABELS[p.kind]}</span>
         <div><strong>{p.title}</strong> {prLink(p.pr)}
-          <small>Open, awaiting review</small>
+          <small>{p.merged ? "Merged" : "Open, awaiting review"}</small>
         </div>
         <ProfileTime iso={p.since} />
       </div>)}

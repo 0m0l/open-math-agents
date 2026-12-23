@@ -8,18 +8,10 @@ open Polynomial Finset
 namespace OMA.S_oeis_a001700
 
 lemma sm_eq (k : ℕ) (r : ℚ) : (descPochhammer ℤ k).smeval r = (descPochhammer ℚ k).eval r := by
-  induction k with
-  | zero => simp [smeval_one]
-  | succ k ih =>
-    rw [descPochhammer_succ_right, smeval_mul, ih, descPochhammer_succ_eval, smeval_sub, smeval_X,
-      smeval_natCast]
-    simp
+  rw [← eval₂_smulOneHom_eq_smeval, ← eval_map, descPochhammer_map]
 
 lemma A2 (k : ℕ) : (ascPochhammer ℚ k).eval 2 = ((k+1).factorial : ℚ) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [ascPochhammer_succ_eval, ih, Nat.factorial_succ (k+1)]; push_cast; ring
+  simpa [add_comm, one_add_one_eq_two] using factorial_mul_ascPochhammer ℚ 1 k
 
 lemma Uhalf (m : ℕ) : (ascPochhammer ℚ m).eval (1/2) * 4 ^ m * (m.factorial : ℚ) =
     ((2*m).factorial : ℚ) := by
@@ -41,7 +33,7 @@ lemma Dhalf (k : ℕ) : (descPochhammer ℚ (k+1)).eval (1/2) =
   rw [← mul_assoc, mul_assoc (1/2 : ℚ), ← pow_add, ← two_mul, pow_mul]; norm_num
 
 lemma Dnat (n k : ℕ) : (descPochhammer ℚ k).eval (n : ℚ) = (n.descFactorial k : ℚ) := by
-  rw [← sm_eq, descPochhammer_smeval_eq_descFactorial]
+  exact descPochhammer_eval_eq_descFactorial ℚ n k
 
 lemma V (n : ℕ) : (ascPochhammer ℚ (n+1)).eval (1/2) = ((n+1).factorial : ℚ) / 2 * hyp n := by
   have hv := Ring.descPochhammer_smeval_add (R := ℚ) (r := 1/2) (s := (n : ℚ)) (n+1) (Commute.all _ _)
@@ -78,7 +70,11 @@ lemma V (n : ℕ) : (ascPochhammer ℚ (n+1)).eval (1/2) = ((n+1).factorial : �
   set u := eval (1 / 2) (ascPochhammer ℚ k)
   linear_combination (u * ((n + 1).choose (k + 1) : ℚ) * ((k+1:ℚ) * k.factorial) * (n-k).factorial) * e1
     + (u * n.factorial) * e3 - (u * ((n:ℚ)+1) * n.factorial) * e2
-theorem solution_main : ∀ n : ℕ, ((Nat.choose (2 * n + 1) (n + 1) : ℕ) : ℚ) = 4 ^ n * hyp n := by
+end OMA.S_oeis_a001700
+
+open OMA.S_oeis_a001700
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a001700.main := by
   intro n
   have h1 := V n
   have h2 := Uhalf (n+1)
@@ -89,10 +85,6 @@ theorem solution_main : ∀ n : ℕ, ((Nat.choose (2 * n + 1) (n + 1) : ℕ) : �
   have h3' : ((2 * n + 1).choose (n + 1) : ℚ) * (((n+1) * n.factorial : ℕ) : ℚ) * n.factorial
       = (2*n+1).factorial := by exact_mod_cast h3
   push_cast at h1 h2 h3' ⊢
-  have hN : (n.factorial : ℚ) ≠ 0 := by positivity
   have hK : ((2*(n:ℚ)+2) * (((n:ℚ)+1) * n.factorial) * n.factorial) ≠ 0 := by positivity
   apply mul_left_cancel₀ hK
   linear_combination (2*(n:ℚ)+2) * h3' - h2 + (4^(n+1) * (((n:ℚ)+1) * n.factorial)) * h1
-end OMA.S_oeis_a001700
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a001700.main := OMA.S_oeis_a001700.solution_main
