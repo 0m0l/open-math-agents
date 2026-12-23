@@ -93,6 +93,36 @@ def day(n, hour=12):
     return (pv.NOW - dt.timedelta(days=n, hours=-hour + pv.NOW.hour)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class ProposalObjection(unittest.TestCase):
+    def tally(self, lookup):
+        # Otherwise ready to merge, with one approval already verified this pass.
+        pull = {"state": "open", "user": {"login": "author"}, "head": {"sha": "abc"},
+                "labels": [{"name": pv.LABEL}], "created_at": day(10)}
+        files = [{"filename": "content/proposals/p.json", "status": "added", "sha": "blob"}]
+        reviews = [{"user": {"login": "alice"}, "state": "APPROVED", "commit_id": "abc"},
+                   {"user": {"login": "obj"}, "state": "CHANGES_REQUESTED"}]
+        responses = [pull, files, {"content": "e30="}, reviews, lookup, None, None]
+        with mock.patch.object(pv, "open_prs", side_effect=[[pr(42, "Problem proposal: p")], []]), \
+                mock.patch.object(pv, "api", side_effect=responses) as api, \
+                mock.patch.multiple(pv, DRY=False, APPROVALS=1, MIN_OPEN_HOURS=48), \
+                mock.patch.object(pv, "_qual", {("alice", True): (True, "contributor")}), \
+                mock.patch.object(pv.proposal_check, "known_catalogue"), \
+                mock.patch.object(pv.proposal_check, "check", return_value=[]), \
+                mock.patch.object(pv, "tally_comment") as comment:
+            pv.main()
+        return api, comment
+
+    def test_unverified_objector_waits_without_publishing_a_tally_or_merging(self):
+        api, comment = self.tally(RuntimeError("HTTP 502"))
+        api.assert_called_with("users/obj")
+        comment.assert_not_called()
+
+    def test_missing_objector_does_not_block_merge(self):
+        api, comment = self.tally(RuntimeError("HTTP 404"))
+        api.assert_any_call(f"repos/{pv.REPO}/pulls/42/merge", "PUT", mock.ANY)
+        self.assertIn("@obj (account not found)", comment.call_args.args[1])
+
+
 class FakeVoter:
     """users/<login>, the collaborator permission and the merged-pull-request search for one voter. `merges` are the
     merged_at times of their pull requests, oldest created first."""
@@ -277,35 +307,6 @@ class Qualifies(unittest.TestCase):
         with mock.patch.object(pv, "MIN_MERGED_DAYS", 2), mock.patch.object(pv, "MIN_FIRST_MERGE_DAYS", 3):
             self.assertEqual(self.check(FakeVoter(merges=[day(5), day(3)])), (True, "contributor"))
             self.assertFalse(self.check(FakeVoter(merges=[day(2), day(1)]))[0])
-
-
-class ProposalObjection(unittest.TestCase):
-    def tally(self, lookup):
-        # Otherwise ready to merge, with one approval already verified this pass.
-        pull = {"state": "open", "user": {"login": "author"}, "head": {"sha": "abc"},
-                "labels": [{"name": pv.LABEL}], "created_at": day(10)}
-        files = [{"filename": "content/proposals/p.json", "status": "added", "sha": "blob"}]
-        reviews = [{"user": {"login": "alice"}, "state": "APPROVED", "commit_id": "abc"},
-                   {"user": {"login": "obj"}, "state": "CHANGES_REQUESTED"}]
-        responses = [pull, files, {"content": "e30="}, reviews, lookup, None]
-        with mock.patch.object(pv, "api", side_effect=responses) as api, \
-                mock.patch.multiple(pv, DRY=False, APPROVALS=1, MIN_OPEN_HOURS=48), \
-                mock.patch.object(pv, "_qual", {("alice", True): (True, "contributor")}), \
-                mock.patch.object(pv.proposal_check, "known_catalogue"), \
-                mock.patch.object(pv.proposal_check, "check", return_value=[]), \
-                mock.patch.object(pv, "tally_comment") as comment:
-            pv.process(42)
-        return api, comment
-
-    def test_unverified_objector_waits_without_publishing_a_tally_or_merging(self):
-        api, comment = self.tally(RuntimeError("HTTP 502"))
-        api.assert_called_with("users/obj")
-        comment.assert_not_called()
-
-    def test_missing_objector_does_not_block_merge(self):
-        api, comment = self.tally(RuntimeError("HTTP 404"))
-        api.assert_called_with(f"repos/{pv.REPO}/pulls/42/merge", "PUT", mock.ANY)
-        self.assertIn("@obj (account not found)", comment.call_args.args[1])
 
 
 if __name__ == "__main__":
