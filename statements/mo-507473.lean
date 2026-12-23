@@ -1,4 +1,7 @@
 import Mathlib
+import Mathlib.Topology.Instances.Real
+import Mathlib.Topology.MetricSpace.Basic
+import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # The homotopy type of the unit ball of tuples of self-adjoint complex matrices (minus constant matrices) modulo unitary conjugation
