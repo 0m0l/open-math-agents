@@ -230,14 +230,14 @@ read_slow_group_head() {
 # so the slots do not ask together). No lock of this script is held here on that path; under one (pool_allowed=0: a
 # merge alone or a hand-off of a deferred head) and for any other answer (no such ref): one try, as before. The refused
 # tries' errors reach the log (the dispatcher's backoff reads it) only when the last one fails.
-fetch_head() {
-  local t tries=5 rc
+fetch_head() {  # $1: this commit by its id, not the pull request's ref
+  local t tries=5 rc what=${1:-refs/pull/$PR/head}
   (( pool_allowed )) || tries=1
   for (( t = 1; ; t++ )); do
     rc=2
-    if (( ${THIN:-0} )); then rc=0; thin_head 2> gm_fetch.err || rc=$?; fi
+    if (( ${THIN:-0} )); then rc=0; thin_head "$@" 2> gm_fetch.err || rc=$?; fi
     # (2: not a thin read, or it failed on this side, not on GitHub's: the ordinary read)
-    if (( rc == 2 )); then rc=0; $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" 2> gm_fetch.err || rc=1; fi
+    if (( rc == 2 )); then rc=0; $G fetch -q --no-tags --depth 1 origin "$what" 2> gm_fetch.err || rc=1; fi
     if (( rc == 0 )); then
       (( t == 1 )) || { gm_count gmheadtries "$t"; echo "head fetch: refused $(( t - 1 )) times, then read" >&2; }
       rm -f gm_fetch.err; return 0
@@ -249,6 +249,38 @@ fetch_head() {
     sleep "$(( t * 10 + RANDOM % 10 ))"
   done
 }
+# 22 Dec 23:58Z: 65 of 630 queued rows had a refs/pull/<n>/head that GitHub never updated: missing (50), or still at an
+# earlier commit (15). Their pull requests are open and their heads are the reviewed ones, but each review ended here
+# ("cannot fetch the head", "the file is not in the head") and was made again, some for a day. Such a head is read by its
+# id, once the API says in the same review that it is the pull request's head now (tools/verify_writer_head.py
+# --late-refs; 15 heads like these landed on 22 Dec, in groups that the API alone confirmed). It is asked again right
+# before the landing. Any other answer, or none: as before. With thin heads only, never while the API budget is low.
+# Off: "off" in .github/merger-late-refs, or MERGER_LATE_REFS=0.
+late_refs_on() {
+  local ctl=""
+  [[ ${MERGER_LATE_REFS:-1} == 1 && ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]] && (( ${THIN:-0} )) && api_refs_on || return 1
+  read -r ctl 2>/dev/null < "${GITHUB_WORKSPACE:-}/base/.github/merger-late-refs" || :
+  [[ ${ctl,,} != off* ]]
+}
+late_refs() {  # "<pull request>:<head>:<what its ref gives, or ->"...: "<head>\t<ref>" for each one confirmed
+  late_refs_on || return 1
+  python3 -I base/tools/verify_writer_head.py --late-refs "$@" 2>/dev/null
+}
+head_ref_seen="" head_by_id=0
+late_head() {  # this review's own head is confirmed so, now
+  [[ $head_ref_seen =~ ^(-|[0-9a-f]{40})$ && $head_ref_seen != "$HEAD_SHA" &&
+     $(late_refs "$PR:$HEAD_SHA:$head_ref_seen") == "$HEAD_SHA"$'\t'"refs/pull/$PR/head" ]]
+}
+head_again() {  # right before a merge alone: a head that did not come with its ref is still the pull request's
+  if [[ -n $head_ref_seen && $head_ref_seen != "$HEAD_SHA" ]]; then late_head; return; fi
+  [[ $(python3 -I base/tools/verify_writer_head.py --api-refs "refs/pull/$PR/head" 2>/dev/null) == "$HEAD_SHA"$'\t'"refs/pull/$PR/head" ||
+     $(timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) == "$HEAD_SHA" ]]
+}
+read_late_head() {
+  late_head && fetch_head "$HEAD_SHA" && $G --no-lazy-fetch cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null || return 1
+  head_by_id=1; gm_count gmlatehead 1
+  echo "head: read by its id, its ref on GitHub is ${head_ref_seen/#-/missing}" >&2
+}
 confirm_head() {  # the head is still the pull request's, and its commit and the file are here
   verify_current_head || fail "the pull request's head moved (refs/pull/$PR/head: ${current_seen:-unread}, checked $HEAD_SHA)"
   gm_tick gmheadok
@@ -258,10 +290,11 @@ confirm_head() {  # the head is still the pull request's, and its commit and the
       timeout -k 1 30 $G fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" &&
         [[ $($G rev-parse --verify 'FETCH_HEAD^2') == "$HEAD_SHA" ]] || fail "cannot fetch the confirmed head" 3
     else
-      fetch_head || fail "cannot fetch the head"
+      if ! fetch_head; then read_late_head || fail "cannot fetch the head"
+      elif ! $G --no-lazy-fetch cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null; then read_late_head || :; fi
     fi
     gm_tick gmheadgot
-  fi
+  elif [[ -z $pooled_blob ]] && (( ! alternate_head )) && late_refs_on; then head_by_id=1; fi   # (here already, its ref not read now)
   if [[ -z $pooled_blob ]]; then
     BLOB=$($G rev-parse "$HEAD_SHA:$FPATH" 2>/dev/null) || fail "the file is not in the head"
     (( ! ${THIN:-0} )) || thin_blob "$BLOB" || fail "the checked file could not be read again" 3
@@ -563,6 +596,7 @@ merge_alone() {
     writer_pacing_ready || fail "writer cooldown" 3
     timeout -k 5 "$FETCH_TIMEOUT" $G fetch -q --no-tags --depth 1 "${main_tip[@]}" origin main || { flock -u 8; sleep 5; continue; }
     MAIN=$($G rev-parse FETCH_HEAD)
+    if (( head_by_id )) && ! head_again; then flock -u 8; fail "the head could not be confirmed again" 3; fi
     if $G cat-file -e "$MAIN:$FPATH" 2>/dev/null; then
       [ "$MODE" = replace ] || fail "already on main" 2
       $G show "$MAIN:$FPATH" > gm_old.lean; $G show "$BLOB" > gm_new.lean
@@ -1213,6 +1247,7 @@ confirm_paced_refs() {
   local sha ref i request pr head rest
   local -A live=() thin_gone=()
   local -a eligible=() moved=()
+  declare -gA late_heads=()
   # Exit 75 means the second read was already spent on an exact Git v2
   # advertisement. All other failures retain the ordinary Git fallback.
   local read_status=0
@@ -1264,6 +1299,21 @@ confirm_paced_refs() {
   fi
   MAIN=${live[refs/heads/main]:-}
   [[ $MAIN =~ ^[0-9a-f]{40}$ ]] || return 1
+  # Heads that Git's answer does not confirm because GitHub never updated their ref: the API is asked, once for all of
+  # them (late_refs). Not when the answer above is the API's own.
+  if (( ! ${live_api:-0} )); then
+    local -a late=()
+    for request in "${REQS[@]}"; do
+      [[ $request != *.alt ]] && IFS=$'\t' read -r pr head rest 2>/dev/null < "$Q/req/$request" || continue
+      [[ ${live[refs/pull/$pr/head]:-} == "$head" ]] || late+=("$pr:$head:${live[refs/pull/$pr/head]:--}")
+    done
+    if (( ${#late[@]} )); then
+      while IFS=$'\t' read -r sha ref; do
+        [[ $sha =~ ^[0-9a-f]{40}$ && $ref =~ ^refs/pull/[1-9][0-9]*/head$ ]] && live[$ref]=$sha && late_heads[$ref]=$sha
+      done < <(late_refs "${late[@]:0:64}")
+      (( ! ${#late_heads[@]} )) || transfer_note+=" late-refs=${#late_heads[@]}"
+    fi
+  fi
   declare -gA confirmed=()
   for request in "${REQS[@]}"; do
     # Alternate heads use independent live evidence immediately before push.

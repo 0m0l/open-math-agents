@@ -489,6 +489,14 @@ fi
 # ref is read only when the head cannot prove the answer (two parents, more commits, a parent older than the graph,
 # the file already on main or changed there since, more than one path), or when the switch is off; the API is the
 # fallback after that, as before. The graph of main's commits (no trees) is shared by the slots.
+# Under the switches of the check that a file is on main (tools/landed_tip.sh): off, REST is not asked, and without an
+# answer from Git the row waits.
+own_landing_on() {
+  local ctl=""
+  [[ ${MERGER_EARLY_ON_MAIN:-1} == 1 && ${MERGER_LANDED_TIP:-1} == 1 && ${MERGER_LANDED_ASK:-1} == 1 ]] || return 1
+  read -r ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-landed-tip" || :
+  [[ ${ctl,,} != off* && ${ctl,,} != local* ]]
+}
 # Did this pull request itself land $FPATH? For when Git cannot say; two REST reads. The merge commit GitHub names for it
 # must carry its number and change exactly that file. 0: yes (LANDED set); 1: no, another pull request did; 3: a batch
 # job landed it; 2: unknown (no answer, or its head is on main and GitHub has not marked it merged yet).
@@ -2310,8 +2318,10 @@ case "$VERDICT" in
         fi
         # Git refused (429) or in doubt: GitHub's REST answers instead. No answer: the row is kept and tried later. A
         # pull request whose own landing went unconfirmed is never told that someone else was first.
+        # (switched off, or the API budget is low: nothing is asked, and it is not known yet)
         if [[ -z $LANDED && $LOOKED == 0 ]]; then
-          OWN_RC=0; own_landing_rest || OWN_RC=$?
+          OWN_RC=2
+          if own_landing_on && [[ ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]]; then OWN_RC=0; own_landing_rest || OWN_RC=$?; fi
           case $OWN_RC in
             0) tick ownrest ;;
             1) ;;
