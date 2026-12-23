@@ -1,273 +1,163 @@
 import OMAStatements.S_mo_77855
+import Mathlib.Data.Nat.Bitwise
 
-namespace OMA.P_mo_77855
+namespace OMA.Mo77855
 
 open OMA.S_mo_77855
 
-/-!
-## Part 1: Concrete Ackermann `HF` and Von Neumann Rank Bounds
--/
+private theorem index_lt {y x : Nat} (h : memHF y x = true) : y < x := by
+  by_contra hn
+  have hf := Nat.testBit_eq_false_of_lt
+    (Nat.lt_of_le_of_lt (Nat.le_of_not_gt hn) y.lt_two_pow_self)
+  rw [memHF, hf] at h
+  contradiction
 
-private theorem memHF_lt (z y : Nat) (h : memHF z y = true) : z < y := by
-  have h1 : y / 2 ^ z ≠ 0 := by
-    intro h0
-    have ht : memHF z y = false := by
-      unfold memHF
-      rw [Nat.testBit_eq_decide_div_mod_eq, h0]
-      rfl
-    rw [ht] at h
-    exact Bool.false_ne_true h
-  have h2 : 2 ^ z ≤ y := by
-    cases Nat.lt_or_ge y (2 ^ z) with
-    | inl hlt => exact False.elim (h1 (Nat.div_eq_of_lt hlt))
-    | inr hge => exact hge
-  exact Nat.lt_of_lt_of_le Nat.lt_two_pow_self h2
+private theorem fold_bound (x k : Nat) (r : (j : Nat) → j < k → Nat)
+    (y : Nat) (hy : y < k) (hm : memHF y x = true) :
+    r y hy < rankHFAux x k r := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rw [rankHFAux]
+    by_cases h : y = k
+    · subst y
+      rw [hm, if_pos rfl]
+      exact lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _)
+    · have hlt : y < k := by omega
+      have hb := ih (fun i hi => r i (Nat.lt_succ_of_lt hi)) hlt
+      split
+      · exact lt_of_lt_of_le hb (le_max_left _ _)
+      · exact hb
 
-private theorem rankHFAux_ge (x : Nat) :
-    ∀ (k : Nat) (r : (j : Nat) → j < k → Nat) (j : Nat) (hj : j < k),
-      memHF j x = true → r j hj + 1 ≤ rankHFAux x k r
-  | 0, _, _, hj, _ => False.elim (Nat.not_lt_zero _ hj)
-  | k + 1, r, j, hj, hmem => by
-      simp only [rankHFAux]
-      cases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj) with
-      | inl hlt =>
-          have ih := rankHFAux_ge x k (fun i hi => r i (Nat.lt_succ_of_lt hi)) j hlt hmem
-          cases hk : memHF k x with
-          | false =>
-              simp only [Bool.false_eq_true, ↓reduceIte]
-              exact ih
-          | true =>
-              simp only [↓reduceIte]
-              exact Nat.le_trans ih (Nat.le_max_left _ _)
-      | inr heq =>
-          subst heq
-          rw [hmem]
-          simp only [↓reduceIte]
-          exact Nat.le_max_right _ _
-
-private theorem rankHF_lt_of_memHF (y x : Nat) (h : memHF y x = true) :
+private theorem rank_lt (y x : Nat) (h : memHF y x = true) :
     rankHF y < rankHF x := by
-  have hrx : rankHF x = rankHFAux x x (fun j _ => rankHF j) := by rw [rankHF]
-  rw [hrx]
-  exact rankHFAux_ge x x (fun j _ => rankHF j) y (memHF_lt y x h) h
+  conv_rhs => rw [rankHF]
+  exact fold_bound x x (fun j _ => rankHF j) y (index_lt h) h
 
-private theorem testBit_div_two (x k : Nat) : Nat.testBit (x / 2) k = Nat.testBit x (k + 1) := by
-  rw [Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
-  rw [Nat.div_div_eq_div_mul, Nat.mul_comm 2 (2 ^ k), ← Nat.pow_succ]
+private theorem lt_pow_of_bits (x k : Nat)
+    (h : ∀ j, k ≤ j → memHF j x = false) : x < 2 ^ k := by
+  refine Nat.lt_of_testBit k (h k le_rfl) (by simp) ?_
+  intro j hj
+  rw [show x.testBit j = false from h j (Nat.le_of_lt hj)]
+  exact (Nat.testBit_eq_false_of_lt (Nat.pow_lt_pow_right (by decide) hj)).symm
 
-private theorem lt_two_pow_of_testBit_false :
-    ∀ (B x : Nat), (∀ k : Nat, B ≤ k → Nat.testBit x k = false) → x < 2 ^ B
-  | 0, x, h => by
-      have hx0 : x = 0 := by
-        apply Nat.eq_of_testBit_eq
-        intro k
-        rw [h k (Nat.zero_le k), Nat.zero_testBit]
-      rw [hx0]
-      decide
-  | B + 1, x, h => by
-      have hdiv : x / 2 < 2 ^ B := by
-        apply lt_two_pow_of_testBit_false B (x / 2)
-        intro k hk
-        rw [testBit_div_two]
-        exact h (k + 1) (Nat.succ_le_succ hk)
-      have hpow : 2 ^ (B + 1) = 2 * 2 ^ B := by
-        rw [Nat.pow_succ, Nat.mul_comm]
-      rw [hpow]
+private theorem rank_bounded (r x : Nat) (h : rankHF x ≤ r) :
+    x < rankBound r := by
+  induction r generalizing x with
+  | zero =>
+    change x < 2 ^ 0
+    apply lt_pow_of_bits
+    intro j _
+    cases hj : memHF j x
+    · rfl
+    · have hh := rank_lt j x hj
+      omega
+  | succ r ih =>
+    change x < 2 ^ rankBound r
+    apply lt_pow_of_bits
+    intro j hj
+    cases hm : memHF j x
+    · rfl
+    · have hh := rank_lt j x hm
+      have hj' := ih j (by omega)
       omega
 
-private theorem rankHF_le_bound : ∀ (r x : Nat), rankHF x ≤ r → x < rankBound r
-  | 0, x, hx => by
-      simp only [rankBound]
-      have hx0 : x = 0 := by
-        apply Nat.eq_of_testBit_eq
-        intro k
-        rw [Nat.zero_testBit]
-        cases hm : Nat.testBit x k with
-        | false => rfl
-        | true =>
-            have hlt : rankHF k < rankHF x := rankHF_lt_of_memHF k x hm
-            omega
-      rw [hx0]
-      decide
-  | r + 1, x, hx => by
-      simp only [rankBound]
-      apply lt_two_pow_of_testBit_false
-      intro k hk
-      cases hm : Nat.testBit x k with
-      | false => rfl
-      | true =>
-          have hlt : rankHF k < rankHF x := rankHF_lt_of_memHF k x hm
-          have hkr : rankHF k ≤ r := by omega
-          have hkb : k < rankBound r := rankHF_le_bound r k hkr
-          omega
-
-/-!
-## Part 2: Set-Codomain Equivalence (Replacement)
--/
-
-private theorem fin_exists_max :
-    ∀ {m : Nat} {P : Fin m → Nat → Prop},
-      (∀ j r₁ r₂, r₁ ≤ r₂ → P j r₁ → P j r₂) →
-      (∀ j : Fin m, ∃ r, P j r) →
-      ∃ R, ∀ j : Fin m, P j R
-  | 0, _, _, _ => ⟨0, fun j => Fin.elim0 j⟩
-  | m + 1, P, hmono, hex => by
-      rcases fin_exists_max
-        (P := fun j : Fin m => P ⟨j.1, Nat.lt_succ_of_lt j.2⟩)
-        (fun j => hmono ⟨j.1, Nat.lt_succ_of_lt j.2⟩)
-        (fun j => hex ⟨j.1, Nat.lt_succ_of_lt j.2⟩) with ⟨R₁, hR₁⟩
-      rcases hex ⟨m, Nat.lt_succ_self m⟩ with ⟨R₂, hR₂⟩
-      refine ⟨Nat.max R₁ R₂, fun j => ?_⟩
-      by_cases hj : j.1 < m
-      · exact hmono j R₁ _ (Nat.le_max_left R₁ R₂) (hR₁ ⟨j.1, hj⟩)
-      · have hj2 := j.2
-        have heq : j = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (by dsimp; omega)
-        rw [heq]
-        exact hmono _ R₂ _ (Nat.le_max_right R₁ R₂) hR₂
-
-private theorem set_codomain_equiv (bSet : Nat) (C : Nat → Prop) (f : Nat → Nat)
-    (hmap : ∀ a : Nat, C a → memHF (f a) bSet = true) :
-    isSmall C ↔ ∀ b : Nat, memHF b bSet = true → isSmall (fun a => C a ∧ f a = b) := by
+private theorem small_iff (bSet : Nat) (C : Nat → Prop) (f : Nat → Nat)
+    (hf : ∀ a, C a → memHF (f a) bSet = true) :
+    isSmall C ↔ ∀ b, memHF b bSet = true → isSmall (fun a => C a ∧ f a = b) := by
   constructor
   · rintro ⟨N, hN⟩ b _
     exact ⟨N, fun a ha => hN a ha.1⟩
-  · intro hfib
-    have hex : ∀ j : Fin bSet, ∃ N : Nat, ∀ a : Nat, C a → f a = j.1 → a < N := by
-      intro j
-      cases hm : memHF j.1 bSet with
-      | false =>
-          refine ⟨0, fun a ha hfa => ?_⟩
-          have hmem := hmap a ha
-          rw [hfa, hm] at hmem
-          exact False.elim (Bool.false_ne_true hmem)
-      | true =>
-          rcases hfib j.1 hm with ⟨N, hN⟩
-          exact ⟨N, fun a ha hfa => hN a ⟨ha, hfa⟩⟩
-    have hmax := fin_exists_max
-      (P := fun (j : Fin bSet) (N : Nat) => ∀ a : Nat, C a → f a = j.1 → a < N)
-      (fun j r₁ r₂ hr h a ha hfa => Nat.lt_of_lt_of_le (h a ha hfa) hr)
-      hex
-    rcases hmax with ⟨N, hN⟩
-    refine ⟨N, fun a ha => ?_⟩
-    have hlt : f a < bSet := memHF_lt (f a) bSet (hmap a ha)
-    exact hN ⟨f a, hlt⟩ a ha rfl
+  · intro hs
+    have bound : ∀ k : Nat, ∃ N : Nat, ∀ a, C a → f a < k → a < N := by
+      intro k
+      induction k with
+      | zero => exact ⟨0, fun a _ ha => (Nat.not_lt_zero _ ha).elim⟩
+      | succ k ih =>
+        obtain ⟨N, hN⟩ := ih
+        by_cases hk : memHF k bSet = true
+        · obtain ⟨M, hM⟩ := hs k hk
+          refine ⟨max N M, fun a ha hfa => ?_⟩
+          by_cases he : f a = k
+          · exact lt_of_lt_of_le (hM a ⟨ha, he⟩) (le_max_right _ _)
+          · exact lt_of_lt_of_le (hN a ha (by omega)) (le_max_left _ _)
+        · refine ⟨N, fun a ha hfa => hN a ha ?_⟩
+          have he : f a ≠ k := fun he => hk (he ▸ hf a ha)
+          omega
+    obtain ⟨N, hN⟩ := bound bSet
+    exact ⟨N, fun a ha => hN a ha (index_lt (hf a ha))⟩
 
-/-!
-## Part 3: Exact Equivalence `LEM ↔ Scott's-Trick Class-Collection`
--/
+private theorem least_witness (em : ∀ P : Prop, P ∨ ¬P)
+    (p : Nat → Prop) (hp : ∃ k, p k) :
+    ∃ k, p k ∧ ∀ j, p j → k ≤ j := by
+  obtain ⟨k, hk⟩ := hp
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    rcases em (∃ j, j < k ∧ p j) with ⟨j, hj, hpj⟩ | hn
+    · exact ih j hj hpj
+    · exact ⟨k, hk, fun j hj => Nat.le_of_not_gt (fun h => hn ⟨j, h, hj⟩)⟩
 
-private theorem rankHF_zero : rankHF 0 = 0 := by
-  rw [rankHF]
-  rfl
+private theorem rank_zero_lt_one : rankHF 0 < rankHF 1 :=
+  rank_lt 0 1 (by decide)
 
-private theorem rankHF_one : rankHF 1 = 1 := by
-  rw [rankHF]
-  simp [rankHFAux, memHF, rankHF_zero]
-
-private theorem nat_min_of_lem (hLEM : ∀ P : Prop, P ∨ ¬ P) (P : Nat → Prop) :
-    (∃ n : Nat, P n) → ∃ n : Nat, P n ∧ ∀ m : Nat, m < n → ¬ P m := by
-  rintro ⟨n, hn⟩
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-      cases hLEM (∃ m : Nat, m < n ∧ P m) with
-      | inl hex =>
-          rcases hex with ⟨m, hmn, hm⟩
-          exact ih m hmn hm
-      | inr hno =>
-          refine ⟨n, hn, fun m hmn hm => hno ⟨m, hmn, hm⟩⟩
-
-private theorem scott_fiber_small (A : Nat → Prop) (f : Nat → Nat) (b : Nat)
-    (hinh : ∃ a : Nat, scottSub A f a ∧ f a = b) :
-    isSmall (fun a => scottSub A f a ∧ f a = b) := by
-  rcases hinh with ⟨a₀, ha₀, hfa₀⟩
-  refine ⟨rankBound (rankHF a₀), fun a ha => ?_⟩
-  have hle : rankHF a ≤ rankHF a₀ := ha.1.2 a₀ ha₀.1 (hfa₀.trans ha.2.symm)
-  exact rankHF_le_bound (rankHF a₀) a hle
-
-private theorem lem_iff_scott_class_collection :
-    (∀ P : Prop, P ∨ ¬ P) ↔
+private theorem scott_iff :
+    (∀ P : Prop, P ∨ ¬P) ↔
       ∀ (A B : Nat → Prop) (f : Nat → Nat),
         (∀ b : Nat, B b → ∃ a : Nat, A a ∧ f a = b) →
         (∀ b : Nat, B b → ∃ a : Nat, scottSub A f a ∧ f a = b) ∧
         (∀ b : Nat, B b → isSmall (fun a => scottSub A f a ∧ f a = b)) := by
   constructor
-  · intro hLEM A B f hsurj
-    have hscott_surj : ∀ b : Nat, B b → ∃ a : Nat, scottSub A f a ∧ f a = b := by
+  · intro em A B f hf
+    have surj : ∀ b, B b → ∃ a, scottSub A f a ∧ f a = b := by
       intro b hb
-      rcases hsurj b hb with ⟨a₀, ha₀, hfa₀⟩
-      have hmin := nat_min_of_lem hLEM (fun r => ∃ a : Nat, A a ∧ f a = b ∧ rankHF a = r)
-        ⟨rankHF a₀, a₀, ha₀, hfa₀, rfl⟩
-      rcases hmin with ⟨r, ⟨a, ha, hfa, hra⟩, hleast⟩
-      refine ⟨a, ⟨ha, fun a' ha' hfa' => ?_⟩, hfa⟩
-      cases Nat.lt_or_ge (rankHF a') (rankHF a) with
-      | inr hle => exact hle
-      | inl hgt =>
-          rw [hra] at hgt
-          exact False.elim (hleast (rankHF a') hgt ⟨a', ha', hfa'.trans hfa, rfl⟩)
-    exact ⟨hscott_surj, fun b hb => scott_fiber_small A f b (hscott_surj b hb)⟩
-  · intro hCC P
-    let A : Nat → Prop := fun a => (a = 0 ∧ P) ∨ a = 1
-    let B : Nat → Prop := fun b => b = 0
-    let f : Nat → Nat := fun _ => 0
-    have hsurj : ∀ b : Nat, B b → ∃ a : Nat, A a ∧ f a = b := by
-      intro b hb
-      exact ⟨1, Or.inr rfl, hb.symm⟩
-    rcases (hCC A B f hsurj).1 0 rfl with ⟨a, ha, _⟩
-    rcases ha.1 with ⟨rfl, hP⟩ | rfl
-    · exact Or.inl hP
-    · right
-      intro hP
-      have hle : rankHF 1 ≤ rankHF 0 := ha.2 0 (Or.inl ⟨rfl, hP⟩) rfl
-      rw [rankHF_one, rankHF_zero] at hle
-      omega
+      obtain ⟨a, ha, hab⟩ := hf b hb
+      let p := fun k => ∃ c, A c ∧ f c = b ∧ rankHF c = k
+      obtain ⟨k, ⟨c, hc, hcb, hck⟩, hmin⟩ :=
+        least_witness em p ⟨rankHF a, a, ha, hab, rfl⟩
+      refine ⟨c, ⟨hc, fun d hd hdc => ?_⟩, hcb⟩
+      rw [hck]
+      exact hmin (rankHF d) ⟨d, hd, hdc.trans hcb, rfl⟩
+    refine ⟨surj, fun b hb => ?_⟩
+    obtain ⟨a, ha, hab⟩ := surj b hb
+    exact ⟨rankBound (rankHF a), fun c hc =>
+      rank_bounded _ _ (hc.1.2 a ha.1 (hab.trans hc.2.symm))⟩
+  · intro hs P
+    obtain ⟨a, ha, _⟩ :=
+      (hs (fun a => a = 1 ∨ (a = 0 ∧ P)) (fun b => b = 0) (fun _ => 0)
+        (fun b hb => ⟨1, Or.inl rfl, hb.symm⟩)).1 0 rfl
+    rcases ha.1 with h | ⟨_, hp⟩
+    · subst a
+      exact Or.inr (fun hp =>
+        (Nat.not_le_of_lt rank_zero_lt_one) (ha.2 0 (Or.inr ⟨rfl, hp⟩) rfl))
+    · exact Or.inl hp
 
-/-!
-## Part 4: Concrete 2-World Kripke Intuitionistic Countermodel
--/
-
-private theorem kripke_scott_countermodel :
+private theorem kripke_example :
     ∃ (A_K B_K : Bool → Nat → Prop) (f : Nat → Nat),
       (∀ w w' a, kripkeLe w w' → A_K w a → A_K w' a) ∧
       (∀ w b, B_K w b → ∃ a, A_K w a ∧ f a = b) ∧
       B_K false 0 ∧
       ∀ a : Nat, ¬ scottKripke A_K f false a := by
-  let A_K : Bool → Nat → Prop := fun w a => (w = true ∧ a = 0) ∨ a = 1
-  let B_K : Bool → Nat → Prop := fun _ b => b = 0
-  let f : Nat → Nat := fun _ => 0
-  refine ⟨A_K, B_K, f, ?_, ?_, rfl, ?_⟩
-  · intro w w' a hle ha
-    rcases ha with ⟨hw, rfl⟩ | rfl
-    · cases hle with
-      | inl hwf =>
-          rw [hwf] at hw
-          exact False.elim (Bool.false_ne_true hw)
-      | inr hwt => exact Or.inl ⟨hwt, rfl⟩
-    · exact Or.inr rfl
-  · intro w b hb
-    exact ⟨1, Or.inr rfl, hb.symm⟩
-  · intro a hsk
-    rcases hsk.1 with ⟨hf, _⟩ | rfl
-    · exact Bool.false_ne_true hf
-    · have hle : rankHF 1 ≤ rankHF 0 :=
-        hsk.2 true (Or.inr rfl) 0 (Or.inl ⟨rfl, rfl⟩) rfl
-      rw [rankHF_one, rankHF_zero] at hle
-      omega
+  refine ⟨fun w a => a = 1 ∨ (w = true ∧ a = 0), fun _ b => b = 0,
+    fun _ => 0, ?_, ?_, rfl, ?_⟩
+  · intro w w' a hw ha
+    rcases ha with h | ⟨ht, h⟩
+    · exact Or.inl h
+    · rcases hw with hf | ht'
+      · cases ht.symm.trans hf
+      · exact Or.inr ⟨ht', h⟩
+  · exact fun _ _ hb => ⟨1, Or.inl rfl, hb.symm⟩
+  · intro a ha
+    rcases ha.1 with h | ⟨h, _⟩
+    · subst a
+      exact (Nat.not_le_of_lt rank_zero_lt_one)
+        (ha.2 true (Or.inl rfl) 0 (Or.inr ⟨rfl, rfl⟩) rfl)
+    · cases h
 
-/-!
-## Part 5: Failure of Scott's Trick Without Foundation
--/
+end OMA.Mo77855
 
-private theorem nonwellfounded_no_min (z : Int) : ¬ (∀ z' : Int, z ≤ z') := by
-  intro h
-  have h1 : z ≤ z - 1 := h (z - 1)
+theorem OMA.solution : type_of% @OMA.S_mo_77855.main := by
+  refine ⟨⟨OMA.Mo77855.rank_lt, OMA.Mo77855.rank_bounded⟩, OMA.Mo77855.small_iff,
+    OMA.Mo77855.scott_iff, OMA.Mo77855.kripke_example, ?_⟩
+  intro z hz
+  have h := hz (z - 1)
   omega
-
-end OMA.P_mo_77855
-
-theorem OMA.solution : type_of% @OMA.S_mo_77855.main :=
-  ⟨⟨OMA.P_mo_77855.rankHF_lt_of_memHF,
-    OMA.P_mo_77855.rankHF_le_bound⟩,
-   OMA.P_mo_77855.set_codomain_equiv,
-   OMA.P_mo_77855.lem_iff_scott_class_collection,
-   OMA.P_mo_77855.kripke_scott_countermodel,
-   OMA.P_mo_77855.nonwellfounded_no_min⟩
