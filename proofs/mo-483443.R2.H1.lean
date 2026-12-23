@@ -68,13 +68,16 @@ def hasVar : FTerm→ℕ→Bool
   | .var y,x => y == x
   | .cst _,_ => false
   | .func _ args,x => args.any (fun t => t.hasVar x)
-lemma hasVar_var (y x : ℕ) : (FTerm.var y).hasVar x = (y == x) := by unfold hasVar;rfl
-lemma hasVar_cst (c x : ℕ) : (FTerm.cst c).hasVar x = false := by unfold hasVar;rfl
-lemma hasVar_func (f : ℕ) (args : List FTerm) (x : ℕ) : (FTerm.func f args).hasVar x = args.any (fun t => t.hasVar x) := by simp [hasVar]
+@[simp] lemma hasVar_var (y x : ℕ) : (FTerm.var y).hasVar x = (y == x) := by unfold hasVar;rfl
+@[simp] lemma hasVar_cst (c x : ℕ) : (FTerm.cst c).hasVar x = false := by unfold hasVar;rfl
+@[simp] lemma hasVar_func (f : ℕ) (args : List FTerm) (x : ℕ) : (FTerm.func f args).hasVar x = args.any (fun t => t.hasVar x) := by simp [hasVar]
 def hasCst : FTerm→ℕ→Bool
   | .var _,_ => false
   | .cst d,c => d == c
   | .func _ args,c => args.any (fun t => t.hasCst c)
+@[simp] lemma hasCst_var (y c : ℕ) : (FTerm.var y).hasCst c = false := by unfold hasCst;rfl
+@[simp] lemma hasCst_cst (d c : ℕ) : (FTerm.cst d).hasCst c = (d == c) := by unfold hasCst;rfl
+@[simp] lemma hasCst_func (f : ℕ) (args : List FTerm) (c : ℕ) : (FTerm.func f args).hasCst c = args.any (fun t => t.hasCst c) := by simp [hasCst]
 def cstBound : FTerm→ℕ
   | .var _ => 0
   | .cst d => d + 1
@@ -98,10 +101,16 @@ def isClosed : FTerm→Bool
   | .var _ => false
   | .cst _ => true
   | .func _ args => args.all isClosed
+@[simp] lemma isClosed_var (y : ℕ) : (FTerm.var y).isClosed = false := by unfold isClosed;rfl
+@[simp] lemma isClosed_cst (c : ℕ) : (FTerm.cst c).isClosed = true := by unfold isClosed;rfl
+@[simp] lemma isClosed_func (f : ℕ) (args : List FTerm) : (FTerm.func f args).isClosed = args.all isClosed := by simp [isClosed]
 def isPure : FTerm→Bool
   | .var _ => true
   | .cst _ => false
   | .func _ args => args.all isPure
+@[simp] lemma isPure_var (y : ℕ) : (FTerm.var y).isPure = true := by unfold isPure;rfl
+@[simp] lemma isPure_cst (c : ℕ) : (FTerm.cst c).isPure = false := by unfold isPure;rfl
+@[simp] lemma isPure_func (f : ℕ) (args : List FTerm) : (FTerm.func f args).isPure = args.all isPure := by simp [isPure]
 end FTerm
 namespace FForm
 def beq : FForm→FForm→Bool
@@ -1828,13 +1837,13 @@ lemma eval_henkinModel (s : Sig) (M : Set FForm) (ρ : ℕ→Quotient (ctermSeto
 lemma FTerm.hasVar_of_not_closed (t : FTerm) (ht : t.isClosed = false) :
     ∃ x,t.hasVar x = true := by
   cases t with
-  | var x => exact ⟨x,by simp [FTerm.hasVar]⟩
-  | cst _ => simp [FTerm.isClosed] at ht
+  | var x => exact ⟨x,by simp⟩
+  | cst _ => simp at ht
   | func _ args =>
-      simp only [FTerm.isClosed,List.all_eq_false] at ht
+      simp only [FTerm.isClosed_func,List.all_eq_false] at ht
       obtain ⟨t',ht',hf⟩ := ht
       obtain ⟨x,hx⟩ := FTerm.hasVar_of_not_closed t' (Bool.eq_false_iff.mpr hf)
-      exact ⟨x,by simp only [FTerm.hasVar,List.any_eq_true];exact ⟨t',ht',hx⟩⟩
+      exact ⟨x,by simp only [FTerm.hasVar_func,List.any_eq_true];exact ⟨t',ht',hx⟩⟩
 lemma truthLemma (s : Sig) (S : Set FForm) (enum : ℕ→FForm)
     (hS : ∀ q ∈ S,q.isSent) (hSpure : ∀ q ∈ S,q.isPure = true)
     (hcon : Consistent S) (hsurj : Function.Surjective enum) :
@@ -2053,9 +2062,9 @@ lemma termToFTerm_isPure {L : FirstOrder.Language.{0,0}}
     (funList : List (Σ k,L.Functions k)) {n : ℕ} (t : L.Term (Fin n)) :
     (termToFTerm funList t).isPure = true := by
   induction t with
-  | var _ => simp [termToFTerm,FTerm.isPure]
+  | var _ => simp [termToFTerm]
   | func f args ih =>
-      simp only [termToFTerm,FTerm.isPure,List.all_eq_true,List.mem_ofFn]
+      simp only [termToFTerm,FTerm.isPure_func,List.all_eq_true,List.mem_ofFn]
       rintro _ ⟨i,rfl⟩
       exact ih i
 lemma bfToFForm_isPure {L : FirstOrder.Language.{0,0}}
@@ -2079,10 +2088,10 @@ lemma termToFTerm_hasVar_ge {L : FirstOrder.Language.{0,0}}
     {x : ℕ} (hx : n ≤ x) : (termToFTerm funList t).hasVar x = false := by
   induction t with
   | var i =>
-      simp only [termToFTerm,FTerm.hasVar,beq_eq_false_iff_ne]
+      simp only [termToFTerm,FTerm.hasVar_var,beq_eq_false_iff_ne]
       omega
   | func f args ih =>
-      simp only [termToFTerm,FTerm.hasVar,List.any_eq_false,List.mem_ofFn]
+      simp only [termToFTerm,FTerm.hasVar_func,List.any_eq_false,List.mem_ofFn]
       rintro _ ⟨i,rfl⟩
       simp [ih i]
 lemma bfToFForm_isFree_ge {L : FirstOrder.Language.{0,0}}
