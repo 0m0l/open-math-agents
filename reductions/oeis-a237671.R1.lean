@@ -258,17 +258,20 @@ private theorem state_at (B k : ℕ) :
   | succ k ih =>
     rw [Function.iterate_succ_apply', ← ih]
     rfl
-set_option maxRecDepth 8192 in
+
+set_option maxRecDepth 65536 in
 set_option maxHeartbeats 2000000 in
 /-- Each pair of indices gives equal consecutive states, checked by kernel reduction.
 The differences are periods, without any minimality assertion. -/
-theorem small_bases (B : ℕ) (hB : 2 ≤ B) (h : B ≤ 20) :
+theorem small_bases (B : ℕ) (hB : 2 ≤ B) (h : B ≤ 35) :
     ∃ p : ℕ, 0 < p ∧ ∃ N : ℕ, ∀ k : ℕ, N ≤ k → b B (k+p) = b B k := by
   let v : ℕ × ℕ := [
     (1,2), (1,4), (1,17), (1,7), (1,21), (1,25),
     (1,17), (20,56), (76,196), (19,319), (1,21), (225,513),
     (116,144), (87,279), (334,534), (136,688), (355,535), (565,757),
-    (802,982)][B-2]!
+    (802,982), (1781,3161), (1074,1298), (1084,1144), (3287,5015), (1476,2388),
+    (336,4136), (13226,13982), (1278,1854), (981,2757), (1019,5121), (3286,18766),
+    (4202,7742), (1836,3180), (6692,17492), (119,14447)][B-2]!
   suffices v.1 < v.2 ∧ (b B v.1, b B (v.1+1)) = (b B v.2, b B (v.2+1)) from
     cycle_of_eq B v.1 v.2 this.1 this.2
   rw [state_at, state_at]
@@ -276,20 +279,20 @@ theorem small_bases (B : ℕ) (hB : 2 ≤ B) (h : B ≤ 20) :
   interval_cases B <;> decide +kernel
 
 /-- Arbitrarily late visits to a bounded digit length, with no bound on return times. -/
-def H1 : Prop := ∀ B : ℕ, 21 ≤ B → ∃ K : ℕ, ∀ N : ℕ, ∃ i ≥ N,
+def H1 : Prop := ∀ B : ℕ, 36 ≤ B → ∃ K : ℕ, ∀ N : ℕ, ∃ i ≥ N,
     (Nat.digits B (b B (i+3))).length ≤ K
 
 /-- At sufficiently late visits to any fixed length bound, at least one of the
 two same-parity neighbors has bounded length. The bound can depend on B and K. -/
-def H2 : Prop := ∀ B : ℕ, 21 ≤ B → ∀ K : ℕ, ∃ L N : ℕ, ∀ i ≥ N,
+def H2 : Prop := ∀ B : ℕ, 36 ≤ B → ∀ K : ℕ, ∃ L N : ℕ, ∀ i ≥ N,
     (Nat.digits B (b B (i+3))).length ≤ K →
     (Nat.digits B (b B (i+1))).length ≤ L ∨ (Nat.digits B (b B (i+5))).length ≤ L
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a237671.main := by
   intro h₁ h₂ B hB
-  by_cases hb : B ≤ 20
+  by_cases hb : B ≤ 35
   · exact small_bases B hB hb
-  have hlarge : 21 ≤ B := by omega
+  have hlarge : 36 ≤ B := by omega
   obtain ⟨K, hK⟩ := h₁ B hlarge
   obtain ⟨L, N, hL⟩ := h₂ B hlarge K
   apply periodic_of_short_endpoints hB (max K L)
