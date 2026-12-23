@@ -1,6 +1,6 @@
 import OMAStatements.S_mo_141739
 
-open Complex MeasureTheory
+open Complex MeasureTheory Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_141739.main := by
   intro m
@@ -16,36 +16,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_141739.main := by
     rw [hc, div_pow, pow_succ]; field_simp; ring
   refine ⟨by fun_prop, ⟨fun z => (1 + z ^ 2) ^ m, by fun_prop, by simp, fun z hz => by field_simp⟩,
     hEq, ?_⟩
-  rw [← hEq]
-  have hexp (t : ℝ) : (2 * cos (t : ℂ)) ^ m =
-      ∑ k ∈ Finset.range (m + 1), (m.choose k : ℂ) * exp (((2 * (k : ℤ) - m : ℤ) : ℂ) * I * t) := by
-    rw [two_cos, add_pow]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hkm : k ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-    rw [← exp_nat_mul, ← exp_nat_mul, ← exp_add, mul_comm]
-    congr 2
-    rw [Nat.cast_sub hkm]; push_cast; ring
-  simp_rw [hexp]
-  rw [intervalIntegral.integral_finsetSum fun _ _ => Continuous.intervalIntegrable (by fun_prop) _ _]
-  have hI (n : ℤ) : (∫ t : ℝ in 0..(2 * Real.pi), exp ((n : ℂ) * I * t)) =
-      if n = 0 then (2 * (Real.pi : ℂ)) else 0 := by
-    split_ifs with h
-    · simp [h]
-    · have hc : (n : ℂ) * I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.2 h) I_ne_zero
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (f := fun t : ℝ => exp ((n : ℂ) * I * t) / ((n : ℂ) * I))
-        (fun t _ => by
-          simpa [mul_div_cancel_right₀ _ hc] using
-            ((Complex.ofRealCLM.hasDerivAt.const_mul ((n : ℂ) * I)).cexp).div_const ((n : ℂ) * I))
-        (Continuous.intervalIntegrable (by fun_prop) _ _)]
-      have h2 : exp ((n : ℂ) * I * (2 * Real.pi : ℝ)) = 1 := by
-        rw [show (n : ℂ) * I * (2 * Real.pi : ℝ) = n * (2 * Real.pi * I) by push_cast; ring,
-          exp_int_mul, exp_two_pi_mul_I, one_zpow]
-      rw [h2]; simp
-  simp_rw [intervalIntegral.integral_const_mul, hI]
-  split_ifs with h
-  · rw [Finset.sum_eq_single (m / 2)]
-    · rw [if_pos (by omega : 2 * ((m / 2 : ℕ) : ℤ) - m = 0)]; ring
-    · intro k _ hk; rw [if_neg (by omega : 2 * (k : ℤ) - m ≠ 0), mul_zero]
-    · intro hm; exact (hm (Finset.mem_range.2 (by omega))).elim
-  · exact Finset.sum_eq_zero fun k _ => by rw [if_neg (by omega : 2 * (k : ℤ) - m ≠ 0), mul_zero]
+  let p : ℂ[X] := expand ℂ 2 ((1 + X) ^ m)
+  have he (z : ℂ) : p.eval z = (1 + z ^ 2) ^ m := by simp [p]
+  have hd (j : ℕ) (q : ℂ[X]) : iteratedDeriv j q.eval = (derivative^[j] q).eval := by
+    induction j generalizing q with
+    | zero => simp
+    | succ j ih =>
+      rw [iteratedDeriv_succ', show deriv q.eval = q.derivative.eval from funext fun _ => q.deriv,
+        ih, Function.iterate_succ_apply]
+  rw [show (fun z : ℂ => (1 + z ^ 2) ^ m / z ^ (m + 1)) =
+      (fun z => (1 / (z - 0) ^ (m + 1)) • p.eval z) by
+    funext z; rw [he]; simp [div_eq_mul_inv, mul_comm]]
+  rw [p.differentiable.differentiableOn.circleIntegral_one_div_sub_center_pow_smul
+    (by norm_num : 0 < (1 : ℝ)) m, hd]
+  simp only [← coeff_zero_eq_eval_zero, coeff_iterate_derivative, zero_add, Nat.descFactorial_self, nsmul_eq_mul, smul_eq_mul, p,
+    coeff_expand (by decide : 0 < 2), coeff_one_add_X_pow]
+  have hn : (m.factorial : ℂ) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
+  by_cases h : 2 ∣ m
+  · rw [if_pos h, if_pos (by omega : 2 * (m / 2) = m)]
+    field_simp [I_ne_zero, hn] <;> ring
+  · rw [if_neg h, if_neg (by omega : 2 * (m / 2) ≠ m)]
+    simp
