@@ -6,26 +6,15 @@ private lemma step_bounds (n : ℕ) (hn : 3 ≤ n) : 0 < step n ∧ step n < n :
   have hn2 : n / 2 ≠ 0 := by omega
   obtain ⟨p, hp, hhalf, hupper⟩ := Nat.exists_prime_lt_and_le_two_mul (n / 2) hn2
   have hple : p ≤ n := by omega
-  have hplt : p < n := by
-    by_contra h
-    have he : p = n := by omega
-    subst p
-    have hn_even : Even n := by
-      rw [Nat.even_iff]
-      omega
-    have : n = 2 := (Nat.Prime.even_iff hp).mp hn_even
-    omega
+  have hplt : p < n := hple.lt_of_ne (by
+    rintro rfl
+    have h2 : p = 2 := (Nat.Prime.even_iff hp).mp (by rw [Nat.even_iff]; omega)
+    omega)
   have hg : p ≤ prevPrime n := Nat.le_findGreatest (by omega) hp
-  have hgl : prevPrime n < n := by
-    have hgmax := Nat.findGreatest_le (P := Nat.Prime) (n - 1)
-    change Nat.findGreatest Nat.Prime (n - 1) < n
-    omega
+  have hgl : prevPrime n < n := (Nat.findGreatest_le (P := Nat.Prime) (n - 1)).trans_lt (by omega)
   have hhigh : n < 2 * prevPrime n := by omega
-  have hmod : n % prevPrime n = n - prevPrime n := by
-    have e : n = (n - prevPrime n) + prevPrime n := by omega
-    calc
-      n % prevPrime n = ((n - prevPrime n) + prevPrime n) % prevPrime n := congrArg (fun x => x % prevPrime n) e
-      _ = n - prevPrime n := by rw [Nat.add_mod_right]; exact Nat.mod_eq_of_lt (by omega)
+  have hmod : n % prevPrime n = n - prevPrime n :=
+    (Nat.mod_eq_sub_mod (by omega : prevPrime n ≤ n)).trans (Nat.mod_eq_of_lt (by omega))
   simp only [step, if_pos hn, hmod]
   omega
 
