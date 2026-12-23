@@ -2,7 +2,8 @@ import OMAStatements.S_mo_450392
 
 open Finset OMA.S_mo_450392
 
--- First proof: @ivillar, PR #13206. Alternative remainder argument: @sashaMSU.
+-- Credit: @ivillar, original proof PR #13206.
+-- Alternative remainder argument: @sashaMSU.
 
 -- With t = sqrt(n²+h) - n, the error from the chord, scaled by 2n+1,
 -- is exactly t*(1-t). This bounds both sides of the sum at once.
