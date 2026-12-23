@@ -58,6 +58,9 @@ case "$a" in
   *"repos/o/r/pulls/7 "*) cat "$fx/pr.json" ;;
   *"repos/o/r/issues/7/comments"*) echo '[]' ;;
   *"repos/o/r/commits?"*) echo "0 -" ;;
+  # the open batches (tools/batch_lib.sh list_open_batches): this pull request alone, read with the caller's own --jq. A
+  # batch run by itself waits (exit 4) while that list cannot be read
+  *" -X GET search/issues "*) jq '{total_count: 1, incomplete_results: false, items: [. + {updated_at: .created_at}]}' "$fx/pr.json" | jq -r "${!#}" ;;
   *"/git/matching-refs/tags/oma-open-batches "*) printf '[{"ref":"refs/tags/oma-open-batches/list/%s","object":{"type":"commit","sha":"c0"}},{"ref":"refs/tags/oma-open-batches/map/%s","object":{"type":"commit","sha":"m0"}}]' "$(cat "$fx/list-at")" "$(cat "$fx/list-at")" ;;
   *"/git/commits/c0 "*) echo '{"tree":{"sha":"t0"}}' ;;
   *"/git/commits/m0 "*) echo '{"tree":{"sha":"t1"}}' ;;

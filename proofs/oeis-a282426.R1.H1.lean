@@ -25,18 +25,15 @@ private theorem read_shift {b n m : ℕ} {f : ℕ → ℕ}
   induction m with
   | zero => simp [shifts] at h
   | succ m ih =>
-    simp only [shifts, Nat.testBit_or, Bool.or_eq_true] at h
-    rcases h with prev | last
-    · obtain ⟨i, hi, rest⟩ := ih prev
-      exact ⟨i, Nat.lt_succ_of_lt hi, rest⟩
-    · simp only [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq] at last
-      exact ⟨m, Nat.lt_succ_self _, n - f m, last.2, (Nat.sub_add_cancel last.1).symm⟩
+    simp only [shifts, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft, Bool.and_eq_true,
+      decide_eq_true_eq] at h
+    rcases h with h | h
+    · obtain ⟨i, hi, rest⟩ := ih h
+      exact ⟨i, by omega, rest⟩
+    · exact ⟨m, by omega, n - f m, h.2, by omega⟩
 
 private def sums : ℕ :=
-  let fourths := shifts 1 (fun x => x ^ 4) 11
-  let pairs := shifts fourths (fun y => 4 * y ^ 2) 51
-  let triples := shifts pairs (fun z => z ^ 2) 101
-  shifts triples (fun k => 3 ^ k) 5
+  shifts (shifts (shifts (shifts 1 (· ^ 4) 11) (4 * · ^ 2) 51) (· ^ 2) 101) (3 ^ ·) 5
 
 private theorem covered (n : ℕ) (hn : 0 < n) (hu : n ≤ 10000) :
     sums.testBit n = true := by
@@ -48,15 +45,14 @@ private theorem covered (n : ℕ) (hn : 0 < n) (hu : n ≤ 10000) :
 
 private theorem finiteReps (n : ℕ) :
     {t : ℕ × ℕ × ℕ × ℕ | P n t.1 t.2.1 t.2.2.1 t.2.2.2}.Finite := by
-  apply ((Set.finite_Iic n).prod ((Set.finite_Iic n).prod
-    ((Set.finite_Iic n).prod (Set.finite_Iic 4)))).subset
+  refine (Set.finite_Iic (n, n, n, 4)).subset ?_
   rintro ⟨x, y, z, k⟩ ⟨hk, he⟩
-  change x ^ 4 + 4 * y ^ 2 + z ^ 2 + 3 ^ k = n at he
-  have bound : x ^ 4 + 4 * y ^ 2 + z ^ 2 ≤ n := (Nat.le_add_right _ _).trans he.le
+  simp only [Set.mem_Iic, Prod.mk_le_mk] at he ⊢
+  have := Nat.zero_le (3 ^ k)
   have hx : x ≤ x ^ 4 := Nat.le_pow (by decide)
   have hy : y ≤ y ^ 2 := Nat.le_pow (by decide)
   have hz : z ≤ z ^ 2 := Nat.le_pow (by decide)
-  exact ⟨show x ≤ n by omega, show y ≤ n by omega, show z ≤ n by omega, hk⟩
+  exact ⟨by omega, by omega, by omega, hk⟩
 
 end A282426
 
@@ -70,6 +66,4 @@ theorem OMA.solution : OMA.R_oeis_a282426_R1.H1 := by
   obtain ⟨y, _, t, ht, h₃⟩ := read_shift hs
   obtain ⟨x, _, u, h, h₄⟩ := read_shift ht
   have hu0 := Nat.testBit_one_eq_true_iff_self_eq_zero.mp h
-  exact ⟨(x, y, z, k), Nat.le_of_lt_succ hk, by
-    change x ^ 4 + 4 * y ^ 2 + z ^ 2 + 3 ^ k = n
-    rw [h₁, h₂, h₃, h₄, hu0, zero_add]⟩
+  exact ⟨(x, y, z, k), Nat.le_of_lt_succ hk, by simp only; omega⟩

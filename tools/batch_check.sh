@@ -10,6 +10,8 @@
 #                             request of this shard whose head has no verdict yet (normally via Git alone)
 #                             and checks them, newest and oldest interleaved, LANES at a time (a Lean check
 #                             uses about one core of the runner's four); see pick() for the order
+#                             With BATCH_ROUND (a file, .github/batch_round.py) it checks that list's pull requests
+#                             instead and ends: everything it needs is in the checkout, and it reads nothing from GitHub
 #   batch_check.sh publish    one round: waits (bounded) for new verdicts and writes $BC/pub (the next step uploads it)
 #   batch_check.sh stop       end of the job: no new check, running ones may finish, last publish
 #   batch_check.sh once <pr>  check one pull request now and print the verdict (by hand; nothing is recorded)
@@ -78,19 +80,22 @@ stage_lint_inputs() {
 
 # stage_lint_base <work dir> <file>: which of the paths tools/lint.py's already-proved rules ask about (lint.py
 # --base-paths: the file itself, the proofs of its twin, target and ancestors) the main this check is prepared against
-# has, into $W/lint-base for OMA_LINT_BASE_FILES (git cannot run in the sandbox). Unreadable, or a main whose lint
-# predates them: no file, and lint skips those rules (as before).
+# has, into $W/lint-base for OMA_LINT_BASE_FILES (git cannot run in the sandbox). A main whose lint predates them, or a
+# file they ask nothing about (a statement): no file, and lint skips those rules (as before). 1: they apply and what
+# main has could not be read: the file goes back uncounted (prepare: defer), never a check without them.
 stage_lint_base() {
   local W="$1" F="$2" asked; local -a want=()
   rm -f -- "$W/lint-base" "$W/lint-base.tmp"
-  asked=$(python3 -I "$W/root/tools/lint.py" --base-paths "$F" 2>/dev/null) && [[ -n $asked ]] || return 0
+  [[ -e $W/root/tools/lint.py ]] || return 0   # (nothing passes tools/check.sh without it)
+  grep -qF -- '"--base-paths"' "$W/root/tools/lint.py" 2>/dev/null; case $? in 0) ;; 1) return 0 ;; *) return 1 ;; esac
+  asked=$(python3 -I "$W/root/tools/lint.py" --base-paths "$F" 2>/dev/null) || return 1
+  [[ -n $asked ]] || return 0
   mapfile -t want <<< "$asked"
   if git -C "$WS" --literal-pathspecs ls-tree -z --name-only HEAD -- "${want[@]}" > "$W/lint-base.tmp" 2>/dev/null; then
     mv -f -- "$W/lint-base.tmp" "$W/lint-base"
   else
-    rm -f -- "$W/lint-base.tmp"
+    rm -f -- "$W/lint-base.tmp"; return 1
   fi
-  return 0
 }
 # lint_base_args <work dir>: the sandbox arguments that give lint $W/lint-base (none without it).
 lint_base_args() {
@@ -127,7 +132,7 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
   M=$(judged_commit "$M")
   # Exactly one new file under proofs/, reductions/ or statements/ (check-proof.yml, same texts).
   git -C "$WS" diff --name-status "$M^1" "$M" > "$W/diff.txt" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the pull request diff"}' > "$W/verdict.json"; return 0; }
-  if [ "$(wc -l < "$W/diff.txt")" != "1" ]; then
+  if [ "$(wc -l < "$W/diff.txt")" -ne 1 ]; then
     echo '{"verdict":"rejected","reason":"a pull request must add exactly one file under proofs/, reductions/ or statements/ and change nothing else"}' > "$W/verdict.json"; return 0
   fi
   read -r ST F < "$W/diff.txt"
@@ -167,7 +172,8 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
     { echo '{"verdict":"defer","reason":"could not read the proposal on main: tried again"}' > "$W/verdict.json"; return 0; }
   printf '%s' "$F" > "$W/file"
   if cp -al "$WS/tools" "$WS/data" "$W/root/"; then
-    stage_lint_base "$W" "$F"
+    stage_lint_base "$W" "$F" || { rm -f "$W/file"
+      echo '{"verdict":"defer","reason":"could not read what main has for the already-proved rules: tried again"}' > "$W/verdict.json"; return 0; }
     # prepare runs synchronously. Main cannot refresh between the minimal lint
     # view and an expansion. The sandbox sees only private hard-linked paths.
     if [[ -n ${OMA_FC:-} ]] && grep -Fq -- --batch-lint-only "$W/root/tools/check.sh" 2>/dev/null &&
@@ -561,10 +567,13 @@ PY
   printf '%s\n' "$OUT" >> "$BC/verdicts.jsonl"
   # One row survives publication, a restart and shard reassignment. The path
   # comes from the checked diff, never the PR title or the verdict's problem.
-  # A fault is never a rejection. Keep the prior verified path if this
-  # attempt could not read the file. Only verdicts.jsonl conveys a verdict.
+  # Round selection needs an explicit fault mark even after prepare() found the
+  # file. The legacy census eventually rechecks that path too, but later. Keep
+  # its existing path retention outside round mode; verdicts.jsonl carries the verdict.
   local mark=""
-  if [[ -s "$W/file" && $(<"$W/file") == proofs/* ]]; then
+  if [[ -n ${BATCH_ROUND:-} && $V == fault ]]; then
+    mark=fault   # a prepared file must not turn a round's exhausted fault into a conclusive answer
+  elif [[ -s "$W/file" && $(<"$W/file") == proofs/* ]]; then
     if [[ $V == rejected ]]; then mark=failed; else mark=$(<"$W/file"); fi
   elif [[ $V == fault && ! -s "$W/file" ]]; then
     mark=$(awk -F '\t' -v p="$PR" -v h="$H" '$1 == p && ("h" $2) == ("h" h) && $4 ~ /^proofs\// {path=$4}
@@ -1370,6 +1379,7 @@ refresh_reviewed_heads() {
 
 refresh_worker_main() {
   EXTRA_UNTIL=0
+  [[ -z ${BATCH_ROUND:-} ]] || return 1   # a round is checked on the main the census read, and asks GitHub for nothing
   # (a failed refresh: the checkout may lack the land audit's stop, so it counts as the stop until one succeeds:
   # land_stopped)
   if ! { git -C "$WS" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WS" checkout -q -f FETCH_HEAD 2>/dev/null; }; then
@@ -1578,8 +1588,20 @@ hf_delivery_wave() {
   return 0
 }
 
+# round_next: this job's next pull request of the round, "pr head merge" ($BATCH_ROUND: job, pr, head, merge commit, file).
+# Not one being checked or waiting for a check alone, nor one answered; after a fault it comes again, last, 3 times in all.
+round_next() {
+  local job p h m _ best=3 pick="" busy=" ${LANE_ITEM[*]:-} ${SOLO[*]:-} "
+  while read -r job p h m _; do
+    [[ $job == "$SHARD" && $busy != *" $p $h $m "* ]] || continue
+    (( ${ROUND_RUNS[$p]:-0} < best )) && ! grep -q "^$p"$'\t'"$h" "$BC/done.tsv" "$BC/hf-wait.tsv" 2>/dev/null || continue
+    best=${ROUND_RUNS[$p]:-0} pick="$p $h $m"
+  done < "$BATCH_ROUND"
+  echo "$pick"
+}
+
 worker() {
-  declare -A LANE_ITEM=() LANE_PID=() LANE_T0=()
+  declare -A LANE_ITEM=() LANE_PID=() LANE_T0=() ROUND_RUNS=()
   local LAST_MAIN=0 LAST_MAIN_ATTEMPT=0 LAST_REFS=0 EXTRA_UNTIL=0 L PICKS=0 active occupied
   local receipt_refresh_at=0 degraded=0 probes_left=0 hf_next=0
   if [[ -e "${BATCH_CENSUS:-/mnt/oma/census}/rejection-gaps.tsv" ]]; then
@@ -1591,6 +1613,9 @@ worker() {
     : > "$BC/deferred.tsv"
     log "batch: incomplete individual history; exact-head lookups for the first $probes_left picks on this shard"
   fi
+  # A round: the census chose the pull requests, so no lookup. The checking server's accepts need main's newest commits
+  # (remote_check), a Git read a minute per job: every check is made here.
+  if [[ -n ${BATCH_ROUND:-} ]]; then degraded=0 probes_left=0 BATCH_REMOTE=0; fi
   if (( SHARDS == 64 && SHARD >= 40 && SHARD < 48 )); then
     receipt_refresh_at=$(( $(date -u +%s) + 900 ))
   fi
@@ -1599,7 +1624,7 @@ worker() {
   local hf_rc
   local -A LANE_OVERLAP=() SHARED_EXTRA=()
   touch "$BC/meta.tsv" "$BC/rej.tsv"
-  load_worker_routes
+  [[ -n ${BATCH_ROUND:-} ]] || load_worker_routes
   log "worker: shard $SHARD of $SHARDS, $LANES lanes; $(wc -l < "$BC/done.tsv") heads answered by this checker and $(wc -l < "$BC/rej.tsv") rejected by check-proof are not checked again"
   busy() { local n=0 l; for l in "${!LANE_PID[@]}"; do n=$((n + 1)); done; echo "$n"; }
   finish() {  # $1 lane: its check ended
@@ -1664,19 +1689,26 @@ worker() {
       else sleep 2; continue; fi
     fi
     # Space periodic attempts even when Git fails. LAST_MAIN tracks successful refreshes for extra lanes.
-    if (( NOW - LAST_MAIN >= 120 && NOW - LAST_MAIN_ATTEMPT >= 120 )); then
+    if [[ -z ${BATCH_ROUND:-} ]] && (( NOW - LAST_MAIN >= 120 && NOW - LAST_MAIN_ATTEMPT >= 120 )); then
       LAST_MAIN_ATTEMPT=$NOW
       refresh_worker_main || true
     fi
     # open pull requests (GitHub keeps refs/pull/<n>/merge only while a pull request is open and mergeable), at most
     # every 10 minutes: each listing is ~220k refs (~14 MB) per shard. 1 Dec: 15 s made ~70 full listings a minute,
     # 60 s still ~64 with every shard running, while GitHub was failing and ~20 pull requests an hour were opened.
-    if [ $(( NOW - LAST_REFS )) -ge 600 ]; then
+    if [[ -z ${BATCH_ROUND:-} ]] && [ $(( NOW - LAST_REFS )) -ge 600 ]; then
       if read_open_refs; then describe; fi
       LAST_REFS=$(date -u +%s)   # after the pass: a long describe is still followed by a full checking interval
     fi
     local PICK P H M
-    PICK=$(pick "$PICKS")
+    if [[ -n ${BATCH_ROUND:-} ]]; then
+      PICK=$(round_next)
+      if [[ -z $PICK ]]; then
+        [ "$(busy)" = 0 ] && break
+        sleep 5; continue
+      fi
+      ROUND_RUNS[${PICK%% *}]=$(( ${ROUND_RUNS[${PICK%% *}]:-0} + 1 ))
+    else PICK=$(pick "$PICKS"); fi
     if [ -z "$PICK" ]; then
       # rows of this round not described yet (describe_window): the next window now, from the same listing
       if (( DESCRIBE_MORE )); then describe; continue; fi

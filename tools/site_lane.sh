@@ -142,10 +142,89 @@ backoff() {
   (( s <= end - $(date +%s) )) || s=$(( end - $(date +%s) )); (( s >= 1 )) || s=1   # (never past the worker's end)
   log "gate: $1: backing off ${s}s (backoff $gate_backs in a row)"; sleep "$s"
 }
+# One lane on a new checking server (docs/checking-boxes.md, "A new box on one site lane"). The repository variable
+# SITE_AX_LANE names the lane (SHARD, "site-<n>"); empty, or another lane: the lane is as before. The server's address
+# and gateway key come from LEANFAST_AX_URL, LEANFAST_AX_KEY_ID and LEANFAST_AX_SECRET, taken together or not at all, so
+# a key is only ever sent to the box that issued it. Nothing is decided on that server's word (SITE_REMOTE_CHECK_ONLY=1,
+# tools/site_batch.sh): its accepts and its rejections are checked here too. A setting missing or malformed, the usual
+# server's own address or key, or a runner with no Lean: the lane keeps its usual server and says why, in one line. The
+# LEANFAST_AX_* never reach a claim: they are read here and unset, whichever server is used.
+# Before every claim (ax_claim) main's .github is read again: no stop there, and the replay's summary there, or the claim
+# goes to the usual server, with its settings as they were (ax_off). So it does when GitHub cannot say. The first such
+# claim also takes the hold, which no two runs have at once (.github/site-ax-stop.sh says what each of these is). At that
+# server's first wrong verdict (tools/site_batch.sh check_only_stop, which leaves $SITE_AX_STOP_FILE) it gets no claim
+# more in this run (ax_back), nor in a later one until a person clears the stop
+ax_host() { local h=${1#*://}; h=${h%%/*}; h=${h%%:*}; printf '%s' "${h,,}"; }
+ax_vars=(LEANFAST_URL LEANFAST_KEY_ID LEANFAST_SECRET SITE_REMOTE_CHECK_ONLY SITE_REMOTE_WAVES SITE_REMOTE_ACCEPT SITE_REMOTE_FAULT
+  SITE_ACCEPT_SHADOW SITE_REMOTE_WAIT_MAX SITE_BATCH_MAX SITE_AX_STOP_FILE)
+declare -A ax_was=() ax_new=(); ax=0   # (each as it was, and for the new server; ax=1: this lane may use it)
+ax_lane() {
+  local u=${LEANFAST_AX_URL:-} k=${LEANFAST_AX_KEY_ID:-} s=${LEANFAST_AX_SECRET:-} on=${SITE_AX_LANE:-} us=${LEANFAST_SECRET:-} why="" n
+  unset LEANFAST_AX_URL LEANFAST_AX_KEY_ID LEANFAST_AX_SECRET SITE_AX_LANE SITE_REMOTE_CHECK_ONLY SITE_AX_STOP_FILE
+  [[ -n $on && $on == "${SHARD:-}" ]] && (( ! gate )) || return 0
+  if [[ ! $on =~ ^site-[0-9]$ ]]; then why="'${on:0:20}' is not a site lane"
+  elif [[ -n ${SITE_SPLIT:-} || ${SITE_NO_LOCAL_LEAN:-0} != 0 || ${OMA_NO_LOCAL_CHECKS:-0} != 0 ]]; then why="this runner has no Lean, and a new server's verdicts must be checked here"
+  elif [[ ${SITE_SECOND_TRY:-1} == 0 ]]; then why="SITE_SECOND_TRY=0 turns every checking server off"
+  elif [[ -z $u || -z $k || -z $s ]]; then
+    why="not set:$([[ -n $u ]] || echo " secret LEANFAST_AX_URL")$([[ -n $k ]] || echo " secret LEANFAST_AX_KEY_ID")$([[ -n $s ]] || echo " secret LEANFAST_AX_SECRET")"
+  elif [[ ! $u =~ ^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?/?$ ]]; then why="LEANFAST_AX_URL is not https://<host>[:<port>]"
+  elif [[ ! $k =~ ^[A-Za-z0-9._-]{1,64}$ || ! $s =~ ^([0-9A-Fa-f]{2}){16,}$ ]]; then why="LEANFAST_AX_KEY_ID or LEANFAST_AX_SECRET is malformed (a name; an even number of hex digits, 32 at least)"
+  elif [[ -n ${LEANFAST_URL:-} && $(ax_host "$u") == "$(ax_host "$LEANFAST_URL")" ]]; then why="LEANFAST_AX_URL is the usual server's own host"
+  elif [[ $k == "${LEANFAST_KEY_ID:-}" || ${s,,} == "${us,,}" ]]; then why="LEANFAST_AX_KEY_ID or LEANFAST_AX_SECRET is the usual server's own"
+  fi
+  if [[ -n $why ]]; then ax_not "$why"; return 0; fi
+  for n in "${ax_vars[@]}"; do [[ ! -v $n ]] || ax_was[$n]=${!n}; done
+  # (check mode waits 300 s for a server by default: too short to compare the slower files. Smaller claims: every file
+  # is compiled here too)
+  n=$(num "${SITE_AX_BATCH_MAX:-}" 60); (( n >= 1 && n <= 200 )) || n=60
+  (( $(num "${SITE_BATCH_MAX:-}" 100) > n )) || n=${SITE_BATCH_MAX:-}
+  ax_new=([LEANFAST_URL]=$u [LEANFAST_KEY_ID]=$k [LEANFAST_SECRET]=$s [SITE_REMOTE_CHECK_ONLY]=1 [SITE_REMOTE_WAVES]=1
+    [SITE_REMOTE_ACCEPT]=check [SITE_REMOTE_FAULT]=local [SITE_ACCEPT_SHADOW]=0 [SITE_REMOTE_WAIT_MAX]=${SITE_REMOTE_WAIT_MAX:-1800}
+    [SITE_BATCH_MAX]=$n [SITE_AX_STOP_FILE]=$BC.ax-stop)
+  rm -f "$BC".ax-*; ax=1
+}
+ax_not() { log "SITE_AX_LANE=$SHARD: the new checking server is not used, the lane keeps its usual one: $1"; }
+ax_off() { local v; for v in "${ax_vars[@]}"; do if [[ -v ax_was[$v] ]]; then export "$v=${ax_was[$v]}"; else unset "$v"; fi; done; }
+# ax_claim: which server the claim about to start gets
+ax_claim() {
+  (( ax )) || return 0
+  local v
+  ax_off
+  bash "$ROOT/.github/site-ax-stop.sh" read "$BC.ax-seen"; v=$?
+  if (( v == 0 )) && [[ ! -e $BC.ax-hold ]]; then bash "$ROOT/.github/site-ax-stop.sh" hold "$BC.ax-hold" "$SHARD"; v=$?; (( v != 1 )) || v=4; fi
+  case $v in
+    0) for v in "${ax_vars[@]}"; do export "$v=${ax_new[$v]}"; done
+       log "SITE_AX_LANE=$SHARD: this claim's files go to the new checking server, and every verdict of it is checked here" ;;
+    1) ax=0; ax_not "it was stopped and nobody has cleared the stop (.github/site-ax-lane-stop on main says why; delete it to clear)" ;;
+    3) ax=0; ax_not "no summary of a replay of 1,000 files or more with none wrong (.github/site-ax-replay on main, docs/checking-boxes.md)" ;;
+    4) ax=0; ax_not "another run has it, or one that had it died or could not write its stop (the tag oma-site-ax/in-use says which; delete it once that is cleared)" ;;
+    *) ax_not "whether it is stopped (.github on main, the tag oma-site-ax/in-use) could not be read: this claim only" ;;
+  esac
+}
+# ax_back: a claim met a wrong verdict: the usual server for the rest of the run, and the stop on main
+ax_back() {
+  (( ax )) && [[ -e $BC.ax-stop ]] || return 0
+  ax=0; ax_off; ax_free
+}
+# ax_free: at a stop and at the lane's end: the stop, if any, is on main, then the hold is taken away
+ax_free() {
+  local m
+  [[ -e $BC.ax-hold || -e $BC.ax-hold.asked ]] || return 0
+  bash "$ROOT/.github/site-ax-stop.sh" free "$BC.ax-hold" "$BC.ax-stop"
+  case $? in
+    0) [[ ! -e $BC.ax-stop ]] || log "the new checking server is stopped: the lane is back on its usual server, and no lane uses the new one until .github/site-ax-lane-stop is deleted from main" ;;
+    1) m="the stop could NOT be written on main. No lane uses the new checking server all the same: the tag oma-site-ax/in-use is left there. To clear it, once the cause is known and fixed: delete that tag (docs/checking-boxes.md)"
+       log "$m"; echo "::error title=New checking server, stop not saved::$m" ;;
+    *) m="the tag oma-site-ax/in-use could not be taken away: no lane uses the new checking server until a person deletes it"
+       log "$m"; echo "::warning title=New checking server, hold left::$m" ;;
+  esac
+}
+ax_lane
 unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT
 # pre_claim: what comes before each claim (the gate's switches, the queue's length, the list of open batches): 0 claim
 # now, 1 not now (looked at again, after its pause), 2 the lane stops ($why says why)
 pre_claim() {
+  ax_back   # (the new checking server's stop, above: nothing without one)
   # (the site gate: its switch, then the publisher's, on main as fetched now; SITE_LANE_GATE above)
   if (( gate )); then
     if ! timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
@@ -202,6 +281,7 @@ pre_claim() {
     if (( gate )); then backoff "no list of the open batches"; else sleep $(( err_wait > 0 ? err_wait : 1 )); fi
     return 1
   fi
+  ax_claim
   return 0
 }
 # post_claim <the claim's exit> <its log>: what follows a claim (its files landed counted; the lane stopped; the pause
@@ -370,6 +450,7 @@ fi
 if (( overlap )); then   # (the lane's own watch: nothing of a claim may outlive its run)
   left=$(ls "$BC.ov/live" 2> /dev/null | tr '\n' ' '); [[ -z $left ]] || log "live-claim files left at the lane's end: $left"
 fi
+ax_back; ax_free   # (a stop met by the run's last claim; the hold)
 log "$claims claims, $landed files landed"
 [[ -z ${SITE_LANE_END_FILE:-} ]] || echo "$why" > "$SITE_LANE_END_FILE" || log "cannot write $SITE_LANE_END_FILE"
 exit 0
