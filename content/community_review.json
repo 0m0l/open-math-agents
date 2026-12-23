@@ -8520,6 +8520,22 @@
     "CydeWeys"
    ],
    "issue": 186598
+  },
+  "mo-451044": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/451044",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-451044.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-451044.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187032"
+   ],
+   "reason": "Community review (issue 187032): The Lean statement adds an artificial nonarchimedean hypothesis—requiring every entourage to contain an equivalence-relation entourage (`Setoid A`)—that excludes nearly all motivating examples in the question (such as topological vector spaces, locally convex spaces, and vector lattices). Under this strong restriction plus equicontinuity of translations `T`, the proof collapses to trivial `{0, 1}` discrete indicator ultrametrics. **Source question ( https://mathoverflow.net/questions/451044 , 1 existing answer):** • Pseudonorms on commutative topological groups; • Quasinorms on topological vector spaces (I am not sure if I use these terms correctly); • Seminorms on locally convex spaces; • Riesz pseudonorms on topological vector lattices; • Riesz seminorms on locally convex topological vector lattices; ... Is there a theorem along the lines that if an algebraic structure with operations satisfying certain conditions ... is endowed with a uniformity which satisfies certain conditions **Mismatch in `statements/mo-451044.lean` (lines 17-18) and `proofs/mo-451044.lean` (lines 8-9):** [code] - **Excludes connected/Archimedean spaces:** Connected spaces such as `ℝ` or real locally convex…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187032
   }
  },
  "known": {
@@ -23128,6 +23144,37 @@
     "tox5tox5"
    ],
    "issue": 186729
+  },
+  "oeis-a321859": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/187011"
+   ],
+   "reason": "Community review (issue 187011): **Finding, in detail.** The statement is faithful and the proof looks correct. But the result is stated in the literature, about 14 years before the OEIS entry posed it as a conjecture. Granville and Martin, \"Prime number races\" (Amer. Math. Monthly 113 (2006); arXiv:math/0408319v1, 24 Aug 2004, p. 23), state that for any odd prime q, Littlewood's method shows that both the squares team and the non-squares team take the lead infinitely often, by up to c√x lnlnln x / ln x. For q = 7 this is exactly A321859 (up to the single prime 7, which the size bound absorbs). This is \"stated in the source\": the survey asserts it via Littlewood's method but gives no proof. I am fairly confident; the one judgement call is whether a stated-but-unproved survey claim counts as settled. **Pull request.** #128546 (Heroic297, opened 2026-11-30 01:03 UTC, merged 2026-12-02 04:49 UTC). The statement file was last changed in commit 7e0f1405bc (pasta, 2026-11-29 01:36 UTC). **Source.** OEIS A321859 (Jianing Song, Nov 20 2018), \"Number of primes congruent to 3, 5, 6 modulo 7 and = n minus number of primes congruent to 1, 2, 4 modulo 7 and = n.\", offset 1. The conjecture is an unsigned comment, so it is by th…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 187011
+  },
+  "mo-453086": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/453086",
+    "https://arxiv.org/abs/1803.00567",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453086.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453086.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187033"
+   ],
+   "reason": "Community review (issue 187033): The MathOverflow post https://mathoverflow.net/questions/453086 is an explicit reference request asking how to define an optimal transport distance between non-negative matrices whose entries sum to 1 (\"Could anyone guide me toward references or methodologies that cater to this specific scenario?\"). Both the MathOverflow thread answer (identifying matrix entries as masses on 2D grid coordinates `(i, j)` under discrete Wasserstein distance) and Gabriel Peyre and Marco Cuturi's monograph \"Computational Optimal Transport\" ( https://arxiv.org/abs/1803.00567 , Section 2.4 Proposition 2.3) already establish this exact finite-grid Wasserstein-1 optimal transport construction and its metric axioms, which `statements/mo-453086.lean` lines 8-32 and `proofs/mo-453086.lean` lines 7-163 formalize for `[MetricSpace (R × C)]`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453086.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453086.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187033
   }
  },
  "checked": {
@@ -25703,6 +25750,173 @@
     "jwiedeman"
    ],
    "issue": 186768
+  },
+  "oeis-a277410": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186845"
+   ],
+   "reason": "Community review (issue 186845): **Finding, in detail.** The statement captures Paul D. Hanna's conjecture in OEIS A277410: for every k, the o.g.f. of column k equals P(k,x) x^(k+1) / Product_{j=0..k} (1-(j+1)x)^(2(k-j)+1) with deg P(k,x) = k(k+1) exactly. The triangle is defined by the entry's own PARI iteration, and I checked that this definition reproduces the b-file. The proof writes each column of G = Integral A dx as an exponential polynomial (polynomials times e^(jx)) with controlled degrees, which turns the column o.g.f. into a rational function with exactly this denominator; it then ties this back to the iteration. I checked the conjecture on the b-file data for k = 0..5 and found no earlier proof. **Pull request.** #132758 (7fff-zip, merged 2026-12-02 08:53:44 UTC). The statement file was added in commit 3dc9d4db62 (2026-11-29, Sudharsan Rajendiran). **Source.** OEIS A277410 (Paul D. Hanna, Oct 13 2016), \"G.f. A(x,y) satisfies: A( x - y*G(x,y), y) = x + (1-y)*G(x,y) such that G(x,y) = Integral A(x,y) dx, where the coefficients T(n,k) of x^n*y^k form a triangle read by rows n=1, for k=0..n-1.\", offset 1,5 (the coefficients are taken of x^n*y^k/n!, as in the example and the PARI program). The conjecture, f…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186845
+  },
+  "oeis-a386671": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186952"
+   ],
+   "reason": "Community review (issue 186952): **Finding, in detail.** The statement formalises the precise parts of Charles L. Hohn's conjecture, and the proof is short and correct. Every term has only prime factors ≡ 1 (mod 4) and at least 4 distinct ones, and every walk has an even number of segments, at least 6. Evenness is parity: each segment has exactly one odd coordinate. Four equal-length vectors summing to 0 must cancel in pairs, which rules out 4 segments. A pigeonhole on the 2^(ω-1) congruence classes of primitive hypotenuse vectors then forces ω = 4. Two clauses of the comment are not formalised, and the docstring says so: \"infinitely many such series\" and \"bilaterally symmetrical when arranged in order of increasing angle\". So this confirms the stated conjunction, not the symmetry remark. I found no earlier proof. I am sure of the mathematics and fairly sure of the finding. **Pull request.** #131610 (DavidZag, merged 2026-12-02 07:47:18 UTC). Statement commit 63ebc7c1c8 (Sudharsan Rajendiran, 2026-11-29). **Source.** OEIS A386671 (Charles L. Hohn, Jul 28 2025), \"All integers k that can produce a closed walk in a square lattice via noncongruent primitive k-length hypotenuses, in ascending order.\", offset 1. The con…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186952
+  },
+  "oeis-a387523": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186953"
+   ],
+   "reason": "Community review (issue 186953): **Finding, in detail.** The statement captures N. J. A. Sloane's conjecture exactly. For every odd prime p, the first term of A386482 that is divisible by p is 2p. The proof is a short induction on an explicit invariant of the sequence. I re-derived the key step by hand and checked the invariant numerically on the first 300,000 terms. I found no earlier proof. I am fairly confident. **Pull request.** #131021 (walterreade, merged 2026-12-02 07:19:12 UTC). The statement came from a separate commit by max-otc (`486825db8e`, 2026-11-29). **Source.** OEIS A387523 (N. J. A. Sloane, Sep 03 2025), \"Primes in the order in which they first divide a term of A386482.\", offset 1. The only comment: Conjecture: if c is the first term in A386482 that is divisible by a prime p 2, then c = 2*p. The underlying sequence is OEIS A386482 (N. J. A. Sloane, Aug 15 2025, based on emails from Geoffrey Caveney), offset 1: a(1)=1, a(2)=2; thereafter a(n) is either the greatest number k a(n-1) not already used such that gcd(k, a(n-1)) 1, or if no such k exists then a(n) is the smallest number k a(n-1) not already used such that gcd(k, a(n-1)) 1. **Statement.** [code] This matches the source: - `step` takes the…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186953
+  },
+  "oeis-a387640": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186955"
+   ],
+   "reason": "Community review (issue 186955): **Finding, in detail.** The statement formalises Rémy Sigrist's comment: if the A387523 conjecture holds, then A387640 is self-inverse. The entry only asserts this implication and gives no argument. The proof derives it from the conjecture and a simple \"descending even block\" property of A386482, and I re-derived that argument by hand. Two side remarks: - A387523's conjecture has itself been proved and merged here (#131021), so with both merges the self-inverse property now holds unconditionally. - I checked self-inverseness numerically on the first 6,801 terms. I am fairly confident. **Pull request.** #130591 (scott-cmd11, merged 2026-12-02 06:54:25 UTC). The statement came from a separate commit by Sudharsan Rajendiran (`18efd54737`, 2026-11-29). **Source.** OEIS A387640 (Rémy Sigrist, Sep 04 2025), \"A387523(n) is the a(n)-th prime number.\", offset 1. The formula is a(n) = A000720(A387523(n)). The only comment: If the conjecture in A387523 is true, then the present sequence is self-inverse. That conjecture (N. J. A. Sloane, Sep 03 2025): \"Conjecture: if c is the first term in A386482 that is divisible by a prime p 2, then c = 2*p.\" **Statement.** [code] How this matches the sourc…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186955
+  },
+  "oeis-a272901": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186970"
+   ],
+   "reason": "Community review (issue 186970): **Finding, in detail.** The statement formalises the whole conjecture (a(1..150) are nonzero and a(151) = 0) with the correct definition of A067128 and the correct offsets. The proof's key idea is sound and I re-derived it: L(151) = 56548800 is not divisible by 13, so of two largely composite numbers at that distance at least one is coprime to 13, and largely composite numbers coprime to 13 form a finite, explicitly enumerable set (103 of them), none of which has a largely composite number at distance 56548800 on either side. I recomputed all of this with my own code and found no earlier proof. I am confident in this confirmation. **Pull request.** #128154 (NOELOO6, merged 2026-12-02 04:35 UTC). The statement came from #76560 (Sudharsan Rajendiran; statement commit dated 2026-11-29). The proof's argument was first posted by the same author, NOELOO6, as a comment on #76560 on 2026-11-30 00:11 UTC, 39 minutes before the proof PR was opened; it is not an earlier solution by someone else. **Source.** OEIS A272901 (Vladimir Shevelev and Peter J. C. Moses, May 09 2016), \"Smallest k=1 such that A067128(n+k) - A067128(n) is in A067128 or a(n)=0 if there is no such k.\", offset 1. The conjec…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186970
+  },
+  "oeis-a276051": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186975"
+   ],
+   "reason": "Community review (issue 186975): **Finding, in detail.** The statement encodes Roger Ford's conjectured formula a(n+1) = Σ_x [r(x)h(x) − i(x)] + 2M(n) − 2M(n−1) (n = 3) faithfully. It does not just assume that its recursive generator `layouts` produces the semi-meanders: it also proves that `layouts` has no duplicates and contains exactly the top arch systems that close into one loop with the rainbow. The proof's argument is a clean double count over the cut tree. Each parent s contributes r·h − (number of short roots) + 2 to the children's leaf total, and exactly M(n−1) layouts have a short first root (likewise last). I checked the model, the formula and both proof identities with my own code, and found no earlier proof. I am confident in this confirmation. **Pull request.** #127623 (xor2k, opened 2026-11-30 00:35 UTC, merged 2026-12-02 04:16 UTC). The statement file is by NOELOO6 (commit cb51f4d, 2026-11-29). **Source.** OEIS A276051 (Roger Ford, Aug 17 2016), \"a(n) is the number of top arches with length =1 for all semi meander solutions with n top arches.\", offset 1. The formula section (by the entry's author, 2016) begins \"Conjectured formula for n=3.\" and defines M(n) = A000682 (number of semi-meander soluti…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186975
+  },
+  "oeis-a351124": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186984"
+   ],
+   "reason": "Community review (issue 186984): **Finding, in detail.** The statement says exactly Sigrist's conjecture: for every n ≥ 1, some window of consecutive primes starting at prime(n) splits into two parts with equal sums. The proof is a general argument with no finite search. It extends the window until the total is even. It then uses Chebyshev's lower bound and Bertrand's postulate to show that the subset sums of the window cover an interval wide enough to contain half the total. I recomputed the data and found no earlier proof. I am fairly confident in this confirmation. **Pull request.** #125124 (julianibarz, merged 2026-12-02 06:24 UTC). The statement was added in commit c764014334 (julianibarz, 2026-11-28). **Source.** OEIS A351124 (Rémy Sigrist, Feb 02 2022), \"a(n) is the least k 0 such that the set { prime(n), ..., prime(n+k-1) } can be partitioned into two disjoint sets with equal sum, or -1 if no such k exists (prime(n) denotes the n-th prime number).\", offset 1. The entry's only comment, unsigned, so by the entry author: Conjecture: all terms are positive. **Statement.** [code] This matches the source. The indexing is 1-based (prime 1 = 2). The image is a genuine set of k distinct primes. `Balanced` is a spli…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186984
+  },
+  "oeis-a354409": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186986"
+   ],
+   "reason": "Community review (issue 186986): **Finding, in detail.** The statement faithfully states both conjectures of A354409 for all n ≥ 2. The first is a(n) = A000179(n) if and only if n is prime. The second, by Pontus von Brömssen, is a(n) = A354408(n, A032742(n)) for n ≠ 6. The proof is a long (2322 lines) but structured, genuine argument. First a coset reduction: T(n,k) depends only on d = gcd(n,k) and counts permutations of d disjoint m-cycles (m = n/d) avoiding the identity and the cyclic successor. Then inclusion–exclusion with the matching (rook) polynomial R_m^d of the ménage board, a Chebyshev-type expansion of R_m^d, and explicit bounds comparing F(d,m) for different divisors. My numerical checks agree with everything stated, and I found no earlier proof. **Pull request.** #93560 (loopstudioapp, \"oeis-a354409.R1\", merged 2026-11-30 03:45:39 UTC). The statement was committed by Sudharsan Rajendiran on 2026-11-29 (commit 8470bccbc9, \"statement: oeis-a354409\"). **Source.** OEIS A354409 (Peter Kagey, May 25 2022; a(13)–a(23) from Pontus von Brömssen, May 31 2022), \"Maximum value in the n-th row of A354408.\", offset 2. The comment (unsigned, in the entry by Peter Kagey): Conjecture: a(n) = A000179(n) if and only if…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186986
+  },
+  "oeis-a354960": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186988"
+   ],
+   "reason": "Community review (issue 186988): **Finding, in detail.** The statement encodes the entry's sequence exactly. I checked this by recomputing all 10000 b-file terms from the Lean definition. It states the entry's conjecture that the sequence is a permutation of the positive integers. The proof is an elementary but non-trivial counting argument, and I followed its main steps. I found no earlier proof. I am confident in this verdict. **Pull request.** #133707 (max-otc, merged 2026-12-02 09:56:46 UTC). The statement was committed separately by Sudharsan Rajendiran on 2026-11-29 (commit 5d61809). **Source.** OEIS A354960 (Scott R. Shannon, Jul 23 2022), \"a(1) = 1, a(2) = 2; for n 2, a(n) is the smallest positive number not occurring earlier that is a multiple of the number of proper divisors of a(n-1).\", offset 1. The conjecture is an unsigned comment by the entry's author: The sequence is conjectured to be a permutation of the positive integers although it may take an extremely large number of terms for the primes to appear; e.g., 263 has not occurred after 500000 terms. **Statement.** [code] - `Nat.properDivisors` are the divisors below x, which is the entry's count A032741 and the Mathematica's DivisorSigma[0, ·] − 1.…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186988
+  },
+  "oeis-a287945": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/187005"
+   ],
+   "reason": "Community review (issue 187005): **Finding, in detail.** The statement is exactly Thomas Ordowski's first conjecture (a(n) prime(n) for all n 6), rewritten correctly as the existence of a prime q p with q | 2^p − 2 and p − 1 | q − 1. The proof is a short, general argument by cases on p mod 8, using Zsigmondy's theorem for base 2 (proved inside the file from a cyclotomic lower bound) and the Aurifeuillian factorization of 2^(2u) + 1. I re-derived the case analysis, checked all explicit numbers, and verified the conclusion numerically for every prime 17 = p 3000 by an independent method. My prior-art search found no earlier proof. I am confident in this confirmation; the ingredients are classical, but I found no source that applies them to this conjecture. **Pull request.** #127936 (nijv, opened 2026-11-30 00:44 UTC, merged 2026-12-02 04:28 UTC). The statement file is by JeremyDevs (commit f92bc90, 2026-11-29). **Source.** OEIS A287945 (Thomas Ordowski, Sep 01 2017), \"a(n) = largest prime q such that q | 2^p - 2 and p - 1 | q - 1, where p = prime(n).\", offset 1. The conjecture is the first comment (no separate signature; part of Thomas Ordowski's original submission, entry unchanged since its approval on 2017-10-18)…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187005
+  },
+  "oeis-a398738": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/187028"
+   ],
+   "reason": "Community review (issue 187028): **Finding, in detail.** The statement formalises the conjecture in A398738 that the second difference d2(n) differs from 1 infinitely often. The definitions match the entry, and I recomputed the first 24 terms from the Lean definition. The proof is a long structured argument plus kernel-checked finite certificates, not a loophole. The entry was created in November 2026 and still lists the claim as a conjecture; I found no earlier proof. I am fairly confident in the faithfulness check. For the full correctness of the 2,562-line proof I rely on the kernel. **Pull request.** #126983 (masmt555, merged 2026-12-02 03:50:56 UTC). The statement file was added in commit 82676d2ad9 by Sudharsan Rajendiran (2026-11-29). **Source.** OEIS A398738 (Alper Ferudun, Nov 02 2026; created 2026-11-11, last revision 24 on 2026-11-11), \"Lexicographically earliest sequence of positive integers such that no three of the points (n, a(n)) are collinear and no point (n, a(n)) lies inside or on the circle through any three earlier points.\", offset 1. Unsigned comments in the entry: Let d2(n) = a(n) - 2*a(n-1) + a(n-2). Conjecture: d2(n) != 1 for infinitely many n, i.e., no run of consecutive n with d2(n) = 1…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187028
+  },
+  "oeis-a179771": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/187035"
+   ],
+   "reason": "Community review (issue 187035): **Finding, in detail.** The statement encodes the rows of triangle A122242 with an explicit bit-level generator, following Karttunen's genA122242 linked in the statement, and reads the column bit the entry quadrisects. My Python port of the Lean `rowStep`/`entry` reproduces both the full column A179770 (rows 1 to 102) and all 102 data terms of A179771. All three conjuncts of the conjecture are stated. The proof decodes rows into binary trees, kernel-checks the first 670 tree steps, and then proves a period-4 shape invariant (`T1`, `step4`) that forces the bit to be 1 forever. I found no earlier proof. I am fairly confident in this confirmation. **Pull request.** #86804 (DanielZagaynov, merged 2026-12-02 02:41 UTC). The statement came from #82814 (romechenko, merged 2026-11-29 16:13 UTC; its commit message says \"proof: oeis-a179771\" although it only adds the statement file). **Source.** OEIS A179771 (Antti Karttunen, Aug 03 2010), \"Quadrisection of the fourth central column of triangle A122242, a(n) = A179770(4*n).\", offset 1. The comment line has no separate attribution, so it is from the entry author (Antti Karttunen, Aug 03 2010): Conjecture: the last zero (107th) occurs at n=166…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187035
   }
  }
 }
