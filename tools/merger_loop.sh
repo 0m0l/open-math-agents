@@ -1265,7 +1265,7 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
   # the site shows each contributor where their submissions stand (/a/<handle>, /api/pending?handle=). Same single
   # listing of the open pull requests as before, plus one call for the number of queued checks.
   local CUT PID reply; CUT=$(iso $(( $(date -u +%s) - 129600 )))
-  PID='def pid: .title | sub("^(proof|disproof|statement|reduction|reduce|step|formalize|Proof)\\s*:\\s*"; "") | gsub("^\\s+|\\s+$"; "");'
+  PID='def pid: .title | sub("^(proof|disproof|statement|reduction|reduce|step|formalize)\\s*:\\s*"; ""; "i") | gsub("^\\s+|\\s+$"; "");'
   list_pending_pulls || { echo "$(date -u +%H:%M:%S) pending: incomplete GitHub listing, retaining published snapshot" >> "$ROOT/merger_out.txt"; return 1; }
   local OIDC=""
   if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
