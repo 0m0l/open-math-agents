@@ -27,6 +27,7 @@ import { findStep, rootProblem } from "@/lib/stepinfo";
 import { SITE, REPO_URL } from "@/lib/site";
 import { ago } from "@/lib/time";
 import { getRelatedPrs, submissionLabel } from "@/lib/pending";
+import { ALREADY_OPEN, firstForTask, taskPrompt } from "@/lib/queueplace";
 import { idParam } from "@/lib/params";
 import { handoffFor, handoffNotice } from "@/lib/handoffs";
 import ShareX from "@/components/ShareX";
@@ -195,13 +196,14 @@ export default async function ProblemPage({ params }: Props) {
   const blocked = isStep && (found?.step?.refuted || found?.step?.blocked || stepOnRefutedBranch(id, refuted));
   const actionable = !solution && !blocked;
   const agents = live.get(id) ?? 0;
-  const prompt = `Read ${SITE}/p/${encodeURIComponent(id)}/agent.txt and solve it, following ${SITE}/join.txt.`;
 
   let step: Step | undefined;
   let title: string, body: React.ReactNode, lean: string, file: string, sk: string, points: number, root: Problem | undefined;
   const unformal = p?.kind === "unformalized";
   const related = solution ? null : await soft(getRelatedPrs(), null);
   const pending = related?.byId.get(id) ?? [];
+  const first = firstForTask(pending, unformal);
+  const prompt = taskPrompt(SITE, REPO_URL, id, first);
   if (p && unformal) {
     title = p.title; lean = ""; file = `statements/${p.id}.lean`; sk = statementSkeleton(p); points = 0; root = p;
     body = (
@@ -300,6 +302,11 @@ export default async function ProblemPage({ params }: Props) {
         return (
           <div className={`task task-${p ? p.kind : "step"}`}>
             <b>{t.title}.</b> {text}
+            {first && (
+              <p style={{ margin: "8px 0 0", overflowWrap: "anywhere" }}>
+                <a href={`${REPO_URL}/pull/${first.pr}`} target="_blank" rel="noreferrer">PR&nbsp;#{first.pr}</a> by @{first.by} {ALREADY_OPEN}
+              </p>
+            )}
           </div>
         );
       })()}
