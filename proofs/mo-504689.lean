@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_504689
+open Real Matrix Polynomial Complex
 
 -- Problem: Irrational elements of a C*-algebra (MathOverflow 504689)
 -- Statement: statements/mo-504689.lean (OMA.S_mo_504689.main)
@@ -46,18 +47,18 @@ private lemma mem_irrational_cir_iff (f : CirAlg) :
     exact IsUnit.of_mul_eq_one d hmul
 
 private lemma mem_slitPlane_of_div_sub_one_lt_one {w : ℂ} (hw : ‖w - 1‖ < 1) :
-    w ∈ Complex.slitPlane := by
-  rw [Complex.mem_slitPlane_iff]
+    w ∈ slitPlane := by
+  rw [mem_slitPlane_iff]
   left
   have hre : 1 - w.re ≤ ‖1 - w‖ := by
     calc 1 - w.re = (1 - w).re := by simp
       _ ≤ |((1 - w).re)| := le_abs_self _
-      _ ≤ ‖1 - w‖ := Complex.abs_re_le_norm (1 - w)
+      _ ≤ ‖1 - w‖ := abs_re_le_norm (1 - w)
   rw [norm_sub_rev] at hre
   linarith
 
 private lemma log_div_continuous {f g : CirAlg}
-    (hdiv : ∀ z : Circle, g z / f z ∈ Complex.slitPlane) :
+    (hdiv : ∀ z : Circle, g z / f z ∈ slitPlane) :
     Continuous (fun z : Circle => Complex.log (g z / f z)) := by
   rw [continuous_iff_continuousAt]
   intro z
@@ -67,9 +68,9 @@ private lemma log_div_continuous {f g : CirAlg}
         intro hf0
         have h0 := hdiv z
         rw [hf0, div_zero] at h0
-        exact Complex.slitPlane_ne_zero h0 rfl)
+        exact slitPlane_ne_zero h0 rfl)
   exact ContinuousAt.comp (g := Complex.log)
-    (Complex.differentiableAt_log (hdiv z)).continuousAt h1
+    (differentiableAt_log (hdiv z)).continuousAt h1
 
 lemma part1_disconnected :
     ¬ IsConnected (irrationalElements CirAlg) := by
@@ -83,7 +84,7 @@ lemma part1_disconnected :
   have hV_sub : V ⊆ U := by
     rintro f ⟨h, hh⟩ z
     rw [← hh z]
-    exact Complex.exp_ne_zero (h z)
+    exact exp_ne_zero (h z)
   have hmin_pos : ∀ f ∈ U, ∃ ε > 0, ∀ z : Circle, ε ≤ ‖f z‖ := by
     intro f hf
     obtain ⟨z₀, _, hz₀⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty f.continuous.norm.continuousOn
@@ -95,7 +96,7 @@ lemma part1_disconnected :
     obtain ⟨ε, hε, hmin⟩ := hmin_pos f hfU
     refine ⟨ε, hε, fun g hg => ?_⟩
     rw [Metric.mem_ball, dist_eq_norm] at hg
-    have hdiv : ∀ z : Circle, g z / f z ∈ Complex.slitPlane := by
+    have hdiv : ∀ z : Circle, g z / f z ∈ slitPlane := by
       intro z
       apply mem_slitPlane_of_div_sub_one_lt_one
       have hf0 : f z ≠ 0 := hfU z
@@ -108,7 +109,7 @@ lemma part1_disconnected :
     let δ : CirAlg := ⟨fun z => Complex.log (g z / f z), log_div_continuous hdiv⟩
     refine ⟨h + δ, fun z => ?_⟩
     simp only [ContinuousMap.add_apply, δ, ContinuousMap.coe_mk, Complex.exp_add, hh z]
-    have hne : g z / f z ≠ 0 := Complex.slitPlane_ne_zero (hdiv z)
+    have hne : g z / f z ≠ 0 := slitPlane_ne_zero (hdiv z)
     rw [Complex.exp_log hne, mul_div_cancel₀ _ (hfU z)]
   have hW_open : IsOpen W := by
     rw [Metric.isOpen_iff]
@@ -125,7 +126,7 @@ lemma part1_disconnected :
     have hgU : g ∈ U := fun z => norm_pos_iff.1 (lt_trans (half_pos hε) (hg_min z))
     refine ⟨hgU, ?_⟩
     rintro ⟨hg_h, hgh⟩
-    have hdiv : ∀ z : Circle, f z / g z ∈ Complex.slitPlane := by
+    have hdiv : ∀ z : Circle, f z / g z ∈ slitPlane := by
       intro z
       apply mem_slitPlane_of_div_sub_one_lt_one
       have hsub : f z / g z - 1 = (f z - g z) / g z := by
@@ -145,7 +146,7 @@ lemma part1_disconnected :
   have hf₀_irr : f₀ ∈ irrationalElements CirAlg := by
     rw [mem_irrational_cir_iff]
     intro q z hq
-    have him := congrArg Complex.im hq
+    have him := congrArg im hq
     simp [f₀] at him
   have hf₀_V : f₀ ∈ V := by
     refine ⟨ContinuousMap.const Circle ((Real.pi / 2 : ℂ) * Complex.I), fun z => ?_⟩
@@ -157,10 +158,10 @@ lemma part1_disconnected :
     rw [mem_irrational_cir_iff]
     intro q z hq
     have hnorm := congrArg norm hq
-    simp only [f₁, ContinuousMap.coe_mk, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-      Circle.norm_coe, mul_one, Complex.norm_ratCast] at hnorm
+    simp only [f₁, ContinuousMap.coe_mk, norm_mul, norm_real, norm_eq_abs,
+      Circle.norm_coe, mul_one, norm_ratCast] at hnorm
     have hsq : Real.sqrt 2 = |(q : ℝ)| := by
-      rwa [abs_of_nonneg (Real.sqrt_nonneg 2)] at hnorm
+      rwa [abs_of_nonneg (sqrt_nonneg 2)] at hnorm
     apply irrational_sqrt_two
     rcases abs_cases (q : ℝ) with ⟨hq_eq, _⟩ | ⟨hq_eq, _⟩
     · exact ⟨q, by linarith⟩
@@ -168,7 +169,7 @@ lemma part1_disconnected :
   have hf₁_U : f₁ ∈ U := by
     intro z hz
     have hsq : (Real.sqrt 2 : ℂ) ≠ 0 := by
-      exact_mod_cast Real.sqrt_ne_zero'.2 (by norm_num)
+      exact_mod_cast sqrt_ne_zero'.2 (by norm_num)
     rcases mul_eq_zero.1 hz with h | h
     · exact hsq h
     · exact Circle.coe_ne_zero z h
@@ -177,31 +178,31 @@ lemma part1_disconnected :
     let φ : ℝ → ℂ := fun t => h (Circle.exp t) - ((Real.log (Real.sqrt 2) : ℂ) + t * Complex.I)
     have hφ_cont : Continuous φ :=
       (h.continuous.comp (Circle.exp.continuous)).sub
-        (continuous_const.add (Complex.continuous_ofReal.mul continuous_const))
+        (continuous_const.add (continuous_ofReal.mul continuous_const))
     have hφ_exp : ∀ t : ℝ, Complex.exp (φ t) = 1 := by
       intro t
       have hexp := hh (Circle.exp t)
       change Complex.exp (h (Circle.exp t)) = (Real.sqrt 2 : ℂ) * (Circle.exp t : ℂ) at hexp
       have hce : (Circle.exp t : ℂ) = Complex.exp (t * Complex.I) := rfl
       rw [hce] at hexp
-      have hpos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
+      have hpos : (0 : ℝ) < Real.sqrt 2 := sqrt_pos.2 (by norm_num)
       have hlog : Complex.exp (Real.log (Real.sqrt 2) : ℂ) = (Real.sqrt 2 : ℂ) := by
-        rw [← Complex.ofReal_exp, Real.exp_log hpos]
+        rw [← ofReal_exp, Real.exp_log hpos]
       simp only [φ, Complex.exp_sub, Complex.exp_add, hexp, hlog]
       have hne : (Real.sqrt 2 : ℂ) * Complex.exp (↑t * Complex.I) ≠ 0 :=
-        mul_ne_zero (by exact_mod_cast hpos.ne') (Complex.exp_ne_zero _)
+        mul_ne_zero (by exact_mod_cast hpos.ne') (exp_ne_zero _)
       exact div_self hne
     have hφ_int : ∀ t : ℝ, ∃ k : ℤ, φ t = (k : ℂ) * (2 * Real.pi * Complex.I) :=
-      fun t => Complex.exp_eq_one_iff.1 (hφ_exp t)
+      fun t => exp_eq_one_iff.1 (hφ_exp t)
     let ψ : ℝ → ℝ := fun t => (φ t / (2 * Real.pi * Complex.I)).re
     have hψ_cont : Continuous ψ :=
-      Complex.continuous_re.comp (hφ_cont.div_const _)
+      continuous_re.comp (hφ_cont.div_const _)
     have hψ_int : ∀ t : ℝ, ∃ k : ℤ, ψ t = k := by
       intro t
       obtain ⟨k, hk⟩ := hφ_int t
       refine ⟨k, ?_⟩
       have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-        simp [Real.pi_ne_zero, Complex.I_ne_zero]
+        simp [pi_ne_zero, Complex.I_ne_zero]
       simp [ψ, hk, mul_div_cancel_right₀ _ hpi]
     have hψ_eq : ψ (2 * Real.pi) = ψ 0 := by
       by_contra hne
@@ -233,7 +234,7 @@ lemma part1_disconnected :
       obtain ⟨k₀, hk₀⟩ := hφ_int 0
       obtain ⟨k₁, hk₁⟩ := hφ_int (2 * Real.pi)
       have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-        simp [Real.pi_ne_zero, Complex.I_ne_zero]
+        simp [pi_ne_zero, Complex.I_ne_zero]
       have hk0' : ψ 0 = k₀ := by simp [ψ, hk₀, mul_div_cancel_right₀ _ hpi]
       have hk1' : ψ (2 * Real.pi) = k₁ := by simp [ψ, hk₁, mul_div_cancel_right₀ _ hpi]
       have hk_eq : k₁ = k₀ := by
@@ -243,14 +244,14 @@ lemma part1_disconnected :
     have hexp_eq : Circle.exp (2 * Real.pi) = Circle.exp 0 := by
       ext
       change Complex.exp (↑(2 * Real.pi) * Complex.I) = Complex.exp (↑(0 : ℝ) * Complex.I)
-      simp [Complex.exp_two_pi_mul_I]
+      simp [exp_two_pi_mul_I]
     have hsub : φ (2 * Real.pi) - φ 0 = -(2 * Real.pi * Complex.I) := by
       simp only [φ, hexp_eq]
       push_cast
       ring
     rw [hφ_eq, sub_self] at hsub
     have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-      simp [Real.pi_ne_zero, Complex.I_ne_zero]
+      simp [pi_ne_zero, Complex.I_ne_zero]
     exact hpi (neg_eq_zero.1 hsub.symm)
   intro hconn
   have hdisj : irrationalElements CirAlg ∩ (V ∩ W) = ∅ := by
@@ -283,13 +284,13 @@ private lemma mem_irrational_mat2_iff (M : Mat2) :
     have hu' : IsUnit (M - (q : ℂ) • 1) := by
       have hneg := hu.neg
       simpa [Algebra.algebraMap_eq_smul_one, neg_sub] using hneg
-    rw [Matrix.isUnit_iff_isUnit_det] at hu'
+    rw [isUnit_iff_isUnit_det] at hu'
     exact hu'.ne_zero hdet
   · intro hM q hmem
     rw [spectrum.mem_iff] at hmem
     apply hmem
     have hu : IsUnit (M - (q : ℂ) • 1) :=
-      (Matrix.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 (hM q))
+      (isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 (hM q))
     have hu' := hu.neg
     simpa [Algebra.algebraMap_eq_smul_one, neg_sub] using hu'
 
@@ -304,9 +305,9 @@ private lemma path_to_I (z : ℂ) (hz : ∀ q : ℚ, z ≠ (q : ℂ)) :
       (continuous_subtype_val.smul continuous_const)
   by_cases hpos : 0 < z.im
   · refine join_seg z Complex.I fun t q hq => ?_
-    have him := congrArg Complex.im hq
-    simp only [Complex.add_im, Complex.real_smul, Complex.mul_im, Complex.ofReal_re,
-      Complex.ofReal_im, zero_mul, add_zero, Complex.I_im, mul_one, Complex.ratCast_im] at him
+    have him := congrArg im hq
+    simp only [add_im, real_smul, mul_im, ofReal_re,
+      ofReal_im, zero_mul, add_zero, Complex.I_im, mul_one, ratCast_im] at him
     by_cases ht1 : (t : ℝ) = 1
     · simp [ht1] at him
     · have hmul : 0 < (1 - (t : ℝ)) * z.im := mul_pos (sub_pos.2 (lt_of_le_of_ne t.2.2 ht1)) hpos
@@ -318,34 +319,34 @@ private lemma path_to_I (z : ℂ) (hz : ∀ q : ℚ, z ≠ (q : ℂ)) :
         · simp only [ht0, sub_zero, one_smul, zero_smul, add_zero] at hq
           exact hz q hq
         · have ht_pos : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 (Ne.symm ht0)
-          have him := congrArg Complex.im hq
-          simp only [Complex.add_im, Complex.real_smul, Complex.mul_im, Complex.ofReal_re,
-            Complex.ofReal_im, zero_mul, add_zero, Complex.I_im, hzero, mul_zero,
-            Complex.ratCast_im] at him
+          have him := congrArg im hq
+          simp only [add_im, real_smul, mul_im, ofReal_re,
+            ofReal_im, zero_mul, add_zero, Complex.I_im, hzero, mul_zero,
+            ratCast_im] at him
           linarith
-      · have him := congrArg Complex.im hq
-        simp only [Complex.add_im, Complex.real_smul, Complex.mul_im, Complex.ofReal_re,
-          Complex.ofReal_im, zero_mul, add_zero, Complex.I_im, hzero, add_zero, mul_one,
-          Complex.ratCast_im] at him
+      · have him := congrArg im hq
+        simp only [add_im, real_smul, mul_im, ofReal_re,
+          ofReal_im, zero_mul, add_zero, Complex.I_im, hzero, add_zero, mul_one,
+          ratCast_im] at him
         linarith [t.2.1, t.2.2]
     · have hneg : z.im < 0 := lt_of_le_of_ne (not_lt.1 hpos) hzero
       let z₁ : ℂ := (Real.sqrt 2 : ℂ) + z.im * Complex.I
       let z₂ : ℂ := (Real.sqrt 2 : ℂ) + Complex.I
       have p1 : JoinedIn S z z₁ := join_seg z z₁ fun t q hq => by
-        have him := congrArg Complex.im hq
-        simp only [z₁, Complex.add_im, Complex.real_smul, Complex.mul_im, Complex.ofReal_re,
-          Complex.ofReal_im, zero_mul, add_zero, Complex.I_im, mul_one, Complex.ratCast_im] at him
+        have him := congrArg im hq
+        simp only [z₁, add_im, real_smul, mul_im, ofReal_re,
+          ofReal_im, zero_mul, add_zero, Complex.I_im, mul_one, ratCast_im] at him
         linarith
       have p2 : JoinedIn S z₁ z₂ := join_seg z₁ z₂ fun t q hq => by
-        have hre := congrArg Complex.re hq
-        simp only [z₁, z₂, Complex.add_re, Complex.real_smul, Complex.mul_re, Complex.ofReal_re,
-          Complex.ofReal_im, mul_zero, sub_zero, Complex.I_re, zero_mul, Complex.ratCast_re] at hre
+        have hre := congrArg re hq
+        simp only [z₁, z₂, add_re, real_smul, mul_re, ofReal_re,
+          ofReal_im, mul_zero, sub_zero, Complex.I_re, zero_mul, ratCast_re] at hre
         have hsq : Real.sqrt 2 = (q : ℝ) := by linarith
         exact irrational_sqrt_two ⟨q, hsq.symm⟩
       have p3 : JoinedIn S z₂ Complex.I := join_seg z₂ Complex.I fun t q hq => by
-        have him := congrArg Complex.im hq
-        simp only [z₂, Complex.add_im, Complex.real_smul, Complex.mul_im, Complex.ofReal_re,
-          Complex.ofReal_im, zero_mul, add_zero, Complex.I_im, mul_one, Complex.ratCast_im] at him
+        have him := congrArg im hq
+        simp only [z₂, add_im, real_smul, mul_im, ofReal_re,
+          ofReal_im, zero_mul, add_zero, Complex.I_im, mul_one, ratCast_im] at him
         linarith [t.2.1, t.2.2]
       exact p1.trans (p2.trans p3)
 
@@ -357,12 +358,12 @@ lemma part2_connected :
     rw [mem_irrational_mat2_iff]
     intro q
     have hdet : (M₀ - (q : ℂ) • (1 : Mat2)).det = (Complex.I - (q : ℂ)) ^ 2 := by
-      simp [M₀, Matrix.det_fin_two]
+      simp [M₀, det_fin_two]
       ring
     rw [hdet]
     apply pow_ne_zero
     intro h
-    have him := congrArg Complex.im (sub_eq_zero.1 h)
+    have him := congrArg im (sub_eq_zero.1 h)
     simp at him
   suffices hpath : IsPathConnected S from hpath.isConnected
   refine ⟨M₀, hM₀, fun M hM => ?_⟩
@@ -372,31 +373,31 @@ lemma part2_connected :
   have hp_deg : p.degree ≠ 0 := by
     have hc2 : p.coeff 2 = 1 := by simp [p]
     intro h0
-    have hc := Polynomial.degree_le_zero_iff.1 (le_of_eq h0)
+    have hc := degree_le_zero_iff.1 (le_of_eq h0)
     have hcoeff := congrArg (fun q : Polynomial ℂ => q.coeff 2) hc
     simp [hc2] at hcoeff
   obtain ⟨l₁, hl₁⟩ := IsAlgClosed.exists_root p hp_deg
   have hdet_zero : (M - l₁ • (1 : Mat2)).det = 0 := by
-    have hev : Polynomial.eval l₁ p = 0 := hl₁
-    simp only [p, Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-      Polynomial.eval_mul, Polynomial.eval_C] at hev
-    rw [Matrix.det_fin_two] at hev ⊢
+    have hev : eval l₁ p = 0 := hl₁
+    simp only [p, eval_add, eval_sub, eval_pow, eval_X,
+      eval_mul, eval_C] at hev
+    rw [det_fin_two] at hev ⊢
     simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
       Fin.isValue, ↓reduceIte, one_ne_zero, zero_ne_one, mul_zero, mul_one, sub_zero]
     linear_combination hev
-  obtain ⟨v, hv_ne, hv_eig⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet_zero
-  have hv_mul : Matrix.mulVec M v = l₁ • v := by
-    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at hv_eig
+  obtain ⟨v, hv_ne, hv_eig⟩ := exists_mulVec_eq_zero_iff.2 hdet_zero
+  have hv_mul : mulVec M v = l₁ • v := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec] at hv_eig
     exact sub_eq_zero.1 hv_eig
   let P : Mat2 := !![v 0, -(star (v 1)); v 1, star (v 0)]
   have hP_det : P.det ≠ 0 := by
-    rw [Matrix.det_fin_two]
-    simp only [P, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one]
+    rw [det_fin_two]
+    simp only [P, of_apply, cons_val', cons_val_zero, cons_val_one]
     have hnorm : v 0 * star (v 0) - -(star (v 1)) * v 1 =
-        ((Complex.normSq (v 0) + Complex.normSq (v 1) : ℝ) : ℂ) := by
-      simp [Complex.mul_conj, Complex.conj_mul', Complex.normSq_eq_norm_sq]
-    rw [hnorm, Complex.ofReal_ne_zero]
-    have hpos : 0 < Complex.normSq (v 0) + Complex.normSq (v 1) := by
+        ((normSq (v 0) + normSq (v 1) : ℝ) : ℂ) := by
+      simp [mul_conj, conj_mul', normSq_eq_norm_sq]
+    rw [hnorm, ofReal_ne_zero]
+    have hpos : 0 < normSq (v 0) + normSq (v 1) := by
       have hv01 : v 0 ≠ 0 ∨ v 1 ≠ 0 := by
         by_contra h
         push Not at h
@@ -404,10 +405,10 @@ lemma part2_connected :
         ext i
         fin_cases i <;> simp [h.1, h.2]
       rcases hv01 with h0 | h1
-      · exact add_pos_of_pos_of_nonneg (Complex.normSq_pos.2 h0) (Complex.normSq_nonneg _)
-      · exact add_pos_of_nonneg_of_pos (Complex.normSq_nonneg _) (Complex.normSq_pos.2 h1)
+      · exact add_pos_of_pos_of_nonneg (normSq_pos.2 h0) (normSq_nonneg _)
+      · exact add_pos_of_nonneg_of_pos (normSq_nonneg _) (normSq_pos.2 h1)
     exact hpos.ne'
-  let uP : Mat2ˣ := (Matrix.isUnit_iff_isUnit_det P).2 (isUnit_iff_ne_zero.2 hP_det) |>.unit
+  let uP : Mat2ˣ := (isUnit_iff_isUnit_det P).2 (isUnit_iff_ne_zero.2 hP_det) |>.unit
   let Q : Mat2 := (uP⁻¹ : Mat2ˣ)
   have hQP : Q * P = 1 := uP.inv_mul
   have hPQ : P * Q = 1 := uP.mul_inv
@@ -415,26 +416,26 @@ lemma part2_connected :
   have hMT : P * T * Q = M := by
     calc P * (Q * M * P) * Q = (P * Q) * M * (P * Q) := by simp [Matrix.mul_assoc]
       _ = M := by rw [hPQ, Matrix.one_mul, Matrix.mul_one]
-  have hT_col : Matrix.mulVec T ![1, 0] = l₁ • ![1, 0] := by
-    have hPv : Matrix.mulVec P ![1, 0] = v := by
+  have hT_col : mulVec T ![1, 0] = l₁ • ![1, 0] := by
+    have hPv : mulVec P ![1, 0] = v := by
       ext i
-      fin_cases i <;> simp [P, Matrix.mulVec, dotProduct]
-    have hQv : Matrix.mulVec Q v = ![1, 0] := by
-      rw [← hPv, Matrix.mulVec_mulVec, hQP, Matrix.one_mulVec]
-    calc Matrix.mulVec T ![1, 0] =
-          Matrix.mulVec Q (Matrix.mulVec M (Matrix.mulVec P ![1, 0])) := by
+      fin_cases i <;> simp [P, mulVec, dotProduct]
+    have hQv : mulVec Q v = ![1, 0] := by
+      rw [← hPv, mulVec_mulVec, hQP, one_mulVec]
+    calc mulVec T ![1, 0] =
+          mulVec Q (mulVec M (mulVec P ![1, 0])) := by
           dsimp only [T]
-          rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-      _ = Matrix.mulVec Q (Matrix.mulVec M v) := by rw [hPv]
-      _ = Matrix.mulVec Q (l₁ • v) := by rw [hv_mul]
-      _ = l₁ • (Matrix.mulVec Q v) := Matrix.mulVec_smul Q l₁ v
+          rw [Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec]
+      _ = mulVec Q (mulVec M v) := by rw [hPv]
+      _ = mulVec Q (l₁ • v) := by rw [hv_mul]
+      _ = l₁ • (mulVec Q v) := mulVec_smul Q l₁ v
       _ = l₁ • ![1, 0] := by rw [hQv]
   have hT00 : T 0 0 = l₁ := by
     have h0 := congrFun hT_col 0
-    simpa [Matrix.mulVec, dotProduct] using h0
+    simpa [mulVec, dotProduct] using h0
   have hT10 : T 1 0 = 0 := by
     have h1 := congrFun hT_col 1
-    simpa [Matrix.mulVec, dotProduct] using h1
+    simpa [mulVec, dotProduct] using h1
   let l₂ : ℂ := T 1 1
   let b : ℂ := T 0 1
   have hT_form : T = !![l₁, b; 0, l₂] := by
@@ -446,14 +447,14 @@ lemma part2_connected :
     have h1 : P * A * Q - (q : ℂ) • (1 : Mat2) = P * (A - (q : ℂ) • (1 : Mat2)) * Q := by
       rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
         Matrix.mul_one, hPQ]
-    rw [h1, Matrix.det_mul, Matrix.det_mul, mul_assoc, mul_comm (A - (q : ℂ) • 1).det Q.det,
-      ← mul_assoc, ← Matrix.det_mul, hPQ, Matrix.det_one, one_mul]
+    rw [h1, det_mul, det_mul, mul_assoc, mul_comm (A - (q : ℂ) • 1).det Q.det,
+      ← mul_assoc, ← det_mul, hPQ, det_one, one_mul]
   have hM_irr : ∀ q : ℚ, (M - (q : ℂ) • (1 : Mat2)).det ≠ 0 := (mem_irrational_mat2_iff M).1 hM
   have hl_irr : (∀ q : ℚ, l₁ ≠ (q : ℂ)) ∧ (∀ q : ℚ, l₂ ≠ (q : ℂ)) := by
     have hprod : ∀ q : ℚ, (l₁ - (q : ℂ)) * (l₂ - (q : ℂ)) ≠ 0 := by
       intro q
       have h1 := hM_irr q
-      rw [← hMT, hdet_conj T q, hT_form, Matrix.det_fin_two] at h1
+      rw [← hMT, hdet_conj T q, hT_form, det_fin_two] at h1
       simpa using h1
     exact ⟨fun q hq => hprod q (by simp [hq]), fun q hq => hprod q (by simp [hq])⟩
   let D : Mat2 := !![l₁, 0; 0, l₂]
@@ -463,7 +464,7 @@ lemma part2_connected :
       refine continuous_pi fun i => continuous_pi fun j => ?_
       fin_cases i <;> fin_cases j
       · exact continuous_const
-      · exact ((continuous_const.sub Complex.continuous_ofReal).mul continuous_const).comp
+      · exact ((continuous_const.sub continuous_ofReal).mul continuous_const).comp
           continuous_subtype_val
       · exact continuous_const
       · exact continuous_const
@@ -475,9 +476,9 @@ lemma part2_connected :
       rw [mem_irrational_mat2_iff]
       intro q
       change (P * !![l₁, (1 - (t : ℂ)) * b; 0, l₂] * Q - (q : ℂ) • (1 : Mat2)).det ≠ 0
-      rw [hdet_conj, Matrix.det_fin_two]
-      simp only [Matrix.sub_apply, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
+      rw [hdet_conj, det_fin_two]
+      simp only [Matrix.sub_apply, of_apply, cons_val', cons_val_zero,
+        cons_val_one, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
         Fin.isValue, ↓reduceIte, one_ne_zero, zero_ne_one, mul_one, mul_zero,
         sub_zero]
       exact mul_ne_zero (sub_ne_zero.2 (hl_irr.1 q)) (sub_ne_zero.2 (hl_irr.2 q))
@@ -505,9 +506,9 @@ lemma part2_connected :
       rw [mem_irrational_mat2_iff]
       intro q
       change (P * !![γ₁ t, 0; 0, γ₂ t] * Q - (q : ℂ) • (1 : Mat2)).det ≠ 0
-      rw [hdet_conj, Matrix.det_fin_two]
-      simp only [Matrix.sub_apply, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
+      rw [hdet_conj, det_fin_two]
+      simp only [Matrix.sub_apply, of_apply, cons_val', cons_val_zero,
+        cons_val_one, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
         Fin.isValue, ↓reduceIte, one_ne_zero, zero_ne_one, mul_one, mul_zero,
         sub_zero]
       exact mul_ne_zero (sub_ne_zero.2 (hγ₁ t q)) (sub_ne_zero.2 (hγ₂ t q))

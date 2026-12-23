@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a247727
+open Finset
 
 -- Problem: A247727: Number of length 1+3 0..n arrays with no disjoint pairs in any consecutive four terms having the same sum.
 -- Upstream: formal-conjectures statements/oeis-a247727.lean:0 (declaration OMA.S_oeis_a247727.main)
@@ -15,14 +16,14 @@ import OMAStatements.S_oeis_a247727
 set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a247727 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a247727.main := by
-  have quad : ∀ (A B C : ℚ) (N : ℕ), ∑ w ∈ Finset.range N, (A + B * (w : ℚ) + C * (w : ℚ) ^ 2) =
+  have quad : ∀ (A B C : ℚ) (N : ℕ), ∑ w ∈ range N, (A + B * (w : ℚ) + C * (w : ℚ) ^ 2) =
       (N : ℚ) * A + B * ((N : ℚ) * ((N : ℚ) - 1) / 2)
         + C * ((N : ℚ) * ((N : ℚ) - 1) * (2 * (N : ℚ) - 1) / 6) := by
     intro A B C N
     induction N with
     | zero => simp
     | succ k ih =>
-      rw [Finset.sum_range_succ, ih]
+      rw [sum_range_succ, ih]
       push_cast
       ring
   have pieZ : ∀ x1 x2 x3 x4 : ℕ,
@@ -50,78 +51,78 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a247727.main := by
   have hcl : ∀ n : ℕ, (a n : ℚ) =
       (n : ℚ) ^ 4 + 2 * (n : ℚ) ^ 3 + 3 * (n : ℚ) ^ 2 + 2 * (n : ℚ) := by
     intro n
-    have hI : Finset.Icc 0 n = Finset.range (n + 1) := by
+    have hI : Icc 0 n = range (n + 1) := by
       ext x
-      simp only [Finset.mem_Icc, Finset.mem_range]
+      simp only [mem_Icc, mem_range]
       constructor
       · intro hx
         omega
       · intro hx
         omega
     have memb : ∀ t : ℕ × ℕ × ℕ × ℕ,
-        t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ↔
+        t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ↔
           t.1 ≤ n ∧ t.2.1 ≤ n ∧ t.2.2.1 ≤ n ∧ t.2.2.2 ≤ n := by
       intro t
-      simp only [Finset.mem_product, Finset.mem_Icc]
+      simp only [mem_product, mem_Icc]
       omega
     have permSum : ∀ (σ τ : ℕ × ℕ × ℕ × ℕ → ℕ × ℕ × ℕ × ℕ),
-        (∀ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
-          σ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n) →
-        (∀ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
-          τ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n) →
+        (∀ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
+          σ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n) →
+        (∀ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
+          τ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n) →
         (∀ t, τ (σ t) = t) → (∀ t, σ (τ t) = t) → ∀ f : ℕ × ℕ × ℕ × ℕ → ℚ,
-        ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n, f (σ t) =
-          ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n, f t := by
+        ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n, f (σ t) =
+          ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n, f t := by
       intro σ τ hσ hτ h1 h2 f
-      exact Finset.sum_nbij' σ τ hσ hτ (fun t _ => h1 t) (fun t _ => h2 t) (fun _ _ => rfl)
-    have conj : ∀ (P : Prop) [Decidable P] (y : ℕ), y ∈ Finset.Icc 0 n →
-        ∑ x ∈ Finset.Icc 0 n, (if P ∧ y = x then (1 : ℚ) else 0) = if P then 1 else 0 := by
+      exact sum_nbij' σ τ hσ hτ (fun t _ => h1 t) (fun t _ => h2 t) (fun _ _ => rfl)
+    have conj : ∀ (P : Prop) [Decidable P] (y : ℕ), y ∈ Icc 0 n →
+        ∑ x ∈ Icc 0 n, (if P ∧ y = x then (1 : ℚ) else 0) = if P then 1 else 0 := by
       intro P _ y hy
       by_cases hP : P
-      · rw [if_pos hP, Finset.sum_eq_single y]
+      · rw [if_pos hP, sum_eq_single y]
         · rw [if_pos (show P ∧ y = y from ⟨hP, rfl⟩)]
         · intro x _ hx
           rw [if_neg (show ¬ (P ∧ y = x) from fun hh => hx hh.2.symm)]
         · intro hn
           exact (hn hy).elim
       · rw [if_neg hP]
-        apply Finset.sum_eq_zero
+        apply sum_eq_zero
         intro x _
         rw [if_neg (show ¬ (P ∧ y = x) from fun hh => hP hh.1)]
-    have L4a : ∀ p q r : ℕ, ∑ x ∈ Finset.Icc 0 n, (if p + q = r + x then (1 : ℚ) else 0) =
+    have L4a : ∀ p q r : ℕ, ∑ x ∈ Icc 0 n, (if p + q = r + x then (1 : ℚ) else 0) =
         if r ≤ p + q ∧ p + q ≤ r + n then 1 else 0 := by
       intro p q r
       by_cases hc : r ≤ p + q ∧ p + q ≤ r + n
-      · rw [if_pos hc, Finset.sum_eq_single (p + q - r)]
+      · rw [if_pos hc, sum_eq_single (p + q - r)]
         · rw [if_pos (show p + q = r + (p + q - r) by omega)]
         · intro x _ hx
           rw [if_neg (show ¬ (p + q = r + x) by omega)]
         · intro hn
-          exact (hn (Finset.mem_Icc.mpr ⟨Nat.zero_le _, by omega⟩)).elim
+          exact (hn (mem_Icc.mpr ⟨Nat.zero_le _, by omega⟩)).elim
       · rw [if_neg hc]
-        apply Finset.sum_eq_zero
+        apply sum_eq_zero
         intro x hx
-        rw [Finset.mem_Icc] at hx
+        rw [mem_Icc] at hx
         rw [if_neg (show ¬ (p + q = r + x) by omega)]
     have LT : ∀ s : ℕ, s ≤ 2 * n →
-        ∑ w ∈ Finset.Icc 0 n, (if w ≤ s ∧ s ≤ w + n then (1 : ℚ) else 0) =
+        ∑ w ∈ Icc 0 n, (if w ≤ s ∧ s ≤ w + n then (1 : ℚ) else 0) =
           if s ≤ n then (s : ℚ) + 1 else 2 * (n : ℚ) + 1 - (s : ℚ) := by
       intro s hs
-      rw [Finset.sum_boole]
+      rw [sum_boole]
       by_cases hsn : s ≤ n
-      · have e : (Finset.Icc 0 n).filter (fun w => w ≤ s ∧ s ≤ w + n) = Finset.Icc 0 s := by
+      · have e : (Icc 0 n).filter (fun w => w ≤ s ∧ s ≤ w + n) = Icc 0 s := by
           ext w
-          simp only [Finset.mem_filter, Finset.mem_Icc]
+          simp only [mem_filter, mem_Icc]
           constructor
           · intro hw
             omega
           · intro hw
             omega
         rw [e, Nat.card_Icc, Nat.sub_zero, if_pos hsn, Nat.cast_add, Nat.cast_one]
-      · have e : (Finset.Icc 0 n).filter (fun w => w ≤ s ∧ s ≤ w + n) =
-            Finset.Icc (s - n) n := by
+      · have e : (Icc 0 n).filter (fun w => w ≤ s ∧ s ≤ w + n) =
+            Icc (s - n) n := by
           ext w
-          simp only [Finset.mem_filter, Finset.mem_Icc]
+          simp only [mem_filter, mem_Icc]
           constructor
           · intro hw
             omega
@@ -133,61 +134,61 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a247727.main := by
         push_cast at h2
         linarith
     have LI : ∀ u : ℕ, u ≤ n →
-        ∑ v ∈ Finset.Icc 0 n, ∑ w ∈ Finset.Icc 0 n,
+        ∑ v ∈ Icc 0 n, ∑ w ∈ Icc 0 n,
           (if w ≤ u + v ∧ u + v ≤ w + n then (1 : ℚ) else 0) =
           ((n : ℚ) + 1) * ((n : ℚ) + 2) / 2 + (n : ℚ) * (u : ℚ) + (-1) * (u : ℚ) ^ 2 := by
       intro u hu
-      have t : ∀ v ∈ Finset.Icc 0 n, ∑ w ∈ Finset.Icc 0 n,
+      have t : ∀ v ∈ Icc 0 n, ∑ w ∈ Icc 0 n,
           (if w ≤ u + v ∧ u + v ≤ w + n then (1 : ℚ) else 0) =
           if u + v ≤ n then ((u + v : ℕ) : ℚ) + 1 else 2 * (n : ℚ) + 1 - ((u + v : ℕ) : ℚ) := by
         intro v hv
-        have hv' := (Finset.mem_Icc.mp hv).2
+        have hv' := (mem_Icc.mp hv).2
         exact LT (u + v) (by omega)
-      rw [Finset.sum_congr rfl t, hI, show n + 1 = (n + 1 - u) + u by omega, Finset.sum_range_add]
-      have t1 : ∀ v ∈ Finset.range (n + 1 - u),
+      rw [sum_congr rfl t, hI, show n + 1 = (n + 1 - u) + u by omega, sum_range_add]
+      have t1 : ∀ v ∈ range (n + 1 - u),
           (if u + v ≤ n then ((u + v : ℕ) : ℚ) + 1 else 2 * (n : ℚ) + 1 - ((u + v : ℕ) : ℚ)) =
             ((u : ℚ) + 1) + 1 * (v : ℚ) + 0 * (v : ℚ) ^ 2 := by
         intro v hv
-        have hv' := Finset.mem_range.mp hv
+        have hv' := mem_range.mp hv
         rw [if_pos (show u + v ≤ n by omega)]
         push_cast
         ring
-      have t2 : ∀ j ∈ Finset.range u,
+      have t2 : ∀ j ∈ range u,
           (if u + (n + 1 - u + j) ≤ n then ((u + (n + 1 - u + j) : ℕ) : ℚ) + 1
             else 2 * (n : ℚ) + 1 - ((u + (n + 1 - u + j) : ℕ) : ℚ)) =
             (n : ℚ) + (-1) * (j : ℚ) + 0 * (j : ℚ) ^ 2 := by
         intro j hj
-        have hj' := Finset.mem_range.mp hj
+        have hj' := mem_range.mp hj
         have e1 : u + (n + 1 - u + j) = n + 1 + j := by omega
         have e : ((u + (n + 1 - u + j) : ℕ) : ℚ) = (n : ℚ) + 1 + (j : ℚ) := by
           exact_mod_cast e1
         rw [if_neg (show ¬ (u + (n + 1 - u + j) ≤ n) by omega), e]
         ring
-      rw [Finset.sum_congr rfl t1, Finset.sum_congr rfl t2, quad, quad,
+      rw [sum_congr rfl t1, sum_congr rfl t2, quad, quad,
         Nat.cast_sub (show u ≤ n + 1 by omega)]
       push_cast
       ring
-    have LG : ∑ u ∈ Finset.Icc 0 n, ∑ v ∈ Finset.Icc 0 n, ∑ w ∈ Finset.Icc 0 n,
+    have LG : ∑ u ∈ Icc 0 n, ∑ v ∈ Icc 0 n, ∑ w ∈ Icc 0 n,
         (if w ≤ u + v ∧ u + v ≤ w + n then (1 : ℚ) else 0) =
         ((n : ℚ) + 1) * (2 * (n : ℚ) ^ 2 + 4 * (n : ℚ) + 3) / 3 := by
-      have t : ∀ u ∈ Finset.Icc 0 n, ∑ v ∈ Finset.Icc 0 n, ∑ w ∈ Finset.Icc 0 n,
+      have t : ∀ u ∈ Icc 0 n, ∑ v ∈ Icc 0 n, ∑ w ∈ Icc 0 n,
           (if w ≤ u + v ∧ u + v ≤ w + n then (1 : ℚ) else 0) =
           ((n : ℚ) + 1) * ((n : ℚ) + 2) / 2 + (n : ℚ) * (u : ℚ) + (-1) * (u : ℚ) ^ 2 :=
-        fun u hu => LI u (Finset.mem_Icc.mp hu).2
-      rw [Finset.sum_congr rfl t, hI, quad]
+        fun u hu => LI u (mem_Icc.mp hu).2
+      rw [sum_congr rfl t, hI, quad]
       push_cast
       ring
-    have SA : ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+    have SA : ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
         (if t.1 + t.2.1 = t.2.2.1 + t.2.2.2 then (1 : ℚ) else 0) =
         ((n : ℚ) + 1) * (2 * (n : ℚ) ^ 2 + 4 * (n : ℚ) + 3) / 3 := by
-      rw [← LG, Finset.sum_product]
-      refine Finset.sum_congr rfl (fun x1 _ => ?_)
-      rw [Finset.sum_product]
-      refine Finset.sum_congr rfl (fun x2 _ => ?_)
-      rw [Finset.sum_product]
-      refine Finset.sum_congr rfl (fun x3 _ => ?_)
+      rw [← LG, sum_product]
+      refine sum_congr rfl (fun x1 _ => ?_)
+      rw [sum_product]
+      refine sum_congr rfl (fun x2 _ => ?_)
+      rw [sum_product]
+      refine sum_congr rfl (fun x3 _ => ?_)
       exact L4a x1 x2 x3
-    have SB : ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+    have SB : ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
         (if t.1 + t.2.2.1 = t.2.1 + t.2.2.2 then (1 : ℚ) else 0) =
         ((n : ℚ) + 1) * (2 * (n : ℚ) ^ 2 + 4 * (n : ℚ) + 3) / 3 := by
       rw [← SA]
@@ -201,7 +202,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a247727.main := by
           exact ⟨ht.1, ht.2.2.1, ht.2.1, ht.2.2.2⟩)
         (fun _ => rfl) (fun _ => rfl)
         (fun t => if t.1 + t.2.1 = t.2.2.1 + t.2.2.2 then (1 : ℚ) else 0)
-    have SC : ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+    have SC : ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
         (if t.1 + t.2.2.2 = t.2.1 + t.2.2.1 then (1 : ℚ) else 0) =
         ((n : ℚ) + 1) * (2 * (n : ℚ) ^ 2 + 4 * (n : ℚ) + 3) / 3 := by
       rw [← SA]
@@ -215,32 +216,32 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a247727.main := by
           exact ⟨ht.1, ht.2.2.1, ht.2.2.2, ht.2.1⟩)
         (fun _ => rfl) (fun _ => rfl)
         (fun t => if t.1 + t.2.1 = t.2.2.1 + t.2.2.2 then (1 : ℚ) else 0)
-    have SE1 : ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+    have SE1 : ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
         (if t.2.1 = t.2.2.1 ∧ t.1 = t.2.2.2 then (1 : ℚ) else 0) = ((n : ℚ) + 1) ^ 2 := by
-      have step : ∀ x1 ∈ Finset.Icc 0 n,
-          ∑ p ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+      have step : ∀ x1 ∈ Icc 0 n,
+          ∑ p ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
             (if p.1 = p.2.1 ∧ x1 = p.2.2 then (1 : ℚ) else 0) = (n : ℚ) + 1 := by
         intro x1 hx1
-        have st2 : ∀ x2 ∈ Finset.Icc 0 n, ∑ q ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+        have st2 : ∀ x2 ∈ Icc 0 n, ∑ q ∈ Icc 0 n ×ˢ Icc 0 n,
             (if x2 = q.1 ∧ x1 = q.2 then (1 : ℚ) else 0) = 1 := by
           intro x2 hx2
-          rw [Finset.sum_product]
-          exact (Finset.sum_congr rfl (fun x3 _ => conj (x2 = x3) x1 hx1)).trans
-            (by rw [Finset.sum_ite_eq, if_pos hx2])
-        rw [Finset.sum_product]
-        refine (Finset.sum_congr rfl st2).trans ?_
-        rw [Finset.sum_const, Nat.card_Icc, Nat.sub_zero, nsmul_eq_mul, mul_one, Nat.cast_add,
+          rw [sum_product]
+          exact (sum_congr rfl (fun x3 _ => conj (x2 = x3) x1 hx1)).trans
+            (by rw [sum_ite_eq, if_pos hx2])
+        rw [sum_product]
+        refine (sum_congr rfl st2).trans ?_
+        rw [sum_const, Nat.card_Icc, Nat.sub_zero, nsmul_eq_mul, mul_one, Nat.cast_add,
           Nat.cast_one]
-      calc ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+      calc ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
             (if t.2.1 = t.2.2.1 ∧ t.1 = t.2.2.2 then (1 : ℚ) else 0) =
-            ∑ x1 ∈ Finset.Icc 0 n, ((n : ℚ) + 1) := by
-              rw [Finset.sum_product]
-              exact Finset.sum_congr rfl step
+            ∑ x1 ∈ Icc 0 n, ((n : ℚ) + 1) := by
+              rw [sum_product]
+              exact sum_congr rfl step
         _ = ((n : ℚ) + 1) ^ 2 := by
-              rw [Finset.sum_const, Nat.card_Icc, Nat.sub_zero, nsmul_eq_mul]
+              rw [sum_const, Nat.card_Icc, Nat.sub_zero, nsmul_eq_mul]
               push_cast
               ring
-    have SE2 : ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+    have SE2 : ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
         (if t.2.1 = t.2.2.2 ∧ t.1 = t.2.2.1 then (1 : ℚ) else 0) = ((n : ℚ) + 1) ^ 2 := by
       rw [← SE1]
       exact permSum (fun t => (t.1, t.2.1, t.2.2.2, t.2.2.1))
@@ -253,7 +254,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a247727.main := by
           exact ⟨ht.1, ht.2.1, ht.2.2.2, ht.2.2.1⟩)
         (fun _ => rfl) (fun _ => rfl)
         (fun t => if t.2.1 = t.2.2.1 ∧ t.1 = t.2.2.2 then (1 : ℚ) else 0)
-    have SE3 : ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+    have SE3 : ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
         (if t.2.2.1 = t.2.2.2 ∧ t.1 = t.2.1 then (1 : ℚ) else 0) = ((n : ℚ) + 1) ^ 2 := by
       rw [← SE1]
       exact permSum (fun t => (t.1, t.2.2.1, t.2.2.2, t.2.1))
@@ -266,44 +267,44 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a247727.main := by
           exact ⟨ht.1, ht.2.2.2, ht.2.1, ht.2.2.1⟩)
         (fun _ => rfl) (fun _ => rfl)
         (fun t => if t.2.1 = t.2.2.1 ∧ t.1 = t.2.2.2 then (1 : ℚ) else 0)
-    have SE4 : ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+    have SE4 : ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
         (if (t.1 = t.2.1 ∧ t.2.1 = t.2.2.1) ∧ t.2.2.1 = t.2.2.2 then (1 : ℚ) else 0) =
         (n : ℚ) + 1 := by
-      have step : ∀ x1 ∈ Finset.Icc 0 n,
-          ∑ p ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+      have step : ∀ x1 ∈ Icc 0 n,
+          ∑ p ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
             (if (x1 = p.1 ∧ p.1 = p.2.1) ∧ p.2.1 = p.2.2 then (1 : ℚ) else 0) = 1 := by
         intro x1 hx1
-        have s2 : ∀ x2 ∈ Finset.Icc 0 n, ∑ q ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+        have s2 : ∀ x2 ∈ Icc 0 n, ∑ q ∈ Icc 0 n ×ˢ Icc 0 n,
             (if (x1 = x2 ∧ x2 = q.1) ∧ q.1 = q.2 then (1 : ℚ) else 0) =
               if x1 = x2 then 1 else 0 := by
           intro x2 hx2
-          rw [Finset.sum_product]
-          exact (Finset.sum_congr rfl (fun x3 hx3 => conj (x1 = x2 ∧ x2 = x3) x3 hx3)).trans
+          rw [sum_product]
+          exact (sum_congr rfl (fun x3 hx3 => conj (x1 = x2 ∧ x2 = x3) x3 hx3)).trans
             (conj (x1 = x2) x2 hx2)
-        rw [Finset.sum_product]
-        exact (Finset.sum_congr rfl s2).trans (by rw [Finset.sum_ite_eq, if_pos hx1])
-      calc ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+        rw [sum_product]
+        exact (sum_congr rfl s2).trans (by rw [sum_ite_eq, if_pos hx1])
+      calc ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
             (if (t.1 = t.2.1 ∧ t.2.1 = t.2.2.1) ∧ t.2.2.1 = t.2.2.2 then (1 : ℚ) else 0) =
-            ∑ x1 ∈ Finset.Icc 0 n, (1 : ℚ) := by
-              rw [Finset.sum_product]
-              exact Finset.sum_congr rfl step
+            ∑ x1 ∈ Icc 0 n, (1 : ℚ) := by
+              rw [sum_product]
+              exact sum_congr rfl step
         _ = (n : ℚ) + 1 := by
-              rw [Finset.sum_const, Nat.card_Icc, Nat.sub_zero, nsmul_eq_mul, mul_one,
+              rw [sum_const, Nat.card_Icc, Nat.sub_zero, nsmul_eq_mul, mul_one,
                 Nat.cast_add, Nat.cast_one]
-    have S1 : ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+    have S1 : ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
         (1 : ℚ) = ((n : ℚ) + 1) ^ 4 := by
-      rw [Finset.sum_const, Finset.card_product, Finset.card_product, Finset.card_product,
+      rw [sum_const, card_product, card_product, card_product,
         Nat.card_Icc, Nat.sub_zero, nsmul_eq_mul]
       push_cast
       ring
     have h0 : (a n : ℚ) =
-        ∑ t ∈ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n ×ˢ Finset.Icc 0 n,
+        ∑ t ∈ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n ×ˢ Icc 0 n,
           (if t.1 + t.2.1 ≠ t.2.2.1 + t.2.2.2 ∧ t.1 + t.2.2.1 ≠ t.2.1 + t.2.2.2 ∧
             t.1 + t.2.2.2 ≠ t.2.1 + t.2.2.1 then (1 : ℚ) else 0) := by
       unfold a
-      exact Finset.natCast_card_filter _ _
-    rw [h0, Finset.sum_congr rfl (fun t _ => pieQ t)]
-    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+      exact natCast_card_filter _ _
+    rw [h0, sum_congr rfl (fun t _ => pieQ t)]
+    simp only [sum_add_distrib, sum_sub_distrib]
     rw [S1, SA, SB, SC, SE1, SE2, SE3, SE4]
     ring
   have hN : ∀ n : ℕ, a n = n ^ 4 + 2 * n ^ 3 + 3 * n ^ 2 + 2 * n := by

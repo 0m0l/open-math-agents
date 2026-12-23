@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a266671
 
-namespace OMA.A266671Proof
 open OMA.S_oeis_a266671 PowerSeries
 
 def P (t : ℕ) (x : ℤ) : Bool :=
@@ -55,23 +54,15 @@ theorem R (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 25 * a (n - 2) - 152 * a (n - 4
       ring
   rw [show p + 6 - 2 = p + 4 by omega, show p + 6 - 4 = p + 2 by omega, show p + 6 - 6 = p by omega]
   exact_mod_cast h
-theorem G : (PowerSeries.mk (fun n => (a n : ℚ))) = (1 + 3 * X - 17 * X ^ 2 + 20 * X ^ 3 + 16 * X ^ 4 - 128 * X ^ 5) * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2))⁻¹ := by
-  have hd : constantCoeff (((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2)) : ℚ⟦X⟧) ≠ 0 := by simp
-  have k : (PowerSeries.mk (fun n => (a n : ℚ))) * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2)) = 1 + 3 * X - 17 * X ^ 2 + 20 * X ^ 3 + 16 * X ^ 4 - 128 * X ^ 5 := by
-    rw [show (PowerSeries.mk (fun n => (a n : ℚ))) * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2)) = C (1 : ℚ) * (PowerSeries.mk (fun n => (a n : ℚ))) + C (-25 : ℚ) * ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 2) + C (152 : ℚ) * ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 4) + C (-128 : ℚ) * ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 6) by simp only [map_neg, map_ofNat, map_one]; ring,
-      show (1 + 3 * X - 17 * X ^ 2 + 20 * X ^ 3 + 16 * X ^ 4 - 128 * X ^ 5 : ℚ⟦X⟧) = C (1 : ℚ) + C (3 : ℚ) * X ^ 1 + C (-17 : ℚ) * X ^ 2 + C (20 : ℚ) * X ^ 3 + C (16 : ℚ) * X ^ 4 + C (-128 : ℚ) * X ^ 5 by simp only [map_neg, map_ofNat, map_one]; ring]
-    ext n
-    simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_C]
-    rcases Nat.lt_or_ge n 6 with hn | hn
-    · interval_cases n <;> norm_num [E, O]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-      simp only [show m + 6 - 1 ≠ 0 by omega, show m + 6 - 3 ≠ 0 by omega, show m + 6 - 5 ≠ 0 by omega, ↓reduceIte, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSubDiff]
-      have h := congrArg (Int.cast : ℤ → ℚ) (R (m + 6) (by omega))
-      simp only [Nat.reduceSubDiff] at h
-      push_cast at h
-      linear_combination h
-  rw [← k, mul_assoc, PowerSeries.mul_inv_cancel _ hd, mul_one]
-
-end OMA.A266671Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a266671.main := ⟨OMA.A266671Proof.R, OMA.A266671Proof.G⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a266671.main := by
+  refine ⟨R, ?_⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show (1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2) = (1 - 25 * X ^ 2 + 152 * X ^ 4 - 128 * X ^ 6 : ℚ⟦X⟧) by ring]
+  ext n
+  simp [mul_sub, mul_add, ← map_ofNat (C (R := ℚ)), coeff_C_mul, mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X, coeff_C]
+  rcases Nat.lt_or_ge n 6 with hn | hn
+  · interval_cases n <;> norm_num [E, O]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+    have h := R (m + 6) (by omega)
+    simp at h ⊢
+    qify at h
+    linear_combination h

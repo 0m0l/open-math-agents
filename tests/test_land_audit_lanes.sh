@@ -46,11 +46,12 @@ mkwork() {   # $1 the main the file was prepared on
 import hashlib, json, os, sys
 f = sys.argv[-1]; c = sys.argv[sys.argv.index("--commit") + 1]
 open(os.environ["LF_CALLS"], "a").write(f + "\n")
+open(os.environ["LF_ARGV"], "a").write(" ".join(sys.argv[1:]) + "\n")
 print(json.dumps({"verdict": "accepted", "id": f, "path": f, "state": "done", "content_sha256": hashlib.sha256(open(f, "rb").read()).hexdigest(),
                   "env_commit": c, "env_pinned": True, "parity": "reviewed", "checks": ["compile"], "timed_out": False}))
 PY
 }
-export CMD=worker BATCH_REMOTE=1 LEANFAST_URL=http://lf LEANFAST_KEY_ID=k LEANFAST_SECRET=s LF_CALLS="$fx/lfcalls"
+export CMD=worker BATCH_REMOTE=1 LEANFAST_URL=http://lf LEANFAST_KEY_ID=k LEANFAST_SECRET=s LF_CALLS="$fx/lfcalls" LF_ARGV="$fx/lfargv"
 
 # 1. No stop: the server's accept is kept, and named in the record
 mkwork "$C0"; : > "$fx/lfcalls"
@@ -61,6 +62,11 @@ else fail "1: the server's accept not kept"; fi
 record "$W" 41 "$C0" "$(printf 'a%.0s' {1..40})" > /dev/null
 jq -e 'select(.pr == 41) | .checker == "remote" and .verdict == "accepted"' "$BC/verdicts.jsonl" > /dev/null || fail "1: the record: $(cat "$BC/verdicts.jsonl")"
 [[ ! -e $BC/land-stop.logged ]] || fail "1: a stop logged with none on main"
+# a pull request's file: order 0 (its created_at is not known to the worker; Julian, 20 Dec); BATCH_REMOTE_ORDER=now:
+# no order sent, as before
+[[ $(tail -n 1 "$fx/lfargv") == "batch --commit $C0 --order 0 $F" ]] || fail "1: order: $(tail -n 1 "$fx/lfargv")"
+mkwork "$C0"; BATCH_REMOTE_ORDER=now remote_check "$W" > /dev/null || fail "1: not kept with BATCH_REMOTE_ORDER=now"
+[[ $(tail -n 1 "$fx/lfargv") == "batch --commit $C0 $F" ]] || fail "1: BATCH_REMOTE_ORDER=now: $(tail -n 1 "$fx/lfargv")"
 
 # 2. The stop on the main the file was prepared on: never kept, the server not asked, logged once
 mkwork "$C1"; : > "$fx/lfcalls"
@@ -221,7 +227,7 @@ rm -f "$BC/main-refresh-failed"
 # 13. The merger (tools/merger_loop.sh verdict): a review held by the stop (land-hold.flag) keeps its row (ORDER_RETRY=1)
 # and marks done/landhold.<pr>.<head> for the census; while the stop is on main as the merger reads it, the row is
 # held again with no worker; once the head has its verdict the mark goes
-eval "$(sed -n '/^verdict() {/,/^}/p' "$here/tools/merger_loop.sh")"; declare -F verdict > /dev/null || fail "13: verdict() not found"
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$here/tools/merger_loop.sh")"; declare -F verdict > /dev/null || fail "13: verdict() not found"
 (
   ROOT="$fx/m13"; mkdir -p "$ROOT/done" "$ROOT/base/.github" "$ROOT/base_1/tools" "$ROOT/batch/b61-aaaaaaaaaaaa"
   h=$(printf 'a%.0s' {1..40}); echo 61 > "$ROOT/batch/b61-aaaaaaaaaaaa/pr.txt"

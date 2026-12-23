@@ -1,39 +1,27 @@
 import OMAReductions.R_oeis_a199800_R1
-namespace OMA.Auto
-def pl : ℕ → ℕ → ℕ → Bool
-  | 0, x, d => Nat.blt x (d * d)
-  | f + 1, x, d => Nat.blt x (d * d) || (Nat.blt 0 (x % d) && pl f x (d + 2))
-theorem pl_sound : ∀ f x d, pl f x d = true → ∀ m, d ≤ m → m * m ≤ x → m % 2 = d % 2 → x % m ≠ 0 := by
-  intro f
-  induction f with
-  | zero =>
-    intro x d h m hm hmx _
-    simp only [pl, Nat.blt_eq] at h
-    nlinarith [Nat.mul_le_mul hm hm]
-  | succ f ih =>
-    intro x d h m hm hmx hpar
-    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
-    rcases h with h | ⟨h1, h2⟩
-    · nlinarith [Nat.mul_le_mul hm hm]
-    · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
-      · omega
-      · exact ih x (d + 2) h2 m (by omega) hmx (by omega)
-def pr (x : ℕ) : Bool := Nat.beq x 2 || (Nat.blt 2 x && Nat.blt 0 (x % 2) && pl x x 3)
-theorem pr_prime (x : ℕ) : pr x = true → x.Prime := by
-  simp only [pr, Bool.or_eq_true, Nat.beq_eq, Bool.and_eq_true, Nat.blt_eq]
-  rintro (rfl | ⟨⟨h1, h2⟩, h3⟩)
-  · exact Nat.prime_two
-  · by_contra hp
-    have h4 := Nat.minFac_prime (show x ≠ 1 by omega)
-    have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hp
-    have hd := Nat.minFac_dvd x
-    have hodd : x.minFac % 2 = 1 := by
-      rcases h4.eq_two_or_odd with h5 | h5
-      · rw [h5] at hd; omega
-      · exact h5
-    rcases Nat.eq_or_lt_of_le h4.two_le with h5 | h5
-    · omega
-    · exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith) (by omega) (Nat.mod_eq_zero_of_dvd hd)
-end OMA.Auto
-open OMA.Auto in
-theorem OMA.solution : OMA.R_oeis_a199800_R1.H1 := λ n a b => ((by decide +kernel : ∀ n ≤ 1011, 11 < n → ∃ q ∈ [1, 2, 3, 5, 10, 12, 17, 18, 25, 30, 33, 38, 52, 70, 87, 110, 217, 242, 287, 312], 0 < q ∧ q ≤ n ∧ pr (n - q) = true ∧ pr (6 * q - 1) = true ∧ pr (6 * q + 1) = true) n b a).elim λ q h => ⟨n - q, q, h.2.1, by omega, pr_prime _ h.2.2.2.1, pr_prime _ h.2.2.2.2.1, pr_prime _ h.2.2.2.2.2⟩
+
+open Nat
+
+def Q (p : ℕ) : Bool := Nat.blt 1 p && Nat.blt p 1681 && Nat.beq (Nat.gcd p (Nat.factorial (Nat.sub (Nat.sub p 1) (Nat.sub (Nat.sub p 1) 40)))) 1
+
+theorem P {p} (h : Q p) : p.Prime := by
+  simp [Q] at h
+  have := (coprime_factorial_iff (by omega)).1 h.2
+  by_contra d
+  rcases (by omega : 40 < minFac p ∨ p ≤ minFac p) with e | e <;> nlinarith [minFac_sq_le_self (by omega) d]
+
+def F (Y : ℕ) (l : List ℕ) : ℕ := l.foldr (fun x c => c ||| Y <<< x) 0
+
+theorem K (Y) (l : List ℕ) n (h : (F Y l).testBit n) : ∃ x ∈ l, x ≤ n ∧ Y.testBit (n - x) := by
+  induction l <;> simp [F] at * <;> aesop
+
+def T := (List.range' 1 1011).filter fun q => Q (6*q-1) && Q (6*q+1)
+def R := (List.range' 1 1011).filter Q
+
+theorem OMA.solution : OMA.R_oeis_a199800_R1.H1 := by
+  have : (List.range' 12 1000).all (F (F 1 R) T).testBit := by decide +kernel
+  intro n a b
+  obtain ⟨q, c, d, e⟩ := K _ _ _ (List.all_eq_true.1 this n (List.mem_range'_1.2 ⟨a, by omega⟩))
+  obtain ⟨p, f, g, i⟩ := K _ _ _ e
+  simp [T, R, List.mem_range'_1, testBit_one_eq_true_iff_self_eq_zero] at c f i
+  exact ⟨p, q, by omega, by omega, P f.2, P c.2.1, P c.2.2⟩

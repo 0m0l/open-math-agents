@@ -9,12 +9,11 @@ private theorem R1 (n : ℕ) : a193229 (n + 1) 0 = a193229 (n + 1) 1 := by
 
 private theorem R2 (n k : ℕ) (hk : k ≤ n) :
     a193229 (n + 1) (k + 1) = a193229 (n + 1) (k + 2) + (k + 1) * a193229 n k := by
-  have h : ∀ i, (if k + 1 ≤ i + 1 then (i + 1) * a193229 n i else 0) =
-      (if k + 2 ≤ i + 1 then (i + 1) * a193229 n i else 0) +
-        (if i = k then (i + 1) * a193229 n i else 0) := by
-    intro i
+  have h (i x : ℕ) : (if k + 1 ≤ i + 1 then x else 0) =
+      (if k + 2 ≤ i + 1 then x else 0) +
+        (if i = k then x else 0) := by
     split_ifs <;> simp_all <;> omega
-  rw [a193229, a193229, sum_congr rfl fun i _ => h i, sum_add_distrib, sum_ite_eq',
+  rw [a193229, a193229, sum_congr rfl fun i _ => h i ((i+1) * a193229 n i), sum_add_distrib, sum_ite_eq',
     if_pos (mem_range.2 (by omega))]
 
 private theorem R3 (n : ℕ) : a193229 (n + 1) (n + 2) = 0 := by
@@ -27,26 +26,25 @@ private theorem L : ∀ n j k : ℕ, k + j = n →
   induction n with
   | zero =>
     intro j k hk
-    obtain ⟨rfl, rfl⟩ : k = 0 ∧ j = 0 := by omega
+    obtain ⟨rfl, rfl⟩ := Nat.add_eq_zero_iff.mp hk
     rfl
   | succ n ih =>
     intro j
     induction j with
     | zero =>
       intro k hk
-      obtain rfl : k = n + 1 := by omega
+      simp at hk; subst k
       simpa [R2 n n le_rfl, R3, Nat.factorial_succ] using ih 0 n (by omega)
     | succ j ihj =>
       intro k hk
       cases k with
       | zero =>
-        rw [R1, show n + 1 + (j + 1) = n + 1 + j + 1 by omega, Nat.factorial_succ (n + 1 + j),
+        erw [R1, Nat.factorial_succ (n + 1 + j),
           ← ihj 1 (by omega), show n + 1 + j + 1 = 2 * (j + 1) by omega, pow_succ,
           Nat.factorial_succ]
         ring
       | succ k =>
-        rw [R2 n k (by omega), show n + 1 + (j + 1) = n + 1 + j + 1 by omega,
-          Nat.factorial_succ (n + 1 + j), show n + 1 + j + 1 = 2 * (j + 1) + (k + 1) by omega,
+        erw [R2 n k (by omega), Nat.factorial_succ (n + 1 + j), show n + 1 + j + 1 = 2 * (j + 1) + (k + 1) by omega,
           add_mul (2 * (j + 1))]
         nth_rw 1 [← ihj (k + 2) (by omega)]
         rw [show n + 1 + j = n + (j + 1) by omega, ← ih (j + 1) k (by omega), pow_succ,
