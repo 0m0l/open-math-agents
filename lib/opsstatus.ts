@@ -8,7 +8,7 @@ import { SITE } from "@/lib/site";
 import { getPrList } from "@/lib/submissions";
 import { submitLiveStrict, submitStore } from "@/lib/submitenv";
 import type { D1Like } from "@/lib/submitstore";
-import { ALERTED, alertFor, assess, countsOf, dayOf, hourOf, mergeTimes, mergerLine, waitAges, SAMPLE_MS, type Day, type Sample } from "@/lib/opsstatus-core";
+import { ALERTED, alertFor, assess, countsOf, dayOf, hourOf, mergerLine, newMerges, waitAges, SAMPLE_MS, type Day, type LastMerge, type Sample } from "@/lib/opsstatus-core";
 
 /**
  * The collector behind /live/status and /live/queue (docs/ops-status.md). The Worker's cron runs it every five minutes;
@@ -36,12 +36,12 @@ async function text(name: string): Promise<string | null> {
 const or = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 const time = (v: unknown) => { const t = typeof v === "string" ? Date.parse(v) : NaN; return Number.isNaN(t) ? null : t; };
 
-async function readMerger(now: number): Promise<{ merger: Sample["merger"]; merges: number[] }> {
+async function readMerger(now: number, known: LastMerge | null): Promise<{ merger: Sample["merger"]; merges: number[]; last: LastMerge | null }> {
   const [saved, status, vlog, queue] = await Promise.all(["saved", "status.txt", "vlog.txt", "queue.tsv"].map(text));
   const savedAt = Number(saved?.trim() || NaN) * 1000, line = status === null ? null : mergerLine(status);
-  if (!Number.isFinite(savedAt) || !line || vlog === null) return { merger: null, merges: [] };
-  const merges = mergeTimes(vlog, savedAt);
-  return { merger: { savedAt, ...line, lastMergeAt: merges.at(-1) ?? null, ages: queue === null ? null : waitAges(queue, now) }, merges };
+  if (!Number.isFinite(savedAt) || !line || vlog === null) return { merger: null, merges: [], last: known };
+  const { times, last } = newMerges(vlog, savedAt, known);
+  return { merger: { savedAt, ...line, lastMergeAt: last?.t ?? null, ages: queue === null ? null : waitAges(queue, now) }, merges: times, last };
 }
 
 async function readSite(db: D1Like, now: number): Promise<{ site: Sample["site"]; hours: { h: string; n: number }[] }> {
@@ -88,13 +88,12 @@ export async function runOpsSample(now = Date.now()): Promise<Sample | null> {
   try { claimed = await claim(); } catch { await db.batch(SCHEMA.map((q) => db.prepare(q))); claimed = await claim(); }
   if (!claimed) return null;
 
-  const [m, site, ledger, checks, others] = await Promise.all([readMerger(now), or(readSite(db, now)), or(readLedger(now)), or(readChecks()), or(getOthers())]);
-  // The saved log rolls over. Keep the last confirmed merge even across an unreadable sample.
-  const since = Number((await getState(db, "merges")) ?? 0);
-  if (m.merger && since) m.merger.lastMergeAt = Math.max(m.merger.lastMergeAt ?? 0, since);
+  // The last merge seen is kept across samples: the saved log rolls over, and its lines carry no date.
+  const known = JSON.parse((await getState(db, "merges")) ?? "null") as LastMerge | null;
+  const [m, site, ledger, checks, others] = await Promise.all([readMerger(now, known), or(readSite(db, now)), or(readLedger(now)), or(readChecks()), or(getOthers())]);
   const sample: Sample = { at: now, merger: m.merger, site: site?.site ?? null, ledger, checks,
     proposals: others ? others.others.filter((p) => p.kind === "proposal").length : null };
-  const counts = countsOf(sample, m.merges, since);
+  const counts = countsOf(sample, m.merges);
   // (the site's own landings are counted from the queue's record each time, so a missed sample leaves no hole)
   // GROUP BY omits empty hours. Exclude the partial hour at the cutoff by time, never by position.
   const cutoff = hourOf(now - CHART_HOURS * 3_600_000);
@@ -105,7 +104,7 @@ export async function runOpsSample(now = Date.now()): Promise<Sample | null> {
   await db.batch([
     ...counts.map((c) => db.prepare(`INSERT INTO ops_counts (bucket, k, n) VALUES (?1, ?2, ?3) ON CONFLICT (bucket, k) DO UPDATE SET n = ${c.set ? "" : "ops_counts.n + "}excluded.n`).bind(c.bucket, c.k, c.n)),
     putState(db, "latest", JSON.stringify(sample)),
-    putState(db, "merges", String(Math.max(since, m.merges.at(-1) ?? 0))),
+    putState(db, "merges", JSON.stringify(m.last)),
     db.prepare("DELETE FROM ops_counts WHERE (bucket >= 'h:' AND bucket < ?1) OR (bucket >= 'd:' AND bucket < ?2)")
       .bind(hourOf(now - KEEP_HOURS * 3_600_000), dayOf(now - KEEP_DAYS * 86_400_000)),
   ]);

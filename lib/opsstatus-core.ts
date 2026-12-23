@@ -32,25 +32,33 @@ export type Sample = {
   proposals: number | null;
 };
 
-/** "HH:MM:SS" as the last such time at or before `ref` (the merger's log lines carry no date). A few seconds of clock
- *  difference between the runner and the save are allowed. */
+/** "HH:MM:SS" as the last such time at or before `ref` (the merger's log lines carry no date). The log can be a save or
+ *  two newer than the time of the save, which is another file: ten minutes are allowed. */
 export function clockBefore(hms: string, ref: number): number | null {
   const m = /^(\d\d):(\d\d):(\d\d)$/.exec(hms);
   if (!m || +m[1] > 23 || +m[2] > 59 || +m[3] > 59) return null;
   const day = Math.floor(ref / 86_400_000) * 86_400_000;
   const t = day + (+m[1] * 3600 + +m[2] * 60 + +m[3]) * 1000;
-  return t > ref + 5_000 ? t - 86_400_000 : t;
+  return t > ref + 10 * MIN ? t - 86_400_000 : t;
 }
 
-/** The merges in the merger's saved log (vlog.txt, its last 400 lines), oldest first. */
-export function mergeTimes(vlog: string, savedAt: number): number[] {
-  const out: number[] = [];
-  for (const line of vlog.split("\n")) {
-    if (!/exit 0 merged by git$/.test(line.trimEnd())) continue;
-    const t = clockBefore(line.slice(0, 8), savedAt);
-    if (t !== null) out.push(t);
-  }
-  return out.sort((a, b) => a - b);
+/** The newest merge already counted: when it was, and its line, which names the pull request and the run. */
+export type LastMerge = { t: number; line: string };
+/**
+ * The merges in the merger's saved log (vlog.txt, its last 400 lines) that are new since `known`. Its line marks the
+ * place: a line up to there was counted before, whatever its clock says now, so in a long stall yesterday's last merge is
+ * not read as today's, and merges of the same second are all counted. Once that line has left the log, time decides.
+ * On the first sample `times` leaves out the log's first hour, which it holds only in part.
+ */
+export function newMerges(vlog: string, savedAt: number, known: LastMerge | null): { times: number[]; last: LastMerge | null } {
+  const lines = vlog.split("\n").map((l) => l.trimEnd());
+  const at = known ? lines.lastIndexOf(known.line) : -1;
+  const found = lines.slice(at + 1).filter((l) => /exit 0 merged by git$/.test(l))
+    .map((line) => ({ line, t: clockBefore(line.slice(0, 8), savedAt) }))
+    .filter((m): m is LastMerge => m.t !== null && (!known || at >= 0 || m.t > known.t));
+  const last = found.length ? { t: Math.max(known?.t ?? 0, ...found.map((m) => m.t)), line: found.at(-1)!.line } : known;
+  const first = known ? null : lines.map((l) => clockBefore(l.slice(0, 8), savedAt)).find((t) => t !== null) ?? null;
+  return { times: found.map((m) => m.t).filter((t) => first === null || hourOf(t) > hourOf(first)), last };
 }
 
 /** The merger's last "queue N, busy a/b" line, and whether it is putting off work for want of disk (status.txt). */
@@ -173,14 +181,14 @@ export function headline(groups: Group[]): { level: Level; text: string } {
   return { level: "ok", text: "Everything is working" };
 }
 
-/** Which counters a sample adds to its hour and its day. `since`: the newest merge already counted. */
+/** Which counters a sample adds to its hour and its day. `merges`: those not counted before. */
 export type Count = { bucket: string; k: string; n: number; set?: boolean };
 export const hourOf = (t: number) => `h:${new Date(t).toISOString().slice(0, 13)}`;
 export const dayOf = (t: number) => `d:${new Date(t).toISOString().slice(0, 10)}`;
-export function countsOf(s: Sample, merges: number[], since: number, groups = assess(s)): Count[] {
+export function countsOf(s: Sample, merges: number[], groups = assess(s)): Count[] {
   const out: Count[] = [];
   const perHour = new Map<string, number>();
-  for (const t of merges) if (t > since) perHour.set(hourOf(t), (perHour.get(hourOf(t)) ?? 0) + 1);
+  for (const t of merges) perHour.set(hourOf(t), (perHour.get(hourOf(t)) ?? 0) + 1);
   for (const [bucket, x] of perHour) out.push({ bucket, k: "pr", n: x });
   if (s.merger) out.push({ bucket: hourOf(s.at), k: "wait_pr", n: s.merger.waiting, set: true });
   if (s.site) out.push({ bucket: hourOf(s.at), k: "wait_site", n: s.site.waiting, set: true });

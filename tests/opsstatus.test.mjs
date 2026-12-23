@@ -49,13 +49,27 @@ const get = (s, k) => core.assess(s).flatMap((g) => g.items).find((c) => c.key =
 const at = (o, s) => ({ ...sample(), at: s, merger: { ...sample().merger, savedAt: s, ...o } });
 
 test("the merger's log: times get their date from the save, also across midnight", () => {
-  assert.deepEqual(core.mergeTimes(VLOG, T("16:50:43")), [T("15:35:07"), T("15:38:47")]);
-  assert.deepEqual(core.mergeTimes("16:49:45 #1 run 1.1: end=9exit 1 merged by git", T("16:50:43")), []);
+  const first = core.newMerges(VLOG, T("16:50:43"), null);
+  assert.equal(first.last.t, T("15:38:47"));
+  assert.deepEqual(first.times, [], "the log's first hour is there only in part");
+  assert.equal(core.newMerges("16:49:45 #1 run 1.1: end=9exit 1 merged by git", T("16:50:43"), null).last, null);
+  assert.equal(core.clockBefore("16:55:00", T("16:50:43")), T("16:55:00"), "a log newer than the time of the save");
   assert.equal(core.clockBefore("23:59:00", Date.parse("2026-12-24T00:01:00Z")), T("23:59:00"));
   assert.equal(core.clockBefore("    file", T("16:00:00")), null);
   assert.deepEqual(core.mergerLine(STATUS), { waiting: 268, busy: 0, slots: 43, lowDisk: true });
   assert.equal(core.mergerLine("nothing"), null);
   assert.deepEqual(core.waitAges(QUEUE, T("16:52:00")), [1, 1, 1, 1]);
+});
+
+test("a merge is new once: by its line in the log, and by its time once that line is gone", () => {
+  const line = (t, pr) => `${t} #${pr} run ${pr}.1: 9s end=9exit 0 merged by git`;
+  const known = { t: T("15:38:47"), line: line("15:38:47", 1) };
+  const next = core.newMerges([line("15:35:00", 0), known.line, line("15:38:47", 2), line("15:39:00", 3)].join("\n"), T("15:40:00"), known);
+  assert.deepEqual(next.times, [T("15:38:47"), T("15:39:00")], "one of the same second counts");
+  assert.equal(next.last.line, line("15:39:00", 3));
+  const dayLater = core.newMerges(known.line, T("15:50:00") + 86_400_000, known);
+  assert.deepEqual(dayLater, { times: [], last: known }, "a day into a stall the old line is not today's merge");
+  assert.deepEqual(core.newMerges([line("15:30:00", 4), line("15:50:00", 5)].join("\n"), T("15:51:00"), known).times, [T("15:50:00")]);
 });
 
 test("the stall of 23 Dec: slow at 20 minutes, stopped at 30, with what the merger says about its disk", () => {
@@ -131,7 +145,7 @@ test("the collector: one sample per five minutes, merges counted once, one alert
   globalThis.__others = { others: [{ kind: "proposal" }, { kind: "batch" }] };
   globalThis.__counts = { queued: 32315, landed: 3, rejected: 7, credit_owed: 1 };
   globalThis.__ledger = { main: { observed_at: iso(T("16:45:00")) }, credit_check: null, sender: null };
-  const run = async (t, log = VLOG) => { files = { saved: String(t / 1000), "status.txt": STATUS, "vlog.txt": log, "queue.tsv": QUEUE }; Date.now = () => t; return runOpsSample(t); };
+  const run = async (t, log = `14:59:00 merger: started\n${VLOG}`) => { files = { saved: String(t / 1000), "status.txt": STATUS, "vlog.txt": log, "queue.tsv": QUEUE }; Date.now = () => t; return runOpsSample(t); };
   const n = (b, k) => db.prepare("SELECT n FROM ops_counts WHERE bucket = ? AND k = ?").get(b, k)?.n;
   const err = console.error; console.error = () => {};
   try {
