@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_111344
 
--- Pushed again so the check reruns: the first run ended in a checker fault, with no verdict.
+-- Problem: When is $A^*A$ invertible for Banach space?
+-- Upstream: formal-conjectures statements/mo-111344.lean:0 (declaration OMA.S_mo_111344.main)
+-- Credit: @<your GitHub handle> (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+
 theorem OMA.solution : type_of% @OMA.S_mo_111344.main := fun A => by simp [Matrix.det_mul, Matrix.det_transpose, sq]
