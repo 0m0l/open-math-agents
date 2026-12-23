@@ -310,6 +310,22 @@ if _proposals.is_dir():
         if re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", _f.stem):
             EXTRA.add(_f.stem)
 
+# Physics problems with the Lean contract (content/physics/problems/<id>.json, "verify": "lean") take the same path
+# as any problem waiting for a statement: statements/<id>.lean, reviewed by people, then proofs/<id>.lean, checked
+# like every proof (guard, axiom audit) and merged by the usual lanes. Physics ids are kebab-case; a catalogue
+# problem with the same id would win in describe_target (tests/test_lint.py checks that none collides on main).
+_physics = _data_dir.parent / "content" / "physics" / "problems"
+if _physics.is_dir():
+    for _f in _physics.glob("*.json"):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", _f.stem):
+            continue
+        try:
+            _ph = json.load(open(_f, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(_ph, dict) and _ph.get("verify") == "lean" and _ph.get("id", _f.stem) == _f.stem:
+            EXTRA.add(_f.stem)
+
 STEP_RE = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
 
 
@@ -747,7 +763,11 @@ def describe_target(tid):
         if k not in hs:
             return None
         root = describe_target(m.group(1))
-        return {"kind": root["kind"] if root else "step", "import": module_of(rid), "statement": f"{ns_of(rid)}.H{k}", "decl": None,
+        if root is None:
+            # (its root is no longer a problem a step may serve: a catalogue entry removed, or a physics problem whose
+            # contract is no longer Lean: fail closed)
+            return None
+        return {"kind": root["kind"], "import": module_of(rid), "statement": f"{ns_of(rid)}.H{k}", "decl": None,
                 "reduction": rid, "prerequisite": rfile}
     return None
 

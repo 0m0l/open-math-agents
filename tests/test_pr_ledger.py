@@ -4,6 +4,7 @@ No network, git or database; the SQL side (039 + 040, the catch-up, holds and le
 sender) is tests/test_pr_ledger_store.py. FakeSite implements the site's side of the r9 pr_ledger_put contract
 (docs/pr-ledger-put.md) strictly: it is the reference a receiver is checked against.
 """
+import base64
 from contextlib import redirect_stdout
 import copy
 from datetime import datetime, timedelta, timezone
@@ -116,9 +117,9 @@ class FakeGitHub:
                     mergedAt=z(p['merged_at']) if p['merged'] else None,
                     mergeCommit=dict(oid=p['merge_oid']) if p['merged'] else None,
                     createdAt=z(p['created']), updatedAt=z(p['updated']), isDraft=p['draft'],
-                    files=dict(totalCount=len(files), nodes=files[:100],
-                               pageInfo=dict(hasNextPage=len(files) > 100,
-                                             endCursor='f100' if len(files) > 100 else None)))
+                    files=None if p.get('no_list') else dict(
+                        totalCount=len(files), nodes=files[:100],
+                        pageInfo=dict(hasNextPage=len(files) > 100, endCursor='f100' if len(files) > 100 else None)))
 
     def __call__(self, repo, query, variables, root, budget):
         budget.request()
@@ -680,6 +681,33 @@ class ListingModeTest(unittest.TestCase):
         self.store = FakeStore()
         self.page()
         self.assertEqual(self.store.pages[0]['prs'][0]['reason'], 'too-many-files')   # hidden: the sender refuses
+
+    def test_a_pr_without_a_file_list_at_the_cap_does_not_stop_the_sweep(self):
+        # 22 Dec, #166766: GraphQL answers files: null for a PR that renames the whole repository
+        self.gh.add(1, T0 - timedelta(hours=2), [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, T0 - timedelta(hours=1), [(f'x{i}', 'MODIFIED') for i in range(3000)], no_list=True)
+        self.gh.add(3, T0 - timedelta(minutes=30), [('proofs/b.lean', 'ADDED')])
+        self.page()
+        rows = {p['pr']: p for p in self.store.pages[0]['prs']}
+        self.assertEqual(sorted(rows), [1, 2, 3])
+        self.assertEqual((rows[2]['reason'], rows[2]['files']), ('too-many-files', []))   # open: still hidden
+        self.assertEqual([rows[n].get('reason') for n in (1, 3)], [None, None])
+        # closed, it is recorded as closed (which holds nothing), not as a read error
+        self.gh.prs[2].update(open=False, updated=T0)
+        row = ledger.by_number('o/r', 2, self.gh.node(2), self.root, ledger.LedgerBudget(), self.gh, T0, no_sleep)
+        self.assertEqual((row['reason'], row['gone']['state']), ('too-many-files', 'CLOSED'))
+
+    def test_a_pr_without_a_file_list_below_the_cap_stays_a_read_error(self):
+        self.gh.add(1, T0 - timedelta(hours=1), [(f'x{i}', 'MODIFIED') for i in range(2999)], no_list=True)
+        out = io.StringIO()
+        with self.assertRaises(RuntimeError), redirect_stdout(out):
+            self.page()
+        self.assertIn('PR ledger: #1: files not read (files-unreadable)', out.getvalue())
+        self.gh.prs[1]['files'].append(('x', 'MODIFIED'))
+        self.gh.fail = lambda v: RuntimeError('502') if v.get('page') else None   # at the cap, but REST fails
+        with self.assertRaises(RuntimeError):
+            self.page()
+        self.assertEqual(self.store.pages, [])
 
     def test_unreadable_files_never_go_lenient(self):
         # finding 7: even with 039's failure count at its lenient level, an unreadable PR fails the page (retried);
@@ -2997,7 +3025,12 @@ class WorkflowTest(unittest.TestCase):
         self.assertLess(minutes, 55)
         run_minutes = int(re.search(r'--minutes (\d+)', ledger_job)[1])
         self.assertLessEqual(run_minutes + 5, minutes)
-        self.assertNotIn('sleep', ledger_job)   # the wait for the next run is in its own job (github.token)
+        # the wait for the next run is in its own job (github.token); only the tools read pauses here, before the App
+        # token is minted, and its step has its own limit
+        self.assertNotRegex(ledger_job, r'(?m)^\s*sleep\b')
+        self.assertEqual(ledger_job.count('sleep('), 1)
+        self.assertLess(ledger_job.index('sleep('), ledger_job.index('create-github-app-token'))
+        self.assertIn('Tools at this commit (no git)\n        timeout-minutes: 6\n', ledger_job)
 
     def test_next_run_is_not_always_and_waits_on_limits(self):
         self.assertIn('!cancelled()', self.text)
@@ -3009,9 +3042,60 @@ class WorkflowTest(unittest.TestCase):
 
     def test_every_script_is_strict(self):
         scripts = re.findall(r'run: \|\n((?:          .*\n|\n)+)', self.text)
-        self.assertEqual(len(scripts), 4)
+        self.assertEqual(len(scripts), 5)
         for script in scripts:
             self.assertEqual(script.strip().splitlines()[0], 'set -euo pipefail')
+
+    def test_no_git_and_a_failed_start_still_runs_again(self):
+        # 22 Dec 2026: two checkouts ended on HTTP 429; the switch was never read, so the next run was skipped
+        self.assertNotIn('uses: actions/checkout', self.text)
+        self.assertIn("needs.ledger.outputs.mode == ''", self.text)
+        self.assertEqual(self.text.count('--main "$GITHUB_SHA"'), 2)   # no rev-parse fallback: there is no checkout
+
+    def step(self, name):
+        block = self.text.split(f'      - name: {name}\n', 1)[1]
+        script = re.search(r'run: \|\n((?:          .*\n|\n)+)', block)[1]
+        return ''.join(line[10:] if line.strip() else line for line in script.splitlines(True))
+
+    def fake_gh(self, folder, body):
+        gh = Path(folder) / 'gh'
+        gh.write_text('#!/bin/bash\n' + body)
+        gh.chmod(0o755)
+        (Path(folder) / 'sleep').write_text('#!/bin/bash\n')
+        (Path(folder) / 'sleep').chmod(0o755)
+        return dict(os.environ, PATH=f"{folder}:{os.environ['PATH']}", GITHUB_REPOSITORY='o/r', GITHUB_SHA='a' * 40)
+
+    def tools_step(self, text, oid, raw=''):
+        with TemporaryDirectory() as tmp:
+            blob = dict(oid=oid, text=text)
+            reply = dict(data=dict(repository=dict(
+                tools=dict(entries=[dict(name='x.py', type='blob', object=blob)]), switch=None)))
+            (Path(tmp) / 'reply').write_text(json.dumps(reply))
+            (Path(tmp) / 'raw').write_text(json.dumps(dict(content=raw)))
+            env = self.fake_gh(tmp, f'if [[ "$2" == graphql ]]; then cat "{tmp}/reply"; else cat "{tmp}/raw"; fi\n')
+            run = subprocess.run(['bash', '-c', self.step('Tools at this commit (no git)')], cwd=tmp, env=env,
+                                 capture_output=True, text=True, timeout=60)
+            path = Path(tmp) / 'tools/x.py'
+            return run.returncode, path.read_bytes() if path.exists() else None
+
+    def test_tools_are_written_only_when_they_match_their_blob_id(self):
+        good = b'print(1)\r\n'
+        oid = hashlib.sha1(b'blob %d\0' % len(good) + good).hexdigest()
+        self.assertEqual(self.tools_step(good.decode(), oid), (0, good))
+        raw = base64.b64encode(good).decode()
+        self.assertEqual(self.tools_step('print(1)\n', oid, raw), (0, good))   # changed by GraphQL: the raw blob
+        code, written = self.tools_step('print(2)\n', oid, base64.b64encode(b'print(3)').decode())
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(written)
+
+    def test_a_failed_dispatch_is_tried_again(self):
+        # 21 Dec 2026 18:12Z: one HTTP 500 ended the chain
+        for fails, tries, ok in ((2, 3, True), (9, 5, False)):
+            with TemporaryDirectory() as tmp:
+                env = self.fake_gh(tmp, f'echo x >> "{tmp}/n"; (( $(wc -l < "{tmp}/n") > {fails} ))\n')
+                run = subprocess.run(['bash', '-c', self.step('Next run')], env=dict(env, RC='0', RESET_AT=''),
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual((run.returncode == 0, len((Path(tmp) / 'n').read_text().split())), (ok, tries))
 
     def test_oidc_note_kept(self):
         self.assertIn('pr-ingest.yml@refs/heads/main', self.text)

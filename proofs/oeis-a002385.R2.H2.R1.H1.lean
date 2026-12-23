@@ -284,112 +284,42 @@ theorem q7mask_spec (q i : Nat) (hq : 1 ≤ q) (hi : i < q7NN) :
 def q7mk (q i : Nat) : Prop := i % q = 0 ∧ i ≠ q
 
 theorem q7Cst_spec (i : Nat) (hi : i < q7NN) : ∀ n, (q7Cst n).testBit i = true ↔
-    (i = 1 ∨ q7mk 2 i ∨ q7mk 3 i ∨ ∃ k, k < n ∧ (q7mk (6 * k + 5) i ∨ q7mk (6 * k + 7) i))
+    (1 = i ∨ q7mk 2 i ∨ q7mk 3 i ∨ ∃ k, k < n ∧ (q7mk (6 * k + 5) i ∨ q7mk (6 * k + 7) i))
   | 0 => by
+    have : (2 : Nat).testBit i = decide (1 = i) := Nat.testBit_two_pow (n := 1)
     show (2 ||| q7mask 2 ||| q7mask 3).testBit i = true ↔ _
-    rw [Nat.testBit_or, Nat.testBit_or, Bool.or_eq_true, Bool.or_eq_true,
-      q7mask_spec 2 i (by decide) hi, q7mask_spec 3 i (by decide) hi]
-    have h2 : (2 : Nat).testBit i = true ↔ i = 1 := by
-      rw [show (2 : Nat) = 2 ^ 1 from rfl, Nat.testBit_two_pow, decide_eq_true_iff]
-      exact ⟨fun h => h.symm, fun h => h.symm⟩
-    rw [h2]
-    unfold q7mk
-    constructor
-    · rintro ((h | h) | h)
-      · exact Or.inl h
-      · exact Or.inr (Or.inl h)
-      · exact Or.inr (Or.inr (Or.inl h))
-    · rintro (h | h | h | ⟨k, hk, _⟩)
-      · exact Or.inl (Or.inl h)
-      · exact Or.inl (Or.inr h)
-      · exact Or.inr h
-      · exact absurd hk (Nat.not_lt_zero k)
+    simp (disch := omega) [this, q7mask_spec, q7mk, or_assoc]
   | n + 1 => by
     show (q7Cst n ||| q7mask (6 * n + 5) ||| q7mask (6 * n + 7)).testBit i = true ↔ _
-    rw [Nat.testBit_or, Nat.testBit_or, Bool.or_eq_true, Bool.or_eq_true, q7Cst_spec i hi n,
-      q7mask_spec _ i (by omega) hi, q7mask_spec _ i (by omega) hi]
-    unfold q7mk
-    constructor
-    · rintro ((h | h) | h)
-      · rcases h with h | h | h | ⟨k, hk, hk2⟩
-        · exact Or.inl h
-        · exact Or.inr (Or.inl h)
-        · exact Or.inr (Or.inr (Or.inl h))
-        · exact Or.inr (Or.inr (Or.inr ⟨k, by omega, hk2⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨n, by omega, Or.inl h⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨n, by omega, Or.inr h⟩))
-    · rintro (h | h | h | ⟨k, hk, hk2⟩)
-      · exact Or.inl (Or.inl (Or.inl h))
-      · exact Or.inl (Or.inl (Or.inr (Or.inl h)))
-      · exact Or.inl (Or.inl (Or.inr (Or.inr (Or.inl h))))
-      · by_cases hkn : k = n
-        · subst hkn
-          rcases hk2 with h | h
-          · exact Or.inl (Or.inr h)
-          · exact Or.inr h
-        · exact Or.inl (Or.inl (Or.inr (Or.inr (Or.inr ⟨k, by omega, hk2⟩))))
+    simp (disch := omega) only [Nat.testBit_or, Bool.or_eq_true, q7Cst_spec i hi n, q7mask_spec,
+      q7mk, Nat.exists_lt_succ_right, or_assoc]
 
-theorem q7mk_of_dvd {q s i : Nat} (hqs : q ∣ s) (hsi : s ∣ i) (hq : q < i) : q7mk q i :=
-  ⟨Nat.mod_eq_zero_of_dvd (Nat.dvd_trans hqs hsi), by omega⟩
-
-theorem q7S_spec (i : Nat) (hi : i < q7NN) :
-    q7S.testBit i = true ↔ (2 ≤ i ∧ ∀ m, m ∣ i → m = 1 ∨ m = i) := by
-  have hb : q7S.testBit i = !((q7Cst 190).testBit i) := by
-    unfold q7S
-    rw [Nat.testBit_xor, Nat.testBit_and, Nat.testBit_two_pow_sub_one]
-    have : decide (i < q7NN) = true := decide_eq_true hi
-    rw [this, Bool.and_true, Bool.true_xor]
-  rw [hb, Bool.not_eq_true', ← Bool.not_eq_true, q7Cst_spec i hi 190]
+theorem q7S_spec (i : Nat) (hi : i < q7NN) : q7S.testBit i = true ↔ i.Prime := by
+  rw [show q7S.testBit i = !(q7Cst 190).testBit i by simp [q7S, hi], Bool.not_eq_true',
+    ← Bool.not_eq_true, q7Cst_spec i hi 190]
   constructor
   · intro h
-    have h0 : i ≠ 0 := by
-      intro h0; subst h0; exact h (Or.inr (Or.inl ⟨rfl, by decide⟩))
-    have h1 : i ≠ 1 := fun h1 => h (Or.inl h1)
-    refine ⟨by omega, fun m hm => ?_⟩
-    by_cases hm1 : m = 1
-    · exact Or.inl hm1
-    by_cases hmi : m = i
-    · exact Or.inr hmi
-    exfalso
-    have hm0 : m ≠ 0 := by rintro rfl; exact h0 (Nat.eq_zero_of_zero_dvd hm)
-    have hmle : m ≤ i := Nat.le_of_dvd (by omega) hm
-    obtain ⟨e, he⟩ := hm
-    have he0 : e ≠ 0 := by rintro rfl; rw [Nat.mul_zero] at he; exact h0 he
-    have he1 : e ≠ 1 := by rintro rfl; rw [Nat.mul_one] at he; exact hmi he.symm
-    -- a small divisor s
-    obtain ⟨s, hs2, hs1140, hsi, hslt⟩ : ∃ s, 2 ≤ s ∧ s ≤ 1140 ∧ s ∣ i ∧ s < i := by
-      by_cases hm1140 : m ≤ 1140
-      · exact ⟨m, by omega, hm1140, ⟨e, he⟩, by omega⟩
-      · refine ⟨e, by omega, ?_, ⟨m, by rw [he, Nat.mul_comm]⟩, ?_⟩
-        · refine Nat.le_of_not_gt fun hce => ?_
-          have : 1141 * 1141 ≤ m * e := Nat.mul_le_mul (by omega) (by omega)
-          have : i < 1301881 := Nat.lt_trans hi (by decide)
-          omega
-        · have : 2 * e ≤ m * e := Nat.mul_le_mul_right _ (by omega)
-          omega
+    by_contra hp
     apply h
-    by_cases h2 : s % 2 = 0
-    · exact Or.inr (Or.inl (q7mk_of_dvd (Nat.dvd_of_mod_eq_zero h2) hsi (by omega)))
-    by_cases h3 : s % 3 = 0
-    · exact Or.inr (Or.inr (Or.inl (q7mk_of_dvd (Nat.dvd_of_mod_eq_zero h3) hsi (by omega))))
-    refine Or.inr (Or.inr (Or.inr ?_))
-    have hmk : q7mk s i := q7mk_of_dvd (Nat.dvd_refl s) hsi hslt
-    by_cases h5 : s % 6 = 5
-    · exact ⟨(s - 5) / 6, by omega, Or.inl (by rw [show 6 * ((s - 5) / 6) + 5 = s by omega]; exact hmk)⟩
-    · have h1 : s % 6 = 1 := by omega
-      exact ⟨(s - 7) / 6, by omega, Or.inr (by rw [show 6 * ((s - 7) / 6) + 7 = s by omega]; exact hmk)⟩
-  · rintro ⟨h2, hp⟩ h
-    have hq : ∀ q, 2 ≤ q → ¬ q7mk q i := by
-      rintro q hq ⟨hmod, hne⟩
-      rcases hp q (Nat.dvd_of_mod_eq_zero hmod) with h | h
-      · omega
-      · exact hne h.symm
-    rcases h with h | h | h | ⟨k, _, h | h⟩
-    · omega
-    · exact hq 2 (by decide) h
-    · exact hq 3 (by decide) h
-    · exact hq _ (by omega) h
-    · exact hq _ (by omega) h
+    have h1 : 1 ≠ i := fun e => h (.inl e)
+    have h0 : i ≠ 0 := fun e => h (.inr (.inl ⟨by omega, by omega⟩))
+    obtain ⟨s, h2, hd, hl, hs⟩ : ∃ s, 2 ≤ s ∧ s ∣ i ∧ s < i ∧ s ^ 2 ≤ i :=
+      ⟨_, (Nat.minFac_prime h1.symm).two_le, Nat.minFac_dvd i,
+        (Nat.not_prime_iff_minFac_lt (by omega)).1 hp, Nat.minFac_sq_le_self (by omega) hp⟩
+    have : s < 1141 := by nlinarith [show i < 1299710 from hi]
+    by_cases h2' : 2 ∣ s
+    · exact .inr (.inl ⟨Nat.mod_eq_zero_of_dvd (h2'.trans hd), by omega⟩)
+    by_cases h3 : 3 ∣ s
+    · exact .inr (.inr (.inl ⟨Nat.mod_eq_zero_of_dvd (h3.trans hd), by omega⟩))
+    obtain ⟨k, rfl | rfl⟩ : ∃ k, s = 6 * k + 5 ∨ s = 6 * k + 7 := by
+      rcases (by omega : s % 6 = 5 ∨ s % 6 = 1) with h | h
+      exacts [⟨s / 6, by omega⟩, ⟨s / 6 - 1, by omega⟩]
+    · exact .inr (.inr (.inr ⟨k, by omega, .inl ⟨Nat.mod_eq_zero_of_dvd hd, by omega⟩⟩))
+    · exact .inr (.inr (.inr ⟨k, by omega, .inr ⟨Nat.mod_eq_zero_of_dvd hd, by omega⟩⟩))
+  · intro hp h
+    rcases h with rfl | h | h | ⟨k, -, h | h⟩
+    · exact Nat.not_prime_one hp
+    all_goals exact (hp.eq_one_or_self_of_dvd _ (Nat.dvd_of_mod_eq_zero h.1)).elim (by omega) h.2.symm
 
 
 def q7np5 (c : Nat) : Bool := c % 10 != c / 10000 % 10 || c / 10 % 10 != c / 1000 % 10
@@ -426,77 +356,22 @@ theorem q7run_spec : ∀ n i a, q7run n i a (q7bitsAt q7S 0 a) = true →
 theorem q7chk_ok : (q7run 300 0 0 0 && q7pc ((q7S >>> 0) % 2 ^ 1299710) == 100000) = true := by
   decide +kernel
 
-theorem q7top_spec : q7bitsAt q7S 0 1299710 = 100000 := by
-  have h := q7chk_ok
-  simp only [Bool.and_eq_true, beq_iff_eq] at h
-  rw [← q7seg_spec q7S 0 1299710 (by decide)]
-  exact h.2
+theorem q7cand_eq : ∀ b < 3, ∀ c < 10, ∀ d < 10,
+    q7cand (100 * b + 10 * c + d) = 1000001 + 100010 * b + 10100 * c + 1000 * d := by
+  decide +kernel
 
-theorem q7np5_pal : ∀ e0, e0 < 10 → ∀ e1, e1 < 10 → ∀ e2, e2 < 10 →
-    q7np5 (e0 + 10 * e1 + 100 * e2 + 1000 * e1 + 10000 * e0) = false := by
-  first
-    | decide +kernel
-    | decide
-
-theorem q7np5_spec (c : Nat) (h : q7np5 c = true) (e0 e1 e2 : Nat) (h0 : e0 < 10) (h1 : e1 < 10)
-    (h2 : e2 < 10) : c ≠ e0 + 10 * e1 + 100 * e2 + 1000 * e1 + 10000 * e0 := by
-  intro hc
-  subst hc
-  rw [q7np5_pal e0 h0 e1 h1 e2 h2] at h
-  exact Bool.false_ne_true h
-
-theorem q7cand_spec (x1 x2 x3 : Nat) (hx2 : x2 < 10) (hx3 : x3 < 10)
-    (hp2 : 1000001 + 100010 * x1 + 10100 * x2 + 1000 * x3 ≤ 1299709)
-    (hpr : q7S.testBit (1000001 + 100010 * x1 + 10100 * x2 + 1000 * x3) = true) :
-    q7np5 (q7bitsAt q7S 0 (1000001 + 100010 * x1 + 10100 * x2 + 1000 * x3 + 1)) = true := by
-  have h := q7chk_ok
-  simp only [Bool.and_eq_true, beq_iff_eq] at h
-  have hr := h.1
-  have hb : q7bitsAt q7S 0 0 = 0 := rfl
-  rw [← hb] at hr
-  obtain ⟨i, hi_def⟩ : ∃ i, i = 100 * x1 + 10 * x2 + x3 := ⟨_, rfl⟩
-  have hi : i < 300 := by omega
-  have hci : q7cand i = 1000001 + 100010 * x1 + 10100 * x2 + 1000 * x3 := by
-    unfold q7cand
-    have e1 : i / 100 = x1 := by omega
-    have e2 : i / 10 % 10 = x2 := by omega
-    have e3 : i % 10 = x3 := by omega
-    rw [e1, e2, e3]
-  have := q7run_spec 300 0 0 hr i (Nat.zero_le _) (by omega)
-  rw [hci] at this
-  unfold q7okp at this
-  simp only [Bool.or_eq_true] at this
-  rcases this with (h1 | h1) | h1
-  · rw [Nat.blt_eq] at h1; omega
-  · rw [hpr] at h1; exact absurd h1 (by decide)
-  · exact h1
-
-end A2385H1A
-
-namespace A2385H1B
-
-open A2385H1A
+theorem q7np5_pal : ∀ a < 10, ∀ b < 10, ∀ c < 10,
+    q7np5 (a + 10 * (b + 10 * (c + 10 * (b + 10 * a)))) = false := by
+  decide +kernel
 
 theorem q7count_eq (inst : DecidablePred Nat.Prime) : ∀ n, n ≤ q7NN → Nat.count Nat.Prime n = q7bitsAt q7S 0 n
   | 0, _ => by rw [Nat.count_zero]; rfl
   | n + 1, h => by
     rw [Nat.count_succ, q7count_eq inst n (by omega), q7bitsAt_succ, Nat.zero_add]
-    have hn : n < q7NN := by omega
-    by_cases hp : Nat.Prime n
-    · have h1 : q7S.testBit n = true := (q7S_spec n hn).2 (Nat.prime_def.1 hp)
-      rw [if_pos hp, h1]
-      rfl
-    · have h1 : q7S.testBit n = false := by
-        cases h' : q7S.testBit n
-        · rfl
-        · exact absurd (Nat.prime_def.2 ((q7S_spec n hn).1 h')) hp
-      rw [if_neg hp, h1]
-      rfl
+    cases e : q7S.testBit n <;> simp [← q7S_spec n (by omega), e]
 
-theorem q7pc_eq (p : ℕ) (hp : p < q7NN) : Nat.primeCounting p = q7bitsAt q7S 0 (p + 1) := by
-  first
-    | exact q7count_eq _ (p + 1) hp
-    | (rw [Nat.primeCounting, Nat.primeCounting']; exact q7count_eq _ (p + 1) hp)
+theorem q7pc_eq (p : ℕ) (hp : p < q7NN) : Nat.primeCounting p = q7bitsAt q7S 0 (p + 1) :=
+  q7count_eq _ (p + 1) hp
 
 theorem q7list7 {α : Type} : ∀ (L : List α), L.length = 7 → ∃ a b c d e f g, L = [a, b, c, d, e, f, g]
   | [a, b, c, d, e, f, g], _ => ⟨a, b, c, d, e, f, g, rfl⟩
@@ -504,82 +379,34 @@ theorem q7list7 {α : Type} : ∀ (L : List α), L.length = 7 → ∃ a b c d e 
 theorem q7list5 {α : Type} : ∀ (L : List α), L.length = 5 → ∃ a b c d e, L = [a, b, c, d, e]
   | [a, b, c, d, e], _ => ⟨a, b, c, d, e, rfl⟩
 
-theorem q7pal7 (p : ℕ) (hlen : (Nat.digits 10 p).length = 7) (hpal : (Nat.digits 10 p).Palindrome) :
-    ∃ a b c d, a < 10 ∧ b < 10 ∧ c < 10 ∧ d < 10 ∧
-      p = a + 10 * b + 100 * c + 1000 * d + 10000 * c + 100000 * b + 1000000 * a := by
-  obtain ⟨a, b, c, d, e, f, g, hL⟩ := q7list7 _ hlen
-  have hr := hpal.reverse_eq
-  rw [hL] at hr
-  have hr' : [g, f, e, d, c, b, a] = [a, b, c, d, e, f, g] := hr
-  simp only [List.cons.injEq] at hr'
-  have hv := Nat.ofDigits_digits 10 p
-  rw [hL] at hv
-  simp only [Nat.ofDigits_cons, Nat.ofDigits_nil] at hv
-  try simp only [Nat.cast_id] at hv
-  have hlt : ∀ x, x ∈ Nat.digits 10 p → x < 10 := fun x hx => Nat.digits_lt_base (by decide) hx
-  rw [hL] at hlt
-  have ha := hlt a (.head _)
-  have hb := hlt b (.tail _ (.head _))
-  have hc := hlt c (.tail _ (.tail _ (.head _)))
-  have hd := hlt d (.tail _ (.tail _ (.tail _ (.head _))))
-  refine ⟨a, b, c, d, ha, hb, hc, hd, ?_⟩
-  omega
+end A2385H1A
 
-theorem q7pal5 (q : ℕ) (hlen : (Nat.digits 10 q).length = 5) (hpal : (Nat.digits 10 q).Palindrome) :
-    ∃ a b c, a < 10 ∧ b < 10 ∧ c < 10 ∧
-      q = a + 10 * b + 100 * c + 1000 * b + 10000 * a := by
-  obtain ⟨a, b, c, d, e, hL⟩ := q7list5 _ hlen
-  have hr := hpal.reverse_eq
-  rw [hL] at hr
-  have hr' : [e, d, c, b, a] = [a, b, c, d, e] := hr
-  simp only [List.cons.injEq] at hr'
-  have hv := Nat.ofDigits_digits 10 q
-  rw [hL] at hv
-  simp only [Nat.ofDigits_cons, Nat.ofDigits_nil] at hv
-  try simp only [Nat.cast_id] at hv
-  have hlt : ∀ x, x ∈ Nat.digits 10 q → x < 10 := fun x hx => Nat.digits_lt_base (by decide) hx
-  rw [hL] at hlt
-  have ha := hlt a (.head _)
-  have hb := hlt b (.tail _ (.head _))
-  have hc := hlt c (.tail _ (.tail _ (.head _)))
-  refine ⟨a, b, c, ha, hb, hc, ?_⟩
-  omega
-
-theorem q7h1_core (p : ℕ) (hprime : Nat.Prime p) (hpal : (Nat.digits 10 p).Palindrome)
-    (hqpal : (Nat.digits 10 (Nat.primeCounting p)).Palindrome)
-    (hlen : (Nat.digits 10 p).length = 7) (hqlen : (Nat.digits 10 (Nat.primeCounting p)).length = 5) :
-    False := by
-  have hq5 : Nat.primeCounting p < 10 ^ 5 := by
-    have := Nat.lt_base_pow_length_digits (b := 10) (m := Nat.primeCounting p) (by decide)
-    rw [hqlen] at this
-    exact this
-  have hq5' : Nat.primeCounting p < 100000 := hq5
-  have hp6 : 10 ^ 7 ≤ 10 * p := by
-    have := Nat.base_pow_length_digits_le 10 p (by decide) (by
-      intro h0; rw [h0] at hprime; exact absurd (Nat.prime_def.1 hprime).1 (by decide))
-    rw [hlen] at this
-    exact this
-  have hp6' : 10000000 ≤ 10 * p := hp6
-  have hNN : q7NN = 1299710 := rfl
-  have hple : p ≤ 1299709 := by
-    refine Nat.le_of_not_gt fun hgt => ?_
-    have hm := Nat.monotone_primeCounting (show 1299709 ≤ p by omega)
-    rw [q7pc_eq 1299709 (by rw [hNN]; decide), q7top_spec] at hm
-    omega
-  obtain ⟨a, b, c, d, ha, hb, hc, hd, hp⟩ := q7pal7 p hlen hpal
-  have ha1 : a = 1 := by omega
-  subst ha1
-  have hb2 : b < 3 := by omega
-  have hS : q7S.testBit (1000001 + 100010 * b + 10100 * c + 1000 * d) = true := by
-    rw [show 1000001 + 100010 * b + 10100 * c + 1000 * d = p by omega]
-    exact (q7S_spec p (by rw [hNN]; omega)).2 (Nat.prime_def.1 hprime)
-  have hn := q7cand_spec b c d hc hd (by omega) hS
-  rw [show 1000001 + 100010 * b + 10100 * c + 1000 * d = p by omega, ← q7pc_eq p (by rw [hNN]; omega)] at hn
-  obtain ⟨e0, e1, e2, h0, h1, h2, hq⟩ := q7pal5 _ hqlen hqpal
-  exact q7np5_spec _ hn e0 e1 e2 h0 h1 h2 hq
-
-end A2385H1B
-
+open A2385H1A in
 theorem OMA.solution : OMA.R_oeis_a002385_R2_H2_R1.H1 := by
-  intro p _ hp hq hlen hqlen
-  exact A2385H1B.q7h1_core p hp.1 hp.2 hq.2 hlen hqlen
+  rintro p - ⟨hprime, hpal⟩ ⟨-, hqpal⟩ hlen hqlen
+  have h := q7chk_ok
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  have hNN : q7NN = 1299710 := rfl
+  have h6 : 1000000 ≤ p := (Nat.lt_digits_length_iff (b := 10) (k := 6) (by norm_num) p).1 (by omega)
+  obtain ⟨a, b, c, d, e, f, g, hL⟩ := q7list7 _ hlen
+  obtain ⟨a', b', c', d', e', hL'⟩ := q7list5 _ hqlen
+  have hr := hpal.reverse_eq
+  have hr' := hqpal.reverse_eq
+  have hv := Nat.ofDigits_digits 10 p
+  have hv' := Nat.ofDigits_digits 10 p.primeCounting
+  have hl : ∀ x ∈ Nat.digits 10 p, x < 10 := fun x => Nat.digits_lt_base (by decide)
+  have hl' : ∀ x ∈ Nat.digits 10 p.primeCounting, x < 10 := fun x => Nat.digits_lt_base (by decide)
+  simp [hL, hL', Nat.ofDigits] at hr hr' hv hv' hl hl'
+  have hp : p ≤ 1299709 := by
+    by_contra hc
+    have hm := Nat.monotone_primeCounting (by omega : 1299709 ≤ p)
+    rw [q7pc_eq 1299709 (by omega), ← q7seg_spec q7S 0 1299710 (by decide), h.2] at hm
+    omega
+  have := q7run_spec 300 0 0 h.1 (100 * b + 10 * c + d) (by omega) (by omega)
+  rw [q7cand_eq b (by omega) c (by omega) d (by omega),
+    show 1000001 + 100010 * b + 10100 * c + 1000 * d = p by omega, ← q7pc_eq p (by omega), q7okp,
+    (q7S_spec p (by omega)).2 hprime,
+    show p.primeCounting = a' + 10 * (b' + 10 * (c' + 10 * (b' + 10 * a'))) by omega,
+    q7np5_pal a' (by omega) b' (by omega) c' (by omega)] at this
+  simp at this
+  omega

@@ -1,41 +1,47 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R2_H1_R2_H3_R3
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R2_H1_R2_H3_R3.H1 := by
-  intro c a S hcodd ha hS heq
-  have hc0 : c ≠ 0 := hcodd.pos.ne'
-  have h2dvd_b : 2 ∣ 2 ^ a * c := dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c
-  have hSodd : ∀ p ∈ S, p ≠ 2 ∧ p % 2 = 1 := by
+  intro c a S hc ha hS heq
+  have h2dvd : ∀ p ∈ S, 2 ∣ 1 + p := by
     intro p hp
-    obtain ⟨hpp, hnd⟩ := hS p hp
-    have hp2 : p ≠ 2 := fun h => hnd (h ▸ h2dvd_b)
-    exact ⟨hp2, hpp.eq_two_or_odd.resolve_left hp2⟩
-  have hu_ne : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun _ _ => by omega)
-  have hS1_ne : (∏ p ∈ S, (1 + p)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun _ _ => by omega)
-  have hSp_ne : (∏ p ∈ S, p) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun p hp => (hS p hp).1.ne_zero)
-  have hb_ne : 2 * (2 ^ a * c) ≠ 0 := by positivity
-  have hv_eq := congrArg (fun m => m.factorization 2) heq
-  rw [Nat.factorization_mul hu_ne hS1_ne, Finsupp.add_apply,
-      Nat.factorization_mul hb_ne hSp_ne, Finsupp.add_apply] at hv_eq
-  have hSp_fac2 : (∏ p ∈ S, p).factorization 2 = 0 := by
-    rw [Nat.factorization_prod (fun p hp => (hS p hp).1.ne_zero), Finsupp.finsetSum_apply]
-    refine Finset.sum_eq_zero fun p hp => ?_
-    exact Nat.factorization_eq_zero_of_not_dvd (by have := (hSodd p hp).2; omega)
-  have hc_fac2 : c.factorization 2 = 0 := Nat.factorization_eq_zero_of_not_dvd hcodd.not_two_dvd_nat
-  have hb_fac2 : (2 * (2 ^ a * c)).factorization 2 = a + 1 := by
-    have hrw : 2 * (2 ^ a * c) = 2 ^ (a + 1) * c := by rw [pow_succ', mul_assoc]
-    rw [hrw, Nat.factorization_mul (by positivity) hc0, Finsupp.add_apply,
-        Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same, hc_fac2, add_zero]
-  have hsum_le : ∑ p ∈ S, (1 + p).factorization 2 ≤ a + 1 := by
-    have hprod_fac : (∏ p ∈ S, (1 + p)).factorization 2 = ∑ p ∈ S, (1 + p).factorization 2 := by
-      rw [Nat.factorization_prod (fun _ _ => by omega), Finsupp.finsetSum_apply]
+    obtain ⟨hp_prime, hp_ndvd⟩ := hS p hp
+    have hp_ne_two : p ≠ 2 := by
+      rintro rfl
+      apply hp_ndvd
+      have ha1 : 1 ≤ a := by omega
+      exact dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c
+    rcases hp_prime.eq_two_or_odd with rfl | hp_odd
+    · exact absurd rfl hp_ne_two
+    · exact ⟨(1 + p) / 2, by omega⟩
+  have hdvd_prod_aux : ∀ T : Finset ℕ, (∀ p ∈ T, 2 ∣ 1 + p) → 2 ^ T.card ∣ ∏ p ∈ T, (1 + p) := by
+    intro T hT
+    induction T using Finset.induction_on with
+    | empty => simp
+    | @insert x s hxs ih =>
+      rw [Finset.card_insert_of_notMem hxs, Finset.prod_insert hxs, pow_succ']
+      exact mul_dvd_mul (hT x (Finset.mem_insert_self x s))
+        (ih (fun p hp => hT p (Finset.mem_insert_of_mem hp)))
+  have hdvd_prod : 2 ^ S.card ∣ ∏ p ∈ S, (1 + p) := hdvd_prod_aux S h2dvd
+  have hdvd_rhs : 2 ^ S.card ∣ 2 ^ (a + 1) * (c * ∏ p ∈ S, p) := by
+    have h1 : 2 ^ S.card ∣ (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) * (∏ p ∈ S, (1 + p)) :=
+      dvd_mul_of_dvd_right hdvd_prod _
+    rw [heq] at h1
+    have hring : (2 * (2 ^ a * c)) * (∏ p ∈ S, p) = 2 ^ (a + 1) * (c * ∏ p ∈ S, p) := by ring
+    rwa [hring] at h1
+  have hcop_c : Nat.Coprime 2 c := by
+    rw [Nat.prime_two.coprime_iff_not_dvd]
+    obtain ⟨k, rfl⟩ := hc
     omega
-  have hge1 : ∀ p ∈ S, 1 ≤ (1 + p).factorization 2 := by
+  have hcop_S : Nat.Coprime 2 (∏ p ∈ S, p) := by
+    apply Nat.Coprime.prod_right
     intro p hp
-    have h2d : 2 ∣ 1 + p := by have := (hSodd p hp).2; omega
-    exact (Nat.prime_two.dvd_iff_one_le_factorization (by omega)).mp h2d
-  calc S.card = ∑ _p ∈ S, 1 := by simp
-    _ ≤ ∑ p ∈ S, (1 + p).factorization 2 := Finset.sum_le_sum hge1
-    _ ≤ a + 1 := hsum_le
+    obtain ⟨hp_prime, hp_ndvd⟩ := hS p hp
+    have hp_ne_two : p ≠ 2 := by
+      rintro rfl
+      apply hp_ndvd
+      exact dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c
+    exact (Nat.coprime_primes Nat.prime_two hp_prime).mpr hp_ne_two.symm
+  have hcop : Nat.Coprime (2 ^ S.card) (c * ∏ p ∈ S, p) :=
+    (hcop_c.mul_right hcop_S).pow_left S.card
+  have hdvd_pow : 2 ^ S.card ∣ 2 ^ (a + 1) := hcop.dvd_of_dvd_mul_right hdvd_rhs
+  exact (Nat.pow_dvd_pow_iff_le_right (by norm_num)).mp hdvd_pow

@@ -1,43 +1,45 @@
 import OMAStatements.S_mo_271766
-import Mathlib
+import Mathlib.Algebra.BigOperators.Fin
 
 open OMA.S_mo_271766
-
-private lemma col {n : ℕ} (c : Fin (n + 1) → ℝ) (k : ℕ) (hk : k < n) :
-    (C c).mulVec (Pi.single ⟨k, by omega⟩ 1) = Pi.single ⟨k + 1, by omega⟩ 1 := by
-  funext i
-  simp only [Matrix.mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, if_true]
-  have hne : (⟨k, by omega⟩ : Fin (n + 1)) ≠ Fin.last n := by
-    intro h; have := congrArg Fin.val h; simp at this; omega
-  simp [C, Fin.ext_iff]
-  omega
-
-private lemma inner1 (n : ℕ) (j : Fin n) :
-    ∑ i : Fin (n + 1), (if (i : ℕ) = (j : ℕ) + 1 then (1 : ℝ) else 0) = 1 := by
-  have : ∀ i : Fin (n + 1), ((i : ℕ) = (j : ℕ) + 1) ↔ i = j.succ := by
-    intro i; simp [Fin.ext_iff]
-  simp only [this]
-  simp
+open BigOperators
 
 theorem OMA.solution : type_of% @OMA.S_mo_271766.main := by
+  classical
   intro n c
-  refine ⟨fun k hk => ?_, ?_⟩
-  · induction k with
-    | zero => rw [pow_zero, Matrix.one_mulVec]; rfl
+  have hcol (j : Fin n) (i : Fin (n + 1)) :
+      C c i j.castSucc = (Pi.single j.succ (1 : ℝ) : Fin (n + 1) → ℝ) i := by
+    by_cases h : i = j.succ
+    · subst i
+      simp [C, Fin.castSucc_ne_last]
+    · have hv : (i : ℕ) ≠ (j : ℕ) + 1 := by
+        intro he
+        apply h
+        exact Fin.ext he
+      simp [C, Fin.castSucc_ne_last, hv, h, Ne.symm h]
+  constructor
+  · intro k hk
+    induction k with
+    | zero =>
+        rw [pow_zero, Matrix.one_mulVec]
+        rfl
     | succ k ih =>
-      rw [pow_succ', ← Matrix.mulVec_mulVec, ih (by omega), col c k (by omega)]
-  · simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.transpose_apply]
+        have hkn : k < n := by omega
+        let j : Fin n := ⟨k, hkn⟩
+        rw [pow_succ', ← Matrix.mulVec_mulVec, ih (by omega)]
+        change (C c).mulVec (Pi.single j.castSucc 1) = Pi.single j.succ 1
+        rw [Matrix.mulVec_single_one]
+        funext i
+        exact hcol j i
+  · simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply]
     rw [Fin.sum_univ_castSucc]
-    have hl : ∀ i, C c i (Fin.last n) = c i := fun i => by simp [C]
-    have hc : ∀ i (j : Fin n), C c i j.castSucc = if (i : ℕ) = (j : ℕ) + 1 then 1 else 0 := by
-      intro i j
-      have : j.castSucc ≠ Fin.last n := Fin.castSucc_ne_last j
-      simp [C, this]
-    simp only [hl, hc]
-    have : ∀ (i : Fin (n + 1)) (j : Fin n),
-        (if (i : ℕ) = (j : ℕ) + 1 then (1 : ℝ) else 0) * (if (i : ℕ) = (j : ℕ) + 1 then 1 else 0) =
-          if (i : ℕ) = (j : ℕ) + 1 then 1 else 0 := by
-      intro i j; split_ifs <;> simp
-    simp only [this, inner1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      mul_one, sq]
+    have hnorm (j : Fin n) :
+        (∑ i, C c i j.castSucc * C c i j.castSucc) = 1 := by
+      simp_rw [hcol j]
+      rw [Finset.sum_eq_single j.succ]
+      · simp
+      · intro i _ hi
+        simp [hi, Ne.symm hi]
+      · simp
+    simp_rw [hnorm]
+    simp [C, pow_two]

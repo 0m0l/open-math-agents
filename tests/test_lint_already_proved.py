@@ -190,7 +190,42 @@ for rel, want, args in ((f"proofs/{TW}.lean", [f"proofs/{TWIN_OF}.lean"], True),
     good = r.returncode == 0 and got == want and (("OMA_LINT_BASE_FILES" in r.stdout) == args)
     print("PASS" if good else "FAIL", f"batch_check stage_lint_base {rel}", "" if good else (got, r.stdout, r.stderr))
     failures += not good
-shutil.rmtree(W)
+# (what main has could not be read, or lint could not say what it asks: said, 1, never a check without the rules; a main
+# whose lint has no --base-paths: no list and 0, as before) and prepare defers the file, before anything is linted (a fault counts: five reject a file)
+lint_py = W / "root" / "tools" / "lint.py"
+lint_text = lint_py.read_text(encoding="utf-8")
+lint_py.unlink()   # (a copy of its own: hard links or not, main's stays)
+for name, text, ws, want in (("no lint.py", None, str(tmp), 0), ("lint.py unreadable", "", str(tmp), 1), ("main's tree unreadable", lint_text, str(W), 1), ("lint fails", lint_text + "\nraise SystemExit(3)\n", str(tmp), 1),
+                             ("lint without --base-paths", "import sys\nsys.exit(2)\n", str(tmp), 0)):
+    if want and "fails" in name:
+        text = text.replace('if len(sys.argv) == 3 and sys.argv[1] == "--base-paths":', 'if sys.argv[1] == "--base-paths":\n    sys.exit(3)\nif 0:')
+    if "unreadable" in name and not text:
+        lint_py.mkdir()   # (root reads any file: a directory in its place is what no one can)
+    elif text is not None:
+        if lint_py.is_dir():
+            lint_py.rmdir()
+        lint_py.write_text(text, encoding="utf-8")
+    r = subprocess.run(["bash", "-c", fn[a:b] + '\nstage_lint_base "$1" "$2"', "stage", str(W), f"proofs/{TW}.lean"], env={**os.environ, "WS": ws}, capture_output=True, text=True)
+    good = r.returncode == want and not (W / "lint-base").exists() and not (W / "lint-base.tmp").exists()
+    print("PASS" if good else "FAIL", f"batch_check stage_lint_base, {name}: {want}", "" if good else (r.returncode, r.stdout, r.stderr))
+    failures += not good
+base0 = commit({})
+sub = commit({"proofs/lintbase-probe.lean": "-- probe\n"})
+git("checkout", "-q", "--detach", base0)
+p0, p1 = fn.index("prepare() {"), fn.index("\n}\n", fn.index("prepare() {")) + 3
+stubs = ('judged_commit() { printf %s "$1"; }; stage_proposal() { :; }; stage_submission() { :; }; stage_lint_inputs() { return 1; }\n'
+         'stage_lint_base() { return "$LB"; }\n')
+P = Path(tempfile.mkdtemp())
+for lb, want in (("1", {"verdict": "defer", "reason": "could not read what main has for the already-proved rules: tried again"}), ("0", None)):
+    for d in ("proofs", "reductions", "statements"):
+        (tmp / d).mkdir(exist_ok=True)
+    r = subprocess.run(["bash", "-c", stubs + fn[p0:p1] + '\nprepare "$1" 1 "$2"', "prep", str(P / "w"), sub], env={**os.environ, "WS": str(tmp), "LB": lb}, capture_output=True, text=True)
+    v = P / "w" / "verdict.json"
+    got = json.loads(v.read_text()) if v.exists() else None
+    good = got == want and r.returncode == (0 if want else 1) and (P / "w" / "file").exists() == (want is None)
+    print("PASS" if good else "FAIL", f"batch_check prepare, the lint base {'unreadable' if want else 'listed'}", "" if good else (r.returncode, got, r.stderr))
+    failures += not good
+shutil.rmtree(P); shutil.rmtree(W)
 
 # ---- tools/writer_publish.py lint_env: the publisher's lint runs name the main they check against ----------------
 probe = ("import importlib.util, json, sys\n"

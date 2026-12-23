@@ -1,66 +1,50 @@
 import OMAStatements.S_mo_124903
+import Mathlib
 
+open OMA.S_mo_124903
 open MeasureTheory Filter
 open scoped ENNReal NNReal Topology
 
-namespace OMA.P_mo_124903
-
-private theorem unifIntegrable_one_of_bound_two {Ω : Type} [MeasurableSpace Ω]
-    {P : Measure Ω} {D : ℕ → Ω → ℝ} {C : ℝ≥0}
-    (hD : ∀ n, AEStronglyMeasurable (D n) P)
-    (hC : ∀ n, eLpNorm (D n) 2 P ≤ C) :
-    UnifIntegrable D 1 P := by
-  intro ε hε
-  obtain ⟨r, hr, hrC⟩ := ENNReal.exists_nnreal_pos_mul_lt
-    (a := (C : ℝ≥0∞)) (b := ENNReal.ofReal ε) ENNReal.coe_ne_top
-    (by simp [hε])
-  refine ⟨(r : ℝ) ^ 2, by positivity, ?_⟩
-  intro n s hs hsmall
-  have hsqrt : P s ^ (1 / 2 : ℝ) ≤ (r : ℝ≥0∞) := by
-    calc
-      P s ^ (1 / 2 : ℝ) ≤ ENNReal.ofReal ((r : ℝ) ^ 2) ^ (1 / 2 : ℝ) :=
-        ENNReal.rpow_le_rpow hsmall (by norm_num)
-      _ = (r : ℝ≥0∞) := by
-        rw [ENNReal.ofReal_pow r.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-          ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-        norm_num
-  have hHolder :=
-    eLpNorm_le_eLpNorm_mul_rpow_measure_univ (p := 1) (q := 2)
-      (by norm_num) (μ := P.restrict s) (hD n).restrict
-  calc
-    eLpNorm (s.indicator (D n)) 1 P = eLpNorm (D n) 1 (P.restrict s) :=
-      eLpNorm_indicator_eq_eLpNorm_restrict hs
-    _ ≤ eLpNorm (D n) 2 (P.restrict s) * P s ^ (1 / 2 : ℝ) := by
-      norm_num [Measure.restrict_apply_univ] at hHolder ⊢
-      exact hHolder
-    _ ≤ (C : ℝ≥0∞) * r :=
-      mul_le_mul' ((eLpNorm_restrict_le _ _ _ _).trans (hC n)) hsqrt
-    _ ≤ ENNReal.ofReal ε := by simpa only [mul_comm] using hrC.le
-
-end OMA.P_mo_124903
-
 theorem OMA.solution : type_of% @OMA.S_mo_124903.main := by
-  intro Ω 𝓕 P hP 𝓕₁ hsub D d hD hd hbound hlim hmean
-  letI : MeasurableSpace Ω := 𝓕
+  intro Ω 𝓕 P _ 𝓕₁ hsub D d hD hd hbound hlim hmean
   obtain ⟨C, hC⟩ := hbound
-  have hD₁ : ∀ n, Integrable (D n) P := fun n => (hD n).integrable (by norm_num)
-  have hd₁ : Integrable d P := hd.integrable (by norm_num)
-  have hUI := OMA.P_mo_124903.unifIntegrable_one_of_bound_two
-    (fun n => (hD n).aestronglyMeasurable) hC
-  have hL₁ := tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top
-    (fun n => (hD n).aestronglyMeasurable) (memLp_one_iff_integrable.mpr hd₁) hUI hlim
-  refine (ae_eq_condExp_of_forall_setIntegral_eq hsub hd₁
-    (g := (0 : Ω → ℝ)) (fun s _ _ => integrable_zero Ω ℝ (P.restrict s))
-    ?_ stronglyMeasurable_zero.aestronglyMeasurable).symm
-  intro s hs _
-  have hzero (n : ℕ) : ∫ x in s, D n x ∂P = 0 := by
-    rw [← setIntegral_condExp hsub (hD₁ n) hs]
-    calc
-      _ = ∫ x in s, (0 : Ω → ℝ) x ∂P :=
-        setIntegral_congr_ae (hsub s hs) ((hmean n).mono fun x hx _ => hx)
-      _ = 0 := integral_zero _ _
-  have hInt := tendsto_setIntegral_of_L1' d hd₁.aestronglyMeasurable
-    (Eventually.of_forall hD₁) hL₁ s
-  simp only [hzero] at hInt
-  simpa only [Pi.zero_apply, integral_zero] using
-    (tendsto_nhds_unique tendsto_const_nhds hInt)
+  have hui : UnifIntegrable D 1 P := by
+    intro ε hε
+    refine ⟨(ε / ((C : ℝ) + 1)) ^ 2, by positivity, fun n s hs hμs => ?_⟩
+    rw [eLpNorm_indicator_eq_eLpNorm_restrict hs]
+    have h12 : (1 : ℝ≥0∞) ≤ 2 := one_le_two
+    calc eLpNorm (D n) 1 (P.restrict s)
+        ≤ eLpNorm (D n) 2 (P.restrict s) *
+            (P.restrict s Set.univ) ^ (1 / (1 : ℝ≥0∞).toReal - 1 / (2 : ℝ≥0∞).toReal) :=
+          eLpNorm_le_eLpNorm_mul_rpow_measure_univ h12 (hD n).1.restrict
+      _ ≤ (C : ℝ≥0∞) * (ENNReal.ofReal ((ε / ((C : ℝ) + 1)) ^ 2)) ^ (1 / 2 : ℝ) := by
+          rw [Measure.restrict_apply_univ]
+          norm_num
+          gcongr
+          exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hC n)
+      _ ≤ ((C : ℝ≥0∞) + 1) * (ENNReal.ofReal ((ε / ((C : ℝ) + 1)) ^ 2)) ^ (1 / 2 : ℝ) := by
+          gcongr
+          exact le_self_add
+      _ = ENNReal.ofReal ε := by
+          have hC1 : (0 : ℝ) < (C : ℝ) + 1 := by positivity
+          have hq : 0 ≤ ε / ((C : ℝ) + 1) := div_nonneg hε.le hC1.le
+          rw [ENNReal.ofReal_rpow_of_nonneg (sq_nonneg _) (by positivity),
+            ← Real.rpow_two, ← Real.rpow_mul hq, show (2 : ℝ) * (1 / 2) = 1 by norm_num,
+            Real.rpow_one, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_one,
+            ← ENNReal.ofReal_add C.coe_nonneg zero_le_one,
+            ← ENNReal.ofReal_mul hC1.le, mul_div_cancel₀ _ hC1.ne']
+  have hL1 : Tendsto (fun n => eLpNorm (D n - d) 1 P) atTop (𝓝 0) :=
+    tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top (fun n => (hD n).1)
+      (hd.mono_exponent one_le_two) hui hlim
+  refine (ae_eq_condExp_of_forall_setIntegral_eq hsub (hd.integrable one_le_two)
+    (fun _ _ _ => integrableOn_zero) (fun s hs _ => ?_) aestronglyMeasurable_zero).symm
+  have h_tend : Tendsto (fun n => ∫ x in s, D n x ∂P) atTop (𝓝 (∫ x in s, d x ∂P)) :=
+    tendsto_setIntegral_of_L1' d hd.1 (Eventually.of_forall fun n => (hD n).integrable one_le_two)
+      hL1 s
+  have h_zero : ∀ n, ∫ x in s, D n x ∂P = 0 := fun n => by
+    rw [← setIntegral_condExp hsub ((hD n).integrable one_le_two) hs,
+      setIntegral_congr_ae (hsub s hs) ((hmean n).mono fun x hx _ => hx)]
+    simp
+  simp_rw [h_zero] at h_tend
+  have h_int_d : 0 = ∫ x in s, d x ∂P := tendsto_nhds_unique tendsto_const_nhds h_tend
+  simpa using h_int_d
