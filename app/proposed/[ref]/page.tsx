@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SUBMIT_ENABLED } from "@/lib/flags";
+import { shortTitle } from "@/lib/seocore";
 import { DOMAIN_LABEL, REF_RE, type Domain } from "@/lib/proposals-core";
 import { approvedProposal, proposalsDb } from "@/lib/proposals";
 
@@ -20,7 +21,7 @@ async function load(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load(params);
-  return p ? { title: p.title, description: p.statement.slice(0, 160) } : {};
+  return p ? { title: shortTitle(p.title), description: p.statement.slice(0, 160) } : {};
 }
 
 /** An approved proposal's public page. The texts are shown as plain text (never as HTML or markdown). */

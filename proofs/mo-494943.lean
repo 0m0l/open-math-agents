@@ -28,20 +28,10 @@ lemma counterOut_isOutRegular5 : OMA.S_mo_494943.IsOutRegular5 counterOut := by
   intro v
   fin_cases v <;> decide
 
-def okM (c0 c1 c2 c3 c4 c5 c6 c7 c8 : Fin 3) : Bool :=
-  (c0 == c1 || c0 == c2 || c0 == c4 || c0 == c6 || c0 == c8) &&
-  (c1 == c0 || c1 == c2 || c1 == c3 || c1 == c6 || c1 == c7) &&
-  (c2 == c0 || c2 == c1 || c2 == c4 || c2 == c7 || c2 == c8) &&
-  (c3 == c0 || c3 == c5 || c3 == c6 || c3 == c7 || c3 == c8) &&
-  (c4 == c1 || c4 == c3 || c4 == c6 || c4 == c7 || c4 == c8) &&
-  (c5 == c2 || c5 == c4 || c5 == c6 || c5 == c7 || c5 == c8) &&
-  (c6 == c2 || c6 == c3 || c6 == c4 || c6 == c7 || c6 == c8) &&
-  (c7 == c0 || c7 == c3 || c7 == c4 || c7 == c6 || c7 == c8) &&
-  (c8 == c1 || c8 == c3 || c8 == c4 || c8 == c6 || c8 == c7)
-
-lemma okM_false : ∀ c3 c4 c5 c6 c7 c8 : Fin 3,
-    okM 0 1 2 c3 c4 c5 c6 c7 c8 = false := by
-  decide
+lemma okM_false (a b c d e f : Fin 3) : ∃ i : Fin 9, ∀ w ∈ outM i, ∃ j : Fin 9,
+    w.val = j.val ∧ ![0, 1, 2, a, b, c, d, e, f] j ≠ ![0, 1, 2, a, b, c, d, e, f] i := by
+  revert a b c d e f
+  decide +kernel
 
 lemma exists_missing_or_distinct : ∀ a b c : Fin 3,
     (∃ x : Fin 3, a ≠ x ∧ b ≠ x ∧ c ≠ x) ∨ (a ≠ b ∧ a ≠ c ∧ b ≠ c) := by
@@ -72,46 +62,14 @@ lemma exists_missing_color_on_S (f : Fin 30 → Fin 3)
       refine ⟨w, ?_, ?_⟩
       · simpa [counterOut, i.isLt] using hw
       · exact congrArg π hfw
-    have h0 : (g 0 == g 1 || g 0 == g 2 || g 0 == g 4 || g 0 == g 6 || g 0 == g 8) = true := by
-      rcases hstep 0 with ⟨w, hw, hfw⟩
-      simp only [outM, Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp [g, hfw]
-    have h1 : (g 1 == g 0 || g 1 == g 2 || g 1 == g 3 || g 1 == g 6 || g 1 == g 7) = true := by
-      rcases hstep 1 with ⟨w, hw, hfw⟩
-      simp only [outM, Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp [g, hfw]
-    have h2 : (g 2 == g 0 || g 2 == g 1 || g 2 == g 4 || g 2 == g 7 || g 2 == g 8) = true := by
-      rcases hstep 2 with ⟨w, hw, hfw⟩
-      simp only [outM, Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp [g, hfw]
-    have h3 : (g 3 == g 0 || g 3 == g 5 || g 3 == g 6 || g 3 == g 7 || g 3 == g 8) = true := by
-      rcases hstep 3 with ⟨w, hw, hfw⟩
-      simp only [outM, Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp [g, hfw]
-    have h4 : (g 4 == g 1 || g 4 == g 3 || g 4 == g 6 || g 4 == g 7 || g 4 == g 8) = true := by
-      rcases hstep 4 with ⟨w, hw, hfw⟩
-      simp only [outM, Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp [g, hfw]
-    have h5 : (g 5 == g 2 || g 5 == g 4 || g 5 == g 6 || g 5 == g 7 || g 5 == g 8) = true := by
-      rcases hstep 5 with ⟨w, hw, hfw⟩
-      simp only [outM, Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp [g, hfw]
-    have h6 : (g 6 == g 2 || g 6 == g 3 || g 6 == g 4 || g 6 == g 7 || g 6 == g 8) = true := by
-      rcases hstep 6 with ⟨w, hw, hfw⟩
-      simp only [outM, Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp [g, hfw]
-    have h7 : (g 7 == g 0 || g 7 == g 3 || g 7 == g 4 || g 7 == g 6 || g 7 == g 8) = true := by
-      rcases hstep 7 with ⟨w, hw, hfw⟩
-      simp only [outM, Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp [g, hfw]
-    have h8 : (g 8 == g 1 || g 8 == g 3 || g 8 == g 4 || g 8 == g 6 || g 8 == g 7) = true := by
-      rcases hstep 8 with ⟨w, hw, hfw⟩
-      simp only [outM, Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp [g, hfw]
-    have hok : okM (g 0) (g 1) (g 2) (g 3) (g 4) (g 5) (g 6) (g 7) (g 8) = true := by
-      simp only [okM, h0, h1, h2, h3, h4, h5, h6, h7, h8, Bool.and_self]
-    rw [hg0, hg1, hg2, okM_false] at hok
-    exact Bool.false_ne_true hok
+    have hv : ![0, 1, 2, g 3, g 4, g 5, g 6, g 7, g 8] = g := by
+      ext j
+      fin_cases j <;> simp [hg0, hg1, hg2]
+    obtain ⟨i, hi⟩ := okM_false (g 3) (g 4) (g 5) (g 6) (g 7) (g 8)
+    rw [hv] at hi
+    obtain ⟨w, hw, hfw⟩ := hstep i
+    obtain ⟨j, hj, hne⟩ := hi w hw
+    exact hne (by rw [← hfw, show w = ⟨j.val, by omega⟩ from Fin.ext hj])
 
 lemma embed21_injective : Function.Injective embed21 := by
   intro a b h
