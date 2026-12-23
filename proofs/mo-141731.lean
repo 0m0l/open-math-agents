@@ -1,1355 +1,693 @@
 import OMAStatements.S_mo_141731
+import Mathlib
 
+-- Problem: mo-141731
+-- Upstream: https://mathoverflow.net/questions/141731
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.X
 open OMA.S_mo_141731
 
-private theorem dec_em (P : Prop) [Decidable P] : P ∨ ¬ P :=
-  if h : P then Or.inl h else Or.inr h
-
-/-!
-# Proof of MO-141731: Classification of Smooth and Almost Complex `S^1`-Actions on `CP^3`
-
-Pure `Mathlib.Init` (`[propext, Classical.choice, Quot.sound]`).
--/
-
-private def gsigTermNum (x y z w t : Int) : Int :=
-  intSign ((y - x) * (z - x) * (w - x)) *
-    (t ^ (y - x).natAbs + 1) * (t ^ (z - x).natAbs + 1) * (t ^ (w - x).natAbs + 1)
-
-private def gsigTermDen (x y z w t : Int) : Int :=
-  (t ^ (y - x).natAbs - 1) * (t ^ (z - x).natAbs - 1) * (t ^ (w - x).natAbs - 1)
-
-private def gsig4 (a0 a1 a2 a3 t : Int) : Int :=
-  gsigTermNum a0 a1 a2 a3 t * gsigTermDen a1 a0 a2 a3 t *
-    gsigTermDen a2 a0 a1 a3 t * gsigTermDen a3 a0 a1 a2 t +
-  gsigTermNum a1 a0 a2 a3 t * gsigTermDen a0 a1 a2 a3 t *
-    gsigTermDen a2 a0 a1 a3 t * gsigTermDen a3 a0 a1 a2 t +
-  gsigTermNum a2 a0 a1 a3 t * gsigTermDen a0 a1 a2 a3 t *
-    gsigTermDen a1 a0 a2 a3 t * gsigTermDen a3 a0 a1 a2 t +
-  gsigTermNum a3 a0 a1 a2 t * gsigTermDen a0 a1 a2 a3 t *
-    gsigTermDen a1 a0 a2 a3 t * gsigTermDen a2 a0 a1 a3 t
-
-private theorem gsigTermNum_swap12 (x y z w t : Int) :
-    gsigTermNum x z y w t = gsigTermNum x y z w t := by
-  unfold gsigTermNum
-  have h1 : (z - x) * (y - x) * (w - x) = (y - x) * (z - x) * (w - x) := by grind
-  rw [h1]
-  grind
-
-private theorem gsigTermNum_swap23 (x y z w t : Int) :
-    gsigTermNum x y w z t = gsigTermNum x y z w t := by
-  unfold gsigTermNum
-  have h1 : (y - x) * (w - x) * (z - x) = (y - x) * (z - x) * (w - x) := by grind
-  rw [h1]
-  grind
-
-private theorem gsigTermDen_swap12 (x y z w t : Int) :
-    gsigTermDen x z y w t = gsigTermDen x y z w t := by
-  unfold gsigTermDen; grind
-
-private theorem gsigTermDen_swap23 (x y z w t : Int) :
-    gsigTermDen x y w z t = gsigTermDen x y z w t := by
-  unfold gsigTermDen; grind
-
-private theorem gsig4_swap01 (a0 a1 a2 a3 t : Int) :
-    gsig4 a0 a1 a2 a3 t = gsig4 a1 a0 a2 a3 t := by
-  unfold gsig4
-  rw [gsigTermNum_swap12 a2 a0 a1 a3 t, gsigTermNum_swap12 a3 a0 a1 a2 t,
-      gsigTermDen_swap12 a2 a0 a1 a3 t, gsigTermDen_swap12 a3 a0 a1 a2 t]
-  grind
-
-private theorem gsig4_swap12 (a0 a1 a2 a3 t : Int) :
-    gsig4 a0 a1 a2 a3 t = gsig4 a0 a2 a1 a3 t := by
-  unfold gsig4
-  rw [gsigTermNum_swap12 a0 a1 a2 a3 t, gsigTermDen_swap12 a0 a1 a2 a3 t,
-      gsigTermNum_swap23 a3 a0 a1 a2 t, gsigTermDen_swap23 a3 a0 a1 a2 t]
-  grind
-
-private theorem gsig4_swap23 (a0 a1 a2 a3 t : Int) :
-    gsig4 a0 a1 a2 a3 t = gsig4 a0 a1 a3 a2 t := by
-  unfold gsig4
-  rw [gsigTermNum_swap23 a0 a1 a2 a3 t, gsigTermDen_swap23 a0 a1 a2 a3 t,
-      gsigTermNum_swap23 a1 a0 a2 a3 t, gsigTermDen_swap23 a1 a0 a2 a3 t]
-  grind
-
-private theorem natAbs_sub_symm (x y : Int) : (x - y).natAbs = (y - x).natAbs := by
-  have h : x - y = -(y - x) := by omega
-  rw [h, Int.natAbs_neg]
-
-private theorem natAbs_add_of_pos (x y : Int) (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    (x + y).natAbs = x.natAbs + y.natAbs := by
-  omega
-
-private theorem gsig_poly_core (u v w : Int) :
-    (u + 1) * (u * v + 1) * (u * v * w + 1) * ((v - 1) * (v * w - 1) * (w - 1)) -
-    (u + 1) * (v + 1) * (v * w + 1) * ((u * v - 1) * (u * v * w - 1) * (w - 1)) +
-    (u * v + 1) * (v + 1) * (w + 1) * ((u - 1) * (u * v * w - 1) * (v * w - 1)) -
-    (u * v * w + 1) * (v * w + 1) * (w + 1) * ((u - 1) * (u * v - 1) * (v - 1)) = 0 := by
-  have hA :
-      (u * v + 1) * (u * v * w + 1) * (v - 1) * (v * w - 1) -
-      (v + 1) * (v * w + 1) * (u * v - 1) * (u * v * w - 1) =
-      -2 * v * (u - 1) * (w + 1) * (u * v * v * w - 1) := by grind
-  have hB :
-      (u * v + 1) * (v + 1) * (u * v * w - 1) * (v * w - 1) -
-      (u * v * w + 1) * (v * w + 1) * (u * v - 1) * (v - 1) =
-      2 * v * (u + 1) * (w - 1) * (u * v * v * w - 1) := by grind
-  have h1 :
-      (u + 1) * (u * v + 1) * (u * v * w + 1) * ((v - 1) * (v * w - 1) * (w - 1)) -
-      (u + 1) * (v + 1) * (v * w + 1) * ((u * v - 1) * (u * v * w - 1) * (w - 1)) =
-      (u + 1) * (w - 1) *
-        ((u * v + 1) * (u * v * w + 1) * (v - 1) * (v * w - 1) -
-         (v + 1) * (v * w + 1) * (u * v - 1) * (u * v * w - 1)) := by grind
-  have h2 :
-      (u * v + 1) * (v + 1) * (w + 1) * ((u - 1) * (u * v * w - 1) * (v * w - 1)) -
-      (u * v * w + 1) * (v * w + 1) * (w + 1) * ((u - 1) * (u * v - 1) * (v - 1)) =
-      (u - 1) * (w + 1) *
-        ((u * v + 1) * (v + 1) * (u * v * w - 1) * (v * w - 1) -
-         (u * v * w + 1) * (v * w + 1) * (u * v - 1) * (v - 1)) := by grind
-  rw [hA] at h1
-  rw [hB] at h2
-  have hsum :
-      (u + 1) * (w - 1) * (-2 * v * (u - 1) * (w + 1) * (u * v * v * w - 1)) +
-      (u - 1) * (w + 1) * (2 * v * (u + 1) * (w - 1) * (u * v * v * w - 1)) = 0 := by grind
-  omega
-
-private theorem gsig4_sorted (a0 a1 a2 a3 t : Int)
-    (h01 : a0 < a1) (h12 : a1 < a2) (h23 : a2 < a3) :
-    gsig4 a0 a1 a2 a3 t = 0 := by
-  have hs0 : intSign ((a1 - a0) * (a2 - a0) * (a3 - a0)) = 1 := by
-    unfold intSign
-    have h1 : 0 < a1 - a0 := by omega
-    have h2 : 0 < a2 - a0 := by omega
-    have h3 : 0 < a3 - a0 := by omega
-    have hp : 0 < (a1 - a0) * (a2 - a0) * (a3 - a0) :=
-      Int.mul_pos (Int.mul_pos h1 h2) h3
-    simp [hp]
-  have hs1 : intSign ((a0 - a1) * (a2 - a1) * (a3 - a1)) = -1 := by
-    unfold intSign
-    have h1 : 0 < a1 - a0 := by omega
-    have h2 : 0 < a2 - a1 := by omega
-    have h3 : 0 < a3 - a1 := by omega
-    have hp : 0 < (a1 - a0) * (a2 - a1) * (a3 - a1) :=
-      Int.mul_pos (Int.mul_pos h1 h2) h3
-    have hn : ¬ (0 < (a0 - a1) * (a2 - a1) * (a3 - a1)) := by
-      have heq : (a0 - a1) * (a2 - a1) * (a3 - a1) = -((a1 - a0) * (a2 - a1) * (a3 - a1)) := by
-        grind
-      omega
-    simp [hn]
-  have hs2 : intSign ((a0 - a2) * (a1 - a2) * (a3 - a2)) = 1 := by
-    unfold intSign
-    have h1 : 0 < a2 - a0 := by omega
-    have h2 : 0 < a2 - a1 := by omega
-    have h3 : 0 < a3 - a2 := by omega
-    have hp : 0 < (a2 - a0) * (a2 - a1) * (a3 - a2) :=
-      Int.mul_pos (Int.mul_pos h1 h2) h3
-    have heq : (a0 - a2) * (a1 - a2) * (a3 - a2) = (a2 - a0) * (a2 - a1) * (a3 - a2) := by
-      grind
-    rw [heq]
-    simp [hp]
-  have hs3 : intSign ((a0 - a3) * (a1 - a3) * (a2 - a3)) = -1 := by
-    unfold intSign
-    have h1 : 0 < a3 - a0 := by omega
-    have h2 : 0 < a3 - a1 := by omega
-    have h3 : 0 < a3 - a2 := by omega
-    have hp : 0 < (a3 - a0) * (a3 - a1) * (a3 - a2) :=
-      Int.mul_pos (Int.mul_pos h1 h2) h3
-    have hn : ¬ (0 < (a0 - a3) * (a1 - a3) * (a2 - a3)) := by
-      have heq : (a0 - a3) * (a1 - a3) * (a2 - a3) = -((a3 - a0) * (a3 - a1) * (a3 - a2)) := by
-        grind
-      omega
-    simp [hn]
-  let d1 : Nat := (a1 - a0).natAbs
-  let d2 : Nat := (a2 - a1).natAbs
-  let d3 : Nat := (a3 - a2).natAbs
-  have ha02 : (a2 - a0).natAbs = d1 + d2 := by
-    have h : a2 - a0 = (a1 - a0) + (a2 - a1) := by omega
-    rw [h]; exact natAbs_add_of_pos (a1 - a0) (a2 - a1) (by omega) (by omega)
-  have ha13 : (a3 - a1).natAbs = d2 + d3 := by
-    have h : a3 - a1 = (a2 - a1) + (a3 - a2) := by omega
-    rw [h]; exact natAbs_add_of_pos (a2 - a1) (a3 - a2) (by omega) (by omega)
-  have ha03 : (a3 - a0).natAbs = d1 + d2 + d3 := by
-    have h : a3 - a0 = (a2 - a0) + (a3 - a2) := by omega
-    rw [h, natAbs_add_of_pos (a2 - a0) (a3 - a2) (by omega) (by omega), ha02]
-  have hb10 : (a0 - a1).natAbs = d1 := natAbs_sub_symm a0 a1
-  have hb20 : (a0 - a2).natAbs = d1 + d2 := by rw [natAbs_sub_symm a0 a2, ha02]
-  have hb21 : (a1 - a2).natAbs = d2 := natAbs_sub_symm a1 a2
-  have hb30 : (a0 - a3).natAbs = d1 + d2 + d3 := by rw [natAbs_sub_symm a0 a3, ha03]
-  have hb31 : (a1 - a3).natAbs = d2 + d3 := by rw [natAbs_sub_symm a1 a3, ha13]
-  have hb32 : (a2 - a3).natAbs = d3 := natAbs_sub_symm a2 a3
-  unfold gsig4 gsigTermNum gsigTermDen
-  rw [hs0, hs1, hs2, hs3, ha02, ha13, ha03, hb10, hb20, hb21, hb30, hb31, hb32]
-  have hp12 : t ^ (d1 + d2) = t ^ d1 * t ^ d2 := Int.pow_add t d1 d2
-  have hp23 : t ^ (d2 + d3) = t ^ d2 * t ^ d3 := Int.pow_add t d2 d3
-  have hp123 : t ^ (d1 + d2 + d3) = t ^ d1 * t ^ d2 * t ^ d3 := by
-    rw [Int.pow_add, Int.pow_add]
-  rw [hp12, hp23, hp123]
-  generalize t ^ d1 = u
-  generalize t ^ d2 = v
-  generalize t ^ d3 = w
-  let G : Int := (u - 1) * (v - 1) * (w - 1) * (u * v - 1) * (v * w - 1) * (u * v * w - 1)
-  have hfac :
-      1 * (u + 1) * (u * v + 1) * (u * v * w + 1) *
-        ((u - 1) * (v - 1) * (v * w - 1)) *
-        ((u * v - 1) * (v - 1) * (w - 1)) *
-        ((u * v * w - 1) * (v * w - 1) * (w - 1)) +
-      -1 * (u + 1) * (v + 1) * (v * w + 1) *
-        ((u - 1) * (u * v - 1) * (u * v * w - 1)) *
-        ((u * v - 1) * (v - 1) * (w - 1)) *
-        ((u * v * w - 1) * (v * w - 1) * (w - 1)) +
-      1 * (u * v + 1) * (v + 1) * (w + 1) *
-        ((u - 1) * (u * v - 1) * (u * v * w - 1)) *
-        ((u - 1) * (v - 1) * (v * w - 1)) *
-        ((u * v * w - 1) * (v * w - 1) * (w - 1)) +
-      -1 * (u * v * w + 1) * (v * w + 1) * (w + 1) *
-        ((u - 1) * (u * v - 1) * (u * v * w - 1)) *
-        ((u - 1) * (v - 1) * (v * w - 1)) *
-        ((u * v - 1) * (v - 1) * (w - 1)) =
-      G * ((u + 1) * (u * v + 1) * (u * v * w + 1) * ((v - 1) * (v * w - 1) * (w - 1)) -
-           (u + 1) * (v + 1) * (v * w + 1) * ((u * v - 1) * (u * v * w - 1) * (w - 1)) +
-           (u * v + 1) * (v + 1) * (w + 1) * ((u - 1) * (u * v * w - 1) * (v * w - 1)) -
-           (u * v * w + 1) * (v * w + 1) * (w + 1) * ((u - 1) * (u * v - 1) * (v - 1))) := by
-    dsimp only [G]
-    generalize u - 1 = a
-    generalize v - 1 = b
-    generalize w - 1 = c
-    generalize u * v - 1 = d
-    generalize v * w - 1 = e
-    generalize u * v * w - 1 = f
-    generalize u + 1 = p1
-    generalize v + 1 = p2
-    generalize w + 1 = p3
-    generalize u * v + 1 = p4
-    generalize v * w + 1 = p5
-    generalize u * v * w + 1 = p6
+theorem push4 (a0 a1 a2 a3 e0 e1 e2 e3 α β γ δ : Int)
+    (h0 : e0 = (a1 - a0) * (a2 - a0) * (a3 - a0))
+    (h1 : e1 = (a0 - a1) * (a2 - a1) * (a3 - a1))
+    (h2 : e2 = (a0 - a2) * (a1 - a2) * (a3 - a2))
+    (h3 : e3 = (a0 - a3) * (a1 - a3) * (a2 - a3))
+    (f0 f1 f2 f3 : Int)
+    (g0 : f0 = α + β * a0 + γ * (a0 * a0) + δ * (a0 * a0 * a0))
+    (g1 : f1 = α + β * a1 + γ * (a1 * a1) + δ * (a1 * a1 * a1))
+    (g2 : f2 = α + β * a2 + γ * (a2 * a2) + δ * (a2 * a2 * a2))
+    (g3 : f3 = α + β * a3 + γ * (a3 * a3) + δ * (a3 * a3 * a3)) :
+    f0 * e1 * e2 * e3 + f1 * e0 * e2 * e3 + f2 * e0 * e1 * e3 + f3 * e0 * e1 * e2
+      = -δ * (e0 * e1 * e2 * e3) := by
+  have key : f0 * ((a2 - a1) * (a3 - a1) * (a3 - a2)) - f1 * ((a2 - a0) * (a3 - a0) * (a3 - a2))
+      + f2 * ((a1 - a0) * (a3 - a0) * (a3 - a1)) - f3 * ((a1 - a0) * (a2 - a0) * (a2 - a1))
+      = -δ * ((a1 - a0) * (a2 - a0) * (a3 - a0) * (a2 - a1) * (a3 - a1) * (a3 - a2)) := by
+    subst g0 g1 g2 g3
+    clear h0 h1 h2 h3
     grind
-  rw [hfac, gsig_poly_core u v w, Int.mul_zero]
-
-private theorem gsig4_eq_zero (a0 a1 a2 a3 t : Int)
-    (h01 : a0 ≠ a1) (h02 : a0 ≠ a2) (h03 : a0 ≠ a3)
-    (h12 : a1 ≠ a2) (h13 : a1 ≠ a3) (h23 : a2 ≠ a3) :
-    gsig4 a0 a1 a2 a3 t = 0 := by
-  rcases dec_em (a0 < a1) with c01 | c01
-  · rcases dec_em (a2 < a3) with c23 | c23
-    · rcases dec_em (a0 < a2) with c02 | c02
-      · rcases dec_em (a1 < a3) with c13 | c13
-        · rcases dec_em (a1 < a2) with c12 | c12
-          · exact gsig4_sorted a0 a1 a2 a3 t c01 c12 c23
-          · rw [gsig4_swap12]
-            exact gsig4_sorted a0 a2 a1 a3 t c02 (by omega) c13
-        · rw [gsig4_swap12, gsig4_swap23]
-          exact gsig4_sorted a0 a2 a3 a1 t c02 c23 (by omega)
-      · rcases dec_em (a1 < a3) with c13 | c13
-        · rw [gsig4_swap12, gsig4_swap01]
-          exact gsig4_sorted a2 a0 a1 a3 t (by omega) c01 c13
-        · rcases dec_em (a0 < a3) with c03 | c03
-          · rw [gsig4_swap12, gsig4_swap01, gsig4_swap23]
-            exact gsig4_sorted a2 a0 a3 a1 t (by omega) c03 (by omega)
-          · rw [gsig4_swap12, gsig4_swap01, gsig4_swap23, gsig4_swap12]
-            exact gsig4_sorted a2 a3 a0 a1 t c23 (by omega) c01
-    · rw [gsig4_swap23]
-      rcases dec_em (a0 < a3) with c03 | c03
-      · rcases dec_em (a1 < a2) with c12 | c12
-        · rcases dec_em (a1 < a3) with c13 | c13
-          · exact gsig4_sorted a0 a1 a3 a2 t c01 c13 (by omega)
-          · rw [gsig4_swap12]
-            exact gsig4_sorted a0 a3 a1 a2 t c03 (by omega) c12
-        · rw [gsig4_swap12, gsig4_swap23]
-          exact gsig4_sorted a0 a3 a2 a1 t c03 (by omega) (by omega)
-      · rcases dec_em (a1 < a2) with c12 | c12
-        · rw [gsig4_swap12, gsig4_swap01]
-          exact gsig4_sorted a3 a0 a1 a2 t (by omega) c01 c12
-        · rcases dec_em (a0 < a2) with c02 | c02
-          · rw [gsig4_swap12, gsig4_swap01, gsig4_swap23]
-            exact gsig4_sorted a3 a0 a2 a1 t (by omega) c02 (by omega)
-          · rw [gsig4_swap12, gsig4_swap01, gsig4_swap23, gsig4_swap12]
-            exact gsig4_sorted a3 a2 a0 a1 t (by omega) (by omega) c01
-  · rw [gsig4_swap01]
-    rcases dec_em (a2 < a3) with c23 | c23
-    · rcases dec_em (a1 < a2) with c12 | c12
-      · rcases dec_em (a0 < a3) with c03 | c03
-        · rcases dec_em (a0 < a2) with c02 | c02
-          · exact gsig4_sorted a1 a0 a2 a3 t (by omega) c02 c23
-          · rw [gsig4_swap12]
-            exact gsig4_sorted a1 a2 a0 a3 t c12 (by omega) c03
-        · rw [gsig4_swap12, gsig4_swap23]
-          exact gsig4_sorted a1 a2 a3 a0 t c12 c23 (by omega)
-      · rcases dec_em (a0 < a3) with c03 | c03
-        · rw [gsig4_swap12, gsig4_swap01]
-          exact gsig4_sorted a2 a1 a0 a3 t (by omega) (by omega) c03
-        · rcases dec_em (a1 < a3) with c13 | c13
-          · rw [gsig4_swap12, gsig4_swap01, gsig4_swap23]
-            exact gsig4_sorted a2 a1 a3 a0 t (by omega) c13 (by omega)
-          · rw [gsig4_swap12, gsig4_swap01, gsig4_swap23, gsig4_swap12]
-            exact gsig4_sorted a2 a3 a1 a0 t c23 (by omega) (by omega)
-    · rw [gsig4_swap23]
-      rcases dec_em (a1 < a3) with c13 | c13
-      · rcases dec_em (a0 < a2) with c02 | c02
-        · rcases dec_em (a0 < a3) with c03 | c03
-          · exact gsig4_sorted a1 a0 a3 a2 t (by omega) c03 (by omega)
-          · rw [gsig4_swap12]
-            exact gsig4_sorted a1 a3 a0 a2 t c13 (by omega) c02
-        · rw [gsig4_swap12, gsig4_swap23]
-          exact gsig4_sorted a1 a3 a2 a0 t c13 (by omega) (by omega)
-      · rcases dec_em (a0 < a2) with c02 | c02
-        · rw [gsig4_swap12, gsig4_swap01]
-          exact gsig4_sorted a3 a1 a0 a2 t (by omega) (by omega) c02
-        · rcases dec_em (a1 < a2) with c12 | c12
-          · rw [gsig4_swap12, gsig4_swap01, gsig4_swap23]
-            exact gsig4_sorted a3 a1 a2 a0 t (by omega) c12 (by omega)
-          · rw [gsig4_swap12, gsig4_swap01, gsig4_swap23, gsig4_swap12]
-            exact gsig4_sorted a3 a2 a1 a0 t (by omega) (by omega) (by omega)
-
-private theorem abbvNum_factor_vandermonde (D : CP3FixedData)
-    (he : ∀ i : Fin 4, (D.w i).euler = D.cohomEuler i) (f : Fin 4 → Int) :
-    D.abbvNum f =
-      ((D.a 1 - D.a 0) * (D.a 2 - D.a 0) * (D.a 3 - D.a 0) *
-       (D.a 2 - D.a 1) * (D.a 3 - D.a 1) * (D.a 3 - D.a 2)) *
-      (f 0 * ((D.a 2 - D.a 1) * (D.a 3 - D.a 1) * (D.a 3 - D.a 2)) -
-       f 1 * ((D.a 2 - D.a 0) * (D.a 3 - D.a 0) * (D.a 3 - D.a 2)) +
-       f 2 * ((D.a 1 - D.a 0) * (D.a 3 - D.a 0) * (D.a 3 - D.a 1)) -
-       f 3 * ((D.a 1 - D.a 0) * (D.a 2 - D.a 0) * (D.a 2 - D.a 1))) := by
-  unfold CP3FixedData.abbvNum
-  rw [he 0, he 1, he 2, he 3]
-  simp only [CP3FixedData.cohomEuler]
-  have h10 : D.a 0 - D.a 1 = -(D.a 1 - D.a 0) := by omega
-  have h20 : D.a 0 - D.a 2 = -(D.a 2 - D.a 0) := by omega
-  have h21 : D.a 1 - D.a 2 = -(D.a 2 - D.a 1) := by omega
-  have h30 : D.a 0 - D.a 3 = -(D.a 3 - D.a 0) := by omega
-  have h31 : D.a 1 - D.a 3 = -(D.a 3 - D.a 1) := by omega
-  have h32 : D.a 2 - D.a 3 = -(D.a 3 - D.a 2) := by omega
-  rw [h10, h20, h21, h30, h31, h32]
-  generalize D.a 1 - D.a 0 = d01
-  generalize D.a 2 - D.a 0 = d02
-  generalize D.a 3 - D.a 0 = d03
-  generalize D.a 2 - D.a 1 = d12
-  generalize D.a 3 - D.a 1 = d13
-  generalize D.a 3 - D.a 2 = d23
-  grind
-
-private theorem totalEuler_factor_vandermonde (D : CP3FixedData)
-    (he : ∀ i : Fin 4, (D.w i).euler = D.cohomEuler i) :
-    D.totalEuler =
-      ((D.a 1 - D.a 0) * (D.a 2 - D.a 0) * (D.a 3 - D.a 0) *
-       (D.a 2 - D.a 1) * (D.a 3 - D.a 1) * (D.a 3 - D.a 2)) *
-      ((D.a 1 - D.a 0) * (D.a 2 - D.a 0) * (D.a 3 - D.a 0) *
-       (D.a 2 - D.a 1) * (D.a 3 - D.a 1) * (D.a 3 - D.a 2)) := by
-  unfold CP3FixedData.totalEuler
-  rw [he 0, he 1, he 2, he 3]
-  simp only [CP3FixedData.cohomEuler]
-  have h10 : D.a 0 - D.a 1 = -(D.a 1 - D.a 0) := by omega
-  have h20 : D.a 0 - D.a 2 = -(D.a 2 - D.a 0) := by omega
-  have h21 : D.a 1 - D.a 2 = -(D.a 2 - D.a 1) := by omega
-  have h30 : D.a 0 - D.a 3 = -(D.a 3 - D.a 0) := by omega
-  have h31 : D.a 1 - D.a 3 = -(D.a 3 - D.a 1) := by omega
-  have h32 : D.a 2 - D.a 3 = -(D.a 3 - D.a 2) := by omega
-  rw [h10, h20, h21, h30, h31, h32]
-  generalize D.a 1 - D.a 0 = d01
-  generalize D.a 2 - D.a 0 = d02
-  generalize D.a 3 - D.a 0 = d03
-  generalize D.a 2 - D.a 1 = d12
-  generalize D.a 3 - D.a 1 = d13
-  generalize D.a 3 - D.a 2 = d23
-  grind
-
-private theorem abbvNum_poly_deg3 (D : CP3FixedData)
-    (he : ∀ i : Fin 4, (D.w i).euler = D.cohomEuler i)
-    (f : Fin 4 → Int) (c0 c1 c2 c3 : Int)
-    (hf : ∀ i : Fin 4, f i = c0 + c1 * D.a i + c2 * (D.a i * D.a i) +
-      c3 * (D.a i * D.a i * D.a i)) :
-    D.abbvNum f = -c3 * D.totalEuler := by
-  rw [abbvNum_factor_vandermonde D he f, totalEuler_factor_vandermonde D he]
-  rw [hf 0, hf 1, hf 2, hf 3]
-  have hcore :
-      (c0 + c1 * D.a 0 + c2 * (D.a 0 * D.a 0) + c3 * (D.a 0 * D.a 0 * D.a 0)) *
-        ((D.a 2 - D.a 1) * (D.a 3 - D.a 1) * (D.a 3 - D.a 2)) -
-      (c0 + c1 * D.a 1 + c2 * (D.a 1 * D.a 1) + c3 * (D.a 1 * D.a 1 * D.a 1)) *
-        ((D.a 2 - D.a 0) * (D.a 3 - D.a 0) * (D.a 3 - D.a 2)) +
-      (c0 + c1 * D.a 2 + c2 * (D.a 2 * D.a 2) + c3 * (D.a 2 * D.a 2 * D.a 2)) *
-        ((D.a 1 - D.a 0) * (D.a 3 - D.a 0) * (D.a 3 - D.a 1)) -
-      (c0 + c1 * D.a 3 + c2 * (D.a 3 * D.a 3) + c3 * (D.a 3 * D.a 3 * D.a 3)) *
-        ((D.a 1 - D.a 0) * (D.a 2 - D.a 0) * (D.a 2 - D.a 1)) =
-      -c3 * ((D.a 1 - D.a 0) * (D.a 2 - D.a 0) * (D.a 3 - D.a 0) *
-             (D.a 2 - D.a 1) * (D.a 3 - D.a 1) * (D.a 3 - D.a 2)) := by
+  have n1 : a0 - a1 = -(a1 - a0) := by omega
+  have n2 : a0 - a2 = -(a2 - a0) := by omega
+  have n3 : a0 - a3 = -(a3 - a0) := by omega
+  have n4 : a1 - a2 = -(a2 - a1) := by omega
+  have n5 : a1 - a3 = -(a3 - a1) := by omega
+  have n6 : a2 - a3 = -(a3 - a2) := by omega
+  rw [n1] at h1
+  rw [n2, n4] at h2
+  rw [n3, n5, n6] at h3
+  clear n1 n2 n3 n4 n5 n6 g0 g1 g2 g3
+  generalize a1 - a0 = x at *
+  generalize a2 - a0 = y at *
+  generalize a3 - a0 = z at *
+  generalize a2 - a1 = u at *
+  generalize a3 - a1 = v at *
+  generalize a3 - a2 = w at *
+  subst h0 h1 h2 h3
+  have e : f0 * (-x * u * v) * (-y * -u * w) * (-z * -v * -w) + f1 * (x * y * z) * (-y * -u * w) * (-z * -v * -w)
+      + f2 * (x * y * z) * (-x * u * v) * (-z * -v * -w) + f3 * (x * y * z) * (-x * u * v) * (-y * -u * w)
+      = (x * y * z * u * v * w) * (f0 * (u * v * w) - f1 * (y * z * w) + f2 * (x * z * v) - f3 * (x * y * u)) := by
+    clear key
     grind
-  rw [hcore]
+  rw [e, key]
+  clear e key
   grind
 
-private theorem linear_isStandardAlmostComplexCP3
-    (a : Fin 4 → Int) (ha : ∀ i j : Fin 4, a i = a j → i = j) :
+theorem push (D : CP3FixedData) (h : ∀ i : Fin 4, (D.w i).euler = D.cohomEuler i)
+    (f : Fin 4 → Int) (α β γ δ : Int)
+    (g : ∀ i, f i = α + β * D.a i + γ * (D.a i * D.a i) + δ * (D.a i * D.a i * D.a i)) :
+    D.abbvNum f = -δ * D.totalEuler :=
+  push4 (D.a 0) (D.a 1) (D.a 2) (D.a 3) _ _ _ _ α β γ δ (h 0) (h 1) (h 2) (h 3)
+    _ _ _ _ (g 0) (g 1) (g 2) (g 3)
+
+theorem smooth (D : CP3FixedData) (h : ∀ i : Fin 4, (D.w i).euler = D.cohomEuler i)
+    (α β : Int) (hp : ∀ i, (D.w i).p1 = α + β * D.a i + 4 * (D.a i * D.a i))
+    (hg : ∀ t : Int, D.gsigCleared t = 0) : D.IsSmoothCP3 := by
+  refine ⟨h, ?_, ?_, ?_, ?_, ?_, ?_, hg⟩
+  · rw [push D h _ 1 0 0 0 (fun i => by grind)]; grind
+  · rw [push D h _ 0 1 0 0 (fun i => by grind)]; grind
+  · rw [push D h _ 0 0 1 0 (fun i => by grind)]; grind
+  · rw [push D h _ 0 0 0 1 (fun i => by grind)]; grind
+  · rw [push D h _ α β 4 0 (fun i => by rw [hp i]; grind)]; grind
+  · rw [push D h _ 0 α β 4 (fun i => by rw [hp i]; grind)]
+
+def U (t d : Int) : Int := intSign d * (t ^ d.natAbs + 1)
+def M (t d : Int) : Int := t ^ d.natAbs - 1
+
+theorem sg_pos {d : Int} (h : 0 < d) : intSign d = 1 := if_pos h
+theorem sg_neg {d : Int} (h : d < 0) : intSign d = -1 := if_neg (by omega)
+
+theorem sign_mul (a b : Int) (ha : a ≠ 0) (hb : b ≠ 0) :
+    intSign (a * b) = intSign a * intSign b := by
+  rcases Int.lt_or_gt_of_ne ha with h | h <;> rcases Int.lt_or_gt_of_ne hb with h' | h'
+  · rw [sg_pos (Int.mul_pos_of_neg_of_neg h h'), sg_neg h, sg_neg h']; rfl
+  · rw [sg_neg (Int.mul_neg_of_neg_of_pos h h'), sg_neg h, sg_pos h']; rfl
+  · rw [sg_neg (Int.mul_neg_of_pos_of_neg h h'), sg_pos h, sg_neg h']; rfl
+  · rw [sg_pos (Int.mul_pos h h'), sg_pos h, sg_pos h']; rfl
+
+theorem gnum (w : WeightTriple) (t : Int) : w.gsigNum t = U t w.w1 * U t w.w2 * U t w.w3 := by
+  unfold WeightTriple.gsigNum WeightTriple.euler U
+  rw [sign_mul _ _ (Int.mul_ne_zero w.hw1 w.hw2) w.hw3, sign_mul _ _ w.hw1 w.hw2]
+  grind
+
+theorem gden (w : WeightTriple) (t : Int) : w.gsigDen t = M t w.w1 * M t w.w2 * M t w.w3 := rfl
+
+theorem U_neg (t d : Int) (h : d ≠ 0) : U t (-d) = -U t d := by
+  unfold U
+  rw [Int.natAbs_neg]
+  rcases Int.lt_or_gt_of_ne h with h | h
+  · rw [sg_neg h, sg_pos (by omega)]; grind
+  · rw [sg_pos h, sg_neg (by omega)]; grind
+
+theorem M_neg (t d : Int) : M t (-d) = M t d := by
+  unfold M
+  rw [Int.natAbs_neg]
+
+theorem tri (t d e f : Int) (hf : f = d + e) (h1 : d ≠ 0) (h2 : e ≠ 0) (h3 : f ≠ 0) :
+    U t d * U t e * M t f - U t e * U t f * M t d - U t f * U t d * M t e
+      + M t d * M t e * M t f = 0 := by
+  unfold U M
+  rcases Int.lt_or_gt_of_ne h1 with a | a <;> rcases Int.lt_or_gt_of_ne h2 with b | b <;>
+    rcases Int.lt_or_gt_of_ne h3 with c | c <;> try omega
+  · have : f.natAbs = d.natAbs + e.natAbs := by omega
+    rw [this, Int.pow_add, sg_neg a, sg_neg b, sg_neg c]; grind
+  · have : d.natAbs = f.natAbs + e.natAbs := by omega
+    rw [this, Int.pow_add, sg_neg a, sg_pos b, sg_neg c]; grind
+  · have : e.natAbs = f.natAbs + d.natAbs := by omega
+    rw [this, Int.pow_add, sg_neg a, sg_pos b, sg_pos c]; grind
+  · have : e.natAbs = f.natAbs + d.natAbs := by omega
+    rw [this, Int.pow_add, sg_pos a, sg_neg b, sg_neg c]; grind
+  · have : d.natAbs = f.natAbs + e.natAbs := by omega
+    rw [this, Int.pow_add, sg_pos a, sg_neg b, sg_pos c]; grind
+  · have : f.natAbs = d.natAbs + e.natAbs := by omega
+    rw [this, Int.pow_add, sg_pos a, sg_pos b, sg_pos c]; grind
+
+theorem comb (u01 u02 u03 u12 u13 u23 m01 m02 m03 m12 m13 m23 : Int)
+    (r012 : u01 * u12 * m02 - u12 * u02 * m01 - u02 * u01 * m12 + m01 * m12 * m02 = 0)
+    (r013 : u01 * u13 * m03 - u13 * u03 * m01 - u03 * u01 * m13 + m01 * m13 * m03 = 0)
+    (r123 : u12 * u23 * m13 - u23 * u13 * m12 - u13 * u12 * m23 + m12 * m23 * m13 = 0)
+    (r023 : u02 * u23 * m03 - u23 * u03 * m02 - u03 * u02 * m23 + m02 * m23 * m03 = 0) :
+    u01 * u02 * u03 * (m12 * m13 * m23) - u01 * u12 * u13 * (m02 * m03 * m23)
+      + u02 * u12 * u23 * (m01 * m03 * m13) - u03 * u13 * u23 * (m01 * m02 * m12) = 0 := by
+  have : u01 * u02 * u03 * (m12 * m13 * m23) - u01 * u12 * u13 * (m02 * m03 * m23)
+      + u02 * u12 * u23 * (m01 * m03 * m13) - u03 * u13 * u23 * (m01 * m02 * m12)
+      = -(u13 * m03 * m23) * (u01 * u12 * m02 - u12 * u02 * m01 - u02 * u01 * m12 + m01 * m12 * m02)
+        - (u02 * m12 * m23) * (u01 * u13 * m03 - u13 * u03 * m01 - u03 * u01 * m13 + m01 * m13 * m03)
+        + (u02 * m01 * m03) * (u12 * u23 * m13 - u23 * u13 * m12 - u13 * u12 * m23 + m12 * m23 * m13)
+        + (u13 * m01 * m12) * (u02 * u23 * m03 - u23 * u03 * m02 - u03 * u02 * m23 + m02 * m23 * m03) := by
+    clear r012 r013 r123 r023
+    grind
+  rw [this, r012, r013, r123, r023]
+  simp
+
+theorem lin_gsig (a : Fin 4 → Int) (ha : ∀ i j : Fin 4, a i = a j → i = j) (t : Int) :
+    (linearCP3Data a ha).gsigCleared t = 0 := by
+  have d01 : a 1 - a 0 ≠ 0 := fun h => absurd (ha 1 0 (by omega)) (by decide)
+  have d02 : a 2 - a 0 ≠ 0 := fun h => absurd (ha 2 0 (by omega)) (by decide)
+  have d03 : a 3 - a 0 ≠ 0 := fun h => absurd (ha 3 0 (by omega)) (by decide)
+  have d12 : a 2 - a 1 ≠ 0 := fun h => absurd (ha 2 1 (by omega)) (by decide)
+  have d13 : a 3 - a 1 ≠ 0 := fun h => absurd (ha 3 1 (by omega)) (by decide)
+  have d23 : a 3 - a 2 ≠ 0 := fun h => absurd (ha 3 2 (by omega)) (by decide)
+  have c := comb _ _ _ _ _ _ _ _ _ _ _ _
+    (tri t (a 1 - a 0) (a 2 - a 1) (a 2 - a 0) (by omega) d01 d12 d02)
+    (tri t (a 1 - a 0) (a 3 - a 1) (a 3 - a 0) (by omega) d01 d13 d03)
+    (tri t (a 2 - a 1) (a 3 - a 2) (a 3 - a 1) (by omega) d12 d23 d13)
+    (tri t (a 2 - a 0) (a 3 - a 2) (a 3 - a 0) (by omega) d02 d23 d03)
+  unfold CP3FixedData.gsigCleared
+  simp only [gnum, gden]
+  change U t (a 1 - a 0) * U t (a 2 - a 0) * U t (a 3 - a 0)
+      * (M t (a 0 - a 1) * M t (a 2 - a 1) * M t (a 3 - a 1))
+      * (M t (a 0 - a 2) * M t (a 1 - a 2) * M t (a 3 - a 2))
+      * (M t (a 0 - a 3) * M t (a 1 - a 3) * M t (a 2 - a 3))
+    + U t (a 0 - a 1) * U t (a 2 - a 1) * U t (a 3 - a 1)
+      * (M t (a 1 - a 0) * M t (a 2 - a 0) * M t (a 3 - a 0))
+      * (M t (a 0 - a 2) * M t (a 1 - a 2) * M t (a 3 - a 2))
+      * (M t (a 0 - a 3) * M t (a 1 - a 3) * M t (a 2 - a 3))
+    + U t (a 0 - a 2) * U t (a 1 - a 2) * U t (a 3 - a 2)
+      * (M t (a 1 - a 0) * M t (a 2 - a 0) * M t (a 3 - a 0))
+      * (M t (a 0 - a 1) * M t (a 2 - a 1) * M t (a 3 - a 1))
+      * (M t (a 0 - a 3) * M t (a 1 - a 3) * M t (a 2 - a 3))
+    + U t (a 0 - a 3) * U t (a 1 - a 3) * U t (a 2 - a 3)
+      * (M t (a 1 - a 0) * M t (a 2 - a 0) * M t (a 3 - a 0))
+      * (M t (a 0 - a 1) * M t (a 2 - a 1) * M t (a 3 - a 1))
+      * (M t (a 0 - a 2) * M t (a 1 - a 2) * M t (a 3 - a 2)) = 0
+  rw [show a 0 - a 1 = -(a 1 - a 0) by omega, show a 0 - a 2 = -(a 2 - a 0) by omega,
+    show a 0 - a 3 = -(a 3 - a 0) by omega, show a 1 - a 2 = -(a 2 - a 1) by omega,
+    show a 1 - a 3 = -(a 3 - a 1) by omega, show a 2 - a 3 = -(a 3 - a 2) by omega]
+  simp only [M_neg, U_neg t _ d01, U_neg t _ d02, U_neg t _ d03, U_neg t _ d12, U_neg t _ d13,
+    U_neg t _ d23]
+  clear d01 d02 d03 d12 d13 d23
+  generalize U t (a 1 - a 0) = u01 at *
+  generalize U t (a 2 - a 0) = u02 at *
+  generalize U t (a 3 - a 0) = u03 at *
+  generalize U t (a 2 - a 1) = u12 at *
+  generalize U t (a 3 - a 1) = u13 at *
+  generalize U t (a 3 - a 2) = u23 at *
+  generalize M t (a 1 - a 0) = m01 at *
+  generalize M t (a 2 - a 0) = m02 at *
+  generalize M t (a 3 - a 0) = m03 at *
+  generalize M t (a 2 - a 1) = m12 at *
+  generalize M t (a 3 - a 1) = m13 at *
+  generalize M t (a 3 - a 2) = m23 at *
+  have h := congrArg (fun z => (m01 * m02 * m03 * m12 * m13 * m23) * z) c
+  simp only [Int.mul_zero] at h
+  rw [← h]
+  clear h c
+  grind
+
+theorem fin4 {P : Fin 4 → Prop} (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) : ∀ i, P i
+  | ⟨0, _⟩ => h0
+  | ⟨1, _⟩ => h1
+  | ⟨2, _⟩ => h2
+  | ⟨3, _⟩ => h3
+
+theorem part1 (a : Fin 4 → Int) (ha : ∀ i j : Fin 4, a i = a j → i = j) :
     (linearCP3Data a ha).IsStandardAlmostComplexCP3 := by
-  let D := linearCP3Data a ha
-  have he : ∀ i : Fin 4, (D.w i).euler = D.cohomEuler i := by
-    intro i; match i with | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => rfl
-  let S1 : Int := a 0 + a 1 + a 2 + a 3
-  let S2 : Int := a 0 * a 1 + a 0 * a 2 + a 0 * a 3 + a 1 * a 2 + a 1 * a 3 + a 2 * a 3
-  let Q : Int := a 0 * a 0 + a 1 * a 1 + a 2 * a 2 + a 3 * a 3
-  have hc1_eq : ∀ i : Fin 4, (D.w i).c1 = S1 - 4 * D.a i := by
-    intro i
-    match i with
-    | 0 | 1 | 2 | 3 =>
-      simp only [D, linearCP3Data, WeightTriple.c1, S1]; omega
-  have hp1_eq : ∀ i : Fin 4, (D.w i).p1 = Q + (-2 * S1) * D.a i + 4 * (D.a i * D.a i) +
-      0 * (D.a i * D.a i * D.a i) := by
-    intro i
-    match i with
-    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ =>
-      simp only [D, linearCP3Data, WeightTriple.p1, S1, Q]; grind
-  have hc2_eq : ∀ i : Fin 4, (D.w i).c2 = S2 + (-3 * S1) * D.a i + 6 * (D.a i * D.a i) +
-      0 * (D.a i * D.a i * D.a i) := by
-    intro i
-    match i with
-    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ =>
-      simp only [D, linearCP3Data, WeightTriple.c2, S1, S2]; grind
-  refine ⟨⟨he, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨S1, hc1_eq⟩, ?_, ?_, ?_, ?_⟩
-  · have h := abbvNum_poly_deg3 D he (fun _ => 1) 1 0 0 0 (fun _ => by grind)
-    simpa using h
-  · have h := abbvNum_poly_deg3 D he (fun i => D.a i) 0 1 0 0 (fun _ => by grind)
-    simpa using h
-  · have h := abbvNum_poly_deg3 D he (fun i => D.a i * D.a i) 0 0 1 0 (fun _ => by grind)
-    simpa using h
-  · have h := abbvNum_poly_deg3 D he (fun i => D.a i * D.a i * D.a i) 0 0 0 1 (fun _ => by grind)
-    simpa using h
-  · have h := abbvNum_poly_deg3 D he (fun i => (D.w i).p1) Q (-2 * S1) 4 0 hp1_eq
-    simpa using h
-  · have h := abbvNum_poly_deg3 D he (fun i => D.a i * (D.w i).p1) 0 Q (-2 * S1) 4
-      (fun i => by rw [hp1_eq i]; grind)
-    simpa using h
+  have he : ∀ i : Fin 4, ((linearCP3Data a ha).w i).euler = (linearCP3Data a ha).cohomEuler i :=
+    fin4 rfl rfl rfl rfl
+  have hc1 : ∀ i : Fin 4, ((linearCP3Data a ha).w i).c1
+      = (a 0 + a 1 + a 2 + a 3) - 4 * a i := by
+    refine fin4 ?_ ?_ ?_ ?_
+    · change (a 1 - a 0) + (a 2 - a 0) + (a 3 - a 0) = _; omega
+    · change (a 0 - a 1) + (a 2 - a 1) + (a 3 - a 1) = _; omega
+    · change (a 0 - a 2) + (a 1 - a 2) + (a 3 - a 2) = _; omega
+    · change (a 0 - a 3) + (a 1 - a 3) + (a 2 - a 3) = _; omega
+  have hp1 : ∀ i : Fin 4, ((linearCP3Data a ha).w i).p1
+      = (a 0 * a 0 + a 1 * a 1 + a 2 * a 2 + a 3 * a 3) + (-2 * (a 0 + a 1 + a 2 + a 3)) * a i
+        + 4 * (a i * a i) := by
+    refine fin4 ?_ ?_ ?_ ?_
+    · change (a 1 - a 0) * (a 1 - a 0) + (a 2 - a 0) * (a 2 - a 0) + (a 3 - a 0) * (a 3 - a 0) = _
+      grind
+    · change (a 0 - a 1) * (a 0 - a 1) + (a 2 - a 1) * (a 2 - a 1) + (a 3 - a 1) * (a 3 - a 1) = _
+      grind
+    · change (a 0 - a 2) * (a 0 - a 2) + (a 1 - a 2) * (a 1 - a 2) + (a 3 - a 2) * (a 3 - a 2) = _
+      grind
+    · change (a 0 - a 3) * (a 0 - a 3) + (a 1 - a 3) * (a 1 - a 3) + (a 2 - a 3) * (a 2 - a 3) = _
+      grind
+  have hc2 : ∀ i : Fin 4, ((linearCP3Data a ha).w i).c2
+      = (a 0 * a 1 + a 0 * a 2 + a 0 * a 3 + a 1 * a 2 + a 1 * a 3 + a 2 * a 3)
+        + (-3 * (a 0 + a 1 + a 2 + a 3)) * a i + 6 * (a i * a i) := by
+    refine fin4 ?_ ?_ ?_ ?_
+    · change (a 1 - a 0) * (a 2 - a 0) + (a 2 - a 0) * (a 3 - a 0) + (a 3 - a 0) * (a 1 - a 0) = _
+      grind
+    · change (a 0 - a 1) * (a 2 - a 1) + (a 2 - a 1) * (a 3 - a 1) + (a 3 - a 1) * (a 0 - a 1) = _
+      grind
+    · change (a 0 - a 2) * (a 1 - a 2) + (a 1 - a 2) * (a 3 - a 2) + (a 3 - a 2) * (a 0 - a 2) = _
+      grind
+    · change (a 0 - a 3) * (a 1 - a 3) + (a 1 - a 3) * (a 2 - a 3) + (a 2 - a 3) * (a 0 - a 3) = _
+      grind
+  have hs := smooth _ he _ _ hp1 (lin_gsig a ha)
+  have ea : ∀ i, (linearCP3Data a ha).a i = a i := fun _ => rfl
+  generalize linearCP3Data a ha = D at *
+  generalize a 0 + a 1 + a 2 + a 3 = s at *
+  generalize a 0 * a 1 + a 0 * a 2 + a 0 * a 3 + a 1 * a 2 + a 1 * a 3 + a 2 * a 3 = e at *
+  refine ⟨hs, ⟨s, fun i => by rw [hc1, ea]⟩, ?_, ?_, ?_, ?_⟩
+  · rw [push D he _ e (-3 * s) 6 0 (fun i => by simp only [hc2, ea]; grind)]; grind
+  · rw [push D he _ 0 e (-3 * s) 6 (fun i => by simp only [hc2, ea]; grind)]
+  · rw [push D he _ (s * s * s) (-12 * (s * s)) (48 * s) (-64)
+      (fun i => by simp only [hc1, ea]; grind)]; grind
+  · rw [push D he _ (s * e) (-3 * (s * s) - 4 * e) (18 * s) (-24)
+      (fun i => by simp only [hc1, hc2, ea]; grind)]; grind
+
+theorem gs_cancel (D : CP3FixedData) (t : Int)
+    (h1 : (D.w 3).gsigNum t = -(D.w 0).gsigNum t) (h2 : (D.w 3).gsigDen t = (D.w 0).gsigDen t)
+    (h3 : (D.w 2).gsigNum t = -(D.w 1).gsigNum t) (h4 : (D.w 2).gsigDen t = (D.w 1).gsigDen t) :
+    D.gsigCleared t = 0 := by
+  unfold CP3FixedData.gsigCleared
+  rw [h1, h2, h3, h4]
+  grind
+
+theorem smooth1 (p q : Int) (hp : 2 ≤ p) (hq : 2 ≤ q) : (petrieFamily1 p q hp hq).IsSmoothCP3 := by
+  have hN : 2 * 2 ≤ p * q := Int.mul_le_mul hp hq (by omega) (by omega)
+  refine smooth _ ?_ (p * p + q * q + (p * q + 1) * (p * q + 1)) (-4 * (p * q) - 4) ?_ ?_
+  · refine fin4 ?_ ?_ ?_ ?_
+    · change p * q * (p * q + 1) = (1 - 0) * (p * q - 0) * (p * q + 1 - 0); grind
+    · change -p * q * (p * q - 1) = (0 - 1) * (p * q - 1) * (p * q + 1 - 1); grind
+    · change -p * -q * (p * q - 1) = (0 - p * q) * (1 - p * q) * (p * q + 1 - p * q); grind
+    · change -p * -q * -(p * q + 1) = (0 - (p * q + 1)) * (1 - (p * q + 1)) * (p * q - (p * q + 1))
+      grind
+  · refine fin4 ?_ ?_ ?_ ?_
+    · change p * p + q * q + (p * q + 1) * (p * q + 1) = _ + _ * 0 + 4 * (0 * 0); grind
+    · change -p * -p + q * q + (p * q - 1) * (p * q - 1) = _ + _ * 1 + 4 * (1 * 1); grind
+    · change -p * -p + -q * -q + (p * q - 1) * (p * q - 1)
+        = _ + _ * (p * q) + 4 * (p * q * (p * q)); grind
+    · change -p * -p + -q * -q + -(p * q + 1) * -(p * q + 1)
+        = _ + _ * (p * q + 1) + 4 * ((p * q + 1) * (p * q + 1)); grind
   · intro t
-    change gsig4 (a 0) (a 1) (a 2) (a 3) t = 0
-    exact gsig4_eq_zero (a 0) (a 1) (a 2) (a 3) t
-      (fun h => absurd (ha 0 1 h) (by decide))
-      (fun h => absurd (ha 0 2 h) (by decide))
-      (fun h => absurd (ha 0 3 h) (by decide))
-      (fun h => absurd (ha 1 2 h) (by decide))
-      (fun h => absurd (ha 1 3 h) (by decide))
-      (fun h => absurd (ha 2 3 h) (by decide))
-  · have h := abbvNum_poly_deg3 D he (fun i => (D.w i).c2) S2 (-3 * S1) 6 0 hc2_eq
-    simpa using h
-  · have h := abbvNum_poly_deg3 D he (fun i => D.a i * (D.w i).c2) 0 S2 (-3 * S1) 6
-      (fun i => by rw [hc2_eq i]; grind)
-    simpa using h
-  · have h := abbvNum_poly_deg3 D he (fun i => (D.w i).c1 * (D.w i).c1 * (D.w i).c1)
-      (S1 * S1 * S1) (-12 * S1 * S1) (48 * S1) (-64)
-      (fun i => by rw [hc1_eq i]; grind)
-    simpa using h
-  · have h := abbvNum_poly_deg3 D he (fun i => (D.w i).c1 * (D.w i).c2)
-      (S1 * S2) (-3 * S1 * S1 - 4 * S2) (18 * S1) (-24)
-      (fun i => by rw [hc1_eq i, hc2_eq i]; grind)
-    simpa using h
+    apply gs_cancel
+    · rw [gnum, gnum]
+      change U t (-p) * U t (-q) * U t (-(p * q + 1)) = -(U t p * U t q * U t (p * q + 1))
+      rw [U_neg t p (by omega), U_neg t q (by omega), U_neg t (p * q + 1) (by omega)]; grind
+    · rw [gden, gden]
+      change M t (-p) * M t (-q) * M t (-(p * q + 1)) = (M t p * M t q * M t (p * q + 1))
+      simp only [M_neg]
+    · rw [gnum, gnum]
+      change U t (-p) * U t (-q) * U t (p * q - 1) = -(U t (-p) * U t q * U t (p * q - 1))
+      rw [U_neg t q (by omega)]; grind
+    · rw [gden, gden]
+      change M t (-p) * M t (-q) * M t (p * q - 1) = (M t (-p) * M t q * M t (p * q - 1))
+      simp only [M_neg]
 
-private def tripleMax (u : Int × Int × Int) : Int :=
-  max u.1 (max u.2.1 u.2.2)
+theorem smooth2 (p q : Int) (hp : 2 ≤ p) (hq : p < q) : (petrieFamily2 p q hp hq).IsSmoothCP3 := by
+  have hN : 2 * 2 ≤ p * q := Int.mul_le_mul hp (by omega) (by omega) (by omega)
+  refine smooth _ ?_ (1 + p * q * (p * q) + (p + q) * (p + q)) (-4 * (p + q)) ?_ ?_
+  · refine fin4 ?_ ?_ ?_ ?_
+    · change 1 * (p * q) * (p + q) = (p - 0) * (q - 0) * (p + q - 0); grind
+    · change -1 * (p * q) * (q - p) = (0 - p) * (q - p) * (p + q - p); grind
+    · change -1 * -(p * q) * (q - p) = (0 - q) * (p - q) * (p + q - q); grind
+    · change -1 * -(p * q) * -(p + q) = (0 - (p + q)) * (p - (p + q)) * (q - (p + q)); grind
+  · refine fin4 ?_ ?_ ?_ ?_
+    · change 1 * 1 + p * q * (p * q) + (p + q) * (p + q) = _ + _ * 0 + 4 * (0 * 0); grind
+    · change -1 * -1 + p * q * (p * q) + (q - p) * (q - p) = _ + _ * p + 4 * (p * p); grind
+    · change -1 * -1 + -(p * q) * -(p * q) + (q - p) * (q - p) = _ + _ * q + 4 * (q * q); grind
+    · change -1 * -1 + -(p * q) * -(p * q) + -(p + q) * -(p + q)
+        = _ + _ * (p + q) + 4 * ((p + q) * (p + q)); grind
+  · intro t
+    apply gs_cancel
+    · rw [gnum, gnum]
+      change U t (-1) * U t (-(p * q)) * U t (-(p + q)) = -(U t 1 * U t (p * q) * U t (p + q))
+      rw [U_neg t 1 (by omega), U_neg t (p * q) (by omega), U_neg t (p + q) (by omega)]; grind
+    · rw [gden, gden]
+      change M t (-1) * M t (-(p * q)) * M t (-(p + q)) = (M t 1 * M t (p * q) * M t (p + q))
+      simp only [M_neg]
+    · rw [gnum, gnum]
+      change U t (-1) * U t (-(p * q)) * U t (q - p) = -(U t (-1) * U t (p * q) * U t (q - p))
+      rw [U_neg t (p * q) (by omega)]; grind
+    · rw [gden, gden]
+      change M t (-1) * M t (-(p * q)) * M t (q - p) = (M t (-1) * M t (p * q) * M t (q - p))
+      simp only [M_neg]
 
-private def tripleSum (u : Int × Int × Int) : Int :=
-  u.1 + u.2.1 + u.2.2
+theorem mags (b : Fin 4 → Int) (hb : ∀ i j : Fin 4, b i = b j → i = j) (u : WeightTriple) :
+    ∀ r : Fin 4, u.SameMags ((linearCP3Data b hb).w r) →
+    (∀ j, j ≠ r → (b j - b r).natAbs = u.w1.natAbs ∨ (b j - b r).natAbs = u.w2.natAbs ∨
+      (b j - b r).natAbs = u.w3.natAbs) ∧
+    (∃ j, j ≠ r ∧ (b j - b r).natAbs = u.w2.natAbs) ∧
+    (∃ j, j ≠ r ∧ (b j - b r).natAbs = u.w3.natAbs) := by
+  have aux : ∀ (r x y z : Fin 4), x ≠ r → y ≠ r → z ≠ r → (∀ j, j ≠ r → j = x ∨ j = y ∨ j = z) →
+      SameUnorderedTriple
+        (Int.ofNat u.w1.natAbs, Int.ofNat u.w2.natAbs, Int.ofNat u.w3.natAbs)
+        (Int.ofNat (b x - b r).natAbs, Int.ofNat (b y - b r).natAbs, Int.ofNat (b z - b r).natAbs) →
+      (∀ j, j ≠ r → (b j - b r).natAbs = u.w1.natAbs ∨ (b j - b r).natAbs = u.w2.natAbs ∨
+        (b j - b r).natAbs = u.w3.natAbs) ∧
+      (∃ j, j ≠ r ∧ (b j - b r).natAbs = u.w2.natAbs) ∧
+      (∃ j, j ≠ r ∧ (b j - b r).natAbs = u.w3.natAbs) := by
+    intro r x y z hx hy hz hall h
+    simp only [SameUnorderedTriple, Int.ofNat_eq_natCast, Int.natCast_inj] at h
+    refine ⟨?_, ?_, ?_⟩
+    · intro j hj
+      rcases hall j hj with rfl | rfl | rfl <;> omega
+    · rcases h with h | h | h | h | h | h
+      · exact ⟨y, hy, h.2.1.symm⟩
+      · exact ⟨z, hz, h.2.1.symm⟩
+      · exact ⟨x, hx, h.2.1.symm⟩
+      · exact ⟨z, hz, h.2.1.symm⟩
+      · exact ⟨x, hx, h.2.1.symm⟩
+      · exact ⟨y, hy, h.2.1.symm⟩
+    · rcases h with h | h | h | h | h | h
+      · exact ⟨z, hz, h.2.2.symm⟩
+      · exact ⟨y, hy, h.2.2.symm⟩
+      · exact ⟨z, hz, h.2.2.symm⟩
+      · exact ⟨x, hx, h.2.2.symm⟩
+      · exact ⟨y, hy, h.2.2.symm⟩
+      · exact ⟨x, hx, h.2.2.symm⟩
+  refine fin4 ?_ ?_ ?_ ?_
+  · exact aux 0 1 2 3 (by decide) (by decide) (by decide) (by decide)
+  · exact aux 1 0 2 3 (by decide) (by decide) (by decide) (by decide)
+  · exact aux 2 0 1 3 (by decide) (by decide) (by decide) (by decide)
+  · exact aux 3 0 1 2 (by decide) (by decide) (by decide) (by decide)
 
-private def wMags (w : WeightTriple) : Int × Int × Int :=
-  (Int.ofNat w.w1.natAbs, Int.ofNat w.w2.natAbs, Int.ofNat w.w3.natAbs)
-
-private theorem sameUnordered_max {u v : Int × Int × Int} (h : SameUnorderedTriple u v) :
-    tripleMax u = tripleMax v := by
-  rcases u with ⟨a, b, c⟩
-  rcases v with ⟨x, y, z⟩
-  simp only [SameUnorderedTriple] at h
-  simp only [tripleMax]
-  rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-                ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> omega
-
-private theorem sameUnordered_sum {u v : Int × Int × Int} (h : SameUnorderedTriple u v) :
-    tripleSum u = tripleSum v := by
-  rcases u with ⟨a, b, c⟩
-  rcases v with ⟨x, y, z⟩
-  simp only [SameUnorderedTriple] at h
-  simp only [tripleSum]
-  rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-                ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> omega
-
-private theorem fin4_min_max (b : Fin 4 → Int) (hb : ∀ i j : Fin 4, b i = b j → i = j) :
-    ∃ (iMin iMax iMid1 iMid2 : Fin 4),
-      iMin ≠ iMax ∧ iMin ≠ iMid1 ∧ iMin ≠ iMid2 ∧
-      iMax ≠ iMid1 ∧ iMax ≠ iMid2 ∧ iMid1 ≠ iMid2 ∧
-      b iMin < b iMid1 ∧ b iMid1 < b iMid2 ∧ b iMid2 < b iMax := by
-  have hne : ∀ i j : Fin 4, i ≠ j → b i ≠ b j := fun i j hij h => hij (hb i j h)
-  have h01 : b 0 ≠ b 1 := hne 0 1 (by decide)
-  have h02 : b 0 ≠ b 2 := hne 0 2 (by decide)
-  have h03 : b 0 ≠ b 3 := hne 0 3 (by decide)
-  have h12 : b 1 ≠ b 2 := hne 1 2 (by decide)
-  have h13 : b 1 ≠ b 3 := hne 1 3 (by decide)
-  have h23 : b 2 ≠ b 3 := hne 2 3 (by decide)
-  rcases dec_em (b 0 < b 1) with c01 | c01
-  · rcases dec_em (b 2 < b 3) with c23 | c23
-    · rcases dec_em (b 0 < b 2) with c02 | c02
-      · rcases dec_em (b 1 < b 3) with c13 | c13
-        · rcases dec_em (b 1 < b 2) with c12 | c12
-          · exact ⟨0, 3, 1, 2, by decide, by decide, by decide, by decide, by decide, by decide,
-              c01, c12, c23⟩
-          · exact ⟨0, 3, 2, 1, by decide, by decide, by decide, by decide, by decide, by decide,
-              c02, by omega, c13⟩
-        · exact ⟨0, 1, 2, 3, by decide, by decide, by decide, by decide, by decide, by decide,
-            c02, c23, by omega⟩
-      · rcases dec_em (b 1 < b 3) with c13 | c13
-        · exact ⟨2, 3, 0, 1, by decide, by decide, by decide, by decide, by decide, by decide,
-            by omega, c01, c13⟩
-        · rcases dec_em (b 0 < b 3) with c03 | c03
-          · exact ⟨2, 1, 0, 3, by decide, by decide, by decide, by decide, by decide, by decide,
-              by omega, c03, by omega⟩
-          · exact ⟨2, 1, 3, 0, by decide, by decide, by decide, by decide, by decide, by decide,
-              c23, by omega, c01⟩
-    · rcases dec_em (b 0 < b 3) with c03 | c03
-      · rcases dec_em (b 1 < b 2) with c12 | c12
-        · rcases dec_em (b 1 < b 3) with c13 | c13
-          · exact ⟨0, 2, 1, 3, by decide, by decide, by decide, by decide, by decide, by decide,
-              c01, c13, by omega⟩
-          · exact ⟨0, 2, 3, 1, by decide, by decide, by decide, by decide, by decide, by decide,
-              c03, by omega, c12⟩
-        · exact ⟨0, 1, 3, 2, by decide, by decide, by decide, by decide, by decide, by decide,
-            c03, by omega, by omega⟩
-      · rcases dec_em (b 1 < b 2) with c12 | c12
-        · exact ⟨3, 2, 0, 1, by decide, by decide, by decide, by decide, by decide, by decide,
-            by omega, c01, c12⟩
-        · rcases dec_em (b 0 < b 2) with c02 | c02
-          · exact ⟨3, 1, 0, 2, by decide, by decide, by decide, by decide, by decide, by decide,
-              by omega, c02, by omega⟩
-          · exact ⟨3, 1, 2, 0, by decide, by decide, by decide, by decide, by decide, by decide,
-              by omega, by omega, c01⟩
-  · rcases dec_em (b 2 < b 3) with c23 | c23
-    · rcases dec_em (b 1 < b 2) with c12 | c12
-      · rcases dec_em (b 0 < b 3) with c03 | c03
-        · rcases dec_em (b 0 < b 2) with c02 | c02
-          · exact ⟨1, 3, 0, 2, by decide, by decide, by decide, by decide, by decide, by decide,
-              by omega, c02, c23⟩
-          · exact ⟨1, 3, 2, 0, by decide, by decide, by decide, by decide, by decide, by decide,
-              c12, by omega, c03⟩
-        · exact ⟨1, 0, 2, 3, by decide, by decide, by decide, by decide, by decide, by decide,
-            c12, c23, by omega⟩
-      · rcases dec_em (b 0 < b 3) with c03 | c03
-        · exact ⟨2, 3, 1, 0, by decide, by decide, by decide, by decide, by decide, by decide,
-            by omega, by omega, c03⟩
-        · rcases dec_em (b 1 < b 3) with c13 | c13
-          · exact ⟨2, 0, 1, 3, by decide, by decide, by decide, by decide, by decide, by decide,
-              by omega, c13, by omega⟩
-          · exact ⟨2, 0, 3, 1, by decide, by decide, by decide, by decide, by decide, by decide,
-              c23, by omega, by omega⟩
-    · rcases dec_em (b 1 < b 3) with c13 | c13
-      · rcases dec_em (b 0 < b 2) with c02 | c02
-        · rcases dec_em (b 0 < b 3) with c03 | c03
-          · exact ⟨1, 2, 0, 3, by decide, by decide, by decide, by decide, by decide, by decide,
-              by omega, c03, by omega⟩
-          · exact ⟨1, 2, 3, 0, by decide, by decide, by decide, by decide, by decide, by decide,
-              c13, by omega, c02⟩
-        · exact ⟨1, 0, 3, 2, by decide, by decide, by decide, by decide, by decide, by decide,
-            c13, by omega, by omega⟩
-      · rcases dec_em (b 0 < b 2) with c02 | c02
-        · exact ⟨3, 2, 1, 0, by decide, by decide, by decide, by decide, by decide, by decide,
-            by omega, by omega, c02⟩
-        · rcases dec_em (b 1 < b 2) with c12 | c12
-          · exact ⟨3, 0, 1, 2, by decide, by decide, by decide, by decide, by decide, by decide,
-              by omega, c12, by omega⟩
-          · exact ⟨3, 0, 2, 1, by decide, by decide, by decide, by decide, by decide, by decide,
-              by omega, by omega, by omega⟩
-
-private theorem ofNat_natAbs_eq (x : Int) :
-    Int.ofNat x.natAbs = if 0 ≤ x then x else -x := by
-  cases x with
-  | ofNat n =>
-    have h : 0 ≤ Int.ofNat n := Int.natCast_nonneg n
-    simp only [h, ↓reduceIte]
-    rfl
-  | negSucc n =>
-    have h : ¬ (0 ≤ Int.negSucc n) := by omega
-    simp only [h, ↓reduceIte]
-    rfl
-
-private theorem linear_max_sum_invariant
-    (b : Fin 4 → Int) (hb : ∀ i j : Fin 4, b i = b j → i = j) :
-    ∃ (M : Int) (i1 i2 : Fin 4),
-      i1 ≠ i2 ∧
-      tripleMax (wMags ((linearCP3Data b hb).w i1)) = M ∧
-      tripleMax (wMags ((linearCP3Data b hb).w i2)) = M ∧
-      (∀ k : Fin 4, k ≠ i1 → k ≠ i2 → tripleMax (wMags ((linearCP3Data b hb).w k)) < M) ∧
-      tripleSum (wMags ((linearCP3Data b hb).w i1)) +
-        tripleSum (wMags ((linearCP3Data b hb).w i2)) = 4 * M := by
-  rcases fin4_min_max b hb with
-    ⟨iMin, iMax, iMid1, iMid2, h1, h2, h3, h4, h5, h6, hlt1, hlt2, hlt3⟩
-  have hmem : ∀ i : Fin 4, i = iMin ∨ i = iMax ∨ i = iMid1 ∨ i = iMid2 := by
-    intro i
-    have h1v : iMin.val ≠ iMax.val := fun h => h1 (Fin.ext h)
-    have h2v : iMin.val ≠ iMid1.val := fun h => h2 (Fin.ext h)
-    have h3v : iMin.val ≠ iMid2.val := fun h => h3 (Fin.ext h)
-    have h4v : iMax.val ≠ iMid1.val := fun h => h4 (Fin.ext h)
-    have h5v : iMax.val ≠ iMid2.val := fun h => h5 (Fin.ext h)
-    have h6v : iMid1.val ≠ iMid2.val := fun h => h6 (Fin.ext h)
-    have hv : i.val = iMin.val ∨ i.val = iMax.val ∨ i.val = iMid1.val ∨ i.val = iMid2.val := by
-      have := i.isLt; have := iMin.isLt; have := iMax.isLt
-      have := iMid1.isLt; have := iMid2.isLt; omega
-    rcases hv with h | h | h | h
-    · left; exact Fin.ext h
-    · right; left; exact Fin.ext h
-    · right; right; left; exact Fin.ext h
-    · right; right; right; exact Fin.ext h
-  have hstep : ∀ i : Fin 4, b iMin ≤ b i ∧ b i ≤ b iMax := by
-    intro i
-    rcases hmem i with rfl | rfl | rfl | rfl <;> omega
-  have hlo0 := (hstep 0).1; have hlo1 := (hstep 1).1; have hlo2 := (hstep 2).1; have hlo3 := (hstep 3).1
-  have hhi0 := (hstep 0).2; have hhi1 := (hstep 1).2; have hhi2 := (hstep 2).2; have hhi3 := (hstep 3).2
-  refine ⟨b iMax - b iMin, iMin, iMax, h1, ?_, ?_, ?_, ?_⟩
-  · match iMin, iMax with
-    | 0, 1 | 0, 2 | 0, 3 | 1, 0 | 1, 2 | 1, 3
-    | 2, 0 | 2, 1 | 2, 3 | 3, 0 | 3, 1 | 3, 2 =>
-      simp only [tripleMax, wMags, linearCP3Data, ofNat_natAbs_eq]; omega
-    | 0, 0 | 1, 1 | 2, 2 | 3, 3 => exact absurd rfl h1
-  · match iMin, iMax with
-    | 0, 1 | 0, 2 | 0, 3 | 1, 0 | 1, 2 | 1, 3
-    | 2, 0 | 2, 1 | 2, 3 | 3, 0 | 3, 1 | 3, 2 =>
-      simp only [tripleMax, wMags, linearCP3Data, ofNat_natAbs_eq]; omega
-    | 0, 0 | 1, 1 | 2, 2 | 3, 3 => exact absurd rfl h1
-  · intro k hk1 hk2
-    have hstrict : b iMin < b k ∧ b k < b iMax := by
-      rcases hmem k with rfl | rfl | rfl | rfl
-      · exact absurd rfl hk1
-      · exact absurd rfl hk2
-      · omega
-      · omega
-    match k with
-    | 0 | 1 | 2 | 3 =>
-      simp only [tripleMax, wMags, linearCP3Data, ofNat_natAbs_eq]; omega
-  · match iMin, iMax with
-    | 0, 1 | 0, 2 | 0, 3 | 1, 0 | 1, 2 | 1, 3
-    | 2, 0 | 2, 1 | 2, 3 | 3, 0 | 3, 1 | 3, 2 =>
-      simp only [tripleSum, wMags, linearCP3Data, ofNat_natAbs_eq]; omega
-    | 0, 0 | 1, 1 | 2, 2 | 3, 3 => exact absurd rfl h1
-
-private theorem petrieFamily1_smooth_and_nonlin (p q : Int) (hp : 2 ≤ p) (hq : 2 ≤ q) :
-    (petrieFamily1 p q hp hq).IsSmoothCP3 ∧ ¬ (petrieFamily1 p q hp hq).IsLinearSmooth := by
-  have hpq : 4 ≤ p * q := by
-    have h1 : 2 * 2 ≤ p * q := Int.mul_le_mul hp hq (by omega) (by omega)
-    omega
-  have hpq_gt_p : p < p * q := by
-    have h1 : p * 2 ≤ p * q := Int.mul_le_mul_of_nonneg_left hq (by omega)
-    omega
-  have hpq_gt_q : q < p * q := by
-    have h1 : 2 * q ≤ p * q := Int.mul_le_mul_of_nonneg_right hp (by omega)
-    omega
-  let D := petrieFamily1 p q hp hq
-  have he : ∀ i : Fin 4, (D.w i).euler = D.cohomEuler i := by
-    intro i
-    match i with
-    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ =>
-      simp only [D, petrieFamily1, WeightTriple.euler, CP3FixedData.cohomEuler]; grind
-  constructor
-  · refine ⟨he, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · have h := abbvNum_poly_deg3 D he (fun _ => 1) 1 0 0 0 (fun _ => by grind)
-      simpa using h
-    · have h := abbvNum_poly_deg3 D he (fun i => D.a i) 0 1 0 0 (fun _ => by grind)
-      simpa using h
-    · have h := abbvNum_poly_deg3 D he (fun i => D.a i * D.a i) 0 0 1 0 (fun _ => by grind)
-      simpa using h
-    · have h := abbvNum_poly_deg3 D he (fun i => D.a i * D.a i * D.a i) 0 0 0 1 (fun _ => by grind)
-      simpa using h
-    · have hp1 : ∀ i : Fin 4, (D.w i).p1 =
-          (p * p + q * q + (p * q + 1) * (p * q + 1)) +
-          (-4 * (p * q + 1)) * D.a i + 4 * (D.a i * D.a i) +
-          0 * (D.a i * D.a i * D.a i) := by
-        intro i
-        match i with
-        | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ =>
-          simp only [D, petrieFamily1, WeightTriple.p1]; grind
-      have h := abbvNum_poly_deg3 D he (fun i => (D.w i).p1)
-        (p * p + q * q + (p * q + 1) * (p * q + 1)) (-4 * (p * q + 1)) 4 0 hp1
-      simpa using h
-    · have hp1 : ∀ i : Fin 4, D.a i * (D.w i).p1 =
-          0 + (p * p + q * q + (p * q + 1) * (p * q + 1)) * D.a i +
-          (-4 * (p * q + 1)) * (D.a i * D.a i) + 4 * (D.a i * D.a i * D.a i) := by
-        intro i
-        match i with
-        | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ =>
-          simp only [D, petrieFamily1, WeightTriple.p1]; grind
-      have h := abbvNum_poly_deg3 D he (fun i => D.a i * (D.w i).p1)
-        0 (p * p + q * q + (p * q + 1) * (p * q + 1)) (-4 * (p * q + 1)) 4 hp1
-      simpa using h
-    · intro t
-      have he0 : 0 < p * q * (p * q + 1) := Int.mul_pos (by omega) (by omega)
-      have he1 : ¬ (0 < -p * q * (p * q - 1)) := by
-        have hpos : 0 < p * q * (p * q - 1) := Int.mul_pos (by omega) (by omega)
-        have heq : -p * q * (p * q - 1) = -(p * q * (p * q - 1)) := by grind
-        omega
-      have he2 : 0 < -p * -q * (p * q - 1) := by
-        have hpos : 0 < p * q * (p * q - 1) := Int.mul_pos (by omega) (by omega)
-        have heq : -p * -q * (p * q - 1) = p * q * (p * q - 1) := by grind
-        omega
-      have he3 : ¬ (0 < -p * -q * -(p * q + 1)) := by
-        have heq : -p * -q * -(p * q + 1) = -(p * q * (p * q + 1)) := by grind
-        omega
-      simp only [CP3FixedData.gsigCleared, petrieFamily1, WeightTriple.gsigNum,
-        WeightTriple.gsigDen, WeightTriple.euler, intSign, he0, he1, he2, he3,
-        Int.natAbs_neg, ↓reduceIte]
-      grind
-  · rintro ⟨b, hb, perm, hperm, hmags⟩
-    rcases linear_max_sum_invariant b hb with ⟨M, i1, i2, hi12, hM1, hM2, hMlt, hSum⟩
-    have hm0 : tripleMax (wMags ((linearCP3Data b hb).w (perm 0))) = p * q + 1 := by
-      simp only [wMags]; rw [← sameUnordered_max (hmags 0)]
-      simp only [tripleMax, petrieFamily1, ofNat_natAbs_eq]; omega
-    have hm1 : tripleMax (wMags ((linearCP3Data b hb).w (perm 1))) = p * q - 1 := by
-      simp only [wMags]; rw [← sameUnordered_max (hmags 1)]
-      simp only [tripleMax, petrieFamily1, ofNat_natAbs_eq]; omega
-    have hm2 : tripleMax (wMags ((linearCP3Data b hb).w (perm 2))) = p * q - 1 := by
-      simp only [wMags]; rw [← sameUnordered_max (hmags 2)]
-      simp only [tripleMax, petrieFamily1, ofNat_natAbs_eq]; omega
-    have hm3 : tripleMax (wMags ((linearCP3Data b hb).w (perm 3))) = p * q + 1 := by
-      simp only [wMags]; rw [← sameUnordered_max (hmags 3)]
-      simp only [tripleMax, petrieFamily1, ofNat_natAbs_eq]; omega
-    have hM_le : ∀ j : Fin 4, tripleMax (wMags ((linearCP3Data b hb).w j)) ≤ M := by
-      intro j
-      rcases dec_em (j = i1) with hj1 | hj1
-      · subst hj1; omega
-      · rcases dec_em (j = i2) with hj2 | hj2
-        · subst hj2; omega
-        · exact Int.le_of_lt (hMlt j hj1 hj2)
-    have hM_ge : p * q + 1 ≤ M := by rw [← hm0]; exact hM_le (perm 0)
-    have hne1 : perm 1 ≠ i1 ∧ perm 1 ≠ i2 := by
-      constructor
-      · intro h; rw [h, hM1] at hm1; omega
-      · intro h; rw [h, hM2] at hm1; omega
-    have hne2 : perm 2 ≠ i1 ∧ perm 2 ≠ i2 := by
-      constructor
-      · intro h; rw [h, hM1] at hm2; omega
-      · intro h; rw [h, hM2] at hm2; omega
-    have h03_eq : (perm 0 = i1 ∧ perm 3 = i2) ∨ (perm 0 = i2 ∧ perm 3 = i1) := by
-      have hp01 : (perm 0).val ≠ (perm 1).val := fun h => absurd (hperm 0 1 (Fin.ext h)) (by decide)
-      have hp02 : (perm 0).val ≠ (perm 2).val := fun h => absurd (hperm 0 2 (Fin.ext h)) (by decide)
-      have hp03 : (perm 0).val ≠ (perm 3).val := fun h => absurd (hperm 0 3 (Fin.ext h)) (by decide)
-      have hp12 : (perm 1).val ≠ (perm 2).val := fun h => absurd (hperm 1 2 (Fin.ext h)) (by decide)
-      have hp13 : (perm 1).val ≠ (perm 3).val := fun h => absurd (hperm 1 3 (Fin.ext h)) (by decide)
-      have hp23 : (perm 2).val ≠ (perm 3).val := fun h => absurd (hperm 2 3 (Fin.ext h)) (by decide)
-      have hu12 : i1.val ≠ i2.val := fun h => hi12 (Fin.ext h)
-      have hn11 : (perm 1).val ≠ i1.val := fun h => hne1.1 (Fin.ext h)
-      have hn12 : (perm 1).val ≠ i2.val := fun h => hne1.2 (Fin.ext h)
-      have hn21 : (perm 2).val ≠ i1.val := fun h => hne2.1 (Fin.ext h)
-      have hn22 : (perm 2).val ≠ i2.val := fun h => hne2.2 (Fin.ext h)
-      have hlt0 := (perm 0).isLt; have hlt1 := (perm 1).isLt
-      have hlt2 := (perm 2).isLt; have hlt3 := (perm 3).isLt
-      have hlti1 := i1.isLt; have hlti2 := i2.isLt
-      have hval : ((perm 0).val = i1.val ∧ (perm 3).val = i2.val) ∨
-                  ((perm 0).val = i2.val ∧ (perm 3).val = i1.val) := by omega
-      rcases hval with ⟨ha, hb⟩ | ⟨ha, hb⟩
-      · left; exact ⟨Fin.ext ha, Fin.ext hb⟩
-      · right; exact ⟨Fin.ext ha, Fin.ext hb⟩
-    have hMeq : M = p * q + 1 := by
-      rcases h03_eq with ⟨h0, _⟩ | ⟨h0, _⟩
-      · rw [h0, hM1] at hm0; exact hm0
-      · rw [h0, hM2] at hm0; exact hm0
-    have hs0 : tripleSum (wMags ((linearCP3Data b hb).w (perm 0))) = p + q + p * q + 1 := by
-      simp only [wMags]; rw [← sameUnordered_sum (hmags 0)]
-      simp only [tripleSum, petrieFamily1, ofNat_natAbs_eq]; omega
-    have hs3 : tripleSum (wMags ((linearCP3Data b hb).w (perm 3))) = p + q + p * q + 1 := by
-      simp only [wMags]; rw [← sameUnordered_sum (hmags 3)]
-      simp only [tripleSum, petrieFamily1, ofNat_natAbs_eq]; omega
-    have htot : 2 * (p + q + p * q + 1) = 4 * (p * q + 1) := by
-      rcases h03_eq with ⟨h0, h3⟩ | ⟨h0, h3⟩
-      · rw [h0] at hs0; rw [h3] at hs3; rw [hMeq] at hSum; omega
-      · rw [h0] at hs0; rw [h3] at hs3; rw [hMeq] at hSum; omega
-    have hprod : 1 ≤ (p - 1) * (q - 1) := by
-      have h1 : 1 * 1 ≤ (p - 1) * (q - 1) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-      omega
-    have hzero : (p - 1) * (q - 1) = 0 := by grind
-    omega
-
-private theorem petrieFamily2_smooth_and_nonlin (p q : Int) (hp : 2 ≤ p) (hpq : p < q) :
-    (petrieFamily2 p q hp hpq).IsSmoothCP3 ∧ ¬ (petrieFamily2 p q hp hpq).IsLinearSmooth := by
-  have hq : 3 ≤ q := by omega
-  have hmul : 6 ≤ p * q := by
-    have h1 : 2 * 3 ≤ p * q := Int.mul_le_mul hp hq (by omega) (by omega)
-    omega
-  have hpq_gt_sum : p + q < p * q := by
-    have h1 : 1 * 2 ≤ (p - 1) * (q - 1) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-    have h2 : (p - 1) * (q - 1) = p * q - p - q + 1 := by grind
-    omega
-  let D := petrieFamily2 p q hp hpq
-  have he : ∀ i : Fin 4, (D.w i).euler = D.cohomEuler i := by
-    intro i
-    match i with
-    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ =>
-      simp only [D, petrieFamily2, WeightTriple.euler, CP3FixedData.cohomEuler]; grind
-  constructor
-  · refine ⟨he, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · have h := abbvNum_poly_deg3 D he (fun _ => 1) 1 0 0 0 (fun _ => by grind)
-      simpa using h
-    · have h := abbvNum_poly_deg3 D he (fun i => D.a i) 0 1 0 0 (fun _ => by grind)
-      simpa using h
-    · have h := abbvNum_poly_deg3 D he (fun i => D.a i * D.a i) 0 0 1 0 (fun _ => by grind)
-      simpa using h
-    · have h := abbvNum_poly_deg3 D he (fun i => D.a i * D.a i * D.a i) 0 0 0 1 (fun _ => by grind)
-      simpa using h
-    · have hp1 : ∀ i : Fin 4, (D.w i).p1 =
-          (1 + (p * q) * (p * q) + (p + q) * (p + q)) +
-          (-4 * (p + q)) * D.a i + 4 * (D.a i * D.a i) +
-          0 * (D.a i * D.a i * D.a i) := by
-        intro i
-        match i with
-        | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ =>
-          simp only [D, petrieFamily2, WeightTriple.p1]; grind
-      have h := abbvNum_poly_deg3 D he (fun i => (D.w i).p1)
-        (1 + (p * q) * (p * q) + (p + q) * (p + q)) (-4 * (p + q)) 4 0 hp1
-      simpa using h
-    · have hp1 : ∀ i : Fin 4, D.a i * (D.w i).p1 =
-          0 + (1 + (p * q) * (p * q) + (p + q) * (p + q)) * D.a i +
-          (-4 * (p + q)) * (D.a i * D.a i) + 4 * (D.a i * D.a i * D.a i) := by
-        intro i
-        match i with
-        | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ =>
-          simp only [D, petrieFamily2, WeightTriple.p1]; grind
-      have h := abbvNum_poly_deg3 D he (fun i => D.a i * (D.w i).p1)
-        0 (1 + (p * q) * (p * q) + (p + q) * (p + q)) (-4 * (p + q)) 4 hp1
-      simpa using h
-    · intro t
-      have he0 : 0 < 1 * (p * q) * (p + q) := Int.mul_pos (by omega) (by omega)
-      have he1 : ¬ (0 < -1 * (p * q) * (q - p)) := by
-        have hpos : 0 < p * q * (q - p) := Int.mul_pos (by omega) (by omega)
-        have heq : -1 * (p * q) * (q - p) = -(p * q * (q - p)) := by grind
-        omega
-      have he2 : 0 < -1 * -(p * q) * (q - p) := by
-        have hpos : 0 < p * q * (q - p) := Int.mul_pos (by omega) (by omega)
-        have heq : -1 * -(p * q) * (q - p) = p * q * (q - p) := by grind
-        omega
-      have he3 : ¬ (0 < -1 * -(p * q) * -(p + q)) := by
-        have hpos : 0 < p * q * (p + q) := Int.mul_pos (by omega) (by omega)
-        have heq : -1 * -(p * q) * -(p + q) = -(p * q * (p + q)) := by grind
-        omega
-      simp only [CP3FixedData.gsigCleared, petrieFamily2, WeightTriple.gsigNum,
-        WeightTriple.gsigDen, WeightTriple.euler, intSign, he0, he1, he2, he3,
-        Int.natAbs_neg, ↓reduceIte]
-      grind
-  · rintro ⟨b, hb, perm, hperm, hmags⟩
-    rcases linear_max_sum_invariant b hb with ⟨M, i1, i2, hi12, hM1, _, hMlt, _⟩
-    have hm : ∀ i : Fin 4, tripleMax (wMags ((linearCP3Data b hb).w (perm i))) = p * q := by
-      intro i
-      simp only [wMags]; rw [← sameUnordered_max (hmags i)]
-      match i with
-      | 0 | 1 | 2 | 3 =>
-        simp only [tripleMax, petrieFamily2, ofNat_natAbs_eq]; omega
-    have hsurj : ∀ j : Fin 4, ∃ i : Fin 4, perm i = j := by
-      intro j
-      have hp01 : (perm 0).val ≠ (perm 1).val := fun h => absurd (hperm 0 1 (Fin.ext h)) (by decide)
-      have hp02 : (perm 0).val ≠ (perm 2).val := fun h => absurd (hperm 0 2 (Fin.ext h)) (by decide)
-      have hp03 : (perm 0).val ≠ (perm 3).val := fun h => absurd (hperm 0 3 (Fin.ext h)) (by decide)
-      have hp12 : (perm 1).val ≠ (perm 2).val := fun h => absurd (hperm 1 2 (Fin.ext h)) (by decide)
-      have hp13 : (perm 1).val ≠ (perm 3).val := fun h => absurd (hperm 1 3 (Fin.ext h)) (by decide)
-      have hp23 : (perm 2).val ≠ (perm 3).val := fun h => absurd (hperm 2 3 (Fin.ext h)) (by decide)
-      rcases dec_em (perm 0 = j) with h0 | h0
-      · exact ⟨0, h0⟩
-      · rcases dec_em (perm 1 = j) with h1 | h1
-        · exact ⟨1, h1⟩
-        · rcases dec_em (perm 2 = j) with h2 | h2
-          · exact ⟨2, h2⟩
-          · refine ⟨3, Fin.ext ?_⟩
-            have hlt0 := (perm 0).isLt; have hlt1 := (perm 1).isLt
-            have hlt2 := (perm 2).isLt; have hlt3 := (perm 3).isLt
-            have hltj := j.isLt
-            have h0v : (perm 0).val ≠ j.val := fun h => h0 (Fin.ext h)
-            have h1v : (perm 1).val ≠ j.val := fun h => h1 (Fin.ext h)
-            have h2v : (perm 2).val ≠ j.val := fun h => h2 (Fin.ext h)
-            omega
-    rcases hsurj i1 with ⟨k1, hk1⟩
-    have hMeq : M = p * q := by rw [← hM1, ← hk1, hm k1]
-    have hother : ∃ j : Fin 4, j ≠ i1 ∧ j ≠ i2 := by
-      rcases dec_em ((0 : Fin 4) ≠ i1 ∧ (0 : Fin 4) ≠ i2) with h0 | h0
-      · exact ⟨0, h0.1, h0.2⟩
-      · rcases dec_em ((1 : Fin 4) ≠ i1 ∧ (1 : Fin 4) ≠ i2) with h1 | h1
-        · exact ⟨1, h1.1, h1.2⟩
-        · have h0' : i1.val = 0 ∨ i2.val = 0 := by
-            rcases dec_em ((0 : Fin 4) = i1) with ha | ha
-            · left; exact (congrArg Fin.val ha).symm
-            · rcases dec_em ((0 : Fin 4) = i2) with hb | hb
-              · right; exact (congrArg Fin.val hb).symm
-              · exact absurd ⟨ha, hb⟩ h0
-          have h1' : i1.val = 1 ∨ i2.val = 1 := by
-            rcases dec_em ((1 : Fin 4) = i1) with ha | ha
-            · left; exact (congrArg Fin.val ha).symm
-            · rcases dec_em ((1 : Fin 4) = i2) with hb | hb
-              · right; exact (congrArg Fin.val hb).symm
-              · exact absurd ⟨ha, hb⟩ h1
-          refine ⟨2, ?_, ?_⟩
-          · intro h; have h2' := congrArg Fin.val h; have hi12' : i1.val ≠ i2.val := fun e => hi12 (Fin.ext e); omega
-          · intro h; have h2' := congrArg Fin.val h; have hi12' : i1.val ≠ i2.val := fun e => hi12 (Fin.ext e); omega
-    rcases hother with ⟨j, hj1, hj2⟩
-    rcases hsurj j with ⟨kj, hkj⟩
-    have hlt := hMlt j hj1 hj2
-    rw [← hkj, hm kj, hMeq] at hlt
-    omega
-
-private theorem orientedLift_aligned {a b c x y z : Int}
-    (hprod_ne : a * b * c ≠ 0)
-    (h1 : Int.ofNat a.natAbs = Int.ofNat x.natAbs)
-    (h2 : Int.ofNat b.natAbs = Int.ofNat y.natAbs)
-    (h3 : Int.ofNat c.natAbs = Int.ofNat z.natAbs)
-    (he : x * y * z = a * b * c) :
-    x + y + z = a + b + c ∨
-    x + y + z = -a - b + c ∨
-    x + y + z = -a + b - c ∨
-    x + y + z = a - b - c := by
-  rw [ofNat_natAbs_eq, ofNat_natAbs_eq] at h1 h2 h3
-  have e1 : x = a ∨ x = -a := by omega
-  have e2 : y = b ∨ y = -b := by omega
-  have e3 : z = c ∨ z = -c := by omega
-  rcases e1 with hx | hx <;> rcases e2 with hy | hy <;> rcases e3 with hz | hz <;>
-    rw [hx, hy, hz] at he ⊢
-  · left; omega
-  · exfalso
-    have hneg : a * b * -c = -(a * b * c) := by grind
-    omega
-  · exfalso
-    have hneg : a * -b * c = -(a * b * c) := by grind
-    omega
-  · right; right; right; omega
-  · exfalso
-    have hneg : -a * b * c = -(a * b * c) := by grind
-    omega
-  · right; right; left; omega
-  · right; left; omega
-  · exfalso
-    have hneg : -a * -b * -c = -(a * b * c) := by grind
-    omega
-
-private theorem orientedLift_c1_cases {u v : WeightTriple} (h : u.IsOrientedLift v) :
-    v.c1 = u.w1 + u.w2 + u.w3 ∨
-    v.c1 = -u.w1 - u.w2 + u.w3 ∨
-    v.c1 = -u.w1 + u.w2 - u.w3 ∨
-    v.c1 = u.w1 - u.w2 - u.w3 := by
-  rcases h with ⟨hmags, heuler⟩
-  have hne : u.w1 * u.w2 * u.w3 ≠ 0 :=
-    Int.mul_ne_zero (Int.mul_ne_zero u.hw1 u.hw2) u.hw3
-  simp only [WeightTriple.SameMags, SameUnorderedTriple] at hmags
-  simp only [WeightTriple.c1, WeightTriple.euler] at heuler ⊢
-  rcases hmags with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ |
-                    ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
-  · exact orientedLift_aligned hne h1 h2 h3 heuler
-  · have hAl := orientedLift_aligned hne h1 h2 h3 (by grind)
-    rcases hAl with hAl | hAl | hAl | hAl <;> omega
-  · have hAl := orientedLift_aligned hne h1 h2 h3 (by grind)
-    rcases hAl with hAl | hAl | hAl | hAl <;> omega
-  · have hAl := orientedLift_aligned hne h1 h2 h3 (by grind)
-    rcases hAl with hAl | hAl | hAl | hAl <;> omega
-  · have hAl := orientedLift_aligned hne h1 h2 h3 (by grind)
-    rcases hAl with hAl | hAl | hAl | hAl <;> omega
-  · have hAl := orientedLift_aligned hne h1 h2 h3 (by grind)
-    rcases hAl with hAl | hAl | hAl | hAl <;> omega
-
-private theorem petrieFamily1_no_lift (p q : Int) (hp : 2 ≤ p) (hq : 2 ≤ q) :
-    ¬ (petrieFamily1 p q hp hq).HasStandardAlmostComplexLift := by
-  rintro ⟨wLift, hLift, lam, hC1⟩
-  have h0 := orientedLift_c1_cases (hLift 0)
-  have h3 := orientedLift_c1_cases (hLift 3)
-  simp only [petrieFamily1] at h0 h3
-  have hbound0 : -(p + q + p * q + 1) ≤ (wLift 0).c1 ∧ (wLift 0).c1 ≤ p + q + p * q + 1 := by
-    have hpq : 4 ≤ p * q := by
-      have h1 : 2 * 2 ≤ p * q := Int.mul_le_mul hp hq (by omega) (by omega)
-      omega
-    rcases h0 with h | h | h | h <;> omega
-  have hbound3 : -(p + q + p * q + 1) ≤ (wLift 3).c1 ∧ (wLift 3).c1 ≤ p + q + p * q + 1 := by
-    have hpq : 4 ≤ p * q := by
-      have h1 : 2 * 2 ≤ p * q := Int.mul_le_mul hp hq (by omega) (by omega)
-      omega
-    rcases h3 with h | h | h | h <;> omega
-  have hprod : 1 ≤ (p - 1) * (q - 1) := by
-    have h1 : 1 * 1 ≤ (p - 1) * (q - 1) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-    omega
-  have hprod_eq : (p - 1) * (q - 1) = p * q - p - q + 1 := by grind
-  rcases hC1 with hc | hc
-  · have hc0 := hc 0; have hc3 := hc 3
-    simp only [petrieFamily1] at hc0 hc3
-    omega
-  · have hc0 := hc 0; have hc3 := hc 3
-    simp only [petrieFamily1] at hc0 hc3
-    omega
-
-private theorem petrieFamily2_no_lift_pos (p q : Int) (hp : 2 ≤ p) (hpq : p < q)
-    (s0 s1 s2 s3 : Int)
-    (hs0 : s0 = 1 + p * q + (p + q) ∨ s0 = -1 - p * q + (p + q) ∨
-           s0 = -1 + p * q - (p + q) ∨ s0 = 1 - p * q - (p + q))
-    (hs1 : s1 = -1 + p * q + (q - p) ∨ s1 = 1 - p * q + (q - p) ∨
-           s1 = 1 + p * q - (q - p) ∨ s1 = -1 - p * q - (q - p))
-    (hs2 : s2 = -1 - p * q + (q - p) ∨ s2 = 1 + p * q + (q - p) ∨
-           s2 = 1 - p * q - (q - p) ∨ s2 = -1 + p * q - (q - p))
-    (hs3 : s3 = -1 - p * q - (p + q) ∨ s3 = 1 + p * q - (p + q) ∨
-           s3 = 1 - p * q + (p + q) ∨ s3 = -1 + p * q + (p + q))
-    (h01 : s0 - s1 = 4 * p) (h02 : s0 - s2 = 4 * q) (h03 : s0 - s3 = 4 * (p + q)) :
-    False := by
-  have hq : 3 ≤ q := by omega
-  have hmul : 6 ≤ p * q := by
-    have h1 : 2 * 3 ≤ p * q := Int.mul_le_mul hp hq (by omega) (by omega)
-    omega
-  have hprod1 : 2 ≤ (p - 1) * (q - 1) := by
-    have h1 : 1 * 2 ≤ (p - 1) * (q - 1) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-    omega
-  have hprod1_eq : (p - 1) * (q - 1) = p * q - p - q + 1 := by grind
-  have hcase2 : p * q = 2 * (p + q) → p = 3 ∧ q = 6 := by
-    intro h
-    have hf : (p - 2) * (q - 2) = 4 := by grind
-    have hp_gt : 3 ≤ p := by
-      rcases dec_em (3 ≤ p) with h3 | h3
-      · exact h3
-      · have hp2 : p = 2 := by omega
-        subst hp2; omega
-    have hp_lt : p ≤ 3 := by
-      rcases dec_em (p ≤ 3) with h3 | h3
-      · exact h3
-      · have h1 : 2 * 3 ≤ (p - 2) * (q - 2) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-        omega
-    have hp3 : p = 3 := by omega
-    subst hp3
-    exact ⟨rfl, by omega⟩
-  have hcase3 : p * q = 3 * (p + q) + 1 → (p = 4 ∧ q = 13) ∨ (p = 5 ∧ q = 8) := by
-    intro h
-    have hf : (p - 3) * (q - 3) = 10 := by grind
-    have hp_gt : 4 ≤ p := by
-      rcases dec_em (4 ≤ p) with h4 | h4
-      · exact h4
-      · have hcases : p = 2 ∨ p = 3 := by omega
-        rcases hcases with rfl | rfl <;> omega
-    have hp_le : p ≤ 5 := by
-      rcases dec_em (p ≤ 5) with h5 | h5
-      · exact h5
-      · have h1 : 3 * 4 ≤ (p - 3) * (q - 3) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-        omega
-    have hcases : p = 4 ∨ p = 5 := by omega
-    rcases hcases with rfl | rfl
-    · left; exact ⟨rfl, by omega⟩
-    · right; exact ⟨rfl, by omega⟩
-  rcases hs0 with rfl | rfl | rfl | rfl
-  · rcases hs3 with rfl | rfl | rfl | rfl
-    · omega
-    · omega
-    · have ⟨hp3, hq6⟩ := hcase2 (by omega)
-      subst hp3; subst hq6
-      rcases hs2 with rfl | rfl | rfl | rfl <;> omega
-    · omega
-  · rcases hs3 with rfl | rfl | rfl | rfl <;> omega
-  · rcases hs3 with rfl | rfl | rfl | rfl
-    · have ⟨hp3, hq6⟩ := hcase2 (by omega)
-      subst hp3; subst hq6
-      rcases hs2 with rfl | rfl | rfl | rfl <;> omega
-    · omega
-    · rcases hcase3 (by omega) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      · rcases hs1 with rfl | rfl | rfl | rfl <;> omega
-    · omega
-  · rcases hs3 with rfl | rfl | rfl | rfl <;> omega
-
-private theorem petrieFamily2_no_lift_neg (p q : Int) (hp : 2 ≤ p) (hpq : p < q)
-    (s0 s1 s2 s3 : Int)
-    (hs0 : s0 = 1 + p * q + (p + q) ∨ s0 = -1 - p * q + (p + q) ∨
-           s0 = -1 + p * q - (p + q) ∨ s0 = 1 - p * q - (p + q))
-    (hs1 : s1 = -1 + p * q + (q - p) ∨ s1 = 1 - p * q + (q - p) ∨
-           s1 = 1 + p * q - (q - p) ∨ s1 = -1 - p * q - (q - p))
-    (hs2 : s2 = -1 - p * q + (q - p) ∨ s2 = 1 + p * q + (q - p) ∨
-           s2 = 1 - p * q - (q - p) ∨ s2 = -1 + p * q - (q - p))
-    (hs3 : s3 = -1 - p * q - (p + q) ∨ s3 = 1 + p * q - (p + q) ∨
-           s3 = 1 - p * q + (p + q) ∨ s3 = -1 + p * q + (p + q))
-    (h10 : s1 - s0 = 4 * p) (h20 : s2 - s0 = 4 * q) (h30 : s3 - s0 = 4 * (p + q)) :
-    False := by
-  have hq : 3 ≤ q := by omega
-  have hmul : 6 ≤ p * q := by
-    have h1 : 2 * 3 ≤ p * q := Int.mul_le_mul hp hq (by omega) (by omega)
-    omega
-  have hprod1 : 2 ≤ (p - 1) * (q - 1) := by
-    have h1 : 1 * 2 ≤ (p - 1) * (q - 1) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-    omega
-  have hprod1_eq : (p - 1) * (q - 1) = p * q - p - q + 1 := by grind
-  have hcase1 : p * q = p + q + 1 → p = 2 ∧ q = 3 := by
-    intro h
-    have hf : (p - 1) * (q - 1) = 2 := by grind
-    have hp_le : p ≤ 2 := by
-      rcases dec_em (p ≤ 2) with h2 | h2
-      · exact h2
-      · have h1 : 2 * 3 ≤ (p - 1) * (q - 1) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-        omega
-    have hp2 : p = 2 := by omega
-    subst hp2
-    exact ⟨rfl, by omega⟩
-  have hcase2 : p * q = 2 * (p + q) → p = 3 ∧ q = 6 := by
-    intro h
-    have hf : (p - 2) * (q - 2) = 4 := by grind
-    have hp_gt : 3 ≤ p := by
-      rcases dec_em (3 ≤ p) with h3 | h3
-      · exact h3
-      · have hp2 : p = 2 := by omega
-        subst hp2; omega
-    have hp_lt : p ≤ 3 := by
-      rcases dec_em (p ≤ 3) with h3 | h3
-      · exact h3
-      · have h1 : 2 * 3 ≤ (p - 2) * (q - 2) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-        omega
-    have hp3 : p = 3 := by omega
-    subst hp3
-    exact ⟨rfl, by omega⟩
-  have hcase3 : p * q = 3 * (p + q) - 1 → (p = 4 ∧ q = 11) ∨ (p = 5 ∧ q = 7) := by
-    intro h
-    have hf : (p - 3) * (q - 3) = 8 := by grind
-    have hp_gt : 4 ≤ p := by
-      rcases dec_em (4 ≤ p) with h4 | h4
-      · exact h4
-      · have hcases : p = 2 ∨ p = 3 := by omega
-        rcases hcases with rfl | rfl <;> omega
-    have hp_le : p ≤ 5 := by
-      rcases dec_em (p ≤ 5) with h5 | h5
-      · exact h5
-      · have h1 : 3 * 4 ≤ (p - 3) * (q - 3) := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-        omega
-    have hcases : p = 4 ∨ p = 5 := by omega
-    rcases hcases with rfl | rfl
-    · left; exact ⟨rfl, by omega⟩
-    · right; exact ⟨rfl, by omega⟩
-  rcases hs0 with rfl | rfl | rfl | rfl
-  · rcases hs3 with rfl | rfl | rfl | rfl <;> omega
-  · rcases hs3 with rfl | rfl | rfl | rfl
-    · omega
-    · rcases hcase3 (by omega) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      · rcases hs1 with rfl | rfl | rfl | rfl <;> omega
-    · omega
-    · have ⟨hp3, hq6⟩ := hcase2 (by omega)
-      subst hp3; subst hq6
-      rcases hs1 with rfl | rfl | rfl | rfl <;> omega
-  · rcases hs3 with rfl | rfl | rfl | rfl <;> omega
-  · rcases hs3 with rfl | rfl | rfl | rfl
-    · omega
-    · have ⟨hp3, hq6⟩ := hcase2 (by omega)
-      subst hp3; subst hq6
-      rcases hs2 with rfl | rfl | rfl | rfl <;> omega
-    · omega
-    · have ⟨hp2, hq3⟩ := hcase1 (by omega)
-      subst hp2; subst hq3
-      rcases hs1 with rfl | rfl | rfl | rfl <;> omega
-
-private theorem petrieFamily2_no_lift (p q : Int) (hp : 2 ≤ p) (hpq : p < q) :
-    ¬ (petrieFamily2 p q hp hpq).HasStandardAlmostComplexLift := by
-  rintro ⟨wLift, hLift, lam, hC1⟩
-  have h0 := orientedLift_c1_cases (hLift 0)
-  have h1 := orientedLift_c1_cases (hLift 1)
-  have h2 := orientedLift_c1_cases (hLift 2)
-  have h3 := orientedLift_c1_cases (hLift 3)
-  simp only [petrieFamily2] at h0 h1 h2 h3
-  rcases hC1 with hc | hc
-  · have hc0 := hc 0; have hc1 := hc 1; have hc2 := hc 2; have hc3 := hc 3
-    simp only [petrieFamily2] at hc0 hc1 hc2 hc3
-    exact petrieFamily2_no_lift_pos p q hp hpq
-      (wLift 0).c1 (wLift 1).c1 (wLift 2).c1 (wLift 3).c1
-      (by rcases h0 with h | h | h | h <;> omega)
-      (by rcases h1 with h | h | h | h <;> omega)
-      (by rcases h2 with h | h | h | h <;> omega)
-      (by rcases h3 with h | h | h | h <;> omega)
-      (by omega) (by omega) (by omega)
-  · have hc0 := hc 0; have hc1 := hc 1; have hc2 := hc 2; have hc3 := hc 3
-    simp only [petrieFamily2] at hc0 hc1 hc2 hc3
-    exact petrieFamily2_no_lift_neg p q hp hpq
-      (wLift 0).c1 (wLift 1).c1 (wLift 2).c1 (wLift 3).c1
-      (by rcases h0 with h | h | h | h <;> omega)
-      (by rcases h1 with h | h | h | h <;> omega)
-      (by rcases h2 with h | h | h | h <;> omega)
-      (by rcases h3 with h | h | h | h <;> omega)
-      (by omega) (by omega) (by omega)
-
-private theorem wu_todd_characterization (k c2 : Int) (heven : ∃ m : Int, k = 2 * m)
-    (hp1 : k * k - 2 * c2 = 4) :
-    (∃ td : Int, k * c2 = 24 * td) ∧
-    (k * c2 = 24 ↔ k = 4 ∧ c2 = 6 ∧ k * k * k = 64) := by
-  rcases heven with ⟨m, rfl⟩
-  have hc2 : c2 = 2 * m * m - 2 := by grind
-  have hkc2 : 2 * m * c2 = 4 * ((m - 1) * m * (m + 1)) := by rw [hc2]; grind
-  constructor
-  · have h6 : ∃ q : Int, (m - 1) * m * (m + 1) = 6 * q := by
-      let r : Int := m % 6
-      let d : Int := m / 6
-      have hmd : m = 6 * d + r := by omega
-      have hr : 0 ≤ r ∧ r < 6 := by omega
-      have hcases : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 := by omega
-      rcases hcases with h | h | h | h | h | h
-      · exact ⟨d * (6 * d - 1) * (6 * d + 1), by rw [hmd, h]; grind⟩
-      · exact ⟨d * (6 * d + 1) * (6 * d + 2), by rw [hmd, h]; grind⟩
-      · exact ⟨(6 * d + 1) * (3 * d + 1) * (2 * d + 1), by rw [hmd, h]; grind⟩
-      · exact ⟨(6 * d + 2) * (2 * d + 1) * (3 * d + 2), by rw [hmd, h]; grind⟩
-      · exact ⟨(2 * d + 1) * (3 * d + 2) * (6 * d + 5), by rw [hmd, h]; grind⟩
-      · exact ⟨(6 * d + 4) * (6 * d + 5) * (d + 1), by rw [hmd, h]; grind⟩
-    rcases h6 with ⟨q, hq⟩
-    exact ⟨q, by rw [hkc2, hq]; grind⟩
-  · constructor
-    · intro h24
-      have h6 : (m - 1) * m * (m + 1) = 6 := by omega
-      have hm_ge : -1 ≤ m := by
-        rcases dec_em (-1 ≤ m) with hge | hge
-        · exact hge
-        · have h1 : 3 ≤ (-m - 1) * (-m + 1) := by
-            have ha : 1 * 3 ≤ (-m - 1) * (-m + 1) :=
-              Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-            omega
-          have h2 : 6 ≤ (-m) * ((-m - 1) * (-m + 1)) := by
-            have ha : 2 * 3 ≤ (-m) * ((-m - 1) * (-m + 1)) :=
-              Int.mul_le_mul (by omega) h1 (by omega) (by omega)
-            omega
-          have h3 : (-m) * ((-m - 1) * (-m + 1)) = -((m - 1) * m * (m + 1)) := by grind
-          omega
-      have hm_le : m ≤ 2 := by
-        rcases dec_em (m ≤ 2) with hle | hle
-        · exact hle
-        · have h1 : 2 * 3 ≤ (m - 1) * m := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
-          have h2 : 6 * 4 ≤ ((m - 1) * m) * (m + 1) :=
-            Int.mul_le_mul h1 (by omega) (by omega) (by omega)
-          omega
-      have hcases : m = -1 ∨ m = 0 ∨ m = 1 ∨ m = 2 := by omega
-      rcases hcases with rfl | rfl | rfl | rfl
-      · omega
-      · omega
-      · omega
-      · refine ⟨by omega, by omega, by omega⟩
-    · rintro ⟨hk4, hc2_6, _⟩
-      rw [hk4, hc2_6]; rfl
-
-private theorem natAbs_le_of_mul_eq (a b c : Int) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
-    (n : Int) (hn : 0 < n) (h : a * b * c = n ∨ a * b * c = -n) :
-    -n ≤ a ∧ a ≤ n ∧ -n ≤ b ∧ b ≤ n ∧ -n ≤ c ∧ c ≤ n := by
-  have hab : a.natAbs * b.natAbs * c.natAbs = n.natAbs := by
-    rcases h with h | h
-    · have h1 := congrArg Int.natAbs h
-      simpa only [Int.natAbs_mul] using h1
-    · have h1 := congrArg Int.natAbs h
-      simpa only [Int.natAbs_mul, Int.natAbs_neg] using h1
-  have ha1 : 1 ≤ a.natAbs := by omega
-  have hb1 : 1 ≤ b.natAbs := by omega
-  have hc1 : 1 ≤ c.natAbs := by omega
-  have hbc : 1 ≤ b.natAbs * c.natAbs := Nat.mul_le_mul hb1 hc1
-  have hac : 1 ≤ a.natAbs * c.natAbs := Nat.mul_le_mul ha1 hc1
-  have hab1 : 1 ≤ a.natAbs * b.natAbs := Nat.mul_le_mul ha1 hb1
-  have ha_le : a.natAbs ≤ n.natAbs := by
-    have : a.natAbs * 1 ≤ a.natAbs * (b.natAbs * c.natAbs) := Nat.mul_le_mul_left _ hbc
-    rw [Nat.mul_one, ← Nat.mul_assoc, hab] at this
-    exact this
-  have hb_le : b.natAbs ≤ n.natAbs := by
-    have : b.natAbs * 1 ≤ b.natAbs * (a.natAbs * c.natAbs) := Nat.mul_le_mul_left _ hac
-    have heq : b.natAbs * (a.natAbs * c.natAbs) = a.natAbs * b.natAbs * c.natAbs := by
-      rw [← Nat.mul_assoc, Nat.mul_comm b.natAbs a.natAbs]
-    rw [Nat.mul_one, heq, hab] at this
-    exact this
-  have hc_le : c.natAbs ≤ n.natAbs := by
-    have : 1 * c.natAbs ≤ (a.natAbs * b.natAbs) * c.natAbs := Nat.mul_le_mul_right _ hab1
-    rw [Nat.one_mul, hab] at this
-    exact this
+theorem surj (f : Fin 4 → Fin 4) (h : ∀ i j, f i = f j → i = j) (j : Fin 4) :
+    j = f 0 ∨ j = f 1 ∨ j = f 2 ∨ j = f 3 := by
+  have a1 : f 0 ≠ f 1 := fun e => absurd (h _ _ e) (by decide)
+  have a2 : f 0 ≠ f 2 := fun e => absurd (h _ _ e) (by decide)
+  have a3 : f 0 ≠ f 3 := fun e => absurd (h _ _ e) (by decide)
+  have a4 : f 1 ≠ f 2 := fun e => absurd (h _ _ e) (by decide)
+  have a5 : f 1 ≠ f 3 := fun e => absurd (h _ _ e) (by decide)
+  have a6 : f 2 ≠ f 3 := fun e => absurd (h _ _ e) (by decide)
   omega
 
-private theorem euler_neg2_c1_cases (w : WeightTriple) (h : w.euler = -2) :
-    (w.c1 = 2 ∧ SameUnorderedTriple (w.w1, w.w2, w.w3) (-1, 1, 2)) ∨
-    w.c1 = 0 ∨ w.c1 = -4 := by
-  have hb := natAbs_le_of_mul_eq w.w1 w.w2 w.w3 w.hw1 w.hw2 w.hw3 2 (by omega) (Or.inr h)
-  have h1 : w.w1 = -2 ∨ w.w1 = -1 ∨ w.w1 = 1 ∨ w.w1 = 2 := by have := w.hw1; omega
-  have h2 : w.w2 = -2 ∨ w.w2 = -1 ∨ w.w2 = 1 ∨ w.w2 = 2 := by have := w.hw2; omega
-  simp only [WeightTriple.euler] at h
-  simp only [WeightTriple.c1, SameUnorderedTriple]
-  rcases h1 with e1 | e1 | e1 | e1 <;>
-  rcases h2 with e2 | e2 | e2 | e2 <;>
-  · rw [e1, e2] at h ⊢
+theorem mul_ge (p q : Int) (hp : 2 ≤ p) (hq : 2 ≤ q) : p + q ≤ p * q := by
+  have : 0 ≤ (p - 2) * (q - 2) := Int.mul_nonneg (by omega) (by omega)
+  have e : (p - 2) * (q - 2) = p * q - 2 * p - 2 * q + 4 := by grind
+  omega
+
+theorem nonlin1 (p q : Int) (hp : 2 ≤ p) (hq : 2 ≤ q) :
+    ¬ (petrieFamily1 p q hp hq).IsLinearSmooth := by
+  rintro ⟨b, hb, f, hf, h⟩
+  have hN := mul_ge p q hp hq
+  have hN1 : 2 * q ≤ p * q := Int.mul_le_mul_of_nonneg_right hp (by omega)
+  have hN2 : p * 2 ≤ p * q := Int.mul_le_mul_of_nonneg_left hq (by omega)
+  obtain ⟨m0, -, j, hj, e0⟩ := mags b hb _ _ (h 0)
+  obtain ⟨m1, -, -⟩ := mags b hb _ _ (h 1)
+  obtain ⟨m2, -, -⟩ := mags b hb _ _ (h 2)
+  obtain ⟨m3, -, -⟩ := mags b hb _ _ (h 3)
+  have n01 : f 1 ≠ f 0 := fun e => absurd (hf _ _ e) (by decide)
+  have n31 : f 1 ≠ f 3 := fun e => absurd (hf _ _ e) (by decide)
+  change ∀ j, j ≠ f 0 → (b j - b (f 0)).natAbs = p.natAbs ∨ (b j - b (f 0)).natAbs = q.natAbs ∨
+    (b j - b (f 0)).natAbs = (p * q + 1).natAbs at m0
+  change ∀ j, j ≠ f 1 → (b j - b (f 1)).natAbs = (-p).natAbs ∨ (b j - b (f 1)).natAbs = q.natAbs ∨
+    (b j - b (f 1)).natAbs = (p * q - 1).natAbs at m1
+  change ∀ j, j ≠ f 2 → (b j - b (f 2)).natAbs = (-p).natAbs ∨ (b j - b (f 2)).natAbs = (-q).natAbs ∨
+    (b j - b (f 2)).natAbs = (p * q - 1).natAbs at m2
+  change ∀ j, j ≠ f 3 → (b j - b (f 3)).natAbs = (-p).natAbs ∨ (b j - b (f 3)).natAbs = (-q).natAbs ∨
+    (b j - b (f 3)).natAbs = (-(p * q + 1)).natAbs at m3
+  change (b j - b (f 0)).natAbs = (p * q + 1).natAbs at e0
+  clear h
+  generalize p * q = N at *
+  rcases surj f hf j with r | r | r | r
+  · exact hj r
+  · subst r
+    have := m1 (f 0) (Ne.symm n01)
+    omega
+  · subst r
+    have := m2 (f 0) (Ne.symm hj)
+    omega
+  · subst r
+    have x1 := m0 (f 1) n01
+    have x2 := m1 (f 0) (Ne.symm n01)
+    have x3 := m3 (f 1) n31
+    have x4 := m1 (f 3) (Ne.symm n31)
+    clear m0 m1 m2 m3
+    have y1 : (b (f 1) - b (f 0)).natAbs = p.natAbs ∨ (b (f 1) - b (f 0)).natAbs = q.natAbs := by
+      clear x3 x4 e0; omega
+    have y2 : (b (f 1) - b (f 3)).natAbs = p.natAbs ∨ (b (f 1) - b (f 3)).natAbs = q.natAbs := by
+      clear x1 x2 e0; omega
+    clear x1 x2 x3 x4
     omega
 
-private theorem euler_pos2_c1_cases (w : WeightTriple) (h : w.euler = 2) :
-    (w.c1 = -2 ∧ SameUnorderedTriple (w.w1, w.w2, w.w3) (-2, -1, 1)) ∨
-    w.c1 = 0 ∨ w.c1 = 4 := by
-  have hb := natAbs_le_of_mul_eq w.w1 w.w2 w.w3 w.hw1 w.hw2 w.hw3 2 (by omega) (Or.inl h)
-  have h1 : w.w1 = -2 ∨ w.w1 = -1 ∨ w.w1 = 1 ∨ w.w1 = 2 := by have := w.hw1; omega
-  have h2 : w.w2 = -2 ∨ w.w2 = -1 ∨ w.w2 = 1 ∨ w.w2 = 2 := by have := w.hw2; omega
-  simp only [WeightTriple.euler] at h
-  simp only [WeightTriple.c1, SameUnorderedTriple]
-  rcases h1 with e1 | e1 | e1 | e1 <;>
-  rcases h2 with e2 | e2 | e2 | e2 <;>
-  · rw [e1, e2] at h ⊢
+theorem nonlin2 (p q : Int) (hp : 2 ≤ p) (hq : p < q) :
+    ¬ (petrieFamily2 p q hp hq).IsLinearSmooth := by
+  rintro ⟨b, hb, f, hf, h⟩
+  have hN := mul_ge p q hp (by omega)
+  have all : ∀ i, (∀ j, j ≠ f i → (b j - b (f i)).natAbs ≤ (p * q).natAbs) ∧
+      ∃ j, j ≠ f i ∧ (b j - b (f i)).natAbs = (p * q).natAbs := by
+    refine fin4 ?_ ?_ ?_ ?_
+    · obtain ⟨m, e, -⟩ := mags b hb _ _ (h 0)
+      refine ⟨fun j hj => ?_, e⟩
+      have := m j hj
+      change _ = (1 : Int).natAbs ∨ _ = (p * q).natAbs ∨ _ = (p + q).natAbs at this
+      omega
+    · obtain ⟨m, e, -⟩ := mags b hb _ _ (h 1)
+      refine ⟨fun j hj => ?_, e⟩
+      have := m j hj
+      change _ = (-1 : Int).natAbs ∨ _ = (p * q).natAbs ∨ _ = (q - p).natAbs at this
+      omega
+    · obtain ⟨m, ⟨j, hj, e⟩, -⟩ := mags b hb _ _ (h 2)
+      change _ = (-(p * q)).natAbs at e
+      refine ⟨fun j hj => ?_, j, hj, by omega⟩
+      have := m j hj
+      change _ = (-1 : Int).natAbs ∨ _ = (-(p * q)).natAbs ∨ _ = (q - p).natAbs at this
+      omega
+    · obtain ⟨m, ⟨j, hj, e⟩, -⟩ := mags b hb _ _ (h 3)
+      change _ = (-(p * q)).natAbs at e
+      refine ⟨fun j hj => ?_, j, hj, by omega⟩
+      have := m j hj
+      change _ = (-1 : Int).natAbs ∨ _ = (-(p * q)).natAbs ∨ _ = (-(p + q)).natAbs at this
+      omega
+  have all' : ∀ r, (∀ j, j ≠ r → (b j - b r).natAbs ≤ (p * q).natAbs) ∧
+      ∃ j, j ≠ r ∧ (b j - b r).natAbs = (p * q).natAbs := by
+    intro r
+    rcases surj f hf r with e | e | e | e <;> rw [e] <;> exact all _
+  clear all h
+  generalize p * q = N at *
+  have le : ∀ r j, (b j - b r).natAbs ≤ N.natAbs := by
+    intro r j
+    by_cases hj : j = r
+    · subst hj; omega
+    · exact (all' r).1 j hj
+  obtain ⟨j, hj, e⟩ := (all' 0).2
+  obtain ⟨s, s0, sj⟩ : ∃ s : Fin 4, s ≠ 0 ∧ s ≠ j := by
+    by_cases h1 : j = 1
+    · exact ⟨2, by decide, by omega⟩
+    · exact ⟨1, by decide, by omega⟩
+  obtain ⟨k, hk, e'⟩ := (all' s).2
+  have x1 : b s ≠ b 0 := fun h => s0 (hb _ _ h)
+  have x2 : b s ≠ b j := fun h => sj (hb _ _ h)
+  have y1 := le 0 s
+  have y2 := le j s
+  have y3 := le 0 k
+  have y4 := le j k
+  omega
+
+theorem core (x y z A B C : Int) (hA : 0 < A) (hB : 0 < B) (hC : 0 < C)
+    (hx : A.natAbs = x.natAbs) (hy : B.natAbs = y.natAbs) (hz : C.natAbs = z.natAbs)
+    (E S : Int) (hE : E = x * y * z) (hS : S = x + y + z) :
+    (0 < E → S = A + B + C ∨ S = A - B - C ∨ S = -A + B - C ∨ S = -A - B + C) ∧
+    (E < 0 → S = -A - B - C ∨ S = -A + B + C ∨ S = A - B + C ∨ S = A + B - C) := by
+  have hP : 0 < A * B * C := Int.mul_pos (Int.mul_pos hA hB) hC
+  have hx' : x = A ∨ x = -A := by omega
+  have hy' : y = B ∨ y = -B := by omega
+  have hz' : z = C ∨ z = -C := by omega
+  clear hx hy hz
+  rcases hx' with hx | hx <;> rcases hy' with hy | hy <;> rcases hz' with hz | hz <;>
+    rw [hx, hy, hz] at hE hS <;> clear hx hy hz <;>
+    (try simp only [Int.neg_mul, Int.mul_neg, Int.neg_neg] at hE) <;>
+    generalize A * B * C = P at * <;> constructor <;> intro h <;>
+    first
+    | (exfalso; clear hS; omega)
+    | (clear hE hP h; omega)
+
+theorem lift_c1 (u v : WeightTriple) (h : u.IsOrientedLift v) (A B C : Int)
+    (hA : 0 < A) (hB : 0 < B) (hC : 0 < C)
+    (h1 : u.w1.natAbs = A.natAbs) (h2 : u.w2.natAbs = B.natAbs) (h3 : u.w3.natAbs = C.natAbs) :
+    (0 < u.euler → v.c1 = A + B + C ∨ v.c1 = A - B - C ∨ v.c1 = -A + B - C ∨ v.c1 = -A - B + C) ∧
+    (u.euler < 0 → v.c1 = -A - B - C ∨ v.c1 = -A + B + C ∨ v.c1 = A - B + C ∨ v.c1 = A + B - C) := by
+  obtain ⟨hs, he⟩ := h
+  simp only [WeightTriple.SameMags, SameUnorderedTriple, Int.ofNat_eq_natCast, Int.natCast_inj] at hs
+  rw [← he]
+  clear he
+  unfold WeightTriple.euler WeightTriple.c1
+  rw [h1, h2, h3] at hs
+  rcases hs with h | h | h | h | h | h <;>
+    exact core _ _ _ A B C hA hB hC h.1 h.2.1 h.2.2 _ _ (by ac_rfl) (by ac_rfl)
+
+theorem lift1 (p q : Int) (hp : 2 ≤ p) (hq : 2 ≤ q) :
+    ¬ (petrieFamily1 p q hp hq).HasStandardAlmostComplexLift := by
+  rintro ⟨v, hv, lam, hl⟩
+  have hN := mul_ge p q hp hq
+  have c0 := (lift_c1 _ _ (hv 0) p q (p * q + 1) (by omega) (by omega) (by omega) rfl rfl rfl).1
+    (Int.mul_pos (Int.mul_pos (by omega : 0 < p) (by omega : 0 < q)) (by omega : 0 < p * q + 1))
+  have c3 := (lift_c1 _ _ (hv 3) p q (p * q + 1) (by omega) (by omega) (by omega)
+    (Int.natAbs_neg p) (Int.natAbs_neg q) (Int.natAbs_neg _)).2
+    (Int.mul_neg_of_pos_of_neg (Int.mul_pos_of_neg_of_neg (by omega : -p < 0)
+      (by omega : -q < 0)) (by omega : -(p * q + 1) < 0))
+  have l : ((v 0).c1 = lam - 4 * 0 ∧ (v 3).c1 = lam - 4 * (p * q + 1)) ∨
+      ((v 0).c1 = lam + 4 * 0 ∧ (v 3).c1 = lam + 4 * (p * q + 1)) :=
+    hl.imp (fun h => ⟨h 0, h 3⟩) (fun h => ⟨h 0, h 3⟩)
+  clear hl hv
+  generalize p * q = N at *
+  have b0 : -(p + q + (N + 1)) ≤ (v 0).c1 ∧ (v 0).c1 ≤ p + q + (N + 1) := by
+    clear c3 l
+    omega
+  have b3 : -(p + q + (N + 1)) ≤ (v 3).c1 ∧ (v 3).c1 ≤ p + q + (N + 1) := by
+    clear c0 l
+    omega
+  clear c0 c3
+  omega
+
+theorem pair (N m x y : Int) (hm : 0 < m) (hN : 2 < N)
+    (hx : x = 1 + N + m ∨ x = 1 - N - m ∨ x = -1 + N - m ∨ x = -1 - N + m)
+    (hy : y = -1 - N - m ∨ y = -1 + N + m ∨ y = 1 - N + m ∨ y = 1 + N - m)
+    (h : x - y = 4 * m ∨ y - x = 4 * m) :
+    N = 2 * m ∨ N = m + 1 ∨ N = m - 1 ∨ N = 3 * m + 1 ∨ N = 3 * m - 1 := by
+  rcases hx with hx | hx | hx | hx <;> rcases hy with hy | hy | hy | hy <;> omega
+
+theorem lift2 (p q : Int) (hp : 2 ≤ p) (hq : p < q) :
+    ¬ (petrieFamily2 p q hp hq).HasStandardAlmostComplexLift := by
+  rintro ⟨v, hv, lam, hl⟩
+  have hN := mul_ge p q hp (by omega)
+  have c0 := (lift_c1 _ _ (hv 0) 1 (p * q) (p + q) (by omega) (by omega) (by omega) rfl rfl rfl).1
+    (Int.mul_pos (Int.mul_pos (by decide : (0:Int) < 1) (by omega : 0 < p * q)) (by omega : 0 < p + q))
+  have c1 := (lift_c1 _ _ (hv 1) 1 (p * q) (q - p) (by omega) (by omega) (by omega) rfl rfl rfl).2
+    (Int.mul_neg_of_neg_of_pos (Int.mul_neg_of_neg_of_pos (by decide : (-1:Int) < 0)
+      (by omega : 0 < p * q)) (by omega : 0 < q - p))
+  have c2 := (lift_c1 _ _ (hv 2) 1 (p * q) (q - p) (by omega) (by omega) (by omega) rfl
+    (Int.natAbs_neg _) rfl).1
+    (Int.mul_pos (Int.mul_pos_of_neg_of_neg (by decide : (-1:Int) < 0)
+      (by omega : -(p * q) < 0)) (by omega : 0 < q - p))
+  have c3 := (lift_c1 _ _ (hv 3) 1 (p * q) (p + q) (by omega) (by omega) (by omega) rfl
+    (Int.natAbs_neg _) (Int.natAbs_neg _)).2
+    (Int.mul_neg_of_pos_of_neg (Int.mul_pos_of_neg_of_neg (by decide : (-1:Int) < 0)
+      (by omega : -(p * q) < 0)) (by omega : -(p + q) < 0))
+  have l : ((v 0).c1 = lam - 4 * 0 ∧ (v 1).c1 = lam - 4 * p ∧ (v 2).c1 = lam - 4 * q ∧
+        (v 3).c1 = lam - 4 * (p + q)) ∨
+      ((v 0).c1 = lam + 4 * 0 ∧ (v 1).c1 = lam + 4 * p ∧ (v 2).c1 = lam + 4 * q ∧
+        (v 3).c1 = lam + 4 * (p + q)) :=
+    hl.imp (fun h => ⟨h 0, h 1, h 2, h 3⟩) (fun h => ⟨h 0, h 1, h 2, h 3⟩)
+  have r1 := pair (p * q) (p + q) _ _ (by omega) (by omega) c0 c3 (by clear c0 c1 c2 c3; omega)
+  have r2 := pair (p * q) (q - p) _ _ (by omega) (by omega) c2 c1 (by clear c0 c1 c2 c3; omega)
+  clear c0 c1 c2 c3 l hl hv
+  by_cases h2 : p = 2
+  · subst h2; omega
+  · have : 3 * q ≤ p * q := Int.mul_le_mul_of_nonneg_right (by omega) (by omega)
     omega
 
-private theorem euler_pos6_c1_eq6 (w : WeightTriple) (he : w.euler = 6) (hc : w.c1 = 6) :
-    SameUnorderedTriple (w.w1, w.w2, w.w3) (1, 2, 3) := by
-  have hb := natAbs_le_of_mul_eq w.w1 w.w2 w.w3 w.hw1 w.hw2 w.hw3 6 (by omega) (Or.inl he)
-  have h1 : w.w1 = -6 ∨ w.w1 = -3 ∨ w.w1 = -2 ∨ w.w1 = -1 ∨
-            w.w1 = 1 ∨ w.w1 = 2 ∨ w.w1 = 3 ∨ w.w1 = 6 := by
-    have := w.hw1
-    have hd : w.w1 ∣ 6 := ⟨w.w2 * w.w3, by simp only [WeightTriple.euler] at he; grind⟩
-    rcases hd with ⟨q, hq⟩
-    have : w.w1 = -6 ∨ w.w1 = -5 ∨ w.w1 = -4 ∨ w.w1 = -3 ∨ w.w1 = -2 ∨ w.w1 = -1 ∨
-           w.w1 = 1 ∨ w.w1 = 2 ∨ w.w1 = 3 ∨ w.w1 = 4 ∨ w.w1 = 5 ∨ w.w1 = 6 := by omega
-    rcases this with h | h | h | h | h | h | h | h | h | h | h | h <;>
-      (try rw [h] at hq; omega)
-  have h2 : w.w2 = -6 ∨ w.w2 = -3 ∨ w.w2 = -2 ∨ w.w2 = -1 ∨
-            w.w2 = 1 ∨ w.w2 = 2 ∨ w.w2 = 3 ∨ w.w2 = 6 := by
-    have := w.hw2
-    have hd : w.w2 ∣ 6 := ⟨w.w1 * w.w3, by simp only [WeightTriple.euler] at he; grind⟩
-    rcases hd with ⟨q, hq⟩
-    have : w.w2 = -6 ∨ w.w2 = -5 ∨ w.w2 = -4 ∨ w.w2 = -3 ∨ w.w2 = -2 ∨ w.w2 = -1 ∨
-           w.w2 = 1 ∨ w.w2 = 2 ∨ w.w2 = 3 ∨ w.w2 = 4 ∨ w.w2 = 5 ∨ w.w2 = 6 := by omega
-    rcases this with h | h | h | h | h | h | h | h | h | h | h | h <;>
-      (try rw [h] at hq; omega)
-  simp only [WeightTriple.euler] at he
-  simp only [WeightTriple.c1] at hc
+theorem part5 (k c2 : Int) (hk : ∃ m : Int, k = 2 * m) (h : k * k - 2 * c2 = 4) :
+    (∃ td : Int, k * c2 = 24 * td) ∧ (k * c2 = 24 ↔ k = 4 ∧ c2 = 6 ∧ k * k * k = 64) := by
+  obtain ⟨m, rfl⟩ := hk
+  have hc : c2 = 2 * (m * m) - 2 := by
+    have : 2 * m * (2 * m) = 4 * (m * m) := by grind
+    omega
+  subst hc
+  have e : 2 * m * (2 * (m * m) - 2) = 4 * (m * m * m - m) := by grind
+  rw [e]
+  constructor
+  · obtain ⟨n, r, hr, r0, r6⟩ : ∃ n r : Int, m = 6 * n + r ∧ 0 ≤ r ∧ r < 6 :=
+      ⟨m / 6, m % 6, by omega⟩
+    have hh : m * m * m - m = 6 * (36 * (n * n * n) + 18 * (n * n) * r + 3 * n * (r * r) - n)
+        + (r * r * r - r) := by subst hr; grind
+    have : ∃ s, r * r * r - r = 6 * s := by
+      have : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 := by omega
+      rcases this with h | h | h | h | h | h <;> rw [h]
+      · exact ⟨0, rfl⟩
+      · exact ⟨0, rfl⟩
+      · exact ⟨1, rfl⟩
+      · exact ⟨4, rfl⟩
+      · exact ⟨10, rfl⟩
+      · exact ⟨20, rfl⟩
+    obtain ⟨s, hs⟩ := this
+    exact ⟨36 * (n * n * n) + 18 * (n * n) * r + 3 * n * (r * r) - n + s, by rw [hh, hs]; omega⟩
+  · constructor
+    · intro h6
+      have f : (m - 2) * (m * m + 2 * m + 3) = 0 := by grind
+      have : m = 2 := by
+        rcases Int.mul_eq_zero.mp f with f | f
+        · omega
+        · have : 0 ≤ (m + 1) * (m + 1) := by
+            rcases Int.le_total 0 (m + 1) with g | g
+            · exact Int.mul_nonneg g g
+            · exact Int.mul_nonneg_of_nonpos_of_nonpos g g
+          have : (m + 1) * (m + 1) = m * m + 2 * m + 1 := by grind
+          omega
+      subst this
+      decide
+    · rintro ⟨h1, -, -⟩
+      have : m = 2 := by omega
+      subst this
+      decide
+
+theorem bd (x y n : Int) (h : x * y = n) (hn : n ≠ 0) (B : Nat) (hB : n.natAbs ≤ B) :
+    -(B : Int) ≤ x ∧ x ≤ B := by
+  have : x.natAbs ≤ n.natAbs :=
+    Nat.le_of_dvd (by omega) (Int.natAbs_dvd_natAbs.mpr ⟨y, h.symm⟩)
+  omega
+
+theorem cl2 (x y z : Int) (h : x * y * z = 2) :
+    (x + y + z = 4 ∨ x + y + z = 0 ∨ x + y + z = -2) ∧
+    (x + y + z = -2 → SameUnorderedTriple (x, y, z) (-2, -1, 1)) := by
+  have hx := bd x (y * z) 2 (by rw [← h, Int.mul_assoc]) (by decide) 2 (by decide)
+  have hy := bd y (x * z) 2 (by rw [← h]; grind) (by decide) 2 (by decide)
   simp only [SameUnorderedTriple]
-  rcases h1 with e1 | e1 | e1 | e1 | e1 | e1 | e1 | e1 <;>
-  rcases h2 with e2 | e2 | e2 | e2 | e2 | e2 | e2 | e2 <;>
-  · rw [e1, e2] at he hc ⊢
-    omega
+  have hx' : x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 := by omega
+  have hy' : y = -2 ∨ y = -1 ∨ y = 0 ∨ y = 1 ∨ y = 2 := by omega
+  rcases hx' with rfl | rfl | rfl | rfl | rfl <;>
+    rcases hy' with rfl | rfl | rfl | rfl | rfl <;> omega
 
-private theorem euler_neg6_c1_eq_neg6 (w : WeightTriple) (he : w.euler = -6) (hc : w.c1 = -6) :
-    SameUnorderedTriple (w.w1, w.w2, w.w3) (-3, -2, -1) := by
-  let wn : WeightTriple := ⟨-w.w1, -w.w2, -w.w3,
-    by have := w.hw1; omega, by have := w.hw2; omega, by have := w.hw3; omega⟩
-  have hne : wn.euler = 6 := by
-    simp only [wn, WeightTriple.euler] at he ⊢; grind
-  have hnc : wn.c1 = 6 := by
-    simp only [wn, WeightTriple.c1] at hc ⊢; omega
-  have h := euler_pos6_c1_eq6 wn hne hnc
-  simp only [wn, SameUnorderedTriple] at h ⊢
-  rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ |
-                ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ <;> omega
+theorem cl6 (x y z : Int) (h : x * y * z = 6) (hs : x + y + z = 6) :
+    SameUnorderedTriple (x, y, z) (1, 2, 3) := by
+  have hx := bd x (y * z) 6 (by rw [← h, Int.mul_assoc]) (by decide) 6 (by decide)
+  have hy := bd y (x * z) 6 (by rw [← h]; grind) (by decide) 6 (by decide)
+  simp only [SameUnorderedTriple]
+  have hx' : x = -6 ∨ x = -5 ∨ x = -4 ∨ x = -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨
+    x = 4 ∨ x = 5 ∨ x = 6 := by omega
+  have hy' : y = -6 ∨ y = -5 ∨ y = -4 ∨ y = -3 ∨ y = -2 ∨ y = -1 ∨ y = 0 ∨ y = 1 ∨ y = 2 ∨ y = 3 ∨
+    y = 4 ∨ y = 5 ∨ y = 6 := by omega
+  have hz : z = 6 - x - y := by omega
+  subst hz
+  clear hx hy hs
+  rcases hx' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hy' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    revert h <;> decide
 
-private theorem minimal_weights_rigidity (D : CP3FixedData)
-    (ha : D.a = minimalCohomWeights) (hAC : D.IsStandardAlmostComplexCP3) :
+theorem rev (x y z a b c : Int) (h : SameUnorderedTriple (-x, -y, -z) (a, b, c)) :
+    SameUnorderedTriple (x, y, z) (-c, -b, -a) := by
+  have n : ∀ u v : Int, -u = v → u = -v := fun u v h => by omega
+  rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
+  · exact .inr (.inr (.inr (.inr (.inr ⟨n _ _ h1, n _ _ h2, n _ _ h3⟩))))
+  · exact .inr (.inr (.inr (.inr (.inl ⟨n _ _ h1, n _ _ h2, n _ _ h3⟩))))
+  · exact .inr (.inr (.inr (.inl ⟨n _ _ h1, n _ _ h2, n _ _ h3⟩)))
+  · exact .inr (.inr (.inl ⟨n _ _ h1, n _ _ h2, n _ _ h3⟩))
+  · exact .inr (.inl ⟨n _ _ h1, n _ _ h2, n _ _ h3⟩)
+  · exact .inl ⟨n _ _ h1, n _ _ h2, n _ _ h3⟩
+
+theorem part6 (D : CP3FixedData) (ha : D.a = minimalCohomWeights)
+    (h : D.IsStandardAlmostComplexCP3) :
     ∀ i : Fin 4, (D.w i).SameSigned (minimalLinearCP3Data.w i) := by
-  rcases hAC with ⟨⟨hEuler, _⟩, ⟨lam, hC1⟩, _⟩
-  have he0 : (D.w 0).euler = 6 := by
-    have h := hEuler 0; simp only [CP3FixedData.cohomEuler, ha, minimalCohomWeights] at h; exact h
-  have he1 : (D.w 1).euler = -2 := by
-    have h := hEuler 1; simp only [CP3FixedData.cohomEuler, ha, minimalCohomWeights] at h; exact h
-  have he2 : (D.w 2).euler = 2 := by
-    have h := hEuler 2; simp only [CP3FixedData.cohomEuler, ha, minimalCohomWeights] at h; exact h
-  have he3 : (D.w 3).euler = -6 := by
-    have h := hEuler 3; simp only [CP3FixedData.cohomEuler, ha, minimalCohomWeights] at h; exact h
-  have hc0 : (D.w 0).c1 = lam := by
-    have h := hC1 0; simp only [ha, minimalCohomWeights] at h; omega
-  have hc1 : (D.w 1).c1 = lam - 4 := by
-    have h := hC1 1; simp only [ha, minimalCohomWeights] at h; omega
-  have hc2 : (D.w 2).c1 = lam - 8 := by
-    have h := hC1 2; simp only [ha, minimalCohomWeights] at h; omega
-  have hc3 : (D.w 3).c1 = lam - 12 := by
-    have h := hC1 3; simp only [ha, minimalCohomWeights] at h; omega
-  have hw1_cases := euler_neg2_c1_cases (D.w 1) he1
-  have hw2_cases := euler_pos2_c1_cases (D.w 2) he2
+  obtain ⟨⟨he, -⟩, ⟨lam, hl⟩, -⟩ := h
+  obtain ⟨a, ai, w⟩ := D
+  change a = _ at ha
+  subst ha
+  have e0 : (w 0).w1 * (w 0).w2 * (w 0).w3 = 6 := he 0
+  have e1 : (w 1).w1 * (w 1).w2 * (w 1).w3 = -2 := he 1
+  have e2 : (w 2).w1 * (w 2).w2 * (w 2).w3 = 2 := he 2
+  have e3 : (w 3).w1 * (w 3).w2 * (w 3).w3 = -6 := he 3
+  have l0 : (w 0).w1 + (w 0).w2 + (w 0).w3 = lam - 4 * 0 := hl 0
+  have l1 : (w 1).w1 + (w 1).w2 + (w 1).w3 = lam - 4 * 1 := hl 1
+  have l2 : (w 2).w1 + (w 2).w2 + (w 2).w3 = lam - 4 * 2 := hl 2
+  have l3 : (w 3).w1 + (w 3).w2 + (w 3).w3 = lam - 4 * 3 := hl 3
+  have k1 := cl2 (-(w 1).w1) (-(w 1).w2) (-(w 1).w3) (by grind)
+  have k2 := cl2 _ _ _ e2
   have hlam : lam = 6 := by
-    rcases hw1_cases with ⟨h1, _⟩ | h1 | h1 <;>
-    rcases hw2_cases with ⟨h2, _⟩ | h2 | h2 <;> omega
-  have hw0 : (D.w 0).SameSigned (minimalLinearCP3Data.w 0) :=
-    euler_pos6_c1_eq6 (D.w 0) he0 (by omega)
-  have hw1 : (D.w 1).SameSigned (minimalLinearCP3Data.w 1) := by
-    rcases hw1_cases with ⟨_, h⟩ | h | h
-    · exact h
-    · omega
-    · omega
-  have hw2 : (D.w 2).SameSigned (minimalLinearCP3Data.w 2) := by
-    rcases hw2_cases with ⟨_, h⟩ | h | h
-    · exact h
-    · omega
-    · omega
-  have hw3 : (D.w 3).SameSigned (minimalLinearCP3Data.w 3) :=
-    euler_neg6_c1_eq_neg6 (D.w 3) he3 (by omega)
-  intro i
-  match i with
-  | ⟨0, _⟩ => exact hw0
-  | ⟨1, _⟩ => exact hw1
-  | ⟨2, _⟩ => exact hw2
-  | ⟨3, _⟩ => exact hw3
+    have := k1.1
+    have := k2.1
+    clear k1 k2
+    omega
+  subst hlam
+  have g0 := cl6 _ _ _ e0 (by omega)
+  have g1 := k1.2 (by omega)
+  have g2 := k2.2 (by omega)
+  have g3 := cl6 (-(w 3).w1) (-(w 3).w2) (-(w 3).w3) (by grind) (by omega)
+  refine fin4 ?_ ?_ ?_ ?_
+  · exact g0
+  · exact rev _ _ _ _ _ _ g1
+  · exact g2
+  · exact rev _ _ _ _ _ _ g3
+
+end OMA.X
 
 theorem OMA.solution : type_of% @OMA.S_mo_141731.main := by
-  exact ⟨linear_isStandardAlmostComplexCP3,
-         petrieFamily1_smooth_and_nonlin,
-         petrieFamily2_smooth_and_nonlin,
-         ⟨petrieFamily1_no_lift, petrieFamily2_no_lift⟩,
-         wu_todd_characterization,
-         minimal_weights_rigidity⟩
+  exact ⟨OMA.X.part1,
+    fun p q hp hq => ⟨OMA.X.smooth1 p q hp hq, OMA.X.nonlin1 p q hp hq⟩,
+    fun p q hp hq => ⟨OMA.X.smooth2 p q hp hq, OMA.X.nonlin2 p q hp hq⟩,
+    ⟨OMA.X.lift1, OMA.X.lift2⟩, OMA.X.part5, OMA.X.part6⟩
