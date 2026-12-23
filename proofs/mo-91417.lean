@@ -9,13 +9,8 @@ private theorem prepend_append {A : Type} (a b : List A) (x : Word A) :
   unfold prepend
   simp only [List.length_append]
   split <;> rename_i h
-  · split <;> rename_i h'
-    · exact List.getElem_append_left h'
-    · rw [dif_pos (by omega : n - a.length < b.length)]
-      exact List.getElem_append_right (by omega)
-  · rw [dif_neg (by omega : ¬ n < a.length), dif_neg (by omega : ¬ n - a.length < b.length)]
-    congr 1
-    omega
+  · grind
+  · grind
 
 private theorem comparable {A : Type} {p q : List A} {x y : Word A}
     (h : prepend p x = prepend q y) (hl : p.length ≤ q.length) :
@@ -114,4 +109,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_91417.main := by
     exact ⟨i, (term (U i) (V i) p).mp ⟨x, hi⟩⟩
   · rintro ⟨i, hi⟩
     obtain ⟨x, hx⟩ := (term (U i) (V i) p).mpr hi
-    exact ⟨x, Set.mem_iUnion.mpr ⟨i, hx⟩⟩
+    aesop

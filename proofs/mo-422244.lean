@@ -1,477 +1,285 @@
 import OMAStatements.S_mo_422244
 
-namespace OMA.P_mo_422244
+namespace OMA.Mo422244Helpers
 
-open OMA.S_mo_422244
+open OMA.S_mo_422244 Filter
 
-private lemma hasDerivAt_ofReal_id (r : ℝ) : HasDerivAt (fun x : ℝ => (x : ℂ)) 1 r := by
+private noncomputable def phase (κ : ℝ) : ℂ := Complex.I * (κ : ℂ)
+
+private noncomputable def wave (κ r : ℝ) : ℂ :=
+  Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ))
+
+private lemma wave_eq (κ r : ℝ) :
+    wave κ r = Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) := rfl
+
+private noncomputable def factor (κ : ℝ) (b : ℂ) (r : ℝ) : ℂ :=
+  phase κ - b / (r : ℂ)
+
+private lemma cast_ne {r : ℝ} (hr : 0 < r) : (r : ℂ) ≠ 0 :=
+  Complex.ofReal_ne_zero.mpr hr.ne'
+
+private lemma pi_ne : (Real.pi : ℂ) ≠ 0 := cast_ne Real.pi_pos
+
+private lemma cast_deriv (r : ℝ) :
+    HasDerivAt (fun x : ℝ => (x : ℂ)) 1 r := by
   simpa using (hasDerivAt_id r).ofReal_comp
 
-private lemma hasDerivAt_exp_I_mul (κ r : ℝ) :
-    HasDerivAt (fun x : ℝ => Complex.exp (Complex.I * ((κ * x : ℝ) : ℂ)))
-      (Complex.I * (κ : ℂ) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ))) r := by
-  have harg : HasDerivAt (fun x : ℝ => Complex.I * ((κ * x : ℝ) : ℂ)) (Complex.I * (κ : ℂ)) r := by
-    have h1 : HasDerivAt (fun x : ℝ => ((κ * x : ℝ) : ℂ)) (κ : ℂ) r := by
-      have h0 : HasDerivAt (fun x : ℝ => κ * x) κ r := by
-        simpa [mul_one] using (hasDerivAt_id r).const_mul κ
-      exact h0.ofReal_comp
-    exact h1.const_mul Complex.I
-  have hexp : HasDerivAt (fun x : ℝ => Complex.exp (Complex.I * ((κ * x : ℝ) : ℂ)))
-      (Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) * (Complex.I * (κ : ℂ))) r :=
-    (Complex.hasDerivAt_exp (Complex.I * ((κ * r : ℝ) : ℂ))).comp r harg
-  have heq : Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) * (Complex.I * (κ : ℂ)) =
-      Complex.I * (κ : ℂ) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) := by ring
-  rw [heq] at hexp
-  exact hexp
+private lemma wave_deriv (κ r : ℝ) :
+    HasDerivAt (wave κ) (phase κ * wave κ r) r := by
+  have h : HasDerivAt (fun x : ℝ => ((κ * x : ℝ) : ℂ)) (κ : ℂ) r := by
+    simpa using ((hasDerivAt_id r).const_mul κ).ofReal_comp
+  change HasDerivAt (fun x : ℝ => Complex.exp (Complex.I * ((κ * x : ℝ) : ℂ)))
+    (Complex.I * (κ : ℂ) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ))) r
+  simpa [mul_comm] using (h.const_mul Complex.I).cexp
 
-private lemma hasDerivAt_sqrt_ofReal {r : ℝ} (hr : 0 < r) :
-    HasDerivAt (fun x : ℝ => ((Real.sqrt x : ℝ) : ℂ))
-      (1 / (2 * ((Real.sqrt r : ℝ) : ℂ))) r := by
-  have h := (Real.hasDerivAt_sqrt (ne_of_gt hr)).ofReal_comp
-  simpa using h
+private lemma wave_norm (κ r : ℝ) : ‖wave κ r‖ = 1 := by
+  simpa only [wave, mul_comm Complex.I] using Complex.norm_exp_ofReal_mul_I (κ * r)
 
-private lemma norm_exp_I_mul (a : ℝ) : ‖Complex.exp (Complex.I * (a : ℂ))‖ = 1 := by
-  rw [mul_comm]
-  exact Complex.norm_exp_ofReal_mul_I a
+private lemma factor_deriv (κ : ℝ) (b : ℂ) {r : ℝ} (hr : 0 < r) :
+    HasDerivAt (factor κ b) (b / (r : ℂ) ^ 2) r := by
+  have h := (hasDerivAt_const r (phase κ)).sub
+    (((cast_deriv r).inv (cast_ne hr)).const_mul b)
+  change HasDerivAt (fun x : ℝ => phase κ - b * (x : ℂ)⁻¹) _ r at h
+  unfold factor
+  simpa only [div_eq_mul_inv, neg_mul, mul_neg, one_mul, sub_neg_eq_add, zero_add]
+    using h
 
-private lemma tendsto_one_div_atTop_zero :
-    Filter.Tendsto (fun r : ℝ => (1 : ℝ) / r) Filter.atTop (nhds 0) := by
-  simpa [one_div] using tendsto_inv_atTop_zero
+private lemma second_deriv (κ : ℝ) (b : ℂ) {f : ℝ → ℂ} {r : ℝ} (hr : 0 < r)
+    (hf : HasDerivAt f (factor κ b r * f r) r) :
+    HasDerivAt (fun x => factor κ b x * f x)
+      ((factor κ b r ^ 2 + b / (r : ℂ) ^ 2) * f r) r := by
+  have h := (factor_deriv κ b hr).mul hf
+  change HasDerivAt (fun x => factor κ b x * f x) _ r at h
+  convert h using 1
+  ring
 
-private lemma part1 :
-    ∀ (κ : ℝ),
-      ∃ (dG3 d2G3 : ℝ → ℂ),
-        (∀ r : ℝ, 0 < r →
-          HasDerivAt (green3D κ) (dG3 r) r ∧
-          HasDerivAt dG3 (d2G3 r) r ∧
-          d2G3 r + (2 / (r : ℂ)) * dG3 r + ((κ ^ 2 : ℝ) : ℂ) * green3D κ r = 0) ∧
-        Filter.Tendsto (fun r : ℝ => -(4 * (Real.pi : ℂ) * ((r ^ 2 : ℝ) : ℂ)) * dG3 r)
-          (nhdsWithin 0 (Set.Ioi 0)) (nhds 1) ∧
-        Filter.Tendsto (fun r : ℝ => (r : ℂ) * (dG3 r - Complex.I * (κ : ℂ) * green3D κ r))
-          Filter.atTop (nhds 0) := by
-  intro κ
-  let dG3 : ℝ → ℂ := fun r =>
-    (Complex.I * (κ : ℂ) * (r : ℂ) - 1) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) /
-      (4 * (Real.pi : ℂ) * (r : ℂ) ^ 2)
-  let d2G3 : ℝ → ℂ := fun r =>
-    (-(((κ : ℂ) ^ 2) * (r : ℂ) ^ 2) - 2 * Complex.I * (κ : ℂ) * (r : ℂ) + 2) *
-      Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) /
-      (4 * (Real.pi : ℂ) * (r : ℂ) ^ 3)
-  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt Real.pi_pos)
-  refine ⟨dG3, d2G3, ?_, ?_, ?_⟩
-  · intro r hr
-    have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr)
-    have h4pi : (4 : ℂ) * (Real.pi : ℂ) ≠ 0 := mul_ne_zero (by norm_num) hpi
-    have hden1 : 4 * (Real.pi : ℂ) * (r : ℂ) ≠ 0 := mul_ne_zero h4pi hrC
-    have hden2 : 4 * (Real.pi : ℂ) * (r : ℂ) ^ 2 ≠ 0 := mul_ne_zero h4pi (pow_ne_zero 2 hrC)
-    have hd1 : HasDerivAt (green3D κ) (dG3 r) r := by
-      have hnum := hasDerivAt_exp_I_mul κ r
-      have hden : HasDerivAt (fun x : ℝ => 4 * (Real.pi : ℂ) * (x : ℂ)) (4 * (Real.pi : ℂ)) r := by
-        simpa [mul_one] using (hasDerivAt_ofReal_id r).const_mul (4 * (Real.pi : ℂ))
-      have hq := hnum.div hden hden1
-      have heq : (Complex.I * (κ : ℂ) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) *
-          (4 * (Real.pi : ℂ) * (r : ℂ)) -
-          Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) * (4 * (Real.pi : ℂ))) /
-          (4 * (Real.pi : ℂ) * (r : ℂ)) ^ 2 = dG3 r := by
-        dsimp [dG3]
-        field_simp [hpi, hrC]
-      rw [heq] at hq
-      exact hq
-    have hd2 : HasDerivAt dG3 (d2G3 r) r := by
-      have hlin : HasDerivAt (fun x : ℝ => Complex.I * (κ : ℂ) * (x : ℂ) - 1)
-          (Complex.I * (κ : ℂ)) r := by
-        have h1 : HasDerivAt (fun x : ℝ => Complex.I * (κ : ℂ) * (x : ℂ))
-            (Complex.I * (κ : ℂ)) r := by
-          simpa [mul_one] using (hasDerivAt_ofReal_id r).const_mul (Complex.I * (κ : ℂ))
-        exact h1.sub_const 1
-      have hnum := hlin.mul (hasDerivAt_exp_I_mul κ r)
-      have hden : HasDerivAt (fun x : ℝ => 4 * (Real.pi : ℂ) * (x : ℂ) ^ 2)
-          (4 * (Real.pi : ℂ) * (2 * (r : ℂ))) r := by
-        have hsq : HasDerivAt (fun x : ℝ => (x : ℂ) ^ 2) (2 * (r : ℂ)) r := by
-          have h0 : HasDerivAt (fun x : ℝ => ((x ^ 2 : ℝ) : ℂ)) ((2 * r : ℝ) : ℂ) r := by
-            have hr2 : HasDerivAt (fun x : ℝ => x ^ 2) (2 * r) r := by
-              simpa [pow_one] using hasDerivAt_pow 2 r
-            exact hr2.ofReal_comp
-          simpa [Complex.ofReal_pow, Complex.ofReal_mul] using h0
-        exact hsq.const_mul (4 * (Real.pi : ℂ))
-      have hq := hnum.div hden hden2
-      change HasDerivAt dG3
-        (((Complex.I * (κ : ℂ) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) +
-          (Complex.I * (κ : ℂ) * (r : ℂ) - 1) *
-            (Complex.I * (κ : ℂ) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)))) *
-          (4 * (Real.pi : ℂ) * (r : ℂ) ^ 2) -
-          (Complex.I * (κ : ℂ) * (r : ℂ) - 1) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) *
-            (4 * (Real.pi : ℂ) * (2 * (r : ℂ)))) /
-          (4 * (Real.pi : ℂ) * (r : ℂ) ^ 2) ^ 2) r at hq
-      have heq : ((Complex.I * (κ : ℂ) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) +
-          (Complex.I * (κ : ℂ) * (r : ℂ) - 1) *
-            (Complex.I * (κ : ℂ) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)))) *
-          (4 * (Real.pi : ℂ) * (r : ℂ) ^ 2) -
-          (Complex.I * (κ : ℂ) * (r : ℂ) - 1) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) *
-            (4 * (Real.pi : ℂ) * (2 * (r : ℂ)))) /
-          (4 * (Real.pi : ℂ) * (r : ℂ) ^ 2) ^ 2 = d2G3 r := by
-        dsimp [d2G3]
-        field_simp [hpi, hrC]
-        ring_nf
-        rw [Complex.I_sq]
-        ring
-      rw [heq] at hq
-      exact hq
-    refine ⟨hd1, hd2, ?_⟩
-    dsimp [dG3, d2G3, green3D]
-    push_cast
-    field_simp [hpi, hrC]
-    ring
-  · have hev : ∀ᶠ r : ℝ in nhdsWithin 0 (Set.Ioi 0),
-        -(4 * (Real.pi : ℂ) * ((r ^ 2 : ℝ) : ℂ)) * dG3 r =
-          (1 - Complex.I * (κ : ℂ) * (r : ℂ)) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) := by
-      filter_upwards [self_mem_nhdsWithin] with r hr
-      have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr)
-      dsimp [dG3]
-      push_cast
-      field_simp [hpi, hrC]
-      ring
-    refine Filter.Tendsto.congr' (hev.mono fun _ h => h.symm) ?_
-    have hcont : ContinuousAt
-        (fun r : ℝ => (1 - Complex.I * (κ : ℂ) * (r : ℂ)) *
-          Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ))) 0 := by
-      have h1 : ContinuousAt (fun r : ℝ => (1 : ℂ) - Complex.I * (κ : ℂ) * (r : ℂ)) 0 :=
-        continuousAt_const.sub (continuousAt_const.mul Complex.continuous_ofReal.continuousAt)
-      have h2 : ContinuousAt (fun r : ℝ => Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ))) 0 :=
-        Complex.continuous_exp.continuousAt.comp
-          (continuousAt_const.mul
-            (Complex.continuous_ofReal.continuousAt.comp (continuousAt_const.mul continuousAt_id)))
-      exact h1.mul h2
-    have htend := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
-    simpa using htend
-  · rw [tendsto_zero_iff_norm_tendsto_zero]
-    have hnorm : ∀ᶠ r : ℝ in Filter.atTop,
-        ‖(r : ℂ) * (dG3 r - Complex.I * (κ : ℂ) * green3D κ r)‖ =
-          1 / (4 * Real.pi * r) := by
-      filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with r hr
-      have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr)
-      have hsimp : (r : ℂ) * (dG3 r - Complex.I * (κ : ℂ) * green3D κ r) =
-          -Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) / (4 * (Real.pi : ℂ) * (r : ℂ)) := by
-        dsimp [dG3, green3D]
-        field_simp [hpi, hrC]
-        ring
-      rw [hsimp, norm_div, norm_neg, norm_exp_I_mul]
-      have hden_norm : ‖4 * (Real.pi : ℂ) * (r : ℂ)‖ = 4 * Real.pi * r := by
-        have hcast : (4 * (Real.pi : ℂ) * (r : ℂ)) = ((4 * Real.pi * r : ℝ) : ℂ) := by
-          push_cast; ring
-        rw [hcast, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-      rw [hden_norm]
-    refine Filter.Tendsto.congr' (hnorm.mono fun _ h => h.symm) ?_
-    have h1 : Filter.Tendsto (fun r : ℝ => (1 / (4 * Real.pi)) * (1 / r)) Filter.atTop (nhds 0) := by
-      simpa using tendsto_one_div_atTop_zero.const_mul (1 / (4 * Real.pi))
-    refine h1.congr fun r => ?_
-    ring
+private lemma radial (κ : ℝ) (b : ℂ) {r : ℝ} (hr : 0 < r) (z : ℂ) :
+    (factor κ b r ^ 2 + b / (r : ℂ) ^ 2) * z +
+      (2 * b / (r : ℂ)) * (factor κ b r * z) + ((κ ^ 2 : ℝ) : ℂ) * z =
+      (b * (1 - b) / (r : ℂ) ^ 2) * z := by
+  have hk : ((κ ^ 2 : ℝ) : ℂ) = -(phase κ ^ 2) := by
+    simp [phase, mul_pow, Complex.I_sq]
+  rw [hk]
+  unfold factor
+  field_simp [cast_ne hr]
+  ring
 
-private lemma hasDerivAt_green2DFar (κ : ℝ) (c : ℂ) {r : ℝ} (hr : 0 < r) :
-    HasDerivAt (green2DFar κ c)
-      (c * (Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))) *
-        Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) / ((Real.sqrt r : ℝ) : ℂ)) r := by
-  have hsr_pos : 0 < Real.sqrt r := Real.sqrt_pos.mpr hr
-  have hsrC : ((Real.sqrt r : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hsr_pos)
-  have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr)
-  have hsq : ((Real.sqrt r : ℝ) : ℂ) ^ 2 = (r : ℂ) := by
-    exact_mod_cast Real.sq_sqrt (le_of_lt hr)
-  have hnum := (hasDerivAt_exp_I_mul κ r).const_mul c
-  have hden := hasDerivAt_sqrt_ofReal hr
-  have hq := hnum.div hden hsrC
-  have heq : (c * (Complex.I * (κ : ℂ) * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ))) *
-      ((Real.sqrt r : ℝ) : ℂ) -
-      c * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) * (1 / (2 * ((Real.sqrt r : ℝ) : ℂ)))) /
-      ((Real.sqrt r : ℝ) : ℂ) ^ 2 =
-      c * (Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))) *
-        Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) / ((Real.sqrt r : ℝ) : ℂ) := by
-    field_simp [hsrC, hrC]
-    ring_nf
-    rw [hsq]
-  rw [heq] at hq
-  exact hq
+private lemma green3_deriv (κ : ℝ) {r : ℝ} (hr : 0 < r) :
+    HasDerivAt (green3D κ) (factor κ 1 r * green3D κ r) r := by
+  have hd : HasDerivAt (fun x : ℝ => 4 * (Real.pi : ℂ) * (x : ℂ))
+      (4 * (Real.pi : ℂ)) r := by
+    simpa only [mul_one] using (cast_deriv r).const_mul (4 * (Real.pi : ℂ))
+  have h := (wave_deriv κ r).div hd
+    (mul_ne_zero (mul_ne_zero (by norm_num) pi_ne) (cast_ne hr))
+  change HasDerivAt (green3D κ) _ r at h
+  convert h using 1
+  simp only [factor, green3D, ← wave_eq]
+  field_simp [cast_ne hr, pi_ne]
 
-private lemma part2 :
-    ((3 - 1 : ℝ) * (3 - 3) / 4 = 0 ∧ (2 - 1 : ℝ) * (2 - 3) / 4 = -(1 / 4 : ℝ)) ∧
-    (∀ (κ : ℝ) (c : ℂ), c ≠ 0 →
-      ∃ (dF d2F : ℝ → ℂ),
-        ∀ r : ℝ, 0 < r →
-          HasDerivAt (green2DFar κ c) (dF r) r ∧
-          HasDerivAt dF (d2F r) r ∧
-          d2F r + (1 / (r : ℂ)) * dF r + ((κ ^ 2 : ℝ) : ℂ) * green2DFar κ c r =
-            (1 / (4 * ((r ^ 2 : ℝ) : ℂ))) * green2DFar κ c r ∧
-          d2F r + (1 / (r : ℂ)) * dF r + ((κ ^ 2 : ℝ) : ℂ) * green2DFar κ c r ≠ 0) := by
-  refine ⟨⟨by norm_num, by norm_num⟩, ?_⟩
-  intro κ c hc
-  let dF : ℝ → ℂ := fun r =>
-    c * (Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))) *
-      Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) / ((Real.sqrt r : ℝ) : ℂ)
-  let d2F : ℝ → ℂ := fun r =>
-    c * (-((κ : ℂ) ^ 2) - Complex.I * (κ : ℂ) / (r : ℂ) + 3 / (4 * (r : ℂ) ^ 2)) *
-      Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) / ((Real.sqrt r : ℝ) : ℂ)
-  refine ⟨dF, d2F, ?_⟩
-  intro r hr
-  have hsr_pos : 0 < Real.sqrt r := Real.sqrt_pos.mpr hr
-  have hsrC : ((Real.sqrt r : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hsr_pos)
-  have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr)
-  have h2rC : (2 : ℂ) * (r : ℂ) ≠ 0 := mul_ne_zero (by norm_num) hrC
-  have hd1 : HasDerivAt (green2DFar κ c) (dF r) r := hasDerivAt_green2DFar κ c hr
-  have hd2 : HasDerivAt dF (d2F r) r := by
-    have hcoeff : HasDerivAt (fun x : ℝ => Complex.I * (κ : ℂ) - 1 / (2 * (x : ℂ)))
-        (1 / (2 * (r : ℂ) ^ 2)) r := by
-      have hden : HasDerivAt (fun x : ℝ => 2 * (x : ℂ)) 2 r := by
-        simpa [mul_one] using (hasDerivAt_ofReal_id r).const_mul (2 : ℂ)
-      have hinv : HasDerivAt (fun x : ℝ => (1 : ℂ) / (2 * (x : ℂ)))
-          ((0 * (2 * (r : ℂ)) - 1 * 2) / (2 * (r : ℂ)) ^ 2) r :=
-        (hasDerivAt_const r (1 : ℂ)).div hden h2rC
-      have hsub := (hasDerivAt_const r (Complex.I * (κ : ℂ))).sub hinv
-      have heq : 0 - (0 * (2 * (r : ℂ)) - 1 * 2) / (2 * (r : ℂ)) ^ 2 =
-          1 / (2 * (r : ℂ) ^ 2) := by
-        field_simp [hrC]; ring
-      rw [heq] at hsub
-      exact hsub
-    have hprod := hcoeff.mul (hasDerivAt_green2DFar κ c hr)
-    change HasDerivAt (fun x : ℝ => (Complex.I * (κ : ℂ) - 1 / (2 * (x : ℂ))) * green2DFar κ c x)
-      (1 / (2 * (r : ℂ) ^ 2) * green2DFar κ c r +
-        (Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))) *
-          (c * (Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))) *
-            Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) / ((Real.sqrt r : ℝ) : ℂ))) r at hprod
-    have hfun : (fun x : ℝ => (Complex.I * (κ : ℂ) - 1 / (2 * (x : ℂ))) * green2DFar κ c x) = dF := by
-      ext x
-      dsimp [dF, green2DFar]
-      ring
-    rw [hfun] at hprod
-    have heq : 1 / (2 * (r : ℂ) ^ 2) * green2DFar κ c r +
-        (Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))) *
-          (c * (Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))) *
-            Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) / ((Real.sqrt r : ℝ) : ℂ)) = d2F r := by
-      dsimp [d2F, green2DFar]
-      field_simp [hrC, hsrC]
-      ring_nf
-      rw [Complex.I_sq]
-      ring
-    rw [heq] at hprod
-    exact hprod
-  have hres : d2F r + (1 / (r : ℂ)) * dF r + ((κ ^ 2 : ℝ) : ℂ) * green2DFar κ c r =
-      (1 / (4 * ((r ^ 2 : ℝ) : ℂ))) * green2DFar κ c r := by
-    dsimp [dF, d2F, green2DFar]
-    push_cast
-    field_simp [hrC, hsrC]
-    ring
-  refine ⟨hd1, hd2, hres, ?_⟩
-  rw [hres]
-  dsimp [green2DFar]
-  have h1 : (1 : ℂ) / (4 * ((r ^ 2 : ℝ) : ℂ)) ≠ 0 := by
-    push_cast
-    exact div_ne_zero one_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 hrC))
-  have h2 : c * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) / ((Real.sqrt r : ℝ) : ℂ) ≠ 0 :=
-    div_ne_zero (mul_ne_zero hc (Complex.exp_ne_zero _)) hsrC
-  exact mul_ne_zero h1 h2
+private lemma far_deriv (κ : ℝ) (c : ℂ) {r : ℝ} (hr : 0 < r) :
+    HasDerivAt (green2DFar κ c) (factor κ (1 / 2) r * green2DFar κ c r) r := by
+  have hs : ((Real.sqrt r : ℝ) : ℂ) ≠ 0 := cast_ne (Real.sqrt_pos.mpr hr)
+  have hs2 : ((Real.sqrt r : ℝ) : ℂ) ^ 2 = (r : ℂ) := by
+    exact_mod_cast Real.sq_sqrt hr.le
+  have h := ((wave_deriv κ r).const_mul c).div
+    (Real.hasDerivAt_sqrt hr.ne').ofReal_comp hs
+  change HasDerivAt (green2DFar κ c) _ r at h
+  convert h using 1
+  simp only [factor, green2DFar, ← wave_eq]
+  push_cast
+  rw [← hs2]
+  field_simp [hs]
 
-private lemma part3 :
-    (∀ r : ℝ, 0 < r →
-        HasDerivAt green2DLaplace (-(1 / (2 * Real.pi * r))) r ∧
-        HasDerivAt (fun x => -(1 / (2 * Real.pi * x))) (1 / (2 * Real.pi * r ^ 2)) r ∧
-        (1 / (2 * Real.pi * r ^ 2)) + (1 / r) * (-(1 / (2 * Real.pi * r))) = 0 ∧
-        -(2 * Real.pi * r) * (-(1 / (2 * Real.pi * r))) = 1) ∧
-    (∀ (κ γ r : ℝ), 0 < κ → 0 < r →
-        ∃ dH : ℂ,
-          HasDerivAt (hankelLead2D κ γ) dH r ∧
-          -(2 * (Real.pi : ℂ) * (r : ℂ)) * dH = 1) := by
-  have hpi : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
-  have hpiC : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hpi
-  constructor
-  · intro r hr
-    have hr0 : r ≠ 0 := ne_of_gt hr
-    have hd1 : HasDerivAt green2DLaplace (-(1 / (2 * Real.pi * r))) r := by
-      have h1 := ((Real.hasDerivAt_log hr0).neg).div_const (2 * Real.pi)
-      have heq : -r⁻¹ / (2 * Real.pi) = -(1 / (2 * Real.pi * r)) := by
-        field_simp [hpi, hr0]
-      rw [heq] at h1
-      exact h1
-    have hd2 : HasDerivAt (fun x => -(1 / (2 * Real.pi * x))) (1 / (2 * Real.pi * r ^ 2)) r := by
-      have hden : HasDerivAt (fun x : ℝ => 2 * Real.pi * x) (2 * Real.pi) r := by
-        simpa [mul_one] using (hasDerivAt_id r).const_mul (2 * Real.pi)
-      have hq := ((hasDerivAt_const r (1 : ℝ)).div hden (by positivity)).neg
-      have heq : -((0 * (2 * Real.pi * r) - 1 * (2 * Real.pi)) / (2 * Real.pi * r) ^ 2) =
-          1 / (2 * Real.pi * r ^ 2) := by
-        field_simp [hpi, hr0]
-        ring
-      rw [heq] at hq
-      exact hq
-    refine ⟨hd1, hd2, ?_, ?_⟩
-    · field_simp [hpi, hr0]; ring
-    · field_simp [hpi, hr0]
-  · intro κ γ r hκ hr
-    have hr0 : r ≠ 0 := ne_of_gt hr
-    have hκ0 : κ ≠ 0 := ne_of_gt hκ
-    have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr0
-    refine ⟨-(1 / (2 * (Real.pi : ℂ) * (r : ℂ))), ?_, ?_⟩
-    · have hlog : HasDerivAt (fun x : ℝ => Real.log (κ * x / 2) + γ) (1 / r) r := by
-        have hlin : HasDerivAt (fun x : ℝ => κ * x / 2) (κ / 2) r := by
-          have h0 : HasDerivAt (fun x : ℝ => κ * x) κ r := by
-            simpa [mul_one] using (hasDerivAt_id r).const_mul κ
-          exact h0.div_const 2
-        have hcomp := (Real.hasDerivAt_log (by positivity : κ * r / 2 ≠ 0)).comp r hlin
-        have hadd := hcomp.add_const γ
-        have heq : (κ * r / 2)⁻¹ * (κ / 2) = 1 / r := by field_simp [hκ0, hr0]
-        rw [heq] at hadd
-        exact hadd
-      have hreal := (hlog.const_mul (2 / Real.pi)).ofReal_comp
-      have hfull := ((hreal.const_mul Complex.I).const_add (1 : ℂ)).const_mul (Complex.I / 4)
-      have heq : (Complex.I / 4) * (Complex.I * (((2 / Real.pi) * (1 / r) : ℝ) : ℂ)) =
-          -(1 / (2 * (Real.pi : ℂ) * (r : ℂ))) := by
-        push_cast
-        field_simp [hpiC, hrC]
-        ring_nf
-        rw [Complex.I_sq]
-        ring
-      rw [heq] at hfull
-      exact hfull
-    · field_simp [hpiC, hrC]
+private lemma decay {f : ℝ → ℂ} (A : ℝ)
+    (h : ∀ r : ℝ, 0 < r → ‖f r‖ = A * r⁻¹) : Tendsto f atTop (nhds 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  have hc : Tendsto (fun _ : ℝ => A) atTop (nhds A) := tendsto_const_nhds
+  have hi : Tendsto (fun r : ℝ => r⁻¹) atTop (nhds 0) := tendsto_inv_atTop_zero
+  have ht : Tendsto (fun r : ℝ => A * r⁻¹) atTop (nhds 0) := by
+    simpa only [mul_zero] using hc.mul hi
+  refine ht.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
+  exact (h r hr).symm
 
-private lemma harmonicNum_nonneg : ∀ m : ℕ, 0 ≤ harmonicNum m
-  | 0 => le_rfl
-  | m + 1 => by
-    rw [harmonicNum]
-    exact add_nonneg (harmonicNum_nonneg m) (by positivity)
+private lemma far_weighted (κ' κ : ℝ) (c : ℂ) {r : ℝ} (hr : 0 < r) :
+    ((Real.sqrt r : ℝ) : ℂ) *
+        (factor κ' (1 / 2) r * green2DFar κ' c r - phase κ * green2DFar κ' c r) =
+      (phase κ' - phase κ - (1 / 2 : ℂ) / (r : ℂ)) * c * wave κ' r := by
+  have hs : ((Real.sqrt r : ℝ) : ℂ) ≠ 0 := cast_ne (Real.sqrt_pos.mpr hr)
+  simp only [factor, green2DFar, ← wave_eq]
+  field_simp [hs, cast_ne hr]
+  ring
 
-private lemma harmonicNum_le : ∀ m : ℕ, harmonicNum m ≤ (m : ℝ)
-  | 0 => by simp [harmonicNum]
-  | m + 1 => by
-    rw [harmonicNum]
-    have hih := harmonicNum_le m
-    have h1 : (1 : ℝ) / ((m + 1 : ℕ) : ℝ) ≤ 1 := by
-      rw [div_le_one (by positivity)]
-      exact_mod_cast Nat.succ_pos m
-    push_cast at h1 ⊢
-    linarith
+private lemma harmonic_bounds (m : ℕ) : 0 ≤ harmonicNum m ∧ harmonicNum m ≤ (m : ℝ) := by
+  induction m with
+  | zero => simp [harmonicNum]
+  | succ m ih =>
+    rw [harmonicNum, Nat.cast_succ]
+    have hpos : 0 < (m : ℝ) + 1 := by positivity
+    have hle : (1 : ℝ) / ((m : ℝ) + 1) ≤ 1 := by
+      rw [div_le_one hpos]
+      linarith [Nat.cast_nonneg (α := ℝ) m]
+    exact ⟨add_nonneg ih.1 (by positivity), add_le_add ih.2 hle⟩
 
-private lemma abs_besselJ0Coeff_le : ∀ m : ℕ, |besselJ0Coeff m| ≤ 1 / (4 : ℝ) ^ m
-  | 0 => by simp [besselJ0Coeff]
-  | m + 1 => by
-    rw [besselJ0Coeff, abs_div, abs_neg]
-    have hih := abs_besselJ0Coeff_le m
-    have hpos : (0 : ℝ) < 4 * ((m + 1 : ℕ) : ℝ) ^ 2 := by positivity
-    rw [abs_of_pos hpos]
-    have hge : (4 : ℝ) ≤ 4 * ((m + 1 : ℕ) : ℝ) ^ 2 := by
-      have hm1 : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos m
+private lemma bessel_bound (m : ℕ) : |besselJ0Coeff m| ≤ 1 / (4 : ℝ) ^ m := by
+  induction m with
+  | zero => simp [besselJ0Coeff]
+  | succ m ih =>
+    simp only [besselJ0Coeff, abs_div, abs_neg]
+    have hm_pos : (0 : ℝ) < 4 * ((m + 1 : ℕ) : ℝ) ^ 2 := by positivity
+    rw [abs_of_pos hm_pos]
+    have hm_ge : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) ^ 2 := by
+      have : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos m
       nlinarith
-    calc |besselJ0Coeff m| / (4 * ((m + 1 : ℕ) : ℝ) ^ 2)
-        ≤ (1 / (4 : ℝ) ^ m) / (4 * ((m + 1 : ℕ) : ℝ) ^ 2) :=
-          div_le_div_of_nonneg_right hih (le_of_lt hpos)
-      _ ≤ (1 / (4 : ℝ) ^ m) / 4 :=
-          div_le_div_of_nonneg_left (by positivity) (by positivity) hge
-      _ = 1 / (4 : ℝ) ^ (m + 1) := by
-          rw [pow_succ]; ring
+    have h4_le : (4 : ℝ) ≤ 4 * ((m + 1 : ℕ) : ℝ) ^ 2 := by linarith
+    calc
+      |besselJ0Coeff m| / (4 * ((m + 1 : ℕ) : ℝ) ^ 2)
+        ≤ |besselJ0Coeff m| / 4 :=
+          div_le_div_of_nonneg_left (abs_nonneg _) (by norm_num) h4_le
+      _ ≤ (1 / (4 : ℝ) ^ m) / 4 := div_le_div_of_nonneg_right ih (by norm_num)
+      _ = 1 / (4 : ℝ) ^ (m + 1) := by ring
 
-private lemma part4 :
-    ∀ m : ℕ,
-      (((2 * m + 2 : ℕ) : ℝ) ^ 2 * besselJ0Coeff (m + 1) + besselJ0Coeff m = 0) ∧
-      (((2 * m + 2 : ℕ) : ℝ) ^ 2 * neumannS0Coeff (m + 1) + neumannS0Coeff m +
-        2 * ((2 * m + 2 : ℕ) : ℝ) * besselJ0Coeff (m + 1) = 0) ∧
-      |besselJ0Coeff m| ≤ 1 / (4 : ℝ) ^ m ∧
-      |neumannS0Coeff m| ≤ (m : ℝ) / (4 : ℝ) ^ m := by
-  intro m
-  have hm1 : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-  have hj : ((2 * m + 2 : ℕ) : ℝ) ^ 2 * besselJ0Coeff (m + 1) + besselJ0Coeff m = 0 := by
-    rw [besselJ0Coeff]
-    push_cast
-    field_simp [hm1]
-    ring
-  have hy : ((2 * m + 2 : ℕ) : ℝ) ^ 2 * neumannS0Coeff (m + 1) + neumannS0Coeff m +
-      2 * ((2 * m + 2 : ℕ) : ℝ) * besselJ0Coeff (m + 1) = 0 := by
-    simp only [neumannS0Coeff, besselJ0Coeff, harmonicNum]
-    push_cast
-    field_simp [hm1]
-    ring
-  have ha := abs_besselJ0Coeff_le m
-  have hb : |neumannS0Coeff m| ≤ (m : ℝ) / (4 : ℝ) ^ m := by
-    rw [neumannS0Coeff, abs_mul, abs_neg, abs_of_nonneg (harmonicNum_nonneg m)]
-    calc |besselJ0Coeff m| * harmonicNum m
-        ≤ (1 / (4 : ℝ) ^ m) * (m : ℝ) :=
-          mul_le_mul ha (harmonicNum_le m) (harmonicNum_nonneg m) (by positivity)
-      _ = (m : ℝ) / (4 : ℝ) ^ m := by ring
-  exact ⟨hj, hy, ha, hb⟩
+end OMA.Mo422244Helpers
 
-private lemma part5 :
-    ∀ (κ : ℝ) (c : ℂ), 0 < κ →
-      ∃ (dOut dIn : ℝ → ℂ),
-        (∀ r : ℝ, 0 < r →
-          HasDerivAt (green2DFar κ c) (dOut r) r ∧
-          HasDerivAt (green2DFar (-κ) c) (dIn r) r) ∧
-        Filter.Tendsto
-          (fun r : ℝ => ((Real.sqrt r : ℝ) : ℂ) *
-            (dOut r - Complex.I * (κ : ℂ) * green2DFar κ c r))
-          Filter.atTop (nhds 0) ∧
-        (c ≠ 0 → ∃ R : ℝ, 0 < R ∧ ∀ r : ℝ, R ≤ r →
-          κ * ‖c‖ ≤ ‖((Real.sqrt r : ℝ) : ℂ) *
-            (dIn r - Complex.I * (κ : ℂ) * green2DFar (-κ) c r)‖) := by
-  intro κ c hκ
-  let dOut : ℝ → ℂ := fun r =>
-    c * (Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))) *
-      Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ)) / ((Real.sqrt r : ℝ) : ℂ)
-  let dIn : ℝ → ℂ := fun r =>
-    c * (Complex.I * ((-κ : ℝ) : ℂ) - 1 / (2 * (r : ℂ))) *
-      Complex.exp (Complex.I * (((-κ) * r : ℝ) : ℂ)) / ((Real.sqrt r : ℝ) : ℂ)
-  refine ⟨dOut, dIn, ?_, ?_, ?_⟩
-  · intro r hr
-    exact ⟨hasDerivAt_green2DFar κ c hr, hasDerivAt_green2DFar (-κ) c hr⟩
-  · rw [tendsto_zero_iff_norm_tendsto_zero]
-    have hnorm : ∀ᶠ r : ℝ in Filter.atTop,
-        ‖((Real.sqrt r : ℝ) : ℂ) * (dOut r - Complex.I * (κ : ℂ) * green2DFar κ c r)‖ =
-          ‖c‖ / (2 * r) := by
-      filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with r hr
-      have hsrC : ((Real.sqrt r : ℝ) : ℂ) ≠ 0 :=
-        Complex.ofReal_ne_zero.mpr (ne_of_gt (Real.sqrt_pos.mpr hr))
-      have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr)
-      have hsimp : ((Real.sqrt r : ℝ) : ℂ) * (dOut r - Complex.I * (κ : ℂ) * green2DFar κ c r) =
-          -(c * Complex.exp (Complex.I * ((κ * r : ℝ) : ℂ))) / (2 * (r : ℂ)) := by
-        dsimp [dOut, green2DFar]
-        field_simp [hsrC, hrC]
-        ring
-      rw [hsimp, norm_div, norm_neg, norm_mul, norm_exp_I_mul, mul_one]
-      have hden : ‖2 * (r : ℂ)‖ = 2 * r := by
-        have hcast : (2 * (r : ℂ)) = ((2 * r : ℝ) : ℂ) := by push_cast; ring
-        rw [hcast, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-      rw [hden]
-    refine Filter.Tendsto.congr' (hnorm.mono fun _ h => h.symm) ?_
-    have h1 : Filter.Tendsto (fun r : ℝ => (‖c‖ / 2) * (1 / r)) Filter.atTop (nhds 0) := by
-      simpa using tendsto_one_div_atTop_zero.const_mul (‖c‖ / 2)
-    refine h1.congr fun r => ?_
-    ring
-  · intro _hc
-    refine ⟨1, zero_lt_one, ?_⟩
-    intro r hr1
-    have hr : 0 < r := lt_of_lt_of_le zero_lt_one hr1
-    have hsrC : ((Real.sqrt r : ℝ) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.mpr (ne_of_gt (Real.sqrt_pos.mpr hr))
-    have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr)
-    have hsimp : ((Real.sqrt r : ℝ) : ℂ) * (dIn r - Complex.I * (κ : ℂ) * green2DFar (-κ) c r) =
-        c * (-(2 : ℂ) * Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))) *
-          Complex.exp (Complex.I * (((-κ) * r : ℝ) : ℂ)) := by
-      dsimp [dIn, green2DFar]
-      push_cast
-      field_simp [hsrC, hrC]
+open OMA.S_mo_422244 OMA.Mo422244Helpers Filter in
+theorem OMA.solution : type_of% @OMA.S_mo_422244.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro κ
+    refine ⟨fun r => factor κ 1 r * green3D κ r,
+      fun r => (factor κ 1 r ^ 2 + 1 / (r : ℂ) ^ 2) * green3D κ r, ?_, ?_, ?_⟩
+    · intro r hr
+      have h := green3_deriv κ hr
+      refine ⟨h, second_deriv κ 1 hr h, ?_⟩
+      simpa using radial κ 1 hr (green3D κ r)
+    · have hcont : ContinuousAt (fun r : ℝ => (1 - phase κ * (r : ℂ)) * wave κ r) 0 := by
+        unfold wave
+        fun_prop
+      have ht : Tendsto (fun r : ℝ => (1 - phase κ * (r : ℂ)) * wave κ r)
+          (nhdsWithin 0 (Set.Ioi 0)) (nhds 1) := by
+        simpa [wave] using tendsto_nhdsWithin_of_tendsto_nhds hcont.tendsto
+      refine ht.congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with r hr
+      have hrC := cast_ne (Set.mem_Ioi.mp hr)
+      simp only [factor, green3D, ← wave_eq, Complex.ofReal_pow]
+      field_simp [hrC, pi_ne]
       ring
-    rw [hsimp, norm_mul, norm_mul, norm_exp_I_mul, mul_one]
-    have him : (-(2 : ℂ) * Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))).im = -(2 * κ) := by
-      have h2r : (1 / (2 * (r : ℂ))) = (((1 / (2 * r)) : ℝ) : ℂ) := by push_cast; ring
-      rw [h2r]
-      simp [Complex.sub_im, Complex.mul_im]
-    have hge : 2 * κ ≤ ‖-(2 : ℂ) * Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))‖ := by
-      have h1 := Complex.abs_im_le_norm (-(2 : ℂ) * Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ)))
-      rw [him, abs_neg, abs_of_pos (by positivity)] at h1
-      exact h1
-    have hge' : κ ≤ ‖-(2 : ℂ) * Complex.I * (κ : ℂ) - 1 / (2 * (r : ℂ))‖ := by linarith
-    have hc_nn : 0 ≤ ‖c‖ := norm_nonneg c
-    nlinarith
-
-end OMA.P_mo_422244
-
-theorem OMA.solution : type_of% @OMA.S_mo_422244.main :=
-  ⟨OMA.P_mo_422244.part1,
-   OMA.P_mo_422244.part2,
-   OMA.P_mo_422244.part3,
-   OMA.P_mo_422244.part4,
-   OMA.P_mo_422244.part5⟩
+    · refine decay (4 * Real.pi)⁻¹ (fun r hr => ?_)
+      have he : (r : ℂ) * (factor κ 1 r * green3D κ r - phase κ * green3D κ r) =
+          -(wave κ r / (4 * (Real.pi : ℂ) * (r : ℂ))) := by
+        simp only [factor, green3D, ← wave_eq]
+        field_simp [cast_ne hr, pi_ne]
+        ring
+      change ‖(r : ℂ) * (factor κ 1 r * green3D κ r - phase κ * green3D κ r)‖ = _
+      rw [he, norm_neg, norm_div, wave_norm, norm_mul, norm_mul, Complex.norm_ofNat,
+        Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le,
+        Real.norm_of_nonneg hr.le]
+      simp [div_eq_mul_inv, mul_inv_rev, mul_comm]
+  · refine ⟨⟨by norm_num, by norm_num⟩, ?_⟩
+    intro κ c hc
+    refine ⟨fun r => factor κ (1 / 2) r * green2DFar κ c r,
+      fun r => (factor κ (1 / 2) r ^ 2 + (1 / 2) / (r : ℂ) ^ 2) * green2DFar κ c r, ?_⟩
+    intro r hr
+    have h := far_deriv κ c hr
+    refine ⟨h, second_deriv κ (1 / 2) hr h, ?_, ?_⟩
+    · have hcoef : (1 / 2 : ℂ) * (1 - 1 / 2) / (r : ℂ) ^ 2 =
+          1 / (4 * ((r ^ 2 : ℝ) : ℂ)) := by
+        push_cast
+        field_simp [cast_ne hr]
+        ring
+      have hrad := radial κ (1 / 2) hr (green2DFar κ c r)
+      rw [hcoef] at hrad
+      norm_num at hrad ⊢
+      exact hrad
+    · have hcoef : (1 / 2 : ℂ) * (1 - 1 / 2) / (r : ℂ) ^ 2 ≠ 0 := by
+        apply div_ne_zero _ (pow_ne_zero 2 (cast_ne hr))
+        norm_num
+      have hf : green2DFar κ c r ≠ 0 :=
+        div_ne_zero (mul_ne_zero hc (Complex.exp_ne_zero _)) (cast_ne (Real.sqrt_pos.mpr hr))
+      have hrad := radial κ (1 / 2) hr (green2DFar κ c r)
+      have hn := mul_ne_zero hcoef hf
+      rw [← hrad] at hn
+      norm_num at hn ⊢
+      exact hn
+  · refine ⟨?_, ?_⟩
+    · intro r hr
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · have h := (Real.hasDerivAt_log hr.ne').neg.div_const (2 * Real.pi)
+        change HasDerivAt green2DLaplace _ r at h
+        convert h using 1
+        field_simp [Real.pi_ne_zero, hr.ne']
+      · have hd : HasDerivAt (fun x : ℝ => 2 * Real.pi * x) (2 * Real.pi) r := by
+          simpa using (hasDerivAt_id r).const_mul (2 * Real.pi)
+        have hne : 2 * Real.pi * r ≠ 0 := by positivity
+        have h := ((hasDerivAt_const r (1 : ℝ)).div hd hne).neg
+        change HasDerivAt (fun x : ℝ => -(1 / (2 * Real.pi * x))) _ r at h
+        convert h using 1
+        field_simp [Real.pi_ne_zero, hr.ne']
+        ring
+      · field_simp [Real.pi_ne_zero, hr.ne']
+        ring
+      · field_simp [Real.pi_ne_zero, hr.ne']
+    · intro κ γ r hκ hr
+      refine ⟨-(1 / (2 * (Real.pi : ℂ) * (r : ℂ))), ?_, ?_⟩
+      · have hkr : κ * r / 2 ≠ 0 := by positivity
+        have hl : HasDerivAt (fun x : ℝ => κ * x / 2) (κ / 2) r := by
+          simpa using ((hasDerivAt_id r).const_mul κ).div_const 2
+        have hlog := (Real.hasDerivAt_log (x := κ * r / 2) hkr).comp r hl
+        have he : (κ * r / 2)⁻¹ * (κ / 2) = r⁻¹ := by
+          field_simp [hκ.ne', hr.ne']
+        rw [he] at hlog
+        have hreal := (hlog.add_const γ).const_mul (2 / Real.pi)
+        have h := ((hreal.ofReal_comp.const_mul Complex.I).const_add 1).const_mul (Complex.I / 4)
+        change HasDerivAt (hankelLead2D κ γ) _ r at h
+        convert h using 1
+        push_cast
+        field_simp [pi_ne, cast_ne hr]
+        ring_nf
+        simp [Complex.I_sq]
+      · field_simp [pi_ne, cast_ne hr]
+  · intro m
+    have hm : (m : ℝ) + 1 ≠ 0 := by positivity
+    refine ⟨?_, ?_, bessel_bound m, ?_⟩
+    · simp only [besselJ0Coeff]
+      push_cast
+      field_simp [hm]
+      ring
+    · simp only [neumannS0Coeff, harmonicNum, besselJ0Coeff]
+      push_cast
+      field_simp [hm]
+      ring
+    · simp only [neumannS0Coeff, abs_mul, abs_neg, abs_of_nonneg (harmonic_bounds m).1]
+      calc
+        |besselJ0Coeff m| * harmonicNum m
+          ≤ (1 / (4 : ℝ) ^ m) * (m : ℝ) :=
+            mul_le_mul (bessel_bound m) (harmonic_bounds m).2
+              (harmonic_bounds m).1 (by positivity)
+        _ = (m : ℝ) / (4 : ℝ) ^ m := by ring
+  · intro κ c hκ
+    refine ⟨fun r => factor κ (1 / 2) r * green2DFar κ c r,
+      fun r => factor (-κ) (1 / 2) r * green2DFar (-κ) c r, ?_, ?_, ?_⟩
+    · exact fun r hr => ⟨far_deriv κ c hr, far_deriv (-κ) c hr⟩
+    · refine decay (‖c‖ / 2) (fun r hr => ?_)
+      change ‖((Real.sqrt r : ℝ) : ℂ) *
+        (factor κ (1 / 2) r * green2DFar κ c r - phase κ * green2DFar κ c r)‖ = _
+      rw [far_weighted κ κ c hr, sub_self, zero_sub, norm_mul, norm_mul, wave_norm,
+        mul_one, norm_neg, norm_div, norm_div, norm_one, Complex.norm_ofNat,
+        Complex.norm_real, Real.norm_of_nonneg hr.le]
+      ring
+    · intro _
+      refine ⟨1, by norm_num, fun r hr => ?_⟩
+      have hrpos : 0 < r := lt_of_lt_of_le (by norm_num) hr
+      let z := phase (-κ) - phase κ - (1 / 2 : ℂ) / (r : ℂ)
+      have hcast : (1 / 2 : ℂ) / (r : ℂ) = (((1 / 2 : ℝ) / r : ℝ) : ℂ) := by
+        push_cast
+        rfl
+      have him : z.im = -2 * κ := by
+        unfold z
+        rw [hcast]
+        simp [phase, Complex.sub_im]
+        ring
+      have hnorm := Complex.abs_im_le_norm z
+      rw [him, abs_of_neg (by linarith : -2 * κ < 0)] at hnorm
+      change κ * ‖c‖ ≤ ‖((Real.sqrt r : ℝ) : ℂ) *
+        (factor (-κ) (1 / 2) r * green2DFar (-κ) c r - phase κ * green2DFar (-κ) c r)‖
+      rw [far_weighted (-κ) κ c hrpos, norm_mul, norm_mul, wave_norm, mul_one]
+      exact mul_le_mul_of_nonneg_right (show κ ≤ ‖z‖ by linarith) (norm_nonneg c)

@@ -1,5 +1,14 @@
 import OMAReductions.R_Erdos1082_erdos_1082_parts_i_R1_H2_R1_H2_R1
 import Mathlib
+open Complex renaming normSq → 𝒬,normSq_eq_conj_mul_self → 𝒱,normSq_eq_norm_sq → 𝓀,orthonormalBasisOneI → 𝓆,norm_real → 𝓌,ofReal_injective → 𝓘,ofReal_one → 𝓦,normSq_one → 𝓧,normSq_neg → 𝓨,sq_norm → 𝓲,re → 𝔀,isPrimitiveRoot_exp → 𝔁,intCast_re → 𝔂,exp → 𝔃,conj_re → 𝔄,add_re → 𝔅,abs_re_le_norm → 𝔇
+open Finset renaming mem_image → 𝒜,mem_filter → 𝒞,card_le_card → 𝒢,card_image_of_injective → 𝒥,mem_image_of_mem → 𝒦,mem_offDiag → 𝒩,mem_div → 𝒯,exists_lt_card_fiber_of_mul_lt_card_of_maps_to → 𝒰,range → 𝒲,card_pos → 𝒳,filter_subset → 𝒴,card_sdiff_add_card_eq_card → 𝒶,card_singleton_mul → 𝒷,univ → 𝒸,mem_union_right → 𝒹,mem_union_left → 𝒻,card_filter_add_card_filter_not → 𝒽,mem_sdiff → 𝒿,mem_mul → 𝓂,sum_le_sum → 𝓃,mem_singleton → 𝓅,card_le_card_div_self → 𝓇,mem_erase → 𝓈,mem_univ → 𝓉,card_singleton → 𝓊,card_attach → 𝓋,not_subset → 𝓍,not_nonempty_iff_eq_empty → 𝓎,card_union_add_card_inter → 𝓏,mem_inter → 𝓐,eq_of_subset_of_card_le → 𝓑,card_eq_sum_card_image → 𝓒,card_inv → 𝓔,mem_of_mem_erase → 𝓚,two_lt_card_iff → 𝓜,ne_of_mem_erase → 𝓠,sum_range_add → 𝓢,card_union_le → 𝓣,mem_product → 𝓪,mem_insert → 𝓭,card_range → 𝓮,sum_congr → 𝓯,sum_boole → 𝓰,mem_range → 𝓱,union_mul → 𝔉,sum_range_succ' → 𝔊,sum_const → 𝔍,sum_comm → 𝔎,sum_add_distrib → 𝔏,subset_union_left → 𝔐,ssubset_iff_subset_ne → 𝔑,prod_pos → 𝔒,mul_sum → 𝔓,mem_union → 𝔔,mem_insert_self → 𝔖,mem_insert_of_mem → 𝔗,mem_biUnion → 𝔘,inter_subset_left → 𝔙,inter_mul_subset → 𝔚,induction_on → 𝔛,exists_max_image → 𝔜,dvd_prod_of_mem → 𝔞,card_sdiff_add_card_inter → 𝔟,card_pair → 𝔡,card_lt_card → 𝔢,card_le_one → 𝔣,card_le_card_mul_right → 𝔤,card_biUnion_le → 𝔥,card → 𝔦
+open Fintype renaming card → 𝓁,card_coe → 𝓬,card_pos_iff → 𝓿
+open Function renaming Injective → 𝒪
+open Multiset renaming mem_toFinset → 𝒵,toFinset_card_le → 𝒾
+open Nat renaming coprime_add_self_left → 𝓛,cast_sub → 𝓥,coprime_two_right → 𝓩,not_even_iff_odd → 𝓫,add_le_add → 𝓳,find_spec → 𝓴,find_min' → 𝓵,mul_comm → 𝓶,add_comm → 𝓷
+open Polynomial renaming mem_nthRoots → 𝓖,X → 𝓗,nthRoots → 𝓙,mem_roots → 𝓹,map_ne_zero_iff → 𝓺,eval_map → 𝓻,card_nthRoots → 𝓼,X_pow_sub_C_ne_zero → 𝓽,C → 𝓾
+open Real renaming norm_eq_abs → 𝓓
+
 
 /-! Quantitative circle bounds and the algebraicity of large-circle configurations. -/
 
@@ -9,40 +18,40 @@ open scoped Pointwise
 namespace Erdos1082Atom
 variable {G : Type*} [CommGroup G] [DecidableEq G]
 private lemma translate_mem (a x : G) (X : Finset G) (hx : x∈X) : a*x∈({a} : Finset G)*X :=
-  Finset.mem_mul.mpr ⟨a,by simp,x,hx,rfl⟩
+  𝓂.mpr              ⟨a,by simp,x,hx,rfl⟩
 
 lemma atom (S : Finset G) (hS : S.Nonempty) :
     ∃ (H : Subgroup G) (T : Finset G), (H:Set G)=T ∧
        (T*S).card + S.card ≤ T.card+(S/S).card := by
   classical
   let f := fun X : Finset G => (X*S).card-X.card
-  have fadd (X : Finset G) : f X+X.card=(X*S).card := Nat.sub_add_cancel (Finset.card_le_card_mul_right hS)
+  have fadd (X : Finset G) : f X+X.card=(X*S).card := Nat.sub_add_cancel (𝔤                             hS)
   let P := fun n : ℕ => ∃ X : Finset G, X.Nonempty ∧ f X=n
   have hP : ∃ n, P n := ⟨f S,S,hS,rfl⟩
   let m := Nat.find hP
-  have hleast (X : Finset G) (hX : X.Nonempty) : m≤f X := Nat.find_min' hP ⟨X,hX,rfl⟩
+  have hleast (X : Finset G) (hX : X.Nonempty) : m≤f X := 𝓵             hP ⟨X,hX,rfl⟩
   let Q := fun n : ℕ => ∃ X : Finset G, X.Nonempty ∧ f X=m ∧ X.card=n
-  have hQ : ∃ n,Q n := by obtain ⟨X,hX,he⟩ := Nat.find_spec hP; exact ⟨_,X,hX,he,rfl⟩
-  obtain ⟨U,hU,hu,hu'⟩ := Nat.find_spec hQ
+  have hQ : ∃ n,Q n := by obtain ⟨X,hX,he⟩ := 𝓴             hP; exact ⟨_,X,hX,he,rfl⟩
+  obtain ⟨U,hU,hu,hu'⟩ := 𝓴             hQ
   have hmin (X : Finset G) (hX : X.Nonempty) (hf : f X=m) : U.card≤X.card :=
-    hu' ▸ Nat.find_min' hQ ⟨X,hX,hf,rfl⟩
+    hu' ▸ 𝓵             hQ ⟨X,hX,hf,rfl⟩
   have ftr (a : G) (X : Finset G) : f (({a} : Finset G)*X)=f X := by
-    dsimp [f]; rw [mul_assoc,Finset.card_singleton_mul,Finset.card_singleton_mul]
+    dsimp [f]; rw [mul_assoc,𝒷                        ,𝒷                        ]
   obtain ⟨a,ha⟩ := hU
   let T := ({a⁻¹} : Finset G)*U
   have h1 : 1∈T := by simpa [T] using translate_mem a⁻¹ a U ha
   have hT : T.Nonempty := ⟨1,h1⟩
-  have hTc : T.card=U.card := Finset.card_singleton_mul _ _
+  have hTc : T.card=U.card := 𝒷                         _ _
   have hTf : f T=m := (ftr a⁻¹ U).trans hu
   have tr (x : G) (hx : x∈T) : ({x} : Finset G)*T=T := by
     let Y := ({x} : Finset G)*T
     have hxy : x∈Y := by simpa [Y] using translate_mem x 1 T h1
-    have hi : (T∩Y).Nonempty := ⟨x,Finset.mem_inter.mpr ⟨hx,hxy⟩⟩
-    have hun : (T∪Y).Nonempty := hT.mono Finset.subset_union_left
-    have hc : ((T∩Y)*S).card≤((T*S)∩(Y*S)).card := Finset.card_le_card Finset.inter_mul_subset
-    have cf := Finset.card_union_add_card_inter (T*S) (Y*S)
-    have cU := Finset.card_union_add_card_inter T Y
-    rw [← Finset.union_mul] at cf
+    have hi : (T∩Y).Nonempty := ⟨x,𝓐.mpr                ⟨hx,hxy⟩⟩
+    have hun : (T∪Y).Nonempty := hT.mono 𝔐                       
+    have hc : ((T∩Y)*S).card≤((T*S)∩(Y*S)).card := 𝒢                   𝔚                      
+    have cf := 𝓏                                (T*S) (Y*S)
+    have cU := 𝓏                                T Y
+    rw [← 𝔉               ] at cf
     have cfT := fadd T
     have cfY := fadd Y
     have cfI := fadd (T∩Y)
@@ -52,12 +61,12 @@ lemma atom (S : Finset G) (hS : S.Nonempty) :
     have hYf : f Y=m := (ftr x T).trans hTf
     have hIf : f (T∩Y)=m := by omega
     have cc := hmin (T∩Y) hi hIf
-    have eqI : T∩Y=T := Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by omega)
+    have eqI : T∩Y=T := 𝓑                              𝔙                        (by omega)
     have sub : T⊆Y := by
       intro v hv
       have hv' : v∈T∩Y := by rwa [eqI]
-      exact (Finset.mem_inter.mp hv').2
-    exact (Finset.eq_of_subset_of_card_le sub (Finset.card_singleton_mul x T).le).symm
+      exact (𝓐.mp                hv').2
+    exact (𝓑                              sub (𝒷                         x T).le).symm
   let H : Subgroup G := {
     carrier := T
     one_mem' := h1
@@ -66,8 +75,8 @@ lemma atom (S : Finset G) (hS : S.Nonempty) :
     inv_mem' := by
       intro x hx
       have e : 1∈({x} : Finset G)*T := (tr x hx).symm ▸ h1
-      obtain ⟨v,hv,w,hw,he⟩ := Finset.mem_mul.mp e
-      have hv' : v=x := Finset.mem_singleton.mp hv
+      obtain ⟨v,hv,w,hw,he⟩ := 𝓂.mp              e
+      have hv' : v=x := 𝓅.mp                    hv
       rw [hv'] at he
       have he' : x⁻¹=w := by calc x⁻¹=x⁻¹*1 := by simp
                                 _=x⁻¹*(x*w) := by rw [he]
@@ -77,7 +86,7 @@ lemma atom (S : Finset G) (hS : S.Nonempty) :
   have hcmp := hleast S⁻¹ (by obtain ⟨v,hv⟩:=hS; exact ⟨v⁻¹,by simpa using hv⟩)
   have hv := fadd S⁻¹
   have hTadd := fadd T
-  rw [Finset.card_inv, mul_comm, ← div_eq_mul_inv] at hv
+  rw [𝓔              , mul_comm, ← div_eq_mul_inv] at hv
   omega
 end Erdos1082Atom
 end
@@ -99,27 +108,27 @@ lemma fiber_lower (S T : Finset G) (H : Subgroup G) (hHT : (H:Set G)=T)
   have memH {x:G} : x∈H ↔ x∈T := by change x∈(H:Set G) ↔ _; rw [hHT]; rfl
   have subS : S⊆T*S := by
     intro s hs
-    exact Finset.mem_mul.mpr ⟨1,memH.mp H.one_mem,s,hs,one_mul s⟩
+    exact 𝓂.mpr              ⟨1,memH.mp H.one_mem,s,hs,one_mul s⟩
   have subC : C⊆T*S := by
     intro z hz
-    obtain ⟨w,hw,t,ht,rfl⟩ := Finset.mem_mul.mp hz
-    have ew := Finset.mem_singleton.mp hw
-    exact Finset.mem_mul.mpr ⟨t,ht,a,ha,by rw [ew,mul_comm]⟩
+    obtain ⟨w,hw,t,ht,rfl⟩ := 𝓂.mp              hz
+    have ew := 𝓅.mp                    hw
+    exact 𝓂.mpr              ⟨t,ht,a,ha,by rw [ew,mul_comm]⟩
   have subdiff : C\S ⊆ (T*S)\S := by
     intro w hw
-    exact Finset.mem_sdiff.mpr ⟨subC (Finset.mem_sdiff.mp hw).1,(Finset.mem_sdiff.mp hw).2⟩
+    exact 𝒿.mpr                ⟨subC (𝒿.mp                hw).1,(𝒿.mp                hw).2⟩
   have subF : C∩S⊆S.filter (fun z => φ z=φ a) := by
     intro z hz
-    obtain ⟨hC,hS⟩ := Finset.mem_inter.mp hz
-    obtain ⟨w,hw,t,ht,rfl⟩ := Finset.mem_mul.mp hC
-    have ew := Finset.mem_singleton.mp hw
+    obtain ⟨hC,hS⟩ := 𝓐.mp                hz
+    obtain ⟨w,hw,t,ht,rfl⟩ := 𝓂.mp              hC
+    have ew := 𝓅.mp                    hw
     have hom : φ t=1 := (QuotientGroup.eq_one_iff t).mpr (memH.mpr ht)
-    exact Finset.mem_filter.mpr ⟨hS,by rw [map_mul,ew,hom,mul_one]⟩
-  have cD := Finset.card_le_card subdiff
-  have cF := Finset.card_le_card subF
-  have eqD := Finset.card_sdiff_add_card_eq_card subS
-  have eqC := Finset.card_sdiff_add_card_inter C S
-  have cardC : C.card=T.card := Finset.card_singleton_mul _ _
+    exact 𝒞.mpr                 ⟨hS,by rw [map_mul,ew,hom,mul_one]⟩
+  have cD := 𝒢                   subdiff
+  have cF := 𝒢                   subF
+  have eqD := 𝒶                                  subS
+  have eqC := 𝔟                                C S
+  have cardC : C.card=T.card := 𝒷                         _ _
   change 2*S.card≤(S/S).card+(S.filter fun z => φ z=φ a).card
   omega
 
@@ -127,18 +136,18 @@ lemma div_fiber_lower (S T : Finset G) (H : Subgroup G) (hHT : (H:Set G)=T)
     (hnum : (T*S).card+S.card≤T.card+(S/S).card) (v : G) (hv : v∈S/S) :
     2*S.card≤(S/S).card+((S/S).filter fun z => (QuotientGroup.mk' H) z=(QuotientGroup.mk' H) v).card := by
   classical
-  obtain ⟨a,ha,b,hb,rfl⟩ := Finset.mem_div.mp hv
+  obtain ⟨a,ha,b,hb,rfl⟩ := 𝒯.mp              hv
   let φ := QuotientGroup.mk' H
   let F := S.filter fun z => φ z=φ a
   let D := (S/S).filter fun z => φ z=φ (a/b)
   have sub : F.image (·/b)⊆D := by
-    intro q hq; obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hq
-    obtain ⟨hx,he⟩ := Finset.mem_filter.mp hx
-    refine Finset.mem_filter.mpr ⟨Finset.mem_div.mpr ⟨x,hx,b,hb,rfl⟩,?_⟩
+    intro q hq; obtain ⟨x,hx,rfl⟩ := 𝒜.mp                hq
+    obtain ⟨hx,he⟩ := 𝒞.mp                 hx
+    refine 𝒞.mpr                 ⟨𝒯.mpr              ⟨x,hx,b,hb,rfl⟩,?_⟩
     change φ (x/b)=φ (a/b)
     rw [map_div,map_div,he]
-  have cF := Finset.card_image_of_injective F (div_left_injective (b:=b))
-  have ce := Finset.card_le_card sub
+  have cF := 𝒥                              F (div_left_injective (b:=b))
+  have ce := 𝒢                   sub
   have lb := fiber_lower S T H hHT hnum a ha
   change 2*S.card≤(S/S).card+F.card at lb
   change 2*S.card≤(S/S).card+D.card
@@ -158,12 +167,12 @@ lemma cover_weights (S : Finset G) (hS : S.Nonempty) :
     calc
       _ = ∑ _ ∈ U.image φ, δ := by simp
       _ ≤ ∑ v ∈ U.image φ, (U.filter fun z => φ z=v).card := by
-        apply Finset.sum_le_sum
+        apply 𝓃                
         intro v hv
-        obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hv
+        obtain ⟨a,ha,rfl⟩ := 𝒜.mp                hv
         have hh := h a ha
         dsimp [δ]; omega
-      _ = U.card := (Finset.card_eq_sum_card_image φ U).symm
+      _ = U.card := (𝓒                             φ U).symm
   exact ⟨count S (fiber_lower S T H hHT hnum),count (S/S) (div_fiber_lower S T H hHT hnum)⟩
 end Erdos1082Atom
 end
@@ -195,9 +204,9 @@ lemma normalized_trace_poly {L : Type*} [Field L] (u v k h : L) :
     have F₁ : F.coeff 1=k := by simp [F,mul_coeff_one,coeff_X_pow]
     let R := F*Q-C h*X^2*P
     refine ⟨R,?_,?_,?_,?_⟩
-    · have h₁ := (natDegree_mul_le (p:=F) (q:=Q)).trans (Nat.add_le_add hF hQ)
+    · have h₁ := (natDegree_mul_le (p:=F) (q:=Q)).trans (𝓳              hF hQ)
       have hc : (C h*(X:Polynomial L)^2).natDegree≤2 := by compute_degree
-      have h₂ := (natDegree_mul_le (p:=C h*X^2) (q:=P)).trans (Nat.add_le_add hc hP)
+      have h₂ := (natDegree_mul_le (p:=C h*X^2) (q:=P)).trans (𝓳              hc hP)
       exact (natDegree_sub_le ..).trans (max_le (by omega) (by omega))
     · simp only [R,coeff_sub,mul_coeff_zero,F₀,Q₀,Nat.add_eq_zero_iff,Nat.succ_ne_self, and_false,if_false]
       simp [coeff_X_pow,pow_succ]; ring
@@ -270,7 +279,7 @@ lemma power_trace_bound {L : Type*} [Field L] [CharZero L] (S : Finset L)
   have hsub : S⊆R.roots.toFinset := by
     intro z hz
     obtain ⟨hz,w,hw,hl,hm'⟩ := hs z hz
-    apply Multiset.mem_toFinset.mpr
+    apply 𝒵.mpr                    
     apply (mem_roots hne).mpr
     have hz' := pow_ne_zero m hz
     have hw' := pow_ne_zero m hw
@@ -284,13 +293,13 @@ lemma power_trace_bound {L : Type*} [Field L] [CharZero L] (S : Finset L)
     simp only [R,eval_sub,eval_mul,eval_C,eval_X,eval_pow,hBe,hPe,div_pow]
     rw [show 2*m=m+m by omega,pow_add]
     dsimp only [δ]; field_simp [hw']; ring
-  exact (Finset.card_le_card hsub).trans <| (Multiset.toFinset_card_le _).trans <| (card_roots' R).trans hR
+  exact (𝒢                   hsub).trans <| (𝒾                         _).trans <| (card_roots' R).trans hR
 
 
 lemma orbit_norm (c p : ℂ) (z : Circle) :
-    ((‖c+p*(z:ℂ)‖^2:ℝ):ℂ) = (Complex.normSq c:ℂ)+(Complex.normSq p:ℂ)+
+    ((‖c+p*(z:ℂ)‖^2:ℝ):ℂ) = (𝒬              c:ℂ)+(𝒬              p:ℂ)+
         (starRingEnd ℂ c*p)*(z:ℂ)+(c*starRingEnd ℂ p)/(z:ℂ) := by
-  rw [Complex.sq_norm,Complex.normSq_eq_conj_mul_self,Complex.normSq_eq_conj_mul_self,Complex.normSq_eq_conj_mul_self,
+  rw [𝓲              ,𝒱                              ,𝒱                              ,𝒱                              ,
     map_add,map_mul,←Circle.coe_inv_eq_conj,Circle.coe_inv]
   field_simp [Circle.coe_ne_zero z]
   ring
@@ -304,8 +313,8 @@ lemma zero_poly_of_points {L : Type*} [Field L] (S : Finset L) (n : ℕ) (P : Po
     (hsize : n<S.card) (hdeg : P.natDegree≤n) (hz : ∀ z∈S,P.eval z=0) : P=0 := by
   classical
   by_contra hn
-  have hsub : S⊆P.roots.toFinset := fun z he => Multiset.mem_toFinset.mpr ((mem_roots hn).mpr (hz z he))
-  have hh := (Finset.card_le_card hsub).trans <| (Multiset.toFinset_card_le _).trans <| (card_roots' P).trans hdeg
+  have hsub : S⊆P.roots.toFinset := fun z he => 𝒵.mpr                     ((mem_roots hn).mpr (hz z he))
+  have hh := (𝒢                   hsub).trans <| (𝒾                         _).trans <| (card_roots' P).trans hdeg
   omega
 
 lemma linear_trace_rigidity {L : Type*} [Field L] [CharZero L] (S : Finset L) (hsz : 4<S.card)
@@ -389,9 +398,9 @@ lemma projected_nonzero_relation {ι : Type*} [Fintype ι] (K : IntermediateFiel
       w i+h/w i=u/z i+v*z i+κ ∧ u/z i+v*z i≠0 ∧ u/z i+v*z i+κ≠0 := by
   classical
   let X (i : ι) := a/(z i:ℂ)+b*(z i:ℂ)
-  let M : Finset ℂ := ({a,b,k,c,d} ∪ Finset.univ.image X ∪ Finset.univ.image (fun i => X i+k)).erase 0
+  let M : Finset ℂ := ({a,b,k,c,d} ∪ 𝒸.image           X ∪ 𝒸.image           (fun i => X i+k)).erase 0
   obtain ⟨F,hF⟩ := Module.exists_dual_forall_apply_ne_zero (K:=K) (fun x : M => x.1)
-    (fun x => (Finset.mem_erase.mp x.2).1)
+    (fun x => (𝓈.mp                x.2).1)
   have hfa : F a≠0 := hF ⟨a,by simp [M,ha]⟩
   have hfb : F b≠0 := hF ⟨b,by simp [M,hb]⟩
   have hfk : F k≠0 := hF ⟨k,by simp [M,hk]⟩
@@ -404,10 +413,10 @@ lemma projected_nonzero_relation {ι : Type*} [Fintype ι] (K : IntermediateFiel
   refine ⟨u,v,κ,h,div_ne_zero hfa hfc,div_ne_zero hfb hfc,div_ne_zero hfk hfc,div_ne_zero hfd hfc,?_⟩
   intro i
   obtain ⟨hz,hw⟩ := hnzw i
-  have hfx : F (X i)≠0 := hF ⟨X i,Finset.mem_erase.mpr ⟨(hgood i).1,
-    Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image_of_mem X (Finset.mem_univ i)))⟩⟩
-  have hfy : F (X i+k)≠0 := hF ⟨X i+k,Finset.mem_erase.mpr ⟨(hgood i).2,
-    Finset.mem_union_right _ (Finset.mem_image_of_mem (fun j => X j+k) (Finset.mem_univ i))⟩⟩
+  have hfx : F (X i)≠0 := hF ⟨X i,𝓈.mpr                ⟨(hgood i).1,
+    𝒻                     _ (𝒹                      _ (𝒦                       X (𝓉               i)))⟩⟩
+  have hfy : F (X i+k)≠0 := hF ⟨X i+k,𝓈.mpr                ⟨(hgood i).2,
+    𝒹                      _ (𝒦                       (fun j => X j+k) (𝓉               i))⟩⟩
   have heX : X i = (z i)⁻¹ • a + z i • b := by
     change a/(z i:ℂ)+b*(z i:ℂ)=(z i:ℂ)⁻¹*a+(z i:ℂ)*b
     simp only [div_eq_mul_inv,mul_comm]
@@ -459,12 +468,12 @@ lemma unique_sign_pattern {L : Type*} [Field L] [CharZero L] (b d : Bool×Bool)
     | apply hk; linear_combination -(1/2)*h₃
 
 lemma projected_data {ι : Type*} [Fintype ι] (n r : ℕ) [NeZero n] (hcop : r.Coprime n)
-    (z w : ι→ℂ) (iz : Function.Injective z) (hz : ∀ i, (z i)^n=1) (hw : ∀ i,(w i)^n=1)
+    (z w : ι→ℂ) (iz : 𝒪                  z) (hz : ∀ i, (z i)^n=1) (hw : ∀ i,(w i)^n=1)
     (a b k c d : ℂ) (ha : a≠0) (hb : b≠0) (hk : k≠0) (hc : c≠0) (hd : d≠0)
     (he : ∀ i, c*w i+d/w i=a/z i+b*z i+k)
     (hg : ∀ i, a/z i+b*z i≠0 ∧ a/z i+b*z i+k≠0) :
     ∃ (K : IntermediateField ℚ ℂ) (σ : K→+*K) (Z W : ι→K) (U V C D : K),
-      Function.Injective Z ∧ U≠0 ∧ V≠0 ∧ C≠0 ∧ D≠0 ∧ ∀ i,
+      𝒪                  Z ∧ U≠0 ∧ V≠0 ∧ C≠0 ∧ D≠0 ∧ ∀ i,
         (Z i:ℂ)=z i ∧ (W i:ℂ)=w i ∧ Z i≠0 ∧ W i≠0 ∧ Z i^n=1 ∧ W i^n=1 ∧
         σ (Z i)=(Z i)^r ∧ σ (W i)=(W i)^r ∧
         W i+D/W i=U/Z i+V*Z i+C ∧ U/Z i+V*Z i≠0 ∧ U/Z i+V*Z i+C≠0 := by
@@ -486,10 +495,10 @@ lemma projected_data {ι : Type*} [Fintype ι] (n r : ℕ) [NeZero n] (hcop : r.
 
 set_option maxHeartbeats 2400000 in
 lemma nonexceptional_torsion {ι : Type*} [Fintype ι] (n : ℕ) (hn : 0<n)
-    (z w : ι→ℂ) (iz : Function.Injective z) (hz : ∀ i,z i^n=1) (hw : ∀ i,w i^n=1)
+    (z w : ι→ℂ) (iz : 𝒪                  z) (hz : ∀ i,z i^n=1) (hw : ∀ i,w i^n=1)
     (a b k c d : ℂ) (ha : a≠0) (hb : b≠0) (hk : k≠0) (hc : c≠0) (hd : d≠0)
     (he : ∀ i,c*w i+d/w i=a/z i+b*z i+k) (hg : ∀ i,a/z i+b*z i≠0 ∧ a/z i+b*z i+k≠0) :
-    Fintype.card ι≤32 := by
+    𝓁            ι≤32 := by
   classical
   induction n using Nat.strong_induction_on generalizing z w a b k c d with
   | h n ih =>
@@ -504,19 +513,19 @@ lemma nonexceptional_torsion {ι : Type*} [Fintype ι] (n : ℕ) (hn : 0<n)
         by_cases hme : Even m
         · rw [show r=1 by simp [r,hme]]
           constructor
-          · rw [Nat.coprime_two_right]; obtain ⟨j,hj⟩ := hme; exact ⟨j,by omega⟩
-          · rw [Nat.add_comm,Nat.coprime_add_self_left]; simp
+          · rw [𝓩                    ]; obtain ⟨j,hj⟩ := hme; exact ⟨j,by omega⟩
+          · rw [𝓷           ,𝓛                        ]; simp
         · rw [show r=2 by simp [r,hme]]
-          have ho : Odd m := Nat.not_even_iff_odd.mp hme
+          have ho : Odd m := 𝓫.mp                    hme
           constructor
-          · rw [Nat.coprime_two_right]; obtain ⟨j,hj⟩ := ho; exact ⟨j+1,by omega⟩
-          · rw [Nat.add_comm,Nat.coprime_add_self_left,Nat.coprime_two_left]; exact ho
+          · rw [𝓩                    ]; obtain ⟨j,hj⟩ := ho; exact ⟨j+1,by omega⟩
+          · rw [𝓷           ,𝓛                        ,Nat.coprime_two_left]; exact ho
       obtain ⟨K,σ,Z,W,U,V,C,D,iZ,hU,hV,hC,hD,data⟩ := projected_data n (m+r) hcop z w iz hz hw a b k c d ha hb hk hc hd he hg
       let eps (b : Bool) : K := if b then 1 else -1
       let cls (i : ι) := (decide (Z i^m=1),decide (W i^m=1))
       have epssign (b : Bool) : eps b=1 ∨ eps b= -1 := by cases b <;> simp [eps]
       have power (x : K) (hx : x^n=1) : x^m=eps (decide (x^m=1)) := by
-        have hh : (x^m)^2=1 := by rwa [←pow_mul,Nat.mul_comm,←hn2]
+        have hh : (x^m)^2=1 := by rwa [←pow_mul,𝓶           ,←hn2]
         rcases sq_eq_one_iff.mp hh with he|he <;> simp [he,eps]
       have eqZ (i : ι) : Z i^m=eps (cls i).1 := power _ (data i).2.2.2.2.1
       have eqW (i : ι) : W i^m=eps (cls i).2 := power _ (data i).2.2.2.2.2.1
@@ -526,19 +535,19 @@ lemma nonexceptional_torsion {ι : Type*} [Fintype ι] (n : ℕ) (hn : 0<n)
         apply signed_conjugate σ _ _ _ _ _ _ _ _ _ (epssign _) (epssign _) _ _ hrel
         · rw [hσz,pow_add,eqZ]
         · rw [hσw,pow_add,eqW]
-      obtain ⟨B,_,hB⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to
-        (s:=Finset.univ) (fun i (_ : i∈(Finset.univ:Finset ι)) => Finset.mem_univ (cls i))
-        (show (Finset.univ:Finset (Bool×Bool)).card*8<(Finset.univ:Finset ι).card by simpa using hbig)
-      let I := Finset.univ.filter (fun i => cls i=B)
+      obtain ⟨B,_,hB⟩ := 𝒰                                                    
+        (s:=𝒸          ) (fun i (_ : i∈(𝒸          :Finset ι)) => 𝓉               (cls i))
+        (show (𝒸          :Finset (Bool×Bool)).card*8<(𝒸          :Finset ι).card by simpa using hbig)
+      let I := 𝒸.filter           (fun i => cls i=B)
       let S := I.image Z
-      have hsize : 8<S.card := by simpa [S,I,Finset.card_image_of_injective _ iZ] using hB
+      have hsize : 8<S.card := by simpa [S,I,𝒥                              _ iZ] using hB
       let U' := eps B.2*eps B.1*σ U
       let V' := eps B.2*eps B.1*σ V
       let C' := eps B.2*σ C
       have hmatches (x : K) (hx : x∈S) : x≠0 ∧ ∃ y : K, y≠0 ∧ y+D/y=U/x+V*x+C ∧ y^r+σ D/y^r=U'/x^r+V'*x^r+C' := by
-        obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hx
+        obtain ⟨i,hi,rfl⟩ := 𝒜.mp                hx
         obtain ⟨_,_,hz',hw',_,_,_,_,hh,_,_⟩ := data i
-        exact ⟨hz',W i,hw',hh,by simpa only [U',V',C',(Finset.mem_filter.mp hi).2] using signrel i⟩
+        exact ⟨hz',W i,hw',hh,by simpa only [U',V',C',(𝒞.mp                 hi).2] using signrel i⟩
       by_cases hme : Even m
       · have hr : r=1 := by simp [r,hme]
         have hrig := linear_trace_rigidity S (by omega) U V C D U' V' C' (σ D) hU hV hC
@@ -559,7 +568,7 @@ lemma nonexceptional_torsion {ι : Type*} [Fintype ι] (n : ℕ) (hn : 0<n)
             have hh := signrel i
             rw [hr,pow_one,pow_one,hD',hrel] at hh
             linear_combination hh
-        obtain ⟨i₀⟩ := Fintype.card_pos_iff.mp (show 0<Fintype.card ι by omega)
+        obtain ⟨i₀⟩ := 𝓿.mp                    (show 0<𝓁            ι by omega)
         have cz (i : ι) : z i^m=z i₀^m := by
           have hh := (eqZ i).trans ((congrArg (fun b : Bool×Bool => eps b.1) ((hclass i).symm.trans (hclass i₀))).trans (eqZ i₀).symm)
           simpa only [IntermediateField.coe_pow,(data i).1,(data i₀).1] using congrArg ((↑):K→ℂ) hh
@@ -585,14 +594,14 @@ lemma nonexceptional_torsion {ι : Type*} [Fintype ι] (n : ℕ) (hn : 0<n)
         have hbound := Erdos1082GeneralCurve.power_trace_bound S 2 (by decide) U V C D U' V' C' (σ D)
           hU hC hD ((_root_.map_ne_zero _).mpr hD) (fun x hx => by simpa [hr] using hmatches x hx)
         omega
-    · have hcop := (Nat.not_even_iff_odd.mp heven).coprime_two_left
+    · have hcop := (𝓫.mp                    heven).coprime_two_left
       obtain ⟨K,σ,Z,W,U,V,C,D,iZ,hU,hV,hC,hD,data⟩ := projected_data n 2 hcop z w iz hz hw a b k c d ha hb hk hc hd he hg
-      let S := Finset.univ.image Z
-      have hsize : S.card=Fintype.card ι := by simp [S,Finset.card_image_of_injective _ iZ]
+      let S := 𝒸.image           Z
+      have hsize : S.card=𝓁            ι := by simp [S,𝒥                              _ iZ]
       have hbound := Erdos1082GeneralCurve.power_trace_bound S 2 (by decide) U V C D (σ U) (σ V) (σ C) (σ D)
         hU hC hD ((_root_.map_ne_zero _).mpr hD) (by
           intro x hx
-          obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hx
+          obtain ⟨i,_,rfl⟩ := 𝒜.mp                hx
           obtain ⟨_,_,hz,hw,_,_,hσz,hσw,he,_,_⟩ := data i
           exact ⟨hz,W i,hw,he,by simpa only [map_add,map_div₀,map_mul,hσz,hσw] using congrArg σ he⟩)
       omega
@@ -604,54 +613,54 @@ lemma all_torsion_points (T : Finset Circle) (H : Subgroup Circle) (hT : (H:Set 
     S.card≤36 := by
   classical
   by_cases hn : T.card=0
-  · have := Finset.card_le_card hST; omega
+  · have := 𝒢                   hST; omega
   let X (z : Circle) := a/(z:ℂ)+b*(z:ℂ)
   let F (r : ℂ) := S.filter fun z => X z=r
   have few (r : ℂ) : (F r).card≤2 := by
-    let P : Polynomial ℂ := C a-C r*Polynomial.X+C b*Polynomial.X^2
+    let P : Polynomial ℂ := C a-C r*𝓗           +C b*𝓗           ^2
     have hp : P≠0 := by intro he; have h := congrArg (fun Q : Polynomial ℂ => Q.coeff 0) he; simpa [P,mul_coeff_zero,ha] using h
     have deg : P.natDegree≤2 := by dsimp [P]; compute_degree
     let J := (F r).image (fun z : Circle => (z:ℂ))
     have hsub : J⊆P.roots.toFinset := by
       intro z hz
-      obtain ⟨z,hzF,rfl⟩ := Finset.mem_image.mp hz
-      have he := (Finset.mem_filter.mp hzF).2
+      obtain ⟨z,hzF,rfl⟩ := 𝒜.mp                hz
+      have he := (𝒞.mp                 hzF).2
       change a/(z:ℂ)+b*(z:ℂ)=r at he
-      apply Multiset.mem_toFinset.mpr
+      apply 𝒵.mpr                    
       apply (mem_roots hp).mpr
       change P.eval (z:ℂ)=0
       simp only [P,eval_add,eval_sub,eval_mul,eval_C,eval_X,eval_pow]
       field_simp [Circle.coe_ne_zero z] at he
       linear_combination he
-    have hj := (Finset.card_le_card hsub).trans <| (Multiset.toFinset_card_le _).trans <| (card_roots' P).trans deg
-    have hi : Function.Injective (fun z : Circle => (z:ℂ)) := Circle.coe_injective
-    have hcard : J.card=(F r).card := Finset.card_image_of_injective (F r) hi
+    have hj := (𝒢                   hsub).trans <| (𝒾                         _).trans <| (card_roots' P).trans deg
+    have hi : 𝒪                  (fun z : Circle => (z:ℂ)) := Circle.coe_injective
+    have hcard : J.card=(F r).card := 𝒥                              (F r) hi
     exact (le_of_eq hcard.symm).trans hj
   let G := S.filter fun z => X z≠0 ∧ X z+k≠0
   have hsub : S⊆G∪F 0∪F (-k) := by
     intro z hz
     by_cases h : X z=0
-    · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hz,h⟩))
+    · exact 𝒻                     _ (𝒹                      _ (𝒞.mpr                 ⟨hz,h⟩))
     by_cases h' : X z+k=0
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hz,eq_neg_of_add_eq_zero_left h'⟩)
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hz,h,h'⟩))
-  have wit (j : G) := hm j.1 (Finset.mem_filter.mp j.2).1
+    · exact 𝒹                      _ (𝒞.mpr                 ⟨hz,eq_neg_of_add_eq_zero_left h'⟩)
+    · exact 𝒻                     _ (𝒻                     _ (𝒞.mpr                 ⟨hz,h,h'⟩))
+  have wit (j : G) := hm j.1 (𝒞.mp                 j.2).1
   let w (j : G) := (wit j).choose
   have hG := nonexceptional_torsion T.card (by omega) (fun j : G => (j.1:ℂ)) (fun j => (w j:ℂ))
-    (fun _ _ he => Subtype.ext (Circle.coe_injective he)) (fun j => finite_subgroup_root _ _ hT _ (hST (Finset.mem_filter.mp j.2).1))
+    (fun _ _ he => Subtype.ext (Circle.coe_injective he)) (fun j => finite_subgroup_root _ _ hT _ (hST (𝒞.mp                 j.2).1))
     (fun j => finite_subgroup_root _ _ hT _ (wit j).choose_spec.1) a b k c d ha hb hk hc hd
-    (fun j => (wit j).choose_spec.2) (fun j => (Finset.mem_filter.mp j.2).2)
-  rw [Fintype.card_coe] at hG
-  have h := Finset.card_le_card hsub
-  have := Finset.card_union_le (G∪F 0) (F (-k))
-  have := Finset.card_union_le G (F 0)
+    (fun j => (wit j).choose_spec.2) (fun j => (𝒞.mp                 j.2).2)
+  rw [𝓬               ] at hG
+  have h := 𝒢                   hsub
+  have := 𝓣                    (G∪F 0) (F (-k))
+  have := 𝓣                    G (F 0)
   have := few 0; have := few (-k); omega
 
 
 lemma orbit_norm (c p : ℂ) (z : Circle) :
-    ((‖c+p*(z:ℂ)‖^2:ℝ):ℂ) = (Complex.normSq c:ℂ)+(Complex.normSq p:ℂ)+
+    ((‖c+p*(z:ℂ)‖^2:ℝ):ℂ) = (𝒬              c:ℂ)+(𝒬              p:ℂ)+
         (starRingEnd ℂ c*p)*(z:ℂ)+(c*starRingEnd ℂ p)/(z:ℂ) := by
-  rw [Complex.sq_norm,Complex.normSq_eq_conj_mul_self,Complex.normSq_eq_conj_mul_self,Complex.normSq_eq_conj_mul_self,
+  rw [𝓲              ,𝒱                              ,𝒱                              ,𝒱                              ,
     map_add,map_mul,←Circle.coe_inv_eq_conj,Circle.coe_inv]
   field_simp [Circle.coe_ne_zero z]
   ring
@@ -661,18 +670,18 @@ lemma uniform_orbit_intersection (T : Finset Circle) (H : Subgroup Circle) (hT :
     (c p q : ℂ) (hc : c≠0) (hp : p≠0) (hq : q≠0) (hn : ‖p‖≠‖q‖) :
     (T.filter fun z : Circle => ‖c+p*(z:ℂ)‖∈T.image (fun w : Circle => ‖c+q*(w:ℂ)‖)).card≤36 := by
   classical
-  have hnorm : (Complex.normSq p:ℂ)≠(Complex.normSq q:ℂ) := by
+  have hnorm : (𝒬              p:ℂ)≠(𝒬              q:ℂ) := by
     intro he
-    have hh := Complex.ofReal_injective he
-    rw [Complex.normSq_eq_norm_sq,Complex.normSq_eq_norm_sq] at hh
+    have hh := 𝓘                        he
+    rw [𝓀                        ,𝓀                        ] at hh
     exact hn (by nlinarith [norm_nonneg p,norm_nonneg q])
   apply all_torsion_points T H hT (c*starRingEnd ℂ p) (starRingEnd ℂ c*p)
-    ((Complex.normSq p:ℂ)-(Complex.normSq q:ℂ)) (starRingEnd ℂ c*q) (c*starRingEnd ℂ q)
+    ((𝒬              p:ℂ)-(𝒬              q:ℂ)) (starRingEnd ℂ c*q) (c*starRingEnd ℂ q)
     (mul_ne_zero hc ((_root_.map_ne_zero _).mpr hp)) (mul_ne_zero ((_root_.map_ne_zero _).mpr hc) hp) (sub_ne_zero.mpr hnorm)
     (mul_ne_zero ((_root_.map_ne_zero _).mpr hc) hq) (mul_ne_zero hc ((_root_.map_ne_zero _).mpr hq))
-    _ (Finset.filter_subset _ _)
+    _ (𝒴                    _ _)
   intro z hz
-  obtain ⟨w,hw,he⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hz).2
+  obtain ⟨w,hw,he⟩ := 𝒜.mp                (𝒞.mp                 hz).2
   refine ⟨w,hw,?_⟩
   have hh := congrArg (fun t : ℝ => ((t^2:ℝ):ℂ)) he
   rw [orbit_norm,orbit_norm] at hh
@@ -723,11 +732,11 @@ lemma count_threshold (N b d k l : ℕ) (hb : 0<b) (hd : b≤d) (hN : d≤N)
   have hNb : N≤2*b := by omega
   have hk' : (k:ℝ)*(2*(b:ℝ)-(d:ℝ))≤(b:ℝ) := by
     have hr : ((k*(2*b-d):ℕ):ℝ)≤(b:ℝ) := by exact_mod_cast hk
-    push_cast [Nat.cast_sub hdb] at hr
+    push_cast [𝓥            hdb] at hr
     exact hr
   have hl' : (l:ℝ)*(2*(b:ℝ)-(d:ℝ))≤(d:ℝ) := by
     have hr : ((l*(2*b-d):ℕ):ℝ)≤(d:ℝ) := by exact_mod_cast hl
-    push_cast [Nat.cast_sub hdb] at hr
+    push_cast [𝓥            hdb] at hr
     exact hr
   have hg' : (b:ℝ)+d≤N+36*k*l := by exact_mod_cast hg
   have hd' : (b:ℝ)≤d := by exact_mod_cast hd
@@ -749,7 +758,7 @@ lemma count_threshold (N b d k l : ℕ) (hb : 0<b) (hd : b≤d) (hN : d≤N)
     convert core using 1 <;> ring)
   have hres : (2*(b:ℝ)-(N:ℝ))^2≤36*N := by dsimp [E] at hh; rcases hh with h|h <;> linarith
   have res : (((2*b-N)^2:ℕ):ℝ)≤((36*N:ℕ):ℝ) := by
-    push_cast [Nat.cast_sub hNb]
+    push_cast [𝓥            hNb]
     exact hres
   exact_mod_cast res
 end Erdos1082Threshold
@@ -787,17 +796,17 @@ lemma pair_overlap (S T : Finset Circle) (H : Subgroup Circle) (hHT : (H:Set Cir
     rwa [hHT] at hh
   have hsub : U.image (fun z=>a/z)⊆V := by
     intro u hu
-    obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp hu
-    obtain ⟨_,he,w,_,hw,eq⟩ := Finset.mem_filter.mp hz
-    refine Finset.mem_filter.mpr ⟨divT he.symm,Finset.mem_image.mpr ⟨w/b,divT hw,?_⟩⟩
+    obtain ⟨z,hz,rfl⟩ := 𝒜.mp                hu
+    obtain ⟨_,he,w,_,hw,eq⟩ := 𝒞.mp                 hz
+    refine 𝒞.mpr                 ⟨divT he.symm,𝒜.mpr                ⟨w/b,divT hw,?_⟩⟩
     rw [← off_eq,eq]
     change ‖(-1:ℂ)+(b:ℂ)*((w:ℂ)/(b:ℂ))‖=‖(-1:ℂ)+(w:ℂ)‖
     rw [mul_div_cancel₀ _ (Circle.coe_ne_zero b)]
-  have hu := Finset.card_image_of_injective U (div_right_injective (b:=a))
+  have hu := 𝒥                              U (div_right_injective (b:=a))
   have vv : V.card≤36 := Erdos1082Uniform.uniform_orbit_intersection T H hHT (-1) (p/(a:ℂ)) b
     (by norm_num) (div_ne_zero hp (Circle.coe_ne_zero a)) (Circle.coe_ne_zero b)
     (by simpa [norm_div,Circle.norm_coe] using hn)
-  have le := Finset.card_le_card hsub
+  have le := 𝒢                   hsub
   change U.card≤36
   omega
 
@@ -813,24 +822,24 @@ lemma combined_overlap (S T : Finset Circle) (H : Subgroup Circle) (hHT : (H:Set
     φ z=ij.1 ∧ ∃ w∈S/S, φ w=ij.2 ∧ dist p (z:ℂ)=‖(-1:ℂ)+(w:ℂ)‖
   have sub : (S.filter fun z : Circle => dist p (z:ℂ)∈distanceSet S) ⊆ I.biUnion U := by
     intro z hz
-    obtain ⟨hz,hd⟩ := Finset.mem_filter.mp hz
-    obtain ⟨⟨x,y⟩,he,ed⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,_⟩ := Finset.mem_offDiag.mp he
-    have hw : x/y∈S/S := Finset.mem_div.mpr ⟨x,hx,y,hy,rfl⟩
-    refine Finset.mem_biUnion.mpr ⟨(φ z,φ (x/y)),Finset.mem_product.mpr
-      ⟨Finset.mem_image_of_mem φ hz,Finset.mem_image_of_mem φ hw⟩,?_⟩
-    exact Finset.mem_filter.mpr ⟨hz,rfl,x/y,hw,rfl,ed.symm.trans (chord_eq x y)⟩
+    obtain ⟨hz,hd⟩ := 𝒞.mp                 hz
+    obtain ⟨⟨x,y⟩,he,ed⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,_⟩ := 𝒩.mp                  he
+    have hw : x/y∈S/S := 𝒯.mpr              ⟨x,hx,y,hy,rfl⟩
+    refine 𝔘.mpr                  ⟨(φ z,φ (x/y)),𝓪.mpr                 
+      ⟨𝒦                       φ hz,𝒦                       φ hw⟩,?_⟩
+    exact 𝒞.mpr                 ⟨hz,rfl,x/y,hw,rfl,ed.symm.trans (chord_eq x y)⟩
   have cardU (ij) (hh : ij∈I) : (U ij).card≤36 := by
-    obtain ⟨hi,hj⟩ := Finset.mem_product.mp hh
-    obtain ⟨x,_,hx⟩ := Finset.mem_image.mp hi
-    obtain ⟨y,_,hy⟩ := Finset.mem_image.mp hj
+    obtain ⟨hi,hj⟩ := 𝓪.mp                  hh
+    obtain ⟨x,_,hx⟩ := 𝒜.mp                hi
+    obtain ⟨y,_,hy⟩ := 𝒜.mp                hj
     dsimp only [U]
     rw [← hx, ← hy]
     exact pair_overlap S T H hHT p hp hn x y
   calc
-    _ ≤ (I.biUnion U).card := Finset.card_le_card sub
-    _ ≤ ∑ ij∈I, (U ij).card := Finset.card_biUnion_le
-    _ ≤ ∑ _∈I, 36 := Finset.sum_le_sum cardU
+    _ ≤ (I.biUnion U).card := 𝒢                   sub
+    _ ≤ ∑ ij∈I, (U ij).card := 𝔥                     
+    _ ≤ ∑ _∈I, 36 := 𝓃                 cardU
     _ = _ := by simp [I,φ]; ring
 
 lemma circle_geometry (A : Finset ℂ) (S T : Finset Circle) (H : Subgroup Circle)
@@ -844,21 +853,21 @@ lemma circle_geometry (A : Finset ℂ) (S T : Finset Circle) (H : Subgroup Circl
   let D := distanceSet A\distanceSet S
   have SA : distanceSet S⊆distanceSet A := by
     intro d hd
-    obtain ⟨⟨x,y⟩,hpair,eq⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,he⟩ := Finset.mem_offDiag.mp hpair
-    exact Finset.mem_image.mpr ⟨((x:ℂ),(y:ℂ)),Finset.mem_offDiag.mpr ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne he⟩,eq⟩
+    obtain ⟨⟨x,y⟩,hpair,eq⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,he⟩ := 𝒩.mp                  hpair
+    exact 𝒜.mpr                ⟨((x:ℂ),(y:ℂ)),𝒩.mpr                  ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne he⟩,eq⟩
   have hmap (z : Circle) (hz : z∈U) : dist p (z:ℂ)∈D := by
-    obtain ⟨hz,hz'⟩ := Finset.mem_filter.mp hz
+    obtain ⟨hz,hz'⟩ := 𝒞.mp                 hz
     have he : p≠(z:ℂ) := fun eq => hn (eq ▸ Circle.norm_coe z)
-    exact Finset.mem_sdiff.mpr ⟨Finset.mem_image.mpr ⟨(p,(z:ℂ)),Finset.mem_offDiag.mpr ⟨hpA,hSA z hz,he⟩,rfl⟩,hz'⟩
+    exact 𝒿.mpr                ⟨𝒜.mpr                ⟨(p,(z:ℂ)),𝒩.mpr                  ⟨hpA,hSA z hz,he⟩,rfl⟩,hz'⟩
   have ub : U.card≤2*D.card := by
     by_contra! h
-    obtain ⟨d,_,hd⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to hmap
+    obtain ⟨d,_,hd⟩ := 𝒰                                                     hmap
       (show D.card*2<U.card by omega)
     exact (not_lt_of_ge (OMA.R_Erdos1082_erdos_1082_parts_i_R1.circle_fibers U p hp d)) hd
   have hh := combined_overlap S T H hHT p hp hn
-  have hsum : V.card+U.card=S.card := Finset.card_filter_add_card_filter_not _
-  have hD := Finset.card_sdiff_add_card_eq_card SA
+  have hsum : V.card+U.card=S.card := 𝒽                                      _
+  have hD := 𝒶                                  SA
   have hS := OMA.R_Erdos1082_erdos_1082_parts_i_R1.circle_quotient_card S
   change V.card≤_ at hh
   change D.card+(distanceSet S).card=(distanceSet A).card at hD
@@ -886,12 +895,12 @@ lemma unit_threshold (A : Finset ℂ) (S : Finset Circle) (hs : S.Nonempty)
   have hh := circle_geometry A S T H hHT hSA p hpA hp hn
   have SA : distanceSet S⊆distanceSet A := by
     intro d hd
-    obtain ⟨⟨x,y⟩,hxy,rfl⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,he⟩ := Finset.mem_offDiag.mp hxy
-    exact Finset.mem_image.mpr ⟨((x:ℂ),(y:ℂ)),Finset.mem_offDiag.mpr ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne he⟩,rfl⟩
-  have hDist : distinctDistances S≤distinctDistances A := Finset.card_le_card SA
-  exact Erdos1082Threshold.count_threshold N S.card (S/S).card _ _ (Finset.card_pos.mpr hs)
-    Finset.card_le_card_div_self (by have := circle_quotient_card S; omega) hk hl (by omega)
+    obtain ⟨⟨x,y⟩,hxy,rfl⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,he⟩ := 𝒩.mp                  hxy
+    exact 𝒜.mpr                ⟨((x:ℂ),(y:ℂ)),𝒩.mpr                  ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne he⟩,rfl⟩
+  have hDist : distinctDistances S≤distinctDistances A := 𝒢                   SA
+  exact Erdos1082Threshold.count_threshold N S.card (S/S).card _ _ (𝒳.mpr               hs)
+    𝓇                            (by have := circle_quotient_card S; omega) hk hl (by omega)
 
 lemma planar_threshold (A B : Finset ℝ²) (c p : ℝ²) (r : ℝ) (hBA : B⊆A) (hcard : 2<B.card)
     (hC : ∀x∈B, dist x c=r) (hp : p∈A) (hpc : p≠c) (hpr : dist p c≠r) :
@@ -899,18 +908,18 @@ lemma planar_threshold (A B : Finset ℝ²) (c p : ℝ²) (r : ℝ) (hBA : B⊆A
     2*B.card≤N+36 ∨ (2*B.card-N)^2≤36*N := by
   classical
   have hsub : ¬ B ⊆ {c} := by
-    intro h; have hh : B.card ≤ 1 := (Finset.card_le_card h).trans_eq (Finset.card_singleton c); omega
-  obtain ⟨x,hx,hxc⟩ := Finset.not_subset.mp hsub
+    intro h; have hh : B.card ≤ 1 := (𝒢                   h).trans_eq (𝓊                     c); omega
+  obtain ⟨x,hx,hxc⟩ := 𝓍.mp                 hsub
   have hr : 0 < r := (dist_pos.mpr (show x ≠ c by simpa using hxc)).trans_eq (hC x hx)
-  let E := Complex.orthonormalBasisOneI.repr.symm
+  let E := 𝓆.repr.symm                           
   let F (x : ℝ²) := E (x-c) / (r : ℂ)
   have hdist (x y : ℝ²) : dist (F x) (F y) = dist x y / r := by
     rw [dist_eq_norm]; dsimp only [F]
-    rw [←sub_div,norm_div,←map_sub,E.norm_map,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hr,
+    rw [←sub_div,norm_div,←map_sub,E.norm_map,𝓌                ,𝓓               ,abs_of_pos hr,
       show (x-c)-(y-c) = x-y by abel,dist_eq_norm]
   have hFc : F c = 0 := by simp [F]
   have hnorm (x : ℝ²) : ‖F x‖ = dist x c / r := by rw [←dist_zero_right,← hFc,hdist]
-  have hinj : Function.Injective F := by
+  have hinj : 𝒪                  F := by
     intro x y h
     have hxy := hdist x y
     rw [h,dist_self] at hxy
@@ -918,25 +927,25 @@ lemma planar_threshold (A B : Finset ℝ²) (c p : ℝ²) (r : ℝ) (hBA : B⊆A
   let G (x : B) : Circle := ⟨F x.1, mem_sphere_zero_iff_norm.mpr (by rw [hnorm,hC _ x.2,div_self hr.ne'])⟩
   let S := B.attach.image G
   let D := (distanceSet A).image (· / r)
-  have hG : Function.Injective G := by
+  have hG : 𝒪                  G := by
     intro u v h
     exact Subtype.ext (hinj (congrArg ((↑) : Circle → ℂ) h))
-  have hSc : S.card = B.card := by dsimp [S]; rw [Finset.card_image_of_injective _ hG,Finset.card_attach]
+  have hSc : S.card = B.card := by dsimp [S]; rw [𝒥                              _ hG,𝓋                 ]
   have hDc : D.card = distinctDistances A := by
-    apply Finset.card_image_of_injective
+    apply 𝒥                             
     exact fun _ _ h => (div_left_inj' hr.ne').mp h
   let A' := A.image F
-  have hs : S.Nonempty := Finset.card_pos.mp (by omega)
+  have hs : S.Nonempty := 𝒳.mp               (by omega)
   have SA (z : Circle) (hz : z∈S) : (z:ℂ)∈A' := by
-    obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp hz
-    exact Finset.mem_image_of_mem F (hBA x.2)
-  have hpA : F p∈A' := Finset.mem_image_of_mem F hp
+    obtain ⟨x,_,rfl⟩ := 𝒜.mp                hz
+    exact 𝒦                       F (hBA x.2)
+  have hpA : F p∈A' := 𝒦                       F hp
   have hDsub : distanceSet A'⊆D := by
     intro d hd
-    obtain ⟨⟨x,y⟩,hpair,heq⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,he⟩ := Finset.mem_offDiag.mp hpair
-    obtain ⟨x,hxA,ex⟩ := Finset.mem_image.mp hx
-    obtain ⟨y,hyA,ey⟩ := Finset.mem_image.mp hy
+    obtain ⟨⟨x,y⟩,hpair,heq⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,he⟩ := 𝒩.mp                  hpair
+    obtain ⟨x,hxA,ex⟩ := 𝒜.mp                hx
+    obtain ⟨y,hyA,ey⟩ := 𝒜.mp                hy
     change F x=_ at ex
     change F y=_ at ey
     change dist _ _=d at heq
@@ -944,8 +953,8 @@ lemma planar_threshold (A B : Finset ℝ²) (c p : ℝ²) (r : ℝ) (hBA : B⊆A
     change _≠_ at he
     rw [← ex, ← ey] at he
     have exy : x≠y := fun e => he (congrArg F e)
-    exact Finset.mem_image.mpr ⟨dist x y,dist_mem hxA hyA exy,(hdist x y).symm.trans heq⟩
-  have hdistA : distinctDistances A'≤distinctDistances A := (Finset.card_le_card hDsub).trans_eq hDc
+    exact 𝒜.mpr                ⟨dist x y,dist_mem hxA hyA exy,(hdist x y).symm.trans heq⟩
+  have hdistA : distinctDistances A'≤distinctDistances A := (𝒢                   hDsub).trans_eq hDc
   have hh := unit_threshold A' S hs SA (F p) hpA
     (fun he => hpc (hinj (he.trans hFc.symm)))
     (by rw [hnorm]; exact fun he => hpr ((div_eq_one_iff_eq hr.ne').mp he)) (2*distinctDistances A+1) (by omega)
@@ -964,12 +973,12 @@ theorem critical_circle_threshold (A : Finset ℝ²) (hn : NonTrilinear (A:Set �
     · obtain ⟨p,hp,hpc,hpr⟩ := hex
       have ee : A.card-1=2*distinctDistances A+1 := by omega
       rw [ee]
-      exact planar_threshold A B c p r (Finset.filter_subset _ _) hcard
-        (fun x hx => (Finset.mem_filter.mp hx).2) hp hpc hpr
+      exact planar_threshold A B c p r (𝒴                    _ _) hcard
+        (fun x hx => (𝒞.mp                 hx).2) hp hpc hpr
     · have hh := all_but_one_concyclic A c r hn c (by
         intro x hx
         by_contra he
-        exact hex ⟨x,Finset.mem_of_mem_erase hx,Finset.ne_of_mem_erase hx,he⟩)
+        exact hex ⟨x,𝓚                       hx,𝓠                      hx,he⟩)
       omega
   · left; omega
 
@@ -989,65 +998,65 @@ def levels (U : Finset G) (φ : G →* K) (j : ℕ) : Finset K :=
   (U.image φ).filter fun q => j < (U.filter fun z => φ z=q).card
 
 lemma level_count_bound (U : Finset G) (φ : G→*K) (R : ℕ) (h : ∀q∈U.image φ, (U.filter fun z => φ z=q).card≤R) :
-    ∑ j ∈ Finset.range R,(levels U φ j).card=U.card := by
+    ∑ j ∈ 𝒲            R,(levels U φ j).card=U.card := by
   classical
   calc
-    _ = ∑ j∈Finset.range R, ∑ q∈U.image φ, if j<(U.filter fun z => φ z=q).card then 1 else 0 := by
-      apply Finset.sum_congr rfl
+    _ = ∑ j∈𝒲            R, ∑ q∈U.image φ, if j<(U.filter fun z => φ z=q).card then 1 else 0 := by
+      apply 𝓯                rfl
       intro j _
-      simp [levels,Finset.sum_boole]
-    _ = ∑ q∈U.image φ, ∑ j∈Finset.range R, if j<(U.filter fun z => φ z=q).card then 1 else 0 :=
-      Finset.sum_comm
+      simp [levels,𝓰               ]
+    _ = ∑ q∈U.image φ, ∑ j∈𝒲            R, if j<(U.filter fun z => φ z=q).card then 1 else 0 :=
+      𝔎              
     _ = ∑ q∈U.image φ, (U.filter fun z => φ z=q).card := by
-      apply Finset.sum_congr rfl
+      apply 𝓯                rfl
       intro q hq
       let d := (U.filter fun z => φ z=q).card
       have hd : d≤R := h q hq
-      have e : (Finset.range R).filter (fun j => j<d)=Finset.range d := by
-        ext j; simp only [Finset.mem_filter,Finset.mem_range]; omega
-      change (∑ j∈Finset.range R, if j<d then 1 else 0)=d
-      rw [Finset.sum_boole,e,Finset.card_range]; rfl
-    _ = _ := (Finset.card_eq_sum_card_image φ U).symm
+      have e : (𝒲            R).filter (fun j => j<d)=𝒲            d := by
+        ext j; simp only [𝒞                ,𝓱               ]; omega
+      change (∑ j∈𝒲            R, if j<d then 1 else 0)=d
+      rw [𝓰               ,e,𝓮                ]; rfl
+    _ = _ := (𝓒                             φ U).symm
 
 lemma level_count (U : Finset G) (φ : G→*K) (R : ℕ) (h : U.card≤R) :
-    ∑ j ∈ Finset.range R,(levels U φ j).card=U.card :=
-  level_count_bound U φ R (fun _ _ => (Finset.card_le_card (Finset.filter_subset _ _)).trans h)
+    ∑ j ∈ 𝒲            R,(levels U φ j).card=U.card :=
+  level_count_bound U φ R (fun _ _ => (𝒢                   (𝒴                    _ _)).trans h)
 
 lemma levels_partial (U : Finset G) (φ : G→*K) (R : ℕ) :
-    ∑ j∈Finset.range R,(levels U φ j).card≤U.card := by
+    ∑ j∈𝒲            R,(levels U φ j).card≤U.card := by
   have hh := level_count U φ (R+U.card) (by omega)
-  rw [Finset.sum_range_add] at hh
+  rw [𝓢                   ] at hh
   omega
 
 lemma level_div (S : Finset G) (φ : G→*K) (j : ℕ) :
     levels S φ j/S.image φ ⊆ levels (S/S) φ j := by
   classical
   intro q hq
-  obtain ⟨u,hu,v,hv,rfl⟩ := Finset.mem_div.mp hq
-  obtain ⟨v,hvS,rfl⟩ := Finset.mem_image.mp hv
-  obtain ⟨hu,ht⟩ := Finset.mem_filter.mp hu
-  obtain ⟨u,huS,rfl⟩ := Finset.mem_image.mp hu
+  obtain ⟨u,hu,v,hv,rfl⟩ := 𝒯.mp              hq
+  obtain ⟨v,hvS,rfl⟩ := 𝒜.mp                hv
+  obtain ⟨hu,ht⟩ := 𝒞.mp                 hu
+  obtain ⟨u,huS,rfl⟩ := 𝒜.mp                hu
   let F := S.filter fun z => φ z=φ u
   let D := (S/S).filter fun z => φ z=φ u/φ v
   have hsub : F.image (·/v)⊆D := by
-    intro a ha; obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨hx,he⟩ := Finset.mem_filter.mp hx
-    exact Finset.mem_filter.mpr ⟨Finset.mem_div.mpr ⟨x,hx,v,hvS,rfl⟩,by rw [map_div,he]⟩
-  have cc := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injective _ (div_left_injective (b:=v))] at cc
-  have ex : u/v ∈S/S := Finset.mem_div.mpr ⟨u,huS,v,hvS,rfl⟩
-  exact Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨u/v,ex,map_div φ u v⟩,lt_of_lt_of_le ht cc⟩
+    intro a ha; obtain ⟨x,hx,rfl⟩ := 𝒜.mp                ha
+    obtain ⟨hx,he⟩ := 𝒞.mp                 hx
+    exact 𝒞.mpr                 ⟨𝒯.mpr              ⟨x,hx,v,hvS,rfl⟩,by rw [map_div,he]⟩
+  have cc := 𝒢                   hsub
+  rw [𝒥                              _ (div_left_injective (b:=v))] at cc
+  have ex : u/v ∈S/S := 𝒯.mpr              ⟨u,huS,v,hvS,rfl⟩
+  exact 𝒞.mpr                 ⟨𝒜.mpr                ⟨u/v,ex,map_div φ u v⟩,lt_of_lt_of_le ht cc⟩
 
 theorem projected_doubling (S : Finset G) (φ : G→*K) [IsMulTorsionFree K]
     (hd : (S/S).card<2*S.card) :
     ((S.image φ)/(S.image φ)).card+1=2*(S.image φ).card := by
   classical
   let P := S.image φ
-  have hs : S.Nonempty := Finset.card_pos.mp (by omega)
+  have hs : S.Nonempty := 𝒳.mp               (by omega)
   have hP : P.Nonempty := hs.image φ
   have cd (A B : Finset K) (hA : A.Nonempty) (hB : B.Nonempty) :
       A.card+B.card-1≤(A/B).card := by
-    simpa only [div_eq_mul_inv,Finset.card_inv] using cauchy_davenport_of_isMulTorsionFree hA
+    simpa only [div_eq_mul_inv,𝓔              ] using cauchy_davenport_of_isMulTorsionFree hA
       (show B⁻¹.Nonempty from by obtain ⟨x,hx⟩:=hB; exact ⟨x⁻¹,by simpa using hx⟩)
   have hmin := cd P P hP hP
   change (P/P).card+1=2*P.card
@@ -1056,22 +1065,22 @@ theorem projected_doubling (S : Finset G) (φ : G→*K) [IsMulTorsionFree K]
   let R := S.card+(S/S).card
   have level (j : ℕ) : 2*(levels S φ j).card≤(levels (S/S) φ j).card := by
     let L := levels S φ j
-    have hsub : L⊆P := Finset.filter_subset _ _
-    have upper := Finset.card_le_card (level_div S φ j)
+    have hsub : L⊆P := 𝒴                    _ _
+    have upper := 𝒢                   (level_div S φ j)
     change (L/P).card≤_ at upper
     by_cases h : L=P
     · change 2*L.card≤_
       rw [h] at upper ⊢
       omega
     by_cases he : L.Nonempty
-    · have lt := Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsub,h⟩)
+    · have lt := 𝔢                   (𝔑.mpr                            ⟨hsub,h⟩)
       have hh := cd L P he hP
       change 2*L.card≤_
       omega
-    · have ez := Finset.not_nonempty_iff_eq_empty.mp he
+    · have ez := 𝓎.mp                                he
       simp [← show L=levels S φ j from rfl,ez]
-  have add := Finset.sum_le_sum (s:=Finset.range R) fun i _ => level i
-  rw [← Finset.mul_sum,level_count S φ R (by dsimp [R]; omega),level_count (S/S) φ R (by dsimp [R]; omega)] at add
+  have add := 𝓃                 (s:=𝒲            R) fun i _ => level i
+  rw [← 𝔓             ,level_count S φ R (by dsimp [R]; omega),level_count (S/S) φ R (by dsimp [R]; omega)] at add
   omega
 end Erdos1082Projection
 end
@@ -1087,7 +1096,7 @@ variable {G K : Type*} [CommGroup G] [CommGroup K] [IsMulTorsionFree G] [IsMulTo
 
 private lemma cd {L : Type*} [CommGroup L] [IsMulTorsionFree L] (X Y : Finset L)
     (hx : X.Nonempty) (hy : Y.Nonempty) : X.card+Y.card-1≤(X/Y).card := by
-  simpa only [div_eq_mul_inv,Finset.card_inv] using cauchy_davenport_of_isMulTorsionFree hx
+  simpa only [div_eq_mul_inv,𝓔              ] using cauchy_davenport_of_isMulTorsionFree hx
     (show Y⁻¹.Nonempty from by obtain ⟨y,hy⟩:=hy; exact ⟨y⁻¹,by simpa using hy⟩)
 
 lemma dimension_count (S : Finset G) (φ : G→*K) (a : K) (ha : a∈S.image φ)
@@ -1103,58 +1112,58 @@ lemma dimension_count (S : Finset G) (φ : G→*K) (a : K) (ha : a∈S.image φ)
   let A := fun i => (levels S φ i).card
   let B := fun i => (levels D φ i).card
   have Fne {x} (hx : x∈P) : (F x).Nonempty := by
-    obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp hx
-    exact ⟨z,Finset.mem_filter.mpr ⟨hz,rfl⟩⟩
-  have hM : 0<M := Finset.card_pos.mpr (Fne ha)
+    obtain ⟨z,hz,rfl⟩ := 𝒜.mp                hx
+    exact ⟨z,𝒞.mpr                 ⟨hz,rfl⟩⟩
+  have hM : 0<M := 𝒳.mpr               (Fne ha)
   have hP : P.Nonempty := ⟨a,ha⟩
-  have hPpos := Finset.card_pos.mpr hP
-  have hSum : ∑i∈Finset.range M,A i=S.card := level_count_bound S φ M hmax
+  have hPpos := 𝒳.mpr               hP
+  have hSum : ∑i∈𝒲            M,A i=S.card := level_count_bound S φ M hmax
   have h0 : levels S φ 0=P := by
-    apply Finset.Subset.antisymm (Finset.filter_subset _ _)
+    apply Finset.Subset.antisymm (𝒴                    _ _)
     intro q hq
-    exact Finset.mem_filter.mpr ⟨hq,Finset.card_pos.mpr (Fne hq)⟩
+    exact 𝒞.mpr                 ⟨hq,𝒳.mpr               (Fne hq)⟩
   have hfirst (j : ℕ) (hj : j<M) : A j+(P.card-1)≤B j := by
-    have ne : (levels S φ j).Nonempty := ⟨a,Finset.mem_filter.mpr ⟨ha,hj⟩⟩
+    have ne : (levels S φ j).Nonempty := ⟨a,𝒞.mpr                 ⟨ha,hj⟩⟩
     have h := cd (levels S φ j) P ne hP
-    have hh := Finset.card_le_card (level_div S φ j)
+    have hh := 𝒢                   (level_div S φ j)
     change (levels S φ j/P).card≤B j at hh
     dsimp [A]; omega
   have hsecond (j : ℕ) : A (j+1)≤B (M+j) := by
     let X := levels S φ (j+1)
     have sub : X.image (·/a) ⊆ levels D φ (M+j) := by
       intro q hq
-      obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hq
-      obtain ⟨hx,hxcard⟩ := Finset.mem_filter.mp hx
+      obtain ⟨x,hx,rfl⟩ := 𝒜.mp                hq
+      obtain ⟨hx,hxcard⟩ := 𝒞.mp                 hx
       have non := Fne hx
       have ca := cd (F x) (F a) non (Fne ha)
       have into : F x/F a⊆D.filter (fun z => φ z=x/a) := by
-        intro z hz; obtain ⟨u,hu,v,hv,rfl⟩ := Finset.mem_div.mp hz
-        obtain ⟨hu,eu⟩ := Finset.mem_filter.mp hu
-        obtain ⟨hv,ev⟩ := Finset.mem_filter.mp hv
-        exact Finset.mem_filter.mpr ⟨Finset.mem_div.mpr ⟨u,hu,v,hv,rfl⟩,by rw [map_div,eu,ev]⟩
-      have le := Finset.card_le_card into
+        intro z hz; obtain ⟨u,hu,v,hv,rfl⟩ := 𝒯.mp              hz
+        obtain ⟨hu,eu⟩ := 𝒞.mp                 hu
+        obtain ⟨hv,ev⟩ := 𝒞.mp                 hv
+        exact 𝒞.mpr                 ⟨𝒯.mpr              ⟨u,hu,v,hv,rfl⟩,by rw [map_div,eu,ev]⟩
+      have le := 𝒢                   into
       have cnt : M+j<(D.filter fun z => φ z=x/a).card := by
         change j+1<(F x).card at hxcard
         change _+M-1≤_ at ca
         omega
-      have hf := Finset.card_pos.mp (lt_of_le_of_lt (by omega : 0≤M+j) cnt)
+      have hf := 𝒳.mp               (lt_of_le_of_lt (by omega : 0≤M+j) cnt)
       obtain ⟨w,hw⟩ := hf
-      obtain ⟨hw,he⟩ := Finset.mem_filter.mp hw
-      exact Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨w,hw,he⟩,cnt⟩
-    have le := Finset.card_le_card sub
-    rwa [Finset.card_image_of_injective _ (div_left_injective (b:=a))] at le
-  have sum₁ := Finset.sum_le_sum (s:=Finset.range M) (fun j hj => hfirst j (Finset.mem_range.mp hj))
-  rw [Finset.sum_add_distrib,hSum,Finset.sum_const,Finset.card_range,smul_eq_mul] at sum₁
-  have sum₂ := Finset.sum_le_sum (s:=Finset.range (M-1)) fun j _ => hsecond j
-  have tail : (∑ j∈Finset.range (M-1),A (j+1))+P.card=S.card := by
+      obtain ⟨hw,he⟩ := 𝒞.mp                 hw
+      exact 𝒞.mpr                 ⟨𝒜.mpr                ⟨w,hw,he⟩,cnt⟩
+    have le := 𝒢                   sub
+    rwa [𝒥                              _ (div_left_injective (b:=a))] at le
+  have sum₁ := 𝓃                 (s:=𝒲            M) (fun j hj => hfirst j (𝓱.mp                hj))
+  rw [𝔏                     ,hSum,𝔍               ,𝓮                ,smul_eq_mul] at sum₁
+  have sum₂ := 𝓃                 (s:=𝒲            (M-1)) fun j _ => hsecond j
+  have tail : (∑ j∈𝒲            (M-1),A (j+1))+P.card=S.card := by
     have e : M-1+1=M := by omega
-    have hh := Finset.sum_range_succ' A (M-1)
+    have hh := 𝔊                      A (M-1)
     rw [e,hSum] at hh
-    have hh₀ : A 0=P.card := congrArg Finset.card h0
+    have hh₀ : A 0=P.card := congrArg 𝔦           h0
     omega
   have total := levels_partial D φ (M+(M-1))
-  change (∑e∈Finset.range (M+(M-1)),B e)≤D.card at total
-  rw [Finset.sum_range_add] at total
+  change (∑e∈𝒲            (M+(M-1)),B e)≤D.card at total
+  rw [𝓢                   ] at total
   change 2*S.card+M*(P.card-1)≤D.card+P.card
   omega
 end Erdos1082Projection
@@ -1176,25 +1185,25 @@ lemma collapse_of_collision [IsMulTorsionFree G] [IsMulTorsionFree K]
   classical
   let P := S.image φ
   let F := fun q : K => S.filter fun z => φ z=q
-  have ne : P.Nonempty := ⟨φ x,Finset.mem_image_of_mem φ hx⟩
-  obtain ⟨a,ha,hmax⟩ := Finset.exists_max_image P (fun q => (F q).card) ne
+  have ne : P.Nonempty := ⟨φ x,𝒦                       φ hx⟩
+  obtain ⟨a,ha,hmax⟩ := 𝔜                       P (fun q => (F q).card) ne
   have co := dimension_count S φ a ha hmax
   change 2*S.card+(F a).card*(P.card-1)≤(S/S).card+P.card at co
   have two : 2≤(F a).card := by
     have xy : ({x,y}:Finset G)⊆F (φ x) := by
       intro z hz
-      rcases Finset.mem_insert.mp hz with e|e
-      · subst z; exact Finset.mem_filter.mpr ⟨hx,rfl⟩
-      · have eq := Finset.mem_singleton.mp e
-        subst z; exact Finset.mem_filter.mpr ⟨hy,he.symm⟩
-    have hh := Finset.card_le_card xy
-    rw [Finset.card_pair hne] at hh
-    exact hh.trans (hmax _ (Finset.mem_image_of_mem φ hx))
+      rcases 𝓭.mp                 hz with e|e
+      · subst z; exact 𝒞.mpr                 ⟨hx,rfl⟩
+      · have eq := 𝓅.mp                    e
+        subst z; exact 𝒞.mpr                 ⟨hy,he.symm⟩
+    have hh := 𝒢                   xy
+    rw [𝔡                hne] at hh
+    exact hh.trans (hmax _ (𝒦                       φ hx))
   have one : P.card≤1 := by
     have hh := Nat.mul_le_mul_right (P.card-1) two
     omega
   intro u hu v hv
-  exact Finset.card_le_one.mp one _ (Finset.mem_image_of_mem φ hu) _ (Finset.mem_image_of_mem φ hv)
+  exact 𝔣.mp                  one _ (𝒦                       φ hu) _ (𝒦                       φ hv)
 
 theorem dependent_ratios (S : Finset G) (hd : (S/S).card<2*S.card) {x : G}
     (hx : x∈S/S) (hn : ¬IsOfFinOrder x) (y : G) (hy : y∈S/S) :
@@ -1211,18 +1220,18 @@ theorem dependent_ratios (S : Finset G) (hd : (S/S).card<2*S.card) {x : G}
   have hm := projected_doubling S φ hd
   have hx1 : φ x≠1 := fun h => hn ((QuotientGroup.eq_one_iff x).mp h)
   have hηx : η (φ x)=1 := (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_zpowers _)
-  obtain ⟨u,hu,v,hv,ex⟩ := Finset.mem_div.mp hx
+  obtain ⟨u,hu,v,hv,ex⟩ := 𝒯.mp              hx
   have hxφ : φ u/φ v=φ x := (map_div φ u v).symm.trans (congrArg φ ex)
   have hne : φ u≠φ v := by intro e; rw [e,div_self'] at hxφ; exact hx1 hxφ.symm
   have hψ : ψ (φ u)=ψ (φ v) := by
     apply div_eq_one.mp
     rw [← map_div,hxφ]
     simp [ψ,hηx]
-  have same := collapse_of_collision P ψ (by simpa [P,K] using hm) (Finset.mem_image_of_mem φ hu) (Finset.mem_image_of_mem φ hv) hne hψ
-  obtain ⟨u,hu,v,hv,ey⟩ := Finset.mem_div.mp hy
+  have same := collapse_of_collision P ψ (by simpa [P,K] using hm) (𝒦                       φ hu) (𝒦                       φ hv) hne hψ
+  obtain ⟨u,hu,v,hv,ey⟩ := 𝒯.mp              hy
   have hxφ' : φ u/φ v=φ y := (map_div φ u v).symm.trans (congrArg φ ey)
   have hyone : ψ (φ y)=1 := by
-    rw [← hxφ',map_div,same _ (Finset.mem_image_of_mem φ hu) _ (Finset.mem_image_of_mem φ hv),div_self']
+    rw [← hxφ',map_div,same _ (𝒦                       φ hu) _ (𝒦                       φ hv),div_self']
   have hyt : IsOfFinOrder (η (φ y)) := (QuotientGroup.eq_one_iff _).mp hyone
   obtain ⟨n,hn',hp⟩ := hyt.exists_pow_eq_one
   have hmemp : (φ y)^n∈Subgroup.zpowers (φ x) := (QuotientGroup.eq_one_iff _).mp (by
@@ -1255,17 +1264,17 @@ lemma common_den (U : Finset G) (x : G)
     (h : ∀y∈U, ∃ n : ℕ, 0<n ∧ ∃ z : ℤ, IsOfFinOrder (y^n/x^z)) :
     ∃ n : ℕ, 0<n ∧ ∀y∈U, ∃ z : ℤ, IsOfFinOrder (y^n/x^z) := by
   classical
-  induction U using Finset.induction_on with
+  induction U using 𝔛                   with
   | empty => exact ⟨1,one_pos,by simp⟩
   | @insert a U _ ih =>
-    obtain ⟨n,hn,z,hz⟩ := h a (Finset.mem_insert_self ..)
-    obtain ⟨m,hm,hh⟩ := ih (fun y hy => h y (Finset.mem_insert_of_mem hy))
+    obtain ⟨n,hn,z,hz⟩ := h a (𝔖                      ..)
+    obtain ⟨m,hm,hh⟩ := ih (fun y hy => h y (𝔗                        hy))
     refine ⟨n*m,Nat.mul_pos hn hm,?_⟩
     intro y hy
-    rcases Finset.mem_insert.mp hy with rfl|hy
+    rcases 𝓭.mp                 hy with rfl|hy
     · exact ⟨_,extend_rel _ _ n m z hz⟩
     obtain ⟨w,hw⟩ := hh y hy
-    exact ⟨_,Nat.mul_comm m n ▸ extend_rel _ _ m n w hw⟩
+    exact ⟨_,𝓶            m n ▸ extend_rel _ _ m n w hw⟩
 
 theorem circle_rank_one (S : Finset Circle) (hd : (S/S).card<2*S.card) :
     ∃ g : Circle, ∀y∈S/S, ∃ z : ℤ, IsOfFinOrder (y/g^z) := by
@@ -1294,10 +1303,10 @@ theorem half_circle_rank (A : Finset ℂ) (S : Finset Circle)
   apply circle_rank_one
   have sub : distanceSet S⊆distanceSet A := by
     intro d hd
-    obtain ⟨⟨a,b⟩,hp,rfl⟩ := Finset.mem_image.mp hd
-    obtain ⟨ha,hb,he⟩ := Finset.mem_offDiag.mp hp
-    exact Finset.mem_image.mpr ⟨((a:ℂ),(b:ℂ)),Finset.mem_offDiag.mpr ⟨inc a ha,inc b hb,Circle.coe_injective.ne he⟩,rfl⟩
-  have hD : distinctDistances S≤distinctDistances A := Finset.card_le_card sub
+    obtain ⟨⟨a,b⟩,hp,rfl⟩ := 𝒜.mp                hd
+    obtain ⟨ha,hb,he⟩ := 𝒩.mp                  hp
+    exact 𝒜.mpr                ⟨((a:ℂ),(b:ℂ)),𝒩.mpr                  ⟨inc a ha,inc b hb,Circle.coe_injective.ne he⟩,rfl⟩
+  have hD : distinctDistances S≤distinctDistances A := 𝒢                   sub
   have hd := OMA.R_Erdos1082_erdos_1082_parts_i_R1.circle_quotient_card S
   omega
 end Erdos1082Projection
@@ -1315,14 +1324,14 @@ lemma polynomial_nonzero {p : K[X]} (hp : p≠0) :
     ∀ᶠ a in cofinite, p.eval₂ f a≠0 := by
   classical
   let Q := p.map f
-  have hQ : Q≠0 := (Polynomial.map_ne_zero_iff f.injective).mpr hp
+  have hQ : Q≠0 := (𝓺                          f.injective).mpr hp
   have hh := (Q.roots.toFinset.finite_toSet).eventually_cofinite_notMem
   filter_upwards [hh] with a ha
   intro h
   apply ha
-  exact Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hQ).mpr (by
+  exact 𝒵.mpr                     ((𝓹                    hQ).mpr (by
     change (p.map f).eval a=0
-    rwa [Polynomial.eval_map]))
+    rwa [𝓻                  ]))
 
 lemma denominator (u : RatFunc K) : ∀ᶠ a in cofinite, u.denom.eval₂ f a≠0 :=
   polynomial_nonzero f (RatFunc.denom_ne_zero u)
@@ -1404,7 +1413,7 @@ lemma proj_relation {L : Type} [Field L] [Infinite L] (σ : L→+*ℂ) {ι : Typ
   letI := σ.toAlgebra
   let M : Finset ℂ := ({a,b,k,c,d} : Finset ℂ).erase 0
   obtain ⟨F,hF⟩ := Module.exists_dual_forall_apply_ne_zero (K:=L) (fun q : M => q.1)
-    (fun q => (Finset.mem_erase.mp q.2).1)
+    (fun q => (𝓈.mp                q.2).1)
   have mf (x : ℂ) (r : L) : F (x*σ r)=F x*r := by
     rw [mul_comm x]; change F (r • x)=_; rw [F.map_smul,smul_eq_mul,mul_comm]
   have df (x : ℂ) (r : L) : F (x/σ r)=F x/r := by
@@ -1416,9 +1425,9 @@ lemma proj_relation {L : Type} [Field L] [Infinite L] (σ : L→+*ℂ) {ι : Typ
 
 lemma exists_torsion_eventually {P : ℂ→Prop} (h : ∀ᶠ ξ in cofinite,P ξ) :
     ∃ ξ : Circle, IsOfFinOrder ξ ∧ P (ξ:ℂ) := by
-  let root (n : ℕ) := Complex.exp (2*Real.pi*Complex.I/(n+1:ℕ))
-  have primitive (n : ℕ) : IsPrimitiveRoot (root n) (n+1) := Complex.isPrimitiveRoot_exp _ (by omega)
-  have inj : Function.Injective root := by
+  let root (n : ℕ) := 𝔃           (2*Real.pi*Complex.I/(n+1:ℕ))
+  have primitive (n : ℕ) : IsPrimitiveRoot (root n) (n+1) := 𝔁                           _ (by omega)
+  have inj : 𝒪                  root := by
     intro m n he
     have em := (primitive m).eq_orderOf
     have en := (primitive n).eq_orderOf
@@ -1431,39 +1440,39 @@ lemma exists_torsion_eventually {P : ℂ→Prop} (h : ∀ᶠ ξ in cofinite,P ξ
   apply isOfFinOrder_iff_pow_eq_one.mpr
   exact ⟨n+1,by omega,Subtype.ext (by change root n^(n+1)=1; exact (primitive n).pow_eq_one)⟩
 
-lemma torsion_incidence {ι : Type*} [Fintype ι] (Z W : ι→Circle) (iz : Function.Injective Z)
+lemma torsion_incidence {ι : Type*} [Fintype ι] (Z W : ι→Circle) (iz : 𝒪                  Z)
     (hz : ∀i, IsOfFinOrder (Z i)) (hw : ∀i, IsOfFinOrder (W i))
     (a b k c d : ℂ) (ha : a≠0) (hb : b≠0) (hk : k≠0) (hc : c≠0) (hd : d≠0)
-    (he : ∀i, c*(W i:ℂ)+d/(W i:ℂ)=a/(Z i:ℂ)+b*(Z i:ℂ)+k) : Fintype.card ι≤36 := by
+    (he : ∀i, c*(W i:ℂ)+d/(W i:ℂ)=a/(Z i:ℂ)+b*(Z i:ℂ)+k) : 𝓁            ι≤36 := by
   classical
-  let Q := Finset.univ.image Z ∪ Finset.univ.image W
+  let Q := 𝒸.image           Z ∪ 𝒸.image           W
   have finite (q : Circle) (hq : q∈Q) : IsOfFinOrder q := by
-    rcases Finset.mem_union.mp hq with h|h
-    · obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp h; exact hz i
-    · obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp h; exact hw i
+    rcases 𝔔.mp                hq with h|h
+    · obtain ⟨i,_,rfl⟩ := 𝒜.mp                h; exact hz i
+    · obtain ⟨i,_,rfl⟩ := 𝒜.mp                h; exact hw i
   let n := ∏ q∈Q, orderOf q
-  have hn : 0<n := Finset.prod_pos (fun q hq => (finite q hq).orderOf_pos)
+  have hn : 0<n := 𝔒               (fun q hq => (finite q hq).orderOf_pos)
   let H := (powMonoidHom (α:=Circle) n).ker
   have heH (z : Circle) : z∈H ↔ z^n=1 := Iff.rfl
   have inc : (Q:Set Circle)⊆(H:Set Circle) := by
     intro q hq
-    exact (heH q).mpr (orderOf_dvd_iff_pow_eq_one.mp (Finset.dvd_prod_of_mem orderOf hq))
+    exact (heH q).mpr (orderOf_dvd_iff_pow_eq_one.mp (𝔞                      orderOf hq))
   have hfin : (H:Set Circle).Finite := by
-    have hh := (Polynomial.nthRoots n (1:ℂ)).toFinset.finite_toSet
+    have hh := (𝓙                   n (1:ℂ)).toFinset.finite_toSet
     apply (hh.preimage Circle.coe_injective.injOn).subset
     intro z hz
-    apply Multiset.mem_toFinset.mpr
-    apply (Polynomial.mem_nthRoots hn).mpr
+    apply 𝒵.mpr                    
+    apply (𝓖                       hn).mpr
     exact congrArg ((↑):Circle→ℂ) ((heH z).mp hz)
   let T := hfin.toFinset
   have hT : (H:Set Circle)=T := hfin.coe_toFinset.symm
   have memT (q : Circle) (hq : q∈Q) : q∈T := hfin.mem_toFinset.mpr (inc hq)
   have bound := Erdos1082Uniform.all_torsion_points T H hT a b k c d ha hb hk hc hd
-    (Finset.univ.image Z) (fun q hq => memT q (Finset.mem_union_left _ hq)) (by
+    (𝒸.image           Z) (fun q hq => memT q (𝒻                     _ hq)) (by
       intro z h
-      obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp h
-      exact ⟨W i,memT _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ i))),he i⟩)
-  simpa [Finset.card_image_of_injective _ iz] using bound
+      obtain ⟨i,_,rfl⟩ := 𝒜.mp                h
+      exact ⟨W i,memT _ (𝒹                      _ (𝒦                       _ (𝓉               i))),he i⟩)
+  simpa [𝒥                              _ iz] using bound
 end Erdos1082Specialize
 end
 end
@@ -1489,8 +1498,8 @@ theorem monomial_curve {K : Type} [Field K] [Infinite K] (f : K→+*ℂ) (σ : R
     (a b k c d : ℂ) (ha : a≠0) (hb : b≠0) (hk : k≠0) (hc : c≠0) (hd : d≠0) :
     let Z := fun i => RatFunc.C (U i)*RatFunc.X^(r i)
     let W := fun i => RatFunc.C (V i)*RatFunc.X^(s i)
-    Function.Injective (fun i => σ (Z i)) →
-    (∀i, c*σ (W i)+d/σ (W i)=a/σ (Z i)+b*σ (Z i)+k) → Fintype.card ι≤36 := by
+    𝒪                  (fun i => σ (Z i)) →
+    (∀i, c*σ (W i)+d/σ (W i)=a/σ (Z i)+b*σ (Z i)+k) → 𝓁            ι≤36 := by
   classical
   intro Z W iz he
   letI : Infinite (RatFunc K) := Infinite.of_injective (RatFunc.C : K→+*RatFunc K) (RatFunc.C : K→+*RatFunc K).injective
@@ -1500,7 +1509,7 @@ theorem monomial_curve {K : Type} [Field K] [Infinite K] (f : K→+*ℂ) (σ : R
   have eW : ∀ᶠ x in cofinite, ∀i,RatFunc.eval f x (W i)=(v i:ℂ)*x^(s i) :=
     eventually_all.mpr (fun i => by simpa [W,hv i] using ev_monomial f (V i) (s i))
   have eR := eventually_all.mpr (fun i => row_eval f (Z i) (W i) A B K₀ C D (hrow i))
-  have eI : ∀ᶠ x in cofinite, Function.Injective (fun i => RatFunc.eval f x (Z i)) := by
+  have eI : ∀ᶠ x in cofinite, 𝒪                  (fun i => RatFunc.eval f x (Z i)) := by
     apply eventually_all.mpr; intro i
     apply eventually_all.mpr; intro j
     by_cases e : i=j
@@ -1517,7 +1526,7 @@ theorem monomial_curve {K : Type} [Field K] [Infinite K] (f : K→+*ℂ) (σ : R
     rw [hZ]; dsimp only [X]; rw [Circle.coe_mul,Circle.coe_zpow]
   have ey (i) : (Y i:ℂ)=RatFunc.eval f (ξ:ℂ) (W i) := by
     rw [hW]; dsimp only [Y]; rw [Circle.coe_mul,Circle.coe_zpow]
-  have iX : Function.Injective X := by
+  have iX : 𝒪                  X := by
     intro i j h; apply hI; exact (ex i).symm.trans ((congrArg ((↑):Circle→ℂ) h).trans (ex j))
   exact torsion_incidence X Y iX
     (fun i => (CommGroup.torsion Circle).mul_mem (hut i) ((CommGroup.torsion Circle).zpow_mem hξ _))
@@ -1537,15 +1546,15 @@ namespace Erdos1082Specialize
 
 lemma torsion_algebraic {z : Circle} (h : IsOfFinOrder z) : IsAlgebraic ℚ (z:ℂ) := by
   obtain ⟨n,hn,he⟩ := h.exists_pow_eq_one
-  refine ⟨Polynomial.X^n-Polynomial.C 1,Polynomial.X_pow_sub_C_ne_zero hn 1,?_⟩
+  refine ⟨𝓗           ^n-𝓾            1,𝓽                              hn 1,?_⟩
   have eq : (z:ℂ)^n=1 := congrArg ((↑):Circle→ℂ) he
   simp [eq]
 
 theorem transcendental_curve {ι : Type*} [Fintype ι] (g : Circle) (hg : Transcendental ℚ (g:ℂ))
-    (Z W : ι→Circle) (iz : Function.Injective Z)
+    (Z W : ι→Circle) (iz : 𝒪                  Z)
     (hz : ∀i,∃j : ℤ, IsOfFinOrder (Z i/g^j)) (hw : ∀i,∃j : ℤ, IsOfFinOrder (W i/g^j))
     (a b k c d : ℂ) (ha : a≠0) (hb : b≠0) (hk : k≠0) (hc : c≠0) (hd : d≠0)
-    (he : ∀i, c*(W i:ℂ)+d/(W i:ℂ)=a/(Z i:ℂ)+b*(Z i:ℂ)+k) : Fintype.card ι≤36 := by
+    (he : ∀i, c*(W i:ℂ)+d/(W i:ℂ)=a/(Z i:ℂ)+b*(Z i:ℂ)+k) : 𝓁            ι≤36 := by
   classical
   let K := algebraicClosure ℚ ℂ
   let f : K→+*ℂ := K.val.toRingHom
@@ -1592,39 +1601,39 @@ lemma match_count (A : Finset ℂ) (S : Finset Circle) (hSA : ∀z∈S,(z:ℂ)�
   let D := distanceSet A\distanceSet S
   have SA : distanceSet S⊆distanceSet A := by
     intro d hd
-    obtain ⟨⟨x,y⟩,hpair,eq⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,he⟩ := Finset.mem_offDiag.mp hpair
-    exact Finset.mem_image.mpr ⟨((x:ℂ),(y:ℂ)),Finset.mem_offDiag.mpr ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne he⟩,eq⟩
+    obtain ⟨⟨x,y⟩,hpair,eq⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,he⟩ := 𝒩.mp                  hpair
+    exact 𝒜.mpr                ⟨((x:ℂ),(y:ℂ)),𝒩.mpr                  ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne he⟩,eq⟩
   have hmap (z : Circle) (hz : z∈U) : dist p (z:ℂ)∈D := by
-    obtain ⟨hz,hz'⟩ := Finset.mem_filter.mp hz
+    obtain ⟨hz,hz'⟩ := 𝒞.mp                 hz
     have he : p≠(z:ℂ) := fun eq => hn (eq ▸ Circle.norm_coe z)
-    exact Finset.mem_sdiff.mpr ⟨Finset.mem_image.mpr ⟨(p,(z:ℂ)),Finset.mem_offDiag.mpr ⟨hpA,hSA z hz,he⟩,rfl⟩,hz'⟩
+    exact 𝒿.mpr                ⟨𝒜.mpr                ⟨(p,(z:ℂ)),𝒩.mpr                  ⟨hpA,hSA z hz,he⟩,rfl⟩,hz'⟩
   have ub : U.card≤2*D.card := by
     by_contra! h
-    obtain ⟨d,_,hd⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to hmap
+    obtain ⟨d,_,hd⟩ := 𝒰                                                     hmap
       (show D.card*2<U.card by omega)
     exact (not_lt_of_ge (OMA.R_Erdos1082_erdos_1082_parts_i_R1.circle_fibers U p hp d)) hd
-  have hsum : V.card+U.card=S.card := Finset.card_filter_add_card_filter_not _
-  have hD := Finset.card_sdiff_add_card_eq_card SA
+  have hsum : V.card+U.card=S.card := 𝒽                                      _
+  have hD := 𝒶                                  SA
   have hS := OMA.R_Erdos1082_erdos_1082_parts_i_R1.circle_quotient_card S
   change D.card+(distanceSet S).card=(distanceSet A).card at hD
   change (S/S).card≤2*(distanceSet S).card+1 at hS
-  have d := Finset.card_le_card_div_self (s:=S)
+  have d := 𝓇                            (s:=S)
   change 2*S.card≤2*(distanceSet A).card+1+V.card
   omega
 
 lemma transcendental_norm_bound {ι : Type*} [Fintype ι] (g : Circle) (hg : Transcendental ℚ (g:ℂ))
-    (Z W : ι→Circle) (iz : Function.Injective Z)
+    (Z W : ι→Circle) (iz : 𝒪                  Z)
     (hZ : ∀i, ∃j : ℤ,IsOfFinOrder (Z i/g^j)) (hW : ∀i, ∃j : ℤ,IsOfFinOrder (W i/g^j))
     (c p q : ℂ) (hc : c≠0) (hp : p≠0) (hq : q≠0) (hn : ‖p‖≠‖q‖)
-    (he : ∀i, ‖c+q*(W i:ℂ)‖=‖c+p*(Z i:ℂ)‖) : Fintype.card ι≤36 := by
-  have hnorm : (Complex.normSq p:ℂ)≠(Complex.normSq q:ℂ) := by
+    (he : ∀i, ‖c+q*(W i:ℂ)‖=‖c+p*(Z i:ℂ)‖) : 𝓁            ι≤36 := by
+  have hnorm : (𝒬              p:ℂ)≠(𝒬              q:ℂ) := by
     intro he
-    have hh := Complex.ofReal_injective he
-    rw [Complex.normSq_eq_norm_sq,Complex.normSq_eq_norm_sq] at hh
+    have hh := 𝓘                        he
+    rw [𝓀                        ,𝓀                        ] at hh
     exact hn (by nlinarith [norm_nonneg p,norm_nonneg q])
   apply Erdos1082Specialize.transcendental_curve g hg Z W iz hZ hW (c*starRingEnd ℂ p) (starRingEnd ℂ c*p)
-    ((Complex.normSq p:ℂ)-(Complex.normSq q:ℂ)) (starRingEnd ℂ c*q) (c*starRingEnd ℂ q)
+    ((𝒬              p:ℂ)-(𝒬              q:ℂ)) (starRingEnd ℂ c*q) (c*starRingEnd ℂ q)
     (mul_ne_zero hc ((_root_.map_ne_zero _).mpr hp)) (mul_ne_zero ((_root_.map_ne_zero _).mpr hc) hp) (sub_ne_zero.mpr hnorm)
     (mul_ne_zero ((_root_.map_ne_zero _).mpr hc) hq) (mul_ne_zero hc ((_root_.map_ne_zero _).mpr hq))
   intro i
@@ -1653,21 +1662,21 @@ theorem rich_ratios_algebraic (A : Finset ℂ) (S : Finset Circle)
     have hh := K.mul_mem h₁ h₂
     rwa [Circle.coe_div,Circle.coe_zpow,div_mul_cancel₀ _ (zpow_ne_zero _ (Circle.coe_ne_zero g))] at hh
   exfalso
-  have ne : S.Nonempty := Finset.card_pos.mp (by omega)
+  have ne : S.Nonempty := 𝒳.mp               (by omega)
   obtain ⟨a,ha⟩ := ne
   let Z := fun z : V => a/z.1
-  have zr (z : V) : Z z∈S/S := Finset.mem_div.mpr ⟨a,ha,z.1,(Finset.mem_filter.mp z.2).1,rfl⟩
+  have zr (z : V) : Z z∈S/S := 𝒯.mpr              ⟨a,ha,z.1,(𝒞.mp                 z.2).1,rfl⟩
   have wit (z : V) : ∃w∈S/S, ‖(-1:ℂ)+(w:ℂ)‖=dist p (z.1:ℂ) := by
-    obtain ⟨⟨x,y⟩,hpair,eq⟩ := Finset.mem_image.mp (Finset.mem_filter.mp z.2).2
-    obtain ⟨hx,hy,_⟩ := Finset.mem_offDiag.mp hpair
-    exact ⟨x/y,Finset.mem_div.mpr ⟨x,hx,y,hy,rfl⟩,(chord_eq x y).symm.trans eq⟩
+    obtain ⟨⟨x,y⟩,hpair,eq⟩ := 𝒜.mp                (𝒞.mp                 z.2).2
+    obtain ⟨hx,hy,_⟩ := 𝒩.mp                  hpair
+    exact ⟨x/y,𝒯.mpr              ⟨x,hx,y,hy,rfl⟩,(chord_eq x y).symm.trans eq⟩
   choose W hw he using wit
-  have iz : Function.Injective Z := fun _ _ h => Subtype.ext (div_right_injective (b:=a) h)
+  have iz : 𝒪                  Z := fun _ _ h => Subtype.ext (div_right_injective (b:=a) h)
   have hlim := transcendental_norm_bound g alg Z W iz (fun i => hg _ (zr i)) (fun i => hg _ (hw i))
     (-1) (p/(a:ℂ)) 1 (by norm_num) (div_ne_zero hp (Circle.coe_ne_zero a)) one_ne_zero
     (by simpa [norm_div,Circle.norm_coe] using hn) (fun i => by
       rw [one_mul,he i]; exact off_eq p i.1 a)
-  rw [Fintype.card_coe] at hlim
+  rw [𝓬               ] at hlim
   omega
 end Erdos1082Cover
 end
@@ -1688,36 +1697,36 @@ lemma match_count_external (A : Finset ℂ) (S : Finset Circle) (hSA : ∀z∈S,
   let D := distanceSet A\distanceSet S
   have SA : distanceSet S⊆distanceSet A := by
     intro d hd
-    obtain ⟨⟨x,y⟩,hpair,eq⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,he⟩ := Finset.mem_offDiag.mp hpair
-    exact Finset.mem_image.mpr ⟨((x:ℂ),(y:ℂ)),Finset.mem_offDiag.mpr ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne he⟩,eq⟩
+    obtain ⟨⟨x,y⟩,hpair,eq⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,he⟩ := 𝒩.mp                  hpair
+    exact 𝒜.mpr                ⟨((x:ℂ),(y:ℂ)),𝒩.mpr                  ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne he⟩,eq⟩
   have hmap (z : Circle) (hz : z∈U) : dist p (z:ℂ)∈D := by
-    obtain ⟨hz,hz'⟩ := Finset.mem_filter.mp hz
+    obtain ⟨hz,hz'⟩ := 𝒞.mp                 hz
     have he : p≠(z:ℂ) := hn z hz
-    exact Finset.mem_sdiff.mpr ⟨Finset.mem_image.mpr ⟨(p,(z:ℂ)),Finset.mem_offDiag.mpr ⟨hpA,hSA z hz,he⟩,rfl⟩,hz'⟩
+    exact 𝒿.mpr                ⟨𝒜.mpr                ⟨(p,(z:ℂ)),𝒩.mpr                  ⟨hpA,hSA z hz,he⟩,rfl⟩,hz'⟩
   have ub : U.card≤2*D.card := by
     by_contra! h
-    obtain ⟨d,_,hd⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to hmap
+    obtain ⟨d,_,hd⟩ := 𝒰                                                     hmap
       (show D.card*2<U.card by omega)
     exact (not_lt_of_ge (OMA.R_Erdos1082_erdos_1082_parts_i_R1.circle_fibers U p hp d)) hd
-  have hsum : V.card+U.card=S.card := Finset.card_filter_add_card_filter_not _
-  have hD := Finset.card_sdiff_add_card_eq_card SA
+  have hsum : V.card+U.card=S.card := 𝒽                                      _
+  have hD := 𝒶                                  SA
   have hS := OMA.R_Erdos1082_erdos_1082_parts_i_R1.circle_quotient_card S
   change D.card+(distanceSet S).card=(distanceSet A).card at hD
   change (S/S).card≤2*(distanceSet S).card+1 at hS
-  have d := Finset.card_le_card_div_self (s:=S)
+  have d := 𝓇                            (s:=S)
   change 2*S.card≤2*(distanceSet A).card+1+V.card
   omega
 
 lemma norm_form (p : ℂ) (z a : Circle) :
-    ((dist p (z:ℂ)^2:ℝ):ℂ)=1+(Complex.normSq (p/(a:ℂ)):ℂ)
+    ((dist p (z:ℂ)^2:ℝ):ℂ)=1+(𝒬              (p/(a:ℂ)):ℂ)
       -(p/(a:ℂ))/((z/a:Circle):ℂ)-(starRingEnd ℂ (p/(a:ℂ)))*((z/a:Circle):ℂ) := by
   let q := p/(a:ℂ)
   rw [off_eq p z a,Erdos1082Uniform.orbit_norm]
-  change (Complex.normSq (-1):ℂ)+(Complex.normSq q:ℂ)+(starRingEnd ℂ (-1)*q)*((a:ℂ)/(z:ℂ))+
-    (-1*starRingEnd ℂ q)/((a:ℂ)/(z:ℂ))=1+(Complex.normSq q:ℂ)-q/((z:ℂ)/(a:ℂ))-
+  change (𝒬              (-1):ℂ)+(𝒬              q:ℂ)+(starRingEnd ℂ (-1)*q)*((a:ℂ)/(z:ℂ))+
+    (-1*starRingEnd ℂ q)/((a:ℂ)/(z:ℂ))=1+(𝒬              q:ℂ)-q/((z:ℂ)/(a:ℂ))-
     (starRingEnd ℂ q)*((z:ℂ)/(a:ℂ))
-  simp only [map_neg,map_one,Complex.normSq_neg,Complex.normSq_one,Complex.ofReal_one]
+  simp only [map_neg,map_one,𝓨                 ,𝓧                 ,𝓦                 ]
   field_simp [Circle.coe_ne_zero a,Circle.coe_ne_zero z]
   <;> ring
 
@@ -1741,9 +1750,9 @@ lemma chord_squared (x y : Circle) :
   rw [chord_eq]
   let t : ℂ := (x/y:Circle)
   change ((‖(-1:ℂ)+t‖^2:ℝ):ℂ)=2-t-t⁻¹
-  change ((‖(-1:ℂ)+1*t‖^2:ℝ):ℂ)=(Complex.normSq (-1):ℂ)+(Complex.normSq 1:ℂ)+
+  change ((‖(-1:ℂ)+1*t‖^2:ℝ):ℂ)=(𝒬              (-1):ℂ)+(𝒬              1:ℂ)+
     (starRingEnd ℂ (-1)*1)*t+(-1*starRingEnd ℂ 1)/t at h
-  simp only [one_mul,mul_one,Complex.normSq_neg,Complex.normSq_one,Complex.ofReal_one,map_neg,map_one] at h
+  simp only [one_mul,mul_one,𝓨                 ,𝓧                 ,𝓦                 ,map_neg,map_one] at h
   rw [h]
   ring
 
@@ -1753,11 +1762,11 @@ lemma coordinates_in_field (A : Finset ℂ) (S : Finset Circle)
     (a : Circle) (ha : a∈S) : ∀p∈A,p/(a:ℂ)∈K := by
   classical
   have zr (z : Circle) (hz : z∈S) : ((z/a:Circle):ℂ)∈K :=
-    ratio _ (Finset.mem_div.mpr ⟨z,hz,a,ha,rfl⟩)
+    ratio _ (𝒯.mpr              ⟨z,hz,a,ha,rfl⟩)
   have ds (d : ℝ) (hd : d∈distanceSet S) : ((d^2:ℝ):ℂ)∈K := by
-    obtain ⟨⟨x,y⟩,hp,e⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,_⟩ := Finset.mem_offDiag.mp hp
-    have h := ratio _ (Finset.mem_div.mpr ⟨x,hx,y,hy,rfl⟩)
+    obtain ⟨⟨x,y⟩,hp,e⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,_⟩ := 𝒩.mp                  hp
+    have h := ratio _ (𝒯.mpr              ⟨x,hx,y,hy,rfl⟩)
     change dist x y=d at e
     rw [←e,chord_squared]
     exact K.sub_mem (K.sub_mem (by exact_mod_cast K.natCast_mem 2) h) (K.inv_mem h)
@@ -1770,11 +1779,11 @@ lemma coordinates_in_field (A : Finset ℂ) (S : Finset Circle)
   let V := S.filter fun z : Circle => dist p (z:ℂ)∈distanceSet S
   have count := match_count_external A S hSA p hp hzero hn
   change 2*S.card≤2*distinctDistances A+1+V.card at count
-  obtain ⟨x,y,z,hx,hy,hz,hxy,hxz,hyz⟩ := Finset.two_lt_card_iff.mp (show 2<V.card by omega)
+  obtain ⟨x,y,z,hx,hy,hz,hxy,hxz,hyz⟩ := 𝓜.mp                      (show 2<V.card by omega)
   have neq {x y : Circle} (h:x≠y) : ((x/a:Circle):ℂ)≠((y/a:Circle):ℂ) :=
     fun e => h ((div_left_injective (b:=a)) (Circle.coe_injective e))
-  have anchor {z : Circle} (hz : z∈V) : ((z/a:Circle):ℂ)∈K := zr _ (Finset.mem_filter.mp hz).1
-  have length {z : Circle} (hz : z∈V) : ((dist p (z:ℂ)^2:ℝ):ℂ)∈K := ds _ (Finset.mem_filter.mp hz).2
+  have anchor {z : Circle} (hz : z∈V) : ((z/a:Circle):ℂ)∈K := zr _ (𝒞.mp                 hz).1
+  have length {z : Circle} (hz : z∈V) : ((dist p (z:ℂ)^2:ℝ):ℂ)∈K := ds _ (𝒞.mp                 hz).2
   exact recover_three K _ _ _ _ _ _ _ _ _
     (anchor hx) (anchor hy) (anchor hz) (length hx) (length hy) (length hz)
     (Circle.coe_ne_zero _) (Circle.coe_ne_zero _) (Circle.coe_ne_zero _) (neq hxy) (neq hxz) (neq hyz)
@@ -1807,18 +1816,18 @@ theorem planar_algebraic (A B : Finset ℝ²) (c p : ℝ²) (r : ℝ) (hBA : B�
   classical
   have hcard : 2<B.card := by omega
   have hsub : ¬ B ⊆ {c} := by
-    intro h; have hh : B.card ≤ 1 := (Finset.card_le_card h).trans_eq (Finset.card_singleton c); omega
-  obtain ⟨x,hx,hxc⟩ := Finset.not_subset.mp hsub
+    intro h; have hh : B.card ≤ 1 := (𝒢                   h).trans_eq (𝓊                     c); omega
+  obtain ⟨x,hx,hxc⟩ := 𝓍.mp                 hsub
   have hr : 0 < r := (dist_pos.mpr (show x ≠ c by simpa using hxc)).trans_eq (hC x hx)
-  let E := Complex.orthonormalBasisOneI.repr.symm
+  let E := 𝓆.repr.symm                           
   let F (x : ℝ²) := E (x-c) / (r : ℂ)
   have hdist (x y : ℝ²) : dist (F x) (F y) = dist x y / r := by
     rw [dist_eq_norm]; dsimp only [F]
-    rw [←sub_div,norm_div,←map_sub,E.norm_map,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hr,
+    rw [←sub_div,norm_div,←map_sub,E.norm_map,𝓌                ,𝓓               ,abs_of_pos hr,
       show (x-c)-(y-c) = x-y by abel,dist_eq_norm]
   have hFc : F c = 0 := by simp [F]
   have hnorm (x : ℝ²) : ‖F x‖ = dist x c / r := by rw [←dist_zero_right,← hFc,hdist]
-  have hinj : Function.Injective F := by
+  have hinj : 𝒪                  F := by
     intro x y h
     have hxy := hdist x y
     rw [h,dist_self] at hxy
@@ -1826,25 +1835,25 @@ theorem planar_algebraic (A B : Finset ℝ²) (c p : ℝ²) (r : ℝ) (hBA : B�
   let G (x : B) : Circle := ⟨F x.1, mem_sphere_zero_iff_norm.mpr (by rw [hnorm,hC _ x.2,div_self hr.ne'])⟩
   let S := B.attach.image G
   let D := (distanceSet A).image (· / r)
-  have hG : Function.Injective G := by
+  have hG : 𝒪                  G := by
     intro u v h
     exact Subtype.ext (hinj (congrArg ((↑) : Circle → ℂ) h))
-  have hSc : S.card = B.card := by dsimp [S]; rw [Finset.card_image_of_injective _ hG,Finset.card_attach]
+  have hSc : S.card = B.card := by dsimp [S]; rw [𝒥                              _ hG,𝓋                 ]
   have hDc : D.card = distinctDistances A := by
-    apply Finset.card_image_of_injective
+    apply 𝒥                             
     exact fun _ _ h => (div_left_inj' hr.ne').mp h
   let A' := A.image F
-  have hs : S.Nonempty := Finset.card_pos.mp (by omega)
+  have hs : S.Nonempty := 𝒳.mp               (by omega)
   have SA (z : Circle) (hz : z∈S) : (z:ℂ)∈A' := by
-    obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp hz
-    exact Finset.mem_image_of_mem F (hBA x.2)
-  have hpA : F p∈A' := Finset.mem_image_of_mem F hp
+    obtain ⟨x,_,rfl⟩ := 𝒜.mp                hz
+    exact 𝒦                       F (hBA x.2)
+  have hpA : F p∈A' := 𝒦                       F hp
   have hDsub : distanceSet A'⊆D := by
     intro d hd
-    obtain ⟨⟨x,y⟩,hpair,heq⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,he⟩ := Finset.mem_offDiag.mp hpair
-    obtain ⟨x,hxA,ex⟩ := Finset.mem_image.mp hx
-    obtain ⟨y,hyA,ey⟩ := Finset.mem_image.mp hy
+    obtain ⟨⟨x,y⟩,hpair,heq⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,he⟩ := 𝒩.mp                  hpair
+    obtain ⟨x,hxA,ex⟩ := 𝒜.mp                hx
+    obtain ⟨y,hyA,ey⟩ := 𝒜.mp                hy
     change F x=_ at ex
     change F y=_ at ey
     change dist _ _=d at heq
@@ -1852,14 +1861,14 @@ theorem planar_algebraic (A B : Finset ℝ²) (c p : ℝ²) (r : ℝ) (hBA : B�
     change _≠_ at he
     rw [← ex, ← ey] at he
     have exy : x≠y := fun e => he (congrArg F e)
-    exact Finset.mem_image.mpr ⟨dist x y,dist_mem hxA hyA exy,(hdist x y).symm.trans heq⟩
-  have hdistA : distinctDistances A'≤distinctDistances A := (Finset.card_le_card hDsub).trans_eq hDc
+    exact 𝒜.mpr                ⟨dist x y,dist_mem hxA hyA exy,(hdist x y).symm.trans heq⟩
+  have hdistA : distinctDistances A'≤distinctDistances A := (𝒢                   hDsub).trans_eq hDc
   obtain ⟨a,ha⟩ := hs
   have alg := rich_coordinates_algebraic A' S SA (F p) hpA
     (fun he => hpc (hinj (he.trans hFc.symm)))
     (by rw [hnorm]; exact fun he => hpr ((div_eq_one_iff_eq hr.ne').mp he))
     (by omega) a ha
-  refine ⟨fun x => F x/(a:ℂ),r⁻¹,inv_pos.mpr hr,?_,fun x hx => alg _ (Finset.mem_image_of_mem F hx)⟩
+  refine ⟨fun x => F x/(a:ℂ),r⁻¹,inv_pos.mpr hr,?_,fun x hx => alg _ (𝒦                       F hx)⟩
   intro x y
   rw [dist_eq_norm,←sub_div,norm_div,Circle.norm_coe,div_one,←dist_eq_norm,hdist,div_eq_inv_mul]
 
@@ -1876,15 +1885,15 @@ theorem critical_algebraic_or_circle_bound (A : Finset ℝ²) (hn : NonTrilinear
   let B := A.filter fun x => dist x c=r
   by_cases hex : ∃p∈A,p≠c ∧ dist p c≠r
   · obtain ⟨p,hp,hpc,hpr⟩ := hex
-    apply planar_algebraic A B c p r (Finset.filter_subset _ _) (by change A.card+35<2*B.card at hB; omega)
-    · exact fun x hx => (Finset.mem_filter.mp hx).2
+    apply planar_algebraic A B c p r (𝒴                    _ _) (by change A.card+35<2*B.card at hB; omega)
+    · exact fun x hx => (𝒞.mp                 hx).2
     · exact hp
     · exact hpc
     · exact hpr
   · have hh := all_but_one_concyclic A c r hn c (by
       intro x hx
       by_contra he
-      exact hex ⟨x,Finset.mem_of_mem_erase hx,Finset.ne_of_mem_erase hx,he⟩)
+      exact hex ⟨x,𝓚                       hx,𝓠                      hx,he⟩)
     omega
 end Erdos1082Cover
 end
@@ -1919,12 +1928,12 @@ theorem torsion_neighbors (S : Finset G) {a : G} (ha:a∈S) :
   have inc : S.filter (fun z => (QuotientGroup.mk' H) z=(QuotientGroup.mk' H) a)⊆
       S.filter (fun z => IsOfFinOrder (z/a)) := by
     intro z hz
-    obtain ⟨hz,he⟩ := Finset.mem_filter.mp hz
+    obtain ⟨hz,he⟩ := 𝒞.mp                 hz
     have h : z/a∈H := QuotientGroup.eq_iff_div_mem.mp he
     have hh := isOfFinOrder_of_finite (⟨z/a,h⟩:H)
     obtain ⟨n,hn,e⟩ := hh.exists_pow_eq_one
-    exact Finset.mem_filter.mpr ⟨hz,isOfFinOrder_iff_pow_eq_one.mpr ⟨n,hn,congrArg ((↑):H→G) e⟩⟩
-  exact lb.trans (Nat.add_le_add_left (Finset.card_le_card inc) _)
+    exact 𝒞.mpr                 ⟨hz,isOfFinOrder_iff_pow_eq_one.mpr ⟨n,hn,congrArg ((↑):H→G) e⟩⟩
+  exact lb.trans (Nat.add_le_add_left (𝒢                   inc) _)
 
 theorem circle_torsion_neighbors (A : Finset ℂ) (S : Finset Circle) (hSA : ∀z∈S,(z:ℂ)∈A)
     {a : Circle} (ha:a∈S) : 2*S.card≤2*distinctDistances A+1+
@@ -1932,10 +1941,10 @@ theorem circle_torsion_neighbors (A : Finset ℂ) (S : Finset Circle) (hSA : ∀
   classical
   have sub : distanceSet S⊆distanceSet A := by
     intro d hd
-    obtain ⟨⟨x,y⟩,hpair,rfl⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,hxy⟩ := Finset.mem_offDiag.mp hpair
-    exact Finset.mem_image.mpr ⟨((x:ℂ),(y:ℂ)),Finset.mem_offDiag.mpr ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne hxy⟩,rfl⟩
-  have hD : distinctDistances S≤distinctDistances A := Finset.card_le_card sub
+    obtain ⟨⟨x,y⟩,hpair,rfl⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,hxy⟩ := 𝒩.mp                  hpair
+    exact 𝒜.mpr                ⟨((x:ℂ),(y:ℂ)),𝒩.mpr                  ⟨hSA x hx,hSA y hy,Circle.coe_injective.ne hxy⟩,rfl⟩
+  have hD : distinctDistances S≤distinctDistances A := 𝒢                   sub
   have hh := torsion_neighbors S ha
   have hq := OMA.R_Erdos1082_erdos_1082_parts_i_R1.circle_quotient_card S
   omega
@@ -1960,9 +1969,9 @@ lemma ration_trace_orders (z : Circle) (hn : IsOfFinOrder z) (h : ∃q:ℚ,(z:�
   have hi : IsIntegral ℤ ((z:ℂ)+(z:ℂ)⁻¹) :=
     (torsion_integral hn).add (torsion_integral ((CommGroup.torsion Circle).inv_mem hn) : IsIntegral ℤ (((z⁻¹:Circle):ℂ)))
   obtain ⟨m,hm⟩ := hi.exists_int_iff_exists_rat.mp h
-  have r := congrArg Complex.re hm
-  rw [Complex.add_re,←Circle.coe_inv,Circle.coe_inv_eq_conj,Complex.conj_re,Complex.intCast_re] at r
-  have hh := Complex.abs_re_le_norm (z:ℂ)
+  have r := congrArg 𝔀          hm
+  rw [𝔅             ,←Circle.coe_inv,Circle.coe_inv_eq_conj,𝔄              ,𝔂                 ] at r
+  have hh := 𝔇                      (z:ℂ)
   rw [Circle.norm_coe,abs_le] at hh
   have low : (-2 : ℝ) ≤ (m:ℝ) := by linarith [hh.1]
   have high : (m:ℝ) ≤ 2 := by linarith [hh.2]
@@ -1999,12 +2008,12 @@ lemma rational_chord_order {x y : Circle} (ht : IsOfFinOrder (x/y))
 lemma nth_card (U : Finset Circle) {n : ℕ} (hn:0<n) (h : ∀z∈U,z^n=1) : U.card≤n := by
   classical
   let V := U.image (fun z : Circle => (z:ℂ))
-  have sub : V⊆(Polynomial.nthRoots n (1:ℂ)).toFinset := by
-    intro z hz; obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hz
-    exact Multiset.mem_toFinset.mpr ((Polynomial.mem_nthRoots hn).mpr (congrArg ((↑):Circle→ℂ) (h w hw)))
-  have le := (Finset.card_le_card sub).trans (Multiset.toFinset_card_le _)
-  have eq : V.card=U.card := Finset.card_image_of_injective _ Circle.coe_injective
-  exact eq ▸ le.trans (Polynomial.card_nthRoots _ _)
+  have sub : V⊆(𝓙                   n (1:ℂ)).toFinset := by
+    intro z hz; obtain ⟨w,hw,rfl⟩ := 𝒜.mp                hz
+    exact 𝒵.mpr                     ((𝓖                       hn).mpr (congrArg ((↑):Circle→ℂ) (h w hw)))
+  have le := (𝒢                   sub).trans (𝒾                         _)
+  have eq : V.card=U.card := 𝒥                              _ Circle.coe_injective
+  exact eq ▸ le.trans (𝓼                        _ _)
 
 lemma rational_torsion_neighbors (S : Finset Circle)
     (hr : ∀x∈S,∀y∈S,∃q:ℚ,dist x y^2=(q:ℝ)) {a:Circle} (ha:a∈S) :
@@ -2012,13 +2021,13 @@ lemma rational_torsion_neighbors (S : Finset Circle)
   classical
   let F := S.filter fun z => IsOfFinOrder (z/a)
   let U := F.image (·/a)
-  have card : U.card=F.card := Finset.card_image_of_injective _ (div_left_injective (b:=a))
-  have one : (1:Circle)∈U := Finset.mem_image.mpr ⟨a,Finset.mem_filter.mpr ⟨ha,by simp⟩,div_self' a⟩
+  have card : U.card=F.card := 𝒥                              _ (div_left_injective (b:=a))
+  have one : (1:Circle)∈U := 𝒜.mpr                ⟨a,𝒞.mpr                 ⟨ha,by simp⟩,div_self' a⟩
   have rel (x : Circle) (hx : x∈U) (y : Circle) (hy : y∈U) : (x/y)^4=1 ∨ (x/y)^6=1 := by
-    obtain ⟨x,hxF,rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨y,hyF,rfl⟩ := Finset.mem_image.mp hy
-    obtain ⟨hxS,xt⟩ := Finset.mem_filter.mp hxF
-    obtain ⟨hyS,yt⟩ := Finset.mem_filter.mp hyF
+    obtain ⟨x,hxF,rfl⟩ := 𝒜.mp                hx
+    obtain ⟨y,hyF,rfl⟩ := 𝒜.mp                hy
+    obtain ⟨hxS,xt⟩ := 𝒞.mp                 hxF
+    obtain ⟨hyS,yt⟩ := 𝒞.mp                 hyF
     have nt := (CommGroup.torsion Circle).div_mem xt yt
     rw [div_div_div_cancel_right] at nt ⊢
     exact rational_chord_order nt (hr x hxS y hyS)
@@ -2047,7 +2056,7 @@ theorem rational_circle_bound (A : Finset ℂ) (S : Finset Circle) (hSA : ∀z�
     have h₁ := Erdos1082Atom.circle_torsion_neighbors A S hSA ha
     have h₂ := rational_torsion_neighbors S hr ha
     omega
-  · simp [Finset.not_nonempty_iff_eq_empty.mp h]
+  · simp [𝓎.mp                                h]
 end Erdos1082Cover
 end
 end
@@ -2079,7 +2088,7 @@ lemma rationalize_chords (S : Finset Circle) (hn : 2<S.card) (s : ℝ) (hs : 0<s
     (h : ∀x∈S,∀y∈S,∃q:ℚ,dist x y^2=s*q) :
     ∀x∈S,∀y∈S,∃q:ℚ,dist x y^2=(q:ℝ) := by
   classical
-  obtain ⟨x,y,z,hx,hy,hz,hxy,hxz,hyz⟩ := Finset.two_lt_card_iff.mp hn
+  obtain ⟨x,y,z,hx,hy,hz,hxy,hxz,hyz⟩ := 𝓜.mp                      hn
   obtain ⟨u,hu⟩ := h x hx y hy
   obtain ⟨v,hv⟩ := h x hx z hz
   obtain ⟨w,hw⟩ := h y hy z hz
@@ -2118,18 +2127,18 @@ theorem scaled_rational_circle (A B : Finset ℝ²) (c : ℝ²) (r s : ℝ) (hsp
   swap
   · omega
   have hsub : ¬ B ⊆ {c} := by
-    intro h; have hh : B.card ≤ 1 := (Finset.card_le_card h).trans_eq (Finset.card_singleton c); omega
-  obtain ⟨x,hx,hxc⟩ := Finset.not_subset.mp hsub
+    intro h; have hh : B.card ≤ 1 := (𝒢                   h).trans_eq (𝓊                     c); omega
+  obtain ⟨x,hx,hxc⟩ := 𝓍.mp                 hsub
   have hr : 0 < r := (dist_pos.mpr (show x ≠ c by simpa using hxc)).trans_eq (hC x hx)
-  let E := Complex.orthonormalBasisOneI.repr.symm
+  let E := 𝓆.repr.symm                           
   let F (x : ℝ²) := E (x-c) / (r : ℂ)
   have hdist (x y : ℝ²) : dist (F x) (F y) = dist x y / r := by
     rw [dist_eq_norm]; dsimp only [F]
-    rw [←sub_div,norm_div,←map_sub,E.norm_map,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hr,
+    rw [←sub_div,norm_div,←map_sub,E.norm_map,𝓌                ,𝓓               ,abs_of_pos hr,
       show (x-c)-(y-c) = x-y by abel,dist_eq_norm]
   have hFc : F c = 0 := by simp [F]
   have hnorm (x : ℝ²) : ‖F x‖ = dist x c / r := by rw [←dist_zero_right,← hFc,hdist]
-  have hinj : Function.Injective F := by
+  have hinj : 𝒪                  F := by
     intro x y h
     have hxy := hdist x y
     rw [h,dist_self] at hxy
@@ -2137,24 +2146,24 @@ theorem scaled_rational_circle (A B : Finset ℝ²) (c : ℝ²) (r s : ℝ) (hsp
   let G (x : B) : Circle := ⟨F x.1, mem_sphere_zero_iff_norm.mpr (by rw [hnorm,hC _ x.2,div_self hr.ne'])⟩
   let S := B.attach.image G
   let D := (distanceSet A).image (· / r)
-  have hG : Function.Injective G := by
+  have hG : 𝒪                  G := by
     intro u v h
     exact Subtype.ext (hinj (congrArg ((↑) : Circle → ℂ) h))
-  have hSc : S.card = B.card := by dsimp [S]; rw [Finset.card_image_of_injective _ hG,Finset.card_attach]
+  have hSc : S.card = B.card := by dsimp [S]; rw [𝒥                              _ hG,𝓋                 ]
   have hDc : D.card = distinctDistances A := by
-    apply Finset.card_image_of_injective
+    apply 𝒥                             
     exact fun _ _ h => (div_left_inj' hr.ne').mp h
   let A' := A.image F
-  have hs : S.Nonempty := Finset.card_pos.mp (by omega)
+  have hs : S.Nonempty := 𝒳.mp               (by omega)
   have SA (z : Circle) (hz : z∈S) : (z:ℂ)∈A' := by
-    obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp hz
-    exact Finset.mem_image_of_mem F (hBA x.2)
+    obtain ⟨x,_,rfl⟩ := 𝒜.mp                hz
+    exact 𝒦                       F (hBA x.2)
   have hDsub : distanceSet A'⊆D := by
     intro d hd
-    obtain ⟨⟨x,y⟩,hpair,heq⟩ := Finset.mem_image.mp hd
-    obtain ⟨hx,hy,he⟩ := Finset.mem_offDiag.mp hpair
-    obtain ⟨x,hxA,ex⟩ := Finset.mem_image.mp hx
-    obtain ⟨y,hyA,ey⟩ := Finset.mem_image.mp hy
+    obtain ⟨⟨x,y⟩,hpair,heq⟩ := 𝒜.mp                hd
+    obtain ⟨hx,hy,he⟩ := 𝒩.mp                  hpair
+    obtain ⟨x,hxA,ex⟩ := 𝒜.mp                hx
+    obtain ⟨y,hyA,ey⟩ := 𝒜.mp                hy
     change F x=_ at ex
     change F y=_ at ey
     change dist _ _=d at heq
@@ -2162,11 +2171,11 @@ theorem scaled_rational_circle (A B : Finset ℝ²) (c : ℝ²) (r s : ℝ) (hsp
     change _≠_ at he
     rw [← ex, ← ey] at he
     have exy : x≠y := fun e => he (congrArg F e)
-    exact Finset.mem_image.mpr ⟨dist x y,dist_mem hxA hyA exy,(hdist x y).symm.trans heq⟩
-  have hdistA : distinctDistances A'≤distinctDistances A := (Finset.card_le_card hDsub).trans_eq hDc
+    exact 𝒜.mpr                ⟨dist x y,dist_mem hxA hyA exy,(hdist x y).symm.trans heq⟩
+  have hdistA : distinctDistances A'≤distinctDistances A := (𝒢                   hDsub).trans_eq hDc
   have scal (x : Circle) (hx:x∈S) (y : Circle) (hy:y∈S) : ∃q : ℚ,dist x y^2=(s/r^2)*q := by
-    obtain ⟨u,_,rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨v,_,rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨u,_,rfl⟩ := 𝒜.mp                hx
+    obtain ⟨v,_,rfl⟩ := 𝒜.mp                hy
     obtain ⟨q,hq⟩ := hQ _ u.2 _ v.2
     refine ⟨q,?_⟩
     change dist (F u.1) (F v.1)^2=_
@@ -2181,8 +2190,8 @@ theorem critical_rational_circle_bound (A : Finset ℝ²) (hA : A.card=2*distinc
     (A.filter fun x => dist x c=r).card≤A.card/2+2 := by
   classical
   let B := A.filter fun x => dist x c=r
-  have sub : B⊆A := Finset.filter_subset _ _
-  have bound := scaled_rational_circle A B c r s hs sub (fun x hx => (Finset.mem_filter.mp hx).2)
+  have sub : B⊆A := 𝒴                    _ _
+  have bound := scaled_rational_circle A B c r s hs sub (fun x hx => (𝒞.mp                 hx).2)
     (fun x hx y hy => h x (sub hx) y (sub hy))
   change B.card≤A.card/2+2
   omega

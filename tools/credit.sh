@@ -34,10 +34,13 @@ else
   # the site then refuses the credit (not_merged): wait for GitHub to agree, then send
   for TRY in 1 2 3; do
     pr=$(gh api "repos/$REPO/pulls/$PR") || pr=""
-    [ "$(printf '%s' "$pr" | jq -r '.merged // false' 2>/dev/null)" = true ] && break
+    if jq -e '.merged == true' <<< "$pr" >/dev/null 2>&1; then break; fi
+    if [[ $TRY == 3 ]]; then
+      echo "#$PR: GitHub has not confirmed the merge" >&2
+      exit 1
+    fi
     sleep 4
   done
-  [ -n "$pr" ] || exit 1
   own_merge_check=1
 fi
 merge_sha=$(jq -r '.merge_commit_sha // ""' <<< "$pr"); head_sha=$(jq -r '.head.sha // ""' <<< "$pr")
@@ -183,17 +186,28 @@ if [[ ${OMA_CREDIT_BATCH:-0} == 1 ]]; then
   python3 -I "$(dirname "$0")/credit_batch.py" single credit.json
   exit $?
 fi
-# The site answers {"ok":true} when the credit is recorded. A transient error (GitHub or database busy, merge not seen
-# yet) is retried here, then handed to the merger (CREDIT_RETRY_FILE), which retries it every 10 minutes; a refusal
-# for a reason that will not change (unknown problem, bad reduction) is final. not_formalized_yet is not final: the
-# Worker answers it from its build-time catalogue, so a statement formalized after the last deploy is credited once a
-# later deploy has it (as tools/site_batch.sh credit_one): it is retried like a transient error.
-# One try of at most 15 s: a slow or failing site must never hold a verdict slot of the merger; the merger retries
-# failures later in the background.
-for TRY in 1; do
-  OUT=$(curl -sS -m 15 -X POST "$SITE/api/verdict" -H "Content-Type: application/json" --data @credit.json 2>&1 || true)
-  echo "$OUT"
-  printf '%s' "$OUT" | grep -q '"ok":true' && exit 0
-  printf '%s' "$OUT" | grep -qE '"error":"(unknown_problem|unknown_step|unknown_target|bad_reduction|too_many_reductions|not_a_single_new_file|not_a_proof|hyps_out_of_range|bad_request)"' && exit 0
-done
-exit 1
+# An incomplete transfer must reach the retry trap even if curl printed a complete JSON object.
+# Try once per merger slot. Only success or a permanent refusal ends retries.
+OUT=$(curl -sS -m 15 -X POST "$SITE/api/verdict" -H "Content-Type: application/json" --data @credit.json)
+# Keep stdout usable by callers checking for the compact success marker.
+if ! RESULT=$(jq -res '
+  def final_errors:
+    ["unknown_problem", "unknown_step", "unknown_target", "bad_reduction", "too_many_reductions",
+     "not_a_single_new_file", "not_a_proof", "hyps_out_of_range", "bad_request"];
+  if length != 1 or (.[0] | type) != "object" then empty
+  else .[0] |
+    if .ok == true and .error == null then @json
+    elif (.ok == false or (has("ok") | not)) and (.error | type == "string" and test("^[a-z_]{1,40}$")) then
+      .error as $err | if any(final_errors[]; . == $err) then {error} | @json else "retry " + $err end
+    else empty end
+  end
+' <<< "$OUT"); then
+  echo "credit #$PR: no complete acknowledgment or permanent refusal; will retry" >&2
+  exit 1
+fi
+if [[ $RESULT == "retry "* ]]; then
+  # Preserve the validated reason for existing callers, but signal a retry.
+  printf '{"error":"%s"}\n' "${RESULT#retry }"
+  exit 1
+fi
+printf '%s\n' "$RESULT"
