@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H2_R1
 
 -- Step Erdos1052.erdos_1052.R2.H2.R2.H2.R1.H1.R2.H2.R1.H1: for odd a, -2 is a square mod q so q is 1 or 3 mod 8; the valuations of 1+q follow, and a number 5 mod 6 has an odd prime factor 2 mod 3
 
-namespace OMA.P_Erdos1052_oddseed
-
 theorem v2_lt (m k : ℕ) (hm : m ≠ 0) (h : ¬ 2 ^ k ∣ m) : m.factorization 2 < k := by
   by_contra hc
   exact h ((Nat.prime_two.pow_dvd_iff_le_factorization hm).mpr (by omega))
@@ -40,11 +38,7 @@ theorem exists_two_mod_three : ∀ m : ℕ, m % 3 = 2 → ∃ w : ℕ, w.Prime �
     · exact ⟨p, hp, h2, ⟨c, hc⟩⟩
 
 -- For a prime q > 3 dividing 2^a + 1 with a odd, -2 is a square mod q, so q is 1 or 3 mod 8.
-theorem step : ∀ q a : ℕ, q.Prime → 3 < q → Odd a → q ∣ 2 ^ a + 1 →
-    (q % 8 = 1 ∨ q % 8 = 3) ∧
-    (q % 8 = 1 → (1 + q).factorization 2 = 1) ∧
-    (q % 8 = 3 → (1 + q).factorization 2 = 2) ∧
-    (q % 24 = 19 → ∃ w : ℕ, w.Prime ∧ w ≠ 2 ∧ w % 3 = 2 ∧ w ∣ ordCompl[2] (1 + q)) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H2_R1.H1 := by
   rintro q a hq hq3 ⟨k, hk⟩ hd
   haveI : Fact q.Prime := ⟨hq⟩
   have h : (2 : ZMod q) ^ a = -1 := by
@@ -80,8 +74,3 @@ theorem step : ∀ q a : ℕ, q.Prime → 3 < q → Odd a → q ∣ 2 ^ a + 1 �
       omega
     · rw [hv, e4]
       exact hwd
-
-end OMA.P_Erdos1052_oddseed
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H2_R1.H1 :=
-  OMA.P_Erdos1052_oddseed.step

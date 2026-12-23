@@ -15,7 +15,7 @@ theorem dx_pow (k : ℕ) (p : ℝ × ℝ) :
     px (f0 ^ k) p = (k : ℝ) * (p.1 + p.2) ^ (k - 1) := by
   have h : HasDerivAt (fun s : ℝ => (s + p.2) ^ k) ((k : ℝ) * (p.1 + p.2) ^ (k - 1) * 1) p.1 :=
     (hasDerivAt_id p.1 |>.add_const p.2).pow k
-  simp only [mul_one] at h
+  simp at h
   have e : (fun s => (f0 ^ k) (s, p.2)) = fun s => (s + p.2) ^ k := rfl
   unfold px
   rw [e]
@@ -25,7 +25,7 @@ theorem dt_pow (k : ℕ) (p : ℝ × ℝ) :
     pt (f0 ^ k) p = (k : ℝ) * (p.1 + p.2) ^ (k - 1) := by
   have h : HasDerivAt (fun s : ℝ => (p.1 + s) ^ k) ((k : ℝ) * (p.1 + p.2) ^ (k - 1) * 1) p.2 :=
     (hasDerivAt_id p.2 |>.const_add p.1).pow k
-  simp only [mul_one] at h
+  simp at h
   have e : (fun s => (f0 ^ k) (p.1, s)) = fun s => (p.1 + s) ^ k := rfl
   unfold pt
   rw [e]
@@ -55,7 +55,7 @@ theorem W_zero (p : ℝ × ℝ) : W f0 1 e1 p = 0 := by
   apply Matrix.det_zero_of_row_eq (i := (1 : Fin 3)) (j := (2 : Fin 3)) (by decide)
   funext c
   show D (1, 0) (f0 ^ (c.val + 1)) p = D (0, 1) (f0 ^ (c.val + 1)) p
-  simp only [D, Function.iterate_one, Function.iterate_zero, id]
+  simp [D]
   rw [dx_pow, dt_pow]
 
 end OMA.P342982
@@ -65,6 +65,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_342982.main) := by
   obtain ⟨p, hp⟩ := h OMA.P342982.f0 OMA.P342982.f0_analytic (fun p => by
     have h1 := OMA.P342982.dx_pow 1 p
     have h2 := OMA.P342982.dt_pow 1 p
-    simp only [pow_one, Nat.cast_one, one_mul, Nat.sub_self, pow_zero] at h1 h2
+    simp at h1 h2
     rw [h1, h2]; norm_num) 1 OMA.P342982.e1
   exact hp (OMA.P342982.W_zero p)

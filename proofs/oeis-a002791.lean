@@ -13,7 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a002791.main := by
     have hp := Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp hd).1 (by omega : 0<n)
     by_cases h : d≤4
     · interval_cases d <;> decide
-    · simp [show ¬d≤4 from h,show 4<d by omega,show d≠1 by omega,show d≠2 by omega,show d≠3 by omega]
+    · split_ifs <;> omega
   simp only [sum_add_distrib,← mul_sum,sum_ite_eq',Nat.mem_divisors,hn0,and_true,one_dvd,if_true] at h
   rw [← sum_filter,← sum_filter] at h
   simp [hn0] at h
@@ -25,3 +25,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a002791.main := by
     interval_cases r <;> simp [f] <;> split_ifs <;> omega
   rw [hf]
   linarith
+

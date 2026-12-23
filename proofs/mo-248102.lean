@@ -1,16 +1,16 @@
 import OMAStatements.S_mo_248102
-import Mathlib
 open Polynomial
-private theorem parametrize (F : Type) [Field F] [CharP F 2] (t s : F) (hs : s^2=t^3) (hd : t^2+t^3*s ≠ 0) :
+open MvPolynomial renaming X → mX, C → mC
+theorem parametrize (F : Type) [Field F] [CharP F 2] (t s : F) (hs : s^2=t^3) (hd : t^2+t^3*s ≠ 0) :
  ∃ (a b : Polynomial F) (h : MvPolynomial (Fin 2) F),
  b^2+C (t^3)*b=a^4+C (t^2)*a+C t ∧ b+a^2+C s*a=X ∧
- aeval (MvPolynomial.X 1+MvPolynomial.X 0^2+MvPolynomial.C s*MvPolynomial.X 0) a - MvPolynomial.X 0 = h*(MvPolynomial.X 1^2+MvPolynomial.C (t^3)*MvPolynomial.X 1-(MvPolynomial.X 0^4+MvPolynomial.C (t^2)*MvPolynomial.X 0+MvPolynomial.C t)) := by
+ aeval (mX 1+mX 0^2+mC s*mX 0) a - mX 0 = h*(mX 1^2+mC (t^3)*mX 1-(mX 0^4+mC (t^2)*mX 0+mC t)) := by
  let d := t^2+t^3*s
  let a : Polynomial F := C d⁻¹*(X^2+C (t^3)*X+C t)
  let b := X+a^2+C s*a
  have h2 : (2 : Polynomial F) = 0 := CharP.cast_eq_zero _ 2
  have h2' : (2 : MvPolynomial (Fin 2) F) = 0 := CharP.cast_eq_zero _ 2
- refine ⟨a,b,MvPolynomial.C d⁻¹, ?_, ?_, ?_⟩
+ refine ⟨a,b,mC d⁻¹, ?_, ?_, ?_⟩
  · have ha : C d*a = X^2+C (t^3)*X+C t := by dsimp only [a]; rw [← mul_assoc, ← map_mul, mul_inv_cancel₀ hd, map_one, one_mul]
    have hh := congrArg (C : F → Polynomial F) hs
    simp only [map_pow] at hh
@@ -24,11 +24,11 @@ private theorem parametrize (F : Type) [Field F] [CharP F 2] (t s : F) (hs : s^2
  · dsimp only [b]; ring_nf; simp [h2]
  · dsimp only [a]
    simp only [map_mul, map_add, map_pow, aeval_C, aeval_X]
-   let x : MvPolynomial (Fin 2) F := MvPolynomial.X 0
-   have hh := congrArg (MvPolynomial.C (σ := Fin 2) : F → MvPolynomial (Fin 2) F) hs
+   let x : MvPolynomial (Fin 2) F := mX 0
+   have hh := congrArg (mC (σ := Fin 2) : F → MvPolynomial (Fin 2) F) hs
    simp only [map_pow] at hh
-   have he : MvPolynomial.C (σ := Fin 2) d⁻¹ * (MvPolynomial.C t^2+MvPolynomial.C t^3*MvPolynomial.C s) = 1 := by rw [← map_pow, ← map_pow, ← map_mul, ← map_add, ← map_mul]; simp [d, hd]
-   linear_combination (norm := skip) x*he + MvPolynomial.C d⁻¹*x^2*hh
+   have he : mC (σ := Fin 2) d⁻¹ * (mC t^2+mC t^3*mC s) = 1 := by rw [← map_pow, ← map_pow, ← map_mul, ← map_add, ← map_mul]; simp [d, hd]
+   linear_combination (norm := skip) x*he + mC d⁻¹*x^2*hh
    dsimp [x]
    ring_nf
    simp [h2']

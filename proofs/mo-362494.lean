@@ -1,4 +1,11 @@
 import OMAStatements.S_mo_362494
+open Bool renaming false_eq_true → z0,false_and → zn,true_and → xa,and_true → xg,and_false → xv,or_eq_false_iff → qb,true_or → qx,and_eq_true → j9
+open Int renaming mul_assoc → z1,mul_comm → z2,mul_left_comm → z3,natCast_mul → za,mul_ne_zero → zv,neg_mul → zy,mul_one → x8,add_mul → x9,toNat_of_nonneg → xm,emod_nonneg → xn,zero_mul → xu,natAbs_natCast → q2,mul_add → q5,mul_eq_zero → q7,mul_neg → q9,natAbs_mul → qa,natAbs_ne_zero → qe,mul_zero → qi,add_zero → qj,one_mul → j3,natAbs_of_nonneg → j4,natAbs → j5,mul_emod_left → j6,emod → jc
+open List renaming length_cons → zb,mem_append → zd,filter_cons → zf,getElem?_cons_succ → zm,mem_filter → x6,filter_append → xe,cons_append → xl,length_append → xq,getD → xw,contains_cons → q1,getElem?_cons_zero → q6,mem_map → qh,append_assoc → qk,nil_append → qo,length_nil → qp,length_map → qq,filterMap → qr,singleton_append → qy,zipIdx → j1,filter → j2
+open List.Mem renaming head → zk,tail → xf
+open Nat renaming mul_ne_zero → z4,succ_pos → z5,lt_succ_self → z6,mod_mod → z7,succ_ne_zero → z8,lt_succ_of_lt → z9,mul_mod → zc,succ_lt_succ → ze,mul_mod_mod → zg,lt_of_lt_of_le → zh,add_sub_cancel → zi,lt_trans → zj,mod_eq_of_lt → zl,mod_mul_mod → zo,add_mod → zp,mul_assoc → zr,sub_zero → zt,mul_comm → zu,mul_div_cancel' → zw,le_of_dvd → zx,zero_le → zz,le_refl → x4,mod_add_mod → x5,mul_one → x7,gcd_pos_of_pos_right → xb,ne_of_gt → xc,le_of_lt → xd,mul_left_comm → xh,gcd_dvd_right → xi,pow_succ → xj,gcd_dvd_left → xk,pos_of_ne_zero → xo,mod_eq_sub_mod → xp,zero_mod → xr,add_zero → xt,pow_mod → xx,one_mul → xy,add_mul → xz,mod_lt → q0,add_mul_mod_self_left → q3,div_pos → q4,mul_add → q8,sub_add_cancel → qc,div_mul_cancel → qd,zero_add → qf,pow_zero → qg,one_pos → qm,add_mod_mod → qn,eq_of_mul_eq_mul_right → qs,eq_of_mul_eq_mul_left → qt,dvd_mul_right_of_dvd → qu,dvd_zero → qv,add_comm → qw,pow_pos → qz,succ_sub_one → j7,succ_le_succ → j8,le_antisymm → ja,div_lt_self → jb
+open Option renaming getD_some → ql
+
 
 namespace OMA.P_mo_362494
 
@@ -13,9 +20,9 @@ private def ratInv (x : RatQ) : RatQ :=
   else if x.num > 0 then RatQ.mkReduced (x.den : Int) x.num.natAbs
   else RatQ.mkReduced (-(x.den : Int)) x.num.natAbs
 
-private lemma den_pos (x : RatQ) : 0 < x.den := Nat.succ_pos x.denPred
+private lemma den_pos (x : RatQ) : 0 < x.den := z5 x.denPred
 
-private lemma den_ne_zero (x : RatQ) : x.den ≠ 0 := Nat.succ_ne_zero x.denPred
+private lemma den_ne_zero (x : RatQ) : x.den ≠ 0 := z8 x.denPred
 
 private lemma den_int_ne_zero (x : RatQ) : (x.den : Int) ≠ 0 := by
   intro h
@@ -24,7 +31,7 @@ private lemma den_int_ne_zero (x : RatQ) : (x.den : Int) ≠ 0 := by
 private lemma int_mul_right_cancel {a b c : Int} (hc : c ≠ 0) (h : a * c = b * c) : a = b := by
   have h1 : (a - b) * c = 0 := by
     rw [Int.sub_mul, h, Int.sub_self]
-  cases Int.mul_eq_zero.mp h1 with
+  cases q7.mp h1 with
   | inl h2 => exact Int.sub_eq_zero.mp h2
   | inr h2 => exact absurd h2 hc
 
@@ -35,16 +42,16 @@ private lemma ratEq_symm {x y : RatQ} (h : ratEq x y) : ratEq y x := h.symm
 private lemma ratEq_trans {x y z : RatQ} (hxy : ratEq x y) (hyz : ratEq y z) : ratEq x z := by
   apply int_mul_right_cancel (den_int_ne_zero y)
   have h1 : x.num * (z.den : Int) * (y.den : Int) = (x.num * (y.den : Int)) * (z.den : Int) := by
-    rw [Int.mul_assoc, Int.mul_comm (z.den : Int) (y.den : Int), ← Int.mul_assoc]
+    rw [z1, z2 (z.den : Int) (y.den : Int), ← z1]
   have h2 : z.num * (x.den : Int) * (y.den : Int) = (z.num * (y.den : Int)) * (x.den : Int) := by
-    rw [Int.mul_assoc, Int.mul_comm (x.den : Int) (y.den : Int), ← Int.mul_assoc]
+    rw [z1, z2 (x.den : Int) (y.den : Int), ← z1]
   rw [h1, h2, hxy, ← hyz]
-  rw [Int.mul_assoc, Int.mul_comm (x.den : Int) (z.den : Int), ← Int.mul_assoc]
+  rw [z1, z2 (x.den : Int) (z.den : Int), ← z1]
 
 private lemma ratEq_zero_iff (x : RatQ) : ratEq x 0 ↔ x.num = 0 := by
   unfold ratEq
   change x.num * (1 : Int) = 0 * (x.den : Int) ↔ x.num = 0
-  rw [Int.mul_one, Int.zero_mul]
+  rw [x8, xu]
 
 private lemma ratEq_ofInt_iff (a b : Int) : ratEq (RatQ.ofInt a) (RatQ.ofInt b) ↔ a = b := by
   unfold ratEq RatQ.ofInt RatQ.den
@@ -63,10 +70,10 @@ private lemma int_ediv_mul_cancel_of_dvd {a : Int} {g : Nat} (hg : g ∣ a.natAb
       refine ⟨-(k : Int), ?_⟩
       have h1 : (Int.negSucc m).natAbs = m + 1 := rfl
       rw [h1] at hk
-      rw [Int.negSucc_eq, Int.mul_neg]
+      rw [Int.negSucc_eq, q9]
       exact congrArg Neg.neg (by exact_mod_cast hk)
   have h := Int.mul_ediv_cancel' hd
-  rw [Int.mul_comm] at h
+  rw [z2] at h
   exact h
 
 private lemma mkReduced_spec (a : Int) (b : Nat) (hb : b ≠ 0) :
@@ -77,32 +84,30 @@ private lemma mkReduced_spec (a : Int) (b : Nat) (hb : b ≠ 0) :
     | zero => exact absurd rfl hb
     | succ _ => rfl
   rw [hb_eq]
-  simp only [Bool.false_eq_true, ↓reduceIte]
-  have hg_pos : 0 < Nat.gcd a.natAbs b := Nat.gcd_pos_of_pos_right a.natAbs (Nat.pos_of_ne_zero hb)
-  have hg_ne : Nat.gcd a.natAbs b ≠ 0 := Nat.ne_of_gt hg_pos
+  simp only [z0, ↓reduceIte]
+  have hg_pos : 0 < Nat.gcd a.natAbs b := xb a.natAbs (xo hb)
+  have hg_ne : Nat.gcd a.natAbs b ≠ 0 := xc hg_pos
   have hg_eq : (Nat.gcd a.natAbs b == 0) = false := beq_false_of_ne hg_ne
-  simp only [hg_eq, Bool.false_eq_true, ↓reduceIte]
-  have hga : Nat.gcd a.natAbs b ∣ a.natAbs := Nat.gcd_dvd_left a.natAbs b
-  have hgb : Nat.gcd a.natAbs b ∣ b := Nat.gcd_dvd_right a.natAbs b
-  have hbg_pos : 0 < b / Nat.gcd a.natAbs b :=
-    Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hb) hgb) hg_pos
-  have hbg_sub : b / Nat.gcd a.natAbs b - 1 + 1 = b / Nat.gcd a.natAbs b :=
-    Nat.sub_add_cancel hbg_pos
+  simp only [hg_eq, z0, ↓reduceIte]
+  have hga : Nat.gcd a.natAbs b ∣ a.natAbs := xk a.natAbs b
+  have hgb : Nat.gcd a.natAbs b ∣ b := xi a.natAbs b
+  have hbg_pos : 0 < b / Nat.gcd a.natAbs b := q4 (zx (xo hb) hgb) hg_pos
+  have hbg_sub : b / Nat.gcd a.natAbs b - 1 + 1 = b / Nat.gcd a.natAbs b := qc hbg_pos
   rw [hbg_sub]
   have hb_eq2 : (b : Int) = (Nat.gcd a.natAbs b : Int) * ((b / Nat.gcd a.natAbs b : Nat) : Int) := by
-    have := Nat.mul_div_cancel' hgb
+    have := zw hgb
     exact_mod_cast this.symm
-  rw [hb_eq2, ← Int.mul_assoc, int_ediv_mul_cancel_of_dvd hga]
+  rw [hb_eq2, ← z1, int_ediv_mul_cancel_of_dvd hga]
 
 private lemma ratEq_add_spec (x y : RatQ) :
     (x + y).num * ((x.den * y.den : Nat) : Int) =
       (x.num * (y.den : Int) + y.num * (x.den : Int)) * ((x + y).den : Int) :=
-  mkReduced_spec _ _ (Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y))
+  mkReduced_spec _ _ (z4 (den_ne_zero x) (den_ne_zero y))
 
 private lemma ratEq_mul_spec (x y : RatQ) :
     (x * y).num * ((x.den * y.den : Nat) : Int) =
       (x.num * y.num) * ((x * y).den : Int) :=
-  mkReduced_spec _ _ (Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y))
+  mkReduced_spec _ _ (z4 (den_ne_zero x) (den_ne_zero y))
 
 private lemma ratEq_add_congr {x₁ x₂ y₁ y₂ : RatQ}
     (hx : ratEq x₁ x₂) (hy : ratEq y₁ y₂) : ratEq (x₁ + y₁) (x₂ + y₂) := by
@@ -110,38 +115,38 @@ private lemma ratEq_add_congr {x₁ x₂ y₁ y₂ : RatQ}
   have h1 := ratEq_add_spec x₁ y₁
   have h2 := ratEq_add_spec x₂ y₂
   apply int_mul_right_cancel (c := ((x₁.den * y₁.den : Nat) : Int) * ((x₂.den * y₂.den : Nat) : Int))
-  · exact Int.mul_ne_zero
-      (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero x₁) (den_ne_zero y₁))
-      (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero x₂) (den_ne_zero y₂))
+  · exact zv
+      (by exact_mod_cast z4 (den_ne_zero x₁) (den_ne_zero y₁))
+      (by exact_mod_cast z4 (den_ne_zero x₂) (den_ne_zero y₂))
   have hl : (x₁ + y₁).num * ((x₂ + y₂).den : Int) *
       (((x₁.den * y₁.den : Nat) : Int) * ((x₂.den * y₂.den : Nat) : Int)) =
       ((x₁ + y₁).num * ((x₁.den * y₁.den : Nat) : Int)) * ((x₂ + y₂).den : Int) *
         ((x₂.den * y₂.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   have hr : (x₂ + y₂).num * ((x₁ + y₁).den : Int) *
       (((x₁.den * y₁.den : Nat) : Int) * ((x₂.den * y₂.den : Nat) : Int)) =
       ((x₂ + y₂).num * ((x₂.den * y₂.den : Nat) : Int)) * ((x₁ + y₁).den : Int) *
         ((x₁.den * y₁.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   rw [hl, hr, h1, h2]
-  simp only [Int.natCast_mul, Int.add_mul]
+  simp only [za, x9]
   have t1 : x₁.num * (y₁.den : Int) * ((x₁ + y₁).den : Int) * ((x₂ + y₂).den : Int) *
         ((x₂.den : Int) * (y₂.den : Int)) =
       (x₁.num * (x₂.den : Int)) * (y₁.den : Int) * (y₂.den : Int) *
         ((x₁ + y₁).den : Int) * ((x₂ + y₂).den : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   have t2 : y₁.num * (x₁.den : Int) * ((x₁ + y₁).den : Int) * ((x₂ + y₂).den : Int) *
         ((x₂.den : Int) * (y₂.den : Int)) =
       (y₁.num * (y₂.den : Int)) * (x₁.den : Int) * (x₂.den : Int) *
         ((x₁ + y₁).den : Int) * ((x₂ + y₂).den : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   rw [t1, t2, hx, hy]
-  simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+  simp only [z1, z3, z2]
 
 private lemma ratEq_neg_congr {x₁ x₂ : RatQ} (hx : ratEq x₁ x₂) : ratEq (-x₁) (-x₂) := by
   unfold ratEq at hx ⊢
   change (-x₁.num) * (x₂.den : Int) = (-x₂.num) * (x₁.den : Int)
-  rw [Int.neg_mul, Int.neg_mul, hx]
+  rw [zy, zy, hx]
 
 private lemma ratEq_sub_congr {x₁ x₂ y₁ y₂ : RatQ}
     (hx : ratEq x₁ x₂) (hy : ratEq y₁ y₂) : ratEq (x₁ - y₁) (x₂ - y₂) :=
@@ -153,49 +158,49 @@ private lemma ratEq_mul_congr {x₁ x₂ y₁ y₂ : RatQ}
   have h1 := ratEq_mul_spec x₁ y₁
   have h2 := ratEq_mul_spec x₂ y₂
   apply int_mul_right_cancel (c := ((x₁.den * y₁.den : Nat) : Int) * ((x₂.den * y₂.den : Nat) : Int))
-  · exact Int.mul_ne_zero
-      (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero x₁) (den_ne_zero y₁))
-      (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero x₂) (den_ne_zero y₂))
+  · exact zv
+      (by exact_mod_cast z4 (den_ne_zero x₁) (den_ne_zero y₁))
+      (by exact_mod_cast z4 (den_ne_zero x₂) (den_ne_zero y₂))
   have hl : (x₁ * y₁).num * ((x₂ * y₂).den : Int) *
       (((x₁.den * y₁.den : Nat) : Int) * ((x₂.den * y₂.den : Nat) : Int)) =
       ((x₁ * y₁).num * ((x₁.den * y₁.den : Nat) : Int)) * ((x₂ * y₂).den : Int) *
         ((x₂.den * y₂.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   have hr : (x₂ * y₂).num * ((x₁ * y₁).den : Int) *
       (((x₁.den * y₁.den : Nat) : Int) * ((x₂.den * y₂.den : Nat) : Int)) =
       ((x₂ * y₂).num * ((x₂.den * y₂.den : Nat) : Int)) * ((x₁ * y₁).den : Int) *
         ((x₁.den * y₁.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   rw [hl, hr, h1, h2]
-  simp only [Int.natCast_mul]
+  simp only [za]
   have t1 : x₁.num * y₁.num * ((x₁ * y₁).den : Int) * ((x₂ * y₂).den : Int) *
         ((x₂.den : Int) * (y₂.den : Int)) =
       (x₁.num * (x₂.den : Int)) * (y₁.num * (y₂.den : Int)) *
         ((x₁ * y₁).den : Int) * ((x₂ * y₂).den : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   rw [t1, hx, hy]
-  simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+  simp only [z1, z3, z2]
 
 private lemma ratEq_add_comm (x y : RatQ) : ratEq (x + y) (y + x) := by
   unfold ratEq
   have h1 := ratEq_add_spec x y
   have h2 := ratEq_add_spec y x
   apply int_mul_right_cancel (c := ((x.den * y.den : Nat) : Int))
-  · exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y)
+  · exact_mod_cast z4 (den_ne_zero x) (den_ne_zero y)
   have h2' : (y + x).num * ((x.den * y.den : Nat) : Int) =
       (x.num * (y.den : Int) + y.num * (x.den : Int)) * ((y + x).den : Int) := by
-    rw [Nat.mul_comm x.den y.den, Int.add_comm]
+    rw [zu x.den y.den, Int.add_comm]
     exact h2
   calc (x + y).num * ((y + x).den : Int) * ((x.den * y.den : Nat) : Int)
       = ((x + y).num * ((x.den * y.den : Nat) : Int)) * ((y + x).den : Int) := by
-        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+        simp only [z1, z3, z2]
     _ = (x.num * (y.den : Int) + y.num * (x.den : Int)) * ((x + y).den : Int) * ((y + x).den : Int) := by
         rw [h1]
     _ = ((x.num * (y.den : Int) + y.num * (x.den : Int)) * ((y + x).den : Int)) * ((x + y).den : Int) := by
-        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+        simp only [z1, z3, z2]
     _ = (y + x).num * ((x.den * y.den : Nat) : Int) * ((x + y).den : Int) := by rw [← h2']
     _ = (y + x).num * ((x + y).den : Int) * ((x.den * y.den : Nat) : Int) := by
-        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+        simp only [z1, z3, z2]
 
 private lemma ratEq_add_zero (x : RatQ) : ratEq (x + 0) x := by
   unfold ratEq
@@ -204,7 +209,7 @@ private lemma ratEq_add_zero (x : RatQ) : ratEq (x + 0) x := by
   have h0n : (0 : RatQ).num = 0 := rfl
   have hmul : ((x.den * (0 : RatQ).den : Nat) : Int) = (x.den : Int) := by
     change ((x.den * 1 : Nat) : Int) = (x.den : Int); simp
-  rw [hmul, h0d, h0n, Int.mul_one, Int.zero_mul, Int.add_zero] at h1
+  rw [hmul, h0d, h0n, x8, xu, qj] at h1
   exact h1
 
 private lemma ratEq_zero_add (x : RatQ) : ratEq (0 + x) x :=
@@ -215,10 +220,10 @@ private lemma ratEq_add_neg (x : RatQ) : ratEq (x + -x) 0 := by
   have h1 := ratEq_add_spec x (-x)
   have hneg_num : (-x).num = -x.num := rfl
   have hneg_den : (-x).den = x.den := rfl
-  rw [hneg_num, hneg_den, Int.neg_mul, Int.add_right_neg, Int.zero_mul] at h1
+  rw [hneg_num, hneg_den, zy, Int.add_right_neg, xu] at h1
   exact int_mul_right_cancel (c := ((x.den * x.den : Nat) : Int))
-    (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero x))
-    (by rw [h1, Int.zero_mul])
+    (by exact_mod_cast z4 (den_ne_zero x) (den_ne_zero x))
+    (by rw [h1, xu])
 
 private lemma ratEq_add_assoc (x y z : RatQ) : ratEq ((x + y) + z) (x + (y + z)) := by
   unfold ratEq
@@ -229,61 +234,61 @@ private lemma ratEq_add_assoc (x y z : RatQ) : ratEq ((x + y) + z) (x + (y + z))
   apply int_mul_right_cancel
     (c := (((x + y).den * z.den : Nat) : Int) * ((x.den * (y + z).den : Nat) : Int) *
       ((x.den * y.den * z.den : Nat) : Int))
-  · exact Int.mul_ne_zero
-      (Int.mul_ne_zero
-        (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero (x + y)) (den_ne_zero z))
-        (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero (y + z))))
-      (by exact_mod_cast Nat.mul_ne_zero (Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y)) (den_ne_zero z))
+  · exact zv
+      (zv
+        (by exact_mod_cast z4 (den_ne_zero (x + y)) (den_ne_zero z))
+        (by exact_mod_cast z4 (den_ne_zero x) (den_ne_zero (y + z))))
+      (by exact_mod_cast z4 (z4 (den_ne_zero x) (den_ne_zero y)) (den_ne_zero z))
   have hl : (x + y + z).num * ((x + (y + z)).den : Int) *
       ((((x + y).den * z.den : Nat) : Int) * ((x.den * (y + z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int)) =
       ((x + y + z).num * (((x + y).den * z.den : Nat) : Int)) *
         ((x + (y + z)).den : Int) * ((x.den * (y + z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   have hr : (x + (y + z)).num * ((x + y + z).den : Int) *
       ((((x + y).den * z.den : Nat) : Int) * ((x.den * (y + z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int)) =
       ((x + (y + z)).num * ((x.den * (y + z).den : Nat) : Int)) *
         ((x + y + z).den : Int) * (((x + y).den * z.den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   rw [hl, hr, h1, h2]
-  simp only [Int.natCast_mul, Int.add_mul]
+  simp only [za, x9]
   have s1 : (x + y).num * (z.den : Int) * ((x + y + z).den : Int) * ((x + (y + z)).den : Int) *
       ((x.den : Int) * ((y + z).den : Int)) * ((x.den : Int) * (y.den : Int) * (z.den : Int)) =
       ((x + y).num * ((x.den * y.den : Nat) : Int)) *
         ((z.den : Int) * (z.den : Int) * (x.den : Int) * ((y + z).den : Int) *
           ((x + y + z).den : Int) * ((x + (y + z)).den : Int)) := by
-    simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [za, z1, z3, z2]
   have s2 : (y + z).num * (x.den : Int) * ((x + (y + z)).den : Int) * ((x + y + z).den : Int) *
       (((x + y).den : Int) * (z.den : Int)) * ((x.den : Int) * (y.den : Int) * (z.den : Int)) =
       ((y + z).num * ((y.den * z.den : Nat) : Int)) *
         ((x.den : Int) * (x.den : Int) * (z.den : Int) * ((x + y).den : Int) *
           ((x + y + z).den : Int) * ((x + (y + z)).den : Int)) := by
-    simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [za, z1, z3, z2]
   rw [s1, s2, hxy, hyz]
-  simp only [Int.add_mul, Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm, Int.add_assoc]
+  simp only [x9, q5, z1, z3, z2, Int.add_assoc]
 
 private lemma ratEq_mul_comm (x y : RatQ) : ratEq (x * y) (y * x) := by
   unfold ratEq
   have h1 := ratEq_mul_spec x y
   have h2 := ratEq_mul_spec y x
   apply int_mul_right_cancel (c := ((x.den * y.den : Nat) : Int))
-  · exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y)
+  · exact_mod_cast z4 (den_ne_zero x) (den_ne_zero y)
   have h2' : (y * x).num * ((x.den * y.den : Nat) : Int) =
       (x.num * y.num) * ((y * x).den : Int) := by
-    rw [Nat.mul_comm x.den y.den, Int.mul_comm x.num y.num]
+    rw [zu x.den y.den, z2 x.num y.num]
     exact h2
   calc (x * y).num * ((y * x).den : Int) * ((x.den * y.den : Nat) : Int)
       = ((x * y).num * ((x.den * y.den : Nat) : Int)) * ((y * x).den : Int) := by
-        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+        simp only [z1, z3, z2]
     _ = (x.num * y.num) * ((x * y).den : Int) * ((y * x).den : Int) := by rw [h1]
     _ = ((x.num * y.num) * ((y * x).den : Int)) * ((x * y).den : Int) := by
-        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+        simp only [z1, z3, z2]
     _ = (y * x).num * ((x.den * y.den : Nat) : Int) * ((x * y).den : Int) := by rw [← h2']
     _ = (y * x).num * ((x * y).den : Int) * ((x.den * y.den : Nat) : Int) := by
-        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+        simp only [z1, z3, z2]
 
 private lemma ratEq_mul_one (x : RatQ) : ratEq (x * 1) x := by
   unfold ratEq
@@ -291,7 +296,7 @@ private lemma ratEq_mul_one (x : RatQ) : ratEq (x * 1) x := by
   have hmul : ((x.den * (1 : RatQ).den : Nat) : Int) = (x.den : Int) := by
     change ((x.den * 1 : Nat) : Int) = (x.den : Int); simp
   have h1n : (1 : RatQ).num = 1 := rfl
-  rw [hmul, h1n, Int.mul_one] at h1
+  rw [hmul, h1n, x8] at h1
   exact h1
 
 private lemma ratEq_one_mul (x : RatQ) : ratEq (1 * x) x :=
@@ -301,10 +306,10 @@ private lemma ratEq_mul_zero (x : RatQ) : ratEq (x * 0) 0 := by
   rw [ratEq_zero_iff]
   have h1 := ratEq_mul_spec x 0
   have h0n : (0 : RatQ).num = 0 := rfl
-  rw [h0n, Int.mul_zero, Int.zero_mul] at h1
+  rw [h0n, qi, xu] at h1
   exact int_mul_right_cancel (c := ((x.den * (0 : RatQ).den : Nat) : Int))
-    (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero 0))
-    (by rw [h1, Int.zero_mul])
+    (by exact_mod_cast z4 (den_ne_zero x) (den_ne_zero 0))
+    (by rw [h1, xu])
 
 private lemma ratEq_zero_mul (x : RatQ) : ratEq (0 * x) 0 :=
   ratEq_trans (ratEq_mul_comm 0 x) (ratEq_mul_zero x)
@@ -318,41 +323,41 @@ private lemma ratEq_mul_assoc (x y z : RatQ) : ratEq ((x * y) * z) (x * (y * z))
   apply int_mul_right_cancel
     (c := (((x * y).den * z.den : Nat) : Int) * ((x.den * (y * z).den : Nat) : Int) *
       ((x.den * y.den * z.den : Nat) : Int))
-  · exact Int.mul_ne_zero
-      (Int.mul_ne_zero
-        (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero (x * y)) (den_ne_zero z))
-        (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero (y * z))))
-      (by exact_mod_cast Nat.mul_ne_zero (Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y)) (den_ne_zero z))
+  · exact zv
+      (zv
+        (by exact_mod_cast z4 (den_ne_zero (x * y)) (den_ne_zero z))
+        (by exact_mod_cast z4 (den_ne_zero x) (den_ne_zero (y * z))))
+      (by exact_mod_cast z4 (z4 (den_ne_zero x) (den_ne_zero y)) (den_ne_zero z))
   have hl : (x * y * z).num * ((x * (y * z)).den : Int) *
       ((((x * y).den * z.den : Nat) : Int) * ((x.den * (y * z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int)) =
       ((x * y * z).num * (((x * y).den * z.den : Nat) : Int)) *
         ((x * (y * z)).den : Int) * ((x.den * (y * z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   have hr : (x * (y * z)).num * ((x * y * z).den : Int) *
       ((((x * y).den * z.den : Nat) : Int) * ((x.den * (y * z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int)) =
       ((x * (y * z)).num * ((x.den * (y * z).den : Nat) : Int)) *
         ((x * y * z).den : Int) * (((x * y).den * z.den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   rw [hl, hr, h1, h2]
-  simp only [Int.natCast_mul]
+  simp only [za]
   have s1 : (x * y).num * z.num * ((x * y * z).den : Int) * ((x * (y * z)).den : Int) *
       ((x.den : Int) * ((y * z).den : Int)) * ((x.den : Int) * (y.den : Int) * (z.den : Int)) =
       ((x * y).num * ((x.den * y.den : Nat) : Int)) *
         (z.num * (x.den : Int) * (z.den : Int) * ((y * z).den : Int) *
           ((x * y * z).den : Int) * ((x * (y * z)).den : Int)) := by
-    simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [za, z1, z3, z2]
   have s2 : x.num * (y * z).num * ((x * (y * z)).den : Int) * ((x * y * z).den : Int) *
       (((x * y).den : Int) * (z.den : Int)) * ((x.den : Int) * (y.den : Int) * (z.den : Int)) =
       ((y * z).num * ((y.den * z.den : Nat) : Int)) *
         (x.num * (x.den : Int) * (z.den : Int) * ((x * y).den : Int) *
           ((x * y * z).den : Int) * ((x * (y * z)).den : Int)) := by
-    simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [za, z1, z3, z2]
   rw [s1, s2, hxy, hyz]
-  simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+  simp only [z1, z3, z2]
 
 private lemma ratEq_left_distrib (x y z : RatQ) : ratEq (x * (y + z)) (x * y + x * z) := by
   unfold ratEq
@@ -364,49 +369,49 @@ private lemma ratEq_left_distrib (x y z : RatQ) : ratEq (x * (y + z)) (x * y + x
   apply int_mul_right_cancel
     (c := ((x.den * (y + z).den : Nat) : Int) * (((x * y).den * (x * z).den : Nat) : Int) *
       ((x.den * y.den * z.den : Nat) : Int))
-  · exact Int.mul_ne_zero
-      (Int.mul_ne_zero
-        (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero (y + z)))
-        (by exact_mod_cast Nat.mul_ne_zero (den_ne_zero (x * y)) (den_ne_zero (x * z))))
-      (by exact_mod_cast Nat.mul_ne_zero (Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y)) (den_ne_zero z))
+  · exact zv
+      (zv
+        (by exact_mod_cast z4 (den_ne_zero x) (den_ne_zero (y + z)))
+        (by exact_mod_cast z4 (den_ne_zero (x * y)) (den_ne_zero (x * z))))
+      (by exact_mod_cast z4 (z4 (den_ne_zero x) (den_ne_zero y)) (den_ne_zero z))
   have hl : (x * (y + z)).num * ((x * y + x * z).den : Int) *
       (((x.den * (y + z).den : Nat) : Int) * (((x * y).den * (x * z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int)) =
       ((x * (y + z)).num * ((x.den * (y + z).den : Nat) : Int)) *
         ((x * y + x * z).den : Int) * (((x * y).den * (x * z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   have hr : (x * y + x * z).num * ((x * (y + z)).den : Int) *
       (((x.den * (y + z).den : Nat) : Int) * (((x * y).den * (x * z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int)) =
       ((x * y + x * z).num * (((x * y).den * (x * z).den : Nat) : Int)) *
         ((x * (y + z)).den : Int) * ((x.den * (y + z).den : Nat) : Int) *
         ((x.den * y.den * z.den : Nat) : Int) := by
-    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [z1, z3, z2]
   rw [hl, hr, hL, hR]
-  simp only [Int.natCast_mul, Int.add_mul]
+  simp only [za, x9]
   have sL : x.num * (y + z).num * ((x * (y + z)).den : Int) * ((x * y + x * z).den : Int) *
       (((x * y).den : Int) * ((x * z).den : Int)) * ((x.den : Int) * (y.den : Int) * (z.den : Int)) =
       ((y + z).num * ((y.den * z.den : Nat) : Int)) *
         (x.num * (x.den : Int) * ((x * y).den : Int) * ((x * z).den : Int) *
           ((x * (y + z)).den : Int) * ((x * y + x * z).den : Int)) := by
-    simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [za, z1, z3, z2]
   have sR1 : (x * y).num * ((x * z).den : Int) * ((x * y + x * z).den : Int) *
       ((x * (y + z)).den : Int) * ((x.den : Int) * ((y + z).den : Int)) *
       ((x.den : Int) * (y.den : Int) * (z.den : Int)) =
       ((x * y).num * ((x.den * y.den : Nat) : Int)) *
         ((x.den : Int) * (z.den : Int) * ((x * z).den : Int) * ((y + z).den : Int) *
           ((x * (y + z)).den : Int) * ((x * y + x * z).den : Int)) := by
-    simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [za, z1, z3, z2]
   have sR2 : (x * z).num * ((x * y).den : Int) * ((x * y + x * z).den : Int) *
       ((x * (y + z)).den : Int) * ((x.den : Int) * ((y + z).den : Int)) *
       ((x.den : Int) * (y.den : Int) * (z.den : Int)) =
       ((x * z).num * ((x.den * z.den : Nat) : Int)) *
         ((x.den : Int) * (y.den : Int) * ((x * y).den : Int) * ((y + z).den : Int) *
           ((x * (y + z)).den : Int) * ((x * y + x * z).den : Int)) := by
-    simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    simp only [za, z1, z3, z2]
   rw [sL, sR1, sR2, hyz, hxy, hxz]
-  simp only [Int.add_mul, Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+  simp only [x9, q5, z1, z3, z2]
 
 private lemma ratEq_right_distrib (x y z : RatQ) : ratEq ((x + y) * z) (x * z + y * z) :=
   ratEq_trans (ratEq_mul_comm (x + y) z)
@@ -431,36 +436,36 @@ private lemma ratEq_neg_mul (x y : RatQ) : ratEq ((-x) * y) (-(x * y)) :=
 
 private lemma ratEq_mul_inv {x : RatQ} (hx : ¬ ratEq x 0) : ratEq (x * ratInv x) 1 := by
   have hnum : x.num ≠ 0 := fun h => hx ((ratEq_zero_iff x).mpr h)
-  have hnat : x.num.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hnum
+  have hnat : x.num.natAbs ≠ 0 := qe.mpr hnum
   unfold ratEq
   have hm := ratEq_mul_spec x (ratInv x)
   apply int_mul_right_cancel (c := ((x.den * (ratInv x).den : Nat) : Int))
-  · exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero (ratInv x))
+  · exact_mod_cast z4 (den_ne_zero x) (den_ne_zero (ratInv x))
   have h1d : ((1 : RatQ).den : Int) = 1 := rfl
   have h1n : (1 : RatQ).num = 1 := rfl
-  rw [h1d, h1n, Int.mul_one, Int.one_mul, hm]
+  rw [h1d, h1n, x8, j3, hm]
   have hinv_spec : (ratInv x).num * (x.num : Int) = (x.den : Int) * ((ratInv x).den : Int) := by
     unfold ratInv
     have hbeq : (x.num == 0) = false := beq_false_of_ne hnum
     rw [hbeq]
-    simp only [Bool.false_eq_true, ↓reduceIte]
+    simp only [z0, ↓reduceIte]
     by_cases hpos : x.num > 0
     · simp only [hpos, ↓reduceIte]
       have hspec := mkReduced_spec (x.den : Int) x.num.natAbs hnat
-      have hxn : (x.num.natAbs : Int) = x.num := Int.natAbs_of_nonneg (by omega)
+      have hxn : (x.num.natAbs : Int) = x.num := j4 (by omega)
       rw [hxn] at hspec
       exact hspec
     · simp only [hpos, ↓reduceIte]
       have hspec := mkReduced_spec (-(x.den : Int)) x.num.natAbs hnat
       have hxn : (x.num.natAbs : Int) = -x.num := by omega
-      rw [hxn, Int.mul_neg, Int.neg_mul] at hspec
+      rw [hxn, q9, zy] at hspec
       exact Int.neg_inj.mp hspec
-  simp only [Int.natCast_mul]
+  simp only [za]
   calc x.num * (ratInv x).num * ((x * ratInv x).den : Int)
-      = ((ratInv x).num * x.num) * ((x * ratInv x).den : Int) := by rw [Int.mul_comm x.num]
+      = ((ratInv x).num * x.num) * ((x * ratInv x).den : Int) := by rw [z2 x.num]
     _ = (x.den : Int) * ((ratInv x).den : Int) * ((x * ratInv x).den : Int) := by rw [hinv_spec]
     _ = ((x * ratInv x).den : Int) * ((x.den : Int) * ((ratInv x).den : Int)) := by
-        simp only [Int.mul_assoc, Int.mul_comm]
+        simp only [z1, z2]
 
 private lemma ratEq_ofInt_add (a b : Int) :
     ratEq (RatQ.ofInt a + RatQ.ofInt b) (RatQ.ofInt (a + b)) := by
@@ -473,8 +478,8 @@ private lemma ratEq_ofInt_add (a b : Int) :
   have hb : (RatQ.ofInt b).num = b := rfl
   have had : ((RatQ.ofInt a).den : Int) = 1 := rfl
   have hbd : ((RatQ.ofInt b).den : Int) = 1 := rfl
-  rw [hd, ha, hb, had, hbd, Int.mul_one, Int.mul_one, Int.mul_one] at h
-  rw [Int.mul_one]
+  rw [hd, ha, hb, had, hbd, x8, x8, x8] at h
+  rw [x8]
   exact h
 
 private lemma ratEq_ofInt_mul (a b : Int) :
@@ -494,7 +499,7 @@ private lemma sumRatQ_congr {n : Nat} {f g : Nat → RatQ}
   induction n with
   | zero => exact ratEq_refl 0
   | succ k ih =>
-    exact ratEq_add_congr (ih (fun i hi => h i (Nat.lt_succ_of_lt hi))) (h k (Nat.lt_succ_self k))
+    exact ratEq_add_congr (ih (fun i hi => h i (z9 hi))) (h k (z6 k))
 
 private lemma sumRatQ_zero (n : Nat) : ratEq (sumRatQ n (fun _ => 0)) 0 := by
   induction n with
@@ -549,12 +554,12 @@ private lemma sumRatQ_single {n k : Nat} (hk : k < n) (f : Nat → RatQ)
     by_cases hkm : k = m
     · subst hkm
       have hz : ratEq (sumRatQ k f) 0 :=
-        ratEq_trans (sumRatQ_congr (fun i hi => h0 i (Nat.lt_succ_of_lt hi) (Nat.ne_of_lt hi)))
+        ratEq_trans (sumRatQ_congr (fun i hi => h0 i (z9 hi) (Nat.ne_of_lt hi)))
           (sumRatQ_zero k)
       exact ratEq_trans (ratEq_add_congr hz (ratEq_refl _)) (ratEq_zero_add _)
     · have hk' : k < m := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hk) hkm
-      have hfm : ratEq (f m) 0 := h0 m (Nat.lt_succ_self m) (Ne.symm hkm)
-      exact ratEq_trans (ratEq_add_congr (ih hk' (fun i hi hne => h0 i (Nat.lt_succ_of_lt hi) hne)) hfm)
+      have hfm : ratEq (f m) 0 := h0 m (z6 m) (Ne.symm hkm)
+      exact ratEq_trans (ratEq_add_congr (ih hk' (fun i hi hne => h0 i (z9 hi) hne)) hfm)
         (ratEq_add_zero _)
 
 /-! #### Prime Arithmetic, `ℤ_{(p)}`, Valuation, and `𝔽_p` Reduction -/
@@ -564,24 +569,24 @@ private lemma prime_dvd_mul {p a b : Nat} (hp : IsPrimeNat p) (h : p ∣ a * b) 
   · exact Or.inl ha
   · right
     have hg : Nat.gcd p a = 1 := by
-      cases hp.2 (Nat.gcd p a) (Nat.gcd_dvd_left p a) with
+      cases hp.2 (Nat.gcd p a) (xk p a) with
       | inl h1 => exact h1
       | inr hp2 =>
-        have hpa : p ∣ a := hp2 ▸ Nat.gcd_dvd_right p a
+        have hpa : p ∣ a := hp2 ▸ xi p a
         exact absurd hpa ha
     have h1 : p ∣ Nat.gcd (p * b) (a * b) := Nat.dvd_gcd (Nat.dvd_mul_right p b) h
-    rw [Nat.gcd_mul_right, hg, Nat.one_mul] at h1
+    rw [Nat.gcd_mul_right, hg, xy] at h1
     exact h1
 
 private lemma prime_dvd_pow {p a k : Nat} (hp : IsPrimeNat p) (h : p ∣ a ^ k) : p ∣ a := by
   induction k with
   | zero =>
-    rw [Nat.pow_zero] at h
-    have : p ≤ 1 := Nat.le_of_dvd Nat.one_pos h
+    rw [qg] at h
+    have : p ≤ 1 := zx qm h
     have := hp.1
     omega
   | succ m ih =>
-    rw [Nat.pow_succ] at h
+    rw [xj] at h
     cases prime_dvd_mul hp h with
     | inl h1 => exact ih h1
     | inr h2 => exact h2
@@ -604,7 +609,7 @@ private lemma binom_self (n : Nat) : binom n n = 1 := by
   | zero => rfl
   | succ m ih =>
     change binom m (m + 1) + binom m m = 1
-    rw [binom_gt (Nat.lt_succ_self m), ih]
+    rw [binom_gt (z6 m), ih]
 
 private lemma binom_zero (n : Nat) : binom n 0 = 1 := by
   cases n <;> rfl
@@ -629,16 +634,16 @@ private lemma binom_mul_eq (n k : Nat) : (k + 1) * binom (n + 1) (k + 1) = (n + 
       omega
     | succ k' =>
       have hrec : binom (m + 2) (k' + 2) = binom (m + 1) (k' + 2) + binom (m + 1) (k' + 1) := rfl
-      rw [hrec, Nat.mul_add]
+      rw [hrec, q8]
       have hA := ih (k' + 1)
       have hB := ih k'
       have hC : (k' + 2) * binom (m + 1) (k' + 1) = (k' + 1) * binom (m + 1) (k' + 1) + binom (m + 1) (k' + 1) := by
         have : k' + 2 = (k' + 1) + 1 := rfl
-        rw [this, Nat.add_mul, Nat.one_mul]
+        rw [this, xz, xy]
       rw [hA, hC, hB]
       have hrec2 : binom (m + 1) (k' + 1) = binom m (k' + 1) + binom m k' := rfl
       rw [hrec2]
-      simp only [Nat.mul_add, Nat.add_mul, Nat.one_mul]
+      simp only [q8, xz, xy]
       omega
 
 private lemma prime_dvd_binom {p k : Nat} (hp : IsPrimeNat p) (hk0 : 0 < k) (hkp : k < p) :
@@ -653,7 +658,7 @@ private lemma prime_dvd_binom {p k : Nat} (hp : IsPrimeNat p) (hk0 : 0 < k) (hkp
       have hdvd : (p' + 1) ∣ (k' + 1) * binom (p' + 1) (k' + 1) := ⟨binom p' k', heq⟩
       cases prime_dvd_mul hp hdvd with
       | inl h1 =>
-        have hle := Nat.le_of_dvd hk0 h1
+        have hle := zx hk0 h1
         omega
       | inr h2 => exact h2
 
@@ -664,23 +669,23 @@ private def sumNat : Nat → (Nat → Nat) → Nat
 private lemma sumNat_dvd {p n : Nat} {f : Nat → Nat} (h : ∀ i, i < n → p ∣ f i) :
     p ∣ sumNat n f := by
   induction n with
-  | zero => exact Nat.dvd_zero p
+  | zero => exact qv p
   | succ k ih =>
-    exact Nat.dvd_add (ih (fun i hi => h i (Nat.lt_succ_of_lt hi))) (h k (Nat.lt_succ_self k))
+    exact Nat.dvd_add (ih (fun i hi => h i (z9 hi))) (h k (z6 k))
 
 private lemma add_one_pow_binom (a n : Nat) :
     (a + 1) ^ n = sumNat (n + 1) (fun k => binom n k * a ^ k) := by
   induction n with
   | zero => simp [sumNat, binom]
   | succ m ih =>
-    rw [Nat.pow_succ, ih, Nat.mul_add, Nat.mul_one]
+    rw [xj, ih, q8, x7]
     have hmul : sumNat (m + 1) (fun k => binom m k * a ^ k) * a =
         sumNat (m + 1) (fun k => binom m k * a ^ (k + 1)) := by
       clear ih
       induction m + 1 with
       | zero => simp [sumNat]
       | succ r ihr =>
-        simp only [sumNat, Nat.add_mul, ihr, Nat.mul_assoc, Nat.pow_succ]
+        simp only [sumNat, xz, ihr, zr, xj]
     rw [hmul]
     have hshift : ∀ r : Nat,
         sumNat r (fun k => binom m k * a ^ (k + 1)) + sumNat (r + 1) (fun k => binom m k * a ^ k) =
@@ -696,7 +701,7 @@ private lemma add_one_pow_binom (a n : Nat) :
         have h3 : sumNat (j + 2) (fun k => binom (m + 1) k * a ^ k) =
             sumNat (j + 1) (fun k => binom (m + 1) k * a ^ k) + binom (m + 1) (j + 1) * a ^ (j + 1) := rfl
         have hrec : binom (m + 1) (j + 1) = binom m (j + 1) + binom m j := rfl
-        rw [h1, h2, h3, hrec, Nat.add_mul]
+        rw [h1, h2, h3, hrec, xz]
         omega
     have htop := hshift m
     have htopL : sumNat (m + 1) (fun k => binom m k * a ^ (k + 1)) =
@@ -711,7 +716,7 @@ private lemma fermat_pow_mod {p : Nat} (hp : IsPrimeNat p) (a : Nat) :
   induction a with
   | zero =>
     have hp0 : p ≠ 0 := by have := hp.1; omega
-    rw [Nat.zero_pow (Nat.pos_of_ne_zero hp0)]
+    rw [Nat.zero_pow (xo hp0)]
   | succ k ih =>
     rw [add_one_pow_binom k p]
     cases p with
@@ -741,28 +746,28 @@ private lemma fermat_pow_mod {p : Nat} (hp : IsPrimeNat p) (a : Nat) :
       have hmid : (p' + 1) ∣ sumNat p' (fun j => binom (p' + 1) (j + 1) * k ^ (j + 1)) := by
         apply sumNat_dvd
         intro j hj
-        exact Nat.dvd_mul_right_of_dvd (prime_dvd_binom hp (Nat.succ_pos j) (Nat.succ_lt_succ hj)) _
+        exact qu (prime_dvd_binom hp (z5 j) (ze hj)) _
       have hb0 : binom (p' + 1) 0 = 1 := rfl
-      rw [hb0, binom_self (p' + 1), Nat.pow_zero, Nat.one_mul, Nat.one_mul]
+      rw [hb0, binom_self (p' + 1), qg, xy, xy]
       rcases hmid with ⟨m, hm⟩
       rw [hm]
       have hmod : (1 + (p' + 1) * m + k ^ (p' + 1)) % (p' + 1) = (1 + k ^ (p' + 1)) % (p' + 1) := by
         have : 1 + (p' + 1) * m + k ^ (p' + 1) = 1 + k ^ (p' + 1) + (p' + 1) * m := by omega
-        rw [this, Nat.add_mul_mod_self_left]
-      rw [hmod, Nat.add_mod, ih, ← Nat.add_mod, Nat.add_comm]
+        rw [this, q3]
+      rw [hmod, zp, ih, ← zp, qw]
 
 private lemma powMod_eq (p a e : Nat) : powMod p a e = a ^ e % p := by
   induction e with
   | zero => simp [powMod]
   | succ k ih =>
-    simp only [powMod, ih, Nat.pow_succ, Nat.mul_comm (a ^ k) a, Nat.mul_mod, Nat.mod_mod]
+    simp only [powMod, ih, xj, zu (a ^ k) a, zc, z7]
 
 private lemma fermat_inv_mod {p b : Nat} (hp : IsPrimeNat p) (hb : ¬ p ∣ b) :
     (b * powMod p (b % p) (p - 2)) % p = 1 % p := by
   rw [powMod_eq]
   have h1 : (b * ((b % p) ^ (p - 2) % p)) % p = (b ^ (p - 1)) % p := by
     have hp2 : 1 + (p - 2) = p - 1 := by have := hp.1; omega
-    rw [Nat.mul_mod, Nat.mod_mod, ← Nat.pow_mod, ← Nat.mul_mod]
+    rw [zc, z7, ← xx, ← zc]
     have hpow : b * b ^ (p - 2) = b ^ (p - 1) := by
       have : b ^ 1 * b ^ (p - 2) = b ^ (1 + (p - 2)) := (Nat.pow_add b 1 (p - 2)).symm
       rw [Nat.pow_one, hp2] at this
@@ -772,78 +777,77 @@ private lemma fermat_inv_mod {p b : Nat} (hp : IsPrimeNat p) (hb : ¬ p ∣ b) :
   have hferm := fermat_pow_mod hp b
   have hp1 : p = (p - 1) + 1 := by have := hp.1; omega
   have hpow2 : b ^ p = b * b ^ (p - 1) := by
-    have : b ^ ((p - 1) + 1) = b ^ (p - 1) * b := Nat.pow_succ b (p - 1)
-    rw [← hp1, Nat.mul_comm] at this
+    have : b ^ ((p - 1) + 1) = b ^ (p - 1) * b := xj b (p - 1)
+    rw [← hp1, zu] at this
     exact this
   rw [hpow2] at hferm
   have hpos : 0 < b ^ (p - 1) := by
-    apply Nat.pow_pos
+    apply qz
     cases b with
-    | zero => exact absurd (Nat.dvd_zero p) hb
-    | succ _ => exact Nat.succ_pos _
+    | zero => exact absurd (qv p) hb
+    | succ _ => exact z5 _
   have hdvd : p ∣ b * (b ^ (p - 1) - 1) := by
     have hsub : b * (b ^ (p - 1) - 1) + b = b * b ^ (p - 1) := by
-      rw [Nat.mul_sub_left_distrib, Nat.mul_one]
-      exact Nat.sub_add_cancel (Nat.le_mul_of_pos_right b hpos)
+      rw [Nat.mul_sub_left_distrib, x7]
+      exact qc (Nat.le_mul_of_pos_right b hpos)
     have hmod_eq : (b * (b ^ (p - 1) - 1) + b) % p = b % p := by rw [hsub, hferm]
     apply Nat.dvd_of_mod_eq_zero
     have h2 : (b * (b ^ (p - 1) - 1) % p + b % p) % p = b % p := by
-      rw [← Nat.add_mod, hmod_eq]
+      rw [← zp, hmod_eq]
     have hp0 : 0 < p := by have := hp.1; omega
-    have hlt1 : b * (b ^ (p - 1) - 1) % p < p := Nat.mod_lt _ hp0
-    have hlt2 : b % p < p := Nat.mod_lt _ hp0
+    have hlt1 : b * (b ^ (p - 1) - 1) % p < p := q0 _ hp0
+    have hlt2 : b % p < p := q0 _ hp0
     by_cases hsum : b * (b ^ (p - 1) - 1) % p + b % p < p
-    · rw [Nat.mod_eq_of_lt hsum] at h2; omega
-    · rw [Nat.mod_eq_sub_mod (by omega : p ≤ b * (b ^ (p - 1) - 1) % p + b % p),
-          Nat.mod_eq_of_lt (by omega)] at h2
+    · rw [zl hsum] at h2; omega
+    · rw [xp (by omega : p ≤ b * (b ^ (p - 1) - 1) % p + b % p), zl (by omega)] at h2
       omega
   cases prime_dvd_mul hp hdvd with
   | inl hba => exact absurd hba hb
   | inr hbb =>
     rcases hbb with ⟨q, hq⟩
     have h3 : b ^ (p - 1) = 1 + p * q := by omega
-    rw [h3, Nat.add_mul_mod_self_left]
+    rw [h3, q3]
 
 private lemma isLocInt_iff_exists {p : Nat} (hp : IsPrimeNat p) (x : RatQ) :
     IsLocInt p x ↔ ∃ (a : Int) (b : Nat), b ≠ 0 ∧ ¬ p ∣ b ∧ x.num * (b : Int) = a * (x.den : Int) := by
   constructor
   · intro hx
     let g := Nat.gcd x.num.natAbs x.den
-    have hg_pos : 0 < g := Nat.gcd_pos_of_pos_right x.num.natAbs (den_pos x)
-    have hgd : g ∣ x.den := Nat.gcd_dvd_right x.num.natAbs x.den
-    have hgn : g ∣ x.num.natAbs := Nat.gcd_dvd_left x.num.natAbs x.den
+    have hg_pos : 0 < g := xb x.num.natAbs (den_pos x)
+    have hgd : g ∣ x.den := xi x.num.natAbs x.den
+    have hgn : g ∣ x.num.natAbs := xk x.num.natAbs x.den
     refine ⟨x.num / (g : Int), x.den / g, ?_, hx, ?_⟩
-    · exact Nat.ne_of_gt (Nat.div_pos (Nat.le_of_dvd (den_pos x) hgd) hg_pos)
+    · exact xc (q4 (zx (den_pos x) hgd) hg_pos)
     · have hd : (x.den : Int) = (g : Int) * ((x.den / g : Nat) : Int) := by
-        exact_mod_cast (Nat.mul_div_cancel' hgd).symm
-      rw [hd, ← Int.mul_assoc, int_ediv_mul_cancel_of_dvd hgn]
+        exact_mod_cast (zw hgd).symm
+      rw [hd, ← z1, int_ediv_mul_cancel_of_dvd hgn]
   · rintro ⟨a, b, hb, hpb, heq⟩
     intro hpdiv
     let g := Nat.gcd x.num.natAbs x.den
-    have hg_pos : 0 < g := Nat.gcd_pos_of_pos_right x.num.natAbs (den_pos x)
-    have hgd : g ∣ x.den := Nat.gcd_dvd_right x.num.natAbs x.den
-    have hgn : g ∣ x.num.natAbs := Nat.gcd_dvd_left x.num.natAbs x.den
+    have hg_pos : 0 < g := xb x.num.natAbs (den_pos x)
+    have hgd : g ∣ x.den := xi x.num.natAbs x.den
+    have hgn : g ∣ x.num.natAbs := xk x.num.natAbs x.den
     have hcop : Nat.gcd (x.num.natAbs / g) (x.den / g) = 1 := by
       have h1 : g * Nat.gcd (x.num.natAbs / g) (x.den / g) = g := by
-        rw [← Nat.gcd_mul_left, Nat.mul_div_cancel' hgn, Nat.mul_div_cancel' hgd]
-      have h2 : g * Nat.gcd (x.num.natAbs / g) (x.den / g) = g * 1 := by rw [Nat.mul_one]; exact h1
-      exact Nat.eq_of_mul_eq_mul_left hg_pos h2
+        rw [← Nat.gcd_mul_left, zw hgn, zw hgd]
+      have h2 : g * Nat.gcd (x.num.natAbs / g) (x.den / g) = g * 1 := by rw [x7]; exact h1
+      exact qt hg_pos h2
     have hnat : (x.num.natAbs / g) * b = a.natAbs * (x.den / g) := by
-      have habs : (x.num * (b : Int)).natAbs = (a * (x.den : Int)).natAbs := congrArg Int.natAbs heq
-      rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast] at habs
-      apply Nat.eq_of_mul_eq_mul_left hg_pos
-      calc g * ((x.num.natAbs / g) * b) = (g * (x.num.natAbs / g)) * b := by rw [Nat.mul_assoc]
-        _ = x.num.natAbs * b := by rw [Nat.mul_div_cancel' hgn]
+      have habs : (x.num * (b : Int)).natAbs = (a * (x.den : Int)).natAbs := congrArg j5 heq
+      rw [qa, qa, q2, q2] at habs
+      apply qt hg_pos
+      calc g * ((x.num.natAbs / g) * b) = (g * (x.num.natAbs / g)) * b := by rw [zr]
+        _ = x.num.natAbs * b := by rw [zw hgn]
         _ = a.natAbs * x.den := habs
-        _ = a.natAbs * (g * (x.den / g)) := by rw [Nat.mul_div_cancel' hgd]
-        _ = g * (a.natAbs * (x.den / g)) := by rw [← Nat.mul_assoc, Nat.mul_comm a.natAbs g, Nat.mul_assoc]
+        _ = a.natAbs * (g * (x.den / g)) := by rw [zw hgd]
+        _ = g * (a.natAbs * (x.den / g)) := by rw [← zr, zu a.natAbs g, zr]
     have hdvd : p ∣ (x.num.natAbs / g) * b := by
       rw [hnat]
       exact Nat.dvd_mul_left_of_dvd hpdiv a.natAbs
     cases prime_dvd_mul hp hdvd with
     | inl h1 =>
       have hp1 : p ∣ 1 := hcop ▸ Nat.dvd_gcd h1 hpdiv
-      have := Nat.le_of_dvd Nat.one_pos hp1
+      have := zx qm hp1
       have := hp.1
       omega
     | inr h2 => exact hpb h2
@@ -855,17 +859,17 @@ private lemma isLocInt_of_ratEq {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
   refine ⟨a, b, hb, hpb, ?_⟩
   apply int_mul_right_cancel (den_int_ne_zero x)
   calc y.num * (b : Int) * (x.den : Int) = (y.num * (x.den : Int)) * (b : Int) := by
-        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+        simp only [z1, z3, z2]
     _ = (x.num * (y.den : Int)) * (b : Int) := by rw [← hxy]
-    _ = (x.num * (b : Int)) * (y.den : Int) := by simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    _ = (x.num * (b : Int)) * (y.den : Int) := by simp only [z1, z3, z2]
     _ = (a * (x.den : Int)) * (y.den : Int) := by rw [heq]
-    _ = a * (y.den : Int) * (x.den : Int) := by simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    _ = a * (y.den : Int) * (x.den : Int) := by simp only [z1, z3, z2]
 
 private lemma isLocInt_ofInt {p : Nat} (hp : IsPrimeNat p) (a : Int) :
     IsLocInt p (RatQ.ofInt a) := by
   rw [isLocInt_iff_exists hp]
   refine ⟨a, 1, by omega, ?_, rfl⟩
-  intro h; have := Nat.le_of_dvd Nat.one_pos h; have := hp.1; omega
+  intro h; have := zx qm h; have := hp.1; omega
 
 private lemma isLocInt_zero {p : Nat} (hp : IsPrimeNat p) : IsLocInt p 0 := isLocInt_ofInt hp 0
 
@@ -877,33 +881,33 @@ private lemma isLocInt_neg {p : Nat} (hp : IsPrimeNat p) {x : RatQ} (hx : IsLocI
   rcases hx with ⟨a, b, hb, hpb, heq⟩
   refine ⟨-a, b, hb, hpb, ?_⟩
   change (-x.num) * (b : Int) = (-a) * (x.den : Int)
-  rw [Int.neg_mul, Int.neg_mul, heq]
+  rw [zy, zy, heq]
 
 private lemma isLocInt_add {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
     (hx : IsLocInt p x) (hy : IsLocInt p y) : IsLocInt p (x + y) := by
   rw [isLocInt_iff_exists hp] at hx hy ⊢
   rcases hx with ⟨a₁, b₁, hb₁, hpb₁, heq₁⟩
   rcases hy with ⟨a₂, b₂, hb₂, hpb₂, heq₂⟩
-  refine ⟨a₁ * (b₂ : Int) + a₂ * (b₁ : Int), b₁ * b₂, Nat.mul_ne_zero hb₁ hb₂, ?_, ?_⟩
+  refine ⟨a₁ * (b₂ : Int) + a₂ * (b₁ : Int), b₁ * b₂, z4 hb₁ hb₂, ?_, ?_⟩
   · intro h; cases prime_dvd_mul hp h with
     | inl h1 => exact hpb₁ h1
     | inr h2 => exact hpb₂ h2
   · have hsp := ratEq_add_spec x y
     apply int_mul_right_cancel (c := ((x.den * y.den : Nat) : Int))
-    · exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y)
+    · exact_mod_cast z4 (den_ne_zero x) (den_ne_zero y)
     calc (x + y).num * ((b₁ * b₂ : Nat) : Int) * ((x.den * y.den : Nat) : Int)
         = ((x + y).num * ((x.den * y.den : Nat) : Int)) * ((b₁ * b₂ : Nat) : Int) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
       _ = (x.num * (y.den : Int) + y.num * (x.den : Int)) * ((x + y).den : Int) *
             ((b₁ * b₂ : Nat) : Int) := by rw [hsp]
       _ = ((x.num * (b₁ : Int)) * (y.den : Int) * (b₂ : Int) +
            (y.num * (b₂ : Int)) * (x.den : Int) * (b₁ : Int)) * ((x + y).den : Int) := by
-          simp only [Int.natCast_mul, Int.add_mul, Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [za, x9, q5, z1, z3, z2]
       _ = ((a₁ * (x.den : Int)) * (y.den : Int) * (b₂ : Int) +
            (a₂ * (y.den : Int)) * (x.den : Int) * (b₁ : Int)) * ((x + y).den : Int) := by
           rw [heq₁, heq₂]
       _ = (a₁ * (b₂ : Int) + a₂ * (b₁ : Int)) * ((x + y).den : Int) * ((x.den * y.den : Nat) : Int) := by
-          simp only [Int.natCast_mul, Int.add_mul, Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [za, x9, q5, z1, z3, z2]
 
 private lemma isLocInt_sub {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
     (hx : IsLocInt p x) (hy : IsLocInt p y) : IsLocInt p (x - y) :=
@@ -914,35 +918,35 @@ private lemma isLocInt_mul {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
   rw [isLocInt_iff_exists hp] at hx hy ⊢
   rcases hx with ⟨a₁, b₁, hb₁, hpb₁, heq₁⟩
   rcases hy with ⟨a₂, b₂, hb₂, hpb₂, heq₂⟩
-  refine ⟨a₁ * a₂, b₁ * b₂, Nat.mul_ne_zero hb₁ hb₂, ?_, ?_⟩
+  refine ⟨a₁ * a₂, b₁ * b₂, z4 hb₁ hb₂, ?_, ?_⟩
   · intro h; cases prime_dvd_mul hp h with
     | inl h1 => exact hpb₁ h1
     | inr h2 => exact hpb₂ h2
   · have hsp := ratEq_mul_spec x y
     apply int_mul_right_cancel (c := ((x.den * y.den : Nat) : Int))
-    · exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y)
+    · exact_mod_cast z4 (den_ne_zero x) (den_ne_zero y)
     calc (x * y).num * ((b₁ * b₂ : Nat) : Int) * ((x.den * y.den : Nat) : Int)
         = ((x * y).num * ((x.den * y.den : Nat) : Int)) * ((b₁ * b₂ : Nat) : Int) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
       _ = (x.num * y.num) * ((x * y).den : Int) * ((b₁ * b₂ : Nat) : Int) := by rw [hsp]
       _ = (x.num * (b₁ : Int)) * (y.num * (b₂ : Int)) * ((x * y).den : Int) := by
-          simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [za, z1, z3, z2]
       _ = (a₁ * (x.den : Int)) * (a₂ * (y.den : Int)) * ((x * y).den : Int) := by rw [heq₁, heq₂]
       _ = a₁ * a₂ * ((x * y).den : Int) * ((x.den * y.den : Nat) : Int) := by
-          simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [za, z1, z3, z2]
 
 private lemma isLocInt_sumRatQ {p n : Nat} (hp : IsPrimeNat p) {f : Nat → RatQ}
     (h : ∀ i, i < n → IsLocInt p (f i)) : IsLocInt p (sumRatQ n f) := by
   induction n with
   | zero => exact isLocInt_zero hp
   | succ k ih =>
-    exact isLocInt_add hp (ih (fun i hi => h i (Nat.lt_succ_of_lt hi))) (h k (Nat.lt_succ_self k))
+    exact isLocInt_add hp (ih (fun i hi => h i (z9 hi))) (h k (z6 k))
 
 private def natValP (p : Nat) : Nat → Nat
   | 0 => 0
   | n + 1 =>
     if h : 2 ≤ p ∧ p ∣ (n + 1) then
-      have : (n + 1) / p < n + 1 := Nat.div_lt_self (Nat.succ_pos n) (Nat.lt_of_lt_of_le (by omega) h.1)
+      have : (n + 1) / p < n + 1 := jb (z5 n) (zh (by omega) h.1)
       1 + natValP p ((n + 1) / p)
     else 0
 
@@ -958,23 +962,22 @@ private lemma natValP_dvd {p : Nat} (hp : 2 ≤ p) : ∀ n : Nat, n ≠ 0 →
       by_cases hd : p ∣ (m + 1)
       · have hcond : 2 ≤ p ∧ p ∣ (m + 1) := ⟨hp, hd⟩
         rw [dif_pos hcond]
-        have hlt : (m + 1) / p < m + 1 := Nat.div_lt_self (Nat.succ_pos m) (by omega)
-        have hpos : (m + 1) / p ≠ 0 :=
-          Nat.ne_of_gt (Nat.div_pos (Nat.le_of_dvd (Nat.succ_pos m) hd) (by omega))
+        have hlt : (m + 1) / p < m + 1 := jb (z5 m) (by omega)
+        have hpos : (m + 1) / p ≠ 0 := xc (q4 (zx (z5 m) hd) (by omega))
         rcases ih ((m + 1) / p) hlt hpos with ⟨h1, h2⟩
         constructor
-        · rw [Nat.add_comm 1, Nat.pow_succ]
+        · rw [qw 1, xj]
           rcases h1 with ⟨q, hq⟩
           refine ⟨q, ?_⟩
-          have hmul := Nat.mul_div_cancel' hd
+          have hmul := zw hd
           rw [hq] at hmul
           calc m + 1 = p * (p ^ natValP p ((m + 1) / p) * q) := hmul.symm
             _ = p ^ natValP p ((m + 1) / p) * p * q := by
-              rw [← Nat.mul_assoc, Nat.mul_comm p (p ^ natValP p ((m + 1) / p))]
-        · rw [Nat.add_comm 1, Nat.pow_succ, Nat.mul_comm _ p, ← Nat.div_div_eq_div_mul]
+              rw [← zr, zu p (p ^ natValP p ((m + 1) / p))]
+        · rw [qw 1, xj, zu _ p, ← Nat.div_div_eq_div_mul]
           exact h2
       · have hcond : ¬ (2 ≤ p ∧ p ∣ (m + 1)) := fun h => hd h.2
-        rw [dif_neg hcond, Nat.pow_zero, Nat.div_one]
+        rw [dif_neg hcond, qg, Nat.div_one]
         exact ⟨Nat.one_dvd _, hd⟩
 
 private def valP (p : Nat) (x : RatQ) : Nat :=
@@ -986,19 +989,18 @@ private lemma valP_factorization {p : Nat} (hp : IsPrimeNat p) {x : RatQ}
       ratEq (u * ratInv u) 1 ∧
       ratEq x (RatQ.ofInt ((p ^ valP p x : Nat) : Int) * u) := by
   let g := Nat.gcd x.num.natAbs x.den
-  have hg_pos : 0 < g := Nat.gcd_pos_of_pos_right x.num.natAbs (den_pos x)
-  have hgn : g ∣ x.num.natAbs := Nat.gcd_dvd_left x.num.natAbs x.den
-  have hgd : g ∣ x.den := Nat.gcd_dvd_right x.num.natAbs x.den
+  have hg_pos : 0 < g := xb x.num.natAbs (den_pos x)
+  have hgn : g ∣ x.num.natAbs := xk x.num.natAbs x.den
+  have hgd : g ∣ x.den := xi x.num.natAbs x.den
   have hnum_ne : x.num ≠ 0 := fun h => hnz ((ratEq_zero_iff x).mpr h)
-  have hnum_pos : 0 < x.num.natAbs := Nat.pos_of_ne_zero (Int.natAbs_ne_zero.mpr hnum_ne)
-  have hred_ne : x.num.natAbs / g ≠ 0 :=
-    Nat.ne_of_gt (Nat.div_pos (Nat.le_of_dvd hnum_pos hgn) hg_pos)
+  have hnum_pos : 0 < x.num.natAbs := xo (qe.mpr hnum_ne)
+  have hred_ne : x.num.natAbs / g ≠ 0 := xc (q4 (zx hnum_pos hgn) hg_pos)
   let e := valP p x
   have hvp := natValP_dvd hp.1 (x.num.natAbs / g) hred_ne
   have hpe_dvd : p ^ e ∣ x.num.natAbs / g := hvp.1
   have hpe_ndvd : ¬ p ∣ (x.num.natAbs / g) / p ^ e := hvp.2
-  have hpe_pos : 0 < p ^ e := Nat.pow_pos (by have := hp.1; omega)
-  have hpe_ne : ((p ^ e : Nat) : Int) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hpe_pos
+  have hpe_pos : 0 < p ^ e := qz (by have := hp.1; omega)
+  have hpe_ne : ((p ^ e : Nat) : Int) ≠ 0 := by exact_mod_cast xc hpe_pos
   let u : RatQ := x * ratInv (RatQ.ofInt ((p ^ e : Nat) : Int))
   have hpe_nz : ¬ ratEq (RatQ.ofInt ((p ^ e : Nat) : Int)) 0 := by
     rw [ratEq_zero_iff]; exact hpe_ne
@@ -1012,35 +1014,35 @@ private lemma valP_factorization {p : Nat} (hp : IsPrimeNat p) {x : RatQ}
   -- Compute reduced representation of `u`: `num_red / p^e` over `den / g`
   let aRed := x.num / (g : Int)
   let bRed := x.den / g
-  have hbRed_ne : bRed ≠ 0 := Nat.ne_of_gt (Nat.div_pos (Nat.le_of_dvd (den_pos x) hgd) hg_pos)
+  have hbRed_ne : bRed ≠ 0 := xc (q4 (zx (den_pos x) hgd) hg_pos)
   have haRed_abs : aRed.natAbs = x.num.natAbs / g := by
     have h1 := int_ediv_mul_cancel_of_dvd hgn
     have h2 : aRed.natAbs * g = x.num.natAbs := by
-      have habs := congrArg Int.natAbs h1
-      rw [Int.natAbs_mul, Int.natAbs_natCast] at habs
+      have habs := congrArg j5 h1
+      rw [qa, q2] at habs
       exact habs
-    apply Nat.eq_of_mul_eq_mul_right hg_pos
-    rw [h2, Nat.div_mul_cancel hgn]
+    apply qs hg_pos
+    rw [h2, qd hgn]
   have hpe_dvd_aRed : p ^ e ∣ aRed.natAbs := haRed_abs ▸ hpe_dvd
   let aUnit := aRed / ((p ^ e : Nat) : Int)
   have haUnit_eq : aUnit * ((p ^ e : Nat) : Int) = aRed :=
     int_ediv_mul_cancel_of_dvd hpe_dvd_aRed
   have haUnit_abs : aUnit.natAbs = (x.num.natAbs / g) / p ^ e := by
-    have habs := congrArg Int.natAbs haUnit_eq
-    rw [Int.natAbs_mul, Int.natAbs_natCast, haRed_abs] at habs
-    apply Nat.eq_of_mul_eq_mul_right hpe_pos
-    rw [habs, Nat.div_mul_cancel hpe_dvd]
+    have habs := congrArg j5 haUnit_eq
+    rw [qa, q2, haRed_abs] at habs
+    apply qs hpe_pos
+    rw [habs, qd hpe_dvd]
   have haUnit_ne : aUnit ≠ 0 := by
     intro h0
     have : aUnit.natAbs = 0 := by rw [h0]; rfl
     rw [haUnit_abs] at this
-    have := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hred_ne) hpe_dvd) hpe_pos
+    have := q4 (zx (xo hred_ne) hpe_dvd) hpe_pos
     omega
   have hu_eq : u.num * (bRed : Int) = aUnit * (u.den : Int) := by
     have hx_red : x.num * (bRed : Int) = aRed * (x.den : Int) := by
       have hd : (x.den : Int) = (g : Int) * (bRed : Int) := by
-        exact_mod_cast (Nat.mul_div_cancel' hgd).symm
-      rw [hd, ← Int.mul_assoc, int_ediv_mul_cancel_of_dvd hgn]
+        exact_mod_cast (zw hgd).symm
+      rw [hd, ← z1, int_ediv_mul_cancel_of_dvd hgn]
     have hfac_eq : x.num * ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).den : Int) =
         (RatQ.ofInt ((p ^ e : Nat) : Int) * u).num * (x.den : Int) := hfac
     have hmul_sp := ratEq_mul_spec (RatQ.ofInt ((p ^ e : Nat) : Int)) u
@@ -1050,34 +1052,34 @@ private lemma valP_factorization {p : Nat} (hp : IsPrimeNat p) {x : RatQ}
     have hmul_num : (RatQ.ofInt ((p ^ e : Nat) : Int)).num = ((p ^ e : Nat) : Int) := rfl
     rw [hmul_num] at hmul_sp
     apply int_mul_right_cancel (c := ((p ^ e : Nat) : Int) * (x.den : Int) * ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).den : Int))
-    · exact Int.mul_ne_zero (Int.mul_ne_zero hpe_ne (den_int_ne_zero x)) (den_int_ne_zero _)
+    · exact zv (zv hpe_ne (den_int_ne_zero x)) (den_int_ne_zero _)
     calc u.num * (bRed : Int) * (((p ^ e : Nat) : Int) * (x.den : Int) * ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).den : Int))
         = ((((p ^ e : Nat) : Int) * u.num) * ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).den : Int)) *
             (x.den : Int) * (bRed : Int) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
       _ = ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).num * (u.den : Int)) * (x.den : Int) * (bRed : Int) := by
           rw [← hmul_sp]
       _ = ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).num * (x.den : Int)) * (u.den : Int) * (bRed : Int) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
       _ = (x.num * ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).den : Int)) * (u.den : Int) * (bRed : Int) := by
           rw [← hfac_eq]
       _ = (x.num * (bRed : Int)) * (u.den : Int) * ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).den : Int) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
       _ = (aRed * (x.den : Int)) * (u.den : Int) * ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).den : Int) := by
           rw [hx_red]
       _ = ((aUnit * ((p ^ e : Nat) : Int)) * (x.den : Int)) * (u.den : Int) *
             ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).den : Int) := by rw [haUnit_eq]
       _ = aUnit * (u.den : Int) * (((p ^ e : Nat) : Int) * (x.den : Int) *
             ((RatQ.ofInt ((p ^ e : Nat) : Int) * u).den : Int)) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
   have hu_loc : IsLocInt p u := by
     rw [isLocInt_iff_exists hp]
     exact ⟨aUnit, bRed, hbRed_ne, hx, hu_eq⟩
   have hu_nz : ¬ ratEq u 0 := by
     intro h0
     have hnum0 : u.num = 0 := (ratEq_zero_iff u).mp h0
-    rw [hnum0, Int.zero_mul] at hu_eq
-    cases Int.mul_eq_zero.mp hu_eq.symm with
+    rw [hnum0, xu] at hu_eq
+    cases q7.mp hu_eq.symm with
     | inl h => exact haUnit_ne h
     | inr h => exact den_int_ne_zero u h
   have huinv_mul : ratEq (u * ratInv u) 1 := ratEq_mul_inv hu_nz
@@ -1085,55 +1087,51 @@ private lemma valP_factorization {p : Nat} (hp : IsPrimeNat p) {x : RatQ}
     rw [isLocInt_iff_exists hp]
     have hsign : (if aUnit > 0 then (bRed : Int) else -(bRed : Int)) * (aUnit : Int) =
         (if aUnit > 0 then (bRed : Int) else -(bRed : Int)) * (aUnit : Int) := rfl
-    refine ⟨if aUnit > 0 then (bRed : Int) else -(bRed : Int), aUnit.natAbs,
-      Int.natAbs_ne_zero.mpr haUnit_ne, haUnit_abs ▸ hpe_ndvd, ?_⟩
+    refine ⟨if aUnit > 0 then (bRed : Int) else -(bRed : Int), aUnit.natAbs, qe.mpr haUnit_ne, haUnit_abs ▸ hpe_ndvd, ?_⟩
     have hmul_sp := ratEq_mul_spec u (ratInv u)
     have h1e : (u * ratInv u).num * (1 : Int) = 1 * ((u * ratInv u).den : Int) := huinv_mul
-    rw [Int.mul_one, Int.one_mul] at h1e
+    rw [x8, j3] at h1e
     rw [h1e] at hmul_sp
     have huinv_spec : u.num * (ratInv u).num = (u.den : Int) * ((ratInv u).den : Int) := by
       apply int_mul_right_cancel (den_int_ne_zero (u * ratInv u))
       rw [← hmul_sp]
-      simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_comm]
+      simp only [za, z1, z2]
     apply int_mul_right_cancel (c := aUnit * (u.den : Int))
-    · exact Int.mul_ne_zero haUnit_ne (den_int_ne_zero u)
+    · exact zv haUnit_ne (den_int_ne_zero u)
     have hcase : aUnit * (if aUnit > 0 then (bRed : Int) else -(bRed : Int)) =
         (bRed : Int) * (aUnit.natAbs : Int) := by
       by_cases hpos : aUnit > 0
       · simp only [hpos, ↓reduceIte]
-        have h1 : (aUnit.natAbs : Int) = aUnit := Int.natAbs_of_nonneg (by omega)
-        rw [h1, Int.mul_comm]
+        have h1 : (aUnit.natAbs : Int) = aUnit := j4 (by omega)
+        rw [h1, z2]
       · simp only [hpos, ↓reduceIte]
         have h1 : (aUnit.natAbs : Int) = -aUnit := by omega
-        rw [h1, Int.mul_neg, Int.mul_neg, Int.mul_comm]
+        rw [h1, q9, q9, z2]
     let s : Int := if aUnit > 0 then (bRed : Int) else -(bRed : Int)
     have hcase' : aUnit * s = (bRed : Int) * (aUnit.natAbs : Int) := hcase
     change (ratInv u).num * (aUnit.natAbs : Int) * (aUnit * (u.den : Int)) =
       s * ((ratInv u).den : Int) * (aUnit * (u.den : Int))
     calc (ratInv u).num * (aUnit.natAbs : Int) * (aUnit * (u.den : Int))
         = (ratInv u).num * (aUnit * (u.den : Int)) * (aUnit.natAbs : Int) := by
-          rw [Int.mul_assoc, Int.mul_comm (aUnit.natAbs : Int), ← Int.mul_assoc]
+          rw [z1, z2 (aUnit.natAbs : Int), ← z1]
       _ = (ratInv u).num * (u.num * (bRed : Int)) * (aUnit.natAbs : Int) := by rw [← hu_eq]
       _ = (u.num * (ratInv u).num) * ((bRed : Int) * (aUnit.natAbs : Int)) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
       _ = ((u.den : Int) * ((ratInv u).den : Int)) * (aUnit * s) := by rw [huinv_spec, hcase']
       _ = s * ((ratInv u).den : Int) * (aUnit * (u.den : Int)) := by
-          rw [Int.mul_comm aUnit s, Int.mul_comm ((u.den : Int) * ((ratInv u).den : Int)),
-            Int.mul_assoc s, Int.mul_comm aUnit ((u.den : Int) * ((ratInv u).den : Int)),
-            Int.mul_assoc (u.den : Int), Int.mul_comm (u.den : Int),
-            Int.mul_assoc ((ratInv u).den : Int), Int.mul_comm aUnit (u.den : Int),
-            ← Int.mul_assoc s ((ratInv u).den : Int)]
+          rw [z2 aUnit s, z2 ((u.den : Int) * ((ratInv u).den : Int)), z1 s, z2 aUnit ((u.den : Int) * ((ratInv u).den : Int)), z1 (u.den : Int), z2 (u.den : Int), z1 ((ratInv u).den : Int), z2 aUnit (u.den : Int),
+            ← z1 s ((ratInv u).den : Int)]
   exact ⟨u, hu_loc, huinv_loc, huinv_mul, hfac⟩
 
 private lemma int_emod_mul_mod {p : Nat} (hp : 2 ≤ p) (a : Int) (b : Nat) :
     ((a * (b : Int)).emod (p : Int)).toNat = ((a.emod (p : Int)).toNat * (b % p)) % p := by
   have h1 : (a * (b : Int)) % (p : Int) = ((a % (p : Int)) * ((b : Int) % (p : Int))) % (p : Int) :=
     Int.mul_emod a (b : Int) (p : Int)
-  have ha_nn : 0 ≤ a % (p : Int) := Int.emod_nonneg a (by omega)
+  have ha_nn : 0 ≤ a % (p : Int) := xn a (by omega)
   have hb_eq : (b : Int) % (p : Int) = ((b % p : Nat) : Int) := rfl
   change ((a * (b : Int)) % (p : Int)).toNat = ((a % (p : Int)).toNat * (b % p)) % p
   rw [h1, hb_eq]
-  have ha_eq : a % (p : Int) = ((a % (p : Int)).toNat : Int) := (Int.toNat_of_nonneg ha_nn).symm
+  have ha_eq : a % (p : Int) = ((a % (p : Int)).toNat : Int) := (xm ha_nn).symm
   rw [ha_eq]
   rfl
 
@@ -1141,12 +1139,12 @@ private lemma int_emod_add_mod {p : Nat} (hp : 2 ≤ p) (a b : Int) :
     ((a + b).emod (p : Int)).toNat = ((a.emod (p : Int)).toNat + (b.emod (p : Int)).toNat) % p := by
   have h1 : (a + b) % (p : Int) = (a % (p : Int) + b % (p : Int)) % (p : Int) :=
     Int.add_emod a b (p : Int)
-  have ha_nn : 0 ≤ a % (p : Int) := Int.emod_nonneg a (by omega)
-  have hb_nn : 0 ≤ b % (p : Int) := Int.emod_nonneg b (by omega)
+  have ha_nn : 0 ≤ a % (p : Int) := xn a (by omega)
+  have hb_nn : 0 ≤ b % (p : Int) := xn b (by omega)
   change ((a + b) % (p : Int)).toNat = ((a % (p : Int)).toNat + (b % (p : Int)).toNat) % p
   rw [h1]
-  have ha_eq : a % (p : Int) = ((a % (p : Int)).toNat : Int) := (Int.toNat_of_nonneg ha_nn).symm
-  have hb_eq : b % (p : Int) = ((b % (p : Int)).toNat : Int) := (Int.toNat_of_nonneg hb_nn).symm
+  have ha_eq : a % (p : Int) = ((a % (p : Int)).toNat : Int) := (xm ha_nn).symm
+  have hb_eq : b % (p : Int) = ((b % (p : Int)).toNat : Int) := (xm hb_nn).symm
   rw [ha_eq, hb_eq]
   rfl
 
@@ -1156,29 +1154,29 @@ private lemma redMod_eq_of_frac {p : Nat} (hp : IsPrimeNat p) {x : RatQ}
   unfold redMod
   dsimp only
   let g := Nat.gcd x.num.natAbs x.den
-  have hg_pos : 0 < g := Nat.gcd_pos_of_pos_right x.num.natAbs (den_pos x)
-  have hg_eq : (Nat.gcd x.num.natAbs x.den == 0) = false := beq_false_of_ne (Nat.ne_of_gt hg_pos)
-  simp only [hg_eq, Bool.false_eq_true, ↓reduceIte]
+  have hg_pos : 0 < g := xb x.num.natAbs (den_pos x)
+  have hg_eq : (Nat.gcd x.num.natAbs x.den == 0) = false := beq_false_of_ne (xc hg_pos)
+  simp only [hg_eq, z0, ↓reduceIte]
   let a' := x.num / (g : Int)
   let b' := x.den / g
-  have hgn : g ∣ x.num.natAbs := Nat.gcd_dvd_left x.num.natAbs x.den
-  have hgd : g ∣ x.den := Nat.gcd_dvd_right x.num.natAbs x.den
+  have hgn : g ∣ x.num.natAbs := xk x.num.natAbs x.den
+  have hgd : g ∣ x.den := xi x.num.natAbs x.den
   have hxloc : IsLocInt p x := by
     rw [isLocInt_iff_exists hp]
     refine ⟨a, b, ?_, hpb, heq⟩
-    intro h0; exact hpb (h0 ▸ Nat.dvd_zero p)
+    intro h0; exact hpb (h0 ▸ qv p)
   have hpb' : ¬ p ∣ b' := hxloc
   have hcross : a' * (b : Int) = a * (b' : Int) := by
     apply int_mul_right_cancel (c := (g : Int))
-    · exact_mod_cast Nat.ne_of_gt hg_pos
+    · exact_mod_cast xc hg_pos
     have hd : (b' : Int) * (g : Int) = (x.den : Int) := by
-      exact_mod_cast Nat.div_mul_cancel hgd
+      exact_mod_cast qd hgd
     calc a' * (b : Int) * (g : Int) = (a' * (g : Int)) * (b : Int) := by
-          simp only [Int.mul_left_comm, Int.mul_comm]
+          simp only [z3, z2]
       _ = x.num * (b : Int) := by rw [int_ediv_mul_cancel_of_dvd hgn]
       _ = a * (x.den : Int) := heq
       _ = a * ((b' : Int) * (g : Int)) := by rw [hd]
-      _ = a * (b' : Int) * (g : Int) := by rw [Int.mul_assoc]
+      _ = a * (b' : Int) * (g : Int) := by rw [z1]
   have hmod_cross : ((a'.emod (p : Int)).toNat * (b % p)) % p =
       ((a.emod (p : Int)).toNat * (b' % p)) % p := by
     rw [← int_emod_mul_mod hp.1 a' b, ← int_emod_mul_mod hp.1 a b', hcross]
@@ -1187,24 +1185,22 @@ private lemma redMod_eq_of_frac {p : Nat} (hp : IsPrimeNat p) {x : RatQ}
   let ib := powMod p (b % p) (p - 2)
   let ib' := powMod p (b' % p) (p - 2)
   have hmul1 : ∀ u : Nat, (u * (1 % p)) % p = u % p := fun u => by
-    rw [Nat.mul_mod_mod, Nat.mul_one]
+    rw [zg, x7]
   calc ((a'.emod (p : Int)).toNat * ib') % p
       = (((a'.emod (p : Int)).toNat * ib') * (1 % p)) % p := (hmul1 _).symm
     _ = (((a'.emod (p : Int)).toNat * ib') * ((b * ib) % p)) % p := by rw [hinv_b]
     _ = (((a'.emod (p : Int)).toNat * b) * (ib' * ib)) % p := by
-        rw [Nat.mul_mod_mod]; congr 1; simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+        rw [zg]; congr 1; simp only [zr, xh, zu]
     _ = (((a'.emod (p : Int)).toNat * (b % p)) % p * (ib' * ib)) % p := by
-        rw [Nat.mod_mul_mod, Nat.mul_mod ((a'.emod (p : Int)).toNat * (b % p)),
-          Nat.mul_mod (a'.emod (p : Int)).toNat (b % p), Nat.mod_mod,
-          ← Nat.mul_mod (a'.emod (p : Int)).toNat b, ← Nat.mul_mod]
+        rw [zo, zc ((a'.emod (p : Int)).toNat * (b % p)), zc (a'.emod (p : Int)).toNat (b % p), z7,
+          ← zc (a'.emod (p : Int)).toNat b, ← zc]
     _ = (((a.emod (p : Int)).toNat * (b' % p)) % p * (ib' * ib)) % p := by rw [hmod_cross]
     _ = (((a.emod (p : Int)).toNat * b') * (ib' * ib)) % p := by
-        rw [Nat.mod_mul_mod, Nat.mul_mod ((a.emod (p : Int)).toNat * (b' % p)),
-          Nat.mul_mod (a.emod (p : Int)).toNat (b' % p), Nat.mod_mod,
-          ← Nat.mul_mod (a.emod (p : Int)).toNat b', ← Nat.mul_mod]
+        rw [zo, zc ((a.emod (p : Int)).toNat * (b' % p)), zc (a.emod (p : Int)).toNat (b' % p), z7,
+          ← zc (a.emod (p : Int)).toNat b', ← zc]
     _ = (((a.emod (p : Int)).toNat * ib) * (b' * ib')) % p := by
-        congr 1; simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
-    _ = (((a.emod (p : Int)).toNat * ib) * ((b' * ib') % p)) % p := (Nat.mul_mod_mod _ _ _).symm
+        congr 1; simp only [zr, xh, zu]
+    _ = (((a.emod (p : Int)).toNat * ib) * ((b' * ib') % p)) % p := (zg _ _ _).symm
     _ = (((a.emod (p : Int)).toNat * ib) * (1 % p)) % p := by rw [hinv_b']
     _ = ((a.emod (p : Int)).toNat * ib) % p := hmul1 _
 
@@ -1215,29 +1211,28 @@ private lemma redMod_congr {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
   have heq_y : y.num * (b : Int) = a * (y.den : Int) := by
     apply int_mul_right_cancel (den_int_ne_zero x)
     calc y.num * (b : Int) * (x.den : Int) = (y.num * (x.den : Int)) * (b : Int) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
       _ = (x.num * (y.den : Int)) * (b : Int) := by rw [← hxy]
-      _ = (x.num * (b : Int)) * (y.den : Int) := by simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      _ = (x.num * (b : Int)) * (y.den : Int) := by simp only [z1, z3, z2]
       _ = (a * (x.den : Int)) * (y.den : Int) := by rw [heq]
-      _ = a * (y.den : Int) * (x.den : Int) := by simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      _ = a * (y.den : Int) * (x.den : Int) := by simp only [z1, z3, z2]
   rw [redMod_eq_of_frac hp hpb heq, redMod_eq_of_frac hp hpb heq_y]
 
 private lemma redMod_ofInt {p : Nat} (hp : IsPrimeNat p) (a : Int) :
     redMod p (RatQ.ofInt a) = (a.emod (p : Int)).toNat := by
-  have h1 : ¬ p ∣ 1 := fun h => by have := Nat.le_of_dvd Nat.one_pos h; have := hp.1; omega
+  have h1 : ¬ p ∣ 1 := fun h => by have := zx qm h; have := hp.1; omega
   rw [redMod_eq_of_frac hp (a := a) (b := 1) h1 rfl]
   have hinv := fermat_inv_mod hp h1
-  rw [Nat.one_mul] at hinv
-  rw [Nat.mul_mod, hinv, ← Nat.mul_mod, Nat.mul_one]
+  rw [xy] at hinv
+  rw [zc, hinv, ← zc, x7]
   have hlt : (a.emod (p : Int)).toNat < p := by
     change (a % (p : Int)).toNat < p
     have := Int.emod_lt_of_pos a (by have := hp.1; omega : (0 : Int) < (p : Int))
-    have := Int.emod_nonneg a (by have := hp.1; omega : (p : Int) ≠ 0)
+    have := xn a (by have := hp.1; omega : (p : Int) ≠ 0)
     omega
-  exact Nat.mod_eq_of_lt hlt
+  exact zl hlt
 
-private lemma redMod_lt {p : Nat} (hp : IsPrimeNat p) (x : RatQ) : redMod p x < p :=
-  Nat.mod_lt _ (by have := hp.1; omega)
+private lemma redMod_lt {p : Nat} (hp : IsPrimeNat p) (x : RatQ) : redMod p x < p := q0 _ (by have := hp.1; omega)
 
 private lemma redMod_add {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
     (hx : IsLocInt p x) (hy : IsLocInt p y) :
@@ -1252,20 +1247,20 @@ private lemma redMod_add {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
       (a₁ * (b₂ : Int) + a₂ * (b₁ : Int)) * ((x + y).den : Int) := by
     have hsp := ratEq_add_spec x y
     apply int_mul_right_cancel (c := ((x.den * y.den : Nat) : Int))
-    · exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y)
+    · exact_mod_cast z4 (den_ne_zero x) (den_ne_zero y)
     calc (x + y).num * ((b₁ * b₂ : Nat) : Int) * ((x.den * y.den : Nat) : Int)
         = ((x + y).num * ((x.den * y.den : Nat) : Int)) * ((b₁ * b₂ : Nat) : Int) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
       _ = (x.num * (y.den : Int) + y.num * (x.den : Int)) * ((x + y).den : Int) *
             ((b₁ * b₂ : Nat) : Int) := by rw [hsp]
       _ = ((x.num * (b₁ : Int)) * (y.den : Int) * (b₂ : Int) +
            (y.num * (b₂ : Int)) * (x.den : Int) * (b₁ : Int)) * ((x + y).den : Int) := by
-          simp only [Int.natCast_mul, Int.add_mul, Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [za, x9, q5, z1, z3, z2]
       _ = ((a₁ * (x.den : Int)) * (y.den : Int) * (b₂ : Int) +
            (a₂ * (y.den : Int)) * (x.den : Int) * (b₁ : Int)) * ((x + y).den : Int) := by
           rw [heq₁, heq₂]
       _ = (a₁ * (b₂ : Int) + a₂ * (b₁ : Int)) * ((x + y).den : Int) * ((x.den * y.den : Nat) : Int) := by
-          simp only [Int.natCast_mul, Int.add_mul, Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [za, x9, q5, z1, z3, z2]
   rw [redMod_eq_of_frac hp hpb12 heq12, redMod_eq_of_frac hp hpb₁ heq₁,
     redMod_eq_of_frac hp hpb₂ heq₂]
   rw [int_emod_add_mod hp.1, int_emod_mul_mod hp.1, int_emod_mul_mod hp.1]
@@ -1274,35 +1269,32 @@ private lemma redMod_add {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
   let i12 := powMod p (b₁ * b₂ % p) (p - 2)
   have hi12 : i12 % p = (i1 * i2) % p := by
     simp only [i12, i1, i2, powMod_eq]
-    rw [Nat.mod_mod, ← Nat.pow_mod (b₁ * b₂) (p - 2) p, Nat.mul_pow, Nat.mul_mod,
-      Nat.pow_mod b₁, Nat.pow_mod b₂]
-  rw [Nat.mul_mod, hi12, ← Nat.mul_mod, Nat.mod_mul_mod, Nat.add_mul, Nat.add_mod]
+    rw [z7, ← xx (b₁ * b₂) (p - 2) p, Nat.mul_pow, zc, xx b₁, xx b₂]
+  rw [zc, hi12, ← zc, zo, xz, zp]
   have ht1 : (((a₁.emod (p : Int)).toNat * (b₂ % p)) % p * (i1 * i2)) % p =
       ((a₁.emod (p : Int)).toNat * i1) % p := by
     have hinv2 := fermat_inv_mod hp hpb₂
     calc (((a₁.emod (p : Int)).toNat * (b₂ % p)) % p * (i1 * i2)) % p
         = (((a₁.emod (p : Int)).toNat * b₂) * (i1 * i2)) % p := by
-          rw [Nat.mod_mul_mod, Nat.mul_mod ((a₁.emod (p : Int)).toNat * (b₂ % p)),
-            Nat.mul_mod (a₁.emod (p : Int)).toNat (b₂ % p), Nat.mod_mod,
-            ← Nat.mul_mod (a₁.emod (p : Int)).toNat b₂, ← Nat.mul_mod]
+          rw [zo, zc ((a₁.emod (p : Int)).toNat * (b₂ % p)), zc (a₁.emod (p : Int)).toNat (b₂ % p), z7,
+            ← zc (a₁.emod (p : Int)).toNat b₂, ← zc]
       _ = (((a₁.emod (p : Int)).toNat * i1) * (b₂ * i2)) % p := by
-          congr 1; simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
-      _ = (((a₁.emod (p : Int)).toNat * i1) * ((b₂ * i2) % p)) % p := by rw [Nat.mul_mod_mod]
+          congr 1; simp only [zr, xh, zu]
+      _ = (((a₁.emod (p : Int)).toNat * i1) * ((b₂ * i2) % p)) % p := by rw [zg]
       _ = (((a₁.emod (p : Int)).toNat * i1) * (1 % p)) % p := by rw [hinv2]
-      _ = ((a₁.emod (p : Int)).toNat * i1) % p := by rw [Nat.mul_mod_mod, Nat.mul_one]
+      _ = ((a₁.emod (p : Int)).toNat * i1) % p := by rw [zg, x7]
   have ht2 : (((a₂.emod (p : Int)).toNat * (b₁ % p)) % p * (i1 * i2)) % p =
       ((a₂.emod (p : Int)).toNat * i2) % p := by
     have hinv1 := fermat_inv_mod hp hpb₁
     calc (((a₂.emod (p : Int)).toNat * (b₁ % p)) % p * (i1 * i2)) % p
         = (((a₂.emod (p : Int)).toNat * b₁) * (i1 * i2)) % p := by
-          rw [Nat.mod_mul_mod, Nat.mul_mod ((a₂.emod (p : Int)).toNat * (b₁ % p)),
-            Nat.mul_mod (a₂.emod (p : Int)).toNat (b₁ % p), Nat.mod_mod,
-            ← Nat.mul_mod (a₂.emod (p : Int)).toNat b₁, ← Nat.mul_mod]
+          rw [zo, zc ((a₂.emod (p : Int)).toNat * (b₁ % p)), zc (a₂.emod (p : Int)).toNat (b₁ % p), z7,
+            ← zc (a₂.emod (p : Int)).toNat b₁, ← zc]
       _ = (((a₂.emod (p : Int)).toNat * i2) * (b₁ * i1)) % p := by
-          congr 1; simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
-      _ = (((a₂.emod (p : Int)).toNat * i2) * ((b₁ * i1) % p)) % p := by rw [Nat.mul_mod_mod]
+          congr 1; simp only [zr, xh, zu]
+      _ = (((a₂.emod (p : Int)).toNat * i2) * ((b₁ * i1) % p)) % p := by rw [zg]
       _ = (((a₂.emod (p : Int)).toNat * i2) * (1 % p)) % p := by rw [hinv1]
-      _ = ((a₂.emod (p : Int)).toNat * i2) % p := by rw [Nat.mul_mod_mod, Nat.mul_one]
+      _ = ((a₂.emod (p : Int)).toNat * i2) % p := by rw [zg, x7]
   rw [ht1, ht2]
 
 private lemma redMod_mul {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
@@ -1317,28 +1309,28 @@ private lemma redMod_mul {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
   have heq12 : (x * y).num * ((b₁ * b₂ : Nat) : Int) = (a₁ * a₂) * ((x * y).den : Int) := by
     have hsp := ratEq_mul_spec x y
     apply int_mul_right_cancel (c := ((x.den * y.den : Nat) : Int))
-    · exact_mod_cast Nat.mul_ne_zero (den_ne_zero x) (den_ne_zero y)
+    · exact_mod_cast z4 (den_ne_zero x) (den_ne_zero y)
     calc (x * y).num * ((b₁ * b₂ : Nat) : Int) * ((x.den * y.den : Nat) : Int)
         = ((x * y).num * ((x.den * y.den : Nat) : Int)) * ((b₁ * b₂ : Nat) : Int) := by
-          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [z1, z3, z2]
       _ = (x.num * y.num) * ((x * y).den : Int) * ((b₁ * b₂ : Nat) : Int) := by rw [hsp]
       _ = (x.num * (b₁ : Int)) * (y.num * (b₂ : Int)) * ((x * y).den : Int) := by
-          simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [za, z1, z3, z2]
       _ = (a₁ * (x.den : Int)) * (a₂ * (y.den : Int)) * ((x * y).den : Int) := by rw [heq₁, heq₂]
       _ = a₁ * a₂ * ((x * y).den : Int) * ((x.den * y.den : Nat) : Int) := by
-          simp only [Int.natCast_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+          simp only [za, z1, z3, z2]
   rw [redMod_eq_of_frac hp hpb12 heq12, redMod_eq_of_frac hp hpb₁ heq₁,
     redMod_eq_of_frac hp hpb₂ heq₂]
   have hmul_em : ((a₁ * a₂).emod (p : Int)).toNat =
       ((a₁.emod (p : Int)).toNat * (a₂.emod (p : Int)).toNat) % p := by
     have h1 : (a₁ * a₂) % (p : Int) = (a₁ % (p : Int) * (a₂ % (p : Int))) % (p : Int) :=
       Int.mul_emod a₁ a₂ (p : Int)
-    have ha1 := Int.emod_nonneg a₁ (by have := hp.1; omega : (p : Int) ≠ 0)
-    have ha2 := Int.emod_nonneg a₂ (by have := hp.1; omega : (p : Int) ≠ 0)
+    have ha1 := xn a₁ (by have := hp.1; omega : (p : Int) ≠ 0)
+    have ha2 := xn a₂ (by have := hp.1; omega : (p : Int) ≠ 0)
     change ((a₁ * a₂) % (p : Int)).toNat = ((a₁ % (p : Int)).toNat * (a₂ % (p : Int)).toNat) % p
     rw [h1]
-    have e1 : a₁ % (p : Int) = ((a₁ % (p : Int)).toNat : Int) := (Int.toNat_of_nonneg ha1).symm
-    have e2 : a₂ % (p : Int) = ((a₂ % (p : Int)).toNat : Int) := (Int.toNat_of_nonneg ha2).symm
+    have e1 : a₁ % (p : Int) = ((a₁ % (p : Int)).toNat : Int) := (xm ha1).symm
+    have e2 : a₂ % (p : Int) = ((a₂ % (p : Int)).toNat : Int) := (xm ha2).symm
     rw [e1, e2]; rfl
   rw [hmul_em]
   let i1 := powMod p (b₁ % p) (p - 2)
@@ -1346,14 +1338,13 @@ private lemma redMod_mul {p : Nat} (hp : IsPrimeNat p) {x y : RatQ}
   let i12 := powMod p (b₁ * b₂ % p) (p - 2)
   have hi12 : i12 % p = (i1 * i2) % p := by
     simp only [i12, i1, i2, powMod_eq]
-    rw [Nat.mod_mod, ← Nat.pow_mod (b₁ * b₂) (p - 2) p, Nat.mul_pow, Nat.mul_mod,
-      Nat.pow_mod b₁, Nat.pow_mod b₂]
-  rw [Nat.mul_mod, hi12, ← Nat.mul_mod, Nat.mod_mul_mod]
-  rw [Nat.mul_mod ((a₁.emod (p : Int)).toNat * i1 % p), Nat.mod_mod, Nat.mod_mod, ← Nat.mul_mod]
+    rw [z7, ← xx (b₁ * b₂) (p - 2) p, Nat.mul_pow, zc, xx b₁, xx b₂]
+  rw [zc, hi12, ← zc, zo]
+  rw [zc ((a₁.emod (p : Int)).toNat * i1 % p), z7, z7, ← zc]
   congr 1
   change (a₁.emod (p : Int)).toNat * (a₂.emod (p : Int)).toNat * (i1 * i2) =
     (a₁.emod (p : Int)).toNat * i1 * ((a₂.emod (p : Int)).toNat * i2)
-  simp only [Nat.mul_assoc, Nat.mul_left_comm]
+  simp only [zr, xh]
 
 private lemma redMod_sumRatQ {p n : Nat} (hp : IsPrimeNat p) {f : Nat → RatQ}
     (h : ∀ i, i < n → IsLocInt p (f i)) :
@@ -1362,8 +1353,8 @@ private lemma redMod_sumRatQ {p n : Nat} (hp : IsPrimeNat p) {f : Nat → RatQ}
   | zero => exact redMod_ofInt hp 0
   | succ k ih =>
     simp only [sumRatQ, sumMod]
-    rw [redMod_add hp (isLocInt_sumRatQ hp (fun i hi => h i (Nat.lt_succ_of_lt hi))) (h k (Nat.lt_succ_self k)),
-      ih (fun i hi => h i (Nat.lt_succ_of_lt hi))]
+    rw [redMod_add hp (isLocInt_sumRatQ hp (fun i hi => h i (z9 hi))) (h k (z6 k)),
+      ih (fun i hi => h i (z9 hi))]
 
 private lemma redMod_pow {p e : Nat} (hp : IsPrimeNat p) :
     redMod p (RatQ.ofInt ((p ^ e : Nat) : Int)) = if e = 0 then 1 % p else 0 := by
@@ -1371,15 +1362,15 @@ private lemma redMod_pow {p e : Nat} (hp : IsPrimeNat p) :
   cases e with
   | zero =>
     have hlt : 1 < p := by have := hp.1; omega
-    simp only [Nat.pow_zero, ↓reduceIte]
+    simp only [qg, ↓reduceIte]
     have : ((1 : Int).emod (p : Int)).toNat = 1 % p := by exact_mod_cast rfl
     exact this
   | succ k =>
-    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.pow_succ]
+    simp only [z8, ↓reduceIte, xj]
     change ((((p ^ k * p : Nat) : Int)) % (p : Int)).toNat = 0
     have hdvd : (p : Int) ∣ (((p ^ k * p : Nat) : Int)) := by
       refine ⟨(p ^ k : Nat), ?_⟩
-      rw [Int.natCast_mul, Int.mul_comm]
+      rw [za, z2]
     rw [Int.emod_eq_zero_of_dvd hdvd]
     rfl
 
@@ -1464,8 +1455,8 @@ private lemma sumRatQ_prefix_of_zero {m n : Nat} (hmn : m ≤ n) (f : Nat → Ra
     · subst hmk; exact ratEq_refl _
     · have hle : m ≤ k := by omega
       simp only [sumRatQ]
-      have hih := ih hle (fun i hi1 hi2 => hz i hi1 (Nat.lt_succ_of_lt hi2))
-      have hk0 := hz k hle (Nat.lt_succ_self k)
+      have hih := ih hle (fun i hi1 hi2 => hz i hi1 (z9 hi2))
+      have hk0 := hz k hle (z6 k)
       exact ratEq_trans (ratEq_add_congr hih hk0) (ratEq_add_zero _)
 
 private lemma exists_ne_zero_of_sumRatQ_ne_zero {n : Nat} {f : Nat → RatQ}
@@ -1479,8 +1470,8 @@ private lemma exists_ne_zero_of_sumRatQ_ne_zero {n : Nat} {f : Nat → RatQ}
         apply h
         exact ratEq_trans (ratEq_add_congr h0 hk) (ratEq_add_zero 0)
       rcases ih hprev with ⟨i, hi, hfi⟩
-      exact ⟨i, Nat.lt_succ_of_lt hi, hfi⟩
-    · exact ⟨k, Nat.lt_succ_self k, hk⟩
+      exact ⟨i, z9 hi, hfi⟩
+    · exact ⟨k, z6 k, hk⟩
 
 private def swapIdx (a b t : Nat) : Nat :=
   if t == a then b else if t == b then a else t
@@ -1532,7 +1523,7 @@ private lemma sumRatQ_replace {n k : Nat} (hk : k < n) (f : Nat → RatQ) (v : R
       exact ratEq_trans (ratEq_add_congr hcongr (ratEq_refl v)) h1
     · have hk' : k < m := by omega
       have hne : (m == k) = false := beq_false_of_ne (Ne.symm hkm)
-      simp only [hne, Bool.false_eq_true, ↓reduceIte]
+      simp only [hne, z0, ↓reduceIte]
       refine ratEq_trans (ratEq_add_congr (ih hk') (ratEq_refl (f m))) ?_
       refine ratEq_trans (ratEq_add_assoc _ _ _) ?_
       refine ratEq_trans (ratEq_add_congr (ratEq_refl _) (ratEq_add_comm _ _)) ?_
@@ -1551,7 +1542,7 @@ private lemma sumRatQ_swap {n a b : Nat} (ha : a < n) (hb : b < n) (f : Nat → 
     · simp [h, ratEq_refl]
   · let g : Nat → RatQ := fun i => if i == a then f b else f i
     have hgb : g b = f b := by
-      simp only [g, beq_false_of_ne (Ne.symm hab), Bool.false_eq_true, ↓reduceIte]
+      simp only [g, beq_false_of_ne (Ne.symm hab), z0, ↓reduceIte]
     have hstep1 : ratEq (sumRatQ n g) (sumRatQ n f + (f b - f a)) := sumRatQ_replace ha f (f b)
     have hstep2 : ratEq (sumRatQ n (fun i => if i == b then f a else g i))
         (sumRatQ n g + (f a - f b)) := by
@@ -1572,7 +1563,7 @@ private lemma sumRatQ_swap {n a b : Nat} (ha : a < n) (hb : b < n) (f : Nat → 
           simp [hne, ratEq_refl]
         · have hne1 : (i == a) = false := beq_false_of_ne hia
           have hne2 : (i == b) = false := beq_false_of_ne hib
-          simp only [g, hne1, hne2, Bool.false_eq_true, ↓reduceIte]
+          simp only [g, hne1, hne2, z0, ↓reduceIte]
           exact ratEq_refl (f i)
     refine ratEq_trans hcongr (ratEq_trans hstep2 ?_)
     refine ratEq_trans (ratEq_add_congr hstep1 (ratEq_refl _)) ?_
@@ -1631,7 +1622,7 @@ private lemma matEqQ_id_mul (m r : Nat) (A : MatQ) :
   have h1 := sumRatQ_single hi (fun t => (if i == t then (1 : RatQ) else 0) * A t j) (by
     intro t _ ht
     have hne : (i == t) = false := beq_false_of_ne (Ne.symm ht)
-    simp only [hne, Bool.false_eq_true, ↓reduceIte]
+    simp only [hne, z0, ↓reduceIte]
     exact ratEq_zero_mul _)
   simp only [beq_self_eq_true, ↓reduceIte] at h1
   exact ratEq_trans h1 (ratEq_one_mul _)
@@ -1643,7 +1634,7 @@ private lemma matEqQ_mul_id (m r : Nat) (A : MatQ) :
   have h1 := sumRatQ_single hj (fun t => A i t * (if t == j then (1 : RatQ) else 0)) (by
     intro t _ ht
     have hne : (t == j) = false := beq_false_of_ne ht
-    simp only [hne, Bool.false_eq_true, ↓reduceIte]
+    simp only [hne, z0, ↓reduceIte]
     exact ratEq_mul_zero _)
   simp only [beq_self_eq_true, ↓reduceIte] at h1
   exact ratEq_trans h1 (ratEq_mul_one _)
@@ -1711,8 +1702,8 @@ private lemma isInvMatLoc_mul {p m : Nat} (hp : IsPrimeNat p) {A B : MatQ}
 
 private lemma sumMod_mod (p n : Nat) (f : Nat → Nat) : sumMod p n f % p = sumMod p n f := by
   cases n with
-  | zero => exact Nat.zero_mod p
-  | succ k => simp only [sumMod, Nat.mod_mod]
+  | zero => exact xr p
+  | succ k => simp only [sumMod, z7]
 
 private lemma sumMod_congr {p n : Nat} {f g : Nat → Nat}
     (h : ∀ i, i < n → f i % p = g i % p) : sumMod p n f = sumMod p n g := by
@@ -1720,8 +1711,8 @@ private lemma sumMod_congr {p n : Nat} {f g : Nat → Nat}
   | zero => rfl
   | succ k ih =>
     simp only [sumMod]
-    rw [ih (fun i hi => h i (Nat.lt_succ_of_lt hi))]
-    rw [Nat.add_mod, h k (Nat.lt_succ_self k), ← Nat.add_mod]
+    rw [ih (fun i hi => h i (z9 hi))]
+    rw [zp, h k (z6 k), ← zp]
 
 private lemma sumMod_zero (p n : Nat) : sumMod p n (fun _ => 0) = 0 := by
   induction n with
@@ -1740,8 +1731,8 @@ private lemma sumMod_prefix_of_zero {p m n : Nat} (hmn : m ≤ n) (f : Nat → N
     · subst hmk; rfl
     · have hle : m ≤ k := by omega
       simp only [sumMod]
-      rw [ih hle (fun i hi1 hi2 => hz i hi1 (Nat.lt_succ_of_lt hi2))]
-      rw [Nat.add_mod, hz k hle (Nat.lt_succ_self k), Nat.add_zero, Nat.mod_mod, sumMod_mod]
+      rw [ih hle (fun i hi1 hi2 => hz i hi1 (z9 hi2))]
+      rw [zp, hz k hle (z6 k), xt, z7, sumMod_mod]
 
 private lemma sumMod_add (p n : Nat) (f g : Nat → Nat) :
     sumMod p n (fun i => (f i + g i) % p) = (sumMod p n f + sumMod p n g) % p := by
@@ -1750,8 +1741,8 @@ private lemma sumMod_add (p n : Nat) (f g : Nat → Nat) :
   | succ k ih =>
     simp only [sumMod]
     rw [ih]
-    rw [Nat.add_mod, Nat.mod_mod, Nat.mod_mod, ← Nat.add_mod]
-    rw [Nat.add_mod ((sumMod p k f + f k) % p), Nat.mod_mod, Nat.mod_mod, ← Nat.add_mod]
+    rw [zp, z7, z7, ← zp]
+    rw [zp ((sumMod p k f + f k) % p), z7, z7, ← zp]
     congr 1; omega
 
 private lemma sumMod_mul_left (p n c : Nat) (f : Nat → Nat) :
@@ -1760,13 +1751,13 @@ private lemma sumMod_mul_left (p n c : Nat) (f : Nat → Nat) :
   | zero => simp [sumMod]
   | succ k ih =>
     simp only [sumMod]
-    rw [Nat.mul_mod_mod, Nat.mul_add, Nat.add_mod, ih]
+    rw [zg, q8, zp, ih]
 
 private lemma sumMod_mul_right (p n c : Nat) (f : Nat → Nat) :
     (sumMod p n f * c) % p = sumMod p n (fun i => (f i * c) % p) := by
-  rw [Nat.mul_comm, sumMod_mul_left]
+  rw [zu, sumMod_mul_left]
   apply sumMod_congr
-  intro i _; rw [Nat.mul_comm]
+  intro i _; rw [zu]
 
 private lemma sumMod_comm (p m n : Nat) (f : Nat → Nat → Nat) :
     sumMod p m (fun i => sumMod p n (fun j => f i j)) =
@@ -1790,11 +1781,11 @@ private lemma sumMod_single {p n k : Nat} (hk : k < n) (f : Nat → Nat)
         rw [← sumMod_zero p k]
         apply sumMod_congr
         intro i hi
-        exact h0 i (Nat.lt_succ_of_lt hi) (by omega)
-      rw [hz, Nat.zero_add]
+        exact h0 i (z9 hi) (by omega)
+      rw [hz, qf]
     · have hk' : k < m := by omega
-      have hih := ih hk' (fun i hi hne => h0 i (Nat.lt_succ_of_lt hi) hne)
-      rw [hih, Nat.add_mod, h0 m (Nat.lt_succ_self m) (Ne.symm hkm), Nat.add_zero, Nat.mod_mod, Nat.mod_mod]
+      have hih := ih hk' (fun i hi hne => h0 i (z9 hi) hne)
+      rw [hih, zp, h0 m (z6 m) (Ne.symm hkm), xt, z7, z7]
 
 private lemma exists_ne_zero_of_sumMod_ne_zero {p n : Nat} {f : Nat → Nat}
     (h : sumMod p n f ≠ 0) : ∃ i : Nat, i < n ∧ f i % p ≠ 0 := by
@@ -1805,10 +1796,10 @@ private lemma exists_ne_zero_of_sumMod_ne_zero {p n : Nat} {f : Nat → Nat}
     · have hprev : sumMod p k f ≠ 0 := by
         intro h0
         apply h
-        simp only [sumMod, h0, Nat.zero_add, hk]
+        simp only [sumMod, h0, qf, hk]
       rcases ih hprev with ⟨i, hi, hfi⟩
-      exact ⟨i, Nat.lt_succ_of_lt hi, hfi⟩
-    · exact ⟨k, Nat.lt_succ_self k, hk⟩
+      exact ⟨i, z9 hi, hfi⟩
+    · exact ⟨k, z6 k, hk⟩
 
 private lemma sumMod_replace {p n k : Nat} (hk : k < n) (f : Nat → Nat) (v : Nat) :
     (sumMod p n (fun i => if i == k then v else f i) + f k) % p = (sumMod p n f + v) % p := by
@@ -1824,17 +1815,17 @@ private lemma sumMod_replace {p n k : Nat} (hk : k < n) (f : Nat → Nat) (v : N
         have hne : (i == k) = false := beq_false_of_ne (by omega)
         simp [hne]
       simp only [beq_self_eq_true, ↓reduceIte, hcongr]
-      rw [Nat.mod_add_mod, Nat.mod_add_mod]
+      rw [x5, x5]
       congr 1; omega
     · have hk' : k < m := by omega
       have hne : (m == k) = false := beq_false_of_ne (Ne.symm hkm)
-      simp only [hne, Bool.false_eq_true, ↓reduceIte]
+      simp only [hne, z0, ↓reduceIte]
       have hih := ih hk'
-      rw [Nat.mod_add_mod, Nat.mod_add_mod]
+      rw [x5, x5]
       have hswap : (sumMod p m (fun i => if i == k then v else f i) + f m + f k) % p =
           ((sumMod p m (fun i => if i == k then v else f i) + f k) % p + f m) % p := by
-        rw [Nat.mod_add_mod]; congr 1; omega
-      rw [hswap, hih, Nat.mod_add_mod]
+        rw [x5]; congr 1; omega
+      rw [hswap, hih, x5]
       congr 1; omega
 
 private lemma sumMod_swap {p n a b : Nat} (hp : 0 < p) (ha : a < n) (hb : b < n) (f : Nat → Nat) :
@@ -1852,7 +1843,7 @@ private lemma sumMod_swap {p n a b : Nat} (hp : 0 < p) (ha : a < n) (hb : b < n)
     have h1 := sumMod_replace (p := p) ha f (f b)
     have h2 := sumMod_replace (p := p) hb g (f a)
     have hgb : g b = f b := by
-      simp only [g, beq_false_of_ne (Ne.symm hab), Bool.false_eq_true, ↓reduceIte]
+      simp only [g, beq_false_of_ne (Ne.symm hab), z0, ↓reduceIte]
     rw [hgb] at h2
     have hcongr : sumMod p n (fun i => f (swapIdx a b i)) =
         sumMod p n (fun i => if i == b then f a else g i) := by
@@ -1863,7 +1854,7 @@ private lemma sumMod_swap {p n a b : Nat} (hp : 0 < p) (ha : a < n) (hb : b < n)
       · subst hia; simp [g, beq_false_of_ne hab]
       · by_cases hib : i = b
         · subst hib; simp [beq_false_of_ne hia]
-        · simp only [g, beq_false_of_ne hia, beq_false_of_ne hib, Bool.false_eq_true, ↓reduceIte]
+        · simp only [g, beq_false_of_ne hia, beq_false_of_ne hib, z0, ↓reduceIte]
     rw [hcongr]
     let x := sumMod p n (fun i => if i == b then f a else g i)
     let y := sumMod p n f
@@ -1871,26 +1862,23 @@ private lemma sumMod_swap {p n a b : Nat} (hp : 0 < p) (ha : a < n) (hb : b < n)
     have hadd : (x + f b) % p = (y + f b) % p := h2.trans h1
     have hlt1 : x < p := by
       have : x % p = x := sumMod_mod p n _
-      rw [← this]; exact Nat.mod_lt _ hp
+      rw [← this]; exact q0 _ hp
     have hlt2 : y < p := by
       have : y % p = y := sumMod_mod p n _
-      rw [← this]; exact Nat.mod_lt _ hp
-    have hfb : z < p := Nat.mod_lt _ hp
+      rw [← this]; exact q0 _ hp
+    have hfb : z < p := q0 _ hp
     have h3 : (x + z) % p = (y + z) % p := by
-      calc (x + z) % p = (x + f b) % p := Nat.add_mod_mod x (f b) p
+      calc (x + z) % p = (x + f b) % p := qn x (f b) p
         _ = (y + f b) % p := hadd
-        _ = (y + z) % p := (Nat.add_mod_mod y (f b) p).symm
+        _ = (y + z) % p := (qn y (f b) p).symm
     change x = y
     by_cases hc1 : x + z < p
     · by_cases hc2 : y + z < p
-      · rw [Nat.mod_eq_of_lt hc1, Nat.mod_eq_of_lt hc2] at h3; omega
-      · rw [Nat.mod_eq_of_lt hc1, Nat.mod_eq_sub_mod (by omega : p ≤ y + z),
-            Nat.mod_eq_of_lt (by omega : y + z - p < p)] at h3; omega
+      · rw [zl hc1, zl hc2] at h3; omega
+      · rw [zl hc1, xp (by omega : p ≤ y + z), zl (by omega : y + z - p < p)] at h3; omega
     · by_cases hc2 : y + z < p
-      · rw [Nat.mod_eq_sub_mod (by omega : p ≤ x + z), Nat.mod_eq_of_lt (by omega : x + z - p < p),
-            Nat.mod_eq_of_lt hc2] at h3; omega
-      · rw [Nat.mod_eq_sub_mod (by omega : p ≤ x + z), Nat.mod_eq_of_lt (by omega : x + z - p < p),
-            Nat.mod_eq_sub_mod (by omega : p ≤ y + z), Nat.mod_eq_of_lt (by omega : y + z - p < p)] at h3; omega
+      · rw [xp (by omega : p ≤ x + z), zl (by omega : x + z - p < p), zl hc2] at h3; omega
+      · rw [xp (by omega : p ≤ x + z), zl (by omega : x + z - p < p), xp (by omega : p ≤ y + z), zl (by omega : y + z - p < p)] at h3; omega
 
 private lemma matEqFp_refl (p m r : Nat) (A : MatFp) : MatEqFp p m r A A :=
   fun _ _ _ _ => rfl
@@ -1909,7 +1897,7 @@ private lemma matEqFp_mul_congr {p m k r : Nat} {A₁ A₂ B₁ B₂ : MatFp}
   simp only [matMulFp, sumMod_mod]
   apply sumMod_congr
   intro t ht
-  rw [Nat.mod_mod, Nat.mod_mod, Nat.mul_mod, hA i t hi ht, hB t j ht hj, ← Nat.mul_mod]
+  rw [z7, z7, zc, hA i t hi ht, hB t j ht hj, ← zc]
 
 private lemma matEqFp_mul_assoc {p m k r s : Nat} (A B C : MatFp) :
     MatEqFp p m s (matMulFp p r (matMulFp p k A B) C) (matMulFp p k A (matMulFp p r B C)) := by
@@ -1919,7 +1907,7 @@ private lemma matEqFp_mul_assoc {p m k r s : Nat} (A B C : MatFp) :
       sumMod p r (fun t => sumMod p k (fun u => ((A i u * B u t) % p * C t j) % p)) := by
     apply sumMod_congr
     intro t _
-    rw [Nat.mod_mod, sumMod_mul_right, sumMod_mod]
+    rw [z7, sumMod_mul_right, sumMod_mod]
   have h2 := sumMod_comm p r k (fun t u => ((A i u * B u t) % p * C t j) % p)
   have h3 : sumMod p k (fun u => sumMod p r (fun t => ((A i u * B u t) % p * C t j) % p)) =
       sumMod p k (fun u => sumMod p r (fun t => (A i u * ((B u t * C t j) % p)) % p)) := by
@@ -1928,12 +1916,12 @@ private lemma matEqFp_mul_assoc {p m k r s : Nat} (A B C : MatFp) :
     rw [sumMod_mod, sumMod_mod]
     apply sumMod_congr
     intro t _
-    rw [Nat.mod_mod, Nat.mod_mod, Nat.mod_mul_mod, Nat.mul_mod_mod, Nat.mul_assoc]
+    rw [z7, z7, zo, zg, zr]
   have h4 : sumMod p k (fun u => sumMod p r (fun t => (A i u * ((B u t * C t j) % p)) % p)) =
       sumMod p k (fun u => (A i u * sumMod p r (fun t => (B u t * C t j) % p)) % p) := by
     apply sumMod_congr
     intro u _
-    rw [Nat.mod_mod, sumMod_mul_left, sumMod_mod]
+    rw [z7, sumMod_mul_left, sumMod_mod]
   exact h1.trans (h2.trans (h3.trans h4))
 
 private lemma matEqFp_id_mul (p m r : Nat) (A : MatFp) :
@@ -1945,7 +1933,7 @@ private lemma matEqFp_id_mul (p m r : Nat) (A : MatFp) :
     have hne : (i == t) = false := beq_false_of_ne (Ne.symm ht)
     simp [hne])
   simp only [beq_self_eq_true, ↓reduceIte] at h1
-  rw [h1, Nat.mod_mod, Nat.mod_mul_mod, Nat.one_mul]
+  rw [h1, z7, zo, xy]
 
 private lemma matEqFp_mul_id (p m r : Nat) (A : MatFp) :
     MatEqFp p m r (matMulFp p r A (matIdFp p)) A := by
@@ -1956,7 +1944,7 @@ private lemma matEqFp_mul_id (p m r : Nat) (A : MatFp) :
     have hne : (t == j) = false := beq_false_of_ne ht
     simp [hne])
   simp only [beq_self_eq_true, ↓reduceIte] at h1
-  rw [h1, Nat.mod_mod, Nat.mul_mod_mod, Nat.mul_one]
+  rw [h1, z7, zg, x7]
 
 private lemma redModMat_congr {p m r : Nat} (hp : IsPrimeNat p) {A B : MatQ}
     (hA : IsLocIntMat p m r A) (hAB : MatEqQ m r A B) :
@@ -1974,8 +1962,8 @@ private lemma redModMat_id {p m : Nat} (hp : IsPrimeNat p) :
     have h1 : redMod p 1 = 1 % p := by
       change redMod p (RatQ.ofInt ((p ^ 0 : Nat) : Int)) = 1 % p
       rw [redMod_pow hp]; simp
-    rw [h1, Nat.mod_mod]
-  · simp only [h, Bool.false_eq_true, ↓reduceIte]
+    rw [h1, z7]
+  · simp only [h, z0, ↓reduceIte]
     have h0 : redMod p 0 = 0 := redMod_ofInt hp 0
     rw [h0]
 
@@ -2005,19 +1993,19 @@ private lemma no_surj_smaller_Q : ∀ (k l : Nat) (A B : MatQ),
     MatEqQ k k (matMulQ l A B) matIdQ → k ≤ l := by
   intro k
   induction k with
-  | zero => intro l _ _ _; exact Nat.zero_le l
+  | zero => intro l _ _ _; exact zz l
   | succ k ih =>
     intro l A B hAB
     cases l with
     | zero =>
-      have h00 := hAB 0 0 (Nat.succ_pos k) (Nat.succ_pos k)
+      have h00 := hAB 0 0 (z5 k) (z5 k)
       change ratEq 0 1 at h00
       have : (0 : Int) * (1 : Int) = (1 : Int) * (1 : Int) := h00
       omega
     | succ l' =>
       have h00 : ¬ ratEq (sumRatQ (l' + 1) (fun t => A 0 t * B t 0)) 0 := by
         intro h0
-        have heq := ratEq_trans (ratEq_symm h0) (hAB 0 0 (Nat.succ_pos k) (Nat.succ_pos k))
+        have heq := ratEq_trans (ratEq_symm h0) (hAB 0 0 (z5 k) (z5 k))
         change ratEq 0 1 at heq
         have : (0 : Int) * (1 : Int) = (1 : Int) * (1 : Int) := heq
         omega
@@ -2028,7 +2016,7 @@ private lemma no_surj_smaller_Q : ∀ (k l : Nat) (A B : MatQ),
       let B' : MatQ := fun t j => B (swapIdx t₀ l' t) j
       have hA'B' : MatEqQ (k + 1) (k + 1) (matMulQ (l' + 1) A' B') matIdQ := by
         intro i j hi hj
-        exact ratEq_trans (sumRatQ_swap ht₀ (Nat.lt_succ_self l') (fun t => A i t * B t j))
+        exact ratEq_trans (sumRatQ_swap ht₀ (z6 l') (fun t => A i t * B t j))
           (hAB i j hi hj)
       have hc_nz : ¬ ratEq (A' 0 l') 0 := by
         have hsw : swapIdx t₀ l' l' = t₀ := by
@@ -2046,7 +2034,7 @@ private lemma no_surj_smaller_Q : ∀ (k l : Nat) (A B : MatQ),
       have hA''B'' : MatEqQ k k (matMulQ l' A'' B'') matIdQ := by
         intro i j hi hj
         have hrow : ratEq (sumRatQ (l' + 1) (fun t => A' (i + 1) t * B' t (j + 1))) (matIdQ i j) := by
-          have h := hA'B' (i + 1) (j + 1) (Nat.succ_lt_succ hi) (Nat.succ_lt_succ hj)
+          have h := hA'B' (i + 1) (j + 1) (ze hi) (ze hj)
           have hid : matIdQ (i + 1) (j + 1) = matIdQ i j := by
             unfold matIdQ
             by_cases hij : i = j
@@ -2054,7 +2042,7 @@ private lemma no_surj_smaller_Q : ∀ (k l : Nat) (A B : MatQ),
             · simp [beq_false_of_ne hij, beq_false_of_ne (by omega : i + 1 ≠ j + 1)]
           rw [hid] at h; exact h
         have hzero : ratEq (sumRatQ (l' + 1) (fun t => A' 0 t * B' t (j + 1))) 0 := by
-          have h := hA'B' 0 (j + 1) (Nat.succ_pos k) (Nat.succ_lt_succ hj)
+          have h := hA'B' 0 (j + 1) (z5 k) (ze hj)
           have hid : matIdQ 0 (j + 1) = 0 := by
             unfold matIdQ; simp [beq_false_of_ne (by omega : 0 ≠ j + 1)]
           rw [hid] at h; exact h
@@ -2127,7 +2115,7 @@ private lemma matRankQ_le_of_eq {m r ρ₁ ρ₂ : Nat} {M : MatQ}
     exact hM1
   have hPQ : MatEqQ ρ₁ ρ₁ (matMulQ ρ₂ P Q) matIdQ := by
     intro i j hi hj
-    have hEntry := hdiag i j (Nat.lt_of_lt_of_le hi hρ1m) (Nat.lt_of_lt_of_le hj hρ1r)
+    have hEntry := hdiag i j (zh hi hρ1m) (zh hj hρ1r)
     have hdiag_eq : diagIdQ ρ₁ i j = matIdQ i j := by
       unfold diagIdQ matIdQ
       simp [hi]
@@ -2139,13 +2127,13 @@ private lemma matRankQ_le_of_eq {m r ρ₁ ρ₂ : Nat} {M : MatQ}
         intro t _
         by_cases ht : t < ρ₂
         · simp only [ht, ↓reduceIte]
-          have hs := sumRatQ_single (Nat.lt_of_lt_of_le ht hρ2m) (fun u => P i u * diagIdQ ρ₂ u t) (by
+          have hs := sumRatQ_single (zh ht hρ2m) (fun u => P i u * diagIdQ ρ₂ u t) (by
             intro u _ hne
             unfold diagIdQ
-            simp only [beq_false_of_ne hne, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+            simp only [beq_false_of_ne hne, zn, z0, ↓reduceIte]
             exact ratEq_mul_zero _)
           unfold diagIdQ at hs
-          simp only [beq_self_eq_true, Bool.true_and, ht, decide_true, ↓reduceIte] at hs
+          simp only [beq_self_eq_true, xa, ht, decide_true, ↓reduceIte] at hs
           exact ratEq_mul_congr (ratEq_trans hs (ratEq_mul_one _)) (ratEq_refl _)
         · simp only [ht, ↓reduceIte]
           have hz : ratEq (sumRatQ m (fun u => P i u * diagIdQ ρ₂ u t)) 0 := by
@@ -2153,9 +2141,8 @@ private lemma matRankQ_le_of_eq {m r ρ₁ ρ₂ : Nat} {M : MatQ}
             intro u _
             unfold diagIdQ
             by_cases hut : u = t
-            · subst hut; simp only [beq_self_eq_true, Bool.true_and, ht, decide_false,
-                Bool.false_eq_true, ↓reduceIte]; exact ratEq_mul_zero _
-            · simp only [beq_false_of_ne hut, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+            · subst hut; simp only [beq_self_eq_true, xa, ht, decide_false, z0, ↓reduceIte]; exact ratEq_mul_zero _
+            · simp only [beq_false_of_ne hut, zn, z0, ↓reduceIte]
               exact ratEq_mul_zero _
           exact ratEq_trans (ratEq_mul_congr hz (ratEq_refl _)) (ratEq_zero_mul _)
       refine ratEq_trans (sumRatQ_congr hterm) ?_
@@ -2167,8 +2154,7 @@ private lemma matRankQ_le_of_eq {m r ρ₁ ρ₂ : Nat} {M : MatQ}
   exact no_surj_smaller_Q ρ₁ ρ₂ P Q hPQ
 
 private lemma matRankQ_unique {m r ρ₁ ρ₂ : Nat} {M : MatQ}
-    (h1 : MatRankQ m r M ρ₁) (h2 : MatRankQ m r M ρ₂) : ρ₁ = ρ₂ :=
-  Nat.le_antisymm (matRankQ_le_of_eq h1 h2) (matRankQ_le_of_eq h2 h1)
+    (h1 : MatRankQ m r M ρ₁) (h2 : MatRankQ m r M ρ₂) : ρ₁ = ρ₂ := ja (matRankQ_le_of_eq h1 h2) (matRankQ_le_of_eq h2 h1)
 
 -- Constructive Rank Uniqueness over F_p via Schur Complement
 
@@ -2176,34 +2162,34 @@ private lemma no_surj_smaller_Fp {p : Nat} (hp : IsPrimeNat p) : ∀ (k l : Nat)
     MatEqFp p k k (matMulFp p l A B) (matIdFp p) → k ≤ l := by
   intro k
   induction k with
-  | zero => intro l _ _ _; exact Nat.zero_le l
+  | zero => intro l _ _ _; exact zz l
   | succ k ih =>
     intro l A B hAB
     have hp_pos : 0 < p := by have := hp.1; omega
     have h1mod : 1 % p ≠ 0 := by
-      rw [Nat.mod_eq_of_lt (by have := hp.1; omega)]; omega
+      rw [zl (by have := hp.1; omega)]; omega
     cases l with
     | zero =>
-      have h00 := hAB 0 0 (Nat.succ_pos k) (Nat.succ_pos k)
-      simp only [matMulFp, sumMod, matIdFp, beq_self_eq_true, ↓reduceIte, Nat.zero_mod, Nat.mod_mod] at h00
+      have h00 := hAB 0 0 (z5 k) (z5 k)
+      simp only [matMulFp, sumMod, matIdFp, beq_self_eq_true, ↓reduceIte, xr, z7] at h00
       exact absurd h00.symm h1mod
     | succ l' =>
       have h00_ne : sumMod p (l' + 1) (fun t => (A 0 t * B t 0) % p) ≠ 0 := by
-        have h00 := hAB 0 0 (Nat.succ_pos k) (Nat.succ_pos k)
-        simp only [matMulFp, matIdFp, beq_self_eq_true, ↓reduceIte, sumMod_mod, Nat.mod_mod] at h00
+        have h00 := hAB 0 0 (z5 k) (z5 k)
+        simp only [matMulFp, matIdFp, beq_self_eq_true, ↓reduceIte, sumMod_mod, z7] at h00
         rw [h00]; exact h1mod
       rcases exists_ne_zero_of_sumMod_ne_zero h00_ne with ⟨t₀, ht₀, hnz⟩
       have hA_ndvd : ¬ p ∣ A 0 t₀ := by
         intro hd
         apply hnz
-        rw [Nat.mod_mod]
-        exact Nat.mod_eq_zero_of_dvd (Nat.dvd_mul_right_of_dvd hd (B t₀ 0))
+        rw [z7]
+        exact Nat.mod_eq_zero_of_dvd (qu hd (B t₀ 0))
       let A' : MatFp := fun i t => A i (swapIdx t₀ l' t)
       let B' : MatFp := fun t j => B (swapIdx t₀ l' t) j
       have hA'B' : MatEqFp p (k + 1) (k + 1) (matMulFp p (l' + 1) A' B') (matIdFp p) := by
         intro i j hi hj
         simp only [matMulFp, sumMod_mod]
-        rw [sumMod_swap hp_pos ht₀ (Nat.lt_succ_self l') (fun t => (A i t * B t j) % p)]
+        rw [sumMod_swap hp_pos ht₀ (z6 l') (fun t => (A i t * B t j) % p)]
         have h := hAB i j hi hj
         simp only [matMulFp, sumMod_mod] at h
         exact h
@@ -2222,8 +2208,8 @@ private lemma no_surj_smaller_Fp {p : Nat} (hp : IsPrimeNat p) : ∀ (k l : Nat)
       let B'' : MatFp := fun t j => B' t (j + 1)
       have hA''B'' : MatEqFp p k k (matMulFp p l' A'' B'') (matIdFp p) := by
         intro i j hi hj
-        have hrow := hA'B' (i + 1) (j + 1) (Nat.succ_lt_succ hi) (Nat.succ_lt_succ hj)
-        have hzero := hA'B' 0 (j + 1) (Nat.succ_pos k) (Nat.succ_lt_succ hj)
+        have hrow := hA'B' (i + 1) (j + 1) (ze hi) (ze hj)
+        have hzero := hA'B' 0 (j + 1) (z5 k) (ze hj)
         have hid1 : matIdFp p (i + 1) (j + 1) = matIdFp p i j := by
           unfold matIdFp
           by_cases hij : i = j
@@ -2233,7 +2219,7 @@ private lemma no_surj_smaller_Fp {p : Nat} (hp : IsPrimeNat p) : ∀ (k l : Nat)
           unfold matIdFp; simp [beq_false_of_ne (by omega : 0 ≠ j + 1)]
         rw [hid1] at hrow
         rw [hid0] at hzero
-        simp only [matMulFp, sumMod, sumMod_mod, Nat.zero_mod] at hrow hzero ⊢
+        simp only [matMulFp, sumMod, sumMod_mod, xr] at hrow hzero ⊢
         let α := (A' (i + 1) l' * cInv) % p
         let S1 := sumMod p l' (fun t => (A' (i + 1) t * B' t (j + 1)) % p)
         let S0 := sumMod p l' (fun t => (A' 0 t * B' t (j + 1)) % p)
@@ -2241,37 +2227,37 @@ private lemma no_surj_smaller_Fp {p : Nat} (hp : IsPrimeNat p) : ∀ (k l : Nat)
           rw [sumMod_mul_left, ← sumMod_add, sumMod_mod]
           apply sumMod_congr
           intro t _
-          rw [Nat.mod_mod]
+          rw [z7]
           let u := (α * A' 0 t) % p
-          have hu_le : u ≤ p := Nat.le_of_lt (Nat.mod_lt _ hp_pos)
+          have hu_le : u ≤ p := xd (q0 _ hp_pos)
           calc ((A'' i t * B' t (j + 1)) % p + (α * ((A' 0 t * B' t (j + 1)) % p)) % p) % p
               = ((A' (i + 1) t + (p - u)) * B' t (j + 1) + u * B' t (j + 1)) % p := by
-                rw [Nat.add_mod, Nat.mod_mod, Nat.mod_mod]
+                rw [zp, z7, z7]
                 have hleft : (A'' i t * B' t (j + 1)) % p = ((A' (i + 1) t + (p - u)) * B' t (j + 1)) % p := by
-                  exact Nat.mod_mul_mod _ _ _
+                  exact zo _ _ _
                 have hright : (α * ((A' 0 t * B' t (j + 1)) % p)) % p = (u * B' t (j + 1)) % p := by
-                  rw [Nat.mul_mod_mod, ← Nat.mul_assoc, ← Nat.mod_mul_mod]
-                rw [hleft, hright, ← Nat.add_mod]
+                  rw [zg, ← zr, ← zo]
+                rw [hleft, hright, ← zp]
             _ = (A' (i + 1) t * B' t (j + 1) + p * B' t (j + 1)) % p := by
                 congr 1
-                rw [Nat.add_mul, Nat.add_assoc, ← Nat.add_mul, Nat.sub_add_cancel hu_le]
+                rw [xz, Nat.add_assoc, ← xz, qc hu_le]
             _ = (A' (i + 1) t * B' t (j + 1)) % p % p := by
-                rw [Nat.add_mul_mod_self_left, Nat.mod_mod]
+                rw [q3, z7]
         have hzero_mul : ((α * S0) % p + (A' (i + 1) l' * B' l' (j + 1)) % p) % p = 0 := by
           have hzero' : (S0 + (A' 0 l' * B' l' (j + 1)) % p) % p = 0 := by
-            rw [Nat.mod_mod] at hzero; exact hzero
+            rw [z7] at hzero; exact hzero
           have h0 : (α * (S0 + (A' 0 l' * B' l' (j + 1)) % p)) % p = 0 := by
-            rw [← Nat.mul_mod_mod, hzero', Nat.mul_zero, Nat.zero_mod]
-          rw [Nat.mul_add, Nat.add_mod] at h0
+            rw [← zg, hzero', Nat.mul_zero, xr]
+          rw [q8, zp] at h0
           have hterm : (α * ((A' 0 l' * B' l' (j + 1)) % p)) % p = (A' (i + 1) l' * B' l' (j + 1)) % p := by
             calc (α * ((A' 0 l' * B' l' (j + 1)) % p)) % p
                 = ((A' (i + 1) l' * cInv) * (A' 0 l' * B' l' (j + 1))) % p := by
-                  rw [Nat.mul_mod_mod, Nat.mod_mul_mod]
+                  rw [zg, zo]
               _ = ((A' (i + 1) l' * B' l' (j + 1)) * (A' 0 l' * cInv)) % p := by
-                  congr 1; simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
-              _ = ((A' (i + 1) l' * B' l' (j + 1)) * ((A' 0 l' * cInv) % p)) % p := (Nat.mul_mod_mod _ _ _).symm
+                  congr 1; simp only [zr, xh, zu]
+              _ = ((A' (i + 1) l' * B' l' (j + 1)) * ((A' 0 l' * cInv) % p)) % p := (zg _ _ _).symm
               _ = ((A' (i + 1) l' * B' l' (j + 1)) * (1 % p)) % p := by rw [hcInv]
-              _ = (A' (i + 1) l' * B' l' (j + 1)) % p := by rw [Nat.mul_mod_mod, Nat.mul_one]
+              _ = (A' (i + 1) l' * B' l' (j + 1)) % p := by rw [zg, x7]
           rw [hterm] at h0
           exact h0
         have hfinal : sumMod p l' (fun t => (A'' i t * B'' t j) % p) % p =
@@ -2279,14 +2265,14 @@ private lemma no_surj_smaller_Fp {p : Nat} (hp : IsPrimeNat p) : ∀ (k l : Nat)
           calc sumMod p l' (fun t => (A'' i t * B'' t j) % p) % p
               = (sumMod p l' (fun t => (A'' i t * B'' t j) % p) +
                   ((α * S0) % p + (A' (i + 1) l' * B' l' (j + 1)) % p) % p) % p := by
-                rw [hzero_mul, Nat.add_zero]
+                rw [hzero_mul, xt]
             _ = ((sumMod p l' (fun t => (A'' i t * B'' t j) % p) + (α * S0) % p) % p +
                   (A' (i + 1) l' * B' l' (j + 1)) % p) % p := by
-                rw [Nat.add_mod_mod, Nat.mod_add_mod, Nat.add_assoc]
+                rw [qn, x5, Nat.add_assoc]
             _ = (S1 % p + (A' (i + 1) l' * B' l' (j + 1)) % p) % p := by rw [hsum_add]
-            _ = (S1 + (A' (i + 1) l' * B' l' (j + 1)) % p) % p := Nat.mod_add_mod _ _ _
+            _ = (S1 + (A' (i + 1) l' * B' l' (j + 1)) % p) % p := x5 _ _ _
         rw [← sumMod_mod, hfinal]
-        rw [Nat.mod_mod] at hrow
+        rw [z7] at hrow
         exact hrow
       have hle := ih l' A'' B'' hA''B''
       omega
@@ -2319,7 +2305,7 @@ private lemma matRankFp_le_of_eq {p m r ρ₁ ρ₂ : Nat} (hp : IsPrimeNat p) {
     exact hM1
   have hPQ : MatEqFp p ρ₁ ρ₁ (matMulFp p ρ₂ P Q) (matIdFp p) := by
     intro i j hi hj
-    have hEntry := hdiag i j (Nat.lt_of_lt_of_le hi hρ1m) (Nat.lt_of_lt_of_le hj hρ1r)
+    have hEntry := hdiag i j (zh hi hρ1m) (zh hj hρ1r)
     have hdiag_eq : diagIdFp p ρ₁ i j = matIdFp p i j := by
       unfold diagIdFp matIdFp
       simp [hi]
@@ -2331,10 +2317,10 @@ private lemma matRankFp_le_of_eq {p m r ρ₁ ρ₂ : Nat} (hp : IsPrimeNat p) {
           (sumMod p m (fun u => (P i u * diagIdFp p ρ₂ u t) % p) * Q t j) % p % p =
           (if t < ρ₂ then (P i t * Q t j) % p else 0) % p := by
         intro t _
-        rw [Nat.mod_mod]
+        rw [z7]
         by_cases ht : t < ρ₂
-        · simp only [ht, ↓reduceIte, Nat.mod_mod]
-          have hs := sumMod_single (p := p) (Nat.lt_of_lt_of_le ht hρ2m)
+        · simp only [ht, ↓reduceIte, z7]
+          have hs := sumMod_single (p := p) (zh ht hρ2m)
             (fun u => (P i u * diagIdFp p ρ₂ u t) % p) (by
             intro u _ hne
             unfold diagIdFp
@@ -2342,8 +2328,8 @@ private lemma matRankFp_le_of_eq {p m r ρ₁ ρ₂ : Nat} (hp : IsPrimeNat p) {
           have hdiag_t : diagIdFp p ρ₂ t t = 1 % p := by
             unfold diagIdFp; simp [ht]
           rw [hdiag_t] at hs
-          rw [hs, Nat.mod_mod, Nat.mul_mod_mod, Nat.mul_one, Nat.mod_mul_mod]
-        · simp only [ht, ↓reduceIte, Nat.zero_mod]
+          rw [hs, z7, zg, x7, zo]
+        · simp only [ht, ↓reduceIte, xr]
           have hz : sumMod p m (fun u => (P i u * diagIdFp p ρ₂ u t) % p) = 0 := by
             rw [← sumMod_zero p m]
             apply sumMod_congr
@@ -2352,7 +2338,7 @@ private lemma matRankFp_le_of_eq {p m r ρ₁ ρ₂ : Nat} (hp : IsPrimeNat p) {
             by_cases hut : u = t
             · subst hut; simp [ht]
             · simp [beq_false_of_ne hut]
-          rw [hz, Nat.zero_mul, Nat.zero_mod]
+          rw [hz, Nat.zero_mul, xr]
       rw [sumMod_congr hterm]
       rw [sumMod_prefix_of_zero hρ2r _ (fun t ht _ => by
         have hnot : ¬ t < ρ₂ := by omega
@@ -2364,8 +2350,7 @@ private lemma matRankFp_le_of_eq {p m r ρ₁ ρ₂ : Nat} (hp : IsPrimeNat p) {
   exact no_surj_smaller_Fp hp ρ₁ ρ₂ P Q hPQ
 
 private lemma matRankFp_unique {p m r ρ₁ ρ₂ : Nat} (hp : IsPrimeNat p) {M : MatFp}
-    (h1 : MatRankFp p m r M ρ₁) (h2 : MatRankFp p m r M ρ₂) : ρ₁ = ρ₂ :=
-  Nat.le_antisymm (matRankFp_le_of_eq hp h1 h2) (matRankFp_le_of_eq hp h2 h1)
+    (h1 : MatRankFp p m r M ρ₁) (h2 : MatRankFp p m r M ρ₂) : ρ₁ = ρ₂ := ja (matRankFp_le_of_eq hp h1 h2) (matRankFp_le_of_eq hp h2 h1)
 
 end MatrixAlgebraAndRank
 
@@ -2379,9 +2364,9 @@ private def powPInv (p e : Nat) : RatQ :=
 
 private lemma powP_ne_zero {p : Nat} (hp : IsPrimeNat p) (e : Nat) : ¬ ratEq (powP p e) 0 := by
   rw [ratEq_zero_iff]
-  have hpos : 0 < p ^ e := Nat.pow_pos (by have := hp.1; omega)
+  have hpos : 0 < p ^ e := qz (by have := hp.1; omega)
   change ((p ^ e : Nat) : Int) ≠ 0
-  exact_mod_cast Nat.ne_of_gt hpos
+  exact_mod_cast xc hpos
 
 private lemma powP_mul_inv {p : Nat} (hp : IsPrimeNat p) (e : Nat) :
     ratEq (powP p e * powPInv p e) 1 :=
@@ -2390,7 +2375,7 @@ private lemma powP_mul_inv {p : Nat} (hp : IsPrimeNat p) (e : Nat) :
 private lemma powP_add {p : Nat} (a b : Nat) :
     ratEq (powP p (a + b)) (powP p a * powP p b) := by
   unfold powP
-  rw [Nat.pow_add, Int.natCast_mul]
+  rw [Nat.pow_add, za]
   exact ratEq_symm (ratEq_ofInt_mul _ _)
 
 private def DivByPowP (p e : Nat) (x : RatQ) : Prop :=
@@ -2478,7 +2463,7 @@ private lemma findMinRow_none {p : Nat} {M : MatQ} {i r : Nat}
       by_cases hjk : j = k
       · subst hjk; exact (isZeroQ_iff _).mp hz
       · exact ih h j (by omega)
-    · simp only [hz, Bool.false_eq_true, ↓reduceIte] at h
+    · simp only [hz, z0, ↓reduceIte] at h
       cases hpv : findMinRow p M i k with
       | none => rw [hpv] at h; cases h
       | some j₀ =>
@@ -2497,33 +2482,33 @@ private lemma findMinRow_some {p : Nat} {M : MatQ} {i r j₀ : Nat}
     by_cases hz : isZeroQ (M i k) = true
     · simp only [hz, ↓reduceIte] at h
       rcases ih h with ⟨hj0, hnz, hmin⟩
-      refine ⟨Nat.lt_succ_of_lt hj0, hnz, ?_⟩
+      refine ⟨z9 hj0, hnz, ?_⟩
       intro j hj hnzj
       by_cases hjk : j = k
       · subst hjk; exact absurd ((isZeroQ_iff _).mp hz) hnzj
       · exact hmin j (by omega) hnzj
-    · simp only [hz, Bool.false_eq_true, ↓reduceIte] at h
+    · simp only [hz, z0, ↓reduceIte] at h
       have hnz_k : ¬ ratEq (M i k) 0 := fun h0 => hz ((isZeroQ_iff _).mpr h0)
       cases hpv : findMinRow p M i k with
       | none =>
         rw [hpv] at h; cases h
-        refine ⟨Nat.lt_succ_self k, hnz_k, ?_⟩
+        refine ⟨z6 k, hnz_k, ?_⟩
         intro j hj hnzj
         by_cases hjk : j = k
-        · subst hjk; exact Nat.le_refl _
+        · subst hjk; exact x4 _
         · exact absurd (findMinRow_none hpv j (by omega)) hnzj
       | some j₁ =>
         rw [hpv] at h
         rcases ih hpv with ⟨hj1, hnz1, hmin1⟩
         by_cases hlt : valP p (M i k) < valP p (M i j₁)
         · simp only [hlt, ↓reduceIte] at h; cases h
-          refine ⟨Nat.lt_succ_self k, hnz_k, ?_⟩
+          refine ⟨z6 k, hnz_k, ?_⟩
           intro j hj hnzj
           by_cases hjk : j = k
-          · subst hjk; exact Nat.le_refl _
+          · subst hjk; exact x4 _
           · have := hmin1 j (by omega) hnzj; omega
         · simp only [hlt, ↓reduceIte] at h; cases h
-          refine ⟨Nat.lt_succ_of_lt hj1, hnz1, ?_⟩
+          refine ⟨z9 hj1, hnz1, ?_⟩
           intro j hj hnzj
           by_cases hjk : j = k
           · subst hjk; omega
@@ -2575,7 +2560,7 @@ private lemma findMinMat_some {p : Nat} {M : MatQ} {m r i₀ j₀ : Nat}
     | none =>
       rw [hr] at h
       rcases ih h with ⟨hi0, hj0, hnz, hmin⟩
-      refine ⟨Nat.lt_succ_of_lt hi0, hj0, hnz, ?_⟩
+      refine ⟨z9 hi0, hj0, hnz, ?_⟩
       intro i j hi hj hnzij
       by_cases hik : i = k
       · subst hik; exact absurd (findMinRow_none hr j hj) hnzij
@@ -2586,7 +2571,7 @@ private lemma findMinMat_some {p : Nat} {M : MatQ} {m r i₀ j₀ : Nat}
       cases hpv : findMinMat p M r k with
       | none =>
         rw [hpv] at h; cases h
-        refine ⟨Nat.lt_succ_self k, hj1, hnz1, ?_⟩
+        refine ⟨z6 k, hj1, hnz1, ?_⟩
         intro i j hi hj hnzij
         by_cases hik : i = k
         · subst hik; exact hmin1 j hj hnzij
@@ -2597,13 +2582,13 @@ private lemma findMinMat_some {p : Nat} {M : MatQ} {m r i₀ j₀ : Nat}
         rcases ih hpv with ⟨hi', hj', hnz', hmin'⟩
         by_cases hlt : valP p (M k j₁) < valP p (M i' j')
         · simp only [hlt, ↓reduceIte] at h; cases h
-          refine ⟨Nat.lt_succ_self k, hj1, hnz1, ?_⟩
+          refine ⟨z6 k, hj1, hnz1, ?_⟩
           intro i j hi hj hnzij
           by_cases hik : i = k
           · subst hik; exact hmin1 j hj hnzij
           · have := hmin' i j (by omega) hj hnzij; omega
         · simp only [hlt, ↓reduceIte] at h; cases h
-          refine ⟨Nat.lt_succ_of_lt hi', hj', hnz', ?_⟩
+          refine ⟨z9 hi', hj', hnz', ?_⟩
           intro i j hi hj hnzij
           by_cases hik : i = k
           · subst hik; have := hmin1 j hj hnzij; omega
@@ -2634,7 +2619,7 @@ private lemma mul_elemSwap_left {m r a b : Nat} (ha : a < m) (hb : b < m) (M : M
       have h2 := congrArg (swapIdx a b) heq
       rw [swapIdx_involutive] at h2
       exact ht h2.symm
-    simp only [beq_false_of_ne hne, Bool.false_eq_true, ↓reduceIte]
+    simp only [beq_false_of_ne hne, z0, ↓reduceIte]
     exact ratEq_zero_mul _)
   rw [swapIdx_involutive] at h1
   simp only [beq_self_eq_true, ↓reduceIte] at h1
@@ -2647,7 +2632,7 @@ private lemma mul_elemSwap_right {m r a b : Nat} (ha : a < r) (hb : b < r) (M : 
   have hsw_lt : swapIdx a b j < r := swapIdx_lt ha hb hj
   have h1 := sumRatQ_single hsw_lt (fun t => M i t * (if t == swapIdx a b j then (1 : RatQ) else 0)) (by
     intro t _ ht
-    simp only [beq_false_of_ne ht, Bool.false_eq_true, ↓reduceIte]
+    simp only [beq_false_of_ne ht, z0, ↓reduceIte]
     exact ratEq_mul_zero _)
   simp only [beq_self_eq_true, ↓reduceIte] at h1
   exact ratEq_trans h1 (ratEq_mul_one _)
@@ -2699,13 +2684,13 @@ private lemma mul_elemScale0_left {m r : Nat} (u : RatQ) (M : MatQ) :
   have h1 := sumRatQ_single hi
     (fun t => (if i == t then (if i == 0 then u else 1) else 0) * M t j) (by
     intro t _ ht
-    simp only [beq_false_of_ne (Ne.symm ht), Bool.false_eq_true, ↓reduceIte]
+    simp only [beq_false_of_ne (Ne.symm ht), z0, ↓reduceIte]
     exact ratEq_zero_mul _)
   simp only [beq_self_eq_true, ↓reduceIte] at h1
   by_cases hi0 : i = 0
   · subst hi0; simpa using h1
   · have hne : (i == 0) = false := beq_false_of_ne hi0
-    simp only [hne, Bool.false_eq_true, ↓reduceIte] at h1 ⊢
+    simp only [hne, z0, ↓reduceIte] at h1 ⊢
     exact ratEq_trans h1 (ratEq_one_mul _)
 
 private lemma isInvMatLoc_elemScale0 {p m : Nat} (hp : IsPrimeNat p) {u uinv : RatQ}
@@ -2754,12 +2739,12 @@ private lemma mul_clearCol0_left {m r : Nat} (hm : 0 < m) (v : Nat → RatQ) (M 
     simp only [beq_self_eq_true, ↓reduceIte]
     have h1 := sumRatQ_single hm (fun t => (if 0 == t then (1 : RatQ) else if t == 0 then -(v 0) else 0) * M t j) (by
       intro t _ ht
-      simp only [beq_false_of_ne (Ne.symm ht), beq_false_of_ne ht, Bool.false_eq_true, ↓reduceIte]
+      simp only [beq_false_of_ne (Ne.symm ht), beq_false_of_ne ht, z0, ↓reduceIte]
       exact ratEq_zero_mul _)
     simp only [beq_self_eq_true, ↓reduceIte] at h1
     exact ratEq_trans h1 (ratEq_one_mul _)
   · have hne0 : (i == 0) = false := beq_false_of_ne hi0
-    simp only [hne0, Bool.false_eq_true, ↓reduceIte]
+    simp only [hne0, z0, ↓reduceIte]
     -- Split sum into t = 0 and t = i
     let f : Nat → RatQ := fun t => (if i == t then (1 : RatQ) else if t == 0 then -(v i) else 0) * M t j
     have hrep : ratEq (sumRatQ m (fun t => if t == 0 then (0 : RatQ) else f t))
@@ -2769,13 +2754,13 @@ private lemma mul_clearCol0_left {m r : Nat} (hm : 0 < m) (v : Nat → RatQ) (M 
         intro t _ hti
         by_cases ht0 : t = 0
         · subst ht0; simp [ratEq_refl]
-        · simp only [beq_false_of_ne ht0, Bool.false_eq_true, ↓reduceIte, f,
+        · simp only [beq_false_of_ne ht0, z0, ↓reduceIte, f,
             beq_false_of_ne (Ne.symm hti)]
           exact ratEq_zero_mul _)
-      simp only [hne0, Bool.false_eq_true, ↓reduceIte, f, beq_self_eq_true] at hs
+      simp only [hne0, z0, ↓reduceIte, f, beq_self_eq_true] at hs
       exact ratEq_trans hs (ratEq_one_mul _)
     have hf0 : ratEq (f 0) (-(v i * M 0 j)) := by
-      simp only [f, hne0, beq_self_eq_true, Bool.false_eq_true, ↓reduceIte]
+      simp only [f, hne0, beq_self_eq_true, z0, ↓reduceIte]
       exact ratEq_neg_mul (v i) (M 0 j)
     have hsum : ratEq (sumRatQ m f) (M i j + f 0) := by
       have h1 : ratEq (sumRatQ m f + (0 - f 0)) (M i j) := ratEq_trans (ratEq_symm hrep) hsingle
@@ -2803,19 +2788,17 @@ private lemma isInvMatLoc_clearCol0 {p m : Nat} (hp : IsPrimeNat p) (hm : 0 < m)
       by_cases hj0 : j = 0
       · subst hj0; simp [ratEq_refl]
       · simp [beq_false_of_ne (Ne.symm hj0), beq_false_of_ne hj0, ratEq_refl]
-    · simp only [beq_false_of_ne hi0, Bool.false_eq_true, ↓reduceIte]
+    · simp only [beq_false_of_ne hi0, z0, ↓reduceIte]
       by_cases hij : i = j
       · subst hij
-        simp only [beq_self_eq_true, beq_false_of_ne hi0, beq_false_of_ne (Ne.symm hi0),
-          Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_self_eq_true, beq_false_of_ne hi0, beq_false_of_ne (Ne.symm hi0), z0, ↓reduceIte]
         exact ratEq_trans (ratEq_sub_congr (ratEq_refl 1) (ratEq_mul_zero _)) (ratEq_sub_zero 1)
       · by_cases hj0 : j = 0
         · subst hj0
-          simp only [beq_false_of_ne hi0, beq_self_eq_true, Bool.false_eq_true, ↓reduceIte, vneg]
+          simp only [beq_false_of_ne hi0, beq_self_eq_true, z0, ↓reduceIte, vneg]
           refine ratEq_trans (ratEq_sub_congr (ratEq_neg_neg _) (ratEq_mul_one _)) ?_
           exact ratEq_sub_self _
-        · simp only [beq_false_of_ne hij, beq_false_of_ne hj0, beq_false_of_ne (Ne.symm hj0),
-            Bool.false_eq_true, ↓reduceIte]
+        · simp only [beq_false_of_ne hij, beq_false_of_ne hj0, beq_false_of_ne (Ne.symm hj0), z0, ↓reduceIte]
           exact ratEq_trans (ratEq_sub_congr (ratEq_refl 0) (ratEq_mul_zero _)) (ratEq_sub_zero 0)
   · refine matEqQ_trans (mul_clearCol0_left hm vneg (clearCol0Mat v)) ?_
     intro i j _ _
@@ -2825,19 +2808,17 @@ private lemma isInvMatLoc_clearCol0 {p m : Nat} (hp : IsPrimeNat p) (hm : 0 < m)
       by_cases hj0 : j = 0
       · subst hj0; simp [ratEq_refl]
       · simp [beq_false_of_ne (Ne.symm hj0), beq_false_of_ne hj0, ratEq_refl]
-    · simp only [beq_false_of_ne hi0, Bool.false_eq_true, ↓reduceIte]
+    · simp only [beq_false_of_ne hi0, z0, ↓reduceIte]
       by_cases hij : i = j
       · subst hij
-        simp only [beq_self_eq_true, beq_false_of_ne hi0, beq_false_of_ne (Ne.symm hi0),
-          Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_self_eq_true, beq_false_of_ne hi0, beq_false_of_ne (Ne.symm hi0), z0, ↓reduceIte]
         exact ratEq_trans (ratEq_sub_congr (ratEq_refl 1) (ratEq_mul_zero _)) (ratEq_sub_zero 1)
       · by_cases hj0 : j = 0
         · subst hj0
-          simp only [beq_false_of_ne hi0, beq_self_eq_true, Bool.false_eq_true, ↓reduceIte, vneg]
+          simp only [beq_false_of_ne hi0, beq_self_eq_true, z0, ↓reduceIte, vneg]
           refine ratEq_trans (ratEq_sub_congr (ratEq_refl _) (ratEq_mul_one _)) ?_
           exact ratEq_sub_self _
-        · simp only [beq_false_of_ne hij, beq_false_of_ne hj0, beq_false_of_ne (Ne.symm hj0),
-            Bool.false_eq_true, ↓reduceIte]
+        · simp only [beq_false_of_ne hij, beq_false_of_ne hj0, beq_false_of_ne (Ne.symm hj0), z0, ↓reduceIte]
           exact ratEq_trans (ratEq_sub_congr (ratEq_refl 0) (ratEq_mul_zero _)) (ratEq_sub_zero 0)
 
 private def clearRow0Mat (w : Nat → RatQ) : MatQ :=
@@ -2863,12 +2844,12 @@ private lemma mul_clearRow0_right {m r : Nat} (hr : 0 < r) (w : Nat → RatQ) (M
     simp only [beq_self_eq_true, ↓reduceIte]
     have h1 := sumRatQ_single hr (fun t => M i t * (if t == 0 then (1 : RatQ) else if t == 0 then -(w 0) else 0)) (by
       intro t _ ht
-      simp only [beq_false_of_ne ht, Bool.false_eq_true, ↓reduceIte]
+      simp only [beq_false_of_ne ht, z0, ↓reduceIte]
       exact ratEq_mul_zero _)
     simp only [beq_self_eq_true, ↓reduceIte] at h1
     exact ratEq_trans h1 (ratEq_mul_one _)
   · have hne0 : (j == 0) = false := beq_false_of_ne hj0
-    simp only [hne0, Bool.false_eq_true, ↓reduceIte]
+    simp only [hne0, z0, ↓reduceIte]
     let f : Nat → RatQ := fun t => M i t * (if t == j then (1 : RatQ) else if t == 0 then -(w j) else 0)
     have hrep : ratEq (sumRatQ r (fun t => if t == 0 then (0 : RatQ) else f t))
         (sumRatQ r f + (0 - f 0)) := sumRatQ_replace hr f 0
@@ -2877,13 +2858,13 @@ private lemma mul_clearRow0_right {m r : Nat} (hr : 0 < r) (w : Nat → RatQ) (M
         intro t _ htj
         by_cases ht0 : t = 0
         · subst ht0; simp [ratEq_refl]
-        · simp only [beq_false_of_ne ht0, Bool.false_eq_true, ↓reduceIte, f,
+        · simp only [beq_false_of_ne ht0, z0, ↓reduceIte, f,
             beq_false_of_ne htj]
           exact ratEq_mul_zero _)
-      simp only [hne0, Bool.false_eq_true, ↓reduceIte, f, beq_self_eq_true] at hs
+      simp only [hne0, z0, ↓reduceIte, f, beq_self_eq_true] at hs
       exact ratEq_trans hs (ratEq_mul_one _)
     have hf0 : ratEq (f 0) (-(M i 0 * w j)) := by
-      simp only [f, beq_false_of_ne (Ne.symm hj0), beq_self_eq_true, Bool.false_eq_true, ↓reduceIte]
+      simp only [f, beq_false_of_ne (Ne.symm hj0), beq_self_eq_true, z0, ↓reduceIte]
       exact ratEq_mul_neg (M i 0) (w j)
     have hsum : ratEq (sumRatQ r f) (M i j + f 0) := by
       have h1 : ratEq (sumRatQ r f + (0 - f 0)) (M i j) := ratEq_trans (ratEq_symm hrep) hsingle
@@ -2911,17 +2892,17 @@ private lemma isInvMatLoc_clearRow0 {p r : Nat} (hp : IsPrimeNat p) (hr : 0 < r)
       by_cases hi0 : i = 0
       · subst hi0; simp [ratEq_refl]
       · simp [beq_false_of_ne hi0, ratEq_refl]
-    · simp only [beq_false_of_ne hj0, Bool.false_eq_true, ↓reduceIte]
+    · simp only [beq_false_of_ne hj0, z0, ↓reduceIte]
       by_cases hij : i = j
       · subst hij
-        simp only [beq_self_eq_true, beq_false_of_ne hj0, Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_self_eq_true, beq_false_of_ne hj0, z0, ↓reduceIte]
         exact ratEq_trans (ratEq_sub_congr (ratEq_refl 1) (ratEq_zero_mul _)) (ratEq_sub_zero 1)
       · by_cases hi0 : i = 0
         · subst hi0
-          simp only [beq_false_of_ne (Ne.symm hj0), beq_self_eq_true, Bool.false_eq_true, ↓reduceIte, wneg]
+          simp only [beq_false_of_ne (Ne.symm hj0), beq_self_eq_true, z0, ↓reduceIte, wneg]
           refine ratEq_trans (ratEq_sub_congr (ratEq_refl _) (ratEq_one_mul _)) ?_
           exact ratEq_sub_self _
-        · simp only [beq_false_of_ne hij, beq_false_of_ne hi0, Bool.false_eq_true, ↓reduceIte]
+        · simp only [beq_false_of_ne hij, beq_false_of_ne hi0, z0, ↓reduceIte]
           exact ratEq_trans (ratEq_sub_congr (ratEq_refl 0) (ratEq_zero_mul _)) (ratEq_sub_zero 0)
   · refine matEqQ_trans (mul_clearRow0_right hr w (clearRow0Mat wneg)) ?_
     intro i j _ _
@@ -2931,17 +2912,17 @@ private lemma isInvMatLoc_clearRow0 {p r : Nat} (hp : IsPrimeNat p) (hr : 0 < r)
       by_cases hi0 : i = 0
       · subst hi0; simp [ratEq_refl]
       · simp [beq_false_of_ne hi0, ratEq_refl]
-    · simp only [beq_false_of_ne hj0, Bool.false_eq_true, ↓reduceIte]
+    · simp only [beq_false_of_ne hj0, z0, ↓reduceIte]
       by_cases hij : i = j
       · subst hij
-        simp only [beq_self_eq_true, beq_false_of_ne hj0, Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_self_eq_true, beq_false_of_ne hj0, z0, ↓reduceIte]
         exact ratEq_trans (ratEq_sub_congr (ratEq_refl 1) (ratEq_zero_mul _)) (ratEq_sub_zero 1)
       · by_cases hi0 : i = 0
         · subst hi0
-          simp only [beq_false_of_ne (Ne.symm hj0), beq_self_eq_true, Bool.false_eq_true, ↓reduceIte, wneg]
+          simp only [beq_false_of_ne (Ne.symm hj0), beq_self_eq_true, z0, ↓reduceIte, wneg]
           refine ratEq_trans (ratEq_sub_congr (ratEq_neg_neg _) (ratEq_one_mul _)) ?_
           exact ratEq_sub_self _
-        · simp only [beq_false_of_ne hij, beq_false_of_ne hi0, Bool.false_eq_true, ↓reduceIte]
+        · simp only [beq_false_of_ne hij, beq_false_of_ne hi0, z0, ↓reduceIte]
           exact ratEq_trans (ratEq_sub_congr (ratEq_refl 0) (ratEq_zero_mul _)) (ratEq_sub_zero 0)
 
 private def blockDiag1Mat (A : MatQ) : MatQ :=
@@ -2960,8 +2941,7 @@ private lemma isLocIntMat_blockDiag1 {p m r : Nat} (hp : IsPrimeNat p) {A : MatQ
     cases j with
     | zero => simp [isLocInt_zero hp]
     | succ j' =>
-      simp only [beq_false_of_ne (Nat.succ_ne_zero _), Bool.false_eq_true, ↓reduceIte,
-        Nat.add_sub_cancel]
+      simp only [beq_false_of_ne (z8 _), z0, ↓reduceIte, zi]
       exact hA i' j' (by omega) (by omega)
 
 private lemma sumRatQ_shift (k : Nat) (f : Nat → RatQ) :
@@ -2987,7 +2967,7 @@ private lemma matMulQ_blockDiag1 {m k r : Nat} (A B : MatQ) :
       have hz : ratEq (sumRatQ k (fun t => blockDiag1Mat A 0 (t + 1) * blockDiag1Mat B (t + 1) 0)) 0 := by
         refine ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun t _ => ?_)) (sumRatQ_zero k)
         unfold blockDiag1Mat
-        simp only [beq_self_eq_true, beq_false_of_ne (Nat.succ_ne_zero t), Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_self_eq_true, beq_false_of_ne (z8 t), z0, ↓reduceIte]
         exact ratEq_zero_mul 0
       unfold blockDiag1Mat
       simp only [beq_self_eq_true, ↓reduceIte]
@@ -2996,10 +2976,10 @@ private lemma matMulQ_blockDiag1 {m k r : Nat} (A B : MatQ) :
       have hz : ratEq (sumRatQ k (fun t => blockDiag1Mat A 0 (t + 1) * blockDiag1Mat B (t + 1) (j' + 1))) 0 := by
         refine ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun t _ => ?_)) (sumRatQ_zero k)
         unfold blockDiag1Mat
-        simp only [beq_self_eq_true, beq_false_of_ne (Nat.succ_ne_zero t), Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_self_eq_true, beq_false_of_ne (z8 t), z0, ↓reduceIte]
         exact ratEq_zero_mul _
       unfold blockDiag1Mat
-      simp only [beq_self_eq_true, beq_false_of_ne (Nat.succ_ne_zero j'), Bool.false_eq_true, ↓reduceIte]
+      simp only [beq_self_eq_true, beq_false_of_ne (z8 j'), z0, ↓reduceIte]
       exact ratEq_trans (ratEq_add_congr (ratEq_one_mul 0) hz) (ratEq_add_zero 0)
   | succ i' =>
     cases j with
@@ -3007,25 +2987,23 @@ private lemma matMulQ_blockDiag1 {m k r : Nat} (A B : MatQ) :
       have hz : ratEq (sumRatQ k (fun t => blockDiag1Mat A (i' + 1) (t + 1) * blockDiag1Mat B (t + 1) 0)) 0 := by
         refine ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun t _ => ?_)) (sumRatQ_zero k)
         unfold blockDiag1Mat
-        simp only [beq_self_eq_true, beq_false_of_ne (Nat.succ_ne_zero t), Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_self_eq_true, beq_false_of_ne (z8 t), z0, ↓reduceIte]
         exact ratEq_mul_zero _
       unfold blockDiag1Mat
-      simp only [beq_self_eq_true, beq_false_of_ne (Nat.succ_ne_zero i'), Bool.false_eq_true, ↓reduceIte]
+      simp only [beq_self_eq_true, beq_false_of_ne (z8 i'), z0, ↓reduceIte]
       exact ratEq_trans (ratEq_add_congr (ratEq_zero_mul 1) hz) (ratEq_add_zero 0)
     | succ j' =>
       have h0 : ratEq (blockDiag1Mat A (i' + 1) 0 * blockDiag1Mat B 0 (j' + 1)) 0 := by
         unfold blockDiag1Mat
-        simp only [beq_self_eq_true, beq_false_of_ne (Nat.succ_ne_zero i'), Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_self_eq_true, beq_false_of_ne (z8 i'), z0, ↓reduceIte]
         exact ratEq_zero_mul _
       refine ratEq_trans (ratEq_add_congr h0 (sumRatQ_congr (g := fun t => A i' t * B t j') ?_)) ?_
       · intro t _
         unfold blockDiag1Mat
-        simp only [beq_false_of_ne (Nat.succ_ne_zero _), Bool.false_eq_true, ↓reduceIte,
-          Nat.add_sub_cancel]
+        simp only [beq_false_of_ne (z8 _), z0, ↓reduceIte, zi]
         exact ratEq_refl _
       · unfold blockDiag1Mat
-        simp only [beq_false_of_ne (Nat.succ_ne_zero _), Bool.false_eq_true, ↓reduceIte,
-          Nat.add_sub_cancel]
+        simp only [beq_false_of_ne (z8 _), z0, ↓reduceIte, zi]
         exact ratEq_zero_add _
 
 private lemma isInvMatLoc_blockDiag1 {p m : Nat} (hp : IsPrimeNat p) {A : MatQ}
@@ -3039,18 +3017,17 @@ private lemma isInvMatLoc_blockDiag1 {p m : Nat} (hp : IsPrimeNat p) {A : MatQ}
     | zero =>
       cases j with
       | zero => simp [ratEq_refl]
-      | succ j' => simp [beq_false_of_ne (Nat.succ_ne_zero j'), beq_false_of_ne (Ne.symm (Nat.succ_ne_zero j')), ratEq_refl]
+      | succ j' => simp [beq_false_of_ne (z8 j'), beq_false_of_ne (Ne.symm (z8 j')), ratEq_refl]
     | succ i' =>
       cases j with
-      | zero => simp [beq_false_of_ne (Nat.succ_ne_zero i'), ratEq_refl]
+      | zero => simp [beq_false_of_ne (z8 i'), ratEq_refl]
       | succ j' =>
-        simp only [beq_false_of_ne (Nat.succ_ne_zero _), Bool.false_eq_true, ↓reduceIte, Nat.add_sub_cancel]
+        simp only [beq_false_of_ne (z8 _), z0, ↓reduceIte, zi]
         have h := h1 i' j' (by omega) (by omega)
         unfold matIdQ at h
         by_cases hij : i' = j'
         · subst hij; simpa using h
-        · simp only [beq_false_of_ne hij, beq_false_of_ne (by omega : i' + 1 ≠ j' + 1),
-            Bool.false_eq_true, ↓reduceIte] at h ⊢
+        · simp only [beq_false_of_ne hij, beq_false_of_ne (by omega : i' + 1 ≠ j' + 1), z0, ↓reduceIte] at h ⊢
           exact h
   · refine matEqQ_trans (matMulQ_blockDiag1 Ainv A) ?_
     intro i j hi hj
@@ -3059,18 +3036,17 @@ private lemma isInvMatLoc_blockDiag1 {p m : Nat} (hp : IsPrimeNat p) {A : MatQ}
     | zero =>
       cases j with
       | zero => simp [ratEq_refl]
-      | succ j' => simp [beq_false_of_ne (Nat.succ_ne_zero j'), beq_false_of_ne (Ne.symm (Nat.succ_ne_zero j')), ratEq_refl]
+      | succ j' => simp [beq_false_of_ne (z8 j'), beq_false_of_ne (Ne.symm (z8 j')), ratEq_refl]
     | succ i' =>
       cases j with
-      | zero => simp [beq_false_of_ne (Nat.succ_ne_zero i'), ratEq_refl]
+      | zero => simp [beq_false_of_ne (z8 i'), ratEq_refl]
       | succ j' =>
-        simp only [beq_false_of_ne (Nat.succ_ne_zero _), Bool.false_eq_true, ↓reduceIte, Nat.add_sub_cancel]
+        simp only [beq_false_of_ne (z8 _), z0, ↓reduceIte, zi]
         have h := h2 i' j' (by omega) (by omega)
         unfold matIdQ at h
         by_cases hij : i' = j'
         · subst hij; simpa using h
-        · simp only [beq_false_of_ne hij, beq_false_of_ne (by omega : i' + 1 ≠ j' + 1),
-            Bool.false_eq_true, ↓reduceIte] at h ⊢
+        · simp only [beq_false_of_ne hij, beq_false_of_ne (by omega : i' + 1 ≠ j' + 1), z0, ↓reduceIte] at h ⊢
           exact h
 
 -- Constructive Smith Normal Form over Z_(p)
@@ -3082,7 +3058,7 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
   induction m with
   | zero =>
     intro r M _
-    refine ⟨0, fun _ => 0, Nat.zero_le 0, Nat.zero_le r, fun _ _ _ hj => by omega,
+    refine ⟨0, fun _ => 0, zz 0, zz r, fun _ _ _ hj => by omega,
       matIdQ, matIdQ, isInvMatLoc_id hp, isInvMatLoc_id hp, ?_⟩
     intro i _ hi; omega
   | succ m' ih =>
@@ -3090,7 +3066,7 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
     cases hfind : findMinMat p M r (m' + 1) with
     | none =>
       have hzero := findMinMat_none hfind
-      refine ⟨0, fun _ => 0, Nat.zero_le _, Nat.zero_le r, fun _ _ _ hj => by omega,
+      refine ⟨0, fun _ => 0, zz _, zz r, fun _ _ _ hj => by omega,
         matIdQ, matIdQ, isInvMatLoc_id hp, isInvMatLoc_id hp, ?_⟩
       refine matEqQ_trans (matEqQ_mul_id (m' + 1) r _) (matEqQ_trans (matEqQ_id_mul (m' + 1) r M) ?_)
       intro i j hi hj
@@ -3115,9 +3091,9 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
         let V₁ := elemSwapMat 0 j₀
         have hU₁ : IsInvMatLoc p (m' + 1) U₁ :=
           isInvMatLoc_mul hp (isInvMatLoc_elemScale0 hp huinv hu
-            (ratEq_trans (ratEq_mul_comm _ _) hu_mul)) (isInvMatLoc_elemSwap hp (Nat.succ_pos m') hi₀)
+            (ratEq_trans (ratEq_mul_comm _ _) hu_mul)) (isInvMatLoc_elemSwap hp (z5 m') hi₀)
         have hV₁ : IsInvMatLoc p (r' + 1) V₁ :=
-          isInvMatLoc_elemSwap hp (Nat.succ_pos r') hj₀
+          isInvMatLoc_elemSwap hp (z5 r') hj₀
         let M₁ := matMulQ (r' + 1) (matMulQ (m' + 1) U₁ M) V₁
         have hM₁_entry : ∀ i j, i < m' + 1 → j < r' + 1 →
             ratEq (M₁ i j) (if i == 0 then ratInv u * M (swapIdx 0 i₀ 0) (swapIdx 0 j₀ j)
@@ -3126,18 +3102,18 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
           have h1 : MatEqQ (m' + 1) (r' + 1) (matMulQ (m' + 1) U₁ M)
               (fun i' j' => if i' == 0 then ratInv u * M (swapIdx 0 i₀ 0) j' else M (swapIdx 0 i₀ i') j') := by
             refine matEqQ_trans (matEqQ_mul_assoc (elemScale0Mat (ratInv u)) (elemSwapMat 0 i₀) M) ?_
-            refine matEqQ_trans (matEqQ_mul_congr (matEqQ_refl _ _ _) (mul_elemSwap_left (Nat.succ_pos m') hi₀ M)) ?_
+            refine matEqQ_trans (matEqQ_mul_congr (matEqQ_refl _ _ _) (mul_elemSwap_left (z5 m') hi₀ M)) ?_
             exact mul_elemScale0_left (ratInv u) _
           have h2 : MatEqQ (m' + 1) (r' + 1) M₁
               (fun i' j' => if i' == 0 then ratInv u * M (swapIdx 0 i₀ 0) (swapIdx 0 j₀ j')
                 else M (swapIdx 0 i₀ i') (swapIdx 0 j₀ j')) := by
             refine matEqQ_trans (matEqQ_mul_congr h1 (matEqQ_refl _ _ _)) ?_
-            exact mul_elemSwap_right (Nat.succ_pos r') hj₀ _
+            exact mul_elemSwap_right (z5 r') hj₀ _
           exact h2 i j hi hj
         have hsw0_i : swapIdx 0 i₀ 0 = i₀ := by unfold swapIdx; simp
         have hsw0_j : swapIdx 0 j₀ 0 = j₀ := by unfold swapIdx; simp
         have hM₁_00 : ratEq (M₁ 0 0) (powP p e₀) := by
-          have h := hM₁_entry 0 0 (Nat.succ_pos m') (Nat.succ_pos r')
+          have h := hM₁_entry 0 0 (z5 m') (z5 r')
           simp only [beq_self_eq_true, ↓reduceIte, hsw0_i, hsw0_j] at h
           refine ratEq_trans h ?_
           refine ratEq_trans (ratEq_mul_congr (ratEq_refl _) hfac) ?_
@@ -3153,34 +3129,34 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
           by_cases hi0 : i = 0
           · subst hi0
             simp only [beq_self_eq_true, ↓reduceIte]
-            exact divByPowP_mul_left hp huinv (hdivM _ _ (swapIdx_lt (Nat.succ_pos m') hi₀ (Nat.succ_pos m'))
-              (swapIdx_lt (Nat.succ_pos r') hj₀ hj))
-          · simp only [beq_false_of_ne hi0, Bool.false_eq_true, ↓reduceIte]
-            exact hdivM _ _ (swapIdx_lt (Nat.succ_pos m') hi₀ hi) (swapIdx_lt (Nat.succ_pos r') hj₀ hj)
+            exact divByPowP_mul_left hp huinv (hdivM _ _ (swapIdx_lt (z5 m') hi₀ (z5 m'))
+              (swapIdx_lt (z5 r') hj₀ hj))
+          · simp only [beq_false_of_ne hi0, z0, ↓reduceIte]
+            exact hdivM _ _ (swapIdx_lt (z5 m') hi₀ hi) (swapIdx_lt (z5 r') hj₀ hj)
         -- Step 2: clear column 0 and row 0 using one-shot clearCol0Mat and clearRow0Mat
         let v : Nat → RatQ := fun i => M₁ i 0 * powPInv p e₀
         let w : Nat → RatQ := fun j => M₁ 0 j * powPInv p e₀
-        have hv : ∀ i, i < m' + 1 → IsLocInt p (v i) := fun i hi => hdivM₁ i 0 hi (Nat.succ_pos r')
-        have hw : ∀ j, j < r' + 1 → IsLocInt p (w j) := fun j hj => hdivM₁ 0 j (Nat.succ_pos m') hj
+        have hv : ∀ i, i < m' + 1 → IsLocInt p (v i) := fun i hi => hdivM₁ i 0 hi (z5 r')
+        have hw : ∀ j, j < r' + 1 → IsLocInt p (w j) := fun j hj => hdivM₁ 0 j (z5 m') hj
         let L := clearCol0Mat v
         let R := clearRow0Mat w
-        have hL : IsInvMatLoc p (m' + 1) L := isInvMatLoc_clearCol0 hp (Nat.succ_pos m') hv
-        have hR : IsInvMatLoc p (r' + 1) R := isInvMatLoc_clearRow0 hp (Nat.succ_pos r') hw
+        have hL : IsInvMatLoc p (m' + 1) L := isInvMatLoc_clearCol0 hp (z5 m') hv
+        have hR : IsInvMatLoc p (r' + 1) R := isInvMatLoc_clearRow0 hp (z5 r') hw
         let M₂ := matMulQ (r' + 1) (matMulQ (m' + 1) L M₁) R
-        have hLM₁ := mul_clearCol0_left (r := r' + 1) (Nat.succ_pos m') v M₁
+        have hLM₁ := mul_clearCol0_left (r := r' + 1) (z5 m') v M₁
         have hM₂_eq : MatEqQ (m' + 1) (r' + 1) M₂
             (fun i j =>
               if i == 0 then (if j == 0 then powP p e₀ else 0)
               else if j == 0 then 0
               else M₁ i j - v i * M₁ 0 j) := by
           refine matEqQ_trans (matEqQ_mul_congr hLM₁ (matEqQ_refl _ _ R)) ?_
-          refine matEqQ_trans (mul_clearRow0_right (Nat.succ_pos r') w _) ?_
+          refine matEqQ_trans (mul_clearRow0_right (z5 r') w _) ?_
           intro i j hi hj
           by_cases hi0 : i = 0
           · subst hi0
             by_cases hj0 : j = 0
             · subst hj0; simpa using hM₁_00
-            · simp only [beq_self_eq_true, beq_false_of_ne hj0, Bool.false_eq_true, ↓reduceIte]
+            · simp only [beq_self_eq_true, beq_false_of_ne hj0, z0, ↓reduceIte]
               have hmul : ratEq (M₁ 0 0 * w j) (M₁ 0 j) := by
                 refine ratEq_trans (ratEq_mul_congr hM₁_00 (ratEq_refl _)) ?_
                 refine ratEq_trans (ratEq_symm (ratEq_mul_assoc _ _ _)) ?_
@@ -3188,7 +3164,7 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
                 refine ratEq_trans (ratEq_mul_assoc _ _ _) ?_
                 exact ratEq_trans (ratEq_mul_congr (ratEq_refl _) (powP_mul_inv hp e₀)) (ratEq_mul_one _)
               exact ratEq_trans (ratEq_sub_congr (ratEq_refl _) hmul) (ratEq_sub_self _)
-          · simp only [beq_false_of_ne hi0, Bool.false_eq_true, ↓reduceIte]
+          · simp only [beq_false_of_ne hi0, z0, ↓reduceIte]
             have hcol0 : ratEq (M₁ i 0 - v i * M₁ 0 0) 0 := by
               have hmul : ratEq (v i * M₁ 0 0) (M₁ i 0) := by
                 refine ratEq_trans (ratEq_mul_congr (ratEq_refl _) hM₁_00) ?_
@@ -3198,21 +3174,21 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
               exact ratEq_trans (ratEq_sub_congr (ratEq_refl _) hmul) (ratEq_sub_self _)
             by_cases hj0 : j = 0
             · subst hj0; simpa using hcol0
-            · simp only [beq_false_of_ne hj0, Bool.false_eq_true, ↓reduceIte]
+            · simp only [beq_false_of_ne hj0, z0, ↓reduceIte]
               exact ratEq_trans (ratEq_sub_congr (ratEq_refl _)
                 (ratEq_trans (ratEq_mul_congr hcol0 (ratEq_refl _)) (ratEq_zero_mul _))) (ratEq_sub_zero _)
         -- Step 3: divide bottom-right m' x r' submatrix by p^{e0} and recurse!
         let N : MatQ := fun i j => (M₁ (i + 1) (j + 1) - v (i + 1) * M₁ 0 (j + 1)) * powPInv p e₀
         have hN : IsLocIntMat p m' r' N := by
           intro i j hi hj
-          exact divByPowP_sub hp (hdivM₁ (i + 1) (j + 1) (Nat.succ_lt_succ hi) (Nat.succ_lt_succ hj))
-            (divByPowP_mul_left hp (hv (i + 1) (Nat.succ_lt_succ hi))
-              (hdivM₁ 0 (j + 1) (Nat.succ_pos m') (Nat.succ_lt_succ hj)))
+          exact divByPowP_sub hp (hdivM₁ (i + 1) (j + 1) (ze hi) (ze hj))
+            (divByPowP_mul_left hp (hv (i + 1) (ze hi))
+              (hdivM₁ 0 (j + 1) (z5 m') (ze hj)))
         rcases ih r' N hN with ⟨ρ', exps', hρ'm, hρ'r, hmono', U', V', hU', hV', hSNF'⟩
         let exps : Nat → Nat := fun k => if k == 0 then e₀ else e₀ + exps' (k - 1)
         let Ufinal := matMulQ (m' + 1) (blockDiag1Mat U') (matMulQ (m' + 1) L U₁)
         let Vfinal := matMulQ (r' + 1) (matMulQ (r' + 1) V₁ R) (blockDiag1Mat V')
-        refine ⟨ρ' + 1, exps, Nat.succ_le_succ hρ'm, Nat.succ_le_succ hρ'r, ?_,
+        refine ⟨ρ' + 1, exps, j8 hρ'm, j8 hρ'r, ?_,
           Ufinal, Vfinal,
           isInvMatLoc_mul hp (isInvMatLoc_blockDiag1 hp hU') (isInvMatLoc_mul hp hL hU₁),
           isInvMatLoc_mul hp (isInvMatLoc_mul hp hV₁ hR) (isInvMatLoc_blockDiag1 hp hV'), ?_⟩
@@ -3227,8 +3203,7 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
             cases j with
             | zero => omega
             | succ j' =>
-              simp only [beq_false_of_ne (Nat.succ_ne_zero _), Bool.false_eq_true, ↓reduceIte,
-                Nat.add_sub_cancel]
+              simp only [beq_false_of_ne (z8 _), z0, ↓reduceIte, zi]
               have := hmono' i' j' (by omega) (by omega)
               omega
         · -- Show Ufinal * M * Vfinal = diagPowQ p (ρ' + 1) exps
@@ -3264,8 +3239,7 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
               cases j with
               | zero => exact ratEq_symm (ratEq_mul_zero _)
               | succ j' =>
-                simp only [beq_false_of_ne (Nat.succ_ne_zero _), Bool.false_eq_true, ↓reduceIte,
-                  Nat.add_sub_cancel, N]
+                simp only [beq_false_of_ne (z8 _), z0, ↓reduceIte, zi, N]
                 refine ratEq_symm (ratEq_trans (ratEq_symm (ratEq_mul_assoc _ _ _)) ?_)
                 refine ratEq_trans (ratEq_mul_congr (ratEq_mul_comm _ _) (ratEq_refl _)) ?_
                 refine ratEq_trans (ratEq_mul_assoc _ _ _) ?_
@@ -3305,43 +3279,38 @@ private lemma hasSNF_exists {p : Nat} (hp : IsPrimeNat p) :
           | zero =>
             cases j with
             | zero =>
-              simp only [beq_self_eq_true, Bool.true_and, Nat.succ_pos, decide_true, ↓reduceIte]
+              simp only [beq_self_eq_true, xa, z5, decide_true, ↓reduceIte]
               exact ratEq_mul_one _
             | succ j' =>
-              simp only [beq_self_eq_true, beq_false_of_ne (Nat.succ_ne_zero j'),
-                beq_false_of_ne (Ne.symm (Nat.succ_ne_zero j')), Bool.false_and,
-                Bool.false_eq_true, ↓reduceIte]
+              simp only [beq_self_eq_true, beq_false_of_ne (z8 j'),
+                beq_false_of_ne (Ne.symm (z8 j')), zn, z0, ↓reduceIte]
               exact ratEq_mul_zero _
           | succ i' =>
             cases j with
             | zero =>
-              simp only [beq_self_eq_true, beq_false_of_ne (Nat.succ_ne_zero i'),
-                Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+              simp only [beq_self_eq_true, beq_false_of_ne (z8 i'), zn, z0, ↓reduceIte]
               exact ratEq_mul_zero _
             | succ j' =>
-              simp only [beq_false_of_ne (Nat.succ_ne_zero _), Bool.false_eq_true, ↓reduceIte,
-                Nat.add_sub_cancel]
+              simp only [beq_false_of_ne (z8 _), z0, ↓reduceIte, zi]
               refine ratEq_trans (ratEq_mul_congr (ratEq_refl _) (hSNF' i' j' (by omega) (by omega))) ?_
               unfold diagPowQ
               by_cases hij : i' = j'
               · subst hij
                 by_cases hlt : i' < ρ'
-                · have hlt' : i' + 1 < ρ' + 1 := Nat.succ_lt_succ hlt
-                  simp only [beq_self_eq_true, Bool.true_and, hlt, hlt', decide_true, ↓reduceIte]
+                · have hlt' : i' + 1 < ρ' + 1 := ze hlt
+                  simp only [beq_self_eq_true, xa, hlt, hlt', decide_true, ↓reduceIte]
                   exact ratEq_symm (powP_add e₀ (exps' i'))
                 · have hlt' : ¬ (i' + 1 < ρ' + 1) := by omega
-                  simp only [beq_self_eq_true, Bool.true_and, hlt, hlt', decide_false,
-                    Bool.false_eq_true, ↓reduceIte]
+                  simp only [beq_self_eq_true, xa, hlt, hlt', decide_false, z0, ↓reduceIte]
                   exact ratEq_mul_zero _
-              · simp only [beq_false_of_ne hij, beq_false_of_ne (by omega : i' + 1 ≠ j' + 1),
-                  Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+              · simp only [beq_false_of_ne hij, beq_false_of_ne (by omega : i' + 1 ≠ j' + 1), zn, z0, ↓reduceIte]
                 exact ratEq_mul_zero _
 
 -- Consequences of HasSNF: MatRankQ and MatRankFp
 
 private lemma countPos_le (ρ : Nat) (exps : Nat → Nat) : countPos ρ exps ≤ ρ := by
   induction ρ with
-  | zero => exact Nat.le_refl 0
+  | zero => exact x4 0
   | succ k ih =>
     unfold countPos
     by_cases h : exps k ≥ 1
@@ -3356,7 +3325,7 @@ private lemma countPos_mono_cutoff {ρ : Nat} {exps : Nat → Nat}
   | zero => exact ⟨fun _ hi => by omega, fun _ _ hi => by omega⟩
   | succ k ih =>
     have hmono' : ∀ i j, i ≤ j → j < k → exps i ≤ exps j :=
-      fun i j hij hj => hmono i j hij (Nat.lt_succ_of_lt hj)
+      fun i j hij hj => hmono i j hij (z9 hj)
     rcases ih hmono' with ⟨h0, h1⟩
     have hcle := countPos_le k exps
     unfold countPos
@@ -3369,20 +3338,20 @@ private lemma countPos_mono_cutoff {ρ : Nat} {exps : Nat → Nat}
       by_cases hik : i = k
       · subst hik; exact hk
       · exact h1 i hi1 (by omega)
-    · simp only [hk, ↓reduceIte, Nat.add_zero]
+    · simp only [hk, ↓reduceIte, xt]
       have hk0 : exps k = 0 := by omega
       have hall0 : ∀ i, i < k → exps i = 0 := by
         intro i hi
-        have := hmono i k (Nat.le_of_lt hi) (Nat.lt_succ_self k)
+        have := hmono i k (xd hi) (z6 k)
         omega
       have hc0 : countPos k exps = 0 := by
         by_cases hne : countPos k exps = 0
         · exact hne
         · have hlt : k - countPos k exps < k := by omega
-          have hge1 := h1 (k - countPos k exps) (Nat.le_refl _) hlt
+          have hge1 := h1 (k - countPos k exps) (x4 _) hlt
           have heq0 := hall0 (k - countPos k exps) hlt
           omega
-      rw [hc0, Nat.sub_zero]
+      rw [hc0, zt]
       refine ⟨?_, fun i hi1 hi2 => by omega⟩
       intro i hi
       by_cases hik : i = k
@@ -3401,7 +3370,7 @@ private lemma matRankQ_of_hasSNF {p m r ρ : Nat} {M : MatQ} {exps : Nat → Nat
       have hs := sumRatQ_single hi (fun t => D i t * Dinv t j) (by
         intro t _ ht
         unfold D
-        simp only [beq_false_of_ne (Ne.symm ht), Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_false_of_ne (Ne.symm ht), z0, ↓reduceIte]
         exact ratEq_zero_mul _)
       refine ratEq_trans hs ?_
       unfold D Dinv matIdQ
@@ -3412,14 +3381,14 @@ private lemma matRankQ_of_hasSNF {p m r ρ : Nat} {M : MatQ} {exps : Nat → Nat
         · simp only [hlt, ↓reduceIte]
           exact ratEq_trans (ratEq_mul_comm _ _) (powP_mul_inv hp (exps i))
         · simp only [hlt, ↓reduceIte]; exact ratEq_one_mul 1
-      · simp only [beq_self_eq_true, beq_false_of_ne hij, Bool.false_eq_true, ↓reduceIte]
+      · simp only [beq_self_eq_true, beq_false_of_ne hij, z0, ↓reduceIte]
         exact ratEq_mul_zero _
     · intro i j hi _
       simp only [matMulQ]
       have hs := sumRatQ_single hi (fun t => Dinv i t * D t j) (by
         intro t _ ht
         unfold Dinv
-        simp only [beq_false_of_ne (Ne.symm ht), Bool.false_eq_true, ↓reduceIte]
+        simp only [beq_false_of_ne (Ne.symm ht), z0, ↓reduceIte]
         exact ratEq_zero_mul _)
       refine ratEq_trans hs ?_
       unfold D Dinv matIdQ
@@ -3430,7 +3399,7 @@ private lemma matRankQ_of_hasSNF {p m r ρ : Nat} {M : MatQ} {exps : Nat → Nat
         · simp only [hlt, ↓reduceIte]
           exact powP_mul_inv hp (exps i)
         · simp only [hlt, ↓reduceIte]; exact ratEq_one_mul 1
-      · simp only [beq_self_eq_true, beq_false_of_ne hij, Bool.false_eq_true, ↓reduceIte]
+      · simp only [beq_self_eq_true, beq_false_of_ne hij, z0, ↓reduceIte]
         exact ratEq_mul_zero _
   refine ⟨hρm, hρr, matMulQ m D U, V, isInvMatQ_mul hD (isInvMatQ_of_isInvMatLoc hU),
     isInvMatQ_of_isInvMatLoc hV, ?_⟩
@@ -3444,18 +3413,18 @@ private lemma matRankQ_of_hasSNF {p m r ρ : Nat} {M : MatQ} {exps : Nat → Nat
   have hs := sumRatQ_single hi (fun t => D i t * diagPowQ p ρ exps t j) (by
     intro t _ ht
     unfold D
-    simp only [beq_false_of_ne (Ne.symm ht), Bool.false_eq_true, ↓reduceIte]
+    simp only [beq_false_of_ne (Ne.symm ht), z0, ↓reduceIte]
     exact ratEq_zero_mul _)
   refine ratEq_trans hs ?_
   unfold D diagPowQ diagIdQ
   by_cases hij : i = j
   · subst hij
     by_cases hlt : i < ρ
-    · simp only [beq_self_eq_true, Bool.true_and, hlt, decide_true, ↓reduceIte]
+    · simp only [beq_self_eq_true, xa, hlt, decide_true, ↓reduceIte]
       exact ratEq_trans (ratEq_mul_comm _ _) (powP_mul_inv hp (exps i))
-    · simp only [beq_self_eq_true, Bool.true_and, hlt, decide_false, Bool.false_eq_true, ↓reduceIte]
+    · simp only [beq_self_eq_true, xa, hlt, decide_false, z0, ↓reduceIte]
       exact ratEq_one_mul 0
-  · simp only [beq_self_eq_true, beq_false_of_ne hij, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  · simp only [beq_self_eq_true, beq_false_of_ne hij, zn, z0, ↓reduceIte]
     exact ratEq_mul_zero _
 
 private lemma matRankFp_of_hasSNF {p m r ρ : Nat} {M : MatQ} {exps : Nat → Nat}
@@ -3478,19 +3447,19 @@ private lemma matRankFp_of_hasSNF {p m r ρ : Nat} {M : MatQ} {exps : Nat → Na
   by_cases hij : i = j
   · subst hij
     by_cases hlt : i < ρ
-    · simp only [beq_self_eq_true, Bool.true_and, hlt, decide_true, ↓reduceIte]
+    · simp only [beq_self_eq_true, xa, hlt, decide_true, ↓reduceIte]
       rw [redMod_pow hp]
       by_cases hcut : i < ρ - countPos ρ exps
       · simp only [hcut, decide_true, ↓reduceIte, h0 i hcut]
-      · simp only [hcut, decide_false, Bool.false_eq_true, ↓reduceIte]
+      · simp only [hcut, decide_false, z0, ↓reduceIte]
         have hge1 := h1 i (by omega) hlt
         have hne0 : exps i ≠ 0 := by omega
         simp [hne0]
     · have hnot : ¬ (i < ρ - countPos ρ exps) := by omega
-      simp only [beq_self_eq_true, Bool.true_and, hlt, hnot, decide_false, Bool.false_eq_true, ↓reduceIte]
+      simp only [beq_self_eq_true, xa, hlt, hnot, decide_false, z0, ↓reduceIte]
       have h0 : redMod p 0 = 0 := redMod_ofInt hp 0
       rw [h0]
-  · simp only [beq_false_of_ne hij, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  · simp only [beq_false_of_ne hij, zn, z0, ↓reduceIte]
     have h0 : redMod p 0 = 0 := redMod_ofInt hp 0
     rw [h0]
 
@@ -3517,7 +3486,7 @@ private lemma isStrictInc_lt_all {x : Nat} {xs : List Nat} (h : IsStrictInc (x :
     intro z hz
     cases hz with
     | head => exact h.1
-    | tail _ hmem => exact Nat.lt_trans h.1 (ih h.2 z hmem)
+    | tail _ hmem => exact zj h.1 (ih h.2 z hmem)
 
 private lemma isStrictInc_cons_iff {x : Nat} {xs : List Nat} :
     IsStrictInc (x :: xs) ↔ (∀ y, y ∈ xs → x < y) ∧ IsStrictInc xs := by
@@ -3526,7 +3495,7 @@ private lemma isStrictInc_cons_iff {x : Nat} {xs : List Nat} :
   · rintro ⟨hlt, hinc⟩
     cases xs with
     | nil => trivial
-    | cons y ys => exact ⟨hlt y (List.Mem.head _), hinc⟩
+    | cons y ys => exact ⟨hlt y (zk _), hinc⟩
 
 private lemma isStrictInc_append {l₁ l₂ : List Nat}
     (h1 : IsStrictInc l₁) (h2 : IsStrictInc l₂)
@@ -3535,27 +3504,27 @@ private lemma isStrictInc_append {l₁ l₂ : List Nat}
   induction l₁ with
   | nil => exact h2
   | cons x xs ih =>
-    simp only [List.cons_append]
+    simp only [xl]
     rw [isStrictInc_cons_iff]
-    refine ⟨?_, ih (isStrictInc_tail h1) (fun a ha b hb => hcross a (List.Mem.tail _ ha) b hb)⟩
+    refine ⟨?_, ih (isStrictInc_tail h1) (fun a ha b hb => hcross a (xf _ ha) b hb)⟩
     intro y hy
-    cases List.mem_append.mp hy with
+    cases zd.mp hy with
     | inl hmem => exact isStrictInc_lt_all h1 y hmem
-    | inr hmem => exact hcross x (List.Mem.head _) y hmem
+    | inr hmem => exact hcross x (zk _) y hmem
 
 private lemma isStrictInc_filter {l : List Nat} (h : IsStrictInc l) (p : Nat → Bool) :
     IsStrictInc (l.filter p) := by
   induction l with
   | nil => trivial
   | cons x xs ih =>
-    simp only [List.filter]
+    simp only [j2]
     cases hp : p x with
     | false => exact ih (isStrictInc_tail h)
     | true =>
       rw [isStrictInc_cons_iff]
       refine ⟨?_, ih (isStrictInc_tail h)⟩
       intro y hy
-      exact isStrictInc_lt_all h y (List.mem_filter.mp hy).1
+      exact isStrictInc_lt_all h y (x6.mp hy).1
 
 private lemma isStrictInc_append_singleton {l : List Nat} {n : Nat}
     (h : IsStrictInc l) (hlt : ∀ x, x ∈ l → x < n) :
@@ -3575,7 +3544,7 @@ private lemma incTuples_length (n q : Nat) : (incTuples n q).length = binom n q 
     cases q with
     | zero => rfl
     | succ q' =>
-      simp only [incTuples, binom, List.length_append, List.length_map, ih]
+      simp only [incTuples, binom, xq, qq, ih]
 
 private lemma incTuples_mem_spec (n q : Nat) :
     ∀ l, l ∈ incTuples n q → l.length = q ∧ IsStrictInc l ∧ ∀ x, x ∈ l → x < n := by
@@ -3599,20 +3568,20 @@ private lemma incTuples_mem_spec (n q : Nat) :
     | succ q' =>
       intro l hl
       unfold incTuples at hl
-      cases List.mem_append.mp hl with
+      cases zd.mp hl with
       | inl h1 =>
         rcases ih (q' + 1) l h1 with ⟨hlen, hinc, hlt⟩
-        exact ⟨hlen, hinc, fun x hx => Nat.lt_succ_of_lt (hlt x hx)⟩
+        exact ⟨hlen, hinc, fun x hx => z9 (hlt x hx)⟩
       | inr h2 =>
-        rcases List.mem_map.mp h2 with ⟨l', hl', rfl⟩
+        rcases qh.mp h2 with ⟨l', hl', rfl⟩
         rcases ih q' l' hl' with ⟨hlen, hinc, hlt⟩
         refine ⟨by simp [hlen], isStrictInc_append_singleton hinc hlt, ?_⟩
         intro x hx
-        cases List.mem_append.mp hx with
-        | inl hx1 => exact Nat.lt_succ_of_lt (hlt x hx1)
+        cases zd.mp hx with
+        | inl hx1 => exact z9 (hlt x hx1)
         | inr hx2 =>
           cases hx2 with
-          | head => exact Nat.lt_succ_self n'
+          | head => exact z6 n'
           | tail _ h0 => cases h0
 
 private lemma list_init_last_of_ne_nil {α : Type} :
@@ -3628,13 +3597,13 @@ private lemma isStrictInc_of_append_singleton {l : List Nat} {m : Nat}
   induction l with
   | nil => exact ⟨trivial, fun _ hx => by cases hx⟩
   | cons x xs ih =>
-    simp only [List.cons_append] at h
+    simp only [xl] at h
     have hlt_all := isStrictInc_lt_all h
     rcases ih (isStrictInc_tail h) with ⟨hinc_xs, hlt_xs⟩
-    refine ⟨(isStrictInc_cons_iff).mpr ⟨fun y hy => hlt_all y (List.mem_append.mpr (Or.inl hy)), hinc_xs⟩, ?_⟩
+    refine ⟨(isStrictInc_cons_iff).mpr ⟨fun y hy => hlt_all y (zd.mpr (Or.inl hy)), hinc_xs⟩, ?_⟩
     intro z hz
     cases hz with
-    | head => exact hlt_all m (List.mem_append.mpr (Or.inr (List.Mem.head _)))
+    | head => exact hlt_all m (zd.mpr (Or.inr (zk _)))
     | tail _ hmem => exact hlt_xs z hmem
 
 private lemma incTuples_complete (n q : Nat) :
@@ -3644,36 +3613,36 @@ private lemma incTuples_complete (n q : Nat) :
     intro l hlen _ hlt
     cases l with
     | nil =>
-      subst hlen; exact List.Mem.head _
+      subst hlen; exact zk _
     | cons x xs =>
-      have := hlt x (List.Mem.head _); omega
+      have := hlt x (zk _); omega
   | succ n' ih =>
     cases q with
     | zero =>
       intro l hlen _ _
       cases l with
-      | nil => exact List.Mem.head _
+      | nil => exact zk _
       | cons _ _ => simp at hlen
     | succ q' =>
       intro l hlen hinc hlt
       have hne : l ≠ [] := by intro h; subst h; simp at hlen
       rcases list_init_last_of_ne_nil l hne with ⟨init, last, rfl⟩
       rcases isStrictInc_of_append_singleton hinc with ⟨hinc_init, hlt_init_last⟩
-      have hlast_lt : last < n' + 1 := hlt last (List.mem_append.mpr (Or.inr (List.Mem.head _)))
+      have hlast_lt : last < n' + 1 := hlt last (zd.mpr (Or.inr (zk _)))
       unfold incTuples
       by_cases hlast_eq : last = n'
       · subst hlast_eq
-        apply List.mem_append.mpr
+        apply zd.mpr
         right
-        apply List.mem_map.mpr
+        apply qh.mpr
         refine ⟨init, ih q' init (by simp at hlen; omega) hinc_init hlt_init_last, rfl⟩
-      · apply List.mem_append.mpr
+      · apply zd.mpr
         left
         have hlast_lt' : last < n' := by omega
         apply ih (q' + 1) (init ++ [last]) hlen hinc
         intro x hx
-        cases List.mem_append.mp hx with
-        | inl h1 => exact Nat.lt_trans (hlt_init_last x h1) hlast_lt'
+        cases zd.mp hx with
+        | inl h1 => exact zj (hlt_init_last x h1) hlast_lt'
         | inr h2 =>
           cases h2 with
           | head => exact hlast_lt'
@@ -3686,10 +3655,10 @@ private lemma list_getD_mem {α : Type} (l : List α) (d : α) :
   | cons x xs ih =>
     intro i hi
     cases i with
-    | zero => exact List.Mem.head _
+    | zero => exact zk _
     | succ i' =>
-      simp only [List.getD, List.getElem?_cons_succ]
-      exact List.Mem.tail _ (ih i' (by simp at hi; omega))
+      simp only [xw, zm]
+      exact xf _ (ih i' (by simp at hi; omega))
 
 private lemma list_exists_getD_of_mem {α : Type} (d : α) :
     ∀ (l : List α) (x : α), x ∈ l → ∃ i, i < l.length ∧ l.getD i d = x := by
@@ -3698,10 +3667,10 @@ private lemma list_exists_getD_of_mem {α : Type} (d : α) :
   | nil => cases hx
   | cons y ys ih =>
     cases hx with
-    | head => exact ⟨0, Nat.succ_pos _, rfl⟩
+    | head => exact ⟨0, z5 _, rfl⟩
     | tail _ hmem =>
       rcases ih hmem with ⟨i, hi, heq⟩
-      exact ⟨i + 1, Nat.succ_lt_succ hi, heq⟩
+      exact ⟨i + 1, ze hi, heq⟩
 
 private lemma list_getD_append_left {α : Type} (l₁ l₂ : List α) (d : α) {i : Nat}
     (hi : i < l₁.length) : (l₁ ++ l₂).getD i d = l₁.getD i d := by
@@ -3720,7 +3689,7 @@ private lemma list_getD_append_right {α : Type} (l₁ l₂ : List α) (d : α) 
     cases i with
     | zero => simp at hi
     | succ i' =>
-      simp only [List.cons_append, List.getD, List.getElem?_cons_succ, List.length_cons,
+      simp only [xl, xw, zm, zb,
         Nat.succ_sub_succ_eq_sub]
       exact ih (by simp at hi; omega)
 
@@ -3747,11 +3716,11 @@ private lemma incTuples_injective (n q : Nat) :
     | succ q' =>
       intro i j hi hj heq
       unfold incTuples at hi hj heq
-      rw [List.length_append, List.length_map] at hi hj
+      rw [xq, qq] at hi hj
       let L₁ := incTuples n' (q' + 1)
       let L₂ := (incTuples n' q').map (fun l => l ++ [n'])
       have hL1len : L₁.length = (incTuples n' (q' + 1)).length := rfl
-      have hL2len : L₂.length = (incTuples n' q').length := List.length_map _
+      have hL2len : L₂.length = (incTuples n' q').length := qq _
       by_cases hi1 : i < L₁.length
       · by_cases hj1 : j < L₁.length
         · rw [list_getD_append_left L₁ L₂ [] hi1, list_getD_append_left L₁ L₂ [] hj1] at heq
@@ -3760,18 +3729,18 @@ private lemma incTuples_injective (n q : Nat) :
           have hmem1 := list_getD_mem L₁ [] i hi1
           have hlt1 := (incTuples_mem_spec n' (q' + 1) _ hmem1).2.2
           have hmem2 := list_getD_mem L₂ [] (j - L₁.length) (by omega)
-          rcases List.mem_map.mp hmem2 with ⟨l', _, hl'⟩
+          rcases qh.mp hmem2 with ⟨l', _, hl'⟩
           rw [← hl'] at heq
-          have hn_in : n' ∈ L₁.getD i [] := by rw [heq]; exact List.mem_append.mpr (Or.inr (List.Mem.head _))
+          have hn_in : n' ∈ L₁.getD i [] := by rw [heq]; exact zd.mpr (Or.inr (zk _))
           have := hlt1 n' hn_in; omega
       · by_cases hj1 : j < L₁.length
         · rw [list_getD_append_right L₁ L₂ [] (by omega), list_getD_append_left L₁ L₂ [] hj1] at heq
           have hmem1 := list_getD_mem L₁ [] j hj1
           have hlt1 := (incTuples_mem_spec n' (q' + 1) _ hmem1).2.2
           have hmem2 := list_getD_mem L₂ [] (i - L₁.length) (by omega)
-          rcases List.mem_map.mp hmem2 with ⟨l', _, hl'⟩
+          rcases qh.mp hmem2 with ⟨l', _, hl'⟩
           rw [← hl'] at heq
-          have hn_in : n' ∈ L₁.getD j [] := by rw [← heq]; exact List.mem_append.mpr (Or.inr (List.Mem.head _))
+          have hn_in : n' ∈ L₁.getD j [] := by rw [← heq]; exact zd.mpr (Or.inr (zk _))
           have := hlt1 n' hn_in; omega
         · rw [list_getD_append_right L₁ L₂ [] (by omega), list_getD_append_right L₁ L₂ [] (by omega)] at heq
           have hi2 : i - L₁.length < (incTuples n' q').length := by omega
@@ -3798,7 +3767,7 @@ private lemma isLocIntMat_ceMatrix {p n : Nat} {c : Nat → Nat → Nat → RatQ
   apply isLocInt_sumRatQ hp
   intro m hm
   have ha_lt : ((incTuples n (q + 1)).getD rIdx []).getD a 0 < n :=
-    hlt _ (list_getD_mem _ 0 a (Nat.lt_trans ha hb))
+    hlt _ (list_getD_mem _ 0 a (zj ha hb))
   have hb_lt : ((incTuples n (q + 1)).getD rIdx []).getD b 0 < n :=
     hlt _ (list_getD_mem _ 0 b hb)
   exact isLocInt_mul hp (isLocInt_ofInt hp _) (hLie.1 _ _ m ha_lt hb_lt hm)
@@ -3818,9 +3787,9 @@ private lemma eraseAt_length (k : Nat) (l : List Nat) :
     cases k with
     | zero => simp [eraseAt]
     | succ k' =>
-      simp only [eraseAt, List.length_cons, ih]
+      simp only [eraseAt, zb, ih]
       by_cases h : k' < xs.length
-      · have h' : k' + 1 < xs.length + 1 := Nat.succ_lt_succ h
+      · have h' : k' + 1 < xs.length + 1 := ze h
         simp only [h, h', ↓reduceIte]; omega
       · have h' : ¬ (k' + 1 < xs.length + 1) := by omega
         simp only [h, h', ↓reduceIte]
@@ -3836,12 +3805,12 @@ private lemma eraseAt_getD (k : Nat) (l : List Nat) (d : Nat) (i : Nat) :
       cases i with
       | zero => simp [eraseAt]
       | succ i' =>
-        simp only [eraseAt, List.getD, List.getElem?_cons_succ]
+        simp only [eraseAt, xw, zm]
         have h := ih k' i'
-        simp only [List.getD] at h
+        simp only [xw] at h
         rw [h]
         by_cases hlt : i' < k'
-        · have hlt' : i' + 1 < k' + 1 := Nat.succ_lt_succ hlt
+        · have hlt' : i' + 1 < k' + 1 := ze hlt
           simp [hlt, hlt']
         · have hlt' : ¬ (i' + 1 < k' + 1) := by omega
           simp [hlt, hlt']
@@ -3851,11 +3820,11 @@ private lemma eraseAt_mem {k : Nat} {l : List Nat} {x : Nat} (hx : x ∈ eraseAt
   | nil => simp [eraseAt] at hx
   | cons y ys ih =>
     cases k with
-    | zero => exact List.Mem.tail y hx
+    | zero => exact xf y hx
     | succ k' =>
       cases hx with
-      | head => exact List.Mem.head _
-      | tail _ hmem => exact List.Mem.tail y (ih hmem)
+      | head => exact zk _
+      | tail _ hmem => exact xf y (ih hmem)
 
 private lemma eraseAt_isStrictInc {k : Nat} {l : List Nat} (h : IsStrictInc l) :
     IsStrictInc (eraseAt k l) := by
@@ -3879,12 +3848,12 @@ private lemma eraseAt_comm {a b : Nat} (hab : a < b) (l : List Nat) :
       cases a with
       | zero => simp [eraseAt]
       | succ a' =>
-        simp only [eraseAt, Nat.succ_sub_one]
+        simp only [eraseAt, j7]
         cases b' with
         | zero => omega
         | succ b'' =>
           have h := ih (a := a') (b := b'' + 1) (by omega)
-          simp only [Nat.succ_sub_one] at h
+          simp only [j7] at h
           rw [h]; rfl
 
 private lemma filterMap_zipIdx_eraseTwo (off a b : Nat) (hab : a < b) (l : List Nat) :
@@ -3894,7 +3863,7 @@ private lemma filterMap_zipIdx_eraseTwo (off a b : Nat) (hab : a < b) (l : List 
     else l := by
   induction l generalizing off with
   | nil =>
-    simp only [List.zipIdx, List.filterMap]
+    simp only [j1, qr]
     by_cases h1 : off ≤ a
     · simp [h1, eraseAt]
     · by_cases h2 : off ≤ b
@@ -3904,10 +3873,10 @@ private lemma filterMap_zipIdx_eraseTwo (off a b : Nat) (hab : a < b) (l : List 
     simp only [List.zipIdx_cons, List.filterMap_cons]
     by_cases h1 : off = a
     · subst h1
-      have hle1 : off ≤ off := Nat.le_refl _
+      have hle1 : off ≤ off := x4 _
       have hne : ¬ (off + 1 ≤ off) := by omega
       have hle2 : off + 1 ≤ b := by omega
-      simp only [beq_self_eq_true, Bool.true_or, ↓reduceIte, hle1, Nat.sub_self, ih, hne, hle2]
+      simp only [beq_self_eq_true, qx, ↓reduceIte, hle1, Nat.sub_self, ih, hne, hle2]
       cases hbm : b - off with
       | zero => omega
       | succ d =>
@@ -3916,12 +3885,12 @@ private lemma filterMap_zipIdx_eraseTwo (off a b : Nat) (hab : a < b) (l : List 
     · by_cases h2 : off = b
       · subst h2
         have hne1 : ¬ (off ≤ a) := by omega
-        have hle2 : off ≤ off := Nat.le_refl _
+        have hle2 : off ≤ off := x4 _
         have hne2 : ¬ (off + 1 ≤ a) := by omega
         have hne3 : ¬ (off + 1 ≤ off) := by omega
         simp only [beq_false_of_ne h1, beq_self_eq_true, Bool.false_or, ↓reduceIte,
           hne1, hle2, Nat.sub_self, ih, hne2, hne3, eraseAt]
-      · simp only [beq_false_of_ne h1, beq_false_of_ne h2, Bool.or_self, Bool.false_eq_true, ↓reduceIte, ih]
+      · simp only [beq_false_of_ne h1, beq_false_of_ne h2, Bool.or_self, z0, ↓reduceIte, ih]
         by_cases hle1 : off ≤ a
         · have hle1' : off + 1 ≤ a := by omega
           simp only [hle1, hle1', ↓reduceIte]
@@ -3951,7 +3920,7 @@ private lemma eraseTwo_eq_eraseAt {a b : Nat} (hab : a < b) (l : List Nat) :
     eraseTwo l a b = eraseAt a (eraseAt b l) := by
   unfold eraseTwo
   have h := filterMap_zipIdx_eraseTwo 0 a b hab l
-  simp only [Nat.zero_le, Nat.sub_zero, ↓reduceIte] at h
+  simp only [zz, zt, ↓reduceIte] at h
   exact h
 
 private lemma eraseTwo_length {a b : Nat} (hab : a < b) {l : List Nat} (hb : b < l.length) :
@@ -3980,20 +3949,20 @@ private def insParity (rest : List Nat) (m : Nat) : Int :=
 private lemma insSorted_length {rest : List Nat} {m : Nat} (hinc : IsStrictInc rest)
     (hnot : rest.contains m = false) : (insSorted rest m).length = rest.length + 1 := by
   unfold insSorted
-  rw [List.length_append, List.length_cons]
+  rw [xq, zb]
   have hsum : (rest.filter (fun x => x < m)).length + (rest.filter (fun x => m < x)).length = rest.length := by
     induction rest with
     | nil => rfl
     | cons x xs ih =>
-      simp only [List.contains_cons, Bool.or_eq_false_iff] at hnot
+      simp only [q1, qb] at hnot
       have hne : m ≠ x := fun h => by subst h; simp at hnot
       have ih' := ih (isStrictInc_tail hinc) hnot.2
-      simp only [List.filter_cons, List.length_cons]
+      simp only [zf, zb]
       by_cases hlt : x < m
       · have hgt : ¬ (m < x) := by omega
-        simp only [decide_eq_true hlt, decide_eq_false hgt, Bool.false_eq_true, ↓reduceIte, List.length_cons]; omega
+        simp only [decide_eq_true hlt, decide_eq_false hgt, z0, ↓reduceIte, zb]; omega
       · have hgt : m < x := by omega
-        simp only [decide_eq_false hlt, decide_eq_true hgt, Bool.false_eq_true, ↓reduceIte, List.length_cons]; omega
+        simp only [decide_eq_false hlt, decide_eq_true hgt, z0, ↓reduceIte, zb]; omega
   omega
 
 private lemma insSorted_isStrictInc {rest : List Nat} {m : Nat} (hinc : IsStrictInc rest) :
@@ -4002,48 +3971,48 @@ private lemma insSorted_isStrictInc {rest : List Nat} {m : Nat} (hinc : IsStrict
   apply isStrictInc_append (isStrictInc_filter hinc _)
   · rw [isStrictInc_cons_iff]
     refine ⟨fun y hy => by
-      have h := (List.mem_filter.mp hy).2
+      have h := (x6.mp hy).2
       exact of_decide_eq_true h, isStrictInc_filter hinc _⟩
   · intro x hx y hy
-    have hxm : x < m := of_decide_eq_true (List.mem_filter.mp hx).2
+    have hxm : x < m := of_decide_eq_true (x6.mp hx).2
     cases hy with
     | head => exact hxm
     | tail _ hmem =>
-      have hmy : m < y := of_decide_eq_true (List.mem_filter.mp hmem).2
-      exact Nat.lt_trans hxm hmy
+      have hmy : m < y := of_decide_eq_true (x6.mp hmem).2
+      exact zj hxm hmy
 
 private lemma insSorted_mem {rest : List Nat} {m x : Nat} (hx : x ∈ insSorted rest m) :
     x = m ∨ x ∈ rest := by
   unfold insSorted at hx
-  cases List.mem_append.mp hx with
-  | inl h1 => exact Or.inr (List.mem_filter.mp h1).1
+  cases zd.mp hx with
+  | inl h1 => exact Or.inr (x6.mp h1).1
   | inr h2 =>
     cases h2 with
     | head => exact Or.inl rfl
-    | tail _ h3 => exact Or.inr (List.mem_filter.mp h3).1
+    | tail _ h3 => exact Or.inr (x6.mp h3).1
 
 private lemma list_contains_eq_true_iff (l : List Nat) (x : Nat) :
     l.contains x = true ↔ x ∈ l := by
   induction l with
   | nil => simp
   | cons y ys ih =>
-    simp only [List.contains_cons, Bool.or_eq_true, beq_iff_eq, ih, List.mem_cons]
+    simp only [q1, Bool.or_eq_true, beq_iff_eq, ih, List.mem_cons]
 
 private lemma insSorted_mem_iff {rest : List Nat} {m x : Nat}
     (hnot : rest.contains m = false) : x ∈ insSorted rest m ↔ x = m ∨ x ∈ rest := by
   constructor
   · exact insSorted_mem
   · rintro (rfl | hmem)
-    · unfold insSorted; exact List.mem_append.mpr (Or.inr (List.Mem.head _))
+    · unfold insSorted; exact zd.mpr (Or.inr (zk _))
     · have hne : x ≠ m := by
         intro heq; subst heq
         have := (list_contains_eq_true_iff rest x).mpr hmem
         rw [hnot] at this; cases this
       unfold insSorted
       by_cases hlt : x < m
-      · exact List.mem_append.mpr (Or.inl (List.mem_filter.mpr ⟨hmem, decide_eq_true hlt⟩))
+      · exact zd.mpr (Or.inl (x6.mpr ⟨hmem, decide_eq_true hlt⟩))
       · have hgt : m < x := by omega
-        exact List.mem_append.mpr (Or.inr (List.Mem.tail _ (List.mem_filter.mpr ⟨hmem, decide_eq_true hgt⟩)))
+        exact zd.mpr (Or.inr (xf _ (x6.mpr ⟨hmem, decide_eq_true hgt⟩)))
 
 private def sortWithSign : List Nat → Option (Int × List Nat)
   | [] => some (1, [])
@@ -4073,13 +4042,13 @@ private lemma sortWithSign_spec : ∀ l s ys, sortWithSign l = some (s, ys) →
       rcases ih sgn zs hxs with ⟨hinc, hsgn⟩
       by_cases hc : zs.contains x = true
       · simp only [hc, ↓reduceIte] at h; cases h
-      · simp only [hc, Bool.false_eq_true, ↓reduceIte] at h
+      · simp only [hc, z0, ↓reduceIte] at h
         cases h
         refine ⟨insSorted_isStrictInc hinc, ?_⟩
         unfold insParity
         by_cases hp : ((zs.filter (fun y => y < x)).length % 2 == 0) = true
-        · simp only [hp, ↓reduceIte, Int.mul_one]; exact hsgn
-        · simp only [hp, Bool.false_eq_true, ↓reduceIte]
+        · simp only [hp, ↓reduceIte, x8]; exact hsgn
+        · simp only [hp, z0, ↓reduceIte]
           rcases hsgn with rfl | rfl
           · exact Or.inr rfl
           · exact Or.inl rfl
@@ -4103,21 +4072,20 @@ private lemma sortWithSign_of_inc {l : List Nat} (hinc : IsStrictInc l) :
       induction xs with
       | nil => rfl
       | cons y ys ihy =>
-        have hxy := hall y (List.Mem.head _)
+        have hxy := hall y (zk _)
         have hnotlt : ¬ (y < x) := by omega
-        simp only [List.filter_cons, decide_eq_false hnotlt, Bool.false_eq_true, ↓reduceIte]
-        exact ihy (fun z hz => hall z (List.Mem.tail _ hz))
+        simp only [zf, decide_eq_false hnotlt, z0, ↓reduceIte]
+        exact ihy (fun z hz => hall z (xf _ hz))
     have hflt2 : xs.filter (fun y => x < y) = xs := by
       clear ih hinc hnot hflt1
       induction xs with
       | nil => rfl
       | cons y ys ihy =>
-        have hxy := hall y (List.Mem.head _)
-        simp only [List.filter_cons, decide_eq_true hxy, ↓reduceIte]
+        have hxy := hall y (zk _)
+        simp only [zf, decide_eq_true hxy, ↓reduceIte]
         congr 1
-        exact ihy (fun z hz => hall z (List.Mem.tail _ hz))
-    simp only [hnot, Bool.false_eq_true, ↓reduceIte, insParity, insSorted, hflt1, hflt2,
-      List.length_nil, Nat.zero_mod, beq_self_eq_true, Int.mul_one, List.nil_append]
+        exact ihy (fun z hz => hall z (xf _ hz))
+    simp only [hnot, z0, ↓reduceIte, insParity, insSorted, hflt1, hflt2, qp, xr, beq_self_eq_true, x8, qo]
 
 private lemma filter_insSorted_lt {ys : List Nat} {x y : Nat} (hxy : x < y)
     (hnotx : ys.contains x = false) (hnoty : ys.contains y = false) :
@@ -4127,52 +4095,46 @@ private lemma filter_insSorted_lt {ys : List Nat} {x y : Nat} (hxy : x < y)
       ((l.filter (fun z => z < x) ++ (x :: l.filter (fun z => x < z))).filter (fun z => z < y)).length =
       (l.filter (fun z => z < y)).length + 1 := by
     intro l hnx hny
-    rw [List.filter_append, List.length_append, List.filter_cons, decide_eq_true hxy,
-      if_pos rfl, List.length_cons]
+    rw [xe, xq, zf, decide_eq_true hxy,
+      if_pos rfl, zb]
     induction l with
     | nil => simp
     | cons a as iha =>
-      simp only [List.contains_cons, Bool.or_eq_false_iff] at hnx hny
+      simp only [q1, qb] at hnx hny
       have hne_x : a ≠ x := fun h => by subst h; simp at hnx
       have hne_y : a ≠ y := fun h => by subst h; simp at hny
       have hih := iha hnx.2 hny.2
-      simp only [List.filter_cons]
+      simp only [zf]
       by_cases hax : a < x
-      · have hay : a < y := Nat.lt_trans hax hxy
+      · have hay : a < y := zj hax hxy
         have hnotxa : ¬ (x < a) := by omega
-        simp only [decide_eq_true hax, decide_eq_true hay, decide_eq_false hnotxa,
-          Bool.false_eq_true, ↓reduceIte, List.filter_cons, List.length_cons]; omega
+        simp only [decide_eq_true hax, decide_eq_true hay, decide_eq_false hnotxa, z0, ↓reduceIte, zf, zb]; omega
       · have hxa : x < a := by omega
         by_cases hay : a < y
-        · simp only [decide_eq_false hax, decide_eq_true hxa, decide_eq_true hay,
-            Bool.false_eq_true, ↓reduceIte, List.filter_cons, List.length_cons]; omega
-        · simp only [decide_eq_false hax, decide_eq_true hxa, decide_eq_false hay,
-            Bool.false_eq_true, ↓reduceIte, List.filter_cons]; omega
+        · simp only [decide_eq_false hax, decide_eq_true hxa, decide_eq_true hay, z0, ↓reduceIte, zf, zb]; omega
+        · simp only [decide_eq_false hax, decide_eq_true hxa, decide_eq_false hay, z0, ↓reduceIte, zf]; omega
   have h2 : ∀ l : List Nat, l.contains y = false →
       ((l.filter (fun z => z < y) ++ (y :: l.filter (fun z => y < z))).filter (fun z => z < x)).length =
       (l.filter (fun z => z < x)).length := by
     intro l hny
     have hnotyx : ¬ (y < x) := by omega
-    rw [List.filter_append, List.length_append, List.filter_cons, decide_eq_false hnotyx,
+    rw [xe, xq, zf, decide_eq_false hnotyx,
       if_neg (by decide)]
     induction l with
     | nil => simp
     | cons a as iha =>
-      simp only [List.contains_cons, Bool.or_eq_false_iff] at hny
+      simp only [q1, qb] at hny
       have hne_y : a ≠ y := fun h => by subst h; simp at hny
       have hih := iha hny.2
-      simp only [List.filter_cons]
+      simp only [zf]
       by_cases hay : a < y
       · have hnotya : ¬ (y < a) := by omega
         by_cases hax : a < x
-        · simp only [decide_eq_true hay, decide_eq_false hnotya, decide_eq_true hax,
-            Bool.false_eq_true, ↓reduceIte, List.filter_cons, List.length_cons]; omega
-        · simp only [decide_eq_true hay, decide_eq_false hnotya, decide_eq_false hax,
-            Bool.false_eq_true, ↓reduceIte, List.filter_cons]; omega
+        · simp only [decide_eq_true hay, decide_eq_false hnotya, decide_eq_true hax, z0, ↓reduceIte, zf, zb]; omega
+        · simp only [decide_eq_true hay, decide_eq_false hnotya, decide_eq_false hax, z0, ↓reduceIte, zf]; omega
       · have hya : y < a := by omega
         have hnotax : ¬ (a < x) := by omega
-        simp only [decide_eq_false hay, decide_eq_true hya, decide_eq_false hnotax,
-          Bool.false_eq_true, ↓reduceIte, List.filter_cons]; omega
+        simp only [decide_eq_false hay, decide_eq_true hya, decide_eq_false hnotax, z0, ↓reduceIte, zf]; omega
   exact ⟨h1 ys hnotx hnoty, h2 ys hnoty⟩
 
 private lemma list_filter_filter_eq (l : List Nat) (p q r : Nat → Bool)
@@ -4180,7 +4142,7 @@ private lemma list_filter_filter_eq (l : List Nat) (p q r : Nat → Bool)
   induction l with
   | nil => rfl
   | cons a as ih =>
-    simp only [List.filter_cons]
+    simp only [zf]
     have ha := h a
     cases hp : p a <;> cases hq : q a <;> simp_all
 
@@ -4188,9 +4150,8 @@ private lemma insSorted_comm {ys : List Nat} {x y : Nat} (hxy : x < y) :
     insSorted (insSorted ys x) y = insSorted (insSorted ys y) x := by
   unfold insSorted
   have hnotyx : ¬ (y < x) := by omega
-  rw [List.filter_append, List.filter_append, List.filter_append, List.filter_append]
-  simp only [List.filter_cons, decide_eq_true hxy, decide_eq_false hnotyx,
-    Bool.false_eq_true, ↓reduceIte, List.append_assoc, List.cons_append]
+  rw [xe, xe, xe, xe]
+  simp only [zf, decide_eq_true hxy, decide_eq_false hnotyx, z0, ↓reduceIte, qk, xl]
   have hf1 : (ys.filter (fun z => z < x)).filter (fun z => z < y) = ys.filter (fun z => z < x) :=
     list_filter_filter_eq ys _ _ _ (fun a => by
       by_cases h : a < x
@@ -4233,7 +4194,7 @@ private lemma insSorted_comm {ys : List Nat} {x y : Nat} (hxy : x < y) :
       · have h2 : x < a := by omega
         simp [h, h2]
       · simp [h])
-  rw [hf1, hf2, hf3, hf4, hf4b, hf5, hf6, List.nil_append, List.nil_append]
+  rw [hf1, hf2, hf3, hf4, hf4b, hf5, hf6, qo, qo]
 
 private def flipOptSign : Option (Int × List Nat) → Option (Int × List Nat)
   | none => none
@@ -4253,19 +4214,19 @@ private lemma sortWithSign_cons_swap (x y : Nat) (xs : List Nat) :
         have hmemx : x ∈ ys := (list_contains_eq_true_iff ys x).mp hx
         have hcx : (insSorted ys y).contains x = true :=
           (list_contains_eq_true_iff _ x).mpr ((insSorted_mem_iff hnoty).mpr (Or.inr hmemx))
-        simp only [hx, hnoty, hcx, Bool.false_eq_true, ↓reduceIte, flipOptSign]
+        simp only [hx, hnoty, hcx, z0, ↓reduceIte, flipOptSign]
     · have hnotx : ys.contains x = false := by cases hc : ys.contains x <;> simp_all
       by_cases hy : ys.contains y = true
       · have hmemy : y ∈ ys := (list_contains_eq_true_iff ys y).mp hy
         have hcy : (insSorted ys x).contains y = true :=
           (list_contains_eq_true_iff _ y).mpr ((insSorted_mem_iff hnotx).mpr (Or.inr hmemy))
-        simp only [hnotx, hy, hcy, Bool.false_eq_true, ↓reduceIte, flipOptSign]
+        simp only [hnotx, hy, hcy, z0, ↓reduceIte, flipOptSign]
       · have hnoty : ys.contains y = false := by cases hc : ys.contains y <;> simp_all
         by_cases hxy : x = y
         · subst hxy
           have hcx : (insSorted ys x).contains x = true :=
             (list_contains_eq_true_iff _ x).mpr ((insSorted_mem_iff hnotx).mpr (Or.inl rfl))
-          simp only [hnotx, hcx, Bool.false_eq_true, ↓reduceIte, flipOptSign]
+          simp only [hnotx, hcx, z0, ↓reduceIte, flipOptSign]
         · have hcx : (insSorted ys y).contains x = false := by
             cases hc : (insSorted ys y).contains x with
             | false => rfl
@@ -4280,7 +4241,7 @@ private lemma sortWithSign_cons_swap (x y : Nat) (xs : List Nat) :
               rcases (insSorted_mem_iff hnotx).mp ((list_contains_eq_true_iff _ y).mp hc) with rfl | hm
               · exact absurd rfl hxy
               · have := (list_contains_eq_true_iff ys y).mpr hm; rw [hnoty] at this; cases this
-          simp only [hnotx, hnoty, hcx, hcy, Bool.false_eq_true, ↓reduceIte, flipOptSign]
+          simp only [hnotx, hnoty, hcx, hcy, z0, ↓reduceIte, flipOptSign]
           by_cases hlt : x < y
           · have hcomm := insSorted_comm (ys := ys) hlt
             rcases filter_insSorted_lt hlt hnotx hnoty with ⟨hlen1, hlen2⟩
@@ -4348,7 +4309,7 @@ private lemma sortWithSign_swapAdj (k : Nat) (l : List Nat) (hk : k + 1 < l.leng
       | zero => exact sortWithSign_cons_swap y x ys
       | succ k' =>
         simp only [swapAdj]
-        have hlen : k' + 1 < (y :: ys).length := by simp only [List.length_cons] at hk ⊢; omega
+        have hlen : k' + 1 < (y :: ys).length := by simp only [zb] at hk ⊢; omega
         have hih := ih k' hlen
         change (match sortWithSign (swapAdj k' (y :: ys)) with
           | none => none
@@ -4364,7 +4325,7 @@ private lemma sortWithSign_swapAdj (k : Nat) (l : List Nat) (hk : k + 1 < l.leng
           simp only [flipOptSign]
           by_cases hc : zs.contains x = true
           · simp only [hc, ↓reduceIte]
-          · simp only [hc, Bool.false_eq_true, ↓reduceIte, Int.neg_mul]
+          · simp only [hc, z0, ↓reduceIte, zy]
 
 private def evalAlt (f : List Nat → RatQ) (l : List Nat) : RatQ :=
   match sortWithSign l with
@@ -4384,7 +4345,7 @@ private lemma evalAlt_cons_inc (f : List Nat → RatQ) {rest : List Nat} (hinc :
   simp only [sortWithSign, sortWithSign_of_inc hinc]
   by_cases hc : rest.contains m = true
   · simp only [hc, ↓reduceIte]; exact ratEq_refl 0
-  · simp only [hc, Bool.false_eq_true, ↓reduceIte, Int.one_mul]
+  · simp only [hc, z0, ↓reduceIte, j3]
     exact ratEq_refl _
 
 private lemma evalAlt_swapAdj (f : List Nat → RatQ) {k : Nat} {l : List Nat} (hk : k + 1 < l.length) :
@@ -4406,12 +4367,12 @@ private lemma evalAlt_cons_swap (f : List Nat → RatQ) (x y : Nat) (xs : List N
 
 private lemma ratEq_zero_of_eq_neg {x : RatQ} (h : ratEq x (-x)) : ratEq x 0 := by
   have h1 : x.num * (x.den : Int) = (-x.num) * (x.den : Int) := h
-  rw [Int.neg_mul] at h1
+  rw [zy] at h1
   have h2 : (x.num + x.num) * (x.den : Int) = 0 := by
-    rw [Int.add_mul]
+    rw [x9]
     omega
   have hx0 : x.num = 0 := by
-    cases Int.mul_eq_zero.mp h2 with
+    cases q7.mp h2 with
     | inl h3 => omega
     | inr h4 => exact absurd h4 (den_int_ne_zero x)
   exact (ratEq_zero_iff x).mpr hx0
@@ -4449,7 +4410,7 @@ private lemma sumPairs_eq_full (len : Nat) (f : Nat → Nat → RatQ) :
   unfold sumPairs
   apply sumRatQ_congr
   intro b hb
-  refine ratEq_symm (ratEq_trans (sumRatQ_prefix_of_zero (Nat.le_of_lt hb) _ (fun a ha _ => by
+  refine ratEq_symm (ratEq_trans (sumRatQ_prefix_of_zero (xd hb) _ (fun a ha _ => by
     have hnot : ¬ (a < b) := by omega
     simp [hnot, ratEq_refl])) ?_)
   exact sumRatQ_congr (fun a ha => by simp [ha, ratEq_refl])
@@ -4475,7 +4436,7 @@ private lemma swapAdj_length (k : Nat) (l : List Nat) : (swapAdj k l).length = l
     | cons y ys =>
       cases k with
       | zero => rfl
-      | succ k' => simp only [swapAdj, List.length_cons, ih]
+      | succ k' => simp only [swapAdj, zb, ih]
 
 private lemma swapAdj_getD (k : Nat) (l : List Nat) (hk : k + 1 < l.length) (d i : Nat) :
     (swapAdj k l).getD i d = l.getD (swapIdx k (k + 1) i) d := by
@@ -4503,7 +4464,7 @@ private lemma swapAdj_getD (k : Nat) (l : List Nat) (hk : k + 1 < l.length) (d i
           have hne2 : (0 == k' + 2) = false := beq_false_of_ne (by omega)
           simp [swapAdj, swapIdx, hne1, hne2]
         | succ i' =>
-          have hlen : k' + 1 < (y :: ys).length := by simp only [List.length_cons] at hk ⊢; omega
+          have hlen : k' + 1 < (y :: ys).length := by simp only [zb] at hk ⊢; omega
           have hih := ih k' hlen i'
           have hsw : swapIdx (k' + 1) (k' + 2) (i' + 1) = swapIdx k' (k' + 1) i' + 1 := by
             unfold swapIdx
@@ -4513,7 +4474,7 @@ private lemma swapAdj_getD (k : Nat) (l : List Nat) (hk : k + 1 < l.length) (d i
               · subst h2; simp [beq_false_of_ne h1, beq_false_of_ne (by omega : k' + 2 ≠ k' + 1)]
               · simp [beq_false_of_ne h1, beq_false_of_ne h2,
                   beq_false_of_ne (by omega : i' + 1 ≠ k' + 1), beq_false_of_ne (by omega : i' + 1 ≠ k' + 2)]
-          simp only [swapAdj, List.getD, List.getElem?_cons_succ] at hih ⊢
+          simp only [swapAdj, xw, zm] at hih ⊢
           rw [hsw]; exact hih
 
 private lemma eraseAt_swapAdj (k j : Nat) (l : List Nat) (hk : k + 1 < l.length) :
@@ -4546,7 +4507,7 @@ private lemma eraseAt_swapAdj (k j : Nat) (l : List Nat) (hk : k + 1 < l.length)
           have hne2 : (0 == k' + 2) = false := beq_false_of_ne (by omega)
           simp [swapAdj, eraseAt, hne1, hne2]
         | succ j' =>
-          have hlen : k' + 1 < (y :: ys).length := by simp only [List.length_cons] at hk ⊢; omega
+          have hlen : k' + 1 < (y :: ys).length := by simp only [zb] at hk ⊢; omega
           have hih := ih k' j' hlen
           simp only [swapAdj, eraseAt]
           rw [hih]
@@ -4555,16 +4516,14 @@ private lemma eraseAt_swapAdj (k j : Nat) (l : List Nat) (hk : k + 1 < l.length)
           · by_cases h2 : j' = k' + 1
             · subst h2; simp [beq_false_of_ne h1, beq_false_of_ne (by omega : k' + 2 ≠ k' + 1)]
             · by_cases hlt : j' < k'
-              · have hlt' : j' + 1 < k' + 1 := Nat.succ_lt_succ hlt
+              · have hlt' : j' + 1 < k' + 1 := ze hlt
                 have hsub : k' + 1 - 1 = (k' - 1) + 1 := by omega
                 simp only [beq_false_of_ne h1, beq_false_of_ne h2,
-                  beq_false_of_ne (by omega : j' + 1 ≠ k' + 1), beq_false_of_ne (by omega : j' + 1 ≠ k' + 2),
-                  Bool.false_eq_true, ↓reduceIte, hlt, hlt', hsub]
+                  beq_false_of_ne (by omega : j' + 1 ≠ k' + 1), beq_false_of_ne (by omega : j' + 1 ≠ k' + 2), z0, ↓reduceIte, hlt, hlt', hsub]
                 exact (swapAdj_cons_succ (k' - 1) x (eraseAt j' (y :: ys))).symm
               · have hlt' : ¬ (j' + 1 < k' + 1) := by omega
                 simp only [beq_false_of_ne h1, beq_false_of_ne h2,
-                  beq_false_of_ne (by omega : j' + 1 ≠ k' + 1), beq_false_of_ne (by omega : j' + 1 ≠ k' + 2),
-                  Bool.false_eq_true, ↓reduceIte, hlt, hlt']
+                  beq_false_of_ne (by omega : j' + 1 ≠ k' + 1), beq_false_of_ne (by omega : j' + 1 ≠ k' + 2), z0, ↓reduceIte, hlt, hlt']
                 exact (swapAdj_cons_succ k' x (eraseAt j' (y :: ys))).symm
 
 private def ceRaw (n : Nat) (c : Nat → Nat → Nat → RatQ) (f : List Nat → RatQ) (L : List Nat) : RatQ :=
@@ -4587,12 +4546,12 @@ private lemma ceEntry_eq_ceRaw {n : Nat} {c : Nat → Nat → Nat → RatQ} {I J
   by_cases hc : (eraseTwo I a b).contains m = true
   · simp only [hc, ↓reduceIte] at hev ⊢
     have h0l : ratEq (RatQ.ofInt ((if (a + b) % 2 == 0 then 1 else -1) * 0) * c (I.getD a 0) (I.getD b 0) m) 0 := by
-      rw [Int.mul_zero]; exact ratEq_zero_mul _
+      rw [qi]; exact ratEq_zero_mul _
     have h0r : ratEq (RatQ.ofInt (if (a + b) % 2 == 0 then 1 else -1) * c (I.getD a 0) (I.getD b 0) m *
         evalAlt (fun L => if L == J then 1 else 0) (m :: eraseTwo I a b)) 0 :=
       ratEq_trans (ratEq_mul_congr (ratEq_refl _) hev) (ratEq_mul_zero _)
     exact ratEq_trans h0l (ratEq_symm h0r)
-  · simp only [hc, Bool.false_eq_true, ↓reduceIte] at hev ⊢
+  · simp only [hc, z0, ↓reduceIte] at hev ⊢
     change ratEq (RatQ.ofInt ((if (a + b) % 2 == 0 then 1 else -1) *
         (if insSorted (eraseTwo I a b) m == J then insParity (eraseTwo I a b) m else 0)) *
         c (I.getD a 0) (I.getD b 0) m)
@@ -4606,7 +4565,7 @@ private lemma ceEntry_eq_ceRaw {n : Nat} {c : Nat → Nat → Nat → RatQ} {I J
       refine ratEq_trans (ratEq_mul_congr (ratEq_refl _) (ratEq_mul_comm _ _)) ?_
       refine ratEq_trans (ratEq_symm (ratEq_mul_assoc _ _ _)) ?_
       exact ratEq_mul_congr (ratEq_refl _) (ratEq_symm (ratEq_mul_one _))
-    · simp only [hmatch, Bool.false_eq_true, ↓reduceIte, Int.mul_zero]
+    · simp only [hmatch, z0, ↓reduceIte, qi]
       exact ratEq_trans (ratEq_zero_mul _) (ratEq_symm (ratEq_trans (ratEq_mul_congr (ratEq_refl _) (ratEq_mul_zero _)) (ratEq_mul_zero _)))
 
 private lemma matMul_ceMatrix_eq_ceRaw {n q : Nat} {c : Nat → Nat → Nat → RatQ}
@@ -4691,7 +4650,7 @@ private lemma matMul_ceMatrix_eq_ceRaw {n q : Nat} {c : Nat → Nat → Nat → 
     have hev_t := evalAlt_cons_inc (fun L => if L == (incTuples n (q + 1)).getD t [] then (1 : RatQ) else 0) hrest_inc m
     simp only [hcont, ↓reduceIte] at hev_t
     exact ratEq_trans (ratEq_mul_congr hev_t (ratEq_refl _)) (ratEq_zero_mul _)
-  · simp only [hcont, Bool.false_eq_true, ↓reduceIte]
+  · simp only [hcont, z0, ↓reduceIte]
     have hnot : (eraseTwo I a b).contains m = false := by cases h : (eraseTwo I a b).contains m <;> simp_all
     let J₀ := insSorted (eraseTwo I a b) m
     have hJ₀_len : J₀.length = q + 1 := by rw [insSorted_length hrest_inc hnot, hrest_len]
@@ -4708,7 +4667,7 @@ private lemma matMul_ceMatrix_eq_ceRaw {n q : Nat} {c : Nat → Nat → Nat → 
       ceRaw n c (fun L => if L == K then 1 else 0) ((incTuples n (q + 1)).getD t [])) (by
       intro t ht hne
       have hev_t := evalAlt_cons_inc (fun L => if L == (incTuples n (q + 1)).getD t [] then (1 : RatQ) else 0) hrest_inc m
-      simp only [hnot, Bool.false_eq_true, ↓reduceIte] at hev_t
+      simp only [hnot, z0, ↓reduceIte] at hev_t
       have hJne : J₀ ≠ (incTuples n (q + 1)).getD t [] := by
         intro heq
         have ht' : t < (incTuples n (q + 1)).length := by rw [incTuples_length]; exact ht
@@ -4717,11 +4676,11 @@ private lemma matMul_ceMatrix_eq_ceRaw {n q : Nat} {c : Nat → Nat → Nat → 
       change ratEq (evalAlt _ _ * _) 0
       refine ratEq_trans (ratEq_mul_congr hev_t (ratEq_refl _)) ?_
       simp only [J₀] at hbeq
-      simp only [hbeq, Bool.false_eq_true, ↓reduceIte]
+      simp only [hbeq, z0, ↓reduceIte]
       exact ratEq_trans (ratEq_mul_congr (ratEq_mul_zero _) (ratEq_refl _)) (ratEq_zero_mul _))
     refine ratEq_trans hs ?_
     have hev_t0 := evalAlt_cons_inc (fun L => if L == (incTuples n (q + 1)).getD t₀ [] then (1 : RatQ) else 0) hrest_inc m
-    simp only [hnot, Bool.false_eq_true, ↓reduceIte] at hev_t0
+    simp only [hnot, z0, ↓reduceIte] at hev_t0
     rw [ht₀_eq] at hev_t0 ⊢
     simp only [J₀, beq_self_eq_true, ↓reduceIte] at hev_t0
     exact ratEq_mul_congr (ratEq_trans hev_t0 (ratEq_mul_one _)) (ratEq_refl _)
@@ -4802,8 +4761,7 @@ private lemma ceTerm_swapAdj_cancel {n : Nat} {c : Nat → Nat → Nat → RatQ}
         rw [eraseTwo_eq_eraseAt hsw_ab, eraseTwo_eq_eraseAt hab, hsw_b]
         rw [eraseAt_swapAdj k b L hk]
         have hnbk : ¬ (b < k) := by omega
-        simp only [beq_false_of_ne (by omega : b ≠ k), beq_false_of_ne (by omega : b ≠ k + 1),
-          Bool.false_eq_true, ↓reduceIte, hnbk]
+        simp only [beq_false_of_ne (by omega : b ≠ k), beq_false_of_ne (by omega : b ≠ k + 1), z0, ↓reduceIte, hnbk]
         have hk_eb : k + 1 < (eraseAt b L).length := by rw [eraseAt_length]; simp only [hb, ↓reduceIte]; omega
         rw [eraseAt_swapAdj k (swapIdx k (k + 1) a) (eraseAt b L) hk_eb]
         rcases ha_in with ha_eq | ha_eq
@@ -4883,38 +4841,35 @@ private lemma ceTerm_swapAdj_cancel {n : Nat} {c : Nat → Nat → Nat → RatQ}
             (-(evalAlt f (m :: eraseTwo L a b))) := by
           rw [eraseTwo_eq_eraseAt hab, eraseTwo_eq_eraseAt hab]
           rw [eraseAt_swapAdj k b L hk]
-          simp only [beq_false_of_ne (by omega : b ≠ k), beq_false_of_ne (by omega : b ≠ k + 1),
-            Bool.false_eq_true, ↓reduceIte]
+          simp only [beq_false_of_ne (by omega : b ≠ k), beq_false_of_ne (by omega : b ≠ k + 1), z0, ↓reduceIte]
           by_cases hbk : b < k
           · have hak : a < k - 1 := by omega
             have hk1_len : (k - 1) + 1 < (eraseAt b L).length := by rw [eraseAt_length]; simp only [hb, ↓reduceIte]; omega
             simp only [hbk, ↓reduceIte]
             rw [eraseAt_swapAdj (k - 1) a (eraseAt b L) hk1_len]
-            simp only [beq_false_of_ne (by omega : a ≠ k - 1), beq_false_of_ne (by omega : a ≠ k - 1 + 1),
-              Bool.false_eq_true, ↓reduceIte, hak]
+            simp only [beq_false_of_ne (by omega : a ≠ k - 1), beq_false_of_ne (by omega : a ≠ k - 1 + 1), z0, ↓reduceIte, hak]
             rw [← swapAdj_cons_succ (k - 1 - 1) m (eraseAt a (eraseAt b L))]
             have hlen2 : (k - 1 - 1 + 1) + 1 < (m :: eraseAt a (eraseAt b L)).length := by
-              simp only [List.length_cons, eraseAt_length, hb, ↓reduceIte]
+              simp only [zb, eraseAt_length, hb, ↓reduceIte]
               have ha_lt' : a < L.length - 1 := by omega
               simp only [ha_lt', ↓reduceIte]; omega
             exact evalAlt_swapAdj f (k := k - 1 - 1 + 1) (l := m :: eraseAt a (eraseAt b L)) hlen2
           · have hk_len : k + 1 < (eraseAt b L).length := by rw [eraseAt_length]; simp only [hb, ↓reduceIte]; omega
             simp only [hbk, ↓reduceIte]
             rw [eraseAt_swapAdj k a (eraseAt b L) hk_len]
-            simp only [beq_false_of_ne (by omega : a ≠ k), beq_false_of_ne (by omega : a ≠ k + 1),
-              Bool.false_eq_true, ↓reduceIte]
+            simp only [beq_false_of_ne (by omega : a ≠ k), beq_false_of_ne (by omega : a ≠ k + 1), z0, ↓reduceIte]
             by_cases hak : a < k
             · simp only [hak, ↓reduceIte]
               rw [← swapAdj_cons_succ (k - 1) m (eraseAt a (eraseAt b L))]
               have hlen2 : (k - 1 + 1) + 1 < (m :: eraseAt a (eraseAt b L)).length := by
-                simp only [List.length_cons, eraseAt_length, hb, ↓reduceIte]
+                simp only [zb, eraseAt_length, hb, ↓reduceIte]
                 have ha_lt' : a < L.length - 1 := by omega
                 simp only [ha_lt', ↓reduceIte]; omega
               exact evalAlt_swapAdj f (k := k - 1 + 1) (l := m :: eraseAt a (eraseAt b L)) hlen2
             · simp only [hak, ↓reduceIte]
               rw [← swapAdj_cons_succ k m (eraseAt a (eraseAt b L))]
               have hlen2 : (k + 1) + 1 < (m :: eraseAt a (eraseAt b L)).length := by
-                simp only [List.length_cons, eraseAt_length, hb, ↓reduceIte]
+                simp only [zb, eraseAt_length, hb, ↓reduceIte]
                 have ha_lt' : a < L.length - 1 := by omega
                 simp only [ha_lt', ↓reduceIte]; omega
               exact evalAlt_swapAdj f (k := k + 1) (l := m :: eraseAt a (eraseAt b L)) hlen2
@@ -4968,9 +4923,9 @@ private lemma ceRaw_swapAdj {p n : Nat} {c : Nat → Nat → Nat → RatQ}
       have hs := sumRatQ_single hk1_lt (fun b => if b == k then 0 else g b) (fun b hb hne => by
         by_cases hbk : b = k
         · subst hbk; simp [ratEq_refl]
-        · simp only [beq_false_of_ne hbk, Bool.false_eq_true, ↓reduceIte]
+        · simp only [beq_false_of_ne hbk, z0, ↓reduceIte]
           exact hrow_zero b hb hbk hne)
-      simp only [beq_false_of_ne (by omega : k + 1 ≠ k), Bool.false_eq_true, ↓reduceIte] at hs
+      simp only [beq_false_of_ne (by omega : k + 1 ≠ k), z0, ↓reduceIte] at hs
       exact hs
     have htotal : ratEq (sumRatQ len g) (D (k + 1) k + D k (k + 1)) := by
       have h1 : ratEq (sumRatQ len g + (0 - g k)) (g (k + 1)) := ratEq_trans (ratEq_symm hg_rep) hg_single
@@ -4996,14 +4951,14 @@ private lemma ceRaw_swapAdj {p n : Nat} {c : Nat → Nat → Nat → RatQ}
       rw [h0]; exact ratEq_zero_add _
     refine ratEq_trans (ratEq_add_congr hD1 hD2) ?_
     unfold T ceTerm
-    simp only [Nat.lt_succ_self, ↓reduceIte]
+    simp only [z6, ↓reduceIte]
     refine ratEq_trans (ratEq_symm (sumRatQ_add n _ _)) ?_
     refine ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun m hm => ?_)) (sumRatQ_zero n)
     have herase : eraseTwo (swapAdj k L) k (k + 1) = eraseTwo L k (k + 1) := by
-      rw [eraseTwo_eq_eraseAt (Nat.lt_succ_self k), eraseTwo_eq_eraseAt (Nat.lt_succ_self k)]
+      rw [eraseTwo_eq_eraseAt (z6 k), eraseTwo_eq_eraseAt (z6 k)]
       rw [eraseAt_swapAdj k (k + 1) L hk]
-      simp only [beq_false_of_ne (by omega : k + 1 ≠ k), beq_self_eq_true, Bool.false_eq_true, ↓reduceIte]
-      exact (eraseAt_comm (Nat.lt_succ_self k) L).symm
+      simp only [beq_false_of_ne (by omega : k + 1 ≠ k), beq_self_eq_true, z0, ↓reduceIte]
+      exact (eraseAt_comm (z6 k) L).symm
     have hg1 : (swapAdj k L).getD k 0 = L.getD (k + 1) 0 := by
       rw [swapAdj_getD k L hk 0 k]; exact congrArg (fun idx => L.getD idx 0) hswk
     have hg2 : (swapAdj k L).getD (k + 1) 0 = L.getD k 0 := by
@@ -5039,7 +4994,7 @@ private lemma swapAdj_append_left (pre post : List Nat) (k : Nat) :
   induction pre with
   | nil => simp
   | cons x xs ih =>
-    simp only [List.length_cons, List.cons_append]
+    simp only [zb, xl]
     have hadd : (xs.length + 1) + k = (xs.length + k) + 1 := by omega
     rw [hadd, swapAdj_cons_succ, ih]
 
@@ -5048,9 +5003,9 @@ private lemma isStrictInc_append_left {pre post : List Nat} (h : IsStrictInc (pr
   induction pre with
   | nil => trivial
   | cons a as ih =>
-    simp only [List.cons_append] at h
+    simp only [xl] at h
     rw [isStrictInc_cons_iff]
-    exact ⟨fun y hy => isStrictInc_lt_all h y (List.mem_append.mpr (Or.inl hy)), ih (isStrictInc_tail h)⟩
+    exact ⟨fun y hy => isStrictInc_lt_all h y (zd.mpr (Or.inl hy)), ih (isStrictInc_tail h)⟩
 
 private lemma isStrictInc_append_right {pre post : List Nat} (h : IsStrictInc (pre ++ post)) :
     IsStrictInc post := by
@@ -5084,27 +5039,27 @@ private lemma ceRaw_evalAlt_aux {p n : Nat} {c : Nat → Nat → Nat → RatQ}
           refine ⟨fun y hy => ?_, hinc_r⟩
           cases hy with
           | head => exact hmx
-          | tail _ hmem => exact Nat.lt_trans hmx (isStrictInc_lt_all hinc_r y hmem)
+          | tail _ hmem => exact zj hmx (isStrictInc_lt_all hinc_r y hmem)
         · intro a ha b hb
           cases hb with
           | head => exact hlt_m a ha
           | tail _ hmem =>
             cases hmem with
-            | head => exact Nat.lt_trans (hlt_m a ha) hmx
-            | tail _ hmem2 => exact Nat.lt_trans (hlt_m a ha) (Nat.lt_trans hmx (isStrictInc_lt_all hinc_r b hmem2))
+            | head => exact zj (hlt_m a ha) hmx
+            | tail _ hmem2 => exact zj (hlt_m a ha) (zj hmx (isStrictInc_lt_all hinc_r b hmem2))
       exact evalAlt_of_inc (ceRaw n c f) hinc_all
     · by_cases hmeq : m = x
       · subst hmeq
         have hsw_id : swapAdj pre.length (pre ++ m :: m :: xs) = pre ++ m :: m :: xs := by
           have h := swapAdj_append_left pre (m :: m :: xs) 0
-          simp only [Nat.add_zero, swapAdj] at h; exact h
+          simp only [xt, swapAdj] at h; exact h
         have hlen : pre.length + 1 < (pre ++ m :: m :: xs).length := by simp
         have hev_neg := evalAlt_swapAdj (ceRaw n c f) hlen
         rw [hsw_id] at hev_neg
         have hev0 : ratEq (evalAlt (ceRaw n c f) (pre ++ m :: m :: xs)) 0 := ratEq_zero_of_eq_neg hev_neg
         have hall_lt : ∀ z, z ∈ pre ++ m :: m :: xs → z < n := by
           intro z hz
-          cases List.mem_append.mp hz with
+          cases zd.mp hz with
           | inl h1 => exact hpre_lt z h1
           | inr h2 =>
             cases h2 with
@@ -5117,12 +5072,12 @@ private lemma ceRaw_evalAlt_aux {p n : Nat} {c : Nat → Nat → Nat → RatQ}
       · have hxm : x < m := by omega
         have hsw : swapAdj pre.length (pre ++ m :: x :: xs) = (pre ++ [x]) ++ m :: xs := by
           have h := swapAdj_append_left pre (m :: x :: xs) 0
-          simp only [Nat.add_zero, swapAdj, List.append_assoc, List.singleton_append] at h ⊢
+          simp only [xt, swapAdj, qk, qy] at h ⊢
           exact h
         have hlen : pre.length + 1 < (pre ++ m :: x :: xs).length := by simp
         have hall_lt : ∀ z, z ∈ pre ++ m :: x :: xs → z < n := by
           intro z hz
-          cases List.mem_append.mp hz with
+          cases zd.mp hz with
           | inl h1 => exact hpre_lt z h1
           | inr h2 =>
             cases h2 with
@@ -5132,16 +5087,16 @@ private lemma ceRaw_evalAlt_aux {p n : Nat} {c : Nat → Nat → Nat → RatQ}
         have hce_sw := ceRaw_swapAdj hLie f hlen hall_lt
         rw [hsw] at hev_sw hce_sw
         have hih := ih (pre ++ [x])
-          (by rw [List.append_assoc, List.singleton_append]; exact hinc)
+          (by rw [qk, qy]; exact hinc)
           (fun z hz => by
-            cases List.mem_append.mp hz with
+            cases zd.mp hz with
             | inl h1 => exact hlt_m z h1
             | inr h2 => cases h2 with | head => exact hxm | tail _ h0 => cases h0)
           (fun z hz => by
-            cases List.mem_append.mp hz with
+            cases zd.mp hz with
             | inl h1 => exact hpre_lt z h1
-            | inr h2 => cases h2 with | head => exact hrest_lt x (List.Mem.head _) | tail _ h0 => cases h0)
-          (fun z hz => hrest_lt z (List.Mem.tail _ hz))
+            | inr h2 => cases h2 with | head => exact hrest_lt x (zk _) | tail _ h0 => cases h0)
+          (fun z hz => hrest_lt z (xf _ hz))
         have hneg_eq : ratEq (-(evalAlt (ceRaw n c f) (pre ++ m :: x :: xs)))
             (-(ceRaw n c f (pre ++ m :: x :: xs))) :=
           ratEq_trans (ratEq_symm hev_sw) (ratEq_trans hih hce_sw)
@@ -5182,7 +5137,7 @@ private lemma sumRatQ_eraseAt_reindex {len k : Nat} (hk : k < len) (g : Nat → 
   induction len generalizing k with
   | zero => omega
   | succ m ih =>
-    simp only [Nat.add_sub_cancel]
+    simp only [zi]
     by_cases hkm : k = m
     · subst hkm
       simp only [sumRatQ, beq_self_eq_true, ↓reduceIte]
@@ -5197,10 +5152,10 @@ private lemma sumRatQ_eraseAt_reindex {len k : Nat} (hk : k < len) (g : Nat → 
       | succ m' =>
         simp only [sumRatQ]
         have hih := ih hk'
-        simp only [Nat.add_sub_cancel] at hih
+        simp only [zi] at hih
         have hnot : ¬ (m' < k) := by omega
         have hne : (m' + 1 == k) = false := beq_false_of_ne (by omega)
-        simp only [hnot, hne, Bool.false_eq_true, ↓reduceIte]
+        simp only [hnot, hne, z0, ↓reduceIte]
         exact ratEq_add_congr hih (ratEq_refl _)
 
 private def unpos2 (a b t : Nat) : Nat :=
@@ -5212,7 +5167,7 @@ private lemma unpos2_spec {a b t : Nat} (hab : a < b) :
     unpos2 a b t ≠ a ∧ unpos2 a b t ≠ b := by
   unfold unpos2
   by_cases h1 : t < a
-  · have h2 : t < b := Nat.lt_trans h1 hab
+  · have h2 : t < b := zj h1 hab
     simp only [h1, h2, ↓reduceIte]
     exact ⟨trivial, by omega, by omega⟩
   · by_cases h2 : t + 1 < b
@@ -5272,13 +5227,13 @@ private lemma unpos2_pos2 {a b k : Nat} (hab : a < b) (hka : k ≠ a) (hkb : k �
   by_cases h1 : k < a
   · have ha : ¬ (a < k) := by omega
     have hb : ¬ (b < k) := by omega
-    simp only [ha, hb, ↓reduceIte, Nat.sub_zero, h1]
+    simp only [ha, hb, ↓reduceIte, zt, h1]
   · by_cases h2 : k < b
     · have ha : a < k := by omega
       have hb : ¬ (b < k) := by omega
       have h3 : ¬ (k - 1 < a) := by omega
       have h4 : k - 1 + 1 < b := by omega
-      simp only [ha, hb, ↓reduceIte, Nat.sub_zero, h3, h4]
+      simp only [ha, hb, ↓reduceIte, zt, h3, h4]
       omega
     · have ha : a < k := by omega
       have hb : b < k := by omega
@@ -5323,11 +5278,11 @@ private lemma eraseAt_pos2_eraseTwo {a b k : Nat} (hab : a < b) (hka : k ≠ a) 
   by_cases h1 : k < a
   · have hna : ¬ (a < k) := by omega
     have hnb : ¬ (b < k) := by omega
-    simp only [h1, hna, hnb, ↓reduceIte, Nat.sub_zero]
+    simp only [h1, hna, hnb, ↓reduceIte, zt]
   · by_cases h2 : k < b
     · have ha : a < k := by omega
       have hnb : ¬ (b < k) := by omega
-      simp only [h1, h2, ha, hnb, ↓reduceIte, Nat.sub_zero]
+      simp only [h1, h2, ha, hnb, ↓reduceIte, zt]
       exact (eraseAt_comm ha (eraseAt b L)).symm
     · have ha : a < k := by omega
       have hb : b < k := by omega
@@ -5352,40 +5307,40 @@ private lemma eraseFour_symm {a b c d : Nat} (hab : a < b) (hcd : c < d)
     have h2 : ¬ (d < b) := by omega
     have h3 : a < c := by omega
     have h4 : ¬ (c < a) := by omega
-    simp only [h1, h2, hbc', h3, h4, ↓reduceIte, Nat.sub_zero]
+    simp only [h1, h2, hbc', h3, h4, ↓reduceIte, zt]
     rw [← eraseAt_comm (a := a) (b := c - 1) (by omega), ← eraseAt_comm (a := b) (b := c) hbc']
   · by_cases hda' : d < a
     · have h1 : ¬ (a < c) := by omega
       have h2 : ¬ (b < c) := by omega
       have h3 : c < a := by omega
       have h4 : ¬ (b < d) := by omega
-      simp only [hda', h1, h2, h3, h4, ↓reduceIte, Nat.sub_zero]
+      simp only [hda', h1, h2, h3, h4, ↓reduceIte, zt]
       rw [← eraseAt_comm (a := c) (b := a - 1) (by omega), ← eraseAt_comm (a := d) (b := a) hda']
     · by_cases hac' : a < c
       · by_cases hbd' : b < d
         · have h1 : ¬ (d < a) := by omega
           have h2 : ¬ (d < b) := by omega
           have h3 : ¬ (c < a) := by omega
-          simp only [h1, h2, hbc', hbd', hac', h3, ↓reduceIte, Nat.sub_zero]
+          simp only [h1, h2, hbc', hbd', hac', h3, ↓reduceIte, zt]
           exact (eraseAt_comm hac' (eraseAt b (eraseAt d L))).symm
         · have hdb : d < b := by omega
           have h1 : ¬ (d < a) := by omega
           have h2 : ¬ (b < d) := by omega
           have h3 : ¬ (c < a) := by omega
-          simp only [h1, hdb, hbc', h2, hac', h3, ↓reduceIte, Nat.sub_zero]
+          simp only [h1, hdb, hbc', h2, hac', h3, ↓reduceIte, zt]
           exact (eraseAt_comm hac' (eraseAt d (eraseAt b L))).symm
       · have hca : c < a := by omega
         by_cases hbd' : b < d
         · have h1 : ¬ (d < a) := by omega
           have h2 : ¬ (d < b) := by omega
           have h3 : ¬ (a < c) := by omega
-          simp only [h1, h2, h3, hbc', hca, hbd', ↓reduceIte, Nat.sub_zero]
+          simp only [h1, h2, h3, hbc', hca, hbd', ↓reduceIte, zt]
           exact eraseAt_comm hca (eraseAt b (eraseAt d L))
         · have hdb : d < b := by omega
           have h1 : ¬ (d < a) := by omega
           have h2 : ¬ (a < c) := by omega
           have h3 : ¬ (b < d) := by omega
-          simp only [h1, hdb, h2, hbc', hca, h3, ↓reduceIte, Nat.sub_zero]
+          simp only [h1, hdb, h2, hbc', hca, h3, ↓reduceIte, zt]
           exact eraseAt_comm hca (eraseAt d (eraseAt b L))
 
 private lemma sumRatQ_triple_group (len : Nat) (F : Nat → Nat → Nat → RatQ)
@@ -5403,34 +5358,30 @@ private lemma sumRatQ_triple_group (len : Nat) (F : Nat → Nat → Nat → RatQ
     · by_cases h2 : b < k
       · have hna : ¬ (k < a) := by omega
         have hnb : ¬ (k < b) := by omega
-        simp only [h1, h2, hna, hnb, decide_true, decide_false, Bool.and_true,
-          Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+        simp only [h1, h2, hna, hnb, decide_true, decide_false, xg, xv, z0, ↓reduceIte]
         exact ratEq_symm (ratEq_trans (ratEq_add_congr (ratEq_add_zero _) (ratEq_refl 0)) (ratEq_add_zero _))
       · by_cases h3 : k < a
         · have hna : ¬ (a < k) := by omega
-          simp only [h1, h2, h3, hna, decide_true, decide_false, Bool.and_true, Bool.false_and,
-            Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+          simp only [h1, h2, h3, hna, decide_true, decide_false, xg, zn, xv, z0, ↓reduceIte]
           exact ratEq_symm (ratEq_trans (ratEq_add_congr (ratEq_zero_add _) (ratEq_refl 0)) (ratEq_add_zero _))
         · by_cases h4 : a < k ∧ k < b
-          · simp only [h1, h2, h3, h4.1, h4.2, decide_true, decide_false, Bool.and_true,
-              Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+          · simp only [h1, h2, h3, h4.1, h4.2, decide_true, decide_false, xg, xv, z0, ↓reduceIte]
             exact ratEq_symm (ratEq_trans (ratEq_add_congr (ratEq_add_zero 0) (ratEq_refl _)) (ratEq_zero_add _))
           · have heq : k = a ∨ k = b := by omega
-            simp only [h1, h2, h3, decide_false, Bool.and_false, Bool.false_and,
-              Bool.false_eq_true, ↓reduceIte]
+            simp only [h1, h2, h3, decide_false, xv, zn, z0, ↓reduceIte]
             have hnot4 : (decide (a < k) && decide (k < b)) = false := by
               by_cases ha : a < k <;> by_cases hb : k < b <;> simp_all
             rw [hnot4]
-            simp only [Bool.false_eq_true, ↓reduceIte]
+            simp only [z0, ↓reduceIte]
             exact ratEq_trans (hF0 a b k (Or.inr heq)) (ratEq_symm (ratEq_trans (ratEq_add_congr (ratEq_add_zero 0) (ratEq_refl 0)) (ratEq_add_zero 0)))
-    · simp only [h1, decide_false, Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+    · simp only [h1, decide_false, zn, xv, z0, ↓reduceIte]
       have hnot3 : (decide (a < k) && decide (k < b)) = false := by
         by_cases ha : a < k
         · have hnb : ¬ (k < b) := by omega
           simp [ha, hnb]
         · simp [ha]
       rw [hnot3]
-      simp only [Bool.false_eq_true, ↓reduceIte]
+      simp only [z0, ↓reduceIte]
       exact ratEq_trans (hF0 a b k (Or.inl h1)) (ratEq_symm (ratEq_trans (ratEq_add_congr (ratEq_add_zero 0) (ratEq_refl 0)) (ratEq_add_zero 0)))
   have hS1 : ratEq (sumRatQ len (fun b => sumRatQ len (fun a => sumRatQ len (fun k => F1 a b k))))
       (sumRatQ len (fun k => sumRatQ k (fun j => sumRatQ j (fun i => F i j k)))) := by
@@ -5438,13 +5389,13 @@ private lemma sumRatQ_triple_group (len : Nat) (F : Nat → Nat → Nat → RatQ
     refine ratEq_trans (sumRatQ_comm len len (fun b k => sumRatQ len (fun a => F1 a b k))) ?_
     apply sumRatQ_congr
     intro k hk
-    refine ratEq_trans (sumRatQ_prefix_of_zero (Nat.le_of_lt hk) _ (fun j hj _ => ?_)) ?_
+    refine ratEq_trans (sumRatQ_prefix_of_zero (xd hk) _ (fun j hj _ => ?_)) ?_
     · refine ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun i _ => ?_)) (sumRatQ_zero len)
       have hnjk : ¬ (j < k) := by omega
       unfold F1; simp [hnjk, ratEq_refl]
     · apply sumRatQ_congr
       intro j hj
-      refine ratEq_trans (sumRatQ_prefix_of_zero (Nat.le_of_lt (Nat.lt_trans hj hk)) _ (fun i hi _ => ?_)) ?_
+      refine ratEq_trans (sumRatQ_prefix_of_zero (xd (zj hj hk)) _ (fun i hi _ => ?_)) ?_
       · have hnij : ¬ (i < j) := by omega
         unfold F1; simp [hnij, ratEq_refl]
       · apply sumRatQ_congr
@@ -5454,13 +5405,13 @@ private lemma sumRatQ_triple_group (len : Nat) (F : Nat → Nat → Nat → RatQ
       (sumRatQ len (fun k => sumRatQ k (fun j => sumRatQ j (fun i => F j k i)))) := by
     apply sumRatQ_congr
     intro k hk
-    refine ratEq_trans (sumRatQ_prefix_of_zero (Nat.le_of_lt hk) _ (fun j hj _ => ?_)) ?_
+    refine ratEq_trans (sumRatQ_prefix_of_zero (xd hk) _ (fun j hj _ => ?_)) ?_
     · refine ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun i _ => ?_)) (sumRatQ_zero len)
       have hnjk : ¬ (j < k) := by omega
       unfold F2; simp [hnjk, ratEq_refl]
     · apply sumRatQ_congr
       intro j hj
-      refine ratEq_trans (sumRatQ_prefix_of_zero (Nat.le_of_lt (Nat.lt_trans hj hk)) _ (fun i hi _ => ?_)) ?_
+      refine ratEq_trans (sumRatQ_prefix_of_zero (xd (zj hj hk)) _ (fun i hi _ => ?_)) ?_
       · have hnij : ¬ (i < j) := by omega
         unfold F2; simp [hnij, ratEq_refl]
       · apply sumRatQ_congr
@@ -5471,13 +5422,13 @@ private lemma sumRatQ_triple_group (len : Nat) (F : Nat → Nat → Nat → RatQ
     apply sumRatQ_congr
     intro k hk
     refine ratEq_trans (sumRatQ_comm len len (fun a j => F3 a k j)) ?_
-    refine ratEq_trans (sumRatQ_prefix_of_zero (Nat.le_of_lt hk) _ (fun j hj _ => ?_)) ?_
+    refine ratEq_trans (sumRatQ_prefix_of_zero (xd hk) _ (fun j hj _ => ?_)) ?_
     · refine ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun i _ => ?_)) (sumRatQ_zero len)
       have hnjk : ¬ (j < k) := by omega
       unfold F3; simp [hnjk, ratEq_refl]
     · apply sumRatQ_congr
       intro j hj
-      refine ratEq_trans (sumRatQ_prefix_of_zero (Nat.le_of_lt (Nat.lt_trans hj hk)) _ (fun i hi _ => ?_)) ?_
+      refine ratEq_trans (sumRatQ_prefix_of_zero (xd (zj hj hk)) _ (fun i hi _ => ?_)) ?_
       · have hnij : ¬ (i < j) := by omega
         unfold F3; simp [hnij, ratEq_refl]
       · apply sumRatQ_congr
@@ -5618,7 +5569,7 @@ private lemma ceRaw_sq_partA_zero {p n : Nat} {c : Nat → Nat → Nat → RatQ}
   unfold termA
   have hij : i < j := hi
   have hjk : j < k := hj
-  have hik : i < k := Nat.lt_trans hi hj
+  have hik : i < k := zj hi hj
   have hki : k ≠ i := by omega
   have hkj : k ≠ j := by omega
   have hij_ne : i ≠ j := by omega
@@ -5626,8 +5577,7 @@ private lemma ceRaw_sq_partA_zero {p n : Nat} {c : Nat → Nat → Nat → RatQ}
   have hji : j ≠ i := by omega
   have hjk_ne : j ≠ k := by omega
   simp only [hij, hjk, hik, decide_true, bne_iff_ne.mpr hki, bne_iff_ne.mpr hkj,
-    bne_iff_ne.mpr hij_ne, bne_iff_ne.mpr hik_ne, bne_iff_ne.mpr hji, bne_iff_ne.mpr hjk_ne,
-    Bool.and_true, ↓reduceIte]
+    bne_iff_ne.mpr hij_ne, bne_iff_ne.mpr hik_ne, bne_iff_ne.mpr hji, bne_iff_ne.mpr hjk_ne, xg, ↓reduceIte]
   have he1 : eraseAt (pos2 i j k) (eraseTwo I i j) = eraseAt i (eraseAt j (eraseAt k I)) := by
     rw [eraseAt_pos2_eraseTwo hij hki hkj I]
     have h1 : ¬ (k < i) := by omega
@@ -5658,7 +5608,7 @@ private lemma ceRaw_sq_partA_zero {p n : Nat} {c : Nat → Nat → Nat → RatQ}
     unfold pos2 sgn0
     have hnj : ¬ (j < i) := by omega
     have hnk : ¬ (k < i) := by omega
-    simp only [hnj, hnk, ↓reduceIte, Nat.sub_zero]
+    simp only [hnj, hnk, ↓reduceIte, zt]
     by_cases h1 : (j + k) % 2 = 0 <;> by_cases h2 : (i + 1) % 2 = 0
     · have h3 : (i + j + k + 1) % 2 = 0 := by omega
       simp [h1, h2, h3]
@@ -5671,7 +5621,7 @@ private lemma ceRaw_sq_partA_zero {p n : Nat} {c : Nat → Nat → Nat → RatQ}
   have hs3 : (if (i + k) % 2 == 0 then (1 : Int) else -1) * (if (pos2 i k j + 1) % 2 == 0 then 1 else -1) = -sgn0 := by
     unfold pos2 sgn0
     have hnk : ¬ (k < j) := by omega
-    simp only [hij, hnk, ↓reduceIte, Nat.sub_zero]
+    simp only [hij, hnk, ↓reduceIte, zt]
     by_cases h1 : (i + k) % 2 = 0 <;> by_cases h2 : (j - 1 + 1) % 2 = 0
     · have h3 : (i + j + k + 1) % 2 ≠ 0 := by omega
       simp [h1, h2, beq_false_of_ne h3]
@@ -5687,8 +5637,8 @@ private lemma ceRaw_sq_partA_zero {p n : Nat} {c : Nat → Nat → Nat → RatQ}
   refine ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun r hr => ?_)) (sumRatQ_zero n)
   refine ratEq_trans (ratEq_add_congr (ratEq_symm (sumRatQ_add n _ _)) (ratEq_refl _)) ?_
   refine ratEq_trans (ratEq_symm (sumRatQ_add n _ _)) ?_
-  have hi_lt : I.getD i 0 < n := hIlt _ (list_getD_mem I 0 i (Nat.lt_trans hij (Nat.lt_trans hjk hk)))
-  have hj_lt : I.getD j 0 < n := hIlt _ (list_getD_mem I 0 j (Nat.lt_trans hjk hk))
+  have hi_lt : I.getD i 0 < n := hIlt _ (list_getD_mem I 0 i (zj hij (zj hjk hk)))
+  have hj_lt : I.getD j 0 < n := hIlt _ (list_getD_mem I 0 j (zj hjk hk))
   have hk_lt : I.getD k 0 < n := hIlt _ (list_getD_mem I 0 k hk)
   let ev := evalAlt f (r :: eraseAt i (eraseAt j (eraseAt k I)))
   have hterm : ∀ m, m < n →
@@ -5815,7 +5765,7 @@ private lemma ceRaw_sq_partB_zero {n : Nat} {c : Nat → Nat → Nat → RatQ} (
         apply sumRatQ_congr
         intro d _
         by_cases hda : d = a
-        · subst hda; simp only [beq_self_eq_true, Bool.true_or, ↓reduceIte]
+        · subst hda; simp only [beq_self_eq_true, qx, ↓reduceIte]
           refine ratEq_symm (ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun c' _ => ?_)) (sumRatQ_zero len))
           unfold T_B; simp [ratEq_refl]
         · by_cases hdb : d = b
@@ -5832,7 +5782,7 @@ private lemma ceRaw_sq_partB_zero {n : Nat} {c : Nat → Nat → Nat → RatQ} (
         apply sumRatQ_congr
         intro c' _
         by_cases hca : c' = a
-        · subst hca; simp only [beq_self_eq_true, Bool.true_or, ↓reduceIte]
+        · subst hca; simp only [beq_self_eq_true, qx, ↓reduceIte]
           unfold T_B; simp [ratEq_refl]
         · by_cases hcb : c' = b
           · subst hcb; simp only [beq_self_eq_true, Bool.or_true, ↓reduceIte]
@@ -5847,7 +5797,7 @@ private lemma ceRaw_sq_partB_zero {n : Nat} {c : Nat → Nat → Nat → RatQ} (
       by_cases huv : u < v
       · have hcd : unpos2 a b u < unpos2 a b v := unpos2_mono hab huv
         simp only [huv, hab, hcd, decide_true, bne_iff_ne.mpr hne_u.1, bne_iff_ne.mpr hne_u.2,
-          bne_iff_ne.mpr hne_v.1, bne_iff_ne.mpr hne_v.2, Bool.and_true, ↓reduceIte]
+          bne_iff_ne.mpr hne_v.1, bne_iff_ne.mpr hne_v.2, xg, ↓reduceIte]
         rw [pos2_unpos2 hab, pos2_unpos2 hab, eraseTwo_getD hab I 0, eraseTwo_getD hab I 0]
         exact ratEq_refl _
       · have hnotcd : ¬ (unpos2 a b u < unpos2 a b v) := by
@@ -5856,7 +5806,7 @@ private lemma ceRaw_sq_partB_zero {n : Nat} {c : Nat → Nat → Nat → RatQ} (
           · subst heq; omega
           · have hvu : v < u := by omega
             have := unpos2_mono hab hvu; omega
-        simp only [huv, hnotcd, decide_false, Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+        simp only [huv, hnotcd, decide_false, xv, zn, z0, ↓reduceIte]
         exact ratEq_refl 0
     · simp only [hab, ↓reduceIte]
       refine ratEq_symm (ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun d _ => ?_)) (sumRatQ_zero len))
@@ -5870,7 +5820,7 @@ private lemma ceRaw_sq_partB_zero {n : Nat} {c : Nat → Nat → Nat → RatQ} (
       simp only [hab, hcd, decide_true, bne_iff_ne.mpr hca, bne_iff_ne.mpr hcb,
         bne_iff_ne.mpr hda, bne_iff_ne.mpr hdb, bne_iff_ne.mpr (Ne.symm hca),
         bne_iff_ne.mpr (Ne.symm hcb), bne_iff_ne.mpr (Ne.symm hda),
-        bne_iff_ne.mpr (Ne.symm hdb), Bool.and_true, ↓reduceIte]
+        bne_iff_ne.mpr (Ne.symm hdb), xg, ↓reduceIte]
       refine ratEq_trans (sumRatQ_comm n n _) ?_
       refine ratEq_trans ?_ (sumRatQ_neg n _)
       apply sumRatQ_congr
@@ -5913,13 +5863,13 @@ private lemma ceRaw_sq_partB_zero {n : Nat} {c : Nat → Nat → Nat → RatQ} (
         cases h : (decide (a < b) && decide (c' < d) && (c' != a) && (c' != b) && (d != a) && (d != b)) with
         | false => rfl
         | true =>
-          simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at h
+          simp only [j9, decide_eq_true_eq, bne_iff_ne] at h
           exact absurd ⟨h.1.1.1.1.1, h.1.1.1.1.2, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩ hcond
       have h2 : (decide (c' < d) && decide (a < b) && (a != c') && (a != d) && (b != c') && (b != d)) = false := by
         cases h : (decide (c' < d) && decide (a < b) && (a != c') && (a != d) && (b != c') && (b != d)) with
         | false => rfl
         | true =>
-          simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at h
+          simp only [j9, decide_eq_true_eq, bne_iff_ne] at h
           exact absurd ⟨h.1.1.1.1.2, h.1.1.1.1.1, Ne.symm h.1.1.1.2, Ne.symm h.1.2, Ne.symm h.1.1.2, Ne.symm h.2⟩ hcond
       rw [h1, h2]; rfl
   let S := sumRatQ len (fun b => sumRatQ len (fun a => sumRatQ len (fun d => sumRatQ len (fun c' => T_B a b c' d))))
@@ -5979,7 +5929,7 @@ private lemma ceRaw_sq_zero {p n : Nat} {c : Nat → Nat → Nat → RatQ}
     apply ratEq_mul_congr (ratEq_refl _)
     unfold ceRaw
     have hlen_m : (m :: eraseTwo I a b).length = (I.length - 2) + 1 := by
-      simp only [List.length_cons, eraseTwo_length hab hb]
+      simp only [zb, eraseTwo_length hab hb]
     rw [hlen_m]
     refine ratEq_trans (sumPairs_succ_split (I.length - 2) _) ?_
     apply ratEq_add_congr
@@ -5988,20 +5938,20 @@ private lemma ceRaw_sq_zero {p n : Nat} {c : Nat → Nat → Nat → RatQ}
       apply sumRatQ_congr
       intro r _
       have he : eraseTwo (m :: eraseTwo I a b) 0 (t + 1) = eraseAt t (eraseTwo I a b) := by
-        rw [eraseTwo_eq_eraseAt (Nat.succ_pos t)]
+        rw [eraseTwo_eq_eraseAt (z5 t)]
         rfl
       rw [he]
-      simp only [Nat.zero_add, List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some]
+      simp only [qf, xw, q6, zm, ql]
       exact ratEq_refl _
     · apply sumPairs_congr
       intro u v huv _
       apply sumRatQ_congr
       intro r _
       have he : eraseTwo (m :: eraseTwo I a b) (u + 1) (v + 1) = m :: eraseTwo (eraseTwo I a b) u v := by
-        rw [eraseTwo_eq_eraseAt (Nat.succ_lt_succ huv), eraseTwo_eq_eraseAt huv]
+        rw [eraseTwo_eq_eraseAt (ze huv), eraseTwo_eq_eraseAt huv]
         rfl
       rw [he]
-      simp only [List.getD, List.getElem?_cons_succ]
+      simp only [xw, zm]
       exact ratEq_refl _
   exact ratEq_trans hsplit
     (ratEq_trans (ratEq_add_congr (ceRaw_sq_partA_zero hLie f hIlt) (ceRaw_sq_partB_zero f I))
@@ -6089,29 +6039,29 @@ private lemma matRankQ_comp_zero_le {m k r ρ₁ ρ₂ : Nat} {A B : MatQ}
     exact matEqQ_trans (matEqQ_mul_congr (matEqQ_mul_zero m m r UA) (matEqQ_refl r r VB)) (matEqQ_zero_mul m r r VB)
   have hW_zero : ∀ i j, i < ρ₂ → j < ρ₁ → ratEq (W i j) 0 := by
     intro i j hi hj
-    have h0 := hDWD i j (Nat.lt_of_lt_of_le hi hρ₂m) (Nat.lt_of_lt_of_le hj hρ₁r)
+    have h0 := hDWD i j (zh hi hρ₂m) (zh hj hρ₁r)
     simp only [matMulQ, matZeroQ] at h0
     have hcol : ratEq (sumRatQ k (fun t =>
         sumRatQ k (fun s => diagIdQ ρ₂ i s * W s t) * diagIdQ ρ₁ t j))
         (sumRatQ k (fun s => diagIdQ ρ₂ i s * W s j)) := by
-      have hs := sumRatQ_single (Nat.lt_of_lt_of_le hj hρ₁k)
+      have hs := sumRatQ_single (zh hj hρ₁k)
         (fun t => sumRatQ k (fun s => diagIdQ ρ₂ i s * W s t) * diagIdQ ρ₁ t j) (fun t _ hne => by
           unfold diagIdQ
-          simp only [beq_false_of_ne hne, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+          simp only [beq_false_of_ne hne, zn, z0, ↓reduceIte]
           exact ratEq_mul_zero _)
       refine ratEq_trans hs ?_
       unfold diagIdQ
-      simp only [beq_self_eq_true, hj, decide_true, Bool.and_true, ↓reduceIte]
+      simp only [beq_self_eq_true, hj, decide_true, xg, ↓reduceIte]
       exact ratEq_mul_one _
     have hrow : ratEq (sumRatQ k (fun s => diagIdQ ρ₂ i s * W s j)) (W i j) := by
-      have hs := sumRatQ_single (Nat.lt_of_lt_of_le hi hρ₂k)
+      have hs := sumRatQ_single (zh hi hρ₂k)
         (fun s => diagIdQ ρ₂ i s * W s j) (fun s _ hne => by
           unfold diagIdQ
-          simp only [beq_false_of_ne (Ne.symm hne), Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+          simp only [beq_false_of_ne (Ne.symm hne), zn, z0, ↓reduceIte]
           exact ratEq_zero_mul _)
       refine ratEq_trans hs ?_
       unfold diagIdQ
-      simp only [beq_self_eq_true, hi, decide_true, Bool.and_true, ↓reduceIte]
+      simp only [beq_self_eq_true, hi, decide_true, xg, ↓reduceIte]
       exact ratEq_one_mul _
     exact ratEq_trans (ratEq_symm (ratEq_trans hcol hrow)) h0
   let P : MatQ := fun i t => W i (ρ₁ + t)
@@ -6122,13 +6072,13 @@ private lemma matRankQ_comp_zero_le {m k r ρ₁ ρ₂ : Nat} {A B : MatQ}
         ratEq (sumRatQ (a + b) g) (sumRatQ a g + sumRatQ b (fun t => g (a + t))) := by
       intro a b g
       induction b with
-      | zero => simp only [Nat.add_zero, sumRatQ]; exact ratEq_symm (ratEq_add_zero _)
+      | zero => simp only [xt, sumRatQ]; exact ratEq_symm (ratEq_add_zero _)
       | succ b' ih =>
         have hadd : a + (b' + 1) = (a + b') + 1 := by omega
         rw [hadd]
         simp only [sumRatQ]
         exact ratEq_trans (ratEq_add_congr ih (ratEq_refl _)) (ratEq_add_assoc _ _ _)
-    have hWWij := hWW i j (Nat.lt_of_lt_of_le hi hρ₂k) (Nat.lt_of_lt_of_le hj hρ₂k)
+    have hWWij := hWW i j (zh hi hρ₂k) (zh hj hρ₂k)
     simp only [matMulQ] at hWWij ⊢
     have hka : ρ₁ + (k - ρ₁) = k := by omega
     have hsp := hsplit ρ₁ (k - ρ₁) (fun s => W i s * Winv s j)
@@ -6172,7 +6122,7 @@ private lemma isLocIntInvMat_id_local {p : Nat} (hp : IsPrimeNat p) (n : Nat) :
 
 private lemma hasSNF_zero_rows {p r : Nat} (hp : IsPrimeNat p) (M : MatQ) :
     HasSNF p 0 r M 0 (fun _ => 0) := by
-  refine ⟨Nat.le_refl 0, Nat.zero_le r, fun _ _ _ _ => Nat.le_refl 0, matIdQ, matIdQ,
+  refine ⟨x4 0, zz r, fun _ _ _ _ => x4 0, matIdQ, matIdQ,
     isLocIntInvMat_id_local hp 0, isLocIntInvMat_id_local hp r, fun i _ hi _ => by omega⟩
 
 private lemma exists_snf_prefix {p n : Nat} {c : Nat → Nat → Nat → RatQ}
@@ -6195,7 +6145,7 @@ private lemma exists_snf_prefix {p n : Nat} {c : Nat → Nat → Nat → RatQ}
     · subst hqk
       simp only [beq_self_eq_true, ↓reduceIte]
       exact ⟨expsk, hsnfk, rfl⟩
-    · simp only [beq_false_of_ne hqk, Bool.false_eq_true, ↓reduceIte]
+    · simp only [beq_false_of_ne hqk, z0, ↓reduceIte]
       exact hih q (by omega)
 
 private lemma altSumInt_add (k : Nat) (f g : Nat → Nat) :
@@ -6206,7 +6156,7 @@ private lemma altSumInt_add (k : Nat) (f g : Nat → Nat) :
     simp only [altSumInt, ih]
     by_cases hm : m % 2 = 0
     · simp only [hm, beq_self_eq_true, ↓reduceIte]; omega
-    · simp only [beq_false_of_ne hm, Bool.false_eq_true, ↓reduceIte]; omega
+    · simp only [beq_false_of_ne hm, z0, ↓reduceIte]; omega
 
 private lemma altSumInt_congr {k : Nat} {f g : Nat → Nat} (h : ∀ q, q < k → f q = g q) :
     altSumInt k f = altSumInt k g := by
@@ -6214,7 +6164,7 @@ private lemma altSumInt_congr {k : Nat} {f g : Nat → Nat} (h : ∀ q, q < k �
   | zero => rfl
   | succ m ih =>
     simp only [altSumInt]
-    rw [ih (fun q hq => h q (Nat.lt_succ_of_lt hq)), h m (Nat.lt_succ_self m)]
+    rw [ih (fun q hq => h q (z9 hq)), h m (z6 m)]
 
 private lemma altSumInt_telescope (k : Nat) (f : Nat → Nat) :
     altSumInt (k + 1) (fun q => (if q = 0 then 0 else f (q - 1)) + f q) =
@@ -6225,13 +6175,13 @@ private lemma altSumInt_telescope (k : Nat) (f : Nat → Nat) :
     simp only [altSumInt] at ih ⊢
     rw [ih]
     have hne : m + 1 ≠ 0 := by omega
-    simp only [hne, ↓reduceIte, Nat.add_sub_cancel]
+    simp only [hne, ↓reduceIte, zi]
     by_cases hm : m % 2 = 0
     · have hm1 : (m + 1) % 2 ≠ 0 := by omega
-      simp only [hm, beq_self_eq_true, beq_false_of_ne hm1, Bool.false_eq_true, ↓reduceIte]
+      simp only [hm, beq_self_eq_true, beq_false_of_ne hm1, z0, ↓reduceIte]
       omega
     · have hm1 : (m + 1) % 2 = 0 := by omega
-      simp only [beq_false_of_ne hm, hm1, beq_self_eq_true, Bool.false_eq_true, ↓reduceIte]
+      simp only [beq_false_of_ne hm, hm1, beq_self_eq_true, z0, ↓reduceIte]
       omega
 
 private lemma altSumInt_binom (n : Nat) :
@@ -6249,7 +6199,7 @@ private lemma altSumInt_binom (n : Nat) :
       | zero => simp [binom]
       | succ q' => simp [binom]; omega
     rw [hsplit, altSumInt_telescope (m + 1) (fun q => binom m q)]
-    rw [binom_eq_zero_of_lt m (m + 1) (Nat.lt_succ_self m)]
+    rw [binom_eq_zero_of_lt m (m + 1) (z6 m)]
     split <;> rfl
 
 private lemma universal_dvr_ce_theorem (p n : Nat) (c : Nat → Nat → Nat → RatQ)
@@ -6302,10 +6252,10 @@ private lemma universal_dvr_ce_theorem (p n : Nat) (c : Nat → Nat → Nat → 
   have hsum_le : ∀ q : Nat, (if q = 0 then 0 else ρ (q - 1)) + ρ q ≤ binom n q := fun q => by
     cases q with
     | zero =>
-      simp only [↓reduceIte, Nat.zero_add]
+      simp only [↓reduceIte, qf]
       exact (hrankQ 0).2.1
     | succ q' =>
-      simp only [Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel]
+      simp only [Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte, zi]
       exact matRankQ_comp_zero_le (ceMatrix_comp_zero hLie q') (hrankQ (q' + 1)) (hrankQ q')
   let bGen : Nat → Nat := fun q => binom n q - (if q = 0 then 0 else ρ (q - 1)) - ρ q
   let bSpec : Nat → Nat := fun q => bGen q + (if q = 0 then 0 else τ (q - 1)) + τ q
@@ -6322,7 +6272,7 @@ private lemma universal_dvr_ce_theorem (p n : Nat) (c : Nat → Nat → Nat → 
     rw [hρn] at htel
     have htel0 : altSumInt (n + 1) (fun q => (if q = 0 then 0 else ρ (q - 1)) + ρ q) = 0 := by
       rw [htel]; split <;> rfl
-    rw [h2, altSumInt_binom n, htel0, Int.add_zero] at h1
+    rw [h2, altSumInt_binom n, htel0, qj] at h1
     exact h1.symm
   have heuler_spec : altSumInt (n + 1) bSpec = altSumInt (n + 1) bGen := by
     have h1 : altSumInt (n + 1) bSpec =
@@ -6333,7 +6283,7 @@ private lemma universal_dvr_ce_theorem (p n : Nat) (c : Nat → Nat → Nat → 
     rw [hτn] at htel
     have htel0 : altSumInt (n + 1) (fun q => (if q = 0 then 0 else τ (q - 1)) + τ q) = 0 := by
       rw [htel]; split <;> rfl
-    rw [htel0, Int.add_zero]
+    rw [htel0, qj]
   refine ⟨bGen, bSpec, τ, ?_, ?_, ?_, ?_, ?_, ?_, heuler_spec, heuler_gen⟩
   · intro q
     refine ⟨if q = 0 then 0 else ρ (q - 1), ρ q, ?_, hrankQ q, ?_⟩
@@ -6393,7 +6343,7 @@ private lemma ratEq_mul_mk_ofInt (a : Int) (b : Nat) (c : Int) :
   have h := mkReduced_spec (a * c) ((b + 1) * 1) (by omega)
   change (RatQ.mkReduced (a * c) ((b + 1) * 1)).num * ((b + 1 : Nat) : Int) =
          (a * c) * ((RatQ.mkReduced (a * c) ((b + 1) * 1)).den : Int)
-  simpa [Nat.mul_one] using h
+  simpa [x7] using h
 
 private lemma isLocInt_sl2Contraction {p : Nat} (hp : IsPrimeNat p) (i j k : Nat) :
     IsLocInt p (sl2Contraction p i j k) := by
@@ -6421,9 +6371,9 @@ private lemma sl2Contraction_eq_scaled (p i j k : Nat) (hi : i < 3) (hj : j < 3)
    first
    | exact hmul3 _ _ _ _ _ (by omega)
    | exact hmul3 _ _ _ _ _ (by
-       rw [Int.neg_mul, Int.mul_neg, Int.mul_assoc 2, Int.mul_comm 2 ((p : Int) * (p : Int))])
+       rw [zy, q9, z1 2, z2 2 ((p : Int) * (p : Int))])
    | exact hmul3 _ _ _ _ _ (by
-       rw [Int.mul_assoc 2, Int.mul_comm 2 ((p : Int) * (p : Int))]))
+       rw [z1 2, z2 2 ((p : Int) * (p : Int))]))
 
 private lemma sl2Std_jacobi : ∀ i j k r : Nat, i < 3 → j < 3 → k < 3 → r < 3 →
     ratEq (sumRatQ 3 (fun m =>
@@ -6489,7 +6439,7 @@ private lemma isLieAlgFamily_sl2Contraction {p : Nat} (hp : IsPrimeNat p) :
         refine ratEq_trans (ratEq_ofInt_mul _ _) ?_
         refine ratEq_trans ?_ (ratEq_symm (ratEq_ofInt_mul _ _))
         apply ratEq_ofInt_eq
-        rw [Int.mul_comm (diagScale p t) (diagScale p u), ← Int.mul_assoc]
+        rw [z2 (diagScale p t) (diagScale p u), ← z1]
       refine ratEq_trans (ratEq_mul_congr hAB (ratEq_refl _)) ?_
       refine ratEq_trans (ratEq_mul_assoc _ _ _) ?_
       refine ratEq_trans (ratEq_mul_congr (ratEq_refl _) (ratEq_mul_comm _ _)) ?_
@@ -6505,11 +6455,11 @@ private lemma isLieAlgFamily_sl2Contraction {p : Nat} (hp : IsPrimeNat p) :
       have h2 : (x.num * (y.den : Int) - y.num * (x.den : Int)) * d = 0 := by
         rw [Int.sub_mul]
         have ha : x.num * (y.den : Int) * d = x.num * d * (y.den : Int) := by
-          rw [Int.mul_assoc, Int.mul_comm (y.den : Int), ← Int.mul_assoc]
+          rw [z1, z2 (y.den : Int), ← z1]
         have hb : y.num * (x.den : Int) * d = y.num * d * (x.den : Int) := by
-          rw [Int.mul_assoc, Int.mul_comm (x.den : Int), ← Int.mul_assoc]
+          rw [z1, z2 (x.den : Int), ← z1]
         rw [ha, hb, h1]; omega
-      cases Int.mul_eq_zero.mp h2 with
+      cases q7.mp h2 with
       | inl h3 => change x.num * (y.den : Int) = y.num * (x.den : Int); omega
       | inr h4 => exact absurd h4 hd
     have hterm_eq : ∀ m, m < 3 →
@@ -6527,9 +6477,9 @@ private lemma isLieAlgFamily_sl2Contraction {p : Nat} (hp : IsPrimeNat p) :
       have h2 := hcancel_int (diagScale p m) _ _ hdm_ne (hmul_eq j k m i hj hk hm hi)
       have h3 := hcancel_int (diagScale p m) _ _ hdm_ne (hmul_eq k i m j hk hi hm hj)
       have hc2 : diagScale p j * diagScale p k * diagScale p i = diagScale p i * diagScale p j * diagScale p k := by
-        rw [Int.mul_comm _ (diagScale p i), ← Int.mul_assoc]
+        rw [z2 _ (diagScale p i), ← z1]
       have hc3 : diagScale p k * diagScale p i * diagScale p j = diagScale p i * diagScale p j * diagScale p k := by
-        rw [Int.mul_assoc, Int.mul_comm (diagScale p k)]
+        rw [z1, z2 (diagScale p k)]
       rw [hc2] at h2
       rw [hc3] at h3
       refine ratEq_trans (ratEq_right_distrib _ _ _) ?_
@@ -6558,7 +6508,7 @@ private lemma areLieIsoQ_sl2Contraction {p : Nat} (hp : IsPrimeNat p) :
     · intro i j hi hj
       simp only [matMulQ, matIdQ]
       have hs := sumRatQ_single hi (fun t => P i t * Pinv t j) (fun t _ hne => by
-        dsimp only [P]; simp only [beq_false_of_ne (Ne.symm hne), Bool.false_eq_true, ↓reduceIte]
+        dsimp only [P]; simp only [beq_false_of_ne (Ne.symm hne), z0, ↓reduceIte]
         exact ratEq_zero_mul _)
       refine ratEq_trans hs ?_
       dsimp only [P, Pinv, diagScale]
@@ -6571,12 +6521,12 @@ private lemma areLieIsoQ_sl2Contraction {p : Nat} (hp : IsPrimeNat p) :
           refine ratEq_trans (ratEq_mul_comm _ _) (ratEq_trans (ratEq_mul_mk_ofInt 1 (p - 1) (p : Int)) ?_)
           change (1 * (p : Int)) * 1 = 1 * ((p - 1 + 1 : Nat) : Int)
           omega
-      · simp only [beq_self_eq_true, beq_false_of_ne hij, Bool.false_eq_true, ↓reduceIte]
+      · simp only [beq_self_eq_true, beq_false_of_ne hij, z0, ↓reduceIte]
         exact ratEq_mul_zero _
     · intro i j hi hj
       simp only [matMulQ, matIdQ]
       have hs := sumRatQ_single hi (fun t => Pinv i t * P t j) (fun t _ hne => by
-        dsimp only [Pinv]; simp only [beq_false_of_ne (Ne.symm hne), Bool.false_eq_true, ↓reduceIte]
+        dsimp only [Pinv]; simp only [beq_false_of_ne (Ne.symm hne), z0, ↓reduceIte]
         exact ratEq_zero_mul _)
       refine ratEq_trans hs ?_
       dsimp only [P, Pinv, diagScale]
@@ -6589,13 +6539,13 @@ private lemma areLieIsoQ_sl2Contraction {p : Nat} (hp : IsPrimeNat p) :
           refine ratEq_trans (ratEq_mul_mk_ofInt 1 (p - 1) (p : Int)) ?_
           change (1 * (p : Int)) * 1 = 1 * ((p - 1 + 1 : Nat) : Int)
           omega
-      · simp only [beq_self_eq_true, beq_false_of_ne hij, Bool.false_eq_true, ↓reduceIte]
+      · simp only [beq_self_eq_true, beq_false_of_ne hij, z0, ↓reduceIte]
         exact ratEq_mul_zero _
   refine ⟨P, hPinv, fun i j r hi hj hr => ?_⟩
   have hL : ratEq (sumRatQ 3 (fun m => sl2Contraction p i j m * P r m))
       (sl2Contraction p i j r * RatQ.ofInt (diagScale p r)) := by
     have hs := sumRatQ_single hr (fun m => sl2Contraction p i j m * P r m) (fun m _ hne => by
-      dsimp only [P]; simp only [beq_false_of_ne (Ne.symm hne), Bool.false_eq_true, ↓reduceIte]
+      dsimp only [P]; simp only [beq_false_of_ne (Ne.symm hne), z0, ↓reduceIte]
       exact ratEq_mul_zero _)
     refine ratEq_trans hs ?_
     dsimp only [P]; simp only [beq_self_eq_true, ↓reduceIte]; exact ratEq_refl _
@@ -6603,11 +6553,11 @@ private lemma areLieIsoQ_sl2Contraction {p : Nat} (hp : IsPrimeNat p) :
       (RatQ.ofInt (diagScale p i) * RatQ.ofInt (diagScale p j) * sl2Std i j r) := by
     have hs1 := sumRatQ_single hi (fun a => sumRatQ 3 (fun b => P a i * P b j * sl2Std a b r)) (fun a _ hne => by
       refine ratEq_trans (sumRatQ_congr (g := fun _ => 0) (fun b _ => ?_)) (sumRatQ_zero 3)
-      dsimp only [P]; simp only [beq_false_of_ne hne, Bool.false_eq_true, ↓reduceIte]
+      dsimp only [P]; simp only [beq_false_of_ne hne, z0, ↓reduceIte]
       exact ratEq_trans (ratEq_mul_congr (ratEq_zero_mul _) (ratEq_refl _)) (ratEq_zero_mul _))
     refine ratEq_trans hs1 ?_
     have hs2 := sumRatQ_single hj (fun b => P i i * P b j * sl2Std i b r) (fun b _ hne => by
-      dsimp only [P]; simp only [beq_false_of_ne hne, Bool.false_eq_true, ↓reduceIte]
+      dsimp only [P]; simp only [beq_false_of_ne hne, z0, ↓reduceIte]
       exact ratEq_trans (ratEq_mul_congr (ratEq_mul_zero _) (ratEq_refl _)) (ratEq_zero_mul _))
     refine ratEq_trans hs2 ?_
     dsimp only [P]; simp only [beq_self_eq_true, ↓reduceIte]; exact ratEq_refl _
@@ -6653,11 +6603,11 @@ private lemma det3Q_killing_sl2Contraction (p : Nat) :
     dsimp only [killingMatrix, sumRatQ, sl2Contraction]
     refine hk_eval _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_
     have h1 : (2 * (p : Int)) * (2 * (p : Int)) = 4 * (p : Int) * (p : Int) := by
-      rw [Int.mul_assoc, Int.mul_comm (p : Int) (2 * (p : Int)), ← Int.mul_assoc, ← Int.mul_assoc]; rfl
+      rw [z1, z2 (p : Int) (2 * (p : Int)), ← z1, ← z1]; rfl
     have h2 : -(2 * (p : Int)) * -(2 * (p : Int)) = 4 * (p : Int) * (p : Int) := by
       rw [Int.neg_mul_neg]; exact h1
-    simp only [Int.mul_zero, Int.add_zero, Int.zero_add, h1, h2]
-    rw [Int.mul_assoc 4, ← Int.add_mul, ← Int.mul_assoc]; rfl
+    simp only [qi, qj, Int.zero_add, h1, h2]
+    rw [z1 4, ← x9, ← z1]; rfl
   unfold det3Q
   have ht1 : ratEq (killingMatrix 3 (sl2Contraction p) 0 0 *
       (killingMatrix 3 (sl2Contraction p) 1 1 * killingMatrix 3 (sl2Contraction p) 2 2 -
@@ -6681,25 +6631,25 @@ private lemma det3Q_killing_sl2Contraction (p : Nat) :
     refine ratEq_trans (ratEq_ofInt_mul _ _) ?_
     apply ratEq_ofInt_eq
     have ha : (4 * (p : Int)) * (8 * (p : Int) * (p : Int)) = 32 * (p : Int) * (p : Int) * (p : Int) := by
-      rw [← Int.mul_assoc, ← Int.mul_assoc, Int.mul_assoc 4 (p : Int) 8, Int.mul_comm (p : Int) 8, ← Int.mul_assoc 4 8 (p : Int)]; rfl
+      rw [← z1, ← z1, z1 4 (p : Int) 8, z2 (p : Int) 8, ← z1 4 8 (p : Int)]; rfl
     rw [ha]
-    rw [← Int.mul_assoc, ← Int.mul_assoc, ← Int.mul_assoc, Int.mul_assoc 4 (p : Int) 32, Int.mul_comm (p : Int) 32, ← Int.mul_assoc 4 32 (p : Int)]; rfl
+    rw [← z1, ← z1, ← z1, z1 4 (p : Int) 32, z2 (p : Int) 32, ← z1 4 32 (p : Int)]; rfl
   refine ratEq_trans (ratEq_add_congr (ratEq_sub_congr ht1 ht2) ht3) ?_
   refine ratEq_trans (ratEq_add_zero _) (ratEq_trans (ratEq_zero_sub _) ?_)
   apply ratEq_ofInt_eq
-  rw [Int.neg_mul, Int.neg_mul, Int.neg_mul, Int.neg_mul]; rfl
+  rw [zy, zy, zy, zy]; rfl
 
 private lemma isTwoStepNilpotentMod_sl2Contraction {p : Nat} (hp : IsPrimeNat p) (hp3 : 3 ≤ p) :
     IsTwoStepNilpotentMod p 3 (sl2Contraction p) := by
   have hred2p : redMod p (RatQ.ofInt (2 * (p : Int))) = 0 := by
     rw [redMod_ofInt hp]
-    have h1 : Int.emod (2 * (p : Int)) (p : Int) = 0 := Int.mul_emod_left 2 (p : Int)
+    have h1 : jc (2 * (p : Int)) (p : Int) = 0 := j6 2 (p : Int)
     rw [h1]; rfl
   have hredm2p : redMod p (RatQ.ofInt (-(2 * (p : Int)))) = 0 := by
     rw [redMod_ofInt hp]
-    have h1 : Int.emod (-(2 * (p : Int))) (p : Int) = 0 := by
+    have h1 : jc (-(2 * (p : Int))) (p : Int) = 0 := by
       have : -(2 * (p : Int)) = (-2) * (p : Int) := by omega
-      rw [this]; exact Int.mul_emod_left (-2) (p : Int)
+      rw [this]; exact j6 (-2) (p : Int)
     rw [h1]; rfl
   have hred0 : redMod p 0 = 0 := by
     change redMod p (RatQ.ofInt 0) = 0
@@ -6723,7 +6673,7 @@ private lemma isTwoStepNilpotentMod_sl2Contraction {p : Nat} (hp : IsPrimeNat p)
   · refine ⟨0, 1, 2, by omega, by omega, by omega, ?_⟩
     change redMod p (RatQ.ofInt 1) ≠ 0
     rw [redMod_ofInt hp]
-    have h1 : Int.emod (1 : Int) (p : Int) = 1 := Int.emod_eq_of_lt (by omega) (by omega)
+    have h1 : jc (1 : Int) (p : Int) = 1 := Int.emod_eq_of_lt (by omega) (by omega)
     rw [h1]
     simp
 
@@ -6755,10 +6705,7 @@ private lemma ceMatrix_sl2Contraction_1 (p : Nat) :
   intro i j hi hj
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl <;>
   rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl <;>
-  (dsimp only [ceMatrix, incTuples, List.map, List.append, List.getD, List.getElem?_cons_zero,
-    List.getElem?_cons_succ, Option.getD_some, ceEntry, sumPairs, sumRatQ, eraseTwo, List.zipIdx,
-    List.filterMap, insertSign, List.contains, List.elem, List.filter, sl2Contraction,
-    List.length_cons, List.length_nil];
+  (dsimp only [ceMatrix, incTuples, List.map, List.append, xw, q6, zm, ql, ceEntry, sumPairs, sumRatQ, eraseTwo, j1, qr, insertSign, List.contains, List.elem, j2, sl2Contraction, zb, qp];
    exact heval _ _ _ _ _ _ _ (by simp))
 
 private lemma ceMatrix_sl2Contraction_2 (p : Nat) :
@@ -6786,15 +6733,12 @@ private lemma ceMatrix_sl2Contraction_2 (p : Nat) :
   have hi' : i = 0 := by omega
   subst hi'
   rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl <;>
-  (dsimp only [ceMatrix, incTuples, List.map, List.append, List.getD, List.getElem?_cons_zero,
-    List.getElem?_cons_succ, Option.getD_some, ceEntry, sumPairs, sumRatQ, eraseTwo, List.zipIdx,
-    List.filterMap, insertSign, List.contains, List.elem, List.filter, sl2Contraction, matZeroQ,
-    List.length_cons, List.length_nil];
+  (dsimp only [ceMatrix, incTuples, List.map, List.append, xw, q6, zm, ql, ceEntry, sumPairs, sumRatQ, eraseTwo, j1, qr, insertSign, List.contains, List.elem, j2, sl2Contraction, matZeroQ, zb, qp];
    exact heval _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by simp; try omega))
 
 private lemma hasSNF_sl2Contraction_0 {p : Nat} (hp : IsPrimeNat p) :
     HasSNF p 3 1 (ceMatrix 3 (sl2Contraction p) 0) 0 (fun _ => 0) := by
-  refine ⟨Nat.zero_le 3, Nat.zero_le 1, fun _ _ _ _ => Nat.le_refl 0,
+  refine ⟨zz 3, zz 1, fun _ _ _ _ => x4 0,
     matIdQ, matIdQ, isLocIntInvMat_id_local hp 3, isLocIntInvMat_id_local hp 1, ?_⟩
   refine matEqQ_trans (matEqQ_mul_id 3 1 _) (matEqQ_trans (matEqQ_id_mul 3 1 _) ?_)
   refine matEqQ_trans (ceMatrix_sl2Contraction_0 p) ?_
@@ -6802,7 +6746,7 @@ private lemma hasSNF_sl2Contraction_0 {p : Nat} (hp : IsPrimeNat p) :
 
 private lemma hasSNF_sl2Contraction_2 {p : Nat} (hp : IsPrimeNat p) :
     HasSNF p 1 3 (ceMatrix 3 (sl2Contraction p) 2) 0 (fun _ => 0) := by
-  refine ⟨Nat.zero_le 1, Nat.zero_le 3, fun _ _ _ _ => Nat.le_refl 0,
+  refine ⟨zz 1, zz 3, fun _ _ _ _ => x4 0,
     matIdQ, matIdQ, isLocIntInvMat_id_local hp 1, isLocIntInvMat_id_local hp 3, ?_⟩
   refine matEqQ_trans (matEqQ_mul_id 1 3 _) (matEqQ_trans (matEqQ_id_mul 1 3 _) ?_)
   refine matEqQ_trans (ceMatrix_sl2Contraction_2 p) ?_
@@ -6863,7 +6807,7 @@ private lemma hasSNF_sl2Contraction_1 {p : Nat} (hp : IsPrimeNat p) (hp3 : 3 ≤
       rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl <;>
       rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl <;>
       (unfold ratEq; decide)
-  refine ⟨Nat.le_refl 3, Nat.le_refl 3, ?_, U, V, hU, hV, ?_⟩
+  refine ⟨x4 3, x4 3, ?_, U, V, hU, hV, ?_⟩
   · intro i j hij _
     by_cases hi : i = 0
     · simp [hi]
