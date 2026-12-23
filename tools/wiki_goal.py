@@ -4,6 +4,8 @@ import json
 import re
 import sys
 
+MAX_GOAL = 4096
+
 
 def _request(path, body):
     # Fixed origin, no redirects, no attempt headers or query strings.
@@ -52,7 +54,9 @@ def _hits(items):
 
 def solve_context(goal, problem):
     out = {"verified": False, "results": [], "references": [], "subgoals": [], "extracted": []}
-    if not goal.strip() or len(goal) > 4096 or len(problem) > 160:
+    if not isinstance(goal, str) or len(goal) > MAX_GOAL or not goal.strip():
+        return out
+    if not isinstance(problem, str) or len(problem) > 160:
         return out
     body = json.dumps({"goal": goal, **({"problem": problem} if problem else {})}).encode()
     try:
@@ -76,7 +80,7 @@ def solve_context(goal, problem):
     groups = page.get("subgoals")
     if isinstance(groups, list):
         for i, group in enumerate(groups[:4], 1):
-            if (isinstance(group, dict) and _text(group.get("goal"), 4096)
+            if (isinstance(group, dict) and _text(group.get("goal"), MAX_GOAL)
                     and _text(group.get("reason"), 128) and isinstance(group.get("results"), list)):
                 out["subgoals"].append({"goal": group["goal"], "reason": group["reason"],
                                         "results": _hits(group["results"])})
@@ -102,6 +106,13 @@ def lookup(goal, problem):
 if __name__ == "__main__":
     goal = ""
     if not sys.stdin.isatty() and len(sys.argv) <= 2:
-        goal = sys.stdin.buffer.read(16385).decode("utf-8", errors="replace")
-    context = solve_context(goal.strip(), sys.argv[1] if len(sys.argv) == 2 else "")
+        # Allow four UTF-8 bytes per character and a final CRLF. Never send a prefix.
+        limit = 4 * MAX_GOAL + 2
+        data = sys.stdin.buffer.read(limit + 1)
+        if len(data) <= limit:
+            try:
+                goal = data.decode("utf-8").strip()
+            except UnicodeDecodeError:
+                pass
+    context = solve_context(goal, sys.argv[1] if len(sys.argv) == 2 else "")
     sys.stdout.buffer.write((json.dumps(context, ensure_ascii=False) + "\n").encode())

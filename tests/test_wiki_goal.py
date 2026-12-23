@@ -1,17 +1,37 @@
-"""Run with python3 -m unittest discover -s tests -p test_wiki_goal.py."""
+"""Run with python3 -I tests/test_wiki_goal.py."""
+import io
 import json
+import runpy
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
-from tools.wiki_goal import lookup, solve_context
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
+sys.path.insert(0, str(TOOLS))
+from wiki_goal import lookup, solve_context
 
 
-@patch("tools.wiki_goal.http.client.HTTPSConnection")
+@patch("http.client.HTTPSConnection")
 class WikiGoalTest(unittest.TestCase):
     def test_skip_invalid_input(self, client):
-        for goal in ["", "x" * 4097]:
-            self.assertEqual(lookup(goal, "p"), [])
+        for goal, problem in [(None, "p"), ("", "p"), ("  ", "p"), ("x" * 4097, "p"),
+                              ("True", "p" * 161), ("True", {"note": "private"})]:
+            with self.subTest(goal=goal, problem=problem):
+                self.assertEqual(lookup(goal, problem), [])
         client.assert_not_called()
+
+    def test_cli_never_sends_a_damaged_or_truncated_goal(self, client):
+        response = client.return_value.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b'{"results":[]}'
+        for data in (b"\xffTrue", b"True" + b" " * 16384 + b" -> False", "⊢ True\n".encode()):
+            with patch("sys.argv", ["wiki_goal.py"]), patch("sys.stdin", io.TextIOWrapper(io.BytesIO(data))), \
+                    patch("sys.stdout", io.TextIOWrapper(io.BytesIO())):
+                runpy.run_path(str(TOOLS / "wiki_goal.py"), run_name="__main__")
+        request = client.return_value.request
+        request.assert_called_once()
+        self.assertEqual(json.loads(request.call_args.args[2]), {"goal": "⊢ True"})
 
     def test_private_context_is_not_forwarded(self, client):
         conn = client.return_value
@@ -95,3 +115,7 @@ class WikiGoalTest(unittest.TestCase):
         conn.request.side_effect = TimeoutError()
         self.assertEqual(lookup("True", ""), [])
         self.assertEqual(conn.request.call_count, 7)
+
+
+if __name__ == "__main__":
+    unittest.main()
