@@ -160,86 +160,8 @@ def finiteRow (i : Fin 26) : Bool :=
   (List.finRange 26).all fun j => (List.finRange 5).all fun q =>
     decide (good (allowed i) (allowed j) q (witness i j q))
 
-theorem row0 : finiteRow 0 = true := by decide
-
-theorem row1 : finiteRow 1 = true := by decide
-
-theorem row2 : finiteRow 2 = true := by decide
-
-theorem row3 : finiteRow 3 = true := by decide
-
-theorem row4 : finiteRow 4 = true := by decide
-
-theorem row5 : finiteRow 5 = true := by decide
-
-theorem row6 : finiteRow 6 = true := by decide
-
-theorem row7 : finiteRow 7 = true := by decide
-
-theorem row8 : finiteRow 8 = true := by decide
-
-theorem row9 : finiteRow 9 = true := by decide
-
-theorem row10 : finiteRow 10 = true := by decide
-
-theorem row11 : finiteRow 11 = true := by decide
-
-theorem row12 : finiteRow 12 = true := by decide
-
-theorem row13 : finiteRow 13 = true := by decide
-
-theorem row14 : finiteRow 14 = true := by decide
-
-theorem row15 : finiteRow 15 = true := by decide
-
-theorem row16 : finiteRow 16 = true := by decide
-
-theorem row17 : finiteRow 17 = true := by decide
-
-theorem row18 : finiteRow 18 = true := by decide
-
-theorem row19 : finiteRow 19 = true := by decide
-
-theorem row20 : finiteRow 20 = true := by decide
-
-theorem row21 : finiteRow 21 = true := by decide
-
-theorem row22 : finiteRow 22 = true := by decide
-
-theorem row23 : finiteRow 23 = true := by decide
-
-theorem row24 : finiteRow 24 = true := by decide
-
-theorem row25 : finiteRow 25 = true := by decide
-
-theorem checkedRow (i : Fin 26) : finiteRow i = true := by
-  fin_cases i
-  · exact row0
-  · exact row1
-  · exact row2
-  · exact row3
-  · exact row4
-  · exact row5
-  · exact row6
-  · exact row7
-  · exact row8
-  · exact row9
-  · exact row10
-  · exact row11
-  · exact row12
-  · exact row13
-  · exact row14
-  · exact row15
-  · exact row16
-  · exact row17
-  · exact row18
-  · exact row19
-  · exact row20
-  · exact row21
-  · exact row22
-  · exact row23
-  · exact row24
-  · exact row25
+set_option maxHeartbeats 10000000 in
+theorem checkedRow : ∀ i, finiteRow i = true := by decide +kernel
 
 theorem finiteCheck (i j : Fin 26) (q : Fin 5) :
     ∃ o : Fin 34, good (allowed i) (allowed j) q o := by

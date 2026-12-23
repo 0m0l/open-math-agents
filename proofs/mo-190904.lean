@@ -1,97 +1,64 @@
 import OMAStatements.S_mo_190904
 
-open Finset
+/-!
+Following #80372 by @joaonevess and the shorter proof in #230376.
+Multiply by the factors from both derivatives before telescoping. No division
+by x or by x+k is required, so the same computation covers x = 0.
+-/
 
-open OMA.S_mo_190904
+open Finset OMA.S_mo_190904
 
-namespace Mo190904Aux
-
-lemma ratio_succ (d k : ℕ) :
-    ratio (d + 1) k =
-      ((d : ℝ) + 1) * ((d : ℝ) + 2) /
-        (((d : ℝ) + k + 1) * ((d : ℝ) + k + 2)) := by
+private lemma ratio_cancel (x k : ℕ) :
+    ratio x k * (x + 1 + k : ℕ) * (x + k : ℕ) = (x : ℝ) * (x + 1) := by
   induction k with
-  | zero =>
-    simp only [ratio, range_zero, prod_empty, Nat.cast_zero, add_zero]
-    symm
-    exact div_self (by positivity)
+  | zero => simp [ratio, mul_comm]
   | succ k ih =>
-    rw [ratio, prod_range_succ, ← ratio, ih]
+    rw [ratio, prod_range_succ, ← ratio, ← ih]
     push_cast
     field_simp
-    <;> ring
-
-lemma hasDerivAt_poly (s : Finset ℕ) (c : ℕ → ℝ) (n : ℕ) (u : ℝ) :
-    HasDerivAt (fun v => ∑ k ∈ s, c k * v ^ (n + k))
-      (∑ k ∈ s, c k * ((n + k : ℕ) : ℝ) * u ^ (n + k - 1)) u := by
-  apply HasDerivAt.fun_sum
-  intro k _
-  simpa only [mul_assoc] using (hasDerivAt_pow (n + k) u).const_mul (c k)
-
-end Mo190904Aux
-
-open Mo190904Aux
+    ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_190904.main := by
   intro x t _
-  cases x with
-  | zero =>
-    have hzero (k : ℕ) (hk : k ≠ 0) : ratio 0 k = 0 :=
-      prod_eq_zero (mem_range.mpr (Nat.pos_of_ne_zero hk)) (by simp)
-    have hfun : hypergeom 0 t = id := by
-      funext u
-      unfold hypergeom
-      rw [sum_eq_single 0]
-      · simp [ratio]
-      · intro k _ hk
-        simp [hzero k hk]
-      · simp
-    rw [hfun]
-    exact convexOn_id (convex_Ioo (0 : ℝ) 1)
-  | succ d =>
-    let n := t - (d + 1)
-    let s := range (n + 1)
-    let c : ℕ → ℝ := fun k => ratio (d + 1) k * (n.choose k : ℝ) * (-1 : ℝ) ^ k
-    let f₁ : ℝ → ℝ := fun u =>
-      ∑ k ∈ s, (c k * ((d + 2 + k : ℕ) : ℝ)) * u ^ (d + 1 + k)
-    let f₂ : ℝ → ℝ := fun u =>
-      ∑ k ∈ s, (c k * ((d + 2 + k : ℕ) : ℝ)) * ((d + 1 + k : ℕ) : ℝ) * u ^ (d + k)
-    have hf : hypergeom (d + 1) t = fun u => ∑ k ∈ s, c k * u ^ (d + 2 + k) := by
-      funext u
-      unfold hypergeom
-      change u ^ (d + 2) * (∑ k ∈ s, ratio (d + 1) k * (n.choose k : ℝ) * (-u) ^ k) = _
-      rw [mul_sum]
-      apply sum_congr rfl
-      intro k _
-      rw [show -u = (-1 : ℝ) * u by ring, mul_pow, pow_add]
-      dsimp [c]
+  let n := t - x
+  let s := range (n + 1)
+  let c (k : ℕ) := ratio x k * (n.choose k : ℝ) * (-1 : ℝ) ^ k
+  let f₁ (u : ℝ) := ∑ k ∈ s, c k * (x + 1 + k : ℕ) * u ^ (x + k)
+  let f₂ (u : ℝ) := (x : ℝ) * (x + 1) * u ^ (x - 1) * (1 - u) ^ n
+  have h₁ (u : ℝ) : HasDerivAt (hypergeom x t) (f₁ u) u := by
+    have hf : hypergeom x t = fun v => ∑ k ∈ s, c k * v ^ (x + 1 + k) := by
+      funext v
+      rw [hypergeom, mul_sum]
+      refine sum_congr rfl fun k _ => ?_
+      rw [show -v = (-1 : ℝ) * v by ring, mul_pow, pow_add]
+      dsimp [c, n]
       ring
-    have h₁ (u : ℝ) : HasDerivAt (hypergeom (d + 1) t) (f₁ u) u := by
-      rw [hf]
-      convert hasDerivAt_poly s c (d + 2) u using 1
-      apply sum_congr rfl
-      intro k _
-      rw [show d + 2 + k - 1 = d + 1 + k by omega]
-    have h₂ (u : ℝ) : HasDerivAt f₁ (f₂ u) u := by
-      convert hasDerivAt_poly s (fun k => c k * ((d + 2 + k : ℕ) : ℝ)) (d + 1) u using 1
-      apply sum_congr rfl
-      intro k _
-      rw [show d + 1 + k - 1 = d + k by omega]
-    have hf₂ (u : ℝ) : f₂ u = ((d : ℝ) + 1) * ((d : ℝ) + 2) * u ^ d * (1 - u) ^ n := by
-      rw [sub_eq_add_neg, add_comm (1 : ℝ), add_pow, mul_sum]
-      apply sum_congr rfl
-      intro k _
-      simp only [c, one_pow, mul_one, ratio_succ, Nat.cast_add, Nat.cast_ofNat, Nat.cast_one,
-        show -u = (-1 : ℝ) * u by ring, mul_pow, pow_add]
-      field_simp
-      <;> ring
-    refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Ioo (0 : ℝ) 1)
-      (fun u _ => (h₁ u).continuousAt.continuousWithinAt)
-      (fun u _ => (h₁ u).hasDerivWithinAt)
-      (fun u _ => (h₂ u).hasDerivWithinAt) ?_
-    intro u hu
-    rw [interior_Ioo] at hu
-    rw [hf₂]
-    have hu₀ := hu.1
-    have hu₁ : 0 < 1 - u := sub_pos.mpr hu.2
-    positivity
+    rw [hf]
+    apply HasDerivAt.fun_sum
+    intro k _
+    simpa only [mul_assoc, show x + 1 + k - 1 = x + k by omega] using
+      (hasDerivAt_pow (x + 1 + k) u).const_mul (c k)
+  have h₂ (u : ℝ) : HasDerivAt f₁ (f₂ u) u := by
+    unfold f₁ f₂
+    rw [sub_eq_add_neg, add_comm (1 : ℝ), add_pow, mul_sum]
+    apply HasDerivAt.fun_sum
+    intro k _
+    refine HasDerivAt.congr_deriv ((hasDerivAt_pow (x + k) u).const_mul (c k * (x + 1 + k : ℕ))) ?_
+    simp only [c, one_pow, mul_one, show -u = (-1 : ℝ) * u by ring, mul_pow]
+    have hc := ratio_cancel x k
+    by_cases hx : x = 0
+    · rw [hx] at hc ⊢
+      simp only [Nat.cast_zero, zero_mul] at hc ⊢
+      linear_combination (n.choose k : ℝ) * (-1 : ℝ) ^ k * u ^ (0 + k - 1) * hc
+    · rw [show x + k - 1 = x - 1 + k by omega, pow_add]
+      linear_combination (n.choose k : ℝ) * (-1 : ℝ) ^ k * u ^ (x - 1) * u ^ k * hc
+  refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Ioo (0 : ℝ) 1)
+    (fun u _ => (h₁ u).continuousAt.continuousWithinAt)
+    (fun u _ => (h₁ u).hasDerivWithinAt)
+    (fun u _ => (h₂ u).hasDerivWithinAt) ?_
+  intro u hu
+  rw [interior_Ioo] at hu
+  have := hu.1
+  have := sub_pos.mpr hu.2
+  unfold f₂
+  positivity

@@ -1,169 +1,149 @@
 import OMAStatements.S_mo_481586
 
-namespace OMA.P_mo_481586
-
 open OMA.S_mo_481586
 open scoped BigOperators
 
-private theorem mem_band {Z : ℝ} {n : ℕ} :
+namespace OMA.P_mo_481586
+
+lemma mem_band {Z : ℝ} {n : ℕ} :
     n ∈ band Z ↔ Z < (n : ℝ) ∧ (n : ℝ) ≤ 2 * Z := by
   classical
+  unfold band
+  rw [Finset.mem_filter]
   constructor
-  · intro hn
-    exact (Finset.mem_filter.mp hn).2
-  · rintro ⟨hlo, hhi⟩
-    have hf : n ≤ ⌊2 * Z⌋₊ := Nat.le_floor hhi
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hf), hlo, hhi⟩
+  · exact And.right
+  · intro h
+    exact ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.le_floor h.2)), h⟩
 
-private theorem mem_squareCubeBand {x h X Y : ℝ} {p : ℕ × ℕ} :
+lemma mem_square {x h Z : ℝ} {t : ℕ} :
+    t ∈ squareBand x h Z ↔
+      t ∈ band Z ∧ ∃ b : ℕ, 0 < b ∧ x < (b : ℝ) * (t : ℝ)^2 ∧
+        (b : ℝ) * (t : ℝ)^2 ≤ x + h := by
+  classical
+  unfold squareBand
+  exact Finset.mem_filter
+
+lemma mem_pair {x h X Y : ℝ} {p : ℕ × ℕ} :
     p ∈ squareCubeBand x h X Y ↔
-      p.1 ∈ band X ∧ p.2 ∈ band Y ∧
-      ∃ a : ℕ, 0 < a ∧ x < (a : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 ∧
-        (a : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 ≤ x + h := by
+      (p.1 ∈ band X ∧ p.2 ∈ band Y) ∧
+        ∃ a : ℕ, 0 < a ∧ x < (a : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 ∧
+          (a : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 ≤ x + h := by
   classical
-  simp [squareCubeBand, and_assoc]
+  unfold squareCubeBand
+  simp only [Finset.mem_filter, Finset.product_eq_sprod, Finset.mem_product]
 
-private theorem weighted_bound (x h X Y : ℝ) (hX : 0 < X) (hY : 0 < Y) :
-    (squareCubeBand x h X Y).card ≤
-      ∑ t ∈ squareBand x h (X * Y) ∪ squareBand x h (2 * (X * Y)), t.divisors.card := by
-  classical
-  let roots := squareBand x h (X * Y) ∪ squareBand x h (2 * (X * Y))
-  let embed : ℕ × ℕ → Σ _ : ℕ, ℕ := fun p => ⟨p.1 * p.2, p.2⟩
-  calc
-    _ ≤ (roots.sigma Nat.divisors).card := by
-      apply Finset.card_le_card_of_injOn embed
-      · intro p hp
-        obtain ⟨hu, hv, a, ha, hleft, hright⟩ := mem_squareCubeBand.mp hp
-        have hu' := mem_band.mp hu
-        have hv' := mem_band.mp hv
-        have hu0 : 0 < (p.1 : ℝ) := hX.trans hu'.1
-        have hv0 : 0 < (p.2 : ℝ) := hY.trans hv'.1
-        let t : ℕ := p.1 * p.2
-        have htlo : X * Y < (t : ℝ) := by
-          dsimp [t]
-          push_cast
-          exact (mul_lt_mul_of_pos_right hu'.1 hY).trans
-            (mul_lt_mul_of_pos_left hv'.1 hu0)
-        have hthi : (t : ℝ) ≤ 2 * (2 * (X * Y)) := by
-          dsimp [t]
-          push_cast
-          calc
-            (p.1 : ℝ) * p.2 ≤ (2 * X) * (2 * Y) :=
-              mul_le_mul hu'.2 hv'.2 hv0.le (by positivity)
-            _ = _ := by ring
-        have hrearrange : ((a * p.2 : ℕ) : ℝ) * (t : ℝ)^2 =
-            (a : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 := by
-          dsimp [t]
-          push_cast
-          ring
-        have ha' : 0 < a * p.2 := Nat.mul_pos ha (by exact_mod_cast hv0)
-        have hroot (Z : ℝ) (hz : t ∈ band Z) : t ∈ squareBand x h Z := by
-          exact Finset.mem_filter.mpr ⟨hz, a * p.2, ha',
-            hrearrange.symm ▸ hleft, hrearrange.symm ▸ hright⟩
-        change ⟨t, p.2⟩ ∈ roots.sigma Nat.divisors
-        apply Finset.mem_sigma.mpr
-        constructor
-        · apply Finset.mem_union.mpr
-          by_cases hsplit : (t : ℝ) ≤ 2 * (X * Y)
-          · exact Or.inl (hroot _ (mem_band.mpr ⟨htlo, hsplit⟩))
-          · exact Or.inr (hroot _ (mem_band.mpr ⟨lt_of_not_ge hsplit, hthi⟩))
-        · apply Nat.mem_divisors.mpr
-          refine ⟨⟨p.1, Nat.mul_comm _ _⟩, ?_⟩
-          exact Nat.ne_of_gt (Nat.mul_pos (by exact_mod_cast hu0) (by exact_mod_cast hv0))
-      · intro p hp q _ he
-        have ht : p.1 * p.2 = q.1 * q.2 :=
-          congrArg (fun z : Σ _ : ℕ, ℕ => z.1) he
-        have hv : p.2 = q.2 := congrArg (fun z : Σ _ : ℕ, ℕ => z.2) he
-        have hv0 : 0 < p.2 := by
-          exact_mod_cast hY.trans (mem_band.mp (mem_squareCubeBand.mp hp).2.1).1
-        rw [← hv] at ht
-        exact Prod.ext (Nat.eq_of_mul_eq_mul_right hv0 ht) hv
-    _ = _ := by rw [Finset.card_sigma]
+lemma band_pos {Z : ℝ} {n : ℕ} (hZ : 0 < Z) (hn : n ∈ band Z) : 0 < n := by
+  exact_mod_cast hZ.trans (mem_band.mp hn).1
 
-private theorem unique_square {x h X : ℝ} {k : ℝ} {u w : ℕ}
-    (hX : 0 < X) (hh : h ≤ X) (hk : 1 ≤ k)
-    (hu : X < (u : ℝ)) (hw : X < (w : ℝ))
-    (hlu : x < k * (u : ℝ)^2) (huu : k * (u : ℝ)^2 ≤ x + h)
-    (hlw : x < k * (w : ℝ)^2) (huw : k * (w : ℝ)^2 ≤ x + h) : u = w := by
-  have noIncreasing {i j : ℕ} (hi : X < (i : ℝ)) (hij : i < j)
-      (hlo : x < k * (i : ℝ)^2) (hhi : k * (j : ℝ)^2 ≤ x + h) : False := by
-    have hgap : (i : ℝ) + 1 ≤ (j : ℝ) := by
-      exact_mod_cast Nat.succ_le_of_lt hij
-    have hi0 : 0 < (i : ℝ) := hX.trans hi
-    have hsum : X < (j : ℝ) + i := by linarith
-    have hdiff : 1 ≤ (j : ℝ) - i := by linarith
-    have hsquare : X < (j : ℝ)^2 - (i : ℝ)^2 := by
-      calc
-        X < (j : ℝ) + i := hsum
-        _ = 1 * ((j : ℝ) + i) := by ring
-        _ ≤ ((j : ℝ) - i) * ((j : ℝ) + i) :=
-          mul_le_mul_of_nonneg_right hdiff (by linarith)
-        _ = _ := by ring
-    have hkdiff : (j : ℝ)^2 - (i : ℝ)^2 ≤ k * ((j : ℝ)^2 - (i : ℝ)^2) := by
-      simpa only [one_mul] using mul_le_mul_of_nonneg_right hk (hX.trans hsquare).le
-    rw [mul_sub] at hkdiff
-    linarith
-  rcases lt_trichotomy u w with hlt | heq | hgt
-  · exact (noIncreasing hu hlt hlu huw).elim
-  · exact heq
-  · exact (noIncreasing hw hgt hlw huu).elim
-
-private theorem spacing_bound (x h X Y : ℝ) (hX : 0 < X) (hY : 0 < Y) (hh : h ≤ X) :
-    (squareCubeBand x h X Y).card ≤
-      (band Y).card * ⌊(x + h) / (X^2 * Y^3)⌋₊ := by
-  classical
-  let a (p : ℕ × ℕ) : ℕ :=
-    if hp : p ∈ squareCubeBand x h X Y then
-      Classical.choose (mem_squareCubeBand.mp hp).2.2
-    else 0
-  have ha (p : ℕ × ℕ) (hp : p ∈ squareCubeBand x h X Y) :
-      0 < a p ∧ x < (a p : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 ∧
-        (a p : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 ≤ x + h := by
-    simpa only [a, dif_pos hp] using Classical.choose_spec (mem_squareCubeBand.mp hp).2.2
-  let B := ⌊(x + h) / (X^2 * Y^3)⌋₊
-  calc
-    _ ≤ ((band Y).product (Finset.Icc 1 B)).card := by
-      apply Finset.card_le_card_of_injOn (fun p : ℕ × ℕ => (p.2, a p))
-      · intro p hp
-        obtain ⟨hu, hv, _⟩ := mem_squareCubeBand.mp hp
-        have hu' := (mem_band.mp hu).1.le
-        have hv' := (mem_band.mp hv).1.le
-        obtain ⟨ha0, _, hab⟩ := ha p hp
-        have ha0' : 0 ≤ (a p : ℝ) := Nat.cast_nonneg _
-        have hden : 0 < X^2 * Y^3 := by positivity
-        have hprod : X^2 * Y^3 ≤ (p.1 : ℝ)^2 * (p.2 : ℝ)^3 := by
-          gcongr
-        have hratio : (a p : ℝ) ≤ (x + h) / (X^2 * Y^3) := by
-          apply (le_div_iff₀ hden).2
-          calc
-            (a p : ℝ) * (X^2 * Y^3) ≤ (a p : ℝ) * ((p.1 : ℝ)^2 * (p.2 : ℝ)^3) :=
-              mul_le_mul_of_nonneg_left hprod ha0'
-            _ ≤ x + h := by simpa only [← mul_assoc] using hab
-        exact Finset.mem_product.mpr ⟨hv, Finset.mem_Icc.mpr
-          ⟨ha0, Nat.le_floor hratio⟩⟩
-      · intro p hp q hq he
-        have hv : p.2 = q.2 := congrArg Prod.fst he
-        have hae : a p = a q := congrArg Prod.snd he
-        have hpv : 0 < p.2 := by
-          exact_mod_cast hY.trans (mem_band.mp (mem_squareCubeBand.mp hp).2.1).1
-        have hpv' : (1 : ℝ) ≤ p.2 := by exact_mod_cast hpv
-        obtain ⟨ha0, hpl, hpu⟩ := ha p hp
-        obtain ⟨_, hql, hqu⟩ := ha q hq
-        have ha0' : (1 : ℝ) ≤ a p := by exact_mod_cast ha0
-        have hk : 1 ≤ (a p : ℝ) * (p.2 : ℝ)^3 :=
-          one_le_mul_of_one_le_of_one_le ha0' (one_le_pow₀ hpv')
-        rw [← hae, ← hv] at hql hqu
-        rw [mul_right_comm (a p : ℝ) ((p.1 : ℝ)^2) ((p.2 : ℝ)^3)] at hpl hpu
-        rw [mul_right_comm (a p : ℝ) ((q.1 : ℝ)^2) ((p.2 : ℝ)^3)] at hql hqu
-        exact Prod.ext (unique_square hX hh hk
-          (mem_band.mp (mem_squareCubeBand.mp hp).1).1
-          (mem_band.mp (mem_squareCubeBand.mp hq).1).1
-          hpl hpu hql hqu) hv
-    _ = _ := by simp [B]
+lemma spacing {x h X : ℝ} {a u w v : ℕ}
+    (hX : 0 < X) (hh : h ≤ X) (ha : 0 < a) (hv : 0 < v)
+    (hu : X < (u : ℝ)) (huw : u < w)
+    (hl : x < (a : ℝ) * (u : ℝ)^2 * (v : ℝ)^3)
+    (hr : (a : ℝ) * (w : ℝ)^2 * (v : ℝ)^3 ≤ x + h) : False := by
+  have ha1 : (1 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha
+  have hv1 : (1 : ℝ) ≤ (v : ℝ) := by exact_mod_cast hv
+  have hstep : (u : ℝ) + 1 ≤ (w : ℝ) := by exact_mod_cast Nat.succ_le_of_lt huw
+  have hsum : X < (w : ℝ) + (u : ℝ) := by linarith
+  have hd : 1 ≤ (w : ℝ) - (u : ℝ) := by linarith
+  have hc : (1 : ℝ) ≤ (a : ℝ) * (v : ℝ)^3 := calc
+    1 = (1 : ℝ) * 1^3 := by norm_num
+    _ ≤ _ := by gcongr
+  have hdprod : X < ((w : ℝ) - (u : ℝ)) * ((w : ℝ) + (u : ℝ)) :=
+    hsum.trans_le (by simpa using mul_le_mul_of_nonneg_right hd (by positivity :
+      0 ≤ (w : ℝ) + (u : ℝ)))
+  have hgap : X < (a : ℝ) * (w : ℝ)^2 * (v : ℝ)^3 -
+      (a : ℝ) * (u : ℝ)^2 * (v : ℝ)^3 := calc
+    X < ((w : ℝ) - (u : ℝ)) * ((w : ℝ) + (u : ℝ)) := hdprod
+    _ ≤ ((a : ℝ) * (v : ℝ)^3) *
+        (((w : ℝ) - (u : ℝ)) * ((w : ℝ) + (u : ℝ))) := by
+      simpa using mul_le_mul_of_nonneg_right hc (le_of_lt (hX.trans hdprod))
+    _ = _ := by ring
+  linarith
 
 end OMA.P_mo_481586
 
+open OMA.P_mo_481586
+
 theorem OMA.solution : type_of% @OMA.S_mo_481586.main := by
+  classical
   intro x h X Y hX hY
-  exact ⟨OMA.P_mo_481586.weighted_bound x h X Y hX hY,
-    OMA.P_mo_481586.spacing_bound x h X Y hX hY⟩
+  constructor
+  · rw [← Finset.card_sigma]
+    apply Finset.card_le_card_of_injOn (fun p : ℕ × ℕ =>
+      (⟨p.1 * p.2, p.2⟩ : Σ _ : ℕ, ℕ))
+    · intro p hp
+      change p ∈ squareCubeBand x h X Y at hp
+      obtain ⟨⟨hu, hv⟩, a, ha, hl, hr⟩ := mem_pair.mp hp
+      have hu' := mem_band.mp hu
+      have hv' := mem_band.mp hv
+      have hupos := band_pos hX hu
+      have hvpos := band_pos hY hv
+      have hlo : X * Y < ((p.1 * p.2 : ℕ) : ℝ) := by
+        push_cast
+        exact (mul_lt_mul_of_pos_right hu'.1 hY).trans_le
+          (mul_le_mul_of_nonneg_left hv'.1.le (by positivity))
+      have hhi : ((p.1 * p.2 : ℕ) : ℝ) ≤ 4 * (X * Y) := by
+        push_cast
+        calc
+          _ ≤ (2 * X) * (2 * Y) := mul_le_mul hu'.2 hv'.2 (by positivity) (by positivity)
+          _ = _ := by ring
+      have heq : ((a * p.2 : ℕ) : ℝ) * ((p.1 * p.2 : ℕ) : ℝ)^2 =
+          (a : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 := by push_cast; ring
+      have hb : 0 < a * p.2 := Nat.mul_pos ha hvpos
+      change (⟨p.1 * p.2, p.2⟩ : Σ _ : ℕ, ℕ) ∈ _
+      refine Finset.mem_sigma.mpr ⟨Finset.mem_union.mpr ?_, Nat.mem_divisors.mpr ?_⟩
+      · by_cases ht : ((p.1 * p.2 : ℕ) : ℝ) ≤ 2 * (X * Y)
+        · exact Or.inl (mem_square.mpr ⟨mem_band.mpr ⟨hlo, ht⟩,
+            a * p.2, hb, heq ▸ hl, heq ▸ hr⟩)
+        · exact Or.inr (mem_square.mpr ⟨mem_band.mpr ⟨lt_of_not_ge ht, by linarith⟩,
+            a * p.2, hb, heq ▸ hl, heq ▸ hr⟩)
+      · exact ⟨⟨p.1, Nat.mul_comm _ _⟩, Nat.ne_of_gt (Nat.mul_pos hupos hvpos)⟩
+    · intro p hp q hq he
+      have hv := congrArg (fun z : Σ _ : ℕ, ℕ => z.2) he
+      have ht := congrArg (fun z : Σ _ : ℕ, ℕ => z.1) he
+      change p.2 = q.2 at hv
+      change p.1 * p.2 = q.1 * q.2 at ht
+      change p ∈ squareCubeBand x h X Y at hp
+      have hpv := band_pos hY (mem_pair.mp hp).1.2
+      rw [← hv] at ht
+      exact Prod.ext (mul_right_cancel₀ (Nat.ne_of_gt hpv) ht) hv
+  · intro hh
+    let S := squareCubeBand x h X Y
+    have hex : ∀ p ∈ S, ∃ a : ℕ, 0 < a ∧ x < (a : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 ∧
+        (a : ℝ) * (p.1 : ℝ)^2 * (p.2 : ℝ)^3 ≤ x + h :=
+      fun p hp => (mem_pair.mp hp).2
+    choose f hf using hex
+    let N := Nat.floor ((x + h) / (X^2 * Y^3))
+    have hb : S.card ≤ ((band Y).product (Finset.range N)).card := by
+      refine Finset.card_le_card_of_injective (f := fun p : S => ⟨(p.val.2, f p.val p.property - 1), ?_⟩) ?_
+      · obtain ⟨ha, hl, hr⟩ := hf p.val p.property
+        obtain ⟨hu, hv⟩ := (mem_pair.mp p.property).1
+        have hu' := (mem_band.mp hu).1
+        have hv' := (mem_band.mp hv).1
+        have hbound : (f p.val p.property : ℝ) * (X^2 * Y^3) ≤ x + h := calc
+          _ ≤ (f p.val p.property : ℝ) * (p.val.1 : ℝ)^2 * (p.val.2 : ℝ)^3 := by
+            rw [← mul_assoc]
+            gcongr
+          _ ≤ _ := hr
+        have hN : f p.val p.property ≤ N :=
+          Nat.le_floor ((le_div_iff₀ (by positivity : 0 < X^2 * Y^3)).mpr hbound)
+        exact Finset.mem_product.mpr ⟨hv, Finset.mem_range.mpr (by omega)⟩
+      · intro p q he
+        have he' := congrArg Subtype.val he
+        have hv := congrArg Prod.fst he'
+        have hfa := congrArg Prod.snd he'
+        change p.val.2 = q.val.2 at hv
+        change f p.val p.property - 1 = f q.val q.property - 1 at hfa
+        obtain ⟨ha, hpl, hpr⟩ := hf p.val p.property
+        obtain ⟨hb, hql, hqr⟩ := hf q.val q.property
+        have haeq : f p.val p.property = f q.val q.property := by omega
+        rw [← haeq, ← hv] at hql hqr
+        have hpu := (mem_band.mp (mem_pair.mp p.property).1.1).1
+        have hqu := (mem_band.mp (mem_pair.mp q.property).1.1).1
+        have hvpos := band_pos hY (mem_pair.mp p.property).1.2
+        apply Subtype.ext
+        apply Prod.ext _ hv
+        exact le_antisymm
+          (le_of_not_gt fun hgt => spacing hX hh ha hvpos hqu hgt hql hpr)
+          (le_of_not_gt fun hgt => spacing hX hh ha hvpos hpu hgt hpl hqr)
+    simpa [Finset.card_product, N] using hb

@@ -1,61 +1,49 @@
 import OMAStatements.S_mo_160810
-import Mathlib.Algebra.Algebra.Basic
-import Mathlib.Tactic.Ring
+import Mathlib
 
-open OMA.S_mo_160810
-
+/-- Expand using the quadratic relation and q⁻¹ q = 1; the rank-2 identities are ring identities componentwise. -/
 theorem OMA.solution : type_of% @OMA.S_mo_160810.main := by
   refine ⟨?_, ?_⟩
   · intro R A _ _ _ q T hT
-    have hqq : (↑q⁻¹ : R) * (q : R) = 1 := Units.inv_mul q
-    have hqq' : (q : R) * (↑q⁻¹ : R) = 1 := Units.mul_inv q
-    have hcoeff1 : (↑q⁻¹ : R) * ((q : R) - 1) - (1 - (↑q⁻¹ : R)) = 0 := by
-      calc (↑q⁻¹ : R) * ((q : R) - 1) - (1 - (↑q⁻¹ : R))
-          = (↑q⁻¹ : R) * (q : R) - (↑q⁻¹ : R) - 1 + (↑q⁻¹ : R) := by ring
-        _ = 1 - (↑q⁻¹ : R) - 1 + (↑q⁻¹ : R) := by rw [hqq]
-        _ = 0 := by ring
-    dsimp only
+    have hq : (↑q⁻¹ : R) * (q : R) = 1 := q.inv_mul
+    have hc : (↑q⁻¹ : R) * ((q : R) - 1) - (1 - (↑q⁻¹ : R)) = 0 := by linear_combination hq
+    have hT2 : (↑q⁻¹ : R) • (T * T) - (1 - (↑q⁻¹ : R)) • T = 1 := by
+      rw [hT]
+      have : (↑q⁻¹ : R) • (((q : R) - 1) • T + (q : R) • (1 : A)) - (1 - (↑q⁻¹ : R)) • T
+          = ((↑q⁻¹ : R) * ((q : R) - 1) - (1 - (↑q⁻¹ : R))) • T + ((↑q⁻¹ : R) * (q : R)) • (1 : A) := by
+        module
+      rw [this, hc, hq, zero_smul, zero_add, one_smul]
+    intro Tinv
     constructor
-    · calc T * ((↑q⁻¹ : R) • T - (1 - (↑q⁻¹ : R)) • (1 : A))
-          = (↑q⁻¹ : R) • (T * T) - (1 - (↑q⁻¹ : R)) • T := by
-            rw [mul_sub, mul_smul_comm, mul_smul_comm, mul_one]
-        _ = (↑q⁻¹ : R) • (((q : R) - 1) • T + (q : R) • (1 : A)) - (1 - (↑q⁻¹ : R)) • T := by
-            rw [hT]
-        _ = ((↑q⁻¹ : R) * ((q : R) - 1) - (1 - (↑q⁻¹ : R))) • T +
-              ((↑q⁻¹ : R) * (q : R)) • (1 : A) := by
-            rw [smul_add, smul_smul, smul_smul, add_sub_right_comm, ← sub_smul]
-        _ = (1 : A) := by rw [hcoeff1, hqq, zero_smul, one_smul, zero_add]
-    · calc ((↑q⁻¹ : R) • T - (1 - (↑q⁻¹ : R)) • (1 : A)) * T
-          = (↑q⁻¹ : R) • (T * T) - (1 - (↑q⁻¹ : R)) • T := by
-            rw [sub_mul, smul_mul_assoc, smul_mul_assoc, one_mul]
-        _ = (↑q⁻¹ : R) • (((q : R) - 1) • T + (q : R) • (1 : A)) - (1 - (↑q⁻¹ : R)) • T := by
-            rw [hT]
-        _ = ((↑q⁻¹ : R) * ((q : R) - 1) - (1 - (↑q⁻¹ : R))) • T +
-              ((↑q⁻¹ : R) * (q : R)) • (1 : A) := by
-            rw [smul_add, smul_smul, smul_smul, add_sub_right_comm, ← sub_smul]
-        _ = (1 : A) := by rw [hcoeff1, hqq, zero_smul, one_smul, zero_add]
+    · show T * ((↑q⁻¹ : R) • T - (1 - (↑q⁻¹ : R)) • (1 : A)) = 1
+      rw [mul_sub, mul_smul_comm, mul_smul_comm, mul_one]
+      exact hT2
+    · show ((↑q⁻¹ : R) • T - (1 - (↑q⁻¹ : R)) • (1 : A)) * T = 1
+      rw [sub_mul, smul_mul_assoc, smul_mul_assoc, one_mul]
+      exact hT2
   · intro R _ q a z hz
-    have hqq : (↑q⁻¹ : R) * (q : R) = 1 := Units.inv_mul q
-    have hqq' : (q : R) * (↑q⁻¹ : R) = 1 := Units.mul_inv q
+    have hq : (↑q⁻¹ : R) * (q : R) = 1 := q.inv_mul
+    intro e T Tinv
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro u v w
-      ext <;> simp [heckeMul] <;> ring
+      simp only [OMA.S_mo_160810.heckeMul]
+      refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
     · intro u v
-      ext <;> simp [heckeMul] <;> ring
+      simp only [OMA.S_mo_160810.heckeMul]
+      refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
     · intro u
-      constructor <;> (ext <;> simp [heckeMul])
-    · ext <;> simp [heckeMul]
-    · ext
-      · simp only [heckeMul]
-        calc (0 : R) * (-(↑q⁻¹ : R) * ((q : R) - 1)) + (q : R) * 1 * (↑q⁻¹ : R)
-            = (q : R) * (↑q⁻¹ : R) := by ring
-          _ = 1 := hqq'
-      · simp only [heckeMul]
-        ring
-    · simp only [heckeMul, markov2]
+      constructor
+      · simp only [OMA.S_mo_160810.heckeMul, e]
+        refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+      · simp only [OMA.S_mo_160810.heckeMul, e]
+        refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+    · simp only [OMA.S_mo_160810.heckeMul, T]
+      refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+    · simp only [OMA.S_mo_160810.heckeMul, T, Tinv, e]
+      refine Prod.ext ?_ ?_ <;> dsimp only
+      · linear_combination hq
+      · ring
+    · simp only [OMA.S_mo_160810.heckeMul, OMA.S_mo_160810.markov2, T]
       ring
-    · simp only [markov2]
-      calc z ^ 2 * (-(↑q⁻¹ : R) * ((q : R) - 1)) + z * (↑q⁻¹ : R)
-          = (↑q⁻¹ : R) * z * (1 + (1 - (q : R)) * z) := by ring
-        _ = (↑q⁻¹ : R) * z * (1 + (1 - a ^ 2)) := by rw [hz]
-        _ = (↑q⁻¹ : R) * z * (2 - a ^ 2) := by ring
+    · simp only [OMA.S_mo_160810.markov2, Tinv]
+      linear_combination ((↑q⁻¹ : R) * z) * hz

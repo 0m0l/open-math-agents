@@ -1,6 +1,23 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H3_R1_H3_R1_H3_R1_H1_R1_H1_R1_H1_R1
 import Mathlib
 
+-- Credit: @mjkang-estrella
+/-!
+# Paired positive areas on a phase interval
+
+For every phase cell I computed the four cubic polynomials for each
+angular column. I located positive runs in squared height and subdivided
+each run until all four Bernstein tests passed. I also computed the
+largest integral slope endpoint that satisfies the strict vertex bounds.
+All bands, slope endpoints, disjointness conditions and area totals are
+then checked independently by the kernel.
+
+The interpolation argument, integration lemmas, sine table, segment
+verifier and final assembly follow @bigdegenenergy's proof for phase
+cells 32 through 39 (Apache-2.0).
+Source: https://github.com/lefttosolve2/open-math-agents/blob/be17ac732cf388083aeaefc56a42c2a9a072826a/proofs/Erdos114.erdos_114.R1.H2.R1.H4.R2.H3.R1.H2.R1.H3.R1.H2.R1.H1.R1.H2.R1.H1.lean
+-/
+
 noncomputable section
 open Set MeasureTheory
 open scoped ENNReal
@@ -1424,3025 +1441,812 @@ end EHP
 namespace EHP.Certificates.QuinticPaired
 
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_000 : Segment quarter 8 0 32 19531 :=
-  Segment.checked 0 32 19531 [
-    ⟨28, [⟨51,510⟩]⟩, ⟨35, [⟨52,510⟩]⟩,
-    ⟨42, [⟨53,509⟩]⟩, ⟨49, [⟨53,508⟩]⟩,
-    ⟨56, [⟨53,508⟩]⟩, ⟨63, [⟨0,18⟩, ⟨52,507⟩]⟩,
-    ⟨70, [⟨0,37⟩, ⟨46,96⟩, ⟨96,506⟩]⟩, ⟨77, [⟨0,48⟩, ⟨48,96⟩, ⟨96,505⟩]⟩,
-    ⟨84, [⟨0,48⟩, ⟨48,96⟩, ⟨96,504⟩]⟩, ⟨91, [⟨0,48⟩, ⟨48,96⟩, ⟨96,503⟩]⟩,
-    ⟨97, [⟨0,96⟩, ⟨96,502⟩]⟩, ⟨104, [⟨0,96⟩, ⟨96,501⟩]⟩,
-    ⟨110, [⟨0,96⟩, ⟨96,499⟩]⟩, ⟨117, [⟨0,96⟩, ⟨96,498⟩]⟩,
-    ⟨123, [⟨0,96⟩, ⟨96,497⟩]⟩, ⟨129, [⟨0,96⟩, ⟨96,495⟩]⟩,
-    ⟨136, [⟨0,96⟩, ⟨96,493⟩]⟩, ⟨142, [⟨0,96⟩, ⟨96,492⟩]⟩,
-    ⟨148, [⟨0,96⟩, ⟨96,490⟩]⟩, ⟨154, [⟨0,96⟩, ⟨96,488⟩]⟩,
-    ⟨160, [⟨0,96⟩, ⟨96,486⟩]⟩, ⟨165, [⟨0,96⟩, ⟨96,484⟩]⟩,
-    ⟨171, [⟨0,192⟩, ⟨192,482⟩]⟩, ⟨176, [⟨0,192⟩, ⟨192,480⟩]⟩,
-    ⟨182, [⟨0,192⟩, ⟨192,478⟩]⟩, ⟨187, [⟨0,192⟩, ⟨192,476⟩]⟩,
-    ⟨192, [⟨0,192⟩, ⟨192,473⟩]⟩, ⟨197, [⟨0,192⟩, ⟨192,471⟩]⟩,
-    ⟨202, [⟨0,192⟩, ⟨192,469⟩]⟩, ⟨207, [⟨0,192⟩, ⟨192,466⟩]⟩,
-    ⟨212, [⟨0,192⟩, ⟨192,463⟩]⟩,
-    ⟨216, [⟨0,192⟩, ⟨192,461⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- Low fields first. Each band stores its two endpoints in 10 bits apiece. -/
+def readBands : ℕ → ℕ → List Band :=
+  Nat.rec (motive := fun _ => ℕ → List Band) (fun _ => [])
+    (fun _ more n =>
+      ⟨Nat.land n 1023, Nat.land (Nat.shiftRight n 10) 1023⟩ :: more (Nat.shiftRight n 20))
+
+/-- A column starts with its 9-bit slope endpoint and a 4-bit band count. -/
+def readColumns : ℕ → ℕ → List Column :=
+  Nat.rec (motive := fun _ => ℕ → List Column) (fun _ => [])
+    (fun _ more n =>
+      let count := Nat.land (Nat.shiftRight n 9) 15
+      let tail := Nat.shiftRight n 13
+      ⟨Nat.land n 511, readBands count tail⟩ :: more (Nat.shiftRight tail (Nat.mul count 20)))
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_032 : Segment quarter 8 32 64 21251 :=
-  Segment.checked 32 64 21251 [
-    ⟨221, [⟨0,192⟩, ⟨192,458⟩]⟩, ⟨225, [⟨0,192⟩, ⟨192,455⟩]⟩,
-    ⟨229, [⟨0,192⟩, ⟨192,452⟩]⟩, ⟨233, [⟨0,192⟩, ⟨192,449⟩]⟩,
-    ⟨237, [⟨0,192⟩, ⟨192,446⟩]⟩, ⟨240, [⟨0,192⟩, ⟨192,443⟩]⟩,
-    ⟨244, [⟨0,192⟩, ⟨192,440⟩]⟩, ⟨247, [⟨0,192⟩, ⟨192,437⟩]⟩,
-    ⟨250, [⟨0,192⟩, ⟨192,434⟩]⟩, ⟨253, [⟨0,192⟩, ⟨192,430⟩]⟩,
-    ⟨256, [⟨0,192⟩, ⟨192,427⟩]⟩, ⟨258, [⟨0,192⟩, ⟨192,423⟩]⟩,
-    ⟨261, [⟨0,192⟩, ⟨192,420⟩]⟩, ⟨263, [⟨0,192⟩, ⟨192,416⟩]⟩,
-    ⟨265, [⟨0,192⟩, ⟨192,412⟩]⟩, ⟨267, [⟨0,192⟩, ⟨192,409⟩]⟩,
-    ⟨269, [⟨0,192⟩, ⟨192,405⟩]⟩, ⟨271, [⟨0,192⟩, ⟨192,401⟩]⟩,
-    ⟨272, [⟨0,192⟩, ⟨192,397⟩]⟩, ⟨273, [⟨0,192⟩, ⟨192,393⟩]⟩,
-    ⟨274, [⟨0,192⟩, ⟨192,389⟩]⟩, ⟨275, [⟨0,192⟩, ⟨192,385⟩]⟩,
-    ⟨276, [⟨0,336⟩, ⟨336,380⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,376⟩]⟩,
-    ⟨276, [⟨0,336⟩, ⟨336,372⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,367⟩]⟩,
-    ⟨276, [⟨0,336⟩, ⟨336,363⟩]⟩, ⟨275, [⟨0,348⟩, ⟨348,358⟩]⟩,
-    ⟨274, [⟨0,348⟩, ⟨348,354⟩]⟩, ⟨273, [⟨0,349⟩]⟩,
-    ⟨272, [⟨0,344⟩]⟩,
-    ⟨271, [⟨0,339⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_000 : Segment quarter 8 0 32 19531 :=
+  Segment.checked 0 32 19531 (readColumns 32 0x734e63980026c39e739ce001351d23a4e900099eea9d4750004ca75ceb3ac751d400362bb2761d83b0ec001b01dc3b8ee1dc77000d76ef1de778ee3b8006b6780f03c0781e0003583c4789e23c0f0001aade43c8f21e479000d4af31e6798f23c8006a07a0f43d07a1e80034d3d47a9ea3d0f4001a51ec3d8f61ec7b000d1cf69ec7b0f63d8006887bcf73dc7b1ec00340be27c1f03e0f80019edf23e4f91f07c0f83e0010eaf99f27c8f83e07c1f00086e7d4fa3e87d1f43e0f8004343ec7d9f63e8fa1f07c002185f73ecfb1f47d0f83e0010b6fc1f87e0fc3f07e1f8008547e4fc3f07e1f83f0fc00426bf48a228509421704a002119fb0d01200087efe06a2387f035118bfa1a88a9fe0d0446ff06621c)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_064 : Segment quarter 8 64 96 14026 :=
-  Segment.checked 64 96 14026 [
-    ⟨269, [⟨0,334⟩]⟩, ⟨267, [⟨0,329⟩]⟩,
-    ⟨265, [⟨0,324⟩]⟩, ⟨263, [⟨0,319⟩]⟩,
-    ⟨260, [⟨0,314⟩]⟩, ⟨257, [⟨0,308⟩]⟩,
-    ⟨254, [⟨0,303⟩]⟩, ⟨251, [⟨0,297⟩]⟩,
-    ⟨248, [⟨0,292⟩]⟩, ⟨244, [⟨0,286⟩]⟩,
-    ⟨240, [⟨0,280⟩]⟩, ⟨236, [⟨0,274⟩]⟩,
-    ⟨232, [⟨0,268⟩]⟩, ⟨228, [⟨0,261⟩]⟩,
-    ⟨223, [⟨0,255⟩]⟩, ⟨218, [⟨0,248⟩]⟩,
-    ⟨212, [⟨0,242⟩]⟩, ⟨207, [⟨0,235⟩]⟩,
-    ⟨201, [⟨0,228⟩]⟩, ⟨195, [⟨0,220⟩]⟩,
-    ⟨188, [⟨0,213⟩]⟩, ⟨182, [⟨0,205⟩]⟩,
-    ⟨174, [⟨0,197⟩]⟩, ⟨167, [⟨0,188⟩]⟩,
-    ⟨159, [⟨0,179⟩]⟩, ⟨151, [⟨0,170⟩]⟩,
-    ⟨142, [⟨0,160⟩]⟩, ⟨132, [⟨0,149⟩]⟩,
-    ⟨122, [⟨0,138⟩]⟩, ⟨110, [⟨0,125⟩]⟩,
-    ⟨98, [⟨0,111⟩]⟩,
-    ⟨84, [⟨0,95⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_032 : Segment quarter 8 32 64 21251 :=
+  Segment.checked 32 64 21251 (readColumns 32 0x54c00187ab0000c415d000622b116258800512598b32cc00289ad65a96a0014516f2dcb7000a28ba1745d0005145e0bc2f00028a2f85f17c00145181300c0000a26c298461000512624c431000288b1a6318c00144191320c8000a1eca9946500050d664cc33000285b386719c001425a0340d0000a0ed21a46900050569cd334c002813566a9aa001401ae35cd70009fad91b26c8004fa6d4da3680027bb706e1b80013d1bb374dd0009e0df1be6f8004ed704e038000274b88711c4001395c738ce30009c2e51ca728004dd)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_096 : Segment quarter 8 96 128 937 :=
-  Segment.checked 96 128 937 [
-    ⟨67, [⟨0,76⟩]⟩, ⟨44, [⟨0,49⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, [⟨193,243⟩]⟩,
-    ⟨0, [⟨180,253⟩]⟩, ⟨0, [⟨170,260⟩]⟩,
-    ⟨0, [⟨161,265⟩]⟩, ⟨0, [⟨153,270⟩]⟩,
-    ⟨0, [⟨146,274⟩]⟩,
-    ⟨0, [⟨139,278⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_064 : Segment quarter 8 64 96 14026 :=
+  Segment.checked 64 96 14026 (readColumns 32 0x17c0012a0de0009887d0004dc4500027a25400142140000a38aa00052e5980029f2f00015398a000ab8cd00056c6a8002bc370001619c8000b24eb00059e790002d43e00016d1fe000b7d050005c8860002e844800176230000bc11e0005e8920002f84a40017da5e000bf9340006029d0003044fc00183a88000c2549000616a700030d)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_128 : Segment quarter 8 128 160 7421 :=
-  Segment.checked 128 160 7421 [
-    ⟨0, [⟨132,281⟩]⟩, ⟨0, [⟨126,284⟩]⟩,
-    ⟨0, [⟨120,286⟩]⟩, ⟨0, [⟨114,288⟩]⟩,
-    ⟨0, [⟨109,290⟩]⟩, ⟨0, [⟨104,292⟩]⟩,
-    ⟨0, [⟨98,294⟩]⟩, ⟨0, [⟨93,295⟩]⟩,
-    ⟨0, [⟨89,296⟩]⟩, ⟨0, [⟨84,297⟩]⟩,
-    ⟨0, [⟨79,298⟩]⟩, ⟨0, [⟨75,299⟩]⟩,
-    ⟨0, [⟨70,299⟩]⟩, ⟨0, [⟨66,300⟩]⟩,
-    ⟨0, [⟨62,300⟩]⟩, ⟨0, [⟨58,300⟩]⟩,
-    ⟨0, [⟨54,300⟩]⟩, ⟨0, [⟨50,299⟩]⟩,
-    ⟨0, [⟨47,299⟩]⟩, ⟨0, [⟨43,298⟩]⟩,
-    ⟨0, [⟨40,298⟩]⟩, ⟨0, [⟨37,297⟩]⟩,
-    ⟨0, [⟨33,296⟩]⟩, ⟨0, [⟨30,295⟩]⟩,
-    ⟨0, [⟨28,294⟩]⟩, ⟨0, [⟨25,292⟩]⟩,
-    ⟨0, [⟨22,291⟩]⟩, ⟨0, [⟨20,289⟩]⟩,
-    ⟨0, [⟨17,288⟩]⟩, ⟨0, [⟨15,286⟩]⟩,
-    ⟨0, [⟨14,284⟩]⟩,
-    ⟨0, [⟨12,282⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_096 : Segment quarter 8 96 128 937 :=
+  Segment.checked 96 128 937 (readColumns 32 0x4588b1002244908010e26440084942200410aa1001fa5a0800f33044000000000000000000000000000000000000000000000000000000000000000000000000000003100045826000243)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_160 : Segment quarter 8 160 192 9717 :=
-  Segment.checked 160 192 9717 [
-    ⟨0, [⟨11,280⟩]⟩, ⟨0, [⟨10,278⟩]⟩,
-    ⟨0, [⟨9,276⟩]⟩, ⟨0, [⟨9,273⟩]⟩,
-    ⟨0, [⟨9,271⟩]⟩, ⟨0, [⟨9,268⟩]⟩,
-    ⟨30, [⟨9,265⟩]⟩, ⟨47, [⟨9,262⟩]⟩,
-    ⟨60, [⟨8,259⟩]⟩, ⟨70, [⟨8,256⟩]⟩,
-    ⟨78, [⟨7,252⟩]⟩, ⟨85, [⟨5,249⟩]⟩,
-    ⟨91, [⟨0,245⟩]⟩, ⟨97, [⟨0,241⟩]⟩,
-    ⟨101, [⟨0,237⟩]⟩, ⟨105, [⟨0,233⟩]⟩,
-    ⟨109, [⟨0,229⟩]⟩, ⟨112, [⟨0,225⟩]⟩,
-    ⟨115, [⟨0,220⟩]⟩, ⟨117, [⟨0,216⟩]⟩,
-    ⟨119, [⟨0,211⟩]⟩, ⟨121, [⟨0,206⟩]⟩,
-    ⟨122, [⟨0,200⟩]⟩, ⟨122, [⟨0,195⟩]⟩,
-    ⟨122, [⟨0,189⟩]⟩, ⟨122, [⟨0,184⟩]⟩,
-    ⟨121, [⟨0,178⟩]⟩, ⟨119, [⟨0,171⟩]⟩,
-    ⟨117, [⟨0,165⟩]⟩, ⟨114, [⟨0,158⟩]⟩,
-    ⟨111, [⟨0,150⟩]⟩,
-    ⟨108, [⟨0,143⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_128 : Segment quarter 8 128 160 7421 :=
+  Segment.checked 128 160 7421 (readColumns 32 0x4680c1002380708011e03c40090022200484141002460b0801240644009303820049c1e10025010880129094400950502004a82b1002561788012b0c84009606c2004b03a1002581f08012c1084009588c2004ac4b10025427880129150400940b220049c5d10024c310801241a0400910da2004807210023c3c08011c1f84008c908200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_192 : Segment quarter 8 192 224 1428 :=
-  Segment.checked 192 224 1428 [
-    ⟨103, [⟨0,135⟩]⟩, ⟨99, [⟨0,126⟩]⟩,
-    ⟨93, [⟨0,117⟩]⟩, ⟨86, [⟨0,106⟩]⟩,
-    ⟨79, [⟨0,95⟩]⟩, ⟨69, [⟨0,82⟩]⟩,
-    ⟨58, [⟨0,67⟩]⟩, ⟨43, [⟨0,48⟩]⟩,
-    ⟨17, [⟨0,5⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_160 : Segment quarter 8 160 192 9717 :=
+  Segment.checked 160 192 9717 (readColumns 32 0x23c0013612c0009bc9e0004e4528002752ac0013b9640009e4b80004f45e80027a30c0013d1900009e8ce0004f2698002773600013a9b80009cce10004e07280026d3a4001349da000994f10004c27a80025b3e40512a9f80389390002048c8181023c41809117a120488790c0244008781220044409100228048801160284008c016200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_224 : Segment quarter 8 224 256 0 :=
-  Segment.checked 224 256 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_192 : Segment quarter 8 192 224 1428 :=
+  Segment.checked 192 224 1428 (readColumns 32 0x28002110c0001158860008e85200048a2f80024f1a80012b0ea0009747e0004c643800267)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_256 : Segment quarter 8 256 288 0 :=
-  Segment.checked 256 288 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_224 : Segment quarter 8 224 256 0 :=
+  Segment.checked 224 256 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_288 : Segment quarter 8 288 320 3084 :=
-  Segment.checked 288 320 3084 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨37, [⟨0,38⟩]⟩,
-    ⟨52, [⟨0,59⟩]⟩, ⟨63, [⟨0,75⟩]⟩,
-    ⟨72, [⟨0,87⟩]⟩, ⟨79, [⟨0,98⟩]⟩,
-    ⟨85, [⟨0,108⟩]⟩, ⟨90, [⟨0,117⟩]⟩,
-    ⟨95, [⟨0,125⟩]⟩, ⟨98, [⟨0,133⟩]⟩,
-    ⟨101, [⟨0,140⟩]⟩, ⟨104, [⟨0,147⟩]⟩,
-    ⟨106, [⟨0,154⟩]⟩, ⟨107, [⟨0,160⟩]⟩,
-    ⟨108, [⟨0,166⟩]⟩,
-    ⟨108, [⟨0,172⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_256 : Segment quarter 8 256 288 0 :=
+  Segment.checked 256 288 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_320 : Segment quarter 8 320 352 8275 :=
-  Segment.checked 320 352 8275 [
-    ⟨107, [⟨0,177⟩]⟩, ⟨106, [⟨0,183⟩]⟩,
-    ⟨104, [⟨0,188⟩]⟩, ⟨102, [⟨0,192⟩]⟩,
-    ⟨100, [⟨0,197⟩]⟩, ⟨97, [⟨0,202⟩]⟩,
-    ⟨93, [⟨0,206⟩]⟩, ⟨89, [⟨0,210⟩]⟩,
-    ⟨84, [⟨5,214⟩]⟩, ⟨78, [⟨7,218⟩]⟩,
-    ⟨71, [⟨8,222⟩]⟩, ⟨63, [⟨9,225⟩]⟩,
-    ⟨53, [⟨9,228⟩]⟩, ⟨41, [⟨9,232⟩]⟩,
-    ⟨20, [⟨9,235⟩]⟩, ⟨0, [⟨9,238⟩]⟩,
-    ⟨0, [⟨9,241⟩]⟩, ⟨0, [⟨9,243⟩]⟩,
-    ⟨0, [⟨10,246⟩]⟩, ⟨0, [⟨11,248⟩]⟩,
-    ⟨0, [⟨12,250⟩]⟩, ⟨0, [⟨13,252⟩]⟩,
-    ⟨0, [⟨15,254⟩]⟩, ⟨0, [⟨17,256⟩]⟩,
-    ⟨0, [⟨19,258⟩]⟩, ⟨0, [⟨22,260⟩]⟩,
-    ⟨0, [⟨24,261⟩]⟩, ⟨0, [⟨27,262⟩]⟩,
-    ⟨0, [⟨30,264⟩]⟩, ⟨0, [⟨33,265⟩]⟩,
-    ⟨0, [⟨36,266⟩]⟩,
-    ⟨0, [⟨40,266⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_288 : Segment quarter 8 288 320 3084 :=
+  Segment.checked 288 320 3084 (readColumns 32 0x2b00013614c0009b0a00004d64d00026a24c00134118000994850004c43e80025f1d40012d0d80009546200049e2b80024812c0011f8760008d02600044a0000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_352 : Segment quarter 8 352 384 3555 :=
-  Segment.checked 352 384 3555 [
-    ⟨0, [⟨43,267⟩]⟩, ⟨0, [⟨47,267⟩]⟩,
-    ⟨0, [⟨51,268⟩]⟩, ⟨0, [⟨55,268⟩]⟩,
-    ⟨0, [⟨59,268⟩]⟩, ⟨0, [⟨63,268⟩]⟩,
-    ⟨0, [⟨68,267⟩]⟩, ⟨0, [⟨73,267⟩]⟩,
-    ⟨0, [⟨77,266⟩]⟩, ⟨0, [⟨82,265⟩]⟩,
-    ⟨0, [⟨87,264⟩]⟩, ⟨0, [⟨93,262⟩]⟩,
-    ⟨0, [⟨98,260⟩]⟩, ⟨0, [⟨104,258⟩]⟩,
-    ⟨0, [⟨110,256⟩]⟩, ⟨0, [⟨117,253⟩]⟩,
-    ⟨0, [⟨123,250⟩]⟩, ⟨0, [⟨131,247⟩]⟩,
-    ⟨0, [⟨139,242⟩]⟩, ⟨0, [⟨147,237⟩]⟩,
-    ⟨0, [⟨158,230⟩]⟩, ⟨0, [⟨171,221⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_320 : Segment quarter 8 320 352 8275 :=
+  Segment.checked 320 352 8275 (readColumns 32 0x42828100214120801090844008403c2004181b10020a0c08010405840081026200400111001fc078800fc0344007d0182003e00b1001ec050800f3024400788122003b8091001d6048850e8024452720122353840911f9bc04091cda01c49c6b00a2543480012c99c000974ca0004c262800264300001331780009a0b70004d45880026b)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_384 : Segment quarter 8 384 416 1990 :=
-  Segment.checked 384 416 1990 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨38, [⟨0,43⟩]⟩,
-    ⟨64, [⟨0,72⟩]⟩, ⟨82, [⟨0,93⟩]⟩,
-    ⟨96, [⟨0,110⟩]⟩, ⟨109, [⟨0,124⟩]⟩,
-    ⟨121, [⟨0,137⟩]⟩, ⟨131, [⟨0,149⟩]⟩,
-    ⟨141, [⟨0,160⟩]⟩,
-    ⟨150, [⟨0,170⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_352 : Segment quarter 8 352 384 3555 :=
+  Segment.checked 352 384 3555 (readColumns 32 0xdd2ac4007313c2003b4931001e4458800f720c4007d0f62003f475100200370801021a0400820c42004185d1002102b8801091484008509a20042c491002162208010c0fc40086076200430371002181988010b0bc40085856200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_416 : Segment quarter 8 416 448 16654 :=
-  Segment.checked 416 448 16654 [
-    ⟨158, [⟨0,180⟩]⟩, ⟨166, [⟨0,189⟩]⟩,
-    ⟨174, [⟨0,198⟩]⟩, ⟨181, [⟨0,206⟩]⟩,
-    ⟨188, [⟨0,215⟩]⟩, ⟨194, [⟨0,222⟩]⟩,
-    ⟨200, [⟨0,230⟩]⟩, ⟨206, [⟨0,237⟩]⟩,
-    ⟨211, [⟨0,244⟩]⟩, ⟨216, [⟨0,251⟩]⟩,
-    ⟨221, [⟨0,258⟩]⟩, ⟨226, [⟨0,265⟩]⟩,
-    ⟨230, [⟨0,271⟩]⟩, ⟨235, [⟨0,277⟩]⟩,
-    ⟨238, [⟨0,283⟩]⟩, ⟨242, [⟨0,289⟩]⟩,
-    ⟨246, [⟨0,295⟩]⟩, ⟨249, [⟨0,301⟩]⟩,
-    ⟨252, [⟨0,307⟩]⟩, ⟨255, [⟨0,312⟩]⟩,
-    ⟨257, [⟨0,318⟩]⟩, ⟨259, [⟨0,323⟩]⟩,
-    ⟨262, [⟨0,328⟩]⟩, ⟨263, [⟨0,333⟩]⟩,
-    ⟨265, [⟨0,338⟩]⟩, ⟨267, [⟨0,343⟩]⟩,
-    ⟨268, [⟨0,348⟩]⟩, ⟨269, [⟨0,353⟩]⟩,
-    ⟨270, [⟨0,358⟩]⟩, ⟨270, [⟨0,363⟩]⟩,
-    ⟨271, [⟨0,367⟩]⟩,
-    ⟨271, [⟨0,372⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_384 : Segment quarter 8 384 416 1990 :=
+  Segment.checked 384 416 1990 (readColumns 32 0x2a80014b140000a3495000506448002791f0001368dc0009805d0004a4240002400ac00113000000000000000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_448 : Segment quarter 8 448 480 21382 :=
-  Segment.checked 448 480 21382 [
-    ⟨270, [⟨0,375⟩, ⟨375,376⟩]⟩, ⟨270, [⟨0,372⟩, ⟨372,381⟩]⟩,
-    ⟨269, [⟨0,192⟩, ⟨192,385⟩]⟩, ⟨268, [⟨0,192⟩, ⟨192,389⟩]⟩,
-    ⟨267, [⟨0,192⟩, ⟨192,393⟩]⟩, ⟨266, [⟨0,192⟩, ⟨192,397⟩]⟩,
-    ⟨265, [⟨0,192⟩, ⟨192,401⟩]⟩, ⟨263, [⟨0,192⟩, ⟨192,405⟩]⟩,
-    ⟨261, [⟨0,192⟩, ⟨192,409⟩]⟩, ⟨259, [⟨0,192⟩, ⟨192,413⟩]⟩,
-    ⟨257, [⟨0,192⟩, ⟨192,417⟩]⟩, ⟨255, [⟨0,192⟩, ⟨192,421⟩]⟩,
-    ⟨252, [⟨0,192⟩, ⟨192,424⟩]⟩, ⟨250, [⟨0,192⟩, ⟨192,428⟩]⟩,
-    ⟨247, [⟨0,192⟩, ⟨192,431⟩]⟩, ⟨244, [⟨0,192⟩, ⟨192,435⟩]⟩,
-    ⟨241, [⟨0,192⟩, ⟨192,438⟩]⟩, ⟨237, [⟨0,192⟩, ⟨192,441⟩]⟩,
-    ⟨234, [⟨0,192⟩, ⟨192,444⟩]⟩, ⟨230, [⟨0,192⟩, ⟨192,447⟩]⟩,
-    ⟨226, [⟨0,192⟩, ⟨192,450⟩]⟩, ⟨222, [⟨0,192⟩, ⟨192,453⟩]⟩,
-    ⟨218, [⟨0,192⟩, ⟨192,456⟩]⟩, ⟨214, [⟨0,192⟩, ⟨192,459⟩]⟩,
-    ⟨209, [⟨0,192⟩, ⟨192,462⟩]⟩, ⟨205, [⟨0,192⟩, ⟨192,464⟩]⟩,
-    ⟨200, [⟨0,192⟩, ⟨192,467⟩]⟩, ⟨195, [⟨0,192⟩, ⟨192,470⟩]⟩,
-    ⟨190, [⟨0,192⟩, ⟨192,472⟩]⟩, ⟨185, [⟨0,192⟩, ⟨192,474⟩]⟩,
-    ⟨180, [⟨0,192⟩, ⟨192,477⟩]⟩,
-    ⟨175, [⟨0,192⟩, ⟨192,479⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_416 : Segment quarter 8 416 448 16654 :=
+  Segment.checked 416 448 16654 (readColumns 32 0x5d000187ade000c3d6b00061cb300030e58400186ab8000c3157000616a900030953400183a90000c19430006069f0003014e00017fa66000bf12d0005f2938002f648400179236000bb9150005d6878002e642400171204000b74fb0005b07a0002d33b4001671cc000b20de0005846b8002bc3380015a98c000ab8bd00054c5a00029e)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment008_480 : Segment quarter 8 480 512 17823 :=
-  Segment.checked 480 512 17823 [
-    ⟨169, [⟨0,192⟩, ⟨192,481⟩]⟩, ⟨164, [⟨0,192⟩, ⟨192,483⟩]⟩,
-    ⟨158, [⟨0,192⟩, ⟨192,485⟩]⟩, ⟨152, [⟨0,192⟩, ⟨192,487⟩]⟩,
-    ⟨147, [⟨0,192⟩, ⟨192,489⟩]⟩, ⟨141, [⟨0,192⟩, ⟨192,491⟩]⟩,
-    ⟨135, [⟨0,192⟩, ⟨192,493⟩]⟩, ⟨128, [⟨0,192⟩, ⟨192,494⟩]⟩,
-    ⟨122, [⟨0,96⟩, ⟨96,496⟩]⟩, ⟨116, [⟨0,96⟩, ⟨96,497⟩]⟩,
-    ⟨109, [⟨0,96⟩, ⟨96,499⟩]⟩, ⟨103, [⟨0,96⟩, ⟨96,500⟩]⟩,
-    ⟨96, [⟨0,96⟩, ⟨96,501⟩]⟩, ⟨90, [⟨0,96⟩, ⟨96,503⟩]⟩,
-    ⟨83, [⟨0,96⟩, ⟨96,504⟩]⟩, ⟨76, [⟨0,96⟩, ⟨96,505⟩]⟩,
-    ⟨70, [⟨0,48⟩, ⟨48,506⟩]⟩, ⟨63, [⟨32,507⟩]⟩,
-    ⟨56, [⟨37,507⟩]⟩, ⟨49, [⟨39,508⟩]⟩,
-    ⟨42, [⟨40,509⟩]⟩, ⟨34, [⟨41,509⟩]⟩,
-    ⟨27, [⟨41,510⟩]⟩, ⟨19, [⟨41,510⟩]⟩,
-    ⟨11, [⟨42,511⟩]⟩, ⟨0, [⟨42,511⟩]⟩,
-    ⟨0, [⟨43,511⟩]⟩, ⟨0, [⟨44,511⟩]⟩,
-    ⟨0, [⟨45,511⟩]⟩, ⟨0, [⟨46,511⟩]⟩,
-    ⟨12, [⟨48,511⟩]⟩,
-    ⟨20, [⟨49,510⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s008_448 : Segment quarter 8 448 480 21382 :=
+  Segment.checked 448 480 21382 (readColumns 32 0x77cef3bc00257bba771dc0012d1da3b4ed000972ec1d8760004be758eb3ac00261ba6749d2001321d03a0e800099ae71ce738004d172ce53940026b390721c8001369c5388e20009bce11c2708004e26fcdf37c002733786f1bc0013a9b9370dc0009dadb1b66d8004f16ccd93640027a35e6b9ae0013ddac358d60009f4d41a86a0004fc694d23480027fb42681a00014059d338ce000a06cc99866000505654ca32800283b22641900014258d318c6000a14c49886200050b614c230800286302601800014357d2f8be000a1cbc1785e00050e)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
+set_option maxHeartbeats 8000000 in
+theorem s008_480 : Segment quarter 8 480 512 17823 :=
+  Segment.checked 480 512 17823 (readColumns 32 0x7f83110a3fe180831ff0b8400ff85a2007fc2c1003fe158801ff0a8400ff85420b7f829109bfc14886dfd0a4444fe85022a7f027118bf61288e1fb08047efd1fa7e8fc3f07e1f8008467e4fc3f07e1f83f0fc004263f07e1f83f0fc00194df73ecfb1f47d000cb4fa9f47d0fa3e8006607d0fa3e87d1f400333be67c9f23e0f80019b5f13e0f81f07c000ce8f81f07c0f83e00067a7b8f73dc7b1ec003403da7b1ec3d8f6001a1deb3d4f51e87a000d1af49e87a0f43d00069379cf33cc791e40034c3ca791e43c8f2001a79e33c4f11e078000d48f09e0780004a9)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
 theorem row008 : Segment quarter 8 0 512 147074 :=
-  (Segment.join (Segment.join (Segment.join (Segment.join segment008_000 segment008_032) (Segment.join segment008_064 segment008_096)) (Segment.join (Segment.join segment008_128 segment008_160) (Segment.join segment008_192 segment008_224))) (Segment.join (Segment.join (Segment.join segment008_256 segment008_288) (Segment.join segment008_320 segment008_352)) (Segment.join (Segment.join segment008_384 segment008_416) (Segment.join segment008_448 segment008_480))))
-
-end EHP.Certificates.QuinticPaired
-
-namespace EHP.Certificates.QuinticPaired
-
+  (Segment.join (Segment.join (Segment.join (Segment.join s008_000 s008_032) (Segment.join s008_064 s008_096)) (Segment.join (Segment.join s008_128 s008_160) (Segment.join s008_192 s008_224))) (Segment.join (Segment.join (Segment.join s008_256 s008_288) (Segment.join s008_320 s008_352)) (Segment.join (Segment.join s008_384 s008_416) (Segment.join s008_448 s008_480))))
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_000 : Segment quarter 9 0 32 19633 :=
-  Segment.checked 0 32 19633 [
-    ⟨32, [⟨52,510⟩]⟩, ⟨39, [⟨53,509⟩]⟩,
-    ⟨46, [⟨54,509⟩]⟩, ⟨53, [⟨54,508⟩]⟩,
-    ⟨60, [⟨0,7⟩, ⟨54,507⟩]⟩, ⟨67, [⟨0,27⟩, ⟨51,506⟩]⟩,
-    ⟨74, [⟨0,48⟩, ⟨48,96⟩, ⟨96,506⟩]⟩, ⟨81, [⟨0,48⟩, ⟨48,96⟩, ⟨96,505⟩]⟩,
-    ⟨87, [⟨0,48⟩, ⟨48,96⟩, ⟨96,504⟩]⟩, ⟨94, [⟨0,48⟩, ⟨48,96⟩, ⟨96,502⟩]⟩,
-    ⟨101, [⟨0,96⟩, ⟨96,501⟩]⟩, ⟨107, [⟨0,96⟩, ⟨96,500⟩]⟩,
-    ⟨114, [⟨0,96⟩, ⟨96,499⟩]⟩, ⟨120, [⟨0,96⟩, ⟨96,497⟩]⟩,
-    ⟨127, [⟨0,96⟩, ⟨96,496⟩]⟩, ⟨133, [⟨0,96⟩, ⟨96,494⟩]⟩,
-    ⟨139, [⟨0,96⟩, ⟨96,493⟩]⟩, ⟨145, [⟨0,96⟩, ⟨96,491⟩]⟩,
-    ⟨151, [⟨0,96⟩, ⟨96,489⟩]⟩, ⟨157, [⟨0,96⟩, ⟨96,487⟩]⟩,
-    ⟨163, [⟨0,96⟩, ⟨96,485⟩]⟩, ⟨168, [⟨0,96⟩, ⟨96,483⟩]⟩,
-    ⟨174, [⟨0,192⟩, ⟨192,481⟩]⟩, ⟨179, [⟨0,192⟩, ⟨192,479⟩]⟩,
-    ⟨185, [⟨0,192⟩, ⟨192,477⟩]⟩, ⟨190, [⟨0,192⟩, ⟨192,475⟩]⟩,
-    ⟨195, [⟨0,192⟩, ⟨192,472⟩]⟩, ⟨200, [⟨0,192⟩, ⟨192,470⟩]⟩,
-    ⟨205, [⟨0,192⟩, ⟨192,467⟩]⟩, ⟨210, [⟨0,192⟩, ⟨192,465⟩]⟩,
-    ⟨214, [⟨0,192⟩, ⟨192,462⟩]⟩,
-    ⟨219, [⟨0,192⟩, ⟨192,459⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_000 : Segment quarter 9 0 32 19633 :=
+  Segment.checked 0 32 19633 (readColumns 32 0x72ce53940026db9c739ce001359d13a0e80009a4e99d2748004cd758eb3ac751d4003643b0761d83b0ec001b0ddb3b4ed1d876000d7cee9dc770ee3b8006b977cef3bc771dc00359bc2781e03c0f0001ab9e33c4f11e078000d50f29e4790f23c8006a379cf33cc791e40034ebd27a1e83d0f4001a5deb3d4f51e87a000d22f69ec7b0f63d80068b7b8f73dc7b1ec00342be07c1f03e0f80019fdf13e0f81f07c000cf0f99f27c8f83e07c1f0008727d0fa3e87d1f43e0f800435bea7d1f43e8fa1f07c002195f63ecfb1f47d0f83e0010bcfc1f87e0fc3f07e1f8008577e4fc3f07e1f83f0fc00428bf47e9fa3f0fc1f87e1785e0f83e003129fa0cc1b000886fd86c0380043c7f03611abfa1b08b9fd0d444eff068220)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_032 : Segment quarter 9 32 64 21230 :=
-  Segment.checked 32 64 21230 [
-    ⟨223, [⟨0,192⟩, ⟨192,457⟩]⟩, ⟨227, [⟨0,192⟩, ⟨192,454⟩]⟩,
-    ⟨231, [⟨0,192⟩, ⟨192,451⟩]⟩, ⟨235, [⟨0,192⟩, ⟨192,448⟩]⟩,
-    ⟨239, [⟨0,192⟩, ⟨192,445⟩]⟩, ⟨242, [⟨0,192⟩, ⟨192,442⟩]⟩,
-    ⟨246, [⟨0,192⟩, ⟨192,438⟩]⟩, ⟨249, [⟨0,192⟩, ⟨192,435⟩]⟩,
-    ⟨252, [⟨0,192⟩, ⟨192,432⟩]⟩, ⟨255, [⟨0,192⟩, ⟨192,429⟩]⟩,
-    ⟨257, [⟨0,192⟩, ⟨192,425⟩]⟩, ⟨260, [⟨0,192⟩, ⟨192,422⟩]⟩,
-    ⟨262, [⟨0,192⟩, ⟨192,418⟩]⟩, ⟨265, [⟨0,192⟩, ⟨192,414⟩]⟩,
-    ⟨267, [⟨0,192⟩, ⟨192,411⟩]⟩, ⟨268, [⟨0,192⟩, ⟨192,407⟩]⟩,
-    ⟨270, [⟨0,192⟩, ⟨192,403⟩]⟩, ⟨272, [⟨0,192⟩, ⟨192,399⟩]⟩,
-    ⟨273, [⟨0,192⟩, ⟨192,395⟩]⟩, ⟨274, [⟨0,192⟩, ⟨192,391⟩]⟩,
-    ⟨275, [⟨0,192⟩, ⟨192,387⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,383⟩]⟩,
-    ⟨276, [⟨0,336⟩, ⟨336,378⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,374⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,370⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,365⟩]⟩,
-    ⟨276, [⟨0,336⟩, ⟨336,361⟩]⟩, ⟨275, [⟨0,348⟩, ⟨348,356⟩]⟩,
-    ⟨274, [⟨0,348⟩, ⟨348,351⟩]⟩, ⟨273, [⟨0,347⟩]⟩,
-    ⟨272, [⟨0,342⟩]⟩,
-    ⟨270, [⟨0,337⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_032 : Segment quarter 9 32 64 21230 :=
+  Segment.checked 32 64 21230 (readColumns 32 0x544001872ac000c415b000622af95e57800512590b22c800289ad25a1680014516d2d8b6000a28b91725c8005155d8bb2ec0028a2f45e97a0014517f2fcbf000a28c19826080051361cc330c002893166298a0014458f31cc7000a20c99926480050e65ccb32c002863366699a00142d9e33ccf000a12d11a268800506698d334c002823526a1a8001405ad358d60009fed81b06c0004fc6ccd93640027cb6c6d9b60013d9ba374dd0009e4de9bc6f0004ef700e038000275b86709c200139dc638ce30009c6e49c8720004df)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_064 : Segment quarter 9 64 96 13837 :=
-  Segment.checked 64 96 13837 [
-    ⟨268, [⟨0,332⟩]⟩, ⟨266, [⟨0,327⟩]⟩,
-    ⟨264, [⟨0,322⟩]⟩, ⟨262, [⟨0,316⟩]⟩,
-    ⟨259, [⟨0,311⟩]⟩, ⟨256, [⟨0,306⟩]⟩,
-    ⟨253, [⟨0,300⟩]⟩, ⟨250, [⟨0,295⟩]⟩,
-    ⟨247, [⟨0,289⟩]⟩, ⟨243, [⟨0,283⟩]⟩,
-    ⟨239, [⟨0,277⟩]⟩, ⟨235, [⟨0,271⟩]⟩,
-    ⟨230, [⟨0,265⟩]⟩, ⟨226, [⟨0,259⟩]⟩,
-    ⟨221, [⟨0,252⟩]⟩, ⟨216, [⟨0,246⟩]⟩,
-    ⟨210, [⟨0,239⟩]⟩, ⟨204, [⟨0,232⟩]⟩,
-    ⟨198, [⟨0,225⟩]⟩, ⟨192, [⟨0,217⟩]⟩,
-    ⟨186, [⟨0,209⟩]⟩, ⟨179, [⟨0,201⟩]⟩,
-    ⟨171, [⟨0,193⟩]⟩, ⟨164, [⟨0,184⟩]⟩,
-    ⟨156, [⟨0,175⟩]⟩, ⟨147, [⟨0,166⟩]⟩,
-    ⟨138, [⟨0,155⟩]⟩, ⟨128, [⟨0,144⟩]⟩,
-    ⟨117, [⟨0,133⟩]⟩, ⟨106, [⟨0,119⟩]⟩,
-    ⟨93, [⟨0,105⟩]⟩,
-    ⟨77, [⟨0,88⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_064 : Segment quarter 9 64 96 13837 :=
+  Segment.checked 64 96 13837 (readColumns 32 0x160001268d2000974770004d44280027524000140136000a28a60005265780029c2e000152182000aacc9000566688002ba364001601c2000b18e8000598778002d23d80016c1f8000b75030005c4848002e643c00175a2a000bbd1b0005e6908002f749c0017d258000bf5320006009b8003034f000183284000c2147000614a600030c)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_096 : Segment quarter 9 96 128 1041 :=
-  Segment.checked 96 128 1041 [
-    ⟨59, [⟨0,66⟩]⟩, ⟨31, [⟨0,33⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, [⟨194,244⟩]⟩, ⟨0, [⟨181,254⟩]⟩,
-    ⟨0, [⟨171,261⟩]⟩, ⟨0, [⟨162,267⟩]⟩,
-    ⟨0, [⟨154,271⟩]⟩, ⟨0, [⟨147,276⟩]⟩,
-    ⟨0, [⟨140,279⟩]⟩,
-    ⟨0, [⟨133,282⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_096 : Segment quarter 9 96 128 1041 :=
+  Segment.checked 96 128 1041 (readColumns 32 0x4688510022e4608011424c4008793420042ca210020a558800fe2d44007a1842000000000000000000000000000000000000000000000000000000000000000000000000002100043e2100023b)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_128 : Segment quarter 9 128 160 7573 :=
-  Segment.checked 128 160 7573 [
-    ⟨0, [⟨127,285⟩]⟩, ⟨0, [⟨121,288⟩]⟩,
-    ⟨0, [⟨116,290⟩]⟩, ⟨0, [⟨110,292⟩]⟩,
-    ⟨0, [⟨105,294⟩]⟩, ⟨0, [⟨100,295⟩]⟩,
-    ⟨0, [⟨95,297⟩]⟩, ⟨0, [⟨90,298⟩]⟩,
-    ⟨0, [⟨85,299⟩]⟩, ⟨0, [⟨80,300⟩]⟩,
-    ⟨0, [⟨76,300⟩]⟩, ⟨0, [⟨72,301⟩]⟩,
-    ⟨0, [⟨67,301⟩]⟩, ⟨0, [⟨63,302⟩]⟩,
-    ⟨0, [⟨59,302⟩]⟩, ⟨0, [⟨55,301⟩]⟩,
-    ⟨0, [⟨52,301⟩]⟩, ⟨0, [⟨48,301⟩]⟩,
-    ⟨0, [⟨44,300⟩]⟩, ⟨0, [⟨41,300⟩]⟩,
-    ⟨0, [⟨38,299⟩]⟩, ⟨0, [⟨34,298⟩]⟩,
-    ⟨0, [⟨31,297⟩]⟩, ⟨0, [⟨28,296⟩]⟩,
-    ⟨0, [⟨26,295⟩]⟩, ⟨0, [⟨23,293⟩]⟩,
-    ⟨0, [⟨20,292⟩]⟩, ⟨0, [⟨18,290⟩]⟩,
-    ⟨0, [⟨16,288⟩]⟩, ⟨0, [⟨14,287⟩]⟩,
-    ⟨0, [⟨12,285⟩]⟩,
-    ⟨0, [⟨11,283⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_128 : Segment quarter 9 128 160 7573 :=
+  Segment.checked 128 160 7573 (readColumns 32 0x46c0b10023a0608011f03840090020200488121002480a08012505c400938342004a01c1002520f88012a0884009584c2004b0291002581608012d0c0400968682004b43710025c1d88012e0fc400968862004b4481002582608012c140400958aa2004a85a1002522f880127190400930d22004906e1002443a0801201e44008e8fe200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_160 : Segment quarter 9 160 192 9781 :=
-  Segment.checked 160 192 9781 [
-    ⟨0, [⟨10,280⟩]⟩, ⟨0, [⟨9,278⟩]⟩,
-    ⟨0, [⟨9,276⟩]⟩, ⟨0, [⟨9,273⟩]⟩,
-    ⟨0, [⟨9,271⟩]⟩, ⟨21, [⟨9,268⟩]⟩,
-    ⟨43, [⟨9,265⟩]⟩, ⟨56, [⟨8,262⟩]⟩,
-    ⟨67, [⟨8,258⟩]⟩, ⟨75, [⟨7,255⟩]⟩,
-    ⟨83, [⟨6,252⟩]⟩, ⟨89, [⟨3,248⟩]⟩,
-    ⟨95, [⟨0,244⟩]⟩, ⟨100, [⟨0,241⟩]⟩,
-    ⟨105, [⟨0,237⟩]⟩, ⟨108, [⟨0,232⟩]⟩,
-    ⟨112, [⟨0,228⟩]⟩, ⟨115, [⟨0,224⟩]⟩,
-    ⟨117, [⟨0,219⟩]⟩, ⟨119, [⟨0,214⟩]⟩,
-    ⟨121, [⟨0,209⟩]⟩, ⟨122, [⟨0,204⟩]⟩,
-    ⟨123, [⟨0,199⟩]⟩, ⟨123, [⟨0,193⟩]⟩,
-    ⟨123, [⟨0,188⟩]⟩, ⟨122, [⟨0,182⟩]⟩,
-    ⟨121, [⟨0,176⟩]⟩, ⟨119, [⟨0,169⟩]⟩,
-    ⟨117, [⟨0,162⟩]⟩, ⟨114, [⟨0,155⟩]⟩,
-    ⟨110, [⟨0,148⟩]⟩,
-    ⟨107, [⟨0,140⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_160 : Segment quarter 9 160 192 9781 :=
+  Segment.checked 160 192 9781 (readColumns 32 0x230001359280009b89b0004e4510002752a40013b9600009e4b60004f45e00027b3040013d98e0009eccc0004f4688002793580013b9b60009d4e00004e6720002703a0001361da0009a4f10004c87a00025f3e00312c9f803094cff01c496810102434180811c2120488ad0c02442a8781220044409100228048801160244008c014200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_192 : Segment quarter 9 192 224 1337 :=
-  Segment.checked 192 224 1337 [
-    ⟨102, [⟨0,132⟩]⟩, ⟨97, [⟨0,123⟩]⟩,
-    ⟨91, [⟨0,113⟩]⟩, ⟨84, [⟨0,102⟩]⟩,
-    ⟨75, [⟨0,91⟩]⟩, ⟨65, [⟨0,77⟩]⟩,
-    ⟨53, [⟨0,60⟩]⟩, ⟨35, [⟨0,37⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_192 : Segment quarter 9 192 224 1337 :=
+  Segment.checked 192 224 1337 (readColumns 32 0x94001118780008d44d0004822d80024b1980012a0e200096c7b0004c242000266)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_224 : Segment quarter 9 224 256 0 :=
-  Segment.checked 224 256 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_224 : Segment quarter 9 224 256 0 :=
+  Segment.checked 224 256 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_256 : Segment quarter 9 256 288 0 :=
-  Segment.checked 256 288 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_256 : Segment quarter 9 256 288 0 :=
+  Segment.checked 256 288 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_288 : Segment quarter 9 288 320 3200 :=
-  Segment.checked 288 320 3200 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨23, [⟨0,16⟩]⟩, ⟨44, [⟨0,48⟩]⟩,
-    ⟨57, [⟨0,66⟩]⟩, ⟨67, [⟨0,79⟩]⟩,
-    ⟨75, [⟨0,91⟩]⟩, ⟨81, [⟨0,102⟩]⟩,
-    ⟨87, [⟨0,111⟩]⟩, ⟨92, [⟨0,120⟩]⟩,
-    ⟨96, [⟨0,128⟩]⟩, ⟨99, [⟨0,136⟩]⟩,
-    ⟨102, [⟨0,143⟩]⟩, ⟨104, [⟨0,149⟩]⟩,
-    ⟨105, [⟨0,156⟩]⟩, ⟨106, [⟨0,162⟩]⟩,
-    ⟨107, [⟨0,168⟩]⟩,
-    ⟨107, [⟨0,173⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_288 : Segment quarter 9 288 320 3200 :=
+  Segment.checked 288 320 3200 (readColumns 32 0x2b4001359500009aca20004d44e0002692540013411e000998880004c6400002601e00012e0de00095c660004a22d80024b13c001218840008e430000458080002170000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_320 : Segment quarter 9 320 352 8167 :=
-  Segment.checked 320 352 8167 [
-    ⟨106, [⟨0,179⟩]⟩, ⟨104, [⟨0,184⟩]⟩,
-    ⟨102, [⟨0,189⟩]⟩, ⟨100, [⟨0,194⟩]⟩,
-    ⟨97, [⟨0,198⟩]⟩, ⟨94, [⟨0,203⟩]⟩,
-    ⟨90, [⟨0,207⟩]⟩, ⟨85, [⟨3,211⟩]⟩,
-    ⟨80, [⟨6,215⟩]⟩, ⟨73, [⟨8,218⟩]⟩,
-    ⟨66, [⟨9,222⟩]⟩, ⟨57, [⟨9,225⟩]⟩,
-    ⟨45, [⟨9,229⟩]⟩, ⟨28, [⟨9,232⟩]⟩,
-    ⟨0, [⟨9,235⟩]⟩, ⟨0, [⟨9,238⟩]⟩,
-    ⟨0, [⟨9,241⟩]⟩, ⟨0, [⟨10,243⟩]⟩,
-    ⟨0, [⟨10,245⟩]⟩, ⟨0, [⟨11,248⟩]⟩,
-    ⟨0, [⟨13,250⟩]⟩, ⟨0, [⟨14,252⟩]⟩,
-    ⟨0, [⟨16,254⟩]⟩, ⟨0, [⟨18,256⟩]⟩,
-    ⟨0, [⟨21,257⟩]⟩, ⟨0, [⟨23,259⟩]⟩,
-    ⟨0, [⟨26,260⟩]⟩, ⟨0, [⟨29,261⟩]⟩,
-    ⟨0, [⟨32,262⟩]⟩, ⟨0, [⟨35,263⟩]⟩,
-    ⟨0, [⟨39,264⟩]⟩,
-    ⟨0, [⟨42,265⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_320 : Segment quarter 9 320 352 8167 :=
+  Segment.checked 320 352 8167 (readColumns 32 0x4242a1002101388010708c400830402004141d1002080d08010305c4008082a200400121001fc080800fc0384007d01a2003e00b1001ea050800f3028400788122003b8091001d6048800e80244387281222d3840911c9bc048908da0204926b80c25034c0312a99e000968cb0004bc630002613080013217a000998b80004d05980026a)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_352 : Segment quarter 9 352 384 3323 :=
-  Segment.checked 352 384 3323 [
-    ⟨0, [⟨46,265⟩]⟩, ⟨0, [⟨50,266⟩]⟩,
-    ⟨0, [⟨54,266⟩]⟩, ⟨0, [⟨58,266⟩]⟩,
-    ⟨0, [⟨62,266⟩]⟩, ⟨0, [⟨67,265⟩]⟩,
-    ⟨0, [⟨71,265⟩]⟩, ⟨0, [⟨76,264⟩]⟩,
-    ⟨0, [⟨81,263⟩]⟩, ⟨0, [⟨86,262⟩]⟩,
-    ⟨0, [⟨91,260⟩]⟩, ⟨0, [⟨97,259⟩]⟩,
-    ⟨0, [⟨103,257⟩]⟩, ⟨0, [⟨109,254⟩]⟩,
-    ⟨0, [⟨115,252⟩]⟩, ⟨0, [⟨122,249⟩]⟩,
-    ⟨0, [⟨129,245⟩]⟩, ⟨0, [⟨137,241⟩]⟩,
-    ⟨0, [⟨146,235⟩]⟩, ⟨0, [⟨156,229⟩]⟩,
-    ⟨0, [⟨169,219⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_352 : Segment quarter 9 352 384 3323 :=
+  Segment.checked 352 384 3323 (readColumns 32 0x6d9522003949c1001d6490800f12244007a9022003e47a1001f8398800fe1b4400808ce20040c611002082d880106158400838a22004204c1002122388010910c4008507c2004283a1002141b08010a0c84008485c200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_384 : Segment quarter 9 384 416 2101 :=
-  Segment.checked 384 416 2101 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨50, [⟨0,57⟩]⟩,
-    ⟨71, [⟨0,81⟩]⟩, ⟨88, [⟨0,100⟩]⟩,
-    ⟨102, [⟨0,116⟩]⟩, ⟨114, [⟨0,130⟩]⟩,
-    ⟨125, [⟨0,142⟩]⟩, ⟨135, [⟨0,154⟩]⟩,
-    ⟨145, [⟨0,164⟩]⟩,
-    ⟨153, [⟨0,174⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_384 : Segment quarter 9 384 416 2101 :=
+  Segment.checked 384 416 2101 (readColumns 32 0x2b80014c948000a449a00050e4700027d208001390e8000998640004b0288002470e400119000000000000000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_416 : Segment quarter 9 416 448 16784 :=
-  Segment.checked 416 448 16784 [
-    ⟨162, [⟨0,184⟩]⟩, ⟨169, [⟨0,193⟩]⟩,
-    ⟨177, [⟨0,202⟩]⟩, ⟨184, [⟨0,210⟩]⟩,
-    ⟨190, [⟨0,218⟩]⟩, ⟨196, [⟨0,226⟩]⟩,
-    ⟨202, [⟨0,233⟩]⟩, ⟨208, [⟨0,240⟩]⟩,
-    ⟨213, [⟨0,247⟩]⟩, ⟨218, [⟨0,254⟩]⟩,
-    ⟨223, [⟨0,261⟩]⟩, ⟨228, [⟨0,267⟩]⟩,
-    ⟨232, [⟨0,274⟩]⟩, ⟨236, [⟨0,280⟩]⟩,
-    ⟨240, [⟨0,286⟩]⟩, ⟨243, [⟨0,292⟩]⟩,
-    ⟨247, [⟨0,298⟩]⟩, ⟨250, [⟨0,303⟩]⟩,
-    ⟨253, [⟨0,309⟩]⟩, ⟨255, [⟨0,315⟩]⟩,
-    ⟨258, [⟨0,320⟩]⟩, ⟨260, [⟨0,325⟩]⟩,
-    ⟨262, [⟨0,331⟩]⟩, ⟨264, [⟨0,336⟩]⟩,
-    ⟨265, [⟨0,341⟩]⟩, ⟨267, [⟨0,346⟩]⟩,
-    ⟨268, [⟨0,351⟩]⟩, ⟨269, [⟨0,355⟩]⟩,
-    ⟨270, [⟨0,360⟩]⟩, ⟨270, [⟨0,365⟩]⟩,
-    ⟨270, [⟨0,369⟩]⟩,
-    ⟨270, [⟨0,374⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_416 : Segment quarter 9 416 448 16784 :=
+  Segment.checked 416 448 16784 (readColumns 32 0x5d8001872e2000c396d00061cb400030e58c00186abe000c315a000616aa80030954000184296000c1945000608a00003024ec0017fa6a000bf52f0005f4950002f749000179a3c000bc1180005d8890002e842c0017220a000b7cfe0005b47b8002d53c0001681d2000b28e20005886d0002be3480015c194000ac4c10005525c0002a2)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_448 : Segment quarter 9 448 480 21381 :=
-  Segment.checked 448 480 21381 [
-    ⟨270, [⟨0,372⟩, ⟨372,378⟩]⟩, ⟨269, [⟨0,372⟩, ⟨372,383⟩]⟩,
-    ⟨268, [⟨0,192⟩, ⟨192,387⟩]⟩, ⟨268, [⟨0,192⟩, ⟨192,391⟩]⟩,
-    ⟨266, [⟨0,192⟩, ⟨192,395⟩]⟩, ⟨265, [⟨0,192⟩, ⟨192,399⟩]⟩,
-    ⟨264, [⟨0,192⟩, ⟨192,403⟩]⟩, ⟨262, [⟨0,192⟩, ⟨192,407⟩]⟩,
-    ⟨260, [⟨0,192⟩, ⟨192,411⟩]⟩, ⟨258, [⟨0,192⟩, ⟨192,415⟩]⟩,
-    ⟨256, [⟨0,192⟩, ⟨192,419⟩]⟩, ⟨253, [⟨0,192⟩, ⟨192,422⟩]⟩,
-    ⟨251, [⟨0,192⟩, ⟨192,426⟩]⟩, ⟨248, [⟨0,192⟩, ⟨192,429⟩]⟩,
-    ⟨245, [⟨0,192⟩, ⟨192,433⟩]⟩, ⟨242, [⟨0,192⟩, ⟨192,436⟩]⟩,
-    ⟨239, [⟨0,192⟩, ⟨192,439⟩]⟩, ⟨235, [⟨0,192⟩, ⟨192,443⟩]⟩,
-    ⟨232, [⟨0,192⟩, ⟨192,446⟩]⟩, ⟨228, [⟨0,192⟩, ⟨192,449⟩]⟩,
-    ⟨224, [⟨0,192⟩, ⟨192,452⟩]⟩, ⟨220, [⟨0,192⟩, ⟨192,455⟩]⟩,
-    ⟨216, [⟨0,192⟩, ⟨192,458⟩]⟩, ⟨211, [⟨0,192⟩, ⟨192,460⟩]⟩,
-    ⟨207, [⟨0,192⟩, ⟨192,463⟩]⟩, ⟨202, [⟨0,192⟩, ⟨192,466⟩]⟩,
-    ⟨198, [⟨0,192⟩, ⟨192,468⟩]⟩, ⟨193, [⟨0,192⟩, ⟨192,471⟩]⟩,
-    ⟨188, [⟨0,192⟩, ⟨192,473⟩]⟩, ⟨183, [⟨0,192⟩, ⟨192,476⟩]⟩,
-    ⟨177, [⟨0,192⟩, ⟨192,478⟩]⟩,
-    ⟨172, [⟨0,192⟩, ⟨192,480⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_448 : Segment quarter 9 448 480 21381 :=
+  Segment.checked 448 480 21381 (readColumns 32 0x780f03c0002563bc779de0012c5dc3b8ee00096eec9d8760004bc75ceb3ac00260ba8751d4001319d23a4e9000994e79ce738004cf730e639800269b94729ca001361c738ce30009b8e21c4710004e0704e03800027237c6f9be0013a1bb374dd0009d6db9b66d8004ef6d0da368002793626c1b00013d5ad358d60009f0d51aa6a8004fb698d334c0027eb46689a20014019f33ccf000a04cd99a6680050465ccb32c00283326649920014218f31cc7000a12c598a6280050a61cc330c00286306609820014317f2fcbf000a1abd17a5e80050e)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment009_480 : Segment quarter 9 480 512 17726 :=
-  Segment.checked 480 512 17726 [
-    ⟨166, [⟨0,192⟩, ⟨192,482⟩]⟩, ⟨161, [⟨0,192⟩, ⟨192,484⟩]⟩,
-    ⟨155, [⟨0,192⟩, ⟨192,486⟩]⟩, ⟨149, [⟨0,192⟩, ⟨192,488⟩]⟩,
-    ⟨143, [⟨0,192⟩, ⟨192,490⟩]⟩, ⟨137, [⟨0,192⟩, ⟨192,492⟩]⟩,
-    ⟨131, [⟨0,192⟩, ⟨192,493⟩]⟩, ⟨125, [⟨0,192⟩, ⟨192,495⟩]⟩,
-    ⟨119, [⟨0,96⟩, ⟨96,497⟩]⟩, ⟨112, [⟨0,96⟩, ⟨96,498⟩]⟩,
-    ⟨106, [⟨0,96⟩, ⟨96,499⟩]⟩, ⟨99, [⟨0,96⟩, ⟨96,501⟩]⟩,
-    ⟨93, [⟨0,96⟩, ⟨96,502⟩]⟩, ⟨86, [⟨0,96⟩, ⟨96,503⟩]⟩,
-    ⟨79, [⟨0,96⟩, ⟨96,504⟩]⟩, ⟨73, [⟨0,96⟩, ⟨96,505⟩]⟩,
-    ⟨66, [⟨25,506⟩]⟩, ⟨59, [⟨34,507⟩]⟩,
-    ⟨52, [⟨37,508⟩]⟩, ⟨45, [⟨39,508⟩]⟩,
-    ⟨38, [⟨40,509⟩]⟩, ⟨30, [⟨40,510⟩]⟩,
-    ⟨23, [⟨41,510⟩]⟩, ⟨15, [⟨41,510⟩]⟩,
-    ⟨3, [⟨41,511⟩]⟩, ⟨0, [⟨42,511⟩]⟩,
-    ⟨0, [⟨43,511⟩]⟩, ⟨0, [⟨44,511⟩]⟩,
-    ⟨0, [⟨46,511⟩]⟩, ⟨7, [⟨47,511⟩]⟩,
-    ⟨16, [⟨49,511⟩]⟩,
-    ⟨24, [⟨51,510⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s009_480 : Segment quarter 9 480 512 17726 :=
+  Segment.checked 480 512 17726 (readColumns 32 0x7f83310c3fe188841ff0bc40eff85c2007fc2c1003fe158801ff0a8400ff8522037f829107bfc14885dfe0a043cfe8502267f027116bf81288d1fb088476fd0322427e4fc3f07e1f83f0fc00424bf07e1f83f0fc00193df73ecfb1f47d000cacfb1f67d8fa3e80065d7d4fa3e87d1f400331be67c9f23e0f80019a9f23e4f91f07c000ce0f89f07c0f83e0006777bcf73dc7b1ec0033ebda7b1ec3d8f6001a0dec3d8f61ec7b000d12f51ea7a8f43d00068f7a0f43d07a1e80034abcc799e63c8f2001a6de43c8f21e479000d42f11e2788004a6)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row009 : Segment quarter 9 0 512 147114 :=
-  (Segment.join (Segment.join (Segment.join (Segment.join segment009_000 segment009_032) (Segment.join segment009_064 segment009_096)) (Segment.join (Segment.join segment009_128 segment009_160) (Segment.join segment009_192 segment009_224))) (Segment.join (Segment.join (Segment.join segment009_256 segment009_288) (Segment.join segment009_320 segment009_352)) (Segment.join (Segment.join segment009_384 segment009_416) (Segment.join segment009_448 segment009_480))))
-
-end EHP.Certificates.QuinticPaired
-
-namespace EHP.Certificates.QuinticPaired
-
+  (Segment.join (Segment.join (Segment.join (Segment.join s009_000 s009_032) (Segment.join s009_064 s009_096)) (Segment.join (Segment.join s009_128 s009_160) (Segment.join s009_192 s009_224))) (Segment.join (Segment.join (Segment.join s009_256 s009_288) (Segment.join s009_320 s009_352)) (Segment.join (Segment.join s009_384 s009_416) (Segment.join s009_448 s009_480))))
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_000 : Segment quarter 10 0 32 19724 :=
-  Segment.checked 0 32 19724 [
-    ⟨35, [⟨53,509⟩]⟩, ⟨42, [⟨54,509⟩]⟩,
-    ⟨50, [⟨55,508⟩]⟩, ⟨57, [⟨55,508⟩]⟩,
-    ⟨64, [⟨0,20⟩, ⟨54,507⟩]⟩, ⟨70, [⟨0,36⟩, ⟨50,506⟩]⟩,
-    ⟨77, [⟨0,48⟩, ⟨48,96⟩, ⟨96,505⟩]⟩, ⟨84, [⟨0,48⟩, ⟨48,96⟩, ⟨96,504⟩]⟩,
-    ⟨91, [⟨0,48⟩, ⟨48,96⟩, ⟨96,503⟩]⟩, ⟨98, [⟨0,48⟩, ⟨48,96⟩, ⟨96,502⟩]⟩,
-    ⟨104, [⟨0,96⟩, ⟨96,501⟩]⟩, ⟨111, [⟨0,96⟩, ⟨96,499⟩]⟩,
-    ⟨117, [⟨0,96⟩, ⟨96,498⟩]⟩, ⟨124, [⟨0,96⟩, ⟨96,496⟩]⟩,
-    ⟨130, [⟨0,96⟩, ⟨96,495⟩]⟩, ⟨136, [⟨0,96⟩, ⟨96,493⟩]⟩,
-    ⟨142, [⟨0,96⟩, ⟨96,492⟩]⟩, ⟨148, [⟨0,96⟩, ⟨96,490⟩]⟩,
-    ⟨154, [⟨0,96⟩, ⟨96,488⟩]⟩, ⟨160, [⟨0,96⟩, ⟨96,486⟩]⟩,
-    ⟨166, [⟨0,96⟩, ⟨96,484⟩]⟩, ⟨171, [⟨0,96⟩, ⟨96,482⟩]⟩,
-    ⟨177, [⟨0,192⟩, ⟨192,480⟩]⟩, ⟨182, [⟨0,192⟩, ⟨192,478⟩]⟩,
-    ⟨188, [⟨0,192⟩, ⟨192,476⟩]⟩, ⟨193, [⟨0,192⟩, ⟨192,473⟩]⟩,
-    ⟨198, [⟨0,192⟩, ⟨192,471⟩]⟩, ⟨203, [⟨0,192⟩, ⟨192,469⟩]⟩,
-    ⟨207, [⟨0,192⟩, ⟨192,466⟩]⟩, ⟨212, [⟨0,192⟩, ⟨192,463⟩]⟩,
-    ⟨217, [⟨0,192⟩, ⟨192,461⟩]⟩,
-    ⟨221, [⟨0,192⟩, ⟨192,458⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_000 : Segment quarter 10 0 32 19724 :=
+  Segment.checked 0 32 19724 (readColumns 32 0x728e53940026eb9a731cc001365cf39ce70009a8e91d2748004cf754ea3a8751d400365bae759d63a8ea001b19d93b0ec1d876000d82ee1dc770ee3b8006bc778ef3bc771dc0035b3c0781e03c0f0001ac5e23c4f11e078000d56f21e4790f23c8006a6798f33cc791e4003503d07a1e83d0f4001a69ea3d4f51e87a000d28f61ec7b0f63d80068e7b4f63d87b1ec003443de7b9ee3d8f6001a09f03e0f81f07c000cf8f91f27c8f83e07c1f0008757ccf93e47c1f03e0f800437bea7d1f43e8fa1f07c0021a1f63ecfb1f47d0f83e0010c4fb9f67d8fa3e87c1f00085b7e0fc3f07e1f83f0fc0042a3f27e1f83f0fc1f87e0f83e002935fa0c82400088cfd86c0a0004407f03711cbf81b88c9fd0d8454fe86a223)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_032 : Segment quarter 10 32 64 21196 :=
-  Segment.checked 32 64 21196 [
-    ⟨225, [⟨0,192⟩, ⟨192,455⟩]⟩, ⟨229, [⟨0,192⟩, ⟨192,452⟩]⟩,
-    ⟨233, [⟨0,192⟩, ⟨192,449⟩]⟩, ⟨237, [⟨0,192⟩, ⟨192,446⟩]⟩,
-    ⟨241, [⟨0,192⟩, ⟨192,443⟩]⟩, ⟨244, [⟨0,192⟩, ⟨192,440⟩]⟩,
-    ⟨247, [⟨0,192⟩, ⟨192,437⟩]⟩, ⟨251, [⟨0,192⟩, ⟨192,434⟩]⟩,
-    ⟨254, [⟨0,192⟩, ⟨192,430⟩]⟩, ⟨256, [⟨0,192⟩, ⟨192,427⟩]⟩,
-    ⟨259, [⟨0,192⟩, ⟨192,423⟩]⟩, ⟨261, [⟨0,192⟩, ⟨192,420⟩]⟩,
-    ⟨264, [⟨0,192⟩, ⟨192,416⟩]⟩, ⟨266, [⟨0,192⟩, ⟨192,412⟩]⟩,
-    ⟨268, [⟨0,192⟩, ⟨192,409⟩]⟩, ⟨270, [⟨0,192⟩, ⟨192,405⟩]⟩,
-    ⟨271, [⟨0,192⟩, ⟨192,401⟩]⟩, ⟨272, [⟨0,192⟩, ⟨192,397⟩]⟩,
-    ⟨274, [⟨0,192⟩, ⟨192,393⟩]⟩, ⟨275, [⟨0,192⟩, ⟨192,389⟩]⟩,
-    ⟨276, [⟨0,192⟩, ⟨192,385⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,381⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,376⟩]⟩, ⟨277, [⟨0,336⟩, ⟨336,372⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,367⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,363⟩]⟩,
-    ⟨276, [⟨0,336⟩, ⟨336,358⟩]⟩, ⟨275, [⟨0,348⟩, ⟨348,354⟩]⟩,
-    ⟨274, [⟨0,349⟩]⟩, ⟨273, [⟨0,344⟩]⟩,
-    ⟨271, [⟨0,339⟩]⟩,
-    ⟨270, [⟨0,335⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_032 : Segment quarter 10 32 64 21196 :=
+  Segment.checked 32 64 21196 (readColumns 32 0x53c001872a6000c3d58000622ae800312588b12c400289acc599660014516b2d4b5000a28b796e5b8005155d0ba2e80028aaf05e1780014557d2f8be000a28c098060000514614c230800289b12621880014498d318c6000a20c89906400050f654ca32800287332661980014319c338ce000a14d01a068000508690d234800282b4e699a600140dab354d5000a00d71ae6b8004fe6c8d93640027db6a6d1b40013ddb8370dc0009e8dd9ba6e8004f16f8df37c00276b82701c00013a5c4388e20009cae39c6718004e1)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_064 : Segment quarter 10 64 96 13641 :=
-  Segment.checked 64 96 13641 [
-    ⟨268, [⟨0,330⟩]⟩, ⟨266, [⟨0,324⟩]⟩,
-    ⟨263, [⟨0,319⟩]⟩, ⟨261, [⟨0,314⟩]⟩,
-    ⟨258, [⟨0,309⟩]⟩, ⟨255, [⟨0,303⟩]⟩,
-    ⟨252, [⟨0,298⟩]⟩, ⟨249, [⟨0,292⟩]⟩,
-    ⟨245, [⟨0,286⟩]⟩, ⟨241, [⟨0,280⟩]⟩,
-    ⟨237, [⟨0,274⟩]⟩, ⟨233, [⟨0,268⟩]⟩,
-    ⟨228, [⟨0,262⟩]⟩, ⟨224, [⟨0,256⟩]⟩,
-    ⟨219, [⟨0,249⟩]⟩, ⟨213, [⟨0,243⟩]⟩,
-    ⟨208, [⟨0,236⟩]⟩, ⟨202, [⟨0,229⟩]⟩,
-    ⟨196, [⟨0,221⟩]⟩, ⟨190, [⟨0,214⟩]⟩,
-    ⟨183, [⟨0,206⟩]⟩, ⟨176, [⟨0,198⟩]⟩,
-    ⟨168, [⟨0,189⟩]⟩, ⟨160, [⟨0,181⟩]⟩,
-    ⟨152, [⟨0,171⟩]⟩, ⟨143, [⟨0,161⟩]⟩,
-    ⟨134, [⟨0,151⟩]⟩, ⟨124, [⟨0,140⟩]⟩,
-    ⟨113, [⟨0,127⟩]⟩, ⟨100, [⟨0,114⟩]⟩,
-    ⟨87, [⟨0,98⟩]⟩,
-    ⟨70, [⟨0,80⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_064 : Segment quarter 10 64 96 13641 :=
+  Segment.checked 64 96 13641 (readColumns 32 0x140001230c400095c720004c83f8002712300013e12e000a18a100051e558002982d40015017a000aa0c6000560670002b73580015f1ba000b10e5000594760002d03cc0016a9f2000b6d000005c0830002e443000174a24000bb5180005e28f0002f54900017ca54000bf12f0005fe9a8003024e800182a7e000c1d44000614a500030c)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_096 : Segment quarter 10 96 128 1114 :=
-  Segment.checked 96 128 1114 [
-    ⟨49, [⟨0,55⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, [⟨195,245⟩]⟩,
-    ⟨0, [⟨182,255⟩]⟩, ⟨0, [⟨172,262⟩]⟩,
-    ⟨0, [⟨163,268⟩]⟩, ⟨0, [⟨155,273⟩]⟩,
-    ⟨0, [⟨148,277⟩]⟩, ⟨0, [⟨141,280⟩]⟩,
-    ⟨0, [⟨135,284⟩]⟩,
-    ⟨0, [⟨129,286⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_096 : Segment quarter 10 96 128 1114 :=
+  Segment.checked 96 128 1114 (readColumns 32 0x47881100238438801182344008a9282004449b100218518801062b04007f96c2003d4c31000000000000000000000000000000000000000000000000000000000000000000000000001b800231)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_128 : Segment quarter 10 128 160 7709 :=
-  Segment.checked 128 160 7709 [
-    ⟨0, [⟨123,289⟩]⟩, ⟨0, [⟨117,291⟩]⟩,
-    ⟨0, [⟨111,293⟩]⟩, ⟨0, [⟨106,295⟩]⟩,
-    ⟨0, [⟨101,297⟩]⟩, ⟨0, [⟨96,298⟩]⟩,
-    ⟨0, [⟨91,299⟩]⟩, ⟨0, [⟨86,300⟩]⟩,
-    ⟨0, [⟨82,301⟩]⟩, ⟨0, [⟨77,302⟩]⟩,
-    ⟨0, [⟨73,303⟩]⟩, ⟨0, [⟨69,303⟩]⟩,
-    ⟨0, [⟨64,303⟩]⟩, ⟨0, [⟨60,303⟩]⟩,
-    ⟨0, [⟨56,303⟩]⟩, ⟨0, [⟨53,303⟩]⟩,
-    ⟨0, [⟨49,303⟩]⟩, ⟨0, [⟨45,302⟩]⟩,
-    ⟨0, [⟨42,302⟩]⟩, ⟨0, [⟨39,301⟩]⟩,
-    ⟨0, [⟨35,300⟩]⟩, ⟨0, [⟨32,299⟩]⟩,
-    ⟨0, [⟨29,298⟩]⟩, ⟨0, [⟨26,297⟩]⟩,
-    ⟨0, [⟨24,295⟩]⟩, ⟨0, [⟨21,294⟩]⟩,
-    ⟨0, [⟨19,292⟩]⟩, ⟨0, [⟨17,291⟩]⟩,
-    ⟨0, [⟨15,289⟩]⟩, ⟨0, [⟨13,287⟩]⟩,
-    ⟨0, [⟨11,285⟩]⟩,
-    ⟨0, [⟨10,283⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_128 : Segment quarter 10 128 160 7709 :=
+  Segment.checked 128 160 7709 (readColumns 32 0x46c0a10023a0588011f0344009081e20048c1110024809880126054400938302004a41a1002540e88012b080400960462004b42710025c1508012e0b4400978622004bc3510025e1c08012f0f0400978802004bc4510025e2488012e134400968a42004b0561002562d88012a180400948ca20049c6a10024a378801231d4400908f6200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_160 : Segment quarter 10 160 192 9830 :=
-  Segment.checked 160 192 9830 [
-    ⟨0, [⟨9,281⟩]⟩, ⟨0, [⟨9,278⟩]⟩,
-    ⟨0, [⟨9,276⟩]⟩, ⟨0, [⟨9,273⟩]⟩,
-    ⟨0, [⟨9,270⟩]⟩, ⟨37, [⟨9,268⟩]⟩,
-    ⟨52, [⟨8,265⟩]⟩, ⟨64, [⟨8,261⟩]⟩,
-    ⟨73, [⟨8,258⟩]⟩, ⟨81, [⟨7,255⟩]⟩,
-    ⟨88, [⟨4,251⟩]⟩, ⟨94, [⟨0,247⟩]⟩,
-    ⟨99, [⟨0,244⟩]⟩, ⟨103, [⟨0,240⟩]⟩,
-    ⟨108, [⟨0,236⟩]⟩, ⟨111, [⟨0,231⟩]⟩,
-    ⟨114, [⟨0,227⟩]⟩, ⟨117, [⟨0,223⟩]⟩,
-    ⟨119, [⟨0,218⟩]⟩, ⟨121, [⟨0,213⟩]⟩,
-    ⟨122, [⟨0,208⟩]⟩, ⟨123, [⟨0,203⟩]⟩,
-    ⟨124, [⟨0,197⟩]⟩, ⟨124, [⟨0,192⟩]⟩,
-    ⟨123, [⟨0,186⟩]⟩, ⟨122, [⟨0,180⟩]⟩,
-    ⟨121, [⟨0,174⟩]⟩, ⟨119, [⟨0,167⟩]⟩,
-    ⟨116, [⟨0,160⟩]⟩, ⟨113, [⟨0,153⟩]⟩,
-    ⟨109, [⟨0,145⟩]⟩,
-    ⟨105, [⟨0,137⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_160 : Segment quarter 10 160 192 9830 :=
+  Segment.checked 160 192 9830 (readColumns 32 0x224001349220009b4990004e25000027429c0013b95c0009e4b40004f45d00027b3000013e18a0009f0cb0004f66800027a3540013c9b40009dcdf0004ea7180027239c001379d80009b0f00004ce7a0002633dc0012f1f6020960ff01c4a281010249414081202120408d10c02444a8701220044409100228048801160244008c812200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_192 : Segment quarter 10 192 224 1256 :=
-  Segment.checked 192 224 1256 [
-    ⟨100, [⟨0,129⟩]⟩, ⟨95, [⟨0,119⟩]⟩,
-    ⟨88, [⟨0,109⟩]⟩, ⟨81, [⟨0,98⟩]⟩,
-    ⟨72, [⟨0,86⟩]⟩, ⟨61, [⟨0,71⟩]⟩,
-    ⟨47, [⟨0,53⟩]⟩, ⟨25, [⟨0,22⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_192 : Segment quarter 10 192 224 1256 :=
+  Segment.checked 192 224 1256 (readColumns 32 0x580010c86a0008bc4700047a2b000248188001288da000960770004be40800264)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_224 : Segment quarter 10 224 256 0 :=
-  Segment.checked 224 256 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_224 : Segment quarter 10 224 256 0 :=
+  Segment.checked 224 256 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_256 : Segment quarter 10 256 288 0 :=
-  Segment.checked 256 288 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_256 : Segment quarter 10 256 288 0 :=
+  Segment.checked 256 288 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_288 : Segment quarter 10 288 320 3288 :=
-  Segment.checked 288 320 3288 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨33, [⟨0,32⟩]⟩, ⟨49, [⟨0,55⟩]⟩,
-    ⟨61, [⟨0,71⟩]⟩, ⟨70, [⟨0,84⟩]⟩,
-    ⟨77, [⟨0,95⟩]⟩, ⟨83, [⟨0,105⟩]⟩,
-    ⟨88, [⟨0,114⟩]⟩, ⟨93, [⟨0,123⟩]⟩,
-    ⟨96, [⟨0,131⟩]⟩, ⟨100, [⟨0,138⟩]⟩,
-    ⟨102, [⟨0,145⟩]⟩, ⟨104, [⟨0,151⟩]⟩,
-    ⟨105, [⟨0,158⟩]⟩, ⟨106, [⟨0,164⟩]⟩,
-    ⟨106, [⟨0,169⟩]⟩,
-    ⟨105, [⟨0,175⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_288 : Segment quarter 10 288 320 3288 :=
+  Segment.checked 288 320 3288 (readColumns 32 0x2bc001349520009a8a40004d44f00026925c001341220009988a0004c8418002601ec0012e8e4000960690004a62f80024d1500012308e0008f437000462100002210000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_320 : Segment quarter 10 320 352 8043 :=
-  Segment.checked 320 352 8043 [
-    ⟨104, [⟨0,180⟩]⟩, ⟨102, [⟨0,185⟩]⟩,
-    ⟨100, [⟨0,190⟩]⟩, ⟨98, [⟨0,195⟩]⟩,
-    ⟨95, [⟨0,199⟩]⟩, ⟨91, [⟨0,203⟩]⟩,
-    ⟨86, [⟨0,208⟩]⟩, ⟨81, [⟨6,211⟩]⟩,
-    ⟨75, [⟨8,215⟩]⟩, ⟨68, [⟨9,219⟩]⟩,
-    ⟨60, [⟨9,222⟩]⟩, ⟨49, [⟨9,226⟩]⟩,
-    ⟨35, [⟨9,229⟩]⟩, ⟨0, [⟨9,232⟩]⟩,
-    ⟨0, [⟨9,235⟩]⟩, ⟨0, [⟨9,238⟩]⟩,
-    ⟨0, [⟨10,240⟩]⟩, ⟨0, [⟨10,243⟩]⟩,
-    ⟨0, [⟨11,245⟩]⟩, ⟨0, [⟨12,247⟩]⟩,
-    ⟨0, [⟨14,249⟩]⟩, ⟨0, [⟨16,251⟩]⟩,
-    ⟨0, [⟨18,253⟩]⟩, ⟨0, [⟨20,255⟩]⟩,
-    ⟨0, [⟨23,256⟩]⟩, ⟨0, [⟨25,258⟩]⟩,
-    ⟨0, [⟨28,259⟩]⟩, ⟨0, [⟨31,260⟩]⟩,
-    ⟨0, [⟨34,261⟩]⟩, ⟨0, [⟨38,262⟩]⟩,
-    ⟨0, [⟨41,263⟩]⟩,
-    ⟨0, [⟨45,263⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_320 : Segment quarter 10 320 352 8043 :=
+  Segment.checked 320 352 8043 (readColumns 32 0x41c2d10020e14880106098400828442004101f1002060e0801020644008002e2003fc141001fa090800fb0404007c81c2003dc0c1001ea058800f3028400780142003b8091001d6048800e802440072812223388091189bc0488f0db0244886b81024b34c061289a0000958cb0004b66380025f30c0013117c000990b90004cc5a000268)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_352 : Segment quarter 10 352 384 3091 :=
-  Segment.checked 352 384 3091 [
-    ⟨0, [⟨49,264⟩]⟩, ⟨0, [⟨53,264⟩]⟩,
-    ⟨0, [⟨57,264⟩]⟩, ⟨0, [⟨61,264⟩]⟩,
-    ⟨0, [⟨66,264⟩]⟩, ⟨0, [⟨70,263⟩]⟩,
-    ⟨0, [⟨75,262⟩]⟩, ⟨0, [⟨80,261⟩]⟩,
-    ⟨0, [⟨85,260⟩]⟩, ⟨0, [⟨90,259⟩]⟩,
-    ⟨0, [⟨96,257⟩]⟩, ⟨0, [⟨101,255⟩]⟩,
-    ⟨0, [⟨108,253⟩]⟩, ⟨0, [⟨114,250⟩]⟩,
-    ⟨0, [⟨121,247⟩]⟩, ⟨0, [⟨128,244⟩]⟩,
-    ⟨0, [⟨136,239⟩]⟩, ⟨0, [⟨145,234⟩]⟩,
-    ⟨0, [⟨155,227⟩]⟩, ⟨0, [⟨168,218⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_352 : Segment quarter 10 352 384 3091 :=
+  Segment.checked 352 384 3091 (readColumns 32 0x368a81001c64d8800ea244400779102003d0801001ee3c8800fa1c84007e8d82003fc6510020230080103168400820aa2004145010020c25880107118400840842004203d1002101c8801080d440084062200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_384 : Segment quarter 10 384 416 2269 :=
-  Segment.checked 384 416 2269 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨31, [⟨0,34⟩]⟩, ⟨60, [⟨0,68⟩]⟩,
-    ⟨78, [⟨0,89⟩]⟩, ⟨94, [⟨0,107⟩]⟩,
-    ⟨107, [⟨0,122⟩]⟩, ⟨119, [⟨0,135⟩]⟩,
-    ⟨129, [⟨0,147⟩]⟩, ⟨139, [⟨0,158⟩]⟩,
-    ⟨148, [⟨0,169⟩]⟩,
-    ⟨157, [⟨0,178⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_384 : Segment quarter 10 384 416 2269 :=
+  Segment.checked 384 416 2269 (readColumns 32 0x2c80014e952000a509e0005164980028121c0013b8f40009ac6b0004bc2c80024e1100011e04400087c00000000000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_416 : Segment quarter 10 416 448 16910 :=
-  Segment.checked 416 448 16910 [
-    ⟨165, [⟨0,188⟩]⟩, ⟨172, [⟨0,197⟩]⟩,
-    ⟨179, [⟨0,205⟩]⟩, ⟨186, [⟨0,213⟩]⟩,
-    ⟨193, [⟨0,221⟩]⟩, ⟨199, [⟨0,229⟩]⟩,
-    ⟨205, [⟨0,236⟩]⟩, ⟨210, [⟨0,243⟩]⟩,
-    ⟨215, [⟨0,250⟩]⟩, ⟨220, [⟨0,257⟩]⟩,
-    ⟨225, [⟨0,264⟩]⟩, ⟨229, [⟨0,270⟩]⟩,
-    ⟨234, [⟨0,276⟩]⟩, ⟨238, [⟨0,283⟩]⟩,
-    ⟨241, [⟨0,289⟩]⟩, ⟨245, [⟨0,294⟩]⟩,
-    ⟨248, [⟨0,300⟩]⟩, ⟨251, [⟨0,306⟩]⟩,
-    ⟨254, [⟨0,312⟩]⟩, ⟨256, [⟨0,317⟩]⟩,
-    ⟨259, [⟨0,322⟩]⟩, ⟨261, [⟨0,328⟩]⟩,
-    ⟨263, [⟨0,333⟩]⟩, ⟨264, [⟨0,338⟩]⟩,
-    ⟨266, [⟨0,343⟩]⟩, ⟨267, [⟨0,348⟩]⟩,
-    ⟨268, [⟨0,353⟩]⟩, ⟨269, [⟨0,358⟩]⟩,
-    ⟨269, [⟨0,362⟩]⟩, ⟨270, [⟨0,367⟩]⟩,
-    ⟨270, [⟨0,371⟩]⟩,
-    ⟨270, [⟨0,376⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_416 : Segment quarter 10 416 448 16910 :=
+  Segment.checked 416 448 16910 (readColumns 32 0x5e0001872e6000c396f00061cb500030d59800186ac2000c315c000616ab80030a5480018429a000c1d4800060aa10003034f400180270000bf9320005f6960002f84980017aa42000bc51b0005dc8a0002ea43800172a10000b85010005b87d0002d73cc001691d8000b34e500058e6e8002c13540015d19a000accc50005585e0002a5)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_448 : Segment quarter 10 448 480 21366 :=
-  Segment.checked 448 480 21366 [
-    ⟨269, [⟨0,379⟩, ⟨379,380⟩]⟩, ⟨269, [⟨0,192⟩, ⟨192,385⟩]⟩,
-    ⟨268, [⟨0,192⟩, ⟨192,389⟩]⟩, ⟨267, [⟨0,192⟩, ⟨192,393⟩]⟩,
-    ⟨265, [⟨0,192⟩, ⟨192,397⟩]⟩, ⟨264, [⟨0,192⟩, ⟨192,401⟩]⟩,
-    ⟨262, [⟨0,192⟩, ⟨192,405⟩]⟩, ⟨261, [⟨0,192⟩, ⟨192,409⟩]⟩,
-    ⟨259, [⟨0,192⟩, ⟨192,413⟩]⟩, ⟨256, [⟨0,192⟩, ⟨192,417⟩]⟩,
-    ⟨254, [⟨0,192⟩, ⟨192,420⟩]⟩, ⟨252, [⟨0,192⟩, ⟨192,424⟩]⟩,
-    ⟨249, [⟨0,192⟩, ⟨192,427⟩]⟩, ⟨246, [⟨0,192⟩, ⟨192,431⟩]⟩,
-    ⟨243, [⟨0,192⟩, ⟨192,434⟩]⟩, ⟨240, [⟨0,192⟩, ⟨192,438⟩]⟩,
-    ⟨237, [⟨0,192⟩, ⟨192,441⟩]⟩, ⟨233, [⟨0,192⟩, ⟨192,444⟩]⟩,
-    ⟨229, [⟨0,192⟩, ⟨192,447⟩]⟩, ⟨226, [⟨0,192⟩, ⟨192,450⟩]⟩,
-    ⟨222, [⟨0,192⟩, ⟨192,453⟩]⟩, ⟨218, [⟨0,192⟩, ⟨192,456⟩]⟩,
-    ⟨213, [⟨0,192⟩, ⟨192,459⟩]⟩, ⟨209, [⟨0,192⟩, ⟨192,462⟩]⟩,
-    ⟨204, [⟨0,192⟩, ⟨192,464⟩]⟩, ⟨200, [⟨0,192⟩, ⟨192,467⟩]⟩,
-    ⟨195, [⟨0,192⟩, ⟨192,469⟩]⟩, ⟨190, [⟨0,192⟩, ⟨192,472⟩]⟩,
-    ⟨185, [⟨0,192⟩, ⟨192,474⟩]⟩, ⟨180, [⟨0,192⟩, ⟨192,477⟩]⟩,
-    ⟨174, [⟨0,192⟩, ⟨192,479⟩]⟩,
-    ⟨169, [⟨0,192⟩, ⟨192,481⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_448 : Segment quarter 10 448 480 21366 :=
+  Segment.checked 448 480 21366 (readColumns 32 0x784f03c000254bbe779de0012b9dd3b8ee000968ed1da768004b9760ec3b00025f3aa751d400130dd33a4e9000990e81d0740004cc738e739c00268b96729ca001355c8390e40009b4e29c4710004de708e13840027137e6f9be001395bc378de0009d2dc9b86e0004ed6d8db36c002783646c9b20013cdaf35cd70009ecd59aa6a8004f96a0d43500027e348691a40013f9a1340d0000a00ce99c67000503664cc33000282b2a6519400141991320c8000a10c698c63000509624c431000285b0a6118400143181300c0000a1abe17c5f00050d)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment010_480 : Segment quarter 10 480 512 17653 :=
-  Segment.checked 480 512 17653 [
-    ⟨163, [⟨0,192⟩, ⟨192,483⟩]⟩, ⟨158, [⟨0,192⟩, ⟨192,485⟩]⟩,
-    ⟨152, [⟨0,192⟩, ⟨192,487⟩]⟩, ⟨146, [⟨0,192⟩, ⟨192,489⟩]⟩,
-    ⟨140, [⟨0,192⟩, ⟨192,491⟩]⟩, ⟨134, [⟨0,192⟩, ⟨192,493⟩]⟩,
-    ⟨128, [⟨0,192⟩, ⟨192,494⟩]⟩, ⟨122, [⟨0,192⟩, ⟨192,496⟩]⟩,
-    ⟨115, [⟨0,192⟩, ⟨192,497⟩]⟩, ⟨109, [⟨0,96⟩, ⟨96,499⟩]⟩,
-    ⟨102, [⟨0,96⟩, ⟨96,500⟩]⟩, ⟨96, [⟨0,96⟩, ⟨96,501⟩]⟩,
-    ⟨89, [⟨0,96⟩, ⟨96,502⟩]⟩, ⟨82, [⟨0,96⟩, ⟨96,504⟩]⟩,
-    ⟨76, [⟨0,96⟩, ⟨96,505⟩]⟩, ⟨69, [⟨0,96⟩, ⟨96,506⟩]⟩,
-    ⟨62, [⟨30,506⟩]⟩, ⟨55, [⟨35,507⟩]⟩,
-    ⟨48, [⟨37,508⟩]⟩, ⟨41, [⟨39,509⟩]⟩,
-    ⟨33, [⟨39,509⟩]⟩, ⟨26, [⟨40,510⟩]⟩,
-    ⟨18, [⟨40,510⟩]⟩, ⟨9, [⟨41,511⟩]⟩,
-    ⟨0, [⟨41,511⟩]⟩, ⟨0, [⟨42,511⟩]⟩,
-    ⟨0, [⟨43,511⟩]⟩, ⟨0, [⟨45,511⟩]⟩,
-    ⟨0, [⟨46,511⟩]⟩, ⟨12, [⟨48,511⟩]⟩,
-    ⟨20, [⟨50,510⟩]⟩,
-    ⟨28, [⟨52,510⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s010_480 : Segment quarter 10 480 512 17653 :=
+  Segment.checked 480 512 17653 (readColumns 32 0x7f83410e3fc190851ff0c0418ff85c2007fc2d1003fe158801ff0a8400ff8522007fc29104bfc140849fe0a0434fe84e2217f427114bf81288c1fb08c46efd03c23e7e8fd3f47e1f800322bf27e1f83f0fc001931f83f0fc1f87e000ca4fb1f67d8fa3e8006597d4fa3e87d1f4003303e87d1f43e8fa001999f33e4f91f07c000cdaf89f07c0f83e0006737c0f83e07c1f00033d3dc7b9ee3d8f6001a01ed3d8f61ec7b000d0cf59ea7a8f43d00068c7a4f43d07a1e8003493ce799e63c8f2001a61e53c8f21e479000d3cf19e2788004a3)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row010 : Segment quarter 10 0 512 147090 :=
-  (Segment.join (Segment.join (Segment.join (Segment.join segment010_000 segment010_032) (Segment.join segment010_064 segment010_096)) (Segment.join (Segment.join segment010_128 segment010_160) (Segment.join segment010_192 segment010_224))) (Segment.join (Segment.join (Segment.join segment010_256 segment010_288) (Segment.join segment010_320 segment010_352)) (Segment.join (Segment.join segment010_384 segment010_416) (Segment.join segment010_448 segment010_480))))
-
-end EHP.Certificates.QuinticPaired
-
-namespace EHP.Certificates.QuinticPaired
-
+  (Segment.join (Segment.join (Segment.join (Segment.join s010_000 s010_032) (Segment.join s010_064 s010_096)) (Segment.join (Segment.join s010_128 s010_160) (Segment.join s010_192 s010_224))) (Segment.join (Segment.join (Segment.join s010_256 s010_288) (Segment.join s010_320 s010_352)) (Segment.join (Segment.join s010_384 s010_416) (Segment.join s010_448 s010_480))))
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_000 : Segment quarter 11 0 32 19820 :=
-  Segment.checked 0 32 19820 [
-    ⟨39, [⟨55,509⟩]⟩, ⟨46, [⟨56,509⟩]⟩,
-    ⟨53, [⟨56,508⟩]⟩, ⟨60, [⟨0,12⟩, ⟨56,507⟩]⟩,
-    ⟨67, [⟨0,28⟩, ⟨54,506⟩]⟩, ⟨74, [⟨0,48⟩, ⟨48,96⟩, ⟨96,505⟩]⟩,
-    ⟨81, [⟨0,48⟩, ⟨48,96⟩, ⟨96,504⟩]⟩, ⟨88, [⟨0,48⟩, ⟨48,96⟩, ⟨96,503⟩]⟩,
-    ⟨94, [⟨0,48⟩, ⟨48,96⟩, ⟨96,502⟩]⟩, ⟨101, [⟨0,96⟩, ⟨96,501⟩]⟩,
-    ⟨108, [⟨0,96⟩, ⟨96,500⟩]⟩, ⟨114, [⟨0,96⟩, ⟨96,499⟩]⟩,
-    ⟨121, [⟨0,96⟩, ⟨96,497⟩]⟩, ⟨127, [⟨0,96⟩, ⟨96,496⟩]⟩,
-    ⟨133, [⟨0,96⟩, ⟨96,494⟩]⟩, ⟨139, [⟨0,96⟩, ⟨96,492⟩]⟩,
-    ⟨145, [⟨0,96⟩, ⟨96,491⟩]⟩, ⟨151, [⟨0,96⟩, ⟨96,489⟩]⟩,
-    ⟨157, [⟨0,96⟩, ⟨96,487⟩]⟩, ⟨163, [⟨0,96⟩, ⟨96,485⟩]⟩,
-    ⟨169, [⟨0,96⟩, ⟨96,483⟩]⟩, ⟨174, [⟨0,192⟩, ⟨192,481⟩]⟩,
-    ⟨180, [⟨0,192⟩, ⟨192,479⟩]⟩, ⟨185, [⟨0,192⟩, ⟨192,477⟩]⟩,
-    ⟨190, [⟨0,192⟩, ⟨192,475⟩]⟩, ⟨195, [⟨0,192⟩, ⟨192,472⟩]⟩,
-    ⟨200, [⟨0,192⟩, ⟨192,470⟩]⟩, ⟨205, [⟨0,192⟩, ⟨192,467⟩]⟩,
-    ⟨210, [⟨0,192⟩, ⟨192,465⟩]⟩, ⟨215, [⟨0,192⟩, ⟨192,462⟩]⟩,
-    ⟨219, [⟨0,192⟩, ⟨192,459⟩]⟩,
-    ⟨223, [⟨0,192⟩, ⟨192,457⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_000 : Segment quarter 11 0 32 19820 :=
+  Segment.checked 0 32 19820 (readColumns 32 0x724e43900026fb96729ca00136dce39ce70009aee89d0740004d274ce93a400266bac759d63a8ea001b21d83b0ec1d876000d86ed9da768ec3b0006be774ee3b8771dc0035cbbe779de3b8ee001ad1e13c0f01e078000d5cf19e2788f03c0006a9794f23c8791e400351bce799e63c8f2001a75e93d0f41e87a000d2ef59ea7a8f43d0006917b0f63d87b1ec00345bdc7b9ee3d8f6001a15f03e0f81f07c000cfef89f07c0f83e0006797ccf93e47c1f03e0f8004393e87d1f43e8fa1f07c0021b1f53e8fa1f47d0f83e0010cafb1f67d8fa3e87c1f00085e7dcfb3ec7d1f43e0f80042c3f07e1f83f0fc1f87e002145f93f0fc1f87e0fc3f0bc2f07c1f001894fd06c0e0004437ec380300021e3f81c08d5fd0e045cfe86e227)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_032 : Segment quarter 11 32 64 21163 :=
-  Segment.checked 32 64 21163 [
-    ⟨227, [⟨0,192⟩, ⟨192,454⟩]⟩, ⟨231, [⟨0,192⟩, ⟨192,451⟩]⟩,
-    ⟨235, [⟨0,192⟩, ⟨192,448⟩]⟩, ⟨239, [⟨0,192⟩, ⟨192,445⟩]⟩,
-    ⟨243, [⟨0,192⟩, ⟨192,442⟩]⟩, ⟨246, [⟨0,192⟩, ⟨192,438⟩]⟩,
-    ⟨249, [⟨0,192⟩, ⟨192,435⟩]⟩, ⟨252, [⟨0,192⟩, ⟨192,432⟩]⟩,
-    ⟨255, [⟨0,192⟩, ⟨192,428⟩]⟩, ⟨258, [⟨0,192⟩, ⟨192,425⟩]⟩,
-    ⟨260, [⟨0,192⟩, ⟨192,422⟩]⟩, ⟨263, [⟨0,192⟩, ⟨192,418⟩]⟩,
-    ⟨265, [⟨0,192⟩, ⟨192,414⟩]⟩, ⟨267, [⟨0,192⟩, ⟨192,411⟩]⟩,
-    ⟨269, [⟨0,192⟩, ⟨192,407⟩]⟩, ⟨271, [⟨0,192⟩, ⟨192,403⟩]⟩,
-    ⟨272, [⟨0,192⟩, ⟨192,399⟩]⟩, ⟨273, [⟨0,192⟩, ⟨192,395⟩]⟩,
-    ⟨274, [⟨0,192⟩, ⟨192,391⟩]⟩, ⟨275, [⟨0,192⟩, ⟨192,387⟩]⟩,
-    ⟨276, [⟨0,336⟩, ⟨336,383⟩]⟩, ⟨277, [⟨0,336⟩, ⟨336,378⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,374⟩]⟩, ⟨277, [⟨0,336⟩, ⟨336,370⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,365⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,361⟩]⟩,
-    ⟨276, [⟨0,336⟩, ⟨336,356⟩]⟩, ⟨275, [⟨0,336⟩, ⟨336,352⟩]⟩,
-    ⟨274, [⟨0,347⟩]⟩, ⟨272, [⟨0,342⟩]⟩,
-    ⟨271, [⟨0,337⟩]⟩,
-    ⟨269, [⟨0,332⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_032 : Segment quarter 11 32 64 21163 :=
+  Segment.checked 32 64 21163 (readColumns 32 0x53000186aa2000c3d56000620ad800312580b02c000289ac859164001451692d0b4000a28b696c5b0005155c8b92e40028aaec5d9760014557a2f4bd000a2abf97e5f80051460cc130400289b0e619860014498b314c5000a22c798e6380051064cc932400287b2e659960014359b334cd000a16cf19e67800509688d134400283b4c699a6001411a9350d4000a04d61ac6b0004ff6c0d83600027e3666c9b20013e5b636cdb0009ecdd1ba6e8004f36f4de37800277b80701c00013adc3384e10009cee31c6718004e3)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_064 : Segment quarter 11 64 96 13447 :=
-  Segment.checked 64 96 13447 [
-    ⟨267, [⟨0,327⟩]⟩, ⟨265, [⟨0,322⟩]⟩,
-    ⟨263, [⟨0,317⟩]⟩, ⟨260, [⟨0,312⟩]⟩,
-    ⟨257, [⟨0,306⟩]⟩, ⟨254, [⟨0,301⟩]⟩,
-    ⟨251, [⟨0,295⟩]⟩, ⟨247, [⟨0,289⟩]⟩,
-    ⟨244, [⟨0,284⟩]⟩, ⟨240, [⟨0,278⟩]⟩,
-    ⟨236, [⟨0,272⟩]⟩, ⟨231, [⟨0,266⟩]⟩,
-    ⟨227, [⟨0,259⟩]⟩, ⟨222, [⟨0,253⟩]⟩,
-    ⟨217, [⟨0,246⟩]⟩, ⟨211, [⟨0,240⟩]⟩,
-    ⟨206, [⟨0,233⟩]⟩, ⟨200, [⟨0,225⟩]⟩,
-    ⟨193, [⟨0,218⟩]⟩, ⟨187, [⟨0,210⟩]⟩,
-    ⟨180, [⟨0,203⟩]⟩, ⟨173, [⟨0,194⟩]⟩,
-    ⟨165, [⟨0,186⟩]⟩, ⟨157, [⟨0,177⟩]⟩,
-    ⟨149, [⟨0,167⟩]⟩, ⟨140, [⟨0,157⟩]⟩,
-    ⟨130, [⟨0,146⟩]⟩, ⟨119, [⟨0,135⟩]⟩,
-    ⟨108, [⟨0,122⟩]⟩, ⟨95, [⟨0,108⟩]⟩,
-    ⟨80, [⟨0,91⟩]⟩,
-    ⟨63, [⟨0,71⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_064 : Segment quarter 11 64 96 13447 :=
+  Segment.checked 64 96 13447 (readColumns 32 0x11c0011f8b60009406c0004be3d00026c21c0013b924000a089d000518538002952c40014e974000a94c200055a658002b43480015d9b4000b04e1000590748002ce3c0001699ec000b64fd0005bc818002e342800173a20000bb1160005e08e0002f44840017ba4e000bed2d0005fc990003014e00018227a000c1d42000612a380030b)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_096 : Segment quarter 11 96 128 1254 :=
-  Segment.checked 96 128 1254 [
-    ⟨38, [⟨0,42⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, [⟨196,246⟩]⟩, ⟨0, [⟨184,256⟩]⟩,
-    ⟨0, [⟨173,263⟩]⟩, ⟨0, [⟨165,269⟩]⟩,
-    ⟨0, [⟨157,274⟩]⟩, ⟨0, [⟨149,278⟩]⟩,
-    ⟨0, [⟨143,282⟩]⟩, ⟨0, [⟨136,285⟩]⟩,
-    ⟨0, [⟨130,288⟩]⟩,
-    ⟨0, [⟨124,290⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_096 : Segment quarter 11 96 128 1254 :=
+  Segment.checked 96 128 1254 (readColumns 32 0x4887c1002404108011d2204008d11e200458951002244e88010d2944008395a200400b81001ec6208000000000000000000000000000000000000000000000000000000000000000000000015000226)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_128 : Segment quarter 11 128 160 7846 :=
-  Segment.checked 128 160 7846 [
-    ⟨0, [⟨118,293⟩]⟩, ⟨0, [⟨113,295⟩]⟩,
-    ⟨0, [⟨107,297⟩]⟩, ⟨0, [⟨102,298⟩]⟩,
-    ⟨0, [⟨97,300⟩]⟩, ⟨0, [⟨92,301⟩]⟩,
-    ⟨0, [⟨88,302⟩]⟩, ⟨0, [⟨83,303⟩]⟩,
-    ⟨0, [⟨78,304⟩]⟩, ⟨0, [⟨74,304⟩]⟩,
-    ⟨0, [⟨70,305⟩]⟩, ⟨0, [⟨66,305⟩]⟩,
-    ⟨0, [⟨62,305⟩]⟩, ⟨0, [⟨58,305⟩]⟩,
-    ⟨0, [⟨54,305⟩]⟩, ⟨0, [⟨50,305⟩]⟩,
-    ⟨0, [⟨46,304⟩]⟩, ⟨0, [⟨43,304⟩]⟩,
-    ⟨0, [⟨40,303⟩]⟩, ⟨0, [⟨36,302⟩]⟩,
-    ⟨0, [⟨33,301⟩]⟩, ⟨0, [⟨30,300⟩]⟩,
-    ⟨0, [⟨27,299⟩]⟩, ⟨0, [⟨25,298⟩]⟩,
-    ⟨0, [⟨22,296⟩]⟩, ⟨0, [⟨20,295⟩]⟩,
-    ⟨0, [⟨17,293⟩]⟩, ⟨0, [⟨15,291⟩]⟩,
-    ⟨0, [⟨13,289⟩]⟩, ⟨0, [⟨12,288⟩]⟩,
-    ⟨0, [⟨11,285⟩]⟩,
-    ⟨0, [⟨10,283⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_128 : Segment quarter 11 128 160 7846 :=
+  Segment.checked 128 160 7846 (readColumns 32 0x46c0a10023a058801200304009081a20048c0f10024a088801270504009402c2004a8191002560d88012c078400968422004b82410025e140801300ac4009805c2004c4321002621b0801310e84009887c2004c442100262230801301284009809c2004bc5310025c2c08012d170400960c22004a866100252358801271c4400928ec200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_160 : Segment quarter 11 160 192 9897 :=
-  Segment.checked 160 192 9897 [
-    ⟨0, [⟨9,281⟩]⟩, ⟨0, [⟨9,278⟩]⟩,
-    ⟨0, [⟨8,276⟩]⟩, ⟨0, [⟨9,273⟩]⟩,
-    ⟨30, [⟨9,270⟩]⟩, ⟨48, [⟨8,267⟩]⟩,
-    ⟨60, [⟨8,264⟩]⟩, ⟨70, [⟨8,261⟩]⟩,
-    ⟨79, [⟨7,258⟩]⟩, ⟨86, [⟨5,254⟩]⟩,
-    ⟨92, [⟨0,251⟩]⟩, ⟨98, [⟨0,247⟩]⟩,
-    ⟨102, [⟨0,243⟩]⟩, ⟨107, [⟨0,239⟩]⟩,
-    ⟨110, [⟨0,235⟩]⟩, ⟨114, [⟨0,230⟩]⟩,
-    ⟨117, [⟨0,226⟩]⟩, ⟨119, [⟨0,221⟩]⟩,
-    ⟨121, [⟨0,217⟩]⟩, ⟨123, [⟨0,212⟩]⟩,
-    ⟨124, [⟨0,207⟩]⟩, ⟨124, [⟨0,201⟩]⟩,
-    ⟨125, [⟨0,196⟩]⟩, ⟨124, [⟨0,190⟩]⟩,
-    ⟨124, [⟨0,184⟩]⟩, ⟨122, [⟨0,178⟩]⟩,
-    ⟨121, [⟨0,172⟩]⟩, ⟨118, [⟨0,165⟩]⟩,
-    ⟨115, [⟨0,158⟩]⟩, ⟨112, [⟨0,150⟩]⟩,
-    ⟨108, [⟨0,142⟩]⟩,
-    ⟨104, [⟨0,134⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_160 : Segment quarter 11 160 192 9897 :=
+  Segment.checked 160 192 9897 (readColumns 32 0x2180013411c0009b0960004e04f0002732940013b1580009e4b20004f45c00027c2f80013e1880009f4c90004f86780027c3500013d9b20009e4dd0004ee71000275398001391d60009b8ef0004d6798002663dc001311f6000970fe0144ac8100e24f414081232100408f10b0204608701221e44409100228040801160244008c812200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_192 : Segment quarter 11 192 224 1147 :=
-  Segment.checked 192 224 1147 [
-    ⟨99, [⟨0,125⟩]⟩, ⟨93, [⟨0,116⟩]⟩,
-    ⟨86, [⟨0,105⟩]⟩, ⟨78, [⟨0,94⟩]⟩,
-    ⟨68, [⟨0,80⟩]⟩, ⟨56, [⟨0,64⟩]⟩,
-    ⟨40, [⟨0,43⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_192 : Segment quarter 11 192 224 1147 :=
+  Segment.checked 192 224 1147 (readColumns 32 0x560008a04000047028000244178001270d2000958740004ba3e800263)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_224 : Segment quarter 11 224 256 0 :=
-  Segment.checked 224 256 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_224 : Segment quarter 11 224 256 0 :=
+  Segment.checked 224 256 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_256 : Segment quarter 11 256 288 0 :=
-  Segment.checked 256 288 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_256 : Segment quarter 11 256 288 0 :=
+  Segment.checked 256 288 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_288 : Segment quarter 11 288 320 3379 :=
-  Segment.checked 288 320 3379 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨15, []⟩,
-    ⟨40, [⟨0,43⟩]⟩, ⟨54, [⟨0,62⟩]⟩,
-    ⟨64, [⟨0,76⟩]⟩, ⟨72, [⟨0,88⟩]⟩,
-    ⟨79, [⟨0,99⟩]⟩, ⟨85, [⟨0,109⟩]⟩,
-    ⟨90, [⟨0,117⟩]⟩, ⟨94, [⟨0,125⟩]⟩,
-    ⟨97, [⟨0,133⟩]⟩, ⟨100, [⟨0,140⟩]⟩,
-    ⟨102, [⟨0,147⟩]⟩, ⟨104, [⟨0,153⟩]⟩,
-    ⟨105, [⟨0,160⟩]⟩, ⟨105, [⟨0,165⟩]⟩,
-    ⟨105, [⟨0,171⟩]⟩,
-    ⟨104, [⟨0,176⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_288 : Segment quarter 11 288 320 3379 :=
+  Segment.checked 288 320 3379 (readColumns 32 0x2c0001341560009a4a50004d250000269264001341260009988c0004c8428002611f40012f0ea0009686d0004aa3180024f160001240980009003e00046c158002280078000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_320 : Segment quarter 11 320 352 7945 :=
-  Segment.checked 320 352 7945 [
-    ⟨102, [⟨0,181⟩]⟩, ⟨101, [⟨0,186⟩]⟩,
-    ⟨98, [⟨0,191⟩]⟩, ⟨95, [⟨0,196⟩]⟩,
-    ⟨92, [⟨0,200⟩]⟩, ⟨88, [⟨0,204⟩]⟩,
-    ⟨83, [⟨5,208⟩]⟩, ⟨77, [⟨7,212⟩]⟩,
-    ⟨70, [⟨8,216⟩]⟩, ⟨63, [⟨9,219⟩]⟩,
-    ⟨53, [⟨9,223⟩]⟩, ⟨40, [⟨9,226⟩]⟩,
-    ⟨19, [⟨9,229⟩]⟩, ⟨0, [⟨9,232⟩]⟩,
-    ⟨0, [⟨9,235⟩]⟩, ⟨0, [⟨10,238⟩]⟩,
-    ⟨0, [⟨10,240⟩]⟩, ⟨0, [⟨11,243⟩]⟩,
-    ⟨0, [⟨12,245⟩]⟩, ⟨0, [⟨13,247⟩]⟩,
-    ⟨0, [⟨15,249⟩]⟩, ⟨0, [⟨17,251⟩]⟩,
-    ⟨0, [⟨19,252⟩]⟩, ⟨0, [⟨22,254⟩]⟩,
-    ⟨0, [⟨24,256⟩]⟩, ⟨0, [⟨27,257⟩]⟩,
-    ⟨0, [⟨30,258⟩]⟩, ⟨0, [⟨34,259⟩]⟩,
-    ⟨0, [⟨37,260⟩]⟩, ⟨0, [⟨40,261⟩]⟩,
-    ⟨0, [⟨44,261⟩]⟩,
-    ⟨0, [⟨48,262⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_320 : Segment quarter 11 320 352 7945 :=
+  Segment.checked 320 352 7945 (readColumns 32 0x4183010020a160801050a04008204a20040c221002040f08010106c400800302003f8161001f8098800fb0444007c81e2003dc0d1001ea060800f302c400780142003b80a1001d6048800e802440072812213388091141be0488d4db02447e6c010246350071269a002894ccc0004b06400025c3100012f97e000988ba0004ca5a800266)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_352 : Segment quarter 11 352 384 2868 :=
-  Segment.checked 352 384 2868 [
-    ⟨0, [⟨52,262⟩]⟩, ⟨0, [⟨56,262⟩]⟩,
-    ⟨0, [⟨60,262⟩]⟩, ⟨0, [⟨64,262⟩]⟩,
-    ⟨0, [⟨69,261⟩]⟩, ⟨0, [⟨74,260⟩]⟩,
-    ⟨0, [⟨79,260⟩]⟩, ⟨0, [⟨84,258⟩]⟩,
-    ⟨0, [⟨89,257⟩]⟩, ⟨0, [⟨94,255⟩]⟩,
-    ⟨0, [⟨100,253⟩]⟩, ⟨0, [⟨106,251⟩]⟩,
-    ⟨0, [⟨113,249⟩]⟩, ⟨0, [⟨119,246⟩]⟩,
-    ⟨0, [⟨127,242⟩]⟩, ⟨0, [⟨135,238⟩]⟩,
-    ⟨0, [⟨143,233⟩]⟩, ⟨0, [⟨154,226⟩]⟩,
-    ⟨0, [⟨167,216⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_352 : Segment quarter 11 352 384 2868 :=
+  Segment.checked 352 384 2868 (readColumns 32 0x1b0538800e22684007491e2003b8871001e43f8800f61dc4007c8e22003ec6a1001fa320800ff178400808b220040854100208278801041284008288a2004184010020c1e0801060e040083068200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_384 : Segment quarter 11 384 416 2394 :=
-  Segment.checked 384 416 2394 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨45, [⟨0,50⟩]⟩, ⟨68, [⟨0,77⟩]⟩,
-    ⟨85, [⟨0,97⟩]⟩, ⟨99, [⟨0,113⟩]⟩,
-    ⟨112, [⟨0,127⟩]⟩, ⟨123, [⟨0,140⟩]⟩,
-    ⟨133, [⟨0,152⟩]⟩, ⟨143, [⟨0,163⟩]⟩,
-    ⟨152, [⟨0,173⟩]⟩,
-    ⟨160, [⟨0,182⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_384 : Segment quarter 11 384 416 2394 :=
+  Segment.checked 384 416 2394 (readColumns 32 0x2d80015015a000a60a300051e4c0002852300013d8fe0009c0710004c630800255134001220640008b400000000000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_416 : Segment quarter 11 416 448 17029 :=
-  Segment.checked 416 448 17029 [
-    ⟨168, [⟨0,192⟩]⟩, ⟨175, [⟨0,200⟩]⟩,
-    ⟨182, [⟨0,209⟩]⟩, ⟨189, [⟨0,217⟩]⟩,
-    ⟨195, [⟨0,224⟩]⟩, ⟨201, [⟨0,232⟩]⟩,
-    ⟨207, [⟨0,239⟩]⟩, ⟨212, [⟨0,246⟩]⟩,
-    ⟨217, [⟨0,253⟩]⟩, ⟨222, [⟨0,260⟩]⟩,
-    ⟨227, [⟨0,266⟩]⟩, ⟨231, [⟨0,273⟩]⟩,
-    ⟨235, [⟨0,279⟩]⟩, ⟨239, [⟨0,285⟩]⟩,
-    ⟨243, [⟨0,291⟩]⟩, ⟨246, [⟨0,297⟩]⟩,
-    ⟨249, [⟨0,303⟩]⟩, ⟨252, [⟨0,308⟩]⟩,
-    ⟨255, [⟨0,314⟩]⟩, ⟨257, [⟨0,319⟩]⟩,
-    ⟨259, [⟨0,325⟩]⟩, ⟨261, [⟨0,330⟩]⟩,
-    ⟨263, [⟨0,335⟩]⟩, ⟨265, [⟨0,340⟩]⟩,
-    ⟨266, [⟨0,345⟩]⟩, ⟨267, [⟨0,350⟩]⟩,
-    ⟨268, [⟨0,355⟩]⟩, ⟨269, [⟨0,360⟩]⟩,
-    ⟨269, [⟨0,364⟩]⟩, ⟨270, [⟨0,369⟩]⟩,
-    ⟨269, [⟨0,374⟩]⟩,
-    ⟨269, [⟨0,378⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_416 : Segment quarter 11 416 448 17029 :=
+  Segment.checked 416 448 17029 (readColumns 32 0x5e800186aec000c357100061cb600030d5a000186ac6000c315e000616ac80030a55000184a9e000c1d4a00060aa28003034fc00180a74000bfd340005f8978002f94a40017b246000bcd1d0005de8b8002eb44400173a14000b8d040005bc7e8002d93d80016a1de000b3ce8000592700002c33640015e9a2000ad8c800055e600002a8)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_448 : Segment quarter 11 448 480 21352 :=
-  Segment.checked 448 480 21352 [
-    ⟨269, [⟨0,381⟩, ⟨381,382⟩]⟩, ⟨268, [⟨0,192⟩, ⟨192,387⟩]⟩,
-    ⟨267, [⟨0,192⟩, ⟨192,391⟩]⟩, ⟨266, [⟨0,192⟩, ⟨192,395⟩]⟩,
-    ⟨264, [⟨0,192⟩, ⟨192,399⟩]⟩, ⟨263, [⟨0,192⟩, ⟨192,403⟩]⟩,
-    ⟨261, [⟨0,192⟩, ⟨192,407⟩]⟩, ⟨259, [⟨0,192⟩, ⟨192,411⟩]⟩,
-    ⟨257, [⟨0,192⟩, ⟨192,415⟩]⟩, ⟨255, [⟨0,192⟩, ⟨192,418⟩]⟩,
-    ⟨253, [⟨0,192⟩, ⟨192,422⟩]⟩, ⟨250, [⟨0,192⟩, ⟨192,426⟩]⟩,
-    ⟨247, [⟨0,192⟩, ⟨192,429⟩]⟩, ⟨244, [⟨0,192⟩, ⟨192,432⟩]⟩,
-    ⟨241, [⟨0,192⟩, ⟨192,436⟩]⟩, ⟨238, [⟨0,192⟩, ⟨192,439⟩]⟩,
-    ⟨235, [⟨0,192⟩, ⟨192,442⟩]⟩, ⟨231, [⟨0,192⟩, ⟨192,446⟩]⟩,
-    ⟨227, [⟨0,192⟩, ⟨192,449⟩]⟩, ⟨223, [⟨0,192⟩, ⟨192,452⟩]⟩,
-    ⟨219, [⟨0,192⟩, ⟨192,455⟩]⟩, ⟨215, [⟨0,192⟩, ⟨192,457⟩]⟩,
-    ⟨211, [⟨0,192⟩, ⟨192,460⟩]⟩, ⟨206, [⟨0,192⟩, ⟨192,463⟩]⟩,
-    ⟨202, [⟨0,192⟩, ⟨192,466⟩]⟩, ⟨197, [⟨0,192⟩, ⟨192,468⟩]⟩,
-    ⟨192, [⟨0,192⟩, ⟨192,471⟩]⟩, ⟨187, [⟨0,192⟩, ⟨192,473⟩]⟩,
-    ⟨182, [⟨0,192⟩, ⟨192,475⟩]⟩, ⟨177, [⟨0,192⟩, ⟨192,478⟩]⟩,
-    ⟨171, [⟨0,192⟩, ⟨192,480⟩]⟩,
-    ⟨166, [⟨0,192⟩, ⟨192,482⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_448 : Segment quarter 11 448 480 21352 :=
+  Segment.checked 448 480 21352 (readColumns 32 0x788f13c4002533c0781e00012adde3bcef000962ed9da768004b6764ec3b00025dbae759d6001301d43a8ea00098ae91d2748004ca73ce739c00267398731cc00134dc9390e40009aee39c6718004db710e23880026fb82701c000138dbe37cdf0009cedd1ba6e8004eb6dcdb36c002773686d1b40013c5b0360d80009e8d69ac6b0004f76a8d53540027d34c699a60013f5a2344d10009fecf99e6780050166ccd33400281b2e6599600141593324c9000a0ec798e6380050862cc53140028530e6198600142d83304c1000a18bf17e5f80050d)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment011_480 : Segment quarter 11 480 512 17551 :=
-  Segment.checked 480 512 17551 [
-    ⟨160, [⟨0,192⟩, ⟨192,484⟩]⟩, ⟨154, [⟨0,192⟩, ⟨192,486⟩]⟩,
-    ⟨149, [⟨0,192⟩, ⟨192,488⟩]⟩, ⟨143, [⟨0,192⟩, ⟨192,490⟩]⟩,
-    ⟨137, [⟨0,192⟩, ⟨192,492⟩]⟩, ⟨131, [⟨0,192⟩, ⟨192,493⟩]⟩,
-    ⟨124, [⟨0,192⟩, ⟨192,495⟩]⟩, ⟨118, [⟨0,192⟩, ⟨192,496⟩]⟩,
-    ⟨112, [⟨0,192⟩, ⟨192,498⟩]⟩, ⟨105, [⟨0,192⟩, ⟨192,499⟩]⟩,
-    ⟨99, [⟨0,192⟩, ⟨192,501⟩]⟩, ⟨92, [⟨0,192⟩, ⟨192,502⟩]⟩,
-    ⟨85, [⟨0,192⟩, ⟨192,503⟩]⟩, ⟨79, [⟨0,192⟩, ⟨192,504⟩]⟩,
-    ⟨72, [⟨0,192⟩, ⟨192,505⟩]⟩, ⟨65, [⟨25,506⟩]⟩,
-    ⟨58, [⟨33,507⟩]⟩, ⟨51, [⟨36,508⟩]⟩,
-    ⟨44, [⟨37,508⟩]⟩, ⟨37, [⟨38,509⟩]⟩,
-    ⟨29, [⟨39,509⟩]⟩, ⟨21, [⟨39,510⟩]⟩,
-    ⟨13, [⟨40,510⟩]⟩, ⟨0, [⟨40,511⟩]⟩,
-    ⟨0, [⟨41,511⟩]⟩, ⟨0, [⟨43,511⟩]⟩,
-    ⟨0, [⟨44,511⟩]⟩, ⟨0, [⟨46,511⟩]⟩,
-    ⟨5, [⟨48,511⟩]⟩, ⟨16, [⟨49,510⟩]⟩,
-    ⟨24, [⟨51,510⟩]⟩,
-    ⟨31, [⟨53,510⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s011_480 : Segment quarter 11 480 512 17551 :=
+  Segment.checked 480 512 17551 (readColumns 32 0x7f83510fbfc198861fe0c4420ff8602057fc2e1003fe160801ff0ac400ff8522007fc281003fc140835fe09c42afe84e21d7f426112bf81288b1fc090466fd84223a7e819120bf27e1f83f0fc001921f83f0fc1f87e000c9efb9f67d8fa3e8006557d8fb3ec7d1f40032e3ea7d1f43e8fa00198df33e4f91f07c000cd2f91f27c8f83e0006707c0f83e07c1f00033b3de7b9ee3d8f60019f1ed3d8f61ec7b000d06f61ec7b0f63d8006897a8f53d47a1e800347bd07a1e83d0f4001a55e63ccf3000934f21e4790004a0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row011 : Segment quarter 11 0 512 147092 :=
-  (Segment.join (Segment.join (Segment.join (Segment.join segment011_000 segment011_032) (Segment.join segment011_064 segment011_096)) (Segment.join (Segment.join segment011_128 segment011_160) (Segment.join segment011_192 segment011_224))) (Segment.join (Segment.join (Segment.join segment011_256 segment011_288) (Segment.join segment011_320 segment011_352)) (Segment.join (Segment.join segment011_384 segment011_416) (Segment.join segment011_448 segment011_480))))
-
-end EHP.Certificates.QuinticPaired
-
-namespace EHP.Certificates.QuinticPaired
-
+  (Segment.join (Segment.join (Segment.join (Segment.join s011_000 s011_032) (Segment.join s011_064 s011_096)) (Segment.join (Segment.join s011_128 s011_160) (Segment.join s011_192 s011_224))) (Segment.join (Segment.join (Segment.join s011_256 s011_288) (Segment.join s011_320 s011_352)) (Segment.join (Segment.join s011_384 s011_416) (Segment.join s011_448 s011_480))))
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_000 : Segment quarter 12 0 32 19912 :=
-  Segment.checked 0 32 19912 [
-    ⟨42, [⟨56,509⟩]⟩, ⟨50, [⟨56,508⟩]⟩,
-    ⟨57, [⟨56,507⟩]⟩, ⟨64, [⟨0,22⟩, ⟨56,507⟩]⟩,
-    ⟨71, [⟨0,36⟩, ⟨53,506⟩]⟩, ⟨78, [⟨0,48⟩, ⟨48,96⟩, ⟨96,505⟩]⟩,
-    ⟨84, [⟨0,48⟩, ⟨48,96⟩, ⟨96,504⟩]⟩, ⟨91, [⟨0,48⟩, ⟨48,96⟩, ⟨96,503⟩]⟩,
-    ⟨98, [⟨0,48⟩, ⟨48,96⟩, ⟨96,502⟩]⟩, ⟨104, [⟨0,96⟩, ⟨96,500⟩]⟩,
-    ⟨111, [⟨0,96⟩, ⟨96,499⟩]⟩, ⟨117, [⟨0,96⟩, ⟨96,498⟩]⟩,
-    ⟨124, [⟨0,96⟩, ⟨96,496⟩]⟩, ⟨130, [⟨0,96⟩, ⟨96,495⟩]⟩,
-    ⟨136, [⟨0,96⟩, ⟨96,493⟩]⟩, ⟨143, [⟨0,96⟩, ⟨96,492⟩]⟩,
-    ⟨149, [⟨0,96⟩, ⟨96,490⟩]⟩, ⟨154, [⟨0,96⟩, ⟨96,488⟩]⟩,
-    ⟨160, [⟨0,96⟩, ⟨96,486⟩]⟩, ⟨166, [⟨0,96⟩, ⟨96,484⟩]⟩,
-    ⟨172, [⟨0,96⟩, ⟨96,384⟩, ⟨384,482⟩]⟩, ⟨177, [⟨0,192⟩, ⟨192,480⟩]⟩,
-    ⟨183, [⟨0,192⟩, ⟨192,478⟩]⟩, ⟨188, [⟨0,192⟩, ⟨192,476⟩]⟩,
-    ⟨193, [⟨0,192⟩, ⟨192,473⟩]⟩, ⟨198, [⟨0,192⟩, ⟨192,471⟩]⟩,
-    ⟨203, [⟨0,192⟩, ⟨192,468⟩]⟩, ⟨208, [⟨0,192⟩, ⟨192,466⟩]⟩,
-    ⟨213, [⟨0,192⟩, ⟨192,463⟩]⟩, ⟨217, [⟨0,192⟩, ⟨192,461⟩]⟩,
-    ⟨221, [⟨0,192⟩, ⟨192,458⟩]⟩,
-    ⟨226, [⟨0,192⟩, ⟨192,455⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_000 : Segment quarter 12 0 32 19912 :=
+  Segment.checked 0 32 19912 (readColumns 32 0x71ce338c00271394729ca001375cd398e60009b2e79ce738004d5748e93a4002683a8751d43a8ea001b2dd73aceb1d475000d8cec9d8760ec3b0006c1770ee3b8771dc0035e3bc779de3b8ee001adde03c0f01e078000d62f11e2788f03c0006ac790f23c8791e4003533cc799e63c8f2001a81e83d0f41e87a000d34f51ea7a8f43d0006957b0f63d87b1ec00347bda7b1ec3d8f6001a21ef3dcf71ec7b000d04f81f07c0f83e00067c7c8f93e47c1f03e0f80043abe67c9f23e0f81f07c0021bdf43e8fa1f47d0f83e0010d0fb1f67d8fa3e87c1f0008627dcfb3ec7d1f43e0f80042dbf07e1f83f0fc1f87e002151f93f0fc1f87e0fc3f07c1f00149cfd06a120004477ec38058002203f61c08e5fc0e0464fe87022a)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_032 : Segment quarter 12 32 64 21131 :=
-  Segment.checked 32 64 21131 [
-    ⟨230, [⟨0,192⟩, ⟨192,452⟩]⟩, ⟨234, [⟨0,192⟩, ⟨192,449⟩]⟩,
-    ⟨237, [⟨0,192⟩, ⟨192,446⟩]⟩, ⟨241, [⟨0,192⟩, ⟨192,443⟩]⟩,
-    ⟨245, [⟨0,192⟩, ⟨192,440⟩]⟩, ⟨248, [⟨0,192⟩, ⟨192,437⟩]⟩,
-    ⟨251, [⟨0,192⟩, ⟨192,434⟩]⟩, ⟨254, [⟨0,192⟩, ⟨192,430⟩]⟩,
-    ⟨257, [⟨0,192⟩, ⟨192,427⟩]⟩, ⟨259, [⟨0,192⟩, ⟨192,423⟩]⟩,
-    ⟨262, [⟨0,192⟩, ⟨192,420⟩]⟩, ⟨264, [⟨0,192⟩, ⟨192,416⟩]⟩,
-    ⟨266, [⟨0,192⟩, ⟨192,412⟩]⟩, ⟨268, [⟨0,192⟩, ⟨192,409⟩]⟩,
-    ⟨270, [⟨0,192⟩, ⟨192,405⟩]⟩, ⟨272, [⟨0,192⟩, ⟨192,401⟩]⟩,
-    ⟨273, [⟨0,192⟩, ⟨192,397⟩]⟩, ⟨274, [⟨0,192⟩, ⟨192,393⟩]⟩,
-    ⟨275, [⟨0,192⟩, ⟨192,389⟩]⟩, ⟨276, [⟨0,192⟩, ⟨192,385⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,381⟩]⟩, ⟨277, [⟨0,336⟩, ⟨336,376⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,372⟩]⟩, ⟨277, [⟨0,336⟩, ⟨336,368⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,363⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,359⟩]⟩,
-    ⟨276, [⟨0,336⟩, ⟨336,354⟩]⟩, ⟨275, [⟨0,336⟩, ⟨336,349⟩]⟩,
-    ⟨273, [⟨0,345⟩]⟩, ⟨272, [⟨0,340⟩]⟩,
-    ⟨270, [⟨0,335⟩]⟩,
-    ⟨268, [⟨0,330⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_032 : Segment quarter 12 32 64 21131 :=
+  Segment.checked 32 64 21131 (readColumns 32 0x5280018629e000c3954000620ac800311574ae2b800289ac458962001451672ccb3000a28b596a5a8005155c0b82e00028aae85d174001455782f0bc000a2abe97c5f000515604c03000028a30a6118400144d89310c4000a24c698c63000511644c83200028832a6519400143999330cc000a18ce19c6700050a680d034000284348691a4001419a734cd3000a06d59aa6a8005016b8d735c0027f3646c9b20013edb5368da0009f0dc1b86e0004f56ecdd37400278b7c6f9be0013b5c1380e00009d4e21c4710004e6)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_064 : Segment quarter 12 64 96 13240 :=
-  Segment.checked 64 96 13240 [
-    ⟨266, [⟨0,325⟩]⟩, ⟨264, [⟨0,320⟩]⟩,
-    ⟨262, [⟨0,314⟩]⟩, ⟨259, [⟨0,309⟩]⟩,
-    ⟨256, [⟨0,304⟩]⟩, ⟨253, [⟨0,298⟩]⟩,
-    ⟨250, [⟨0,293⟩]⟩, ⟨246, [⟨0,287⟩]⟩,
-    ⟨242, [⟨0,281⟩]⟩, ⟨238, [⟨0,275⟩]⟩,
-    ⟨234, [⟨0,269⟩]⟩, ⟨229, [⟨0,263⟩]⟩,
-    ⟨225, [⟨0,256⟩]⟩, ⟨220, [⟨0,250⟩]⟩,
-    ⟨214, [⟨0,243⟩]⟩, ⟨209, [⟨0,237⟩]⟩,
-    ⟨203, [⟨0,230⟩]⟩, ⟨197, [⟨0,222⟩]⟩,
-    ⟨191, [⟨0,215⟩]⟩, ⟨184, [⟨0,207⟩]⟩,
-    ⟨177, [⟨0,199⟩]⟩, ⟨170, [⟨0,191⟩]⟩,
-    ⟨162, [⟨0,182⟩]⟩, ⟨154, [⟨0,173⟩]⟩,
-    ⟨145, [⟨0,163⟩]⟩, ⟨136, [⟨0,153⟩]⟩,
-    ⟨126, [⟨0,142⟩]⟩, ⟨115, [⟨0,130⟩]⟩,
-    ⟨103, [⟨0,116⟩]⟩, ⟨89, [⟨0,101⟩]⟩,
-    ⟨74, [⟨0,84⟩]⟩,
-    ⟨54, [⟨0,61⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_064 : Segment quarter 12 64 96 13240 :=
+  Segment.checked 64 96 13240 (readColumns 32 0xf40011b0a8000928650004b23a0002672080013991c0009f899000510518002912b40014d16c000a88bf000554638002b133c0015c1ae000afcde00058a730002cb3b4001689e6000b58fa0005b8800002e141c00172a1a000ba9130005dc8c8002f247c0017b24a000be92a0005fa980003004d400181a74000c1940000610a280030a)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_096 : Segment quarter 12 96 128 1390 :=
-  Segment.checked 96 128 1390 [
-    ⟨21, [⟨0,21⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, [⟨198,247⟩]⟩,
-    ⟨0, [⟨185,257⟩]⟩, ⟨0, [⟨175,265⟩]⟩,
-    ⟨0, [⟨166,270⟩]⟩, ⟨0, [⟨158,275⟩]⟩,
-    ⟨0, [⟨151,279⟩]⟩, ⟨0, [⟨144,283⟩]⟩,
-    ⟨0, [⟨137,286⟩]⟩, ⟨0, [⟨131,289⟩]⟩,
-    ⟨0, [⟨125,292⟩]⟩,
-    ⟨0, [⟨119,294⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_096 : Segment quarter 12 96 128 1390 :=
+  Segment.checked 96 128 1390 (readColumns 32 0x498771002483e88012120c4008f11220046c9010022e4b8801132784008714c200424af1002025c8800f7318400000000000000000000000000000000000000000000000000000000000000000000a800215)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_128 : Segment quarter 12 128 160 7973 :=
-  Segment.checked 128 160 7973 [
-    ⟨0, [⟨114,296⟩]⟩, ⟨0, [⟨109,298⟩]⟩,
-    ⟨0, [⟨103,300⟩]⟩, ⟨0, [⟨98,301⟩]⟩,
-    ⟨0, [⟨93,302⟩]⟩, ⟨0, [⟨89,303⟩]⟩,
-    ⟨0, [⟨84,304⟩]⟩, ⟨0, [⟨80,305⟩]⟩,
-    ⟨0, [⟨75,306⟩]⟩, ⟨0, [⟨71,306⟩]⟩,
-    ⟨0, [⟨67,307⟩]⟩, ⟨0, [⟨63,307⟩]⟩,
-    ⟨0, [⟨59,307⟩]⟩, ⟨0, [⟨55,307⟩]⟩,
-    ⟨0, [⟨51,306⟩]⟩, ⟨0, [⟨48,306⟩]⟩,
-    ⟨0, [⟨44,306⟩]⟩, ⟨0, [⟨41,305⟩]⟩,
-    ⟨0, [⟨37,304⟩]⟩, ⟨0, [⟨34,303⟩]⟩,
-    ⟨0, [⟨31,302⟩]⟩, ⟨0, [⟨28,301⟩]⟩,
-    ⟨0, [⟨25,300⟩]⟩, ⟨0, [⟨23,298⟩]⟩,
-    ⟨0, [⟨20,297⟩]⟩, ⟨0, [⟨18,295⟩]⟩,
-    ⟨0, [⟨16,294⟩]⟩, ⟨0, [⟨14,292⟩]⟩,
-    ⟨0, [⟨12,290⟩]⟩, ⟨0, [⟨11,288⟩]⟩,
-    ⟨0, [⟨10,286⟩]⟩,
-    ⟨0, [⟨9,283⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_128 : Segment quarter 12 128 160 7973 :=
+  Segment.checked 128 160 7973 (readColumns 32 0x46c0910023c0508012002c400910182004900e10024c08080127048400948282004a8171002580c88012d0704009703e2004bc22100260128801310a4400990582004c830100264198801330dc400998762004cc3f1002662188013211c400990962004c4501002602a08012f164400970ba2004b4621002583388012a1b4400940e4200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_160 : Segment quarter 12 160 192 9958 :=
-  Segment.checked 160 192 9958 [
-    ⟨0, [⟨9,281⟩]⟩, ⟨0, [⟨8,279⟩]⟩,
-    ⟨0, [⟨8,276⟩]⟩, ⟨21, [⟨8,273⟩]⟩,
-    ⟨43, [⟨8,270⟩]⟩, ⟨57, [⟨8,267⟩]⟩,
-    ⟨67, [⟨8,264⟩]⟩, ⟨76, [⟨7,261⟩]⟩,
-    ⟨84, [⟨6,257⟩]⟩, ⟨90, [⟨2,254⟩]⟩,
-    ⟨96, [⟨0,250⟩]⟩, ⟨101, [⟨0,246⟩]⟩,
-    ⟨106, [⟨0,242⟩]⟩, ⟨110, [⟨0,238⟩]⟩,
-    ⟨113, [⟨0,234⟩]⟩, ⟨116, [⟨0,229⟩]⟩,
-    ⟨119, [⟨0,225⟩]⟩, ⟨121, [⟨0,220⟩]⟩,
-    ⟨123, [⟨0,215⟩]⟩, ⟨124, [⟨0,210⟩]⟩,
-    ⟨125, [⟨0,205⟩]⟩, ⟨126, [⟨0,200⟩]⟩,
-    ⟨126, [⟨0,194⟩]⟩, ⟨125, [⟨0,188⟩]⟩,
-    ⟨124, [⟨0,182⟩]⟩, ⟨122, [⟨0,176⟩]⟩,
-    ⟨120, [⟨0,169⟩]⟩, ⟨118, [⟨0,163⟩]⟩,
-    ⟨115, [⟨0,155⟩]⟩, ⟨111, [⟨0,148⟩]⟩,
-    ⟨107, [⟨0,140⟩]⟩,
-    ⟨102, [⟨0,131⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_160 : Segment quarter 12 160 192 9958 :=
+  Segment.checked 160 192 9958 (readColumns 32 0x20c001331180009ac940004de4d80027328c0013b1520009e0b00004f45b00027c2f00013e9840009f8c80004fc6680027d3480013e1ae0009ecdc0004f2708002773940013a1d40009c4ee0004dc7900026a3d8001329f4000980fe0084b48080c2544140712621004090d0b0204728701022b4440810aa28040801170204008c812200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_192 : Segment quarter 12 192 224 1076 :=
-  Segment.checked 192 224 1076 [
-    ⟨97, [⟨0,122⟩]⟩, ⟨90, [⟨0,112⟩]⟩,
-    ⟨83, [⟨0,101⟩]⟩, ⟨74, [⟨0,89⟩]⟩,
-    ⟨64, [⟨0,75⟩]⟩, ⟨50, [⟨0,57⟩]⟩,
-    ⟨31, [⟨0,31⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_192 : Segment quarter 12 192 224 1076 :=
+  Segment.checked 192 224 1076 (readColumns 32 0x3e00087c3900046425800240164001250ca00094c700004b43d000261)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_224 : Segment quarter 12 224 256 0 :=
-  Segment.checked 224 256 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_224 : Segment quarter 12 224 256 0 :=
+  Segment.checked 224 256 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_256 : Segment quarter 12 256 288 0 :=
-  Segment.checked 256 288 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_256 : Segment quarter 12 256 288 0 :=
+  Segment.checked 256 288 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_288 : Segment quarter 12 288 320 3483 :=
-  Segment.checked 288 320 3483 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨28, [⟨0,25⟩]⟩,
-    ⟨46, [⟨0,51⟩]⟩, ⟨58, [⟨0,68⟩]⟩,
-    ⟨67, [⟨0,81⟩]⟩, ⟨75, [⟨0,92⟩]⟩,
-    ⟨81, [⟨0,103⟩]⟩, ⟨87, [⟨0,112⟩]⟩,
-    ⟨91, [⟨0,120⟩]⟩, ⟨95, [⟨0,128⟩]⟩,
-    ⟨98, [⟨0,135⟩]⟩, ⟨100, [⟨0,142⟩]⟩,
-    ⟨102, [⟨0,149⟩]⟩, ⟨103, [⟨0,155⟩]⟩,
-    ⟨104, [⟨0,161⟩]⟩, ⟨104, [⟨0,167⟩]⟩,
-    ⟨103, [⟨0,172⟩]⟩,
-    ⟨102, [⟨0,178⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_288 : Segment quarter 12 288 320 3483 :=
+  Segment.checked 288 320 3483 (readColumns 32 0x2c80013315800099ca70004d05080026826c0013392a0009988e0004c8438002622000012f8f000096c700004ae33800251170001258a200090c440004741980022e0640010e0000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_320 : Segment quarter 12 320 352 7821 :=
-  Segment.checked 320 352 7821 [
-    ⟨101, [⟨0,183⟩]⟩, ⟨98, [⟨0,188⟩]⟩,
-    ⟨96, [⟨0,192⟩]⟩, ⟨92, [⟨0,197⟩]⟩,
-    ⟨89, [⟨0,201⟩]⟩, ⟨84, [⟨3,205⟩]⟩,
-    ⟨79, [⟨7,209⟩]⟩, ⟨72, [⟨8,213⟩]⟩,
-    ⟨65, [⟨9,216⟩]⟩, ⟨56, [⟨9,220⟩]⟩,
-    ⟨45, [⟨10,223⟩]⟩, ⟨28, [⟨10,226⟩]⟩,
-    ⟨0, [⟨10,229⟩]⟩, ⟨0, [⟨9,232⟩]⟩,
-    ⟨0, [⟨10,235⟩]⟩, ⟨0, [⟨10,238⟩]⟩,
-    ⟨0, [⟨11,240⟩]⟩, ⟨0, [⟨12,242⟩]⟩,
-    ⟨0, [⟨13,244⟩]⟩, ⟨0, [⟨15,246⟩]⟩,
-    ⟨0, [⟨16,248⟩]⟩, ⟨0, [⟨19,250⟩]⟩,
-    ⟨0, [⟨21,252⟩]⟩, ⟨0, [⟨24,253⟩]⟩,
-    ⟨0, [⟨26,255⟩]⟩, ⟨0, [⟨29,256⟩]⟩,
-    ⟨0, [⟨33,257⟩]⟩, ⟨0, [⟨36,258⟩]⟩,
-    ⟨0, [⟨39,259⟩]⟩, ⟨0, [⟨43,259⟩]⟩,
-    ⟨0, [⟨47,260⟩]⟩,
-    ⟨0, [⟨51,260⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_320 : Segment quarter 12 320 352 7821 :=
+  Segment.checked 320 352 7821 (readColumns 32 0x41033100208178801030ac4008184e20040824100202108801000744007f8342003f4181001f80a8800fa04c4007c0202003d80f1001e8068800f2030400780162003b80a1001d6050800e8024400728142003880a10e1be0508b4dc0244706c012241354081241a203893ccd00c4a8648002593140012e180000980bc0004c45b800265)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_352 : Segment quarter 12 352 384 2654 :=
-  Segment.checked 352 384 2654 [
-    ⟨0, [⟨55,260⟩]⟩, ⟨0, [⟨59,260⟩]⟩,
-    ⟨0, [⟨63,260⟩]⟩, ⟨0, [⟨68,259⟩]⟩,
-    ⟨0, [⟨72,259⟩]⟩, ⟨0, [⟨77,258⟩]⟩,
-    ⟨0, [⟨82,257⟩]⟩, ⟨0, [⟨88,255⟩]⟩,
-    ⟨0, [⟨93,254⟩]⟩, ⟨0, [⟨99,252⟩]⟩,
-    ⟨0, [⟨105,250⟩]⟩, ⟨0, [⟨111,247⟩]⟩,
-    ⟨0, [⟨118,244⟩]⟩, ⟨0, [⟨125,240⟩]⟩,
-    ⟨0, [⟨133,236⟩]⟩, ⟨0, [⟨142,231⟩]⟩,
-    ⟨0, [⟨152,224⟩]⟩, ⟨0, [⟨165,215⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_352 : Segment quarter 12 352 384 2654 :=
+  Segment.checked 352 384 2654 (readColumns 32 0xd72944007013020039c8e1001d8428800f01f44007a0ec2003dc6f1001f4348800fc18c4007f0ba2003fc58100202290801021344008189020040c441002081f8801040ec4008206e200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_384 : Segment quarter 12 384 416 2547 :=
-  Segment.checked 384 416 2547 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨21, [⟨0,22⟩]⟩,
-    ⟨55, [⟨0,62⟩]⟩, ⟨75, [⟨0,86⟩]⟩,
-    ⟨91, [⟨0,104⟩]⟩, ⟨104, [⟨0,119⟩]⟩,
-    ⟨116, [⟨0,133⟩]⟩, ⟨127, [⟨0,145⟩]⟩,
-    ⟨137, [⟨0,156⟩]⟩, ⟨146, [⟨0,167⟩]⟩,
-    ⟨155, [⟨0,177⟩]⟩,
-    ⟨163, [⟨0,186⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_384 : Segment quarter 12 384 416 2547 :=
+  Segment.checked 384 416 2547 (readColumns 32 0x2e800151962000a6ca70005244e0002892440013f90a0009d0770004d03400025b1580012587c0008dc1600042a00000000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_416 : Segment quarter 12 416 448 17149 :=
-  Segment.checked 416 448 17149 [
-    ⟨171, [⟨0,195⟩]⟩, ⟨178, [⟨0,204⟩]⟩,
-    ⟨185, [⟨0,212⟩]⟩, ⟨191, [⟨0,220⟩]⟩,
-    ⟨198, [⟨0,228⟩]⟩, ⟨203, [⟨0,235⟩]⟩,
-    ⟨209, [⟨0,242⟩]⟩, ⟨214, [⟨0,249⟩]⟩,
-    ⟨219, [⟨0,256⟩]⟩, ⟨224, [⟨0,263⟩]⟩,
-    ⟨228, [⟨0,269⟩]⟩, ⟨233, [⟨0,276⟩]⟩,
-    ⟨237, [⟨0,282⟩]⟩, ⟨240, [⟨0,288⟩]⟩,
-    ⟨244, [⟨0,294⟩]⟩, ⟨247, [⟨0,300⟩]⟩,
-    ⟨250, [⟨0,305⟩]⟩, ⟨253, [⟨0,311⟩]⟩,
-    ⟨255, [⟨0,316⟩]⟩, ⟨258, [⟨0,322⟩]⟩,
-    ⟨260, [⟨0,327⟩]⟩, ⟨262, [⟨0,332⟩]⟩,
-    ⟨263, [⟨0,337⟩]⟩, ⟨265, [⟨0,343⟩]⟩,
-    ⟨266, [⟨0,347⟩]⟩, ⟨267, [⟨0,352⟩]⟩,
-    ⟨268, [⟨0,357⟩]⟩, ⟨269, [⟨0,362⟩]⟩,
-    ⟨269, [⟨0,366⟩]⟩, ⟨269, [⟨0,371⟩]⟩,
-    ⟨269, [⟨0,376⟩]⟩,
-    ⟨268, [⟨0,380⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_416 : Segment quarter 12 416 448 17149 :=
+  Segment.checked 416 448 17149 (readColumns 32 0x5f0001862f0000c357300061ab700030d5a800186aca000c3160000616ad80030a55c00184aa2000c1d4c00060ca380030450800181278000bfd370005fa988002fa4b00017ba4c000bd1200005e08d0002ed45000174a1a000b91070005c0800002db3e40016b1e4000b44eb000596720002c63700015f9a8000ae4cc000564618002ab)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_448 : Segment quarter 12 448 480 21337 :=
-  Segment.checked 448 480 21337 [
-    ⟨268, [⟨0,192⟩, ⟨192,384⟩]⟩, ⟨267, [⟨0,192⟩, ⟨192,389⟩]⟩,
-    ⟨266, [⟨0,192⟩, ⟨192,393⟩]⟩, ⟨265, [⟨0,192⟩, ⟨192,397⟩]⟩,
-    ⟨263, [⟨0,192⟩, ⟨192,401⟩]⟩, ⟨262, [⟨0,192⟩, ⟨192,405⟩]⟩,
-    ⟨260, [⟨0,192⟩, ⟨192,409⟩]⟩, ⟨258, [⟨0,192⟩, ⟨192,413⟩]⟩,
-    ⟨256, [⟨0,192⟩, ⟨192,416⟩]⟩, ⟨254, [⟨0,192⟩, ⟨192,420⟩]⟩,
-    ⟨251, [⟨0,192⟩, ⟨192,424⟩]⟩, ⟨248, [⟨0,192⟩, ⟨192,427⟩]⟩,
-    ⟨246, [⟨0,192⟩, ⟨192,431⟩]⟩, ⟨243, [⟨0,192⟩, ⟨192,434⟩]⟩,
-    ⟨239, [⟨0,192⟩, ⟨192,437⟩]⟩, ⟨236, [⟨0,192⟩, ⟨192,441⟩]⟩,
-    ⟨232, [⟨0,192⟩, ⟨192,444⟩]⟩, ⟨229, [⟨0,192⟩, ⟨192,447⟩]⟩,
-    ⟨225, [⟨0,192⟩, ⟨192,450⟩]⟩, ⟨221, [⟨0,192⟩, ⟨192,453⟩]⟩,
-    ⟨217, [⟨0,192⟩, ⟨192,456⟩]⟩, ⟨213, [⟨0,192⟩, ⟨192,459⟩]⟩,
-    ⟨208, [⟨0,192⟩, ⟨192,461⟩]⟩, ⟨204, [⟨0,192⟩, ⟨192,464⟩]⟩,
-    ⟨199, [⟨0,192⟩, ⟨192,467⟩]⟩, ⟨194, [⟨0,192⟩, ⟨192,469⟩]⟩,
-    ⟨189, [⟨0,192⟩, ⟨192,472⟩]⟩, ⟨184, [⟨0,192⟩, ⟨192,474⟩]⟩,
-    ⟨179, [⟨0,192⟩, ⟨192,476⟩]⟩, ⟨174, [⟨0,192⟩, ⟨192,479⟩]⟩,
-    ⟨168, [⟨0,192⟩, ⟨192,481⟩]⟩,
-    ⟨163, [⟨0,192⟩, ⟨192,483⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_448 : Segment quarter 12 448 480 21337 :=
+  Segment.checked 448 480 21337 (readColumns 32 0x78cf13c400251bc2781e00012a1df3bcef00095cee1dc770004b3768ed3b40025c3b0761d80012f5d53a8ea000984e99d2748004c7740e83a00026639a731cc001341cb394e50009aae41c8720004d9714e23880026eb84709c2001385bf37cdf0009cade1bc6f0004e86e4dc3700027636a6d1b40013bdb2364d90009e6d79ae6b8004f66acd53540027c3506a1a80013eda4348d20009fcd01a068000500674ce338002813326619800141195328ca000a0cc899064000507634c631800284b126218800142985308c2000a16c01806000050c)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment012_480 : Segment quarter 12 480 512 17455 :=
-  Segment.checked 480 512 17455 [
-    ⟨157, [⟨0,192⟩, ⟨192,485⟩]⟩, ⟨151, [⟨0,192⟩, ⟨192,487⟩]⟩,
-    ⟨145, [⟨0,192⟩, ⟨192,489⟩]⟩, ⟨139, [⟨0,192⟩, ⟨192,491⟩]⟩,
-    ⟨133, [⟨0,192⟩, ⟨192,492⟩]⟩, ⟨127, [⟨0,192⟩, ⟨192,494⟩]⟩,
-    ⟨121, [⟨0,192⟩, ⟨192,496⟩]⟩, ⟨115, [⟨0,192⟩, ⟨192,497⟩]⟩,
-    ⟨108, [⟨0,192⟩, ⟨192,498⟩]⟩, ⟨102, [⟨0,192⟩, ⟨192,500⟩]⟩,
-    ⟨95, [⟨0,192⟩, ⟨192,501⟩]⟩, ⟨88, [⟨0,192⟩, ⟨192,502⟩]⟩,
-    ⟨82, [⟨0,192⟩, ⟨192,503⟩]⟩, ⟨75, [⟨0,384⟩, ⟨384,504⟩]⟩,
-    ⟨68, [⟨16,505⟩]⟩, ⟨61, [⟨29,506⟩]⟩,
-    ⟨54, [⟨34,507⟩]⟩, ⟨47, [⟨36,508⟩]⟩,
-    ⟨40, [⟨37,509⟩]⟩, ⟨32, [⟨38,509⟩]⟩,
-    ⟨25, [⟨39,510⟩]⟩, ⟨16, [⟨39,510⟩]⟩,
-    ⟨5, [⟨40,510⟩]⟩, ⟨0, [⟨40,511⟩]⟩,
-    ⟨0, [⟨42,511⟩]⟩, ⟨0, [⟨43,511⟩]⟩,
-    ⟨0, [⟨45,511⟩]⟩, ⟨0, [⟨47,511⟩]⟩,
-    ⟨11, [⟨49,510⟩]⟩, ⟨20, [⟨51,510⟩]⟩,
-    ⟨28, [⟨53,510⟩]⟩,
-    ⟨35, [⟨54,509⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s012_480 : Segment quarter 12 480 512 17455 :=
+  Segment.checked 480 512 17455 (readColumns 32 0x7f436111bfc1a8871fe0cc428ff06220b7fc2f1003fe168801ff0ac400ff8542007fc281003fc140815fe09c420ff04e2197f4261103fa1288a1fc09045efd8442367e81d11ebf2080911f83f0fc000896fb9f67d8004527d8fb3ec7d1f40032c3ea7d1f43e8fa00197df43e8fa1f47d000cccf91f27c8f83e00066c7c4f83e07c1f000339be07c1f03e0f80019e5ee3dcf71ec7b000cfef61ec7b0f63d8006857acf53d47a1e800345bd27a1e83d0f4001a45e73ccf300092ef29e47900049d)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row012 : Segment quarter 12 0 512 147126 :=
-  (Segment.join (Segment.join (Segment.join (Segment.join segment012_000 segment012_032) (Segment.join segment012_064 segment012_096)) (Segment.join (Segment.join segment012_128 segment012_160) (Segment.join segment012_192 segment012_224))) (Segment.join (Segment.join (Segment.join segment012_256 segment012_288) (Segment.join segment012_320 segment012_352)) (Segment.join (Segment.join segment012_384 segment012_416) (Segment.join segment012_448 segment012_480))))
-
-end EHP.Certificates.QuinticPaired
-
-namespace EHP.Certificates.QuinticPaired
-
+  (Segment.join (Segment.join (Segment.join (Segment.join s012_000 s012_032) (Segment.join s012_064 s012_096)) (Segment.join (Segment.join s012_128 s012_160) (Segment.join s012_192 s012_224))) (Segment.join (Segment.join (Segment.join s012_256 s012_288) (Segment.join s012_320 s012_352)) (Segment.join (Segment.join s012_384 s012_416) (Segment.join s012_448 s012_480))))
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_000 : Segment quarter 13 0 32 20016 :=
-  Segment.checked 0 32 20016 [
-    ⟨46, [⟨57,508⟩]⟩, ⟨53, [⟨57,508⟩]⟩,
-    ⟨60, [⟨0,15⟩, ⟨57,507⟩]⟩, ⟨67, [⟨0,29⟩, ⟨56,506⟩]⟩,
-    ⟨74, [⟨0,48⟩, ⟨48,72⟩, ⟨72,505⟩]⟩, ⟨81, [⟨0,48⟩, ⟨48,96⟩, ⟨96,504⟩]⟩,
-    ⟨88, [⟨0,48⟩, ⟨48,96⟩, ⟨96,503⟩]⟩, ⟨95, [⟨0,48⟩, ⟨48,96⟩, ⟨96,502⟩]⟩,
-    ⟨101, [⟨0,96⟩, ⟨96,501⟩]⟩, ⟨108, [⟨0,96⟩, ⟨96,500⟩]⟩,
-    ⟨114, [⟨0,96⟩, ⟨96,498⟩]⟩, ⟨121, [⟨0,96⟩, ⟨96,497⟩]⟩,
-    ⟨127, [⟨0,96⟩, ⟨96,496⟩]⟩, ⟨133, [⟨0,96⟩, ⟨96,494⟩]⟩,
-    ⟨140, [⟨0,96⟩, ⟨96,492⟩]⟩, ⟨146, [⟨0,96⟩, ⟨96,491⟩]⟩,
-    ⟨152, [⟨0,96⟩, ⟨96,489⟩]⟩, ⟨158, [⟨0,96⟩, ⟨96,487⟩]⟩,
-    ⟨163, [⟨0,96⟩, ⟨96,485⟩]⟩, ⟨169, [⟨0,96⟩, ⟨96,384⟩, ⟨384,483⟩]⟩,
-    ⟨175, [⟨0,96⟩, ⟨96,384⟩, ⟨384,481⟩]⟩, ⟨180, [⟨0,192⟩, ⟨192,479⟩]⟩,
-    ⟨186, [⟨0,192⟩, ⟨192,477⟩]⟩, ⟨191, [⟨0,192⟩, ⟨192,474⟩]⟩,
-    ⟨196, [⟨0,192⟩, ⟨192,472⟩]⟩, ⟨201, [⟨0,192⟩, ⟨192,470⟩]⟩,
-    ⟨206, [⟨0,192⟩, ⟨192,467⟩]⟩, ⟨210, [⟨0,192⟩, ⟨192,465⟩]⟩,
-    ⟨215, [⟨0,192⟩, ⟨192,462⟩]⟩, ⟨219, [⟨0,192⟩, ⟨192,459⟩]⟩,
-    ⟨224, [⟨0,192⟩, ⟨192,456⟩]⟩,
-    ⟨228, [⟨0,192⟩, ⟨192,454⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_000 : Segment quarter 13 0 32 20016 :=
+  Segment.checked 0 32 20016 (readColumns 32 0x718e338c00272390721c8001381cb394e50009b6e71ce738004d7744e83a0002693a6749d23a0e8001b39d63aceb1d475000d92ec1d8760ec3b0006c4768ed3b4761d80035fbba771dc3b8ee001ae9df3bcef1dc77000d68f09e0780f03c0006af78cf13c4781e000354bca791e43c8f2001a8de73ccf31e479000d3cf49e87a0f43d0006987acf53d47a1e8003493d87b1ec3d8f6001a31ee3dcf71ec7b000d0af81f07c0f83e00067f7c4f83e07c1f00033cbe47c9f23e0f81f07c0021c9f43e8fa1f47d0f83e0010d8fa9f47d0fa3e87c1f0008657d8fb3ec7d1f43e0f80042fbee7d9f63e8fa1f07c002161f83f0fc1f87e0fc3f0010a2fc9f87e0fc3f07e1f86e1b85e1783e0f800e4a7e83807400221bf61c81e0010f1fc0e446afe07222e)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_032 : Segment quarter 13 32 64 21097 :=
-  Segment.checked 32 64 21097 [
-    ⟨232, [⟨0,192⟩, ⟨192,451⟩]⟩, ⟨236, [⟨0,192⟩, ⟨192,448⟩]⟩,
-    ⟨240, [⟨0,192⟩, ⟨192,445⟩]⟩, ⟨243, [⟨0,192⟩, ⟨192,442⟩]⟩,
-    ⟨246, [⟨0,192⟩, ⟨192,438⟩]⟩, ⟨250, [⟨0,192⟩, ⟨192,435⟩]⟩,
-    ⟨253, [⟨0,192⟩, ⟨192,432⟩]⟩, ⟨256, [⟨0,192⟩, ⟨192,428⟩]⟩,
-    ⟨258, [⟨0,192⟩, ⟨192,425⟩]⟩, ⟨261, [⟨0,192⟩, ⟨192,421⟩]⟩,
-    ⟨263, [⟨0,192⟩, ⟨192,418⟩]⟩, ⟨266, [⟨0,192⟩, ⟨192,414⟩]⟩,
-    ⟨268, [⟨0,192⟩, ⟨192,411⟩]⟩, ⟨269, [⟨0,192⟩, ⟨192,407⟩]⟩,
-    ⟨271, [⟨0,192⟩, ⟨192,403⟩]⟩, ⟨273, [⟨0,192⟩, ⟨192,399⟩]⟩,
-    ⟨274, [⟨0,192⟩, ⟨192,395⟩]⟩, ⟨275, [⟨0,192⟩, ⟨192,391⟩]⟩,
-    ⟨276, [⟨0,192⟩, ⟨192,387⟩]⟩, ⟨277, [⟨0,336⟩, ⟨336,383⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,379⟩]⟩, ⟨278, [⟨0,336⟩, ⟨336,374⟩]⟩,
-    ⟨278, [⟨0,336⟩, ⟨336,370⟩]⟩, ⟨278, [⟨0,336⟩, ⟨336,365⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,361⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,356⟩]⟩,
-    ⟨275, [⟨0,336⟩, ⟨336,352⟩]⟩, ⟨274, [⟨0,345⟩, ⟨345,347⟩]⟩,
-    ⟨273, [⟨0,342⟩]⟩, ⟨271, [⟨0,337⟩]⟩,
-    ⟨270, [⟨0,332⟩]⟩,
-    ⟨268, [⟨0,327⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_032 : Segment quarter 13 32 64 21097 :=
+  Segment.checked 32 64 21097 (readColumns 32 0x51c00186298000c395100061eab00031156cad2b4002892c05816000144d642c8b2000a28b49685a0005155b4b62d80028b2e45c972001459762ecbb000a2cbd97a5e8005155fcbf2fc0028ab06609820014518730cc3000a26c598a6280051263cc731c00288b266499200143d9732ccb000a1acd99a6680050c678cf33c00285344689a200141da5348d2000a0ad49a86a0005026b0d6358002803606c1b00013f5b3364d90009f4db1b66d8004f66e8dd37400279b7a6f1bc0013c1c0380e00009d8e19c2708004e8)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_064 : Segment quarter 13 64 96 13024 :=
-  Segment.checked 64 96 13024 [
-    ⟨266, [⟨0,322⟩]⟩, ⟨263, [⟨0,317⟩]⟩,
-    ⟨261, [⟨0,312⟩]⟩, ⟨258, [⟨0,307⟩]⟩,
-    ⟨255, [⟨0,301⟩]⟩, ⟨252, [⟨0,296⟩]⟩,
-    ⟨248, [⟨0,290⟩]⟩, ⟨245, [⟨0,284⟩]⟩,
-    ⟨241, [⟨0,278⟩]⟩, ⟨237, [⟨0,272⟩]⟩,
-    ⟨232, [⟨0,266⟩]⟩, ⟨228, [⟨0,260⟩]⟩,
-    ⟨223, [⟨0,254⟩]⟩, ⟨218, [⟨0,247⟩]⟩,
-    ⟨212, [⟨0,240⟩]⟩, ⟨207, [⟨0,233⟩]⟩,
-    ⟨201, [⟨0,226⟩]⟩, ⟨195, [⟨0,219⟩]⟩,
-    ⟨188, [⟨0,212⟩]⟩, ⟨181, [⟨0,204⟩]⟩,
-    ⟨174, [⟨0,196⟩]⟩, ⟨167, [⟨0,187⟩]⟩,
-    ⟨159, [⟨0,178⟩]⟩, ⟨150, [⟨0,169⟩]⟩,
-    ⟨141, [⟨0,159⟩]⟩, ⟨132, [⟨0,148⟩]⟩,
-    ⟨121, [⟨0,137⟩]⟩, ⟨110, [⟨0,124⟩]⟩,
-    ⟨98, [⟨0,110⟩]⟩, ⟨83, [⟨0,95⟩]⟩,
-    ⟨67, [⟨0,75⟩]⟩,
-    ⟨44, [⟨0,49⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_064 : Segment quarter 13 64 96 13024 :=
+  Segment.checked 64 96 13024 (readColumns 32 0xc40011609600090c5f0004a6370002621f0001371120009e4940005084f80028d2a40014b164000a7cbb00054e620002ae3300015a9a8000af0db000586710002c93a4001679e0000b50f70005b47f0002df41000172214000ba1100005da8b0002f14700017aa44000be1280005f8968002ff4cc00181270000c153d00060ea100030a)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_096 : Segment quarter 13 96 128 1534 :=
-  Segment.checked 96 128 1534 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, [⟨199,249⟩]⟩, ⟨0, [⟨186,259⟩]⟩,
-    ⟨0, [⟨176,266⟩]⟩, ⟨0, [⟨167,272⟩]⟩,
-    ⟨0, [⟨159,276⟩]⟩, ⟨0, [⟨152,281⟩]⟩,
-    ⟨0, [⟨145,284⟩]⟩, ⟨0, [⟨139,288⟩]⟩,
-    ⟨0, [⟨132,290⟩]⟩, ⟨0, [⟨126,293⟩]⟩,
-    ⟨0, [⟨121,295⟩]⟩,
-    ⟨0, [⟨115,298⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_096 : Segment quarter 13 96 128 1534 :=
+  Segment.checked 96 128 1534 (readColumns 32 0x4a87310024e3c8801251f8400911082004808b100238488801192604008a13e200440a7100214580801032e84007c98e20000000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_128 : Segment quarter 13 128 160 8095 :=
-  Segment.checked 128 160 8095 [
-    ⟨0, [⟨110,299⟩]⟩, ⟨0, [⟨105,301⟩]⟩,
-    ⟨0, [⟨100,303⟩]⟩, ⟨0, [⟨95,304⟩]⟩,
-    ⟨0, [⟨90,305⟩]⟩, ⟨0, [⟨85,306⟩]⟩,
-    ⟨0, [⟨81,307⟩]⟩, ⟨0, [⟨76,307⟩]⟩,
-    ⟨0, [⟨72,308⟩]⟩, ⟨0, [⟨68,308⟩]⟩,
-    ⟨0, [⟨64,309⟩]⟩, ⟨0, [⟨60,309⟩]⟩,
-    ⟨0, [⟨56,309⟩]⟩, ⟨0, [⟨52,308⟩]⟩,
-    ⟨0, [⟨49,308⟩]⟩, ⟨0, [⟨45,307⟩]⟩,
-    ⟨0, [⟨42,307⟩]⟩, ⟨0, [⟨38,306⟩]⟩,
-    ⟨0, [⟨35,305⟩]⟩, ⟨0, [⟨32,304⟩]⟩,
-    ⟨0, [⟨29,303⟩]⟩, ⟨0, [⟨26,302⟩]⟩,
-    ⟨0, [⟨24,301⟩]⟩, ⟨0, [⟨21,299⟩]⟩,
-    ⟨0, [⟨19,298⟩]⟩, ⟨0, [⟨17,296⟩]⟩,
-    ⟨0, [⟨15,294⟩]⟩, ⟨0, [⟨13,292⟩]⟩,
-    ⟨0, [⟨11,290⟩]⟩, ⟨0, [⟨10,288⟩]⟩,
-    ⟨0, [⟨9,286⟩]⟩,
-    ⟨0, [⟨9,284⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_128 : Segment quarter 13 128 160 8095 :=
+  Segment.checked 128 160 8095 (readColumns 32 0x4700910023c04880120028400910162004900d10024c07880128044400950262004ac1510025a0c08012e0684009783a2004c02010026211880132098400998542004cc2d100268188801340d04009a8702004d43c10026a200801341104009a0902004cc4c10026628880132154400988b42004c05f10025e3208012d1a4400958dc200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_160 : Segment quarter 13 160 192 10000 :=
-  Segment.checked 160 192 10000 [
-    ⟨0, [⟨8,281⟩]⟩, ⟨0, [⟨8,279⟩]⟩,
-    ⟨0, [⟨8,276⟩]⟩, ⟨37, [⟨8,273⟩]⟩,
-    ⟨53, [⟨8,270⟩]⟩, ⟨64, [⟨8,267⟩]⟩,
-    ⟨74, [⟨8,264⟩]⟩, ⟨81, [⟨6,260⟩]⟩,
-    ⟨88, [⟨4,257⟩]⟩, ⟨94, [⟨0,253⟩]⟩,
-    ⟨100, [⟨0,249⟩]⟩, ⟨105, [⟨0,245⟩]⟩,
-    ⟨109, [⟨0,241⟩]⟩, ⟨112, [⟨0,237⟩]⟩,
-    ⟨116, [⟨0,233⟩]⟩, ⟨118, [⟨0,228⟩]⟩,
-    ⟨121, [⟨0,224⟩]⟩, ⟨123, [⟨0,219⟩]⟩,
-    ⟨124, [⟨0,214⟩]⟩, ⟨125, [⟨0,209⟩]⟩,
-    ⟨126, [⟨0,204⟩]⟩, ⟨127, [⟨0,198⟩]⟩,
-    ⟨126, [⟨0,192⟩]⟩, ⟨125, [⟨0,187⟩]⟩,
-    ⟨124, [⟨0,180⟩]⟩, ⟨122, [⟨0,174⟩]⟩,
-    ⟨120, [⟨0,167⟩]⟩, ⟨117, [⟨0,160⟩]⟩,
-    ⟨114, [⟨0,153⟩]⟩, ⟨110, [⟨0,145⟩]⟩,
-    ⟨106, [⟨0,137⟩]⟩,
-    ⟨101, [⟨0,128⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_160 : Segment quarter 13 160 192 10000 :=
+  Segment.checked 160 192 10000 (readColumns 32 0x200001329120009a8910004dc4c8002722800013a94e0009e0ae0004f45a00027c2ec0013e9800009f8c60004fe6600027e3440013e9ac0009f0db0004f6700002793900013b1d20009d0ed0004e07880026d3d4001349f2000990fd0004bc8080825841006128a100409290b0204808701023544408112a28040801170204008c810200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_192 : Segment quarter 13 192 224 986 :=
-  Segment.checked 192 224 986 [
-    ⟨95, [⟨0,118⟩]⟩, ⟨88, [⟨0,108⟩]⟩,
-    ⟨80, [⟨0,97⟩]⟩, ⟨71, [⟨0,84⟩]⟩,
-    ⟨59, [⟨0,68⟩]⟩, ⟨44, [⟨0,49⟩]⟩,
-    ⟨17, [⟨0,8⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_192 : Segment quarter 13 192 224 986 :=
+  Segment.checked 192 224 986 (readColumns 32 0x10000844310004582200023b150001238c20009406c0004b03b00025f)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_224 : Segment quarter 13 224 256 0 :=
-  Segment.checked 224 256 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_224 : Segment quarter 13 224 256 0 :=
+  Segment.checked 224 256 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_256 : Segment quarter 13 256 288 0 :=
-  Segment.checked 256 288 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_256 : Segment quarter 13 256 288 0 :=
+  Segment.checked 256 288 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_288 : Segment quarter 13 288 320 3567 :=
-  Segment.checked 288 320 3567 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨36, [⟨0,37⟩]⟩,
-    ⟨51, [⟨0,58⟩]⟩, ⟨62, [⟨0,73⟩]⟩,
-    ⟨70, [⟨0,85⟩]⟩, ⟨77, [⟨0,96⟩]⟩,
-    ⟨83, [⟨0,106⟩]⟩, ⟨88, [⟨0,115⟩]⟩,
-    ⟨92, [⟨0,123⟩]⟩, ⟨95, [⟨0,131⟩]⟩,
-    ⟨98, [⟨0,138⟩]⟩, ⟨101, [⟨0,145⟩]⟩,
-    ⟨102, [⟨0,151⟩]⟩, ⟨103, [⟨0,157⟩]⟩,
-    ⟨103, [⟨0,163⟩]⟩, ⟨103, [⟨0,169⟩]⟩,
-    ⟨102, [⟨0,174⟩]⟩,
-    ⟨101, [⟨0,179⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_288 : Segment quarter 13 288 320 3567 :=
+  Segment.checked 288 320 3567 (readColumns 32 0x2cc0013295c000998a90004ce518002672740013392e000998910004ca4500026220c0012f8f6000970730004b035000253180001268aa0009184900047c1d000233094001120000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_320 : Segment quarter 13 320 352 7694 :=
-  Segment.checked 320 352 7694 [
-    ⟨99, [⟨0,184⟩]⟩, ⟨96, [⟨0,189⟩]⟩,
-    ⟨93, [⟨0,193⟩]⟩, ⟨89, [⟨0,197⟩]⟩,
-    ⟨85, [⟨0,202⟩]⟩, ⟨80, [⟨6,206⟩]⟩,
-    ⟨74, [⟨8,209⟩]⟩, ⟨67, [⟨9,213⟩]⟩,
-    ⟨59, [⟨9,217⟩]⟩, ⟨49, [⟨10,220⟩]⟩,
-    ⟨34, [⟨10,223⟩]⟩, ⟨0, [⟨10,226⟩]⟩,
-    ⟨0, [⟨10,229⟩]⟩, ⟨0, [⟨10,232⟩]⟩,
-    ⟨0, [⟨10,235⟩]⟩, ⟨0, [⟨10,237⟩]⟩,
-    ⟨0, [⟨11,240⟩]⟩, ⟨0, [⟨12,242⟩]⟩,
-    ⟨0, [⟨14,244⟩]⟩, ⟨0, [⟨16,246⟩]⟩,
-    ⟨0, [⟨18,248⟩]⟩, ⟨0, [⟨20,249⟩]⟩,
-    ⟨0, [⟨23,251⟩]⟩, ⟨0, [⟨26,252⟩]⟩,
-    ⟨0, [⟨29,253⟩]⟩, ⟨0, [⟨32,255⟩]⟩,
-    ⟨0, [⟨35,256⟩]⟩, ⟨0, [⟨38,256⟩]⟩,
-    ⟨0, [⟨42,257⟩]⟩, ⟨0, [⟨46,258⟩]⟩,
-    ⟨0, [⟨49,258⟩]⟩,
-    ⟨0, [⟨53,258⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_320 : Segment quarter 13 320 352 7694 :=
+  Segment.checked 320 352 7694 (readColumns 32 0x40835100204188801020b84008085420040026100200118800ff0804007e83a2003f01a1001f60b8800f90504007c0242003d8101001e8070800f2030400780162003b40a1001d6050800e8028400728142003880a1001be050888dc0284626c81223b354091219a2040928ce0184a0650002553140012c982000974bd0004c05c000263)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_352 : Segment quarter 13 352 384 2439 :=
-  Segment.checked 352 384 2439 [
-    ⟨0, [⟨58,258⟩]⟩, ⟨0, [⟨62,258⟩]⟩,
-    ⟨0, [⟨67,257⟩]⟩, ⟨0, [⟨71,257⟩]⟩,
-    ⟨0, [⟨76,256⟩]⟩, ⟨0, [⟨81,255⟩]⟩,
-    ⟨0, [⟨86,254⟩]⟩, ⟨0, [⟨92,252⟩]⟩,
-    ⟨0, [⟨98,250⟩]⟩, ⟨0, [⟨104,248⟩]⟩,
-    ⟨0, [⟨110,245⟩]⟩, ⟨0, [⟨117,242⟩]⟩,
-    ⟨0, [⟨124,239⟩]⟩, ⟨0, [⟨132,235⟩]⟩,
-    ⟨0, [⟨141,230⟩]⟩, ⟨0, [⟨151,223⟩]⟩,
-    ⟨0, [⟨164,214⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_352 : Segment quarter 13 352 384 2439 :=
+  Segment.checked 352 384 2439 (readColumns 32 0x6b14820037c971001cc468800eb210400778f82003c8751001ea370800f81a04007d0c42003f05c1001fc2b0800ff1444008009820040447100202218801020f840081074200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_384 : Segment quarter 13 384 416 2693 :=
-  Segment.checked 384 416 2693 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨39, [⟨0,43⟩]⟩,
-    ⟨64, [⟨0,73⟩]⟩, ⟨82, [⟨0,93⟩]⟩,
-    ⟨97, [⟨0,110⟩]⟩, ⟨109, [⟨0,125⟩]⟩,
-    ⟨121, [⟨0,138⟩]⟩, ⟨131, [⟨0,150⟩]⟩,
-    ⟨141, [⟨0,161⟩]⟩, ⟨150, [⟨0,171⟩]⟩,
-    ⟨158, [⟨0,181⟩]⟩,
-    ⟨166, [⟨0,190⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_384 : Segment quarter 13 384 416 2693 :=
+  Segment.checked 384 416 2693 (readColumns 32 0x2f80015316a000a78ab00052c5080028d258001419140009e47d0004da37000261174001290920009002b00044e00000000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_416 : Segment quarter 13 416 448 17268 :=
-  Segment.checked 416 448 17268 [
-    ⟨174, [⟨0,199⟩]⟩, ⟨181, [⟨0,207⟩]⟩,
-    ⟨188, [⟨0,215⟩]⟩, ⟨194, [⟨0,223⟩]⟩,
-    ⟨200, [⟨0,231⟩]⟩, ⟨206, [⟨0,238⟩]⟩,
-    ⟨211, [⟨0,245⟩]⟩, ⟨216, [⟨0,252⟩]⟩,
-    ⟨221, [⟨0,259⟩]⟩, ⟨226, [⟨0,266⟩]⟩,
-    ⟨230, [⟨0,272⟩]⟩, ⟨234, [⟨0,278⟩]⟩,
-    ⟨238, [⟨0,284⟩]⟩, ⟨242, [⟨0,290⟩]⟩,
-    ⟨245, [⟨0,296⟩]⟩, ⟨248, [⟨0,302⟩]⟩,
-    ⟨251, [⟨0,308⟩]⟩, ⟨254, [⟨0,313⟩]⟩,
-    ⟨256, [⟨0,319⟩]⟩, ⟨258, [⟨0,324⟩]⟩,
-    ⟨260, [⟨0,329⟩]⟩, ⟨262, [⟨0,335⟩]⟩,
-    ⟨264, [⟨0,340⟩]⟩, ⟨265, [⟨0,345⟩]⟩,
-    ⟨266, [⟨0,350⟩]⟩, ⟨267, [⟨0,355⟩]⟩,
-    ⟨268, [⟨0,359⟩]⟩, ⟨269, [⟨0,364⟩]⟩,
-    ⟨269, [⟨0,369⟩]⟩, ⟨269, [⟨0,373⟩]⟩,
-    ⟨268, [⟨0,378⟩]⟩,
-    ⟨268, [⟨0,382⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_416 : Segment quarter 13 416 448 17268 :=
+  Segment.checked 416 448 17268 (readColumns 32 0x5f8001862f4000c317500061ab880030d5b000186ace000c3163000616af00030a56400184aa8000c214f00060ca48003045100018127e000c01390005fc9a0002fb4b80017c250000bd5220005e48e0002ee45800175220000b990a0005c4818002dd3f00016c1ea000b4cee00059c738002c837c001611ae000af0cf00056a638002ae)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_448 : Segment quarter 13 448 480 21317 :=
-  Segment.checked 448 480 21317 [
-    ⟨267, [⟨0,385⟩, ⟨385,386⟩]⟩, ⟨266, [⟨0,192⟩, ⟨192,390⟩]⟩,
-    ⟨265, [⟨0,192⟩, ⟨192,395⟩]⟩, ⟨264, [⟨0,192⟩, ⟨192,399⟩]⟩,
-    ⟨262, [⟨0,192⟩, ⟨192,403⟩]⟩, ⟨261, [⟨0,192⟩, ⟨192,407⟩]⟩,
-    ⟨259, [⟨0,192⟩, ⟨192,411⟩]⟩, ⟨257, [⟨0,192⟩, ⟨192,414⟩]⟩,
-    ⟨254, [⟨0,192⟩, ⟨192,418⟩]⟩, ⟨252, [⟨0,192⟩, ⟨192,422⟩]⟩,
-    ⟨249, [⟨0,192⟩, ⟨192,425⟩]⟩, ⟨247, [⟨0,192⟩, ⟨192,429⟩]⟩,
-    ⟨244, [⟨0,192⟩, ⟨192,432⟩]⟩, ⟨241, [⟨0,192⟩, ⟨192,436⟩]⟩,
-    ⟨237, [⟨0,192⟩, ⟨192,439⟩]⟩, ⟨234, [⟨0,192⟩, ⟨192,442⟩]⟩,
-    ⟨230, [⟨0,192⟩, ⟨192,445⟩]⟩, ⟨227, [⟨0,192⟩, ⟨192,448⟩]⟩,
-    ⟨223, [⟨0,192⟩, ⟨192,451⟩]⟩, ⟨219, [⟨0,192⟩, ⟨192,454⟩]⟩,
-    ⟨215, [⟨0,192⟩, ⟨192,457⟩]⟩, ⟨210, [⟨0,192⟩, ⟨192,460⟩]⟩,
-    ⟨206, [⟨0,192⟩, ⟨192,463⟩]⟩, ⟨201, [⟨0,192⟩, ⟨192,465⟩]⟩,
-    ⟨196, [⟨0,192⟩, ⟨192,468⟩]⟩, ⟨191, [⟨0,192⟩, ⟨192,470⟩]⟩,
-    ⟨186, [⟨0,192⟩, ⟨192,473⟩]⟩, ⟨181, [⟨0,192⟩, ⟨192,475⟩]⟩,
-    ⟨176, [⟨0,192⟩, ⟨192,478⟩]⟩, ⟨171, [⟨0,192⟩, ⟨192,480⟩]⟩,
-    ⟨165, [⟨0,192⟩, ⟨192,482⟩]⟩,
-    ⟨160, [⟨0,192⟩, ⟨192,484⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_448 : Segment quarter 13 448 480 21317 :=
+  Segment.checked 448 480 21317 (readColumns 32 0x790f23c8002503c4789e2001295e03c0f0000956ef1de778004b076ced3b40025abb2761d80012e9d63aceb00097eea1d4750004c4744e83a000264b9e739ce001339cc398e60009a4e49c8720004d7718e338c0026db86709c200137dc0380e00009c6de9bc6f0004e66e8dd3740027536e6d9b60013b5b4368da0009e2d81b06c0004f46b4d63580027bb526a1a80013e5a634cd30009f8d11a2688004fe678cf33c00280b366699a00140d9732ccb000a0ac99926480050663cc731c002843166298a0014258630cc3000a14c11826080050b)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment013_480 : Segment quarter 13 480 512 17375 :=
-  Segment.checked 480 512 17375 [
-    ⟨154, [⟨0,192⟩, ⟨192,486⟩]⟩, ⟨148, [⟨0,192⟩, ⟨192,488⟩]⟩,
-    ⟨142, [⟨0,192⟩, ⟨192,490⟩]⟩, ⟨136, [⟨0,192⟩, ⟨192,491⟩]⟩,
-    ⟨130, [⟨0,192⟩, ⟨192,493⟩]⟩, ⟨124, [⟨0,192⟩, ⟨192,495⟩]⟩,
-    ⟨117, [⟨0,192⟩, ⟨192,496⟩]⟩, ⟨111, [⟨0,192⟩, ⟨192,498⟩]⟩,
-    ⟨105, [⟨0,192⟩, ⟨192,499⟩]⟩, ⟨98, [⟨0,192⟩, ⟨192,500⟩]⟩,
-    ⟨91, [⟨0,192⟩, ⟨192,502⟩]⟩, ⟨85, [⟨0,192⟩, ⟨192,503⟩]⟩,
-    ⟨78, [⟨0,504⟩]⟩, ⟨71, [⟨0,505⟩]⟩,
-    ⟨64, [⟨25,506⟩]⟩, ⟨57, [⟨31,507⟩]⟩,
-    ⟨50, [⟨34,507⟩]⟩, ⟨43, [⟨36,508⟩]⟩,
-    ⟨35, [⟨37,509⟩]⟩, ⟨28, [⟨38,509⟩]⟩,
-    ⟨20, [⟨38,510⟩]⟩, ⟨10, [⟨39,510⟩]⟩,
-    ⟨0, [⟨39,510⟩]⟩, ⟨0, [⟨41,511⟩]⟩,
-    ⟨0, [⟨42,511⟩]⟩, ⟨0, [⟨44,511⟩]⟩,
-    ⟨0, [⟨46,511⟩]⟩, ⟨1, [⟨48,510⟩]⟩,
-    ⟨15, [⟨50,510⟩]⟩, ⟨24, [⟨52,510⟩]⟩,
-    ⟨31, [⟨54,509⟩]⟩,
-    ⟨39, [⟨56,509⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s013_480 : Segment quarter 13 480 512 17375 :=
+  Segment.checked 480 512 17375 (readColumns 32 0x7f438113bfa1b087dfe0d0430ff06420f7f830100bfe170801ff0b0400ff8542007fc291003fc138801fe09c414ff04c2147f42610e3fa12888dfc090456fd8442327ec1f11cbf40c8901f900048efc00024e7dcfb3ec0022abec7d9f600116df43e8fa0008c4f99f27c8f83e0006697c8f93e47c1f000337be07c1f03e0f80019d5ef3dcf71ec7b000cf8f69ec7b0f63d8006827acf53d4002443d47a9ea001239e83d0f4000928f31e67980049a)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row013 : Segment quarter 13 0 512 147105 :=
-  (Segment.join (Segment.join (Segment.join (Segment.join segment013_000 segment013_032) (Segment.join segment013_064 segment013_096)) (Segment.join (Segment.join segment013_128 segment013_160) (Segment.join segment013_192 segment013_224))) (Segment.join (Segment.join (Segment.join segment013_256 segment013_288) (Segment.join segment013_320 segment013_352)) (Segment.join (Segment.join segment013_384 segment013_416) (Segment.join segment013_448 segment013_480))))
-
-end EHP.Certificates.QuinticPaired
-
-namespace EHP.Certificates.QuinticPaired
-
+  (Segment.join (Segment.join (Segment.join (Segment.join s013_000 s013_032) (Segment.join s013_064 s013_096)) (Segment.join (Segment.join s013_128 s013_160) (Segment.join s013_192 s013_224))) (Segment.join (Segment.join (Segment.join s013_256 s013_288) (Segment.join s013_320 s013_352)) (Segment.join (Segment.join s013_384 s013_416) (Segment.join s013_448 s013_480))))
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_000 : Segment quarter 14 0 32 20099 :=
-  Segment.checked 0 32 20099 [
-    ⟨50, [⟨58,508⟩]⟩, ⟨57, [⟨0,2⟩, ⟨58,507⟩]⟩,
-    ⟨64, [⟨0,23⟩, ⟨58,506⟩]⟩, ⟨71, [⟨0,37⟩, ⟨56,506⟩]⟩,
-    ⟨78, [⟨0,48⟩, ⟨48,72⟩, ⟨72,505⟩]⟩, ⟨85, [⟨0,48⟩, ⟨48,96⟩, ⟨96,504⟩]⟩,
-    ⟨91, [⟨0,48⟩, ⟨48,96⟩, ⟨96,503⟩]⟩, ⟨98, [⟨0,48⟩, ⟨48,96⟩, ⟨96,501⟩]⟩,
-    ⟨105, [⟨0,96⟩, ⟨96,500⟩]⟩, ⟨111, [⟨0,96⟩, ⟨96,499⟩]⟩,
-    ⟨118, [⟨0,96⟩, ⟨96,498⟩]⟩, ⟨124, [⟨0,96⟩, ⟨96,496⟩]⟩,
-    ⟨130, [⟨0,96⟩, ⟨96,495⟩]⟩, ⟨137, [⟨0,96⟩, ⟨96,493⟩]⟩,
-    ⟨143, [⟨0,96⟩, ⟨96,491⟩]⟩, ⟨149, [⟨0,96⟩, ⟨96,490⟩]⟩,
-    ⟨155, [⟨0,96⟩, ⟨96,488⟩]⟩, ⟨161, [⟨0,96⟩, ⟨96,486⟩]⟩,
-    ⟨166, [⟨0,96⟩, ⟨96,384⟩, ⟨384,484⟩]⟩, ⟨172, [⟨0,96⟩, ⟨96,384⟩, ⟨384,482⟩]⟩,
-    ⟨178, [⟨0,192⟩, ⟨192,480⟩]⟩, ⟨183, [⟨0,192⟩, ⟨192,478⟩]⟩,
-    ⟨188, [⟨0,192⟩, ⟨192,475⟩]⟩, ⟨194, [⟨0,192⟩, ⟨192,473⟩]⟩,
-    ⟨199, [⟨0,192⟩, ⟨192,471⟩]⟩, ⟨203, [⟨0,192⟩, ⟨192,468⟩]⟩,
-    ⟨208, [⟨0,192⟩, ⟨192,466⟩]⟩, ⟨213, [⟨0,192⟩, ⟨192,463⟩]⟩,
-    ⟨217, [⟨0,192⟩, ⟨192,460⟩]⟩, ⟨222, [⟨0,192⟩, ⟨192,458⟩]⟩,
-    ⟨226, [⟨0,192⟩, ⟨192,455⟩]⟩,
-    ⟨230, [⟨0,192⟩, ⟨192,452⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_000 : Segment quarter 14 0 32 20099 :=
+  Segment.checked 0 32 20099 (readColumns 32 0x710e23880027338e719c6001389ca394e50009bce61cc730004d973ce739c0026aba4749d23a0e8001b41d43a8ea1d475000d96eb9d6758ea3a8006c7764ec3b0761d8003613b6769da3b0ec001af1de3bcef1dc77000d6ef01e0780f03c0006b2788f13c4781e0003563c8791e43c8f2001a99e63ccf31e479000d42f41e87a0f43d00069b7a8f53d47a1e80034abd67a9ea3d0f4001a3ded3d8f61ec7b000d12f79ee7b8f63d8006827c0f83e07c1f00033e3e47c9f23e0f81f07c0021d9f33e4f91f07c0f83e0010defa1f47d0fa3e87c1f0008697d4fa3e87d1f43e0f8004313ee7d9f63e8fa1f07c00216df83f0fc1f87e0fc3f0010aafc9f87e0fc3f07e1f85e1783e0f800c4e7e83809400223bf41d02e001101fb0e802000872fe074232)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_032 : Segment quarter 14 32 64 21060 :=
-  Segment.checked 32 64 21060 [
-    ⟨234, [⟨0,192⟩, ⟨192,449⟩]⟩, ⟨238, [⟨0,192⟩, ⟨192,446⟩]⟩,
-    ⟨242, [⟨0,192⟩, ⟨192,443⟩]⟩, ⟨245, [⟨0,192⟩, ⟨192,440⟩]⟩,
-    ⟨248, [⟨0,192⟩, ⟨192,437⟩]⟩, ⟨251, [⟨0,192⟩, ⟨192,433⟩]⟩,
-    ⟨254, [⟨0,192⟩, ⟨192,430⟩]⟩, ⟨257, [⟨0,192⟩, ⟨192,427⟩]⟩,
-    ⟨260, [⟨0,192⟩, ⟨192,423⟩]⟩, ⟨262, [⟨0,192⟩, ⟨192,420⟩]⟩,
-    ⟨265, [⟨0,192⟩, ⟨192,416⟩]⟩, ⟨267, [⟨0,192⟩, ⟨192,412⟩]⟩,
-    ⟨269, [⟨0,192⟩, ⟨192,409⟩]⟩, ⟨271, [⟨0,192⟩, ⟨192,405⟩]⟩,
-    ⟨272, [⟨0,192⟩, ⟨192,401⟩]⟩, ⟨274, [⟨0,192⟩, ⟨192,397⟩]⟩,
-    ⟨275, [⟨0,192⟩, ⟨192,393⟩]⟩, ⟨276, [⟨0,192⟩, ⟨192,389⟩]⟩,
-    ⟨277, [⟨0,192⟩, ⟨192,385⟩]⟩, ⟨277, [⟨0,336⟩, ⟨336,381⟩]⟩,
-    ⟨278, [⟨0,336⟩, ⟨336,376⟩]⟩, ⟨278, [⟨0,336⟩, ⟨336,372⟩]⟩,
-    ⟨278, [⟨0,336⟩, ⟨336,368⟩]⟩, ⟨278, [⟨0,336⟩, ⟨336,363⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,359⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,354⟩]⟩,
-    ⟨275, [⟨0,336⟩, ⟨336,349⟩]⟩, ⟨274, [⟨0,342⟩, ⟨342,345⟩]⟩,
-    ⟨273, [⟨0,340⟩]⟩, ⟨271, [⟨0,335⟩]⟩,
-    ⟨269, [⟨0,330⟩]⟩,
-    ⟨267, [⟨0,325⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_032 : Segment quarter 14 32 64 21060 :=
+  Segment.checked 32 64 21060 (readColumns 32 0x51400185a94000c354f00061eaa000311564ac2b0002892ba5715c00144d622c4b1000a28b3966598005155acb52d40028b2e05c170001459742e8ba000a2cbc1785e0005165f4be2f80028ab026018000145585308c2000a28c498862000513634c6318002893226419000144195328ca000a1ecc9986600050d670ce33800285b40681a0001425a4348d2000a0cd39a6698005046acd535400280b5c6b9ae0013f9b1360d80009f6da9b46d0004f86e0dc3700027ab766e9ba0013c9be37cdf0009dce09c0700004ea)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_064 : Segment quarter 14 64 96 12789 :=
-  Segment.checked 64 96 12789 [
-    ⟨265, [⟨0,320⟩]⟩, ⟨262, [⟨0,315⟩]⟩,
-    ⟨260, [⟨0,309⟩]⟩, ⟨257, [⟨0,304⟩]⟩,
-    ⟨254, [⟨0,299⟩]⟩, ⟨250, [⟨0,293⟩]⟩,
-    ⟨247, [⟨0,287⟩]⟩, ⟨243, [⟨0,282⟩]⟩,
-    ⟨239, [⟨0,276⟩]⟩, ⟨235, [⟨0,270⟩]⟩,
-    ⟨230, [⟨0,263⟩]⟩, ⟨226, [⟨0,257⟩]⟩,
-    ⟨221, [⟨0,251⟩]⟩, ⟨215, [⟨0,244⟩]⟩,
-    ⟨210, [⟨0,237⟩]⟩, ⟨204, [⟨0,230⟩]⟩,
-    ⟨198, [⟨0,223⟩]⟩, ⟨192, [⟨0,216⟩]⟩,
-    ⟨185, [⟨0,208⟩]⟩, ⟨178, [⟨0,200⟩]⟩,
-    ⟨171, [⟨0,192⟩]⟩, ⟨163, [⟨0,183⟩]⟩,
-    ⟨155, [⟨0,174⟩]⟩, ⟨147, [⟨0,165⟩]⟩,
-    ⟨137, [⟨0,155⟩]⟩, ⟨128, [⟨0,144⟩]⟩,
-    ⟨117, [⟨0,132⟩]⟩, ⟨105, [⟨0,119⟩]⟩,
-    ⟨92, [⟨0,104⟩]⟩, ⟨77, [⟨0,87⟩]⟩,
-    ⟨58, [⟨0,66⟩]⟩,
-    ⟨30, [⟨0,33⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_064 : Segment quarter 14 64 96 12789 :=
+  Segment.checked 64 96 12789 (readColumns 32 0x840010f0840008e85700049a3400025c1dc001349080009d4900005004d8002892940014995c000a6cb7000546600002ab320001591a0000ae4d80005806f8002c6398001661da000b48f40005ae7d8002dd4040017120e000b990e0005d68a0002ef46800179a3e000bdd250005f4958002fe4c000180a6a000c113b00060ca0000309)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_096 : Segment quarter 14 96 128 1726 :=
-  Segment.checked 96 128 1726 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, [⟨200,250⟩]⟩,
-    ⟨0, [⟨187,260⟩]⟩, ⟨0, [⟨177,267⟩]⟩,
-    ⟨0, [⟨168,273⟩]⟩, ⟨0, [⟨160,278⟩]⟩,
-    ⟨0, [⟨153,282⟩]⟩, ⟨0, [⟨146,286⟩]⟩,
-    ⟨0, [⟨140,289⟩]⟩, ⟨0, [⟨134,292⟩]⟩,
-    ⟨0, [⟨128,294⟩]⟩, ⟨0, [⟨122,297⟩]⟩,
-    ⟨0, [⟨116,299⟩]⟩,
-    ⟨0, [⟨111,301⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_096 : Segment quarter 14 96 128 1726 :=
+  Segment.checked 96 128 1726 (readColumns 32 0x4b46f1002563a0801291e840093100200490861002424608011e2484008d132200458a01002225408010b2c4400821762003e8c810000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_128 : Segment quarter 14 128 160 8213 :=
-  Segment.checked 128 160 8213 [
-    ⟨0, [⟨106,302⟩]⟩, ⟨0, [⟨101,304⟩]⟩,
-    ⟨0, [⟨96,305⟩]⟩, ⟨0, [⟨91,307⟩]⟩,
-    ⟨0, [⟨87,308⟩]⟩, ⟨0, [⟨82,308⟩]⟩,
-    ⟨0, [⟨78,309⟩]⟩, ⟨0, [⟨73,310⟩]⟩,
-    ⟨0, [⟨69,310⟩]⟩, ⟨0, [⟨65,310⟩]⟩,
-    ⟨0, [⟨61,310⟩]⟩, ⟨0, [⟨57,310⟩]⟩,
-    ⟨0, [⟨53,310⟩]⟩, ⟨0, [⟨50,310⟩]⟩,
-    ⟨0, [⟨46,309⟩]⟩, ⟨0, [⟨43,309⟩]⟩,
-    ⟨0, [⟨39,308⟩]⟩, ⟨0, [⟨36,307⟩]⟩,
-    ⟨0, [⟨33,306⟩]⟩, ⟨0, [⟨30,305⟩]⟩,
-    ⟨0, [⟨27,304⟩]⟩, ⟨0, [⟨24,303⟩]⟩,
-    ⟨0, [⟨22,301⟩]⟩, ⟨0, [⟨19,300⟩]⟩,
-    ⟨0, [⟨17,298⟩]⟩, ⟨0, [⟨15,297⟩]⟩,
-    ⟨0, [⟨13,295⟩]⟩, ⟨0, [⟨12,293⟩]⟩,
-    ⟨0, [⟨11,291⟩]⟩, ⟨0, [⟨10,288⟩]⟩,
-    ⟨0, [⟨9,286⟩]⟩,
-    ⟨0, [⟨9,284⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_128 : Segment quarter 14 128 160 8213 :=
+  Segment.checked 128 160 8213 (readColumns 32 0x4700910023c04880120028400918162004940c10024e0688012903c400950222004b01310025a0b08012f060400980362004c41e100264108801330904009a04e2004d42b10026a170801360c84009b06a2004d83910026c1e8801361044009b08a2004d84910026a270801341484009a0ae2004cc5b10026230080130194400970d4200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_160 : Segment quarter 14 160 192 10059 :=
-  Segment.checked 160 192 10059 [
-    ⟨0, [⟨8,281⟩]⟩, ⟨0, [⟨8,278⟩]⟩,
-    ⟨30, [⟨8,276⟩]⟩, ⟨48, [⟨8,273⟩]⟩,
-    ⟨61, [⟨8,270⟩]⟩, ⟨71, [⟨8,266⟩]⟩,
-    ⟨79, [⟨7,263⟩]⟩, ⟨86, [⟨5,260⟩]⟩,
-    ⟨93, [⟨0,256⟩]⟩, ⟨98, [⟨0,252⟩]⟩,
-    ⟨103, [⟨0,249⟩]⟩, ⟨108, [⟨0,245⟩]⟩,
-    ⟨112, [⟨0,240⟩]⟩, ⟨115, [⟨0,236⟩]⟩,
-    ⟨118, [⟨0,232⟩]⟩, ⟨121, [⟨0,227⟩]⟩,
-    ⟨123, [⟨0,223⟩]⟩, ⟨124, [⟨0,218⟩]⟩,
-    ⟨126, [⟨0,213⟩]⟩, ⟨127, [⟨0,207⟩]⟩,
-    ⟨127, [⟨0,202⟩]⟩, ⟨127, [⟨0,196⟩]⟩,
-    ⟨127, [⟨0,191⟩]⟩, ⟨126, [⟨0,185⟩]⟩,
-    ⟨124, [⟨0,178⟩]⟩, ⟨122, [⟨0,172⟩]⟩,
-    ⟨119, [⟨0,165⟩]⟩, ⟨116, [⟨0,158⟩]⟩,
-    ⟨113, [⟨0,150⟩]⟩, ⟨109, [⟨0,142⟩]⟩,
-    ⟨104, [⟨0,134⟩]⟩,
-    ⟨99, [⟨0,125⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_160 : Segment quarter 14 160 192 10059 :=
+  Segment.checked 160 192 10059 (readColumns 32 0x1f40013190c0009a08e0004da4b0002712780013a14a0009dcac0004f45900027c2e40013f17e0009fcc40004fe6500027f33c0013f9aa0009f8da0004f86f80027b38c0013c9d00009d8ec0004e6780002703d4001361f200099cfc0004c48000025d4100512b20e03893d0a02048e8701023d44408118228040879160204008c810200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_192 : Segment quarter 14 192 224 899 :=
-  Segment.checked 192 224 899 [
-    ⟨92, [⟨0,115⟩]⟩, ⟨85, [⟨0,104⟩]⟩,
-    ⟨77, [⟨0,92⟩]⟩, ⟨67, [⟨0,78⟩]⟩,
-    ⟨54, [⟨0,61⟩]⟩, ⟨36, [⟨0,38⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_192 : Segment quarter 14 192 224 899 :=
+  Segment.checked 192 224 899 (readColumns 32 0x260004481e800236138001218b8000934680004aa3980025c)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_224 : Segment quarter 14 224 256 0 :=
-  Segment.checked 224 256 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_224 : Segment quarter 14 224 256 0 :=
+  Segment.checked 224 256 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_256 : Segment quarter 14 256 288 0 :=
-  Segment.checked 256 288 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_256 : Segment quarter 14 256 288 0 :=
+  Segment.checked 256 288 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_288 : Segment quarter 14 288 320 3672 :=
-  Segment.checked 288 320 3672 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨22, [⟨0,13⟩]⟩, ⟨43, [⟨0,46⟩]⟩,
-    ⟨55, [⟨0,64⟩]⟩, ⟨65, [⟨0,78⟩]⟩,
-    ⟨73, [⟨0,89⟩]⟩, ⟨79, [⟨0,100⟩]⟩,
-    ⟨85, [⟨0,109⟩]⟩, ⟨89, [⟨0,118⟩]⟩,
-    ⟨93, [⟨0,126⟩]⟩, ⟨96, [⟨0,133⟩]⟩,
-    ⟨99, [⟨0,140⟩]⟩, ⟨101, [⟨0,147⟩]⟩,
-    ⟨102, [⟨0,153⟩]⟩, ⟨102, [⟨0,159⟩]⟩,
-    ⟨102, [⟨0,165⟩]⟩, ⟨102, [⟨0,170⟩]⟩,
-    ⟨100, [⟨0,175⟩]⟩,
-    ⟨99, [⟨0,180⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_288 : Segment quarter 14 288 320 3672 :=
+  Segment.checked 288 320 3672 (readColumns 32 0x2d00013195e000990aa0004cc5280026627c00133132000998930004ca46000263214001300fc000974760004b236800255190001278b20009244e000482200002370b80011581a000858000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_320 : Segment quarter 14 320 352 7581 :=
-  Segment.checked 320 352 7581 [
-    ⟨96, [⟨0,185⟩]⟩, ⟨94, [⟨0,190⟩]⟩,
-    ⟨90, [⟨0,194⟩]⟩, ⟨86, [⟨0,198⟩]⟩,
-    ⟨82, [⟨5,202⟩]⟩, ⟨76, [⟨7,206⟩]⟩,
-    ⟨70, [⟨9,210⟩]⟩, ⟨62, [⟨9,214⟩]⟩,
-    ⟨52, [⟨10,217⟩]⟩, ⟨40, [⟨10,220⟩]⟩,
-    ⟨19, [⟨10,224⟩]⟩, ⟨0, [⟨10,227⟩]⟩,
-    ⟨0, [⟨10,229⟩]⟩, ⟨0, [⟨10,232⟩]⟩,
-    ⟨0, [⟨10,235⟩]⟩, ⟨0, [⟨11,237⟩]⟩,
-    ⟨0, [⟨12,239⟩]⟩, ⟨0, [⟨13,241⟩]⟩,
-    ⟨0, [⟨15,243⟩]⟩, ⟨0, [⟨17,245⟩]⟩,
-    ⟨0, [⟨20,247⟩]⟩, ⟨0, [⟨22,248⟩]⟩,
-    ⟨0, [⟨25,250⟩]⟩, ⟨0, [⟨28,251⟩]⟩,
-    ⟨0, [⟨31,252⟩]⟩, ⟨0, [⟨34,253⟩]⟩,
-    ⟨0, [⟨37,254⟩]⟩, ⟨0, [⟨41,255⟩]⟩,
-    ⟨0, [⟨45,256⟩]⟩, ⟨0, [⟨48,256⟩]⟩,
-    ⟨0, [⟨52,256⟩]⟩,
-    ⟨0, [⟨57,256⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_320 : Segment quarter 14 320 352 7581 :=
+  Segment.checked 320 352 7581 (readColumns 32 0x400391002001a0801000c04008005a2003fc291001fc128800fd0884007e03e2003ec1c1001f40c8800f80584007b8282003d4111001e6078800f1034400778182003b40b1001d6050800e80284007281420038c0a1001c005084cdc0284506c8142343580911f1a4048918ce01c4986500a2523180012b184000968be0004bc5c800260)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_352 : Segment quarter 14 352 384 2231 :=
-  Segment.checked 352 384 2231 [
-    ⟨0, [⟨61,256⟩]⟩, ⟨0, [⟨65,256⟩]⟩,
-    ⟨0, [⟨70,255⟩]⟩, ⟨0, [⟨75,254⟩]⟩,
-    ⟨0, [⟨80,253⟩]⟩, ⟨0, [⟨85,252⟩]⟩,
-    ⟨0, [⟨91,250⟩]⟩, ⟨0, [⟨96,248⟩]⟩,
-    ⟨0, [⟨102,246⟩]⟩, ⟨0, [⟨109,244⟩]⟩,
-    ⟨0, [⟨115,241⟩]⟩, ⟨0, [⟨123,237⟩]⟩,
-    ⟨0, [⟨131,233⟩]⟩, ⟨0, [⟨139,228⟩]⟩,
-    ⟨0, [⟨150,221⟩]⟩, ⟨0, [⟨163,212⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_352 : Segment quarter 14 352 384 2231 :=
+  Segment.checked 352 384 2231 (readColumns 32 0x350a31001ba4b0800e422c400749062003b47b1001e2398800f41b44007b0cc2003e0601001f42d8800fc1544007e8a02003f84b1001fe230801001044008007a200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_384 : Segment quarter 14 384 416 2816 :=
-  Segment.checked 384 416 2816 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨50, [⟨0,57⟩]⟩,
-    ⟨72, [⟨0,82⟩]⟩, ⟨88, [⟨0,100⟩]⟩,
-    ⟨102, [⟨0,116⟩]⟩, ⟨114, [⟨0,130⟩]⟩,
-    ⟨125, [⟨0,143⟩]⟩, ⟨135, [⟨0,154⟩]⟩,
-    ⟨145, [⟨0,165⟩]⟩, ⟨153, [⟨0,175⟩]⟩,
-    ⟨162, [⟨0,185⟩]⟩,
-    ⟨169, [⟨0,194⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_384 : Segment quarter 14 384 416 2816 :=
+  Segment.checked 384 416 2816 (readColumns 32 0x30800154972000a88af000532528002912680014391e0009f4820004e43a0002661900012c0a40009203900046400000000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_416 : Segment quarter 14 416 448 17384 :=
-  Segment.checked 416 448 17384 [
-    ⟨177, [⟨0,202⟩]⟩, ⟨184, [⟨0,211⟩]⟩,
-    ⟨190, [⟨0,219⟩]⟩, ⟨196, [⟨0,226⟩]⟩,
-    ⟨202, [⟨0,234⟩]⟩, ⟨208, [⟨0,241⟩]⟩,
-    ⟨213, [⟨0,248⟩]⟩, ⟨218, [⟨0,255⟩]⟩,
-    ⟨223, [⟨0,262⟩]⟩, ⟨227, [⟨0,268⟩]⟩,
-    ⟨232, [⟨0,275⟩]⟩, ⟨236, [⟨0,281⟩]⟩,
-    ⟨239, [⟨0,287⟩]⟩, ⟨243, [⟨0,293⟩]⟩,
-    ⟨246, [⟨0,299⟩]⟩, ⟨249, [⟨0,305⟩]⟩,
-    ⟨252, [⟨0,310⟩]⟩, ⟨255, [⟨0,316⟩]⟩,
-    ⟨257, [⟨0,321⟩]⟩, ⟨259, [⟨0,327⟩]⟩,
-    ⟨261, [⟨0,332⟩]⟩, ⟨263, [⟨0,337⟩]⟩,
-    ⟨264, [⟨0,342⟩]⟩, ⟨265, [⟨0,347⟩]⟩,
-    ⟨267, [⟨0,352⟩]⟩, ⟨267, [⟨0,357⟩]⟩,
-    ⟨268, [⟨0,361⟩]⟩, ⟨268, [⟨0,366⟩]⟩,
-    ⟨268, [⟨0,371⟩]⟩, ⟨268, [⟨0,375⟩]⟩,
-    ⟨268, [⟨0,380⟩]⟩,
-    ⟨267, [⟨0,384⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_416 : Segment quarter 14 416 448 17384 :=
+  Segment.checked 416 448 17384 (readColumns 32 0x60000185af8000c3177000618b980030c5b8001862d2000c3165000616b000030b56c00184aac000c215100060ea600030551c00181a82000c053c0005fe9b0002fc4c40017ca56000bd9250005e68f8002ef46400176226000ba10c0005c6830002df3fc0016d1f0000b54f10005a0750002ca388001621b6000af8d3000570650002b1)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_448 : Segment quarter 14 448 480 21296 :=
-  Segment.checked 448 480 21296 [
-    ⟨266, [⟨0,387⟩, ⟨387,388⟩]⟩, ⟨265, [⟨0,384⟩, ⟨384,392⟩]⟩,
-    ⟨264, [⟨0,384⟩, ⟨384,397⟩]⟩, ⟨263, [⟨0,192⟩, ⟨192,401⟩]⟩,
-    ⟨261, [⟨0,192⟩, ⟨192,405⟩]⟩, ⟨259, [⟨0,192⟩, ⟨192,408⟩]⟩,
-    ⟨257, [⟨0,192⟩, ⟨192,412⟩]⟩, ⟨255, [⟨0,192⟩, ⟨192,416⟩]⟩,
-    ⟨253, [⟨0,192⟩, ⟨192,420⟩]⟩, ⟨250, [⟨0,192⟩, ⟨192,423⟩]⟩,
-    ⟨248, [⟨0,192⟩, ⟨192,427⟩]⟩, ⟨245, [⟨0,192⟩, ⟨192,430⟩]⟩,
-    ⟨242, [⟨0,192⟩, ⟨192,434⟩]⟩, ⟨239, [⟨0,192⟩, ⟨192,437⟩]⟩,
-    ⟨235, [⟨0,192⟩, ⟨192,440⟩]⟩, ⟨232, [⟨0,192⟩, ⟨192,444⟩]⟩,
-    ⟨228, [⟨0,192⟩, ⟨192,447⟩]⟩, ⟨224, [⟨0,192⟩, ⟨192,450⟩]⟩,
-    ⟨220, [⟨0,192⟩, ⟨192,453⟩]⟩, ⟨216, [⟨0,192⟩, ⟨192,456⟩]⟩,
-    ⟨212, [⟨0,192⟩, ⟨192,458⟩]⟩, ⟨208, [⟨0,192⟩, ⟨192,461⟩]⟩,
-    ⟨203, [⟨0,192⟩, ⟨192,464⟩]⟩, ⟨198, [⟨0,192⟩, ⟨192,467⟩]⟩,
-    ⟨194, [⟨0,192⟩, ⟨192,469⟩]⟩, ⟨189, [⟨0,192⟩, ⟨192,472⟩]⟩,
-    ⟨184, [⟨0,192⟩, ⟨192,474⟩]⟩, ⟨178, [⟨0,192⟩, ⟨192,476⟩]⟩,
-    ⟨173, [⟨0,192⟩, ⟨192,479⟩]⟩, ⟨168, [⟨0,192⟩, ⟨192,481⟩]⟩,
-    ⟨162, [⟨0,192⟩, ⟨192,483⟩]⟩,
-    ⟨156, [⟨0,192⟩, ⟨192,485⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_448 : Segment quarter 14 448 480 21296 :=
+  Segment.checked 448 480 21296 (readColumns 32 0x794f23c80024e3c6789e2001289e13c0f0000950ef9de778004ad770ee3b8002593b4769da0012e1d83b0ec00097aea9d4750004c274ce93a4002633a0741d000132dcd398e60009a0e51ca728004d4720e43900026c38a711c4001371c2384e10009c0df9be6f8004e46f0de378002743706e1b80013adb5368da0009ded91b26c8004f26b8d735c0027ab566a9aa0013e1a734cd30009f4d21a4690004fd680d03400027fb386719c00140598330cc000a06ca99465000505644c832000283b1a6318c00142188310c4000a12c21846100050a)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment014_480 : Segment quarter 14 480 512 17281 :=
-  Segment.checked 480 512 17281 [
-    ⟨151, [⟨0,192⟩, ⟨192,487⟩]⟩, ⟨145, [⟨0,192⟩, ⟨192,489⟩]⟩,
-    ⟨139, [⟨0,192⟩, ⟨192,490⟩]⟩, ⟨133, [⟨0,192⟩, ⟨192,492⟩]⟩,
-    ⟨126, [⟨0,192⟩, ⟨192,494⟩]⟩, ⟨120, [⟨0,192⟩, ⟨192,495⟩]⟩,
-    ⟨114, [⟨0,192⟩, ⟨192,497⟩]⟩, ⟨107, [⟨0,192⟩, ⟨192,498⟩]⟩,
-    ⟨101, [⟨0,192⟩, ⟨192,500⟩]⟩, ⟨94, [⟨0,192⟩, ⟨192,501⟩]⟩,
-    ⟨88, [⟨0,502⟩]⟩, ⟨81, [⟨0,503⟩]⟩,
-    ⟨74, [⟨0,504⟩]⟩, ⟨67, [⟨19,505⟩]⟩,
-    ⟨60, [⟨29,506⟩]⟩, ⟨53, [⟨32,507⟩]⟩,
-    ⟨46, [⟨34,508⟩]⟩, ⟨39, [⟨36,508⟩]⟩,
-    ⟨31, [⟨37,509⟩]⟩, ⟨23, [⟨37,509⟩]⟩,
-    ⟨14, [⟨38,510⟩]⟩, ⟨0, [⟨39,510⟩]⟩,
-    ⟨0, [⟨40,510⟩]⟩, ⟨0, [⟨41,511⟩]⟩,
-    ⟨0, [⟨43,511⟩]⟩, ⟨0, [⟨45,511⟩]⟩,
-    ⟨0, [⟨47,510⟩]⟩, ⟨9, [⟨49,510⟩]⟩,
-    ⟨19, [⟨51,510⟩]⟩, ⟨27, [⟨53,510⟩]⟩,
-    ⟨35, [⟨55,509⟩]⟩,
-    ⟨42, [⟨57,509⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s014_480 : Segment quarter 14 480 512 17281 :=
+  Segment.checked 480 512 17281 (readColumns 32 0x7f4391153fa1b888dfe0d4436ff0662137f831104bfc178801ff0b4400ff8562007fc291003fc140801fe09c400ff04c20e7f42510bbfa12887dfc09044efe04422e7ec2011abf40e88f1f904c486fc00024a7dc00128bec000961f53e8fa0008bcfa1f47d0004657c8f93e400235be27c1f00011c9ef3dcf70008f0f71ee7b80047e7b0f63d800242bd47a9ea00122de93d0f4000922f39e679800497)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row014 : Segment quarter 14 0 512 147106 :=
-  (Segment.join (Segment.join (Segment.join (Segment.join segment014_000 segment014_032) (Segment.join segment014_064 segment014_096)) (Segment.join (Segment.join segment014_128 segment014_160) (Segment.join segment014_192 segment014_224))) (Segment.join (Segment.join (Segment.join segment014_256 segment014_288) (Segment.join segment014_320 segment014_352)) (Segment.join (Segment.join segment014_384 segment014_416) (Segment.join segment014_448 segment014_480))))
-
-end EHP.Certificates.QuinticPaired
-
-namespace EHP.Certificates.QuinticPaired
-
+  (Segment.join (Segment.join (Segment.join (Segment.join s014_000 s014_032) (Segment.join s014_064 s014_096)) (Segment.join (Segment.join s014_128 s014_160) (Segment.join s014_192 s014_224))) (Segment.join (Segment.join (Segment.join s014_256 s014_288) (Segment.join s014_320 s014_352)) (Segment.join (Segment.join s014_384 s014_416) (Segment.join s014_448 s014_480))))
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_000 : Segment quarter 15 0 32 20190 :=
-  Segment.checked 0 32 20190 [
-    ⟨53, [⟨59,507⟩]⟩, ⟨60, [⟨0,17⟩, ⟨59,507⟩]⟩,
-    ⟨67, [⟨0,30⟩, ⟨58,506⟩]⟩, ⟨74, [⟨0,45⟩, ⟨54,96⟩, ⟨96,505⟩]⟩,
-    ⟨81, [⟨0,48⟩, ⟨48,72⟩, ⟨72,504⟩]⟩, ⟨88, [⟨0,48⟩, ⟨48,96⟩, ⟨96,503⟩]⟩,
-    ⟨95, [⟨0,48⟩, ⟨48,96⟩, ⟨96,502⟩]⟩, ⟨102, [⟨0,96⟩, ⟨96,501⟩]⟩,
-    ⟨108, [⟨0,96⟩, ⟨96,500⟩]⟩, ⟨115, [⟨0,96⟩, ⟨96,498⟩]⟩,
-    ⟨121, [⟨0,96⟩, ⟨96,497⟩]⟩, ⟨127, [⟨0,96⟩, ⟨96,495⟩]⟩,
-    ⟨134, [⟨0,96⟩, ⟨96,494⟩]⟩, ⟨140, [⟨0,96⟩, ⟨96,492⟩]⟩,
-    ⟨146, [⟨0,96⟩, ⟨96,490⟩]⟩, ⟨152, [⟨0,96⟩, ⟨96,489⟩]⟩,
-    ⟨158, [⟨0,96⟩, ⟨96,487⟩]⟩, ⟨164, [⟨0,96⟩, ⟨96,384⟩, ⟨384,485⟩]⟩,
-    ⟨169, [⟨0,96⟩, ⟨96,192⟩, ⟨192,483⟩]⟩, ⟨175, [⟨0,96⟩, ⟨96,192⟩, ⟨192,481⟩]⟩,
-    ⟨181, [⟨0,192⟩, ⟨192,479⟩]⟩, ⟨186, [⟨0,192⟩, ⟨192,476⟩]⟩,
-    ⟨191, [⟨0,192⟩, ⟨192,474⟩]⟩, ⟨196, [⟨0,192⟩, ⟨192,472⟩]⟩,
-    ⟨201, [⟨0,192⟩, ⟨192,469⟩]⟩, ⟨206, [⟨0,192⟩, ⟨192,467⟩]⟩,
-    ⟨211, [⟨0,192⟩, ⟨192,464⟩]⟩, ⟨215, [⟨0,192⟩, ⟨192,462⟩]⟩,
-    ⟨220, [⟨0,192⟩, ⟨192,459⟩]⟩, ⟨224, [⟨0,192⟩, ⟨192,456⟩]⟩,
-    ⟨228, [⟨0,192⟩, ⟨192,453⟩]⟩,
-    ⟨232, [⟨0,192⟩, ⟨192,451⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_000 : Segment quarter 15 0 32 20190 :=
+  Segment.checked 0 32 20190 (readColumns 32 0x70ce13840027438a711c4001391c8390e40009c0e59ca728004dc738e739c0026bba0741d000134dd33a4e91d074000d9cea9d4750ea3a8006c9760ec3b0761d8003623b4769da3b0ec001afddc3b8ee1dc77000d74ef9de778ee3b8006b5784f03c0781e000357bc6789e23c0f0001aa5e53c8f21e479000d48f39e6798f23c80069e7a4f43d07a1e80034c3d47a9ea3d0f4001a49ec3d8f61ec7b000d18f71ee7b8f63d8006867bcf73dc7b1ec0033fbe27c1f03e0f81f07c0021e5f23e4f91f07c0f83e0010e6fa1f47d0fa3e87c1f00086c7d4fa3e87d1f43e0f8004333ec7d9f63e8fa1f07c00217df73ecfb1f47d0f83e0010b0fc1f87e0fc3f07e1f83e0f800a517e51745ca62986e1b8360b4005253f41d03c00110dfb0ec11000878fd876235)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_032 : Segment quarter 15 32 64 21023 :=
-  Segment.checked 32 64 21023 [
-    ⟨236, [⟨0,192⟩, ⟨192,448⟩]⟩, ⟨240, [⟨0,192⟩, ⟨192,445⟩]⟩,
-    ⟨244, [⟨0,192⟩, ⟨192,441⟩]⟩, ⟨247, [⟨0,192⟩, ⟨192,438⟩]⟩,
-    ⟨250, [⟨0,192⟩, ⟨192,435⟩]⟩, ⟨253, [⟨0,192⟩, ⟨192,432⟩]⟩,
-    ⟨256, [⟨0,192⟩, ⟨192,428⟩]⟩, ⟨259, [⟨0,192⟩, ⟨192,425⟩]⟩,
-    ⟨261, [⟨0,192⟩, ⟨192,421⟩]⟩, ⟨264, [⟨0,192⟩, ⟨192,418⟩]⟩,
-    ⟨266, [⟨0,192⟩, ⟨192,414⟩]⟩, ⟨268, [⟨0,192⟩, ⟨192,411⟩]⟩,
-    ⟨270, [⟨0,192⟩, ⟨192,407⟩]⟩, ⟨272, [⟨0,192⟩, ⟨192,403⟩]⟩,
-    ⟨273, [⟨0,192⟩, ⟨192,399⟩]⟩, ⟨274, [⟨0,192⟩, ⟨192,395⟩]⟩,
-    ⟨276, [⟨0,192⟩, ⟨192,391⟩]⟩, ⟨277, [⟨0,192⟩, ⟨192,387⟩]⟩,
-    ⟨277, [⟨0,288⟩, ⟨288,383⟩]⟩, ⟨278, [⟨0,336⟩, ⟨336,379⟩]⟩,
-    ⟨278, [⟨0,336⟩, ⟨336,374⟩]⟩, ⟨278, [⟨0,336⟩, ⟨336,370⟩]⟩,
-    ⟨278, [⟨0,336⟩, ⟨336,366⟩]⟩, ⟨278, [⟨0,336⟩, ⟨336,361⟩]⟩,
-    ⟨277, [⟨0,336⟩, ⟨336,357⟩]⟩, ⟨276, [⟨0,336⟩, ⟨336,352⟩]⟩,
-    ⟨275, [⟨0,342⟩, ⟨342,347⟩]⟩, ⟨274, [⟨0,342⟩]⟩,
-    ⟨272, [⟨0,338⟩]⟩, ⟨270, [⟨0,333⟩]⟩,
-    ⟨269, [⟨0,328⟩]⟩,
-    ⟨266, [⟨0,323⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_032 : Segment quarter 15 32 64 21023 :=
+  Segment.checked 32 64 21023 (readColumns 32 0x50c00185290000c354d00061ca9000310558001892b65695a00144d602c0b0000a28b2964590005155a4b42d00028b2dc5b96e001459722e4b9000a2cbb1765d8005165ecbd2f40028b2fe5f97e00145583304c1000a2ac39866180051462cc53140028931e6398e00144593324c9000a20cb9966580050e66ccd3340028633c6799e001429a2344d1000a10d29a4690005056a4d435000281b586b1ac001401b0360d80009fad99b26c8004fa6d8db36c0027bb726e1b80013d1bd378de0009e0e01c0700004ec)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_064 : Segment quarter 15 64 96 12519 :=
-  Segment.checked 64 96 12519 [
-    ⟨264, [⟨0,317⟩]⟩, ⟨261, [⟨0,312⟩]⟩,
-    ⟨259, [⟨0,307⟩]⟩, ⟨256, [⟨0,301⟩]⟩,
-    ⟨252, [⟨0,296⟩]⟩, ⟨249, [⟨0,290⟩]⟩,
-    ⟨245, [⟨0,285⟩]⟩, ⟨242, [⟨0,279⟩]⟩,
-    ⟨237, [⟨0,273⟩]⟩, ⟨233, [⟨0,267⟩]⟩,
-    ⟨229, [⟨0,261⟩]⟩, ⟨224, [⟨0,254⟩]⟩,
-    ⟨219, [⟨0,248⟩]⟩, ⟨213, [⟨0,241⟩]⟩,
-    ⟨208, [⟨0,234⟩]⟩, ⟨202, [⟨0,227⟩]⟩,
-    ⟨196, [⟨0,220⟩]⟩, ⟨189, [⟨0,213⟩]⟩,
-    ⟨183, [⟨0,205⟩]⟩, ⟨175, [⟨0,197⟩]⟩,
-    ⟨168, [⟨0,188⟩]⟩, ⟨160, [⟨0,180⟩]⟩,
-    ⟨152, [⟨0,170⟩]⟩, ⟨143, [⟨0,161⟩]⟩,
-    ⟨133, [⟨0,150⟩]⟩, ⟨123, [⟨0,139⟩]⟩,
-    ⟨112, [⟨0,127⟩]⟩, ⟨100, [⟨0,113⟩]⟩,
-    ⟨86, [⟨0,98⟩]⟩, ⟨70, [⟨0,79⟩]⟩,
-    ⟨49, [⟨0,55⟩]⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_064 : Segment quarter 15 64 96 12519 :=
+  Segment.checked 64 96 12519 (readColumns 32 0x6e0008c44f00048c310002561c4001320fe0009c08b0004f64b00028528400147954000a60b40005405e0002a83140015799a000adcd500057a6e0002c438c001651d4000b40f10005aa7c0002db3f80017020a000b950b0005d2888002ed45c0017923a000bd5220005f2940002fc4b400180266000c0d3800060a9e800308)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_096 : Segment quarter 15 96 128 1919 :=
-  Segment.checked 96 128 1919 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, [⟨201,251⟩]⟩, ⟨0, [⟨189,261⟩]⟩,
-    ⟨0, [⟨178,268⟩]⟩, ⟨0, [⟨170,274⟩]⟩,
-    ⟨0, [⟨162,279⟩]⟩, ⟨0, [⟨154,283⟩]⟩,
-    ⟨0, [⟨148,287⟩]⟩, ⟨0, [⟨141,290⟩]⟩,
-    ⟨0, [⟨135,293⟩]⟩, ⟨0, [⟨129,296⟩]⟩,
-    ⟨0, [⟨123,298⟩]⟩, ⟨0, [⟨118,300⟩]⟩,
-    ⟨0, [⟨112,302⟩]⟩,
-    ⟨0, [⟨107,304⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_096 : Segment quarter 15 96 128 1919 :=
+  Segment.checked 96 128 1919 (readColumns 32 0x4c06b10025c3808012c1d8400950f62004a08110024a438801222344008f92820046c9a10022e510801122a840086164200414bd1001f66488000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_128 : Segment quarter 15 128 160 8329 :=
-  Segment.checked 128 160 8329 [
-    ⟨0, [⟨102,305⟩]⟩, ⟨0, [⟨97,307⟩]⟩,
-    ⟨0, [⟨92,308⟩]⟩, ⟨0, [⟨88,309⟩]⟩,
-    ⟨0, [⟨83,310⟩]⟩, ⟨0, [⟨79,311⟩]⟩,
-    ⟨0, [⟨74,311⟩]⟩, ⟨0, [⟨70,312⟩]⟩,
-    ⟨0, [⟨66,312⟩]⟩, ⟨0, [⟨62,312⟩]⟩,
-    ⟨0, [⟨58,312⟩]⟩, ⟨0, [⟨54,312⟩]⟩,
-    ⟨0, [⟨51,312⟩]⟩, ⟨0, [⟨47,311⟩]⟩,
-    ⟨0, [⟨44,311⟩]⟩, ⟨0, [⟨40,310⟩]⟩,
-    ⟨0, [⟨37,309⟩]⟩, ⟨0, [⟨34,308⟩]⟩,
-    ⟨0, [⟨31,307⟩]⟩, ⟨0, [⟨28,306⟩]⟩,
-    ⟨0, [⟨25,305⟩]⟩, ⟨0, [⟨23,304⟩]⟩,
-    ⟨0, [⟨20,302⟩]⟩, ⟨0, [⟨18,301⟩]⟩,
-    ⟨0, [⟨16,299⟩]⟩, ⟨0, [⟨14,297⟩]⟩,
-    ⟨0, [⟨12,295⟩]⟩, ⟨0, [⟨11,293⟩]⟩,
-    ⟨0, [⟨10,291⟩]⟩, ⟨0, [⟨9,289⟩]⟩,
-    ⟨0, [⟨9,286⟩]⟩,
-    ⟨0, [⟨8,284⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_128 : Segment quarter 15 128 160 8329 :=
+  Segment.checked 128 160 8329 (readColumns 32 0x4700810023c04880121024400918142004940b10024e06080129038400958202004b41210025c0a08013005c400988322004c81c1002660f8801340884009a84a2004d82810026e160801370bc4009c0662004e0361002701d0801380f84009c0842004e04610026e2508013713c4009b0a62004d4581002682e080133184400988cc200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_160 : Segment quarter 15 160 192 10108 :=
-  Segment.checked 160 192 10108 [
-    ⟨0, [⟨8,281⟩]⟩, ⟨21, [⟨8,278⟩]⟩,
-    ⟨43, [⟨8,275⟩]⟩, ⟨57, [⟨8,272⟩]⟩,
-    ⟨68, [⟨8,269⟩]⟩, ⟨77, [⟨7,266⟩]⟩,
-    ⟨84, [⟨6,263⟩]⟩, ⟨91, [⟨2,259⟩]⟩,
-    ⟨97, [⟨0,255⟩]⟩, ⟨102, [⟨0,252⟩]⟩,
-    ⟨107, [⟨0,248⟩]⟩, ⟨111, [⟨0,244⟩]⟩,
-    ⟨114, [⟨0,240⟩]⟩, ⟨118, [⟨0,235⟩]⟩,
-    ⟨120, [⟨0,231⟩]⟩, ⟨123, [⟨0,226⟩]⟩,
-    ⟨125, [⟨0,221⟩]⟩, ⟨126, [⟨0,216⟩]⟩,
-    ⟨127, [⟨0,211⟩]⟩, ⟨128, [⟨0,206⟩]⟩,
-    ⟨128, [⟨0,200⟩]⟩, ⟨128, [⟨0,195⟩]⟩,
-    ⟨127, [⟨0,189⟩]⟩, ⟨126, [⟨0,183⟩]⟩,
-    ⟨124, [⟨0,176⟩]⟩, ⟨122, [⟨0,170⟩]⟩,
-    ⟨119, [⟨0,163⟩]⟩, ⟨116, [⟨0,155⟩]⟩,
-    ⟨112, [⟨0,147⟩]⟩, ⟨107, [⟨0,139⟩]⟩,
-    ⟨102, [⟨0,130⟩]⟩,
-    ⟨97, [⟨0,121⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_160 : Segment quarter 15 160 192 10108 :=
+  Segment.checked 160 192 10108 (readColumns 32 0x1e4001309040009988b0004d64980027026c0013a1460009dcaa0004f45800027c2dc0013f17a0009fcc300050064000280338001401a60009fcd80004fc6e80027d3880013d9ce0009e0eb0004ec780002723d0001379f00009acfc0004cc7f80026140c0212da0e0309510a01c49a868102444400811ca260408ad1602042a8c810200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_192 : Segment quarter 15 192 224 827 :=
-  Segment.checked 192 224 827 [
-    ⟨90, [⟨0,111⟩]⟩, ⟨82, [⟨0,100⟩]⟩,
-    ⟨73, [⟨0,87⟩]⟩, ⟨62, [⟨0,72⟩]⟩,
-    ⟨48, [⟨0,54⟩]⟩, ⟨25, [⟨0,23⟩]⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_192 : Segment quarter 15 192 224 827 :=
+  Segment.checked 192 224 827 (readColumns 32 0x170004321b0002301200011f0ae000924640004a43780025a)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_224 : Segment quarter 15 224 256 0 :=
-  Segment.checked 224 256 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_224 : Segment quarter 15 224 256 0 :=
+  Segment.checked 224 256 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_256 : Segment quarter 15 256 288 0 :=
-  Segment.checked 256 288 0 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_256 : Segment quarter 15 256 288 0 :=
+  Segment.checked 256 288 0 (readColumns 32 0x0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_288 : Segment quarter 15 288 320 3755 :=
-  Segment.checked 288 320 3755 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨32, [⟨0,31⟩]⟩, ⟨48, [⟨0,54⟩]⟩,
-    ⟨59, [⟨0,69⟩]⟩, ⟨68, [⟨0,82⟩]⟩,
-    ⟨75, [⟨0,93⟩]⟩, ⟨81, [⟨0,103⟩]⟩,
-    ⟨86, [⟨0,112⟩]⟩, ⟨90, [⟨0,120⟩]⟩,
-    ⟨94, [⟨0,128⟩]⟩, ⟨97, [⟨0,135⟩]⟩,
-    ⟨99, [⟨0,142⟩]⟩, ⟨100, [⟨0,148⟩]⟩,
-    ⟨101, [⟨0,155⟩]⟩, ⟨102, [⟨0,160⟩]⟩,
-    ⟨101, [⟨0,166⟩]⟩, ⟨100, [⟨0,171⟩]⟩,
-    ⟨99, [⟨0,176⟩]⟩,
-    ⟨97, [⟨0,181⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_288 : Segment quarter 15 288 320 3755 :=
+  Segment.checked 288 320 3755 (readColumns 32 0x2d40013096000098cab0004c85300026528000133136000994940004c84700026321c00130900000978780004b43800025619c001288ba00092c520004882280023b0d80011803e000880000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_320 : Segment quarter 15 320 352 7457 :=
-  Segment.checked 320 352 7457 [
-    ⟨94, [⟨0,186⟩]⟩, ⟨91, [⟨0,191⟩]⟩,
-    ⟨87, [⟨0,195⟩]⟩, ⟨83, [⟨4,199⟩]⟩,
-    ⟨78, [⟨7,203⟩]⟩, ⟨72, [⟨8,207⟩]⟩,
-    ⟨64, [⟨9,211⟩]⟩, ⟨56, [⟨10,214⟩]⟩,
-    ⟨44, [⟨10,217⟩]⟩, ⟨28, [⟨10,221⟩]⟩,
-    ⟨0, [⟨10,224⟩]⟩, ⟨0, [⟨10,227⟩]⟩,
-    ⟨0, [⟨10,229⟩]⟩, ⟨0, [⟨10,232⟩]⟩,
-    ⟨0, [⟨11,234⟩]⟩, ⟨0, [⟨12,237⟩]⟩,
-    ⟨0, [⟨13,239⟩]⟩, ⟨0, [⟨15,241⟩]⟩,
-    ⟨0, [⟨17,243⟩]⟩, ⟨0, [⟨19,244⟩]⟩,
-    ⟨0, [⟨21,246⟩]⟩, ⟨0, [⟨24,248⟩]⟩,
-    ⟨0, [⟨27,249⟩]⟩, ⟨0, [⟨30,250⟩]⟩,
-    ⟨0, [⟨33,251⟩]⟩, ⟨0, [⟨36,252⟩]⟩,
-    ⟨0, [⟨40,253⟩]⟩, ⟨0, [⟨43,253⟩]⟩,
-    ⟨0, [⟨47,254⟩]⟩, ⟨0, [⟨51,254⟩]⟩,
-    ⟨0, [⟨55,254⟩]⟩,
-    ⟨0, [⟨60,254⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_320 : Segment quarter 15 320 352 7457 :=
+  Segment.checked 320 352 7457 (readColumns 32 0x3f83c1001fc1b8800fe0cc4007f05e2003f42b1001fa140800fc0904007d8422003e81e1001f20d8800f80604007b02a2003d0131001e6088800f103c4007781a2003b40c1001d4058800e80284007281420038c0a1001c0050800dd0284386c81422c3580a11c1a6048900cf0204906580e24e31c0412998600095cbf0004b65d00025e)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_352 : Segment quarter 15 352 384 2035 :=
-  Segment.checked 352 384 2035 [
-    ⟨0, [⟨64,254⟩]⟩, ⟨0, [⟨69,253⟩]⟩,
-    ⟨0, [⟨74,252⟩]⟩, ⟨0, [⟨79,251⟩]⟩,
-    ⟨0, [⟨84,250⟩]⟩, ⟨0, [⟨89,249⟩]⟩,
-    ⟨0, [⟨95,247⟩]⟩, ⟨0, [⟨101,245⟩]⟩,
-    ⟨0, [⟨107,242⟩]⟩, ⟨0, [⟨114,239⟩]⟩,
-    ⟨0, [⟨121,236⟩]⟩, ⟨0, [⟨129,232⟩]⟩,
-    ⟨0, [⟨138,227⟩]⟩, ⟨0, [⟨148,220⟩]⟩,
-    ⟨0, [⟨161,211⟩]⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩,
-    ⟨0, []⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_352 : Segment quarter 15 352 384 2035 :=
+  Segment.checked 352 384 2035 (readColumns 32 0x1a6508800dc250400719142003a0811001d83c8800ef1c8400790d62003d4651001ee2f8800f91644007d0a82003ec4f1001f8250800fd1144007f080200)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_384 : Segment quarter 15 384 416 2996 :=
-  Segment.checked 384 416 2996 [
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨0, []⟩, ⟨0, []⟩,
-    ⟨31, [⟨0,34⟩]⟩, ⟨60, [⟨0,68⟩]⟩,
-    ⟨79, [⟨0,90⟩]⟩, ⟨94, [⟨0,107⟩]⟩,
-    ⟨107, [⟨0,122⟩]⟩, ⟨119, [⟨0,135⟩]⟩,
-    ⟨129, [⟨0,148⟩]⟩, ⟨139, [⟨0,159⟩]⟩,
-    ⟨148, [⟨0,169⟩]⟩, ⟨157, [⟨0,179⟩]⟩,
-    ⟨165, [⟨0,188⟩]⟩,
-    ⟨172, [⟨0,197⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_384 : Segment quarter 15 384 416 2996 :=
+  Segment.checked 384 416 2996 (readColumns 32 0x31400156178000a94b300053a5480029427c00145928000a04870004ee3d00026b1ac0012f0b400093c440004781100021f00000000000000000000000000000000000000000000000000000000000000000)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_416 : Segment quarter 15 416 448 17498 :=
-  Segment.checked 416 448 17498 [
-    ⟨180, [⟨0,206⟩]⟩, ⟨186, [⟨0,214⟩]⟩,
-    ⟨193, [⟨0,222⟩]⟩, ⟨199, [⟨0,230⟩]⟩,
-    ⟨204, [⟨0,237⟩]⟩, ⟨210, [⟨0,244⟩]⟩,
-    ⟨215, [⟨0,251⟩]⟩, ⟨220, [⟨0,258⟩]⟩,
-    ⟨225, [⟨0,265⟩]⟩, ⟨229, [⟨0,271⟩]⟩,
-    ⟨233, [⟨0,277⟩]⟩, ⟨237, [⟨0,284⟩]⟩,
-    ⟨241, [⟨0,290⟩]⟩, ⟨244, [⟨0,296⟩]⟩,
-    ⟨247, [⟨0,301⟩]⟩, ⟨250, [⟨0,307⟩]⟩,
-    ⟨253, [⟨0,313⟩]⟩, ⟨255, [⟨0,318⟩]⟩,
-    ⟨258, [⟨0,324⟩]⟩, ⟨260, [⟨0,329⟩]⟩,
-    ⟨261, [⟨0,334⟩]⟩, ⟨263, [⟨0,339⟩]⟩,
-    ⟨264, [⟨0,344⟩]⟩, ⟨266, [⟨0,349⟩]⟩,
-    ⟨267, [⟨0,354⟩]⟩, ⟨267, [⟨0,359⟩]⟩,
-    ⟨268, [⟨0,364⟩]⟩, ⟨268, [⟨0,368⟩]⟩,
-    ⟨268, [⟨0,373⟩]⟩, ⟨268, [⟨0,377⟩]⟩,
-    ⟨267, [⟨0,382⟩]⟩,
-    ⟨266, [⟨0,386⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_416 : Segment quarter 15 416 448 17498 :=
+  Segment.checked 416 448 17498 (readColumns 32 0x608001852fc000c2d79000618ba80030c5c0001862d8000c3167000616b100030b574001852b0000c215300060ea700030552400182288000c093e0005fe9c8002fd4cc0017d25a000bdd280005e8910002f147000176a2a000ba50f0005ca848002e14080016e1f6000b5cf40005a4768002cc398001639bc000b04d6000574670002b4)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_448 : Segment quarter 15 448 480 21273 :=
-  Segment.checked 448 480 21273 [
-    ⟨265, [⟨0,384⟩, ⟨384,390⟩]⟩, ⟨264, [⟨0,384⟩, ⟨384,394⟩]⟩,
-    ⟨263, [⟨0,384⟩, ⟨384,398⟩]⟩, ⟨262, [⟨0,384⟩, ⟨384,402⟩]⟩,
-    ⟨260, [⟨0,192⟩, ⟨192,406⟩]⟩, ⟨258, [⟨0,192⟩, ⟨192,410⟩]⟩,
-    ⟨256, [⟨0,192⟩, ⟨192,414⟩]⟩, ⟨254, [⟨0,192⟩, ⟨192,418⟩]⟩,
-    ⟨251, [⟨0,192⟩, ⟨192,421⟩]⟩, ⟨249, [⟨0,192⟩, ⟨192,425⟩]⟩,
-    ⟨246, [⟨0,192⟩, ⟨192,429⟩]⟩, ⟨243, [⟨0,192⟩, ⟨192,432⟩]⟩,
-    ⟨240, [⟨0,192⟩, ⟨192,435⟩]⟩, ⟨237, [⟨0,192⟩, ⟨192,439⟩]⟩,
-    ⟨233, [⟨0,192⟩, ⟨192,442⟩]⟩, ⟨230, [⟨0,192⟩, ⟨192,445⟩]⟩,
-    ⟨226, [⟨0,192⟩, ⟨192,448⟩]⟩, ⟨222, [⟨0,192⟩, ⟨192,451⟩]⟩,
-    ⟨218, [⟨0,192⟩, ⟨192,454⟩]⟩, ⟨214, [⟨0,192⟩, ⟨192,457⟩]⟩,
-    ⟨210, [⟨0,192⟩, ⟨192,460⟩]⟩, ⟨205, [⟨0,192⟩, ⟨192,462⟩]⟩,
-    ⟨200, [⟨0,192⟩, ⟨192,465⟩]⟩, ⟨196, [⟨0,192⟩, ⟨192,468⟩]⟩,
-    ⟨191, [⟨0,192⟩, ⟨192,470⟩]⟩, ⟨186, [⟨0,192⟩, ⟨192,473⟩]⟩,
-    ⟨181, [⟨0,192⟩, ⟨192,475⟩]⟩, ⟨175, [⟨0,192⟩, ⟨192,477⟩]⟩,
-    ⟨170, [⟨0,192⟩, ⟨192,480⟩]⟩, ⟨164, [⟨0,192⟩, ⟨192,482⟩]⟩,
-    ⟨159, [⟨0,192⟩, ⟨192,484⟩]⟩,
-    ⟨153, [⟨0,192⟩, ⟨192,486⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_448 : Segment quarter 15 448 480 21273 :=
+  Segment.checked 448 480 21273 (readColumns 32 0x798f33cc0024cbc8791e400127de23c4f1000948f01e0780004aa774ee3b800257bb6769da0012d5d93b0ec000974eb1d6758004bf750ea3a8002623a2741d0001321ce39ce700099ae61cc730004d2724e43900026b38c719c6001369c3384e10009bce01c0700004e26f4de378002733746e9ba0013a5b736cdb0009dad99b26c8004f06c0d836000279b5a6b1ac0013d9a9350d40009f2d29a4690004fb688d13440027f33c6799e0014019a334cd000a04cb19665800504648c93240028331c6398e00141d8a314c5000a10c318661800509)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-theorem segment015_480 : Segment quarter 15 480 512 17205 :=
-  Segment.checked 480 512 17205 [
-    ⟨147, [⟨0,192⟩, ⟨192,488⟩]⟩, ⟨141, [⟨0,192⟩, ⟨192,489⟩]⟩,
-    ⟨135, [⟨0,192⟩, ⟨192,491⟩]⟩, ⟨129, [⟨0,192⟩, ⟨192,493⟩]⟩,
-    ⟨123, [⟨0,192⟩, ⟨192,495⟩]⟩, ⟨117, [⟨0,192⟩, ⟨192,496⟩]⟩,
-    ⟨110, [⟨0,192⟩, ⟨192,498⟩]⟩, ⟨104, [⟨0,192⟩, ⟨192,499⟩]⟩,
-    ⟨97, [⟨0,500⟩]⟩, ⟨91, [⟨0,501⟩]⟩,
-    ⟨84, [⟨0,503⟩]⟩, ⟨77, [⟨0,504⟩]⟩,
-    ⟨70, [⟨4,505⟩]⟩, ⟨63, [⟨25,506⟩]⟩,
-    ⟨56, [⟨30,506⟩]⟩, ⟨49, [⟨33,507⟩]⟩,
-    ⟨42, [⟨34,508⟩]⟩, ⟨34, [⟨35,509⟩]⟩,
-    ⟨26, [⟨36,509⟩]⟩, ⟨18, [⟨37,510⟩]⟩,
-    ⟨6, [⟨38,510⟩]⟩, ⟨0, [⟨39,510⟩]⟩,
-    ⟨0, [⟨40,510⟩]⟩, ⟨0, [⟨42,511⟩]⟩,
-    ⟨0, [⟨43,511⟩]⟩, ⟨0, [⟨46,510⟩]⟩,
-    ⟨0, [⟨48,510⟩]⟩, ⟨14, [⟨50,510⟩]⟩,
-    ⟨23, [⟨52,510⟩]⟩, ⟨31, [⟨55,509⟩]⟩,
-    ⟨39, [⟨57,509⟩]⟩,
-    ⟨46, [⟨58,508⟩]⟩
-  ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem s015_480 : Segment quarter 15 480 512 17205 :=
+  Segment.checked 480 512 17205 (readColumns 32 0x7f03a1173fa1c889dfd0dc43eff0682177f8321073fc180801fe0b8400ff8562007fc2a1003fc140801fe09c400ff04c2067f8251093fa120869fd08c444fe04422a7ec21118bf40f08e1fa06447efc8082467e000126bee000951f50004b6fa0002617ccf93e4002343e47c9f20011b9f03e0f80008eaf79ee7b80047b7b4f63d800240bd67a9ea00121de93d0f400091af41e87a000493)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row015 : Segment quarter 15 0 512 147134 :=
-  (Segment.join (Segment.join (Segment.join (Segment.join segment015_000 segment015_032) (Segment.join segment015_064 segment015_096)) (Segment.join (Segment.join segment015_128 segment015_160) (Segment.join segment015_192 segment015_224))) (Segment.join (Segment.join (Segment.join segment015_256 segment015_288) (Segment.join segment015_320 segment015_352)) (Segment.join (Segment.join segment015_384 segment015_416) (Segment.join segment015_448 segment015_480))))
-
+  (Segment.join (Segment.join (Segment.join (Segment.join s015_000 s015_032) (Segment.join s015_064 s015_096)) (Segment.join (Segment.join s015_128 s015_160) (Segment.join s015_192 s015_224))) (Segment.join (Segment.join (Segment.join s015_256 s015_288) (Segment.join s015_320 s015_352)) (Segment.join (Segment.join s015_384 s015_416) (Segment.join s015_448 s015_480))))
 end EHP.Certificates.QuinticPaired
 
 open Set MeasureTheory EHP EHP.Certificates.QuinticPaired EHP.Certificates.QuinticSineGrid
