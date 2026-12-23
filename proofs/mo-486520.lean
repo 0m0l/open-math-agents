@@ -1,243 +1,221 @@
 import OMAStatements.S_mo_486520
 import Mathlib
 
+-- Problem: mo-486520
+-- Upstream: https://mathoverflow.net/questions/486520
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
 open OMA.S_mo_486520
+namespace OMA.Aux_mo_486520
+variable {d : ℕ} {M : Type} [AddCommGroup M] (S : CyclicMod d M)
 
-namespace OMA.P_mo_486520
+def op (k : ℕ) : M →+ M :=
+  AddMonoidHom.mk' (iterAct S k) (by
+    intro x y
+    unfold iterAct
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Function.iterate_succ_apply', ih, S.map_add,
+        Function.iterate_succ_apply', Function.iterate_succ_apply'])
 
-variable {d : ℕ} {M N : Type} [AddCommGroup M] [AddCommGroup N]
+lemma ia (k : ℕ) (x y : M) :
+    iterAct S k (x+y) = iterAct S k x + iterAct S k y :=
+  map_add (op S k) x y
 
-lemma iter_add (S : CyclicMod d M) (a b : ℕ) (x : M) :
-    iterAct S (a + b) x = iterAct S a (iterAct S b x) :=
-  Function.iterate_add_apply S.act a b x
+lemma iz (k : ℕ) : iterAct S k 0 = 0 := map_zero (op S k)
 
-lemma iter_map (S : CyclicMod d M) (U : CyclicMod d N) (f : M → N)
-    (hf : ∀ x, f (S.act x) = U.act (f x)) (k : ℕ) (x : M) :
-    f (iterAct S k x) = iterAct U k (f x) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simpa only [iterAct, Function.iterate_succ_apply', hf] using (congrArg U.act ih)
-
-lemma iter_fixed (S : CyclicMod d M) (x : M) (hx : S.act x = x) (k : ℕ) :
-    iterAct S k x = x := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    change iterAct S k (S.act x) = x
-    rw [hx, ih]
-
-lemma norm_map (S : CyclicMod d M) (U : CyclicMod d N) (f : M → N)
-    (ha : ∀ x y, f (x + y) = f x + f y)
-    (hf : ∀ x, f (S.act x) = U.act (f x)) (k : ℕ) (x : M) :
-    f (normSum S k x) = normSum U k (f x) := by
-  induction k with
-  | zero =>
-    have hz := ha 0 0
-    simp only [normSum, zero_add] at *
-    exact (add_left_cancel (show f 0 + 0 = f 0 + f 0 by simpa only [add_zero] using hz)).symm
-  | succ k ih => simp only [normSum, ha, ih, iter_map S U f hf]
-
-lemma norm_add (S : CyclicMod d M) (a b : ℕ) (x : M) :
-    normSum S (a + b) x = normSum S a x + normSum S b (iterAct S a x) := by
+lemma joinSum (a b : ℕ) (x : M) :
+    normSum S (a+b) x = normSum S a x + iterAct S a (normSum S b x) := by
   induction b with
-  | zero => simp [normSum]
+  | zero => simp [normSum, iz]
   | succ b ih =>
-    rw [Nat.add_succ, normSum, normSum, ih, ← add_assoc, ← iter_add, Nat.add_comm b a,
-      add_assoc]
+    rw [← Nat.add_assoc, normSum, ih, normSum, ia, add_assoc]
+    simp only [iterAct, Function.iterate_add_apply]
 
-lemma splitNorm (S : CyclicMod d M) (a b : Fin d) (x : M) :
-    normSum S a.val x + normSum S b.val (iterAct S a.val x) =
-      normSum S ((a.val + b.val) % d) x +
-        (if a.val + b.val < d then 0 else normSum S d x) := by
-  rw [← norm_add]
-  by_cases h : a.val + b.val < d
-  · simp [h, Nat.mod_eq_of_lt h]
-  · have ha := a.isLt
-    have hb := b.isLt
-    have hm : (a.val + b.val) % d + d = a.val + b.val := by
-      rw [Nat.mod_eq_sub_mod (by omega : d ≤ a.val + b.val), Nat.mod_eq_of_lt (by omega)]
-      omega
-    conv_lhs => rw [← hm, Nat.add_comm, norm_add]
-    simp [h, iterAct, S.iter_d, add_comm]
+lemma wrap (a b : Fin d) (h : ¬ a.val + b.val < d) :
+    (a.val+b.val)%d = a.val+b.val-d := by
+  rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
 
-lemma iter_dist (S : CyclicMod d M) (k : ℕ) (x y : M) :
-    iterAct S k (x + y) = iterAct S k x + iterAct S k y := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have unfoldSucc (z : M) : iterAct S (k + 1) z = S.act (iterAct S k z) :=
-      Function.iterate_succ_apply' S.act k z
-    simp only [unfoldSucc, ih, S.map_add]
+def law (p : M) (f : Fin d → M) : Prop :=
+  ∀ a b : Fin d, f a + iterAct S a.val (f b) =
+    f ⟨(a.val+b.val)%d, Nat.mod_lt _ (Nat.zero_le a.val |>.trans_lt a.isLt)⟩ + kalethaCocycle p a b
 
-lemma commuteAct (S : CyclicMod d M) (k : ℕ) (z : M) :
-    iterAct S k (S.act z) = S.act (iterAct S k z) := by
-  unfold iterAct
-  rw [← Function.iterate_succ_apply, Function.iterate_succ_apply']
-
-lemma oneCoc (S : CyclicMod d M) (x : M) (hx : normSum S d x = 0) :
-    IsCocycle1 S (fun a => normSum S a.val x) := by
-  have comm (k l : ℕ) : iterAct S k (normSum S l x) = normSum S l (iterAct S k x) :=
-    norm_map S S _ (iter_dist S k) (commuteAct S k) l x
+lemma sums (x : M) : law S (normSum S d x) (fun a => normSum S a.val x) := by
   intro a b
-  simpa [comm a.val, hx] using (splitNorm S a b x).symm
+  simp only [← joinSum, kalethaCocycle]
+  split
+  next h => rw [Nat.mod_eq_of_lt h, add_zero]
+  next h =>
+    rw [wrap a b h, add_comm _ (normSum S d x)]
+    have e := joinSum S d (a.val+b.val-d) x
+    rw [show d+(a.val+b.val-d) = a.val+b.val by omega] at e
+    exact e.trans (congrArg (normSum S d x + ·) (S.iter_d _))
 
-lemma telescope (S : CyclicMod d M) (k : ℕ) (x : M) :
-    normSum S k (S.act x - x) = iterAct S k x - x := by
-  induction k with
-  | zero => simp [normSum, iterAct]
-  | succ k ih =>
-    have hs : iterAct S k (S.act x - x) = iterAct S (k + 1) x - iterAct S k x := by
-      have h := congrArg (iterAct S k) (sub_add_cancel (S.act x) x)
-      rw [iter_dist, ← eq_sub_iff_add_eq] at h
-      exact h
-    rw [normSum, ih, hs]
+lemma recover (hd : 1 < d) (p : M) (f : Fin d → M) (h : law S p f) :
+    normSum S d (f ⟨1,hd⟩) = p ∧ ∀ a, f a = normSum S a.val (f ⟨1,hd⟩) := by
+  let z : Fin d := ⟨0, by omega⟩
+  have hz : f z = 0 := by
+    have e := h z z
+    change f z + f z = f ⟨(0+0)%d,_⟩ + (if 0+0 < d then 0 else p) at e
+    rw [if_pos (by omega), show (⟨(0+0)%d,_⟩ : Fin d) = z by ext; simp [z]] at e
+    exact add_left_cancel e
+  have allf (n : ℕ) (hn : n < d) : f ⟨n,hn⟩ = normSum S n (f ⟨1,hd⟩) := by
+    induction n with
+    | zero => exact hz
+    | succ n ih =>
+      have e := h ⟨n, by omega⟩ ⟨1,hd⟩
+      simp only [kalethaCocycle, Nat.mod_eq_of_lt hn, if_pos hn, add_zero] at e
+      rw [normSum, ← ih (by omega)]
+      exact e.symm
+  refine ⟨?_, fun a => allf a.val a.isLt⟩
+  have e := h ⟨d-1, by omega⟩ ⟨1,hd⟩
+  have ed : d-1+1 = d := by omega
+  simp only [kalethaCocycle, ed, Nat.mod_self, lt_self_iff_false, if_false] at e
+  rw [allf, show f ⟨0,_⟩ = 0 from hz, zero_add, ← normSum, Nat.succ_eq_add_one, ed] at e
+  exact e
+
+lemma criterion (hd : 0 < d) (p : M) :
+    IsCoboundary2 S (kalethaCocycle p) ↔ ∃ x, normSum S d x = p := by
+  constructor
+  · rintro ⟨f,h⟩
+    by_cases h1 : 1 < d
+    · refine ⟨f ⟨1,h1⟩, (recover S h1 p f ?_).1⟩
+      intro a b
+      rw [h a b]
+      abel
+    · refine ⟨p, ?_⟩
+      have : d = 1 := by omega
+      subst d
+      exact zero_add _
+  · rintro ⟨x,rfl⟩
+    refine ⟨fun a => normSum S a.val x, ?_⟩
+    intro a b
+    have e := sums S x a b
+    rw [← add_left_cancel_iff (a := normSum S ((a.val+b.val)%d) x)]
+    exact e.symm.trans (by abel)
+
+lemma fixed (p : M) (hp : S.act p = p) (n : ℕ) : iterAct S n p = p := by
+  unfold iterAct
+  exact Function.iterate_fixed hp n
+
+lemma carry (p : M) (hp : S.act p = p) : IsCocycle2 S (kalethaCocycle p) := by
+  intro a b c
+  have em (i j : Fin d) : (i.val+j.val)%d =
+      if i.val+j.val < d then i.val+j.val else i.val+j.val-d := by
+    split
+    next h => exact Nat.mod_eq_of_lt h
+    next h => exact wrap i j h
+  simp only [kalethaCocycle, em a b, em b c]
+  split_ifs <;> first | omega | simp [iz, fixed S p hp]
+
+lemma oneLaw (f : Fin d → M) : IsCocycle1 S f ↔ law S 0 f := by
+  unfold IsCocycle1 law
+  simp only [kalethaCocycle, ite_self, add_zero, eq_comm]
+
+lemma mkOne (m : M) (hm : normSum S d m = 0) :
+    IsCocycle1 S (fun a => normSum S a.val m) := by
+  apply (oneLaw S _).mpr
+  rw [← hm]
+  exact sums S m
+
+lemma telescope (x : M) (n : ℕ) :
+    normSum S n (S.act x - x) = iterAct S n x - x := by
+  induction n with
+  | zero => exact (sub_self x).symm
+  | succ n ih =>
+    rw [normSum, ih, show iterAct S n (S.act x - x) =
+      iterAct S (n+1) x - iterAct S n x from map_sub (op S n) (S.act x) x]
     abel
 
-lemma recover (S : CyclicMod d M) (hd : 0 < d) (c : Fin d → M) (u δ : M)
-    (h0 : c ⟨0, hd⟩ = 0)
-    (step : ∀ k (hk : k < d),
-      c ⟨(k + 1) % d, Nat.mod_lt _ hd⟩ + (if k + 1 < d then 0 else δ) =
-        c ⟨k, hk⟩ + iterAct S k u) :
-    normSum S d u = δ ∧ ∀ a : Fin d, c a = normSum S a.val u := by
-  have rep (k : ℕ) (hk : k < d) : c ⟨k, hk⟩ = normSum S k u := by
-    induction k with
-    | zero => exact h0
-    | succ k ih =>
-      simpa only [Nat.mod_eq_of_lt hk, if_pos hk, add_zero, normSum, ih (by omega)] using
-        step k (by omega)
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hd)
-  have h := step k (Nat.lt_succ_self k)
-  refine ⟨?_, fun a => rep a.val a.isLt⟩
-  simp only [Nat.mod_self, lt_self_iff_false, if_false] at h
-  change c ⟨0, hd⟩ + δ = c ⟨k, Nat.lt_succ_self k⟩ + iterAct S k u at h
-  rw [h0, zero_add, rep] at h
-  exact h.symm
+lemma firstSum (m : M) : normSum S 1 m = m := zero_add m
 
-lemma twoCoc (S : CyclicMod d M) (p : M) (hp : S.act p = p) :
-    IsCocycle2 S (kalethaCocycle p) := by
-  intro a b c
-  have hzero : iterAct S a.val 0 = 0 := by
-    apply iter_fixed
-    have h := S.map_add 0 0
-    exact (add_left_cancel (show S.act 0 + 0 = S.act 0 + S.act 0 by
-      simpa only [zero_add, add_zero] using h)).symm
-  have rem (x y : Fin d) : (x.val + y.val) % d =
-      if x.val + y.val < d then x.val + y.val else x.val + y.val - d := by
-    have hx := x.isLt
-    have hy := y.isLt
-    split_ifs with h
-    · exact Nat.mod_eq_of_lt h
-    · rw [Nat.mod_eq_sub_mod (by omega : d ≤ x.val + y.val), Nat.mod_eq_of_lt (by omega)]
-  have hab := a.isLt
-  have hbc := b.isLt
-  have hcc := c.isLt
-  simp only [kalethaCocycle, Fin.val_mk, rem a b, rem b c]
-  split_ifs <;> simp only [hzero, iter_fixed S p hp, zero_add, add_zero] <;> omega
+lemma additive (x y : M) (n : ℕ) :
+    normSum S n (x+y) = normSum S n x + normSum S n y := by
+  induction n with
+  | zero => simp [normSum]
+  | succ n ih => simp only [normSum, ih, ia]; abel
 
-lemma twoBdy (S : CyclicMod d M) (hd : 0 < d) (p : M) :
-    IsCoboundary2 S (kalethaCocycle p) ↔ ∃ u, normSum S d u = p := by
-  constructor
-  · rintro ⟨f, hf⟩
-    by_cases h : 1 < d
-    · have hz := hf ⟨0, hd⟩ ⟨0, hd⟩
-      have h0 : f ⟨0, hd⟩ = 0 := by
-        simpa [kalethaCocycle, hd, iterAct] using hz.symm
-      refine ⟨f ⟨1, h⟩, (recover S hd f _ p h0 ?_).1⟩
-      intro k hk
-      have he := hf ⟨k, hk⟩ ⟨1, h⟩
-      change (if k + 1 < d then 0 else p) =
-        iterAct S k (f ⟨1, h⟩) - f ⟨(k + 1) % d, _⟩ + f ⟨k, hk⟩ at he
-      rw [he]
-      abel
-    · have he : d = 1 := by omega
-      subst d
-      exact ⟨p, by simp [normSum, iterAct]⟩
-  · rintro ⟨u, hu⟩
-    refine ⟨fun a => normSum S a.val u, fun a b => ?_⟩
-    have hc := norm_map S S (iterAct S a.val) (iter_dist S a.val)
-      (commuteAct S a.val) b.val u
-    have he := splitNorm S a b u
-    rw [← hc, hu] at he
-    unfold kalethaCocycle
-    calc
-      _ = (normSum S a.val u + iterAct S a.val (normSum S b.val u)) -
-          normSum S ((a.val + b.val) % d) u := by rw [he]; abel
-      _ = _ := by abel
-
-lemma representation (S : CyclicMod d M) (hd : 0 < d) (c : Fin d → M)
-    (hc : IsCocycle1 S c) :
-    ∃! m : M, normSum S d m = 0 ∧ ∀ a : Fin d, c a = normSum S a.val m := by
-  have h0' := hc ⟨0, hd⟩ ⟨0, hd⟩
-  have h0 : c ⟨0, hd⟩ = 0 := by
-    simp only [Nat.zero_add, Nat.zero_mod, iterAct, Function.iterate_zero_apply] at h0'
-    exact (add_left_cancel (show c ⟨0, hd⟩ + 0 = c ⟨0, hd⟩ + c ⟨0, hd⟩ by
-      simpa only [add_zero] using h0')).symm
-  by_cases h : 1 < d
-  · refine ⟨c ⟨1, h⟩, recover S hd c _ 0 h0 ?_, fun m hm => ?_⟩
-    · intro k hk
-      simpa using hc ⟨k, hk⟩ ⟨1, h⟩
-    · simpa [normSum, iterAct] using (hm.2 ⟨1, h⟩).symm
-  · have he : d = 1 := by omega
-    subst d
-    refine ⟨0, ⟨by simp [normSum, iterAct], ?_⟩, fun m hm => ?_⟩
-    · intro a
-      have ha : a = ⟨0, hd⟩ := Subsingleton.elim _ _
-      simpa [ha, normSum] using h0
-    · simpa [normSum, iterAct] using hm.1
-
-end OMA.P_mo_486520
-
-open OMA.P_mo_486520
+end OMA.Aux_mo_486520
+open OMA.Aux_mo_486520
 
 theorem OMA.solution : type_of% @OMA.S_mo_486520.main := by
-  refine ⟨fun d hd A _ S p hp => ⟨twoCoc S p hp, twoBdy S hd p⟩, ?_, ?_, ?_⟩
-  · intro d hd A _ S p v ha hv hp hc
-    let U : CyclicMod d ℤ := ⟨id, fun _ _ => rfl, fun x => by simp⟩
-    obtain ⟨u, hu⟩ := (twoBdy S (by omega) p).mp hc
-    have h := norm_map S U v ha hv d u
-    have hn (k : ℕ) : normSum U k (v u) = (k : ℤ) * v u := by
-      induction k with
-      | zero => simp [normSum]
-      | succ k ih =>
-        rw [normSum, ih, iter_fixed U (v u) rfl, Nat.cast_succ, add_mul, one_mul]
-    rw [hu, hp, hn] at h
-    have hd' : (2 : ℤ) ≤ d := by exact_mod_cast hd
-    by_cases hu' : v u ≤ 0
-    · have hn' := mul_nonpos_of_nonneg_of_nonpos (show (0 : ℤ) ≤ d by omega) hu'
-      omega
-    · have hn' : (d : ℤ) ≤ (d : ℤ) * v u := by
-        simpa using mul_le_mul_of_nonneg_left (show 1 ≤ v u by omega)
-          (show (0 : ℤ) ≤ d by omega)
-      omega
-  · intro d hd M A T _ _ _ SM SA ST P p hp
-    have he (x : M) : P.pair (SM.act x) p = ST.act (P.pair x p) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro d hd A _ S p hp
+    exact ⟨carry S p hp, criterion S hd p⟩
+  · intro d hd A _ S p v va vi vp h
+    obtain ⟨x,hx⟩ := (criterion S (by omega) p).mp h
+    have vit (n : ℕ) : v (iterAct S n x) = v x := by
+      unfold iterAct
+      induction n with
+      | zero => rfl
+      | succ n ih => rw [Function.iterate_succ_apply', vi, ih]
+    have vs (n : ℕ) : v (normSum S n x) = (n : ℤ) * v x := by
+      induction n with
+      | zero =>
+        have e := va 0 0
+        simp at e
+        simpa [normSum] using e
+      | succ n ih => rw [normSum, va, ih, vit, Nat.cast_succ, add_mul, one_mul]
+    have e := vs d
+    rw [hx, vp] at e
+    have hu : (d : ℤ) ∣ 1 := ⟨v x,e⟩
+    have hl := Int.le_of_dvd (by decide : (0 : ℤ) < 1) hu
+    omega
+  · intro d _ M A T _ _ _ SM SA ST P p hp
+    let F : M →+ T := AddMonoidHom.mk' (fun x => P.pair x p)
+      (fun x y => P.map_add_left x y p)
+    have equiv (x : M) : ST.act (F x) = F (SM.act x) := by
+      change ST.act (P.pair x p) = P.pair (SM.act x) p
       rw [P.equivariant, hp]
-    have hz : P.pair 0 p = 0 := by
-      have h := P.map_add_left 0 0 p
-      exact (add_left_cancel (show P.pair 0 p + 0 = P.pair 0 p + P.pair 0 p by
-        simpa only [zero_add, add_zero] using h)).symm
-    refine ⟨fun m hm => oneCoc ST _ ?_, ?_, ?_⟩
-    · simpa [hm, hz] using (norm_map SM ST (fun x => P.pair x p)
-        (fun x y => P.map_add_left x y p) he d m).symm
+    refine ⟨?_, ?_, ?_⟩
+    · intro m hm
+      have ei (n : ℕ) : iterAct ST n (F m) = F (iterAct SM n m) := by
+        unfold iterAct
+        induction n with
+        | zero => rfl
+        | succ n ih =>
+          rw [Function.iterate_succ_apply', ih, equiv, Function.iterate_succ_apply']
+      have es (n : ℕ) : normSum ST n (F m) = F (normSum SM n m) := by
+        induction n with
+        | zero => exact (map_zero F).symm
+        | succ n ih => rw [normSum, ih, ei, normSum, map_add]
+      apply mkOne ST (F m)
+      rw [es, hm, map_zero]
     · intro x y a
-      simp only [explicitTN, P.map_add_left]
-      induction a.val with
-      | zero => simp [normSum]
-      | succ k ih => simp only [normSum, ih, iter_dist]; abel
+      unfold explicitTN
+      rw [P.map_add_left, additive]
     · intro x
-      refine ⟨P.pair x p, fun a => ?_⟩
-      have hs : P.pair (SM.act x - x) p = ST.act (P.pair x p) - P.pair x p := by
-        rw [eq_sub_iff_add_eq, ← P.map_add_left, sub_add_cancel, he]
-      simp only [explicitTN, hs, telescope]
+      refine ⟨F x, fun a => ?_⟩
+      change normSum ST a.val (F (SM.act x - x)) = _
+      rw [map_sub, ← equiv, telescope]
   · intro d hd M _ S
-    refine ⟨oneCoc S, representation S hd, fun m hm => ?_⟩
-    constructor
-    · rintro ⟨x, hx⟩
-      have hnorm : normSum S d (S.act x - x) = 0 := by
-        simp [telescope, iterAct, S.iter_d]
-      obtain ⟨u, _, hu⟩ := representation S hd _ (oneCoc S m hm)
-      exact ⟨x, (hu m ⟨hm, fun _ => rfl⟩).trans
-        (hu _ ⟨hnorm, fun a => (hx a).trans (telescope S a.val x).symm⟩).symm⟩
-    · rintro ⟨x, rfl⟩
-      exact ⟨x, fun a => telescope S a.val x⟩
+    refine ⟨mkOne S, ?_, ?_⟩
+    · intro c hc
+      by_cases h : 1 < d
+      · refine ⟨c ⟨1,h⟩, recover S h 0 c ((oneLaw S c).mp hc), ?_⟩
+        intro y hy
+        exact ((hy.2 ⟨1,h⟩).trans (firstSum S y)).symm
+      · have : d = 1 := by omega
+        subst d
+        refine ⟨0, ⟨firstSum S 0, ?_⟩, fun y hy => (firstSum S y).symm.trans hy.1⟩
+        intro a
+        have e := hc a a
+        have ha : a.val = 0 := by omega
+        rw [show (⟨(a.val+a.val)%1,_⟩ : Fin 1) = a from Subsingleton.elim _ _, ha] at e
+        change c a = c a + c a at e
+        rw [ha]
+        exact add_left_cancel (e.symm.trans (add_zero _).symm)
+    · intro m hm
+      constructor
+      · rintro ⟨x,hx⟩
+        by_cases h : 1 < d
+        · exact ⟨x,(firstSum S m).symm.trans (hx ⟨1,h⟩)⟩
+        · have : d = 1 := by omega
+          subst d
+          refine ⟨0, ?_⟩
+          rw [show S.act 0 = 0 from iz S 1, sub_zero]
+          exact (firstSum S m).symm.trans hm
+      · rintro ⟨x,rfl⟩
+        exact ⟨x, fun a => telescope S x a.val⟩
