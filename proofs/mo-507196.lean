@@ -31,8 +31,7 @@ lemma Block.mem_elems {b : Block} {x : ℕ} :
   simp only [Block.elems, Finset.mem_image, Finset.mem_Ioc,
     Nat.div_lt_iff_lt_mul b.pos, Nat.le_div_iff_mul_le b.pos]
   constructor
-  · rintro ⟨k, ⟨hlo, hhi⟩, rfl⟩
-    exact ⟨hlo, hhi, dvd_mul_left _ _⟩
+  · aesop
   · rintro ⟨hlo, hhi, k, rfl⟩
     exact ⟨k, by simpa [mul_comm] using And.intro hlo hhi, Nat.mul_comm ..⟩
 
@@ -142,7 +141,7 @@ def Q1 : ℕ := 42053518897710322866438575
 
 lemma Q24 {a : ℕ} (ha : a ∈ Q11) : 0 < a := by
   simp only [Q11, List.mem_cons, List.not_mem_nil, or_false] at ha
-  rcases ha with h|h|h|h|h|h|h|h|h|h <;> omega
+  omega
 
 def Q19 (t a : ℕ) : Block where
   lo := t * (Q1 + 301 * a) - 1
@@ -176,8 +175,7 @@ lemma Q12 {t a x : ℕ} (ht : 0 < t) (ha : a ∈ Q11) :
     x ∈ (Q19 t a).elems ↔
       ∃ k ≤ 9*t, x = Q1*t + (301*t + 24*k)*a := by
   have hpos : 0 < a := Q24 ha
-  have hbasepos : 0 < t*(Q1 + 301*a) := by
-    exact Nat.mul_pos ht (by unfold Q1; positivity)
+  have hbasepos : 0 < t*(Q1 + 301*a) := by simp_all
   have hdvd : 24*a ∣ t*(Q1 + 301*a) :=
     dvd_mul_of_dvd_right (Q25 ha) t
   rw [Block.mem_elems]
@@ -189,9 +187,7 @@ lemma Q12 {t a x : ℕ} (ht : 0 < t) (ha : a ∈ Q11) :
     obtain ⟨k, hk⟩ := Nat.dvd_sub hx hdvd
     have hxk : x = t*(Q1+301*a) + (24*a)*k := by omega
     refine ⟨k, ?_, ?_⟩
-    · have hb : t*(Q1+517*a) = t*(Q1+301*a) + (24*a)*(9*t) := by ring
-      rw [hb, hxk] at hhi
-      exact (Nat.le_of_mul_le_mul_left (Nat.le_of_add_le_add_left hhi) (by positivity))
+    · nlinarith
     · rw [hxk]; ring
   · rintro ⟨k,hk,rfl⟩
     have he : Q1*t+(301*t+24*k)*a = t*(Q1+301*a)+(24*a)*k := by ring
@@ -234,16 +230,7 @@ lemma refutation : ¬ (type_of% @OMA.S_mo_507196.main) := by
   change 82576450023294683720152026 ≤
     Q6 (Q8 924253162587040062998650) at hcard
   rw [Q17] at hcard
-  exact (by decide : ¬ (82576450023294683720152026 ≤ 82576450023294683720152019)) hcard
-
-/-- Goh's Statement 2 also fails, by taking B to be the h-fold sumset. -/
-lemma Q26 :
-    ¬ (∀ A B : Finset ℝ, (B * A).card ≤ ((A + B) * A).card) := by
-  intro hyp
-  apply refutation
-  intro A h _
-  rw [succ_nsmul, add_comm (h • A)]
-  exact hyp A (h • A)
+  omega
 
 end OMA.Goh
 

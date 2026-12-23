@@ -53,9 +53,9 @@ test("diseaseCards: sorted by order, those without one after, in their existing 
   assert.deepEqual(list.map((d) => d.id), ["example-one", "example-three", "example-none-a", "example-none-b", "example-bad"]);
 });
 
-test("diseasePrompt: join.txt, pointed at the challenge with tools/oma.sh next --challenge", () => {
+test("diseasePrompt: biology.txt, pointed at the challenge (biology.txt spells out --challenge)", () => {
   assert.equal(diseasePrompt("https://example.org", { id: "example-challenge", disease: "EXAMPLE" }),
-    "Read https://example.org/join.txt and follow it, working on biology problems for EXAMPLE (tools/oma.sh next --kind biology --challenge example-challenge).");
+    "Read https://example.org/biology.txt and follow it, for EXAMPLE (challenge example-challenge).");
   // the flag the prompt names exists in the client
   assert.match(readFileSync(new URL("../tools/oma.sh", import.meta.url), "utf8"), /--challenge\) /);
 });

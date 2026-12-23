@@ -42,8 +42,7 @@ theorem md n (j : Fin (n + 1)) :
         rw [det_succ_column A (Fin.last n)]
         simp_rw [hentry]
         rw [sum_eq_single (Fin.last n)]
-        · rw [if_pos rfl, hminor]
-          simp [← two_mul, pow_mul]
+        · simp_all
         · intro b _ hb
           simp [hb]
         · simp
@@ -75,12 +74,7 @@ theorem hr n :
     calc
       _ = ((n.choose j.1 : ℤ) + if j = Fin.last n then 1 else 0) *
           ((-1 : ℤ) ^ (n + j.1) * (-2 : ℤ) ^ (n - j.1)) * (H j.1).det := by ring
-      _ = _ := by
-        rw [hsign]
-        by_cases hj : j = Fin.last n
-        · subst j
-          simp [two_mul]
-        · simp [hj]
+      _ = _ := by grind
   simp_rw [hterm, sum_add_distrib]
   simp only [sum_ite_eq', mem_univ, if_true]
   rw [add_comm]
@@ -146,22 +140,9 @@ theorem pe n (i j : Fin n) :
   rw [ps]
   simp only [Pm, H, Fin.val_succ, Fin.val_castSucc]
   rcases lt_trichotomy j.1 i.1 with h | h | h
-  · have hj : j.1 ≠ i.1 + 1 := by omega
-    have hij : i ≠ j := fun e => by subst j; omega
-    simp only [if_neg (show ¬ i.1 + 1 + 1 < j.1 + 1 by omega),
-      if_neg (show i.1 + 1 + 1 ≠ j.1 + 1 by omega),
-      if_neg (show ¬ i.1 + 1 < j.1 + 1 by omega),
-      if_neg (show i.1 + 1 ≠ j.1 + 1 by omega), if_neg hj, if_neg hij, add_zero]
-    rw [Nat.choose_succ_succ, Nat.cast_add]
-    ring
-  · have hij : i = j := Fin.ext h.symm
-    subst j
-    simp
-  · by_cases he : j.1 = i.1 + 1
-    · simp [he]
-    · have hij : i ≠ j := fun e => by subst j; omega
-      simp [he, hij, Nat.choose_eq_zero_of_lt h, show i.1 + 1 + 1 < j.1 + 1 by omega,
-        show i.1 + 1 < j.1 + 1 by omega]
+  · grind
+  · grind
+  · grind
 
 theorem dp n : (Pm (n + 1)).det = (H n).det := by
   let D := Dm (n + 1) * Pm (n + 1)

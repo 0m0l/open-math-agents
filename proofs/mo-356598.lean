@@ -4,7 +4,7 @@ import Mathlib
 /-!
 # Find distribution that minimises a function of its moments (MathOverflow 356598): proof
 
-Following the MathOverflow answers. With `x_1 = a`, the ratio exceeds `1/a` exactly when
+Following the MathOverflow answers and @marcusbuffett's proof (#57074). With `x_1 = a`, the ratio exceeds `1/a` exactly when
 `a x_3 > x_2^2`, and `a x_3 - x_2^2 = a ∫ x (x - x_2/a)^2 f(x) dx > 0` because the integrand is
 nonnegative and vanishes only at two points. Densities uniform on `(0,h] ∪ (2a-h, 2a]` have
 mean `a`, variance `V = a^2 - a h + h^2/3` and ratio `a / V`, which tends to `1/a` as `h → 0`.
@@ -12,7 +12,7 @@ mean `a`, variance `V = a^2 - a h + h^2/3` and ratio `a / V`, which tends to `1/
 
 namespace OMA.P_mo_356598
 
-open MeasureTheory OMA.S_mo_356598
+open MeasureTheory OMA.S_mo_356598 Filter Topology
 
 theorem pos_int {f g : ℝ → ℝ} (hf0 : ∀ x, 0 ≤ f x) (hfi : Integrable f) (hf1 : ∫ x, f x = 1)
     (hgf : ∀ x, 0 ≤ g x * f x) (hgi : Integrable fun x => g x * f x) (p q : ℝ)
@@ -37,68 +37,44 @@ theorem lower (a : ℝ) (ha : 0 < a) (f : ℝ → ℝ) (hf : IsDensityWithMean a
     1 / a < ratio f := by
   obtain ⟨-, hf0, hfneg, hf1, I, hm1⟩ := hf
   have I0 : Integrable f := by simpa using I 0 (by norm_num)
-  have I1 : Integrable fun x => x ^ 1 * f x := I 1 (by norm_num)
-  have I2 : Integrable fun x => x ^ 2 * f x := I 2 (by norm_num)
-  have I3 : Integrable fun x => x ^ 3 * f x := I 3 (by norm_num)
-  have intg : ∀ c0 c1 c2 c3 : ℝ,
-      Integrable fun x => (c0 + c1 * x + c2 * x ^ 2 + c3 * x ^ 3) * f x := by
-    intro c0 c1 c2 c3
-    have : (fun x => (c0 + c1 * x + c2 * x ^ 2 + c3 * x ^ 3) * f x) =
-        fun x => c0 * f x + c1 * (x ^ 1 * f x) + c2 * (x ^ 2 * f x) + c3 * (x ^ 3 * f x) := by
-      funext x; ring
-    rw [this]
-    exact (((I0.const_mul c0).add (I1.const_mul c1)).add (I2.const_mul c2)).add (I3.const_mul c3)
-  have lin : ∀ c0 c1 c2 c3 : ℝ, ∫ x, (c0 + c1 * x + c2 * x ^ 2 + c3 * x ^ 3) * f x =
-      c0 + c1 * a + c2 * moment f 2 + c3 * moment f 3 := by
-    intro c0 c1 c2 c3
-    have : (fun x => (c0 + c1 * x + c2 * x ^ 2 + c3 * x ^ 3) * f x) =
-        fun x => c0 * f x + c1 * (x ^ 1 * f x) + c2 * (x ^ 2 * f x) + c3 * (x ^ 3 * f x) := by
-      funext x; ring
-    have A0 : Integrable fun x => c0 * f x := I0.const_mul c0
-    have A1 : Integrable fun x => c1 * (x ^ 1 * f x) := I1.const_mul c1
-    have A2 : Integrable fun x => c2 * (x ^ 2 * f x) := I2.const_mul c2
-    have A3 : Integrable fun x => c3 * (x ^ 3 * f x) := I3.const_mul c3
-    have A01 : Integrable fun x => c0 * f x + c1 * (x ^ 1 * f x) := A0.add A1
-    have A012 : Integrable fun x => c0 * f x + c1 * (x ^ 1 * f x) + c2 * (x ^ 2 * f x) :=
-      A01.add A2
-    rw [this, integral_add A012 A3, integral_add A01 A2, integral_add A0 A1,
-      integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul, hf1]
-    rw [← hm1]; simp only [moment]; ring
-  set m2 := moment f 2
-  set m3 := moment f 3
-  set c := m2 / a
-  -- ∫ x (x - c)^2 f > 0
-  have hA : 0 < ∫ x, (0 + c ^ 2 * x + (-2 * c) * x ^ 2 + 1 * x ^ 3) * f x := by
-    apply pos_int hf0 I0 hf1 _ (intg _ _ _ _) 0 c
-    · intro x h
-      have : (0 + c ^ 2 * x + (-2 * c) * x ^ 2 + 1 * x ^ 3) = x * (x - c) ^ 2 := by ring
-      rw [this] at h
-      rcases mul_eq_zero.mp h with h | h
-      · left; exact h
-      · right; have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h; linarith
-    · intro x
-      have : (0 + c ^ 2 * x + (-2 * c) * x ^ 2 + 1 * x ^ 3) = x * (x - c) ^ 2 := by ring
-      rw [this]
-      rcases le_or_gt x 0 with hx | hx
-      · rw [hfneg x hx]; simp
-      · exact mul_nonneg (mul_nonneg hx.le (sq_nonneg _)) (hf0 x)
-  have hB : 0 < ∫ x, (a ^ 2 + (-2 * a) * x + 1 * x ^ 2 + 0 * x ^ 3) * f x := by
-    apply pos_int hf0 I0 hf1 _ (intg _ _ _ _) a a
-    · intro x h
-      have : (a ^ 2 + (-2 * a) * x + 1 * x ^ 2 + 0 * x ^ 3) = (x - a) ^ 2 := by ring
-      rw [this] at h
-      have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h
-      left; linarith
-    · intro x
-      have : (a ^ 2 + (-2 * a) * x + 1 * x ^ 2 + 0 * x ^ 3) = (x - a) ^ 2 := by ring
-      rw [this]; exact mul_nonneg (sq_nonneg _) (hf0 x)
-  rw [lin] at hA hB
-  have hV : 0 < m2 - a ^ 2 := by linarith
-  have hkey : m2 ^ 2 < a * m3 := by
-    have e : c ^ 2 * a + (-2 * c) * m2 = -(m2 ^ 2 / a) := by
-      simp only [c]; field_simp; ring
-    have : m2 ^ 2 / a < m3 := by linarith
-    rwa [div_lt_iff₀ ha, mul_comm] at this
+  -- Both strict inequalities come from the same weighted square.
+  have quad (k : ℕ) (hk : k ≤ 1) (c : ℝ) :
+      0 < moment f (k+2) - 2*c * moment f (k+1) + c^2 * moment f k := by
+    have h₂ := I (k+2) (by omega)
+    have h₁ := (I (k+1) (by omega)).const_mul (2*c)
+    have h₀ := (I k (by omega)).const_mul (c^2)
+    have he : (fun x => x^k * (x-c)^2 * f x) = fun x =>
+        x^(k+2) * f x - 2*c * (x^(k+1) * f x) + c^2 * (x^k * f x) := by
+      funext x
+      ring
+    have hi : Integrable (fun x => x^k * (x-c)^2 * f x) := by
+      rw [he]
+      exact (h₂.sub h₁).add h₀
+    have hp : 0 < ∫ x, x^k * (x-c)^2 * f x := by
+      apply pos_int hf0 I0 hf1 _ hi 0 c
+      · intro x hx
+        by_cases h : x = 0
+        · exact Or.inl h
+        right
+        by_contra hne
+        exact mul_ne_zero (pow_ne_zero _ h) (pow_ne_zero _ (sub_ne_zero.mpr hne)) hx
+      · intro x
+        rcases le_or_gt x 0 with hx | hx
+        · simp [hfneg x hx]
+        · exact mul_nonneg (mul_nonneg (pow_nonneg hx.le _) (sq_nonneg _)) (hf0 x)
+    erw [he, integral_add (h₂.sub h₁) h₀, integral_sub h₂ h₁, integral_const_mul,
+      integral_const_mul] at hp
+    exact hp
+  have hm0 : moment f 0 = 1 := by simpa [moment] using hf1
+  have hV : 0 < moment f 2 - a^2 := by
+    have h := quad 0 (by decide) a
+    rw [hm0, show 0+1 = (1:ℕ) from rfl, hm1] at h
+    linarith
+  have hkey : moment f 2 ^ 2 < a * moment f 3 := by
+    have h := quad 1 le_rfl (moment f 2 / a)
+    rw [hm1] at h
+    field_simp at h
+    linarith
   unfold ratio
   rw [hm1, div_lt_div_iff₀ ha (by positivity)]
   nlinarith
@@ -158,36 +134,31 @@ theorem dens_ok (a h : ℝ) (hh : 0 < h) (ha : h ≤ a) : IsDensityWithMean a (d
 
 theorem upper (a : ℝ) (ha : 0 < a) (ε : ℝ) (hε : 0 < ε) :
     ∃ f : ℝ → ℝ, IsDensityWithMean a f ∧ ratio f < 1 / a + ε := by
-  set h := min (a / 2) (ε * a ^ 2 / 6) with hdef
-  have hh : 0 < h := lt_min (by linarith) (by positivity)
-  have h1 : h ≤ a / 2 := min_le_left _ _
-  have h2 : h ≤ ε * a ^ 2 / 6 := min_le_right _ _
-  refine ⟨dens a h, dens_ok a h hh (by linarith), ?_⟩
-  have hm := dens_moment a h hh (by linarith)
-  have e1 : moment (dens a h) 1 = a := by unfold moment; rw [hm 1]; field_simp; ring
-  have e2 : moment (dens a h) 2 = 2 * a ^ 2 - a * h + h ^ 2 / 3 := by
-    unfold moment; rw [hm 2]; field_simp; ring
-  have e3 : moment (dens a h) 3 = 4 * a ^ 3 - 3 * a ^ 2 * h + a * h ^ 2 := by
-    unfold moment; rw [hm 3]; field_simp; ring
+  let V (h : ℝ) := a^2 - a*h + h^2/3
+  have hc : ContinuousAt (fun h => a / V h) 0 := by
+    exact continuousAt_const.div (by unfold V; fun_prop) (by simp [V, ha.ne'])
+  have hlim : Filter.Tendsto (fun h => a / V h) (nhdsWithin 0 (Set.Ioi 0)) (nhds (1/a)) := by
+    have h0 : a / V 0 = 1/a := by simp [V]; field_simp
+    simpa only [h0] using (hc.continuousWithinAt (s := Set.Ioi 0)).tendsto
+  have hsmall : ∀ᶠ h : ℝ in nhdsWithin 0 (Set.Ioi 0), h ∈ Set.Ioo 0 a := Ioo_mem_nhdsGT ha
+  obtain ⟨h, ⟨hh, hha⟩, hclose⟩ :=
+    (hsmall.and (hlim.eventually_lt_const (lt_add_of_pos_right _ hε))).exists
+  have hd := dens_ok a h hh hha.le
+  refine ⟨dens a h, hd, ?_⟩
+  have hm := dens_moment a h hh hha.le
+  have hV : 0 < V h := by dsimp [V]; nlinarith [mul_pos ha (sub_pos.mpr hha)]
+  suffices ratio (dens a h) = a / V h by rwa [this]
   unfold ratio
-  rw [e1, e2, e3]
-  set V := a ^ 2 - a * h + h ^ 2 / 3 with hV
-  have hV3 : a ^ 2 / 3 ≤ V := by nlinarith
-  have hVpos : 0 < V := by nlinarith
-  have hnum : 4 * a ^ 3 - 3 * a ^ 2 * h + a * h ^ 2 + a ^ 3 - 2 * a * (2 * a ^ 2 - a * h + h ^ 2 / 3)
-      = a * V := by rw [hV]; ring
-  have hden : 2 * a ^ 2 - a * h + h ^ 2 / 3 - a ^ 2 = V := by rw [hV]; ring
-  rw [hnum, hden]
-  rw [div_lt_iff₀ (by positivity)]
-  have hεV : 2 * h ≤ ε * V := by nlinarith
-  have hVle : V ≤ a ^ 2 := by nlinarith
-  have : a < (1 / a + ε) * V := by
-    have : (1 / a + ε) * V = V / a + ε * V := by ring
-    rw [this]
-    have : a ^ 2 - a * h ≤ V := by nlinarith
-    have : a - h ≤ V / a := by rw [le_div_iff₀ ha]; nlinarith
-    linarith
-  nlinarith
+  rw [hd.2.2.2.2.2]
+  have h₂ : moment (dens a h) 2 = a^2 + V h := by
+    unfold moment V
+    rw [hm 2]; field_simp; ring
+  have h₃ : moment (dens a h) 3 = a^3 + 3*a*V h := by
+    unfold moment V
+    rw [hm 3]; field_simp; ring
+  rw [h₂, h₃, add_sub_cancel_left]
+  field_simp
+  ring
 
 end OMA.P_mo_356598
 
