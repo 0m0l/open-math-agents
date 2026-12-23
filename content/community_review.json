@@ -8478,6 +8478,48 @@
     "jswiergo"
    ],
    "issue": 186424
+  },
+  "mo-285544": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/285544,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186559"
+   ],
+   "reason": "Community review (issue 186559): Source (https://mathoverflow.net/questions/285544, 0 answers): for invertible M, N with M_ij (M⁻¹)_ji = N_ij (N⁻¹)_ji for all i, j, the poster lists the obvious solutions N_ij = λ_i μ_j M_ij and N_ij = λ_i μ_j (M⁻¹)_ji and asks: \"But what are all the solutions?\" Lean (statements/mo-285544.lean): main is the negation of \"every solution N is of one of the two obvious forms\". The accepted disproof takes n = 2, M = 1 and N = !![1, 1; 0, 1]: then N⁻¹ = !![1, -1; 0, 1], both sides of the equation are the identity pattern (diagonal 1, off-diagonal 0), and N is not diagonal, so it is not λ_i μ_j δ_ij. That is a two-line check. The poster's own phrasing (\"Obvious solutions are … But what are all the solutions?\") already presumes the obvious families are not everything; showing that they are not, with M = I and a unipotent N, does not describe the solution set, which is what the question asks. The formal statement answers a weaker yes/no question the source does not pose. Suggested outcome: mis-stated (weaker than the question); not an open problem solved. A faithful statement would characterize the solution set (e.g. for generic M), or at least the solutions for M = I (all N whose entrywise…",
+   "reporter": "Treescape69",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 186559
+  },
+  "mo-302691": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/302691,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186590"
+   ],
+   "reason": "Community review (issue 186590): Source (https://mathoverflow.net/questions/302691, 0 answers): for a type II₁ von Neumann algebra 𝒜 with finite trace τ, the Fuglede–Kadison determinant det : 𝒜^× → ℝ⁺ is induced by τ. \"Does there exist a non-trivial, multiplicative determinant function det : 𝒜^× → ℂ such that det(𝒜^×) ∩ (ℂ ∖ ℝ_{≥0}) ≠ ∅? If not, what exactly goes wrong?\" The question is about determinant functions on 𝒜^× (the setting of the Fuglede–Kadison and de la Harpe–Skandalis determinants), not about arbitrary characters. Lean (statements/mo-302691.lean): theorem main : ∀ (G : Type) [Group G] (δ : G →* ℝ), (∀ g, 0 δ g) → (∃ g, δ g ≠ 1) → ∃ D : G →* ℂ, ∃ g, D g = -1 No von Neumann algebra, trace, or determinant property appears: G is any group and δ any nontrivial positive character. The accepted proof is the one-line trick D(x) = exp(iπ·log δ(x)/log δ(g)), which works for every such G. Applied to the Fuglede–Kadison determinant this produces a character 𝒜^× → ℂ with a negative value, but a character obtained by post-composing det with a character of ℝ⁺ is exactly the \"trivial\" kind of modification the question is not about (it carries no relation to τ, e.g. no det(exp A) = exp τ(A), and no continuity is aske…",
+   "reporter": "Treescape69",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 186590
+  },
+  "mo-421032": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/421032",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186598"
+   ],
+   "reason": "Community review (issue 186598): Source (https://mathoverflow.net/questions/421032): is there a mixing density f(λ) such that P(Y = k) = ∫₀^∞ e^{-λ} λ^k / k! · f(λ) dλ \"turns into the pmf of a power law\"? (Y is Poisson, so k ranges over 0, 1, 2, ….) Lean (statements/mo-421032.lean): `zipfMass s k` is 0 at k = 0 and k^{-s}/ζ(s) for k ≥ 1; `main` asks for f with total mass 1 and mixture pmf equal to `zipfMass s k` for every k ∈ ℕ, s 1. The accepted disproof (proofs/mo-421032.lean) uses only k = 0: the mixture gives ∫ e^{-λ} f(λ) dλ = 0, which forces f = 0 a.e. (e^{-λ} 0), contradicting ∫ f = 1. Nothing about power laws is used: any target pmf with P(Y = 0) = 0 is excluded the same way. The question as asked lives on the Poisson support {0, 1, 2, …}, and the natural power laws there are shifted (e.g. p(k) ∝ (k+1)^{-s}) or tail power laws; for those the accepted argument says nothing. A substantive argument is on the page: Carlo Beenakker's answer (score 2) notes that a mixed Poisson law is overdispersed (variance ≥ mean), while a power law with variance smaller than its mean cannot be matched. Caveat: that comparison does not hold for every s 3 as the answer states (at s = 3.1, mean ≈ ζ(2.1)/ζ(3.1) ≈ 1.33 but E[k²] ≈…",
+   "reporter": "Treescape69",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 186598
   }
  },
  "known": {
@@ -23042,6 +23084,50 @@
     "jeremyfo"
    ],
    "issue": 186516
+  },
+  "mo-299049": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://www.numdam.org/item/TAN_1984-1985__1__A11_0.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186611"
+   ],
+   "reason": "Community review (issue 186611): **Summary.** The Lean statement matches the MathOverflow question, and I have no complaint about the proof. But the statement, for all `n, m`, is Theorem 1 of a 1984–85 paper of J. A. Haight, in a stronger form. This is a different paper from the Haight 1973 / Ruzsa / Nathanson line (the `m = 2` case) cited in the question and in the PR. **Lean statement** (`statements/mo-299049.lean`): [code] **Prior source.** John A. Haight, *An F_σ semigroup of zero measure which contains a translate of every countable set*, Groupe d'étude en théorie analytique des nombres, tome 1 (1984–1985), exposé no. 29, pp. 1–9 — https://www.numdam.org/item/TAN_1984-1985__1__A11_0.pdf — printed page 29-02: THEOREM 1. – For all j, n ∈ N and ε 0, there is an N = N(j, n, ε) such that, for any M ≥ N, there is a subset A of Z(M) such that (a) If F ⊂ Z(M), |F| ≤ n, there is a c = c(F) such that F + c ⊂ A. (b) |(j) A| M⁻¹ ε. Notation from the same paper: \"(k) E = {x₁ + x₂ + … + x_k ; x_i ∈ E, 1 ≤ i ≤ k}\" (p. 29-01) and \"Z(n) for the integers modulo n\" (p. 29-02). **Why this gives `main`.** Put Haight's `j` = Lean `n`, Haight's `n` = Lean `m`, `ε = 1`, and any `M ≥ max(N, 1)`. Then (b) says `|(j)A| M`, so the `j`-f…",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 186611
+  },
+  "mo-160889": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/160889",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186728"
+   ],
+   "reason": "Community review (issue 186728): **The source** ([MO 160889](https://mathoverflow.net/questions/160889), 2014) asks: let D be a division ring with prime field F and V a left D-space, possibly infinite-dimensional. \"Is it true that every F-hyperplane of V contains a D-hyperplane of V?\" The asker is mostly interested in infinite D of prime characteristic. **The only answer (user46855, 2014-03-22) gives a counterexample in that case.** - It takes D = F(x) and V = F((x)), and the F-hyperplane of Laurent series with zero constant coefficient. - Any nonzero s in it, multiplied or divided by a suitable power of x, gives a series with nonzero constant term. So the hyperplane contains no nonzero D-subspace, and in particular no D-hyperplane. - With F = 𝔽_p this is an infinite D of characteristic p, which settles the question in the negative. **The proof** (`proofs/mo-160889.lean`) proves the same negative answer in a stronger form: for every infinite field D of characteristic p, already in V = D², some 𝔽_p-hyperplane contains no nonzero D-subspace. That is a nice uniform version (finite dimension, every infinite D). But the question as asked, \"is it true?\", was answered \"no\" on the source page in 2014. If the maintainers c…",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 186728
+  },
+  "mo-332452": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/332452,",
+    "https://mathoverflow.net/q/334539,",
+    "https://mathoverflow.net/q/334539.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186729"
+   ],
+   "reason": "Community review (issue 186729): **Summary.** The Lean statement is faithful to the question, and the 13-vertex witness in the merged proof re-checks. This report is only that the question already had a published negative answer, with an explicit counterexample, since June 2019. Nothing here is a criticism of the proof. **The question** (https://mathoverflow.net/questions/332452, \"Revised question\" section): are any two cospectral graphs with a common equitable partition necessarily cospectral wrt to the WL$_1$-closure of the adjacency matrices? If not, what is a counter example? **The Lean statement** (`statements/mo-332452.lean`): [code] This is the negative answer: a cospectral pair with a common equitable partition and a WL_1 expression `e` with `e(A)`, `e(B)` not cospectral. `Expr` has `variable, identity, ones, add, mul, transpose, scale, rowDiag`, matching the source's `X, I, J, e1+e2, e1·e2, e1*, a·e1, diag(e(X)1)` with rational scalars. **Already settled, 1 — MathOverflow.** The asker left this comment on the question itself (Sirolf, 2019-06-19): Perhaps a good starting point could be to find two graphs of the same order that are co-spectral and have a common equitable partition, yet are not cospectral wi…",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 186729
   }
  },
  "checked": {
@@ -25434,6 +25520,189 @@
     "CydeWeys"
    ],
    "issue": 186499
+  },
+  "oeis-a243977": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186580"
+   ],
+   "reason": "Community review (issue 186580): **Finding, in detail.** The statement formalises the conjecture that a(53), a(71) and a(77) are \"infinite\", i.e. that powers of each base end in runs of one digit of every length. In the entry's convention this is the value 0, and `main` states it through the natural-number supremum of an unbounded set. The DATA line has no value at n = 53 (it stops at n = 52), and the comment for n 100 shows \"?\" at 71 and 77, so `main` is not a readback. The proof is a clean digit-by-digit lifting argument from a 4-digit seed, and I re-derived and checked it. I found the claim asserted, but not proved, in the related entry A244187. I am fairly sure of this confirmation. **Pull request.** #62586 (sobrien032, merged 2026-11-29 07:49:50 UTC). The statement credits sobrien032 too, and its last commit (5245cda35b, 2026-11-28) is the proof commit, so the prover wrote or last edited the statement. **Source.** OEIS A243977 (Derek Orr, Jun 16 2014), \"a(n) is the largest run of identical digits that n^k can end with for some k, or 0 if there is no limit to such runs.\", offset 2. The comments are unsigned, so they belong to the entry's author: a(53), a(71) and a(77) are conjectured to be infinite. See A24418…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186580
+  },
+  "mo-456483": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/456483,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186608"
+   ],
+   "reason": "Community review (issue 186608): Source (https://mathoverflow.net/questions/456483, 0 answers), title: \"Do there exist any cuboids, five of whose seven distinct inter-vertex lengths are integers and the product of whose other two is also an integer?\" (Body: none seem small; perfect cuboids would be examples.) Statement (statements/mo-456483.lean): positive reals a, b, c; the seven lengths a, b, c, √(a²+b²), √(a²+c²), √(b²+c²), √(a²+b²+c²) are pairwise distinct (Function.Injective); for some i ≠ j the product of lengths i and j is an integer and every other length is an integer. This is exactly the title's condition (five integral lengths, the product of the remaining two integral, all seven distinct). Witness in the accepted proof: a = 63240, b = 17591, c = √16893240000. I recomputed it with exact integer arithmetic (Python isqrt), independently of Lean: - a² + b² = 4308740881 = 65641², b² + c² = 17202683281 = 131159², a² + b² + c² = 21201980881 = 145609²; - c² = 16893240000 and a² + c² = 20892537600 are not perfect squares (so exactly two lengths are irrational); - c² · (a² + c²) = 352942651885824000000 = 18786768000², so c · √(a²+c²) = 18786768000 ∈ ℤ; - the seven squared lengths are pairwise distinct. So the cu…",
+   "reporter": "Treescape69",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 186608
+  },
+  "oeis-a302994": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://oeis.org/A302994/history",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186624"
+   ],
+   "reason": "Community review (issue 186624): **Finding, in detail.** The statement formalises the entry's conjecture \"Lim a(n)/10^n = 0.15...\" as: a(n)/10^n converges to some d with 0.15 = d 0.16. The definitions of bi-unitary divisors and of a(n) match the entry; I recomputed a(1)..a(7) exactly. The proof is self-contained. It proves that the density exists, by a smooth/rough decomposition, Markov bounds and an anti-concentration argument. It proves the numerical bounds by a kernel-checked dynamic program over 199-smooth parts. That the limit exists is expected from classical distribution theory. I found no source with rigorous bounds on this density, so I count the result as new. I am fairly sure of this finding. **Pull request.** #139004 (Adventure-Works-LLC, merged 2026-12-03 01:25 UTC). Statement: commit 2189bd54ce (Sudharsan Rajendiran, 2026-11-29, \"statement: oeis-a302994\"). **Source.** OEIS A302994 (Amiram Eldar, Apr 17 2018), \"Number of bi-unitary abundant numbers 10^n.\", offset 1, data 0, 14, 147, 1553, ..., 15503648102080675 (a(8)-a(17) from Hiroaki Yamanouchi, Aug 24 2018). The formula line (unsigned, so by the entry's author): Conjecture: Lim_{n-oo} a(n)/10^n = 0.15... is the density of bi-unitary abundant number…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 186624
+  },
+  "oeis-a323693": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186651"
+   ],
+   "reason": "Community review (issue 186651): **Finding, in detail.** The statement formalises exactly the entry's conjecture (a(n)/2^floor((n+1)/2) is an odd integer for every n = 0), for the sequence pinned down by the defining coefficient relation, and it is not vacuous: the proof builds an integer solution and shows the relation has only one solution. The proof writes A(x) = E(2x^2) + 2x O(2x^2) with integer series E, O and shows both have only odd coefficients by reducing mod 2. I recomputed the sequence from the definition and found nothing earlier that proves the conjecture. I am fairly confident in this confirmation. **Pull request.** #68450 (CydeWeys, merged 2026-11-29 10:12:10 UTC). The statement was added by max-otc (commit `10cbd5477d`, \"statement: oeis-a323693\", 2026-11-28). **Source.** OEIS A323693 (Paul D. Hanna, Feb 20 2019), \"G.f. A(x) satisfies: [x^n] A(x)^(n+1) = (n+1)^2 * [x^(n-1)] A(x)^(n+1) for n = 1 with A'(0) = 1.\", offset 0. The conjecture is the entry's only comment line (it has no separate signature): a(n) / 2^floor((n+1)/2) is odd for n = 0 (conjecture). The example section repeats it: \"The sequence a(n) / 2^floor((n+1)/2) appears to consist only of odd numbers\". This is also the problem text in `da…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jwiedeman",
+    "tox5tox5"
+   ],
+   "issue": 186651
+  },
+  "oeis-a330388": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186672"
+   ],
+   "reason": "Community review (issue 186672): **Finding, in detail.** `main` states Vaclav Kotesovec's conjecture a(n) ~ n!·(-1)^(n+1)·Pi^2·exp(n)/(24·(exp(1)-1)^(n+1)) for the whole sequence. `a` is defined through the entry's Stirling-number formula. I checked that this formula equals the e.g.f. definition, both algebraically and on all DATA terms. The numerics agree with the conjecture, and I found no earlier proof. I am fairly sure; for the analytic part of the proof I rely on the kernel check. **Pull request.** #75424 (nijv, merged 2026-11-29 13:49 UTC). The statement came from max-otc (commit \"statement: oeis-a330388\", 2026-11-29). **Source.** OEIS A330388 (Ilya Gutkovskiy, Dec 12 2019), \"Expansion of e.g.f. Sum_{k=1} (-1)^(k + 1) * log(1 + x)^k / (k * (1 - log(1 + x)^k)).\", offset 1. The formula section contains \"a(n) = Sum_{k=1..n} Stirling1(n,k) * (k - 1)! * A000593(k).\" and: Conjecture: a(n) ~ n! * (-1)^(n+1) * Pi^2 * exp(n) / (24 * (exp(1) - 1)^(n+1)). - _Vaclav Kotesovec_, Dec 16 2019 **Statement.** [code] - `stirling1` is the signed Stirling number of the first kind, `oddDivSum` is A000593, and `k - 1` is safe since k ≥ 1. - The asymptotic is copied term by term. - `a` uses the formula line rather than the e.g.f.…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "tomo3141592653",
+    "tox5tox5"
+   ],
+   "issue": 186672
+  },
+  "oeis-a331012": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186676"
+   ],
+   "reason": "Community review (issue 186676): **Finding, in detail.** The statement formalises the entry's comment that the next three record values after the 19 DATA terms are 226195200, 230630400 and 372556800, with 42, 52 and 55 triangles. These values are not in the DATA line (which stops at a(19) = 146764800, keyword \"more\"); they appear only as a conjecture in a comment, so `main` is not a readback. I recomputed the full record list up to 372556800 with my own enumeration and got exactly these three terms and counts, and found no earlier source that proves them. I am fairly sure of this confirmation. **Pull request.** #138324 (my-other-github-account, merged 2026-12-02 21:00:08 UTC). The statement was registered by Sudharsan Rajendiran (lefttosolve2/open-math-agents#82032, as cited in the proof header; last statement commit 6c8ddfc3bb, 2026-11-29). **Source.** OEIS A331012 (Hugo Pfoertner, Jan 07 2020), \"16 * squared area of triangles with integer sides i = j = k, such that more triples of sides produce the same area as for any smaller area.\", offset 1, 19 DATA terms ending 125798400, 146764800. The conjecture is an unsigned comment, so it belongs to the entry's author (I could not load the history page to confirm its da…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tomo3141592653"
+   ],
+   "issue": 186676
+  },
+  "oeis-a335636": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186679"
+   ],
+   "reason": "Community review (issue 186679): **Finding, in detail.** `main` states Vaclav Kotesovec's conjecture a(n) ~ A080130·n·2^(2n+2)·n!/π^(n+2) as an `IsEquivalent` over `atTop`. A080130 is written as exp(−γ), which is that entry's definition. a(n) is defined from the title e.g.f., truncated at k ≤ n, which leaves the coefficient of x^n unchanged. The constant agrees with a short singularity analysis at x = π/4 (tan x = 1). The values match the DATA, and the ratio to the conjectured term approaches 1 (0.982 at n = 300). The proof is kernel-checked analysis that I read only in outline. I found no earlier proof, so I report a confirmation. **Pull request.** #72321 (Air-crypto, merged 2026-11-29T12:14:05Z). The statement was added by max-otc in commit e01ba278e5 on upstream/main (2026-11-28, \"statement: oeis-a335636\"). **Source.** OEIS A335636 (Seiichi Manyama, Oct 03 2020), \"Expansion of e.g.f. Product_{k0} 1/(1 - tan(x)^k / k).\", offset 0. Conjecture: Conjecture: a(n) ~ A080130 * n * 2^(2*n+2) * n! / Pi^(n+2). - _Vaclav Kotesovec_, Oct 04 2020 The problem text in `data/extra2.json` is this line. OEIS A080130 is named \"Decimal expansion of exp(-gamma).\" **Statement.** [code] `tanSeries` is the tangent series. cos has cons…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "tomo3141592653",
+    "tox5tox5"
+   ],
+   "issue": 186679
+  },
+  "oeis-a335638": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186682"
+   ],
+   "reason": "Community review (issue 186682): **Finding, in detail.** `main` states Vaclav Kotesovec's conjecture a(n) ~ A080130·2^(2n+1)·n!/π^(n+1) as an `IsEquivalent` over `atTop`. A080130 is written as exp(−γ), and a(n) is taken from the title e.g.f., truncated at k ≤ n, which does not change the coefficient. The constant agrees with a singularity analysis at tan x = 1. The values match the DATA, and the ratio approaches 1 (1.005 at n = 300). The proof shares its analytic library with the accepted oeis-a335636 proof. I found no earlier proof, so I report a confirmation. **Pull request.** #72305 (Air-crypto, merged 2026-11-29T12:13:34Z). The statement was added by max-otc in commit 2d096084b0 on upstream/main (2026-11-28, \"statement: oeis-a335638\"). **Source.** OEIS A335638 (Seiichi Manyama, Oct 03 2020), \"Expansion of e.g.f. Product_{k0} (1 + tan(x)^k / k).\", offset 0. Conjecture: Conjecture: a(n) ~ A080130 * 2^(2*n+1) * n! / Pi^(n+1). - _Vaclav Kotesovec_, Oct 04 2020 The problem text in `data/extra2.json` is this line. OEIS A080130 is named \"Decimal expansion of exp(-gamma).\" **Statement.** [code] `tanS` is the tangent series. cos has constant term 1, so its inverse is genuine. A factor with k n is 1 + O(x^k) and leaves…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "tox5tox5"
+   ],
+   "issue": 186682
+  },
+  "oeis-a373738": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://oeis.org/A373738/history",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186724"
+   ],
+   "reason": "Community review (issue 186724): **Finding, in detail.** The statement formalises the entry's conjecture correctly. A010846(k) - a(k) is an integer, so \"approaches 0\" on a fixed squarefree kernel means \"is eventually 0\", and that is what `main` states. The disproof takes the kernel 30 = 2*3*5 and k = 30^n. It proves that the smooth count is larger than the simplex volume for large n, so the floor never catches up. I recomputed the exact counts: the difference grows roughly quadratically in n (4356 at n = 40). The refutation agrees with Spencer's classical lattice-point asymptotic for simplices (1942), but I found no source that states the refutation of this conjecture. I am sure of the disproof. **Pull request.** #120366 (julianibarz, merged 2026-12-01 10:00 UTC). Statement: commit e364e5e95c (darad124, 2026-11-29, \"statement: oeis-a373738\"). **Source.** OEIS A373738 (Michael De Vlieger, Jul 16 2024), \"a(1) = 1, a(n) = floor((1/omega(n)!) * Product_{p | n} 1 + (log n)/(log p)), where omega = A001221.\", offset 1. The conjecture comment is unsigned (so by the entry's author): Conjecture: A010846(k) - a(k) approaches 0 as k increases toward infinity, for k with omega(k) 1 that have the same squarefree kernel r. There…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 186724
+  },
+  "oeis-a375448": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186734"
+   ],
+   "reason": "Community review (issue 186734): **Finding, in detail.** `main` states exactly the conjecture in the entry: every real sequence with Hanna's defining property satisfies a(n) ~ c*n^(n+1) with c = (e-1)/exp(3/e). It is not a data read-back or a finite range. I recomputed the sequence from the Lean definition, and it matches the DATA. The ratios a(n)/n^(n+1) extrapolate to c to 5 significant digits. I read the proof's architecture and found no loophole. I found no earlier proof. I am fairly confident in this confirmation. The analytic details rest on the kernel check. **Pull request.** #130275 (alanaut24, merged 2026-12-02 06:36 UTC). The statement was committed by max-otc on 2026-11-29 (commit 25e138cc8a, \"statement: oeis-a375448\"). **Source.** OEIS A375448 (Paul D. Hanna, Sep 12 2024), \"Expansion of the g.f. A(x) with the property that the sum of the first n coefficients in A(x/n)^n equals n^2 for n = 1.\", offset 0. The conjecture is a formula line: a(n) ~ c * n^(n+1), where c = 0.5698891168602..., conjecture: c = (exp(1)-1)/exp(3*exp(-1)). - _Vaclav Kotesovec_, Sep 13 2024 The problem text in `data/extra2.json` is the same line. **Statement.** [code] \"The sum of the first n coefficients in A(x/n)^n\" is the sum of…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186734
+  },
+  "oeis-a375457": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186739"
+   ],
+   "reason": "Community review (issue 186739): **Finding, in detail.** `main` states exactly the conjecture in the entry: the unique real sequence with Hanna's defining property satisfies a(n)/n^n → (e-1)/exp(1/e). This is the same as a(n) ~ c*n^n, because c ≠ 0. I recomputed the sequence from the Lean definition, and it matches the DATA. The ratios extrapolate to c to 5 significant digits. I re-derived by hand the limiting convolution identity that gives the constant. I found no earlier proof. I am fairly confident. The analytic estimates rest on the kernel check. **Pull request.** #119883 (Adventure-Works-LLC, merged 2026-12-01 08:21 UTC). The statement was committed by max-otc on 2026-11-29 (commit afdc8db118, \"statement: oeis-a375457\"). **Source.** OEIS A375457 (Paul D. Hanna, Sep 08 2024), \"Expansion of the g.f. A(x) with the property that the sum of the first n coefficients in A(x/n)^n equals n for n = 1.\", offset 0. The conjecture is a formula line: a(n) ~ c * n^n, where c = 1.189395759976..., conjecture: c = (exp(1)-1)/exp(exp(-1)). - _Vaclav Kotesovec_, Sep 13 2024 The problem text in `data/extra2.json` is the same line. **Statement.** [code] The hypothesis is the defining property, the sum of the coefficients of x^0..…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186739
+  },
+  "oeis-a387757": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186762"
+   ],
+   "reason": "Community review (issue 186762): **Finding, in detail.** The statement is Scott R. Shannon's conjecture that A387757 is a permutation of the positive integers. The definition reproduces the entry's 10000-term b-file exactly. The proof first shows that any missing value must be even. It then shows that a missing even value would force every other missing number to be smooth, and that this contradicts a prime count. I followed the structure and checked the definition and the data numerically. I rely on the kernel for the estimates. The entry is from Sep 2025, and I found no earlier proof. **Pull request.** #137738 (vaedprasad, merged 2026-12-02 20:30:04 UTC). The statement file was added in commit 0c6d719936 (Sudharsan Rajendiran, 2026-11-29). **Source.** OEIS A387757 (Scott R. Shannon, Sep 07 2025), \"a(1) = 1, a(2) = 3; for n 2, a(n) is the smallest unused positive number that differs from a(n-1) by more than 1 and shares a factor with a(n-1) if a(n-1) a(n-2), else it is coprime to a(n-1) if a(n-1) a(n-2).\", offset 1. The conjecture closes the second, unsigned comment: There are 73 fixed points in the first 500000 terms, these are 1, 16, 22, 28, 34, ..., 1901, 3174, 33376. It is likely no more exist. The sequence i…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186762
+  },
+  "oeis-a393831": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186768"
+   ],
+   "reason": "Community review (issue 186768): **Finding, in detail.** The statement formalises Liam Courtright's \"Stronger Conjecture\" (Nov 03 2026). It says log(a(n)/n!) has an asymptotic expansion in powers of 1/n to every order, with first coefficients -3, -5, -11 and -145/6. This includes the weaker conjecture in the same entry. The counting definition matches the entry's definition and data. The proof is a full inclusion-exclusion / truncation argument over vertex and edge events and is kernel-checked. My own numerics agree with the claimed coefficients. I found no earlier proof. The extra remarks in that comment (the correction term f(n) is \"suspected\" to be nonzero, plus empirical sign and size patterns) are not formalised, and they are not claimed as conjectures in the same way. **Pull request.** #134157 (manolosake, merged 2026-12-02 11:09:06 UTC). The statement file was added in commit 52a2ac97e2 (romechenko, 2026-11-29). **Source.** OEIS A393831 (Liam Courtright, Mar 01 2026), \"Number of derangements p of n points on a circle such that if x is next to y, then p(x) is not next to p(y).\", offset 0. The conjecture: Stronger Conjecture: There is a series log(a(n)/n!) = -3 - 5 n^-1 - 11 n^-2 - 145/6 n^-3 + ... + f(n) whe…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186768
   }
  }
 }
