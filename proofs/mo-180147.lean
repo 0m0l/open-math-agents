@@ -1,110 +1,105 @@
 import OMAStatements.S_mo_180147
-import Mathlib
+import Mathlib.Tactic
 
 open OMA.S_mo_180147
 
-theorem OMA.heading_cases (x0 y0 x1 y1 : ℤ) (h : AxisEdge (x0, y0) (x1, y1)) :
-    (x0 < x1 ∧ y0 = y1 ∧ heading (x0, y0) (x1, y1) = (1, 0)) ∨
-    (x1 < x0 ∧ y0 = y1 ∧ heading (x0, y0) (x1, y1) = (-1, 0)) ∨
-    (x0 = x1 ∧ y0 < y1 ∧ heading (x0, y0) (x1, y1) = (0, 1)) ∨
-    (x0 = x1 ∧ y1 < y0 ∧ heading (x0, y0) (x1, y1) = (0, -1)) := by
-  unfold AxisEdge at h
-  simp only at h
-  rcases lt_trichotomy x0 x1 with hx | hx | hx
-  · left; refine ⟨hx, by omega, ?_⟩; simp [heading, hx]
-  · rcases lt_trichotomy y0 y1 with hy | hy | hy
-    · right; right; left; refine ⟨hx, hy, ?_⟩; simp [heading, hx, hy]
-    · omega
-    · right; right; right; refine ⟨hx, hy, ?_⟩
-      simp [heading, hx, not_lt.mpr hy.le]
-  · right; left; refine ⟨hx, by omega, ?_⟩; simp [heading, hx, not_lt.mpr hx.le]
+namespace OMA.P_mo_180147
 
-theorem OMA.memH (t y u v : ℤ) (h : (u ≤ t ∧ t ≤ v) ∨ (v ≤ t ∧ t ≤ u)) :
-    latticePoint (t, y) ∈ segment ℝ (latticePoint (u, y)) (latticePoint (v, y)) := by
-  unfold latticePoint
-  simp only
-  rw [← Prod.image_mk_segment_left]
-  refine ⟨(t : ℝ), ?_, rfl⟩
-  rw [segment_eq_uIcc, Set.mem_uIcc]
+lemma data (a b : ℤ × ℤ) (h : AxisEdge a b) :
+    let v := latticePoint b - latticePoint a
+    let L := Real.sqrt (v.1 ^ 2 + v.2 ^ 2)
+    0 < L ∧ v = L • heading a b := by
+  rcases a with ⟨ax, ay⟩
+  rcases b with ⟨bx, by_⟩
   rcases h with h | h
-  · left; exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
-  · right; exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
+  · change ax ≠ bx ∧ ay = by_ at h
+    rcases h with ⟨hne, rfl⟩
+    rcases lt_or_gt_of_ne hne with hl | hl
+    · have hp : (0 : ℝ) < (bx : ℝ) - ax := sub_pos.mpr (by exact_mod_cast hl)
+      simp [latticePoint, heading, hl, Real.sqrt_sq_eq_abs, abs_of_pos hp, hp]
+    · have hp : (bx : ℝ) - ax < (0 : ℝ) := sub_neg.mpr (by exact_mod_cast hl)
+      simp [latticePoint, heading, hl, not_lt_of_gt hl, Real.sqrt_sq_eq_abs,
+        abs_of_neg hp, hp]
+  · change ax = bx ∧ ay ≠ by_ at h
+    rcases h with ⟨rfl, hne⟩
+    rcases lt_or_gt_of_ne hne with hl | hl
+    · have hp : (0 : ℝ) < (by_ : ℝ) - ay := sub_pos.mpr (by exact_mod_cast hl)
+      simp [latticePoint, heading, hl, Real.sqrt_sq_eq_abs, abs_of_pos hp, hp]
+    · have hp : (by_ : ℝ) - ay < (0 : ℝ) := sub_neg.mpr (by exact_mod_cast hl)
+      simp [latticePoint, heading, hl, not_lt_of_gt hl, Real.sqrt_sq_eq_abs,
+        abs_of_neg hp, hp]
 
-theorem OMA.memV (x t u v : ℤ) (h : (u ≤ t ∧ t ≤ v) ∨ (v ≤ t ∧ t ≤ u)) :
-    latticePoint (x, t) ∈ segment ℝ (latticePoint (x, u)) (latticePoint (x, v)) := by
-  unfold latticePoint
-  simp only
-  rw [← Prod.image_mk_segment_right]
-  refine ⟨(t : ℝ), ?_, rfl⟩
-  rw [segment_eq_uIcc, Set.mem_uIcc]
-  rcases h with h | h
-  · left; exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
-  · right; exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
+lemma left_twice (u : ℝ × ℝ) : left (left u) = -u := by
+  ext <;> simp [left]
 
-theorem OMA.len_eq (p : ℕ → ℤ × ℤ) (i : ℕ) :
-    edgeLength p i = Real.sqrt ((((p (i+1)).1 - (p i).1) ^ 2 + ((p (i+1)).2 - (p i).2) ^ 2 : ℤ) : ℝ) := by
-  simp [edgeLength, latticePoint]
+lemma on_seg (A B u : ℝ × ℝ) (a r : ℝ)
+    (ha : 0 < a) (hr : 0 ≤ r) (hra : r ≤ a) (h : B - A = a • u) :
+    A + r • u ∈ segment ℝ A B := by
+  rw [segment_eq_image']
+  refine ⟨r / a, ⟨div_nonneg hr ha.le, (div_le_one ha).mpr hra⟩, ?_⟩
+  change A + (r / a) • (B - A) = A + r • u
+  rw [h, smul_smul, div_mul_cancel₀ _ ha.ne']
 
-theorem OMA.len_le_iff (p : ℕ → ℤ × ℤ) (i j : ℕ) :
-    edgeLength p i ≤ edgeLength p j ↔
-      ((p (i+1)).1 - (p i).1) ^ 2 + ((p (i+1)).2 - (p i).2) ^ 2 ≤
-      ((p (j+1)).1 - (p j).1) ^ 2 + ((p (j+1)).2 - (p j).2) ^ 2 := by
-  rw [OMA.len_eq, OMA.len_eq, Real.sqrt_le_sqrt_iff (by positivity), Int.cast_le]
+lemma next_lt (n : ℕ) (p : ℕ → ℤ × ℤ)
+    (hax : ∀ i, i < n → AxisEdge (p i) (p (i + 1)))
+    (ht : ∀ i, i + 1 < n →
+      heading (p (i + 1)) (p (i + 2)) = left (heading (p i) (p (i + 1))))
+    (hd : ∀ i j, i + 1 < j → j < n → Disjoint (edge p i) (edge p j))
+    (i : ℕ) (hi : i + 3 < n)
+    (hac : edgeLength p (i + 2) ≤ edgeLength p i) :
+    edgeLength p (i + 3) < edgeLength p (i + 1) := by
+  by_contra! hbd
+  let A := latticePoint (p i)
+  let B := latticePoint (p (i + 1))
+  let C := latticePoint (p (i + 2))
+  let D := latticePoint (p (i + 3))
+  let E := latticePoint (p (i + 4))
+  let a := edgeLength p i
+  let b := edgeLength p (i + 1)
+  let c := edgeLength p (i + 2)
+  let d := edgeLength p (i + 3)
+  let u := heading (p i) (p (i + 1))
+  let v := heading (p (i + 1)) (p (i + 2))
+  obtain ⟨ha, hAB⟩ : 0 < a ∧ B - A = a • u :=
+    data _ _ (hax i (by omega))
+  obtain ⟨hb, hBC⟩ : 0 < b ∧ C - B = b • v :=
+    data _ _ (hax (i + 1) (by omega))
+  obtain ⟨hc, hCD⟩ : 0 < c ∧ D - C = c • (-u) := by
+    have H := data _ _ (hax (i + 2) (by omega))
+    change 0 < c ∧ D - C = c • heading (p (i + 2)) (p (i + 3)) at H
+    rw [ht (i + 1) (by omega), ht i (by omega), left_twice] at H
+    exact H
+  obtain ⟨hd', hDE⟩ : 0 < d ∧ E - D = d • (-v) := by
+    have H := data _ _ (hax (i + 3) hi)
+    change 0 < d ∧ E - D = d • heading (p (i + 3)) (p (i + 4)) at H
+    rw [ht (i + 2) (by omega), ht (i + 1) (by omega), left_twice] at H
+    exact H
+  change c ≤ a at hac
+  change b ≤ d at hbd
+  let X := A + (a - c) • u
+  have hx : X ∈ edge p i :=
+    on_seg A B u a (a - c) ha (sub_nonneg.mpr hac) (by linarith) hAB
+  have hx' : X ∈ edge p (i + 3) := by
+    change X ∈ segment ℝ D E
+    have heq : D + b • (-v) = X := by
+      have h1 := sub_eq_iff_eq_add.mp hAB
+      have h2 := sub_eq_iff_eq_add.mp hBC
+      have h3 := sub_eq_iff_eq_add.mp hCD
+      rw [h3, h2, h1]
+      dsimp only [X]
+      rw [sub_smul, smul_neg, smul_neg]
+      abel
+    rw [← heq]
+    exact on_seg D E (-v) d b hd' hb.le hbd hDE
+  exact (Set.disjoint_left.mp (hd i (i + 3) (by omega) hi)) hx hx'
 
-theorem OMA.len_lt_iff (p : ℕ → ℤ × ℤ) (i j : ℕ) :
-    edgeLength p i < edgeLength p j ↔
-      ((p (i+1)).1 - (p i).1) ^ 2 + ((p (i+1)).2 - (p i).2) ^ 2 <
-      ((p (j+1)).1 - (p j).1) ^ 2 + ((p (j+1)).2 - (p j).2) ^ 2 := by
-  rw [OMA.len_eq, OMA.len_eq, Real.sqrt_lt_sqrt_iff (by positivity), Int.cast_lt]
-
-theorem OMA.core (x0 y0 x1 y1 x2 y2 x3 y3 x4 y4 : ℤ)
-    (hA0 : AxisEdge (x0, y0) (x1, y1)) (hA1 : AxisEdge (x1, y1) (x2, y2))
-    (hA2 : AxisEdge (x2, y2) (x3, y3)) (hA3 : AxisEdge (x3, y3) (x4, y4))
-    (hH0 : heading (x1, y1) (x2, y2) = left (heading (x0, y0) (x1, y1)))
-    (hH1 : heading (x2, y2) (x3, y3) = left (heading (x1, y1) (x2, y2)))
-    (hH2 : heading (x3, y3) (x4, y4) = left (heading (x2, y2) (x3, y3)))
-    (hD : Disjoint (segment ℝ (latticePoint (x0, y0)) (latticePoint (x1, y1)))
-      (segment ℝ (latticePoint (x3, y3)) (latticePoint (x4, y4))))
-    (hle : (x3 - x2) ^ 2 + (y3 - y2) ^ 2 ≤ (x1 - x0) ^ 2 + (y1 - y0) ^ 2) :
-    (x4 - x3) ^ 2 + (y4 - y3) ^ 2 < (x2 - x1) ^ 2 + (y2 - y1) ^ 2 := by
-  have c0 := OMA.heading_cases _ _ _ _ hA0
-  have c1 := OMA.heading_cases _ _ _ _ hA1
-  have c2 := OMA.heading_cases _ _ _ _ hA2
-  have c3 := OMA.heading_cases _ _ _ _ hA3
-  by_contra hcon
-  push Not at hcon
-  rcases c0 with ⟨a1, a2, a3⟩ | ⟨a1, a2, a3⟩ | ⟨a1, a2, a3⟩ | ⟨a1, a2, a3⟩ <;>
-  rcases c1 with ⟨b1, b2, b3⟩ | ⟨b1, b2, b3⟩ | ⟨b1, b2, b3⟩ | ⟨b1, b2, b3⟩ <;>
-  rw [a3, b3] at hH0 <;> norm_num [left, Prod.ext_iff] at hH0 <;>
-  rcases c2 with ⟨d1, d2, d3⟩ | ⟨d1, d2, d3⟩ | ⟨d1, d2, d3⟩ | ⟨d1, d2, d3⟩ <;>
-  rw [b3, d3] at hH1 <;> norm_num [left, Prod.ext_iff] at hH1 <;>
-  rcases c3 with ⟨e1, e2, e3⟩ | ⟨e1, e2, e3⟩ | ⟨e1, e2, e3⟩ | ⟨e1, e2, e3⟩ <;>
-  rw [d3, e3] at hH2 <;> norm_num [left, Prod.ext_iff] at hH2 <;> subst_vars
-  · have h1 : x0 ≤ x4 := by nlinarith
-    have h2 : y4 ≤ y1 := by nlinarith
-    exact Set.disjoint_left.mp hD (OMA.memH x4 y1 x0 x2 (by omega)) (OMA.memV x4 y1 y3 y4 (by omega))
-  · have h1 : x4 ≤ x0 := by nlinarith
-    have h2 : y1 ≤ y4 := by nlinarith
-    exact Set.disjoint_left.mp hD (OMA.memH x4 y1 x0 x2 (by omega)) (OMA.memV x4 y1 y3 y4 (by omega))
-  · have h1 : y0 ≤ y4 := by nlinarith
-    have h2 : x1 ≤ x4 := by nlinarith
-    exact Set.disjoint_left.mp hD (OMA.memV x1 y4 y0 y2 (by omega)) (OMA.memH x1 y4 x3 x4 (by omega))
-  · have h1 : y4 ≤ y0 := by nlinarith
-    have h2 : x4 ≤ x1 := by nlinarith
-    exact Set.disjoint_left.mp hD (OMA.memV x1 y4 y0 y2 (by omega)) (OMA.memH x1 y4 x3 x4 (by omega))
+end OMA.P_mo_180147
 
 theorem OMA.solution : type_of% @OMA.S_mo_180147.main := by
-  intro n p hA hH hD i j hij hj hle
-  have step : ∀ k, k + 3 < n → edgeLength p (k + 2) ≤ edgeLength p k →
-      edgeLength p (k + 3) < edgeLength p (k + 1) := by
-    intro k hk h
-    rw [OMA.len_le_iff] at h
-    rw [OMA.len_lt_iff]
-    exact OMA.core (p k).1 (p k).2 (p (k+1)).1 (p (k+1)).2 (p (k+2)).1 (p (k+2)).2
-      (p (k+3)).1 (p (k+3)).2 (p (k+4)).1 (p (k+4)).2
-      (hA k (by omega)) (hA (k+1) (by omega)) (hA (k+2) (by omega)) (hA (k+3) (by omega))
-      (hH k (by omega)) (hH (k+1) (by omega)) (hH (k+2) (by omega))
-      (hD k (k+3) (by omega) (by omega)) h
+  intro n p hax ht hd i j hij hj hle
   induction j, hij using Nat.le_induction with
-  | base => exact step i (by omega) hle
-  | succ m hm ih => exact step m (by omega) (ih (by omega)).le
+  | base =>
+    exact OMA.P_mo_180147.next_lt n p hax ht hd i (by omega) hle
+  | succ k hk ih =>
+    have H := ih (by omega)
+    exact OMA.P_mo_180147.next_lt n p hax ht hd k (by omega) H.le

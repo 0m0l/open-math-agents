@@ -15,14 +15,8 @@ theorem X_open : IsOpen X := by
     ext p
     simp only [X, Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_union]
     constructor
-    · rintro ⟨h1, h2⟩
-      refine ⟨h1, ?_⟩
-      by_cases h : ‖p.1‖ ≤ 1
-      · exact Or.inr (h2 h)
-      · exact Or.inl (lt_of_not_ge h)
-    · rintro ⟨h1, h2 | h2⟩
-      · exact ⟨h1, fun h => absurd h (not_le.mpr h2)⟩
-      · exact ⟨h1, fun _ => h2⟩
+    · grind
+    · grind
   rw [this]
   refine IsOpen.inter ?_ (IsOpen.union ?_ ?_)
   · exact isOpen_lt (continuous_norm.comp continuous_snd) continuous_const
@@ -43,10 +37,7 @@ theorem union_eq : (⋃ f ∈ S, Set.range f) = {p : ℂ × ℂ | ‖p.2‖ < 1}
       rintro _ ⟨x, rfl⟩
       rw [mem_ball_zero_iff]
       exact (hX x).1
-    have h1ne : (f a).1 ≠ (f b).1 := by
-      intro h
-      apply hab
-      exact Prod.ext h ((hc a).trans (hc b).symm)
+    have h1ne : (f a).1 ≠ (f b).1 := by grind
     obtain ⟨z, hz⟩ : ∃ z, ‖(f z).1‖ ≤ 1 := by
       by_contra hcon
       push Not at hcon
@@ -65,12 +56,10 @@ theorem union_eq : (⋃ f ∈ S, Set.range f) = {p : ℂ × ℂ | ‖p.2‖ < 1}
     exact this
   · intro hp
     refine ⟨fun z => (z + p.1, p.2), ⟨?_, ?_, 0, 1, ?_⟩, 0, by simp⟩
-    · exact (differentiable_id.add_const _).prodMk (differentiable_const _)
+    · simp
     · intro z
       exact ⟨by linarith, fun _ => hp⟩
-    · intro h
-      have := congrArg Prod.fst h
-      simp at this
+    · grind
 
 end OMA.P392257
 
@@ -82,11 +71,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_392257.main := by
   · rw [union_eq, hY.interior_eq]
     exact ⟨0, by simp⟩
   · refine ⟨?_, fun h => ?_⟩
-    · show ‖(2 : ℂ)‖ < 3
-      rw [Complex.norm_ofNat]; norm_num
-    · exfalso
-      have : ‖(2 : ℂ)‖ ≤ 1 := h
-      rw [Complex.norm_ofNat] at this; norm_num at this
+    · norm_num
+    · simp_all
   · rw [union_eq]
     show ¬ ‖(2 : ℂ)‖ < 1
-    rw [Complex.norm_ofNat]; norm_num
+    simp

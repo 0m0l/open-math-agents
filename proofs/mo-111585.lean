@@ -1,1154 +1,881 @@
 import OMAStatements.S_mo_111585
-import Mathlib
 
-/-!
-# Proof of MathOverflow #111585: A *complete Noetherian *local Z-graded ring is complete in the graded category
+namespace Mo111585Proof
 
-Source: https://mathoverflow.net/questions/111585
-Credit: @Andyi955
+open OMA.S_mo_111585
 
-Let `(R, m)` be a Noetherian `*local` Z-graded commutative ring with degree-zero local ring
-`(R_0, m_0)` (`m_0 = m ∩ R_0`), and assume `R_0` is `m_0`-adically complete. We show that
-for every `n : ℤ`, the canonical map `R_n → lim_k R_n / (m ^ k ∩ R_n)` is bijective:
+section GradedSetup
 
-1. Every degree-`n` component `R_n` is a Noetherian (hence finitely generated) `R_0`-module,
-   and `R_0` is a Noetherian ring, since `(N · R) ∩ R_n = N` for every `R_0`-submodule `N ⊆ R_n`.
-2. Since `R_0` is Noetherian and `m_0`-adically complete and `R_n` is a finite `R_0`-module,
-   `R_n` is `m_0`-adically complete.
-3. For every `n : ℤ`, there exists `M > 0` such that `m ^ (k * M) ∩ R_n ⊆ m_0 ^ k • R_n`
-   for all `k : ℕ`:
-   - If `R` has a homogeneous unit of nonzero degree, let `u ∈ R_dˣ` have positive degree `d > 0`.
-     By the pigeonhole principle on `ℤ / dℤ`, `m ^ d ⊆ m_0 · R`, whence
-     `m ^ (k * d) ∩ R_n ⊆ m_0 ^ k • R_n`.
-   - If `R` has no homogeneous unit of nonzero degree, then every homogeneous element of
-     nonzero degree lies in `m`, and `R` is finitely generated as an `R_0`-algebra by
-     homogeneous elements. By greedy reordering and the pigeonhole principle on bounded
-     prefix sums, every product of at least `k * (2 * D + |n| + 1)` homogeneous generators
-     of `m` having total degree `n` factors off `k` nonempty degree-`0` subproducts in `m_0`.
-4. Since `m_0 ^ k • R_n ⊆ m ^ k ∩ R_n` and `m ^ (k * M) ∩ R_n ⊆ m_0 ^ k • R_n`, the
-   `(m ^ k ∩ R_n)`-adic and `m_0`-adic topologies on `R_n` coincide, so `R_n` is complete
-   for the `(m ^ k ∩ R_n)`-filtration.
--/
+variable {R : Type} [CommRing R] (A : ℤ → AddSubgroup R) [GradedRing A]
 
-namespace OMA.S_mo_111585.Proof
+/-- Projection onto the degree-`n` homogeneous component `A n`. -/
+private noncomputable def proj (n : ℤ) (r : R) : A n :=
+  DirectSum.decomposeAddEquiv A r n
 
-open DirectSum Submodule
-open scoped TensorProduct
+private lemma proj_add (n : ℤ) (r s : R) : proj A n (r + s) = proj A n r + proj A n s := by
+  unfold proj
+  rw [map_add, DirectSum.add_apply]
 
-section BasicGraded
+private lemma proj_zero (n : ℤ) : proj A n 0 = 0 := by
+  unfold proj
+  rw [map_zero, DirectSum.zero_apply]
 
-variable {R : Type*} [CommRing R] (A : ℤ → AddSubgroup R) [GradedRing A]
+private lemma proj_sum {ι : Type*} (s : Finset ι) (f : ι → R) (n : ℤ) :
+    proj A n (∑ i ∈ s, f i) = ∑ i ∈ s, proj A n (f i) := by
+  unfold proj
+  rw [map_sum]
+  exact DFinsupp.finsetSum_apply s (fun i => DirectSum.decomposeAddEquiv A (f i)) n
 
-/-- The degree-`n` homogeneous component `A n` viewed as an `(A 0)`-submodule of `R`. -/
-def gradeSubmodule (n : ℤ) : Submodule (A 0) R where
-  carrier := (A n : Set R)
-  zero_mem' := (A n).zero_mem
-  add_mem' := (A n).add_mem
-  smul_mem' c x hx := by
-    change (c : R) * x ∈ A n
-    simpa [zero_add] using SetLike.GradedMul.mul_mem c.2 hx
+private lemma proj_of_mem {n : ℤ} {r : R} (hr : r ∈ A n) : (proj A n r : R) = r := by
+  change (DirectSum.decompose A r n : R) = r
+  rw [DirectSum.decompose_of_mem A hr]
+  simp
 
-lemma decompose_mem_of_mem_ideal_span {n : ℤ} (N : Submodule (A 0) R)
-    (hN : N ≤ gradeSubmodule A n) {r : R} (hr : r ∈ Ideal.span (N : Set R)) :
-    (DirectSum.decompose A r n : R) ∈ N := by
+private lemma proj_of_mem_ne {n k : ℤ} {r : R} (hr : r ∈ A k) (hne : k ≠ n) :
+    proj A n r = 0 := by
+  apply Subtype.ext
+  change (DirectSum.decompose A r n : R) = 0
+  rw [DirectSum.decompose_of_mem_ne A hr hne]
+
+private lemma proj_mul_homog {n k : ℤ} (r : R) {x : R} (hx : x ∈ A k) :
+    (proj A n (r * x) : R) = (proj A (n - k) r : R) * x := by
   classical
-  rw [Ideal.span, Finsupp.mem_span_iff_linearCombination] at hr
-  obtain ⟨c, rfl⟩ := hr
-  rw [← GradedRing.proj_apply, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-  refine N.sum_mem fun y _ => ?_
-  rw [GradedRing.proj_apply, smul_eq_mul]
-  have hyA : (y : R) ∈ A n := hN y.2
-  have hmul : (DirectSum.decompose A (c y * (y : R)) n : R) =
-      (DirectSum.decompose A (c y) 0 : R) * (y : R) := by
-    have h := DirectSum.coe_decompose_mul_add_of_right_mem A (i := (0 : ℤ)) (j := n) (a := c y) hyA
-    rwa [zero_add] at h
-  rw [hmul]
-  exact N.smul_mem (DirectSum.decompose A (c y) 0) y.2
-
-lemma mem_of_mem_ideal_span {n : ℤ} (N : Submodule (A 0) R) (hN : N ≤ gradeSubmodule A n)
-    {x : R} (hx : x ∈ A n) (hspan : x ∈ Ideal.span (N : Set R)) : x ∈ N := by
-  have h := decompose_mem_of_mem_ideal_span A N hN hspan
-  rwa [DirectSum.decompose_of_mem_same A hx] at h
-
-/-- If `R` is Noetherian and `ℤ`-graded, then `A 0` is a Noetherian ring. -/
-lemma isNoetherianRing_gradeZero [IsNoetherianRing R] : IsNoetherianRing (A 0) := by
-  rw [isNoetherianRing_iff, isNoetherian_iff']
-  have : WellFoundedGT (Ideal R) := isNoetherian_iff'.mp (isNoetherianRing_iff.mp inferInstance)
-  let f : Ideal (A 0) → Ideal R := fun I => Ideal.map (algebraMap (A 0) R) I
-  have hstrict : StrictMono f := by
-    intro I J hIJ
-    refine lt_of_le_of_ne (Ideal.map_mono hIJ.le) fun heq => hIJ.ne (le_antisymm hIJ.le ?_)
-    intro x hxJ
-    let N : Submodule (A 0) R := Submodule.map (Algebra.linearMap (A 0) R) I
-    have hmem : (x : R) ∈ Ideal.span (N : Set R) := by
-      have h1 : (x : R) ∈ f J := Ideal.mem_map_of_mem (algebraMap (A 0) R) hxJ
-      rw [← heq] at h1
-      have h2 : f I = Ideal.span (N : Set R) := by
-        apply le_antisymm
-        · exact Ideal.map_le_iff_le_comap.mpr fun a ha =>
-            Ideal.subset_span ⟨a, ha, rfl⟩
-        · rw [Ideal.span_le]
-          rintro _ ⟨a, ha, rfl⟩
-          exact Ideal.mem_map_of_mem (algebraMap (A 0) R) ha
-      rwa [← h2]
-    have hle : N ≤ gradeSubmodule A 0 := by
-      rintro _ ⟨a, _, rfl⟩
-      exact a.2
-    have hxI := mem_of_mem_ideal_span A N hle x.2 hmem
-    rcases hxI with ⟨a, ha, hax⟩
-    have : a = x := Subtype.ext hax
-    rwa [← this]
-  exact hstrict.wellFoundedGT
-
-/-- If `R` is Noetherian and `ℤ`-graded, then every `gradeSubmodule A n` is a Noetherian
-`(A 0)`-module. -/
-lemma isNoetherian_gradeSubmodule [IsNoetherianRing R] (n : ℤ) :
-    IsNoetherian (A 0) (gradeSubmodule A n) := by
-  rw [isNoetherian_iff']
-  have : WellFoundedGT (Ideal R) := isNoetherian_iff'.mp (isNoetherianRing_iff.mp inferInstance)
-  let f : Submodule (A 0) (gradeSubmodule A n) → Ideal R :=
-    fun M => Ideal.span ((M.map (gradeSubmodule A n).subtype : Submodule (A 0) R) : Set R)
-  have hstrict : StrictMono f := by
-    intro M₁ M₂ hM
-    refine lt_of_le_of_ne (Ideal.span_mono (Submodule.map_mono hM.le)) fun heq =>
-      hM.ne (le_antisymm hM.le ?_)
-    intro x hx₂
-    have hmem : (x : R) ∈ f M₁ := by
-      rw [heq]
-      exact Ideal.subset_span ⟨x, hx₂, rfl⟩
-    have hle : M₁.map (gradeSubmodule A n).subtype ≤ gradeSubmodule A n := by
-      rintro _ ⟨y, _, rfl⟩
-      exact y.2
-    have hx₁ := mem_of_mem_ideal_span A (M₁.map (gradeSubmodule A n).subtype) hle x.2 hmem
-    rcases hx₁ with ⟨y, hy, hyx⟩
-    have : y = x := Subtype.ext hyx
-    rwa [← this]
-  exact hstrict.wellFoundedGT
-
-/-- A finitely generated module over a Noetherian `I`-adically complete ring is `I`-adically
-complete. -/
-lemma isAdicComplete_of_finite.{u} {S : Type u} [CommRing S] [IsNoetherianRing S]
-    (I : Ideal S) [IsAdicComplete I S]
-    (M : Type u) [AddCommGroup M] [Module S M] [Module.Finite S M] :
-    IsAdicComplete I M := by
-  rw [← AdicCompletion.of_bijective_iff]
-  have hS : Function.Bijective (AdicCompletion.of I S) :=
-    AdicCompletion.of_bijective_iff.mpr inferInstance
-  let e₁ : S ≃ₗ[S] AdicCompletion I S := LinearEquiv.ofBijective (AdicCompletion.of I S) hS
-  let e₂ : S ⊗[S] M ≃ₗ[S] AdicCompletion I S ⊗[S] M :=
-    TensorProduct.congr e₁ (LinearEquiv.refl S M)
-  let e₃ : AdicCompletion I S ⊗[S] M ≃ₗ[S] AdicCompletion I M :=
-    (AdicCompletion.ofTensorProductEquivOfFiniteNoetherian I M).restrictScalars S
-  let e : M ≃ₗ[S] AdicCompletion I M := (TensorProduct.lid S M).symm.trans (e₂.trans e₃)
-  have he : (e : M → AdicCompletion I M) = AdicCompletion.of I M := by
-    funext x
-    change e₃ (e₂ ((TensorProduct.lid S M).symm x)) = AdicCompletion.of I M x
-    have h1 : (TensorProduct.lid S M).symm x = (1 : S) ⊗ₜ[S] x := rfl
-    rw [h1]
-    have h2 : e₂ ((1 : S) ⊗ₜ[S] x) = (AdicCompletion.of I S 1) ⊗ₜ[S] x := rfl
-    rw [h2]
-    have h3 : AdicCompletion.of I S 1 = (1 : AdicCompletion I S) := rfl
-    rw [h3]
-    change AdicCompletion.ofTensorProduct I M ((1 : AdicCompletion I S) ⊗ₜ[S] x) =
-      AdicCompletion.of I M x
-    rw [AdicCompletion.ofTensorProduct_tmul, one_smul]
-  rw [← he]
-  exact e.bijective
-
-lemma listProd_mem_grade (l : List (ℤ × R)) (hl : ∀ p ∈ l, p.2 ∈ A p.1) :
-    (l.map Prod.snd).prod ∈ A (l.map Prod.fst).sum := by
-  induction l with
-  | nil =>
-    simpa using SetLike.GradedOne.one_mem (A := A)
-  | cons p t ih =>
-    simp only [List.map_cons, List.prod_cons, List.sum_cons]
-    exact SetLike.GradedMul.mul_mem (hl p (List.mem_cons_self ..))
-      (ih fun q hq => hl q (List.mem_cons_of_mem _ hq))
-
-lemma isUnit_of_not_mem_starLocal {m : Ideal R} (hloc : IsStarLocal A m)
-    {d : ℤ} {x : R} (hx : x ∈ A d) (hxm : x ∉ m) : IsUnit x := by
-  have hhom : (Ideal.span {x}).IsHomogeneous A :=
-    Ideal.homogeneous_span A {x} (fun y hy => by rw [Set.mem_singleton_iff.mp hy]; exact ⟨d, hx⟩)
-  by_contra hnu
-  have hne : Ideal.span {x} ≠ ⊤ := by
-    intro htop
-    exact hnu (Ideal.span_singleton_eq_top.mp htop)
-  exact hxm (hloc.2.2 _ hhom hne (Ideal.subset_span (Set.mem_singleton x)))
-
-lemma inv_mem_neg_grade {d : ℤ} (u : Rˣ) (hu : (u : R) ∈ A d) :
-    ((u⁻¹ : Rˣ) : R) ∈ A (-d) := by
-  have h1 := DirectSum.coe_decompose_mul_add_of_left_mem A (i := d) (j := -d)
-    (b := ((u⁻¹ : Rˣ) : R)) hu
-  rw [add_neg_cancel, Units.mul_inv] at h1
-  have h2 : (DirectSum.decompose A (1 : R) 0 : R) = 1 :=
-    DirectSum.decompose_of_mem_same A SetLike.GradedOne.one_mem
-  rw [h2] at h1
-  have h3 : ((u⁻¹ : Rˣ) : R) = (DirectSum.decompose A ((u⁻¹ : Rˣ) : R) (-d) : R) := by
-    calc ((u⁻¹ : Rˣ) : R)
-        = ((u⁻¹ : Rˣ) : R) * 1 := (mul_one _).symm
-      _ = ((u⁻¹ : Rˣ) : R) * ((u : R) * (DirectSum.decompose A ((u⁻¹ : Rˣ) : R) (-d) : R)) := by
-          rw [h1]
-      _ = (((u⁻¹ : Rˣ) : R) * (u : R)) * (DirectSum.decompose A ((u⁻¹ : Rˣ) : R) (-d) : R) := by
-          rw [mul_assoc]
-      _ = (DirectSum.decompose A ((u⁻¹ : Rˣ) : R) (-d) : R) := by
-          rw [Units.inv_mul, one_mul]
-  rw [h3]
-  exact (DirectSum.decompose A ((u⁻¹ : Rˣ) : R) (-d)).2
-
-lemma zpow_mem_grade {d : ℤ} (u : Rˣ) (hu : (u : R) ∈ A d) (q : ℤ) :
-    ((u ^ q : Rˣ) : R) ∈ A (q * d) := by
-  induction q using Int.induction_on with
-  | zero =>
-    simpa using SetLike.GradedOne.one_mem (A := A)
-  | succ k ih =>
-    have hmul : ((u ^ ((k : ℤ) + 1) : Rˣ) : R) = ((u ^ (k : ℤ) : Rˣ) : R) * (u : R) := by
-      rw [zpow_add, zpow_one, Units.val_mul]
-    rw [hmul, show ((k : ℤ) + 1) * d = (k : ℤ) * d + d by ring]
-    exact SetLike.GradedMul.mul_mem ih hu
-  | pred k ih =>
-    have hmul : ((u ^ (-(k : ℤ) - 1) : Rˣ) : R) = ((u ^ (-(k : ℤ)) : Rˣ) : R) * ((u⁻¹ : Rˣ) : R) := by
-      rw [sub_eq_add_neg, zpow_add, zpow_neg_one, Units.val_mul]
-    rw [hmul, show (-(k : ℤ) - 1) * d = (-(k : ℤ)) * d + (-d) by ring]
-    exact SetLike.GradedMul.mul_mem ih (inv_mem_neg_grade A u hu)
-
-lemma mem_pow_smul_of_mem_map_pow (m₀ : Ideal (A 0)) (k : ℕ) (n : ℤ)
-    (x : gradeSubmodule A n) (hx : (x : R) ∈ (m₀ ^ k).map (algebraMap (A 0) R)) :
-    x ∈ (m₀ ^ k • ⊤ : Submodule (A 0) (gradeSubmodule A n)) := by
-  classical
-  rw [Ideal.map, Ideal.span, Finsupp.mem_span_iff_linearCombination] at hx
-  obtain ⟨c, hc⟩ := hx
-  have hdec : (x : R) = GradedRing.proj A n (x : R) := by
-    rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same A x.2]
-  have hx_eq : x = ∑ y ∈ c.support,
-      (⟨(y : R), by
-        rcases y.2 with ⟨a, _, ha⟩
-        rw [← ha]; exact a.2⟩ : A 0) •
-      (⟨(DirectSum.decompose A (c y) n : R), (DirectSum.decompose A (c y) n).2⟩ :
-        gradeSubmodule A n) := by
-    apply Subtype.ext
-    rw [hdec, ← hc, Finsupp.linearCombination_apply, Finsupp.sum, map_sum,
-      AddSubmonoidClass.coe_finsetSum]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    rw [GradedRing.proj_apply, smul_eq_mul]
-    rcases y.2 with ⟨a, _, ha⟩
-    have hy0 : (y : R) ∈ A 0 := by rw [← ha]; exact a.2
-    have hmul : (DirectSum.decompose A (c y * (y : R)) n : R) =
-        (DirectSum.decompose A (c y) n : R) * (y : R) :=
-      DirectSum.coe_decompose_mul_of_right_mem_zero A hy0
-    change (DirectSum.decompose A (c y * (y : R)) n : R) = (y : R) * (DirectSum.decompose A (c y) n : R)
-    rw [hmul, mul_comm]
-  rw [hx_eq]
-  refine Submodule.sum_mem _ fun y _ => ?_
-  rcases y.2 with ⟨a, ha, hay⟩
-  have ha_eq : (⟨(y : R), by rw [← hay]; exact a.2⟩ : A 0) = a := Subtype.ext hay.symm
-  rw [ha_eq]
-  exact Submodule.smul_mem_smul ha Submodule.mem_top
-
-lemma mem_pow_of_mem_pow_smul {m : Ideal R} (k : ℕ) (n : ℤ)
-    (x : gradeSubmodule A n)
-    (hx : x ∈ ((m.comap (algebraMap (A 0) R)) ^ k • ⊤ : Submodule (A 0) (gradeSubmodule A n))) :
-    (x : R) ∈ m ^ k := by
-  have hmap : ((m.comap (algebraMap (A 0) R)) ^ k).map (algebraMap (A 0) R) ≤ m ^ k := by
-    rw [Ideal.map_pow]
-    exact Ideal.pow_right_mono Ideal.map_comap_le k
-  refine Submodule.smul_induction_on hx ?_ ?_
-  · intro r hr y _
-    have hr' : (r : R) ∈ m ^ k := hmap (Ideal.mem_map_of_mem (algebraMap (A 0) R) hr)
-    change (r : R) * (y : R) ∈ m ^ k
-    exact Ideal.mul_mem_right _ _ hr'
-  · intro a b ha hb
-    exact (m ^ k).add_mem ha hb
-
-end BasicGraded
-
-section CaseWithUnit
-
-variable {R : Type*} [CommRing R] (A : ℤ → AddSubgroup R) [GradedRing A]
-
-/-- If `m` is homogeneous and `u ∈ A d` is a homogeneous unit with `d > 0`, then `m ^ d ≤ m₀ · R`. -/
-lemma pow_le_map_of_unit {m : Ideal R} (hm : m.IsHomogeneous A)
-    {d : ℕ} (hd : 0 < d) (u : Rˣ) (hu : (u : R) ∈ A (d : ℤ)) :
-    m ^ d ≤ (m.comap (algebraMap (A 0) R)).map (algebraMap (A 0) R) := by
-  classical
-  let m₀ : Ideal (A 0) := m.comap (algebraMap (A 0) R)
-  let I₀ : Ideal R := m₀.map (algebraMap (A 0) R)
-  have hmul_mem_I₀ : ∀ (q : ℤ) (a : R), a ∈ m → a ∈ A (q * (d : ℤ)) → a ∈ I₀ := by
-    intro q a ham haA
-    have huq := zpow_mem_grade A u hu (-q)
-    have hbA : ((u ^ (-q) : Rˣ) : R) * a ∈ A 0 := by
-      have := SetLike.GradedMul.mul_mem huq haA
-      simpa [neg_mul, neg_add_cancel] using this
-    have hbm : (⟨((u ^ (-q) : Rˣ) : R) * a, hbA⟩ : A 0) ∈ m₀ := by
-      change ((u ^ (-q) : Rˣ) : R) * a ∈ m
-      exact m.mul_mem_left _ ham
-    have ha_eq : a = ((u ^ q : Rˣ) : R) * algebraMap (A 0) R ⟨((u ^ (-q) : Rˣ) : R) * a, hbA⟩ := by
-      change a = ((u ^ q : Rˣ) : R) * (((u ^ (-q) : Rˣ) : R) * a)
-      rw [← mul_assoc, ← Units.val_mul, ← zpow_add, add_neg_cancel, zpow_zero, Units.val_one, one_mul]
-    rw [ha_eq]
-    exact I₀.mul_mem_left _ (Ideal.mem_map_of_mem (algebraMap (A 0) R) hbm)
-  have hpow_le : ∀ k : ℕ, m ^ k ≤ Ideal.span
-      {x : R | ∃ l : List (ℤ × R), l.length = k ∧ (∀ p ∈ l, p.2 ∈ A p.1 ∧ p.2 ∈ m) ∧
-        x = (l.map Prod.snd).prod} := by
-    intro k
-    induction k with
-    | zero =>
-      rw [pow_zero, Ideal.one_eq_top]
-      intro r _
-      have h1 : (1 : R) ∈ Ideal.span
-          {x : R | ∃ l : List (ℤ × R), l.length = 0 ∧ (∀ p ∈ l, p.2 ∈ A p.1 ∧ p.2 ∈ m) ∧
-            x = (l.map Prod.snd).prod} :=
-        Ideal.subset_span ⟨[], rfl, by simp, by simp⟩
-      have hmul := Ideal.mul_mem_left _ r h1
-      rwa [mul_one] at hmul
-    | succ k ih =>
-      rw [pow_succ, Ideal.mul_le]
-      intro a ha b hb
-      have ha' := ih ha
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ ha'
-      · rintro _ ⟨l, hlen, hl, rfl⟩
-        rw [← DirectSum.sum_support_decompose A b, Finset.mul_sum]
-        refine Ideal.sum_mem _ fun j _ => ?_
-        have hbj : (DirectSum.decompose A b j : R) ∈ m := (hm.mem_iff.mp hb) j
-        have hmem : (DirectSum.decompose A b j : R) * (l.map Prod.snd).prod ∈
-            Ideal.span {x : R | ∃ l' : List (ℤ × R), l'.length = k + 1 ∧
-              (∀ p ∈ l', p.2 ∈ A p.1 ∧ p.2 ∈ m) ∧ x = (l'.map Prod.snd).prod} := by
-          refine Ideal.subset_span ⟨(j, (DirectSum.decompose A b j : R)) :: l, by simp [hlen], ?_, by simp⟩
-          intro p hp
-          rcases List.mem_cons.mp hp with rfl | hpl
-          · exact ⟨(DirectSum.decompose A b j).2, hbj⟩
-          · exact hl p hpl
-        simpa [mul_comm] using hmem
-      · simp
-      · intro x y _ _ hx hy
-        rw [add_mul]
-        exact Ideal.add_mem _ hx hy
-      · intro s x _ hx
-        rw [smul_eq_mul, mul_assoc]
-        exact Ideal.mul_mem_left _ s hx
-  refine (hpow_le d).trans (Ideal.span_le.mpr ?_)
-  rintro _ ⟨l, hlen, hl, rfl⟩
-  have : NeZero d := ⟨hd.ne'⟩
-  let pref : Fin (d + 1) → ZMod d := fun j =>
-    (((l.take j.1).map Prod.fst).sum : ZMod d)
-  have hcard : Fintype.card (ZMod d) < Fintype.card (Fin (d + 1)) := by
-    rw [ZMod.card, Fintype.card_fin]
-    exact Nat.lt_succ_self d
-  obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt pref hcard
-  wlog hlt : i < j generalizing i j
-  · exact this j i hij.symm heq.symm (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)
-  let p1 := l.take i.1
-  let p2 := (l.drop i.1).take (j.1 - i.1)
-  let p3 := l.drop j.1
-  have htake : l.take j.1 = p1 ++ p2 := by
-    have : l.take j.1 = l.take (i.1 + (j.1 - i.1)) := by
-      congr 1; omega
-    rw [this, List.take_add]
-  have hsplit : l = p1 ++ p2 ++ p3 := by
-    rw [← htake, List.take_append_drop]
-  have hp2_ne : p2 ≠ [] := by
-    intro hemp
-    have hlen2 : p2.length = j.1 - i.1 := by
-      simp only [p2, List.length_take, List.length_drop, hlen]
-      omega
-    rw [hemp] at hlen2
-    simp at hlen2
-    omega
-  have hsum_take : (l.take j.1).map Prod.fst = p1.map Prod.fst ++ p2.map Prod.fst := by
-    rw [htake, List.map_append]
-  have hdiv : (d : ℤ) ∣ (p2.map Prod.fst).sum := by
-    have hmod : (((p2.map Prod.fst).sum : ℤ) : ZMod d) = 0 := by
-      have hj : pref j = pref i + (((p2.map Prod.fst).sum : ℤ) : ZMod d) := by
-        simp only [pref, hsum_take, List.sum_append, Int.cast_add]
-        rfl
-      rw [heq] at hj
-      have := congrArg (fun z : ZMod d => z - pref i) hj
-      simpa using this.symm
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ d).mp hmod
-  obtain ⟨q, hq⟩ := hdiv
-  have hp2_sub : ∀ p ∈ p2, p ∈ l := fun p hp => by
-    rw [hsplit]
-    exact List.mem_append_left _ (List.mem_append_right _ hp)
-  have hp2_mem_A : (p2.map Prod.snd).prod ∈ A (q * (d : ℤ)) := by
-    have hmem := listProd_mem_grade A p2 (fun p hp => (hl p (hp2_sub p hp)).1)
-    rwa [hq, mul_comm] at hmem
-  have hp2_mem_m : (p2.map Prod.snd).prod ∈ m := by
-    cases hp2_eq : p2 with
-    | nil => exact absurd hp2_eq hp2_ne
-    | cons hd_p tl_p =>
-      simp only [List.map_cons, List.prod_cons]
-      have hmem_l : hd_p ∈ l := hp2_sub hd_p (by rw [hp2_eq]; exact List.mem_cons_self ..)
-      exact m.mul_mem_right _ (hl hd_p hmem_l).2
-  have hp2_I₀ : (p2.map Prod.snd).prod ∈ I₀ := hmul_mem_I₀ q _ hp2_mem_m hp2_mem_A
-  have hprod : (l.map Prod.snd).prod =
-      (p1.map Prod.snd).prod * (p3.map Prod.snd).prod * (p2.map Prod.snd).prod := by
-    conv_lhs => rw [hsplit]
-    simp only [List.map_append, List.prod_append]
-    ring
-  rw [hprod]
-  exact I₀.mul_mem_left _ hp2_I₀
-
-end CaseWithUnit
-
-section GreedyPigeonhole
-
-/-- Greedy bounded-prefix-sum reordering of a list of integers with `|a| ≤ D`. -/
-lemma exists_perm_bounded_prefix_sums {α : Type*} (deg : α → ℤ) (D : ℕ) (n : ℤ) :
-    ∀ (l : List α) (s : ℤ),
-      (∀ x ∈ l, (deg x).natAbs ≤ D) →
-      s + (l.map deg).sum = n →
-      min 0 n - (D : ℤ) ≤ s →
-      s ≤ max 0 n + (D : ℤ) →
-      ∃ l' : List α, l'.Perm l ∧
-        ∀ k ≤ l'.length,
-          min 0 n - (D : ℤ) ≤ s + ((l'.take k).map deg).sum ∧
-          s + ((l'.take k).map deg).sum ≤ max 0 n + (D : ℤ) := by
-  intro l
-  induction hlen : l.length generalizing l with
-  | zero =>
-    intro s _ _ hlo hhi
-    rw [List.length_eq_zero_iff] at hlen
-    subst hlen
-    refine ⟨[], List.Perm.refl _, fun k hk => ?_⟩
-    have hk0 : k = 0 := by simpa using hk
-    subst hk0
-    simp only [List.take_zero, List.map_nil, List.sum_nil, add_zero]
-    exact ⟨hlo, hhi⟩
-  | succ m ih =>
-    intro s hD hsum hlo hhi
-    have hne : l ≠ [] := fun h => by simp [h] at hlen
-    have hex : ∃ a ∈ l, min 0 n - (D : ℤ) ≤ s + deg a ∧ s + deg a ≤ max 0 n + (D : ℤ) := by
-      by_cases hsn : s ≤ n
-      · have hpos : ∃ a ∈ l, 0 ≤ deg a := by
-          by_contra hneg
-          push Not at hneg
-          have hlt : (l.map deg).sum < 0 := by
-            cases l with
-            | nil => exact absurd rfl hne
-            | cons x xs =>
-              simp only [List.map_cons, List.sum_cons]
-              have hx : deg x < 0 := hneg x (List.mem_cons_self ..)
-              have hxs : (xs.map deg).sum ≤ 0 := by
-                have hle : ∀ z ∈ xs.map deg, z ≤ 0 := by
-                  rintro z hz
-                  rcases List.mem_map.mp hz with ⟨y, hy, rfl⟩
-                  exact (hneg y (List.mem_cons_of_mem _ hy)).le
-                clear hx hlen hne hD hsum hlo hhi hsn hneg ih
-                induction xs with
-                | nil => simp
-                | cons w ws ihw =>
-                  simp only [List.map_cons, List.sum_cons] at hle ⊢
-                  have h1 : deg w ≤ 0 := hle (deg w) (List.mem_cons_self ..)
-                  have h2 : (ws.map deg).sum ≤ 0 := ihw fun z hz => hle z (List.mem_cons_of_mem _ hz)
-                  omega
-              omega
-          omega
-        obtain ⟨a, hal, ha0⟩ := hpos
-        have haD : deg a ≤ (D : ℤ) := by
-          have := hD a hal
-          omega
-        refine ⟨a, hal, ?_, ?_⟩ <;> omega
-      · have hneg : ∃ a ∈ l, deg a < 0 := by
-          by_contra hpos
-          push Not at hpos
-          have hge : 0 ≤ (l.map deg).sum := by
-            have : ∀ z ∈ l.map deg, 0 ≤ z := by
-              rintro z hz
-              rcases List.mem_map.mp hz with ⟨y, hy, rfl⟩
-              exact hpos y hy
-            clear hlen hne hD hsum hlo hhi hsn hpos ih
-            induction l with
-            | nil => simp
-            | cons w ws ihw =>
-              simp only [List.map_cons, List.sum_cons] at this ⊢
-              have h1 : 0 ≤ deg w := this (deg w) (List.mem_cons_self ..)
-              have h2 : 0 ≤ (ws.map deg).sum := ihw fun z hz => this z (List.mem_cons_of_mem _ hz)
-              omega
-          omega
-        obtain ⟨a, hal, ha0⟩ := hneg
-        have haD : -(D : ℤ) ≤ deg a := by
-          have := hD a hal
-          omega
-        refine ⟨a, hal, ?_, ?_⟩ <;> omega
-    obtain ⟨a, hal, hlo', hhi'⟩ := hex
-    obtain ⟨l₁, l₂, rfl⟩ := List.append_of_mem hal
-    let rest := l₁ ++ l₂
-    have hperm_step : (a :: rest).Perm (l₁ ++ a :: l₂) := List.perm_middle.symm
-    have hlen_rest : rest.length = m := by
-      have := hperm_step.length_eq
-      simp only [List.length_cons] at this
-      omega
-    have hD_rest : ∀ x ∈ rest, (deg x).natAbs ≤ D := fun x hx =>
-      hD x (hperm_step.subset (List.mem_cons_of_mem a hx))
-    have hsum_rest : (s + deg a) + (rest.map deg).sum = n := by
-      have hms : ((a :: rest).map deg).sum = ((l₁ ++ a :: l₂).map deg).sum :=
-        (hperm_step.map deg).sum_eq
-      simp only [List.map_cons, List.sum_cons] at hms
-      omega
-    obtain ⟨rest', hperm', hbound'⟩ := ih rest hlen_rest (s + deg a) hD_rest hsum_rest hlo' hhi'
-    refine ⟨a :: rest', (List.Perm.cons a hperm').trans hperm_step, ?_⟩
-    intro k hk
-    cases k with
-    | zero =>
-      simp only [List.take_zero, List.map_nil, List.sum_nil, add_zero]
-      exact ⟨hlo, hhi⟩
-    | succ k' =>
-      have hk' : k' ≤ rest'.length := by simpa using hk
-      have hb := hbound' k' hk'
-      simp only [List.take_succ_cons, List.map_cons, List.sum_cons]
-      rw [← add_assoc]
-      exact hb
-
-/-- Pigeonhole peeling step: any list of length `≥ 2*D + |n| + 1` with elements of degree
-in `[-D, D]` and total sum `n` splits (up to permutation) into a nonempty zero-sum sublist
-of length `≤ 2*D + |n| + 1` and a remainder of sum `n`. -/
-lemma exists_zero_sum_peel {α : Type*} (deg : α → ℤ) (D : ℕ) (n : ℤ) (l : List α)
-    (hD : ∀ x ∈ l, (deg x).natAbs ≤ D)
-    (hsum : (l.map deg).sum = n)
-    (hlen : 2 * D + n.natAbs + 1 ≤ l.length) :
-    ∃ (mid rest : List α),
-      (mid ++ rest).Perm l ∧
-      mid ≠ [] ∧
-      mid.length ≤ 2 * D + n.natAbs + 1 ∧
-      (mid.map deg).sum = 0 ∧
-      (rest.map deg).sum = n := by
-  classical
-  let M : ℕ := 2 * D + n.natAbs + 1
-  have hlo0 : min 0 n - (D : ℤ) ≤ 0 := by omega
-  have hhi0 : (0 : ℤ) ≤ max 0 n + (D : ℤ) := by omega
-  obtain ⟨l', hperm, hbound⟩ :=
-    exists_perm_bounded_prefix_sums deg D n l 0 hD (by simpa using hsum) hlo0 hhi0
-  let lo : ℤ := min 0 n - (D : ℤ)
-  let hi : ℤ := max 0 n + (D : ℤ)
-  let I : Finset ℤ := Finset.Icc lo hi
-  have hcard_I : I.card = M := by
-    simp only [I, Int.card_Icc, lo, hi, M]
-    omega
-  have hlen' : M ≤ l'.length := by rw [hperm.length_eq]; exact hlen
-  let f : Fin (M + 1) → I := fun j =>
-    ⟨((l'.take j.1).map deg).sum, by
-      have hj : j.1 ≤ l'.length := le_trans (Nat.le_of_lt_succ j.2) hlen'
-      have hb := hbound j.1 hj
-      simp only [zero_add] at hb
-      exact Finset.mem_Icc.mpr hb⟩
-  have hcard : Fintype.card I < Fintype.card (Fin (M + 1)) := by
-    rw [Fintype.card_coe, hcard_I, Fintype.card_fin]
-    exact Nat.lt_succ_self M
-  obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
-  wlog hlt : i < j generalizing i j
-  · exact this j i hij.symm heq.symm (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)
-  let p1 := l'.take i.1
-  let mid := (l'.drop i.1).take (j.1 - i.1)
-  let p3 := l'.drop j.1
-  let rest := p1 ++ p3
-  have htake_j : l'.take j.1 = p1 ++ mid := by
-    have : l'.take j.1 = l'.take (i.1 + (j.1 - i.1)) := by congr 1; omega
-    rw [this, List.take_add]
-  have hsplit : l' = p1 ++ mid ++ p3 := by
-    rw [← htake_j, List.take_append_drop]
-  have hperm_mr : (mid ++ rest).Perm l := by
-    have h1 : (mid ++ rest).Perm l' := by
-      rw [hsplit]
-      have ha : (mid ++ (p1 ++ p3)).Perm ((mid ++ p1) ++ p3) := by
-        rw [List.append_assoc]
-      have hb : ((mid ++ p1) ++ p3).Perm ((p1 ++ mid) ++ p3) :=
-        List.Perm.append_right p3 List.perm_append_comm
-      exact ha.trans hb
-    exact h1.trans hperm
-  have hj_le : j.1 ≤ l'.length := le_trans (Nat.le_of_lt_succ j.2) hlen'
-  have hmid_len : mid.length = j.1 - i.1 := by
-    simp only [mid, List.length_take, List.length_drop]
-    omega
-  have hmid_ne : mid ≠ [] := by
-    intro h
-    rw [h] at hmid_len
-    simp at hmid_len
-    omega
-  have hmid_le : mid.length ≤ M := by
-    rw [hmid_len]
-    omega
-  have hmid_sum : (mid.map deg).sum = 0 := by
-    have hval : ((l'.take i.1).map deg).sum = ((l'.take j.1).map deg).sum :=
-      congrArg Subtype.val heq
-    rw [htake_j, List.map_append, List.sum_append] at hval
-    change (p1.map deg).sum = (p1.map deg).sum + (mid.map deg).sum at hval
-    omega
-  have hrest_sum : (rest.map deg).sum = n := by
-    have htot : ((mid ++ rest).map deg).sum = (l.map deg).sum := (hperm_mr.map deg).sum_eq
-    rw [List.map_append, List.sum_append, hmid_sum, zero_add, hsum] at htot
-    exact htot
-  exact ⟨mid, rest, hperm_mr, hmid_ne, hmid_le, hmid_sum, hrest_sum⟩
-
-end GreedyPigeonhole
-
-section CaseWithoutUnit
-
-variable {R : Type*} [CommRing R] [IsNoetherianRing R] (A : ℤ → AddSubgroup R) [GradedRing A]
-
-/-- Helper: in a Noetherian ring, any ideal `Ideal.span T` is generated by a finite subset of `T`. -/
-lemma exists_finset_span_eq (T : Set R) :
-    ∃ s : Finset R, (s : Set R) ⊆ T ∧ Ideal.span (s : Set R) = Ideal.span T := by
-  classical
-  have hfg : (Ideal.span T).FG := IsNoetherian.noetherian _
-  obtain ⟨g, hg⟩ := hfg
-  have hsub : ∀ x ∈ g, ∃ s : Finset R, (s : Set R) ⊆ T ∧ x ∈ Ideal.span (s : Set R) := by
-    intro x hx
-    have hmem : x ∈ Ideal.span T := by rw [← hg]; exact Ideal.subset_span hx
-    rw [Ideal.span, Finsupp.mem_span_iff_linearCombination] at hmem
-    obtain ⟨c, rfl⟩ := hmem
-    refine ⟨c.support.image Subtype.val, ?_, ?_⟩
-    · intro z hz
-      rcases Finset.mem_image.mp hz with ⟨y, _, rfl⟩
-      exact y.2
-    · rw [Finsupp.linearCombination_apply, Finsupp.sum]
-      refine Ideal.sum_mem _ fun y hy => Ideal.mul_mem_left _ (c y) (Ideal.subset_span ?_)
-      exact Finset.mem_image.mpr ⟨y, hy, rfl⟩
-  choose f hf_sub hf_mem using hsub
-  let s : Finset R := g.attach.biUnion fun x => f x.1 x.2
-  refine ⟨s, ?_, le_antisymm (Ideal.span_mono ?_) ?_⟩
-  · intro y hy
-    rcases Finset.mem_biUnion.mp hy with ⟨x, _, hyx⟩
-    exact hf_sub x.1 x.2 hyx
-  · intro y hy
-    rcases Finset.mem_biUnion.mp hy with ⟨x, _, hyx⟩
-    exact hf_sub x.1 x.2 hyx
-  · rw [← hg, Ideal.span_le]
-    intro x hx
-    have hle : (f x hx : Set R) ⊆ (s : Set R) := by
-      intro y hy
-      exact Finset.mem_biUnion.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, hy⟩
-    exact Ideal.span_mono hle (hf_mem x hx)
-
-/-- A Noetherian `ℤ`-graded ring is finitely generated as an `(A 0)`-algebra by homogeneous
-elements of nonzero degree. -/
-lemma exists_finset_nonzero_alg_gen :
-    ∃ G : Finset (ℤ × R),
-      (∀ p ∈ G, p.1 ≠ 0 ∧ p.2 ∈ A p.1) ∧
-      Algebra.adjoin (A 0) (Prod.snd '' (G : Set (ℤ × R))) = ⊤ := by
-  classical
-  have : IsNoetherianRing (A 0) := isNoetherianRing_gradeZero A
-  -- Positive part
-  let Tpos : Set R := {x : R | ∃ d : ℤ, 0 < d ∧ x ∈ A d}
-  obtain ⟨spos, hspos_sub, hspos_eq⟩ := exists_finset_span_eq Tpos
-  have hdeg_pos : ∀ x ∈ spos, ∃ d : ℕ, 0 < d ∧ x ∈ A (d : ℤ) := by
-    intro x hx
-    rcases hspos_sub hx with ⟨d, hd, hxd⟩
-    refine ⟨d.toNat, by omega, ?_⟩
-    have : ((d.toNat : ℤ)) = d := Int.toNat_of_nonneg hd.le
-    rwa [this]
-  choose dpos hdpos_pos hdpos_mem using hdeg_pos
-  let Dpos : ℕ := spos.attach.sup fun x => dpos x.1 x.2
-  have hfg_grade : ∀ k : ℤ, ∃ s : Finset (gradeSubmodule A k),
-      Submodule.span (A 0) (s : Set (gradeSubmodule A k)) = ⊤ := fun k => by
-    have : IsNoetherian (A 0) (gradeSubmodule A k) := isNoetherian_gradeSubmodule A k
-    exact IsNoetherian.noetherian _
-  choose genMod hgenMod using hfg_grade
-  let Gpos : Finset (ℤ × R) :=
-    (Finset.Icc 1 Dpos).biUnion fun k =>
-      (genMod (k : ℤ)).image fun x : gradeSubmodule A (k : ℤ) => ((k : ℤ), x.1)
-  -- Negative part
-  let Tneg : Set R := {x : R | ∃ d : ℤ, d < 0 ∧ x ∈ A d}
-  obtain ⟨sneg, hsneg_sub, hsneg_eq⟩ := exists_finset_span_eq Tneg
-  have hdeg_neg : ∀ x ∈ sneg, ∃ d : ℕ, 0 < d ∧ x ∈ A (-(d : ℤ)) := by
-    intro x hx
-    rcases hsneg_sub hx with ⟨d, hd, hxd⟩
-    refine ⟨(-d).toNat, by omega, ?_⟩
-    have : -(((-d).toNat : ℤ)) = d := by omega
-    rwa [this]
-  choose dneg hdneg_pos hdneg_mem using hdeg_neg
-  let Dneg : ℕ := sneg.attach.sup fun x => dneg x.1 x.2
-  let Gneg : Finset (ℤ × R) :=
-    (Finset.Icc 1 Dneg).biUnion fun k =>
-      (genMod (-(k : ℤ))).image fun x : gradeSubmodule A (-(k : ℤ)) => ((-(k : ℤ)), x.1)
-  let G : Finset (ℤ × R) := Gpos ∪ Gneg
-  refine ⟨G, ?_, ?_⟩
-  · intro p hp
-    rcases Finset.mem_union.mp hp with hp | hp
-    · rcases Finset.mem_biUnion.mp hp with ⟨k, hk, hpk⟩
-      rcases Finset.mem_image.mp hpk with ⟨x, _, rfl⟩
-      have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
-      exact ⟨by omega, x.2⟩
-    · rcases Finset.mem_biUnion.mp hp with ⟨k, hk, hpk⟩
-      rcases Finset.mem_image.mp hpk with ⟨x, _, rfl⟩
-      have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
-      exact ⟨by omega, x.2⟩
-  · let B : Subalgebra (A 0) R := Algebra.adjoin (A 0) (Prod.snd '' (G : Set (ℤ × R)))
-    have hpos_base : ∀ k : ℕ, 1 ≤ k → k ≤ Dpos → ∀ x ∈ A (k : ℤ), x ∈ B := by
-      intro k hk1 hkD x hx
-      have htop : (⟨x, hx⟩ : gradeSubmodule A (k : ℤ)) ∈
-          Submodule.span (A 0) ((genMod (k : ℤ) : Finset _) : Set (gradeSubmodule A (k : ℤ))) := by
-        rw [hgenMod (k : ℤ)]; exact Submodule.mem_top
-      have hmem : ∀ y : gradeSubmodule A (k : ℤ),
-          y ∈ Submodule.span (A 0) ((genMod (k : ℤ) : Finset _) : Set (gradeSubmodule A (k : ℤ))) →
-          (y : R) ∈ B := by
-        intro y hy
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
-        · intro z hz
-          apply Algebra.subset_adjoin
-          refine ⟨((k : ℤ), z.1), ?_, rfl⟩
-          exact Finset.mem_union_left _ (Finset.mem_biUnion.mpr
-            ⟨k, Finset.mem_Icc.mpr ⟨hk1, hkD⟩, Finset.mem_image.mpr ⟨z, hz, rfl⟩⟩)
-        · exact B.zero_mem
-        · intro a b _ _ ha hb; exact B.add_mem ha hb
-        · intro c a _ ha; exact B.smul_mem ha c
-      exact hmem ⟨x, hx⟩ htop
-    have hpos_all : ∀ k : ℕ, 0 < k → ∀ x ∈ A (k : ℤ), x ∈ B := by
-      intro k
-      induction k using Nat.strong_induction_on with
-      | h k ih =>
-        intro hk x hx
-        by_cases hkD : k ≤ Dpos
-        · exact hpos_base k hk hkD x hx
-        · have hxI : x ∈ Ideal.span (spos : Set R) := by
-            rw [hspos_eq]
-            exact Ideal.subset_span ⟨(k : ℤ), by omega, hx⟩
-          rw [Ideal.span, Finsupp.mem_span_iff_linearCombination] at hxI
-          obtain ⟨c, hc⟩ := hxI
-          have hdec : x = GradedRing.proj A (k : ℤ) x := by
-            rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same A hx]
-          rw [hdec, ← hc, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-          refine B.sum_mem fun y _ => ?_
-          rw [GradedRing.proj_apply, smul_eq_mul]
-          have hy_d : dpos y.1 y.2 ≤ Dpos :=
-            Finset.le_sup (f := fun z : {a // a ∈ spos} => dpos z.1 z.2) (Finset.mem_attach _ y)
-          have hy_pos : 0 < dpos y.1 y.2 := hdpos_pos y.1 y.2
-          have hy_mem : (y : R) ∈ A (dpos y.1 y.2 : ℤ) := hdpos_mem y.1 y.2
-          have hmul : (DirectSum.decompose A (c y * (y : R)) (k : ℤ) : R) =
-              (DirectSum.decompose A (c y) ((k - dpos y.1 y.2 : ℕ) : ℤ) : R) * (y : R) := by
-            have hk_eq : ((k - dpos y.1 y.2 : ℕ) : ℤ) + (dpos y.1 y.2 : ℤ) = (k : ℤ) := by omega
-            have h := DirectSum.coe_decompose_mul_add_of_right_mem A
-              (i := ((k - dpos y.1 y.2 : ℕ) : ℤ)) (j := (dpos y.1 y.2 : ℤ)) (a := c y) hy_mem
-            rwa [hk_eq] at h
-          rw [hmul]
-          have h1 : (DirectSum.decompose A (c y) ((k - dpos y.1 y.2 : ℕ) : ℤ) : R) ∈ B :=
-            ih (k - dpos y.1 y.2) (by omega) (by omega) _ (DirectSum.decompose A (c y) _).2
-          have h2 : (y : R) ∈ B := hpos_base (dpos y.1 y.2) hy_pos hy_d y.1 hy_mem
-          exact B.mul_mem h1 h2
-    have hneg_base : ∀ k : ℕ, 1 ≤ k → k ≤ Dneg → ∀ x ∈ A (-(k : ℤ)), x ∈ B := by
-      intro k hk1 hkD x hx
-      have htop : (⟨x, hx⟩ : gradeSubmodule A (-(k : ℤ))) ∈
-          Submodule.span (A 0) ((genMod (-(k : ℤ)) : Finset _) : Set (gradeSubmodule A (-(k : ℤ)))) := by
-        rw [hgenMod (-(k : ℤ))]; exact Submodule.mem_top
-      have hmem : ∀ y : gradeSubmodule A (-(k : ℤ)),
-          y ∈ Submodule.span (A 0) ((genMod (-(k : ℤ)) : Finset _) : Set (gradeSubmodule A (-(k : ℤ)))) →
-          (y : R) ∈ B := by
-        intro y hy
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
-        · intro z hz
-          apply Algebra.subset_adjoin
-          refine ⟨(-(k : ℤ), z.1), ?_, rfl⟩
-          exact Finset.mem_union_right _ (Finset.mem_biUnion.mpr
-            ⟨k, Finset.mem_Icc.mpr ⟨hk1, hkD⟩, Finset.mem_image.mpr ⟨z, hz, rfl⟩⟩)
-        · exact B.zero_mem
-        · intro a b _ _ ha hb; exact B.add_mem ha hb
-        · intro c a _ ha; exact B.smul_mem ha c
-      exact hmem ⟨x, hx⟩ htop
-    have hneg_all : ∀ k : ℕ, 0 < k → ∀ x ∈ A (-(k : ℤ)), x ∈ B := by
-      intro k
-      induction k using Nat.strong_induction_on with
-      | h k ih =>
-        intro hk x hx
-        by_cases hkD : k ≤ Dneg
-        · exact hneg_base k hk hkD x hx
-        · have hxI : x ∈ Ideal.span (sneg : Set R) := by
-            rw [hsneg_eq]
-            exact Ideal.subset_span ⟨-(k : ℤ), by omega, hx⟩
-          rw [Ideal.span, Finsupp.mem_span_iff_linearCombination] at hxI
-          obtain ⟨c, hc⟩ := hxI
-          have hdec : x = GradedRing.proj A (-(k : ℤ)) x := by
-            rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same A hx]
-          rw [hdec, ← hc, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-          refine B.sum_mem fun y _ => ?_
-          rw [GradedRing.proj_apply, smul_eq_mul]
-          have hy_d : dneg y.1 y.2 ≤ Dneg :=
-            Finset.le_sup (f := fun z : {a // a ∈ sneg} => dneg z.1 z.2) (Finset.mem_attach _ y)
-          have hy_pos : 0 < dneg y.1 y.2 := hdneg_pos y.1 y.2
-          have hy_mem : (y : R) ∈ A (-(dneg y.1 y.2 : ℤ)) := hdneg_mem y.1 y.2
-          have hmul : (DirectSum.decompose A (c y * (y : R)) (-(k : ℤ)) : R) =
-              (DirectSum.decompose A (c y) (-((k - dneg y.1 y.2 : ℕ) : ℤ)) : R) * (y : R) := by
-            have hk_eq : -((k - dneg y.1 y.2 : ℕ) : ℤ) + (-(dneg y.1 y.2 : ℤ)) = -(k : ℤ) := by omega
-            have h := DirectSum.coe_decompose_mul_add_of_right_mem A
-              (i := -((k - dneg y.1 y.2 : ℕ) : ℤ)) (j := -(dneg y.1 y.2 : ℤ)) (a := c y) hy_mem
-            rwa [hk_eq] at h
-          rw [hmul]
-          have h1 : (DirectSum.decompose A (c y) (-((k - dneg y.1 y.2 : ℕ) : ℤ)) : R) ∈ B :=
-            ih (k - dneg y.1 y.2) (by omega) (by omega) _ (DirectSum.decompose A (c y) _).2
-          have h2 : (y : R) ∈ B := hneg_base (dneg y.1 y.2) hy_pos hy_d y.1 hy_mem
-          exact B.mul_mem h1 h2
-    rw [eq_top_iff]
-    intro r _
-    rw [← DirectSum.sum_support_decompose A r]
-    refine B.sum_mem fun d _ => ?_
-    rcases lt_trichotomy d 0 with hd | rfl | hd
-    · have hk : 0 < (-d).toNat := by omega
-      have hdeq : -(((-d).toNat : ℤ)) = d := by omega
-      exact hneg_all (-d).toNat hk _ (hdeq.symm ▸ (DirectSum.decompose A r d).2)
-    · exact B.algebraMap_mem (DirectSum.decompose A r 0)
-    · have hk : 0 < d.toNat := by omega
-      have hdeq : (d.toNat : ℤ) = d := by omega
-      exact hpos_all d.toNat hk _ (hdeq.symm ▸ (DirectSum.decompose A r d).2)
-
-/-- Core comparison in the case with no homogeneous units of nonzero degree. -/
-lemma exists_mul_pow_inter_le_of_no_unit {m : Ideal R} (hloc : IsStarLocal A m)
-    (hno : ¬ ∃ (d : ℤ) (u : Rˣ), d ≠ 0 ∧ (u : R) ∈ A d) (n : ℤ) :
-    ∃ M : ℕ, 0 < M ∧ ∀ k : ℕ, ∀ x : gradeSubmodule A n,
-      (x : R) ∈ m ^ (k * M) →
-      x ∈ ((m.comap (algebraMap (A 0) R)) ^ k • ⊤ : Submodule (A 0) (gradeSubmodule A n)) := by
-  classical
-  have : IsNoetherianRing (A 0) := isNoetherianRing_gradeZero A
-  let m₀ : Ideal (A 0) := m.comap (algebraMap (A 0) R)
-  have hmem_m_of_ne : ∀ d : ℤ, d ≠ 0 → ∀ x ∈ A d, x ∈ m := by
-    intro d hd x hx
-    by_contra hxm
-    have hu : IsUnit x := isUnit_of_not_mem_starLocal A hloc hx hxm
-    obtain ⟨u, rfl⟩ := hu
-    exact hno ⟨d, u, hd, hx⟩
-  obtain ⟨G, hG_prop, hG_gen⟩ := exists_finset_nonzero_alg_gen A
-  obtain ⟨g₀, hg₀⟩ := (IsNoetherian.noetherian m₀ : m₀.FG)
-  let G₀ : Finset (ℤ × R) := g₀.image fun a : A 0 => ((0 : ℤ), a.1)
-  let Z : Finset (ℤ × R) := G ∪ G₀
-  have hZ_prop : ∀ p ∈ Z, p.2 ∈ A p.1 ∧ p.2 ∈ m := by
-    intro p hp
-    rcases Finset.mem_union.mp hp with hp | hp
-    · obtain ⟨hne, hA⟩ := hG_prop p hp
-      exact ⟨hA, hmem_m_of_ne p.1 hne p.2 hA⟩
-    · rcases Finset.mem_image.mp hp with ⟨a, ha, rfl⟩
-      have ham₀ : a ∈ m₀ := by rw [← hg₀]; exact Ideal.subset_span ha
-      exact ⟨a.2, ham₀⟩
-  let S : ℕ → Submodule (A 0) R := fun N =>
-    Submodule.span (A 0)
-      {x : R | ∃ l : List (ℤ × R), (∀ p ∈ l, p ∈ Z) ∧ N ≤ l.length ∧ x = (l.map Prod.snd).prod}
-  have hS0 : S 0 = ⊤ := by
-    let B : Subalgebra (A 0) R :=
-      { carrier := (S 0 : Set R)
-        mul_mem' := fun {a b} ha hb => by
-          refine Submodule.span_induction ?_ ?_ ?_ ?_ ha
-          · rintro _ ⟨l₁, hl₁, _, rfl⟩
-            refine Submodule.span_induction ?_ ?_ ?_ ?_ hb
-            · rintro _ ⟨l₂, hl₂, _, rfl⟩
-              refine Submodule.subset_span ⟨l₁ ++ l₂, ?_, Nat.zero_le _, by simp⟩
-              intro p hp
-              rcases List.mem_append.mp hp with h | h
-              · exact hl₁ p h
-              · exact hl₂ p h
-            · simp
-            · intro x y _ _ hx hy; rw [mul_add]; exact (S 0).add_mem hx hy
-            · intro c x _ hx; rw [mul_smul_comm]; exact (S 0).smul_mem c hx
-          · simp
-          · intro x y _ _ hx hy; rw [add_mul]; exact (S 0).add_mem hx hy
-          · intro c x _ hx; rw [smul_mul_assoc]; exact (S 0).smul_mem c hx
-        one_mem' := Submodule.subset_span ⟨[], by simp, Nat.zero_le _, by simp⟩
-        add_mem' := (S 0).add_mem
-        zero_mem' := (S 0).zero_mem
-        algebraMap_mem' := fun c => by
-          have h1 : (1 : R) ∈ S 0 := Submodule.subset_span ⟨[], by simp, Nat.zero_le _, by simp⟩
-          simpa [Algebra.algebraMap_eq_smul_one] using (S 0).smul_mem c h1 }
-    have hGB : Algebra.adjoin (A 0) (Prod.snd '' (G : Set (ℤ × R))) ≤ B := by
-      rw [Algebra.adjoin_le_iff]
-      rintro _ ⟨p, hp, rfl⟩
-      exact Submodule.subset_span
-        ⟨[p], fun q hq => Finset.mem_union_left _ (by rwa [List.mem_singleton.mp hq]),
-          Nat.zero_le _, by simp⟩
-    rw [hG_gen] at hGB
-    rw [eq_top_iff]
-    intro r _
-    exact hGB trivial
-  have hS1 : ∀ a ∈ m, a ∈ S 1 := by
-    intro a ham
-    rw [← DirectSum.sum_support_decompose A a]
-    refine (S 1).sum_mem fun d _ => ?_
-    have had : (DirectSum.decompose A a d : R) ∈ m := (hloc.1.mem_iff.mp ham) d
-    by_cases hd0 : d = 0
-    · subst hd0
-      have hm₀_mem : DirectSum.decompose A a 0 ∈ m₀ := had
-      rw [← hg₀, Finsupp.mem_span_iff_linearCombination] at hm₀_mem
-      obtain ⟨c, hc⟩ := hm₀_mem
-      have hval : (DirectSum.decompose A a 0 : R) =
-          ∑ y ∈ c.support, (c y) • ((y.1 : A 0) : R) := by
-        rw [← hc, Finsupp.linearCombination_apply, Finsupp.sum, AddSubmonoidClass.coe_finsetSum]
-        rfl
-      rw [hval]
-      refine (S 1).sum_mem fun y _ => (S 1).smul_mem (c y) ?_
-      refine Submodule.subset_span ⟨[((0 : ℤ), y.1.1)], ?_, le_rfl, by simp⟩
-      intro p hp
-      rw [List.mem_singleton.mp hp]
-      exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨y.1, y.2, rfl⟩)
-    · have haS0 : (DirectSum.decompose A a d : R) ∈ S 0 := by rw [hS0]; trivial
-      rw [Finsupp.mem_span_iff_linearCombination] at haS0
-      obtain ⟨c, hc⟩ := haS0
-      have hdec : (DirectSum.decompose A a d : R) =
-          GradedRing.proj A d (DirectSum.decompose A a d : R) := by
-        rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same A (DirectSum.decompose A a d).2]
-      rw [hdec, ← hc, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-      refine (S 1).sum_mem fun y _ => ?_
-      rw [GradedRing.proj_apply]
-      rcases y.2 with ⟨l, hlZ, _, hyl⟩
-      have hlA : (l.map Prod.snd).prod ∈ A (l.map Prod.fst).sum :=
-        listProd_mem_grade A l fun p hp => (hZ_prop p (hlZ p hp)).1
-      have hsmul : (c y) • (y : R) ∈ A (l.map Prod.fst).sum := by
-        change ((c y : A 0) : R) * (y : R) ∈ A (l.map Prod.fst).sum
-        rw [hyl]
-        simpa [zero_add] using SetLike.GradedMul.mul_mem (c y).2 hlA
-      by_cases hsum : (l.map Prod.fst).sum = d
-      · have hsmul' : (c y) • (y : R) ∈ A d := hsum ▸ hsmul
-        rw [DirectSum.decompose_of_mem_same A hsmul']
-        have hl_ne : l ≠ [] := by
-          intro h
-          rw [h] at hsum
-          simp at hsum
-          exact hd0 hsum.symm
-        have hl_len : 1 ≤ l.length := Nat.pos_of_ne_zero (List.length_pos_iff.mpr hl_ne).ne'
-        exact (S 1).smul_mem (c y) (Submodule.subset_span ⟨l, hlZ, hl_len, hyl⟩)
-      · rw [DirectSum.decompose_of_mem_ne A hsmul hsum]
-        exact (S 1).zero_mem
-  have hSN : ∀ N : ℕ, ∀ a ∈ m ^ N, a ∈ S N := by
-    intro N
-    induction N with
-    | zero => intro a _; rw [hS0]; trivial
-    | succ N ih =>
-      intro a ha
-      rw [pow_succ] at ha
-      refine Submodule.mul_induction_on ha ?_ ?_
-      · intro x hx y hy
-        have hxS := ih x hx
-        have hyS := hS1 y hy
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hxS
-        · rintro _ ⟨l₁, hl₁, hlen₁, rfl⟩
-          refine Submodule.span_induction ?_ ?_ ?_ ?_ hyS
-          · rintro _ ⟨l₂, hl₂, hlen₂, rfl⟩
-            refine Submodule.subset_span ⟨l₁ ++ l₂, ?_, by simp; omega, by simp⟩
-            intro p hp
-            rcases List.mem_append.mp hp with h | h
-            · exact hl₁ p h
-            · exact hl₂ p h
-          · simp
-          · intro u v _ _ hu hv; rw [mul_add]; exact (S (N + 1)).add_mem hu hv
-          · intro c u _ hu; rw [mul_smul_comm]; exact (S (N + 1)).smul_mem c hu
-        · simp
-        · intro u v _ _ hu hv; rw [add_mul]; exact (S (N + 1)).add_mem hu hv
-        · intro c u _ hu; rw [smul_mul_assoc]; exact (S (N + 1)).smul_mem c hu
-      · intro u v hu hv
-        exact (S (N + 1)).add_mem hu hv
-  let D : ℕ := Z.sup fun p => p.1.natAbs
-  let M : ℕ := 2 * D + n.natAbs + 1
-  refine ⟨M, by omega, fun k x hx => ?_⟩
-  have hpeel : ∀ (k : ℕ) (l : List (ℤ × R)),
-      (∀ p ∈ l, p ∈ Z) →
-      (l.map Prod.fst).sum = n →
-      k * M ≤ l.length →
-      ∀ (w : gradeSubmodule A n), (w : R) = (l.map Prod.snd).prod →
-        w ∈ (m₀ ^ k • ⊤ : Submodule (A 0) (gradeSubmodule A n)) := by
-    intro k
-    induction k with
-    | zero =>
-      intro l _ _ _ w _
-      rw [Submodule.pow_zero, Ideal.one_eq_top, top_smul]
-      exact Submodule.mem_top
-    | succ k ih =>
-      intro l hlZ hsum hlen w hw
-      have hD_l : ∀ p ∈ l, p.1.natAbs ≤ D := fun p hp =>
-        Finset.le_sup (f := fun q : ℤ × R => q.1.natAbs) (hlZ p hp)
-      have hlen_M : 2 * D + n.natAbs + 1 ≤ l.length := by
-        have : M ≤ (k + 1) * M := Nat.le_mul_of_pos_left M (Nat.succ_pos k)
-        exact le_trans this hlen
-      obtain ⟨mid, rest, hperm, hmid_ne, hmid_le, hmid_sum, hrest_sum⟩ :=
-        exists_zero_sum_peel Prod.fst D n l hD_l hsum hlen_M
-      have hmid_Z : ∀ p ∈ mid, p ∈ Z := fun p hp =>
-        hlZ p (hperm.subset (List.mem_append_left _ hp))
-      have hrest_Z : ∀ p ∈ rest, p ∈ Z := fun p hp =>
-        hlZ p (hperm.subset (List.mem_append_right _ hp))
-      have hrest_len : k * M ≤ rest.length := by
-        have htot := hperm.length_eq
-        rw [List.length_append] at htot
-        have : (k + 1) * M = k * M + M := by ring
-        omega
-      have hmid_A0 : (mid.map Prod.snd).prod ∈ A 0 := by
-        have h := listProd_mem_grade A mid fun p hp => (hZ_prop p (hmid_Z p hp)).1
-        rwa [hmid_sum] at h
-      have hmid_m : (mid.map Prod.snd).prod ∈ m := by
-        cases hmid_eq : mid with
-        | nil => exact absurd hmid_eq hmid_ne
-        | cons hd_p tl_p =>
-          simp only [List.map_cons, List.prod_cons]
-          exact m.mul_mem_right _
-            (hZ_prop hd_p (hmid_Z hd_p (by rw [hmid_eq]; exact List.mem_cons_self ..))).2
-      have hrest_An : (rest.map Prod.snd).prod ∈ A n := by
-        have h := listProd_mem_grade A rest fun p hp => (hZ_prop p (hrest_Z p hp)).1
-        rwa [hrest_sum] at h
-      let a₀ : A 0 := ⟨(mid.map Prod.snd).prod, hmid_A0⟩
-      let w' : gradeSubmodule A n := ⟨(rest.map Prod.snd).prod, hrest_An⟩
-      have ha₀ : a₀ ∈ m₀ := hmid_m
-      have hrest_ih : w' ∈ (m₀ ^ k • ⊤ : Submodule (A 0) (gradeSubmodule A n)) :=
-        ih rest hrest_Z hrest_sum hrest_len w' rfl
-      have hprod_eq : w = a₀ • w' := by
-        apply Subtype.ext
-        rw [hw]
-        change (l.map Prod.snd).prod = (mid.map Prod.snd).prod * (rest.map Prod.snd).prod
-        have hp := (hperm.map Prod.snd).prod_eq
-        rw [List.map_append, List.prod_append] at hp
-        exact hp.symm
-      rw [hprod_eq, Submodule.pow_succ]
-      refine Submodule.smul_induction_on hrest_ih ?_ ?_
-      · intro r hr y _
-        rw [smul_smul, mul_comm a₀ r]
-        exact Submodule.smul_mem_smul (Ideal.mul_mem_mul hr ha₀) Submodule.mem_top
-      · intro u v hu hv
-        have hadd : a₀ • (u + v) = a₀ • u + a₀ • v := Subtype.ext (mul_add a₀.1 u.1 v.1)
-        rw [hadd]
-        exact Submodule.add_mem _ hu hv
-  have hxS : (x : R) ∈ S (k * M) := hSN (k * M) x.1 hx
-  rw [Finsupp.mem_span_iff_linearCombination] at hxS
-  obtain ⟨c, hc⟩ := hxS
-  have hdec : (x : R) = GradedRing.proj A n (x : R) := by
-    rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same A x.2]
-  have hx_eq : x = ∑ y ∈ c.support,
-      (⟨(DirectSum.decompose A ((c y) • (y : R)) n : R),
-        (DirectSum.decompose A ((c y) • (y : R)) n).2⟩ : gradeSubmodule A n) := by
-    apply Subtype.ext
-    rw [hdec, ← hc, Finsupp.linearCombination_apply, Finsupp.sum, map_sum,
-      AddSubmonoidClass.coe_finsetSum]
-    rfl
-  rw [hx_eq]
-  refine Submodule.sum_mem _ fun y _ => ?_
-  rcases y.2 with ⟨l, hlZ, hlen_l, hyl⟩
-  have hlA : (l.map Prod.snd).prod ∈ A (l.map Prod.fst).sum :=
-    listProd_mem_grade A l fun p hp => (hZ_prop p (hlZ p hp)).1
-  have hsmul : (c y) • (y : R) ∈ A (l.map Prod.fst).sum := by
-    change ((c y : A 0) : R) * (y : R) ∈ A (l.map Prod.fst).sum
-    rw [hyl]
-    simpa [zero_add] using SetLike.GradedMul.mul_mem (c y).2 hlA
-  by_cases hsum : (l.map Prod.fst).sum = n
-  · have hsmul' : (c y) • (y : R) ∈ A n := hsum ▸ hsmul
-    have hterm_eq :
-        (⟨(DirectSum.decompose A ((c y) • (y : R)) n : R),
-          (DirectSum.decompose A ((c y) • (y : R)) n).2⟩ : gradeSubmodule A n) =
-        (c y) • (⟨(l.map Prod.snd).prod, hsum ▸ hlA⟩ : gradeSubmodule A n) := by
-      apply Subtype.ext
-      rw [DirectSum.decompose_of_mem_same A hsmul', hyl]
+  have hr : r = ∑ i ∈ (DirectSum.decompose A r).support, (DirectSum.decompose A r i : R) := by
+    conv_lhs => rw [← DirectSum.sum_support_decompose A r]
+  conv_lhs => rw [hr, Finset.sum_mul]
+  rw [proj_sum, AddSubmonoidClass.coe_finsetSum]
+  by_cases hmem : n - k ∈ (DirectSum.decompose A r).support
+  · rw [Finset.sum_eq_single (n - k)]
+    · have hmul_mem : (DirectSum.decompose A r (n - k) : R) * x ∈ A n := by
+        have h1 := SetLike.mul_mem_graded (DirectSum.decompose A r (n - k)).2 hx
+        have hdeg : (n - k) + k = n := sub_add_cancel n k
+        rwa [hdeg] at h1
+      rw [proj_of_mem A hmul_mem]
       rfl
-    rw [hterm_eq]
-    exact Submodule.smul_mem _ (c y) (hpeel k l hlZ hsum hlen_l ⟨(l.map Prod.snd).prod, hsum ▸ hlA⟩ rfl)
-  · have hzero :
-        (⟨(DirectSum.decompose A ((c y) • (y : R)) n : R),
-          (DirectSum.decompose A ((c y) • (y : R)) n).2⟩ : gradeSubmodule A n) = 0 := by
-      apply Subtype.ext
-      exact DirectSum.decompose_of_mem_ne A hsmul hsum
-    rw [hzero]
-    exact Submodule.zero_mem _
+    · intro i _ hne
+      have hmul_mem : (DirectSum.decompose A r i : R) * x ∈ A (i + k) :=
+        SetLike.mul_mem_graded (DirectSum.decompose A r i).2 hx
+      have hne' : i + k ≠ n := fun h => hne (by linarith)
+      rw [proj_of_mem_ne A hmul_mem hne']
+      rfl
+    · intro habs; exact absurd hmem habs
+  · have hzero : proj A (n - k) r = 0 := by
+      change DirectSum.decompose A r (n - k) = 0
+      exact DFinsupp.notMem_support_iff.mp hmem
+    rw [hzero, ZeroMemClass.coe_zero, zero_mul]
+    refine Finset.sum_eq_zero (fun i hi => ?_)
+    have hne : i ≠ n - k := fun h => hmem (h ▸ hi)
+    have hmul_mem : (DirectSum.decompose A r i : R) * x ∈ A (i + k) :=
+      SetLike.mul_mem_graded (DirectSum.decompose A r i).2 hx
+    have hne' : i + k ≠ n := fun h => hne (by linarith)
+    rw [proj_of_mem_ne A hmul_mem hne']
+    rfl
 
-end CaseWithoutUnit
+private lemma isHomogeneous_span (S : Set R) (hS : ∀ x ∈ S, ∃ d : ℤ, x ∈ A d) :
+    (Ideal.span S).IsHomogeneous A := by
+  intro n r hr
+  change (proj A n r : R) ∈ Ideal.span S
+  rw [Submodule.mem_span_set] at hr
+  obtain ⟨c, hc_supp, rfl⟩ := hr
+  rw [Finsupp.sum, proj_sum, AddSubmonoidClass.coe_finsetSum]
+  refine Ideal.sum_mem _ (fun y hy => ?_)
+  obtain ⟨d, hd⟩ := hS y (hc_supp hy)
+  rw [smul_eq_mul, proj_mul_homog A (c y) hd]
+  exact Ideal.mul_mem_left _ _ (Ideal.subset_span (hc_supp hy))
 
-section MainProof
+/-- `A n` as an `A 0`-module via multiplication in `R`. -/
+private local instance moduleA0 (n : ℤ) : Module (A 0) (A n) where
+  smul a x := ⟨(a : R) * (x : R), by
+    have h := SetLike.mul_mem_graded a.2 x.2
+    simpa only [zero_add] using h⟩
+  one_smul x := Subtype.ext (one_mul (x : R))
+  mul_smul a b x := Subtype.ext (mul_assoc (a : R) (b : R) (x : R))
+  smul_zero a := Subtype.ext (mul_zero (a : R))
+  smul_add a x y := Subtype.ext (mul_add (a : R) (x : R) (y : R))
+  add_smul a b x := Subtype.ext (add_mul (a : R) (b : R) (x : R))
+  zero_smul x := Subtype.ext (zero_mul (x : R))
 
-variable {R : Type*} [CommRing R] [IsNoetherianRing R] (A : ℤ → AddSubgroup R) [GradedRing A]
+private lemma smul_A0_coe {n : ℤ} (a : A 0) (x : A n) :
+    ((a • x : A n) : R) = (a : R) * (x : R) := rfl
 
-/-- Combining both cases (with or without a homogeneous unit of nonzero degree). -/
-lemma exists_mul_pow_inter_le {m : Ideal R} (hloc : IsStarLocal A m) (n : ℤ) :
-    ∃ M : ℕ, 0 < M ∧ ∀ k : ℕ, ∀ x : gradeSubmodule A n,
-      (x : R) ∈ m ^ (k * M) →
-      x ∈ ((m.comap (algebraMap (A 0) R)) ^ k • ⊤ : Submodule (A 0) (gradeSubmodule A n)) := by
-  by_cases hunit : ∃ (d : ℤ) (u : Rˣ), d ≠ 0 ∧ (u : R) ∈ A d
-  · obtain ⟨d₀, u₀, hd₀, hu₀⟩ := hunit
-    have hex_pos : ∃ d : ℕ, 0 < d ∧ ∃ u : Rˣ, (u : R) ∈ A (d : ℤ) := by
-      rcases lt_or_gt_of_ne hd₀ with hlt | hgt
-      · refine ⟨(-d₀).toNat, by omega, u₀⁻¹, ?_⟩
-        have h : ((-d₀).toNat : ℤ) = -d₀ := by omega
-        rw [h]
-        exact inv_mem_neg_grade A u₀ hu₀
-      · refine ⟨d₀.toNat, by omega, u₀, ?_⟩
-        have h : (d₀.toNat : ℤ) = d₀ := by omega
-        rw [h]
-        exact hu₀
-    obtain ⟨d, hd, u, hu⟩ := hex_pos
-    refine ⟨d, hd, fun k x hx => ?_⟩
-    have hpow : m ^ (k * d) ≤ ((m.comap (algebraMap (A 0) R)) ^ k).map (algebraMap (A 0) R) := by
-      calc m ^ (k * d) = (m ^ d) ^ k := by rw [mul_comm, pow_mul]
-        _ ≤ ((m.comap (algebraMap (A 0) R)).map (algebraMap (A 0) R)) ^ k :=
-            Ideal.pow_right_mono (pow_le_map_of_unit A hloc.1 hd u hu) k
-        _ = ((m.comap (algebraMap (A 0) R)) ^ k).map (algebraMap (A 0) R) :=
-            (Ideal.map_pow _ _ _).symm
-    exact mem_pow_smul_of_mem_map_pow A (m.comap (algebraMap (A 0) R)) k n x (hpow hx)
-  · exact exists_mul_pow_inter_le_of_no_unit A hloc hunit n
-
-/-- Bijectivity of `toGradedCompletionComponent A m n` for each `n : ℤ`. -/
-lemma bijective_toGradedCompletionComponent {m : Ideal R} (hloc : IsStarLocal A m)
-    (hcomp : IsAdicComplete (m.comap (algebraMap (A 0) R)) (A 0)) (n : ℤ) :
-    Function.Bijective (toGradedCompletionComponent A m n) := by
+/-- If an ideal `Ideal.span T` is finitely generated, then a finite subset of `T` spans it. -/
+private lemma exists_finset_subset_span {T : Set R} (hfg : (Ideal.span T).FG) :
+    ∃ S : Finset R, (S : Set R) ⊆ T ∧ Ideal.span (S : Set R) = Ideal.span T := by
   classical
-  have : IsNoetherianRing (A 0) := isNoetherianRing_gradeZero A
-  have : IsNoetherian (A 0) (gradeSubmodule A n) := isNoetherian_gradeSubmodule A n
-  let m₀ : Ideal (A 0) := m.comap (algebraMap (A 0) R)
-  have : IsAdicComplete m₀ (A 0) := hcomp
-  have : IsAdicComplete m₀ (gradeSubmodule A n) :=
-    isAdicComplete_of_finite m₀ (gradeSubmodule A n)
-  obtain ⟨M, hMpos, hM⟩ := exists_mul_pow_inter_le A hloc n
+  obtain ⟨G, hG⟩ := hfg
+  have hmem : ∀ g ∈ G, ∃ s : Finset R, (s : Set R) ⊆ T ∧ g ∈ Ideal.span (s : Set R) := by
+    intro g hg
+    have hgT : g ∈ Ideal.span T := by rw [← hG]; exact Ideal.subset_span hg
+    rw [Submodule.mem_span_set] at hgT
+    obtain ⟨c, hc_supp, rfl⟩ := hgT
+    refine ⟨c.support, fun y hy => hc_supp hy, ?_⟩
+    exact Ideal.sum_mem _ (fun y hy => Ideal.mul_mem_left _ _ (Ideal.subset_span hy))
+  choose f hf_sub hf_mem using fun g : G => hmem g.1 g.2
+  refine ⟨G.attach.biUnion f, ?_, ?_⟩
+  · intro x hx
+    simp only [Finset.coe_biUnion, Set.mem_iUnion, Finset.mem_coe] at hx
+    obtain ⟨g, _, hgx⟩ := hx
+    exact hf_sub g hgx
+  · refine le_antisymm (Ideal.span_mono ?_) ?_
+    · intro x hx
+      simp only [Finset.coe_biUnion, Set.mem_iUnion, Finset.mem_coe] at hx
+      obtain ⟨g, _, hgx⟩ := hx
+      exact hf_sub g hgx
+    · rw [← hG, Ideal.span_le]
+      intro g hg
+      have hsub : (f ⟨g, hg⟩ : Set R) ⊆ (G.attach.biUnion f : Set R) := by
+        intro x hx
+        simp only [Finset.coe_biUnion, Set.mem_iUnion, Finset.mem_coe]
+        exact ⟨⟨g, hg⟩, Finset.mem_attach _ _, hx⟩
+      exact Ideal.span_mono hsub (hf_mem ⟨g, hg⟩)
+
+/-- `A 0` is a Noetherian ring whenever `R` is Noetherian. -/
+private lemma isNoetherianRing_A0 [IsNoetherianRing R] : IsNoetherianRing (A 0) := by
+  classical
+  rw [isNoetherianRing_iff_ideal_fg]
+  intro I
+  set IR : Ideal R := Ideal.map (algebraMap (A 0) R) I
+  have hfg : IR.FG := IsNoetherian.noetherian IR
+  obtain ⟨S, hS_sub, hS_span⟩ := exists_finset_subset_span (T := (algebraMap (A 0) R) '' (I : Set (A 0))) hfg
+  choose lift hlift_mem hlift_eq using fun s : S => hS_sub s.2
+  refine ⟨Finset.univ.image (fun s : S => lift s), ?_⟩
+  refine le_antisymm ?_ ?_
+  · rw [Ideal.span_le]
+    rintro a ha
+    simp only [Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.mem_range] at ha
+    obtain ⟨s, rfl⟩ := ha
+    exact hlift_mem s
+  · intro a ha
+    have haIR : (a : R) ∈ IR := Ideal.mem_map_of_mem _ ha
+    change (a : R) ∈ Ideal.span ((algebraMap (A 0) R) '' (I : Set (A 0))) at haIR
+    rw [← hS_span, Submodule.mem_span_finset] at haIR
+    obtain ⟨c, _, hc⟩ := haIR
+    have hproj := congr_arg (proj A 0) hc
+    rw [proj_sum] at hproj
+    have ha_eq : a = ∑ s : S, proj A 0 (c s.1) * lift s := by
+      apply Subtype.ext
+      have h1 : (proj A 0 (a : R) : R) = (a : R) := proj_of_mem A a.2
+      rw [← h1, ← hproj, AddSubmonoidClass.coe_finsetSum, AddSubmonoidClass.coe_finsetSum]
+      rw [← Finset.sum_attach S (fun s => (proj A 0 (c s • s) : R))]
+      refine Finset.sum_congr rfl (fun s _ => ?_)
+      have hs_eq : (s : R) = (lift s : R) := (hlift_eq s).symm
+      rw [smul_eq_mul, hs_eq, proj_mul_homog A (c (lift s : R)) (lift s).2, sub_self]
+      rfl
+    rw [ha_eq]
+    refine Ideal.sum_mem _ (fun s _ => ?_)
+    exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Finset.mem_image.mpr ⟨s, Finset.mem_univ _, rfl⟩))
+
+/-- Every homogeneous component `A n` is a finitely generated `A 0`-module. -/
+private lemma moduleFinite_An [IsNoetherianRing R] (n : ℤ) :
+    letI := moduleA0 A n
+    Module.Finite (A 0) (A n) := by
+  classical
+  let := moduleA0 A n
+  set In : Ideal R := Ideal.span (A n : Set R)
+  have hfg : In.FG := IsNoetherian.noetherian In
+  obtain ⟨S, hS_sub, hS_span⟩ := exists_finset_subset_span hfg
+  let T : Finset (A n) := S.attach.image (fun s => ⟨s.1, hS_sub s.2⟩)
+  rw [Module.finite_def]
+  refine ⟨T, ?_⟩
+  rw [eq_top_iff]
+  intro x _
+  have hxIn : (x : R) ∈ Ideal.span (A n : Set R) := Ideal.subset_span x.2
+  rw [← hS_span, Submodule.mem_span_finset] at hxIn
+  obtain ⟨c, _, hc⟩ := hxIn
+  have hproj := congr_arg (proj A n) hc
+  rw [proj_sum] at hproj
+  have hx_eq : x = ∑ s ∈ S.attach, proj A 0 (c s.1) • (⟨s.1, hS_sub s.2⟩ : A n) := by
+    apply Subtype.ext
+    have h1 : (proj A n (x : R) : R) = (x : R) := proj_of_mem A x.2
+    rw [← h1, ← hproj, AddSubmonoidClass.coe_finsetSum, AddSubmonoidClass.coe_finsetSum]
+    rw [← Finset.sum_attach S (fun s => (proj A n (c s • s) : R))]
+    refine Finset.sum_congr rfl (fun s _ => ?_)
+    rw [smul_eq_mul, proj_mul_homog A (c s.1) (hS_sub s.2), sub_self, smul_A0_coe]
+  rw [hx_eq]
+  refine Submodule.sum_mem _ (fun s _ => ?_)
+  exact Submodule.smul_mem _ _ (Submodule.subset_span (Finset.mem_image.mpr ⟨s, Finset.mem_attach _ _, rfl⟩))
+
+/-- In a `*local` ring `(R, m)`, every element of `A 0 \ m₀` is a unit in `A 0` (and in `R`). -/
+private lemma isUnit_of_notMem_m0 (m : Ideal R) (hloc : IsStarLocal A m) {a : A 0}
+    (ha : a ∉ m.comap (algebraMap (A 0) R)) : IsUnit a := by
+  have ha_notm : (a : R) ∉ m := ha
+  set I : Ideal R := Ideal.span {(a : R)}
+  have hI_hom : I.IsHomogeneous A := by
+    refine isHomogeneous_span A {(a : R)} ?_
+    rintro x rfl
+    exact ⟨0, a.2⟩
+  have hI_top : I = ⊤ := by
+    by_contra hne
+    have hle : I ≤ m := hloc.2.2 I hI_hom hne
+    exact ha_notm (hle (Ideal.subset_span rfl))
+  have h1 : (1 : R) ∈ I := hI_top ▸ Submodule.mem_top
+  rw [Ideal.mem_span_singleton] at h1
+  obtain ⟨r, hr⟩ := h1
+  have h1mem : (1 : R) ∈ A 0 := SetLike.one_mem_graded A
+  have hinv : a * proj A 0 r = 1 := by
+    apply Subtype.ext
+    change (a : R) * (proj A 0 r : R) = (1 : R)
+    have hmul : (proj A 0 (r * (a : R)) : R) = (proj A 0 r : R) * (a : R) := by
+      have h := proj_mul_homog A (n := 0) r a.2
+      rwa [sub_zero] at h
+    rw [mul_comm, ← hmul, mul_comm r (a : R), ← hr, proj_of_mem A h1mem]
+  exact isUnit_iff_exists_inv.mpr ⟨proj A 0 r, hinv⟩
+
+/-- `A 0` is a local ring with maximal ideal `m₀ = m.comap (algebraMap (A 0) R)`. -/
+private lemma isLocalRing_A0 (m : Ideal R) (hloc : IsStarLocal A m) : IsLocalRing (A 0) := by
+  set m0 := m.comap (algebraMap (A 0) R)
+  have hm0_ne : m0 ≠ ⊤ := by
+    intro htop
+    have h1 : (1 : A 0) ∈ m0 := htop ▸ Submodule.mem_top
+    have h1R : (1 : R) ∈ m := h1
+    exact hloc.2.1 (Ideal.eq_top_of_isUnit_mem m h1R isUnit_one)
+  have : Nontrivial (A 0) := by
+    refine ⟨⟨0, 1, fun h => ?_⟩⟩
+    have h1 : (1 : A 0) ∈ m0 := h ▸ m0.zero_mem
+    exact hloc.2.1 (Ideal.eq_top_of_isUnit_mem m h1 isUnit_one)
+  refine IsLocalRing.of_nonunits_add (fun {a b} ha hb => ?_)
+  have ha_m : a ∈ m0 := by by_contra h; exact ha (isUnit_of_notMem_m0 A m hloc h)
+  have hb_m : b ∈ m0 := by by_contra h; exact hb (isUnit_of_notMem_m0 A m hloc h)
+  intro hu
+  have hsum : a + b ∈ m0 := m0.add_mem ha_m hb_m
+  exact hm0_ne (Ideal.eq_top_of_isUnit_mem m0 hsum hu)
+
+/-! ### Graded Nakayama's Lemma and Artin-Rees intersection theorem -/
+
+private lemma graded_nakayama [IsNoetherianRing R] (m : Ideal R) (hloc : IsStarLocal A m)
+    {K J : Ideal R} (hK_hom : K.IsHomogeneous A) (hJ_hom : J.IsHomogeneous A)
+    (hle : K ≤ m * K ⊔ J) : K ≤ J := by
+  classical
+  obtain ⟨S0, hS0_span⟩ := IsNoetherian.noetherian K
+  let homComps : Finset R := S0.biUnion (fun s =>
+    (DirectSum.decompose A s).support.image (fun d => (DirectSum.decompose A s d : R)))
+  have hhom_mem : ∀ x ∈ homComps, x ∈ K ∧ ∃ d : ℤ, x ∈ A d := by
+    intro x hx
+    simp only [homComps, Finset.mem_biUnion, Finset.mem_image, DFinsupp.mem_support_iff] at hx
+    obtain ⟨s, hs, d, _, rfl⟩ := hx
+    have hsK : s ∈ K := by rw [← hS0_span]; exact Ideal.subset_span hs
+    exact ⟨hK_hom d hsK, d, (DirectSum.decompose A s d).2⟩
+  have hhom_span : Ideal.span (homComps : Set R) = K := by
+    refine le_antisymm (Ideal.span_le.mpr (fun x hx => (hhom_mem x hx).1)) ?_
+    rw [← hS0_span, Ideal.span_le]
+    intro s hs
+    have hs_sum : s = ∑ d ∈ (DirectSum.decompose A s).support, (DirectSum.decompose A s d : R) := by
+      conv_lhs => rw [← DirectSum.sum_support_decompose A s]
+    rw [hs_sum]
+    refine Ideal.sum_mem _ (fun d hd => Ideal.subset_span ?_)
+    simp only [homComps, Finset.coe_biUnion, Set.mem_iUnion, Finset.mem_coe, Finset.coe_image,
+      Set.mem_image]
+    exact ⟨s, hs, d, hd, rfl⟩
+  let gens : List R := homComps.toList
+  set r := gens.length
+  let x : Fin r → R := fun i => gens.get i
+  have hx_mem : ∀ i : Fin r, x i ∈ homComps := fun i =>
+    Finset.mem_toList.mp (List.get_mem gens i)
+  have hx_deg : ∀ i : Fin r, ∃ d : ℤ, x i ∈ A d := fun i => (hhom_mem _ (hx_mem i)).2
+  choose deg hdeg using hx_deg
+  have hx_span : Ideal.span (Set.range x) = K := by
+    rw [← hhom_span]
+    congr 1
+    ext y
+    simp only [Set.mem_range, x, Finset.mem_coe, ← Finset.mem_toList]
+    constructor
+    · rintro ⟨i, rfl⟩; exact List.get_mem gens i
+    · intro hy; obtain ⟨i, hi⟩ := List.mem_iff_get.mp hy; exact ⟨i, hi⟩
+  have hrep : ∀ i : Fin r, ∃ a : Fin r → R,
+      (∀ j, a j ∈ m ∧ a j ∈ A (deg i - deg j)) ∧
+      x i - ∑ j : Fin r, a j * x j ∈ J := by
+    intro i
+    have hxi : x i ∈ m * K ⊔ J := hle ((hhom_mem _ (hx_mem i)).1)
+    rw [Submodule.mem_sup] at hxi
+    obtain ⟨u, hu, v, hv, huv⟩ := hxi
+    have hu_sum : ∃ c : Fin r → R, (∀ j, c j ∈ m) ∧ u = ∑ j : Fin r, c j * x j := by
+      let T : Ideal R :=
+        { carrier := {w : R | ∃ c : Fin r → R, (∀ j, c j ∈ m) ∧ w = ∑ j : Fin r, c j * x j}
+          add_mem' := by
+            rintro _ _ ⟨c1, hc1, rfl⟩ ⟨c2, hc2, rfl⟩
+            exact ⟨fun j => c1 j + c2 j, fun j => m.add_mem (hc1 j) (hc2 j),
+              by simp only [add_mul, Finset.sum_add_distrib]⟩
+          zero_mem' := ⟨fun _ => 0, fun _ => m.zero_mem, by simp⟩
+          smul_mem' := by
+            rintro s _ ⟨c, hc, rfl⟩
+            exact ⟨fun j => s * c j, fun j => m.mul_mem_left s (hc j),
+              by simp only [smul_eq_mul, Finset.mul_sum, mul_assoc]⟩ }
+      have hsub : m * K ≤ T := by
+        rw [← hx_span, Ideal.mul_le]
+        intro a ha b hb
+        refine Submodule.span_induction (p := fun b _ => a * b ∈ T)
+          (fun y hy => ?_)
+          ⟨fun _ => 0, fun _ => m.zero_mem, by simp⟩
+          (fun y1 y2 _ _ h1 h2 => by rw [mul_add]; exact T.add_mem h1 h2)
+          (fun s y _ h1 => by
+            rw [smul_eq_mul, mul_left_comm]
+            exact T.mul_mem_left s h1)
+          hb
+        obtain ⟨j, rfl⟩ := hy
+        refine ⟨fun k => if k = j then a else 0,
+          fun k => by dsimp only; split_ifs <;> [exact ha; exact m.zero_mem], ?_⟩
+        simp
+      exact hsub hu
+    obtain ⟨c, hc_mem, rfl⟩ := hu_sum
+    refine ⟨fun j => (proj A (deg i - deg j) (c j) : R), fun j => ?_, ?_⟩
+    · exact ⟨hloc.1 (deg i - deg j) (hc_mem j), (proj A (deg i - deg j) (c j)).2⟩
+    · have hproj := congr_arg (fun z => (proj A (deg i) z : R)) huv
+      rw [proj_add, AddSubgroup.coe_add, proj_of_mem A (hdeg i)] at hproj
+      have hsum_proj : (proj A (deg i) (∑ j : Fin r, c j * x j) : R) =
+          ∑ j : Fin r, (proj A (deg i - deg j) (c j) : R) * x j := by
+        rw [proj_sum, AddSubmonoidClass.coe_finsetSum]
+        refine Finset.sum_congr rfl (fun j _ => proj_mul_homog A (c j) (hdeg j))
+      rw [hsum_proj] at hproj
+      have hv_proj : (proj A (deg i) v : R) ∈ J := hJ_hom (deg i) hv
+      have heq : x i - ∑ j : Fin r, (proj A (deg i - deg j) (c j) : R) * x j =
+          (proj A (deg i) v : R) := by
+        rw [← hproj]; ring
+      rw [heq]
+      exact hv_proj
+  choose a ha_prop ha_memJ using hrep
+  let M : Matrix (Fin r) (Fin r) R := Matrix.of fun i j => (1 : Matrix (Fin r) (Fin r) R) i j - a i j
+  have hM_deg : ∀ i j : Fin r, M i j ∈ A (deg i - deg j) := by
+    intro i j
+    simp only [M, Matrix.of_apply, Matrix.one_apply]
+    split_ifs with hij
+    · subst hij
+      rw [sub_self]
+      have hai : a i i ∈ A 0 := by simpa only [sub_self] using (ha_prop i i).2
+      exact (A 0).sub_mem (SetLike.one_mem_graded A) hai
+    · rw [zero_sub]
+      exact (A (deg i - deg j)).neg_mem (ha_prop i j).2
+  have hdet_mem_A0 : M.det ∈ A 0 := by
+    rw [Matrix.det_apply]
+    refine (A 0).sum_mem (fun σ _ => ?_)
+    have hprod_mem : ∀ s : Finset (Fin r),
+        ∏ i ∈ s, M (σ i) i ∈ A (∑ i ∈ s, (deg (σ i) - deg i)) := by
+      intro s
+      induction s using Finset.induction with
+      | empty =>
+        simp only [Finset.prod_empty, Finset.sum_empty]
+        exact SetLike.one_mem_graded A
+      | @insert k s hk ih =>
+        rw [Finset.prod_insert hk, Finset.sum_insert hk]
+        exact SetLike.mul_mem_graded (hM_deg (σ k) k) ih
+    have hsum_zero : ∑ i : Fin r, (deg (σ i) - deg i) = 0 := by
+      rw [Finset.sum_sub_distrib, Equiv.sum_comp σ deg, sub_self]
+    have hterm : ∏ i : Fin r, M (σ i) i ∈ A 0 := hsum_zero ▸ hprod_mem Finset.univ
+    rw [Units.smul_def, zsmul_eq_mul]
+    have hsign : ((Equiv.Perm.sign σ : ℤ) : R) ∈ A 0 := by
+      have h1 : (1 : R) ∈ A 0 := SetLike.one_mem_graded A
+      simpa using (A 0).zsmul_mem h1 (Equiv.Perm.sign σ : ℤ)
+    have hmul := SetLike.mul_mem_graded hsign hterm
+    simpa only [zero_add] using hmul
+  have hdet_not_m : M.det ∉ m := by
+    have hq : Ideal.Quotient.mk m M.det = 1 := by
+      rw [RingHom.map_det]
+      have hMq : (Ideal.Quotient.mk m).mapMatrix M = 1 := by
+        ext i j
+        simp only [RingHom.mapMatrix_apply, Matrix.map_apply, M, Matrix.of_apply, map_sub]
+        have ha0 : Ideal.Quotient.mk m (a i j) = 0 :=
+          Ideal.Quotient.eq_zero_iff_mem.mpr (ha_prop i j).1
+        rw [ha0, sub_zero]
+        by_cases hij : i = j
+        · subst hij; simp
+        · simp [hij]
+      rw [hMq, Matrix.det_one]
+    intro hmem
+    have h0 : Ideal.Quotient.mk m M.det = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hmem
+    rw [hq] at h0
+    have h1m : (1 : R) ∈ m := by
+      rw [← Ideal.Quotient.eq_zero_iff_mem, map_one]
+      exact h0
+    exact hloc.2.1 (Ideal.eq_top_of_isUnit_mem m h1m isUnit_one)
+  have hdet_unit : IsUnit M.det := by
+    have hu0 : IsUnit (⟨M.det, hdet_mem_A0⟩ : A 0) :=
+      isUnit_of_notMem_m0 A m hloc hdet_not_m
+    exact hu0.map (algebraMap (A 0) R)
+  have hMx_memJ : ∀ i : Fin r, Matrix.mulVec M x i ∈ J := by
+    intro i
+    have h1 : Matrix.mulVec M x i = x i - ∑ j : Fin r, a i j * x j := by
+      simp only [Matrix.mulVec, dotProduct, M, Matrix.of_apply, sub_mul, Finset.sum_sub_distrib]
+      congr 1
+      simp [Matrix.one_apply]
+    rw [h1]
+    exact ha_memJ i
+  rw [← hx_span, Ideal.span_le]
+  rintro _ ⟨i, rfl⟩
+  have hmul_J : M.det * x i ∈ J := by
+    have h1 : M.det * x i = Matrix.mulVec M.adjugate (Matrix.mulVec M x) i := by
+      rw [Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec]
+      rfl
+    rw [h1]
+    simp only [Matrix.mulVec, dotProduct]
+    exact J.sum_mem (fun j _ => J.mul_mem_left _ (hMx_memJ j))
+  obtain ⟨u, hu⟩ := hdet_unit
+  have h2 : x i = (u⁻¹ : Rˣ) * (M.det * x i) := by
+    rw [← hu, ← mul_assoc, Units.inv_mul, one_mul]
+  rw [h2]
+  exact J.mul_mem_left _ hmul_J
+
+private lemma pow_isHomogeneous {I : Ideal R} (hI : I.IsHomogeneous A) (k : ℕ) :
+    (I ^ k).IsHomogeneous A := by
+  induction k with
+  | zero =>
+    rw [pow_zero, Ideal.one_eq_top]
+    intro d _ _; trivial
+  | succ k ih =>
+    rw [pow_succ]
+    exact ih.mul hI
+
+private lemma map_A0_isHomogeneous (I : Ideal (A 0)) :
+    (Ideal.map (algebraMap (A 0) R) I).IsHomogeneous A := by
+  unfold Ideal.map
+  refine isHomogeneous_span A _ ?_
+  rintro _ ⟨a, _, rfl⟩
+  exact ⟨0, a.2⟩
+
+private lemma iInf_isHomogeneous {ι : Type*} (I : ι → Ideal R)
+    (hI : ∀ i, (I i).IsHomogeneous A) : (⨅ i, I i).IsHomogeneous A := by
+  intro d x hx
+  rw [Submodule.mem_iInf] at hx ⊢
+  intro i
+  exact hI i d (hx i)
+
+private lemma sup_isHomogeneous {I J : Ideal R} (hI : I.IsHomogeneous A) (hJ : J.IsHomogeneous A) :
+    (I ⊔ J).IsHomogeneous A := by
+  intro d x hx
+  rw [Submodule.mem_sup] at hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := hx
+  change (proj A d (a + b) : R) ∈ I ⊔ J
+  rw [proj_add, AddSubgroup.coe_add]
+  exact Submodule.add_mem_sup (hI d ha) (hJ d hb)
+
+/-- Artin-Rees + graded Nakayama: `⨅ k, (m ^ k ⊔ J) = J` for any homogeneous ideal `J`. -/
+private lemma iInf_pow_sup_eq [IsNoetherianRing R] (m : Ideal R) (hloc : IsStarLocal A m)
+    {J : Ideal R} (hJ_hom : J.IsHomogeneous A) :
+    (⨅ k : ℕ, m ^ k ⊔ J) = J := by
+  set K : Ideal R := ⨅ k : ℕ, m ^ k ⊔ J
+  have hK_hom : K.IsHomogeneous A :=
+    iInf_isHomogeneous A _ (fun k => sup_isHomogeneous A (pow_isHomogeneous A hloc.1 k) hJ_hom)
+  refine le_antisymm ?_ (le_iInf (fun _ => le_sup_right))
+  set q := Ideal.Quotient.mk J
+  have hq_surj : Function.Surjective q := Ideal.Quotient.mk_surjective
+  set mQ : Ideal (R ⧸ J) := Ideal.map q m
+  set KQ : Ideal (R ⧸ J) := Ideal.map q K
+  obtain ⟨c, hc⟩ := Ideal.exists_pow_inf_eq_pow_smul mQ KQ
+  have hKQ_le : ∀ k : ℕ, KQ ≤ mQ ^ k := by
+    intro k
+    rw [Ideal.map_le_iff_le_comap]
+    intro x hx
+    have hx' : x ∈ m ^ k ⊔ J := (Submodule.mem_iInf _).mp hx k
+    rw [Submodule.mem_sup] at hx'
+    obtain ⟨a, ha, b, hb, rfl⟩ := hx'
+    change q (a + b) ∈ mQ ^ k
+    rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hb, add_zero, ← Ideal.map_pow]
+    exact Ideal.mem_map_of_mem q ha
+  have hAR := hc (c + 1) (Nat.le_succ c)
+  have hsub : c + 1 - c = 1 := by omega
+  rw [hsub, pow_one] at hAR
+  have hinf1 : mQ ^ (c + 1) ⊓ KQ = KQ := inf_eq_right.mpr (hKQ_le (c + 1))
+  have hinf2 : mQ ^ c ⊓ KQ = KQ := inf_eq_right.mpr (hKQ_le c)
+  have hAR' : KQ = mQ * KQ := by
+    have h1 : (mQ ^ (c + 1) • (⊤ : Submodule (R ⧸ J) (R ⧸ J))) = mQ ^ (c + 1) := by
+      rw [smul_eq_mul, Ideal.mul_top]
+    have h2 : (mQ ^ c • (⊤ : Submodule (R ⧸ J) (R ⧸ J))) = mQ ^ c := by
+      rw [smul_eq_mul, Ideal.mul_top]
+    rw [h1, h2, hinf1, hinf2, smul_eq_mul] at hAR
+    exact hAR
+  have hK_le : K ≤ m * K ⊔ J := by
+    intro x hx
+    have hqx : q x ∈ mQ * KQ := hAR' ▸ Ideal.mem_map_of_mem q hx
+    have hmap_mul : mQ * KQ = Ideal.map q (m * K) := (Ideal.map_mul q m K).symm
+    rw [hmap_mul] at hqx
+    have hpre : x ∈ (Ideal.map q (m * K)).comap q := hqx
+    have hcomap : (Ideal.map q (m * K)).comap q = m * K ⊔ J := by
+      rw [Ideal.comap_map_of_surjective q hq_surj]
+      have hker : Ideal.comap q ⊥ = J := Ideal.mk_ker
+      rw [hker]
+    rwa [hcomap] at hpre
+  exact graded_nakayama A m hloc hK_hom hJ_hom hK_le
+
+/-! ### Cofinality of `{m ^ k ∩ A n}` and `{m₀ ^ j • A n}` via Artinian quotients -/
+
+private lemma map_A0_inter_An (I : Ideal (A 0)) (n : ℤ) :
+    letI := moduleA0 A n
+    ∀ x : A n, (x : R) ∈ Ideal.map (algebraMap (A 0) R) I ↔ x ∈ I • (⊤ : Submodule (A 0) (A n)) := by
+  let := moduleA0 A n
+  intro x
+  constructor
+  · intro hx
+    have hproj_mem : ∀ r ∈ Ideal.map (algebraMap (A 0) R) I,
+        proj A n r ∈ I • (⊤ : Submodule (A 0) (A n)) := by
+      intro r hr
+      rw [Ideal.map, Submodule.mem_span_set] at hr
+      obtain ⟨c, hc_supp, rfl⟩ := hr
+      rw [Finsupp.sum, proj_sum]
+      refine Submodule.sum_mem _ (fun y hy => ?_)
+      obtain ⟨a, ha, rfl⟩ := hc_supp hy
+      have heq : proj A n (c (a : R) • (a : R)) = a • proj A n (c (a : R)) := by
+        apply Subtype.ext
+        rw [smul_eq_mul, proj_mul_homog A (c (a : R)) a.2, sub_zero, smul_A0_coe, mul_comm]
+      change proj A n (c (a : R) • (a : R)) ∈ _
+      rw [heq]
+      exact Submodule.smul_mem_smul ha Submodule.mem_top
+    have hx_eq : proj A n (x : R) = x := Subtype.ext (proj_of_mem A x.2)
+    rw [← hx_eq]
+    exact hproj_mem (x : R) hx
+  · intro hx
+    refine Submodule.smul_induction_on hx (fun a ha y _ => ?_) (fun y1 y2 h1 h2 => Ideal.add_mem _ h1 h2)
+    rw [smul_A0_coe]
+    exact Ideal.mul_mem_right (y : R) _ (Ideal.mem_map_of_mem (algebraMap (A 0) R) ha)
+
+private lemma exists_pow_le_m0_pow [IsNoetherianRing R] (m : Ideal R) (hloc : IsStarLocal A m)
+    (n : ℤ) (j : ℕ) :
+    letI := moduleA0 A n
+    ∃ N : ℕ, ∀ x : A n, (x : R) ∈ m ^ N →
+      x ∈ (m.comap (algebraMap (A 0) R)) ^ j • (⊤ : Submodule (A 0) (A n)) := by
+  let := moduleA0 A n
+  have := isNoetherianRing_A0 A
+  have := isLocalRing_A0 A m hloc
+  have := moduleFinite_An A n
+  set m0 : Ideal (A 0) := m.comap (algebraMap (A 0) R)
+  set Q0 := A 0 ⧸ m0 ^ j
+  have hQ0_art : IsArtinianRing Q0 := by
+    by_cases hj : j = 0
+    · subst hj
+      have htop : m0 ^ 0 = ⊤ := by simp
+      have : Subsingleton Q0 := Subsingleton.intro (fun y1 y2 => by
+        obtain ⟨a1, rfl⟩ := Ideal.Quotient.mk_surjective y1
+        obtain ⟨a2, rfl⟩ := Ideal.Quotient.mk_surjective y2
+        rw [Ideal.Quotient.eq, htop]
+        trivial)
+      infer_instance
+    · have hm0_ne_top : m0 ^ j ≠ ⊤ := by
+        intro htop
+        have hle : m0 ^ j ≤ m0 := Ideal.pow_le_self hj
+        have h1 : (1 : A 0) ∈ m0 := hle (htop ▸ Submodule.mem_top)
+        exact hloc.2.1 (Ideal.eq_top_of_isUnit_mem m h1 isUnit_one)
+      have : Nontrivial Q0 := Ideal.Quotient.nontrivial_iff.mpr hm0_ne_top
+      have : IsLocalRing Q0 := IsLocalRing.of_surjective' (Ideal.Quotient.mk (m0 ^ j))
+        Ideal.Quotient.mk_surjective
+      refine (isArtinianRing_iff_isNilpotent_maximalIdeal Q0).mpr ?_
+      refine ⟨j, ?_⟩
+      have hmax_eq : IsLocalRing.maximalIdeal Q0 = Ideal.map (Ideal.Quotient.mk (m0 ^ j)) m0 := by
+        ext y
+        obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
+        rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+        constructor
+        · intro hnu
+          have ha_m0 : a ∈ m0 := by
+            by_contra hnot
+            exact hnu ((isUnit_of_notMem_m0 A m hloc hnot).map (Ideal.Quotient.mk (m0 ^ j)))
+          exact Ideal.mem_map_of_mem _ ha_m0
+        · intro hmem hu
+          have hpre : a ∈ (Ideal.map (Ideal.Quotient.mk (m0 ^ j)) m0).comap
+              (Ideal.Quotient.mk (m0 ^ j)) := hmem
+          rw [Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective] at hpre
+          have hker : Ideal.comap (Ideal.Quotient.mk (m0 ^ j)) ⊥ = m0 ^ j := Ideal.mk_ker
+          rw [hker] at hpre
+          have hsup : m0 ⊔ m0 ^ j = m0 := sup_eq_left.mpr (Ideal.pow_le_self hj)
+          rw [hsup] at hpre
+          obtain ⟨u, hu_eq⟩ := hu
+          obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective ((u⁻¹ : Q0ˣ) : Q0)
+          have hmul : Ideal.Quotient.mk (m0 ^ j) (a * b - 1) = 0 := by
+            rw [map_sub, map_mul, map_one, hb, ← hu_eq, Units.mul_inv, sub_self]
+          have hmem_j : a * b - 1 ∈ m0 ^ j := Ideal.Quotient.eq_zero_iff_mem.mp hmul
+          have hmem_m0 : a * b - 1 ∈ m0 := Ideal.pow_le_self hj hmem_j
+          have h1 : (1 : A 0) ∈ m0 := by
+            have := m0.sub_mem (m0.mul_mem_right b hpre) hmem_m0
+            simpa using this
+          exact hloc.2.1 (Ideal.eq_top_of_isUnit_mem m h1 isUnit_one)
+      have hpow : Ideal.map (Ideal.Quotient.mk (m0 ^ j)) m0 ^ j ≤
+          Ideal.map (Ideal.Quotient.mk (m0 ^ j)) (m0 ^ j) := by
+        have h : ∀ k : ℕ, Ideal.map (Ideal.Quotient.mk (m0 ^ j)) m0 ^ k ≤
+            Ideal.map (Ideal.Quotient.mk (m0 ^ j)) (m0 ^ k) := by
+          intro k
+          induction k with
+          | zero => simp [Ideal.one_eq_top, Ideal.map_top]
+          | succ k ih =>
+            rw [Submodule.pow_succ, Submodule.pow_succ]
+            refine le_trans (Ideal.mul_mono ih le_rfl) ?_
+            rw [Ideal.mul_le]
+            intro x hx y hy
+            refine Submodule.span_induction (p := fun x _ => x * y ∈ Ideal.map (Ideal.Quotient.mk (m0 ^ j)) (m0 ^ k * m0))
+              (fun u hu => ?_)
+              (by rw [zero_mul]; exact Ideal.zero_mem _)
+              (fun u1 u2 _ _ h1 h2 => by rw [add_mul]; exact Ideal.add_mem _ h1 h2)
+              (fun c u _ h1 => by rw [smul_eq_mul, mul_assoc]; exact Ideal.mul_mem_left _ c h1)
+              hx
+            obtain ⟨a, ha, rfl⟩ := hu
+            refine Submodule.span_induction (p := fun y _ => Ideal.Quotient.mk (m0 ^ j) a * y ∈ Ideal.map (Ideal.Quotient.mk (m0 ^ j)) (m0 ^ k * m0))
+              (fun v hv => ?_)
+              (by rw [mul_zero]; exact Ideal.zero_mem _)
+              (fun v1 v2 _ _ h1 h2 => by rw [mul_add]; exact Ideal.add_mem _ h1 h2)
+              (fun c v _ h1 => by
+                have hmul : Ideal.Quotient.mk (m0 ^ j) a * (c • v) =
+                    c * (Ideal.Quotient.mk (m0 ^ j) a * v) := by
+                  rw [smul_eq_mul]; ring
+                rw [hmul]
+                exact Ideal.mul_mem_left _ c h1)
+              hy
+            obtain ⟨b, hb, rfl⟩ := hv
+            rw [← map_mul]
+            exact Ideal.mem_map_of_mem _ (Ideal.mul_mem_mul ha hb)
+        exact h j
+      rw [hmax_eq, Ideal.zero_eq_bot]
+      refine le_bot_iff.mp (le_trans hpow ?_)
+      intro y hy
+      rw [Submodule.mem_bot]
+      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
+      have hpre : a ∈ (Ideal.map (Ideal.Quotient.mk (m0 ^ j)) (m0 ^ j)).comap
+          (Ideal.Quotient.mk (m0 ^ j)) := hy
+      rw [Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective] at hpre
+      have hker : Ideal.comap (Ideal.Quotient.mk (m0 ^ j)) ⊥ = m0 ^ j := Ideal.mk_ker
+      rw [hker, sup_idem] at hpre
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr hpre
+  set N0 : Submodule (A 0) (A n) := m0 ^ j • (⊤ : Submodule (A 0) (A n))
+  set M := A n ⧸ N0
+  have : Module.Finite Q0 M := by
+    have : Module.Finite (A 0) M := Module.Finite.quotient (A 0) N0
+    exact Module.Finite.of_restrictScalars_finite (A 0) Q0 M
+  have hM_art : IsArtinian Q0 M := inferInstance
+  let Fsub : ℕ → Submodule (A 0) (A n) := fun k =>
+    { carrier := {x : A n | (x : R) ∈ m ^ k}
+      add_mem' := fun hx hy => (m ^ k).add_mem hx hy
+      zero_mem' := (m ^ k).zero_mem
+      smul_mem' := fun a _ hx => (m ^ k).mul_mem_left (a : R) hx }
+  let chainQ : ℕ → Submodule Q0 M := fun k =>
+    { carrier := (Submodule.mkQ N0) '' (Fsub k : Set (A n))
+      add_mem' := by
+        rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
+        exact ⟨x + y, (Fsub k).add_mem hx hy, map_add _ x y⟩
+      zero_mem' := ⟨0, (Fsub k).zero_mem, map_zero _⟩
+      smul_mem' := by
+        rintro q _ ⟨x, hx, rfl⟩
+        obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
+        exact ⟨a • x, (Fsub k).smul_mem a hx, rfl⟩ }
+  have hchain_anti : Antitone chainQ := by
+    intro k l hkl
+    rintro _ ⟨x, hx, rfl⟩
+    exact ⟨x, Ideal.pow_le_pow_right hkl hx, rfl⟩
+  obtain ⟨_, ⟨N, rfl⟩, hN_min⟩ :=
+    IsArtinian.set_has_minimal (Set.range chainQ) ⟨chainQ 0, 0, rfl⟩
+  refine ⟨N, fun x hx => ?_⟩
+  set J : Ideal R := Ideal.map (algebraMap (A 0) R) (m0 ^ j)
+  have hx_in_J : (x : R) ∈ J := by
+    have hinf_eq : (⨅ k : ℕ, m ^ k ⊔ J) = J :=
+      iInf_pow_sup_eq A m hloc (map_A0_isHomogeneous A (m0 ^ j))
+    rw [← hinf_eq, Submodule.mem_iInf]
+    intro k
+    by_cases hkn : k ≤ N
+    · exact Submodule.mem_sup_left (Ideal.pow_le_pow_right hkn hx)
+    · have hle : N ≤ k := le_of_not_ge hkn
+      have hle_sub : chainQ k ≤ chainQ N := hchain_anti hle
+      have heq : chainQ k = chainQ N := by
+        by_contra hne
+        exact hN_min (chainQ k) ⟨k, rfl⟩ (lt_of_le_of_ne hle_sub hne)
+      have hmemN : Submodule.mkQ N0 x ∈ chainQ N := ⟨x, hx, rfl⟩
+      rw [← heq] at hmemN
+      obtain ⟨y, hy, hyx⟩ := hmemN
+      have hdiff : x - y ∈ N0 := by
+        rw [← Submodule.Quotient.mk_eq_zero]
+        change Submodule.mkQ N0 (x - y) = 0
+        rw [map_sub, hyx, sub_self]
+      have hdiffJ : ((x - y : A n) : R) ∈ J :=
+        (map_A0_inter_An A (m0 ^ j) n (x - y)).mpr hdiff
+      have hsplit : (x : R) = (y : R) + ((x - y : A n) : R) := by
+        simp
+      rw [hsplit]
+      exact Submodule.add_mem_sup hy hdiffJ
+  exact (map_A0_inter_An A (m0 ^ j) n x).mp hx_in_J
+
+/-! ### Main bijectivity theorem -/
+
+private lemma ideal_pow_mono {I J : Ideal R} (h : I ≤ J) (k : ℕ) : I ^ k ≤ J ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, pow_succ]
+    exact Ideal.mul_mono ih h
+
+private lemma main_proof :
+    ∀ (R : Type) [CommRing R] [IsNoetherianRing R]
+      (A : ℤ → AddSubgroup R) [GradedRing A] (m : Ideal R),
+      IsStarLocal A m →
+      IsAdicComplete (m.comap (algebraMap (A 0) R)) (A 0) →
+      ∀ n : ℤ, Function.Bijective (toGradedCompletionComponent A m n) := by
+  intro R _ _ A _ m hloc hcomp n
+  let := moduleA0 A n
+  have := isNoetherianRing_A0 A
+  have := moduleFinite_An A n
+  set m0 : Ideal (A 0) := m.comap (algebraMap (A 0) R)
   constructor
   · intro x y hxy
     have hdiff : ∀ k : ℕ, ((x - y : A n) : R) ∈ m ^ k := by
       intro k
-      have hk := congrArg (fun f : GradedCompletionComponent A m n => f.val k) hxy
+      have hk := congr_fun (congr_arg Subtype.val hxy) k
       change QuotientAddGroup.mk x = QuotientAddGroup.mk y at hk
       rw [QuotientAddGroup.eq] at hk
-      have hmem : -x + y ∈ gradePowSubgroup A m n k := hk
-      have hneg : -(-x + y) ∈ gradePowSubgroup A m n k := (gradePowSubgroup A m n k).neg_mem hmem
-      have hsub : x - y = -(-x + y) := by abel
-      rw [hsub]
-      exact hneg
-    have hzero : (⟨((x - y : A n) : R), (x - y).2⟩ : gradeSubmodule A n) = 0 :=
-      IsHausdorff.haus (I := m₀) (M := gradeSubmodule A n) inferInstance
-        ⟨((x - y : A n) : R), (x - y).2⟩ fun k => by
-          rw [SModEq.zero]
-          exact hM k ⟨((x - y : A n) : R), (x - y).2⟩ (hdiff (k * M))
-    have hsub0 : x - y = 0 := by
-      apply Subtype.ext
-      exact congrArg Subtype.val hzero
-    exact sub_eq_zero.mp hsub0
+      have hneg : -x + y ∈ gradePowSubgroup A m n k := hk
+      have h1 : -((-x + y : A n) : R) ∈ m ^ k := (m ^ k).neg_mem hneg
+      have h2 : -((-x + y : A n) : R) = ((x - y : A n) : R) := by
+        simp only [AddSubgroup.coe_add, NegMemClass.coe_neg, AddSubgroupClass.coe_sub]; ring
+      rwa [h2] at h1
+    have hbot : (⨅ k : ℕ, m ^ k ⊔ (⊥ : Ideal R)) = ⊥ :=
+      iInf_pow_sup_eq A m hloc (fun _ _ hx => by simp at hx; subst hx; simp)
+    have hmem : ((x - y : A n) : R) ∈ (⊥ : Ideal R) := by
+      rw [← hbot, Submodule.mem_iInf]
+      intro k
+      exact Submodule.mem_sup_left (hdiff k)
+    rw [Submodule.mem_bot] at hmem
+    exact sub_eq_zero.mp (Subtype.ext hmem)
   · intro f
-    have hlift : ∀ k : ℕ, ∃ y : A n, QuotientAddGroup.mk y = f.val k := fun k =>
-      QuotientAddGroup.mk_surjective (f.val k)
-    choose y hy using hlift
-    let g : ℕ → gradeSubmodule A n := fun k => ⟨(y (k * M) : R), (y (k * M)).2⟩
-    have hcauchy : ∀ {i j : ℕ}, i ≤ j →
-        g i ≡ g j [SMOD (m₀ ^ i • ⊤ : Submodule (A 0) (gradeSubmodule A n))] := by
-      intro i j hij
-      have hle : i * M ≤ j * M := Nat.mul_le_mul_right M hij
-      have hcompat := f.property hle
-      rw [← hy (j * M), ← hy (i * M)] at hcompat
-      change (QuotientAddGroup.mk (y (j * M)) : A n ⧸ gradePowSubgroup A m n (i * M)) =
-        QuotientAddGroup.mk (y (i * M)) at hcompat
+    choose N0 hN0 using exists_pow_le_m0_pow A m hloc n
+    let N : ℕ → ℕ := Nat.rec (N0 0) (fun j prev => max (prev + 1) (N0 (j + 1)))
+    have hN_ge : ∀ j : ℕ, N0 j ≤ N j := by
+      intro j
+      cases j with
+      | zero => exact le_rfl
+      | succ j => exact le_max_right _ _
+    have hN_mono : Monotone N := monotone_nat_of_le_succ (fun j => le_trans (Nat.le_succ _) (le_max_left _ _))
+    have hN_id : ∀ j : ℕ, j ≤ N j := by
+      intro j
+      induction j with
+      | zero => exact Nat.zero_le _
+      | succ j ih => exact Nat.succ_le_of_lt (lt_of_le_of_lt ih (lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)))
+    choose y hy using fun j : ℕ => QuotientAddGroup.mk_surjective (f.1 (N j))
+    have hy_diff : ∀ j : ℕ, y (j + 1) - y j ∈ m0 ^ j • (⊤ : Submodule (A 0) (A n)) := by
+      intro j
+      have hcompat := f.2 (hN_mono (Nat.le_succ j))
+      rw [← hy (j + 1), ← hy j] at hcompat
+      change QuotientAddGroup.mk (y (j + 1)) = QuotientAddGroup.mk (y j) at hcompat
       rw [QuotientAddGroup.eq] at hcompat
-      have hmem : (-(y (j * M)) + y (i * M)) ∈ gradePowSubgroup A m n (i * M) := hcompat
-      have hmem' : ((y (i * M) - y (j * M) : A n) : R) ∈ m ^ (i * M) := by
-        have : y (i * M) - y (j * M) = -(y (j * M)) + y (i * M) := by abel
-        rw [this]
-        exact hmem
+      have hmem : ((-(y (j + 1)) + y j : A n) : R) ∈ m ^ N j := hcompat
+      have hmem' : ((y (j + 1) - y j : A n) : R) ∈ m ^ N j := by
+        have h1 := (m ^ N j).neg_mem hmem
+        have h2 : -((-(y (j + 1)) + y j : A n) : R) = ((y (j + 1) - y j : A n) : R) := by
+          simp only [AddSubgroup.coe_add, NegMemClass.coe_neg, AddSubgroupClass.coe_sub]; ring
+        rwa [h2] at h1
+      exact hN0 j _ (Ideal.pow_le_pow_right (hN_ge j) hmem')
+    obtain ⟨E, hE_span⟩ := (Module.finite_def.mp (moduleFinite_An A n))
+    let eList : List (A n) := E.toList
+    set r := eList.length
+    let e : Fin r → A n := fun i => eList.get i
+    have he_span : Submodule.span (A 0) (Set.range e) = ⊤ := by
+      rw [← hE_span]
+      congr 1
+      ext z
+      simp only [Set.mem_range, e, Finset.mem_coe, ← Finset.mem_toList]
+      constructor
+      · rintro ⟨i, rfl⟩; exact List.get_mem eList i
+      · intro hz; obtain ⟨i, hi⟩ := List.mem_iff_get.mp hz; exact ⟨i, hi⟩
+    have hsmul_rep : ∀ (j : ℕ) (w : A n), w ∈ m0 ^ j • (⊤ : Submodule (A 0) (A n)) →
+        ∃ c : Fin r → A 0, (∀ i, c i ∈ m0 ^ j) ∧ w = ∑ i : Fin r, c i • e i := by
+      intro j w hw
+      let S : Submodule (A 0) (A n) :=
+        { carrier := {z : A n | ∃ c : Fin r → A 0, (∀ i, c i ∈ m0 ^ j) ∧ z = ∑ i : Fin r, c i • e i}
+          add_mem' := by
+            rintro _ _ ⟨c1, hc1, rfl⟩ ⟨c2, hc2, rfl⟩
+            exact ⟨fun i => c1 i + c2 i, fun i => (m0 ^ j).add_mem (hc1 i) (hc2 i),
+              by simp only [add_smul, Finset.sum_add_distrib]⟩
+          zero_mem' := ⟨fun _ => 0, fun _ => (m0 ^ j).zero_mem, by
+            symm
+            exact Finset.sum_eq_zero (fun i _ => zero_smul (A 0) (e i))⟩
+          smul_mem' := by
+            rintro a _ ⟨c, hc, rfl⟩
+            exact ⟨fun i => a * c i, fun i => (m0 ^ j).mul_mem_left a (hc i),
+              by simp only [Finset.smul_sum, mul_smul]⟩ }
+      have hle : m0 ^ j • (⊤ : Submodule (A 0) (A n)) ≤ S := by
+        rw [Submodule.smul_le]
+        intro a ha z _
+        have hz : z ∈ Submodule.span (A 0) (Set.range e) := he_span ▸ Submodule.mem_top
+        refine Submodule.span_induction (p := fun z _ => a • z ∈ S)
+          (fun u hu => ?_)
+          ⟨fun _ => 0, fun _ => (m0 ^ j).zero_mem, by
+            rw [smul_zero]
+            symm
+            exact Finset.sum_eq_zero (fun i _ => zero_smul (A 0) (e i))⟩
+          (fun u1 u2 _ _ h1 h2 => by
+            change a • (u1 + u2) ∈ S
+            rw [smul_add]; exact S.add_mem h1 h2)
+          (fun b u _ h1 => by
+            change a • (b • u) ∈ S
+            rw [smul_comm]; exact S.smul_mem b h1)
+          hz
+        obtain ⟨i, rfl⟩ := hu
+        classical
+        refine ⟨fun k => if k = i then a else 0,
+          fun k => by by_cases hk : k = i <;> simp [hk, ha, (m0 ^ j).zero_mem], ?_⟩
+        rw [Finset.sum_eq_single i]
+        · simp
+        · intro k _ hk; simp only [if_neg hk]; exact zero_smul (A 0) (e k)
+        · intro hi; exact absurd (Finset.mem_univ i) hi
+      exact hle hw
+    choose c hc_mem hc_eq using fun j : ℕ => hsmul_rep j (y (j + 1) - y j) (hy_diff j)
+    let s : Fin r → ℕ → A 0 := fun i k => ∑ t ∈ Finset.range k, c t i
+    have hs_cauchy : ∀ (i : Fin r) {k l : ℕ}, k ≤ l →
+        s i l ≡ s i k [SMOD m0 ^ k • (⊤ : Submodule (A 0) (A 0))] := by
+      intro i k l hkl
       rw [SModEq.sub_mem]
-      exact hM i (g i - g j) hmem'
-    obtain ⟨L, hL⟩ := IsPrecomplete.prec (I := m₀) (M := gradeSubmodule A n) inferInstance hcauchy
-    refine ⟨⟨L.1, L.2⟩, ?_⟩
-    apply Subtype.ext
-    funext k
-    have hle : k ≤ k * M := Nat.le_mul_of_pos_right k hMpos
-    have hcompat := f.property hle
-    rw [← hy (k * M)] at hcompat
-    rw [← hcompat]
-    change (QuotientAddGroup.mk (⟨L.1, L.2⟩ : A n) : A n ⧸ gradePowSubgroup A m n k) =
-      QuotientAddGroup.mk (y (k * M))
-    rw [QuotientAddGroup.eq]
-    have hLk : g k - L ∈ (m₀ ^ k • ⊤ : Submodule (A 0) (gradeSubmodule A n)) :=
-      SModEq.sub_mem.mp (hL k)
-    have hpow : ((g k - L : gradeSubmodule A n) : R) ∈ m ^ k :=
-      mem_pow_of_mem_pow_smul A k n (g k - L) hLk
-    change ((-(⟨L.1, L.2⟩ : A n) + y (k * M) : A n) : R) ∈ m ^ k
-    have heq : ((-(⟨L.1, L.2⟩ : A n) + y (k * M) : A n) : R) = ((g k - L : gradeSubmodule A n) : R) := by
-      change -(L.1) + (y (k * M) : R) = (y (k * M) : R) - L.1
-      ring
-    rw [heq]
-    exact hpow
+      have hdiff_s : s i l - s i k = ∑ t ∈ Finset.Ico k l, c t i := by
+        have hsum := Finset.sum_range_add_sum_Ico (fun t => c t i) hkl
+        dsimp only [s]
+        rw [← hsum]
+        abel
+      rw [hdiff_s]
+      refine Submodule.sum_mem _ (fun t ht => ?_)
+      have hct : c t i ∈ m0 ^ k := Ideal.pow_le_pow_right (Finset.mem_Ico.mp ht).1 (hc_mem t i)
+      have h1 : c t i = c t i • (1 : A 0) := by simp
+      rw [h1]
+      exact Submodule.smul_mem_smul hct Submodule.mem_top
+    have hlim : ∀ i : Fin r, ∃ a : A 0, ∀ k : ℕ, a - s i k ∈ m0 ^ k := by
+      intro i
+      obtain ⟨a, ha⟩ := hcomp.prec (f := s i) (fun {k l} hkl => (hs_cauchy i hkl).symm)
+      refine ⟨a, fun k => ?_⟩
+      have hk := ha k
+      rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] at hk
+      have hneg := (m0 ^ k).neg_mem hk
+      simpa using hneg
+    choose a ha_lim using hlim
+    let y_lim : A n := y 0 + ∑ i : Fin r, a i • e i
+    refine ⟨y_lim, Subtype.ext (funext (fun k => ?_))⟩
+    have hy_tele : y k - y 0 = ∑ i : Fin r, s i k • e i := by
+      have h1 : y k - y 0 = ∑ t ∈ Finset.range k, (y (t + 1) - y t) := by
+        induction k with
+        | zero => simp
+        | succ k ih => rw [Finset.sum_range_succ, ← ih]; abel
+      rw [h1]
+      simp_rw [hc_eq]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl (fun i _ => ?_)
+      simp only [s, Finset.sum_smul]
+    have hdiff_lim : y_lim - y k ∈ m0 ^ k • (⊤ : Submodule (A 0) (A n)) := by
+      have h1 : y_lim - y k = ∑ i : Fin r, (a i - s i k) • e i := by
+        have h2 : y_lim - y k = (∑ i : Fin r, a i • e i) - (y k - y 0) := by
+          dsimp only [y_lim]; abel
+        rw [h2, hy_tele, ← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl (fun i _ => (sub_smul _ _ _).symm)
+      rw [h1]
+      exact Submodule.sum_mem _ (fun i _ => Submodule.smul_mem_smul (ha_lim i k) Submodule.mem_top)
+    have hdiff_mk : ((y_lim - y k : A n) : R) ∈ m ^ k := by
+      have h1 : ((y_lim - y k : A n) : R) ∈ Ideal.map (algebraMap (A 0) R) (m0 ^ k) :=
+        (map_A0_inter_An A (m0 ^ k) n (y_lim - y k)).mpr hdiff_lim
+      have hle : Ideal.map (algebraMap (A 0) R) (m0 ^ k) ≤ m ^ k := by
+        rw [Ideal.map_pow]
+        exact ideal_pow_mono (Ideal.map_comap_le) k
+      exact hle h1
+    have hcompat_k : f.1 k = QuotientAddGroup.mk (y k) := by
+      have h1 := f.2 (hN_id k)
+      rw [← hy k] at h1
+      exact h1.symm
+    change QuotientAddGroup.mk y_lim = f.1 k
+    rw [hcompat_k, QuotientAddGroup.eq]
+    have h2 : ((-(y_lim) + y k : A n) : R) ∈ m ^ k := by
+      have := (m ^ k).neg_mem hdiff_mk
+      have heq : -((y_lim - y k : A n) : R) = ((-(y_lim) + y k : A n) : R) := by
+        simp only [AddSubgroup.coe_add, NegMemClass.coe_neg, AddSubgroupClass.coe_sub]; ring
+      rwa [heq] at this
+    exact h2
 
-end MainProof
+end GradedSetup
 
-end OMA.S_mo_111585.Proof
+end Mo111585Proof
 
-theorem OMA.solution : type_of% @OMA.S_mo_111585.main := by
-  intro R _ _ A _ m hloc hcomp n
-  exact OMA.S_mo_111585.Proof.bijective_toGradedCompletionComponent A hloc hcomp n
+theorem OMA.solution : type_of% @OMA.S_mo_111585.main :=
+  Mo111585Proof.main_proof

@@ -163,3 +163,16 @@ test("a network copy within ttl is also stored in the data centre's cache for it
     delete globalThis.caches;
   }
 });
+
+test("the public queue counter keeps the original 30s expiry across isolates, even with a 60s KV minimum", async () => {
+  const count = async i => i.cachedJSON("submit-counts-v1", 30, async () => ({ queued: i.tag }), { global: true });
+  const a = await isolate();
+  assert.equal((await count(a)).queued, a.tag);
+  await settle();
+  now += 29999;
+  assert.equal((await count(await isolate())).queued, a.tag);
+  now++;
+  const b = await isolate();
+  assert.equal((await count(b)).queued, b.tag);
+  await settle();
+});
