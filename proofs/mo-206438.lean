@@ -1,218 +1,211 @@
 import OMAStatements.S_mo_206438
 import Mathlib
 
+-- Problem: mo-206438
+-- Upstream: https://mathoverflow.net/questions/206438
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
 open OMA.S_mo_206438
-open Finset
+namespace OMA.Aux_mo_206438
 
-namespace OMA.P_mo_206438
+variable {G K V W : Type} {A : GroupData G} {F : FieldData K}
 
-variable {G K V W : Type} {GG : GroupData G} {KF : FieldData K}
+lemma cancel (M : GModule A F V) {a : K} (ha : a ≠ F.zero) {v : V}
+    (h : M.smul a v = M.vzero) : v = M.vzero := by
+  have e := congrArg (M.smul (F.inv a)) h
+  rwa [← M.smul_assoc, F.mul_comm, F.mul_inv_cancel _ ha, M.smul_one, M.smul_zero_vec] at e
 
-theorem scalar_zero (M : GModule GG KF V) {a : K} {v : V}
-    (ha : a ≠ KF.zero) (h : M.smul a v = M.vzero) : v = M.vzero := by
-  have e := congrArg (M.smul (KF.inv a)) h
-  rwa [← M.smul_assoc, KF.mul_comm, KF.mul_inv_cancel a ha, M.smul_one, M.smul_zero_vec] at e
+lemma vanish (M : GModule A F V) (N : GModule A F W) (Z : G → Prop) (a b : G → K)
+    (h : HasCentralCharOn M Z a) (k : HasCentralCharOn N Z b)
+    (e : ∃ z, Z z ∧ a z ≠ b z) (f : GHom M N) (v : V) : f.toFun v = N.vzero := by
+  obtain ⟨z,hz,hn⟩ := e
+  have t := f.map_act z v
+  rw [h z hz, k z hz, f.map_smul] at t
+  apply cancel N (a := F.add (F.neg (b z)) (a z))
+  · intro he
+    apply hn
+    have u := congrArg (F.add (b z)) he
+    rwa [← F.add_assoc, F.add_comm (b z), F.add_left_neg, F.zero_add, F.add_zero] at u
+  · rw [N.add_smul, t, ← N.add_smul, F.add_left_neg, N.smul_zero_scalar]
 
-theorem cancel_add (M : GModule GG KF V) {a b : V}
-    (h : M.vadd a b = a) : b = M.vzero := by
-  have e := congrArg (M.vadd (M.vneg a)) h
-  rwa [← M.vadd_assoc, M.vadd_left_neg, M.vzero_add] at e
+lemma jordan (M : GModule A F V) (φ : AdditiveChar A F) (Z : G → Prop) (χ : G → K)
+    (h : HasCentralCharOn M Z χ) {z : G} (hz : Z z) (hc : χ z ≠ F.zero)
+    (x : V × V) (hx : x.2 ≠ M.vzero)
+    (e : (jordanExt M φ).act z x = (jordanExt M φ).smul (χ z) x) :
+    φ.toFun z = F.zero := by
+  have t := congrArg Prod.fst e
+  dsimp only [jordanExt] at t
+  rw [h z hz, h z hz] at t
+  have u := congrArg (M.vadd (M.vneg (M.smul (χ z) x.1))) t
+  rw [← M.vadd_assoc, M.vadd_left_neg, M.vzero_add] at u
+  by_contra hn
+  exact hx (cancel M hc (cancel M hn u))
 
-theorem hom_zero (M : GModule GG KF V) (N : GModule GG KF W)
-    (Z : G → Prop) (χ ψ : G → K) (hM : HasCentralCharOn M Z χ)
-    (hN : HasCentralCharOn N Z ψ) (hd : ∃ z, Z z ∧ χ z ≠ ψ z)
-    (f : GHom M N) (v : V) : f.toFun v = N.vzero := by
-  obtain ⟨z, hz, hd⟩ := hd
-  have e := f.map_act z v
-  rw [hM z hz, f.map_smul, hN z hz] at e
-  apply scalar_zero N (a := KF.add (KF.neg (ψ z)) (χ z))
-  · intro h
-    apply hd
-    have q := congrArg (KF.add (ψ z)) h
-    rwa [← KF.add_assoc, KF.add_comm (ψ z) (KF.neg (ψ z)), KF.add_left_neg,
-      KF.zero_add, KF.add_zero] at q
-  · rw [N.add_smul, e, ← N.add_smul, KF.add_left_neg, N.smul_zero_scalar]
+lemma succCast (F : FieldData K) (i : ℤ) :
+    intCastK F (i + 1) = F.add (intCastK F i) F.one := by
+  cases i with
+  | ofNat n => rfl
+  | negSucc n =>
+    have t : F.add (intCastK F (Int.negSucc n + 1)) (natCastK F n) = F.zero := by
+      cases n with
+      | zero => exact F.zero_add _
+      | succ m => exact F.add_left_neg _
+    have u : F.add (F.add (intCastK F (Int.negSucc n)) F.one) (natCastK F n) = F.zero := by
+      rw [F.add_assoc, F.add_comm F.one]
+      exact F.add_left_neg _
+    have v := congrArg (fun x => F.add x (F.neg (natCastK F n))) (t.trans u.symm)
+    rwa [F.add_assoc, F.add_assoc, F.add_comm (natCastK F n), F.add_left_neg,
+      F.add_zero, F.add_zero] at v
 
-abbrev coeffRing (F : FieldData K) : CommRing K :=
-  letI : Add K := ⟨F.add⟩
-  letI : Mul K := ⟨F.mul⟩
-  letI : Neg K := ⟨F.neg⟩
-  letI : Zero K := ⟨F.zero⟩
-  letI : One K := ⟨F.one⟩
-  CommRing.ofMinimalAxioms F.add_assoc F.zero_add F.add_left_neg
-    F.mul_assoc F.mul_comm F.one_mul F.left_distrib
+lemma castAdd (F : FieldData K) (i j : ℤ) :
+    intCastK F (i+j) = F.add (intCastK F i) (intCastK F j) := by
+  induction j using Int.induction_on with
+  | zero => rw [add_zero]; exact (F.add_zero _).symm
+  | succ n ih => rw [← add_assoc, succCast, ih, succCast, F.add_assoc]
+  | pred n ih =>
+    have t : F.add (intCastK F (i + (-(n : ℤ) - 1))) F.one =
+        F.add (F.add (intCastK F i) (intCastK F (-(n : ℤ) - 1))) F.one := by
+      rw [← succCast, add_assoc, sub_add_cancel, ih, F.add_assoc, ← succCast, sub_add_cancel]
+    have v := congrArg (fun x => F.add x (F.neg F.one)) t
+    simp only [F.add_assoc, F.add_comm F.one (F.neg F.one), F.add_left_neg, F.add_zero] at v
+    simpa only [F.add_assoc] using v
 
-theorem castK (F : FieldData K) (a : Int) :
-    letI := coeffRing F
-    intCastK F a = (a : K) := by
-  letI := coeffRing F
-  have h (n : Nat) : natCastK F n = (n : K) := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      rw [natCastK, Nat.cast_succ]
-      exact congrArg (fun t : K => t + 1) ih
-  cases a with
-  | ofNat n => exact h n
-  | negSucc n => rw [intCastK, Int.cast_negSucc, h (n+1)]; rfl
+lemma basis (F : FieldData K) {n : ℕ} (j k : Fin n) :
+    znCoordChar F j (znBasis k) = if j.val = k.val then F.one else F.zero := by
+  unfold znCoordChar znBasis
+  split
+  · exact F.zero_add _
+  · rfl
 
-theorem sumK (F : FieldData K) {n : Nat} (f : Fin n → K) :
-    letI := coeffRing F
-    kFinSum F f = ∑ j, f j := by
-  letI := coeffRing F
+lemma delta (F : FieldData K) (a : K) (k n : ℕ) :
+    kFinSum F (fun i : Fin n => if i.val = k then a else F.zero) =
+      if k < n then a else F.zero := by
   induction n with
-  | zero => simp [kFinSum]; rfl
+  | zero => simp [kFinSum]
   | succ n ih =>
-    rw [kFinSum, Fin.sum_univ_castSucc]
-    exact congrArg (fun t : K => t + f (Fin.last n)) (ih _)
+    rw [kFinSum]
+    dsimp only
+    rw [ih]
+    split_ifs <;> first | omega | exact F.add_zero _ | exact F.zero_add _
 
-theorem sumIncl (f : Nat → Nat) (m : Nat) :
-    natSumIncl f m = ∑ j ∈ range (m+1), f j := by
-  induction m <;> simp_all [natSumIncl, sum_range_succ]
+lemma splitSum (f g : ℕ → ℕ) (m : ℕ) :
+    natSumIncl (fun q => f q + g q) m = natSumIncl f m + natSumIncl g m := by
+  induction m with
+  | zero => rfl
+  | succ m ih => rw [natSumIncl, ih, natSumIncl, natSumIncl]; omega
 
-theorem dimAnti (d : Nat → Nat) (n m : Nat) :
-    kunnethDim d n m = ∑ p ∈ Finset.HasAntidiagonal.antidiagonal m, binom n p.1 * d p.2 := by
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun q p => binom n q * d p), kunnethDim, sumIncl]
+lemma shiftSum (f : ℕ → ℕ) (m : ℕ) :
+    natSumIncl f (m+1) = f 0 + natSumIncl (fun q => f (q+1)) m := by
+  induction m with
+  | zero => rfl
+  | succ m ih => rw [natSumIncl, ih, natSumIncl, add_assoc]
 
-theorem dimZero (d : Nat → Nat) (n : Nat) : kunnethDim d n 0 = d 0 := by
+lemma step (d : ℕ → ℕ) (n m : ℕ) :
+    kunnethDim d (n+1) (m+1) = kunnethDim d n (m+1) + kunnethDim d n m := by
+  unfold kunnethDim
+  rw [shiftSum, shiftSum (fun q => binom n q * d (m+1-q))]
+  simp only [binom, Nat.succ_sub_succ_eq_sub, add_mul]
+  rw [splitSum]
+  omega
+
+lemma base (d : ℕ → ℕ) (m : ℕ) : kunnethDim d 0 m = d m := by
+  have t (k : ℕ) : natSumIncl (fun _ => 0) k = 0 := by
+    induction k <;> simp_all [natSumIncl]
+  cases m with
+  | zero => simp [kunnethDim, natSumIncl, binom]
+  | succ m => simp [kunnethDim, shiftSum, binom, t]
+
+lemma deg (d : ℕ → ℕ) (n : ℕ) : kunnethDim d n 0 = d 0 := by
   simp [kunnethDim, natSumIncl, binom]
 
-theorem dimBase (d : Nat → Nat) (m : Nat) : kunnethDim d 0 m = d m := by
-  rw [kunnethDim, sumIncl, sum_range_succ']
-  simp [binom]
-
-theorem dimStep (d : Nat → Nat) (n m : Nat) :
-    kunnethDim d (n+1) (m+1) = kunnethDim d n (m+1) + kunnethDim d n m := by
-  simp only [dimAnti]
-  rw [Finset.Nat.sum_antidiagonal_succ (f := fun p => binom (n+1) p.1 * d p.2),
-    Finset.Nat.sum_antidiagonal_succ (f := fun p => binom n p.1 * d p.2)]
-  simp only [binom, one_mul, add_mul, sum_add_distrib]
-  ac_rfl
-
-theorem dimSupport (d : Nat → Nat) (D : Nat) (hd : ∀ p, D < p → d p = 0)
-    (n m : Nat) (hm : D+n < m) : kunnethDim d n m = 0 := by
+lemma support (d : ℕ → ℕ) (D : ℕ) (h : ∀ p, D < p → d p = 0)
+    (n m : ℕ) (hm : D+n < m) : kunnethDim d n m = 0 := by
   induction n generalizing m with
-  | zero => rw [dimBase, hd m (by omega)]
+  | zero => rw [base, h m (by omega)]
   | succ n ih =>
     cases m with
     | zero => omega
-    | succ m => rw [dimStep, ih (m+1) (by omega), ih m (by omega)]
+    | succ m => rw [step, ih _ (by omega), ih _ (by omega), add_zero]
 
-def weighted (x : Int) (d : Nat → Nat) (D : Nat) : Int :=
-  ∑ m ∈ range (D+1), x^m * (d m : Int)
+lemma total (d : ℕ → ℕ) (n k : ℕ) :
+    natSumIncl (kunnethDim d (n+1)) (k+1) =
+      2 * natSumIncl (kunnethDim d n) k + kunnethDim d n (k+1) := by
+  induction k with
+  | zero => simp only [natSumIncl, step, deg]; omega
+  | succ k ih => rw [natSumIncl, ih, step, natSumIncl]; omega
 
-theorem weightedStep (x : Int) (f g : Nat → Nat) (D : Nat)
-    (h0 : g 0 = f 0) (hg : ∀ m, g (m+1) = f (m+1) + f m) (hz : f (D+1) = 0) :
-    weighted x g (D+1) = (1+x) * weighted x f D := by
-  have hpad : weighted x f (D+1) = weighted x f D := by
-    simp [weighted, sum_range_succ _ (D+1), hz]
-  rw [← hpad, weighted, sum_range_succ']
-  simp only [h0, hg, Int.natCast_add, mul_add, sum_add_distrib]
-  rw [add_right_comm, ← sum_range_succ' (fun m => x^m * (f m : Int))]
-  simp only [pow_succ', mul_assoc, ← mul_sum]
-  change weighted x f (D+1) + x * weighted x f D = (1+x) * weighted x f (D+1)
-  rw [hpad]
-  ring
-
-theorem weightedDim (x : Int) (d : Nat → Nat) (D : Nat)
-    (hd : ∀ p, D < p → d p = 0) (n : Nat) :
-    weighted x (kunnethDim d n) (D+n) = (1+x)^n * weighted x d D := by
-  induction n with
-  | zero => simp [weighted, dimBase]
-  | succ n ih =>
-    rw [show D+(n+1) = D+n+1 by omega,
-      weightedStep x (kunnethDim d n) (kunnethDim d (n+1)) (D+n)
-        ((dimZero d (n+1)).trans (dimZero d n).symm) (dimStep d n)
-        (dimSupport d D hd n _ (by omega)),
-      ih, pow_succ']
+lemma alt (d : ℕ → ℕ) (n k : ℕ) :
+    intAltSum (kunnethDim d (n+1)) k = altSign k * (kunnethDim d n k : ℤ) := by
+  induction k with
+  | zero => simp [intAltSum, deg, altSign]
+  | succ k ih =>
+    have e : altSign (k+1) = -altSign k := by
+      unfold altSign
+      split_ifs <;> omega
+    rw [intAltSum, ih, step, e, Nat.cast_add]
     ring
 
-theorem weightedOne (d : Nat → Nat) (D : Nat) :
-    weighted 1 d D = (natSumIncl d D : Int) := by
-  simp [weighted, sumIncl, Nat.cast_sum]
+end OMA.Aux_mo_206438
 
-theorem weightedAlt (d : Nat → Nat) (D : Nat) :
-    weighted (-1) d D = intAltSum d D := by
-  have hs (m : Nat) : (-1 : Int)^m = altSign m := by
-    rw [neg_one_pow_eq_pow_mod_two, altSign]
-    rcases (show m % 2 = 0 ∨ m % 2 = 1 by omega) with h | h <;> simp [h]
-  induction D with
-  | zero => simp [weighted, intAltSum]
-  | succ D ih =>
-    simpa only [weighted, sum_range_succ _ (D+1), intAltSum, hs] using
-      congrArg (fun a => a + (-1 : Int)^(D+1) * (d (D+1) : Int)) ih
-
-end OMA.P_mo_206438
-
-open OMA.P_mo_206438
+open OMA.Aux_mo_206438
 
 theorem OMA.solution : type_of% @OMA.S_mo_206438.main := by
-  refine ⟨⟨@hom_zero, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨dimZero, ?_, ?_, ?_⟩⟩
-  · intro G K V GG KF P M Z χ ψ hP hM hd i
-    exact hom_zero (P.mod i) M Z χ ψ (hP i) hM hd
-  · intro G K V GG KF M η Z χ h z hz v
-    change M.smul (η.toFun z) (M.act z v) = M.smul (KF.mul (η.toFun z) (χ z)) v
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  · exact @vanish
+  · intro G K W A F P N Z a b h k e i
+    exact vanish (P.mod i) N Z a b (h i) k e
+  · intro G K V A F M η Z χ h z hz v
+    dsimp only [twistMod]
     rw [h z hz, M.smul_assoc]
-  · intros
+  · intro G K V W A F M N η
     exact ⟨fun _ => rfl, fun _ => rfl⟩
-  · intro G K V GG KF M φ
-    exact ⟨fun _ => rfl, fun _ _ h => congrArg Prod.fst h, fun v => ⟨(M.vzero, v), rfl⟩⟩
-  · intro G K V GG KF M φ Z χ hM hχ hV
-    obtain ⟨v, hv⟩ := hV
+  · intro G K V A F M φ
+    exact ⟨fun _ => rfl, fun _ _ e => congrArg Prod.fst e, fun v => ⟨(v,v), rfl⟩⟩
+  · intro G K V A F M φ Z χ h hc hv
+    obtain ⟨v,hv⟩ := hv
     constructor
-    · intro hE z hz
-      by_contra hφ
-      have h := congrArg Prod.fst (hE z hz (M.vzero, v))
-      change M.vadd (M.act z M.vzero) (M.smul (φ.toFun z) (M.act z v)) =
-        M.smul (χ z) M.vzero at h
-      rw [← hM z hz M.vzero, hM z hz v] at h
-      exact hv (scalar_zero M (hχ z hz) (scalar_zero M hφ (cancel_add M h)))
-    · intro hφ z hz a
-      apply Prod.ext
-      · change M.vadd (M.act z a.1) (M.smul (φ.toFun z) (M.act z a.2)) = M.smul (χ z) a.1
-        rw [hφ z hz, M.smul_zero_scalar, M.vadd_zero, hM z hz]
-      · exact hM z hz a.2
-  · intro G K V GG KF M φ Z χ hM hV hz hs
-    obtain ⟨v, hv⟩ := hV
-    obtain ⟨z, hz, hχ, hφ⟩ := hz
-    obtain ⟨s, hs⟩ := hs
-    have e := congrArg Prod.fst (s.map_act z v)
-    rw [hM z hz, s.map_smul] at e
-    change M.smul (χ z) (s.toFun v).1 =
-      M.vadd (M.act z (s.toFun v).1) (M.smul (φ.toFun z) (M.act z (s.toFun v).2)) at e
-    have h : (s.toFun v).2 = v := hs v
-    rw [h, hM z hz (s.toFun v).1, hM z hz v] at e
-    exact hv (scalar_zero M hχ (scalar_zero M hφ (cancel_add M e.symm)))
+    · intro e z hz
+      exact jordan M φ Z χ h hz (hc z hz) (v,v) hv (e z hz _)
+    · intro e z hz x
+      dsimp only [jordanExt]
+      rw [h z hz, h z hz, e z hz, M.smul_zero_scalar, M.vadd_zero]
+  · intro G K V A F M φ Z χ h hv hz hs
+    obtain ⟨v,hv⟩ := hv
+    obtain ⟨z,hz,hc,hp⟩ := hz
+    obtain ⟨s,hs⟩ := hs
+    apply hp
+    apply jordan M φ Z χ h hz hc (s.toFun v)
+    · have e : (s.toFun v).2 = v := hs v
+      rwa [e]
+    · rw [← s.map_act, h z hz, s.map_smul]
   · intro K F n
-    letI := coeffRing F
-    have hb (j k : Fin n) : znCoordChar F j (znBasis k) =
-        if j.val = k.val then F.one else F.zero := by
-      simp only [znCoordChar, znBasis, castK]
-      split <;> simp <;> rfl
-    refine ⟨fun j => ⟨rfl, ?_, hb j⟩, ?_⟩
-    · intro a b
-      change intCastK F (a j + b j) = intCastK F (a j) + intCastK F (b j)
-      simp only [castK, Int.cast_add]
-    · intro c hc j
-      have h := hc (znBasis j)
-      rw [sumK] at h
-      have e : (∑ i, F.mul (c i) (znCoordChar F i (znBasis j))) = c j := by
-        change (∑ i, c i * znCoordChar F i (znBasis j)) = c j
-        rw [Fintype.sum_eq_single j]
-        · rw [hb, if_pos rfl]
-          exact F.mul_one _
-        · intro i hi
-          rw [hb, if_neg (fun he => hi (Fin.ext he))]
-          exact F.mul_zero _
-      exact e.symm.trans h
+    constructor
+    · intro j
+      exact ⟨rfl, fun a b => castAdd F (a j) (b j), basis F j⟩
+    · intro c h j
+      specialize h (znBasis j)
+      have e : (fun i : Fin n => F.mul (c i) (znCoordChar F i (znBasis j))) =
+          fun i => if i.val = j.val then c j else F.zero := by
+        funext i
+        rw [basis]
+        split
+        · next he => rw [Fin.ext he, F.mul_one]
+        · exact F.mul_zero _
+      rwa [e, delta, if_pos j.isLt] at h
+  · exact deg
   · intro d n
     induction n with
-    | zero => simp [dimBase]
-    | succ n ih => rw [dimStep, ih, dimZero]; ring
-  · intro d n D hd
-    have h := weightedDim 1 d D hd n
-    simp only [weightedOne, show (1 : Int) + 1 = 2 by decide] at h
-    exact_mod_cast h
-  · intro d n D hn hd
-    have h := weightedDim (-1) d D hd n
-    simpa [weightedAlt, zero_pow (Nat.ne_of_gt hn)] using h
+    | zero => simp [base]
+    | succ n ih => rw [step, ih, deg, Nat.succ_mul, add_assoc]
+  · intro d n D h
+    induction n with
+    | zero => simp [base]
+    | succ n ih =>
+      rw [Nat.add_succ D n, total, support d D h n _ (by omega), add_zero, ih, pow_succ]
+      ring
+  · intro d n D hn h
+    cases n with
+    | zero => omega
+    | succ n => rw [alt, support d D h n _ (by omega), Nat.cast_zero, mul_zero]
