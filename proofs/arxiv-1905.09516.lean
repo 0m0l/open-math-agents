@@ -1,57 +1,55 @@
 import OMAStatements.S_arxiv_1905_09516
 import Mathlib
 
-namespace OMA.X190509516
-open OMA.S_arxiv_1905_09516 Filter MeasureTheory
+open Filter MeasureTheory
 open scoped Topology
 
-theorem cotMono {G : Type*} (φ : G → G) (U V : Set G) (h : U ⊆ V) (n : ℕ) :
-    cotrajectory φ U n ⊆ cotrajectory φ V n := fun x hx => by
-  simp only [cotrajectory, Set.mem_iInter, Set.mem_preimage] at hx ⊢
-  exact fun i hi => h (hx i hi)
-
-theorem cotSub {G : Type*} (φ : G → G) (U : Set G) (n : ℕ) : cotrajectory φ U n ⊆ U := fun x hx => by
-  simp only [cotrajectory, Set.mem_iInter, Set.mem_preimage] at hx
-  simpa using hx 0 (by simp)
-
-theorem cotNhds {G : Type*} [Group G] [TopologicalSpace G] (φ : G →* G) (hφ : Continuous φ)
-    (U : Set G) (hU : U ∈ 𝓝 (1 : G)) (n : ℕ) : cotrajectory φ U n ∈ 𝓝 (1 : G) := by
-  unfold cotrajectory
-  rw [Filter.biInter_finset_mem]
-  intro i _
-  apply (hφ.iterate i).continuousAt.preimage_mem_nhds
-  rw [Function.iterate_fixed (map_one φ) i]
-  exact hU
-
-theorem anti {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [LocallyCompactSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-    (μ : Measure G) [μ.IsHaarMeasure] (φ : G →* G) (hφ : Continuous φ)
-    (U V : Set G) (hU : U ∈ 𝓝 (1 : G)) (hV : IsCompact V) (hUV : U ⊆ V) :
-    localEntropy μ φ V ≤ localEntropy μ φ U := by
-  unfold localEntropy
-  apply limsup_le_limsup (Eventually.of_forall _)
-  intro n
-  have hfin : μ (cotrajectory φ V n) ≠ ⊤ :=
-    ne_of_lt (lt_of_le_of_lt (measure_mono (cotSub φ V n)) hV.measure_lt_top)
-  have hpos : 0 < μ (cotrajectory φ U n) := μ.measure_pos_of_mem_nhds (cotNhds φ hφ U hU n)
-  have hle : μ.real (cotrajectory φ U n) ≤ μ.real (cotrajectory φ V n) :=
-    measureReal_mono (cotMono φ U V hUV n) hfin
-  have hpos' : 0 < μ.real (cotrajectory φ U n) := by
-    rw [measureReal_def]
-    exact ENNReal.toReal_pos (ne_of_gt hpos)
-      (ne_of_lt (lt_of_le_of_lt (measure_mono (cotMono φ U V hUV n)) (lt_top_iff_ne_top.2 hfin)))
-  exact EReal.coe_le_coe_iff.2
-    (div_le_div_of_nonneg_right (neg_le_neg (Real.log_le_log hpos' hle)) (by positivity))
-
-end OMA.X190509516
-
-open OMA.S_arxiv_1905_09516 OMA.X190509516 in
+open OMA.S_arxiv_1905_09516 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1905_09516.main := by
   intro G _ _ _ _ _ _ _ μ _ φ hφ
-  have p1 : ∀ U V : CompactNeighborhoods G, U.val ⊆ V.val →
-      localEntropy μ φ V.val ≤ localEntropy μ φ U.val :=
-    fun U V h => anti μ φ hφ U.val V.val U.2.2 V.2.1 h
-  refine ⟨p1, fun B hB => le_antisymm (iSup_le fun U => ?_) (iSup_le fun V =>
-    le_iSup (fun U : CompactNeighborhoods G => localEntropy μ φ U.val) V.val)⟩
-  obtain ⟨V, hVB, hVU⟩ := hB U
-  exact le_trans (p1 V U hVU) (le_iSup (fun W : B => localEntropy μ φ W.val.val) ⟨V, hVB⟩)
+  have hsub : ∀ (U : Set G) (n : ℕ), cotrajectory φ U n ⊆ U := by
+    intro U n x hx
+    have := Set.mem_iInter₂.mp hx 0 (Finset.mem_range.mpr (Nat.succ_pos n))
+    exact this
+  have hfin : ∀ (U : CompactNeighborhoods G) (n : ℕ), μ (cotrajectory φ U.val n) ≠ ⊤ := by
+    intro U n
+    exact ((measure_mono (hsub U.val n)).trans_lt U.2.1.measure_lt_top).ne
+  have hpos : ∀ (U : CompactNeighborhoods G) (n : ℕ), 0 < μ.real (cotrajectory φ U.val n) := by
+    intro U n
+    have hnhds : cotrajectory φ U.val n ∈ 𝓝 (1 : G) := by
+      unfold cotrajectory
+      refine (Filter.biInter_finset_mem (Finset.range (n + 1))).2 fun i _ => ?_
+      have hc : Continuous ((φ : G → G)^[i]) := hφ.iterate i
+      have h1 : ((φ : G → G)^[i]) 1 = 1 := Function.iterate_fixed (map_one φ) i
+      apply hc.continuousAt.preimage_mem_nhds
+      rw [h1]
+      exact U.2.2
+    have hμ : 0 < μ (cotrajectory φ U.val n) := by
+      have h1 : 0 < μ (interior (cotrajectory φ U.val n)) :=
+        isOpen_interior.measure_pos μ ⟨1, mem_interior_iff_mem_nhds.2 hnhds⟩
+      exact h1.trans_le (measure_mono interior_subset)
+    exact ENNReal.toReal_pos hμ.ne' (hfin U n)
+  have hmono : ∀ U V : CompactNeighborhoods G, U.val ⊆ V.val →
+      localEntropy μ φ V.val ≤ localEntropy μ φ U.val := by
+    intro U V hUV
+    unfold localEntropy
+    refine Filter.limsup_le_limsup ?_
+    · refine Filter.Eventually.of_forall fun n => ?_
+      have hsubset : cotrajectory φ U.val n ⊆ cotrajectory φ V.val n := by
+        unfold cotrajectory
+        exact Set.iInter₂_mono fun i _ => Set.preimage_mono hUV
+      have hle : μ.real (cotrajectory φ U.val n) ≤ μ.real (cotrajectory φ V.val n) :=
+        measureReal_mono hsubset (hfin V n)
+      have hlog := Real.log_le_log (hpos U n) hle
+      apply EReal.div_le_div_right_of_nonneg
+      · exact_mod_cast (by positivity : (0 : ℝ) ≤ (n : ℝ) + 1)
+      · rw [EReal.neg_le_neg_iff]
+        exact_mod_cast hlog
+  refine ⟨hmono, ?_⟩
+  intro B hB
+  apply le_antisymm
+  · refine iSup_le fun U => ?_
+    obtain ⟨V, hV, hVU⟩ := hB U
+    exact (hmono V U hVU).trans (le_iSup (fun V : B => localEntropy μ φ V.val.val) ⟨V, hV⟩)
+  · refine iSup_le fun V => ?_
+    exact le_iSup (fun U : CompactNeighborhoods G => localEntropy μ φ U.val) V.val
