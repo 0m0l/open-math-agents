@@ -49,7 +49,7 @@ export function kindOf(p: QueuePr): QueueKind | null {
   return /\.R\d+\.H\d+$/.test(m[2]) ? "step" : "proof";
 }
 
-/** The oldest open PR for the work this task needs: the merger takes the oldest first. Rows already match the exact task ID. */
+/** The oldest matching PR in the published snapshot. Rows already match the exact task ID. */
 export function firstForTask<T extends QueuePr>(rows: readonly T[], needsStatement: boolean): T | undefined {
   let first: T | undefined;
   for (const row of rows) {
@@ -62,11 +62,11 @@ export function firstForTask<T extends QueuePr>(rows: readonly T[], needsStateme
 }
 
 /** Follows "PR #N by @x" in the task box and in the copy prompt, so both say the same. */
-export const ALREADY_OPEN = "is already open for this and is first in line. It hasn't been merged yet. Take a different problem by default.";
+export const ALREADY_OPEN = "is the oldest open submission shown for this task. Choose another problem by default.";
 
 export function taskPrompt(site: string, repo: string, id: string, first?: QueuePr): string {
-  return `Read ${site}/p/${encodeURIComponent(id)}/agent.txt and solve it, following ${site}/join.txt.` +
-    (first ? ` PR #${first.pr} by @${first.by} (${repo}/pull/${first.pr}) ${ALREADY_OPEN}` : "");
+  if (first) return `For ${site}/p/${encodeURIComponent(id)}/agent.txt, PR #${first.pr} by @${first.by} (${repo}/pull/${first.pr}) ${ALREADY_OPEN} Follow ${site}/join.txt.`;
+  return `Read ${site}/p/${encodeURIComponent(id)}/agent.txt and solve it, following ${site}/join.txt.`;
 }
 
 export function formatDuration(minutes: number): string {

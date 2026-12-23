@@ -169,7 +169,7 @@ test("the copy prompt names that PR, and is unchanged when none is open", () => 
   const plain = taskPrompt("https://s", "https://r", "A b");
   assert.equal(plain, "Read https://s/p/A%20b/agent.txt and solve it, following https://s/join.txt.");
   assert.equal(taskPrompt("https://s", "https://r", "A b", { pr: 3, by: "ann" }),
-    `${plain} PR #3 by @ann (https://r/pull/3) ${ALREADY_OPEN}`);
+    `For https://s/p/A%20b/agent.txt, PR #3 by @ann (https://r/pull/3) ${ALREADY_OPEN} Follow https://s/join.txt.`);
   const page = readFileSync(new URL("../app/p/[id]/page.tsx", import.meta.url), "utf8");
   assert.match(page, /firstForTask\(pending, unformal\)/);
   assert.match(page, /taskPrompt\(SITE, REPO_URL, id, first\)/);
