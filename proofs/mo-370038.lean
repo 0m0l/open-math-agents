@@ -1,30 +1,26 @@
 import OMAStatements.S_mo_370038
 
+-- Shortening of #28783. Retain the explicit measurability of each finite hull event.
 namespace OMA.S_mo_370038
-open MeasureTheory
+open MeasureTheory ProbabilityTheory Filter Set TopologicalSpace
+open scoped Topology ENNReal
 
 private lemma hull_simplex {d n : ℕ} (p : Fin n → Point d) :
     convexHull ℝ (Set.range p) =
       (fun w : Fin n → ℝ => ∑ i, w i • p i) '' stdSimplex ℝ (Fin n) := by
-  classical
-  let L : (Fin n → ℝ) →ₗ[ℝ] Point d := ∑ i, (LinearMap.proj (R := ℝ) i).smulRight (p i)
-  have hL (w : Fin n → ℝ) : L w = ∑ i, w i • p i := by simp [L]
-  rw [show (fun w : Fin n → ℝ => ∑ i, w i • p i) = ⇑L by funext w; exact (hL w).symm]
+  change _ = (Fintype.linearCombination ℝ p) '' _
   rw [← convexHull_rangle_single_eq_stdSimplex, LinearMap.image_convexHull, ← Set.range_comp]
-  congr 2
-  funext i
-  simp [hL,Pi.single_apply]
+  simp [Function.comp_def, Fintype.linearCombination_apply_single]
 
 lemma inside_measurable {d : ℕ} {Ω : Type} [MeasurableSpace Ω] (X : ℕ → Ω → Point d)
     (hm : ∀i, Measurable (X i)) (n : ℕ) : MeasurableSet (inside X n) := by
   let C := {p : (Point d × (Fin n → Point d)) × stdSimplex ℝ (Fin n) |
     p.1.1 = ∑ i, p.2.val i • p.1.2 i}
-  have hC : IsClosed C := by
-    apply isClosed_eq (continuous_fst.comp continuous_fst)
+  have hC : IsClosed C := isClosed_eq (by fun_prop) (by
     apply continuous_finsetSum
     intro i _
     exact ((continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)).smul
-      ((continuous_apply i).comp (continuous_snd.comp continuous_fst))
+      ((continuous_apply i).comp (continuous_snd.comp continuous_fst)))
   have hclosed : IsClosed (Prod.fst '' C) := isClosedMap_fst_of_compactSpace C hC
   let F (ω : Ω) := (X 0 ω, fun i : Fin n => X (i.val+1) ω)
   have hmF : Measurable F := (hm 0).prodMk (measurable_pi_lambda _ fun i => hm (i.val+1))
@@ -32,18 +28,7 @@ lemma inside_measurable {d : ℕ} {Ω : Type} [MeasurableSpace Ω] (X : ℕ → 
   ext ω
   change X 0 ω ∈ convexHull ℝ _ ↔ F ω ∈ Prod.fst '' C
   rw [hull_simplex]
-  constructor
-  · rintro ⟨w,hw,he⟩
-    exact ⟨(F ω,⟨w,hw⟩),he.symm,rfl⟩
-  · rintro ⟨⟨p, w⟩, hp, hp'⟩
-    change p = F ω at hp'
-    subst p
-    exact ⟨w.val,w.property,hp.symm⟩
-end OMA.S_mo_370038
-
-namespace OMA.S_mo_370038
-open MeasureTheory ProbabilityTheory Filter Set TopologicalSpace
-open scoped Topology ENNReal
+  simp [C, F, Prod.exists, Subtype.exists, eq_comm]
 
 lemma ae_support_subset (d : ℕ) {Ω : Type} [MeasurableSpace Ω]
     (μ : Measure Ω) [IsProbabilityMeasure μ] (X : ℕ → Ω → Point d)
@@ -79,11 +64,6 @@ lemma ae_support_subset (d : ℕ) {Ω : Type} [MeasurableSpace Ω]
   have hpos := (Measure.mem_support_iff_forall _).mp hx U ((hB.isOpen hU).mem_nhds hxU)
   obtain ⟨k,hk⟩ := hω ⟨U,hU⟩ hpos
   exact ⟨X (k+1) ω,hk,⟨k,rfl⟩⟩
-end OMA.S_mo_370038
-
-namespace OMA.S_mo_370038
-open MeasureTheory ProbabilityTheory Filter Set
-open scoped Topology
 
 private lemma interior_hull {d : ℕ} (s : Set (Point d)) :
     interior (closure (convexHull ℝ s)) ⊆ convexHull ℝ s := by
@@ -137,9 +117,8 @@ open scoped Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_370038.main := by
   intro d Ω _ μ _ X hm hi hl hac
-  have hmono : Monotone (inside X) := by
-    intro n m h ω hω
-    exact prefix_mono (fun j => X (j+1) ω) h hω
+  have hmono : Monotone (inside X) :=
+    fun _ _ h ω hω => prefix_mono (fun j => X (j+1) ω) h hω
   have htest := ae_of_ae_map (hm 0).aemeasurable (ae_interior (μ.map (X 0)) hac)
   have hfull : ∀ᵐ ω ∂μ, ω ∈ ⋃ n, inside X n := by
     filter_upwards [htest,ae_support_subset d μ X hm hi hl] with ω hω hd

@@ -1,272 +1,171 @@
 import OMAStatements.S_mo_227342
 
 open OMA.S_mo_227342
+open MvPolynomial Filter
 
-lemma mo227342_hom_aeval {p : ℕ} [Fact p.Prime] {n : ℕ} {R : Type*} [CommRing R]
-    (φ : ℤ_[p] →+* R) (u : Fin n → ℤ_[p]) (f : MvPolynomial (Fin n) ℤ) :
-    φ (MvPolynomial.aeval u f) =
-      MvPolynomial.eval (fun i => φ (u i)) (MvPolynomial.map (Int.castRingHom R) f) := by
+namespace OMA.P_mo_227342
+
+variable {n p : ℕ} [Fact p.Prime]
+
+noncomputable def slice (j : Fin n) (b : Fin n → ℤ_[p]) (f : MvPolynomial (Fin n) ℤ) :
+    Polynomial ℤ_[p] :=
+  MvPolynomial.aeval (fun i => if i = j then Polynomial.X else Polynomial.C (b i)) f
+
+lemma slice_eval (j : Fin n) (b : Fin n → ℤ_[p]) (f : MvPolynomial (Fin n) ℤ) (z : ℤ_[p]) :
+    Polynomial.aeval z (slice j b f) = MvPolynomial.aeval (Function.update b j z) f := by
   induction f using MvPolynomial.induction_on with
-  | C a => simp
-  | add q r hq hr => simp [hq, hr]
-  | mul_X q i hq => simp [hq]
+  | C a => simp [slice]
+  | add f g hf hg =>
+    simp [slice] at hf hg
+    simp [slice, hf, hg]
+  | mul_X f i hf =>
+    simp [slice] at hf
+    by_cases hi : i = j <;> simp [slice, hf, hi, Function.update]
 
-noncomputable def mo227342_Fz {p : ℕ} [Fact p.Prime] {n : ℕ} (z : Fin n → ℤ_[p]) (j : Fin n)
-    (f : MvPolynomial (Fin n) ℤ) : Polynomial ℤ_[p] :=
-  MvPolynomial.aeval (fun i => if i = j then Polynomial.X else Polynomial.C (z i)) f
-
-lemma mo227342_Fz_eval {p : ℕ} [Fact p.Prime] {n : ℕ} (z : Fin n → ℤ_[p]) (j : Fin n)
-    (f : MvPolynomial (Fin n) ℤ) (y : ℤ_[p]) :
-    (mo227342_Fz z j f).eval y = MvPolynomial.aeval (Function.update z j y) f ∧
-    (Polynomial.derivative (mo227342_Fz z j f)).eval y =
-      MvPolynomial.aeval (Function.update z j y) (MvPolynomial.pderiv j f) := by
+lemma slice_deriv (j : Fin n) (b : Fin n → ℤ_[p]) (f : MvPolynomial (Fin n) ℤ) :
+    Polynomial.derivative (slice j b f) = slice j b (pderiv j f) := by
   induction f using MvPolynomial.induction_on with
-  | C a => simp [mo227342_Fz]
-  | add q r hq hr =>
-    refine ⟨?_, ?_⟩
-    · simp only [mo227342_Fz, map_add, Polynomial.eval_add] at hq hr ⊢
-      rw [hq.1, hr.1]
-    · simp only [mo227342_Fz, map_add, Polynomial.eval_add] at hq hr ⊢
-      rw [hq.2, hr.2]
-  | mul_X q i hq =>
-    have e1 : mo227342_Fz z j (q * MvPolynomial.X i) =
-        mo227342_Fz z j q * (if i = j then Polynomial.X else Polynomial.C (z i)) := by
-      simp [mo227342_Fz]
-    rw [e1]
-    by_cases hij : i = j
-    · subst hij
-      refine ⟨?_, ?_⟩
-      · simp [hq.1]
-      · simp [Polynomial.derivative_mul, hq.1, hq.2, Derivation.leibniz]
-        ring
-    · refine ⟨?_, ?_⟩
-      · simp [hq.1, hij]
-      · simp [Polynomial.derivative_mul, hq.2, Derivation.leibniz, hij]
-        ring
+  | C a => simp [slice, pderiv_C]
+  | add f g hf hg =>
+    simp [slice] at hf hg
+    simp [slice, hf, hg]
+  | mul_X f i hf =>
+    simp only [slice] at hf
+    by_cases hi : i = j <;>
+      simp [slice, hf, hi, pderiv_mul, Polynomial.derivative_mul, Pi.single_apply, add_comm, mul_comm]
 
-lemma mo227342_cong {p : ℕ} [Fact p.Prime] {n : ℕ} (m : ℕ) (u v : Fin n → ℤ_[p])
-    (h : ∀ i, u i - v i ∈ (Ideal.span {(p : ℤ_[p]) ^ m} : Ideal ℤ_[p]))
-    (g : MvPolynomial (Fin n) ℤ) :
-    MvPolynomial.aeval u g - MvPolynomial.aeval v g ∈
-      (Ideal.span {(p : ℤ_[p]) ^ m} : Ideal ℤ_[p]) := by
-  rw [← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub,
-    mo227342_hom_aeval, mo227342_hom_aeval, sub_eq_zero]
-  have hfun : (fun i => PadicInt.toZModPow m (u i)) = fun i => PadicInt.toZModPow m (v i) := by
-    funext i
-    have := h i
-    rw [← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub, sub_eq_zero] at this
-    exact this
-  rw [hfun]
+lemma cont (f : MvPolynomial (Fin n) ℤ) :
+    Continuous (fun b : Fin n → ℤ_[p] => MvPolynomial.aeval b f) := by
+  simp only [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq_eval_map]
+  exact MvPolynomial.continuous_eval _
 
-lemma mo227342_unit {p : ℕ} [Fact p.Prime] {a w : ℤ_[p]} (ha : IsUnit a) (h : ‖w - a‖ < 1) :
-    IsUnit w := by
+lemma unit_near {a b : ℤ_[p]} (ha : IsUnit a) (h : ‖b - a‖ < 1) : IsUnit b := by
   rw [PadicInt.isUnit_iff] at ha ⊢
-  have hne : ‖a‖ ≠ ‖w - a‖ := by rw [ha]; exact h.ne'
-  have h2 : ‖a + (w - a)‖ = 1 := by
-    rw [PadicInt.norm_add_eq_max_of_ne hne, ha]
-    exact max_eq_left h.le
-  simpa using h2
+  have he : b = (b - a) + a := by ring
+  rw [he, PadicInt.norm_add_eq_max_of_ne (by rw [ha]; exact ne_of_lt h), ha, max_eq_right h.le]
 
-lemma mo227342_norm_lt_one {p : ℕ} [Fact p.Prime] {m : ℕ} (hm : 1 ≤ m) {x : ℤ_[p]}
-    (hx : x ∈ (Ideal.span {(p : ℤ_[p]) ^ m} : Ideal ℤ_[p])) : ‖x‖ < 1 := by
-  rw [← PadicInt.norm_le_pow_iff_mem_span_pow] at hx
-  refine lt_of_le_of_lt hx ?_
-  rw [zpow_neg, zpow_natCast]
+lemma local_root (f : MvPolynomial (Fin n) ℤ) (a : Fin n → ℤ_[p]) (j : Fin n)
+    (hu : ∀ i, IsUnit (a i)) (hf : MvPolynomial.aeval a f = 0)
+    (hd : MvPolynomial.aeval a (pderiv j f) ≠ 0) :
+    ∃ k : ℕ, ∀ b : Fin n → ℤ_[p], b j = a j →
+      (∀ i, ‖b i - a i‖ ≤ ((p : ℝ)⁻¹)^k) →
+      ∃ c : Fin n → ℤ_[p], (∀ i, IsUnit (c i)) ∧ MvPolynomial.aeval c f = 0 ∧
+        ∀ i, i ≠ j → c i = b i := by
+  let r := ‖MvPolynomial.aeval a (pderiv j f)‖
+  have hr : 0 < r := norm_pos_iff.mpr hd
+  obtain ⟨d₁, hd₁, h₁⟩ := Metric.continuousAt_iff.mp (cont (p := p) f).continuousAt
+    (r^2) (by positivity)
+  obtain ⟨d₂, hd₂, h₂⟩ := Metric.continuousAt_iff.mp (cont (p := p) (pderiv j f)).continuousAt
+    r hr
   have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  exact inv_lt_one_of_one_lt₀ (one_lt_pow₀ hp (by omega))
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (lt_min (lt_min hd₁ hd₂) zero_lt_one)
+    ((inv_lt_one₀ (by positivity : (0 : ℝ) < p)).2 hp)
+  refine ⟨k, fun b hb hclose => ?_⟩
+  have hdist : dist b a < min (min d₁ d₂) 1 := (dist_pi_lt_iff (by positivity)).2
+    (fun i => by rw [dist_eq_norm]; exact (hclose i).trans_lt hk)
+  have h₃ := h₁ (show dist b a < d₁ from hdist.trans_le ((min_le_left _ _).trans (min_le_left _ _)))
+  have h₄ := h₂ (show dist b a < d₂ from hdist.trans_le ((min_le_left _ _).trans (min_le_right _ _)))
+  have he : Function.update b j (a j) = b := by rw [← hb, Function.update_eq_self]
+  have hn : ‖MvPolynomial.aeval b (pderiv j f)‖ = r := by
+    let x := MvPolynomial.aeval b (pderiv j f)
+    let y := MvPolynomial.aeval a (pderiv j f)
+    change ‖x‖ = ‖y‖
+    have hh : ‖x - y‖ < ‖y‖ := by simpa [dist_eq_norm, r, x, y] using h₄
+    have hxy : x = (x-y)+y := by ring
+    conv_lhs => rw [hxy]
+    rw [PadicInt.norm_add_eq_max_of_ne (ne_of_lt hh), max_eq_right hh.le]
+  have hs : ‖Polynomial.aeval (a j) (slice j b f)‖ <
+      ‖Polynomial.aeval (a j) (Polynomial.derivative (slice j b f))‖ ^ 2 := by
+    rw [slice_deriv, slice_eval, slice_eval, he, hn]
+    simpa [dist_eq_norm, hf] using h₃
+  obtain ⟨z, hz, hza, _⟩ := hensels_lemma hs
+  rw [slice_deriv, slice_eval, he, hn] at hza
+  rw [slice_eval] at hz
+  refine ⟨Function.update b j z, ?_, hz, fun i hi => Function.update_of_ne hi ..⟩
+  intro i
+  by_cases hi : i = j
+  · subst i
+    rw [Function.update_self]
+    exact unit_near (hu j) (hza.trans_le (PadicInt.norm_le_one _))
+  · rw [Function.update_of_ne hi]
+    exact unit_near (hu i) ((hclose i).trans_lt (hk.trans_le (min_le_right _ _)))
 
-lemma mo227342_key {p : ℕ} [Fact p.Prime] {n : ℕ} (f : MvPolynomial (Fin n) ℤ)
-    (a : Fin n → ℤ_[p]) (hf : MvPolynomial.aeval a f = 0) (j : Fin n)
-    (hd : MvPolynomial.aeval a (MvPolynomial.pderiv j f) ≠ 0) :
-    ∃ m : ℕ, 1 ≤ m ∧ ∀ w0 : Fin n → ℤ_[p],
-      (∀ i, w0 i - a i ∈ (Ideal.span {(p : ℤ_[p]) ^ m} : Ideal ℤ_[p])) →
-      ∃ r : ℤ_[p], MvPolynomial.aeval (Function.update w0 j r) f = 0 ∧ ‖r - a j‖ < 1 := by
-  set d := MvPolynomial.aeval a (MvPolynomial.pderiv j f) with hd_def
-  have hdpos : 0 < ‖d‖ := norm_pos_iff.2 hd
-  have hd1 : ‖d‖ ≤ 1 := PadicInt.norm_le_one d
-  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  have hpinv : ((p : ℝ))⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp
-  obtain ⟨m0, hm0⟩ := exists_pow_lt_of_lt_one (pow_pos hdpos 2) hpinv
-  refine ⟨m0 + 1, by omega, ?_⟩
-  have hε : ((p : ℝ)) ^ (-((m0 + 1 : ℕ) : ℤ)) < ‖d‖ ^ 2 := by
-    rw [zpow_neg, zpow_natCast, ← inv_pow, pow_succ]
-    calc ((p : ℝ)⁻¹) ^ m0 * (p : ℝ)⁻¹ ≤ ((p : ℝ)⁻¹) ^ m0 * 1 :=
-          mul_le_mul_of_nonneg_left hpinv.le (by positivity)
-      _ = ((p : ℝ)⁻¹) ^ m0 := mul_one _
-      _ < ‖d‖ ^ 2 := hm0
-  have hd2 : ‖d‖ ^ 2 ≤ ‖d‖ := by nlinarith
-  intro w0 hw0
-  set m := m0 + 1 with hm
-  set w1 := Function.update w0 j (a j) with hw1
-  have hw1a : ∀ i, w1 i - a i ∈ (Ideal.span {(p : ℤ_[p]) ^ m} : Ideal ℤ_[p]) := by
-    intro i
-    by_cases hij : i = j
-    · subst hij; simp [hw1]
-    · simp only [hw1, Function.update_of_ne hij]; exact hw0 i
-  set F := mo227342_Fz w0 j f with hF
-  have hFa : F.aeval (a j) = MvPolynomial.aeval w1 f := by
-    rw [Polynomial.coe_aeval_eq_eval, hF, (mo227342_Fz_eval w0 j f (a j)).1]
-  have hFd : (Polynomial.derivative F).aeval (a j) =
-      MvPolynomial.aeval w1 (MvPolynomial.pderiv j f) := by
-    rw [Polynomial.coe_aeval_eq_eval, hF, (mo227342_Fz_eval w0 j f (a j)).2]
-  have h1 : ‖F.aeval (a j)‖ ≤ ((p : ℝ)) ^ (-(m : ℤ)) := by
-    rw [hFa, PadicInt.norm_le_pow_iff_mem_span_pow]
-    have := mo227342_cong m w1 a hw1a f
-    rwa [hf, sub_zero] at this
-  have h2 : ‖(Polynomial.derivative F).aeval (a j) - d‖ ≤ ((p : ℝ)) ^ (-(m : ℤ)) := by
-    rw [hFd, PadicInt.norm_le_pow_iff_mem_span_pow]
-    exact mo227342_cong m w1 a hw1a _
-  have h3 : ‖(Polynomial.derivative F).aeval (a j)‖ = ‖d‖ := by
-    have hlt : ‖(Polynomial.derivative F).aeval (a j) - d‖ < ‖d‖ := by
-      calc _ ≤ ((p : ℝ)) ^ (-(m : ℤ)) := h2
-        _ < ‖d‖ ^ 2 := hε
-        _ ≤ ‖d‖ := hd2
-    have hne : ‖d‖ ≠ ‖(Polynomial.derivative F).aeval (a j) - d‖ := hlt.ne'
-    have := PadicInt.norm_add_eq_max_of_ne hne
-    rw [add_sub_cancel] at this
-    rw [this, max_eq_left hlt.le]
-  have hnorm : ‖F.aeval (a j)‖ < ‖(Polynomial.derivative F).aeval (a j)‖ ^ 2 := by
-    rw [h3]; exact lt_of_le_of_lt h1 hε
-  obtain ⟨r, hr0, hrlt, -, -⟩ := hensels_lemma (F := F) (a := a j) hnorm
-  refine ⟨r, ?_, ?_⟩
-  · rw [Polynomial.coe_aeval_eq_eval, hF, (mo227342_Fz_eval w0 j f r).1] at hr0
-    exact hr0
-  · rw [h3] at hrlt
-    exact lt_of_lt_of_le hrlt hd1
+end OMA.P_mo_227342
 
-lemma mo227342_fiber {p : ℕ} [Fact p.Prime] {m t : ℕ} (h : m ≤ t) (c : ZMod (p ^ m)) :
-    (Finset.univ.filter (fun v : ZMod (p ^ t) =>
-      ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) v = c)).card = p ^ (t - m) := by
-  classical
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  set ψ := ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) with hψ
-  have hsurj : Function.Surjective ψ := ZMod.castHom_surjective _
-  have hsum := Finset.card_eq_sum_card_fiberwise (f := ψ)
-    (s := (Finset.univ : Finset (ZMod (p ^ t)))) (t := (Finset.univ : Finset (ZMod (p ^ m))))
-    (fun _ _ => Finset.mem_univ _)
-  have hconst : ∀ b ∈ (Finset.univ : Finset (ZMod (p ^ m))),
-      (Finset.univ.filter (fun v => ψ v = b)).card = (Finset.univ.filter (fun v => ψ v = c)).card := by
-    intro b _
-    exact AddMonoidHom.card_fiber_eq_of_mem_range ψ (hsurj b) (hsurj c)
-  rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_univ, Finset.card_univ,
-    ZMod.card, ZMod.card, smul_eq_mul] at hsum
-  have h2 : p ^ t = p ^ m * p ^ (t - m) := by
-    rw [← pow_add]; congr 1; omega
-  exact (Nat.eq_of_mul_eq_mul_left (pow_pos (Fact.out : p.Prime).pos _) (hsum.symm.trans h2))
+open OMA.P_mo_227342
 
-lemma mo227342_lower {p : ℕ} [Fact p.Prime] {n : ℕ} (f : MvPolynomial (Fin n) ℤ)
-    (a : Fin n → ℤ_[p]) (hu : ∀ i, IsUnit (a i)) (hf : MvPolynomial.aeval a f = 0) (j : Fin n)
-    (hd : MvPolynomial.aeval a (MvPolynomial.pderiv j f) ≠ 0) :
-    ∃ m : ℕ, 1 ≤ m ∧ ∀ t, m ≤ t → p ^ ((t - m) * (n - 1)) ≤ nu p t f := by
-  obtain ⟨m, hm1, hkey⟩ := mo227342_key f a hf j hd
-  refine ⟨m, hm1, fun t hmt => ?_⟩
-  classical
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  set ψ := ZMod.castHom (pow_dvd_pow p hmt) (ZMod (p ^ m)) with hψ
-  let S : Finset (Fin n → ZMod (p ^ t)) := Finset.univ.filter (fun y =>
-    (∀ i, IsUnit (y i)) ∧
-      MvPolynomial.eval y (MvPolynomial.map (Int.castRingHom (ZMod (p ^ t))) f) = 0)
-  have hnu : nu p t f = S.card := by
-    unfold nu
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  let B : Finset (Fin n → ZMod (p ^ t)) := Fintype.piFinset (fun i =>
-    if i = j then {0} else
-      Finset.univ.filter (fun v => ψ v = PadicInt.toZModPow m (a i)))
-  have hB : B.card = p ^ ((t - m) * (n - 1)) := by
-    rw [Fintype.card_piFinset]
-    have hc : ∀ i, (if i = j then ({0} : Finset (ZMod (p ^ t))) else
-        Finset.univ.filter (fun v => ψ v = PadicInt.toZModPow m (a i))).card =
-        if i = j then 1 else p ^ (t - m) := by
-      intro i
-      by_cases hij : i = j
-      · simp [hij]
-      · simp only [hij, if_false]
-        exact mo227342_fiber hmt _
-    rw [Finset.prod_congr rfl (fun i _ => hc i), Finset.prod_ite]
-    simp [Finset.filter_ne', Finset.card_erase_of_mem, pow_mul]
-  have hsub : B ⊆ S.image (fun y => Function.update y j 0) := by
-    intro x' hx'
-    rw [Fintype.mem_piFinset] at hx'
-    have hxj : x' j = 0 := by simpa using hx' j
-    have hxi : ∀ i, i ≠ j → ψ (x' i) = PadicInt.toZModPow m (a i) := by
-      intro i hi
-      have := hx' i
-      simpa [hi] using this
-    let z : Fin n → ℤ_[p] := fun i => ((x' i).val : ℤ_[p])
-    have hz : ∀ i, PadicInt.toZModPow t (z i) = x' i := by
-      intro i; simp [z]
-    let w0 : Fin n → ℤ_[p] := Function.update z j (a j)
-    have hw0 : ∀ i, w0 i - a i ∈ (Ideal.span {(p : ℤ_[p]) ^ m} : Ideal ℤ_[p]) := by
-      intro i
-      by_cases hij : i = j
-      · subst hij; simp [w0]
-      · simp only [w0, Function.update_of_ne hij]
-        rw [← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub, sub_eq_zero]
-        have h1 : PadicInt.toZModPow m (z i) = ψ (PadicInt.toZModPow t (z i)) := by
-          rw [hψ, ← PadicInt.zmod_cast_comp_toZModPow m t hmt]; rfl
-        rw [h1, hz, hxi i hij]
-    obtain ⟨r, hr0, hr1⟩ := hkey w0 hw0
-    have hr0' : MvPolynomial.aeval (Function.update z j r) f = 0 := by
-      have := hr0
-      simp only [w0, Function.update_idem] at this
-      exact this
-    refine Finset.mem_image.2 ⟨fun i => PadicInt.toZModPow t (Function.update z j r i), ?_, ?_⟩
-    · refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, ?_⟩
-      · intro i
-        by_cases hij : i = j
-        · subst hij
-          simp only [Function.update_self]
-          exact (mo227342_unit (hu i) hr1).map _
-        · simp only [Function.update_of_ne hij]
-          have h1 : IsUnit (z i) := by
-            apply mo227342_unit (hu i) (mo227342_norm_lt_one hm1 _)
-            have := hw0 i
-            simpa [w0, Function.update_of_ne hij] using this
-          exact h1.map _
-      · rw [← mo227342_hom_aeval (PadicInt.toZModPow t) (Function.update z j r) f, hr0', map_zero]
-    · funext i
-      by_cases hij : i = j
-      · subst hij; simp [hxj]
-      · simp [Function.update_of_ne hij, hz]
-  calc p ^ ((t - m) * (n - 1)) = B.card := hB.symm
-    _ ≤ (S.image (fun y => Function.update y j 0)).card := Finset.card_le_card hsub
-    _ ≤ S.card := Finset.card_image_le
-    _ = nu p t f := hnu.symm
-
-lemma mo227342_arith (p m s n' : ℕ) (hp : 0 < p) :
-    ((p : ℝ) ^ (m * n'))⁻¹ * ((p : ℝ) ^ (m + s)) ^ (n' + 1) =
-      (p : ℝ) ^ (m + s) * (p : ℝ) ^ (s * n') := by
-  have hpR : (p : ℝ) ≠ 0 := by positivity
-  field_simp
-  ring
-
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_227342.main := by
-  intro n p _ f h
-  obtain ⟨a, hu, hf, j, hd⟩ := h
-  obtain ⟨m, hm1, hlow⟩ := mo227342_lower f a hu hf j hd
-  obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by have := j.pos; omega⟩
-  have hpR : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
-  set c : ℝ := ((p : ℝ) ^ (m * n'))⁻¹ with hc
-  have hcpos : 0 < c := by positivity
-  have hev : ∀ᶠ t : ℕ in Filter.atTop, c ≤ density p t f := by
-    refine Filter.eventually_atTop.2 ⟨m, fun t hmt => ?_⟩
-    have hν := hlow t hmt
-    have hνR : (p : ℝ) ^ ((t - m) * n') ≤ (nu p t f : ℝ) := by
-      simp only [Nat.add_sub_cancel] at hν
-      exact_mod_cast hν
-    have hφpos : (0 : ℝ) < (Nat.totient (p ^ t) : ℝ) := by
-      exact_mod_cast Nat.totient_pos.2 (pow_pos (Fact.out : p.Prime).pos t)
-    have hφle : (Nat.totient (p ^ t) : ℝ) ≤ (p : ℝ) ^ t := by
-      exact_mod_cast Nat.totient_le (p ^ t)
-    unfold density
-    rw [le_div_iff₀ (pow_pos hφpos _)]
-    have h1 : c * (Nat.totient (p ^ t) : ℝ) ^ (n' + 1) ≤ c * ((p : ℝ) ^ t) ^ (n' + 1) :=
-      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hφpos.le hφle _) hcpos.le
-    have h2 : c * ((p : ℝ) ^ t) ^ (n' + 1) = (p : ℝ) ^ t * (p : ℝ) ^ ((t - m) * n') := by
-      obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le hmt
-      rw [Nat.add_sub_cancel_left]
-      exact mo227342_arith p m s n' (Fact.out : p.Prime).pos
-    calc c * (Nat.totient (p ^ t) : ℝ) ^ (n' + 1) ≤ c * ((p : ℝ) ^ t) ^ (n' + 1) := h1
-      _ = (p : ℝ) ^ t * (p : ℝ) ^ ((t - m) * n') := h2
-      _ ≤ (p : ℝ) ^ t * (nu p t f : ℝ) := mul_le_mul_of_nonneg_left hνR (by positivity)
-  exact ⟨⟨c, hcpos, hev⟩, fun L hL => lt_of_lt_of_le hcpos (ge_of_tendsto hL hev)⟩
+  classical
+  intro n p _ f ⟨a, hu, hf, j, hd⟩
+  obtain ⟨k, hk⟩ := local_root f a j hu hf hd
+  have hp : 0 < p := (Fact.out : p.Prime).pos
+  have hn : n = (n-1)+1 := by have := j.isLt; omega
+  let C : ℝ := ((p : ℝ)^k)^(n-1)
+  have hC : 0 < C := by dsimp [C]; positivity
+  have H : ∀ᶠ t : ℕ in atTop, C⁻¹ ≤ density p t f := by
+    filter_upwards [eventually_ge_atTop k] with t ht
+    let s := t-k
+    have hks : k+s = t := Nat.add_sub_of_le ht
+    let I := {i : Fin n // i ≠ j}
+    let B := I → Fin (p^s)
+    let b (v : B) (i : Fin n) : ℤ_[p] :=
+      if h : i = j then a i else a i + (p : ℤ_[p])^k * ((v ⟨i,h⟩).val : ℤ_[p])
+    have hb (v : B) : ∃ c : Fin n → ℤ_[p], (∀ i, IsUnit (c i)) ∧ MvPolynomial.aeval c f = 0 ∧
+        ∀ i, i ≠ j → c i = b v i := by
+      apply hk (b v) (by simp [b])
+      intro i
+      by_cases hi : i = j
+      · simp [b, hi]
+      · simp only [b, dif_neg hi, add_sub_cancel_left, norm_mul, norm_pow, PadicInt.norm_p]
+        exact mul_le_of_le_one_right (by positivity) (PadicInt.norm_le_one _)
+    choose c hc hcf hcb using hb
+    let F (v : B) : {x : Fin n → ZMod (p^t) // (∀ i, IsUnit (x i)) ∧
+        MvPolynomial.eval x (MvPolynomial.map (Int.castRingHom (ZMod (p^t))) f) = 0} :=
+      ⟨fun i => PadicInt.toZModPow t (c v i), fun i => (hc v i).map (PadicInt.toZModPow t), by
+        have h := congrArg (PadicInt.toZModPow t) (hcf v)
+        rw [MvPolynomial.map_aeval, map_zero] at h
+        rw [← MvPolynomial.eval₂_eq_eval_map]
+        change MvPolynomial.eval₂ ((PadicInt.toZModPow t).comp (Int.castRingHom ℤ_[p])) _ f = 0 at h
+        rw [RingHom.ext_int ((PadicInt.toZModPow t).comp (Int.castRingHom ℤ_[p])) (Int.castRingHom (ZMod (p^t)))] at h
+        exact h⟩
+    have hF : Function.Injective F := by
+      intro v w hvw
+      funext i
+      have he := congrArg (fun x => x.val i.val) hvw
+      change PadicInt.toZModPow t (c v i.val) = PadicInt.toZModPow t (c w i.val) at he
+      rw [hcb _ _ i.property, hcb _ _ i.property] at he
+      simp only [b, dif_neg i.property, map_add, map_mul, map_pow, map_natCast, add_right_inj] at he
+      simp only [← Nat.cast_pow, ← Nat.cast_mul] at he
+      change ((p^k * (v i).val : ℕ) : ZMod (p^t)) = ((p^k * (w i).val : ℕ) : ZMod (p^t)) at he
+      have hlt (u : B) : p^k * (u i).val < p^t := by
+        rw [← hks, pow_add]
+        exact Nat.mul_lt_mul_of_pos_left (u i).isLt (pow_pos hp _)
+      have hval := congrArg ZMod.val he
+      rw [ZMod.val_natCast_of_lt (hlt v), ZMod.val_natCast_of_lt (hlt w)] at hval
+      exact Fin.ext (Nat.eq_of_mul_eq_mul_left (pow_pos hp k) hval)
+    have hcard : Nat.card B ≤ nu p t f := Nat.card_le_card_of_injective F hF
+    have hI : Fintype.card I = n-1 := by
+      dsimp [I]
+      rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, Fintype.card_fin]
+    rw [Nat.card_eq_fintype_card] at hcard
+    change Fintype.card (I → Fin (p^s)) ≤ _ at hcard
+    rw [Fintype.card_pi] at hcard
+    simp only [Fintype.card_fin, Finset.prod_const, Finset.card_univ, hI] at hcard
+    have hcard' : ((p : ℝ)^s) ^ (n-1) ≤ (nu p t f : ℝ) := by
+      exact_mod_cast hcard
+    have htot : (0 : ℝ) < Nat.totient (p^t) := by exact_mod_cast Nat.totient_pos.mpr (pow_pos hp t)
+    have hden : (Nat.totient (p^t) : ℝ)^n ≤ ((p : ℝ)^t)^n := by
+      gcongr
+      exact_mod_cast Nat.totient_le (p^t)
+    rw [density, le_div_iff₀ (pow_pos htot _)]
+    calc
+      C⁻¹ * (Nat.totient (p^t) : ℝ)^n ≤ C⁻¹ * ((p : ℝ)^t)^n := by gcongr
+      _ = (p : ℝ)^t * ((p : ℝ)^s)^(n-1) := by
+        have hpower : ((p : ℝ)^t)^(n-1) = C * ((p : ℝ)^s)^(n-1) := by
+          rw [← hks, pow_add, mul_pow]
+        rw [show ((p : ℝ)^t)^n = ((p : ℝ)^t)^(n-1) * (p : ℝ)^t by conv_lhs => rw [hn, pow_succ], hpower]
+        field_simp
+        <;> ring
+      _ ≤ (p : ℝ)^t * (nu p t f : ℝ) := by gcongr
+  exact ⟨⟨C⁻¹, inv_pos.mpr hC, H⟩, fun L hL => (inv_pos.mpr hC).trans_le (ge_of_tendsto hL H)⟩

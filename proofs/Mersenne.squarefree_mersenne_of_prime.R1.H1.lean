@@ -16,15 +16,7 @@ theorem OMA.solution : OMA.R_Mersenne_squarefree_mersenne_of_prime_R1.H1 := by
   have hord : orderOf (2 : ZMod p) = q :=
     OMA.R_Mersenne_squarefree_mersenne_of_prime_R1.orderOf_two_eq hq hp hpd
   have := Fact.mk hp
-  have h2 : (2 : ZMod p) ≠ 0 := by
-    intro h0
-    have h1 : (2 : ZMod p) ^ q = 1 := by rw [← hord]; exact pow_orderOf_eq_one _
-    rw [h0, zero_pow hq.ne_zero] at h1
-    exact zero_ne_one h1
-  have hfermat : (2 : ZMod p) ^ (p - 1) = 1 := ZMod.pow_card_sub_one_eq_one h2
-  have hqd : q ∣ p - 1 := by
-    rw [← hord]; exact orderOf_dvd_of_pow_eq_one hfermat
-  obtain ⟨m, hm⟩ := hqd
+  obtain ⟨m, hm⟩ := hord ▸ ZMod.orderOf_dvd_card_sub_one (fun h => hq.ne_zero (by simp_all))
   refine IsWieferichPrimeBase.of_pow_modEq hp ?_
   rw [hm, pow_mul]
   simpa using hmod.pow m
