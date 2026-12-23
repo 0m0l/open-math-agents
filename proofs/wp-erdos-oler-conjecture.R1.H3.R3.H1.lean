@@ -3,7 +3,7 @@ import OMAReductions.R_wp_erdos_oler_conjecture_R1_H3_R3
 /-!
 # Lower bound for full triangular numbers
 
-Adapted from @dzako, https://github.com/lefttosolve2/open-math-agents/pull/269695
+Adapted from https://github.com/lefttosolve2/open-math-agents/pull/269695
 for the merged proof of wp-erdos-oler-conjecture.R1.H1
 in lefttosolve2/open-math-agents, blob 3fcbffa7579cbcc94504840e8d873c99eb8a04ec.
 We retain the Folkman–Graham inequality and disk rescaling. We omit
