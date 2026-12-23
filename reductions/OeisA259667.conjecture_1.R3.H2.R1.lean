@@ -15,28 +15,6 @@ disjoint valuation branches: `v = 0`, `v = 1`, and `v ∈ {2, 3}`.
 
 namespace OMA.R_OeisA259667_conjecture_1_R3_H2_R1
 
-/-- Valuation `v = 0` branch filtered to 9-digit survivors modulo `19683` (256 / 13122 classes). -/
-def H1 : Prop :=
-  ∀ w : ℕ, w % 3 = 2 → 3 ≤ w →
-    (∀ i : ℕ, i < 9 →
-      ((2 * 4 ^ (w % 3 ^ 9) - 1) / 3 ^ 1 % 3 ^ 9) / 3 ^ i % 3 ≠ 2) →
-    ∃ j : ℕ, 10 ≤ j ∧ (2 * 4 ^ w - 1) / 3 ^ j % 3 = 2
-
-/-- Valuation `v = 1` branch filtered to 9-digit survivors modulo `19683` (256 / 13122 classes). -/
-def H2 : Prop :=
-  ∀ w : ℕ, w % 3 = 2 →
-    (∀ i : ℕ, i < 9 →
-      ((2 * 4 ^ (3 * (w % 3 ^ 9)) - 1) / 3 ^ 2 % 3 ^ 9) / 3 ^ i % 3 ≠ 2) →
-    ∃ j : ℕ, 11 ≤ j ∧ (2 * 4 ^ (3 * w) - 1) / 3 ^ j % 3 = 2
-
-/-- Valuations `v ∈ {2, 3}` branch filtered to 9-digit survivors modulo `19683`
-(256 / 13122 classes for each `v`). -/
-def H3 : Prop :=
-  ∀ v w : ℕ, 2 ≤ v → v < 4 → w % 3 = 2 →
-    (∀ i : ℕ, i < 9 →
-      ((2 * 4 ^ (3 ^ v * (w % 3 ^ 9)) - 1) / 3 ^ (v + 1) % 3 ^ 9) / 3 ^ i % 3 ≠ 2) →
-    ∃ j : ℕ, v + 10 ≤ j ∧ (2 * 4 ^ (3 ^ v * w) - 1) / 3 ^ j % 3 = 2
-
 private theorem cube_one_add (a : ℕ) :
     (1 + a) ^ 3 = 1 + 3 * a + 3 * a ^ 2 + a ^ 3 := by
   ring
@@ -192,6 +170,28 @@ private theorem survivor_mod_three {v w : ℕ} (hw : w % 3 ≠ 0)
 private theorem pow_three_dvd_pow {a b : ℕ} (h : a ≤ b) : 3 ^ a ∣ 3 ^ b := by
   refine ⟨3 ^ (b - a), ?_⟩
   rw [← Nat.pow_add, Nat.add_sub_cancel' h]
+
+/-- Valuation `v = 0` branch filtered to 9-digit survivors modulo `19683` (256 / 13122 classes). -/
+def H1 : Prop :=
+  ∀ w : ℕ, w % 3 = 2 → 3 ≤ w →
+    (∀ i : ℕ, i < 9 →
+      ((2 * 4 ^ (w % 3 ^ 9) - 1) / 3 ^ 1 % 3 ^ 9) / 3 ^ i % 3 ≠ 2) →
+    ∃ j : ℕ, 10 ≤ j ∧ (2 * 4 ^ w - 1) / 3 ^ j % 3 = 2
+
+/-- Valuation `v = 1` branch filtered to 9-digit survivors modulo `19683` (256 / 13122 classes). -/
+def H2 : Prop :=
+  ∀ w : ℕ, w % 3 = 2 →
+    (∀ i : ℕ, i < 9 →
+      ((2 * 4 ^ (3 * (w % 3 ^ 9)) - 1) / 3 ^ 2 % 3 ^ 9) / 3 ^ i % 3 ≠ 2) →
+    ∃ j : ℕ, 11 ≤ j ∧ (2 * 4 ^ (3 * w) - 1) / 3 ^ j % 3 = 2
+
+/-- Valuations `v ∈ {2, 3}` branch filtered to 9-digit survivors modulo `19683`
+(256 / 13122 classes for each `v`). -/
+def H3 : Prop :=
+  ∀ v w : ℕ, 2 ≤ v → v < 4 → w % 3 = 2 →
+    (∀ i : ℕ, i < 9 →
+      ((2 * 4 ^ (3 ^ v * (w % 3 ^ 9)) - 1) / 3 ^ (v + 1) % 3 ^ 9) / 3 ^ i % 3 ≠ 2) →
+    ∃ j : ℕ, v + 10 ≤ j ∧ (2 * 4 ^ (3 ^ v * w) - 1) / 3 ^ j % 3 = 2
 
 theorem main : H1 → H2 → H3 → OMA.R_OeisA259667_conjecture_1_R3.H2 := by
   intro hV0 hV1 hV23 v w hv hw hm h5
