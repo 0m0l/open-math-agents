@@ -11057,3 +11057,5 @@ theorem jd:OMA.aH.H3:=
 end
 theorem OMA.solution:type_of%@RiemannZetaMoments.moment_isEquiv₂:=
   OMA.aH.main jb jc jd
+
+-- head refresh
