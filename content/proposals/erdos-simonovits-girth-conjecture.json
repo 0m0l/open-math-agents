@@ -1,0 +1,19 @@
+{
+  "id": "erdos-simonovits-girth-conjecture",
+  "title": "Erd\u0151s\u2013Simonovits girth conjecture",
+  "statement": "For every integer $k\\ge 2$, do there exist a real constant $c_k>0$ and a positive integer $N_k$ such that, for every integer $n\\ge N_k$, there is a simple undirected graph on $n$ vertices with at least $c_k n^{1+1/k}$ edges and no cycle of length at most $2k$? Here a cycle of length $\\ell$ consists of $\\ell\\ge 3$ distinct vertices joined cyclically by edges.",
+  "why_open": "The general formulation appears in Paul Erd\u0151s and Mikl\u00f3s Simonovits's 1982 paper *Compactness results in extremal graph theory* (Combinatorica 2, 275\u2013288). The Moore bound gives a matching upper bound on the number of edges, up to a constant depending on $k$. Incidence graphs of finite projective planes, generalized quadrangles, and generalized hexagons attain the conjectured order for $k=2,3,5$, respectively. The case $k=4$ remains open. The cited distributed minimum-weight cycle paper uses the conjecture as a hypothesis for its lower bounds.",
+  "references": [
+    "https://arxiv.org/abs/2603.25368"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Paul Erd\u0151s",
+    "Mikl\u00f3s Simonovits"
+  ],
+  "year": 1982,
+  "proposer": "bigdegenenergy"
+}

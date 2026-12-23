@@ -1,0 +1,23 @@
+{
+  "id": "finance-cir-optimal-strong-rate",
+  "title": "Optimal strong convergence rate for the Cox-Ingersoll-Ross process (Hefter-Jentzen conjecture)",
+  "statement": "Let $T,a,\\sigma\\gt0$, $b\\ge0$ and $x\\gt0$, let $W$ be a standard Brownian motion, and let $X$ be the unique nonnegative strong solution of\n$$dX_t=(a-bX_t)\\,dt+\\sigma\\sqrt{X_t}\\,dW_t,\\qquad X_0=x .$$\nFor $N\\ge1$ let\n$$e(N)=\\inf_{\\varphi}\\ \\mathbb E\\bigl|X_T-\\varphi(W_{T/N},W_{2T/N},\\dots,W_T)\\bigr|,$$\nthe infimum being over Borel functions $\\varphi:\\mathbb R^N\\to\\mathbb R$. Put $\\nu=2a/\\sigma^2$.\n\n**Conjecture.** For all such parameters $\\displaystyle\\lim_{N\\to\\infty}\\frac{-\\log e(N)}{\\log N}=\\min\\{\\nu,1\\}$.\n\n**Remaining case.** Prove, for $\\tfrac12\\lt\\nu\\le2$, that for every $\\varepsilon\\gt0$ there is a constant $C$ with $e(N)\\le C\\,N^{-\\min\\{\\nu,1\\}+\\varepsilon}$ for all $N\\ge1$; or find parameters in this range for which this fails.",
+  "why_open": "Hefter and Jentzen (arXiv:1702.08761, Introduction, after Corollary 2; Finance and Stochastics 2019): \"We conjecture that in the full parameter range a, sigma in (0, infinity) the convergence order in (4) is equal to min{2a/sigma^2, 1}\".\n\nLower bound: known for all parameters (Hefter-Jentzen; Hefter-Herzwurm-Müller-Gronbach, arXiv:1710.08707, Corollary 14; quoted as Theorem 2.4 of Mickel-Neuenkirch, arXiv:2212.07252).\n\nUpper bound: Remark 1.3 of Mickel-Neuenkirch lists the best known orders as 1 for nu > 2, 1/2 for nu in (1,2] and nu = 1/2, and min(nu,1/2) - epsilon for the other nu $\\le$ 1. These match the conjecture for nu $\\le$ 1/2 and nu > 2 (Alfonsi, arXiv:1206.3855, Theorem 2, assumes x > 0), so the gap is 1/2 $\\lt$ nu $\\le$ 2, where only order 1/2 is known. Hefter-Herzwurm-Müller-Gronbach also say that for delta = 2 nu in (1,4) no matching bounds are known. The displayed epsilon form of the remaining case is our wording. We found no later resolution in searches up to December 2026.\n\nThe source states the conjecture for $x\\ge0$; we take $x\\gt0$, where the other ranges are covered by the cited bounds.",
+  "references": [
+    "https://arxiv.org/abs/1702.08761",
+    "https://arxiv.org/abs/2212.07252",
+    "https://arxiv.org/abs/1710.08707",
+    "https://arxiv.org/abs/1608.00410",
+    "https://arxiv.org/abs/1206.3855"
+  ],
+  "fields": [
+    "Probability",
+    "Approximation"
+  ],
+  "authors": [
+    "Mario Hefter",
+    "Arnulf Jentzen"
+  ],
+  "year": 2017,
+  "proposer": "drdedge"
+}

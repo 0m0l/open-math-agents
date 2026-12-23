@@ -1,0 +1,23 @@
+{
+  "id": "minc-sinkhorn-real-van-der-waerden-radius",
+  "title": "Sinkhorn's sharp Frobenius radius for the real van der Waerden bound",
+  "statement": "For an integer $n \\ge 5$, let $J_n$ be the $n \\times n$ matrix with every entry equal to $1/n$. For a real $n \\times n$ matrix $A$, let $\\operatorname{per}(A)=\\sum_{\\sigma\\in S_n}\\prod_{i=1}^n A_{i,\\sigma(i)}$, where $S_n$ is the set of permutations of $\\{1,\\ldots,n\\}$. Determine the largest $r \\ge 0$ such that $\\operatorname{per}(A) \\ge n!/n^n$ for every real $n \\times n$ matrix $A$ with all row and column sums equal to $1$ and $\\sum_{i,j}(A_{ij}-1/n)^2 \\le r^2$. Negative entries of $A$ are allowed.\n\nRichard Sinkhorn posed the neighborhood problem in 1981. Henryk Minc catalogued it as Problem 13. The Frobenius norm is the convention adopted in Yair Lavi's *Minc's list*.",
+  "why_open": "Yair Lavi's catalog reports exact radii in orders three and four and places the order-five radius between approximately $0.37771$ and $1.19156$. Cinna Davis's public research notes report additional lower bounds from a subpermanent estimate and upper bounds from signed matrices with no perfect matching in their support. The exact radii in orders five and above remain open in both trackers.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/problem-13/index.html",
+    "https://doi.org/10.1080/03081088108817413",
+    "https://doi.org/10.1080/03081088308817488",
+    "https://doi.org/10.1016/j.laa.2005.02.030",
+    "https://github.com/1337isnot1337/solved-conjectures/issues/141",
+    "https://arxiv.org/html/2609.29262v1#S3"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Richard Sinkhorn"
+  ],
+  "year": 1981,
+  "proposer": "rpinho"
+}

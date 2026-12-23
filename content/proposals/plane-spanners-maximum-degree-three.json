@@ -1,0 +1,17 @@
+{
+  "id": "plane-spanners-maximum-degree-three",
+  "title": "Universal constant stretch for plane spanners of maximum degree three",
+  "statement": "Does there exist a real constant $C$ such that, for every finite set $P$ in the Euclidean plane, one can choose a straight-line graph with vertex set exactly $P$ and maximum vertex degree at most three, with edges meeting only at common endpoints, in which each pair of vertices can be joined by a path of Euclidean length at most $C$ times the Euclidean distance between the pair?",
+  "why_open": "This is the remaining degree case of Problem 4 in Giri Narasimhan and Michiel Smid's Geometric Spanner Networks and its companion index. Kanj, Perković, and Türkoğlu give a plane spanner of maximum degree four and stretch at most 20. Biniaz, Bose, De Carufel, Gavoille, Maheshwari, and Smid give degree-three constant-stretch constructions for points in convex position and for nonuniform rectangular lattices, and a construction allowing extra vertices for points in general position. The question requires a graph on the input points alone for arbitrary finite sets.",
+  "references": [
+    "https://people.scs.carleton.ca/~michiel/SpannerBook/openproblems.html",
+    "https://doi.org/10.4230/LIPIcs.SoCG.2016.45",
+    "https://doi.org/10.20382/jocg.v8i1a2",
+    "https://doi.org/10.4230/LIPIcs.SoCG.2026.15"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Graph Theory"
+  ],
+  "proposer": "rpinho"
+}

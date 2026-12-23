@@ -1,0 +1,20 @@
+{
+  "id": "finance-matroid-buyer-pricing",
+  "title": "Dütting–Végh conjecture: prices that coordinate two matroid buyers",
+  "statement": "Let $M_1,M_2$ be matroids on a finite ground set $S$ such that $S$ is the disjoint union of a basis of $M_1$ and a basis of $M_2$. Prove or disprove: there is a price function $p:S\\to\\mathbb{R}$ such that\n\n1. for every basis $X$ of $M_1$ of minimum total price, $S\\setminus X$ is a basis of $M_2$; and\n2. for every basis $Y$ of $M_2$ of minimum total price, $S\\setminus Y$ is a basis of $M_1$.\n\nIn market terms: one posted price list lets two buyers arrive in either order, each taking a cheapest bundle, and still splits the goods correctly.",
+  "why_open": "Stated as Conjecture 1 by Bérczi, Kakimura and Kobayashi (ISAAC 2020), attributed to Dütting and Végh: 'While Conjecture 1 remains open in general, we give polynomial-time algorithms for two important special cases' (a partition matroid with classes of size at most 2, and two strongly base orderable matroids). No resolution found in searches made in December 2026.",
+  "references": [
+    "https://arxiv.org/abs/2007.08759",
+    "https://drops.dagstuhl.de/opus/volltexte/2020/13383/pdf/LIPIcs-ISAAC-2020-39.pdf"
+  ],
+  "fields": [
+    "Game Theory & Economics",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Paul Dütting",
+    "László Végh"
+  ],
+  "year": 2017,
+  "proposer": "drdedge"
+}

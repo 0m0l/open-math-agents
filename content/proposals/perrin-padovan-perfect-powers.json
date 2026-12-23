@@ -1,0 +1,21 @@
+{
+  "id": "perrin-padovan-perfect-powers",
+  "title": "Are there no perfect powers among the Perrin numbers, and only 4, 9, 16 and 49 among the Padovan numbers?",
+  "statement": "Let $(R_n)_{n\\ge0}$ be the Perrin sequence, $R_0=3$, $R_1=0$, $R_2=2$, $R_{n+3}=R_{n+1}+R_n$ (OEIS A001608), and let $(P_n)_{n\\ge0}$ be the Padovan sequence, $P_0=P_1=P_2=1$, $P_{n+3}=P_{n+1}+P_n$ (so $P_n=\\mathrm{A000931}(n+5)$).\n\n**Question (Bagayoko–Deme–Faye, Conjecture 4.5).** Is it true that for all integers $n\\ge0$, $y\\ge2$ and $k\\ge2$:\n- $R_n\\ne y^k$, and\n- $P_n=y^k$ holds only for $(n,y,k)\\in\\{(6,2,2),(9,3,2),(11,2,4),(11,4,2),(15,7,2)\\}$, that is, for the Padovan numbers $4$, $9$, $16$ and $49$?",
+  "why_open": "Pethő and Bugeaud–Kaneko proved, using the subspace theorem, that each of these sequences has only finitely many perfect powers, but their method does not give the solutions. Güney Duman solved $R_n=x^a$ for bases $2\\le x\\le10$. In December 2026, Bagayoko, Deme and Faye (arXiv:2612.06222, Theorem 1.1) settled all bases $2\\le y\\le10^4$, with linear forms in logarithms and a reduction carried out base by base. In Remark 4.4 they explain that this is why the base must be bounded. They then state the full problem as Conjecture 4.5. For the Fibonacci and Lucas sequences the corresponding problem was solved completely by Bugeaud, Mignotte and Siksek (2006), using modular methods. No such method is known for these ternary recurrences, whose characteristic polynomial $x^3-x-1$ has the plastic number as its dominant root. My check (described in the pull request) shows that there are no other solutions with $n\\le10^6$, for any base $y$.",
+  "references": [
+    "https://arxiv.org/abs/2612.06222",
+    "https://oeis.org/A001608",
+    "https://oeis.org/A000931"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Youba Bagayoko",
+    "Cherif B. Deme",
+    "Bernadette Faye"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

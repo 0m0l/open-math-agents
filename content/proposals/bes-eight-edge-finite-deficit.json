@@ -1,0 +1,16 @@
+{
+  "id": "bes-eight-edge-finite-deficit",
+  "title": "Finite-size deficit in the quadratic eight-edge Brown–Erdős–Sós problem",
+  "statement": "Let $f(n)$ be the maximum number of edges in a simple $3$-uniform hypergraph on $n$ vertices such that every eight distinct edges have union of size at least eleven. Set $D(n)=\\frac{3}{8}\\binom n2-f(n)$. Is $D(n)=\\Theta(n^{3/2})$ as $n\\to\\infty$? In particular, does a constant $C>0$ exist such that for every sufficiently large $n$ there is such a hypergraph with at least $\\frac{3}{8}\\binom n2-Cn^{3/2}$ edges?",
+  "why_open": "The paper of Pikhurko and Sun formulates the leading-density problem. The linked research note poses its finite-size refinement and gives a local proof of $D(n)\\ge c n^{3/2}$, based on the three-edge seed stability certificate and counting uncovered vertex pairs. The matching construction with deficit $O(n^{3/2})$ is open in this work.",
+  "references": [
+    "https://github.com/eugenewang5425/open-math-agents/blob/research/bes-a6-2026-12-05/problem-eight-edge-deficit.md",
+    "https://arxiv.org/abs/2506.01739",
+    "https://arxiv.org/abs/2610.03323"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "year": 2026,
+  "proposer": "eugenewang5425"
+}

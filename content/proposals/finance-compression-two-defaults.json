@@ -1,0 +1,21 @@
+{
+  "id": "finance-compression-two-defaults",
+  "title": "Can portfolio compression leaving at most two defaulting banks be decided in polynomial time?",
+  "statement": "A *market* consists of a finite set $N$ of banks, liabilities $L_{ij}\\ge0$ with $L_{ii}=0$, endowments $e_i\\ge0$, default-cost factors $\\alpha_i,\\beta_i\\in[0,1]$, and for each bank $i$ an ordered partition $g_i^1,\\dots,g_i^{k_i}$ of its creditors $\\{j:L_{ij}\\gt0\\}$ into priority groups. All numbers are rational and written in binary.\n\nA matrix $p$ with $0\\le p_{ij}\\le L_{ij}$ is a *clearing vector* if every bank $i$ satisfies one of the following.\n\n- **Solvent:** $e_i+\\sum_jp_{ji}\\ge\\sum_jL_{ij}$ and $p_{ij}=L_{ij}$ for all $j$.\n- **Defaulting:** $e_i+\\sum_jp_{ji}\\lt\\sum_jL_{ij}$, and bank $i$ distributes $\\alpha_ie_i+\\beta_i\\sum_jp_{ji}$ by priority. It pays groups $g_i^1,g_i^2,\\dots$ in full while it can, splits what remains over the next group in proportion to the liabilities $L_{ij}$, and pays later groups nothing.\n\nA *compression* is a real matrix $C$ with $0\\le C_{ij}\\le L_{ij}$ and $\\sum_jC_{ij}=\\sum_jC_{ji}$ for all $i$. It produces the market with liabilities $L-C$, the same $e,\\alpha,\\beta$, and the same priority order among the remaining creditors.\n\n**Problem.** Is there a polynomial-time algorithm that, given a market, decides whether some compression $C$ makes the market with liabilities $L-C$ have a clearing vector with at most two defaulting banks?",
+  "why_open": "Csáji, Mateiu, Popa and Schlotter (arXiv:2603.27155, March 2026) give a polynomial-time algorithm for at most one defaulting bank (Theorem 6). Their conclusion asks \"whether the algorithm in Theorem 6 can be extended for finding compressions where we aim to ensure that at most two banks default? What about larger constant values?\" They also prove that the problem is NP-hard when the number of defaults is part of the input, and that deciding whether one given bank can be saved is NP-hard.\n\nTheir proof for one default guesses the defaulting bank, removes cycles among the solvent banks and reduces to one flow problem whose size can be computed in advance. With two defaulting banks there are two unknown payment rates, each multiplying unknown compression amounts, and the size argument no longer applies directly. This last remark is our reading of the proof, not a statement in the paper.\n\nAn NP-hardness proof would answer no, assuming P is not NP. We found no follow-up in searches up to 23 December 2026.",
+  "references": [
+    "https://arxiv.org/abs/2603.27155"
+  ],
+  "fields": [
+    "Computational Complexity",
+    "Game Theory & Economics"
+  ],
+  "authors": [
+    "Gergely Csáji",
+    "Rareş-Ioan Mateiu",
+    "Alexandru Popa",
+    "Ildikó Schlotter"
+  ],
+  "year": 2026,
+  "proposer": "drdedge"
+}

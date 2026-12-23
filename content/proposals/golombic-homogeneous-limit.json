@@ -1,0 +1,11 @@
+{
+  "id": "golombic-homogeneous-limit",
+  "title": "Claes–Miyamoto's golden-ratio limit for homogeneous Golombic words",
+  "statement": "A word is homogeneous if its integer letters have a common weak sign and its nonzero integer exponents have a common sign. Expand the absolute exponents into a list of absolute letters. Under Golombic deployment, an entry a at zero-based position i produces a copies of the absolute label i+c, where c is one for a positive exponent sign and zero for a negative one. The signs of exponents and letters change from (s,b) to (s b,s). Let γ_n be the signed length after n−1 deployments. Then the lengths are bounded or γ_(n+1)/(γ_n γ_(n−1)) tends to (√5−1)/2.",
+  "why_open": "The universal limit for homogeneous words is posed as part (a) of Conjecture 5.1. The signed deployment includes periodic changes between zero-based and one-based absolute labels.",
+  "references": ["https://arxiv.org/html/2602.10992v2#S5", "https://arxiv.org/html/2602.10992v2#S3"],
+  "fields": ["Combinatorics", "Real Functions"],
+  "proposer": "JJYYY-JJY",
+  "authors": ["Johan Claes", "Roland Miyamoto"],
+  "year": 2026
+}

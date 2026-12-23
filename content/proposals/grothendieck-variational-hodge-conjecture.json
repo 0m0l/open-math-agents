@@ -1,0 +1,19 @@
+{
+  "id": "grothendieck-variational-hodge-conjecture",
+  "title": "Grothendieck's variational Hodge conjecture",
+  "statement": "Let $f:X\\to S$ be a smooth projective morphism of complex algebraic varieties with $S$ smooth and connected, and let $p\\geq 0$ be an integer. Write $S^{\\mathrm{an}}$ for the complex analytic space associated to $S$ and $X_s=f^{-1}(s)$ for the fiber over $s\\in S^{\\mathrm{an}}$. Let $\\alpha$ be a global section of the local system on $S^{\\mathrm{an}}$ whose stalk at $s$ is the rational singular cohomology $H^{2p}(X_s,\\mathbb Q)$ and whose transport is induced by the smooth family. Suppose that for every $s$, the complexification of $\\alpha_s$ lies in the Hodge summand $H^{p,p}(X_s)$ of $H^{2p}(X_s,\\mathbb C)$. If $\\alpha_{s_0}$ is the cohomology class of a rational linear combination of codimension-$p$ closed irreducible subvarieties of $X_{s_0}$ for some $s_0\\in S^{\\mathrm{an}}$, must $\\alpha_s$ be the class of such a cycle on $X_s$ for every $s\\in S^{\\mathrm{an}}$?",
+  "why_open": "Grothendieck posed the conjecture in On the de Rham cohomology of algebraic varieties (Publications Math\u00e9matiques de l'IH\u00c9S 29, 1966, pp. 95\u2013103). It is the motivating conjecture in the 2016 preprint Deformation of Automorphisms of Hodge Type, which proves a related extension criterion for automorphisms under an infinitesimal Torelli hypothesis, not for arbitrary cycles. The case p = 1 follows from the Lefschetz (1,1) theorem. Cattani, Deligne, and Kaplan proved that Hodge loci are algebraic, but this does not show that the cohomology classes parametrized by those loci are represented by algebraic cycles. The general conjecture remains open.",
+  "references": [
+    "https://arxiv.org/abs/1610.03836",
+    "https://arxiv.org/abs/alg-geom/9402009"
+  ],
+  "fields": [
+    "Algebraic Geometry",
+    "Algebraic Topology"
+  ],
+  "authors": [
+    "Alexander Grothendieck"
+  ],
+  "year": 1966,
+  "proposer": "bigdegenenergy"
+}

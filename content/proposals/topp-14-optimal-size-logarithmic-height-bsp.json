@@ -1,0 +1,21 @@
+{
+  "id": "topp-14-optimal-size-logarithmic-height-bsp",
+  "title": "Worst-case optimal-size planar binary space partitions of logarithmic height",
+  "statement": "Given $n$ pairwise disjoint closed, nondegenerate line segments in the real plane, start with the entire plane as the root cell. At each internal node, cut the current convex cell by a line, store the segment fragments supported on the cutting line, and recurse on the positive-length portions in its two open sides. Require every input segment to be fully accounted for by the cuts. Can every such input be partitioned with $O(n\\log n/\\log\\log n)$ total fragments and $O(\\log n)$ cuts on the longest root-to-leaf path, with constants independent of the input, for $n\\ge 4$?",
+  "why_open": "Csaba D. Tóth asks this size-and-height question in Section 7 of his paper. It is also recorded in Problem 14 of The Open Problems Project, edited by Erik D. Demaine, Joseph S. B. Mitchell, and Joseph O’Rourke. Tóth establishes the size bound alone, which matches his worst-case lower bound. Paterson and Yao achieve logarithmic height with a larger size bound of $O(n\\log n)$.",
+  "references": [
+    "https://topp.openproblem.net/p14",
+    "https://doi.org/10.1007/s00454-011-9341-0",
+    "https://csabatoth.org/bsp16.pdf#page=22",
+    "https://sites.cs.ucsb.edu/~suri/cs235/Rlist/BSP1.pdf#page=9"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Computer Science"
+  ],
+  "proposer": "rpinho",
+  "authors": [
+    "Csaba D. Tóth"
+  ],
+  "year": 2009
+}

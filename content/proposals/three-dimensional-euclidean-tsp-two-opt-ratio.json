@@ -1,0 +1,19 @@
+{
+  "id": "three-dimensional-euclidean-tsp-two-opt-ratio",
+  "title": "Worst-case approximation ratio of 2-opt for Euclidean TSP in three dimensions",
+  "statement": "Let $P\\subset\\mathbb R^3$ be a set of $n\\ge 4$ distinct points. A tour is a Hamiltonian cycle on $P$, with length equal to the sum of the Euclidean lengths of its edges. Call a tour 2-optimal if no exchange of two of its edges for two other edges produces a strictly shorter Hamiltonian cycle. Is there an absolute constant $C$ such that every 2-optimal tour has length at most $C\\,\\dfrac{\\log n}{\\log\\log n}$ times the length of a shortest tour on $P$?",
+  "why_open": "This is the three-dimensional case of Problem 16 in Giri Narasimhan and Michiel Smid's Geometric Spanner Networks and the companion index maintained by Smid. Brodowsky and Hougardy proved the matching order in the plane. Their lower bound transfers to three dimensions by embedding the plane. The general fixed-dimensional upper bound of Chandra, Karloff, and Tovey is $O(\\log n)$. Section 7 of Brodowsky, Hougardy, and Zhong discusses why the planar upper-bound argument does not extend directly.",
+  "references": [
+    "https://people.scs.carleton.ca/~michiel/SpannerBook/openproblems.html",
+    "https://doi.org/10.1137/S0097539793251244",
+    "https://doi.org/10.4230/LIPIcs.STACS.2021.18",
+    "https://arxiv.org/html/2109.00069v3#S7",
+    "https://doi.org/10.1016/j.dam.2025.05.034"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Approximation",
+    "Computer Science"
+  ],
+  "proposer": "rpinho"
+}

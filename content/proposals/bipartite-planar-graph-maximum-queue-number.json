@@ -1,0 +1,14 @@
+{
+  "id": "bipartite-planar-graph-maximum-queue-number",
+  "title": "Maximum queue number of bipartite planar graphs",
+  "statement": "For a finite simple graph $G$, a $k$-queue layout is a linear vertex order and an assignment of each edge to one of $k$ queues. No queue may contain two edges $ad$ and $bc$ with $a\\prec b\\prec c\\prec d$ in the vertex order. The queue number of $G$ is the least $k$ admitting such a layout. Determine the maximum queue number over all finite simple bipartite planar graphs.",
+  "why_open": "Bekos, Gronemann, and Raftopoulou asked about the bipartite planar case. Förster, Kaufmann, Merker, Pupyrev, and Raftopoulou construct a bipartite planar graph that requires at least three queues. Theorem 2 of Pupyrev’s 2026 preprint gives an upper bound of 22 and Section 5 explicitly leaves the maximum open. The question is catalogued in Sergey Pupyrev’s Open Problems in Linear Graph Layouts.",
+  "references": [
+    "https://spupyrev.github.io/layoutproblems.html#queue-number-of-bipartite-planar-graphs",
+    "https://doi.org/10.1007/s00453-022-01037-4",
+    "https://arxiv.org/abs/2305.16087",
+    "https://arxiv.org/abs/2611.14817v1"
+  ],
+  "fields": ["Graph Theory", "Combinatorics"],
+  "proposer": "rpinho"
+}
