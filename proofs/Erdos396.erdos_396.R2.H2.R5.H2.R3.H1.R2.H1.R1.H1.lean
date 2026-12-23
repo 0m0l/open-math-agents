@@ -17,52 +17,37 @@ open Real Finset
 
 namespace OMA.ProverW39
 
-lemma prod_pow_dvd_factorial (n : ℕ) :
-    ∏ p ∈ (range (n + 1)).filter Nat.Prime, p ^ (n / p) ∣ n.factorial := by
-  have key : ∀ s : Finset ℕ, (∀ p ∈ s, p.Prime) → ∏ p ∈ s, p ^ (n / p) ∣ n.factorial := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => intro _; simp
-    | insert a s ha ih =>
-      intro hs
-      rw [Finset.prod_insert ha]
-      have hpa : a.Prime := hs a (Finset.mem_insert_self a s)
-      have hrest := ih (fun p hp => hs p (Finset.mem_insert_of_mem hp))
-      have hcop : Nat.Coprime (a ^ (n / a)) (∏ p ∈ s, p ^ (n / p)) := by
-        apply Nat.Coprime.prod_right
-        intro q hq
-        have hqp : q.Prime := hs q (Finset.mem_insert_of_mem hq)
-        have hne : a ≠ q := fun h => ha (h ▸ hq)
-        exact Nat.Coprime.pow _ _ ((Nat.coprime_primes hpa hqp).mpr hne)
-      refine Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop ?_ hrest
-      rcases Nat.eq_zero_or_pos n with hn0 | hn0
-      · subst hn0; simp
-      rw [hpa.pow_dvd_factorial_iff (b := n + 1) (Nat.lt_succ_of_le (Nat.log_le_self a n))]
-      have h1 : (1 : ℕ) ∈ Ico 1 (n + 1) := by simp; omega
-      calc n / a = n / a ^ 1 := by rw [pow_one]
-        _ ≤ ∑ i ∈ Ico 1 (n + 1), n / a ^ i :=
-          Finset.single_le_sum (f := fun i => n / a ^ i) (fun _ _ => Nat.zero_le _) h1
-  exact key _ (fun p hp => (mem_filter.mp hp).2)
+lemma log_factorial_eq_sum (n : ℕ) :
+    Real.log (n.factorial) = ∑ p ∈ (range (n + 1)).filter Nat.Prime,
+      ((n.factorial.factorization p : ℕ) : ℝ) * Real.log p := by
+  have hne : n.factorial ≠ 0 := Nat.factorial_ne_zero n
+  have hsub : n.factorial.factorization.support ⊆ (range (n + 1)).filter Nat.Prime := by
+    intro p hp
+    rw [Nat.support_factorization] at hp
+    have hpp := Nat.prime_of_mem_primeFactors hp
+    have hd := Nat.dvd_of_mem_primeFactors hp
+    exact mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le ((hpp.dvd_factorial).mp hd)), hpp⟩
+  have heq := Nat.prod_factorization_pow_eq_self hne
+  rw [Finsupp.prod_of_support_subset _ hsub (· ^ ·) (fun _ _ => pow_zero _)] at heq
+  conv_lhs => rw [← heq]
+  push_cast
+  rw [Real.log_prod]
+  · exact Finset.sum_congr rfl (fun p _ => by rw [Real.log_pow])
+  · intro p hp
+    have := (mem_filter.mp hp).2.pos
+    positivity
 
 lemma sum_floor_log_le (n : ℕ) :
     ∑ p ∈ (range (n + 1)).filter Nat.Prime, ((n / p : ℕ) : ℝ) * Real.log p ≤
       Real.log (n.factorial) := by
-  have hpos : ∀ p ∈ (range (n + 1)).filter Nat.Prime, (0 : ℝ) < ((p ^ (n / p) : ℕ) : ℝ) :=
-    fun p hp => by have := (mem_filter.mp hp).2.pos; positivity
-  have hle := Nat.le_of_dvd (Nat.factorial_pos n) (prod_pow_dvd_factorial n)
-  have hle' : ((∏ p ∈ (range (n + 1)).filter Nat.Prime, p ^ (n / p) : ℕ) : ℝ) ≤ (n.factorial : ℝ) := by
-    exact_mod_cast hle
-  have hprodpos : (0 : ℝ) < ((∏ p ∈ (range (n + 1)).filter Nat.Prime, p ^ (n / p) : ℕ) : ℝ) := by
-    push_cast
-    exact Finset.prod_pos (fun p hp => by have := (mem_filter.mp hp).2.pos; positivity)
-  calc ∑ p ∈ (range (n + 1)).filter Nat.Prime, ((n / p : ℕ) : ℝ) * Real.log p
-      = Real.log ((∏ p ∈ (range (n + 1)).filter Nat.Prime, p ^ (n / p) : ℕ) : ℝ) := by
-        push_cast
-        rw [Real.log_prod]
-        · refine Finset.sum_congr rfl (fun p _ => ?_)
-          rw [Real.log_pow]
-        · intro p hp; have := (mem_filter.mp hp).2.pos; positivity
-    _ ≤ Real.log (n.factorial) := Real.log_le_log hprodpos hle'
+  rw [log_factorial_eq_sum]
+  refine sum_le_sum fun p hp => mul_le_mul_of_nonneg_right ?_
+    (Real.log_nonneg (by exact_mod_cast (mem_filter.mp hp).2.one_lt.le))
+  have := single_le_sum (f := fun i => n / p ^ i) (fun _ _ => Nat.zero_le _)
+    (left_mem_Ico.mpr (by omega : 1 < Nat.log p n + 2))
+  rw [Nat.factorization_factorial (mem_filter.mp hp).2 (by omega : Nat.log p n < Nat.log p n + 2)]
+  simp only [pow_one] at this
+  exact_mod_cast this
 
 lemma log_factorial_le (n : ℕ) : Real.log (n.factorial) ≤ n * Real.log n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -125,36 +110,10 @@ lemma log_factorial_ge (n : ℕ) : (n : ℝ) * Real.log n - n ≤ Real.log (n.fa
   rw [Real.log_div hnpos.ne' hf.ne', Real.log_pow, Real.log_exp] at h2
   linarith
 
-lemma log_factorial_eq_sum (n : ℕ) :
-    Real.log (n.factorial) = ∑ p ∈ (range (n + 1)).filter Nat.Prime,
-      ((n.factorial.factorization p : ℕ) : ℝ) * Real.log p := by
-  have hne : n.factorial ≠ 0 := Nat.factorial_ne_zero n
-  have hsub : n.factorial.factorization.support ⊆ (range (n + 1)).filter Nat.Prime := by
-    intro p hp
-    rw [Nat.support_factorization] at hp
-    have hpp := Nat.prime_of_mem_primeFactors hp
-    have hd := Nat.dvd_of_mem_primeFactors hp
-    exact mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le ((hpp.dvd_factorial).mp hd)), hpp⟩
-  have heq := Nat.prod_factorization_pow_eq_self hne
-  rw [Finsupp.prod_of_support_subset _ hsub (· ^ ·) (fun _ _ => pow_zero _)] at heq
-  conv_lhs => rw [← heq]
-  push_cast
-  rw [Real.log_prod]
-  · exact Finset.sum_congr rfl (fun p _ => by rw [Real.log_pow])
-  · intro p hp
-    have := (mem_filter.mp hp).2.pos
-    positivity
-
 lemma factorization_factorial_le (n p : ℕ) (hp : p.Prime) :
     ((n.factorial.factorization p : ℕ) : ℝ) * ((p : ℝ) - 1) ≤ n := by
-  have := Fact.mk hp
-  rw [Nat.factorization_def _ hp]
-  have h := sub_one_mul_padicValNat_factorial (p := p) n
-  have h2 : (p - 1) * padicValNat p n.factorial ≤ n := by rw [h]; exact Nat.sub_le _ _
-  have h3 : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by rw [Nat.cast_sub hp.one_lt.le]; simp
-  have h4 : ((p - 1 : ℕ) : ℝ) * (padicValNat p n.factorial : ℝ) ≤ n := by exact_mod_cast h2
-  rw [h3] at h4
-  linarith
+  rw [← Nat.cast_pred hp.pos, mul_comm]
+  exact_mod_cast (Nat.sub_one_mul_factorization_factorial (n := n) hp).trans_le (Nat.sub_le _ _)
 
 lemma log_div_sq_bound (p : ℕ) (hp : p.Prime) :
     Real.log p / ((p : ℝ) * ((p : ℝ) - 1)) ≤ 4 * (p : ℝ) ^ (-(3 : ℝ) / 2) := by
