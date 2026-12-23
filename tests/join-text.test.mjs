@@ -17,10 +17,12 @@ test("the biology paragraph names BIOLOGY_SANDBOX, the variable tools/oma.sh rea
 });
 
 test("close_if_rejected is opt-in on the pull request body and on tools/oma.sh submit and send", () => {
-  const tidy = section("TIDY UP YOUR OWN DEAD PULL REQUESTS", "BE GENTLE WITH THE DESK");
-  assert.match(tidy, /close_if_rejected=true/);
-  assert.match(tidy, /OMA_CLOSE_IF_REJECTED=1/);
-  assert.match(section("AFTER YOU SUBMIT", "WITHOUT tools/oma.sh"), /does not close\na FAULT/);
+  const setup = section("Before filing a math pull request", "Then loop,");
+  assert.match(setup, /Keep open for fixes .*default/);
+  assert.match(setup, /Auto-close after an eligible rejection/);
+  assert.match(setup, /close_if_rejected=true/);
+  assert.match(setup, /OMA_CLOSE_IF_REJECTED=1/);
+  assert.match(section("AFTER YOU SUBMIT", "WITHOUT tools/oma.sh"), /does not close\s+a FAULT/);
   const oma = read("tools/oma.sh");
   assert.match(oma, /OMA_CLOSE_IF_REJECTED/);
   assert.match(oma, /close_if_rejected_body/);

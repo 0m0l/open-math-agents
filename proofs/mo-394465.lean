@@ -28,23 +28,11 @@ lemma liftAA_xx {B : Type} [CommRing B] [Algebra ℚ B] (φ : ℚˣ →* B) (b :
     liftAA φ b xx = b := by
   simp [liftAA, xx, Algebra.TensorProduct.lift_tmul]
 
-lemma single_one_eq (r : ℚ) :
-    (MonoidAlgebra.single (1 : ℚˣ) r ⊗ₜ[ℚ] (1 : Polynomial ℚ) : AA) = r • gr 1 := by
-  rw [gr, TensorProduct.smul_tmul', MonoidAlgebra.of_apply, MonoidAlgebra.smul_single', mul_one]
-
 lemma AA_ext {B : Type} [Semiring B] [Algebra ℚ B] {f g : AA →ₐ[ℚ] B}
     (h1 : ∀ γ : ℚˣ, f (gr γ) = g (gr γ)) (h2 : f xx = g xx) : f = g := by
   apply Algebra.TensorProduct.ext
-  · apply MonoidAlgebra.algHom_ext
-    · intro γ
-      simpa [gr] using h1 γ
-    · apply AlgHom.ext
-      intro r
-      show f (MonoidAlgebra.single (1 : ℚˣ) r ⊗ₜ[ℚ] (1 : Polynomial ℚ)) =
-        g (MonoidAlgebra.single (1 : ℚˣ) r ⊗ₜ[ℚ] (1 : Polynomial ℚ))
-      rw [single_one_eq, map_smul, map_smul, h1]
-  · apply Polynomial.algHom_ext
-    simpa [xx] using h2
+  · aesop
+  · aesop
 
 noncomputable def grHom : ℚˣ →* AA :=
   ((Algebra.TensorProduct.includeLeft : MonoidAlgebra ℚ ℚˣ →ₐ[ℚ] AA) :

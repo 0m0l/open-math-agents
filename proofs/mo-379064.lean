@@ -1,108 +1,57 @@
 import OMAStatements.S_mo_379064
+import Mathlib
 
-open OMA.S_mo_379064 Complex
+namespace OMA.P_mo_379064
+open OMA.S_mo_379064
 
-namespace Kauffman
-noncomputable section
+def uB : Bend := fun p => cond p.1 (cond p.2 5 3) (cond p.2 1 1)
+noncomputable def aB : Bend := fun p => cond p.1 (cond p.2 (1/2) (-3/2)) (cond p.2 (-1/2) (5/2))
+noncomputable def Rm (x y : ℂ) : Crossing := fun p q => x * (if p = q then 1 else 0) + y * (uB p * aB q)
 
-def U : Bend := fun p => if p.1 = p.2 then 0 else if p.1 then 1 else -I
-def A : Bend := fun p => if p.1 = p.2 then 0 else if p.1 then I else 1
+end OMA.P_mo_379064
 
-def C (x y : ℂ) : Crossing := x • (1 : Crossing) + y • cupCap U A
-
-abbrev T := Matrix Triple Triple ℂ
-
-lemma leftRow (x y : ℂ) (M : T) (a b c : Bool) (d : Triple) :
-    (onLeft (C x y) * M) (a,b,c) d =
-    x * M (a,b,c) d + y * U (a,b) * (M (false,true,c) d + I * M (true,false,c) d) := by
-  cases a <;> cases b <;> cases c <;>
-    simp [Matrix.mul_apply, Triple, Fintype.sum_prod_type, Fintype.sum_bool,
-      onLeft, C, Matrix.one_apply, cupCap, U, A] <;> ring_nf <;> simp [I_sq]
-
-lemma rightRow (x y : ℂ) (M : T) (a b c : Bool) (d : Triple) :
-    (onRight (C x y) * M) (a,b,c) d =
-    x * M (a,b,c) d + y * U (b,c) * (M (a,false,true) d + I * M (a,true,false) d) := by
-  cases a <;> cases b <;> cases c <;>
-    simp [Matrix.mul_apply, Triple, Fintype.sum_prod_type, Fintype.sum_bool,
-      onRight, C, Matrix.one_apply, cupCap, U, A] <;> ring_nf <;> simp [I_sq]
-
-set_option maxHeartbeats 1000000 in
-lemma braid (x : ℂ) :
-    onLeft (C x (I*x)) * onRight (C x (I*x)) * onLeft (C x (I*x)) =
-    onRight (C x (I*x)) * onLeft (C x (I*x)) * onRight (C x (I*x)) := by
-  suffices h : ∀ M : T, onLeft (C x (I*x)) * (onRight (C x (I*x)) * (onLeft (C x (I*x)) * M)) =
-      onRight (C x (I*x)) * (onLeft (C x (I*x)) * (onRight (C x (I*x)) * M)) by
-    simpa [mul_assoc] using h 1
-  intro M
-  ext ⟨a,b,c⟩ d : 1
-  cases a <;> cases b <;> cases c <;>
-    simp [leftRow, rightRow, U] <;> ring_nf <;>
-    simp [show I ^ 5 = I by rw [pow_succ, I_pow_four, one_mul],
-      show I ^ 6 = -1 by rw [show 6 = 4 + 2 by rfl, pow_add, I_pow_four, I_sq, one_mul],
-      show I ^ 7 = -I by rw [show 7 = 4 + 3 by rfl, pow_add, I_pow_four, I_pow_three, one_mul],
-      I_sq, I_pow_three, I_pow_four] <;> ring
-
-lemma slide (x y : ℂ) : capLeft A (C x y) = capRight A (C y x) := by
-  ext d ⟨a,b,c⟩ : 1
-  cases d <;> cases a <;> cases b <;> cases c <;>
-    simp [capLeft, capRight, Fintype.sum_bool, C, Matrix.one_apply, cupCap, U, A] <;>
-    ring_nf <;> simp [I_sq, I_pow_three] <;> ring
-
-lemma curls (x y : ℂ) :
-    curlLeft U A (C x y) = y • (1 : Matrix Bool Bool ℂ) ∧
-    curlRight U A (C x y) = y • (1 : Matrix Bool Bool ℂ) := by
-  constructor <;> ext a b : 1 <;> cases a <;> cases b <;>
-    simp [curlLeft, curlRight, Fintype.sum_bool, C, Matrix.one_apply, cupCap, U, A] <;>
-    ring_nf <;> simp [I_sq, I_pow_three, I_pow_four] <;> ring
-
-lemma invC (x y : ℂ) (h : x*y = 1) (k : x^2 + y^2 = 0) : C x y * C y x = 1 := by
-  have he : cupCap U A * cupCap U A = 0 := by
-    ext a b : 1
-    simp [Matrix.mul_apply, Pair, Fintype.sum_prod_type, Fintype.sum_bool, cupCap, U, A]
-    intro _ _
-    split_ifs <;> ring
-  unfold C
-  simp only [add_mul, mul_add, Matrix.smul_mul, Matrix.mul_smul, one_mul, mul_one,
-    he, smul_zero, add_zero, smul_smul, h, one_smul]
-  rw [add_assoc, ← add_smul, ← sq, ← sq, add_comm (y^2), k, mul_comm y x, h, one_smul, zero_smul, add_zero]
-
-end
-end Kauffman
-
-open Kauffman
-
+open OMA.P_mo_379064 OMA.S_mo_379064 in
+set_option maxHeartbeats 4000000 in
+/-- Kauffman bracket at A^4 = -1: R = A + A⁻¹E, S = A⁻¹ + AE with E the cup-cap of a
+non-symmetric 2x2 pairing u = [[1,1],[3,5]] of zero loop value; t = A⁻¹, z = A + A⁻¹, δ = 0. -/
 theorem OMA.solution : type_of% @OMA.S_mo_379064.main := by
-  obtain ⟨x, hx⟩ := IsAlgClosed.exists_pow_nat_eq (-I) zero_lt_two
-  let y := I*x
-  have h : x*y = 1 := by
-    calc
-      _ = I*x^2 := by unfold y; ring
-      _ = 1 := by simp [hx]
-  have k : x^2 + y^2 = 0 := by simp [y, mul_pow, I_sq]
-  have hy : y ≠ 0 := right_ne_zero_of_mul_eq_one h
-  have hi : y⁻¹ = x := (eq_inv_of_mul_eq_one_left h).symm
-  have hz : y+x ≠ 0 := by
-    intro e
-    have q : (y+x)^2 = 2 := by
-      linear_combination k + 2*h
-    rw [e] at q
-    norm_num at q
-  refine ⟨y+x, y, 0, U, A, C x y, C y x, hz, hy, ?_, ?_, ?_, slide x y, slide y x,
-    (curls x y).1, (curls x y).2, ?_, ?_, invC x y h k,
-    invC y x (mul_comm y x |>.trans h) (add_comm _ _ |>.trans k), braid x, ?_, ?_, ?_⟩
-  · rw [hi, div_self hz, sub_self]
-  · ext a b : 1
-    cases a <;> cases b <;> simp [snakeLeft, Fintype.sum_bool, Matrix.one_apply, U, A]
-  · ext a b : 1
-    cases a <;> cases b <;> simp [snakeRight, Fintype.sum_bool, Matrix.one_apply, U, A]
-  · rw [hi]
-    exact (curls y x).1
-  · rw [hi]
-    exact (curls y x).2
-  · unfold C
-    rw [add_smul, smul_add, smul_add]
-    abel
-  · simp [loop, Pair, Fintype.sum_prod_type, Fintype.sum_bool, A, U]
-  · intro a ha
-    have e := congrArg (fun M : Crossing => M (true,false) (false,true)) ha
-    simp [C, Matrix.one_apply, cupCap, U, A, hy] at e
+  obtain ⟨A, hA⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : ℂ) (by norm_num : 0 < 4)
+  have h5 : A ^ 5 = -A := by rw [pow_succ, hA]; ring
+  have h6 : A ^ 6 = -A ^ 2 := by rw [show 6 = 4 + 2 by rfl, pow_add, hA]; ring
+  have h7 : A ^ 7 = -A ^ 3 := by rw [show 7 = 4 + 3 by rfl, pow_add, hA]; ring
+  have h8 : A ^ 8 = 1 := by rw [show 8 = 4 + 4 by rfl, pow_add, hA]; ring
+  have h9 : A ^ 9 = A := by rw [show 9 = 8 + 1 by rfl, pow_add, h8]; ring
+  have hA0 : A ≠ 0 := by rintro rfl; norm_num at hA
+  have hinv : (-A ^ 3)⁻¹ = A := inv_eq_of_mul_eq_one_right (by linear_combination -hA)
+  have hz : -A ^ 3 + A ≠ 0 := by
+    intro h
+    have h1 : A * (1 - A ^ 2) = 0 := by linear_combination h
+    have : A ^ 2 = 1 := by
+      have := (mul_eq_zero.mp h1).resolve_left hA0; linear_combination -this
+    have : A ^ 4 = 1 := by rw [show 4 = 2 * 2 by rfl, pow_mul, this]; ring
+    rw [hA] at this; norm_num at this
+  refine ⟨-A ^ 3 + A, -A ^ 3, 0, uB, aB, Rm A (-A ^ 3), Rm (-A ^ 3) A, hz,
+    by simpa using hA0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hinv, show -A ^ 3 + A = -A ^ 3 + A from rfl, div_self hz]; ring
+  all_goals first
+    | (intro a h
+       have := congrFun (congrFun h (false, false)) (false, true)
+       simp [Rm, uB, aB] at this
+       exact hA0 (by simpa using this))
+    | (ext x y
+       all_goals first
+        | (obtain ⟨x1, x2, x3⟩ := x; obtain ⟨y1, y2, y3⟩ := y
+           cases x1 <;> cases x2 <;> cases x3 <;> cases y1 <;> cases y2 <;> cases y3)
+        | (obtain ⟨x1, x2⟩ := x; obtain ⟨y1, y2, y3⟩ := y
+           cases x1 <;> cases x2 <;> cases y1 <;> cases y2 <;> cases y3)
+        | (obtain ⟨x1, x2⟩ := x; obtain ⟨y1, y2⟩ := y
+           cases x1 <;> cases x2 <;> cases y1 <;> cases y2)
+        | (cases x <;> obtain ⟨y1, y2, y3⟩ := y <;> cases y1 <;> cases y2 <;> cases y3)
+        | (cases x <;> cases y)
+       all_goals
+        simp [Rm, uB, aB, snakeLeft, snakeRight, capLeft, capRight, curlLeft, curlRight, cupCap,
+          onLeft, onRight, Fintype.sum_prod_type, Matrix.mul_apply, Matrix.one_apply, hinv]
+       all_goals ring_nf
+       all_goals simp only [hA, h5, h6, h7, h8, h9]
+       all_goals ring_nf)
+    | (simp [loop, uB, aB, Fintype.sum_prod_type]; norm_num)
