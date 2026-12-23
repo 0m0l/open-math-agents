@@ -741,10 +741,12 @@ class HeadRouteTest(unittest.TestCase):
                            extra_env={"OMA_WRITER_TURN": str(turn)})
         self.assertFalse(out["dropped"])
         self.assertEqual(turn.read_text() if turn.exists() else "", "7\tproofs/New.lean\n")
-        # today's path (no record) is unchanged: such an exit writes no turn here
-        shutil.rmtree(turn.parent)
-        self.verdict(head, "accepted", True, git_merge=gm, rc=1, extra_env={"OMA_WRITER_TURN": str(turn)})
-        self.assertFalse(turn.exists())
+        # today's path (no record): such an exit keeps it too, unless .github/merger-keep-turn is off
+        for switch, kept in (("on\n", "7\tproofs/New.lean\n"), ("off\n", "")):
+            shutil.rmtree(turn.parent, ignore_errors=True)
+            self.verdict(head, "accepted", True, git_merge=gm, rc=1, extra_env={"OMA_WRITER_TURN": str(turn)},
+                         ws_files={"base/.github/merger-keep-turn": switch})
+            self.assertEqual(turn.read_text() if turn.exists() else "", kept, switch)
 
     def test_intake_dedicated_writer_head_unreadable_is_dropped(self):
         # round 4: a slot of the dedicated writer fetches the head (writer_admission.py names the head's blob); when

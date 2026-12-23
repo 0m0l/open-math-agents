@@ -115,9 +115,11 @@ def saved_writer_turns(directory):
 # failed exit; one row that can never be read must not hold its file for ever). review-rows/.since/turn.<row> has that
 # first time, kept while the row or its turn is there. A checkpoint carries it in done.list ("since.turn.<time>.<row>":
 # old and new versions restore any name there), and the next runner's first sweep takes it back. The turn file itself
-# stays: past the limit only its hold ends. A review held by the land audit's stop (done/landhold.<pr>.<head>) keeps its
-# place without a limit, as before. Off: "off" in .github/merger-keep-turn on main (read from the runner's base): no
-# limit, and a turn is saved where it was before.
+# stays: past the limit only its hold ends. A review held at its own head by the land audit's stop
+# (done/landhold.<pr>.<head>) keeps its place without a limit, as before. Off: "off" in .github/merger-keep-turn on main
+# (read from the runner's base): a turn is saved where it was before, and one saved from then on has no limit. A turn
+# that has its first time already keeps the limit, and the sweep removes it once that has passed (a version without the
+# limit, after a revert, would hold its file until the row settles: switch off first, revert 45 minutes later).
 SINCE = re.compile(r"since\.(turn|open)\.([1-9][0-9]{9})\.([A-Za-z0-9][A-Za-z0-9_.-]*)")
 
 
@@ -129,9 +131,10 @@ def control(root, name):
         return []
 
 
-def keep_turn_max(root):
-    """How long a file turn holds its file; None when this is switched off."""
-    if (control(root, "merger-keep-turn") or ["on"])[0].startswith("off"):
+def keep_turn_max(root, key=""):
+    """How long a file turn holds its file (key: this row's turn); None when this is switched off, and was when it was saved."""
+    if (control(root, "merger-keep-turn") or ["on"])[0].startswith("off") and not (
+            key and (root / "review-rows/.since" / f"turn.{key}").exists()):
         return None
     return _env_int("MERGER_KEEP_TURN_MAX", 2700, 300, 86400)
 
@@ -151,17 +154,39 @@ def first_time(root, kind, key, default):
     return int(default)
 
 
+def audit_held(root, key, number, marks):
+    """The land audit's stop holds this row at its own head (one name asked: done/ has 600,000)."""
+    try:
+        head = (root / "review-rows" / key).read_text(encoding="utf-8").split("\t", 2)[1]
+        return (root / "done" / f"landhold.{number}.{head}").exists()
+    except (OSError, ValueError, IndexError):   # (after a hand-over, its row is still in the queue: its name has the head)
+        short = re.fullmatch(r"b[1-9][0-9]*-([0-9a-f]{12})(?:-r[1-9][0-9]*)?[.]3", key)
+        if short and not marks:   # (listed once for all of them)
+            marks.append([Path(name).name for name in glob.glob(f"{glob.escape(str(root))}/done/landhold.*")])
+        return bool(short) and any(name.startswith(f"landhold.{number}.{short[1]}") for name in marks[0])
+
+
 def holding_turns(folder, now):
     """The saved file turns that still hold their file."""
-    root = folder.parent
-    limit = keep_turn_max(root)
+    root, marks = folder.parent, []
     for key, number, path in saved_writer_turns(folder):
+        limit = keep_turn_max(root, key)
         if limit is not None:
             saved = turn_time(folder / key) // 10**9 or now
-            if (now - first_time(root, "turn", key, saved) >= limit and
-                    not glob.glob(f"{glob.escape(str(root))}/done/landhold.{number}.*")):
+            if now - first_time(root, "turn", key, saved) >= limit and not audit_held(root, key, number, marks):
                 continue
         yield key, number, path
+
+
+def sweep_turns(root, now):
+    """Each sweep: every saved turn has its first time (a later "off" keeps its limit); off, the ended ones go."""
+    folder = root / "writer-turns"
+    listed = [key for key, *_ in saved_writer_turns(folder)]   # (first: one saved after this is not among the ended)
+    holding = {key for key, *_ in holding_turns(folder, now)}
+    if keep_turn_max(root) is None:
+        for key in listed:
+            if key not in holding:
+                (folder / key).unlink(missing_ok=True)
 
 
 def restore_first_times(root):
@@ -463,7 +488,7 @@ def backoff_ready(root, directory, name, row, now):
         return True
     turn = turn_time(root / "writer-turns" / name)
     if turn:   # (past its limit it holds nobody: the ordinary back-off)
-        limit = keep_turn_max(root)
+        limit = keep_turn_max(root, name)
         if limit is None or now - first_time(root, "turn", name, turn // 10**9) < limit:
             return True
     count, at = failures(directory, name)
@@ -637,7 +662,8 @@ def recover(root, now, active):
     try:
         restore_first_times(root)
         prune_first_times(root)
-    except OSError as error:
+        sweep_turns(root, now)
+    except (OSError, ValueError) as error:
         print(f"file turns: {type(error).__name__}, their first times were not read", file=sys.stderr)
     eligible = []
     freed = []

@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,6 +142,53 @@ class KeptTurn(Merger):
         self.turn(10)
         self.assertTrue(self.held(20, NOW + 10**6))
         self.assertFalse((self.d / "review-rows/.since").exists())
+
+    def test_switched_off_later_the_saved_turns_keep_their_limit(self):
+        self.turn(10)
+        self.turn(11, "proofs/mo-2.lean")
+        self.sweep(NOW + 30)                                       # (nobody asked for these files: the sweep times them)
+        self.control("merger-keep-turn", "off\n")
+        self.turn(12, "proofs/mo-3.lean")                          # (saved while it is off: no limit, as before)
+        (self.d / "review-rows/.fails").mkdir()
+        (self.d / "review-rows/.fails/10.1").write_text(f"9 {NOW + 2600}\n")
+        ready = lambda now: mt.backoff_ready(self.d, self.d / "review-rows", "10.1", b"10", now)
+        self.assertTrue(self.held(20, NOW + 2699))
+        self.assertTrue(ready(NOW + 2699))
+        self.assertFalse(self.held(20, NOW + 2700))
+        self.assertFalse(self.held(20, NOW + 2700, "proofs/mo-2.lean"))
+        self.assertFalse(ready(NOW + 2750))                        # (the ordinary back-off again)
+        self.assertTrue(self.held(20, NOW + 10**6, "proofs/mo-3.lean"))
+        # the ended ones go at the next sweep: a version without the limit finds none of them (a revert)
+        (self.d / f"done/landhold.11.{HEAD}").touch()              # (but one the land audit holds stays)
+        self.sweep(NOW + 2690)
+        self.assertTrue((self.d / "writer-turns/10.1").exists())
+        self.sweep(NOW + 2700)
+        self.assertEqual(sorted(os.listdir(self.d / "writer-turns")), ["11.1", "12.1"])
+
+    def test_a_land_audit_mark_of_another_head_holds_nothing(self):
+        self.turn(10)
+        (self.d / f"done/landhold.10.{'b' * 40}").touch()
+        self.assertTrue(self.held(20))
+        self.assertFalse(self.held(20, NOW + 2700))
+
+    def test_ended_turns_do_not_list_done(self):
+        for pr in range(10, 15):
+            self.turn(pr)
+        with unittest.mock.patch.object(mt.glob, "glob", side_effect=AssertionError("done/ listed")):
+            self.assertTrue(self.held(20))
+            self.assertFalse(self.held(20, NOW + 2700))
+
+    def test_land_audit_hold_after_a_hand_over(self):
+        """The rows are still in the queue: a batch row's name has its head. done/ is listed once for all of them."""
+        (self.d / "writer-turns").mkdir(exist_ok=True)
+        for pr, head in ((10, "a" * 12), (11, "b" * 12), (12, "a" * 12 + "-r2")):
+            turn = self.d / f"writer-turns/b{pr}-{head}.3"
+            turn.write_text(f"{pr}\tproofs/mo-{pr}.lean\n")
+            os.utime(turn, (NOW, NOW))
+            (self.d / f"done/landhold.{pr}.{HEAD}").touch()
+        with unittest.mock.patch.object(mt.glob, "glob", side_effect=mt.glob.glob) as listed:
+            found = [n for _, n, _ in mt.holding_turns(self.d / "writer-turns", NOW + 2700)]
+        self.assertEqual((found, listed.call_count), ([10, 12], 1))
 
     def test_land_audit_hold_has_no_limit(self):
         self.turn(10)
