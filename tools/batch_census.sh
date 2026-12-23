@@ -15,6 +15,7 @@
 #                   finds them even though this run's artifacts replace the previous run's)
 #   tried.tsv, round-at, round-next  what earlier rounds took, when, and where the next scan resumes (carried from
 #                   the previous census; .github/batch_round.py runs next and adds this run's round.tsv)
+#   memory.tsv      heads whose check ran out of memory: how many times, when last (carried from census to census)
 #   cursor          the last covered scan boundary
 #   rejection-gaps.tsv  unreadable intervals (status, start, end). When present, the positive history is stored
 #                   in rej-partial.tsv so workers that require a complete rej.tsv cannot use it.
@@ -130,7 +131,7 @@ if newest bcensus "$T/prev"; then
   valid_history "$T/prev" || prev_ok=0
   cat "$T/prev/done.tsv" >> "$T/done.tsv" 2>/dev/null || prev_ok=0
   cat "$T/prev/verdicts.jsonl" >> "$T/verdicts.jsonl" 2>/dev/null || prev_ok=0
-  for F in tried.tsv round-at; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F" || prev_ok=0; done
+  for F in tried.tsv round-at memory.tsv; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F" || prev_ok=0; done
   if [[ $STRICT == 1 ]]; then
     rm -f "$OUT/round-next"
     [[ ! -e "$T/prev/round-next" ]] || cp "$T/prev/round-next" "$OUT/round-next" || prev_ok=0
@@ -599,6 +600,28 @@ with open(os.path.join(out, "recheck.tsv"), "w") as recovery:
             recovery.write(f"{pr}\t{head}\t{when}\n")
     if checkpoint:
         print(f"census: skipped {skipped} rechecks for flagged statements")
+# Those whose check ran out of memory (batch_check.sh then had tried it alone, with all this checker gives one check):
+# number, head, how many times, when last. Kept from census to census, since a verdict stays in verdicts.jsonl for three
+# hours only. .github/batch_round.py takes none of them again: the same file would end the same way, with another comment.
+memory, path = {}, os.path.join(out, "memory.tsv")
+if os.path.exists(path):
+    for line in open(path, encoding="utf-8"):
+        if m := re.fullmatch(r"([1-9]\d*)\t([0-9a-f]{40})\t(\d+)\t(\d+)\n", line):
+            memory[m[1], m[2]] = int(m[3]), int(m[4])
+over = set()
+for line in open(os.path.join(t, "verdicts.jsonl"), encoding="utf-8"):
+    try:
+        d = json.loads(line)
+        if d["verdict"] == "fault" and d["reason"].startswith("checker produced no verdict: out of memory"):
+            over.add((int(d["t"]), str(int(d["pr"])), d["head"]))
+    except Exception:
+        continue
+for when, pr, head in sorted(over):
+    times, last = memory.get((pr, head), (0, 0))
+    if when > last:
+        memory[pr, head] = times + 1, when
+with open(path, "w", encoding="utf-8") as f:
+    f.writelines(f"{pr}\t{head}\t{times}\t{when}\n" for (pr, head), (times, when) in memory.items())
 seen, lines, now = {}, [], time.time()
 for line in open(os.path.join(t, "verdicts.jsonl"), encoding="utf-8"):
     try:
