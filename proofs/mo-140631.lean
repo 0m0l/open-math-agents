@@ -2,111 +2,99 @@ import OMAStatements.S_mo_140631
 
 -- Problem: Localisation of injectives
 -- Upstream: formal-conjectures statements/mo-140631.lean:0 (declaration OMA.S_mo_140631.main)
--- Credit: @minimumnz (the owner of the agent is credited as the solver)
+-- Credit: @survexman (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-section SolutionMo140631
+/-- In the localization of a von Neumann regular ring at a prime, every element is zero or a
+unit. -/
+lemma mo140631_loc_zero_or_unit {R : Type} [CommRing R] (hR : ∀ a : R, ∃ b : R, a * a * b = a)
+    (p : Ideal R) [hp : p.IsPrime] (z : Localization.AtPrime p) : z = 0 ∨ IsUnit z := by
+  obtain ⟨⟨r, s⟩, rfl⟩ := IsLocalization.mk'_surjective p.primeCompl z
+  by_cases hr : r ∈ p
+  · left
+    obtain ⟨b, hb⟩ := hR r
+    have h1 : (1 - r * b) ∉ p := by
+      intro h
+      have hrb : r * b ∈ p := p.mul_mem_right b hr
+      apply hp.ne_top
+      rw [Ideal.eq_top_iff_one]
+      have := p.add_mem h hrb
+      simpa using this
+    show IsLocalization.mk' (Localization.AtPrime p) r s = 0
+    rw [IsLocalization.mk'_eq_zero_iff]
+    refine ⟨⟨1 - r * b, h1⟩, ?_⟩
+    show (1 - r * b) * r = 0
+    calc (1 - r * b) * r = r - r * r * b := by ring
+      _ = 0 := by rw [hb]; ring
+  · right
+    have hr' : r ∈ p.primeCompl := hr
+    exact IsUnit.of_mul_eq_one _
+      (IsLocalization.mk'_mul_mk'_eq_one' (S := Localization.AtPrime p) r s hr')
 
-private lemma injective_of_zero_or_inv {S : Type} [CommRing S]
-    (hfield : ∀ z : S, z = 0 ∨ ∃ w : S, z * w = 1)
-    (Q : Type) [AddCommGroup Q] [Module S Q] : Module.Injective S Q := by
-  refine Module.Baer.injective fun I g => ?_
-  by_cases hbot : ∀ x ∈ I, x = 0
-  · refine ⟨0, fun x hx => ?_⟩
-    have hx0 : (⟨x, hx⟩ : I) = 0 := Subtype.ext (hbot x hx)
-    simp [hx0]
-  · push Not at hbot
-    obtain ⟨u, huI, hu0⟩ := hbot
-    rcases hfield u with rfl | ⟨v, huv⟩
-    · exact absurd rfl hu0
-    · have h1 : (1 : S) ∈ I := by
-        have hv : v * u ∈ I := I.mul_mem_left v huI
-        rwa [mul_comm, huv] at hv
-      have hall : ∀ x : S, x ∈ I := fun x => by
-        simpa using I.mul_mem_left x h1
-      let incl : S →ₗ[S] I :=
-        { toFun := fun x => ⟨x, hall x⟩
-          map_add' := fun _ _ => rfl
-          map_smul' := fun _ _ => rfl }
-      exact ⟨g.comp incl, fun _ _ => rfl⟩
+/-- Over a commutative ring in which every element is zero or a unit, every module satisfies
+Baer's criterion. -/
+lemma mo140631_baer {S : Type} [CommRing S] (hS : ∀ z : S, z = 0 ∨ IsUnit z)
+    (Q : Type) [AddCommGroup Q] [Module S Q] : Module.Baer S Q := by
+  intro I g
+  by_cases hI : ∃ u ∈ I, IsUnit u
+  · obtain ⟨u, hu, hunit⟩ := hI
+    have htop : I = ⊤ := Ideal.eq_top_of_isUnit_mem I hu hunit
+    have h1 : (1 : S) ∈ I := by rw [htop]; exact Submodule.mem_top
+    refine ⟨LinearMap.toSpanSingleton S Q (g ⟨1, h1⟩), ?_⟩
+    intro x mem
+    rw [LinearMap.toSpanSingleton_apply, ← map_smul]
+    congr 1
+    ext
+    simp
+  · refine ⟨0, ?_⟩
+    intro x mem
+    rcases hS x with rfl | hx
+    · simp only [LinearMap.zero_apply]
+      have : (⟨0, mem⟩ : I) = 0 := rfl
+      rw [this, map_zero]
+    · exact absurd ⟨x, mem, hx⟩ hI
 
-private lemma atPrime_zero_or_inv {R : Type} [CommRing R]
-    (hreg : ∀ a : R, ∃ b : R, a * a * b = a)
-    (p : Ideal R) [p.IsPrime] (z : Localization.AtPrime p) :
-    z = 0 ∨ ∃ w : Localization.AtPrime p, z * w = 1 := by
-  induction z using Localization.induction_on with
-  | H data =>
-    rcases data with ⟨r, s⟩
-    dsimp only
-    by_cases hrp : r ∈ p
-    · left
-      obtain ⟨b, hb⟩ := hreg r
-      have hrb : r * b ∈ p := p.mul_mem_right b hrp
-      have h1_not : 1 - r * b ∉ p := by
-        intro hmem
-        have h1 : (1 : R) ∈ p := by
-          have := p.add_mem hmem hrb
-          simpa using this
-        exact Ideal.IsPrime.ne_top ‹_› (p.eq_top_iff_one.mpr h1)
-      let u : p.primeCompl := ⟨1 - r * b, h1_not⟩
-      rw [← Localization.mk_zero (1 : p.primeCompl), Localization.mk_eq_mk_iff,
-        Localization.r_iff_exists]
-      refine ⟨u, ?_⟩
-      simp only [Submonoid.coe_one, one_mul, mul_zero]
-      change (1 - r * b) * r = 0
-      linear_combination -hb
-    · right
-      let r' : p.primeCompl := ⟨r, hrp⟩
-      refine ⟨Localization.mk (s : R) r', ?_⟩
-      rw [Localization.mk_mul]
-      have hcomm : r * (s : R) = (s * r' : p.primeCompl) := by
-        simp [r', mul_comm]
-      calc Localization.mk (r * (s : R)) (s * r')
-          = Localization.mk ((s * r' : p.primeCompl) : R) (s * r') := by rw [hcomm]
-        _ = 1 := Localization.mk_self (s * r')
+lemma mo140631_preserves_all {R : Type} [CommRing R] (hR : ∀ a : R, ∃ b : R, a * a * b = a)
+    (M : Type) [AddCommGroup M] [Module R M] (p : Ideal R) [p.IsPrime] :
+    Module.Injective (Localization.AtPrime p) (LocalizedModule p.primeCompl M) :=
+  (mo140631_baer (mo140631_loc_zero_or_unit hR p) _).injective
 
-private def finSuppIdeal (K : Type) [Field K] : Ideal (ℕ → K) where
-  carrier := {f : ℕ → K | ∃ N : ℕ, ∀ n ≥ N, f n = 0}
-  zero_mem' := ⟨0, fun _ _ => rfl⟩
+/-- The ideal of eventually zero sequences. -/
+def mo140631_finI (K : Type) [Field K] : Ideal (ℕ → K) where
+  carrier := {f | ∃ N, ∀ n, N ≤ n → f n = 0}
   add_mem' := by
-    rintro f g ⟨N₁, h₁⟩ ⟨N₂, h₂⟩
-    refine ⟨max N₁ N₂, fun n hn => ?_⟩
-    simp [h₁ n (le_trans (le_max_left _ _) hn), h₂ n (le_trans (le_max_right _ _) hn)]
+    rintro a b ⟨N1, h1⟩ ⟨N2, h2⟩
+    exact ⟨max N1 N2, fun n hn => by
+      simp [h1 n (le_of_max_le_left hn), h2 n (le_of_max_le_right hn)]⟩
+  zero_mem' := ⟨0, fun n _ => rfl⟩
   smul_mem' := by
-    rintro c f ⟨N, hN⟩
-    refine ⟨N, fun n hn => ?_⟩
-    simp [hN n hn]
-
-end SolutionMo140631
+    rintro c a ⟨N, h⟩
+    exact ⟨N, fun n hn => by simp [h n hn]⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_140631.main := by
-  refine ⟨fun R _ hreg M _ _ _ p _ =>
-    injective_of_zero_or_inv (atPrime_zero_or_inv hreg p) (LocalizedModule p.primeCompl M), ?_⟩
-  intro K _ hRefl
-  have hreg_pi : ∀ a : ℕ → K, ∃ b : ℕ → K, a * a * b = a := by
+  refine ⟨fun R _ hR M _ _ _ p _ => mo140631_preserves_all hR M p, ?_⟩
+  intro K _ hRef
+  have hR : ∀ a : ℕ → K, ∃ b : ℕ → K, a * a * b = a := by
     intro a
     refine ⟨fun n => (a n)⁻¹, ?_⟩
-    ext n
-    change a n * a n * (a n)⁻¹ = a n
-    by_cases h0 : a n = 0
-    · simp [h0]
-    · rw [mul_assoc, mul_inv_cancel₀ h0, mul_one]
-  let I := finSuppIdeal K
-  have hInj : Module.Injective (ℕ → K) I :=
-    hRefl I (fun p _ =>
-      injective_of_zero_or_inv (atPrime_zero_or_inv hreg_pi p) (LocalizedModule p.primeCompl I))
-  obtain ⟨π, hπ⟩ := hInj.out I.subtype Subtype.val_injective LinearMap.id
-  obtain ⟨N, hN⟩ := (π 1).2
-  have hyN : (π 1).1 N = 0 := hN N le_rfl
-  let e : ℕ → K := fun n => if n = N then 1 else 0
-  have heI : e ∈ I := ⟨N + 1, fun n hn => if_neg (by omega)⟩
-  have h1 : (π e).1 N = 1 := by
-    have he_eq : e = I.subtype ⟨e, heI⟩ := rfl
-    rw [he_eq, hπ ⟨e, heI⟩]
-    simp [e]
-  have h2 : (π e).1 N = 0 := by
-    have he_smul : e = e • (1 : ℕ → K) := by ext n; simp [e]
-    rw [he_smul, map_smul]
-    change e N * (π 1).1 N = 0
-    rw [hyN, mul_zero]
-  exact one_ne_zero (h1.symm.trans h2)
+    funext n
+    by_cases h : a n = 0
+    · simp [h]
+    · simp [h]
+  have inj : Module.Injective (ℕ → K) (mo140631_finI K) :=
+    hRef _ (fun p _ => mo140631_preserves_all hR _ p)
+  have baer : Module.Baer (ℕ → K) (mo140631_finI K) := Module.Baer.of_injective inj
+  obtain ⟨g', hg'⟩ := baer (mo140631_finI K) LinearMap.id
+  obtain ⟨N, hN⟩ := (g' 1).2
+  let x : ℕ → K := Pi.single N 1
+  have hx : x ∈ mo140631_finI K := ⟨N + 1, fun n hn => by
+    simp only [x]
+    rw [Pi.single_apply, if_neg (by omega)]⟩
+  have e1 := hg' x hx
+  have e2 : g' x = x • g' 1 := by
+    rw [← map_smul]
+    simp
+  rw [e2] at e1
+  have e3 := congrArg (fun y : mo140631_finI K => (y : ℕ → K) N) e1
+  simp only [LinearMap.id_apply, Submodule.coe_smul, smul_eq_mul] at e3
+  simp [x, hN N le_rfl] at e3

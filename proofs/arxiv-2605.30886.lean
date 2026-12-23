@@ -1,51 +1,49 @@
 import OMAStatements.S_arxiv_2605_30886
-import Mathlib
+
+namespace OMA.Aux2605_30886
+
+open Matrix
+open scoped MatrixOrder
+
+theorem trace_mul_nonneg {n : ℕ} {A S : Matrix (Fin n) (Fin n) ℝ} (hA : A.PosSemidef)
+    (hS : S.PosSemidef) : 0 ≤ (A * S).trace := by
+  obtain ⟨B, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hS.nonneg
+  rw [← Matrix.mul_assoc, Matrix.trace_mul_comm]
+  rw [← Matrix.mul_assoc]
+  have := hA.mul_mul_conjTranspose_same B
+  rw [Matrix.star_eq_conjTranspose] at *
+  exact (hA.mul_mul_conjTranspose_same B).trace_nonneg
+end OMA.Aux2605_30886
 
 open Matrix in
-theorem OMA.S_arxiv_2605_30886_tr {n : ℕ} {A S : Matrix (Fin n) (Fin n) ℝ}
-    (hA : A.PosSemidef) (hS : S.PosSemidef) : 0 ≤ (A * S).trace := by
-  have hH := hA.hadamard hS
-  have h1 := hH.dotProduct_mulVec_nonneg (fun _ => (1 : ℝ))
-  have hsym : ∀ i j, S j i = S i j := fun i j => by
-    have := congrFun (congrFun hS.1 i) j
-    simpa using this
-  have e1 : (A * S).trace = ∑ i, ∑ j, A i j * S j i := by
-    simp [Matrix.trace, Matrix.mul_apply]
-  have e2 : star (fun _ : Fin n => (1 : ℝ)) ⬝ᵥ ((A ⊙ S) *ᵥ fun _ => 1) =
-      ∑ i, ∑ j, A i j * S i j := by
-    simp [dotProduct, Matrix.mulVec, Matrix.hadamard]
-  rw [e1]
-  rw [e2] at h1
-  calc (0 : ℝ) ≤ _ := h1
-    _ = _ := Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => by rw [hsym]))
-
-open Matrix in
+open OMA.S_arxiv_2605_30886 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2605_30886.main := by
   intro n Q v eig c hQ hv hQv hpsd hc
-  dsimp only
-  have hvv : (Matrix.vecMulVec v v).PosSemidef := by
-    simpa using Matrix.posSemidef_vecMulVec_self_star v
-  have htv : (Matrix.vecMulVec v v).trace = 1 := by rw [Matrix.trace_vecMulVec, hv]
-  have hQvv : (Q * Matrix.vecMulVec v v).trace = eig := by
-    rw [Matrix.mul_vecMulVec, Matrix.trace_vecMulVec, hQv, smul_dotProduct, hv, smul_eq_mul,
-      mul_one]
-  have hkey : ∀ S : Matrix (Fin n) (Fin n) ℝ, S.PosSemidef → (Q * S).trace ≤ eig * S.trace := by
+  have hbound : ∀ S : Matrix (Fin n) (Fin n) ℝ, S.PosSemidef →
+      (Q * S).trace ≤ eig * S.trace := by
     intro S hS
-    have := OMA.S_arxiv_2605_30886_tr hpsd hS
-    rw [Matrix.sub_mul, Matrix.trace_sub, Matrix.smul_mul, Matrix.one_mul, Matrix.trace_smul,
-      smul_eq_mul] at this
+    have h := OMA.Aux2605_30886.trace_mul_nonneg hpsd hS
+    rw [Matrix.sub_mul, Matrix.trace_sub, Matrix.smul_mul, Matrix.one_mul,
+      Matrix.trace_smul, smul_eq_mul] at h
     linarith
+  have hvv : (vecMulVec v v).PosSemidef := by
+    simpa using Matrix.posSemidef_vecMulVec_self_star v
+  have htr : (vecMulVec v v).trace = 1 := by rw [Matrix.trace_vecMulVec, hv]
+  have hQvv : (Q * vecMulVec v v).trace = eig := by
+    rw [Matrix.mul_vecMulVec, hQv, Matrix.trace_vecMulVec, smul_dotProduct, hv, smul_eq_mul,
+      mul_one]
+  simp only
   split_ifs with he
   · refine ⟨hvv.smul hc, ?_, ?_, fun _ => ?_⟩
-    · rw [Matrix.trace_smul, htv, smul_eq_mul, mul_one]
+    · rw [Matrix.trace_smul, htr, smul_eq_mul, mul_one]
     · intro S hS hSc
       rw [Matrix.mul_smul, Matrix.trace_smul, hQvv, smul_eq_mul]
-      nlinarith [hkey S hS]
-    · rw [Matrix.trace_smul, htv, smul_eq_mul, mul_one]
+      have := hbound S hS
+      nlinarith
+    · rw [Matrix.trace_smul, htr, smul_eq_mul, mul_one]
   · refine ⟨Matrix.PosSemidef.zero, by simpa using hc, ?_, fun h => absurd h he⟩
-    intro S hS hSc
+    intro S hS _
+    have := hbound S hS
+    have := hS.trace_nonneg
     rw [Matrix.mul_zero, Matrix.trace_zero]
-    have h1 := hkey S hS
-    have h2 := hS.trace_nonneg
-    push Not at he
     nlinarith

@@ -1,4 +1,15 @@
 import OMAStatements.S_mo_392607
+open Bool renaming not_not → 𝓮,false_eq_true → 𝓼,not → 𝔖
+open Finset renaming sum_const → 𝓺,card_univ → 𝓻,univ → 𝔎,sum_le_sum → 𝔟,sum_erase_add → 𝔡,sum_eq_zero → 𝔢,sum_eq_single → 𝔣,sum_congr → 𝔤,ssubset_iff_subset_ne → 𝔥,nonempty_iff_ne_empty → 𝔦,mem_univ → 𝔧,mem_erase → 𝔨,card_lt_card → 𝔩
+open Fintype renaming card → 𝒜,ofFinite → 𝒩,card_subtype_compl → 𝓊,card_pos_iff → 𝓭,card_pos → 𝓷,card_unique → 𝔙,card_subtype_eq → 𝔚,card_le_one_iff_subsingleton → 𝔛,card_le_of_surjective → 𝔜,card_le_of_injective → 𝔝,card_congr → 𝔞
+open Function renaming Injective → 𝒻,Surjective → 𝓆,Bijective → 𝓉,comp_apply → 𝓬,injective_id → 𝔗,comp_def → 𝔘
+open Group renaming mem_conjugatesOfSet_iff → 𝓣,conjugatesOfSet → 𝓰
+open Int renaming eq_one_of_dvd_one → 𝓵,natCast_nonneg → 𝓾
+open List renaming append_assoc → 𝒝,nodup_append → 𝒞,formPerm_apply_of_notMem → 𝒡,sublist_flatten_of_mem → 𝒢,length_pos_iff → 𝒣,mem_append → 𝒤,rotate_append_length_eq → 𝒥,mem_append_left → 𝒦,isChain_cons_cons → 𝒧,rotate_eq_drop_append_take → 𝒪,mem_append_right → 𝒬,mem_flatten → 𝒭,cons_append → 𝒯,formPerm_apply_mem_of_mem → 𝒰,formPerm_apply_lt_getElem → 𝒱,flatten_cons → 𝒲,mem_map_of_mem → 𝒳,mem_cons → 𝒴,append_of_mem → 𝒵,take_append_drop → 𝒷,map_cons → 𝒸,isChain_iff_getElem → 𝒹,flatten_append → 𝒺,singleton_append → 𝒼,perm_append_comm → 𝒽,exists_cons_of_ne_nil → 𝒾,rotate_rotate → 𝒿,length_append → 𝓀,map_eq_append_iff → 𝓂,isRotated_iff_mod → 𝓃,getLast_mem → 𝓄,getElem_mem → 𝓅,formPerm_rotate → 𝓇,map_rotate → 𝓈,mem_singleton → 𝓋,nodup_rotate → 𝓍,length_cons → 𝓎,formPerm_singleton → 𝓏,map_append → 𝓐,length_map → 𝓑,mem_cons_of_mem → 𝓒,map_eq_cons_iff → 𝓓,map_eq_nil_iff → 𝓖,replicate_add → 𝓚,map_map → 𝓛,take_succ_eq_append_getElem → 𝓠,mem_of_formPerm_apply_mem → 𝓢,append_eq_append_iff → 𝓪,append_eq_nil_iff → 𝓯,getElem?_eq_none → 𝓲,length → 𝓳,isChain_reverse → 𝓴,map_congr_left → 𝓶,rotate_length → 𝓸,length_rotate → 𝓹,perm_middle → 𝔁,map_reverse → 𝔂,length_drop → 𝔃,nil_append → 𝔅,mem_rotate → 𝔆,mem_filter → 𝔇,length_nil → 𝔈,append_nil → 𝔉,prod_cons → 𝔋,mem_map → 𝔐,map → 𝔕
+open List.IsChain renaming right_of_append → 𝓗,left_of_append → 𝓘
+open List.cons renaming inj → 𝓦
+open Nat renaming card → 𝒠,card_eq_fintype_card → 𝒨,card_congr → 𝒶,strong_induction_on → 𝓁,sub_le → 𝓌,mul_le_mul_right → 𝓔,find_spec → 𝓙,add_comm → 𝓡,mul_pos → 𝓧,exists_eq_succ_of_ne_zero → 𝓨,card_le_card_of_injective → 𝓩,find_min' → 𝓫,mul_comm → 𝓱,mod_lt → 𝓽,add_sub_of_le → 𝔀,mod_eq_of_lt → 𝔄,mod_add_div → 𝔊,find → 𝔌,card_sigma → 𝔍,le_of_dvd → 𝔏,succ_mul → 𝔑,ne_of_gt → 𝔒,mul_add → 𝔓,add_mul → 𝔔
+
 
 /-
 Crux (identities among small-cancellation relators).
@@ -66,35 +77,35 @@ private theorem wordPower_length {X : Type*} (w : Word X) (n : ℕ) :
     (wordPower w n).length = n * w.length := by
   induction n with
   | zero => simp [wordPower]
-  | succ n ih => simp [wordPower_succ, ih, Nat.succ_mul, Nat.add_comm]
+  | succ n ih => simp [wordPower_succ, ih, 𝔑, 𝓡]
 
 private theorem wordPower_mul {X : Type*} (w : Word X) (m n : ℕ) :
     wordPower (wordPower w m) n = wordPower w (n * m) := by
   have happ : ∀ a b, wordPower w (a+b) = wordPower w a ++ wordPower w b := by
     intro a b
-    simp only [wordPower, List.replicate_add, List.flatten_append]
+    simp only [wordPower, 𝓚, 𝒺]
   induction n with
   | zero => simp [wordPower]
-  | succ n ih => rw [wordPower_succ, ih, Nat.succ_mul, Nat.add_comm (n * m) m, happ]
+  | succ n ih => rw [wordPower_succ, ih, 𝔑, 𝓡 (n * m) m, happ]
 
 private theorem exists_primitive_root {X : Type*} (r : Word X) (h : r ≠ []) :
     ∃ t : Word X × ℕ, t.1 ≠ [] ∧ 0 < t.2 ∧ wordPower t.1 t.2 = r ∧
       ∀ v : Word X, ∀ k : ℕ, 1 < k → wordPower v k ≠ t.1 := by
-  induction hr : r.length using Nat.strong_induction_on generalizing r with
+  induction hr : r.length using 𝓁 generalizing r with
   | h n ih =>
     by_cases hp : ∃ v : Word X, ∃ k : ℕ, 1 < k ∧ wordPower v k = r
     · obtain ⟨v, k, hk, hv⟩ := hp
       have hvn : v ≠ [] := by
         rintro rfl
         apply h
-        simpa [wordPower_length] using congrArg List.length hv.symm
+        simpa [wordPower_length] using congrArg 𝓳 hv.symm
       have hlen : v.length < n := by
-        have hvpos : 0 < v.length := List.length_pos_iff.mpr hvn
+        have hvpos : 0 < v.length := 𝒣.mpr hvn
         have hkn : n = k * v.length := by rw [← hr, ← hv, wordPower_length]
         rw [hkn]
         simpa using Nat.mul_lt_mul_of_pos_right hk hvpos
       obtain ⟨t, ht0, htpos, ht, hprim⟩ := ih v.length hlen v hvn rfl
-      refine ⟨(t.1, k * t.2), ht0, Nat.mul_pos (by omega) htpos, ?_, hprim⟩
+      refine ⟨(t.1, k * t.2), ht0, 𝓧 (by omega) htpos, ?_, hprim⟩
       change wordPower t.1 (k * t.2) = r
       rw [← wordPower_mul, ht, hv]
     · refine ⟨(r, 1), h, Nat.zero_lt_one, by simp [wordPower], ?_⟩
@@ -107,7 +118,7 @@ private theorem rotated_invRev {X : Type*} {u v : Word X} (h : u.IsRotated v) :
     (FreeGroup.invRev u).IsRotated (FreeGroup.invRev v) := by
   obtain ⟨n, rfl⟩ := h
   unfold FreeGroup.invRev
-  rw [List.map_rotate]
+  rw [𝓈]
   exact (show (u.map fun g => (g.1, !g.2)) ~r
     (u.map fun g => (g.1, !g.2)).rotate n from ⟨n, rfl⟩).reverse
 
@@ -164,7 +175,7 @@ private theorem relator_has_at_least_seven_pieces {X : Type*} {R : Set (Word X)}
       ∃ a b : Word X, a ∈ R ∧ b ∈ R ∧ a ≠ b ∧ a.length = r.length ∧
         w ≠ [] ∧ w <+: a ∧ w <+: b) :
     7 ≤ segments.length := by
-  have hl : 0 < r.length := List.length_pos_iff.mpr hr0
+  have hl : 0 < r.length := 𝒣.mpr hr0
   have hb : ∀ w ∈ segments, 6 * w.length < r.length := by
     intro w hw
     obtain ⟨a, b, ha, hb, hab, hal, hw0, hwa, hwb⟩ := hpiece w hw
@@ -176,14 +187,14 @@ private theorem relator_has_at_least_seven_pieces {X : Type*} {R : Set (Word X)}
     | cons w pieces ih =>
       have hw := h w (by simp)
       have hp := ih (fun v hv => h v (by simp [hv]))
-      simp only [List.flatten_cons, List.length_append, List.length_cons, Nat.add_mul,
-        Nat.one_mul, Nat.mul_add]
+      simp only [𝒲, 𝓀, 𝓎, 𝔔,
+        Nat.one_mul, 𝔓]
       omega
   have ht := hsum segments hb
   rw [hsegments] at ht
   by_contra hn
   have hh : segments.length ≤ 6 := by omega
-  have hm := Nat.mul_le_mul_right r.length hh
+  have hm := 𝓔 r.length hh
   have hpos : 0 < segments.length := by
     by_contra hz
     have he : segments = [] := List.length_eq_zero_iff.mp (by omega)
@@ -285,7 +296,7 @@ private theorem pathChain_periodic {X G : Type*} [Group G]
   | zero => simp [wordPower, pathChain]
   | succ n =>
     have hreorder : wordPower w (n + 1) = wordPower w n ++ w := by
-      simp [wordPower, List.replicate_add]
+      simp [wordPower, 𝓚]
     calc
       pathChain q (g * readWord q w) (wordPower w (n + 1))
           = pathChain q (g * readWord q w) (wordPower w n) + pathChain q g w := by
@@ -375,68 +386,67 @@ private theorem finite_group_fixed_point {K A : Type*} [Group K] [Finite K]
       (unique_nonidentity k.1 k.2).exists.choose_spec⟩
   have chosen_spec (k : I) : k.1 • (chosen k).1 = (chosen k).1 :=
     (unique_nonidentity k.1 k.2).exists.choose_spec
-  have hsurj : Function.Surjective chosen := by
+  have hsurj : 𝓆 chosen := by
     intro b
     obtain ⟨k, hk, hkb⟩ := b.2
     refine ⟨⟨k, hk⟩, Subtype.ext ?_⟩
     obtain ⟨a, _, ha⟩ := unique_nonidentity k hk
     exact (ha _ (chosen_spec ⟨k, hk⟩)).trans (ha _ hkb).symm
   letI : Finite B := Finite.of_surjective chosen hsurj
-  letI : Fintype K := Fintype.ofFinite K
-  letI : Fintype B := Fintype.ofFinite B
-  letI : Fintype I := Fintype.ofFinite I
-  letI (k : K) : Fintype (MulAction.fixedBy B k) := Fintype.ofFinite _
-  letI : Fintype (Quotient (MulAction.orbitRel K B)) := Fintype.ofFinite _
-  have hBpos : 0 < Fintype.card B := by
+  letI : Fintype K := 𝒩 K
+  letI : Fintype B := 𝒩 B
+  letI : Fintype I := 𝒩 I
+  letI (k : K) : Fintype (MulAction.fixedBy B k) := 𝒩 _
+  letI : Fintype (Quotient (MulAction.orbitRel K B)) := 𝒩 _
+  have hBpos : 0 < 𝒜 B := by
     obtain ⟨k⟩ := hnonempty
-    exact Fintype.card_pos_iff.mpr ⟨chosen k⟩
-  have hcardI : Fintype.card I = Fintype.card K - 1 := by
-    change Fintype.card {k : K // ¬ k = 1} = _
-    rw [Fintype.card_subtype_compl]
+    exact 𝓭.mpr ⟨chosen k⟩
+  have hcardI : 𝒜 I = 𝒜 K - 1 := by
+    change 𝒜 {k : K // ¬ k = 1} = _
+    rw [𝓊]
     haveI : Unique {k : K // k = 1} := ⟨⟨1, rfl⟩, fun k => Subtype.ext k.2⟩
     simp
-  have hBbound : Fintype.card B ≤ Fintype.card K - 1 :=
-    hcardI ▸ Fintype.card_le_of_surjective chosen hsurj
-  have hfix_one : Fintype.card (MulAction.fixedBy B (1 : K)) = Fintype.card B := by
-    apply Fintype.card_congr
+  have hBbound : 𝒜 B ≤ 𝒜 K - 1 :=
+    hcardI ▸ 𝔜 chosen hsurj
+  have hfix_one : 𝒜 (MulAction.fixedBy B (1 : K)) = 𝒜 B := by
+    apply 𝔞
     exact ⟨Subtype.val, fun b => ⟨b, one_smul K b⟩, fun _ => rfl, fun _ => rfl⟩
   have hfix_other (k : K) (hk : k ≠ 1) :
-      Fintype.card (MulAction.fixedBy B k) = 1 := by
+      𝒜 (MulAction.fixedBy B k) = 1 := by
     let b : B := chosen ⟨k, hk⟩
     have hb : k • b = b := Subtype.ext (chosen_spec ⟨k, hk⟩)
     obtain ⟨a, _, ha⟩ := unique_nonidentity k hk
     haveI : Unique (MulAction.fixedBy B k) :=
       ⟨⟨b, hb⟩, fun c => Subtype.ext (Subtype.ext
         ((ha c.1.1 (congrArg Subtype.val c.2)).trans (ha b.1 (chosen_spec ⟨k, hk⟩)).symm))⟩
-    exact Fintype.card_unique
-  have hsum : ∑ k : K, Fintype.card (MulAction.fixedBy B k) =
-      Fintype.card B + (Fintype.card K - 1) := by
-    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ (1 : K)), hfix_one, add_comm (Fintype.card B)]
+    exact 𝔙
+  have hsum : ∑ k : K, 𝒜 (MulAction.fixedBy B k) = 𝒜 B + (𝒜 K - 1) := by
+    rw [← 𝔡 _ _ (𝔧 (1 : K)), hfix_one, add_comm (𝒜 B)]
     congr 1
     calc
-      ∑ k ∈ (Finset.univ : Finset K).erase 1, Fintype.card (MulAction.fixedBy B k)
-          = ∑ _k ∈ (Finset.univ : Finset K).erase 1, 1 := by
-              apply Finset.sum_congr rfl
-              exact fun k hk => hfix_other k (Finset.mem_erase.mp hk).1
-      _ = Fintype.card K - 1 := by simp
+      ∑ k ∈ (𝔎 : Finset K).erase 1, 𝒜 (MulAction.fixedBy B k)
+          = ∑ _k ∈ (𝔎 : Finset K).erase 1, 1 := by
+              apply 𝔤 rfl
+              exact fun k hk => hfix_other k (𝔨.mp hk).1
+      _ = 𝒜 K - 1 := by simp
   have hburn := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group K B
   rw [hsum] at hburn
-  have hK : 0 < Fintype.card K := Fintype.card_pos
-  have hOrb : Fintype.card (Quotient (MulAction.orbitRel K B)) = 1 := by
-    generalize Fintype.card (Quotient (MulAction.orbitRel K B)) = m at hburn ⊢
+  have hK : 0 < 𝒜 K := 𝓷
+  have hOrb : 𝒜 (Quotient (MulAction.orbitRel K B)) = 1 := by
+    generalize 𝒜 (Quotient (MulAction.orbitRel K B)) = m at hburn ⊢
     rcases m with _ | m
     · simp at hburn
       omega
     cases m with
     | zero => rfl
     | succ m =>
-      have h := Nat.mul_le_mul_right (Fintype.card K) (show 2 ≤ m + 1 + 1 by omega)
-      change 2 * Fintype.card K ≤ (m + 1 + 1) * Fintype.card K at h
+      have h := 𝓔 (𝒜 K) (show 2 ≤ m + 1 + 1 by omega)
+      change 2 * 𝒜 K ≤ (m + 1 + 1) * 𝒜 K at h
       rw [two_mul] at h
       omega
   rw [hOrb, one_mul] at hburn
-  have hB : Fintype.card B = 1 := by omega
-  haveI : Subsingleton B := Fintype.card_le_one_iff_subsingleton.mp (by omega)
+  have hB : 𝒜 B = 1 := by omega
+  haveI : Subsingleton B := 𝔛.mp (by omega)
   obtain ⟨k⟩ := hnonempty
   let b : B := chosen k
   exact ⟨b.1, fun k => congrArg Subtype.val (Subsingleton.elim (k • b) b)⟩
@@ -591,11 +601,11 @@ private theorem move_edgeBoundary {X G : Type*} [Group G] (q : FreeGroup X →* 
 private theorem readWord_rotation_closed {X G : Type*} [Group G] (q : FreeGroup X →* G)
     {u v : Word X} (hu : readWord q u = 1) (h : u.IsRotated v) :
     readWord q v = 1 ∧ ∀ g : G, ∃ k : G, pathChain q g v = pathChain q k u := by
-  obtain ⟨n, hn, hv⟩ := List.isRotated_iff_mod.mp h
+  obtain ⟨n, hn, hv⟩ := 𝓃.mp h
   let a := u.take n
   let b := u.drop n
-  have hab : a ++ b = u := List.take_append_drop n u
-  have hv' : b ++ a = v := (List.rotate_eq_drop_append_take hn).symm.trans hv
+  have hab : a ++ b = u := 𝒷 n u
+  have hv' : b ++ a = v := (𝒪 hn).symm.trans hv
   have hqa : readWord q b * readWord q a = 1 := by
     rw [← hab, readWord_append] at hu
     rw [← mul_eq_one_iff_inv_eq.mp hu, inv_mul_cancel]
@@ -686,11 +696,11 @@ private theorem groupChain_killed_mem_range {X : Type*} {R : Set (Word X)}
   change q a = 1 at ha
   change groupChain q g a ∈ LinearMap.range d
   have hm := PresentedGroup.mk_eq_one_iff.mp ha
-  change a ∈ Subgroup.closure (Group.conjugatesOfSet (FreeGroup.mk '' R)) at hm
+  change a ∈ Subgroup.closure (𝓰 (FreeGroup.mk '' R)) at hm
   clear ha
   induction hm using Subgroup.closure_induction with
   | mem a ha =>
-    obtain ⟨r, ⟨w, hw, rfl⟩, hc⟩ := Group.mem_conjugatesOfSet_iff.mp ha
+    obtain ⟨r, ⟨w, hw, rfl⟩, hc⟩ := 𝓣.mp ha
     obtain ⟨k, rfl⟩ := isConj_iff.mp hc
     rw [groupChain_conj_killed q g k _ (PresentedGroup.one_of_mem ⟨w, hw, rfl⟩)]
     exact pathChain_relator_mem_range hS (g * q k) w hw
@@ -737,8 +747,7 @@ private theorem presentation_exact {X : Type*} {R : Set (Word X)}
         have hi := groupChain_inv q (1 : Pres R) (s k)
         rw [one_mul, hs] at hi
         simp only [a, groupChain_mul, one_mul, hs, map_mul, hi, hsx,
-          edgeBoundary_single, one_smul, map_sub, L, Finsupp.linearCombination_single,
-          Function.comp_apply, one_smul]
+          edgeBoundary_single, one_smul, map_sub, L, Finsupp.linearCombination_single, 𝓬, one_smul]
         change groupChain q 1 (s g) + Finsupp.single (g, x) 1 + groupChain q k (s k)⁻¹ = _
         rw [hi]
         abel
@@ -765,7 +774,7 @@ private theorem augmentation_exact {X : Type*} {R : Set (Word X)}
     | zero => simp
     | add _ _ ha hb => simp [ha, hb, Finsupp.single_add, add_sub_add_comm]
     | single g n =>
-      simp only [L, Finsupp.linearCombination_single, Function.comp_apply, map_smul,
+      simp only [L, Finsupp.linearCombination_single, 𝓬, map_smul,
         edgeBoundary_groupChain, one_mul, hs, augmentation_single, smul_sub, Finsupp.smul_single,
         smul_eq_mul, mul_one]
   rw [h, hv, Finsupp.single_zero, sub_zero]
@@ -808,26 +817,26 @@ private theorem augmentation_move {K A : Type*} [Group K] [MulAction K A]
   | single a n => simp [move_single, augmentation_single]
 
 private theorem augmentation_normChain {K A : Type*} [Group K] [Fintype K] [MulAction K A]
-    (c : Chains A) : augmentation (normChain K c) = (Fintype.card K : ℤ) * augmentation c := by
+    (c : Chains A) : augmentation (normChain K c) = (𝒜 K : ℤ) * augmentation c := by
   simp [normChain_apply, augmentation_move, nsmul_eq_mul]
 
 private theorem normChain_apply_fixed {K A : Type*} [Group K] [Fintype K] [MulAction K A]
     (c : Chains A) (a : A) (ha : ∀ k : K, k • a = a) :
-    normChain K c a = (Fintype.card K : ℤ) * c a := by
+    normChain K c a = (𝒜 K : ℤ) * c a := by
   simp [normChain_apply, Finsupp.finset_sum_apply, move_apply, ha, nsmul_eq_mul]
 
 private theorem normChain_preimage {K A : Type*} [Group K] [Fintype K] [MulAction K A]
-    (hp : (Nat.card K).Prime) (c : Chains A)
+    (hp : (𝒠 K).Prime) (c : Chains A)
     (hc : ∀ k : K, move k c = c)
-    (hdiv : ∀ a : A, (∀ k : K, k • a = a) → (Fintype.card K : ℤ) ∣ c a) :
+    (hdiv : ∀ a : A, (∀ k : K, k • a = a) → (𝒜 K : ℤ) ∣ c a) :
     ∃ b, normChain K b = c := by
   classical
-  letI : Fact (Nat.card K).Prime := ⟨hp⟩
-  induction hn : c.support.card using Nat.strong_induction_on generalizing c with
+  letI : Fact (𝒠 K).Prime := ⟨hp⟩
+  induction hn : c.support.card using 𝓁 generalizing c with
   | h n ih =>
     by_cases hzero : c = 0
     · exact ⟨0, by simp [hzero]⟩
-    obtain ⟨a, ha⟩ : c.support.Nonempty := Finset.nonempty_iff_ne_empty.mpr
+    obtain ⟨a, ha⟩ : c.support.Nonempty := 𝔦.mpr
       (fun h => hzero (Finsupp.support_eq_empty.mp h))
     have hainv (k : K) : c (k • a) = c a := by
       have h := congrArg (fun z : Chains A => z (k • a)) (hc k)
@@ -838,7 +847,7 @@ private theorem normChain_preimage {K A : Type*} [Group K] [Fintype K] [MulActio
       rcases (MulAction.stabilizer K a).eq_bot_or_eq_top_of_prime_card with hbot | htop
       · let u : Chains A := Finsupp.single a (c a)
         have hcoeff (k : K) : normChain K u (k • a) = c (k • a) := by
-          rw [normChain_apply, Finsupp.finset_sum_apply, Finset.sum_eq_single k]
+          rw [normChain_apply, Finsupp.finset_sum_apply, 𝔣 k]
           · simp [move_single, u, hainv]
           · intro j _ hj
             rw [move_single]
@@ -854,7 +863,7 @@ private theorem normChain_preimage {K A : Type*} [Group K] [Fintype K] [MulActio
         by_contra! h
         have hz : normChain K u b = 0 := by
           rw [normChain_apply, Finsupp.finset_sum_apply]
-          apply Finset.sum_eq_zero
+          apply 𝔢
           intro k _
           rw [move_single]
           exact Finsupp.single_eq_of_ne (fun he => h (he.symm ▸ hcoeff k))
@@ -864,7 +873,7 @@ private theorem normChain_preimage {K A : Type*} [Group K] [Fintype K] [MulActio
         obtain ⟨m, hm⟩ := hdiv a hafix
         have hN : normChain K (Finsupp.single a m) = Finsupp.single a (c a) := by
           rw [normChain_apply]
-          simp only [move_single, hafix, Finset.sum_const, Finset.card_univ]
+          simp only [move_single, hafix, 𝓺, 𝓻]
           rw [← Nat.cast_smul_eq_nsmul ℤ, Finsupp.smul_single, smul_eq_mul, ← hm]
         refine ⟨Finsupp.single a m, by simp [hN], fun b hb => ?_⟩
         by_cases h : a = b
@@ -875,8 +884,8 @@ private theorem normChain_preimage {K A : Type*} [Group K] [Fintype K] [MulActio
     let d := c - normChain K u
     have hdcard : d.support.card < n := by
       rw [← hn]
-      apply Finset.card_lt_card
-      refine Finset.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩
+      apply 𝔩
+      refine 𝔥.mpr ⟨?_, ?_⟩
       · intro b hb
         rw [Finsupp.mem_support_iff] at hb ⊢
         intro h
@@ -887,8 +896,8 @@ private theorem normChain_preimage {K A : Type*} [Group K] [Fintype K] [MulActio
         have ha' : a ∉ d.support := by simp [Finsupp.mem_support_iff, d, hua]
         exact ha' (h.symm ▸ ha)
     have hdinv (k : K) : move k d = d := by simp [d, hc, move_normChain]
-    have hddiv (b : A) (hb : ∀ k : K, k • b = b) : (Fintype.card K : ℤ) ∣ d b := by
-      change (Fintype.card K : ℤ) ∣ c b - normChain K u b
+    have hddiv (b : A) (hb : ∀ k : K, k • b = b) : (𝒜 K : ℤ) ∣ d b := by
+      change (𝒜 K : ℤ) ∣ c b - normChain K u b
       rw [normChain_apply_fixed u b hb]
       exact dvd_sub (hdiv b hb) (dvd_mul_right _ _)
     obtain ⟨v, hv⟩ := ih d.support.card hdcard d hdinv hddiv rfl
@@ -932,11 +941,11 @@ private theorem difference_preimage {K A : Type*} [Group K] [Fintype K] [MulActi
       simp [P, move_single, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single, he]
   have hPc : P c = 0 := by
     have h := congrArg P hc
-    simp only [normChain_apply, map_sum, hP, Finset.sum_const, Finset.card_univ, map_zero] at h
+    simp only [normChain_apply, map_sum, hP, 𝓺, 𝓻, map_zero] at h
     ext a
     have ha := congrArg (fun z : Chains Q => z a) h
     simp only [Finsupp.nsmul_apply, nsmul_eq_mul, Finsupp.zero_apply] at ha
-    exact (mul_eq_zero.mp ha).resolve_left (by exact_mod_cast (Fintype.card_pos (α := K)).ne')
+    exact (mul_eq_zero.mp ha).resolve_left (by exact_mod_cast (𝓷 (α := K)).ne')
   have hpow (v : Chains A) (n : ℕ) :
       move (t ^ n) v - v ∈ LinearMap.range (difference t) := by
     induction n with
@@ -967,10 +976,10 @@ private theorem difference_preimage {K A : Type*} [Group K] [Fintype K] [MulActi
   rwa [hPc, map_zero, sub_zero] at h
 
 private theorem normChain_preimage_of_difference_zero {K A : Type*} [Group K] [Fintype K]
-    [MulAction K A] (hp : (Nat.card K).Prime) (t : K)
+    [MulAction K A] (hp : (𝒠 K).Prime) (t : K)
     (ht : ∀ k : K, k ∈ Subgroup.zpowers t)
     (c : Chains A) (hc : difference t c = 0)
-    (hdiv : ∀ a : A, t • a = a → (Fintype.card K : ℤ) ∣ c a) :
+    (hdiv : ∀ a : A, t • a = a → (𝒜 K : ℤ) ∣ c a) :
     ∃ b, normChain K b = c := by
   have hh : move t c = c := sub_eq_zero.mp hc
   have hpw (n : ℕ) : move (t ^ n) c = c := by
@@ -995,18 +1004,18 @@ private theorem fixed_of_generator {K A : Type*} [Group K] [Finite K] [MulAction
 private theorem prime_fixed_point_of_exact_chains
     {K V E F : Type*} [Group K] [Fintype K]
     [MulAction K V] [MulAction K E] [MulAction K F]
-    (hp : (Nat.card K).Prime) (t : K) (ht : ∀ k : K, k ∈ Subgroup.zpowers t)
+    (hp : (𝒠 K).Prime) (t : K) (ht : ∀ k : K, k ∈ Subgroup.zpowers t)
     (v₀ : V) (hv : ∀ v : V, t • v ≠ v) (he : ∀ e : E, t • e ≠ e)
     (d₁ : Chains E →ₗ[ℤ] Chains V) (d₂ : Chains F →ₗ[ℤ] Chains E)
     (h₁ : ∀ (k : K) z, d₁ (move k z) = move k (d₁ z))
     (h₂ : ∀ (k : K) z, d₂ (move k z) = move k (d₂ z))
-    (h₂inj : Function.Injective d₂) (comp : ∀ z, d₁ (d₂ z) = 0)
+    (h₂inj : 𝒻 d₂) (comp : ∀ z, d₁ (d₂ z) = 0)
     (aug_zero : ∀ z, augmentation (d₁ z) = 0)
     (ex₁ : ∀ z, augmentation z = 0 → ∃ j, d₁ j = z)
     (ex₂ : ∀ z, d₁ z = 0 → ∃ c, d₂ c = z) :
     ∃! f : F, t • f = f := by
   classical
-  have hprime : (Fintype.card K).Prime := by simpa [Nat.card_eq_fintype_card] using hp
+  have hprime : (𝒜 K).Prime := by simpa [𝒨] using hp
   let b₀ : Chains V := Finsupp.single v₀ 1
   have hb₀ : augmentation b₀ = 1 := augmentation_single v₀ 1
   have hfixed_exists : ∃ f : F, t • f = f := by
@@ -1028,9 +1037,9 @@ private theorem prime_fixed_point_of_exact_chains
       (fun v hv' => (hv v hv').elim)
     have h := congrArg augmentation hU
     rw [augmentation_normChain, map_sub, hb₀, aug_zero, sub_zero] at h
-    have hdiv : (Fintype.card K : ℤ) ∣ 1 := ⟨_, h.symm⟩
-    exact (by exact_mod_cast hprime.ne_one : (Fintype.card K : ℤ) ≠ 1)
-      (Int.eq_one_of_dvd_one (Int.natCast_nonneg _) hdiv)
+    have hdiv : (𝒜 K : ℤ) ∣ 1 := ⟨_, h.symm⟩
+    exact (by exact_mod_cast hprime.ne_one : (𝒜 K : ℤ) ≠ 1)
+      (𝓵 (𝓾 _) hdiv)
   obtain ⟨f, hf⟩ := hfixed_exists
   refine ⟨f, hf, fun f' hf' => ?_⟩
   by_contra hne
@@ -1055,7 +1064,7 @@ private theorem prime_fixed_point_of_exact_chains
     obtain ⟨Z, hZ⟩ := ex₂ _ hcycle
     refine ⟨Z, h₂inj ?_⟩
     rw [normChain_comm d₂ h₂, hZ, map_sub, normChain_difference, sub_zero, hA]
-  have hmod : ¬ (Fintype.card K : ℤ) ∣ augmentation U' := by
+  have hmod : ¬ (𝒜 K : ℤ) ∣ augmentation U' := by
     rintro ⟨m, hm⟩
     let B := U' - normChain K (m • b₀)
     have hB : difference t B = d₁ J' := by
@@ -1067,9 +1076,9 @@ private theorem prime_fixed_point_of_exact_chains
     have hz := congrArg (fun z : Chains F => z f') hZ
     change normChain K Z f' = Finsupp.single f' 1 f' at hz
     rw [normChain_apply_fixed Z f' (fixed_of_generator t ht hf'), Finsupp.single_eq_same] at hz
-    have hdiv : (Fintype.card K : ℤ) ∣ 1 := ⟨_, hz.symm⟩
-    exact (by exact_mod_cast hprime.ne_one : (Fintype.card K : ℤ) ≠ 1)
-      (Int.eq_one_of_dvd_one (Int.natCast_nonneg _) hdiv)
+    have hdiv : (𝒜 K : ℤ) ∣ 1 := ⟨_, hz.symm⟩
+    exact (by exact_mod_cast hprime.ne_one : (𝒜 K : ℤ) ≠ 1)
+      (𝓵 (𝓾 _) hdiv)
   let C : Chains F := augmentation U' • Finsupp.single f 1 - augmentation U • Finsupp.single f' 1
   let A := augmentation U' • J - augmentation U • J'
   let B := augmentation U' • U - augmentation U • U'
@@ -1100,17 +1109,17 @@ private theorem augmentation_edgeBoundary {X G : Type*} [Group G]
 
 private theorem prime_fixes_unique_face {X : Type*} {R : Set (Word X)}
     {S : Set (Word X × ℕ)} (hS : RelatorRootSystem R S)
-    (hinj : Function.Injective (faceBoundary (PresentedGroup.mk (FreeGroup.mk '' R)) S
+    (hinj : 𝒻 (faceBoundary (PresentedGroup.mk (FreeGroup.mk '' R)) S
       (relatorRoot_killed hS)))
     (g : Pres R) (hg : (orderOf g).Prime) :
     ∃! f : Faces (PresentedGroup.mk (FreeGroup.mk '' R)) S, g • f = f := by
   let G := Pres R
   let q := PresentedGroup.mk (FreeGroup.mk '' R)
   let K := Subgroup.zpowers g
-  have hcard : Nat.card K = orderOf g := Nat.card_zpowers g
-  have hKprime : (Nat.card K).Prime := hcard.symm ▸ hg
+  have hcard : 𝒠 K = orderOf g := Nat.card_zpowers g
+  have hKprime : (𝒠 K).Prime := hcard.symm ▸ hg
   letI : Finite K := Nat.finite_of_card_ne_zero hKprime.ne_zero
-  letI : Fintype K := Fintype.ofFinite K
+  letI : Fintype K := 𝒩 K
   let t : K := ⟨g, Subgroup.mem_zpowers g⟩
   have hne : g ≠ 1 := mt orderOf_eq_one_iff.mpr hg.ne_one
   have ht (k : K) : k ∈ Subgroup.zpowers t := by
@@ -1139,7 +1148,7 @@ private theorem prime_fixes_unique_face {X : Type*} {R : Set (Word X)}
 
 private theorem finite_subgroup_of_injective_boundary {X : Type*} {R : Set (Word X)}
     {S : Set (Word X × ℕ)} (hS : RelatorRootSystem R S)
-    (h : Function.Injective (faceBoundary (PresentedGroup.mk (FreeGroup.mk '' R)) S
+    (h : 𝒻 (faceBoundary (PresentedGroup.mk (FreeGroup.mk '' R)) S
       (relatorRoot_killed hS))) (H : Subgroup (Pres R)) (hfin : Finite H) : IsCyclic H := by
   letI : Finite H := hfin
   exact cyclic_of_prime_fixed_points
@@ -1235,8 +1244,8 @@ private def signedFaceCount {X G : Type*} [Group G] (q : FreeGroup X →* G)
   FreeGroup.lift fun a => Multiplicative.ofAdd (Finsupp.single (faceOfConjugate q a) 1)
 
 private theorem signedFaceCount_surjective {X G : Type*} [Group G] (q : FreeGroup X →* G)
-    (hq : Function.Surjective q) (S : Set (Word X × ℕ)) :
-    Function.Surjective (signedFaceCount q S) := by
+    (hq : 𝓆 q) (S : Set (Word X × ℕ)) :
+    𝓆 (signedFaceCount q S) := by
   intro c
   change ∃ w, signedFaceCount q S w = Multiplicative.ofAdd c.toAdd
   induction c.toAdd using Finsupp.induction_linear with
@@ -1258,9 +1267,9 @@ private theorem signedFaceCount_surjective {X G : Type*} [Group G] (q : FreeGrou
 
 private theorem rotated_isConj {X : Type*} {u v : Word X} (h : u.IsRotated v) :
     IsConj (FreeGroup.mk u) (FreeGroup.mk v) := by
-  obtain ⟨n, hn, hv⟩ := List.isRotated_iff_mod.mp h
-  have hu : u.take n ++ u.drop n = u := List.take_append_drop n u
-  have hv' : u.drop n ++ u.take n = v := (List.rotate_eq_drop_append_take hn).symm.trans hv
+  obtain ⟨n, hn, hv⟩ := 𝓃.mp h
+  have hu : u.take n ++ u.drop n = u := 𝒷 n u
+  have hv' : u.drop n ++ u.take n = v := (𝒪 hn).symm.trans hv
   refine isConj_iff.mpr ⟨(FreeGroup.mk (u.take n))⁻¹, ?_⟩
   have hu' : FreeGroup.mk u = FreeGroup.mk (u.take n) * FreeGroup.mk (u.drop n) := by
     rw [FreeGroup.mul_mk, hu]
@@ -1271,13 +1280,13 @@ private theorem rotated_isConj {X : Type*} {u v : Word X} (h : u.IsRotated v) :
 
 private theorem conjugateRelator_surjective {X : Type*} {R : Set (Word X)}
     {S : Set (Word X × ℕ)} (hS : RelatorRootSystem R S) :
-    Function.Surjective (FreeGroup.lift (conjugateRelator
+    𝓆 (FreeGroup.lift (conjugateRelator
       (PresentedGroup.mk (FreeGroup.mk '' R)) (relatorRoot_killed hS))) := by
   let q := PresentedGroup.mk (FreeGroup.mk '' R)
   let T := FreeGroup.lift (conjugateRelator q (relatorRoot_killed hS))
   have hmem (x : FreeGroup X) (hx : x ∈ Subgroup.normalClosure (FreeGroup.mk '' R)) :
       ∃ w, ((T w : q.ker) : FreeGroup X) = x := by
-    change x ∈ Subgroup.closure (Group.conjugatesOfSet (FreeGroup.mk '' R)) at hx
+    change x ∈ Subgroup.closure (𝓰 (FreeGroup.mk '' R)) at hx
     induction hx using Subgroup.closure_induction with
     | one => exact ⟨1, by simp⟩
     | mul a b _ _ ha hb =>
@@ -1288,7 +1297,7 @@ private theorem conjugateRelator_surjective {X : Type*} {R : Set (Word X)}
       obtain ⟨u, hu⟩ := ha
       exact ⟨u⁻¹, by simp [hu]⟩
     | mem x hx =>
-      obtain ⟨_, ⟨r, hr, rfl⟩, hc⟩ := Group.mem_conjugatesOfSet_iff.mp hx
+      obtain ⟨_, ⟨r, hr, rfl⟩, hc⟩ := 𝓣.mp hx
       obtain ⟨a, rfl⟩ := isConj_iff.mp hc
       by_cases hr0 : r = []
       · refine ⟨1, ?_⟩
@@ -1381,7 +1390,7 @@ private theorem null_chain_realized_as_identity {X : Type*} {R : Set (Word X)}
 
 private theorem wordPower_append {X : Type*} (w : Word X) (a b : ℕ) :
     wordPower w (a + b) = wordPower w a ++ wordPower w b := by
-  simp only [wordPower, List.replicate_add, List.flatten_append]
+  simp only [wordPower, 𝓚, 𝒺]
 
 private theorem wordPower_getElem_mod {X : Type*} (w : Word X) (n i : ℕ)
     (hi : i < (wordPower w n).length) :
@@ -1391,8 +1400,8 @@ private theorem wordPower_getElem_mod {X : Type*} (w : Word X) (n i : ℕ)
   | succ n ih =>
     rw [wordPower_succ] at hi ⊢
     by_cases h : i < w.length
-    · rw [List.getElem?_append_left h, Nat.mod_eq_of_lt h]
-    · rw [List.getElem?_append_right (by omega), ih _ (by simp only [List.length_append] at hi; omega)]
+    · rw [List.getElem?_append_left h, 𝔄 h]
+    · rw [List.getElem?_append_right (by omega), ih _ (by simp only [𝓀] at hi; omega)]
       congr 1
       exact (Nat.mod_eq_sub_mod (by omega)).symm
 
@@ -1401,28 +1410,28 @@ private theorem wordPower_of_period_dvd {X : Type*} (w : Word X) (d : ℕ)
     wordPower (w.take d) (w.length / d) = w := by
   by_cases hw : w = []
   · simp [hw, wordPower]
-  have hl : 0 < w.length := List.length_pos_iff.mpr hw
+  have hl : 0 < w.length := 𝒣.mpr hw
   have hdt : (w.take d).length = d := by
-    simp [Nat.min_eq_left (Nat.le_of_dvd hl hdvd)]
+    simp [Nat.min_eq_left (𝔏 hl hdvd)]
   have hl' : (wordPower (w.take d) (w.length / d)).length = w.length := by
     rw [wordPower_length, hdt, Nat.div_mul_cancel hdvd]
   apply List.ext_getElem?
   intro i
   by_cases hi : i < w.length
-  · rw [wordPower_getElem_mod _ _ _ (hl'.symm ▸ hi), hdt, List.getElem?_take_of_lt (Nat.mod_lt i hd)]
+  · rw [wordPower_getElem_mod _ _ _ (hl'.symm ▸ hi), hdt, List.getElem?_take_of_lt (𝓽 i hd)]
     exact hper.getElem?_mod d i w hi
-  · rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by omega)]
+  · rw [𝓲 (by omega), 𝓲 (by omega)]
 
 private theorem rotate_wordPower_block {X : Type*} (w : Word X) (n : ℕ) :
     (wordPower w n).rotate w.length = wordPower w n := by
   cases n with
   | zero => simp [wordPower]
   | succ n =>
-    rw [wordPower_succ, List.rotate_append_length_eq]
+    rw [wordPower_succ, 𝒥]
     have h : wordPower w 1 = w := by simp [wordPower]
     calc
       wordPower w n ++ w = wordPower w n ++ wordPower w 1 := congrArg _ h.symm
-      _ = wordPower w 1 ++ wordPower w n := by rw [← wordPower_append, Nat.add_comm, wordPower_append]
+      _ = wordPower w 1 ++ wordPower w n := by rw [← wordPower_append, 𝓡, wordPower_append]
       _ = w ++ wordPower w n := congrArg (fun u => u ++ wordPower w n) h
 
 private theorem rotate_mul_of_fixed {X : Type*} {w : Word X} {d : ℕ}
@@ -1430,12 +1439,12 @@ private theorem rotate_mul_of_fixed {X : Type*} {w : Word X} {d : ℕ}
     w.rotate (d * n) = w := by
   induction n with
   | zero => simp
-  | succ n ih => rw [Nat.mul_succ, ← List.rotate_rotate, ih, hd]
+  | succ n ih => rw [Nat.mul_succ, ← 𝒿, ih, hd]
 
 private theorem rotate_remainder_of_fixed {X : Type*} {w : Word X} {d k : ℕ}
     (hd : w.rotate d = w) (hk : w.rotate k = w) : w.rotate (k % d) = w := by
-  have h := Nat.mod_add_div k d
-  rw [← h, Nat.add_comm, ← List.rotate_rotate, rotate_mul_of_fixed hd] at hk
+  have h := 𝔊 k d
+  rw [← h, 𝓡, ← 𝒿, rotate_mul_of_fixed hd] at hk
   exact hk
 
 private theorem root_length_dvd_rotation {X : Type*} (w : Word X) (hw : w ≠ [])
@@ -1444,17 +1453,17 @@ private theorem root_length_dvd_rotation {X : Type*} (w : Word X) (hw : w ≠ []
     (hk : (wordPower w n).rotate k = wordPower w n) : w.length ∣ k := by
   classical
   let r := wordPower w n
-  have hlen : 0 < w.length := List.length_pos_iff.mpr hw
+  have hlen : 0 < w.length := 𝒣.mpr hw
   have hfix : ∃ d : ℕ, 0 < d ∧ r.rotate d = r :=
     ⟨w.length, hlen, rotate_wordPower_block w n⟩
-  let d := Nat.find hfix
-  have hd : 0 < d ∧ r.rotate d = r := Nat.find_spec hfix
+  let d := 𝔌 hfix
+  have hd : 0 < d ∧ r.rotate d = r := 𝓙 hfix
   have hdvd (i : ℕ) (hi : r.rotate i = r) : d ∣ i := by
     apply Nat.dvd_of_mod_eq_zero
     by_contra hne
     exact (Nat.not_lt_of_ge
-      (Nat.find_min' hfix ⟨Nat.pos_of_ne_zero hne, rotate_remainder_of_fixed hd.2 hi⟩))
-      (Nat.mod_lt _ hd.1)
+      (𝓫 hfix ⟨Nat.pos_of_ne_zero hne, rotate_remainder_of_fixed hd.2 hi⟩))
+      (𝓽 _ hd.1)
   have hdl : d ∣ w.length := hdvd w.length (rotate_wordPower_block w n)
   have hperiod : r.HasPeriod d := by
     rw [List.hasPeriod_iff_getElem?]
@@ -1462,7 +1471,7 @@ private theorem root_length_dvd_rotation {X : Type*} (w : Word X) (hw : w ≠ []
     have hil : i < r.length := by omega
     have hsum : i + d < r.length := by omega
     have he := congrArg (fun u : Word X => u[i]?) hd.2
-    simpa only [List.getElem?_rotate hil, Nat.mod_eq_of_lt hsum] using he.symm
+    simpa only [List.getElem?_rotate hil, 𝔄 hsum] using he.symm
   have hwper : w.HasPeriod d := by
     cases n with
     | zero => omega
@@ -1471,7 +1480,7 @@ private theorem root_length_dvd_rotation {X : Type*} (w : Word X) (hw : w ≠ []
         simpa [r, wordPower_succ] using hperiod
       exact h.factor
   have hdeq : d = w.length := by
-    have hle := Nat.le_of_dvd hlen hdl
+    have hle := 𝔏 hlen hdl
     by_contra hneq
     have hlt : d < w.length := lt_of_le_of_ne hle hneq
     have hm : d * (w.length / d) = w.length := Nat.mul_div_cancel' hdl
@@ -1485,13 +1494,13 @@ private theorem root_length_dvd_rotation {X : Type*} (w : Word X) (hw : w ≠ []
 
 private theorem rotated_mem_symmetrized {X : Type*} {R : Set (Word X)}
     (hs : IsSymmetrized R) {u v : Word X} (hu : u ∈ R) (h : u.IsRotated v) : v ∈ R := by
-  obtain ⟨n, hn, he⟩ := List.isRotated_iff_mod.mp h
-  rw [← he, List.rotate_eq_drop_append_take hn]
-  exact hs.2 _ _ ((List.take_append_drop n u).symm ▸ hu)
+  obtain ⟨n, hn, he⟩ := 𝓃.mp h
+  rw [← he, 𝒪 hn]
+  exact hs.2 _ _ ((𝒷 n u).symm ▸ hu)
 
 private theorem eq_nil_of_eq_invRev {X : Type*} (w : Word X)
     (hr : FreeGroup.IsReduced w) (he : w = FreeGroup.invRev w) : w = [] := by
-  induction n : w.length using Nat.strong_induction_on generalizing w with
+  induction n : w.length using 𝓁 generalizing w with
   | h n ih =>
     obtain _ | ⟨a, t⟩ := w
     · rfl
@@ -1504,14 +1513,13 @@ private theorem eq_nil_of_eq_invRev {X : Type*} (w : Word X)
       have hh : a :: (t ++ [b]) = (b.1, !b.2) :: (FreeGroup.invRev t ++ [(a.1, !a.2)]) := by
         calc
           a :: (t ++ [b]) = FreeGroup.invRev (a :: (t ++ [b])) := he
-          _ = _ := by simp [FreeGroup.invRev_cons, FreeGroup.invRev_append, FreeGroup.invRev, List.append_assoc]
+          _ = _ := by simp [FreeGroup.invRev_cons, FreeGroup.invRev_append, FreeGroup.invRev, 𝒝]
       injection hh with hab ht
       have hba : (a.1, !a.2) = b := by rw [hab]; simp
       rw [hba] at ht
       have hmid : t = FreeGroup.invRev t := List.append_cancel_right ht
       have hr' : FreeGroup.IsReduced ([a] ++ (t ++ [b])) := hr
-      have hred : FreeGroup.IsReduced t :=
-        List.IsChain.left_of_append (List.IsChain.right_of_append hr')
+      have hred : FreeGroup.IsReduced t := 𝓘 (𝓗 hr')
       have hnil := ih t.length (by simp at n; omega) t hred hmid rfl
       subst t
       obtain ⟨ha, _⟩ := FreeGroup.isReduced_cons_cons.mp hr
@@ -1522,28 +1530,28 @@ private theorem eq_nil_of_eq_invRev {X : Type*} (w : Word X)
 private theorem not_rotated_invRev_of_reduced {X : Type*} (w : Word X) (hw : w ≠ [])
     (hr : FreeGroup.IsReduced w) : ¬ w.IsRotated (FreeGroup.invRev w) := by
   intro h
-  obtain ⟨k, hk, he⟩ := List.isRotated_iff_mod.mp h
+  obtain ⟨k, hk, he⟩ := 𝓃.mp h
   let a := w.take k
   let b := w.drop k
-  have hab : a ++ b = w := List.take_append_drop k w
+  have hab : a ++ b = w := 𝒷 k w
   have he' : b ++ a = FreeGroup.invRev b ++ FreeGroup.invRev a := by
     calc
-      b ++ a = w.rotate k := (List.rotate_eq_drop_append_take hk).symm
+      b ++ a = w.rotate k := (𝒪 hk).symm
       _ = FreeGroup.invRev w := he
       _ = _ := by rw [← hab, FreeGroup.invRev_append]
   have ⟨hb, ha⟩ := (List.append_inj he' (FreeGroup.invRev_length (L₁ := b)).symm)
-  have ha0 := eq_nil_of_eq_invRev a (List.IsChain.left_of_append (hab.symm ▸ hr)) ha
-  have hb0 := eq_nil_of_eq_invRev b (List.IsChain.right_of_append (hab.symm ▸ hr)) hb
+  have ha0 := eq_nil_of_eq_invRev a (𝓘 (hab.symm ▸ hr)) ha
+  have hb0 := eq_nil_of_eq_invRev b (𝓗 (hab.symm ▸ hr)) hb
   exact hw (by rw [← hab, ha0, hb0]; rfl)
 
 private theorem take_wordPower_add_blocks {X : Type*} (w : Word X) (n m k : ℕ)
     (hw : w ≠ []) (hk : m * w.length + k ≤ (wordPower w n).length) :
     (wordPower w n).take (m * w.length + k) = wordPower w m ++ (wordPower w n).take k := by
-  have hlen := List.length_pos_iff.mpr hw
+  have hlen := 𝒣.mpr hw
   rw [wordPower_length] at hk
   have hmn : m ≤ n := Nat.le_of_mul_le_mul_right (by omega : m * w.length ≤ n * w.length) hlen
   have hsplit := wordPower_append w m (n - m)
-  rw [Nat.add_sub_of_le hmn] at hsplit
+  rw [𝔀 hmn] at hsplit
   have hsplit' := wordPower_append w (n - m) m
   rw [Nat.sub_add_cancel hmn] at hsplit'
   have hbound : k ≤ (wordPower w (n - m)).length := by
@@ -1574,13 +1582,13 @@ private theorem coset_eq_of_aligned_root_rotations {X G : Type*} [Group G]
     have hperiod : r.rotate (j - i) = r := by
       have h := congrArg (fun u : Word X => u.rotate (r.length - i)) he
       change j ≤ r.length at hj
-      have hi' : i + (r.length - i) = r.length := Nat.add_sub_of_le (hij.trans hj)
+      have hi' : i + (r.length - i) = r.length := 𝔀 (hij.trans hj)
       have hj' : j + (r.length - i) = r.length + (j - i) := by omega
-      rw [List.rotate_rotate, List.rotate_rotate, hi', List.rotate_length, hj',
-        ← List.rotate_rotate, List.rotate_length] at h
+      rw [𝒿, 𝒿, hi', 𝓸, hj',
+        ← 𝒿, 𝓸] at h
       exact h.symm
     obtain ⟨m, hm⟩ := root_length_dvd_rotation t.1 ht hprim t.2 hn (j - i) hperiod
-    have heq : j = m * t.1.length + i := by rw [Nat.mul_comm, ← hm]; omega
+    have heq : j = m * t.1.length + i := by rw [𝓱, ← hm]; omega
     have htake : r.take j = wordPower t.1 m ++ r.take i := by
       rw [heq]
       exact take_wordPower_add_blocks t.1 t.2 m i ht (heq ▸ hj)
@@ -1605,9 +1613,9 @@ private theorem face_eq_of_aligned_rotations {X G : Type*} [Group G]
       ⟨b, (h : G ⧸ stabilizingPowers q b.val)⟩ := by
   obtain ⟨ha0, hapos, haR, haprim⟩ := hS.1 a a.property
   have har : wordPower a.val.1 a.val.2 ≠ [] := by
-    apply List.length_pos_iff.mp
+    apply 𝒣.mp
     rw [wordPower_length]
-    exact Nat.mul_pos hapos (List.length_pos_iff.mpr ha0)
+    exact 𝓧 hapos (𝒣.mpr ha0)
   have hrot : (wordPower a.val.1 a.val.2).IsRotated (wordPower b.val.1 b.val.2) :=
     (show (wordPower a.val.1 a.val.2).IsRotated _ from ⟨i, he⟩).trans
       (show (wordPower b.val.1 b.val.2).IsRotated _ from ⟨j, rfl⟩).symm
@@ -1631,7 +1639,7 @@ private theorem NoncrossingCancellation.insert {X : Type*} {u : Word X}
     .surround x b .nil
   induction h generalizing p s with
   | nil =>
-    obtain ⟨hp, hs⟩ := List.append_eq_nil_iff.mp he.symm
+    obtain ⟨hp, hs⟩ := 𝓯.mp he.symm
     rw [hp, hs]
     exact hpair
   | @surround y c u hu ih =>
@@ -1641,33 +1649,33 @@ private theorem NoncrossingCancellation.insert {X : Type*} {u : Word X}
       subst s
       exact hpair.append (.surround y c hu)
     | cons a p =>
-      have ⟨rfl, ht⟩ := List.cons.inj he
-      rcases List.append_eq_append_iff.mp ht with ⟨v, hv, hs⟩ | ⟨v, hv, hs⟩
+      have ⟨rfl, ht⟩ := 𝓦 he
+      rcases 𝓪.mp ht with ⟨v, hv, hs⟩ | ⟨v, hv, hs⟩
       · have hvs : v = [] ∨ (v = [(y, !c)] ∧ s = []) := by
           cases v with
           | nil => exact Or.inl rfl
           | cons a t =>
-            have ⟨ha, hts⟩ := List.cons.inj hs
-            obtain ⟨ht', hs'⟩ := List.append_eq_nil_iff.mp hts.symm
+            have ⟨ha, hts⟩ := 𝓦 hs
+            obtain ⟨ht', hs'⟩ := 𝓯.mp hts.symm
             exact Or.inr ⟨by rw [← ha, ht'], hs'⟩
         rcases hvs with hv0 | ⟨hv1, hs0⟩
-        · rw [hv0, List.append_nil] at hv
-          rw [hv0, List.nil_append] at hs
+        · rw [hv0, 𝔉] at hv
+          rw [hv0, 𝔅] at hs
           rw [hv, ← hs]
-          simpa only [List.cons_append, List.append_assoc, List.nil_append] using
-            NoncrossingCancellation.surround y c (ih u [] (List.append_nil u).symm)
+          simpa only [𝒯, 𝒝, 𝔅] using
+            NoncrossingCancellation.surround y c (ih u [] (𝔉 u).symm)
         · rw [hv, hv1, hs0]
-          simpa only [List.cons_append, List.append_assoc] using
+          simpa only [𝒯, 𝒝] using
             (NoncrossingCancellation.surround y c hu).append hpair
       · rw [hs]
-        simpa only [List.cons_append, List.append_assoc] using
+        simpa only [𝒯, 𝒝] using
           NoncrossingCancellation.surround y c (ih p v hv)
   | @append u v hu hv ihu ihv =>
-    rcases List.append_eq_append_iff.mp he with ⟨t, ht, hs⟩ | ⟨t, ht, hs⟩
+    rcases 𝓪.mp he with ⟨t, ht, hs⟩ | ⟨t, ht, hs⟩
     · rw [ht]
-      simpa only [List.append_assoc, List.cons_append] using hu.append (ihv t s hs)
+      simpa only [𝒝, 𝒯] using hu.append (ihv t s hs)
     · rw [hs]
-      simpa only [List.append_assoc, List.cons_append] using (ihu p t ht).append hv
+      simpa only [𝒝, 𝒯] using (ihu p t ht).append hv
 
 private theorem noncrossingCancellation_of_reduction {X : Type*} {u v : Word X}
     (h : FreeGroup.Red u v) (hv : NoncrossingCancellation v) : NoncrossingCancellation u := by
@@ -1705,7 +1713,7 @@ private theorem mk_conjugateSpelling {X G : Type*} [Group G] (q : FreeGroup X �
       ((cond a.2 (conjugateRelator q h a.1) (conjugateRelator q h a.1)⁻¹ : q.ker) : FreeGroup X) := by
   obtain ⟨⟨t, b⟩, s⟩ := a
   cases s
-  · simp only [conjugateSpelling, Bool.false_eq_true, if_false, ← FreeGroup.mul_mk,
+  · simp only [conjugateSpelling, 𝓼, if_false, ← FreeGroup.mul_mk,
       ← FreeGroup.inv_mk, mk_conjugatorSpelling, Bool.cond_false, Subgroup.coe_inv]
     change b * (FreeGroup.mk (wordPower t.val.1 t.val.2))⁻¹ * b⁻¹ =
       (b * FreeGroup.mk (wordPower t.val.1 t.val.2) * b⁻¹)⁻¹
@@ -1723,8 +1731,7 @@ private theorem mk_flatten_conjugateSpelling {X G : Type*} [Group G] (q : FreeGr
   induction u with
   | nil => rfl
   | cons a u ih =>
-    rw [List.map_cons, List.map_cons, List.flatten_cons, ← FreeGroup.mul_mk,
-      List.prod_cons, Subgroup.coe_mul, mk_conjugateSpelling q h a, ih]
+    rw [𝒸, 𝒸, 𝒲, ← FreeGroup.mul_mk, 𝔋, Subgroup.coe_mul, mk_conjugateSpelling q h a, ih]
 
 private theorem noncrossingCancellation_of_identity {X G : Type*} [Group G] (q : FreeGroup X →* G)
     {S : Set (Word X × ℕ)} (h : ∀ t ∈ S, readWord q t.1 ^ t.2 = 1)
@@ -1739,15 +1746,15 @@ private theorem invRev_rotation_at_complement {X : Type*} (w : Word X) (i : ℕ)
   let k := w.length - i
   let a := w.take k
   let b := w.drop k
-  have hab : a ++ b = w := List.take_append_drop _ _
+  have hab : a ++ b = w := 𝒷 _ _
   have hbi : (FreeGroup.invRev b).length = i := by
-    simp only [FreeGroup.invRev_length, b, k, List.length_drop]
+    simp only [FreeGroup.invRev_length, b, k, 𝔃]
     omega
   have he : FreeGroup.invRev w = FreeGroup.invRev b ++ FreeGroup.invRev a := by
     rw [← hab, FreeGroup.invRev_append]
-  have hre : w.rotate k = b ++ a := List.rotate_eq_drop_append_take (by omega)
+  have hre : w.rotate k = b ++ a := 𝒪 (by omega)
   change (FreeGroup.invRev w).rotate i = FreeGroup.invRev (w.rotate k)
-  rw [he, ← hbi, List.rotate_append_length_eq, hre, FreeGroup.invRev_append]
+  rw [he, ← hbi, 𝒥, hre, FreeGroup.invRev_append]
 
 private theorem readWord_take_invRev {X G : Type*} [Group G] (q : FreeGroup X →* G)
     (w : Word X) (hw : readWord q w = 1) (i : ℕ) (hi : i ≤ w.length) :
@@ -1755,9 +1762,9 @@ private theorem readWord_take_invRev {X G : Type*} [Group G] (q : FreeGroup X �
   let k := w.length - i
   let a := w.take k
   let b := w.drop k
-  have hab : a ++ b = w := List.take_append_drop _ _
+  have hab : a ++ b = w := 𝒷 _ _
   have hbi : (FreeGroup.invRev b).length = i := by
-    simp only [FreeGroup.invRev_length, b, k, List.length_drop]
+    simp only [FreeGroup.invRev_length, b, k, 𝔃]
     omega
   have he : FreeGroup.invRev w = FreeGroup.invRev b ++ FreeGroup.invRev a := by
     rw [← hab, FreeGroup.invRev_append]
@@ -1774,9 +1781,9 @@ private theorem not_aligned_opposite_orientations {X : Type*} {R : Set (Word X)}
   intro he
   obtain ⟨ha0, hapos, haR, _⟩ := hS.1 a a.property
   have har : wordPower a.val.1 a.val.2 ≠ [] := by
-    apply List.length_pos_iff.mp
+    apply 𝒣.mp
     rw [wordPower_length]
-    exact Nat.mul_pos hapos (List.length_pos_iff.mpr ha0)
+    exact 𝓧 hapos (𝒣.mpr ha0)
   have hrot : (wordPower a.val.1 a.val.2).IsRotated
       (FreeGroup.invRev (wordPower b.val.1 b.val.2)) :=
     (show (wordPower a.val.1 a.val.2).IsRotated _ from ⟨i, he⟩).trans
@@ -1817,11 +1824,11 @@ private theorem perm_cycle_le_iff {D : Type*} (p : Perm D) (s : Setoid D) :
 private theorem swap_splits_cycle {D : Type*} [Finite D] [DecidableEq D]
     (p : Perm D) {a b : D} (hab : a ≠ b) (h : p.SameCycle a b) :
     ¬ (p * swap a b).SameCycle a b := by
-  let n := Nat.find h.exists_nat_pow_eq
+  let n := 𝔌 h.exists_nat_pow_eq
   let q := p * swap a b
-  have hn : (p ^ n) a = b := Nat.find_spec h.exists_nat_pow_eq
+  have hn : (p ^ n) a = b := 𝓙 h.exists_nat_pow_eq
   have hmin {k : ℕ} (hk : k < n) : (p ^ k) a ≠ b :=
-    fun he => (Nat.not_le_of_lt hk) (Nat.find_min' h.exists_nat_pow_eq he)
+    fun he => (Nat.not_le_of_lt hk) (𝓫 h.exists_nat_pow_eq he)
   have hn0 : 0 < n := by
     by_contra! hn0
     have he : n = 0 := by omega
@@ -1840,7 +1847,7 @@ private theorem swap_splits_cycle {D : Type*} [Finite D] [DecidableEq D]
       rw [pow_succ', pow_succ' p, Perm.mul_apply, Perm.mul_apply, ih (by omega)]
       simp [q, swap_apply_of_ne_of_ne (hreturn (by omega) (by omega)) (hmin hk)]
   have hloop : (q ^ n) b = b := by
-    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn0)
+    obtain ⟨k, hk⟩ := 𝓨 (𝔒 hn0)
     have hk' : n = k + 1 := hk
     rw [hk', hwalk k (by omega), ← hk', hn]
   have hmod (i : ℕ) : (q ^ i) b = (q ^ (i % n)) b := by
@@ -1849,7 +1856,7 @@ private theorem swap_splits_cycle {D : Type*} [Finite D] [DecidableEq D]
       | zero => rfl
       | succ k ih => rw [pow_succ', Perm.mul_apply, ih, hloop]
     calc
-      (q ^ i) b = (q ^ (i % n + n * (i / n))) b := by rw [Nat.mod_add_div]
+      (q ^ i) b = (q ^ (i % n + n * (i / n))) b := by rw [𝔊]
       _ = (q ^ (i % n)) b := by rw [pow_add, pow_mul, Perm.mul_apply, hp]
   intro hq
   obtain ⟨i, hi⟩ := hq.symm.exists_nat_pow_eq
@@ -1858,7 +1865,7 @@ private theorem swap_splits_cycle {D : Type*} [Finite D] [DecidableEq D]
   cases hm : i % n with
   | zero => exact hab (by simpa [hm] using hi.symm)
   | succ k =>
-    have hk : k + 1 < n := by have := Nat.mod_lt i hn0; omega
+    have hk : k + 1 < n := by have := 𝓽 i hn0; omega
     rw [hm, hwalk k (by omega)] at hi
     exact hreturn (by omega) (by omega) hi
 
@@ -1875,9 +1882,9 @@ private theorem swap_cycle_iff {D : Type*} [Finite D] [DecidableEq D]
     have hn0 : 0 < n := orderOf_pos (x := p)
     have hex : ∃ k : ℕ, 0 < k ∧ (p ^ k) b = b :=
       ⟨n, hn0, by simp [n, pow_orderOf_eq_one]⟩
-    let k := Nat.find hex
-    have hk0 : 0 < k := (Nat.find_spec hex).1
-    have hk : (p ^ k) b = b := (Nat.find_spec hex).2
+    let k := 𝔌 hex
+    have hk0 : 0 < k := (𝓙 hex).1
+    have hk : (p ^ k) b = b := (𝓙 hex).2
     have hc' (i : ℕ) (hi : i < k) :
         ((p * swap a b) ^ (i + 1)) a = (p ^ (i + 1)) b := by
       induction i with
@@ -1885,13 +1892,13 @@ private theorem swap_cycle_iff {D : Type*} [Finite D] [DecidableEq D]
       | succ i ih =>
         have hb : (p ^ (i + 1)) b ≠ b := by
           intro he
-          have := Nat.find_min' hex ⟨Nat.succ_pos i, he⟩
+          have := 𝓫 hex ⟨Nat.succ_pos i, he⟩
           omega
         have ha : (p ^ (i + 1)) b ≠ a := fun he =>
           h ((show p.SameCycle b a from ⟨((i + 1 : ℕ) : ℤ), by rwa [zpow_natCast]⟩).symm)
         rw [pow_succ', pow_succ' p, Perm.mul_apply, Perm.mul_apply, ih (by omega)]
         simp [swap_apply_of_ne_of_ne ha hb]
-    obtain ⟨i, hi⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hk0)
+    obtain ⟨i, hi⟩ := 𝓨 (𝔒 hk0)
     refine ⟨((i + 1 : ℕ) : ℤ), ?_⟩
     rw [zpow_natCast, hc' i (by omega)]
     have hi' : k = i + 1 := hi
@@ -1939,7 +1946,7 @@ private theorem cycle_join_swap {D : Type*} [DecidableEq D]
       ((swap_rel_le_iff _ _ _).mp le_sup_right)).mp
     exact le_sup_left.trans le_sup_left
 
-private abbrev relCount {D : Type*} (s : Setoid D) : ℕ := Nat.card (Quotient s)
+private abbrev relCount {D : Type*} (s : Setoid D) : ℕ := 𝒠 (Quotient s)
 
 private theorem relCount_sup_swap {D : Type*} [Finite D] [DecidableEq D]
     (s : Setoid D) {a b : D} (h : ¬ s.r a b) :
@@ -1975,7 +1982,7 @@ private theorem relCount_sup_swap {D : Type*} [Finite D] [DecidableEq D]
           ((s ⊔ cycleRel (swap a b)).trans hrel (lift b y hy.symm))
       · exact lift x y (by simpa [collapse, hx, hy] using hxy')
   let m : Quotient e → C := Quotient.lift (collapse ∘ q) (fun _ _ hxy => hxy)
-  have hm : Function.Bijective m := by
+  have hm : 𝓉 m := by
     constructor
     · intro x y
       induction x using Quotient.inductionOn with
@@ -1986,17 +1993,17 @@ private theorem relCount_sup_swap {D : Type*} [Finite D] [DecidableEq D]
       obtain ⟨d, rfl⟩ := Quotient.exists_rep x
       change q d ≠ q b at hx
       exact ⟨Quotient.mk e d, by change collapse (q d) = _; exact dif_neg hx⟩
-  have hc : Nat.card C + 1 = Nat.card Q := by
-    letI := Fintype.ofFinite Q
-    have hcard := Fintype.card_subtype_compl (fun x : Q => x = q b)
-    have hpos : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨q a⟩
-    rw [Fintype.card_subtype_eq] at hcard
-    rw [Nat.card_eq_fintype_card]
-    rw [Nat.card_eq_fintype_card (α := Q)]
-    change Fintype.card C + 1 = Fintype.card Q
-    change Fintype.card C = Fintype.card Q - 1 at hcard
+  have hc : 𝒠 C + 1 = 𝒠 Q := by
+    letI := 𝒩 Q
+    have hcard := 𝓊 (fun x : Q => x = q b)
+    have hpos : 0 < 𝒜 Q := 𝓭.mpr ⟨q a⟩
+    rw [𝔚] at hcard
+    rw [𝒨]
+    rw [𝒨 (α := Q)]
+    change 𝒜 C + 1 = 𝒜 Q
+    change 𝒜 C = 𝒜 Q - 1 at hcard
     omega
-  rw [he, show relCount e = Nat.card C from Nat.card_congr (Equiv.ofBijective m hm)]
+  rw [he, show relCount e = 𝒠 C from 𝒶 (Equiv.ofBijective m hm)]
   exact hc
 
 private theorem cycleCount_join {D : Type*} [Finite D] [DecidableEq D]
@@ -2020,8 +2027,7 @@ private theorem cycleCount_split {D : Type*} [Finite D] [DecidableEq D]
 private abbrev componentRel {D : Type*} (p q : Perm D) : Setoid D :=
   cycleRel p ⊔ cycleRel q
 
-private def Spherical {D : Type*} (p q : Perm D) : Prop :=
-  Nat.card D + 2 * relCount (componentRel p q) ≤
+private def Spherical {D : Type*} (p q : Perm D) : Prop := 𝒠 D + 2 * relCount (componentRel p q) ≤
     relCount (cycleRel p) + relCount (cycleRel q) + relCount (cycleRel (p * q))
 
 private theorem cycleRel_mul_le {D : Type*} (p q : Perm D) :
@@ -2136,18 +2142,18 @@ private theorem spherical_contract_edge {D : Type*} [Finite D] [DecidableEq D]
   omega
 
 private theorem card_eq_of_fibers {A B : Type*} [Finite A] [Finite B] (f : A → B) (n : ℕ)
-    (h : ∀ y : B, Nat.card {x : A // f x = y} = n) : Nat.card A = n * Nat.card B := by
-  letI := Fintype.ofFinite B
-  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv f), Nat.card_sigma]
-  simp [h, Nat.card_eq_fintype_card, Nat.mul_comm]
+    (h : ∀ y : B, 𝒠 {x : A // f x = y} = n) : 𝒠 A = n * 𝒠 B := by
+  letI := 𝒩 B
+  rw [← 𝒶 (Equiv.sigmaFiberEquiv f), 𝔍]
+  simp [h, 𝒨, 𝓱]
 
 private theorem card_le_of_fibers {A B : Type*} [Finite A] [Finite B] (f : A → B) (n : ℕ)
-    (h : ∀ y : B, n ≤ Nat.card {x : A // f x = y}) : n * Nat.card B ≤ Nat.card A := by
-  letI := Fintype.ofFinite B
-  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv f), Nat.card_sigma]
+    (h : ∀ y : B, n ≤ 𝒠 {x : A // f x = y}) : n * 𝒠 B ≤ 𝒠 A := by
+  letI := 𝒩 B
+  rw [← 𝒶 (Equiv.sigmaFiberEquiv f), 𝔍]
   calc
-    n * Nat.card B = ∑ _ : B, n := by simp [Nat.card_eq_fintype_card, Nat.mul_comm]
-    _ ≤ _ := Finset.sum_le_sum (fun y _ => h y)
+    n * 𝒠 B = ∑ _ : B, n := by simp [𝒨, 𝓱]
+    _ ≤ _ := 𝔟 (fun y _ => h y)
 
 private theorem sameCycle_eq_or_eq_of_sq_eq {D : Type*} [Finite D]
     (p : Perm D) {x y : D} (hx : p (p x) = x) (h : p.SameCycle x y) :
@@ -2165,10 +2171,10 @@ private theorem sameCycle_eq_or_eq_of_sq_eq {D : Type*} [Finite D]
       rw [he, hx]
 
 private theorem card_subtype_eq_or_eq {D : Type*} {x y : D} (h : x ≠ y) :
-    Nat.card {z : D // z = x ∨ z = y} = 2 := by
+    𝒠 {z : D // z = x ∨ z = y} = 2 := by
   let f : Bool → {z : D // z = x ∨ z = y} :=
     fun b => if b then ⟨x, Or.inl rfl⟩ else ⟨y, Or.inr rfl⟩
-  have hf : Function.Bijective f := by
+  have hf : 𝓉 f := by
     constructor
     · intro a b he
       cases a <;> cases b <;> simp_all [f, h, h.symm]
@@ -2176,11 +2182,11 @@ private theorem card_subtype_eq_or_eq {D : Type*} {x y : D} (h : x ≠ y) :
       rcases hz with rfl | rfl
       · exact ⟨true, rfl⟩
       · exact ⟨false, rfl⟩
-  exact (Nat.card_congr (Equiv.ofBijective f hf)).symm.trans (by simp [Nat.card_eq_fintype_card])
+  exact (𝒶 (Equiv.ofBijective f hf)).symm.trans (by simp [𝒨])
 
 private theorem even_cycle_count {D : Type*} [Finite D] (p : Perm D)
     (h₀ : ∀ x, p x ≠ x) (h₂ : ∀ x, p (p x) = x) :
-    Nat.card D = 2 * relCount (cycleRel p) := by
+    𝒠 D = 2 * relCount (cycleRel p) := by
   let f : D → Quotient (cycleRel p) := Quotient.mk _
   apply card_eq_of_fibers f
   intro y
@@ -2196,7 +2202,7 @@ private theorem even_cycle_count {D : Type*} [Finite D] (p : Perm D)
     · rintro (rfl | rfl)
       · rfl
       · exact Quotient.sound (sameCycle_step p x).symm
-  change Nat.card (Subtype _) = 2
+  change 𝒠 (Subtype _) = 2
   rw [he]
   exact card_subtype_eq_or_eq (h₀ x).symm
 
@@ -2213,19 +2219,19 @@ private def cycleIsLong {D : Type*} (f : Perm D) :
       simpa only [pow_two, Perm.mul_apply] using he, (f ^ i).injective.ne_iff])
 
 private theorem card_compl_add {D : Type*} [Finite D] (P : D → Prop) :
-    Nat.card {x // P x} + Nat.card {x // ¬ P x} = Nat.card D := by
+    𝒠 {x // P x} + 𝒠 {x // ¬ P x} = 𝒠 D := by
   classical
-  letI := Fintype.ofFinite D
-  simp only [Nat.card_eq_fintype_card]
-  have h := Fintype.card_subtype_compl P
-  have hle := Fintype.card_le_of_injective (fun x : {x // P x} => x.val) Subtype.val_injective
+  letI := 𝒩 D
+  simp only [𝒨]
+  have h := 𝓊 P
+  have hle := 𝔝 (fun x : {x // P x} => x.val) Subtype.val_injective
   omega
 
 private theorem spherical_degree_contradiction {D : Type*} [Finite D] [Nonempty D]
     {p q : Perm D} (hs : Spherical p q) (hq₀ : ∀ x, q x ≠ x)
     (hq₂ : ∀ x, q (q x) = x) (hf₀ : ∀ x, (p * q) x ≠ x)
     (hface : ∀ c : Quotient (cycleRel p),
-      7 ≤ Nat.card {x : D // Quotient.mk (cycleRel p) x = c ∧ (p * q) ((p * q) x) ≠ x}) :
+      7 ≤ 𝒠 {x : D // Quotient.mk (cycleRel p) x = c ∧ (p * q) ((p * q) x) ≠ x}) :
     False := by
   let f := p * q
   let c : D → Quotient (cycleRel f) := Quotient.mk _
@@ -2236,7 +2242,7 @@ private theorem spherical_degree_contradiction {D : Type*} [Finite D] [Nonempty 
   let U := {x : D // ¬ f (f x) ≠ x}
   let big (x : M) : Big := ⟨c x.val, x.property⟩
   let small (x : U) : Small := ⟨c x.val, x.property⟩
-  have hbig : 3 * Nat.card Big ≤ Nat.card M := by
+  have hbig : 3 * 𝒠 Big ≤ 𝒠 M := by
     apply card_le_of_fibers big
     rintro ⟨y, hy⟩
     obtain ⟨a, rfl⟩ := Quotient.exists_rep y
@@ -2248,7 +2254,7 @@ private theorem spherical_degree_contradiction {D : Type*} [Finite D] [Nonempty 
         ⟨⟨f a, (hfx a).mpr hy⟩, Subtype.ext (hcc a)⟩,
         ⟨⟨f (f a), (hfx (f a)).mpr ((hfx a).mpr hy)⟩,
           Subtype.ext ((hcc (f a)).trans (hcc a))⟩]
-    have hi : Function.Injective i := by
+    have hi : 𝒻 i := by
       intro x y he
       have he' := congrArg (fun z => z.val.val) he
       have h₁ : f a ≠ a := hf₀ a
@@ -2260,8 +2266,8 @@ private theorem spherical_degree_contradiction {D : Type*} [Finite D] [Nonempty 
       · exact (h₂.symm he').elim
       · exact (hy he').elim
       · exact (h₂ he').elim
-    simpa using Nat.card_le_card_of_injective i hi
-  have hsmall : Nat.card U = 2 * Nat.card Small := by
+    simpa using 𝓩 i hi
+  have hsmall : 𝒠 U = 2 * 𝒠 Small := by
     apply card_eq_of_fibers small
     rintro ⟨y, hy⟩
     obtain ⟨a, rfl⟩ := Quotient.exists_rep y
@@ -2271,7 +2277,7 @@ private theorem spherical_degree_contradiction {D : Type*} [Finite D] [Nonempty 
     let e : {x : U // small x = ⟨c a, hy⟩} → {x : D // x = a ∨ x = f a} := fun x =>
       ⟨x.val.val, sameCycle_eq_or_eq_of_sq_eq f h₂
         (Quotient.exact (congrArg Subtype.val x.property).symm)⟩
-    have he : Function.Bijective e := by
+    have he : 𝓉 e := by
       constructor
       · intro x y h
         have hv := congrArg (fun z : {x : D // x = a ∨ x = f a} => z.val) h
@@ -2280,8 +2286,8 @@ private theorem spherical_degree_contradiction {D : Type*} [Finite D] [Nonempty 
         rcases ha' with he | he <;> subst a'
         · exact ⟨⟨⟨a, hy⟩, rfl⟩, rfl⟩
         · exact ⟨⟨⟨f a, not_not.mpr (congrArg f h₂)⟩, Subtype.ext hcc⟩, rfl⟩
-    exact (Nat.card_congr (Equiv.ofBijective e he)).trans (card_subtype_eq_or_eq (hf₀ a).symm)
-  have hf : 7 * relCount (cycleRel p) ≤ Nat.card M := by
+    exact (𝒶 (Equiv.ofBijective e he)).trans (card_subtype_eq_or_eq (hf₀ a).symm)
+  have hf : 7 * relCount (cycleRel p) ≤ 𝒠 M := by
     let face (x : M) : Quotient (cycleRel p) := Quotient.mk _ x.val
     apply card_le_of_fibers face
     intro y
@@ -2291,15 +2297,15 @@ private theorem spherical_degree_contradiction {D : Type*} [Finite D] [Nonempty 
         invFun := fun x => ⟨⟨x.val, x.property.2⟩, x.property.1⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
-    rw [Nat.card_congr e]
+    rw [𝒶 e]
     exact hface y
-  have hD : Nat.card M + Nat.card U = Nat.card D := card_compl_add _
-  have hV : Nat.card Big + Nat.card Small = relCount (cycleRel f) := card_compl_add _
+  have hD : 𝒠 M + 𝒠 U = 𝒠 D := card_compl_add _
+  have hV : 𝒠 Big + 𝒠 Small = relCount (cycleRel f) := card_compl_add _
   have hE := even_cycle_count q hq₀ hq₂
   letI : Nonempty (Quotient (componentRel p q)) :=
     ⟨Quotient.mk _ (Classical.choice (inferInstance : Nonempty D))⟩
   have hc : 0 < relCount (componentRel p q) := Nat.card_pos
-  change Nat.card D + 2 * relCount (componentRel p q) ≤
+  change 𝒠 D + 2 * relCount (componentRel p q) ≤
     relCount (cycleRel p) + relCount (cycleRel q) + relCount (cycleRel f) at hs
   omega
 
@@ -2317,14 +2323,14 @@ private theorem sameCycle_of_consecutive {D : Type*} (p : Equiv.Perm D)
   induction u generalizing a with
   | nil =>
     intro b hb
-    obtain rfl : b = a := List.mem_singleton.mp hb
+    obtain rfl : b = a := 𝓋.mp hb
     exact Equiv.Perm.SameCycle.refl _ _
   | cons x u ih =>
     intro b hb
-    rw [List.mem_cons] at hb
+    rw [𝒴] at hb
     rcases hb with rfl | hb
     · exact Equiv.Perm.SameCycle.refl _ _
-    · obtain ⟨he, htail⟩ := List.isChain_cons_cons.mp h
+    · obtain ⟨he, htail⟩ := 𝒧.mp h
       exact (he ▸ sameCycle_step p a).trans (ih x htail b hb)
 
 private theorem chain_preserved_on {D : Type*} {P Q : D → D → Prop} {u : List D}
@@ -2334,9 +2340,9 @@ private theorem chain_preserved_on {D : Type*} {P Q : D → D → Prop} {u : Lis
   | cons a u ih =>
     obtain _ | ⟨b, u⟩ := u
     · exact .singleton a
-    obtain ⟨hab, ht⟩ := List.isChain_cons_cons.mp h
-    exact List.isChain_cons_cons.mpr
-      ⟨hp a (by simp) b hab, ih ht (fun x hx => hp x (List.mem_cons_of_mem a hx))⟩
+    obtain ⟨hab, ht⟩ := 𝒧.mp h
+    exact 𝒧.mpr
+      ⟨hp a (by simp) b hab, ih ht (fun x hx => hp x (𝓒 a hx))⟩
 
 private theorem spherical_matching {D : Type*} [Finite D] [DecidableEq D]
     {mate : D → D → Prop} (hmate : Symmetric mate) {ds : List D}
@@ -2354,7 +2360,7 @@ private theorem spherical_matching {D : Type*} [Finite D] [DecidableEq D]
     have hbmem : b ∈ u ++ [b] := by simp
     have han : a ∉ u ++ [b] := hn.notMem
     have hab' : a ≠ b := fun he => han (he.symm ▸ hbmem)
-    have hbn : b ∉ u := fun hb => (List.nodup_append.mp hn.of_cons).2.2 b hb b (by simp) rfl
+    have hbn : b ∉ u := fun hb => (𝒞.mp hn.of_cons).2.2 b hb b (by simp) rfl
     have ha' : q a = a := hq a (by simp)
     have hb' : q b = b := hq b (by simp)
     let q₀ := q * Equiv.swap a b
@@ -2367,17 +2373,17 @@ private theorem spherical_matching {D : Type*} [Finite D] [DecidableEq D]
     have hcu : u.IsChain (fun a b => (p * q) a = b) :=
       (hc.right_of_append (l₁ := [a])).left_of_append
     have hnov (x : D) (hx : x ∈ u) : q₀ x = q x :=
-      hok x (fun he => han (he ▸ List.mem_append_left _ hx)) (fun he => hbn (he ▸ hx))
+      hok x (fun he => han (he ▸ 𝒦 _ hx)) (fun he => hbn (he ▸ hx))
     obtain ⟨q', hs', hmem, hnon⟩ :=
-      ih (List.nodup_append.mp hn.of_cons).1 q₀ hsq
+      ih (𝒞.mp hn.of_cons).1 q₀ hsq
         (chain_preserved_on hcu (fun d hd e he => by
           simpa only [Equiv.Perm.mul_apply, hnov d hd] using he))
         (fun d hd => (hnov d hd).trans (hq d (by simp [hd])))
-    have hq'a : q' a = b := (hnon a (fun ha => han (List.mem_append_left _ ha))).trans hqa
+    have hq'a : q' a = b := (hnon a (fun ha => han (𝒦 _ ha))).trans hqa
     have hq'b : q' b = a := (hnon b hbn).trans hqb
     refine ⟨q', hs', ?_, ?_⟩
     · intro d hd
-      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hd
+      simp only [𝒤, 𝒴, List.not_mem_nil, or_false] at hd
       rcases hd with rfl | hd | rfl
       · exact ⟨by simp [hq'a], hq'a.symm ▸ hab, by rw [hq'a, hq'b], hq'a.symm ▸ hab'.symm⟩
       · obtain ⟨hd', he, hf, hg⟩ := hmem d hd
@@ -2387,26 +2393,26 @@ private theorem spherical_matching {D : Type*} [Finite D] [DecidableEq D]
       exact (hnon d (fun he => hd (by simp [he]))).trans
         (hok d (fun he => hd (by simp [he])) (fun he => hd (by simp [he])))
   | @append u v hmu hmv ihu ihv =>
-    obtain ⟨hnu, hnv, hdisj⟩ := List.nodup_append.mp hn
+    obtain ⟨hnu, hnv, hdisj⟩ := 𝒞.mp hn
     obtain ⟨q₀, hs₀, hu, hnonu⟩ := ihu hnu q hs hc.left_of_append
-      (fun d hd => hq d (List.mem_append_left _ hd))
+      (fun d hd => hq d (𝒦 _ hd))
     have hnonv (d : D) (hd : d ∈ v) : q₀ d = q d :=
       hnonu d (fun he => hdisj d he d hd rfl)
     obtain ⟨q', hs', hv, hnon⟩ := ihv hnv q₀ hs₀
       (chain_preserved_on hc.right_of_append (fun d hd e he => by
         simpa only [Equiv.Perm.mul_apply, hnonv d hd] using he))
-      (fun d hd => (hnonv d hd).trans (hq d (List.mem_append_right _ hd)))
+      (fun d hd => (hnonv d hd).trans (hq d (𝒬 _ hd)))
     refine ⟨q', hs', ?_, ?_⟩
     · intro d hd
-      rcases List.mem_append.mp hd with hd | hd
+      rcases 𝒤.mp hd with hd | hd
       · obtain ⟨hmem, hpair, hinv, hne⟩ := hu d hd
         rw [hnon d (fun he => hdisj d hd d he rfl), hnon (q₀ d) (fun he => hdisj (q₀ d) hmem (q₀ d) he rfl)]
-        exact ⟨List.mem_append_left _ hmem, hpair, hinv, hne⟩
+        exact ⟨𝒦 _ hmem, hpair, hinv, hne⟩
       · obtain ⟨hmem, hpair, hinv, hne⟩ := hv d hd
-        exact ⟨List.mem_append_right _ hmem, hpair, hinv, hne⟩
+        exact ⟨𝒬 _ hmem, hpair, hinv, hne⟩
     · intro d hd
-      exact (hnon d (fun he => hd (List.mem_append_right _ he))).trans
-        (hnonu d (fun he => hd (List.mem_append_left _ he)))
+      exact (hnon d (fun he => hd (𝒬 _ he))).trans
+        (hnonu d (fun he => hd (𝒦 _ he)))
 
 private def dartMate {X D G : Type*} (label : D → X × Bool)
     (src dst : D → G) (a b : D) : Prop :=
@@ -2427,7 +2433,7 @@ private theorem alignedPath_append {D G : Type*} (src dst : D → G) (u v : List
       ∃ c, AlignedPath src dst u a c ∧ AlignedPath src dst v c b := by
   induction u generalizing a with
   | nil => simp [AlignedPath]
-  | cons d u ih => simp only [List.cons_append, AlignedPath, ih]; tauto
+  | cons d u ih => simp only [𝒯, AlignedPath, ih]; tauto
 
 private theorem alignedPath_readWord {D X G : Type*} [Group G]
     (q : FreeGroup X →* G) (label : D → X × Bool) (src : D → G)
@@ -2438,7 +2444,7 @@ private theorem alignedPath_readWord {D X G : Type*} [Group G]
   | nil => simpa [AlignedPath, readWord_nil] using h
   | cons d ds ih =>
     obtain ⟨ha, hp⟩ := h
-    rw [ha, List.map_cons, show label d :: ds.map label = [label d] ++ ds.map label from rfl,
+    rw [ha, 𝒸, show label d :: ds.map label = [label d] ++ ds.map label from rfl,
       readWord_append, ← mul_assoc]
     exact ih _ hp
 
@@ -2466,13 +2472,13 @@ private theorem matching_of_alignedPath {D X G : Type*} [Group G]
   change NestedMatching (dartMate label src dst) ds
   induction h generalizing ds a b with
   | nil =>
-    obtain rfl := List.map_eq_nil_iff.mp he
+    obtain rfl := 𝓖.mp he
     exact .nil
   | @surround x s w hw ih =>
-    obtain ⟨d, ds, rfl, hd, hds⟩ := List.map_eq_cons_iff.mp he
-    obtain ⟨u, t, rfl, hu, ht⟩ := List.map_eq_append_iff.mp hds
-    obtain ⟨e, tail, rfl, he', heq⟩ := List.map_eq_cons_iff.mp ht
-    obtain rfl := List.map_eq_nil_iff.mp heq
+    obtain ⟨d, ds, rfl, hd, hds⟩ := 𝓓.mp he
+    obtain ⟨u, t, rfl, hu, ht⟩ := 𝓂.mp hds
+    obtain ⟨e, tail, rfl, he', heq⟩ := 𝓓.mp ht
+    obtain rfl := 𝓖.mp heq
     change a = src d ∧ AlignedPath src dst (u ++ [e]) (dst d) b at hp
     obtain ⟨c, hc, hce⟩ := (alignedPath_append src dst u [e] _ _).mp hp.2
     have hsrc : c = src e := hce.1
@@ -2483,10 +2489,10 @@ private theorem matching_of_alignedPath {D X G : Type*} [Group G]
       calc
         dst e = dst d * readWord q [label e] := by rw [hde]
         _ = src d := by simp [dst, hd, he', readWord_one_invLetter]
-    exact .surround ⟨by rw [hd, he'], by simp only [hd, he', Bool.not_not], hed.symm, hde⟩
+    exact .surround ⟨by rw [hd, he'], by simp only [hd, he', 𝓮], hed.symm, hde⟩
       (ih u hu _ _ hc)
   | @append w v hw hv ihw ihv =>
-    obtain ⟨u, t, rfl, hu, ht⟩ := List.map_eq_append_iff.mp he
+    obtain ⟨u, t, rfl, hu, ht⟩ := 𝓂.mp he
     obtain ⟨c, hc, hct⟩ := (alignedPath_append src dst u t _ _).mp hp
     exact .append (ihw u hu _ _ hc) (ihv t ht _ _ hct)
 
@@ -2495,13 +2501,13 @@ private theorem spherical_one {D : Type*} [Finite D] (p : Equiv.Perm D) :
   have h : cycleRel (1 : Equiv.Perm D) = ⊥ := by
     ext a b
     exact Equiv.Perm.sameCycle_one
-  have hc : relCount (⊥ : Setoid D) = Nat.card D := by
+  have hc : relCount (⊥ : Setoid D) = 𝒠 D := by
     let e : Quotient (⊥ : Setoid D) ≃ D :=
       { toFun := Quotient.lift id (fun _ _ h => h)
         invFun := Quotient.mk _
         left_inv := Quotient.ind (fun _ => rfl)
         right_inv := fun _ => rfl }
-    exact Nat.card_congr e
+    exact 𝒶 e
   unfold Spherical
   rw [mul_one, show componentRel p 1 = cycleRel p by simp [h], h, hc]
   omega
@@ -2545,7 +2551,7 @@ private theorem orientedRoot_killed {X G : Type*} [Group G] (q : FreeGroup X →
     (a : S) (sign : Bool) : readWord q (orientedRoot a.val sign) = 1 := by
   have hk := (readWord_wordPower q a.val.1 a.val.2).trans (h a a.property)
   cases sign
-  · simp only [orientedRoot, Bool.false_eq_true, if_false, readWord_invRev, hk, inv_one]
+  · simp only [orientedRoot, 𝓼, if_false, readWord_invRev, hk, inv_one]
   · exact hk
 
 private theorem orientedFace_eq_of_aligned_rotations {X G : Type*} [Group G]
@@ -2573,7 +2579,7 @@ private theorem orientedFace_eq_of_aligned_rotations {X G : Type*} [Group G]
     have kb : readWord q (wordPower b.val.1 b.val.2) = 1 := orientedRoot_killed q hk b true
     rw [readWord_take_invRev q _ ka _ hi, readWord_take_invRev q _ kb _ hj] at ha
     exact ⟨rfl, face_eq_of_aligned_rotations q hS a b g h _ _
-      (Nat.sub_le _ _) (Nat.sub_le _ _) he' ha⟩
+      (𝓌 _ _) (𝓌 _ _) he' ha⟩
   · exact (not_aligned_opposite_orientations hS hred b a j i he.symm).elim
   · exact (not_aligned_opposite_orientations hS hred a b i j he).elim
   · exact ⟨rfl, face_eq_of_aligned_rotations q hS a b g h i j hi hj he ha⟩
@@ -2600,7 +2606,7 @@ private theorem oriented_overlap_piece_or_cancel {X G : Type*} [Group G]
   · right
     have hk' := orientedRoot_killed q hk b sb
     have hp := readWord_take_invRev q _ hk' ((orientedRoot b.val sb).length - j)
-      (Nat.sub_le _ _)
+      (𝓌 _ _)
     have hh : (orientedRoot b.val sb).length - ((orientedRoot b.val sb).length - j) = j := by omega
     rw [orientedRoot_invRev, hh] at hp
     have hj' : (orientedRoot b.val sb).length - j ≤ (orientedRoot b.val (!sb)).length := by
@@ -2608,7 +2614,7 @@ private theorem oriented_overlap_piece_or_cancel {X G : Type*} [Group G]
     exact orientedFace_eq_of_aligned_rotations q hS hred hk a b g h sa (!sb)
       i _ hi hj' he (by rwa [hp])
   · left
-    simpa only [u, List.length_rotate] using hsmall u
+    simpa only [u, 𝓹] using hsmall u
       (orientedRoot_mem hS hsym a sa i) v (orientedRoot_mem hS hsym b (!sb) _) he w hw hwa hwb
 
 private abbrev spellingDarts {X : Type*} (w : Word X) := Fin w.length
@@ -2624,7 +2630,7 @@ private def spellingStart {X G : Type*} [Group G] (q : FreeGroup X →* G)
   readWord q (w.take d.val)
 
 private theorem spellingOrder_nodup {X : Type*} (w : Word X) :
-    (spellingOrder w).Nodup := List.nodup_ofFn_ofInjective Function.injective_id
+    (spellingOrder w).Nodup := List.nodup_ofFn_ofInjective 𝔗
 
 private theorem spellingOrder_map {X : Type*} (w : Word X) :
     (spellingOrder w).map (spellingLabel w) = w := by
@@ -2648,7 +2654,7 @@ private theorem spellingPath {X G : Type*} [Group G] (q : FreeGroup X →* G) (w
     | zero => simp [AlignedPath, readWord_nil]
     | succ n ih =>
       have hd : n < ds.length := by omega
-      rw [List.take_succ_eq_append_getElem hd]
+      rw [𝓠 hd]
       apply (alignedPath_append src dst _ _ _ _).mpr
       refine ⟨readWord q (w.take n), ih (by omega), ?_⟩
       have hn' : n < w.length := by omega
@@ -2660,15 +2666,15 @@ private theorem spellingPath {X G : Type*} [Group G] (q : FreeGroup X →* G) (w
       change (readWord q (w.take n) = readWord q (w.take ds[n].val)) ∧
         readWord q (w.take ds[n].val) * readWord q [spellingLabel w ds[n]] =
           readWord q (w.take (n + 1))
-      rw [hidx, hlabel, List.take_succ_eq_append_getElem hn', readWord_append]
+      rw [hidx, hlabel, 𝓠 hn', readWord_append]
       exact ⟨rfl, rfl⟩
   have he : ds.take w.length = ds := List.take_of_length_le (by omega)
   simpa only [he, List.take_length] using hp w.length le_rfl
 
 private theorem spellingPerm_consecutive {X : Type*} (w : Word X) :
     (spellingOrder w).IsChain (fun a b => (spellingOrder w).formPerm a = b) := by
-  rw [List.isChain_iff_getElem]
-  exact fun n hn => List.formPerm_apply_lt_getElem _ (spellingOrder_nodup w) n hn
+  rw [𝒹]
+  exact fun n hn => 𝒱 _ (spellingOrder_nodup w) n hn
 
 private theorem spherical_pairing_of_trivial_spelling {X G : Type*} [Group G]
     (q : FreeGroup X →* G) (w : Word X) (hw : FreeGroup.mk w = 1) :
@@ -2717,7 +2723,7 @@ private theorem spherical_eraseDart {D : Type*} [Finite D] [DecidableEq D]
 
 private theorem relCount_congr {D E : Type*} (s : Setoid D) (t : Setoid E) (e : D ≃ E)
     (he : ∀ x y, s.r x y ↔ t.r (e x) (e y)) : relCount s = relCount t := by
-  exact Nat.card_congr (Quotient.congr e he)
+  exact 𝒶 (Quotient.congr e he)
 
 private theorem spherical_conj {D : Type*} [Finite D] {p q : Perm D} (h : Spherical p q)
     (e : Perm D) : Spherical (e * p * e⁻¹) (e * q * e⁻¹) := by
@@ -2850,9 +2856,9 @@ private theorem formPerm_append_cons {D : Type*} [DecidableEq D]
     cases u with
     | nil => simp
     | cons c u =>
-      simp only [List.cons_append, List.formPerm_cons_cons, List.getLast_cons_cons]
+      simp only [𝒯, List.formPerm_cons_cons, List.getLast_cons_cons]
       have he := ih (List.cons_ne_nil c u)
-      simp only [List.cons_append] at he
+      simp only [𝒯] at he
       rw [he]
       simp only [mul_assoc]
 
@@ -2863,9 +2869,9 @@ private theorem formPerm_append_swap {D : Type*} [DecidableEq D]
   · contradiction
   let x := u.getLast hu
   let y := (b :: v).getLast hv
-  have hx : x ∈ u := List.getLast_mem hu
-  have hx' : x ∉ b :: v := fun hm => (List.nodup_append.mp hn).2.2 x hx x hm rfl
-  have hfx : (b :: v).formPerm x = x := List.formPerm_apply_of_notMem hx'
+  have hx : x ∈ u := 𝓄 hu
+  have hx' : x ∉ b :: v := fun hm => (𝒞.mp hn).2.2 x hx x hm rfl
+  have hfx : (b :: v).formPerm x = x := 𝒡 hx'
   have hfy : (b :: v).formPerm y = b := List.formPerm_apply_getLast b v
   rw [formPerm_append_cons u hu b v]
   change u.formPerm * swap x b * (b :: v).formPerm * swap x y =
@@ -2876,8 +2882,8 @@ private theorem formPerm_append_swap {D : Type*} [DecidableEq D]
 private theorem formPerm_append_rotated {D : Type*} [DecidableEq D]
     (u v : List D) (h : (u ++ v).Nodup) :
     (v ++ u).formPerm = (u ++ v).formPerm := by
-  rw [← List.rotate_append_length_eq]
-  exact List.formPerm_rotate _ h _
+  rw [← 𝒥]
+  exact 𝓇 _ h _
 
 private theorem spherical_split_formPerm {D : Type*} [Finite D] [DecidableEq D]
     (r q : Perm D) (u v : List D) (hn : (u ++ v).Nodup)
@@ -2890,16 +2896,16 @@ private theorem spherical_split_formPerm {D : Type*} [Finite D] [DecidableEq D]
   · simpa [hv] using h
   let a := u.getLast hu
   let b := v.getLast hv
-  have ha : a ∈ u ++ v := List.mem_append_left _ (List.getLast_mem hu)
-  have hb : b ∈ u ++ v := List.mem_append_right _ (List.getLast_mem hv)
-  have hab : a ≠ b := (List.nodup_append.mp hn).2.2 a (List.getLast_mem hu) b (List.getLast_mem hv)
+  have ha : a ∈ u ++ v := 𝒦 _ (𝓄 hu)
+  have hb : b ∈ u ++ v := 𝒬 _ (𝓄 hv)
+  have hab : a ≠ b := (𝒞.mp hn).2.2 a (𝓄 hu) b (𝓄 hv)
   let p := r * (u ++ v).formPerm
   have hp (d : D) (hd : d ∈ u ++ v) : p d = (u ++ v).formPerm d := by
-    exact hr _ (List.formPerm_apply_mem_of_mem hd)
+    exact hr _ (𝒰 hd)
   have hc : (u ++ v).IsChain (fun x y => p x = y) := by
-    rw [List.isChain_iff_getElem]
+    rw [𝒹]
     intro i hi
-    rw [hp _ (List.getElem_mem _), List.formPerm_apply_lt_getElem _ hn _ hi]
+    rw [hp _ (𝓅 _), 𝒱 _ hn _ hi]
   have hcyc : p.SameCycle a b := by
     generalize he : u ++ v = l at ha hb hc
     obtain _ | ⟨d, ds⟩ := l
@@ -2919,7 +2925,7 @@ private theorem dartMate_reconnect {X D G : Type*} (label : D → X × Bool)
   obtain ⟨hab₁, hab₂, hab₃, hab₄⟩ := hab
   obtain ⟨hac₁, hac₂, hac₃, hac₄⟩ := hac
   obtain ⟨hbd₁, hbd₂, hbd₃, hbd₄⟩ := hbd
-  have hbc : (label c).2 = (label b).2 := by simpa using congrArg Bool.not (hac₂.symm.trans hab₂)
+  have hbc : (label c).2 = (label b).2 := by simpa using congrArg 𝔖 (hac₂.symm.trans hab₂)
   exact ⟨hac₁.symm.trans (hab₁.trans hbd₁), hbc.trans hbd₂,
     hac₄.symm.trans (hab₄.trans hbd₃), hac₃.symm.trans (hab₃.trans hbd₄)⟩
 
@@ -3043,10 +3049,10 @@ private theorem spherical_split_surround {D : Type*} [Finite D] [DecidableEq D]
     Spherical (r * u.formPerm * swap a b) q := by
   have he : (u ++ [b, a]).formPerm = (a :: (u ++ [b])).formPerm := by
     have hrot := formPerm_append_rotated [a] (u ++ [b]) hn
-    simpa only [List.append_assoc, List.singleton_append] using hrot
+    simpa only [𝒝, 𝒼] using hrot
   have hn' : (u ++ [b, a]).Nodup := by
-    have he : (u ++ [b, a]) = (a :: (u ++ [b])).rotate 1 := by simp [List.rotate_cons_succ, List.append_assoc]
-    simpa only [he, List.nodup_rotate] using hn
+    have he : (u ++ [b, a]) = (a :: (u ++ [b])).rotate 1 := by simp [List.rotate_cons_succ, 𝒝]
+    simpa only [he, 𝓍] using hn
   have hr' (d : D) (hd : d ∈ u ++ [b, a]) : r d = d := by
     apply hr
     simpa [or_comm, or_left_comm, or_assoc] using hd
@@ -3070,7 +3076,7 @@ private theorem ContourSpelling.mem {D : Type*} {mate : D → D → Prop}
   | face u => simpa
   | nil => simp
   | append hu hv ihu ihv =>
-    simp only [List.flatten_append, List.mem_append]
+    simp only [𝒺, 𝒤]
     exact fun d h => h.imp (ihu d) (ihv d)
   | surround hm hu ih =>
     exact fun d hd => by simp [ih d hd]
@@ -3083,9 +3089,9 @@ private theorem contourPerm_apply_of_notMem {D : Type*} [DecidableEq D]
   induction cs with
   | nil => rfl
   | cons u cs ih =>
-    simp only [List.flatten_cons, List.mem_append, not_or] at h
+    simp only [𝒲, 𝒤, not_or] at h
     change u.formPerm (contourPerm cs d) = d
-    rw [ih h.2, List.formPerm_apply_of_notMem h.1]
+    rw [ih h.2, 𝒡 h.1]
 
 private theorem spherical_contours {D X G : Type*} [Finite D] [DecidableEq D]
     (label : D → X × Bool) (src dst : D → G)
@@ -3106,37 +3112,37 @@ private theorem spherical_contours {D X G : Type*} [Finite D] [DecidableEq D]
   | nil =>
     exact ⟨q, hs, hi, hm, by simp⟩
   | @append u v us vs hu hv ihu ihv =>
-    obtain ⟨hnu, hnv, hdis⟩ := List.nodup_append.mp hn
-    have hrv (d : D) (hd : d ∈ v) : r d = d := hr d (List.mem_append_right _ hd)
-    have hru (d : D) (hd : d ∈ u) : r d = d := hr d (List.mem_append_left _ hd)
+    obtain ⟨hnu, hnv, hdis⟩ := 𝒞.mp hn
+    have hrv (d : D) (hd : d ∈ v) : r d = d := hr d (𝒬 _ hd)
+    have hru (d : D) (hd : d ∈ u) : r d = d := hr d (𝒦 _ hd)
     have hdis' (d : D) (hd : d ∈ u) : d ∉ v := fun hd' => hdis d hd d hd' rfl
     have hdis'' (d : D) (hd : d ∈ v) : d ∉ u := fun hd' => hdis' d hd' hd
     have hsf := spherical_split_formPerm r q u v hn hr hs
     have hcomm : Commute u.formPerm v.formPerm :=
       Perm.Disjoint.commute (fun d => by
         by_cases hd : d ∈ u
-        · exact Or.inr (List.formPerm_apply_of_notMem (hdis' d hd))
-        · exact Or.inl (List.formPerm_apply_of_notMem hd))
+        · exact Or.inr (𝒡 (hdis' d hd))
+        · exact Or.inl (𝒡 hd))
     rw [mul_assoc, hcomm.eq, ← mul_assoc] at hsf
     obtain ⟨q', hsq', hi', hm', hfix'⟩ := ihu hnu (r * v.formPerm) q
-      (fun d hd => by rw [Perm.mul_apply, List.formPerm_apply_of_notMem (hdis' d hd), hru d hd])
-      hsf hi hm (fun d hd => hact d (List.mem_append_left _ hd))
+      (fun d hd => by rw [Perm.mul_apply, 𝒡 (hdis' d hd), hru d hd])
+      hsf hi hm (fun d hd => hact d (𝒦 _ hd))
     have hcomm' : Commute v.formPerm (contourPerm us) :=
       Perm.Disjoint.commute (fun d => by
         by_cases hd : d ∈ v
         · exact Or.inr (contourPerm_apply_of_notMem _ _
             (fun he => hdis'' d hd (hu.mem d he)))
-        · exact Or.inl (List.formPerm_apply_of_notMem hd))
+        · exact Or.inl (𝒡 hd))
     rw [mul_assoc, hcomm'.eq, ← mul_assoc] at hsq'
     obtain ⟨m, hsm, him, hmm, hfixm⟩ := ihv hnv (r * contourPerm us) q'
       (fun d hd => by rw [Perm.mul_apply, contourPerm_apply_of_notMem _ _
           (fun he => hdis'' d hd (hu.mem d he)), hrv d hd])
       hsq' hi' hm' (fun d hd he => ((hfix' d).mp he).elim
-        (hact d (List.mem_append_right _ hd)) (fun hj => hdis'' d hd hj.1))
+        (hact d (𝒬 _ hd)) (fun hj => hdis'' d hd hj.1))
     refine ⟨m, ?_, him, hmm, ?_⟩
-    · simpa only [contourPerm, List.map_append, List.prod_append, mul_assoc] using hsm
+    · simpa only [contourPerm, 𝓐, List.prod_append, mul_assoc] using hsm
     · intro d
-      rw [hfixm, hfix', List.mem_append, List.flatten_append, List.mem_append, not_or]
+      rw [hfixm, hfix', 𝒤, 𝒺, 𝒤, not_or]
       have hu' : d ∈ us.flatten → d ∈ u := hu.mem d
       have hv' : d ∈ vs.flatten → d ∈ v := hv.mem d
       have hd : ¬ (d ∈ u ∧ d ∈ v) := fun h => hdis' d h.1 h.2
@@ -3144,26 +3150,26 @@ private theorem spherical_contours {D X G : Type*} [Finite D] [DecidableEq D]
   | @surround a b u us hab hu ihu =>
     have hab' : a ≠ b := fun h => hn.notMem (by simp [h])
     have hau : a ∉ u := fun h => hn.notMem (by simp [h])
-    have hbu : b ∉ u := fun h => (List.nodup_append.mp hn.of_cons).2.2 b h b (by simp) rfl
+    have hbu : b ∉ u := fun h => (𝒞.mp hn.of_cons).2.2 b h b (by simp) rfl
     have hru (d : D) (hd : d ∈ u) : r d = d := hr d (by simp [hd])
     have hsf := spherical_split_surround r q a b u hn hr hs
     let p := r * u.formPerm * swap a b
     have hpa : p a = b := by
-      simp [p, Perm.mul_apply, List.formPerm_apply_of_notMem hbu, hr b (by simp)]
+      simp [p, Perm.mul_apply, 𝒡 hbu, hr b (by simp)]
     have hpb : p b = a := by
-      simp [p, Perm.mul_apply, List.formPerm_apply_of_notMem hau, hr a (by simp)]
+      simp [p, Perm.mul_apply, 𝒡 hau, hr a (by simp)]
     obtain ⟨q', hsq', hfa, hfb, hi', hm', hfix'⟩ := spherical_remove_neutral_pair
       label src dst hsf hab' hpa hpb hi (hact a (by simp)) (hact b (by simp)) hm hab
     change Spherical (p * swap a b) q' at hsq'
     have hnew : Spherical (r * u.formPerm) q' := by simpa [p, mul_assoc] using hsq'
-    obtain ⟨m, hsm, him, hmm, hfixm⟩ := ihu (List.nodup_append.mp hn.of_cons).1 r q' hru
+    obtain ⟨m, hsm, him, hmm, hfixm⟩ := ihu (𝒞.mp hn.of_cons).1 r q' hru
       hnew hi' hm' (fun d hd he =>
         hact d (by simp [hd]) ((hfix' d (fun h => hau (h ▸ hd)) (fun h => hbu (h ▸ hd))).mp he))
     refine ⟨m, hsm, him, hmm, ?_⟩
     intro d
     rw [hfixm]
     have hmem := hu.mem d
-    simp only [List.mem_cons, List.mem_append, List.mem_singleton]
+    simp only [𝒴, 𝒤, 𝓋]
     by_cases hda : d = a
     · subst d
       have hn' : a ∉ us.flatten := fun h => hau (hmem h)
@@ -3192,10 +3198,10 @@ private theorem contour_spelling_wrap {D X G : Type*} [Group G]
     exact ⟨ds, .face ds, hmap', by simpa [readWord_nil, he] using hp⟩
   | cons a w ih =>
     obtain ⟨x, b⟩ := a
-    rw [FreeGroup.invRev_cons, ← List.append_assoc] at hmap
+    rw [FreeGroup.invRev_cons, ← 𝒝] at hmap
     change ds.map label = (x, b) :: ((w ++ r ++ FreeGroup.invRev w) ++ [(x, !b)]) at hmap
-    obtain ⟨d, rest, rfl, hd, hrest⟩ := List.map_eq_cons_iff.mp hmap
-    obtain ⟨mid, tail, rfl, hmid, htail⟩ := List.map_eq_append_iff.mp hrest
+    obtain ⟨d, rest, rfl, hd, hrest⟩ := 𝓓.mp hmap
+    obtain ⟨mid, tail, rfl, hmid, htail⟩ := 𝓂.mp hrest
     obtain ⟨e, rfl, he⟩ := List.map_eq_singleton_iff.mp htail
     change g = src d ∧ AlignedPath src dst (mid ++ [e]) (dst d) h at hp
     obtain ⟨g', hmidpath, hepath⟩ := (alignedPath_append src dst mid [e] _ _).mp hp.2
@@ -3211,7 +3217,7 @@ private theorem contour_spelling_wrap {D X G : Type*} [Group G]
         dst e = dst d * readWord q [label e] := by rw [hde]
         _ = src d := by simp [dst, hd, he, readWord_one_invLetter]
     have hmate : dartMate label src dst d e :=
-      ⟨by rw [hd, he], by simp only [hd, he, Bool.not_not], hed.symm, hde⟩
+      ⟨by rw [hd, he], by simp only [hd, he, 𝓮], hed.symm, hde⟩
     obtain ⟨cs, hcs, hcsmap, hcspath⟩ := ih mid hmid (dst d) g' hmidpath
     have heq : dst d * readWord q w = g * readWord q ((x, b) :: w) := by
       change (src d * readWord q [label d]) * readWord q w =
@@ -3237,12 +3243,12 @@ private theorem contour_spelling_of_conjugates {D X G : Type*} [Group G]
       List.Forall₂ (ContourFace q label src) letters cs := by
   induction letters generalizing ds g with
   | nil =>
-    have hnil : ds = [] := List.map_eq_nil_iff.mp hmap
+    have hnil : ds = [] := 𝓖.mp hmap
     subst ds
     exact ⟨[], .nil, .nil⟩
   | cons a letters ih =>
-    simp only [List.map_cons, List.flatten_cons] at hmap
-    obtain ⟨u, v, rfl, hu, hv⟩ := List.map_eq_append_iff.mp hmap
+    simp only [𝒸, 𝒲] at hmap
+    obtain ⟨u, v, rfl, hu, hv⟩ := 𝓂.mp hmap
     obtain ⟨h, hpu, hpv⟩ := (alignedPath_append src _ u v _ _).mp hp
     have hkill := orientedRoot_killed q hk a.1.1 a.2
     obtain ⟨c, hc, hclabel, hcpath⟩ := contour_spelling_wrap q label src
@@ -3293,11 +3299,11 @@ private theorem spherical_contours_of_identity {X G : Type*} [Group G] (q : Free
       | face u => simpa
       | nil => simp
       | append hu hv ihu ihv =>
-        obtain ⟨hnu, hnv, hdis⟩ := List.nodup_append.mp hd
-        rw [List.flatten_append, List.nodup_append]
+        obtain ⟨hnu, hnv, hdis⟩ := 𝒞.mp hd
+        rw [𝒺, 𝒞]
         exact ⟨ihu hnu, ihv hnv, fun a ha b hb => hdis a (hu.mem a ha) b (hv.mem b hb)⟩
       | surround hp hu ih =>
-        exact ih (List.nodup_append.mp hd.of_cons).1
+        exact ih (𝒞.mp hd.of_cons).1
     exact aux hcs (spellingOrder_nodup w)
   obtain ⟨m', hm', hi', hmate', hfix'⟩ := spherical_contours label src dst
     hcs (spellingOrder_nodup w) 1 m (by simp) (by simpa using hm)
@@ -3318,7 +3324,7 @@ private theorem signedFaceCount_mk {X G : Type*} [Group G] (q : FreeGroup X →*
   induction letters with
   | nil => rfl
   | cons a letters ih =>
-    simp only [List.map_cons, List.sum_cons, List.prod_cons, ih, ofAdd_add]
+    simp only [𝒸, List.sum_cons, 𝔋, ih, ofAdd_add]
     congr 1
     obtain ⟨a, b⟩ := a
     cases b
@@ -3366,18 +3372,18 @@ private theorem matched_arc_reverse {D X G : Type*} (p q : Perm D)
     ((ds.map q).reverse).IsChain (fun a b => p a = b) ∧
     ((ds.map q).reverse).map label = FreeGroup.invRev (ds.map label) := by
   constructor
-  · rw [List.isChain_reverse, List.isChain_map]
+  · rw [𝓴, List.isChain_map]
     apply hds.imp
     intro a b h
     obtain ⟨rfl, he⟩ := h
     exact (short_vertex_at_successor p q hq a).mp he
-  · simp only [List.map_reverse, FreeGroup.invRev, List.reverse_inj, List.map_map]
-    apply List.map_congr_left
+  · simp only [𝔂, FreeGroup.invRev, List.reverse_inj, 𝓛]
+    apply 𝓶
     intro d hd
     have hmate := hm d hd
     apply Prod.ext
     · exact hmate.1.symm
-    · exact ((congrArg Bool.not hmate.2.1).trans (Bool.not_not _)).symm
+    · exact ((congrArg 𝔖 hmate.2.1).trans (𝓮 _)).symm
 
 private theorem contourPerm_cons {D : Type*} [DecidableEq D] (u : List D) (v : List (List D)) :
     contourPerm (u :: v) = u.formPerm * contourPerm v := rfl
@@ -3388,21 +3394,21 @@ private theorem contourPerm_apply_mem {D : Type*} [DecidableEq D] {cs : List (Li
   induction cs with
   | nil => simp at hu
   | cons v cs ih =>
-    obtain ⟨_, hn', hd⟩ := List.nodup_append.mp hn
+    obtain ⟨_, hn', hd⟩ := 𝒞.mp hn
     rw [contourPerm_cons, Perm.mul_apply]
-    rcases List.mem_cons.mp hu with rfl | hu
+    rcases 𝒴.mp hu with rfl | hu
     · rw [contourPerm_apply_of_notMem _ _ (fun h => hd _ hx _ h rfl)]
     · have hmem : u.formPerm x ∈ cs.flatten :=
-        List.mem_flatten.mpr ⟨u, hu, List.formPerm_apply_mem_of_mem hx⟩
-      rw [ih hn' hu, List.formPerm_apply_of_notMem (fun h => hd _ h _ hmem rfl)]
+        𝒭.mpr ⟨u, hu, 𝒰 hx⟩
+      rw [ih hn' hu, 𝒡 (fun h => hd _ h _ hmem rfl)]
 
 private theorem contourPerm_face_chain {D : Type*} [DecidableEq D] {cs : List (List D)}
     (hn : cs.flatten.Nodup) {u : List D} (hu : u ∈ cs) :
     u.IsChain (fun x y => contourPerm cs x = y) := by
-  have hnu := hn.sublist (List.sublist_flatten_of_mem hu)
-  rw [List.isChain_iff_getElem]
+  have hnu := hn.sublist (𝒢 hu)
+  rw [𝒹]
   intro i hi
-  rw [contourPerm_apply_mem hn hu (List.getElem_mem _), List.formPerm_apply_lt_getElem _ hnu _ hi]
+  rw [contourPerm_apply_mem hn hu (𝓅 _), 𝒱 _ hnu _ hi]
 
 private theorem contourPerm_sameCycle_iff {D : Type*} [DecidableEq D] {cs : List (List D)}
     (hn : cs.flatten.Nodup) {u : List D} (hu : u ∈ cs) {x y : D} (hx : x ∈ u) :
@@ -3416,14 +3422,14 @@ private theorem contourPerm_sameCycle_iff {D : Type*} [DecidableEq D] {cs : List
       change decide (d ∈ u) = decide (contourPerm cs d ∈ u)
       have he : ∀ z ∈ u, contourPerm cs z ∈ u := fun z hz => by
         rw [contourPerm_apply_mem hn hu hz]
-        exact List.formPerm_apply_mem_of_mem hz
+        exact 𝒰 hz
       by_cases hd : d ∈ u
       · simp [hd, he d hd]
       · have hf : contourPerm cs d ∉ u := by
           intro hz
           let z := u.formPerm⁻¹ (contourPerm cs d)
           have hz' : u.formPerm z = contourPerm cs d := u.formPerm.apply_symm_apply _
-          have hk : z ∈ u := List.mem_of_formPerm_apply_mem (hz'.symm ▸ hz)
+          have hk : z ∈ u := 𝓢 (hz'.symm ▸ hz)
           have hm := contourPerm_apply_mem hn hu hk
           exact hd ((contourPerm cs).injective (hm.trans hz') ▸ hk)
         simp [hd, hf]
@@ -3443,7 +3449,7 @@ private theorem contourPerm_perm {D : Type*} [DecidableEq D] {cs cs' : List (Lis
   have hn' := hflat.nodup_iff.mp hn
   ext d
   by_cases hd : d ∈ cs.flatten
-  · obtain ⟨u, hu, hdu⟩ := List.mem_flatten.mp hd
+  · obtain ⟨u, hu, hdu⟩ := 𝒭.mp hd
     rw [contourPerm_apply_mem hn hu hdu, contourPerm_apply_mem hn' (he.mem_iff.mp hu) hdu]
   · rw [contourPerm_apply_of_notMem _ _ hd, contourPerm_apply_of_notMem _ _ (fun h => hd (hflat.mem_iff.mpr h))]
 
@@ -3475,29 +3481,29 @@ private theorem no_fixed_vertex_of_reduced {D X G : Type*} [Group G] [DecidableE
     {a : Conjugates S × Bool} (ha : ContourFace q label src a u) :
     (contourPerm cs * m) d ≠ d := by
   intro he
-  obtain ⟨l, r, rfl⟩ := List.append_of_mem hd
+  obtain ⟨l, r, rfl⟩ := 𝒵 hd
   let v := m d :: (r ++ l)
   have hrot : (l ++ m d :: r).rotate l.length = v := by
-    rw [List.rotate_append_length_eq]; rfl
-  have hvn : v.Nodup := hrot ▸ List.nodup_rotate.mpr (hn.sublist (List.sublist_flatten_of_mem hu))
+    rw [𝒥]; rfl
+  have hvn : v.Nodup := hrot ▸ 𝓍.mpr (hn.sublist (𝒢 hu))
   have hperm : v.formPerm = (l ++ m d :: r).formPerm := by
-    rw [← hrot, List.formPerm_rotate _ (hn.sublist (List.sublist_flatten_of_mem hu))]
+    rw [← hrot, 𝓇 _ (hn.sublist (𝒢 hu))]
   have hvd : v.formPerm (m d) = d := by
     rw [hperm, ← contourPerm_apply_mem hn hu hd]
     exact he
   have hvlabel : v.map label = (orientedRoot a.1.1.val a.2).rotate l.length := by
-    rw [← hrot, List.map_rotate, ha.1]
+    rw [← hrot, 𝓈, ha.1]
   have hvred := (hred _ (orientedRoot_mem hS hsym a.1.1 a.2 l.length)).1
   rw [← hvlabel] at hvred
   cases hh : r ++ l with
   | nil => have : v = [m d] := by simp [v, hh]
-           rw [this, List.formPerm_singleton, Perm.one_apply] at hvd
+           rw [this, 𝓏, Perm.one_apply] at hvd
            exact hmd hvd
   | cons e es =>
     have hve : v = m d :: e :: es := by simp [v, hh]
     rw [hve, List.formPerm_apply_head _ _ _ (hve ▸ hvn)] at hvd
     subst e
-    rw [hve, List.map_cons, List.map_cons] at hvred
+    rw [hve, 𝒸, 𝒸] at hvred
     have hpair := hm d hmd
     have hsign := (FreeGroup.isReduced_cons_cons.mp hvred).1 hpair.1.symm
     have he : (label (m d)).2 = !(label (m d)).2 := hsign.trans hpair.2.1
@@ -3525,19 +3531,19 @@ private theorem spherical_delete_dipole {D X G : Type*} [Group G] [Finite D]
   let r := contourPerm cs
   have hnu : U ≠ [] := by simp [U]
   have hnv : V ≠ [] := by simp [V]
-  have hnd : (U ++ V).Nodup := (List.nodup_append.mp (by simpa only [U, V, List.append_assoc] using hn :
+  have hnd : (U ++ V).Nodup := (𝒞.mp (by simpa only [U, V, 𝒝] using hn :
     ((U ++ V) ++ cs.flatten).Nodup)).1
   have hsep : ∀ d ∈ U ++ V, r d = d := fun d hd =>
-    contourPerm_apply_of_notMem _ _ (fun he => (List.nodup_append.mp
-      (by simpa only [U, V, List.append_assoc] using hn : ((U ++ V) ++ cs.flatten).Nodup)).2.2 d hd d he rfl)
-  have hneq : a ≠ b := (List.nodup_append.mp hnd).2.2 a (by simp [U]) b (by simp [V])
+    contourPerm_apply_of_notMem _ _ (fun he => (𝒞.mp
+      (by simpa only [U, V, 𝒝] using hn : ((U ++ V) ++ cs.flatten).Nodup)).2.2 d hd d he rfl)
+  have hneq : a ≠ b := (𝒞.mp hnd).2.2 a (by simp [U]) b (by simp [V])
   have hba : m b = a := by rw [← hab, hi]
   have hncyc : ¬ (contourPerm (U :: V :: cs)).SameCycle a b := by
     intro h
     have hmem := (contourPerm_sameCycle_iff
-      (by simpa only [U, V, List.flatten_cons, List.append_assoc] using hn)
+      (by simpa only [U, V, 𝒲, 𝒝] using hn)
       (by simp : U ∈ U :: V :: cs) (by simp [U] : a ∈ U)).mp h
-    exact (List.nodup_append.mp hnd).2.2 b hmem b (by simp [V]) rfl
+    exact (𝒞.mp hnd).2.2 b hmem b (by simp [V]) rfl
   let M := m * swap a b
   have hsp := spherical_contract_edge hs hneq hncyc hab hba
   have hcomm : Commute (U.formPerm * V.formPerm) r := by
@@ -3545,9 +3551,7 @@ private theorem spherical_delete_dipole {D X G : Type*} [Group G] [Finite D]
     intro d
     by_cases hd : d ∈ U ++ V
     · exact Or.inr (hsep d hd)
-    · exact Or.inl (by simp only [Perm.mul_apply,
-          List.formPerm_apply_of_notMem (fun he => hd (List.mem_append_right _ he)),
-          List.formPerm_apply_of_notMem (fun he => hd (List.mem_append_left _ he))])
+    · exact Or.inl (by simp only [Perm.mul_apply, 𝒡 (fun he => hd (𝒬 _ he)), 𝒡 (fun he => hd (𝒦 _ he))])
   have hsp' : Spherical (r * (U ++ V).formPerm) M := by
     simp only [contourPerm_cons, ← mul_assoc] at hsp
     rw [hcomm.eq, mul_assoc r, ← show (U ++ V).formPerm *
@@ -3555,26 +3559,26 @@ private theorem spherical_delete_dipole {D X G : Type*} [Group G] [Finite D]
       formPerm_append_swap U V hnu hnv hnd] at hsp
     simpa [U, V, mul_assoc] using hsp
   have hrot₁ : (U ++ V).formPerm = ([a] ++ (V ++ u)).formPerm := by
-    have h := formPerm_append_rotated u ([a] ++ V) (by simpa [U, List.append_assoc] using hnd)
-    simpa only [U, List.append_assoc] using h.symm
+    have h := formPerm_append_rotated u ([a] ++ V) (by simpa [U, 𝒝] using hnd)
+    simpa only [U, 𝒝] using h.symm
   have hn₁ : ([a] ++ (V ++ u)).Nodup := by
-    have h := (List.perm_append_comm (l₁ := u) (l₂ := [a] ++ V)).nodup_iff
-    exact h.mp (by simpa [U, List.append_assoc] using hnd)
+    have h := (𝒽 (l₁ := u) (l₂ := [a] ++ V)).nodup_iff
+    exact h.mp (by simpa [U, 𝒝] using hnd)
   rw [hrot₁] at hsp'
   have hs₁ := spherical_split_formPerm r M [a] (V ++ u) hn₁
-    (fun d hd => hsep d (by simp only [U, List.mem_append] at hd ⊢; tauto)) hsp'
-  simp only [List.formPerm_singleton, mul_one] at hs₁
-  have hn₂' := (List.nodup_append.mp hn₁).2.1
+    (fun d hd => hsep d (by simp only [U, 𝒤] at hd ⊢; tauto)) hsp'
+  simp only [𝓏, mul_one] at hs₁
+  have hn₂' := (𝒞.mp hn₁).2.1
   have hrot₂ : (V ++ u).formPerm = ([b] ++ (u ++ v)).formPerm := by
-    have h := formPerm_append_rotated v ([b] ++ u) (by simpa [V, List.append_assoc] using hn₂')
-    simpa only [V, List.append_assoc] using h.symm
+    have h := formPerm_append_rotated v ([b] ++ u) (by simpa [V, 𝒝] using hn₂')
+    simpa only [V, 𝒝] using h.symm
   have hn₂ : ([b] ++ (u ++ v)).Nodup := by
-    have h := (List.perm_append_comm (l₁ := v) (l₂ := [b] ++ u)).nodup_iff
-    exact h.mp (by simpa [V, List.append_assoc] using hn₂')
+    have h := (𝒽 (l₁ := v) (l₂ := [b] ++ u)).nodup_iff
+    exact h.mp (by simpa [V, 𝒝] using hn₂')
   rw [hrot₂] at hs₁
   have hs₂ := spherical_split_formPerm r M [b] (u ++ v) hn₂
-    (fun d hd => hsep d (by simp only [U, V, List.mem_append] at hd ⊢; tauto)) hs₁
-  simp only [List.formPerm_singleton, mul_one] at hs₂
+    (fun d hd => hsep d (by simp only [U, V, 𝒤] at hd ⊢; tauto)) hs₁
+  simp only [𝓏, mul_one] at hs₂
   have hMa : M a = a := by simp [M, Perm.mul_apply, hba]
   have hMb : M b = b := by simp [M, Perm.mul_apply, hab]
   have hM (d : D) (hda : d ≠ a) (hdb : d ≠ b) : M d = m d := by
@@ -3599,25 +3603,25 @@ private theorem spherical_delete_dipole {D X G : Type*} [Group G] [Finite D]
     rw [hM d hda hdb] at hd ⊢
     exact hm d hd
   have hnewsep (d : D) (hd : d ∈ u ++ v) : r d = d :=
-    hsep d (by simp only [U, V, List.mem_append] at hd ⊢; tauto)
+    hsep d (by simp only [U, V, 𝒤] at hd ⊢; tauto)
   have hactive (d : D) (hd : d ∈ u ++ v) : M d ≠ d := by
-    have hdb : d ≠ b := (List.nodup_append.mp hn₂).2.2 b (by simp) d hd |>.symm
-    have hda : d ≠ a := fun he => (List.nodup_append.mp hn₁).2.2 a (by simp)
-      d (by simp only [V, List.mem_append] at hd ⊢; tauto) he.symm
+    have hdb : d ≠ b := (𝒞.mp hn₂).2.2 b (by simp) d hd |>.symm
+    have hda : d ≠ a := fun he => (𝒞.mp hn₁).2.2 a (by simp)
+      d (by simp only [V, 𝒤] at hd ⊢; tauto) he.symm
     have hmem : d ∈ U ++ V ++ cs.flatten := by
-      simp only [U, V, List.mem_append] at hd ⊢
+      simp only [U, V, 𝒤] at hd ⊢
       tauto
     simpa [hMf, hda, hdb] using (fun he => (hact d).mp he hmem : m d ≠ d)
   obtain ⟨m', hs', hi', hm', hf'⟩ := spherical_erase_trivial_contour g label src (u ++ v)
-    (List.nodup_append.mp hn₂).2.1 hword _ _ hp r M hnewsep hs₂ hMi hMm hactive
+    (𝒞.mp hn₂).2.1 hword _ _ hp r M hnewsep hs₂ hMi hMm hactive
   refine ⟨m', hs', hi', hm', fun d => ?_⟩
   rw [hf', hMf, hact]
-  have hnall := (List.nodup_append.mp (by simpa only [U, V, List.append_assoc] using hn :
+  have hnall := (𝒞.mp (by simpa only [U, V, 𝒝] using hn :
     ((U ++ V) ++ cs.flatten).Nodup)).2.2
-  simp only [U, V, List.mem_append, List.mem_singleton]
+  simp only [U, V, 𝒤, 𝓋]
   by_cases hd : d ∈ cs.flatten
   · have hnot : d ∉ U ++ V := fun h => hnall d h d hd rfl
-    simp only [U, V, List.mem_append, List.mem_singleton] at hnot
+    simp only [U, V, 𝒤, 𝓋] at hnot
     tauto
   · tauto
 
@@ -3636,19 +3640,19 @@ private theorem exists_diagramContours {D X G : Type*} [Group G]
     obtain ⟨l, hl₁, hl₂, hl₃⟩ := ih
     refine ⟨(a,z) :: l, by simp [hl₁], by simp [hl₂], ?_⟩
     intro x hx
-    rcases List.mem_cons.mp hx with rfl | hx
+    rcases 𝒴.mp hx with rfl | hx
     · exact ha
     · exact hl₃ x hx
 
 private theorem two_faces_to_front {T : Type*} {cs : List T} {u v : T}
     (hu : u ∈ cs) (hv : v ∈ cs) (hne : u ≠ v) :
     ∃ cs', cs.Perm (u :: v :: cs') := by
-  obtain ⟨a, b, rfl⟩ := List.append_of_mem hu
-  have h := List.perm_middle (a := u) (l₁ := a) (l₂ := b)
+  obtain ⟨a, b, rfl⟩ := 𝒵 hu
+  have h := 𝔁 (a := u) (l₁ := a) (l₂ := b)
   have hv' := h.mem_iff.mp hv
-  have hv'' : v ∈ a ++ b := (List.mem_cons.mp hv').resolve_left hne.symm
-  obtain ⟨c, d, hc⟩ := List.append_of_mem hv''
-  exact ⟨c ++ d, h.trans ((hc.symm ▸ List.perm_middle).cons u)⟩
+  have hv'' : v ∈ a ++ b := (𝒴.mp hv').resolve_left hne.symm
+  obtain ⟨c, d, hc⟩ := 𝒵 hv''
+  exact ⟨c ++ d, h.trans ((hc.symm ▸ 𝔁).cons u)⟩
 
 private abbrev diagramFaces {D X : Type*} {S : Set (Word X × ℕ)}
     (cs : List (DiagramContour D S)) : List (List D) := cs.map Prod.snd
@@ -3679,11 +3683,11 @@ private theorem contour_rotation_take {D X : Type*} (label : D → X × Bool)
     (l r : List D) (w : Word X) (hw : (l ++ r).map label = w) :
     l.length ≤ w.length ∧ (w.rotate l.length) = (r ++ l).map label ∧
     w.take l.length = l.map label := by
-  have hlen := congrArg List.length hw
-  simp only [List.length_map, List.length_append] at hlen
+  have hlen := congrArg 𝓳 hw
+  simp only [𝓑, 𝓀] at hlen
   refine ⟨by omega, ?_, ?_⟩
-  · rw [← hw, ← List.map_rotate, List.rotate_append_length_eq]
-  · rw [← hw, List.map_append, ← List.length_map (f := label) (as := l)]
+  · rw [← hw, ← 𝓈, 𝒥]
+  · rw [← hw, 𝓐, ← 𝓑 (f := label) (as := l)]
     simp
 
 private theorem dipole_reduces {D X G : Type*} [Group G] [Finite D] [DecidableEq D]
@@ -3707,24 +3711,24 @@ private theorem dipole_reduces {D X G : Type*} [Group G] [Finite D] [DecidableEq
   let j := (l' ++ [b]).length
   have hrotv : (orientedRoot z'.1.1.1.val (!z'.1.2)).rotate (L - j) =
       FreeGroup.invRev (((r' ++ l') ++ [b]).map label) := by
-    rw [← orientedRoot_invRev, invRev_rotation_at_complement _ _ (Nat.sub_le _ _)]
+    rw [← orientedRoot_invRev, invRev_rotation_at_complement _ _ (𝓌 _ _)]
     rw [show L - (L - j) = j by dsimp [L, j] at *; omega]
-    simpa only [j, List.append_assoc] using congrArg FreeGroup.invRev hrot'
+    simpa only [j, 𝒝] using congrArg FreeGroup.invRev hrot'
   have hmab : dartMate label src (fun x => src x * readWord g [label x]) a b := by
     have hma : m a ≠ a := fun hf => (hd.fixed a).mp hf
-      (List.mem_flatten.mpr ⟨z.2, List.mem_map_of_mem hz, by simp [hu]⟩)
+      (𝒭.mpr ⟨z.2, 𝒳 hz, by simp [hu]⟩)
     simpa only [hab] using hd.mate a hma
   obtain ⟨hpath, hsrc, _⟩ := alignedPath_split_dart g label src l r a _ hpu
   obtain ⟨hpath', _, hdst'⟩ := alignedPath_split_dart g label src l' r' b _ hpv
   have hvj : L - j ≤ (orientedRoot z'.1.1.1.val (!z'.1.2)).length := by
     simp only [L, orientedRoot_length]
-    exact Nat.sub_le _ _
+    exact 𝓌 _ _
   obtain ⟨hsign, hface⟩ := orientedFace_eq_of_aligned_rotations g hS hred hk
     z.1.1.1 z'.1.1.1 (g z.1.1.2) (g z'.1.1.2) z.1.2 (!z'.1.2)
     l.length (L - j) hi hvj (by rw [hrot, hrotv]; exact he)
     (by
       rw [htake, hsrc, ← orientedRoot_invRev,
-        readWord_take_invRev g _ (orientedRoot_killed g hk z'.1.1.1 z'.1.2) _ (Nat.sub_le _ _)]
+        readWord_take_invRev g _ (orientedRoot_killed g hk z'.1.1.1 z'.1.2) _ (𝓌 _ _)]
       rw [show L - (L - j) = j by dsimp [L, j] at *; omega, show j = (l' ++ [b]).length from rfl,
         htake', hdst']
       exact hmab.2.2.1)
@@ -3740,34 +3744,34 @@ private theorem dipole_reduces {D X G : Type*} [Group G] [Finite D] [DecidableEq
   let v := r' ++ l'
   have hrotu : (u ++ [a]).formPerm = z.2.formPerm := by
     rw [hu, show l ++ a :: r = (l ++ [a]) ++ r by simp]
-    have hn := hnn.sublist (List.sublist_flatten_of_mem
+    have hn := hnn.sublist (𝒢
       (by simp : z.2 ∈ z.2 :: z'.2 :: diagramFaces cs'))
     rw [hu] at hn
-    simpa only [u, List.append_assoc, List.singleton_append] using
+    simpa only [u, 𝒝, 𝒼] using
       formPerm_append_rotated (l ++ [a]) r (by simpa using hn)
   have hrotv' : (v ++ [b]).formPerm = z'.2.formPerm := by
     rw [hv, show l' ++ b :: r' = (l' ++ [b]) ++ r' by simp]
-    have hn := hnn.sublist (List.sublist_flatten_of_mem
+    have hn := hnn.sublist (𝒢
       (by simp : z'.2 ∈ z.2 :: z'.2 :: diagramFaces cs'))
     rw [hv] at hn
-    simpa only [v, List.append_assoc, List.singleton_append] using
+    simpa only [v, 𝒝, 𝒼] using
       formPerm_append_rotated (l' ++ [b]) r' (by simpa using hn)
   have hperm : ((u ++ [a]) ++ (v ++ [b]) ++ (diagramFaces cs').flatten).Perm
       (diagramFaces cs).flatten := by
     have h₁ : (u ++ [a]).Perm z.2 := by
-      simpa only [hu, u, List.append_assoc, List.singleton_append] using
-        (List.perm_append_comm (l₁ := r) (l₂ := l ++ [a]))
+      simpa only [hu, u, 𝒝, 𝒼] using
+        (𝒽 (l₁ := r) (l₂ := l ++ [a]))
     have h₂ : (v ++ [b]).Perm z'.2 := by
-      simpa only [hv, v, List.append_assoc, List.singleton_append] using
-        (List.perm_append_comm (l₁ := r') (l₂ := l' ++ [b]))
-    exact (by simpa only [List.map_cons, List.flatten_cons, List.append_assoc] using
+      simpa only [hv, v, 𝒝, 𝒼] using
+        (𝒽 (l₁ := r') (l₂ := l' ++ [b]))
+    exact (by simpa only [𝒸, 𝒲, 𝒝] using
       (h₁.append (h₂.append_right (diagramFaces cs').flatten)).trans hpp.flatten.symm)
   have htail : u.map label = FreeGroup.invRev (v.map label) := by
     dsimp [u, v] at *
-    rw [List.map_append, FreeGroup.invRev_append] at he
-    exact (List.cons.inj he).2
+    rw [𝓐, FreeGroup.invRev_append] at he
+    exact (𝓦 he).2
   have hword : FreeGroup.mk ((u ++ v).map label) = 1 := by
-    rw [List.map_append, ← FreeGroup.mul_mk, htail, ← FreeGroup.inv_mk, inv_mul_cancel]
+    rw [𝓐, ← FreeGroup.mul_mk, htail, ← FreeGroup.inv_mk, inv_mul_cancel]
   have hpathuv : AlignedPath src (fun x => src x * readWord g [label x]) (u ++ v) (src b) (src b) :=
     (alignedPath_append src _ u v _ _).mpr ⟨src a,
       hmab.2.2.2 ▸ hpath, hmab.2.2.1.symm ▸ hpath'⟩
@@ -3776,14 +3780,14 @@ private theorem dipole_reduces {D X G : Type*} [Group G] [Finite D] [DecidableEq
     (by
       have hsp' := hd.spherical
       rw [hps] at hsp'
-      simpa only [List.map_cons, contourPerm_cons, hrotu, hrotv'] using hsp')
+      simpa only [𝒸, contourPerm_cons, hrotu, hrotv'] using hsp')
     hd.invol hd.mate (fun d => (hd.fixed d).trans (not_congr hperm.mem_iff.symm))
     hab hword hpathuv
   refine ⟨cs', m', ?_, ⟨?_, ?_, hms, hmi, hmm, hmf⟩, ?_⟩
   · have hlen := hp.length_eq
-    simp only [List.length_cons] at hlen
+    simp only [𝓎] at hlen
     omega
-  · exact (List.nodup_append.mp (List.nodup_append.mp hnn).2.1).2.1
+  · exact (𝒞.mp (𝒞.mp hnn).2.1).2.1
   · exact fun x hx => hd.face x (hp.mem_iff.mpr (by simp [hx]))
   · have hcounts := (hp.map (fun x => signedFaceTerm g x.1)).sum_eq
     change diagramCount g cs = signedFaceTerm g z.1 +
@@ -3805,12 +3809,12 @@ private theorem prefix_of_chains {D : Type*} (p : D → D) (a : D) (u v : List D
   | cons x u ih =>
     obtain _ | ⟨y, v⟩ := v
     · simp at hlen
-    obtain ⟨hx, hu⟩ := List.isChain_cons_cons.mp hu
-    obtain ⟨hy, hv⟩ := List.isChain_cons_cons.mp hv
+    obtain ⟨hx, hu⟩ := 𝒧.mp hu
+    obtain ⟨hy, hv⟩ := 𝒧.mp hv
     have hxy := hx.symm.trans hy
     rw [← hxy] at hv ⊢
     obtain ⟨w, hw⟩ := ih x v hu hv (by simpa using hlen)
-    exact ⟨w, by simpa only [List.cons_append] using congrArg (a :: ·) hw⟩
+    exact ⟨w, by simpa only [𝒯] using congrArg (a :: ·) hw⟩
 
 private theorem chain_subset_of_closed {D : Type*} (p : D → D) (a : D) (u v : List D)
     (hu : (a :: u).IsChain (fun x y => p x = y)) (ha : a ∈ v)
@@ -3818,9 +3822,9 @@ private theorem chain_subset_of_closed {D : Type*} (p : D → D) (a : D) (u v : 
   induction u generalizing a with
   | nil => simpa
   | cons b u ih =>
-    obtain ⟨hab, hu'⟩ := List.isChain_cons_cons.mp hu
+    obtain ⟨hab, hu'⟩ := 𝒧.mp hu
     intro d hd
-    rcases List.mem_cons.mp hd with rfl | hd
+    rcases 𝒴.mp hd with rfl | hd
     · exact ha
     · exact ih b hu' (hab ▸ hclosed a ha) hd
 
@@ -3830,13 +3834,13 @@ private theorem prefix_of_contour_chain {D : Type*} [DecidableEq D] (p : D → D
     (hp : ∀ d ∈ a :: v, p d = (a :: v).formPerm d) :
     a :: u <+: a :: v := by
   have hclosed : ∀ d ∈ a :: v, p d ∈ a :: v := fun d hd => hp d hd ▸
-    List.formPerm_apply_mem_of_mem hd
+    𝒰 hd
   have hsub := chain_subset_of_closed p a u (a :: v) hc (by simp) hclosed
   have hlen := hu.length_le_of_subset hsub
   apply prefix_of_chains p a u v hc _ (by simpa using hlen)
-  rw [List.isChain_iff_getElem]
+  rw [𝒹]
   intro i hi
-  rw [hp _ (List.getElem_mem _), List.formPerm_apply_lt_getElem _ hv _ hi]
+  rw [hp _ (𝓅 _), 𝒱 _ hv _ hi]
 
 private theorem dipole_or_short_arc {D X G : Type*} [Group G] [Finite D] [DecidableEq D]
     (g : FreeGroup X →* G) (label : D → X × Bool) (src : D → G)
@@ -3851,87 +3855,86 @@ private theorem dipole_or_short_arc {D X G : Type*} [Group G] [Finite D] [Decida
     6 * (a :: ds).length < z.2.length ∨ DiagramDipole label cs m := by
   let p := contourPerm (diagramFaces cs)
   let b := m a
-  have hmem : a ∈ (diagramFaces cs).flatten := List.mem_flatten.mpr ⟨z.2, List.mem_map_of_mem hz, ha⟩
+  have hmem : a ∈ (diagramFaces cs).flatten := 𝒭.mpr ⟨z.2, 𝒳 hz, ha⟩
   have hne : m a ≠ a := fun he => (hd.fixed a).mp he hmem
   have hmem' : b ∈ (diagramFaces cs).flatten := by
     by_contra he
     have hf := (hd.fixed b).mpr he
     exact hne (((hd.invol a).symm.trans hf).symm)
-  obtain ⟨v, hv, hb⟩ := List.mem_flatten.mp hmem'
-  obtain ⟨z', hz', rfl⟩ := List.mem_map.mp hv
-  have hcontour (c : DiagramContour D S) (hc : c ∈ cs) : c.2 ∈ diagramFaces cs :=
-    List.mem_map_of_mem hc
+  obtain ⟨v, hv, hb⟩ := 𝒭.mp hmem'
+  obtain ⟨z', hz', rfl⟩ := 𝔐.mp hv
+  have hcontour (c : DiagramContour D S) (hc : c ∈ cs) : c.2 ∈ diagramFaces cs := 𝒳 hc
   have hclosure : ∀ d ∈ z.2, p d ∈ z.2 := fun d he => by
     rw [show p d = z.2.formPerm d from contourPerm_apply_mem hd.nodup (hcontour z hz) he]
-    exact List.formPerm_apply_mem_of_mem he
+    exact 𝒰 he
   have hsub := chain_subset_of_closed p a ds z.2 (hch.imp fun _ _ h => h.1) ha hclosure
   have hmate (d : D) (h : d ∈ a :: ds) :
       dartMate label src (fun x => src x * readWord g [label x]) d (m d) :=
-    hd.mate d (fun he => (hd.fixed d).mp he (List.mem_flatten.mpr ⟨z.2, hcontour z hz, hsub h⟩))
+    hd.mate d (fun he => (hd.fixed d).mp he (𝒭.mpr ⟨z.2, hcontour z hz, hsub h⟩))
   obtain ⟨hreverse, hlabels⟩ := matched_arc_reverse p m label src _ hd.invol hch hmate
   have hinvchain : ((a :: ds).map m).IsChain (fun x y => p⁻¹ x = y) := by
-    rw [List.isChain_reverse] at hreverse
+    rw [𝓴] at hreverse
     exact hreverse.imp fun x y he => p.symm_apply_eq.mpr he.symm
-  obtain ⟨l, r, hu⟩ := List.append_of_mem ha
-  obtain ⟨l', r', hv⟩ := List.append_of_mem hb
+  obtain ⟨l, r, hu⟩ := 𝒵 ha
+  obtain ⟨l', r', hv⟩ := 𝒵 hb
   let U := a :: (r ++ l)
   let V := (r' ++ l') ++ [b]
-  have hnu : z.2.Nodup := hd.nodup.sublist (List.sublist_flatten_of_mem (hcontour z hz))
-  have hnv : z'.2.Nodup := hd.nodup.sublist (List.sublist_flatten_of_mem (hcontour z' hz'))
-  have hrotu : z.2.rotate l.length = U := by rw [hu, List.rotate_append_length_eq]; rfl
+  have hnu : z.2.Nodup := hd.nodup.sublist (𝒢 (hcontour z hz))
+  have hnv : z'.2.Nodup := hd.nodup.sublist (𝒢 (hcontour z' hz'))
+  have hrotu : z.2.rotate l.length = U := by rw [hu, 𝒥]; rfl
   have hrotv : z'.2.rotate (l' ++ [b]).length = V := by
-    rw [hv, show l' ++ b :: r' = (l' ++ [b]) ++ r' by simp, List.rotate_append_length_eq]
-    simp only [V, List.append_assoc]
+    rw [hv, show l' ++ b :: r' = (l' ++ [b]) ++ r' by simp, 𝒥]
+    simp only [V, 𝒝]
   have hpU : ∀ d ∈ U, p d = U.formPerm d := by
     intro d hd'
-    rw [← hrotu, List.formPerm_rotate _ hnu]
-    exact contourPerm_apply_mem hd.nodup (hcontour z hz) (List.mem_rotate.mp (hrotu.symm ▸ hd'))
+    rw [← hrotu, 𝓇 _ hnu]
+    exact contourPerm_apply_mem hd.nodup (hcontour z hz) (𝔆.mp (hrotu.symm ▸ hd'))
   have hpV : ∀ d ∈ V, p d = V.formPerm d := by
     intro d hd'
-    rw [← hrotv, List.formPerm_rotate _ hnv]
-    exact contourPerm_apply_mem hd.nodup (hcontour z' hz') (List.mem_rotate.mp (hrotv.symm ▸ hd'))
+    rw [← hrotv, 𝓇 _ hnv]
+    exact contourPerm_apply_mem hd.nodup (hcontour z' hz') (𝔆.mp (hrotv.symm ▸ hd'))
   have hpVr : ∀ d ∈ V.reverse, p⁻¹ d = V.reverse.formPerm d := by
     intro d hd'
     rw [List.formPerm_reverse]
     apply p.injective
     have haux : V.formPerm (V.formPerm⁻¹ d) = d := V.formPerm.apply_symm_apply d
     rw [show p (p⁻¹ d) = d from p.apply_symm_apply d,
-      hpV _ (List.mem_of_formPerm_apply_mem (haux.symm ▸ List.mem_reverse.mp hd')), haux]
-  have hUn : U.Nodup := hrotu ▸ List.nodup_rotate.mpr hnu
+      hpV _ (𝓢 (haux.symm ▸ List.mem_reverse.mp hd')), haux]
+  have hUn : U.Nodup := hrotu ▸ 𝓍.mpr hnu
   have hpreU : a :: ds <+: U :=
     prefix_of_contour_chain p a ds (r ++ l) hn hUn (hch.imp fun _ _ h => h.1) hpU
   have hVr : V.reverse = b :: (r' ++ l').reverse := by simp [V]
   have hpreVr : (a :: ds).map m <+: V.reverse := by
     have hn' : ((a :: ds).map m).Nodup := hn.map m.injective
-    have hnVr : V.reverse.Nodup := List.nodup_reverse.mpr (hrotv ▸ List.nodup_rotate.mpr hnv)
+    have hnVr : V.reverse.Nodup := List.nodup_reverse.mpr (hrotv ▸ 𝓍.mpr hnv)
     rw [hVr] at hnVr hpVr ⊢
     exact prefix_of_contour_chain (⇑(p⁻¹)) b (ds.map m) _ hn' hnVr hinvchain hpVr
   have hpreV : (a :: ds).map label <+: FreeGroup.invRev (V.map label) := by
     let flip := fun (x : X × Bool) => (x.1, !x.2)
     have hmap := hpreVr.map (fun d => flip (label d))
     have hflip : ((a :: ds).map m).map (fun d => flip (label d)) = (a :: ds).map label := by
-      rw [List.map_map]
-      apply List.map_congr_left
+      rw [𝓛]
+      apply 𝓶
       intro d hd'
       have hh := hmate d hd'
       exact Prod.ext hh.1.symm hh.2.1.symm
     rw [hflip] at hmap
-    simpa only [FreeGroup.invRev, List.map_reverse, List.map_map, flip, Function.comp_def] using hmap
-  have hlabelU := congrArg (List.map label) hrotu
-  rw [List.map_rotate, (hd.face z hz).1] at hlabelU
-  have hlabelV := congrArg (List.map label) hrotv
-  rw [List.map_rotate, (hd.face z' hz').1] at hlabelV
+    simpa only [FreeGroup.invRev, 𝔂, 𝓛, flip, 𝔘] using hmap
+  have hlabelU := congrArg (𝔕 label) hrotu
+  rw [𝓈, (hd.face z hz).1] at hlabelU
+  have hlabelV := congrArg (𝔕 label) hrotv
+  rw [𝓈, (hd.face z' hz').1] at hlabelV
   let t := orientedRoot z'.1.1.1.val z'.1.2
   let j := (l' ++ [b]).length
   have hj : j ≤ t.length := by
     have hlen : z'.2.length = t.length := by
-      simpa only [t, List.length_map] using congrArg List.length (hd.face z' hz').1
+      simpa only [t, 𝓑] using congrArg 𝓳 (hd.face z' hz').1
     rw [← hlen, hv]
-    simp only [j, List.length_append, List.length_cons, List.length_nil]
+    simp only [j, 𝓀, 𝓎, 𝔈]
     omega
   have hlabelV' : (orientedRoot z'.1.1.1.val (!z'.1.2)).rotate (t.length - j) =
       FreeGroup.invRev (V.map label) := by
-    rw [← orientedRoot_invRev, invRev_rotation_at_complement _ _ (Nat.sub_le _ _)]
+    rw [← orientedRoot_invRev, invRev_rotation_at_complement _ _ (𝓌 _ _)]
     rw [show t.length - (t.length - j) = j by omega]
     exact congrArg FreeGroup.invRev hlabelV
   by_cases he : U.map label = FreeGroup.invRev (V.map label)
@@ -3942,7 +3945,7 @@ private theorem dipole_or_short_arc {D X G : Type*} [Group G] [Finite D] [Decida
       (orientedRoot_mem hS hsym z'.1.1.1 (!z'.1.2) (t.length - j))
       (by rwa [hlabelU, hlabelV']) ((a :: ds).map label) (by simp)
       (hlabelU.symm ▸ hpreU.map label) (hlabelV'.symm ▸ hpreV)
-    simpa only [List.length_rotate, List.length_map,
+    simpa only [𝓹, 𝓑,
       ← (hd.face z hz).1] using hbound
 
 /- Each part has only degree-two vertices after its first dart. A marked dart
@@ -3961,10 +3964,10 @@ private theorem arc_partition {D : Type*} (mark : D → Bool) (a : D) (xs : List
       refine ⟨b :: u, bs, ?_, ?_, ?_⟩
       · exact congrArg (a :: ·) hflat
       · intro v hv
-        rcases List.mem_cons.mp hv with rfl | hv
+        rcases 𝒴.mp hv with rfl | hv
         · refine ⟨by simp, ?_⟩
           intro d hd
-          rcases List.mem_cons.mp hd with rfl | hd
+          rcases 𝒴.mp hd with rfl | hd
           · exact hm
           · exact (hb (b :: u) (by simp)).2 d hd
         · exact hb v (by simp [hv])
@@ -3973,7 +3976,7 @@ private theorem arc_partition {D : Type*} (mark : D → Bool) (a : D) (xs : List
       refine ⟨[], (b :: u) :: bs, ?_, ?_, ?_⟩
       · exact congrArg (a :: ·) hflat
       · intro v hv
-        rcases List.mem_cons.mp hv with rfl | hv
+        rcases 𝒴.mp hv with rfl | hv
         · simp
         · exact hb v hv
       · simpa [hm] using hlen
@@ -3985,14 +3988,14 @@ private theorem arc_partition_bound {D : Type*} (parts : List (List D)) (L : ℕ
   | cons v parts ih =>
     have h₁ := hb v (by simp)
     have h₂ := ih (fun x hx => hb x (by simp [hx]))
-    simp only [List.flatten_cons, List.length_append, List.length_cons, Nat.mul_add, Nat.add_mul,
+    simp only [𝒲, 𝓀, 𝓎, 𝔓, 𝔔,
       one_mul]
     omega
 
 private theorem chain_of_part {D : Type*} {P : D → D → Prop} {parts : List (List D)}
     (h : parts.flatten.IsChain P) {u : List D} (hu : u ∈ parts) : u.IsChain P := by
-  obtain ⟨v, w, rfl⟩ := List.append_of_mem hu
-  rw [List.flatten_append, List.flatten_cons] at h
+  obtain ⟨v, w, rfl⟩ := 𝒵 hu
+  rw [𝒺, 𝒲] at h
   exact h.right_of_append.left_of_append
 
 private theorem chain_marked_parts {D : Type*} (p : Perm D) (mark : D → Bool)
@@ -4005,18 +4008,18 @@ private theorem chain_marked_parts {D : Type*} (p : Perm D) (mark : D → Bool)
     cases xs with
     | nil => simp
     | cons b xs =>
-      obtain ⟨hab, hbc⟩ := List.isChain_cons_cons.mp hc
-      exact List.isChain_cons_cons.mpr ⟨⟨hab, hm b (by simp)⟩,
-        ih hbc (fun d hd => hm d (List.mem_cons_of_mem b hd))⟩
+      obtain ⟨hab, hbc⟩ := 𝒧.mp hc
+      exact 𝒧.mpr ⟨⟨hab, hm b (by simp)⟩,
+        ih hbc (fun d hd => hm d (𝓒 b hd))⟩
 
 private theorem orientedRoot_ne_nil {X : Type*} {R : Set (Word X)} {S : Set (Word X × ℕ)}
     (hS : RelatorRootSystem R S) (t : S) (s : Bool) : orientedRoot t.val s ≠ [] := by
   have hroot := (hS.1 t.val t.property).1
   have hpos := (hS.1 t.val t.property).2.1
-  have hp : 0 < t.val.1.length := List.length_pos_iff.mpr hroot
+  have hp : 0 < t.val.1.length := 𝒣.mpr hroot
   have hl := orientedRoot_length t.val s
   rw [wordPower_length] at hl
-  exact List.length_pos_iff.mp (hl.symm ▸ Nat.mul_pos (by assumption) (by assumption))
+  exact 𝒣.mp (hl.symm ▸ 𝓧 (by assumption) (by assumption))
 
 private theorem contour_ne_nil {D X G : Type*} [Group G]
     (g : FreeGroup X →* G) (label : D → X × Bool) (src : D → G)
@@ -4039,41 +4042,41 @@ private theorem seven_marked_darts {D X G : Type*} [Group G] [Finite D] [Decidab
   let f := p * m
   let mark := fun d => decide (f (f d) ≠ d)
   change 7 ≤ (z.2.filter mark).length
-  have hz' : z.2 ∈ diagramFaces cs := List.mem_map_of_mem hz
-  have hn := hd.nodup.sublist (List.sublist_flatten_of_mem hz')
+  have hz' : z.2 ∈ diagramFaces cs := 𝒳 hz
+  have hn := hd.nodup.sublist (𝒢 hz')
   have he : z.2 ≠ [] := contour_ne_nil g label src hS (hd.face z hz)
   obtain ⟨a, l, r, hsplit, hchoose⟩ :
       ∃ a l r, z.2 = l ++ a :: r ∧ ((∃ d ∈ z.2, mark d = true) → mark a = true) := by
     by_cases hm : ∃ d ∈ z.2, mark d = true
     · obtain ⟨a, ha, hm⟩ := hm
-      obtain ⟨l, r, he⟩ := List.append_of_mem ha
+      obtain ⟨l, r, he⟩ := 𝒵 ha
       exact ⟨a, l, r, he, fun _ => hm⟩
-    · obtain ⟨a, r, ha⟩ := List.exists_cons_of_ne_nil he
+    · obtain ⟨a, r, ha⟩ := 𝒾 he
       exact ⟨a, [], r, ha, fun h => (hm h).elim⟩
   let xs := r ++ l
   have hperm : (a :: xs).Perm z.2 := by
     rw [hsplit]
-    exact (List.perm_append_comm (l₁ := l) (l₂ := a :: r)).symm
+    exact (𝒽 (l₁ := l) (l₂ := a :: r)).symm
   have hlen := hperm.length_eq
   have hn' := hperm.nodup_iff.mpr hn
   have hform : (a :: xs).formPerm = z.2.formPerm := by
     rw [hsplit]
     exact formPerm_append_rotated l (a :: r) (hsplit ▸ hn)
   have hc : (a :: xs).IsChain (fun d e => p d = e) := by
-    rw [List.isChain_iff_getElem]
+    rw [𝒹]
     intro i hi
-    have hm := hperm.mem_iff.mp (List.getElem_mem (l := a :: xs) (n := i) (by omega))
+    have hm := hperm.mem_iff.mp (𝓅 (l := a :: xs) (n := i) (by omega))
     rw [show p (a :: xs)[i] = z.2.formPerm (a :: xs)[i] from
-      contourPerm_apply_mem hd.nodup hz' hm, ← hform, List.formPerm_apply_lt_getElem _ hn' _ hi]
+      contourPerm_apply_mem hd.nodup hz' hm, ← hform, 𝒱 _ hn' _ hi]
   obtain ⟨u, bs, hflat, hpart, hcount⟩ := arc_partition mark a xs
   let parts := (a :: u) :: bs
   have hflat' : parts.flatten = a :: xs := hflat
   have hsix : ∀ v ∈ parts, 6 * v.length < z.2.length := by
     intro v hv
-    obtain ⟨d, ds, rfl⟩ := List.exists_cons_of_ne_nil (hpart v hv).1
-    have hdf : d ∈ parts.flatten := List.mem_flatten.mpr ⟨d :: ds, hv, by simp⟩
+    obtain ⟨d, ds, rfl⟩ := 𝒾 (hpart v hv).1
+    have hdf : d ∈ parts.flatten := 𝒭.mpr ⟨d :: ds, hv, by simp⟩
     have hdmem := hperm.mem_iff.mp (hflat' ▸ hdf : d ∈ a :: xs)
-    have hdn := hn'.sublist (hflat' ▸ List.sublist_flatten_of_mem hv)
+    have hdn := hn'.sublist (hflat' ▸ 𝒢 hv)
     have hchain := chain_of_part (hflat'.symm ▸ hc) hv
     have hmarks := chain_marked_parts p mark hchain (hpart (d :: ds) hv).2
     have hchain' : (d :: ds).IsChain (fun d e => p d = e ∧ f (f e) = e) :=
@@ -4083,8 +4086,8 @@ private theorem seven_marked_darts {D X G : Type*} [Group G] [Finite D] [Decidab
   rw [hflat', hlen] at hbound
   have hseven : 7 ≤ parts.length := by
     by_contra! he'
-    have hh := Nat.mul_le_mul_right (z.2.length - 1) (show parts.length ≤ 6 by omega)
-    have hpos : 0 < z.2.length := List.length_pos_iff.mpr he
+    have hh := 𝓔 (z.2.length - 1) (show parts.length ≤ 6 by omega)
+    have hpos : 0 < z.2.length := 𝒣.mpr he
     omega
   have hfilter : ((a :: xs).filter mark).length = (z.2.filter mark).length :=
     (hperm.filter mark).length_eq
@@ -4094,11 +4097,11 @@ private theorem seven_marked_darts {D X G : Type*} [Group G] [Finite D] [Decidab
     have hnil : xs.filter mark = [] := by
       apply List.eq_nil_iff_forall_not_mem.mpr
       intro d hd
-      obtain ⟨hd, hd'⟩ := List.mem_filter.mp hd
-      exact hex ⟨d, hperm.mem_iff.mp (List.mem_cons_of_mem a hd), hd'⟩
+      obtain ⟨hd, hd'⟩ := 𝔇.mp hd
+      exact hex ⟨d, hperm.mem_iff.mp (𝓒 a hd), hd'⟩
     change 7 ≤ parts.length at hseven
     change parts.length = (xs.filter mark).length + 1 at hcount
-    simp only [hnil, List.length_nil, Nat.zero_add] at hcount
+    simp only [hnil, 𝔈, Nat.zero_add] at hcount
     omega
   | true =>
     rw [← hfilter]
@@ -4109,15 +4112,14 @@ private theorem seven_marked_darts {D X G : Type*} [Group G] [Finite D] [Decidab
 /- Every inactive dart contributes a singleton class to each quotient. -/
 private theorem relCount_restrict {D : Type*} [Finite D] {P : D → Prop} (s : Setoid D)
     (h : ∀ x y, ¬ P x → s.r x y → x = y) :
-    relCount s = relCount (Setoid.comap (Subtype.val : {x // P x} → D) s) +
-      Nat.card {x // ¬ P x} := by
+    relCount s = relCount (Setoid.comap (Subtype.val : {x // P x} → D) s) + 𝒠 {x // ¬ P x} := by
   classical
   let A := {x // P x}
   let B := {x // ¬ P x}
   let t := Setoid.comap (Subtype.val : A → D) s
   let f : Quotient t ⊕ B → Quotient s :=
     Sum.elim (Quotient.map Subtype.val (fun _ _ he => he)) (fun b => Quotient.mk s b.val)
-  have hf : Function.Bijective f := by
+  have hf : 𝓉 f := by
     constructor
     · intro u v he
       rcases u with u | u <;> rcases v with v | v
@@ -4136,7 +4138,7 @@ private theorem relCount_restrict {D : Type*} [Finite D] {P : D → Prop} (s : S
       by_cases hd : P d
       · exact ⟨Sum.inl (Quotient.mk t ⟨d, hd⟩), rfl⟩
       · exact ⟨Sum.inr ⟨d, hd⟩, rfl⟩
-  exact (Nat.card_congr (Equiv.ofBijective f hf)).symm.trans Nat.card_sum
+  exact (𝒶 (Equiv.ofBijective f hf)).symm.trans Nat.card_sum
 
 private theorem restriction_of_fixed_compl {D : Type*} {P : D → Prop} (p : Perm D)
     (hp : ∀ d, ¬ P d → p d = d) : ∀ d, P (p d) ↔ P d := by
@@ -4151,8 +4153,7 @@ private theorem restriction_of_fixed_compl {D : Type*} {P : D → Prop} (p : Per
 
 private theorem relCount_cycle_restrict {D : Type*} [Finite D] {P : D → Prop}
     (p : Perm D) (hp : ∀ d, ¬ P d → p d = d) :
-    relCount (cycleRel p) = relCount (cycleRel (p.subtypePerm (restriction_of_fixed_compl p hp))) +
-      Nat.card {x // ¬ P x} := by
+    relCount (cycleRel p) = relCount (cycleRel (p.subtypePerm (restriction_of_fixed_compl p hp))) + 𝒠 {x // ¬ P x} := by
   rw [relCount_restrict (cycleRel p) (fun x y hx h => h.eq_of_left (hp x hx))]
   congr 1
   congr 1
@@ -4222,11 +4223,11 @@ private theorem spherical_restrict {D : Type*} [Finite D] {P : D → Prop}
   have hD := card_compl_add (D := D) P
   change Spherical p' q'
   unfold Spherical at hs ⊢
-  change relCount (componentRel p q) = relCount (componentRel p' q') + Nat.card B at hc
-  change relCount (cycleRel (p * q)) = relCount (cycleRel (p' * q')) + Nat.card B at hcf
-  change relCount (cycleRel p) = relCount (cycleRel p') + Nat.card B at hcp
-  change relCount (cycleRel q) = relCount (cycleRel q') + Nat.card B at hcq
-  change Nat.card {x // P x} + Nat.card B = Nat.card D at hD
+  change relCount (componentRel p q) = relCount (componentRel p' q') + 𝒠 B at hc
+  change relCount (cycleRel (p * q)) = relCount (cycleRel (p' * q')) + 𝒠 B at hcf
+  change relCount (cycleRel p) = relCount (cycleRel p') + 𝒠 B at hcp
+  change relCount (cycleRel q) = relCount (cycleRel q') + 𝒠 B at hcq
+  change 𝒠 {x // P x} + 𝒠 B = 𝒠 D at hD
   omega
 
 private theorem reduced_spherical_diagram_empty {D X G : Type*} [Group G] [Finite D]
@@ -4248,15 +4249,15 @@ private theorem reduced_spherical_diagram_empty {D X G : Type*} [Group G] [Finit
   let Q : Perm A := m.subtypePerm (restriction_of_fixed_compl m hq)
   have hs : Spherical P Q := spherical_restrict hd.spherical hp hq
   have hzface (d : D) (h : active d) : ∃ z ∈ cs, d ∈ z.2 := by
-    obtain ⟨v, hv, hdv⟩ := List.mem_flatten.mp h
-    obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hv
+    obtain ⟨v, hv, hdv⟩ := 𝒭.mp h
+    obtain ⟨z, hz, rfl⟩ := 𝔐.mp hv
     exact ⟨z, hz, hdv⟩
   have hadart (z : DiagramContour D S) (hz : z ∈ cs) {d : D} (h : d ∈ z.2) : active d :=
-    List.mem_flatten.mpr ⟨z.2, List.mem_map_of_mem hz, h⟩
+    𝒭.mpr ⟨z.2, 𝒳 hz, h⟩
   haveI : Nonempty A := by
-    obtain ⟨z, l, hl⟩ := List.exists_cons_of_ne_nil hne
+    obtain ⟨z, l, hl⟩ := 𝒾 hne
     have hz : z ∈ cs := by simp [hl]
-    obtain ⟨a, v, hv⟩ := List.exists_cons_of_ne_nil (contour_ne_nil g label src hS (hd.face z hz))
+    obtain ⟨a, v, hv⟩ := 𝒾 (contour_ne_nil g label src hS (hd.face z hz))
     exact ⟨⟨a, hadart z hz (by simp [hv])⟩⟩
   have hq₀ (d : A) : Q d ≠ d := fun h => (hd.fixed d.val).mp (congrArg Subtype.val h) d.property
   have hq₂ (d : A) : Q (Q d) = d := Subtype.ext (hd.invol d.val)
@@ -4265,19 +4266,19 @@ private theorem reduced_spherical_diagram_empty {D X G : Type*} [Group G] [Finit
     obtain ⟨z, hz, hmz⟩ := hzface _ hmd
     have hne' : m d.val ≠ d.val := fun h => (hd.fixed d.val).mp h d.property
     exact fun h => no_fixed_vertex_of_reduced g label src hS hsym hred hd.nodup hd.invol hd.mate
-      hne' (List.mem_map_of_mem hz) hmz (hd.face z hz) (congrArg Subtype.val h)
+      hne' (𝒳 hz) hmz (hd.face z hz) (congrArg Subtype.val h)
   have hface (c : Quotient (cycleRel P)) :
-      7 ≤ Nat.card {x : A // Quotient.mk (cycleRel P) x = c ∧
+      7 ≤ 𝒠 {x : A // Quotient.mk (cycleRel P) x = c ∧
         (P * Q) ((P * Q) x) ≠ x} := by
     obtain ⟨d, rfl⟩ := Quotient.exists_rep c
     obtain ⟨z, hz, hdz⟩ := hzface d.val d.property
     let mark := fun x : D => decide ((p * m) ((p * m) x) ≠ x)
     let marks := z.2.filter mark
     have hmarks : 7 ≤ marks.length := seven_marked_darts g label src hS hsym hsmall hd hr hz
-    have hzmem : z.2 ∈ diagramFaces cs := List.mem_map_of_mem hz
-    have hn : marks.Nodup := (hd.nodup.sublist (List.sublist_flatten_of_mem hzmem)).filter _
+    have hzmem : z.2 ∈ diagramFaces cs := 𝒳 hz
+    have hn : marks.Nodup := (hd.nodup.sublist (𝒢 hzmem)).filter _
     have hmem (i : Fin marks.length) : marks[i] ∈ z.2 ∧ (p * m) ((p * m) marks[i]) ≠ marks[i] :=
-      let h := List.mem_filter.mp (List.getElem_mem (l := marks) i.isLt)
+      let h := 𝔇.mp (𝓅 (l := marks) i.isLt)
       ⟨h.1, of_decide_eq_true h.2⟩
     let e (i : Fin marks.length) : A := ⟨marks[i], hadart z hz (hmem i).1⟩
     have heq (i : Fin marks.length) : Quotient.mk (cycleRel P) (e i) = Quotient.mk (cycleRel P) d := by
@@ -4287,10 +4288,10 @@ private theorem reduced_spherical_diagram_empty {D X G : Type*} [Group G] [Finit
     let j (i : Fin marks.length) : {x : A // Quotient.mk (cycleRel P) x = Quotient.mk (cycleRel P) d ∧
         (P * Q) ((P * Q) x) ≠ x} :=
       ⟨e i, heq i, fun h => (hmem i).2 (congrArg Subtype.val h)⟩
-    have hj : Function.Injective j := by
+    have hj : 𝒻 j := by
       intro i k h
       exact hn.get_inj_iff.mp (congrArg (fun v => v.val.val) h)
-    exact hmarks.trans (by simpa using Nat.card_le_card_of_injective j hj)
+    exact hmarks.trans (by simpa using 𝓩 j hj)
   exact spherical_degree_contradiction hs hq₀ hq₂ hf₀ hface
 
 private theorem diagram_count_zero {D X G : Type*} [Group G] [Finite D] [DecidableEq D]
@@ -4302,7 +4303,7 @@ private theorem diagram_count_zero {D X G : Type*} [Group G] [Finite D] [Decidab
     {cs : List (DiagramContour D S)} {m : Perm D}
     (hd : SphericalDiagram g label src cs m) : diagramCount g cs = 0 := by
   generalize hn : cs.length = n
-  induction n using Nat.strong_induction_on generalizing cs m with
+  induction n using 𝓁 generalizing cs m with
   | h n ih =>
     by_cases he : DiagramDipole label cs m
     · obtain ⟨cs', m', hlt, hd', heq⟩ := dipole_reduces g label src hS hred hk hd he
@@ -4335,7 +4336,7 @@ private theorem signedFaceCount_eq_one_of_identity {X : Type*} (R : Set (Word X)
   have hzero := diagram_count_zero q _ _ hS hred hsym hsmall (relatorRoot_killed hS) hd
   rw [← FreeGroup.mk_toWord (x := w), signedFaceCount_mk]
   change Multiplicative.ofAdd ((letters.map (signedFaceTerm q)).sum) = 1
-  rw [← hletters, List.map_map]
+  rw [← hletters, 𝓛]
   change Multiplicative.ofAdd (diagramCount q zs) = 1
   exact congrArg Multiplicative.ofAdd hzero
 
@@ -4343,7 +4344,7 @@ private theorem faceBoundary_injective {X : Type*} (R : Set (Word X))
     (hred : ∀ r ∈ R, FreeGroup.IsCyclicallyReduced r)
     (hsym : IsSymmetrized R) (hsmall : SmallCancellationOneSixth R)
     (S : Set (Word X × ℕ)) (hS : RelatorRootSystem R S) :
-    Function.Injective (faceBoundary (PresentedGroup.mk (FreeGroup.mk '' R)) S
+    𝒻 (faceBoundary (PresentedGroup.mk (FreeGroup.mk '' R)) S
       (relatorRoot_killed hS)) := by
   intro a b hab
   have hz : faceBoundary (PresentedGroup.mk (FreeGroup.mk '' R)) S

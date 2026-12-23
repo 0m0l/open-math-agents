@@ -1,718 +1,414 @@
 import OMAReductions.R_arxiv_2605_20131_R1
-import Mathlib
 
-/-!
-# Proof of `arxiv-2605.20131.R1.H2`
+open MvPolynomial Finset
 
-We prove that for every `n : ℕ` and every partition `shape : Nat.Partition n`, there exist
-universal integer weights `weights : Nat.Partition n →₀ ℤ` such that for all `A : ℕ`,
-`MvPolynomial.msymm (Fin A) ℤ shape =
-  weights.sum (fun part c => MvPolynomial.C c * MvPolynomial.hsymmPart (Fin A) ℤ part)`.
+namespace OMAH2
 
-The proof has four self-contained parts:
-1. **Homogeneity**: `msymm`, `esymm`, `hsymm`, `esymmPart`, and `hsymmPart` are homogeneous of
-   their natural degrees.
-2. **Elementary-to-homogeneous transition**: Via the power-series identity
-   `(∏ j, (1 - X_j T)) * (∏ j, ∑ m, X_j^m T^m) = 1`, we derive
-   `∑_{i=0}^k (-1)^i e_i h_{k-i} = 0` (`k ≥ 1`), whence by induction every `esymm` and every
-   `esymmPart` lies in the `ℤ`-span of `hsymmPart` of the same degree.
-3. **Monomial-to-homogeneous at `A = n`**: Applying Mathlib's fundamental theorem of symmetric
-   polynomials (`MvPolynomial.esymmAlgEquiv`) at `A = n` and extracting the degree-`n` homogeneous
-   component expresses `msymm (Fin n) ℤ shape` as a `ℤ`-linear combination of `esymmPart`, hence of
-   `hsymmPart`.
-4. **Stability in `A`**: The restriction homomorphism `Fin B → Fin A` (for `A ≤ B`, sending extra
-   variables to `0`) preserves `msymm` and `hsymmPart`, which immediately gives `A ≤ n`; for
-   `A ≥ n`, symmetry and degree-`n` homogeneity imply that restriction to `Fin n` is injective.
--/
+section Gen
 
-namespace Arxiv260520131H2
+variable {σ : Type*} [Fintype σ] [DecidableEq σ]
 
-open MvPolynomial
-open scoped BigOperators
+lemma prodX_eq (s : Multiset σ) :
+    ((s.map (X : σ → MvPolynomial σ ℤ)).prod) = monomial (Multiset.toFinsupp s) 1 := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, ih, ← Multiset.singleton_add, map_add,
+      Multiset.toFinsupp_singleton, X, monomial_mul, one_mul]
 
-/-! ### Part 1: Homogeneity of symmetric polynomial families -/
+lemma coeff_hsymm (d : σ →₀ ℕ) (k : ℕ) :
+    coeff d (hsymm σ ℤ k) = if d.degree = k then 1 else 0 := by
+  simp only [hsymm, coeff_sum, prodX_eq, coeff_monomial]
+  split_ifs with h
+  · have hc : Multiset.card (Finsupp.toMultiset d) = k := by
+      rw [Finsupp.card_toMultiset]; exact h
+    change (∑ s : Sym σ k, if Multiset.toFinsupp (s : Multiset σ) = d then (1:ℤ) else 0) = 1
+    rw [Fintype.sum_eq_single (Sym.mk (Finsupp.toMultiset d) hc)]
+    · simp
+    · intro s hs
+      rw [if_neg]
+      intro he
+      apply hs
+      apply Sym.coe_injective
+      simp [← he]
+  · apply Finset.sum_eq_zero
+    intro s _
+    rw [if_neg]
+    intro he
+    apply h
+    rw [← he, Finsupp.degree_apply]
+    have := Finsupp.card_toMultiset (Multiset.toFinsupp (s : Multiset σ))
+    rw [Multiset.toFinsupp_toMultiset] at this
+    rw [Sym.card_coe] at this
+    exact this.symm
 
-private lemma isHomogeneous_multiset_prod_X {A : ℕ} (m : Multiset (Fin A)) :
-    (m.map (X (R := ℤ))).prod.IsHomogeneous m.card := by
-  induction m using Multiset.induction_on with
-  | empty =>
-    simpa using isHomogeneous_one (Fin A) ℤ
+lemma card_support_le (d : σ →₀ ℕ) : d.support.card ≤ d.degree := by
+  rw [Finsupp.degree_apply, Finset.card_eq_sum_ones]
+  apply Finset.sum_le_sum
+  intro i hi
+  exact Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)
+
+lemma indic_apply (t : Finset σ) (j : σ) :
+    (∑ i ∈ t, Finsupp.single i 1 : σ →₀ ℕ) j = if j ∈ t then 1 else 0 := by
+  rw [Finsupp.finsetSum_apply]
+  simp [Finsupp.single_apply]
+
+lemma indic_le (t : Finset σ) (d : σ →₀ ℕ) :
+    (∑ i ∈ t, Finsupp.single i 1 : σ →₀ ℕ) ≤ d ↔ t ⊆ d.support := by
+  constructor
+  · intro h j hj
+    have := h j
+    rw [indic_apply, if_pos hj] at this
+    exact Finsupp.mem_support_iff.mpr (by omega)
+  · intro h j
+    rw [indic_apply]
+    split_ifs with hj
+    · exact Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp (h hj))
+    · exact Nat.zero_le _
+
+lemma indic_degree (t : Finset σ) :
+    (∑ i ∈ t, Finsupp.single i 1 : σ →₀ ℕ).degree = t.card := by
+  rw [map_sum]
+  simp
+
+lemma coeff_eh (d : σ →₀ ℕ) (k i : ℕ) (hi : i ≤ k) :
+    coeff d (esymm σ ℤ i * hsymm σ ℤ (k - i)) =
+      if d.degree = k then ((d.support.card.choose i : ℕ) : ℤ) else 0 := by
+  rw [esymm_eq_sum_monomial, Finset.sum_mul, coeff_sum]
+  simp only [coeff_monomial_mul', coeff_hsymm, one_mul, indic_le]
+  rw [← Finset.sum_subset (Finset.powersetCard_mono (Finset.subset_univ d.support))]
+  · have hS := card_support_le d
+    have key : ∀ t ∈ powersetCard i d.support,
+        (if t ⊆ d.support then
+          (if (d - ∑ i ∈ t, Finsupp.single i 1).degree = k - i then (1 : ℤ) else 0) else 0) =
+          if d.degree = k then 1 else 0 := by
+      intro t ht
+      rw [Finset.mem_powersetCard] at ht
+      rw [if_pos ht.1]
+      have hle := (indic_le t d).mpr ht.1
+      have hdeg : (d - ∑ i ∈ t, Finsupp.single i 1).degree + t.card = d.degree := by
+        rw [← indic_degree, ← map_add, tsub_add_cancel_of_le hle]
+      have htc : t.card ≤ d.support.card := Finset.card_le_card ht.1
+      rw [ht.2] at hdeg htc
+      by_cases hd : d.degree = k
+      · rw [if_pos hd, if_pos (by omega)]
+      · rw [if_neg hd, if_neg (by omega)]
+    rw [Finset.sum_congr rfl key, Finset.sum_const, Finset.card_powersetCard]
+    split_ifs <;> simp
+  · intro t _ ht
+    rw [if_neg]
+    intro h
+    exact ht (Finset.mem_powersetCard.mpr ⟨h, (Finset.mem_powersetCard.mp ‹_›).2⟩)
+
+lemma eh_identity (k : ℕ) (hk : 0 < k) :
+    ∑ i ∈ Finset.range (k+1), ((-1 : ℤ)^i) • (esymm σ ℤ i * hsymm σ ℤ (k - i)) = 0 := by
+  ext d
+  rw [coeff_sum, coeff_zero]
+  rw [Finset.sum_congr rfl (fun i hi => by
+    rw [coeff_smul, coeff_eh d k i (by have := Finset.mem_range.mp hi; omega)])]
+  by_cases hd : d.degree = k
+  · simp only [if_pos hd, smul_eq_mul]
+    have hS := card_support_le d
+    have hne : d.support.card ≠ 0 := by
+      intro h0
+      rw [Finset.card_eq_zero, Finsupp.support_eq_empty] at h0
+      subst h0
+      simp at hd
+      omega
+    rw [← Finset.sum_subset (Finset.range_subset_range.mpr (show d.support.card + 1 ≤ k + 1 by omega))]
+    · exact Int.alternating_sum_range_choose_of_ne hne
+    · intro i _ hi
+      rw [Finset.mem_range] at hi
+      rw [Nat.choose_eq_zero_of_lt (by omega)]
+      simp
+  · simp [if_neg hd]
+
+lemma esymm_mem_adjoin (k : ℕ) :
+    esymm σ ℤ k ∈ Algebra.adjoin ℤ (Set.range (hsymm σ ℤ)) := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · rw [esymm_zero]; exact Subalgebra.one_mem _
+  · have h := eh_identity (σ := σ) k hk
+    rw [Finset.sum_range_succ, Nat.sub_self, hsymm_zero, mul_one] at h
+    have h2 : ((-1 : ℤ)^k * (-1)^k) = 1 := by rw [← mul_pow]; simp
+    have : esymm σ ℤ k = -((-1 : ℤ)^k • ∑ i ∈ Finset.range k,
+        ((-1 : ℤ)^i) • (esymm σ ℤ i * hsymm σ ℤ (k - i))) := by
+      have h3 := eq_neg_of_add_eq_zero_right h
+      calc esymm σ ℤ k = ((-1 : ℤ)^k * (-1)^k) • esymm σ ℤ k := by rw [h2, one_smul]
+        _ = (-1 : ℤ)^k • ((-1 : ℤ)^k • esymm σ ℤ k) := mul_smul _ _ _
+        _ = _ := by rw [h3, smul_neg]
+    rw [this]
+    apply neg_mem
+    apply Subalgebra.smul_mem
+    apply Subalgebra.sum_mem
+    intro i hi
+    apply Subalgebra.smul_mem
+    exact mul_mem (ih i (Finset.mem_range.mp hi)) (Algebra.subset_adjoin ⟨_, rfl⟩)
+
+def unionP {a b : ℕ} (μ : Nat.Partition a) (ν : Nat.Partition b) : Nat.Partition (a+b) where
+  parts := μ.parts + ν.parts
+  parts_pos := by
+    intro i hi
+    rcases Multiset.mem_add.mp hi with h | h
+    exacts [μ.parts_pos h, ν.parts_pos h]
+  parts_sum := by rw [Multiset.sum_add, μ.parts_sum, ν.parts_sum]
+
+lemma hsymmPart_union {a b : ℕ} (μ : Nat.Partition a) (ν : Nat.Partition b) :
+    hsymmPart σ ℤ (unionP μ ν) = hsymmPart σ ℤ μ * hsymmPart σ ℤ ν := by
+  simp [hsymmPart, unionP, Multiset.map_add, Multiset.prod_add]
+
+def hsub : Submonoid (MvPolynomial σ ℤ) where
+  carrier := {p | ∃ k, ∃ μ : Nat.Partition k, p = hsymmPart σ ℤ μ}
+  one_mem' := ⟨0, .indiscrete 0, (hsymmPart_zero ..).symm⟩
+  mul_mem' := by
+    rintro _ _ ⟨a, μ, rfl⟩ ⟨b, ν, rfl⟩
+    exact ⟨a+b, unionP μ ν, (hsymmPart_union ..).symm⟩
+
+lemma isHom_prodX (s : Multiset σ) :
+    IsHomogeneous ((s.map (X : σ → MvPolynomial σ ℤ)).prod) (Multiset.card s) := by
+  induction s using Multiset.induction_on with
+  | empty => simpa using isHomogeneous_one (σ := σ) (R := ℤ)
   | cons a s ih =>
     rw [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons, add_comm]
     exact (isHomogeneous_X ℤ a).mul ih
 
-private lemma isHomogeneous_msymm {A n : ℕ} (shape : Nat.Partition n) :
-    (msymm (Fin A) ℤ shape).IsHomogeneous n := by
-  classical
-  unfold msymm
-  refine IsHomogeneous.sum _ _ _ fun s _ => ?_
-  have h := isHomogeneous_multiset_prod_X s.1.1
-  rwa [s.1.2] at h
+lemma isHom_hsymm (k : ℕ) : IsHomogeneous (hsymm σ ℤ k) k := by
+  apply IsHomogeneous.sum
+  intro s _
+  have := isHom_prodX (s : Multiset σ)
+  rwa [Sym.card_coe] at this
 
-private lemma isHomogeneous_hsymm (A k : ℕ) :
-    (hsymm (Fin A) ℤ k).IsHomogeneous k := by
-  classical
-  unfold hsymm
-  refine IsHomogeneous.sum _ _ _ fun s _ => ?_
-  have h := isHomogeneous_multiset_prod_X s.1
-  rwa [s.2] at h
-
-private lemma isHomogeneous_esymm (A k : ℕ) :
-    (esymm (Fin A) ℤ k).IsHomogeneous k := by
-  classical
-  unfold esymm
-  refine IsHomogeneous.sum _ _ _ fun t ht => ?_
-  have hcard : t.card = k := (Finset.mem_powersetCard.mp ht).2
-  have hprod : (∏ i ∈ t, (X i : MvPolynomial (Fin A) ℤ)).IsHomogeneous t.card := by
-    clear ht hcard
-    induction t using Finset.induction_on with
-    | empty => simpa using isHomogeneous_one (Fin A) ℤ
-    | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.card_insert_of_notMem ha, add_comm]
-      exact (isHomogeneous_X ℤ a).mul ih
-  rwa [hcard] at hprod
-
-private lemma isHomogeneous_multiset_prod {A : ℕ} (f : ℕ → MvPolynomial (Fin A) ℤ)
-    (hf : ∀ k, (f k).IsHomogeneous k) (m : Multiset ℕ) :
-    (m.map f).prod.IsHomogeneous m.sum := by
-  induction m using Multiset.induction_on with
-  | empty => simpa using isHomogeneous_one (Fin A) ℤ
+lemma isHom_hsymmPart_aux (l : Multiset ℕ) :
+    IsHomogeneous ((l.map (hsymm σ ℤ)).prod) l.sum := by
+  induction l using Multiset.induction_on with
+  | empty => simpa using isHomogeneous_one (σ := σ) (R := ℤ)
   | cons a s ih =>
     rw [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
-    exact (hf a).mul ih
+    exact (isHom_hsymm a).mul ih
 
-private lemma isHomogeneous_hsymmPart {A n : ℕ} (part : Nat.Partition n) :
-    (hsymmPart (Fin A) ℤ part).IsHomogeneous n := by
-  have h := isHomogeneous_multiset_prod (hsymm (Fin A) ℤ) (isHomogeneous_hsymm A) part.parts
-  rwa [part.parts_sum] at h
+lemma isHom_hsymmPart {k : ℕ} (μ : Nat.Partition k) : IsHomogeneous (hsymmPart σ ℤ μ) k := by
+  have := isHom_hsymmPart_aux (σ := σ) μ.parts
+  rwa [μ.parts_sum] at this
 
-private lemma isSymmetric_multiset_prod {A : ℕ} (f : ℕ → MvPolynomial (Fin A) ℤ)
-    (hf : ∀ k, (f k).IsSymmetric) (m : Multiset ℕ) :
-    (m.map f).prod.IsSymmetric := by
-  induction m using Multiset.induction_on with
-  | empty => simp [IsSymmetric.one]
-  | cons a s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons]
-    exact (hf a).mul ih
+lemma isHom_msymm {k : ℕ} (μ : Nat.Partition k) : IsHomogeneous (msymm σ ℤ μ) k := by
+  apply IsHomogeneous.sum
+  intro s _
+  have := isHom_prodX (s.1 : Multiset σ)
+  rwa [Sym.card_coe] at this
 
-private lemma isSymmetric_hsymmPart {A n : ℕ} (part : Nat.Partition n) :
-    (hsymmPart (Fin A) ℤ part).IsSymmetric :=
-  isSymmetric_multiset_prod (hsymm (Fin A) ℤ) (hsymm_isSymmetric (Fin A) ℤ) part.parts
+end Gen
 
-/-! ### Part 2: Power-series identity relating `esymm` and `hsymm` -/
 
-private lemma coeff_zero_X_mul {R : Type*} [CommRing R] (f : PowerSeries R) :
-    PowerSeries.coeff 0 (PowerSeries.X * f) = 0 := by
-  rw [PowerSeries.coeff_mul, Finset.Nat.antidiagonal_zero]
-  simp [PowerSeries.coeff_X]
+section Base
 
-private lemma coeff_succ_X_mul {R : Type*} [CommRing R] (f : PowerSeries R) (k : ℕ) :
-    PowerSeries.coeff (k + 1) (PowerSeries.X * f) = PowerSeries.coeff k f := by
-  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i (PowerSeries.X : PowerSeries R) * PowerSeries.coeff j f)]
-  rw [Finset.sum_eq_single 1]
-  · simp [PowerSeries.coeff_X]
-  · intro i _ hne
-    simp [PowerSeries.coeff_X, hne]
-  · intro h1
-    exact False.elim (h1 (Finset.mem_range.mpr (by omega)))
+lemma msymm_mem_adjoin_h (n : ℕ) (la : Nat.Partition n) :
+    msymm (Fin n) ℤ la ∈ Algebra.adjoin ℤ (Set.range (hsymm (Fin n) ℤ)) := by
+  obtain ⟨p, hp⟩ := esymmAlgHom_fin_surjective ℤ (le_refl n)
+    ⟨msymm (Fin n) ℤ la, msymm_isSymmetric (Fin n) ℤ la⟩
+  have h1 := congrArg Subtype.val hp
+  rw [esymmAlgHom_apply] at h1
+  change _ = msymm (Fin n) ℤ la at h1
+  rw [← h1]
+  have h2 : aeval (fun i : Fin n => esymm (Fin n) ℤ (i+1)) p ∈
+      Algebra.adjoin ℤ (Set.range (fun i : Fin n => esymm (Fin n) ℤ (i+1))) := by
+    rw [Algebra.adjoin_range_eq_range_aeval]; exact ⟨p, rfl⟩
+  refine Algebra.adjoin_le ?_ h2
+  rintro _ ⟨i, rfl⟩
+  exact esymm_mem_adjoin _
 
-private lemma one_sub_C_mul_X_mul_geom {R : Type*} [CommRing R] (r : R) :
-    (1 - PowerSeries.C r * PowerSeries.X) * PowerSeries.mk (fun m => r ^ m) = 1 := by
-  ext k
-  cases k with
-  | zero =>
-    rw [sub_mul, one_mul, mul_assoc, map_sub, PowerSeries.coeff_C_mul, coeff_zero_X_mul]
-    simp
-  | succ k =>
-    rw [sub_mul, one_mul, mul_assoc, map_sub, PowerSeries.coeff_C_mul, coeff_succ_X_mul,
-      PowerSeries.coeff_mk, PowerSeries.coeff_mk, PowerSeries.coeff_one,
-      if_neg (Nat.succ_ne_zero k), pow_succ', sub_self]
+lemma comp_mem (n : ℕ) (p : MvPolynomial (Fin n) ℤ)
+    (hp : p ∈ Algebra.adjoin ℤ (Set.range (hsymm (Fin n) ℤ))) :
+    homogeneousComponent n p ∈
+      Submodule.span ℤ (Set.range (fun μ : Nat.Partition n => hsymmPart (Fin n) ℤ μ)) := by
+  have h1 : p ∈ Submodule.span ℤ ((hsub : Submonoid (MvPolynomial (Fin n) ℤ)) : Set _) := by
+    have : p ∈ Subalgebra.toSubmodule (Algebra.adjoin ℤ (Set.range (hsymm (Fin n) ℤ))) := hp
+    rw [Algebra.adjoin_eq_span] at this
+    refine Submodule.span_mono ?_ this
+    apply Submonoid.closure_le.mpr
+    rintro _ ⟨k, rfl⟩
+    exact ⟨k, .indiscrete k, (hsymmPart_indiscrete ..).symm⟩
+  have h2 : Submodule.span ℤ ((hsub : Submonoid (MvPolynomial (Fin n) ℤ)) : Set _) ≤
+      (Submodule.span ℤ (Set.range (fun μ : Nat.Partition n => hsymmPart (Fin n) ℤ μ))).comap
+        (homogeneousComponent n) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨k, μ, rfl⟩
+    simp only [SetLike.mem_coe, Submodule.mem_comap]
+    rw [homogeneousComponent_of_mem ((mem_homogeneousSubmodule _ _).mpr (isHom_hsymmPart μ))]
+    split_ifs with h
+    · subst h; exact Submodule.subset_span ⟨μ, rfl⟩
+    · exact zero_mem _
+  exact h2 h1
 
-private noncomputable def elemPS {A : ℕ} (s : Finset (Fin A)) :
-    PowerSeries (MvPolynomial (Fin A) ℤ) :=
-  ∏ j ∈ s, (1 - PowerSeries.C (X j) * PowerSeries.X)
+lemma base (n : ℕ) (la : Nat.Partition n) :
+    ∃ c : Nat.Partition n → ℤ, ∑ μ, c μ • hsymmPart (Fin n) ℤ μ = msymm (Fin n) ℤ la := by
+  have h := comp_mem n _ (msymm_mem_adjoin_h n la)
+  rw [homogeneousComponent_eq_self (isHom_msymm la)] at h
+  exact (Submodule.mem_span_range_iff_exists_fun ℤ).mp h
 
-private noncomputable def homPS {A : ℕ} (s : Finset (Fin A)) :
-    PowerSeries (MvPolynomial (Fin A) ℤ) :=
-  ∏ j ∈ s, PowerSeries.mk (fun m => (X j : MvPolynomial (Fin A) ℤ) ^ m)
+end Base
 
-private lemma elemPS_mul_homPS {A : ℕ} (s : Finset (Fin A)) :
-    elemPS s * homPS s = 1 := by
-  unfold elemPS homPS
-  rw [← Finset.prod_mul_distrib]
-  exact Finset.prod_eq_one fun j _ => one_sub_C_mul_X_mul_geom (X j)
+section Transport
 
-private lemma coeff_elemPS {A : ℕ} (s : Finset (Fin A)) :
-    ∀ k : ℕ, PowerSeries.coeff k (elemPS s) =
-      (-1 : MvPolynomial (Fin A) ℤ) ^ k * ∑ t ∈ s.powersetCard k, ∏ j ∈ t, X j := by
-  induction s using Finset.induction_on with
-  | empty =>
-    intro k
-    unfold elemPS
-    rw [Finset.prod_empty, PowerSeries.coeff_one]
-    cases k with
-    | zero => simp
-    | succ k =>
-      have hempty : Finset.powersetCard (k + 1) (∅ : Finset (Fin A)) = ∅ :=
-        Finset.powersetCard_eq_empty.mpr (by simp)
-      simp [hempty]
-  | insert a s ha ih =>
-    intro k
-    unfold elemPS
-    rw [Finset.prod_insert ha]
-    change PowerSeries.coeff k ((1 - PowerSeries.C (X a) * PowerSeries.X) * elemPS s) = _
-    cases k with
-    | zero =>
-      rw [sub_mul, one_mul, mul_assoc, map_sub, PowerSeries.coeff_C_mul, coeff_zero_X_mul,
-        mul_zero, sub_zero, ih 0]
-      simp
-    | succ k =>
-      rw [sub_mul, one_mul, mul_assoc, map_sub, PowerSeries.coeff_C_mul, coeff_succ_X_mul,
-        ih (k + 1), ih k, Finset.powersetCard_succ_insert ha, Finset.sum_union]
-      · rw [Finset.sum_image]
-        · have hterm : ∀ t ∈ s.powersetCard k,
-              (∏ j ∈ insert a t, (X j : MvPolynomial (Fin A) ℤ)) = X a * ∏ j ∈ t, X j := by
-            intro t ht
-            have hnot : a ∉ t := fun h => ha ((Finset.mem_powersetCard.mp ht).1 h)
-            exact Finset.prod_insert hnot
-          rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, mul_add, pow_succ]
-          ring
-        · intro t1 ht1 t2 ht2 heq
-          have h1 : a ∉ t1 := fun h => ha ((Finset.mem_powersetCard.mp ht1).1 h)
-          have h2 : a ∉ t2 := fun h => ha ((Finset.mem_powersetCard.mp ht2).1 h)
-          have h := congrArg (fun u => Finset.erase u a) heq
-          simpa [Finset.erase_insert h1, Finset.erase_insert h2] using h
-      · rw [Finset.disjoint_left]
-        intro t ht1 ht2
-        rcases Finset.mem_image.mp ht2 with ⟨u, _, rfl⟩
-        exact ha ((Finset.mem_powersetCard.mp ht1).1 (Finset.mem_insert_self a u))
+variable {σ τ : Type*} [Fintype σ] [Fintype τ] [DecidableEq σ] [DecidableEq τ]
+  {f : σ → τ} (hf : Function.Injective f)
+include hf
 
-private lemma coeff_homPS {A : ℕ} (s : Finset (Fin A)) :
-    ∀ k : ℕ, PowerSeries.coeff k (homPS s) =
-      ∑ u ∈ Finset.univ.filter (fun u : Sym (Fin A) k => ∀ x ∈ u.1, x ∈ s),
-        (u.1.map (X (R := ℤ))).prod := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    intro k
-    unfold homPS
-    rw [Finset.prod_empty, PowerSeries.coeff_one]
-    cases k with
-    | zero =>
-      have hfilt : (Finset.univ.filter fun u : Sym (Fin A) 0 => ∀ x ∈ u.1, x ∈ (∅ : Finset (Fin A))) =
-          {Sym.nil} := by
-        ext u
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-        constructor
-        · intro _; exact Subtype.ext (Multiset.card_eq_zero.mp u.2)
-        · rintro rfl x hx; simp at hx
-      rw [if_pos rfl, hfilt, Finset.sum_singleton]
-      simp
-    | succ k =>
-      rw [if_neg (Nat.succ_ne_zero k)]
-      symm
-      apply Finset.sum_eq_zero
-      intro u hu
-      rw [Finset.mem_filter] at hu
-      have hne : u.1 ≠ 0 := fun h => by have := u.2; rw [h] at this; simp at this
-      obtain ⟨x, hx⟩ := Multiset.exists_mem_of_ne_zero hne
-      exact False.elim (Finset.notMem_empty x (hu.2 x hx))
-  | insert a s ha ih =>
-    intro k
-    unfold homPS
-    rw [Finset.prod_insert ha]
-    change PowerSeries.coeff k (PowerSeries.mk (fun m => (X a : MvPolynomial (Fin A) ℤ) ^ m) * homPS s) = _
-    rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun m j => PowerSeries.coeff m (PowerSeries.mk fun r => (X a : MvPolynomial (Fin A) ℤ) ^ r) *
-        PowerSeries.coeff j (homPS s))]
-    simp_rw [PowerSeries.coeff_mk, ih, Finset.mul_sum]
-    -- Partition `u : Sym (Fin A) k` supported in `insert a s` by `m = u.1.count a`
-    let S := Finset.univ.filter (fun u : Sym (Fin A) k => ∀ x ∈ u.1, x ∈ insert a s)
-    let f : Sym (Fin A) k → MvPolynomial (Fin A) ℤ := fun u => (u.1.map (X (R := ℤ))).prod
-    have hpart : ∑ u ∈ S, f u =
-        ∑ m ∈ Finset.range (k + 1), ∑ u ∈ S.filter (fun u => u.1.count a = m), f u := by
-      rw [← Finset.sum_fiberwise_of_maps_to (g := fun u : Sym (Fin A) k => u.1.count a)]
-      intro u _
-      rw [Finset.mem_range, Nat.lt_succ_iff]
-      calc u.1.count a ≤ u.1.card := Multiset.count_le_card a u.1
-        _ = k := u.2
-    rw [hpart]
-    apply Finset.sum_congr rfl
-    intro m hm
-    have hmk : m ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
-    let Tm := Finset.univ.filter (fun v : Sym (Fin A) (k - m) => ∀ x ∈ v.1, x ∈ s)
-    let Um := S.filter (fun u => u.1.count a = m)
-    refine Finset.sum_bij
-      (fun v _ => (⟨Multiset.replicate m a + v.1, by simp [hmk]⟩ : Sym (Fin A) k))
-      ?_ ?_ ?_ ?_
-    · intro v hv
-      have hv' : ∀ x ∈ v.1, x ∈ s := (Finset.mem_filter.mp hv).2
-      refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun x hx => ?_⟩, ?_⟩
-      · rcases Multiset.mem_add.mp hx with hx | hx
-        · rw [Multiset.eq_of_mem_replicate hx]; exact Finset.mem_insert_self a s
-        · exact Finset.mem_insert_of_mem (hv' x hx)
-      · have hnot : a ∉ v.1 := fun h => ha (hv' a h)
-        change (Multiset.replicate m a + v.1).count a = m
-        rw [Multiset.count_add, Multiset.count_replicate_self, Multiset.count_eq_zero.mpr hnot, add_zero]
-    · intro v1 _ v2 _ heq
-      have h1 : Multiset.replicate m a + v1.1 = Multiset.replicate m a + v2.1 := congrArg Subtype.val heq
-      exact Subtype.ext (add_left_cancel h1)
-    · intro u hu
-      have hS : ∀ x ∈ u.1, x ∈ insert a s := (Finset.mem_filter.mp (Finset.mem_filter.mp hu).1).2
-      have hcnt : u.1.count a = m := (Finset.mem_filter.mp hu).2
-      let v1 : Multiset (Fin A) := u.1.filter (· ≠ a)
-      have hv1_add : Multiset.replicate m a + v1 = u.1 := by
-        ext x
-        rw [Multiset.count_add, Multiset.count_replicate]
-        by_cases hxa : x = a
-        · subst hxa
-          simp only [↓reduceIte, v1, Multiset.count_filter, ne_eq, not_true_eq_false, ↓reduceIte, add_zero]
-          exact hcnt.symm
-        · simp [v1, hxa, Ne.symm hxa]
-      have hv1_card : v1.card = k - m := by
-        have hc := congrArg Multiset.card hv1_add
-        rw [Multiset.card_add, Multiset.card_replicate, u.2] at hc
-        omega
-      let v : Sym (Fin A) (k - m) := ⟨v1, hv1_card⟩
-      refine ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun x hx => ?_⟩, Subtype.ext hv1_add⟩
-      have hx' := Multiset.mem_filter.mp hx
-      rcases Finset.mem_insert.mp (hS x hx'.1) with rfl | hxs
-      · exact False.elim (hx'.2 rfl)
-      · exact hxs
-    · intro v _
-      change (X a : MvPolynomial (Fin A) ℤ) ^ m * (v.1.map (X (R := ℤ))).prod =
-        ((Multiset.replicate m a + v.1).map (X (R := ℤ))).prod
-      rw [Multiset.map_add, Multiset.prod_add, Multiset.map_replicate, Multiset.prod_replicate]
+lemma killCompl_hsymm (k : ℕ) : killCompl hf (hsymm τ ℤ k) = hsymm σ ℤ k := by
+  ext d
+  rw [coeff_killCompl, coeff_hsymm, coeff_hsymm, Finsupp.degree_mapDomain]
 
-private lemma sum_esymm_mul_hsymm_eq_zero (A k : ℕ) (hk : 1 ≤ k) :
-    ∑ i ∈ Finset.range (k + 1),
-      (-1 : MvPolynomial (Fin A) ℤ) ^ i * esymm (Fin A) ℤ i * hsymm (Fin A) ℤ (k - i) = 0 := by
-  have h1 := congrArg (PowerSeries.coeff k) (elemPS_mul_homPS (Finset.univ : Finset (Fin A)))
-  rw [PowerSeries.coeff_mul, PowerSeries.coeff_one, if_neg (by omega : k ≠ 0),
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i j => PowerSeries.coeff i (elemPS (Finset.univ : Finset (Fin A))) *
-        PowerSeries.coeff j (homPS (Finset.univ : Finset (Fin A))))] at h1
-  refine (Eq.trans ?_ h1)
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [coeff_elemPS, coeff_homPS]
-  have hfilt : (Finset.univ.filter fun u : Sym (Fin A) (k - i) =>
-      ∀ x ∈ u.1, x ∈ (Finset.univ : Finset (Fin A))) = Finset.univ := by
-    ext u; simp
-  rw [hfilt]
-  rfl
+lemma killCompl_hsymmPart {k : ℕ} (μ : Nat.Partition k) :
+    killCompl hf (hsymmPart τ ℤ μ) = hsymmPart σ ℤ μ := by
+  rw [hsymmPart, hsymmPart, map_multiset_prod, Multiset.map_map]
+  congr 1
+  apply Multiset.map_congr rfl
+  intro x _
+  exact killCompl_hsymm hf x
 
-private lemma esymm_eq_sum_esymm_mul_hsymm (A k : ℕ) (hk : 1 ≤ k) :
-    esymm (Fin A) ℤ k = ∑ i ∈ Finset.range k,
-      C ((-1 : ℤ) ^ (k + i + 1)) * (esymm (Fin A) ℤ i * hsymm (Fin A) ℤ (k - i)) := by
-  have h0 := sum_esymm_mul_hsymm_eq_zero A k hk
-  rw [Finset.sum_range_succ, Nat.sub_self, hsymm_zero, mul_one] at h0
-  have hneg : (-1 : MvPolynomial (Fin A) ℤ) ^ k * esymm (Fin A) ℤ k =
-      -∑ i ∈ Finset.range k,
-        (-1 : MvPolynomial (Fin A) ℤ) ^ i * esymm (Fin A) ℤ i * hsymm (Fin A) ℤ (k - i) :=
-    eq_neg_of_add_eq_zero_right h0
-  have hmul := congrArg (fun p => (-1 : MvPolynomial (Fin A) ℤ) ^ k * p) hneg
-  rw [← mul_assoc, ← pow_add, Even.neg_one_pow ⟨k, rfl⟩, one_mul, mul_neg, Finset.mul_sum,
-    ← Finset.sum_neg_distrib] at hmul
-  rw [hmul]
-  apply Finset.sum_congr rfl
-  intro i _
-  have hsign : (C ((-1 : ℤ) ^ (k + i + 1)) : MvPolynomial (Fin A) ℤ) =
-      -((-1 : MvPolynomial (Fin A) ℤ) ^ k * (-1 : MvPolynomial (Fin A) ℤ) ^ i) := by
-    rw [map_pow, map_neg, map_one, ← pow_add, pow_succ]
-    ring
-  rw [hsign]
-  ring
-
-/-! ### Part 3: Spanning in the `hsymmPart` basis at `A = n` -/
-
-private noncomputable def hSpan (A k : ℕ) : Submodule ℤ (MvPolynomial (Fin A) ℤ) :=
-  Submodule.span ℤ (Set.range (hsymmPart (Fin A) ℤ : Nat.Partition k → MvPolynomial (Fin A) ℤ))
-
-private lemma hsymm_mem_hSpan (A k : ℕ) : hsymm (Fin A) ℤ k ∈ hSpan A k := by
-  rw [← hsymmPart_indiscrete (Fin A) ℤ k]
-  exact Submodule.subset_span ⟨Nat.Partition.indiscrete k, rfl⟩
-
-private def partAdd {a b : ℕ} (μ : Nat.Partition a) (ν : Nat.Partition b) :
-    Nat.Partition (a + b) where
-  parts := μ.parts + ν.parts
-  parts_pos hi := by
-    rcases Multiset.mem_add.mp hi with h | h
-    · exact μ.parts_pos h
-    · exact ν.parts_pos h
-  parts_sum := by rw [Multiset.sum_add, μ.parts_sum, ν.parts_sum]
-
-private lemma hsymmPart_partAdd {A a b : ℕ} (μ : Nat.Partition a) (ν : Nat.Partition b) :
-    hsymmPart (Fin A) ℤ (partAdd μ ν) = hsymmPart (Fin A) ℤ μ * hsymmPart (Fin A) ℤ ν := by
-  simp [hsymmPart, partAdd]
-
-private lemma mul_mem_hSpan {A a b : ℕ} {p q : MvPolynomial (Fin A) ℤ}
-    (hp : p ∈ hSpan A a) (hq : q ∈ hSpan A b) : p * q ∈ hSpan A (a + b) := by
-  refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
-  · rintro _ ⟨μ, rfl⟩
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hq
-    · rintro _ ⟨ν, rfl⟩
-      rw [← hsymmPart_partAdd]
-      exact Submodule.subset_span ⟨partAdd μ ν, rfl⟩
-    · rw [mul_zero]; exact Submodule.zero_mem _
-    · intro x y _ _ hx hy; rw [mul_add]; exact Submodule.add_mem _ hx hy
-    · intro c x _ hx; rw [mul_smul_comm]; exact Submodule.smul_mem _ c hx
-  · rw [zero_mul]; exact Submodule.zero_mem _
-  · intro x y _ _ hx hy; rw [add_mul]; exact Submodule.add_mem _ hx hy
-  · intro c x _ hx; rw [smul_mul_assoc]; exact Submodule.smul_mem _ c hx
-
-private lemma esymm_mem_hSpan (A : ℕ) : ∀ k : ℕ, esymm (Fin A) ℤ k ∈ hSpan A k := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    cases k with
-    | zero =>
-      rw [esymm_zero, ← hsymm_zero (Fin A) ℤ]
-      exact hsymm_mem_hSpan A 0
-    | succ k =>
-      rw [esymm_eq_sum_esymm_mul_hsymm A (k + 1) (Nat.succ_pos k)]
-      refine Submodule.sum_mem _ fun i hi => ?_
-      have hik : i < k + 1 := Finset.mem_range.mp hi
-      have h1 : esymm (Fin A) ℤ i ∈ hSpan A i := ih i hik
-      have h2 : hsymm (Fin A) ℤ (k + 1 - i) ∈ hSpan A (k + 1 - i) := hsymm_mem_hSpan A _
-      have hmul : esymm (Fin A) ℤ i * hsymm (Fin A) ℤ (k + 1 - i) ∈ hSpan A (i + (k + 1 - i)) :=
-        mul_mem_hSpan h1 h2
-      have hadd : i + (k + 1 - i) = k + 1 := by omega
-      rw [hadd] at hmul
-      rw [← smul_eq_C_mul]
-      exact Submodule.smul_mem _ _ hmul
-
-private lemma multiset_prod_esymm_mem_hSpan (A : ℕ) (m : Multiset ℕ) :
-    (m.map (esymm (Fin A) ℤ)).prod ∈ hSpan A m.sum := by
-  induction m using Multiset.induction_on with
-  | empty =>
-    simp only [Multiset.map_zero, Multiset.prod_zero, Multiset.sum_zero]
-    rw [← hsymm_zero (Fin A) ℤ]
-    exact hsymm_mem_hSpan A 0
-  | cons a s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
-    exact mul_mem_hSpan (esymm_mem_hSpan A a) ih
-
-private lemma msymm_mem_hSpan (n : ℕ) (shape : Nat.Partition n) :
-    msymm (Fin n) ℤ shape ∈ hSpan n n := by
-  classical
-  have hsym : msymm (Fin n) ℤ shape ∈ symmetricSubalgebra (Fin n) ℤ :=
-    msymm_isSymmetric (Fin n) ℤ shape
-  obtain ⟨q, hq⟩ := (esymmAlgEquiv (Fin n) ℤ (Fintype.card_fin n)).surjective ⟨_, hsym⟩
-  have hval : msymm (Fin n) ℤ shape =
-      aeval (fun i : Fin n => esymm (Fin n) ℤ (i.val + 1)) q := by
-    have := congrArg Subtype.val hq
-    simpa [esymmAlgEquiv_apply, esymmAlgHom_apply] using this.symm
-  -- Extract degree-n homogeneous component to keep only weighted-degree-n monomials of q
-  have hcomp := congrArg (homogeneousComponent n) hval
-  rw [homogeneousComponent_eq_self (isHomogeneous_msymm shape)] at hcomp
-  rw [hcomp, q.as_sum, map_sum, map_sum]
-  refine Submodule.sum_mem _ fun t _ => ?_
-  rw [aeval_monomial, algebraMap_eq]
-  let m : Multiset ℕ := ∑ i ∈ t.support, Multiset.replicate (t i) (i.val + 1)
-  have hprod_eq : (t.prod fun i k => esymm (Fin n) ℤ (i.val + 1) ^ k) =
-      (m.map (esymm (Fin n) ℤ)).prod := by
-    unfold Finsupp.prod
-    dsimp only [m]
-    induction t.support using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.sum_insert ha, Multiset.map_add, Multiset.prod_add,
-        Multiset.map_replicate, Multiset.prod_replicate, ih]
-  rw [hprod_eq, ← smul_eq_C_mul, map_smul]
-  have hhom : (m.map (esymm (Fin n) ℤ)).prod.IsHomogeneous m.sum :=
-    isHomogeneous_multiset_prod (esymm (Fin n) ℤ) (isHomogeneous_esymm n) m
-  rw [homogeneousComponent_of_mem hhom]
-  split_ifs with hdeg
-  · have hmem := multiset_prod_esymm_mem_hSpan n m
-    rw [← hdeg] at hmem
-    exact Submodule.smul_mem _ _ hmem
-  · rw [smul_zero]
-    exact Submodule.zero_mem _
-
-/-! ### Part 4: Restriction homomorphism and stability across all `A : ℕ` -/
-
-private noncomputable def proj {B A : ℕ} (_h : A ≤ B) :
-    MvPolynomial (Fin B) ℤ →ₐ[ℤ] MvPolynomial (Fin A) ℤ :=
-  aeval fun i : Fin B => if hi : i.val < A then X ⟨i.val, hi⟩ else 0
-
-private lemma ofSym_map_injective {n : ℕ} {σ τ : Type*} [DecidableEq σ] [DecidableEq τ]
-    {f : σ → τ} (hf : Function.Injective f) (s : Sym σ n) :
+lemma ofSym_map_inj {n : ℕ} (s : Sym σ n) :
     Nat.Partition.ofSym (s.map f) = Nat.Partition.ofSym s := by
   simp only [Nat.Partition.ofSym, Sym.val_eq_coe, Sym.coe_map, Nat.Partition.mk.injEq]
   rw [Multiset.dedup_map_of_injective hf]
   simp only [Multiset.map_map, Function.comp_apply]
-  congr
-  funext i
+  congr; funext i
   rw [← Multiset.count_map_eq_count' f _ hf]
 
-private lemma proj_sym_prod_of_mem {B A k : ℕ} (h : A ≤ B) (v : Sym (Fin A) k) :
-    proj h (((v.map (Fin.castLE h)).1.map (X (R := ℤ))).prod) =
-      (v.1.map (X (R := ℤ))).prod := by
-  rw [Sym.val_eq_coe, Sym.coe_map, Multiset.map_map, ← Multiset.prod_hom, Multiset.map_map]
-  congr 1
-  apply Multiset.map_congr rfl
-  intro x _
-  simp [proj, Fin.castLE, x.isLt]
+lemma killCompl_X_mem (x : σ) : killCompl hf (X (f x) : MvPolynomial τ ℤ) = X x := by
+  have := killCompl_rename_app hf (X x : MvPolynomial σ ℤ)
+  rwa [rename_X] at this
 
-private lemma proj_sym_prod_eq_zero {B A k : ℕ} (h : A ≤ B) (u : Sym (Fin B) k)
-    (hnot : ∃ x ∈ u.1, A ≤ x.val) :
-    proj h ((u.1.map (X (R := ℤ))).prod) = 0 := by
-  obtain ⟨x, hx, hxA⟩ := hnot
-  rw [← Multiset.prod_hom, Multiset.map_map]
-  apply Multiset.prod_eq_zero
-  refine Multiset.mem_map.mpr ⟨x, hx, ?_⟩
-  simp [proj, not_lt.mpr hxA]
+lemma killCompl_X_nmem (y : τ) (hy : y ∉ Set.range f) :
+    killCompl hf (X y : MvPolynomial τ ℤ) = 0 := by
+  simp only [killCompl, aeval_X]
+  rw [dif_neg hy]
 
-private lemma proj_hsymm {B A : ℕ} (h : A ≤ B) (k : ℕ) :
-    proj h (hsymm (Fin B) ℤ k) = hsymm (Fin A) ℤ k := by
-  classical
-  unfold hsymm
-  rw [map_sum]
-  let S := Finset.univ.filter (fun u : Sym (Fin B) k => ∀ x ∈ u.1, x.val < A)
-  rw [← Finset.sum_subset (Finset.subset_univ S)]
-  · symm
-    refine Finset.sum_bij (fun v _ => v.map (Fin.castLE h)) ?_ ?_ ?_ ?_
-    · intro v _
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, fun x hx => ?_⟩
-      rw [Sym.val_eq_coe, Sym.coe_map] at hx
-      rcases Multiset.mem_map.mp hx with ⟨y, _, rfl⟩
-      exact y.isLt
-    · intro v1 _ v2 _ heq
-      have h1 := congrArg Subtype.val heq
-      rw [Sym.val_eq_coe, Sym.coe_map, Sym.val_eq_coe, Sym.coe_map] at h1
-      exact Subtype.ext (Multiset.map_injective (Fin.castLE_injective h) h1)
-    · intro u hu
-      rw [Finset.mem_filter] at hu
-      let m : Multiset (Fin A) := u.1.pmap (fun (x : Fin B) (hx : x.val < A) => ⟨x.val, hx⟩) hu.2
-      have hm_card : m.card = k := by simp [m]
-      refine ⟨⟨m, hm_card⟩, Finset.mem_univ _, Subtype.ext ?_⟩
-      change m.map (Fin.castLE h) = u.1
-      simp [m, Multiset.map_pmap, Multiset.pmap_eq_map]
-    · intro v _
-      exact (proj_sym_prod_of_mem h v).symm
-  · intro u _ hu
-    rw [Finset.mem_filter] at hu
-    push Not at hu
-    exact proj_sym_prod_eq_zero h u (hu (Finset.mem_univ u))
+omit [Fintype σ] [Fintype τ] [DecidableEq σ] [DecidableEq τ] in
+lemma ms_range (m : Multiset τ) (hm : ∀ x ∈ m, x ∈ Set.range f) :
+    ∃ m' : Multiset σ, m'.map f = m := by
+  induction m using Multiset.induction_on with
+  | empty => exact ⟨0, rfl⟩
+  | cons a m ih =>
+    obtain ⟨m', hm'⟩ := ih (fun x hx => hm x (Multiset.mem_cons_of_mem hx))
+    obtain ⟨y, hy⟩ := hm a (Multiset.mem_cons_self a m)
+    exact ⟨y ::ₘ m', by rw [Multiset.map_cons, hy, hm']⟩
 
-private lemma proj_hsymmPart {B A n : ℕ} (h : A ≤ B) (part : Nat.Partition n) :
-    proj h (hsymmPart (Fin B) ℤ part) = hsymmPart (Fin A) ℤ part := by
-  unfold hsymmPart
-  rw [← Multiset.prod_hom, Multiset.map_map]
-  congr 1
-  apply Multiset.map_congr rfl
-  intro k _
-  exact proj_hsymm h k
+lemma killCompl_msymm {n : ℕ} (la : Nat.Partition n) :
+    killCompl hf (msymm τ ℤ la) = msymm σ ℤ la := by
+  rw [msymm, msymm, map_sum]
+  symm
+  apply Fintype.sum_of_injective (fun t : {a : Sym σ n // Nat.Partition.ofSym a = la} =>
+    (⟨t.1.map f, by rw [ofSym_map_inj hf]; exact t.2⟩ : {a : Sym τ n // Nat.Partition.ofSym a = la}))
+  · intro a b hab
+    apply Subtype.ext
+    exact Sym.map_injective hf _ (congrArg Subtype.val hab)
+  · intro s hs
+    by_cases hall : ∀ x ∈ (s.1 : Multiset τ), x ∈ Set.range f
+    · exfalso
+      apply hs
+      obtain ⟨m', hm'⟩ := ms_range hf _ hall
+      have hc : Multiset.card m' = n := by
+        rw [← Multiset.card_map f m', hm', Sym.card_coe]
+      have hmap : (Sym.mk m' hc).map f = s.1 := by
+        apply Sym.coe_injective
+        rw [Sym.coe_map]
+        exact hm'
+      refine ⟨⟨Sym.mk m' hc, ?_⟩, ?_⟩
+      · rw [← ofSym_map_inj hf, hmap]; exact s.2
+      · apply Subtype.ext
+        exact hmap
+    · push Not at hall
+      obtain ⟨x, hx, hxr⟩ := hall
+      rw [map_multiset_prod]
+      apply Multiset.prod_eq_zero
+      rw [Multiset.map_map]
+      exact Multiset.mem_map.mpr ⟨x, hx, killCompl_X_nmem hf x hxr⟩
+  · intro t
+    simp only [Sym.val_eq_coe, Sym.coe_map]
+    rw [map_multiset_prod, Multiset.map_map, Multiset.map_map]
+    congr 1
+    apply Multiset.map_congr rfl
+    intro x _
+    exact (killCompl_X_mem hf x).symm
 
-private lemma proj_msymm {B A n : ℕ} (h : A ≤ B) (shape : Nat.Partition n) :
-    proj h (msymm (Fin B) ℤ shape) = msymm (Fin A) ℤ shape := by
-  classical
-  unfold msymm
-  rw [map_sum]
-  let S := Finset.univ.filter (fun u : {a : Sym (Fin B) n // Nat.Partition.ofSym a = shape} =>
-    ∀ x ∈ u.1.1, x.val < A)
-  rw [← Finset.sum_subset (Finset.subset_univ S)]
-  · symm
-    refine Finset.sum_bij
-      (fun v _ => (⟨v.1.map (Fin.castLE h), by rw [ofSym_map_injective (Fin.castLE_injective h), v.2]⟩))
-      ?_ ?_ ?_ ?_
-    · intro v _
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, fun x hx => ?_⟩
-      rw [Sym.val_eq_coe, Sym.coe_map] at hx
-      rcases Multiset.mem_map.mp hx with ⟨y, _, rfl⟩
-      exact y.isLt
-    · intro v1 _ v2 _ heq
-      have h1 := congrArg (fun z => z.1.1) heq
-      rw [Sym.val_eq_coe, Sym.coe_map, Sym.val_eq_coe, Sym.coe_map] at h1
-      exact Subtype.ext (Subtype.ext (Multiset.map_injective (Fin.castLE_injective h) h1))
-    · intro u hu
-      rw [Finset.mem_filter] at hu
-      let m : Multiset (Fin A) := u.1.1.pmap (fun (x : Fin B) (hx : x.val < A) => ⟨x.val, hx⟩) hu.2
-      have hm_card : m.card = n := by simp [m]
-      let v : Sym (Fin A) n := ⟨m, hm_card⟩
-      have hmap : v.map (Fin.castLE h) = u.1 := by
-        apply Subtype.ext
-        change m.map (Fin.castLE h) = u.1.1
-        simp [m, Multiset.map_pmap, Multiset.pmap_eq_map]
-      have hshape : Nat.Partition.ofSym v = shape := by
-        rw [← ofSym_map_injective (Fin.castLE_injective h) v, hmap, u.2]
-      exact ⟨⟨v, hshape⟩, Finset.mem_univ _, Subtype.ext hmap⟩
-    · intro v _
-      exact (proj_sym_prod_of_mem h v.1).symm
-  · intro u _ hu
-    rw [Finset.mem_filter] at hu
-    push Not at hu
-    exact proj_sym_prod_eq_zero h u.1 (hu (Finset.mem_univ u))
+end Transport
 
-private lemma proj_coeff_eq {B A : ℕ} (h : A ≤ B) (P : MvPolynomial (Fin B) ℤ) (d₀ : Fin A →₀ ℕ) :
-    coeff d₀ (proj h P) = coeff (d₀.mapDomain (Fin.castLE h)) P := by
-  induction P using MvPolynomial.induction_on' with
-  | monomial m c =>
-    rw [proj, aeval_monomial, algebraMap_eq]
-    by_cases hsupp : ∀ i ∈ m.support, i.val < A
-    · let m₀ : Fin A →₀ ℕ := Finsupp.equivFunOnFinite.symm (fun j : Fin A => m (Fin.castLE h j))
-      have hm_eq : m₀.mapDomain (Fin.castLE h) = m := by
-        ext i
-        by_cases hi : i.val < A
-        · have heq : i = Fin.castLE h ⟨i.val, hi⟩ := rfl
-          rw [heq, Finsupp.mapDomain_apply (Fin.castLE_injective h)]
-          rfl
-        · have hmi : m i = 0 := by
-            by_contra hne
-            exact hi (hsupp i (Finsupp.mem_support_iff.mpr hne))
-          rw [hmi]
-          rw [Finsupp.mapDomain_of_notMem_range]
-          rintro ⟨j, hj⟩
-          exact hi (by rw [← hj]; exact j.isLt)
-      have hprod : (m.prod fun i k => (if hi : i.val < A then (X ⟨i.val, hi⟩ : MvPolynomial (Fin A) ℤ) else 0) ^ k) =
-          monomial m₀ 1 := by
-        rw [← hm_eq, Finsupp.prod_mapDomain_index (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)]
-        simp only [Fin.castLE, Fin.is_lt, ↓reduceDIte]
-        rw [monomial_eq, map_one, one_mul]
-      rw [hprod, C_mul_monomial, mul_one, coeff_monomial, coeff_monomial]
-      have hiff : m₀ = d₀ ↔ m = d₀.mapDomain (Fin.castLE h) := by
-        rw [← hm_eq]
-        exact ⟨fun he => by rw [he], fun he => Finsupp.mapDomain_injective (Fin.castLE_injective h) he⟩
-      by_cases hmd : m₀ = d₀
-      · rw [if_pos hmd, if_pos (hiff.mp hmd)]
-      · rw [if_neg hmd, if_neg (mt hiff.mpr hmd)]
-    · push Not at hsupp
-      obtain ⟨i, hi, hiA⟩ := hsupp
-      have hprod0 : (m.prod fun j k =>
-          (if hj : j.val < A then (X ⟨j.val, hj⟩ : MvPolynomial (Fin A) ℤ) else 0) ^ k) = 0 := by
-        unfold Finsupp.prod
-        apply Finset.prod_eq_zero hi
-        dsimp only
-        rw [dif_neg (not_lt.mpr hiA), zero_pow (Finsupp.mem_support_iff.mp hi)]
-      have hne : m ≠ d₀.mapDomain (Fin.castLE h) := by
-        intro heq
-        have h1 : m i ≠ 0 := Finsupp.mem_support_iff.mp hi
-        rw [heq, Finsupp.mapDomain_of_notMem_range] at h1
-        · exact h1 rfl
-        · rintro ⟨j, hj⟩
-          have hlt := j.isLt
-          have hval : j.val = i.val := congrArg Fin.val hj
-          omega
-      rw [hprod0, mul_zero, coeff_zero, coeff_monomial, if_neg hne]
-  | add p q hp hq =>
-    rw [map_add, coeff_add, coeff_add, hp, hq]
-
-private lemma exists_perm_maps_to_lt {A n : ℕ} (h : n ≤ A) (S : Finset (Fin A)) (hS : S.card ≤ n) :
-    ∃ e : Equiv.Perm (Fin A), ∀ i ∈ S, (e i).val < n := by
-  classical
-  let T : Finset (Fin A) := Finset.univ.filter (fun j : Fin A => j.val < n)
-  have hTcard : T.card = n := by
-    have hbij : T = Finset.univ.image (Fin.castLE h) := by
-      ext j
-      simp only [T, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hj => ⟨⟨j.val, hj⟩, rfl⟩, by rintro ⟨x, rfl⟩; exact x.isLt⟩
-    rw [hbij, Finset.card_image_of_injective _ (Fin.castLE_injective h), Finset.card_univ, Fintype.card_fin]
-  obtain ⟨T', hT'sub, hT'card⟩ := Finset.exists_subset_card_eq (hS.trans_eq hTcard.symm)
-  let e1 : {x // x ∈ S} ≃ {x // x ∈ T'} := Fintype.equivOfCardEq (by simp [hT'card])
-  let e2 : {x // x ∈ Sᶜ} ≃ {x // x ∈ T'ᶜ} := Fintype.equivOfCardEq (by simp [hT'card])
-  let e : Equiv.Perm (Fin A) :=
-    (Equiv.sumCompl (· ∈ S)).symm.trans
-      ((Equiv.sumCongr e1 (by simpa [Finset.mem_compl] using e2)).trans
-        (Equiv.sumCompl (· ∈ T')))
-  refine ⟨e, fun i hi => ?_⟩
-  have hmem : e i ∈ T' := by
-    dsimp only [e]
-    rw [Equiv.trans_apply, Equiv.trans_apply]
-    have hsum : (Equiv.sumCompl (· ∈ S)).symm i = Sum.inl ⟨i, hi⟩ := by
-      apply (Equiv.sumCompl (· ∈ S)).injective
-      simp
-    rw [hsum]
-    simp
-  exact (Finset.mem_filter.mp (hT'sub hmem)).2
-
-private lemma eq_zero_of_proj_eq_zero {A n : ℕ} (h : n ≤ A) {P : MvPolynomial (Fin A) ℤ}
-    (hsym : P.IsSymmetric) (hhom : P.IsHomogeneous n) (hproj : proj h P = 0) : P = 0 := by
+lemma vanish {n A : ℕ} (h : n ≤ A) (p : MvPolynomial (Fin A) ℤ) (hs : p.IsSymmetric)
+    (hh : p.IsHomogeneous n) (hk : killCompl (Fin.castLE_injective h) p = 0) : p = 0 := by
   ext d
   rw [coeff_zero]
-  by_cases hd : coeff d P = 0
-  · exact hd
-  · have hdeg : d.sum (fun _ k => k) = n := by
-      simpa [Finsupp.weight_apply] using hhom hd
-    have hcard : d.support.card ≤ n := by
-      rw [← hdeg]
-      unfold Finsupp.sum
-      calc d.support.card = ∑ _i ∈ d.support, 1 := by simp
-        _ ≤ ∑ i ∈ d.support, d i :=
-            Finset.sum_le_sum fun i hi => Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
-    obtain ⟨e, he⟩ := exists_perm_maps_to_lt h d.support hcard
-    let d' : Fin A →₀ ℕ := d.mapDomain e
-    have hcoeff_eq : coeff d P = coeff d' P := by
-      have hr := coeff_rename_mapDomain e e.injective P d
-      rw [hsym e] at hr
-      exact hr.symm
-    let d₀ : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.symm (fun j : Fin n => d' (Fin.castLE h j))
-    have hd'_eq : d₀.mapDomain (Fin.castLE h) = d' := by
-      ext j
-      by_cases hj : j.val < n
-      · have hje : j = Fin.castLE h ⟨j.val, hj⟩ := rfl
-        rw [hje, Finsupp.mapDomain_apply (Fin.castLE_injective h)]
-        rfl
-      · rw [Finsupp.mapDomain_of_notMem_range]
-        · symm
-          dsimp only [d']
-          rw [Finsupp.mapDomain_equiv_apply]
-          by_contra hne
-          have hlt := he (e.symm j) (Finsupp.mem_support_iff.mpr hne)
-          rw [Equiv.apply_symm_apply] at hlt
-          exact hj hlt
-        · rintro ⟨x, hx⟩
-          exact hj (by rw [← hx]; exact x.isLt)
-    rw [hcoeff_eq, ← hd'_eq, ← proj_coeff_eq h P d₀, hproj, coeff_zero]
+  by_cases hd : d.degree = n
+  swap
+  · exact hh.coeff_eq_zero hd
+  have hS : d.support.card ≤ n := hd ▸ card_support_le d
+  let U : Finset (Fin A) :=
+    (Finset.univ : Finset (Fin n)).map ⟨Fin.castLE h, Fin.castLE_injective h⟩
+  have hU : U.card = n := by simp [U]
+  obtain ⟨T, hTU, hT⟩ := Finset.exists_subset_card_eq (s := U) (n := d.support.card) (by omega)
+  let e0 : {x // x ∈ d.support} ≃ {x // x ∈ T} := Fintype.equivOfCardEq (by rw [Fintype.card_coe, Fintype.card_coe, hT])
+  let e : Equiv.Perm (Fin A) := e0.extendSubtype
+  have he : ∀ x ∈ d.support, e x ∈ Set.range (Fin.castLE h) := by
+    intro x hx
+    have h1 : e x ∈ T := Equiv.extendSubtype_mem e0 x hx
+    have h2 := hTU h1
+    simp only [U, Finset.mem_map] at h2
+    obtain ⟨y, _, hy⟩ := h2
+    exact ⟨y, hy⟩
+  have hsupp : ((d.mapDomain e).support : Set (Fin A)) ⊆ Set.range (Fin.castLE h) := by
+    intro y hy
+    have := Finsupp.mapDomain_support hy
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp this
+    exact he x hx
+  have h1 : coeff d p = coeff (d.mapDomain e) p := by
+    rw [← coeff_rename_mapDomain e e.injective p d, hs e]
+  rw [h1, ← Finsupp.mapDomain_comapDomain _ (Fin.castLE_injective h) _ hsupp,
+    ← coeff_killCompl (Fin.castLE_injective h), hk, coeff_zero]
 
-theorem h2_proof : OMA.R_arxiv_2605_20131_R1.H2 := by
-  intro n shape
-  have hmem : msymm (Fin n) ℤ shape ∈ hSpan n n := msymm_mem_hSpan n shape
-  rw [hSpan, Finsupp.mem_span_range_iff_exists_finsupp] at hmem
-  obtain ⟨weights, hweights⟩ := hmem
-  refine ⟨weights, fun A => ?_⟩
-  have hbase : msymm (Fin n) ℤ shape =
-      weights.sum (fun part c => C c * hsymmPart (Fin n) ℤ part) := by
-    rw [← hweights]
-    refine Finsupp.sum_congr fun part _ => ?_
-    rw [smul_eq_C_mul]
-  rcases le_or_gt A n with hAn | hnA
-  · have hp := congrArg (proj hAn) hbase
-    rw [proj_msymm hAn shape, map_finsuppSum] at hp
-    rw [hp]
-    refine Finsupp.sum_congr fun part _ => ?_
-    rw [map_mul, proj, aeval_C, algebraMap_eq]
-    exact congrArg (C (weights part) * ·) (proj_hsymmPart hAn part)
-  · have hle : n ≤ A := hnA.le
-    let P : MvPolynomial (Fin A) ℤ :=
-      msymm (Fin A) ℤ shape - weights.sum (fun part c => C c * hsymmPart (Fin A) ℤ part)
-    suffices hP : P = 0 from sub_eq_zero.mp hP
-    apply eq_zero_of_proj_eq_zero hle
-    · refine (msymm_isSymmetric (Fin A) ℤ shape).sub ?_
-      change (∑ part ∈ weights.support, C (weights part) * hsymmPart (Fin A) ℤ part).IsSymmetric
-      induction weights.support using Finset.induction_on with
-      | empty => simp [IsSymmetric.zero]
-      | insert a s ha ih =>
-        rw [Finset.sum_insert ha]
-        exact ((IsSymmetric.C _).mul (isSymmetric_hsymmPart a)).add ih
-    · refine (isHomogeneous_msymm shape).sub ?_
-      change (∑ part ∈ weights.support, C (weights part) * hsymmPart (Fin A) ℤ part).IsHomogeneous n
-      refine IsHomogeneous.sum _ _ _ fun part _ => ?_
-      have h := (isHomogeneous_C (Fin A) (weights part)).mul (isHomogeneous_hsymmPart part)
-      rwa [zero_add] at h
-    · dsimp only [P]
-      rw [map_sub, proj_msymm hle shape, map_finsuppSum]
-      have hrhs : weights.sum (fun part c => proj hle (C c * hsymmPart (Fin A) ℤ part)) =
-          weights.sum (fun part c => C c * hsymmPart (Fin n) ℤ part) := by
-        refine Finsupp.sum_congr fun part _ => ?_
-        rw [map_mul, proj_hsymmPart hle part]
-        simp [proj]
-      rw [hrhs, hbase, sub_self]
+lemma hsymmPart_sym {A k : ℕ} (μ : Nat.Partition k) :
+    hsymmPart (Fin A) ℤ μ ∈ symmetricSubalgebra (Fin A) ℤ := by
+  apply multiset_prod_mem
+  intro x hx
+  obtain ⟨j, _, rfl⟩ := Multiset.mem_map.mp hx
+  exact hsymm_isSymmetric (Fin A) ℤ j
 
-end Arxiv260520131H2
+theorem mainH2 : ∀ (n : ℕ) (shape : Nat.Partition n), ∃ weights : Nat.Partition n →₀ ℤ,
+    ∀ A : ℕ, MvPolynomial.msymm (Fin A) ℤ shape =
+      weights.sum (fun part c => MvPolynomial.C c * MvPolynomial.hsymmPart (Fin A) ℤ part) := by
+  intro n la
+  obtain ⟨c, hc⟩ := base n la
+  refine ⟨Finsupp.equivFunOnFinite.symm c, fun A => ?_⟩
+  rw [Finsupp.sum_fintype _ _ (by simp)]
+  have key : msymm (Fin A) ℤ la = ∑ μ, c μ • hsymmPart (Fin A) ℤ μ := by
+    rcases le_total A n with h | h
+    · have := congrArg (killCompl (Fin.castLE_injective h)) hc
+      rw [killCompl_msymm, map_sum] at this
+      rw [← this]
+      apply Finset.sum_congr rfl
+      intro μ _
+      rw [map_zsmul, killCompl_hsymmPart]
+    · have hD := vanish h (msymm (Fin A) ℤ la - ∑ μ, c μ • hsymmPart (Fin A) ℤ μ) ?_ ?_ ?_
+      · exact sub_eq_zero.mp hD
+      · have : msymm (Fin A) ℤ la - ∑ μ, c μ • hsymmPart (Fin A) ℤ μ ∈
+            symmetricSubalgebra (Fin A) ℤ := by
+          apply Subalgebra.sub_mem _ (msymm_isSymmetric (Fin A) ℤ la)
+          apply Subalgebra.sum_mem
+          intro μ _
+          exact Subalgebra.smul_mem _ (hsymmPart_sym μ) _
+        exact this
+      · rw [← mem_homogeneousSubmodule]
+        apply Submodule.sub_mem _ ((mem_homogeneousSubmodule _ _).mpr (isHom_msymm la))
+        apply Submodule.sum_mem
+        intro μ _
+        exact Submodule.smul_mem _ _ ((mem_homogeneousSubmodule _ _).mpr (isHom_hsymmPart μ))
+      · rw [map_sub, killCompl_msymm, map_sum, ← hc, sub_eq_zero]
+        apply Finset.sum_congr rfl
+        intro μ _
+        rw [map_zsmul, killCompl_hsymmPart]
+  rw [key]
+  apply Finset.sum_congr rfl
+  intro μ _
+  simp [smul_eq_C_mul]
 
-theorem OMA.solution : OMA.R_arxiv_2605_20131_R1.H2 :=
-  Arxiv260520131H2.h2_proof
+end OMAH2
+
+theorem OMA.solution : OMA.R_arxiv_2605_20131_R1.H2 := OMAH2.mainH2

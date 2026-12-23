@@ -1,0 +1,3659 @@
+-- Credit: @longvvy
+import OMAReductions.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R7_H1_R1_H2_R1_H2_R1
+import Mathlib
+
+/-!
+# Local pole-free slab bound for the second derivative of the Coulomb slab integral
+
+For `n > 0` nonzero point charges `q` at distinct sites `a` with `∑ j, q j ≠ 0` and only
+nondegenerate equilibria, let
+`I(t) = ∫ x, (if 0 < V x ∧ V x ≤ t then ‖∇V x‖³ else if t < V x ∧ V x ≤ 0 then -‖∇V x‖³ else 0)`,
+`F = deriv (deriv I)`, and `D(y) = ENNReal.ofReal (Δ‖∇V‖(y))`.
+
+At any equilibrium `x ∈ equilibria q a`:
+1. **Finiteness of equilibria**: Non-neutrality `∑ q_j ≠ 0` forces `∇V(z) ≠ 0` outside a large ball,
+   distinct nonzero charges force `∇V(z) ≠ 0` near each pole `a_j`, so `equilibria q a` is compact;
+   nondegeneracy of the Hessian isolates every equilibrium, hence `equilibria q a` is finite.
+   Thus there exists `b > V(x)` such that `(V(x), b)` avoids `0` and all critical values.
+2. **Smoothness on `(V(x), b)`**: The regular-level `C²` density theorem shows `I` is `C³` on
+   `(V(x), b)`, so `F = deriv (deriv I)` is `C¹` on `(V(x), b)`.
+3. **Distributional integration-by-parts identity**: For every `φ ∈ C_c^∞(V(x), b)`:
+   - 1D integration by parts (3×) gives `∫ I · φ''' = -∫ F' · φ`.
+   - Fubini + 1D FTC gives `∫ I · φ''' = -∫_{ℝ³} φ''(V) ‖∇V‖³`.
+   - Two 3D coordinate integrations by parts on the compact pole- and equilibrium-free slab
+     `{x ∉ range a | V x ∈ supp φ}`, using harmonicity `ΔV = 0` and `Δ(∇V) = 0`, yield
+     `∫ F'(t) φ(t) dt = ∫_{ℝ³} φ(V(y)) Δ‖∇V‖(y) dy`.
+4. **Kato nonnegativity and Fatou**: Kato's identity implies `Δ‖∇V‖ ≥ 0` on the regular slab,
+   hence `F' ≥ 0` on `(V(x), b)`. Applying the distributional identity to a sequence of smooth
+   `ContDiffBump` functions `φ_k` equal to `1` on `[u + δ_k, v]` and supported in `(u, v + δ_k)`,
+   and passing to `liminf` via Fatou's lemma and continuity of `F` at `v`, yields
+   `∫⁻ y in ball x ρ ∩ {u < V ≤ v}, D y ≤ ENNReal.ofReal (F v - F u)`.
+-/
+
+namespace MaxwellSecantPush
+
+open Arxiv.«2607.27197» MeasureTheory Set Filter
+open scoped BigOperators Topology Gradient Interval ContDiff
+
+abbrev E := EuclideanSpace ℝ (Fin 3)
+
+private noncomputable def eb (j : Fin 3) : E :=
+  EuclideanSpace.single j (1 : ℝ)
+
+private lemma inner_eb_right (v : E) (j : Fin 3) : inner ℝ v (eb j) = v.ofLp j := by
+  simp [eb, EuclideanSpace.inner_single_right]
+
+private lemma inner_eb_left (v : E) (j : Fin 3) : inner ℝ (eb j) v = v.ofLp j := by
+  rw [real_inner_comm, inner_eb_right]
+
+private noncomputable def gradTerm (p y : E) : E :=
+  -(‖y - p‖ ^ 3)⁻¹ • (y - p)
+
+private noncomputable def coulombGrad {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (y : E) : E :=
+  ∑ k, q k • gradTerm (a k) y
+
+/- ### Section 1: Explicit gradient and `C^∞` smoothness away from poles -/
+
+private lemma hasFDerivAt_norm_sq_sub (p y : E) :
+    HasFDerivAt (fun z : E => ‖z - p‖ ^ 2) ((2 : ℝ) • innerSL ℝ (y - p)) y := by
+  have h1 : HasFDerivAt (fun z : E => z - p) (ContinuousLinearMap.id ℝ E) y :=
+    (hasFDerivAt_id y).sub_const p
+  refine h1.norm_sq.congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun v => ?_
+  simp only [ContinuousLinearMap.comp_id, two_smul, add_apply]
+
+private lemma hasDerivAt_rpow_neg_half {s : ℝ} (hs : 0 < s) :
+    HasDerivAt (fun t : ℝ => t ^ (-(1 / 2 : ℝ))) (-(1 / 2 : ℝ) * s ^ (-(3 / 2 : ℝ))) s := by
+  have h := Real.hasDerivAt_rpow_const (p := -(1 / 2 : ℝ)) (Or.inl hs.ne')
+  convert h using 2
+  norm_num
+
+private lemma sq_rpow_neg_half {r : ℝ} (hr : 0 < r) :
+    (r ^ 2) ^ (-(1 / 2 : ℝ)) = r⁻¹ := by
+  rw [← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le]
+  norm_num
+  exact Real.rpow_neg_one r
+
+private lemma sq_rpow_neg_three_halves {r : ℝ} (hr : 0 < r) :
+    (r ^ 2) ^ (-(3 / 2 : ℝ)) = (r ^ 3)⁻¹ := by
+  rw [← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le]
+  norm_num
+
+private lemma sq_rpow_three_halves {r : ℝ} (hr : 0 < r) :
+    (r ^ 2) ^ ((3 / 2 : ℝ)) = r ^ 3 := by
+  rw [← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le]
+  norm_num
+
+private lemma hasFDerivAt_inv_dist {p y : E} (h : y ≠ p) :
+    HasFDerivAt (fun z : E => (dist z p)⁻¹) (innerSL ℝ (gradTerm p y)) y := by
+  have hpos : 0 < ‖y - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr h)
+  have hsq : 0 < ‖y - p‖ ^ 2 := sq_pos_of_pos hpos
+  have hcomp := (hasDerivAt_rpow_neg_half hsq).comp_hasFDerivAt y (hasFDerivAt_norm_sq_sub p y)
+  have heq : (fun z : E => (dist z p)⁻¹) =ᶠ[𝓝 y] (fun z : E => (‖z - p‖ ^ 2) ^ (-(1 / 2 : ℝ))) := by
+    filter_upwards [isOpen_ne.mem_nhds h] with z hz
+    have hzpos : 0 < ‖z - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz)
+    rw [dist_eq_norm, sq_rpow_neg_half hzpos]
+  refine (hcomp.congr_of_eventuallyEq heq).congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun v => ?_
+  simp only [gradTerm, FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply,
+    inner_smul_left, RCLike.conj_to_real, smul_eq_mul]
+  rw [sq_rpow_neg_three_halves hpos]
+  ring
+
+private lemma hasFDerivAt_potential {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) :
+    HasFDerivAt (potential q a) (innerSL ℝ (coulombGrad q a y)) y := by
+  have hne : ∀ k : Fin n, y ≠ a k := fun k hk => hy ⟨k, hk.symm⟩
+  have hsum : HasFDerivAt (fun z : E => ∑ k : Fin n, q k * (dist z (a k))⁻¹)
+      (∑ k : Fin n, q k • innerSL ℝ (gradTerm (a k) y)) y :=
+    HasFDerivAt.fun_sum fun k _ => (hasFDerivAt_inv_dist (hne k)).const_mul (q k)
+  have hpot : potential q a = fun z : E => ∑ k : Fin n, q k * (dist z (a k))⁻¹ := by
+    ext z; simp [potential, div_eq_mul_inv]
+  rw [hpot]
+  refine hsum.congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun v => ?_
+  simp [coulombGrad]
+
+private lemma fderiv_potential {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) :
+    fderiv ℝ (potential q a) y = innerSL ℝ (coulombGrad q a y) :=
+  (hasFDerivAt_potential q a hy).fderiv
+
+private lemma norm_fderiv_potential {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) :
+    ‖fderiv ℝ (potential q a) y‖ = ‖coulombGrad q a y‖ := by
+  rw [fderiv_potential q a hy]
+  exact LinearIsometry.norm_map (InnerProductSpace.toDual ℝ E).toLinearIsometry _
+
+private lemma gradient_potential {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) :
+    ∇ (potential q a) y = coulombGrad q a y := by
+  apply (InnerProductSpace.toDual ℝ E).injective
+  rw [toDual_gradient, fderiv_potential q a hy]
+  rfl
+
+private lemma contDiff_norm_sq_sub (p : E) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun z : E => ‖z - p‖ ^ 2) := by
+  have heq : (fun z : E => ‖z - p‖ ^ 2) = fun z : E => inner ℝ (z - p) (z - p) := by
+    ext z; exact (real_inner_self_eq_norm_sq (z - p)).symm
+  rw [heq]
+  exact (contDiff_id.sub contDiff_const).inner ℝ (contDiff_id.sub contDiff_const)
+
+private lemma contDiffAt_inv_dist {p y : E} (h : y ≠ p) :
+    ContDiffAt ℝ (⊤ : ℕ∞) (fun z : E => (dist z p)⁻¹) y := by
+  have hpos : 0 < ‖y - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr h)
+  have hsq : ‖y - p‖ ^ 2 ≠ 0 := (sq_pos_of_pos hpos).ne'
+  have hcd : ContDiffAt ℝ (⊤ : ℕ∞) (fun z : E => (‖z - p‖ ^ 2) ^ (-(1 / 2 : ℝ))) y := by
+    simpa [Function.comp_def] using
+      (Real.contDiffAt_rpow_const_of_ne (p := -(1 / 2 : ℝ)) hsq).comp y
+        (contDiff_norm_sq_sub p).contDiffAt
+  refine hcd.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_ne.mem_nhds h] with z hz
+  have hzpos : 0 < ‖z - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz)
+  rw [dist_eq_norm, sq_rpow_neg_half hzpos]
+
+private lemma contDiffAt_potential {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) :
+    ContDiffAt ℝ (⊤ : ℕ∞) (potential q a) y := by
+  have hne : ∀ k : Fin n, y ≠ a k := fun k hk => hy ⟨k, hk.symm⟩
+  have hpot : potential q a = fun z : E => ∑ k : Fin n, q k * (dist z (a k))⁻¹ := by
+    ext z; simp [potential, div_eq_mul_inv]
+  rw [hpot]
+  exact ContDiffAt.sum fun k _ => contDiffAt_const.mul (contDiffAt_inv_dist (hne k))
+
+private lemma contDiffAt_gradTerm {p y : E} (h : y ≠ p) :
+    ContDiffAt ℝ (⊤ : ℕ∞) (gradTerm p) y := by
+  have hpos : 0 < ‖y - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr h)
+  have hsq : ‖y - p‖ ^ 2 ≠ 0 := (sq_pos_of_pos hpos).ne'
+  have hscalar : ContDiffAt ℝ (⊤ : ℕ∞) (fun z : E => -((‖z - p‖ ^ 2) ^ (-(3 / 2 : ℝ)))) y := by
+    simpa [Function.comp_def] using
+      ((Real.contDiffAt_rpow_const_of_ne (p := -(3 / 2 : ℝ)) hsq).comp y
+        (contDiff_norm_sq_sub p).contDiffAt).neg
+  have hvec : ContDiffAt ℝ (⊤ : ℕ∞) (fun z : E => z - p) y :=
+    (contDiff_id.sub contDiff_const).contDiffAt
+  refine (hscalar.smul hvec).congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_ne.mem_nhds h] with z hz
+  have hzpos : 0 < ‖z - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz)
+  change -(‖z - p‖ ^ 3)⁻¹ • (z - p) = (-(‖z - p‖ ^ 2) ^ (-(3 / 2 : ℝ))) • (z - p)
+  rw [sq_rpow_neg_three_halves hzpos]
+
+private lemma contDiffAt_coulombGrad {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) :
+    ContDiffAt ℝ (⊤ : ℕ∞) (coulombGrad q a) y := by
+  have hne : ∀ k : Fin n, y ≠ a k := fun k hk => hy ⟨k, hk.symm⟩
+  exact ContDiffAt.sum fun k _ => (contDiffAt_gradTerm (hne k)).const_smul (q k)
+
+private lemma contDiffAt_norm_fderiv_cube {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) (hgrad : coulombGrad q a y ≠ 0) :
+    ContDiffAt ℝ (⊤ : ℕ∞) (fun z : E => ‖fderiv ℝ (potential q a) z‖ ^ 3) y := by
+  have hpos : 0 < ‖coulombGrad q a y‖ := norm_pos_iff.mpr hgrad
+  have hsq_ne : ‖coulombGrad q a y‖ ^ 2 ≠ 0 := (sq_pos_of_pos hpos).ne'
+  have hcg := contDiffAt_coulombGrad q a hy
+  have hnormsq : ContDiffAt ℝ (⊤ : ℕ∞) (fun z : E => ‖coulombGrad q a z‖ ^ 2) y := by
+    have heq : (fun z : E => ‖coulombGrad q a z‖ ^ 2) =
+        fun z => inner ℝ (coulombGrad q a z) (coulombGrad q a z) := by
+      ext z; exact (real_inner_self_eq_norm_sq _).symm
+    rw [heq]
+    exact hcg.inner ℝ hcg
+  have hcd : ContDiffAt ℝ (⊤ : ℕ∞) (fun z : E => (‖coulombGrad q a z‖ ^ 2) ^ ((3 / 2 : ℝ))) y := by
+    simpa [Function.comp_def] using
+      (Real.contDiffAt_rpow_const_of_ne (p := (3 / 2 : ℝ)) hsq_ne).comp y hnormsq
+  have hopen_pole : IsOpen (Set.range a)ᶜ := (Set.finite_range a).isClosed.isOpen_compl
+  refine hcd.congr_of_eventuallyEq ?_
+  have hev_nz : ∀ᶠ z in 𝓝 y, coulombGrad q a z ≠ 0 :=
+    hcg.continuousAt.eventually (isOpen_ne.mem_nhds hgrad)
+  filter_upwards [hopen_pole.mem_nhds hy, hev_nz] with z hz hzg
+  rw [norm_fderiv_potential q a hz, sq_rpow_three_halves (norm_pos_iff.mpr hzg)]
+
+private lemma norm_gradTerm {p y : E} (h : y ≠ p) :
+    ‖gradTerm p y‖ = (‖y - p‖ ^ 2)⁻¹ := by
+  have hpos : 0 < ‖y - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr h)
+  rw [gradTerm, norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (inv_pos.mpr (pow_pos hpos 3))]
+  field_simp [hpos.ne']
+
+/- ### Section 2: Pole avoidance, infinity decay, global integrability, and slab difference -/
+
+private noncomputable def slabIntegrand {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (s : ℝ) (x : E) : ℝ :=
+  let u := potential q a x
+  let w := ‖fderiv ℝ (potential q a) x‖ ^ 3
+  if 0 < u ∧ u ≤ s then w else if s < u ∧ u ≤ 0 then -w else 0
+
+/-- Away from `Set.range a`, `|potential q a x|` exceeds any bound `B` sufficiently close to each pole. -/
+private lemma exists_pole_potential_large {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0) (B : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ x : E, x ∉ Set.range a →
+      (∃ j : Fin n, dist x (a j) < δ) → B < |potential q a x| := by
+  have hsingle : ∀ j : Fin n, ∃ δj : ℝ, 0 < δj ∧ ∀ x : E, x ∉ Set.range a →
+      dist x (a j) < δj → B < |potential q a x| := by
+    intro j
+    let s : Finset (Fin n) := Finset.univ.erase j
+    have hr_ex : ∃ r : ℝ, 0 < r ∧ ∀ k ∈ s, 2 * r ≤ ‖a j - a k‖ := by
+      by_cases hs : s.Nonempty
+      · let d : ℝ := s.inf' hs (fun k => ‖a j - a k‖)
+        have hd : 0 < d := (Finset.lt_inf'_iff hs).mpr fun k hk =>
+          norm_pos_iff.mpr (sub_ne_zero.mpr fun h => (Finset.mem_erase.mp hk).1 (ha h.symm))
+        exact ⟨d / 2, half_pos hd, fun k hk => by linarith [Finset.inf'_le (fun k => ‖a j - a k‖) hk]⟩
+      · exact ⟨1, zero_lt_one, fun k hk => False.elim (hs ⟨k, hk⟩)⟩
+    obtain ⟨r, hr_pos, hr_sep⟩ := hr_ex
+    let M : ℝ := ∑ k ∈ s, |q k| / r
+    have hM_nonneg : 0 ≤ M := Finset.sum_nonneg fun k _ => by positivity
+    let B' : ℝ := max B 0
+    have hqj_pos : 0 < |q j| := abs_pos.mpr (hq j)
+    let δj : ℝ := min r (|q j| / (B' + M + 1))
+    have hδj_pos : 0 < δj := lt_min hr_pos (div_pos hqj_pos (by linarith [le_max_right B 0]))
+    refine ⟨δj, hδj_pos, fun x hx hlt => ?_⟩
+    rw [dist_eq_norm] at hlt
+    have hne : ∀ k : Fin n, x ≠ a k := fun k hk => hx ⟨k, hk.symm⟩
+    have hxj_pos : 0 < ‖x - a j‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (hne j))
+    have hxj_lt_r : ‖x - a j‖ < r := hlt.trans_le (min_le_left _ _)
+    have hxj_lt_ratio : ‖x - a j‖ < |q j| / (B' + M + 1) := hlt.trans_le (min_le_right _ _)
+    have hrest : |∑ k ∈ s, q k / dist x (a k)| ≤ M := by
+      calc |∑ k ∈ s, q k / dist x (a k)|
+          ≤ ∑ k ∈ s, |q k / dist x (a k)| := Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ k ∈ s, |q k| / r := by
+            refine Finset.sum_le_sum fun k hk => ?_
+            rw [abs_div, dist_eq_norm, abs_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr (hne k)))]
+            have hxk_ge : r ≤ ‖x - a k‖ := by
+              have htri : ‖a j - a k‖ ≤ ‖a j - x‖ + ‖x - a k‖ := by
+                simpa [sub_add_sub_cancel] using norm_add_le (a j - x) (x - a k)
+              have hsym : ‖a j - x‖ = ‖x - a j‖ := norm_sub_rev (a j) x
+              linarith [hr_sep k hk, htri, hsym]
+            exact div_le_div_of_nonneg_left (abs_nonneg _) hr_pos hxk_ge
+    have hsplit : potential q a x = q j / dist x (a j) + ∑ k ∈ s, q k / dist x (a k) :=
+      (Finset.add_sum_erase Finset.univ (fun k => q k / dist x (a k)) (Finset.mem_univ j)).symm
+    have hmain : B' + M + 1 < |q j / dist x (a j)| := by
+      rw [abs_div, dist_eq_norm, abs_of_pos hxj_pos, lt_div_iff₀ hxj_pos]
+      have h1 : (B' + M + 1) * ‖x - a j‖ < (B' + M + 1) * (|q j| / (B' + M + 1)) :=
+        mul_lt_mul_of_pos_left hxj_lt_ratio (by linarith [le_max_right B 0])
+      rwa [mul_div_cancel₀ _ (by linarith [le_max_right B 0] : B' + M + 1 ≠ 0)] at h1
+    have htri : |q j / dist x (a j)| - |∑ k ∈ s, q k / dist x (a k)| ≤ |potential q a x| := by
+      rw [hsplit]
+      have h1 := abs_sub_abs_le_abs_sub (q j / dist x (a j)) (-(∑ k ∈ s, q k / dist x (a k)))
+      simpa [sub_neg_eq_add, abs_neg] using h1
+    have hB_le : B ≤ B' := le_max_left B 0
+    linarith
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  choose δj hδj_pos hδj_prop using hsingle
+  refine ⟨Finset.univ.inf' Finset.univ_nonempty δj,
+    (Finset.lt_inf'_iff Finset.univ_nonempty).mpr fun j _ => hδj_pos j, ?_⟩
+  intro x hx ⟨j, hj⟩
+  exact hδj_prop j x hx (hj.trans_le (Finset.inf'_le δj (Finset.mem_univ j)))
+
+/-- For large `‖x‖`, `|potential q a x| < c`. -/
+private lemma exists_radius_potential_small {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {c : ℝ} (hc : 0 < c) :
+    ∃ R : ℝ, 0 < R ∧ ∀ x : E, R < ‖x‖ → |potential q a x| < c := by
+  let A : ℝ := ∑ k : Fin n, ‖a k‖
+  let S : ℝ := ∑ k : Fin n, |q k|
+  have hA : 0 ≤ A := Finset.sum_nonneg fun k _ => norm_nonneg _
+  have hS : 0 ≤ S := Finset.sum_nonneg fun k _ => abs_nonneg _
+  let R : ℝ := max (2 * A + 1) (2 * S / c + 1)
+  have hR_pos : 0 < R := lt_of_lt_of_le (by linarith) (le_max_left _ _)
+  refine ⟨R, hR_pos, fun x hx => ?_⟩
+  have h1 : 2 * A + 1 < ‖x‖ := (le_max_left _ _).trans_lt hx
+  have h2 : 2 * S / c + 1 < ‖x‖ := (le_max_right _ _).trans_lt hx
+  have hx_pos : 0 < ‖x‖ := by linarith
+  have hbound : |potential q a x| ≤ 2 * S / ‖x‖ := by
+    calc |potential q a x|
+        ≤ ∑ k : Fin n, |q k / dist x (a k)| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ k : Fin n, |q k| / (‖x‖ / 2) := by
+          refine Finset.sum_le_sum fun k _ => ?_
+          have hak : ‖a k‖ ≤ A :=
+            Finset.single_le_sum (fun i _ => norm_nonneg (a i)) (Finset.mem_univ k)
+          have hge : ‖x‖ / 2 ≤ ‖x - a k‖ := by
+            have := norm_sub_norm_le x (a k)
+            linarith
+          have hpos : 0 < ‖x - a k‖ := by linarith
+          rw [abs_div, dist_eq_norm, abs_of_pos hpos]
+          exact div_le_div_of_nonneg_left (abs_nonneg _) (half_pos hx_pos) hge
+      _ = S / (‖x‖ / 2) := by rw [← Finset.sum_div]
+      _ = 2 * S / ‖x‖ := by ring
+  have hlt : 2 * S / ‖x‖ < c := by
+    rw [div_lt_iff₀ hx_pos]
+    have hmul : 2 * S < c * ‖x‖ := by
+      have h2' : 2 * S / c < ‖x‖ := by linarith
+      have := (div_lt_iff₀ hc).mp h2'
+      linarith
+    linarith
+  exact hbound.trans_lt hlt
+
+/-- Global integrability of the slab integrand `slabIntegrand q a s` on `ℝ³`. -/
+private lemma integrable_slabIntegrand {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0) (s : ℝ) :
+    Integrable (slabIntegrand q a s) volume := by
+  obtain ⟨δ, hδ_pos, hδ_prop⟩ := exists_pole_potential_large hn q a ha hq (|s| + 1)
+  let A : ℝ := ∑ k : Fin n, ‖a k‖
+  let S : ℝ := ∑ k : Fin n, |q k|
+  have hA : 0 ≤ A := Finset.sum_nonneg fun k _ => norm_nonneg _
+  have hS : 0 ≤ S := Finset.sum_nonneg fun k _ => abs_nonneg _
+  let R : ℝ := 2 * A + 2
+  have hR_pos : 0 < R := by linarith
+  -- Compact annular-like region where integrand can be nonzero inside closedBall 0 R
+  let K : Set E := Metric.closedBall (0 : E) R ∩ ⋂ j : Fin n, {x : E | δ ≤ dist x (a j)}
+  have hK_closed : IsClosed K :=
+    Metric.isClosed_closedBall.inter (isClosed_iInter fun j =>
+      isClosed_le continuous_const (continuous_id.dist continuous_const))
+  have hK_comp : IsCompact K :=
+    (isCompact_closedBall (0 : E) R).of_isClosed_subset hK_closed Set.inter_subset_left
+  have hK_nopole : ∀ x ∈ K, x ∉ Set.range a := by
+    intro x hx ⟨j, hj⟩
+    have h1 : δ ≤ dist x (a j) := (Set.mem_iInter.mp hx.2) j
+    rw [hj, dist_self] at h1
+    linarith
+  have hcont_K : ContinuousOn (fun x : E => ‖coulombGrad q a x‖ ^ 3) K := fun x hx =>
+    (((contDiffAt_coulombGrad q a (hK_nopole x hx)).continuousAt.norm).pow 3).continuousWithinAt
+  have hM_ex : ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ K, ‖coulombGrad q a x‖ ^ 3 ≤ M := by
+    by_cases hKne : K.Nonempty
+    · obtain ⟨x₀, hx₀K, hx₀max⟩ := hK_comp.exists_isMaxOn hKne hcont_K
+      exact ⟨max (‖coulombGrad q a x₀‖ ^ 3) 0, le_max_right _ _,
+        fun x hx => (hx₀max hx).trans (le_max_left _ _)⟩
+    · exact ⟨0, le_rfl, fun x hx => False.elim (hKne ⟨x, hx⟩)⟩
+  obtain ⟨M, hM_nonneg, hM_bound⟩ := hM_ex
+  -- Dominating function: C * (1 + ‖x‖) ^ (-6 : ℝ), integrable on E = ℝ³
+  let C : ℝ := max (M * (1 + R) ^ 6) ((16 * S) ^ 3) + 1
+  have hC_pos : 0 < C := by positivity
+  have hdom_int : Integrable (fun x : E => C * (1 + ‖x‖) ^ (-6 : ℝ)) volume := by
+    have hfin : (Module.finrank ℝ E : ℝ) < (6 : ℝ) := by
+      simp [E]; norm_num
+    exact (integrable_one_add_norm hfin).const_mul C
+  have hmeas : AEStronglyMeasurable (slabIntegrand q a s) volume := by
+    have hV_meas : Measurable (potential q a) := by
+      unfold potential; fun_prop
+    have hcg_meas : Measurable (fun x : E => ‖coulombGrad q a x‖ ^ 3) := by
+      have h1 : Measurable (coulombGrad q a) := by
+        unfold coulombGrad gradTerm; fun_prop
+      exact h1.norm.pow_const 3
+    have h0_meas : Measurable (fun x : E =>
+        let u := potential q a x
+        let w := ‖coulombGrad q a x‖ ^ 3
+        if 0 < u ∧ u ≤ s then w else if s < u ∧ u ≤ 0 then -w else 0) := by
+      refine Measurable.ite
+        ((measurableSet_lt measurable_const hV_meas).inter (measurableSet_le hV_meas measurable_const))
+        hcg_meas ?_
+      exact Measurable.ite
+        ((measurableSet_lt measurable_const hV_meas).inter (measurableSet_le hV_meas measurable_const))
+        hcg_meas.neg measurable_const
+    refine h0_meas.aestronglyMeasurable.congr ?_
+    have hzero : volume (Set.range a) = 0 := (Set.finite_range a).measure_zero volume
+    filter_upwards [compl_mem_ae_iff.mpr hzero] with x hx
+    simp only [slabIntegrand, norm_fderiv_potential q a hx]
+  refine hdom_int.mono' hmeas ?_
+  have hzero : volume (Set.range a) = 0 := (Set.finite_range a).measure_zero volume
+  filter_upwards [compl_mem_ae_iff.mpr hzero] with x hx
+  have hne_all : ∀ k : Fin n, x ≠ a k := fun k hk => hx ⟨k, hk.symm⟩
+  have hpos_one : 0 < 1 + ‖x‖ := by linarith [norm_nonneg x]
+  have hrpow_eq : (1 + ‖x‖) ^ (-6 : ℝ) = ((1 + ‖x‖) ^ 6)⁻¹ := by
+    rw [show (-6 : ℝ) = -((6 : ℕ) : ℝ) by norm_num, Real.rpow_neg hpos_one.le, Real.rpow_natCast]
+  by_cases hnear : ∃ j : Fin n, dist x (a j) < δ
+  · have hbig : |s| + 1 < |potential q a x| := hδ_prop x hx hnear
+    have h0 : slabIntegrand q a s x = 0 := by
+      unfold slabIntegrand
+      have hc1 : ¬ (0 < potential q a x ∧ potential q a x ≤ s) := by
+        rintro ⟨h1, h2⟩
+        have : |potential q a x| ≤ |s| := by
+          rw [abs_of_pos h1]
+          exact h2.trans (le_abs_self s)
+        linarith
+      have hc2 : ¬ (s < potential q a x ∧ potential q a x ≤ 0) := by
+        rintro ⟨h1, h2⟩
+        have : |potential q a x| ≤ |s| := by
+          rw [abs_of_nonpos h2]
+          have : -s ≤ |s| := neg_le_abs s
+          linarith
+        linarith
+      rw [if_neg hc1, if_neg hc2]
+    rw [h0, norm_zero]
+    positivity
+  · push Not at hnear
+    have hsi_le : ‖slabIntegrand q a s x‖ ≤ ‖coulombGrad q a x‖ ^ 3 := by
+      have hw : ‖fderiv ℝ (potential q a) x‖ ^ 3 = ‖coulombGrad q a x‖ ^ 3 := by
+        rw [norm_fderiv_potential q a hx]
+      dsimp only [slabIntegrand]
+      rw [hw]
+      split_ifs
+      · rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      · rw [norm_neg, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      · rw [norm_zero]; positivity
+    refine hsi_le.trans ?_
+    rw [hrpow_eq]
+    by_cases hleR : ‖x‖ ≤ R
+    · have hxK : x ∈ K :=
+        ⟨by simpa [Metric.mem_closedBall, dist_zero_right] using hleR,
+          Set.mem_iInter.mpr hnear⟩
+      have h1 : ‖coulombGrad q a x‖ ^ 3 ≤ M := hM_bound x hxK
+      have hpow_le : (1 + ‖x‖) ^ 6 ≤ (1 + R) ^ 6 := pow_le_pow_left₀ hpos_one.le (by linarith) 6
+      have hC_ge : M * (1 + R) ^ 6 ≤ C := (le_max_left _ _).trans (by linarith)
+      have hmul : ‖coulombGrad q a x‖ ^ 3 * (1 + ‖x‖) ^ 6 ≤ C := by
+        calc ‖coulombGrad q a x‖ ^ 3 * (1 + ‖x‖) ^ 6
+            ≤ M * (1 + R) ^ 6 := mul_le_mul h1 hpow_le (by positivity) hM_nonneg
+          _ ≤ C := hC_ge
+      rw [← div_eq_mul_inv, le_div_iff₀ (pow_pos hpos_one 6)]
+      exact hmul
+    · push Not at hleR
+      have hx_ge2 : 2 ≤ ‖x‖ := by linarith
+      have h1x_le : 1 + ‖x‖ ≤ 2 * ‖x‖ := by linarith
+      have hcg_le : ‖coulombGrad q a x‖ ≤ 4 * S / ‖x‖ ^ 2 := by
+        calc ‖coulombGrad q a x‖
+            ≤ ∑ k : Fin n, ‖q k • gradTerm (a k) x‖ := norm_sum_le _ _
+          _ ≤ ∑ k : Fin n, |q k| / (‖x‖ / 2) ^ 2 := by
+              refine Finset.sum_le_sum fun k _ => ?_
+              rw [norm_smul, Real.norm_eq_abs, norm_gradTerm (hne_all k), ← div_eq_mul_inv]
+              have hak : ‖a k‖ ≤ A :=
+                Finset.single_le_sum (fun i _ => norm_nonneg (a i)) (Finset.mem_univ k)
+              have hge : ‖x‖ / 2 ≤ ‖x - a k‖ := by
+                have := norm_sub_norm_le x (a k)
+                linarith
+              have hsq : (‖x‖ / 2) ^ 2 ≤ ‖x - a k‖ ^ 2 := sq_le_sq' (by linarith) hge
+              exact div_le_div_of_nonneg_left (abs_nonneg _) (by positivity) hsq
+          _ = S / (‖x‖ / 2) ^ 2 := by rw [← Finset.sum_div]
+          _ = 4 * S / ‖x‖ ^ 2 := by ring
+      have hcube : ‖coulombGrad q a x‖ ^ 3 ≤ (4 * S / ‖x‖ ^ 2) ^ 3 :=
+        pow_le_pow_left₀ (norm_nonneg _) hcg_le 3
+      have hpow_le : (1 + ‖x‖) ^ 6 ≤ (2 * ‖x‖) ^ 6 := pow_le_pow_left₀ hpos_one.le h1x_le 6
+      have hC_ge : (16 * S) ^ 3 ≤ C := (le_max_right _ _).trans (by linarith)
+      rw [← div_eq_mul_inv, le_div_iff₀ (pow_pos hpos_one 6)]
+      have hprod_le : (4 * S / ‖x‖ ^ 2) ^ 3 * (2 * ‖x‖) ^ 6 = (16 * S) ^ 3 := by
+        have hx0 : ‖x‖ ≠ 0 := by linarith
+        field_simp [hx0]
+        ring
+      calc ‖coulombGrad q a x‖ ^ 3 * (1 + ‖x‖) ^ 6
+          ≤ (4 * S / ‖x‖ ^ 2) ^ 3 * (2 * ‖x‖) ^ 6 :=
+            mul_le_mul hcube hpow_le (by positivity) (by positivity)
+        _ = (16 * S) ^ 3 := hprod_le
+        _ ≤ C := hC_ge
+
+/-- Pointwise slab difference identity when `s` and `t` have the same strict sign. -/
+private lemma slabIntegrand_sub_of_le {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {t s : ℝ} (hsame : (0 < t ∧ 0 < s) ∨ (t < 0 ∧ s < 0)) (hle : t ≤ s) (x : E) :
+    slabIntegrand q a s x - slabIntegrand q a t x =
+      Set.indicator {y : E | t < potential q a y ∧ potential q a y ≤ s}
+        (fun y => ‖fderiv ℝ (potential q a) y‖ ^ 3) x := by
+  dsimp only [slabIntegrand]
+  set u := potential q a x
+  set w := ‖fderiv ℝ (potential q a) x‖ ^ 3
+  rcases hsame with ⟨ht, hs⟩ | ⟨ht, hs⟩
+  · have h1 : ¬ (s < u ∧ u ≤ 0) := fun h => by linarith
+    have h2 : ¬ (t < u ∧ u ≤ 0) := fun h => by linarith
+    rw [if_neg h1, if_neg h2]
+    by_cases hm : t < u ∧ u ≤ s
+    · have hmem : x ∈ {y : E | t < potential q a y ∧ potential q a y ≤ s} := hm
+      rw [Set.indicator_of_mem hmem, if_pos ⟨ht.trans hm.1, hm.2⟩,
+        if_neg (fun h => by linarith [hm.1, h.2]), sub_zero]
+    · have hmem : x ∉ {y : E | t < potential q a y ∧ potential q a y ≤ s} := hm
+      rw [Set.indicator_of_notMem hmem]
+      by_cases hle_t : u ≤ t
+      · by_cases hpos : 0 < u
+        · rw [if_pos ⟨hpos, hle_t.trans hle⟩, if_pos ⟨hpos, hle_t⟩, sub_self]
+        · rw [if_neg (fun h => hpos h.1), if_neg (fun h => hpos h.1), sub_self]
+      · have hgt_s : s < u := by
+          by_contra h
+          exact hm ⟨lt_of_not_ge hle_t, le_of_not_gt h⟩
+        rw [if_neg (fun h => by linarith [h.2]), if_neg (fun h => by linarith [h.2]), sub_self]
+  · have h1 : ¬ (0 < u ∧ u ≤ s) := fun h => by linarith
+    have h2 : ¬ (0 < u ∧ u ≤ t) := fun h => by linarith
+    rw [if_neg h1, if_neg h2]
+    by_cases hm : t < u ∧ u ≤ s
+    · have hmem : x ∈ {y : E | t < potential q a y ∧ potential q a y ≤ s} := hm
+      rw [Set.indicator_of_mem hmem, if_neg (fun h => by linarith [hm.2, h.1]),
+        if_pos ⟨hm.1, hm.2.trans hs.le⟩, zero_sub, neg_neg]
+    · have hmem : x ∉ {y : E | t < potential q a y ∧ potential q a y ≤ s} := hm
+      rw [Set.indicator_of_notMem hmem]
+      by_cases hgt_s : s < u
+      · by_cases hle0 : u ≤ 0
+        · rw [if_pos ⟨hgt_s, hle0⟩, if_pos ⟨hle.trans_lt hgt_s, hle0⟩, sub_self]
+        · rw [if_neg (fun h => hle0 h.2), if_neg (fun h => hle0 h.2), sub_self]
+      · have hle_t : u ≤ t := by
+          by_contra h
+          exact hm ⟨lt_of_not_ge h, le_of_not_gt hgt_s⟩
+        rw [if_neg (fun h => by linarith [h.1]), if_neg (fun h => by linarith [h.1]), sub_self]
+
+/- ### Section 3: Explicit straightening diffeomorphism and Jacobian determinant -/
+
+private noncomputable def coordEquiv : E ≃ᵐ ℝ × (ℝ × ℝ) :=
+  ((MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.trans
+    (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => ℝ) 0)).trans
+    ((MeasurableEquiv.refl ℝ).prodCongr MeasurableEquiv.finTwoArrow)
+
+private lemma coordEquiv_apply (w : E) :
+    coordEquiv w = (w.ofLp 0, (w.ofLp 1, w.ofLp 2)) := by
+  rfl
+
+private lemma coordEquiv_symm_apply (u : ℝ) (y : ℝ × ℝ) :
+    coordEquiv.symm (u, y) = WithLp.toLp 2 ![u, y.1, y.2] := by
+  ext i
+  fin_cases i <;> rfl
+
+private lemma measurePreserving_coordEquiv :
+    MeasurePreserving coordEquiv volume (volume.prod (volume.prod volume)) := by
+  have h1 : MeasurePreserving (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm volume volume :=
+    EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 3)
+  have h2 : MeasurePreserving (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => ℝ) 0)
+      volume (volume.prod volume) :=
+    MeasureTheory.volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) 0
+  have h3 : MeasurePreserving ((MeasurableEquiv.refl ℝ).prodCongr MeasurableEquiv.finTwoArrow)
+      (volume.prod volume) (volume.prod (volume.prod volume)) :=
+    (MeasurePreserving.id volume).prod (MeasureTheory.volume_preserving_finTwoArrow ℝ)
+  exact h3.comp (h2.comp h1)
+
+/-- Straightening map putting `potential q a x` in coordinate `0` and swapping `0` with `j`. -/
+private noncomputable def straightenMap {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (j : Fin 3)
+    (x : E) : E :=
+  WithLp.toLp 2 (fun i : Fin 3 =>
+    if i = 0 then potential q a x else x.ofLp (Equiv.swap (0 : Fin 3) j i))
+
+private lemma straightenMap_ofLp_zero {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (j : Fin 3) (x : E) :
+    (straightenMap q a j x).ofLp 0 = potential q a x := by
+  simp [straightenMap]
+
+/-- Linearization of `straightenMap` given a gradient vector `g : E` with `g.ofLp j ≠ 0`. -/
+private noncomputable def straightenCLM (g : E) (j : Fin 3) : E →L[ℝ] E :=
+  ((innerSL ℝ g).smulRight (eb 0)) +
+    ((innerSL ℝ (eb (Equiv.swap (0 : Fin 3) j 1))).smulRight (eb 1)) +
+    ((innerSL ℝ (eb (Equiv.swap (0 : Fin 3) j 2))).smulRight (eb 2))
+
+private lemma straightenCLM_apply (g : E) (j : Fin 3) (v : E) :
+    straightenCLM g j v =
+      WithLp.toLp 2 (fun i : Fin 3 =>
+        if i = 0 then inner ℝ g v else v.ofLp (Equiv.swap (0 : Fin 3) j i)) := by
+  ext i
+  fin_cases i
+  · simp [straightenCLM, eb]
+  · simp [straightenCLM, eb, EuclideanSpace.inner_single_left]
+  · simp [straightenCLM, eb, EuclideanSpace.inner_single_left]
+
+/-- Explicit continuous linear inverse of `straightenCLM g j` when `g.ofLp j ≠ 0`. -/
+private noncomputable def straightenCLE (g : E) (j : Fin 3) (hgj : g.ofLp j ≠ 0) : E ≃L[ℝ] E :=
+  let σ : Equiv.Perm (Fin 3) := Equiv.swap (0 : Fin 3) j
+  let invLin : E →L[ℝ] E :=
+    (((g.ofLp j)⁻¹ • (innerSL ℝ (eb 0) - g.ofLp (σ 1) • innerSL ℝ (eb 1) -
+        g.ofLp (σ 2) • innerSL ℝ (eb 2))).smulRight (eb j)) +
+      ((innerSL ℝ (eb 1)).smulRight (eb (σ 1))) +
+      ((innerSL ℝ (eb 2)).smulRight (eb (σ 2)))
+  ContinuousLinearEquiv.equivOfInverse (straightenCLM g j) invLin
+    (by
+      intro v
+      ext i
+      have hinner : inner ℝ g v =
+          g.ofLp 0 * v.ofLp 0 + g.ofLp 1 * v.ofLp 1 + g.ofLp 2 * v.ofLp 2 := by
+        rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_three]
+        simp [mul_comm]
+      fin_cases j <;> fin_cases i <;>
+        simp [invLin, straightenCLM_apply, σ, eb, EuclideanSpace.inner_single_left,
+          Equiv.swap_apply_def, hinner] at hgj ⊢ <;>
+        (try field_simp [hgj]) <;> ring)
+    (by
+      intro u
+      ext i
+      have hinner_fn : ∀ w : E, inner ℝ g w =
+          g.ofLp 0 * w.ofLp 0 + g.ofLp 1 * w.ofLp 1 + g.ofLp 2 * w.ofLp 2 := fun w => by
+        rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_three]
+        simp [mul_comm]
+      fin_cases j <;> fin_cases i <;>
+        simp [invLin, straightenCLM_apply, σ, eb, EuclideanSpace.inner_single_left,
+          Equiv.swap_apply_def, hinner_fn] at hgj ⊢ <;>
+        (try field_simp [hgj]) <;> ring)
+
+private lemma coe_straightenCLE (g : E) (j : Fin 3) (hgj : g.ofLp j ≠ 0) :
+    (straightenCLE g j hgj : E →L[ℝ] E) = straightenCLM g j := by
+  ext v; simp [straightenCLE]
+
+/-- Exact determinant of `straightenCLM g j`: `|det (straightenCLM g j)| = |g.ofLp j|`. -/
+private lemma abs_det_straightenCLM (g : E) (j : Fin 3) :
+    |(straightenCLM g j).det| = |g.ofLp j| := by
+  let b := (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis
+  have hdet : (straightenCLM g j).det =
+      LinearMap.det (straightenCLM g j : E →ₗ[ℝ] E) := rfl
+  rw [hdet, ← LinearMap.det_toMatrix b]
+  rw [Matrix.det_fin_three]
+  have hM : ∀ r c : Fin 3,
+      LinearMap.toMatrix b b (straightenCLM g j : E →ₗ[ℝ] E) r c =
+        (straightenCLM g j (eb c)).ofLp r := by
+    intro r c
+    rw [LinearMap.toMatrix_apply]
+    have hbc : b c = eb c := by
+      ext k; simp [b, eb]
+    rw [hbc]
+    simp [b]
+  simp only [hM]
+  fin_cases j <;>
+    simp [straightenCLM_apply, eb, EuclideanSpace.inner_single_right,
+      Equiv.swap_apply_def, abs_neg]
+
+/-- Exact determinant of `(straightenCLE g j hgj).symm`: `|det| = |g.ofLp j|⁻¹`. -/
+private lemma abs_det_straightenCLE_symm (g : E) (j : Fin 3) (hgj : g.ofLp j ≠ 0) :
+    |((straightenCLE g j hgj).symm : E →L[ℝ] E).det| = |g.ofLp j|⁻¹ := by
+  have hcomp : (((straightenCLE g j hgj).symm : E →L[ℝ] E) : E →ₗ[ℝ] E).comp
+      ((straightenCLE g j hgj : E →L[ℝ] E) : E →ₗ[ℝ] E) = LinearMap.id := by
+    ext v; simp
+  have hdet_mul : ((straightenCLE g j hgj).symm : E →L[ℝ] E).det *
+      (straightenCLE g j hgj : E →L[ℝ] E).det = 1 := by
+    change LinearMap.det (((straightenCLE g j hgj).symm : E →L[ℝ] E) : E →ₗ[ℝ] E) *
+        LinearMap.det ((straightenCLE g j hgj : E →L[ℝ] E) : E →ₗ[ℝ] E) = 1
+    rw [← LinearMap.det_comp, hcomp, LinearMap.det_id]
+  have habs : |((straightenCLE g j hgj).symm : E →L[ℝ] E).det| *
+      |(straightenCLM g j).det| = 1 := by
+    rw [← abs_mul, ← coe_straightenCLE g j hgj, hdet_mul, abs_one]
+  rw [abs_det_straightenCLM] at habs
+  exact eq_inv_of_mul_eq_one_left habs
+
+private lemma hasFDerivAt_straightenMap {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (j : Fin 3)
+    {y : E} (hy : y ∉ Set.range a) :
+    HasFDerivAt (straightenMap q a j) (straightenCLM (coulombGrad q a y) j) y := by
+  have h0 : HasFDerivAt (fun z : E => (potential q a z) • eb 0)
+      ((innerSL ℝ (coulombGrad q a y)).smulRight (eb 0)) y :=
+    (hasFDerivAt_potential q a hy).smul_const (eb 0)
+  have h1 : HasFDerivAt (fun z : E => z.ofLp (Equiv.swap (0 : Fin 3) j 1) • eb 1)
+      ((innerSL ℝ (eb (Equiv.swap (0 : Fin 3) j 1))).smulRight (eb 1)) y := by
+    have heq : (fun z : E => z.ofLp (Equiv.swap (0 : Fin 3) j 1) • eb 1) =
+        fun z => ((innerSL ℝ (eb (Equiv.swap (0 : Fin 3) j 1))).smulRight (eb 1)) z := by
+      ext z i
+      simp [inner_eb_right, real_inner_comm]
+    rw [heq]
+    exact ContinuousLinearMap.hasFDerivAt _
+  have h2 : HasFDerivAt (fun z : E => z.ofLp (Equiv.swap (0 : Fin 3) j 2) • eb 2)
+      ((innerSL ℝ (eb (Equiv.swap (0 : Fin 3) j 2))).smulRight (eb 2)) y := by
+    have heq : (fun z : E => z.ofLp (Equiv.swap (0 : Fin 3) j 2) • eb 2) =
+        fun z => ((innerSL ℝ (eb (Equiv.swap (0 : Fin 3) j 2))).smulRight (eb 2)) z := by
+      ext z i
+      simp [inner_eb_right, real_inner_comm]
+    rw [heq]
+    exact ContinuousLinearMap.hasFDerivAt _
+  have hsum := (h0.add h1).add h2
+  have heq : straightenMap q a j = fun z : E =>
+      potential q a z • eb 0 + z.ofLp (Equiv.swap (0 : Fin 3) j 1) • eb 1 +
+        z.ofLp (Equiv.swap (0 : Fin 3) j 2) • eb 2 := by
+    ext z i
+    fin_cases i <;> simp [straightenMap, eb]
+  rw [heq]
+  exact hsum
+
+private lemma contDiffAt_straightenMap {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (j : Fin 3)
+    {y : E} (hy : y ∉ Set.range a) :
+    ContDiffAt ℝ (⊤ : ℕ∞) (straightenMap q a j) y := by
+  have heq : straightenMap q a j = fun z : E =>
+      potential q a z • eb 0 +
+        ((innerSL ℝ (eb (Equiv.swap (0 : Fin 3) j 1))).smulRight (eb 1)) z +
+        ((innerSL ℝ (eb (Equiv.swap (0 : Fin 3) j 2))).smulRight (eb 2)) z := by
+    ext z i
+    fin_cases i <;> simp [straightenMap, eb, EuclideanSpace.inner_single_left]
+  rw [heq]
+  exact (((contDiffAt_potential q a hy).smul contDiffAt_const).add
+    (ContinuousLinearMap.contDiff _).contDiffAt).add
+    (ContinuousLinearMap.contDiff _).contDiffAt
+
+/- ### Section 4: `C²` smoothness of 2D slice integrals of smooth compactly supported functions -/
+
+private lemma slice_integrable_of_compact_support (h : E → ℝ) (hcont : Continuous h)
+    (hcs : HasCompactSupport h) (u : ℝ) :
+    Integrable (fun y : ℝ × ℝ => h (coordEquiv.symm (u, y))) (volume.prod volume) := by
+  obtain ⟨M, hM⟩ := hcs.isBounded.subset_closedBall (0 : E)
+  let B : Set (ℝ × ℝ) := Metric.closedBall (0 : ℝ × ℝ) (max M 1)
+  have hB_comp : IsCompact B := isCompact_closedBall _ _
+  have hcont_y : Continuous (fun y : ℝ × ℝ => h (coordEquiv.symm (u, y))) := by
+    have h1 : Continuous (fun y : ℝ × ℝ => WithLp.toLp 2 ![u, y.1, y.2] : ℝ × ℝ → E) := by
+      have : (fun y : ℝ × ℝ => WithLp.toLp 2 ![u, y.1, y.2] : ℝ × ℝ → E) =
+          fun y => u • eb 0 + y.1 • eb 1 + y.2 • eb 2 := by
+        ext y i; fin_cases i <;> simp [eb]
+      rw [this]
+      fun_prop
+    have heq : (fun y : ℝ × ℝ => h (coordEquiv.symm (u, y))) =
+        fun y => h (WithLp.toLp 2 ![u, y.1, y.2]) := by
+      ext y; rw [coordEquiv_symm_apply]
+    rw [heq]
+    exact hcont.comp h1
+  have hsupp : Function.support (fun y : ℝ × ℝ => h (coordEquiv.symm (u, y))) ⊆ B := by
+    intro y hy
+    have hmem : coordEquiv.symm (u, y) ∈ tsupport h := subset_tsupport h hy
+    have hball : ‖coordEquiv.symm (u, y)‖ ≤ M := by
+      simpa [Metric.mem_closedBall, dist_zero_right] using hM hmem
+    have hy1 : |y.1| ≤ ‖coordEquiv.symm (u, y)‖ := by
+      have hle := PiLp.norm_apply_le (coordEquiv.symm (u, y)) 1
+      simpa [coordEquiv_symm_apply, Real.norm_eq_abs] using hle
+    have hy2 : |y.2| ≤ ‖coordEquiv.symm (u, y)‖ := by
+      have hle := PiLp.norm_apply_le (coordEquiv.symm (u, y)) 2
+      simpa [coordEquiv_symm_apply, Real.norm_eq_abs] using hle
+    have hyn : ‖y‖ ≤ max M 1 := by
+      rw [Prod.norm_def]
+      exact max_le (hy1.trans (hball.trans (le_max_left M 1)))
+        (hy2.trans (hball.trans (le_max_left M 1)))
+    simpa [B, Metric.mem_closedBall, dist_zero_right] using hyn
+  have hcs_y : HasCompactSupport (fun y : ℝ × ℝ => h (coordEquiv.symm (u, y))) :=
+    HasCompactSupport.of_support_subset_isCompact hB_comp hsupp
+  exact hcont_y.integrable_of_hasCompactSupport hcs_y
+
+private lemma hasDerivAt_slice_integral (h : E → ℝ) (hcd : ContDiff ℝ (⊤ : ℕ∞) h)
+    (hcs : HasCompactSupport h) (u₀ : ℝ) :
+    HasDerivAt (fun u : ℝ => ∫ y : ℝ × ℝ, h (coordEquiv.symm (u, y)) ∂(volume.prod volume))
+      (∫ y : ℝ × ℝ, fderiv ℝ h (coordEquiv.symm (u₀, y)) (eb 0) ∂(volume.prod volume)) u₀ := by
+  let h' : E → ℝ := fun x => fderiv ℝ h x (eb 0)
+  have hcd' : ContDiff ℝ (⊤ : ℕ∞) h' := by
+    have hfd : ContDiff ℝ (⊤ : ℕ∞) (fderiv ℝ h) := hcd.fderiv_right (by simp)
+    exact (ContinuousLinearMap.apply ℝ ℝ (eb 0)).contDiff.comp hfd
+  have hcs' : HasCompactSupport h' := by
+    refine HasCompactSupport.of_support_subset_isCompact hcs fun x hx => ?_
+    by_contra hnot
+    have hev : h =ᶠ[𝓝 x] 0 := notMem_tsupport_iff_eventuallyEq.mp hnot
+    have hfd0 : fderiv ℝ h x = 0 := by
+      rw [hev.fderiv_eq]; exact fderiv_const_apply (0 : ℝ)
+    exact hx (by simp [h', hfd0])
+  obtain ⟨M, hM⟩ := hcs'.isBounded.subset_closedBall (0 : E)
+  let M' : ℝ := max M 1
+  let B : Set (ℝ × ℝ) := Metric.closedBall (0 : ℝ × ℝ) M'
+  have hB_meas : MeasurableSet B := Metric.isClosed_closedBall.measurableSet
+  have hB_vol : (volume.prod volume) B < ⊤ := (isCompact_closedBall (0 : ℝ × ℝ) M').measure_lt_top
+  -- Bound |h'| uniformly on E since h' is continuous with compact support
+  have hC_bound : ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ x : E, ‖h' x‖ ≤ C₀ := by
+    obtain ⟨C₁, hC₁⟩ := hcd'.continuous.bounded_above_of_compact_support hcs'
+    exact ⟨max C₁ 0, le_max_right _ _, fun x => (hC₁ x).trans (le_max_left _ _)⟩
+  obtain ⟨C₀, _, hC₀⟩ := hC_bound
+  let bound : ℝ × ℝ → ℝ := B.indicator (fun _ => C₀)
+  have hbound_int : Integrable bound (volume.prod volume) :=
+    (integrableOn_const hB_vol.ne).integrable_indicator hB_meas
+  have hcont_line : ∀ u : ℝ, Continuous (fun y : ℝ × ℝ => coordEquiv.symm (u, y)) := by
+    intro u
+    have heq : (fun y : ℝ × ℝ => coordEquiv.symm (u, y)) =
+        fun y => u • eb 0 + y.1 • eb 1 + y.2 • eb 2 := by
+      ext y i; rw [coordEquiv_symm_apply]; fin_cases i <;> simp [eb]
+    rw [heq]; fun_prop
+  have hF_meas : ∀ᶠ u in 𝓝 u₀,
+      AEStronglyMeasurable (fun y : ℝ × ℝ => h (coordEquiv.symm (u, y))) (volume.prod volume) :=
+    Eventually.of_forall fun u => (hcd.continuous.comp (hcont_line u)).aestronglyMeasurable
+  have hF_int : Integrable (fun y : ℝ × ℝ => h (coordEquiv.symm (u₀, y))) (volume.prod volume) :=
+    slice_integrable_of_compact_support h hcd.continuous hcs u₀
+  have hF'_meas :
+      AEStronglyMeasurable (fun y : ℝ × ℝ => h' (coordEquiv.symm (u₀, y))) (volume.prod volume) :=
+    (hcd'.continuous.comp (hcont_line u₀)).aestronglyMeasurable
+  have h_bound : ∀ᵐ y ∂(volume.prod volume), ∀ u ∈ Set.univ,
+      ‖h' (coordEquiv.symm (u, y))‖ ≤ bound y := by
+    refine Eventually.of_forall fun y u _ => ?_
+    dsimp only [bound]
+    by_cases hyB : y ∈ B
+    · rw [Set.indicator_of_mem hyB]
+      exact hC₀ _
+    · rw [Set.indicator_of_notMem hyB]
+      have h0 : h' (coordEquiv.symm (u, y)) = 0 := by
+        by_contra hne
+        have hmem : coordEquiv.symm (u, y) ∈ tsupport h' := subset_tsupport h' hne
+        have hball : ‖coordEquiv.symm (u, y)‖ ≤ M := by
+          simpa [Metric.mem_closedBall, dist_zero_right] using hM hmem
+        have hy1 : |y.1| ≤ ‖coordEquiv.symm (u, y)‖ := by
+          have hle := PiLp.norm_apply_le (coordEquiv.symm (u, y)) 1
+          simpa [coordEquiv_symm_apply, Real.norm_eq_abs] using hle
+        have hy2 : |y.2| ≤ ‖coordEquiv.symm (u, y)‖ := by
+          have hle := PiLp.norm_apply_le (coordEquiv.symm (u, y)) 2
+          simpa [coordEquiv_symm_apply, Real.norm_eq_abs] using hle
+        have hyn : ‖y‖ ≤ M' := by
+          rw [Prod.norm_def]
+          exact max_le (hy1.trans (hball.trans (le_max_left M 1)))
+            (hy2.trans (hball.trans (le_max_left M 1)))
+        exact hyB (by simpa [B, Metric.mem_closedBall, dist_zero_right] using hyn)
+      rw [h0, norm_zero]
+  have h_diff : ∀ᵐ y ∂(volume.prod volume), ∀ u ∈ Set.univ,
+      HasDerivAt (fun s : ℝ => h (coordEquiv.symm (s, y))) (h' (coordEquiv.symm (u, y))) u := by
+    refine Eventually.of_forall fun y u _ => ?_
+    have hline : HasDerivAt (fun s : ℝ => coordEquiv.symm (s, y)) (eb 0) u := by
+      have heq : (fun s : ℝ => coordEquiv.symm (s, y)) =
+          fun s => s • eb 0 + (y.1 • eb 1 + y.2 • eb 2) := by
+        ext s i; rw [coordEquiv_symm_apply]; fin_cases i <;> simp [eb]
+      rw [heq]
+      simpa using ((hasDerivAt_id u).smul_const (eb 0)).add_const (y.1 • eb 1 + y.2 • eb 2)
+    have hfd : HasFDerivAt h (fderiv ℝ h (coordEquiv.symm (u, y))) (coordEquiv.symm (u, y)) :=
+      (hcd.differentiable (by simp)).differentiableAt.hasFDerivAt
+    exact hfd.comp_hasDerivAt u hline
+  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume.prod volume)
+    (F := fun u y => h (coordEquiv.symm (u, y))) (F' := fun u y => h' (coordEquiv.symm (u, y)))
+    Filter.univ_mem hF_meas hF_int hF'_meas h_bound hbound_int h_diff).2
+
+private lemma contDiff_slice_integral (h : E → ℝ) (hcd : ContDiff ℝ (⊤ : ℕ∞) h)
+    (hcs : HasCompactSupport h) :
+    ContDiff ℝ 2 (fun u : ℝ => ∫ y : ℝ × ℝ, h (coordEquiv.symm (u, y)) ∂(volume.prod volume)) := by
+  let slice (g : E → ℝ) : ℝ → ℝ := fun u =>
+    ∫ y : ℝ × ℝ, g (coordEquiv.symm (u, y)) ∂(volume.prod volume)
+  let deriv0 (g : E → ℝ) : E → ℝ := fun x => fderiv ℝ g x (eb 0)
+  have hstep : ∀ g : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) g → HasCompactSupport g →
+      ContDiff ℝ (⊤ : ℕ∞) (deriv0 g) ∧ HasCompactSupport (deriv0 g) ∧
+      Differentiable ℝ (slice g) ∧ deriv (slice g) = slice (deriv0 g) := by
+    intro g hg hgc
+    have hg' : ContDiff ℝ (⊤ : ℕ∞) (deriv0 g) :=
+      (ContinuousLinearMap.apply ℝ ℝ (eb 0)).contDiff.comp (hg.fderiv_right (by simp))
+    have hgc' : HasCompactSupport (deriv0 g) := by
+      refine HasCompactSupport.of_support_subset_isCompact hgc fun x hx => ?_
+      by_contra hnot
+      have hev : g =ᶠ[𝓝 x] 0 := notMem_tsupport_iff_eventuallyEq.mp hnot
+      have hfd0 : fderiv ℝ g x = 0 := by rw [hev.fderiv_eq]; exact fderiv_const_apply (0 : ℝ)
+      exact hx (by simp [deriv0, hfd0])
+    have hdiff : Differentiable ℝ (slice g) := fun u =>
+      (hasDerivAt_slice_integral g hg hgc u).differentiableAt
+    have hder : deriv (slice g) = slice (deriv0 g) := by
+      ext u; exact (hasDerivAt_slice_integral g hg hgc u).deriv
+    exact ⟨hg', hgc', hdiff, hder⟩
+  obtain ⟨hcd1, hcs1, hdiff0, hder0⟩ := hstep h hcd hcs
+  obtain ⟨hcd2, hcs2, hdiff1, hder1⟩ := hstep (deriv0 h) hcd1 hcs1
+  obtain ⟨_, _, hdiff2, _⟩ := hstep (deriv0 (deriv0 h)) hcd2 hcs2
+  have h1 : ContDiff ℝ (1 : ℕ∞ω) (slice (deriv0 h)) := by
+    rw [show (1 : ℕ∞ω) = (0 : ℕ∞ω) + 1 by norm_num, contDiff_succ_iff_deriv]
+    exact ⟨hdiff1, by simp, by rw [hder1]; exact contDiff_zero.mpr hdiff2.continuous⟩
+  have h2 : ContDiff ℝ (2 : ℕ∞ω) (slice h) := by
+    rw [show (2 : ℕ∞ω) = (1 : ℕ∞ω) + 1 by norm_num, contDiff_succ_iff_deriv]
+    exact ⟨hdiff0, by simp, by rw [hder0]; exact h1⟩
+  exact h2
+
+/- ### Section 5: Main theorem — local regular-level `C²` density -/
+
+private theorem regular_level_density :
+    ∀ n : ℕ, 0 < n → ∀ (q : Fin n → ℝ) (a : Fin n → E),
+      Function.Injective a → (∀ j, q j ≠ 0) → (∑ j, q j) ≠ 0 →
+      let I (t : ℝ) := ∫ x : E,
+        let u := potential q a x
+        let w := ‖fderiv ℝ (potential q a) x‖ ^ 3
+        if 0 < u ∧ u ≤ t then w else if t < u ∧ u ≤ 0 then -w else 0
+      ∀ t : ℝ, t ≠ 0 → t ∉ potential q a '' equilibria q a →
+        ∃ f : ℝ → ℝ, ContDiff ℝ 2 f ∧ ∀ᶠ s in 𝓝 t, I s = I t + ∫ z in t..s, f z := by
+  classical
+  intro n hn q a ha hq _htotal
+  dsimp only
+  intro t ht_ne ht_reg
+  let V : E → ℝ := potential q a
+  let w : E → ℝ := fun x => ‖fderiv ℝ V x‖ ^ 3
+  let I : ℝ → ℝ := fun s => ∫ x : E, slabIntegrand q a s x
+  let ε₀ : ℝ := |t| / 4
+  have hε₀_pos : 0 < ε₀ := by positivity
+  -- Compactness of the pole-free slab `{x ∉ range a | |V x - t| ≤ ε₀}`
+  obtain ⟨R₀, hR₀_pos, hR₀_prop⟩ := exists_radius_potential_small q a (c := |t| / 2) (by positivity)
+  obtain ⟨δ₀, hδ₀_pos, hδ₀_prop⟩ := exists_pole_potential_large hn q a ha hq (|t| + ε₀ + 1)
+  let K₀ : Set E := Metric.closedBall (0 : E) R₀ ∩ ⋂ j : Fin n, {x : E | δ₀ ≤ dist x (a j)}
+  have hK₀_closed : IsClosed K₀ :=
+    Metric.isClosed_closedBall.inter (isClosed_iInter fun j =>
+      isClosed_le continuous_const (continuous_id.dist continuous_const))
+  have hK₀_comp : IsCompact K₀ :=
+    (isCompact_closedBall (0 : E) R₀).of_isClosed_subset hK₀_closed Set.inter_subset_left
+  have hK₀_nopole : ∀ x ∈ K₀, x ∉ Set.range a := by
+    intro x hx ⟨j, hj⟩
+    have h1 : δ₀ ≤ dist x (a j) := (Set.mem_iInter.mp hx.2) j
+    rw [hj, dist_self] at h1
+    linarith
+  have hV_cont_K₀ : ContinuousOn V K₀ := fun x hx =>
+    (contDiffAt_potential q a (hK₀_nopole x hx)).continuousAt.continuousWithinAt
+  have hslab_sub_K₀ : ∀ x : E, x ∉ Set.range a → |V x - t| ≤ ε₀ → x ∈ K₀ := by
+    intro x hx hVt
+    have hε₀_eq : ε₀ = |t| / 4 := rfl
+    have h1 : |t| / 2 < |V x| := by
+      have := abs_sub_abs_le_abs_sub t (V x)
+      rw [abs_sub_comm] at this
+      linarith
+    have h2 : |V x| < |t| + ε₀ + 1 := by
+      have := abs_sub_abs_le_abs_sub (V x) t
+      linarith
+    refine ⟨?_, Set.mem_iInter.mpr fun j => ?_⟩
+    · rw [Metric.mem_closedBall, dist_zero_right]
+      by_contra hgt
+      push Not at hgt
+      linarith [hR₀_prop x hgt]
+    · show δ₀ ≤ dist x (a j)
+      by_contra hlt
+      push Not at hlt
+      linarith [hδ₀_prop x hx ⟨j, hlt⟩]
+  -- Pole-free level set `S_t = {x ∉ range a | V x = t}` is compact
+  let S_t : Set E := {x : E | x ∉ Set.range a ∧ V x = t}
+  have hSt_eq : S_t = K₀ ∩ V ⁻¹' {t} := by
+    ext x
+    constructor
+    · rintro ⟨hx, hVt⟩
+      exact ⟨hslab_sub_K₀ x hx (by simp [hVt, hε₀_pos.le]), hVt⟩
+    · rintro ⟨hxK, hVt⟩
+      exact ⟨hK₀_nopole x hxK, hVt⟩
+  have hSt_closed : IsClosed S_t := by
+    rw [hSt_eq]
+    exact hV_cont_K₀.preimage_isClosed_of_isClosed hK₀_closed isClosed_singleton
+  have hSt_comp : IsCompact S_t :=
+    hK₀_comp.of_isClosed_subset hSt_closed (by rw [hSt_eq]; exact Set.inter_subset_left)
+  -- Pole-free thick slab `T₀ = {x ∉ range a | |V x - t| ≤ ε₀}` is compact
+  let T₀ : Set E := {x : E | x ∉ Set.range a ∧ |V x - t| ≤ ε₀}
+  have hT₀_eq : T₀ = K₀ ∩ V ⁻¹' Set.Icc (t - ε₀) (t + ε₀) := by
+    ext x
+    constructor
+    · rintro ⟨hx, hVt⟩
+      exact ⟨hslab_sub_K₀ x hx hVt, by rw [Set.mem_preimage, Set.mem_Icc]; rw [abs_le] at hVt; constructor <;> linarith⟩
+    · rintro ⟨hxK, hVt⟩
+      rw [Set.mem_preimage, Set.mem_Icc] at hVt
+      exact ⟨hK₀_nopole x hxK, abs_le.mpr ⟨by linarith, by linarith⟩⟩
+  have hT₀_closed : IsClosed T₀ := by
+    rw [hT₀_eq]
+    exact hV_cont_K₀.preimage_isClosed_of_isClosed hK₀_closed isClosed_Icc
+  have hT₀_comp : IsCompact T₀ :=
+    hK₀_comp.of_isClosed_subset hT₀_closed (by rw [hT₀_eq]; exact Set.inter_subset_left)
+  -- At every point `p ∈ S_t`, `coulombGrad q a p ≠ 0`, so construct a straightening chart + bump
+  have hchart_ex : ∀ p : S_t,
+      ∃ (j : Fin 3) (e : OpenPartialHomeomorph E E) (U : Set E) (β : ContDiffBump (p : E)),
+        IsOpen U ∧ (p : E) ∈ U ∧ U ⊆ e.source ∧ U ⊆ (Set.range a)ᶜ ∧
+        (∀ x ∈ U, e x = straightenMap q a j x) ∧
+        (∀ x ∈ U, (coulombGrad q a x).ofLp j ≠ 0) ∧
+        (∀ x ∈ U, coulombGrad q a x ≠ 0) ∧
+        Metric.closedBall (p : E) β.rOut ⊆ U := by
+    intro ⟨p, hp⟩
+    have hgrad_ne : coulombGrad q a p ≠ 0 := by
+      intro h0
+      have heq : p ∈ equilibria q a := ⟨hp.1, by rw [gradient_potential q a hp.1, h0]⟩
+      exact ht_reg ⟨p, heq, hp.2⟩
+    have hj_ex : ∃ j : Fin 3, (coulombGrad q a p).ofLp j ≠ 0 := by
+      by_contra hall
+      push Not at hall
+      apply hgrad_ne
+      ext i
+      exact hall i
+    obtain ⟨j, hgj⟩ := hj_ex
+    let L : E ≃L[ℝ] E := straightenCLE (coulombGrad q a p) j hgj
+    have hcd : ContDiffAt ℝ (⊤ : ℕ∞) (straightenMap q a j) p := contDiffAt_straightenMap q a j hp.1
+    have hfd : HasFDerivAt (straightenMap q a j) (L : E →L[ℝ] E) p := by
+      rw [coe_straightenCLE]
+      exact hasFDerivAt_straightenMap q a j hp.1
+    let e : OpenPartialHomeomorph E E := hcd.toOpenPartialHomeomorph (straightenMap q a j) hfd (by simp)
+    have hp_src : p ∈ e.source := hcd.mem_toOpenPartialHomeomorph_source hfd (by simp)
+    have hopen_pole : IsOpen (Set.range a)ᶜ := (Set.finite_range a).isClosed.isOpen_compl
+    have hcont_g : ContinuousAt (coulombGrad q a) p := (contDiffAt_coulombGrad q a hp.1).continuousAt
+    have hcont_gj : ContinuousAt (fun z : E => (coulombGrad q a z).ofLp j) p :=
+      (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) j).continuousAt.comp hcont_g
+    have hev : ∀ᶠ x in 𝓝 p, x ∈ e.source ∧ x ∉ Set.range a ∧ (coulombGrad q a x).ofLp j ≠ 0 :=
+      Filter.Eventually.and (e.open_source.mem_nhds hp_src)
+        (Filter.Eventually.and (hopen_pole.mem_nhds hp.1)
+          (hcont_gj.eventually (isOpen_ne.mem_nhds hgj)))
+    obtain ⟨r, hr_pos, hr_ball⟩ := Metric.eventually_nhds_iff_ball.mp hev
+    let U : Set E := Metric.ball p r
+    let β : ContDiffBump p := ⟨r / 4, r / 2, by positivity, by linarith⟩
+    refine ⟨j, e, U, β, Metric.isOpen_ball, Metric.mem_ball_self hr_pos,
+      fun x hx => (hr_ball x hx).1,
+      fun x hx => (hr_ball x hx).2.1,
+      fun _ _ => rfl,
+      fun x hx => (hr_ball x hx).2.2,
+      fun x hx h0 => (hr_ball x hx).2.2 (by simp [h0]),
+      Metric.closedBall_subset_ball (by change r / 2 < r; linarith)⟩
+  choose jChart eChart UChart βChart hU_open hU_mem hU_src hU_nopole hU_eq hU_gj hU_g hβ_sub
+    using hchart_ex
+  -- Extract a finite subcover of compact `S_t` by `Metric.ball p (βChart p).rIn`
+  obtain ⟨ι, hι_cover⟩ := hSt_comp.elim_finite_subcover
+    (fun p : S_t => Metric.ball (p : E) (βChart p).rIn)
+    (fun _ => Metric.isOpen_ball)
+    (fun x hx => Set.mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (βChart ⟨x, hx⟩).rIn_pos⟩)
+  -- Sum of bumps `G = ∑ k ∈ ι, β_k` is smooth and ≥ 1 on `S_t`
+  let G : E → ℝ := fun x => ∑ k ∈ ι, βChart k x
+  have hG_cd : ContDiff ℝ (⊤ : ℕ∞) G :=
+    ContDiff.sum fun k _ => (βChart k).contDiff
+  have hG_nonneg : ∀ x : E, 0 ≤ G x := fun x =>
+    Finset.sum_nonneg fun k _ => (βChart k).nonneg
+  have hG_ge_one : ∀ x ∈ S_t, 1 ≤ G x := by
+    intro x hx
+    obtain ⟨k, hkι, hxk⟩ := Set.mem_iUnion₂.mp (hι_cover hx)
+    have h1 : βChart k x = 1 := (βChart k).one_of_mem_closedBall (Metric.ball_subset_closedBall hxk)
+    calc (1 : ℝ) = βChart k x := h1.symm
+      _ ≤ ∑ m ∈ ι, βChart m x :=
+          Finset.single_le_sum (fun m _ => (βChart m).nonneg) hkι
+  -- Find `0 < ε ≤ ε₀ / 2` such that `1 / 2 ≤ G x` for all `x ∈ T₀` with `|V x - t| ≤ 2 * ε`
+  have hε_ex : ∃ ε : ℝ, 0 < ε ∧ 2 * ε ≤ ε₀ ∧
+      ∀ x : E, x ∉ Set.range a → |V x - t| ≤ 2 * ε → (1 / 2 : ℝ) ≤ G x := by
+    let B : Set E := T₀ ∩ {x : E | G x ≤ 1 / 2}
+    have hB_closed : IsClosed B := hT₀_closed.inter (isClosed_le hG_cd.continuous continuous_const)
+    have hB_comp : IsCompact B := hT₀_comp.of_isClosed_subset hB_closed Set.inter_subset_left
+    by_cases hBne : B.Nonempty
+    · have hV_cont_B : ContinuousOn (fun x : E => |V x - t|) B := fun x hx =>
+        (((contDiffAt_potential q a hx.1.1).continuousAt.sub continuousAt_const).abs).continuousWithinAt
+      obtain ⟨x₀, hx₀B, hx₀min⟩ := hB_comp.exists_isMinOn hBne hV_cont_B
+      have hpos : 0 < |V x₀ - t| := by
+        rw [abs_pos, sub_ne_zero]
+        intro hEq
+        have hG1 : 1 ≤ G x₀ := hG_ge_one x₀ ⟨hx₀B.1.1, hEq⟩
+        have hG2 : G x₀ ≤ 1 / 2 := hx₀B.2
+        linarith
+      refine ⟨min (ε₀ / 2) (|V x₀ - t| / 4), lt_min (half_pos hε₀_pos) (by positivity),
+        by linarith [min_le_left (ε₀ / 2) (|V x₀ - t| / 4)], ?_⟩
+      intro x hx hVt
+      by_contra hlt
+      push Not at hlt
+      have hxT₀ : x ∈ T₀ := ⟨hx, hVt.trans (by linarith [min_le_left (ε₀ / 2) (|V x₀ - t| / 4)])⟩
+      have hxB : x ∈ B := ⟨hxT₀, hlt.le⟩
+      have hle : |V x₀ - t| ≤ |V x - t| := hx₀min hxB
+      have h2 : 2 * min (ε₀ / 2) (|V x₀ - t| / 4) ≤ |V x₀ - t| / 2 := by
+        linarith [min_le_right (ε₀ / 2) (|V x₀ - t| / 4)]
+      linarith
+    · refine ⟨ε₀ / 2, half_pos hε₀_pos, by linarith, ?_⟩
+      intro x hx hVt
+      by_contra hlt
+      push Not at hlt
+      exact hBne ⟨x, ⟨hx, by linarith⟩, hlt.le⟩
+  obtain ⟨ε, hε_pos, h2ε_le, hG_half⟩ := hε_ex
+  -- 1D cutoff bump `θ` around `t` with `rIn = ε`, `rOut = 2 * ε`
+  let θ : ContDiffBump t := ⟨ε, 2 * ε, hε_pos, by linarith⟩
+  -- For each chart `k ∈ ι`, define the chart density `h k : E → ℝ`
+  let WChart (k : S_t) : Set E := eChart k '' UChart k
+  let hChart (k : S_t) (w₀ : E) : ℝ :=
+    if w₀ ∈ WChart k then
+      let x := (eChart k).symm w₀
+      θ (V x) * (βChart k x / G x) * w x * |((coulombGrad q a x).ofLp (jChart k))|⁻¹
+    else 0
+  -- Key chart properties for each `k ∈ ι`
+  have hChart_props : ∀ k : S_t,
+      ContDiff ℝ (⊤ : ℕ∞) (hChart k) ∧ HasCompactSupport (hChart k) ∧
+      ∀ w₀ ∈ WChart k,
+        HasFDerivAt (eChart k).symm (fderiv ℝ (eChart k).symm w₀) w₀ ∧
+        |(fderiv ℝ (eChart k).symm w₀).det| = |((coulombGrad q a ((eChart k).symm w₀)).ofLp (jChart k))|⁻¹ := by
+    intro k
+    have hW_open : IsOpen (WChart k) :=
+      (eChart k).isOpen_image_of_subset_source (hU_open k) (hU_src k)
+    have hW_sub_tgt : WChart k ⊆ (eChart k).target := by
+      rintro _ ⟨x, hxU, rfl⟩
+      exact (eChart k).map_source (hU_src k hxU)
+    have hsymm_mem : ∀ w₀ ∈ WChart k, (eChart k).symm w₀ ∈ UChart k := by
+      rintro _ ⟨x, hxU, rfl⟩
+      rw [(eChart k).left_inv (hU_src k hxU)]
+      exact hxU
+    have hsymm_fderiv : ∀ w₀ ∈ WChart k,
+        HasFDerivAt (eChart k).symm (fderiv ℝ (eChart k).symm w₀) w₀ ∧
+        |(fderiv ℝ (eChart k).symm w₀).det| = |((coulombGrad q a ((eChart k).symm w₀)).ofLp (jChart k))|⁻¹ := by
+      intro w₀ hw₀
+      have hxU : (eChart k).symm w₀ ∈ UChart k := hsymm_mem w₀ hw₀
+      have hnp : (eChart k).symm w₀ ∉ Set.range a := hU_nopole k hxU
+      let Lx : E ≃L[ℝ] E := straightenCLE (coulombGrad q a ((eChart k).symm w₀)) (jChart k)
+        (hU_gj k _ hxU)
+      have heq_e : (eChart k : E → E) =ᶠ[𝓝 ((eChart k).symm w₀)] straightenMap q a (jChart k) := by
+        filter_upwards [(hU_open k).mem_nhds hxU] with x hx
+        exact hU_eq k x hx
+      have hfd_e : HasFDerivAt (eChart k) (Lx : E →L[ℝ] E) ((eChart k).symm w₀) := by
+        rw [coe_straightenCLE]
+        exact (hasFDerivAt_straightenMap q a (jChart k) hnp).congr_of_eventuallyEq heq_e
+      have hcd_e : ContDiffAt ℝ (⊤ : ℕ∞) (eChart k) ((eChart k).symm w₀) :=
+        (contDiffAt_straightenMap q a (jChart k) hnp).congr_of_eventuallyEq heq_e
+      have hstr : HasStrictFDerivAt (eChart k) (Lx : E →L[ℝ] E) ((eChart k).symm w₀) :=
+        hcd_e.hasStrictFDerivAt' hfd_e (by simp)
+      have hfd_s : HasFDerivAt (eChart k).symm (Lx.symm : E →L[ℝ] E) w₀ :=
+        ((eChart k).hasStrictFDerivAt_symm (hW_sub_tgt hw₀) hstr).hasFDerivAt
+      refine ⟨hfd_s.fderiv.symm ▸ hfd_s, ?_⟩
+      rw [hfd_s.fderiv]
+      exact abs_det_straightenCLE_symm _ _ _
+    have hsymm_cd : ∀ w₀ ∈ WChart k, ContDiffAt ℝ (⊤ : ℕ∞) (eChart k).symm w₀ := by
+      intro w₀ hw₀
+      have hxU : (eChart k).symm w₀ ∈ UChart k := hsymm_mem w₀ hw₀
+      have hnp : (eChart k).symm w₀ ∉ Set.range a := hU_nopole k hxU
+      let Lx : E ≃L[ℝ] E := straightenCLE (coulombGrad q a ((eChart k).symm w₀)) (jChart k)
+        (hU_gj k _ hxU)
+      have heq_e : (eChart k : E → E) =ᶠ[𝓝 ((eChart k).symm w₀)] straightenMap q a (jChart k) := by
+        filter_upwards [(hU_open k).mem_nhds hxU] with x hx
+        exact hU_eq k x hx
+      have hfd_e : HasFDerivAt (eChart k) (Lx : E →L[ℝ] E) ((eChart k).symm w₀) := by
+        rw [coe_straightenCLE]
+        exact (hasFDerivAt_straightenMap q a (jChart k) hnp).congr_of_eventuallyEq heq_e
+      have hcd_e : ContDiffAt ℝ (⊤ : ℕ∞) (eChart k) ((eChart k).symm w₀) :=
+        (contDiffAt_straightenMap q a (jChart k) hnp).congr_of_eventuallyEq heq_e
+      exact (eChart k).contDiffAt_symm (hW_sub_tgt hw₀) hfd_e hcd_e
+    -- Compact support container `C_k` inside `WChart k`
+    let C_k : Set E := (eChart k) '' (T₀ ∩ Metric.closedBall (k : E) (βChart k).rOut)
+    have hCk_comp : IsCompact C_k := by
+      have hsub : T₀ ∩ Metric.closedBall (k : E) (βChart k).rOut ⊆ (eChart k).source :=
+        fun x hx => hU_src k (hβ_sub k hx.2)
+      have hcomp_dom : IsCompact (T₀ ∩ Metric.closedBall (k : E) (βChart k).rOut) :=
+        hT₀_comp.inter_right Metric.isClosed_closedBall
+      exact hcomp_dom.image_of_continuousOn ((eChart k).continuousOn.mono hsub)
+    have hsupp_sub : Function.support (hChart k) ⊆ C_k := by
+      intro w₀ hw₀
+      have hwW : w₀ ∈ WChart k := by
+        by_contra hnot
+        exact hw₀ (by dsimp only [hChart]; rw [if_neg hnot])
+      have hxU : (eChart k).symm w₀ ∈ UChart k := hsymm_mem w₀ hwW
+      have hnp : (eChart k).symm w₀ ∉ Set.range a := hU_nopole k hxU
+      have hθ_ne : θ (V ((eChart k).symm w₀)) ≠ 0 := by
+        intro h0
+        exact hw₀ (by dsimp only [hChart]; rw [if_pos hwW, h0]; simp)
+      have hβ_ne : βChart k ((eChart k).symm w₀) ≠ 0 := by
+        intro h0
+        exact hw₀ (by dsimp only [hChart]; rw [if_pos hwW, h0]; simp)
+      have hV_le : |V ((eChart k).symm w₀) - t| ≤ 2 * ε := by
+        have hmem := (θ.support_eq ▸ hθ_ne : V ((eChart k).symm w₀) ∈ Metric.ball t (2 * ε))
+        rw [Metric.mem_ball, Real.dist_eq] at hmem
+        exact hmem.le
+      have hxT₀ : (eChart k).symm w₀ ∈ T₀ := ⟨hnp, hV_le.trans h2ε_le⟩
+      have hxB : (eChart k).symm w₀ ∈ Metric.closedBall (k : E) (βChart k).rOut := by
+        rw [← (βChart k).tsupport_eq]
+        exact subset_tsupport _ hβ_ne
+      exact ⟨(eChart k).symm w₀, ⟨hxT₀, hxB⟩, (eChart k).right_inv (hW_sub_tgt hwW)⟩
+    have hcs : HasCompactSupport (hChart k) :=
+      HasCompactSupport.of_support_subset_isCompact hCk_comp hsupp_sub
+    have hcd_all : ContDiff ℝ (⊤ : ℕ∞) (hChart k) := by
+      rw [contDiff_iff_contDiffAt]
+      intro w₀
+      by_cases hwC : w₀ ∈ C_k
+      · rcases hwC with ⟨x, ⟨hxT₀, hxB⟩, rfl⟩
+        have hxU : x ∈ UChart k := hβ_sub k hxB
+        have hwW : eChart k x ∈ WChart k := ⟨x, hxU, rfl⟩
+        have hx_inv : (eChart k).symm (eChart k x) = x := (eChart k).left_inv (hU_src k hxU)
+        by_cases hGpos : 0 < G x
+        · have hsymm_at : ContDiffAt ℝ (⊤ : ℕ∞) (eChart k).symm (eChart k x) :=
+            hsymm_cd (eChart k x) hwW
+          have hV_at : ContDiffAt ℝ (⊤ : ℕ∞) (fun z => V ((eChart k).symm z)) (eChart k x) := by
+            have := contDiffAt_potential q a hxT₀.1
+            rw [← hx_inv] at this
+            simpa [Function.comp_def] using this.comp (eChart k x) hsymm_at
+          have hθ_at : ContDiffAt ℝ (⊤ : ℕ∞) (fun z => θ (V ((eChart k).symm z))) (eChart k x) := by
+            simpa [Function.comp_def] using θ.contDiff.contDiffAt.comp (eChart k x) hV_at
+          have hβ_at : ContDiffAt ℝ (⊤ : ℕ∞) (fun z => βChart k ((eChart k).symm z)) (eChart k x) := by
+            simpa [Function.comp_def] using (βChart k).contDiff.contDiffAt.comp (eChart k x) hsymm_at
+          have hG_at : ContDiffAt ℝ (⊤ : ℕ∞) (fun z => G ((eChart k).symm z)) (eChart k x) := by
+            simpa [Function.comp_def] using hG_cd.contDiffAt.comp (eChart k x) hsymm_at
+          have hG_ne : G ((eChart k).symm (eChart k x)) ≠ 0 := by rw [hx_inv]; exact hGpos.ne'
+          have hw_at : ContDiffAt ℝ (⊤ : ℕ∞) (fun z => w ((eChart k).symm z)) (eChart k x) := by
+            have := contDiffAt_norm_fderiv_cube q a hxT₀.1 (hU_g k x hxU)
+            rw [← hx_inv] at this
+            simpa [Function.comp_def] using this.comp (eChart k x) hsymm_at
+          have hgj_at : ContDiffAt ℝ (⊤ : ℕ∞)
+              (fun z => (coulombGrad q a ((eChart k).symm z)).ofLp (jChart k)) (eChart k x) := by
+            have h2 : ContDiff ℝ (⊤ : ℕ∞) (fun z : E => z.ofLp (jChart k)) := by
+              have heq : (fun z : E => z.ofLp (jChart k)) = fun z => innerSL ℝ (eb (jChart k)) z := by
+                ext z; simp [inner_eb_left]
+              rw [heq]
+              exact (innerSL ℝ (eb (jChart k))).contDiff
+            have h3 : ContDiffAt ℝ (⊤ : ℕ∞) (fun z : E => (coulombGrad q a z).ofLp (jChart k)) x := by
+              simpa [Function.comp_def] using h2.contDiffAt.comp x (contDiffAt_coulombGrad q a hxT₀.1)
+            rw [← hx_inv] at h3
+            simpa [Function.comp_def] using h3.comp (eChart k x) hsymm_at
+          have hgj_ne : (coulombGrad q a ((eChart k).symm (eChart k x))).ofLp (jChart k) ≠ 0 := by
+            rw [hx_inv]; exact hU_gj k x hxU
+          have habs_gj_at : ContDiffAt ℝ (⊤ : ℕ∞)
+              (fun z => |(coulombGrad q a ((eChart k).symm z)).ofLp (jChart k)|⁻¹) (eChart k x) := by
+            have habs_inv : ContDiffAt ℝ (⊤ : ℕ∞) (fun r : ℝ => |r|⁻¹)
+                ((coulombGrad q a ((eChart k).symm (eChart k x))).ofLp (jChart k)) := by
+              rcases lt_or_gt_of_ne hgj_ne with hlt | hgt
+              · refine ((contDiffAt_id.neg).inv (neg_ne_zero.mpr hgj_ne)).congr_of_eventuallyEq ?_
+                filter_upwards [isOpen_Iio.mem_nhds hlt] with r hr
+                simp [abs_of_neg (Set.mem_Iio.mp hr)]
+              · refine (contDiffAt_id.inv hgj_ne).congr_of_eventuallyEq ?_
+                filter_upwards [isOpen_Ioi.mem_nhds hgt] with r hr
+                simp [abs_of_pos (Set.mem_Ioi.mp hr)]
+            simpa [Function.comp_def] using habs_inv.comp (eChart k x) hgj_at
+          have hprod := ((hθ_at.mul (hβ_at.div hG_at hG_ne)).mul hw_at).mul habs_gj_at
+          refine hprod.congr_of_eventuallyEq ?_
+          filter_upwards [hW_open.mem_nhds hwW] with z hz
+          dsimp only [hChart, Pi.mul_apply, Pi.div_apply]
+          rw [if_pos hz]
+        · -- `G x = 0`, so `|V x - t| > 2 * ε`, hence `θ (V z) = 0` near `eChart k x`!
+          have hgt : 2 * ε < |V x - t| := by
+            by_contra hle
+            push Not at hle
+            have hhalf := hG_half x hxT₀.1 hle
+            linarith
+          have hV_cont_w : ContinuousAt (fun z => |V ((eChart k).symm z) - t|) (eChart k x) := by
+            have h1 : ContinuousAt (fun y => |V y - t|) ((eChart k).symm (eChart k x)) := by
+              rw [hx_inv]
+              exact ((contDiffAt_potential q a hxT₀.1).continuousAt.sub continuousAt_const).abs
+            exact h1.comp (hsymm_cd (eChart k x) hwW).continuousAt
+          have hev_gt : ∀ᶠ z in 𝓝 (eChart k x), 2 * ε < |V ((eChart k).symm z) - t| :=
+            hV_cont_w.eventually (isOpen_Ioi.mem_nhds (by simpa [hx_inv] using hgt))
+          refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
+          filter_upwards [hev_gt] with z hz
+          by_cases hzW : z ∈ WChart k
+          · have hθ0 : θ (V ((eChart k).symm z)) = 0 := by
+              rw [← Function.notMem_support, θ.support_eq, Metric.mem_ball, Real.dist_eq]
+              exact not_lt.mpr hz.le
+            simp only [hChart, if_pos hzW, hθ0, zero_mul]
+          · simp only [hChart, if_neg hzW]
+      · refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
+        filter_upwards [hCk_comp.isClosed.isOpen_compl.mem_nhds hwC] with z hz
+        by_contra hne
+        exact hz (hsupp_sub hne)
+    exact ⟨hcd_all, hcs, hsymm_fderiv⟩
+  -- Define the `C²` density `f : ℝ → ℝ`
+  let fChart (k : S_t) (u : ℝ) : ℝ :=
+    ∫ y : ℝ × ℝ, hChart k (coordEquiv.symm (u, y)) ∂(volume.prod volume)
+  let f : ℝ → ℝ := fun u => ∑ k ∈ ι, fChart k u
+  have hf_cd : ContDiff ℝ 2 f :=
+    ContDiff.sum fun k _ => contDiff_slice_integral (hChart k) (hChart_props k).1 (hChart_props k).2.1
+  -- Key integral identity on any subinterval `[u, v] ⊆ [t - ε, t + ε]`
+  have hslab_eq : ∀ u v : ℝ, t - ε ≤ u → u ≤ v → v ≤ t + ε →
+      ∫ x in {y : E | u < V y ∧ V y ≤ v}, w x = ∫ z in u..v, f z := by
+    intro u v hu huv hv
+    -- Remove the measure-zero pole set `Set.range a`
+    let S_uv : Set E := {y : E | u < V y ∧ V y ≤ v}
+    let S_uv' : Set E := {y : E | y ∉ Set.range a ∧ u < V y ∧ V y ≤ v}
+    have hS_ae : (S_uv : Set E) =ᵐ[volume] S_uv' := by
+      have hzero : volume (Set.range a) = 0 := (Set.finite_range a).measure_zero volume
+      filter_upwards [compl_mem_ae_iff.mpr hzero] with x hx
+      have hx' : x ∉ Set.range a := hx
+      change (x ∈ S_uv) = (x ∈ S_uv')
+      exact propext ⟨fun h => ⟨hx', h⟩, fun h => h.2⟩
+    rw [MeasureTheory.setIntegral_congr_set hS_ae]
+    -- On `S_uv'`, `∑ k ∈ ι, θ (V x) * (βChart k x / G x) = 1`
+    have hpart : ∀ x ∈ S_uv',
+        w x = ∑ k ∈ ι, (θ (V x) * (βChart k x / G x) * w x) := by
+      intro x hx
+      have hVt : |V x - t| ≤ ε := abs_le.mpr ⟨by linarith [hx.2.1], by linarith [hx.2.2]⟩
+      have hθ1 : θ (V x) = 1 :=
+        θ.one_of_mem_closedBall (by simpa [Metric.mem_closedBall, Real.dist_eq] using hVt)
+      have hGpos : 0 < G x := by linarith [hG_half x hx.1 (by linarith)]
+      rw [hθ1]
+      have hsum1 : ∑ k ∈ ι, (βChart k x / G x) = 1 := by
+        rw [← Finset.sum_div, div_self hGpos.ne']
+      calc w x = 1 * w x := (one_mul _).symm
+        _ = (∑ k ∈ ι, βChart k x / G x) * w x := by rw [hsum1]
+        _ = ∑ k ∈ ι, (1 * (βChart k x / G x) * w x) := by
+            rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun k _ => by ring
+    have hS_uv'_meas : MeasurableSet S_uv' := by
+      have hV_meas : Measurable V := by unfold V potential; fun_prop
+      exact (Set.finite_range a).isClosed.isOpen_compl.measurableSet.inter
+        ((measurableSet_lt measurable_const hV_meas).inter (measurableSet_le hV_meas measurable_const))
+    -- Each summand is integrable on `S_uv'` (since `S_uv' ⊆ T₀` compact and bounded)
+    have hterm_int : ∀ k ∈ ι,
+        IntegrableOn (fun x => θ (V x) * (βChart k x / G x) * w x) S_uv' volume := by
+      intro k _
+      have hsub : S_uv' ⊆ T₀ := fun x hx =>
+        ⟨hx.1, abs_le.mpr ⟨by linarith [hx.2.1], by linarith [hx.2.2]⟩⟩
+      have hcont : ContinuousOn (fun x => θ (V x) * (βChart k x / G x) * w x)
+          (K₀ ∩ V ⁻¹' Set.Icc (t - ε) (t + ε)) := by
+        intro x hx
+        have hnp : x ∉ Set.range a := hK₀_nopole x hx.1
+        have hVt : |V x - t| ≤ ε := abs_le.mpr ⟨by linarith [hx.2.1], by linarith [hx.2.2]⟩
+        have hGpos : 0 < G x := by linarith [hG_half x hnp (by linarith)]
+        have hV_c : ContinuousAt V x := (contDiffAt_potential q a hnp).continuousAt
+        have hw_c : ContinuousAt w x := by
+          have hopen_pole : IsOpen (Set.range a)ᶜ := (Set.finite_range a).isClosed.isOpen_compl
+          have heq : w =ᶠ[𝓝 x] fun z => ‖coulombGrad q a z‖ ^ 3 := by
+            filter_upwards [hopen_pole.mem_nhds hnp] with z hz
+            exact congrArg (· ^ 3) (norm_fderiv_potential q a hz)
+          exact ((((contDiffAt_coulombGrad q a hnp).continuousAt.norm).pow 3).congr heq.symm)
+        exact (((θ.continuous.continuousAt.comp hV_c).mul
+          ((βChart k).continuous.continuousAt.div hG_cd.continuous.continuousAt hGpos.ne')).mul
+          hw_c).continuousWithinAt
+      have hcomp_Icc : IsCompact (K₀ ∩ V ⁻¹' Set.Icc (t - ε) (t + ε)) :=
+        hK₀_comp.of_isClosed_subset
+          (hV_cont_K₀.preimage_isClosed_of_isClosed hK₀_closed isClosed_Icc) Set.inter_subset_left
+      have hsub_Icc : S_uv' ⊆ K₀ ∩ V ⁻¹' Set.Icc (t - ε) (t + ε) := fun x hx =>
+        ⟨hslab_sub_K₀ x hx.1 (abs_le.mpr ⟨by linarith [hx.2.1], by linarith [hx.2.2]⟩),
+          by rw [Set.mem_preimage, Set.mem_Icc]; constructor <;> linarith [hx.2.1, hx.2.2]⟩
+      exact (hcont.integrableOn_compact hcomp_Icc).mono_set hsub_Icc
+    rw [MeasureTheory.setIntegral_congr_fun hS_uv'_meas hpart,
+      MeasureTheory.integral_finsetSum _ hterm_int]
+    have hfChart_int : ∀ k ∈ ι, IntervalIntegrable (fChart k) volume u v := fun k _ =>
+      (contDiff_slice_integral (hChart k) (hChart_props k).1 (hChart_props k).2.1).continuous.intervalIntegrable u v
+    rw [intervalIntegral.integral_finsetSum hfChart_int]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    -- Change of variables on chart `k` followed by Fubini!
+    let g_k : E → ℝ := fun x => θ (V x) * (βChart k x / G x) * w x
+    let A_k : Set E := WChart k ∩ {w₀ : E | u < w₀.ofLp 0 ∧ w₀.ofLp 0 ≤ v}
+    have hW_open : IsOpen (WChart k) :=
+      (eChart k).isOpen_image_of_subset_source (hU_open k) (hU_src k)
+    have hW_sub_tgt : WChart k ⊆ (eChart k).target := by
+      rintro _ ⟨x, hxU, rfl⟩; exact (eChart k).map_source (hU_src k hxU)
+    have hAk_meas : MeasurableSet A_k := by
+      have h0 : Measurable (fun w₀ : E => w₀.ofLp 0) :=
+        (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) 0).measurable
+      exact hW_open.measurableSet.inter
+        ((measurableSet_lt measurable_const h0).inter (measurableSet_le h0 measurable_const))
+    have himg_eq : (eChart k).symm '' A_k = UChart k ∩ S_uv' := by
+      ext x
+      constructor
+      · rintro ⟨w₀, ⟨⟨y, hyU, rfl⟩, hw_u, hw_v⟩, rfl⟩
+        rw [(eChart k).left_inv (hU_src k hyU)]
+        rw [hU_eq k y hyU, straightenMap_ofLp_zero] at hw_u hw_v
+        exact ⟨hyU, hU_nopole k hyU, hw_u, hw_v⟩
+      · rintro ⟨hxU, _, hxu, hxv⟩
+        refine ⟨eChart k x, ⟨⟨x, hxU, rfl⟩, ?_, ?_⟩, (eChart k).left_inv (hU_src k hxU)⟩
+        · rw [hU_eq k x hxU, straightenMap_ofLp_zero]; exact hxu
+        · rw [hU_eq k x hxU, straightenMap_ofLp_zero]; exact hxv
+    -- Outside `UChart k`, `g_k x = 0` because `βChart k x = 0`
+    have hrestrict : ∫ x in S_uv', g_k x = ∫ x in UChart k ∩ S_uv', g_k x := by
+      rw [← MeasureTheory.integral_indicator hS_uv'_meas,
+        ← MeasureTheory.integral_indicator ((hU_open k).measurableSet.inter hS_uv'_meas)]
+      congr 1; ext x
+      by_cases hxS : x ∈ S_uv'
+      · by_cases hxU : x ∈ UChart k
+        · simp [hxS, hxU]
+        · have hβ0 : βChart k x = 0 := by
+            rw [← Function.notMem_support, (βChart k).support_eq]
+            exact fun h => hxU (hβ_sub k (Metric.ball_subset_closedBall h))
+          simp [hxS, hxU, g_k, hβ0]
+      · simp [hxS]
+    rw [hrestrict, ← himg_eq]
+    have hsymm_inj : Set.InjOn (eChart k).symm A_k :=
+      (eChart k).symm.injOn.mono (fun w₀ hw₀ => hW_sub_tgt hw₀.1)
+    have hsymm_fd : ∀ w₀ ∈ A_k,
+        HasFDerivWithinAt (eChart k).symm (fderiv ℝ (eChart k).symm w₀) A_k w₀ :=
+      fun w₀ hw₀ => ((hChart_props k).2.2 w₀ hw₀.1).1.hasFDerivWithinAt
+    rw [MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul volume hAk_meas hsymm_fd hsymm_inj g_k]
+    have hrewrite : ∫ w₀ in A_k,
+        |(fderiv ℝ (eChart k).symm w₀).det| • g_k ((eChart k).symm w₀) =
+        ∫ w₀ in {w₀ : E | u < w₀.ofLp 0 ∧ w₀.ofLp 0 ≤ v}, hChart k w₀ := by
+      have hSlab0_meas : MeasurableSet {w₀ : E | u < w₀.ofLp 0 ∧ w₀.ofLp 0 ≤ v} := by
+        have h0 : Measurable (fun w₀ : E => w₀.ofLp 0) :=
+          (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) 0).measurable
+        exact (measurableSet_lt measurable_const h0).inter (measurableSet_le h0 measurable_const)
+      rw [← MeasureTheory.integral_indicator hAk_meas,
+        ← MeasureTheory.integral_indicator hSlab0_meas]
+      congr 1; ext w₀
+      by_cases hwS : u < w₀.ofLp 0 ∧ w₀.ofLp 0 ≤ v
+      · have hwS' : w₀ ∈ {w₀ : E | u < w₀.ofLp 0 ∧ w₀.ofLp 0 ≤ v} := hwS
+        by_cases hwW : w₀ ∈ WChart k
+        · have hwA : w₀ ∈ A_k := ⟨hwW, hwS⟩
+          have hdet_eq := ((hChart_props k).2.2 w₀ hwW).2
+          rw [Set.indicator_of_mem hwA, Set.indicator_of_mem hwS']
+          simp only [hChart, if_pos hwW, g_k, smul_eq_mul, hdet_eq]
+          ring
+        · have hwA : w₀ ∉ A_k := fun h => hwW h.1
+          rw [Set.indicator_of_notMem hwA, Set.indicator_of_mem hwS']
+          simp only [hChart, if_neg hwW]
+      · have hwS' : w₀ ∉ {w₀ : E | u < w₀.ofLp 0 ∧ w₀.ofLp 0 ≤ v} := hwS
+        have hwA : w₀ ∉ A_k := fun h => hwS h.2
+        rw [Set.indicator_of_notMem hwA, Set.indicator_of_notMem hwS']
+    rw [hrewrite]
+    -- Apply `coordEquiv` + Fubini to convert the 3D integral over `u < w₀ 0 ≤ v` to `∫ z in u..v, fChart k z`
+    have hmp := measurePreserving_coordEquiv
+    have hpre : coordEquiv ⁻¹' (Set.Ioc u v ×ˢ (Set.univ : Set (ℝ × ℝ))) =
+        {w₀ : E | u < w₀.ofLp 0 ∧ w₀.ofLp 0 ≤ v} := by
+      ext w₀; simp [coordEquiv_apply, Set.mem_Ioc]
+    have hcomp_eq : ∫ w₀ in {w₀ : E | u < w₀.ofLp 0 ∧ w₀.ofLp 0 ≤ v}, hChart k w₀ =
+        ∫ p in Set.Ioc u v ×ˢ (Set.univ : Set (ℝ × ℝ)),
+          hChart k (coordEquiv.symm p) ∂(volume.prod (volume.prod volume)) := by
+      rw [← hpre, ← hmp.setIntegral_preimage_emb coordEquiv.measurableEmbedding]
+      congr 1; ext w₀; simp
+    rw [hcomp_eq]
+    have hInt_prod : IntegrableOn (fun p : ℝ × (ℝ × ℝ) => hChart k (coordEquiv.symm p))
+        (Set.Ioc u v ×ˢ (Set.univ : Set (ℝ × ℝ))) (volume.prod (volume.prod volume)) := by
+      have hInt_E : Integrable (hChart k) volume :=
+        (hChart_props k).1.continuous.integrable_of_hasCompactSupport (hChart_props k).2.1
+      have hInt_P : Integrable (fun p : ℝ × (ℝ × ℝ) => hChart k (coordEquiv.symm p))
+          (volume.prod (volume.prod volume)) := by
+        rw [← hmp.integrable_comp_emb coordEquiv.measurableEmbedding]
+        simpa [Function.comp_def] using hInt_E
+      exact hInt_P.integrableOn
+    rw [MeasureTheory.setIntegral_prod _ hInt_prod]
+    simp only [MeasureTheory.Measure.restrict_univ]
+    rw [intervalIntegral.integral_of_le huv]
+  -- Conclude on the neighborhood `Set.Ioo (t - ε) (t + ε)` of `t`
+  refine ⟨f, hf_cd, ?_⟩
+  filter_upwards [Ioo_mem_nhds (by linarith : t - ε < t) (by linarith : t < t + ε)] with s hs
+  change I s = I t + ∫ z in t..s, f z
+  have hε₀_eq : ε₀ = |t| / 4 := rfl
+  have hsame : (0 < t ∧ 0 < s) ∨ (t < 0 ∧ s < 0) := by
+    rcases lt_or_gt_of_ne ht_ne with hlt | hgt
+    · right
+      have hε_small : ε < -t / 2 := by
+        have : |t| = -t := abs_of_neg hlt
+        linarith
+      exact ⟨hlt, by linarith [hs.2]⟩
+    · left
+      have hε_small : ε < t / 2 := by
+        have : |t| = t := abs_of_pos hgt
+        linarith
+      exact ⟨hgt, by linarith [hs.1]⟩
+  have hint_s := integrable_slabIntegrand hn q a ha hq s
+  have hint_t := integrable_slabIntegrand hn q a ha hq t
+  have hsub_int : I s - I t = ∫ x : E, (slabIntegrand q a s x - slabIntegrand q a t x) :=
+    (MeasureTheory.integral_sub hint_s hint_t).symm
+  have hV_meas : Measurable V := by unfold V potential; fun_prop
+  rcases le_total t s with hle | hle
+  · have hmeas_ts : MeasurableSet {y : E | t < V y ∧ V y ≤ s} :=
+      (measurableSet_lt measurable_const hV_meas).inter (measurableSet_le hV_meas measurable_const)
+    have hdiff : I s - I t = ∫ x in {y : E | t < V y ∧ V y ≤ s}, w x := by
+      rw [hsub_int]
+      have hcongr : (fun x : E => slabIntegrand q a s x - slabIntegrand q a t x) =
+          Set.indicator {y : E | t < V y ∧ V y ≤ s} w := by
+        ext x; exact slabIntegrand_sub_of_le q a hsame hle x
+      rw [hcongr, MeasureTheory.integral_indicator hmeas_ts]
+    have hval := hslab_eq t s (by linarith) hle hs.2.le
+    linarith
+  · have hsame' : (0 < s ∧ 0 < t) ∨ (s < 0 ∧ t < 0) := by
+      rcases hsame with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact Or.inl ⟨h2, h1⟩
+      · exact Or.inr ⟨h2, h1⟩
+    have hmeas_st : MeasurableSet {y : E | s < V y ∧ V y ≤ t} :=
+      (measurableSet_lt measurable_const hV_meas).inter (measurableSet_le hV_meas measurable_const)
+    have hdiff : I t - I s = ∫ x in {y : E | s < V y ∧ V y ≤ t}, w x := by
+      rw [← MeasureTheory.integral_sub hint_t hint_s]
+      have hcongr : (fun x : E => slabIntegrand q a t x - slabIntegrand q a s x) =
+          Set.indicator {y : E | s < V y ∧ V y ≤ t} w := by
+        ext x; exact slabIntegrand_sub_of_le q a hsame' hle x
+      rw [hcongr, MeasureTheory.integral_indicator hmeas_st]
+    have hval := hslab_eq s t hs.1.le hle (by linarith)
+    rw [intervalIntegral.integral_symm s t]
+    linarith
+
+
+/- ### Section 6: Hessian, harmonicity, and Kato's identity -/
+
+private lemma sum_sq_coord (v : E) : ∑ j : Fin 3, (v.ofLp j) ^ 2 = ‖v‖ ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Real.norm_eq_abs, sq_abs]
+
+private lemma sum_coord_smul_eb (v : E) : ∑ j : Fin 3, (v.ofLp j) • eb j = v := by
+  ext i
+  simp [eb, Pi.single_apply]
+
+private lemma norm_eb (j : Fin 3) : ‖eb j‖ = 1 := by
+  simp [eb]
+
+
+private noncomputable def hessTerm (p y : E) : E →L[ℝ] E :=
+  (3 / ‖y - p‖ ^ 5) • ((innerSL ℝ (y - p)).smulRight (y - p)) -
+    (‖y - p‖ ^ 3)⁻¹ • ContinuousLinearMap.id ℝ E
+
+
+private noncomputable def coulombHess {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (y : E) : E →L[ℝ] E :=
+  ∑ k, q k • hessTerm (a k) y
+
+
+private lemma hasDerivAt_rpow_neg_three_halves {s : ℝ} (hs : 0 < s) :
+    HasDerivAt (fun t : ℝ => t ^ (-(3 / 2 : ℝ))) (-(3 / 2 : ℝ) * s ^ (-(5 / 2 : ℝ))) s := by
+  have h := Real.hasDerivAt_rpow_const (p := -(3 / 2 : ℝ)) (Or.inl hs.ne')
+  convert h using 2
+  norm_num
+
+private lemma hasDerivAt_rpow_neg_five_halves {s : ℝ} (hs : 0 < s) :
+    HasDerivAt (fun t : ℝ => t ^ (-(5 / 2 : ℝ))) (-(5 / 2 : ℝ) * s ^ (-(7 / 2 : ℝ))) s := by
+  have h := Real.hasDerivAt_rpow_const (p := -(5 / 2 : ℝ)) (Or.inl hs.ne')
+  convert h using 2
+  norm_num
+
+
+private lemma sq_rpow_neg_five_halves {r : ℝ} (hr : 0 < r) :
+    (r ^ 2) ^ (-(5 / 2 : ℝ)) = (r ^ 5)⁻¹ := by
+  rw [← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le]
+  norm_num
+
+private lemma sq_rpow_neg_seven_halves {r : ℝ} (hr : 0 < r) :
+    (r ^ 2) ^ (-(7 / 2 : ℝ)) = (r ^ 7)⁻¹ := by
+  rw [← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le]
+  norm_num
+
+
+private lemma hasFDerivAt_gradTerm {p y : E} (h : y ≠ p) :
+    HasFDerivAt (gradTerm p) (hessTerm p y) y := by
+  have hpos : 0 < ‖y - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr h)
+  have hsq : 0 < ‖y - p‖ ^ 2 := sq_pos_of_pos hpos
+  have hcomp : HasFDerivAt (fun z : E => (‖z - p‖ ^ 2) ^ (-(3 / 2 : ℝ)))
+      ((-(3 / 2 : ℝ) * (‖y - p‖ ^ 2) ^ (-(5 / 2 : ℝ))) • ((2 : ℝ) • innerSL ℝ (y - p))) y := by
+    simpa [Function.comp_def] using
+      (hasDerivAt_rpow_neg_three_halves hsq).comp_hasFDerivAt y (hasFDerivAt_norm_sq_sub p y)
+  have hscalar : HasFDerivAt (fun z : E => -((‖z - p‖ ^ 2) ^ (-(3 / 2 : ℝ))))
+      (-((-(3 / 2 : ℝ) * (‖y - p‖ ^ 2) ^ (-(5 / 2 : ℝ))) • ((2 : ℝ) • innerSL ℝ (y - p)))) y :=
+    hcomp.fun_neg
+  have hvec : HasFDerivAt (fun z : E => z - p) (ContinuousLinearMap.id ℝ E) y :=
+    (hasFDerivAt_id y).sub_const p
+  have hsmul := hscalar.fun_smul hvec
+  have heq : gradTerm p =ᶠ[𝓝 y] fun z : E => -((‖z - p‖ ^ 2) ^ (-(3 / 2 : ℝ))) • (z - p) := by
+    filter_upwards [isOpen_ne.mem_nhds h] with z hz
+    have hzpos : 0 < ‖z - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz)
+    simp only [gradTerm, sq_rpow_neg_three_halves hzpos]
+  refine (hsmul.congr_of_eventuallyEq heq).congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun v => ?_
+  simp only [hessTerm, FunLike.coe_sub, FunLike.coe_smul,
+    FunLike.coe_add, FunLike.coe_neg, ContinuousLinearMap.coe_id',
+    Pi.sub_apply, Pi.smul_apply, Pi.add_apply, Pi.neg_apply, id_eq,
+    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
+  rw [sq_rpow_neg_three_halves hpos, sq_rpow_neg_five_halves hpos]
+  simp only [neg_smul, smul_eq_mul, neg_mul, neg_neg, sub_eq_add_neg]
+  rw [add_comm]
+  congr 1
+  rw [← smul_assoc]
+  congr 1
+  simp only [smul_eq_mul]
+  ring
+
+private lemma hasFDerivAt_coulombGrad {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) :
+    HasFDerivAt (coulombGrad q a) (coulombHess q a y) y := by
+  have hne : ∀ k : Fin n, y ≠ a k := fun k hk => hy ⟨k, hk.symm⟩
+  exact HasFDerivAt.fun_sum fun k _ => (hasFDerivAt_gradTerm (hne k)).const_smul (q k)
+
+private lemma continuousAt_coulombHess {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) :
+    ContinuousAt (coulombHess q a) y := by
+  have hne : ∀ k : Fin n, y ≠ a k := fun k hk => hy ⟨k, hk.symm⟩
+  have hhess : ∀ k : Fin n, ContinuousAt (hessTerm (a k)) y := by
+    intro k
+    unfold hessTerm
+    have hsub : ContinuousAt (fun z : E => z - a k) y := continuousAt_id.sub continuousAt_const
+    have hnorm : ContinuousAt (fun z : E => ‖z - a k‖) y := hsub.norm
+    have hnz : ‖y - a k‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr (hne k))
+    have h1 : ContinuousAt (fun z : E => 3 / ‖z - a k‖ ^ 5) y :=
+      continuousAt_const.div (hnorm.pow 5) (pow_ne_zero 5 hnz)
+    have h2 : ContinuousAt (fun z : E => (innerSL ℝ (z - a k)).smulRight (z - a k)) y := by
+      rw [Metric.continuousAt_iff]
+      intro ε hε
+      set v : E := y - a k
+      set δ₀ : ℝ := min 1 (ε / (2 * ‖v‖ + 2))
+      have hδ₀ : 0 < δ₀ := lt_min zero_lt_one (div_pos hε (by linarith only [norm_nonneg v]))
+      refine ⟨δ₀, hδ₀, fun z hz => ?_⟩
+      rw [dist_eq_norm] at hz ⊢
+      set u : E := z - a k
+      have huv : u - v = z - y := by dsimp [u, v]; abel
+      have hu_le : ‖u‖ ≤ ‖v‖ + 1 := by
+        have h1 : ‖z - y‖ < 1 := hz.trans_le (min_le_left _ _)
+        calc ‖u‖ = ‖(u - v) + v‖ := by congr 1; abel
+          _ ≤ ‖u - v‖ + ‖v‖ := norm_add_le _ _
+          _ = ‖z - y‖ + ‖v‖ := by rw [huv]
+          _ ≤ ‖v‖ + 1 := by linarith only [h1]
+      have hop : ‖(innerSL ℝ u).smulRight u - (innerSL ℝ v).smulRight v‖ ≤
+          (‖u‖ + ‖v‖) * ‖z - y‖ := by
+        refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => ?_
+        have hde : ((innerSL ℝ u).smulRight u - (innerSL ℝ v).smulRight v) w =
+            inner ℝ u w • (u - v) + inner ℝ (u - v) w • v := by
+          simp only [FunLike.coe_sub, Pi.sub_apply, ContinuousLinearMap.smulRight_apply,
+            innerSL_apply_apply, smul_sub, inner_sub_left, sub_smul]
+          abel
+        rw [hde]
+        calc ‖inner ℝ u w • (u - v) + inner ℝ (u - v) w • v‖
+            ≤ ‖inner ℝ u w • (u - v)‖ + ‖inner ℝ (u - v) w • v‖ := norm_add_le _ _
+          _ = |inner ℝ u w| * ‖u - v‖ + |inner ℝ (u - v) w| * ‖v‖ := by
+              simp only [norm_smul, Real.norm_eq_abs]
+          _ ≤ (‖u‖ * ‖w‖) * ‖u - v‖ + (‖u - v‖ * ‖w‖) * ‖v‖ :=
+              add_le_add
+                (mul_le_mul_of_nonneg_right (abs_real_inner_le_norm u w) (norm_nonneg _))
+                (mul_le_mul_of_nonneg_right (abs_real_inner_le_norm (u - v) w) (norm_nonneg _))
+          _ = (‖u‖ + ‖v‖) * ‖z - y‖ * ‖w‖ := by rw [huv]; ring
+      have hsum_le : ‖u‖ + ‖v‖ ≤ 2 * ‖v‖ + 1 := by linarith only [hu_le]
+      have hlt : ‖z - y‖ < ε / (2 * ‖v‖ + 2) := hz.trans_le (min_le_right _ _)
+      have hpos : 0 < 2 * ‖v‖ + 2 := by linarith only [norm_nonneg v]
+      have hmul : (2 * ‖v‖ + 2) * ‖z - y‖ < ε := by
+        have := (lt_div_iff₀ hpos).mp hlt
+        linarith only [this]
+      calc ‖(innerSL ℝ u).smulRight u - (innerSL ℝ v).smulRight v‖
+          ≤ (‖u‖ + ‖v‖) * ‖z - y‖ := hop
+        _ ≤ (2 * ‖v‖ + 2) * ‖z - y‖ :=
+            mul_le_mul_of_nonneg_right (by linarith only [hsum_le]) (norm_nonneg _)
+        _ < ε := hmul
+    have h3 : ContinuousAt (fun z : E => (‖z - a k‖ ^ 3)⁻¹) y :=
+      (hnorm.pow 3).inv₀ (pow_ne_zero 3 hnz)
+    exact (h1.smul h2).sub (h3.smul continuousAt_const)
+  have hsum : ∀ s : Finset (Fin n),
+      ContinuousAt (fun z : E => ∑ k ∈ s, q k • hessTerm (a k) z) y := by
+    intro s
+    induction s using Finset.cons_induction with
+    | empty => simpa using continuousAt_const
+    | cons k s _ ih =>
+      simp_rw [Finset.sum_cons]
+      exact ((hhess k).const_smul (q k)).add ih
+  exact hsum Finset.univ
+
+private lemma coulombHess_isSymmetric {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (y : E) :
+    (coulombHess q a y).toLinearMap.IsSymmetric := by
+  intro v w
+  simp only [coulombHess, ContinuousLinearMap.coe_coe, FunLike.coe_sum,
+    FunLike.coe_smul, hessTerm, FunLike.coe_sub,
+    ContinuousLinearMap.coe_id', Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, id_eq,
+    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
+    sum_inner, inner_sum, inner_smul_left, inner_smul_right, inner_sub_left, inner_sub_right,
+    RCLike.conj_to_real]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [real_inner_comm v y, real_inner_comm v (a k)]
+  ring
+
+private lemma coulombHess_trace_zero {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) :
+    ∑ j : Fin 3, inner ℝ (coulombHess q a y (eb j)) (eb j) = 0 := by
+  have hne : ∀ k : Fin n, ‖y - a k‖ ≠ 0 := fun k =>
+    norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun hk => hy ⟨k, hk.symm⟩)
+  simp only [coulombHess, FunLike.coe_sum, FunLike.coe_smul,
+    hessTerm, FunLike.coe_sub, ContinuousLinearMap.coe_id',
+    Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, id_eq,
+    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, sum_inner, inner_smul_left,
+    inner_sub_left, RCLike.conj_to_real, inner_eb_right, real_inner_self_eq_norm_sq,
+    norm_eb, one_pow]
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  rw [← Finset.mul_sum, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have hsq : ∑ i : Fin 3, (y.ofLp i - (a k).ofLp i) * (y.ofLp i - (a k).ofLp i) =
+      ‖y - a k‖ ^ 2 := by
+    simpa only [sq, PiLp.sub_apply] using sum_sq_coord (y - a k)
+  rw [hsq]
+  have hk := hne k
+  field_simp [hk]
+  ring
+
+private lemma iteratedFDeriv_two_potential {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) (v w : E) :
+    iteratedFDeriv ℝ 2 (potential q a) y ![v, w] = inner ℝ (coulombHess q a y v) w := by
+  rw [iteratedFDeriv_two_apply]
+  have hopen : IsOpen (Set.range a)ᶜ := (Set.finite_range a).isClosed.isOpen_compl
+  have heq : fderiv ℝ (potential q a) =ᶠ[𝓝 y] fun z => innerSL ℝ (coulombGrad q a z) := by
+    filter_upwards [hopen.mem_nhds hy] with z hz
+    exact fderiv_potential q a hz
+  have hcomp : HasFDerivAt (fun z => innerSL ℝ (coulombGrad q a z))
+      ((InnerProductSpace.toDual ℝ E).toContinuousLinearMap.comp (coulombHess q a y)) y :=
+    (InnerProductSpace.toDual ℝ E).toContinuousLinearMap.hasFDerivAt.comp y
+      (hasFDerivAt_coulombGrad q a hy)
+  have hf := (hcomp.congr_of_eventuallyEq heq).fderiv
+  rw [hf]
+  simp
+
+/- ### Explicit harmonicity of `coulombGrad` along coordinate axes -/
+
+private lemma hasDerivAt_gradTerm_line {p y : E} (h : y ≠ p) (j : Fin 3) :
+    ∀ᶠ t : ℝ in 𝓝 0,
+      HasDerivAt (fun s : ℝ => gradTerm p (y + s • eb j))
+        (hessTerm p (y + t • eb j) (eb j)) t := by
+  have hcont : Continuous (fun s : ℝ => y + s • eb j) := by fun_prop
+  have hmem : ∀ᶠ t : ℝ in 𝓝 (0 : ℝ), y + t • eb j ≠ p :=
+    hcont.continuousAt.eventually (isOpen_ne.mem_nhds (by simpa using h))
+  filter_upwards [hmem] with t ht
+  have hline : HasDerivAt (fun s : ℝ => y + s • eb j) (eb j) t := by
+    simpa using ((hasDerivAt_id t).smul_const (eb j)).const_add y
+  exact (hasFDerivAt_gradTerm ht).comp_hasDerivAt t hline
+
+private lemma hasDerivAt_hessTerm_line {p y : E} (h : y ≠ p) (j : Fin 3) :
+    HasDerivAt (fun t : ℝ => hessTerm p (y + t • eb j) (eb j))
+      ((-15 * (‖y - p‖ ^ 7)⁻¹ * ((y - p).ofLp j) ^ 2 + 3 * (‖y - p‖ ^ 5)⁻¹) • (y - p) +
+        (6 * (‖y - p‖ ^ 5)⁻¹ * (y - p).ofLp j) • eb j) 0 := by
+  set z : E := y - p with hz_def
+  have hz : z ≠ 0 := sub_ne_zero.mpr h
+  have hr : 0 < ‖z‖ := norm_pos_iff.mpr hz
+  have hsq : 0 < ‖z‖ ^ 2 := sq_pos_of_pos hr
+  have hev : (fun t : ℝ => hessTerm p (y + t • eb j) (eb j)) =ᶠ[𝓝 0]
+      fun t : ℝ =>
+        (3 * ((‖z‖ ^ 2 + 2 * z.ofLp j * t + t ^ 2) ^ (-(5 / 2 : ℝ))) * (z.ofLp j + t)) •
+            (z + t • eb j) -
+          ((‖z‖ ^ 2 + 2 * z.ofLp j * t + t ^ 2) ^ (-(3 / 2 : ℝ))) • eb j := by
+    have hcont : Continuous (fun s : ℝ => y + s • eb j) := by fun_prop
+    have hmem : ∀ᶠ t : ℝ in 𝓝 (0 : ℝ), y + t • eb j ≠ p :=
+      hcont.continuousAt.eventually (isOpen_ne.mem_nhds (by simpa using h))
+    filter_upwards [hmem] with t ht
+    have htpos : 0 < ‖y + t • eb j - p‖ := norm_pos_iff.mpr (sub_ne_zero.mpr ht)
+    have heq1 : y + t • eb j - p = z + t • eb j := by dsimp [z]; abel
+    have hnormsq : ‖y + t • eb j - p‖ ^ 2 = ‖z‖ ^ 2 + 2 * z.ofLp j * t + t ^ 2 := by
+      rw [heq1, norm_add_sq_real, norm_smul, norm_eb, mul_one, Real.norm_eq_abs, sq_abs,
+        inner_smul_right, inner_eb_right]
+      ring
+    have hinner : inner ℝ (y + t • eb j - p) (eb j) = z.ofLp j + t := by
+      rw [heq1, inner_add_left, inner_eb_right, inner_smul_left, real_inner_self_eq_norm_sq,
+        norm_eb]
+      simp
+    simp only [hessTerm, FunLike.coe_sub, FunLike.coe_smul,
+      ContinuousLinearMap.coe_id', Pi.sub_apply, Pi.smul_apply, id_eq,
+      ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
+    rw [hinner, ← hnormsq, sq_rpow_neg_five_halves htpos, sq_rpow_neg_three_halves htpos,
+      heq1, div_eq_mul_inv, smul_smul]
+  -- Differentiate the explicit smooth function at 0
+  have hpoly : HasDerivAt (fun t : ℝ => ‖z‖ ^ 2 + 2 * z.ofLp j * t + t ^ 2) (2 * z.ofLp j) 0 := by
+    have h1 : HasDerivAt (fun t : ℝ => ‖z‖ ^ 2 + 2 * z.ofLp j * t) (2 * z.ofLp j) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).const_mul (2 * z.ofLp j)).const_add (‖z‖ ^ 2)
+    have h2 : HasDerivAt (fun t : ℝ => t ^ 2) (0 : ℝ) 0 := by
+      simpa using (hasDerivAt_pow 2 (0 : ℝ))
+    simpa using h1.fun_add h2
+  have hval0 : ‖z‖ ^ 2 + 2 * z.ofLp j * (0 : ℝ) + (0 : ℝ) ^ 2 = ‖z‖ ^ 2 := by ring
+  have hpow5 : HasDerivAt (fun t : ℝ => (‖z‖ ^ 2 + 2 * z.ofLp j * t + t ^ 2) ^ (-(5 / 2 : ℝ)))
+      (-(5 / 2 : ℝ) * (‖z‖ ^ 2) ^ (-(7 / 2 : ℝ)) * (2 * z.ofLp j)) 0 := by
+    have houter : HasDerivAt (fun s : ℝ => s ^ (-(5 / 2 : ℝ)))
+        (-(5 / 2 : ℝ) * (‖z‖ ^ 2) ^ (-(7 / 2 : ℝ))) (‖z‖ ^ 2 + 2 * z.ofLp j * 0 + 0 ^ 2) := by
+      rw [hval0]; exact hasDerivAt_rpow_neg_five_halves hsq
+    exact houter.comp 0 hpoly
+  have hpow3 : HasDerivAt (fun t : ℝ => (‖z‖ ^ 2 + 2 * z.ofLp j * t + t ^ 2) ^ (-(3 / 2 : ℝ)))
+      (-(3 / 2 : ℝ) * (‖z‖ ^ 2) ^ (-(5 / 2 : ℝ)) * (2 * z.ofLp j)) 0 := by
+    have houter : HasDerivAt (fun s : ℝ => s ^ (-(3 / 2 : ℝ)))
+        (-(3 / 2 : ℝ) * (‖z‖ ^ 2) ^ (-(5 / 2 : ℝ))) (‖z‖ ^ 2 + 2 * z.ofLp j * 0 + 0 ^ 2) := by
+      rw [hval0]; exact hasDerivAt_rpow_neg_three_halves hsq
+    exact houter.comp 0 hpoly
+  have hlin : HasDerivAt (fun t : ℝ => z.ofLp j + t) 1 0 := by
+    simpa using (hasDerivAt_id (0 : ℝ)).const_add (z.ofLp j)
+  have hcoeff1 : HasDerivAt
+      (fun t : ℝ => 3 * ((‖z‖ ^ 2 + 2 * z.ofLp j * t + t ^ 2) ^ (-(5 / 2 : ℝ))) * (z.ofLp j + t))
+      (3 * (-(5 / 2 : ℝ) * (‖z‖ ^ 2) ^ (-(7 / 2 : ℝ)) * (2 * z.ofLp j)) * (z.ofLp j + 0) +
+        3 * ((‖z‖ ^ 2 + 2 * z.ofLp j * 0 + 0 ^ 2) ^ (-(5 / 2 : ℝ))) * 1) 0 :=
+    (hpow5.const_mul 3).fun_mul hlin
+  have hvec : HasDerivAt (fun t : ℝ => z + t • eb j) (eb j) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (eb j)).const_add z
+  have hfull := (hcoeff1.fun_smul hvec).fun_sub (hpow3.smul_const (eb j))
+  refine (hfull.congr_of_eventuallyEq hev).congr_deriv ?_
+  simp only [hval0, zero_smul, add_zero, sq_rpow_neg_seven_halves hr, sq_rpow_neg_five_halves hr]
+  rw [sub_eq_add_neg, ← neg_smul]
+  have hrear : ∀ (a b c : ℝ) (u v : E), a • v + b • u + c • v = b • u + (a + c) • v := by
+    intro a b c u v; rw [add_smul]; abel
+  rw [hrear]
+  congr 1
+  · congr 1; ring
+  · congr 1; ring
+
+private lemma sum_deriv_hessTerm_zero {p y : E} (h : y ≠ p) :
+    ∑ j : Fin 3,
+      ((-15 * (‖y - p‖ ^ 7)⁻¹ * ((y - p).ofLp j) ^ 2 + 3 * (‖y - p‖ ^ 5)⁻¹) • (y - p) +
+        (6 * (‖y - p‖ ^ 5)⁻¹ * (y - p).ofLp j) • eb j) = 0 := by
+  have hr : ‖y - p‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr h)
+  rw [Finset.sum_add_distrib, ← Finset.sum_smul]
+  have h1 : (∑ j : Fin 3, (-15 * (‖y - p‖ ^ 7)⁻¹ * (y - p).ofLp j ^ 2 +
+      3 * (‖y - p‖ ^ 5)⁻¹)) = -(6 * (‖y - p‖ ^ 5)⁻¹) := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_sq_coord, Finset.sum_const,
+      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    field_simp [hr]
+    ring
+  have h2 : ∑ j : Fin 3, (6 * (‖y - p‖ ^ 5)⁻¹ * (y - p).ofLp j) • eb j =
+      (6 * (‖y - p‖ ^ 5)⁻¹) • (y - p) := by
+    simp_rw [mul_smul]
+    rw [← Finset.smul_sum, ← Finset.smul_sum, sum_coord_smul_eb]
+  rw [h1, h2, neg_smul, neg_add_cancel]
+
+private lemma hasDerivAt_coulombGrad_line {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) (j : Fin 3) :
+    ∀ᶠ t : ℝ in 𝓝 0,
+      HasDerivAt (fun s : ℝ => coulombGrad q a (y + s • eb j))
+        (coulombHess q a (y + t • eb j) (eb j)) t := by
+  have hopen : IsOpen (Set.range a)ᶜ := (Set.finite_range a).isClosed.isOpen_compl
+  have hcont : Continuous (fun s : ℝ => y + s • eb j) := by fun_prop
+  filter_upwards [hcont.continuousAt.eventually (hopen.mem_nhds (by simpa using hy))] with t ht
+  have hline : HasDerivAt (fun s : ℝ => y + s • eb j) (eb j) t := by
+    simpa using ((hasDerivAt_id t).smul_const (eb j)).const_add y
+  exact (hasFDerivAt_coulombGrad q a ht).comp_hasDerivAt t hline
+
+private lemma hasDerivAt_coulombHess_line {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) (j : Fin 3) :
+    HasDerivAt (fun t : ℝ => coulombHess q a (y + t • eb j) (eb j))
+      (∑ k : Fin n, q k •
+        ((-15 * (‖y - a k‖ ^ 7)⁻¹ * ((y - a k).ofLp j) ^ 2 + 3 * (‖y - a k‖ ^ 5)⁻¹) • (y - a k) +
+          (6 * (‖y - a k‖ ^ 5)⁻¹ * (y - a k).ofLp j) • eb j)) 0 := by
+  have hne : ∀ k : Fin n, y ≠ a k := fun k hk => hy ⟨k, hk.symm⟩
+  have hsum := HasDerivAt.fun_sum fun k (_ : k ∈ (Finset.univ : Finset (Fin n))) =>
+    (hasDerivAt_hessTerm_line (hne k) j).const_smul (q k)
+  refine hsum.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => ?_)
+  simp [coulombHess]
+
+/- ### Section 2: Kato's identity for Δ‖∇V‖ -/
+
+private lemma second_deriv_norm_curve {γ γ' : ℝ → E} {γ'' : E}
+    (hγ : ∀ᶠ t : ℝ in 𝓝 0, HasDerivAt γ (γ' t) t)
+    (hγ' : HasDerivAt γ' γ'' 0)
+    (h0 : γ 0 ≠ 0) :
+    deriv (deriv (fun t : ℝ => ‖γ t‖)) 0 =
+      (inner ℝ (γ 0) γ'' + ‖γ' 0‖ ^ 2) / ‖γ 0‖ -
+        (inner ℝ (γ 0) (γ' 0)) ^ 2 / ‖γ 0‖ ^ 3 := by
+  have hdγ0 : HasDerivAt γ (γ' 0) 0 := hγ.self_of_nhds
+  have hne : ∀ᶠ t in 𝓝 (0 : ℝ), γ t ≠ 0 :=
+    hdγ0.continuousAt.eventually (isOpen_ne.mem_nhds h0)
+  have h1ev : deriv (fun t : ℝ => ‖γ t‖) =ᶠ[𝓝 0]
+      fun t => inner ℝ (γ t) (γ' t) / ‖γ t‖ := by
+    filter_upwards [hγ, hne] with t hdt hnt
+    have hnsq : HasDerivAt (fun s => ‖γ s‖ ^ 2) (2 * inner ℝ (γ t) (γ' t)) t := by
+      simpa [mul_comm, real_inner_comm] using hdt.norm_sq
+    have hpos : 0 < ‖γ t‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hnt)
+    have hsqrt : HasDerivAt (fun s => Real.sqrt (‖γ s‖ ^ 2))
+        ((2 * inner ℝ (γ t) (γ' t)) / (2 * Real.sqrt (‖γ t‖ ^ 2))) t :=
+      hnsq.sqrt hpos.ne'
+    have heq : (fun s => ‖γ s‖) = (fun s => Real.sqrt (‖γ s‖ ^ 2)) := by
+      ext s; exact (Real.sqrt_sq (norm_nonneg _)).symm
+    rw [heq, hsqrt.deriv, Real.sqrt_sq (norm_nonneg _)]
+    have hnt' : ‖γ t‖ ≠ 0 := norm_ne_zero_iff.mpr hnt
+    field_simp [hnt']
+  rw [h1ev.deriv_eq]
+  have hnum : HasDerivAt (fun t => inner ℝ (γ t) (γ' t))
+      (inner ℝ (γ 0) γ'' + inner ℝ (γ' 0) (γ' 0)) 0 := by
+    simpa [add_comm] using hdγ0.inner ℝ hγ'
+  have hden : HasDerivAt (fun t => ‖γ t‖) (inner ℝ (γ 0) (γ' 0) / ‖γ 0‖) 0 := by
+    have hnsq : HasDerivAt (fun s => ‖γ s‖ ^ 2) (2 * inner ℝ (γ 0) (γ' 0)) 0 := by
+      simpa [mul_comm, real_inner_comm] using hdγ0.norm_sq
+    have hpos : 0 < ‖γ 0‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr h0)
+    have hsqrt := hnsq.sqrt hpos.ne'
+    have heq : (fun s => ‖γ s‖) = (fun s => Real.sqrt (‖γ s‖ ^ 2)) := by
+      ext s; exact (Real.sqrt_sq (norm_nonneg _)).symm
+    rw [heq]
+    refine hsqrt.congr_deriv ?_
+    rw [Real.sqrt_sq (norm_nonneg _)]
+    have h0' : ‖γ 0‖ ≠ 0 := norm_ne_zero_iff.mpr h0
+    field_simp [h0']
+  have h0' : ‖γ 0‖ ≠ 0 := norm_ne_zero_iff.mpr h0
+  have hdiv := hnum.fun_div hden h0'
+  rw [hdiv.deriv, real_inner_self_eq_norm_sq]
+  field_simp [h0']
+
+private lemma kato_identity {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) (hg : coulombGrad q a y ≠ 0) :
+    (∑ j : Fin 3, deriv (deriv (fun t : ℝ =>
+        ‖fderiv ℝ (potential q a) (y + t • eb j)‖)) 0) =
+      ((∑ j : Fin 3, ‖coulombHess q a y (eb j)‖ ^ 2) -
+        ‖coulombHess q a y ((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y)‖ ^ 2) /
+          ‖coulombGrad q a y‖ := by
+  have hne : ∀ k : Fin n, y ≠ a k := fun k hk => hy ⟨k, hk.symm⟩
+  have hopen : IsOpen (Set.range a)ᶜ := (Set.finite_range a).isClosed.isOpen_compl
+  let G2 : Fin 3 → E := fun j =>
+    ∑ k : Fin n, q k •
+      ((-15 * (‖y - a k‖ ^ 7)⁻¹ * ((y - a k).ofLp j) ^ 2 + 3 * (‖y - a k‖ ^ 5)⁻¹) • (y - a k) +
+        (6 * (‖y - a k‖ ^ 5)⁻¹ * (y - a k).ofLp j) • eb j)
+  have hG2_sum : ∑ j : Fin 3, G2 j = 0 := by
+    simp only [G2]
+    rw [Finset.sum_comm]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    rw [← Finset.smul_sum, sum_deriv_hessTerm_zero (hne k), smul_zero]
+  have hterm : ∀ j : Fin 3,
+      deriv (deriv (fun t : ℝ => ‖fderiv ℝ (potential q a) (y + t • eb j)‖)) 0 =
+        (inner ℝ (coulombGrad q a y) (G2 j) +
+          ‖coulombHess q a y (eb j)‖ ^ 2) / ‖coulombGrad q a y‖ -
+          (inner ℝ (coulombGrad q a y) (coulombHess q a y (eb j))) ^ 2 / ‖coulombGrad q a y‖ ^ 3 := by
+    intro j
+    have heq : (fun t : ℝ => ‖fderiv ℝ (potential q a) (y + t • eb j)‖) =ᶠ[𝓝 0]
+        (fun t : ℝ => ‖coulombGrad q a (y + t • eb j)‖) := by
+      have hcont : Continuous (fun t : ℝ => y + t • eb j) := by fun_prop
+      filter_upwards [hcont.continuousAt.eventually (hopen.mem_nhds (by simpa using hy))] with t ht
+      exact norm_fderiv_potential q a ht
+    rw [heq.deriv.deriv_eq]
+    have h0 : coulombGrad q a (y + (0 : ℝ) • eb j) ≠ 0 := by simpa using hg
+    have hsec := second_deriv_norm_curve
+      (hasDerivAt_coulombGrad_line q a hy j)
+      (hasDerivAt_coulombHess_line q a hy j)
+      h0
+    simpa [G2] using hsec
+  simp_rw [hterm]
+  rw [Finset.sum_sub_distrib]
+  have hsum1 :
+      ∑ j : Fin 3, (inner ℝ (coulombGrad q a y) (G2 j) +
+        ‖coulombHess q a y (eb j)‖ ^ 2) / ‖coulombGrad q a y‖ =
+      (∑ j : Fin 3, ‖coulombHess q a y (eb j)‖ ^ 2) / ‖coulombGrad q a y‖ := by
+    rw [← Finset.sum_div, Finset.sum_add_distrib, ← inner_sum, hG2_sum, inner_zero_right, zero_add]
+  have hsum2 :
+      ∑ j : Fin 3, (inner ℝ (coulombGrad q a y) (coulombHess q a y (eb j))) ^ 2 /
+          ‖coulombGrad q a y‖ ^ 3 =
+        ‖coulombHess q a y ((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y)‖ ^ 2 /
+          ‖coulombGrad q a y‖ := by
+    rw [← Finset.sum_div]
+    have hparseval :
+        ∑ j : Fin 3, (inner ℝ (coulombGrad q a y) (coulombHess q a y (eb j))) ^ 2 =
+          ‖coulombHess q a y (coulombGrad q a y)‖ ^ 2 := by
+      rw [← sum_sq_coord (coulombHess q a y (coulombGrad q a y))]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [← inner_eb_right]
+      exact congrArg (· ^ 2) (coulombHess_isSymmetric q a y (coulombGrad q a y) (eb j)).symm
+    rw [hparseval, map_smul, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm, mul_pow, inv_pow]
+    have hg' : ‖coulombGrad q a y‖ ≠ 0 := norm_ne_zero_iff.mpr hg
+    field_simp [hg']
+  rw [hsum1, hsum2, sub_div]
+
+private noncomputable def katoVal {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (y : E) : ℝ :=
+  ((∑ j : Fin 3, ‖coulombHess q a y (eb j)‖ ^ 2) -
+    ‖coulombHess q a y ((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y)‖ ^ 2) /
+      ‖coulombGrad q a y‖
+
+private lemma katoVal_nonneg {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (y : E) :
+    0 ≤ katoVal q a y := by
+  unfold katoVal
+  by_cases hg : coulombGrad q a y = 0
+  · simp [hg]
+  have hgn : 0 < ‖coulombGrad q a y‖ := norm_pos_iff.mpr hg
+  apply div_nonneg _ hgn.le
+  set u : E := (‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y
+  have hu_norm : ‖u‖ = 1 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_norm, inv_mul_cancel₀ hgn.ne']
+  have hu_sq : ∑ j : Fin 3, (u.ofLp j) ^ 2 = 1 := by
+    rw [sum_sq_coord, hu_norm, one_pow]
+  have hu_expand : coulombHess q a y u = ∑ j : Fin 3, (u.ofLp j) • coulombHess q a y (eb j) := by
+    conv_lhs => rw [← sum_coord_smul_eb u]
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [map_smul]
+  have hnorm_le : ‖coulombHess q a y u‖ ≤ ∑ j : Fin 3, |u.ofLp j| * ‖coulombHess q a y (eb j)‖ := by
+    rw [hu_expand]
+    calc ‖∑ j : Fin 3, (u.ofLp j) • coulombHess q a y (eb j)‖
+        ≤ ∑ j : Fin 3, ‖(u.ofLp j) • coulombHess q a y (eb j)‖ := norm_sum_le _ _
+      _ = ∑ j : Fin 3, |u.ofLp j| * ‖coulombHess q a y (eb j)‖ := by
+          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [norm_smul, Real.norm_eq_abs]
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin 3))
+    (fun j => |u.ofLp j|) (fun j => ‖coulombHess q a y (eb j)‖)
+  have habs_sq : ∑ j : Fin 3, |u.ofLp j| ^ 2 = 1 := by
+    simpa only [sq_abs] using hu_sq
+  rw [habs_sq, one_mul] at hcs
+  have hsq : ‖coulombHess q a y u‖ ^ 2 ≤ ∑ j : Fin 3, ‖coulombHess q a y (eb j)‖ ^ 2 := by
+    calc ‖coulombHess q a y u‖ ^ 2
+        ≤ (∑ j : Fin 3, |u.ofLp j| * ‖coulombHess q a y (eb j)‖) ^ 2 :=
+          pow_le_pow_left₀ (norm_nonneg _) hnorm_le 2
+      _ ≤ ∑ j : Fin 3, ‖coulombHess q a y (eb j)‖ ^ 2 := hcs
+  linarith
+
+private lemma continuousAt_katoVal {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {y : E} (hy : y ∉ Set.range a) (hg : coulombGrad q a y ≠ 0) :
+    ContinuousAt (katoVal q a) y := by
+  unfold katoVal
+  have hH : ContinuousAt (coulombHess q a) y := continuousAt_coulombHess q a hy
+  have hG : ContinuousAt (coulombGrad q a) y := (contDiffAt_coulombGrad q a hy).continuousAt
+  have hGnorm : ContinuousAt (fun z => ‖coulombGrad q a z‖) y := hG.norm
+  have hGne : ‖coulombGrad q a y‖ ≠ 0 := norm_ne_zero_iff.mpr hg
+  have h1 : ContinuousAt (fun z => ∑ j : Fin 3, ‖coulombHess q a z (eb j)‖ ^ 2) y := by
+    have hterm : ∀ j : Fin 3, ContinuousAt (fun z => ‖coulombHess q a z (eb j)‖ ^ 2) y := fun j =>
+      ((ContinuousLinearMap.apply ℝ E (eb j)).continuous.continuousAt.comp hH).norm.pow 2
+    have hsum : ∀ s : Finset (Fin 3), ContinuousAt (fun z => ∑ j ∈ s, ‖coulombHess q a z (eb j)‖ ^ 2) y := by
+      intro s
+      induction s using Finset.cons_induction with
+      | empty => simpa using continuousAt_const
+      | cons j s _ ih => simp_rw [Finset.sum_cons]; exact (hterm j).add ih
+    exact hsum Finset.univ
+  have hu : ContinuousAt (fun z => (‖coulombGrad q a z‖)⁻¹ • coulombGrad q a z) y :=
+    (hGnorm.inv₀ hGne).smul hG
+  have h2 : ContinuousAt (fun z => ‖coulombHess q a z ((‖coulombGrad q a z‖)⁻¹ • coulombGrad q a z)‖ ^ 2) y := by
+    have happ : ContinuousAt (fun z => coulombHess q a z ((‖coulombGrad q a z‖)⁻¹ • coulombGrad q a z)) y := by
+      have hbil : Continuous (fun p : (E →L[ℝ] E) × E => p.1 p.2) := isBoundedBilinearMap_apply.continuous
+      exact hbil.continuousAt.comp (hH.prodMk hu)
+    exact (happ.norm).pow 2
+  exact (h1.sub h2).div hGnorm hGne
+
+/- ### Section 7: Finiteness of nondegenerate equilibria for non-neutral configurations -/
+
+private lemma exists_far_grad_ne_zero {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    (htotal : (∑ j, q j) ≠ 0) :
+    ∃ R : ℝ, 0 < R ∧ ∀ z : E, R < ‖z‖ → coulombGrad q a z ≠ 0 := by
+  let Q : ℝ := ∑ j, q j
+  have hQ : 0 < |Q| := abs_pos.mpr htotal
+  let A : ℝ := ∑ k : Fin n, ‖a k‖
+  let S : ℝ := ∑ k : Fin n, |q k|
+  have hA : 0 ≤ A := Finset.sum_nonneg fun k _ => norm_nonneg _
+  have hS : 0 ≤ S := Finset.sum_nonneg fun k _ => abs_nonneg _
+  let R : ℝ := max (2 * A + 2) (96 * A * S / |Q| + 1)
+  have hR_pos : 0 < R := lt_of_lt_of_le (by linarith) (le_max_left _ _)
+  refine ⟨R, hR_pos, fun z hz => ?_⟩
+  have h1 : 2 * A + 2 < ‖z‖ := (le_max_left _ _).trans_lt hz
+  have h2 : 96 * A * S / |Q| + 1 < ‖z‖ := (le_max_right _ _).trans_lt hz
+  have hr : 0 < ‖z‖ := by linarith
+  let mainVec : E := (-(Q * (‖z‖ ^ 3)⁻¹)) • z
+  have hmain_norm : ‖mainVec‖ = |Q| / ‖z‖ ^ 2 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_neg, abs_mul, abs_of_pos (inv_pos.mpr (pow_pos hr 3))]
+    field_simp [hr.ne']
+  have hdiff_eq : coulombGrad q a z - mainVec =
+      ∑ k : Fin n, q k • (gradTerm (a k) z - gradTerm 0 z) := by
+    have hmain_sum : mainVec = ∑ k : Fin n, q k • gradTerm 0 z := by
+      simp only [gradTerm, sub_zero, mainVec, Q]
+      rw [← Finset.sum_smul, smul_smul, mul_neg]
+    rw [hmain_sum, coulombGrad, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun k _ => (smul_sub _ _ _).symm
+  have hterm_le : ∀ k : Fin n, ‖gradTerm (a k) z - gradTerm 0 z‖ ≤ 48 * A / ‖z‖ ^ 3 := by
+    intro k
+    have hak : ‖a k‖ ≤ A := Finset.single_le_sum (fun i _ => norm_nonneg (a i)) (Finset.mem_univ k)
+    have hrk_lo : ‖z‖ / 2 ≤ ‖z - a k‖ := by
+      have := norm_sub_norm_le z (a k); linarith
+    have hrk_hi : ‖z - a k‖ ≤ 3 * ‖z‖ / 2 := by
+      have := norm_sub_le z (a k); linarith
+    have hrk_pos : 0 < ‖z - a k‖ := by linarith
+    have hdiff_r : |‖z - a k‖ - ‖z‖| ≤ A := by
+      calc |‖z - a k‖ - ‖z‖| ≤ ‖(z - a k) - z‖ := abs_norm_sub_norm_le (z - a k) z
+        _ = ‖a k‖ := by rw [sub_sub_cancel_left, norm_neg]
+        _ ≤ A := hak
+    have hsplit : gradTerm (a k) z - gradTerm 0 z =
+        ((‖z‖ ^ 3)⁻¹ - (‖z - a k‖ ^ 3)⁻¹) • z + (‖z - a k‖ ^ 3)⁻¹ • a k := by
+      simp only [gradTerm, sub_zero, smul_sub, sub_smul, neg_smul]
+      abel
+    rw [hsplit]
+    have hpart1 : ‖((‖z‖ ^ 3)⁻¹ - (‖z - a k‖ ^ 3)⁻¹) • z‖ ≤ 40 * A / ‖z‖ ^ 3 := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have hinv_diff : (‖z‖ ^ 3)⁻¹ - (‖z - a k‖ ^ 3)⁻¹ =
+          (‖z - a k‖ - ‖z‖) * (‖z - a k‖ ^ 2 + ‖z - a k‖ * ‖z‖ + ‖z‖ ^ 2) /
+            (‖z‖ ^ 3 * ‖z - a k‖ ^ 3) := by
+        field_simp [hr.ne', hrk_pos.ne']
+        ring
+      rw [hinv_diff, abs_div, abs_mul, abs_of_pos (mul_pos (pow_pos hr 3) (pow_pos hrk_pos 3))]
+      have hquad_pos : 0 ≤ ‖z - a k‖ ^ 2 + ‖z - a k‖ * ‖z‖ + ‖z‖ ^ 2 := by positivity
+      rw [abs_of_nonneg hquad_pos]
+      have hquad_le : ‖z - a k‖ ^ 2 + ‖z - a k‖ * ‖z‖ + ‖z‖ ^ 2 ≤ 5 * ‖z‖ ^ 2 := by
+        have hsq1 : ‖z - a k‖ ^ 2 ≤ (3 * ‖z‖ / 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hrk_hi 2
+        have hmul1 : ‖z - a k‖ * ‖z‖ ≤ (3 * ‖z‖ / 2) * ‖z‖ := mul_le_mul_of_nonneg_right hrk_hi hr.le
+        have hsq_pos : 0 ≤ ‖z‖ ^ 2 := sq_nonneg ‖z‖
+        linarith
+      have hden_ge : ‖z‖ ^ 3 * (‖z‖ / 2) ^ 3 ≤ ‖z‖ ^ 3 * ‖z - a k‖ ^ 3 :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith) hrk_lo 3) (by positivity)
+      have hnum_le : |‖z - a k‖ - ‖z‖| * (‖z - a k‖ ^ 2 + ‖z - a k‖ * ‖z‖ + ‖z‖ ^ 2) ≤
+          A * (5 * ‖z‖ ^ 2) :=
+        mul_le_mul hdiff_r hquad_le hquad_pos hA
+      have hden_pos : 0 < ‖z‖ ^ 3 * (‖z‖ / 2) ^ 3 := mul_pos (pow_pos hr 3) (pow_pos (half_pos hr) 3)
+      have hnum_nn : 0 ≤ A * (5 * ‖z‖ ^ 2) := mul_nonneg hA (mul_nonneg (by norm_num) (sq_nonneg _))
+      have hfrac : |‖z - a k‖ - ‖z‖| * (‖z - a k‖ ^ 2 + ‖z - a k‖ * ‖z‖ + ‖z‖ ^ 2) /
+          (‖z‖ ^ 3 * ‖z - a k‖ ^ 3) ≤ A * (5 * ‖z‖ ^ 2) / (‖z‖ ^ 3 * (‖z‖ / 2) ^ 3) :=
+        div_le_div₀ hnum_nn hnum_le hden_pos hden_ge
+      calc _ ≤ (A * (5 * ‖z‖ ^ 2) / (‖z‖ ^ 3 * (‖z‖ / 2) ^ 3)) * ‖z‖ :=
+            mul_le_mul_of_nonneg_right hfrac hr.le
+        _ = 40 * A / ‖z‖ ^ 3 := by field_simp [hr.ne']; ring
+    have hpart2 : ‖(‖z - a k‖ ^ 3)⁻¹ • a k‖ ≤ 8 * A / ‖z‖ ^ 3 := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr (pow_pos hrk_pos 3)),
+        ← div_eq_inv_mul]
+      have hden_ge : (‖z‖ / 2) ^ 3 ≤ ‖z - a k‖ ^ 3 := pow_le_pow_left₀ (by linarith) hrk_lo 3
+      calc ‖a k‖ / ‖z - a k‖ ^ 3 ≤ A / (‖z‖ / 2) ^ 3 :=
+            div_le_div₀ hA hak (by positivity) hden_ge
+        _ = 8 * A / ‖z‖ ^ 3 := by field_simp [hr.ne']; ring
+    calc ‖((‖z‖ ^ 3)⁻¹ - (‖z - a k‖ ^ 3)⁻¹) • z + (‖z - a k‖ ^ 3)⁻¹ • a k‖
+        ≤ ‖((‖z‖ ^ 3)⁻¹ - (‖z - a k‖ ^ 3)⁻¹) • z‖ + ‖(‖z - a k‖ ^ 3)⁻¹ • a k‖ := norm_add_le _ _
+      _ ≤ 40 * A / ‖z‖ ^ 3 + 8 * A / ‖z‖ ^ 3 := add_le_add hpart1 hpart2
+      _ = 48 * A / ‖z‖ ^ 3 := by ring
+  have hdiff_le : ‖coulombGrad q a z - mainVec‖ ≤ 48 * A * S / ‖z‖ ^ 3 := by
+    rw [hdiff_eq]
+    calc ‖∑ k : Fin n, q k • (gradTerm (a k) z - gradTerm 0 z)‖
+        ≤ ∑ k : Fin n, ‖q k • (gradTerm (a k) z - gradTerm 0 z)‖ := norm_sum_le _ _
+      _ ≤ ∑ k : Fin n, |q k| * (48 * A / ‖z‖ ^ 3) := by
+          refine Finset.sum_le_sum fun k _ => ?_
+          rw [norm_smul, Real.norm_eq_abs]
+          exact mul_le_mul_of_nonneg_left (hterm_le k) (abs_nonneg _)
+      _ = S * (48 * A / ‖z‖ ^ 3) := by rw [← Finset.sum_mul]
+      _ = 48 * A * S / ‖z‖ ^ 3 := by ring
+  have hlt : 48 * A * S / ‖z‖ ^ 3 < |Q| / ‖z‖ ^ 2 := by
+    rw [div_lt_div_iff₀ (pow_pos hr 3) (pow_pos hr 2)]
+    have hmul : 96 * A * S < |Q| * ‖z‖ := by
+      have h2' : 96 * A * S / |Q| < ‖z‖ := by linarith
+      have := (div_lt_iff₀ hQ).mp h2'
+      linarith
+    have hsq : 0 < ‖z‖ ^ 2 := pow_pos hr 2
+    nlinarith [mul_nonneg hA hS]
+  intro hzero
+  rw [hzero, zero_sub, norm_neg, hmain_norm] at hdiff_le
+  linarith
+
+private lemma exists_pole_grad_ne_zero {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ z : E, z ∉ Set.range a →
+      (∃ j : Fin n, dist z (a j) < δ) → coulombGrad q a z ≠ 0 := by
+  have hsingle : ∀ j : Fin n, ∃ δj : ℝ, 0 < δj ∧ ∀ z : E, z ∉ Set.range a →
+      dist z (a j) < δj → coulombGrad q a z ≠ 0 := by
+    intro j
+    let s : Finset (Fin n) := Finset.univ.erase j
+    have hr_ex : ∃ r : ℝ, 0 < r ∧ ∀ k ∈ s, 2 * r ≤ ‖a j - a k‖ := by
+      by_cases hs : s.Nonempty
+      · let d : ℝ := s.inf' hs (fun k => ‖a j - a k‖)
+        have hd : 0 < d := (Finset.lt_inf'_iff hs).mpr fun k hk =>
+          norm_pos_iff.mpr (sub_ne_zero.mpr fun h => (Finset.mem_erase.mp hk).1 (ha h.symm))
+        exact ⟨d / 2, half_pos hd, fun k hk => by linarith [Finset.inf'_le (fun k => ‖a j - a k‖) hk]⟩
+      · exact ⟨1, zero_lt_one, fun k hk => False.elim (hs ⟨k, hk⟩)⟩
+    obtain ⟨r, hr_pos, hr_sep⟩ := hr_ex
+    let M : ℝ := ∑ k ∈ s, |q k| / r ^ 2
+    have hM_nonneg : 0 ≤ M := Finset.sum_nonneg fun k _ => by positivity
+    have hqj_pos : 0 < |q j| := abs_pos.mpr (hq j)
+    let δj : ℝ := min r (Real.sqrt (|q j| / (M + 1)))
+    have hδj_pos : 0 < δj := lt_min hr_pos (Real.sqrt_pos.mpr (div_pos hqj_pos (by linarith)))
+    refine ⟨δj, hδj_pos, fun z hz hlt => ?_⟩
+    rw [dist_eq_norm] at hlt
+    have hne : ∀ k : Fin n, z ≠ a k := fun k hk => hz ⟨k, hk.symm⟩
+    have hzj_pos : 0 < ‖z - a j‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (hne j))
+    have hzj_lt_r : ‖z - a j‖ < r := hlt.trans_le (min_le_left _ _)
+    have hzj_lt_sq : ‖z - a j‖ ^ 2 < |q j| / (M + 1) := by
+      have h1 : ‖z - a j‖ < Real.sqrt (|q j| / (M + 1)) := hlt.trans_le (min_le_right _ _)
+      have h2 := pow_lt_pow_left₀ h1 hzj_pos.le (by norm_num : 2 ≠ 0)
+      rwa [Real.sq_sqrt (div_nonneg hqj_pos.le (by linarith))] at h2
+    have hrest : ‖∑ k ∈ s, q k • gradTerm (a k) z‖ ≤ M := by
+      calc ‖∑ k ∈ s, q k • gradTerm (a k) z‖
+          ≤ ∑ k ∈ s, ‖q k • gradTerm (a k) z‖ := norm_sum_le _ _
+        _ ≤ ∑ k ∈ s, |q k| / r ^ 2 := by
+            refine Finset.sum_le_sum fun k hk => ?_
+            rw [norm_smul, Real.norm_eq_abs, norm_gradTerm (hne k), ← div_eq_mul_inv]
+            have hzk_ge : r ≤ ‖z - a k‖ := by
+              have htri : ‖a j - a k‖ ≤ ‖a j - z‖ + ‖z - a k‖ := by
+                simpa [sub_add_sub_cancel] using norm_add_le (a j - z) (z - a k)
+              have hsym : ‖a j - z‖ = ‖z - a j‖ := norm_sub_rev (a j) z
+              linarith [hr_sep k hk, htri, hsym]
+            exact div_le_div_of_nonneg_left (abs_nonneg _) (pow_pos hr_pos 2)
+              (pow_le_pow_left₀ hr_pos.le hzk_ge 2)
+    have hmain : M + 1 < ‖q j • gradTerm (a j) z‖ := by
+      rw [norm_smul, Real.norm_eq_abs, norm_gradTerm (hne j), ← div_eq_mul_inv,
+        lt_div_iff₀ (pow_pos hzj_pos 2)]
+      have h1 : (M + 1) * ‖z - a j‖ ^ 2 < (M + 1) * (|q j| / (M + 1)) :=
+        mul_lt_mul_of_pos_left hzj_lt_sq (by linarith)
+      rwa [mul_div_cancel₀ _ (by linarith : M + 1 ≠ 0)] at h1
+    have hsplit : coulombGrad q a z = q j • gradTerm (a j) z + ∑ k ∈ s, q k • gradTerm (a k) z :=
+      (Finset.add_sum_erase Finset.univ (fun k => q k • gradTerm (a k) z) (Finset.mem_univ j)).symm
+    intro hzero
+    rw [hsplit] at hzero
+    have heq : q j • gradTerm (a j) z = -(∑ k ∈ s, q k • gradTerm (a k) z) := eq_neg_of_add_eq_zero_left hzero
+    have hnorm_eq : ‖q j • gradTerm (a j) z‖ = ‖∑ k ∈ s, q k • gradTerm (a k) z‖ := by
+      rw [heq, norm_neg]
+    linarith
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  choose δj hδj_pos hδj_prop using hsingle
+  refine ⟨Finset.univ.inf' Finset.univ_nonempty δj,
+    (Finset.lt_inf'_iff Finset.univ_nonempty).mpr fun j _ => hδj_pos j, ?_⟩
+  intro z hz ⟨j, hj⟩
+  exact hδj_prop j z hz (hj.trans_le (Finset.inf'_le δj (Finset.mem_univ j)))
+
+private lemma equilibria_isolated {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
+    {z : E} (hz : z ∈ equilibria q a) (hm : HasNondegenerateHessianAt (potential q a) z) :
+    ∃ r : ℝ, 0 < r ∧ Metric.ball z r ∩ equilibria q a = {z} := by
+  have hz_nopole : z ∉ Set.range a := hz.1
+  have hz_grad : coulombGrad q a z = 0 := by
+    rw [← gradient_potential q a hz_nopole]; exact hz.2
+  have hinj : ∀ v : E, v ≠ 0 → coulombHess q a z v ≠ 0 := by
+    intro v hv h0
+    obtain ⟨w, hw⟩ := hm v hv
+    rw [iteratedFDeriv_two_potential q a hz_nopole v w, h0, inner_zero_left] at hw
+    exact hw rfl
+  have hcomp_sph : IsCompact (Metric.sphere (0 : E) 1) := isCompact_sphere (0 : E) 1
+  have hne_sph : (Metric.sphere (0 : E) 1).Nonempty := ⟨eb 0, by simp [norm_eb]⟩
+  have hcont_sph : ContinuousOn (fun v : E => ‖coulombHess q a z v‖) (Metric.sphere (0 : E) 1) :=
+    (coulombHess q a z).continuous.norm.continuousOn
+  obtain ⟨v₀, hv₀, hv₀_min⟩ := hcomp_sph.exists_isMinOn hne_sph hcont_sph
+  have hv₀_ne : v₀ ≠ 0 := by
+    intro h0
+    have : ‖v₀‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hv₀
+    rw [h0, norm_zero] at this
+    norm_num at this
+  set c₀ : ℝ := ‖coulombHess q a z v₀‖
+  have hc₀_pos : 0 < c₀ := norm_pos_iff.mpr (hinj v₀ hv₀_ne)
+  have hlower : ∀ v : E, c₀ * ‖v‖ ≤ ‖coulombHess q a z v‖ := by
+    intro v
+    by_cases hv : v = 0
+    · simp [hv]
+    have hvn : 0 < ‖v‖ := norm_pos_iff.mpr hv
+    set u : E := (‖v‖)⁻¹ • v
+    have hu_mem : u ∈ Metric.sphere (0 : E) 1 := by
+      simp only [Metric.mem_sphere, dist_zero_right, u, norm_smul, Real.norm_eq_abs,
+        abs_inv, abs_norm, inv_mul_cancel₀ hvn.ne']
+    have hmin_u : c₀ ≤ ‖coulombHess q a z u‖ := hv₀_min hu_mem
+    have hscale : ‖coulombHess q a z u‖ = (‖v‖)⁻¹ * ‖coulombHess q a z v‖ := by
+      simp only [u, map_smul, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm]
+    rw [hscale] at hmin_u
+    have hmul := mul_le_mul_of_nonneg_right hmin_u hvn.le
+    rwa [inv_mul_eq_div, div_mul_cancel₀ _ hvn.ne'] at hmul
+  have hfd := (hasFDerivAt_coulombGrad q a hz_nopole).isLittleO
+  have hsmall := (Asymptotics.isLittleO_iff.mp hfd) (half_pos hc₀_pos)
+  obtain ⟨r, hr_pos, hr_ball⟩ := Metric.eventually_nhds_iff_ball.mp hsmall
+  refine ⟨r, hr_pos, ?_⟩
+  ext y
+  simp only [Set.mem_inter_iff, Metric.mem_ball, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨hy_ball, hy_eq⟩
+    by_contra hyz
+    have hy_grad : coulombGrad q a y = 0 := by
+      rw [← gradient_potential q a hy_eq.1]; exact hy_eq.2
+    have hbound := hr_ball y hy_ball
+    rw [hy_grad, hz_grad, sub_zero, zero_sub, norm_neg] at hbound
+    have hlo := hlower (y - z)
+    have hpos : 0 < ‖y - z‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hyz)
+    nlinarith
+  · rintro rfl
+    exact ⟨by simpa using hr_pos, hz⟩
+
+private lemma equilibria_finite {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0) (htotal : (∑ j, q j) ≠ 0)
+    (hmorse : ∀ x ∈ equilibria q a, HasNondegenerateHessianAt (potential q a) x) :
+    (equilibria q a).Finite := by
+  obtain ⟨R, _, hR⟩ := exists_far_grad_ne_zero q a htotal
+  obtain ⟨δ, hδ_pos, hδ⟩ := exists_pole_grad_ne_zero hn q a ha hq
+  let K : Set E := Metric.closedBall (0 : E) R ∩ ⋂ j : Fin n, {z : E | δ ≤ dist z (a j)}
+  have hK_closed : IsClosed K :=
+    Metric.isClosed_closedBall.inter (isClosed_iInter fun j =>
+      isClosed_le continuous_const (continuous_id.dist continuous_const))
+  have hK_comp : IsCompact K :=
+    (isCompact_closedBall (0 : E) R).of_isClosed_subset hK_closed Set.inter_subset_left
+  have hK_nopole : ∀ z ∈ K, z ∉ Set.range a := by
+    intro z hz ⟨j, hj⟩
+    have h1 : δ ≤ dist z (a j) := (Set.mem_iInter.mp hz.2) j
+    rw [hj, dist_self] at h1
+    linarith
+  have hsub : equilibria q a ⊆ K := by
+    intro z hz
+    have hgz : coulombGrad q a z = 0 := by rw [← gradient_potential q a hz.1]; exact hz.2
+    refine ⟨?_, Set.mem_iInter.mpr fun j => ?_⟩
+    · rw [Metric.mem_closedBall, dist_zero_right]
+      by_contra hgt
+      push Not at hgt
+      exact hR z hgt hgz
+    · change δ ≤ dist z (a j)
+      by_contra hlt
+      push Not at hlt
+      exact hδ z hz.1 ⟨j, hlt⟩ hgz
+  have hclosed_in : IsClosed (equilibria q a) := by
+    have heq_set : equilibria q a = K ∩ {z : E | coulombGrad q a z = 0} := by
+      ext z
+      constructor
+      · intro hz
+        refine ⟨hsub hz, ?_⟩
+        show coulombGrad q a z = 0
+        rw [← gradient_potential q a hz.1]; exact hz.2
+      · rintro ⟨hzK, hgz⟩
+        refine ⟨hK_nopole z hzK, ?_⟩
+        rw [gradient_potential q a (hK_nopole z hzK)]
+        exact hgz
+    rw [heq_set]
+    have hcontK : ContinuousOn (coulombGrad q a) K := fun z hz =>
+      (contDiffAt_coulombGrad q a (hK_nopole z hz)).continuousAt.continuousWithinAt
+    exact hcontK.preimage_isClosed_of_isClosed hK_closed isClosed_singleton
+  have hcomp_eq : IsCompact (equilibria q a) := hK_comp.of_isClosed_subset hclosed_in hsub
+  have hiso : ∀ z : equilibria q a, ∃ r : ℝ, 0 < r ∧ Metric.ball z.1 r ∩ equilibria q a = {z.1} :=
+    fun z => equilibria_isolated q a z.2 (hmorse z.1 z.2)
+  choose r hr_pos hr_iso using hiso
+  have hcov : equilibria q a ⊆ ⋃ z : equilibria q a, Metric.ball z.1 (r z) := fun x hx =>
+    Set.mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hr_pos ⟨x, hx⟩)⟩
+  obtain ⟨t, ht⟩ := hcomp_eq.elim_finite_subcover (fun z : equilibria q a => Metric.ball z.1 (r z))
+    (fun _ => Metric.isOpen_ball) hcov
+  have hsub_fin : equilibria q a ⊆ (t.image Subtype.val : Set E) := by
+    intro x hx
+    have hxU := ht hx
+    simp only [Set.mem_iUnion] at hxU
+    obtain ⟨z, hz_t, hx_ball⟩ := hxU
+    have hx_eq : x = z.1 := by
+      have : x ∈ Metric.ball z.1 (r z) ∩ equilibria q a := ⟨hx_ball, hx⟩
+      rw [hr_iso z] at this
+      exact Set.mem_singleton_iff.mp this
+    subst hx_eq
+    exact Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val hz_t)
+  exact (t.image Subtype.val).finite_toSet.subset hsub_fin
+
+/- ### Section 8: `C³` smoothness of `I` on regular right intervals -/
+
+private lemma primitive_contDiff_three (f : ℝ → ℝ) (a : ℝ) (hf : ContDiff ℝ 2 f) :
+    ContDiff ℝ 3 (fun t => ∫ s in a..t, f s) := by
+  have hdiff : Differentiable ℝ (fun t => ∫ s in a..t, f s) := fun t =>
+    (hf.continuous.integral_hasStrictDerivAt a t).hasDerivAt.differentiableAt
+  have hderiv : deriv (fun t => ∫ s in a..t, f s) = f := by
+    funext t
+    exact hf.continuous.deriv_integral f a t
+  have hthree : ContDiff ℝ ((2 : ℕ∞ω) + 1) (fun t => ∫ s in a..t, f s) := by
+    apply contDiff_succ_iff_deriv.mpr
+    refine ⟨hdiff, ?_, ?_⟩
+    · simp
+    · rw [hderiv]
+      exact hf
+  have hnum : (2 : ℕ∞ω) + 1 = 3 := by norm_num
+  rw [hnum] at hthree
+  exact hthree
+
+private lemma contDiffOn_three_slab_integral {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0) (htotal : (∑ j, q j) ≠ 0)
+    {c b : ℝ} (hreg : ∀ t ∈ Set.Ioo c b, t ≠ 0 ∧ t ∉ potential q a '' equilibria q a) :
+    ContDiffOn ℝ 3 (fun t : ℝ => ∫ x : E, slabIntegrand q a t x) (Set.Ioo c b) := by
+  intro t ht
+  obtain ⟨ht0, htr⟩ := hreg t ht
+  obtain ⟨f, hf, heq⟩ := regular_level_density n hn q a ha hq htotal t ht0 htr
+  have hcd : ContDiff ℝ 3 (fun s => (∫ x : E, slabIntegrand q a t x) + ∫ z in t..s, f z) :=
+    contDiff_const.add (primitive_contDiff_three f t hf)
+  exact (hcd.contDiffAt.congr_of_eventuallyEq heq).contDiffWithinAt
+
+/- ### Section 9: 1D and 3D integration by parts and distributional identity -/
+
+private lemma integral_partial_eq_zero (j : Fin 3) (H Hj : E → ℝ)
+    (hcs : HasCompactSupport H) (hcont : Continuous Hj)
+    (hderiv : ∀ y : E, HasDerivAt (fun s : ℝ => H (y + s • eb j)) (Hj y) 0) :
+    ∫ y : E, Hj y = 0 := by
+  obtain ⟨R₀, hR₀⟩ := hcs.isBounded.subset_closedBall (0 : E)
+  let R : ℝ := max R₀ 1
+  have hR_pos : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
+  have hH_zero : ∀ y : E, R < ‖y‖ → H y = 0 := by
+    intro y hy
+    by_contra hne
+    have hmem : y ∈ Metric.closedBall (0 : E) R₀ := hR₀ (subset_tsupport H hne)
+    rw [Metric.mem_closedBall, dist_zero_right] at hmem
+    linarith [le_max_left R₀ 1]
+  have hHj_cs : HasCompactSupport Hj := by
+    refine HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall (0 : E) (R + 1)) ?_
+    intro y hy
+    by_contra hnot
+    rw [Metric.mem_closedBall, dist_zero_right] at hnot
+    push Not at hnot
+    have hev : (fun s : ℝ => H (y + s • eb j)) =ᶠ[𝓝 0] fun _ => (0 : ℝ) := by
+      filter_upwards [Metric.ball_mem_nhds (0 : ℝ) zero_lt_one] with s hs
+      rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hs
+      apply hH_zero
+      have h1 : ‖y‖ - ‖s • eb j‖ ≤ ‖y + s • eb j‖ := by
+        simpa [sub_neg_eq_add, norm_neg] using norm_sub_norm_le y (-(s • eb j))
+      rw [norm_smul, norm_eb, mul_one, Real.norm_eq_abs] at h1
+      linarith
+    have h0 : HasDerivAt (fun s : ℝ => H (y + s • eb j)) 0 0 :=
+      (hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq hev
+    exact hy ((hderiv y).unique h0)
+  have hHj_int : Integrable Hj volume := hcont.integrable_of_hasCompactSupport hHj_cs
+  let eqj : E ≃ᵐ ℝ × (Fin 2 → ℝ) :=
+    (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.trans
+      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => ℝ) j)
+  have hmp : MeasurePreserving eqj volume (volume.prod volume) :=
+    (MeasureTheory.volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) j).comp
+      (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 3))
+  have hHj_int_prod : Integrable (fun p : ℝ × (Fin 2 → ℝ) => Hj (eqj.symm p))
+      (volume.prod volume) := by
+    rw [← hmp.integrable_comp_emb eqj.measurableEmbedding]
+    simpa [Function.comp_def] using hHj_int
+  have h_eq : ∫ y : E, Hj y = ∫ p : ℝ × (Fin 2 → ℝ), Hj (eqj.symm p) ∂(volume.prod volume) := by
+    rw [← hmp.integral_comp eqj.measurableEmbedding]
+    simp
+  rw [h_eq, MeasureTheory.integral_prod_symm _ hHj_int_prod]
+  refine MeasureTheory.integral_eq_zero_of_ae (Filter.Eventually.of_forall fun u => ?_)
+  have hshift : ∀ s t : ℝ, eqj.symm (s + t, u) = eqj.symm (s, u) + t • eb j := by
+    intro s t
+    ext i
+    simp only [eqj, MeasurableEquiv.trans_symm, MeasurableEquiv.coe_trans, Function.comp_apply,
+      MeasurableEquiv.symm_symm, MeasurableEquiv.coe_toLp,
+      MeasurableEquiv.piFinSuccAbove_symm_apply,
+      PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, eb, PiLp.single_apply]
+    by_cases hij : i = j
+    · subst hij
+      simp
+    · obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq hij
+      simp [Fin.succAbove_ne]
+  have hline_deriv : ∀ s : ℝ,
+      HasDerivAt (fun t : ℝ => H (eqj.symm (t, u))) (Hj (eqj.symm (s, u))) s := by
+    intro s
+    have hsub_d : HasDerivAt (fun t : ℝ => t - s) 1 s := by
+      simpa using (hasDerivAt_id s).sub_const s
+    have hcomp : HasDerivAt
+        ((fun t : ℝ => H (eqj.symm (s, u) + t • eb j)) ∘ (fun t : ℝ => t - s))
+        (Hj (eqj.symm (s, u)) * 1) s :=
+      HasDerivAt.comp s (by simpa using hderiv (eqj.symm (s, u))) hsub_d
+    refine (hcomp.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => ?_)).congr_deriv (by ring)
+    have : s + (t - s) = t := by ring
+    dsimp only [Function.comp_def]
+    rw [← hshift s (t - s), this]
+  have hline_zero_H : ∀ s : ℝ, R + 1 ≤ |s| → H (eqj.symm (s, u)) = 0 := by
+    intro s hs
+    apply hH_zero
+    have hcoord : |s| ≤ ‖eqj.symm (s, u)‖ := by
+      have h1 := PiLp.norm_apply_le (eqj.symm (s, u)) j
+      have hval : (eqj.symm (s, u)).ofLp j = s := by
+        simp [eqj]
+      simpa [hval, Real.norm_eq_abs] using h1
+    linarith
+  have hline_zero_Hj : ∀ s : ℝ, R + 2 ≤ |s| → Hj (eqj.symm (s, u)) = 0 := by
+    intro s hs
+    have hev : (fun t : ℝ => H (eqj.symm (t, u))) =ᶠ[𝓝 s] fun _ => (0 : ℝ) := by
+      filter_upwards [Metric.ball_mem_nhds s zero_lt_one] with t ht
+      rw [Metric.mem_ball, Real.dist_eq] at ht
+      apply hline_zero_H
+      have h1 := abs_sub_abs_le_abs_sub s t
+      rw [abs_sub_comm] at h1
+      linarith
+    have h0 : HasDerivAt (fun t : ℝ => H (eqj.symm (t, u))) 0 s :=
+      (hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq hev
+    exact (hline_deriv s).unique h0
+  let M : ℝ := R + 2
+  have hM_pos : 0 < M := by positivity
+  have hint_eq : ∫ s : ℝ, Hj (eqj.symm (s, u)) =
+      ∫ s in (-M)..M, Hj (eqj.symm (s, u)) := by
+    rw [intervalIntegral.integral_of_le (by linarith)]
+    rw [← MeasureTheory.integral_indicator measurableSet_Ioc]
+    congr 1
+    ext s
+    by_cases hs : s ∈ Set.Ioc (-M) M
+    · rw [Set.indicator_of_mem hs]
+    · rw [Set.indicator_of_notMem hs]
+      apply hline_zero_Hj
+      rw [Set.mem_Ioc, not_and_or, not_lt, not_le] at hs
+      rcases hs with h | h
+      · rw [abs_of_nonpos (by linarith)]; linarith
+      · rw [abs_of_pos (by linarith)]; linarith
+  dsimp only [Pi.zero_apply]
+  rw [hint_eq]
+  have hcont_line : Continuous (fun s : ℝ => Hj (eqj.symm (s, u))) := by
+    have heqj_cont : Continuous (fun s : ℝ => eqj.symm (s, u)) := by
+      have heq : (fun s : ℝ => eqj.symm (s, u)) = fun s => eqj.symm (0, u) + s • eb j := by
+        funext s; simpa using hshift 0 s
+      rw [heq]; fun_prop
+    exact hcont.comp heqj_cont
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hline_deriv s)
+    (hcont_line.intervalIntegrable (-M) M)]
+  rw [hline_zero_H M (by rw [abs_of_pos hM_pos]; dsimp [M]; linarith),
+    hline_zero_H (-M) (by rw [abs_neg, abs_of_pos hM_pos]; dsimp [M]; linarith), sub_self]
+
+private lemma deriv_eq_zero_of_notMem_Ioo {g : ℝ → ℝ} {α β : ℝ}
+    (hg : tsupport g ⊆ Set.Ioo α β) {t : ℝ} (ht : t ∉ Set.Ioo α β) :
+    deriv g t = 0 := by
+  have hopen : IsOpen (tsupport g)ᶜ := (isClosed_tsupport g).isOpen_compl
+  have hnot : t ∉ tsupport g := fun h => ht (hg h)
+  have hev : g =ᶠ[𝓝 t] fun _ => (0 : ℝ) := by
+    filter_upwards [hopen.mem_nhds hnot] with s hs
+    by_contra hne
+    exact hs (subset_tsupport g hne)
+  rw [hev.deriv_eq]; simp
+
+private lemma ibp_1d_open (f g : ℝ → ℝ) {c b α β : ℝ} (hcα : c < α) (hαβ : α < β) (hβb : β < b)
+    (hf : ContDiffOn ℝ 1 f (Set.Ioo c b)) (hg : ContDiff ℝ 1 g)
+    (hg_supp : tsupport g ⊆ Set.Ioo α β) :
+    ∫ t : ℝ, f t * deriv g t = -(∫ t : ℝ, deriv f t * g t) := by
+  have hg_zero : ∀ t, t ∉ Set.Ioo α β → g t = 0 := fun t ht => by
+    by_contra hne; exact ht (hg_supp (subset_tsupport g hne))
+  have hg_zero_a : g α = 0 := hg_zero α (fun h => lt_irrefl α h.1)
+  have hg_zero_b : g β = 0 := hg_zero β (fun h => lt_irrefl β h.2)
+  have hlhs : ∫ t : ℝ, f t * deriv g t = ∫ t in α..β, f t * deriv g t := by
+    rw [intervalIntegral.integral_of_le hαβ.le, ← MeasureTheory.integral_indicator measurableSet_Ioc]
+    congr 1; ext t
+    by_cases ht : t ∈ Set.Ioc α β
+    · rw [Set.indicator_of_mem ht]
+    · rw [Set.indicator_of_notMem ht,
+        deriv_eq_zero_of_notMem_Ioo hg_supp (fun h => ht ⟨h.1, h.2.le⟩), mul_zero]
+  have hrhs : ∫ t : ℝ, deriv f t * g t = ∫ t in α..β, deriv f t * g t := by
+    rw [intervalIntegral.integral_of_le hαβ.le, ← MeasureTheory.integral_indicator measurableSet_Ioc]
+    congr 1; ext t
+    by_cases ht : t ∈ Set.Ioc α β
+    · rw [Set.indicator_of_mem ht]
+    · rw [Set.indicator_of_notMem ht, hg_zero t (fun h => ht ⟨h.1, h.2.le⟩), mul_zero]
+  rw [hlhs, hrhs]
+  have hsub : Set.uIcc α β ⊆ Set.Ioo c b := by
+    rw [Set.uIcc_of_le hαβ.le]
+    intro t ht; exact ⟨lt_of_lt_of_le hcα ht.1, lt_of_le_of_lt ht.2 hβb⟩
+  have hf_diff : ∀ t ∈ Set.uIcc α β, HasDerivAt f (deriv f t) t := fun t ht =>
+    ((hf.differentiableOn (by simp) t (hsub ht)).differentiableAt
+      (isOpen_Ioo.mem_nhds (hsub ht))).hasDerivAt
+  have hg_diff : ∀ t ∈ Set.uIcc α β, HasDerivAt g (deriv g t) t := fun t _ =>
+    (hg.differentiable (by simp) t).hasDerivAt
+  have hprod_deriv : ∀ t ∈ Set.uIcc α β,
+      HasDerivAt (fun s => f s * g s) (deriv f t * g t + f t * deriv g t) t := fun t ht =>
+    (hf_diff t ht).mul (hg_diff t ht)
+  have hf_cont : ContinuousOn f (Set.uIcc α β) := hf.continuousOn.mono hsub
+  have hdf_cont : ContinuousOn (deriv f) (Set.uIcc α β) :=
+    (hf.continuousOn_deriv_of_isOpen isOpen_Ioo (by simp)).mono hsub
+  have hg_cont : ContinuousOn g (Set.uIcc α β) := hg.continuous.continuousOn
+  have hdg_cont : ContinuousOn (deriv g) (Set.uIcc α β) :=
+    (hg.continuous_deriv (by simp)).continuousOn
+  have hint1 : IntervalIntegrable (fun t => deriv f t * g t) volume α β :=
+    (hdf_cont.mul hg_cont).intervalIntegrable
+  have hint2 : IntervalIntegrable (fun t => f t * deriv g t) volume α β :=
+    (hf_cont.mul hdg_cont).intervalIntegrable
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hprod_deriv (hint1.add hint2)
+  rw [intervalIntegral.integral_add hint1 hint2, hg_zero_b, hg_zero_a, mul_zero, mul_zero,
+    sub_self] at hftc
+  linarith
+
+private lemma ibp_1d_three (I φ : ℝ → ℝ) {c b α β : ℝ} (hcα : c < α) (hαβ : α < β) (hβb : β < b)
+    (hI : ContDiffOn ℝ 3 I (Set.Ioo c b)) (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
+    (hφ_supp : tsupport φ ⊆ Set.Ioo α β) :
+    ∫ t : ℝ, I t * deriv (deriv (deriv φ)) t = -(∫ t : ℝ, deriv (deriv (deriv I)) t * φ t) := by
+  have hsupp1 : tsupport (deriv φ) ⊆ Set.Ioo α β :=
+    (tsupport_deriv_subset (f := φ)).trans hφ_supp
+  have hsupp2 : tsupport (deriv (deriv φ)) ⊆ Set.Ioo α β :=
+    (tsupport_deriv_subset (f := deriv φ)).trans hsupp1
+  have hφ1 : ContDiff ℝ (⊤ : ℕ∞) (deriv φ) :=
+    contDiffOn_univ.mp (hφ.contDiffOn.deriv_of_isOpen isOpen_univ (by simp))
+  have hφ2 : ContDiff ℝ (⊤ : ℕ∞) (deriv (deriv φ)) :=
+    contDiffOn_univ.mp (hφ1.contDiffOn.deriv_of_isOpen isOpen_univ (by simp))
+  have hI1 : ContDiffOn ℝ 2 (deriv I) (Set.Ioo c b) :=
+    hI.deriv_of_isOpen isOpen_Ioo (by norm_num)
+  have hI2 : ContDiffOn ℝ 1 (deriv (deriv I)) (Set.Ioo c b) :=
+    hI1.deriv_of_isOpen isOpen_Ioo (by norm_num)
+  have hstep1 := ibp_1d_open I (deriv (deriv φ)) hcα hαβ hβb
+    (hI.of_le (by norm_num)) (hφ2.of_le (by simp)) hsupp2
+  have hstep2 := ibp_1d_open (deriv I) (deriv φ) hcα hαβ hβb
+    (hI1.of_le (by norm_num)) (hφ1.of_le (by simp)) hsupp1
+  have hstep3 := ibp_1d_open (deriv (deriv I)) φ hcα hαβ hβb
+    hI2 (hφ.of_le (by simp)) hφ_supp
+  linarith
+
+private lemma fubini_slab_deriv {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0)
+    {α β : ℝ} (hαβ : α < β) (hsign : 0 < α ∨ β < 0)
+    (ψ : ℝ → ℝ) (hψ : ContDiff ℝ 1 ψ) (hψ_supp : tsupport ψ ⊆ Set.Ioo α β) :
+    ∫ t : ℝ, (∫ x : E, slabIntegrand q a t x) * deriv ψ t =
+      -(∫ x : E, if x ∈ Set.range a then 0 else ψ (potential q a x) * ‖coulombGrad q a x‖ ^ 3) := by
+  have hψ_zero : ∀ t, t ∉ Set.Ioo α β → ψ t = 0 := fun t ht => by
+    by_contra hne; exact ht (hψ_supp (subset_tsupport ψ hne))
+  have hdψ_zero : ∀ t, t ∉ Set.Ioo α β → deriv ψ t = 0 := fun t ht =>
+    deriv_eq_zero_of_notMem_Ioo hψ_supp ht
+  have hdψ_cs : HasCompactSupport (deriv ψ) :=
+    HasCompactSupport.of_support_subset_isCompact isCompact_Icc (fun t ht => by
+      by_contra hnot
+      exact ht (hdψ_zero t (fun h => hnot ⟨h.1.le, h.2.le⟩)))
+  have hdψ_int : Integrable (fun t : ℝ => |deriv ψ t|) volume :=
+    (hψ.continuous_deriv (by simp)).abs.integrable_of_hasCompactSupport
+      (hdψ_cs.comp_left abs_zero)
+  let domX : E → ℝ := fun x =>
+    if 0 < α then |slabIntegrand q a β x| else |slabIntegrand q a α x|
+  have hdomX_int : Integrable domX volume := by
+    by_cases hpos : 0 < α
+    · simpa [domX, hpos] using (integrable_slabIntegrand hn q a ha hq β).abs
+    · simpa [domX, hpos] using (integrable_slabIntegrand hn q a ha hq α).abs
+  have hprod_dom : Integrable (fun p : ℝ × E => |deriv ψ p.1| * domX p.2) (volume.prod volume) :=
+    hdψ_int.mul_prod hdomX_int
+  have hV_meas : Measurable (potential q a) := by unfold potential; fun_prop
+  have hcg_meas : Measurable (fun x : E => ‖coulombGrad q a x‖ ^ 3) := by
+    have h1 : Measurable (coulombGrad q a) := by unfold coulombGrad gradTerm; fun_prop
+    exact h1.norm.pow_const 3
+  have hmeas_prod : AEStronglyMeasurable
+      (fun p : ℝ × E => slabIntegrand q a p.1 p.2 * deriv ψ p.1) (volume.prod volume) := by
+    let g0 : ℝ × E → ℝ := fun p =>
+      (let u := potential q a p.2
+       let w := ‖coulombGrad q a p.2‖ ^ 3
+       if 0 < u ∧ u ≤ p.1 then w else if p.1 < u ∧ u ≤ 0 then -w else 0) * deriv ψ p.1
+    have hg0_meas : Measurable g0 := by
+      have hV2 : Measurable (fun p : ℝ × E => potential q a p.2) := hV_meas.comp measurable_snd
+      have hw2 : Measurable (fun p : ℝ × E => ‖coulombGrad q a p.2‖ ^ 3) :=
+        hcg_meas.comp measurable_snd
+      have h1 : Measurable (fun p : ℝ × E =>
+          if 0 < potential q a p.2 ∧ potential q a p.2 ≤ p.1 then ‖coulombGrad q a p.2‖ ^ 3
+          else if p.1 < potential q a p.2 ∧ potential q a p.2 ≤ 0 then -(‖coulombGrad q a p.2‖ ^ 3)
+          else 0) :=
+        Measurable.ite ((measurableSet_lt measurable_const hV2).inter (measurableSet_le hV2 measurable_fst))
+          hw2 (Measurable.ite
+            ((measurableSet_lt measurable_fst hV2).inter (measurableSet_le hV2 measurable_const))
+            hw2.neg measurable_const)
+      exact h1.mul ((hψ.continuous_deriv (by simp)).measurable.comp measurable_fst)
+    refine hg0_meas.aestronglyMeasurable.congr ?_
+    have hzero : volume (Set.range a) = 0 := (Set.finite_range a).measure_zero volume
+    have hzero_prod : ((volume : MeasureTheory.Measure ℝ).prod (volume : MeasureTheory.Measure E))
+        ((Set.univ : Set ℝ) ×ˢ Set.range a) = 0 := by
+      rw [MeasureTheory.Measure.prod_prod, hzero, mul_zero]
+    filter_upwards [compl_mem_ae_iff.mpr hzero_prod] with p hp
+    have hx : p.2 ∉ Set.range a := fun h => hp ⟨Set.mem_univ _, h⟩
+    simp only [g0, slabIntegrand, norm_fderiv_potential q a hx]
+  have hprod_int : Integrable (fun p : ℝ × E => slabIntegrand q a p.1 p.2 * deriv ψ p.1)
+      (volume.prod volume) := by
+    refine hprod_dom.mono' hmeas_prod (Filter.Eventually.of_forall fun p => ?_)
+    rw [Real.norm_eq_abs, abs_mul, mul_comm]
+    by_cases ht : p.1 ∈ Set.Ioo α β
+    · refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+      rcases hsign with hpos | hneg
+      · simp only [domX, if_pos hpos, slabIntegrand]
+        have h1 : ¬ (p.1 < potential q a p.2 ∧ potential q a p.2 ≤ 0) := fun h => by linarith [ht.1]
+        have h2 : ¬ (β < potential q a p.2 ∧ potential q a p.2 ≤ 0) := fun h => by linarith
+        rw [if_neg h1, if_neg h2]
+        split_ifs with ha1 hb1
+        · exact le_rfl
+        · exfalso; exact hb1 ⟨ha1.1, ha1.2.trans ht.2.le⟩
+        · rw [abs_zero]; exact abs_nonneg _
+        · exact le_rfl
+      · have hnot : ¬ (0 < α) := by linarith
+        simp only [domX, if_neg hnot, slabIntegrand]
+        have h1 : ¬ (0 < potential q a p.2 ∧ potential q a p.2 ≤ p.1) := fun h => by linarith [ht.2]
+        have h2 : ¬ (0 < potential q a p.2 ∧ potential q a p.2 ≤ α) := fun h => by linarith
+        rw [if_neg h1, if_neg h2]
+        split_ifs with ha1 hb1
+        · exact le_rfl
+        · exfalso; exact hb1 ⟨ht.1.trans ha1.1, ha1.2⟩
+        · rw [abs_zero]; exact abs_nonneg _
+        · exact le_rfl
+    · rw [hdψ_zero p.1 ht, abs_zero, zero_mul]
+      exact mul_nonneg (le_rfl) (by unfold domX; split_ifs <;> exact abs_nonneg _)
+  have hlhs : ∫ t : ℝ, (∫ x : E, slabIntegrand q a t x) * deriv ψ t =
+      ∫ t : ℝ, ∫ x : E, slabIntegrand q a t x * deriv ψ t := by
+    refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun t => ?_)
+    dsimp only
+    rw [MeasureTheory.integral_mul_const]
+  rw [hlhs, MeasureTheory.integral_integral_swap hprod_int, ← MeasureTheory.integral_neg]
+  have hzero : volume (Set.range a) = 0 := (Set.finite_range a).measure_zero volume
+  refine MeasureTheory.integral_congr_ae ?_
+  filter_upwards [compl_mem_ae_iff.mpr hzero] with x hx
+  rw [if_neg hx]
+  set u := potential q a x with hu_def
+  set w := ‖coulombGrad q a x‖ ^ 3
+  have hw_eq : ‖fderiv ℝ (potential q a) x‖ ^ 3 = w := by rw [norm_fderiv_potential q a hx]
+  have hψ_diff : ∀ t : ℝ, HasDerivAt ψ (deriv ψ t) t := fun t =>
+    (hψ.differentiable (by simp) t).hasDerivAt
+  have hdψ_cont : Continuous (deriv ψ) := hψ.continuous_deriv (by simp)
+  have hψ_a : ψ α = 0 := hψ_zero α (fun h => lt_irrefl α h.1)
+  have hψ_b : ψ β = 0 := hψ_zero β (fun h => lt_irrefl β h.2)
+  rcases hsign with hpos | hneg
+  · by_cases hu : u ∈ Set.Ioo α β
+    · have hcongr : (fun t : ℝ => slabIntegrand q a t x * deriv ψ t) =
+          Set.indicator (Set.Icc u β) (fun t => w * deriv ψ t) := by
+        ext t
+        by_cases ht : t ∈ Set.Icc u β
+        · have ht_pos : 0 < u ∧ u ≤ t := ⟨hpos.trans hu.1, ht.1⟩
+          rw [Set.indicator_of_mem ht]
+          dsimp only [slabIntegrand]
+          rw [← hu_def, hw_eq, if_pos ht_pos]
+        · rw [Set.indicator_of_notMem ht]
+          by_cases ht_oo : t ∈ Set.Ioo α β
+          · have htu : ¬ (0 < u ∧ u ≤ t) := fun h => ht ⟨h.2, ht_oo.2.le⟩
+            have hneg_u : ¬ (t < u ∧ u ≤ 0) := fun h => by linarith [hpos, hu.1]
+            dsimp only [slabIntegrand]
+            rw [← hu_def, hw_eq, if_neg htu, if_neg hneg_u, zero_mul]
+          · rw [hdψ_zero t ht_oo, mul_zero]
+      rw [hcongr, MeasureTheory.integral_indicator measurableSet_Icc,
+        MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hu.2.le,
+        intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hψ_diff t)
+          (hdψ_cont.intervalIntegrable u β), hψ_b]
+      ring
+    · rw [hψ_zero u hu, zero_mul, neg_zero]
+      by_cases hu_mid : 0 < u ∧ u ≤ α
+      · have hcongr : (fun t : ℝ => slabIntegrand q a t x * deriv ψ t) =
+            Set.indicator (Set.Icc α β) (fun t => w * deriv ψ t) := by
+          ext t
+          by_cases ht : t ∈ Set.Icc α β
+          · have ht_pos : 0 < u ∧ u ≤ t := ⟨hu_mid.1, hu_mid.2.trans ht.1⟩
+            rw [Set.indicator_of_mem ht]
+            dsimp only [slabIntegrand]
+            rw [← hu_def, hw_eq, if_pos ht_pos]
+          · rw [Set.indicator_of_notMem ht,
+              hdψ_zero t (fun h => ht ⟨h.1.le, h.2.le⟩), mul_zero]
+        rw [hcongr, MeasureTheory.integral_indicator measurableSet_Icc,
+          MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hαβ.le,
+          intervalIntegral.integral_const_mul,
+          intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hψ_diff t)
+            (hdψ_cont.intervalIntegrable α β), hψ_b, hψ_a]
+        ring
+      · have hzero_fn : (fun t : ℝ => slabIntegrand q a t x * deriv ψ t) = fun _ => 0 := by
+          ext t
+          by_cases ht : t ∈ Set.Ioo α β
+          · have h1 : ¬ (0 < u ∧ u ≤ t) := fun h => by
+              by_cases hua : u ≤ α
+              · exact hu_mid ⟨h.1, hua⟩
+              · exact hu ⟨lt_of_not_ge hua, h.2.trans_lt ht.2⟩
+            have h2 : ¬ (t < u ∧ u ≤ 0) := fun h => by linarith [hpos, ht.1]
+            dsimp only [slabIntegrand]
+            rw [← hu_def, hw_eq, if_neg h1, if_neg h2, zero_mul]
+          · rw [hdψ_zero t ht, mul_zero]
+        rw [hzero_fn, MeasureTheory.integral_zero]
+  · by_cases hu : u ∈ Set.Ioo α β
+    · have hcongr : (fun t : ℝ => slabIntegrand q a t x * deriv ψ t) =
+          Set.indicator (Set.Ioo α u) (fun t => (-w) * deriv ψ t) := by
+        ext t
+        by_cases ht : t ∈ Set.Ioo α u
+        · have h1 : ¬ (0 < u ∧ u ≤ t) := fun h => by linarith [hu.2, hneg]
+          have h2 : t < u ∧ u ≤ 0 := ⟨ht.2, (hu.2.trans hneg).le⟩
+          rw [Set.indicator_of_mem ht]
+          dsimp only [slabIntegrand]
+          rw [← hu_def, hw_eq, if_neg h1, if_pos h2]
+        · rw [Set.indicator_of_notMem ht]
+          by_cases ht_oo : t ∈ Set.Ioo α β
+          · have h1 : ¬ (0 < u ∧ u ≤ t) := fun h => by linarith [hu.2, hneg]
+            have h2 : ¬ (t < u ∧ u ≤ 0) := fun h => ht ⟨ht_oo.1, h.1⟩
+            dsimp only [slabIntegrand]
+            rw [← hu_def, hw_eq, if_neg h1, if_neg h2, zero_mul]
+          · rw [hdψ_zero t ht_oo, mul_zero]
+      rw [hcongr, MeasureTheory.integral_indicator measurableSet_Ioo,
+        MeasureTheory.setIntegral_congr_set MeasureTheory.Ioo_ae_eq_Ioc,
+        ← intervalIntegral.integral_of_le hu.1.le,
+        intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hψ_diff t)
+          (hdψ_cont.intervalIntegrable α u), hψ_a]
+      ring
+    · rw [hψ_zero u hu, zero_mul, neg_zero]
+      by_cases hu_mid : β ≤ u ∧ u ≤ 0
+      · have hcongr : (fun t : ℝ => slabIntegrand q a t x * deriv ψ t) =
+            Set.indicator (Set.Ioo α β) (fun t => (-w) * deriv ψ t) := by
+          ext t
+          by_cases ht : t ∈ Set.Ioo α β
+          · have h1 : ¬ (0 < u ∧ u ≤ t) := fun h => by linarith [hu_mid.2]
+            have h2 : t < u ∧ u ≤ 0 := ⟨ht.2.trans_le hu_mid.1, hu_mid.2⟩
+            rw [Set.indicator_of_mem ht]
+            dsimp only [slabIntegrand]
+            rw [← hu_def, hw_eq, if_neg h1, if_pos h2]
+          · rw [Set.indicator_of_notMem ht, hdψ_zero t ht, mul_zero]
+        rw [hcongr, MeasureTheory.integral_indicator measurableSet_Ioo,
+          MeasureTheory.setIntegral_congr_set MeasureTheory.Ioo_ae_eq_Ioc,
+          ← intervalIntegral.integral_of_le hαβ.le,
+          intervalIntegral.integral_const_mul,
+          intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hψ_diff t)
+            (hdψ_cont.intervalIntegrable α β), hψ_b, hψ_a]
+        ring
+      · have hzero_fn : (fun t : ℝ => slabIntegrand q a t x * deriv ψ t) = fun _ => 0 := by
+          ext t
+          by_cases ht : t ∈ Set.Ioo α β
+          · have h1 : ¬ (0 < u ∧ u ≤ t) := fun h => by linarith [ht.2, hneg]
+            have h2 : ¬ (t < u ∧ u ≤ 0) := fun h => by
+              by_cases hub : β ≤ u
+              · exact hu_mid ⟨hub, h.2⟩
+              · exact hu ⟨ht.1.trans h.1, lt_of_not_ge hub⟩
+            dsimp only [slabIntegrand]
+            rw [← hu_def, hw_eq, if_neg h1, if_neg h2, zero_mul]
+          · rw [hdψ_zero t ht, mul_zero]
+        rw [hzero_fn, MeasureTheory.integral_zero]
+
+private lemma compact_potential_slab {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0)
+    {α β : ℝ} (hαβ : α < β) (hsign : 0 < α ∨ β < 0) :
+    IsCompact {x : E | x ∉ Set.range a ∧ potential q a x ∈ Set.Icc α β} := by
+  let m₀ : ℝ := min |α| |β|
+  let M₀ : ℝ := max |α| |β|
+  have hm₀_pos : 0 < m₀ := lt_min
+    (abs_pos.mpr (by rcases hsign with h | h <;> linarith))
+    (abs_pos.mpr (by rcases hsign with h | h <;> linarith))
+  obtain ⟨R₀, _, hR₀⟩ := exists_radius_potential_small q a hm₀_pos
+  obtain ⟨δ₀, hδ₀_pos, hδ₀⟩ := exists_pole_potential_large hn q a ha hq (M₀ + 1)
+  let K₀ : Set E := Metric.closedBall (0 : E) R₀ ∩ ⋂ j : Fin n, {x : E | δ₀ ≤ dist x (a j)}
+  have hK₀_closed : IsClosed K₀ :=
+    Metric.isClosed_closedBall.inter (isClosed_iInter fun j =>
+      isClosed_le continuous_const (continuous_id.dist continuous_const))
+  have hK₀_comp : IsCompact K₀ :=
+    (isCompact_closedBall (0 : E) R₀).of_isClosed_subset hK₀_closed Set.inter_subset_left
+  have hK₀_nopole : ∀ x ∈ K₀, x ∉ Set.range a := by
+    intro x hx ⟨j, hj⟩
+    have h1 : δ₀ ≤ dist x (a j) := (Set.mem_iInter.mp hx.2) j
+    rw [hj, dist_self] at h1
+    linarith
+  have habs_bounds : ∀ u ∈ Set.Icc α β, m₀ ≤ |u| ∧ |u| ≤ M₀ := by
+    intro u hu
+    rcases hsign with hpos | hneg
+    · have hu_pos : 0 < u := lt_of_lt_of_le hpos hu.1
+      rw [abs_of_pos hu_pos]
+      refine ⟨(min_le_left |α| |β|).trans ?_, ?_⟩
+      · rw [abs_of_pos hpos]; exact hu.1
+      · exact hu.2.trans ((by rw [abs_of_pos (hpos.trans hαβ)] : β = |β|).le.trans (le_max_right |α| |β|))
+    · have hu_neg : u < 0 := lt_of_le_of_lt hu.2 hneg
+      rw [abs_of_neg hu_neg]
+      refine ⟨(min_le_right |α| |β|).trans ?_, ?_⟩
+      · rw [abs_of_neg hneg]; linarith [hu.2]
+      · have h1 : -u ≤ -α := by linarith [hu.1]
+        have h2 : -α = |α| := (abs_of_neg (hαβ.trans hneg)).symm
+        linarith [le_max_left |α| |β|]
+  have hsub : {x : E | x ∉ Set.range a ∧ potential q a x ∈ Set.Icc α β} ⊆ K₀ := by
+    intro x ⟨hx_np, hx_cc⟩
+    obtain ⟨hlo, hhi⟩ := habs_bounds (potential q a x) hx_cc
+    refine ⟨?_, Set.mem_iInter.mpr fun j => ?_⟩
+    · rw [Metric.mem_closedBall, dist_zero_right]
+      by_contra hgt
+      push Not at hgt
+      have := hR₀ x hgt
+      linarith
+    · change δ₀ ≤ dist x (a j)
+      by_contra hlt
+      push Not at hlt
+      have := hδ₀ x hx_np ⟨j, hlt⟩
+      linarith
+  have heq : {x : E | x ∉ Set.range a ∧ potential q a x ∈ Set.Icc α β} =
+      K₀ ∩ (potential q a ⁻¹' Set.Icc α β) := by
+    ext x
+    constructor
+    · intro hx; exact ⟨hsub hx, hx.2⟩
+    · rintro ⟨hxK, hxV⟩; exact ⟨hK₀_nopole x hxK, hxV⟩
+  rw [heq]
+  have hcont : ContinuousOn (potential q a) K₀ := fun x hx =>
+    (contDiffAt_potential q a (hK₀_nopole x hx)).continuousAt.continuousWithinAt
+  exact hK₀_comp.of_isClosed_subset
+    (hcont.preimage_isClosed_of_isClosed hK₀_closed isClosed_Icc) Set.inter_subset_left
+
+private lemma distributional_ibp_3d {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0)
+    {c b α β : ℝ} (hcα : c < α) (hαβ : α < β) (hβb : β < b)
+    (hreg : ∀ t ∈ Set.Ioo c b, t ≠ 0 ∧ t ∉ potential q a '' equilibria q a)
+    (φ : ℝ → ℝ) (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hφ_supp : tsupport φ ⊆ Set.Ioo α β) :
+    ∫ x : E, (if x ∈ Set.range a then 0
+        else deriv (deriv φ) (potential q a x) * ‖coulombGrad q a x‖ ^ 3) =
+      ∫ x : E, (if x ∉ Set.range a ∧ coulombGrad q a x ≠ 0
+        then φ (potential q a x) * katoVal q a x else 0) := by
+  have hsign : 0 < α ∨ β < 0 := by
+    by_contra hnot
+    push Not at hnot
+    have h0_mem : (0 : ℝ) ∈ Set.Ioo c b := ⟨lt_of_lt_of_le hcα hnot.1, lt_of_le_of_lt hnot.2 hβb⟩
+    exact (hreg 0 h0_mem).1 rfl
+  let V : E → ℝ := potential q a
+  let G : E → E := coulombGrad q a
+  let H : E → (E →L[ℝ] E) := coulombHess q a
+  let Ureg : Set E := {x : E | x ∉ Set.range a ∧ G x ≠ 0}
+  have hUreg_open : IsOpen Ureg := by
+    rw [isOpen_iff_mem_nhds]
+    intro y ⟨hy_np, hy_g⟩
+    have h1 : (Set.range a)ᶜ ∈ 𝓝 y := ((Set.finite_range a).isClosed.isOpen_compl).mem_nhds hy_np
+    have h2 : ∀ᶠ z in 𝓝 y, G z ≠ 0 :=
+      (contDiffAt_coulombGrad q a hy_np).continuousAt.eventually (isOpen_ne.mem_nhds hy_g)
+    filter_upwards [h1, h2] with z hz1 hz2
+    exact ⟨hz1, hz2⟩
+  let K : Set E := {x : E | x ∉ Set.range a ∧ V x ∈ Set.Icc α β}
+  have hK_comp : IsCompact K := compact_potential_slab hn q a ha hq hαβ hsign
+  have hK_closed : IsClosed K := hK_comp.isClosed
+  have hK_sub_Ureg : K ⊆ Ureg := by
+    intro y ⟨hy_np, hy_cc⟩
+    refine ⟨hy_np, fun hg0 => ?_⟩
+    have hy_eq : y ∈ equilibria q a := ⟨hy_np, by rw [gradient_potential q a hy_np]; exact hg0⟩
+    have hVy_oo : V y ∈ Set.Ioo c b := ⟨lt_of_lt_of_le hcα hy_cc.1, lt_of_le_of_lt hy_cc.2 hβb⟩
+    exact (hreg (V y) hVy_oo).2 ⟨y, hy_eq, rfl⟩
+  let φ1 : ℝ → ℝ := deriv φ
+  let φ2 : ℝ → ℝ := deriv φ1
+  have hφ1_cd : ContDiff ℝ (⊤ : ℕ∞) φ1 :=
+    contDiffOn_univ.mp (hφ.contDiffOn.deriv_of_isOpen isOpen_univ (by simp))
+  have hφ2_cd : ContDiff ℝ (⊤ : ℕ∞) φ2 :=
+    contDiffOn_univ.mp (hφ1_cd.contDiffOn.deriv_of_isOpen isOpen_univ (by simp))
+  have hφ_zero : ∀ t, t ∉ Set.Ioo α β → φ t = 0 := fun t ht => by
+    by_contra hne; exact ht (hφ_supp (subset_tsupport φ hne))
+  have hφ1_supp : tsupport φ1 ⊆ Set.Ioo α β := (tsupport_deriv_subset (f := φ)).trans hφ_supp
+  have hφ2_supp : tsupport φ2 ⊆ Set.Ioo α β := (tsupport_deriv_subset (f := φ1)).trans hφ1_supp
+  have hφ1_zero : ∀ t, t ∉ Set.Ioo α β → φ1 t = 0 := fun t ht => by
+    by_contra hne; exact ht (hφ1_supp (subset_tsupport φ1 hne))
+  have hφ2_zero : ∀ t, t ∉ Set.Ioo α β → φ2 t = 0 := fun t ht => by
+    by_contra hne; exact ht (hφ2_supp (subset_tsupport φ2 hne))
+  -- Helper: any function vanishing outside `K` is zero on an open neighborhood of any `y ∉ K`
+  have hzero_near : ∀ (F : E → ℝ), (∀ y, y ∉ K → F y = 0) →
+      ∀ y, y ∉ K → F =ᶠ[𝓝 y] fun _ => (0 : ℝ) := by
+    intro F hF y hy
+    filter_upwards [hK_closed.isOpen_compl.mem_nhds hy] with z hz
+    exact hF z hz
+  -- Helper: derivative of `s ↦ η (V (y + s • eb j))` at `0` for `y ∈ Ureg`
+  have hcomp_V_deriv : ∀ (η : ℝ → ℝ), ContDiff ℝ 1 η → ∀ y ∈ Ureg, ∀ j : Fin 3,
+      HasDerivAt (fun s : ℝ => η (V (y + s • eb j))) (deriv η (V y) * (G y).ofLp j) 0 := by
+    intro η hη y hy j
+    have hy0 : y + (0 : ℝ) • eb j = y := by simp
+    have hline : HasDerivAt (fun s : ℝ => y + s • eb j) (eb j) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (eb j)).const_add y
+    have hV_d : HasDerivAt (fun s : ℝ => V (y + s • eb j)) ((G y).ofLp j) 0 := by
+      have hfp : HasFDerivAt V (innerSL ℝ (G y)) (y + (0 : ℝ) • eb j) := by
+        rw [hy0]; exact hasFDerivAt_potential q a hy.1
+      have h1 := hfp.comp_hasDerivAt 0 hline
+      exact h1.congr_deriv (by simp [G, inner_eb_right])
+    have hη_d : HasDerivAt η (deriv η (V y)) (V (y + (0 : ℝ) • eb j)) := by
+      rw [hy0]; exact (hη.differentiable (by simp) (V y)).hasDerivAt
+    exact hη_d.comp 0 hV_d
+  -- ### First 3D IBP: `W1 j y = φ1 (V y) * ‖G y‖ * (G y).ofLp j` on `Ureg`, `0` elsewhere
+  let W1 (j : Fin 3) (y : E) : ℝ :=
+    if y ∈ Ureg then φ1 (V y) * ‖G y‖ * (G y).ofLp j else 0
+  let dW1 (j : Fin 3) (y : E) : ℝ :=
+    if y ∈ Ureg then
+      φ2 (V y) * ‖G y‖ * ((G y).ofLp j) ^ 2 +
+      φ1 (V y) * (inner ℝ (G y) (H y (eb j)) / ‖G y‖) * (G y).ofLp j +
+      φ1 (V y) * ‖G y‖ * (H y (eb j)).ofLp j
+    else 0
+  have hW1_out : ∀ j y, y ∉ K → W1 j y = 0 := by
+    intro j y hy
+    by_cases hU : y ∈ Ureg
+    · have hnotcc : V y ∉ Set.Icc α β := fun h => hy ⟨hU.1, h⟩
+      simp only [W1, if_pos hU, hφ1_zero (V y) (fun h => hnotcc ⟨h.1.le, h.2.le⟩), zero_mul]
+    · simp only [W1, if_neg hU]
+  have hdW1_out : ∀ j y, y ∉ K → dW1 j y = 0 := by
+    intro j y hy
+    by_cases hU : y ∈ Ureg
+    · have hnotcc : V y ∉ Set.Icc α β := fun h => hy ⟨hU.1, h⟩
+      have h1 : φ1 (V y) = 0 := hφ1_zero (V y) (fun h => hnotcc ⟨h.1.le, h.2.le⟩)
+      have h2 : φ2 (V y) = 0 := hφ2_zero (V y) (fun h => hnotcc ⟨h.1.le, h.2.le⟩)
+      simp only [dW1, if_pos hU, h1, h2, zero_mul, add_zero]
+    · simp only [dW1, if_neg hU]
+  have hW1_cs : ∀ j, HasCompactSupport (W1 j) := fun j =>
+    HasCompactSupport.of_support_subset_isCompact hK_comp fun y hy => by
+      by_contra hnot; exact hy (hW1_out j y hnot)
+  have hdW1_cs : ∀ j, HasCompactSupport (dW1 j) := fun j =>
+    HasCompactSupport.of_support_subset_isCompact hK_comp fun y hy => by
+      by_contra hnot; exact hy (hdW1_out j y hnot)
+  have hdW1_cont : ∀ j, Continuous (dW1 j) := by
+    intro j
+    rw [continuous_iff_continuousAt]
+    intro y
+    by_cases hyK : y ∈ K
+    · have hyU : y ∈ Ureg := hK_sub_Ureg hyK
+      have hV_c : ContinuousAt V y := (contDiffAt_potential q a hyU.1).continuousAt
+      have hG_c : ContinuousAt G y := (contDiffAt_coulombGrad q a hyU.1).continuousAt
+      have hH_c : ContinuousAt (fun z => H z (eb j)) y :=
+        (ContinuousLinearMap.apply ℝ E (eb j)).continuous.continuousAt.comp
+          (continuousAt_coulombHess q a hyU.1)
+      have hGj_c : ContinuousAt (fun z => (G z).ofLp j) y := by
+        have : (fun z => (G z).ofLp j) = fun z => innerSL ℝ (eb j) (G z) := by
+          ext z; simp [inner_eb_left]
+        rw [this]; exact (innerSL ℝ (eb j)).continuous.continuousAt.comp hG_c
+      have hHj_c : ContinuousAt (fun z => (H z (eb j)).ofLp j) y := by
+        have : (fun z => (H z (eb j)).ofLp j) = fun z => innerSL ℝ (eb j) (H z (eb j)) := by
+          ext z; simp [inner_eb_left]
+        rw [this]; exact (innerSL ℝ (eb j)).continuous.continuousAt.comp hH_c
+      have hGne : ‖G y‖ ≠ 0 := norm_ne_zero_iff.mpr hyU.2
+      have h_expr : ContinuousAt (fun z =>
+          φ2 (V z) * ‖G z‖ * ((G z).ofLp j) ^ 2 +
+          φ1 (V z) * (inner ℝ (G z) (H z (eb j)) / ‖G z‖) * (G z).ofLp j +
+          φ1 (V z) * ‖G z‖ * (H z (eb j)).ofLp j) y := by
+        refine ((((hφ2_cd.continuous.continuousAt.comp hV_c).mul hG_c.norm).mul (hGj_c.pow 2)).add
+          (((hφ1_cd.continuous.continuousAt.comp hV_c).mul
+            ((hG_c.inner hH_c).div hG_c.norm hGne)).mul hGj_c)).add
+          (((hφ1_cd.continuous.continuousAt.comp hV_c).mul hG_c.norm).mul hHj_c)
+      refine h_expr.congr ?_
+      filter_upwards [hUreg_open.mem_nhds hyU] with z hz
+      simp only [dW1, if_pos hz]
+    · exact continuousAt_const.congr (hzero_near (dW1 j) (hdW1_out j) y hyK).symm
+  have hW1_deriv : ∀ j y, HasDerivAt (fun s : ℝ => W1 j (y + s • eb j)) (dW1 j y) 0 := by
+    intro j y
+    by_cases hyK : y ∈ K
+    · have hyU : y ∈ Ureg := hK_sub_Ureg hyK
+      have hcont_l : Continuous (fun s : ℝ => y + s • eb j) := by fun_prop
+      have hev_U : ∀ᶠ s : ℝ in 𝓝 (0 : ℝ), y + s • eb j ∈ Ureg :=
+        hcont_l.continuousAt.eventually (hUreg_open.mem_nhds (by simpa using hyU))
+      have hφ1_d : HasDerivAt (fun s : ℝ => φ1 (V (y + s • eb j))) (φ2 (V y) * (G y).ofLp j) 0 :=
+        hcomp_V_deriv φ1 (hφ1_cd.of_le (by simp)) y hyU j
+      have hG_d : HasDerivAt (fun s : ℝ => G (y + s • eb j)) (H y (eb j)) 0 := by
+        have := (hasDerivAt_coulombGrad_line q a hyU.1 j).self_of_nhds
+        simpa [G, H, zero_smul, add_zero] using this
+      have hGnorm_d : HasDerivAt (fun s : ℝ => ‖G (y + s • eb j)‖)
+          (inner ℝ (G y) (H y (eb j)) / ‖G y‖) 0 := by
+        have hnsq : HasDerivAt (fun s : ℝ => ‖G (y + s • eb j)‖ ^ 2)
+            (2 * inner ℝ (G y) (H y (eb j))) 0 := by
+          simpa [zero_smul, add_zero, mul_comm, real_inner_comm] using hG_d.norm_sq
+        have hpos : 0 < ‖G (y + (0 : ℝ) • eb j)‖ ^ 2 := by
+          simpa using sq_pos_of_pos (norm_pos_iff.mpr hyU.2)
+        have hsqrt := hnsq.sqrt hpos.ne'
+        have heq : (fun s : ℝ => ‖G (y + s • eb j)‖) =
+            fun s : ℝ => Real.sqrt (‖G (y + s • eb j)‖ ^ 2) := by
+          ext s; exact (Real.sqrt_sq (norm_nonneg _)).symm
+        rw [heq]
+        refine hsqrt.congr_deriv ?_
+        simp only [zero_smul, add_zero, Real.sqrt_sq (norm_nonneg _)]
+        have hgn : ‖G y‖ ≠ 0 := norm_ne_zero_iff.mpr hyU.2
+        field_simp [hgn]
+      have hGj_d : HasDerivAt (fun s : ℝ => (G (y + s • eb j)).ofLp j) ((H y (eb j)).ofLp j) 0 := by
+        have heq : (fun s : ℝ => (G (y + s • eb j)).ofLp j) =
+            fun s : ℝ => innerSL ℝ (eb j) (G (y + s • eb j)) := by
+          ext s; simp [inner_eb_left]
+        rw [heq]
+        have hcomp := (innerSL ℝ (eb j)).hasFDerivAt.comp_hasDerivAt 0 hG_d
+        exact hcomp.congr_deriv (by simp [inner_eb_left])
+      have hprod := (hφ1_d.fun_mul hGnorm_d).fun_mul hGj_d
+      refine (hprod.congr_of_eventuallyEq ?_).congr_deriv ?_
+      · filter_upwards [hev_U] with s hs
+        simp only [W1, if_pos hs]
+      · simp only [dW1, if_pos hyU, zero_smul, add_zero]
+        ring
+    · have hev_out : ∀ᶠ s : ℝ in 𝓝 (0 : ℝ), y + s • eb j ∉ K :=
+        (show Continuous (fun s : ℝ => y + s • eb j) by fun_prop).continuousAt.eventually
+          (hK_closed.isOpen_compl.mem_nhds (by simpa using hyK))
+      rw [hdW1_out j y hyK]
+      refine (hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq ?_
+      filter_upwards [hev_out] with s hs
+      exact hW1_out j (y + s • eb j) hs
+  have hIBP1_sum : ∫ y : E, (∑ j : Fin 3, dW1 j y) = 0 := by
+    rw [MeasureTheory.integral_finsetSum Finset.univ
+      (fun j _ => (hdW1_cont j).integrable_of_hasCompactSupport (hdW1_cs j))]
+    refine Finset.sum_eq_zero fun j _ =>
+      integral_partial_eq_zero j (W1 j) (dW1 j) (hW1_cs j) (hdW1_cont j) (hW1_deriv j)
+  -- ### Second 3D IBP: `W2 j y = φ (V y) * (inner ℝ (G y) (H y (eb j)) / ‖G y‖)` on `Ureg`, `0` elsewhere
+  let G2 (j : Fin 3) (y : E) : E :=
+    ∑ k : Fin n, q k •
+      ((-15 * (‖y - a k‖ ^ 7)⁻¹ * ((y - a k).ofLp j) ^ 2 + 3 * (‖y - a k‖ ^ 5)⁻¹) • (y - a k) +
+        (6 * (‖y - a k‖ ^ 5)⁻¹ * (y - a k).ofLp j) • eb j)
+  let W2 (j : Fin 3) (y : E) : ℝ :=
+    if y ∈ Ureg then φ (V y) * (inner ℝ (G y) (H y (eb j)) / ‖G y‖) else 0
+  let dW2 (j : Fin 3) (y : E) : ℝ :=
+    if y ∈ Ureg then
+      φ1 (V y) * (G y).ofLp j * (inner ℝ (G y) (H y (eb j)) / ‖G y‖) +
+      φ (V y) * ((inner ℝ (G y) (G2 j y) + ‖H y (eb j)‖ ^ 2) / ‖G y‖ -
+        (inner ℝ (G y) (H y (eb j))) ^ 2 / ‖G y‖ ^ 3)
+    else 0
+  have hW2_out : ∀ j y, y ∉ K → W2 j y = 0 := by
+    intro j y hy
+    by_cases hU : y ∈ Ureg
+    · have hnotcc : V y ∉ Set.Icc α β := fun h => hy ⟨hU.1, h⟩
+      simp only [W2, if_pos hU, hφ_zero (V y) (fun h => hnotcc ⟨h.1.le, h.2.le⟩), zero_mul]
+    · simp only [W2, if_neg hU]
+  have hdW2_out : ∀ j y, y ∉ K → dW2 j y = 0 := by
+    intro j y hy
+    by_cases hU : y ∈ Ureg
+    · have hnotcc : V y ∉ Set.Icc α β := fun h => hy ⟨hU.1, h⟩
+      have h0 : φ (V y) = 0 := hφ_zero (V y) (fun h => hnotcc ⟨h.1.le, h.2.le⟩)
+      have h1 : φ1 (V y) = 0 := hφ1_zero (V y) (fun h => hnotcc ⟨h.1.le, h.2.le⟩)
+      simp only [dW2, if_pos hU, h0, h1, zero_mul, add_zero]
+    · simp only [dW2, if_neg hU]
+  have hW2_cs : ∀ j, HasCompactSupport (W2 j) := fun j =>
+    HasCompactSupport.of_support_subset_isCompact hK_comp fun y hy => by
+      by_contra hnot; exact hy (hW2_out j y hnot)
+  have hdW2_cs : ∀ j, HasCompactSupport (dW2 j) := fun j =>
+    HasCompactSupport.of_support_subset_isCompact hK_comp fun y hy => by
+      by_contra hnot; exact hy (hdW2_out j y hnot)
+  have hG2_cont : ∀ j y, y ∉ Set.range a → ContinuousAt (G2 j) y := by
+    intro j y hy
+    have hne : ∀ k : Fin n, ‖y - a k‖ ≠ 0 := fun k =>
+      norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun hk => hy ⟨k, hk.symm⟩)
+    have hterm : ∀ k : Fin n, ContinuousAt (fun z : E => q k •
+        ((-15 * (‖z - a k‖ ^ 7)⁻¹ * ((z - a k).ofLp j) ^ 2 + 3 * (‖z - a k‖ ^ 5)⁻¹) • (z - a k) +
+          (6 * (‖z - a k‖ ^ 5)⁻¹ * (z - a k).ofLp j) • eb j)) y := by
+      intro k
+      have hsub : ContinuousAt (fun z : E => z - a k) y := continuousAt_id.sub continuousAt_const
+      have hnorm : ContinuousAt (fun z : E => ‖z - a k‖) y := hsub.norm
+      have hcoord : ContinuousAt (fun z : E => (z - a k).ofLp j) y := by
+        have : (fun z : E => (z - a k).ofLp j) = fun z => innerSL ℝ (eb j) (z - a k) := by
+          ext z; simp [inner_eb_left]
+        rw [this]; exact (innerSL ℝ (eb j)).continuous.continuousAt.comp hsub
+      have hinv7 : ContinuousAt (fun z : E => (‖z - a k‖ ^ 7)⁻¹) y :=
+        (hnorm.pow 7).inv₀ (pow_ne_zero 7 (hne k))
+      have hinv5 : ContinuousAt (fun z : E => (‖z - a k‖ ^ 5)⁻¹) y :=
+        (hnorm.pow 5).inv₀ (pow_ne_zero 5 (hne k))
+      have hc1 : ContinuousAt (fun z : E =>
+          -15 * (‖z - a k‖ ^ 7)⁻¹ * ((z - a k).ofLp j) ^ 2 + 3 * (‖z - a k‖ ^ 5)⁻¹) y :=
+        ((continuousAt_const.mul hinv7).mul (hcoord.pow 2)).add (continuousAt_const.mul hinv5)
+      have hc2 : ContinuousAt (fun z : E => 6 * (‖z - a k‖ ^ 5)⁻¹ * (z - a k).ofLp j) y :=
+        (continuousAt_const.mul hinv5).mul hcoord
+      exact (continuousAt_const (y := q k)).smul
+        ((hc1.smul hsub).add (hc2.smul (continuousAt_const (y := eb j))))
+    have hsum : ∀ s : Finset (Fin n), ContinuousAt (fun z : E => ∑ k ∈ s, q k •
+        ((-15 * (‖z - a k‖ ^ 7)⁻¹ * ((z - a k).ofLp j) ^ 2 + 3 * (‖z - a k‖ ^ 5)⁻¹) • (z - a k) +
+          (6 * (‖z - a k‖ ^ 5)⁻¹ * (z - a k).ofLp j) • eb j)) y := by
+      intro s
+      induction s using Finset.cons_induction with
+      | empty => simpa using continuousAt_const
+      | cons k s _ ih => simp_rw [Finset.sum_cons]; exact (hterm k).add ih
+    exact hsum Finset.univ
+  have hdW2_cont : ∀ j, Continuous (dW2 j) := by
+    intro j
+    rw [continuous_iff_continuousAt]
+    intro y
+    by_cases hyK : y ∈ K
+    · have hyU : y ∈ Ureg := hK_sub_Ureg hyK
+      have hV_c : ContinuousAt V y := (contDiffAt_potential q a hyU.1).continuousAt
+      have hG_c : ContinuousAt G y := (contDiffAt_coulombGrad q a hyU.1).continuousAt
+      have hH_c : ContinuousAt (fun z => H z (eb j)) y :=
+        (ContinuousLinearMap.apply ℝ E (eb j)).continuous.continuousAt.comp
+          (continuousAt_coulombHess q a hyU.1)
+      have hGj_c : ContinuousAt (fun z => (G z).ofLp j) y := by
+        have : (fun z => (G z).ofLp j) = fun z => innerSL ℝ (eb j) (G z) := by
+          ext z; simp [inner_eb_left]
+        rw [this]; exact (innerSL ℝ (eb j)).continuous.continuousAt.comp hG_c
+      have hGne : ‖G y‖ ≠ 0 := norm_ne_zero_iff.mpr hyU.2
+      have h_expr : ContinuousAt (fun z =>
+          φ1 (V z) * (G z).ofLp j * (inner ℝ (G z) (H z (eb j)) / ‖G z‖) +
+          φ (V z) * ((inner ℝ (G z) (G2 j z) + ‖H z (eb j)‖ ^ 2) / ‖G z‖ -
+            (inner ℝ (G z) (H z (eb j))) ^ 2 / ‖G z‖ ^ 3)) y := by
+        refine (((hφ1_cd.continuous.continuousAt.comp hV_c).mul hGj_c).mul
+          ((hG_c.inner hH_c).div hG_c.norm hGne)).add
+          ((hφ.continuous.continuousAt.comp hV_c).mul
+            ((((hG_c.inner (hG2_cont j y hyU.1)).add (hH_c.norm.pow 2)).div hG_c.norm hGne).sub
+              (((hG_c.inner hH_c).pow 2).div (hG_c.norm.pow 3) (pow_ne_zero 3 hGne))))
+      refine h_expr.congr ?_
+      filter_upwards [hUreg_open.mem_nhds hyU] with z hz
+      simp only [dW2, if_pos hz]
+    · exact continuousAt_const.congr (hzero_near (dW2 j) (hdW2_out j) y hyK).symm
+  have hW2_deriv : ∀ j y, HasDerivAt (fun s : ℝ => W2 j (y + s • eb j)) (dW2 j y) 0 := by
+    intro j y
+    by_cases hyK : y ∈ K
+    · have hyU : y ∈ Ureg := hK_sub_Ureg hyK
+      have hcont_l : Continuous (fun s : ℝ => y + s • eb j) := by fun_prop
+      have hev_U : ∀ᶠ s : ℝ in 𝓝 (0 : ℝ), y + s • eb j ∈ Ureg :=
+        hcont_l.continuousAt.eventually (hUreg_open.mem_nhds (by simpa using hyU))
+      have hφ_d : HasDerivAt (fun s : ℝ => φ (V (y + s • eb j))) (φ1 (V y) * (G y).ofLp j) 0 :=
+        hcomp_V_deriv φ (hφ.of_le (by simp)) y hyU j
+      have hG_d : HasDerivAt (fun s : ℝ => G (y + s • eb j)) (H y (eb j)) 0 := by
+        have := (hasDerivAt_coulombGrad_line q a hyU.1 j).self_of_nhds
+        simpa [G, H, zero_smul, add_zero] using this
+      have hH_d : HasDerivAt (fun s : ℝ => H (y + s • eb j) (eb j)) (G2 j y) 0 :=
+        hasDerivAt_coulombHess_line q a hyU.1 j
+      have hnum_d : HasDerivAt (fun s : ℝ => inner ℝ (G (y + s • eb j)) (H (y + s • eb j) (eb j)))
+          (inner ℝ (G y) (G2 j y) + ‖H y (eb j)‖ ^ 2) 0 := by
+        simpa [zero_smul, add_zero, real_inner_self_eq_norm_sq, add_comm] using hG_d.inner ℝ hH_d
+      have hden_d : HasDerivAt (fun s : ℝ => ‖G (y + s • eb j)‖)
+          (inner ℝ (G y) (H y (eb j)) / ‖G y‖) 0 := by
+        have hnsq : HasDerivAt (fun s : ℝ => ‖G (y + s • eb j)‖ ^ 2)
+            (2 * inner ℝ (G y) (H y (eb j))) 0 := by
+          simpa [zero_smul, add_zero, mul_comm, real_inner_comm] using hG_d.norm_sq
+        have hpos : 0 < ‖G (y + (0 : ℝ) • eb j)‖ ^ 2 := by
+          simpa using sq_pos_of_pos (norm_pos_iff.mpr hyU.2)
+        have hsqrt := hnsq.sqrt hpos.ne'
+        have heq : (fun s : ℝ => ‖G (y + s • eb j)‖) =
+            fun s : ℝ => Real.sqrt (‖G (y + s • eb j)‖ ^ 2) := by
+          ext s; exact (Real.sqrt_sq (norm_nonneg _)).symm
+        rw [heq]
+        refine hsqrt.congr_deriv ?_
+        simp only [zero_smul, add_zero, Real.sqrt_sq (norm_nonneg _)]
+        have hgn : ‖G y‖ ≠ 0 := norm_ne_zero_iff.mpr hyU.2
+        field_simp [hgn]
+      have hgn : ‖G y‖ ≠ 0 := norm_ne_zero_iff.mpr hyU.2
+      have hquot_d : HasDerivAt
+          (fun s : ℝ => inner ℝ (G (y + s • eb j)) (H (y + s • eb j) (eb j)) / ‖G (y + s • eb j)‖)
+          ((inner ℝ (G y) (G2 j y) + ‖H y (eb j)‖ ^ 2) / ‖G y‖ -
+            (inner ℝ (G y) (H y (eb j))) ^ 2 / ‖G y‖ ^ 3) 0 := by
+        have hdiv := hnum_d.fun_div hden_d (by simpa using hgn)
+        refine hdiv.congr_deriv ?_
+        simp only [zero_smul, add_zero]
+        field_simp [hgn]
+      have hprod := hφ_d.fun_mul hquot_d
+      refine (hprod.congr_of_eventuallyEq ?_).congr_deriv ?_
+      · filter_upwards [hev_U] with s hs
+        simp only [W2, if_pos hs]
+      · simp only [dW2, if_pos hyU, zero_smul, add_zero]
+    · have hev_out : ∀ᶠ s : ℝ in 𝓝 (0 : ℝ), y + s • eb j ∉ K :=
+        (show Continuous (fun s : ℝ => y + s • eb j) by fun_prop).continuousAt.eventually
+          (hK_closed.isOpen_compl.mem_nhds (by simpa using hyK))
+      rw [hdW2_out j y hyK]
+      refine (hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq ?_
+      filter_upwards [hev_out] with s hs
+      exact hW2_out j (y + s • eb j) hs
+  have hIBP2_sum : ∫ y : E, (∑ j : Fin 3, dW2 j y) = 0 := by
+    rw [MeasureTheory.integral_finsetSum Finset.univ
+      (fun j _ => (hdW2_cont j).integrable_of_hasCompactSupport (hdW2_cs j))]
+    refine Finset.sum_eq_zero fun j _ =>
+      integral_partial_eq_zero j (W2 j) (dW2 j) (hW2_cs j) (hdW2_cont j) (hW2_deriv j)
+  -- Pointwise algebraic simplification of `∑ j, dW1 j y` and `∑ j, dW2 j y`
+  let crossTerm (y : E) : ℝ :=
+    if y ∈ Ureg then φ1 (V y) * ∑ j : Fin 3, (G y).ofLp j * (inner ℝ (G y) (H y (eb j)) / ‖G y‖)
+    else 0
+  let lhsFn (y : E) : ℝ := if y ∈ Set.range a then 0 else φ2 (V y) * ‖G y‖ ^ 3
+  let rhsFn (y : E) : ℝ := if y ∈ Ureg then φ (V y) * katoVal q a y else 0
+  have hsum1_eq : ∀ y : E, ∑ j : Fin 3, dW1 j y = lhsFn y + crossTerm y := by
+    intro y
+    by_cases hyU : y ∈ Ureg
+    · have htr : ∑ j : Fin 3, (H y (eb j)).ofLp j = 0 := by
+        simpa only [inner_eb_right] using coulombHess_trace_zero q a hyU.1
+      simp only [dW1, lhsFn, crossTerm, if_pos hyU, if_neg hyU.1, Finset.sum_add_distrib,
+        ← Finset.mul_sum]
+      have hsq : ∑ j : Fin 3, (G y).ofLp j ^ 2 = ‖G y‖ ^ 2 := sum_sq_coord (G y)
+      rw [hsq, htr, mul_zero, add_zero]
+      have hmid : ∑ j : Fin 3, φ1 (V y) * (inner ℝ (G y) (H y (eb j)) / ‖G y‖) * (G y).ofLp j =
+          φ1 (V y) * ∑ j : Fin 3, (G y).ofLp j * (inner ℝ (G y) (H y (eb j)) / ‖G y‖) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => by ring
+      rw [hmid]
+      ring
+    · simp only [dW1, crossTerm, if_neg hyU, Finset.sum_const_zero, add_zero]
+      by_cases hy_np : y ∈ Set.range a
+      · simp only [lhsFn, if_pos hy_np]
+      · have hg0 : G y = 0 := by
+          by_contra hne; exact hyU ⟨hy_np, hne⟩
+        simp only [lhsFn, if_neg hy_np, hg0, norm_zero, zero_pow (by norm_num : 3 ≠ 0), mul_zero]
+  have hsum2_eq : ∀ y : E, ∑ j : Fin 3, dW2 j y = crossTerm y + rhsFn y := by
+    intro y
+    by_cases hyU : y ∈ Ureg
+    · simp only [dW2, crossTerm, rhsFn, if_pos hyU, Finset.sum_add_distrib]
+      have h1 : ∑ j : Fin 3, φ1 (V y) * (G y).ofLp j * (inner ℝ (G y) (H y (eb j)) / ‖G y‖) =
+          φ1 (V y) * ∑ j : Fin 3, (G y).ofLp j * (inner ℝ (G y) (H y (eb j)) / ‖G y‖) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => by ring
+      have hG2_sum : ∑ j : Fin 3, G2 j y = 0 := by
+        simp only [G2]
+        rw [Finset.sum_comm]
+        refine Finset.sum_eq_zero fun k _ => ?_
+        have hne : y ≠ a k := fun h => hyU.1 ⟨k, h.symm⟩
+        rw [← Finset.smul_sum, sum_deriv_hessTerm_zero hne, smul_zero]
+      have h2 : ∑ j : Fin 3, φ (V y) * ((inner ℝ (G y) (G2 j y) + ‖H y (eb j)‖ ^ 2) / ‖G y‖ -
+            (inner ℝ (G y) (H y (eb j))) ^ 2 / ‖G y‖ ^ 3) = φ (V y) * katoVal q a y := by
+        rw [← Finset.mul_sum]
+        congr 1
+        rw [Finset.sum_sub_distrib, ← Finset.sum_div, Finset.sum_add_distrib, ← inner_sum,
+          hG2_sum, inner_zero_right, zero_add]
+        have hparseval : ∑ j : Fin 3, (inner ℝ (G y) (H y (eb j))) ^ 2 = ‖H y (G y)‖ ^ 2 := by
+          rw [← sum_sq_coord (H y (G y))]
+          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [← inner_eb_right]
+          exact congrArg (· ^ 2) (coulombHess_isSymmetric q a y (G y) (eb j)).symm
+        rw [← Finset.sum_div, hparseval]
+        unfold katoVal
+        have hgn : ‖G y‖ ≠ 0 := norm_ne_zero_iff.mpr hyU.2
+        change _ - ‖H y (G y)‖ ^ 2 / ‖G y‖ ^ 3 =
+          ((∑ j : Fin 3, ‖H y (eb j)‖ ^ 2) - ‖H y ((‖G y‖)⁻¹ • G y)‖ ^ 2) / ‖G y‖
+        rw [map_smul, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm, mul_pow, inv_pow, sub_div]
+        congr 1
+        field_simp [hgn]
+      rw [h1, h2]
+    · simp only [dW2, crossTerm, rhsFn, if_neg hyU, Finset.sum_const_zero, add_zero]
+  -- Integrability of `lhsFn`, `crossTerm`, `rhsFn` (all continuous with compact support `⊆ K`!)
+  have hlhs_int : Integrable lhsFn volume := by
+    have hcs : HasCompactSupport lhsFn :=
+      HasCompactSupport.of_support_subset_isCompact hK_comp fun y hy => by
+        by_contra hnot
+        apply hy
+        by_cases hnp : y ∈ Set.range a
+        · simp only [lhsFn, if_pos hnp]
+        · have hnotcc : V y ∉ Set.Icc α β := fun h => hnot ⟨hnp, h⟩
+          simp only [lhsFn, if_neg hnp, hφ2_zero (V y) (fun h => hnotcc ⟨h.1.le, h.2.le⟩), zero_mul]
+    have hcont : Continuous lhsFn := by
+      rw [continuous_iff_continuousAt]
+      intro y
+      by_cases hyK : y ∈ K
+      · have hy_np : y ∉ Set.range a := hyK.1
+        have hc : ContinuousAt (fun z => φ2 (V z) * ‖G z‖ ^ 3) y :=
+          (hφ2_cd.continuous.continuousAt.comp (contDiffAt_potential q a hy_np).continuousAt).mul
+            (((contDiffAt_coulombGrad q a hy_np).continuousAt.norm).pow 3)
+        refine hc.congr ?_
+        filter_upwards [((Set.finite_range a).isClosed.isOpen_compl).mem_nhds hy_np] with z hz
+        simp only [lhsFn, if_neg hz]
+      · refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+        filter_upwards [hK_closed.isOpen_compl.mem_nhds hyK] with z hz
+        symm
+        by_cases hnp : z ∈ Set.range a
+        · simp only [lhsFn, if_pos hnp]
+        · have hnotcc : V z ∉ Set.Icc α β := fun h => hz ⟨hnp, h⟩
+          simp only [lhsFn, if_neg hnp, hφ2_zero (V z) (fun h => hnotcc ⟨h.1.le, h.2.le⟩), zero_mul]
+    exact hcont.integrable_of_hasCompactSupport hcs
+  have hrhs_int : Integrable rhsFn volume := by
+    have hcs : HasCompactSupport rhsFn :=
+      HasCompactSupport.of_support_subset_isCompact hK_comp fun y hy => by
+        by_contra hnot
+        apply hy
+        by_cases hU : y ∈ Ureg
+        · have hnotcc : V y ∉ Set.Icc α β := fun h => hnot ⟨hU.1, h⟩
+          simp only [rhsFn, if_pos hU, hφ_zero (V y) (fun h => hnotcc ⟨h.1.le, h.2.le⟩), zero_mul]
+        · simp only [rhsFn, if_neg hU]
+    have hcont : Continuous rhsFn := by
+      rw [continuous_iff_continuousAt]
+      intro y
+      by_cases hyK : y ∈ K
+      · have hyU : y ∈ Ureg := hK_sub_Ureg hyK
+        have hc : ContinuousAt (fun z => φ (V z) * katoVal q a z) y :=
+          (hφ.continuous.continuousAt.comp (contDiffAt_potential q a hyU.1).continuousAt).mul
+            (continuousAt_katoVal q a hyU.1 hyU.2)
+        refine hc.congr ?_
+        filter_upwards [hUreg_open.mem_nhds hyU] with z hz
+        simp only [rhsFn, if_pos hz]
+      · refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+        filter_upwards [hK_closed.isOpen_compl.mem_nhds hyK] with z hz
+        symm
+        by_cases hU : z ∈ Ureg
+        · have hnotcc : V z ∉ Set.Icc α β := fun h => hz ⟨hU.1, h⟩
+          simp only [rhsFn, if_pos hU, hφ_zero (V z) (fun h => hnotcc ⟨h.1.le, h.2.le⟩), zero_mul]
+        · simp only [rhsFn, if_neg hU]
+    exact hcont.integrable_of_hasCompactSupport hcs
+  have hcross_int : Integrable crossTerm volume := by
+    have hsum1_int : Integrable (fun y => ∑ j : Fin 3, dW1 j y) volume :=
+      MeasureTheory.integrable_finsetSum Finset.univ fun j _ =>
+        (hdW1_cont j).integrable_of_hasCompactSupport (hdW1_cs j)
+    have hsub : crossTerm = fun y => (∑ j : Fin 3, dW1 j y) - lhsFn y := by
+      ext y; linarith [hsum1_eq y]
+    rw [hsub]
+    exact hsum1_int.sub hlhs_int
+  have h1_int : (∫ y : E, lhsFn y) + (∫ y : E, crossTerm y) = 0 := by
+    rw [← MeasureTheory.integral_add hlhs_int hcross_int]
+    simpa only [← hsum1_eq] using hIBP1_sum
+  have h2_int : (∫ y : E, crossTerm y) + (∫ y : E, rhsFn y) = 0 := by
+    rw [← MeasureTheory.integral_add hcross_int hrhs_int]
+    simpa only [← hsum2_eq] using hIBP2_sum
+  change ∫ y : E, lhsFn y = ∫ y : E, rhsFn y
+  linarith
+
+private lemma distributional_identity {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0) (htotal : (∑ j, q j) ≠ 0)
+    {c b α β : ℝ} (hcα : c < α) (hαβ : α < β) (hβb : β < b)
+    (hreg : ∀ t ∈ Set.Ioo c b, t ≠ 0 ∧ t ∉ potential q a '' equilibria q a)
+    (φ : ℝ → ℝ) (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hφ_supp : tsupport φ ⊆ Set.Ioo α β) :
+    let I (t : ℝ) := ∫ x : E, slabIntegrand q a t x
+    let F := deriv (deriv I)
+    ∫ t : ℝ, deriv F t * φ t =
+      ∫ x : E, if x ∉ Set.range a ∧ coulombGrad q a x ≠ 0
+        then φ (potential q a x) * katoVal q a x else 0 := by
+  have hsign : 0 < α ∨ β < 0 := by
+    by_contra hnot
+    push Not at hnot
+    have h0_mem : (0 : ℝ) ∈ Set.Ioo c b := ⟨lt_of_lt_of_le hcα hnot.1, lt_of_le_of_lt hnot.2 hβb⟩
+    exact (hreg 0 h0_mem).1 rfl
+  let I (t : ℝ) := ∫ x : E, slabIntegrand q a t x
+  have hI3 : ContDiffOn ℝ 3 I (Set.Ioo c b) :=
+    contDiffOn_three_slab_integral hn q a ha hq htotal hreg
+  have h1d := ibp_1d_three I φ hcα hαβ hβb hI3 hφ hφ_supp
+  have hφ1 : ContDiff ℝ (⊤ : ℕ∞) (deriv φ) :=
+    contDiffOn_univ.mp (hφ.contDiffOn.deriv_of_isOpen isOpen_univ (by simp))
+  have hφ2 : ContDiff ℝ (⊤ : ℕ∞) (deriv (deriv φ)) :=
+    contDiffOn_univ.mp (hφ1.contDiffOn.deriv_of_isOpen isOpen_univ (by simp))
+  have hsupp2 : tsupport (deriv (deriv φ)) ⊆ Set.Ioo α β :=
+    (tsupport_deriv_subset (f := deriv φ)).trans
+      ((tsupport_deriv_subset (f := φ)).trans hφ_supp)
+  have hfub := fubini_slab_deriv hn q a ha hq hαβ hsign (deriv (deriv φ))
+    (hφ2.of_le (by simp)) hsupp2
+  have h3d := distributional_ibp_3d hn q a ha hq hcα hαβ hβb hreg φ hφ hφ_supp
+  dsimp only
+  change ∫ t : ℝ, deriv (deriv (deriv I)) t * φ t = _
+  linarith
+
+/- ### Section 10: Smooth bump approximation, Fatou's lemma, and main theorem -/
+
+private lemma deriv_F_nonneg {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ) (a : Fin n → E)
+    (ha : Function.Injective a) (hq : ∀ j, q j ≠ 0) (htotal : (∑ j, q j) ≠ 0)
+    {c b : ℝ} (hreg : ∀ t ∈ Set.Ioo c b, t ≠ 0 ∧ t ∉ potential q a '' equilibria q a) :
+    let I (t : ℝ) := ∫ x : E, slabIntegrand q a t x
+    let F := deriv (deriv I)
+    ∀ t ∈ Set.Ioo c b, 0 ≤ deriv F t := by
+  intro I F t₀ ht₀
+  by_contra hneg
+  push Not at hneg
+  have hI3 : ContDiffOn ℝ 3 I (Set.Ioo c b) :=
+    contDiffOn_three_slab_integral hn q a ha hq htotal hreg
+  have hI2 : ContDiffOn ℝ 2 (deriv I) (Set.Ioo c b) :=
+    hI3.deriv_of_isOpen isOpen_Ioo (by norm_num)
+  have hF1 : ContDiffOn ℝ 1 F (Set.Ioo c b) :=
+    hI2.deriv_of_isOpen isOpen_Ioo (by norm_num)
+  have hdF_cont : ContinuousAt (deriv F) t₀ :=
+    (hF1.continuousOn_deriv_of_isOpen isOpen_Ioo (by simp) t₀ ht₀).continuousAt
+      (isOpen_Ioo.mem_nhds ht₀)
+  have hev_neg : ∀ᶠ t in 𝓝 t₀, deriv F t < 0 :=
+    hdF_cont.eventually (isOpen_Iio.mem_nhds hneg)
+  obtain ⟨r₁, hr₁_pos, hr₁⟩ := Metric.eventually_nhds_iff_ball.mp hev_neg
+  let r : ℝ := min (r₁ / 2) (min ((t₀ - c) / 2) ((b - t₀) / 2))
+  have hr_pos : 0 < r := lt_min (half_pos hr₁_pos) (lt_min (half_pos (sub_pos.mpr ht₀.1))
+    (half_pos (sub_pos.mpr ht₀.2)))
+  let φ : ContDiffBump t₀ := ⟨r / 2, r, half_pos hr_pos, by linarith⟩
+  let α : ℝ := t₀ - 3 * r / 2
+  let β : ℝ := t₀ + 3 * r / 2
+  have hcα : c < α := by
+    have : r ≤ (t₀ - c) / 2 := (min_le_right _ _).trans (min_le_left _ _)
+    dsimp [α]; linarith
+  have hαβ : α < β := by dsimp [α, β]; linarith
+  have hβb : β < b := by
+    have : r ≤ (b - t₀) / 2 := (min_le_right _ _).trans (min_le_right _ _)
+    dsimp [β]; linarith
+  have hφ_supp : tsupport (φ : ℝ → ℝ) ⊆ Set.Ioo α β := by
+    rw [φ.tsupport_eq]
+    intro t ht
+    rw [Metric.mem_closedBall, Real.dist_eq, abs_le] at ht
+    exact ⟨by dsimp [α]; linarith, by dsimp [β]; linarith⟩
+  have hid := distributional_identity hn q a ha hq htotal hcα hαβ hβb hreg φ φ.contDiff hφ_supp
+  -- RHS ≥ 0 since `φ ≥ 0` and `katoVal ≥ 0`
+  have hrhs_nn : 0 ≤ ∫ x : E, if x ∉ Set.range a ∧ coulombGrad q a x ≠ 0
+      then φ (potential q a x) * katoVal q a x else 0 := by
+    refine MeasureTheory.integral_nonneg fun x => ?_
+    split_ifs
+    · exact mul_nonneg (φ.nonneg' _) (katoVal_nonneg q a x)
+    · exact le_rfl
+  -- LHS < 0 since `deriv F < 0` on `ball t₀ r₁`, `φ ≥ 0`, and `φ = 1` on `closedBall t₀ (r / 2)`
+  have hneg_ball : ∀ t ∈ Metric.closedBall t₀ r, deriv F t < 0 := fun t ht =>
+    hr₁ t (by
+      rw [Metric.mem_ball, Real.dist_eq]
+      rw [Metric.mem_closedBall, Real.dist_eq] at ht
+      have : r ≤ r₁ / 2 := min_le_left _ _
+      linarith)
+  have hcomp_cb : IsCompact (Metric.closedBall t₀ (r / 2)) := isCompact_closedBall t₀ (r / 2)
+  have hne_cb : (Metric.closedBall t₀ (r / 2)).Nonempty :=
+    ⟨t₀, Metric.mem_closedBall_self (half_pos hr_pos).le⟩
+  have hcont_cb : ContinuousOn (deriv F) (Metric.closedBall t₀ (r / 2)) := by
+    refine (hF1.continuousOn_deriv_of_isOpen isOpen_Ioo (by simp)).mono fun t ht => ?_
+    rw [Metric.mem_closedBall, Real.dist_eq, abs_le] at ht
+    have h1 : r ≤ (t₀ - c) / 2 := (min_le_right _ _).trans (min_le_left _ _)
+    have h2 : r ≤ (b - t₀) / 2 := (min_le_right _ _).trans (min_le_right _ _)
+    exact ⟨by linarith, by linarith⟩
+  obtain ⟨t_max, ht_max_mem, ht_max⟩ := hcomp_cb.exists_isMaxOn hne_cb hcont_cb
+  have hm_neg : deriv F t_max < 0 := hneg_ball t_max (Metric.closedBall_subset_closedBall (by linarith) ht_max_mem)
+  have hle_ind : ∀ t : ℝ, deriv F t * φ t ≤
+      Set.indicator (Set.Icc (t₀ - r / 2) (t₀ + r / 2)) (fun _ => deriv F t_max) t := by
+    intro t
+    by_cases ht : t ∈ Set.Icc (t₀ - r / 2) (t₀ + r / 2)
+    · rw [Set.indicator_of_mem ht]
+      have ht_cb : t ∈ Metric.closedBall t₀ (r / 2) := by
+        rw [Metric.mem_closedBall, Real.dist_eq, abs_le]; constructor <;> linarith [ht.1, ht.2]
+      rw [φ.one_of_mem_closedBall ht_cb, mul_one]
+      exact ht_max ht_cb
+    · rw [Set.indicator_of_notMem ht]
+      by_cases htr : t ∈ Metric.closedBall t₀ r
+      · exact mul_nonpos_of_nonpos_of_nonneg (hneg_ball t htr).le (φ.nonneg' t)
+      · have h0 : φ t = 0 := by
+          by_contra hne
+          exact htr (by rw [← φ.tsupport_eq]; exact subset_tsupport _ hne)
+        rw [h0, mul_zero]
+  have hint_lhs : Integrable (fun t : ℝ => deriv F t * φ t) volume := by
+    have hcs : HasCompactSupport (fun t : ℝ => deriv F t * φ t) :=
+      φ.hasCompactSupport.mul_left
+    have hcont : Continuous (fun t : ℝ => deriv F t * φ t) := by
+      rw [continuous_iff_continuousAt]
+      intro t
+      by_cases ht : t ∈ Set.Ioo c b
+      · exact ((hF1.continuousOn_deriv_of_isOpen isOpen_Ioo (by simp) t ht).continuousAt
+          (isOpen_Ioo.mem_nhds ht)).mul φ.continuous.continuousAt
+      · refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+        have hopen : IsOpen (tsupport (φ : ℝ → ℝ))ᶜ := (isClosed_tsupport _).isOpen_compl
+        have hnot : t ∉ tsupport (φ : ℝ → ℝ) := fun h =>
+          ht ⟨hcα.trans (hφ_supp h).1, (hφ_supp h).2.trans hβb⟩
+        filter_upwards [hopen.mem_nhds hnot] with s hs
+        have h0 : φ s = 0 := by by_contra hne; exact hs (subset_tsupport _ hne)
+        simp [h0]
+    exact hcont.integrable_of_hasCompactSupport hcs
+  have hint_ind : Integrable (Set.indicator (Set.Icc (t₀ - r / 2) (t₀ + r / 2))
+      (fun _ => deriv F t_max)) volume :=
+    (integrableOn_const (hs := measure_Icc_lt_top.ne)).integrable_indicator measurableSet_Icc
+  have hlhs_le := MeasureTheory.integral_mono hint_lhs hint_ind hle_ind
+  rw [MeasureTheory.integral_indicator measurableSet_Icc, MeasureTheory.setIntegral_const,
+    MeasureTheory.Measure.real_def, Real.volume_Icc, ENNReal.toReal_ofReal (by linarith),
+    smul_eq_mul] at hlhs_le
+  have hneg_prod : ((t₀ + r / 2) - (t₀ - r / 2)) * deriv F t_max < 0 :=
+    mul_neg_of_pos_of_neg (by linarith) hm_neg
+  dsimp only [I, F] at hid
+  linarith
+
+theorem secant_dominates_local_slab :
+    OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R7_H1_R1_H2_R1_H2_R1.H1 := by
+  intro n hn q a ha hq htotal hmorse _hdistinct
+  dsimp only
+  let V : E → ℝ := potential q a
+  let I (t : ℝ) : ℝ := ∫ x : E, slabIntegrand q a t x
+  let F : ℝ → ℝ := deriv (deriv I)
+  let D (y : E) : ENNReal :=
+    ENNReal.ofReal (∑ j : Fin 3, deriv (deriv (fun t : ℝ =>
+      ‖fderiv ℝ V (y + t • eb j)‖)) 0)
+  intro x hx
+  -- Choose `ρ > 0` isolating `ball x ρ` from `Set.range a`
+  have hx_np : x ∉ Set.range a := hx.1
+  have hopen_np : IsOpen (Set.range a)ᶜ := (Set.finite_range a).isClosed.isOpen_compl
+  obtain ⟨ρ, hρ_pos, hρ_sub⟩ := Metric.isOpen_iff.mp hopen_np x hx_np
+  have hdisj : Disjoint (Metric.ball x ρ) (Set.range a) :=
+    Set.disjoint_left.mpr fun y hy => hρ_sub hy
+  -- Choose `b > V x` such that `(V x, b)` avoids `0` and all critical values
+  let c : ℝ := V x
+  let Scrit : Set ℝ := insert 0 (V '' equilibria q a)
+  have hScrit_fin : Scrit.Finite :=
+    ((equilibria_finite hn q a ha hq htotal hmorse).image V).insert 0
+  have hc_not : c ∉ Scrit \ {c} := fun h => h.2 rfl
+  have hopen_c := (hScrit_fin.subset Set.sdiff_subset).isClosed.isOpen_compl.mem_nhds hc_not
+  obtain ⟨rb, hrb_pos, hrb_ball⟩ := Metric.mem_nhds_iff.mp hopen_c
+  let b : ℝ := c + rb
+  have hcb : c < b := by dsimp [b]; linarith
+  have hreg : ∀ t ∈ Set.Ioo c b, t ≠ 0 ∧ t ∉ V '' equilibria q a := by
+    intro t ht
+    have ht_ball : t ∈ Metric.ball c rb := by
+      rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (sub_pos.mpr ht.1)]
+      dsimp [b] at ht; linarith [ht.2]
+    have ht_out : t ∉ Scrit := fun h => hrb_ball ht_ball ⟨h, ht.1.ne'⟩
+    exact ⟨fun h => ht_out (Or.inl h), fun h => ht_out (Or.inr h)⟩
+  -- `I` is `C³` on `(c, b)`, so `F = I''` is `C¹` and `deriv F ≥ 0` on `(c, b)`
+  have hI3 : ContDiffOn ℝ 3 I (Set.Ioo c b) :=
+    contDiffOn_three_slab_integral hn q a ha hq htotal hreg
+  have hI2 : ContDiffOn ℝ 2 (deriv I) (Set.Ioo c b) :=
+    hI3.deriv_of_isOpen isOpen_Ioo (by norm_num)
+  have hF1 : ContDiffOn ℝ 1 F (Set.Ioo c b) :=
+    hI2.deriv_of_isOpen isOpen_Ioo (by norm_num)
+  have hdF_nn : ∀ t ∈ Set.Ioo c b, 0 ≤ deriv F t :=
+    deriv_F_nonneg hn q a ha hq htotal hreg
+  refine ⟨ρ, b, hρ_pos, hdisj, hcb, ?_⟩
+  intro u v hcu huv hvb
+  -- Set up sequence of smooth bumps `φ_k` equal to `1` on `[u + δ_k, v]` and supported in `(u, v + δ_k)`
+  let S : Set E := Metric.ball x ρ ∩ {y : E | u < V y ∧ V y ≤ v}
+  let δ₀ : ℝ := min ((v - u) / 2) ((b - v) / 2)
+  have hδ₀_pos : 0 < δ₀ := lt_min (half_pos (sub_pos.mpr huv)) (half_pos (sub_pos.mpr hvb))
+  let δ : ℕ → ℝ := fun k => δ₀ / ((k : ℝ) + 1)
+  have hδ_pos : ∀ k : ℕ, 0 < δ k := fun k => div_pos hδ₀_pos (by positivity)
+  have hδ_le : ∀ k : ℕ, δ k ≤ δ₀ := fun k =>
+    div_le_self hδ₀_pos.le (by linarith [Nat.cast_nonneg (α := ℝ) k])
+  let cB : ℕ → ℝ := fun k => (u + δ k + v) / 2
+  let bump (k : ℕ) : ContDiffBump (cB k) :=
+    ⟨(v - u - δ k) / 2, (v - u + δ k / 2) / 2,
+      by have := (hδ_le k).trans (min_le_left _ _); linarith,
+      by have := hδ_pos k; linarith⟩
+  let g (k : ℕ) (y : E) : ENNReal :=
+    ENNReal.ofReal ((bump k : ℝ → ℝ) (V y) * katoVal q a y)
+  have hS_reg : ∀ y ∈ S, y ∉ Set.range a ∧ coulombGrad q a y ≠ 0 := by
+    intro y ⟨hy_ball, hy_slab⟩
+    have hy_np : y ∉ Set.range a := Set.disjoint_left.mp hdisj hy_ball
+    refine ⟨hy_np, fun hg0 => ?_⟩
+    have hy_eq : y ∈ equilibria q a := ⟨hy_np, by rw [gradient_potential q a hy_np]; exact hg0⟩
+    have hVy_oo : V y ∈ Set.Ioo c b := ⟨hcu.trans hy_slab.1, hy_slab.2.trans_lt hvb⟩
+    exact (hreg (V y) hVy_oo).2 ⟨y, hy_eq, rfl⟩
+  have hD_eq_kato : ∀ y ∈ S, D y = ENNReal.ofReal (katoVal q a y) := by
+    intro y hyS
+    obtain ⟨hy_np, hy_g⟩ := hS_reg y hyS
+    dsimp only [D]
+    congr 1
+    exact kato_identity q a hy_np hy_g
+  -- Step 1: For every `k`, `∫⁻ y in S, g k y ≤ ENNReal.ofReal (F (v + δ k) - F u)`
+  have hstep_k : ∀ k : ℕ,
+      ∫⁻ y in S, g k y ≤ ENNReal.ofReal (F (v + δ k) - F u) := by
+    intro k
+    have hdk_pos : 0 < δ k := hδ_pos k
+    have hdk_uv : δ k ≤ (v - u) / 2 := (hδ_le k).trans (min_le_left _ _)
+    have hdk_vb : δ k ≤ (b - v) / 2 := (hδ_le k).trans (min_le_right _ _)
+    have huvk : u < v + δ k := by linarith
+    have hvkb : v + δ k < b := by linarith
+    have hsupp_k : tsupport (bump k : ℝ → ℝ) ⊆ Set.Ioo u (v + δ k) := by
+      rw [(bump k).tsupport_eq]
+      intro t ht
+      rw [Metric.mem_closedBall, Real.dist_eq, abs_le] at ht
+      dsimp only [bump, cB] at ht
+      exact ⟨by linarith, by linarith⟩
+    have hid := distributional_identity hn q a ha hq htotal hcu huvk hvkb hreg
+      (bump k) (bump k).contDiff hsupp_k
+    -- Bound LHS `∫ t, deriv F t * bump k t ≤ F (v + δ k) - F u`
+    have hsub_oo : Set.Icc u (v + δ k) ⊆ Set.Ioo c b := fun t ht =>
+      ⟨lt_of_lt_of_le hcu ht.1, lt_of_le_of_lt ht.2 hvkb⟩
+    have hF_diff : ∀ t ∈ Set.uIcc u (v + δ k), HasDerivAt F (deriv F t) t := fun t ht => by
+      rw [Set.uIcc_of_le huvk.le] at ht
+      exact ((hF1.differentiableOn (by simp) t (hsub_oo ht)).differentiableAt
+        (isOpen_Ioo.mem_nhds (hsub_oo ht))).hasDerivAt
+    have hdF_cont_cc : ContinuousOn (deriv F) (Set.uIcc u (v + δ k)) := by
+      rw [Set.uIcc_of_le huvk.le]
+      exact (hF1.continuousOn_deriv_of_isOpen isOpen_Ioo (by simp)).mono hsub_oo
+    have hftc : ∫ t in u..(v + δ k), deriv F t = F (v + δ k) - F u :=
+      intervalIntegral.integral_eq_sub_of_hasDerivAt hF_diff hdF_cont_cc.intervalIntegrable
+    have hlhs_eq : ∫ t : ℝ, deriv F t * (bump k) t =
+        ∫ t in u..(v + δ k), deriv F t * (bump k) t := by
+      rw [intervalIntegral.integral_of_le huvk.le, ← MeasureTheory.integral_indicator measurableSet_Ioc]
+      congr 1; ext t
+      by_cases ht : t ∈ Set.Ioc u (v + δ k)
+      · rw [Set.indicator_of_mem ht]
+      · rw [Set.indicator_of_notMem ht]
+        have h0 : (bump k) t = 0 := by
+          by_contra hne
+          have hm := hsupp_k (subset_tsupport _ hne)
+          exact ht ⟨hm.1, hm.2.le⟩
+        rw [h0, mul_zero]
+    have hlhs_le : ∫ t : ℝ, deriv F t * (bump k) t ≤ F (v + δ k) - F u := by
+      rw [hlhs_eq, ← hftc]
+      have hprod_int : IntervalIntegrable (fun t => deriv F t * (bump k) t) volume u (v + δ k) :=
+        (hdF_cont_cc.mul (bump k).continuous.continuousOn).intervalIntegrable
+      refine intervalIntegral.integral_mono_on huvk.le hprod_int hdF_cont_cc.intervalIntegrable
+        fun t ht => ?_
+      have hnn : 0 ≤ deriv F t := hdF_nn t (hsub_oo ht)
+      have hle1 : (bump k) t ≤ 1 := (bump k).le_one
+      nlinarith
+    -- Convert RHS Bochner integral to `lintegral`
+    let rhsK (y : E) : ℝ :=
+      if y ∉ Set.range a ∧ coulombGrad q a y ≠ 0 then (bump k) (V y) * katoVal q a y else 0
+    have hrhsK_nn : ∀ y : E, 0 ≤ rhsK y := fun y => by
+      dsimp only [rhsK]; split_ifs
+      · exact mul_nonneg ((bump k).nonneg' _) (katoVal_nonneg q a y)
+      · exact le_rfl
+    have hsign_k : 0 < u ∨ v + δ k < 0 := by
+      by_contra hnot
+      push Not at hnot
+      have h0_mem : (0 : ℝ) ∈ Set.Ioo c b := ⟨lt_of_lt_of_le hcu hnot.1, lt_of_le_of_lt hnot.2 hvkb⟩
+      exact (hreg 0 h0_mem).1 rfl
+    have hK_comp : IsCompact {y : E | y ∉ Set.range a ∧ V y ∈ Set.Icc u (v + δ k)} :=
+      compact_potential_slab hn q a ha hq huvk hsign_k
+    have hrhsK_int : Integrable rhsK volume := by
+      have hcs : HasCompactSupport rhsK :=
+        HasCompactSupport.of_support_subset_isCompact hK_comp fun y hy => by
+          by_contra hnot
+          apply hy
+          dsimp only [rhsK]
+          split_ifs with hU
+          · have hnotcc : V y ∉ Set.Icc u (v + δ k) := fun h => hnot ⟨hU.1, h⟩
+            have h0 : (bump k) (V y) = 0 := by
+              by_contra hne
+              have hm := hsupp_k (subset_tsupport _ hne)
+              exact hnotcc ⟨hm.1.le, hm.2.le⟩
+            rw [h0, zero_mul]
+          · rfl
+      have hcont : Continuous rhsK := by
+        rw [continuous_iff_continuousAt]
+        intro y
+        by_cases hyK : y ∈ {z : E | z ∉ Set.range a ∧ V z ∈ Set.Icc u (v + δ k)}
+        · have hyU : y ∉ Set.range a ∧ coulombGrad q a y ≠ 0 := by
+            refine ⟨hyK.1, fun hg0 => ?_⟩
+            have hy_eq : y ∈ equilibria q a := ⟨hyK.1, by rw [gradient_potential q a hyK.1]; exact hg0⟩
+            exact (hreg (V y) (hsub_oo hyK.2)).2 ⟨y, hy_eq, rfl⟩
+          have hU_open : IsOpen {z : E | z ∉ Set.range a ∧ coulombGrad q a z ≠ 0} := by
+            rw [isOpen_iff_mem_nhds]
+            intro z ⟨hz1, hz2⟩
+            filter_upwards [hopen_np.mem_nhds hz1,
+              (contDiffAt_coulombGrad q a hz1).continuousAt.eventually (isOpen_ne.mem_nhds hz2)] with w hw1 hw2
+            exact ⟨hw1, hw2⟩
+          have hc : ContinuousAt (fun z => (bump k) (V z) * katoVal q a z) y :=
+            ((bump k).continuous.continuousAt.comp (contDiffAt_potential q a hyU.1).continuousAt).mul
+              (continuousAt_katoVal q a hyU.1 hyU.2)
+          refine hc.congr ?_
+          filter_upwards [hU_open.mem_nhds hyU] with z hz
+          simp only [rhsK, if_pos hz]
+        · refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+          filter_upwards [hK_comp.isClosed.isOpen_compl.mem_nhds hyK] with z hz
+          symm
+          dsimp only [rhsK]
+          split_ifs with hU
+          · have hnotcc : V z ∉ Set.Icc u (v + δ k) := fun h => hz ⟨hU.1, h⟩
+            have h0 : (bump k) (V z) = 0 := by
+              by_contra hne
+              have hm := hsupp_k (subset_tsupport _ hne)
+              exact hnotcc ⟨hm.1.le, hm.2.le⟩
+            rw [h0, zero_mul]
+          · rfl
+      exact hcont.integrable_of_hasCompactSupport hcs
+    have hlint_eq : ENNReal.ofReal (∫ y : E, rhsK y) = ∫⁻ y : E, ENNReal.ofReal (rhsK y) :=
+      MeasureTheory.ofReal_integral_eq_lintegral_ofReal hrhsK_int (Filter.Eventually.of_forall hrhsK_nn)
+    have hS_le : ∫⁻ y in S, g k y ≤ ∫⁻ y : E, ENNReal.ofReal (rhsK y) := by
+      have h1 : ∫⁻ y in S, g k y = ∫⁻ y in S, ENNReal.ofReal (rhsK y) := by
+        refine MeasureTheory.setLIntegral_congr_fun ?_ (fun y hy => ?_)
+        · have hV_meas : Measurable V := by unfold V potential; fun_prop
+          exact Metric.isOpen_ball.measurableSet.inter
+            ((measurableSet_lt measurable_const hV_meas).inter (measurableSet_le hV_meas measurable_const))
+        · simp only [g, rhsK, if_pos (hS_reg y hy)]
+      rw [h1]
+      exact MeasureTheory.setLIntegral_le_lintegral S _
+    calc ∫⁻ y in S, g k y
+        ≤ ∫⁻ y : E, ENNReal.ofReal (rhsK y) := hS_le
+      _ = ENNReal.ofReal (∫ y : E, rhsK y) := hlint_eq.symm
+      _ = ENNReal.ofReal (∫ t : ℝ, deriv F t * (bump k) t) := by
+          dsimp only [I, F] at hid
+          rw [← hid]
+      _ ≤ ENNReal.ofReal (F (v + δ k) - F u) := ENNReal.ofReal_le_ofReal hlhs_le
+  -- Step 2: Apply Fatou's lemma as `k → ∞`
+  have hS_meas : MeasurableSet S := by
+    have hV_meas : Measurable V := by unfold V potential; fun_prop
+    exact Metric.isOpen_ball.measurableSet.inter
+      ((measurableSet_lt measurable_const hV_meas).inter (measurableSet_le hV_meas measurable_const))
+  have hg_aemeas : ∀ k : ℕ, AEMeasurable (g k) (volume.restrict S) := by
+    intro k
+    have hV_meas : Measurable V := by unfold V potential; fun_prop
+    have hcg_meas : Measurable (coulombGrad q a) := by unfold coulombGrad gradTerm; fun_prop
+    have hch_meas : ∀ w : E, Measurable (fun y : E => coulombHess q a y w) := by
+      intro w
+      have heq_w : (fun y : E => coulombHess q a y w) = fun y =>
+          ∑ k : Fin n, q k • (((3 / ‖y - a k‖ ^ 5) * inner ℝ (y - a k) w) • (y - a k) -
+            (‖y - a k‖ ^ 3)⁻¹ • w) := by
+        funext y
+        simp only [coulombHess, hessTerm, FunLike.coe_sum, FunLike.coe_smul,
+          FunLike.coe_sub, ContinuousLinearMap.coe_id', Finset.sum_apply,
+          Pi.smul_apply, Pi.sub_apply, id_eq, ContinuousLinearMap.smulRight_apply,
+          innerSL_apply_apply, smul_smul]
+      rw [heq_w]
+      refine Finset.measurable_sum Finset.univ fun k _ => ?_
+      have hsub : Measurable (fun y : E => y - a k) := measurable_id.sub measurable_const
+      have hnorm : Measurable (fun y : E => ‖y - a k‖) := hsub.norm
+      have hinn : Measurable (fun y : E => inner ℝ (y - a k) w) := by
+        have : (fun y : E => inner ℝ (y - a k) w) = fun y => innerSL ℝ w (y - a k) := by
+          funext y; simp [real_inner_comm]
+        rw [this]
+        exact (innerSL ℝ w).continuous.measurable.comp hsub
+      have h1 : Measurable (fun y : E => ((3 / ‖y - a k‖ ^ 5) * inner ℝ (y - a k) w) • (y - a k)) :=
+        ((measurable_const.div (hnorm.pow_const 5)).mul hinn).smul hsub
+      have h2 : Measurable (fun y : E => (‖y - a k‖ ^ 3)⁻¹ • w) :=
+        ((hnorm.pow_const 3).inv).smul measurable_const
+      exact (h1.sub h2).const_smul (q k)
+    have hkato_meas : Measurable (katoVal q a) := by
+      unfold katoVal
+      have h1 : Measurable (fun y : E => ∑ j : Fin 3, ‖coulombHess q a y (eb j)‖ ^ 2) :=
+        Finset.measurable_sum Finset.univ fun j _ => (hch_meas (eb j)).norm.pow_const 2
+      have h2 : Measurable (fun y : E =>
+          ‖coulombHess q a y ((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y)‖ ^ 2) := by
+        have heq_pt : ∀ y : E, coulombHess q a y ((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y) =
+            ∑ j : Fin 3, (((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y).ofLp j) •
+              coulombHess q a y (eb j) := by
+          intro y
+          conv_lhs => rw [← sum_coord_smul_eb ((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y)]
+          rw [map_sum]
+          refine Finset.sum_congr rfl fun j _ => by rw [map_smul]
+        simp_rw [heq_pt]
+        have hsum : Measurable (fun y : E => ∑ j : Fin 3,
+            (((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y).ofLp j) • coulombHess q a y (eb j)) := by
+          refine Finset.measurable_sum Finset.univ fun j _ => ?_
+          have hcoord : Measurable (fun y : E =>
+              ((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y).ofLp j) := by
+            have : (fun y : E => ((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y).ofLp j) =
+                fun y => innerSL ℝ (eb j) ((‖coulombGrad q a y‖)⁻¹ • coulombGrad q a y) := by
+              ext y; simp [inner_eb_left]
+            rw [this]
+            exact (innerSL ℝ (eb j)).continuous.measurable.comp ((hcg_meas.norm.inv).smul hcg_meas)
+          exact hcoord.smul (hch_meas (eb j))
+        exact hsum.norm.pow_const 2
+      exact (h1.sub h2).div hcg_meas.norm
+    exact (ENNReal.measurable_ofReal.comp
+      (((bump k).continuous.measurable.comp hV_meas).mul hkato_meas)).aemeasurable
+  have hpointwise : ∀ y ∈ S, D y ≤ Filter.liminf (fun k => g k y) Filter.atTop := by
+    intro y hyS
+    rw [hD_eq_kato y hyS]
+    have hVy_gt : 0 < V y - u := sub_pos.mpr hyS.2.1
+    have hev_eq : ∀ᶠ k : ℕ in Filter.atTop, g k y = ENNReal.ofReal (katoVal q a y) := by
+      have htend : Filter.Tendsto δ Filter.atTop (𝓝 0) :=
+        tendsto_const_nhds.div_atTop
+          (Filter.tendsto_atTop_add_const_right Filter.atTop (1 : ℝ) tendsto_natCast_atTop_atTop)
+      filter_upwards [htend.eventually (Iio_mem_nhds hVy_gt)] with k hk
+      have hcb_mem : V y ∈ Metric.closedBall (cB k) (bump k).rIn := by
+        rw [Metric.mem_closedBall, Real.dist_eq, abs_le]
+        dsimp only [bump, cB]
+        have hlt : δ k < V y - u := Set.mem_Iio.mp hk
+        exact ⟨by linarith, by linarith [hyS.2.2]⟩
+      simp only [g, (bump k).one_of_mem_closedBall hcb_mem, one_mul]
+    exact le_of_eq (Filter.Tendsto.liminf_eq (tendsto_const_nhds.congr' (hev_eq.mono fun k h => h.symm))).symm
+  have hD_le_liminf : ∫⁻ y in S, D y ≤
+      ∫⁻ y in S, Filter.liminf (fun k => g k y) Filter.atTop := by
+    refine MeasureTheory.lintegral_mono_ae ?_
+    filter_upwards [MeasureTheory.ae_restrict_mem hS_meas] with y hy
+    exact hpointwise y hy
+  have hfatou : ∫⁻ y in S, Filter.liminf (fun k => g k y) Filter.atTop ≤
+      Filter.liminf (fun k => ∫⁻ y in S, g k y) Filter.atTop :=
+    MeasureTheory.lintegral_liminf_le' hg_aemeas
+  have hlim_le : Filter.liminf (fun k => ∫⁻ y in S, g k y) Filter.atTop ≤
+      ENNReal.ofReal (F v - F u) := by
+    have hδ_tend : Filter.Tendsto δ Filter.atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop
+        (Filter.tendsto_atTop_add_const_right Filter.atTop (1 : ℝ) tendsto_natCast_atTop_atTop)
+    have hF_cont_v : ContinuousAt F v :=
+      (hF1.continuousOn v ⟨hcu.trans huv, hvb⟩).continuousAt
+        (isOpen_Ioo.mem_nhds ⟨hcu.trans huv, hvb⟩)
+    have htend_rhs : Filter.Tendsto (fun k => ENNReal.ofReal (F (v + δ k) - F u))
+        Filter.atTop (𝓝 (ENNReal.ofReal (F v - F u))) := by
+      have hv_tend : Filter.Tendsto (fun k => v + δ k) Filter.atTop (𝓝 v) := by
+        simpa using tendsto_const_nhds.add hδ_tend
+      exact (ENNReal.continuous_ofReal.tendsto _).comp
+        ((hF_cont_v.tendsto.comp hv_tend).sub tendsto_const_nhds)
+    rw [← htend_rhs.liminf_eq]
+    exact Filter.liminf_le_liminf (Filter.Eventually.of_forall hstep_k)
+  exact (hD_le_liminf.trans hfatou).trans hlim_le
+
+end MaxwellSecantPush
+
+theorem OMA.solution :
+    OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R7_H1_R1_H2_R1_H2_R1.H1 :=
+  MaxwellSecantPush.secant_dominates_local_slab

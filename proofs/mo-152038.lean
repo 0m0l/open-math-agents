@@ -1,35 +1,31 @@
 import OMAStatements.S_mo_152038
-import Mathlib
 
 open CategoryTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_152038.main := by
-  intro h
-  let X := Grpd.of (SingleObj (Multiplicative (ZMod 2)))
-  let Y := Grpd.of (Discrete Unit)
-  let x : X := SingleObj.star (Multiplicative (ZMod 2))
-  let : Subsingleton (X : Type) := ⟨fun a b => by cases a; cases b; rfl⟩
-  let f : X ⟶ Y := (Functor.const X).obj (Discrete.mk ())
-  obtain ⟨Z, i, p, hi, hp, hcomp⟩ := h X Y f
-  let : Mono i := hi
-  let : Functor.IsEquivalence p := hp
-  have collapse (a b : x ⟶ x) : i.map a = i.map b := by
-    apply p.map_injective
-    change (i ≫ p).map a = (i ≫ p).map b
-    rw [hcomp]
-    rfl
-  let t : X ⟶ X := (Functor.const X).obj x
-  have ht : (𝟙 X : X ⟶ X) ≫ i = t ≫ i := by
-    change (CategoryTheory.Functor.id X) ⋙ i = t ⋙ i
-    refine CategoryTheory.Functor.ext (fun a => congrArg i.obj (Subsingleton.elim a x)) ?_
-    intro a b g
-    cases a
-    cases b
-    simp
-    change i.map g = i.map (𝟙 x)
-    exact collapse g (𝟙 x)
-  have he := (cancel_mono i).mp ht
-  let a : x ⟶ x := Multiplicative.ofAdd (1 : ZMod 2)
-  have hm := congrArg (fun F : X ⟶ X => (F.map a : Multiplicative (ZMod 2))) he
-  change (1 : ZMod 2) = 0 at hm
-  exact one_ne_zero hm
+  intro hfact
+  let X : Grpd.{0, 0} := Grpd.of (SingleObj (Equiv.Perm Bool))
+  let Y : Grpd.{0, 0} := Grpd.of (SingleObj Unit)
+  let f : X ⟶ Y := (Functor.const X).obj (SingleObj.star Unit)
+  obtain ⟨Z, i, p, hi, hp, _⟩ := hfact X Y f
+  have _ : p.Faithful := hp.faithful
+  let u : X ⟶ X := 𝟙 X
+  let v : X ⟶ X := (Functor.const X).obj (SingleObj.star (Equiv.Perm Bool))
+  have heq : u ≫ i = v ≫ i := by
+    apply CategoryTheory.Functor.ext
+    · intro x y g
+      have hsub : ∀ a b : i.obj x ⟶ i.obj y, a = b := fun a b =>
+        p.map_injective (Subsingleton.elim (α := Unit) _ _)
+      exact hsub _ _
+    · intro x
+      cases x
+      rfl
+  have huv : u = v := (cancel_mono i).mp heq
+  have hmap := congrArg (fun (F : X ⟶ X) =>
+    F.map (X := SingleObj.star (Equiv.Perm Bool)) (Y := SingleObj.star (Equiv.Perm Bool))
+      (Equiv.swap false true)) huv
+  have hne : Equiv.swap false true ≠ (1 : Equiv.Perm Bool) := by
+    intro h
+    have := congrArg (fun e : Equiv.Perm Bool => e false) h
+    simp at this
+  exact hne hmap
