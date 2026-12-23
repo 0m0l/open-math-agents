@@ -2,137 +2,88 @@ import OMAStatements.S_mo_458416
 
 open OMA.S_mo_458416
 
-universe u
+namespace OMA.P_mo_458416
 
-lemma simple_quot_indec (A : Type u) [CommRing A] (m : Ideal A) [m.IsMaximal] :
-    IsIndecomposableModule A (A ⧸ m) := by
-  have : IsSimpleModule A (A ⧸ m) :=
-    (isSimpleModule_iff_quot_maximal (R := A) (M := A ⧸ m)).mpr
-      ⟨m, inferInstance, ⟨LinearEquiv.refl _ _⟩⟩
-  refine ⟨inferInstance, ?_⟩
-  intro p q hpq
-  rcases eq_bot_or_eq_top p with h | h
-  · exact Or.inl h
-  · right
-    rw [h] at hpq
-    simpa using hpq.inf_eq_bot
+theorem complement_of_projective {A : Type*} [CommRing A] (m : Ideal A)
+    [Module.Projective A (A ⧸ m)] : ∃ q : Submodule A A, IsCompl m q := by
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property m.mkQ
+    (LinearMap.id : (A ⧸ m) →ₗ[A] (A ⧸ m)) m.mkQ_surjective
+  have hs' (x : A ⧸ m) : m.mkQ (s x) = x := DFunLike.congr_fun hs x
+  let p : A →ₗ[A] m := (LinearMap.id - s.comp m.mkQ).codRestrict m (by
+    intro x
+    have hk : (LinearMap.id - s.comp m.mkQ : A →ₗ[A] A) x ∈ LinearMap.ker m.mkQ := by
+      rw [LinearMap.mem_ker]
+      change m.mkQ (x - s (m.mkQ x)) = 0
+      rw [map_sub, hs', sub_self]
+    simpa only [m.ker_mkQ] using hk)
+  refine ⟨LinearMap.ker p, LinearMap.isCompl_of_proj ?_⟩
+  intro x
+  apply Subtype.ext
+  have hx : m.mkQ (x : A) = 0 := by
+    rw [← LinearMap.mem_ker, m.ker_mkQ]
+    exact x.property
+  simp [p, hx]
 
-lemma key_idem (A : Type u) [CommRing A] [IsNoetherianRing A] (m : Ideal A) [m.IsMaximal]
-    (h : Module.Projective A (A ⧸ m) ∨ Module.Injective A (A ⧸ m)) :
-    ∃ r : A, r - 1 ∈ m ∧ ∀ x ∈ m, r * x = 0 := by
-  rcases h with hp | hi
-  · obtain ⟨s, hs⟩ := Module.projective_lifting_property
-      (Submodule.mkQ m) (LinearMap.id : A ⧸ m →ₗ[A] A ⧸ m) (Submodule.mkQ_surjective m)
-    refine ⟨s 1, ?_, ?_⟩
-    · have h1 : Submodule.mkQ m (s 1) = 1 := by
-        have := congrArg (fun f => f 1) hs
-        simpa using this
-      have : Ideal.Quotient.mk m (s 1 - 1) = 0 := by
-        have h2 : Ideal.Quotient.mk m (s 1) = 1 := h1
-        simp [h2]
-      exact Ideal.Quotient.eq_zero_iff_mem.mp this
-    · intro x hx
-      have : x • (s 1) = s (x • (1 : A ⧸ m)) := (s.map_smul x 1).symm
-      have h0 : x • (1 : A ⧸ m) = 0 := by
-        rw [Algebra.smul_def]; simp [(Ideal.Quotient.eq_zero_iff_mem).mpr hx]
-      rw [h0, map_zero] at this
-      simpa [smul_eq_mul, mul_comm] using this
-  · have hle : m ≤ m * m := by
-      intro z hz
-      by_contra hzm
-      set y : A ⧸ (m * m) := Ideal.Quotient.mk (m * m) z with hy
-      have hy0 : y ≠ 0 := by
-        intro h0
-        exact hzm (Ideal.Quotient.eq_zero_iff_mem.mp h0)
-      have hker : m ≤ LinearMap.ker (LinearMap.toSpanSingleton A (A ⧸ (m * m)) y) := by
-        intro x hx
-        simp only [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply]
-        have : x * z ∈ m * m := Ideal.mul_mem_mul hx hz
-        rw [hy, Algebra.smul_def]
-        simpa using Ideal.Quotient.eq_zero_iff_mem.mpr this
-      let ι : A ⧸ m →ₗ[A] A ⧸ (m * m) :=
-        Submodule.liftQ m (LinearMap.toSpanSingleton A (A ⧸ (m * m)) y) hker
-      have hι : Function.Injective ι := by
-        rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-        intro a ha
-        obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective m a
-        by_contra hne
-        have ha' : a ∉ m := fun hm => hne ((Submodule.Quotient.mk_eq_zero m).mpr hm)
-        let _ := Ideal.Quotient.field m
-        obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective
-          (Ideal.Quotient.mk m a)⁻¹
-        have hba : b * a - 1 ∈ m := by
-          have : Ideal.Quotient.mk m a ≠ 0 := fun h0 => ha' (Ideal.Quotient.eq_zero_iff_mem.mp h0)
-          rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, hb, inv_mul_cancel₀ this,
-            map_one, sub_self]
-        have h1 : a • y = 0 := by
-          have : ι (Submodule.Quotient.mk a) = a • y := Submodule.liftQ_apply _ _ _
-          rw [← this]; exact ha
-        have h2 : (b * a - 1) • y = 0 := by
-          have : (b * a - 1) * z ∈ m * m := Ideal.mul_mem_mul hba hz
-          rw [hy, Algebra.smul_def]
-          simpa using Ideal.Quotient.eq_zero_iff_mem.mpr this
-        have h3 : y = 0 := by
-          have : y = (b * a) • y - (b * a - 1) • y := by
-            rw [sub_smul, one_smul]; abel
-          rw [this, h2, mul_smul, h1]; simp
-        exact hy0 h3
-      obtain ⟨ρ, hρ⟩ := Module.Injective.extension_property A (A ⧸ m) (A ⧸ m) (A ⧸ (m * m)) ι hι
-        LinearMap.id
-      have e1 : ρ (ι 1) = 1 := by
-        have := congrArg (fun f => f 1) hρ
-        simpa using this
-      have e2 : ι 1 = y := by
-        show ι (Submodule.Quotient.mk 1) = y
-        rw [show ι (Submodule.Quotient.mk 1) = (1 : A) • y from Submodule.liftQ_apply _ _ _, one_smul]
-      have e3 : y = z • (1 : A ⧸ (m * m)) := by
-        rw [hy, Algebra.smul_def]; simp
-      have e4 : ρ y = 0 := by
-        rw [e3, ρ.map_smul, Algebra.smul_def]
-        have : algebraMap A (A ⧸ m) z = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hz
-        rw [this, zero_mul]
-      rw [e2, e4] at e1
-      exact zero_ne_one e1
-    have hfg : m.FG := IsNoetherian.noetherian m
-    obtain ⟨r, hr, hr0⟩ := Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul m m hfg
-      (by rw [smul_eq_mul]; exact hle)
-    exact ⟨r, hr, fun x hx => by simpa using hr0 x hx⟩
+theorem complement_of_injective {A : Type*} [CommRing A] [IsNoetherianRing A]
+    (m : Ideal A) [m.IsMaximal] (h : Module.Injective A (A ⧸ m)) :
+    ∃ q : Submodule A A, IsCompl m q := by
+  have hz (f : m →ₗ[A] A ⧸ m) (x : m) : f x = 0 := by
+    obtain ⟨g, hg⟩ := h.out m.subtype m.subtype_injective f
+    rw [← hg x]
+    change g (x : A) = 0
+    have hx : (x : A) • (1 : A) = (x : A) := mul_one _
+    rw [← hx, map_smul, Algebra.smul_def]
+    change Ideal.Quotient.mk m (x : A) * g 1 = 0
+    rw [Ideal.Quotient.eq_zero_iff_mem.mpr x.property, zero_mul]
+  letI : Field (A ⧸ m) := Ideal.Quotient.field m
+  have hsub : Subsingleton m.Cotangent := by
+    constructor
+    intro x y
+    suffices hh : ∀ z : m.Cotangent, z = 0 by rw [hh x, hh y]
+    intro z
+    by_contra hn
+    obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero (A ⧸ m) hn
+    obtain ⟨w, rfl⟩ := m.toCotangent_surjective z
+    exact hf (hz ((f.restrictScalars A).comp m.toCotangent) w)
+  have hi : IsIdempotentElem m := m.cotangent_subsingleton_iff.mp hsub
+  obtain ⟨e, he, he'⟩ := Submodule.exists_mem_and_smul_eq_self_of_fg_of_le_smul
+    m m m.fg_of_isNoetherianRing (by rw [Ideal.smul_eq_mul, hi.eq])
+  let p : A →ₗ[A] m := LinearMap.id.smulRight ⟨e, he⟩
+  refine ⟨LinearMap.ker p, LinearMap.isCompl_of_proj ?_⟩
+  intro x
+  apply Subtype.ext
+  change (x : A) * e = (x : A)
+  rw [mul_comm]
+  exact he' x x.property
+
+end OMA.P_mo_458416
+
+open OMA.P_mo_458416
 
 theorem OMA.solution : type_of% @OMA.S_mo_458416.main := by
+  classical
   intro A _ _
   constructor
-  · intro H
-    have hr : ∀ m : Ideal A, m.IsMaximal → ∃ r : A, r ∉ m ∧ ∀ x ∈ m, r * x = 0 := by
-      intro m hm
-      obtain ⟨r, hr1, hr0⟩ := key_idem A m (H (A ⧸ m) (simple_quot_indec A m))
-      refine ⟨r, fun hrm => hm.ne_top ?_, hr0⟩
-      have : (1 : A) = r - (r - 1) := by ring
-      rw [Ideal.eq_top_iff_one, this]
-      exact m.sub_mem hrm hr1
-    have hk : Ring.KrullDimLE 0 A := by
-      refine Ring.krullDimLE_zero_iff.mpr fun p hp => ?_
-      obtain ⟨m, hm, hpm⟩ := Ideal.exists_le_maximal p hp.ne_top
-      obtain ⟨r, hrm, hr0⟩ := hr m hm
-      have hmp : m ≤ p := fun x hx =>
-        (hp.mem_or_mem (by rw [hr0 x hx]; exact p.zero_mem : r * x ∈ p)).resolve_left
-          (fun hrp => hrm (hpm hrp))
-      rw [le_antisymm hpm hmp]
-      exact hm
-    have : IsArtinianRing A := isArtinianRing_iff_krullDimLE_zero.mpr hk
-    rw [IsArtinianRing.isSemisimpleRing_iff_jacobson, Ring.jacobson_eq_sInf_isMaximal]
-    rw [eq_bot_iff]
-    intro x hx
-    by_contra hx0
-    have hne : LinearMap.ker (LinearMap.toSpanSingleton A A x) ≠ ⊤ := by
-      intro htop
-      have : (1 : A) ∈ LinearMap.ker (LinearMap.toSpanSingleton A A x) := by rw [htop]; trivial
-      simp at this
-      exact hx0 (by simpa using this)
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-    have hxm : x ∈ m := (Submodule.mem_sInf.mp hx) m hm
-    obtain ⟨r, hrm, hr0⟩ := hr m hm
-    apply hrm
-    apply hle
-    simpa using hr0 x hxm
-  · intro _ M _ _ _ _
+  · intro h
+    apply IsSemisimpleModule.of_sSup_simples_eq_top
+    by_contra hn
+    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal
+      (sSup {q : Submodule A A | IsSimpleModule A q}) hn
+    letI : IsSimpleModule A (A ⧸ m) := isSimpleModule_iff_isCoatom.mpr hm.out
+    have hi : IsIndecomposableModule A (A ⧸ m) := by
+      refine ⟨IsSimpleModule.nontrivial A _, ?_⟩
+      intro p q hp
+      rcases eq_bot_or_eq_top p with hp' | hp'
+      · exact Or.inl hp'
+      · exact Or.inr (by simpa [hp'] using hp.inf_eq_bot)
+    obtain ⟨q, hq⟩ : ∃ q : Submodule A A, IsCompl m q := by
+      rcases h (A ⧸ m) hi with hp | hj
+      · exact complement_of_projective m
+      · exact complement_of_injective m hj
+    have hsimple : IsSimpleModule A q := IsSimpleModule.congr (m.quotientEquivOfIsCompl q hq).symm
+    have hqs : q ≤ sSup {q : Submodule A A | IsSimpleModule A q} :=
+      le_sSup (show q ∈ {q : Submodule A A | IsSimpleModule A q} from hsimple)
+    have hqm : q ≤ m := hqs.trans hle
+    exact hm.ne_top (by simpa [sup_eq_left.mpr hqm] using hq.sup_eq_top)
+  · intro h M _ _ _ _
     exact Or.inl (Module.projective_of_isSemisimpleRing A M)

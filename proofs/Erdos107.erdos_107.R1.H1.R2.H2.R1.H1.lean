@@ -1,15 +1,27 @@
 import OMAReductions.R_Erdos107_erdos_107_R1_H1_R2_H2_R1
-import Mathlib
 
 /-!
-# Proof of `Erdos107.erdos_107.R1.H1.R2.H2.R1.H1`
+# The 8-Point Pentagon Case for Erdős Problem 107
 
-Any 8-point general-position configuration in `ℝ × ℝ` with distinct first coordinates and no 4-cap
-contains a 5-point `MixedFree` subset. We extract the x-sorted orientation signotope on `Fin 8`
-and discharge the finite combinatorial core by a compact unit-propagation case split.
+Proves `OMA.R_Erdos107_erdos_107_R1_H1_R2_H2_R1.H1`: any 8 points in `ℝ²` with distinct
+x-coordinates, no three collinear, and no 4-cap contain a 5-point `MixedFree` subset.
+
+## Proof Strategy
+
+1. Sort `Q` by x-coordinate into `q : Fin 8 → ℝ × ℝ` and record triple orientations
+   `P i j k : Prop := 0 < orient (q i) (q j) (q k)`.
+2. Prove the 4-point orientation identities (extending `id_abd` and `id_acd` with the
+   two complementary linear relations `id_abc` and `id_bcd`), which immediately imply
+   that any 5-cup (`no_cup5`) and any 4-cup together with a point strictly above its
+   closing chord (`no_cup4u`) yield a 5-point `MixedFree` subset.
+3. Combine `no_cap4`, `no_cup5`, `no_cup4u`, and `q_pos_acd` in a 9-branch case split
+   to reach a contradiction.
 -/
 
-namespace OMA.P_Erdos107_R1_H1_R2_H2_R1_H1
+-- Step Erdos107.erdos_107.R1.H1.R2.H2.R1.H1: hypothesis H1 of reduction Erdos107.erdos_107.R1.H1.R2.H2.R1
+-- Credit: @ordinarybob
+
+namespace OMA.E107Pentagon
 
 open Finset
 open scoped Classical
@@ -17,920 +29,602 @@ open scoped Classical
 private def orient (a b c : ℝ × ℝ) : ℝ :=
   (b.1 - a.1) * (c.2 - b.2) - (b.2 - a.2) * (c.1 - b.1)
 
-private lemma of_nf {b : Bool} (h : b = false → False) : b = true := by
-  cases b with
-  | false => exact (h rfl).elim
-  | true => rfl
-
-private lemma of_nt {b : Bool} (h : b = true → False) : b = false := by
-  cases b with
-  | false => rfl
-  | true => exact (h rfl).elim
-
 private lemma id_abd (a b c d : ℝ × ℝ) :
-    (c.1 - b.1) * orient a b d =
-      (d.1 - b.1) * orient a b c + (b.1 - a.1) * orient b c d := by
+    (c.1 - b.1) * orient a b d = (d.1 - b.1) * orient a b c + (b.1 - a.1) * orient b c d := by
   unfold orient; ring
 
 private lemma id_acd (a b c d : ℝ × ℝ) :
-    (c.1 - b.1) * orient a c d =
-      (c.1 - a.1) * orient b c d + (d.1 - c.1) * orient a b c := by
+    (c.1 - b.1) * orient a c d = (c.1 - a.1) * orient b c d + (d.1 - c.1) * orient a b c := by
   unfold orient; ring
 
-private lemma id_abd_from_abc_acd (a b c d : ℝ × ℝ) :
-    (c.1 - a.1) * orient a b d =
-      (d.1 - a.1) * orient a b c + (b.1 - a.1) * orient a c d := by
+private lemma id_abc (a b c d : ℝ × ℝ) :
+    (c.1 - a.1) * orient a b d - (b.1 - a.1) * orient a c d = (d.1 - a.1) * orient a b c := by
   unfold orient; ring
 
-private lemma id_acd_from_abd_bcd (a b c d : ℝ × ℝ) :
-    (d.1 - b.1) * orient a c d =
-      (d.1 - c.1) * orient a b d + (d.1 - a.1) * orient b c d := by
+private lemma id_bcd (a b c d : ℝ × ℝ) :
+    (d.1 - b.1) * orient a c d - (d.1 - c.1) * orient a b d = (d.1 - a.1) * orient b c d := by
   unfold orient; ring
 
-private lemma pos_of_pos_pos {x y z u v w : ℝ} (hx : 0 < x) (hy : 0 < y) (hz : 0 < z)
-    (heq : x * u = y * v + z * w) (hv : 0 < v) (hw : 0 < w) : 0 < u := by
-  have h : 0 < x * u := by rw [heq]; positivity
-  exact pos_of_mul_pos_right h hx.le
+private lemma pos_abd {a b c d : ℝ × ℝ} (h1 : a.1 < b.1) (h2 : b.1 < c.1) (h3 : c.1 < d.1)
+    (habc : 0 < orient a b c) (hbcd : 0 < orient b c d) : 0 < orient a b d := by
+  have hpos : 0 < (c.1 - b.1) * orient a b d := by
+    rw [id_abd]; nlinarith
+  exact pos_of_mul_pos_right hpos (by linarith)
 
-private lemma neg_of_neg_neg {x y z u v w : ℝ} (hx : 0 < x) (hy : 0 < y) (hz : 0 < z)
-    (heq : x * u = y * v + z * w) (hv : v < 0) (hw : w < 0) : u < 0 := by
-  have h : x * u < 0 := by
-    rw [heq]
-    have h1 : y * v < 0 := mul_neg_of_pos_of_neg hy hv
-    have h2 : z * w < 0 := mul_neg_of_pos_of_neg hz hw
-    linarith
-  exact neg_of_mul_neg_right h hx.le
+private lemma pos_acd {a b c d : ℝ × ℝ} (h1 : a.1 < b.1) (h2 : b.1 < c.1) (h3 : c.1 < d.1)
+    (habc : 0 < orient a b c) (hbcd : 0 < orient b c d) : 0 < orient a c d := by
+  have hpos : 0 < (c.1 - b.1) * orient a c d := by
+    rw [id_acd]; nlinarith
+  exact pos_of_mul_pos_right hpos (by linarith)
 
-private lemma signotope_core (o : Fin 8 → Fin 8 → Fin 8 → Bool)
-    (sig_010 : ∀ a b c d : Fin 8, a < b ∧ b < c ∧ c < d →
-      o a b c = false → o a b d = true → o a c d = false → False)
-    (sig_101 : ∀ a b c d : Fin 8, a < b ∧ b < c ∧ c < d →
-      o a b c = true → o a b d = false → o a c d = true → False)
-    (sig_101r : ∀ a b c d : Fin 8, a < b ∧ b < c ∧ c < d →
-      o a b d = true → o a c d = false → o b c d = true → False)
-    (sig_11_abd : ∀ a b c d : Fin 8, a < b ∧ b < c ∧ c < d →
-      o a b c = true → o a b d = false → o b c d = true → False)
-    (sig_11_acd : ∀ a b c d : Fin 8, a < b ∧ b < c ∧ c < d →
-      o a b c = true → o a c d = false → o b c d = true → False)
-    (cap4 : ∀ a b c d : Fin 8, a < b ∧ b < c ∧ c < d →
-      o a b c = false → o b c d = false → False)
-    (cup5 : ∀ a b c d e : Fin 8, a < b ∧ b < c ∧ c < d ∧ d < e →
-      o a b c = true → o b c d = true → o c d e = true → False)
-    (no_mf5 : ∀ a b c d e : Fin 8, a < b ∧ b < c ∧ c < d ∧ d < e →
-      ∀ s1 s2 s3 : Bool,
-      o a b c = s1 → o a b d = s1 → o a b e = s1 →
-      o a c d = s2 → o a c e = s2 → o b c d = s2 → o b c e = s2 →
-      o a d e = s3 → o b d e = s3 → o c d e = s3 → False) : False := by
-  cases h012 : o 0 1 2
+private lemma neg_abd {a b c d : ℝ × ℝ} (h1 : a.1 < b.1) (h2 : b.1 < c.1) (h3 : c.1 < d.1)
+    (habc : orient a b c < 0) (hbcd : orient b c d < 0) : orient a b d < 0 := by
+  have hneg : (c.1 - b.1) * orient a b d < 0 := by
+    rw [id_abd]; nlinarith
+  exact neg_of_mul_neg_right hneg (by linarith)
+
+private lemma neg_acd {a b c d : ℝ × ℝ} (h1 : a.1 < b.1) (h2 : b.1 < c.1) (h3 : c.1 < d.1)
+    (habc : orient a b c < 0) (hbcd : orient b c d < 0) : orient a c d < 0 := by
+  have hneg : (c.1 - b.1) * orient a c d < 0 := by
+    rw [id_acd]; nlinarith
+  exact neg_of_mul_neg_right hneg (by linarith)
+
+/-- From `id_abc`: if `orient a b d < 0` and `0 < orient a c d`, then `orient a b c < 0`. -/
+private lemma neg_abc_of_abd_acd {a b c d : ℝ × ℝ}
+    (h1 : a.1 < b.1) (h2 : b.1 < c.1) (h3 : c.1 < d.1)
+    (habd : orient a b d < 0) (hacd : 0 < orient a c d) : orient a b c < 0 := by
+  have hneg : (d.1 - a.1) * orient a b c < 0 := by
+    rw [← id_abc]; nlinarith
+  exact neg_of_mul_neg_right hneg (by linarith)
+
+/-- From `id_bcd`: if `0 < orient a b d` and `orient a c d < 0`, then `orient b c d < 0`. -/
+private lemma neg_bcd_of_abd_acd {a b c d : ℝ × ℝ}
+    (h1 : a.1 < b.1) (h2 : b.1 < c.1) (h3 : c.1 < d.1)
+    (habd : 0 < orient a b d) (hacd : orient a c d < 0) : orient b c d < 0 := by
+  have hneg : (d.1 - a.1) * orient b c d < 0 := by
+    rw [← id_bcd]; nlinarith
+  exact neg_of_mul_neg_right hneg (by linarith)
+
+private lemma cap4_orient {q : Fin 8 → ℝ × ℝ} (hq_mono : ∀ {i j : Fin 8}, i < j → (q i).1 < (q j).1)
+    {a b c d : Fin 8} (hab : a < b) (hbc : b < c) (hcd : c < d)
+    (h1 : orient (q a) (q b) (q c) < 0) (h2 : orient (q b) (q c) (q d) < 0)
+    {i j k : Fin 8}
+    (hi : i ∈ ({a, b, c, d} : Finset (Fin 8)))
+    (hj : j ∈ ({a, b, c, d} : Finset (Fin 8)))
+    (hk : k ∈ ({a, b, c, d} : Finset (Fin 8)))
+    (hij : i < j) (hjk : j < k) : orient (q i) (q j) (q k) < 0 := by
+  have h13 : orient (q a) (q b) (q d) < 0 := neg_abd (hq_mono hab) (hq_mono hbc) (hq_mono hcd) h1 h2
+  have h23 : orient (q a) (q c) (q d) < 0 := neg_acd (hq_mono hab) (hq_mono hbc) (hq_mono hcd) h1 h2
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hi hj hk
+  have hkd : k ≤ d := by rcases hk with rfl | rfl | rfl | rfl <;> omega
+  rcases hi with rfl | rfl | rfl | rfl
+  · rcases hj with rfl | rfl | rfl | rfl
+    · omega
+    · rcases hk with rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · exact h1
+      · exact h13
+    · rcases hk with rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · omega
+      · exact h23
+    · omega
+  · rcases hj with rfl | rfl | rfl | rfl
+    · omega
+    · omega
+    · rcases hk with rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · omega
+      · exact h2
+    · omega
+  · rcases hj with rfl | rfl | rfl | rfl <;> omega
+  · omega
+
+private lemma cup4_orient {q : Fin 8 → ℝ × ℝ} (hq_mono : ∀ {i j : Fin 8}, i < j → (q i).1 < (q j).1)
+    {a b c d : Fin 8} (hab : a < b) (hbc : b < c) (hcd : c < d)
+    (h1 : 0 < orient (q a) (q b) (q c)) (h2 : 0 < orient (q b) (q c) (q d))
+    {i j k : Fin 8}
+    (hi : i ∈ ({a, b, c, d} : Finset (Fin 8)))
+    (hj : j ∈ ({a, b, c, d} : Finset (Fin 8)))
+    (hk : k ∈ ({a, b, c, d} : Finset (Fin 8)))
+    (hij : i < j) (hjk : j < k) : 0 < orient (q i) (q j) (q k) := by
+  have h13 : 0 < orient (q a) (q b) (q d) := pos_abd (hq_mono hab) (hq_mono hbc) (hq_mono hcd) h1 h2
+  have h23 : 0 < orient (q a) (q c) (q d) := pos_acd (hq_mono hab) (hq_mono hbc) (hq_mono hcd) h1 h2
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hi hj hk
+  have hkd : k ≤ d := by rcases hk with rfl | rfl | rfl | rfl <;> omega
+  rcases hi with rfl | rfl | rfl | rfl
+  · rcases hj with rfl | rfl | rfl | rfl
+    · omega
+    · rcases hk with rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · exact h1
+      · exact h13
+    · rcases hk with rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · omega
+      · exact h23
+    · omega
+  · rcases hj with rfl | rfl | rfl | rfl
+    · omega
+    · omega
+    · rcases hk with rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · omega
+      · exact h2
+    · omega
+  · rcases hj with rfl | rfl | rfl | rfl <;> omega
+  · omega
+
+private lemma cup5_orient {q : Fin 8 → ℝ × ℝ} (hq_mono : ∀ {i j : Fin 8}, i < j → (q i).1 < (q j).1)
+    {a b c d e : Fin 8} (hab : a < b) (hbc : b < c) (hcd : c < d) (hde : d < e)
+    (h1 : 0 < orient (q a) (q b) (q c))
+    (h2 : 0 < orient (q b) (q c) (q d))
+    (h3 : 0 < orient (q c) (q d) (q e))
+    {i j k : Fin 8}
+    (hi : i ∈ ({a, b, c, d, e} : Finset (Fin 8)))
+    (hj : j ∈ ({a, b, c, d, e} : Finset (Fin 8)))
+    (hk : k ∈ ({a, b, c, d, e} : Finset (Fin 8)))
+    (hij : i < j) (hjk : j < k) : 0 < orient (q i) (q j) (q k) := by
+  have habd : 0 < orient (q a) (q b) (q d) := pos_abd (hq_mono hab) (hq_mono hbc) (hq_mono hcd) h1 h2
+  have hacd : 0 < orient (q a) (q c) (q d) := pos_acd (hq_mono hab) (hq_mono hbc) (hq_mono hcd) h1 h2
+  have hbce : 0 < orient (q b) (q c) (q e) := pos_abd (hq_mono hbc) (hq_mono hcd) (hq_mono hde) h2 h3
+  have hbde : 0 < orient (q b) (q d) (q e) := pos_acd (hq_mono hbc) (hq_mono hcd) (hq_mono hde) h2 h3
+  have habe : 0 < orient (q a) (q b) (q e) := pos_abd (hq_mono hab) (hq_mono (hbc.trans hcd)) (hq_mono hde) habd hbde
+  have hace : 0 < orient (q a) (q c) (q e) := pos_abd (hq_mono (hab.trans hbc)) (hq_mono hcd) (hq_mono hde) hacd h3
+  have hade : 0 < orient (q a) (q d) (q e) := pos_acd (hq_mono (hab.trans hbc)) (hq_mono hcd) (hq_mono hde) hacd h3
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hi hj hk
+  have hke : k ≤ e := by rcases hk with rfl | rfl | rfl | rfl | rfl <;> omega
+  rcases hi with rfl | rfl | rfl | rfl | rfl
+  · rcases hj with rfl | rfl | rfl | rfl | rfl
+    · omega
+    · rcases hk with rfl | rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · exact h1
+      · exact habd
+      · exact habe
+    · rcases hk with rfl | rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · omega
+      · exact hacd
+      · exact hace
+    · rcases hk with rfl | rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · omega
+      · omega
+      · exact hade
+    · omega
+  · rcases hj with rfl | rfl | rfl | rfl | rfl
+    · omega
+    · omega
+    · rcases hk with rfl | rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · omega
+      · exact h2
+      · exact hbce
+    · rcases hk with rfl | rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · omega
+      · omega
+      · exact hbde
+    · omega
+  · rcases hj with rfl | rfl | rfl | rfl | rfl
+    · omega
+    · omega
+    · omega
+    · rcases hk with rfl | rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · omega
+      · omega
+      · exact h3
+    · omega
+  · rcases hj with rfl | rfl | rfl | rfl | rfl <;> omega
+  · omega
+
+private lemma cup4u_mixed_free {q : Fin 8 → ℝ × ℝ}
+    (hq_mono : ∀ {i j : Fin 8}, i < j → (q i).1 < (q j).1)
+    (hgp_q : ∀ {i j k : Fin 8}, i < j → j < k → orient (q i) (q j) (q k) ≠ 0)
+    {c0 c1 c2 c3 u : Fin 8}
+    (h01 : c0 < c1) (h12 : c1 < c2) (h23 : c2 < c3)
+    (h0u : c0 < u) (hu3 : u < c3) (hu1 : u ≠ c1) (hu2 : u ≠ c2)
+    (hcup1 : 0 < orient (q c0) (q c1) (q c2))
+    (hcup2 : 0 < orient (q c1) (q c2) (q c3))
+    (hup_neg : orient (q c0) (q u) (q c3) < 0)
+    {m : Fin 8} (hmS : m ∈ ({c0, c1, c2, c3, u} : Finset (Fin 8))) :
+    ¬ ((∃ ip ∈ ({c0, c1, c2, c3, u} : Finset (Fin 8)),
+        ∃ ir ∈ ({c0, c1, c2, c3, u} : Finset (Fin 8)),
+          ip < m ∧ m < ir ∧ orient (q ip) (q m) (q ir) < 0) ∧
+       (∃ ia ∈ ({c0, c1, c2, c3, u} : Finset (Fin 8)),
+        ∃ ic ∈ ({c0, c1, c2, c3, u} : Finset (Fin 8)),
+          ia < m ∧ m < ic ∧ 0 < orient (q ia) (q m) (q ic))) := by
+  have h013 : 0 < orient (q c0) (q c1) (q c3) :=
+    pos_abd (hq_mono h01) (hq_mono h12) (hq_mono h23) hcup1 hcup2
+  have h023 : 0 < orient (q c0) (q c2) (q c3) :=
+    pos_acd (hq_mono h01) (hq_mono h12) (hq_mono h23) hcup1 hcup2
+  have hu_cap : ∀ {x y : Fin 8},
+      x ∈ ({c0, c1, c2, c3} : Finset (Fin 8)) →
+      y ∈ ({c0, c1, c2, c3} : Finset (Fin 8)) →
+      x < u → u < y → orient (q x) (q u) (q y) < 0 := by
+    intro x y hx hy hxu huy
+    have hxuc3 : orient (q x) (q u) (q c3) < 0 := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl | rfl
+      · exact hup_neg
+      · exact neg_bcd_of_abd_acd (hq_mono h01) (hq_mono hxu) (hq_mono hu3) h013 hup_neg
+      · exact neg_bcd_of_abd_acd (hq_mono (h01.trans h12)) (hq_mono hxu) (hq_mono hu3) h023 hup_neg
+      · omega
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    rcases hy with rfl | rfl | rfl | rfl
+    · omega
+    · simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl | rfl
+      · exact neg_abc_of_abd_acd (hq_mono h0u) (hq_mono huy) (hq_mono (h12.trans h23)) hup_neg h013
+      · omega
+      · omega
+      · omega
+    · simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl | rfl
+      · exact neg_abc_of_abd_acd (hq_mono h0u) (hq_mono huy) (hq_mono h23) hup_neg h023
+      · exact neg_abc_of_abd_acd (hq_mono hxu) (hq_mono huy) (hq_mono h23) hxuc3 hcup2
+      · omega
+      · omega
+    · exact hxuc3
+  have hm_cup : ∀ {x m y : Fin 8},
+      m ∈ ({c1, c2} : Finset (Fin 8)) →
+      x ∈ ({c0, c1, c2, c3, u} : Finset (Fin 8)) →
+      y ∈ ({c0, c1, c2, c3, u} : Finset (Fin 8)) →
+      x < m → m < y → 0 < orient (q x) (q m) (q y) := by
+    intro x m y hm hx hy hxm hmy
+    have h4cup : ∀ {a b c : Fin 8},
+        a ∈ ({c0, c1, c2, c3} : Finset (Fin 8)) →
+        b ∈ ({c0, c1, c2, c3} : Finset (Fin 8)) →
+        c ∈ ({c0, c1, c2, c3} : Finset (Fin 8)) →
+        a < b → b < c → 0 < orient (q a) (q b) (q c) :=
+      fun ha hb hc hab hbc => cup4_orient hq_mono h01 h12 h23 hcup1 hcup2 ha hb hc hab hbc
+    have hm4 : m ∈ ({c0, c1, c2, c3} : Finset (Fin 8)) := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hm ⊢; tauto
+    have h0m : c0 < m := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+      rcases hm with rfl | rfl <;> omega
+    have hm3 : m < c3 := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+      rcases hm with rfl | rfl <;> omega
+    have hc1m : c1 ≤ m := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+      rcases hm with rfl | rfl <;> omega
+    have hmc2 : m ≤ c2 := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+      rcases hm with rfl | rfl <;> omega
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+    rcases hx with rfl | rfl | rfl | rfl | rfl
+    · rcases hy with rfl | rfl | rfl | rfl | rfl
+      · omega
+      · exact h4cup (by simp) hm4 (by simp) hxm hmy
+      · exact h4cup (by simp) hm4 (by simp) hxm hmy
+      · exact h4cup (by simp) hm4 (by simp) hxm hmy
+      · by_contra hle
+        have hneg : orient (q x) (q m) (q y) < 0 := lt_of_le_of_ne (not_lt.mp hle) (hgp_q hxm hmy)
+        have hmuc3 := hu_cap hm4 (by simp) hmy hu3
+        exact not_lt_of_gt (h4cup (by simp) hm4 (by simp) h0m hm3)
+          (neg_abd (hq_mono hxm) (hq_mono hmy) (hq_mono hu3) hneg hmuc3)
+    · rcases hy with rfl | rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · exact h4cup (by simp) hm4 (by simp) hxm hmy
+      · exact h4cup (by simp) hm4 (by simp) hxm hmy
+      · by_contra hle
+        have hneg : orient (q x) (q m) (q y) < 0 := lt_of_le_of_ne (not_lt.mp hle) (hgp_q hxm hmy)
+        have hmuc3 := hu_cap hm4 (by simp) hmy hu3
+        exact not_lt_of_gt (h4cup (by simp) hm4 (by simp) hxm hm3)
+          (neg_abd (hq_mono hxm) (hq_mono hmy) (hq_mono hu3) hneg hmuc3)
+    · omega
+    · omega
+    · rcases hy with rfl | rfl | rfl | rfl | rfl
+      · omega
+      · omega
+      · by_contra hle
+        have hneg : orient (q x) (q m) (q y) < 0 := lt_of_le_of_ne (not_lt.mp hle) (hgp_q hxm hmy)
+        have hc0um := hu_cap (by simp) hm4 h0u hxm
+        exact not_lt_of_gt (h4cup (by simp) hm4 (by simp) h0m hmy)
+          (neg_acd (hq_mono h0u) (hq_mono hxm) (hq_mono hmy) hc0um hneg)
+      · by_contra hle
+        have hneg : orient (q x) (q m) (q y) < 0 := lt_of_le_of_ne (not_lt.mp hle) (hgp_q hxm hmy)
+        have hc0um := hu_cap (by simp) hm4 h0u hxm
+        exact not_lt_of_gt (h4cup (by simp) hm4 (by simp) h0m hm3)
+          (neg_acd (hq_mono h0u) (hq_mono hxm) (hq_mono hmy) hc0um hneg)
+      · omega
+  rintro ⟨⟨ip, hip, ir, hir, hipm, himr, hneg⟩, ⟨ia, hia, ic, hic, hiam, himc, hpos⟩⟩
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hmS
+  rcases hmS with rfl | rfl | rfl | rfl | rfl
+  · simp only [Finset.mem_insert, Finset.mem_singleton] at hip
+    rcases hip with rfl | rfl | rfl | rfl | rfl <;> omega
+  · exact not_lt_of_gt (hm_cup (by simp) hip hir hipm himr) hneg
+  · exact not_lt_of_gt (hm_cup (by simp) hip hir hipm himr) hneg
+  · simp only [Finset.mem_insert, Finset.mem_singleton] at hir
+    rcases hir with rfl | rfl | rfl | rfl | rfl <;> omega
+  · have hia4 : ia ∈ ({c0, c1, c2, c3} : Finset (Fin 8)) := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hia ⊢
+      rcases hia with rfl | rfl | rfl | rfl | rfl <;> first | tauto | omega
+    have hic4 : ic ∈ ({c0, c1, c2, c3} : Finset (Fin 8)) := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hic ⊢
+      rcases hic with rfl | rfl | rfl | rfl | rfl <;> first | tauto | omega
+    exact not_lt_of_gt hpos (hu_cap hia4 hic4 hiam himc)
+
+private lemma refutation_tree (P : Fin 8 → Fin 8 → Fin 8 → Prop)
+    (q_pos_acd : ∀ {a b c d : Fin 8}, a < b → b < c → c < d → P a b c → P b c d → P a c d)
+    (no_cap4 : ∀ {a b c d : Fin 8}, a < b → b < c → c < d → ¬ P a b c → ¬ P b c d → False)
+    (no_cup5 : ∀ {a b c d e : Fin 8}, a < b → b < c → c < d → d < e →
+      P a b c → P b c d → P c d e → False)
+    (no_cup4u : ∀ {c0 c1 c2 c3 u : Fin 8},
+      c0 < c1 → c1 < c2 → c2 < c3 → c0 < u → u < c3 → u ≠ c1 → u ≠ c2 →
+      P c0 c1 c2 → P c1 c2 c3 → ¬ P c0 u c3 → False) : False := by
+  by_cases h012 : P 0 1 2
   ·
-    have h123 := of_nf (fun h => cap4 0 1 2 3 (by decide) h012 h)
-    have h124 := of_nf (fun h => cap4 0 1 2 4 (by decide) h012 h)
-    have h125 := of_nf (fun h => cap4 0 1 2 5 (by decide) h012 h)
-    have h126 := of_nf (fun h => cap4 0 1 2 6 (by decide) h012 h)
-    have h127 := of_nf (fun h => cap4 0 1 2 7 (by decide) h012 h)
-    cases h234 : o 2 3 4
+    by_cases h124 : P 1 2 4
     ·
-      have h023 := of_nf (fun h => cap4 0 2 3 4 (by decide) h h234)
-      have h345 := of_nf (fun h => cap4 2 3 4 5 (by decide) h234 h)
-      have h346 := of_nf (fun h => cap4 2 3 4 6 (by decide) h234 h)
-      have h347 := of_nf (fun h => cap4 2 3 4 7 (by decide) h234 h)
-      cases h134 : o 1 3 4
-      ·
-        have h013 := of_nf (fun h => cap4 0 1 3 4 (by decide) h h134)
-        cases h235 : o 2 3 5
-        ·
-          have h356 := of_nf (fun h => cap4 2 3 5 6 (by decide) h235 h)
-          have h357 := of_nf (fun h => cap4 2 3 5 7 (by decide) h235 h)
-          have h135 := of_nt (fun h => cup5 0 1 3 5 6 (by decide) h013 h h356)
-          cases h245 : o 2 4 5
-          ·
-            have h024 := of_nf (fun h => cap4 0 2 4 5 (by decide) h h245)
-            have h456 := of_nf (fun h => cap4 2 4 5 6 (by decide) h245 h)
-            have h457 := of_nf (fun h => cap4 2 4 5 7 (by decide) h245 h)
-            have h034 := of_nt (fun h => cup5 0 3 4 5 6 (by decide) h h345 h456)
-            have h567 := of_nt (fun h => cup5 3 4 5 6 7 (by decide) h345 h456 h)
-            have h056 := of_nf (fun h => cap4 0 5 6 7 (by decide) h h567)
-            have h156 := of_nf (fun h => cap4 1 5 6 7 (by decide) h h567)
-            have h256 := of_nf (fun h => cap4 2 5 6 7 (by decide) h h567)
-            cases h136 : o 1 3 6
-            ·
-              have h236 := of_nt (fun h => sig_101r 1 2 3 6 (by decide) h126 h136 h)
-              have h367 := of_nf (fun h => cap4 1 3 6 7 (by decide) h136 h)
-              exact no_mf5 1 2 3 5 6 (by decide) true false true h123 h125 h126 h135 h136 h235 h236 h156 h256 h356
-            ·
-              have h016 := of_nf (fun h => sig_11_abd 0 1 3 6 (by decide) h013 h h136)
-              have h036 := of_nf (fun h => sig_11_acd 0 1 3 6 (by decide) h013 h h136)
-              have h026 := of_nf (fun h => sig_101 0 2 3 6 (by decide) h023 h h036)
-              have h046 := of_nf (fun h => sig_010 0 3 4 6 (by decide) h034 h036 h)
-              have h146 := of_nf (fun h => sig_010 1 3 4 6 (by decide) h134 h136 h)
-              have h367 := of_nt (fun h => cup5 0 1 3 6 7 (by decide) h013 h136 h)
-              have h236 := of_nf (fun h => cap4 2 3 6 7 (by decide) h h367)
-              have h467 := of_nt (fun h => sig_101r 3 4 6 7 (by decide) h347 h367 h)
-              exact no_mf5 3 4 5 6 7 (by decide) true true false h345 h346 h347 h356 h357 h456 h457 h367 h467 h567
-          ·
-            have h145 := of_nf (fun h => sig_101r 1 2 4 5 (by decide) h125 h h245)
-            have h456 := of_nt (fun h => cup5 1 2 4 5 6 (by decide) h124 h245 h)
-            have h457 := of_nt (fun h => cup5 1 2 4 5 7 (by decide) h124 h245 h)
-            exact no_mf5 1 2 3 4 5 (by decide) true false true h123 h124 h125 h134 h135 h234 h235 h145 h245 h345
-        ·
-          have h025 := of_nf (fun h => sig_11_abd 0 2 3 5 (by decide) h023 h h235)
-          have h035 := of_nf (fun h => sig_11_acd 0 2 3 5 (by decide) h023 h h235)
-          have h045 := of_nf (fun h => sig_101r 0 3 4 5 (by decide) h035 h h345)
-          have h135 := of_nf (fun h => sig_101r 1 2 3 5 (by decide) h125 h h235)
-          have h145 := of_nf (fun h => sig_010 1 3 4 5 (by decide) h134 h135 h)
-          have h245 := of_nf (fun h => sig_010 2 3 4 5 (by decide) h234 h235 h)
-          have h356 := of_nt (fun h => cup5 0 1 3 5 6 (by decide) h013 h135 h)
-          have h357 := of_nt (fun h => cup5 0 1 3 5 7 (by decide) h013 h135 h)
-          have h456 := of_nt (fun h => cup5 1 2 4 5 6 (by decide) h124 h245 h)
-          have h457 := of_nt (fun h => cup5 1 2 4 5 7 (by decide) h124 h245 h)
-          have h015 := of_nf (fun h => sig_101 0 1 3 5 (by decide) h013 h h035)
-          have h567 := of_nf (fun h => cap4 3 5 6 7 (by decide) h356 h)
-          have h156 := of_nt (fun h => cup5 0 1 5 6 7 (by decide) h015 h h567)
-          have h256 := of_nt (fun h => cup5 0 2 5 6 7 (by decide) h025 h h567)
-          cases h236 : o 2 3 6
-          ·
-            have h367 := of_nf (fun h => cap4 2 3 6 7 (by decide) h236 h)
-            have h136 := of_nt (fun h => cup5 0 1 3 6 7 (by decide) h013 h h367)
-            cases h467 : o 4 6 7
-            ·
-              have h046 := of_nf (fun h => cap4 0 4 6 7 (by decide) h h467)
-              have h146 := of_nf (fun h => cap4 1 4 6 7 (by decide) h h467)
-              have h246 := of_nf (fun h => cap4 2 4 6 7 (by decide) h h467)
-              exact no_mf5 1 2 3 4 6 (by decide) true false true h123 h124 h126 h134 h136 h234 h236 h146 h246 h346
-            ·
-              have h034 := of_nt (fun h => cup5 0 3 4 6 7 (by decide) h h346 h467)
-              have h246 := of_nt (fun h => cup5 1 2 4 6 7 (by decide) h124 h h467)
-              exact no_mf5 3 4 5 6 7 (by decide) true false true h345 h346 h347 h356 h357 h456 h457 h367 h467 h567
-          ·
-            have h026 := of_nf (fun h => sig_11_abd 0 2 3 6 (by decide) h023 h h236)
-            have h036 := of_nf (fun h => sig_11_acd 0 2 3 6 (by decide) h023 h h236)
-            have h046 := of_nf (fun h => sig_101r 0 3 4 6 (by decide) h036 h h346)
-            have h136 := of_nf (fun h => sig_101r 1 2 3 6 (by decide) h126 h h236)
-            have h146 := of_nf (fun h => sig_010 1 3 4 6 (by decide) h134 h136 h)
-            have h246 := of_nf (fun h => sig_010 2 3 4 6 (by decide) h234 h236 h)
-            have h367 := of_nt (fun h => cup5 0 1 3 6 7 (by decide) h013 h136 h)
-            have h467 := of_nt (fun h => cup5 1 2 4 6 7 (by decide) h124 h246 h)
-            exact no_mf5 1 2 3 5 6 (by decide) true true false h123 h125 h126 h135 h136 h235 h236 h156 h256 h356
-      ·
-        have h135 := of_nf (fun h => sig_11_abd 1 3 4 5 (by decide) h134 h h345)
-        have h145 := of_nf (fun h => sig_11_acd 1 3 4 5 (by decide) h134 h h345)
-        have h136 := of_nf (fun h => sig_11_abd 1 3 4 6 (by decide) h134 h h346)
-        have h146 := of_nf (fun h => sig_11_acd 1 3 4 6 (by decide) h134 h h346)
-        have h137 := of_nf (fun h => sig_11_abd 1 3 4 7 (by decide) h134 h h347)
-        have h147 := of_nf (fun h => sig_11_acd 1 3 4 7 (by decide) h134 h h347)
-        have h013 := of_nt (fun h => cup5 0 1 3 4 5 (by decide) h h134 h345)
-        have h456 := of_nt (fun h => cup5 1 3 4 5 6 (by decide) h134 h345 h)
-        have h457 := of_nt (fun h => cup5 1 3 4 5 7 (by decide) h134 h345 h)
-        have h467 := of_nt (fun h => cup5 1 3 4 6 7 (by decide) h134 h346 h)
-        have h045 := of_nf (fun h => cap4 0 4 5 6 (by decide) h h456)
-        have h046 := of_nf (fun h => cap4 0 4 6 7 (by decide) h h467)
-        have h245 := of_nf (fun h => cap4 2 4 5 6 (by decide) h h456)
-        have h246 := of_nf (fun h => cap4 2 4 6 7 (by decide) h h467)
-        have h567 := of_nf (fun h => cap4 4 5 6 7 (by decide) h456 h)
-        have h256 := of_nt (fun h => cup5 1 2 5 6 7 (by decide) h125 h h567)
-        have h356 := of_nt (fun h => cup5 1 3 5 6 7 (by decide) h135 h h567)
-        have h025 := of_nf (fun h => cap4 0 2 5 6 (by decide) h h256)
-        have h035 := of_nf (fun h => cap4 0 3 5 6 (by decide) h h356)
-        have h235 := of_nf (fun h => cap4 2 3 5 6 (by decide) h h356)
-        have h357 := of_nt (fun h => cup5 0 2 3 5 7 (by decide) h023 h235 h)
-        cases h156 : o 1 5 6
-        ·
-          have h015 := of_nf (fun h => cap4 0 1 5 6 (by decide) h h156)
-          exact no_mf5 1 2 4 5 6 (by decide) true true false h124 h125 h126 h145 h146 h245 h246 h156 h256 h456
-        ·
-          have h157 := of_nf (fun h => sig_11_abd 1 5 6 7 (by decide) h156 h h567)
-          have h167 := of_nf (fun h => sig_11_acd 1 5 6 7 (by decide) h156 h h567)
-          have h015 := of_nt (fun h => cup5 0 1 5 6 7 (by decide) h h156 h567)
-          exact no_mf5 0 1 2 3 5 (by decide) false true true h012 h013 h015 h023 h025 h123 h125 h035 h135 h235
+      have h245 : ¬ P 2 4 5 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 4) (e := 5) (by decide) (by decide) (by decide) (by decide) h012 h124 ht
+      have h246 : ¬ P 2 4 6 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 4) (e := 6) (by decide) (by decide) (by decide) (by decide) h012 h124 ht
+      have h247 : ¬ P 2 4 7 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 4) (e := 7) (by decide) (by decide) (by decide) (by decide) h012 h124 ht
+      have h034 : P 0 3 4 := Classical.byContradiction fun ht => no_cup4u (c0 := 0) (c1 := 1) (c2 := 2) (c3 := 4) (u := 3) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h012 h124 ht
+      have h456 : P 4 5 6 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 4) (c := 5) (d := 6) (by decide) (by decide) (by decide) h245 ht
+      have h345 : ¬ P 3 4 5 := fun ht => no_cup5 (a := 0) (b := 3) (c := 4) (d := 5) (e := 6) (by decide) (by decide) (by decide) (by decide) h034 ht h456
+      have h234 : P 2 3 4 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 3) (c := 4) (d := 5) (by decide) (by decide) (by decide) ht h345
+      have h123 : ¬ P 1 2 3 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 3) (e := 4) (by decide) (by decide) (by decide) (by decide) h012 ht h234
+      have h235 : P 2 3 5 := Classical.byContradiction fun ht => no_cap4 (a := 1) (b := 2) (c := 3) (d := 5) (by decide) (by decide) (by decide) h123 ht
+      have h356 : ¬ P 3 5 6 := fun ht => no_cup4u (c0 := 2) (c1 := 3) (c2 := 5) (c3 := 6) (u := 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h235 ht h246
+      have h567 : P 5 6 7 := Classical.byContradiction fun ht => no_cap4 (a := 3) (b := 5) (c := 6) (d := 7) (by decide) (by decide) (by decide) h356 ht
+      have h045 : ¬ P 0 4 5 := fun ht => no_cup5 (a := 0) (b := 4) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) ht h456 h567
+      have h125 : ¬ P 1 2 5 := fun ht => no_cup4u (c0 := 0) (c1 := 1) (c2 := 2) (c3 := 5) (u := 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h012 ht h045
+      have h256 : ¬ P 2 5 6 := fun ht => no_cup4u (c0 := 2) (c1 := 5) (c2 := 6) (c3 := 7) (u := 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) ht h567 h247
+      exact no_cap4 (a := 1) (b := 2) (c := 5) (d := 6) (by decide) (by decide) (by decide) h125 h256
     ·
-      have h134 := of_nf (fun h => sig_101r 1 2 3 4 (by decide) h124 h h234)
-      have h345 := of_nt (fun h => cup5 1 2 3 4 5 (by decide) h123 h234 h)
-      have h346 := of_nt (fun h => cup5 1 2 3 4 6 (by decide) h123 h234 h)
-      have h347 := of_nt (fun h => cup5 1 2 3 4 7 (by decide) h123 h234 h)
-      have h034 := of_nf (fun h => cap4 0 3 4 5 (by decide) h h345)
-      have h456 := of_nf (fun h => cap4 3 4 5 6 (by decide) h345 h)
-      have h457 := of_nf (fun h => cap4 3 4 5 7 (by decide) h345 h)
-      have h467 := of_nf (fun h => cap4 3 4 6 7 (by decide) h346 h)
-      have h245 := of_nt (fun h => cup5 1 2 4 5 6 (by decide) h124 h h456)
-      have h246 := of_nt (fun h => cup5 1 2 4 6 7 (by decide) h124 h h467)
-      have h024 := of_nf (fun h => cap4 0 2 4 5 (by decide) h h245)
-      cases h145 : o 1 4 5
+      have h245 : P 2 4 5 := Classical.byContradiction fun ht => no_cap4 (a := 1) (b := 2) (c := 4) (d := 5) (by decide) (by decide) (by decide) h124 ht
+      have h246 : P 2 4 6 := Classical.byContradiction fun ht => no_cap4 (a := 1) (b := 2) (c := 4) (d := 6) (by decide) (by decide) (by decide) h124 ht
+      by_cases h123 : P 1 2 3
       ·
-        have h014 := of_nf (fun h => cap4 0 1 4 5 (by decide) h h145)
-        have h146 := of_nt (fun h => cup5 0 1 4 6 7 (by decide) h014 h h467)
-        cases h235 : o 2 3 5
-        ·
-          have h023 := of_nf (fun h => cap4 0 2 3 5 (by decide) h h235)
-          have h356 := of_nf (fun h => cap4 2 3 5 6 (by decide) h235 h)
-          have h357 := of_nf (fun h => cap4 2 3 5 7 (by decide) h235 h)
-          cases h136 : o 1 3 6
-          ·
-            have h013 := of_nf (fun h => cap4 0 1 3 6 (by decide) h h136)
-            have h236 := of_nt (fun h => sig_101r 1 2 3 6 (by decide) h126 h136 h)
-            have h135 := of_nt (fun h => sig_11_abd 1 3 5 6 (by decide) h h136 h356)
-            have h367 := of_nf (fun h => cap4 1 3 6 7 (by decide) h136 h)
-            cases h567 : o 5 6 7
-            ·
-              have h056 := of_nf (fun h => cap4 0 5 6 7 (by decide) h h567)
-              have h156 := of_nf (fun h => cap4 1 5 6 7 (by decide) h h567)
-              have h256 := of_nf (fun h => cap4 2 5 6 7 (by decide) h h567)
-              exact no_mf5 1 2 3 5 6 (by decide) true false true h123 h125 h126 h135 h136 h235 h236 h156 h256 h356
-            ·
-              have h035 := of_nt (fun h => cup5 0 3 5 6 7 (by decide) h h356 h567)
-              have h045 := of_nt (fun h => cup5 0 4 5 6 7 (by decide) h h456 h567)
-              have h256 := of_nt (fun h => cup5 1 2 5 6 7 (by decide) h125 h h567)
-              exact no_mf5 3 4 5 6 7 (by decide) false true true h345 h346 h347 h356 h357 h456 h457 h367 h467 h567
-          ·
-            have h156 := of_nf (fun h => sig_101r 1 3 5 6 (by decide) h136 h h356)
-            cases h135 : o 1 3 5
-            ·
-              have h013 := of_nf (fun h => cap4 0 1 3 5 (by decide) h h135)
-              have h016 := of_nf (fun h => sig_11_abd 0 1 3 6 (by decide) h013 h h136)
-              have h036 := of_nf (fun h => sig_11_acd 0 1 3 6 (by decide) h013 h h136)
-              have h056 := of_nf (fun h => sig_101r 0 1 5 6 (by decide) h016 h h156)
-              have h026 := of_nf (fun h => sig_101 0 2 3 6 (by decide) h023 h h036)
-              have h367 := of_nt (fun h => cup5 0 1 3 6 7 (by decide) h013 h136 h)
-              have h236 := of_nf (fun h => cap4 2 3 6 7 (by decide) h h367)
-              have h567 := of_nt (fun h => sig_101r 3 5 6 7 (by decide) h357 h367 h)
-              exact no_mf5 1 2 3 4 6 (by decide) true true false h123 h124 h126 h134 h136 h234 h236 h146 h246 h346
-            ·
-              have h137 := of_nf (fun h => sig_11_abd 1 3 5 7 (by decide) h135 h h357)
-              have h157 := of_nf (fun h => sig_11_acd 1 3 5 7 (by decide) h135 h h357)
-              have h013 := of_nt (fun h => cup5 0 1 3 5 6 (by decide) h h135 h356)
-              have h567 := of_nt (fun h => cup5 1 3 5 6 7 (by decide) h135 h356 h)
-              exact no_mf5 1 3 4 5 6 (by decide) true false true h134 h135 h136 h145 h146 h345 h346 h156 h356 h456
-        ·
-          have h135 := of_nf (fun h => sig_101r 1 2 3 5 (by decide) h125 h h235)
-          have h356 := of_nt (fun h => cup5 1 2 3 5 6 (by decide) h123 h235 h)
-          have h357 := of_nt (fun h => cup5 1 2 3 5 7 (by decide) h123 h235 h)
-          exact no_mf5 1 2 3 4 5 (by decide) true true false h123 h124 h125 h134 h135 h234 h235 h145 h245 h345
+        have h235 : ¬ P 2 3 5 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 3) (e := 5) (by decide) (by decide) (by decide) (by decide) h012 h123 ht
+        have h236 : ¬ P 2 3 6 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 3) (e := 6) (by decide) (by decide) (by decide) (by decide) h012 h123 ht
+        have h237 : ¬ P 2 3 7 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 3) (e := 7) (by decide) (by decide) (by decide) (by decide) h012 h123 ht
+        have h456 : ¬ P 4 5 6 := fun ht => no_cup4u (c0 := 2) (c1 := 4) (c2 := 5) (c3 := 6) (u := 3) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h245 ht h236
+        have h356 : P 3 5 6 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 3) (c := 5) (d := 6) (by decide) (by decide) (by decide) h235 ht
+        have h567 : P 5 6 7 := Classical.byContradiction fun ht => no_cap4 (a := 4) (b := 5) (c := 6) (d := 7) (by decide) (by decide) (by decide) h456 ht
+        have h035 : ¬ P 0 3 5 := fun ht => no_cup5 (a := 0) (b := 3) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) ht h356 h567
+        have h125 : ¬ P 1 2 5 := fun ht => no_cup4u (c0 := 0) (c1 := 1) (c2 := 2) (c3 := 5) (u := 3) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h012 ht h035
+        have h256 : ¬ P 2 5 6 := fun ht => no_cup4u (c0 := 2) (c1 := 5) (c2 := 6) (c3 := 7) (u := 3) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) ht h567 h237
+        exact no_cap4 (a := 1) (b := 2) (c := 5) (d := 6) (by decide) (by decide) (by decide) h125 h256
       ·
-        have h135 := of_nf (fun h => sig_101 1 3 4 5 (by decide) h134 h h145)
-        have h146 := of_nf (fun h => sig_11_abd 1 4 5 6 (by decide) h145 h h456)
-        have h156 := of_nf (fun h => sig_11_acd 1 4 5 6 (by decide) h145 h h456)
-        have h147 := of_nf (fun h => sig_11_abd 1 4 5 7 (by decide) h145 h h457)
-        have h157 := of_nf (fun h => sig_11_acd 1 4 5 7 (by decide) h145 h h457)
-        have h167 := of_nf (fun h => sig_101r 1 4 6 7 (by decide) h147 h h467)
-        have h014 := of_nt (fun h => cup5 0 1 4 5 6 (by decide) h h145 h456)
-        have h567 := of_nt (fun h => cup5 1 4 5 6 7 (by decide) h145 h456 h)
-        have h013 := of_nt (fun h => sig_101 0 1 3 4 (by decide) h h014 h034)
-        have h136 := of_nf (fun h => cap4 0 1 3 6 (by decide) h013 h)
-        have h137 := of_nf (fun h => cap4 0 1 3 7 (by decide) h013 h)
-        have h056 := of_nf (fun h => cap4 0 5 6 7 (by decide) h h567)
-        have h256 := of_nf (fun h => cap4 2 5 6 7 (by decide) h h567)
-        have h356 := of_nf (fun h => cap4 3 5 6 7 (by decide) h h567)
-        have h235 := of_nt (fun h => cup5 1 2 3 5 6 (by decide) h123 h h356)
-        have h023 := of_nf (fun h => cap4 0 2 3 5 (by decide) h h235)
-        have h357 := of_nf (fun h => cap4 2 3 5 7 (by decide) h235 h)
-        exact no_mf5 0 1 2 3 4 (by decide) false true true h012 h013 h014 h023 h024 h123 h124 h034 h134 h234
+        have h234 : P 2 3 4 := Classical.byContradiction fun ht => no_cap4 (a := 1) (b := 2) (c := 3) (d := 4) (by decide) (by decide) (by decide) h123 ht
+        have h235 : P 2 3 5 := Classical.byContradiction fun ht => no_cap4 (a := 1) (b := 2) (c := 3) (d := 5) (by decide) (by decide) (by decide) h123 ht
+        by_cases h467 : P 4 6 7
+        ·
+          have h267 : P 2 6 7 := Classical.byContradiction fun ht => ht (q_pos_acd (a := 2) (b := 4) (c := 6) (d := 7) (by decide) (by decide) (by decide) h246 h467)
+          have h126 : ¬ P 1 2 6 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h012 ht h267
+          have h024 : ¬ P 0 2 4 := fun ht => no_cup5 (a := 0) (b := 2) (c := 4) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) ht h246 h467
+          have h346 : ¬ P 3 4 6 := fun ht => no_cup5 (a := 2) (b := 3) (c := 4) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h234 ht h467
+          have h257 : P 2 5 7 := Classical.byContradiction fun ht => no_cup4u (c0 := 2) (c1 := 4) (c2 := 6) (c3 := 7) (u := 5) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h246 h467 ht
+          have h134 : P 1 3 4 := Classical.byContradiction fun ht => no_cap4 (a := 1) (b := 3) (c := 4) (d := 6) (by decide) (by decide) (by decide) ht h346
+          have h125 : ¬ P 1 2 5 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 5) (e := 7) (by decide) (by decide) (by decide) (by decide) h012 ht h257
+          have h013 : ¬ P 0 1 3 := fun ht => no_cup4u (c0 := 0) (c1 := 1) (c2 := 3) (c3 := 4) (u := 2) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) ht h134 h024
+          have h345 : ¬ P 3 4 5 := fun ht => no_cup4u (c0 := 1) (c1 := 3) (c2 := 4) (c3 := 5) (u := 2) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h134 ht h125
+          have h135 : P 1 3 5 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 1) (c := 3) (d := 5) (by decide) (by decide) (by decide) h013 ht
+          have h456 : P 4 5 6 := Classical.byContradiction fun ht => no_cap4 (a := 3) (b := 4) (c := 5) (d := 6) (by decide) (by decide) (by decide) h345 ht
+          have h567 : ¬ P 5 6 7 := fun ht => no_cup5 (a := 2) (b := 4) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h245 h456 ht
+          have h356 : ¬ P 3 5 6 := fun ht => no_cup4u (c0 := 1) (c1 := 3) (c2 := 5) (c3 := 6) (u := 2) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h135 ht h126
+          exact no_cap4 (a := 3) (b := 5) (c := 6) (d := 7) (by decide) (by decide) (by decide) h356 h567
+        ·
+          have h346 : P 3 4 6 := Classical.byContradiction fun ht => no_cap4 (a := 3) (b := 4) (c := 6) (d := 7) (by decide) (by decide) (by decide) ht h467
+          have h256 : P 2 5 6 := Classical.byContradiction fun ht => no_cup4u (c0 := 2) (c1 := 3) (c2 := 4) (c3 := 6) (u := 5) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h234 h346 ht
+          have h125 : ¬ P 1 2 5 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 5) (e := 6) (by decide) (by decide) (by decide) (by decide) h012 ht h256
+          by_cases h013 : P 0 1 3
+          ·
+            have h134 : ¬ P 1 3 4 := fun ht => no_cup5 (a := 0) (b := 1) (c := 3) (d := 4) (e := 6) (by decide) (by decide) (by decide) (by decide) h013 ht h346
+            have h345 : P 3 4 5 := Classical.byContradiction fun ht => no_cap4 (a := 1) (b := 3) (c := 4) (d := 5) (by decide) (by decide) (by decide) h134 ht
+            have h456 : ¬ P 4 5 6 := fun ht => no_cup5 (a := 2) (b := 3) (c := 4) (d := 5) (e := 6) (by decide) (by decide) (by decide) (by decide) h234 h345 ht
+            have h567 : P 5 6 7 := Classical.byContradiction fun ht => no_cap4 (a := 4) (b := 5) (c := 6) (d := 7) (by decide) (by decide) (by decide) h456 ht
+            have h025 : ¬ P 0 2 5 := fun ht => no_cup5 (a := 0) (b := 2) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) ht h256 h567
+            have h356 : ¬ P 3 5 6 := fun ht => no_cup5 (a := 2) (b := 3) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h235 ht h567
+            have h135 : ¬ P 1 3 5 := fun ht => no_cup4u (c0 := 0) (c1 := 1) (c2 := 3) (c3 := 5) (u := 2) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h013 ht h025
+            exact no_cap4 (a := 1) (b := 3) (c := 5) (d := 6) (by decide) (by decide) (by decide) h135 h356
+          ·
+            have h134 : P 1 3 4 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 1) (c := 3) (d := 4) (by decide) (by decide) (by decide) h013 ht
+            have h345 : ¬ P 3 4 5 := fun ht => no_cup4u (c0 := 1) (c1 := 3) (c2 := 4) (c3 := 5) (u := 2) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h134 ht h125
+            have h126 : P 1 2 6 := Classical.byContradiction fun ht => no_cup4u (c0 := 1) (c1 := 3) (c2 := 4) (c3 := 6) (u := 2) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h134 h346 ht
+            have h457 : P 4 5 7 := Classical.byContradiction fun ht => no_cap4 (a := 3) (b := 4) (c := 5) (d := 7) (by decide) (by decide) (by decide) h345 ht
+            have h267 : ¬ P 2 6 7 := fun ht => no_cup5 (a := 0) (b := 1) (c := 2) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h012 h126 ht
+            exact no_cup4u (c0 := 2) (c1 := 4) (c2 := 5) (c3 := 7) (u := 6) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h245 h457 h267
   ·
-    cases h123 : o 1 2 3
+    have h123 : P 1 2 3 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 1) (c := 2) (d := 3) (by decide) (by decide) (by decide) h012 ht
+    have h124 : P 1 2 4 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 1) (c := 2) (d := 4) (by decide) (by decide) (by decide) h012 ht
+    have h125 : P 1 2 5 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 1) (c := 2) (d := 5) (by decide) (by decide) (by decide) h012 ht
+    by_cases h023 : P 0 2 3
     ·
-      have h234 := of_nf (fun h => cap4 1 2 3 4 (by decide) h123 h)
-      have h235 := of_nf (fun h => cap4 1 2 3 5 (by decide) h123 h)
-      have h236 := of_nf (fun h => cap4 1 2 3 6 (by decide) h123 h)
-      have h237 := of_nf (fun h => cap4 1 2 3 7 (by decide) h123 h)
-      cases h023 : o 0 2 3
+      by_cases h024 : P 0 2 4
       ·
-        cases h124 : o 1 2 4
+        by_cases h456 : P 4 5 6
         ·
-          have h245 := of_nf (fun h => cap4 1 2 4 5 (by decide) h124 h)
-          have h246 := of_nf (fun h => cap4 1 2 4 6 (by decide) h124 h)
-          have h247 := of_nf (fun h => cap4 1 2 4 7 (by decide) h124 h)
-          cases h024 : o 0 2 4
+          have h245 : ¬ P 2 4 5 := fun ht => no_cup5 (a := 0) (b := 2) (c := 4) (d := 5) (e := 6) (by decide) (by decide) (by decide) (by decide) h024 ht h456
+          have h457 : P 4 5 7 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 4) (c := 5) (d := 7) (by decide) (by decide) (by decide) h245 ht
+          by_cases h034 : P 0 3 4
           ·
-            cases h134 : o 1 3 4
-            ·
-              have h013 := of_nf (fun h => cap4 0 1 3 4 (by decide) h h134)
-              have h345 := of_nf (fun h => cap4 1 3 4 5 (by decide) h134 h)
-              have h346 := of_nf (fun h => cap4 1 3 4 6 (by decide) h134 h)
-              have h347 := of_nf (fun h => cap4 1 3 4 7 (by decide) h134 h)
-              have h456 := of_nt (fun h => cup5 2 3 4 5 6 (by decide) h234 h345 h)
-              have h457 := of_nt (fun h => cup5 2 3 4 5 7 (by decide) h234 h345 h)
-              have h467 := of_nt (fun h => cup5 2 3 4 6 7 (by decide) h234 h346 h)
-              have h045 := of_nf (fun h => cap4 0 4 5 6 (by decide) h h456)
-              have h046 := of_nf (fun h => cap4 0 4 6 7 (by decide) h h467)
-              have h145 := of_nf (fun h => cap4 1 4 5 6 (by decide) h h456)
-              have h146 := of_nf (fun h => cap4 1 4 6 7 (by decide) h h467)
-              have h567 := of_nf (fun h => cap4 4 5 6 7 (by decide) h456 h)
-              have h356 := of_nt (fun h => cup5 2 3 5 6 7 (by decide) h235 h h567)
-              have h035 := of_nf (fun h => cap4 0 3 5 6 (by decide) h h356)
-              have h135 := of_nf (fun h => cap4 1 3 5 6 (by decide) h h356)
-              have h357 := of_nt (fun h => cup5 0 1 3 5 7 (by decide) h013 h135 h)
-              have h015 := of_nf (fun h => sig_101 0 1 3 5 (by decide) h013 h h035)
-              have h156 := of_nt (fun h => cup5 0 1 5 6 7 (by decide) h015 h h567)
-              cases h256 : o 2 5 6
-              ·
-                have h025 := of_nf (fun h => cap4 0 2 5 6 (by decide) h h256)
-                have h125 := of_nf (fun h => cap4 1 2 5 6 (by decide) h h256)
-                have h257 := of_nt (fun h => cup5 0 1 2 5 7 (by decide) h012 h125 h)
-                exact no_mf5 2 3 4 5 6 (by decide) true true false h234 h235 h236 h245 h246 h345 h346 h256 h356 h456
-              ·
-                have h126 := of_nt (fun h => sig_101r 1 2 5 6 (by decide) h h156 h256)
-                have h125 := of_nt (fun h => sig_11_abd 1 2 5 6 (by decide) h h126 h256)
-                have h257 := of_nf (fun h => cap4 1 2 5 7 (by decide) h125 h)
-                have h267 := of_nf (fun h => cap4 1 2 6 7 (by decide) h126 h)
-                have h025 := of_nt (fun h => cup5 0 2 5 6 7 (by decide) h h256 h567)
-                exact no_mf5 0 1 2 3 5 (by decide) true false true h012 h013 h015 h023 h025 h123 h125 h035 h135 h235
-            ·
-              cases h034 : o 0 3 4
-              ·
-                have h014 := of_nt (fun h => sig_101r 0 1 3 4 (by decide) h h034 h134)
-                have h013 := of_nt (fun h => sig_11_abd 0 1 3 4 (by decide) h h014 h134)
-                have h135 := of_nf (fun h => cap4 0 1 3 5 (by decide) h013 h)
-                have h136 := of_nf (fun h => cap4 0 1 3 6 (by decide) h013 h)
-                have h137 := of_nf (fun h => cap4 0 1 3 7 (by decide) h013 h)
-                have h145 := of_nf (fun h => cap4 0 1 4 5 (by decide) h014 h)
-                have h146 := of_nf (fun h => cap4 0 1 4 6 (by decide) h014 h)
-                have h147 := of_nf (fun h => cap4 0 1 4 7 (by decide) h014 h)
-                have h345 := of_nf (fun h => cap4 0 3 4 5 (by decide) h034 h)
-                have h346 := of_nf (fun h => cap4 0 3 4 6 (by decide) h034 h)
-                have h347 := of_nf (fun h => cap4 0 3 4 7 (by decide) h034 h)
-                have h456 := of_nt (fun h => cup5 1 3 4 5 6 (by decide) h134 h345 h)
-                have h457 := of_nt (fun h => cup5 1 3 4 5 7 (by decide) h134 h345 h)
-                have h467 := of_nt (fun h => cup5 1 3 4 6 7 (by decide) h134 h346 h)
-                have h045 := of_nf (fun h => cap4 0 4 5 6 (by decide) h h456)
-                have h046 := of_nf (fun h => cap4 0 4 6 7 (by decide) h h467)
-                have h567 := of_nf (fun h => cap4 4 5 6 7 (by decide) h456 h)
-                have h356 := of_nt (fun h => cup5 1 3 5 6 7 (by decide) h135 h h567)
-                have h035 := of_nf (fun h => cap4 0 3 5 6 (by decide) h h356)
-                cases h256 : o 2 5 6
-                ·
-                  have h025 := of_nf (fun h => cap4 0 2 5 6 (by decide) h h256)
-                  have h125 := of_nf (fun h => cap4 1 2 5 6 (by decide) h h256)
-                  have h257 := of_nt (fun h => cup5 0 1 2 5 7 (by decide) h012 h125 h)
-                  exact no_mf5 2 3 4 5 6 (by decide) true true false h234 h235 h236 h245 h246 h345 h346 h256 h356 h456
-                ·
-                  have h257 := of_nf (fun h => sig_11_abd 2 5 6 7 (by decide) h256 h h567)
-                  have h267 := of_nf (fun h => sig_11_acd 2 5 6 7 (by decide) h256 h h567)
-                  have h125 := of_nt (fun h => cup5 0 1 2 5 6 (by decide) h012 h h256)
-                  have h126 := of_nt (fun h => cup5 0 1 2 6 7 (by decide) h012 h h267)
-                  have h025 := of_nt (fun h => cup5 0 2 5 6 7 (by decide) h h256 h567)
-                  exact no_mf5 1 2 3 4 5 (by decide) false true true h123 h124 h125 h134 h135 h234 h235 h145 h245 h345
-              ·
-                cases h013 : o 0 1 3
-                ·
-                  have h135 := of_nf (fun h => cap4 0 1 3 5 (by decide) h013 h)
-                  have h136 := of_nf (fun h => cap4 0 1 3 6 (by decide) h013 h)
-                  have h137 := of_nf (fun h => cap4 0 1 3 7 (by decide) h013 h)
-                  cases h345 : o 3 4 5
-                  ·
-                    have h456 := of_nf (fun h => cap4 3 4 5 6 (by decide) h345 h)
-                    have h457 := of_nf (fun h => cap4 3 4 5 7 (by decide) h345 h)
-                    have h567 := of_nt (fun h => cup5 2 4 5 6 7 (by decide) h245 h456 h)
-                    have h056 := of_nf (fun h => cap4 0 5 6 7 (by decide) h h567)
-                    have h156 := of_nf (fun h => cap4 1 5 6 7 (by decide) h h567)
-                    have h256 := of_nf (fun h => sig_101r 2 4 5 6 (by decide) h246 h h456)
-                    have h257 := of_nf (fun h => sig_101r 2 4 5 7 (by decide) h247 h h457)
-                    have h356 := of_nf (fun h => cap4 3 5 6 7 (by decide) h h567)
-                    have h125 := of_nt (fun h => cup5 0 1 2 5 6 (by decide) h012 h h256)
-                    cases h126 : o 1 2 6
-                    ·
-                      have h267 := of_nf (fun h => cap4 1 2 6 7 (by decide) h126 h)
-                      exact no_mf5 1 2 3 5 6 (by decide) false true true h123 h125 h126 h135 h136 h235 h236 h156 h256 h356
-                    ·
-                      have h016 := of_nf (fun h => sig_11_abd 0 1 2 6 (by decide) h012 h h126)
-                      have h026 := of_nf (fun h => sig_11_acd 0 1 2 6 (by decide) h012 h h126)
-                      have h036 := of_nf (fun h => sig_010 0 1 3 6 (by decide) h013 h016 h)
-                      have h046 := of_nf (fun h => sig_010 0 2 4 6 (by decide) h024 h026 h)
-                      have h146 := of_nf (fun h => sig_010 1 2 4 6 (by decide) h124 h126 h)
-                      have h267 := of_nt (fun h => cup5 0 1 2 6 7 (by decide) h012 h126 h)
-                      have h367 := of_nt (fun h => sig_101r 2 3 6 7 (by decide) h237 h267 h)
-                      have h467 := of_nt (fun h => sig_101r 2 4 6 7 (by decide) h247 h267 h)
-                      have h346 := of_nf (fun h => cap4 3 4 6 7 (by decide) h h467)
-                      exact no_mf5 2 4 5 6 7 (by decide) true true false h245 h246 h247 h256 h257 h456 h457 h267 h467 h567
-                  ·
-                    have h035 := of_nf (fun h => sig_11_abd 0 3 4 5 (by decide) h034 h h345)
-                    have h045 := of_nf (fun h => sig_11_acd 0 3 4 5 (by decide) h034 h h345)
-                    have h145 := of_nf (fun h => sig_101r 1 3 4 5 (by decide) h135 h h345)
-                    have h456 := of_nt (fun h => cup5 0 3 4 5 6 (by decide) h034 h345 h)
-                    have h457 := of_nt (fun h => cup5 0 3 4 5 7 (by decide) h034 h345 h)
-                    have h567 := of_nf (fun h => cap4 4 5 6 7 (by decide) h456 h)
-                    have h356 := of_nt (fun h => cup5 0 3 5 6 7 (by decide) h035 h h567)
-                    cases h125 : o 1 2 5
-                    ·
-                      have h256 := of_nf (fun h => cap4 1 2 5 6 (by decide) h125 h)
-                      have h257 := of_nf (fun h => cap4 1 2 5 7 (by decide) h125 h)
-                      have h267 := of_nf (fun h => sig_101r 2 5 6 7 (by decide) h257 h h567)
-                      have h126 := of_nt (fun h => cup5 0 1 2 6 7 (by decide) h012 h h267)
-                      have h025 := of_nt (fun h => cup5 0 2 5 6 7 (by decide) h h256 h567)
-                      exact no_mf5 0 2 3 4 5 (by decide) false true true h023 h024 h025 h034 h035 h234 h235 h045 h245 h345
-                    ·
-                      have h015 := of_nf (fun h => sig_11_abd 0 1 2 5 (by decide) h012 h h125)
-                      have h025 := of_nf (fun h => sig_11_acd 0 1 2 5 (by decide) h012 h h125)
-                      have h256 := of_nt (fun h => cup5 0 1 2 5 6 (by decide) h012 h125 h)
-                      have h257 := of_nt (fun h => cup5 0 1 2 5 7 (by decide) h012 h125 h)
-                      have h156 := of_nt (fun h => cup5 0 1 5 6 7 (by decide) h015 h h567)
-                      have h357 := of_nt (fun h => sig_101r 2 3 5 7 (by decide) h237 h257 h)
-                      cases h346 : o 3 4 6
-                      ·
-                        have h467 := of_nf (fun h => cap4 3 4 6 7 (by decide) h346 h)
-                        have h267 := of_nf (fun h => sig_101r 2 4 6 7 (by decide) h247 h h467)
-                        have h126 := of_nt (fun h => cup5 0 1 2 6 7 (by decide) h012 h h267)
-                        exact no_mf5 2 4 5 6 7 (by decide) true false true h245 h246 h247 h256 h257 h456 h457 h267 h467 h567
-                      ·
-                        have h036 := of_nf (fun h => sig_11_abd 0 3 4 6 (by decide) h034 h h346)
-                        have h046 := of_nf (fun h => sig_11_acd 0 3 4 6 (by decide) h034 h h346)
-                        have h146 := of_nf (fun h => sig_101r 1 3 4 6 (by decide) h136 h h346)
-                        have h467 := of_nt (fun h => cup5 0 3 4 6 7 (by decide) h034 h346 h)
-                        exact no_mf5 1 3 4 5 6 (by decide) true true false h134 h135 h136 h145 h146 h345 h346 h156 h356 h456
-                ·
-                  have h014 := of_nf (fun h => sig_101 0 1 3 4 (by decide) h013 h h034)
-                  have h345 := of_nt (fun h => cup5 0 1 3 4 5 (by decide) h013 h134 h)
-                  have h346 := of_nt (fun h => cup5 0 1 3 4 6 (by decide) h013 h134 h)
-                  have h347 := of_nt (fun h => cup5 0 1 3 4 7 (by decide) h013 h134 h)
-                  exact no_mf5 0 1 2 3 4 (by decide) true false true h012 h013 h014 h023 h024 h123 h124 h034 h134 h234
+            have h345 : ¬ P 3 4 5 := fun ht => no_cup5 (a := 0) (b := 3) (c := 4) (d := 5) (e := 6) (by decide) (by decide) (by decide) (by decide) h034 ht h456
+            have h234 : P 2 3 4 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 3) (c := 4) (d := 5) (by decide) (by decide) (by decide) ht h345
+            have h346 : ¬ P 3 4 6 := fun ht => no_cup5 (a := 0) (b := 2) (c := 3) (d := 4) (e := 6) (by decide) (by decide) (by decide) (by decide) h023 h234 ht
+            have h347 : ¬ P 3 4 7 := fun ht => no_cup5 (a := 0) (b := 2) (c := 3) (d := 4) (e := 7) (by decide) (by decide) (by decide) (by decide) h023 h234 ht
+            have h014 : P 0 1 4 := Classical.byContradiction fun ht => no_cup4u (c0 := 0) (c1 := 2) (c2 := 3) (c3 := 4) (u := 1) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h023 h234 ht
+            have h467 : P 4 6 7 := Classical.byContradiction fun ht => no_cap4 (a := 3) (b := 4) (c := 6) (d := 7) (by decide) (by decide) (by decide) h346 ht
+            have h145 : ¬ P 1 4 5 := fun ht => no_cup5 (a := 0) (b := 1) (c := 4) (d := 5) (e := 6) (by decide) (by decide) (by decide) (by decide) h014 ht h456
+            have h146 : ¬ P 1 4 6 := fun ht => no_cup5 (a := 0) (b := 1) (c := 4) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h014 ht h467
+            have h235 : ¬ P 2 3 5 := fun ht => no_cup4u (c0 := 1) (c1 := 2) (c2 := 3) (c3 := 5) (u := 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h123 ht h145
+            have h256 : ¬ P 2 5 6 := fun ht => no_cup4u (c0 := 1) (c1 := 2) (c2 := 5) (c3 := 6) (u := 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h125 ht h146
+            have h356 : P 3 5 6 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 3) (c := 5) (d := 6) (by decide) (by decide) (by decide) h235 ht
+            have h567 : P 5 6 7 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 5) (c := 6) (d := 7) (by decide) (by decide) (by decide) h256 ht
+            exact no_cup4u (c0 := 3) (c1 := 5) (c2 := 6) (c3 := 7) (u := 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h356 h567 h347
           ·
-            have h014 := of_nf (fun h => sig_101 0 1 2 4 (by decide) h012 h h024)
-            have h034 := of_nf (fun h => sig_010 0 2 3 4 (by decide) h023 h024 h)
-            have h025 := of_nf (fun h => sig_11_abd 0 2 4 5 (by decide) h024 h h245)
-            have h045 := of_nf (fun h => sig_11_acd 0 2 4 5 (by decide) h024 h h245)
-            have h026 := of_nf (fun h => sig_11_abd 0 2 4 6 (by decide) h024 h h246)
-            have h046 := of_nf (fun h => sig_11_acd 0 2 4 6 (by decide) h024 h h246)
-            have h027 := of_nf (fun h => sig_11_abd 0 2 4 7 (by decide) h024 h h247)
-            have h047 := of_nf (fun h => sig_11_acd 0 2 4 7 (by decide) h024 h h247)
-            have h035 := of_nf (fun h => sig_101 0 3 4 5 (by decide) h034 h h045)
-            have h036 := of_nf (fun h => sig_101 0 3 4 6 (by decide) h034 h h046)
-            have h037 := of_nf (fun h => sig_101 0 3 4 7 (by decide) h034 h h047)
-            have h456 := of_nt (fun h => cup5 0 2 4 5 6 (by decide) h024 h245 h)
-            have h457 := of_nt (fun h => cup5 0 2 4 5 7 (by decide) h024 h245 h)
-            have h467 := of_nt (fun h => cup5 0 2 4 6 7 (by decide) h024 h246 h)
-            have h015 := of_nf (fun h => sig_101 0 1 2 5 (by decide) h012 h h025)
-            have h016 := of_nf (fun h => sig_101 0 1 2 6 (by decide) h012 h h026)
-            have h017 := of_nf (fun h => sig_101 0 1 2 7 (by decide) h012 h h027)
-            have h145 := of_nf (fun h => cap4 1 4 5 6 (by decide) h h456)
-            have h146 := of_nf (fun h => cap4 1 4 6 7 (by decide) h h467)
-            have h345 := of_nf (fun h => cap4 3 4 5 6 (by decide) h h456)
-            have h346 := of_nf (fun h => cap4 3 4 6 7 (by decide) h h467)
-            have h567 := of_nf (fun h => cap4 4 5 6 7 (by decide) h456 h)
-            have h156 := of_nt (fun h => cup5 0 1 5 6 7 (by decide) h015 h h567)
-            have h256 := of_nt (fun h => cup5 0 2 5 6 7 (by decide) h025 h h567)
-            have h356 := of_nt (fun h => cup5 0 3 5 6 7 (by decide) h035 h h567)
-            exact no_mf5 2 3 4 5 6 (by decide) true true false h234 h235 h236 h245 h246 h345 h346 h256 h356 h456
+            have h345 : P 3 4 5 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 3) (c := 4) (d := 5) (by decide) (by decide) (by decide) h034 ht
+            have h134 : ¬ P 1 3 4 := fun ht => no_cup5 (a := 1) (b := 3) (c := 4) (d := 5) (e := 6) (by decide) (by decide) (by decide) (by decide) ht h345 h456
+            have h567 : ¬ P 5 6 7 := fun ht => no_cup5 (a := 3) (b := 4) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h345 h456 ht
+            have h367 : P 3 6 7 := Classical.byContradiction fun ht => no_cup4u (c0 := 3) (c1 := 4) (c2 := 5) (c3 := 7) (u := 6) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h345 h457 ht
+            have h013 : P 0 1 3 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 1) (c := 3) (d := 4) (by decide) (by decide) (by decide) ht h134
+            have h256 : P 2 5 6 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 5) (c := 6) (d := 7) (by decide) (by decide) (by decide) ht h567
+            have h136 : ¬ P 1 3 6 := fun ht => no_cup5 (a := 0) (b := 1) (c := 3) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h013 ht h367
+            exact no_cup4u (c0 := 1) (c1 := 2) (c2 := 5) (c3 := 6) (u := 3) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h125 h256 h136
         ·
-          have h014 := of_nf (fun h => sig_11_abd 0 1 2 4 (by decide) h012 h h124)
-          have h024 := of_nf (fun h => sig_11_acd 0 1 2 4 (by decide) h012 h h124)
-          have h034 := of_nf (fun h => sig_010 0 2 3 4 (by decide) h023 h024 h)
-          have h134 := of_nf (fun h => sig_010 1 2 3 4 (by decide) h123 h124 h)
-          have h245 := of_nt (fun h => cup5 0 1 2 4 5 (by decide) h012 h124 h)
-          have h246 := of_nt (fun h => cup5 0 1 2 4 6 (by decide) h012 h124 h)
-          have h247 := of_nt (fun h => cup5 0 1 2 4 7 (by decide) h012 h124 h)
-          have h345 := of_nt (fun h => sig_101r 2 3 4 5 (by decide) h235 h245 h)
-          have h346 := of_nt (fun h => sig_101r 2 3 4 6 (by decide) h236 h246 h)
-          have h347 := of_nt (fun h => sig_101r 2 3 4 7 (by decide) h237 h247 h)
-          have h456 := of_nf (fun h => cap4 2 4 5 6 (by decide) h245 h)
-          have h457 := of_nf (fun h => cap4 2 4 5 7 (by decide) h245 h)
-          have h467 := of_nf (fun h => cap4 2 4 6 7 (by decide) h246 h)
-          have h145 := of_nt (fun h => cup5 0 1 4 5 6 (by decide) h014 h h456)
-          have h146 := of_nt (fun h => cup5 0 1 4 6 7 (by decide) h014 h h467)
-          cases h356 : o 3 5 6
-          ·
-            have h035 := of_nf (fun h => cap4 0 3 5 6 (by decide) h h356)
-            have h135 := of_nf (fun h => cap4 1 3 5 6 (by decide) h h356)
-            have h567 := of_nf (fun h => cap4 3 5 6 7 (by decide) h356 h)
-            have h045 := of_nt (fun h => cup5 0 4 5 6 7 (by decide) h h456 h567)
-            cases h257 : o 2 5 7
-            ·
-              have h025 := of_nf (fun h => cap4 0 2 5 7 (by decide) h h257)
-              have h125 := of_nf (fun h => cap4 1 2 5 7 (by decide) h h257)
-              have h357 := of_nt (fun h => sig_101r 2 3 5 7 (by decide) h237 h257 h)
-              have h256 := of_nt (fun h => sig_11_abd 2 5 6 7 (by decide) h h257 h567)
-              have h015 := of_nf (fun h => sig_101 0 1 2 5 (by decide) h012 h h025)
-              have h156 := of_nt (fun h => cup5 0 1 5 6 7 (by decide) h015 h h567)
-              exact no_mf5 0 1 2 4 5 (by decide) true true false h012 h014 h015 h024 h025 h124 h125 h045 h145 h245
-            ·
-              have h267 := of_nf (fun h => sig_101r 2 5 6 7 (by decide) h257 h h567)
-              have h125 := of_nt (fun h => cup5 0 1 2 5 7 (by decide) h012 h h257)
-              have h126 := of_nt (fun h => cup5 0 1 2 6 7 (by decide) h012 h h267)
-              have h256 := of_nf (fun h => cap4 1 2 5 6 (by decide) h125 h)
-              have h025 := of_nt (fun h => cup5 0 2 5 6 7 (by decide) h h256 h567)
-              exact no_mf5 2 4 5 6 7 (by decide) false true true h245 h246 h247 h256 h257 h456 h457 h267 h467 h567
-          ·
-            have h256 := of_nf (fun h => sig_101r 2 3 5 6 (by decide) h236 h h356)
-            have h125 := of_nt (fun h => cup5 0 1 2 5 6 (by decide) h012 h h256)
-            have h567 := of_nt (fun h => cup5 2 3 5 6 7 (by decide) h235 h356 h)
-            exact no_mf5 2 3 4 5 6 (by decide) true false true h234 h235 h236 h245 h246 h345 h346 h256 h356 h456
+          have h245 : P 2 4 5 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 4) (c := 5) (d := 6) (by decide) (by decide) (by decide) ht h456
+          have h345 : P 3 4 5 := Classical.byContradiction fun ht => no_cap4 (a := 3) (b := 4) (c := 5) (d := 6) (by decide) (by decide) (by decide) ht h456
+          have h567 : P 5 6 7 := Classical.byContradiction fun ht => no_cap4 (a := 4) (b := 5) (c := 6) (d := 7) (by decide) (by decide) (by decide) h456 ht
+          have h234 : ¬ P 2 3 4 := fun ht => no_cup5 (a := 0) (b := 2) (c := 3) (d := 4) (e := 5) (by decide) (by decide) (by decide) (by decide) h023 ht h345
+          have h015 : P 0 1 5 := Classical.byContradiction fun ht => no_cup4u (c0 := 0) (c1 := 2) (c2 := 4) (c3 := 5) (u := 1) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h024 h245 ht
+          have h135 : P 1 3 5 := Classical.byContradiction fun ht => no_cup4u (c0 := 1) (c1 := 2) (c2 := 4) (c3 := 5) (u := 3) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h124 h245 ht
+          have h346 : P 3 4 6 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 3) (c := 4) (d := 6) (by decide) (by decide) (by decide) h234 ht
+          have h156 : ¬ P 1 5 6 := fun ht => no_cup5 (a := 0) (b := 1) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h015 ht h567
+          have h246 : ¬ P 2 4 6 := fun ht => no_cup4u (c0 := 1) (c1 := 2) (c2 := 4) (c3 := 6) (u := 5) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h124 ht h156
+          have h134 : ¬ P 1 3 4 := fun ht => no_cup4u (c0 := 1) (c1 := 3) (c2 := 4) (c3 := 6) (u := 5) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) ht h346 h156
+          have h013 : P 0 1 3 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 1) (c := 3) (d := 4) (by decide) (by decide) (by decide) ht h134
+          have h467 : P 4 6 7 := Classical.byContradiction fun ht => no_cap4 (a := 2) (b := 4) (c := 6) (d := 7) (by decide) (by decide) (by decide) h246 ht
+          have h357 : ¬ P 3 5 7 := fun ht => no_cup5 (a := 0) (b := 1) (c := 3) (d := 5) (e := 7) (by decide) (by decide) (by decide) (by decide) h013 h135 ht
+          exact no_cup4u (c0 := 3) (c1 := 4) (c2 := 6) (c3 := 7) (u := 5) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h346 h467 h357
       ·
-        have h013 := of_nf (fun h => sig_101 0 1 2 3 (by decide) h012 h h023)
-        have h024 := of_nf (fun h => sig_11_abd 0 2 3 4 (by decide) h023 h h234)
-        have h034 := of_nf (fun h => sig_11_acd 0 2 3 4 (by decide) h023 h h234)
-        have h025 := of_nf (fun h => sig_11_abd 0 2 3 5 (by decide) h023 h h235)
-        have h035 := of_nf (fun h => sig_11_acd 0 2 3 5 (by decide) h023 h h235)
-        have h026 := of_nf (fun h => sig_11_abd 0 2 3 6 (by decide) h023 h h236)
-        have h036 := of_nf (fun h => sig_11_acd 0 2 3 6 (by decide) h023 h h236)
-        have h027 := of_nf (fun h => sig_11_abd 0 2 3 7 (by decide) h023 h h237)
-        have h037 := of_nf (fun h => sig_11_acd 0 2 3 7 (by decide) h023 h h237)
-        have h345 := of_nt (fun h => cup5 0 2 3 4 5 (by decide) h023 h234 h)
-        have h346 := of_nt (fun h => cup5 0 2 3 4 6 (by decide) h023 h234 h)
-        have h347 := of_nt (fun h => cup5 0 2 3 4 7 (by decide) h023 h234 h)
-        have h356 := of_nt (fun h => cup5 0 2 3 5 6 (by decide) h023 h235 h)
-        have h357 := of_nt (fun h => cup5 0 2 3 5 7 (by decide) h023 h235 h)
-        have h367 := of_nt (fun h => cup5 0 2 3 6 7 (by decide) h023 h236 h)
-        have h014 := of_nf (fun h => sig_101 0 1 2 4 (by decide) h012 h h024)
-        have h015 := of_nf (fun h => sig_101 0 1 2 5 (by decide) h012 h h025)
-        have h016 := of_nf (fun h => sig_101 0 1 2 6 (by decide) h012 h h026)
-        have h017 := of_nf (fun h => sig_101 0 1 2 7 (by decide) h012 h h027)
-        have h134 := of_nf (fun h => cap4 1 3 4 5 (by decide) h h345)
-        have h135 := of_nf (fun h => cap4 1 3 5 6 (by decide) h h356)
-        have h136 := of_nf (fun h => cap4 1 3 6 7 (by decide) h h367)
-        have h456 := of_nf (fun h => cap4 3 4 5 6 (by decide) h345 h)
-        have h457 := of_nf (fun h => cap4 3 4 5 7 (by decide) h345 h)
-        have h467 := of_nf (fun h => cap4 3 4 6 7 (by decide) h346 h)
-        have h567 := of_nf (fun h => cap4 3 5 6 7 (by decide) h356 h)
-        have h145 := of_nt (fun h => cup5 0 1 4 5 6 (by decide) h014 h h456)
-        have h146 := of_nt (fun h => cup5 0 1 4 6 7 (by decide) h014 h h467)
-        have h156 := of_nt (fun h => cup5 0 1 5 6 7 (by decide) h015 h h567)
-        have h245 := of_nt (fun h => cup5 0 2 4 5 6 (by decide) h024 h h456)
-        have h246 := of_nt (fun h => cup5 0 2 4 6 7 (by decide) h024 h h467)
-        have h256 := of_nt (fun h => cup5 0 2 5 6 7 (by decide) h025 h h567)
-        have h045 := of_nt (fun h => cup5 0 4 5 6 7 (by decide) h h456 h567)
-        exact no_mf5 0 1 3 4 5 (by decide) true true false h013 h014 h015 h034 h035 h134 h135 h045 h145 h345
+        have h245 : P 2 4 5 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 2) (c := 4) (d := 5) (by decide) (by decide) (by decide) h024 ht
+        have h246 : P 2 4 6 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 2) (c := 4) (d := 6) (by decide) (by decide) (by decide) h024 ht
+        have h456 : ¬ P 4 5 6 := fun ht => no_cup5 (a := 1) (b := 2) (c := 4) (d := 5) (e := 6) (by decide) (by decide) (by decide) (by decide) h124 h245 ht
+        have h135 : P 1 3 5 := Classical.byContradiction fun ht => no_cup4u (c0 := 1) (c1 := 2) (c2 := 4) (c3 := 5) (u := 3) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h124 h245 ht
+        have h156 : P 1 5 6 := Classical.byContradiction fun ht => no_cup4u (c0 := 1) (c1 := 2) (c2 := 4) (c3 := 6) (u := 5) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h124 h246 ht
+        have h567 : P 5 6 7 := Classical.byContradiction fun ht => no_cap4 (a := 4) (b := 5) (c := 6) (d := 7) (by decide) (by decide) (by decide) h456 ht
+        have h015 : ¬ P 0 1 5 := fun ht => no_cup5 (a := 0) (b := 1) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) ht h156 h567
+        have h356 : ¬ P 3 5 6 := fun ht => no_cup5 (a := 1) (b := 3) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h135 ht h567
+        have h235 : ¬ P 2 3 5 := fun ht => no_cup4u (c0 := 0) (c1 := 2) (c2 := 3) (c3 := 5) (u := 1) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h023 ht h015
+        exact no_cap4 (a := 2) (b := 3) (c := 5) (d := 6) (by decide) (by decide) (by decide) h235 h356
     ·
-      have h013 := of_nf (fun h => sig_11_abd 0 1 2 3 (by decide) h012 h h123)
-      have h023 := of_nf (fun h => sig_11_acd 0 1 2 3 (by decide) h012 h h123)
-      have h234 := of_nt (fun h => cup5 0 1 2 3 4 (by decide) h012 h123 h)
-      have h235 := of_nt (fun h => cup5 0 1 2 3 5 (by decide) h012 h123 h)
-      have h236 := of_nt (fun h => cup5 0 1 2 3 6 (by decide) h012 h123 h)
-      have h237 := of_nt (fun h => cup5 0 1 2 3 7 (by decide) h012 h123 h)
-      have h345 := of_nf (fun h => cap4 2 3 4 5 (by decide) h234 h)
-      have h346 := of_nf (fun h => cap4 2 3 4 6 (by decide) h234 h)
-      have h347 := of_nf (fun h => cap4 2 3 4 7 (by decide) h234 h)
-      have h356 := of_nf (fun h => cap4 2 3 5 6 (by decide) h235 h)
-      have h357 := of_nf (fun h => cap4 2 3 5 7 (by decide) h235 h)
-      have h367 := of_nf (fun h => cap4 2 3 6 7 (by decide) h236 h)
-      have h134 := of_nt (fun h => cup5 0 1 3 4 5 (by decide) h013 h h345)
-      have h135 := of_nt (fun h => cup5 0 1 3 5 6 (by decide) h013 h h356)
-      have h136 := of_nt (fun h => cup5 0 1 3 6 7 (by decide) h013 h h367)
-      cases h137 : o 1 3 7
-      ·
-        cases h124 : o 1 2 4
-        ·
-          have h245 := of_nf (fun h => cap4 1 2 4 5 (by decide) h124 h)
-          have h246 := of_nf (fun h => cap4 1 2 4 6 (by decide) h124 h)
-          have h247 := of_nf (fun h => cap4 1 2 4 7 (by decide) h124 h)
-          cases h456 : o 4 5 6
-          ·
-            have h045 := of_nf (fun h => cap4 0 4 5 6 (by decide) h h456)
-            have h145 := of_nf (fun h => cap4 1 4 5 6 (by decide) h h456)
-            have h567 := of_nf (fun h => cap4 4 5 6 7 (by decide) h456 h)
-            have h035 := of_nt (fun h => cup5 0 3 5 6 7 (by decide) h h356 h567)
-            have h034 := of_nt (fun h => sig_101 0 3 4 5 (by decide) h h035 h045)
-            cases h257 : o 2 5 7
-            ·
-              have h025 := of_nf (fun h => cap4 0 2 5 7 (by decide) h h257)
-              have h125 := of_nf (fun h => cap4 1 2 5 7 (by decide) h h257)
-              have h457 := of_nt (fun h => sig_101r 2 4 5 7 (by decide) h247 h257 h)
-              have h256 := of_nt (fun h => sig_11_abd 2 5 6 7 (by decide) h h257 h567)
-              have h015 := of_nf (fun h => sig_101 0 1 2 5 (by decide) h012 h h025)
-              have h156 := of_nt (fun h => cup5 0 1 5 6 7 (by decide) h015 h h567)
-              exact no_mf5 0 1 2 3 5 (by decide) true true false h012 h013 h015 h023 h025 h123 h125 h035 h135 h235
-            ·
-              have h267 := of_nf (fun h => sig_101r 2 5 6 7 (by decide) h257 h h567)
-              have h125 := of_nt (fun h => cup5 0 1 2 5 7 (by decide) h012 h h257)
-              have h126 := of_nt (fun h => cup5 0 1 2 6 7 (by decide) h012 h h267)
-              have h256 := of_nf (fun h => cap4 1 2 5 6 (by decide) h125 h)
-              have h025 := of_nt (fun h => cup5 0 2 5 6 7 (by decide) h h256 h567)
-              exact no_mf5 2 3 5 6 7 (by decide) false true true h235 h236 h237 h256 h257 h356 h357 h267 h367 h567
-          ·
-            have h256 := of_nf (fun h => sig_101r 2 4 5 6 (by decide) h246 h h456)
-            have h125 := of_nt (fun h => cup5 0 1 2 5 6 (by decide) h012 h h256)
-            have h024 := of_nt (fun h => cup5 0 2 4 5 6 (by decide) h h245 h456)
-            have h034 := of_nt (fun h => cup5 0 3 4 5 6 (by decide) h h345 h456)
-            have h567 := of_nt (fun h => cup5 2 4 5 6 7 (by decide) h245 h456 h)
-            exact no_mf5 2 3 4 5 6 (by decide) false true true h234 h235 h236 h245 h246 h345 h346 h256 h356 h456
-        ·
-          have h014 := of_nf (fun h => sig_11_abd 0 1 2 4 (by decide) h012 h h124)
-          have h024 := of_nf (fun h => sig_11_acd 0 1 2 4 (by decide) h012 h h124)
-          have h245 := of_nt (fun h => cup5 0 1 2 4 5 (by decide) h012 h124 h)
-          have h246 := of_nt (fun h => cup5 0 1 2 4 6 (by decide) h012 h124 h)
-          have h247 := of_nt (fun h => cup5 0 1 2 4 7 (by decide) h012 h124 h)
-          have h456 := of_nf (fun h => cap4 2 4 5 6 (by decide) h245 h)
-          have h457 := of_nf (fun h => cap4 2 4 5 7 (by decide) h245 h)
-          have h467 := of_nf (fun h => cap4 2 4 6 7 (by decide) h246 h)
-          have h145 := of_nt (fun h => cup5 0 1 4 5 6 (by decide) h014 h h456)
-          have h146 := of_nt (fun h => cup5 0 1 4 6 7 (by decide) h014 h h467)
-          have h034 := of_nt (fun h => cup5 0 3 4 5 6 (by decide) h h345 h456)
-          have h567 := of_nt (fun h => cup5 3 4 5 6 7 (by decide) h345 h456 h)
-          exact no_mf5 0 1 2 3 4 (by decide) true true false h012 h013 h014 h023 h024 h123 h124 h034 h134 h234
-      ·
-        have h017 := of_nf (fun h => sig_11_abd 0 1 3 7 (by decide) h013 h h137)
-        have h037 := of_nf (fun h => sig_11_acd 0 1 3 7 (by decide) h013 h h137)
-        have h027 := of_nf (fun h => sig_101 0 2 3 7 (by decide) h023 h h037)
-        have h047 := of_nf (fun h => sig_101r 0 3 4 7 (by decide) h037 h h347)
-        have h057 := of_nf (fun h => sig_101r 0 3 5 7 (by decide) h037 h h357)
-        have h067 := of_nf (fun h => sig_101r 0 3 6 7 (by decide) h037 h h367)
-        have h127 := of_nf (fun h => sig_101 1 2 3 7 (by decide) h123 h h137)
-        have h147 := of_nf (fun h => sig_010 1 3 4 7 (by decide) h134 h137 h)
-        have h157 := of_nf (fun h => sig_010 1 3 5 7 (by decide) h135 h137 h)
-        have h167 := of_nf (fun h => sig_010 1 3 6 7 (by decide) h136 h137 h)
-        cases h124 : o 1 2 4
-        ·
-          have h245 := of_nf (fun h => cap4 1 2 4 5 (by decide) h124 h)
-          have h246 := of_nf (fun h => cap4 1 2 4 6 (by decide) h124 h)
-          have h247 := of_nf (fun h => cap4 1 2 4 7 (by decide) h124 h)
-          cases h457 : o 4 5 7
-          ·
-            have h045 := of_nf (fun h => cap4 0 4 5 7 (by decide) h h457)
-            have h145 := of_nf (fun h => cap4 1 4 5 7 (by decide) h h457)
-            cases h456 : o 4 5 6
-            ·
-              have h567 := of_nf (fun h => cap4 4 5 6 7 (by decide) h456 h)
-              have h035 := of_nt (fun h => cup5 0 3 5 6 7 (by decide) h h356 h567)
-              have h034 := of_nt (fun h => sig_101 0 3 4 5 (by decide) h h035 h045)
-              cases h015 : o 0 1 5
-              ·
-                have h025 := of_nt (fun h => sig_101 0 1 2 5 (by decide) h012 h015 h)
-                have h125 := of_nt (fun h => sig_11_abd 0 1 2 5 (by decide) h012 h015 h)
-                have h014 := of_nt (fun h => sig_101 0 1 4 5 (by decide) h h015 h045)
-                have h146 := of_nf (fun h => cap4 0 1 4 6 (by decide) h014 h)
-                have h156 := of_nf (fun h => cap4 0 1 5 6 (by decide) h015 h)
-                have h024 := of_nt (fun h => sig_101 0 2 4 5 (by decide) h h025 h045)
-                have h256 := of_nf (fun h => cap4 0 2 5 6 (by decide) h025 h)
-                have h257 := of_nf (fun h => cap4 0 2 5 7 (by decide) h025 h)
-                have h267 := of_nf (fun h => sig_101r 2 5 6 7 (by decide) h257 h h567)
-                have h126 := of_nt (fun h => cup5 0 1 2 6 7 (by decide) h012 h h267)
-                exact no_mf5 2 3 5 6 7 (by decide) false true true h235 h236 h237 h256 h257 h356 h357 h267 h367 h567
-              ·
-                have h156 := of_nt (fun h => cup5 0 1 5 6 7 (by decide) h015 h h567)
-                cases h025 : o 0 2 5
-                ·
-                  have h125 := of_nt (fun h => sig_101r 0 1 2 5 (by decide) h015 h025 h)
-                  have h024 := of_nt (fun h => sig_101 0 2 4 5 (by decide) h h025 h045)
-                  have h256 := of_nf (fun h => cap4 0 2 5 6 (by decide) h025 h)
-                  have h257 := of_nf (fun h => cap4 0 2 5 7 (by decide) h025 h)
-                  have h126 := of_nt (fun h => sig_010 1 2 5 6 (by decide) h125 h h156)
-                  have h267 := of_nf (fun h => cap4 1 2 6 7 (by decide) h126 h)
-                  exact no_mf5 2 3 5 6 7 (by decide) false true true h235 h236 h237 h256 h257 h356 h357 h267 h367 h567
-                ·
-                  have h256 := of_nt (fun h => cup5 0 2 5 6 7 (by decide) h025 h h567)
-                  have h125 := of_nf (fun h => cap4 1 2 5 6 (by decide) h h256)
-                  have h257 := of_nt (fun h => cup5 0 1 2 5 7 (by decide) h012 h125 h)
-                  exact no_mf5 0 1 2 3 5 (by decide) true true false h012 h013 h015 h023 h025 h123 h125 h035 h135 h235
-            ·
-              have h046 := of_nf (fun h => sig_11_abd 0 4 5 6 (by decide) h045 h h456)
-              have h056 := of_nf (fun h => sig_11_acd 0 4 5 6 (by decide) h045 h h456)
-              have h146 := of_nf (fun h => sig_11_abd 1 4 5 6 (by decide) h145 h h456)
-              have h156 := of_nf (fun h => sig_11_acd 1 4 5 6 (by decide) h145 h h456)
-              have h256 := of_nf (fun h => sig_101r 2 4 5 6 (by decide) h246 h h456)
-              have h467 := of_nt (fun h => sig_101 4 5 6 7 (by decide) h456 h457 h)
-              have h567 := of_nt (fun h => sig_11_abd 4 5 6 7 (by decide) h456 h457 h)
-              have h125 := of_nt (fun h => cup5 0 1 2 5 6 (by decide) h012 h h256)
-              have h014 := of_nt (fun h => cup5 0 1 4 5 6 (by decide) h h145 h456)
-              have h024 := of_nt (fun h => cup5 0 2 4 5 6 (by decide) h h245 h456)
-              have h034 := of_nt (fun h => cup5 0 3 4 5 6 (by decide) h h345 h456)
-              exact no_mf5 1 3 4 5 6 (by decide) false true true h134 h135 h136 h145 h146 h345 h346 h156 h356 h456
-          ·
-            have h257 := of_nf (fun h => sig_101r 2 4 5 7 (by decide) h247 h h457)
-            have h125 := of_nt (fun h => cup5 0 1 2 5 7 (by decide) h012 h h257)
-            have h024 := of_nt (fun h => cup5 0 2 4 5 7 (by decide) h h245 h457)
-            have h034 := of_nt (fun h => cup5 0 3 4 5 7 (by decide) h h345 h457)
-            exact no_mf5 2 3 4 5 7 (by decide) false true true h234 h235 h237 h245 h247 h345 h347 h257 h357 h457
-        ·
-          have h014 := of_nf (fun h => sig_11_abd 0 1 2 4 (by decide) h012 h h124)
-          have h024 := of_nf (fun h => sig_11_acd 0 1 2 4 (by decide) h012 h h124)
-          have h245 := of_nt (fun h => cup5 0 1 2 4 5 (by decide) h012 h124 h)
-          have h246 := of_nt (fun h => cup5 0 1 2 4 6 (by decide) h012 h124 h)
-          have h247 := of_nt (fun h => cup5 0 1 2 4 7 (by decide) h012 h124 h)
-          have h456 := of_nf (fun h => cap4 2 4 5 6 (by decide) h245 h)
-          have h457 := of_nf (fun h => cap4 2 4 5 7 (by decide) h245 h)
-          have h467 := of_nf (fun h => cap4 2 4 6 7 (by decide) h246 h)
-          have h145 := of_nt (fun h => cup5 0 1 4 5 6 (by decide) h014 h h456)
-          have h146 := of_nt (fun h => cup5 0 1 4 6 7 (by decide) h014 h h467)
-          have h034 := of_nt (fun h => cup5 0 3 4 5 6 (by decide) h h345 h456)
-          have h567 := of_nt (fun h => cup5 3 4 5 6 7 (by decide) h345 h456 h)
-          exact no_mf5 0 1 2 3 4 (by decide) true true false h012 h013 h014 h023 h024 h123 h124 h034 h134 h234
+      have h234 : P 2 3 4 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 2) (c := 3) (d := 4) (by decide) (by decide) (by decide) h023 ht
+      have h235 : P 2 3 5 := Classical.byContradiction fun ht => no_cap4 (a := 0) (b := 2) (c := 3) (d := 5) (by decide) (by decide) (by decide) h023 ht
+      have h345 : ¬ P 3 4 5 := fun ht => no_cup5 (a := 1) (b := 2) (c := 3) (d := 4) (e := 5) (by decide) (by decide) (by decide) (by decide) h123 h234 ht
+      have h356 : ¬ P 3 5 6 := fun ht => no_cup5 (a := 1) (b := 2) (c := 3) (d := 5) (e := 6) (by decide) (by decide) (by decide) (by decide) h123 h235 ht
+      have h145 : P 1 4 5 := Classical.byContradiction fun ht => no_cup4u (c0 := 1) (c1 := 2) (c2 := 3) (c3 := 5) (u := 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h123 h235 ht
+      have h456 : P 4 5 6 := Classical.byContradiction fun ht => no_cap4 (a := 3) (b := 4) (c := 5) (d := 6) (by decide) (by decide) (by decide) h345 ht
+      have h567 : P 5 6 7 := Classical.byContradiction fun ht => no_cap4 (a := 3) (b := 5) (c := 6) (d := 7) (by decide) (by decide) (by decide) h356 ht
+      exact no_cup5 (a := 1) (b := 4) (c := 5) (d := 6) (e := 7) (by decide) (by decide) (by decide) (by decide) h145 h456 h567
 
-private lemma exists_sorted_fin8 (Q : Finset (ℝ × ℝ)) (hcard : Q.card = 8)
-    (hinj : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) :
-    ∃ p : Fin 8 → ℝ × ℝ, (∀ i, p i ∈ Q) ∧ StrictMono (fun i => (p i).1) := by
-  let Xs : Finset ℝ := Q.image Prod.fst
-  have hXcard : Xs.card = 8 := by
-    rw [Finset.card_image_of_injOn hinj, hcard]
-  let e : Fin 8 ≃o Xs := Xs.orderIsoOfFin hXcard
-  have hmem : ∀ i : Fin 8, (e i : ℝ) ∈ Q.image Prod.fst := fun i => (e i).2
-  choose p hpQ hpfst using fun i => Finset.mem_image.mp (hmem i)
-  refine ⟨p, hpQ, ?_⟩
-  intro i j hij
-  dsimp only
-  rw [hpfst i, hpfst j]
-  exact e.strictMono hij
+end OMA.E107Pentagon
 
-private theorem prove_h1 : OMA.R_Erdos107_erdos_107_R1_H1_R2_H2_R1.H1 := by
+open Finset OMA.E107Pentagon
+open scoped Classical
+
+theorem OMA.solution : OMA.R_Erdos107_erdos_107_R1_H1_R2_H2_R1.H1 := by
   intro Q hcard hinj hgp hnocap
-  obtain ⟨p, hpQ, hmono⟩ := exists_sorted_fin8 Q hcard hinj
-  have hp_inj : Function.Injective p := fun i j hij =>
-    hmono.injective (congrArg Prod.fst hij)
-  let o : Fin 8 → Fin 8 → Fin 8 → Bool :=
-    fun i j k => decide (0 < orient (p i) (p j) (p k))
-  have ho_pos : ∀ {i j k : Fin 8}, i < j → j < k →
-      o i j k = true → 0 < orient (p i) (p j) (p k) := by
-    intro i j k _ _ h
-    exact of_decide_eq_true h
-  have ho_neg : ∀ {i j k : Fin 8}, i < j → j < k →
-      o i j k = false → orient (p i) (p j) (p k) < 0 := by
-    intro i j k hij hjk h
-    have hle : ¬ 0 < orient (p i) (p j) (p k) := of_decide_eq_false h
-    have hne : orient (p i) (p j) (p k) ≠ 0 :=
-      hgp (p i) (hpQ i) (p j) (hpQ j) (p k) (hpQ k) (hmono hij) (hmono hjk)
-    exact lt_of_le_of_ne (not_lt.mp hle) hne
-  by_contra hno5
-  apply signotope_core o
-  · intro a b c d ⟨hab, hbc, hcd⟩ h1 h2 h3
-    have hlt := neg_of_neg_neg
-      (sub_pos.mpr (hmono (hab.trans hbc)))
-      (sub_pos.mpr (hmono (hab.trans (hbc.trans hcd))))
-      (sub_pos.mpr (hmono hab))
-      (id_abd_from_abc_acd (p a) (p b) (p c) (p d))
-      (ho_neg hab hbc h1) (ho_neg (hab.trans hbc) hcd h3)
-    linarith [ho_pos hab (hbc.trans hcd) h2]
-  · intro a b c d ⟨hab, hbc, hcd⟩ h1 h2 h3
-    have hgt := pos_of_pos_pos
-      (sub_pos.mpr (hmono (hab.trans hbc)))
-      (sub_pos.mpr (hmono (hab.trans (hbc.trans hcd))))
-      (sub_pos.mpr (hmono hab))
-      (id_abd_from_abc_acd (p a) (p b) (p c) (p d))
-      (ho_pos hab hbc h1) (ho_pos (hab.trans hbc) hcd h3)
-    linarith [ho_neg hab (hbc.trans hcd) h2]
-  · intro a b c d ⟨hab, hbc, hcd⟩ h1 h2 h3
-    have hgt := pos_of_pos_pos
-      (sub_pos.mpr (hmono (hbc.trans hcd)))
-      (sub_pos.mpr (hmono hcd))
-      (sub_pos.mpr (hmono (hab.trans (hbc.trans hcd))))
-      (id_acd_from_abd_bcd (p a) (p b) (p c) (p d))
-      (ho_pos hab (hbc.trans hcd) h1) (ho_pos hbc hcd h3)
-    linarith [ho_neg (hab.trans hbc) hcd h2]
-  · intro a b c d ⟨hab, hbc, hcd⟩ h1 h2 h3
-    have hgt := pos_of_pos_pos
-      (sub_pos.mpr (hmono hbc))
-      (sub_pos.mpr (hmono (hbc.trans hcd)))
-      (sub_pos.mpr (hmono hab))
-      (id_abd (p a) (p b) (p c) (p d))
-      (ho_pos hab hbc h1) (ho_pos hbc hcd h3)
-    linarith [ho_neg hab (hbc.trans hcd) h2]
-  · intro a b c d ⟨hab, hbc, hcd⟩ h1 h2 h3
-    have hgt := pos_of_pos_pos
-      (sub_pos.mpr (hmono hbc))
-      (sub_pos.mpr (hmono (hab.trans hbc)))
-      (sub_pos.mpr (hmono hcd))
-      (id_acd (p a) (p b) (p c) (p d))
-      (ho_pos hbc hcd h3) (ho_pos hab hbc h1)
-    linarith [ho_neg (hab.trans hbc) hcd h2]
-  · intro a b c d ⟨hab, hbc, hcd⟩ h1 h2
-    have h_abc : orient (p a) (p b) (p c) < 0 := ho_neg hab hbc h1
-    have h_bcd : orient (p b) (p c) (p d) < 0 := ho_neg hbc hcd h2
-    have h_abd : orient (p a) (p b) (p d) < 0 :=
-      neg_of_neg_neg (sub_pos.mpr (hmono hbc)) (sub_pos.mpr (hmono (hbc.trans hcd)))
-        (sub_pos.mpr (hmono hab)) (id_abd (p a) (p b) (p c) (p d)) h_abc h_bcd
-    have h_acd : orient (p a) (p c) (p d) < 0 :=
-      neg_of_neg_neg (sub_pos.mpr (hmono hbc)) (sub_pos.mpr (hmono (hab.trans hbc)))
-        (sub_pos.mpr (hmono hcd)) (id_acd (p a) (p b) (p c) (p d)) h_bcd h_abc
+  by_contra hno
+  let xs : Finset ℝ := Q.image Prod.fst
+  have hxs_card : xs.card = 8 := by
+    rw [Finset.card_image_of_injOn hinj, hcard]
+  let e : Fin 8 ≃o xs := xs.orderIsoOfFin hxs_card
+  have hmem_ex : ∀ i : Fin 8, ∃ p ∈ Q, p.1 = (e i).val := fun i =>
+    Finset.mem_image.mp (e i).property
+  let q : Fin 8 → ℝ × ℝ := fun i => Classical.choose (hmem_ex i)
+  have hq_mem : ∀ i : Fin 8, q i ∈ Q := fun i => (Classical.choose_spec (hmem_ex i)).1
+  have hq_fst : ∀ i : Fin 8, (q i).1 = (e i).val := fun i => (Classical.choose_spec (hmem_ex i)).2
+  have hq_mono : ∀ {i j : Fin 8}, i < j → (q i).1 < (q j).1 := by
+    intro i j hij
+    rw [hq_fst i, hq_fst j]
+    exact e.strictMono hij
+  have hq_inj : Function.Injective q := by
+    intro i j hij
+    rcases lt_trichotomy i j with hlt | heq | hgt
+    · exact absurd (congrArg Prod.fst hij) (hq_mono hlt).ne
+    · exact heq
+    · exact absurd (congrArg Prod.fst hij) (hq_mono hgt).ne'
+  have hq_lt_iff : ∀ {i j : Fin 8}, (q i).1 < (q j).1 ↔ i < j := by
+    intro i j
+    constructor
+    · intro h
+      rcases lt_trichotomy i j with hlt | rfl | hgt
+      · exact hlt
+      · exact absurd h (lt_irrefl _)
+      · exact absurd h (not_lt_of_gt (hq_mono hgt))
+    · exact hq_mono
+  let P : Fin 8 → Fin 8 → Fin 8 → Prop := fun i j k => 0 < orient (q i) (q j) (q k)
+  have hgp_q : ∀ {i j k : Fin 8}, i < j → j < k → orient (q i) (q j) (q k) ≠ 0 := fun hij hjk =>
+    hgp (q _) (hq_mem _) (q _) (hq_mem _) (q _) (hq_mem _) (hq_mono hij) (hq_mono hjk)
+  have neg_of_notP : ∀ {i j k : Fin 8}, i < j → j < k → ¬ P i j k → orient (q i) (q j) (q k) < 0 :=
+    fun hij hjk hn => lt_of_le_of_ne (not_lt.mp hn) (hgp_q hij hjk)
+  have q_pos_acd : ∀ {a b c d : Fin 8}, a < b → b < c → c < d → P a b c → P b c d → P a c d :=
+    fun hab hbc hcd h1 h2 => pos_acd (hq_mono hab) (hq_mono hbc) (hq_mono hcd) h1 h2
+  have no_cap4 : ∀ {a b c d : Fin 8}, a < b → b < c → c < d → ¬ P a b c → ¬ P b c d → False := by
+    intro a b c d hab hbc hcd h1 h2
     apply hnocap
-    let idx : Finset (Fin 8) := {a, b, c, d}
-    refine ⟨idx.image p, ?_, ?_, ?_⟩
-    · intro x hx
-      rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩
-      exact hpQ i
-    · rw [Finset.card_image_of_injective _ hp_inj]
-      have hne_ab : a ≠ b := hab.ne
-      have hne_ac : a ≠ c := (hab.trans hbc).ne
-      have hne_ad : a ≠ d := (hab.trans (hbc.trans hcd)).ne
-      have hne_bc : b ≠ c := hbc.ne
-      have hne_bd : b ≠ d := (hbc.trans hcd).ne
-      have hne_cd : c ≠ d := hcd.ne
-      simp [idx, hne_ab, hne_ac, hne_ad, hne_bc, hne_bd, hne_cd]
+    let S : Finset (Fin 8) := {a, b, c, d}
+    have hScard : S.card = 4 := by
+      have ha : a ∉ ({b, c, d} : Finset (Fin 8)) := by
+        simp [hab.ne, (hab.trans hbc).ne, (hab.trans (hbc.trans hcd)).ne]
+      have hb : b ∉ ({c, d} : Finset (Fin 8)) := by simp [hbc.ne, (hbc.trans hcd).ne]
+      have hc : c ∉ ({d} : Finset (Fin 8)) := by simp [hcd.ne]
+      simp [S, ha, hb, hc]
+    refine ⟨S.image q, fun p hp => ?_, by rw [Finset.card_image_of_injective S hq_inj, hScard], ?_⟩
+    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hp; exact hq_mem i
     · intro x hx y hy z hz hxy hyz
-      rcases Finset.mem_image.mp hx with ⟨i, hi, rfl⟩
-      rcases Finset.mem_image.mp hy with ⟨j, hj, rfl⟩
-      rcases Finset.mem_image.mp hz with ⟨k, hk, rfl⟩
-      have hij : i < j := hmono.lt_iff_lt.mp hxy
-      have hjk : j < k := hmono.lt_iff_lt.mp hyz
-      simp only [idx, Finset.mem_insert, Finset.mem_singleton] at hi hj hk
-      rcases hi with rfl | rfl | rfl | rfl <;>
-        rcases hj with rfl | rfl | rfl | rfl <;>
-        rcases hk with rfl | rfl | rfl | rfl <;>
-        first | exact h_abc | exact h_abd | exact h_acd | exact h_bcd | omega
-  · intro a b c d e ⟨hab, hbc, hcd, hde⟩ h1 h2 h3
-    have h_abc : 0 < orient (p a) (p b) (p c) := ho_pos hab hbc h1
-    have h_bcd : 0 < orient (p b) (p c) (p d) := ho_pos hbc hcd h2
-    have h_cde : 0 < orient (p c) (p d) (p e) := ho_pos hcd hde h3
-    have h_abd : 0 < orient (p a) (p b) (p d) :=
-      pos_of_pos_pos (sub_pos.mpr (hmono hbc)) (sub_pos.mpr (hmono (hbc.trans hcd)))
-        (sub_pos.mpr (hmono hab)) (id_abd (p a) (p b) (p c) (p d)) h_abc h_bcd
-    have h_acd : 0 < orient (p a) (p c) (p d) :=
-      pos_of_pos_pos (sub_pos.mpr (hmono hbc)) (sub_pos.mpr (hmono (hab.trans hbc)))
-        (sub_pos.mpr (hmono hcd)) (id_acd (p a) (p b) (p c) (p d)) h_bcd h_abc
-    have h_bce : 0 < orient (p b) (p c) (p e) :=
-      pos_of_pos_pos (sub_pos.mpr (hmono hcd)) (sub_pos.mpr (hmono (hcd.trans hde)))
-        (sub_pos.mpr (hmono hbc)) (id_abd (p b) (p c) (p d) (p e)) h_bcd h_cde
-    have h_bde : 0 < orient (p b) (p d) (p e) :=
-      pos_of_pos_pos (sub_pos.mpr (hmono hcd)) (sub_pos.mpr (hmono (hbc.trans hcd)))
-        (sub_pos.mpr (hmono hde)) (id_acd (p b) (p c) (p d) (p e)) h_cde h_bcd
-    have h_abe : 0 < orient (p a) (p b) (p e) :=
-      pos_of_pos_pos (sub_pos.mpr (hmono hbc)) (sub_pos.mpr (hmono (hbc.trans (hcd.trans hde))))
-        (sub_pos.mpr (hmono hab)) (id_abd (p a) (p b) (p c) (p e)) h_abc h_bce
-    have h_ace : 0 < orient (p a) (p c) (p e) :=
-      pos_of_pos_pos (sub_pos.mpr (hmono hbc)) (sub_pos.mpr (hmono (hab.trans hbc)))
-        (sub_pos.mpr (hmono (hcd.trans hde))) (id_acd (p a) (p b) (p c) (p e)) h_bce h_abc
-    have h_ade : 0 < orient (p a) (p d) (p e) :=
-      pos_of_pos_pos (sub_pos.mpr (hmono hcd)) (sub_pos.mpr (hmono (hab.trans (hbc.trans hcd))))
-        (sub_pos.mpr (hmono hde)) (id_acd (p a) (p c) (p d) (p e)) h_cde h_acd
-    apply hno5
-    let idx : Finset (Fin 8) := {a, b, c, d, e}
-    refine ⟨idx.image p, ?_, ?_, ?_⟩
-    · intro x hx
-      rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩
-      exact hpQ i
-    · rw [Finset.card_image_of_injective _ hp_inj]
-      have h12 : a ≠ b := hab.ne
-      have h13 : a ≠ c := (hab.trans hbc).ne
-      have h14 : a ≠ d := (hab.trans (hbc.trans hcd)).ne
-      have h15 : a ≠ e := (hab.trans (hbc.trans (hcd.trans hde))).ne
-      have h23 : b ≠ c := hbc.ne
-      have h24 : b ≠ d := (hbc.trans hcd).ne
-      have h25 : b ≠ e := (hbc.trans (hcd.trans hde)).ne
-      have h34 : c ≠ d := hcd.ne
-      have h35 : c ≠ e := (hcd.trans hde).ne
-      have h45 : d ≠ e := hde.ne
-      simp [idx, h12, h13, h14, h15, h23, h24, h25, h34, h35, h45]
-    · intro y hy ⟨⟨x, hx, z, hz, hxy, hyz, hneg⟩, _⟩
-      rcases Finset.mem_image.mp hx with ⟨i, hi, rfl⟩
-      rcases Finset.mem_image.mp hy with ⟨j, hj, rfl⟩
-      rcases Finset.mem_image.mp hz with ⟨k, hk, rfl⟩
-      have hij : i < j := hmono.lt_iff_lt.mp hxy
-      have hjk : j < k := hmono.lt_iff_lt.mp hyz
-      simp only [idx, Finset.mem_insert, Finset.mem_singleton] at hi hj hk
-      have hpos : 0 < orient (p i) (p j) (p k) := by
-        rcases hi with rfl | rfl | rfl | rfl | rfl <;>
-          rcases hj with rfl | rfl | rfl | rfl | rfl <;>
-          rcases hk with rfl | rfl | rfl | rfl | rfl <;>
-          first | exact h_abc | exact h_abd | exact h_abe | exact h_acd | exact h_ace |
-                  exact h_ade | exact h_bcd | exact h_bce | exact h_bde | exact h_cde | omega
-      exact not_lt_of_ge hpos.le hneg
-  · intro a b c d e ⟨hab, hbc, hcd, hde⟩ s1 s2 s3
-      h_abc h_abd h_abe h_acd h_ace h_bcd h_bce h_ade h_bde h_cde
-    apply hno5
-    let idx : Finset (Fin 8) := {a, b, c, d, e}
-    refine ⟨idx.image p, ?_, ?_, ?_⟩
-    · intro x hx
-      rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩
-      exact hpQ i
-    · rw [Finset.card_image_of_injective _ hp_inj]
-      have h12 : a ≠ b := hab.ne
-      have h13 : a ≠ c := (hab.trans hbc).ne
-      have h14 : a ≠ d := (hab.trans (hbc.trans hcd)).ne
-      have h15 : a ≠ e := (hab.trans (hbc.trans (hcd.trans hde))).ne
-      have h23 : b ≠ c := hbc.ne
-      have h24 : b ≠ d := (hbc.trans hcd).ne
-      have h25 : b ≠ e := (hbc.trans (hcd.trans hde)).ne
-      have h34 : c ≠ d := hcd.ne
-      have h35 : c ≠ e := (hcd.trans hde).ne
-      have h45 : d ≠ e := hde.ne
-      simp [idx, h12, h13, h14, h15, h23, h24, h25, h34, h35, h45]
-    · intro y hy ⟨⟨x1, hx1, z1, hz1, hx1y, hyz1, hneg⟩, ⟨x2, hx2, z2, hz2, hx2y, hyz2, hpos⟩⟩
-      rcases Finset.mem_image.mp hy with ⟨j, hj, rfl⟩
-      rcases Finset.mem_image.mp hx1 with ⟨i1, hi1, rfl⟩
-      rcases Finset.mem_image.mp hz1 with ⟨k1, hk1, rfl⟩
-      rcases Finset.mem_image.mp hx2 with ⟨i2, hi2, rfl⟩
-      rcases Finset.mem_image.mp hz2 with ⟨k2, hk2, rfl⟩
-      have hi1j : i1 < j := hmono.lt_iff_lt.mp hx1y
-      have hjk1 : j < k1 := hmono.lt_iff_lt.mp hyz1
-      have hi2j : i2 < j := hmono.lt_iff_lt.mp hx2y
-      have hjk2 : j < k2 := hmono.lt_iff_lt.mp hyz2
-      have ho1 : o i1 j k1 = false := decide_eq_false (not_lt.mpr hneg.le)
-      have ho2 : o i2 j k2 = true := decide_eq_true hpos
-      simp only [idx, Finset.mem_insert, Finset.mem_singleton] at hj hi1 hk1 hi2 hk2
-      rcases hj with rfl | rfl | rfl | rfl | rfl
-      · rcases hi1 with rfl | rfl | rfl | rfl | rfl <;> omega
-      · have hs1_1 : o i1 j k1 = s1 := by
-          rcases hi1 with rfl | rfl | rfl | rfl | rfl <;>
-            rcases hk1 with rfl | rfl | rfl | rfl | rfl <;>
-            first | exact h_abc | exact h_abd | exact h_abe | omega
-        have hs1_2 : o i2 j k2 = s1 := by
-          rcases hi2 with rfl | rfl | rfl | rfl | rfl <;>
-            rcases hk2 with rfl | rfl | rfl | rfl | rfl <;>
-            first | exact h_abc | exact h_abd | exact h_abe | omega
-        rw [ho1] at hs1_1; rw [ho2] at hs1_2; exact Bool.false_ne_true (hs1_1.trans hs1_2.symm)
-      · have hs2_1 : o i1 j k1 = s2 := by
-          rcases hi1 with rfl | rfl | rfl | rfl | rfl <;>
-            rcases hk1 with rfl | rfl | rfl | rfl | rfl <;>
-            first | exact h_acd | exact h_ace | exact h_bcd | exact h_bce | omega
-        have hs2_2 : o i2 j k2 = s2 := by
-          rcases hi2 with rfl | rfl | rfl | rfl | rfl <;>
-            rcases hk2 with rfl | rfl | rfl | rfl | rfl <;>
-            first | exact h_acd | exact h_ace | exact h_bcd | exact h_bce | omega
-        rw [ho1] at hs2_1; rw [ho2] at hs2_2; exact Bool.false_ne_true (hs2_1.trans hs2_2.symm)
-      · have hs3_1 : o i1 j k1 = s3 := by
-          rcases hi1 with rfl | rfl | rfl | rfl | rfl <;>
-            rcases hk1 with rfl | rfl | rfl | rfl | rfl <;>
-            first | exact h_ade | exact h_bde | exact h_cde | omega
-        have hs3_2 : o i2 j k2 = s3 := by
-          rcases hi2 with rfl | rfl | rfl | rfl | rfl <;>
-            rcases hk2 with rfl | rfl | rfl | rfl | rfl <;>
-            first | exact h_ade | exact h_bde | exact h_cde | omega
-        rw [ho1] at hs3_1; rw [ho2] at hs3_2; exact Bool.false_ne_true (hs3_1.trans hs3_2.symm)
-      · rcases hk1 with rfl | rfl | rfl | rfl | rfl <;> omega
-
-end OMA.P_Erdos107_R1_H1_R2_H2_R1_H1
-
-theorem OMA.solution : OMA.R_Erdos107_erdos_107_R1_H1_R2_H2_R1.H1 :=
-  OMA.P_Erdos107_R1_H1_R2_H2_R1_H1.prove_h1
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+      obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hy
+      obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hz
+      exact cap4_orient hq_mono hab hbc hcd (neg_of_notP hab hbc h1) (neg_of_notP hbc hcd h2)
+        hi hj hk (hq_lt_iff.mp hxy) (hq_lt_iff.mp hyz)
+  have no_cup5 : ∀ {a b c d e : Fin 8}, a < b → b < c → c < d → d < e →
+      P a b c → P b c d → P c d e → False := by
+    intro a b c d e hab hbc hcd hde h1 h2 h3
+    apply hno
+    let S : Finset (Fin 8) := {a, b, c, d, e}
+    have hScard : S.card = 5 := by
+      have ha : a ∉ ({b, c, d, e} : Finset (Fin 8)) := by
+        simp [hab.ne, (hab.trans hbc).ne, (hab.trans (hbc.trans hcd)).ne,
+          (hab.trans (hbc.trans (hcd.trans hde))).ne]
+      have hb : b ∉ ({c, d, e} : Finset (Fin 8)) := by
+        simp [hbc.ne, (hbc.trans hcd).ne, (hbc.trans (hcd.trans hde)).ne]
+      have hc : c ∉ ({d, e} : Finset (Fin 8)) := by simp [hcd.ne, (hcd.trans hde).ne]
+      have hd : d ∉ ({e} : Finset (Fin 8)) := by simp [hde.ne]
+      simp [S, ha, hb, hc, hd]
+    refine ⟨S.image q, fun p hp => ?_, by rw [Finset.card_image_of_injective S hq_inj, hScard], ?_⟩
+    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hp; exact hq_mem i
+    · intro x hx hmix
+      obtain ⟨y, hy, z, hz, hyx, hxz, hor⟩ := hmix.1
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hy
+      obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hx
+      obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hz
+      exact not_lt_of_gt
+        (cup5_orient hq_mono hab hbc hcd hde h1 h2 h3 hi hj hk (hq_lt_iff.mp hyx) (hq_lt_iff.mp hxz))
+        hor
+  have no_cup4u : ∀ {c0 c1 c2 c3 u : Fin 8},
+      c0 < c1 → c1 < c2 → c2 < c3 → c0 < u → u < c3 → u ≠ c1 → u ≠ c2 →
+      P c0 c1 c2 → P c1 c2 c3 → ¬ P c0 u c3 → False := by
+    intro c0 c1 c2 c3 u h01 h12 h23 h0u hu3 hu1 hu2 hcup1 hcup2 hup
+    apply hno
+    let S : Finset (Fin 8) := {c0, c1, c2, c3, u}
+    have hScard : S.card = 5 := by
+      have h0 : c0 ∉ ({c1, c2, c3, u} : Finset (Fin 8)) := by
+        simp [h01.ne, (h01.trans h12).ne, (h01.trans (h12.trans h23)).ne, h0u.ne]
+      have h1 : c1 ∉ ({c2, c3, u} : Finset (Fin 8)) := by
+        simp [h12.ne, (h12.trans h23).ne, hu1.symm]
+      have h2 : c2 ∉ ({c3, u} : Finset (Fin 8)) := by simp [h23.ne, hu2.symm]
+      have h3 : c3 ∉ ({u} : Finset (Fin 8)) := by simp [hu3.ne']
+      simp [S, h0, h1, h2, h3]
+    refine ⟨S.image q, fun p hp => ?_, by rw [Finset.card_image_of_injective S hq_inj, hScard], ?_⟩
+    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hp; exact hq_mem i
+    · intro b hb hmix
+      obtain ⟨m, hmS, rfl⟩ := Finset.mem_image.mp hb
+      obtain ⟨⟨p, hp, r, hr, hpm, hmr, hneg⟩, ⟨a, ha, c, hc, ham, hmc, hpos⟩⟩ := hmix
+      obtain ⟨ip, hip, rfl⟩ := Finset.mem_image.mp hp
+      obtain ⟨ir, hir, rfl⟩ := Finset.mem_image.mp hr
+      obtain ⟨ia, hia, rfl⟩ := Finset.mem_image.mp ha
+      obtain ⟨ic, hic, rfl⟩ := Finset.mem_image.mp hc
+      exact cup4u_mixed_free hq_mono hgp_q h01 h12 h23 h0u hu3 hu1 hu2 hcup1 hcup2
+        (neg_of_notP h0u hu3 hup) hmS
+        ⟨⟨ip, hip, ir, hir, hq_lt_iff.mp hpm, hq_lt_iff.mp hmr, hneg⟩,
+         ⟨ia, hia, ic, hic, hq_lt_iff.mp ham, hq_lt_iff.mp hmc, hpos⟩⟩
+  exact refutation_tree P q_pos_acd no_cap4 no_cup5 no_cup4u

@@ -1,0 +1,243 @@
+import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H4_R1_H2_R1_H2_R1_H1_R1
+
+/-
+Proof by Astra 6.3 Medium, with divisor-sum lemmas shared within our team.
+The previous box covers the larger primes. In the remaining cases take
+a proper divisor by omitting the largest prime and trimming exponents.
+The size bound caps the geometric mean of its remaining free primes.
+The doubling inequality below bounds their contribution to the divisor
+sum using AM–GM on reciprocals. Padding with copies of the mean bound
+allows a power of two inputs. The resulting divisor is not deficient.
+-/
+
+private def sig (n : ℕ) := ∑ d ∈ n.divisors, d
+
+private lemma sig_mul {a b : ℕ} (h : a.Coprime b) :
+    sig (a*b) = sig a * sig b := h.sum_divisors_mul
+
+private lemma sig_prime {p : ℕ} (h : p.Prime) : sig p = 1+p := by
+  simpa [sig, Finset.sum_range_succ] using
+    (Nat.sum_divisors_prime_pow (k := 1) (f := fun i => i) h)
+
+private lemma sig_def {n d z : ℕ} (hn : 0 < n) (hz : 1 < z)
+    (hd : d*z ∣ n) (h : ∀ k ∈ n.properDivisors, k.Deficient) : sig d < 2*d := by
+  have hp : 0 < d := Nat.pos_of_dvd_of_pos (dvd_trans (dvd_mul_right d z) hd) hn
+  have hlt : d < n := lt_of_lt_of_le (by simpa using Nat.mul_lt_mul_of_pos_left hz hp)
+    (Nat.le_of_dvd hn hd)
+  have hh := h d (Nat.mem_properDivisors.mpr ⟨dvd_trans (dvd_mul_right d z) hd, hlt⟩)
+  unfold Nat.Deficient at hh
+  unfold sig
+  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self]
+  omega
+
+
+private def Gap (k x s : ℕ) : Prop := x ≤ s ∧ k^k * x^(k-1) ≤ (s-x)^k
+
+private lemma single (x : ℕ) : Gap 1 x (1+x) := by simp [Gap]
+
+private lemma merge {k x y s t : ℕ} (hk : 0 < k) (hx : Gap k x s)
+    (hy : Gap k y t) : Gap (2*k) (x*y) (s*t) := by
+  obtain ⟨hx,h⟩ := hx
+  obtain ⟨hy,h'⟩ := hy
+  refine ⟨Nat.mul_le_mul hx hy, ?_⟩
+  let a := (s-x)*y
+  let b := (t-y)*x
+  have hsum : a+b ≤ s*t-x*y := by
+    obtain ⟨u,rfl⟩ := Nat.exists_eq_add_of_le hx
+    obtain ⟨v,rfl⟩ := Nat.exists_eq_add_of_le hy
+    simp only [a,b,Nat.add_sub_cancel_left]
+    apply Nat.le_sub_of_add_le
+    nlinarith
+  have hfour : 4*(a*b) ≤ (s*t-x*y)^2 := by
+    apply le_trans _ (Nat.pow_le_pow_left hsum 2)
+    nlinarith [sq_nonneg ((a : ℤ) - b)]
+  have he : 2*k-1 = k-1+k := by omega
+  calc
+    _ = 4^k * ((k^k*x^(k-1)) * (k^k*y^(k-1)) * (y*x)^k) := by
+      rw [he, show (2*k)^(2*k) = ((2*k)^2)^k by rw [pow_mul], mul_pow, pow_add]
+      simp only [mul_pow]
+      ring
+    _ ≤ 4^k * ((s-x)^k * (t-y)^k * (y*x)^k) :=
+      Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul h h'))
+    _ = (4*(a*b))^k := by dsimp [a,b]; simp only [mul_pow]; ring
+    _ ≤ _ := by simpa only [← pow_mul] using Nat.pow_le_pow_left hfour k
+
+
+private lemma bound0 {P T : ℕ} (h : Gap 8 (P*99^2) (T*100^2))
+    (hP : P ≤ 99^6) : 1048707*P ≤ 990000*T := by
+  obtain ⟨hl, hg⟩ := h
+  have hP' : P*99^2 ≤ 99^8 := by
+    exact le_trans (Nat.mul_le_mul_right (99^2) hP) (by decide)
+  have hpow : (8*(P*99^2))^8 ≤ (99*(T*100^2-P*99^2))^8 := by
+    rw [mul_pow (8:ℕ), mul_pow (99:ℕ)]
+    calc
+      _ = (P*99^2) * (8^8 * (P*99^2)^(8-1)) := by ring
+      _ ≤ _ := Nat.mul_le_mul hP' hg
+  have hle : 8*(P*99^2) ≤ 99*(T*100^2-P*99^2) := by
+    by_contra! hc
+    exact hpow.not_gt (Nat.pow_lt_pow_left hc (by decide))
+  omega
+
+set_option maxHeartbeats 3000000 in
+private lemma eliminate0 (n x1 x2 x3 x4 x5 x6 x7 : ℕ)
+    (hn : n < 10^21) (hnpos : 0 < n) (hd : ∀ d ∈ n.properDivisors, d.Deficient)
+    (hpx1 : x1.Prime) (hlx1 : 19 ≤ x1)
+    (hpx2 : x2.Prime) (hlx2 : x1+2 ≤ x2)
+    (hpx3 : x3.Prime) (hlx3 : x2+2 ≤ x3)
+    (hpx4 : x4.Prime) (hlx4 : x3+2 ≤ x4)
+    (hpx5 : x5.Prime) (hlx5 : x4+2 ≤ x5)
+    (hpx6 : x6.Prime) (hlx6 : x5+2 ≤ x6)
+    (hpx7 : x7.Prime) (hlx7 : x6+2 ≤ x7)
+    (hdvd : 3^1*7^1*11^1*13^2*17^2 * x1 * x2 * x3 * x4 * x5 * x6 * x7 ∣ n) : False := by
+  have hsmall := lt_of_le_of_lt (Nat.le_of_dvd hnpos hdvd) hn
+  have hdef := sig_def hnpos (show 1 < x7 from hpx7.one_lt) hdvd hd
+  let P := x1*x2*x3*x4*x5*x6
+  let T := (1+x1)*(1+x2)*(1+x3)*(1+x4)*(1+x5)*(1+x6)
+  have hP : P ≤ 99^6 := by
+    by_cases hx : x7 ≤ 99
+    · dsimp only [P]
+      rw [show (99:ℕ)^6 = 99*99*99*99*99*99 by decide]
+      repeat' first | apply Nat.mul_le_mul | omega
+    · have h := Nat.mul_le_mul_left P (show 99 ≤ x7 by omega)
+      have hh : 11282271*(P*x7) < 10^21 := by
+        simpa only [P, mul_assoc, show (11282271:ℕ) = 3^1*7^1*11^1*13^2*17^2 by decide] using hsmall
+      omega
+  have hbase : sig (3^1*7^1*11^1*13^2*17^2) = 21573504 := by
+    rw [sig_mul (show Nat.Coprime (3^1*7^1*11^1*13^2) (17^2) by decide)]
+    rw [sig_mul (show Nat.Coprime (3^1*7^1*11^1) (13^2) by decide)]
+    rw [sig_mul (show Nat.Coprime (3^1*7^1) (11^1) by decide)]
+    rw [sig_mul (show Nat.Coprime (3^1) (7^1) by decide)]
+    unfold sig
+    rw [Nat.sum_divisors_prime_pow (by norm_num : Nat.Prime 3),
+        Nat.sum_divisors_prime_pow (by norm_num : Nat.Prime 7),
+        Nat.sum_divisors_prime_pow (by norm_num : Nat.Prime 11),
+        Nat.sum_divisors_prime_pow (by norm_num : Nat.Prime 13),
+        Nat.sum_divisors_prime_pow (by norm_num : Nat.Prime 17)]
+    decide
+  have hcx1 : Nat.Coprime (3^1*7^1*11^1*13^2*17^2) x1 := by
+    simp only [Nat.coprime_mul_iff_left]
+    repeat' apply And.intro
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 3) hpx1).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 7) hpx1).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 11) hpx1).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 13) hpx1).mpr (by omega)).pow_left 2
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 17) hpx1).mpr (by omega)).pow_left 2
+  have hcx2 : Nat.Coprime (3^1*7^1*11^1*13^2*17^2*x1) x2 := by
+    simp only [Nat.coprime_mul_iff_left]
+    repeat' apply And.intro
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 3) hpx2).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 7) hpx2).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 11) hpx2).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 13) hpx2).mpr (by omega)).pow_left 2
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 17) hpx2).mpr (by omega)).pow_left 2
+    · exact (Nat.coprime_primes hpx1 hpx2).mpr (by omega)
+  have hcx3 : Nat.Coprime (3^1*7^1*11^1*13^2*17^2*x1*x2) x3 := by
+    simp only [Nat.coprime_mul_iff_left]
+    repeat' apply And.intro
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 3) hpx3).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 7) hpx3).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 11) hpx3).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 13) hpx3).mpr (by omega)).pow_left 2
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 17) hpx3).mpr (by omega)).pow_left 2
+    · exact (Nat.coprime_primes hpx1 hpx3).mpr (by omega)
+    · exact (Nat.coprime_primes hpx2 hpx3).mpr (by omega)
+  have hcx4 : Nat.Coprime (3^1*7^1*11^1*13^2*17^2*x1*x2*x3) x4 := by
+    simp only [Nat.coprime_mul_iff_left]
+    repeat' apply And.intro
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 3) hpx4).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 7) hpx4).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 11) hpx4).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 13) hpx4).mpr (by omega)).pow_left 2
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 17) hpx4).mpr (by omega)).pow_left 2
+    · exact (Nat.coprime_primes hpx1 hpx4).mpr (by omega)
+    · exact (Nat.coprime_primes hpx2 hpx4).mpr (by omega)
+    · exact (Nat.coprime_primes hpx3 hpx4).mpr (by omega)
+  have hcx5 : Nat.Coprime (3^1*7^1*11^1*13^2*17^2*x1*x2*x3*x4) x5 := by
+    simp only [Nat.coprime_mul_iff_left]
+    repeat' apply And.intro
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 3) hpx5).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 7) hpx5).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 11) hpx5).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 13) hpx5).mpr (by omega)).pow_left 2
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 17) hpx5).mpr (by omega)).pow_left 2
+    · exact (Nat.coprime_primes hpx1 hpx5).mpr (by omega)
+    · exact (Nat.coprime_primes hpx2 hpx5).mpr (by omega)
+    · exact (Nat.coprime_primes hpx3 hpx5).mpr (by omega)
+    · exact (Nat.coprime_primes hpx4 hpx5).mpr (by omega)
+  have hcx6 : Nat.Coprime (3^1*7^1*11^1*13^2*17^2*x1*x2*x3*x4*x5) x6 := by
+    simp only [Nat.coprime_mul_iff_left]
+    repeat' apply And.intro
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 3) hpx6).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 7) hpx6).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 11) hpx6).mpr (by omega)).pow_left 1
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 13) hpx6).mpr (by omega)).pow_left 2
+    · exact ((Nat.coprime_primes (by norm_num : Nat.Prime 17) hpx6).mpr (by omega)).pow_left 2
+    · exact (Nat.coprime_primes hpx1 hpx6).mpr (by omega)
+    · exact (Nat.coprime_primes hpx2 hpx6).mpr (by omega)
+    · exact (Nat.coprime_primes hpx3 hpx6).mpr (by omega)
+    · exact (Nat.coprime_primes hpx4 hpx6).mpr (by omega)
+    · exact (Nat.coprime_primes hpx5 hpx6).mpr (by omega)
+  rw [sig_mul hcx6, sig_mul hcx5, sig_mul hcx4, sig_mul hcx3, sig_mul hcx2, sig_mul hcx1, hbase,
+      sig_prime hpx1, sig_prime hpx2, sig_prime hpx3, sig_prime hpx4, sig_prime hpx5, sig_prime hpx6] at hdef
+  have hgap : Gap 8 (P*99^2) (T*100^2) := by
+    have h := (merge (by decide) (merge (by decide) (merge (by decide) (single x1) (single x2)) (merge (by decide) (single x3) (single x4))) (merge (by decide) (merge (by decide) (single x5) (single x6)) (merge (by decide) (single 99) (single 99))))
+    simpa only [P, T, mul_assoc, pow_zero, pow_one, mul_one, one_mul, pow_succ, show 1+(99:ℕ) = 100 by decide] using h
+  have hg := bound0 hgap hP
+  have hh : 21573504*T < 2*11282271*P := by
+    simpa only [P,T,show (11282271:ℕ) = 3^1*7^1*11^1*13^2*17^2 by decide,mul_assoc] using hdef
+  omega
+
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H4_R1_H2_R1_H2_R1_H1_R1.H1 := by
+  intro first17 prior xs ys h hpair
+  rcases h with ⟨hs0, ht, hl0⟩
+  obtain ⟨⟨p0, e0⟩, _, ⟨hp0, rfl, h0, he0⟩, hs1, rfl⟩ := List.forall₂_cons_left_iff.mp hs0
+  obtain ⟨⟨p1, e1⟩, _, ⟨hp1, rfl, h1, he1⟩, hs2, rfl⟩ := List.forall₂_cons_left_iff.mp hs1
+  obtain ⟨⟨p2, e2⟩, _, ⟨hp2, rfl, h2, he2⟩, hs3, rfl⟩ := List.forall₂_cons_left_iff.mp hs2
+  obtain ⟨⟨p3, e3⟩, _, ⟨hp3, rfl, h3, he3⟩, hs4, rfl⟩ := List.forall₂_cons_left_iff.mp hs3
+  obtain rfl := List.forall₂_nil_left_iff.mp hs4
+  obtain ⟨⟨x0, f0⟩, _, rfl, hl1⟩ := List.length_eq_succ_iff.mp hl0
+  obtain ⟨⟨x1, f1⟩, _, rfl, hl2⟩ := List.length_eq_succ_iff.mp hl1
+  obtain ⟨⟨x2, f2⟩, _, rfl, hl3⟩ := List.length_eq_succ_iff.mp hl2
+  obtain ⟨⟨x3, f3⟩, _, rfl, hl4⟩ := List.length_eq_succ_iff.mp hl3
+  obtain ⟨⟨x4, f4⟩, _, rfl, hl5⟩ := List.length_eq_succ_iff.mp hl4
+  obtain ⟨⟨x5, f5⟩, _, rfl, hl6⟩ := List.length_eq_succ_iff.mp hl5
+  obtain ⟨⟨x6, f6⟩, _, rfl, hl7⟩ := List.length_eq_succ_iff.mp hl6
+  obtain ⟨⟨x7, f7⟩, _, rfl, hl8⟩ := List.length_eq_succ_iff.mp hl7
+  obtain rfl := List.length_eq_zero_iff.mp hl8
+  simp only [List.foldr_cons, List.foldr_nil] at ht
+  rcases ht with ⟨hx0, hgt0, hpX0, ho0, hf0, hx1, hgt1, hpX1, ho1, hf1, hx2, hgt2, hpX2, ho2, hf2, hx3, hgt3, hpX3, ho3, hf3, hx4, hgt4, hpX4, ho4, hf4, hx5, hgt5, hpX5, ho5, hf5, hx6, hgt6, hpX6, ho6, hf6, hx7, hgt7, hpX7, ho7, hf7, _⟩
+  change 1 ≤ e0 at h0
+  change 1 ≤ e1 at h1
+  change 1 ≤ e2 at h2
+  change 2 ≤ e3 at h3
+  by_cases hc : 19 ≤ x0
+  · refine prior _ _ ?_ hpair
+    exact ⟨(.cons ⟨hp0,rfl,h0,he0⟩ (.cons ⟨hp1,rfl,h1,he1⟩ (.cons ⟨hp2,rfl,h2,he2⟩ (.cons ⟨hp3,rfl,h3,he3⟩ .nil)))), ⟨hc, hgt0, hpX0, ho0, hf0, hx1, hgt1, hpX1, ho1, hf1, hx2, hgt2, hpX2, ho2, hf2, hx3, hgt3, hpX3, ho3, hf3, hx4, hgt4, hpX4, ho4, hf4, hx5, hgt5, hpX5, ho5, hf5, hx6, hgt6, hpX6, ho6, hf6, hx7, hgt7, hpX7, ho7, hf7, trivial⟩, rfl⟩
+  have hx : x0 = 17 := by
+    change 15 ≤ x0 at hx0
+    by_contra hne
+    have hcases : x0 = 15 ∨ x0 = 16 ∨ x0 = 18 := by omega
+    rcases hcases with rfl | rfl | rfl <;> norm_num at hpX0
+  subst x0
+  by_cases he : f0 = 1
+  · refine first17 [(3,e0),(7,e1),(11,e2),(13,e3),(17,f0)] [(x1,f1),(x2,f2),(x3,f3),(x4,f4),(x5,f5),(x6,f6),(x7,f7)] ?_ hpair
+    exact ⟨(.cons ⟨hp0,rfl,h0,he0⟩ (.cons ⟨hp1,rfl,h1,he1⟩ (.cons ⟨hp2,rfl,h2,he2⟩ (.cons ⟨hp3,rfl,h3,he3⟩ (.cons ⟨hpX0,rfl,hf0,fun _ => he.symm⟩ .nil))))), ⟨hx1, hgt1, hpX1, ho1, hf1, hx2, hgt2, hpX2, ho2, hf2, hx3, hgt3, hpX3, ho3, hf3, hx4, hgt4, hpX4, ho4, hf4, hx5, hgt5, hpX5, ho5, hf5, hx6, hgt6, hpX6, ho6, hf6, hx7, hgt7, hpX7, ho7, hf7, trivial⟩, rfl⟩
+  have hf : 2 ≤ f0 := by omega
+  intro n hn hw hd
+  refine eliminate0 n x1 x2 x3 x4 x5 x6 x7 hn hw.pos hd
+    hpX1 hx1 hpX2 hx2 hpX3 hx3 hpX4 hx4 hpX5 hx5 hpX6 hx6 hpX7 hx7 ?_
+  dsimp only [n]
+  simp only [List.cons_append, List.nil_append, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, mul_assoc]
+  refine Nat.mul_dvd_mul (Nat.pow_dvd_pow 3 h0) ?_
+  refine Nat.mul_dvd_mul (Nat.pow_dvd_pow 7 h1) ?_
+  refine Nat.mul_dvd_mul (Nat.pow_dvd_pow 11 h2) ?_
+  refine Nat.mul_dvd_mul (Nat.pow_dvd_pow 13 h3) ?_
+  refine Nat.mul_dvd_mul (Nat.pow_dvd_pow 17 hf) ?_
+  refine Nat.mul_dvd_mul (dvd_pow_self x1 hf1.ne') ?_
+  refine Nat.mul_dvd_mul (dvd_pow_self x2 hf2.ne') ?_
+  refine Nat.mul_dvd_mul (dvd_pow_self x3 hf3.ne') ?_
+  refine Nat.mul_dvd_mul (dvd_pow_self x4 hf4.ne') ?_
+  refine Nat.mul_dvd_mul (dvd_pow_self x5 hf5.ne') ?_
+  refine Nat.mul_dvd_mul (dvd_pow_self x6 hf6.ne') ?_
+  exact dvd_pow_self x7 hf7.ne'

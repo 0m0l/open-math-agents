@@ -33,18 +33,13 @@ lemma f_succ (k i : ℕ) : f (k + 1) i = (if i = 0 then f k 0 else f k (i - 1)) 
     · rw [if_pos (by omega)]
       rw [show (2 * t + 1 + 1) / 2 = t + 1 by omega, show (2 * t + 1 - 1) / 2 = t by omega,
         show (2 * t + 1) / 2 = t by omega, Nat.choose_succ_succ', Nat.choose_symm_half]
-  · simp only [if_neg (show i ≠ 0 by omega)]
-    by_cases hk : i ≤ k + 1
-    · rw [if_pos hk, if_pos (show i - 1 ≤ k by omega)]
-      by_cases hk2 : i + 1 ≤ k
-      · rw [if_pos hk2]
-        have e2 : (k - (i - 1)) / 2 = (k + 1 - i) / 2 := by omega
-        have e3 : (k - (i + 1)) / 2 = (k + 1 - i) / 2 - 1 := by omega
-        obtain ⟨s, hs⟩ : ∃ s, (k + 1 - i) / 2 = s + 1 := ⟨(k + 1 - i) / 2 - 1, by omega⟩
-        rw [e2, e3, hs, Nat.add_sub_cancel, Nat.choose_succ_succ', add_comm]
-      · rw [if_neg hk2, (show (k + 1 - i) / 2 = 0 by omega), (show (k - (i - 1)) / 2 = 0 by omega)]
-        simp
-    · rw [if_neg hk, if_neg (show ¬ (i - 1 ≤ k) by omega), if_neg (show ¬ (i + 1 ≤ k) by omega)]
+  · rw [if_neg hi.ne']
+    by_cases h : i + 1 ≤ k
+    · obtain ⟨s,hs⟩ : ∃ s, (k+1-i)/2 = s+1 := ⟨(k+1-i)/2-1,by omega⟩
+      rw [if_pos (by omega), if_pos (by omega), if_pos h, hs, Nat.choose_succ_succ']
+      rw [show (k-(i-1))/2 = s+1 by omega, show (k-(i+1))/2 = s by omega, add_comm]
+    · rw [if_neg h, show (k+1-i)/2 = 0 by omega, show (k-(i-1))/2 = 0 by omega]
+      simp [show i-1 ≤ k ↔ i ≤ k+1 by omega]
 
 lemma W_f (k : ℕ) : ∀ i, W k i 0 = f k i := by
   induction k with
@@ -53,10 +48,7 @@ lemma W_f (k : ℕ) : ∀ i, W k i 0 = f k i := by
     rcases Nat.eq_zero_or_pos i with rfl | h <;> simp [W, f]
   | succ k ih =>
     intro i
-    rw [f_succ, W]
-    rcases Nat.eq_zero_or_pos i with rfl | h
-    · simp [ih]
-    · rw [if_neg (by omega), if_neg (by omega), ih, ih]
+    simp only [f_succ,W,ih]
 
 lemma B_mul (n : ℕ) (X : Matrix (Fin (n + 1)) (Fin (n + 1)) ℕ) (p q : Fin (n + 1)) :
     (B n * X) p q = (if h : 0 < p.val then X ⟨p.val - 1, by omega⟩ q else 0) +
