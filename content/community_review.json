@@ -6589,6 +6589,40 @@
     "jwiedeman"
    ],
    "issue": 185906
+  },
+  "oeis-a065306": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://oeis.org/A065306/internal",
+    "https://oeis.org/A065305",
+    "https://oeis.org/A065307",
+    "https://oeis.org/A065306",
+    "https://github.com/lefttosolve2/open-math-agents/issues/156446"
+   ],
+   "reason": "Community review (issue 156446): main` takes Goldbach's conjecture as a hypothesis. Whether A065306 is a permutation of the naturals is open exactly because it is equivalent to Goldbach; the entry itself records the conditional implication. The accepted proof establishes that implication, not the open question. [OEIS A065306](https://oeis.org/A065306/internal), entry credited to Klaus Strassburger (Oct 29, 2001; the wording below is in revision #19, Oct 14, 2023, before the Nov 29, 2026 PR): “The sequence would be a permutation of the naturals if Goldbach's conjecture holds (every even integer n greater than two is the sum of two primes). Inverse: A065307.” Lean: [code] [A065305](https://oeis.org/A065305) orders the half-sums by larger and then smaller odd prime, with repetitions allowed. `Nat.pair` preserves that order for `q ≤ p`, `firstOccurrence` discards repeats, and Lean's subtraction by 3 encodes the source's subtraction by 2 in zero-based coordinates. The first possible half-sum is 3, so no truncation matters. The proof applies Goldbach to `2 * (v + 3)` for each zero-based target `v`. Both primes are odd: an even sum involving 2 would have to be 4. Taking the first occurrence of each value makes the enumer…",
+   "reporter": "ArtificyAI",
+   "confirmed_by": [
+    "CydeWeys",
+    "nlhoahiep"
+   ],
+   "issue": 156446
+  },
+  "mo-348553": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/348553",
+    "https://mathoverflow.net/questions/348553#comment875268_348553",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-348553.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-348553.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185972"
+   ],
+   "reason": "Community review (issue 185972): The formal statement does not formalize the MathOverflow question about how the choice of partition affects maximum likelihood estimation for an inhomogeneous Poisson process. Instead, it invents an unrelated universal claim that a finite maximizer always exists for every positive intensity function and every sample, which is trivially refuted by zero observations under an exponential rate. Source: https://mathoverflow.net/questions/348553 Clarification comment by the author: https://mathoverflow.net/questions/348553#comment875268_348553 The source asks: \"How does the partition of the interval $[0,T]$ affect my estimation of $\\boldsymbol \\beta$. Both the number of $t_j$ and also how do I distribute them on the interval?\" In comment #875268, the author further clarified: \"My question was rather if the expected value of $\\beta$ dependes on my choice of $t_i$?\" Rather than comparing partitions or studying estimator dependence on `t`, `statements/mo-348553.lean` asserts that for every positive continuous `f` and count array `x`, there exists `b : ℝ` maximizing `likelihood f t x`: `∃ b : ℝ, ∀ c : ℝ, likelihood f t x c ≤ likelihood f t x b`. `proofs/mo-348553.lean` refutes this invented…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 185972
   }
  },
  "known": {
@@ -20063,6 +20097,230 @@
     "jwiedeman"
    ],
    "issue": 185907
+  },
+  "mo-138156": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://doi.org/10.1007/978-3-031-19293-7_1",
+    "https://mathoverflow.net/questions/138156",
+    "https://github.com/lefttosolve2/open-math-agents/blob/f26af433410f9a9e205ad136da6df1c4bac1ce53/statements/mo-138156.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185917"
+   ],
+   "reason": "Community review (issue 185917): Bourbaki, *Algebra*, Ch. VIII, §12, no. 2, Corollary 1, p. 215, characterizes the external tensor product of two simple modules over algebras over a field. It is simple exactly when the tensor product of the two endomorphism division rings is a division ring. This theorem has no finite-dimensionality condition. [Publication](https://doi.org/10.1007/978-3-031-19293-7_1) Over ℂ, if one endomorphism ring is scalar, its tensor product with the other is the other division ring. If both contain a nonscalar endomorphism, choose d and e in the two division rings. Each is transcendental over ℂ, since a polynomial relation factors into linear factors and a division ring has no zero divisors. Each therefore generates a copy of ℂ(t). Their tensor product has a nonzero nonunit d⊗1−1⊗e, which maps to zero under the map identifying the two parameters. The tensor product of the two original division rings is free over the tensor product of the two copies of ℂ(t), by taking vector-space bases. Multiplication by d⊗1−1⊗e is therefore still nonsurjective and the original tensor product is not a division ring. This gives exactly the registered equivalence, including arbitrary-dimensional simple factors…",
+   "reporter": "artificialkral",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185917
+  },
+  "mo-324669": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/324669",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185918"
+   ],
+   "reason": "Community review (issue 185918): The question (https://mathoverflow.net/questions/324669) asks: \"given λ an eigenvalue of T, is there a sequence (λ_n) such that λ_n is an eigenvalue of T_n and λ_n → λ?\" `statements/mo-324669.lean`'s `main` states exactly this, in the affirmative: for every compact operator T on ℓ² and every eigenvalue μ of T, there is a sequence (ν_n) such that ν_n is an eigenvalue of the section T_n — the leading n×n principal block, extended by 0 to the whole space — and ν_n → μ. The settling result is the classical collectively-compact approximation theory; the quote below is verified verbatim against the paper itself: Osborn, \"Spectral Approximation for Compact Operators\", Math. Comp. 29 (1975), p. 713: \"Let ρ be a nonzero eigenvalue of T ... counting according to algebraic multiplicities, there are m eigenvalues of Tn in Γ ... if Γ' is another circle centered at ρ with an arbitrarily small radius, we see that μ1(n), ..., μm(n) are all inside of Γ' for n sufficiently large, i.e., limn→∞ μj(n) = ρ.\" So for every non-zero eigenvalue of T, the sections T_n → T (pointwise, hence in norm, in the setup T_n = P_n T P_n) have m eigenvalues in any small circle about it and the eigenvalues converge to ρ…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185918
+  },
+  "mo-32704": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/32704",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185920"
+   ],
+   "reason": "Community review (issue 185920): The question (https://mathoverflow.net/questions/32704) asks: \"the gcd of all m by m minors of A([k-1,...,n],[1,...,k-1]) equals the gcd of all m by m minors of A([k,...,n],[1,...,k]) (m≤k-1) ... has anyone else seen this or something similar before?\" `statements/mo-32704.lean`'s `main` states exactly this: for the lower triangular Toeplitz matrix whose entry on subdiagonal t is a_t, with corner the submatrix formed by rows k,…,n and columns 1,…,k (one-based), the normalized gcd of the m-minors of the corner at k−1 equals that of the corner at k, for 1 ≤ k ≤ n/2 and m ≤ k−1. The \"this paper\" linked in the first answer on the page is arXiv:1008.1426 (Chen–Guo–Jin–Liu, verified against the arXiv record and the paper's LaTeX source), and its Lemma 2.6 states the settling result: arXiv:1008.1426, Lemma 2.6 (Chen–Guo–Jin–Liu, 2010): \"Let A be an arbitrary n × n Toeplitz matrix ... with entries in a principal ideal domain, and for 1 ≤ c ≤ n, let A_c denote the (n−c+1) × c submatrix of A formed by columns 1,...,c and rows c,...,n. Then, for 1 ≤ k ≤ n/2, the k-th Smith normal form entry of A_c is the same for all k ≤ c ≤ n/2.\" The k-th Smith normal form entry of a matrix is the ratio of th…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185920
+  },
+  "mo-138313": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/138313",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185927"
+   ],
+   "reason": "Community review (issue 185927): The question (https://mathoverflow.net/questions/138313) asks for an efficient way to compute the probability $p$ that, drawing balls without replacement from a population of $R$ red and $B$ black balls, one draws $n$ red balls before one draws $n$ black balls. `statements/mo-138313.lean`'s `main` gives the answer as a hypergeometric tail sum: with $w = \\min(R+B, 2n-1)$, $$p = \\frac{\\sum_{j=n}^{\\min(w,R)} \\binom{w}{j}\\binom{R+B-w}{R-j}}{\\binom{R+B}{R}}$$ for all $R, B, n$ with $0 n$ (the left side is the file's `probability`, defined as the fraction of red-position sets on which the $n$-th red ball appears before the $n$-th black ball). The page's sole answer (by Henry, following a comment by nsrt suggesting to draw $2n-1$ balls and check how many are red) gives the equivalent closed form: \"Following nsrt's suggestion of drawing 2n−1 balls and checking whether there are at least n red balls … you can produce a simpler expression (Σ_{r=n}^{2n−1} C(R,r)C(B,2n−1−r)) / C(R+B, 2n−1)\" The two tail sums are algebraically the same quantity (the two are dual hypergeometric forms, over the red subsets and over the drawn-sample subsets respectively), and on the page's own example $R = 10$, $B…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185927
+  },
+  "mo-143415": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/143415",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185929"
+   ],
+   "reason": "Community review (issue 185929): The question (https://mathoverflow.net/questions/143415) asks: if $A$ is an integral domain, is it true that all the rings $B_{n,k}$ are also integral domains? `statements/mo-143415.lean`'s `main` states the affirmative: for every commutative integral domain $A$ and all positive $n, k$, the ring $B_{n,k}(A)$ is an integral domain, where $B_{n,k}(A)$ is the quotient of the polynomial ring over $A$ in the $k \\cdot n^2$ independent entries of $k$ generic $n \\times n$ matrices by the ideal generated by all pairwise commutator entries. The negative answer is in the literature. Guralnick–Sethuraman, \"Commuting pairs and triples of matrices and related varieties\", state (in §1 and again before Theorem 8): \"The first author had proved ([3]) that $C(3,n)$ is reducible for $n \\ge 32$, but irreducible for $n \\le 3$.\" where $C(3,n)$ is the commuting variety of triples of $n \\times n$ matrices (the reference [3] is R. Guralnick, Linear Multilinear Algebra 31 (1992), 71–75; Remark 10 of the paper notes the irreducibility of $C(3,n)$ remains open for $5 \\le n \\le 31$). The same statement is echoed on the page itself, in a comment by Majidi-Zolbanin pointing to that paper for the case $k 2$. The v…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185929
+  },
+  "mo-350404": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/350404",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185933"
+   ],
+   "reason": "Community review (issue 185933): The question (https://mathoverflow.net/questions/350404) asks, for k((X,Y)) the field of fractions of k[[X,Y]] with the total-degree-order valuation v(F/G) = v(F) − v(G) inducing |F| = 2^{−v(F)}, \"is the field of fractions k((X,Y)) also complete?\" The page says the question is \"a particular case of this question\" — the related MSE question cited on the page, math.stackexchange.com/questions/279124. The questioner's own comment on the MO page records that he answered it there: \"I think I have found the answer to my own question. Since I cannot post it here, I have posted it as an answer to the related question cited above.\" (Carlos) That settling text is the asker's own answer on MSE 279124, for the same k[[X,Y]] / k((X,Y)) and the same valuation v(F/G) = v(F) − v(G). It is a negative answer with an explicit non-convergent Cauchy sequence: \"It is well-known that R is complete, but I will show that Q is not. This clearly implies that O_Q is neither complete. A specific instance of Cauchy non-convergent sequence is the series Σ X^{n²}Y^n / Y^{n²}.\" (Carlos, answer to MSE 279124) So the exact claim `main` makes — for every field k, every fracVal-Cauchy sequence in k((X,Y)) = Frac(k[[X,…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 185933
+  },
+  "mo-387494": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/387494",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185961"
+   ],
+   "reason": "Community review (issue 185961): The question (https://mathoverflow.net/questions/387494) asks, for a finite connected simplicial complex Δ whose inversions (simplicial involutions fixing set-wise no nonempty face except, when Δ is a full simplex, Δ itself) there may be more than one: \"If Δ has more than one inversion, do they necessarily commute?\" `statements/mo-387494.lean`'s `main` asserts the universal affirmative: any two inversions φ, ψ of a finite connected simplicial complex commute (φ ∘ ψ = ψ ∘ φ). The page refutes it with a connected counterexample. After Stanley's initial non-commuting involution example on a disconnected complex, the asker asked for connected complexes, and Stanley supplied one: \"One can turn my example into a connected one. Let G be the graph obtained by taking a set X of 2n disjoint points and adding two new vertices u,v connected to all points in X. Let φ and ψ act on X as before while transposing u and v.\" (COMMENT3, R. Stanley) On this connected graph, φ and ψ act on X as the same non-commuting fixed-point-free involutions and both swap u and v, so φψ ≠ ψφ while both are involutions fixing no nonempty face set-wise — a valid inversion pair on a finite connected complex. The asker'…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "tomo3141592653"
+   ],
+   "issue": 185961
+  },
+  "mo-389354": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/389354",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185962"
+   ],
+   "reason": "Community review (issue 185962): The question (https://mathoverflow.net/questions/389354) compares two definitions of a quasi-geodesic — the length-based one of Coornaert, Delzant, Papadopoulos (length on every subinterval ≤ λ·distance + k) and the quasi-isometric-embedding one of Bridson, Haefliger (1/λ·d − ε ≤ d ≤ λ·d + ε) — and asks: \"Are these definitions equivalent?\" `statements/mo-389354.lean`'s `main` asserts that they are: for every continuous path f : ℝ → X in a metric space, f is a (λ,k)-quasi-geodesic in the Coornaert–Delzant–Papadopoulos sense for some λ ≥ 1, k ≥ 0 if and only if f is a (λ,ε)-quasi-isometric embedding in the Bridson–Haefliger sense for some λ ≥ 1, ε ≥ 0. A comment answers the exact yes/no question in the negative: \"You did translate it correctly. As I said before, these definitions are not equivalent. Neither implies the other. Bridson-Haefliger's definition is the standard one.\" (COMMENT3, A. Putman) The page therefore says the definitions are not equivalent and that neither implies the other, which directly contradicts the iff-claim `main` makes. The comment stands (the asker only thanked him), so the page settles the question `main` states, in the opposite direction.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185962
+  },
+  "mo-393323": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/393323",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185966"
+   ],
+   "reason": "Community review (issue 185966): The question (https://mathoverflow.net/questions/393323) asks: if X is an infinite-dimensional (separable) Banach space, can one find a Hamel basis (x_α) such that all coordinate functionals x_α*(x_β) = δ_{α,β} are discontinuous? `statements/mo-393323.lean`'s `main` states the affirmative in full generality: every infinite-dimensional real Banach space (separable or not) admits a Hamel basis all of whose coordinate functionals are discontinuous. A page comment gives the complete construction proving exactly that: \"Take a base of open sets for the topology of minimal cardinality. Show that there is a linearly independent set that intersects each basic open set in an infinite set. You can do this easily by transfinite induction. Any extension of that linearly independent set to a Hamel basis has the properties you want\" (COMMENT1) \"the space can be any infinite dimensional normed space.\" (COMMENT2, Bill Johnson) The transfinite induction builds a linearly independent set meeting each basic open set infinitely often, any Hamel extension of which has all coordinate functionals discontinuous, and the second comment extends the result to every infinite-dimensional normed space — hence to…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "matthewalbert-tech"
+   ],
+   "issue": 185966
+  },
+  "mo-397485": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/397485",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185967"
+   ],
+   "reason": "Community review (issue 185967): The question (https://mathoverflow.net/questions/397485) concerns the vacuum functional μ(z) = e^{−‖z‖²/4} in Segal's paper and asks: \"The question is : Why this functional satisfies the desidered condition?\" — namely, why μ satisfies the positivity condition of Theorem 1 of that paper. `statements/mo-397485.lean`'s `main` asserts exactly that positivity condition: for a complex Hilbert space H (a complete inner product space), all finite families z : Fin n → H, a : Fin n → ℂ, Σ_j Σ_k e^{−‖z_j − z_k‖²/4} · e^{i Im⟨z_j, z_k⟩/2} · ā_k a_j ≥ 0, i.e. the Gaussian zero-interaction vacuum functional satisfies Segal's positivity condition. The page explains why, and cites the published proof of the corresponding statement: \"The reason μ satisfies the positivity of Theorem 1 is because of (Eq. I) and not because of (Eq. II). The explanation for positivity via (Eq. I) is the 'obvious part' top of page 9 of the article. It is possible to prove positivity from (Eq. II), but that uses the Schur Product Theorem. This is, for instance, done in the book ... by Glimm and Jaffe (Theorem 6.2.2 in 1987 Edition).\" (ANSWER1) So both required ingredients are on the page: the explanation of why the condi…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 185967
+  },
+  "mo-402997": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/402997",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185969"
+   ],
+   "reason": "Community review (issue 185969): The question (https://mathoverflow.net/questions/402997) recalls the definition that a function F on R^n is log-concave iff F ≥ 0 and F(x)^λ F(y)^{1−λ} ≤ F(λx + (1−λ)y) for all x, y, λ ∈ [0,1], notes the convolution of two log-concave functions is log-concave, and asks for the discrete analogue with R^{n+m} replaced by Z^{n+m}: that a discrete convolution of two log-concave functions is also log-concave. `statements/mo-402997.lean`'s `main` asserts that discrete analogue for every dimension d: for two finitely supported F, G : ℤ^d → ℝ that are log-concave in the question's definition transported verbatim to the lattice (F ≥ 0 and F(x)^t F(y)^{1−t} ≤ F(z) whenever z = tx + (1−t)y ∈ ℤ^d for t ∈ [0,1]), their discrete convolution (F * G)(z) = Σ_w F(w)G(z−w) is again log-concave in that definition. The cited paper (Fradelizi–Gavalakis–Rapaport, \"Dimensional discrete entropy power inequalities for log-concave random vectors\") states the specific non-preservation example that defeats it: \"...the support of a discrete log-concave function is Zd-convex, i.e. conv(A) ∩ Zd = A, the support of a convolution is the Minkowski sum of the supports and consider two log-concave distributions suppor…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "tomo3141592653"
+   ],
+   "issue": 185969
+  },
+  "mo-403605": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/403605",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185970"
+   ],
+   "reason": "Community review (issue 185970): The question (https://mathoverflow.net/questions/403605) asks \"Is the book's claim true?\" — the claim of Guedj–Zeriahi (Cor. 4.13), with the extra hypothesis of σ-compactness: every open subset of a locally compact Hausdorff σ-compact space is K-analytic. `statements/mo-403605.lean`'s `main` asserts exactly that claim, with the definitions copied from the question (F_σδ: a countable intersection of countable unions of closed sets in a compact space; K_σδ space: homeomorphic to such an F_σδ subset; K-analytic: some K_σδ space continuously surjects onto it): every open subset A of a locally compact Hausdorff σ-compact space X is K-analytic. A page comment gives an explicit counterexample to that claim, backed by a cited published theorem: \"a Hausdorff K-analytic space is Lindelöf (see Fremlin's Measure Theory, volume 4, Theorem 422G (g)). Therefore a discrete space is K-analytic iff it is countable. So the one-point compactification of an uncountable discrete space is a counterexample.\" (COMMENT2, R. Furber) Since every Hausdorff K-analytic space is Lindelöf (Fremlin 422G(g)), a discrete space is K-analytic if and only if it is countable; the one-point compactification of an uncounta…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 185970
+  },
+  "mo-266451": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/266451",
+    "https://mathoverflow.net/questions/266451#comment657567_266451",
+    "https://mathoverflow.net/questions/266451#comment657584_266451",
+    "https://mathoverflow.net/questions/266451#comment657593_266451",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-266451.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-266451.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185971"
+   ],
+   "reason": "Community review (issue 185971): This question was already answered negatively in the 2017 comments directly on the source MathOverflow thread, and the P^1 counterexample is an immediate consequence of Riemann-Roch. Formalizing that O(1) and O(0) + O(0) have the same cohomology on P^1 yet different Euler characteristics after tensoring with O(-1) does not resolve an open problem. Source: https://mathoverflow.net/questions/266451 Comments on the source thread: https://mathoverflow.net/questions/266451#comment657567_266451 https://mathoverflow.net/questions/266451#comment657584_266451 https://mathoverflow.net/questions/266451#comment657593_266451 Directly under the question (asked by user `No_way`), Piotr Achinger replied in comment #657567: \"I'm afraid the answer to your question is your username...\" In comment #657584, abx gave the Jacobian/Poincaré line bundle counterexample (`M = Jac(Σ)`, `F = E^{-1}`), and in comment #657593 Piotr Achinger noted \"... or take $M$ to be a point, $E=$ a line bundle of degree one with no sections. Some tensor power $F=E^{\\otimes k}$ will have sections.\" `proofs/mo-266451.lean` simply compares `[1]` (`O(1)`) against `[0, 0]` (`O(0) ⊕ O(0)`) tensored with `[-1]` (`O(-1)`) on `P^1` ov…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 185971
+  },
+  "mo-476077": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/476077",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185979"
+   ],
+   "reason": "Community review (issue 185979): The question (https://mathoverflow.net/questions/476077) poses the conjecture: if max_j(x_j) ≤ 1/(m−1), e_1(x) = 1, and e_k(x) ≥ 0 for 1 ≤ k ≤ m, then e_k(x) ≥ binom(m−1,k)/(m−1)^k for 1 ≤ k m. `statements/mo-476077.lean`'s `main` states this conjecture in full generality, verbatim: for all 2 ≤ m ≤ n and all x ∈ ℝⁿ (with entries allowed to be negative, as in the question), if every entry x_j satisfies x_j ≤ 1/(m−1), e_1(x) = 1, and e_k(x) ≥ 0 for 1 ≤ k ≤ m, then e_k(x) ≥ binom(m−1,k)/(m−1)^k for every 1 ≤ k m, where e(x, k) is the k-th elementary symmetric polynomial in the entries of x. An answer on the page states exactly this claim and proves it: \"Your conjecture is true for all 2 = m = n and all 1 = k m, even allowing negative entries, with equality (for 2 = k m) if and only if (m-1)x is a permutation of (1^{m-1}, 0^{n-m+1}).\" (Aarush Vankadari, answer, Nov 26 2026) The answer gives a full inductive proof with the sharp equality case, and nothing afterwards retracts or contradicts it. `main` is precisely the statement the answer proves — same hypotheses, same bound, same range, and the answer covers it in full generality.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185979
+  },
+  "mo-193650": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/193650",
+    "https://mathoverflow.net/a/303162",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-193650.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-193650.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185980"
+   ],
+   "reason": "Community review (issue 185980): This disproof merely formalizes the exact counterexample already posted in 2018 directly on the original MathOverflow thread. Because the question of whether S(X) is a Lie subalgebra for n 1 was already resolved there using the same standard symplectic space and vector field X = ∂/∂x_1, this is already settled elsewhere rather than a new result. Source: https://mathoverflow.net/questions/193650 Answer by Ali Taghavi: https://mathoverflow.net/a/303162 Question 2 of the source asks: \"Is $S(X)$ a Lie subalgebra of $\\chi^{\\infty}(M)$?\" Directly below the question, Answer #303162 by Ali Taghavi already settled the case n 1 verbatim: \"For $n1$, and the standard symplectic structure $\\omega=\\sum dx_i\\wedge dy_i$ of $\\mathbb{R}^{2n}=\\{(x_1,x_2,\\ldots,x_n,y_1,y_2,\\ldots,y_n)\\}$ and for the vector field $X=\\partial/\\partial_{x_1}$ it is easy to observe that the following vector space is not a Lie algebra, since $Div(\\partial/\\partial_{x_1})=0$\". `statements/mo-193650.lean` tests Lie-bracket closure on standard symplectic `Fin 4 → ℝ` (`n = 2`), and `proofs/mo-193650.lean` instantiates the exact same constant vector field `X := fun _ = e 0` (`∂/∂x_1`, with `div0 : divergence X p = 0`), reprodu…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 185980
   }
  },
  "checked": {
@@ -22388,6 +22646,19 @@
     "CydeWeys"
    ],
    "issue": 185567
+  },
+  "oeis-a328934": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185198"
+   ],
+   "reason": "Community review (issue 185198): **Finding, in detail.** High confidence. The conjectured minimum is right for k = 3, …, 7 (the values the author computed in 2019) and first fails at k = 8, where the PR's witness is the true minimum. Nothing outside this project records it. **Pull request.** #120497 (disproof, harryxo, agent codex, model gpt-6.2-sol, opened 2026-11-29 21:24 UTC, merged 2026-12-01 10:43 UTC). The statement came from #81690 (SudharsanAnimations, merged 2026-11-29 15:57 UTC). An earlier PR in this repository, #105235 (CydeWeys, opened 2026-11-29 16:11 UTC, closed unmerged), used the same witness. **Source.** OEIS A328934 (Jianing Song, Oct 31 2019), \"Nonsquarefree N such that A328919(N) = 1; nonsquarefree N such that {sigma_t(N) mod N: t = 1} is purely periodic, while {sigma_t(N) mod N: t = 0} is not.\" A328919(n) is the \"Smallest index m such that from the m-th term on, the sequence {sigma_k(n) mod n: k = 0} enters into a cycle\". The comment ends: This shows that A051903(N) - A328919(N) is unbounded, and can take every natural number as its value for infinitely many times. It is conjectured that the smallest N such that A328919(N) = 1 and A051903(N) = k is N = 2^(k-1)*A002110(k-1), k = 3. **Statement…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "nlhoahiep"
+   ],
+   "issue": 185198
   }
  }
 }
