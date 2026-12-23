@@ -1,96 +1,83 @@
 import OMAStatements.S_mo_63919
 import Mathlib
 
-namespace OMA.Aux63919
-open MeasureTheory
+namespace OMA.W217
 
-def S : Set ((ℝ × ℝ) × ℝ) := {p : (ℝ × ℝ) × ℝ | p.1.1 ∈ Set.Icc (-1 : ℝ) 1 ∧
-      p.1.2 ∈ Set.Icc (-1 : ℝ) 1 ∧ p.2 ∈ Set.Icc (-1 : ℝ) 1 ∧
-      0 < p.1.1 ∧ 0 < p.1.2 ∧ p.2 ^ 2 < p.1.1 * p.1.2}
+open MeasureTheory Set
 
-lemma hS : MeasurableSet S := by
-  have h1 : Measurable fun p : (ℝ × ℝ) × ℝ => p.1.1 := measurable_fst.fst
-  have h2 : Measurable fun p : (ℝ × ℝ) × ℝ => p.1.2 := measurable_fst.snd
-  have h3 : Measurable fun p : (ℝ × ℝ) × ℝ => p.2 := measurable_snd
-  exact ((h1 measurableSet_Icc).inter ((h2 measurableSet_Icc).inter
-    ((h3 measurableSet_Icc).inter ((measurableSet_lt measurable_const h1).inter
-    ((measurableSet_lt measurable_const h2).inter
-    (measurableSet_lt (h3.pow_const 2) (h1.mul h2)))))))
+noncomputable def gg (z : ℝ × ℝ) : ℝ := Real.sqrt z.1 * Real.sqrt z.2
 
-noncomputable def h (t : ℝ) : ENNReal :=
-  ENNReal.ofReal (Set.indicator (Set.Ioc (0 : ℝ) 1) Real.sqrt t)
+theorem gg_cont : Continuous gg := by
+  unfold gg
+  fun_prop
 
-lemma h_meas : Measurable h :=
-  ENNReal.measurable_ofReal.comp (Real.continuous_sqrt.measurable.indicator measurableSet_Ioc)
-
-lemma int_sqrt : ∫ x in (0 : ℝ)..1, Real.sqrt x = 2 / 3 := by
+theorem sqrt_int : ∫ y in Ioc (0 : ℝ) 1, Real.sqrt y = 2 / 3 := by
+  rw [← intervalIntegral.integral_of_le zero_le_one]
   simp_rw [Real.sqrt_eq_rpow]
   rw [integral_rpow (Or.inl (by norm_num))]
   norm_num
 
-lemma lint_h : ∫⁻ t, h t = ENNReal.ofReal (2 / 3) := by
-  unfold h
-  have e : (fun t => ENNReal.ofReal (Set.indicator (Set.Ioc (0 : ℝ) 1) Real.sqrt t))
-      = Set.indicator (Set.Ioc (0 : ℝ) 1) (fun t => ENNReal.ofReal (Real.sqrt t)) := by
-    funext t
-    by_cases ht : t ∈ Set.Ioc (0 : ℝ) 1
-    · simp [Set.indicator_of_mem ht]
-    · simp [Set.indicator_of_notMem ht]
-  rw [e, lintegral_indicator measurableSet_Ioc, ← ofReal_integral_eq_lintegral_ofReal,
-    ← intervalIntegral.integral_of_le (by norm_num), int_sqrt]
-  · exact (Real.continuous_sqrt.integrableOn_Icc).mono_set Set.Ioc_subset_Icc_self
-  · exact Filter.Eventually.of_forall (fun x => Real.sqrt_nonneg x)
+theorem set_eq : {p : (ℝ × ℝ) × ℝ | p.1.1 ∈ Set.Icc (-1 : ℝ) 1 ∧
+      p.1.2 ∈ Set.Icc (-1 : ℝ) 1 ∧ p.2 ∈ Set.Icc (-1 : ℝ) 1 ∧
+      0 < p.1.1 ∧ 0 < p.1.2 ∧ p.2 ^ 2 < p.1.1 * p.1.2} =
+    regionBetween (fun z => -gg z) gg (Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) := by
+  ext ⟨⟨x, c⟩, y⟩
+  simp only [regionBetween, mem_ofPred_eq, mem_prod, mem_Ioc, mem_Icc, mem_Ioo, gg]
+  constructor
+  · rintro ⟨⟨-, hx1⟩, ⟨-, hc1⟩, -, hx0, hc0, hlt⟩
+    have h1 : |y| < Real.sqrt (x * c) := by
+      rw [Real.lt_sqrt (abs_nonneg y), sq_abs]
+      exact hlt
+    rw [Real.sqrt_mul hx0.le] at h1
+    have := abs_lt.1 h1
+    exact ⟨⟨⟨hx0, hx1⟩, hc0, hc1⟩, this.1, this.2⟩
+  · rintro ⟨⟨⟨hx0, hx1⟩, hc0, hc1⟩, h1, h2⟩
+    have h3 : |y| < Real.sqrt (x * c) := by
+      rw [Real.sqrt_mul hx0.le]
+      exact abs_lt.2 ⟨h1, h2⟩
+    have h4 : Real.sqrt (x * c) ≤ 1 := by
+      have h41 : Real.sqrt (x * c) ≤ Real.sqrt 1 := Real.sqrt_le_sqrt (by nlinarith)
+      rwa [Real.sqrt_one] at h41
+    have h5 := abs_lt.1 (lt_of_lt_of_le h3 h4)
+    rw [Real.lt_sqrt (abs_nonneg y), sq_abs] at h3
+    exact ⟨⟨by linarith, hx1⟩, ⟨by linarith, hc1⟩, ⟨h5.1.le, h5.2.le⟩, hx0, hc0, h3⟩
 
-lemma slice (a c : ℝ) : volume (Prod.mk (a, c) ⁻¹' S) = 2 * h a * h c := by
-  by_cases hac : a ∈ Set.Ioc (0 : ℝ) 1 ∧ c ∈ Set.Ioc (0 : ℝ) 1
-  · obtain ⟨ha, hc⟩ := hac
-    have e : Prod.mk (a, c) ⁻¹' S
-        = Set.Ioo (-(Real.sqrt a * Real.sqrt c)) (Real.sqrt a * Real.sqrt c) := by
-      ext b
-      simp only [S, Set.mem_preimage, Set.mem_setOf_eq, Set.mem_Ioo, Set.mem_Icc]
-      rw [← Real.sqrt_mul ha.1.le]
-      constructor
-      · rintro ⟨_, _, _, _, _, h6⟩
-        exact Real.sq_lt.mp h6
-      · intro hb
-        have h6 := Real.sq_lt.mpr hb
-        have hac1 : a * c ≤ 1 := by nlinarith [ha.1, ha.2, hc.1, hc.2]
-        have hs1 : Real.sqrt (a * c) ≤ 1 := Real.sqrt_le_one.mpr hac1
-        exact ⟨⟨by linarith [ha.1], ha.2⟩, ⟨by linarith [hc.1], hc.2⟩,
-          ⟨by linarith [hb.1], by linarith [hb.2]⟩, ha.1, hc.1, h6⟩
-    rw [e, Real.volume_Ioo]
-    unfold h
-    rw [Set.indicator_of_mem ha, Set.indicator_of_mem hc]
-    rw [show (2 : ENNReal) = ENNReal.ofReal 2 by simp, ← ENNReal.ofReal_mul (by norm_num),
-      ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    ring
-  · have e : Prod.mk (a, c) ⁻¹' S = ∅ := by
-      ext b
-      simp only [S, Set.mem_preimage, Set.mem_setOf_eq, Set.mem_Icc, Set.mem_empty_iff_false,
-        iff_false]
-      rintro ⟨h1, h2, _, h4, h5, _⟩
-      exact hac ⟨⟨h4, h1.2⟩, ⟨h5, h2.2⟩⟩
-    rw [e, measure_empty]
-    unfold h
-    rw [not_and_or] at hac
-    rcases hac with ha | hc
-    · rw [Set.indicator_of_notMem ha]
-      simp
-    · rw [Set.indicator_of_notMem hc]
-      simp
-
-end OMA.Aux63919
-
-theorem OMA.solution : type_of% @OMA.S_mo_63919.main := by
-  show (MeasureTheory.volume : MeasureTheory.Measure ((ℝ × ℝ) × ℝ)) OMA.Aux63919.S = _
-  rw [MeasureTheory.Measure.volume_eq_prod, MeasureTheory.Measure.prod_apply OMA.Aux63919.hS]
-  simp_rw [show ∀ x : ℝ × ℝ, MeasureTheory.volume (Prod.mk x ⁻¹' OMA.Aux63919.S)
-    = 2 * OMA.Aux63919.h x.1 * OMA.Aux63919.h x.2 from fun x => OMA.Aux63919.slice x.1 x.2]
-  rw [MeasureTheory.Measure.volume_eq_prod,
-    MeasureTheory.lintegral_prod_mul (OMA.Aux63919.h_meas.const_mul 2).aemeasurable
-      OMA.Aux63919.h_meas.aemeasurable,
-    MeasureTheory.lintegral_const_mul' _ _ (by simp), OMA.Aux63919.lint_h]
-  rw [show (2 : ENNReal) = ENNReal.ofReal 2 by simp, ← ENNReal.ofReal_mul (by norm_num),
-    ← ENNReal.ofReal_mul (by norm_num)]
+theorem int_eq : ∫ z in Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1, (gg - fun z => -gg z) z
+    ∂((volume : Measure ℝ).prod (volume : Measure ℝ)) = 8 / 9 := by
+  have hint : IntegrableOn (gg - fun z => -gg z) (Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1)
+      ((volume : Measure ℝ).prod (volume : Measure ℝ)) := by
+    have hc : Continuous (gg - fun z => -gg z) := gg_cont.sub gg_cont.neg
+    exact (hc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
+  rw [setIntegral_prod _ hint]
+  have h1 : ∀ x : ℝ, ∫ y in Ioc (0 : ℝ) 1, (gg - fun z => -gg z) (x, y) =
+      (2 * Real.sqrt x) * (2 / 3) := by
+    intro x
+    have : (fun y : ℝ => (gg - fun z => -gg z) (x, y)) = fun y => (2 * Real.sqrt x) * Real.sqrt y := by
+      funext y
+      simp only [Pi.sub_apply, gg]
+      ring
+    rw [this, integral_const_mul, sqrt_int]
+  simp_rw [h1]
+  have : (fun x : ℝ => 2 * Real.sqrt x * (2 / 3)) = fun x => (4 / 3) * Real.sqrt x := by
+    funext x; ring
+  rw [this, integral_const_mul, sqrt_int]
   norm_num
+
+end OMA.W217
+
+open MeasureTheory Set in
+theorem OMA.solution : type_of% @OMA.S_mo_63919.main := by
+  rw [OMA.W217.set_eq, Measure.volume_eq_prod ((ℝ × ℝ)) ℝ]
+  have hK : IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
+  have hsub : Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1 ⊆ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 :=
+    prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self
+  rw [volume_regionBetween_eq_integral (μ := (volume : Measure (ℝ × ℝ)))
+    (f := fun z => -OMA.W217.gg z) (g := OMA.W217.gg)
+    ((OMA.W217.gg_cont.neg.continuousOn.integrableOn_compact hK).mono_set hsub)
+    ((OMA.W217.gg_cont.continuousOn.integrableOn_compact hK).mono_set hsub)
+    (measurableSet_Ioc.prod measurableSet_Ioc)
+    (fun z hz => by
+      have : 0 ≤ OMA.W217.gg z := mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+      linarith)]
+  rw [Measure.volume_eq_prod, OMA.W217.int_eq]

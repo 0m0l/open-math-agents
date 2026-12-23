@@ -57,19 +57,16 @@ lemma re0 (m : ℕ) : (base ^ (4 * m)).re = (p m : ℚ) / ((2500 ^ m : ℕ) : �
 lemma re1 (m : ℕ) :
     (base ^ (4 * m + 1)).re = ((3 * q m - p m : ℤ) : ℚ) / ((10 * 2500 ^ m : ℕ) : ℚ) := by
   rw [pow_succ, pow4, base, QuadraticAlgebra.mk_mul_mk]
-  show ((p m : ℚ) / 2500 ^ m * (-1 / 10) + (-1) * ((q m : ℚ) / 2500 ^ m) * (-3 / 10) : ℚ) = _
   push_cast; field_simp; ring
 
 lemma re2 (m : ℕ) :
     (base ^ (4 * m + 2)).re = ((-4 * p m - 3 * q m : ℤ) : ℚ) / ((50 * 2500 ^ m : ℕ) : ℚ) := by
   rw [pow_add, pow4, base2, QuadraticAlgebra.mk_mul_mk]
-  show ((p m : ℚ) / 2500 ^ m * (-2 / 25) + (-1) * ((q m : ℚ) / 2500 ^ m) * (3 / 50) : ℚ) = _
   push_cast; field_simp; ring
 
 lemma re3 (m : ℕ) :
     (base ^ (4 * m + 3)).re = ((13 * p m - 9 * q m : ℤ) : ℚ) / ((500 * 2500 ^ m : ℕ) : ℚ) := by
   rw [pow_add, pow4, base3, QuadraticAlgebra.mk_mul_mk]
-  show ((p m : ℚ) / 2500 ^ m * (13 / 500) + (-1) * ((q m : ℚ) / 2500 ^ m) * (9 / 500) : ℚ) = _
   push_cast; field_simp; ring
 
 lemma cop10 (c : ℤ) (h2 : c % 2 = 1) (h5 : c % 5 ≠ 0) : Nat.Coprime c.natAbs 10 := by
@@ -101,9 +98,8 @@ lemma a0 (m : ℕ) : a (4 * m) = 2500 ^ m := by
   have hi := inv m
   unfold a
   rw [re0]
-  have hd := dvd_aux 1 0 m (by norm_num)
-  rw [one_mul] at hd
-  exact den_eq (p m) (2500 ^ m) (0 + 4 * m) (by positivity) hd hi.1 (by omega)
+  exact den_eq (p m) (2500 ^ m) (0 + 4 * m) (by positivity)
+    (by simpa using dvd_aux 1 0 m (by norm_num)) hi.1 (by omega)
 
 lemma a1 (m : ℕ) : a (4 * m + 1) = 10 * 2500 ^ m := by
   have hi := inv m
@@ -145,31 +141,12 @@ lemma rec (k : ℕ) (hk : k ≠ 2) : a (k + 4) = 2500 * a k := by
   obtain ⟨m, r, hr, rfl⟩ : ∃ m r, r < 4 ∧ k = 4 * m + r :=
     ⟨k / 4, k % 4, Nat.mod_lt _ (by norm_num), by omega⟩
   interval_cases r
-  · have h0 : a (4 * m + 0) = 2500 ^ m := a0 m
-    have h1 := a0 (m + 1)
-    have e1 : 4 * (m + 1) = 4 * m + 0 + 4 := by ring
-    rw [e1] at h1
-    rw [h1, h0]
-    ring
-  · have h0 := a1 m
-    have h1 := a1 (m + 1)
-    have e1 : 4 * (m + 1) + 1 = 4 * m + 1 + 4 := by ring
-    rw [e1] at h1
-    rw [h1, h0]
-    ring
+  · simp only [Nat.add_zero]
+    rw [show 4 * m + 4 = 4 * (m + 1) by ring, a0 (m + 1), a0 m]; ring
+  · rw [show 4 * m + 1 + 4 = 4 * (m + 1) + 1 by ring, a1 (m + 1), a1 m]; ring
   · obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
-    have h0 := a2 j
-    have h1 := a2 (j + 1)
-    have e1 : 4 * (j + 1 + 1) + 2 = 4 * (j + 1) + 2 + 4 := by ring
-    rw [e1] at h1
-    rw [h1, h0]
-    ring
-  · have h0 := a3 m
-    have h1 := a3 (m + 1)
-    have e1 : 4 * (m + 1) + 3 = 4 * m + 3 + 4 := by ring
-    rw [e1] at h1
-    rw [h1, h0]
-    ring
+    rw [show 4 * (j + 1) + 2 + 4 = 4 * (j + 1 + 1) + 2 by ring, a2 (j + 1), a2 j]; ring
+  · rw [show 4 * m + 3 + 4 = 4 * (m + 1) + 3 by ring, a3 (m + 1), a3 m]; ring
 
 lemma vals : a 0 = 1 ∧ a 1 = 10 ∧ a 2 = 25 ∧ a 3 = 500 ∧ a 4 = 2500 ∧ a 5 = 25000 ∧
     a 6 = 31250 := by

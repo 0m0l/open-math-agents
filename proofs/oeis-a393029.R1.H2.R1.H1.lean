@@ -1,386 +1,22 @@
 import OMAReductions.R_oeis_a393029_R1_H2_R1
+import Mathlib
 
-open Set
+-- Step oeis-a393029.R1.H2.R1.H1: no n with 1446 < n <= 3199 has exactly two representations.
+-- Credit: @NickLeko (claude-code, model unknown). The enumerator `gen`, its completeness proof and
+-- the helper bounds are taken from the merged proofs/oeis-a393029.R1.H1.lean.
+-- Every such n except 1542 and 1543 gets three distinct explicit representations (so a finite set
+-- of them has at least three elements); for 1542 and 1543 the enumerator shows there is only one.
+-- Shorter proof: the 18 tables tb0..tb17 are generated from packed representation codes.
+-- Credit: @thread3d
+
+namespace A393029H2H1
 
 open OMA.S_oeis_a393029
 
+open OMA.S_oeis_a393029
 
-lemma finite_lists_bounded (F : Set (ℕ × ℕ)) (hF : F.Finite) :
-    ∀ k : ℕ, {L : List (ℕ × ℕ) | L.length ≤ k ∧ ∀ a ∈ L, a ∈ F}.Finite := by
-  intro k
-  induction k with
-  | zero =>
-      have hsub : {L : List (ℕ × ℕ) | L.length ≤ 0 ∧ ∀ a ∈ L, a ∈ F} ⊆ {[]} := by
-        intro L hL
-        simp only [Set.mem_ofPred_eq] at hL
-        obtain ⟨h1, h2⟩ := hL
-        cases L with
-        | nil => simp
-        | cons a t => simp at h1
-      exact (Set.finite_singleton []).subset hsub
-  | succ k ih =>
-      have hsub : {L : List (ℕ × ℕ) | L.length ≤ k + 1 ∧ ∀ a ∈ L, a ∈ F} ⊆
-          ({[]} : Set (List (ℕ × ℕ))) ∪ ⋃ a ∈ F, (List.cons a) '' {t : List (ℕ × ℕ) | t.length ≤ k ∧ ∀ b ∈ t, b ∈ F} := by
-        intro L hL
-        simp only [Set.mem_ofPred_eq] at hL
-        obtain ⟨h1, h2⟩ := hL
-        cases L with
-        | nil => simp
-        | cons a t =>
-            simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_iUnion, Set.mem_image]
-            right
-            refine ⟨a, h2 a (by simp), t, ⟨by simp at h1; omega, fun b hb => h2 b (by simp [hb])⟩, rfl⟩
-      have hfin : (({[]} : Set (List (ℕ × ℕ))) ∪ ⋃ a ∈ F, (List.cons a) '' {t : List (ℕ × ℕ) | t.length ≤ k ∧ ∀ b ∈ t, b ∈ F}).Finite := by
-        refine (Set.finite_singleton []).union ?_
-        exact hF.biUnion (fun a _ => ih.image _)
-      exact hfin.subset hsub
-
-lemma mem_le_sum : ∀ (L : List (ℕ × ℕ)) (a : ℕ × ℕ), a ∈ L →
-    a.1 ^ a.2 ≤ (L.map (fun a => a.1 ^ a.2)).sum := by
-  intro L
-  induction L with
-  | nil => intro a ha; simp at ha
-  | cons b t ih =>
-      intro a ha
-      simp only [List.map_cons, List.sum_cons]
-      rcases List.mem_cons.mp ha with h | h
-      · subst h; omega
-      · have := ih a h; omega
-
-lemma head_of_base_one {L : List (ℕ × ℕ)}
-    (hpw : L.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2))
-    (hpos : ∀ b ∈ L, 0 < b.1) {a : ℕ × ℕ} (ha : a ∈ L) (ha1 : a.1 = 1) :
-    L.head? = some a := by
-  induction L with
-  | nil => simp at ha
-  | cons b t ih =>
-      simp only [List.head?_cons]
-      rcases List.mem_cons.mp ha with h | h
-      · rw [h]
-      · exfalso
-        rw [List.pairwise_cons] at hpw
-        obtain ⟨hhead, -⟩ := hpw
-        have h1 := hhead a h
-        obtain ⟨h1a, h1b⟩ := h1
-        have h2 := hpos b (by simp)
-        omega
-
-lemma length_le_sum (L : List (ℕ × ℕ)) (h : ∀ a ∈ L, 1 ≤ a.1 ^ a.2) :
-    L.length ≤ (L.map (fun a => a.1 ^ a.2)).sum := by
-  induction L with
-  | nil => simp
-  | cons a t ih =>
-      simp only [List.map_cons, List.sum_cons, List.length_cons]
-      have h1 := h a (by simp)
-      have h2 := ih (fun b hb => h b (by simp [hb]))
-      omega
-
-lemma one_le_sum {n : ℕ} {L : List (ℕ × ℕ)} (hL : Rep n L) : 1 ≤ n := by
-  obtain ⟨hne, -, hpos, hsum, -, -⟩ := hL
-  have h1 : 1 ≤ (L.map (fun a => a.1 ^ a.2)).sum := by
-    cases L with
-    | nil => contradiction
-    | cons a t =>
-        simp only [List.map_cons, List.sum_cons]
-        have hp := hpos a (by simp)
-        have : 1 ≤ a.1 ^ a.2 := Nat.one_le_pow a.2 a.1 (by omega)
-        omega
-  omega
-
-lemma base_le {n : ℕ} {L : List (ℕ × ℕ)} (hL : Rep n L) {a : ℕ × ℕ} (ha : a ∈ L) : a.1 ≤ n := by
-  obtain ⟨hne, hpw, hpos, hsum, ha1, hb⟩ := hL
-  have hs : 0 < a.1 := (hpos a ha).1
-  have hx : 1 < a.2 := (hpos a ha).2
-  by_cases hbase : a.1 = 1
-  · have := one_le_sum ⟨hne, hpw, hpos, hsum, ha1, hb⟩
-    omega
-  · have h1 : a.1 ^ a.2 ≤ n := by
-      have := mem_le_sum L a ha
-      omega
-    have h2 : a.1 ^ 2 ≤ a.1 ^ a.2 := Nat.pow_le_pow_right hs hx
-    have h3 : a.1 ≤ a.1 ^ 2 := Nat.le_self_pow (by norm_num : (2:ℕ) ≠ 0) a.1
-    omega
-
-lemma exp_le {n : ℕ} {L : List (ℕ × ℕ)} (hL : Rep n L) {a : ℕ × ℕ} (ha : a ∈ L) : a.2 ≤ n + 1 := by
-  obtain ⟨hne, hpw, hpos, hsum, ha1, hb⟩ := hL
-  have hn : 1 ≤ n := one_le_sum ⟨hne, hpw, hpos, hsum, ha1, hb⟩
-  have hs : 0 < a.1 := (hpos a ha).1
-  have hx : 1 < a.2 := (hpos a ha).2
-  by_cases hbase : a.1 = 1
-  · have hhead := head_of_base_one hpw (fun b hb' => (hpos b hb').1) ha hbase
-    have hL' : L = a :: L.tail := by
-      cases L with
-      | nil => simp at ha
-      | cons c t =>
-          simp only [List.head?_cons, Option.some.injEq] at hhead
-          simp [hhead]
-    have haeq : a = (1, a.2) := by ext <;> simp [hbase]
-    cases ht : L.tail with
-    | nil =>
-        have hLa : L = [(1, a.2)] := by rw [hL', ht, haeq]
-        have hx2 := ha1 a.2 hLa
-        omega
-    | cons b M =>
-        have hLb : L = (1, a.2) :: b :: M := by rw [hL', ht, haeq]
-        have hx2 := hb a.2 b M hLb
-        have hb1 : 2 ≤ b.1 := by
-          have hpw2 : ((1, a.2) :: b :: M).Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2) := by
-            rw [← hLb]; exact hpw
-          rw [List.pairwise_cons] at hpw2
-          obtain ⟨hhead', -⟩ := hpw2
-          have h1 := hhead' b (by simp)
-          simp only at h1
-          omega
-        have hbsum : b.1 ^ b.2 ≤ n := by
-          have := mem_le_sum L b (by rw [hLb]; simp)
-          omega
-        have hb2 : b.2 ≤ n := by
-          have h1 : 2 ^ b.2 ≤ b.1 ^ b.2 := Nat.pow_le_pow_left hb1 b.2
-          have h2 : b.2 < 2 ^ b.2 := Nat.lt_two_pow_self
-          omega
-        omega
-  · have h2 : a.1 ^ a.2 ≤ n := by
-      have := mem_le_sum L a ha
-      omega
-    have h3 : 2 ^ a.2 ≤ a.1 ^ a.2 := Nat.pow_le_pow_left (by omega : 2 ≤ a.1) a.2
-    have h4 : a.2 < 2 ^ a.2 := Nat.lt_two_pow_self
-    omega
-
-lemma finite_rep (n : ℕ) : {L : List (ℕ × ℕ) | Rep n L}.Finite := by
-  have hF : ({a : ℕ × ℕ | a.1 ≤ n ∧ a.2 ≤ n + 1} : Set (ℕ × ℕ)).Finite :=
-    (finite_Iic n).prod (finite_Iic (n + 1))
-  refine (finite_lists_bounded _ hF n).subset ?_
-  intro L hL
-  simp only [Set.mem_ofPred_eq] at hL ⊢
-  obtain ⟨hne, hpw, hpos, hsum, ha1, hb⟩ := hL
-  refine ⟨?_, ?_⟩
-  · have h1 : L.length ≤ (L.map (fun a => a.1 ^ a.2)).sum :=
-      length_le_sum L (fun a ha => Nat.one_le_pow a.2 a.1 (by have := hpos a ha; omega))
-    omega
-  · intro a ha
-    exact ⟨base_le ⟨hne, hpw, hpos, hsum, ha1, hb⟩ ha, exp_le ⟨hne, hpw, hpos, hsum, ha1, hb⟩ ha⟩
-
-
-def RepB (m : ℕ) (t : List (ℕ × ℕ)) : Prop :=
-  t ≠ [] ∧ t.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2) ∧
-    (∀ a ∈ t, 2 ≤ a.1 ∧ 1 < a.2) ∧ (t.map (fun a => a.1 ^ a.2)).sum = m
-
-noncomputable def waysB (m : ℕ) : ℕ := Set.ncard {t : List (ℕ × ℕ) | RepB m t}
-
-lemma finite_repB (m : ℕ) : {t : List (ℕ × ℕ) | RepB m t}.Finite := by
-  have hF : ({a : ℕ × ℕ | a.1 ≤ m ∧ a.2 ≤ m + 1} : Set (ℕ × ℕ)).Finite :=
-    (finite_Iic m).prod (finite_Iic (m + 1))
-  refine (finite_lists_bounded _ hF m).subset ?_
-  intro t ht
-  simp only [Set.mem_ofPred_eq] at ht ⊢
-  obtain ⟨hne, hpw, hpos, hsum⟩ := ht
-  refine ⟨?_, ?_⟩
-  · have h1 : t.length ≤ (t.map (fun a => a.1 ^ a.2)).sum :=
-      length_le_sum t (fun a ha => Nat.one_le_pow a.2 a.1 (by have := hpos a ha; omega))
-    omega
-  · intro a ha
-    have hb : 2 ≤ a.1 := (hpos a ha).1
-    have hx : 1 < a.2 := (hpos a ha).2
-    have h2 : a.1 ^ a.2 ≤ m := by
-      have := mem_le_sum t a ha
-      omega
-    have h3 : a.1 ^ 2 ≤ a.1 ^ a.2 := Nat.pow_le_pow_right (by omega) hx
-    have h4 : a.1 ≤ a.1 ^ 2 := Nat.le_self_pow (by norm_num : (2:ℕ) ≠ 0) a.1
-    have h5 : a.2 < 2 ^ a.2 := Nat.lt_two_pow_self
-    have h6 : 2 ^ a.2 ≤ a.1 ^ a.2 := Nat.pow_le_pow_left hb a.2
-    omega
-
-def StartsOne (L : List (ℕ × ℕ)) : Prop := ∃ x t, L = (1, x) :: t
-
-lemma all_bases_ge_two {L : List (ℕ × ℕ)}
-    (hpw : L.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2))
-    {a : ℕ × ℕ} (hhead : L.head? = some a) (ha : 2 ≤ a.1) :
-    ∀ b ∈ L, 2 ≤ b.1 := by
-  intro b hb
-  cases L with
-  | nil => simp at hb
-  | cons c t =>
-      simp only [List.head?_cons, Option.some.injEq] at hhead
-      subst hhead
-      rcases List.mem_cons.mp hb with h | h
-      · rw [h]; exact ha
-      · rw [List.pairwise_cons] at hpw
-        obtain ⟨hhead', -⟩ := hpw
-        have h1 := hhead' b h
-        obtain ⟨h1a, -⟩ := h1
-        omega
-
-lemma not_starts_one_base {L : List (ℕ × ℕ)}
-    (hpw : L.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2))
-    (hpos : ∀ a ∈ L, 0 < a.1)
-    (h : ¬ StartsOne L) {a : ℕ × ℕ} (ha : a ∈ L) : a.1 ≠ 1 := by
-  intro h1
-  have hhead := head_of_base_one hpw hpos ha h1
-  obtain ⟨t, ht⟩ : ∃ t, L = a :: t := by
-    cases L with
-    | nil => simp at ha
-    | cons c t =>
-        simp only [List.head?_cons, Option.some.injEq] at hhead
-        exact ⟨t, by rw [hhead]⟩
-  have haeq : a = (1, a.2) := by ext <;> simp [h1]
-  exact h ⟨a.2, t, by rw [ht, haeq]⟩
-
-lemma B_eq_repB {n : ℕ} :
-    {L : List (ℕ × ℕ) | Rep n L ∧ ¬ StartsOne L} = {t : List (ℕ × ℕ) | RepB n t} := by
-  ext L
-  constructor
-  · rintro ⟨hRep, hnot⟩
-    obtain ⟨hne, hpw, hpos, hsum, ha1, hb⟩ := hRep
-    have hne' : L ≠ [] := hne
-    obtain ⟨a, ha⟩ : ∃ a, L.head? = some a := by
-      cases L with
-      | nil => contradiction
-      | cons c t => exact ⟨c, rfl⟩
-    have hmem : a ∈ L := by
-      cases L with
-      | nil => simp at ha
-      | cons c t =>
-          simp only [List.head?_cons, Option.some.injEq] at ha
-          subst ha; simp
-    have ha1' : a.1 ≠ 1 := not_starts_one_base hpw (fun b hb' => (hpos b hb').1) hnot hmem
-    have ha2 : 2 ≤ a.1 := by have := (hpos a hmem).1; omega
-    exact ⟨hne, hpw, fun a ha' => ⟨all_bases_ge_two hpw ha ha2 a ha', (hpos a ha').2⟩, hsum⟩
-  · rintro ⟨hne, hpw, hpos, hsum⟩
-    have hRep : Rep n L := by
-      refine ⟨hne, hpw, fun a ha => ⟨by have := hpos a ha; omega, (hpos a ha).2⟩, hsum, ?_, ?_⟩
-      · intro x hx
-        have : (1, x) ∈ L := by rw [hx]; simp
-        have := hpos (1, x) this
-        omega
-      · intro x b M hx
-        have : (1, x) ∈ L := by rw [hx]; simp
-        have := hpos (1, x) this
-        omega
-    refine ⟨hRep, ?_⟩
-    rintro ⟨x, t, ht⟩
-    have : (1, x) ∈ L := by rw [ht]; simp
-    have := hpos (1, x) this
-    omega
-
-lemma tail_repB {n : ℕ} {L : List (ℕ × ℕ)} (hRep : Rep n L) (hn : 2 ≤ n) {x : ℕ} {t : List (ℕ × ℕ)}
-    (ht : L = (1, x) :: t) : RepB (n - 1) t := by
-  obtain ⟨hne, hpw, hpos, hsum, ha1, hb⟩ := hRep
-  have htne : t ≠ [] := by
-    intro h
-    have hL : L = [(1, x)] := by rw [ht, h]
-    have hx := ha1 x hL
-    have hs : (L.map (fun a => a.1 ^ a.2)).sum = 1 := by rw [hL]; simp [hx]
-    omega
-  have hpw' : t.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2) := by
-    rw [ht] at hpw
-    exact (List.pairwise_cons.mp hpw).2
-  have hpos' : ∀ a ∈ t, 2 ≤ a.1 ∧ 1 < a.2 := by
-    intro a ha
-    have hmem : a ∈ L := by rw [ht]; exact List.mem_cons_of_mem _ ha
-    have hp := hpos a hmem
-    rw [ht] at hpw
-    have hhead := (List.pairwise_cons.mp hpw).1
-    have hgt := hhead a ha
-    obtain ⟨h1, -⟩ := hgt
-    exact ⟨by omega, hp.2⟩
-  have hsum' : (t.map (fun a => a.1 ^ a.2)).sum = n - 1 := by
-    rw [ht] at hsum
-    simp only [List.map_cons, List.sum_cons, one_pow] at hsum
-    omega
-  exact ⟨htne, hpw', hpos', hsum'⟩
-
-lemma cons_one_rep {n : ℕ} {b : ℕ × ℕ} {u : List (ℕ × ℕ)} (ht : RepB (n - 1) (b :: u))
-    (hn : 2 ≤ n) : Rep n ((1, b.2 + 1) :: b :: u) := by
-  obtain ⟨hne, hpw, hpos, hsum⟩ := ht
-  have hb1 : 2 ≤ b.1 := hpos b (by simp) |>.1
-  have hb2 : 1 < b.2 := hpos b (by simp) |>.2
-  rw [List.pairwise_cons] at hpw
-  obtain ⟨hhead, htail⟩ := hpw
-  refine ⟨by simp, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [List.pairwise_cons]
-    refine ⟨?_, by rw [List.pairwise_cons]; exact ⟨hhead, htail⟩⟩
-    intro a ha
-    rcases List.mem_cons.mp ha with h | h
-    · subst h; exact ⟨by omega, by omega⟩
-    · have := hhead a h
-      obtain ⟨h1, h2⟩ := this
-      exact ⟨by omega, by omega⟩
-  · intro a ha
-    rcases List.mem_cons.mp ha with h | h
-    · subst h; exact ⟨by omega, by omega⟩
-    · have := hpos a h
-      exact ⟨by omega, this.2⟩
-  · simp only [List.map_cons, List.sum_cons, one_pow] at hsum ⊢
-    omega
-  · intro y hy
-    simp at hy
-  · intro y b' M hy
-    simp only [List.cons.injEq, Prod.mk.injEq] at hy
-    obtain ⟨⟨-, rfl⟩, rfl, -⟩ := hy
-    rfl
-
-def lift : List (ℕ × ℕ) → List (ℕ × ℕ)
-  | [] => []
-  | b :: u => (1, b.2 + 1) :: b :: u
-
-lemma lift_tail : ∀ (t : List (ℕ × ℕ)), t ≠ [] → (lift t).tail = t := by
-  intro t ht
-  cases t with
-  | nil => contradiction
-  | cons b u => rfl
-
-lemma ncard_A (n : ℕ) (hn : 2 ≤ n) :
-    ({L : List (ℕ × ℕ) | Rep n L ∧ StartsOne L}).ncard = waysB (n - 1) := by
-  rw [waysB]
-  refine (Set.ncard_congr (fun t _ => lift t) ?_ ?_ ?_).symm
-  · intro t ht
-    obtain ⟨b, u, rfl⟩ : ∃ b u, t = b :: u := by
-      cases t with
-      | nil => exact absurd rfl ht.1
-      | cons c v => exact ⟨c, v, rfl⟩
-    exact ⟨cons_one_rep ht hn, ⟨b.2 + 1, b :: u, rfl⟩⟩
-  · intro t1 t2 h1 h2 heq
-    have e1 : (lift t1).tail = t1 := lift_tail t1 h1.1
-    have e2 : (lift t2).tail = t2 := lift_tail t2 h2.1
-    rw [← e1, ← e2, heq]
-  · intro L hL
-    obtain ⟨hRep, x, t, ht⟩ := hL
-    have htB : RepB (n - 1) t := tail_repB hRep hn ht
-    refine ⟨t, htB, ?_⟩
-    cases t with
-    | nil =>
-        exfalso
-        obtain ⟨-, -, -, hsum, ha1, -⟩ := hRep
-        have hx := ha1 x ht
-        have hs : (L.map (fun a => a.1 ^ a.2)).sum = 1 := by rw [ht]; simp [hx]
-        omega
-    | cons b u =>
-        have hx : x = b.2 + 1 := by
-          obtain ⟨-, -, -, -, -, hb⟩ := hRep
-          exact hb x b u ht
-        rw [ht, hx]
-        rfl
-
-theorem ways_eq (n : ℕ) (hn : 2 ≤ n) : ways n = waysB n + waysB (n - 1) := by
-  have hAfin : ({L : List (ℕ × ℕ) | Rep n L ∧ StartsOne L}).Finite :=
-    (finite_rep n).subset (fun L h => h.1)
-  have hBfin : ({L : List (ℕ × ℕ) | Rep n L ∧ ¬ StartsOne L}).Finite :=
-    (finite_rep n).subset (fun L h => h.1)
-  have hunion : ({L : List (ℕ × ℕ) | Rep n L}) =
-      {L : List (ℕ × ℕ) | Rep n L ∧ StartsOne L} ∪ {L : List (ℕ × ℕ) | Rep n L ∧ ¬ StartsOne L} := by
-    ext L; simp only [Set.mem_ofPred_eq, Set.mem_union]; tauto
-  have hdisj : Disjoint ({L : List (ℕ × ℕ) | Rep n L ∧ StartsOne L})
-      {L : List (ℕ × ℕ) | Rep n L ∧ ¬ StartsOne L} := by
-    rw [Set.disjoint_left]
-    intro L h1 h2
-    exact h2.2 h1.2
-  rw [ways, hunion, Set.ncard_union_eq hdisj hAfin hBfin]
-  have h1 : ({L : List (ℕ × ℕ) | Rep n L ∧ StartsOne L}).ncard = waysB (n - 1) := ncard_A n hn
-  have h2 : ({L : List (ℕ × ℕ) | Rep n L ∧ ¬ StartsOne L}).ncard = waysB n := by
-    rw [waysB, B_eq_repB]
-  rw [h1, h2, Nat.add_comm]
-
-
+/-- All lists of pairs `(s, x)` with `lo < s ≤ B`, `1 < x < hi`, bases strictly increasing,
+exponents strictly decreasing, and `∑ s ^ x = n`. -/
 def gen (B : ℕ) : ℕ → ℕ → ℕ → ℕ → List (List (ℕ × ℕ))
   | 0, n, _, _ => if n = 0 then [[]] else []
   | f + 1, n, lo, hi =>
@@ -403,45 +39,57 @@ theorem complete (B : ℕ) :
   intro L
   induction L with
   | nil =>
-      intro f n lo hi _ _ hs _
-      simp at hs
-      subst hs
-      exact nil_mem_gen B f lo hi
+    intro f n lo hi _ _ hs _
+    simp at hs
+    subst hs
+    exact nil_mem_gen B f lo hi
   | cons a t ih =>
-      intro f n lo hi hpw hb hs hf
-      obtain ⟨s, x⟩ := a
-      rw [List.pairwise_cons] at hpw
-      obtain ⟨hhead, htail⟩ := hpw
-      have ha := hb (s, x) (by simp)
-      simp only at ha
-      obtain ⟨hlo, hB, hx1, hxhi⟩ := ha
-      simp only [List.map_cons, List.sum_cons] at hs
-      cases f with
-      | zero => simp at hf
-      | succ f =>
-        simp only [List.length_cons, Nat.add_le_add_iff_right] at hf
-        have hpow : s ^ x ≤ n := by omega
-        have hss : s * s ≤ n := by
-          calc s * s = s ^ 2 := by ring
-            _ ≤ s ^ x := Nat.pow_le_pow_right (by omega) (by omega)
-            _ ≤ n := hpow
-        have hrec : t ∈ gen B f (n - s ^ x) s x := by
-          apply ih
-          · exact htail
-          · intro b hbt
-            have h1 := hhead b hbt
-            have h2 := hb b (by simp [hbt])
-            simp only at h1
-            omega
-          · omega
-          · exact hf
-        simp only [gen, List.mem_append, List.mem_flatMap, List.mem_range'_1]
-        right
-        refine ⟨s, ⟨by omega, by omega⟩, ?_⟩
-        rw [if_pos hss, List.mem_flatMap]
-        refine ⟨x, List.mem_range'_1.mpr ⟨by omega, by omega⟩, ?_⟩
-        rw [if_pos hpow]
-        exact List.mem_map.mpr ⟨t, hrec, rfl⟩
+    intro f n lo hi hpw hb hs hf
+    obtain ⟨s, x⟩ := a
+    rw [List.pairwise_cons] at hpw
+    obtain ⟨hhead, htail⟩ := hpw
+    have ha := hb (s, x) (by simp)
+    simp only at ha
+    obtain ⟨hlo, hB, hx1, hxhi⟩ := ha
+    simp only [List.map_cons, List.sum_cons] at hs
+    cases f with
+    | zero => simp at hf
+    | succ f =>
+      simp only [List.length_cons, Nat.add_le_add_iff_right] at hf
+      have hpow : s ^ x ≤ n := by omega
+      have hss : s * s ≤ n := by
+        calc s * s = s ^ 2 := by ring
+          _ ≤ s ^ x := Nat.pow_le_pow_right (by omega) (by omega)
+          _ ≤ n := hpow
+      have hrec : t ∈ gen B f (n - s ^ x) s x := by
+        apply ih
+        · exact htail
+        · intro b hbt
+          have h1 := hhead b hbt
+          have h2 := hb b (by simp [hbt])
+          simp only at h1
+          omega
+        · omega
+        · exact hf
+      simp only [gen, List.mem_append, List.mem_flatMap, List.mem_range'_1]
+      right
+      refine ⟨s, ⟨by omega, by omega⟩, ?_⟩
+      rw [if_pos hss, List.mem_flatMap]
+      refine ⟨x, List.mem_range'_1.mpr ⟨by omega, by omega⟩, ?_⟩
+      rw [if_pos hpow]
+      exact List.mem_map.mpr ⟨t, hrec, rfl⟩
+
+theorem mem_le_sum : ∀ (L : List (ℕ × ℕ)) (a : ℕ × ℕ), a ∈ L →
+    a.1 ^ a.2 ≤ (L.map (fun a => a.1 ^ a.2)).sum := by
+  intro L
+  induction L with
+  | nil => intro a ha; simp at ha
+  | cons b t ih =>
+    intro a ha
+    simp only [List.map_cons, List.sum_cons]
+    rcases List.mem_cons.mp ha with h | h
+    · subst h; omega
+    · have := ih a h; omega
 
 theorem len_le_sum : ∀ (L : List (ℕ × ℕ)), (∀ a ∈ L, 2 ≤ a.1 ∧ 2 ≤ a.2) →
     4 * L.length ≤ (L.map (fun a => a.1 ^ a.2)).sum := by
@@ -449,20 +97,20 @@ theorem len_le_sum : ∀ (L : List (ℕ × ℕ)), (∀ a ∈ L, 2 ≤ a.1 ∧ 2 
   induction L with
   | nil => intro _; simp
   | cons b t ih =>
-      intro hb
-      have h1 := hb b (by simp)
-      have h2 := ih (fun a ha => hb a (by simp [ha]))
-      have h4 : 4 ≤ b.1 ^ b.2 :=
-        calc 4 = 2 ^ 2 := by norm_num
-          _ ≤ b.1 ^ 2 := Nat.pow_le_pow_left h1.1 2
-          _ ≤ b.1 ^ b.2 := Nat.pow_le_pow_right (by omega) h1.2
-      simp only [List.map_cons, List.sum_cons, List.length_cons]
-      omega
+    intro hb
+    have h1 := hb b (by simp)
+    have h2 := ih (fun a ha => hb a (by simp [ha]))
+    have h4 : 4 ≤ b.1 ^ b.2 :=
+      calc 4 = 2 ^ 2 := by norm_num
+        _ ≤ b.1 ^ 2 := Nat.pow_le_pow_left h1.1 2
+        _ ≤ b.1 ^ b.2 := Nat.pow_le_pow_right (by omega) h1.2
+    simp only [List.map_cons, List.sum_cons, List.length_cons]
+    omega
 
-theorem in_gen (M : List (ℕ × ℕ)) (n lo : ℕ)
+theorem in_gen40 (M : List (ℕ × ℕ)) (n lo : ℕ)
     (hpw : M.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2))
     (hb : ∀ a ∈ M, lo < a.1 ∧ 1 < a.2) (hlo : 1 ≤ lo)
-    (hs : (M.map (fun a => a.1 ^ a.2)).sum = n) (hn : n ≤ 1600) :
+    (hs : (M.map (fun a => a.1 ^ a.2)).sum = n) (hn : n ≤ 1543) :
     M ∈ gen 40 400 n lo 12 := by
   apply complete 40 M 400 n lo 12 hpw
   · intro a ha
@@ -470,12 +118,12 @@ theorem in_gen (M : List (ℕ × ℕ)) (n lo : ℕ)
     have hle := mem_le_sum M a ha
     refine ⟨h1, ?_, h2, ?_⟩
     · by_contra hc
-      have : 41 ^ 2 ≤ a.1 ^ a.2 := by
+      have : 41 ^ 2 ≤ a.1 ^ a.2 :=
         calc 41 ^ 2 ≤ a.1 ^ 2 := Nat.pow_le_pow_left (by omega) 2
           _ ≤ a.1 ^ a.2 := Nat.pow_le_pow_right (by omega) (by omega)
       omega
     · by_contra hc
-      have : 2 ^ 12 ≤ a.1 ^ a.2 := by
+      have : 2 ^ 12 ≤ a.1 ^ a.2 :=
         calc 2 ^ 12 ≤ 2 ^ a.2 := Nat.pow_le_pow_right (by omega) (by omega)
           _ ≤ a.1 ^ a.2 := Nat.pow_le_pow_left (by omega) _
       omega
@@ -483,1943 +131,618 @@ theorem in_gen (M : List (ℕ × ℕ)) (n lo : ℕ)
   · have := len_le_sum M (fun a ha => by have := hb a ha; omega)
     omega
 
-theorem gen1542 : gen 40 400 1542 1 12 = [] := by decide +kernel
-theorem gen1541 : gen 40 400 1541 1 12 = [[(2, 7), (3, 5), (9, 3), (21, 2)]] := by decide +kernel
-theorem gen1543 : gen 40 400 1543 1 12 = [[(2, 4), (11, 3), (14, 2)]] := by decide +kernel
+theorem gen1541 : gen 40 400 1541 1 12 = [[(2, 7), (3, 5), (9, 3), (21, 2)]] := by
+  decide +kernel
 
-theorem waysB_1542 : waysB 1542 = 0 := by
-  have hempty : ({t : List (ℕ × ℕ) | RepB 1542 t}) = (∅ : Set (List (ℕ × ℕ))) := by
-    ext t
-    constructor
-    · intro ht
-      have hin := in_gen t 1542 1 ht.2.1
-        (fun a ha => ⟨by have := ht.2.2.1 a ha; omega, (ht.2.2.1 a ha).2⟩) le_rfl ht.2.2.2 (by norm_num)
-      rw [gen1542] at hin
-      simp at hin
-    · intro ht
+theorem gen1542 : gen 40 400 1542 1 12 = [] := by
+  decide +kernel
+
+theorem gen1543 : gen 40 400 1543 1 12 = [[(2, 4), (11, 3), (14, 2)]] := by
+  decide +kernel
+
+/-- The representations of `n` (`n ≤ 1543`, `n ≠ 1`) lie in `gen` (head base at least 2), or are
+`(1, x) :: t` with `t` in `gen` for `n - 1`. -/
+theorem split (n : ℕ) (hn : n ≤ 1543) (L : List (ℕ × ℕ)) (h : Rep n L) :
+    L ∈ gen 40 400 n 1 12 ∨ ∃ x t, L = (1, x) :: t ∧ t ∈ gen 40 400 (n - 1) 1 12 ∧
+      ∀ b M, t = b :: M → x = b.2 + 1 := by
+  obtain ⟨hne, hpw, hpos, hsum, h1, h2⟩ := h
+  cases L with
+  | nil => exact absurd rfl hne
+  | cons a t =>
+    obtain ⟨s, x⟩ := a
+    have hsx := hpos (s, x) (by simp)
+    simp only at hsx
+    by_cases hs1 : s = 1
+    · subst hs1
+      right
+      rw [List.pairwise_cons] at hpw
+      obtain ⟨hhead, htail⟩ := hpw
+      simp only [List.map_cons, List.sum_cons, one_pow] at hsum
+      refine ⟨x, t, rfl, ?_, fun b M hb => h2 x b M (by rw [hb])⟩
+      apply in_gen40 t (n - 1) 1 htail
+      · intro b hbt
+        have := hhead b hbt
+        have := hpos b (by simp [hbt])
+        simp only at *
+        omega
+      · omega
+      · omega
+      · omega
+    · left
+      exact in_gen40 ((s, x) :: t) n 1 hpw
+        (fun b hb => by
+          have hb2 := hpos b hb
+          refine ⟨?_, hb2.2⟩
+          rcases List.mem_cons.mp hb with h | h
+          · subst h; simp only; omega
+          · have := (List.pairwise_cons.mp hpw).1 b h
+            simp only at this
+            omega) le_rfl hsum hn
+
+theorem ways1542 : ways 1542 ≤ 1 := by
+  have hsub : {L : List (ℕ × ℕ) | Rep 1542 L} ⊆ {[(1, 8), (2, 7), (3, 5), (9, 3), (21, 2)]} := by
+    intro L hL
+    rcases split 1542 (by norm_num) L hL with h | ⟨x, t, rfl, ht, hx⟩
+    · rw [gen1542] at h
+      simp at h
+    · rw [show 1542 - 1 = 1541 from rfl, gen1541, List.mem_singleton] at ht
+      subst ht
+      have := hx _ _ rfl
+      simp only at this
+      subst this
+      rfl
+  unfold ways
+  calc _ ≤ Set.ncard ({[(1, 8), (2, 7), (3, 5), (9, 3), (21, 2)]} : Set (List (ℕ × ℕ))) :=
+        Set.ncard_le_ncard hsub (Set.finite_singleton _)
+    _ = 1 := Set.ncard_singleton _
+
+theorem ways1543 : ways 1543 ≤ 1 := by
+  have hsub : {L : List (ℕ × ℕ) | Rep 1543 L} ⊆ {[(2, 4), (11, 3), (14, 2)]} := by
+    intro L hL
+    rcases split 1543 (by norm_num) L hL with h | ⟨x, t, rfl, ht, hx⟩
+    · rw [gen1543, List.mem_singleton] at h
+      exact h
+    · rw [show 1543 - 1 = 1542 from rfl, gen1542] at ht
       simp at ht
-  rw [waysB, hempty, Set.ncard_empty]
+  unfold ways
+  calc _ ≤ Set.ncard ({[(2, 4), (11, 3), (14, 2)]} : Set (List (ℕ × ℕ))) :=
+        Set.ncard_le_ncard hsub (Set.finite_singleton _)
+    _ = 1 := Set.ncard_singleton _
 
-theorem waysB_1541 : waysB 1541 = 1 := by
-  have hset : ({t : List (ℕ × ℕ) | RepB 1541 t}) =
-      ({[(2, 7), (3, 5), (9, 3), (21, 2)]} : Set (List (ℕ × ℕ))) := by
-    ext t
-    constructor
-    · intro ht
-      have hin := in_gen t 1541 1 ht.2.1
-        (fun a ha => ⟨by have := ht.2.2.1 a ha; omega, (ht.2.2.1 a ha).2⟩) le_rfl ht.2.2.2 (by norm_num)
-      rw [gen1541] at hin
-      simpa using hin
-    · intro ht
-      simp only [Set.mem_singleton_iff] at ht
-      subst ht
-      exact ⟨by simp, by decide, fun a ha => by
-        have h : ([(2, 7), (3, 5), (9, 3), (21, 2)] : List (ℕ × ℕ)).all
-            (fun a => decide (2 ≤ a.1 ∧ 1 < a.2)) = true := by decide
-        exact decide_eq_true_eq.mp (List.all_eq_true.mp h a ha), by norm_num⟩
-  rw [waysB, hset, Set.ncard_singleton]
-
-theorem waysB_1543 : waysB 1543 = 1 := by
-  have hset : ({t : List (ℕ × ℕ) | RepB 1543 t}) =
-      ({[(2, 4), (11, 3), (14, 2)]} : Set (List (ℕ × ℕ))) := by
-    ext t
-    constructor
-    · intro ht
-      have hin := in_gen t 1543 1 ht.2.1
-        (fun a ha => ⟨by have := ht.2.2.1 a ha; omega, (ht.2.2.1 a ha).2⟩) le_rfl ht.2.2.2 (by norm_num)
-      rw [gen1543] at hin
-      simpa using hin
-    · intro ht
-      simp only [Set.mem_singleton_iff] at ht
-      subst ht
-      exact ⟨by simp, by decide, fun a ha => by
-        have h : ([(2, 4), (11, 3), (14, 2)] : List (ℕ × ℕ)).all
-            (fun a => decide (2 ≤ a.1 ∧ 1 < a.2)) = true := by decide
-        exact decide_eq_true_eq.mp (List.all_eq_true.mp h a ha), by norm_num⟩
-  rw [waysB, hset, Set.ncard_singleton]
-
-theorem ways_1542 : ways 1542 = 1 := by
-  have h := ways_eq 1542 (by norm_num)
-  rw [waysB_1542, waysB_1541] at h
-  omega
-
-theorem ways_1543 : ways 1543 = 1 := by
-  have h := ways_eq 1543 (by norm_num)
-  rw [waysB_1543, waysB_1542] at h
-  omega
-
-def pairOK : List (ℕ × ℕ) → Bool
+/-- The two clauses of `Rep` about a leading base `1`. -/
+def c1 (L : List (ℕ × ℕ)) : Bool :=
+  match L with
+  | (s, x) :: t => if s = 1 then (match t with
+      | [] => x == 2
+      | b :: _ => x == b.2 + 1) else true
   | [] => true
-  | a :: t => t.all (fun b => decide (a.1 < b.1 ∧ b.2 < a.2)) && pairOK t
 
-def repOK (n : ℕ) (L : List (ℕ × ℕ)) : Bool :=
-  (L != []) && pairOK L && L.all (fun a => decide (0 < a.1 ∧ 1 < a.2)) &&
-  ((L.map (fun a => a.1 ^ a.2)).sum == n) &&
-  (match L with
-   | [(1, x)] => decide (x = 2)
-   | (1, x) :: b :: _ => decide (x = b.2 + 1)
-   | _ => true)
+theorem c1_sound (L : List (ℕ × ℕ)) (h : c1 L = true) :
+    (∀ x : ℕ, L = [(1, x)] → x = 2) ∧
+      ∀ (x : ℕ) (b : ℕ × ℕ) (M : List (ℕ × ℕ)), L = (1, x) :: b :: M → x = b.2 + 1 := by
+  constructor
+  · rintro x rfl
+    simpa [c1] using h
+  · rintro x b M rfl
+    simpa [c1] using h
 
-lemma pairOK_sound : ∀ (L : List (ℕ × ℕ)), pairOK L = true →
-    L.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2) := by
-  intro L
-  induction L with
-  | nil => intro _; simp
-  | cons a t ih =>
-      intro h
-      simp only [pairOK, Bool.and_eq_true] at h
-      obtain ⟨h1, h2⟩ := h
-      exact List.pairwise_cons.mpr
-        ⟨fun a' ha' => decide_eq_true_eq.mp (List.all_eq_true.mp h1 a' ha'), ih h2⟩
+def repB (n : ℕ) (L : List (ℕ × ℕ)) : Bool :=
+  !L.isEmpty && decide (L.Pairwise (fun a b => a.1 < b.1 ∧ b.2 < a.2)) &&
+    L.all (fun a => decide (0 < a.1) && decide (1 < a.2)) &&
+    ((L.map (fun a => a.1 ^ a.2)).sum == n) && c1 L
 
-lemma repOK_sound {n : ℕ} {L : List (ℕ × ℕ)} (h : repOK n L = true) : Rep n L := by
-  simp only [repOK, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨hne, hpair⟩, hall⟩, hsum⟩, hcl⟩ := h
-  refine ⟨?_, pairOK_sound L hpair, ?_, ?_, ?_, ?_⟩
-  · simpa using hne
-  · intro a ha
-    exact decide_eq_true_eq.mp (List.all_eq_true.mp hall a ha)
-  · simpa using hsum
-  · intro x hx
-    rw [hx] at hcl
-    simpa using hcl
-  · intro x b M hx
-    rw [hx] at hcl
-    simpa using hcl
+theorem rep_of (n : ℕ) (L : List (ℕ × ℕ)) (h : repB n L = true) : Rep n L := by
+  simp only [repB, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq, List.all_eq_true,
+    beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
+  refine ⟨?_, h2, fun a ha => by simpa using h3 a ha, h4, (c1_sound L h5).1, (c1_sound L h5).2⟩
+  intro hL
+  subst hL
+  simp at h1
 
-set_option maxHeartbeats 0 in
-noncomputable def table : List (ℕ × List (List (ℕ × ℕ))) := [
-  (1447, [[(2,6), (4,4), (7,3), (28,2)], [(2,8), (3,6), (4,4), (5,3), (9,2)], [(2,9), (3,4), (5,3), (27,2)]]),
-  (1448, [[(2,4), (7,3), (33,2)], [(2,6), (4,5), (6,3), (12,2)], [(2,8), (3,5), (5,4), (18,2)]]),
-  (1449, [[(2,4), (4,3), (37,2)], [(2,5), (5,4), (6,3), (24,2)], [(2,5), (6,4), (11,2)]]),
-  (1450, [[(2,6), (3,4), (6,3), (33,2)], [(2,6), (3,4), (9,3), (24,2)], [(2,7), (3,4), (8,3), (27,2)]]),
-  (1451, [[(2,6), (3,5), (10,3), (12,2)], [(2,7), (3,3), (36,2)], [(2,10), (3,3), (20,2)]]),
-  (1452, [[(2,3), (38,2)], [(2,7), (3,4), (7,3), (30,2)], [(2,7), (10,3), (18,2)]]),
-  (1453, [[(2,5), (5,3), (36,2)], [(2,7), (5,4), (6,3), (22,2)], [(2,8), (3,4), (6,3), (30,2)]]),
-  (1454, [[(2,7), (3,5), (4,4), (7,3), (22,2)], [(2,8), (4,5), (5,3), (7,2)], [(2,9), (3,5), (4,4), (7,3), (10,2)]]),
-  (1455, [[(2,6), (3,5), (4,4), (6,3), (26,2)], [(2,8), (3,5), (4,4), (6,3), (22,2)], [(2,9), (3,5), (6,3), (22,2)]]),
-  (1456, [[(2,6), (3,5), (5,3), (32,2)], [(2,7), (3,5), (4,4), (9,3), (10,2)], [(2,7), (3,6), (4,4), (7,3)]]),
-  (1457, [[(2,4), (6,3), (35,2)], [(2,4), (10,3), (21,2)], [(2,5), (4,4), (10,3), (13,2)]]),
-  (1458, [[(2,5), (4,4), (9,3), (21,2)], [(2,5), (5,4), (8,3), (17,2)], [(2,8), (3,4), (10,3), (11,2)]]),
-  (1459, [[(2,7), (3,5), (4,3), (32,2)], [(2,7), (3,5), (8,3), (24,2)], [(2,7), (11,3)]]),
-  (1460, [[(2,4), (38,2)], [(2,6), (3,3), (37,2)], [(2,6), (3,5), (4,3), (33,2)]]),
-  (1461, [[(2,6), (3,5), (4,4), (9,3), (13,2)], [(2,6), (3,5), (5,4), (23,2)], [(2,7), (3,5), (9,3), (19,2)]]),
-  (1462, [[(1,7), (2,6), (3,5), (4,4), (9,3), (13,2)], [(1,7), (2,6), (3,5), (5,4), (23,2)], [(1,8), (2,7), (3,5), (9,3), (19,2)]]),
-  (1463, [[(2,5), (3,4), (5,3), (35,2)], [(2,6), (3,5), (4,4), (30,2)], [(2,6), (3,5), (34,2)]]),
-  (1464, [[(2,5), (7,3), (33,2)], [(2,6), (4,4), (10,3), (12,2)], [(2,6), (10,3), (20,2)]]),
-  (1465, [[(2,5), (4,3), (37,2)], [(2,5), (4,4), (6,3), (31,2)], [(2,7), (3,4), (10,3), (16,2)]]),
-  (1466, [[(2,5), (3,4), (8,3), (29,2)], [(2,7), (3,6), (5,3), (22,2)], [(2,8), (3,4), (9,3), (20,2)]]),
-  (1467, [[(2,5), (3,4), (9,3), (25,2)], [(2,7), (3,4), (9,3), (23,2)], [(2,8), (3,5), (5,4), (7,3)]]),
-  (1468, [[(2,7), (3,5), (4,4), (6,3), (25,2)], [(2,7), (3,5), (4,4), (29,2)], [(2,7), (3,5), (5,4), (6,3), (16,2)]]),
-  (1469, [[(2,6), (3,4), (10,3), (18,2)], [(2,6), (4,4), (5,3), (32,2)], [(2,6), (4,5), (5,3), (16,2)]]),
-  (1470, [[(2,7), (4,4), (5,3), (31,2)], [(2,8), (5,3), (33,2)], [(4,4), (5,3), (33,2)]]),
-  (1471, [[(2,6), (3,5), (5,4), (7,3), (14,2)], [(2,8), (3,6), (5,3), (19,2)], [(3,3), (38,2)]]),
-  (1472, [[(2,5), (4,4), (7,3), (29,2)], [(2,5), (6,4), (12,2)], [(2,6), (3,5), (4,4), (5,3), (28,2)]]),
-  (1473, [[(2,5), (3,4), (4,3), (36,2)], [(2,5), (6,3), (35,2)], [(2,5), (10,3), (21,2)]]),
-  (1474, [[(2,4), (9,3), (27,2)], [(2,5), (3,4), (10,3), (19,2)], [(2,7), (3,6), (4,4), (19,2)]]),
-  (1475, [[(2,6), (3,5), (4,4), (8,3), (20,2)], [(2,9), (3,5), (4,4), (7,3), (11,2)], [(2,10), (3,5), (4,3), (12,2)]]),
-  (1476, [[(2,5), (4,4), (8,3), (26,2)], [(2,5), (38,2)], [(2,6), (3,4), (11,3)]]),
-  (1477, [[(2,6), (3,5), (9,3), (21,2)], [(2,7), (3,5), (4,4), (9,3), (11,2)], [(1,6), (2,5), (4,4), (8,3), (26,2)]]),
-  (1478, [[(2,7), (5,3), (35,2)], [(2,8), (4,4), (5,3), (29,2)], [(2,9), (5,3), (29,2)]]),
-  (1479, [[(3,6), (5,3), (25,2)], [(1,8), (2,7), (5,3), (35,2)], [(1,9), (2,8), (4,4), (5,3), (29,2)]]),
-  (1480, [[(2,5), (3,4), (7,3), (32,2)], [(2,7), (3,5), (5,4), (22,2)], [(2,8), (4,4), (7,3), (25,2)]]),
-  (1481, [[(2,6), (5,4), (6,3), (24,2)], [(2,6), (6,4), (11,2)], [(2,7), (3,5), (4,4), (5,3), (27,2)]]),
-  (1482, [[(2,5), (3,4), (37,2)], [(2,6), (3,5), (4,4), (7,3), (24,2)], [(2,7), (3,6), (5,4)]]),
-  (1483, [[(2,7), (3,5), (5,4), (7,3), (12,2)], [(2,9), (3,5), (4,4), (6,3), (16,2)], [(2,10), (3,5), (6,3)]]),
-  (1484, [[(2,5), (4,4), (10,3), (14,2)], [(2,5), (5,4), (7,3), (22,2)], [(2,6), (3,5), (6,3), (31,2)]]),
-  (1485, [[(2,5), (3,4), (6,3), (34,2)], [(2,6), (5,3), (36,2)], [(2,8), (3,5), (5,4), (19,2)]]),
-  (1486, [[(2,5), (5,4), (9,3), (10,2)], [(2,8), (3,4), (5,3), (32,2)], [(2,8), (4,5), (5,3), (9,2)]]),
-  (1487, [[(2,4), (3,3), (38,2)], [(2,7), (3,5), (6,3), (30,2)], [(2,8), (3,6), (4,4), (5,3), (11,2)]]),
-  (1488, [[(2,6), (3,5), (4,4), (9,3), (14,2)], [(2,6), (4,5), (20,2)], [(2,7), (4,3), (36,2)]]),
-  (1489, [[(2,4), (8,3), (31,2)], [(2,6), (4,4), (10,3), (13,2)], [(2,7), (3,6), (7,3), (17,2)]]),
-  (1490, [[(2,5), (9,3), (27,2)], [(2,6), (4,4), (9,3), (21,2)], [(2,6), (5,4), (8,3), (17,2)]]),
-  (1491, [[(2,4), (11,3), (12,2)], [(2,6), (3,5), (7,3), (29,2)], [(2,9), (3,4), (9,3), (13,2)]]),
-  (1492, [[(2,7), (3,5), (10,3), (11,2)], [(2,8), (3,5), (4,4), (8,3), (15,2)], [(2,9), (3,5), (8,3), (15,2)]]),
-  (1493, [[(2,5), (5,4), (8,3), (18,2)], [(2,8), (3,4), (34,2)], [(2,8), (5,4), (8,3), (10,2)]]),
-  (1494, [[(2,7), (3,6), (4,4), (5,3), (16,2)], [(5,3), (37,2)], [(1,6), (2,5), (5,4), (8,3), (18,2)]]),
-  (1495, [[(2,6), (3,4), (5,3), (35,2)], [(2,6), (3,5), (8,3), (26,2)], [(2,6), (4,5), (7,3), (8,2)]]),
-  (1496, [[(2,6), (7,3), (33,2)], [(2,7), (5,4), (7,3), (20,2)], [(2,8), (4,5), (6,3)]]),
-  (1497, [[(2,5), (6,4), (13,2)], [(2,6), (4,3), (37,2)], [(2,6), (4,4), (6,3), (31,2)]]),
-  (1498, [[(2,5), (5,4), (6,3), (25,2)], [(2,5), (5,4), (29,2)], [(2,6), (3,4), (8,3), (29,2)]]),
-  (1499, [[(2,6), (3,4), (9,3), (25,2)], [(2,7), (3,5), (4,4), (7,3), (23,2)], [(2,8), (3,5), (6,3), (28,2)]]),
-  (1500, [[(2,4), (10,3), (22,2)], [(2,6), (3,5), (5,4), (7,3), (15,2)], [(2,6), (4,5), (6,3), (14,2)]]),
-  (1501, [[(2,5), (4,4), (9,3), (22,2)], [(2,7), (3,5), (5,4), (6,3), (17,2)], [(2,9), (3,5), (5,4), (11,2)]]),
-  (1502, [[(2,5), (4,4), (5,3), (33,2)], [(2,6), (4,5), (5,3), (17,2)], [(2,7), (4,5), (5,3), (15,2)]]),
-  (1503, [[(2,5), (3,3), (38,2)], [(2,6), (3,5), (10,3), (14,2)], [(1,6), (2,5), (4,4), (5,3), (33,2)]]),
-  (1504, [[(2,6), (4,4), (7,3), (29,2)], [(2,6), (6,4), (12,2)], [(1,6), (2,5), (3,3), (38,2)]]),
-  (1505, [[(2,5), (8,3), (31,2)], [(2,6), (3,4), (4,3), (36,2)], [(2,6), (6,3), (35,2)]]),
-  (1506, [[(2,6), (3,4), (10,3), (19,2)], [(2,8), (3,4), (10,3), (13,2)], [(2,8), (3,6), (4,4), (6,3), (7,2)]]),
-  (1507, [[(2,5), (5,4), (9,3), (11,2)], [(2,5), (11,3), (12,2)], [(2,8), (3,4), (9,3), (21,2)]]),
-  (1508, [[(2,6), (3,5), (4,4), (6,3), (27,2)], [(2,6), (3,5), (5,4), (24,2)], [(2,6), (4,4), (8,3), (26,2)]]),
-  (1509, [[(2,6), (3,5), (5,4), (6,3), (19,2)], [(2,8), (3,5), (5,4), (6,3), (13,2)], [(1,7), (2,6), (3,5), (4,4), (6,3), (27,2)]]),
-  (1510, [[(2,4), (5,3), (37,2)], [(2,8), (3,6), (4,4), (5,3), (12,2)], [(2,8), (3,6), (5,3), (20,2)]]),
-  (1511, [[(2,7), (3,6), (5,3), (23,2)], [(2,7), (4,4), (7,3), (28,2)], [(2,9), (4,4), (7,3), (20,2)]]),
-  (1512, [[(2,6), (3,4), (7,3), (32,2)], [(2,6), (4,5), (7,3), (9,2)], [(2,7), (4,5), (6,3), (12,2)]]),
-  (1513, [[(2,5), (3,4), (10,3), (20,2)], [(2,5), (4,4), (10,3), (15,2)], [(2,5), (4,4), (35,2)]]),
-  (1514, [[(2,6), (3,4), (37,2)], [(2,7), (3,4), (6,3), (33,2)], [(2,7), (3,4), (9,3), (24,2)]]),
-  (1515, [[(2,4), (7,3), (34,2)], [(2,7), (3,5), (10,3), (12,2)], [(1,7), (2,6), (3,4), (37,2)]]),
-  (1516, [[(2,4), (11,3), (13,2)], [(2,5), (10,3), (22,2)], [(2,6), (3,5), (4,4), (8,3), (21,2)]]),
-  (1517, [[(2,6), (3,4), (6,3), (34,2)], [(2,6), (3,5), (4,4), (9,3), (15,2)], [(2,8), (3,5), (9,3), (17,2)]]),
-  (1518, [[(2,5), (3,4), (9,3), (26,2)], [(2,6), (5,4), (9,3), (10,2)], [(2,7), (3,6), (5,4), (6,2)]]),
-  (1519, [[(2,7), (3,5), (4,4), (6,3), (26,2)], [(2,10), (3,4), (5,3), (17,2)], [(1,6), (2,5), (3,4), (9,3), (26,2)]]),
-  (1520, [[(2,6), (3,5), (9,3), (22,2)], [(2,7), (3,5), (5,3), (32,2)], [(2,7), (3,6), (4,4), (7,3), (8,2)]]),
-  (1521, [[(2,6), (3,5), (5,3), (33,2)], [(2,7), (4,4), (8,3), (25,2)], [(2,7), (5,4), (8,3), (16,2)]]),
-  (1522, [[(2,6), (9,3), (27,2)], [(2,9), (3,6), (4,4), (5,2)], [(2,9), (5,4), (6,3), (13,2)]]),
-  (1523, [[(2,8), (3,5), (4,4), (8,3), (16,2)], [(2,8), (3,5), (32,2)], [(2,9), (3,5), (4,4), (7,3), (13,2)]]),
-  (1524, [[(2,4), (4,3), (38,2)], [(2,5), (6,4), (14,2)], [(2,6), (3,5), (4,4), (31,2)]]),
-  (1525, [[(2,5), (3,4), (8,3), (30,2)], [(2,6), (3,5), (5,4), (8,3), (9,2)], [(2,6), (5,4), (8,3), (18,2)]]),
-  (1526, [[(2,5), (5,3), (37,2)], [(2,8), (4,5), (5,3), (11,2)], [(2,10), (4,4), (5,3), (11,2)]]),
-  (1527, [[(2,6), (3,5), (4,3), (34,2)], [(2,7), (3,5), (4,4), (30,2)], [(2,7), (3,5), (34,2)]]),
-  (1528, [[(2,4), (6,3), (36,2)], [(2,5), (4,4), (6,3), (32,2)], [(2,7), (4,4), (10,3), (12,2)]]),
-  (1529, [[(2,3), (39,2)], [(2,4), (9,3), (28,2)], [(2,5), (4,4), (8,3), (27,2)]]),
-  (1530, [[(2,5), (5,4), (8,3), (19,2)], [(2,5), (5,4), (9,3), (12,2)], [(2,6), (5,4), (6,3), (25,2)]]),
-  (1531, [[(2,5), (4,4), (7,3), (30,2)], [(2,5), (7,3), (34,2)], [(2,6), (3,5), (4,4), (7,3), (25,2)]]),
-  (1532, [[(2,5), (11,3), (13,2)], [(2,6), (3,5), (10,3), (15,2)], [(2,6), (3,5), (35,2)]]),
-  (1533, [[(2,6), (4,4), (9,3), (22,2)], [(2,7), (3,4), (10,3), (18,2)], [(2,7), (3,6), (26,2)]]),
-  (1534, [[(2,5), (3,4), (5,3), (36,2)], [(2,6), (4,4), (5,3), (33,2)], [(1,7), (2,6), (4,4), (9,3), (22,2)]]),
-  (1535, [[(2,6), (3,3), (38,2)], [(2,7), (3,5), (5,4), (7,3), (14,2)], [(2,8), (3,6), (4,4), (5,3), (13,2)]]),
-  (1536, [[(2,7), (3,5), (4,4), (5,3), (28,2)], [(2,7), (3,5), (5,4), (6,3), (18,2)], [(2,8), (3,5), (5,4), (6,3), (14,2)]]),
-  (1537, [[(2,4), (39,2)], [(2,6), (4,5), (5,3), (18,2)], [(2,6), (8,3), (31,2)]]),
-  (1538, [[(2,7), (3,6), (8,3), (13,2)], [(2,8), (3,6), (4,4), (6,3), (9,2)], [(2,8), (5,4), (6,3), (21,2)]]),
-  (1539, [[(2,6), (5,4), (9,3), (11,2)], [(2,6), (11,3), (12,2)], [(2,7), (3,5), (4,4), (8,3), (20,2)]]),
-  (1540, [[(2,5), (4,3), (38,2)], [(2,7), (3,4), (11,3)], [(2,7), (3,5), (10,3), (13,2)]]),
-  (1541, [[(2,7), (3,5), (9,3), (21,2)], [(1,6), (2,5), (4,3), (38,2)], [(1,8), (2,7), (3,4), (11,3)]]),
-  (1544, [[(2,5), (4,4), (10,3), (16,2)], [(2,5), (6,3), (36,2)], [(2,6), (3,5), (5,4), (8,3), (10,2)]]),
-  (1545, [[(2,4), (10,3), (23,2)], [(2,5), (3,4), (7,3), (33,2)], [(2,5), (9,3), (28,2)]]),
-  (1546, [[(2,5), (3,4), (4,3), (37,2)], [(2,5), (4,4), (9,3), (23,2)], [(2,7), (3,5), (4,4), (7,3), (24,2)]]),
-  (1547, [[(2,6), (3,5), (6,3), (32,2)], [(2,8), (3,5), (4,4), (6,3), (24,2)], [(2,9), (3,4), (9,3), (15,2)]]),
-  (1548, [[(2,6), (3,5), (4,4), (9,3), (16,2)], [(2,6), (3,5), (5,4), (6,3), (20,2)], [(2,6), (3,5), (8,3), (27,2)]]),
-  (1549, [[(2,5), (5,4), (6,3), (26,2)], [(2,7), (5,3), (36,2)], [(2,8), (4,5), (5,3), (12,2)]]),
-  (1550, [[(2,6), (3,4), (9,3), (26,2)], [(2,6), (3,5), (7,3), (30,2)], [(2,8), (3,4), (9,3), (22,2)]]),
-  (1551, [[(2,8), (3,4), (5,3), (33,2)], [(2,8), (3,6), (5,3), (21,2)], [(2,9), (3,5), (4,4), (6,3), (18,2)]]),
-  (1552, [[(2,4), (8,3), (32,2)], [(2,6), (4,5), (7,3), (11,2)], [(2,7), (3,5), (4,4), (9,3), (14,2)]]),
-  (1553, [[(2,5), (6,4), (15,2)], [(2,5), (39,2)], [(2,7), (4,4), (10,3), (13,2)]]),
-  (1554, [[(2,5), (3,4), (6,3), (35,2)], [(2,5), (3,4), (10,3), (21,2)], [(2,7), (3,6), (4,4), (6,3), (15,2)]]),
-  (1555, [[(2,5), (5,4), (9,3), (13,2)], [(2,7), (3,5), (7,3), (29,2)], [(1,6), (2,5), (3,4), (6,3), (35,2)]]),
-  (1556, [[(2,6), (6,4), (14,2)], [(2,7), (3,6), (4,4), (7,3), (10,2)], [(2,8), (3,5), (4,4), (5,3), (26,2)]]),
-  (1557, [[(2,5), (3,4), (38,2)], [(2,5), (5,4), (30,2)], [(2,6), (3,4), (8,3), (30,2)]]),
-  (1558, [[(2,6), (5,3), (37,2)], [(2,7), (3,6), (5,3), (24,2)], [(3,6), (9,3), (10,2)]]),
-  (1559, [[(2,5), (11,3), (14,2)], [(2,6), (3,5), (4,4), (8,3), (22,2)], [(2,7), (3,4), (5,3), (35,2)]]),
-  (1560, [[(2,6), (4,4), (6,3), (32,2)], [(2,6), (4,5), (6,3), (16,2)], [(2,7), (7,3), (33,2)]]),
-  (1561, [[(2,5), (10,3), (23,2)], [(2,6), (4,4), (8,3), (27,2)], [(2,6), (5,4), (7,3), (23,2)]]),
-  (1562, [[(2,6), (5,4), (8,3), (19,2)], [(2,6), (5,4), (9,3), (12,2)], [(2,7), (3,4), (8,3), (29,2)]]),
-  (1563, [[(2,6), (3,5), (4,4), (6,3), (28,2)], [(2,6), (3,5), (4,4), (10,3)], [(2,6), (3,5), (10,3), (16,2)]]),
-  (1564, [[(2,4), (3,3), (39,2)], [(2,6), (3,5), (5,4), (7,3), (17,2)], [(2,6), (11,3), (13,2)]]),
-  (1565, [[(2,6), (3,5), (5,4), (8,3), (11,2)], [(2,6), (3,5), (9,3), (23,2)], [(2,7), (3,6), (8,3), (14,2)]]),
-  (1566, [[(2,6), (3,4), (5,3), (36,2)], [(2,7), (4,5), (5,3), (17,2)], [(1,7), (2,6), (3,5), (5,4), (8,3), (11,2)]]),
-  (1567, [[(2,7), (3,5), (10,3), (14,2)], [(2,8), (3,5), (5,4), (7,3), (10,2)], [(3,5), (10,3), (18,2)]]),
-  (1568, [[(2,5), (8,3), (32,2)], [(2,7), (4,4), (7,3), (29,2)], [(2,7), (6,4), (12,2)]]),
-  (1569, [[(2,5), (4,4), (5,3), (34,2)], [(2,5), (5,4), (8,3), (20,2)], [(2,7), (3,4), (4,3), (36,2)]]),
-  (1570, [[(2,7), (3,4), (10,3), (19,2)], [(3,6), (5,4), (6,3)], [(3,6), (6,3), (25,2)]]),
-  (1571, [[(2,5), (3,4), (9,3), (27,2)], [(2,8), (3,5), (7,3), (27,2)], [(3,5), (4,4), (7,3), (27,2)]]),
-  (1572, [[(2,4), (11,3), (15,2)], [(2,6), (4,3), (38,2)], [(2,6), (4,5), (22,2)]]),
-  (1573, [[(2,7), (3,5), (5,4), (6,3), (19,2)], [(1,5), (2,4), (11,3), (15,2)], [(1,7), (2,6), (4,3), (38,2)]]),
-  (1574, [[(2,6), (4,5), (5,3), (19,2)], [(2,8), (4,5), (5,3), (13,2)], [(2,10), (4,4), (5,3), (13,2)]]),
-  (1575, [[(2,6), (4,5), (7,3), (12,2)], [(3,4), (5,3), (37,2)], [(1,7), (2,6), (4,5), (5,3), (19,2)]]),
-  (1576, [[(2,5), (5,4), (7,3), (24,2)], [(2,6), (4,4), (10,3), (16,2)], [(2,6), (6,3), (36,2)]]),
-  (1577, [[(2,5), (4,4), (10,3), (17,2)], [(2,6), (3,4), (7,3), (33,2)], [(2,6), (9,3), (28,2)]]),
-  (1578, [[(2,6), (3,4), (4,3), (37,2)], [(2,6), (4,4), (9,3), (23,2)], [(2,7), (3,4), (37,2)]]),
-  (1579, [[(2,8), (3,3), (36,2)], [(2,9), (3,5), (4,4), (7,3), (15,2)], [(3,6), (5,4), (15,2)]]),
-  (1580, [[(2,5), (3,3), (39,2)], [(2,7), (3,5), (4,4), (8,3), (21,2)], [(2,7), (4,4), (10,3), (14,2)]]),
-  (1581, [[(2,6), (3,5), (4,4), (9,3), (17,2)], [(2,6), (5,4), (6,3), (26,2)], [(2,7), (3,4), (6,3), (34,2)]]),
-  (1582, [[(2,5), (5,4), (9,3), (14,2)], [(2,6), (3,5), (4,4), (7,3), (26,2)], [(2,7), (3,6), (5,4), (10,2)]]),
-  (1583, [[(2,10), (3,5), (6,3), (10,2)], [(3,6), (5,3), (27,2)], [(1,6), (2,5), (5,4), (9,3), (14,2)]]),
-  (1584, [[(2,4), (7,3), (35,2)], [(2,5), (4,4), (8,3), (28,2)], [(2,5), (4,4), (36,2)]]),
-  (1585, [[(2,4), (5,3), (38,2)], [(2,6), (6,4), (15,2)], [(2,6), (39,2)]]),
-  (1586, [[(2,4), (9,3), (29,2)], [(2,5), (3,4), (8,3), (31,2)], [(2,6), (3,4), (6,3), (35,2)]]),
-  (1587, [[(2,6), (3,5), (4,4), (32,2)], [(2,6), (5,4), (9,3), (13,2)], [(2,8), (3,5), (4,3), (32,2)]]),
-  (1588, [[(2,5), (3,4), (11,3), (12,2)], [(2,5), (11,3), (15,2)], [(2,6), (3,5), (4,4), (5,3), (30,2)]]),
-  (1589, [[(2,6), (3,4), (38,2)], [(2,6), (3,5), (5,4), (6,3), (21,2)], [(2,6), (5,4), (30,2)]]),
-  (1590, [[(2,10), (5,3), (21,2)], [(4,5), (5,3), (21,2)], [(1,7), (2,6), (3,4), (38,2)]]),
-  (1591, [[(2,6), (11,3), (14,2)], [(2,7), (3,5), (4,3), (34,2)], [(2,8), (3,5), (4,4), (8,3), (18,2)]]),
-  (1592, [[(2,4), (10,3), (24,2)], [(2,5), (4,4), (7,3), (31,2)], [(2,10), (3,4), (7,3), (12,2)]]),
-  (1593, [[(2,5), (4,4), (6,3), (33,2)], [(2,5), (4,4), (9,3), (24,2)], [(2,6), (4,5), (6,3), (17,2)]]),
-  (1594, [[(2,7), (3,6), (8,3), (15,2)], [(2,7), (5,4), (6,3), (25,2)], [(2,7), (5,4), (29,2)]]),
-  (1595, [[(2,7), (3,5), (4,4), (7,3), (25,2)], [(2,7), (3,5), (5,4), (7,3), (16,2)], [(2,7), (4,5), (7,3), (10,2)]]),
-  (1596, [[(2,6), (3,5), (4,3), (35,2)], [(2,6), (3,5), (10,3), (17,2)], [(2,7), (3,5), (10,3), (15,2)]]),
-  (1597, [[(2,5), (3,4), (10,3), (22,2)], [(2,7), (3,6), (4,3), (26,2)], [(2,7), (3,6), (4,4), (22,2)]]),
-  (1598, [[(2,7), (4,4), (5,3), (33,2)], [(2,8), (4,4), (5,3), (31,2)], [(2,9), (5,3), (31,2)]]),
-  (1599, [[(2,6), (3,5), (5,4), (7,3), (18,2)], [(2,7), (3,3), (38,2)], [(2,7), (3,6), (4,4), (5,3), (19,2)]]),
-  (1600, [[(2,5), (7,3), (35,2)], [(2,6), (4,5), (7,3), (13,2)], [(2,6), (4,5), (8,3)]]),
-  (1601, [[(2,4), (4,3), (39,2)], [(2,4), (6,3), (37,2)], [(2,5), (5,3), (38,2)]]),
-  (1602, [[(2,5), (5,4), (6,3), (27,2)], [(2,5), (9,3), (29,2)], [(2,7), (3,6), (6,3), (23,2)]]),
-  (1603, [[(2,4), (11,3), (16,2)], [(2,6), (3,4), (9,3), (27,2)], [(2,6), (3,5), (6,4)]]),
-  (1604, [[(2,6), (3,5), (4,4), (8,3), (23,2)], [(2,8), (4,5), (18,2)], [(2,9), (3,5), (4,4), (8,3), (9,2)]]),
-  (1605, [[(2,8), (3,5), (4,4), (9,3), (11,2)], [(2,9), (3,5), (5,4), (15,2)], [(2,9), (3,5), (9,3), (11,2)]]),
-  (1606, [[(2,8), (5,3), (35,2)], [(4,4), (5,3), (35,2)], [(1,9), (2,8), (3,5), (4,4), (9,3), (11,2)]]),
-  (1607, [[(2,5), (3,4), (5,3), (37,2)], [(2,7), (3,6), (5,3), (25,2)], [(1,9), (2,8), (5,3), (35,2)]]),
-  (1608, [[(2,3), (40,2)], [(2,5), (10,3), (24,2)], [(2,6), (3,5), (5,4), (26,2)]]),
-  (1609, [[(2,6), (4,4), (10,3), (17,2)], [(2,7), (3,4), (10,3), (20,2)], [(2,7), (4,4), (10,3), (15,2)]]),
-  (1610, [[(2,5), (5,4), (8,3), (21,2)], [(2,8), (3,6), (5,4)], [(2,8), (3,6), (25,2)]]),
-  (1611, [[(2,5), (5,4), (9,3), (15,2)], [(2,6), (3,5), (7,3), (31,2)], [(2,7), (3,5), (6,3), (32,2)]]),
-  (1612, [[(2,5), (3,4), (7,3), (34,2)], [(2,5), (4,4), (10,3), (18,2)], [(2,6), (3,3), (39,2)]]),
-  (1613, [[(2,5), (3,4), (11,3), (13,2)], [(2,6), (3,5), (5,4), (8,3), (13,2)], [(2,6), (4,5), (5,3), (20,2)]]),
-  (1614, [[(2,6), (5,4), (9,3), (14,2)], [(2,7), (3,4), (9,3), (26,2)], [(2,7), (3,5), (7,3), (30,2)]]),
-  (1615, [[(2,8), (3,5), (6,3), (30,2)], [(3,5), (4,4), (6,3), (30,2)], [(3,5), (6,3), (34,2)]]),
-  (1616, [[(2,4), (40,2)], [(2,6), (3,5), (4,4), (9,3), (18,2)], [(2,6), (4,4), (8,3), (28,2)]]),
-  (1617, [[(2,4), (8,3), (33,2)], [(2,5), (4,3), (39,2)], [(2,5), (6,3), (37,2)]]),
-  (1618, [[(2,5), (5,4), (31,2)], [(2,6), (3,4), (8,3), (31,2)], [(2,7), (3,6), (4,4), (6,3), (17,2)]]),
-  (1619, [[(2,5), (4,4), (11,3)], [(2,5), (11,3), (16,2)], [(3,6), (5,4), (6,3), (7,2)]]),
-  (1620, [[(2,6), (3,4), (11,3), (12,2)], [(2,6), (3,5), (4,4), (6,3), (29,2)], [(2,6), (11,3), (15,2)]]),
-  (1621, [[(2,5), (3,4), (4,3), (38,2)], [(2,7), (3,4), (8,3), (30,2)], [(2,7), (3,5), (5,4), (25,2)]]),
-  (1622, [[(2,7), (5,3), (37,2)], [(2,8), (3,6), (4,4), (5,3), (16,2)], [(2,9), (3,6), (4,4), (5,3)]]),
-  (1623, [[(2,7), (3,5), (4,4), (8,3), (22,2)], [(2,8), (4,5), (7,3)], [(2,8), (7,3), (32,2)]]),
-  (1624, [[(2,6), (4,4), (7,3), (31,2)], [(2,7), (4,4), (6,3), (32,2)], [(2,7), (4,5), (6,3), (16,2)]]),
-  (1625, [[(2,5), (3,4), (6,3), (36,2)], [(2,5), (5,4), (7,3), (25,2)], [(2,6), (4,4), (6,3), (33,2)]]),
-  (1626, [[(2,5), (3,4), (9,3), (28,2)], [(2,7), (3,6), (5,4), (12,2)], [(2,7), (5,4), (8,3), (19,2)]]),
-  (1627, [[(2,6), (4,5), (7,3), (14,2)], [(2,7), (3,5), (4,4), (6,3), (28,2)], [(2,7), (3,5), (4,4), (10,3)]]),
-  (1628, [[(2,6), (4,5), (6,3), (18,2)], [(2,7), (3,5), (5,4), (7,3), (17,2)], [(2,7), (11,3), (13,2)]]),
-  (1629, [[(2,6), (3,4), (10,3), (22,2)], [(2,7), (3,5), (5,4), (8,3), (11,2)], [(2,7), (3,5), (9,3), (23,2)]]),
-  (1630, [[(2,7), (3,4), (5,3), (36,2)], [(2,8), (4,5), (5,3), (15,2)], [(2,10), (3,4), (5,3), (20,2)]]),
-  (1631, [[(2,6), (3,5), (10,3), (18,2)], [(1,8), (2,7), (3,4), (5,3), (36,2)], [(1,9), (2,8), (4,5), (5,3), (15,2)]]),
-  (1632, [[(2,5), (40,2)], [(2,6), (3,5), (5,4), (6,3), (22,2)], [(2,6), (7,3), (35,2)]]),
-  (1633, [[(2,5), (8,3), (33,2)], [(2,6), (5,3), (38,2)], [(2,8), (3,4), (8,3), (28,2)]]),
-  (1634, [[(2,5), (3,4), (39,2)], [(2,6), (5,4), (6,3), (27,2)], [(2,6), (9,3), (29,2)]]),
-  (1635, [[(2,6), (3,5), (4,4), (7,3), (27,2)], [(1,6), (2,5), (3,4), (39,2)], [(1,7), (2,6), (5,4), (6,3), (27,2)]]),
-  (1636, [[(2,4), (11,3), (17,2)], [(2,6), (3,5), (5,4), (7,3), (19,2)], [(2,7), (4,3), (38,2)]]),
-  (1637, [[(3,4), (11,3), (15,2)], [(1,5), (2,4), (11,3), (17,2)], [(1,7), (2,6), (3,5), (5,4), (7,3), (19,2)]]),
-  (1638, [[(2,5), (4,4), (5,3), (35,2)], [(2,6), (3,5), (11,3)], [(2,7), (3,6), (4,4), (5,3), (20,2)]]),
-  (1639, [[(2,6), (3,4), (5,3), (37,2)], [(2,7), (4,5), (7,3), (12,2)], [(2,8), (3,6), (5,3), (23,2)]]),
-  (1640, [[(2,5), (3,4), (11,3), (14,2)], [(2,6), (3,5), (5,4), (8,3), (14,2)], [(2,6), (10,3), (24,2)]]),
-  (1641, [[(2,4), (10,3), (25,2)], [(2,5), (4,4), (8,3), (29,2)], [(2,7), (3,4), (7,3), (33,2)]]),
-  (1642, [[(2,5), (3,4), (10,3), (23,2)], [(2,5), (4,4), (9,3), (25,2)], [(2,5), (5,4), (9,3), (16,2)]]),
-  (1643, [[(2,4), (3,3), (40,2)], [(2,6), (5,4), (9,3), (15,2)], [(2,8), (3,5), (10,3), (12,2)]]),
-  (1644, [[(2,6), (3,4), (7,3), (34,2)], [(2,6), (4,4), (10,3), (18,2)], [(2,9), (3,5), (4,4), (8,3), (11,2)]]),
-  (1645, [[(2,4), (9,3), (30,2)], [(2,6), (3,4), (11,3), (13,2)], [(2,7), (3,5), (4,4), (9,3), (17,2)]]),
-  (1646, [[(2,7), (3,5), (4,4), (7,3), (26,2)], [(2,8), (3,6), (5,4), (6,2)], [(2,9), (3,4), (9,3), (18,2)]]),
-  (1647, [[(2,8), (3,5), (4,4), (6,3), (26,2)], [(2,9), (3,5), (6,3), (26,2)], [(1,8), (2,7), (3,5), (4,4), (7,3), (26,2)]]),
-  (1648, [[(2,8), (3,5), (5,3), (32,2)], [(2,8), (3,6), (4,4), (7,3), (8,2)], [(2,9), (3,6), (7,3), (8,2)]]),
-  (1649, [[(2,5), (3,4), (8,3), (32,2)], [(2,5), (4,4), (10,3), (19,2)], [(2,6), (3,5), (4,4), (5,3), (31,2)]]),
-  (1650, [[(2,6), (5,4), (31,2)], [(2,7), (3,4), (6,3), (35,2)], [(2,7), (3,4), (10,3), (21,2)]]),
-  (1651, [[(2,6), (3,5), (4,4), (8,3), (24,2)], [(2,6), (4,4), (11,3)], [(2,6), (11,3), (16,2)]]),
-  (1652, [[(2,5), (6,4), (18,2)], [(2,5), (11,3), (17,2)], [(2,6), (3,5), (4,4), (33,2)]]),
-  (1653, [[(2,5), (5,4), (8,3), (22,2)], [(2,6), (3,4), (4,3), (38,2)], [(2,6), (3,5), (4,4), (9,3), (19,2)]]),
-  (1654, [[(2,6), (4,5), (5,3), (21,2)], [(3,6), (9,3), (14,2)], [(1,6), (2,5), (5,4), (8,3), (22,2)]]),
-  (1655, [[(2,4), (7,3), (36,2)], [(2,5), (4,4), (7,3), (32,2)], [(2,7), (11,3), (14,2)]]),
-  (1656, [[(2,6), (4,5), (7,3), (15,2)], [(2,8), (4,4), (10,3), (12,2)], [(2,8), (10,3), (20,2)]]),
-  (1657, [[(2,5), (4,4), (37,2)], [(2,5), (5,4), (6,3), (28,2)], [(2,5), (5,4), (10,3)]]),
-  (1658, [[(2,6), (3,4), (9,3), (28,2)], [(2,7), (3,6), (5,3), (26,2)], [(2,7), (3,6), (8,3), (17,2)]]),
-  (1659, [[(2,5), (3,3), (40,2)], [(2,8), (3,6), (5,4), (7,2)], [(1,7), (2,6), (3,4), (9,3), (28,2)]]),
-  (1660, [[(2,5), (4,4), (6,3), (34,2)], [(2,6), (3,5), (8,3), (29,2)], [(2,7), (3,5), (4,3), (35,2)]]),
-  (1661, [[(2,5), (9,3), (30,2)], [(2,6), (3,5), (5,4), (9,3)], [(2,6), (3,5), (5,4), (27,2)]]),
-  (1662, [[(2,4), (5,3), (39,2)], [(1,6), (2,5), (9,3), (30,2)], [(1,7), (2,6), (3,5), (5,4), (9,3)]]),
-  (1663, [[(2,7), (3,5), (5,4), (7,3), (18,2)], [(2,8), (3,5), (5,4), (7,3), (14,2)], [(1,5), (2,4), (5,3), (39,2)]]),
-  (1664, [[(2,6), (4,5), (24,2)], [(2,6), (40,2)], [(2,7), (4,5), (7,3), (13,2)]]),
-  (1665, [[(2,6), (4,5), (6,3), (19,2)], [(2,6), (8,3), (33,2)], [(2,7), (4,4), (5,3), (34,2)]]),
-  (1666, [[(2,6), (3,4), (39,2)], [(2,8), (3,6), (8,3), (13,2)], [(2,9), (3,6), (4,3), (19,2)]]),
-  (1667, [[(2,6), (3,5), (4,3), (36,2)], [(2,6), (3,5), (6,4), (8,2)], [(2,7), (3,4), (9,3), (27,2)]]),
-  (1668, [[(2,6), (3,5), (10,3), (19,2)], [(2,7), (3,5), (4,4), (8,3), (23,2)], [(2,8), (3,4), (11,3)]]),
-  (1669, [[(2,5), (3,4), (11,3), (15,2)], [(2,6), (3,5), (5,4), (8,3), (15,2)], [(2,8), (3,5), (9,3), (21,2)]]),
-  (1670, [[(2,6), (4,4), (5,3), (35,2)], [(3,6), (5,4), (6,3), (10,2)], [(1,6), (2,5), (3,4), (11,3), (15,2)]]),
-  (1671, [[(2,4), (11,3), (18,2)], [(2,5), (6,4), (7,3)], [(2,5), (7,3), (36,2)]]),
-  (1672, [[(2,6), (3,4), (11,3), (14,2)], [(2,7), (3,5), (5,4), (26,2)], [(2,7), (5,4), (7,3), (24,2)]]),
-  (1673, [[(2,6), (4,4), (8,3), (29,2)], [(2,7), (4,4), (10,3), (17,2)], [(2,8), (5,4), (6,3), (24,2)]]),
-  (1674, [[(2,6), (3,4), (10,3), (23,2)], [(2,6), (3,5), (7,3), (32,2)], [(2,6), (4,4), (9,3), (25,2)]]),
-  (1675, [[(2,5), (5,4), (9,3), (17,2)], [(2,6), (3,5), (5,4), (7,3), (20,2)], [(2,7), (3,5), (7,3), (31,2)]]),
-  (1676, [[(2,4), (6,3), (38,2)], [(2,5), (5,4), (7,3), (26,2)], [(2,6), (3,5), (37,2)]]),
-  (1677, [[(2,6), (3,5), (5,4), (6,3), (23,2)], [(2,7), (3,5), (5,4), (8,3), (13,2)], [(2,7), (4,5), (5,3), (20,2)]]),
-  (1678, [[(2,5), (5,3), (39,2)], [(2,7), (3,6), (5,4), (14,2)], [(2,7), (5,4), (9,3), (14,2)]]),
-  (1679, [[(2,6), (3,5), (4,4), (6,3), (30,2)], [(2,6), (3,5), (6,3), (34,2)], [(2,7), (3,6), (4,4), (5,3), (21,2)]]),
-  (1680, [[(2,4), (4,3), (40,2)], [(2,7), (3,5), (4,4), (9,3), (18,2)], [(2,7), (4,4), (8,3), (28,2)]]),
-  (1681, [[(2,5), (3,4), (7,3), (35,2)], [(2,5), (5,4), (32,2)], [(2,6), (3,4), (8,3), (32,2)]]),
-  (1682, [[(2,5), (3,4), (5,3), (38,2)], [(2,7), (3,4), (8,3), (31,2)], [(2,8), (3,6), (4,4), (6,3), (15,2)]]),
-  (1683, [[(2,5), (3,4), (9,3), (29,2)], [(2,8), (3,5), (7,3), (29,2)], [(2,9), (3,4), (9,3), (19,2)]]),
-  (1684, [[(2,4), (8,3), (34,2)], [(2,6), (3,5), (4,4), (10,3), (11,2)], [(2,6), (3,5), (6,4), (9,2)]]),
-  (1685, [[(2,6), (5,4), (8,3), (22,2)], [(2,8), (3,6), (6,3), (22,2)], [(2,10), (5,4), (6,2)]]),
-  (1686, [[(2,7), (3,6), (9,3), (10,2)], [(2,8), (3,6), (5,3), (24,2)], [(2,9), (3,6), (4,4), (5,3), (8,2)]]),
-  (1687, [[(2,5), (11,3), (18,2)], [(2,6), (4,4), (7,3), (32,2)], [(2,6), (4,5), (7,3), (16,2)]]),
-  (1688, [[(2,5), (4,4), (10,3), (20,2)], [(2,7), (4,4), (7,3), (31,2)], [(2,8), (7,3), (33,2)]]),
-  (1689, [[(2,3), (41,2)], [(2,5), (3,4), (10,3), (24,2)], [(2,5), (6,4), (19,2)]]),
-  (1690, [[(2,6), (3,5), (4,4), (7,3), (28,2)], [(2,7), (3,6), (4,4), (6,3), (19,2)], [(2,8), (3,4), (8,3), (29,2)]]),
-  (1691, [[(2,6), (3,3), (40,2)], [(2,7), (4,5), (7,3), (14,2)], [(2,8), (3,4), (9,3), (25,2)]]),
-  (1692, [[(2,4), (10,3), (26,2)], [(2,5), (6,3), (38,2)], [(2,6), (3,5), (4,4), (9,3), (20,2)]]),
-  (1693, [[(2,5), (4,4), (9,3), (26,2)], [(2,6), (9,3), (30,2)], [(2,7), (3,4), (10,3), (22,2)]]),
-  (1694, [[(2,8), (4,5), (5,3), (17,2)], [(2,10), (4,4), (5,3), (17,2)], [(1,6), (2,5), (4,4), (9,3), (26,2)]]),
-  (1695, [[(2,7), (3,5), (10,3), (18,2)], [(2,8), (3,5), (10,3), (14,2)], [(2,9), (3,3), (34,2)]]),
-  (1696, [[(2,5), (4,3), (40,2)], [(2,7), (3,5), (5,4), (6,3), (22,2)], [(2,7), (7,3), (35,2)]]),
-  (1697, [[(2,4), (41,2)], [(2,6), (4,5), (5,3), (22,2)], [(2,7), (5,3), (38,2)]]),
-  (1698, [[(2,5), (3,4), (4,3), (39,2)], [(2,5), (3,4), (6,3), (37,2)], [(2,5), (5,4), (8,3), (23,2)]]),
-  (1699, [[(2,7), (3,5), (4,4), (7,3), (27,2)], [(1,6), (2,5), (3,4), (4,3), (39,2)], [(1,6), (2,5), (3,4), (6,3), (37,2)]]),
-  (1700, [[(2,5), (3,4), (11,3), (16,2)], [(2,5), (4,4), (8,3), (30,2)], [(2,5), (8,3), (34,2)]]),
-  (1701, [[(2,6), (3,4), (11,3), (15,2)], [(2,8), (3,5), (5,4), (6,3), (19,2)], [(3,4), (11,3), (17,2)]]),
-  (1702, [[(2,7), (3,5), (11,3)], [(1,7), (2,6), (3,4), (11,3), (15,2)], [(1,9), (2,8), (3,5), (5,4), (6,3), (19,2)]]),
-  (1703, [[(2,6), (3,5), (6,4), (10,2)], [(2,6), (6,4), (7,3)], [(2,6), (7,3), (36,2)]]),
-  (1704, [[(2,6), (4,5), (6,3), (20,2)], [(2,7), (3,5), (5,4), (8,3), (14,2)], [(2,7), (10,3), (24,2)]]),
-  (1705, [[(2,7), (3,6), (4,3), (28,2)], [(2,8), (3,6), (4,4), (7,3), (11,2)], [(2,9), (3,6), (4,3), (20,2)]]),
-  (1706, [[(2,4), (9,3), (31,2)], [(2,7), (3,6), (4,4), (8,3), (9,2)], [(2,7), (5,4), (8,3), (21,2)]]),
-  (1707, [[(2,6), (3,5), (4,4), (10,3), (12,2)], [(2,6), (3,5), (10,3), (20,2)], [(2,6), (5,4), (9,3), (17,2)]]),
-  (1708, [[(2,4), (11,3), (19,2)], [(2,5), (10,3), (26,2)], [(2,6), (5,4), (7,3), (26,2)]]),
-  (1709, [[(2,5), (4,4), (5,3), (36,2)], [(2,7), (3,4), (11,3), (13,2)], [(2,8), (3,4), (6,3), (34,2)]]),
-  (1710, [[(2,5), (5,4), (9,3), (18,2)], [(2,6), (5,3), (39,2)], [(2,8), (3,6), (5,4), (10,2)]]),
-  (1711, [[(2,7), (3,6), (5,3), (27,2)], [(2,9), (3,5), (4,4), (6,3), (22,2)], [(1,6), (2,5), (5,4), (9,3), (18,2)]]),
-  (1712, [[(2,6), (3,5), (4,4), (5,3), (32,2)], [(2,6), (3,5), (9,3), (26,2)], [(2,7), (3,6), (4,4), (7,3), (16,2)]]),
-  (1713, [[(2,5), (3,4), (40,2)], [(2,5), (41,2)], [(2,6), (3,4), (7,3), (35,2)]]),
-  (1714, [[(2,5), (3,4), (8,3), (33,2)], [(2,5), (5,4), (6,3), (29,2)], [(2,6), (3,4), (5,3), (38,2)]]),
-  (1715, [[(2,6), (3,4), (9,3), (29,2)], [(2,7), (3,5), (4,4), (8,3), (24,2)], [(2,7), (4,4), (11,3)]]),
-  (1716, [[(2,6), (3,5), (5,4), (7,3), (21,2)], [(2,6), (3,5), (5,4), (28,2)], [(2,7), (3,5), (4,4), (33,2)]]),
-  (1717, [[(2,7), (3,4), (4,3), (38,2)], [(2,7), (3,5), (4,4), (9,3), (19,2)], [(2,8), (3,5), (5,4), (8,3), (9,2)]]),
-  (1718, [[(2,7), (4,5), (5,3), (21,2)], [(3,5), (5,4), (9,3), (11,2)], [(3,5), (11,3), (12,2)]]),
-  (1719, [[(2,6), (3,5), (4,4), (34,2)], [(2,6), (3,5), (8,3), (30,2)], [(2,6), (11,3), (18,2)]]),
-  (1720, [[(2,5), (4,4), (7,3), (33,2)], [(2,6), (4,4), (10,3), (20,2)], [(2,6), (4,5), (7,3), (17,2)]]),
-  (1721, [[(2,6), (3,4), (10,3), (24,2)], [(2,6), (4,5), (8,3), (11,2)], [(2,6), (6,4), (19,2)]]),
-  (1722, [[(2,5), (9,3), (31,2)], [(2,7), (3,4), (9,3), (28,2)], [(2,7), (3,6), (4,4), (5,3), (22,2)]]),
-  (1723, [[(2,8), (3,5), (4,4), (7,3), (25,2)], [(2,8), (3,5), (5,4), (7,3), (16,2)], [(2,8), (4,5), (7,3), (10,2)]]),
-  (1724, [[(2,4), (3,3), (41,2)], [(2,5), (11,3), (19,2)], [(2,6), (3,5), (5,4), (6,3), (24,2)]]),
-  (1725, [[(2,6), (4,4), (9,3), (26,2)], [(2,7), (3,5), (5,4), (9,3)], [(2,7), (3,5), (5,4), (27,2)]]),
-  (1726, [[(2,8), (4,4), (5,3), (33,2)], [(2,9), (5,3), (33,2)], [(1,7), (2,6), (4,4), (9,3), (26,2)]]),
-  (1727, [[(2,8), (3,3), (38,2)], [(2,8), (3,6), (4,4), (5,3), (19,2)], [(2,9), (3,6), (5,3), (19,2)]]),
-  (1728, [[(2,4), (7,3), (37,2)], [(2,5), (6,4), (20,2)], [(2,6), (3,5), (5,3), (36,2)]]),
-  (1729, [[(2,5), (4,4), (6,3), (35,2)], [(2,5), (4,4), (10,3), (21,2)], [(2,5), (5,4), (7,3), (27,2)]]),
-  (1730, [[(2,6), (3,4), (4,3), (39,2)], [(2,6), (3,4), (6,3), (37,2)], [(2,6), (5,4), (8,3), (23,2)]]),
-  (1731, [[(2,7), (3,5), (4,3), (36,2)], [(2,7), (3,5), (6,4), (8,2)], [(2,8), (3,6), (5,4), (11,2)]]),
-  (1732, [[(2,5), (4,4), (38,2)], [(2,6), (3,4), (11,3), (16,2)], [(2,6), (3,5), (4,4), (10,3), (13,2)]]),
-  (1733, [[(2,5), (3,4), (11,3), (17,2)], [(2,6), (3,5), (4,4), (9,3), (21,2)], [(2,6), (3,5), (5,4), (8,3), (17,2)]]),
-  (1734, [[(2,7), (4,4), (5,3), (35,2)], [(2,9), (4,4), (5,3), (29,2)], [(1,6), (2,5), (3,4), (11,3), (17,2)]]),
-  (1735, [[(2,5), (6,4), (7,3), (8,2)], [(2,8), (3,6), (5,3), (25,2)], [(3,5), (6,4), (14,2)]]),
-  (1736, [[(2,7), (3,4), (11,3), (14,2)], [(2,8), (3,5), (5,4), (8,3), (10,2)], [(2,9), (4,4), (7,3), (25,2)]]),
-  (1737, [[(2,7), (4,4), (8,3), (29,2)], [(2,8), (3,4), (10,3), (20,2)], [(2,8), (4,4), (10,3), (15,2)]]),
-  (1738, [[(2,5), (3,4), (10,3), (25,2)], [(2,7), (3,4), (10,3), (23,2)], [(2,7), (3,5), (7,3), (32,2)]]),
-  (1739, [[(2,6), (3,5), (7,3), (33,2)], [(2,7), (3,5), (5,4), (7,3), (20,2)], [(2,8), (3,5), (6,3), (32,2)]]),
-  (1740, [[(2,5), (3,3), (41,2)], [(2,6), (3,5), (4,3), (37,2)], [(2,6), (3,5), (4,4), (6,3), (31,2)]]),
-  (1741, [[(2,4), (5,3), (40,2)], [(2,6), (4,4), (5,3), (36,2)], [(2,7), (3,5), (5,4), (6,3), (23,2)]]),
-  (1742, [[(2,5), (3,4), (9,3), (30,2)], [(2,6), (4,5), (5,3), (23,2)], [(2,6), (5,4), (9,3), (18,2)]]),
-  (1743, [[(2,7), (3,5), (4,4), (6,3), (30,2)], [(2,7), (3,5), (6,3), (34,2)], [(2,9), (3,6), (4,4), (5,3), (11,2)]]),
-  (1744, [[(2,4), (12,3)], [(2,5), (7,3), (37,2)], [(2,6), (4,5), (8,3), (12,2)]]),
-  (1745, [[(2,4), (10,3), (27,2)], [(2,5), (5,4), (8,3), (24,2)], [(2,6), (3,4), (40,2)]]),
-  (1746, [[(2,5), (4,4), (9,3), (27,2)], [(2,5), (5,4), (33,2)], [(2,6), (3,4), (8,3), (33,2)]]),
-  (1747, [[(2,4), (11,3), (20,2)], [(2,5), (5,4), (9,3), (19,2)], [(2,6), (3,5), (4,4), (7,3), (29,2)]]),
-  (1748, [[(2,6), (3,5), (6,3), (35,2)], [(2,6), (3,5), (10,3), (21,2)], [(2,7), (3,5), (4,4), (10,3), (11,2)]]),
-  (1749, [[(2,6), (4,5), (5,4), (6,2)], [(2,7), (3,6), (6,3), (26,2)], [(2,7), (5,4), (8,3), (22,2)]]),
-  (1750, [[(2,8), (5,3), (37,2)], [(4,4), (5,3), (37,2)], [(1,7), (2,6), (4,5), (5,4), (6,2)]]),
-  (1751, [[(2,6), (3,5), (4,4), (8,3), (26,2)], [(2,6), (3,5), (38,2)], [(2,7), (4,4), (7,3), (32,2)]]),
-  (1752, [[(2,5), (3,4), (7,3), (36,2)], [(2,5), (6,4), (7,3), (9,2)], [(2,6), (4,4), (7,3), (33,2)]]),
-  (1753, [[(2,4), (6,3), (39,2)], [(2,4), (8,3), (35,2)], [(2,7), (4,4), (37,2)]]),
-  (1754, [[(2,6), (9,3), (31,2)], [(2,7), (3,5), (4,4), (7,3), (28,2)], [(2,8), (3,6), (5,4), (12,2)]]),
-  (1755, [[(2,6), (4,5), (7,3), (18,2)], [(2,7), (3,3), (40,2)], [(2,7), (3,6), (9,3), (13,2)]]),
-  (1756, [[(2,6), (11,3), (19,2)], [(2,7), (3,5), (4,4), (9,3), (20,2)], [(2,7), (4,4), (6,3), (34,2)]]),
-  (1757, [[(2,5), (5,3), (40,2)], [(2,7), (3,6), (30,2)], [(2,7), (9,3), (30,2)]]),
-  (1758, [[(2,8), (3,4), (5,3), (36,2)], [(1,6), (2,5), (5,3), (40,2)], [(1,8), (2,7), (3,6), (30,2)]]),
-  (1759, [[(2,5), (3,4), (5,3), (39,2)], [(2,6), (3,5), (4,4), (10,3), (14,2)], [(2,6), (3,5), (5,4), (7,3), (22,2)]]),
-  (1760, [[(2,5), (12,3)], [(2,6), (6,4), (20,2)], [(3,5), (5,4), (6,3), (26,2)]]),
-  (1761, [[(2,4), (4,3), (41,2)], [(2,5), (4,4), (8,3), (31,2)], [(2,5), (10,3), (27,2)]]),
-  (1762, [[(2,6), (4,5), (5,4), (7,2)], [(2,7), (3,6), (4,3), (29,2)], [(2,7), (3,6), (5,4), (6,3), (8,2)]]),
-  (1763, [[(2,5), (4,4), (11,3), (12,2)], [(2,5), (11,3), (20,2)], [(2,9), (3,4), (9,3), (21,2)]]),
-  (1764, [[(2,6), (4,4), (38,2)], [(2,6), (4,5), (26,2)], [(2,7), (3,5), (4,4), (8,3), (25,2)]]),
-  (1765, [[(2,6), (3,4), (11,3), (17,2)], [(2,6), (3,5), (9,3), (27,2)], [(2,7), (3,4), (11,3), (15,2)]]),
-  (1766, [[(2,7), (3,6), (5,3), (28,2)], [(2,8), (3,6), (4,4), (5,3), (20,2)], [(2,8), (4,5), (5,3), (19,2)]]),
-  (1767, [[(2,6), (6,4), (7,3), (8,2)], [(2,7), (3,5), (6,4), (10,2)], [(2,7), (3,6), (4,4), (5,3), (23,2)]]),
-  (1768, [[(2,5), (3,4), (11,3), (18,2)], [(2,6), (3,5), (5,4), (8,3), (18,2)], [(2,7), (4,5), (6,3), (20,2)]]),
-  (1769, [[(2,4), (9,3), (32,2)], [(2,5), (6,3), (39,2)], [(2,5), (6,4), (21,2)]]),
-  (1770, [[(2,6), (3,4), (10,3), (25,2)], [(2,7), (3,6), (4,4), (6,3), (21,2)], [(2,8), (3,4), (4,3), (37,2)]]),
-  (1771, [[(2,5), (6,4), (7,3), (10,2)], [(2,7), (3,5), (4,4), (10,3), (12,2)], [(2,7), (3,5), (10,3), (20,2)]]),
-  (1772, [[(2,3), (42,2)], [(2,5), (4,4), (10,3), (22,2)], [(2,6), (3,3), (41,2)]]),
-  (1773, [[(2,5), (3,4), (6,3), (38,2)], [(2,5), (5,4), (6,3), (30,2)], [(2,6), (3,5), (5,4), (6,3), (25,2)]]),
-  (1774, [[(2,6), (3,4), (9,3), (30,2)], [(2,7), (5,3), (39,2)], [(2,8), (3,5), (4,4), (7,3), (26,2)]]),
-  (1775, [[(1,7), (2,6), (3,4), (9,3), (30,2)], [(1,8), (2,7), (5,3), (39,2)], [(1,9), (2,8), (3,5), (4,4), (7,3), (26,2)]]),
-  (1776, [[(2,6), (3,5), (4,4), (9,3), (22,2)], [(2,6), (7,3), (37,2)], [(2,7), (3,5), (4,4), (5,3), (32,2)]]),
-  (1777, [[(2,5), (3,4), (4,3), (40,2)], [(2,5), (4,3), (41,2)], [(2,6), (3,5), (4,4), (5,3), (33,2)]]),
-  (1778, [[(2,5), (5,4), (10,3), (11,2)], [(2,6), (4,4), (9,3), (27,2)], [(2,6), (5,4), (33,2)]]),
-  (1779, [[(2,6), (5,4), (9,3), (19,2)], [(2,7), (3,4), (9,3), (29,2)], [(2,7), (3,6), (5,4), (6,3), (9,2)]]),
-  (1780, [[(2,4), (42,2)], [(2,6), (3,5), (8,3), (31,2)], [(2,7), (3,5), (5,4), (7,3), (21,2)]]),
-  (1781, [[(2,5), (3,4), (8,3), (34,2)], [(2,8), (3,4), (38,2)], [(2,8), (3,5), (5,4), (6,3), (21,2)]]),
-  (1782, [[(2,5), (4,4), (5,3), (37,2)], [(2,6), (3,5), (5,4), (9,3), (11,2)], [(2,6), (3,5), (11,3), (12,2)]]),
-  (1783, [[(2,7), (3,5), (4,4), (34,2)], [(2,7), (3,5), (8,3), (30,2)], [(2,7), (11,3), (18,2)]]),
-  (1784, [[(2,5), (5,4), (7,3), (28,2)], [(2,6), (3,4), (7,3), (36,2)], [(2,6), (6,4), (7,3), (9,2)]]),
-  (1785, [[(2,5), (9,3), (32,2)], [(2,7), (3,4), (10,3), (24,2)], [(2,7), (4,5), (8,3), (11,2)]]),
-  (1786, [[(2,5), (5,4), (9,3), (20,2)], [(2,8), (3,6), (5,3), (26,2)], [(2,8), (3,6), (8,3), (17,2)]]),
-  (1787, [[(2,5), (4,4), (7,3), (34,2)], [(2,9), (3,5), (5,4), (7,3), (8,2)], [(2,9), (4,4), (7,3), (26,2)]]),
-  (1788, [[(2,4), (11,3), (21,2)], [(2,5), (4,4), (11,3), (13,2)], [(2,6), (3,5), (4,4), (10,3), (15,2)]]),
-  (1789, [[(2,5), (3,4), (10,3), (26,2)], [(2,6), (4,5), (5,3), (24,2)], [(2,6), (5,3), (40,2)]]),
-  (1790, [[(1,6), (2,5), (3,4), (10,3), (26,2)], [(1,7), (2,6), (4,5), (5,3), (24,2)], [(1,7), (2,6), (5,3), (40,2)]]),
-  (1791, [[(2,6), (3,4), (5,3), (39,2)], [(2,6), (3,5), (10,3), (22,2)], [(2,8), (3,5), (5,4), (7,3), (18,2)]]),
-  (1792, [[(2,5), (6,4), (7,3), (11,2)], [(2,6), (4,5), (7,3), (19,2)], [(2,6), (12,3)]]),
-  (1793, [[(2,6), (4,4), (8,3), (31,2)], [(2,6), (10,3), (27,2)], [(2,8), (4,4), (5,3), (34,2)]]),
-  (1794, [[(2,5), (3,4), (41,2)], [(2,5), (5,4), (8,3), (25,2)], [(2,6), (4,5), (5,4), (9,2)]]),
-  (1795, [[(2,6), (4,4), (11,3), (12,2)], [(2,6), (11,3), (20,2)], [(2,8), (3,4), (9,3), (27,2)]]),
-  (1796, [[(2,5), (42,2)], [(2,6), (4,5), (8,3), (14,2)], [(2,7), (3,4), (11,3), (16,2)]]),
-  (1797, [[(2,7), (3,5), (4,4), (9,3), (21,2)], [(2,7), (3,5), (5,4), (8,3), (17,2)], [(3,6), (5,4), (7,3), (10,2)]]),
-  (1798, [[(2,7), (3,6), (5,4), (6,3), (10,2)], [(1,8), (2,7), (3,5), (4,4), (9,3), (21,2)], [(1,8), (2,7), (3,5), (5,4), (8,3), (17,2)]]),
-  (1799, [[(2,6), (3,5), (6,4), (14,2)], [(3,5), (11,3), (15,2)], [(1,8), (2,7), (3,6), (5,4), (6,3), (10,2)]]),
-  (1800, [[(2,4), (10,3), (28,2)], [(2,5), (4,4), (6,3), (36,2)], [(2,6), (3,4), (11,3), (18,2)]]),
-  (1801, [[(2,5), (4,4), (9,3), (28,2)], [(2,5), (5,4), (10,3), (12,2)], [(2,6), (3,5), (5,3), (37,2)]]),
-  (1802, [[(2,7), (3,6), (6,3), (27,2)], [(2,10), (3,6), (7,2)], [(3,6), (4,5), (7,2)]]),
-  (1803, [[(2,4), (7,3), (38,2)], [(2,5), (3,4), (9,3), (31,2)], [(2,6), (3,5), (4,4), (6,3), (32,2)]]),
-  (1804, [[(2,5), (11,3), (21,2)], [(2,6), (3,5), (4,4), (8,3), (27,2)], [(2,6), (3,5), (5,4), (7,3), (23,2)]]),
-  (1805, [[(2,5), (3,4), (11,3), (19,2)], [(2,6), (3,4), (6,3), (38,2)], [(2,6), (3,5), (5,4), (8,3), (19,2)]]),
-  (1806, [[(2,6), (3,5), (4,4), (7,3), (30,2)], [(2,6), (3,5), (7,3), (34,2)], [(2,7), (3,6), (5,4), (18,2)]]),
-  (1807, [[(2,4), (3,3), (42,2)], [(2,6), (3,5), (11,3), (13,2)], [(2,8), (3,6), (4,4), (5,3), (21,2)]]),
-  (1808, [[(2,7), (4,5), (8,3), (12,2)], [(2,8), (3,5), (4,4), (9,3), (18,2)], [(2,8), (4,4), (8,3), (28,2)]]),
-  (1809, [[(2,5), (4,4), (39,2)], [(2,6), (3,4), (4,3), (40,2)], [(2,6), (4,3), (41,2)]]),
-  (1810, [[(2,6), (5,4), (10,3), (11,2)], [(2,7), (3,4), (8,3), (33,2)], [(2,7), (3,6), (8,3), (21,2)]]),
-  (1811, [[(2,7), (3,5), (4,4), (7,3), (29,2)], [(2,7), (3,5), (6,4), (12,2)], [(2,7), (3,6), (9,3), (15,2)]]),
-  (1812, [[(2,5), (6,4), (22,2)], [(2,7), (3,5), (6,3), (35,2)], [(2,7), (3,5), (10,3), (21,2)]]),
-  (1813, [[(2,5), (5,4), (34,2)], [(2,6), (3,4), (8,3), (34,2)], [(2,6), (4,5), (5,4), (10,2)]]),
-  (1814, [[(2,6), (4,4), (5,3), (37,2)], [(2,7), (3,6), (4,4), (5,3), (24,2)], [(2,8), (3,6), (9,3), (10,2)]]),
-  (1815, [[(2,5), (4,4), (11,3), (14,2)], [(2,5), (6,4), (7,3), (12,2)], [(2,6), (3,5), (4,3), (38,2)]]),
-  (1816, [[(2,5), (10,3), (28,2)], [(2,6), (5,4), (7,3), (28,2)], [(2,7), (4,4), (7,3), (33,2)]]),
-  (1817, [[(2,5), (4,4), (10,3), (23,2)], [(2,6), (4,5), (9,3)], [(2,6), (4,5), (27,2)]]),
-  (1818, [[(2,6), (5,4), (9,3), (20,2)], [(2,7), (3,6), (31,2)], [(2,7), (9,3), (31,2)]]),
-  (1819, [[(2,5), (7,3), (38,2)], [(2,6), (3,5), (4,4), (10,3), (16,2)], [(2,6), (3,5), (6,3), (36,2)]]),
-  (1820, [[(2,6), (3,5), (9,3), (28,2)], [(2,6), (4,4), (11,3), (13,2)], [(2,7), (11,3), (19,2)]]),
-  (1821, [[(2,6), (3,4), (10,3), (26,2)], [(2,6), (3,5), (4,4), (9,3), (23,2)], [(2,7), (3,6), (4,3), (30,2)]]),
-  (1822, [[(2,4), (5,3), (41,2)], [(3,5), (5,4), (9,3), (15,2)], [(1,7), (2,6), (3,4), (10,3), (26,2)]]),
-  (1823, [[(2,5), (3,3), (42,2)], [(2,7), (3,5), (4,4), (10,3), (14,2)], [(2,7), (3,5), (5,4), (7,3), (22,2)]]),
-  (1824, [[(2,4), (8,3), (36,2)], [(2,5), (4,4), (8,3), (32,2)], [(2,6), (3,5), (5,4), (6,3), (26,2)]]),
-  (1825, [[(2,5), (3,4), (7,3), (37,2)], [(2,6), (4,5), (8,3), (15,2)], [(2,7), (3,5), (5,4), (9,3), (10,2)]]),
-  (1826, [[(2,5), (5,4), (10,3), (13,2)], [(2,6), (3,4), (41,2)], [(2,6), (5,4), (8,3), (25,2)]]),
-  (1827, [[(2,5), (5,4), (9,3), (21,2)], [(2,8), (3,5), (4,4), (7,3), (27,2)], [(2,9), (3,5), (7,3), (27,2)]]),
-  (1828, [[(2,6), (3,5), (6,4), (15,2)], [(2,6), (3,5), (39,2)], [(2,6), (42,2)]]),
-  (1829, [[(2,7), (3,4), (11,3), (17,2)], [(2,7), (3,5), (9,3), (27,2)], [(3,5), (5,4), (31,2)]]),
-  (1830, [[(2,6), (3,5), (5,4), (9,3), (13,2)], [(2,8), (3,5), (11,3)], [(2,9), (4,5), (5,3), (13,2)]]),
-  (1831, [[(2,4), (11,3), (22,2)], [(2,6), (4,5), (7,3), (20,2)], [(2,7), (6,4), (7,3), (8,2)]]),
-  (1832, [[(2,4), (6,3), (40,2)], [(2,6), (3,5), (5,4), (30,2)], [(2,6), (4,4), (6,3), (36,2)]]),
-  (1833, [[(2,6), (4,4), (9,3), (28,2)], [(2,6), (4,5), (6,3), (23,2)], [(2,6), (5,4), (10,3), (12,2)]]),
-  (1834, [[(2,4), (9,3), (33,2)], [(2,5), (5,4), (6,3), (31,2)], [(2,6), (3,5), (11,3), (14,2)]]),
-  (1835, [[(2,6), (3,4), (9,3), (31,2)], [(2,8), (3,6), (5,4), (15,2)], [(2,8), (3,6), (9,3), (11,2)]]),
-  (1836, [[(2,6), (3,5), (10,3), (23,2)], [(2,6), (11,3), (21,2)], [(2,7), (3,3), (41,2)]]),
-  (1837, [[(2,6), (3,4), (11,3), (19,2)], [(2,7), (3,5), (5,4), (6,3), (25,2)], [(2,7), (3,5), (5,4), (29,2)]]),
-  (1838, [[(2,5), (3,4), (5,3), (40,2)], [(2,5), (5,3), (41,2)], [(2,6), (4,5), (5,3), (25,2)]]),
-  (1839, [[(2,8), (3,6), (5,3), (27,2)], [(2,10), (3,5), (4,4), (6,3), (10,2)], [(3,6), (4,4), (5,3), (27,2)]]),
-  (1840, [[(2,5), (6,4), (7,3), (13,2)], [(2,5), (6,4), (8,3)], [(2,5), (8,3), (36,2)]]),
-  (1841, [[(2,5), (3,4), (12,3)], [(2,5), (5,4), (7,3), (29,2)], [(2,6), (4,4), (39,2)]]),
-  (1842, [[(2,5), (3,4), (10,3), (27,2)], [(2,7), (3,6), (4,4), (9,3)], [(2,7), (3,6), (4,4), (27,2)]]),
-  (1843, [[(2,6), (3,5), (8,3), (32,2)], [(2,7), (3,6), (5,4), (19,2)], [(2,7), (5,4), (9,3), (19,2)]]),
-  (1844, [[(2,4), (4,3), (42,2)], [(2,5), (3,4), (11,3), (20,2)], [(2,5), (4,4), (11,3), (15,2)]]),
-  (1845, [[(2,5), (5,4), (8,3), (26,2)], [(2,6), (5,4), (34,2)], [(2,8), (3,4), (4,3), (38,2)]]),
-  (1846, [[(2,7), (3,5), (5,4), (9,3), (11,2)], [(2,7), (3,5), (11,3), (12,2)], [(2,8), (4,5), (5,3), (21,2)]]),
-  (1847, [[(2,5), (11,3), (22,2)], [(2,6), (4,4), (11,3), (14,2)], [(2,6), (6,4), (7,3), (12,2)]]),
-  (1848, [[(2,5), (6,3), (40,2)], [(2,6), (10,3), (28,2)], [(2,7), (3,4), (7,3), (36,2)]]),
-  (1849, [[(2,6), (4,4), (10,3), (23,2)], [(2,8), (3,4), (6,3), (36,2)], [(2,8), (3,5), (5,3), (35,2)]]),
-  (1850, [[(2,5), (3,4), (6,3), (39,2)], [(2,5), (3,4), (8,3), (35,2)], [(2,5), (9,3), (33,2)]]),
-  (1851, [[(2,6), (3,5), (5,4), (7,3), (24,2)], [(2,6), (7,3), (38,2)], [(2,9), (3,4), (9,3), (23,2)]]),
-  (1852, [[(2,6), (3,5), (4,4), (10,3), (17,2)], [(2,7), (3,5), (4,4), (10,3), (15,2)], [(2,7), (3,5), (4,4), (35,2)]]),
-  (1853, [[(2,5), (5,4), (10,3), (14,2)], [(2,7), (3,6), (8,3), (22,2)], [(2,7), (4,5), (5,3), (24,2)]]),
-  (1854, [[(2,9), (4,4), (5,3), (31,2)], [(1,6), (2,5), (5,4), (10,3), (14,2)], [(1,8), (2,7), (3,6), (8,3), (22,2)]]),
-  (1855, [[(2,6), (3,3), (42,2)], [(2,7), (3,4), (5,3), (39,2)], [(2,7), (3,5), (10,3), (22,2)]]),
-  (1856, [[(2,5), (4,4), (7,3), (35,2)], [(2,6), (4,4), (8,3), (32,2)], [(2,6), (4,5), (8,3), (16,2)]]),
-  (1857, [[(2,3), (43,2)], [(2,4), (10,3), (29,2)], [(2,5), (4,4), (5,3), (38,2)]]),
-  (1858, [[(2,5), (3,4), (4,3), (41,2)], [(2,5), (4,4), (9,3), (29,2)], [(2,6), (5,4), (10,3), (13,2)]]),
-  (1859, [[(2,6), (3,5), (4,4), (8,3), (28,2)], [(2,6), (3,5), (4,4), (36,2)], [(2,6), (3,5), (6,4), (16,2)]]),
-  (1860, [[(2,5), (4,3), (42,2)], [(2,7), (4,5), (8,3), (14,2)], [(2,8), (3,5), (10,3), (19,2)]]),
-  (1861, [[(2,8), (3,5), (5,4), (8,3), (15,2)], [(2,9), (3,5), (4,4), (9,3), (11,2)], [(1,6), (2,5), (4,3), (42,2)]]),
-  (1862, [[(2,8), (4,4), (5,3), (35,2)], [(2,9), (5,3), (35,2)], [(1,9), (2,8), (3,5), (5,4), (8,3), (15,2)]]),
-  (1863, [[(2,6), (3,5), (11,3), (15,2)], [(2,7), (3,5), (6,4), (14,2)], [(2,7), (3,6), (4,4), (5,3), (25,2)]]),
-  (1864, [[(2,5), (4,4), (10,3), (24,2)], [(2,7), (3,4), (11,3), (18,2)], [(2,8), (3,4), (11,3), (14,2)]]),
-  (1865, [[(2,4), (43,2)], [(2,7), (3,5), (5,3), (37,2)], [(2,7), (6,3), (39,2)]]),
-  (1866, [[(2,5), (3,4), (9,3), (32,2)], [(2,6), (5,4), (6,3), (31,2)], [(2,8), (3,4), (10,3), (23,2)]]),
-  (1867, [[(2,5), (6,4), (7,3), (14,2)], [(2,6), (3,5), (4,4), (7,3), (31,2)], [(2,7), (3,5), (4,4), (6,3), (32,2)]]),
-  (1868, [[(2,6), (3,5), (4,4), (6,3), (33,2)], [(2,6), (3,5), (4,4), (9,3), (24,2)], [(2,7), (3,5), (4,4), (8,3), (27,2)]]),
-  (1869, [[(2,7), (3,4), (6,3), (38,2)], [(2,7), (3,5), (5,4), (8,3), (19,2)], [(2,7), (3,5), (5,4), (9,3), (12,2)]]),
-  (1870, [[(2,5), (5,4), (9,3), (22,2)], [(2,6), (3,4), (5,3), (40,2)], [(2,6), (5,3), (41,2)]]),
-  (1871, [[(2,7), (3,5), (11,3), (13,2)], [(2,8), (3,5), (4,4), (6,3), (30,2)], [(2,8), (3,5), (6,3), (34,2)]]),
-  (1872, [[(2,6), (4,5), (7,3), (21,2)], [(2,6), (4,5), (28,2)], [(2,6), (6,4), (7,3), (13,2)]]),
-  (1873, [[(2,5), (4,4), (6,3), (37,2)], [(2,5), (10,3), (29,2)], [(2,6), (3,4), (12,3)]]),
-  (1874, [[(2,6), (3,4), (10,3), (27,2)], [(2,7), (5,4), (10,3), (11,2)], [(2,8), (3,6), (4,4), (8,3), (11,2)]]),
-  (1875, [[(2,5), (4,4), (11,3), (16,2)], [(2,6), (3,5), (7,3), (35,2)], [(2,7), (3,6), (9,3), (17,2)]]),
-  (1876, [[(2,4), (11,3), (23,2)], [(2,6), (3,4), (11,3), (20,2)], [(2,6), (3,5), (5,3), (38,2)]]),
-  (1877, [[(2,5), (3,4), (42,2)], [(2,6), (3,5), (5,4), (6,3), (27,2)], [(2,6), (3,5), (9,3), (29,2)]]),
-  (1878, [[(2,7), (4,4), (5,3), (37,2)], [(2,9), (3,6), (4,4), (5,3), (16,2)], [(2,10), (3,6), (5,3)]]),
-  (1879, [[(2,6), (11,3), (22,2)], [(2,7), (3,5), (4,3), (38,2)], [(2,8), (4,4), (7,3), (32,2)]]),
-  (1880, [[(2,4), (7,3), (39,2)], [(2,6), (4,5), (6,3), (24,2)], [(2,6), (6,3), (40,2)]]),
-  (1881, [[(2,5), (43,2)], [(2,7), (3,6), (4,4), (8,3), (16,2)], [(2,7), (3,6), (4,5)]]),
-  (1882, [[(2,5), (5,4), (10,3), (15,2)], [(2,5), (5,4), (35,2)], [(2,6), (3,4), (6,3), (39,2)]]),
-  (1883, [[(2,6), (3,5), (10,3), (24,2)], [(2,7), (3,5), (4,4), (10,3), (16,2)], [(2,7), (3,5), (6,3), (36,2)]]),
-  (1884, [[(2,7), (3,5), (9,3), (28,2)], [(2,7), (4,4), (11,3), (13,2)], [(2,8), (3,5), (4,4), (9,3), (20,2)]]),
-  (1885, [[(2,5), (3,4), (11,3), (21,2)], [(2,6), (3,5), (5,4), (8,3), (21,2)], [(2,6), (5,4), (10,3), (14,2)]]),
-  (1886, [[(2,6), (3,5), (5,4), (9,3), (15,2)], [(2,9), (4,5), (5,3), (15,2)], [(3,5), (5,4), (9,3), (17,2)]]),
-  (1887, [[(2,6), (3,5), (4,4), (10,3), (18,2)], [(3,4), (5,3), (41,2)], [(3,5), (5,4), (7,3), (26,2)]]),
-  (1888, [[(2,5), (4,4), (40,2)], [(2,6), (4,4), (7,3), (35,2)], [(2,7), (3,5), (5,4), (6,3), (26,2)]]),
-  (1889, [[(2,5), (4,4), (8,3), (33,2)], [(2,6), (4,4), (5,3), (38,2)], [(2,6), (4,5), (5,3), (26,2)]]),
-  (1890, [[(2,6), (3,4), (4,3), (41,2)], [(2,6), (4,4), (9,3), (29,2)], [(2,7), (3,4), (41,2)]]),
-  (1891, [[(1,7), (2,6), (3,4), (4,3), (41,2)], [(1,7), (2,6), (4,4), (9,3), (29,2)], [(1,8), (2,7), (3,4), (41,2)]]),
-  (1892, [[(2,4), (3,3), (43,2)], [(2,5), (11,3), (23,2)], [(2,6), (3,5), (4,3), (39,2)]]),
-  (1893, [[(2,6), (3,5), (5,4), (31,2)], [(2,8), (3,4), (11,3), (15,2)], [(3,6), (5,4), (7,3), (14,2)]]),
-  (1894, [[(2,6), (3,5), (4,4), (11,3)], [(2,6), (3,5), (11,3), (16,2)], [(2,7), (3,5), (5,4), (9,3), (13,2)]]),
-  (1895, [[(2,7), (4,5), (7,3), (20,2)], [(2,8), (3,5), (6,4), (10,2)], [(2,8), (3,6), (4,4), (5,3), (23,2)]]),
-  (1896, [[(2,5), (6,4), (7,3), (15,2)], [(2,5), (7,3), (39,2)], [(2,6), (4,4), (10,3), (24,2)]]),
-  (1897, [[(2,4), (8,3), (37,2)], [(2,5), (3,4), (10,3), (28,2)], [(2,5), (5,4), (6,3), (32,2)]]),
-  (1898, [[(2,5), (5,4), (8,3), (27,2)], [(2,6), (3,4), (9,3), (32,2)], [(2,7), (3,5), (11,3), (14,2)]]),
-  (1899, [[(2,6), (6,4), (7,3), (14,2)], [(2,7), (3,4), (9,3), (31,2)], [(2,8), (3,5), (4,4), (10,3), (12,2)]]),
-  (1900, [[(2,5), (3,4), (7,3), (38,2)], [(2,5), (5,4), (7,3), (30,2)], [(2,6), (3,5), (5,4), (7,3), (25,2)]]),
-  (1901, [[(2,4), (9,3), (34,2)], [(2,7), (3,4), (11,3), (19,2)], [(1,6), (2,5), (3,4), (7,3), (38,2)]]),
-  (1902, [[(2,6), (5,4), (9,3), (22,2)], [(2,7), (4,5), (5,3), (25,2)], [(2,8), (5,3), (39,2)]]),
-  (1903, [[(2,9), (3,5), (4,4), (6,3), (26,2)], [(3,5), (6,3), (38,2)], [(1,7), (2,6), (5,4), (9,3), (22,2)]]),
-  (1904, [[(2,5), (6,4), (24,2)], [(2,8), (3,5), (4,4), (5,3), (32,2)], [(2,8), (3,5), (9,3), (26,2)]]),
-  (1905, [[(2,4), (5,3), (42,2)], [(2,6), (4,4), (6,3), (37,2)], [(2,6), (10,3), (29,2)]]),
-  (1906, [[(2,7), (3,6), (4,5), (5,2)], [(2,7), (3,6), (5,4), (7,3), (9,2)], [(2,8), (3,4), (5,3), (38,2)]]),
-  (1907, [[(2,6), (3,5), (40,2)], [(2,6), (4,4), (11,3), (16,2)], [(2,7), (3,5), (8,3), (32,2)]]),
-  (1908, [[(2,5), (3,3), (43,2)], [(2,5), (4,4), (11,3), (17,2)], [(2,6), (3,5), (8,3), (33,2)]]),
-  (1909, [[(2,6), (3,4), (42,2)], [(2,6), (4,5), (5,4), (14,2)], [(2,7), (5,4), (34,2)]]),
-  (1910, [[(2,7), (3,6), (9,3), (18,2)], [(2,8), (3,6), (9,3), (14,2)], [(3,6), (4,4), (9,3), (14,2)]]),
-  (1911, [[(2,7), (4,4), (11,3), (14,2)], [(2,7), (6,4), (7,3), (12,2)], [(2,8), (3,5), (4,4), (34,2)]]),
-  (1912, [[(2,7), (10,3), (28,2)], [(2,8), (4,4), (10,3), (20,2)], [(2,8), (4,5), (7,3), (17,2)]]),
-  (1913, [[(2,4), (6,3), (41,2)], [(2,4), (12,3), (13,2)], [(2,5), (4,4), (10,3), (25,2)]]),
-  (1914, [[(2,6), (5,4), (10,3), (15,2)], [(2,6), (5,4), (35,2)], [(2,7), (3,6), (4,4), (5,3), (26,2)]]),
-  (1915, [[(2,5), (5,4), (9,3), (23,2)], [(2,6), (4,5), (7,3), (22,2)], [(2,7), (3,5), (5,4), (7,3), (24,2)]]),
-  (1916, [[(2,4), (10,3), (30,2)], [(2,6), (3,5), (4,4), (8,3), (29,2)], [(2,7), (3,5), (4,4), (10,3), (17,2)]]),
-  (1917, [[(2,5), (4,4), (9,3), (30,2)], [(2,5), (9,3), (34,2)], [(2,6), (3,4), (11,3), (21,2)]]),
-  (1918, [[(1,6), (2,5), (4,4), (9,3), (30,2)], [(1,6), (2,5), (9,3), (34,2)], [(1,7), (2,6), (3,4), (11,3), (21,2)]]),
-  (1919, [[(2,5), (3,4), (5,3), (41,2)], [(2,7), (3,3), (42,2)], [(2,9), (3,5), (5,4), (7,3), (14,2)]]),
-  (1920, [[(2,6), (4,4), (40,2)], [(2,7), (4,4), (8,3), (32,2)], [(2,7), (4,5), (8,3), (16,2)]]),
-  (1921, [[(2,5), (3,4), (8,3), (36,2)], [(2,5), (5,3), (42,2)], [(2,5), (6,4), (8,3), (9,2)]]),
-  (1922, [[(2,7), (5,4), (10,3), (13,2)], [(2,8), (3,4), (4,3), (39,2)], [(2,8), (3,4), (6,3), (37,2)]]),
-  (1923, [[(2,4), (11,3), (24,2)], [(2,7), (3,5), (4,4), (8,3), (28,2)], [(2,7), (3,5), (4,4), (36,2)]]),
-  (1924, [[(2,6), (3,5), (4,4), (10,3), (19,2)], [(2,6), (4,5), (8,3), (18,2)], [(2,6), (11,3), (23,2)]]),
-  (1925, [[(2,7), (3,6), (5,4), (7,3), (10,2)], [(2,8), (3,5), (4,4), (9,3), (21,2)], [(2,8), (3,5), (5,4), (8,3), (17,2)]]),
-  (1926, [[(2,8), (3,6), (5,4), (6,3), (10,2)], [(1,8), (2,7), (3,6), (5,4), (7,3), (10,2)], [(1,9), (2,8), (3,5), (4,4), (9,3), (21,2)]]),
-  (1927, [[(2,5), (4,4), (7,3), (36,2)], [(2,5), (6,4), (7,3), (16,2)], [(2,6), (3,5), (6,4), (18,2)]]),
-  (1928, [[(2,5), (3,4), (11,3), (22,2)], [(2,6), (3,5), (5,4), (8,3), (22,2)], [(2,6), (6,4), (7,3), (15,2)]]),
-  (1929, [[(2,4), (4,3), (43,2)], [(2,5), (3,4), (6,3), (40,2)], [(2,5), (6,3), (41,2)]]),
-  (1930, [[(2,6), (3,5), (4,4), (7,3), (32,2)], [(2,6), (5,4), (8,3), (27,2)], [(2,7), (3,6), (4,5), (7,2)]]),
-  (1931, [[(2,5), (3,4), (9,3), (33,2)], [(2,7), (3,5), (4,4), (7,3), (31,2)], [(2,8), (3,5), (7,3), (33,2)]]),
-  (1932, [[(2,5), (10,3), (30,2)], [(2,6), (3,4), (7,3), (38,2)], [(2,6), (3,5), (4,4), (37,2)]]),
-  (1933, [[(2,8), (4,4), (5,3), (36,2)], [(2,9), (5,3), (36,2)], [(2,10), (5,3), (28,2)]]),
-  (1934, [[(2,5), (4,4), (5,3), (39,2)], [(2,7), (3,4), (5,3), (40,2)], [(2,7), (5,3), (41,2)]]),
-  (1935, [[(2,6), (3,5), (4,4), (6,3), (34,2)], [(2,10), (3,5), (4,4), (6,3), (14,2)], [(3,5), (11,3), (19,2)]]),
-  (1936, [[(2,6), (3,5), (9,3), (30,2)], [(2,6), (6,4), (24,2)], [(2,7), (4,5), (7,3), (21,2)]]),
-  (1937, [[(2,7), (3,4), (12,3)], [(2,7), (5,4), (7,3), (29,2)], [(2,8), (3,4), (40,2)]]),
-  (1938, [[(2,6), (4,5), (5,4), (15,2)], [(2,6), (4,5), (9,3), (11,2)], [(2,7), (3,4), (10,3), (27,2)]]),
-  (1939, [[(2,5), (11,3), (24,2)], [(2,7), (3,5), (7,3), (35,2)], [(2,8), (3,5), (4,4), (7,3), (29,2)]]),
-  (1940, [[(2,4), (12,3), (14,2)], [(2,5), (6,4), (8,3), (10,2)], [(2,6), (3,3), (43,2)]]),
-  (1941, [[(2,5), (3,4), (4,3), (42,2)], [(2,7), (3,5), (5,4), (6,3), (27,2)], [(2,7), (3,5), (9,3), (29,2)]]),
-  (1942, [[(2,6), (4,5), (5,3), (27,2)], [(2,7), (3,6), (4,4), (9,3), (10,2)], [(2,8), (3,6), (4,4), (5,3), (24,2)]]),
-  (1943, [[(2,5), (4,4), (11,3), (18,2)], [(2,7), (3,6), (5,3), (31,2)], [(2,7), (11,3), (22,2)]]),
-  (1944, [[(2,3), (44,2)], [(2,7), (4,5), (6,3), (24,2)], [(2,7), (6,3), (40,2)]]),
-  (1945, [[(2,5), (4,3), (43,2)], [(2,6), (4,4), (10,3), (25,2)], [(2,6), (5,4), (10,3), (16,2)]]),
-  (1946, [[(2,5), (5,4), (10,3), (17,2)], [(2,6), (3,5), (6,4), (7,3)], [(2,6), (3,5), (7,3), (36,2)]]),
-  (1947, [[(2,6), (5,4), (9,3), (23,2)], [(2,7), (3,5), (10,3), (24,2)], [(2,7), (3,6), (9,3), (19,2)]]),
-  (1948, [[(2,5), (4,4), (6,3), (38,2)], [(2,8), (11,3), (19,2)], [(2,9), (3,5), (5,4), (7,3), (15,2)]]),
-  (1949, [[(2,6), (4,4), (9,3), (30,2)], [(2,6), (9,3), (34,2)], [(2,7), (3,5), (5,4), (8,3), (21,2)]]),
-  (1950, [[(2,6), (3,5), (5,4), (9,3), (17,2)], [(2,7), (3,5), (5,4), (9,3), (15,2)], [(2,9), (4,5), (5,3), (17,2)]]),
-  (1951, [[(2,6), (3,4), (5,3), (41,2)], [(2,6), (3,5), (5,4), (7,3), (26,2)], [(2,7), (3,5), (4,4), (10,3), (18,2)]]),
-  (1952, [[(2,4), (44,2)], [(2,7), (4,4), (7,3), (35,2)], [(2,8), (6,4), (20,2)]]),
-  (1953, [[(2,5), (5,4), (8,3), (28,2)], [(2,5), (5,4), (36,2)], [(2,5), (6,4), (25,2)]]),
-  (1954, [[(2,5), (3,4), (10,3), (29,2)], [(2,7), (3,4), (4,3), (41,2)], [(2,7), (3,6), (4,4), (6,3), (25,2)]]),
-  (1955, [[(2,10), (3,4), (9,3), (11,2)], [(3,5), (7,3), (37,2)], [(1,6), (2,5), (3,4), (10,3), (29,2)]]),
-  (1956, [[(2,5), (4,4), (8,3), (34,2)], [(2,5), (12,3), (14,2)], [(2,6), (3,5), (5,4), (32,2)]]),
-  (1957, [[(2,7), (3,5), (5,4), (31,2)], [(2,8), (3,4), (11,3), (17,2)], [(2,8), (3,5), (9,3), (27,2)]]),
-  (1958, [[(2,7), (3,5), (4,4), (11,3)], [(2,7), (3,5), (11,3), (16,2)], [(3,5), (5,4), (9,3), (19,2)]]),
-  (1959, [[(2,4), (7,3), (40,2)], [(2,6), (4,4), (7,3), (36,2)], [(2,6), (6,4), (7,3), (16,2)]]),
-  (1960, [[(2,5), (6,4), (7,3), (17,2)], [(2,6), (3,4), (11,3), (22,2)], [(2,6), (4,5), (7,3), (23,2)]]),
-  (1961, [[(2,5), (5,4), (7,3), (31,2)], [(2,5), (6,4), (8,3), (11,2)], [(2,6), (3,4), (6,3), (40,2)]]),
-  (1962, [[(2,5), (3,4), (43,2)], [(2,5), (5,4), (6,3), (33,2)], [(2,5), (5,4), (9,3), (24,2)]]),
-  (1963, [[(2,6), (3,4), (9,3), (33,2)], [(2,6), (3,5), (4,4), (10,3), (20,2)], [(2,7), (3,6), (4,4), (9,3), (11,2)]]),
-  (1964, [[(2,5), (4,4), (10,3), (26,2)], [(2,6), (3,5), (6,4), (19,2)], [(2,6), (10,3), (30,2)]]),
-  (1965, [[(2,8), (3,5), (5,4), (6,3), (25,2)], [(2,8), (3,5), (5,4), (29,2)], [(2,9), (3,4), (6,3), (34,2)]]),
-  (1966, [[(2,6), (4,4), (5,3), (39,2)], [(2,7), (3,6), (5,4), (22,2)], [(2,7), (5,4), (9,3), (22,2)]]),
-  (1967, [[(2,6), (3,5), (6,3), (38,2)], [(2,7), (3,6), (4,4), (5,3), (27,2)], [(2,10), (3,5), (6,3), (22,2)]]),
-  (1968, [[(2,5), (44,2)], [(2,6), (3,5), (4,4), (9,3), (26,2)], [(2,8), (3,5), (4,4), (9,3), (22,2)]]),
-  (1969, [[(2,4), (12,3), (15,2)], [(2,5), (4,4), (41,2)], [(2,6), (4,5), (5,4), (16,2)]]),
-  (1970, [[(2,4), (9,3), (35,2)], [(2,8), (3,6), (4,4), (9,3)], [(2,8), (3,6), (4,4), (27,2)]]),
-  (1971, [[(2,6), (3,5), (4,3), (40,2)], [(2,6), (11,3), (24,2)], [(2,7), (3,5), (40,2)]]),
-  (1972, [[(2,4), (8,3), (38,2)], [(2,4), (11,3), (25,2)], [(2,6), (6,4), (8,3), (10,2)]]),
-  (1973, [[(2,5), (3,4), (11,3), (23,2)], [(2,6), (3,4), (4,3), (42,2)], [(2,6), (3,5), (5,4), (8,3), (23,2)]]),
-  (1974, [[(2,8), (3,5), (5,4), (9,3), (11,2)], [(2,8), (3,5), (11,3), (12,2)], [(3,5), (4,4), (11,3), (12,2)]]),
-  (1975, [[(2,5), (7,3), (40,2)], [(2,6), (3,5), (4,4), (8,3), (30,2)], [(2,6), (3,5), (8,3), (34,2)]]),
-  (1976, [[(2,8), (3,4), (7,3), (36,2)], [(2,8), (6,4), (7,3), (9,2)], [(1,6), (2,5), (7,3), (40,2)]]),
-  (1977, [[(2,4), (10,3), (31,2)], [(2,5), (3,4), (7,3), (39,2)], [(2,6), (4,3), (43,2)]]),
-  (1978, [[(2,5), (4,4), (9,3), (31,2)], [(2,6), (4,5), (5,4), (6,3), (7,2)], [(2,6), (5,4), (10,3), (17,2)]]),
-  (1979, [[(2,4), (3,3), (44,2)], [(2,7), (4,5), (7,3), (22,2)], [(2,9), (3,5), (4,4), (7,3), (25,2)]]),
-  (1980, [[(2,5), (4,4), (11,3), (19,2)], [(2,6), (4,4), (6,3), (38,2)], [(2,6), (4,5), (6,3), (26,2)]]),
-  (1981, [[(2,5), (5,4), (10,3), (18,2)], [(2,7), (3,4), (11,3), (21,2)], [(2,7), (3,5), (4,4), (9,3), (25,2)]]),
-  (1982, [[(2,9), (4,4), (5,3), (33,2)], [(3,5), (6,4), (7,3), (10,2)], [(1,6), (2,5), (5,4), (10,3), (18,2)]]),
-  (1983, [[(2,6), (3,5), (10,3), (26,2)], [(2,8), (3,4), (5,3), (39,2)], [(2,8), (3,5), (10,3), (22,2)]]),
-  (1984, [[(2,5), (6,4), (8,3), (12,2)], [(2,6), (3,5), (4,4), (5,3), (36,2)], [(2,7), (3,6), (7,3), (28,2)]]),
-  (1985, [[(2,5), (12,3), (15,2)], [(2,6), (3,5), (5,4), (9,3), (18,2)], [(2,6), (5,4), (8,3), (28,2)]]),
-  (1986, [[(2,5), (9,3), (35,2)], [(2,6), (3,4), (10,3), (29,2)], [(2,6), (4,5), (9,3), (13,2)]]),
-  (1987, [[(2,7), (3,6), (5,4), (6,3), (17,2)], [(2,8), (4,4), (11,3), (12,2)], [(2,8), (11,3), (20,2)]]),
-  (1988, [[(2,5), (5,4), (11,3)], [(2,5), (8,3), (38,2)], [(2,5), (11,3), (25,2)]]),
-  (1989, [[(2,6), (3,5), (5,4), (6,3), (29,2)], [(3,5), (5,4), (10,3), (11,2)], [(1,6), (2,5), (5,4), (11,3)]]),
-  (1990, [[(2,4), (5,3), (43,2)], [(2,10), (5,3), (29,2)], [(4,5), (5,3), (29,2)]]),
-  (1991, [[(2,7), (3,5), (6,4), (18,2)], [(2,7), (3,5), (11,3), (17,2)], [(2,8), (3,5), (6,4), (14,2)]]),
-  (1992, [[(2,6), (6,4), (7,3), (17,2)], [(2,7), (3,5), (5,4), (8,3), (22,2)], [(2,7), (6,4), (7,3), (15,2)]]),
-  (1993, [[(2,5), (10,3), (31,2)], [(2,6), (4,5), (5,4), (6,3), (8,2)], [(2,6), (5,4), (7,3), (31,2)]]),
-  (1994, [[(2,5), (3,4), (8,3), (37,2)], [(2,6), (3,4), (43,2)], [(2,6), (5,4), (6,3), (33,2)]]),
-  (1995, [[(2,5), (3,3), (44,2)], [(2,5), (6,4), (7,3), (18,2)], [(2,6), (3,5), (4,4), (7,3), (33,2)]]),
-  (1996, [[(2,4), (6,3), (42,2)], [(2,6), (4,4), (10,3), (26,2)], [(2,7), (3,4), (7,3), (38,2)]]),
-  (1997, [[(2,6), (3,5), (9,3), (31,2)], [(2,6), (4,5), (5,3), (28,2)], [(2,8), (3,4), (6,3), (38,2)]]),
-  (1998, [[(2,5), (3,4), (9,3), (34,2)], [(2,8), (3,5), (4,4), (7,3), (30,2)], [(2,8), (3,5), (7,3), (34,2)]]),
-  (1999, [[(2,6), (3,5), (11,3), (19,2)], [(2,7), (3,5), (4,4), (6,3), (34,2)], [(2,8), (3,5), (11,3), (13,2)]]),
-  (2000, [[(2,4), (12,3), (16,2)], [(2,5), (4,4), (7,3), (37,2)], [(2,6), (4,5), (8,3), (20,2)]]),
-  (2001, [[(2,6), (4,4), (41,2)], [(2,7), (3,6), (10,3), (12,2)], [(2,8), (3,4), (4,3), (40,2)]]),
-  (2002, [[(2,5), (3,4), (5,3), (42,2)], [(2,6), (4,5), (5,4), (17,2)], [(2,7), (3,6), (4,5), (11,2)]]),
-  (2003, [[(2,6), (3,5), (6,4), (20,2)], [(2,8), (3,6), (9,3), (17,2)], [(2,10), (3,4), (9,3), (13,2)]]),
-  (2004, [[(2,5), (6,4), (26,2)], [(2,6), (3,5), (4,4), (6,3), (35,2)], [(2,6), (3,5), (4,4), (10,3), (21,2)]]),
-  (2005, [[(2,6), (3,4), (11,3), (23,2)], [(2,7), (3,6), (4,4), (6,3), (26,2)], [(2,8), (3,4), (8,3), (34,2)]]),
-  (2006, [[(2,5), (5,3), (43,2)], [(2,7), (3,6), (4,5), (5,3)], [(2,7), (3,6), (5,3), (32,2)]]),
-  (2007, [[(2,6), (3,5), (4,4), (38,2)], [(2,6), (4,5), (7,3), (24,2)], [(2,6), (7,3), (40,2)]]),
-  (2008, [[(2,8), (5,4), (7,3), (28,2)], [(2,9), (4,4), (6,3), (32,2)], [(2,9), (4,5), (6,3), (16,2)]]),
-  (2009, [[(2,5), (6,4), (8,3), (13,2)], [(2,6), (3,4), (7,3), (39,2)], [(2,7), (4,4), (10,3), (25,2)]]),
-  (2010, [[(2,5), (3,4), (6,3), (41,2)], [(2,5), (3,4), (12,3), (13,2)], [(2,5), (5,4), (8,3), (29,2)]]),
-  (2011, [[(2,5), (5,4), (9,3), (25,2)], [(2,7), (3,6), (4,4), (9,3), (13,2)], [(2,7), (3,6), (5,4), (23,2)]]),
-  (2012, [[(2,5), (6,3), (42,2)], [(2,6), (4,4), (11,3), (19,2)], [(2,8), (3,5), (9,3), (28,2)]]),
-  (2013, [[(2,5), (3,4), (10,3), (30,2)], [(2,5), (4,4), (5,3), (40,2)], [(2,6), (4,5), (9,3), (14,2)]]),
-  (2014, [[(2,7), (3,5), (5,4), (9,3), (17,2)], [(2,9), (3,4), (5,3), (36,2)], [(2,10), (3,4), (5,3), (28,2)]]),
-  (2015, [[(2,7), (3,4), (5,3), (41,2)], [(2,7), (3,5), (5,4), (7,3), (26,2)], [(3,5), (11,3), (21,2)]]),
-  (2016, [[(2,4), (4,3), (44,2)], [(2,5), (4,4), (12,3)], [(2,5), (12,3), (16,2)]]),
-  (2017, [[(2,5), (4,4), (10,3), (27,2)], [(2,6), (12,3), (15,2)], [(2,7), (3,4), (8,3), (36,2)]]),
-  (2018, [[(2,5), (5,4), (10,3), (19,2)], [(2,6), (9,3), (35,2)], [(2,8), (3,4), (41,2)]]),
-  (2019, [[(2,5), (4,4), (11,3), (20,2)], [(2,6), (3,5), (7,3), (37,2)], [(1,6), (2,5), (5,4), (10,3), (19,2)]]),
-  (2020, [[(2,5), (3,4), (11,3), (24,2)], [(2,6), (3,5), (5,4), (8,3), (24,2)], [(2,6), (5,4), (11,3)]]),
-  (2021, [[(2,6), (3,5), (4,4), (9,3), (27,2)], [(2,6), (3,5), (5,4), (33,2)], [(2,7), (3,6), (5,4), (7,3), (14,2)]]),
-  (2022, [[(2,6), (3,5), (5,4), (9,3), (19,2)], [(2,7), (3,6), (4,4), (5,3), (28,2)], [(2,7), (3,6), (5,4), (6,3), (18,2)]]),
-  (2023, [[(2,4), (11,3), (26,2)], [(2,7), (4,4), (7,3), (36,2)], [(2,7), (6,4), (7,3), (16,2)]]),
-  (2024, [[(2,5), (5,4), (7,3), (32,2)], [(2,7), (3,4), (11,3), (22,2)], [(2,7), (4,5), (7,3), (23,2)]]),
-  (2025, [[(2,5), (4,4), (6,3), (39,2)], [(2,5), (4,4), (8,3), (35,2)], [(2,6), (10,3), (31,2)]]),
-  (2026, [[(2,5), (3,4), (4,3), (43,2)], [(2,5), (5,4), (37,2)], [(2,6), (3,4), (8,3), (37,2)]]),
-  (2027, [[(2,6), (3,3), (44,2)], [(2,6), (3,5), (6,4), (7,3), (9,2)], [(2,6), (6,4), (7,3), (18,2)]]),
-  (2028, [[(2,7), (3,5), (6,4), (19,2)], [(2,7), (10,3), (30,2)], [(2,8), (3,5), (10,3), (23,2)]]),
-  (2029, [[(2,5), (5,4), (6,3), (34,2)], [(2,6), (4,5), (5,4), (6,3), (10,2)], [(2,8), (3,4), (11,3), (19,2)]]),
-  (2030, [[(2,6), (3,4), (9,3), (34,2)], [(2,7), (4,4), (5,3), (39,2)], [(2,8), (4,5), (5,3), (25,2)]]),
-  (2031, [[(2,7), (3,5), (6,3), (38,2)], [(1,7), (2,6), (3,4), (9,3), (34,2)], [(1,8), (2,7), (4,4), (5,3), (39,2)]]),
-  (2032, [[(2,5), (4,3), (44,2)], [(2,5), (6,4), (7,3), (19,2)], [(2,6), (3,5), (5,3), (40,2)]]),
-  (2033, [[(2,3), (45,2)], [(2,4), (12,3), (17,2)], [(2,6), (4,5), (6,3), (27,2)]]),
-  (2034, [[(2,6), (3,4), (5,3), (42,2)], [(2,7), (3,6), (6,3), (31,2)], [(2,8), (3,6), (4,5), (5,2)]]),
-  (2035, [[(2,6), (3,5), (12,3)], [(2,7), (3,5), (4,3), (40,2)], [(2,7), (11,3), (24,2)]]),
-  (2036, [[(2,5), (6,4), (8,3), (14,2)], [(2,6), (3,5), (4,4), (8,3), (31,2)], [(2,6), (3,5), (10,3), (27,2)]]),
-  (2037, [[(2,5), (3,4), (12,3), (14,2)], [(2,6), (4,5), (5,4), (18,2)], [(2,7), (3,4), (4,3), (42,2)]]),
-  (2038, [[(2,6), (3,5), (4,4), (11,3), (12,2)], [(2,6), (3,5), (11,3), (20,2)], [(2,6), (5,3), (43,2)]]),
-  (2039, [[(2,5), (11,3), (26,2)], [(2,7), (3,5), (4,4), (8,3), (30,2)], [(2,7), (3,5), (8,3), (34,2)]]),
-  (2040, [[(2,4), (7,3), (41,2)], [(2,4), (10,3), (32,2)], [(2,8), (10,3), (28,2)]]),
-  (2041, [[(2,4), (9,3), (36,2)], [(2,4), (45,2)], [(2,5), (4,4), (9,3), (32,2)]]),
-  (2042, [[(2,6), (3,4), (6,3), (41,2)], [(2,6), (3,4), (12,3), (13,2)], [(2,6), (4,5), (9,3), (15,2)]]),
-  (2043, [[(2,6), (5,4), (9,3), (25,2)], [(2,8), (3,5), (5,4), (7,3), (24,2)], [(2,8), (7,3), (38,2)]]),
-  (2044, [[(2,6), (3,5), (6,3), (39,2)], [(2,6), (3,5), (6,4), (21,2)], [(2,6), (3,5), (8,3), (35,2)]]),
-  (2045, [[(2,6), (3,4), (10,3), (30,2)], [(2,6), (4,4), (5,3), (40,2)], [(2,7), (3,6), (8,3), (26,2)]]),
-  (2046, [[(2,6), (3,5), (6,4), (7,3), (10,2)], [(1,7), (2,6), (3,4), (10,3), (30,2)], [(1,7), (2,6), (4,4), (5,3), (40,2)]]),
-  (2047, [[(2,6), (3,5), (4,4), (10,3), (22,2)], [(2,7), (3,5), (10,3), (26,2)], [(2,8), (3,3), (42,2)]]),
-  (2048, [[(2,6), (3,5), (5,4), (6,3), (30,2)], [(2,6), (4,4), (12,3)], [(2,6), (12,3), (16,2)]]),
-  (2049, [[(2,4), (8,3), (39,2)], [(2,5), (3,4), (44,2)], [(2,5), (12,3), (17,2)]]),
-  (2050, [[(2,6), (4,5), (5,4), (6,3), (11,2)], [(2,6), (5,4), (10,3), (19,2)], [(2,7), (3,4), (10,3), (29,2)]]),
-  (2051, [[(2,6), (4,4), (11,3), (20,2)], [(2,8), (3,5), (4,4), (8,3), (28,2)], [(2,8), (3,5), (4,4), (36,2)]]),
-  (2052, [[(2,5), (4,4), (42,2)], [(2,6), (3,4), (11,3), (24,2)], [(2,6), (3,5), (4,3), (41,2)]]),
-  (2053, [[(2,6), (3,5), (5,4), (10,3), (11,2)], [(2,7), (3,5), (5,4), (6,3), (29,2)], [(2,7), (3,6), (10,3), (14,2)]]),
-  (2054, [[(2,6), (4,5), (5,3), (29,2)], [(3,6), (5,4), (6,3), (22,2)], [(1,7), (2,6), (3,5), (5,4), (10,3), (11,2)]]),
-  (2055, [[(2,7), (3,6), (4,5), (5,3), (7,2)], [(2,8), (3,5), (11,3), (15,2)], [(3,4), (5,3), (43,2)]]),
-  (2056, [[(2,5), (3,4), (7,3), (40,2)], [(2,5), (7,3), (41,2)], [(2,5), (10,3), (32,2)]]),
-  (2057, [[(2,5), (5,4), (10,3), (20,2)], [(2,5), (6,4), (9,3)], [(2,5), (6,4), (27,2)]]),
-  (2058, [[(2,6), (3,4), (4,3), (43,2)], [(2,6), (5,4), (37,2)], [(2,7), (3,4), (43,2)]]),
-  (2059, [[(2,6), (3,5), (5,4), (7,3), (28,2)], [(2,7), (3,5), (4,4), (7,3), (33,2)], [(2,7), (3,6), (5,4), (6,3), (19,2)]]),
-  (2060, [[(2,5), (4,4), (11,3), (21,2)], [(2,6), (3,5), (9,3), (32,2)], [(2,7), (4,4), (10,3), (26,2)]]),
-  (2061, [[(2,6), (3,5), (5,4), (9,3), (20,2)], [(2,6), (5,4), (6,3), (34,2)], [(2,7), (3,5), (9,3), (31,2)]]),
-  (2062, [[(2,5), (5,4), (9,3), (26,2)], [(2,6), (3,5), (4,4), (7,3), (34,2)], [(2,8), (3,4), (5,3), (40,2)]]),
-  (2063, [[(2,6), (3,5), (4,4), (11,3), (13,2)], [(2,7), (3,5), (11,3), (19,2)], [(2,9), (3,6), (4,4), (5,3), (21,2)]]),
-  (2064, [[(2,6), (4,3), (44,2)], [(2,6), (6,4), (7,3), (19,2)], [(2,7), (4,5), (8,3), (20,2)]]),
-  (2065, [[(2,5), (6,4), (8,3), (15,2)], [(2,5), (8,3), (39,2)], [(2,7), (4,4), (41,2)]]),
-  (2066, [[(2,5), (3,4), (12,3), (15,2)], [(2,7), (3,6), (4,4), (8,3), (21,2)], [(2,7), (4,5), (5,4), (17,2)]]),
-  (2067, [[(2,5), (3,4), (9,3), (35,2)], [(2,6), (3,5), (6,4), (7,3), (11,2)], [(2,7), (3,5), (6,4), (20,2)]]),
-  (2068, [[(2,4), (3,3), (45,2)], [(2,4), (12,3), (18,2)], [(2,6), (6,4), (8,3), (14,2)]]),
-  (2069, [[(2,5), (3,4), (8,3), (38,2)], [(2,5), (3,4), (11,3), (25,2)], [(2,5), (5,4), (8,3), (30,2)]]),
-  (2070, [[(2,7), (3,6), (4,5), (5,3), (8,2)], [(2,7), (3,6), (9,3), (22,2)], [(2,8), (3,6), (4,4), (9,3), (10,2)]]),
-  (2071, [[(2,5), (6,4), (7,3), (20,2)], [(2,6), (3,5), (42,2)], [(2,6), (11,3), (26,2)]]),
-  (2072, [[(2,5), (4,4), (10,3), (28,2)], [(2,8), (4,5), (6,3), (24,2)], [(2,8), (6,3), (40,2)]]),
-  (2073, [[(2,6), (4,4), (9,3), (32,2)], [(2,6), (4,5), (5,4), (6,3), (12,2)], [(2,6), (4,5), (9,3), (16,2)]]),
-  (2074, [[(2,5), (3,4), (10,3), (31,2)], [(2,6), (4,5), (5,4), (19,2)], [(2,7), (3,5), (6,4), (7,3), (8,2)]]),
-  (2075, [[(2,5), (4,4), (7,3), (38,2)], [(2,6), (3,5), (4,4), (6,3), (36,2)], [(2,7), (3,6), (5,4), (8,3), (9,2)]]),
-  (2076, [[(2,4), (11,3), (27,2)], [(2,6), (3,5), (4,4), (9,3), (28,2)], [(2,6), (3,5), (5,4), (10,3), (12,2)]]),
-  (2077, [[(2,4), (5,3), (44,2)], [(2,7), (3,6), (4,3), (34,2)], [(2,7), (3,6), (4,5), (14,2)]]),
-  (2078, [[(2,8), (3,5), (5,4), (9,3), (15,2)], [(3,5), (6,4), (7,3), (14,2)], [(1,5), (2,4), (5,3), (44,2)]]),
-  (2079, [[(2,6), (3,5), (11,3), (21,2)], [(2,7), (3,6), (4,4), (5,3), (29,2)], [(2,8), (3,5), (4,4), (10,3), (18,2)]]),
-  (2080, [[(2,7), (6,4), (8,3), (12,2)], [(2,8), (4,4), (7,3), (35,2)], [(2,9), (3,5), (5,4), (6,3), (22,2)]]),
-  (2081, [[(2,4), (6,3), (43,2)], [(2,6), (3,4), (44,2)], [(2,6), (12,3), (17,2)]]),
-  (2082, [[(2,7), (3,6), (10,3), (15,2)], [(2,7), (3,6), (35,2)], [(2,7), (9,3), (35,2)]]),
-  (2083, [[(2,7), (3,5), (7,3), (37,2)], [(2,9), (3,5), (4,4), (7,3), (27,2)], [(3,6), (5,4), (9,3)]]),
-  (2084, [[(2,5), (3,3), (45,2)], [(2,5), (12,3), (18,2)], [(2,6), (3,5), (4,4), (39,2)]]),
-  (2085, [[(2,7), (3,5), (4,4), (9,3), (27,2)], [(2,7), (3,5), (5,4), (33,2)], [(2,8), (3,5), (5,4), (31,2)]]),
-  (2086, [[(2,7), (3,5), (5,4), (9,3), (19,2)], [(2,8), (3,5), (4,4), (11,3)], [(2,8), (3,5), (11,3), (16,2)]]),
-  (2087, [[(2,5), (3,4), (5,3), (43,2)], [(2,6), (3,5), (6,4), (22,2)], [(2,7), (3,6), (4,5), (5,3), (9,2)]]),
-  (2088, [[(2,6), (3,4), (7,3), (40,2)], [(2,6), (3,5), (5,4), (34,2)], [(2,6), (4,5), (6,3), (28,2)]]),
-  (2089, [[(2,5), (5,4), (7,3), (33,2)], [(2,6), (5,4), (10,3), (20,2)], [(2,6), (6,4), (9,3)]]),
-  (2090, [[(2,6), (3,5), (4,4), (11,3), (14,2)], [(2,6), (3,5), (6,4), (7,3), (12,2)], [(2,7), (3,4), (8,3), (37,2)]]),
-  (2091, [[(2,6), (3,5), (10,3), (28,2)], [(2,7), (3,3), (44,2)], [(2,7), (3,5), (6,4), (7,3), (9,2)]]),
-  (2092, [[(2,5), (11,3), (27,2)], [(2,6), (3,5), (4,4), (10,3), (23,2)], [(2,6), (4,4), (11,3), (21,2)]]),
-  (2093, [[(2,5), (3,4), (6,3), (42,2)], [(2,5), (5,3), (44,2)], [(2,7), (4,5), (5,4), (6,3), (10,2)]]),
-  (2094, [[(2,5), (4,4), (5,3), (41,2)], [(2,6), (3,5), (7,3), (38,2)], [(2,6), (5,4), (9,3), (26,2)]]),
-  (2095, [[(2,8), (3,6), (4,4), (5,3), (27,2)], [(2,9), (3,6), (5,3), (27,2)], [(1,6), (2,5), (4,4), (5,3), (41,2)]]),
-  (2096, [[(2,5), (4,4), (8,3), (36,2)], [(2,5), (6,4), (8,3), (16,2)], [(2,7), (3,5), (5,3), (40,2)]]),
-  (2097, [[(2,5), (3,4), (12,3), (16,2)], [(2,5), (6,3), (43,2)], [(2,6), (6,4), (8,3), (15,2)]]),
-  (2098, [[(2,5), (5,4), (6,3), (35,2)], [(2,5), (5,4), (10,3), (21,2)], [(2,6), (3,4), (12,3), (15,2)]]),
-  (2099, [[(2,6), (3,4), (9,3), (35,2)], [(2,6), (3,5), (4,4), (8,3), (32,2)], [(2,7), (3,5), (12,3)]]),
-  (2100, [[(2,7), (3,5), (4,4), (8,3), (31,2)], [(2,7), (3,5), (10,3), (27,2)], [(2,7), (3,6), (7,3), (30,2)]]),
-  (2101, [[(2,5), (5,4), (38,2)], [(2,6), (3,4), (8,3), (38,2)], [(2,6), (3,4), (11,3), (25,2)]]),
-  (2102, [[(2,6), (3,5), (5,4), (9,3), (21,2)], [(2,7), (3,5), (4,4), (11,3), (12,2)], [(2,7), (3,5), (11,3), (20,2)]]),
-  (2103, [[(2,5), (4,4), (11,3), (22,2)], [(2,6), (6,4), (7,3), (20,2)], [(2,10), (3,5), (8,3), (18,2)]]),
-  (2104, [[(2,5), (4,4), (6,3), (40,2)], [(2,6), (4,4), (10,3), (28,2)], [(2,9), (4,5), (7,3), (15,2)]]),
-  (2105, [[(2,4), (4,3), (45,2)], [(2,4), (10,3), (33,2)], [(2,4), (12,3), (19,2)]]),
-  (2106, [[(2,5), (4,4), (9,3), (33,2)], [(2,6), (3,4), (10,3), (31,2)], [(2,6), (4,5), (9,3), (17,2)]]),
-  (2107, [[(2,6), (4,4), (7,3), (38,2)], [(2,6), (4,5), (7,3), (26,2)], [(2,7), (3,6), (5,4), (25,2)]]),
-  (2108, [[(2,7), (3,5), (6,3), (39,2)], [(2,7), (3,5), (6,4), (21,2)], [(2,7), (3,5), (8,3), (35,2)]]),
-  (2109, [[(2,6), (3,5), (5,4), (6,3), (31,2)], [(2,7), (3,4), (10,3), (30,2)], [(2,7), (3,6), (4,4), (8,3), (22,2)]]),
-  (2110, [[(2,7), (3,5), (6,4), (7,3), (10,2)], [(2,10), (5,3), (31,2)], [(4,5), (5,3), (31,2)]]),
-  (2111, [[(2,7), (3,5), (4,4), (10,3), (22,2)], [(2,11), (3,3), (6,2)], [(3,5), (5,4), (7,3), (30,2)]]),
-  (2112, [[(2,5), (6,4), (7,3), (21,2)], [(2,5), (6,4), (28,2)], [(2,6), (4,5), (32,2)]]),
-  (2113, [[(2,5), (3,4), (4,3), (44,2)], [(2,6), (3,5), (5,3), (41,2)], [(2,6), (4,5), (5,3), (30,2)]]),
-  (2114, [[(2,4), (9,3), (37,2)], [(2,7), (3,6), (5,4), (7,3), (17,2)], [(2,7), (4,5), (5,4), (6,3), (11,2)]]),
-  (2115, [[(2,5), (5,4), (9,3), (27,2)], [(2,6), (3,5), (6,4), (7,3), (13,2)], [(2,6), (3,5), (6,4), (8,3)]]),
-  (2116, [[(2,6), (3,3), (45,2)], [(2,6), (3,5), (5,4), (7,3), (29,2)], [(2,6), (12,3), (18,2)]]),
-  (2117, [[(2,7), (3,5), (5,4), (10,3), (11,2)], [(2,9), (3,5), (5,4), (8,3), (15,2)], [(2,10), (3,5), (5,4), (15,2)]]),
-  (2118, [[(2,7), (4,5), (5,3), (29,2)], [(2,9), (4,4), (5,3), (35,2)], [(1,8), (2,7), (3,5), (5,4), (10,3), (11,2)]]),
-  (2119, [[(2,6), (3,4), (5,3), (43,2)], [(2,6), (3,5), (4,4), (11,3), (15,2)], [(2,8), (3,5), (6,4), (18,2)]]),
-  (2120, [[(2,5), (3,4), (11,3), (26,2)], [(2,6), (3,5), (5,4), (8,3), (26,2)], [(2,6), (4,5), (5,4), (7,3), (8,2)]]),
-  (2121, [[(2,5), (4,3), (45,2)], [(2,5), (10,3), (33,2)], [(2,5), (12,3), (19,2)]]),
-  (2122, [[(2,6), (3,5), (11,3), (22,2)], [(2,7), (3,4), (4,3), (43,2)], [(2,7), (5,4), (37,2)]]),
-  (2123, [[(2,4), (7,3), (42,2)], [(2,6), (3,5), (6,3), (40,2)], [(2,7), (3,5), (5,4), (7,3), (28,2)]]),
-  (2124, [[(2,3), (46,2)], [(2,6), (11,3), (27,2)], [(2,7), (3,5), (9,3), (32,2)]]),
-  (2125, [[(2,6), (3,4), (6,3), (42,2)], [(2,6), (3,5), (9,3), (33,2)], [(2,6), (4,5), (5,4), (6,3), (14,2)]]),
-  (2126, [[(2,6), (4,4), (5,3), (41,2)], [(2,7), (3,5), (4,4), (7,3), (34,2)], [(3,5), (5,4), (9,3), (23,2)]]),
-  (2127, [[(2,7), (3,5), (4,4), (11,3), (13,2)], [(2,7), (3,6), (4,5), (5,3), (11,2)], [(2,8), (3,5), (4,4), (6,3), (34,2)]]),
-  (2128, [[(2,4), (8,3), (40,2)], [(2,6), (3,5), (5,4), (10,3), (14,2)], [(2,6), (4,4), (8,3), (36,2)]]),
-  (2129, [[(2,5), (4,4), (10,3), (29,2)], [(2,5), (6,4), (8,3), (17,2)], [(2,6), (3,4), (12,3), (16,2)]]),
-  (2130, [[(2,5), (3,4), (12,3), (17,2)], [(2,5), (5,4), (8,3), (31,2)], [(2,5), (9,3), (37,2)]]),
-  (2131, [[(2,4), (11,3), (28,2)], [(2,6), (3,5), (4,4), (7,3), (35,2)], [(2,7), (3,5), (6,4), (7,3), (11,2)]]),
-  (2132, [[(2,4), (46,2)], [(2,5), (5,4), (11,3), (12,2)], [(2,6), (3,5), (4,4), (5,3), (38,2)]]),
-  (2133, [[(2,6), (3,5), (4,4), (9,3), (29,2)], [(2,6), (5,4), (38,2)], [(2,7), (3,4), (12,3), (14,2)]]),
-  (2134, [[(2,8), (3,6), (4,5), (5,3)], [(2,8), (3,6), (5,3), (32,2)], [(2,8), (4,5), (5,3), (27,2)]]),
-  (2135, [[(2,6), (3,5), (4,3), (42,2)], [(2,6), (4,4), (11,3), (22,2)], [(2,7), (3,5), (42,2)]]),
-  (2136, [[(2,6), (4,4), (6,3), (40,2)], [(2,10), (5,4), (7,3), (12,2)], [(4,5), (5,4), (7,3), (12,2)]]),
-  (2137, [[(2,5), (3,4), (7,3), (41,2)], [(2,5), (3,4), (10,3), (32,2)], [(2,5), (4,4), (43,2)]]),
-  (2138, [[(2,5), (3,4), (9,3), (36,2)], [(2,5), (3,4), (45,2)], [(2,6), (4,4), (9,3), (33,2)]]),
-  (2139, [[(2,5), (7,3), (42,2)], [(2,6), (3,5), (4,4), (10,3), (24,2)], [(2,7), (3,5), (4,4), (6,3), (36,2)]]),
-  (2140, [[(2,7), (3,5), (4,4), (9,3), (28,2)], [(2,7), (3,5), (5,4), (10,3), (12,2)], [(2,9), (3,5), (4,4), (9,3), (20,2)]]),
-  (2141, [[(2,5), (5,4), (10,3), (22,2)], [(2,6), (4,5), (9,3), (18,2)], [(2,8), (3,6), (4,4), (30,2)]]),
-  (2142, [[(2,6), (3,5), (6,4), (7,3), (14,2)], [(2,8), (3,5), (5,4), (9,3), (17,2)], [(3,4), (5,3), (44,2)]]),
-  (2143, [[(2,7), (3,5), (11,3), (21,2)], [(2,8), (3,4), (5,3), (41,2)], [(2,8), (3,5), (5,4), (7,3), (26,2)]]),
-  (2144, [[(2,4), (12,3), (20,2)], [(2,5), (8,3), (40,2)], [(2,6), (6,4), (7,3), (21,2)]]),
-  (2145, [[(2,6), (3,4), (4,3), (44,2)], [(2,6), (3,5), (5,4), (9,3), (22,2)], [(2,6), (4,5), (6,3), (29,2)]]),
-  (2146, [[(2,5), (3,4), (8,3), (39,2)], [(2,7), (3,6), (4,3), (35,2)], [(2,7), (3,6), (4,5), (6,3), (7,2)]]),
-  (2147, [[(2,5), (11,3), (28,2)], [(2,6), (5,4), (9,3), (27,2)], [(1,6), (2,5), (3,4), (8,3), (39,2)]]),
-  (2148, [[(2,5), (4,4), (11,3), (23,2)], [(2,5), (46,2)], [(2,6), (3,5), (4,4), (6,3), (37,2)]]),
-  (2149, [[(2,7), (3,6), (5,4), (7,3), (18,2)], [(2,8), (3,6), (5,4), (7,3), (14,2)], [(2,9), (3,4), (11,3), (15,2)]]),
-  (2150, [[(2,6), (3,5), (4,4), (11,3), (16,2)], [(2,7), (3,6), (4,5), (5,3), (12,2)], [(2,8), (3,6), (4,4), (5,3), (28,2)]]),
-  (2151, [[(2,7), (3,5), (6,4), (22,2)], [(2,8), (4,4), (7,3), (36,2)], [(2,8), (6,4), (7,3), (16,2)]]),
-  (2152, [[(2,5), (4,4), (7,3), (39,2)], [(2,6), (3,4), (11,3), (26,2)], [(2,7), (3,4), (7,3), (40,2)]]),
-  (2153, [[(2,6), (4,3), (45,2)], [(2,6), (10,3), (33,2)], [(2,6), (12,3), (19,2)]]),
-  (2154, [[(2,6), (4,5), (5,4), (6,3), (15,2)], [(2,6), (4,5), (5,4), (21,2)], [(2,7), (3,5), (4,4), (11,3), (14,2)]]),
-  (2155, [[(2,5), (6,4), (7,3), (22,2)], [(2,7), (3,5), (10,3), (28,2)], [(2,8), (3,4), (9,3), (33,2)]]),
-  (2156, [[(2,5), (5,4), (7,3), (34,2)], [(2,6), (3,5), (43,2)], [(2,6), (4,5), (5,4), (7,3), (10,2)]]),
-  (2157, [[(2,5), (5,4), (11,3), (13,2)], [(2,5), (6,4), (9,3), (10,2)], [(2,6), (3,5), (5,4), (10,3), (15,2)]]),
-  (2158, [[(2,7), (3,5), (7,3), (38,2)], [(2,7), (3,6), (5,4), (26,2)], [(2,7), (5,4), (9,3), (26,2)]]),
-  (2159, [[(2,4), (3,3), (46,2)], [(2,8), (3,5), (6,3), (38,2)], [(2,10), (3,5), (6,3), (26,2)]]),
-  (2160, [[(2,5), (12,3), (20,2)], [(2,6), (4,5), (7,3), (27,2)], [(2,8), (3,5), (4,4), (9,3), (26,2)]]),
-  (2161, [[(2,6), (4,4), (10,3), (29,2)], [(2,6), (6,4), (8,3), (17,2)], [(2,7), (3,6), (4,5), (6,3), (8,2)]]),
-  (2162, [[(2,6), (3,4), (12,3), (17,2)], [(2,6), (5,4), (8,3), (31,2)], [(2,6), (9,3), (37,2)]]),
-  (2163, [[(2,6), (3,5), (4,4), (40,2)], [(2,7), (3,4), (9,3), (35,2)], [(2,7), (3,5), (4,4), (8,3), (32,2)]]),
-  (2164, [[(2,5), (6,4), (8,3), (18,2)], [(2,6), (3,5), (4,4), (8,3), (33,2)], [(2,6), (5,4), (11,3), (12,2)]]),
-  (2165, [[(2,5), (3,4), (12,3), (18,2)], [(2,7), (3,4), (8,3), (38,2)], [(2,7), (3,4), (11,3), (25,2)]]),
-  (2166, [[(2,4), (5,3), (45,2)], [(2,7), (3,5), (5,4), (9,3), (21,2)], [(2,7), (3,6), (4,4), (9,3), (18,2)]]),
-  (2167, [[(2,6), (3,5), (11,3), (23,2)], [(2,7), (6,4), (7,3), (20,2)], [(2,8), (3,5), (4,4), (8,3), (30,2)]]),
-  (2168, [[(2,4), (6,3), (44,2)], [(2,7), (4,4), (10,3), (28,2)], [(2,9), (4,4), (10,3), (20,2)]]),
-  (2169, [[(2,5), (4,4), (8,3), (37,2)], [(2,5), (5,4), (6,3), (36,2)], [(2,5), (6,4), (29,2)]]),
-  (2170, [[(2,5), (5,4), (9,3), (28,2)], [(2,6), (3,4), (9,3), (36,2)], [(2,6), (3,4), (45,2)]]),
-  (2171, [[(2,6), (3,5), (6,4), (7,3), (15,2)], [(2,6), (3,5), (7,3), (39,2)], [(2,6), (7,3), (42,2)]]),
-  (2172, [[(2,4), (10,3), (34,2)], [(2,6), (3,5), (5,4), (6,3), (32,2)], [(2,8), (4,4), (6,3), (38,2)]]),
-  (2173, [[(2,5), (3,4), (11,3), (27,2)], [(2,5), (4,4), (9,3), (34,2)], [(2,6), (3,5), (5,4), (8,3), (27,2)]]),
-  (2174, [[(2,5), (3,4), (5,3), (44,2)], [(2,6), (4,5), (5,3), (31,2)], [(1,6), (2,5), (3,4), (11,3), (27,2)]]),
-  (2175, [[(2,5), (3,3), (46,2)], [(2,6), (3,5), (5,4), (7,3), (30,2)], [(2,7), (3,6), (4,5), (5,3), (13,2)]]),
-  (2176, [[(2,6), (4,5), (8,3), (24,2)], [(2,6), (8,3), (40,2)], [(2,7), (4,5), (32,2)]]),
-  (2177, [[(2,5), (4,4), (5,3), (42,2)], [(2,6), (4,5), (5,4), (7,3), (11,2)], [(2,6), (4,5), (33,2)]]),
-  (2178, [[(2,5), (3,4), (6,3), (43,2)], [(2,5), (5,4), (39,2)], [(2,5), (6,4), (9,3), (11,2)]]),
-  (2179, [[(2,6), (3,5), (6,4), (24,2)], [(2,6), (11,3), (28,2)], [(2,7), (3,5), (6,4), (7,3), (13,2)]]),
-  (2180, [[(2,6), (4,4), (11,3), (23,2)], [(2,6), (46,2)], [(2,7), (3,3), (45,2)]]),
-  (2181, [[(2,7), (3,6), (10,3), (18,2)], [(2,8), (3,5), (5,4), (6,3), (29,2)], [(2,8), (3,6), (10,3), (14,2)]]),
-  (2182, [[(2,5), (5,3), (45,2)], [(2,7), (3,6), (5,4), (6,3), (22,2)], [(2,9), (3,6), (5,4), (6,3), (10,2)]]),
-  (2183, [[(2,6), (3,5), (4,4), (11,3), (17,2)], [(2,7), (3,4), (5,3), (43,2)], [(2,7), (3,5), (4,4), (11,3), (15,2)]]),
-  (2184, [[(2,5), (5,4), (11,3), (14,2)], [(2,5), (6,3), (44,2)], [(2,6), (4,4), (7,3), (39,2)]]),
-  (2185, [[(2,4), (12,3), (21,2)], [(2,5), (4,4), (6,3), (41,2)], [(2,5), (4,4), (12,3), (13,2)]]),
-  (2186, [[(2,5), (5,4), (10,3), (23,2)], [(2,7), (3,5), (11,3), (22,2)], [(2,7), (3,6), (5,4), (7,3), (19,2)]]),
-  (2187, [[(2,6), (6,4), (7,3), (22,2)], [(2,7), (3,5), (6,3), (40,2)], [(2,8), (3,5), (4,4), (7,3), (33,2)]]),
-  (2188, [[(2,4), (11,3), (29,2)], [(2,5), (4,4), (10,3), (30,2)], [(2,5), (10,3), (34,2)]]),
-  (2189, [[(2,4), (9,3), (38,2)], [(2,6), (5,4), (11,3), (13,2)], [(2,6), (6,4), (9,3), (10,2)]]),
-  (2190, [[(2,6), (3,5), (5,4), (9,3), (23,2)], [(2,7), (3,6), (5,4), (8,3), (14,2)], [(2,7), (4,4), (5,3), (41,2)]]),
-  (2191, [[(2,8), (3,5), (11,3), (19,2)], [(2,10), (3,4), (5,3), (31,2)], [(3,5), (4,4), (11,3), (19,2)]]),
-  (2192, [[(2,6), (3,5), (4,4), (9,3), (30,2)], [(2,6), (3,5), (9,3), (34,2)], [(2,6), (12,3), (20,2)]]),
-  (2193, [[(2,5), (5,4), (8,3), (32,2)], [(2,7), (3,4), (12,3), (16,2)], [(2,7), (4,5), (8,3), (23,2)]]),
-  (2194, [[(2,7), (5,4), (6,3), (35,2)], [(2,7), (5,4), (10,3), (21,2)], [(2,8), (3,6), (4,4), (8,3), (21,2)]]),
-  (2195, [[(2,5), (4,4), (11,3), (24,2)], [(2,7), (3,5), (4,4), (7,3), (35,2)], [(2,8), (3,5), (6,4), (20,2)]]),
-  (2196, [[(2,4), (4,3), (46,2)], [(2,6), (3,5), (5,3), (42,2)], [(2,6), (3,5), (6,4), (8,3), (9,2)]]),
-  (2197, [[(2,6), (3,4), (12,3), (18,2)], [(2,6), (4,5), (5,4), (22,2)], [(2,7), (3,5), (4,4), (9,3), (29,2)]]),
-  (2198, [[(2,8), (3,6), (4,5), (5,3), (8,2)], [(2,8), (3,6), (9,3), (22,2)], [(2,9), (3,6), (4,4), (5,3), (24,2)]]),
-  (2199, [[(2,7), (3,5), (4,3), (42,2)], [(2,7), (3,6), (4,4), (5,3), (31,2)], [(2,7), (4,4), (11,3), (22,2)]]),
-  (2200, [[(2,5), (6,4), (7,3), (23,2)], [(2,6), (4,5), (5,4), (7,3), (12,2)], [(2,7), (4,4), (6,3), (40,2)]]),
-  (2201, [[(2,5), (6,4), (8,3), (19,2)], [(2,5), (6,4), (9,3), (12,2)], [(2,5), (12,3), (21,2)]]),
-  (2202, [[(2,5), (3,4), (4,3), (45,2)], [(2,5), (3,4), (10,3), (33,2)], [(2,5), (3,4), (12,3), (19,2)]]),
-  (2203, [[(2,7), (3,5), (4,4), (10,3), (24,2)], [(2,7), (3,6), (4,4), (9,3), (19,2)], [(2,8), (3,6), (5,4), (8,3), (9,2)]]),
-  (2204, [[(2,5), (11,3), (29,2)], [(2,6), (3,5), (6,3), (41,2)], [(2,6), (3,5), (12,3), (13,2)]]),
-  (2205, [[(2,5), (9,3), (38,2)], [(2,6), (3,4), (11,3), (27,2)], [(2,6), (4,4), (9,3), (34,2)]]),
-  (2206, [[(2,6), (3,4), (5,3), (44,2)], [(2,7), (3,5), (6,4), (7,3), (14,2)], [(3,5), (6,4), (7,3), (18,2)]]),
-  (2207, [[(2,6), (3,3), (46,2)], [(2,6), (3,5), (10,3), (30,2)], [(2,7), (3,6), (5,3), (35,2)]]),
-  (2208, [[(2,4), (7,3), (43,2)], [(2,7), (6,4), (7,3), (21,2)], [(2,7), (6,4), (28,2)]]),
-  (2209, [[(2,4), (8,3), (41,2)], [(2,6), (3,5), (4,4), (5,3), (39,2)], [(2,6), (4,4), (5,3), (42,2)]]),
-  (2210, [[(2,6), (3,4), (6,3), (43,2)], [(2,6), (5,4), (39,2)], [(2,6), (6,4), (9,3), (11,2)]]),
-  (2211, [[(2,5), (3,4), (9,3), (37,2)], [(2,7), (3,6), (5,4), (9,3)], [(2,7), (3,6), (5,4), (27,2)]]),
-  (2212, [[(2,5), (4,3), (46,2)], [(2,5), (4,4), (12,3), (14,2)], [(2,7), (3,5), (4,4), (6,3), (37,2)]]),
-  (2213, [[(2,4), (13,3)], [(2,5), (5,4), (11,3), (15,2)], [(2,8), (3,5), (4,4), (9,3), (27,2)]]),
-  (2214, [[(2,6), (3,5), (11,3), (24,2)], [(2,6), (5,3), (45,2)], [(2,7), (3,5), (4,4), (11,3), (16,2)]]),
-  (2215, [[(2,6), (3,5), (6,4), (8,3), (10,2)], [(2,6), (4,5), (7,3), (28,2)], [(2,8), (3,6), (4,5), (5,3), (9,2)]]),
-  (2216, [[(2,6), (5,4), (11,3), (14,2)], [(2,6), (6,3), (44,2)], [(2,7), (3,4), (11,3), (26,2)]]),
-  (2217, [[(2,3), (47,2)], [(2,6), (4,4), (6,3), (41,2)], [(2,6), (4,4), (12,3), (13,2)]]),
-  (2218, [[(2,6), (3,5), (4,4), (11,3), (18,2)], [(2,6), (4,5), (5,4), (6,3), (17,2)], [(2,6), (5,4), (10,3), (23,2)]]),
-  (2219, [[(2,7), (3,6), (5,4), (8,3), (15,2)], [(2,8), (3,3), (44,2)], [(2,8), (3,5), (6,4), (7,3), (9,2)]]),
-  (2220, [[(2,5), (3,4), (7,3), (42,2)], [(2,6), (3,5), (4,3), (43,2)], [(2,6), (4,4), (10,3), (30,2)]]),
-  (2221, [[(2,6), (3,5), (5,4), (10,3), (17,2)], [(2,7), (3,5), (5,4), (10,3), (15,2)], [(2,7), (3,5), (5,4), (35,2)]]),
-  (2222, [[(2,8), (3,4), (9,3), (34,2)], [(2,8), (3,6), (5,4), (8,3), (10,2)], [(2,9), (3,4), (9,3), (30,2)]]),
-  (2223, [[(2,6), (3,5), (4,4), (6,3), (38,2)], [(2,10), (3,5), (4,4), (6,3), (22,2)], [(3,5), (6,3), (42,2)]]),
-  (2224, [[(2,5), (4,4), (44,2)], [(2,5), (7,3), (43,2)], [(2,7), (3,6), (4,5), (7,3)]]),
-  (2225, [[(2,4), (47,2)], [(2,5), (3,4), (8,3), (40,2)], [(2,5), (5,4), (7,3), (35,2)]]),
-  (2226, [[(2,5), (6,4), (9,3), (13,2)], [(2,7), (3,4), (12,3), (17,2)], [(2,7), (3,6), (37,2)]]),
-  (2227, [[(2,5), (5,4), (9,3), (29,2)], [(2,6), (4,4), (11,3), (24,2)], [(2,7), (3,5), (4,4), (40,2)]]),
-  (2228, [[(2,4), (12,3), (22,2)], [(2,5), (3,4), (11,3), (28,2)], [(2,5), (6,4), (30,2)]]),
-  (2229, [[(2,5), (3,4), (46,2)], [(2,5), (13,3)], [(2,7), (3,6), (4,4), (6,3), (30,2)]]),
-  (2230, [[(2,8), (3,5), (4,4), (11,3), (12,2)], [(2,8), (3,5), (11,3), (20,2)], [(2,8), (5,3), (43,2)]]),
-  (2231, [[(2,5), (4,4), (7,3), (40,2)], [(2,6), (3,5), (4,4), (8,3), (34,2)], [(2,6), (3,5), (12,3), (14,2)]]),
-  (2232, [[(2,6), (4,5), (10,3), (12,2)], [(2,6), (6,4), (7,3), (23,2)], [(2,9), (3,4), (7,3), (36,2)]]),
-  (2233, [[(2,5), (5,4), (10,3), (24,2)], [(2,6), (6,4), (8,3), (19,2)], [(2,6), (6,4), (9,3), (12,2)]]),
-  (2234, [[(2,6), (3,4), (4,3), (45,2)], [(2,6), (3,4), (10,3), (33,2)], [(2,6), (3,4), (12,3), (19,2)]]),
-  (2235, [[(2,6), (3,5), (6,4), (7,3), (17,2)], [(2,7), (3,5), (6,4), (7,3), (15,2)], [(2,7), (3,5), (7,3), (39,2)]]),
-  (2236, [[(2,6), (3,5), (5,4), (7,3), (31,2)], [(2,6), (3,5), (6,4), (8,3), (11,2)], [(2,6), (11,3), (29,2)]]),
-  (2237, [[(2,6), (3,5), (5,4), (6,3), (33,2)], [(2,6), (3,5), (5,4), (9,3), (24,2)], [(2,6), (4,5), (5,3), (32,2)]]),
-  (2238, [[(2,7), (4,5), (5,3), (31,2)], [(2,8), (3,5), (6,4), (7,3), (10,2)], [(2,10), (5,3), (33,2)]]),
-  (2239, [[(2,6), (3,5), (4,4), (10,3), (26,2)], [(2,7), (3,5), (5,4), (7,3), (30,2)], [(2,8), (3,5), (4,4), (10,3), (22,2)]]),
-  (2240, [[(2,5), (6,4), (8,3), (20,2)], [(2,7), (3,6), (4,4), (7,3), (28,2)], [(2,7), (4,5), (8,3), (24,2)]]),
-  (2241, [[(2,4), (10,3), (35,2)], [(2,5), (3,4), (12,3), (20,2)], [(2,5), (4,4), (12,3), (15,2)]]),
-  (2242, [[(2,5), (4,4), (9,3), (35,2)], [(2,5), (5,4), (6,3), (37,2)], [(2,6), (4,5), (5,4), (23,2)]]),
-  (2243, [[(2,6), (3,4), (9,3), (37,2)], [(2,6), (3,5), (44,2)], [(2,7), (3,5), (6,4), (24,2)]]),
-  (2244, [[(2,5), (4,4), (8,3), (38,2)], [(2,5), (4,4), (11,3), (25,2)], [(2,5), (5,4), (11,3), (16,2)]]),
-  (2245, [[(2,6), (5,4), (11,3), (15,2)], [(2,8), (3,5), (5,4), (10,3), (11,2)], [(5,4), (11,3), (17,2)]]),
-  (2246, [[(2,8), (4,5), (5,3), (29,2)], [(2,10), (4,4), (5,3), (29,2)], [(3,6), (5,4), (6,3), (26,2)]]),
-  (2247, [[(2,4), (11,3), (30,2)], [(2,5), (6,4), (7,3), (24,2)], [(2,7), (3,5), (4,4), (11,3), (17,2)]]),
-  (2248, [[(2,7), (4,4), (7,3), (39,2)], [(2,8), (4,5), (5,4), (7,3)], [(2,8), (4,5), (7,3), (25,2)]]),
-  (2249, [[(2,5), (4,4), (10,3), (31,2)], [(2,7), (4,5), (5,4), (6,3), (16,2)], [(2,8), (3,5), (4,4), (5,3), (37,2)]]),
-  (2250, [[(2,6), (3,5), (7,3), (40,2)], [(2,7), (3,6), (4,4), (8,3), (25,2)], [(2,7), (3,6), (5,4), (8,3), (16,2)]]),
-  (2251, [[(2,7), (6,4), (7,3), (22,2)], [(2,8), (3,5), (5,4), (7,3), (28,2)], [(2,9), (3,5), (4,4), (6,3), (32,2)]]),
-  (2252, [[(2,4), (3,3), (47,2)], [(2,6), (3,4), (7,3), (42,2)], [(2,6), (4,5), (5,4), (7,3), (14,2)]]),
-  (2253, [[(2,5), (6,4), (9,3), (14,2)], [(2,6), (3,5), (4,4), (9,3), (31,2)], [(2,6), (4,5), (5,4), (6,3), (18,2)]]),
-  (2254, [[(2,7), (3,5), (5,4), (9,3), (23,2)], [(2,8), (3,5), (4,4), (7,3), (34,2)], [(2,9), (3,5), (4,4), (7,3), (30,2)]]),
-  (2255, [[(2,6), (3,5), (4,4), (11,3), (19,2)], [(2,8), (3,5), (4,4), (11,3), (13,2)], [(2,8), (3,6), (4,5), (5,3), (11,2)]]),
-  (2256, [[(2,6), (3,5), (5,4), (10,3), (18,2)], [(2,6), (4,4), (44,2)], [(2,6), (7,3), (43,2)]]),
-  (2257, [[(2,4), (5,3), (46,2)], [(2,4), (6,3), (45,2)], [(2,5), (5,4), (40,2)]]),
-  (2258, [[(2,5), (5,4), (8,3), (33,2)], [(2,6), (4,5), (9,3), (21,2)], [(2,6), (6,4), (9,3), (13,2)]]),
-  (2259, [[(2,6), (3,5), (6,4), (8,3), (12,2)], [(2,6), (5,4), (9,3), (29,2)], [(2,8), (3,5), (6,4), (7,3), (11,2)]]),
-  (2260, [[(2,6), (3,4), (11,3), (28,2)], [(2,6), (3,5), (12,3), (15,2)], [(2,6), (6,4), (30,2)]]),
-  (2261, [[(2,6), (3,4), (46,2)], [(2,6), (3,5), (9,3), (35,2)], [(2,6), (13,3)]]),
-  (2262, [[(2,5), (4,4), (5,3), (43,2)], [(2,7), (3,6), (4,4), (5,3), (32,2)], [(2,7), (3,6), (4,5), (5,3), (16,2)]]),
-  (2263, [[(2,5), (3,4), (5,3), (45,2)], [(2,5), (11,3), (30,2)], [(2,6), (3,5), (5,4), (11,3)]]),
-  (2264, [[(2,7), (4,5), (5,4), (7,3), (12,2)], [(2,9), (5,4), (7,3), (28,2)], [(2,10), (4,5), (6,3)]]),
-  (2265, [[(2,5), (3,4), (6,3), (44,2)], [(2,6), (4,5), (6,3), (31,2)], [(2,6), (5,4), (10,3), (24,2)]]),
-  (2266, [[(2,4), (9,3), (39,2)], [(2,7), (3,5), (4,4), (7,3), (36,2)], [(2,7), (3,5), (6,4), (7,3), (16,2)]]),
-  (2267, [[(2,8), (3,5), (4,4), (6,3), (36,2)], [(2,8), (3,6), (5,4), (6,3), (21,2)], [(2,9), (3,5), (4,4), (10,3), (16,2)]]),
-  (2268, [[(2,5), (3,3), (47,2)], [(2,5), (4,4), (6,3), (42,2)], [(2,6), (3,5), (10,3), (31,2)]]),
-  (2269, [[(2,5), (3,4), (10,3), (34,2)], [(2,7), (3,4), (11,3), (27,2)], [(2,7), (3,6), (4,4), (34,2)]]),
-  (2270, [[(2,6), (3,5), (6,4), (7,3), (18,2)], [(2,7), (3,4), (5,3), (44,2)], [(1,6), (2,5), (3,4), (10,3), (34,2)]]),
-  (2271, [[(2,7), (3,3), (46,2)], [(2,7), (3,5), (10,3), (30,2)], [(2,8), (3,5), (11,3), (21,2)]]),
-  (2272, [[(2,5), (4,4), (12,3), (16,2)], [(2,6), (4,5), (7,3), (29,2)], [(2,6), (6,4), (8,3), (20,2)]]),
-  (2273, [[(2,4), (12,3), (23,2)], [(2,5), (5,3), (46,2)], [(2,5), (6,3), (45,2)]]),
-  (2274, [[(2,6), (4,4), (9,3), (35,2)], [(2,6), (5,4), (6,3), (37,2)], [(2,7), (3,4), (6,3), (43,2)]]),
-  (2275, [[(2,6), (3,5), (4,4), (7,3), (37,2)], [(2,10), (3,4), (9,3), (21,2)], [(1,7), (2,6), (4,4), (9,3), (35,2)]]),
-  (2276, [[(2,6), (4,4), (8,3), (38,2)], [(2,6), (4,4), (11,3), (25,2)], [(2,6), (4,5), (8,3), (26,2)]]),
-  (2277, [[(2,5), (5,4), (11,3), (17,2)], [(2,8), (3,6), (5,4), (7,3), (18,2)], [(2,10), (3,5), (5,4), (6,3), (13,2)]]),
-  (2278, [[(2,7), (3,5), (11,3), (24,2)], [(2,7), (3,6), (5,3), (36,2)], [(2,7), (5,3), (45,2)]]),
-  (2279, [[(2,6), (3,5), (6,4), (26,2)], [(2,6), (6,4), (7,3), (24,2)], [(2,7), (3,5), (6,4), (8,3), (10,2)]]),
-  (2280, [[(2,7), (5,4), (11,3), (14,2)], [(2,7), (6,3), (44,2)], [(2,8), (3,4), (7,3), (40,2)]]),
-  (2281, [[(2,5), (6,4), (8,3), (21,2)], [(2,6), (3,5), (5,3), (43,2)], [(2,6), (4,4), (10,3), (31,2)]]),
-  (2282, [[(2,5), (3,4), (12,3), (21,2)], [(2,5), (5,4), (10,3), (25,2)], [(2,5), (6,4), (9,3), (15,2)]]),
-  (2283, [[(2,7), (3,6), (4,4), (9,3), (21,2)], [(2,7), (3,6), (5,4), (8,3), (17,2)], [(2,8), (3,5), (10,3), (28,2)]]),
-  (2284, [[(2,6), (3,5), (6,4), (8,3), (13,2)], [(2,6), (4,5), (10,3), (14,2)], [(2,7), (3,5), (4,3), (43,2)]]),
-  (2285, [[(2,5), (3,4), (11,3), (29,2)], [(2,6), (3,5), (5,4), (8,3), (29,2)], [(2,6), (6,4), (9,3), (14,2)]]),
-  (2286, [[(2,5), (3,4), (9,3), (38,2)], [(2,5), (5,4), (9,3), (30,2)], [(2,6), (3,5), (5,4), (9,3), (25,2)]]),
-  (2287, [[(2,6), (3,5), (6,3), (42,2)], [(2,7), (3,5), (4,4), (6,3), (38,2)], [(3,7), (4,3), (6,2)]]),
-  (2288, [[(2,6), (3,5), (4,4), (5,3), (40,2)], [(2,7), (3,6), (4,5), (7,3), (8,2)], [(1,7), (2,6), (3,5), (6,3), (42,2)]]),
-  (2289, [[(2,4), (4,3), (47,2)], [(2,5), (6,4), (31,2)], [(2,5), (12,3), (23,2)]]),
-  (2290, [[(2,6), (4,5), (5,4), (6,3), (19,2)], [(2,6), (5,4), (8,3), (33,2)], [(2,7), (3,6), (4,3), (37,2)]]),
-  (2291, [[(2,6), (3,5), (4,4), (12,3)], [(2,6), (3,5), (12,3), (16,2)], [(2,7), (4,4), (11,3), (24,2)]]),
-  (2292, [[(2,4), (8,3), (42,2)], [(2,6), (3,5), (4,4), (10,3), (27,2)], [(2,7), (3,5), (5,4), (8,3), (28,2)]]),
-  (2293, [[(2,5), (3,4), (4,3), (46,2)], [(2,6), (3,5), (5,4), (10,3), (19,2)], [(2,7), (3,6), (4,5), (6,3), (14,2)]]),
-  (2294, [[(2,6), (3,5), (4,4), (11,3), (20,2)], [(2,6), (4,4), (5,3), (43,2)], [(2,8), (3,5), (5,4), (9,3), (21,2)]]),
-  (2295, [[(2,4), (7,3), (44,2)], [(2,5), (4,4), (11,3), (26,2)], [(2,6), (3,4), (5,3), (45,2)]]),
-  (2296, [[(2,5), (5,4), (7,3), (36,2)], [(2,5), (6,4), (7,3), (25,2)], [(2,7), (4,5), (10,3), (12,2)]]),
-  (2297, [[(2,6), (3,4), (6,3), (44,2)], [(2,7), (3,6), (4,4), (7,3), (29,2)], [(2,7), (3,6), (6,4), (12,2)]]),
-  (2298, [[(2,7), (3,4), (4,3), (45,2)], [(2,7), (3,4), (10,3), (33,2)], [(2,7), (3,4), (12,3), (19,2)]]),
-  (2299, [[(2,6), (3,5), (5,4), (7,3), (32,2)], [(2,7), (3,5), (6,4), (7,3), (17,2)], [(2,8), (4,4), (7,3), (38,2)]]),
-  (2300, [[(2,6), (3,3), (47,2)], [(2,6), (3,5), (4,4), (6,3), (39,2)], [(2,6), (3,5), (4,4), (8,3), (35,2)]]),
-  (2301, [[(2,6), (3,4), (10,3), (34,2)], [(2,6), (3,5), (5,4), (37,2)], [(2,6), (4,5), (9,3), (22,2)]]),
-  (2302, [[(2,6), (4,5), (5,3), (33,2)], [(1,7), (2,6), (3,4), (10,3), (34,2)], [(1,7), (2,6), (3,5), (5,4), (37,2)]]),
-  (2303, [[(2,7), (3,5), (4,4), (10,3), (26,2)], [(2,8), (3,6), (4,5), (5,3), (13,2)], [(2,9), (3,3), (42,2)]]),
-  (2304, [[(2,6), (3,5), (5,4), (6,3), (34,2)], [(2,6), (4,4), (12,3), (16,2)], [(2,8), (4,5), (32,2)]]),
-  (2305, [[(2,5), (3,4), (7,3), (43,2)], [(2,5), (4,3), (47,2)], [(2,5), (4,4), (12,3), (17,2)]]),
-  (2306, [[(2,5), (3,4), (8,3), (41,2)], [(2,6), (4,5), (5,4), (8,3), (9,2)], [(2,7), (4,5), (5,4), (23,2)]]),
-  (2307, [[(2,6), (3,5), (4,3), (44,2)], [(2,6), (3,5), (6,4), (7,3), (19,2)], [(2,7), (3,4), (9,3), (37,2)]]),
-  (2308, [[(2,4), (11,3), (31,2)], [(2,5), (8,3), (42,2)], [(2,7), (3,5), (4,4), (41,2)]]),
-  (2309, [[(2,6), (5,4), (11,3), (17,2)], [(2,7), (3,6), (4,4), (10,3), (14,2)], [(2,7), (3,6), (5,4), (7,3), (22,2)]]),
-  (2310, [[(2,5), (3,4), (13,3)], [(2,8), (3,6), (5,4), (6,3), (22,2)], [(1,7), (2,6), (5,4), (11,3), (17,2)]]),
-  (2311, [[(2,5), (7,3), (44,2)], [(2,6), (3,5), (6,4), (8,3), (14,2)], [(2,7), (3,6), (5,4), (9,3), (10,2)]]),
-  (2312, [[(2,3), (48,2)], [(2,4), (10,3), (36,2)], [(2,5), (4,4), (7,3), (41,2)]]),
-  (2313, [[(2,5), (4,4), (9,3), (36,2)], [(2,5), (4,4), (45,2)], [(2,5), (6,4), (9,3), (16,2)]]),
-  (2314, [[(2,6), (3,4), (12,3), (21,2)], [(2,6), (3,5), (11,3), (26,2)], [(2,6), (5,4), (10,3), (25,2)]]),
-  (2315, [[(2,7), (3,6), (9,3), (27,2)], [(2,8), (3,5), (6,3), (40,2)], [(2,9), (3,5), (4,4), (7,3), (31,2)]]),
-  (2316, [[(2,6), (3,5), (4,4), (9,3), (32,2)], [(2,7), (3,4), (7,3), (42,2)], [(2,7), (4,5), (5,4), (7,3), (14,2)]]),
-  (2317, [[(2,5), (5,4), (6,3), (38,2)], [(2,6), (3,4), (11,3), (29,2)], [(2,7), (3,5), (4,4), (9,3), (31,2)]]),
-  (2318, [[(2,6), (3,4), (9,3), (38,2)], [(2,6), (5,4), (9,3), (30,2)], [(2,7), (3,6), (5,4), (8,3), (18,2)]]),
-  (2319, [[(2,7), (3,5), (4,4), (11,3), (19,2)], [(2,10), (3,4), (5,3), (33,2)], [(2,10), (3,6), (5,3), (21,2)]]),
-  (2320, [[(2,4), (12,3), (24,2)], [(2,4), (48,2)], [(2,7), (3,5), (5,4), (10,3), (18,2)]]),
-  (2321, [[(2,5), (4,4), (8,3), (39,2)], [(2,6), (6,4), (31,2)], [(2,6), (12,3), (23,2)]]),
-  (2322, [[(2,5), (3,4), (47,2)], [(2,7), (3,6), (4,5), (6,3), (15,2)], [(2,7), (3,6), (4,5), (21,2)]]),
-  (2323, [[(2,7), (3,5), (6,4), (8,3), (12,2)], [(2,7), (3,6), (5,4), (6,3), (25,2)], [(2,7), (3,6), (5,4), (29,2)]]),
-  (2324, [[(2,5), (6,4), (8,3), (22,2)], [(2,5), (11,3), (31,2)], [(2,6), (3,5), (12,3), (17,2)]]),
-  (2325, [[(2,5), (3,4), (12,3), (22,2)], [(2,5), (5,4), (8,3), (34,2)], [(2,6), (3,4), (4,3), (46,2)]]),
-  (2326, [[(2,7), (3,6), (4,4), (9,3), (22,2)], [(2,9), (3,6), (4,4), (9,3), (10,2)], [(3,5), (5,4), (9,3), (27,2)]]),
-  (2327, [[(2,6), (3,5), (4,4), (42,2)], [(2,6), (4,4), (11,3), (26,2)], [(2,7), (3,5), (5,4), (11,3)]]),
-  (2328, [[(2,5), (6,4), (10,3)], [(2,5), (10,3), (36,2)], [(2,6), (4,5), (6,3), (32,2)]]),
-  (2329, [[(2,6), (4,5), (5,4), (6,3), (20,2)], [(2,6), (4,5), (8,3), (27,2)], [(2,7), (4,5), (6,3), (31,2)]]),
-  (2330, [[(2,7), (3,6), (4,5), (5,3), (18,2)], [(2,7), (3,6), (8,3), (31,2)], [(2,8), (3,6), (4,4), (33,2)]]),
-  (2331, [[(2,6), (3,5), (7,3), (41,2)], [(2,6), (3,5), (10,3), (32,2)], [(2,6), (4,5), (7,3), (30,2)]]),
-  (2332, [[(2,6), (3,5), (5,4), (10,3), (20,2)], [(2,6), (3,5), (6,4), (9,3)], [(2,6), (3,5), (6,4), (27,2)]]),
-  (2333, [[(2,5), (5,4), (10,3), (26,2)], [(2,8), (3,6), (4,5), (18,2)], [(2,8), (4,5), (9,3), (18,2)]]),
-  (2334, [[(2,7), (3,5), (6,4), (7,3), (18,2)], [(2,8), (3,5), (6,4), (7,3), (14,2)], [(2,9), (3,5), (5,4), (9,3), (15,2)]]),
-  (2335, [[(2,6), (3,5), (4,4), (11,3), (21,2)], [(2,8), (3,6), (5,3), (35,2)], [(2,9), (3,5), (4,4), (10,3), (18,2)]]),
-  (2336, [[(2,5), (12,3), (24,2)], [(2,5), (48,2)], [(2,7), (4,5), (7,3), (29,2)]]),
-  (2337, [[(2,6), (3,4), (7,3), (43,2)], [(2,6), (3,5), (5,4), (9,3), (26,2)], [(2,6), (4,3), (47,2)]]),
-  (2338, [[(2,5), (3,4), (10,3), (35,2)], [(2,5), (5,4), (41,2)], [(2,6), (3,4), (8,3), (41,2)]]),
-  (2339, [[(2,7), (3,5), (4,4), (7,3), (37,2)], [(2,8), (3,6), (5,4), (9,3)], [(2,8), (3,6), (5,4), (27,2)]]),
-  (2340, [[(2,5), (4,4), (12,3), (18,2)], [(2,6), (3,5), (6,4), (8,3), (15,2)], [(2,6), (3,5), (8,3), (39,2)]]),
-  (2341, [[(2,7), (3,6), (10,3), (22,2)], [(2,9), (3,5), (5,4), (31,2)], [(3,5), (5,4), (8,3), (31,2)]]),
-  (2342, [[(2,6), (3,4), (13,3)], [(2,8), (3,5), (4,4), (11,3), (16,2)], [(2,9), (3,5), (4,4), (11,3)]]),
-  (2343, [[(2,6), (7,3), (44,2)], [(2,7), (3,5), (6,4), (26,2)], [(2,7), (6,4), (7,3), (24,2)]]),
-  (2344, [[(2,5), (3,4), (11,3), (30,2)], [(2,6), (3,5), (5,4), (8,3), (30,2)], [(2,6), (4,4), (7,3), (41,2)]]),
-  (2345, [[(2,4), (9,3), (40,2)], [(2,6), (4,4), (9,3), (36,2)], [(2,6), (4,4), (45,2)]]),
-  (2346, [[(2,5), (6,4), (9,3), (17,2)], [(2,6), (3,5), (6,4), (7,3), (20,2)], [(2,6), (4,5), (5,4), (8,3), (11,2)]]),
-  (2347, [[(2,4), (3,3), (48,2)], [(2,5), (5,4), (9,3), (31,2)], [(2,5), (6,4), (7,3), (26,2)]]),
-  (2348, [[(2,4), (6,3), (46,2)], [(2,5), (4,4), (11,3), (27,2)], [(2,7), (3,5), (6,4), (8,3), (13,2)]]),
-  (2349, [[(2,5), (4,4), (5,3), (44,2)], [(2,5), (5,4), (11,3), (19,2)], [(2,6), (5,4), (6,3), (38,2)]]),
-  (2350, [[(2,4), (5,3), (47,2)], [(2,6), (3,5), (4,4), (7,3), (38,2)], [(2,7), (3,5), (5,4), (9,3), (25,2)]]),
-  (2351, [[(2,7), (3,5), (6,3), (42,2)], [(2,7), (3,6), (5,3), (37,2)], [(2,9), (3,6), (4,4), (5,3), (27,2)]]),
-  (2352, [[(2,5), (6,4), (32,2)], [(2,7), (3,5), (4,4), (5,3), (40,2)], [(2,8), (3,6), (4,5), (7,3)]]),
-  (2353, [[(2,5), (4,4), (6,3), (43,2)], [(2,6), (4,4), (8,3), (39,2)], [(2,7), (3,6), (4,4), (6,3), (32,2)]]),
-  (2354, [[(2,5), (3,4), (5,3), (46,2)], [(2,5), (3,4), (6,3), (45,2)], [(2,6), (3,4), (47,2)]]),
-  (2355, [[(2,7), (3,5), (4,4), (12,3)], [(2,7), (3,5), (12,3), (16,2)], [(2,7), (3,6), (5,4), (8,3), (19,2)]]),
-  (2356, [[(2,6), (6,4), (8,3), (22,2)], [(2,6), (11,3), (31,2)], [(2,7), (3,5), (4,4), (10,3), (27,2)]]),
-  (2357, [[(2,6), (3,4), (12,3), (22,2)], [(2,6), (5,4), (8,3), (34,2)], [(2,7), (3,5), (5,4), (10,3), (19,2)]]),
-  (2358, [[(2,7), (3,5), (4,4), (11,3), (20,2)], [(2,7), (4,4), (5,3), (43,2)], [(3,5), (11,3), (28,2)]]),
-  (2359, [[(2,6), (3,5), (12,3), (18,2)], [(2,7), (3,4), (5,3), (45,2)], [(2,7), (11,3), (30,2)]]),
-  (2360, [[(2,6), (6,4), (10,3)], [(2,6), (10,3), (36,2)], [(3,4), (7,3), (44,2)]]),
-  (2361, [[(2,5), (9,3), (40,2)], [(2,7), (3,4), (6,3), (44,2)], [(2,8), (3,4), (7,3), (41,2)]]),
-  (2362, [[(2,8), (3,4), (9,3), (36,2)], [(2,8), (3,4), (45,2)], [(2,8), (3,6), (4,4), (10,3), (11,2)]]),
-  (2363, [[(2,5), (3,3), (48,2)], [(2,5), (3,4), (9,3), (39,2)], [(2,7), (3,5), (5,4), (7,3), (32,2)]]),
-  (2364, [[(2,5), (6,3), (46,2)], [(2,6), (3,5), (5,4), (7,3), (33,2)], [(2,7), (3,3), (47,2)]]),
-  (2365, [[(2,6), (5,4), (10,3), (26,2)], [(2,7), (3,4), (10,3), (34,2)], [(2,7), (3,5), (5,4), (37,2)]]),
-  (2366, [[(2,5), (5,3), (47,2)], [(2,7), (4,5), (5,3), (33,2)], [(2,8), (4,5), (5,3), (31,2)]]),
-  (2367, [[(2,6), (3,5), (11,3), (27,2)], [(2,7), (3,6), (4,5), (5,3), (19,2)], [(2,8), (3,5), (5,4), (7,3), (30,2)]]),
-  (2368, [[(2,6), (3,5), (5,3), (44,2)], [(2,6), (12,3), (24,2)], [(2,6), (48,2)]]),
-  (2369, [[(2,4), (12,3), (25,2)], [(2,5), (5,4), (7,3), (37,2)], [(2,5), (6,4), (8,3), (23,2)]]),
-  (2370, [[(2,5), (3,4), (12,3), (23,2)], [(2,6), (3,4), (10,3), (35,2)], [(2,6), (4,5), (5,4), (6,3), (21,2)]]),
-  (2371, [[(2,4), (11,3), (32,2)], [(2,6), (3,5), (4,4), (8,3), (36,2)], [(2,6), (3,5), (6,4), (8,3), (16,2)]]),
-  (2372, [[(2,6), (3,5), (6,3), (43,2)], [(2,6), (4,4), (12,3), (18,2)], [(2,8), (4,4), (11,3), (23,2)]]),
-  (2373, [[(2,6), (3,5), (5,4), (6,3), (35,2)], [(2,6), (3,5), (5,4), (10,3), (21,2)], [(2,7), (5,4), (11,3), (17,2)]]),
-  (2374, [[(2,7), (3,6), (5,4), (6,3), (26,2)], [(2,10), (5,3), (35,2)], [(4,5), (5,3), (35,2)]]),
-  (2375, [[(2,7), (3,5), (6,4), (8,3), (14,2)], [(2,8), (3,5), (4,4), (11,3), (17,2)], [(2,9), (3,5), (6,4), (18,2)]]),
-  (2376, [[(2,6), (3,4), (11,3), (30,2)], [(2,6), (3,5), (5,4), (38,2)], [(2,7), (4,5), (5,4), (7,3), (16,2)]]),
-  (2377, [[(2,4), (8,3), (43,2)], [(2,5), (4,4), (10,3), (33,2)], [(2,5), (4,4), (12,3), (19,2)]]),
-  (2378, [[(2,6), (3,5), (4,4), (11,3), (22,2)], [(2,6), (6,4), (9,3), (17,2)], [(2,7), (3,4), (12,3), (21,2)]]),
-  (2379, [[(2,6), (3,5), (4,4), (6,3), (40,2)], [(2,6), (5,4), (9,3), (31,2)], [(2,6), (6,4), (7,3), (26,2)]]),
-  (2380, [[(2,6), (4,4), (11,3), (27,2)], [(2,6), (4,5), (5,4), (7,3), (18,2)], [(2,7), (3,5), (4,4), (9,3), (32,2)]]),
-  (2381, [[(2,5), (6,4), (9,3), (18,2)], [(2,6), (3,5), (4,4), (9,3), (33,2)], [(2,6), (4,4), (5,3), (44,2)]]),
-  (2382, [[(2,7), (3,4), (9,3), (38,2)], [(2,7), (3,6), (5,4), (30,2)], [(2,7), (5,4), (9,3), (30,2)]]),
-  (2383, [[(2,9), (3,5), (4,4), (6,3), (34,2)], [(2,10), (3,5), (6,3), (30,2)], [(3,7), (14,2)]]),
-  (2384, [[(2,4), (4,3), (48,2)], [(2,4), (7,3), (45,2)], [(2,6), (4,5), (6,4)]]),
-  (2385, [[(2,4), (10,3), (37,2)], [(2,5), (5,4), (12,3)], [(2,5), (12,3), (25,2)]]),
-  (2386, [[(2,5), (3,4), (4,3), (47,2)], [(2,5), (4,4), (9,3), (37,2)], [(2,5), (5,4), (10,3), (27,2)]]),
-  (2387, [[(2,5), (11,3), (32,2)], [(2,6), (3,5), (6,4), (7,3), (21,2)], [(2,6), (3,5), (6,4), (28,2)]]),
-  (2388, [[(2,5), (5,4), (11,3), (20,2)], [(2,7), (3,5), (12,3), (17,2)], [(2,8), (3,5), (5,3), (42,2)]]),
-  (2389, [[(2,5), (3,4), (8,3), (42,2)], [(2,6), (4,5), (5,4), (26,2)], [(2,7), (3,4), (4,3), (46,2)]]),
-  (2390, [[(2,6), (3,5), (5,4), (9,3), (27,2)], [(2,8), (3,6), (4,4), (5,3), (32,2)], [(2,8), (3,6), (4,5), (5,3), (16,2)]]),
-  (2391, [[(2,7), (3,5), (4,4), (42,2)], [(2,7), (4,4), (11,3), (26,2)], [(2,10), (4,5), (7,3)]]),
-  (2392, [[(2,5), (3,4), (7,3), (44,2)], [(2,6), (4,5), (7,3), (31,2)], [(2,7), (4,5), (6,3), (32,2)]]),
-  (2393, [[(2,5), (8,3), (43,2)], [(2,6), (4,5), (6,3), (33,2)], [(2,6), (4,5), (9,3), (24,2)]]),
-  (2394, [[(2,5), (5,4), (6,3), (39,2)], [(2,5), (5,4), (8,3), (35,2)], [(2,6), (4,5), (5,4), (8,3), (13,2)]]),
-  (2395, [[(2,5), (4,4), (7,3), (42,2)], [(2,6), (3,3), (48,2)], [(2,6), (3,4), (9,3), (39,2)]]),
-  (2396, [[(2,6), (3,5), (4,3), (45,2)], [(2,6), (3,5), (10,3), (33,2)], [(2,6), (3,5), (12,3), (19,2)]]),
-  (2397, [[(2,8), (3,4), (11,3), (27,2)], [(2,8), (3,6), (4,4), (34,2)], [(2,8), (3,6), (8,3), (30,2)]]),
-  (2398, [[(2,6), (5,3), (47,2)], [(2,8), (3,4), (5,3), (44,2)], [(2,9), (3,5), (5,4), (9,3), (17,2)]]),
-  (2399, [[(2,7), (3,5), (4,4), (11,3), (21,2)], [(2,8), (3,3), (46,2)], [(2,8), (3,5), (10,3), (30,2)]]),
-  (2400, [[(2,5), (4,3), (48,2)], [(2,5), (4,4), (8,3), (40,2)], [(2,5), (6,4), (7,3), (27,2)]]),
-  (2401, [[(2,5), (10,3), (37,2)], [(2,6), (5,4), (7,3), (37,2)], [(2,6), (6,4), (8,3), (23,2)]]),
-  (2402, [[(2,6), (3,4), (12,3), (23,2)], [(2,7), (3,4), (8,3), (41,2)], [(2,7), (3,6), (4,4), (10,3), (17,2)]]),
-  (2403, [[(2,5), (4,4), (11,3), (28,2)], [(3,7), (6,3)], [(1,7), (2,6), (3,4), (12,3), (23,2)]]),
-  (2404, [[(2,5), (4,4), (46,2)], [(2,6), (3,5), (4,4), (10,3), (29,2)], [(2,6), (3,5), (6,4), (8,3), (17,2)]]),
-  (2405, [[(2,5), (3,4), (11,3), (31,2)], [(2,6), (3,5), (5,4), (8,3), (31,2)], [(2,6), (3,5), (9,3), (37,2)]]),
-  (2406, [[(2,7), (3,4), (13,3)], [(2,7), (3,6), (4,5), (5,3), (20,2)], [(2,8), (3,5), (11,3), (24,2)]]),
-  (2407, [[(2,6), (3,5), (5,4), (11,3), (12,2)], [(2,7), (3,6), (5,4), (9,3), (14,2)], [(2,7), (7,3), (44,2)]]),
-  (2408, [[(2,7), (3,5), (5,4), (8,3), (30,2)], [(2,7), (4,4), (7,3), (41,2)], [(2,7), (4,4), (10,3), (32,2)]]),
-  (2409, [[(2,3), (49,2)], [(2,4), (13,3), (14,2)], [(2,5), (3,4), (10,3), (36,2)]]),
-  (2410, [[(2,5), (5,4), (9,3), (32,2)], [(2,7), (3,5), (6,4), (7,3), (20,2)], [(2,7), (3,6), (4,5), (23,2)]]),
-  (2411, [[(2,7), (3,5), (4,4), (10,3), (28,2)], [(2,8), (3,6), (4,4), (9,3), (21,2)], [(2,8), (3,6), (5,4), (8,3), (17,2)]]),
-  (2412, [[(2,6), (3,5), (4,4), (43,2)], [(2,6), (4,5), (10,3), (18,2)], [(2,8), (3,5), (4,3), (43,2)]]),
-  (2413, [[(2,6), (4,5), (5,4), (6,3), (22,2)], [(2,6), (6,4), (9,3), (18,2)], [(2,7), (3,6), (11,3), (15,2)]]),
-  (2414, [[(2,6), (3,5), (7,3), (42,2)], [(2,7), (3,5), (4,4), (7,3), (38,2)], [(2,9), (4,4), (5,3), (39,2)]]),
-  (2415, [[(2,8), (3,5), (4,4), (6,3), (38,2)], [(2,9), (3,5), (6,3), (38,2)], [(2,10), (3,5), (4,4), (6,3), (26,2)]]),
-  (2416, [[(2,5), (4,4), (12,3), (20,2)], [(2,5), (6,4), (8,3), (24,2)], [(2,6), (3,5), (5,4), (10,3), (22,2)]]),
-  (2417, [[(2,4), (49,2)], [(2,5), (3,4), (12,3), (24,2)], [(2,5), (3,4), (48,2)]]),
-  (2418, [[(2,5), (6,4), (9,3), (19,2)], [(2,6), (3,4), (4,3), (47,2)], [(2,6), (4,4), (9,3), (37,2)]]),
-  (2419, [[(2,6), (3,5), (8,3), (40,2)], [(2,6), (4,5), (11,3)], [(2,6), (11,3), (32,2)]]),
-  (2420, [[(2,4), (12,3), (26,2)], [(2,6), (5,4), (11,3), (20,2)], [(2,7), (3,6), (4,5), (7,3), (14,2)]]),
-  (2421, [[(2,5), (5,4), (42,2)], [(2,6), (3,4), (8,3), (42,2)], [(2,6), (4,5), (5,4), (8,3), (14,2)]]),
-  (2422, [[(2,6), (3,5), (11,3), (28,2)], [(2,9), (3,6), (4,4), (9,3), (14,2)], [(13,3), (15,2)]]),
-  (2423, [[(2,6), (3,5), (4,4), (11,3), (23,2)], [(2,6), (3,5), (46,2)], [(2,7), (3,5), (12,3), (18,2)]]),
-  (2424, [[(2,6), (3,4), (7,3), (44,2)], [(2,7), (6,4), (10,3)], [(2,7), (10,3), (36,2)]]),
-  (2425, [[(2,5), (13,3), (14,2)], [(2,6), (8,3), (43,2)], [(2,7), (3,6), (7,3), (35,2)]]),
-  (2426, [[(2,4), (9,3), (41,2)], [(2,6), (5,4), (6,3), (39,2)], [(2,6), (5,4), (8,3), (35,2)]]),
-  (2427, [[(2,6), (3,5), (4,4), (7,3), (39,2)], [(2,6), (4,4), (7,3), (42,2)], [(2,7), (3,6), (5,4), (6,3), (27,2)]]),
-  (2428, [[(2,7), (3,5), (5,4), (7,3), (33,2)], [(2,8), (3,5), (5,4), (7,3), (31,2)], [(2,8), (3,5), (6,4), (8,3), (11,2)]]),
-  (2429, [[(2,5), (5,4), (11,3), (21,2)], [(2,7), (5,4), (10,3), (26,2)], [(2,8), (3,5), (5,4), (6,3), (33,2)]]),
-  (2430, [[(2,6), (3,5), (6,4), (7,3), (22,2)], [(1,6), (2,5), (5,4), (11,3), (21,2)], [(1,8), (2,7), (5,4), (10,3), (26,2)]]),
-  (2431, [[(2,6), (3,5), (5,4), (7,3), (34,2)], [(2,7), (3,5), (11,3), (27,2)], [(2,8), (3,5), (4,4), (10,3), (26,2)]]),
-  (2432, [[(2,6), (3,5), (5,4), (11,3), (13,2)], [(2,6), (3,5), (6,4), (9,3), (10,2)], [(2,6), (4,3), (48,2)]]),
-  (2433, [[(2,5), (7,4)], [(2,5), (49,2)], [(2,6), (4,5), (6,4), (7,2)]]),
-  (2434, [[(2,7), (3,4), (10,3), (35,2)], [(2,7), (4,5), (5,4), (6,3), (21,2)], [(2,7), (5,4), (41,2)]]),
-  (2435, [[(2,6), (3,5), (12,3), (20,2)], [(2,6), (4,4), (11,3), (28,2)], [(2,7), (3,5), (4,4), (8,3), (36,2)]]),
-  (2436, [[(2,4), (11,3), (33,2)], [(2,5), (12,3), (26,2)], [(2,6), (4,4), (46,2)]]),
-  (2437, [[(2,6), (3,4), (11,3), (31,2)], [(2,7), (3,5), (5,4), (6,3), (35,2)], [(2,7), (3,5), (5,4), (10,3), (21,2)]]),
-  (2438, [[(2,4), (13,3), (15,2)], [(2,5), (4,4), (5,3), (45,2)], [(2,6), (4,5), (5,3), (35,2)]]),
-  (2439, [[(2,6), (3,5), (6,4), (8,3), (18,2)], [(2,8), (3,6), (5,4), (9,3), (10,2)], [(2,9), (3,6), (4,5), (5,3), (7,2)]]),
-  (2440, [[(2,5), (4,4), (6,3), (44,2)], [(2,7), (3,4), (11,3), (30,2)], [(2,7), (3,5), (5,4), (38,2)]]),
-  (2441, [[(2,4), (6,3), (47,2)], [(2,5), (5,4), (10,3), (28,2)], [(2,6), (3,4), (10,3), (36,2)]]),
-  (2442, [[(2,5), (3,4), (9,3), (40,2)], [(2,5), (9,3), (41,2)], [(2,6), (4,5), (5,4), (9,3)]]),
-  (2443, [[(2,7), (3,5), (4,4), (6,3), (40,2)], [(2,7), (3,6), (5,4), (31,2)], [(2,7), (5,4), (9,3), (31,2)]]),
-  (2444, [[(2,4), (3,3), (49,2)], [(2,5), (4,4), (10,3), (34,2)], [(2,5), (5,4), (7,3), (38,2)]]),
-  (2445, [[(2,4), (5,3), (48,2)], [(2,5), (3,4), (6,3), (46,2)], [(2,6), (3,5), (5,4), (9,3), (28,2)]]),
-  (2446, [[(2,8), (3,6), (5,4), (8,3), (18,2)], [(1,5), (2,4), (5,3), (48,2)], [(1,6), (2,5), (3,4), (6,3), (46,2)]]),
-  (2447, [[(2,5), (3,4), (5,3), (47,2)], [(2,7), (3,6), (4,5), (5,3), (21,2)], [(2,8), (3,5), (4,4), (11,3), (19,2)]]),
-  (2448, [[(2,6), (3,5), (4,4), (9,3), (34,2)], [(2,6), (4,4), (12,3), (20,2)], [(2,6), (4,5), (6,4), (8,2)]]),
-  (2449, [[(2,5), (6,4), (10,3), (11,2)], [(2,6), (3,4), (12,3), (24,2)], [(2,6), (3,4), (48,2)]]),
-  (2450, [[(2,6), (4,5), (5,4), (8,3), (15,2)], [(2,6), (6,4), (9,3), (19,2)], [(2,7), (3,4), (5,3), (46,2)]]),
-  (2451, [[(2,7), (3,5), (6,4), (7,3), (21,2)], [(2,7), (3,5), (6,4), (28,2)], [(2,8), (3,5), (6,4), (8,3), (12,2)]]),
-  (2452, [[(2,5), (11,3), (33,2)], [(2,6), (3,5), (4,4), (5,3), (42,2)], [(2,8), (3,4), (11,3), (28,2)]]),
-  (2453, [[(2,6), (3,5), (5,4), (39,2)], [(2,6), (3,5), (6,4), (9,3), (11,2)], [(2,6), (5,4), (42,2)]]),
-  (2454, [[(2,5), (13,3), (15,2)], [(2,7), (3,5), (5,4), (9,3), (27,2)], [(2,8), (3,6), (4,4), (9,3), (22,2)]]),
-  (2455, [[(2,5), (6,4), (7,3), (28,2)], [(2,6), (4,5), (7,3), (32,2)], [(2,8), (3,5), (5,4), (11,3)]]),
-  (2456, [[(2,6), (4,5), (5,4), (7,3), (20,2)], [(2,7), (4,5), (7,3), (31,2)], [(2,10), (7,3), (33,2)]]),
-  (2457, [[(2,5), (4,4), (12,3), (21,2)], [(2,5), (6,3), (47,2)], [(2,5), (6,4), (9,3), (20,2)]]),
-  (2458, [[(2,6), (4,5), (5,4), (6,3), (23,2)], [(2,7), (3,6), (4,5), (6,3), (19,2)], [(2,7), (3,6), (8,3), (33,2)]]),
-  (2459, [[(2,6), (3,5), (5,4), (11,3), (14,2)], [(2,6), (3,5), (6,3), (44,2)], [(2,7), (3,3), (48,2)]]),
-  (2460, [[(2,4), (10,3), (38,2)], [(2,5), (3,3), (49,2)], [(2,5), (4,4), (11,3), (29,2)]]),
-  (2461, [[(2,5), (4,4), (9,3), (38,2)], [(2,5), (5,3), (48,2)], [(2,6), (3,5), (5,4), (10,3), (23,2)]]),
-  (2462, [[(2,7), (5,3), (47,2)], [(2,8), (3,5), (6,4), (7,3), (18,2)], [(2,10), (4,5), (5,3), (17,2)]]),
-  (2463, [[(2,6), (3,5), (4,4), (10,3), (30,2)], [(2,6), (3,5), (10,3), (34,2)], [(2,7), (3,6), (4,4), (5,3), (35,2)]]),
-  (2464, [[(2,4), (8,3), (44,2)], [(2,8), (4,5), (7,3), (29,2)], [(2,8), (6,4), (8,3), (20,2)]]),
-  (2465, [[(2,5), (5,4), (8,3), (36,2)], [(2,5), (6,4), (8,3), (25,2)], [(2,6), (4,5), (6,4), (9,2)]]),
-  (2466, [[(2,5), (3,4), (12,3), (25,2)], [(2,7), (3,4), (12,3), (23,2)], [(2,7), (3,6), (4,4), (8,3), (29,2)]]),
-  (2467, [[(2,7), (3,6), (4,4), (9,3), (25,2)], [(2,7), (3,6), (5,4), (9,3), (16,2)], [(2,8), (3,5), (4,4), (7,3), (37,2)]]),
-  (2468, [[(2,5), (3,4), (11,3), (32,2)], [(2,6), (3,5), (5,4), (8,3), (32,2)], [(2,6), (12,3), (26,2)]]),
-  (2469, [[(2,4), (13,3), (16,2)], [(2,7), (3,5), (5,4), (8,3), (31,2)], [(2,7), (3,5), (9,3), (37,2)]]),
-  (2470, [[(2,6), (3,5), (4,4), (11,3), (24,2)], [(2,6), (4,4), (5,3), (45,2)], [(2,9), (3,5), (5,4), (9,3), (19,2)]]),
-  (2471, [[(2,7), (3,5), (5,4), (11,3), (12,2)], [(2,8), (3,5), (6,4), (26,2)], [(2,8), (6,4), (7,3), (24,2)]]),
-  (2472, [[(2,5), (5,4), (11,3), (22,2)], [(2,5), (6,4), (10,3), (12,2)], [(2,6), (4,4), (6,3), (44,2)]]),
-  (2473, [[(2,4), (12,3), (27,2)], [(2,5), (5,4), (6,3), (40,2)], [(2,6), (5,4), (10,3), (28,2)]]),
-  (2474, [[(2,5), (3,4), (8,3), (43,2)], [(2,6), (3,4), (9,3), (40,2)], [(2,6), (9,3), (41,2)]]),
-  (2475, [[(2,4), (7,3), (46,2)], [(2,5), (5,4), (9,3), (33,2)], [(2,6), (3,5), (6,4), (7,3), (23,2)]]),
-  (2476, [[(2,5), (10,3), (38,2)], [(2,6), (3,5), (6,4), (8,3), (19,2)], [(2,6), (3,5), (6,4), (9,3), (12,2)]]),
-  (2477, [[(2,6), (3,4), (6,3), (46,2)], [(2,7), (3,6), (6,4), (18,2)], [(2,7), (3,6), (11,3), (17,2)]]),
-  (2478, [[(2,7), (3,5), (7,3), (42,2)], [(2,7), (3,6), (5,4), (8,3), (22,2)], [(2,8), (3,5), (5,4), (9,3), (25,2)]]),
-  (2479, [[(2,6), (3,4), (5,3), (47,2)], [(2,6), (3,5), (11,3), (29,2)], [(2,8), (3,5), (6,3), (42,2)]]),
-  (2480, [[(2,5), (4,4), (7,3), (43,2)], [(2,5), (8,3), (44,2)], [(2,6), (3,5), (9,3), (38,2)]]),
-  (2481, [[(2,4), (4,3), (49,2)], [(2,5), (3,4), (4,3), (48,2)], [(2,5), (3,4), (7,3), (45,2)]]),
-  (2482, [[(2,5), (3,4), (10,3), (37,2)], [(2,7), (3,4), (4,3), (47,2)], [(2,7), (3,6), (4,4), (37,2)]]),
-  (2483, [[(2,7), (3,5), (8,3), (40,2)], [(2,7), (4,5), (11,3)], [(2,7), (11,3), (32,2)]]),
-  (2484, [[(2,5), (6,4), (34,2)], [(2,6), (4,5), (6,4), (10,2)], [(2,6), (11,3), (33,2)]]),
-  (2485, [[(2,5), (4,4), (13,3)], [(2,5), (13,3), (16,2)], [(2,7), (3,4), (8,3), (42,2)]]),
-  (2486, [[(2,6), (13,3), (15,2)], [(2,7), (3,5), (11,3), (28,2)], [(2,7), (3,6), (9,3), (30,2)]]),
-  (2487, [[(2,6), (3,5), (4,3), (46,2)], [(2,6), (3,5), (4,4), (12,3), (14,2)], [(2,6), (6,4), (7,3), (28,2)]]),
-  (2488, [[(2,6), (3,5), (5,4), (11,3), (15,2)], [(2,6), (4,5), (10,3), (20,2)], [(2,7), (3,4), (7,3), (44,2)]]),
-  (2489, [[(2,5), (12,3), (27,2)], [(2,6), (4,4), (12,3), (21,2)], [(2,6), (6,3), (47,2)]]),
-  (2490, [[(2,7), (3,6), (4,5), (5,3), (22,2)], [(2,7), (5,4), (6,3), (39,2)], [(2,7), (5,4), (8,3), (35,2)]]),
-  (2491, [[(2,5), (7,3), (46,2)], [(2,7), (3,5), (4,4), (7,3), (39,2)], [(2,7), (4,4), (7,3), (42,2)]]),
-  (2492, [[(2,6), (3,3), (49,2)], [(2,6), (4,4), (11,3), (29,2)], [(2,8), (3,3), (47,2)]]),
-  (2493, [[(2,6), (4,4), (9,3), (38,2)], [(2,6), (4,5), (9,3), (26,2)], [(2,6), (5,3), (48,2)]]),
-  (2494, [[(2,7), (3,5), (6,4), (7,3), (22,2)], [(2,8), (4,5), (5,3), (33,2)], [(2,9), (3,5), (6,4), (7,3), (10,2)]]),
-  (2495, [[(2,7), (3,5), (5,4), (7,3), (34,2)], [(2,8), (3,6), (4,5), (5,3), (19,2)], [(2,9), (3,5), (4,4), (10,3), (22,2)]]),
-  (2496, [[(2,7), (3,5), (5,4), (11,3), (13,2)], [(2,7), (3,5), (6,4), (9,3), (10,2)], [(2,7), (3,6), (6,4), (7,3)]]),
-  (2497, [[(2,5), (4,3), (49,2)], [(2,5), (4,4), (47,2)], [(2,5), (6,4), (10,3), (13,2)]]),
-  (2498, [[(2,5), (5,4), (10,3), (29,2)], [(2,5), (6,4), (9,3), (21,2)], [(2,6), (3,4), (12,3), (25,2)]]),
-  (2499, [[(2,6), (3,5), (4,4), (44,2)], [(2,6), (3,5), (7,3), (43,2)], [(2,7), (3,5), (12,3), (20,2)]]),
-  (2500, [[(2,5), (4,4), (12,3), (22,2)], [(2,6), (3,4), (11,3), (32,2)], [(2,6), (3,5), (5,4), (7,3), (35,2)]]),
-  (2501, [[(2,6), (3,5), (6,4), (9,3), (13,2)], [(2,7), (3,4), (11,3), (31,2)], [(2,7), (3,6), (5,4), (7,3), (26,2)]]),
-  (2502, [[(2,4), (13,3), (17,2)], [(2,6), (3,5), (5,4), (9,3), (29,2)], [(2,7), (4,5), (5,3), (35,2)]]),
-  (2503, [[(2,4), (11,3), (34,2)], [(2,6), (3,5), (6,4), (30,2)], [(2,7), (3,5), (6,4), (8,3), (18,2)]]),
-  (2504, [[(2,6), (3,5), (13,3)], [(2,6), (5,4), (11,3), (22,2)], [(2,6), (6,4), (10,3), (12,2)]]),
-  (2505, [[(2,6), (4,5), (5,4), (6,3), (24,2)], [(2,6), (4,5), (6,4), (11,2)], [(2,6), (5,4), (6,3), (40,2)]]),
-  (2506, [[(2,5), (3,4), (13,3), (14,2)], [(2,5), (5,4), (43,2)], [(2,6), (3,4), (8,3), (43,2)]]),
-  (2507, [[(2,6), (5,4), (9,3), (33,2)], [(2,8), (3,7), (4,3)], [(2,8), (3,7), (8,2)]]),
-  (2508, [[(2,3), (50,2)], [(2,6), (3,5), (5,4), (10,3), (24,2)], [(2,6), (10,3), (38,2)]]),
-  (2509, [[(2,4), (9,3), (42,2)], [(2,6), (4,5), (5,3), (36,2)], [(2,7), (3,5), (5,4), (9,3), (28,2)]]),
-  (2510, [[(2,8), (3,4), (9,3), (38,2)], [(2,8), (3,6), (5,4), (30,2)], [(2,8), (5,4), (9,3), (30,2)]]),
-  (2511, [[(2,9), (3,5), (4,4), (11,3), (13,2)], [(2,9), (3,6), (4,5), (5,3), (11,2)], [(3,7), (18,2)]]),
-  (2512, [[(2,5), (6,4), (7,3), (29,2)], [(2,6), (4,4), (7,3), (43,2)], [(2,6), (8,3), (44,2)]]),
-  (2513, [[(2,5), (4,4), (10,3), (35,2)], [(2,6), (3,4), (4,3), (48,2)], [(2,6), (3,4), (7,3), (45,2)]]),
-  (2514, [[(2,5), (3,4), (49,2)], [(2,5), (7,4), (9,2)], [(2,6), (3,4), (10,3), (37,2)]]),
-  (2515, [[(2,6), (3,5), (6,4), (8,3), (20,2)], [(2,9), (3,5), (6,4), (7,3), (11,2)], [(2,9), (3,6), (4,4), (9,3), (17,2)]]),
-  (2516, [[(2,4), (50,2)], [(2,5), (6,4), (8,3), (26,2)], [(2,6), (3,5), (4,4), (12,3), (15,2)]]),
-  (2517, [[(2,5), (3,4), (12,3), (26,2)], [(2,5), (5,4), (11,3), (23,2)], [(2,6), (3,5), (4,4), (9,3), (35,2)]]),
-  (2518, [[(2,5), (13,3), (17,2)], [(2,7), (3,6), (4,4), (9,3), (26,2)], [(2,10), (5,3), (37,2)]]),
-  (2519, [[(2,5), (4,4), (11,3), (30,2)], [(2,5), (11,3), (34,2)], [(2,6), (3,5), (4,4), (8,3), (38,2)]]),
-  (2520, [[(2,6), (4,5), (7,3), (33,2)], [(2,7), (4,5), (5,4), (7,3), (20,2)], [(2,8), (4,5), (6,3), (32,2)]]),
-  (2521, [[(2,5), (5,4), (7,3), (39,2)], [(2,6), (12,3), (27,2)], [(2,7), (3,5), (5,3), (45,2)]]),
-  (2522, [[(2,6), (3,5), (6,4), (7,3), (24,2)], [(2,7), (4,5), (5,4), (6,3), (23,2)], [(2,8), (3,6), (4,4), (5,3), (34,2)]]),
-  (2523, [[(2,5), (3,4), (9,3), (41,2)], [(2,6), (7,3), (46,2)], [(2,7), (3,5), (5,4), (11,3), (14,2)]]),
-  (2524, [[(2,5), (6,4), (10,3), (14,2)], [(2,6), (3,5), (4,4), (10,3), (31,2)], [(2,7), (3,5), (4,4), (6,3), (41,2)]]),
-  (2525, [[(2,5), (9,3), (42,2)], [(2,7), (3,5), (5,4), (10,3), (23,2)], [(2,7), (3,6), (4,4), (8,3), (30,2)]]),
-  (2526, [[(2,10), (3,4), (5,3), (36,2)], [(5,3), (49,2)], [(1,6), (2,5), (9,3), (42,2)]]),
-  (2527, [[(2,7), (3,5), (4,4), (10,3), (30,2)], [(2,7), (3,5), (10,3), (34,2)], [(2,8), (3,5), (4,4), (11,3), (21,2)]]),
-  (2528, [[(2,4), (12,3), (28,2)], [(2,6), (3,5), (6,4), (9,3), (14,2)], [(2,6), (4,5), (6,4), (12,2)]]),
-  (2529, [[(2,5), (4,4), (5,3), (46,2)], [(2,5), (4,4), (6,3), (45,2)], [(2,6), (4,3), (49,2)]]),
-  (2530, [[(2,6), (5,4), (10,3), (29,2)], [(2,6), (6,4), (9,3), (21,2)], [(2,8), (3,4), (8,3), (41,2)]]),
-  (2531, [[(3,6), (5,4), (6,3), (31,2)], [(1,7), (2,6), (5,4), (10,3), (29,2)], [(1,7), (2,6), (6,4), (9,3), (21,2)]]),
-  (2532, [[(2,5), (50,2)], [(2,6), (3,5), (5,4), (40,2)], [(2,6), (3,5), (10,3), (35,2)]]),
-  (2533, [[(2,5), (3,4), (11,3), (33,2)], [(2,5), (7,4), (10,2)], [(2,6), (3,5), (5,4), (8,3), (33,2)]]),
-  (2534, [[(2,7), (3,5), (4,4), (11,3), (24,2)], [(2,7), (3,6), (4,4), (5,3), (36,2)], [(2,7), (4,4), (5,3), (45,2)]]),
-  (2535, [[(2,5), (3,4), (13,3), (15,2)], [(2,7), (3,6), (4,5), (5,3), (23,2)], [(2,7), (3,6), (5,4), (9,3), (18,2)]]),
-  (2536, [[(2,4), (6,3), (48,2)], [(2,7), (4,4), (6,3), (44,2)], [(2,8), (3,5), (5,4), (8,3), (30,2)]]),
-  (2537, [[(2,4), (10,3), (39,2)], [(2,4), (13,3), (18,2)], [(2,6), (3,5), (4,4), (5,3), (43,2)]]),
-  (2538, [[(2,5), (3,4), (6,3), (47,2)], [(2,5), (4,4), (9,3), (39,2)], [(2,5), (5,4), (8,3), (37,2)]]),
-  (2539, [[(2,7), (3,5), (6,4), (7,3), (23,2)], [(2,7), (3,6), (5,4), (6,3), (29,2)], [(2,8), (3,5), (4,4), (10,3), (28,2)]]),
-  (2540, [[(2,6), (4,5), (5,4), (7,3), (22,2)], [(2,7), (3,5), (6,4), (8,3), (19,2)], [(2,7), (3,5), (6,4), (9,3), (12,2)]]),
-  (2541, [[(2,5), (6,4), (9,3), (22,2)], [(2,7), (3,4), (6,3), (46,2)], [(2,8), (3,6), (11,3), (15,2)]]),
-  (2542, [[(2,4), (5,3), (49,2)], [(2,5), (3,4), (5,3), (48,2)], [(2,5), (5,4), (9,3), (34,2)]]),
-  (2543, [[(2,4), (3,3), (50,2)], [(2,6), (3,5), (4,4), (6,3), (42,2)], [(2,7), (3,4), (5,3), (47,2)]]),
-  (2544, [[(2,5), (12,3), (28,2)], [(2,6), (6,4), (7,3), (29,2)], [(2,7), (3,5), (9,3), (38,2)]]),
-  (2545, [[(2,5), (4,4), (12,3), (23,2)], [(2,6), (4,4), (10,3), (35,2)], [(2,7), (3,6), (4,4), (7,3), (33,2)]]),
-  (2546, [[(2,6), (3,4), (49,2)], [(2,6), (4,5), (9,3), (27,2)], [(2,6), (7,4), (9,2)]]),
-  (2547, [[(2,6), (3,5), (4,4), (12,3), (16,2)], [(2,7), (3,6), (9,3), (31,2)], [(2,9), (3,4), (9,3), (35,2)]]),
-  (2548, [[(2,6), (3,5), (5,3), (46,2)], [(2,6), (3,5), (6,3), (45,2)], [(2,6), (6,4), (8,3), (26,2)]]),
-  (2549, [[(2,6), (3,4), (12,3), (26,2)], [(2,6), (4,5), (5,4), (8,3), (18,2)], [(2,6), (5,4), (11,3), (23,2)]]),
-  (2550, [[(2,6), (13,3), (17,2)], [(2,7), (13,3), (15,2)], [(2,9), (3,5), (5,4), (9,3), (21,2)]]),
-  (2551, [[(2,6), (4,4), (11,3), (30,2)], [(2,6), (11,3), (34,2)], [(2,7), (3,5), (4,3), (46,2)]]),
-  (2552, [[(2,5), (6,3), (48,2)], [(2,6), (3,5), (5,4), (11,3), (17,2)], [(2,7), (3,5), (5,4), (11,3), (15,2)]]),
-  (2553, [[(2,4), (8,3), (45,2)], [(2,5), (6,4), (10,3), (15,2)], [(2,5), (6,4), (35,2)]]),
-  (2554, [[(2,5), (5,4), (6,3), (41,2)], [(2,5), (5,4), (12,3), (13,2)], [(2,5), (7,4), (11,2)]]),
-  (2555, [[(2,6), (3,4), (9,3), (41,2)], [(2,7), (3,6), (4,5), (5,4), (7,2)], [(2,8), (3,6), (5,4), (6,3), (27,2)]]),
-  (2556, [[(2,6), (3,5), (6,4), (8,3), (21,2)], [(2,6), (6,4), (10,3), (14,2)], [(2,7), (3,3), (49,2)]]),
-  (2557, [[(2,5), (3,4), (10,3), (38,2)], [(2,5), (5,4), (10,3), (30,2)], [(2,6), (3,5), (5,4), (10,3), (25,2)]]),
-  (2558, [[(2,5), (5,3), (49,2)], [(3,5), (5,4), (9,3), (31,2)], [(3,5), (6,4), (7,3), (26,2)]]),
-  (2559, [[(2,5), (3,3), (50,2)], [(2,8), (3,5), (11,3), (27,2)], [(2,9), (3,6), (4,5), (5,3), (13,2)]]),
-  (2560, [[(2,7), (3,6), (6,4), (7,3), (8,2)], [(2,8), (3,5), (5,3), (44,2)], [(2,8), (12,3), (24,2)]]),
-  (2561, [[(2,5), (3,4), (8,3), (44,2)], [(2,6), (3,5), (5,4), (9,3), (30,2)], [(2,6), (4,4), (5,3), (46,2)]]),
-  (2562, [[(2,7), (3,4), (12,3), (25,2)], [(2,7), (3,6), (4,5), (8,3), (13,2)], [(2,8), (3,4), (10,3), (35,2)]]),
-  (2563, [[(2,6), (4,5), (5,4), (9,3), (11,2)], [(2,6), (4,5), (11,3), (12,2)], [(2,7), (3,5), (4,4), (44,2)]]),
-  (2564, [[(2,5), (4,4), (8,3), (42,2)], [(2,5), (5,4), (11,3), (24,2)], [(2,6), (3,5), (6,4), (31,2)]]),
-  (2565, [[(2,6), (3,4), (11,3), (33,2)], [(2,6), (7,4), (10,2)], [(2,7), (3,5), (6,4), (9,3), (13,2)]]),
-  (2566, [[(2,5), (3,4), (13,3), (16,2)], [(2,7), (3,5), (5,4), (9,3), (29,2)], [(2,9), (3,6), (5,4), (6,3), (22,2)]]),
-  (2567, [[(2,5), (4,4), (7,3), (44,2)], [(2,6), (3,4), (13,3), (15,2)], [(2,7), (3,5), (6,4), (30,2)]]),
-  (2568, [[(2,4), (7,3), (47,2)], [(2,7), (3,5), (13,3)], [(2,7), (5,4), (11,3), (22,2)]]),
-  (2569, [[(2,5), (6,4), (8,3), (27,2)], [(2,5), (8,3), (45,2)], [(2,7), (3,6), (7,3), (37,2)]]),
-  (2570, [[(2,5), (3,4), (12,3), (27,2)], [(2,6), (3,4), (6,3), (47,2)], [(2,6), (3,5), (4,4), (11,3), (26,2)]]),
-  (2571, [[(2,5), (6,4), (7,3), (30,2)], [(2,6), (3,5), (5,4), (7,3), (36,2)], [(2,6), (3,5), (6,4), (7,3), (25,2)]]),
-  (2572, [[(2,4), (11,3), (35,2)], [(2,5), (3,4), (7,3), (46,2)], [(2,6), (4,5), (10,3), (22,2)]]),
-  (2573, [[(2,6), (6,4), (9,3), (22,2)], [(2,7), (4,5), (5,3), (36,2)], [(2,8), (3,5), (4,4), (9,3), (33,2)]]),
-  (2574, [[(2,4), (13,3), (19,2)], [(2,6), (3,4), (5,3), (48,2)], [(2,6), (5,4), (9,3), (34,2)]]),
-  (2575, [[(2,8), (3,6), (4,5), (5,3), (21,2)], [(2,10), (3,6), (4,4), (5,3), (21,2)], [(3,5), (6,3), (46,2)]]),
-  (2576, [[(2,6), (12,3), (28,2)], [(2,7), (4,4), (7,3), (43,2)], [(2,7), (8,3), (44,2)]]),
-  (2577, [[(2,5), (7,4), (12,2)], [(2,6), (4,4), (12,3), (23,2)], [(2,7), (3,4), (4,3), (48,2)]]),
-  (2578, [[(2,5), (3,4), (4,3), (49,2)], [(2,7), (3,4), (10,3), (37,2)], [(2,7), (4,5), (5,4), (8,3), (17,2)]]),
-  (2579, [[(2,7), (3,5), (6,4), (8,3), (20,2)], [(2,8), (3,5), (6,4), (7,3), (21,2)], [(2,8), (3,5), (6,4), (28,2)]]),
-  (2580, [[(2,4), (4,3), (50,2)], [(2,5), (4,4), (11,3), (31,2)], [(2,6), (3,5), (4,3), (47,2)]]),
-  (2581, [[(2,5), (5,4), (12,3), (14,2)], [(2,7), (3,5), (4,4), (9,3), (35,2)], [(2,7), (3,5), (5,4), (6,3), (37,2)]]),
-  (2582, [[(2,6), (4,5), (5,3), (37,2)], [(2,7), (3,6), (4,5), (5,3), (24,2)], [(2,7), (3,6), (5,3), (40,2)]]),
-  (2583, [[(2,6), (3,5), (8,3), (42,2)], [(2,7), (3,5), (4,4), (8,3), (38,2)], [(2,7), (3,5), (4,4), (11,3), (25,2)]]),
-  (2584, [[(2,5), (4,4), (10,3), (36,2)], [(2,5), (6,4), (10,3), (16,2)], [(2,5), (7,3), (47,2)]]),
-  (2585, [[(2,4), (12,3), (29,2)], [(2,6), (4,5), (5,4), (7,3), (23,2)], [(2,6), (6,4), (10,3), (15,2)]]),
-  (2586, [[(2,5), (6,4), (9,3), (23,2)], [(2,6), (3,5), (7,3), (44,2)], [(2,6), (4,5), (5,4), (8,3), (19,2)]]),
-  (2587, [[(2,6), (3,5), (4,4), (7,3), (41,2)], [(2,6), (3,5), (4,4), (10,3), (32,2)], [(2,6), (3,5), (5,4), (11,3), (18,2)]]),
-  (2588, [[(2,5), (11,3), (35,2)], [(2,6), (3,5), (4,4), (9,3), (36,2)], [(2,6), (3,5), (4,4), (45,2)]]),
-  (2589, [[(2,6), (3,4), (10,3), (38,2)], [(2,6), (5,4), (10,3), (30,2)], [(2,7), (3,6), (4,5), (8,3), (14,2)]]),
-  (2590, [[(2,5), (13,3), (19,2)], [(2,6), (5,3), (49,2)], [(2,8), (5,3), (47,2)]]),
-  (2591, [[(2,6), (3,3), (50,2)], [(2,8), (3,6), (4,4), (5,3), (35,2)], [(2,9), (3,6), (5,3), (35,2)]]),
-  (2592, [[(2,5), (4,4), (12,3), (24,2)], [(2,5), (4,4), (48,2)], [(2,6), (3,5), (5,4), (6,3), (38,2)]]),
-  (2593, [[(2,5), (5,4), (44,2)], [(2,6), (3,4), (8,3), (44,2)], [(2,7), (4,3), (49,2)]]),
-  (2594, [[(2,4), (9,3), (43,2)], [(2,7), (3,6), (6,3), (39,2)], [(2,7), (3,6), (6,4), (21,2)]]),
-  (2595, [[(2,8), (3,6), (4,4), (9,3), (25,2)], [(2,8), (3,6), (5,4), (9,3), (16,2)], [(2,9), (3,6), (5,4), (9,3)]]),
-  (2596, [[(2,5), (4,3), (50,2)], [(2,6), (3,5), (4,4), (8,3), (39,2)], [(2,6), (4,4), (8,3), (42,2)]]),
-  (2597, [[(2,7), (3,5), (5,4), (8,3), (33,2)], [(2,7), (3,6), (4,4), (10,3), (22,2)], [(2,8), (3,5), (5,4), (8,3), (31,2)]]),
-  (2598, [[(2,6), (3,4), (13,3), (16,2)], [(2,7), (3,6), (5,4), (6,3), (30,2)], [(2,9), (3,5), (4,4), (11,3), (16,2)]]),
-  (2599, [[(2,5), (3,4), (13,3), (17,2)], [(2,6), (3,5), (6,4), (8,3), (22,2)], [(2,6), (3,5), (11,3), (31,2)]]),
-  (2600, [[(2,5), (3,4), (11,3), (34,2)], [(2,5), (5,4), (7,3), (40,2)], [(2,6), (3,5), (5,4), (8,3), (34,2)]]),
-  (2601, [[(2,5), (12,3), (29,2)], [(2,6), (4,5), (9,3), (28,2)], [(2,6), (6,4), (8,3), (27,2)]]),
-  (2602, [[(2,5), (7,4), (13,2)], [(2,6), (3,4), (12,3), (27,2)], [(2,7), (3,4), (13,3), (14,2)]]),
-  (2603, [[(2,6), (3,5), (6,4), (10,3)], [(2,6), (3,5), (10,3), (36,2)], [(2,6), (6,4), (7,3), (30,2)]]),
-  (2604, [[(2,6), (3,4), (7,3), (46,2)], [(2,7), (4,5), (5,4), (7,3), (22,2)], [(2,8), (3,5), (4,4), (43,2)]]),
-  (2605, [[(2,6), (4,5), (5,4), (6,3), (26,2)], [(2,8), (3,6), (6,4), (18,2)], [(2,8), (3,6), (11,3), (17,2)]]),
-  (2606, [[(2,5), (3,4), (9,3), (42,2)], [(2,7), (3,6), (4,5), (5,4), (10,2)], [(2,7), (4,5), (5,4), (9,3), (10,2)]]),
-  (2607, [[(2,7), (3,5), (4,4), (6,3), (42,2)], [(2,7), (3,6), (4,4), (5,3), (37,2)], [(2,8), (3,7), (4,3), (10,2)]]),
-  (2608, [[(2,6), (3,5), (5,4), (10,3), (26,2)], [(2,7), (6,4), (7,3), (29,2)], [(2,8), (3,5), (5,4), (10,3), (22,2)]]),
-  (2609, [[(2,3), (51,2)], [(2,6), (4,5), (6,4), (15,2)], [(2,6), (4,5), (39,2)]]),
-  (2610, [[(2,5), (5,4), (12,3), (15,2)], [(2,5), (9,3), (43,2)], [(2,6), (3,4), (4,3), (49,2)]]),
-  (2611, [[(2,5), (5,4), (9,3), (35,2)], [(2,6), (3,5), (12,3), (24,2)], [(2,6), (3,5), (48,2)]]),
-  (2612, [[(2,6), (4,4), (11,3), (31,2)], [(2,7), (3,5), (5,3), (46,2)], [(2,7), (3,5), (6,3), (45,2)]]),
-  (2613, [[(2,4), (13,3), (20,2)], [(2,5), (3,4), (50,2)], [(2,5), (5,4), (8,3), (38,2)]]),
-  (2614, [[(2,7), (13,3), (17,2)], [(2,8), (3,5), (11,3), (28,2)], [(2,8), (3,6), (9,3), (30,2)]]),
-  (2615, [[(2,6), (3,5), (4,4), (12,3), (18,2)], [(2,6), (4,5), (11,3), (14,2)], [(2,7), (4,4), (11,3), (30,2)]]),
-  (2616, [[(2,4), (10,3), (40,2)], [(2,6), (4,4), (10,3), (36,2)], [(2,6), (6,4), (10,3), (16,2)]]),
-  (2617, [[(2,4), (51,2)], [(2,5), (4,4), (9,3), (40,2)], [(2,5), (6,4), (10,3), (17,2)]]),
-  (2618, [[(2,5), (5,4), (10,3), (31,2)], [(2,6), (6,4), (9,3), (23,2)], [(2,7), (3,6), (4,5), (8,3), (15,2)]]),
-  (2619, [[(2,7), (3,4), (9,3), (41,2)], [(2,7), (3,6), (5,4), (8,3), (25,2)], [(2,8), (3,5), (4,4), (7,3), (39,2)]]),
-  (2620, [[(2,5), (4,4), (6,3), (46,2)], [(2,6), (11,3), (35,2)], [(2,7), (3,5), (6,4), (8,3), (21,2)]]),
-  (2621, [[(2,6), (3,5), (6,4), (9,3), (17,2)], [(2,7), (3,5), (5,4), (10,3), (25,2)], [(2,7), (3,5), (6,4), (9,3), (15,2)]]),
-  (2622, [[(2,5), (4,4), (5,3), (47,2)], [(2,6), (3,5), (5,4), (9,3), (31,2)], [(2,6), (3,5), (6,4), (7,3), (26,2)]]),
-  (2623, [[(2,6), (3,5), (4,4), (11,3), (27,2)], [(2,8), (3,5), (5,4), (7,3), (34,2)], [(2,9), (3,5), (5,4), (7,3), (30,2)]]),
-  (2624, [[(2,5), (6,4), (8,3), (28,2)], [(2,5), (6,4), (36,2)], [(2,6), (3,5), (4,4), (5,3), (44,2)]]),
-  (2625, [[(2,5), (3,4), (12,3), (28,2)], [(2,6), (4,5), (5,4), (8,3), (20,2)], [(2,6), (5,4), (44,2)]]),
-  (2626, [[(2,7), (3,6), (4,4), (9,3), (28,2)], [(2,7), (3,6), (4,5), (6,3), (23,2)], [(2,7), (3,6), (5,4), (10,3), (12,2)]]),
-  (2627, [[(2,6), (3,5), (6,4), (32,2)], [(2,7), (3,6), (4,5), (5,4), (11,2)], [(2,7), (4,5), (5,4), (9,3), (11,2)]]),
-  (2628, [[(2,6), (3,5), (4,4), (6,3), (43,2)], [(2,6), (4,3), (50,2)], [(2,7), (3,5), (6,4), (31,2)]]),
-  (2629, [[(2,5), (7,4), (14,2)], [(2,5), (13,3), (20,2)], [(2,7), (3,4), (11,3), (33,2)]]),
-  (2630, [[(2,8), (4,5), (5,3), (35,2)], [(2,10), (4,4), (5,3), (35,2)], [(3,7), (7,3), (10,2)]]),
-  (2631, [[(2,6), (3,4), (13,3), (17,2)], [(2,7), (3,4), (13,3), (15,2)], [(2,7), (3,6), (4,5), (5,3), (25,2)]]),
-  (2632, [[(2,5), (6,4), (7,3), (31,2)], [(2,5), (10,3), (40,2)], [(2,6), (3,4), (11,3), (34,2)]]),
-  (2633, [[(2,4), (6,3), (49,2)], [(2,5), (3,4), (6,3), (48,2)], [(2,5), (6,4), (9,3), (24,2)]]),
-  (2634, [[(2,5), (3,4), (10,3), (39,2)], [(2,5), (3,4), (13,3), (18,2)], [(2,6), (7,4), (13,2)]]),
-  (2635, [[(2,7), (3,5), (5,4), (7,3), (36,2)], [(2,7), (3,5), (6,4), (7,3), (25,2)], [(2,9), (6,4), (7,3), (22,2)]]),
-  (2636, [[(2,6), (3,5), (9,3), (40,2)], [(2,7), (4,5), (10,3), (22,2)], [(2,8), (3,5), (4,4), (8,3), (37,2)]]),
-  (2637, [[(2,5), (5,4), (6,3), (42,2)], [(2,7), (3,6), (6,4), (22,2)], [(2,7), (6,4), (9,3), (22,2)]]),
-  (2638, [[(2,6), (3,4), (9,3), (42,2)], [(2,6), (4,5), (5,4), (9,3), (14,2)], [(2,7), (3,4), (5,3), (48,2)]]),
-  (2639, [[(2,5), (3,4), (5,3), (49,2)], [(2,6), (3,5), (6,3), (46,2)], [(2,8), (3,7), (14,2)]]),
-  (2640, [[(2,6), (4,5), (6,4), (16,2)], [(2,7), (3,6), (4,4), (11,3), (14,2)], [(2,7), (3,6), (6,4), (7,3), (12,2)]]),
-  (2641, [[(2,4), (5,3), (50,2)], [(2,5), (4,4), (12,3), (25,2)], [(2,5), (5,4), (12,3), (16,2)]]),
-  (2642, [[(2,6), (5,4), (12,3), (15,2)], [(2,6), (9,3), (43,2)], [(2,7), (3,6), (4,4), (10,3), (23,2)]]),
-  (2643, [[(2,4), (11,3), (36,2)], [(2,5), (4,4), (11,3), (32,2)], [(2,6), (5,4), (9,3), (35,2)]]),
-  (2644, [[(2,4), (3,3), (51,2)], [(2,4), (8,3), (46,2)], [(2,4), (12,3), (30,2)]]),
-  (2645, [[(2,6), (3,4), (50,2)], [(2,6), (5,4), (8,3), (38,2)], [(2,6), (5,4), (11,3), (25,2)]]),
-  (2646, [[(2,7), (4,5), (5,3), (37,2)], [(2,8), (3,6), (4,4), (9,3), (26,2)], [(2,9), (3,6), (4,4), (5,3), (32,2)]]),
-  (2647, [[(2,7), (3,5), (8,3), (42,2)], [(2,8), (4,5), (7,3), (32,2)], [(2,10), (4,4), (7,3), (32,2)]]),
-  (2648, [[(2,7), (6,3), (48,2)], [(2,8), (4,5), (5,4), (7,3), (20,2)], [(2,9), (4,5), (5,4), (7,3), (12,2)]]),
-  (2649, [[(2,5), (4,4), (8,3), (43,2)], [(2,5), (6,3), (49,2)], [(2,6), (4,4), (9,3), (40,2)]]),
-  (2650, [[(2,5), (3,4), (8,3), (45,2)], [(2,6), (5,4), (10,3), (31,2)], [(2,7), (3,5), (7,3), (44,2)]]),
-  (2651, [[(2,7), (3,5), (4,4), (7,3), (41,2)], [(2,7), (3,5), (4,4), (10,3), (32,2)], [(2,7), (3,5), (5,4), (11,3), (18,2)]]),
-  (2652, [[(2,5), (6,4), (10,3), (18,2)], [(2,6), (3,5), (4,4), (10,3), (33,2)], [(2,6), (3,5), (4,4), (12,3), (19,2)]]),
-  (2653, [[(2,7), (3,4), (10,3), (38,2)], [(2,7), (5,4), (10,3), (30,2)], [(2,8), (3,5), (5,4), (10,3), (23,2)]]),
-  (2654, [[(2,4), (13,3), (21,2)], [(2,6), (4,4), (5,3), (47,2)], [(2,7), (5,3), (49,2)]]),
-  (2655, [[(2,7), (3,3), (50,2)], [(2,8), (3,5), (4,4), (10,3), (30,2)], [(2,8), (3,5), (10,3), (34,2)]]),
-  (2656, [[(2,5), (4,4), (7,3), (45,2)], [(2,6), (3,5), (6,4), (9,3), (18,2)], [(2,6), (4,5), (7,3), (35,2)]]),
-  (2657, [[(2,5), (4,4), (10,3), (37,2)], [(2,5), (5,3), (50,2)], [(2,6), (3,4), (12,3), (28,2)]]),
-  (2658, [[(2,5), (7,4), (15,2)], [(2,6), (4,5), (5,4), (6,3), (27,2)], [(2,6), (4,5), (9,3), (29,2)]]),
-  (2659, [[(2,5), (6,4), (11,3)], [(2,5), (11,3), (36,2)], [(2,7), (3,6), (5,4), (6,3), (31,2)]]),
-  (2660, [[(2,5), (3,3), (51,2)], [(2,5), (8,3), (46,2)], [(2,5), (12,3), (30,2)]]),
-  (2661, [[(2,6), (3,5), (4,4), (9,3), (37,2)], [(2,6), (3,5), (5,4), (10,3), (27,2)], [(2,6), (7,4), (14,2)]]),
-  (2662, [[(2,6), (3,5), (11,3), (32,2)], [(2,7), (3,4), (13,3), (16,2)], [(2,8), (3,5), (4,4), (11,3), (24,2)]]),
-  (2663, [[(2,4), (7,3), (48,2)], [(2,6), (3,5), (5,4), (11,3), (20,2)], [(2,7), (3,5), (6,4), (8,3), (22,2)]]),
-  (2664, [[(2,5), (5,4), (11,3), (26,2)], [(2,6), (4,5), (10,3), (24,2)], [(2,6), (6,4), (7,3), (31,2)]]),
-  (2665, [[(2,5), (3,4), (7,3), (47,2)], [(2,6), (3,4), (6,3), (48,2)], [(2,6), (6,4), (9,3), (24,2)]]),
-  (2666, [[(2,6), (3,4), (10,3), (39,2)], [(2,6), (3,4), (13,3), (18,2)], [(2,6), (4,5), (5,4), (8,3), (21,2)]]),
-  (2667, [[(2,6), (4,5), (5,4), (9,3), (15,2)], [(2,7), (3,5), (6,4), (10,3)], [(2,7), (3,5), (10,3), (36,2)]]),
-  (2668, [[(2,6), (3,5), (8,3), (43,2)], [(2,7), (3,4), (7,3), (46,2)], [(2,8), (3,5), (6,4), (8,3), (19,2)]]),
-  (2669, [[(2,5), (3,4), (11,3), (35,2)], [(2,6), (3,5), (5,4), (6,3), (39,2)], [(2,6), (3,5), (5,4), (8,3), (35,2)]]),
-  (2670, [[(2,5), (13,3), (21,2)], [(2,6), (3,5), (4,4), (7,3), (42,2)], [(2,7), (3,6), (5,4), (8,3), (26,2)]]),
-  (2671, [[(2,5), (3,4), (13,3), (19,2)], [(2,6), (3,4), (5,3), (49,2)], [(2,8), (3,4), (5,3), (47,2)]]),
-  (2672, [[(2,7), (3,5), (5,4), (10,3), (26,2)], [(2,7), (3,6), (11,3), (22,2)], [(2,8), (3,5), (9,3), (38,2)]]),
-  (2673, [[(2,6), (4,4), (12,3), (25,2)], [(2,6), (4,5), (6,3), (37,2)], [(2,6), (4,5), (6,4), (17,2)]]),
-  (2674, [[(2,5), (5,4), (12,3), (17,2)], [(2,6), (4,5), (5,4), (31,2)], [(2,7), (3,4), (4,3), (49,2)]]),
-  (2675, [[(2,6), (3,5), (4,3), (48,2)], [(2,6), (3,5), (4,4), (8,3), (40,2)], [(2,6), (3,5), (6,4), (7,3), (27,2)]]),
-  (2676, [[(2,6), (3,5), (10,3), (37,2)], [(2,7), (4,4), (11,3), (31,2)], [(2,8), (3,6), (4,5), (7,3), (18,2)]]),
-  (2677, [[(2,5), (3,4), (4,3), (50,2)], [(2,7), (3,5), (5,4), (41,2)], [(2,7), (4,5), (5,4), (30,2)]]),
-  (2678, [[(2,6), (3,5), (4,4), (11,3), (28,2)], [(2,7), (3,6), (5,4), (10,3), (14,2)], [(2,8), (13,3), (15,2)]]),
-  (2679, [[(2,5), (7,3), (48,2)], [(2,6), (3,5), (4,4), (46,2)], [(2,7), (3,5), (4,4), (12,3), (18,2)]]),
-  (2680, [[(2,7), (4,4), (10,3), (36,2)], [(2,7), (6,4), (10,3), (16,2)], [(2,7), (7,3), (47,2)]]),
-  (2681, [[(2,4), (4,3), (51,2)], [(2,4), (9,3), (44,2)], [(2,5), (4,4), (13,3), (14,2)]]),
-  (2682, [[(2,5), (3,4), (12,3), (29,2)], [(2,5), (5,4), (9,3), (36,2)], [(2,5), (5,4), (45,2)]]),
-  (2683, [[(2,7), (3,6), (4,4), (9,3), (29,2)], [(2,8), (3,6), (4,5), (5,4), (7,2)], [(2,9), (3,5), (6,4), (7,3), (17,2)]]),
-  (2684, [[(2,6), (6,4), (10,3), (18,2)], [(2,7), (11,3), (35,2)], [(2,8), (3,3), (49,2)]]),
-  (2685, [[(2,6), (3,5), (5,4), (9,3), (32,2)], [(2,7), (3,5), (6,4), (9,3), (17,2)], [(2,7), (3,6), (4,3), (42,2)]]),
-  (2686, [[(2,7), (3,5), (5,4), (9,3), (31,2)], [(2,7), (3,5), (6,4), (7,3), (26,2)], [(2,7), (13,3), (19,2)]]),
-  (2687, [[(2,7), (3,5), (4,4), (11,3), (27,2)], [(2,9), (3,5), (4,4), (10,3), (26,2)], [(3,5), (10,3), (38,2)]]),
-  (2688, [[(2,6), (4,4), (7,3), (45,2)], [(2,6), (4,5), (40,2)], [(2,7), (3,5), (4,4), (5,3), (44,2)]]),
-  (2689, [[(2,5), (4,4), (49,2)], [(2,5), (6,4), (10,3), (19,2)], [(2,5), (7,4), (16,2)]]),
-  (2690, [[(2,5), (5,4), (8,3), (39,2)], [(2,6), (7,4), (15,2)], [(2,8), (3,4), (12,3), (25,2)]]),
-  (2691, [[(2,5), (3,4), (9,3), (43,2)], [(2,6), (3,5), (4,4), (12,3), (20,2)], [(2,6), (3,5), (6,4), (8,3), (24,2)]]),
-  (2692, [[(2,5), (4,4), (12,3), (26,2)], [(2,6), (3,3), (51,2)], [(2,6), (3,5), (6,4), (33,2)]]),
-  (2693, [[(2,6), (3,5), (6,4), (9,3), (19,2)], [(2,8), (3,5), (6,4), (9,3), (13,2)], [(2,9), (3,6), (4,4), (10,3), (14,2)]]),
-  (2694, [[(2,8), (3,5), (5,4), (9,3), (29,2)], [(2,10), (3,6), (5,4), (6,3), (10,2)], [(3,6), (4,5), (5,4), (6,3), (10,2)]]),
-  (2695, [[(2,5), (6,4), (7,3), (32,2)], [(2,7), (3,4), (13,3), (17,2)], [(2,7), (3,6), (5,4), (9,3), (22,2)]]),
-  (2696, [[(2,6), (3,5), (5,4), (42,2)], [(2,6), (5,4), (11,3), (26,2)], [(2,7), (3,4), (11,3), (34,2)]]),
-  (2697, [[(2,4), (10,3), (41,2)], [(2,4), (13,3), (22,2)], [(2,5), (4,3), (51,2)]]),
-  (2698, [[(2,5), (4,4), (9,3), (41,2)], [(2,6), (4,5), (5,4), (9,3), (16,2)], [(2,7), (3,6), (4,4), (6,3), (37,2)]]),
-  (2699, [[(2,8), (3,6), (4,4), (9,3), (27,2)], [(2,8), (3,6), (5,4), (33,2)], [(2,8), (3,7), (4,4)]]),
-  (2700, [[(2,6), (3,5), (13,3), (14,2)], [(2,7), (3,5), (9,3), (40,2)], [(2,7), (3,6), (4,4), (11,3), (16,2)]]),
-  (2701, [[(2,6), (3,4), (11,3), (35,2)], [(2,8), (4,5), (5,3), (36,2)], [(2,9), (3,5), (4,4), (9,3), (31,2)]]),
-  (2702, [[(2,6), (13,3), (21,2)], [(2,7), (3,4), (9,3), (42,2)], [(2,7), (3,6), (4,5), (5,4), (14,2)]]),
-  (2703, [[(2,6), (3,4), (13,3), (19,2)], [(2,7), (3,5), (6,3), (46,2)], [(2,8), (3,7), (4,3), (14,2)]]),
-  (2704, [[(2,6), (3,5), (5,4), (11,3), (21,2)], [(2,7), (4,5), (6,4), (16,2)], [(2,8), (4,4), (7,3), (43,2)]]),
-  (2705, [[(2,4), (12,3), (31,2)], [(2,7), (3,5), (5,3), (47,2)], [(2,8), (3,4), (4,3), (48,2)]]),
-  (2706, [[(2,6), (5,4), (12,3), (17,2)], [(2,7), (3,6), (43,2)], [(2,7), (5,4), (12,3), (15,2)]]),
-  (2707, [[(2,7), (3,6), (5,4), (10,3), (15,2)], [(2,7), (3,6), (5,4), (35,2)], [(2,7), (5,4), (9,3), (35,2)]]),
-  (2708, [[(2,5), (4,4), (11,3), (33,2)], [(2,6), (3,5), (7,4)], [(2,6), (3,5), (49,2)]]),
-  (2709, [[(2,5), (5,4), (12,3), (18,2)], [(2,6), (3,4), (4,3), (50,2)], [(2,6), (4,5), (5,4), (8,3), (22,2)]]),
-  (2710, [[(2,5), (3,4), (13,3), (20,2)], [(2,5), (4,4), (13,3), (15,2)], [(2,7), (3,6), (4,5), (9,3), (10,2)]]),
-  (2711, [[(2,6), (3,5), (12,3), (26,2)], [(2,6), (7,3), (48,2)], [(2,8), (3,5), (4,4), (8,3), (38,2)]]),
-  (2712, [[(2,3), (52,2)], [(2,8), (3,7), (5,3), (12,2)], [(2,8), (4,5), (7,3), (33,2)]]),
-  (2713, [[(2,5), (3,4), (10,3), (40,2)], [(2,5), (4,4), (6,3), (47,2)], [(2,5), (10,3), (41,2)]]),
-  (2714, [[(2,5), (3,4), (51,2)], [(2,6), (3,4), (12,3), (29,2)], [(2,6), (5,4), (9,3), (36,2)]]),
-  (2715, [[(2,6), (3,5), (4,4), (6,3), (44,2)], [(2,8), (3,6), (4,5), (5,4), (9,2)], [(2,8), (7,3), (46,2)]]),
-  (2716, [[(2,4), (11,3), (37,2)], [(2,6), (3,5), (5,4), (10,3), (28,2)], [(2,7), (3,5), (4,4), (10,3), (33,2)]]),
-  (2717, [[(2,5), (4,4), (5,3), (48,2)], [(2,5), (5,4), (11,3), (27,2)], [(2,6), (3,5), (9,3), (41,2)]]),
-  (2718, [[(2,7), (4,4), (5,3), (47,2)], [(2,9), (3,5), (6,4), (7,3), (18,2)], [(2,11), (4,4), (5,3), (17,2)]]),
-  (2719, [[(2,6), (3,5), (4,4), (10,3), (34,2)], [(2,6), (3,5), (5,4), (7,3), (38,2)], [(2,10), (3,5), (4,4), (10,3), (14,2)]]),
-  (2720, [[(2,4), (52,2)], [(2,7), (3,5), (6,4), (9,3), (18,2)], [(2,7), (4,5), (7,3), (35,2)]]),
-  (2721, [[(2,5), (12,3), (31,2)], [(2,6), (4,4), (49,2)], [(2,6), (6,4), (10,3), (19,2)]]),
-  (2722, [[(2,5), (5,4), (6,3), (43,2)], [(2,5), (7,4), (17,2)], [(2,6), (5,4), (8,3), (39,2)]]),
-  (2723, [[(2,6), (3,4), (9,3), (43,2)], [(2,7), (3,6), (5,4), (8,3), (27,2)], [(2,8), (3,7), (6,3), (8,2)]]),
-  (2724, [[(2,6), (3,5), (6,4), (10,3), (11,2)], [(2,6), (4,4), (12,3), (26,2)], [(2,7), (3,5), (5,4), (12,3)]]),
-  (2725, [[(2,7), (3,5), (4,4), (9,3), (37,2)], [(2,7), (3,5), (5,4), (10,3), (27,2)], [(2,7), (3,6), (5,4), (7,3), (30,2)]]),
-  (2726, [[(2,7), (3,5), (11,3), (32,2)], [(2,8), (3,6), (5,4), (6,3), (30,2)], [(3,6), (5,4), (6,3), (34,2)]]),
-  (2727, [[(2,6), (3,5), (11,3), (33,2)], [(2,6), (4,5), (6,4), (7,3)], [(2,6), (4,5), (7,3), (36,2)]]),
-  (2728, [[(2,5), (6,4), (10,3), (20,2)], [(2,7), (4,5), (10,3), (24,2)], [(2,7), (6,4), (7,3), (31,2)]]),
-  (2729, [[(2,6), (3,5), (13,3), (15,2)], [(2,6), (4,3), (51,2)], [(2,6), (6,4), (37,2)]]),
-  (2730, [[(2,5), (3,4), (6,3), (49,2)], [(2,6), (3,5), (6,4), (7,3), (28,2)], [(2,6), (4,4), (9,3), (41,2)]]),
-  (2731, [[(2,6), (4,5), (5,4), (9,3), (17,2)], [(2,7), (3,6), (4,5), (5,4), (15,2)], [(2,7), (3,6), (4,5), (9,3), (11,2)]]),
-  (2732, [[(2,4), (6,3), (50,2)], [(2,5), (4,4), (10,3), (38,2)], [(2,5), (11,3), (37,2)]]),
-  (2733, [[(2,5), (6,4), (9,3), (26,2)], [(2,7), (3,5), (5,4), (6,3), (39,2)], [(2,7), (3,5), (5,4), (8,3), (35,2)]]),
-  (2734, [[(2,6), (4,5), (5,3), (39,2)], [(2,7), (3,5), (4,4), (7,3), (42,2)], [(2,8), (3,6), (4,5), (5,4), (10,2)]]),
-  (2735, [[(2,6), (3,5), (4,4), (11,3), (29,2)], [(2,7), (3,4), (5,3), (49,2)], [(2,7), (3,6), (4,5), (5,3), (27,2)]]),
-  (2736, [[(2,5), (4,4), (8,3), (44,2)], [(2,5), (52,2)], [(2,6), (3,5), (4,4), (9,3), (38,2)]]),
-  (2737, [[(2,4), (8,3), (47,2)], [(2,6), (4,5), (5,4), (32,2)], [(2,7), (4,4), (12,3), (25,2)]]),
-  (2738, [[(2,5), (3,4), (5,3), (50,2)], [(2,7), (3,6), (4,4), (10,3), (25,2)], [(2,7), (3,6), (5,4), (10,3), (16,2)]]),
-  (2739, [[(2,7), (3,5), (4,3), (48,2)], [(2,7), (3,5), (4,4), (8,3), (40,2)], [(2,7), (3,5), (6,4), (7,3), (27,2)]]),
-  (2740, [[(2,5), (3,4), (11,3), (36,2)], [(2,5), (6,4), (8,3), (30,2)], [(2,6), (3,5), (5,4), (8,3), (36,2)]]),
-  (2741, [[(2,5), (3,4), (8,3), (46,2)], [(2,5), (3,4), (12,3), (30,2)], [(2,5), (4,4), (13,3), (16,2)]]),
-  (2742, [[(2,4), (5,3), (51,2)], [(2,4), (13,3), (23,2)], [(2,6), (3,4), (13,3), (20,2)]]),
-  (2743, [[(2,6), (4,5), (11,3), (18,2)], [(2,7), (3,5), (4,4), (46,2)], [(2,8), (4,4), (11,3), (30,2)]]),
-  (2744, [[(2,8), (3,5), (5,4), (11,3), (17,2)], [(2,10), (3,4), (7,3), (36,2)], [(2,10), (6,4), (7,3), (9,2)]]),
-  (2745, [[(2,5), (4,4), (12,3), (27,2)], [(2,6), (3,4), (10,3), (40,2)], [(2,6), (4,4), (6,3), (47,2)]]),
-  (2746, [[(2,5), (5,4), (10,3), (33,2)], [(2,5), (5,4), (12,3), (19,2)], [(2,6), (3,4), (51,2)]]),
-  (2747, [[(2,4), (3,3), (52,2)], [(2,5), (4,4), (7,3), (46,2)], [(2,6), (3,5), (5,4), (11,3), (22,2)]]),
-  (2748, [[(2,5), (6,3), (50,2)], [(2,6), (3,5), (5,4), (6,3), (40,2)], [(2,6), (4,5), (6,3), (38,2)]]),
-  (2749, [[(2,6), (4,4), (5,3), (48,2)], [(2,6), (5,4), (11,3), (27,2)], [(2,7), (3,5), (5,4), (9,3), (32,2)]]),
-  (2750, [[(2,6), (3,5), (5,4), (9,3), (33,2)], [(2,9), (4,5), (5,3), (33,2)], [(1,7), (2,6), (4,4), (5,3), (48,2)]]),
-  (2751, [[(2,5), (3,4), (13,3), (21,2)], [(2,6), (3,5), (10,3), (38,2)], [(2,9), (3,6), (4,5), (5,3), (19,2)]]),
-  (2752, [[(2,7), (3,6), (4,4), (7,3), (36,2)], [(2,7), (3,6), (6,4), (7,3), (16,2)], [(2,7), (4,4), (7,3), (45,2)]]),
-  (2753, [[(2,5), (8,3), (47,2)], [(2,6), (12,3), (31,2)], [(2,7), (3,6), (4,5), (7,3), (23,2)]]),
-  (2754, [[(2,6), (4,5), (5,4), (8,3), (23,2)], [(2,6), (5,4), (6,3), (43,2)], [(2,6), (7,4), (17,2)]]),
-  (2755, [[(2,5), (5,4), (9,3), (37,2)], [(2,6), (3,5), (4,4), (7,3), (43,2)], [(2,6), (3,5), (8,3), (44,2)]]),
-  (2756, [[(2,6), (3,5), (4,4), (8,3), (41,2)], [(2,6), (4,5), (8,3), (34,2)], [(2,7), (3,3), (51,2)]]),
-  (2757, [[(2,5), (7,4), (18,2)], [(2,7), (3,5), (6,4), (9,3), (19,2)], [(2,7), (3,6), (10,3), (30,2)]]),
-  (2758, [[(2,5), (5,3), (51,2)], [(2,5), (13,3), (23,2)], [(2,9), (3,6), (5,4), (6,3), (26,2)]]),
-  (2759, [[(2,6), (3,5), (6,4), (34,2)], [(2,7), (3,6), (4,4), (5,3), (39,2)], [(2,8), (3,4), (13,3), (15,2)]]),
-  (2760, [[(2,4), (7,3), (49,2)], [(2,4), (14,3)], [(2,5), (3,4), (7,3), (48,2)]]),
-  (2761, [[(2,7), (3,4), (7,3), (47,2)], [(2,9), (4,5), (10,3), (15,2)], [(2,9), (4,5), (35,2)]]),
-  (2762, [[(2,6), (3,4), (6,3), (49,2)], [(2,7), (3,6), (4,5), (5,4), (16,2)], [(2,7), (4,5), (5,4), (9,3), (16,2)]]),
-  (2763, [[(2,5), (3,3), (52,2)], [(2,8), (3,5), (5,4), (7,3), (36,2)], [(2,8), (3,5), (6,4), (7,3), (25,2)]]),
-  (2764, [[(2,5), (5,4), (7,3), (42,2)], [(2,6), (3,5), (12,3), (27,2)], [(2,6), (4,4), (10,3), (38,2)]]),
-  (2765, [[(2,6), (6,4), (9,3), (26,2)], [(2,7), (3,4), (11,3), (35,2)], [(2,7), (3,6), (6,4), (8,3), (10,2)]]),
-  (2766, [[(2,6), (3,5), (7,3), (46,2)], [(2,6), (4,5), (5,4), (9,3), (18,2)], [(2,7), (13,3), (21,2)]]),
-  (2767, [[(2,7), (3,4), (13,3), (19,2)], [(2,8), (3,7), (18,2)], [(2,10), (3,5), (11,3), (13,2)]]),
-  (2768, [[(2,4), (12,3), (32,2)], [(2,6), (4,4), (8,3), (44,2)], [(2,6), (52,2)]]),
-  (2769, [[(2,5), (5,4), (8,3), (40,2)], [(2,5), (6,4), (10,3), (21,2)], [(2,6), (4,5), (41,2)]]),
-  (2770, [[(2,4), (9,3), (45,2)], [(2,6), (3,4), (5,3), (50,2)], [(2,6), (4,5), (5,4), (6,3), (29,2)]]),
-  (2771, [[(2,7), (3,6), (4,5), (5,4), (6,3), (7,2)], [(2,7), (3,6), (5,4), (10,3), (17,2)], [(2,10), (3,6), (9,3), (17,2)]]),
-  (2772, [[(2,5), (5,4), (11,3), (28,2)], [(2,5), (6,4), (38,2)], [(2,6), (3,4), (11,3), (36,2)]]),
-  (2773, [[(2,5), (5,4), (46,2)], [(2,6), (3,4), (8,3), (46,2)], [(2,6), (3,4), (12,3), (30,2)]]),
-  (2774, [[(2,5), (4,4), (13,3), (17,2)], [(2,8), (4,5), (5,3), (37,2)], [(2,10), (4,4), (5,3), (37,2)]]),
-  (2775, [[(2,5), (4,4), (11,3), (34,2)], [(2,6), (3,5), (4,4), (12,3), (22,2)], [(2,7), (3,5), (12,3), (26,2)]]),
-  (2776, [[(2,5), (7,3), (49,2)], [(2,5), (14,3)], [(2,8), (6,3), (48,2)]]),
-  (2777, [[(2,6), (4,4), (12,3), (27,2)], [(2,7), (3,5), (4,4), (5,3), (45,2)], [(2,7), (4,4), (13,3), (14,2)]]),
-  (2778, [[(2,5), (3,4), (4,3), (51,2)], [(2,5), (3,4), (9,3), (44,2)], [(2,6), (4,5), (9,3), (31,2)]]),
-  (2779, [[(2,6), (4,4), (7,3), (46,2)], [(2,7), (3,5), (4,4), (6,3), (44,2)], [(2,7), (3,6), (4,5), (9,3), (13,2)]]),
-  (2780, [[(2,4), (10,3), (42,2)], [(2,6), (4,5), (11,3), (19,2)], [(2,6), (6,3), (50,2)]]),
-  (2781, [[(2,5), (4,4), (9,3), (42,2)], [(2,6), (3,5), (5,4), (43,2)], [(2,7), (3,5), (9,3), (41,2)]]),
-  (2782, [[(2,8), (5,3), (49,2)], [(3,5), (6,4), (7,3), (30,2)], [(4,4), (5,3), (49,2)]]),
-  (2783, [[(2,6), (3,4), (13,3), (21,2)], [(2,7), (3,5), (4,4), (10,3), (34,2)], [(2,7), (3,5), (5,4), (7,3), (38,2)]]),
-  (2784, [[(2,4), (4,3), (52,2)], [(2,5), (12,3), (32,2)], [(2,6), (4,5), (6,4), (20,2)]]),
-  (2785, [[(2,5), (5,4), (12,3), (20,2)], [(2,6), (4,5), (5,4), (7,3), (27,2)], [(2,6), (8,3), (47,2)]]),
-  (2786, [[(2,5), (6,4), (9,3), (27,2)], [(2,5), (9,3), (45,2)], [(2,7), (3,6), (4,5), (5,4), (6,3), (8,2)]]),
-  (2787, [[(2,6), (3,5), (6,4), (7,3), (29,2)], [(2,6), (5,4), (9,3), (37,2)], [(2,7), (3,4), (9,3), (43,2)]]),
-  (2788, [[(2,5), (4,4), (50,2)], [(2,6), (3,5), (4,4), (10,3), (35,2)], [(2,7), (3,5), (6,4), (10,3), (11,2)]]),
-  (2789, [[(2,4), (13,3), (24,2)], [(2,6), (3,5), (7,4), (9,2)], [(2,6), (7,4), (18,2)]]),
-  (2790, [[(2,6), (5,3), (51,2)], [(2,6), (13,3), (23,2)], [(2,7), (3,6), (4,5), (5,3), (28,2)]]),
-  (2791, [[(2,4), (11,3), (38,2)], [(2,6), (3,5), (6,4), (8,3), (26,2)], [(2,6), (4,5), (6,4), (7,3), (8,2)]]),
-  (2792, [[(2,6), (3,4), (7,3), (48,2)], [(2,6), (3,5), (5,4), (11,3), (23,2)], [(2,6), (6,4), (7,3), (33,2)]]),
-  (2793, [[(2,6), (3,5), (13,3), (17,2)], [(2,7), (3,5), (13,3), (15,2)], [(2,7), (3,6), (4,5), (8,3), (20,2)]]),
-  (2794, [[(2,5), (3,4), (10,3), (41,2)], [(2,5), (3,4), (13,3), (22,2)], [(2,5), (7,4), (19,2)]]),
-  (2795, [[(2,6), (3,3), (52,2)], [(2,7), (3,6), (4,5), (5,4), (17,2)], [(2,7), (4,5), (5,4), (9,3), (17,2)]]),
-  (2796, [[(2,5), (10,3), (42,2)], [(2,6), (3,5), (5,4), (7,3), (39,2)], [(2,6), (5,4), (7,3), (42,2)]]),
-  (2797, [[(2,8), (3,6), (4,4), (11,3), (15,2)], [(2,8), (4,5), (5,4), (6,3), (26,2)], [(2,9), (3,6), (11,3), (15,2)]]),
-  (2798, [[(2,7), (4,5), (5,3), (39,2)], [(2,8), (3,6), (5,4), (8,3), (26,2)], [(2,9), (3,5), (4,4), (7,3), (38,2)]]),
-  (2799, [[(2,6), (3,5), (6,4), (10,3), (14,2)], [(2,7), (3,5), (4,4), (11,3), (29,2)], [(2,8), (3,7), (4,4), (10,2)]]),
-  (2800, [[(2,5), (4,3), (52,2)], [(2,5), (4,4), (12,3), (28,2)], [(2,6), (3,5), (9,3), (42,2)]]),
-  (2801, [[(2,5), (6,4), (8,3), (31,2)], [(2,6), (4,5), (5,4), (8,3), (24,2)], [(2,6), (5,4), (8,3), (40,2)]]),
-  (2802, [[(2,5), (3,4), (12,3), (31,2)], [(2,6), (4,5), (5,4), (33,2)], [(2,8), (3,4), (4,3), (49,2)]]),
-  (2803, [[(2,5), (6,4), (11,3), (12,2)], [(2,6), (4,5), (5,4), (9,3), (19,2)], [(2,7), (3,6), (4,4), (9,3), (31,2)]]),
-  (2804, [[(2,6), (3,5), (4,4), (5,3), (46,2)], [(2,6), (3,5), (4,4), (6,3), (45,2)], [(2,6), (5,4), (11,3), (28,2)]]),
-  (2805, [[(2,5), (13,3), (24,2)], [(2,6), (5,4), (46,2)], [(2,7), (3,6), (4,4), (11,3), (19,2)]]),
-  (2806, [[(2,6), (4,4), (13,3), (17,2)], [(2,7), (3,4), (13,3), (20,2)], [(2,7), (3,6), (4,5), (9,3), (14,2)]]),
-  (2807, [[(2,5), (11,3), (38,2)], [(2,6), (3,5), (50,2)], [(2,6), (4,4), (11,3), (34,2)]]),
-  (2808, [[(2,5), (4,4), (6,3), (48,2)], [(2,6), (3,5), (7,4), (10,2)], [(2,6), (4,5), (6,4), (7,3), (9,2)]]),
-  (2809, [[(2,5), (4,4), (10,3), (39,2)], [(2,5), (4,4), (13,3), (18,2)], [(2,5), (5,4), (6,3), (44,2)]]),
-  (2810, [[(2,6), (3,4), (4,3), (51,2)], [(2,6), (3,4), (9,3), (44,2)], [(2,7), (3,4), (51,2)]]),
-  (2811, [[(2,7), (3,5), (5,4), (11,3), (22,2)], [(2,7), (3,5), (6,4), (10,3), (12,2)], [(2,7), (3,6), (9,3), (35,2)]]),
-  (2812, [[(2,5), (6,4), (10,3), (22,2)], [(2,7), (3,5), (5,4), (6,3), (40,2)], [(2,7), (4,5), (6,3), (38,2)]]),
-  (2813, [[(2,5), (3,4), (11,3), (37,2)], [(2,5), (5,4), (10,3), (34,2)], [(2,6), (3,5), (4,4), (9,3), (39,2)]]),
-  (2814, [[(2,5), (4,4), (5,3), (49,2)], [(2,7), (3,5), (5,4), (9,3), (33,2)], [(2,8), (3,5), (5,4), (9,3), (31,2)]]),
-  (2815, [[(2,7), (3,5), (10,3), (38,2)], [(2,8), (3,5), (4,4), (11,3), (27,2)], [(2,9), (3,5), (11,3), (27,2)]]),
-  (2816, [[(2,6), (3,5), (6,4), (9,3), (22,2)], [(2,6), (4,5), (12,3)], [(2,6), (12,3), (32,2)]]),
-  (2817, [[(2,3), (53,2)], [(2,5), (3,4), (52,2)], [(2,6), (3,5), (5,4), (9,3), (34,2)]]),
-  (2818, [[(2,6), (6,4), (9,3), (27,2)], [(2,6), (9,3), (45,2)], [(2,7), (3,6), (10,3), (31,2)]]),
-  (2819, [[(2,6), (3,5), (12,3), (28,2)], [(2,6), (4,5), (11,3), (20,2)], [(2,7), (3,5), (4,4), (7,3), (43,2)]]),
-  (2820, [[(2,6), (3,5), (4,4), (12,3), (23,2)], [(2,6), (4,4), (50,2)], [(2,7), (3,5), (4,4), (8,3), (41,2)]]),
-  (2821, [[(2,9), (3,5), (5,4), (6,3), (35,2)], [(2,9), (3,5), (5,4), (10,3), (21,2)], [(2,9), (3,6), (4,4), (10,3), (18,2)]]),
-  (2822, [[(2,7), (3,6), (4,5), (5,4), (6,3), (10,2)], [(3,5), (5,4), (9,3), (35,2)], [(5,4), (13,3)]]),
-  (2823, [[(2,7), (3,5), (6,4), (34,2)], [(2,8), (3,4), (13,3), (17,2)], [(2,8), (3,6), (5,4), (9,3), (22,2)]]),
-  (2824, [[(2,7), (3,5), (4,4), (13,3)], [(2,7), (3,5), (13,3), (16,2)], [(2,7), (6,4), (10,3), (20,2)]]),
-  (2825, [[(2,4), (53,2)], [(2,5), (4,4), (8,3), (45,2)], [(2,6), (4,5), (6,3), (39,2)]]),
-  (2826, [[(2,5), (5,4), (12,3), (21,2)], [(2,6), (3,4), (10,3), (41,2)], [(2,6), (3,4), (13,3), (22,2)]]),
-  (2827, [[(2,5), (6,4), (7,3), (34,2)], [(2,6), (3,5), (6,3), (48,2)], [(2,6), (4,5), (6,4), (7,3), (10,2)]]),
-  (2828, [[(2,5), (6,4), (11,3), (13,2)], [(2,6), (3,5), (6,4), (10,3), (15,2)], [(2,6), (3,5), (6,4), (35,2)]]),
-  (2829, [[(2,5), (3,4), (6,3), (50,2)], [(2,5), (5,4), (11,3), (29,2)], [(2,6), (3,5), (5,4), (6,3), (41,2)]]),
-  (2830, [[(2,5), (5,4), (9,3), (38,2)], [(2,7), (3,5), (7,3), (46,2)], [(2,7), (3,6), (4,5), (5,4), (18,2)]]),
-  (2831, [[(2,7), (3,6), (5,3), (43,2)], [(2,8), (3,5), (6,3), (46,2)], [(2,8), (3,7), (4,3), (18,2)]]),
-  (2832, [[(2,4), (8,3), (48,2)], [(2,6), (3,5), (5,4), (10,3), (30,2)], [(2,6), (4,3), (52,2)]]),
-  (2833, [[(2,4), (6,3), (51,2)], [(2,4), (12,3), (33,2)], [(2,5), (7,4), (20,2)]]),
-  (2834, [[(2,5), (3,4), (8,3), (47,2)], [(2,6), (3,4), (12,3), (31,2)], [(2,6), (4,5), (5,4), (10,3), (11,2)]]),
-  (2835, [[(2,6), (6,4), (11,3), (12,2)], [(2,7), (3,6), (4,5), (9,3), (15,2)], [(2,7), (3,6), (5,4), (8,3), (29,2)]]),
-  (2836, [[(2,7), (3,4), (11,3), (36,2)], [(2,7), (3,5), (4,3), (49,2)], [(2,7), (3,5), (4,4), (47,2)]]),
-  (2837, [[(2,6), (13,3), (24,2)], [(2,7), (3,4), (8,3), (46,2)], [(2,7), (3,4), (12,3), (30,2)]]),
-  (2838, [[(2,4), (13,3), (25,2)], [(2,7), (3,6), (4,4), (5,3), (40,2)], [(2,8), (3,6), (4,5), (9,3), (10,2)]]),
-  (2839, [[(2,5), (3,4), (5,3), (51,2)], [(2,5), (3,4), (13,3), (23,2)], [(2,6), (3,5), (4,4), (8,3), (42,2)]]),
-  (2840, [[(2,5), (4,4), (7,3), (47,2)], [(2,6), (4,4), (6,3), (48,2)], [(2,6), (4,5), (5,4), (7,3), (28,2)]]),
-  (2841, [[(2,5), (6,4), (9,3), (28,2)], [(2,5), (53,2)], [(2,6), (4,4), (10,3), (39,2)]]),
-  (2842, [[(2,6), (3,5), (4,4), (7,3), (44,2)], [(2,6), (4,5), (5,4), (9,3), (20,2)], [(2,7), (3,6), (4,4), (10,3), (27,2)]]),
-  (2843, [[(2,7), (3,6), (4,5), (5,4), (6,3), (11,2)], [(2,7), (3,6), (5,4), (10,3), (19,2)], [(2,7), (4,4), (7,3), (46,2)]]),
-  (2844, [[(2,5), (4,4), (11,3), (35,2)], [(2,6), (3,5), (6,4), (8,3), (27,2)], [(2,6), (3,5), (8,3), (45,2)]]),
-  (2845, [[(2,4), (5,3), (52,2)], [(2,6), (3,4), (11,3), (37,2)], [(2,6), (5,4), (10,3), (34,2)]]),
-  (2846, [[(2,5), (4,4), (13,3), (19,2)], [(2,6), (3,5), (6,4), (7,3), (30,2)], [(2,6), (4,4), (5,3), (49,2)]]),
-  (2847, [[(2,7), (3,4), (13,3), (21,2)], [(2,7), (3,6), (4,5), (5,3), (29,2)], [(2,9), (3,6), (4,4), (5,3), (35,2)]]),
-  (2848, [[(2,5), (8,3), (48,2)], [(2,6), (4,5), (6,4), (7,3), (11,2)], [(2,7), (4,5), (6,4), (20,2)]]),
-  (2849, [[(2,5), (5,4), (7,3), (43,2)], [(2,5), (6,3), (51,2)], [(2,5), (6,4), (39,2)]]),
-  (2850, [[(2,5), (5,4), (8,3), (41,2)], [(2,6), (4,5), (5,4), (8,3), (25,2)], [(2,7), (3,6), (4,4), (6,3), (39,2)]]),
-  (2851, [[(2,7), (3,5), (6,4), (7,3), (29,2)], [(2,7), (3,6), (5,4), (37,2)], [(2,7), (5,4), (9,3), (37,2)]]),
-  (2852, [[(2,4), (3,3), (53,2)], [(2,6), (3,5), (7,4), (12,2)], [(2,6), (4,5), (42,2)]]),
-  (2853, [[(2,7), (3,5), (7,4), (9,2)], [(2,7), (7,4), (18,2)], [(2,8), (3,5), (4,4), (9,3), (37,2)]]),
-  (2854, [[(2,5), (5,4), (13,3)], [(2,5), (13,3), (25,2)], [(2,7), (3,6), (5,4), (6,3), (34,2)]]),
-  (2855, [[(2,5), (6,4), (11,3), (14,2)], [(2,6), (3,5), (4,4), (11,3), (31,2)], [(2,7), (3,5), (6,4), (8,3), (26,2)]]),
-  (2856, [[(2,6), (3,5), (5,4), (12,3), (14,2)], [(2,7), (3,4), (7,3), (48,2)], [(2,7), (3,5), (5,4), (11,3), (23,2)]]),
-  (2857, [[(2,5), (3,4), (7,3), (49,2)], [(2,5), (3,4), (14,3)], [(2,5), (4,4), (12,3), (29,2)]]),
-  (2858, [[(2,6), (5,4), (12,3), (21,2)], [(2,7), (3,5), (4,4), (11,3), (30,2)], [(2,7), (3,5), (11,3), (34,2)]]),
-  (2859, [[(2,4), (7,3), (50,2)], [(2,6), (3,5), (4,4), (10,3), (36,2)], [(2,6), (3,5), (6,4), (10,3), (16,2)]]),
-  (2860, [[(2,6), (4,5), (11,3), (21,2)], [(2,6), (6,4), (11,3), (13,2)], [(2,7), (3,5), (5,4), (7,3), (39,2)]]),
-  (2861, [[(2,4), (9,3), (46,2)], [(2,5), (5,3), (52,2)], [(2,6), (3,4), (6,3), (50,2)]]),
-  (2862, [[(2,6), (5,4), (9,3), (38,2)], [(2,8), (3,5), (4,4), (7,3), (42,2)], [(2,9), (3,5), (7,3), (42,2)]]),
-  (2863, [[(2,6), (3,5), (11,3), (35,2)], [(2,7), (3,5), (6,4), (10,3), (14,2)], [(2,8), (3,4), (5,3), (49,2)]]),
-  (2864, [[(2,5), (6,4), (8,3), (32,2)], [(2,7), (3,5), (9,3), (42,2)], [(2,7), (3,6), (11,3), (26,2)]]),
-  (2865, [[(2,4), (10,3), (43,2)], [(2,5), (3,4), (12,3), (32,2)], [(2,6), (3,5), (13,3), (19,2)]]),
-  (2866, [[(2,5), (4,4), (9,3), (43,2)], [(2,5), (5,4), (47,2)], [(2,6), (3,4), (8,3), (47,2)]]),
-  (2867, [[(2,5), (3,4), (9,3), (45,2)], [(2,6), (3,5), (4,4), (12,3), (24,2)], [(2,6), (3,5), (4,4), (48,2)]]),
-  (2868, [[(2,4), (11,3), (39,2)], [(2,5), (3,3), (53,2)], [(2,6), (3,5), (5,4), (44,2)]]),
-  (2869, [[(2,5), (5,4), (12,3), (22,2)], [(2,6), (4,5), (5,4), (34,2)], [(2,7), (5,4), (46,2)]]),
-  (2870, [[(2,7), (4,4), (13,3), (17,2)], [(2,8), (3,5), (4,4), (11,3), (28,2)], [(2,8), (3,6), (4,4), (9,3), (30,2)]]),
-  (2871, [[(2,6), (3,4), (5,3), (51,2)], [(2,6), (3,4), (13,3), (23,2)], [(2,6), (3,5), (4,3), (50,2)]]),
-  (2872, [[(2,6), (4,4), (7,3), (47,2)], [(2,6), (4,5), (10,3), (28,2)], [(2,7), (3,5), (7,4), (10,2)]]),
-  (2873, [[(2,6), (6,4), (9,3), (28,2)], [(2,6), (53,2)], [(2,8), (3,7), (4,4), (5,3), (7,2)]]),
-  (2874, [[(2,5), (7,4), (21,2)], [(2,7), (3,4), (4,3), (51,2)], [(2,7), (3,4), (9,3), (44,2)]]),
-  (2875, [[(2,5), (7,3), (50,2)], [(2,6), (3,5), (5,4), (7,3), (40,2)], [(2,6), (4,5), (7,3), (38,2)]]),
-  (2876, [[(2,6), (3,5), (12,3), (29,2)], [(2,6), (4,4), (11,3), (35,2)], [(2,8), (6,4), (10,3), (18,2)]]),
-  (2877, [[(2,5), (3,4), (10,3), (42,2)], [(2,5), (9,3), (46,2)], [(2,6), (3,5), (7,4), (13,2)]]),
-  (2878, [[(2,6), (4,4), (13,3), (19,2)], [(2,9), (3,5), (6,4), (7,3), (22,2)], [(1,6), (2,5), (3,4), (10,3), (42,2)]]),
-  (2879, [[(2,9), (3,5), (5,4), (7,3), (34,2)], [(2,11), (3,4), (5,3), (25,2)], [(3,6), (5,3), (45,2)]]),
-  (2880, [[(2,6), (8,3), (48,2)], [(2,7), (3,5), (6,4), (9,3), (22,2)], [(2,7), (4,5), (12,3)]]),
-  (2881, [[(2,5), (3,4), (4,3), (52,2)], [(2,5), (10,3), (43,2)], [(2,6), (5,4), (7,3), (43,2)]]),
-  (2882, [[(2,5), (5,4), (10,3), (35,2)], [(2,6), (4,5), (5,4), (10,3), (13,2)], [(2,6), (5,4), (8,3), (41,2)]]),
-  (2883, [[(2,6), (4,5), (5,4), (9,3), (21,2)], [(2,7), (3,5), (12,3), (28,2)], [(2,7), (4,5), (11,3), (20,2)]]),
-  (2884, [[(2,5), (6,4), (11,3), (15,2)], [(2,5), (11,3), (39,2)], [(2,7), (3,5), (4,4), (12,3), (23,2)]]),
-  (2885, [[(2,5), (4,4), (13,3), (20,2)], [(2,6), (3,5), (5,4), (12,3), (15,2)], [(2,6), (3,5), (9,3), (43,2)]]),
-  (2886, [[(2,5), (3,4), (13,3), (24,2)], [(2,6), (3,5), (5,4), (9,3), (35,2)], [(2,6), (5,4), (13,3)]]),
-  (2887, [[(2,6), (6,4), (11,3), (14,2)], [(2,7), (3,6), (5,4), (9,3), (26,2)], [(2,8), (3,6), (4,4), (5,3), (39,2)]]),
-  (2888, [[(2,5), (3,4), (11,3), (38,2)], [(2,5), (4,4), (10,3), (40,2)], [(2,5), (5,4), (11,3), (30,2)]]),
-  (2889, [[(2,4), (4,3), (53,2)], [(2,4), (13,3), (26,2)], [(2,5), (4,4), (51,2)]]),
-  (2890, [[(2,6), (4,5), (5,4), (6,3), (31,2)], [(2,7), (3,4), (10,3), (41,2)], [(2,7), (3,4), (13,3), (22,2)]]),
-  (2891, [[(2,7), (3,5), (6,3), (48,2)], [(2,7), (3,6), (4,5), (5,4), (6,3), (13,2)], [(2,7), (4,5), (6,4), (7,3), (10,2)]]),
-  (2892, [[(2,6), (3,5), (4,4), (9,3), (40,2)], [(2,6), (3,5), (6,4), (10,3), (17,2)], [(2,7), (3,5), (6,4), (10,3), (15,2)]]),
-  (2893, [[(2,6), (3,5), (5,4), (10,3), (31,2)], [(2,6), (5,3), (52,2)], [(2,7), (3,5), (5,4), (6,3), (41,2)]]),
-  (2894, [[(2,6), (4,5), (5,3), (41,2)], [(2,7), (3,6), (5,4), (8,3), (30,2)], [(2,8), (13,3), (21,2)]]),
-  (2895, [[(2,6), (3,5), (4,4), (6,3), (46,2)], [(2,8), (3,4), (13,3), (19,2)], [(2,8), (3,7), (4,4), (14,2)]]),
-  (2896, [[(2,5), (6,4), (7,3), (35,2)], [(2,6), (4,5), (6,4), (7,3), (13,2)], [(2,6), (4,5), (6,4), (8,3)]]),
-  (2897, [[(2,6), (3,4), (12,3), (32,2)], [(2,6), (3,5), (4,4), (5,3), (47,2)], [(2,6), (4,5), (5,4), (7,3), (29,2)]]),
-  (2898, [[(2,5), (5,4), (6,3), (45,2)], [(2,5), (6,4), (9,3), (29,2)], [(2,6), (4,4), (9,3), (43,2)]]),
-  (2899, [[(2,6), (3,4), (9,3), (45,2)], [(2,6), (3,5), (6,4), (8,3), (28,2)], [(2,6), (3,5), (6,4), (36,2)]]),
-  (2900, [[(2,4), (12,3), (34,2)], [(2,6), (3,3), (53,2)], [(2,7), (3,6), (4,4), (7,3), (38,2)]]),
-  (2901, [[(2,6), (4,5), (5,4), (8,3), (26,2)], [(2,6), (5,4), (12,3), (22,2)], [(2,7), (13,3), (24,2)]]),
-  (2902, [[(2,9), (3,6), (4,4), (9,3), (26,2)], [(2,10), (3,6), (4,5), (5,3)], [(2,10), (3,6), (5,3), (32,2)]]),
-  (2903, [[(2,6), (4,5), (11,3), (22,2)], [(2,7), (3,5), (4,4), (8,3), (42,2)], [(2,7), (3,5), (5,4), (11,3), (24,2)]]),
-  (2904, [[(2,5), (6,4), (10,3), (24,2)], [(2,6), (3,5), (7,4), (14,2)], [(2,6), (3,5), (13,3), (20,2)]]),
-  (2905, [[(2,5), (4,3), (53,2)], [(2,5), (4,4), (6,3), (49,2)], [(2,5), (13,3), (26,2)]]),
-  (2906, [[(2,6), (4,5), (9,3), (33,2)], [(2,6), (7,4), (21,2)], [(2,7), (3,5), (4,4), (7,3), (44,2)]]),
-  (2907, [[(2,5), (5,4), (9,3), (39,2)], [(2,6), (3,5), (6,4), (7,3), (31,2)], [(2,6), (3,5), (10,3), (40,2)]]),
-  (2908, [[(2,6), (3,5), (6,4), (9,3), (24,2)], [(2,6), (3,5), (51,2)], [(2,7), (3,5), (6,4), (8,3), (27,2)]]),
-  (2909, [[(2,6), (3,4), (10,3), (42,2)], [(2,6), (4,5), (5,4), (10,3), (14,2)], [(2,6), (9,3), (46,2)]]),
-  (2910, [[(2,7), (3,5), (6,4), (7,3), (30,2)], [(2,7), (4,4), (5,3), (49,2)], [(2,10), (3,5), (5,4), (9,3), (17,2)]]),
-  (2911, [[(2,8), (3,5), (4,4), (10,3), (34,2)], [(2,8), (3,5), (5,4), (7,3), (38,2)], [(2,9), (3,5), (4,4), (10,3), (30,2)]]),
-  (2912, [[(2,6), (3,5), (5,4), (6,3), (42,2)], [(2,7), (4,5), (6,4), (7,3), (11,2)], [(3,7), (5,4), (10,2)]]),
-  (2913, [[(2,5), (4,4), (5,3), (50,2)], [(2,6), (3,4), (4,3), (52,2)], [(2,6), (4,5), (6,4), (23,2)]]),
-  (2914, [[(2,5), (5,4), (12,3), (23,2)], [(2,6), (5,4), (10,3), (35,2)], [(2,7), (3,6), (5,4), (7,3), (33,2)]]),
-  (2915, [[(2,5), (4,4), (11,3), (36,2)], [(2,5), (6,4), (11,3), (16,2)], [(2,8), (3,4), (9,3), (43,2)]]),
-  (2916, [[(2,5), (4,4), (8,3), (46,2)], [(2,5), (4,4), (12,3), (30,2)], [(2,5), (12,3), (34,2)]]),
-  (2917, [[(2,5), (7,4), (22,2)], [(2,6), (4,4), (13,3), (20,2)], [(2,7), (3,6), (11,3), (27,2)]]),
-  (2918, [[(2,6), (3,4), (13,3), (24,2)], [(2,6), (3,5), (4,4), (11,3), (32,2)], [(2,7), (3,6), (4,5), (5,4), (6,3), (14,2)]]),
-  (2919, [[(2,7), (3,5), (4,4), (11,3), (31,2)], [(2,7), (3,6), (4,4), (5,3), (41,2)], [(2,8), (3,5), (11,3), (33,2)]]),
-  (2920, [[(2,6), (3,4), (11,3), (38,2)], [(2,6), (4,4), (10,3), (40,2)], [(2,6), (5,4), (11,3), (30,2)]]),
-  (2921, [[(2,6), (4,4), (51,2)], [(2,7), (3,6), (4,4), (8,3), (36,2)], [(2,7), (3,6), (6,4), (8,3), (16,2)]]),
-  (2922, [[(2,5), (3,4), (53,2)], [(2,7), (3,6), (4,5), (8,3), (23,2)], [(2,7), (3,6), (6,3), (43,2)]]),
-  (2923, [[(2,6), (4,5), (6,4), (7,3), (14,2)], [(2,7), (3,5), (4,4), (10,3), (36,2)], [(2,7), (3,5), (6,4), (10,3), (16,2)]]),
-  (2924, [[(2,3), (54,2)], [(2,6), (3,5), (4,4), (8,3), (43,2)], [(2,6), (3,5), (6,3), (49,2)]]),
-  (2925, [[(2,7), (3,4), (6,3), (50,2)], [(2,7), (3,5), (6,4), (9,3), (23,2)], [(2,7), (5,4), (11,3), (29,2)]]),
-  (2926, [[(2,5), (4,4), (13,3), (21,2)], [(2,6), (4,5), (5,4), (9,3), (22,2)], [(2,7), (3,6), (5,4), (38,2)]]),
-  (2927, [[(2,6), (3,5), (6,4), (10,3), (18,2)], [(2,7), (3,5), (11,3), (35,2)], [(2,8), (3,5), (4,4), (11,3), (29,2)]]),
-  (2928, [[(2,5), (6,4), (40,2)], [(2,6), (6,4), (7,3), (35,2)], [(2,7), (3,6), (4,4), (11,3), (22,2)]]),
-  (2929, [[(2,4), (8,3), (49,2)], [(2,5), (3,4), (8,3), (48,2)], [(2,5), (6,4), (8,3), (33,2)]]),
-  (2930, [[(2,5), (3,4), (6,3), (51,2)], [(2,5), (3,4), (12,3), (33,2)], [(2,6), (5,4), (6,3), (45,2)]]),
-  (2931, [[(2,6), (3,5), (4,4), (7,3), (45,2)], [(2,7), (3,5), (4,4), (12,3), (24,2)], [(2,7), (3,5), (4,4), (48,2)]]),
-  (2932, [[(2,4), (54,2)], [(2,6), (3,5), (4,4), (10,3), (37,2)], [(2,6), (3,5), (5,3), (50,2)]]),
-  (2933, [[(2,5), (5,4), (8,3), (42,2)], [(2,6), (3,5), (7,4), (15,2)], [(2,7), (4,5), (5,4), (34,2)]]),
-  (2934, [[(2,6), (3,5), (6,4), (11,3)], [(2,6), (3,5), (11,3), (36,2)], [(2,7), (3,6), (4,5), (9,3), (18,2)]]),
-  (2935, [[(2,5), (3,4), (13,3), (25,2)], [(2,5), (4,4), (7,3), (48,2)], [(2,6), (3,5), (8,3), (46,2)]]),
-  (2936, [[(2,4), (6,3), (52,2)], [(2,5), (5,4), (7,3), (44,2)], [(2,6), (6,4), (10,3), (24,2)]]),
-  (2937, [[(2,6), (4,3), (53,2)], [(2,6), (4,4), (6,3), (49,2)], [(2,6), (4,5), (43,2)]]),
-  (2938, [[(2,6), (4,5), (5,4), (10,3), (15,2)], [(2,6), (4,5), (5,4), (35,2)], [(2,7), (3,6), (4,5), (6,3), (29,2)]]),
-  (2939, [[(2,6), (3,5), (5,4), (11,3), (26,2)], [(2,6), (5,4), (9,3), (39,2)], [(2,7), (3,5), (5,4), (7,3), (40,2)]]),
-  (2940, [[(2,7), (3,5), (12,3), (29,2)], [(2,7), (3,6), (5,4), (9,3), (27,2)], [(2,7), (4,4), (11,3), (35,2)]]),
-  (2941, [[(2,7), (3,5), (7,4), (13,2)], [(2,8), (3,6), (5,4), (11,3)], [(2,8), (3,6), (8,3), (38,2)]]),
-  (2942, [[(2,4), (13,3), (27,2)], [(2,5), (3,4), (5,3), (52,2)], [(2,7), (4,4), (13,3), (19,2)]]),
-  (2943, [[(2,8), (3,5), (10,3), (38,2)], [(2,10), (3,5), (10,3), (26,2)], [(3,3), (54,2)]]),
-  (2944, [[(2,7), (8,3), (48,2)], [(2,9), (3,6), (6,4), (7,3), (8,2)], [(2,10), (3,5), (4,4), (5,3), (36,2)]]),
-  (2945, [[(2,5), (7,4), (8,3)], [(2,5), (8,3), (49,2)], [(2,6), (3,5), (13,3), (21,2)]]),
-  (2946, [[(2,6), (5,4), (12,3), (23,2)], [(2,7), (3,6), (4,3), (45,2)], [(2,7), (3,6), (10,3), (33,2)]]),
-  (2947, [[(2,4), (11,3), (40,2)], [(2,6), (4,4), (11,3), (36,2)], [(2,6), (6,4), (11,3), (16,2)]]),
-  (2948, [[(2,5), (6,4), (11,3), (17,2)], [(2,5), (54,2)], [(2,6), (4,4), (8,3), (46,2)]]),
-  (2949, [[(2,5), (5,4), (11,3), (31,2)], [(2,6), (3,5), (5,4), (12,3), (17,2)], [(2,6), (7,4), (22,2)]]),
-  (2950, [[(2,4), (5,3), (53,2)], [(2,7), (3,5), (5,4), (9,3), (35,2)], [(2,7), (5,4), (13,3)]]),
-  (2951, [[(2,7), (6,4), (11,3), (14,2)], [(2,8), (3,5), (6,4), (34,2)], [(2,9), (3,5), (6,4), (30,2)]]),
-  (2952, [[(2,4), (10,3), (44,2)], [(2,5), (6,3), (52,2)], [(2,6), (4,5), (6,4), (7,3), (15,2)]]),
-  (2953, [[(2,5), (4,4), (9,3), (44,2)], [(2,5), (5,4), (10,3), (36,2)], [(2,5), (6,4), (10,3), (25,2)]]),
-  (2954, [[(2,4), (9,3), (47,2)], [(2,6), (3,4), (53,2)], [(2,6), (3,5), (7,3), (48,2)]]),
-  (2955, [[(2,7), (3,6), (5,4), (8,3), (31,2)], [(2,7), (3,6), (9,3), (37,2)], [(2,8), (3,7), (4,4), (16,2)]]),
-  (2956, [[(2,5), (3,4), (7,3), (50,2)], [(2,6), (3,5), (4,4), (13,3), (14,2)], [(2,6), (3,5), (5,4), (7,3), (41,2)]]),
-  (2957, [[(2,5), (6,4), (9,3), (30,2)], [(2,6), (3,5), (5,4), (9,3), (36,2)], [(2,6), (3,5), (5,4), (45,2)]]),
-  (2958, [[(2,5), (3,4), (9,3), (46,2)], [(2,5), (13,3), (27,2)], [(2,6), (4,4), (13,3), (21,2)]]),
-  (2959, [[(2,4), (3,3), (54,2)], [(2,7), (3,5), (4,4), (6,3), (46,2)], [(2,8), (3,6), (5,3), (43,2)]]),
-  (2960, [[(2,4), (7,3), (51,2)], [(2,6), (4,5), (6,4), (24,2)], [(2,6), (6,4), (40,2)]]),
-  (2961, [[(2,5), (5,4), (12,3), (24,2)], [(2,5), (5,4), (48,2)], [(2,6), (3,4), (8,3), (48,2)]]),
-  (2962, [[(2,5), (3,4), (10,3), (43,2)], [(2,5), (7,4), (23,2)], [(2,6), (3,4), (6,3), (51,2)]]),
-  (2963, [[(2,5), (11,3), (40,2)], [(2,7), (3,4), (9,3), (45,2)], [(2,7), (3,5), (6,4), (8,3), (28,2)]]),
-  (2964, [[(2,6), (3,5), (4,4), (49,2)], [(2,6), (3,5), (6,4), (10,3), (19,2)], [(2,6), (3,5), (7,4), (16,2)]]),
-  (2965, [[(2,5), (3,4), (11,3), (39,2)], [(2,6), (3,5), (5,4), (8,3), (39,2)], [(2,6), (5,4), (8,3), (42,2)]]),
-  (2966, [[(2,5), (5,3), (53,2)], [(2,7), (3,6), (5,4), (10,3), (22,2)], [(2,8), (3,6), (4,4), (5,3), (40,2)]]),
-  (2967, [[(2,5), (6,4), (7,3), (36,2)], [(2,6), (3,4), (13,3), (25,2)], [(2,6), (3,5), (4,4), (12,3), (26,2)]]),
-  (2968, [[(2,5), (10,3), (44,2)], [(2,6), (5,4), (7,3), (44,2)], [(2,7), (3,5), (7,4), (14,2)]]),
-  (2969, [[(2,4), (12,3), (35,2)], [(2,5), (4,4), (10,3), (41,2)], [(2,5), (4,4), (13,3), (22,2)]]),
-  (2970, [[(2,5), (9,3), (47,2)], [(2,6), (3,5), (6,4), (7,3), (32,2)], [(2,7), (3,6), (4,5), (5,4), (7,3), (11,2)]]),
-  (2971, [[(2,6), (4,5), (5,4), (9,3), (23,2)], [(2,7), (3,5), (6,4), (7,3), (31,2)], [(2,7), (3,5), (10,3), (40,2)]]),
-  (2972, [[(2,6), (3,5), (4,3), (51,2)], [(2,6), (3,5), (6,4), (37,2)], [(2,6), (3,5), (9,3), (44,2)]]),
-  (2973, [[(2,6), (3,5), (4,4), (9,3), (41,2)], [(2,6), (4,5), (9,3), (34,2)], [(2,7), (3,4), (10,3), (42,2)]]),
-  (2974, [[(2,6), (3,4), (5,3), (52,2)], [(3,6), (5,4), (11,3), (17,2)], [(1,7), (2,6), (3,5), (4,4), (9,3), (41,2)]]),
-  (2975, [[(2,5), (3,3), (54,2)], [(2,8), (3,4), (13,3), (21,2)], [(2,8), (3,6), (4,5), (5,3), (29,2)]]),
-  (2976, [[(2,5), (7,3), (51,2)], [(2,7), (3,5), (5,4), (6,3), (42,2)], [(2,8), (4,5), (6,4), (20,2)]]),
-  (2977, [[(2,5), (4,4), (12,3), (31,2)], [(2,6), (4,5), (5,3), (42,2)], [(2,6), (4,5), (6,4), (8,3), (9,2)]]),
-  (2978, [[(2,7), (3,6), (4,5), (5,4), (6,3), (16,2)], [(2,7), (5,4), (10,3), (35,2)], [(2,8), (3,6), (4,4), (6,3), (39,2)]]),
-  (2979, [[(2,8), (3,5), (6,4), (7,3), (29,2)], [(2,8), (3,6), (5,4), (37,2)], [(2,8), (3,7), (4,4), (6,3), (8,2)]]),
-  (2980, [[(2,6), (6,4), (11,3), (17,2)], [(2,6), (54,2)], [(2,7), (3,5), (4,4), (12,3), (25,2)]]),
-  (2981, [[(2,6), (5,4), (11,3), (31,2)], [(2,7), (3,6), (5,4), (7,3), (34,2)], [(2,7), (4,4), (13,3), (20,2)]]),
-  (2982, [[(2,7), (3,4), (13,3), (24,2)], [(2,7), (3,5), (4,4), (11,3), (32,2)], [(2,7), (3,6), (5,4), (11,3), (13,2)]]),
-  (2983, [[(2,5), (6,4), (11,3), (18,2)], [(2,6), (3,5), (4,4), (11,3), (33,2)], [(2,6), (4,5), (6,4), (7,3), (16,2)]]),
-  (2984, [[(2,6), (3,5), (5,4), (12,3), (18,2)], [(2,6), (6,3), (52,2)], [(2,7), (3,4), (11,3), (38,2)]]),
-  (2985, [[(2,4), (14,3), (15,2)], [(2,5), (12,3), (35,2)], [(2,6), (3,5), (4,4), (13,3), (15,2)]]),
-  (2986, [[(2,5), (3,4), (4,3), (53,2)], [(2,5), (3,4), (13,3), (26,2)], [(2,5), (5,4), (9,3), (40,2)]]),
-  (2987, [[(2,7), (4,5), (6,4), (7,3), (14,2)], [(2,8), (3,3), (52,2)], [(2,9), (3,6), (5,4), (10,3), (11,2)]]),
-  (2988, [[(2,5), (4,4), (11,3), (37,2)], [(2,6), (3,4), (7,3), (50,2)], [(2,6), (3,5), (4,4), (6,3), (47,2)]]),
-  (2989, [[(2,5), (5,4), (6,3), (46,2)], [(2,6), (6,4), (9,3), (30,2)], [(2,7), (3,6), (6,4), (8,3), (18,2)]]),
-  (2990, [[(2,6), (3,4), (9,3), (46,2)], [(2,6), (13,3), (27,2)], [(2,7), (3,6), (4,5), (5,4), (22,2)]]),
-  (2991, [[(2,7), (3,5), (6,4), (10,3), (18,2)], [(2,8), (3,5), (6,4), (10,3), (14,2)], [(2,8), (3,7), (4,3), (22,2)]]),
-  (2992, [[(2,5), (4,4), (52,2)], [(2,6), (3,5), (4,4), (5,3), (48,2)], [(2,6), (3,5), (5,4), (11,3), (27,2)]]),
-  (2993, [[(2,6), (5,4), (12,3), (24,2)], [(2,6), (5,4), (48,2)], [(2,7), (3,6), (4,5), (5,4), (7,3), (12,2)]]),
-  (2994, [[(2,6), (3,4), (10,3), (43,2)], [(2,6), (7,4), (23,2)], [(2,7), (3,6), (4,4), (8,3), (37,2)]]),
-  (2995, [[(2,6), (4,5), (11,3), (24,2)], [(2,6), (11,3), (40,2)], [(2,7), (3,5), (4,4), (7,3), (45,2)]]),
-  (2996, [[(2,4), (4,3), (54,2)], [(2,5), (6,4), (8,3), (34,2)], [(2,6), (3,5), (12,3), (31,2)]]),
-  (2997, [[(2,4), (13,3), (28,2)], [(2,5), (3,4), (12,3), (34,2)], [(2,6), (3,4), (11,3), (39,2)]]),
-  (2998, [[(2,6), (5,3), (53,2)], [(2,7), (3,5), (6,4), (11,3)], [(2,7), (3,5), (11,3), (36,2)]]),
-  (2999, [[(2,6), (6,4), (7,3), (36,2)], [(2,7), (3,5), (8,3), (46,2)], [(2,7), (3,5), (12,3), (30,2)]]),
-  (3000, [[(2,6), (10,3), (44,2)], [(2,7), (6,4), (10,3), (24,2)], [(2,8), (3,5), (7,4), (10,2)]]),
-  (3001, [[(2,5), (14,3), (15,2)], [(2,6), (4,4), (10,3), (41,2)], [(2,6), (4,4), (13,3), (22,2)]]),
-  (3002, [[(2,6), (4,5), (5,4), (10,3), (17,2)], [(2,6), (9,3), (47,2)], [(2,7), (3,6), (4,4), (5,3), (42,2)]]),
-  (3003, [[(2,6), (3,5), (6,4), (10,3), (20,2)], [(2,7), (3,5), (5,4), (11,3), (26,2)], [(2,7), (3,6), (5,4), (39,2)]]),
-  (3004, [[(2,5), (4,4), (6,3), (50,2)], [(2,5), (6,4), (10,3), (26,2)], [(2,9), (3,5), (6,4), (8,3), (21,2)]]),
-  (3005, [[(2,8), (3,5), (4,4), (9,3), (39,2)], [(2,8), (3,5), (5,4), (8,3), (37,2)], [(2,8), (3,6), (4,4), (42,2)]]),
-  (3006, [[(2,10), (3,5), (6,4), (7,3), (10,2)], [(1,9), (2,8), (3,5), (4,4), (9,3), (39,2)], [(1,9), (2,8), (3,5), (5,4), (8,3), (37,2)]]),
-  (3007, [[(2,6), (3,3), (54,2)], [(2,6), (3,5), (4,4), (10,3), (38,2)], [(2,6), (3,5), (11,3), (37,2)]]),
-  (3008, [[(2,6), (3,5), (6,4), (9,3), (26,2)], [(2,6), (7,3), (51,2)], [(2,7), (3,6), (4,5), (7,3), (28,2)]]),
-  (3009, [[(2,5), (4,4), (8,3), (47,2)], [(2,5), (6,4), (41,2)], [(2,5), (7,4), (24,2)]]),
-  (3010, [[(2,5), (5,4), (12,3), (25,2)], [(2,7), (3,6), (4,4), (6,3), (41,2)], [(2,7), (3,6), (4,4), (12,3), (13,2)]]),
-  (3011, [[(2,6), (3,5), (4,4), (8,3), (44,2)], [(2,6), (3,5), (52,2)], [(2,7), (3,6), (4,5), (5,4), (6,3), (17,2)]]),
-  (3012, [[(2,5), (4,3), (54,2)], [(2,5), (5,4), (11,3), (32,2)], [(2,6), (4,5), (12,3), (14,2)]]),
-  (3013, [[(2,5), (13,3), (28,2)], [(2,7), (3,5), (5,4), (12,3), (17,2)], [(2,7), (3,6), (4,4), (10,3), (30,2)]]),
-  (3014, [[(2,5), (4,4), (5,3), (51,2)], [(2,5), (4,4), (13,3), (23,2)], [(2,10), (4,5), (5,3), (29,2)]]),
-  (3015, [[(2,6), (3,5), (6,4), (8,3), (30,2)], [(2,6), (6,4), (11,3), (18,2)], [(2,8), (3,6), (5,4), (9,3), (26,2)]]),
-  (3016, [[(2,4), (14,3), (16,2)], [(2,6), (3,5), (4,4), (13,3), (16,2)], [(2,6), (4,5), (6,4), (7,3), (17,2)]]),
-  (3017, [[(2,6), (4,5), (5,4), (7,3), (31,2)], [(2,6), (4,5), (6,4), (8,3), (11,2)], [(2,6), (12,3), (35,2)]]),
-  (3018, [[(2,5), (5,4), (8,3), (43,2)], [(2,5), (6,4), (9,3), (31,2)], [(2,6), (3,4), (4,3), (53,2)]]),
-  (3019, [[(2,8), (3,5), (6,3), (48,2)], [(2,8), (3,6), (4,5), (5,4), (6,3), (13,2)], [(2,8), (3,7), (24,2)]]),
-  (3020, [[(2,5), (6,4), (11,3), (19,2)], [(2,6), (3,5), (4,4), (12,3), (27,2)], [(2,6), (4,4), (11,3), (37,2)]]),
-  (3021, [[(2,6), (3,5), (5,4), (10,3), (33,2)], [(2,6), (3,5), (5,4), (12,3), (19,2)], [(2,6), (5,4), (6,3), (46,2)]]),
-  (3022, [[(2,6), (3,5), (4,4), (7,3), (46,2)], [(2,7), (4,4), (13,3), (21,2)], [(2,8), (3,6), (5,4), (8,3), (30,2)]]),
-  (3023, [[(2,6), (3,5), (6,3), (50,2)], [(2,8), (3,7), (4,4), (18,2)], [(2,9), (3,7), (18,2)]]),
-  (3024, [[(2,6), (4,4), (52,2)], [(2,6), (4,5), (44,2)], [(2,7), (4,5), (6,4), (24,2)]]),
-  (3025, [[(2,5), (5,4), (7,3), (45,2)], [(2,7), (3,4), (8,3), (48,2)], [(2,7), (3,6), (4,5), (10,3), (12,2)]]),
-  (3026, [[(2,5), (3,4), (8,3), (49,2)], [(2,5), (5,4), (10,3), (37,2)], [(2,5), (7,4), (8,3), (9,2)]]),
-  (3027, [[(2,8), (3,6), (4,5), (9,3), (17,2)], [(2,8), (6,4), (11,3), (12,2)], [(2,10), (3,5), (6,4), (7,3), (11,2)]]),
-  (3028, [[(2,4), (8,3), (50,2)], [(2,4), (11,3), (41,2)], [(2,6), (3,5), (8,3), (47,2)]]),
-  (3029, [[(2,5), (3,4), (54,2)], [(2,6), (3,4), (12,3), (34,2)], [(2,7), (3,5), (5,4), (8,3), (39,2)]]),
-  (3030, [[(2,6), (3,5), (5,4), (9,3), (37,2)], [(2,7), (3,6), (4,5), (5,3), (32,2)], [(2,7), (3,6), (9,3), (38,2)]]),
-  (3031, [[(2,6), (4,5), (7,3), (40,2)], [(2,7), (3,4), (13,3), (25,2)], [(2,7), (3,5), (4,4), (12,3), (26,2)]]),
-  (3032, [[(2,5), (4,4), (7,3), (49,2)], [(2,5), (4,4), (14,3)], [(2,5), (14,3), (16,2)]]),
-  (3033, [[(2,3), (55,2)], [(2,5), (3,4), (6,3), (52,2)], [(2,6), (3,5), (5,3), (51,2)]]),
-  (3034, [[(2,7), (3,5), (6,4), (7,3), (32,2)], [(2,8), (3,5), (4,4), (7,3), (44,2)], [(2,8), (3,6), (4,5), (5,3), (30,2)]]),
-  (3035, [[(2,6), (3,5), (6,4), (7,3), (33,2)], [(2,7), (3,6), (4,5), (5,4), (23,2)], [(2,7), (4,5), (5,4), (9,3), (23,2)]]),
-  (3036, [[(2,6), (4,4), (6,3), (50,2)], [(2,6), (6,4), (10,3), (26,2)], [(2,7), (3,5), (4,3), (51,2)]]),
-  (3037, [[(2,6), (4,5), (5,4), (10,3), (18,2)], [(2,7), (3,5), (4,4), (9,3), (41,2)], [(2,7), (3,6), (4,3), (46,2)]]),
-  (3038, [[(2,7), (3,4), (5,3), (52,2)], [(2,7), (3,6), (5,4), (11,3), (15,2)], [(2,8), (3,5), (6,4), (7,3), (30,2)]]),
-  (3039, [[(2,5), (3,4), (13,3), (27,2)], [(2,6), (3,5), (5,4), (7,3), (42,2)], [(2,9), (3,3), (50,2)]]),
-  (3040, [[(2,4), (12,3), (36,2)], [(2,5), (4,4), (12,3), (32,2)], [(2,5), (6,4), (7,3), (37,2)]]),
-  (3041, [[(2,4), (6,3), (53,2)], [(2,4), (10,3), (45,2)], [(2,4), (55,2)]]),
-  (3042, [[(2,5), (4,4), (9,3), (45,2)], [(2,6), (4,5), (9,3), (35,2)], [(2,6), (5,4), (12,3), (25,2)]]),
-  (3043, [[(2,9), (3,6), (5,4), (6,3), (31,2)], [(3,6), (6,4), (9,3), (17,2)], [(1,6), (2,5), (4,4), (9,3), (45,2)]]),
-  (3044, [[(2,5), (3,4), (11,3), (40,2)], [(2,5), (8,3), (50,2)], [(2,5), (11,3), (41,2)]]),
-  (3045, [[(2,5), (7,4), (8,3), (10,2)], [(2,6), (13,3), (28,2)], [(2,7), (3,6), (4,5), (5,4), (7,3), (14,2)]]),
-  (3046, [[(2,6), (4,4), (5,3), (51,2)], [(2,6), (4,4), (13,3), (23,2)], [(2,7), (3,6), (4,5), (5,4), (6,3), (18,2)]]),
-  (3047, [[(2,5), (3,4), (5,3), (53,2)], [(2,6), (3,5), (5,4), (11,3), (28,2)], [(2,6), (3,5), (6,4), (38,2)]]),
-  (3048, [[(2,6), (3,5), (5,4), (46,2)], [(2,7), (3,5), (5,4), (12,3), (18,2)], [(2,7), (6,3), (52,2)]]),
-  (3049, [[(2,4), (9,3), (48,2)], [(2,4), (14,3), (17,2)], [(2,5), (3,4), (10,3), (44,2)]]),
-  (3050, [[(2,5), (5,4), (13,3), (14,2)], [(2,6), (3,5), (4,4), (11,3), (34,2)], [(2,6), (5,4), (8,3), (43,2)]]),
-  (3051, [[(2,5), (3,4), (9,3), (47,2)], [(2,6), (3,5), (7,3), (49,2)], [(2,6), (3,5), (14,3)]]),
-  (3052, [[(2,5), (4,4), (10,3), (42,2)], [(2,6), (6,4), (11,3), (19,2)], [(2,7), (3,4), (7,3), (50,2)]]),
-  (3053, [[(2,7), (3,6), (6,4), (30,2)], [(2,7), (6,4), (9,3), (30,2)], [(2,8), (3,4), (6,3), (50,2)]]),
-  (3054, [[(2,4), (13,3), (29,2)], [(2,7), (3,4), (9,3), (46,2)], [(2,7), (3,6), (13,3)]]),
-  (3055, [[(2,8), (3,5), (11,3), (35,2)], [(2,8), (3,7), (8,3), (10,2)], [(2,9), (3,7), (4,4), (10,2)]]),
-  (3056, [[(2,5), (6,4), (12,3)], [(2,5), (12,3), (36,2)], [(2,6), (3,5), (4,4), (9,3), (42,2)]]),
-  (3057, [[(2,4), (5,3), (54,2)], [(2,5), (3,4), (7,3), (51,2)], [(2,5), (6,3), (53,2)]]),
-  (3058, [[(2,5), (5,4), (49,2)], [(2,5), (7,4), (25,2)], [(2,6), (3,4), (8,3), (49,2)]]),
-  (3059, [[(2,5), (6,4), (11,3), (20,2)], [(2,6), (3,5), (12,3), (32,2)], [(2,7), (4,5), (11,3), (24,2)]]),
-  (3060, [[(2,6), (3,5), (5,4), (12,3), (20,2)], [(2,6), (4,5), (6,4), (26,2)], [(2,7), (3,5), (12,3), (31,2)]]),
-  (3061, [[(2,5), (4,4), (13,3), (24,2)], [(2,5), (5,4), (12,3), (26,2)], [(2,6), (3,4), (54,2)]]),
-  (3062, [[(2,6), (4,5), (5,3), (43,2)], [(2,7), (5,3), (53,2)], [(2,8), (3,6), (4,5), (9,3), (18,2)]]),
-  (3063, [[(2,4), (7,3), (52,2)], [(2,5), (4,4), (11,3), (38,2)], [(2,6), (3,5), (4,4), (50,2)]]),
-  (3064, [[(2,6), (4,4), (7,3), (49,2)], [(2,6), (4,4), (14,3)], [(2,6), (14,3), (16,2)]]),
-  (3065, [[(2,5), (6,4), (8,3), (35,2)], [(2,5), (9,3), (48,2)], [(2,5), (14,3), (17,2)]]),
-  (3066, [[(2,5), (3,4), (12,3), (35,2)], [(2,5), (7,4), (8,3), (11,2)], [(2,6), (4,5), (5,4), (8,3), (29,2)]]),
-  (3067, [[(2,5), (5,4), (9,3), (41,2)], [(2,6), (4,5), (5,4), (9,3), (25,2)], [(2,7), (3,5), (6,4), (10,3), (20,2)]]),
-  (3068, [[(2,4), (3,3), (55,2)], [(2,6), (4,5), (6,3), (42,2)], [(2,8), (3,5), (12,3), (29,2)]]),
-  (3069, [[(2,6), (3,5), (7,4), (19,2)], [(2,7), (3,6), (4,4), (8,3), (38,2)], [(2,7), (3,6), (4,4), (11,3), (25,2)]]),
-  (3070, [[(2,5), (13,3), (29,2)], [(2,8), (4,4), (13,3), (19,2)], [(2,9), (3,5), (5,4), (9,3), (31,2)]]),
-  (3071, [[(2,6), (3,4), (13,3), (27,2)], [(2,6), (3,5), (10,3), (42,2)], [(2,7), (3,3), (54,2)]]),
-  (3072, [[(2,6), (4,4), (12,3), (32,2)], [(2,6), (4,5), (12,3), (16,2)], [(2,6), (6,4), (7,3), (37,2)]]),
-  (3073, [[(2,5), (5,3), (54,2)], [(2,7), (4,4), (12,3), (31,2)], [(2,7), (4,5), (5,4), (8,3), (28,2)]]),
-  (3074, [[(2,6), (4,4), (9,3), (45,2)], [(2,6), (4,5), (5,4), (10,3), (19,2)], [(2,7), (3,6), (4,4), (10,3), (31,2)]]),
-  (3075, [[(2,6), (3,5), (4,3), (52,2)], [(2,6), (3,5), (4,4), (12,3), (28,2)], [(2,7), (3,5), (4,4), (8,3), (44,2)]]),
-  (3076, [[(2,6), (3,4), (11,3), (40,2)], [(2,6), (3,5), (6,4), (8,3), (31,2)], [(2,6), (8,3), (50,2)]]),
-  (3077, [[(2,5), (5,4), (11,3), (33,2)], [(2,6), (7,4), (8,3), (10,2)], [(2,7), (3,6), (4,5), (10,3), (14,2)]]),
-  (3078, [[(2,6), (3,5), (6,4), (11,3), (12,2)], [(2,7), (3,6), (6,4), (9,3), (14,2)], [(2,8), (3,5), (5,4), (9,3), (35,2)]]),
-  (3079, [[(2,5), (5,4), (13,3), (15,2)], [(2,5), (7,3), (52,2)], [(2,6), (3,4), (5,3), (53,2)]]),
-  (3080, [[(2,6), (3,5), (13,3), (24,2)], [(2,6), (4,5), (5,4), (7,3), (32,2)], [(2,7), (3,5), (4,4), (13,3), (16,2)]]),
-  (3081, [[(2,5), (6,4), (9,3), (32,2)], [(2,6), (3,4), (10,3), (44,2)], [(2,7), (4,5), (5,4), (7,3), (31,2)]]),
-  (3082, [[(2,5), (3,4), (14,3), (15,2)], [(2,5), (5,4), (6,3), (47,2)], [(2,6), (3,5), (11,3), (38,2)]]),
-  (3083, [[(2,6), (3,4), (9,3), (47,2)], [(2,6), (3,5), (4,4), (6,3), (48,2)], [(2,7), (3,6), (4,5), (5,4), (6,3), (19,2)]]),
-  (3084, [[(2,4), (14,3), (18,2)], [(2,5), (3,3), (55,2)], [(2,6), (3,5), (4,4), (10,3), (39,2)]]),
-  (3085, [[(2,6), (4,5), (5,4), (6,3), (34,2)], [(2,7), (3,5), (5,4), (10,3), (33,2)], [(2,7), (3,5), (5,4), (12,3), (19,2)]]),
-  (3086, [[(2,7), (3,5), (4,4), (7,3), (46,2)], [(2,8), (4,5), (5,3), (41,2)], [(2,9), (3,4), (9,3), (42,2)]]),
-  (3087, [[(2,6), (3,5), (6,4), (10,3), (22,2)], [(2,7), (3,5), (6,3), (50,2)], [(2,7), (3,6), (4,4), (5,3), (43,2)]]),
-  (3088, [[(2,6), (3,5), (5,4), (10,3), (34,2)], [(2,6), (4,5), (6,4), (7,3), (19,2)], [(2,6), (6,4), (12,3)]]),
-  (3089, [[(2,5), (7,4), (8,3), (12,2)], [(2,6), (3,4), (7,3), (51,2)], [(2,6), (3,5), (4,4), (5,3), (49,2)]]),
-  (3090, [[(2,6), (5,4), (49,2)], [(2,6), (7,4), (25,2)], [(2,8), (3,6), (4,4), (43,2)]]),
-  (3091, [[(2,6), (6,4), (11,3), (20,2)], [(2,8), (3,4), (9,3), (45,2)], [(2,8), (3,5), (6,4), (8,3), (28,2)]]),
-  (3092, [[(2,5), (6,4), (42,2)], [(2,6), (4,5), (6,4), (8,3), (14,2)], [(2,7), (3,5), (8,3), (47,2)]]),
-  (3093, [[(2,5), (3,4), (4,3), (54,2)], [(2,6), (4,4), (13,3), (24,2)], [(2,6), (5,4), (12,3), (26,2)]]),
-  (3094, [[(2,5), (3,4), (13,3), (28,2)], [(2,7), (3,5), (5,4), (9,3), (37,2)], [(2,7), (3,6), (4,5), (9,3), (22,2)]]),
-  (3095, [[(2,6), (4,4), (11,3), (38,2)], [(2,6), (4,5), (11,3), (26,2)], [(2,7), (3,6), (4,5), (5,3), (33,2)]]),
-  (3096, [[(2,7), (3,5), (7,4), (18,2)], [(2,8), (3,5), (7,4), (14,2)], [(2,8), (3,5), (13,3), (20,2)]]),
-  (3097, [[(2,5), (4,4), (53,2)], [(2,6), (6,4), (8,3), (35,2)], [(2,6), (9,3), (48,2)]]),
-  (3098, [[(2,6), (3,4), (12,3), (35,2)], [(2,6), (7,4), (8,3), (11,2)], [(2,7), (3,6), (5,3), (46,2)]]),
-  (3099, [[(2,6), (5,4), (9,3), (41,2)], [(2,7), (3,5), (6,4), (7,3), (33,2)], [(2,7), (3,6), (4,5), (5,4), (8,3), (9,2)]]),
-  (3100, [[(2,5), (6,4), (11,3), (21,2)], [(2,5), (14,3), (18,2)], [(2,6), (3,5), (4,4), (8,3), (45,2)]]),
-  (3101, [[(2,5), (5,4), (10,3), (38,2)], [(2,6), (3,5), (5,4), (12,3), (21,2)], [(2,7), (4,5), (5,4), (10,3), (18,2)]]),
-  (3102, [[(2,6), (3,5), (6,4), (7,3), (34,2)], [(2,6), (13,3), (29,2)], [(2,7), (3,6), (5,4), (11,3), (17,2)]]),
-  (3103, [[(2,6), (3,5), (6,4), (11,3), (13,2)], [(2,7), (3,5), (5,4), (7,3), (42,2)], [(2,10), (3,6), (5,3), (35,2)]]),
-  (3104, [[(2,5), (4,4), (8,3), (48,2)], [(2,6), (3,5), (5,4), (11,3), (29,2)], [(2,7), (4,5), (6,4), (8,3), (12,2)]]),
-  (3105, [[(2,4), (4,3), (55,2)], [(2,5), (4,4), (6,3), (51,2)], [(2,5), (4,4), (12,3), (33,2)]]),
-  (3106, [[(2,7), (3,6), (4,5), (10,3), (15,2)], [(2,7), (3,6), (4,5), (35,2)], [(2,7), (3,6), (6,4), (8,3), (21,2)]]),
-  (3107, [[(2,7), (3,6), (5,4), (10,3), (25,2)], [(2,7), (3,6), (6,4), (9,3), (15,2)], [(2,7), (3,6), (9,3), (39,2)]]),
-  (3108, [[(2,6), (3,5), (7,4), (20,2)], [(2,7), (3,5), (5,4), (8,3), (40,2)], [(2,7), (3,5), (6,4), (10,3), (21,2)]]),
-  (3109, [[(2,5), (7,4), (26,2)], [(2,6), (5,4), (11,3), (33,2)], [(2,7), (13,3), (28,2)]]),
-  (3110, [[(2,5), (4,4), (13,3), (25,2)], [(2,5), (5,4), (13,3), (16,2)], [(2,7), (4,4), (5,3), (51,2)]]),
-  (3111, [[(2,4), (11,3), (42,2)], [(2,6), (5,4), (13,3), (15,2)], [(2,6), (7,3), (52,2)]]),
-  (3112, [[(2,5), (6,4), (10,3), (28,2)], [(2,6), (4,5), (7,3), (41,2)], [(2,6), (4,5), (10,3), (32,2)]]),
-  (3113, [[(2,4), (12,3), (37,2)], [(2,4), (13,3), (30,2)], [(2,5), (3,4), (14,3), (16,2)]]),
-  (3114, [[(2,5), (5,4), (12,3), (27,2)], [(2,5), (7,4), (8,3), (13,2)], [(2,6), (3,4), (14,3), (15,2)]]),
-  (3115, [[(2,5), (6,4), (7,3), (38,2)], [(2,6), (3,5), (4,4), (7,3), (47,2)], [(2,7), (3,5), (7,3), (49,2)]]),
-  (3116, [[(2,5), (5,4), (7,3), (46,2)], [(2,6), (3,3), (55,2)], [(2,6), (3,5), (6,4), (9,3), (28,2)]]),
-  (3117, [[(2,5), (4,4), (5,3), (52,2)], [(2,8), (3,6), (6,4), (8,3), (18,2)], [(2,8), (3,7), (5,4), (7,2)]]),
-  (3118, [[(2,6), (4,5), (5,4), (9,3), (26,2)], [(2,7), (3,6), (4,5), (5,4), (8,3), (10,2)], [(2,8), (3,6), (4,5), (5,4), (22,2)]]),
-  (3119, [[(2,6), (3,5), (4,4), (11,3), (35,2)], [(2,8), (3,5), (6,4), (10,3), (18,2)], [(2,8), (3,7), (26,2)]]),
-  (3120, [[(2,7), (3,5), (4,4), (9,3), (42,2)], [(2,7), (3,6), (4,4), (11,3), (26,2)], [(2,8), (6,4), (7,3), (35,2)]]),
-  (3121, [[(2,4), (14,3), (19,2)], [(2,5), (4,3), (55,2)], [(2,6), (3,5), (4,4), (13,3), (19,2)]]),
-  (3122, [[(2,7), (3,4), (8,3), (49,2)], [(2,7), (3,6), (4,5), (5,4), (6,3), (20,2)], [(2,7), (3,6), (4,5), (8,3), (27,2)]]),
-  (3123, [[(2,6), (3,5), (8,3), (48,2)], [(2,7), (3,5), (12,3), (32,2)], [(2,8), (3,5), (4,4), (7,3), (45,2)]]),
-  (3124, [[(2,6), (3,5), (5,4), (7,3), (43,2)], [(2,6), (3,5), (6,3), (51,2)], [(2,6), (3,5), (6,4), (39,2)]]),
-  (3125, [[(2,5), (3,4), (8,3), (50,2)], [(2,5), (3,4), (11,3), (41,2)], [(2,6), (3,4), (4,3), (54,2)]]),
-  (3126, [[(2,6), (3,4), (13,3), (28,2)], [(2,7), (4,5), (5,3), (43,2)], [(2,8), (3,5), (6,4), (11,3)]]),
-  (3127, [[(2,5), (11,3), (42,2)], [(2,6), (4,5), (6,4), (7,3), (20,2)], [(2,7), (3,5), (4,4), (50,2)]]),
-  (3128, [[(2,7), (4,4), (7,3), (49,2)], [(2,7), (4,4), (14,3)], [(2,7), (14,3), (16,2)]]),
-  (3129, [[(2,4), (8,3), (51,2)], [(2,5), (12,3), (37,2)], [(2,5), (13,3), (30,2)]]),
-  (3130, [[(2,6), (3,5), (6,4), (11,3), (14,2)], [(2,7), (3,6), (4,3), (47,2)], [(2,7), (3,6), (4,4), (12,3), (17,2)]]),
-  (3131, [[(2,5), (4,4), (7,3), (50,2)], [(2,7), (3,6), (4,5), (5,4), (25,2)], [(2,7), (4,5), (5,4), (9,3), (25,2)]]),
-  (3132, [[(2,4), (10,3), (46,2)], [(2,6), (3,5), (4,4), (12,3), (29,2)], [(2,6), (3,5), (6,4), (10,3), (23,2)]]),
-  (3133, [[(2,5), (4,4), (9,3), (46,2)], [(2,6), (5,4), (10,3), (38,2)], [(2,7), (3,5), (7,4), (19,2)]]),
-  (3134, [[(2,10), (4,5), (5,3), (31,2)], [(2,11), (5,3), (31,2)], [(1,6), (2,5), (4,4), (9,3), (46,2)]]),
-  (3135, [[(2,7), (3,4), (13,3), (27,2)], [(2,7), (3,5), (10,3), (42,2)], [(2,8), (3,6), (5,3), (45,2)]]),
-  (3136, [[(2,5), (6,4), (8,3), (36,2)], [(2,6), (3,5), (5,3), (52,2)], [(2,6), (4,4), (8,3), (48,2)]]),
-  (3137, [[(2,5), (3,4), (12,3), (36,2)], [(2,5), (4,4), (10,3), (43,2)], [(2,5), (14,3), (19,2)]]),
-  (3138, [[(2,5), (3,4), (6,3), (53,2)], [(2,5), (3,4), (10,3), (45,2)], [(2,5), (3,4), (55,2)]]),
-  (3139, [[(2,6), (3,5), (6,4), (8,3), (32,2)], [(2,7), (3,5), (4,3), (52,2)], [(2,7), (3,5), (4,4), (12,3), (28,2)]]),
-  (3140, [[(2,5), (4,4), (11,3), (39,2)], [(2,6), (4,5), (12,3), (18,2)], [(2,7), (3,4), (11,3), (40,2)]]),
-  (3141, [[(2,5), (7,4), (8,3), (14,2)], [(2,6), (3,5), (4,4), (9,3), (43,2)], [(2,6), (3,5), (5,4), (47,2)]]),
-  (3142, [[(2,6), (4,4), (13,3), (25,2)], [(2,6), (5,4), (13,3), (16,2)], [(2,7), (3,5), (6,4), (11,3), (12,2)]]),
-  (3143, [[(2,5), (5,4), (13,3), (17,2)], [(2,5), (6,4), (11,3), (22,2)], [(2,7), (3,4), (5,3), (53,2)]]),
-  (3144, [[(2,3), (56,2)], [(2,5), (5,4), (11,3), (34,2)], [(2,6), (3,5), (5,4), (12,3), (22,2)]]),
-  (3145, [[(2,5), (8,3), (51,2)], [(2,6), (3,4), (14,3), (16,2)], [(2,6), (4,5), (5,4), (7,3), (33,2)]]),
-  (3146, [[(2,4), (9,3), (49,2)], [(2,5), (3,4), (9,3), (48,2)], [(2,5), (3,4), (14,3), (17,2)]]),
-  (3147, [[(2,6), (6,4), (7,3), (38,2)], [(2,7), (3,4), (9,3), (47,2)], [(2,7), (3,5), (4,4), (6,3), (48,2)]]),
-  (3148, [[(2,4), (6,3), (54,2)], [(2,5), (10,3), (46,2)], [(2,6), (4,5), (11,3), (27,2)]]),
-  (3149, [[(2,6), (3,5), (7,4), (21,2)], [(2,6), (4,4), (5,3), (52,2)], [(2,6), (4,5), (5,3), (44,2)]]),
-  (3150, [[(2,5), (5,4), (9,3), (42,2)], [(2,6), (3,5), (7,3), (50,2)], [(2,7), (3,6), (5,4), (8,3), (34,2)]]),
-  (3151, [[(2,5), (3,4), (13,3), (29,2)], [(2,7), (3,5), (6,4), (10,3), (22,2)], [(2,8), (3,7), (8,3), (14,2)]]),
-  (3152, [[(2,4), (56,2)], [(2,6), (3,5), (9,3), (46,2)], [(2,6), (4,5), (6,4), (8,3), (16,2)]]),
-  (3153, [[(2,6), (4,3), (55,2)], [(2,6), (4,5), (6,3), (43,2)], [(2,7), (3,4), (7,3), (51,2)]]),
-  (3154, [[(2,5), (3,4), (5,3), (54,2)], [(2,6), (4,5), (5,4), (6,3), (35,2)], [(2,6), (4,5), (5,4), (10,3), (21,2)]]),
-  (3155, [[(2,7), (6,4), (11,3), (20,2)], [(2,9), (3,6), (4,5), (5,4), (6,3), (7,2)], [(2,9), (3,6), (5,4), (10,3), (17,2)]]),
-  (3156, [[(2,6), (3,5), (10,3), (43,2)], [(2,7), (4,5), (6,4), (8,3), (14,2)], [(2,8), (3,5), (4,4), (49,2)]]),
-  (3157, [[(2,5), (5,4), (50,2)], [(2,6), (3,4), (8,3), (50,2)], [(2,6), (3,4), (11,3), (41,2)]]),
-  (3158, [[(2,7), (3,6), (5,4), (10,3), (26,2)], [(2,8), (3,6), (4,5), (5,3), (32,2)], [(2,8), (3,6), (9,3), (38,2)]]),
-  (3159, [[(2,6), (3,5), (6,4), (11,3), (15,2)], [(2,6), (3,5), (11,3), (39,2)], [(2,6), (11,3), (42,2)]]),
-  (3160, [[(2,4), (14,3), (20,2)], [(2,5), (3,4), (7,3), (52,2)], [(2,6), (3,5), (4,4), (13,3), (20,2)]]),
-  (3161, [[(2,5), (4,4), (13,3), (26,2)], [(2,6), (12,3), (37,2)], [(2,6), (13,3), (30,2)]]),
-  (3162, [[(2,5), (7,4), (9,3)], [(2,5), (7,4), (27,2)], [(2,5), (9,3), (49,2)]]),
-  (3163, [[(2,6), (3,5), (4,4), (10,3), (40,2)], [(2,6), (3,5), (5,4), (11,3), (30,2)], [(2,6), (4,4), (7,3), (50,2)]]),
-  (3164, [[(2,5), (6,3), (54,2)], [(2,6), (3,5), (4,4), (51,2)], [(2,7), (3,5), (4,4), (8,3), (45,2)]]),
-  (3165, [[(2,6), (4,4), (9,3), (46,2)], [(2,7), (3,5), (5,4), (12,3), (21,2)], [(2,7), (3,6), (4,4), (12,3), (18,2)]]),
-  (3166, [[(2,4), (5,3), (55,2)], [(2,7), (3,5), (6,4), (7,3), (34,2)], [(2,7), (13,3), (29,2)]]),
-  (3167, [[(2,7), (3,5), (6,4), (11,3), (13,2)], [(2,9), (3,5), (4,4), (10,3), (34,2)], [(2,9), (3,5), (5,4), (7,3), (38,2)]]),
-  (3168, [[(2,4), (7,3), (53,2)], [(2,5), (56,2)], [(2,6), (4,5), (6,4), (7,3), (21,2)]]),
-  (3169, [[(2,5), (5,4), (12,3), (28,2)], [(2,5), (6,4), (10,3), (29,2)], [(2,6), (3,4), (12,3), (36,2)]]),
-  (3170, [[(2,5), (7,4), (8,3), (15,2)], [(2,6), (3,4), (6,3), (53,2)], [(2,6), (3,4), (10,3), (45,2)]]),
-  (3171, [[(2,6), (3,5), (6,4), (7,3), (35,2)], [(2,6), (4,5), (5,4), (9,3), (27,2)], [(2,7), (3,6), (6,4), (9,3), (17,2)]]),
-  (3172, [[(2,5), (4,4), (12,3), (34,2)], [(2,6), (4,4), (11,3), (39,2)], [(2,7), (3,5), (7,4), (20,2)]]),
-  (3173, [[(2,6), (3,5), (5,4), (6,3), (45,2)], [(2,6), (3,5), (6,4), (9,3), (29,2)], [(2,6), (7,4), (8,3), (14,2)]]),
-  (3174, [[(2,4), (13,3), (31,2)], [(2,7), (3,6), (4,4), (5,3), (44,2)], [(2,7), (3,6), (5,4), (11,3), (19,2)]]),
-  (3175, [[(2,6), (5,4), (13,3), (17,2)], [(2,6), (6,4), (11,3), (22,2)], [(2,7), (5,4), (13,3), (15,2)]]),
-  (3176, [[(2,5), (14,3), (20,2)], [(2,6), (5,4), (11,3), (34,2)], [(2,7), (4,5), (7,3), (41,2)]]),
-  (3177, [[(2,5), (5,4), (6,3), (48,2)], [(2,5), (6,4), (43,2)], [(2,6), (4,5), (10,3), (33,2)]]),
-  (3178, [[(2,5), (5,4), (10,3), (39,2)], [(2,5), (5,4), (13,3), (18,2)], [(2,6), (3,4), (9,3), (48,2)]]),
-  (3179, [[(2,4), (3,3), (56,2)], [(2,6), (3,5), (6,4), (10,3), (24,2)], [(2,7), (3,5), (4,4), (7,3), (47,2)]]),
-  (3180, [[(2,6), (3,5), (4,3), (53,2)], [(2,6), (3,5), (4,4), (6,3), (49,2)], [(2,6), (3,5), (13,3), (26,2)]]),
-  (3181, [[(2,5), (3,4), (14,3), (18,2)], [(2,8), (3,6), (6,4), (30,2)], [(2,8), (6,4), (9,3), (30,2)]]),
-  (3182, [[(2,5), (5,3), (55,2)], [(2,6), (3,5), (5,4), (9,3), (39,2)], [(2,6), (5,4), (9,3), (42,2)]]),
-  (3183, [[(2,6), (3,4), (13,3), (29,2)], [(2,7), (3,5), (4,4), (11,3), (35,2)], [(2,8), (3,7), (4,3), (26,2)]]),
-  (3184, [[(2,5), (7,3), (53,2)], [(2,8), (3,5), (4,4), (5,3), (48,2)], [(2,8), (3,5), (5,4), (11,3), (27,2)]]),
-  (3185, [[(2,6), (4,5), (6,4), (8,3), (17,2)], [(2,7), (3,5), (4,4), (13,3), (19,2)], [(2,7), (3,6), (4,5), (7,3), (31,2)]]),
-  (3186, [[(2,6), (3,4), (5,3), (54,2)], [(2,6), (4,5), (5,4), (8,3), (31,2)], [(2,6), (4,5), (9,3), (37,2)]]),
-  (3187, [[(2,7), (3,5), (8,3), (48,2)], [(2,7), (3,6), (4,5), (5,4), (8,3), (13,2)], [(2,8), (4,5), (11,3), (24,2)]]),
-  (3188, [[(2,4), (12,3), (38,2)], [(2,5), (6,4), (11,3), (23,2)], [(2,6), (3,5), (4,4), (5,3), (50,2)]]),
-  (3189, [[(2,6), (3,5), (5,4), (12,3), (23,2)], [(2,6), (5,4), (50,2)], [(2,6), (5,5)]]),
-  (3190, [[(2,5), (13,3), (31,2)], [(2,6), (3,5), (4,4), (11,3), (36,2)], [(2,6), (3,5), (6,4), (11,3), (16,2)]]),
-  (3191, [[(2,6), (3,5), (4,4), (8,3), (46,2)], [(2,6), (3,5), (4,4), (12,3), (30,2)], [(2,6), (3,5), (12,3), (34,2)]]),
-  (3192, [[(2,5), (6,4), (7,3), (39,2)], [(2,6), (3,4), (7,3), (52,2)], [(2,6), (3,5), (7,4), (22,2)]]),
-  (3193, [[(2,6), (4,4), (13,3), (26,2)], [(2,7), (3,5), (5,4), (13,3)], [(2,7), (3,5), (13,3), (25,2)]]),
-  (3194, [[(2,5), (5,4), (8,3), (45,2)], [(2,6), (7,4), (9,3)], [(2,6), (7,4), (27,2)]]),
-  (3195, [[(2,5), (3,3), (56,2)], [(2,6), (4,5), (7,3), (42,2)], [(2,8), (3,5), (6,4), (10,3), (20,2)]]),
-  (3196, [[(2,4), (11,3), (43,2)], [(2,6), (6,3), (54,2)], [(2,7), (3,5), (4,4), (12,3), (29,2)]]),
-  (3197, [[(2,6), (4,5), (5,4), (10,3), (22,2)], [(2,7), (5,4), (10,3), (38,2)], [(2,8), (3,6), (4,4), (8,3), (38,2)]]),
-  (3198, [[(2,9), (3,5), (5,4), (9,3), (33,2)], [(1,7), (2,6), (4,5), (5,4), (10,3), (22,2)], [(1,8), (2,7), (5,4), (10,3), (38,2)]]),
-  (3199, [[(2,8), (3,3), (54,2)], [(2,8), (3,5), (4,4), (10,3), (38,2)], [(2,8), (3,5), (11,3), (37,2)]]),
+def rowB (n : ℕ) (e : List (List (ℕ × ℕ))) : Bool :=
+  match e with
+  | [a, b, c] => repB n a && repB n b && repB n c && a != b && a != c && b != c
+  | _ => n == 1542 || n == 1543
+
+theorem row_sound (n : ℕ) (e : List (List (ℕ × ℕ))) (h : rowB n e = true) :
+    (n = 1542 ∨ n = 1543) ∨ ∃ a b c, Rep n a ∧ Rep n b ∧ Rep n c ∧ a ≠ b ∧ a ≠ c ∧ b ≠ c := by
+  match e, h with
+  | [a, b, c], h =>
+    simp only [rowB, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    obtain ⟨⟨⟨⟨⟨ha, hb⟩, hc⟩, hab⟩, hac⟩, hbc⟩ := h
+    exact Or.inr ⟨a, b, c, rep_of n a ha, rep_of n b hb, rep_of n c hc, hab, hac, hbc⟩
+  | [], h => left; simpa [rowB] using h
+  | [_], h => left; simpa [rowB] using h
+  | [_, _], h => left; simpa [rowB] using h
+  | _ :: _ :: _ :: _ :: _, h => left; simpa [rowB] using h
+
+private def unpackRep (r : ℕ) : List (ℕ × ℕ) :=
+  let k := r % 1024
+  let rec go (n : ℕ) (p : ℕ) : List (ℕ × ℕ) :=
+    match n with
+    | 0 => []
+    | n + 1 =>
+        let q := p % 1024
+        (q / 16, q % 16) :: go n (p / 1024)
+  go k (r / 1024)
+
+private def decTable (l : List ℕ) : List (List (List (ℕ × ℕ))) :=
+  match l with
+  | 0 :: rest => [] :: decTable rest
+  | a :: b :: c :: rest => [unpackRep a, unpackRep b, unpackRep c] :: decTable rest
+  | _ => []
+
+def tb0 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  494903784151044, 0x24853110360a005, 477277221594116, 569203789827, 0xc218c4509804, 318948621983748, 637872934915, 424517876880388, 191230940163, 582847517726724, 424569382934532, 477328761199620, 0xc228c3509804, 620676291587, 345798387715, 639667202, 530088139463684, 311556086787, 620709843971, 389333504793604,
+  530070959595524, 0x588731103509c05, 0x7214c450a004, 0x28873110350a405, 0x688631103509805, 0x58863110350a005, 389333472289796, 565238152861700, 0x288931103509c05, 0x731103609c04, 603546750979, 363095691267, 0xd228c4409404, 371792841577476, 301406934307844, 0xb228c340a004, 565220972993540, 424552204114948, 187735042, 639668226,
+  637856159747, 582813159036932, 0x348931103509805, 406909552203780, 336608453762052, 0xd224c440d42605c06, 0x5c8540d42605c05, 0x4c8930d42706005, 618014709945348, 530037674645508, 586318649347, 569203790851, 0xc228c4409804, 345915824131, 637872935939, 547663162414084, 283849074449412, 512513133286404, 389316293467140, 354200638758916,
+  442161568977924, 406977196891140, 0x73150350a004, 0x648631103509c05, 512445488602116, 0x408631503509c05, 319033446537220, 565238168590340, 283763192928260, 547645982546948, 569170239491, 569170268163, 0x388731503509805, 336539735334916, 639683586, 512495970194436, 208410809347, 0x708531103509805, 635589716120580, 603546752003,
+  363095692291, 466158129155, 336625632580612, 336523629206532, 0x508831103509805, 0x2c873110350a405, 0xc210c350a804, 459736591930372, 639669250, 192254351363, 371792825849860, 0x2c8931103509c05, 0x688831102505805, 603529976835, 512461610459140, 500450763779, 431731300355, 618014696300548, 0x748531102806405, 565272511550468,
+  389317366160388, 442127226019844, 424517876881412, 191230941187, 0x6c8531103509c05, 637857207299, 0x608731103509805, 90250976259, 0x308731503509c05, 0x40863110350a405, 106356058115, 0xe228c4409404, 389350684660740, 547663146686468, 600439703770116, 620709844995, 336540808028164, 0xa224c5409404, 565238151815172, 0x9214c450a004,
+  655036026883, 530070960643076, 0x2c853110360a005, 0x388931103509805, 345817257987, 620693068803, 534860828675, 0xd228c4409804, 301389722983428, 466158130179, 371792841578500, 301406934308868, 208493645827, 512495954466820, 0xd224c340a404, 0xb228c3509c04, 0x3c883110350a005, 0xf220c350a404, 318999120352260, 586317602819,
+  0xa220c540a004, 0x408531103609c05, 622939138, 0x488831502505805, 618014709946372, 459736576202756, 0x821cc4509804, 569203791875, 354166312573956, 106372833283, 225590678531, 637872936963, 547663162415108, 442110062924804, 500451808259, 512513133287428, 442161568978948, 0x5c8731103509c05, 494886588555268, 380275560451,
+  0x3c8731503509805, 0xe218c4509804, 389385027621892, 0x448631503509c05, 0xb2150350a404, 582830354633732, 301355378972676, 0xf214c4509c04, 655036027907, 0xe228c3509804, 0x848531102505805, 512495970195460, 208410810371, 670756892596228, 534860829699, 635589716121604, 603546753027, 336625632581636, 0xd228c340a004, 0x1c863110360a005,
+  0xb224c5409404, 208493646851, 371792824803332, 0x6c8631103509805, 424501738248196, 459736591931396, 0x4c8631503509805, 0x34863150350a005, 0x1b218c440d42605c06, 637889712131, 0x30853110360a005, 354131921379332, 406908479511556, 494903784152068, 354166295798788, 565272511551492, 0x921cc4509804, 0xc218c4509c04, 354217818625028, 0xf228c4409404,
+  603514246147, 637857208323, 582847517727748, 424569382935556, 586383659011, 0xc228c3509c04, 653165781343236, 225673515011, 380275561475, 0x548831103509805, 600439703771140, 0x3c8931103509805, 301424081674244, 459753755022340, 0xa224c5409804, 0x621503609c04, 0x688631103509c05, 301355361150980, 0x688930d02505805, 389385011894276,
+  565238152862724, 0x208731103609c05, 582830338906116, 442144405888004, 283814748265476, 466158131203, 90233024586756, 0xd218c540a404, 0x40883110350a005, 551958913027, 0x34873110350a405, 655052804099, 242770547715, 547629860689924, 530105319330820, 0x248831503509805, 318999120353284, 637889713155, 0xb214c450a004, 0xb214c440a804,
+  600405345081348, 530037674646532, 586318650371, 620726620163, 565255348458500, 0xc228c4409c04, 656444418, 483337998339, 477328777974788, 336591306396676, 0xc224c5409404, 442110062925828, 530088156238852, 586383660035, 0x648731103509805, 225673516035, 0xf228c3509804, 603498518531, 389385027622916, 319033446538244,
+  448880745475, 635606895989764, 582830354634756, 0x588931102605c05, 655036028931, 0x388731503509c05, 0x34853110360a005, 0x708531103509c05, 0x488631503509c05, 0x38863150350a005, 656445442, 318947565017092, 534860830723, 0xd220c3609c04, 0x24863110360a005, 371741318750212, 0xb224c5409804, 208493647875, 0x508831103509c05, 655052805123,
+  192254352387, 0xd228c3509c04, 371792825850884, 670774072465412, 0xb30d02706004, 0, 0, 283849091224580, 620726621187, 0x288831503509805, 397455429635, 582864697594884, 483337999363, 653181902164996, 406977213666308, 0x608731103509c05
 ]
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-lemma table_all : ∀ e ∈ table,
-    (match e.2 with
-     | [a, b, c] => repOK e.1 a && repOK e.1 b && repOK e.1 c && (a != b) && (a != c) && (b != c)
-     | _ => false) = true := by
-  have h : table.all (fun e =>
-      match e.2 with
-      | [a, b, c] => repOK e.1 a && repOK e.1 b && repOK e.1 c && (a != b) && (a != c) && (b != c)
-      | _ => false) = true := by decide
-  intro e he
-  exact List.all_eq_true.mp h e he
+theorem ck0 : ∀ i < 100, rowB (1447 + i) (tb0.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
 
-lemma three_reps_ge3 {n : ℕ} {L1 L2 L3 : List (ℕ × ℕ)}
-    (h1 : Rep n L1) (h2 : Rep n L2) (h3 : Rep n L3)
-    (d12 : L1 ≠ L2) (d13 : L1 ≠ L3) (d23 : L2 ≠ L3) : 3 ≤ ways n := by
-  have hfin : {L : List (ℕ × ℕ) | Rep n L}.Finite := finite_rep n
-  have hsub : ({L1, L2, L3} : Set (List (ℕ × ℕ))) ⊆ {L : List (ℕ × ℕ) | Rep n L} := by
-    intro L hL
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hL
-    rcases hL with rfl | rfl | rfl
-    exacts [h1, h2, h3]
-  have hcard : ({L1, L2, L3} : Set (List (ℕ × ℕ))).ncard = 3 := by
-    rw [Set.ncard_insert_of_notMem (by simp [d12, d13]),
-        Set.ncard_insert_of_notMem (by simp [d23]), Set.ncard_singleton]
-  calc (3 : ℕ) = ({L1, L2, L3} : Set (List (ℕ × ℕ))).ncard := hcard.symm
-    _ ≤ ways n := Set.ncard_le_ncard hsub hfin
+def tb1 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  565255332730884, 0x60863110350a005, 0xf224c340a404, 0x408931103509805, 0x508631503509805, 477328762247172, 459702248969220, 620709846019, 0xc214c450a004, 459753755023364, 530088140511236, 389385010847748, 582830337859588, 371724107423748, 0x48863110350a405, 552040697859, 0xb21cc4509804, 0x388931103509c05, 259950416899, 656446466,
+  0xd228c4409c04, 618031889814532, 371810004669444, 0x3c8631103609c05, 0xd224c5409404, 512495954467844, 0x8c8630d02505805, 242770548739, 0x288731103609c05, 0x68853110350a005, 655037076483, 517631677443, 530105319331844, 637889714179, 424500665555972, 174100371459, 242853385219, 0x588831103509805, 618014709947396, 565255348459524,
+  283780372797444, 569203792899, 397455430659, 477328777975812, 406942870706180, 336591306397700, 0xc224c5409804, 512513133288452, 0x708631103509805, 0xa31103509804, 283849075496964, 672215896067, 0x448731503509805, 225673517059, 0x2c8831503509805, 406977197938692, 0xe220c3609c04, 635606895990788, 301355378973700, 0xb220c540d42605c06,
+  0xe228c3509c04, 0x28873150350a005, 311556101123, 552040698883, 512495970196484, 208410811395, 600422540678148, 354183492441092, 635589716122628, 336625632582660, 106388576259, 431748077571, 477345941066756, 477311582380036, 477311598121988, 260033253379, 655052806147, 380176996355, 0x4c8631503509c05, 0xf22cc2405404,
+  670774073515012, 336539751061508, 0xd214c450a004, 0xd214c440a804, 0xc21cc4509804, 637889728515, 0x4c8531142605c05, 424535056749572, 283849091225604, 620726622211, 301441277268996, 582864697595908, 483338000387, 653181902166020, 406977213667332, 637857209347, 620676292611, 0x3c873110350a405, 259933657091, 672215897091,
+  0x548831103509c05, 0xe228c4409c04, 0x448931103509805, 459702248970244, 600439703772164, 0xe224c5409404, 0x688731103509805, 0xa21503609c04, 0xa218c350a804, 466091038723, 0x388931502505805, 603563528195, 494920964019204, 620694115331, 655069581315, 259950417923, 656447490, 500517867523, 547697505375236, 618031889815556,
+  565222046734340, 0xd224c5409804, 565220972994564, 0xc22cc3409404, 260033254403, 0x788531103509805, 655037077507, 0x548631503509805, 517631678467, 363011811331, 363011838979, 670757967387652, 242853386243, 600405345082372, 0x48883110350a005, 414635298819, 547680342283268, 0xc21cc340a804, 582847534502916, 424569399710724,
+  301372558841860, 0xf220c3609c04, 442110062926852, 500451810307, 0x648731103509c05, 0x408731503509c05, 0xa21cc4509c04, 617997531125764, 301441261541380, 0xf228c3509c04, 389402190713860, 459667857775620, 389300187339780, 582830354635780, 547645982547972, 534810502147, 0x488731503509805, 655036029955, 0x4c8531103609c05, 603563529219,
+  0xd21cc4509804, 140732569603, 672232673283, 637906489347, 655069582339, 477294435013636, 500517868547, 406925659380740, 277213122563, 477345941067780, 107429795843, 0x5c8831103509805, 311457521667, 0x24883110350a405, 0x2c893110350a005, 0xf2150350a404, 0xb224c350a404, 603529977859, 603530006531, 0xb224c440d42806406,
+  653199082034180, 442092851600388, 618014697350148, 673221634, 414635299843, 459686110337028, 301441277270020, 354217818627076, 0xf228c4409c04, 371775678485508, 90250977283, 431700877315, 0xf224c5409404, 547680326555652, 565255332731908, 600456883639300, 319033463313412, 672215898115, 0xd22cc3409404, 0x348831503509805,
+  354131937105924, 0xe224c5409804, 459753755024388, 530088140512260, 530070960644100, 530070976386052, 586366899203, 673222658, 0x488931103509805, 494920964020228, 569220567043, 672232674307, 637906490371, 534811546627, 547697505376260, 0x448631103609c05, 192271127555, 277213123587, 0x7218c540d804, 0xc22cc3409804,
+  0x748631103509805, 260033255427, 670774088209412, 530105319332868, 442093924293636, 637889715203, 0x40853110360a005, 91332536214532, 0x588831103509c05, 123552702467, 552023924739, 547680342284292, 565255348460548, 283780372798468, 635624075858948, 442127242793988, 582847534503940, 494938127111172, 0xc21503609c04, 336591306398724,
+  0xe21cc4509804, 0x708631103509c05, 0xa31103509c04, 318964744886276, 0x448731503509c05, 225673518083, 389402190714884, 0x2c8831503509c05, 406977197939716, 635606895991812, 0xf214c450a004, 354131919284228, 319033447585796, 0x908530d02706005, 0x3c8531142806405, 673223682, 0x588631503509805, 603563530243, 569220568067, 655069583363,
+  494920947245060, 672216945667, 477294435014660, 500517869571, 0x6c8731103509805, 688350152382468, 0x6c8631502605c05, 294392991747, 0x4c8731503509805, 655052807171, 260033269763, 301458423567364, 0x1321cc540d42605c06, 618014726722564, 192255399939, 0x508531103609c05, 653199082035204, 0xc21cc4509c04, 406908479512580, 0xe22cc3409404,
+  0x388831503509805, 414635300867, 431815168003, 512513150063620, 582864697596932, 406994376758276, 442161585755140, 283831928132612, 689395765251, 0xf224c5409804, 0xc228c350a004, 600456883640324, 319033463314436, 0x2c883110350a405, 517697736707, 0xd22cc3409804, 0x448931103509c05, 0x688731103509c05, 0x62150360a004, 319016266671108
+]
 
-set_option maxRecDepth 500000 in
-set_option maxHeartbeats 0 in
-lemma range_eq : (table.map (fun e => e.1)) =
-    (List.range' 1447 (3199 - 1447 + 1)).filter (fun n => n != 1542 && n != 1543) := by
-  decide
+theorem ck1 : ∀ i < 100, rowB (1547 + i) (tb1.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
 
-lemma table_entry {n : ℕ} {reps : List (List (ℕ × ℕ))}
-    (h : (match reps with
-          | [a, b, c] => repOK n a && repOK n b && repOK n c && (a != b) && (a != c) && (b != c)
-          | _ => false) = true) :
-    ∃ a b c, reps = [a, b, c] ∧ repOK n a = true ∧ repOK n b = true ∧ repOK n c = true ∧
-      a ≠ b ∧ a ≠ c ∧ b ≠ c := by
-  cases reps with
-  | nil => simp at h
-  | cons x xs =>
-    cases xs with
-    | nil => simp at h
-    | cons y ys =>
-      cases ys with
-      | nil => simp at h
-      | cons z zs =>
-        cases zs with
-        | nil =>
-          simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
-          obtain ⟨⟨⟨⟨⟨ha, hb⟩, hc⟩, d12⟩, d13⟩, d23⟩ := h
-          exact ⟨x, y, z, rfl, ha, hb, hc, d12, d13, d23⟩
-        | cons w ws => simp at h
+def tb2 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  0x68863110350a005, 459702216467460, 0x1a21cc440d42706006, 565238152863748, 0x20873110360a005, 0x821cc360a404, 565289691419652, 336625649357828, 0x7c8531103509805, 534811547651, 618031889816580, 371810004671492, 0x608831103509805, 192271128579, 277213124611, 311490024451, 294392992771, 582814232778756, 389367864529924, 670774088210436,
+  0x4c8931103509805, 371724123150340, 242819848195, 0x588831502505805, 620743397379, 565272528327684, 242853387267, 0xf21cc4509804, 0xc228c440a004, 345915826179, 637873984515, 494886621058052, 175108035587, 494938127112196, 459685037644804, 301406902852612, 689395766275, 0x72150360a004, 0x708930d02605c05, 600439720547332,
+  512513134336004, 617997531126788, 517697737731, 0x931503509804, 477278296381444, 672249450499, 530122483456004, 0x24c540d42605c05, 0x488731503509c05, 0x38873150350a005, 688383437329412, 414536734723, 673224706, 0xd21cc4509c04, 336556930930692, 569220569091, 600422540680196, 672216946691, 0xd220c360a004, 336522555466756,
+  635589717170180, 0x821903509804, 477345941068804, 336625633630212, 0x5c8831103509c05, 192254353411, 0xf22cc3409404, 0x3c8831503509805, 371792825851908, 618014726723588, 0xa218c540d804, 0x3c8b30d02505805, 311572860931, 123585205251, 620743398403, 0xe22cc3409804, 459686110338052, 424535056751620, 512513150064644, 301441277271044,
+  424517876883460, 406994376759300, 565272512600068, 442161585756164, 301424114177028, 0x508731503509805, 547680326556676, 655086358531, 459719428838404, 637858256899, 0x5c8631503509805, 0x348831503509c05, 354131937106948, 672249451523, 0xe21503609c04, 0xe224c5409c04, 0x788631103509805, 600439704819716, 0x548531103609c05, 689412542467,
+  0x488931103509c05, 494920964021252, 618049069683716, 551991415811, 565289691420676, 670791268078596, 547697505377284, 0x3c863110360a005, 512530313155588, 512495954468868, 336608452715524, 586400436227, 0x2c8a31103509805, 0x921903509804, 389367864530948, 389333473337348, 105314822147, 0xa224c3609c04, 424500665556996, 0x20853110360a405,
+  311572861955, 565272528328708, 283797552666628, 354217835402244, 547680342285316, 569203793923, 689998850, 424586562802692, 328669893635, 0x708731103509805, 0x4c8631103609c05, 512513133289476, 689395767299, 0xe21cc4509c04, 442161568980996, 448995037187, 655086359555, 0x508931103509805, 459753771799556, 517697738755,
+  389402190715908, 301355378974724, 301355377928196, 0x688931102505805, 319033447586820, 0xe228c350a004, 586316555267, 689412543491, 0x588631503509c05, 603563531267, 689999874, 389316309194756, 655069584387, 688366274253828, 653216261903364, 406960050574340, 0x6c8731103509c05, 0x9c8430d02505805, 0x948630d02505805, 283866254316548,
+  530105336108036, 586400437251, 0xf22cc3409804, 0x4c863150350a005, 294393008131, 192255400963, 0x3c8b30d02605c05, 0x13218c540d42806406, 0xa21903509804, 123585206275, 620743399427, 354149116975108, 0x388831503509c05, 414635301891, 494852229864452, 0x2c873110360a005, 354114741511172, 534877605891, 0x248831103609c05, 371775678487556,
+  0x308a31103509805, 354217819674628, 301424114178052, 328752730115, 448995038211, 459719428839428, 635606912766980, 0xd22cc3409c04, 600439703773188, 319016300221444, 672249452547, 0xa2150360a004, 477277223689220, 0x58863110350a405, 0x488931502505805, 0x808531103509805, 459753756071940, 0x408731103609c05, 689396814851, 690000898,
+  618049069684740, 582881877464068, 512478807102468, 670791268079620, 512530313156612, 0x608831103509c05, 192271129603, 0x548731503509805, 494870482425860, 582814232779780, 670774088211460, 0x4c8931103509c05, 0x24883150350a005, 371724123151364, 0xb224c540d404, 208493663235, 600406418823172, 530105320380420, 311572862979, 582864714372100,
+  354217835403268, 301389738711044, 424586562803716, 0xb220c4509804, 328669894659, 534877606915, 494938127113220, 0x588531103609c05, 0x64873110350a005, 0x40873150350a005, 0xa21cc450a004, 706575634435, 328752731139, 0x608631503509805, 459753771800580, 0x931503509c04, 477278296382468, 582830354636804, 569170240515, 0x688931102605c05,
+  655036030979, 0x4c853110360a005, 336539735335940, 637923266563, 345849762819, 635606897039364, 618031906591748, 371810021446660, 477311614882820, 688366274254852, 653216261904388, 406960050575364, 635589717171204, 0x821903509c04, 0xb2150360a004, 655053853699, 283866254317572, 0x348a31103509805, 301458440360964, 0x548931103509805,
+  0x448831503509805, 618014726724612, 512461610460164, 0x448b30d02505805, 0x821cc6409404, 442092851601412, 242770564099, 0xe22cc3409c04, 0x28883150350a005, 442127226020868, 512513150065668, 354217818628100, 0xf228c440a004, 442178748847108, 406994376760324, 565272512601092, 582864698644484, 0x508731503509c05, 565255332732932, 706575635459,
+  653181903214596, 0x7c8631103509805, 689429319683, 635606912768004, 0x5c8631503509c05, 530122499200004, 406908495239172, 319016300222468, 0x788631103509c05, 600439704820740, 0x2c853110360a405, 204509186, 637923267587, 0xc220c4509804, 466174906371, 424552236618756, 689396815875, 477345957843972, 569171284995, 582881877465092
+]
 
-theorem finite_part (n : ℕ) (h1 : 1446 < n) (h2 : n ≤ 3199) (hne1 : n ≠ 1542) (hne2 : n ≠ 1543) :
-    ways n ≠ 2 := by
-  have hmem : n ∈ table.map (fun e => e.1) := by
-    rw [range_eq, List.mem_filter]
-    refine ⟨?_, ?_⟩
-    · rw [List.mem_range'_1]; omega
-    · simp [hne1, hne2]
-  obtain ⟨e, he, heq⟩ := List.mem_map.mp hmem
-  obtain ⟨m, reps⟩ := e
-  simp only at heq
-  subst heq
-  have hall := table_all (m, reps) he
-  obtain ⟨a, b, c, rfl, ha, hb, hc, d12, d13, d23⟩ := table_entry hall
-  have h3 : 3 ≤ ways m :=
-    three_reps_ge3 (repOK_sound ha) (repOK_sound hb) (repOK_sound hc) d12 d13 d23
-  omega
+theorem ck2 : ∀ i < 100, rowB (1647 + i) (tb2.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
 
-theorem FinitePart : ∀ n : ℕ, 1446 < n → n ≤ 3199 → ways n ≠ 2 := by
-  intro n h1 h2
-  by_cases hne1 : n = 1542
-  · subst hne1; rw [ways_1542]; omega
-  by_cases hne2 : n = 1543
-  · subst hne2; rw [ways_1543]; omega
-  exact finite_part n h1 h2 hne1 hne2
-theorem OMA.solution : OMA.R_oeis_a393029_R1_H2_R1.H1 := FinitePart
+def tb3 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  345932599299, 336608486265860, 0x748731103509805, 618031890864132, 371810005719044, 0x2c8a31103509c05, 0x621504509804, 459702217513988, 389367864531972, 637889716227, 637889744899, 0x188541142605c05, 0x688831103509805, 655038126083, 565272528329732, 635641255728132, 0x921cc6409404, 582864714373124, 672266227715, 603580305411,
+  637873986563, 534877607939, 0x708731103509c05, 0xc2150360a004, 318981924755460, 689395768323, 0xd224c3609c04, 328752732163, 0x508931103509c05, 600439720549380, 689429320707, 517600222211, 517697739779, 635606895992836, 705975624423428, 530022627565572, 688383454123012, 0x388a31103509805, 0x588731503509805, 204510210,
+  345849763843, 459702248985604, 706592411651, 547697522152452, 466174907395, 0x721504509804, 512444415908868, 0x208631503609c05, 0xc22cc4409404, 345932600323, 371792824804356, 655053854723, 448896473091, 0x648831103509c05, 301458440361988, 477345942116356, 0xf22cc3409c04, 494869409733636, 0x50853110360a005, 336539751063556,
+  0x821cc6409804, 0xa21903509c04, 0x5c8531103609c05, 319050626405380, 0x488831503509805, 354149116976132, 552057475075, 672266228739, 363029632003, 442178748848132, 0x548631103609c05, 653181902168068, 0xa21cc6409404, 0x308a31103509c05, 354217819675652, 706776066, 389402207491076, 706575636483, 670808447947780, 530070993146884,
+  0x648631503509805, 530122499201028, 672249453571, 0x68873110350a005, 0x788930d02605c05, 688383440478212, 0x1a21cc440d42806406, 0x588931103509805, 637923268611, 0x808531103509c05, 705958460298244, 706592412675, 0x848531103509805, 0xb228c5409404, 477345957844996, 569171286019, 336608486266884, 512530313157636, 0x248631503609c05, 706777090,
+  547697506424836, 0x548731503509c05, 600474063508484, 655037079555, 0x54863150350a005, 653199098811396, 0x2c8931503509805, 0xc22cc3509804, 600406418824196, 530105320381444, 311572864003, 494903800927236, 635641255729156, 0x921cc6409804, 552057476099, 424586562804740, 0xb220c4509c04, 354200672310276, 459685037645828, 301406902853636,
+  600456900416516, 0x20873150350a405, 459719412065284, 363112468483, 0xd22cc4409404, 0x3c8a31103509805, 459770934891524, 424500681283588, 689429321731, 0x688a30d02505805, 0x608531142605c05, 705975625473028, 688383454124036, 389402191763460, 0x48873150350a005, 0xb21cc6409404, 336574110799876, 204511234, 547697522153476, 466174908419,
+  600422540681220, 706576684035, 442144422663172, 0x921504509804, 0xc22cc4409804, 345932601347, 477345941069828, 706778114, 0xe220c4509804, 283866254318596, 0x548931103509c05, 0x448831503509c05, 0xa21cc540d804, 0x288631503609c05, 0x15224c440d42706006, 0x11220c540d42706006, 0xe21903509804, 260033270787, 0xa218c540d82706006, 483354775555,
+  635624092636164, 319050626406404, 494938143888388, 0xc228c5409404, 653199083083780, 477294403558404, 122463234051, 122478974979, 655103135747, 547714685244420, 0x808631103509805, 363112469507, 0x6c8831103509805, 0x5c8731503509805, 336642812449796, 670808447948804, 0x4c8831503509805, 0x788731103509805, 600456884688900, 318948623031300,
+  723755503619, 0xd22cc3509804, 0x54853110360a005, 0xc220c4509c04, 0x48893110350a005, 494920964022276, 672233722883, 705958460299268, 706592413699, 0xb228c5409804, 582881877466116, 371775647030276, 0x748731103509c05, 0xc21903509c04, 0xf224c3609c04, 380209501187, 618031890865156, 371810005720068, 586351154179, 600474063509508,
+  0xa21504509804, 653199098812420, 0x608531103609c05, 0xa224c360a004, 0xe22cc4409404, 0xc21cc6409404, 670774089259012, 483354776579, 494903800928260, 582864714374148, 406994393535492, 157912438787, 466076342275, 354200672311300, 534780091395, 534877608963, 655103136771, 0x408a31103509805, 635624076908548, 494938128160772,
+  0xd22cc4409804, 328752733187, 459770934892548, 0x5c8931103509805, 530036601953284, 706609188867, 0xf224c540d404, 0x688a30d02605c05, 723755504643, 0x388a31103509c05, 0x588731503509c05, 620760174595, 565289708196868, 0x688631503509805, 653233441772548, 0xf220c4509804, 0x288931503509c05, 0xd228c5409404, 706576685059, 442144422664196,
+  371792858354692, 0x6c873110350a005, 477311582381060, 0xf21903509804, 672217995267, 706779138, 301458440363012, 477345942117380, 534811563011, 0x348931503509805, 192255401987, 0xd214c450a404, 380292337667, 354166296844292, 0x821cc6409c04, 689446096899, 530054854514692, 635624092637188, 494938143889412, 406925675108356,
+  0xc228c5409804, 569237344259, 547663179191300, 0xe22cc3509804, 547714685245444, 0xf2150360a004, 0xb224c360a004, 406994377807876, 363112470531, 706575637507, 336642812450820, 0x648631503509c05, 512462668471300, 705975640167428, 706609189891, 442092867328004, 477277223690244, 0x28863110350a805, 477277238384644, 0xd21cc6409404,
+  140765074435, 620760175619, 209434219523, 512495986971652, 672233723907, 477363120935940, 0x931103609c04, 477261117561860, 565289692469252, 336540809075716, 336608486267908, 723772280835, 354234998494212, 0xf22cc4409404, 459736608707588, 586351155203, 670774088212484, 0x2c8931503509c05, 0xc22cc3509c04, 371724123152388
+]
+
+theorem ck3 : ∀ i < 100, rowB (1747 + i) (tb3.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb4 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  380292338691, 0xe22cc4409804, 0xc21cc6409804, 689446097923, 483354777603, 635641255730180, 406994393536516, 635624075862020, 618014710996996, 688400633992196, 618066249552900, 569237345283, 0x608731503509805, 655103137795, 406977196893188, 0x448a31103509805, 0x3c8a31103509c05, 617998604868612, 0xe228c5409404, 389367833074692,
+  424500681284612, 547645982548996, 0x388a31502505805, 0x588830d82706005, 723755505667, 688383454125060, 389402191764484, 618049086460932, 565289708197892, 283814732535812, 723553282, 500534644739, 670791284855812, 723550646342660, 512530329932804, 0xd228c5409804, 0x708831103509805, 635590790912004, 283781429762052, 723772281859,
+  0xe220c4509c04, 336625633632260, 0x3c883150350a005, 0x2c893110350a405, 741142816643076, 618014726725636, 603529978883, 0xf220c540d42806406, 0xf22cc3509804, 0xe21903509c04, 0x648531103609c05, 424586579579908, 319050626407428, 0xe22cc340a004, 723554306, 653199083084804, 672266230787, 565306871288836, 547663179192324, 406994376761348,
+  0xe21cc6409404, 0x7c8731103509805, 0x808631103509c05, 0x848631103509805, 0x608931103509805, 0x6c8831103509c05, 670808447949828, 0x4c8831503509c05, 0x308931503509c05, 389385044399108, 705975640168452, 706609190915, 0xd22cc3509c04, 0x78863110350a005, 600439704821764, 371758482888708, 483256211459, 0xd21cc6409804, 653216278680580, 500534645763,
+  209434220547, 477363120936964, 0xb228c5409c04, 0x2c883110360a005, 283866271093764, 618049070733316, 301424082721796, 397472206851, 354234998495236, 670791269128196, 723756553219, 0x6c8631503509805, 512530314205188, 653199098813444, 0x40853110360a405, 89177237507, 380292339715, 670774089260036, 565272528330756, 672283004931,
+  424517861152772, 689446098947, 723555330, 0x408831103609c05, 74144848899, 0xf228c5409404, 603531023363, 688400633993220, 424586563852292, 0x408a31103509c05, 635624076909572, 494938128161796, 0xd22cc4409c04, 0x50893110350a005, 371827184538628, 0x548831503509805, 0xe228c5409804, 0x3c8931503509805, 0xf214c450a404, 301424114193412,
+  0x488a31103509805, 706609205251, 459719428854788, 689413592067, 618049086461956, 0x688631503509c05, 582881894241284, 670791284856836, 459685053372420, 723550646343684, 512530329933828, 706576686083, 0xa48430d02605c05, 0x748931102605c05, 723534526570500, 740935372803, 397472207875, 688366275303428, 547647040559108, 0xf22cc340a004,
+  0xe21cc540d804, 0xb31103509804, 283866255366148, 0x348931503509c05, 354166296845316, 0xa2190350a004, 0x5c853110360a005, 0xf21cc6409404, 672283005955, 424586579580932, 637940043779, 494955306980356, 565255365235716, 477328794752004, 565306871289860, 0xe22cc3509c04, 0xe21cc6409804, 547714685246468, 0x308a3110350a005, 670825627816964,
+  530088173016068, 0x648731503509805, 586417213443, 336642812451844, 0x988730d02505805, 389385044400132, 442092867329028, 672249454595, 0x68863110350a405, 655086375939, 0x588931502605c05, 414569239555, 0x80853110350a005, 459753756073988, 723789058051, 653216278681604, 500534646787, 90234098326532, 0x248731503609c05, 670791268081668,
+  689397864451, 283866271094788, 565289692470276, 740935373827, 301458457138180, 582881878513668, 723756554243, 0xe21504509804, 586351156227, 319016268766212, 0xe224c360a004, 0xe224c440d804, 0xe22cc4409c04, 0xc21cc6409c04, 600406418825220, 483354778627, 354217835405316, 301389738713092, 706625966083, 225690292227,
+  442178765624324, 0xf228c5409804, 603531024387, 0x688531103609c05, 406977230443524, 389350668933124, 0x608731503509c05, 517714513923, 0x748831103509805, 0x448a31103509c05, 530122515977220, 586417214467, 371827184539652, 0x788931102505805, 600491227633668, 0x548b30d02605c05, 723567826211844, 723755506691, 0x38873150350a405, 689413593091,
+  565289708198916, 283814732536836, 635658435597316, 723789059075, 0x9220c6409404, 0xd228c5409c04, 688366274256900, 653216261906436, 414652076035, 0x708831103509c05, 635590790913028, 0x4c8a31103509805, 318999104624644, 397472208899, 0x288731503609c05, 0x54893110350a005, 0x44883150350a005, 0x28863150360a005, 0xa21cc540d82706006, 0x15224c440d42806406,
+  635641272505348, 283797585171460, 318965801850884, 389419370583044, 0x588831503509805, 0xf21cc6409804, 740952150019, 705992820036612, 706625967107, 0x808731103509805, 477328794753028, 0x721143609c04, 582899057333252, 0x7c8731103509c05, 582864698646532, 517714514947, 670825627817988, 653182976956420, 635606912770052, 620709848067,
+  483270895619, 688383470900228, 705975640169476, 706609191939, 0x888631103509805, 0x38863110350a805, 328752747523, 530122500249604, 414569240579, 371758482889732, 209434221571, 512495986973700, 689396817923, 0xf21504509804, 0xb224c4509804, 477363120937988, 414652077059, 618049070734340, 0x74873110350a005, 242870161411,
+  0xa220c6409404, 740935374851, 741142832387076, 0x6c8631503509c05, 512530314206212, 477277239416836, 0x288931103609c05, 0x60853110360a005, 319050643182596, 547645967866884, 380292340739, 740330498, 424517861153796, 689446099971, 740952151043, 442178765625348, 283849108002820, 301441294046212, 0x731903509804, 635641256777732
+]
+
+theorem ck4 : ∀ i < 100, rowB (1847 + i) (tb4.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb5 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  406977230444548, 424586563853316, 336608454810628, 670808464724996, 328752734211, 0x3c873150350a405, 530122515978244, 586417215491, 0x548831503509c05, 0x448931503509805, 0x3c8931503509c05, 301355378975748, 723567826212868, 0x688731503509805, 0x488a31103509c05, 740331522, 618049086462980, 345849765891, 494920980796420, 620710892547,
+  431749108739, 512547493024772, 723550646344708, 0x648631103609c05, 0xb224c340a804, 637923283971, 0x748a30d02505805, 600474080285700, 242870162435, 565239226603524, 547647040560132, 301458440364036, 477345942118404, 0xb31103509c04, 283866255367172, 336608486282244, 689462874115, 635641272506372, 283797585172484, 301389771215876,
+  389419370584068, 406942854977540, 547680359060484, 0xb220c6409404, 705992820037636, 740936422403, 582847551280132, 424569416487940, 582899057334276, 0x508a31103509805, 0x2c8931103609c05, 459770951668740, 336557987895300, 517714515971, 0x64863150350a005, 512462668472324, 600439703774212, 688383470901252, 389317367208964, 389385044401156,
+  670808448997380, 0x6c8531103609c05, 389333472290820, 740332546, 0x688931103509805, 0x58893110350a005, 260050030595, 706593461251, 283764266670084, 603597082627, 0x93110360a004, 477261117562884, 705958461347844, 414652078083, 689397865475, 655119912963, 431831945219, 0xa220c6409804, 407011556627460, 741142832388100,
+  0x5c8831503509805, 0x2c893150350a005, 0xc22cc350a004, 0xc22cc440d404, 689462875139, 0x788831103509805, 600474064558084, 635641255731204, 0x921cc640a004, 706009984161796, 534894383107, 688417813861380, 740952152067, 547714702021636, 0x1c8631504509805, 301441294047236, 758115241987, 389350668934148, 0x64873110350a405, 336642829227012,
+  670808464726020, 459702233241604, 319033480090628, 371827184540676, 0x648931103509c05, 582830354637828, 0xa21cc640d404, 0x488a31502505805, 459770935941124, 688383454126084, 389402191765508, 0xc220c6409404, 0x908531103509805, 494903769472004, 260050031619, 0x488931503509805, 494920980797444, 603597083651, 512547493025796, 0xd224c4509804,
+  0x448631503609c05, 0xc22cc440a004, 345932603395, 192287904771, 655119913987, 431831946243, 0x748631503509805, 0xb228c540d404, 0xb31502505804, 740968927235, 500450764803, 500450792451, 318965801851908, 301458441411588, 0xe2190350a004, 301389771216900, 0x588831503509c05, 0xf21cc6409c04, 534894384131, 0x208631504509805,
+  547680359061508, 653250621641732, 740936423427, 582847551281156, 758115243011, 318981957260292, 0x848731103509805, 723805835267, 459770951669764, 670825627819012, 547714686294020, 494869425461252, 670808447950852, 600491243377668, 0x78873110350a005, 600456884690948, 336642813499396, 0x888631103509c05, 0xd22cc350a004, 277229899779,
+  653233458549764, 354183476713476, 706593462275, 0xc228c3609c04, 705958460301316, 741160012256260, 301356452714500, 0xb21143609c04, 354150173939716, 301424082722820, 0xd224c340a804, 448928977923, 0x8c8631103509805, 0x548a31103509805, 407011556628484, 0x688631103609c05, 600474063511556, 740968928259, 91333609954308, 565238153911300,
+  670775163000836, 424535041021956, 689462876163, 494903800930308, 565255348462596, 283780372800516, 0xd220c6409404, 688417813862404, 442178765626372, 723585006081028, 0xd230c3409404, 512513166840836, 442161602532356, 0x348931103609c05, 406909553253380, 723805836291, 336642829228036, 494938128162820, 530139679069188, 705975656944644,
+  0xe224c4509804, 0x448931503509c05, 635606895993860, 494869407639556, 723567826213892, 0x688731503509c05, 363112485891, 758132019203, 209450996739, 277229900803, 477363137713156, 260050032643, 635658435599364, 336625666135044, 603597084675, 706576687107, 354235015271428, 653233442822148, 0x4c8a31502505805, 424603742671876,
+  0x608831503509805, 192287905795, 0x6c8931103509805, 582831412647940, 0x388731503609c05, 0x4c8931503509805, 0x708531103609c05, 0x488631503609c05, 449011814403, 635641272507396, 283797585173508, 565272545104900, 389419370585092, 406942854978564, 688400650769412, 618066266330116, 534894385155, 758735018431492, 637890761731, 653250621642756,
+  758115244035, 0x248731903509805, 318981957261316, 336557987896324, 517714516995, 406994377809924, 600439737324548, 0x288631504509805, 336642812452868, 600491243378692, 688383470902276, 442092867330052, 670808448998404, 0x888930d02605c05, 0x9c8531102706005, 758132020227, 336574143304708, 705975641217028, 757107714, 294409768963,
+  477294419286020, 741160012257284, 547663147736068, 90234098327556, 209435269123, 705958461348868, 414652079107, 0xe220c6409404, 0x7c8831103509805, 477363121985540, 0xe230c3409404, 318948638758916, 741142832389124, 0x308b31103509805, 354234999543812, 740968929283, 449011815427, 0x788831103509c05, 600474064559108, 706642743299,
+  552074252291, 483354779651, 620776951811, 757108738, 565306888066052, 723585006082052, 0xd230c3409804, 0xf224c4509804, 442161602533380, 0x60873150350a005, 655103139843, 688400635041796, 371742359984132, 618066250602500, 530139679070212, 705975656945668, 459736577252356, 0x288731903509805, 0x788a30d02605c05, 0xa08531102605c05
+]
+
+theorem ck5 : ∀ i < 100, rowB (1947 + i) (tb5.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb6 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  0x588a31103509805, 459770935942148, 723755507715, 0x788631503509805, 209450997763, 277229901827, 672299782147, 758116291587, 294409769987, 0x2c8631504509805, 336625666136068, 512547493026820, 354235015272452, 0x70883110350a005, 635590790914052, 723773330435, 424603742672900, 723550647392260, 0x2c8a31503509805, 0x748631503509c05,
+  0xe228c3609c04, 512461611505668, 389333504808964, 0xb228c540d42605c06, 0x1c8531143609c05, 0xf22cc350a004, 740968943619, 706009999905796, 706642744323, 552074253315, 354217852179460, 157944943619, 466108847107, 758735018432516, 637890762755, 740936424451, 0x708731503509805, 0x848731103509c05, 0x4c8631503609c05, 371827201315844,
+  565306872338436, 459770951670788, 0x508931503509805, 600439737325572, 547714686295044, 459753788576772, 0x888731103509805, 705975640170500, 0x348b31103509805, 336642813500420, 0x54853110360a405, 758132021251, 336574143305732, 354183476714500, 0xf220c6409404, 672299783171, 706593463299, 0xf230c3409404, 0x548831103609c05, 301356452715524,
+  618083429422084, 0x2c8731903509805, 354150173940740, 775295111171, 311589638147, 0xe220c6409804, 670842807686148, 442195928716292, 530105352885252, 0x208531143609c05, 389385012943876, 0x28893110360a005, 354166329349124, 723757602819, 449011816451, 494955323757572, 424517861154820, 689446100995, 565306888067076, 0x308631504509805,
+  283831912404996, 547731865113604, 336540824803332, 0x208731903509c05, 670825644594180, 0x908631103509805, 0x248831503609c05, 466191683587, 0x708931103509805, 0x308a31503509805, 758148796419, 600405346130948, 0xe21143609c04, 0x3c893150350a005, 0xe21cc640d404, 776344367551492, 371827185588228, 0x748531103609c05, 0x488a3110350a005, 0xc220c6409c04,
+  618049086464004, 0x58863150350a405, 740985704451, 758116292611, 294409771011, 0xf228c3609c04, 603499568131, 603597085699, 653233442823172, 0x6c873110350a405, 157928183811, 775295112195, 311589639171, 688367349045252, 0x6c8931103509c05, 582831412648964, 547647040561156, 0x4c8931503509c05, 0xb3110350a004, 283866255368196,
+  758752198300676, 389334546028548, 0x248531143609c05, 706009999906820, 600423598692356, 494886605330436, 582864731149316, 354217852180484, 157944944643, 0x388b31103509805, 0x308731903509805, 653250621643780, 494955308029956, 758115245059, 0x248731903509c05, 466191684611, 0x5c8a31103509805, 371827201316868, 741177192125444, 758148797443,
+  0x288631504509c05, 723567842989060, 670825628866564, 459753788577796, 0x6c853110360a005, 477277223691268, 0xa48531102505805, 635658452374532, 283814765040644, 705975641218052, 283883434185732, 740985705475, 0xf220c6409804, 618031923368964, 371810038223876, 0xf230c3409804, 618083429423108, 0x808831103509805, 209435270147, 0x7c8831103509c05,
+  477363121986564, 530088141560836, 655070630915, 670842807687172, 442195928717316, 0x548931503509805, 0x308b31103509c05, 354234999544836, 389419387360260, 354166329350148, 318999087851524, 705992836813828, 494955323758596, 0xf21cc450a404, 775311888387, 569254121475, 328769507331, 582899074110468, 547731865114628, 301424098449412,
+  670825644595204, 459719413110788, 442093925342212, 688400635042820, 371742359985156, 618066250603524, 0x7c8631503509805, 530139679071236, 0x588831103609c05, 0x288731903509c05, 534810503171, 534810530819, 0x588a31103509c05, 105280220163, 530088173032452, 371758515393540, 483288716291, 551975688195, 776327204475908, 723567827261444,
+  530053797550084, 637956820995, 0x448731503609c05, 0x2c8631504509c05, 477345974621188, 0x348731903509805, 0x831903509804, 775295113219, 0x748731503509805, 311589640195, 0x2c8a31503509c05, 0x3c883150350a405, 0xf2150350a804, 512461611506692, 618014726726660, 0xb228c540d42706006, 758752198301700, 0x3c8b31103509805, 318965801852932, 459788114760708,
+  0x688831503509805, 0x208731504509805, 775311889411, 569254122499, 328769508355, 389419371632644, 758735018433540, 637890763779, 723822612483, 705992821086212, 0x708731503509c05, 773884930, 466191685635, 565306872339460, 741177192126468, 582899058382852, 0x388631504509805, 723567842990084, 0x888731103509c05, 406977230459908,
+  0x348b31103509c05, 0x2c8531143609c05, 0x88863110350a005, 689479651331, 0x388a31503509805, 635658452375556, 512547509801988, 301406951085060, 283883434186756, 301475620230148, 547697538929668, 637956822019, 483371552771, 0x8c8731103509805, 0x2c8731903509c05, 773885954, 0xc22cc5409404, 0x988531103509805, 0x748931103509805, 655070631939,
+  0xe230c3409c04, 91333609955332, 565238153912324, 477277239418884, 741142833436676, 389419387361284, 723757603843, 705992836814852, 0xc21cc540a804, 0xc21cc5411404, 723602185950212, 565324051158020, 740953199619, 635675615466500, 775296160771, 582899074111492, 723822613507, 0x608a31103509805, 0x908631103509c05, 0x708931103509c05,
+  0x308a31503509c05, 0x50893110350a405, 389402224268292, 319016284493828, 530037675696132, 0x388731903509805, 0x44893150350a005, 758148812803, 371827185589252, 723567826214916, 0x68873150350a005, 345949376515, 689479652355, 371758515394564, 776327204476932, 0x588931503509805, 512478791374852, 688434993730564, 617997532175364, 0x1c8631143609c05
+]
+
+theorem ck6 : ∀ i < 100, rowB (2047 + i) (tb6.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb7 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  483371553795, 477345974622212, 0x9c8830d02505805, 407011573404676, 773886978, 0x948631103509805, 0x488731503609c05, 0x38873150360a005, 0xf22cc340a404, 0x408b31103509805, 0x308531143609c05, 0x70853110360a005, 389334546029572, 635641272508420, 283797585174532, 688417830638596, 459788114761732, 706009999907844, 775311890435, 569254123523,
+  328769509379, 0x3c8631504509805, 371725196892164, 0x388b31103509c05, 389350701437956, 494955308030980, 582899057336324, 600456917193732, 740937472003, 0x288731504509805, 0xd22cc5409404, 0xa224c6409404, 0x3c8a31503509805, 670825628867588, 459686111386628, 459753788578820, 792474980355, 670808448999428, 459702216468484, 345949377539,
+  477311599155204, 0x68893110350a005, 512547509803012, 301406951086084, 0x208631143609c05, 301475620231172, 547697538930692, 637956823043, 705959535089668, 618083429424132, 0x808831103509c05, 318999137129476, 0x848831103509805, 0xc22cc5409804, 319067806274564, 670842807688196, 442195928718340, 775328665603, 0x548931503509c05, 0x488931103609c05,
+  407011557677060, 354166329351172, 0x78883110350a005, 758165573635, 494955323759620, 354217835406340, 653250638418948, 635624109413380, 500468585475, 494938160665604, 635675615467524, 775296161795, 0x3c8731903509805, 688417814910980, 723822614531, 586433990659, 0x808631503509805, 670808464728068, 477380300805124, 600491260154884,
+  0x6c8831503509805, 776344384345092, 547645983594500, 0x6c8b30d02505805, 792474981379, 0x788731503509805, 0x348531143609c05, 424552220891140, 689479653379, 551975689219, 741160029033476, 0x2c8731504509805, 569155557379, 758769378169860, 672250500099, 0xb224c6409404, 424518918117380, 483371554819, 0x348731903509c05, 407011573405700,
+  773888002, 775295114243, 319033448635396, 0x74863150350a005, 0xe228c360a004, 775328666627, 0x588631503609c05, 0x28863150360a405, 0x448b31103509805, 758752198302724, 0x3c8b31103509c05, 0xe22cc5409404, 758165574659, 688417830639620, 363129245699, 723585022858244, 0xd230c4409404, 406994410312708, 389419371633668, 0x4c8731503609c05,
+  389350701438980, 705992821087236, 0x84873110350a005, 500551421955, 530139695846404, 586433991683, 655136690179, 0xd22cc5409804, 0xa224c6409804, 0x5c8931503509805, 0x388831503609c05, 723567842991108, 336642813501444, 547645965772804, 336642829243396, 0x788931103509805, 600491244427268, 345949378563, 565289724974084, 283883434187780,
+  406960034847748, 618031923371012, 371810038225924, 0x54883110360a005, 424603759449092, 0x8c8731103509c05, 354150173941764, 792491757571, 741160013305860, 0x248831903509805, 319067806275588, 389317382936580, 0x748931103509c05, 0x20853114360a005, 389385012944900, 0x60853110360a405, 741142833437700, 0x7c8531103609c05, 389419387362308, 406942887482372,
+  0x308731504509805, 705992836815876, 336591323173892, 0xc224c6409404, 363129246723, 793919390520324, 582916237202436, 336659992318980, 0x608a31103509c05, 0x4c8931103609c05, 0x24883150360a005, 500551422979, 723585007130628, 0xd230c3509804, 655136691203, 477380300806148, 600491260155908, 776344384346116, 0x388731903509c05, 318981957276676,
+  792474982403, 530139680118788, 618014712044548, 741002481667, 371758515395588, 483288718339, 706659520515, 0x9c8531103509805, 741160029034500, 758769378170884, 672250501123, 0xb224c6409804, 653267801510916, 0x931503609c04, 477278297431044, 792491758595, 0xe230c4409404, 0x948631103509c05, 221286402, 0xf22cc5409404,
+  0x6c893110350a005, 424603743721476, 775328667651, 0x408b31103509c05, 0x288831903509805, 494903785199620, 0x24853114360a005, 0xe22cc5409804, 758165575683, 459788114762756, 790662146, 723585022859268, 0xd230c4409804, 0x488b31103509805, 0x448631504509805, 406994410313732, 0x3c8831503609c05, 758115246083, 0x24873190350a005, 741194371994628,
+  758735019481092, 530139695847428, 0x448a31503509805, 0x3c8a31503509c05, 618015784737796, 600491243380740, 0x28883150360a005, 530122499204100, 0x988631103509805, 0x58863110350a805, 723805852675, 758133068803, 741002482691, 0x731143609c04, 790663170, 706027179774980, 618049103238148, 0xd224c6409404, 301475620232196, 637859306499,
+  512530346710020, 424603759450116, 705959535090692, 380309114883, 494972486849540, 517648454659, 792476029955, 221287426, 0x788631103609c05, 0x308b3110350a005, 354234999545860, 740968931331, 706010016683012, 0x888831103509805, 0xe230c3509804, 0xc228c4509804, 406942887483396, 635641255732228, 424586596357124, 336591323174916,
+  0xc224c6409804, 793919390521348, 582916237203460, 336659992320004, 0x448731903509805, 0x3c8731903509c05, 688417814912004, 0x7c8731503509805, 0x2c8831903509805, 500551424003, 0x848631503509805, 0x608931503509805, 565238169638916, 547645983595524, 0x28873190350a005, 569170241539, 0x688a31103509805, 0x788731503509c05, 0x588a3110350a005, 354183509218308,
+  0x708731103609c05, 424552220892164, 603613859843, 354252178363396, 0xf230c4409404, 618083446199300, 653216295457796, 406909568980996, 653267801511940, 758117341187, 424518918118404, 670842824463364, 442195945493508, 283866287870980, 0xf22cc5409804, 0x2c8a3150350a005, 294393040899, 512461611507716, 512461610461188, 459702248986628
+]
+
+theorem ck7 : ∀ i < 100, rowB (2147 + i) (tb7.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb8 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  517731291139, 424535073526788, 0x448b31103509c05, 688417830640644, 0x73150450a004, 442127227068420, 547731881890820, 0x408631504509c05, 0x94853110350a005, 706010000955396, 0x648831103609c05, 0x408831503609c05, 389350701440004, 0x70873150350a005, 0x80863110350a405, 809654849539, 741194371995652, 0x388731504509805, 0xe224c6409404, 0x7c8931103509805,
+  0x488631504509805, 0x5c8931503509c05, 0x88873110350a005, 0x78873110350a405, 0x4c8b31103509805, 0x348b3110350a005, 0x2c853114360a005, 0x488a31503509805, 758133069827, 741002483715, 792508534787, 775345442819, 689430369283, 582881911018500, 371792842627076, 0xd224c6409804, 0x308831903509805, 512530346711044, 0x2c873190350a005, 494972486850564,
+  0xf230c3509804, 517648455683, 792476030979, 618083430471684, 221288450, 758752215077892, 0x808531103609c05, 0x408531143609c05, 793936570389508, 517731292163, 0xb31503509804, 0x308731504509c05, 494903800931332, 106372835331, 776361564214276, 547663163463684, 424586596358148, 672316559363, 0x908731103509c05, 0x408731903509c05,
+  0x90863110350a005, 0x54863150360a005, 0x408a3110350a405, 809654850563, 741177208902660, 547731866163204, 600508423246852, 477380300807172, 600406419872772, 0x488731903509805, 776344384347140, 0x888a30d02505805, 792474983427, 530139680119812, 371827185590276, 283883450962948, 512495971244036, 354183509219332, 397488984067, 792508535811,
+  775345443843, 618083446200324, 653216295458820, 758769378171908, 0x948731103509805, 371792824805380, 0x8c8931102605c05, 670842824464388, 442195945494532, 459736592979972, 301458473915396, 0x48873150360a005, 0x34863150350a805, 424603743722500, 635606898088964, 775328668675, 459703290206212, 424535073527812, 0x288831903509c05, 0xe22cc5409c04,
+  758165576707, 706009999908868, 371775695262724, 758752199350276, 547731881891844, 371844364407812, 442178782401540, 0xf224c6409404, 0x548931103609c05, 0x448831503609c05, 494955308032004, 0x348831903509805, 0xe228c4509804, 758735019482116, 512564672893956, 0x748831503509805, 0xe224c6409804, 670859987555332, 530122532754436, 0x648931503509805,
+  741177193175044, 0x988631103509c05, 105297009667, 0xa08531103509805, 0x208731143609c05, 0xa88630d42605c05, 809671626755, 534828323843, 397488985091, 0x4c8631504509805, 582881911019524, 653181904264196, 0xc31103509804, 283883435235332, 424603759451140, 723839389699, 0x6c8a31103509805, 0x708831503509c05, 811511576564740, 0x4c8a31503509805,
+  0x388631143609c05, 0x508b31103509805, 758752215078916, 0x54893150350a005, 758182350851, 459788131537924, 793936570390532, 635641289282564, 442127259571204, 0xc228c4509c04, 776361564215300, 0x748731103609c05, 0xc21903609c04, 793919390522372, 582916237204484, 336659992321028, 0x808731503509805, 0x448731903509c05, 670825644597252, 809654851587,
+  0x9c8631103509805, 0x8c8831103509805, 600508423247876, 653200156825604, 389385028671492, 582830355683332, 0x888a30d02605c05, 0x948540d42605c05, 0x688a31103509c05, 0x34853114360a005, 723755508739, 0x888631503509805, 283883450963972, 551975690243, 758786558039044, 809671627779, 301475637007364, 723619365819396, 0x248831504509805, 406909568982020,
+  776327205525508, 0x4c8731903509805, 653267801512964, 534911160323, 723839390723, 723551721135108, 301458473916420, 0x388a31103609c05, 0x588731503609c05, 226614088707, 0x58863150360a005, 0x448b31502605c05, 758182351875, 0x388831903509805, 0x288931503609c05, 807439362, 620793729027, 723602202727428, 635675632243716, 775312937987,
+  283831944909828, 371844364408836, 459788115810308, 442178782402564, 477345943165956, 705992821088260, 0x7c873110350a405, 0x808931103509805, 741194371996676, 0x388731504509c05, 670808481502212, 512564672894980, 0x7c8931103509c05, 670859987556356, 530122532755460, 0x488831503609c05, 0x4c8b31103509c05, 582830337861636, 371724107425796, 414668853251,
+  807440386, 0x488a31503509c05, 688435010507780, 534828324867, 397488986115, 809655899139, 0x3c8631143609c05, 371709075037188, 0x308831903509c05, 0x648631503609c05, 512462669519876, 389367881307140, 534911161347, 301475621279748, 389436550452228, 600474097062916, 811511576565764, 0x588931103609c05, 0x28893110360a405, 477345974637572,
+  741143907178500, 459788131538948, 0xb31503509c04, 175124812803, 620793730051, 565255349508100, 0x508631504509805, 477328779024388, 547663163464708, 0x488531143609c05, 547697507474436, 582814233829380, 723602186999812, 565324052207620, 530088157288452, 0x508a31503509805, 0x931903509804, 477295476250628, 459770968445956, 318932516904964,
+  319016284495876, 0x488731903509c05, 0x38873190350a005, 0x3c893150350a405, 0x548b31103509805, 618014712045572, 0x488a3110350a405, 414668854275, 807441410, 512495971245060, 758786558040068, 0x688931503509805, 809671628803, 618100609291268, 706610238467, 723619365820420, 0x948731103509c05, 0x93150360a004, 477278297432068, 319067823051780,
+  0x3c8831903509805, 688434994780164, 389402192813060, 547647040562180, 547697538946052, 226614089731, 0x408b3110350a005, 0xb3110350a404, 758182352899, 459703290207236, 424535073528836, 530156858938372, 0x788831503509805, 723602202728452, 689496428547, 635675632244740, 775312939011, 301424130954244, 0x508731903509805, 0x2c8831504509805
+]
+
+theorem ck8 : ∀ i < 100, rowB (2247 + i) (tb8.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb9 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  826834718723, 547714718798852, 459719445615620, 792525312003, 477380317582340, 0x348831903509c05, 776344401122308, 336642846004228, 670808481503236, 809688403971, 0x988731103509805, 0x648931503509c05, 741177193176068, 653199084133380, 0x6c853110360a405, 552008193027, 0xa08531103509c05, 0x73114360a004, 758769394947076, 688435010508804,
+  0x808631103609c05, 811528756433924, 793953750258692, 809655900163, 0xc31103509c04, 283883435236356, 0x4c8831503609c05, 389367881308164, 534911162371, 0x6c8a31103509c05, 389436550453252, 600474097063940, 0x4c8a31503509c05, 0x508b31103509c05, 758752215079940, 483371570179, 319067807324164, 793936570391556, 517731294211, 175124813827,
+  620793731075, 758182367235, 689496429571, 776361564216324, 723602185953284, 635675615469572, 775296163843, 0x2c8a3110360a005, 826834719747, 688452173599748, 0x808731503509c05, 792525313027, 0x848731503509805, 809654852611, 459770968446980, 600508423248900, 653200156826628, 809688404995, 582830355684356, 547645983596548,
+  477380301854724, 0x4c8531143609c05, 0x78873150350a005, 776344385394692, 414668855299, 807442434, 431848722435, 653233475326980, 406960067351556, 407028736496644, 618100609292292, 0x548631504509805, 552091029507, 0x908831103509805, 0x408831903509805, 758769379219460, 319067823052804, 407011573407748, 0x8c8631503509805, 0x548a31503509805,
+  301458473917444, 0x688631503609c05, 603529979907, 603530007555, 0x388831903509c05, 0x448b3110350a005, 318965801853956, 530156858939396, 670792342870020, 0x408731504509c05, 741019258883, 582916253979652, 336660009096196, 0x588b31103509805, 301424130955268, 371844364409860, 0xa08631103509805, 547714718799876, 459719445616644, 477380317583364,
+  0x488731504509805, 0x808931103509c05, 319016316998660, 0x848931103509805, 776344401123332, 670859987557380, 530054855564292, 530122532756484, 0x88863110350a405, 530070960646148, 237034498, 826851495939, 775362220035, 107446573059, 637973598211, 209467773955, 431848723459, 829103762609156, 653267818288132, 477363154490372,
+  552091030531, 0x548731903509805, 494887662295044, 354235032048644, 301475621280772, 741160013307908, 741211551863812, 459686127114244, 811511576566788, 0x6c8931503509805, 0x80853110360a005, 0x40853114360a005, 741143907179524, 459788131539972, 123552704515, 776378744083460, 547680343332868, 565255349509124, 741019259907, 582847535552516,
+  424569400760324, 688400667546628, 618066283107332, 0x348831504509805, 741194388771844, 826834720771, 688452173600772, 793919391569924, 582916238252036, 336659993368580, 477380300808196, 600406419873796, 530105321431044, 809688406019, 776344384348164, 0x44893150350a405, 0x548b31103509c05, 792474984451, 530139680120836, 826851496963,
+  706027196552196, 477311631660036, 637973599235, 653233475328004, 406960067352580, 407028736497668, 723619365821444, 0x448a31103609c05, 494972503626756, 103865346, 0x5c8c30d02605c05, 792492807171, 0x748a31103509805, 0x448831903509805, 547749044982788, 0x7c8831503509805, 653267802560516, 226614090755, 0x508531143609c05, 424603743723524,
+  0x308b31503509805, 0x388931503609c05, 758182353923, 0x788831503509c05, 723602202729476, 565324067937284, 824216578, 242886938627, 635692795335684, 565306904843268, 0x508731903509c05, 406893447126020, 0x708a31103509c05, 0x54893110360a005, 0x44883150360a005, 758736093222916, 319033464363012, 758735019483140, 0x588631504509805, 319016316999684,
+  0xf22cc3609c04, 741194373044228, 0x988731103509c05, 688383470904324, 0x98863110350a005, 670808449000452, 0x68863110350a805, 354252195140612, 424552253395972, 0x588a31503509805, 824217602, 424620922541060, 826835768323, 336608503043076, 829103762610180, 653267818289156, 706027180824580, 192272177155, 552091031555, 449028591619,
+  354235032049668, 0x388731143609c05, 723790107651, 741211551864836, 0x388831504509805, 494972487899140, 0x38893110360a405, 253971458, 0x5c8b31103509805, 792477079555, 319067807325188, 776378744084484, 175124814851, 620793732099, 242886939651, 741019260931, 618049071782916, 706676297731, 688400667547652, 618066283108356,
+  0x9c8731103509805, 741194388772868, 0x6c8631503609c05, 0x848731503509c05, 0x7c873150350a005, 0x2c883190350a005, 371827218093060, 459770968448004, 0x84863150350a005, 0x588731903509805, 0x548b31502505805, 0x688a31502706005, 0x888731503509805, 477380301855748, 0x688a3110350a005, 0x348b31503509805, 0x288931903509805, 826851497987, 121672706, 824218626,
+  0x721904509804, 618100609293316, 0x548631504509c05, 706610240515, 354252179412996, 494972503627780, 0x908831103509c05, 569270898691, 449028592643, 792492808195, 547749044983812, 0x8c8631503509c05, 0x548a31503509c05, 260066807811, 793936587166724, 618014727772164, 0x488831903509805, 0x28893150360a005, 0x1c853114360a405, 776361580991492,
+  530156858940420, 670792342871044, 809705181187, 494955340534788, 635692795336708, 706044359644164, 706676298755, 0x931504509804, 0xa08631103509c05, 547647041608708, 547714718800900, 844014587907, 600508440024068, 670825661371396, 826868273155, 811545936303108, 0x708931503509805, 0x48883150360a005, 846713111729156, 0xb88630d02505805
+]
+
+theorem ck9 : ∀ i < 100, rowB (2347 + i) (tb9.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb10 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  829120942478340, 0x548531143609c05, 0x4c8b3110350a005, 0x888931103509805, 354252195141636, 0x821904509804, 0xb228c6409404, 424620922542084, 826835769347, 0x3c8831504509805, 336608503044100, 811528756435972, 0x548731903509c05, 494887662296068, 0x30883190350a005, 569270899715, 0xa88531103509805, 494972486852612, 688384528914436, 0x2c8931903509805,
+  723790108675, 260066808835, 0x6c8931503509c05, 0x58893110360a005, 494903817704452, 565272529377284, 0xb3150350a004, 0x508731504509805, 547680343333892, 569203795971, 371844381185028, 809705182211, 354200689087492, 0x5c8631504509805, 0x4c8631143609c05, 582881879563268, 0x388b31503509805, 776361565263876, 826834721795, 655153467395,
+  844014588931, 512564689671172, 670860004332548, 826868274179, 0x5c8a31503509805, 809688407043, 0x48873190350a005, 301355378976772, 0x788a31103509805, 600508424296452, 0x8c8531103609c05, 758199128067, 512495971246084, 354183509221380, 635658469151748, 442144439440388, 0x921904509804, 442213108585476, 407028736498692, 0x748831103609c05,
+  0x648931103609c05, 0x408931503609c05, 0x94873110350a005, 565341231027204, 0x808831503509805, 449028593667, 277246676995, 0x7c8831503509c05, 653267802561540, 0x608b31103509805, 793936587167748, 0x4c893150350a405, 0x308b31503509c05, 459703290208260, 424535073529860, 389419404137476, 0xc228c6409404, 776361580992516, 466208460803, 705992853591044,
+  494955340535812, 758803737908228, 706044359645188, 706676299779, 792542089219, 582899090887684, 0x5c8731903509805, 655153468419, 0x4c8831903509805, 0x308931903509805, 811545936304132, 318965802900484, 301458442460164, 741194373045252, 0x588831503609c05, 0x64893150350a005, 829120942479364, 512564673943556, 741177193177092, 758786574816260,
+  758199129091, 670859988604932, 844031365123, 846695948653572, 793970930127876, 653284981380100, 829103762611204, 653182978006020, 706027180825604, 192272178179, 552091032579, 586367931395, 0xa21904509804, 569270900739, 226630865923, 277246678019, 741211551865860, 260066809859, 494972487900164, 530122501299204,
+  811511577614340, 0x388c31103509805, 494903817705476, 0x3c8b31503509805, 354217836451844, 776378744085508, 466208461827, 371844381186052, 809705183235, 0x588531143609c05, 688400667548676, 618066283109380, 792542090243, 0x9c8731103509c05, 741194388773892, 844014589955, 512564689672196, 809654853635, 670860004333572, 459753772849156,
+  826868275203, 0x588731903509c05, 582830355685380, 0x28873190350a405, 0x888731503509c05, 0x4c853114360a005, 0x588a3110350a405, 0x348b31503509c05, 0x288931903509c05, 0x731903609c04, 844031366147, 809672676355, 0xd228c6409404, 512547526579204, 371792875131908, 442213108586500, 776328279267332, 758786559088644, 354252179414020, 389436567229444,
+  565341231028228, 0x8c8731503509805, 0x348931903509805, 547749044984836, 0x688731503609c05, 294426546179, 0x748931503509805, 618014727773188, 586450767875, 530072034383876, 0x488831903509c05, 226615138307, 389419404138500, 0xc228c6409804, 0x608631504509805, 0xb21904509804, 705992853592068, 0xe234c3409404, 740969976835, 758803737909252,
+  582899090888708, 71998414851, 139644149763, 840993794, 0x608a31503509805, 655153469443, 723856166915, 635606913816580, 0x708931503509c05, 670859987558404, 530054855565316, 530122532757508, 0x348b3110350a405, 0x2c853114360a405, 304143362, 512496003748868, 758786574817284, 758199130115, 618100626068484, 846695948654596,
+  793970930128900, 844015637507, 156887979011, 653284981381124, 0x508831903509805, 0x2c873190350a405, 0x44893110360a405, 840994818, 459736625484804, 0x3c8c31103509805, 459805294629892, 407011590181892, 0x8c8931103509805, 294426547203, 0x688931103609c05, 637889718275, 530156875715588, 586450768899, 0x988831103509805, 582864715421700,
+  0x508731504509c05, 565255349510148, 688417847415812, 466208462851, 793936571440132, 0x608731903509805, 0x5c8631504509c05, 0x88853110360a005, 723636545688580, 792542091267, 0x388b31503509c05, 0xe228c6409404, 0x7c8a31103509805, 0xa48631103509c05, 723856167939, 0x5c8a31503509c05, 0x788831103609c05, 635606895994884, 824265730, 741228715988996,
+  0x788a31103509c05, 600508424297476, 0x548b3110350a005, 483388329987, 0x388931903509805, 0xc21904509804, 811528773211140, 793953767035908, 844031367171, 512547526580228, 371792875132932, 723619365822468, 547663179208708, 0x748a31502605c05, 0x548931902605c05, 840995842, 705976714958852, 618100610340868, 582933417071620, 174067848195,
+  0x848831503509805, 0x608b31103509c05, 0x908531103609c05, 793936587168772, 0xf234c3409404, 0x5c8531143609c05, 0x488931503609c05, 826885050371, 776361580993540, 0x78883150350a005, 672333336579, 311606415363, 0xac8531103509805, 829138122347524, 688452190376964, 653250655196164, 0x5c8731903509c05, 0x748631503609c05, 0x708a3110350a005, 0x588731504509805,
+  0x4c8831903509c05, 0x308931903509c05, 389385061176324, 811545936305156, 0xf22cc360a004, 844048142339, 846713128522756, 600491276932100, 861194457091, 0xa88631103509805, 829120942480388, 483388331011, 512496003749892, 670859988605956, 407028753273860, 618100626069508, 0x848731103609c05, 844015638531, 477345958893572, 156887980035
+]
+
+theorem ck10 : ∀ i < 100, rowB (2447 + i) (tb10.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb11 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  0x408c31103509805, 547714687343620, 618083429426180, 811528757483524, 793953751308292, 459736625485828, 459805294630916, 0x488831504509805, 407011590182916, 294426548227, 260066810883, 0x54893150350a405, 530156875716612, 586450769923, 811511577615364, 826885051395, 0x448b31503509805, 0x3c8b31503509c05, 775378997251, 0xf228c6409404,
+  603547800579, 723585039635460, 0xd230c5409404, 191247717379, 723636545689604, 0x1c8541143609c05, 0x6c863150360a005, 0x548831903509805, 0xe228c6409804, 844014590979, 670877167424516, 530139712623620, 0x648a31503509805, 844048143363, 547714718815236, 459719445632004, 861194458115, 477380301856772, 0x34853114360a405, 0x208731903609c05,
+  776344385396740, 414668857347, 776395923952644, 0x788931503509805, 811528773212164, 442213108587524, 0x348831143609c05, 618100609294340, 0x2c8931504509805, 0xc22cc4509804, 776328279268356, 741211568641028, 424603776226308, 547664220428292, 582933417072644, 174067849219, 0x348931903509c05, 283900614054916, 0x748931503509c05, 0x58863150360a405,
+  776378760860676, 0xf234c3409804, 530072034384900, 809721958403, 226615139331, 389419404139524, 477328811529220, 775378998275, 653233443871748, 477397480674308, 829138122348548, 0x688b31103509805, 530088189793284, 0x908731503509805, 0x648731903509805, 603630637059, 811563116172292, 389402208540676, 389385061177348, 635606913817604,
+  0x84893110350a005, 328786284547, 846713128523780, 600491276933124, 0x54853114360a005, 0x54853110360a805, 792525329411, 483388332035, 758786574818308, 758199131139, 208427586563, 407028753274884, 846695948655620, 864288134697988, 653284981382148, 0x448831504509c05, 0x508831903509c05, 0x54873190350a005, 494887662297092, 861211234307,
+  547749061760004, 829103763658756, 0xe230c5409404, 0x8c8931103509c05, 0x948631503509c05, 653199099860996, 0x608531143609c05, 705975642266628, 741211552913412, 0x988831103509c05, 0x648b31103509c05, 635692812112900, 283849124779012, 809721959427, 500568199171, 0x5c8731504509805, 0xf228c6409804, 406977247220740, 776378745133060, 0x4c8831504509805,
+  0xa48731103509805, 0x808a31103509805, 0x488b31503509805, 603630638083, 0x908931103509805, 793920465311748, 670877167425540, 530139712624644, 0x388831143609c05, 328786285571, 844048144387, 809688408067, 861194459139, 0x8c853110360a005, 618014712046596, 424620939318276, 826852545539, 0x988631503509805, 758149846019, 776395923953668,
+  844031368195, 741036036099, 688400636091396, 371742361033732, 0x64893110360a005, 0x40893150360a005, 0x93150360a404, 861211235331, 0x9c8831103509805, 741211568642052, 0x848831503509c05, 0x588a31103609c05, 0x7c883150350a005, 283900614055940, 0x788631503609c05, 0x408b3110350a405, 301492800099332, 0x588831903509805, 547749046032388, 600525603116036,
+  706010033460228, 0x888831503509805, 500568200195, 494938144937988, 477328811530244, 225607455747, 477397480675332, 0xe234c3409c04, 0xa31903509804, 635692796385284, 530088189794308, 811563116173316, 0x588731504509c05, 758736093224964, 0x688631504509805, 318965802901508, 301458442461188, 741228731732996, 0x288541143609c05, 0x288931504509c05,
+  0xa88631103509c05, 0x948531103609c05, 0xa210c370a004, 0x688a31503509805, 512496003750916, 0x588a3150350a005, 857771010, 0xf21904509804, 672234772483, 0xf230c5409404, 741036037123, 864288134699012, 618083462976516, 424620923590660, 826836817923, 547749061761028, 811528757484548, 793953751309316, 345966153731, 861195506691,
+  670842841240580, 294426549251, 494972487901188, 530122501300228, 0x488c31103509805, 0xe22cc4509804, 530156875717636, 689513205763, 635692812113924, 283849124780036, 857772034, 706044376421380, 301441310823428, 547731898668036, 406977247221764, 0x3c8831143609c05, 723636545690628, 0x648831503609c05, 0x9c873110350a005, 811545953080324,
+  603630639107, 0x548831903509c05, 0x448931903509805, 0x648a31503509c05, 0x3c8931903509c05, 829120959255556, 0x7c8931503509805, 0x688731903509805, 0x6c8b31103509805, 0x88873150350a005, 0x78873150350a405, 494920997573636, 620727669763, 0xb08531103509805, 494989666718724, 0x508831504509805, 758149847043, 0x708931103609c05, 0x5c8631143609c05, 0x308a31503609c05,
+  565256406472708, 0x2c8541143609c05, 0x2c8931504509c05, 0xac8631103509805, 861211236355, 547664220429316, 242787324931, 345966154755, 582933417073668, 618014727774212, 618014726727684, 174066818051, 301492800100356, 0xf234c3409c04, 0x648531143609c05, 547680375837700, 689513206787, 600525603117060, 844064919555, 846730308391940,
+  424569433265156, 688469353468932, 319084986143748, 225607456771, 0x908731503509c05, 0x648731903509c05, 389350701442052, 706044360693764, 389402208541700, 0x94883110350a005, 741177225679876, 389334547078148, 389385061178372, 741228731734020, 0x388931504509805, 846713128524804, 864305314567172, 811545937352708, 242723364867, 283781446539268,
+  0x388b31103609c05, 0x308731903609c05, 861228011523, 442213125362692, 283883467740164, 0xf230c5409804, 741036038147, 0x5c8a31103609c05, 620810506243, 565341247804420, 618083462977540, 878374326275, 792558866435, 517748068355, 861195507715, 670842841241604, 442195962271748, 653199099862020, 0x68893110360a005, 0x80853110360a405
+]
+
+theorem ck11 : ∀ i < 100, rowB (2547 + i) (tb11.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb12 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  741211552914436, 565272529379332, 565272528332804, 826885053443, 0x50873150450a005, 0x30873150450a405, 758803754685444, 844064920579, 706044376422404, 793988109997060, 547731898669060, 776378745134084, 0xa48731103509c05, 0x808a31103509c05, 0x488b31503509c05, 319033496867844, 0x848a31103509805, 0x4c8c31103509805, 670877167426564, 530139712625668,
+  0x5c8a3150350a005, 363146022915, 829120959256580, 844048145411, 861194460163, 0x788a3110350a005, 600508424298500, 793970946905092, 0x488931903509805, 618049087510532, 653284998157316, 861228012547, 494989666719748, 259967194115, 0x6c8631504509805, 512530330982404, 192304681987, 620810507267, 0x7c8631503609c05, 878374327299,
+  792558867459, 517748069379, 0x948931103509805, 0x6c8a31503509805, 242787325955, 565341232076804, 283900614056964, 0x608b3110350a005, 826901827587, 0x508b31503509805, 0x588831903509c05, 459788148315140, 424586580629508, 547680375838724, 829155302216708, 846730308392964, 424569433266180, 688469353469956, 319084986144772, 0x548831504509805,
+  0x3c8931504509805, 0xa31903509c04, 635692796386308, 758803738957828, 811563116174340, 0x4c883190350a005, 618117789160452, 0x9c8631503509805, 0x8c8831503509805, 363146023939, 0xa88731103509805, 0x688831503609c05, 336677172188164, 864305314568196, 829120942481412, 0x688a31503509c05, 389419372682244, 670859988606980, 442213125363716, 653216279730180,
+  301373632583684, 301475653784580, 547647057336324, 864288134700036, 846695949703172, 0xa08831103509805, 0x6c8731903509805, 653284982429700, 547749061762052, 0x48873114360a005, 881880320742404, 723568901004292, 530054871292932, 0x708b31103509805, 0x388a31503609c05, 260066811907, 826901828611, 811512651356164, 0x488c31103509c05, 635692812114948,
+  283849124781060, 809721961475, 878391103491, 758215905283, 0xe234c4409404, 512581852763140, 635675649020932, 775329715203, 0x748931103609c05, 0x1c854114360a005, 0x44873190350a405, 319033496868868, 603630640131, 844014592003, 0x808931503509805, 0x448931903509c05, 741142834486276, 0x7c8931503509c05, 0x688731903509c05, 328786287619,
+  0x6c8b31103509c05, 0x688a3110350a405, 655153484803, 793970946906116, 689414641667, 0xb08531103509c05, 844032414723, 336625682912260, 277147063299, 688435027284996, 259967195139, 442213108588548, 758820917777412, 0x508c31103509805, 0x608831903509805, 459805311407108, 878374328323, 582848592517124, 0x4c8931903509805, 0x34893190350a005,
+  0x388a3110360a405, 0x74893150350a005, 0x28863150360a805, 0x28863150450d805, 565272561882116, 301492800101380, 0x588931503609c05, 741161087047684, 459788148316164, 600525603118084, 706693074947, 380325892099, 878391104515, 723636562465796, 0x408931504509805, 0x948631103609c05, 0x6c893110360a005, 582831413698564, 73072156675, 0xe234c3509804,
+  706044360694788, 0x408b31103609c05, 618117789161476, 635606913818628, 0x7c893110350a405, 363146024963, 741228731735044, 0x388541143609c05, 336677172189188, 811545937353732, 0xe210c370a004, 0x548b31503509805, 283781446540292, 758786574819332, 534927937539, 829120943528964, 846695948656644, 301475653785604, 740938521603, 0xf230c5409c04,
+  0x3c8a31503609c05, 618015785786372, 618083462978564, 582933433848836, 124609665027, 844016687107, 319067839828996, 881880320743428, 0x588831504509805, 354269358232580, 0xf234c4409404, 0x288931143609c05, 459805295679492, 826901829635, 0x98883110350a005, 874548226, 0xc214c370a004, 582864715423748, 706061539513348, 829138139124740,
+  706693075971, 878375375875, 512581852764164, 635675649021956, 0xb08631103509805, 0x24854114360a005, 792542093315, 637990375427, 0x708a31503509805, 0x848a31103509c05, 846713145299972, 477380334359556, 723636546738180, 829120959257604, 0x48873190350a405, 301355377929220, 0x888a31103509805, 0x988731503509805, 0x388a3110350a805, 874549250,
+  0x488931903509c05, 618049087511556, 534927938563, 844032415747, 336625682913284, 758769411724292, 294326932483, 688435027286020, 758820917778436, 0x6c8831503609c05, 0x8218c370a004, 0x2c8a31903509805, 459805311408132, 0xc31503509c04, 0x948931103509c05, 0x6c8a31503509c05, 0x788731503609c05, 565341232077828, 0x78863150360a005, 600439737341956,
+  582933418121220, 0x731904509804, 635641273554948, 354217868956676, 424586580630532, 547680375839748, 0xf234c3509804, 878391105539, 637907539971, 864322494436356, 0x708731903509805, 723636562466820, 0x448931504509805, 0x3c8541143609c05, 0x2c8931143609c05, 861244788739, 670877184201732, 637990376451, 459753805353988, 0x9c8631503509c05,
+  0x8c8831503509c05, 688383471949828, 0xa88731103509c05, 0x28854114360a005, 0x748b31103509805, 864305314569220, 0x6c8531143609c05, 776395940729860, 874550274, 0x988931103509805, 809738735619, 565239243380740, 442213125364740, 881897500611588, 0x648a31103609c05, 0x408a31503609c05, 846695949704196, 0xa08831103509c05, 0x6c8731903509c05, 635709975204868,
+  530105369662468, 0x908831503509805, 811580296041476, 530174038807556, 283900630832132, 878407880707, 397505761283, 354269358233604, 319050644232196, 811512651357188, 530156875718660, 0x448b3150350a005, 635641255733252, 0x921cc640a804, 477397497451524, 706061539514372, 829138139125764, 582916270756868, 336660025873412, 878375376899
+]
+
+theorem ck12 : ∀ i < 100, rowB (2647 + i) (tb12.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb13 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  895554195459, 811563132949508, 0x588b31503509805, 861244789763, 0xa08631503509805, 670808465774596, 846713145300996, 477380334360580, 0x808931503509c05, 0x848931503509805, 582830355686404, 0xc08531102605c05, 371861544276996, 670877168474116, 0x4c853114360a405, 0x908731103609c05, 0x408731903609c05, 793970946907140, 809738736643, 534927939587,
+  0x5c8731143609c05, 0x5c8831504509805, 758769411725316, 294326933507, 653267835065348, 0xac8731103509805, 776395925002244, 0xa48831103509805, 600474081335300, 878374329347, 311506801667, 0x4c8931903509c05, 530139681168388, 878407881731, 397505762307, 0x68863150360a405, 600440778561540, 0x9c8531103609c05, 0xf234c340a004, 844081696771,
+  238063618, 846747488261124, 829155302218756, 0xf228c450a404, 603515298819, 864322494437380, 0x408541143609c05, 0x408931504509c05, 895554196483, 0x90873150350a005, 0x64873190350a005, 741194405549060, 477397481723908, 670877184202756, 459753805355012, 618117789162500, 0x288831903609c05, 811563117221892, 0x488931504509805, 363146025987,
+  336677172190212, 311442841603, 0xd22cc350a804, 552107806723, 776395940730884, 874551298, 706027213329412, 371810055001092, 706594510851, 775395774467, 881897500612612, 0x748631504509805, 0x7218c541143609c06, 0x448a31503609c05, 301424082724868, 494972520403972, 655087408131, 635709975205892, 792509584387, 811580296042500,
+  530174038808580, 301492816876548, 653199099863044, 653199098816516, 600525619893252, 0x588c31103509805, 459805295680516, 844081697795, 238064642, 826885054467, 477397497452548, 0xb48531103509c05, 0xe234c4409c04, 899472506786820, 776413103821828, 547714703071236, 811563132950532, 0xb08631103509c05, 0x348931143609c05, 723872944131,
+  336642830276612, 861244790787, 741228748510212, 758753273092100, 723636546739204, 844048146435, 530088189809668, 844048175107, 371861544278020, 0x888a31103509c05, 0x988731503509c05, 895570972675, 552107807747, 354150190716932, 354252211917828, 0x6c8731504509805, 809738737667, 477345991398404, 775395775491, 0x8218c541143609c06,
+  0x748731903509805, 653267835066372, 758820917779460, 861212283907, 0x8c8a31103509805, 0x2c8a31903509c05, 414685630467, 0x921d03509804, 311506802691, 878407882755, 397505763331, 0x708531143609c05, 655170244611, 0x688831903509805, 0x208731904509805, 846747488262148, 0x5c8b31503509805, 582864747927556, 301492801148932, 0xf234c3509c04,
+  0x508831143609c05, 723653725557764, 389453730321412, 328686670851, 895554197507, 0x448541143609c05, 0x448931504509c05, 723872945155, 0x9c8731503509805, 741194405550084, 0x3c8b3110360a005, 0x68863150450a005, 0xf22cc360a404, 688383471950852, 0x68883150360a005, 0x98873110350a405, 0x388a31903509805, 0x748b31103509c05, 0xa2110370a004, 895570973699,
+  494989683495940, 741228732782596, 547697555706884, 0x608831504509805, 706027213330436, 547766224851972, 582831429425156, 864288134701060, 0xc22cc6409404, 0x4c8931504509805, 0x7c8931103609c05, 0xb88531103509805, 0xb48631103509805, 494972520404996, 414685631491, 792509585411, 0x4c8b31103609c05, 301492816877572, 354269358234628, 0x388931143609c05,
+  655170245635, 861196556291, 600525619894276, 846730325169156, 0xa21d03509804, 0x248731904509805, 688469370246148, 319085002920964, 776361597768708, 899472506787844, 776413103822852, 878375377923, 0x588b31503509c05, 0x308a31903509c05, 618083431521284, 389402241045508, 0xa08631503509c05, 670808465775620, 653302161249284, 600508456801284,
+  0x9c8931103509805, 864305331344388, 0x848931503509c05, 0x7c893150350a005, 670877168475140, 0x6c8b3110350a005, 477380301857796, 0x588931903509805, 209452046339, 552107808771, 891325442, 895555245059, 0x888931503509805, 477345991399428, 775395776515, 547731867212804, 494989667768324, 354235016321028, 0xac8731103509c05, 0x5c8c31103509805,
+  861212284931, 0xa48831103509c05, 0x8c863150350a405, 0x548a3150350a405, 0x488a3110360a405, 0xa218c541143609c06, 618083462992900, 221335554, 600440778562564, 301492800102404, 0x58893150360a005, 0xd31103509c04, 283900615105540, 354217868958724, 891326466, 793988126774276, 688400651819012, 371844397962244, 723653725558788, 389453730322436,
+  600456933970948, 846730309441540, 0x288731904509805, 0xd22cc6409404, 0x3c8a31903509805, 618032964605956, 881914680480772, 512564706448388, 0xa48631503509805, 670860021109764, 811563117222916, 0x488541143609c05, 758752200399876, 811545937354756, 318930370469892, 826918604803, 0x788a31503509805, 895570974723, 878424657923, 569287675907,
+  345866540035, 829172482085892, 547766224852996, 0x2c8a31504509805, 0xc22cc6409804, 0x3c8931143609c05, 0x748831503609c05, 635709975206916, 864288135748612, 829104837401604, 414685632515, 811580296043524, 530174038809604, 431865499651, 0xa08531103609c05, 0x28893114360a005, 899489686656004, 407045916365828, 0xa88831103509805, 829155318993924,
+  846730325170180, 0x708731504509805, 494938177442820, 891327490, 688469370247172, 0xb08731103509805, 0x508931504509805, 0x6c8a31103609c05, 0xb218c541143609c06, 0x4c8a31503609c05, 811563132951556, 618117805937668, 0x6c8831903509805, 793988111046660, 895587749891, 653302161250308, 600508456802308, 336677188965380, 0x788731903509805, 864305331345412
+]
+
+theorem ck13 : ∀ i < 100, rowB (2747 + i) (tb13.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb14 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  371861544279044, 0x748531143609c05, 0x8c853110360a405, 826918605827, 0x2c8731904509805, 354150190717956, 758786591593476, 878424658947, 672267277315, 723619399373828, 0x648831504509805, 0x9c8631103609c05, 0x748731903509c05, 653200157875204, 653267835067396, 912734064643, 0xc21d03509804, 723774380035, 0x921d03509c04, 311506803715,
+  0x94893110350a005, 226647643139, 431865500675, 0x888631503609c05, 0xe22cc6409404, 0x7c8b31103509805, 0x688831903509c05, 0x388c31503509805, 846747488263172, 0x5c8b31503509c05, 864339674305540, 243793957891, 512581869540356, 371844397963268, 0x788b31103509c05, 600525604166660, 861261565955, 0x908a31103509805, 0x408a31903509805, 371827202365444,
+  0xd22cc6409804, 0x9c8731503509c05, 792575643651, 895587750915, 881914680481796, 670860021110788, 0xa8873110350a005, 741194373047300, 618117790210052, 0x388a31903509c05, 864305314570244, 565289741751300, 741228732783620, 459788116859908, 741052813315, 565358410896388, 336677173237764, 758820934554628, 809689453571, 829172482086916,
+  794005289866244, 0x608c31103509805, 846697023444996, 672350113795, 912734065667, 776345459136516, 389436584006660, 600423615469572, 792509586435, 301492816878596, 0x708b3110350a005, 0x78893110360a005, 899489686657028, 407045916366852, 881880321792004, 829155318994948, 494955324807172, 0xa21d03509c04, 494938177443844, 891328514,
+  0x1c853110370a005, 363046409219, 899472506788868, 776413103823876, 861261566979, 0xa08731503509805, 670825645643780, 512581853812740, 618117805938692, 319033496870916, 741245911602180, 792575644675, 0xd21d03509804, 336677188966404, 0x58873190350a405, 0xa88a30d02505805, 0x88873150350a405, 442092849507332, 775328684035, 826918606851,
+  0x588931903509c05, 209452047363, 917064692831236, 741052814339, 758786591594500, 618100642845700, 0x348a31504509805, 723619399374852, 0x548931504509805, 494989667769348, 354235016322052, 0xf22cc6409404, 672350114819, 0x5c8c31103509c05, 354269375009796, 0x3c8c31503509805, 758820918827012, 424638102410244, 0x8c8931503509805, 226647644163,
+  0xe22cc6409804, 0x688931503609c05, 0x9c853110360a005, 670894347293700, 706061556290564, 530156892492804, 912750841859, 449045368835, 878392153091, 0x7c8631504509805, 723653725559812, 389453730323460, 846730309442564, 0xd218c541143609c06, 0x288731904509c05, 0xa08931103509805, 0x448a31903509805, 0x3c8a31903509c05, 0x7c8a31503509805, 895587751939,
+  0xa48631503509c05, 723567844038660, 0x788831503609c05, 363146027011, 0xb88631103509805, 336677172191236, 0xe2110370a004, 618049120015364, 0x348731904509805, 0x831904509804, 565358410897412, 0xbc8531103509805, 0x748731504509805, 793953783813124, 512530363487236, 758820934555652, 794005289867268, 0x708831903509805, 635625150650372, 586467545091,
+  912734066691, 0x988731103609c05, 0x688831504509805, 389436584007684, 414685633539, 0x68893110360a405, 91333609957380, 565238153914372, 389419388409860, 0xa88831103509c05, 0x608b31503509c05, 424586613134340, 0xe21d03509804, 354269359282180, 912750842883, 864322511213572, 449045369859, 582899075160068, 363046410243, 0xb08731103509c05,
+  688452207154180, 0x7c8731903509805, 706061540562948, 0x608931903509805, 878376425475, 0x6c8831903509c05, 741245911603204, 0x388a31504509805, 792575645699, 0x788731903509c05, 864305331346436, 0x44893150350a805, 0x888a3110350a005, 0x98873150350a005, 0x788a3110350a405, 0xa88631503509805, 0x2c8731904509c05, 174034312195, 881897517388804, 917064692832260,
+  406926748850180, 407028770051076, 618100642846724, 0x848731503609c05, 635709991982084, 283866304648196, 758820917780484, 811580312818692, 530174055584772, 586467546115, 380226278403, 354269375010820, 477380302904324, 424638102411268, 0x808b31103509805, 0xe218c541143609c06, 0x7c8b31103509c05, 0xa48531103609c05, 582933418123268, 670894347294724,
+  706061556291588, 530156892493828, 878392154115, 0x908831103609c05, 0x408831903609c05, 912735114243, 0x5c8831143609c05, 758769380269060, 0x388731904509805, 0x908a31103509c05, 0x408a31903509c05, 908102658, 0xac8831103509805, 864322495485956, 881914680482820, 0x5c8931903509c05, 512564706450436, 371861561054212, 0x588931504509805, 670792343919620,
+  0x488a31903509805, 618117790211076, 0x748b3110350a005, 689447146499, 618049120016388, 0x588b31103609c05, 844098473987, 846764668130308, 582881927795716, 899506866525188, 582950596940804, 793953783814148, 0xb48731103509805, 0x608c31103509c05, 846697023446020, 908103682, 0x948a31103509805, 881897501661188, 741211585418244, 0xf21d03509804,
+  600423615470596, 0xb31903509804, 635709976254468, 0x488931143609c05, 442230288454660, 846747505038340, 811580297091076, 895604527107, 776378777637892, 424586613135364, 912750843907, 864322511214596, 740954249219, 0x3c8a31504509805, 618015801513988, 0x748631143609c05, 0x688b31503509805, 688452207155204, 0xa08731503509c05, 512581853813764,
+  0x6c8931503609c05, 618117805939716, 0xd21d03509c04, 0xb3150360a004, 670842809786372, 466225238019, 917081872700420, 336677188967428, 670877168476164, 459770935945220, 908119042, 826918607875, 0x20873190360a405, 0x90853110350a805, 140781851651, 844098475011, 371861545326596, 407028770052100, 793919392619524, 582916239301636
+]
+
+theorem ck14 : ∀ i < 100, rowB (2847 + i) (tb14.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb15 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  689529982979, 635709991983108, 283866304649220, 301458490692612, 908104706, 811580312819716, 547749078537220, 0x448c31503509805, 380226279427, 912767619075, 0x8c8931503509c05, 226647645187, 0xe22cc6409c04, 600440778563588, 530072034386948, 758232682499, 895604528131, 0x3c8731904509805, 776413120599044, 635692828890116,
+  442178799178756, 809755512835, 912735115267, 846747489310724, 0x7c8831503609c05, 653267803610116, 283747072122884, 881931860349956, 0x388d31103509805, 0xa48731503509805, 530122549531652, 0x908931503509805, 793937645180932, 811597475910660, 466225239043, 371861561055236, 929913933827, 0xb88631103509c05, 758752200400900, 878441435139,
+  424518934894596, 689447147523, 424620956095492, 826869322755, 846764668131332, 758838097646596, 397406147587, 899506866526212, 689529984003, 794005289868292, 0x708831903509c05, 864289209489412, 0x4c8a31903509805, 283798609631236, 688486533338116, 0x9c8831503509805, 741211585419268, 912767620099, 0x588a31503609c05, 0xa0853110360a005,
+  635641306059780, 442230288455684, 0x688c31103509805, 758232683523, 776378777638916, 0xe21d03509c04, 603647414275, 723653742334980, 389453747098628, 809755513859, 0x808731903509805, 0xb21cc541143609c06, 0x5c8931504509805, 0x7c8731903509c05, 706061540563972, 899472507836420, 653217336694788, 776413104871428, 0xa48931103509805, 600491261204484,
+  741245911604228, 917081872701444, 301458473932804, 0x29224c440d42605c06, 929913934851, 371861544280068, 0x74853114360a005, 878441436163, 0xa88631503509c05, 354150190718980, 547766241629188, 741160030083076, 0x248831904509805, 0x10218c541143609c06, 618100642847748, 0x9c863110360a005, 0x74873190350a005, 653200157876228, 0x20863110370a005, 301458490693636,
+  908105730, 0x648c31103509c05, 547749078538244, 0x888731503609c05, 354269375011844, 424638102412292, 0x808b31103509c05, 0x348b31503609c05, 319050676737028, 0x848b31103509805, 0x408731904509805, 0x488c31503509805, 895604529155, 670894347295748, 260083585027, 603647415299, 0x3c8d31103509805, 934656878875652, 459822474499076, 706044393198596,
+  0x388731904509c05, 895554199555, 0x2c8a3150360a405, 653302178026500, 881931860350980, 0xbc8631103509805, 811545969857540, 530122549532676, 0x488831903609c05, 811597475911684, 466225240067, 0x588541143609c05, 0x488a31903509c05, 0x388a3190350a005, 389299114647556, 895572022275, 0xc08531103509805, 0x6c8b31503509805, 424620956096516, 826869323779,
+  0xc21cc541143609c06, 758838097647620, 397406148611, 0x948831103609c05, 424603760498692, 689529985027, 0xb48731103509c05, 929930711043, 600474113840132, 547766225901572, 483405107203, 600542782985220, 688486533339140, 912767621123, 0xb31903509c04, 635709976255492, 635641306060804, 811580297092100, 530174039858180, 758232684547,
+  424586613136388, 0xa21d0350a004, 260083586051, 723653742336004, 389453747099652, 0x448a31504509805, 809755514883, 0xa88531103609c05, 0x508a31903509805, 0x688b31503509c05, 688384529964036, 881914697257988, 459770985223172, 0x54883190350a405, 0x9c893110350a005, 0x94883150350a005, 741143908229124, 0x28873190350a805, 0x27224c440d42806406, 0x25220c540d42806406,
+  929913935875, 0x988a31103509805, 653302162298884, 0x688931903509805, 878441437187, 0x708731143609c05, 829172498863108, 706627015683, 414586016771, 442213142139908, 0xa48631103609c05, 0x348c31103609c05, 0xb08831103509805, 895556294659, 0x11218c541143609c06, 929930712067, 565341264581636, 0xe230c4509804, 483405108227, 0x448c31503509c05,
+  0x788a31103609c05, 899489703433220, 407045933143044, 512461611509764, 0x788831903509805, 319050676738052, 0x68893150360a005, 277263454211, 0x408d31103509805, 0x448731904509805, 0x7c8731504509805, 0x2c8831904509805, 603647416323, 758803771462660, 547714735576068, 934656878876676, 846730309443588, 0xd218c54114360a006, 414522056707, 336642862781444,
+  0x6c8c31103509805, 653302178027524, 0x848a31503509805, 0x4c8c31503509805, 811545969858564, 0xb88731103509805, 371861561056260, 0x78883150360a005, 881914681530372, 318931444211716, 311442842627, 895572023299, 758134118403, 424518934895620, 793970963682308, 846764668132356, 0x308a31143609c05, 864356854174724, 653285014934532, 0x9220c7409404,
+  0x44893114360a005, 0xc22cc640a004, 0x2c873190350a805, 861278343171, 706709852163, 829172483135492, 929914983427, 600542782986244, 0x9c8831503509c05, 0x948931503509805, 0x808531143609c05, 670859989654532, 706010017732612, 442230288456708, 0x688c31103509c05, 864339691082756, 243810735107, 277263455235, 924879874, 917099052569604,
+  899489687705604, 0x808731903509c05, 0xb0873110350a005, 0x78853114360a005, 0x848731903509805, 0x5c8541143609c05, 0x5c8931504509c05, 881914697259012, 459770985224196, 899472507837444, 0x488a31504509805, 0xa48931103509c05, 811511578663940, 917081872702468, 0x3c8b31503609c05, 0x78873190350a005, 477414660543492, 0xa88731503509805, 861194462211, 620827283459,
+  565358427673604, 653233492104196, 912784396291, 775412551683, 924880898, 794005306643460, 618083447248900, 442213142140932, 0x7c863150360a405, 301424130971652, 0xb48931102505805, 706078719382532, 861278344195, 706709853187, 0xa220c7409404, 483405109251, 0xe21cc541143609c06, 899489703434244, 407045933144068, 0x12218c541143609c06
+]
+
+theorem ck15 : ∀ i < 100, rowB (2947 + i) (tb15.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb16 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  934674058744836, 0x708b31503509805, 670809522739204, 811529831225348, 0x488c31503509c05, 895604530179, 826935382019, 294443323395, 776430283691012, 0xe234c5409404, 0x888b31103509805, 758803771463684, 829189661955076, 864339675355140, 243795007491, 741245928379396, 336642862782468, 881931860352004, 530072035433476, 530122549533700,
+  881914680483844, 500584976387, 811597475912708, 226616187907, 618117790212100, 0xa220c370a004, 0xa2110370a404, 209484551171, 620827284483, 0xa88931103509805, 929947488259, 899524046394372, 912784397315, 844049191939, 431765885955, 864356854175748, 354235048825860, 565358411945988, 424603760499716, 0x508c31503509805,
+  459703306983428, 547766225902596, 424638119187460, 459805328184324, 929914984451, 758752216127492, 912767622147, 0x48893114360a005, 895621304323, 670894364070916, 881881395533828, 864339691083780, 243810736131, 277263456259, 618066299884548, 826935383043, 294443324419, 618134969029636, 0xb220c7409404, 0x748831504509805,
+  723636579243012, 0x648931504509805, 0x508a31903509c05, 947093803011, 741177209952260, 512581853814788, 336575167764484, 0x988831103609c05, 0x648b31103609c05, 500584977411, 336677188968452, 0x7c893150350a405, 477414660544516, 741245912651780, 929913936899, 565358427674628, 283883452012548, 653233492105220, 929947489283, 547766241631236,
+  0x708831504509c05, 794005306644484, 0x4c8a31504509805, 0x7c8a31103609c05, 917064693880836, 0x708c31103509805, 0xb08831103509c05, 706078719383556, 0x7c8831903509805, 861278345219, 582933450626052, 0xa220c7409804, 0x388a31143609c05, 0x308b31903509805, 0x388931903609c05, 0x8c893150350a005, 0xf234c5409404, 895621305347, 934674058745860, 424638103459844,
+  0x808731504509805, 0x408d31103509c05, 565306921620484, 776430283692036, 0x7c8731504509c05, 0xf238c3409404, 829138155901956, 670894348343300, 829189661956100, 0xc08631103509805, 0x13218c541143609c06, 311623192579, 947093804035, 0x9c8a31103509805, 0x888631504509805, 0x848a31503509c05, 0x4c8c31503509c05, 0xb88731103509c05, 723567844040708, 741228731737092,
+  0x588a31903509805, 881914681531396, 0xac8531103609c05, 0x888a31503509805, 0x4c8731904509805, 209484552195, 0xc220c7409404, 899524046395396, 0xc48531103509805, 844049192963, 431765886979, 758736094273540, 354235048826884, 794005289869316, 0x70883190350a005, 723806884867, 0x388831904509805, 829172483136516, 952249064920068, 424638119188484,
+  459805328185348, 495006846587908, 0x948931503509c05, 0x588931143609c05, 670894364071940, 459788132587524, 0x848531143609c05, 318982981721092, 0xe21d0350a004, 354269359284228, 912751891459, 618066299885572, 826935384067, 618134969030660, 0xb220c7409804, 811528758533124, 723636579244036, 0x848731903509c05, 0x9220c541143609c06, 371827234870276,
+  311623193603, 0xb48831103509805, 670877200978948, 0x548c31503509805, 0x488a31504509c05, 0x888731903509805, 500584978435, 0x448b31503609c05, 0x348b31903509805, 0xa88731503509c05, 618014712047620, 846764684907524, 0x748b31503509805, 0x308831904509c05, 947110580227, 899506883302404, 582950613718020, 0x3c8a31143609c05, 617999679659012, 0x548831903609c05,
+  0x648a31503609c05, 0x3c8931903609c05, 688452175698948, 354167353808900, 0xa08831503509c05, 0x548a31903509c05, 448945755139, 582933450627076, 483405110275, 442230305231876, 283900647609348, 899489703435268, 723889721347, 0xf234c5409804, 895621306371, 494955357312004, 723602203777028, 565324068984836, 638007152643, 517764845571,
+  283917793924100, 477397514228740, 0xd220c7409404, 0xf238c3409804, 670825678148612, 0xbc8731103509805, 864339675356164, 811563149726724, 947093805059, 0x708931903509805, 917081889477636, 0x48883190360a005, 0x72150370a004, 0x688931504509805, 0xa220c541143609c06, 0x58854114360a005, 0x8c8b31103509805, 0x488a3190350a005, 448881795075, 0xa88931103509c05,
+  0x688b31103609c05, 618049120018436, 328803061763, 947110581251, 0x4c8d31103509805, 864356854176772, 0x14218c541143609c06, 0x6c8831143609c05, 846764669179908, 565358411947012, 0xb4873110350a005, 0xac8731503509805, 899506867574788, 688401708783620, 881949040219140, 723670905426948, 952249064921092, 495006846588932, 758752216128516, 0xb3190350a004,
+  723889722371, 0x508731904509805, 881881395534852, 864339691084804, 243810737155, 277263457283, 878458212355, 638007153667, 517764846595, 0x388b31903509805, 829103764708356, 0x448c31103609c05, 881931877127172, 0x648541143609c05, 0x648931504509c05, 792592420867, 0x748c31103509805, 0x5c8a31903509805, 811597492687876, 670877200979972,
+  336575167765508, 547645983598596, 534810504195, 0xb88931102505805, 477414660545540, 741245912652804, 793936572489732, 635658485928964, 917081873750020, 846764684908548, 635727155074052, 758838114423812, 328803062787, 934691238614020, 794022469735428, 947094852611, 0x808831903509805, 917064693881860, 0x708c31103509c05, 688486550115332,
+  319067824101380, 706078719384580, 0xe220c7409404, 0xac8931103509805, 829122017269764, 442230305232900, 283900647610372, 0x308b31903509c05, 301492833653764, 389419420914692, 934674058746884, 941657090, 600525636670468, 0x588c31503509805, 878458213379, 283917793925124, 0x848731504509805, 844115251203, 846781847999492, 301509979968516
+]
+
+theorem ck16 : ∀ i < 100, rowB (3047 + i) (tb16.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+def tb17 : List (List (List (ℕ × ℕ))) :=
+  decTable [
+  670825678149636, 829189661957124, 0xc08631103509c05, 929964265475, 792592421891, 477380318631940, 371759539853316, 917081889478660, 776344402171908, 741228765287428, 881931861399556, 0x888831503609c05, 512599032632324, 0x588a31903509c05, 0xe220c370a004, 941658114, 811597476960260, 0x408831904509805, 947110582275, 758769395996676,
+  899524046396420, 952266244789252, 0x8c8631504509805, 0x548a31504509805, 354235048827908, 0x7218c54114360a406, 0x448a3150360a405, 758838098696196, 0x388831904509c05, 864289209491460, 861229061123, 881949040220164, 723670905427972, 0x688a31503609c05, 0x80853114360a005, 670859989655556, 0x3c8b31903509805, 688486534387716, 723889723395, 345982930947,
+  917116232438788, 0x508d31103509805, 459822491276292, 638007154691, 517764847619, 157961720835, 466125624323, 844115252227, 0xa08a31103509805, 0x788b31503509805, 881931877128196, 929964266499, 899473581578244, 0xb48831103509c05, 811597492688900, 0x548c31503509c05, 0x488c31103609c05, 947127357443, 0x888731903509c05, 500584979459,
+  0x348b31903509c05, 0x888a3110350a405, 0x98873150350a405, 912801173507, 941659138, 0x548731904509805, 494989700273156, 512547543356420, 635727155075076, 0xf220c7409404, 934691238615044, 794022469736452, 0x8c8731903509805, 0x6c8931504509805, 0x448931903609c05, 600542799762436, 688486550116356, 354167353809924, 0xb48631503509805, 0x748931903509805,
+  0xe220c7409804, 534944714755, 0xb08531103609c05, 0x4c8b31503609c05, 301492833654788, 389419420915716, 0xf234c5409c04, 345982931971, 600525636671492, 723602203778052, 846730341946372, 740986754051, 582916255029252, 688469387023364, 319085019698180, 846781848000516, 964273672195, 0x608a31903509805, 0xbc8731103509c05, 934656879925252,
+  0xc48631103509805, 459822475548676, 319102166012932, 530072035434500, 530122549534724, 947127358467, 0x9c8931503509805, 741228765288452, 512599032633348, 0x8c8b31103509c05, 459667858825220, 912801174531, 0xc0853110350a005, 0x6c8b3150350a005, 0x448831904509805, 0x4c8d31103509c05, 0x7c8731143609c05, 952266244790276, 0x7c8831504509805, 653267819337732,
+  846764669180932, 0xd220c541143609c06, 424603760500740, 655187021827, 407011606959108, 0xc88531103509805, 0x5c8c31503509805, 861229062147, 89167874, 534944715779, 0x908b31103509805, 0x408b31903509805, 0xb88831103509805, 0x788c31103509805, 600542784034820, 688417864193028, 917116232439812, 389351725897732, 459822491277316, 0xd31503509c04,
+  442230289505284, 793988143551492, 157961721859, 466125625347, 964273673219, 741194389821444, 0x508a3190350a005, 741069590531, 929964267523, 0x748c31103509c05, 0x588a31504509805, 670877200980996, 0x98883110360a005, 0x84893150350a405, 0x16228c541142605c06, 0x988a31502706005, 929913937923, 0x988a3110350a005, 653302162300932
+]
+
+theorem ck17 : ∀ i < 53, rowB (3147 + i) (tb17.getD i []) = true := by
+  set_option maxHeartbeats 10000000 in
+  decide +kernel
+
+theorem good (n : ℕ) (h1 : 1446 < n) (h2 : n ≤ 3199) :
+    (n = 1542 ∨ n = 1543) ∨ ∃ a b c, Rep n a ∧ Rep n b ∧ Rep n c ∧ a ≠ b ∧ a ≠ c ∧ b ≠ c := by
+  obtain ⟨c, i, hi, rfl⟩ : ∃ c i, i < 100 ∧ n = 1447 + 100 * c + i :=
+    ⟨(n - 1447) / 100, (n - 1447) % 100, Nat.mod_lt _ (by norm_num), by omega⟩
+  have hc : c < 18 := by omega
+  interval_cases c
+  · have := row_sound _ _ (ck0 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck1 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck2 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck3 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck4 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck5 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck6 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck7 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck8 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck9 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck10 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck11 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck12 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck13 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck14 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck15 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck16 i (by omega))
+    simpa using this
+  · have := row_sound _ _ (ck17 i (by omega))
+    simpa using this
+
+theorem sol : ∀ n : ℕ, 1446 < n → n ≤ 3199 → ways n ≠ 2 := by
+  intro n h1 h2 hw
+  rcases good n h1 h2 with (rfl | rfl) | ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩
+  · have := ways1542; omega
+  · have := ways1543; omega
+  · have hfin : {L : List (ℕ × ℕ) | Rep n L}.Finite := by
+      apply Set.finite_of_ncard_ne_zero
+      unfold ways at hw
+      omega
+    have hsub : ({a, b, c} : Set (List (ℕ × ℕ))) ⊆ {L | Rep n L} := by
+      intro L hL
+      rcases hL with rfl | rfl | rfl
+      · exact ha
+      · exact hb
+      · exact hc
+    have h3 := Set.ncard_le_ncard hsub hfin
+    rw [Set.ncard_eq_three.mpr ⟨a, b, c, hab, hac, hbc, rfl⟩] at h3
+    unfold ways at hw
+    omega
+
+end A393029H2H1
+
+theorem OMA.solution : OMA.R_oeis_a393029_R1_H2_R1.H1 := A393029H2H1.sol

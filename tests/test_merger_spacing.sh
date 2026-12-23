@@ -4,7 +4,7 @@ source "$(dirname "$0")/../tools/merger_spacing.sh"
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 export GITHUB_WORKSPACE=$fixture OMA_WRITER_SPACING=1 OMA_WRITER_CLOCK="$fixture/clock"
-export OMA_PUSH_GAP=0
+export OMA_PUSH_GAP=0 MERGER_PUSH_KILL=90   # (the checks below were written for the 90 s kill; the default 150 is checked in test_merger_push_kill.sh)
 fixture_now=1000000000
 date() { printf '%s\n' "$fixture_now"; }
 
@@ -104,4 +104,55 @@ for stamp in "$start $((end-1))" "$((end+1)) $end" "invalid $end" "$((end-91)) $
 done
 rm "$OMA_WRITER_CLOCK.ordinary"
 [[ $(OMA_ORDINARY_GROUP_TURN=1 writer_gap_remaining "$end") == 100 ]]
+# A clean client-side refusal gives the window back; anything else keeps it.
+printf '180\n' > "$fixture/base/.github/merger-push-gap"
+rm -f "$OMA_WRITER_CLOCK.ordinary" "$fixture/base/.github/merger-dedicated-writer"
+prior=$((fixture_now - 500))
+echo "$prior" > "$OMA_WRITER_CLOCK"
+if writer_transport false; then exit 1; fi
+[[ $(cat "$OMA_WRITER_CLOCK") == "$((fixture_now + 100))" ]]
+if writer_pacing_ready; then exit 1; fi
+writer_clock_restore
+[[ $(cat "$OMA_WRITER_CLOCK") == "$prior" && ! -e $OMA_WRITER_CLOCK.before ]]
+writer_pacing_ready
+# Only once, and never over a stamp somebody else wrote since.
+if writer_clock_restore; then exit 1; fi
+if writer_transport false; then exit 1; fi
+echo "$((fixture_now + 7))" > "$OMA_WRITER_CLOCK"
+if writer_clock_restore; then exit 1; fi
+[[ $(cat "$OMA_WRITER_CLOCK") == "$((fixture_now + 7))" ]]
+# A successful transport leaves nothing to restore.
+echo "$prior" > "$OMA_WRITER_CLOCK"
+writer_transport true
+[[ ! -e $OMA_WRITER_CLOCK.before ]]
+if writer_clock_restore; then exit 1; fi
+# A damaged record restores nothing.
+echo "$prior" > "$OMA_WRITER_CLOCK"
+if writer_transport false; then exit 1; fi
+echo garbage > "$OMA_WRITER_CLOCK.before"
+if writer_clock_restore; then exit 1; fi
+[[ $(cat "$OMA_WRITER_CLOCK") == "$((fixture_now + 100))" ]]
+# The ordinary start record comes back too, so an ordinary turn is ready
+# exactly when it was before the refused attempt (review: a 90 s wait).
+start=$((fixture_now - 200)); end=$((start + 58))
+echo "$end" > "$OMA_WRITER_CLOCK"; echo "$start $end" > "$OMA_WRITER_CLOCK.ordinary"
+OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready   # start + 180 has passed, end + 180 has not
+if OMA_ORDINARY_GROUP_TURN=1 writer_transport false; then exit 1; fi
+[[ ! -e $OMA_WRITER_CLOCK.ordinary ]]
+if OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready; then exit 1; fi
+writer_clock_restore
+[[ $(cat "$OMA_WRITER_CLOCK") == "$end" && $(cat "$OMA_WRITER_CLOCK.ordinary") == "$start $end" ]]
+OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready
+if writer_pacing_ready; then exit 1; fi
+# A damaged ordinary record is not saved, and nothing restores one.
+rm -f "$OMA_WRITER_CLOCK.ordinary"
+echo "$prior" > "$OMA_WRITER_CLOCK"; echo "x $end" > "$OMA_WRITER_CLOCK.ordinary"
+if writer_transport false; then exit 1; fi
+writer_clock_restore
+[[ $(cat "$OMA_WRITER_CLOCK") == "$prior" && ! -e $OMA_WRITER_CLOCK.ordinary ]]
+push_refused_clean ' ! [rejected]        abc -> main (fetch first)'
+push_refused_clean ' ! [rejected]        abc -> main (non-fast-forward)'
+if push_refused_clean ' ! [remote rejected] abc -> main (cannot lock ref)'; then exit 1; fi
+if push_refused_clean 'error: RPC failed; HTTP 502'; then exit 1; fi
 echo 'ordinary clean-start and conservative transport spacing passed'
+

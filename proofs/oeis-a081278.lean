@@ -1,65 +1,58 @@
 import OMAStatements.S_oeis_a081278
-import Mathlib
--- Credit: @LordMike
 
-namespace OMA.A081278Proof
+namespace A081278Moments
 
-theorem pascal (g : ℕ → ℕ) (n : ℕ) :
-    ∑ k ∈ Finset.range (n + 2), Nat.choose (n + 1) k * g k =
-      ∑ k ∈ Finset.range (n + 1), Nat.choose n k * g k +
-        ∑ k ∈ Finset.range (n + 1), Nat.choose n k * g (k + 1) := by
-  rw [Finset.sum_range_succ' _ (n + 1)]
-  simp only [Nat.choose_succ_succ', add_mul, Finset.sum_add_distrib]
-  rw [Finset.sum_range_succ (fun k => Nat.choose n (k + 1) * g (k + 1)) n,
-    Finset.sum_range_succ' (fun k => Nat.choose n k * g k) n]
-  simp only [Nat.choose_succ_self, Nat.choose_zero_right, zero_mul, add_zero]
-  ring
+def moment (n : ℕ) (f : ℕ → ℕ) : ℕ :=
+  ∑ k ∈ Finset.range (n + 1), n.choose k * 2 ^ k * f k
 
-theorem gen (n : ℕ) : ∀ c : ℕ,
-    9 * ∑ k ∈ Finset.range (n + 1), Nat.choose n k * (2 ^ k * ((k + c) * (k + c + 3))) =
-      (4 * n ^ 2 + 20 * n + 12 * c * n + 9 * c ^ 2 + 27 * c) * 3 ^ n := by
-  induction n with
-  | zero => intro c; simp; ring
-  | succ n ih =>
-    intro c
-    rw [pascal (fun k => 2 ^ k * ((k + c) * (k + c + 3))) n]
-    have e : ∑ k ∈ Finset.range (n + 1), Nat.choose n k * (2 ^ (k + 1) * ((k + 1 + c) * (k + 1 + c + 3))) =
-        2 * ∑ k ∈ Finset.range (n + 1), Nat.choose n k * (2 ^ k * ((k + (c + 1)) * (k + (c + 1) + 3))) := by
+lemma mass (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), n.choose k * 2 ^ k = 3 ^ n := by
+  simpa [mul_comm] using (add_pow (2 : ℕ) 1 n).symm
+
+lemma addConst (n : ℕ) (f : ℕ → ℕ) (c : ℕ) :
+    moment n (fun k => f k + c) = moment n f + 3 ^ n * c := by
+  simp only [moment, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, mass]
+
+lemma lower (n : ℕ) (f : ℕ → ℕ) :
+    moment (n + 1) (fun k => k * f k) =
+      2 * (n + 1) * moment n (fun k => f (k + 1)) := by
+  unfold moment
+  rw [Finset.sum_range_succ' _ (n + 1), Finset.mul_sum]
+  simp only [zero_mul, mul_zero, add_zero]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  calc
+    _ = ((n + 1).choose (k + 1) * (k + 1)) * (2 ^ k * 2 * f (k + 1)) := by ring
+    _ = _ := by rw [← Nat.add_one_mul_choose_eq]; ring
+
+lemma clearDenominator (n : ℕ) :
+    4 * OMA.S_oeis_a081278.a n = moment n (fun k => k * (k + 5)) + 4 * 3 ^ n := by
+  calc
+    _ = moment n (fun k => k * (k + 5) + 4) := by
+      unfold OMA.S_oeis_a081278.a moment
       rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun k _ => by ring)
-    rw [e]
-    have h1 := ih c
-    have h2 := ih (c + 1)
-    calc _ = 9 * ∑ k ∈ Finset.range (n + 1), Nat.choose n k * (2 ^ k * ((k + c) * (k + c + 3))) +
-          2 * (9 * ∑ k ∈ Finset.range (n + 1),
-            Nat.choose n k * (2 ^ k * ((k + (c + 1)) * (k + (c + 1) + 3)))) := by ring
-      _ = _ := by rw [h1, h2]; ring
+      refine Finset.sum_congr rfl fun k _ => ?_
+      have h : 4 ∣ 2 ^ k * (k + 1) * (k + 4) := by
+        match k with
+        | 0 | 1 => decide
+        | k + 2 => exact ⟨2 ^ k * (k + 2 + 1) * (k + 2 + 4), by ring⟩
+      calc
+        _ = n.choose k * (2 ^ k * (k + 1) * (k + 4) / 4 * 4) := by ring
+        _ = _ := by rw [Nat.div_mul_cancel h]; ring
+    _ = _ := by rw [addConst]; ring
 
-theorem four_dvd (k : ℕ) : 4 ∣ 2 ^ k * (k + 1) * (k + 4) := by
-  rcases k with _ | k
-  · simp
-  · have hev : Even ((k + 2) * (k + 5)) := by
-      rcases Nat.even_or_odd k with ⟨m, hm⟩ | ⟨m, hm⟩
-      · exact ⟨(m + 1) * (k + 5), by subst hm; ring⟩
-      · exact ⟨(k + 2) * (m + 3), by subst hm; ring⟩
-    obtain ⟨r, hr⟩ := hev
-    exact ⟨2 ^ k * r, by
-      calc 2 ^ (k + 1) * (k + 1 + 1) * (k + 1 + 4) = 2 * 2 ^ k * ((k + 2) * (k + 5)) := by ring
-        _ = _ := by rw [hr]; ring⟩
+end A081278Moments
 
-end OMA.A081278Proof
-
-open OMA.A081278Proof in
+open A081278Moments in
 theorem OMA.solution : type_of% @OMA.S_oeis_a081278.main := by
   intro n
-  have h4 : OMA.S_oeis_a081278.a n * 4 =
-      ∑ k ∈ Finset.range (n + 1), Nat.choose n k * (2 ^ k * ((k + 1) * (k + 1 + 3))) := by
-    unfold OMA.S_oeis_a081278.a
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
-    rw [mul_assoc, Nat.div_mul_cancel (four_dvd k)]
-    ring
-  have hg := gen n 1
-  apply Nat.eq_of_mul_eq_mul_left (show 0 < 4 by norm_num)
-  calc 4 * (9 * OMA.S_oeis_a081278.a n) = 9 * (OMA.S_oeis_a081278.a n * 4) := by ring
-    _ = _ := by rw [h4, hg]; ring
+  match n with
+  | 0 | 1 => decide
+  | n + 2 =>
+    have first : moment (n + 1) (fun k => k) = 2 * (n + 1) * 3 ^ n := by
+      simpa only [moment, mul_one, mass] using lower n (fun _ => 1)
+    have h := clearDenominator (n + 2)
+    rw [lower (n + 1) (fun k => k + 5), addConst (n + 1) (fun k => k) 6, first] at h
+    apply Nat.eq_of_mul_eq_mul_left (show 0 < 4 by decide)
+    calc
+      _ = 9 * (4 * OMA.S_oeis_a081278.a (n + 2)) := by ring
+      _ = _ := by rw [h]; ring

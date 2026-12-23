@@ -1,191 +1,182 @@
 import OMAStatements.S_mo_208081
 import Mathlib
 
-namespace OMA.P208081
+namespace OMA.S_mo_208081.Pf
 
-open MvPolynomial OMA.S_mo_208081
+open MvPolynomial
 
 variable {k : Type} [Field k] {n : ℕ}
 
-theorem restrict_eq_mod (j : Fin n) (f : MvPolynomial (Fin n) k) :
-    restrict j f = modMonomial f (Finsupp.single j 1) := by
-  have key : restrict j (modMonomial f (Finsupp.single j 1)) =
-      modMonomial f (Finsupp.single j 1) := by
-    unfold restrict
-    have h := hom_congr_vars
-      (f₁ := (bind₁ (fun i : Fin n => if i = j then 0 else (X i : MvPolynomial (Fin n) k))).toRingHom)
-      (f₂ := RingHom.id _) (p₁ := modMonomial f (Finsupp.single j 1))
-      (p₂ := modMonomial f (Finsupp.single j 1)) ?_ ?_ rfl
-    · simpa using h
-    · ext a
-      simp
-    · intro i hi _
-      have hij : i ≠ j := by
-        intro hij
-        rw [mem_vars] at hi
-        obtain ⟨m, hm, him⟩ := hi
-        rw [hij] at him
-        rw [mem_support_iff] at hm
-        have hle : Finsupp.single j 1 ≤ m := by
-          rw [Finsupp.single_le_iff]
-          exact Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp him)
-        exact hm (coeff_modMonomial_of_le f hle)
-      simp [bind₁_X_right, hij]
-  conv_lhs => rw [← divMonomial_add_modMonomial_single f j]
-  rw [restrict, map_add, map_mul, bind₁_X_right, if_pos rfl, zero_mul, zero_add]
-  exact key
+lemma restrict_hom (j : Fin n) {p : MvPolynomial (Fin n) k} {a : ℕ} (hp : p.IsHomogeneous a) :
+    (restrict j p).IsHomogeneous a := by
+  have := hp.aeval (fun i => if i = j then (0 : MvPolynomial (Fin n) k) else X i) (n := 1)
+    (fun i => by
+      split_ifs
+      · exact isHomogeneous_zero _ _ _
+      · exact isHomogeneous_X _ _)
+  rw [one_mul] at this
+  exact this
 
-theorem mod_homog {u : MvPolynomial (Fin n) k} {a : ℕ} (hu : u.IsHomogeneous a) (j : Fin n) :
-    (modMonomial u (Finsupp.single j 1)).IsHomogeneous a := by
-  intro m hm
-  by_cases h : Finsupp.single j 1 ≤ m
-  · exact absurd (coeff_modMonomial_of_le u h) hm
-  · rw [coeff_modMonomial_of_not_le u h] at hm
-    exact hu hm
+lemma restrict_of_mod (j : Fin n) (r : MvPolynomial (Fin n) k)
+    (hr : ∀ s, coeff s r ≠ 0 → s j = 0) : restrict j r = r := by
+  have h2 : (bind₁ (X : Fin n → MvPolynomial (Fin n) k)) r = r := by simp
+  conv_rhs => rw [← h2]
+  unfold restrict
+  refine hom_congr_vars (f₁ := (bind₁ (fun i => if i = j then 0 else X i)).toRingHom)
+    (f₂ := (bind₁ (X : Fin n → MvPolynomial (Fin n) k)).toRingHom) ?_ ?_ rfl
+  · ext c : 1
+    simp
+  · intro i hi _
+    have hij : i ≠ j := by
+      rintro rfl
+      rw [mem_vars_iff_mem_support] at hi
+      obtain ⟨s, hs, his⟩ := hi
+      rw [mem_support_iff] at hs
+      have := hr s hs
+      rw [Finsupp.mem_support_iff] at his
+      exact his this
+    simp [hij]
 
-theorem div_homog {f : MvPolynomial (Fin n) k} {d : ℕ} (hf : f.IsHomogeneous d) (j : Fin n) :
-    (divMonomial f (Finsupp.single j 1)).IsHomogeneous (d - 1) := by
-  intro m hm
-  rw [coeff_divMonomial] at hm
-  have h1 := hf hm
-  rw [map_add, Finsupp.weight_single] at h1
-  simp only [Pi.one_apply, smul_eq_mul, mul_one] at h1
-  omega
+lemma decomp (j : Fin n) {f : MvPolynomial (Fin n) k} {d : ℕ} (hf : f.IsHomogeneous d) :
+    ∃ g : MvPolynomial (Fin n) k, g.IsHomogeneous (d - 1) ∧ f = restrict j f + X j * g := by
+  set g := f.divMonomial (Finsupp.single j 1)
+  set r := f.modMonomial (Finsupp.single j 1)
+  have h1 : X j * g + r = f := divMonomial_add_modMonomial_single f j
+  have hr : restrict j r = r := by
+    apply restrict_of_mod
+    intro s hs
+    by_contra hne
+    apply hs
+    apply coeff_modMonomial_of_le
+    rw [Finsupp.single_le_iff]
+    omega
+  refine ⟨g, ?_, ?_⟩
+  · intro s hs
+    have := hf hs
+    simp only [map_add, Finsupp.weight_single, Pi.one_apply, smul_eq_mul, mul_one] at this
+    show (Finsupp.weight 1) s = d - 1
+    omega
+  · have : restrict j f = r := by
+      rw [← h1, restrict, map_add, map_mul, bind₁_X_right, if_pos rfl, zero_mul, zero_add]
+      exact hr
+    rw [this, add_comm]
+    exact h1.symm
 
-theorem rep_restrict {f : MvPolynomial (Fin n) k} {h : ℕ} (hf : IsRep f h) (j : Fin n) :
+lemma rep_restrict (j : Fin n) {f : MvPolynomial (Fin n) k} {h : ℕ} (H : IsRep f h) :
     IsRep (restrict j f) h := by
-  obtain ⟨u, v, hu, hv, rfl⟩ := hf
+  obtain ⟨u, v, hu, hv, hf⟩ := H
   refine ⟨fun i => restrict j (u i), fun i => restrict j (v i), ?_, ?_, ?_⟩
   · intro i
-    obtain ⟨a, ha, hua⟩ := hu i
-    exact ⟨a, ha, by show (restrict j (u i)).IsHomogeneous a; rw [restrict_eq_mod]; exact mod_homog hua j⟩
+    obtain ⟨a, ha, hu'⟩ := hu i
+    exact ⟨a, ha, restrict_hom j hu'⟩
   · intro i
-    obtain ⟨a, ha, hva⟩ := hv i
-    exact ⟨a, ha, by show (restrict j (v i)).IsHomogeneous a; rw [restrict_eq_mod]; exact mod_homog hva j⟩
-  · simp only [restrict, map_sum, map_mul]
+    obtain ⟨a, ha, hu'⟩ := hv i
+    exact ⟨a, ha, restrict_hom j hu'⟩
+  · rw [hf, restrict, map_sum]
+    simp only [map_mul]
+    rfl
 
-theorem rep_extend {f : MvPolynomial (Fin n) k} {d h : ℕ} (hd : 2 ≤ d) (hf : f.IsHomogeneous d)
-    (j : Fin n) (hr : IsRep (restrict j f) h) : IsRep f (h + 1) := by
-  obtain ⟨u, v, hu, hv, he⟩ := hr
-  refine ⟨Fin.cons (X j) u, Fin.cons (divMonomial f (Finsupp.single j 1)) v, ?_, ?_, ?_⟩
+lemma rep_succ (j : Fin n) {f : MvPolynomial (Fin n) k} {d h : ℕ} (hf : f.IsHomogeneous d)
+    (hd : 2 ≤ d) (H : IsRep (restrict j f) h) : IsRep f (h + 1) := by
+  obtain ⟨g, hg, hfg⟩ := decomp j hf
+  obtain ⟨u, v, hu, hv, hf'⟩ := H
+  refine ⟨Fin.cons (X j) u, Fin.cons g v, ?_, ?_, ?_⟩
   · intro i
-    cases i using Fin.cases with
-    | zero =>
-      rw [Fin.cons_zero]
-      exact ⟨1, le_rfl, isHomogeneous_X (R := k) j⟩
-    | succ i =>
-      rw [Fin.cons_succ]
-      exact hu i
+    refine Fin.cases ?_ (fun i => ?_) i
+    · exact ⟨1, le_rfl, isHomogeneous_X _ _⟩
+    · simpa using hu i
   · intro i
-    cases i using Fin.cases with
-    | zero =>
-      rw [Fin.cons_zero]
-      exact ⟨d - 1, by omega, div_homog hf j⟩
-    | succ i =>
-      rw [Fin.cons_succ]
-      exact hv i
+    refine Fin.cases ?_ (fun i => ?_) i
+    · exact ⟨d - 1, by omega, hg⟩
+    · simpa using hv i
   · rw [Fin.sum_univ_succ]
     simp only [Fin.cons_zero, Fin.cons_succ]
-    rw [← he, restrict_eq_mod]
-    exact (divMonomial_add_modMonomial_single f j).symm
+    rw [← hf', add_comm]
+    exact hfg
 
-theorem rep_all {f : MvPolynomial (Fin n) k} {d : ℕ} (hd : 2 ≤ d) (hf : f.IsHomogeneous d) :
-    IsRep f n := by
-  let F : ℕ → MvPolynomial (Fin n) k :=
-    fun m => bind₁ (fun i : Fin n => if (i : ℕ) < m then 0 else X i) f
-  have hF0 : F 0 = f := by
-    show bind₁ _ f = f
-    have e : (fun i : Fin n => if (i : ℕ) < 0 then (0 : MvPolynomial (Fin n) k) else X i) = X := by
-      funext i
-      simp
-    rw [e, bind₁_X_left]
-    rfl
-  have hstep : ∀ m (hm : m < n), F (m + 1) = restrict ⟨m, hm⟩ (F m) := by
-    intro m hm
-    have hfun : (fun i : Fin n => if (i : ℕ) < m + 1 then (0 : MvPolynomial (Fin n) k) else X i) =
-        (fun i : Fin n => bind₁ (fun i' : Fin n => if i' = ⟨m, hm⟩ then 0 else (X i' : MvPolynomial (Fin n) k))
-          (if (i : ℕ) < m then 0 else X i)) := by
-      funext i
-      by_cases h1 : (i : ℕ) < m
-      · simp [h1, show (i : ℕ) < m + 1 by omega]
-      · by_cases h2 : (i : ℕ) = m
-        · have h3 : i = ⟨m, hm⟩ := Fin.ext h2
-          simp [h1, h3]
-        · have h3 : i ≠ ⟨m, hm⟩ := fun e => h2 (by rw [e])
-          simp [h1, h3, show ¬ (i : ℕ) < m + 1 by omega]
-    show bind₁ _ f = bind₁ _ (bind₁ _ f)
-    rw [bind₁_bind₁, ← hfun]
-  have hhom : ∀ m, m ≤ n → (F m).IsHomogeneous d := by
-    intro m
-    induction m with
-    | zero =>
-      intro _
-      rw [hF0]
-      exact hf
-    | succ m ih =>
-      intro hm
-      rw [hstep m (by omega), restrict_eq_mod]
-      exact mod_homog (ih (by omega)) _
-  have hFn : F n = 0 := by
-    have e : (fun i : Fin n => if (i : ℕ) < n then (0 : MvPolynomial (Fin n) k) else X i) =
-        fun _ => 0 := by
-      funext i
-      simp [i.isLt]
-    have hc : F n = C (aeval (fun _ : Fin n => (0 : k)) f) := by
-      show bind₁ _ f = _
-      rw [e]
-      have e2 : (bind₁ (fun _ : Fin n => (0 : MvPolynomial (Fin n) k))) =
-          (Algebra.ofId k (MvPolynomial (Fin n) k)).comp (aeval (fun _ : Fin n => (0 : k))) := by
-        apply MvPolynomial.algHom_ext
-        intro i
-        simp
-      rw [e2]
-      simp [MvPolynomial.algebraMap_eq]
-    have hh := hhom n le_rfl
-    rw [hc] at hh ⊢
-    by_contra hne
-    have hc0 : coeff (0 : Fin n →₀ ℕ) (C (aeval (fun _ : Fin n => (0 : k)) f) : MvPolynomial (Fin n) k) ≠ 0 := by
-      rw [coeff_C, if_pos rfl]
-      intro h0
-      exact hne (by rw [h0, C_0])
-    have h5 := hh hc0
-    simp at h5
+noncomputable def R (m : ℕ) : MvPolynomial (Fin n) k →ₐ[k] MvPolynomial (Fin n) k :=
+  bind₁ (fun i : Fin n => if i.val < m then 0 else X i)
+
+lemma R_hom (m : ℕ) {p : MvPolynomial (Fin n) k} {a : ℕ} (hp : p.IsHomogeneous a) :
+    (R m p).IsHomogeneous a := by
+  have := hp.aeval (fun i : Fin n => if i.val < m then (0 : MvPolynomial (Fin n) k) else X i)
+    (n := 1)
+    (fun i => by
+      split_ifs
+      · exact isHomogeneous_zero _ _ _
+      · exact isHomogeneous_X _ _)
+  rw [one_mul] at this
+  exact this
+
+lemma R_succ (m : ℕ) (hm : m < n) (p : MvPolynomial (Fin n) k) :
+    restrict ⟨m, hm⟩ (R m p) = R (m + 1) p := by
+  unfold restrict R
+  rw [bind₁_bind₁]
+  congr 2
+  funext i
+  by_cases h1 : i.val < m
+  · have h2 : i.val < m + 1 := by omega
+    simp [h1, h2]
+  · by_cases h3 : i.val = m
+    · have h2 : i.val < m + 1 := by omega
+      have h4 : i = ⟨m, hm⟩ := Fin.ext h3
+      simp [h1, h2, h4]
+    · have h2 : ¬ i.val < m + 1 := by omega
+      have h4 : i ≠ ⟨m, hm⟩ := fun h => h3 (by rw [h])
+      simp [h1, h2, h4]
+
+lemma R_zero (p : MvPolynomial (Fin n) k) : R 0 p = p := by
+  unfold R
+  simp
+
+lemma R_n {p : MvPolynomial (Fin n) k} {d : ℕ} (hp : p.IsHomogeneous d) (hd : 1 ≤ d) :
+    R n p = 0 := by
+  unfold R
+  have : (fun i : Fin n => if i.val < n then (0 : MvPolynomial (Fin n) k) else X i) =
+      fun _ => 0 := by
+    funext i
+    simp [i.isLt]
+  rw [this]
+  change aeval (fun _ => (0 : MvPolynomial (Fin n) k)) p = 0
+  rw [aeval_zero']
+  have : constantCoeff p = 0 := by
+    rw [constantCoeff_eq]
+    apply hp.coeff_eq_zero
+    simp
     omega
-  have key : ∀ t, t ≤ n → IsRep (F (n - t)) t := by
+  rw [this, map_zero]
+
+lemma rep_all {f : MvPolynomial (Fin n) k} {d : ℕ} (hf : f.IsHomogeneous d) (hd : 2 ≤ d) :
+    IsRep f n := by
+  have key : ∀ t, t ≤ n → IsRep (R (n - t) f) t := by
     intro t
     induction t with
     | zero =>
       intro _
-      rw [Nat.sub_zero, hFn]
+      rw [Nat.sub_zero, R_n hf (by omega)]
       exact ⟨Fin.elim0, Fin.elim0, fun i => i.elim0, fun i => i.elim0, by simp⟩
     | succ t ih =>
       intro ht
-      have hm : n - (t + 1) < n := by omega
-      have h1 : F (n - (t + 1) + 1) = restrict ⟨n - (t + 1), hm⟩ (F (n - (t + 1))) := hstep _ hm
-      have h2 : n - (t + 1) + 1 = n - t := by omega
-      rw [h2] at h1
-      have h3 := ih (by omega)
-      rw [h1] at h3
-      exact rep_extend hd (hhom _ (by omega)) _ h3
-  have h4 := key n le_rfl
-  rwa [Nat.sub_self, hF0] at h4
+      have hlt : n - (t + 1) < n := by omega
+      apply rep_succ ⟨n - (t + 1), hlt⟩ (R_hom _ hf) hd
+      rw [R_succ _ hlt]
+      have : n - (t + 1) + 1 = n - t := by omega
+      rw [this]
+      exact ih (by omega)
+  have := key n le_rfl
+  rwa [Nat.sub_self, R_zero] at this
 
-end OMA.P208081
+end OMA.S_mo_208081.Pf
 
-open OMA.S_mo_208081 OMA.P208081 in
+open OMA.S_mo_208081 OMA.S_mo_208081.Pf in
 theorem OMA.solution : type_of% @OMA.S_mo_208081.main := by
   intro k _ n f d hd hf j
-  have hrep := rep_all hd hf
-  have hne : ({h | IsRep f h} : Set ℕ).Nonempty := ⟨n, hrep⟩
-  have hmem : IsRep f (schmidtRank f) := Nat.sInf_mem hne
-  have hrf : (restrict j f).IsHomogeneous d := by
-    rw [restrict_eq_mod]
-    exact mod_homog hf j
-  have hne' : ({h | IsRep (restrict j f) h} : Set ℕ).Nonempty := ⟨n, rep_all hd hrf⟩
-  have hmem' : IsRep (restrict j f) (schmidtRank (restrict j f)) := Nat.sInf_mem hne'
-  refine ⟨?_, ?_, ?_⟩
-  · have h1 := rep_extend hd hf j hmem'
-    have h2 : schmidtRank f ≤ schmidtRank (restrict j f) + 1 := Nat.sInf_le h1
+  have hA : IsRep f n := rep_all hf hd
+  have hB : IsRep (restrict j f) n := rep_restrict j hA
+  have hf0 : IsRep f (schmidtRank f) := Nat.sInf_mem (s := {h | IsRep f h}) ⟨n, hA⟩
+  have hr0 : IsRep (restrict j f) (schmidtRank (restrict j f)) := Nat.sInf_mem (s := {h | IsRep (restrict j f) h}) ⟨n, hB⟩
+  refine ⟨?_, ?_, Nat.sInf_le hA⟩
+  · have : schmidtRank f ≤ schmidtRank (restrict j f) + 1 :=
+      Nat.sInf_le (rep_succ j hf hd hr0)
     omega
-  · exact Nat.sInf_le (rep_restrict hmem j)
-  · exact Nat.sInf_le hrep
+  · exact Nat.sInf_le (rep_restrict j hf0)

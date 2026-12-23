@@ -21,15 +21,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_264136.main := by
     intro i hi
     apply tendsto_finsetSum
     intro j hj
-    apply ContinuousAt.pow
-    apply ContinuousAt.sub _ continuousAt_const
-    apply ContinuousAt.div (cd _ _).continuousAt
-    · exact ((cd _ _).sqrt.mul (cd _ _).sqrt).continuousAt
-    · exact mul_ne_zero (Real.sqrt_pos.2 (ha.2 i)).ne' (Real.sqrt_pos.2 (ha.2 j)).ne'
+    exact (((cd _ _).continuousAt.div ((cd _ _).sqrt.mul (cd _ _).sqrt).continuousAt
+      (mul_ne_zero (Real.sqrt_pos.2 (ha.2 i)).ne' (Real.sqrt_pos.2 (ha.2 j)).ne')).sub continuousAt_const).pow 2
   have hh : {B | valid v B} ∩ {B | loss v d B < loss v d A + ε} ∈ 𝓝 A :=
-    Filter.inter_mem (hv.mem_nhds ha) (hl.eventually_lt (g := fun _ => loss v d A + ε) continuousAt_const (lt_add_of_pos_right _ hε))
+    inter_mem (hv.mem_nhds ha) (hl.eventually_lt continuousAt_const (by linarith))
   have hd : DenseRange (castMat (n:=n) (k:=k)) := DenseRange.piMap fun _ => DenseRange.piMap fun _ => Rat.denseRange_cast
   obtain ⟨U,hUs,hUo,hAU⟩ := mem_nhds_iff.mp hh
   obtain ⟨Q,hQ⟩ := hd.exists_mem_open hUo ⟨A,hAU⟩
   obtain ⟨t,rfl⟩ := he Q
   exact ⟨t, fun b hb => ⟨t,hb,hUs hQ⟩⟩
+

@@ -1,141 +1,85 @@
 import OMAStatements.S_arxiv_1905_08515
-import Mathlib
 
-namespace P14arxiv190508515
-open MeasureTheory ProbabilityTheory Set
+/-!
+The two translated Gaussian tails compare to complementary half-lines of
+one centered Gaussian. This retains the constant one in the bound for
+absolute values in del Álamo and Munk, Proposition 2.
+Credit: @Oceanswave
+-/
+
+open MeasureTheory ProbabilityTheory Set Filter
 open scoped ENNReal NNReal
 
-theorem pdf_le (r x : ℝ) (hr : 0 ≤ r) (hx : r ≤ x) :
-    gaussianPDF 0 1 x ≤ ENNReal.ofReal (Real.exp (-r ^ 2 / 2)) * gaussianPDF r 1 x := by
+private lemma shiftedTail (v : ℝ≥0) (hv : v ≠ 0) (b t : ℝ) (s : Set ℝ)
+    (hs : MeasurableSet s) (h : ∀ x ∈ s, v * t^2 + (x-b)^2 ≤ x^2) :
+    gaussianReal 0 v s ≤ ENNReal.ofReal (Real.exp (-t^2/2)) *
+      gaussianReal 0 v ((fun x : ℝ => x + b) ⁻¹' s) := by
+  have pos : 0 < (v:ℝ) := by exact_mod_cast (pos_iff_ne_zero.mpr hv)
+  have shift : gaussianReal 0 v ((fun x : ℝ => x + b) ⁻¹' s) = gaussianReal b v s := by
+    have meas : Measurable (fun x : ℝ => x + b) := by fun_prop
+    rw [← Measure.map_apply (μ := gaussianReal 0 v) meas hs, gaussianReal_map_add_const, zero_add]
+  rw [shift, gaussianReal_apply _ hv, gaussianReal_apply _ hv,
+    ← lintegral_const_mul _ (measurable_gaussianPDF _ _)]
+  apply lintegral_mono_ae
+  filter_upwards [ae_restrict_mem hs] with x hx
   unfold gaussianPDF
   rw [← ENNReal.ofReal_mul (Real.exp_pos _).le]
+  simp only [gaussianPDFReal, sub_zero]
+  rw [mul_left_comm (Real.exp _), ← Real.exp_add]
   apply ENNReal.ofReal_le_ofReal
-  unfold gaussianPDFReal
-  simp only [NNReal.coe_one, mul_one, sub_zero]
-  have hc : 0 ≤ (√(2 * Real.pi))⁻¹ := by positivity
-  rw [show Real.exp (-r ^ 2 / 2) * ((√(2 * Real.pi))⁻¹ * Real.exp (-(x - r) ^ 2 / 2)) =
-      (√(2 * Real.pi))⁻¹ * (Real.exp (-r ^ 2 / 2) * Real.exp (-(x - r) ^ 2 / 2)) by ring,
-    ← Real.exp_add]
-  apply mul_le_mul_of_nonneg_left _ hc
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
   apply Real.exp_le_exp.mpr
+  have z := h x hx
+  field_simp
   nlinarith
 
-theorem shift : gaussianReal r 1 (Ici r) = gaussianReal 0 1 (Ici 0) := by
-  have h := gaussianReal_map_add_const (μ := 0) (v := 1) r
-  rw [zero_add] at h
-  rw [← h, Measure.map_apply (measurable_add_const r) measurableSet_Ici]
-  congr 1
-  ext x
-  simp
-
-theorem right_tail (r : ℝ) (hr : 0 ≤ r) :
-    gaussianReal 0 1 (Ici r) ≤ ENNReal.ofReal (Real.exp (-r ^ 2 / 2)) * gaussianReal 0 1 (Ici 0) := by
-  rw [← shift, gaussianReal_apply 0 one_ne_zero, gaussianReal_apply r one_ne_zero,
-    ← lintegral_const_mul _ (measurable_gaussianPDF r 1)]
-  apply setLIntegral_mono' measurableSet_Ici
-  intro x hx
-  exact pdf_le r x hr hx
-
-theorem neg_map : (gaussianReal 0 1).map (fun x => -x) = gaussianReal 0 1 := by
-  rw [gaussianReal_map_neg, neg_zero]
-
-theorem neg_eq (s : Set ℝ) (hs : MeasurableSet s) :
-    gaussianReal 0 1 s = gaussianReal 0 1 ((fun x => -x) ⁻¹' s) := by
-  conv_lhs => rw [← neg_map]
-  rw [Measure.map_apply measurable_neg hs]
-
-theorem half : gaussianReal 0 1 (Iic 0) + gaussianReal 0 1 (Ici 0) = 1 := by
-  haveI := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-  rw [← measure_union_add_inter _ measurableSet_Ici, Iic_union_Ici, Iic_inter_Ici]
-  simp
-
-theorem tail_std (r : ℝ) (hr : 0 ≤ r) :
-    gaussianReal 0 1 {x | r ≤ |x|} ≤ ENNReal.ofReal (Real.exp (-r ^ 2 / 2)) := by
-  have hset : {x : ℝ | r ≤ |x|} = Iic (-r) ∪ Ici r := by
-    ext x
-    simp only [mem_setOf_eq, mem_union, mem_Iic, mem_Ici, le_abs']
-  have hl : gaussianReal 0 1 (Iic (-r)) = gaussianReal 0 1 (Ici r) := by
-    rw [neg_eq _ measurableSet_Iic]
-    congr 1
-    ext x
-    simp [neg_le]
-  have h0 : gaussianReal 0 1 (Iic 0) = gaussianReal 0 1 (Ici 0) := by
-    rw [neg_eq _ measurableSet_Iic]
-    congr 1
-    ext x
+private lemma tail (v : ℝ≥0) (c t : ℝ) (hc : 0 < c) (ht : 0 ≤ t) (hv : (v:ℝ) ≤ c^2) :
+    gaussianReal 0 v {x | c*t ≤ |x|} ≤ ENNReal.ofReal (Real.exp (-t^2/2)) := by
+  by_cases ht0 : t = 0
+  · subst t
     simp
-  rw [hset]
-  calc gaussianReal 0 1 (Iic (-r) ∪ Ici r)
-      ≤ gaussianReal 0 1 (Iic (-r)) + gaussianReal 0 1 (Ici r) := measure_union_le _ _
-    _ = gaussianReal 0 1 (Ici r) + gaussianReal 0 1 (Ici r) := by rw [hl]
-    _ ≤ ENNReal.ofReal (Real.exp (-r ^ 2 / 2)) * gaussianReal 0 1 (Iic 0) +
-        ENNReal.ofReal (Real.exp (-r ^ 2 / 2)) * gaussianReal 0 1 (Ici 0) := by
-          rw [h0]
-          exact add_le_add (right_tail r hr) (right_tail r hr)
-    _ = ENNReal.ofReal (Real.exp (-r ^ 2 / 2)) := by rw [← mul_add, half, mul_one]
-
-theorem mset (s : ℝ) : MeasurableSet {x : ℝ | s ≤ |x|} :=
-  measurableSet_le measurable_const continuous_abs.measurable
-
-theorem tail_var (v : ℝ≥0) (hv : v ≠ 0) (s : ℝ) (hs : 0 ≤ s) :
-    gaussianReal 0 v {x | s ≤ |x|} ≤ ENNReal.ofReal (Real.exp (-s ^ 2 / (2 * v))) := by
-  have hvpos : (0 : ℝ) < v := by positivity
-  have hsq : 0 < √(v : ℝ) := Real.sqrt_pos.mpr hvpos
-  have hmap : (gaussianReal 0 1).map (fun x => √(v : ℝ) * x) = gaussianReal 0 v := by
-    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
-    congr 1
-    ext
-    simp [Real.sq_sqrt hvpos.le]
-  rw [← hmap, Measure.map_apply (measurable_const_mul _) (mset s)]
-  have hpre : (fun x => √(v : ℝ) * x) ⁻¹' {x | s ≤ |x|} = {x | s / √(v : ℝ) ≤ |x|} := by
+  have ha : 0 < c*t := mul_pos hc (lt_of_le_of_ne ht (Ne.symm ht0))
+  by_cases hz : v = 0
+  · subst v
+    rw [gaussianReal_zero_var, Measure.dirac_apply' _ (isClosed_le continuous_const continuous_abs).measurableSet]
+    simp [not_le.mpr ha]
+  let a := c*t
+  have ha' : 0 ≤ a := ha.le
+  have var : (v:ℝ)*t^2 ≤ a^2 := by
+    simpa [a, mul_pow] using mul_le_mul_of_nonneg_right hv (sq_nonneg t)
+  have L := shiftedTail v hz (-a) t (Iic (-a)) measurableSet_Iic (by
+    intro x hx
+    have hx' : x ≤ -a := hx
+    nlinarith [mul_nonneg ha' (sub_nonneg.mpr hx')])
+  have R := shiftedTail v hz a t (Ici a) measurableSet_Ici (by
+    intro x hx
+    have hx' : a ≤ x := hx
+    nlinarith [mul_nonneg ha' (sub_nonneg.mpr hx')])
+  have eL : (fun x : ℝ => x + -a) ⁻¹' Iic (-a) = Iic 0 := by ext x; simp
+  have eR : (fun x : ℝ => x + a) ⁻¹' Ici a = Ici 0 := by ext x; simp
+  rw [eL] at L
+  rw [eR] at R
+  let _ := nullSingletonClass_gaussianReal (μ := 0) hz
+  have halves : gaussianReal 0 v (Iic 0) + gaussianReal 0 v (Ici 0) = 1 := by
+    rw [measure_congr (Iio_ae_eq_Iic (μ := gaussianReal 0 v)).symm]
+    simpa using (measure_add_measure_compl (μ := gaussianReal 0 v) (s := Iio (0:ℝ)) measurableSet_Iio)
+  have union : {x : ℝ | c*t ≤ |x|} = Iic (-a) ∪ Ici a := by
     ext x
-    simp only [mem_preimage, mem_setOf_eq, abs_mul, abs_of_pos hsq]
-    rw [div_le_iff₀ hsq, mul_comm]
-  rw [hpre]
-  have := tail_std (s / √(v : ℝ)) (div_nonneg hs hsq.le)
-  convert this using 3
-  rw [div_pow, Real.sq_sqrt hvpos.le]
-  field_simp
+    change a ≤ |x| ↔ x ≤ -a ∨ a ≤ x
+    rw [le_abs]
+    constructor <;> rintro (h|h) <;> (first | (left; linarith) | (right; linarith))
+  rw [union]
+  exact (measure_union_le _ _).trans ((add_le_add L R).trans_eq (by rw [← mul_add, halves, mul_one]))
 
-end P14arxiv190508515
-
-open scoped ENNReal NNReal in
-open P14arxiv190508515 MeasureTheory ProbabilityTheory Set in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1905_08515.main := by
-  intro Ω X ι _ _ _ P _ ν u Z c t hc ht hu hZ hlaw
-  have hS := mset (c * t)
-  have hi : ∀ i, P {ω | c * t ≤ |Z i ω|} ≤ ENNReal.ofReal (Real.exp (-(t ^ 2) / 2)) := by
-    intro i
-    have : P {ω | c * t ≤ |Z i ω|} = (P.map (Z i)) {x | c * t ≤ |x|} := by
-      rw [Measure.map_apply (hZ i) hS]
-      rfl
-    rw [this, hlaw i]
-    by_cases hv : ‖u i‖₊ ^ 2 = 0
-    · rw [hv, gaussianReal_zero_var, Measure.dirac_apply' _ hS]
-      by_cases h0 : (0 : ℝ) ∈ {x : ℝ | c * t ≤ |x|}
-      · rw [indicator_of_mem h0]
-        have : c * t ≤ 0 := by simpa using h0
-        have ht0 : t = 0 := by nlinarith
-        simp [ht0]
-      · rw [indicator_of_notMem h0]
-        exact bot_le
-    · refine (tail_var _ hv (c * t) (by positivity)).trans ?_
-      apply ENNReal.ofReal_le_ofReal
-      apply Real.exp_le_exp.mpr
-      have hvr : ((‖u i‖₊ ^ 2 : ℝ≥0) : ℝ) = ‖u i‖ ^ 2 := by push_cast; simp
-      rw [hvr]
-      have hvpos : 0 < ‖u i‖ ^ 2 := by
-        have : ((‖u i‖₊ ^ 2 : ℝ≥0) : ℝ) ≠ 0 := by exact_mod_cast hv
-        rw [hvr] at this
-        positivity
-      have hle : ‖u i‖ ^ 2 ≤ c ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hu i) 2
-      rw [neg_div, neg_div, neg_le_neg_iff, div_le_div_iff₀ (by norm_num) (by positivity)]
-      nlinarith [sq_nonneg t]
-  have hU : {ω | ∃ i, c * t ≤ |Z i ω|} = ⋃ i, {ω | c * t ≤ |Z i ω|} := by
-    ext ω
-    simp
-  rw [hU]
-  calc P (⋃ i, {ω | c * t ≤ |Z i ω|}) ≤ ∑ i, P {ω | c * t ≤ |Z i ω|} := measure_iUnion_fintype_le _ _
-    _ ≤ ∑ _i : ι, ENNReal.ofReal (Real.exp (-(t ^ 2) / 2)) := Finset.sum_le_sum (fun i _ => hi i)
-    _ = (Fintype.card ι : ℝ≥0∞) * ENNReal.ofReal (Real.exp (-(t ^ 2) / 2)) := by
-      rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
+  intro Ω X ι _ _ _ P _ ν u Z c t hc ht hu hZ law
+  let s (i : ι) := {ω | c*t ≤ |Z i ω|}
+  have h (i : ι) : P (s i) ≤ ENNReal.ofReal (Real.exp (-t^2/2)) := by
+    have hm : MeasurableSet {x : ℝ | c*t ≤ |x|} := (isClosed_le continuous_const continuous_abs).measurableSet
+    change P ((Z i) ⁻¹' {x : ℝ | c*t ≤ |x|}) ≤ _
+    rw [← Measure.map_apply (hZ i) hm, law i]
+    apply tail _ _ _ hc ht
+    simpa using pow_le_pow_left₀ (norm_nonneg (u i)) (hu i) 2
+  have e : {ω | ∃ i, c*t ≤ |Z i ω|} = ⋃ i, s i := by ext; simp [s]
+  rw [e]
+  exact (measure_iUnion_fintype_le P s).trans ((Finset.sum_le_sum fun i _ => h i).trans_eq (by simp))

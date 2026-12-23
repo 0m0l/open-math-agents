@@ -1,59 +1,42 @@
 import OMAStatements.S_mo_57962
 import Mathlib
 
-open OMA.S_mo_57962
-
+open OMA.S_mo_57962 in
 theorem OMA.solution : type_of% @OMA.S_mo_57962.main := by
   intro a b c d ha hb hc hd
-  set r : ℝ := Real.sqrt (b * c / (d * a))
-  have hr_pos : 0 < r := Real.sqrt_pos.mpr (by positivity)
-  have hr_sq : r ^ 2 = b * c / (d * a) := Real.sq_sqrt (by positivity)
+  have hq : 0 < b * c / (d * a) := by positivity
+  have hs0 : 0 < Real.sqrt (b * c / (d * a)) := Real.sqrt_pos.2 hq
+  have hss : Real.sqrt (b * c / (d * a)) ^ 2 = b * c / (d * a) := Real.sq_sqrt hq.le
+  set s := Real.sqrt (b * c / (d * a)) with hsdef
+  have hbc : b * c = s ^ 2 * (d * a) := by
+    rw [hss]; field_simp
   constructor
-  · let u : ℝ := 1 / (2 * (1 + r))
-    let v : ℝ := r / (2 * (1 + r))
-    have hu_pos : 0 < u := by positivity
-    have hv_pos : 0 < v := by positivity
-    refine ⟨1, v * a / (u * c), u / a, v / b, by norm_num, by positivity, by positivity,
-      by positivity, ?_⟩
-    have huv : u + v = 1 / 2 := by
-      dsimp only [u, v]
-      have h1r : 1 + r ≠ 0 := by linarith
-      field_simp [h1r]
-    have h1 : 1 * (u / a) * a = u := by field_simp [ha.ne']
-    have h2 : 1 * (v / b) * b = v := by field_simp [hb.ne']
-    have h3 : (v * a / (u * c)) * (u / a) * c = v := by field_simp [ha.ne', hc.ne', hu_pos.ne']
-    have h4 : (v * a / (u * c)) * (v / b) * d = u := by
-      have hv_eq : v = r * u := by
-        dsimp only [u, v]; ring
-      rw [hv_eq]
-      have hne : u ≠ 0 := hu_pos.ne'
-      have : r * u * a / (u * c) * (r * u / b) * d = r ^ 2 * (d * a / (b * c)) * u := by
-        field_simp [ha.ne', hb.ne', hc.ne', hd.ne', hne]
-      rw [this, hr_sq]
-      field_simp [ha.ne', hb.ne', hc.ne', hd.ne']
-    unfold OMA.S_mo_57962.Balanced
-    rw [h1, h2, h3, h4]
-    exact ⟨huv, by linarith, huv, by linarith⟩
-  · intro l m α β hl hm hα hβ hbal
-    rcases hbal with ⟨h1, h2, h3, h4⟩
-    have hyz : l * β * b = m * α * c := by linarith
-    have hxw : l * α * a = m * β * d := by linarith
-    have hx_pos : 0 < l * α * a := by positivity
-    have hy_pos : 0 < l * β * b := by positivity
-    have hrat_sq : (l * β * b / (l * α * a)) ^ 2 = b * c / (d * a) := by
-      have hprod : (l * β * b) ^ 2 = (l * β * b) * (m * α * c) := by rw [← hyz]; ring
-      have hprod2 : (l * α * a) ^ 2 = (l * α * a) * (m * β * d) := by rw [← hxw]; ring
-      rw [div_pow, hprod, hprod2]
-      field_simp [ha.ne', hb.ne', hc.ne', hd.ne', hl.ne', hm.ne', hα.ne', hβ.ne']
-    have hrat : l * β * b / (l * α * a) = r := by
-      have hnonneg : 0 ≤ l * β * b / (l * α * a) := by positivity
-      rw [← Real.sqrt_sq hnonneg, hrat_sq]
-    have hy_eq : l * β * b = r * (l * α * a) := by
-      rw [← hrat]
-      field_simp [hx_pos.ne']
-    have hx_eq : l * α * a = 1 / (2 * (1 + r)) := by
-      have h1r : 1 + r ≠ 0 := by linarith
-      rw [hy_eq] at h1
-      have : (l * α * a) * (2 * (1 + r)) = 1 := by linarith
-      exact (eq_div_iff (by positivity : (2 : ℝ) * (1 + r) ≠ 0)).mpr this
-    exact ⟨hx_eq, hyz, hxw⟩
+  · refine ⟨1 / (2 * (1 + s)) / a, s / (2 * (1 + s)) / c, 1, s * a / b,
+      by positivity, by positivity, one_pos, by positivity, ?_, ?_, ?_, ?_⟩
+    all_goals
+      field_simp
+      all_goals first | ring1 | linear_combination (-1 : ℝ) * hbc | linear_combination hbc
+  · intro l m α β hl hm hα hβ ⟨h1, h2, h3, h4⟩
+    have hy : l * β * b = 1 / 2 - l * α * a := by linarith
+    have hz : m * α * c = 1 / 2 - l * α * a := by linarith
+    have hw : m * β * d = l * α * a := by linarith
+    have hX : 0 < l * α * a := by positivity
+    have hY : 0 < 1 / 2 - l * α * a := by rw [← hy]; positivity
+    have e1 : (l * α * a) * (m * β * d) * (b * c) = (l * β * b) * (m * α * c) * (a * d) := by ring
+    rw [hy, hz, hw, hbc] at e1
+    have e2 : ((l * α * a) * s) ^ 2 = (1 / 2 - l * α * a) ^ 2 := by
+      have hda : 0 < d * a := by positivity
+      have : ((l * α * a) * s) ^ 2 * (d * a) = (1 / 2 - l * α * a) ^ 2 * (d * a) := by
+        linear_combination e1
+      exact mul_right_cancel₀ hda.ne' this
+    have e3 : (l * α * a) * s = 1 / 2 - l * α * a := by
+      have hprod : ((l * α * a) * s - (1 / 2 - l * α * a)) *
+          ((l * α * a) * s + (1 / 2 - l * α * a)) = 0 := by
+        linear_combination e2
+      rcases mul_eq_zero.1 hprod with h | h
+      · linarith
+      · have : 0 < (l * α * a) * s + (1 / 2 - l * α * a) := by positivity
+        linarith
+    refine ⟨?_, by rw [hy, hz], by rw [hw]⟩
+    rw [eq_div_iff (by positivity)]
+    linear_combination 2 * e3

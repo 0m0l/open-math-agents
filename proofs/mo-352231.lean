@@ -1,38 +1,25 @@
 import OMAStatements.S_mo_352231
 
-open TopologicalSpace Cardinal OMA.S_mo_352231
-open scoped Cardinal
-
-namespace OMA.X_mo_352231
-
-private lemma profile_ext {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
-    {P Q : Opens Y → Opens X} (h : P = Q)
-    (p : (x : X) → profileFiber P x) (q : (x : X) → profileFiber Q x)
-    (hpq : ∀ x, (p x).val = (q x).val) :
-    (⟨P, p⟩ : Σ R : Opens Y → Opens X, (x : X) → profileFiber R x) = ⟨Q, q⟩ := by
-  subst Q
-  congr 1
-  exact funext fun x => Subtype.ext (hpq x)
-
-end OMA.X_mo_352231
+open TopologicalSpace Cardinal
 
 theorem OMA.solution : type_of% @OMA.S_mo_352231.main := by
   intro X Y _ _
-  let E : C(X, Y) ≃ Σ P : Opens Y → Opens X, (x : X) → profileFiber P x :=
-    { toFun := fun f => ⟨Opens.comap f, fun x => ⟨f x, fun _ => Iff.rfl⟩⟩
-      invFun := fun ⟨P, y⟩ =>
-        ⟨fun x => (y x).val, continuous_def.mpr fun U hU => by
-          convert (P ⟨U, hU⟩).isOpen using 1
-          ext x
-          exact (y x).property ⟨U, hU⟩⟩
-      left_inv := fun _ => rfl
-      right_inv := by
-        rintro ⟨P, y⟩
-        apply OMA.X_mo_352231.profile_ext
-        · funext U
-          apply Opens.ext
-          ext x
-          exact (y x).property U
-        · intro x
-          rfl }
-  exact (mk_congr E).trans (by rw [mk_sigma]; simp_rw [mk_pi])
+  let e1 : (Σ P : Opens Y → Opens X, ∀ x, OMA.S_mo_352231.profileFiber P x) ≃
+      Σ P : Opens Y → Opens X, {g : X → Y // ∀ x, ∀ U : Opens Y, g x ∈ U ↔ x ∈ P U} :=
+    Equiv.sigmaCongrRight fun P => (Equiv.subtypePiEquivPi).symm
+  let e2 : C(X, Y) ≃
+      Σ P : Opens Y → Opens X, {g : X → Y // ∀ x, ∀ U : Opens Y, g x ∈ U ↔ x ∈ P U} :=
+    { toFun := fun f => ⟨fun U => ⟨f ⁻¹' U, U.isOpen.preimage f.continuous⟩,
+        ⟨f, fun _ _ => Iff.rfl⟩⟩
+      invFun := fun p => ⟨p.2.1, continuous_def.2 fun s hs => by
+        have h : p.2.1 ⁻¹' s = (p.1 ⟨s, hs⟩ : Set X) :=
+          Set.ext fun x => p.2.2 x ⟨s, hs⟩
+        rw [h]
+        exact (p.1 _).isOpen⟩
+      left_inv := fun f => rfl
+      right_inv := fun p => Sigma.subtype_ext
+        (funext fun U => Opens.ext (Set.ext fun x => p.2.2 x U)) rfl }
+  rw [Cardinal.mk_congr (e2.trans e1.symm), Cardinal.mk_sigma]
+  congr 1
+  ext P
+  rw [Cardinal.mk_pi]

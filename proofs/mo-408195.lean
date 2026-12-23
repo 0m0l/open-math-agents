@@ -2,94 +2,17 @@ import OMAStatements.S_mo_408195
 import Mathlib.Algebra.Field.ULift
 import Mathlib.Analysis.Complex.Cardinality
 import Mathlib.Analysis.Complex.IsIntegral
-import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Algebraic.Cardinality
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Instances.Complex
 import Mathlib.SetTheory.Cardinal.Ordinal
 
+-- Shortens the disproof from PR 172158 using Mathlib's fundamental theorem of algebra.
 open Set Cardinal TopologicalSpace Topology
 
 namespace MO408195
-
--- The minimum-modulus argument uses only the elementary polynomial and power APIs.
-open Polynomial in
-private theorem complex_polynomial_has_root {p : ℂ[X]} (hp : 0 < p.degree) :
-    ∃ z, p.IsRoot z := by
-  obtain ⟨z₀, hmin⟩ := p.exists_forall_norm_le
-  by_cases hz₀ : p.eval z₀ = 0
-  · exact ⟨z₀, hz₀⟩
-  let a := p.eval z₀
-  let P := p.comp (X + C z₀)
-  let q := P - C a
-  have hq : q ≠ 0 := by
-    intro h
-    have hP : P = C a := sub_eq_zero.mp h
-    have hdeg : 0 < P.natDegree := by
-      show 0 < (p.comp (X + C z₀)).natDegree
-      rwa [natDegree_comp, natDegree_X_add_C, mul_one, natDegree_pos_iff_degree_pos]
-    simp [hP] at hdeg
-  let k := q.natTrailingDegree
-  have hk : k ≠ 0 := natTrailingDegree_ne_zero.mpr ⟨hq, by
-    rw [coeff_zero_eq_eval_zero]
-    simp [q, P, a, eval_comp]⟩
-  obtain ⟨r, hr⟩ : X ^ k ∣ q :=
-    X_pow_dvd_iff.mpr fun j hj => coeff_eq_zero_of_lt_natTrailingDegree hj
-  have hr₀ : r.eval 0 ≠ 0 := by
-    rw [← coeff_zero_eq_eval_zero]
-    have hc : q.coeff k ≠ 0 := coeff_natTrailingDegree_ne_zero.mpr hq
-    simpa [hr, coeff_X_pow_mul'] using hc
-  let u := (-a / r.eval 0) ^ ((k : ℂ)⁻¹)
-  have hu : u ^ k = -a / r.eval 0 := Complex.cpow_nat_inv_pow _ hk
-  let A : ℝ → ℂ := fun t => u ^ k * r.eval (u * (t : ℂ)) / a
-  have hA₀ : A 0 = -1 := by
-    change u ^ k * r.eval (u * ((0 : ℝ) : ℂ)) / a = -1
-    rw [Complex.ofReal_zero, mul_zero, hu]
-    field_simp [hr₀, hz₀, a]
-  have hcont : Continuous A := by
-    have hrcont : Continuous (fun z => r.eval z) := r.continuous
-    fun_prop
-  obtain ⟨δ, hδ, hb⟩ :=
-    Metric.continuousAt_iff.mp (hcont.continuousAt (x := 0)) (1/2) (by norm_num)
-  obtain ⟨t, ht₀, ht⟩ := exists_between (lt_min zero_lt_one hδ)
-  have ht₁ : t < 1 := ht.trans_le (min_le_left _ _)
-  have htδ : dist t 0 < δ := by
-    simpa [Real.dist_eq, abs_of_pos ht₀] using ht.trans_le (min_le_right _ _)
-  have hAt : ‖A t + 1‖ < 1/2 := by
-    simpa [dist_eq_norm, hA₀] using hb htδ
-  have hpow₀ : 0 < t ^ k := pow_pos ht₀ _
-  have hpow₁ : t ^ k < 1 := pow_lt_one₀ ht₀.le ht₁ hk
-  have hsmall : ‖(1 : ℂ) + ((t ^ k : ℝ) : ℂ) * A t‖ < 1 := by
-    have heq : (1 : ℂ) + ((t ^ k : ℝ) : ℂ) * A t =
-        ((1 - t ^ k : ℝ) : ℂ) + ((t ^ k : ℝ) : ℂ) * (A t + 1) := by
-      push_cast
-      ring
-    rw [heq]
-    calc
-      _ ≤ ‖((1 - t ^ k : ℝ) : ℂ)‖ + ‖((t ^ k : ℝ) : ℂ) * (A t + 1)‖ :=
-        norm_add_le _ _
-      _ = 1 - t ^ k + t ^ k * ‖A t + 1‖ := by
-        rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
-          abs_of_nonneg (sub_nonneg.mpr hpow₁.le), abs_of_pos hpow₀]
-      _ < 1 := by nlinarith [mul_pos hpow₀ (sub_pos.mpr hAt)]
-  have ha : a ≠ 0 := hz₀
-  have hpval : p.eval (u * (t : ℂ) + z₀) = a * (1 + ((t ^ k : ℝ) : ℂ) * A t) := by
-    have h := congrArg (fun f : ℂ[X] => f.eval (u * (t : ℂ))) hr
-    simp only [q, P, eval_sub, eval_comp, eval_add, eval_X, eval_C, eval_mul, eval_pow, mul_pow] at h
-    rw [sub_eq_iff_eq_add.mp h]
-    simp only [A, Complex.ofReal_pow]
-    field_simp
-    ring
-  exfalso
-  apply (not_lt_of_ge (hmin (u * (t : ℂ) + z₀)))
-  rw [hpval, norm_mul]
-  simpa only [mul_one] using mul_lt_mul_of_pos_left hsmall (norm_pos_iff.mpr ha)
-
-open Polynomial in
-private theorem complex_alg_closed : IsAlgClosed ℂ :=
-  IsAlgClosed.of_exists_root _ fun _ _ hp =>
-    complex_polynomial_has_root (degree_pos_of_irreducible hp)
 
 private theorem realOpen_has_point_outside {U s : Set ℝ} (ho : IsOpen U)
     (hn : U.Nonempty) (hs : #s < 𝔠) : ∃ x ∈ U, x ∉ s := by
@@ -309,7 +232,6 @@ private theorem exists_counterexample :
   let F := IntermediateField.adjoin ℚ s
   let L := algebraicClosure F ℂ
   let K := L.toSubfield
-  have : IsAlgClosed ℂ := complex_alg_closed
   have hAlg : IsAlgClosed L := IsAlgClosure.isAlgClosed F
   have hI : Complex.I ∈ L := mem_algebraicClosure_iff.mpr
     (Complex.isIntegral_rat_I.isAlgebraic.extendScalars (algebraMap ℚ F).injective)

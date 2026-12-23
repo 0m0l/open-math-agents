@@ -1,176 +1,160 @@
 import OMAStatements.S_mo_409010
 import Mathlib
 
-namespace OMA.P_mo_409010
-
-open scoped Pointwise
-open Set
-
-variable {X : Type*} [AddCommGroup X] [TopologicalSpace X] [IsTopologicalAddGroup X]
-  [Module ℂ X] [ContinuousSMul ℂ X] [Module ℝ X] [IsScalarTower ℝ ℂ X]
-  [LocallyConvexSpace ℝ X]
-
-private theorem norm_bound_of_real_bound {E : Type*} [AddCommGroup E] [TopologicalSpace E]
-    [Module ℂ E] {S : Set E} (hS : Balanced ℂ S) {l : E →L[ℂ] ℂ} {r : ℝ}
-    (hr : 0 < r) (hl : ∀ z ∈ S, (l z).re < r) :
-    ∀ z ∈ S, ‖l z‖ < r := by
-  intro z hz
-  by_cases h0 : l z = 0
-  · simpa [h0] using hr
-  let a : ℂ := star (l z) / (‖l z‖ : ℂ)
-  have hn : ‖l z‖ ≠ 0 := norm_ne_zero_iff.mpr h0
-  have ha : ‖a‖ = 1 := by
-    simp [a, hn]
-  have ham : a * l z = (‖l z‖ : ℂ) := by
-    have hn' : (‖l z‖ : ℂ) ≠ 0 := by exact_mod_cast hn
-    change star (l z) / (‖l z‖ : ℂ) * l z = _
-    rw [div_mul_eq_mul_div, ← starRingEnd_apply, Complex.conj_mul', pow_two, mul_div_cancel_right₀ _ hn']
-  have hh := hl (a • z) (hS.smul_mem ha.le hz)
-  rw [map_smul, smul_eq_mul, ham, Complex.ofReal_re] at hh
-  exact hh
-
-private theorem approximation (T B : Set X) (hTc : IsCompact T) (hTv : Convex ℝ T)
-    (hTb : Balanced ℂ T) (hBc : IsClosed B) (hBv : Convex ℝ B)
-    (hBb : Balanced ℂ B) (hBa : Absorbent ℂ B)
-    (f : X →ₗ[ℂ] ℂ) (hfT : ContinuousOn f T) (hfB : ∀ x ∈ B, ‖f x‖ ≤ 1)
-    (ε : ℝ) (hε : 0 < ε) :
-    ∃ g : X →L[ℂ] ℂ, (∀ x ∈ B, ‖g x‖ ≤ 1) ∧
-      ∃ r : ℝ, r < ε ∧ ∀ x ∈ T, ‖f x - g x‖ ≤ r := by
-  by_cases hT : T = ∅
-  · exact ⟨0, by simp, 0, hε, by simp [hT]⟩
-  have hT0 : 0 ∈ T := hTb.zero_mem (Set.nonempty_iff_ne_empty.mpr hT)
-  have hB0 : 0 ∈ B := hBa.zero_mem
-  obtain ⟨M, hM⟩ := hTc.exists_bound_of_continuousOn hfT
-  have hM0 : 0 ≤ M := (norm_nonneg (f 0)).trans (hM 0 hT0)
-
-  -- Shrink the original functional slightly to obtain a strict bound on the barrel.
-  let δ : ℝ := min (1 / 2) (ε / (4 * (M + 1)))
-  have hδ : 0 < δ := lt_min (by norm_num) (div_pos hε (by positivity))
-  have hδ₁ : δ ≤ 1 / 2 := min_le_left _ _
-  have hδM : δ * M ≤ ε / 4 := by
-    have h := (le_div_iff₀ (show 0 < 4 * (M + 1) by positivity)).mp
-      (show δ ≤ ε / (4 * (M + 1)) from min_le_right _ _)
-    nlinarith only [h, hδ]
-  let c : ℂ := ((1 - δ : ℝ) : ℂ)
-  let f' : X →ₗ[ℂ] ℂ := c • f
-  have hc : ‖c‖ = 1 - δ := by
-    change ‖((1 - δ : ℝ) : ℂ)‖ = 1 - δ
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith only [hδ₁])]
-  have hf'B (b : X) (hb : b ∈ B) : ‖f' b‖ < 1 := by
-    change ‖c * f b‖ < 1
-    rw [norm_mul, hc]
-    calc
-      _ ≤ (1 - δ) * 1 := mul_le_mul_of_nonneg_left (hfB b hb) (by linarith only [hδ₁])
-      _ < 1 := by linarith only [hδ]
-  have hf'err (t : X) (ht : t ∈ T) : ‖f t - f' t‖ ≤ ε / 4 := by
-    have heq : f t - f' t = (δ : ℂ) * f t := by
-      change f t - c * f t = _
-      push_cast [c]
+theorem OMA.mo409010_key (w : ℂ) (u : ℝ) (h : ∀ a : ℂ, ‖a‖ ≤ 1 → u < (a * w).re) :
+    ‖w‖ < -u := by
+  by_cases hw : w = 0
+  · have := h 0 (by simp)
+    simp [hw] at this ⊢
+    linarith
+  · have hn : (0 : ℝ) < ‖w‖ := norm_pos_iff.mpr hw
+    have ha : ‖-(starRingEnd ℂ w) / (‖w‖ : ℂ)‖ ≤ 1 := by
+      rw [norm_div, norm_neg, Complex.norm_conj, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos hn, div_self hn.ne']
+    have := h _ ha
+    have e : -(starRingEnd ℂ w) / (‖w‖ : ℂ) * w = -(‖w‖ : ℂ) := by
+      have h2 : (starRingEnd ℂ w) * w = ((‖w‖ ^ 2 : ℝ) : ℂ) := by
+        rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+      have hc : (‖w‖ : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
+      field_simp
+      rw [h2]
+      push_cast
       ring
-    rw [heq, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hδ]
-    exact (mul_le_mul_of_nonneg_left (hM t ht) hδ.le).trans hδM
+    rw [e] at this
+    simp at this
+    linarith
 
-  -- Separate the sum of the horizontal barrel and the scaled compact graph from (0, 1).
-  let k : ℂ := ((4 / ε : ℝ) : ℂ)
-  let graph : X →ₗ[ℂ] X × ℂ := k • (LinearMap.id.prod f')
-  have graph_apply (x : X) : graph x = k • (x, f' x) := rfl
-  let R : Set (X × ℂ) := B ×ˢ {(0 : ℂ)}
-  let G : Set (X × ℂ) := graph '' T
-  let K : Set (X × ℂ) := R + G
-  have hRc : IsClosed R := hBc.prod isClosed_singleton
-  have hRv : Convex ℝ R := hBv.prod (convex_singleton _)
-  have hRb : Balanced ℂ R := by
-    apply balanced_iff_smul_mem.mpr
-    intro a ha z hz
-    have hz0 : z.2 = 0 := hz.2
-    refine ⟨hBb.smul_mem ha hz.1, ?_⟩
-    change a • z.2 ∈ {(0 : ℂ)}
-    simp [hz0]
-  have hGc : IsCompact G := by
-    apply hTc.image_of_continuousOn
-    change ContinuousOn (fun x : X => k • (x, c * f x)) T
-    have hscaled : ContinuousOn (fun x => c * f x) T :=
-      (continuousOn_const : ContinuousOn (fun _ : X => c) T).mul hfT
-    have hpair : ContinuousOn (fun x => (x, c * f x)) T := continuousOn_id.prodMk hscaled
-    exact (continuousOn_const : ContinuousOn (fun _ : X => k) T).smul hpair
-  have hGv : Convex ℝ G := hTv.linear_image (graph.restrictScalars ℝ)
-  have hGb : Balanced ℂ G := by
-    apply balanced_iff_smul_mem.mpr
-    rintro a ha _ ⟨x, hx, rfl⟩
-    exact ⟨a • x, hTb.smul_mem ha hx, graph.map_smul a x⟩
-  have hKc : IsClosed K := hRc.add_right_of_isCompact hGc
-  have hKv : Convex ℝ K := hRv.add hGv
-  have hKb : Balanced ℂ K := hRb.add hGb
-  have hR0 : 0 ∈ R := ⟨hB0, rfl⟩
-  have hG0 : 0 ∈ G := ⟨0, hT0, map_zero graph⟩
-  have hK0 : 0 ∈ K := by
-    simpa using Set.add_mem_add hR0 hG0
-  let p : X × ℂ := (0, 1)
-  have hp : p ∉ K := by
-    rintro ⟨z, hz, _, ⟨x, _, rfl⟩, heq⟩
-    change z + k • (x, f' x) = p at heq
-    have hz0 : z.2 = 0 := hz.2
-    have h₁ : z.1 + k • x = 0 := congrArg Prod.fst heq
-    have h₂ : z.2 + k * f' x = 1 := congrArg Prod.snd heq
-    have hfx : f' (k • x) = 1 := by
-      rw [map_smul, smul_eq_mul]
-      simpa [hz0] using h₂
-    have hkx : k • x = -z.1 := by
-      simpa [eq_neg_iff_add_eq_zero, add_comm] using h₁
-    have hbad := hf'B (-z.1) (hBb.neg_mem_iff.mpr hz.1)
-    rw [← hkx, hfx, norm_one] at hbad
-    exact (lt_irrefl _ hbad)
-  obtain ⟨l, r, hl, hlp⟩ :=
-    RCLike.geometric_hahn_banach_closed_point (𝕜 := ℂ) hKv hKc hp
-  have hr : 0 < r := by simpa using hl 0 hK0
-  have hnorm := norm_bound_of_real_bound hKb hr hl
-  have hlp' : r < ‖l p‖ := hlp.trans_le (Complex.re_le_norm _)
-  have hnpos : 0 < ‖l p‖ := hr.trans hlp'
-  have hlpos : l p ≠ 0 := norm_ne_zero_iff.mp hnpos.ne'
-
-  -- Normalize the separating functional, then restrict its negative to the horizontal axis.
-  let F : X × ℂ →L[ℂ] ℂ := (l p)⁻¹ • l
-  have hFp : F p = 1 := by
-    change (l p)⁻¹ * l p = 1
-    exact inv_mul_cancel₀ hlpos
-  have hF (z : X × ℂ) (hz : z ∈ K) : ‖F z‖ < 1 := by
-    change ‖(l p)⁻¹ * l z‖ < 1
-    rw [norm_mul, norm_inv, inv_mul_eq_div]
-    exact (div_lt_one hnpos).mpr ((hnorm z hz).trans hlp')
-  let g : X →L[ℂ] ℂ := -(F.comp (ContinuousLinearMap.inl ℂ X ℂ))
-  have hg (x : X) : g x = -F (x, 0) := rfl
-  refine ⟨g, ?_, ε / 2, by linarith only [hε], ?_⟩
-  · intro b hb
-    have hbR : (b, (0 : ℂ)) ∈ R := ⟨hb, rfl⟩
-    have hbK : (b, (0 : ℂ)) ∈ K := by simpa using Set.add_mem_add hbR hG0
-    rw [hg, norm_neg]
-    exact (hF _ hbK).le
-  · intro x hx
-    have hxG : graph x ∈ G := ⟨x, hx, rfl⟩
-    have hxK : graph x ∈ K := by simpa using Set.add_mem_add hR0 hxG
-    have hsplit : F (x, f' x) = f' x - g x := by
-      have heq : (x, f' x) = (x, (0 : ℂ)) + f' x • p := by ext <;> simp [p]
-      rw [heq, map_add, map_smul, hFp, smul_eq_mul, mul_one, hg, sub_neg_eq_add, add_comm]
-    have hk : ‖k‖ = 4 / ε := by
-      change ‖((4 / ε : ℝ) : ℂ)‖ = 4 / ε
-      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-    have hxerr := hF _ hxK
-    rw [graph_apply, map_smul, smul_eq_mul, norm_mul, hk, hsplit] at hxerr
-    have hxerr' : ‖f' x - g x‖ < ε / 4 := by
-      calc
-        _ = (ε / 4) * ((4 / ε) * ‖f' x - g x‖) := by
-          field_simp
-        _ < (ε / 4) * 1 := mul_lt_mul_of_pos_left hxerr (by positivity)
-        _ = ε / 4 := mul_one _
-    calc
-      ‖f x - g x‖ = ‖(f x - f' x) + (f' x - g x)‖ := by rw [sub_add_sub_cancel]
-      _ ≤ ‖f x - f' x‖ + ‖f' x - g x‖ := norm_add_le _ _
-      _ ≤ ε / 2 := by linarith only [hf'err x hx, hxerr']
-
-end OMA.P_mo_409010
-
+open scoped Pointwise in
 theorem OMA.solution : type_of% @OMA.S_mo_409010.main := by
-  intro X _ _ _ _ _ _ T B f hTb hTv hTc hBc hBv hBb hBa hfT hfB ε hε
-  obtain ⟨g, hg, r, hr, herr⟩ :=
-    OMA.P_mo_409010.approximation T B hTc hTv hTb hBc hBv hBb hBa f hfT hfB ε hε
-  exact ⟨g, hg, fun x hx => (herr x hx).trans_lt hr⟩
+  intro X _ _ _ _ _ _ T B f hTb hTc hTk hBc hBcv hBb hBa hf hfB ε hε
+  rcases T.eq_empty_or_nonempty with hT0 | hTne
+  · refine ⟨0, fun x _ => by simp, fun x hx => by simp [hT0] at hx⟩
+  have h0T : (0 : X) ∈ T := hTb.zero_mem hTne
+  have h0B : (0 : X) ∈ B := hBa.zero_mem
+  obtain ⟨M, hM⟩ := hTk.exists_bound_of_continuousOn hf
+  set M' : ℝ := max M 0 with hM'
+  have hM'0 : 0 ≤ M' := le_max_right _ _
+  have hfM : ∀ t ∈ T, ‖f t‖ ≤ M' := fun t ht => (hM t ht).trans (le_max_left _ _)
+  set δ : ℝ := ε / (2 * (M' + 1)) with hδ
+  have hδ0 : 0 < δ := by positivity
+  set r : ℝ := 2 / ε with hr
+  have hr0 : 0 < r := by positivity
+  let L : X →ₗ[ℂ] X × ℂ := (r : ℂ) • (LinearMap.id.prod f)
+  have hL : ∀ t, L t = ((r : ℂ) • t, (r : ℂ) * f t) := fun t => rfl
+  set K : Set (X × ℂ) := L '' T with hK
+  have hKk : IsCompact K := by
+    refine hTk.image_of_continuousOn ?_
+    have : ContinuousOn (fun t : X => ((r : ℂ) • t, (r : ℂ) * f t)) T :=
+      (continuousOn_const.smul continuousOn_id).prodMk (continuousOn_const.mul hf)
+    exact this.congr (fun t _ => hL t)
+  have hKc : Convex ℝ K := hTc.linear_image (L.restrictScalars ℝ)
+  set Q : Set (X × ℂ) := K + B ×ˢ ({0} : Set ℂ) with hQ
+  have hQc : IsClosed Q := (hBc.prod isClosed_singleton).add_left_of_isCompact hKk
+  have hQv : Convex ℝ Q := hKc.add (hBcv.prod (convex_singleton 0))
+  have hmem : ∀ t ∈ T, ∀ b ∈ B, ((r : ℂ) • t + b, (r : ℂ) * f t) ∈ Q := by
+    intro t ht b hb
+    refine ⟨L t, ⟨t, ht, rfl⟩, (b, 0), ⟨hb, rfl⟩, ?_⟩
+    rw [hL]; simp
+  have hp : ((0 : X), ((1 + δ : ℝ) : ℂ)) ∉ Q := by
+    rintro ⟨k, ⟨t, ht, rfl⟩, ⟨b, z⟩, ⟨hb, hz⟩, he⟩
+    simp only [Set.mem_singleton_iff] at hz
+    subst hz
+    rw [hL] at he
+    simp only [Prod.mk_add_mk, add_zero, Prod.mk.injEq] at he
+    have h1 : f ((r : ℂ) • t + b) = 0 := by rw [he.1, map_zero]
+    rw [map_add, map_smul, smul_eq_mul, he.2] at h1
+    have h2 : f b = -((1 + δ : ℝ) : ℂ) := by linear_combination h1
+    have := hfB b hb
+    rw [h2, norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)] at this
+    linarith
+  obtain ⟨Λ, u, hpu, hQu⟩ := RCLike.geometric_hahn_banach_point_closed (𝕜 := ℂ) hQv hQc hp
+  have hdec : ∀ x : X, ∀ z : ℂ, Λ (x, z) = Λ (x, 0) + z * Λ (0, 1) := by
+    intro x z
+    have : (x, z) = (x, (0 : ℂ)) + z • ((0 : X), (1 : ℂ)) := by simp
+    rw [this, map_add, map_smul, smul_eq_mul]
+  set lam : ℂ := Λ (0, 1) with hlam
+  have hu0 : u < 0 := by
+    have h00 : ((0 : X), (0 : ℂ)) ∈ Q := by simpa using hmem 0 h0T 0 h0B
+    have := hQu _ h00
+    rw [Prod.mk_zero_zero, map_zero] at this
+    simpa using this
+  have hplam : (((1 + δ : ℝ) : ℂ) * lam).re < u := by
+    rw [hdec, Prod.mk_zero_zero, map_zero] at hpu; simpa using hpu
+  have hlamre : (1 + δ) * (-lam.re) > -u := by
+    rw [Complex.re_ofReal_mul] at hplam; linarith
+  have hlamn : (1 + δ) * ‖lam‖ > -u := by
+    have := (neg_le_abs lam.re).trans (Complex.abs_re_le_norm lam)
+    nlinarith
+  have hlampos : 0 < ‖lam‖ := by nlinarith
+  have hlam0 : lam ≠ 0 := norm_pos_iff.mp hlampos
+  -- bound on B
+  have hBb' : ∀ b ∈ B, ‖Λ (b, 0)‖ < -u := by
+    intro b hb
+    apply OMA.mo409010_key
+    intro a ha
+    have hab : a • b ∈ B := hBb.smul_mem ha hb
+    have := hQu _ (hmem 0 h0T _ hab)
+    have e : ((r : ℂ) • (0 : X) + a • b, (r : ℂ) * f 0) = a • (b, (0 : ℂ)) := by simp
+    rw [e, map_smul, smul_eq_mul] at this
+    exact this
+  have hTb' : ∀ t ∈ T, ‖Λ (t, f t)‖ < -u / r := by
+    intro t ht
+    have : ‖(r : ℂ) * Λ (t, f t)‖ < -u := by
+      apply OMA.mo409010_key
+      intro a ha
+      have hat : a • t ∈ T := hTb.smul_mem ha ht
+      have := hQu _ (hmem _ hat 0 h0B)
+      have e : ((r : ℂ) • (a • t) + 0, (r : ℂ) * f (a • t)) = (a * r) • (t, f t) := by
+        simp only [add_zero, map_smul, smul_eq_mul, Prod.smul_mk]
+        refine Prod.ext ?_ ?_
+        · simp [smul_smul, mul_comm]
+        · simp; ring
+      rw [e, map_smul, smul_eq_mul] at this
+      simpa [mul_assoc] using this
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr0] at this
+    rw [lt_div_iff₀ hr0]; linarith
+  set c : ℂ := -(((1 + δ : ℝ) : ℂ) * lam)⁻¹ with hc
+  refine ⟨c • (Λ.comp (ContinuousLinearMap.inl ℂ X ℂ)), ?_, ?_⟩
+  · intro b hb
+    simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.inl_apply, smul_eq_mul]
+    rw [hc, norm_mul, norm_neg, norm_inv, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (by linarith)]
+    have := hBb' b hb
+    rw [inv_mul_le_iff₀ (by positivity)]
+    linarith
+  · intro t ht
+    simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.inl_apply, smul_eq_mul]
+    have hd := hdec t (f t)
+    have h1c : (((1 + δ : ℝ) : ℂ)) ≠ 0 := by exact_mod_cast (show (1 + δ) ≠ 0 by linarith)
+    have e : f t - c * Λ (t, 0) =
+        (((1 + δ : ℝ) : ℂ) * lam)⁻¹ * Λ (t, f t) + ((δ : ℂ) / ((1 + δ : ℝ) : ℂ)) * f t := by
+      rw [hc, hd]
+      field_simp
+      push_cast
+      ring
+    rw [e]
+    have hA : ‖(((1 + δ : ℝ) : ℂ) * lam)⁻¹ * Λ (t, f t)‖ ≤ 1 / r := by
+      rw [norm_mul, norm_inv, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos (by linarith), inv_mul_le_iff₀ (by positivity)]
+      have := hTb' t ht
+      have h3 : -u / r ≤ (1 + δ) * ‖lam‖ * (1 / r) := by
+        rw [div_eq_mul_one_div]
+        exact mul_le_mul_of_nonneg_right hlamn.le (by positivity)
+      linarith
+    have hB2 : ‖((δ : ℂ) / ((1 + δ : ℝ) : ℂ)) * f t‖ ≤ δ * M' := by
+      rw [norm_mul, norm_div, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
+        Real.norm_eq_abs, abs_of_pos hδ0, abs_of_pos (by linarith)]
+      have h4 : δ / (1 + δ) ≤ δ := div_le_self hδ0.le (by linarith)
+      exact mul_le_mul h4 (hfM t ht) (norm_nonneg _) hδ0.le
+    have hfin : 1 / r + δ * M' < ε := by
+      rw [hr, hδ]
+      have : ε / (2 * (M' + 1)) * M' < ε / 2 := by
+        rw [div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) (by norm_num)]
+        nlinarith
+      have h5 : 1 / (2 / ε) = ε / 2 := by field_simp
+      linarith
+    calc _ ≤ _ := norm_add_le _ _
+      _ < ε := by linarith
+

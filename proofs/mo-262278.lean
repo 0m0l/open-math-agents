@@ -15,12 +15,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_262278.main := by
       · simp [hm]
       · simp [hm]
         omega
-  have hβ : ∀ m n : ℕ, (fun _ : ℕ => (0 : ℕ))^[m] n = if m = 0 then n else 0 := by
+  have hβ : ∀ m n : ℕ, (fun _ => 0)^[m] n = if m = 0 then n else 0 := by
     intro m n
-    cases m with
-    | zero => simp
-    | succ k => rw [Function.iterate_succ_apply']; simp
-  refine ⟨fun m : ℕ => if m = 0 then 0 else m + 1, fun _ : ℕ => (0 : ℕ), by simp, rfl, ?_, ?_, ?_, ?_, ?_⟩
+    cases m <;> simp [Function.iterate_succ_apply']
+  refine ⟨fun m : ℕ => if m = 0 then 0 else m + 1, fun _ => 0, by simp, rfl, ?_, ?_, ?_, ?_, ?_⟩
   · intro n m m'
     rw [hα, hα, hβ, hα]
     by_cases hm : m = 0
@@ -35,11 +33,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_262278.main := by
     · simp [hm]
     · simp [hm]
   · rintro ⟨p, h1, -⟩
-    have := h1 1
-    simp at this
+    simpa using h1 1
   · rintro ⟨p, -, h2⟩
-    have := h2 1
-    simp at this
+    simpa using h2 1
   · rintro ⟨h1, -⟩
-    have := h1 1
-    simp at this
+    simpa using h1 1

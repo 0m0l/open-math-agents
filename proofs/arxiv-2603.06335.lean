@@ -18,22 +18,6 @@ theorem pairedRows77 : PortIsomorphism true false (table row77) (table row78) :=
     27, 26, 29, 24, 23, 22, 25, 20, 19, 18, 21, 14, 17, 16, 15]
   exact ⟨fun x => f[x]!, fun x => g[x]!, by decide, by decide⟩
 
-private def row91 : Fin 427 :=
-  ⟨209, by decide⟩
-
-private def row92 : Fin 427 :=
-  ⟨210, by decide⟩
-
-/-- The same table symmetry independently identifies two other rows. -/
-theorem pairedRows91 : PortIsomorphism true false (table row91) (table row92) := by
-  let f : Array ℕ := #[
-    0, 1, 2, 5, 4, 3, 12, 11, 10, 13, 6, 9, 8, 7, 14,
-    17, 16, 15, 24, 23, 22, 25, 20, 19, 18, 21, 26, 29, 28, 27]
-  let g : Array ℕ := #[
-    0, 1, 2, 5, 4, 3, 10, 13, 12, 11, 8, 7, 6, 9, 14,
-    17, 16, 15, 24, 23, 22, 25, 20, 19, 18, 21, 26, 29, 28, 27]
-  exact ⟨fun x => f[x]!, fun x => g[x]!, by decide, by decide⟩
-
 theorem not_classification : ¬ Classification := by
   intro h
   have step : TableStep (table row77) (table row78) :=

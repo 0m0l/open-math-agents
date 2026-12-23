@@ -1,65 +1,62 @@
 import OMAStatements.S_mo_145576
 import Mathlib
 
-theorem OMA.uniq {V : Type} [AddCommGroup V] [Module ℂ V] {v : V} (hv : v ≠ 0)
-    {c c' : ℂˣ} (h : (c : ℂ) • v = (c' : ℂ) • v) : c = c' := by
-  apply Units.ext
-  exact smul_left_injective ℂ hv h
-
 theorem OMA.solution : type_of% @OMA.S_mo_145576.main := by
   intro G V _ _ _ ρ v
+  let H : Subgroup G :=
+    { carrier := {g | ∃ c : ℂˣ, ρ g v = (c : ℂ) • v}
+      one_mem' := ⟨1, by simp⟩
+      mul_mem' := by
+        rintro a b ⟨ca, ha⟩ ⟨cb, hb⟩
+        refine ⟨ca * cb, ?_⟩
+        simp only [Set.mem_setOf_eq, map_mul, Module.End.mul_apply, hb, map_smul, ha, smul_smul,
+          Units.val_mul]
+        rw [mul_comm]
+      inv_mem' := by
+        rintro a ⟨ca, ha⟩
+        refine ⟨ca⁻¹, ?_⟩
+        have h1 : v = ρ a⁻¹ ((ca : ℂ) • v) := by
+          rw [← ha, ← Module.End.mul_apply, ← map_mul, inv_mul_cancel, map_one, Module.End.one_apply]
+        rw [map_smul] at h1
+        show ρ a⁻¹ v = ((ca⁻¹ : ℂˣ) : ℂ) • v
+        conv_rhs => rw [h1]
+        rw [smul_smul, Units.inv_mul, one_smul] }
   by_cases hv : v = 0
-  · subst hv
-    refine ⟨⊤, 1, fun g => ?_, fun h => ?_, ?_⟩
-    · simp only [Subgroup.mem_top, map_zero, smul_zero, exists_const]
-    · simp
-    · constructor
-      · intro _; exact Or.inl rfl
-      · rintro _ c w ⟨g, rfl⟩
-        exact ⟨1, by simp⟩
-  · let H : Subgroup G :=
-      { carrier := {g | ∃ c : ℂˣ, ρ g v = (c : ℂ) • v}
-        one_mem' := ⟨1, by simp⟩
-        mul_mem' := by
-          rintro a b ⟨ca, ha⟩ ⟨cb, hb⟩
-          refine ⟨ca * cb, ?_⟩
-          show ρ (a * b) v = _
-          rw [map_mul, Module.End.mul_apply, hb, map_smul, ha, smul_smul]
-          simp [mul_comm]
-        inv_mem' := by
-          rintro a ⟨ca, ha⟩
-          refine ⟨ca⁻¹, ?_⟩
-          calc ρ a⁻¹ v = ((ca⁻¹ : ℂˣ) : ℂ) • ((ca : ℂ) • ρ a⁻¹ v) := by
-                rw [smul_smul]; simp
-            _ = ((ca⁻¹ : ℂˣ) : ℂ) • v := by
-                rw [← map_smul, ← ha, ← Module.End.mul_apply, ← map_mul]; simp }
-    have memH : ∀ g, g ∈ H ↔ ∃ c : ℂˣ, ρ g v = (c : ℂ) • v := fun g => Iff.rfl
-    have spec : ∀ h : H, ρ h.1 v = ((Classical.choose ((memH h.1).1 h.2) : ℂˣ) : ℂ) • v :=
-      fun h => Classical.choose_spec ((memH h.1).1 h.2)
+  · refine ⟨H, 1, fun g => ⟨fun h => h, fun h => h⟩, fun h => by simp [hv], ?_⟩
+    constructor
+    · intro _; exact Or.inl hv
+    · intro _ c w hw
+      obtain ⟨g, rfl⟩ := hw
+      exact ⟨g, by simp [hv]⟩
+  · have huniq : ∀ c c' : ℂˣ, (c : ℂ) • v = (c' : ℂ) • v → c = c' := by
+      intro c c' h
+      exact Units.ext (smul_left_injective ℂ hv h)
+    let χf : H → ℂˣ := fun h => Classical.choose h.2
+    have hχ : ∀ h : H, ρ h.1 v = (χf h : ℂ) • v := fun h => Classical.choose_spec h.2
     let χ : H →* ℂˣ :=
-      { toFun := fun h => Classical.choose ((memH h.1).1 h.2)
+      { toFun := χf
         map_one' := by
-          apply OMA.uniq hv
-          rw [← spec 1]; simp
+          apply huniq
+          rw [← hχ 1]; simp
         map_mul' := by
           intro a b
-          apply OMA.uniq hv
-          rw [← spec (a * b), Units.val_mul, @mul_comm ℂ _, ← smul_smul, ← spec a, ← map_smul, ← spec b,
-            Subgroup.coe_mul, map_mul, Module.End.mul_apply] }
-    have hχ : ∀ h : H, ρ h.1 v = (χ h : ℂ) • v := spec
-    refine ⟨H, χ, memH, hχ, ?_⟩
+          apply huniq
+          rw [← hχ (a * b)]
+          simp only [Subgroup.coe_mul, map_mul, Module.End.mul_apply, hχ b, map_smul, hχ a,
+            smul_smul, Units.val_mul]
+          rw [mul_comm] }
+    refine ⟨H, χ, fun g => Iff.rfl, hχ, ?_⟩
     constructor
-    · intro hc
+    · intro hcl
       right
       intro c
-      obtain ⟨g, hg⟩ := hc c v ⟨1, by simp⟩
-      have hgH : g ∈ H := ⟨c, hg⟩
-      refine ⟨⟨g, hgH⟩, ?_⟩
-      apply OMA.uniq hv
-      rw [← hχ]; exact hg
+      obtain ⟨g, hg⟩ := hcl c v ⟨1, by simp⟩
+      refine ⟨⟨g, ⟨c, hg⟩⟩, ?_⟩
+      apply huniq
+      exact (hχ _).symm.trans hg
     · rintro (h0 | hs) c w ⟨g, rfl⟩
       · exact absurd h0 hv
-      · obtain ⟨h, hh⟩ := hs c
-        refine ⟨g * h.1, ?_⟩
-        show ρ (g * h.1) v = _
-        rw [map_mul, Module.End.mul_apply, hχ, hh, map_smul]
+      · obtain ⟨k, hk⟩ := hs c
+        refine ⟨g * k.1, ?_⟩
+        simp only [map_mul, Module.End.mul_apply, hχ k, map_smul]
+        rw [show χf k = c from hk]

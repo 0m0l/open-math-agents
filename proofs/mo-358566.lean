@@ -11,7 +11,7 @@ private theorem inner_aux (D : Module.End ℚ M) (h : ∀ X Y : M, D (X*Y) = D X
   refine ⟨B, fun X => Matrix.ext fun i j => ?_⟩
   have t := h X (col j)
   rw [colprod, map_add, map_smul, map_smul] at t
-  have s := congrArg (fun T : M => T i 0) t
+  have s := congrFun (congrFun t i) 0
   fin_cases j <;> simp [B, col, Matrix.mul_apply, Fin.sum_univ_two] at s ⊢ <;> linarith
 
 theorem OMA.solution : type_of% @OMA.S_mo_358566.main := by
@@ -28,11 +28,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_358566.main := by
     apply Subtype.ext
     have ht := C.property
     rw [Matrix.trace_fin_two] at ht ta
-    have hzero := (hc (col 0)).symm.trans (ha (col 0))
-    have hone := (hc (col 1)).symm.trans (ha (col 1))
-    have f := congrArg (fun T : M => T 0 1) hzero
-    have g := congrArg (fun T : M => T 1 0) hzero
-    have k := congrArg (fun T : M => T 1 0) hone
+    have e (j i k : Fin 2) := congrFun (congrFun ((hc (col j)).symm.trans (ha (col j))) i) k
+    have f := e 0 0 1
+    have g := e 0 1 0
+    have k := e 1 1 0
     simp [col, Matrix.mul_apply, Fin.sum_univ_two] at f g k
     change C.val = A
     ext i j

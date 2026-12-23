@@ -1,30 +1,33 @@
 import OMAStatements.S_mo_281856
+
+-- Problem: Torsors for discrete groups in the etale topology
+-- Upstream: formal-conjectures :0 (declaration OMA.S_mo_281856.main)
+-- Credit: @weizj99 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_281856.main := by
-  classical
-  intro P G X _ _ _ _ _ _ _ _ _ tf reg comm cont
-  let x : X := Classical.ofNonempty
-  refine ⟨x, fun p => ?_⟩
-  obtain ⟨g,hg,uniq⟩ := reg x (p • x)
-  have hf := (isCompact_range (cont x)).finite_of_discrete
-  let f (n : ℕ) : ↑(Set.range (fun q : P => q • x)) := ⟨p^n • x, p^n, rfl⟩
-  have := hf.to_subtype
-  obtain ⟨i,j,hij,he⟩ := Finite.exists_ne_map_eq_of_infinite f
-  have aux (n : ℕ) : p^n • x = g^n • x := by
+  intro P G X _ _ _ _ _ _ _ _ _ htf huniq hcomm hcont
+  obtain ⟨x0⟩ := ‹Nonempty X›
+  refine ⟨x0, fun p => ?_⟩
+  obtain ⟨g, hg, -⟩ := huniq x0 (p • x0)
+  have hpow : ∀ n : ℕ, p ^ n • x0 = g ^ n • x0 := by
+    intro n
     induction n with
     | zero => simp
-    | succ n ih => rw [pow_succ' p, mul_smul, ih, comm, ← hg, ← mul_smul, ← pow_succ]
-  have eqx : g^i • x = g^j • x := by simpa only [f, aux] using congrArg Subtype.val he
-  have eqg : g^i = g^j := (reg x (g^j • x)).unique eqx rfl
-  have gone : g = 1 := by
-    apply tf g
-    apply isOfFinOrder_iff_pow_eq_one.mpr
-    rcases lt_or_gt_of_ne hij with h | h
-    · refine ⟨j-i, by omega, ?_⟩
-      apply mul_left_cancel (a := g^i)
-      rw [← pow_add, Nat.add_sub_of_le h.le, mul_one, eqg]
-    · refine ⟨i-j, by omega, ?_⟩
-      apply mul_left_cancel (a := g^j)
-      rw [← pow_add, Nat.add_sub_of_le h.le, mul_one, eqg]
-  simpa [gone] using hg.symm
+    | succ n ih =>
+      rw [pow_succ, mul_smul, ← hg, hcomm, ih, ← mul_smul, ← pow_succ']
+  have hfin : (Set.range (fun q : P => q • x0)).Finite :=
+    (isCompact_range (hcont x0)).finite_of_discrete
+  have hinj : Function.Injective (fun a : G => a • x0) := by
+    intro a b hab
+    exact (huniq x0 (b • x0)).unique hab rfl
+  have hof : IsOfFinOrder g := by
+    by_contra hno
+    have h1 : Function.Injective (fun n : ℕ => g ^ n) :=
+      injective_pow_iff_not_isOfFinOrder.mpr hno
+    have h2 : Function.Injective (fun n : ℕ => g ^ n • x0) := hinj.comp h1
+    have h3 : ∀ n : ℕ, (fun n : ℕ => g ^ n • x0) n ∈ Set.range (fun q : P => q • x0) :=
+      fun n => ⟨p ^ n, hpow n⟩
+    exact (Set.infinite_of_injective_forall_mem h2 h3) hfin
+  rw [← hg, htf g hof, one_smul]

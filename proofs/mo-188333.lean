@@ -1,87 +1,78 @@
 import OMAStatements.S_mo_188333
-import Mathlib
 
-open MeasureTheory
+open MeasureTheory Set
+open scoped Topology
 
-noncomputable def OMA.tent_188333 (x : ℝ) : ℝ := max 0 (1 - |x|)
-
-lemma OMA.tent_cont_188333 : Continuous OMA.tent_188333 := by
-  unfold OMA.tent_188333; fun_prop
-
-lemma OMA.tent_zero_188333 (x : ℝ) (hx : x ∉ Set.Icc (-1 : ℝ) 1) : OMA.tent_188333 x = 0 := by
-  unfold OMA.tent_188333
-  have : 1 < |x| := by
-    rw [Set.mem_Icc, not_and_or, not_le, not_le] at hx
-    rcases hx with hx | hx
-    · rw [abs_of_neg (by linarith)]; linarith
-    · rw [abs_of_pos (by linarith)]; exact hx
-  exact max_eq_left (by linarith)
+/-! The source answer by Joonas Ilmavirta treats an odd-function obstruction
+for circular level sets and a positive example via the Radon transform.
+https://mathoverflow.net/a/188357
+The two arguments here establish the localization criterion and vertical-line
+counterexample in the formal statement. -/
 
 theorem OMA.solution : type_of% @OMA.S_mo_188333.main := by
-  refine ⟨?_, ?_⟩
-  · intro n μ hμ hconc p q hp hpc hq hqc hint
-    funext x
-    by_contra hne
-    set h : EuclideanSpace ℝ (Fin n) → ℝ := fun y => p y - q y with hhdef
-    have hhx : h x ≠ 0 := sub_ne_zero.mpr hne
-    have hcont : Continuous h := hp.sub hq
-    have hcs : HasCompactSupport h := hpc.sub hqc
-    have hI : ∀ t, Integrable (fun y => h x * h y) (μ t) := fun t =>
-      (hcont.integrable_of_hasCompactSupport hcs).const_mul (h x)
-    have hzero : ∀ t, ∫ y, h x * h y ∂μ t = 0 := by
-      intro t
-      rw [integral_const_mul]
-      have : ∫ y, h y ∂μ t = 0 := by
-        simp only [hhdef]
-        rw [integral_sub (hp.integrable_of_hasCompactSupport hpc)
-          (hq.integrable_of_hasCompactSupport hqc), hint t, sub_self]
-      rw [this, mul_zero]
-    have hpos : 0 < |h x| := abs_pos.mpr hhx
-    obtain ⟨δ, hδ, hδh⟩ := Metric.continuous_iff.mp hcont x (|h x| / 2) (by linarith)
-    obtain ⟨t, ht⟩ := hconc x δ hδ
-    have hae : ∀ᵐ y ∂μ t, (fun _ => h x ^ 2 / 2) y ≤ h x * h y := by
-      filter_upwards [ht] with y hy
-      have h1 := hδh y hy
-      rw [Real.dist_eq] at h1
-      have h2 := neg_abs_le (h x * (h y - h x))
-      rw [abs_mul] at h2
-      have h3 : |h x| * |h y - h x| ≤ |h x| * (|h x| / 2) :=
-        mul_le_mul_of_nonneg_left h1.le (abs_nonneg _)
-      have h4 : |h x| ^ 2 = h x ^ 2 := sq_abs _
-      show h x ^ 2 / 2 ≤ h x * h y
-      nlinarith
-    haveI := hμ t
-    have hmono := integral_mono_ae (integrable_const (h x ^ 2 / 2)) (hI t) hae
-    rw [hzero t, integral_const, probReal_univ, one_smul] at hmono
-    have : 0 < h x ^ 2 := by positivity
-    linarith
-  · set ψ : ℝ → ℝ := fun s => s * OMA.tent_188333 s with hψ
-    have hψc : Continuous ψ := continuous_id.mul OMA.tent_cont_188333
-    have hψs : HasCompactSupport ψ := by
-      apply HasCompactSupport.intro (isCompact_Icc (a := (-1 : ℝ)) (b := 1))
-      intro s hs
-      simp only [hψ, OMA.tent_zero_188333 s hs, mul_zero]
-    have hψi : Integrable ψ := hψc.integrable_of_hasCompactSupport hψs
-    have hodd : ∀ s, ψ (-s) = -ψ s := by
-      intro s; simp [hψ, OMA.tent_188333, abs_neg]
-    have hψ0 : ∫ s, ψ s = 0 := by
-      have h1 : ∫ s, ψ (-s) = ∫ s, ψ s := integral_neg_eq_self (fun s => ψ s) volume
-      simp only [hodd, integral_neg] at h1
-      linarith
-    refine ⟨fun z => OMA.tent_188333 z.1 * ψ z.2, ?_, ?_, ?_, ?_⟩
-    · exact (OMA.tent_cont_188333.comp continuous_fst).mul (hψc.comp continuous_snd)
-    · apply HasCompactSupport.intro ((isCompact_Icc (a := (-1 : ℝ)) (b := 1)).prod
-        (isCompact_Icc (a := (-1 : ℝ)) (b := 1)))
-      intro z hz
-      rw [Set.mem_prod, not_and_or] at hz
-      rcases hz with hz | hz
-      · simp only [OMA.tent_zero_188333 _ hz, zero_mul]
-      · simp only [hψ, OMA.tent_zero_188333 _ hz, mul_zero]
-    · intro h0
-      have := congrFun h0 (0, 1 / 2)
-      simp [hψ, OMA.tent_188333] at this
-      norm_num [abs_of_pos] at this
+  constructor
+  · intro n μ hprob hloc p q hp hp' hq hq' heq
+    let E := EuclideanSpace ℝ (Fin n)
+    have bound (f g : E → ℝ) (hf : Continuous f) (hf' : HasCompactSupport f)
+        (hg : Continuous g) (hg' : HasCompactSupport g)
+        (hEq : ∀ t, (∫ y, f y ∂μ t) = ∫ y, g y ∂μ t) : f ≤ g := by
+      intro x
+      by_contra! hx
+      let a : ℝ := (f x - g x) / 2
+      have ha : 0 < a := by
+        dsimp [a]
+        linarith
+      have hx' : x ∈ {y : E | a < f y - g y} := by
+        change a < f x - g x
+        dsimp [a]
+        linarith
+      have hopen : IsOpen {y : E | a < f y - g y} :=
+        isOpen_lt continuous_const (hf.sub hg)
+      obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (hopen.mem_nhds hx')
+      obtain ⟨t, ht⟩ := hloc x r hr
+      let _ : IsProbabilityMeasure (μ t) := hprob t
+      have hfx : Integrable f (μ t) := hf.integrable_of_hasCompactSupport hf'
+      have hgx : Integrable g (μ t) := hg.integrable_of_hasCompactSupport hg'
+      have hae : ∀ᵐ y ∂μ t, a ≤ f y - g y := ht.mono fun y hy => (hball hy).le
+      have hle : (∫ _ : E, a ∂μ t) ≤ ∫ y, (f y - g y) ∂μ t :=
+        integral_mono_ae (integrable_const a) (hfx.sub hgx) hae
+      have hconst : (∫ _ : E, a ∂μ t) = a := by rw [integral_const, probReal_univ, one_smul]
+      rw [hconst, integral_sub hfx hgx, hEq t, sub_self] at hle
+      exact (not_lt_of_ge hle) ha
+    exact le_antisymm (bound p q hp hp' hq hq' heq)
+      (bound q p hq hq' hp hp' (fun t => (heq t).symm))
+  · let b (x : ℝ) := max 0 (1 - |x|)
+    let g (x : ℝ) := x * b x
+    have hbc : Continuous b := continuous_const.max (continuous_const.sub continuous_abs)
+    have hgc : Continuous g := continuous_id.mul hbc
+    have hbzero {x : ℝ} (hx : x ∉ Icc (-1 : ℝ) 1) : b x = 0 := by
+      have h : 1 ≤ |x| := by
+        by_contra! h
+        exact hx ⟨(abs_lt.mp h).1.le, (abs_lt.mp h).2.le⟩
+      exact max_eq_left (sub_nonpos.mpr h)
+    have hgzero {x : ℝ} (hx : x ∉ Icc (-1 : ℝ) 1) : g x = 0 := by simp [g, hbzero hx]
+    have hgcompact : HasCompactSupport g :=
+      HasCompactSupport.intro (K := Icc (-1 : ℝ) 1) isCompact_Icc (fun _ => hgzero)
+    have hgint : Integrable g := hgc.integrable_of_hasCompactSupport hgcompact
+    have hgodd (x : ℝ) : g (-x) = -g x := by simp [g, b]
+    have hsymm : (∫ x : ℝ, g (-x)) = ∫ x : ℝ, g x :=
+      (Measure.measurePreserving_neg (volume : Measure ℝ)).integral_comp
+        (Homeomorph.neg ℝ).measurableEmbedding g
+    simp_rw [hgodd, integral_neg] at hsymm
+    have hgintZero : (∫ x : ℝ, g x) = 0 := by linarith
+    let p (x : ℝ × ℝ) := b x.1 * g x.2
+    refine ⟨p, (hbc.comp continuous_fst).mul (hgc.comp continuous_snd), ?_, ?_, ?_⟩
+    · apply HasCompactSupport.intro (K := Icc (-1 : ℝ) 1 ×ˢ Icc (-1 : ℝ) 1)
+        (isCompact_Icc.prod isCompact_Icc)
+      intro x hx
+      by_cases h : x.1 ∈ Icc (-1 : ℝ) 1
+      · have h' : x.2 ∉ Icc (-1 : ℝ) 1 := fun h' => hx ⟨h, h'⟩
+        simp [p, hgzero h']
+      · simp [p, hbzero h]
+    · intro h
+      have hp := congrFun h (0, (1 : ℝ) / 2)
+      norm_num [p, b, g] at hp
     · intro t
-      refine ⟨hψi.const_mul (OMA.tent_188333 t), ?_⟩
-      show ∫ s, OMA.tent_188333 t * ψ s = 0
-      rw [integral_const_mul, hψ0, mul_zero]
+      refine ⟨hgint.const_mul (b t), ?_⟩
+      change (∫ s : ℝ, b t * g s) = 0
+      rw [integral_const_mul, hgintZero, mul_zero]

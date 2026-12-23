@@ -242,68 +242,6 @@ section QuotientModel
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-private noncomputable def characterOf {A : Type*} [Ring A] [Algebra ℂ A] [TopologicalSpace A]
-    (f : A →ₐ[ℂ] ℂ) (hf : Continuous f) : WeakDual.characterSpace ℂ A := by
-  let l : A →L[ℂ] ℂ := { f.toLinearMap with cont := hf }
-  refine ⟨l, ?_⟩
-  rw [WeakDual.CharacterSpace.eq_set_map_one_map_mul]
-  exact ⟨map_one f, map_mul f⟩
-
-private abbrev QuotientCharacters (G : Type*) [Group G] [TopologicalSpace G] :=
-  WeakDual.characterSpace ℂ (Slow G ⧸ vanishingIdeal G)
-
-private noncomputable def descend (x : Boundary G) : QuotientCharacters G := by
-  let f := Ideal.Quotient.liftₐ (vanishingIdeal G)
-    (WeakDual.CharacterSpace.toAlgHom x.val) x.property
-  refine characterOf f ?_
-  apply (QuotientRing.isOpenQuotientMap_mk (vanishingIdeal G)).isQuotientMap.continuous_iff.mpr
-  exact map_continuous x.val
-
-private noncomputable def ascend (x : QuotientCharacters G) : Boundary G := by
-  let f := (WeakDual.CharacterSpace.toAlgHom x).comp (Ideal.Quotient.mkₐ ℂ (vanishingIdeal G))
-  have hx : Continuous (fun b : Slow G ⧸ vanishingIdeal G => x b) :=
-    (WeakDual.CharacterSpace.toCLM x).continuous
-  have hq : Continuous (fun a : Slow G => Ideal.Quotient.mk (vanishingIdeal G) a) :=
-    (QuotientRing.isOpenQuotientMap_mk (vanishingIdeal G)).continuous
-  refine ⟨characterOf f (hx.comp hq), ?_⟩
-  intro a ha
-  change x (Ideal.Quotient.mk (vanishingIdeal G) a) = 0
-  rw [(Ideal.Quotient.eq_zero_iff_mem).mpr ha, map_zero]
-
-set_option maxHeartbeats 800000 in
-/-- The annihilator model has the actual quotient character topology. -/
-private noncomputable def boundaryQuotientHomeomorph : Boundary G ≃ₜ QuotientCharacters G where
-  toFun := descend
-  invFun := ascend
-  left_inv x := by
-    apply Subtype.ext
-    exact WeakDual.CharacterSpace.ext fun _ => rfl
-  right_inv x := by
-    apply WeakDual.CharacterSpace.ext
-    intro b
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-    rfl
-  continuous_toFun := by
-    apply Continuous.subtype_mk
-    apply WeakDual.continuous_of_continuous_eval
-    intro b
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-    exact (continuous_eval a).comp continuous_subtype_val
-  continuous_invFun := by
-    apply Continuous.subtype_mk
-    apply Continuous.subtype_mk
-    apply WeakDual.continuous_of_continuous_eval
-    intro a
-    change Continuous (fun x : QuotientCharacters G => x (Ideal.Quotient.mk (vanishingIdeal G) a))
-    exact (WeakDual.eval_continuous (Ideal.Quotient.mk (vanishingIdeal G) a)).comp
-      continuous_subtype_val
-
-set_option maxHeartbeats 1200000 in
-/-- The identified action on the quotient is precomposition with left pullback on representatives. -/
-private theorem quotient_translate [DiscreteTopology G] (s : G) (x : Boundary G) (f : Slow G) :
-    boundaryQuotientHomeomorph (onBoundary G s x) (Ideal.Quotient.mk (vanishingIdeal G) f) =
-      boundaryQuotientHomeomorph x (Ideal.Quotient.mk (vanishingIdeal G) (leftPull G s f)) := rfl
-
 end QuotientModel
 
 /-- Approximate a boundary map by a whole-space map with values in the same convex set. -/

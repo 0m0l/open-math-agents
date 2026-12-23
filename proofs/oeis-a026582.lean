@@ -156,11 +156,6 @@ lemma W_sub_one_ne : W - 1 ≠ 0 := by
 
 /-! ### The array A026568 -/
 
-lemma T_big (i j : ℕ) (h : 2 * i < j) : T i j = 0 := by
-  cases i with
-  | zero => simp only [T]; rw [if_neg (by omega)]
-  | succ i => rw [T, if_pos h]
-
 lemma T_zero (i : ℕ) : T i 0 = 1 := by
   cases i with
   | zero => rfl
@@ -404,28 +399,6 @@ lemma edge : F 0 = 1 + X * (F 0 + F 1 + F 1) := by
     push_cast
     ring
 
-lemma vert_odd (k : ℕ) : F (2 * k + 1) = X * (F (2 * k) + F (2 * k + 2)) := by
-  ext n
-  rcases n with _ | m
-  · simp [F, v_big 0 (2 * k + 1) (by omega)]
-  · rw [coeff_succ_X_mul]
-    simp only [F, map_add, coeff_mk]
-    rw [v_rec m (2 * k + 1) (by omega), if_neg (by omega), show 2 * k + 1 - 1 = 2 * k by omega,
-      show 2 * k + 1 + 1 = 2 * k + 2 by omega]
-    push_cast
-    ring
-
-lemma vert_even (k : ℕ) : F (2 * k + 2) = X * (F (2 * k + 1) + F (2 * k + 3) + F (2 * k + 2)) := by
-  ext n
-  rcases n with _ | m
-  · simp [F, v_big 0 (2 * k + 2) (by omega)]
-  · rw [coeff_succ_X_mul]
-    simp only [F, map_add, coeff_mk]
-    rw [v_rec m (2 * k + 2) (by omega), if_pos (by omega), show 2 * k + 2 - 1 = 2 * k + 1 by omega,
-      show 2 * k + 2 + 1 = 2 * k + 3 by omega]
-    push_cast
-    ring
-
 /-- The middle column from the kernel identity: F_0 (2 X^2 W - (1 - X)(W - 1)) = W - 1. -/
 lemma hF0 : F 0 * (2 * X ^ 2 * W - (1 - X) * (W - 1)) = W - 1 := by
   linear_combination (-2 : ℚ⟦X⟧) * kernel - (W - 1) * edge
@@ -597,12 +570,7 @@ theorem recur : ∀ n : ℕ, 6 ≤ n →
     linear_combination h
   exact_mod_cast goal
 
-/-- Controls: the entry's listed terms, a(0) to a(27). -/
-theorem conjecture : ∀ n : ℕ, 6 ≤ n →
-      (n : ℤ) * (a n : ℤ) + 2 * (-2 * (n : ℤ) + 1) * (a (n - 1) : ℤ) + 2 * (-(n : ℤ) + 3) * (a (n - 2) : ℤ) + 20 * ((n : ℤ) - 2) * (a (n - 3) : ℤ) + (-7 * (n : ℤ) + 6) * (a (n - 4) : ℤ) + 2 * (-12 * (n : ℤ) + 41) * (a (n - 5) : ℤ) + 8 * (2 * (n : ℤ) - 7) * (a (n - 6) : ℤ) = 0 :=
-  recur
-
 end OMA.S_oeis_a026582
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a026582.main :=
-  OMA.S_oeis_a026582.conjecture
+  OMA.S_oeis_a026582.recur

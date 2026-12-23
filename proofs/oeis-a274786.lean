@@ -3,6 +3,8 @@ import Mathlib
 
 namespace OMA.S_oeis_a274786.Proof
 
+open Polynomial
+
 /-! ### Part 1: Diagonal of `(1 - P)⁻¹` -/
 
 private noncomputable def A_mv : MvPowerSeries (Fin 4) ℚ :=
@@ -16,97 +18,97 @@ private lemma P_eq :
   unfold P A_mv B_mv
   ring
 
-private def yzDeg (d : Fin 4 →₀ ℕ) : ℕ := d 2 + d 3
+private def zz15 (d : Fin 4 →₀ ℕ) : ℕ := d 2 + d 3
 
-private def IsYZHomog (f : MvPowerSeries (Fin 4) ℚ) (m : ℕ) : Prop :=
-  ∀ d : Fin 4 →₀ ℕ, MvPowerSeries.coeff d f ≠ 0 → yzDeg d = m
+private def zz3 (f : MvPowerSeries (Fin 4) ℚ) (m : ℕ) : Prop :=
+  ∀ d : Fin 4 →₀ ℕ, MvPowerSeries.coeff d f ≠ 0 → zz15 d = m
 
-private lemma isYZHomog_one : IsYZHomog 1 0 := by
+private lemma zz13 : zz3 1 0 := by
   intro d hd
   have h1 : MvPowerSeries.coeff d (1 : MvPowerSeries (Fin 4) ℚ) = if d = 0 then 1 else 0 := by
     rw [MvPowerSeries.coeff_one]
   rw [h1] at hd
   have hd0 : d = 0 := by by_contra h; simp [h] at hd
-  subst hd0; simp [yzDeg]
+  subst hd0; simp [zz15]
 
-private lemma isYZHomog_X (i : Fin 4) :
-    IsYZHomog (MvPowerSeries.X i) (if i = 2 ∨ i = 3 then 1 else 0) := by
+private lemma zz10 (i : Fin 4) :
+    zz3 (MvPowerSeries.X i) (if i = 2 ∨ i = 3 then 1 else 0) := by
   intro d hd
   rw [MvPowerSeries.X, MvPowerSeries.coeff_monomial] at hd
   have hd_eq : d = Finsupp.single i 1 := by by_contra h; simp [h] at hd
   subst hd_eq
-  fin_cases i <;> simp [yzDeg]
+  fin_cases i <;> simp [zz15]
 
-private lemma isYZHomog_add {f g : MvPowerSeries (Fin 4) ℚ} {m : ℕ}
-    (hf : IsYZHomog f m) (hg : IsYZHomog g m) : IsYZHomog (f + g) m := by
+private lemma zz9 {f g : MvPowerSeries (Fin 4) ℚ} {m : ℕ}
+    (hf : zz3 f m) (hg : zz3 g m) : zz3 (f + g) m := by
   intro d hd
   rw [map_add] at hd
   by_cases h1 : MvPowerSeries.coeff d f = 0
   · rw [h1, zero_add] at hd; exact hg d hd
   · exact hf d h1
 
-private lemma isYZHomog_mul {f g : MvPowerSeries (Fin 4) ℚ} {m k : ℕ}
-    (hf : IsYZHomog f m) (hg : IsYZHomog g k) : IsYZHomog (f * g) (m + k) := by
+private lemma zz14 {f g : MvPowerSeries (Fin 4) ℚ} {m k : ℕ}
+    (hf : zz3 f m) (hg : zz3 g k) : zz3 (f * g) (m + k) := by
   intro d hd
   rw [MvPowerSeries.coeff_mul] at hd
   obtain ⟨p, hp, hpne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hd
   have h1 : MvPowerSeries.coeff p.1 f ≠ 0 := left_ne_zero_of_mul hpne
   have h2 : MvPowerSeries.coeff p.2 g ≠ 0 := right_ne_zero_of_mul hpne
   have hadd : p.1 + p.2 = d := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-  have hyz : yzDeg d = yzDeg p.1 + yzDeg p.2 := by
-    rw [← hadd]; simp only [yzDeg, Finsupp.add_apply]; omega
+  have hyz : zz15 d = zz15 p.1 + zz15 p.2 := by
+    rw [← hadd]; simp only [zz15, Finsupp.add_apply]; omega
   rw [hyz, hf p.1 h1, hg p.2 h2]
 
-private lemma isYZHomog_pow {f : MvPowerSeries (Fin 4) ℚ} {m : ℕ}
-    (hf : IsYZHomog f m) : ∀ k : ℕ, IsYZHomog (f ^ k) (m * k)
-  | 0 => by simpa using isYZHomog_one
+private lemma zz17 {f : MvPowerSeries (Fin 4) ℚ} {m : ℕ}
+    (hf : zz3 f m) : ∀ k : ℕ, zz3 (f ^ k) (m * k)
+  | 0 => by simpa using zz13
   | k + 1 => by
     rw [pow_succ, Nat.mul_succ]
-    exact isYZHomog_mul (isYZHomog_pow hf k) hf
+    exact zz14 (zz17 hf k) hf
 
-private lemma isYZHomog_A : IsYZHomog A_mv 0 :=
-  isYZHomog_add (isYZHomog_add (isYZHomog_X 0) (isYZHomog_X 1)) isYZHomog_one
+private lemma zz41 : zz3 A_mv 0 :=
+  zz9 (zz9 (zz10 0) (zz10 1)) zz13
 
-private lemma isYZHomog_B : IsYZHomog B_mv 0 :=
-  isYZHomog_mul (isYZHomog_add (isYZHomog_X 0) isYZHomog_one)
-    (isYZHomog_add (isYZHomog_X 1) isYZHomog_one)
+private lemma zz40 : zz3 B_mv 0 :=
+  zz14 (zz9 (zz10 0) zz13)
+    (zz9 (zz10 1) zz13)
 
-private lemma isYZHomog_P : IsYZHomog P 1 := by
+private lemma zz20 : zz3 P 1 := by
   rw [P_eq]
-  exact isYZHomog_add (isYZHomog_mul (isYZHomog_X 2) isYZHomog_A)
-    (isYZHomog_mul (isYZHomog_X 3) isYZHomog_B)
+  exact zz9 (zz14 (zz10 2) zz41)
+    (zz14 (zz10 3) zz40)
 
-private lemma coeff_mul_eq_zero_of_yzDeg_lt {f g : MvPowerSeries (Fin 4) ℚ} {m : ℕ}
-    (hg : IsYZHomog g m) {d : Fin 4 →₀ ℕ} (hd : yzDeg d < m) :
+private lemma zz21 {f g : MvPowerSeries (Fin 4) ℚ} {m : ℕ}
+    (hg : zz3 g m) {d : Fin 4 →₀ ℕ} (hd : zz15 d < m) :
     MvPowerSeries.coeff d (f * g) = 0 := by
   rw [MvPowerSeries.coeff_mul]
   apply Finset.sum_eq_zero
   intro p hp
   have hadd : p.1 + p.2 = d := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-  have hyz : yzDeg p.2 ≤ yzDeg d := by
-    rw [← hadd]; simp only [yzDeg, Finsupp.add_apply]; omega
+  have hyz : zz15 p.2 ≤ zz15 d := by
+    rw [← hadd]; simp only [zz15, Finsupp.add_apply]; omega
   have h0 : MvPowerSeries.coeff p.2 g = 0 := by
     by_contra hne
     have := hg p.2 hne
     omega
   rw [h0, mul_zero]
 
-private lemma constantCoeff_one_sub_P : MvPowerSeries.constantCoeff (1 - P) = 1 := by
+private lemma zz22 : MvPowerSeries.constantCoeff (1 - P) = 1 := by
   have hP0 : MvPowerSeries.constantCoeff P = 0 := by
     have : MvPowerSeries.constantCoeff P = MvPowerSeries.coeff 0 P := rfl
     rw [this]
     by_contra hne
-    have := isYZHomog_P 0 hne
-    simp [yzDeg] at this
+    have := zz20 0 hne
+    simp [zz15] at this
   rw [map_sub, map_one, hP0, sub_zero]
 
-private lemma a_eq_coeff_P_pow (n : ℕ) :
+private lemma zz37 (n : ℕ) :
     a n = MvPowerSeries.coeff (Finsupp.equivFunOnFinite.symm (fun _ => n)) (P ^ (2 * n)) := by
   set d := Finsupp.equivFunOnFinite.symm (fun _ : Fin 4 => n)
-  have hdyz : yzDeg d = 2 * n := by
-    simp [d, yzDeg]; omega
+  have hdyz : zz15 d = 2 * n := by
+    simp [d, zz15]; omega
   have hinv : (1 - P)⁻¹ * (1 - P) = 1 :=
-    MvPowerSeries.inv_mul_cancel (1 - P) (by rw [constantCoeff_one_sub_P]; norm_num)
+    MvPowerSeries.inv_mul_cancel (1 - P) (by rw [zz22]; norm_num)
   have hgeom : (1 - P) * (∑ m ∈ Finset.range (2 * n + 1), P ^ m) = 1 - P ^ (2 * n + 1) := by
     rw [sub_mul, one_mul, Finset.mul_sum]
     have h1 : ∀ m, P * P ^ m = P ^ (m + 1) := fun m => (pow_succ' P m).symm
@@ -127,20 +129,20 @@ private lemma a_eq_coeff_P_pow (n : ℕ) :
   unfold a
   rw [hdecomp, map_add]
   have hrem : MvPowerSeries.coeff d ((1 - P)⁻¹ * P ^ (2 * n + 1)) = 0 := by
-    apply coeff_mul_eq_zero_of_yzDeg_lt (m := 2 * n + 1)
-    · simpa using isYZHomog_pow isYZHomog_P (2 * n + 1)
+    apply zz21 (m := 2 * n + 1)
+    · simpa using zz17 zz20 (2 * n + 1)
     · omega
   rw [hrem, add_zero, map_sum]
   rw [Finset.sum_eq_single (2 * n)]
   · intro m hm hne
-    have hhom : IsYZHomog (P ^ m) m := by simpa using isYZHomog_pow isYZHomog_P m
+    have hhom : zz3 (P ^ m) m := by simpa using zz17 zz20 m
     by_contra hc
     have := hhom d hc
     omega
   · intro hnot
     exfalso; exact hnot (Finset.mem_range.mpr (by omega))
 
-private lemma mv_X_pow_eq_monomial (i : Fin 4) (k : ℕ) :
+private lemma zz2 (i : Fin 4) (k : ℕ) :
     (MvPowerSeries.X i : MvPowerSeries (Fin 4) ℚ) ^ k =
       MvPowerSeries.monomial (Finsupp.single i k) 1 := by
   induction k with
@@ -149,7 +151,7 @@ private lemma mv_X_pow_eq_monomial (i : Fin 4) (k : ℕ) :
     rw [pow_succ, ih, MvPowerSeries.X, MvPowerSeries.monomial_mul_monomial, mul_one,
       ← Finsupp.single_add]
 
-private lemma coeff_monomial_mul_one {s d : Fin 4 →₀ ℕ} (f : MvPowerSeries (Fin 4) ℚ) :
+private lemma zz24 {s d : Fin 4 →₀ ℕ} (f : MvPowerSeries (Fin 4) ℚ) :
     MvPowerSeries.coeff d (MvPowerSeries.monomial s (1 : ℚ) * f) =
       if s ≤ d then MvPowerSeries.coeff (d - s) f else 0 := by
   rw [MvPowerSeries.coeff_mul]
@@ -179,17 +181,17 @@ private lemma coeff_monomial_mul_one {s d : Fin 4 →₀ ℕ} (f : MvPowerSeries
       rw [← hadd, hp1]; exact le_self_add
     · rw [MvPowerSeries.coeff_monomial_ne hp1, zero_mul]
 
-private lemma coeff_monomial_mul_monomial_coeff (s1 s2 d : Fin 4 →₀ ℕ) :
+private lemma zz18 (s1 s2 d : Fin 4 →₀ ℕ) :
     MvPowerSeries.coeff d
       (MvPowerSeries.monomial s1 (1 : ℚ) * MvPowerSeries.monomial s2 (1 : ℚ)) =
       if d = s1 + s2 then 1 else 0 := by
   rw [MvPowerSeries.monomial_mul_monomial, mul_one, MvPowerSeries.coeff_monomial]
 
-private lemma diag_eq_product_sum (n : ℕ) :
+private lemma zz27 (n : ℕ) :
     a n = (Nat.choose (2 * n) n : ℚ) *
       ∑ k ∈ Finset.range (n + 1),
         ((Nat.choose n k : ℚ) ^ 2 * (Nat.choose (n + k) k : ℚ)) := by
-  rw [a_eq_coeff_P_pow, P_eq, add_pow]
+  rw [zz37, P_eq, add_pow]
   set d := Finsupp.equivFunOnFinite.symm (fun _ : Fin 4 => n)
   rw [map_sum]
   have hterm : ∀ j ∈ Finset.range (2 * n + 1),
@@ -212,7 +214,7 @@ private lemma diag_eq_product_sum (n : ℕ) :
         rw [mul_comm, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ]
       rw [hsm]
       congr 1
-      rw [mul_pow, mul_pow, mv_X_pow_eq_monomial, mv_X_pow_eq_monomial]
+      rw [mul_pow, mul_pow, zz2, zz2]
       calc (MvPowerSeries.monomial (Finsupp.single 2 j) 1 * A_mv ^ j) *
             (MvPowerSeries.monomial (Finsupp.single 3 (2 * n - j)) 1 * B_mv ^ (2 * n - j))
           = (MvPowerSeries.monomial (Finsupp.single 2 j) 1 *
@@ -221,7 +223,7 @@ private lemma diag_eq_product_sum (n : ℕ) :
         _ = MvPowerSeries.monomial (Finsupp.single 2 j + Finsupp.single 3 (2 * n - j)) 1 *
             (A_mv ^ j * B_mv ^ (2 * n - j)) := by
             rw [MvPowerSeries.monomial_mul_monomial, mul_one]
-    rw [hre, map_smul, coeff_monomial_mul_one]
+    rw [hre, map_smul, zz24]
     set s := Finsupp.single (2 : Fin 4) j + Finsupp.single (3 : Fin 4) (2 * n - j)
     have hs_le : s ≤ d ↔ j = n := by
       constructor
@@ -260,7 +262,7 @@ private lemma diag_eq_product_sum (n : ℕ) :
     rw [one_pow, mul_one, add_pow, Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro a _
-    rw [mv_X_pow_eq_monomial, mv_X_pow_eq_monomial, MvPowerSeries.monomial_mul_monomial, mul_one]
+    rw [zz2, zz2, MvPowerSeries.monomial_mul_monomial, mul_one]
     have hsm : ∀ (c : ℕ) (x : MvPowerSeries (Fin 4) ℚ),
         x * (c : MvPowerSeries (Fin 4) ℚ) = (c : ℚ) • x := fun c x => by
       rw [mul_comm, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ]
@@ -276,7 +278,7 @@ private lemma diag_eq_product_sum (n : ℕ) :
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro j _
-    rw [one_pow, mul_one, one_pow, mul_one, mv_X_pow_eq_monomial, mv_X_pow_eq_monomial]
+    rw [one_pow, mul_one, one_pow, mul_one, zz2, zz2]
     have hsm : ∀ (c : ℕ) (x : MvPowerSeries (Fin 4) ℚ),
         x * (c : MvPowerSeries (Fin 4) ℚ) = (c : ℚ) • x := fun c x => by
       rw [mul_comm, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ]
@@ -321,7 +323,7 @@ private lemma diag_eq_product_sum (n : ℕ) :
             ((n.choose r * r.choose a * n.choose i * n.choose j : ℕ) : ℚ)
           else 0 := by
         intro j _
-        rw [smul_mul_smul_comm, map_smul, coeff_monomial_mul_monomial_coeff]
+        rw [smul_mul_smul_comm, map_smul, zz18]
         have heq_iff : d01 = Finsupp.single 0 a + Finsupp.single 1 (r - a) +
             (Finsupp.single 0 i + Finsupp.single 1 j) ↔ i = n - a ∧ j = n - (r - a) := by
           constructor
@@ -425,17 +427,17 @@ private lemma diag_eq_product_sum (n : ℕ) :
 
 /-! ### Part 2: Legendre ODE and Clausen's square identity -/
 
-private lemma legendre_rec (n : ℕ) :
-    Polynomial.C ((n + 2 : ℕ) : ℚ) * legendrePoly (n + 2) =
-      Polynomial.C ((2 * n + 3 : ℕ) : ℚ) * Polynomial.X * legendrePoly (n + 1) -
-      Polynomial.C ((n + 1 : ℕ) : ℚ) * legendrePoly n := by
+private lemma zz11 (n : ℕ) :
+    C ((n + 2 : ℕ) : ℚ) * legendrePoly (n + 2) =
+      C ((2 * n + 3 : ℕ) : ℚ) * X * legendrePoly (n + 1) -
+      C ((n + 1 : ℕ) : ℚ) * legendrePoly n := by
   have hne : ((n + 2 : ℕ) : ℚ) ≠ 0 := by positivity
   simp only [legendrePoly, mul_sub, ← mul_assoc, ← map_mul]
   congr 1
-  · congr 2; exact congrArg Polynomial.C (mul_div_cancel₀ _ hne)
-  · congr 1; exact congrArg Polynomial.C (mul_div_cancel₀ _ hne)
+  · congr 2; exact congrArg C (mul_div_cancel₀ _ hne)
+  · congr 1; exact congrArg C (mul_div_cancel₀ _ hne)
 
-private lemma legendre_eval_one : ∀ n : ℕ, (legendrePoly n).eval 1 = 1 := by
+private lemma zz33 : ∀ n : ℕ, (legendrePoly n).eval 1 = 1 := by
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -443,17 +445,17 @@ private lemma legendre_eval_one : ∀ n : ℕ, (legendrePoly n).eval 1 = 1 := by
     | 0 => simp [legendrePoly]
     | 1 => simp [legendrePoly]
     | n + 2 =>
-      have hrec := congrArg (Polynomial.eval 1) (legendre_rec n)
-      simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C,
-        Polynomial.eval_X, mul_one] at hrec
+      have hrec := congrArg (eval 1) (zz11 n)
+      simp only [eval_mul, eval_sub, eval_C,
+        eval_X, mul_one] at hrec
       rw [ih (n + 1) (by omega), ih n (by omega)] at hrec
       have hne : ((n + 2 : ℕ) : ℚ) ≠ 0 := by positivity
       have h1 : ((n + 2 : ℕ) : ℚ) * (legendrePoly (n + 2)).eval 1 = ((n + 2 : ℕ) : ℚ) * 1 := by
         push_cast at hrec ⊢; linarith
       exact mul_left_cancel₀ hne h1
 
-private lemma legendre_comp_neg_X :
-    ∀ n : ℕ, (legendrePoly n).comp (-Polynomial.X) = (-1) ^ n * legendrePoly n := by
+private lemma zz26 :
+    ∀ n : ℕ, (legendrePoly n).comp (-X) = (-1) ^ n * legendrePoly n := by
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -461,339 +463,339 @@ private lemma legendre_comp_neg_X :
     | 0 => simp [legendrePoly]
     | 1 => simp [legendrePoly]
     | n + 2 =>
-      have hrec := congrArg (fun p => p.comp (-Polynomial.X)) (legendre_rec n)
-      simp only [Polynomial.mul_comp, Polynomial.sub_comp, Polynomial.C_comp,
-        Polynomial.X_comp] at hrec
+      have hrec := congrArg (fun p => p.comp (-X)) (zz11 n)
+      simp only [mul_comp, sub_comp, C_comp,
+        X_comp] at hrec
       rw [ih (n + 1) (by omega), ih n (by omega)] at hrec
-      have hne : Polynomial.C ((n + 2 : ℕ) : ℚ) ≠ 0 := by
-        rw [ne_eq, Polynomial.C_eq_zero]; positivity
-      have h1 : Polynomial.C ((n + 2 : ℕ) : ℚ) * (legendrePoly (n + 2)).comp (-Polynomial.X) =
-          Polynomial.C ((n + 2 : ℕ) : ℚ) * ((-1) ^ (n + 2) * legendrePoly (n + 2)) := by
-        rw [hrec, mul_left_comm (Polynomial.C ((n + 2 : ℕ) : ℚ)), legendre_rec n, pow_succ, pow_succ]
+      have hne : C ((n + 2 : ℕ) : ℚ) ≠ 0 := by
+        rw [ne_eq, C_eq_zero]; positivity
+      have h1 : C ((n + 2 : ℕ) : ℚ) * (legendrePoly (n + 2)).comp (-X) =
+          C ((n + 2 : ℕ) : ℚ) * ((-1) ^ (n + 2) * legendrePoly (n + 2)) := by
+        rw [hrec, mul_left_comm (C ((n + 2 : ℕ) : ℚ)), zz11 n, pow_succ, pow_succ]
         ring
       exact mul_left_cancel₀ hne h1
 
-private lemma legendre_deriv_ab :
+private lemma zz34 :
     ∀ n : ℕ,
-      Polynomial.derivative (legendrePoly (n + 1)) -
-          Polynomial.X * Polynomial.derivative (legendrePoly n) =
-        Polynomial.C ((n + 1 : ℕ) : ℚ) * legendrePoly n ∧
-      Polynomial.X * Polynomial.derivative (legendrePoly (n + 1)) -
-          Polynomial.derivative (legendrePoly n) =
-        Polynomial.C ((n + 1 : ℕ) : ℚ) * legendrePoly (n + 1) := by
+      derivative (legendrePoly (n + 1)) -
+          X * derivative (legendrePoly n) =
+        C ((n + 1 : ℕ) : ℚ) * legendrePoly n ∧
+      X * derivative (legendrePoly (n + 1)) -
+          derivative (legendrePoly n) =
+        C ((n + 1 : ℕ) : ℚ) * legendrePoly (n + 1) := by
   intro n
   induction n with
   | zero =>
     simp [legendrePoly]
   | succ n ih =>
     rcases ih with ⟨hA, hB⟩
-    have hd := congrArg Polynomial.derivative (legendre_rec n)
-    simp only [Polynomial.derivative_mul, Polynomial.derivative_sub, Polynomial.derivative_C,
-      Polynomial.derivative_X, zero_mul, zero_add, mul_one] at hd
-    have hne : Polynomial.C ((n + 2 : ℕ) : ℚ) ≠ 0 := by
-      rw [ne_eq, Polynomial.C_eq_zero]; positivity
-    have hC1 : Polynomial.C ((2 * n + 3 : ℕ) : ℚ) =
-        Polynomial.C ((n + 2 : ℕ) : ℚ) + Polynomial.C ((n + 1 : ℕ) : ℚ) := by
+    have hd := congrArg derivative (zz11 n)
+    simp only [derivative_mul, derivative_sub, derivative_C,
+      derivative_X, zero_mul, zero_add, mul_one] at hd
+    have hne : C ((n + 2 : ℕ) : ℚ) ≠ 0 := by
+      rw [ne_eq, C_eq_zero]; positivity
+    have hC1 : C ((2 * n + 3 : ℕ) : ℚ) =
+        C ((n + 2 : ℕ) : ℚ) + C ((n + 1 : ℕ) : ℚ) := by
       rw [← map_add]; congr 1; push_cast; ring
-    have hC2 : Polynomial.C ((n + 2 : ℕ) : ℚ) * Polynomial.C ((n + 2 : ℕ) : ℚ) =
-        Polynomial.C ((2 * n + 3 : ℕ) : ℚ) +
-          Polynomial.C ((n + 1 : ℕ) : ℚ) * Polynomial.C ((n + 1 : ℕ) : ℚ) := by
+    have hC2 : C ((n + 2 : ℕ) : ℚ) * C ((n + 2 : ℕ) : ℚ) =
+        C ((2 * n + 3 : ℕ) : ℚ) +
+          C ((n + 1 : ℕ) : ℚ) * C ((n + 1 : ℕ) : ℚ) := by
       rw [← map_mul, ← map_mul, ← map_add]; congr 1; push_cast; ring
-    have hA' : Polynomial.derivative (legendrePoly (n + 2)) -
-        Polynomial.X * Polynomial.derivative (legendrePoly (n + 1)) =
-        Polynomial.C ((n + 2 : ℕ) : ℚ) * legendrePoly (n + 1) := by
+    have hA' : derivative (legendrePoly (n + 2)) -
+        X * derivative (legendrePoly (n + 1)) =
+        C ((n + 2 : ℕ) : ℚ) * legendrePoly (n + 1) := by
       apply mul_left_cancel₀ hne
-      linear_combination hd + Polynomial.C ((n + 1 : ℕ) : ℚ) * hB +
-        hC1 * Polynomial.X * Polynomial.derivative (legendrePoly (n + 1)) -
+      linear_combination hd + C ((n + 1 : ℕ) : ℚ) * hB +
+        hC1 * X * derivative (legendrePoly (n + 1)) -
         hC2 * legendrePoly (n + 1)
-    have hB' : Polynomial.X * Polynomial.derivative (legendrePoly (n + 2)) -
-        Polynomial.derivative (legendrePoly (n + 1)) =
-        Polynomial.C ((n + 2 : ℕ) : ℚ) * legendrePoly (n + 2) := by
-      have hrec := legendre_rec n
-      linear_combination Polynomial.X * hA' + Polynomial.X * hB - hA - hrec -
-        hC1 * Polynomial.X * legendrePoly (n + 1)
+    have hB' : X * derivative (legendrePoly (n + 2)) -
+        derivative (legendrePoly (n + 1)) =
+        C ((n + 2 : ℕ) : ℚ) * legendrePoly (n + 2) := by
+      have hrec := zz11 n
+      linear_combination X * hA' + X * hB - hA - hrec -
+        hC1 * X * legendrePoly (n + 1)
     exact ⟨hA', hB'⟩
 
-private lemma legendre_ode (n : ℕ) :
-    (1 - Polynomial.X ^ 2) * Polynomial.derivative (Polynomial.derivative (legendrePoly n)) -
-      2 * Polynomial.X * Polynomial.derivative (legendrePoly n) +
-      Polynomial.C ((n * (n + 1) : ℕ) : ℚ) * legendrePoly n = 0 := by
+private lemma zz39 (n : ℕ) :
+    (1 - X ^ 2) * derivative (derivative (legendrePoly n)) -
+      2 * X * derivative (legendrePoly n) +
+      C ((n * (n + 1) : ℕ) : ℚ) * legendrePoly n = 0 := by
   cases n with
   | zero => simp [legendrePoly]
   | succ n =>
-    rcases legendre_deriv_ab n with ⟨hA, hB⟩
-    have h1 : (1 - Polynomial.X ^ 2) * Polynomial.derivative (legendrePoly (n + 1)) =
-        Polynomial.C ((n + 1 : ℕ) : ℚ) * (legendrePoly n - Polynomial.X * legendrePoly (n + 1)) := by
-      linear_combination hA - Polynomial.X * hB
-    have hd := congrArg Polynomial.derivative h1
-    simp only [Polynomial.derivative_mul, Polynomial.derivative_sub, Polynomial.derivative_one,
-      Polynomial.derivative_pow, Polynomial.derivative_X, Polynomial.derivative_C,
+    rcases zz34 n with ⟨hA, hB⟩
+    have h1 : (1 - X ^ 2) * derivative (legendrePoly (n + 1)) =
+        C ((n + 1 : ℕ) : ℚ) * (legendrePoly n - X * legendrePoly (n + 1)) := by
+      linear_combination hA - X * hB
+    have hd := congrArg derivative h1
+    simp only [derivative_mul, derivative_sub, derivative_one,
+      derivative_pow, derivative_X, derivative_C,
       zero_mul, zero_add, mul_one, Nat.cast_ofNat, zero_sub, map_ofNat] at hd
     rw [show (2 : ℕ) - 1 = 1 from rfl, pow_one] at hd
-    have hC : Polynomial.C (((n + 1) * (n + 2) : ℕ) : ℚ) =
-        Polynomial.C ((n + 1 : ℕ) : ℚ) * Polynomial.C ((n + 1 : ℕ) : ℚ) +
-        Polynomial.C ((n + 1 : ℕ) : ℚ) := by
+    have hC : C (((n + 1) * (n + 2) : ℕ) : ℚ) =
+        C ((n + 1 : ℕ) : ℚ) * C ((n + 1 : ℕ) : ℚ) +
+        C ((n + 1 : ℕ) : ℚ) := by
       rw [← map_mul, ← map_add]; congr 1; push_cast; ring
-    linear_combination hd - Polynomial.C ((n + 1 : ℕ) : ℚ) * hB + hC * legendrePoly (n + 1)
+    linear_combination hd - C ((n + 1 : ℕ) : ℚ) * hB + hC * legendrePoly (n + 1)
 
-private noncomputable def uPoly : Polynomial ℚ :=
-  Polynomial.C (1 / 4 : ℚ) * (Polynomial.X ^ 2 - 1)
+private noncomputable def zz0 : Polynomial ℚ :=
+  C (1 / 4 : ℚ) * (X ^ 2 - 1)
 
-private noncomputable def diffOp (n : ℕ) (z : Polynomial ℚ) : Polynomial ℚ :=
-  let lam := Polynomial.C ((n * (n + 1) : ℕ) : ℚ)
-  let d1 := Polynomial.derivative z
-  let d2 := Polynomial.derivative d1
-  let d3 := Polynomial.derivative d2
-  (1 - Polynomial.X ^ 2) ^ 2 * d3 -
-    6 * Polynomial.X * (1 - Polynomial.X ^ 2) * d2 +
-    (4 * Polynomial.X ^ 2 + (4 * lam - 2) * (1 - Polynomial.X ^ 2)) * d1 -
-    4 * lam * Polynomial.X * z
+private noncomputable def zz4 (n : ℕ) (z : Polynomial ℚ) : Polynomial ℚ :=
+  let lam := C ((n * (n + 1) : ℕ) : ℚ)
+  let d1 := derivative z
+  let d2 := derivative d1
+  let d3 := derivative d2
+  (1 - X ^ 2) ^ 2 * d3 -
+    6 * X * (1 - X ^ 2) * d2 +
+    (4 * X ^ 2 + (4 * lam - 2) * (1 - X ^ 2)) * d1 -
+    4 * lam * X * z
 
-private lemma diffOp_add (n : ℕ) (z1 z2 : Polynomial ℚ) :
-    diffOp n (z1 + z2) = diffOp n z1 + diffOp n z2 := by
-  unfold diffOp; simp only [map_add]; ring
+private lemma zz43 (n : ℕ) (z1 z2 : Polynomial ℚ) :
+    zz4 n (z1 + z2) = zz4 n z1 + zz4 n z2 := by
+  unfold zz4; simp only [map_add]; ring
 
-private lemma diffOp_sub (n : ℕ) (z1 z2 : Polynomial ℚ) :
-    diffOp n (z1 - z2) = diffOp n z1 - diffOp n z2 := by
-  unfold diffOp; simp only [map_sub]; ring
+private lemma zz42 (n : ℕ) (z1 z2 : Polynomial ℚ) :
+    zz4 n (z1 - z2) = zz4 n z1 - zz4 n z2 := by
+  unfold zz4; simp only [map_sub]; ring
 
-private lemma diffOp_C_mul (n : ℕ) (c : ℚ) (z : Polynomial ℚ) :
-    diffOp n (Polynomial.C c * z) = Polynomial.C c * diffOp n z := by
-  unfold diffOp
-  simp only [Polynomial.derivative_C_mul]
+private lemma zz23 (n : ℕ) (c : ℚ) (z : Polynomial ℚ) :
+    zz4 n (C c * z) = C c * zz4 n z := by
+  unfold zz4
+  simp only [derivative_C_mul]
   ring
 
-private lemma diffOp_sum {ι : Type*} (s : Finset ι) (n : ℕ) (f : ι → Polynomial ℚ) :
-    diffOp n (∑ i ∈ s, f i) = ∑ i ∈ s, diffOp n (f i) := by
+private lemma zz29 {ι : Type*} (s : Finset ι) (n : ℕ) (f : ι → Polynomial ℚ) :
+    zz4 n (∑ i ∈ s, f i) = ∑ i ∈ s, zz4 n (f i) := by
   classical
   induction s using Finset.induction with
-  | empty => simp [diffOp]
-  | insert a s ha ih => rw [Finset.sum_insert ha, diffOp_add, ih, Finset.sum_insert ha]
+  | empty => simp [zz4]
+  | insert a s ha ih => rw [Finset.sum_insert ha, zz43, ih, Finset.sum_insert ha]
 
-private lemma diffOp_legendre_sq (n : ℕ) : diffOp n (legendrePoly n ^ 2) = 0 := by
+private lemma zz30 (n : ℕ) : zz4 n (legendrePoly n ^ 2) = 0 := by
   set y := legendrePoly n
-  set y1 := Polynomial.derivative y
-  set y2 := Polynomial.derivative y1
-  set y3 := Polynomial.derivative y2
-  set lam := Polynomial.C ((n * (n + 1) : ℕ) : ℚ)
-  have hode : (1 - Polynomial.X ^ 2) * y2 - 2 * Polynomial.X * y1 + lam * y = 0 := legendre_ode n
-  have hode' : (1 - Polynomial.X ^ 2) * y3 - 4 * Polynomial.X * y2 + (lam - 2) * y1 = 0 := by
-    have hd := congrArg Polynomial.derivative hode
-    have hdlam : Polynomial.derivative lam = 0 := Polynomial.derivative_C
-    simp only [Polynomial.derivative_add, Polynomial.derivative_sub, Polynomial.derivative_mul,
-      Polynomial.derivative_one, Polynomial.derivative_pow, Polynomial.derivative_X,
-      Polynomial.derivative_ofNat, hdlam, zero_mul, zero_add, mul_one,
+  set y1 := derivative y
+  set y2 := derivative y1
+  set y3 := derivative y2
+  set lam := C ((n * (n + 1) : ℕ) : ℚ)
+  have hode : (1 - X ^ 2) * y2 - 2 * X * y1 + lam * y = 0 := zz39 n
+  have hode' : (1 - X ^ 2) * y3 - 4 * X * y2 + (lam - 2) * y1 = 0 := by
+    have hd := congrArg derivative hode
+    have hdlam : derivative lam = 0 := derivative_C
+    simp only [derivative_add, derivative_sub, derivative_mul,
+      derivative_one, derivative_pow, derivative_X,
+      derivative_ofNat, hdlam, zero_mul, zero_add, mul_one,
       Nat.cast_ofNat, map_ofNat, zero_sub, map_zero] at hd
     rw [show (2 : ℕ) - 1 = 1 from rfl, pow_one] at hd
     linear_combination hd
-  have hd1 : Polynomial.derivative (y ^ 2) = 2 * y * y1 := by
-    rw [Polynomial.derivative_pow, show (2 : ℕ) - 1 = 1 from rfl, pow_one, Nat.cast_ofNat,
+  have hd1 : derivative (y ^ 2) = 2 * y * y1 := by
+    rw [derivative_pow, show (2 : ℕ) - 1 = 1 from rfl, pow_one, Nat.cast_ofNat,
       map_ofNat]
-  have hd2 : Polynomial.derivative (Polynomial.derivative (y ^ 2)) = 2 * y1 ^ 2 + 2 * y * y2 := by
+  have hd2 : derivative (derivative (y ^ 2)) = 2 * y1 ^ 2 + 2 * y * y2 := by
     rw [hd1]
-    simp only [Polynomial.derivative_mul, Polynomial.derivative_ofNat, zero_mul, zero_add]
+    simp only [derivative_mul, derivative_ofNat, zero_mul, zero_add]
     change (2 * y1) * y1 + (2 * y) * y2 = 2 * y1 ^ 2 + 2 * y * y2
     ring
-  have hd3 : Polynomial.derivative (Polynomial.derivative (Polynomial.derivative (y ^ 2))) =
+  have hd3 : derivative (derivative (derivative (y ^ 2))) =
       6 * y1 * y2 + 2 * y * y3 := by
     rw [hd2]
-    simp only [Polynomial.derivative_add, Polynomial.derivative_mul, Polynomial.derivative_pow,
-      Polynomial.derivative_ofNat, zero_mul, zero_add, Nat.cast_ofNat, map_ofNat]
+    simp only [derivative_add, derivative_mul, derivative_pow,
+      derivative_ofNat, zero_mul, zero_add, Nat.cast_ofNat, map_ofNat]
     rw [show (2 : ℕ) - 1 = 1 from rfl, pow_one]
     change 2 * (2 * y1 * y2) + (2 * y1 * y2 + 2 * y * y3) = 6 * y1 * y2 + 2 * y * y3
     ring
-  unfold diffOp
+  unfold zz4
   dsimp only
   rw [hd3, hd2, hd1]
   linear_combination
-    2 * (1 - Polynomial.X ^ 2) * y * hode' +
-    (6 * (1 - Polynomial.X ^ 2) * y1 - 4 * Polynomial.X * y) * hode
+    2 * (1 - X ^ 2) * y * hode' +
+    (6 * (1 - X ^ 2) * y1 - 4 * X * y) * hode
 
-private lemma derivative_uPoly :
-    Polynomial.derivative uPoly = Polynomial.C (1 / 2 : ℚ) * Polynomial.X := by
-  unfold uPoly
-  simp only [Polynomial.derivative_C_mul, Polynomial.derivative_sub, Polynomial.derivative_pow,
-    Polynomial.derivative_X, Polynomial.derivative_one, mul_one, sub_zero, Nat.cast_ofNat]
+private lemma zz5 :
+    derivative zz0 = C (1 / 2 : ℚ) * X := by
+  unfold zz0
+  simp only [derivative_C_mul, derivative_sub, derivative_pow,
+    derivative_X, derivative_one, mul_one, sub_zero, Nat.cast_ofNat]
   rw [show (2 : ℕ) - 1 = 1 from rfl, pow_one, ← mul_assoc, ← map_mul]
   congr 1; norm_num
 
-private lemma diffOp_uPoly_pow (n k : ℕ) :
-    diffOp n (uPoly ^ k) =
-      2 * Polynomial.X *
-        (Polynomial.C ((k : ℚ) ^ 3) * uPoly ^ (k - 1) -
-          Polynomial.C (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) * ((n : ℚ) + (k : ℚ) + 1)) *
-            uPoly ^ k) := by
-  have h4 : (4 : Polynomial ℚ) * Polynomial.C (1 / 4 : ℚ) = 1 := by
-    rw [← map_ofNat Polynomial.C 4, ← map_mul]; norm_num
-  have h1sub : (1 - Polynomial.X ^ 2 : Polynomial ℚ) = -4 * uPoly := by
-    unfold uPoly; linear_combination (Polynomial.X ^ 2 - 1) * h4
-  have hXsq : (Polynomial.X ^ 2 : Polynomial ℚ) = 1 + 4 * uPoly := by
+private lemma zz19 (n k : ℕ) :
+    zz4 n (zz0 ^ k) =
+      2 * X *
+        (C ((k : ℚ) ^ 3) * zz0 ^ (k - 1) -
+          C (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) * ((n : ℚ) + (k : ℚ) + 1)) *
+            zz0 ^ k) := by
+  have h4 : (4 : Polynomial ℚ) * C (1 / 4 : ℚ) = 1 := by
+    rw [← map_ofNat C 4, ← map_mul]; norm_num
+  have h1sub : (1 - X ^ 2 : Polynomial ℚ) = -4 * zz0 := by
+    unfold zz0; linear_combination (X ^ 2 - 1) * h4
+  have hXsq : (X ^ 2 : Polynomial ℚ) = 1 + 4 * zz0 := by
     linear_combination -h1sub
-  have hlam : Polynomial.C ((n * (n + 1) : ℕ) : ℚ) =
-      Polynomial.C ((n : ℚ) * ((n : ℚ) + 1)) := by push_cast; rfl
+  have hlam : C ((n * (n + 1) : ℕ) : ℚ) =
+      C ((n : ℚ) * ((n : ℚ) + 1)) := by push_cast; rfl
   cases k with
   | zero =>
-    unfold diffOp; dsimp only
-    simp only [pow_zero, Polynomial.derivative_one, map_zero, mul_zero, sub_zero, add_zero,
+    unfold zz4; dsimp only
+    simp only [pow_zero, derivative_one, map_zero, mul_zero, sub_zero, add_zero,
       Nat.cast_zero, sub_self, mul_one, zero_add, zero_pow (by decide : 3 ≠ 0), zero_sub, hlam]
-    have hc : -4 * Polynomial.C ((n : ℚ) * ((n : ℚ) + 1)) =
-        2 * (-Polynomial.C (2 * (n : ℚ) * ((n : ℚ) + 1))) := by
-      simp only [← map_ofNat Polynomial.C, ← map_neg, ← map_mul]
+    have hc : -4 * C ((n : ℚ) * ((n : ℚ) + 1)) =
+        2 * (-C (2 * (n : ℚ) * ((n : ℚ) + 1))) := by
+      simp only [← map_ofNat C, ← map_neg, ← map_mul]
       congr 1; ring
-    linear_combination Polynomial.X * hc
+    linear_combination X * hc
   | succ k =>
     cases k with
     | zero =>
-      unfold diffOp; dsimp only
-      simp only [Nat.zero_add, pow_one, Nat.sub_self, pow_zero, derivative_uPoly,
-        Polynomial.derivative_C_mul, Polynomial.derivative_X, mul_one, Polynomial.derivative_C,
+      unfold zz4; dsimp only
+      simp only [Nat.zero_add, pow_one, Nat.sub_self, pow_zero, zz5,
+        derivative_C_mul, derivative_X, mul_one, derivative_C,
         mul_zero, zero_sub, hXsq, hlam]
-      have hC1 : Polynomial.C (1 / 2 : ℚ) * 2 = 1 := by
-        rw [← map_ofNat Polynomial.C 2, ← map_mul]; norm_num
-      have h2 : Polynomial.C (2 * (2 * ((1 : ℕ) : ℚ) + 1) * ((n : ℚ) - ((1 : ℕ) : ℚ)) *
+      have hC1 : C (1 / 2 : ℚ) * 2 = 1 := by
+        rw [← map_ofNat C 2, ← map_mul]; norm_num
+      have h2 : C (2 * (2 * ((1 : ℕ) : ℚ) + 1) * ((n : ℚ) - ((1 : ℕ) : ℚ)) *
           ((n : ℚ) + ((1 : ℕ) : ℚ) + 1)) =
-          6 * Polynomial.C ((n : ℚ) * ((n : ℚ) + 1)) - 12 := by
-        simp only [← map_ofNat Polynomial.C, ← map_mul, ← map_sub]
+          6 * C ((n : ℚ) * ((n : ℚ) + 1)) - 12 := by
+        simp only [← map_ofNat C, ← map_mul, ← map_sub]
         congr 1; push_cast; ring
-      have h13 : Polynomial.C (((1 : ℕ) : ℚ) ^ 3) = 1 := by simp
+      have h13 : C (((1 : ℕ) : ℚ) ^ 3) = 1 := by simp
       rw [h2, h13]
       linear_combination
-        (2 * Polynomial.X + 24 * Polynomial.X * uPoly -
-          8 * Polynomial.X * Polynomial.C ((n : ℚ) * ((n : ℚ) + 1)) * uPoly) * hC1
+        (2 * X + 24 * X * zz0 -
+          8 * X * C ((n : ℚ) * ((n : ℚ) + 1)) * zz0) * hC1
     | succ k =>
       cases k with
       | zero =>
         -- k + 2 = 2
-        have hd1 : Polynomial.derivative (uPoly ^ 2) = Polynomial.X * uPoly := by
-          rw [Polynomial.derivative_pow, show (2 : ℕ) - 1 = 1 from rfl, pow_one,
-            Nat.cast_ofNat, map_ofNat, derivative_uPoly]
-          have hC : (2 : Polynomial ℚ) * Polynomial.C (1 / 2 : ℚ) = 1 := by
-            rw [← map_ofNat Polynomial.C 2, ← map_mul]; norm_num
-          linear_combination Polynomial.X * uPoly * hC
-        have hd2 : Polynomial.derivative (Polynomial.derivative (uPoly ^ 2)) =
-            uPoly + Polynomial.C (1 / 2 : ℚ) * Polynomial.X ^ 2 := by
-          rw [hd1, Polynomial.derivative_mul, Polynomial.derivative_X, derivative_uPoly]
+        have hd1 : derivative (zz0 ^ 2) = X * zz0 := by
+          rw [derivative_pow, show (2 : ℕ) - 1 = 1 from rfl, pow_one,
+            Nat.cast_ofNat, map_ofNat, zz5]
+          have hC : (2 : Polynomial ℚ) * C (1 / 2 : ℚ) = 1 := by
+            rw [← map_ofNat C 2, ← map_mul]; norm_num
+          linear_combination X * zz0 * hC
+        have hd2 : derivative (derivative (zz0 ^ 2)) =
+            zz0 + C (1 / 2 : ℚ) * X ^ 2 := by
+          rw [hd1, derivative_mul, derivative_X, zz5]
           ring
-        have hd3 : Polynomial.derivative (Polynomial.derivative (Polynomial.derivative (uPoly ^ 2))) =
-            Polynomial.C (3 / 2 : ℚ) * Polynomial.X := by
-          rw [hd2, Polynomial.derivative_add, derivative_uPoly, Polynomial.derivative_C_mul,
-            Polynomial.derivative_pow, show (2 : ℕ) - 1 = 1 from rfl, pow_one,
-            Nat.cast_ofNat, map_ofNat, Polynomial.derivative_X, mul_one]
-          have hC : Polynomial.C (1 / 2 : ℚ) + Polynomial.C (1 / 2 : ℚ) * 2 =
-              Polynomial.C (3 / 2 : ℚ) := by
-            rw [← map_ofNat Polynomial.C 2, ← map_mul, ← map_add]; congr 1; norm_num
-          linear_combination Polynomial.X * hC
-        unfold diffOp; dsimp only
+        have hd3 : derivative (derivative (derivative (zz0 ^ 2))) =
+            C (3 / 2 : ℚ) * X := by
+          rw [hd2, derivative_add, zz5, derivative_C_mul,
+            derivative_pow, show (2 : ℕ) - 1 = 1 from rfl, pow_one,
+            Nat.cast_ofNat, map_ofNat, derivative_X, mul_one]
+          have hC : C (1 / 2 : ℚ) + C (1 / 2 : ℚ) * 2 =
+              C (3 / 2 : ℚ) := by
+            rw [← map_ofNat C 2, ← map_mul, ← map_add]; congr 1; norm_num
+          linear_combination X * hC
+        unfold zz4; dsimp only
         rw [hd3, hd2, hd1, h1sub, hXsq, hlam]
-        have h32 : Polynomial.C (3 / 2 : ℚ) * 2 = 3 := by
-          rw [← map_ofNat Polynomial.C 2, ← map_mul, ← map_ofNat Polynomial.C 3]
+        have h32 : C (3 / 2 : ℚ) * 2 = 3 := by
+          rw [← map_ofNat C 2, ← map_mul, ← map_ofNat C 3]
           congr 1; norm_num
-        have h12 : Polynomial.C (1 / 2 : ℚ) * 2 = 1 := by
-          rw [← map_ofNat Polynomial.C 2, ← map_mul]; norm_num
-        have hCval : Polynomial.C (2 * (2 * ((2 : ℕ) : ℚ) + 1) * ((n : ℚ) - ((2 : ℕ) : ℚ)) *
+        have h12 : C (1 / 2 : ℚ) * 2 = 1 := by
+          rw [← map_ofNat C 2, ← map_mul]; norm_num
+        have hCval : C (2 * (2 * ((2 : ℕ) : ℚ) + 1) * ((n : ℚ) - ((2 : ℕ) : ℚ)) *
             ((n : ℚ) + ((2 : ℕ) : ℚ) + 1)) =
-            10 * Polynomial.C ((n : ℚ) * ((n : ℚ) + 1)) - 60 := by
-          simp only [← map_ofNat Polynomial.C, ← map_mul, ← map_sub]
+            10 * C ((n : ℚ) * ((n : ℚ) + 1)) - 60 := by
+          simp only [← map_ofNat C, ← map_mul, ← map_sub]
           congr 1; push_cast; ring
-        have h23 : Polynomial.C (((2 : ℕ) : ℚ) ^ 3) = 8 := by
-          rw [← map_ofNat Polynomial.C 8]; norm_num
+        have h23 : C (((2 : ℕ) : ℚ) ^ 3) = 8 := by
+          rw [← map_ofNat C 8]; norm_num
         rw [show (0 : ℕ) + 1 + 1 = 2 from rfl, show (2 : ℕ) - 1 = 1 from rfl, pow_one, hCval, h23]
         linear_combination
-          (8 * uPoly ^ 2 * Polynomial.X) * h32 +
-          (12 * Polynomial.X * uPoly * (1 + 4 * uPoly)) * h12
+          (8 * zz0 ^ 2 * X) * h32 +
+          (12 * X * zz0 * (1 + 4 * zz0)) * h12
       | succ m =>
         -- General case k = m + 3 ≥ 3
         set K : ℕ := m + 3
         have hK1 : K - 1 = m + 2 := rfl
-        have hd1 : Polynomial.derivative (uPoly ^ K) =
-            Polynomial.C ((K : ℚ) / 2) * Polynomial.X * uPoly ^ (m + 2) := by
-          rw [Polynomial.derivative_pow, hK1, derivative_uPoly]
-          have hC : Polynomial.C (K : ℚ) * Polynomial.C (1 / 2 : ℚ) =
-              Polynomial.C ((K : ℚ) / 2) := by
+        have hd1 : derivative (zz0 ^ K) =
+            C ((K : ℚ) / 2) * X * zz0 ^ (m + 2) := by
+          rw [derivative_pow, hK1, zz5]
+          have hC : C (K : ℚ) * C (1 / 2 : ℚ) =
+              C ((K : ℚ) / 2) := by
             rw [← map_mul]; congr 1; ring
-          linear_combination uPoly ^ (m + 2) * Polynomial.X * hC
-        have hd2 : Polynomial.derivative (Polynomial.derivative (uPoly ^ K)) =
-            Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) / 4) * Polynomial.X ^ 2 * uPoly ^ (m + 1) +
-            Polynomial.C ((K : ℚ) / 2) * uPoly ^ (m + 2) := by
-          rw [hd1, Polynomial.derivative_mul, Polynomial.derivative_C_mul, Polynomial.derivative_X,
-            Polynomial.derivative_pow, show m + 2 - 1 = m + 1 from rfl, derivative_uPoly]
-          have hC : Polynomial.C ((K : ℚ) / 2) * Polynomial.C ((m + 2 : ℕ) : ℚ) *
-              Polynomial.C (1 / 2 : ℚ) = Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) / 4) := by
+          linear_combination zz0 ^ (m + 2) * X * hC
+        have hd2 : derivative (derivative (zz0 ^ K)) =
+            C ((K : ℚ) * ((K : ℚ) - 1) / 4) * X ^ 2 * zz0 ^ (m + 1) +
+            C ((K : ℚ) / 2) * zz0 ^ (m + 2) := by
+          rw [hd1, derivative_mul, derivative_C_mul, derivative_X,
+            derivative_pow, show m + 2 - 1 = m + 1 from rfl, zz5]
+          have hC : C ((K : ℚ) / 2) * C ((m + 2 : ℕ) : ℚ) *
+              C (1 / 2 : ℚ) = C ((K : ℚ) * ((K : ℚ) - 1) / 4) := by
             rw [← map_mul, ← map_mul]; congr 1; dsimp only [K]; push_cast; ring
-          linear_combination Polynomial.X ^ 2 * uPoly ^ (m + 1) * hC
-        have hd3 : Polynomial.derivative (Polynomial.derivative (Polynomial.derivative (uPoly ^ K))) =
-            Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) *
-              Polynomial.X ^ 3 * uPoly ^ m +
-            Polynomial.C (3 * (K : ℚ) * ((K : ℚ) - 1) / 4) *
-              Polynomial.X * uPoly ^ (m + 1) := by
-          rw [hd2, Polynomial.derivative_add, Polynomial.derivative_mul, Polynomial.derivative_C_mul,
-            Polynomial.derivative_pow, show (2 : ℕ) - 1 = 1 from rfl, pow_one, Nat.cast_ofNat,
-            map_ofNat, Polynomial.derivative_X, mul_one, Polynomial.derivative_pow,
-            show m + 1 - 1 = m from rfl, Polynomial.derivative_C_mul, Polynomial.derivative_pow,
-            show m + 2 - 1 = m + 1 from rfl, derivative_uPoly]
-          have hC1 : Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) / 4) * Polynomial.C ((m + 1 : ℕ) : ℚ) *
-              Polynomial.C (1 / 2 : ℚ) =
-              Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) := by
+          linear_combination X ^ 2 * zz0 ^ (m + 1) * hC
+        have hd3 : derivative (derivative (derivative (zz0 ^ K))) =
+            C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) *
+              X ^ 3 * zz0 ^ m +
+            C (3 * (K : ℚ) * ((K : ℚ) - 1) / 4) *
+              X * zz0 ^ (m + 1) := by
+          rw [hd2, derivative_add, derivative_mul, derivative_C_mul,
+            derivative_pow, show (2 : ℕ) - 1 = 1 from rfl, pow_one, Nat.cast_ofNat,
+            map_ofNat, derivative_X, mul_one, derivative_pow,
+            show m + 1 - 1 = m from rfl, derivative_C_mul, derivative_pow,
+            show m + 2 - 1 = m + 1 from rfl, zz5]
+          have hC1 : C ((K : ℚ) * ((K : ℚ) - 1) / 4) * C ((m + 1 : ℕ) : ℚ) *
+              C (1 / 2 : ℚ) =
+              C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) := by
             rw [← map_mul, ← map_mul]; congr 1; dsimp only [K]; push_cast; ring
-          have hC2 : Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) / 4) * 2 +
-              Polynomial.C ((K : ℚ) / 2) * Polynomial.C ((m + 2 : ℕ) : ℚ) *
-                Polynomial.C (1 / 2 : ℚ) =
-              Polynomial.C (3 * (K : ℚ) * ((K : ℚ) - 1) / 4) := by
-            rw [← map_ofNat Polynomial.C 2, ← map_mul, ← map_mul, ← map_mul, ← map_add]
+          have hC2 : C ((K : ℚ) * ((K : ℚ) - 1) / 4) * 2 +
+              C ((K : ℚ) / 2) * C ((m + 2 : ℕ) : ℚ) *
+                C (1 / 2 : ℚ) =
+              C (3 * (K : ℚ) * ((K : ℚ) - 1) / 4) := by
+            rw [← map_ofNat C 2, ← map_mul, ← map_mul, ← map_mul, ← map_add]
             congr 1; dsimp only [K]; push_cast; ring
           linear_combination
-            Polynomial.X ^ 3 * uPoly ^ m * hC1 +
-            Polynomial.X * uPoly ^ (m + 1) * hC2
-        unfold diffOp; dsimp only
+            X ^ 3 * zz0 ^ m * hC1 +
+            X * zz0 ^ (m + 1) * hC2
+        unfold zz4; dsimp only
         rw [hd3, hd2, hd1, h1sub, hlam]
-        have hu1 : uPoly ^ (m + 1) = uPoly ^ m * uPoly := pow_succ uPoly m
-        have hu2 : uPoly ^ (m + 2) = uPoly ^ m * uPoly ^ 2 := by rw [pow_succ, pow_succ]; ring
-        have hu3 : uPoly ^ K = uPoly ^ m * uPoly ^ 3 := by
+        have hu1 : zz0 ^ (m + 1) = zz0 ^ m * zz0 := pow_succ zz0 m
+        have hu2 : zz0 ^ (m + 2) = zz0 ^ m * zz0 ^ 2 := by rw [pow_succ, pow_succ]; ring
+        have hu3 : zz0 ^ K = zz0 ^ m * zz0 ^ 3 := by
           dsimp only [K]; rw [pow_succ, pow_succ, pow_succ]; ring
         rw [hK1, hu3, hu2, hu1]
-        have hX3 : Polynomial.X ^ 3 = Polynomial.X * (1 + 4 * uPoly) := by
+        have hX3 : X ^ 3 = X * (1 + 4 * zz0) := by
           rw [pow_succ', hXsq]
         have hcoeff1 :
-            16 * Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) +
-            24 * Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) / 4) +
-            4 * Polynomial.C ((K : ℚ) / 2) =
-            2 * Polynomial.C ((K : ℚ) ^ 3) := by
-          simp only [← map_ofNat Polynomial.C, ← map_mul, ← map_add]; congr 1; ring
+            16 * C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) +
+            24 * C ((K : ℚ) * ((K : ℚ) - 1) / 4) +
+            4 * C ((K : ℚ) / 2) =
+            2 * C ((K : ℚ) ^ 3) := by
+          simp only [← map_ofNat C, ← map_mul, ← map_add]; congr 1; ring
         have hcoeff2 :
-            64 * Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) +
-            16 * Polynomial.C (3 * (K : ℚ) * ((K : ℚ) - 1) / 4) +
-            96 * Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) / 4) +
-            24 * Polynomial.C ((K : ℚ) / 2) +
-            (24 - 16 * Polynomial.C ((n : ℚ) * ((n : ℚ) + 1))) * Polynomial.C ((K : ℚ) / 2) -
-            4 * Polynomial.C ((n : ℚ) * ((n : ℚ) + 1)) =
-            -2 * Polynomial.C (2 * (2 * (K : ℚ) + 1) * ((n : ℚ) - (K : ℚ)) * ((n : ℚ) + (K : ℚ) + 1)) := by
-          simp only [← map_ofNat Polynomial.C, ← map_mul, ← map_add, ← map_sub, ← map_neg]
+            64 * C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) +
+            16 * C (3 * (K : ℚ) * ((K : ℚ) - 1) / 4) +
+            96 * C ((K : ℚ) * ((K : ℚ) - 1) / 4) +
+            24 * C ((K : ℚ) / 2) +
+            (24 - 16 * C ((n : ℚ) * ((n : ℚ) + 1))) * C ((K : ℚ) / 2) -
+            4 * C ((n : ℚ) * ((n : ℚ) + 1)) =
+            -2 * C (2 * (2 * (K : ℚ) + 1) * ((n : ℚ) - (K : ℚ)) * ((n : ℚ) + (K : ℚ) + 1)) := by
+          simp only [← map_ofNat C, ← map_mul, ← map_add, ← map_sub, ← map_neg]
           congr 1; ring
         linear_combination
-          Polynomial.X * uPoly ^ m * uPoly ^ 2 * hcoeff1 +
-          Polynomial.X * uPoly ^ m * uPoly ^ 3 * hcoeff2 +
-          16 * Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) * uPoly ^ 2 * uPoly ^ m * hX3 +
-          (24 * Polynomial.C ((K : ℚ) * ((K : ℚ) - 1) / 4) * Polynomial.X * uPoly ^ m * uPoly ^ 2 +
-            4 * Polynomial.C ((K : ℚ) / 2) * Polynomial.X * uPoly ^ m * uPoly ^ 2) * hXsq
+          X * zz0 ^ m * zz0 ^ 2 * hcoeff1 +
+          X * zz0 ^ m * zz0 ^ 3 * hcoeff2 +
+          16 * C ((K : ℚ) * ((K : ℚ) - 1) * ((K : ℚ) - 2) / 8) * zz0 ^ 2 * zz0 ^ m * hX3 +
+          (24 * C ((K : ℚ) * ((K : ℚ) - 1) / 4) * X * zz0 ^ m * zz0 ^ 2 +
+            4 * C ((K : ℚ) / 2) * X * zz0 ^ m * zz0 ^ 2) * hXsq
 
-private lemma coeff_comp_neg_X (p : Polynomial ℚ) (k : ℕ) :
-    (p.comp (-Polynomial.X)).coeff k = (-1) ^ k * p.coeff k := by
+private lemma zz36 (p : Polynomial ℚ) (k : ℕ) :
+    (p.comp (-X)).coeff k = (-1) ^ k * p.coeff k := by
   induction p using Polynomial.induction_on' with
   | add p q ihp ihq =>
-    rw [Polynomial.add_comp, Polynomial.coeff_add, ihp, ihq, Polynomial.coeff_add, mul_add]
+    rw [add_comp, coeff_add, ihp, ihq, coeff_add, mul_add]
   | monomial n a =>
-    rw [Polynomial.monomial_comp, neg_pow]
-    have hre : Polynomial.C a * ((-1 : Polynomial ℚ) ^ n * Polynomial.X ^ n) =
-        Polynomial.monomial n ((-1) ^ n * a) := by
-      rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, map_neg, map_one]; ring
-    rw [hre, Polynomial.coeff_monomial, Polynomial.coeff_monomial]
+    rw [monomial_comp, neg_pow]
+    have hre : C a * ((-1 : Polynomial ℚ) ^ n * X ^ n) =
+        monomial n ((-1) ^ n * a) := by
+      rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, map_neg, map_one]; ring
+    rw [hre, coeff_monomial, coeff_monomial]
     split_ifs with h
     · subst h; ring
     · ring
 
-private lemma even_poly_u_expansion :
-    ∀ d : ℕ, ∀ Q : Polynomial ℚ, Q.natDegree ≤ d → Q.comp (-Polynomial.X) = Q →
-      ∃ c : ℕ → ℚ, Q = ∑ k ∈ Finset.range (d / 2 + 1), Polynomial.C (c k) * uPoly ^ k := by
+private lemma zz25 :
+    ∀ d : ℕ, ∀ Q : Polynomial ℚ, Q.natDegree ≤ d → Q.comp (-X) = Q →
+      ∃ c : ℕ → ℚ, Q = ∑ k ∈ Finset.range (d / 2 + 1), C (c k) * zz0 ^ k := by
   intro d
   induction d using Nat.strong_induction_on with
   | h d ih =>
@@ -803,8 +805,8 @@ private lemma even_poly_u_expansion :
     set m := Q.natDegree
     have hmeven : m % 2 = 0 := by
       have hcoeff := congrArg (fun p => p.coeff m) heven
-      rw [coeff_comp_neg_X] at hcoeff
-      have hne : Q.coeff m ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hQ0
+      rw [zz36] at hcoeff
+      have hne : Q.coeff m ≠ 0 := leadingCoeff_ne_zero.mpr hQ0
       have hpow : (-1 : ℚ) ^ m = 1 := by
         by_contra h1
         have hneg : (-1 : ℚ) ^ m = -1 := by
@@ -819,48 +821,48 @@ private lemma even_poly_u_expansion :
     have hmr : m = 2 * r := by omega
     have hrle : r ≤ d / 2 := by omega
     set alpha : ℚ := Q.leadingCoeff * 4 ^ r
-    set Q' : Polynomial ℚ := Q - Polynomial.C alpha * uPoly ^ r
-    have hu_deg : (uPoly ^ r).natDegree = 2 * r := by
-      have hu1 : uPoly.natDegree = 2 := by
-        unfold uPoly
-        rw [Polynomial.natDegree_C_mul (by norm_num : (1 / 4 : ℚ) ≠ 0)]
+    set Q' : Polynomial ℚ := Q - C alpha * zz0 ^ r
+    have hu_deg : (zz0 ^ r).natDegree = 2 * r := by
+      have hu1 : zz0.natDegree = 2 := by
+        unfold zz0
+        rw [natDegree_C_mul (by norm_num : (1 / 4 : ℚ) ≠ 0)]
         compute_degree!
-      rw [Polynomial.natDegree_pow, hu1]; omega
-    have hu_lc : (uPoly ^ r).leadingCoeff = (1 / 4 : ℚ) ^ r := by
-      have hu1 : uPoly.leadingCoeff = 1 / 4 := by
-        unfold uPoly
-        rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C]
-        have hmon : (Polynomial.X ^ 2 - 1 : Polynomial ℚ).Monic := by monicity!
+      rw [natDegree_pow, hu1]; omega
+    have hu_lc : (zz0 ^ r).leadingCoeff = (1 / 4 : ℚ) ^ r := by
+      have hu1 : zz0.leadingCoeff = 1 / 4 := by
+        unfold zz0
+        rw [leadingCoeff_mul, leadingCoeff_C]
+        have hmon : (X ^ 2 - 1 : Polynomial ℚ).Monic := by monicity!
         rw [hmon, mul_one]
-      rw [Polynomial.leadingCoeff_pow, hu1]
-    have hQ'_even : Q'.comp (-Polynomial.X) = Q' := by
-      have hu_even : uPoly.comp (-Polynomial.X) = uPoly := by
-        unfold uPoly
-        simp only [Polynomial.mul_comp, Polynomial.C_comp, Polynomial.sub_comp,
-          Polynomial.pow_comp, Polynomial.X_comp, Polynomial.one_comp, neg_sq]
+      rw [leadingCoeff_pow, hu1]
+    have hQ'_even : Q'.comp (-X) = Q' := by
+      have hu_even : zz0.comp (-X) = zz0 := by
+        unfold zz0
+        simp only [mul_comp, C_comp, sub_comp,
+          pow_comp, X_comp, one_comp, neg_sq]
       dsimp only [Q']
-      simp only [Polynomial.sub_comp, Polynomial.mul_comp, Polynomial.C_comp,
-        Polynomial.pow_comp, heven, hu_even]
+      simp only [sub_comp, mul_comp, C_comp,
+        pow_comp, heven, hu_even]
     by_cases hQ'0 : Q' = 0
     · refine ⟨fun k => if k = r then alpha else 0, ?_⟩
-      have hQeq : Q = Polynomial.C alpha * uPoly ^ r := sub_eq_zero.mp hQ'0
+      have hQeq : Q = C alpha * zz0 ^ r := sub_eq_zero.mp hQ'0
       rw [hQeq, Finset.sum_eq_single r]
       · simp
       · intro k _ hne; simp [hne]
       · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
     · have hQ'_deg_lt : Q'.natDegree < m := by
         have hle_m : Q'.natDegree ≤ m := by
-          refine le_trans (Polynomial.natDegree_sub_le _ _) (max_le (le_refl m) ?_)
-          calc (Polynomial.C alpha * uPoly ^ r).natDegree
-              ≤ (Polynomial.C alpha).natDegree + (uPoly ^ r).natDegree :=
-                Polynomial.natDegree_mul_le
-            _ = 0 + 2 * r := by rw [Polynomial.natDegree_C, hu_deg]
+          refine le_trans (natDegree_sub_le _ _) (max_le (le_refl m) ?_)
+          calc (C alpha * zz0 ^ r).natDegree
+              ≤ (C alpha).natDegree + (zz0 ^ r).natDegree :=
+                natDegree_mul_le
+            _ = 0 + 2 * r := by rw [natDegree_C, hu_deg]
             _ = m := by omega
         have hcoeff_m : Q'.coeff m = 0 := by
           dsimp only [Q']
-          rw [Polynomial.coeff_sub, Polynomial.coeff_C_mul]
+          rw [coeff_sub, coeff_C_mul]
           have h1 : Q.coeff m = Q.leadingCoeff := rfl
-          have h2 : (uPoly ^ r).coeff m = (1 / 4 : ℚ) ^ r := by
+          have h2 : (zz0 ^ r).coeff m = (1 / 4 : ℚ) ^ r := by
             rw [hmr, ← hu_deg]; exact hu_lc
           rw [h1, h2]
           dsimp only [alpha]
@@ -868,36 +870,36 @@ private lemma even_poly_u_expansion :
         by_contra hge
         have heq : Q'.natDegree = m := by omega
         have hlc0 : Q'.leadingCoeff = 0 := by
-          rw [Polynomial.leadingCoeff, heq]; exact hcoeff_m
-        exact Polynomial.leadingCoeff_ne_zero.mpr hQ'0 hlc0
+          rw [leadingCoeff, heq]; exact hcoeff_m
+        exact leadingCoeff_ne_zero.mpr hQ'0 hlc0
       have hd_pos : m - 1 < d := by omega
       rcases ih (m - 1) hd_pos Q' (by omega) hQ'_even with ⟨c', hc'⟩
       refine ⟨fun k => (if k < (m - 1) / 2 + 1 then c' k else 0) + (if k = r then alpha else 0), ?_⟩
       have hsplit : (∑ k ∈ Finset.range (d / 2 + 1),
-          Polynomial.C ((if k < (m - 1) / 2 + 1 then c' k else 0) +
-            (if k = r then alpha else 0)) * uPoly ^ k) =
+          C ((if k < (m - 1) / 2 + 1 then c' k else 0) +
+            (if k = r then alpha else 0)) * zz0 ^ k) =
           (∑ k ∈ Finset.range (d / 2 + 1),
-            Polynomial.C (if k < (m - 1) / 2 + 1 then c' k else 0) * uPoly ^ k) +
+            C (if k < (m - 1) / 2 + 1 then c' k else 0) * zz0 ^ k) +
           (∑ k ∈ Finset.range (d / 2 + 1),
-            Polynomial.C (if k = r then alpha else 0) * uPoly ^ k) := by
+            C (if k = r then alpha else 0) * zz0 ^ k) := by
         simp_rw [map_add, add_mul, Finset.sum_add_distrib]
       rw [hsplit]
       have hsum1' : (∑ k ∈ Finset.range (d / 2 + 1),
-          Polynomial.C (if k < (m - 1) / 2 + 1 then c' k else 0) * uPoly ^ k) =
-          ∑ k ∈ Finset.range ((m - 1) / 2 + 1), Polynomial.C (c' k) * uPoly ^ k := by
+          C (if k < (m - 1) / 2 + 1 then c' k else 0) * zz0 ^ k) =
+          ∑ k ∈ Finset.range ((m - 1) / 2 + 1), C (c' k) * zz0 ^ k := by
         symm
-        calc (∑ k ∈ Finset.range ((m - 1) / 2 + 1), Polynomial.C (c' k) * uPoly ^ k)
+        calc (∑ k ∈ Finset.range ((m - 1) / 2 + 1), C (c' k) * zz0 ^ k)
             = ∑ k ∈ Finset.range ((m - 1) / 2 + 1),
-                Polynomial.C (if k < (m - 1) / 2 + 1 then c' k else 0) * uPoly ^ k := by
+                C (if k < (m - 1) / 2 + 1 then c' k else 0) * zz0 ^ k := by
               refine Finset.sum_congr rfl fun k hk => ?_
               simp only [Finset.mem_range] at hk; rw [if_pos hk]
           _ = ∑ k ∈ Finset.range (d / 2 + 1),
-                Polynomial.C (if k < (m - 1) / 2 + 1 then c' k else 0) * uPoly ^ k := by
+                C (if k < (m - 1) / 2 + 1 then c' k else 0) * zz0 ^ k := by
               refine Finset.sum_subset (Finset.range_mono (by omega)) fun k _ hk => ?_
               simp only [Finset.mem_range] at hk; simp [hk]
       have hsum2 : (∑ k ∈ Finset.range (d / 2 + 1),
-          Polynomial.C (if k = r then alpha else 0) * uPoly ^ k) =
-          Polynomial.C alpha * uPoly ^ r := by
+          C (if k = r then alpha else 0) * zz0 ^ k) =
+          C alpha * zz0 ^ r := by
         rw [Finset.sum_eq_single r]
         · simp
         · intro k _ hne; simp [hne]
@@ -905,42 +907,42 @@ private lemma even_poly_u_expansion :
       rw [hsum1', ← hc', hsum2]
       dsimp only [Q']; abel
 
-private lemma uPoly_lin_indep :
+private lemma zz38 :
     ∀ M : ℕ, ∀ c : ℕ → ℚ,
-      (∑ k ∈ Finset.range M, Polynomial.C (c k) * uPoly ^ k) = 0 →
+      (∑ k ∈ Finset.range M, C (c k) * zz0 ^ k) = 0 →
       ∀ k < M, c k = 0 := by
   intro M
   induction M with
   | zero => intro _ _ k hk; omega
   | succ M ih =>
     intro c hsum
-    have hu_deg : ∀ j, (uPoly ^ j).natDegree = 2 * j := fun j => by
-      have hu1 : uPoly.natDegree = 2 := by
-        unfold uPoly
-        rw [Polynomial.natDegree_C_mul (by norm_num : (1 / 4 : ℚ) ≠ 0)]
+    have hu_deg : ∀ j, (zz0 ^ j).natDegree = 2 * j := fun j => by
+      have hu1 : zz0.natDegree = 2 := by
+        unfold zz0
+        rw [natDegree_C_mul (by norm_num : (1 / 4 : ℚ) ≠ 0)]
         compute_degree!
-      rw [Polynomial.natDegree_pow, hu1]; omega
-    have hu_lc : ∀ j, (uPoly ^ j).leadingCoeff = (1 / 4 : ℚ) ^ j := fun j => by
-      have hu1 : uPoly.leadingCoeff = 1 / 4 := by
-        unfold uPoly
-        rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C]
-        have hmon : (Polynomial.X ^ 2 - 1 : Polynomial ℚ).Monic := by monicity!
+      rw [natDegree_pow, hu1]; omega
+    have hu_lc : ∀ j, (zz0 ^ j).leadingCoeff = (1 / 4 : ℚ) ^ j := fun j => by
+      have hu1 : zz0.leadingCoeff = 1 / 4 := by
+        unfold zz0
+        rw [leadingCoeff_mul, leadingCoeff_C]
+        have hmon : (X ^ 2 - 1 : Polynomial ℚ).Monic := by monicity!
         rw [hmon, mul_one]
-      rw [Polynomial.leadingCoeff_pow, hu1]
+      rw [leadingCoeff_pow, hu1]
     have hcM : c M = 0 := by
       have hcoeff := congrArg (fun p => p.coeff (2 * M)) hsum
-      rw [Polynomial.coeff_zero, Finset.sum_range_succ, Polynomial.coeff_add] at hcoeff
-      have hlt : (∑ k ∈ Finset.range M, Polynomial.C (c k) * uPoly ^ k).coeff (2 * M) = 0 := by
-        rw [Polynomial.finsetSum_coeff]
+      rw [coeff_zero, Finset.sum_range_succ, coeff_add] at hcoeff
+      have hlt : (∑ k ∈ Finset.range M, C (c k) * zz0 ^ k).coeff (2 * M) = 0 := by
+        rw [finsetSum_coeff]
         apply Finset.sum_eq_zero
         intro k hk
         have hklt : k < M := Finset.mem_range.mp hk
-        rw [Polynomial.coeff_C_mul]
-        have h0 : (uPoly ^ k).coeff (2 * M) = 0 :=
-          Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [hu_deg]; omega)
+        rw [coeff_C_mul]
+        have h0 : (zz0 ^ k).coeff (2 * M) = 0 :=
+          coeff_eq_zero_of_natDegree_lt (by rw [hu_deg]; omega)
         rw [h0, mul_zero]
-      rw [hlt, zero_add, Polynomial.coeff_C_mul] at hcoeff
-      have htop : (uPoly ^ M).coeff (2 * M) = (1 / 4 : ℚ) ^ M := by
+      rw [hlt, zero_add, coeff_C_mul] at hcoeff
+      have htop : (zz0 ^ M).coeff (2 * M) = (1 / 4 : ℚ) ^ M := by
         rw [← hu_deg M]; exact hu_lc M
       rw [htop] at hcoeff
       have hne : (1 / 4 : ℚ) ^ M ≠ 0 := by positivity
@@ -951,29 +953,29 @@ private lemma uPoly_lin_indep :
     · rw [hkm, hcM]
     · exact ih c hsum k (by omega)
 
-private lemma succ_mul_choose :
+private lemma zz6 :
     ∀ a b : ℕ, (a + 1) * a.choose b = (b + 1) * (a + 1).choose (b + 1)
   | 0, 0 => rfl
   | 0, b + 1 => by simp [Nat.choose_eq_zero_of_lt (by omega : 1 < b + 2)]
   | _ + 1, 0 => by simp
   | a + 1, b + 1 => by
-    have h1 := succ_mul_choose a (b + 1)
-    have h2 := succ_mul_choose a b
+    have h1 := zz6 a (b + 1)
+    have h2 := zz6 a b
     rw [Nat.choose_succ_succ a b, Nat.succ_eq_add_one] at h2
     rw [Nat.choose_succ_succ (a + 1) (b + 1), Nat.choose_succ_succ a b,
       Nat.succ_eq_add_one, Nat.succ_eq_add_one]
     linarith
 
-private def clausenCoeff (n k : ℕ) : ℚ :=
+private def zz1 (n k : ℕ) : ℚ :=
   ((Nat.choose (2 * k) k * Nat.choose n k * Nat.choose (n + k) k : ℕ) : ℚ)
 
-private lemma clausenCoeff_step (n k : ℕ) (hk : k < n) :
-    ((k + 1 : ℕ) : ℚ) ^ 3 * clausenCoeff n (k + 1) =
+private lemma zz35 (n k : ℕ) (hk : k < n) :
+    ((k + 1 : ℕ) : ℚ) ^ 3 * zz1 n (k + 1) =
       2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) * ((n : ℚ) + (k : ℚ) + 1) *
-        clausenCoeff n k := by
-  unfold clausenCoeff
+        zz1 n k := by
+  unfold zz1
   have h1 : (k + 1) * (2 * (k + 1)).choose (k + 1) = 2 * (2 * k + 1) * (2 * k).choose k := by
-    have h2 := succ_mul_choose (2 * k + 1) k
+    have h2 := zz6 (2 * k + 1) k
     have h3 : (2 * k + 1).choose k * (k + 1) = (2 * k).choose k * (2 * k + 1) := by
       have := Nat.choose_mul_succ_eq (2 * k) k
       rw [show 2 * k + 1 - k = k + 1 by omega] at this
@@ -985,7 +987,7 @@ private lemma clausenCoeff_step (n k : ℕ) (hk : k < n) :
   have h2 : (k + 1) * n.choose (k + 1) = (n - k) * n.choose k := by
     have := Nat.choose_succ_right_eq n k; linarith
   have h3 : (k + 1) * (n + (k + 1)).choose (k + 1) = (n + k + 1) * (n + k).choose k := by
-    have := succ_mul_choose (n + k) k
+    have := zz6 (n + k) k
     rw [show n + (k + 1) = n + k + 1 by omega]; linarith
   have hnat : (k + 1) ^ 3 * ((2 * (k + 1)).choose (k + 1) * n.choose (k + 1) *
         (n + (k + 1)).choose (k + 1)) =
@@ -1011,38 +1013,38 @@ private lemma clausenCoeff_step (n k : ℕ) (hk : k < n) :
   push_cast
   linarith
 
-private lemma clausen_legendre_sq (n : ℕ) :
+private lemma zz28 (n : ℕ) :
     legendrePoly n ^ 2 =
-      ∑ k ∈ Finset.range (n + 1), Polynomial.C (clausenCoeff n k) * uPoly ^ k := by
-  set R : Polynomial ℚ := ∑ k ∈ Finset.range (n + 1), Polynomial.C (clausenCoeff n k) * uPoly ^ k
-  have hR_ode : diffOp n R = 0 := by
+      ∑ k ∈ Finset.range (n + 1), C (zz1 n k) * zz0 ^ k := by
+  set R : Polynomial ℚ := ∑ k ∈ Finset.range (n + 1), C (zz1 n k) * zz0 ^ k
+  have hR_ode : zz4 n R = 0 := by
     dsimp only [R]
-    rw [diffOp_sum]
+    rw [zz29]
     have hterm : ∀ k ∈ Finset.range (n + 1),
-        diffOp n (Polynomial.C (clausenCoeff n k) * uPoly ^ k) =
-        2 * Polynomial.X *
-          (Polynomial.C (clausenCoeff n k * (k : ℚ) ^ 3) * uPoly ^ (k - 1) -
-            Polynomial.C (clausenCoeff n k * (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) *
-              ((n : ℚ) + (k : ℚ) + 1))) * uPoly ^ k) := by
+        zz4 n (C (zz1 n k) * zz0 ^ k) =
+        2 * X *
+          (C (zz1 n k * (k : ℚ) ^ 3) * zz0 ^ (k - 1) -
+            C (zz1 n k * (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) *
+              ((n : ℚ) + (k : ℚ) + 1))) * zz0 ^ k) := by
       intro k _
-      rw [diffOp_C_mul, diffOp_uPoly_pow]
+      rw [zz23, zz19]
       simp only [map_mul]; ring
     rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
     suffices h0 : (∑ k ∈ Finset.range (n + 1),
-        (Polynomial.C (clausenCoeff n k * (k : ℚ) ^ 3) * uPoly ^ (k - 1) -
-          Polynomial.C (clausenCoeff n k * (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) *
-            ((n : ℚ) + (k : ℚ) + 1))) * uPoly ^ k)) = 0 by
+        (C (zz1 n k * (k : ℚ) ^ 3) * zz0 ^ (k - 1) -
+          C (zz1 n k * (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) *
+            ((n : ℚ) + (k : ℚ) + 1))) * zz0 ^ k)) = 0 by
       rw [h0, mul_zero]
     let g : ℕ → Polynomial ℚ := fun k =>
-      if k = 0 then 0 else Polynomial.C (clausenCoeff n k * (k : ℚ) ^ 3) * uPoly ^ (k - 1)
+      if k = 0 then 0 else C (zz1 n k * (k : ℚ) ^ 3) * zz0 ^ (k - 1)
     have htele : ∀ k ∈ Finset.range (n + 1),
-        Polynomial.C (clausenCoeff n k * (k : ℚ) ^ 3) * uPoly ^ (k - 1) -
-          Polynomial.C (clausenCoeff n k * (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) *
-            ((n : ℚ) + (k : ℚ) + 1))) * uPoly ^ k =
+        C (zz1 n k * (k : ℚ) ^ 3) * zz0 ^ (k - 1) -
+          C (zz1 n k * (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) *
+            ((n : ℚ) + (k : ℚ) + 1))) * zz0 ^ k =
         g k - g (k + 1) := by
       intro k hk
       have hkle : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      have hgk : g k = Polynomial.C (clausenCoeff n k * (k : ℚ) ^ 3) * uPoly ^ (k - 1) := by
+      have hgk : g k = C (zz1 n k * (k : ℚ) ^ 3) * zz0 ^ (k - 1) := by
         dsimp only [g]; split_ifs with h0
         · subst h0; simp
         · rfl
@@ -1052,11 +1054,11 @@ private lemma clausen_legendre_sq (n : ℕ) :
       rw [if_neg (Nat.succ_ne_zero k), Nat.add_sub_cancel]
       by_cases hkn : k = n
       · rw [hkn]
-        have hc0 : clausenCoeff n (n + 1) = 0 := by
-          unfold clausenCoeff
+        have hc0 : zz1 n (n + 1) = 0 := by
+          unfold zz1
           rw [Nat.choose_eq_zero_of_lt (by omega : n < n + 1)]; simp
         rw [hc0]; simp
-      · have hstep := clausenCoeff_step n k (by omega)
+      · have hstep := zz35 n k (by omega)
         congr 1; congr 1; push_cast at hstep ⊢; linarith
     rw [Finset.sum_congr rfl htele]
     have hneg : (∑ k ∈ Finset.range (n + 1), (g k - g (k + 1))) = g 0 - g (n + 1) := by
@@ -1069,76 +1071,76 @@ private lemma clausen_legendre_sq (n : ℕ) :
     have hg0 : g 0 = 0 := by simp [g]
     have hgn : g (n + 1) = 0 := by
       dsimp only [g]; rw [if_neg (Nat.succ_ne_zero n)]
-      have hc0 : clausenCoeff n (n + 1) = 0 := by
-        unfold clausenCoeff; rw [Nat.choose_eq_zero_of_lt (by omega : n < n + 1)]; simp
+      have hc0 : zz1 n (n + 1) = 0 := by
+        unfold zz1; rw [Nat.choose_eq_zero_of_lt (by omega : n < n + 1)]; simp
       rw [hc0]; simp
     rw [hg0, hgn, sub_zero]
   set Q : Polynomial ℚ := legendrePoly n ^ 2 - R
-  have hQ_even : Q.comp (-Polynomial.X) = Q := by
-    have hu_even : uPoly.comp (-Polynomial.X) = uPoly := by
-      unfold uPoly
-      simp only [Polynomial.mul_comp, Polynomial.C_comp, Polynomial.sub_comp,
-        Polynomial.pow_comp, Polynomial.X_comp, Polynomial.one_comp, neg_sq]
-    have hR_even : R.comp (-Polynomial.X) = R := by
+  have hQ_even : Q.comp (-X) = Q := by
+    have hu_even : zz0.comp (-X) = zz0 := by
+      unfold zz0
+      simp only [mul_comp, C_comp, sub_comp,
+        pow_comp, X_comp, one_comp, neg_sq]
+    have hR_even : R.comp (-X) = R := by
       dsimp only [R]
-      rw [Polynomial.sum_comp]
+      rw [sum_comp]
       apply Finset.sum_congr rfl
       intro k _
-      simp only [Polynomial.mul_comp, Polynomial.C_comp, Polynomial.pow_comp, hu_even]
+      simp only [mul_comp, C_comp, pow_comp, hu_even]
     dsimp only [Q]
-    rw [Polynomial.sub_comp, Polynomial.pow_comp, legendre_comp_neg_X, mul_pow,
+    rw [sub_comp, pow_comp, zz26, mul_pow,
       ← pow_mul, mul_comm n 2, pow_mul, neg_one_sq, one_pow, one_mul, hR_even]
   have hQ_eval1 : Q.eval 1 = 0 := by
-    have hu1 : uPoly.eval 1 = 0 := by simp [uPoly]
+    have hu1 : zz0.eval 1 = 0 := by simp [zz0]
     have hR1 : R.eval 1 = 1 := by
       dsimp only [R]
-      rw [Polynomial.eval_finsetSum, Finset.sum_eq_single 0]
-      · simp [clausenCoeff]
+      rw [eval_finsetSum, Finset.sum_eq_single 0]
+      · simp [zz1]
       · intro k _ hk0
-        rw [Polynomial.eval_mul, Polynomial.eval_pow, hu1, zero_pow hk0, mul_zero]
+        rw [eval_mul, eval_pow, hu1, zero_pow hk0, mul_zero]
       · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
     dsimp only [Q]
-    rw [Polynomial.eval_sub, Polynomial.eval_pow, legendre_eval_one, one_pow, hR1, sub_self]
-  have hQ_ode : diffOp n Q = 0 := by
-    dsimp only [Q]; rw [diffOp_sub, diffOp_legendre_sq, hR_ode, sub_self]
+    rw [eval_sub, eval_pow, zz33, one_pow, hR1, sub_self]
+  have hQ_ode : zz4 n Q = 0 := by
+    dsimp only [Q]; rw [zz42, zz30, hR_ode, sub_self]
   set M := Q.natDegree / 2 + 1
-  rcases even_poly_u_expansion Q.natDegree Q le_rfl hQ_even with ⟨d, hQ_exp⟩
+  rcases zz25 Q.natDegree Q le_rfl hQ_even with ⟨d, hQ_exp⟩
   have hd0 : d 0 = 0 := by
-    have h1 := congrArg (Polynomial.eval 1) hQ_exp
-    rw [hQ_eval1, Polynomial.eval_finsetSum, Finset.sum_eq_single 0] at h1
+    have h1 := congrArg (eval 1) hQ_exp
+    rw [hQ_eval1, eval_finsetSum, Finset.sum_eq_single 0] at h1
     · simpa using h1.symm
     · intro k _ hk0
-      have hu1 : uPoly.eval 1 = 0 := by simp [uPoly]
-      rw [Polynomial.eval_mul, Polynomial.eval_pow, hu1, zero_pow hk0, mul_zero]
+      have hu1 : zz0.eval 1 = 0 := by simp [zz0]
+      rw [eval_mul, eval_pow, hu1, zero_pow hk0, mul_zero]
     · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
-  -- Apply diffOp n to hQ_exp
+  -- Apply zz4 n to hQ_exp
   have hdiff : (∑ k ∈ Finset.range M,
-      Polynomial.C (((k + 1 : ℕ) : ℚ) ^ 3 * (if k + 1 < M then d (k + 1) else 0) -
+      C (((k + 1 : ℕ) : ℚ) ^ 3 * (if k + 1 < M then d (k + 1) else 0) -
         2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) * ((n : ℚ) + (k : ℚ) + 1) * d k) *
-        uPoly ^ k) = 0 := by
-    have h1 : diffOp n Q = 2 * Polynomial.X *
+        zz0 ^ k) = 0 := by
+    have h1 : zz4 n Q = 2 * X *
         ∑ k ∈ Finset.range M,
-          Polynomial.C (((k + 1 : ℕ) : ℚ) ^ 3 * (if k + 1 < M then d (k + 1) else 0) -
+          C (((k + 1 : ℕ) : ℚ) ^ 3 * (if k + 1 < M then d (k + 1) else 0) -
             2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) * ((n : ℚ) + (k : ℚ) + 1) * d k) *
-            uPoly ^ k := by
+            zz0 ^ k := by
       conv_lhs => rw [hQ_exp]
-      rw [diffOp_sum]
+      rw [zz29]
       have hterm : ∀ k ∈ Finset.range M,
-          diffOp n (Polynomial.C (d k) * uPoly ^ k) =
-          2 * Polynomial.X *
-            (Polynomial.C (d k * (k : ℚ) ^ 3) * uPoly ^ (k - 1) -
-              Polynomial.C (d k * (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) *
-                ((n : ℚ) + (k : ℚ) + 1))) * uPoly ^ k) := by
+          zz4 n (C (d k) * zz0 ^ k) =
+          2 * X *
+            (C (d k * (k : ℚ) ^ 3) * zz0 ^ (k - 1) -
+              C (d k * (2 * (2 * (k : ℚ) + 1) * ((n : ℚ) - (k : ℚ)) *
+                ((n : ℚ) + (k : ℚ) + 1))) * zz0 ^ k) := by
         intro k _
-        rw [diffOp_C_mul, diffOp_uPoly_pow]; simp only [map_mul]; ring
+        rw [zz23, zz19]; simp only [map_mul]; ring
       rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
       congr 1
       rw [Finset.sum_sub_distrib]
       have hshift : (∑ k ∈ Finset.range M,
-          Polynomial.C (d k * (k : ℚ) ^ 3) * uPoly ^ (k - 1)) =
+          C (d k * (k : ℚ) ^ 3) * zz0 ^ (k - 1)) =
           ∑ k ∈ Finset.range M,
-            Polynomial.C (((k + 1 : ℕ) : ℚ) ^ 3 * (if k + 1 < M then d (k + 1) else 0)) *
-              uPoly ^ k := by
+            C (((k + 1 : ℕ) : ℚ) ^ 3 * (if k + 1 < M then d (k + 1) else 0)) *
+              zz0 ^ k := by
         cases M with
         | zero => simp
         | succ M' =>
@@ -1157,12 +1159,12 @@ private lemma clausen_legendre_sq (n : ℕ) :
       intro k _
       simp only [map_sub, sub_mul, mul_comm (d k)]
     rw [hQ_ode] at h1
-    have h2X : (2 * Polynomial.X : Polynomial ℚ) ≠ 0 := by
+    have h2X : (2 * X : Polynomial ℚ) ≠ 0 := by
       intro h0
       have := congrArg (fun p => p.coeff 1) h0
       norm_num at this
     exact (mul_eq_zero.mp h1.symm).resolve_left h2X
-  have hrec_d := uPoly_lin_indep M _ hdiff
+  have hrec_d := zz38 M _ hdiff
   have hd_zero : ∀ k < M, d k = 0 := by
     intro k
     induction k with
@@ -1182,21 +1184,21 @@ private lemma clausen_legendre_sq (n : ℕ) :
 
 /-! ### Part 3: PowerSeries evaluation and WZ binomial identity -/
 
-private lemma inv_one_sub_X_mul :
+private lemma zz12 :
     (1 - PowerSeries.X : PowerSeries ℚ)⁻¹ * (1 - PowerSeries.X) = 1 :=
   PowerSeries.inv_mul_cancel (1 - PowerSeries.X) (by simp)
 
-private lemma coeff_inv_one_sub_X (m : ℕ) :
+private lemma zz16 (m : ℕ) :
     PowerSeries.coeff m (1 - PowerSeries.X : PowerSeries ℚ)⁻¹ = 1 := by
   induction m with
   | zero =>
-    have h0 := congrArg (PowerSeries.coeff 0) inv_one_sub_X_mul
+    have h0 := congrArg (PowerSeries.coeff 0) zz12
     rw [PowerSeries.coeff_zero_eq_constantCoeff, map_mul, map_sub, map_one,
       PowerSeries.constantCoeff_X, sub_zero, mul_one] at h0
     rw [PowerSeries.coeff_zero_eq_constantCoeff]
     exact h0
   | succ m ih =>
-    have h1 := congrArg (PowerSeries.coeff (m + 1)) inv_one_sub_X_mul
+    have h1 := congrArg (PowerSeries.coeff (m + 1)) zz12
     rw [mul_sub, mul_one, map_sub, mul_comm _ PowerSeries.X] at h1
     have hX : PowerSeries.coeff (m + 1) (PowerSeries.X * (1 - PowerSeries.X : PowerSeries ℚ)⁻¹) =
         PowerSeries.coeff m (1 - PowerSeries.X : PowerSeries ℚ)⁻¹ := by
@@ -1207,7 +1209,7 @@ private lemma coeff_inv_one_sub_X (m : ℕ) :
       rw [PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m)]] at h1
     linarith
 
-private lemma sum_choose_hockey (b m : ℕ) :
+private lemma zz32 (b m : ℕ) :
     (∑ j ∈ Finset.range (m + 1), (b + j).choose j) = (b + 1 + m).choose m := by
   induction m with
   | zero => simp
@@ -1215,7 +1217,7 @@ private lemma sum_choose_hockey (b m : ℕ) :
     rw [Finset.sum_range_succ, ih, show b + 1 + (m + 1) = (b + 1 + m) + 1 by omega,
       Nat.choose_succ_succ, show b + (m + 1) = b + 1 + m by omega, add_comm]
 
-private lemma coeff_inv_one_sub_X_pow :
+private lemma zz8 :
     ∀ b m : ℕ, 1 ≤ b →
       PowerSeries.coeff m ((1 - PowerSeries.X : PowerSeries ℚ)⁻¹ ^ b) =
         ((b - 1 + m).choose m : ℚ) := by
@@ -1226,7 +1228,7 @@ private lemma coeff_inv_one_sub_X_pow :
     cases b with
     | zero =>
       intro m _
-      simp [pow_one, coeff_inv_one_sub_X]
+      simp [pow_one, zz16]
     | succ b =>
       intro m _
       rw [pow_succ, PowerSeries.coeff_mul,
@@ -1238,14 +1240,14 @@ private lemma coeff_inv_one_sub_X_pow :
           PowerSeries.coeff (m - j) (1 - PowerSeries.X : PowerSeries ℚ)⁻¹ =
           ((b + j).choose j : ℚ) := by
         intro j _
-        rw [ih j (by omega), coeff_inv_one_sub_X, mul_one, Nat.add_sub_cancel]
+        rw [ih j (by omega), zz16, mul_one, Nat.add_sub_cancel]
       rw [Finset.sum_congr rfl hterm]
       have hcast : (∑ j ∈ Finset.range (m + 1), ((b + j).choose j : ℚ)) =
           ((∑ j ∈ Finset.range (m + 1), (b + j).choose j : ℕ) : ℚ) := by push_cast; rfl
-      rw [hcast, sum_choose_hockey]
+      rw [hcast, zz32]
       congr 1
 
-private lemma coeff_one_add_X_pow (a m : ℕ) :
+private lemma zz7 (a m : ℕ) :
     PowerSeries.coeff m ((1 + PowerSeries.X : PowerSeries ℚ) ^ a) = (a.choose m : ℚ) := by
   rw [add_pow, map_sum]
   have hterm : ∀ j ∈ Finset.range (a + 1),
@@ -1272,14 +1274,14 @@ private lemma coeff_one_add_X_pow (a m : ℕ) :
     have hjle : j ≤ a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
     rw [if_neg (by omega)]
 
-private lemma coeff_prod_formula (n k : ℕ) (hk : k ≤ n) :
+private lemma zz31 (n k : ℕ) (hk : k ≤ n) :
     PowerSeries.coeff (n - k)
         ((1 + PowerSeries.X : PowerSeries ℚ) ^ (2 * n) *
           (1 - PowerSeries.X : PowerSeries ℚ)⁻¹ ^ (2 * k)) =
       ((2 * n).choose n : ℚ) * (n.choose k : ℚ) / ((2 * k).choose k : ℚ) := by
   induction k with
   | zero =>
-    simp [coeff_one_add_X_pow]
+    simp [zz7]
   | succ k ih =>
     have hkle : k ≤ n := by omega
     have hih := ih hkle
@@ -1294,7 +1296,7 @@ private lemma coeff_prod_formula (n k : ℕ) (hk : k ≤ n) :
       | zero =>
         -- k = 0: S_prev = C(2n, n), S_curr = ∑_{j=0}^{n-1} C(2n, n-1-j) * (j+1)
         have hSp : S_prev = ((2 * n).choose n : ℚ) := by
-          dsimp only [S_prev]; simp [coeff_one_add_X_pow]
+          dsimp only [S_prev]; simp [zz7]
         have hSc : S_curr = ∑ j ∈ Finset.range n,
             ((2 * n).choose (n - 1 - j) : ℚ) * ((j + 1 : ℕ) : ℚ) := by
           dsimp only [S_curr]
@@ -1310,7 +1312,7 @@ private lemma coeff_prod_formula (n k : ℕ) (hk : k ≤ n) :
           · intro j hj
             simp only [Finset.mem_range] at hj
             dsimp only
-            rw [coeff_one_add_X_pow, coeff_inv_one_sub_X_pow 2 (n - (0 + 1) - j) (by decide)]
+            rw [zz7, zz8 2 (n - (0 + 1) - j) (by decide)]
             have h1 : 2 - 1 + (n - (0 + 1) - j) = (n - 1 - j) + 1 := by omega
             have h2 : n - (0 + 1) - j = n - 1 - j := by omega
             have h3 : n - 1 - (n - 1 - j) = j := by omega
@@ -1356,7 +1358,7 @@ private lemma coeff_prod_formula (n k : ℕ) (hk : k ≤ n) :
           · intro j hj
             simp only [Finset.mem_range] at hj
             dsimp only
-            rw [coeff_one_add_X_pow, coeff_inv_one_sub_X_pow (2 * (k + 2)) _ (by omega)]
+            rw [zz7, zz8 (2 * (k + 2)) _ (by omega)]
             have h1 : n - (k + 2) - (n - (k + 2) - j) = j := by omega
             rw [h1]
         have hSp : S_prev = ∑ j ∈ Finset.range (n - m + 2),
@@ -1374,7 +1376,7 @@ private lemma coeff_prod_formula (n k : ℕ) (hk : k ≤ n) :
           · intro j hj
             simp only [Finset.mem_range] at hj
             dsimp only
-            rw [coeff_one_add_X_pow, coeff_inv_one_sub_X_pow (2 * (k + 1)) _ (by omega)]
+            rw [zz7, zz8 (2 * (k + 1)) _ (by omega)]
             have h1 : n - (k + 2) + 1 - (n - (k + 2) + 1 - j) = j := by omega
             have h2 : 2 * (k + 1) - 1 = 2 * (k + 2) - 3 := by omega
             rw [h1, h2]
@@ -1493,7 +1495,7 @@ private lemma coeff_prod_formula (n k : ℕ) (hk : k ≤ n) :
                 dsimp only [B_c]; exact_mod_cast h'
               have hB2 : ((j : ℕ) : ℚ) * ((2 * m - 2 + j).choose j : ℚ) =
                   ((2 * m - 2 + j : ℕ) : ℚ) * B_c := by
-                have h := succ_mul_choose (2 * m - 3 + j) (j - 1)
+                have h := zz6 (2 * m - 3 + j) (j - 1)
                 have h1 : 2 * m - 3 + j + 1 = 2 * m - 2 + j := by omega
                 have h2 : j - 1 + 1 = j := by omega
                 rw [h1, h2] at h
@@ -1505,7 +1507,7 @@ private lemma coeff_prod_formula (n k : ℕ) (hk : k ≤ n) :
                     (2 * m - 1 + j) * (2 * m - 2 + j).choose j := by
                   have hsym : ∀ a b, b < a → (a - b) * a.choose b = a * (a - 1).choose b := by
                     intro a b hba
-                    have hsc := succ_mul_choose (a - 1) (a - 1 - b)
+                    have hsc := zz6 (a - 1) (a - 1 - b)
                     have hsub1 : a - 1 + 1 = a := by omega
                     have hsub2 : a - 1 - b + 1 = a - b := by omega
                     have hsym1 : a.choose (a - b) = a.choose b := Nat.choose_symm (by omega)
@@ -1604,7 +1606,7 @@ private lemma coeff_prod_formula (n k : ℕ) (hk : k ≤ n) :
       have hc0 : ((2 * k).choose k : ℚ) ≠ 0 := by
         exact_mod_cast (Nat.choose_pos (by omega : k ≤ 2 * k)).ne'
       have h1 : (k + 1) * (2 * (k + 1)).choose (k + 1) = 2 * (2 * k + 1) * (2 * k).choose k := by
-        have h2 := succ_mul_choose (2 * k + 1) k
+        have h2 := zz6 (2 * k + 1) k
         have h3 : (2 * k + 1).choose k * (k + 1) = (2 * k).choose k * (2 * k + 1) := by
           have := Nat.choose_mul_succ_eq (2 * k) k
           rw [show 2 * k + 1 - k = k + 1 by omega] at this
@@ -1631,17 +1633,17 @@ private lemma coeff_prod_formula (n k : ℕ) (hk : k ≤ n) :
 private lemma main_proof (n : ℕ) :
     a n = PowerSeries.coeff n
       ((1 + PowerSeries.X) ^ (2 * n) *
-        (Polynomial.aeval ((1 + PowerSeries.X) * (1 - PowerSeries.X)⁻¹) (legendrePoly n)) ^ 2) := by
-  rw [diag_eq_product_sum n]
+        (aeval ((1 + PowerSeries.X) * (1 - PowerSeries.X)⁻¹) (legendrePoly n)) ^ 2) := by
+  rw [zz27 n]
   set w : PowerSeries ℚ := (1 + PowerSeries.X) * (1 - PowerSeries.X)⁻¹
-  have hsq : (Polynomial.aeval w (legendrePoly n)) ^ 2 =
-      Polynomial.aeval w (legendrePoly n ^ 2) := (map_pow (Polynomial.aeval w) _ 2).symm
-  rw [hsq, clausen_legendre_sq n, map_sum]
-  have hw_u : Polynomial.aeval w uPoly = PowerSeries.X * (1 - PowerSeries.X : PowerSeries ℚ)⁻¹ ^ 2 := by
-    unfold uPoly
-    simp only [map_mul, map_sub, map_pow, map_one, Polynomial.aeval_C, Polynomial.aeval_X]
+  have hsq : (aeval w (legendrePoly n)) ^ 2 =
+      aeval w (legendrePoly n ^ 2) := (map_pow (aeval w) _ 2).symm
+  rw [hsq, zz28 n, map_sum]
+  have hw_u : aeval w zz0 = PowerSeries.X * (1 - PowerSeries.X : PowerSeries ℚ)⁻¹ ^ 2 := by
+    unfold zz0
+    simp only [map_mul, map_sub, map_pow, map_one, aeval_C, aeval_X]
     have hinv : (1 - PowerSeries.X : PowerSeries ℚ)⁻¹ * (1 - PowerSeries.X) = 1 :=
-      inv_one_sub_X_mul
+      zz12
     have h4 : (4 : PowerSeries ℚ) * (algebraMap ℚ (PowerSeries ℚ) (1 / 4 : ℚ)) = 1 := by
       rw [← map_ofNat (algebraMap ℚ (PowerSeries ℚ)) 4, ← map_mul]; norm_num
     have hw_eq : w ^ 2 - 1 = 4 * PowerSeries.X * (1 - PowerSeries.X : PowerSeries ℚ)⁻¹ ^ 2 := by
@@ -1656,19 +1658,19 @@ private lemma main_proof (n : ℕ) :
   apply Finset.sum_congr rfl
   intro k hk
   have hkle : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  rw [map_mul (Polynomial.aeval w), map_pow (Polynomial.aeval w), Polynomial.aeval_C,
+  rw [map_mul (aeval w), map_pow (aeval w), aeval_C,
     hw_u, mul_pow, ← pow_mul]
   have hre : (1 + PowerSeries.X : PowerSeries ℚ) ^ (2 * n) *
-      ((algebraMap ℚ (PowerSeries ℚ)) (clausenCoeff n k) *
+      ((algebraMap ℚ (PowerSeries ℚ)) (zz1 n k) *
         (PowerSeries.X ^ k * (1 - PowerSeries.X)⁻¹ ^ (2 * k))) =
-      clausenCoeff n k • (PowerSeries.X ^ k *
+      zz1 n k • (PowerSeries.X ^ k *
         ((1 + PowerSeries.X) ^ (2 * n) * (1 - PowerSeries.X)⁻¹ ^ (2 * k))) := by
     rw [Algebra.algebraMap_eq_smul_one]
     simp only [mul_smul_comm, smul_mul_assoc, one_mul]
     congr 1; ring
   rw [hre, map_smul, PowerSeries.coeff_X_pow_mul' _ k n, if_pos hkle,
-    coeff_prod_formula n k hkle, smul_eq_mul]
-  unfold clausenCoeff
+    zz31 n k hkle, smul_eq_mul]
+  unfold zz1
   have hc0 : ((2 * k).choose k : ℚ) ≠ 0 := by
     exact_mod_cast (Nat.choose_pos (by omega : k ≤ 2 * k)).ne'
   push_cast

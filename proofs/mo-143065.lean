@@ -68,412 +68,183 @@ lemma isDomain : IsDomain O := by
     · exact Or.inr ((N_eq_zero w).1 h1)⟩
   exact NoZeroDivisors.to_isDomain O
 
-lemma rem_m3_4_m5_2 (r : O) (h : IsRem ⟨-3, 4⟩ ⟨-5, 2⟩ r) : r = ⟨-4, -1⟩ ∨ r = ⟨1, -3⟩ ∨ r = ⟨2, 2⟩ := by
+lemma remb (a b r : O) (h : IsRem a b r) (K L : ℤ) (hK0 : 0 ≤ K := by norm_num) (hL0 : 0 ≤ L := by norm_num)
+    (hK : 4 * N b ≤ 11 * (K + 1) ^ 2 := by norm_num [N, QuadraticAlgebra.norm_def])
+    (hL : 4 * N b ≤ (L + 1) ^ 2 := by norm_num [N, QuadraticAlgebra.norm_def]) :
+    ∃ s t : ℤ, r = a - ⟨s, t⟩ * b ∧ N r < N b ∧ -K ≤ r.im ∧ r.im ≤ K ∧
+      -L ≤ 2 * r.re + r.im ∧ 2 * r.re + r.im ≤ L := by
   obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨-3, 4⟩ - ⟨s, t⟩ * ⟨-5, 2⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-5, 2⟩ = 27 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
   obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨-3, 4⟩ : O) - ⟨s, t⟩ * ⟨-5, 2⟩).im 3 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨-3, 4⟩ : O) - ⟨s, t⟩ * ⟨-5, 2⟩).re + ((⟨-3, 4⟩ : O) - ⟨s, t⟩ * ⟨-5, 2⟩).im) 10 (by norm_num) (by linarith)
+  have hy := sqb r.im K hK0 (by nlinarith)
+  have hz := sqb (2 * r.re + r.im) L hL0 (by nlinarith)
+  exact ⟨s, t, by rw [hq]; ring, hn, hy.1, hy.2, hz.1, hz.2⟩
+
+lemma rem_m3_4_m5_2 (r : O) (h : IsRem ⟨-3, 4⟩ ⟨-5, 2⟩ r) : r = ⟨-4, -1⟩ ∨ r = ⟨1, -3⟩ ∨ r = ⟨2, 2⟩ := by
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 3 10
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 3 := by omega
-  have ht1 : -2 ≤ t := by omega
-  have ht2 : t ≤ 1 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 3 ∧ -2 ≤ t ∧ t ≤ 1 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_m5_2_m4_m1 (r : O) (h : IsRem ⟨-5, 2⟩ ⟨-4, -1⟩ r) : r = ⟨2, -2⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨-5, 2⟩ - ⟨s, t⟩ * ⟨-4, -1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-4, -1⟩ = 23 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨-5, 2⟩ : O) - ⟨s, t⟩ * ⟨-4, -1⟩).im 2 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨-5, 2⟩ : O) - ⟨s, t⟩ * ⟨-4, -1⟩).re + ((⟨-5, 2⟩ : O) - ⟨s, t⟩ * ⟨-4, -1⟩).im) 9 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 2 9
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 2 := by omega
-  have ht1 : -2 ≤ t := by omega
-  have ht2 : t ≤ 1 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 2 ∧ -2 ≤ t ∧ t ≤ 1 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_m4_m1_2_m2 (r : O) (h : IsRem ⟨-4, -1⟩ ⟨2, -2⟩ r) : r = ⟨0, 1⟩ ∨ r = ⟨2, -1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨-4, -1⟩ - ⟨s, t⟩ * ⟨2, -2⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨2, -2⟩ = 12 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨-4, -1⟩ : O) - ⟨s, t⟩ * ⟨2, -2⟩).im 2 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨-4, -1⟩ : O) - ⟨s, t⟩ * ⟨2, -2⟩).re + ((⟨-4, -1⟩ : O) - ⟨s, t⟩ * ⟨2, -2⟩).im) 6 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 2 6
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 2 := by omega
-  have ht1 : -2 ≤ t := by omega
-  have ht2 : t ≤ 0 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 2 ∧ -2 ≤ t ∧ t ≤ 0 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_2_m2_0_1 (r : O) (h : IsRem ⟨2, -2⟩ ⟨0, 1⟩ r) : r = ⟨-1, 0⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨2, -2⟩ - ⟨s, t⟩ * ⟨0, 1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨0, 1⟩ = 3 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨2, -2⟩ : O) - ⟨s, t⟩ * ⟨0, 1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨2, -2⟩ : O) - ⟨s, t⟩ * ⟨0, 1⟩).re + ((⟨2, -2⟩ : O) - ⟨s, t⟩ * ⟨0, 1⟩).im) 3 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 3
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -3 ≤ s := by omega
-  have hs2 : s ≤ 0 := by omega
-  have ht1 : -2 ≤ t := by omega
-  have ht2 : t ≤ 0 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -3 ≤ s ∧ s ≤ 0 ∧ -2 ≤ t ∧ t ≤ 0 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_2_m2_2_m1 (r : O) (h : IsRem ⟨2, -2⟩ ⟨2, -1⟩ r) : r = ⟨-2, 0⟩ ∨ r = ⟨0, -1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨2, -2⟩ - ⟨s, t⟩ * ⟨2, -1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨2, -1⟩ = 5 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨2, -2⟩ : O) - ⟨s, t⟩ * ⟨2, -1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨2, -2⟩ : O) - ⟨s, t⟩ * ⟨2, -1⟩).re + ((⟨2, -2⟩ : O) - ⟨s, t⟩ * ⟨2, -1⟩).im) 4 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 4
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : 0 ≤ s := by omega
-  have hs2 : s ≤ 3 := by omega
-  have ht1 : -2 ≤ t := by omega
-  have ht2 : t ≤ 1 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : 0 ≤ s ∧ s ≤ 3 ∧ -2 ≤ t ∧ t ≤ 1 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_m5_2_1_m3 (r : O) (h : IsRem ⟨-5, 2⟩ ⟨1, -3⟩ r) : r = ⟨-4, -1⟩ ∨ r = ⟨4, 0⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨-5, 2⟩ - ⟨s, t⟩ * ⟨1, -3⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨1, -3⟩ = 25 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨-5, 2⟩ : O) - ⟨s, t⟩ * ⟨1, -3⟩).im 3 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨-5, 2⟩ : O) - ⟨s, t⟩ * ⟨1, -3⟩).re + ((⟨-5, 2⟩ : O) - ⟨s, t⟩ * ⟨1, -3⟩).im) 9 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 3 9
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -2 ≤ s := by omega
-  have hs2 : s ≤ 1 := by omega
-  have ht1 : -2 ≤ t := by omega
-  have ht2 : t ≤ 1 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -2 ≤ s ∧ s ≤ 1 ∧ -2 ≤ t ∧ t ≤ 1 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_1_m3_m4_m1 (r : O) (h : IsRem ⟨1, -3⟩ ⟨-4, -1⟩ r) : r = ⟨-2, 2⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨1, -3⟩ - ⟨s, t⟩ * ⟨-4, -1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-4, -1⟩ = 23 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨1, -3⟩ : O) - ⟨s, t⟩ * ⟨-4, -1⟩).im 2 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨1, -3⟩ : O) - ⟨s, t⟩ * ⟨-4, -1⟩).re + ((⟨1, -3⟩ : O) - ⟨s, t⟩ * ⟨-4, -1⟩).im) 9 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 2 9
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 2 := by omega
-  have ht1 : -1 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 2 ∧ -1 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_m4_m1_m2_2 (r : O) (h : IsRem ⟨-4, -1⟩ ⟨-2, 2⟩ r) : r = ⟨0, 1⟩ ∨ r = ⟨2, -1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨-4, -1⟩ - ⟨s, t⟩ * ⟨-2, 2⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-2, 2⟩ = 12 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨-4, -1⟩ : O) - ⟨s, t⟩ * ⟨-2, 2⟩).im 2 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨-4, -1⟩ : O) - ⟨s, t⟩ * ⟨-2, 2⟩).re + ((⟨-4, -1⟩ : O) - ⟨s, t⟩ * ⟨-2, 2⟩).im) 6 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 2 6
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -2 ≤ s := by omega
-  have hs2 : s ≤ 1 := by omega
-  have ht1 : 0 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -2 ≤ s ∧ s ≤ 1 ∧ 0 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_1_m3_4_0 (r : O) (h : IsRem ⟨1, -3⟩ ⟨4, 0⟩ r) : r = ⟨-3, 1⟩ ∨ r = ⟨1, 1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨1, -3⟩ - ⟨s, t⟩ * ⟨4, 0⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨4, 0⟩ = 16 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨1, -3⟩ : O) - ⟨s, t⟩ * ⟨4, 0⟩).im 2 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨1, -3⟩ : O) - ⟨s, t⟩ * ⟨4, 0⟩).re + ((⟨1, -3⟩ : O) - ⟨s, t⟩ * ⟨4, 0⟩).im) 7 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 2 7
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 2 := by omega
-  have ht1 : -2 ≤ t := by omega
-  have ht2 : t ≤ 0 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 2 ∧ -2 ≤ t ∧ t ≤ 0 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_4_0_m3_1 (r : O) (h : IsRem ⟨4, 0⟩ ⟨-3, 1⟩ r) : r = ⟨1, 1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨4, 0⟩ - ⟨s, t⟩ * ⟨-3, 1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-3, 1⟩ = 9 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨4, 0⟩ : O) - ⟨s, t⟩ * ⟨-3, 1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨4, 0⟩ : O) - ⟨s, t⟩ * ⟨-3, 1⟩).re + ((⟨4, 0⟩ : O) - ⟨s, t⟩ * ⟨-3, 1⟩).im) 5 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 5
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -2 ≤ s := by omega
-  have hs2 : s ≤ 1 := by omega
-  have ht1 : -1 ≤ t := by omega
-  have ht2 : t ≤ 1 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -2 ≤ s ∧ s ≤ 1 ∧ -1 ≤ t ∧ t ≤ 1 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_4_0_1_1 (r : O) (h : IsRem ⟨4, 0⟩ ⟨1, 1⟩ r) : r = ⟨-1, 0⟩ ∨ r = ⟨0, 1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨4, 0⟩ - ⟨s, t⟩ * ⟨1, 1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨1, 1⟩ = 5 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨4, 0⟩ : O) - ⟨s, t⟩ * ⟨1, 1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨4, 0⟩ : O) - ⟨s, t⟩ * ⟨1, 1⟩).re + ((⟨4, 0⟩ : O) - ⟨s, t⟩ * ⟨1, 1⟩).im) 4 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 4
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : 0 ≤ s := by omega
-  have hs2 : s ≤ 3 := by omega
-  have ht1 : -2 ≤ t := by omega
-  have ht2 : t ≤ 0 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : 0 ≤ s ∧ s ≤ 3 ∧ -2 ≤ t ∧ t ≤ 0 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_m5_2_2_2 (r : O) (h : IsRem ⟨-5, 2⟩ ⟨2, 2⟩ r) : r = ⟨1, -2⟩ ∨ r = ⟨3, 0⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨-5, 2⟩ - ⟨s, t⟩ * ⟨2, 2⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨2, 2⟩ = 20 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨-5, 2⟩ : O) - ⟨s, t⟩ * ⟨2, 2⟩).im 2 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨-5, 2⟩ : O) - ⟨s, t⟩ * ⟨2, 2⟩).re + ((⟨-5, 2⟩ : O) - ⟨s, t⟩ * ⟨2, 2⟩).im) 8 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 2 8
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -2 ≤ s := by omega
-  have hs2 : s ≤ 1 := by omega
-  have ht1 : 0 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -2 ≤ s ∧ s ≤ 1 ∧ 0 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_2_2_1_m2 (r : O) (h : IsRem ⟨2, 2⟩ ⟨1, -2⟩ r) : r = ⟨-3, 1⟩ ∨ r = ⟨-2, -1⟩ ∨ r = ⟨3, 0⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨2, 2⟩ - ⟨s, t⟩ * ⟨1, -2⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨1, -2⟩ = 11 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨2, 2⟩ : O) - ⟨s, t⟩ * ⟨1, -2⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨2, 2⟩ : O) - ⟨s, t⟩ * ⟨1, -2⟩).re + ((⟨2, 2⟩ : O) - ⟨s, t⟩ * ⟨1, -2⟩).im) 6 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 6
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -3 ≤ s := by omega
-  have hs2 : s ≤ 0 := by omega
-  have ht1 : 0 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -3 ≤ s ∧ s ≤ 0 ∧ 0 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_1_m2_m3_1 (r : O) (h : IsRem ⟨1, -2⟩ ⟨-3, 1⟩ r) : r = ⟨1, 1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨1, -2⟩ - ⟨s, t⟩ * ⟨-3, 1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-3, 1⟩ = 9 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨1, -2⟩ : O) - ⟨s, t⟩ * ⟨-3, 1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨1, -2⟩ : O) - ⟨s, t⟩ * ⟨-3, 1⟩).re + ((⟨1, -2⟩ : O) - ⟨s, t⟩ * ⟨-3, 1⟩).im) 5 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 5
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -2 ≤ s := by omega
-  have hs2 : s ≤ 1 := by omega
-  have ht1 : 0 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -2 ≤ s ∧ s ≤ 1 ∧ 0 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_1_m2_m2_m1 (r : O) (h : IsRem ⟨1, -2⟩ ⟨-2, -1⟩ r) : r = ⟨-2, 1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨1, -2⟩ - ⟨s, t⟩ * ⟨-2, -1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-2, -1⟩ = 9 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨1, -2⟩ : O) - ⟨s, t⟩ * ⟨-2, -1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨1, -2⟩ : O) - ⟨s, t⟩ * ⟨-2, -1⟩).re + ((⟨1, -2⟩ : O) - ⟨s, t⟩ * ⟨-2, -1⟩).im) 5 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 5
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 2 := by omega
-  have ht1 : 0 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 2 ∧ 0 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_1_m2_3_0 (r : O) (h : IsRem ⟨1, -2⟩ ⟨3, 0⟩ r) : r = ⟨-2, 1⟩ ∨ r = ⟨1, 1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨1, -2⟩ - ⟨s, t⟩ * ⟨3, 0⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨3, 0⟩ = 9 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨1, -2⟩ : O) - ⟨s, t⟩ * ⟨3, 0⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨1, -2⟩ : O) - ⟨s, t⟩ * ⟨3, 0⟩).re + ((⟨1, -2⟩ : O) - ⟨s, t⟩ * ⟨3, 0⟩).im) 5 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 5
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 2 := by omega
-  have ht1 : -1 ≤ t := by omega
-  have ht2 : t ≤ 0 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 2 ∧ -1 ≤ t ∧ t ≤ 0 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_2_2_3_0 (r : O) (h : IsRem ⟨2, 2⟩ ⟨3, 0⟩ r) : r = ⟨-1, -1⟩ ∨ r = ⟨2, -1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨2, 2⟩ - ⟨s, t⟩ * ⟨3, 0⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨3, 0⟩ = 9 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨2, 2⟩ : O) - ⟨s, t⟩ * ⟨3, 0⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨2, 2⟩ : O) - ⟨s, t⟩ * ⟨3, 0⟩).re + ((⟨2, 2⟩ : O) - ⟨s, t⟩ * ⟨3, 0⟩).im) 5 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 5
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 2 := by omega
-  have ht1 : 0 ≤ t := by omega
-  have ht2 : t ≤ 1 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 2 ∧ 0 ≤ t ∧ t ≤ 1 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_3_0_m1_m1 (r : O) (h : IsRem ⟨3, 0⟩ ⟨-1, -1⟩ r) : r = ⟨-2, 0⟩ ∨ r = ⟨-1, 1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨3, 0⟩ - ⟨s, t⟩ * ⟨-1, -1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-1, -1⟩ = 5 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨3, 0⟩ : O) - ⟨s, t⟩ * ⟨-1, -1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨3, 0⟩ : O) - ⟨s, t⟩ * ⟨-1, -1⟩).re + ((⟨3, 0⟩ : O) - ⟨s, t⟩ * ⟨-1, -1⟩).im) 4 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 4
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -3 ≤ s := by omega
-  have hs2 : s ≤ 0 := by omega
-  have ht1 : -1 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -3 ≤ s ∧ s ≤ 0 ∧ -1 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_3_0_2_m1 (r : O) (h : IsRem ⟨3, 0⟩ ⟨2, -1⟩ r) : r = ⟨-2, 0⟩ ∨ r = ⟨0, -1⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨3, 0⟩ - ⟨s, t⟩ * ⟨2, -1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨2, -1⟩ = 5 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨3, 0⟩ : O) - ⟨s, t⟩ * ⟨2, -1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨3, 0⟩ : O) - ⟨s, t⟩ * ⟨2, -1⟩).re + ((⟨3, 0⟩ : O) - ⟨s, t⟩ * ⟨2, -1⟩).im) 4 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 4
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 2 := by omega
-  have ht1 : -1 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 2 ∧ -1 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_m1_m1_m1_1 (r : O) (h : IsRem ⟨-1, -1⟩ ⟨-1, 1⟩ r) : r = ⟨1, 0⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨-1, -1⟩ - ⟨s, t⟩ * ⟨-1, 1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-1, 1⟩ = 3 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨-1, -1⟩ : O) - ⟨s, t⟩ * ⟨-1, 1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨-1, -1⟩ : O) - ⟨s, t⟩ * ⟨-1, 1⟩).re + ((⟨-1, -1⟩ : O) - ⟨s, t⟩ * ⟨-1, 1⟩).im) 3 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 3
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -2 ≤ s := by omega
-  have hs2 : s ≤ 0 := by omega
-  have ht1 : 0 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -2 ≤ s ∧ s ≤ 0 ∧ 0 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_m1_1_1_0 (r : O) (h : IsRem ⟨-1, 1⟩ ⟨1, 0⟩ r) : r = ⟨0, 0⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨-1, 1⟩ - ⟨s, t⟩ * ⟨1, 0⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨1, 0⟩ = 1 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨-1, 1⟩ : O) - ⟨s, t⟩ * ⟨1, 0⟩).im 0 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨-1, 1⟩ : O) - ⟨s, t⟩ * ⟨1, 0⟩).re + ((⟨-1, 1⟩ : O) - ⟨s, t⟩ * ⟨1, 0⟩).im) 1 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 0 1
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -2 ≤ s := by omega
-  have hs2 : s ≤ 0 := by omega
-  have ht1 : 1 ≤ t := by omega
-  have ht2 : t ≤ 1 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -2 ≤ s ∧ s ≤ 0 ∧ 1 ≤ t ∧ t ≤ 1 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_2_m1_0_m1 (r : O) (h : IsRem ⟨2, -1⟩ ⟨0, -1⟩ r) : r = ⟨-1, 0⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨2, -1⟩ - ⟨s, t⟩ * ⟨0, -1⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨0, -1⟩ = 3 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨2, -1⟩ : O) - ⟨s, t⟩ * ⟨0, -1⟩).im 1 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨2, -1⟩ : O) - ⟨s, t⟩ * ⟨0, -1⟩).re + ((⟨2, -1⟩ : O) - ⟨s, t⟩ * ⟨0, -1⟩).im) 3 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 1 3
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 2 := by omega
-  have ht1 : 0 ≤ t := by omega
-  have ht2 : t ≤ 2 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 2 ∧ 0 ≤ t ∧ t ≤ 2 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_0_m1_m1_0 (r : O) (h : IsRem ⟨0, -1⟩ ⟨-1, 0⟩ r) : r = ⟨0, 0⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨0, -1⟩ - ⟨s, t⟩ * ⟨-1, 0⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-1, 0⟩ = 1 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨0, -1⟩ : O) - ⟨s, t⟩ * ⟨-1, 0⟩).im 0 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨0, -1⟩ : O) - ⟨s, t⟩ * ⟨-1, 0⟩).re + ((⟨0, -1⟩ : O) - ⟨s, t⟩ * ⟨-1, 0⟩).im) 1 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 0 1
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 1 := by omega
-  have ht1 : 1 ≤ t := by omega
-  have ht2 : t ≤ 1 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 1 ∧ 1 ≤ t ∧ t ≤ 1 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 
 lemma rem_0_1_m1_0 (r : O) (h : IsRem ⟨0, 1⟩ ⟨-1, 0⟩ r) : r = ⟨0, 0⟩ := by
-  obtain ⟨⟨⟨s, t⟩, hq⟩, hn⟩ := h
-  have hr : r = ⟨0, 1⟩ - ⟨s, t⟩ * ⟨-1, 0⟩ := by rw [hq]; ring
-  subst hr
-  have hb : N ⟨-1, 0⟩ = 1 := by norm_num [N, QuadraticAlgebra.norm_def]
-  rw [hb] at hn
-  obtain ⟨h1, h2⟩ := bnd _ _ hn
-  have hy := sqb ((⟨0, 1⟩ : O) - ⟨s, t⟩ * ⟨-1, 0⟩).im 0 (by norm_num) (by linarith)
-  have hz := sqb (2 * ((⟨0, 1⟩ : O) - ⟨s, t⟩ * ⟨-1, 0⟩).re + ((⟨0, 1⟩ : O) - ⟨s, t⟩ * ⟨-1, 0⟩).im) 1 (by norm_num) (by linarith)
+  obtain ⟨s, t, rfl, hn, h1, h2, h3, h4⟩ := remb _ _ _ h 0 1
   simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub, QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul] at hy hz
-  have hs1 : -1 ≤ s := by omega
-  have hs2 : s ≤ 1 := by omega
-  have ht1 : -1 ≤ t := by omega
-  have ht2 : t ≤ -1 := by omega
+    QuadraticAlgebra.im_mul] at h1 h2 h3 h4
+  obtain ⟨hs1, hs2, ht1, ht2⟩ : -1 ≤ s ∧ s ≤ 1 ∧ -1 ≤ t ∧ t ≤ -1 := by omega
   interval_cases s <;> interval_cases t <;> first | (norm_num [N, QuadraticAlgebra.norm_def] at hn; done) | (norm_num [QuadraticAlgebra.ext_iff])
 lemma chain_pos {g : Bool} {a b : O} {k : ℕ} (h : Chain g a b k) : 1 ≤ k := by
   cases h <;> omega

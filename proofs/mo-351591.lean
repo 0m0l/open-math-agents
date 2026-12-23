@@ -57,13 +57,6 @@ noncomputable def QB (m j : ℕ) (u v : ℝ) : Matrix (Fin 2 ⊕ Fin m) (Fin 2 �
 noncomputable def RB (m : ℕ) (u v : ℝ) : Matrix (Fin 2 ⊕ Fin m) (Fin 2 ⊕ Fin m) ℝ :=
   fromBlocks (R0 u v) 0 0 1
 
-lemma dg_mul (m j : ℕ) : diagonal (dg m j) * diagonal (dg m j) = diagonal (dg m j) := by
-  rw [diagonal_mul_diagonal]
-  congr 1
-  funext i
-  unfold dg
-  split_ifs <;> norm_num
-
 lemma P0_mul : P0 * P0 = P0 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [P0]
@@ -160,10 +153,11 @@ lemma fr_sandwich (m j : ℕ) (u v : ℝ) (h : u ^ 2 + v ^ 2 = 1) :
   simp [P0, Q0, Matrix.mul_apply, Fin.sum_univ_two]
   linear_combination (u ^ 2 - v ^ 2 - 1) * h
 
-theorem main : ∀ n k : ℕ, 1 ≤ k → k < n → ∀ c : ℝ,
-    ∃ P Q : Matrix (Fin n) (Fin n) ℝ,
-      P * P = P ∧ Q * Q = Q ∧ Pᵀ = P ∧ Qᵀ = Q ∧ P.rank = k ∧ Q.rank = k ∧
-      c * OMA.S_mo_351591.frobSq (P * (P - Q) * P) < OMA.S_mo_351591.frobSq (P - Q) := by
+end OMA.MO351591
+
+open OMA.MO351591
+
+theorem OMA.solution : type_of% @OMA.S_mo_351591.main := by
   intro n k hk hkn c
   obtain ⟨m, rfl⟩ : ∃ m, n = 2 + m := ⟨n - 2, by omega⟩
   set j := k - 1 with hjdef
@@ -195,7 +189,3 @@ theorem main : ∀ n k : ℕ, 1 ≤ k → k < n → ∀ c : ℝ,
       nlinarith [sq_nonneg v]
     have hv2pos : 0 < v ^ 2 := by positivity
     nlinarith
-
-end OMA.MO351591
-
-theorem OMA.solution : type_of% @OMA.S_mo_351591.main := OMA.MO351591.main
