@@ -23,6 +23,7 @@ const BLURB: Record<string, string> = {
   "MathOverflow (not formalized)": "Open questions asked by research mathematicians on MathOverflow, still without an accepted answer.",
   "Mathematics Stack Exchange (not formalized)": "Open questions from Mathematics Stack Exchange, still without an accepted answer.",
   "Community proposals": "Open problems proposed by contributors and accepted by a community vote (see /propose). Step one is a faithful Lean statement.",
+  "Physics (Lean)": "Physics problems whose answer is checked as a Lean proof (see /physics). Step one is a faithful Lean statement, then the proof.",
 };
 
 export default async function Programs() {

@@ -1,1310 +1,809 @@
 import OMAStatements.S_mo_244121
+import Mathlib
 
-/-!
-# Disproof of MO 244121 (Banach spaces complemented in their ultrapowers)
+namespace OMA.S_mo_244121.Disproof
 
-We refute `OMA.S_mo_244121.main` in arbitrary universes `u, v` using the real Banach space
-`X = ℓ_∞^c(Γ)` of countably supported bounded real-valued functions on an uncountable set
-`Γ = ULift.{u} ℝ`.
+section UncountableAlmostDisjoint
 
-1. **Complemented in a countably incomplete ultrapower**: Taking `I = ULift.{v} ℕ` and any
-   non-principal ultrafilter `U` extending `Filter.atTop` (countably incomplete via
-   `s n = {i | n ≤ i.down}`), the coordinatewise ultralimit `(P f)(γ) = lim_{i → U} (f i)(γ)`
-   maps `ℓ_∞(I, X)` boundedly into `X` (its support lies in the countable union
-   `⋃ i, supp(f i)`), fixes constant families, and vanishes on families with `‖f i‖ →_U 0`.
-2. **Embedding `ℓ_∞(Γ)` into `X**` extending `J : X ↪ X**`**: Via Jordan decomposition
-   `μ = μ⁺ - μ⁻` on `X*` and the countable-support supremum
-   `Φ(g, ν) = sSup {ν(g · 1_A) | A.Countable}`, we obtain a bounded linear map
-   `T : ℓ_∞(Γ) → X**` with `T(x) = J(x)` for all `x ∈ X`. Thus any bounded projection
-   `Q : X** → X` induces a bounded linear projection `S = Q ∘ T : ℓ_∞(Γ) → ℓ_∞^c(Γ)`.
-3. **Pełczyński–Sudakov (1962) non-complementation**: By finite induction on `k : ℕ`, for every
-   uncountable `V ⊆ Γ` there is an uncountable `T_k ⊆ V` whose points `γ` each admit `k`
-   pairwise disjoint subsets `E_j ⊆ V` with `(S(1_{E_j}))(γ) = 1`. At `k = ⌊‖S‖⌋₊ + 1`, the
-   indicator `g = ∑_j 1_{E_j}` satisfies `‖g‖ ≤ 1` yet `(S g)(γ) = k > ‖S‖`, contradiction.
--/
+private abbrev W : Type :=
+  { t : Set ℕ // ({ s : Set ℕ | WellOrderingRel s t }).Countable }
 
-namespace MO244121
+private lemma not_countable_set_nat : ¬ Countable (Set ℕ) := by
+  intro h
+  haveI : Countable (Set ℕ) := h
+  obtain ⟨f, hf⟩ := exists_surjective_nat (Set ℕ)
+  let D : Set ℕ := { n : ℕ | n ∉ f n }
+  obtain ⟨n, hn⟩ := hf D
+  have h1 : n ∈ D ↔ n ∉ f n := Iff.rfl
+  rw [hn] at h1
+  tauto
 
-open scoped Topology ENNReal
-open Filter Set
+private def W_lt (a b : W) : Prop := WellOrderingRel a.1 b.1
+
+private lemma W_lt_wf : WellFounded W_lt :=
+  InvImage.wf Subtype.val (IsWellFounded.wf (r := WellOrderingRel))
+
+private lemma W_lt_trichotomous (a b : W) : W_lt a b ∨ a = b ∨ W_lt b a := by
+  rcases trichotomous (r := WellOrderingRel) a.1 b.1 with h | h | h
+  · exact Or.inl h
+  · exact Or.inr (Or.inl (Subtype.ext h))
+  · exact Or.inr (Or.inr h)
+
+private lemma W_not_countable : ¬ Countable W := by
+  intro hW
+  haveI : Countable W := hW
+  let U : Set (Set ℕ) := { t : Set ℕ | ¬ ({ s : Set ℕ | WellOrderingRel s t }).Countable }
+  have hU : U.Nonempty := by
+    by_contra hne
+    rw [Set.not_nonempty_iff_eq_empty] at hne
+    have hsurj : Function.Surjective (Subtype.val : W → Set ℕ) := by
+      intro t
+      have ht : t ∉ U := by rw [hne]; exact Set.notMem_empty t
+      simp only [U, Set.mem_setOf_eq, not_not] at ht
+      exact ⟨⟨t, ht⟩, rfl⟩
+    exact not_countable_set_nat hsurj.countable
+  let t0 := (IsWellFounded.wf (r := WellOrderingRel)).min U hU
+  have ht0_mem : t0 ∈ U := WellFounded.min_mem _ U hU
+  have hsub : { s : Set ℕ | WellOrderingRel s t0 } ⊆ Set.range (Subtype.val : W → Set ℕ) := by
+    intro s hs
+    by_contra hnot
+    have hsU : s ∈ U := by
+      intro hsc
+      exact hnot ⟨⟨s, hsc⟩, rfl⟩
+    exact WellFounded.not_lt_min (IsWellFounded.wf (r := WellOrderingRel)) U hsU hs
+  have hcnt : ({ s : Set ℕ | WellOrderingRel s t0 }).Countable :=
+    (Set.countable_range _).mono hsub
+  exact ht0_mem hcnt
+
+private lemma W_initial_countable (i0 : W) : ({ i : W | ¬ W_lt i0 i }).Countable := by
+  have hsub : Subtype.val '' { i : W | ¬ W_lt i0 i } ⊆
+      insert i0.1 { s : Set ℕ | WellOrderingRel s i0.1 } := by
+    rintro _ ⟨i, hi, rfl⟩
+    rcases W_lt_trichotomous i0 i with h | rfl | h
+    · exact absurd h hi
+    · exact Set.mem_insert _ _
+    · exact Set.mem_insert_of_mem _ h
+  have hcnt : (Subtype.val '' { i : W | ¬ W_lt i0 i }).Countable :=
+    (i0.2.insert i0.1).mono hsub
+  haveI : Countable (Subtype.val '' { i : W | ¬ W_lt i0 i }) := hcnt.to_subtype
+  exact Function.Injective.countable
+    (f := fun x : { i : W | ¬ W_lt i0 i } =>
+      (⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩ : Subtype.val '' { i : W | ¬ W_lt i0 i }))
+    (fun a b hab => by
+      have h : a.1.1 = b.1.1 := congrArg (fun z : Subtype.val '' { i : W | ¬ W_lt i0 i } => z.1) hab
+      exact Subtype.ext (Subtype.ext h))
+
+private noncomputable def kappa : W → Cardinal.{0} :=
+  W_lt_wf.fix fun i rec =>
+    Cardinal.mk (Set (ℕ × Option (∀ j : { j : W // W_lt j i }, (rec j.1 j.2).out)))
+
+private abbrev Z (i : W) : Type := (kappa i).out
+
+private abbrev Y (i : W) : Type := ∀ j : { j : W // W_lt j i }, Z j.1
+
+private lemma kappa_eq (i : W) :
+    kappa i = Cardinal.mk (Set (ℕ × Option (Y i))) := by
+  simpa [kappa, Y, Z] using
+    (W_lt_wf.fix_eq (fun i rec =>
+      Cardinal.mk (Set (ℕ × Option (∀ j : { j : W // W_lt j i }, (rec j.1 j.2).out)))) i)
+
+private noncomputable def equivZ (i : W) : Set (ℕ × Option (Y i)) ≃ Z i :=
+  Classical.choice (Cardinal.eq.mp (by rw [Cardinal.mk_out, kappa_eq]))
+
+private abbrev Gamma0 : Type := Σ i : W, Y i
+private abbrev Lambda0 : Type := ∀ i : W, Z i
+
+private def A0 (α : Lambda0) : Set Gamma0 :=
+  Set.range fun i : W => (⟨i, fun j => α j.1⟩ : Gamma0)
+
+private lemma A0_not_countable (α : Lambda0) : ¬ (A0 α).Countable := by
+  intro h
+  have hinj : Function.Injective (fun i : W => (⟨i, fun j => α j.1⟩ : Gamma0)) := by
+    intro a b hab
+    exact congrArg Sigma.fst hab
+  have hcnt : Countable W := by
+    haveI : Countable (A0 α) := h.to_subtype
+    exact Function.Injective.countable (f := fun i : W => (⟨⟨i, fun j => α j.1⟩, ⟨i, rfl⟩⟩ : A0 α))
+      (fun a b hab => hinj (congrArg Subtype.val hab))
+  exact W_not_countable hcnt
+
+private lemma A0_inter_countable {α β : Lambda0} (hne : α ≠ β) :
+    (A0 α ∩ A0 β).Countable := by
+  have hex : ∃ i0 : W, α i0 ≠ β i0 := by
+    by_contra hall
+    push_neg at hall
+    exact hne (funext hall)
+  obtain ⟨i0, hi0⟩ := hex
+  have hsub : A0 α ∩ A0 β ⊆
+      (fun i : W => (⟨i, fun j => α j.1⟩ : Gamma0)) '' { i : W | ¬ W_lt i0 i } := by
+    rintro γ ⟨⟨i, rfl⟩, ⟨i', hi'⟩⟩
+    have hii : i' = i := congrArg Sigma.fst hi'
+    rcases hii with rfl
+    refine ⟨i', ?_, rfl⟩
+    intro hlt
+    have hfun : (fun j : { j : W // W_lt j i' } => β j.1) =
+        (fun j : { j : W // W_lt j i' } => α j.1) := eq_of_heq (Sigma.mk.inj hi').2
+    have hval := congrFun hfun ⟨i0, hlt⟩
+    exact hi0 hval.symm
+  exact ((W_initial_countable i0).image _).mono hsub
+
+private lemma exists_large_fiber (F : Lambda0 → Gamma0) (k : ℕ) :
+    ∃ γ : Gamma0, ∃ S : Finset Lambda0, S.card = k ∧ ∀ α ∈ S, F α = γ := by
+  by_contra hno
+  push_neg at hno
+  have hbound : ∀ γ : Gamma0, ∃ f : Fin k → Option Lambda0,
+      ∀ α : Lambda0, F α = γ → ∃ t : Fin k, f t = some α := by
+    intro γ
+    have hfin : (F ⁻¹' {γ}).Finite := by
+      by_contra hinf
+      obtain ⟨S, hSsub, hScard⟩ := Set.Infinite.exists_subset_card_eq hinf k
+      obtain ⟨α, hα, hne⟩ := hno γ S hScard
+      exact hne (hSsub hα)
+    have hcard : hfin.toFinset.card < k := by
+      by_contra hge
+      push_neg at hge
+      obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hge
+      obtain ⟨α, hα, hne⟩ := hno γ S hScard
+      exact hne ((hfin.mem_toFinset).mp (hSsub hα))
+    let l := hfin.toFinset.toList
+    have hlen : l.length < k := by simpa [l] using hcard
+    refine ⟨fun t => l[t.1]?, ?_⟩
+    intro α hα
+    have hmem : α ∈ l := Finset.mem_toList.mpr (hfin.mem_toFinset.mpr hα)
+    obtain ⟨idx, hidx, hget⟩ := List.getElem_of_mem hmem
+    refine ⟨⟨idx, lt_trans hidx hlen⟩, ?_⟩
+    simp [List.getElem?_eq_getElem hidx, hget]
+  choose f hf using hbound
+  let z : ∀ i : W, Z i := fun i =>
+    let g : ℕ × Option (Y i) → Option (Z i) := fun p =>
+      if hn : p.1 < k then
+        match p.2 with
+        | some y => (f ⟨i, y⟩ ⟨p.1, hn⟩).map (fun α => α i)
+        | none => none
+      else none
+    let D : Set (ℕ × Option (Y i)) :=
+      { p | ∀ s : Z i, g p = some s → p ∉ (equivZ i).symm s }
+    equivZ i D
+  let αstar : Lambda0 := z
+  let γ0 := F αstar
+  obtain ⟨t, ht⟩ := hf γ0 αstar rfl
+  let i0 := γ0.1
+  let y0 := γ0.2
+  let p0 : ℕ × Option (Y i0) := (t.1, some y0)
+  have hgp0 : (if hn : p0.1 < k then
+      match p0.2 with
+      | some y => (f ⟨i0, y⟩ ⟨p0.1, hn⟩).map (fun α => α i0)
+      | none => none
+    else none) = some (z i0) := by
+    simp only [p0, t.2, ↓reduceDIte]
+    have hγeq : (⟨i0, y0⟩ : Gamma0) = γ0 := rfl
+    rw [hγeq, ht]
+    rfl
+  let D0 : Set (ℕ × Option (Y i0)) :=
+    { p | ∀ s : Z i0,
+      (if hn : p.1 < k then
+        match p.2 with
+        | some y => (f ⟨i0, y⟩ ⟨p.1, hn⟩).map (fun α => α i0)
+        | none => none
+      else none) = some s → p ∉ (equivZ i0).symm s }
+  have hz0 : z i0 = equivZ i0 D0 := rfl
+  have hiff : p0 ∈ D0 ↔ p0 ∉ D0 := by
+    constructor
+    · intro hp
+      have h1 := hp (z i0) hgp0
+      rw [hz0, Equiv.symm_apply_apply] at h1
+      exact h1
+    · intro hp s hs
+      rw [hgp0] at hs
+      have hsz : s = z i0 := Option.some.inj hs.symm
+      rw [hsz, hz0, Equiv.symm_apply_apply]
+      exact hp
+  tauto
+
+end UncountableAlmostDisjoint
+
+section CounterexampleSpace
+
+open scoped Classical
 
 universe u v
 
-/-! ### Section 1: `ℓ_∞(Γ)` and its closed subspace `ℓ_∞^c(Γ)` -/
+private abbrev Gamma : Type u := ULift.{u} Gamma0
 
-/-- Bounded real-valued functions on `Γ` as `lp (fun _ : Γ => ℝ) ⊤`. -/
-abbrev LInf (Γ : Type u) := lp (fun _ : Γ => ℝ) ⊤
+private abbrev Linf : Type u := lp (fun _ : Gamma.{u} => ℝ) ⊤
 
-lemma abs_apply_le_norm {Γ : Type u} (f : LInf Γ) (γ : Γ) : |f γ| ≤ ‖f‖ := by
-  simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm (by simp : (⊤ : ℝ≥0∞) ≠ 0) f γ
-
-/-- Construct an element of `LInf Γ` from a bounded function. -/
-noncomputable def mkLInf {Γ : Type u} (f : Γ → ℝ) (C : ℝ) (hf : ∀ γ, |f γ| ≤ C) : LInf Γ :=
-  ⟨f, memℓp_infty ⟨C, by rintro _ ⟨γ, rfl⟩; simpa [Real.norm_eq_abs] using hf γ⟩⟩
-
-@[simp] lemma mkLInf_apply {Γ : Type u} (f : Γ → ℝ) (C : ℝ) (hf : ∀ γ, |f γ| ≤ C) (γ : Γ) :
-    mkLInf f C hf γ = f γ := rfl
-
-lemma norm_mkLInf_le {Γ : Type u} (f : Γ → ℝ) (C : ℝ) (hC : 0 ≤ C) (hf : ∀ γ, |f γ| ≤ C) :
-    ‖mkLInf f C hf‖ ≤ C :=
-  lp.norm_le_of_forall_le hC fun γ => by simpa [Real.norm_eq_abs] using hf γ
-
-lemma lInf_sum_apply {Γ : Type u} {ι : Type*} (s : Finset ι) (f : ι → LInf Γ) (γ : Γ) :
-    (∑ i ∈ s, f i) γ = ∑ i ∈ s, f i γ := by
-  classical
+private lemma lp_sum_apply {ι : Type*} (s : Finset ι) (f : ι → Linf.{u}) (γ : Gamma.{u}) :
+    ((∑ i ∈ s, f i : Linf.{u}) : Gamma.{u} → ℝ) γ = ∑ i ∈ s, (f i : Gamma.{u} → ℝ) γ := by
   induction s using Finset.induction_on with
   | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
+  | insert a s ha ih => simp only [Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
 
-/-- Indicator function of a subset `A ⊆ Γ` inside `LInf Γ`. -/
-noncomputable def indLInf {Γ : Type u} (A : Set Γ) : LInf Γ :=
-  mkLInf (A.indicator (fun _ => (1 : ℝ))) 1 fun γ => by
-    by_cases h : γ ∈ A <;> simp [Set.indicator, h]
-
-@[simp] lemma indLInf_apply {Γ : Type u} (A : Set Γ) (γ : Γ) :
-    indLInf A γ = A.indicator (fun _ => (1 : ℝ)) γ := rfl
-
-/-- Pointwise nonnegativity in `LInf Γ`. -/
-def IsNonneg {Γ : Type u} (f : LInf Γ) : Prop := ∀ γ, 0 ≤ f γ
-
-lemma isNonneg_zero {Γ : Type u} : IsNonneg (0 : LInf Γ) := fun _ => by simp
-
-lemma isNonneg_add {Γ : Type u} {f g : LInf Γ} (hf : IsNonneg f) (hg : IsNonneg g) :
-    IsNonneg (f + g) := fun γ => by
-  simpa [lp.coeFn_add] using add_nonneg (hf γ) (hg γ)
-
-lemma isNonneg_smul {Γ : Type u} {c : ℝ} {f : LInf Γ} (hc : 0 ≤ c) (hf : IsNonneg f) :
-    IsNonneg (c • f) := fun γ => by
-  simpa [lp.coeFn_smul] using mul_nonneg hc (hf γ)
-
-/-- Positive part `max (f γ) 0` in `LInf Γ`. -/
-noncomputable def posPart {Γ : Type u} (f : LInf Γ) : LInf Γ :=
-  mkLInf (fun γ => max (f γ) 0) ‖f‖ fun γ => by
-    rw [abs_of_nonneg (le_max_right _ _)]
-    exact max_le (le_trans (le_abs_self _) (abs_apply_le_norm f γ)) (norm_nonneg f)
-
-/-- Negative part `max (-f γ) 0` in `LInf Γ`. -/
-noncomputable def negPart {Γ : Type u} (f : LInf Γ) : LInf Γ :=
-  mkLInf (fun γ => max (-f γ) 0) ‖f‖ fun γ => by
-    rw [abs_of_nonneg (le_max_right _ _)]
-    exact max_le (le_trans (neg_le_abs _) (abs_apply_le_norm f γ)) (norm_nonneg f)
-
-lemma posPart_isNonneg {Γ : Type u} (f : LInf Γ) : IsNonneg (posPart f) :=
-  fun _ => le_max_right _ _
-
-lemma negPart_isNonneg {Γ : Type u} (f : LInf Γ) : IsNonneg (negPart f) :=
-  fun _ => le_max_right _ _
-
-lemma norm_posPart_le {Γ : Type u} (f : LInf Γ) : ‖posPart f‖ ≤ ‖f‖ :=
-  norm_mkLInf_le _ ‖f‖ (norm_nonneg f) _
-
-lemma norm_negPart_le {Γ : Type u} (f : LInf Γ) : ‖negPart f‖ ≤ ‖f‖ :=
-  norm_mkLInf_le _ ‖f‖ (norm_nonneg f) _
-
-lemma eq_posPart_sub_negPart {Γ : Type u} (f : LInf Γ) : f = posPart f - negPart f := by
-  ext γ
-  simp only [lp.coeFn_sub, Pi.sub_apply, posPart, negPart, mkLInf_apply]
-  rcases le_total (f γ) 0 with h | h
-  · rw [max_eq_right h, max_eq_left (neg_nonneg.mpr h)]; ring
-  · rw [max_eq_left h, max_eq_right (neg_nonpos.mpr h)]; ring
-
-lemma support_posPart_subset {Γ : Type u} (f : LInf Γ) :
-    Function.support (posPart f : Γ → ℝ) ⊆ Function.support (f : Γ → ℝ) := by
-  intro γ hγ hf0
-  apply hγ
-  simp [posPart, hf0]
-
-lemma support_negPart_subset {Γ : Type u} (f : LInf Γ) :
-    Function.support (negPart f : Γ → ℝ) ⊆ Function.support (f : Γ → ℝ) := by
-  intro γ hγ hf0
-  apply hγ
-  simp [negPart, hf0]
-
-/-- The `ℝ`-submodule `ℓ_∞^c(Γ)` of countably supported bounded functions on `Γ`. -/
-def lInfCSubmodule (Γ : Type u) : Submodule ℝ (LInf Γ) where
-  carrier := { f : LInf Γ | (Function.support (f : Γ → ℝ)).Countable }
-  add_mem' {f g} hf hg := by
-    refine (hf.union hg).mono ?_
+private def countSuppSubmodule : Submodule ℝ Linf.{u} where
+  carrier := { x : Linf.{u} | (Function.support (x : Gamma.{u} → ℝ)).Countable }
+  add_mem' {x y} hx hy := by
+    refine (hx.union hy).mono ?_
     intro γ hγ
-    simp only [Set.mem_union, Function.mem_support]
+    simp only [Set.mem_union, Function.mem_support, lp.coeFn_add, Pi.add_apply] at hγ ⊢
     by_contra h
-    push Not at h
-    apply hγ
-    simp [h.1, h.2]
+    push_neg at h
+    exact hγ (by rw [h.1, h.2, add_zero])
   zero_mem' := by
-    have : Function.support ((0 : LInf Γ) : Γ → ℝ) = ∅ := by
-      rw [lp.coeFn_zero]
-      exact Function.support_zero
-    rw [Set.mem_ofPred_eq, this]
-    exact Set.countable_empty
-  smul_mem' c {f} hf := by
-    refine hf.mono ?_
-    intro γ hγ hf0
-    apply hγ
-    simp [lp.coeFn_smul, hf0]
-
-lemma isClosed_lInfC (Γ : Type u) : IsClosed (lInfCSubmodule Γ : Set (LInf Γ)) := by
-  rw [← closure_subset_iff_isClosed]
-  intro f hf
-  rw [Metric.mem_closure_iff] at hf
-  choose g hg_mem hg_dist using fun n : ℕ =>
-    hf (1 / ((n : ℝ) + 1)) (by positivity)
-  have hsupp : Function.support (f : Γ → ℝ) ⊆
-      ⋃ n : ℕ, Function.support ((g n : LInf Γ) : Γ → ℝ) := by
+    simp only [Set.mem_setOf_eq, lp.coeFn_zero, Function.support_zero, Set.countable_empty]
+  smul_mem' c {x} hx := by
+    refine hx.mono ?_
     intro γ hγ
-    by_contra hnot
-    simp only [Set.mem_iUnion, Function.mem_support, not_exists, not_not] at hnot
-    apply hγ
-    have hle : ∀ n : ℕ, |f γ| ≤ 1 / ((n : ℝ) + 1) := by
-      intro n
-      have h1 : |f γ - g n γ| ≤ ‖f - g n‖ := by
-        simpa [lp.coeFn_sub] using abs_apply_le_norm (f - g n) γ
-      rw [hnot n, sub_zero] at h1
-      exact h1.trans (le_of_lt (by simpa [dist_eq_norm] using hg_dist n))
-    have h0 : |f γ| ≤ 0 := by
-      by_contra hpos
-      push Not at hpos
-      obtain ⟨n, hn⟩ := exists_nat_gt (1 / |f γ|)
-      have hlt : 1 / ((n : ℝ) + 1) < |f γ| := by
-        rw [div_lt_iff₀ (by positivity)]
-        have h1 : 1 < |f γ| * (n : ℝ) := by
-          have := (div_lt_iff₀ hpos).mp hn
-          linarith
-        nlinarith
-      linarith [hle n]
-    exact abs_eq_zero.mp (le_antisymm h0 (abs_nonneg _))
-  exact (Set.countable_iUnion fun n => hg_mem n).mono hsupp
+    simp only [Function.mem_support, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at hγ ⊢
+    exact right_ne_zero_of_mul hγ
 
-/-- Opaque Banach-space wrapper `ℓ_∞^c(Γ)` preventing nested subtype unfolding during
-typeclass synthesis. -/
-def LInfC (Γ : Type u) : Type u := ↥(lInfCSubmodule Γ)
+private lemma isClosed_countSupp : IsClosed (countSuppSubmodule.{u} : Set Linf.{u}) := by
+  rw [← isSeqClosed_iff_isClosed]
+  intro seq x hseq htend
+  have hsub : Function.support (x : Gamma.{u} → ℝ) ⊆
+      ⋃ n : ℕ, Function.support ((seq n : Linf.{u}) : Gamma.{u} → ℝ) := by
+    intro γ hγ
+    simp only [Function.mem_support] at hγ
+    have hpos : 0 < |(x : Gamma.{u} → ℝ) γ| := abs_pos.mpr hγ
+    rw [Metric.tendsto_atTop] at htend
+    obtain ⟨N, hN⟩ := htend |(x : Gamma.{u} → ℝ) γ| hpos
+    refine Set.mem_iUnion.mpr ⟨N, ?_⟩
+    simp only [Function.mem_support]
+    intro hzero
+    have h1 := hN N le_rfl
+    rw [dist_eq_norm] at h1
+    have h2 : ‖(seq N - x : Linf.{u}) γ‖ ≤ ‖seq N - x‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero (seq N - x) γ
+    simp only [lp.coeFn_sub, Pi.sub_apply, hzero, zero_sub, norm_neg, Real.norm_eq_abs] at h2
+    linarith
+  exact (Set.countable_iUnion (fun n => hseq n)).mono hsub
 
-noncomputable instance instNormedAddCommGroupLInfC (Γ : Type u) : NormedAddCommGroup (LInfC Γ) :=
-  inferInstanceAs (NormedAddCommGroup ↥(lInfCSubmodule Γ))
+private abbrev X : Type u := countSuppSubmodule.{u}
 
-noncomputable instance instNormedSpaceLInfC (Γ : Type u) : NormedSpace ℝ (LInfC Γ) :=
-  inferInstanceAs (NormedSpace ℝ ↥(lInfCSubmodule Γ))
+private instance : CompleteSpace X.{u} :=
+  isClosed_countSupp.{u}.completeSpace_coe
 
-instance instCompleteSpaceLInfC (Γ : Type u) : CompleteSpace (LInfC Γ) :=
-  (isClosed_lInfC Γ).completeSpace_coe
+private noncomputable def mkLinf (g : Gamma.{u} → ℝ) (C : ℝ) (hC : ∀ γ, |g γ| ≤ C) : Linf.{u} :=
+  ⟨g, memℓp_infty ⟨C, by rintro _ ⟨γ, rfl⟩; simpa [Real.norm_eq_abs] using hC γ⟩⟩
 
-/-- Underlying element in `LInf Γ`. -/
-def LInfC.toLInf {Γ : Type u} (x : LInfC Γ) : LInf Γ := Subtype.val x
+private lemma norm_mkLinf_le (g : Gamma.{u} → ℝ) (C : ℝ) (hC0 : 0 ≤ C) (hC : ∀ γ, |g γ| ≤ C) :
+    ‖mkLinf g C hC‖ ≤ C := by
+  exact lp.norm_le_of_forall_le hC0 (fun γ => by simpa [mkLinf, Real.norm_eq_abs] using hC γ)
 
-/-- Countable-support property of `x : LInfC Γ`. -/
-lemma LInfC.countable_support {Γ : Type u} (x : LInfC Γ) :
-    (Function.support (x.toLInf : Γ → ℝ)).Countable := x.2
-
-/-- Constructor for `LInfC Γ`. -/
-def LInfC.mk {Γ : Type u} (f : LInf Γ) (hf : (Function.support (f : Γ → ℝ)).Countable) :
-    LInfC Γ := ⟨f, hf⟩
-
-@[simp] lemma LInfC.toLInf_mk {Γ : Type u} (f : LInf Γ)
-    (hf : (Function.support (f : Γ → ℝ)).Countable) : (LInfC.mk f hf).toLInf = f := rfl
-
-lemma LInfC.ext {Γ : Type u} {x y : LInfC Γ} (h : ∀ γ, x.toLInf γ = y.toLInf γ) : x = y :=
-  Subtype.ext (lp.ext (funext h))
-
-@[simp] lemma LInfC.toLInf_zero {Γ : Type u} : (0 : LInfC Γ).toLInf = 0 := rfl
-
-@[simp] lemma LInfC.toLInf_add {Γ : Type u} (x y : LInfC Γ) :
-    (x + y).toLInf = x.toLInf + y.toLInf := rfl
-
-@[simp] lemma LInfC.toLInf_sub {Γ : Type u} (x y : LInfC Γ) :
-    (x - y).toLInf = x.toLInf - y.toLInf := rfl
-
-@[simp] lemma LInfC.toLInf_neg {Γ : Type u} (x : LInfC Γ) :
-    (-x).toLInf = -x.toLInf := rfl
-
-@[simp] lemma LInfC.toLInf_smul {Γ : Type u} (c : ℝ) (x : LInfC Γ) :
-    (c • x).toLInf = c • x.toLInf := rfl
-
-lemma LInfC.toLInf_sum {Γ : Type u} {ι : Type*} (s : Finset ι) (f : ι → LInfC Γ) :
-    (∑ i ∈ s, f i).toLInf = ∑ i ∈ s, (f i).toLInf := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, LInfC.toLInf_add, ih]
-
-@[simp] lemma LInfC.norm_toLInf {Γ : Type u} (x : LInfC Γ) : ‖x.toLInf‖ = ‖x‖ := rfl
-
-/-- Pointwise nonnegativity in `LInfC Γ`. -/
-def IsNonnegC {Γ : Type u} (x : LInfC Γ) : Prop := IsNonneg x.toLInf
-
-lemma isNonnegC_zero {Γ : Type u} : IsNonnegC (0 : LInfC Γ) := isNonneg_zero
-
-lemma isNonnegC_add {Γ : Type u} {x y : LInfC Γ} (hx : IsNonnegC x) (hy : IsNonnegC y) :
-    IsNonnegC (x + y) := isNonneg_add hx hy
-
-lemma isNonnegC_smul {Γ : Type u} {c : ℝ} {x : LInfC Γ} (hc : 0 ≤ c) (hx : IsNonnegC x) :
-    IsNonnegC (c • x) := isNonneg_smul hc hx
-
-/-- Positive part inside `LInfC Γ`. -/
-noncomputable def posPartC {Γ : Type u} (x : LInfC Γ) : LInfC Γ :=
-  LInfC.mk (posPart x.toLInf) (x.countable_support.mono (support_posPart_subset x.toLInf))
-
-/-- Negative part inside `LInfC Γ`. -/
-noncomputable def negPartC {Γ : Type u} (x : LInfC Γ) : LInfC Γ :=
-  LInfC.mk (negPart x.toLInf) (x.countable_support.mono (support_negPart_subset x.toLInf))
-
-lemma posPartC_isNonneg {Γ : Type u} (x : LInfC Γ) : IsNonnegC (posPartC x) :=
-  posPart_isNonneg x.toLInf
-
-lemma negPartC_isNonneg {Γ : Type u} (x : LInfC Γ) : IsNonnegC (negPartC x) :=
-  negPart_isNonneg x.toLInf
-
-lemma eq_posPartC_sub_negPartC {Γ : Type u} (x : LInfC Γ) : x = posPartC x - negPartC x :=
-  Subtype.ext (eq_posPart_sub_negPart x.toLInf)
-
-lemma norm_posPartC_le {Γ : Type u} (x : LInfC Γ) : ‖posPartC x‖ ≤ ‖x‖ :=
-  norm_posPart_le x.toLInf
-
-lemma norm_negPartC_le {Γ : Type u} (x : LInfC Γ) : ‖negPartC x‖ ≤ ‖x‖ :=
-  norm_negPart_le x.toLInf
-
-/-- Pointwise minimum of `y` and nonnegative `x` inside `LInfC Γ`. -/
-noncomputable def minPartC {Γ : Type u} (y x : LInfC Γ) (hx : IsNonnegC x) : LInfC Γ :=
-  LInfC.mk
-    (mkLInf (fun γ => min (y.toLInf γ) (x.toLInf γ)) (max ‖y‖ ‖x‖) fun γ => by
-      have h1 : |y.toLInf γ| ≤ max ‖y‖ ‖x‖ :=
-        (abs_apply_le_norm y.toLInf γ).trans (le_max_left _ _)
-      have h2 : |x.toLInf γ| ≤ max ‖y‖ ‖x‖ :=
-        (abs_apply_le_norm x.toLInf γ).trans (le_max_right _ _)
-      rcases le_total (y.toLInf γ) (x.toLInf γ) with h | h
-      · rwa [min_eq_left h]
-      · rwa [min_eq_right h])
-    (y.countable_support.mono fun γ hγ => by
-      by_contra hy0
-      simp only [Function.mem_support, not_not] at hy0
-      apply hγ
-      simp only [mkLInf_apply, hy0]
-      exact min_eq_left (hx γ))
-
-/-- Restriction of `g : LInf Γ` to a countable set `A ⊆ Γ`, landing in `LInfC Γ`. -/
-noncomputable def restrictC {Γ : Type u} (g : LInf Γ) (A : Set Γ) (hA : A.Countable) : LInfC Γ :=
-  LInfC.mk
-    (mkLInf (A.indicator (g : Γ → ℝ)) ‖g‖ fun γ => by
-      by_cases h : γ ∈ A
-      · simp [Set.indicator, h, abs_apply_le_norm g γ]
-      · simp [Set.indicator, h, norm_nonneg g])
-    (hA.mono fun γ hγ => by
-      by_contra hnot
-      apply hγ
-      simp [Set.indicator, hnot])
-
-@[simp] lemma restrictC_apply {Γ : Type u} (g : LInf Γ) (A : Set Γ) (hA : A.Countable) (γ : Γ) :
-    (restrictC g A hA).toLInf γ = A.indicator (g : Γ → ℝ) γ := rfl
-
-lemma norm_restrictC_le {Γ : Type u} (g : LInf Γ) (A : Set Γ) (hA : A.Countable) :
-    ‖restrictC g A hA‖ ≤ ‖g‖ := by
-  rw [← LInfC.norm_toLInf]
-  refine lp.norm_le_of_forall_le (norm_nonneg g) fun γ => ?_
-  rw [Real.norm_eq_abs, restrictC_apply]
-  by_cases h : γ ∈ A
-  · simp [Set.indicator, h, abs_apply_le_norm g γ]
-  · simp [Set.indicator, h, norm_nonneg g]
-
-lemma restrictC_isNonneg {Γ : Type u} {g : LInf Γ} (hg : IsNonneg g) (A : Set Γ)
-    (hA : A.Countable) : IsNonnegC (restrictC g A hA) := fun γ => by
-  by_cases h : γ ∈ A <;> simp [restrictC_apply, Set.indicator, h, hg γ]
-
-/-- Indicator of a singleton `{γ₀}` in `LInfC Γ`. -/
-noncomputable def singleC {Γ : Type u} (γ₀ : Γ) : LInfC Γ :=
-  LInfC.mk (indLInf {γ₀}) ((Set.countable_singleton γ₀).mono fun γ hγ => by
-    by_contra hnot
-    apply hγ
-    simp [indLInf_apply, Set.indicator, hnot])
-
-/-! ### Section 2: Countably incomplete ultrafilter and ultrapower projection -/
-
-/-- A countably incomplete ultrafilter on `ULift.{v} ℕ`. -/
-noncomputable def countablyIncompleteUF : Ultrafilter (ULift.{v} ℕ) :=
-  (Ultrafilter.of (Filter.atTop : Filter ℕ)).map ULift.up
-
-lemma countablyIncompleteUF_witness :
-    ∃ s : ℕ → Set (ULift.{v} ℕ),
-      (∀ n, s n ∈ countablyIncompleteUF.{v}) ∧ ⋂ n, s n = ∅ := by
-  refine ⟨fun n => { i : ULift.{v} ℕ | n ≤ i.down }, ?_, ?_⟩
-  · intro n
-    change ULift.up ⁻¹' { i : ULift.{v} ℕ | n ≤ i.down } ∈
-      Ultrafilter.of (Filter.atTop : Filter ℕ)
-    exact Ultrafilter.of_le Filter.atTop (Filter.mem_atTop n)
-  · ext i
-    simp only [Set.mem_iInter, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_forall]
-    exact ⟨i.down + 1, by omega⟩
-
-/-- Coordinatewise ultralimit of a bounded `ULift.{v} ℕ`-family in `LInfC Γ`. -/
-noncomputable def ultralimCoord {Γ : Type u} (f : lp (fun _ : ULift.{v} ℕ => LInfC Γ) ⊤)
-    (γ : Γ) : ℝ :=
-  limUnder (countablyIncompleteUF.{v} : Filter (ULift.{v} ℕ))
-    (fun i => (f i).toLInf γ)
-
-lemma tendsto_ultralimCoord {Γ : Type u} (f : lp (fun _ : ULift.{v} ℕ => LInfC Γ) ⊤) (γ : Γ) :
-    Tendsto (fun i => (f i).toLInf γ)
-      (countablyIncompleteUF.{v} : Filter (ULift.{v} ℕ)) (𝓝 (ultralimCoord f γ)) ∧
-      |ultralimCoord f γ| ≤ ‖f‖ := by
-  set g : ULift.{v} ℕ → ℝ := fun i => (f i).toLInf γ
-  have hmem : ∀ i, g i ∈ Set.Icc (-‖f‖) ‖f‖ := by
-    intro i
-    have h1 : |g i| ≤ ‖f i‖ := abs_apply_le_norm (f i).toLInf γ
-    have h2 : ‖f i‖ ≤ ‖f‖ := lp.norm_apply_le_norm (by simp : (⊤ : ℝ≥0∞) ≠ 0) f i
-    exact abs_le.mp (h1.trans h2)
-  have hle : ((countablyIncompleteUF.{v}.map g : Ultrafilter ℝ) : Filter ℝ) ≤
-      𝓟 (Set.Icc (-‖f‖) ‖f‖) := by
-    rw [le_principal_iff]
-    change { i : ULift.{v} ℕ | g i ∈ Set.Icc (-‖f‖) ‖f‖ } ∈
-      (countablyIncompleteUF.{v} : Filter (ULift.{v} ℕ))
-    exact Filter.Eventually.of_forall hmem
-  obtain ⟨y, hyIcc, hy_le⟩ :=
-    isCompact_iff_ultrafilter_le_nhds.mp isCompact_Icc (countablyIncompleteUF.{v}.map g) hle
-  have ht : Tendsto g (countablyIncompleteUF.{v} : Filter (ULift.{v} ℕ)) (𝓝 y) := hy_le
-  have heq : ultralimCoord f γ = y := ht.limUnder_eq
-  rw [heq]
-  exact ⟨ht, abs_le.mpr hyIcc⟩
-
-/-- Bounded linear projection `lp (ULift.{v} ℕ → LInfC Γ) ⊤ →L[ℝ] LInfC Γ` via ultralimits. -/
-noncomputable def ultralimProj {Γ : Type u} :
-    lp (fun _ : ULift.{v} ℕ => LInfC Γ) ⊤ →L[ℝ] LInfC Γ := by
-  refine LinearMap.mkContinuous
-    { toFun := fun f =>
-        LInfC.mk (mkLInf (ultralimCoord f) ‖f‖ fun γ => (tendsto_ultralimCoord f γ).2) (by
-          refine (Set.countable_iUnion fun i : ULift.{v} ℕ => (f i).countable_support).mono ?_
-          intro γ hγ
-          by_contra hnot
-          simp only [Set.mem_iUnion, Function.mem_support, not_exists, not_not] at hnot
-          apply hγ
-          simp only [mkLInf_apply, ultralimCoord]
-          have hconst : (fun i => (f i).toLInf γ) = fun _ => (0 : ℝ) := funext hnot
-          rw [hconst]
-          exact tendsto_const_nhds.limUnder_eq)
-      map_add' := fun f g => by
-        apply LInfC.ext
-        intro γ
-        simp only [LInfC.toLInf_mk, LInfC.toLInf_add, lp.coeFn_add, Pi.add_apply, mkLInf_apply]
-        have hf := (tendsto_ultralimCoord f γ).1
-        have hg := (tendsto_ultralimCoord g γ).1
-        have hadd : Tendsto (fun i => ((f + g) i).toLInf γ)
-            (countablyIncompleteUF.{v} : Filter (ULift.{v} ℕ))
-            (𝓝 (ultralimCoord f γ + ultralimCoord g γ)) := by
-          simpa [lp.coeFn_add, LInfC.toLInf_add] using hf.add hg
-        exact hadd.limUnder_eq
-      map_smul' := fun c f => by
-        apply LInfC.ext
-        intro γ
-        simp only [LInfC.toLInf_mk, LInfC.toLInf_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-          RingHom.id_apply, mkLInf_apply]
-        have hf := (tendsto_ultralimCoord f γ).1
-        have hsmul : Tendsto (fun i => ((c • f) i).toLInf γ)
-            (countablyIncompleteUF.{v} : Filter (ULift.{v} ℕ))
-            (𝓝 (c * ultralimCoord f γ)) := by
-          simpa [lp.coeFn_smul, LInfC.toLInf_smul] using hf.const_smul c
-        exact hsmul.limUnder_eq }
-    1 fun f => by
-      rw [one_mul]
-      change ‖mkLInf (ultralimCoord f) ‖f‖ fun γ => (tendsto_ultralimCoord f γ).2‖ ≤ ‖f‖
-      exact norm_mkLInf_le _ ‖f‖ (norm_nonneg f) fun γ => (tendsto_ultralimCoord f γ).2
-
-lemma ultralimProj_const {Γ : Type u} (f : lp (fun _ : ULift.{v} ℕ => LInfC Γ) ⊤)
-    (x : LInfC Γ) (hf : ∀ i, f i = x) : ultralimProj f = x := by
-  apply LInfC.ext
-  intro γ
-  change ultralimCoord f γ = x.toLInf γ
-  simp only [ultralimCoord, hf]
-  exact tendsto_const_nhds.limUnder_eq
-
-lemma ultralimProj_null {Γ : Type u} (f : lp (fun _ : ULift.{v} ℕ => LInfC Γ) ⊤)
-    (hf : Tendsto (fun i => ‖f i‖) (countablyIncompleteUF.{v} : Filter (ULift.{v} ℕ)) (𝓝 0)) :
-    ultralimProj f = 0 := by
-  apply LInfC.ext
-  intro γ
-  change ultralimCoord f γ = 0
-  have ht : Tendsto (fun i => (f i).toLInf γ)
-      (countablyIncompleteUF.{v} : Filter (ULift.{v} ℕ)) (𝓝 0) :=
-    squeeze_zero_norm (fun i => by simpa [Real.norm_eq_abs] using abs_apply_le_norm (f i).toLInf γ)
-      hf
-  exact ht.limUnder_eq
-
-/-! ### Section 3: Jordan decomposition on `(LInfC Γ)*` and extension `T : LInf Γ → (LInfC Γ)**` -/
-
-/-- Positivity of a continuous linear functional on `LInfC Γ`. -/
-def IsPosDual {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) : Prop :=
-  ∀ x : LInfC Γ, IsNonnegC x → 0 ≤ μ x
-
-lemma isPosDual_mono {Γ : Type u} {μ : LInfC Γ →L[ℝ] ℝ} (hμ : IsPosDual μ)
-    {x y : LInfC Γ} (hxy : ∀ γ, x.toLInf γ ≤ y.toLInf γ) : μ x ≤ μ y := by
-  have hsub : IsNonnegC (y - x) := fun γ => by
-    change 0 ≤ y.toLInf γ - x.toLInf γ
-    linarith [hxy γ]
-  have h0 : 0 ≤ μ (y - x) := hμ (y - x) hsub
-  rw [map_sub] at h0
-  linarith
-
-/-- Positive-part value on nonnegative elements of `LInfC Γ`: `μ⁺(x) = sup_{0 ≤ y ≤ x} μ(y)`. -/
-noncomputable def posPartVal {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) (x : LInfC Γ) : ℝ :=
-  sSup { r : ℝ | ∃ y : LInfC Γ, IsNonnegC y ∧ (∀ γ, y.toLInf γ ≤ x.toLInf γ) ∧ r = μ y }
-
-lemma norm_le_of_nonneg_le {Γ : Type u} {y x : LInfC Γ} (hy0 : IsNonnegC y)
-    (hyx : ∀ γ, y.toLInf γ ≤ x.toLInf γ) : ‖y‖ ≤ ‖x‖ :=
-  lp.norm_le_of_forall_le (norm_nonneg x) fun γ => by
-    change |y.toLInf γ| ≤ ‖x‖
-    rw [abs_of_nonneg (hy0 γ)]
-    exact (hyx γ).trans ((le_abs_self _).trans (abs_apply_le_norm x.toLInf γ))
-
-lemma posPartVal_bddAbove {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) (x : LInfC Γ) :
-    BddAbove { r : ℝ | ∃ y : LInfC Γ,
-      IsNonnegC y ∧ (∀ γ, y.toLInf γ ≤ x.toLInf γ) ∧ r = μ y } := by
-  refine ⟨‖μ‖ * ‖x‖, ?_⟩
-  rintro _ ⟨y, hy0, hyx, rfl⟩
-  exact (le_abs_self _).trans ((μ.le_opNorm y).trans
-    (mul_le_mul_of_nonneg_left (norm_le_of_nonneg_le hy0 hyx) (norm_nonneg μ)))
-
-lemma posPartVal_nonempty {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) {x : LInfC Γ} (hx : IsNonnegC x) :
-    { r : ℝ | ∃ y : LInfC Γ,
-      IsNonnegC y ∧ (∀ γ, y.toLInf γ ≤ x.toLInf γ) ∧ r = μ y }.Nonempty :=
-  ⟨0, 0, isNonnegC_zero, fun γ => by simpa using hx γ, by simp⟩
-
-lemma posPartVal_nonneg {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) {x : LInfC Γ} (hx : IsNonnegC x) :
-    0 ≤ posPartVal μ x :=
-  le_csSup (posPartVal_bddAbove μ x)
-    ⟨0, isNonnegC_zero, fun γ => by simpa using hx γ, by simp⟩
-
-lemma le_posPartVal {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) {x : LInfC Γ} (hx : IsNonnegC x) :
-    μ x ≤ posPartVal μ x :=
-  le_csSup (posPartVal_bddAbove μ x) ⟨x, hx, fun _ => le_rfl, rfl⟩
-
-lemma posPartVal_le_norm {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) {x : LInfC Γ} (hx : IsNonnegC x) :
-    posPartVal μ x ≤ ‖μ‖ * ‖x‖ := by
-  refine csSup_le (posPartVal_nonempty μ hx) ?_
-  rintro _ ⟨y, hy0, hyx, rfl⟩
-  exact (le_abs_self _).trans ((μ.le_opNorm y).trans
-    (mul_le_mul_of_nonneg_left (norm_le_of_nonneg_le hy0 hyx) (norm_nonneg μ)))
-
-lemma posPartVal_add {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) {x₁ x₂ : LInfC Γ}
-    (hx₁ : IsNonnegC x₁) (hx₂ : IsNonnegC x₂) :
-    posPartVal μ (x₁ + x₂) = posPartVal μ x₁ + posPartVal μ x₂ := by
-  apply le_antisymm
-  · refine csSup_le (posPartVal_nonempty μ (isNonnegC_add hx₁ hx₂)) ?_
-    rintro _ ⟨y, hy0, hyx, rfl⟩
-    let y₁ : LInfC Γ := minPartC y x₁ hx₁
-    let y₂ : LInfC Γ := y - y₁
-    have hy₁0 : IsNonnegC y₁ := fun γ => le_min (hy0 γ) (hx₁ γ)
-    have hy₁le : ∀ γ, y₁.toLInf γ ≤ x₁.toLInf γ := fun γ => min_le_right _ _
-    have hy₂0 : IsNonnegC y₂ := fun γ => by
-      change 0 ≤ y.toLInf γ - min (y.toLInf γ) (x₁.toLInf γ)
-      linarith [min_le_left (y.toLInf γ) (x₁.toLInf γ)]
-    have hy₂le : ∀ γ, y₂.toLInf γ ≤ x₂.toLInf γ := fun γ => by
-      change y.toLInf γ - min (y.toLInf γ) (x₁.toLInf γ) ≤ x₂.toLInf γ
-      have hsum : y.toLInf γ ≤ x₁.toLInf γ + x₂.toLInf γ := by
-        simpa [LInfC.toLInf_add, lp.coeFn_add] using hyx γ
-      rcases le_total (y.toLInf γ) (x₁.toLInf γ) with h | h
-      · rw [min_eq_left h]; linarith [hx₂ γ]
-      · rw [min_eq_right h]; linarith
-    have hy_eq : y = y₁ + y₂ := by simp [y₂]
-    rw [hy_eq, map_add]
-    exact add_le_add
-      (le_csSup (posPartVal_bddAbove μ x₁) ⟨y₁, hy₁0, hy₁le, rfl⟩)
-      (le_csSup (posPartVal_bddAbove μ x₂) ⟨y₂, hy₂0, hy₂le, rfl⟩)
-  · have hstep : ∀ r₁ ∈ { r | ∃ y : LInfC Γ, IsNonnegC y ∧
-        (∀ γ, y.toLInf γ ≤ x₁.toLInf γ) ∧ r = μ y },
-        r₁ + posPartVal μ x₂ ≤ posPartVal μ (x₁ + x₂) := by
-      rintro _ ⟨y₁, hy₁0, hy₁le, rfl⟩
-      rw [← le_sub_iff_add_le']
-      refine csSup_le (posPartVal_nonempty μ hx₂) ?_
-      rintro _ ⟨y₂, hy₂0, hy₂le, rfl⟩
-      rw [le_sub_iff_add_le', ← map_add]
-      refine le_csSup (posPartVal_bddAbove μ (x₁ + x₂))
-        ⟨y₁ + y₂, isNonnegC_add hy₁0 hy₂0, fun γ => ?_, rfl⟩
-      simpa [LInfC.toLInf_add, lp.coeFn_add] using add_le_add (hy₁le γ) (hy₂le γ)
-    rw [← le_sub_iff_add_le]
-    refine csSup_le (posPartVal_nonempty μ hx₁) ?_
-    intro r₁ hr₁
-    rw [le_sub_iff_add_le]
-    exact hstep r₁ hr₁
-
-lemma posPartVal_smul {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) {c : ℝ} (hc : 0 ≤ c)
-    {x : LInfC Γ} (hx : IsNonnegC x) :
-    posPartVal μ (c • x) = c * posPartVal μ x := by
-  rcases eq_or_lt_of_le hc with rfl | hpos
-  · simp only [zero_smul, zero_mul]
-    apply le_antisymm
-    · simpa using posPartVal_le_norm μ isNonnegC_zero
-    · exact posPartVal_nonneg μ isNonnegC_zero
-  · apply le_antisymm
-    · refine csSup_le (posPartVal_nonempty μ (isNonnegC_smul hc hx)) ?_
-      rintro _ ⟨y, hy0, hyx, rfl⟩
-      have hmem : μ (c⁻¹ • y) ≤ posPartVal μ x := by
-        refine le_csSup (posPartVal_bddAbove μ x)
-          ⟨c⁻¹ • y, isNonnegC_smul (inv_nonneg.mpr hc) hy0, fun γ => ?_, rfl⟩
-        have h1 : y.toLInf γ ≤ c * x.toLInf γ := by
-          simpa [LInfC.toLInf_smul, lp.coeFn_smul] using hyx γ
-        change c⁻¹ * y.toLInf γ ≤ x.toLInf γ
-        rw [inv_mul_le_iff₀ hpos]
+private lemma exists_ultrapower_proj :
+    ∃ (I : Type v) (U : Ultrafilter I),
+      (∃ s : ℕ → Set I, (∀ n, s n ∈ U) ∧ ⋂ n, s n = ∅) ∧
+      ∃ P : lp (fun _ : I => X.{u}) ⊤ →L[ℝ] X.{u},
+        (∀ (f : lp (fun _ : I => X.{u}) ⊤) (x : X.{u}), (∀ i, f i = x) → P f = x) ∧
+        ∀ f : lp (fun _ : I => X.{u}) ⊤,
+          Filter.Tendsto (fun i => ‖f i‖) (U : Filter I) (nhds 0) → P f = 0 := by
+  let I : Type v := ULift.{v} ℕ
+  let F : Filter I := Filter.comap ULift.down Filter.atTop
+  have hFne : F.NeBot := Filter.comap_neBot (fun t ht => by
+    obtain ⟨n, hn⟩ := Filter.nonempty_of_mem ht
+    exact ⟨ULift.up n, hn⟩)
+  let U : Ultrafilter I := Ultrafilter.of F
+  have hUF : (U : Filter I) ≤ F := Ultrafilter.of_le F
+  refine ⟨I, U, ?_, ?_⟩
+  · refine ⟨fun n => { i : I | n ≤ i.down }, ?_, ?_⟩
+    · intro n
+      exact hUF ⟨Set.Ici n, Filter.Ici_mem_atTop n, fun i hi => hi⟩
+    · ext i
+      simp only [Set.mem_iInter, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_forall]
+      exact ⟨i.down + 1, Nat.not_succ_le_self i.down⟩
+  · have hcoord_tendsto : ∀ (f : lp (fun _ : I => X.{u}) ⊤) (γ : Gamma.{u}),
+        ∃ L : ℝ, |L| ≤ ‖f‖ ∧
+          Filter.Tendsto (fun i : I => ((f i).1 : Gamma.{u} → ℝ) γ) (U : Filter I) (nhds L) := by
+      intro f γ
+      have hmem : ∀ i : I, ((f i).1 : Gamma.{u} → ℝ) γ ∈ Set.Icc (-‖f‖) ‖f‖ := by
+        intro i
+        have h1 : |((f i).1 : Gamma.{u} → ℝ) γ| ≤ ‖(f i).1‖ := by
+          simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero (f i).1 γ
+        have h2 : ‖f i‖ ≤ ‖f‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero f i
+        exact abs_le.mp (le_trans h1 h2)
+      have hcompact : IsCompact (Set.Icc (-‖f‖) ‖f‖) := isCompact_Icc
+      have hmap : Filter.map (fun i : I => ((f i).1 : Gamma.{u} → ℝ) γ) (U : Filter I) ≤
+          Filter.principal (Set.Icc (-‖f‖) ‖f‖) := by
+        rw [Filter.le_principal_iff, Filter.mem_map]
+        exact Filter.univ_mem' hmem
+      obtain ⟨L, hLmem, hLtend⟩ := hcompact.ultrafilter_le_nhds
+        (U.map (fun i : I => ((f i).1 : Gamma.{u} → ℝ) γ)) hmap
+      exact ⟨L, abs_le.mpr hLmem, hLtend⟩
+    let Pfun : lp (fun _ : I => X.{u}) ⊤ → Gamma.{u} → ℝ :=
+      fun f γ => Filter.limUnder (U : Filter I) (fun i : I => ((f i).1 : Gamma.{u} → ℝ) γ)
+    have hPfun_tendsto : ∀ (f : lp (fun _ : I => X.{u}) ⊤) (γ : Gamma.{u}),
+        Filter.Tendsto (fun i : I => ((f i).1 : Gamma.{u} → ℝ) γ) (U : Filter I)
+          (nhds (Pfun f γ)) := by
+      intro f γ
+      obtain ⟨L, _, hL⟩ := hcoord_tendsto f γ
+      have heq : Pfun f γ = L := hL.limUnder_eq
+      rwa [heq]
+    have hPfun_bound : ∀ (f : lp (fun _ : I => X.{u}) ⊤) (γ : Gamma.{u}),
+        |Pfun f γ| ≤ ‖f‖ := by
+      intro f γ
+      obtain ⟨L, hLb, hL⟩ := hcoord_tendsto f γ
+      have heq : Pfun f γ = L := hL.limUnder_eq
+      rwa [heq]
+    have hPfun_supp : ∀ (f : lp (fun _ : I => X.{u}) ⊤),
+        (Function.support (Pfun f)).Countable := by
+      intro f
+      have hsub : Function.support (Pfun f) ⊆
+          ⋃ i : I, Function.support (((f i).1 : Linf.{u}) : Gamma.{u} → ℝ) := by
+        intro γ hγ
+        simp only [Function.mem_support] at hγ
+        by_contra hnot
+        simp only [Set.mem_iUnion, Function.mem_support, not_exists, not_not] at hnot
+        have h0 : Filter.Tendsto (fun i : I => ((f i).1 : Gamma.{u} → ℝ) γ) (U : Filter I) (nhds 0) := by
+          simpa [hnot] using tendsto_const_nhds (x := (0 : ℝ)) (f := (U : Filter I))
+        exact hγ (tendsto_nhds_unique (hPfun_tendsto f γ) h0)
+      have : Countable I := Function.Injective.countable (f := ULift.down) (fun _ _ h => ULift.ext _ _ h)
+      exact (Set.countable_iUnion (fun i => (f i).2)).mono hsub
+    let Plin : lp (fun _ : I => X.{u}) ⊤ →ₗ[ℝ] X.{u} :=
+      { toFun := fun f => ⟨mkLinf (Pfun f) ‖f‖ (hPfun_bound f), hPfun_supp f⟩
+        map_add' := fun f g => by
+          apply Subtype.ext; apply lp.ext; ext γ
+          have hf := hPfun_tendsto f γ
+          have hg := hPfun_tendsto g γ
+          have hfg := hPfun_tendsto (f + g) γ
+          have hadd : Filter.Tendsto (fun i : I => (((f + g) i).1 : Gamma.{u} → ℝ) γ)
+              (U : Filter I) (nhds (Pfun f γ + Pfun g γ)) := by
+            simpa using hf.add hg
+          exact tendsto_nhds_unique hfg hadd
+        map_smul' := fun c f => by
+          apply Subtype.ext; apply lp.ext; ext γ
+          have hf := hPfun_tendsto f γ
+          have hcf := hPfun_tendsto (c • f) γ
+          have hsmul : Filter.Tendsto (fun i : I => (((c • f) i).1 : Gamma.{u} → ℝ) γ)
+              (U : Filter I) (nhds (c * Pfun f γ)) := by
+            simpa using hf.const_mul c
+          exact tendsto_nhds_unique hcf hsmul }
+    let P : lp (fun _ : I => X.{u}) ⊤ →L[ℝ] X.{u} :=
+      Plin.mkContinuous 1 (fun f => by
+        rw [one_mul]
+        exact norm_mkLinf_le (Pfun f) ‖f‖ (norm_nonneg f) (hPfun_bound f))
+    refine ⟨P, ?_, ?_⟩
+    · intro f x hx
+      apply Subtype.ext; apply lp.ext; ext γ
+      have hf := hPfun_tendsto f γ
+      have hc : Filter.Tendsto (fun i : I => ((f i).1 : Gamma.{u} → ℝ) γ)
+          (U : Filter I) (nhds ((x.1 : Gamma.{u} → ℝ) γ)) := by
+        simpa [hx] using tendsto_const_nhds (x := (x.1 : Gamma.{u} → ℝ) γ) (f := (U : Filter I))
+      exact tendsto_nhds_unique hf hc
+    · intro f h0
+      apply Subtype.ext; apply lp.ext; ext γ
+      have hf := hPfun_tendsto f γ
+      have hzero : Filter.Tendsto (fun i : I => ((f i).1 : Gamma.{u} → ℝ) γ)
+          (U : Filter I) (nhds 0) := by
+        rw [tendsto_zero_iff_norm_tendsto_zero]
+        refine squeeze_zero (fun i => norm_nonneg _) (fun i => ?_) h0
+        have h1 : ‖((f i).1 : Gamma.{u} → ℝ) γ‖ ≤ ‖(f i).1‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero (f i).1 γ
         exact h1
-      rw [map_smul, smul_eq_mul] at hmem
-      have := mul_le_mul_of_nonneg_left hmem hc
-      rwa [← mul_assoc, mul_inv_cancel₀ (ne_of_gt hpos), one_mul] at this
-    · rw [← le_div_iff₀' hpos]
-      refine csSup_le (posPartVal_nonempty μ hx) ?_
-      rintro _ ⟨y, hy0, hyx, rfl⟩
-      rw [le_div_iff₀' hpos]
-      have hmem : μ (c • y) ≤ posPartVal μ (c • x) := by
-        refine le_csSup (posPartVal_bddAbove μ (c • x))
-          ⟨c • y, isNonnegC_smul hc hy0, fun γ => ?_, rfl⟩
-        simpa [LInfC.toLInf_smul, lp.coeFn_smul] using
-          mul_le_mul_of_nonneg_left (hyx γ) hc
-      simpa [map_smul, smul_eq_mul] using hmem
+      exact tendsto_nhds_unique hf hzero
 
-/-- Algebraic rearrangement helper for `a - b = c • (p - q)` (`c ≥ 0`). -/
-lemma balance_smul_nonneg {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {a b p q x : E} {c : ℝ} (h0 : c • x = a - b) (h1 : x = p - q) :
-    a + c • q = b + c • p := by
-  have hcomb : a - b = c • p - c • q := by
-    rw [← h0, ← smul_sub, ← h1]
-  have h2 : a - b + (b + c • q) = c • p - c • q + (b + c • q) :=
-    congrArg (· + (b + c • q)) hcomb
-  calc a + c • q = a - b + (b + c • q) := by abel
-    _ = c • p - c • q + (b + c • q) := h2
-    _ = b + c • p := by abel
+private lemma dual_countable_support (φ : X.{u} →L[ℝ] ℝ) :
+    ∃ C : Set Gamma.{u}, C.Countable ∧
+      ∀ y : X.{u}, Disjoint (Function.support (y.1 : Gamma.{u} → ℝ)) C → φ y = 0 := by
+  let P_m : ℕ → Finset X.{u} → Prop := fun m F =>
+    (∀ x ∈ F, ‖x‖ ≤ 1 ∧ (1 / ((m : ℝ) + 1)) ≤ |φ x|) ∧
+    (∀ x ∈ F, ∀ y ∈ F, x ≠ y →
+      Disjoint (Function.support (x.1 : Gamma.{u} → ℝ))
+               (Function.support (y.1 : Gamma.{u} → ℝ)))
+  have hcard_bound : ∀ m F, P_m m F → F.card ≤ Nat.ceil (((m : ℝ) + 1) * ‖φ‖) := by
+    intro m F ⟨h1, h2⟩
+    let z : X.{u} := ∑ x ∈ F, (if 0 ≤ φ x then (1 : ℝ) else -1) • x
+    have hz_norm : ‖z‖ ≤ 1 := by
+      change ‖z.1‖ ≤ 1
+      refine lp.norm_le_of_forall_le zero_le_one (fun γ => ?_)
+      have hval : (z.1 : Gamma.{u} → ℝ) γ =
+          ∑ x ∈ F, (if 0 ≤ φ x then (1 : ℝ) else -1) * (x.1 : Gamma.{u} → ℝ) γ := by
+        simp only [z, AddSubmonoidClass.coe_finset_sum, lp_sum_apply,
+          SetLike.val_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [Real.norm_eq_abs, hval]
+      by_cases hex : ∃ x ∈ F, (x.1 : Gamma.{u} → ℝ) γ ≠ 0
+      · obtain ⟨x0, hx0F, hx0ne⟩ := hex
+        have hsum : ∑ x ∈ F, (if 0 ≤ φ x then (1 : ℝ) else -1) * (x.1 : Gamma.{u} → ℝ) γ =
+            (if 0 ≤ φ x0 then (1 : ℝ) else -1) * (x0.1 : Gamma.{u} → ℝ) γ := by
+          refine Finset.sum_eq_single x0 (fun x hxF hxne => ?_) (fun hnot => absurd hx0F hnot)
+          have hdisj := h2 x hxF x0 hx0F hxne
+          have hzero : (x.1 : Gamma.{u} → ℝ) γ = 0 := by
+            by_contra hne
+            exact Set.disjoint_left.mp hdisj hne hx0ne
+          rw [hzero, mul_zero]
+        rw [hsum, abs_mul]
+        have hsgn : |if 0 ≤ φ x0 then (1 : ℝ) else -1| = 1 := by split_ifs <;> norm_num
+        rw [hsgn, one_mul]
+        have hx0_le : |(x0.1 : Gamma.{u} → ℝ) γ| ≤ ‖x0.1‖ := by
+          simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero x0.1 γ
+        exact le_trans hx0_le (h1 x0 hx0F).1
+      · push_neg at hex
+        have hsum : ∑ x ∈ F, (if 0 ≤ φ x then (1 : ℝ) else -1) * (x.1 : Gamma.{u} → ℝ) γ = 0 :=
+          Finset.sum_eq_zero (fun x hx => by rw [hex x hx, mul_zero])
+        rw [hsum, abs_zero]
+        exact zero_le_one
+    have hφz : (F.card : ℝ) * (1 / ((m : ℝ) + 1)) ≤ φ z := by
+      have heq : φ z = ∑ x ∈ F, |φ x| := by
+        simp only [z, map_sum, map_smul, smul_eq_mul]
+        refine Finset.sum_congr rfl (fun x _ => ?_)
+        split_ifs with h
+        · rw [one_mul, abs_of_nonneg h]
+        · rw [neg_one_mul, abs_of_neg (lt_of_not_ge h)]
+      rw [heq]
+      calc (F.card : ℝ) * (1 / ((m : ℝ) + 1))
+          = ∑ _x ∈ F, (1 / ((m : ℝ) + 1)) := by rw [Finset.sum_const, nsmul_eq_mul]
+        _ ≤ ∑ x ∈ F, |φ x| := Finset.sum_le_sum (fun x hx => (h1 x hx).2)
+    have hφz_ub : φ z ≤ ‖φ‖ := by
+      calc φ z ≤ |φ z| := le_abs_self _
+        _ ≤ ‖φ‖ * ‖z‖ := by simpa [Real.norm_eq_abs] using φ.le_opNorm z
+        _ ≤ ‖φ‖ * 1 := mul_le_mul_of_nonneg_left hz_norm (norm_nonneg φ)
+        _ = ‖φ‖ := mul_one _
+    have hmpos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+    have hreal : (F.card : ℝ) ≤ ((m : ℝ) + 1) * ‖φ‖ := by
+      have hcomb : (F.card : ℝ) / ((m : ℝ) + 1) ≤ ‖φ‖ := by
+        simpa [div_eq_mul_inv] using le_trans hφz hφz_ub
+      rwa [div_le_iff₀ hmpos, mul_comm] at hcomb
+    exact Nat.le_ceil _ |> fun h => by
+      exact_mod_cast le_trans hreal h
+  let maxCard : ℕ → ℕ := fun m =>
+    Nat.findGreatest (fun n => ∃ F : Finset X.{u}, P_m m F ∧ F.card = n)
+      (Nat.ceil (((m : ℝ) + 1) * ‖φ‖))
+  have hex_max : ∀ m, ∃ F : Finset X.{u}, P_m m F ∧ F.card = maxCard m := by
+    intro m
+    exact Nat.findGreatest_spec
+      (P := fun n => ∃ F : Finset X.{u}, P_m m F ∧ F.card = n)
+      (m := 0) (Nat.zero_le _)
+      ⟨∅, ⟨fun _ h => absurd h (Finset.notMem_empty _),
+        fun _ h => absurd h (Finset.notMem_empty _)⟩, rfl⟩
+  choose Fm hFm_P hFm_card using hex_max
+  let C : Set Gamma.{u} :=
+    ⋃ m : ℕ, ⋃ x ∈ Fm m, Function.support (x.1 : Gamma.{u} → ℝ)
+  refine ⟨C, ?_, ?_⟩
+  · refine Set.countable_iUnion (fun m => ?_)
+    exact (Fm m).countable_toSet.biUnion (fun x _ => x.2)
+  · intro y hdisj
+    by_contra hne
+    have hy0 : y ≠ 0 := fun h => hne (by rw [h, map_zero])
+    have hynorm : 0 < ‖y‖ := norm_pos_iff.mpr hy0
+    let y' : X.{u} := (‖y‖⁻¹) • y
+    have hy'norm : ‖y'‖ = 1 := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hynorm), inv_mul_cancel₀ hynorm.ne']
+    have hy'supp : Function.support (y'.1 : Gamma.{u} → ℝ) =
+        Function.support (y.1 : Gamma.{u} → ℝ) := by
+      ext γ
+      simp only [y', Function.mem_support, SetLike.val_smul, lp.coeFn_smul, Pi.smul_apply,
+        smul_eq_mul, ne_eq, mul_eq_zero, inv_eq_zero, hynorm.ne', false_or]
+    have hφy'pos : 0 < |φ y'| := by
+      rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.mpr hynorm)]
+      exact mul_pos (inv_pos.mpr hynorm) (abs_pos.mpr hne)
+    obtain ⟨m, hm⟩ := exists_nat_one_div_lt hφy'pos
+    have hy'notmem : y' ∉ Fm m := by
+      intro hmem
+      have hne0 : ∃ γ, (y'.1 : Gamma.{u} → ℝ) γ ≠ 0 := by
+        by_contra hall
+        push_neg at hall
+        have hy'z : y' = 0 := Subtype.ext (lp.ext (funext hall))
+        rw [hy'z, norm_zero] at hy'norm
+        exact zero_ne_one hy'norm
+      obtain ⟨γ, hγ⟩ := hne0
+      have hγC : γ ∈ C :=
+        Set.mem_iUnion.mpr ⟨m, Set.mem_iUnion₂.mpr ⟨y', hmem, hγ⟩⟩
+      have hγs : γ ∈ Function.support (y'.1 : Gamma.{u} → ℝ) := hγ
+      rw [hy'supp] at hγs
+      exact Set.disjoint_left.mp hdisj hγs hγC
+    have hP_ins : P_m m (insert y' (Fm m)) := by
+      refine ⟨?_, ?_⟩
+      · intro x hx
+        rcases Finset.mem_insert.mp hx with rfl | hxF
+        · exact ⟨le_of_eq hy'norm, le_of_lt hm⟩
+        · exact (hFm_P m).1 x hxF
+      · intro x hx z hz hxz
+        rcases Finset.mem_insert.mp hx with rfl | hxF <;>
+        rcases Finset.mem_insert.mp hz with rfl | hzF
+        · exact absurd rfl hxz
+        · rw [hy'supp]
+          refine hdisj.mono_right ?_
+          intro γ hγ
+          exact Set.mem_iUnion.mpr ⟨m, Set.mem_iUnion₂.mpr ⟨z, hzF, hγ⟩⟩
+        · rw [hy'supp]
+          refine hdisj.symm.mono_left ?_
+          intro γ hγ
+          exact Set.mem_iUnion.mpr ⟨m, Set.mem_iUnion₂.mpr ⟨x, hxF, hγ⟩⟩
+        · exact (hFm_P m).2 x hxF z hzF hxz
+    have hcard_ins : (insert y' (Fm m)).card = maxCard m + 1 := by
+      rw [Finset.card_insert_of_notMem hy'notmem, hFm_card m]
+    have hle_bound : maxCard m + 1 ≤ Nat.ceil (((m : ℝ) + 1) * ‖φ‖) := by
+      rw [← hcard_ins]
+      exact hcard_bound m (insert y' (Fm m)) hP_ins
+    have hle_max : maxCard m + 1 ≤ maxCard m :=
+      Nat.le_findGreatest (P := fun n => ∃ F : Finset X.{u}, P_m m F ∧ F.card = n)
+        hle_bound ⟨insert y' (Fm m), hP_ins, hcard_ins⟩
+    omega
 
-/-- Algebraic rearrangement helper for `a - b = (-d) • (p - q)` (`d = -c ≥ 0`). -/
-lemma balance_smul_nonpos {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {a b p q x : E} {c : ℝ} (h0 : c • x = a - b) (h1 : x = p - q) :
-    a + (-c) • p = b + (-c) • q := by
-  have hcomb : a - b = (-c) • q - (-c) • p := by
-    rw [← h0, h1, neg_smul, neg_smul, smul_sub]
-    abel
-  have h2 : a - b + (b + (-c) • p) = (-c) • q - (-c) • p + (b + (-c) • p) :=
-    congrArg (· + (b + (-c) • p)) hcomb
-  calc a + (-c) • p = a - b + (b + (-c) • p) := by abel
-    _ = (-c) • q - (-c) • p + (b + (-c) • p) := h2
-    _ = b + (-c) • q := by abel
+private noncomputable def restrictX (g : Linf.{u}) (C : Set Gamma.{u}) (hC : C.Countable) : X.{u} :=
+  ⟨mkLinf (fun γ => if γ ∈ C then (g : Gamma.{u} → ℝ) γ else 0) ‖g‖ (fun γ => by
+    split_ifs
+    · simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero g γ
+    · rw [abs_zero]; exact norm_nonneg g),
+   hC.mono (fun γ hγ => by
+     rw [Function.mem_support] at hγ
+     change (if γ ∈ C then (g : Gamma.{u} → ℝ) γ else 0) ≠ 0 at hγ
+     by_contra hnot
+     exact hγ (if_neg hnot))⟩
 
-/-- Positive part `μ⁺ : LInfC Γ →L[ℝ] ℝ` of a continuous linear functional `μ`. -/
-noncomputable def posDual {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) : LInfC Γ →L[ℝ] ℝ := by
-  refine LinearMap.mkContinuous
-    { toFun := fun x => posPartVal μ (posPartC x) - posPartVal μ (negPartC x)
-      map_add' := fun x₁ x₂ => by
-        have hbal : posPartC (x₁ + x₂) + negPartC x₁ + negPartC x₂ =
-            negPartC (x₁ + x₂) + posPartC x₁ + posPartC x₂ := by
-          have h0 := eq_posPartC_sub_negPartC (x₁ + x₂)
-          have h1 := eq_posPartC_sub_negPartC x₁
-          have h2 := eq_posPartC_sub_negPartC x₂
-          have hcomb : posPartC (x₁ + x₂) - negPartC (x₁ + x₂) =
-              (posPartC x₁ - negPartC x₁) + (posPartC x₂ - negPartC x₂) := by
-            rw [← h0, ← h1, ← h2]
-          have := congrArg (· + (negPartC (x₁ + x₂) + negPartC x₁ + negPartC x₂)) hcomb
-          abel_nf at this ⊢
-          exact this
-        have hv := congrArg (posPartVal μ) hbal
-        rw [posPartVal_add μ (isNonnegC_add (posPartC_isNonneg _) (negPartC_isNonneg _))
-              (negPartC_isNonneg _),
-            posPartVal_add μ (posPartC_isNonneg _) (negPartC_isNonneg _),
-            posPartVal_add μ (isNonnegC_add (negPartC_isNonneg _) (posPartC_isNonneg _))
-              (posPartC_isNonneg _),
-            posPartVal_add μ (negPartC_isNonneg _) (posPartC_isNonneg _)] at hv
-        linarith
-      map_smul' := fun c x => by
-        simp only [RingHom.id_apply, smul_eq_mul]
-        rcases le_total 0 c with hc | hc
-        · have hbal := balance_smul_nonneg
-            (eq_posPartC_sub_negPartC (c • x)) (eq_posPartC_sub_negPartC x)
-          have hv := congrArg (posPartVal μ) hbal
-          rw [posPartVal_add μ (posPartC_isNonneg _) (isNonnegC_smul hc (negPartC_isNonneg _)),
-              posPartVal_add μ (negPartC_isNonneg _) (isNonnegC_smul hc (posPartC_isNonneg _)),
-              posPartVal_smul μ hc (negPartC_isNonneg _),
-              posPartVal_smul μ hc (posPartC_isNonneg _)] at hv
-          linarith
-        · have hd : 0 ≤ -c := neg_nonneg.mpr hc
-          have hbal := balance_smul_nonpos
-            (eq_posPartC_sub_negPartC (c • x)) (eq_posPartC_sub_negPartC x)
-          have hv := congrArg (posPartVal μ) hbal
-          rw [posPartVal_add μ (posPartC_isNonneg _) (isNonnegC_smul hd (posPartC_isNonneg _)),
-              posPartVal_add μ (negPartC_isNonneg _) (isNonnegC_smul hd (negPartC_isNonneg _)),
-              posPartVal_smul μ hd (posPartC_isNonneg _),
-              posPartVal_smul μ hd (negPartC_isNonneg _)] at hv
-          linarith }
-    ‖μ‖ fun x => by
-      have hp0 := posPartVal_nonneg μ (posPartC_isNonneg x)
-      have hn0 := posPartVal_nonneg μ (negPartC_isNonneg x)
-      have hple : posPartVal μ (posPartC x) ≤ ‖μ‖ * ‖x‖ :=
-        (posPartVal_le_norm μ (posPartC_isNonneg x)).trans
-          (mul_le_mul_of_nonneg_left (norm_posPartC_le x) (norm_nonneg μ))
-      have hnle : posPartVal μ (negPartC x) ≤ ‖μ‖ * ‖x‖ :=
-        (posPartVal_le_norm μ (negPartC_isNonneg x)).trans
-          (mul_le_mul_of_nonneg_left (norm_negPartC_le x) (norm_nonneg μ))
-      change |posPartVal μ (posPartC x) - posPartVal μ (negPartC x)| ≤ ‖μ‖ * ‖x‖
-      rw [abs_le]
-      constructor <;> linarith
+private lemma restrictX_apply (g : Linf.{u}) (C : Set Gamma.{u}) (hC : C.Countable) (γ : Gamma.{u}) :
+    ((restrictX g C hC).1 : Gamma.{u} → ℝ) γ = if γ ∈ C then (g : Gamma.{u} → ℝ) γ else 0 := rfl
 
-lemma posDual_apply_nonneg {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) {x : LInfC Γ} (hx : IsNonnegC x) :
-    posDual μ x = posPartVal μ x := by
-  have hp : posPartC x = x := by
-    apply LInfC.ext; intro γ
-    change max (x.toLInf γ) 0 = x.toLInf γ
-    exact max_eq_left (hx γ)
-  have hn : negPartC x = 0 := by
-    apply LInfC.ext; intro γ
-    change max (-x.toLInf γ) 0 = 0
-    exact max_eq_right (neg_nonpos.mpr (hx γ))
-  change posPartVal μ (posPartC x) - posPartVal μ (negPartC x) = posPartVal μ x
-  rw [hp, hn]
-  have h0 : posPartVal μ 0 = 0 := by
-    apply le_antisymm
-    · simpa using posPartVal_le_norm μ isNonnegC_zero
-    · exact posPartVal_nonneg μ isNonnegC_zero
-  linarith
+private lemma norm_restrictX_le (g : Linf.{u}) (C : Set Gamma.{u}) (hC : C.Countable) :
+    ‖restrictX g C hC‖ ≤ ‖g‖ := by
+  change ‖(restrictX g C hC).1‖ ≤ ‖g‖
+  refine lp.norm_le_of_forall_le (norm_nonneg g) (fun γ => ?_)
+  rw [Real.norm_eq_abs, restrictX_apply]
+  split_ifs
+  · simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero g γ
+  · rw [abs_zero]; exact norm_nonneg g
 
-lemma posDual_isPos {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) : IsPosDual (posDual μ) := by
-  intro x hx
-  rw [posDual_apply_nonneg μ hx]
-  exact posPartVal_nonneg μ hx
-
-lemma norm_posDual_le {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) : ‖posDual μ‖ ≤ ‖μ‖ :=
-  LinearMap.mkContinuous_norm_le _ (norm_nonneg μ) _
-
-/-- Negative part `μ⁻ = μ⁺ - μ : LInfC Γ →L[ℝ] ℝ`. -/
-noncomputable def negDual {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) : LInfC Γ →L[ℝ] ℝ :=
-  posDual μ - μ
-
-lemma negDual_isPos {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) : IsPosDual (negDual μ) := by
-  intro x hx
-  change posDual μ x - μ x ≥ 0
-  rw [posDual_apply_nonneg μ hx]
-  linarith [le_posPartVal μ hx]
-
-lemma norm_negDual_le {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) : ‖negDual μ‖ ≤ 2 * ‖μ‖ := by
-  calc ‖posDual μ - μ‖ ≤ ‖posDual μ‖ + ‖μ‖ := norm_sub_le _ _
-    _ ≤ ‖μ‖ + ‖μ‖ := add_le_add (norm_posDual_le μ) le_rfl
-    _ = 2 * ‖μ‖ := by ring
-
-lemma eq_posDual_sub_negDual {Γ : Type u} (μ : LInfC Γ →L[ℝ] ℝ) :
-    μ = posDual μ - negDual μ := by
-  simp [negDual]
-
-/-- Countable-support supremum `Φ(g, ν) = sSup {ν(g · 1_A) | A.Countable}` for `g ≥ 0, ν ≥ 0`. -/
-noncomputable def extPosVal {Γ : Type u} (g : LInf Γ) (ν : LInfC Γ →L[ℝ] ℝ) : ℝ :=
-  sSup { r : ℝ | ∃ (A : Set Γ) (hA : A.Countable), r = ν (restrictC g A hA) }
-
-lemma extPosVal_bddAbove {Γ : Type u} (g : LInf Γ) (ν : LInfC Γ →L[ℝ] ℝ) :
-    BddAbove { r : ℝ | ∃ (A : Set Γ) (hA : A.Countable), r = ν (restrictC g A hA) } := by
-  refine ⟨‖ν‖ * ‖g‖, ?_⟩
-  rintro _ ⟨A, hA, rfl⟩
-  exact (le_abs_self _).trans ((ν.le_opNorm _).trans
-    (mul_le_mul_of_nonneg_left (norm_restrictC_le g A hA) (norm_nonneg ν)))
-
-lemma extPosVal_nonempty {Γ : Type u} (g : LInf Γ) (ν : LInfC Γ →L[ℝ] ℝ) :
-    { r : ℝ | ∃ (A : Set Γ) (hA : A.Countable), r = ν (restrictC g A hA) }.Nonempty :=
-  ⟨ν (restrictC g ∅ Set.countable_empty), ∅, Set.countable_empty, rfl⟩
-
-lemma extPosVal_nonneg {Γ : Type u} {g : LInf Γ} (hg : IsNonneg g)
-    {ν : LInfC Γ →L[ℝ] ℝ} (hν : IsPosDual ν) : 0 ≤ extPosVal g ν :=
-  le_trans (hν _ (restrictC_isNonneg hg ∅ Set.countable_empty))
-    (le_csSup (extPosVal_bddAbove g ν) ⟨∅, Set.countable_empty, rfl⟩)
-
-lemma extPosVal_le {Γ : Type u} (g : LInf Γ) (ν : LInfC Γ →L[ℝ] ℝ) :
-    extPosVal g ν ≤ ‖ν‖ * ‖g‖ := by
-  refine csSup_le (extPosVal_nonempty g ν) ?_
-  rintro _ ⟨A, hA, rfl⟩
-  exact (le_abs_self _).trans ((ν.le_opNorm _).trans
-    (mul_le_mul_of_nonneg_left (norm_restrictC_le g A hA) (norm_nonneg ν)))
-
-lemma restrictC_mono {Γ : Type u} {g : LInf Γ} (hg : IsNonneg g)
-    {A B : Set Γ} (hA : A.Countable) (hB : B.Countable) (hAB : A ⊆ B) :
-    ∀ γ, (restrictC g A hA).toLInf γ ≤ (restrictC g B hB).toLInf γ := by
-  intro γ
-  by_cases h : γ ∈ A
-  · simp [restrictC_apply, Set.indicator, h, hAB h]
-  · by_cases hb : γ ∈ B <;> simp [restrictC_apply, Set.indicator, h, hb, hg γ]
-
-lemma restrictC_add {Γ : Type u} (g₁ g₂ : LInf Γ) (A : Set Γ) (hA : A.Countable) :
-    restrictC (g₁ + g₂) A hA = restrictC g₁ A hA + restrictC g₂ A hA := by
-  apply LInfC.ext; intro γ
-  by_cases h : γ ∈ A <;> simp [restrictC_apply, Set.indicator, h]
-
-lemma restrictC_smul {Γ : Type u} (c : ℝ) (g : LInf Γ) (A : Set Γ) (hA : A.Countable) :
-    restrictC (c • g) A hA = c • restrictC g A hA := by
-  apply LInfC.ext; intro γ
-  by_cases h : γ ∈ A <;> simp [restrictC_apply, lp.coeFn_smul, Set.indicator, h]
-
-lemma extPosVal_add_right {Γ : Type u} {g : LInf Γ} (hg : IsNonneg g)
-    {ν₁ ν₂ : LInfC Γ →L[ℝ] ℝ} (hν₁ : IsPosDual ν₁) (hν₂ : IsPosDual ν₂) :
-    extPosVal g (ν₁ + ν₂) = extPosVal g ν₁ + extPosVal g ν₂ := by
-  apply le_antisymm
-  · refine csSup_le (extPosVal_nonempty g (ν₁ + ν₂)) ?_
-    rintro _ ⟨A, hA, rfl⟩
-    change ν₁ (restrictC g A hA) + ν₂ (restrictC g A hA) ≤ _
-    exact add_le_add
-      (le_csSup (extPosVal_bddAbove g ν₁) ⟨A, hA, rfl⟩)
-      (le_csSup (extPosVal_bddAbove g ν₂) ⟨A, hA, rfl⟩)
-  · rw [← le_sub_iff_add_le]
-    refine csSup_le (extPosVal_nonempty g ν₁) ?_
-    rintro _ ⟨A₁, hA₁, rfl⟩
-    rw [le_sub_iff_add_le, ← le_sub_iff_add_le']
-    refine csSup_le (extPosVal_nonempty g ν₂) ?_
-    rintro _ ⟨A₂, hA₂, rfl⟩
-    rw [le_sub_iff_add_le']
-    have hU : (A₁ ∪ A₂).Countable := hA₁.union hA₂
-    have h1 : ν₁ (restrictC g A₁ hA₁) ≤ ν₁ (restrictC g (A₁ ∪ A₂) hU) :=
-      isPosDual_mono hν₁ (restrictC_mono hg hA₁ hU Set.subset_union_left)
-    have h2 : ν₂ (restrictC g A₂ hA₂) ≤ ν₂ (restrictC g (A₁ ∪ A₂) hU) :=
-      isPosDual_mono hν₂ (restrictC_mono hg hA₂ hU Set.subset_union_right)
-    calc ν₁ (restrictC g A₁ hA₁) + ν₂ (restrictC g A₂ hA₂)
-        ≤ (ν₁ + ν₂) (restrictC g (A₁ ∪ A₂) hU) := add_le_add h1 h2
-      _ ≤ extPosVal g (ν₁ + ν₂) := le_csSup (extPosVal_bddAbove g (ν₁ + ν₂)) ⟨A₁ ∪ A₂, hU, rfl⟩
-
-lemma extPosVal_smul_right {Γ : Type u} {g : LInf Γ} (hg : IsNonneg g)
-    {c : ℝ} (hc : 0 ≤ c) (ν : LInfC Γ →L[ℝ] ℝ) :
-    extPosVal g (c • ν) = c * extPosVal g ν := by
-  rcases eq_or_lt_of_le hc with rfl | hpos
-  · simp only [zero_smul, zero_mul]
-    apply le_antisymm
-    · have h := extPosVal_le g 0
-      simpa only [norm_zero, zero_mul] using h
-    · exact extPosVal_nonneg hg (fun _ _ => le_rfl)
-  · apply le_antisymm
-    · refine csSup_le (extPosVal_nonempty g (c • ν)) ?_
-      rintro _ ⟨A, hA, rfl⟩
-      change c * ν (restrictC g A hA) ≤ _
-      exact mul_le_mul_of_nonneg_left (le_csSup (extPosVal_bddAbove g ν) ⟨A, hA, rfl⟩) hc
-    · rw [← le_div_iff₀' hpos]
-      refine csSup_le (extPosVal_nonempty g ν) ?_
-      rintro _ ⟨A, hA, rfl⟩
-      rw [le_div_iff₀' hpos]
-      exact le_csSup (extPosVal_bddAbove g (c • ν)) ⟨A, hA, rfl⟩
-
-lemma extPosVal_add_left {Γ : Type u} {g₁ g₂ : LInf Γ} (hg₁ : IsNonneg g₁) (hg₂ : IsNonneg g₂)
-    {ν : LInfC Γ →L[ℝ] ℝ} (hν : IsPosDual ν) :
-    extPosVal (g₁ + g₂) ν = extPosVal g₁ ν + extPosVal g₂ ν := by
-  apply le_antisymm
-  · refine csSup_le (extPosVal_nonempty (g₁ + g₂) ν) ?_
-    rintro _ ⟨A, hA, rfl⟩
-    rw [restrictC_add, map_add]
-    exact add_le_add
-      (le_csSup (extPosVal_bddAbove g₁ ν) ⟨A, hA, rfl⟩)
-      (le_csSup (extPosVal_bddAbove g₂ ν) ⟨A, hA, rfl⟩)
-  · rw [← le_sub_iff_add_le]
-    refine csSup_le (extPosVal_nonempty g₁ ν) ?_
-    rintro _ ⟨A₁, hA₁, rfl⟩
-    rw [le_sub_iff_add_le, ← le_sub_iff_add_le']
-    refine csSup_le (extPosVal_nonempty g₂ ν) ?_
-    rintro _ ⟨A₂, hA₂, rfl⟩
-    rw [le_sub_iff_add_le']
-    have hU : (A₁ ∪ A₂).Countable := hA₁.union hA₂
-    have h1 := isPosDual_mono hν (restrictC_mono hg₁ hA₁ hU Set.subset_union_left)
-    have h2 := isPosDual_mono hν (restrictC_mono hg₂ hA₂ hU Set.subset_union_right)
-    calc ν (restrictC g₁ A₁ hA₁) + ν (restrictC g₂ A₂ hA₂)
-        ≤ ν (restrictC (g₁ + g₂) (A₁ ∪ A₂) hU) := by
-          rw [restrictC_add, map_add]; exact add_le_add h1 h2
-      _ ≤ extPosVal (g₁ + g₂) ν :=
-          le_csSup (extPosVal_bddAbove (g₁ + g₂) ν) ⟨A₁ ∪ A₂, hU, rfl⟩
-
-lemma extPosVal_smul_left {Γ : Type u} {c : ℝ} (hc : 0 ≤ c) (g : LInf Γ)
-    {ν : LInfC Γ →L[ℝ] ℝ} (hν : IsPosDual ν) :
-    extPosVal (c • g) ν = c * extPosVal g ν := by
-  rcases eq_or_lt_of_le hc with rfl | hpos
-  · simp only [zero_smul, zero_mul]
-    apply le_antisymm
-    · have h := extPosVal_le 0 ν
-      simpa only [norm_zero, mul_zero] using h
-    · exact extPosVal_nonneg isNonneg_zero hν
-  · apply le_antisymm
-    · refine csSup_le (extPosVal_nonempty (c • g) ν) ?_
-      rintro _ ⟨A, hA, rfl⟩
-      rw [restrictC_smul, map_smul, smul_eq_mul]
-      exact mul_le_mul_of_nonneg_left (le_csSup (extPosVal_bddAbove g ν) ⟨A, hA, rfl⟩) hc
-    · rw [← le_div_iff₀' hpos]
-      refine csSup_le (extPosVal_nonempty g ν) ?_
-      rintro _ ⟨A, hA, rfl⟩
-      rw [le_div_iff₀' hpos]
-      have h1 : ν (restrictC (c • g) A hA) ≤ extPosVal (c • g) ν :=
-        le_csSup (extPosVal_bddAbove (c • g) ν) ⟨A, hA, rfl⟩
-      rwa [restrictC_smul, map_smul, smul_eq_mul] at h1
-
-lemma extPosVal_of_mem {Γ : Type u} {x : LInfC Γ} (hx : IsNonnegC x)
-    {ν : LInfC Γ →L[ℝ] ℝ} (hν : IsPosDual ν) :
-    extPosVal x.toLInf ν = ν x := by
-  apply le_antisymm
-  · refine csSup_le (extPosVal_nonempty x.toLInf ν) ?_
-    rintro _ ⟨A, hA, rfl⟩
-    refine isPosDual_mono hν fun γ => ?_
-    by_cases h : γ ∈ A <;> simp [restrictC_apply, Set.indicator, h, hx γ]
-  · have hxeq : restrictC x.toLInf (Function.support (x.toLInf : Γ → ℝ)) x.countable_support = x := by
-      apply LInfC.ext; intro γ
-      rw [restrictC_apply]
-      by_cases h : x.toLInf γ = 0
-      · simp [Set.indicator, Function.mem_support, h]
-      · simp [Set.indicator, Function.mem_support, h]
-    calc ν x = ν (restrictC x.toLInf (Function.support (x.toLInf : Γ → ℝ)) x.countable_support) := by
-            rw [hxeq]
-      _ ≤ extPosVal x.toLInf ν :=
-            le_csSup (extPosVal_bddAbove x.toLInf ν)
-              ⟨Function.support (x.toLInf : Γ → ℝ), x.countable_support, rfl⟩
-
-/-- Bidual element `T₊(g) ∈ (LInfC Γ)**` for nonnegative `g ∈ LInf Γ`. -/
-noncomputable def extOfNonneg {Γ : Type u} (g : LInf Γ) (hg : IsNonneg g) :
-    (LInfC Γ →L[ℝ] ℝ) →L[ℝ] ℝ := by
-  refine LinearMap.mkContinuous
-    { toFun := fun μ => extPosVal g (posDual μ) - extPosVal g (negDual μ)
-      map_add' := fun μ₁ μ₂ => by
-        have hbal : posDual (μ₁ + μ₂) + negDual μ₁ + negDual μ₂ =
-            negDual (μ₁ + μ₂) + posDual μ₁ + posDual μ₂ := by
-          have h0 := eq_posDual_sub_negDual (μ₁ + μ₂)
-          have h1 := eq_posDual_sub_negDual μ₁
-          have h2 := eq_posDual_sub_negDual μ₂
-          have hcomb : posDual (μ₁ + μ₂) - negDual (μ₁ + μ₂) =
-              (posDual μ₁ - negDual μ₁) + (posDual μ₂ - negDual μ₂) := by
-            rw [← h0, ← h1, ← h2]
-          have := congrArg (· + (negDual (μ₁ + μ₂) + negDual μ₁ + negDual μ₂)) hcomb
-          abel_nf at this ⊢
-          exact this
-        have hv := congrArg (extPosVal g) hbal
-        have hp_add : ∀ {a b : LInfC Γ →L[ℝ] ℝ}, IsPosDual a → IsPosDual b → IsPosDual (a + b) :=
-          fun ha hb x hx => add_nonneg (ha x hx) (hb x hx)
-        rw [extPosVal_add_right hg (hp_add (posDual_isPos _) (negDual_isPos _)) (negDual_isPos _),
-            extPosVal_add_right hg (posDual_isPos _) (negDual_isPos _),
-            extPosVal_add_right hg (hp_add (negDual_isPos _) (posDual_isPos _)) (posDual_isPos _),
-            extPosVal_add_right hg (negDual_isPos _) (posDual_isPos _)] at hv
-        linarith
-      map_smul' := fun c μ => by
-        simp only [RingHom.id_apply, smul_eq_mul]
-        have hp_smul : ∀ {r : ℝ} {a : LInfC Γ →L[ℝ] ℝ}, 0 ≤ r → IsPosDual a → IsPosDual (r • a) :=
-          fun hr ha x hx => mul_nonneg hr (ha x hx)
-        rcases le_total 0 c with hc | hc
-        · have hbal := balance_smul_nonneg
-            (eq_posDual_sub_negDual (c • μ)) (eq_posDual_sub_negDual μ)
-          have hv := congrArg (extPosVal g) hbal
-          rw [extPosVal_add_right hg (posDual_isPos _) (hp_smul hc (negDual_isPos _)),
-              extPosVal_add_right hg (negDual_isPos _) (hp_smul hc (posDual_isPos _)),
-              extPosVal_smul_right hg hc (negDual μ),
-              extPosVal_smul_right hg hc (posDual μ)] at hv
-          linarith
-        · have hd : 0 ≤ -c := neg_nonneg.mpr hc
-          have hbal := balance_smul_nonpos
-            (eq_posDual_sub_negDual (c • μ)) (eq_posDual_sub_negDual μ)
-          have hv := congrArg (extPosVal g) hbal
-          rw [extPosVal_add_right hg (posDual_isPos _) (hp_smul hd (posDual_isPos _)),
-              extPosVal_add_right hg (negDual_isPos _) (hp_smul hd (negDual_isPos _)),
-              extPosVal_smul_right hg hd (posDual μ),
-              extPosVal_smul_right hg hd (negDual μ)] at hv
-          linarith }
-    (3 * ‖g‖) fun μ => by
-      have hp0 := extPosVal_nonneg hg (posDual_isPos μ)
-      have hn0 := extPosVal_nonneg hg (negDual_isPos μ)
-      have hple : extPosVal g (posDual μ) ≤ ‖μ‖ * ‖g‖ :=
-        (extPosVal_le g (posDual μ)).trans
-          (mul_le_mul_of_nonneg_right (norm_posDual_le μ) (norm_nonneg g))
-      have hnle : extPosVal g (negDual μ) ≤ 2 * ‖μ‖ * ‖g‖ :=
-        (extPosVal_le g (negDual μ)).trans
-          (mul_le_mul_of_nonneg_right (norm_negDual_le μ) (norm_nonneg g))
-      change |extPosVal g (posDual μ) - extPosVal g (negDual μ)| ≤ 3 * ‖g‖ * ‖μ‖
-      rw [abs_le]
-      constructor <;> nlinarith [norm_nonneg μ, norm_nonneg g]
-
-lemma norm_extOfNonneg_le {Γ : Type u} (g : LInf Γ) (hg : IsNonneg g) :
-    ‖extOfNonneg g hg‖ ≤ 3 * ‖g‖ :=
-  LinearMap.mkContinuous_norm_le _ (by positivity) _
-
-lemma extOfNonneg_add {Γ : Type u} {g₁ g₂ : LInf Γ} (hg₁ : IsNonneg g₁) (hg₂ : IsNonneg g₂) :
-    extOfNonneg (g₁ + g₂) (isNonneg_add hg₁ hg₂) = extOfNonneg g₁ hg₁ + extOfNonneg g₂ hg₂ := by
-  ext μ
-  change extPosVal (g₁ + g₂) (posDual μ) - extPosVal (g₁ + g₂) (negDual μ) =
-    (extPosVal g₁ (posDual μ) - extPosVal g₁ (negDual μ)) +
-    (extPosVal g₂ (posDual μ) - extPosVal g₂ (negDual μ))
-  rw [extPosVal_add_left hg₁ hg₂ (posDual_isPos μ), extPosVal_add_left hg₁ hg₂ (negDual_isPos μ)]
-  ring
-
-lemma extOfNonneg_smul {Γ : Type u} {c : ℝ} (hc : 0 ≤ c) {g : LInf Γ} (hg : IsNonneg g) :
-    extOfNonneg (c • g) (isNonneg_smul hc hg) = c • extOfNonneg g hg := by
-  ext μ
-  change extPosVal (c • g) (posDual μ) - extPosVal (c • g) (negDual μ) =
-    c * (extPosVal g (posDual μ) - extPosVal g (negDual μ))
-  rw [extPosVal_smul_left hc g (posDual_isPos μ), extPosVal_smul_left hc g (negDual_isPos μ)]
-  ring
-
-lemma extOfNonneg_eq_of_eq {Γ : Type u} {g₁ g₂ : LInf Γ} (hg₁ : IsNonneg g₁) (hg₂ : IsNonneg g₂)
-    (h : g₁ = g₂) : extOfNonneg g₁ hg₁ = extOfNonneg g₂ hg₂ := by
-  subst h; rfl
-
-/-- Bounded linear extension `T : LInf Γ →L[ℝ] (LInfC Γ)**` extending `inclusionInDoubleDual`. -/
-noncomputable def extBidual {Γ : Type u} :
-    LInf Γ →L[ℝ] ((LInfC Γ →L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  refine LinearMap.mkContinuous
-    { toFun := fun g =>
-        extOfNonneg (posPart g) (posPart_isNonneg g) -
-        extOfNonneg (negPart g) (negPart_isNonneg g)
-      map_add' := fun g₁ g₂ => by
-        have hbal : posPart (g₁ + g₂) + negPart g₁ + negPart g₂ =
-            negPart (g₁ + g₂) + posPart g₁ + posPart g₂ := by
-          have h0 := eq_posPart_sub_negPart (g₁ + g₂)
-          have h1 := eq_posPart_sub_negPart g₁
-          have h2 := eq_posPart_sub_negPart g₂
-          have hcomb : posPart (g₁ + g₂) - negPart (g₁ + g₂) =
-              (posPart g₁ - negPart g₁) + (posPart g₂ - negPart g₂) := by
-            rw [← h0, ← h1, ← h2]
-          have := congrArg (· + (negPart (g₁ + g₂) + negPart g₁ + negPart g₂)) hcomb
-          abel_nf at this ⊢
-          exact this
-        have heq := extOfNonneg_eq_of_eq
-          (isNonneg_add (isNonneg_add (posPart_isNonneg _) (negPart_isNonneg _))
-            (negPart_isNonneg _))
-          (isNonneg_add (isNonneg_add (negPart_isNonneg _) (posPart_isNonneg _))
-            (posPart_isNonneg _)) hbal
-        rw [extOfNonneg_add (isNonneg_add (posPart_isNonneg _) (negPart_isNonneg _))
-              (negPart_isNonneg _),
-            extOfNonneg_add (posPart_isNonneg _) (negPart_isNonneg _),
-            extOfNonneg_add (isNonneg_add (negPart_isNonneg _) (posPart_isNonneg _))
-              (posPart_isNonneg _),
-            extOfNonneg_add (negPart_isNonneg _) (posPart_isNonneg _)] at heq
-        ext μ
-        have hμ := congrArg (fun F => F μ) heq
-        change extOfNonneg (posPart (g₁ + g₂)) (posPart_isNonneg _) μ -
-            extOfNonneg (negPart (g₁ + g₂)) (negPart_isNonneg _) μ =
-          (extOfNonneg (posPart g₁) (posPart_isNonneg _) μ -
-            extOfNonneg (negPart g₁) (negPart_isNonneg _) μ) +
-          (extOfNonneg (posPart g₂) (posPart_isNonneg _) μ -
-            extOfNonneg (negPart g₂) (negPart_isNonneg _) μ)
-        have hμ' : extOfNonneg (posPart (g₁ + g₂)) (posPart_isNonneg _) μ +
-            extOfNonneg (negPart g₁) (negPart_isNonneg _) μ +
-            extOfNonneg (negPart g₂) (negPart_isNonneg _) μ =
-            extOfNonneg (negPart (g₁ + g₂)) (negPart_isNonneg _) μ +
-            extOfNonneg (posPart g₁) (posPart_isNonneg _) μ +
-            extOfNonneg (posPart g₂) (posPart_isNonneg _) μ := hμ
-        linarith
-      map_smul' := fun c g => by
-        simp only [RingHom.id_apply]
-        rcases le_total 0 c with hc | hc
-        · have hbal := balance_smul_nonneg
-            (eq_posPart_sub_negPart (c • g)) (eq_posPart_sub_negPart g)
-          have heq := extOfNonneg_eq_of_eq
-            (isNonneg_add (posPart_isNonneg _) (isNonneg_smul hc (negPart_isNonneg _)))
-            (isNonneg_add (negPart_isNonneg _) (isNonneg_smul hc (posPart_isNonneg _))) hbal
-          rw [extOfNonneg_add (posPart_isNonneg _) (isNonneg_smul hc (negPart_isNonneg _)),
-              extOfNonneg_add (negPart_isNonneg _) (isNonneg_smul hc (posPart_isNonneg _)),
-              extOfNonneg_smul hc (negPart_isNonneg _),
-              extOfNonneg_smul hc (posPart_isNonneg _)] at heq
-          ext μ
-          have hμ := congrArg (fun F => F μ) heq
-          change extOfNonneg (posPart (c • g)) (posPart_isNonneg _) μ -
-              extOfNonneg (negPart (c • g)) (negPart_isNonneg _) μ =
-            c * (extOfNonneg (posPart g) (posPart_isNonneg _) μ -
-              extOfNonneg (negPart g) (negPart_isNonneg _) μ)
-          have hμ' : extOfNonneg (posPart (c • g)) (posPart_isNonneg _) μ +
-              c * extOfNonneg (negPart g) (negPart_isNonneg _) μ =
-              extOfNonneg (negPart (c • g)) (negPart_isNonneg _) μ +
-              c * extOfNonneg (posPart g) (posPart_isNonneg _) μ := hμ
-          linarith
-        · have hd : 0 ≤ -c := neg_nonneg.mpr hc
-          have hbal := balance_smul_nonpos
-            (eq_posPart_sub_negPart (c • g)) (eq_posPart_sub_negPart g)
-          have heq := extOfNonneg_eq_of_eq
-            (isNonneg_add (posPart_isNonneg _) (isNonneg_smul hd (posPart_isNonneg _)))
-            (isNonneg_add (negPart_isNonneg _) (isNonneg_smul hd (negPart_isNonneg _))) hbal
-          rw [extOfNonneg_add (posPart_isNonneg _) (isNonneg_smul hd (posPart_isNonneg _)),
-              extOfNonneg_add (negPart_isNonneg _) (isNonneg_smul hd (negPart_isNonneg _)),
-              extOfNonneg_smul hd (posPart_isNonneg _),
-              extOfNonneg_smul hd (negPart_isNonneg _)] at heq
-          ext μ
-          have hμ := congrArg (fun F => F μ) heq
-          change extOfNonneg (posPart (c • g)) (posPart_isNonneg _) μ -
-              extOfNonneg (negPart (c • g)) (negPart_isNonneg _) μ =
-            c * (extOfNonneg (posPart g) (posPart_isNonneg _) μ -
-              extOfNonneg (negPart g) (negPart_isNonneg _) μ)
-          have hμ' : extOfNonneg (posPart (c • g)) (posPart_isNonneg _) μ +
-              (-c) * extOfNonneg (posPart g) (posPart_isNonneg _) μ =
-              extOfNonneg (negPart (c • g)) (negPart_isNonneg _) μ +
-              (-c) * extOfNonneg (negPart g) (negPart_isNonneg _) μ := hμ
-          linarith }
-    6 fun g => by
-      refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun μ => ?_
-      change |extOfNonneg (posPart g) (posPart_isNonneg g) μ -
-          extOfNonneg (negPart g) (negPart_isNonneg g) μ| ≤ 6 * ‖g‖ * ‖μ‖
-      have h1 : |extOfNonneg (posPart g) (posPart_isNonneg g) μ| ≤ 3 * ‖g‖ * ‖μ‖ := by
-        have ha := (extOfNonneg (posPart g) (posPart_isNonneg g)).le_opNorm μ
-        have hb := norm_extOfNonneg_le (posPart g) (posPart_isNonneg g)
-        have hc := norm_posPart_le g
-        rw [Real.norm_eq_abs] at ha
-        nlinarith [norm_nonneg μ]
-      have h2 : |extOfNonneg (negPart g) (negPart_isNonneg g) μ| ≤ 3 * ‖g‖ * ‖μ‖ := by
-        have ha := (extOfNonneg (negPart g) (negPart_isNonneg g)).le_opNorm μ
-        have hb := norm_extOfNonneg_le (negPart g) (negPart_isNonneg g)
-        have hc := norm_negPart_le g
-        rw [Real.norm_eq_abs] at ha
-        nlinarith [norm_nonneg μ]
-      calc |extOfNonneg (posPart g) (posPart_isNonneg g) μ -
-              extOfNonneg (negPart g) (negPart_isNonneg g) μ|
-          ≤ |extOfNonneg (posPart g) (posPart_isNonneg g) μ| +
-            |extOfNonneg (negPart g) (negPart_isNonneg g) μ| := abs_sub _ _
-        _ ≤ 3 * ‖g‖ * ‖μ‖ + 3 * ‖g‖ * ‖μ‖ := add_le_add h1 h2
-        _ = 6 * ‖g‖ * ‖μ‖ := by ring
-
-lemma extBidual_coe {Γ : Type u} (x : LInfC Γ) :
-    extBidual x.toLInf = NormedSpace.inclusionInDoubleDual ℝ (LInfC Γ) x := by
-  ext μ
-  change (extPosVal (posPartC x).toLInf (posDual μ) -
-          extPosVal (posPartC x).toLInf (negDual μ)) -
-         (extPosVal (negPartC x).toLInf (posDual μ) -
-          extPosVal (negPartC x).toLInf (negDual μ)) = μ x
-  rw [extPosVal_of_mem (posPartC_isNonneg x) (posDual_isPos μ),
-      extPosVal_of_mem (posPartC_isNonneg x) (negDual_isPos μ),
-      extPosVal_of_mem (negPartC_isNonneg x) (posDual_isPos μ),
-      extPosVal_of_mem (negPartC_isNonneg x) (negDual_isPos μ)]
-  have h1 : posDual μ (posPartC x) - negDual μ (posPartC x) = μ (posPartC x) := by
-    have := congrArg (fun f => f (posPartC x)) (eq_posDual_sub_negDual μ)
-    exact this.symm
-  have h2 : posDual μ (negPartC x) - negDual μ (negPartC x) = μ (negPartC x) := by
-    have := congrArg (fun f => f (negPartC x)) (eq_posDual_sub_negDual μ)
-    exact this.symm
-  rw [h1, h2, ← map_sub, ← eq_posPartC_sub_negPartC x]
-
-/-! ### Section 4: Pełczyński–Sudakov (1962) non-complementation of `ℓ_∞^c(Γ)` in `ℓ_∞(Γ)` -/
-
-/-- Any uncountable subset `V ⊆ Γ` partitions into uncountably many pairwise disjoint
-uncountable subsets `P α ⊆ V`. -/
-lemma exists_uncountable_partition {Γ : Type u} {V : Set Γ} (hV : ¬ V.Countable) :
-    ∃ (I : Type u) (_ : ¬ Countable I) (P : I → Set Γ),
-      (∀ α, P α ⊆ V) ∧ (∀ α, ¬ (P α).Countable) ∧
-      Pairwise (Function.onFun Disjoint P) ∧ (⋃ α, P α) = V := by
-  have hInf : Infinite V := by
-    by_contra hfin
-    rw [not_infinite_iff_finite] at hfin
-    exact hV (Set.toFinite V).countable
-  have hAleph : Cardinal.aleph0 ≤ Cardinal.mk V := Cardinal.aleph0_le_mk V
-  have hMul : Cardinal.mk (V × V) = Cardinal.mk V := by
-    simp [Cardinal.mk_prod, Cardinal.mul_eq_self hAleph]
-  obtain ⟨e⟩ := Cardinal.eq.mp hMul
-  have hnotC : ¬ Countable V := by
-    intro hc
-    exact hV (Set.countable_coe_iff.mp hc)
-  refine ⟨V, hnotC, fun α => (Subtype.val : V → Γ) '' { p : V | (e.symm p).1 = α }, ?_, ?_, ?_, ?_⟩
-  · intro α x hx
-    rcases hx with ⟨p, _, rfl⟩
-    exact p.2
-  · intro α hC
-    apply hnotC
-    have hvalInj : Function.Injective (Subtype.val : V → Γ) := Subtype.val_injective
-    have hpre : ({ p : V | (e.symm p).1 = α }).Countable := by
-      have h1 := hC.preimage_of_injOn hvalInj.injOn
-      rwa [Set.preimage_image_eq _ hvalInj] at h1
-    have hsub : Countable { p : V | (e.symm p).1 = α } := hpre.to_subtype
-    have heq : V ≃ { p : V | (e.symm p).1 = α } :=
-      { toFun := fun β => ⟨e (α, β), by simp⟩
-        invFun := fun q => (e.symm q.1).2
-        left_inv := fun β => by simp
-        right_inv := fun ⟨p, hp⟩ => by
-          apply Subtype.ext
-          dsimp only
-          have hpair : (α, (e.symm p).2) = e.symm p := Prod.ext hp.symm rfl
-          rw [hpair, Equiv.apply_symm_apply] }
-    exact heq.countable_iff.mpr hsub
-  · intro α β hab
-    change Disjoint _ _
+private lemma restrictX_dual_eq (φ : X.{u} →L[ℝ] ℝ) (g : Linf.{u}) (C : Set Gamma.{u})
+    (hC : C.Countable) (hsub : (dual_countable_support φ).choose ⊆ C) :
+    φ (restrictX g C hC) =
+      φ (restrictX g (dual_countable_support φ).choose (dual_countable_support φ).choose_spec.1) := by
+  have hdiff : φ (restrictX g C hC -
+      restrictX g (dual_countable_support φ).choose (dual_countable_support φ).choose_spec.1) = 0 := by
+    refine (dual_countable_support φ).choose_spec.2 _ ?_
     rw [Set.disjoint_left]
-    rintro x ⟨p, hp, rfl⟩ ⟨q, hq, hpq⟩
-    have hEq : p = q := Subtype.val_injective hpq.symm
-    subst hEq
-    exact hab (hp.symm.trans hq)
-  · ext x
-    simp only [Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨_, p, _, rfl⟩; exact p.2
-    · intro hx
-      exact ⟨(e.symm ⟨x, hx⟩).1, ⟨x, hx⟩, rfl, rfl⟩
+    intro γ hγ hγs
+    rw [Function.mem_support, AddSubgroupClass.coe_sub, lp.coeFn_sub, Pi.sub_apply,
+      restrictX_apply, restrictX_apply, if_pos (hsub hγs), if_pos hγs, sub_self] at hγ
+    exact hγ rfl
+  rw [φ.map_sub, sub_eq_zero] at hdiff
+  exact hdiff
 
-/-- Finite Pełczyński–Sudakov induction: for every `k : ℕ` and every uncountable `V ⊆ Γ`,
-there is an uncountable `T ⊆ V` such that every `γ ∈ T` admits `k` pairwise disjoint subsets
-`E j ⊆ V` with `(S (indLInf (E j))) γ = 1`. -/
-lemma pelczynski_sudakov_ind {Γ : Type u} (S : LInf Γ →L[ℝ] LInfC Γ)
-    (hS : ∀ x : LInfC Γ, S x.toLInf = x) :
-    ∀ (k : ℕ) (V : Set Γ), ¬ V.Countable →
-      ∃ T : Set Γ, T ⊆ V ∧ ¬ T.Countable ∧
-        ∀ γ ∈ T, ∃ E : Fin k → Set Γ,
-          (∀ j, E j ⊆ V) ∧ Pairwise (Function.onFun Disjoint E) ∧
-            ∀ j, (S (indLInf (E j))).toLInf γ = 1 := by
-  intro k
-  induction k with
-  | zero =>
-    intro V hV
-    exact ⟨V, Subset.rfl, hV, fun _ _ => ⟨Fin.elim0, fun j => j.elim0,
-      fun j => j.elim0, fun j => j.elim0⟩⟩
-  | succ k ih =>
-    intro V hV
-    obtain ⟨I, hI, P, hPsub, hPunc, hPdisj, _⟩ := exists_uncountable_partition hV
-    have hIH : ∀ α : I, ∃ T : Set Γ, T ⊆ P α ∧ ¬ T.Countable ∧
-        ∀ γ ∈ T, ∃ E : Fin k → Set Γ,
-          (∀ j, E j ⊆ P α) ∧ Pairwise (Function.onFun Disjoint E) ∧
-            ∀ j, (S (indLInf (E j))).toLInf γ = 1 :=
-      fun α => ih (P α) (hPunc α)
-    choose T hTsub hTunc hTE using hIH
-    have hpick : ∀ α : I, ∃ γ ∈ T α, (S (indLInf (P α))).toLInf γ = 0 := by
-      intro α
-      by_contra hall
-      push Not at hall
-      exact hTunc α ((S (indLInf (P α))).countable_support.mono fun γ hγ => hall γ hγ)
-    choose γ hγT hγP using hpick
-    have hγInj : Function.Injective γ := by
-      intro α β hab
-      by_contra hne
-      have h1 : γ α ∈ P α := hTsub α (hγT α)
-      have h2 : γ α ∈ P β := hab ▸ hTsub β (hγT β)
-      exact Set.disjoint_left.mp (hPdisj hne) h1 h2
-    set W : Set Γ := V \ Set.range γ
-    set I' : Set I := { α : I | (S (indLInf W)).toLInf (γ α) = 0 }
-    have hI'unc : ¬ I'.Countable := by
-      intro hI'c
-      have hbadC : (I'ᶜ : Set I).Countable := by
-        have hsub : γ '' I'ᶜ ⊆ Function.support ((S (indLInf W)).toLInf : Γ → ℝ) := by
-          rintro _ ⟨α, hα, rfl⟩
-          exact hα
-        have himgC : (γ '' I'ᶜ).Countable := (S (indLInf W)).countable_support.mono hsub
-        have hpre := himgC.preimage_of_injOn hγInj.injOn
-        rwa [Set.preimage_image_eq _ hγInj] at hpre
-      have huniv : (Set.univ : Set I).Countable := by
-        rw [← Set.union_compl_self I']
-        exact hI'c.union hbadC
-      exact hI (Set.countable_univ_iff.mp huniv)
-    refine ⟨γ '' I', ?_, ?_, ?_⟩
-    · rintro _ ⟨α, _, rfl⟩
-      exact hPsub α (hTsub α (hγT α))
-    · intro hC
-      have hpre := hC.preimage_of_injOn hγInj.injOn
-      rw [Set.preimage_image_eq _ hγInj] at hpre
-      exact hI'unc hpre
-    · rintro _ ⟨α, hαI', rfl⟩
-      obtain ⟨E, hEsub, hEdisj, hEval⟩ := hTE α (γ α) (hγT α)
-      let E' : Fin (k + 1) → Set Γ := Fin.snoc E (W \ P α)
-      refine ⟨E', ?_, ?_, ?_⟩
-      · intro j
-        refine Fin.lastCases ?_ ?_ j
-        · simp only [E', Fin.snoc_last]
-          exact Set.sdiff_subset.trans Set.sdiff_subset
-        · intro i
-          simp only [E', Fin.snoc_castSucc]
-          exact (hEsub i).trans (hPsub α)
-      · intro j₁ j₂
-        revert j₁ j₂
-        intro j₁
-        refine Fin.lastCases ?_ ?_ j₁
-        · intro j₂
-          refine Fin.lastCases ?_ ?_ j₂
-          · intro hne; exact absurd rfl hne
-          · intro i _
-            change Disjoint (E' (Fin.last k)) (E' i.castSucc)
-            simp only [E', Fin.snoc_last, Fin.snoc_castSucc]
-            exact Set.disjoint_left.mpr fun x hxW hxE => hxW.2 (hEsub i hxE)
-        · intro i₁ j₂
-          refine Fin.lastCases ?_ ?_ j₂
-          · intro _
-            change Disjoint (E' i₁.castSucc) (E' (Fin.last k))
-            simp only [E', Fin.snoc_castSucc, Fin.snoc_last]
-            exact Set.disjoint_left.mpr fun x hxE hxW => hxW.2 (hEsub i₁ hxE)
-          · intro i₂ hne
-            change Disjoint (E' i₁.castSucc) (E' i₂.castSucc)
-            simp only [E', Fin.snoc_castSucc]
-            exact hEdisj fun h => hne (congrArg Fin.castSucc h)
-      · intro j
-        refine Fin.lastCases ?_ ?_ j
-        · simp only [E', Fin.snoc_last]
-          have hpart : indLInf W = indLInf (P α) - indLInf {γ α} + indLInf (W \ P α) := by
-            ext x
-            simp only [lp.coeFn_add, lp.coeFn_sub, Pi.add_apply, Pi.sub_apply, indLInf_apply]
-            by_cases hxP : x ∈ P α
-            · by_cases hxeq : x = γ α
-              · subst hxeq
-                have hxW : γ α ∉ W := fun h => h.2 ⟨α, rfl⟩
-                simp [Set.indicator, hxP, hxW]
-              · have hxW : x ∈ W := by
-                  refine ⟨hPsub α hxP, ?_⟩
-                  rintro ⟨β, hβ⟩
-                  have hαβ : α = β := by
-                    by_contra hne
-                    exact Set.disjoint_left.mp (hPdisj hne) hxP (hβ ▸ hTsub β (hγT β))
-                  subst hαβ
-                  exact hxeq hβ.symm
-                simp [Set.indicator, hxP, hxW, hxeq]
-            · by_cases hxW : x ∈ W
-              · have hxeq : x ≠ γ α := fun h => hxP (h ▸ hTsub α (hγT α))
-                simp [Set.indicator, hxP, hxW, hxeq]
-              · have hxeq : x ≠ γ α := fun h => hxP (h ▸ hTsub α (hγT α))
-                simp [Set.indicator, hxP, hxW, hxeq]
-          have hSpart : (S (indLInf W)).toLInf (γ α) =
-              (S (indLInf (P α))).toLInf (γ α) - (S (indLInf {γ α})).toLInf (γ α) +
-              (S (indLInf (W \ P α))).toLInf (γ α) := by
-            rw [hpart, map_add, map_sub, LInfC.toLInf_add, LInfC.toLInf_sub,
-              lp.coeFn_add, lp.coeFn_sub, Pi.add_apply, Pi.sub_apply]
-          have hsingle : (S (indLInf {γ α})).toLInf (γ α) = 1 := by
-            have := hS (singleC (γ α))
-            change (S (singleC (γ α)).toLInf).toLInf (γ α) = 1
-            rw [this]
-            simp [singleC, indLInf_apply, Set.indicator]
-          have hW0 : (S (indLInf W)).toLInf (γ α) = 0 := hαI'
-          have hP0 : (S (indLInf (P α))).toLInf (γ α) = 0 := hγP α
-          linarith
-        · intro i
-          simp only [E', Fin.snoc_castSucc]
-          exact hEval i
+private noncomputable def evalDual (g : Linf.{u}) : StrongDual ℝ (StrongDual ℝ X.{u}) :=
+  LinearMap.mkContinuous
+    (E := StrongDual ℝ X.{u}) (F := ℝ)
+    { toFun := fun φ =>
+        φ (restrictX g (dual_countable_support φ).choose (dual_countable_support φ).choose_spec.1)
+      map_add' := fun φ ψ => by
+        let C := (dual_countable_support (φ + ψ)).choose ∪
+          (dual_countable_support φ).choose ∪ (dual_countable_support ψ).choose
+        have hC : C.Countable :=
+          (((dual_countable_support (φ + ψ)).choose_spec.1).union
+            (dual_countable_support φ).choose_spec.1).union
+            (dual_countable_support ψ).choose_spec.1
+        rw [← restrictX_dual_eq (φ + ψ) g C hC (fun _ h => Or.inl (Or.inl h)),
+            ← restrictX_dual_eq φ g C hC (fun _ h => Or.inl (Or.inr h)),
+            ← restrictX_dual_eq ψ g C hC (fun _ h => Or.inr h)]
+        rfl
+      map_smul' := fun c φ => by
+        let C := (dual_countable_support (c • φ)).choose ∪ (dual_countable_support φ).choose
+        have hC : C.Countable :=
+          ((dual_countable_support (c • φ)).choose_spec.1).union
+            (dual_countable_support φ).choose_spec.1
+        rw [← restrictX_dual_eq (c • φ) g C hC Set.subset_union_left,
+            ← restrictX_dual_eq φ g C hC Set.subset_union_right]
+        rfl }
+    ‖g‖
+    (fun φ => by
+      change ‖φ (restrictX g (dual_countable_support φ).choose
+        (dual_countable_support φ).choose_spec.1)‖ ≤ ‖g‖ * ‖φ‖
+      calc ‖φ (restrictX g (dual_countable_support φ).choose
+            (dual_countable_support φ).choose_spec.1)‖
+          ≤ ‖φ‖ * ‖restrictX g (dual_countable_support φ).choose
+            (dual_countable_support φ).choose_spec.1‖ := φ.le_opNorm _
+        _ ≤ ‖φ‖ * ‖g‖ := mul_le_mul_of_nonneg_left (norm_restrictX_le g _ _) (norm_nonneg φ)
+        _ = ‖g‖ * ‖φ‖ := mul_comm _ _)
 
-/-- Pełczyński–Sudakov (1962): `ℓ_∞^c(Γ)` is never complemented in `ℓ_∞(Γ)` for uncountable `Γ`. -/
-theorem no_proj_lInf_to_lInfC {Γ : Type u} [Uncountable Γ]
-    (S : LInf Γ →L[ℝ] LInfC Γ) (hS : ∀ x : LInfC Γ, S x.toLInf = x) : False := by
-  have huniv : ¬ (Set.univ : Set Γ).Countable := by
-    rw [Set.countable_univ_iff]
-    exact not_countable
-  let k : ℕ := Nat.floor ‖S‖ + 1
-  obtain ⟨T, _, hTunc, hTE⟩ := pelczynski_sudakov_ind S hS k Set.univ huniv
-  have hTne : T.Nonempty := by
-    by_contra h
-    rw [Set.not_nonempty_iff_eq_empty] at h
-    exact hTunc (h ▸ Set.countable_empty)
-  obtain ⟨γ, hγT⟩ := hTne
-  obtain ⟨E, _, hEdisj, hEval⟩ := hTE γ hγT
-  let g : LInf Γ := ∑ j : Fin k, indLInf (E j)
-  have hgnorm : ‖g‖ ≤ 1 := by
-    refine lp.norm_le_of_forall_le zero_le_one fun x => ?_
+private lemma evalDual_apply (g : Linf.{u}) (φ : StrongDual ℝ X.{u}) :
+    evalDual g φ =
+      φ (restrictX g (dual_countable_support φ).choose (dual_countable_support φ).choose_spec.1) :=
+  rfl
+
+private noncomputable def evalDualLin :
+    Linf.{u} →ₗ[ℝ] StrongDual ℝ (StrongDual ℝ X.{u}) where
+  toFun := evalDual
+  map_add' g1 g2 := by
+    ext φ
+    trans (evalDual g1 φ + evalDual g2 φ)
+    · rw [evalDual_apply, evalDual_apply, evalDual_apply, ← φ.map_add]
+      congr 1
+      apply Subtype.ext; apply lp.ext; ext γ
+      rw [Submodule.coe_add, lp.coeFn_add, Pi.add_apply,
+        restrictX_apply, restrictX_apply, restrictX_apply, lp.coeFn_add, Pi.add_apply]
+      split_ifs <;> ring
+    · simp
+  map_smul' c g := by
+    ext φ
+    trans (c * evalDual g φ)
+    · rw [evalDual_apply, evalDual_apply, ← smul_eq_mul, ← φ.map_smul]
+      congr 1
+      apply Subtype.ext; apply lp.ext; ext γ
+      rw [SetLike.val_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        restrictX_apply, restrictX_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      split_ifs <;> ring
+    · simp
+
+private noncomputable def mkContDoubleDual {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (T : E →ₗ[ℝ] StrongDual ℝ (StrongDual ℝ F)) (C : ℝ) (hC : ∀ x, ‖T x‖ ≤ C * ‖x‖) :
+    E →L[ℝ] StrongDual ℝ (StrongDual ℝ F) :=
+  ⟨T, AddMonoidHomClass.continuous_of_bound T C hC⟩
+
+private noncomputable def extendToDoubleDual :
+    Linf.{u} →L[ℝ] StrongDual ℝ (StrongDual ℝ X.{u}) :=
+  mkContDoubleDual evalDualLin 1 (fun g => by
+    rw [one_mul]
+    dsimp only [evalDualLin, LinearMap.coe_mk, AddHom.coe_mk, evalDual]
+    exact LinearMap.mkContinuous_norm_le _ (norm_nonneg g) _)
+
+private lemma extendToDoubleDual_apply_mem (x : X.{u}) :
+    extendToDoubleDual.{u} x.1 = NormedSpace.inclusionInDoubleDual ℝ X.{u} x := by
+  apply ContinuousLinearMap.ext
+  intro φ
+  have hL : extendToDoubleDual.{u} x.1 φ = evalDual x.1 φ := rfl
+  have hR : NormedSpace.inclusionInDoubleDual ℝ X.{u} x φ = φ x := by
+    simp [NormedSpace.inclusionInDoubleDual]
+  rw [hL, hR, evalDual_apply]
+  let C := (dual_countable_support φ).choose ∪ Function.support (x.1 : Gamma.{u} → ℝ)
+  have hC : C.Countable := (dual_countable_support φ).choose_spec.1.union x.2
+  have hxeq : restrictX x.1 C hC = x := by
+    apply Subtype.ext; apply lp.ext; ext γ
+    rw [restrictX_apply]
+    by_cases hγ : (x.1 : Gamma.{u} → ℝ) γ = 0
+    · split_ifs <;> simp [hγ]
+    · have hγC : γ ∈ C := Or.inr hγ
+      rw [if_pos hγC]
+  exact (restrictX_dual_eq φ x.1 C hC Set.subset_union_left).symm.trans (congrArg φ hxeq)
+
+private noncomputable def indLinf (S : Set Gamma.{u}) : Linf.{u} :=
+  mkLinf (fun γ => if γ ∈ S then (1 : ℝ) else 0) 1 (fun γ => by split_ifs <;> norm_num)
+
+private lemma indLinf_apply (S : Set Gamma.{u}) (γ : Gamma.{u}) :
+    (indLinf S : Gamma.{u} → ℝ) γ = if γ ∈ S then 1 else 0 := rfl
+
+private lemma no_proj_Linf_to_X :
+    ¬ ∃ R : Linf.{u} →L[ℝ] X.{u}, ∀ x : X.{u}, R x.1 = x := by
+  rintro ⟨R, hR⟩
+  let A : Lambda0 → Set Gamma.{u} := fun α => ULift.up '' A0 α
+  have hA_unc : ∀ α, ¬ (A α).Countable := by
+    intro α hcnt
+    haveI : Countable (A α) := hcnt.to_subtype
+    have hpre : (A0 α).Countable :=
+      Function.Injective.countable
+        (f := fun x : A0 α => (⟨ULift.up x.1, ⟨x.1, x.2, rfl⟩⟩ : A α))
+        (fun a b hab => by
+          have h : ULift.up a.1 = ULift.up b.1 := congrArg (fun z : A α => z.1) hab
+          exact Subtype.ext (ULift.up.inj h))
+    exact A0_not_countable α hpre
+  have hA_inter : ∀ {α β}, α ≠ β → (A α ∩ A β).Countable := by
+    intro α β hne
+    have heq : A α ∩ A β = ULift.up '' (A0 α ∩ A0 β) :=
+      (Set.image_inter ULift.up_injective).symm
+    rw [heq]
+    exact (A0_inter_countable hne).image _
+  have hex_pt : ∀ α : Lambda0,
+      ∃ γ : Gamma.{u}, γ ∈ A α ∧ ((R (indLinf (A α))).1 : Gamma.{u} → ℝ) γ = 0 := by
+    intro α
+    by_contra hall
+    push_neg at hall
+    have hsub : A α ⊆ Function.support ((R (indLinf (A α))).1 : Gamma.{u} → ℝ) :=
+      fun γ hγ => hall γ hγ
+    exact hA_unc α ((R (indLinf (A α))).2.mono hsub)
+  choose γpt hγ_mem hγ_zero using hex_pt
+  let F : Lambda0 → Gamma0 := fun α => (γpt α).down
+  let k : ℕ := Nat.floor (‖R‖ + 1) + 2
+  obtain ⟨γ0, S, hScard, hSF⟩ := exists_large_fiber F k
+  let γ : Gamma.{u} := ULift.up γ0
+  have hγ_eq : ∀ α ∈ S, γpt α = γ := by
+    intro α hα
+    exact ULift.ext _ _ (hSF α hα)
+  let C : Set Gamma.{u} := ⋃ α ∈ S, ⋃ β ∈ S, if α = β then ∅ else A α ∩ A β
+  have hC_cnt : C.Countable := by
+    refine S.countable_toSet.biUnion (fun α _ => ?_)
+    refine S.countable_toSet.biUnion (fun β _ => ?_)
+    split_ifs with h
+    · exact Set.countable_empty
+    · exact hA_inter h
+  let B : Lambda0 → Set Gamma.{u} := fun α => A α \ C
+  have hB_disj : ∀ α ∈ S, ∀ β ∈ S, α ≠ β → Disjoint (B α) (B β) := by
+    intro α hα β hβ hne
+    rw [Set.disjoint_left]
+    intro x hxα hxβ
+    have hxC : x ∈ C := by
+      refine Set.mem_iUnion₂.mpr ⟨α, hα, Set.mem_iUnion₂.mpr ⟨β, hβ, ?_⟩⟩
+      rw [if_neg hne]
+      exact ⟨hxα.1, hxβ.1⟩
+    exact hxα.2 hxC
+  have hB_val : ∀ α ∈ S,
+      ((R (indLinf (B α))).1 : Gamma.{u} → ℝ) γ - (indLinf (B α) : Gamma.{u} → ℝ) γ = -1 := by
+    intro α hα
+    let D : Set Gamma.{u} := A α ∩ C
+    have hD_cnt : D.Countable := hC_cnt.mono Set.inter_subset_right
+    have hD_mem : indLinf D ∈ countSuppSubmodule.{u} := by
+      refine hD_cnt.mono (fun x hx => ?_)
+      simp only [Function.mem_support, indLinf_apply] at hx
+      by_contra hnot
+      exact hx (if_neg hnot)
+    let xD : X.{u} := ⟨indLinf D, hD_mem⟩
+    have hRD : R (indLinf D) = xD := hR xD
+    have hsplit : indLinf (B α) = indLinf (A α) - indLinf D := by
+      apply lp.ext; ext x
+      simp only [lp.coeFn_sub, Pi.sub_apply, indLinf_apply, B, D, Set.mem_diff, Set.mem_inter_iff]
+      by_cases hxA : x ∈ A α <;> by_cases hxC : x ∈ C <;> simp [hxA, hxC]
+    rw [hsplit, R.map_sub, hRD]
+    simp only [AddSubgroupClass.coe_sub, lp.coeFn_sub, Pi.sub_apply]
+    have h1 : ((R (indLinf (A α))).1 : Gamma.{u} → ℝ) γ = 0 := by
+      rw [← hγ_eq α hα]; exact hγ_zero α
+    have h2 : (indLinf (A α) : Gamma.{u} → ℝ) γ = 1 := by
+      rw [indLinf_apply, if_pos (by rw [← hγ_eq α hα]; exact hγ_mem α)]
+    have h3 : (xD.1 : Gamma.{u} → ℝ) γ = (indLinf D : Gamma.{u} → ℝ) γ := rfl
+    change (((R (indLinf (A α))).1 : Gamma.{u} → ℝ) γ - (xD.1 : Gamma.{u} → ℝ) γ) -
+        ((indLinf (A α) : Gamma.{u} → ℝ) γ - (indLinf D : Gamma.{u} → ℝ) γ) = -1
+    linarith
+  let g : Linf.{u} := ∑ α ∈ S, indLinf (B α)
+  have hg_norm : ‖g‖ ≤ 1 := by
+    refine lp.norm_le_of_forall_le zero_le_one (fun x => ?_)
     rw [Real.norm_eq_abs]
-    have hgsum : g x = ∑ j : Fin k, (E j).indicator (fun _ => (1 : ℝ)) x := by
-      simpa [g, indLInf_apply] using lInf_sum_apply Finset.univ (fun j : Fin k => indLInf (E j)) x
-    rw [hgsum]
-    by_cases hex : ∃ j : Fin k, x ∈ E j
-    · obtain ⟨j₀, hj₀⟩ := hex
-      have hsum : ∑ j : Fin k, (E j).indicator (fun _ => (1 : ℝ)) x = 1 := by
-        rw [Finset.sum_eq_single j₀]
-        · simp [Set.indicator, hj₀]
-        · intro j _ hne
-          have hnot : x ∉ E j := fun hj => Set.disjoint_left.mp (hEdisj hne) hj hj₀
-          simp [Set.indicator, hnot]
-        · intro h; exact absurd (Finset.mem_univ j₀) h
-      rw [hsum, abs_one]
-    · push Not at hex
-      have hsum : ∑ j : Fin k, (E j).indicator (fun _ => (1 : ℝ)) x = 0 :=
-        Finset.sum_eq_zero fun j _ => by simp [Set.indicator, hex j]
+    have hval : (g : Gamma.{u} → ℝ) x = ∑ α ∈ S, (indLinf (B α) : Gamma.{u} → ℝ) x := by
+      simp only [g, lp_sum_apply]
+    rw [hval]
+    by_cases hex : ∃ α ∈ S, x ∈ B α
+    · obtain ⟨α0, hα0S, hxα0⟩ := hex
+      have hsum : ∑ α ∈ S, (indLinf (B α) : Gamma.{u} → ℝ) x =
+          (indLinf (B α0) : Gamma.{u} → ℝ) x := by
+        refine Finset.sum_eq_single α0 (fun α hαS hαne => ?_) (fun hnot => absurd hα0S hnot)
+        rw [indLinf_apply, if_neg]
+        intro hxα
+        exact Set.disjoint_left.mp (hB_disj α hαS α0 hα0S hαne) hxα hxα0
+      rw [hsum, indLinf_apply, if_pos hxα0, abs_one]
+    · push_neg at hex
+      have hsum : ∑ α ∈ S, (indLinf (B α) : Gamma.{u} → ℝ) x = 0 :=
+        Finset.sum_eq_zero (fun α hα => by rw [indLinf_apply, if_neg (hex α hα)])
       rw [hsum, abs_zero]
       exact zero_le_one
-  have hSg : (S g).toLInf γ = (k : ℝ) := by
-    have hmap : S g = ∑ j : Fin k, S (indLInf (E j)) := map_sum S _ _
-    rw [hmap, LInfC.toLInf_sum, lInf_sum_apply]
-    simp [hEval]
-  have hbound : (k : ℝ) ≤ ‖S‖ := by
-    calc (k : ℝ) = |(S g).toLInf γ| := by
-            rw [hSg, abs_of_nonneg (Nat.cast_nonneg k)]
-      _ ≤ ‖S g‖ := abs_apply_le_norm (S g).toLInf γ
-      _ ≤ ‖S‖ * ‖g‖ := S.le_opNorm g
-      _ ≤ ‖S‖ * 1 := mul_le_mul_of_nonneg_left hgnorm (norm_nonneg S)
-      _ = ‖S‖ := mul_one _
-  have hlt : ‖S‖ < (k : ℝ) := by
-    simpa [k] using Nat.lt_floor_add_one ‖S‖
+  have hsum_val : ((R g).1 : Gamma.{u} → ℝ) γ - (g : Gamma.{u} → ℝ) γ = -(k : ℝ) := by
+    have hRg : ((R g).1 : Gamma.{u} → ℝ) γ = ∑ α ∈ S, ((R (indLinf (B α))).1 : Gamma.{u} → ℝ) γ := by
+      have hRg0 : ∀ T : Finset Lambda0,
+          R (∑ α ∈ T, indLinf (B α)) = ∑ α ∈ T, R (indLinf (B α)) := by
+        intro T
+        induction T using Finset.induction_on with
+        | empty => simp [R.map_zero]
+        | insert a s ha ih => simp [Finset.sum_insert ha, R.map_add, ih]
+      change ((R (∑ α ∈ S, indLinf (B α))).1 : Gamma.{u} → ℝ) γ = _
+      rw [hRg0 S]
+      simp only [AddSubmonoidClass.coe_finset_sum, lp_sum_apply]
+    have hgγ : (g : Gamma.{u} → ℝ) γ = ∑ α ∈ S, (indLinf (B α) : Gamma.{u} → ℝ) γ := by
+      simp only [g, lp_sum_apply]
+    rw [hRg, hgγ, ← Finset.sum_sub_distrib]
+    calc ∑ α ∈ S, (((R (indLinf (B α))).1 : Gamma.{u} → ℝ) γ - (indLinf (B α) : Gamma.{u} → ℝ) γ)
+        = ∑ _α ∈ S, (-1 : ℝ) := Finset.sum_congr rfl hB_val
+      _ = -(S.card : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_neg_one]
+      _ = -(k : ℝ) := by rw [hScard]
+  have hbound : (k : ℝ) ≤ ‖R‖ + 1 := by
+    have h1 : (k : ℝ) = |((R g).1 : Gamma.{u} → ℝ) γ - (g : Gamma.{u} → ℝ) γ| := by
+      rw [hsum_val, abs_neg, abs_of_nonneg (Nat.cast_nonneg k)]
+    rw [h1]
+    have h2 : |((R g).1 : Gamma.{u} → ℝ) γ| ≤ ‖R g‖ := by
+      simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero (R g).1 γ
+    have h3 : |(g : Gamma.{u} → ℝ) γ| ≤ ‖g‖ := by
+      simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero g γ
+    have h4 : ‖R g‖ ≤ ‖R‖ * ‖g‖ := R.le_opNorm g
+    calc |((R g).1 : Gamma.{u} → ℝ) γ - (g : Gamma.{u} → ℝ) γ|
+        ≤ |((R g).1 : Gamma.{u} → ℝ) γ| + |(g : Gamma.{u} → ℝ) γ| := abs_sub _ _
+      _ ≤ ‖R g‖ + ‖g‖ := add_le_add h2 h3
+      _ ≤ ‖R‖ * ‖g‖ + ‖g‖ := add_le_add h4 le_rfl
+      _ ≤ ‖R‖ * 1 + 1 := add_le_add (mul_le_mul_of_nonneg_left hg_norm (norm_nonneg R)) hg_norm
+      _ = ‖R‖ + 1 := by rw [mul_one]
+  have hk_gt : ‖R‖ + 1 < (k : ℝ) := by
+    have hlt := Nat.lt_floor_add_one (‖R‖ + 1)
+    have hk_cast : (k : ℝ) = (Nat.floor (‖R‖ + 1) : ℝ) + 2 := by
+      simp only [k, Nat.cast_add, Nat.cast_ofNat]
+    linarith
   linarith
 
-end MO244121
+end CounterexampleSpace
 
-/-- Disproof of `OMA.S_mo_244121.main`: `ℓ_∞^c(ULift.{u} ℝ)` is complemented in its countably
-incomplete ultrapower over `ULift.{v} ℕ`, yet is not complemented in its bidual. -/
+end OMA.S_mo_244121.Disproof
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_244121.main) := by
   intro hmain
-  have hQ := hmain (MO244121.LInfC (ULift.{_} ℝ))
-    ⟨ULift.{_} ℕ, MO244121.countablyIncompleteUF, MO244121.countablyIncompleteUF_witness,
-      MO244121.ultralimProj, MO244121.ultralimProj_const, MO244121.ultralimProj_null⟩
-  obtain ⟨Q, hQ_proj⟩ := hQ
-  refine MO244121.no_proj_lInf_to_lInfC (Q.comp MO244121.extBidual) fun x => ?_
-  simp only [ContinuousLinearMap.comp_apply, MO244121.extBidual_coe, hQ_proj]
+  obtain ⟨Q, hQ⟩ := hmain OMA.S_mo_244121.Disproof.X OMA.S_mo_244121.Disproof.exists_ultrapower_proj
+  refine OMA.S_mo_244121.Disproof.no_proj_Linf_to_X ⟨Q.comp OMA.S_mo_244121.Disproof.extendToDoubleDual, ?_⟩
+  intro x
+  simp only [ContinuousLinearMap.comp_apply]
+  rw [OMA.S_mo_244121.Disproof.extendToDoubleDual_apply_mem, hQ x]

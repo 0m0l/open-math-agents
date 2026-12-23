@@ -63,16 +63,8 @@ private theorem fiber_all (N n : ℕ) (hn : 1 ≤ n) (hN : n ≤ N) :
   · intro d hd
     obtain ⟨hdiv,hbits⟩ := mem_filter.mp hd
     obtain ⟨⟨k,hk⟩,_⟩ := Nat.mem_divisors.mp hdiv
-    have hdp : 1 ≤ d := by
-      by_contra! h
-      have : d=0 := by omega
-      simp [this] at hk
-      omega
-    have hkp : 1 ≤ k := by
-      by_contra! h
-      have : k=0 := by omega
-      simp [this] at hk
-      omega
+    have hdp : 1 ≤ d := Nat.pos_of_ne_zero (by rintro rfl; omega)
+    have hkp : 1 ≤ k := Nat.pos_of_ne_zero (by rintro rfl; omega)
     obtain ⟨hda,hka⟩ := coord_le_product d k hdp hkp
     refine ⟨(d,k),?_ ,rfl⟩
     simp only [mem_filter,mem_product,mem_Icc,admissible]
@@ -93,38 +85,22 @@ theorem all_pairs_sum (N : ℕ) : (allPairs N).card = ∑ k ∈ range N, term (k
     apply sum_congr rfl
     intro n hn
     exact fiber_all N n (mem_Icc.mp hn).1 (mem_Icc.mp hn).2
-  let f : ℕ ↪ ℕ := ⟨fun k => k+1,by
-    intro a b h
-    change a+1=b+1 at h
-    omega⟩
-  have range_eq : Icc 1 N = (range N).map f := by
-    ext n
-    simp only [mem_Icc,mem_map,mem_range]
-    change (1 ≤ n ∧ n ≤ N) ↔ ∃ k, k < N ∧ k+1=n
-    constructor
-    · intro h
-      exact ⟨n-1,by omega,by omega⟩
-    · rintro ⟨k,hk,rfl⟩
-      omega
-  rw [card_sum,range_eq,sum_map]
-  rfl
+  rw [card_sum,range_eq_Ico,sum_Ico_add',zero_add,←Ico_add_one_right_eq_Icc]
 
 private theorem diagonal_pairs (N : ℕ) :
-    ((allPairs N).filter fun p => p.2=1).card = N := by
-  have h : ((allPairs N).filter fun p => p.2=1).card = (Icc 1 N).card := by
-    apply card_bij (fun p _ => p.1)
-    · intro p hp
-      exact (mem_product.mp ((mem_filter.mp (mem_filter.mp hp).1).1)).1
-    · intro p hp q hq he
-      exact Prod.ext he ((mem_filter.mp hp).2.trans (mem_filter.mp hq).2.symm)
-    · intro d hd
-      refine ⟨(d,1),?_ ,rfl⟩
-      have hN : 1 ≤ N := (mem_Icc.mp hd).1.trans (mem_Icc.mp hd).2
-      refine mem_filter.mpr ⟨mem_filter.mpr
-        ⟨mem_product.mpr ⟨hd,mem_Icc.mpr ⟨le_rfl,hN⟩⟩,?_⟩,rfl⟩
-      change d*1 ≤ N ∧ d &&& (d*1) = d
-      simpa using (mem_Icc.mp hd).2
-  simpa [Nat.card_Icc] using h
+    ((allPairs N).filter fun p => p.2=1).card = (Icc 1 N).card := by
+  apply card_bij (fun p _ => p.1)
+  · intro p hp
+    exact (mem_product.mp ((mem_filter.mp (mem_filter.mp hp).1).1)).1
+  · intro p hp q hq he
+    exact Prod.ext he ((mem_filter.mp hp).2.trans (mem_filter.mp hq).2.symm)
+  · intro d hd
+    refine ⟨(d,1),?_ ,rfl⟩
+    have hN : 1 ≤ N := (mem_Icc.mp hd).1.trans (mem_Icc.mp hd).2
+    refine mem_filter.mpr ⟨mem_filter.mpr
+      ⟨mem_product.mpr ⟨hd,mem_Icc.mpr ⟨le_rfl,hN⟩⟩,?_⟩,rfl⟩
+    change d*1 ≤ N ∧ d &&& (d*1) = d
+    simpa using (mem_Icc.mp hd).2
 
 theorem all_pairs_split (N : ℕ) : (allPairs N).card = N + (properPairs N).card := by
   have h : (allPairs N).filter (fun p => ¬ p.2 = 1) = properPairs N := by
@@ -135,11 +111,7 @@ theorem all_pairs_split (N : ℕ) : (allPairs N).card = N + (properPairs N).card
       exact ⟨⟨dl,by omega,kl.2⟩,good⟩
     · rintro ⟨⟨dl,kl⟩,good⟩
       exact ⟨⟨⟨dl,by omega,kl.2⟩,good⟩,by omega⟩
-  calc
-    _ = ((allPairs N).filter fun p => p.2=1).card +
-      ((allPairs N).filter fun p => ¬p.2=1).card :=
-        (card_filter_add_card_filter_not _).symm
-    _ = _ := by rw [diagonal_pairs,h]
+  rw [←card_filter_add_card_filter_not (s := allPairs N) (fun p => p.2=1),diagonal_pairs,h,Nat.card_Icc,Nat.add_sub_cancel]
 
 end A246600Counts
 
@@ -231,12 +203,10 @@ theorem bounds (N D : ℕ) :
   constructor
   · rw [←small_divisors_eq]
     exact card_filter_le _ _
-  · calc
-      _ ≤ (smallDivisors N D ∪ smallMultipliers N D ∪ tailPairs N D).card := card_le_card covered
-      _ ≤ (smallDivisors N D ∪ smallMultipliers N D).card + (tailPairs N D).card := card_union_le _ _
-      _ ≤ (smallDivisors N D).card + (smallMultipliers N D).card + (tailPairs N D).card :=
-        Nat.add_le_add_right (card_union_le _ _) _
-      _ ≤ _ := by rw [small_divisors_eq]; exact Nat.add_le_add_right (Nat.add_le_add_left (small_multipliers_le N D) _) _
+  · have := (card_le_card covered).trans ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _))
+    have := small_divisors_eq N D
+    have := small_multipliers_le N D
+    omega
 
 end A246600Partition
 
@@ -371,10 +341,12 @@ theorem truncate (h d k : ℕ) (hc : d &&& (d*k) = d) :
   rw [←Nat.mul_mod,←Nat.and_mod_two_pow,hc]
 
 
-theorem square_bound (h u v : ℕ) :
-    ((((Ico (u*2^h) ((u+1)*2^h)).product (Ico (v*2^h) ((v+1)*2^h))).filter
-      (fun p => p.1 &&& (p.1*p.2) = p.1)).card) ≤ 3^h := by
-  rw [←pair_count h,Finset.product_eq_sprod,card_filter,sum_product]
+def blk (h u v : ℕ) : Finset (ℕ × ℕ) :=
+  ((Ico (u*2^h) ((u+1)*2^h)) ×ˢ (Ico (v*2^h) ((v+1)*2^h))).filter
+    (fun p => p.1 &&& (p.1*p.2) = p.1)
+
+theorem square_bound (h u v : ℕ) : (blk h u v).card ≤ 3^h := by
+  rw [←pair_count h,blk,card_filter,sum_product]
   simp only [sum_Ico_eq_sum_range,Nat.add_mul,one_mul,Nat.add_sub_cancel_left]
   refine sum_le_sum (fun d hd => ?_)
   rw [card_filter]
@@ -410,7 +382,7 @@ theorem fixed_divisor (d : ℕ) (hd : 0<d) :
   let h := d+1
   let Q := 2^h
   have hQ : 0<Q := by dsimp [Q]; positivity
-  have hlt : d < Q := by exact Nat.lt_two_pow_self.trans_le (Nat.pow_le_pow_right (by decide) (Nat.le_succ d))
+  have hlt : d < Q := Nat.lt_of_succ_lt (d+1).lt_two_pow_self
   let C := row h d
   let f := fun k => ind d (d*k)
   let F := fun l => ∑ k ∈ range l, f k
@@ -428,10 +400,7 @@ theorem fixed_divisor (d : ℕ) (hd : 0<d) :
       simp only [period] at he
       change F (t*Q+Q) = F (t*Q)+C at he
       rw [Nat.succ_mul,he,ih,Nat.succ_mul]
-  have mono : Monotone F := by
-    intro a b hab
-    apply sum_le_sum_of_subset
-    exact range_mono hab
+  have mono : Monotone F := fun a b hab => sum_le_sum_of_subset (range_mono hab)
   let g := fun N => ((Icc 2 (N/d)).filter (fun k => d &&& (d*k) = d)).card
   let m := fun N => N/(d*Q)
   have bounds (N : ℕ) (hN : d≤N) : m N*C ≤ g N+F 2 ∧ g N ≤ (m N+1)*C := by
@@ -450,8 +419,7 @@ theorem fixed_divisor (d : ℕ) (hd : 0<d) :
         sum_range_add_sum_Ico f (show 2≤N/d+1 by omega)
     have hlo := mono low
     have hhi := mono high
-    rw [blocks,←hF] at hlo
-    rw [blocks,←hF] at hhi
+    rw [blocks,←hF] at hlo hhi
     omega
   have hD : 0<d*Q := Nat.mul_pos hd hQ
   have hcoef : (1/((d*Q:ℕ):ℝ))*(C:ℝ) = weight d := by
@@ -589,10 +557,7 @@ theorem fixed_multiplier_density (k : ℕ) (hk : 2 ≤ k) :
   let r : ℝ := ((B-1 : ℕ) : ℝ)/(B:ℝ)
   have hBr : (0:ℝ) < (B:ℝ) := by exact_mod_cast (show 0 < B by omega)
   have hr₀ : 0 ≤ r := by dsimp [r]; positivity
-  have hr₁ : r < 1 := by
-    dsimp [r]
-    rw [div_lt_one hBr]
-    exact_mod_cast (show B-1 < B by omega)
+  have hr₁ : r < 1 := (div_lt_one hBr).2 (by exact_mod_cast (show B-1 < B by omega))
   have hlim : Tendsto (fun N : ℕ => ((B-1 : ℕ) : ℝ)*r^(Nat.log B N)) atTop (𝓝 0) := by
     simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hr₀ hr₁).comp hlog).const_mul
       ((B-1 : ℕ) : ℝ)
@@ -621,15 +586,11 @@ end A246600Fixed
 /- Dyadic truncation by the smaller coordinate in the lattice hyperbola. -/
 
 namespace A246600Middle
-open Finset
-
-private def box (h u v : ℕ) : Finset (ℕ × ℕ) :=
-  ((Ico (u*2^h) ((u+1)*2^h)) ×ˢ (Ico (v*2^h) ((v+1)*2^h))).filter
-    (fun p : ℕ × ℕ => p.1 &&& (p.1*p.2) = p.1)
+open Finset A246600Residues A246600Partition
 
 private def layer (N h : ℕ) : Finset (ℕ × ℕ) :=
   if 4^h ≤ N then
-    (range (N/4^h+1)).biUnion (fun b => box h 1 b ∪ box h b 1)
+    (range (N/4^h+1)).biUnion (fun b => blk h 1 b ∪ blk h b 1)
   else ∅
 
 private lemma side_sq (h : ℕ) : 4^h = ((2:ℕ)^h)^2 := by
@@ -652,14 +613,10 @@ private lemma place (N h d k : ℕ) (hd : d ∈ Ico (2^h) (2*2^h)) (hp : d*k≤N
     ⟨hdiv,(Nat.div_lt_iff_lt_mul tpos).mp (Nat.lt_succ_self _)⟩⟩
 
 private theorem covered (N H : ℕ) :
-    ((Icc (2^H) N ×ˢ Icc (2^H) N).filter
-      (fun p : ℕ × ℕ => p.1*p.2≤N ∧ p.1 &&& (p.1*p.2)=p.1)) ⊆
-      (Ico H (N+1)).biUnion (layer N) := by
+    tailPairs N (2^H) ⊆ (Ico H (N+1)).biUnion (layer N) := by
   rintro ⟨d,k⟩ h
-  obtain ⟨hin,hp,hb⟩ := mem_filter.mp h
-  obtain ⟨hd,hk⟩ := mem_product.mp hin
-  obtain ⟨hdH,hdN⟩ := mem_Icc.mp hd
-  obtain ⟨hkH,hkN⟩ := mem_Icc.mp hk
+  simp only [tailPairs,mem_filter,mem_product,mem_Icc] at h
+  obtain ⟨⟨⟨hdH,hdN⟩,hkH,hkN⟩,hp,hb⟩ := h
   let v := min d k
   let j := Nat.log 2 v
   have hvH : 2^H ≤ v := le_min hdH hkH
@@ -688,18 +645,18 @@ private theorem covered (N H : ℕ) :
     refine ⟨_,hq,mem_union_right _ (mem_filter.mpr ⟨mem_product.mpr ⟨hi,?_⟩,hb⟩)⟩
     simpa only [one_mul,one_add_one_eq_two] using hvI
 
-private theorem layer_bound (bh : ∀ h u v, (box h u v).card ≤ 3^h) (N h : ℕ) :
+private theorem layer_bound (N h : ℕ) :
     ((layer N h).card:ℝ) ≤ 4*(N:ℝ)*(3/4:ℝ)^h := by
   by_cases hs : 4^h ≤ N
   · have hon : 1≤N/4^h := (Nat.le_div_iff_mul_le (by positivity)).mpr (by simpa using hs)
     have hnat : (layer N h).card ≤ 4*(N/4^h)*3^h := by
       rw [layer,if_pos hs]
       calc
-        _ ≤ ∑ b ∈ range (N/4^h+1), (box h 1 b ∪ box h b 1).card := card_biUnion_le
+        _ ≤ ∑ b ∈ range (N/4^h+1), (blk h 1 b ∪ blk h b 1).card := card_biUnion_le
         _ ≤ ∑ _b ∈ range (N/4^h+1), (2*3^h) := by
           apply sum_le_sum
           intro b _
-          have hh := (card_union_le (box h 1 b) (box h b 1)).trans (Nat.add_le_add (bh h 1 b) (bh h b 1))
+          have hh := (card_union_le (blk h 1 b) (blk h b 1)).trans (Nat.add_le_add (square_bound h 1 b) (square_bound h b 1))
           omega
         _ = (N/4^h+1)*(2*3^h) := by simp
         _ ≤ (2*(N/4^h))*(2*3^h) := Nat.mul_le_mul_right _ (by omega)
@@ -714,17 +671,11 @@ private theorem layer_bound (bh : ∀ h u v, (box h u v).card ≤ 3^h) (N h : �
   · rw [layer,if_neg hs,card_empty,Nat.cast_zero]
     positivity
 
-/-- An aligned-square bound of three choices per binary digit suffices uniformly
-for all pairs whose two coordinates are at least the cutoff. -/
-theorem of_boxes
-    (bh : ∀ h u v : ℕ,
-      (((Ico (u*2^h) ((u+1)*2^h)) ×ˢ (Ico (v*2^h) ((v+1)*2^h))).filter
-      (fun p : ℕ × ℕ => p.1 &&& (p.1*p.2) = p.1)).card ≤ 3^h)
-    (N H : ℕ) :
-    (((Icc (2^H) N ×ˢ Icc (2^H) N).filter
-      (fun p : ℕ × ℕ => p.1*p.2≤N ∧ p.1 &&& (p.1*p.2)=p.1)).card : ℝ) ≤
-      16*(N:ℝ)*(3/4:ℝ)^H := by
-  have hb := layer_bound bh N
+/-- Uniform truncation error when both the divisor and multiplier are at least a power of two:
+an aligned-square bound of three choices per binary digit suffices. -/
+theorem middle_bound (N H : ℕ) :
+    ((tailPairs N (2^H)).card : ℝ) ≤ 16*(N:ℝ)*(3/4:ℝ)^H := by
+  have hb := layer_bound N
   have hnat := (card_le_card (covered N H)).trans card_biUnion_le
   have hg := geom_sum_Ico_le_of_lt_one (m:=H) (n:=N+1)
     (by norm_num : (0:ℝ)≤3/4) (by norm_num : (3/4:ℝ)<1)
@@ -734,13 +685,6 @@ theorem of_boxes
     _ = 4*(N:ℝ)* ∑ h ∈ Ico H (N+1), (3/4:ℝ)^h := by rw [mul_sum]
     _ ≤ 4*(N:ℝ)*((3/4:ℝ)^H/(1-3/4)) := by gcongr
     _ = _ := by ring
-
-/-- Uniform truncation error when both the divisor and multiplier are at least a power of two. -/
-theorem middle_bound (N H : ℕ) :
-    (((Icc (2^H) N ×ˢ Icc (2^H) N).filter
-      (fun p : ℕ × ℕ => p.1*p.2≤N ∧ p.1 &&& (p.1*p.2)=p.1)).card : ℝ) ≤
-      16*(N:ℝ)*(3/4:ℝ)^H :=
-  of_boxes A246600Residues.square_bound N H
 
 end A246600Middle
 
@@ -754,17 +698,11 @@ private noncomputable def mass (d : ℕ) : ℝ := (1/2:ℝ)^d.bitIndices.length
 
 private theorem mass_nonneg (d : ℕ) : 0 ≤ mass d := by unfold mass; positivity
 
-private theorem even_odd (n : ℕ) :
-    ∑ i ∈ range (2*n), mass i = ∑ j ∈ range n, (mass (2*j)+mass (2*j+1)) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Nat.mul_succ,sum_range_succ,sum_range_succ,sum_range_succ,ih,add_assoc]
-
 theorem mass_range (h : ℕ) : ∑ i ∈ range (2^h), mass i = (3/2:ℝ)^h := by
   induction h with
   | zero => simp [mass]
   | succ h ih =>
-    rw [pow_succ',even_odd,show (3/2:ℝ)^(h+1)=(3/2)*(3/2)^h by ring,← ih,mul_sum]
+    rw [pow_succ',A246600Residues.even_odd_sum,show (3/2:ℝ)^(h+1)=(3/2)*(3/2)^h by ring,← ih,mul_sum]
     apply sum_congr rfl
     intro i _
     simp only [mass,Nat.bitIndices_two_mul,Nat.bitIndices_two_mul_add_one,
@@ -874,10 +812,7 @@ private theorem mean_bounds (H : ℕ) :
   have hpos : (0:ℝ) < N := by exact_mod_cast hN
   obtain ⟨hlo,hhi⟩ := bounds N (2^H)
   have htail : ((tailPairs N (2^H)).card : ℝ) / (N:ℝ) ≤ 16*(3/4:ℝ)^H := by
-    apply (div_le_iff₀ hpos).mpr
-    calc
-      _ ≤ 16*(N:ℝ)*(3/4:ℝ)^H := middle_bound N H
-      _ = _ := by ring
+    exact (div_le_iff₀ hpos).mpr (by linarith [middle_bound N H])
   constructor
   · unfold lower properMean
     apply div_le_div_of_nonneg_right _ hpos.le
@@ -924,9 +859,5 @@ theorem conclusion :
 
 end A246600Finish
 
-theorem OMA.reusedTarget_oeis_a246600_R1 : type_of% @OMA.S_oeis_a246600.main :=
-  ⟨A246600Summability.weight_summable,A246600Finish.conclusion⟩
-
 theorem OMA.solution : OMA.R_oeis_a246600_R1.H2 := by
-  have T := OMA.reusedTarget_oeis_a246600_R1
-  exact T.2
+  exact A246600Finish.conclusion

@@ -13,8 +13,6 @@ in both `∏ p ∈ n.primeFactors, (1 + p ^ v_p(n)) = 2 * n` and
 
 -- Credit: @longvvy
 
-open scoped BigOperators
-
 private lemma usig_mul_of_coprime {x y : ℕ} (hxy : Nat.Coprime x y) :
     (∑ d ∈ (x * y).divisors, if Nat.Coprime d (x * y / d) then d else 0) =
       (∑ d ∈ x.divisors, if Nat.Coprime d (x / d) then d else 0) *
@@ -39,10 +37,6 @@ private lemma usig_mul_of_coprime {x y : ℕ} (hxy : Nat.Coprime x y) :
   · rw [if_neg (fun h => h1 (key.mp h).1), if_neg h1, zero_mul]
   · rw [if_neg (fun h => h1 (key.mp h).1), if_neg h1, zero_mul]
 
-private lemma usig_one :
-    (∑ d ∈ (1 : ℕ).divisors, if Nat.Coprime d (1 / d) then d else 0) = 1 := by
-  simp
-
 private lemma usig_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
     (∑ d ∈ (p ^ k).divisors, if Nat.Coprime d (p ^ k / d) then d else 0) = 1 + p ^ k := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
@@ -64,7 +58,7 @@ private lemma usig_eq_prod {n : ℕ} (hn : n ≠ 0) :
       ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
   refine (Nat.multiplicative_factorization
     (fun m => ∑ d ∈ m.divisors, if Nat.Coprime d (m / d) then d else 0)
-    (fun x y hxy => usig_mul_of_coprime hxy) usig_one hn).trans ?_
+    (fun x y hxy => usig_mul_of_coprime hxy) (by simp) hn).trans ?_
   rw [Nat.prod_factorization_eq_prod_primeFactors]
   refine Finset.prod_congr rfl fun p hp => usig_prime_pow (Nat.prime_of_mem_primeFactors hp) ?_
   exact Finsupp.mem_support_iff.mp (by rw [Nat.support_factorization]; exact hp)
@@ -88,44 +82,23 @@ private lemma balance_eq {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
   ring
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R14_H2_R1_H1_R2_H1_R1.H1 := by
-  intro n hn hsq hm_pos
-  set m := padicValNat 2 n
-  set S := n.primeFactors.erase 2
-  have hn0 : n ≠ 0 := hn.2.ne'
-  have hm_eq : n.factorization 2 = m := Nat.factorization_def n Nat.prime_two
-  have h2mem : 2 ∈ n.primeFactors := by
-    rw [← Nat.support_factorization, Finsupp.mem_support_iff, hm_eq]
-    omega
-  have hfac1 : ∀ p ∈ S, n.factorization p = 1 := by
-    intro p hp
-    obtain ⟨hp2, hpm⟩ := Finset.mem_erase.mp hp
-    have hpP : p.Prime := Nat.prime_of_mem_primeFactors hpm
-    have h1 : 1 ≤ n.factorization p :=
-      (hpP.dvd_iff_one_le_factorization hn0).mp (Nat.dvd_of_mem_primeFactors hpm)
-    have hle1 : n.factorization p ≤ 1 := hsq p hpm hp2
-    omega
-  have hbal : ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := balance_eq hn
-  have hprod : ∏ p ∈ n.primeFactors, p ^ n.factorization p = n := by
-    rw [← Nat.prod_factorization_eq_prod_primeFactors]
-    exact Nat.prod_factorization_pow_eq_self hn0
-  have hlhs : (2 ^ m + 1) * ∏ p ∈ S, (p + 1) = 2 * n := by
-    calc (2 ^ m + 1) * ∏ p ∈ S, (p + 1)
-        = (1 + 2 ^ n.factorization 2) * ∏ p ∈ S, (1 + p ^ n.factorization p) := by
-          rw [hm_eq, add_comm 1 (2 ^ m)]
-          congr 1
-          refine Finset.prod_congr rfl fun p hp => ?_
-          rw [hfac1 p hp, pow_one, add_comm]
-      _ = ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
-          rw [Finset.mul_prod_erase n.primeFactors (fun p => 1 + p ^ n.factorization p) h2mem]
-      _ = 2 * n := hbal
-  have hrhs : 2 ^ (m + 1) * ∏ p ∈ S, p = 2 * n := by
-    calc 2 ^ (m + 1) * ∏ p ∈ S, p
-        = 2 * (2 ^ n.factorization 2 * ∏ p ∈ S, p ^ n.factorization p) := by
-          rw [hm_eq, pow_succ', mul_assoc]
-          congr 2
-          refine Finset.prod_congr rfl fun p hp => ?_
-          rw [hfac1 p hp, pow_one]
-      _ = 2 * (∏ p ∈ n.primeFactors, p ^ n.factorization p) := by
-          rw [Finset.mul_prod_erase n.primeFactors (fun p => p ^ n.factorization p) h2mem]
-      _ = 2 * n := by rw [hprod]
-  exact hlhs.trans hrhs.symm
+  intro n hn hsq hm
+  have hn0 := hn.2.ne'
+  have e : ∀ p ∈ n.primeFactors.erase 2, p ^ n.factorization p = p := fun p hp => by
+    obtain ⟨h, hp⟩ := Finset.mem_erase.1 hp
+    have := hsq p hp h
+    have := (Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd hn0
+      (Nat.dvd_of_mem_primeFactors hp)
+    rw [show n.factorization p = 1 by omega, pow_one]
+  have hb := balance_eq hn
+  have hp := (Nat.prod_primeFactors_pow_factorization hn0).symm
+  rw [← Finset.mul_prod_erase _ _
+    (Nat.mem_primeFactors.2 ⟨Nat.prime_two, dvd_of_one_le_padicValNat hm, hn0⟩)] at hb hp
+  have h1 : ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p) =
+      ∏ p ∈ n.primeFactors.erase 2, (p + 1) :=
+    Finset.prod_congr rfl fun p hp => by rw [e p hp, add_comm]
+  rw [Finset.prod_congr rfl e, Nat.factorization_def n Nat.prime_two] at hp
+  rw [h1, Nat.factorization_def n Nat.prime_two] at hb
+  dsimp only
+  rw [pow_succ]
+  linarith

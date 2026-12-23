@@ -1,200 +1,130 @@
 import OMAStatements.S_mo_211156
-import Mathlib
 
 open OMA.S_mo_211156
+open Filter Set MeasureTheory Real
+open scoped Topology Interval
 
-lemma hv15_gamma_le (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : Real.Gamma (x + 1) ≤ 1 := by
-  have h := Real.convexOn_Gamma.2 (show (1:ℝ) ∈ Set.Ioi 0 by norm_num)
-    (show (2:ℝ) ∈ Set.Ioi 0 by norm_num) (show 0 ≤ 1 - x by linarith) h0 (by ring : (1 - x) + x = 1)
-  have e : (1 - x) • (1 : ℝ) + x • (2 : ℝ) = x + 1 := by simp [smul_eq_mul]; ring
-  rw [e, Real.Gamma_one, Real.Gamma_two] at h
-  simp [smul_eq_mul] at h
-  linarith
+namespace OMA.P_mo_211156
 
-lemma hv15_gamma_ge (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : x ≤ Real.Gamma (x + 1) := by
-  have h2x : 0 < 2 - x := by linarith
-  have h := Real.convexOn_Gamma.2 (show x + 1 ∈ Set.Ioi 0 by simp; linarith)
-    (show (3:ℝ) ∈ Set.Ioi 0 by norm_num) (show 0 ≤ 1 / (2 - x) by positivity)
-    (div_nonneg (by linarith : 0 ≤ 1 - x) h2x.le)
-    (by field_simp; ring : 1 / (2 - x) + (1 - x) / (2 - x) = 1)
-  have e : (1 / (2 - x)) • (x + 1) + ((1 - x) / (2 - x)) • (3 : ℝ) = 2 := by
-    simp only [smul_eq_mul]; field_simp; ring
-  have g3 : Real.Gamma 3 = 2 := by
-    rw [show (3:ℝ) = ((2:ℕ):ℝ) + 1 by norm_num, Real.Gamma_nat_eq_factorial]; norm_num
-  rw [e, Real.Gamma_two, g3] at h
-  simp only [smul_eq_mul] at h
-  have h' : 2 - x ≤ Real.Gamma (x + 1) + (1 - x) * 2 := by
-    have := mul_le_mul_of_nonneg_left h h2x.le
-    have e2 : (2 - x) * (1 / (2 - x) * Real.Gamma (x + 1) + (1 - x) / (2 - x) * 2)
-        = Real.Gamma (x + 1) + (1 - x) * 2 := by field_simp
-    rw [e2] at this
+noncomputable def H (x : ℝ) : ℝ :=
+  min 1 (max 0 x) / Real.Gamma (min 1 (max 0 x) + 1)
+
+lemma H_cont : Continuous H := by
+  have hc : Continuous (fun x : ℝ => min 1 (max 0 x)) := by fun_prop
+  have hp (x : ℝ) : 0 < min 1 (max 0 x) + 1 := by
+    have : 0 ≤ min 1 (max 0 x) := le_min zero_le_one (le_max_left _ _)
     linarith
-  linarith
+  have hg : Continuous (fun x : ℝ => Real.Gamma (min 1 (max 0 x) + 1)) := by
+    apply continuous_iff_continuousAt.mpr
+    intro x
+    exact (Real.differentiableAt_Gamma (fun m => by linarith [hp x, Nat.cast_nonneg (α := ℝ) m])).continuousAt.comp
+      (hc.add continuous_const).continuousAt
+  exact hc.div hg (fun x => (Real.Gamma_pos_of_pos (hp x)).ne')
+  
+lemma H_eq (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 1) : H x = x / Real.Gamma (x+1) := by
+  simp [H, max_eq_right hx.1, min_eq_right hx.2]
 
-lemma hv15_gamma_pos (x : ℝ) (h0 : 0 ≤ x) : 0 < Real.Gamma (x + 1) :=
-  Real.Gamma_pos_of_pos (by linarith)
+lemma H_one : H 1 = 1 := by
+  norm_num [H]
 
-lemma hv15_pt (L x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) :
-    Real.exp (L * (x - 1)) / Real.Gamma (x - 1)
-      = -((1 - x) * Real.exp (L * (x - 1)) * (x / Real.Gamma (x + 1))) := by
-  rcases eq_or_lt_of_le h0 with rfl | hx0
-  · have : Real.Gamma (0 - 1) = 0 := by
-      have := Real.Gamma_neg_nat_eq_zero 1
-      norm_num at this ⊢
-      exact this
-    rw [this]; simp
-  rcases eq_or_lt_of_le h1 with rfl | hx1
-  · simp [Real.Gamma_zero]
-  have hg := hv15_gamma_pos x h0
-  have e1 : Real.Gamma (x + 1) = x * Real.Gamma x := Real.Gamma_add_one hx0.ne'
-  have e2 : Real.Gamma (x - 1 + 1) = (x - 1) * Real.Gamma (x - 1) :=
-    Real.Gamma_add_one (by linarith)
-  rw [sub_add_cancel] at e2
-  rw [e2] at e1
-  have hne : Real.Gamma (x - 1) ≠ 0 := by
-    intro h; rw [h] at e1; simp at e1; linarith
-  rw [e1]
-  have : x - 1 ≠ 0 := by linarith
+lemma H_bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖H x‖ ≤ C := by
+  obtain ⟨C,hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (H_cont.continuousOn (s := Icc (0 : ℝ) 1))
+  refine ⟨max 0 C, le_max_left _ _, fun x => ?_⟩
+  let y := min 1 (max 0 x)
+  have hy : y ∈ Icc (0 : ℝ) 1 := ⟨le_min zero_le_one (le_max_left _ _), min_le_left _ _⟩
+  have he : H x = H y := by rw [H_eq y hy]; rfl
+  exact he ▸ (le_trans (hC y hy) (le_max_right 0 C))
+
+lemma gamma_ratio (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 1) :
+    -(1 / Real.Gamma (x-1)) = (1-x) * H x := by
+  rw [H_eq x hx]
+  rcases eq_or_lt_of_le hx.1 with h | h
+  · subst x
+    have he := Real.Gamma_neg_nat_eq_zero 1
+    norm_num at he
+    simp [he]
+  rcases eq_or_lt_of_le hx.2 with h' | h'
+  · subst x
+    simp
+  have h1 := Real.Gamma_add_one (s := x-1) (by linarith : x-1 ≠ 0)
+  have h2 := Real.Gamma_add_one (s := x) h.ne'
+  rw [sub_add_cancel] at h1
+  have hg := (Real.Gamma_pos_of_pos (show 0 < x+1 by linarith)).ne'
+  have hg' : Real.Gamma (x-1) ≠ 0 := by
+    intro hz
+    rw [hz, mul_zero] at h1
+    rw [h1, mul_zero] at h2
+    exact hg h2
   field_simp
+  rw [h2, h1]
   ring
 
-lemma hv15_cont : ContinuousOn (fun x : ℝ => x / Real.Gamma (x + 1)) (Set.uIcc 0 1) := by
+noncomputable def F (l t : ℝ) : ℝ := exp (-t) * t * H (1-t/l)
+
+lemma scaled (n : ℕ) (hn : 1 < (n : ℝ)) :
+    I n * (log (n : ℝ))^2 = ∫ t in (0 : ℝ)..log (n : ℝ), F (log (n : ℝ)) t := by
+  let l := log (n : ℝ)
+  have hl : 0 < l := Real.log_pos hn
+  change I n * l^2 = _
+  rw [I, ← intervalIntegral.integral_neg, ← intervalIntegral.integral_mul_const]
+  have he := intervalIntegral.smul_integral_comp_sub_mul (a := (0 : ℝ))
+    (b := 1) (F l) l l
+  simp only [mul_one, sub_self, mul_zero, sub_zero, smul_eq_mul] at he
+  rw [← he, ← intervalIntegral.integral_const_mul]
+  apply intervalIntegral.integral_congr
   intro x hx
-  rw [Set.uIcc_of_le zero_le_one] at hx
-  have hg := hv15_gamma_pos x hx.1
-  apply ContinuousAt.continuousWithinAt
-  have hd : DifferentiableAt ℝ Real.Gamma (x + 1) := by
-    apply Real.differentiableAt_Gamma
-    intro m hm
-    have : (0 : ℝ) ≤ m := Nat.cast_nonneg m
-    linarith [hx.1]
-  exact ContinuousAt.div (f := fun x : ℝ => x) (g := fun x => Real.Gamma (x + 1)) continuousAt_id
-    (hd.continuousAt.comp (f := fun x : ℝ => x + 1) (by fun_prop)) hg.ne'
+  have hx' : x ∈ Icc (0 : ℝ) 1 := by simpa [uIcc_of_le zero_le_one] using hx
+  change -((n : ℝ) ^ (x-1) / Gamma (x-1)) * l^2 = l * F l (l-l*x)
+  rw [F, Real.rpow_def_of_pos (by linarith : 0 < (n : ℝ))]
+  change -(exp (l*(x-1)) / Gamma (x-1)) * l^2 = _
+  have hx1 : 1 - (l-l*x)/l = x := by field_simp; ring
+  rw [hx1, show -(l-l*x) = l*(x-1) by ring]
+  rw [show -(exp (l*(x-1)) / Gamma (x-1)) =
+      exp (l*(x-1)) * -(1 / Gamma (x-1)) by ring, gamma_ratio x hx']
+  ring
 
-lemma hv15_upper (L : ℝ) (hL : 0 < L) :
-    ∫ x in (0 : ℝ)..1, (1 - x) * Real.exp (L * (x - 1)) = 1 / L ^ 2 - Real.exp (-L) * (1 / L + 1 / L ^ 2) := by
-  have hd : ∀ x ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt
-      (fun x => Real.exp (L * (x - 1)) * ((1 - x) / L + 1 / L ^ 2))
-      ((1 - x) * Real.exp (L * (x - 1))) x := by
-    intro x _
-    have h1 : HasDerivAt (fun x => Real.exp (L * (x - 1))) (Real.exp (L * (x - 1)) * (L * 1)) x :=
-      (((hasDerivAt_id x).sub_const 1).const_mul L).exp
-    have h2 : HasDerivAt (fun x : ℝ => (1 - x) / L + 1 / L ^ 2) ((0 - 1) / L) x :=
-      (((hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id x)).div_const L).add_const _
-    refine (h1.mul h2).congr_deriv ?_
-    field_simp
-    ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd]
-  · rw [show L * ((0:ℝ) - 1) = -L by ring]
-    simp
-  · apply Continuous.intervalIntegrable
-    fun_prop
+end OMA.P_mo_211156
 
-lemma hv15_lower (L : ℝ) (hL : 0 < L) :
-    ∫ x in (0 : ℝ)..1, x * (1 - x) * Real.exp (L * (x - 1))
-      = 1 / L ^ 2 - 2 / L ^ 3 + Real.exp (-L) * (1 / L ^ 2 + 2 / L ^ 3) := by
-  have hd : ∀ x ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt
-      (fun x => Real.exp (L * (x - 1)) * ((1 - x) / L + 1 / L ^ 2
-        - ((1 - x) ^ 2 / L + 2 * (1 - x) / L ^ 2 + 2 / L ^ 3)))
-      (x * (1 - x) * Real.exp (L * (x - 1))) x := by
-    intro x _
-    have h1 : HasDerivAt (fun x => Real.exp (L * (x - 1))) (Real.exp (L * (x - 1)) * (L * 1)) x :=
-      (((hasDerivAt_id x).sub_const 1).const_mul L).exp
-    have h3 : HasDerivAt (fun x : ℝ => 1 - x) (0 - 1) x := (hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id x)
-    have h2 : HasDerivAt (fun x : ℝ => (1 - x) / L + 1 / L ^ 2
-        - ((1 - x) ^ 2 / L + 2 * (1 - x) / L ^ 2 + 2 / L ^ 3))
-        ((0 - 1) / L - ((2 * (1 - x) * (0 - 1)) / L + 2 * (0 - 1) / L ^ 2)) x := by
-      have a1 := (h3.div_const L).add_const (1 / L ^ 2)
-      have a2 := ((((h3.pow 2).div_const L).add ((h3.const_mul 2).div_const (L ^ 2))).add_const
-        (2 / L ^ 3))
-      refine (a1.sub a2).congr_deriv ?_
-      ring
-    refine (h1.mul h2).congr_deriv ?_
-    field_simp
-    ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd]
-  · rw [show L * ((0:ℝ) - 1) = -L by ring]
-    simp
-    ring
-  · apply Continuous.intervalIntegrable
-    fun_prop
-
-lemma hv15_bounds (L : ℝ) (hL : 0 < L) :
-    1 - 2 / L ≤ L ^ 2 * ∫ x in (0 : ℝ)..1, (1 - x) * Real.exp (L * (x - 1)) * (x / Real.Gamma (x + 1))
-    ∧ L ^ 2 * (∫ x in (0 : ℝ)..1, (1 - x) * Real.exp (L * (x - 1)) * (x / Real.Gamma (x + 1))) ≤ 1 := by
-  have hc : ContinuousOn (fun x => (1 - x) * Real.exp (L * (x - 1)) * (x / Real.Gamma (x + 1)))
-      (Set.uIcc 0 1) := by
-    refine ContinuousOn.mul (f := fun x : ℝ => (1 - x) * Real.exp (L * (x - 1))) ?_ hv15_cont
-    exact Continuous.continuousOn (by fun_prop)
-  have hi := hc.intervalIntegrable (μ := MeasureTheory.volume)
-  have hup : ∫ x in (0 : ℝ)..1, (1 - x) * Real.exp (L * (x - 1)) * (x / Real.Gamma (x + 1))
-      ≤ ∫ x in (0 : ℝ)..1, (1 - x) * Real.exp (L * (x - 1)) := by
-    apply intervalIntegral.integral_mono_on zero_le_one hi
-      (Continuous.intervalIntegrable (by fun_prop) _ _)
-    intro x hx
-    have hg := hv15_gamma_pos x hx.1
-    have h1 : x / Real.Gamma (x + 1) ≤ 1 := by
-      rw [div_le_one hg]; exact hv15_gamma_ge x hx.1 hx.2
-    have h2 : 0 ≤ (1 - x) * Real.exp (L * (x - 1)) :=
-      mul_nonneg (by linarith [hx.2]) (Real.exp_pos _).le
-    calc (1 - x) * Real.exp (L * (x - 1)) * (x / Real.Gamma (x + 1))
-        ≤ (1 - x) * Real.exp (L * (x - 1)) * 1 := mul_le_mul_of_nonneg_left h1 h2
-      _ = _ := mul_one _
-  have hlo : ∫ x in (0 : ℝ)..1, x * (1 - x) * Real.exp (L * (x - 1))
-      ≤ ∫ x in (0 : ℝ)..1, (1 - x) * Real.exp (L * (x - 1)) * (x / Real.Gamma (x + 1)) := by
-    apply intervalIntegral.integral_mono_on zero_le_one
-      (Continuous.intervalIntegrable (by fun_prop) _ _) hi
-    intro x hx
-    have hg := hv15_gamma_pos x hx.1
-    have h1 : x ≤ x / Real.Gamma (x + 1) := by
-      rw [le_div_iff₀ hg]
-      have := hv15_gamma_le x hx.1 hx.2
-      nlinarith [hx.1]
-    have h2 : 0 ≤ (1 - x) * Real.exp (L * (x - 1)) :=
-      mul_nonneg (by linarith [hx.2]) (Real.exp_pos _).le
-    calc x * (1 - x) * Real.exp (L * (x - 1)) = (1 - x) * Real.exp (L * (x - 1)) * x := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left h1 h2
-  rw [hv15_upper L hL] at hup
-  rw [hv15_lower L hL] at hlo
-  have hL2 : 0 < L ^ 2 := by positivity
-  have he := Real.exp_pos (-L)
-  constructor
-  · have := mul_le_mul_of_nonneg_left hlo hL2.le
-    have e : L ^ 2 * (1 / L ^ 2 - 2 / L ^ 3 + Real.exp (-L) * (1 / L ^ 2 + 2 / L ^ 3))
-        = 1 - 2 / L + Real.exp (-L) * (1 + 2 / L) := by field_simp
-    rw [e] at this
-    have : 0 ≤ Real.exp (-L) * (1 + 2 / L) := by positivity
-    linarith
-  · have := mul_le_mul_of_nonneg_left hup hL2.le
-    have e : L ^ 2 * (1 / L ^ 2 - Real.exp (-L) * (1 / L + 1 / L ^ 2))
-        = 1 - Real.exp (-L) * (L + 1) := by field_simp
-    rw [e] at this
-    have : 0 ≤ Real.exp (-L) * (L + 1) := by positivity
-    linarith
+open OMA.P_mo_211156
 
 theorem OMA.solution : type_of% @OMA.S_mo_211156.main := by
-  have hlog : Filter.Tendsto (fun n : ℕ => Real.log (n : ℝ)) Filter.atTop Filter.atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hI : ∀ n : ℕ, 2 ≤ n → I n = ∫ x in (0 : ℝ)..1,
-      (1 - x) * Real.exp (Real.log n * (x - 1)) * (x / Real.Gamma (x + 1)) := by
-    intro n hn
-    have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-    unfold I
-    rw [← intervalIntegral.integral_neg]
-    apply intervalIntegral.integral_congr
-    intro x hx
-    rw [Set.uIcc_of_le zero_le_one] at hx
-    simp only
-    rw [Real.rpow_def_of_pos hn0, hv15_pt _ x hx.1 hx.2, neg_neg]
-  have hlow : Filter.Tendsto (fun n : ℕ => 1 - 2 / Real.log (n : ℝ)) Filter.atTop (nhds 1) := by
-    have := (tendsto_const_nhds (x := (2 : ℝ))).div_atTop hlog
-    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub this
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_ ?_
-  · filter_upwards [Filter.eventually_ge_atTop 3] with n hn
-    have hL : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < n))
-    rw [hI n (by omega), mul_comm]
-    exact (hv15_bounds _ hL).1
-  · filter_upwards [Filter.eventually_ge_atTop 3] with n hn
-    have hL : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < n))
-    rw [hI n (by omega), mul_comm]
-    exact (hv15_bounds _ hL).2
+  let L := fun n : ℕ => log (n : ℝ)
+  have ht : Tendsto L atTop atTop := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  let G := fun n : ℕ => (Ioc (0 : ℝ) (L n)).indicator (F (L n))
+  obtain ⟨C,hC,hb⟩ := H_bound
+  have hi : IntegrableOn (fun t : ℝ => exp (-t) * t) (Ioi 0) := by
+    simpa [show (2 : ℝ) - 1 = 1 by norm_num] using (Real.GammaIntegral_convergent (s := 2) (by norm_num))
+  have hm : Tendsto (fun n : ℕ => ∫ t in Ioi (0 : ℝ), G n t) atTop
+      (𝓝 (∫ t in Ioi (0 : ℝ), exp (-t) * t)) := by
+    apply tendsto_integral_filter_of_dominated_convergence (fun t : ℝ => exp (-t) * t * C)
+    · exact Eventually.of_forall fun n => (((continuous_id.neg.rexp.mul continuous_id).mul
+        (H_cont.comp (by fun_prop : Continuous fun t : ℝ => 1-t/L n))).aestronglyMeasurable.indicator measurableSet_Ioc)
+    · refine Eventually.of_forall fun n => ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht'
+      have hp : 0 < t := ht'
+      change ‖(Ioc (0 : ℝ) (L n)).indicator (F (L n)) t‖ ≤ exp (-t) * t * C
+      by_cases h : t ∈ Ioc (0 : ℝ) (L n)
+      · rw [indicator_of_mem h, F, norm_mul, norm_mul, Real.norm_eq_abs, abs_of_pos (exp_pos _), Real.norm_eq_abs, abs_of_pos hp]
+        exact mul_le_mul_of_nonneg_left (hb _) (by positivity)
+      · rw [indicator_of_notMem h, norm_zero]
+        positivity
+    · exact hi.mul_const C
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht'
+      have hp : 0 < t := ht'
+      have h₁ : Tendsto (fun n : ℕ => 1-t/L n) atTop (𝓝 1) := by
+        simpa using tendsto_const_nhds.sub ((tendsto_const_nhds (x := t)).div_atTop ht)
+      have h₂ := H_cont.continuousAt.tendsto.comp h₁
+      rw [H_one] at h₂
+      refine ((tendsto_const_nhds (x := exp (-t)*t)).mul h₂).congr' ?_ |>.trans_eq (by simp)
+      filter_upwards [ht.eventually_ge_atTop t] with n hn
+      simp [G, F, indicator_of_mem (show t ∈ Ioc (0 : ℝ) (L n) from ⟨hp, hn⟩)]
+  have hv : (∫ t in Ioi (0 : ℝ), exp (-t) * t) = 1 := by
+    simpa [show (2 : ℝ) - 1 = 1 by norm_num] using (Real.Gamma_eq_integral (s := 2) (by norm_num)).symm
+  rw [hv] at hm
+  refine hm.congr' ?_
+  filter_upwards [eventually_ge_atTop (2 : ℕ)] with n hn
+  have hn' : 1 < (n : ℝ) := by exact_mod_cast (show 1 < n by omega)
+  rw [scaled n hn', intervalIntegral.integral_of_le (Real.log_pos hn').le]
+  change (∫ t in Ioi (0 : ℝ), (Ioc (0 : ℝ) (L n)).indicator (F (L n)) t) = _
+  rw [setIntegral_indicator measurableSet_Ioc, inter_eq_right.mpr Ioc_subset_Ioi_self]
