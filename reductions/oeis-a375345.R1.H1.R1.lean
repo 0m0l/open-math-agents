@@ -24,19 +24,6 @@ namespace OMA.R_oeis_a375345_R1_H1_R1
 
 open OMA.S_oeis_a375345
 
-/-- Hypothesis 1: Least-factor bound for late multi-jump full-countdown divisibility
-    under the linear growth regime `b n m < 3 * n`. -/
-def H1 : Prop :=
-  ∀ n m r : ℕ, 2 ≤ n → m + r + 1 = n → 1 < r → Odd r →
-    r ∣ b n m → 4 * r ≤ b n m → r * (r - 1) ≤ b n m →
-    n + m < b n m → b n m < 3 * n →
-    let v := b n m + r + (r - 1)
-    ¬ v.Prime → ∃ d, 2 ≤ d ∧ d < r ∧ d ∣ v
-
-/-- Hypothesis 2: Linear upper bound `b n m < 3 * n` along the trajectory. -/
-def H2 : Prop :=
-  ∀ n m : ℕ, 2 ≤ n → m ≤ n - 1 → b n m < 3 * n
-
 private lemma n_add_m_le_b (n : ℕ) (hn : 1 ≤ n) :
     ∀ m : ℕ, m ≤ n - 1 → n + m ≤ b n m := by
   intro m hm
@@ -262,6 +249,19 @@ private lemma no_prior_jump_case {n m r : ℕ} (hn : 2 ≤ n) (hmr : m + r + 1 =
     have := Nat.le_of_dvd (by decide : 0 < 1) hr_dvd_1
     omega
   exact ⟨d, hd_prime.two_le, lt_of_le_of_ne hd_le_r hd_ne_r, hd_dvd⟩
+
+/-- Hypothesis 1: Least-factor bound for late multi-jump full-countdown divisibility
+    under the linear growth regime `b n m < 3 * n`. -/
+def H1 : Prop :=
+  ∀ n m r : ℕ, 2 ≤ n → m + r + 1 = n → 1 < r → Odd r →
+    r ∣ b n m → 4 * r ≤ b n m → r * (r - 1) ≤ b n m →
+    n + m < b n m → b n m < 3 * n →
+    let v := b n m + r + (r - 1)
+    ¬ v.Prime → ∃ d, 2 ≤ d ∧ d < r ∧ d ∣ v
+
+/-- Hypothesis 2: Linear upper bound `b n m < 3 * n` along the trajectory. -/
+def H2 : Prop :=
+  ∀ n m : ℕ, 2 ≤ n → m ≤ n - 1 → b n m < 3 * n
 
 theorem main : H1 → H2 → OMA.R_oeis_a375345_R1.H1 := by
   intro h1 h2 n m r hn hmr hr1 hr_dvd v hr2 hnp
