@@ -1,25 +1,28 @@
 import OMAStatements.S_mo_60205
-import Mathlib.Tactic.Ring
+import Mathlib
+
+-- Problem: mo-60205
+-- Upstream: https://mathoverflow.net/questions/60205
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open OMA.S_mo_60205
 
 theorem OMA.solution : type_of% @OMA.S_mo_60205.main := by
   constructor
   · intro r
-    have hc : Real.cosh r ≠ 0 := (Real.cosh_pos r).ne'
+    have hc := (Real.cosh_pos r).ne'
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · intro p q h
-      apply Prod.ext
-      · exact mul_right_injective₀ hc (congrArg Prod.fst h)
-      · have hs := congrArg Prod.snd h
-        exact hs
-    · intro p
-      refine ⟨(p.1 / Real.cosh r, p.2), Prod.ext ?_ rfl⟩
-      change Real.cosh r * (p.1 / Real.cosh r) = p.1
-      rw [mul_comm, div_mul_cancel₀ _ hc]
+      have h₁ := congrArg Prod.fst h
+      have h₂ := congrArg Prod.snd h
+      exact Prod.ext (mul_left_cancel₀ hc h₁) h₂
+    · rintro ⟨u, v⟩
+      exact ⟨(u / Real.cosh r, v), Prod.ext (mul_div_cancel₀ u hc) rfl⟩
     · intro vt vz
-      simp only [tubeToPlane, euclidMetric, fermiMetric]
-      ring
+      simp [euclidMetric, tubeToPlane, fermiMetric, mul_pow]
   · intro r hr
-    refine ⟨?_, mul_pos (mul_pos zero_lt_two (Real.cosh_pos r)) (Real.sinh_pos_iff.mpr hr)⟩
-    simpa [show (2 : ℕ) - 1 = 1 by decide] using (Real.hasDerivAt_cosh r).fun_pow 2
+    constructor
+    · simpa [Pi.pow_def] using (Real.hasDerivAt_cosh r).pow 2
+    · exact mul_pos (mul_pos (by norm_num) (Real.cosh_pos r)) (Real.sinh_pos_iff.mpr hr)

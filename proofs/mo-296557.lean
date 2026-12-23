@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_296557
+open Real
 
 open Finset MeasureTheory Set
 open scoped Interval BigOperators Polynomial
@@ -32,17 +33,17 @@ private theorem character_add (i j : ℤ) (x : ℝ) :
   rw [Int.cast_add, add_mul, add_mul, Complex.exp_add]
 
 private theorem integral_character (j : ℤ) :
-    (∫ x in (0:ℝ)..2*Real.pi, character j x) =
-      if j = 0 then (2:ℂ)*Real.pi else 0 := by
+    (∫ x in (0:ℝ)..2*π, character j x) =
+      if j = 0 then (2:ℂ)*π else 0 := by
   by_cases h : j=0
   · subst j
     simp [character]
   · have hn : (j:ℂ)*Complex.I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr h) Complex.I_ne_zero
     unfold character
     rw [integral_exp_mul_complex hn, if_neg h]
-    have he : Complex.exp ((j:ℂ)*Complex.I*(↑(2*Real.pi):ℂ)) = 1 := by
+    have he : Complex.exp ((j:ℂ)*Complex.I*(↑(2*π):ℂ)) = 1 := by
       push_cast
-      rw [show (j:ℂ)*Complex.I*(2*(↑Real.pi:ℂ)) = j*(2*(↑Real.pi:ℂ)*Complex.I) by ring]
+      rw [show (j:ℂ)*Complex.I*(2*(↑π:ℂ)) = j*(2*(↑π:ℂ)*Complex.I) by ring]
       exact Complex.exp_int_mul_two_pi_mul_I j
     rw [he]
     simp
@@ -57,7 +58,7 @@ private theorem complex_wave {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ)
   simp only [coefficient, frequency, Bool.false_eq_true, if_false, if_true,
     Complex.ofReal_add, Complex.ofReal_mul]
   have he (m : ℝ) : Complex.exp ((m:ℂ)*Complex.I*(x:ℂ)) =
-      (Real.cos (m*x):ℂ) + (Real.sin (m*x):ℂ)*Complex.I := by
+      (cos (m*x):ℂ) + (sin (m*x):ℂ)*Complex.I := by
     rw [show (m:ℂ)*Complex.I*(x:ℂ) = ((m*x:ℝ):ℂ)*Complex.I by push_cast; ring,
       Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
   unfold character
@@ -99,8 +100,8 @@ private theorem wave_power_expansion {N : ℕ} (n : Fin N → ℕ) (a b : Fin N 
   rw [character_sum]
 
 private theorem moment_formula {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (d : ℕ) :
-    ((∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^d : ℝ):ℂ) =
-      ∑ w : Word N d, (wordCoefficient a b w * (if wordFrequency n w = 0 then (2:ℂ)*Real.pi else 0)) := by
+    ((∫ x in (0:ℝ)..2*π, (wave n a b x)^d : ℝ):ℂ) =
+      ∑ w : Word N d, (wordCoefficient a b w * (if wordFrequency n w = 0 then (2:ℂ)*π else 0)) := by
   rw [← intervalIntegral.integral_ofReal]
   simp only [Complex.ofReal_pow, wave_power_expansion]
   rw [intervalIntegral.integral_finsetSum]
@@ -110,7 +111,7 @@ private theorem moment_formula {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → �
 
 private theorem moment_eq {N : ℕ} (n m : Fin N → ℕ) (a b : Fin N → ℝ) (d : ℕ)
     (h : ∀ w : Word N d, wordFrequency n w = 0 ↔ wordFrequency m w = 0) :
-    (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^d) = ∫ x in (0:ℝ)..2*Real.pi, (wave m a b x)^d := by
+    (∫ x in (0:ℝ)..2*π, (wave n a b x)^d) = ∫ x in (0:ℝ)..2*π, (wave m a b x)^d := by
   apply Complex.ofReal_injective
   rw [moment_formula, moment_formula]
   apply Finset.sum_congr rfl
@@ -147,16 +148,16 @@ private def pairWord (N : ℕ) : Mode N × Mode N ≃ Word N 2 where
   right_inv := by intro w; funext j; fin_cases j <;> rfl
 
 private theorem parseval {N : ℕ} {n : Fin N → ℕ} (hn : valid n) (a b : Fin N → ℝ) :
-    (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2) = Real.pi * ∑ i, ((a i)^2+(b i)^2) := by
+    (∫ x in (0:ℝ)..2*π, (wave n a b x)^2) = π * ∑ i, ((a i)^2+(b i)^2) := by
   apply Complex.ofReal_injective
   rw [moment_formula]
   push_cast
   let A : Word N 2 → ℂ := fun w =>
-    wordCoefficient a b w * (if wordFrequency n w = 0 then (2:ℂ)*Real.pi else 0)
+    wordCoefficient a b w * (if wordFrequency n w = 0 then (2:ℂ)*π else 0)
   change (∑ w, A w) = _
   rw [← (pairWord N).sum_comp A, Fintype.sum_prod_type]
   have hsum (z : Mode N) : ∑ y, A (pairWord N (z,y)) =
-      coefficient a b z * coefficient a b (opposite z) * ((2:ℂ)*Real.pi) := by
+      coefficient a b z * coefficient a b (opposite z) * ((2:ℂ)*π) := by
     simp only [A, pairWord, wordCoefficient, wordFrequency, Equiv.coe_fn_mk, Fin.prod_univ_two, Fin.sum_univ_two,
       Matrix.cons_val_zero, Matrix.cons_val_one, pair_zero_iff hn, mul_ite, mul_zero]
     rw [Finset.sum_eq_single (opposite z)]
@@ -172,7 +173,7 @@ private theorem parseval {N : ℕ} {n : Fin N → ℕ} (hn : valid n) (a b : Fin
   rw [Fintype.sum_bool]
   simp only [coefficient,opposite,Bool.not_false,Bool.not_true,
     Bool.false_eq_true,if_false,if_true]
-  linear_combination (-((Real.pi:ℂ) * (b i:ℂ)^2)) * Complex.I_sq
+  linear_combination (-((π:ℂ) * (b i:ℂ)^2)) * Complex.I_sq
 
 end SparseTrig
 
@@ -209,16 +210,16 @@ private theorem representative_bound (N D : ℕ) :
     exact (decide_eq_decide.mp H).symm
 
 private theorem wave_uniform_bound {N : ℕ} {n : Fin N → ℕ} (hn : valid n)
-    (a b : Fin N → ℝ) (h : (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2)=1) (x : ℝ) :
-    |wave n a b x| ≤ (N:ℝ)*(2*(1+Real.pi⁻¹)) := by
-  have hπ := Real.pi_pos
+    (a b : Fin N → ℝ) (h : (∫ x in (0:ℝ)..2*π, (wave n a b x)^2)=1) (x : ℝ) :
+    |wave n a b x| ≤ (N:ℝ)*(2*(1+π⁻¹)) := by
+  have hπ := pi_pos
   have hs := parseval hn a b
   rw [h] at hs
-  have hsum : ∑ i, ((a i)^2+(b i)^2) = Real.pi⁻¹ := by
+  have hsum : ∑ i, ((a i)^2+(b i)^2) = π⁻¹ := by
     rw [← one_div]
     refine (eq_div_iff hπ.ne').mpr ?_
     rw [mul_comm, ← hs]
-  have hsingle (i : Fin N) : (a i)^2+(b i)^2 ≤ Real.pi⁻¹ := by
+  have hsingle (i : Fin N) : (a i)^2+(b i)^2 ≤ π⁻¹ := by
     rw [← hsum]
     exact Finset.single_le_sum (f := fun j => (a j)^2+(b j)^2) (fun j _ => by positivity) (mem_univ i)
   have hab (y : ℝ) : |y| ≤ 1+y^2 := by
@@ -226,23 +227,23 @@ private theorem wave_uniform_bound {N : ℕ} {n : Fin N → ℕ} (hn : valid n)
     nlinarith only [sq_nonneg (|y|-1/2)]
   unfold wave
   calc
-    _ ≤ ∑ i, |a i * Real.cos (n i*x) + b i * Real.sin (n i*x)| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _ : Fin N, (2*(1+Real.pi⁻¹)) := by
+    _ ≤ ∑ i, |a i * cos (n i*x) + b i * sin (n i*x)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _ : Fin N, (2*(1+π⁻¹)) := by
       apply Finset.sum_le_sum
       intro i _
-      have hc : |a i * Real.cos (n i*x)| ≤ |a i| := by
+      have hc : |a i * cos (n i*x)| ≤ |a i| := by
         rw [abs_mul]
-        simpa using mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (abs_nonneg (a i))
-      have hd : |b i * Real.sin (n i*x)| ≤ |b i| := by
+        simpa using mul_le_mul_of_nonneg_left (abs_cos_le_one _) (abs_nonneg (a i))
+      have hd : |b i * sin (n i*x)| ≤ |b i| := by
         rw [abs_mul]
-        simpa using mul_le_mul_of_nonneg_left (Real.abs_sin_le_one _) (abs_nonneg (b i))
-      have htri := abs_add_le (a i * Real.cos (n i*x)) (b i * Real.sin (n i*x))
+        simpa using mul_le_mul_of_nonneg_left (abs_sin_le_one _) (abs_nonneg (b i))
+      have htri := abs_add_le (a i * cos (n i*x)) (b i * sin (n i*x))
       linarith only [hc,hd,htri,hab (a i),hab (b i),hsingle i,inv_nonneg.mpr hπ.le]
     _ = _ := by simp
 
 private theorem polynomial_integral {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (P : ℝ[X]) :
-    (∫ x in (0:ℝ)..2*Real.pi, P.eval (wave n a b x)) =
-      ∑ j ∈ range (P.natDegree+1), P.coeff j * (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^j) := by
+    (∫ x in (0:ℝ)..2*π, P.eval (wave n a b x)) =
+      ∑ j ∈ range (P.natDegree+1), P.coeff j * (∫ x in (0:ℝ)..2*π, (wave n a b x)^j) := by
   simp_rw [Polynomial.eval_eq_sum_range]
   rw [intervalIntegral.integral_finsetSum]
   · simp only [intervalIntegral.integral_const_mul]
@@ -251,15 +252,15 @@ private theorem polynomial_integral {N : ℕ} (n : Fin N → ℕ) (a b : Fin N �
 
 private theorem approximate_integral {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (P : ℝ[X]) (δ : ℝ)
     (h : ∀ x : ℝ, abs (P.eval (wave n a b x) - abs (wave n a b x)) ≤ δ) :
-    |(∫ x in (0:ℝ)..2*Real.pi, |wave n a b x|)-(∫ x in (0:ℝ)..2*Real.pi, P.eval (wave n a b x))| ≤
-      (2*Real.pi)*δ := by
+    |(∫ x in (0:ℝ)..2*π, |wave n a b x|)-(∫ x in (0:ℝ)..2*π, P.eval (wave n a b x))| ≤
+      (2*π)*δ := by
   have hc := (continuous_wave n a b).abs
   have hp : Continuous (fun x : ℝ => P.eval (wave n a b x)) := P.continuous.comp (continuous_wave n a b)
-  have hπ : (0:ℝ) ≤ 2*Real.pi := by positivity
+  have hπ : (0:ℝ) ≤ 2*π := by positivity
   rw [← intervalIntegral.integral_sub (hc.intervalIntegrable _ _) (hp.intervalIntegrable _ _)]
   refine (intervalIntegral.abs_integral_le_integral_abs hπ).trans ?_
   calc
-    _ ≤ ∫ x in (0:ℝ)..2*Real.pi, δ := by
+    _ ≤ ∫ x in (0:ℝ)..2*π, δ := by
       apply intervalIntegral.integral_mono_on hπ ((hc.sub hp).abs.intervalIntegrable _ _)
         (continuous_const.intervalIntegrable _ _)
       intro x _
@@ -268,11 +269,11 @@ private theorem approximate_integral {N : ℕ} (n : Fin N → ℕ) (a b : Fin N 
 
 private theorem finite_approximation (N : ℕ) (ε : ℝ) (hε : 0 < ε) :
     ∃ B : ℕ, ∀ (n : Fin N → ℕ) (a b : Fin N → ℝ), valid n →
-      (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2)=1 →
+      (∫ x in (0:ℝ)..2*π, (wave n a b x)^2)=1 →
       ∃ m : Fin N → ℕ, valid m ∧ (∀ i, m i ≤ B) ∧
-        (∫ x in (0:ℝ)..2*Real.pi, (wave m a b x)^2)=1 ∧ |score n a b-score m a b| < ε := by
-  let M := (N:ℝ)*(2*(1+Real.pi⁻¹))
-  let δ := ε/(4*Real.pi)
+        (∫ x in (0:ℝ)..2*π, (wave m a b x)^2)=1 ∧ |score n a b-score m a b| < ε := by
+  let M := (N:ℝ)*(2*(1+π⁻¹))
+  let δ := ε/(4*π)
   have hδ : 0 < δ := div_pos hε (by positivity)
   obtain ⟨Q,hQ⟩ := exists_polynomial_near_of_continuousOn (-M) M abs continuous_abs.continuousOn δ hδ
   obtain ⟨B,hB⟩ := representative_bound N (max Q.natDegree 2)
@@ -281,35 +282,35 @@ private theorem finite_approximation (N : ℕ) (ε : ℝ) (hε : 0 < ε) :
   obtain ⟨m,hm,hmB,hmMom⟩ := hB n hn
   have hme := (moment_eq n m a b 2 (hmMom 2 (le_max_right _ _))).symm.trans he
   refine ⟨m,hm,hmB,hme,?_⟩
-  have hpoly : (∫ x in (0:ℝ)..2*Real.pi, Q.eval (wave n a b x)) =
-      ∫ x in (0:ℝ)..2*Real.pi, Q.eval (wave m a b x) := by
+  have hpoly : (∫ x in (0:ℝ)..2*π, Q.eval (wave n a b x)) =
+      ∫ x in (0:ℝ)..2*π, Q.eval (wave m a b x) := by
     rw [polynomial_integral,polynomial_integral]
     apply Finset.sum_congr rfl
     intro j hj
     have hjd : j ≤ Q.natDegree := Nat.lt_succ_iff.mp (mem_range.mp hj)
     rw [moment_eq n m a b j (hmMom j (hjd.trans (le_max_left _ _)))]
-  have H (k : Fin N → ℕ) (hk : valid k) (hk' : (∫ x in (0:ℝ)..2*Real.pi, (wave k a b x)^2)=1) :
-      |(∫ x in (0:ℝ)..2*Real.pi, |wave k a b x|)-(∫ x in (0:ℝ)..2*Real.pi, Q.eval (wave k a b x))| ≤
-        (2*Real.pi)*δ := by
+  have H (k : Fin N → ℕ) (hk : valid k) (hk' : (∫ x in (0:ℝ)..2*π, (wave k a b x)^2)=1) :
+      |(∫ x in (0:ℝ)..2*π, |wave k a b x|)-(∫ x in (0:ℝ)..2*π, Q.eval (wave k a b x))| ≤
+        (2*π)*δ := by
     apply approximate_integral
     intro x
     exact (hQ _ (abs_le.mp (wave_uniform_bound hk a b hk' x))).le
   have Hn := H n hn he
   have Hm := H m hm hme
   rw [hpoly] at Hn
-  let u := ∫ x in (0:ℝ)..2*Real.pi, |wave n a b x|
-  let v := ∫ x in (0:ℝ)..2*Real.pi, |wave m a b x|
-  let w := ∫ x in (0:ℝ)..2*Real.pi, Q.eval (wave m a b x)
+  let u := ∫ x in (0:ℝ)..2*π, |wave n a b x|
+  let v := ∫ x in (0:ℝ)..2*π, |wave m a b x|
+  let w := ∫ x in (0:ℝ)..2*π, Q.eval (wave m a b x)
   change |u-w| ≤ _ at Hn
   change |v-w| ≤ _ at Hm
-  have hdist : |u-v| ≤ 2*((2*Real.pi)*δ) := by
+  have hdist : |u-v| ≤ 2*((2*π)*δ) := by
     calc
       _ ≤ |u-w|+|w-v| := abs_sub_le _ _ _
       _ = |u-w|+|v-w| := by rw [abs_sub_comm w v]
       _ ≤ _ := by linarith only [Hn,Hm]
-  have hsize : (2*Real.pi)*δ = ε/2 := by
+  have hsize : (2*π)*δ = ε/2 := by
     dsimp [δ]
-    field_simp [Real.pi_ne_zero]; norm_num
+    field_simp [pi_ne_zero]; norm_num
   change |u/2-v/2| < ε
   rw [← sub_div,abs_div,abs_of_pos (by norm_num : (0:ℝ)<2)]
   rw [hsize] at hdist
@@ -319,94 +320,94 @@ end SparseTrig
 
 namespace SparseTrig
 
-noncomputable def pairWave (x : ℝ) : ℝ := Real.cos x+Real.cos (2*x)
+noncomputable def pairWave (x : ℝ) : ℝ := cos x+cos (2*x)
 
 private theorem continuous_pairWave : Continuous pairWave := by unfold pairWave; fun_prop
 
 private theorem pairWave_sign_factor (x : ℝ) :
-    pairWave x = (2*Real.cos x-1)*(Real.cos x+1) := by
+    pairWave x = (2*cos x-1)*(cos x+1) := by
   unfold pairWave
-  rw [Real.cos_two_mul]
+  rw [cos_two_mul]
   ring
 
-private theorem pairWave_nonneg {x : ℝ} (hx : x ∈ Icc (0:ℝ) (Real.pi/3)) : 0 ≤ pairWave x := by
-  have hπ := Real.pi_pos
-  have hc := Real.strictAntiOn_cos.antitoneOn (show x ∈ Icc (0:ℝ) Real.pi from ⟨hx.1,by linarith [hx.2]⟩)
-    (show Real.pi/3 ∈ Icc (0:ℝ) Real.pi from ⟨by linarith, by linarith⟩) hx.2
-  rw [Real.cos_pi_div_three] at hc
+private theorem pairWave_nonneg {x : ℝ} (hx : x ∈ Icc (0:ℝ) (π/3)) : 0 ≤ pairWave x := by
+  have hπ := pi_pos
+  have hc := strictAntiOn_cos.antitoneOn (show x ∈ Icc (0:ℝ) π from ⟨hx.1,by linarith [hx.2]⟩)
+    (show π/3 ∈ Icc (0:ℝ) π from ⟨by linarith, by linarith⟩) hx.2
+  rw [cos_pi_div_three] at hc
   rw [pairWave_sign_factor]
-  exact mul_nonneg (by linarith) (by linarith [Real.neg_one_le_cos x])
+  exact mul_nonneg (by linarith) (by linarith [neg_one_le_cos x])
 
-private theorem pairWave_nonpos {x : ℝ} (hx : x ∈ Icc (Real.pi/3) Real.pi) : pairWave x ≤ 0 := by
-  have hπ := Real.pi_pos
-  have hc := Real.strictAntiOn_cos.antitoneOn
-    (show Real.pi/3 ∈ Icc (0:ℝ) Real.pi from ⟨by linarith, by linarith⟩)
-    (show x ∈ Icc (0:ℝ) Real.pi from ⟨by linarith [hx.1],hx.2⟩) hx.1
-  rw [Real.cos_pi_div_three] at hc
+private theorem pairWave_nonpos {x : ℝ} (hx : x ∈ Icc (π/3) π) : pairWave x ≤ 0 := by
+  have hπ := pi_pos
+  have hc := strictAntiOn_cos.antitoneOn
+    (show π/3 ∈ Icc (0:ℝ) π from ⟨by linarith, by linarith⟩)
+    (show x ∈ Icc (0:ℝ) π from ⟨by linarith [hx.1],hx.2⟩) hx.1
+  rw [cos_pi_div_three] at hc
   rw [pairWave_sign_factor]
-  exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith [Real.neg_one_le_cos x])
+  exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith [neg_one_le_cos x])
 
 private theorem pairWave_interval (a b : ℝ) :
     (∫ x in a..b, pairWave x) =
-      Real.sin b-Real.sin a+(Real.sin (2*b)-Real.sin (2*a))/2 := by
+      sin b-sin a+(sin (2*b)-sin (2*a))/2 := by
   unfold pairWave
-  have hc : Continuous (fun x : ℝ => Real.cos x) := Real.continuous_cos
-  have hd : Continuous (fun x : ℝ => Real.cos (2*x)) := by fun_prop
+  have hc : Continuous (fun x : ℝ => cos x) := continuous_cos
+  have hd : Continuous (fun x : ℝ => cos (2*x)) := by fun_prop
   rw [intervalIntegral.integral_add (hc.intervalIntegrable _ _) (hd.intervalIntegrable _ _),integral_cos]
-  have he := intervalIntegral.integral_comp_mul_left (f := Real.cos) (a := a) (b := b) (c := (2:ℝ)) (by norm_num)
+  have he := intervalIntegral.integral_comp_mul_left (f := cos) (a := a) (b := b) (c := (2:ℝ)) (by norm_num)
   rw [he,integral_cos]
   ring
 
 private theorem pairWave_abs_integral :
-    (∫ x in (0:ℝ)..2*Real.pi, |pairWave x|) = 3*Real.sqrt 3 := by
-  have hπ := Real.pi_pos
-  have hsplit : 0 ≤ Real.pi/3 := by linarith
-  have hπ3 : Real.pi/3 ≤ Real.pi := by linarith
-  have hsym (x : ℝ) : pairWave (2*Real.pi-x) = pairWave x := by
+    (∫ x in (0:ℝ)..2*π, |pairWave x|) = 3*√ 3 := by
+  have hπ := pi_pos
+  have hsplit : 0 ≤ π/3 := by linarith
+  have hπ3 : π/3 ≤ π := by linarith
+  have hsym (x : ℝ) : pairWave (2*π-x) = pairWave x := by
     unfold pairWave
-    have H (k : ℤ) (y : ℝ) : Real.cos (k*(2*Real.pi)-y) = Real.cos y := by
-      exact Real.cos_int_mul_two_pi_sub y k
-    have H₁ : Real.cos (2*Real.pi-x) = Real.cos x := by
+    have H (k : ℤ) (y : ℝ) : cos (k*(2*π)-y) = cos y := by
+      exact cos_int_mul_two_pi_sub y k
+    have H₁ : cos (2*π-x) = cos x := by
       simpa only [Int.cast_one,one_mul] using H 1 x
-    rw [H₁,show (2:ℝ)*(2*Real.pi-x) = (2:ℤ)*(2*Real.pi)-(2*x) by push_cast; ring, H 2 (2*x)]
-  have hhalf : (∫ x in Real.pi..2*Real.pi, |pairWave x|) = ∫ x in (0:ℝ)..Real.pi, |pairWave x| := by
+    rw [H₁,show (2:ℝ)*(2*π-x) = (2:ℤ)*(2*π)-(2*x) by push_cast; ring, H 2 (2*x)]
+  have hhalf : (∫ x in π..2*π, |pairWave x|) = ∫ x in (0:ℝ)..π, |pairWave x| := by
     have H := intervalIntegral.integral_comp_sub_left (f := fun x => |pairWave x|)
-      (a := (0:ℝ)) (b := Real.pi) (2*Real.pi)
-    rw [show (2:ℝ)*Real.pi-Real.pi=Real.pi by ring,sub_zero] at H
+      (a := (0:ℝ)) (b := π) (2*π)
+    rw [show (2:ℝ)*π-π=π by ring,sub_zero] at H
     simpa only [hsym] using H.symm
   have hc := continuous_pairWave.abs
   rw [← intervalIntegral.integral_add_adjacent_intervals
-    (hc.intervalIntegrable (0:ℝ) Real.pi) (hc.intervalIntegrable Real.pi (2*Real.pi)), hhalf,
-    ← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable (0:ℝ) (Real.pi/3))
-      (hc.intervalIntegrable (Real.pi/3) Real.pi)]
-  have hu : (∫ x in (0:ℝ)..Real.pi/3, |pairWave x|) = ∫ x in (0:ℝ)..Real.pi/3, pairWave x := by
+    (hc.intervalIntegrable (0:ℝ) π) (hc.intervalIntegrable π (2*π)), hhalf,
+    ← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable (0:ℝ) (π/3))
+      (hc.intervalIntegrable (π/3) π)]
+  have hu : (∫ x in (0:ℝ)..π/3, |pairWave x|) = ∫ x in (0:ℝ)..π/3, pairWave x := by
     apply intervalIntegral.integral_congr
     intro x hx
     rw [uIcc_of_le hsplit] at hx
     exact abs_of_nonneg (pairWave_nonneg hx)
-  have hv : (∫ x in Real.pi/3..Real.pi, |pairWave x|) = -(∫ x in Real.pi/3..Real.pi, pairWave x) := by
+  have hv : (∫ x in π/3..π, |pairWave x|) = -(∫ x in π/3..π, pairWave x) := by
     rw [← intervalIntegral.integral_neg]
     apply intervalIntegral.integral_congr
     intro x hx
     rw [uIcc_of_le hπ3] at hx
     exact abs_of_nonpos (pairWave_nonpos hx)
   rw [hu,hv,pairWave_interval,pairWave_interval]
-  have hs : Real.sin (2*(Real.pi/3)) = Real.sin (Real.pi/3) := by
-    rw [show 2*(Real.pi/3) = Real.pi-(Real.pi/3) by ring,Real.sin_pi_sub]
-  rw [hs,Real.sin_pi_div_three,Real.sin_pi,Real.sin_two_pi]
+  have hs : sin (2*(π/3)) = sin (π/3) := by
+    rw [show 2*(π/3) = π-(π/3) by ring,sin_pi_sub]
+  rw [hs,sin_pi_div_three,sin_pi,sin_two_pi]
   simp
   ring
 
 private theorem two_frequency_counterexample :
     ∃ (n : Fin 2 → ℕ) (a b : Fin 2 → ℝ), valid n ∧ (∀ i, a i ≠ 0 ∨ b i ≠ 0) ∧
-      (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2)=1 ∧ score n a b < 2/Real.sqrt Real.pi := by
+      (∫ x in (0:ℝ)..2*π, (wave n a b x)^2)=1 ∧ score n a b < 2/√ π := by
   let n : Fin 2 → ℕ := ![1,2]
-  let k := (Real.sqrt (2*Real.pi))⁻¹
+  let k := (√ (2*π))⁻¹
   let a : Fin 2 → ℝ := fun _ => k
   let b : Fin 2 → ℝ := fun _ => 0
-  have hπ := Real.pi_pos
-  have h₂π : 0 < 2*Real.pi := by positivity
-  have hk : 0 < k := inv_pos.mpr (Real.sqrt_pos.mpr h₂π)
+  have hπ := pi_pos
+  have h₂π : 0 < 2*π := by positivity
+  have hk : 0 < k := inv_pos.mpr (sqrt_pos.mpr h₂π)
   have hn : valid n := by
     constructor
     · intro i j
@@ -415,25 +416,25 @@ private theorem two_frequency_counterexample :
       fin_cases i <;> norm_num [n]
   refine ⟨n,a,b,hn,fun _ => Or.inl hk.ne',?_,?_⟩
   · rw [parseval hn a b]
-    simp only [Fin.sum_univ_two,a,b,zero_pow (by decide : (2:ℕ)≠0),add_zero,k,inv_pow,Real.sq_sqrt h₂π.le]
-    field_simp [Real.pi_ne_zero]; norm_num
+    simp only [Fin.sum_univ_two,a,b,zero_pow (by decide : (2:ℕ)≠0),add_zero,k,inv_pow,sq_sqrt h₂π.le]
+    field_simp [pi_ne_zero]; norm_num
   · have hw (x : ℝ) : wave n a b x = k*pairWave x := by
       simp [wave,n,a,b,pairWave,Fin.sum_univ_two]
       ring
     unfold score
     simp_rw [hw,abs_mul,abs_of_pos hk]
     rw [intervalIntegral.integral_const_mul, pairWave_abs_integral]
-    have hp : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr hπ
-    have h2 : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-    have h3 : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-    have hlt : 3*Real.sqrt 3 < 4*Real.sqrt 2 := by
+    have hp : 0 < √ π := sqrt_pos.mpr hπ
+    have h2 : 0 < √ 2 := sqrt_pos.mpr (by norm_num)
+    have h3 : 0 < √ 3 := sqrt_pos.mpr (by norm_num)
+    have hlt : 3*√ 3 < 4*√ 2 := by
       by_contra! H
-      have hh := mul_nonneg (sub_nonneg.mpr H) (show (0:ℝ) ≤ 3*Real.sqrt 3+4*Real.sqrt 2 by positivity)
-      nlinarith only [Real.sq_sqrt (by norm_num : (0:ℝ)≤2),Real.sq_sqrt (by norm_num : (0:ℝ)≤3),hh]
+      have hh := mul_nonneg (sub_nonneg.mpr H) (show (0:ℝ) ≤ 3*√ 3+4*√ 2 by positivity)
+      nlinarith only [sq_sqrt (by norm_num : (0:ℝ)≤2),sq_sqrt (by norm_num : (0:ℝ)≤3),hh]
     dsimp [k]
-    rw [Real.sqrt_mul (by norm_num : (0:ℝ)≤2)]
+    rw [sqrt_mul (by norm_num : (0:ℝ)≤2)]
     calc
-      _ = (3*Real.sqrt 3)/(2*(Real.sqrt 2*Real.sqrt Real.pi)) := by
+      _ = (3*√ 3)/(2*(√ 2*√ π)) := by
         rw [← div_div,div_eq_mul_inv]
         ring
       _ < _ := (div_lt_div_iff₀ (by positivity) hp).mpr

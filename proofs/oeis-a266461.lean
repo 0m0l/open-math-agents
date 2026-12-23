@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a266461
 
-namespace OMA.A266461Proof
 open OMA.S_oeis_a266461 PowerSeries
 
 def P (t : ℕ) (x : ℤ) : Bool :=
@@ -52,23 +51,15 @@ theorem R (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 19 * a (n - 2) - 50 * a (n - 4)
       ring
   rw [show p + 6 - 2 = p + 4 by omega, show p + 6 - 4 = p + 2 by omega, show p + 6 - 6 = p by omega]
   exact_mod_cast h
-theorem G : A = (1 + 5 * X - 17 * X ^ 2 + 28 * X ^ 3 + 16 * X ^ 4 - 48 * X ^ 5) * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 2 * X ^ 2))⁻¹ := by
-  have hd : constantCoeff (((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 2 * X ^ 2)) : ℚ⟦X⟧) ≠ 0 := by simp
-  have k : A * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 2 * X ^ 2)) = 1 + 5 * X - 17 * X ^ 2 + 28 * X ^ 3 + 16 * X ^ 4 - 48 * X ^ 5 := by
-    rw [show A * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 2 * X ^ 2)) = C (1 : ℚ) * A + C (-19 : ℚ) * (A * X ^ 2) + C (50 : ℚ) * (A * X ^ 4) + C (-32 : ℚ) * (A * X ^ 6) by simp only [map_neg, map_ofNat, map_one]; ring,
-      show (1 + 5 * X - 17 * X ^ 2 + 28 * X ^ 3 + 16 * X ^ 4 - 48 * X ^ 5 : ℚ⟦X⟧) = C (1 : ℚ) + C (5 : ℚ) * X ^ 1 + C (-17 : ℚ) * X ^ 2 + C (28 : ℚ) * X ^ 3 + C (16 : ℚ) * X ^ 4 + C (-48 : ℚ) * X ^ 5 by simp only [map_neg, map_ofNat, map_one]; ring]
-    ext n
-    simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, A, coeff_C]
-    rcases Nat.lt_or_ge n 6 with hn | hn
-    · interval_cases n <;> norm_num [E, O]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-      simp only [show m + 6 - 1 ≠ 0 by omega, show m + 6 - 3 ≠ 0 by omega, show m + 6 - 5 ≠ 0 by omega, ↓reduceIte, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSubDiff]
-      have h := congrArg (Int.cast : ℤ → ℚ) (R (m + 6) (by omega))
-      simp only [Nat.reduceSubDiff] at h
-      push_cast at h
-      linear_combination h
-  rw [← k, mul_assoc, PowerSeries.mul_inv_cancel _ hd, mul_one]
-
-end OMA.A266461Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a266461.main := ⟨OMA.A266461Proof.R, OMA.A266461Proof.G, fun n h => by exact_mod_cast OMA.A266461Proof.O n (Nat.odd_iff.1 h), fun n h => by exact_mod_cast OMA.A266461Proof.E n (Nat.even_iff.1 h)⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a266461.main := by
+  refine ⟨R, ?_, fun n h => by exact_mod_cast O n (Nat.odd_iff.1 h), fun n h => by exact_mod_cast E n (Nat.even_iff.1 h)⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show (1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 2 * X ^ 2) = (1 - 19 * X ^ 2 + 50 * X ^ 4 - 32 * X ^ 6 : ℚ⟦X⟧) by ring]
+  ext n
+  simp [mul_sub, mul_add, ← map_ofNat (C (R := ℚ)), coeff_C_mul, mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X, coeff_C, A]
+  rcases Nat.lt_or_ge n 6 with hn | hn
+  · interval_cases n <;> norm_num [E, O]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+    have h := R (m + 6) (by omega)
+    simp at h ⊢
+    qify at h
+    linear_combination h
