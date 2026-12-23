@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .github/read_tree.sh where tests/test_read_tree.sh does not go: test.yml's own two reading steps through a real curl and a
 # local HTTP server (the archive's redirect, export attributes, submodules), and the workflows that read with `sparse`
-# (CodeQL, physics-check). Offline, a few seconds. Needs git, curl, python3 with PyYAML (all on GitHub's runners).
+# (CodeQL, physics-check, checker-staging). Offline, a few seconds. Needs git, curl, python3 with PyYAML (all on GitHub's runners).
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd); script=$here/.github/read_tree.sh
 T=$(mktemp -d); trap 'kill "${server:-}" 2>/dev/null || true; rm -rf "${T:?}"' EXIT
@@ -96,7 +96,7 @@ wf, out = sys.argv[1:]
 text = lambda n: open(os.path.join(wf, n), encoding="utf-8").read()
 load = lambda n: yaml.safe_load(text(n))
 codeql = ["codeql-actions.yml", "codeql-javascript-typescript.yml", "codeql-python.yml"]
-for n in codeql + ["test.yml", "physics-check.yml", "physics-merge.yml"]:
+for n in codeql + ["test.yml", "physics-check.yml", "physics-merge.yml", "checker-staging.yml"]:
     calls = [l for l in text(n).splitlines() if re.search(r"\bcurl\b.*-K -", l)]
     assert calls and all(re.search(r"--connect-timeout \d+ --max-time \d+ --retry \d+ --retry-all-errors --retry-max-time \d+ ", l) for l in calls), (n, calls)
 for n in codeql:   # the same read, their rights as before
@@ -104,6 +104,13 @@ for n in codeql:   # the same read, their rights as before
     assert "actions/checkout" not in text(n) and w["permissions"] == {"contents": "read", "security-events": "write"}, (n, w["permissions"])
     assert read["run"].rstrip().endswith('bash "$RUNNER_TEMP/read_tree.sh" sparse') and read["env"]["PATTERNS"], n
     assert "contents/.github/read_tree.sh?ref=$GITHUB_SHA" in read["run"], n
+w = load("checker-staging.yml"); script = load(codeql[0])["jobs"]["analyze"]["steps"][0]["run"]   # (the same read as CodeQL's)
+assert "actions/checkout" not in text("checker-staging.yml") and w["permissions"] == {"contents": "read"}, w["permissions"]
+# (each job's own rights as well: saved-lean downloads a run's artifact, and nothing here writes)
+assert {j: job.get("permissions") for j, job in w["jobs"].items()} == {"test": None, "saved-lean": {"contents": "read", "actions": "read"}}, w["jobs"]
+for j, job in w["jobs"].items():
+    read = job["steps"][0]
+    assert read["run"] == script and set(read["env"]) == {"GH_TOKEN", "PATTERNS"} and "continue-on-error" not in read, j
 p = load("physics-check.yml"); (job,) = p["jobs"].values()
 assert "actions/checkout" not in text("physics-check.yml") and p["permissions"] == {"contents": "read", "pull-requests": "read"}
 env = job["steps"][0]["env"]

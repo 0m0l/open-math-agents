@@ -11,81 +11,52 @@ Here we propagate just the existence of arbitrarily long free intervals.
 open OMA.S_oeis_a399907 Finset Filter
 
 private def Gaps (F : Set ℕ) : Prop :=
-  ∀ b w : ℕ, ∃ s : ℕ, b ≤ s ∧ ∀ x : ℕ, s ≤ x → x ≤ s + w → x ∉ F
+  ∀ b w, ∃ s ≥ b, ∀ x ∈ F, x < s ∨ s + w < x
 
 private lemma entry_eq (F : Set ℕ) (k : ℕ) :
     rowWith F k = sInf {m : ℕ | 0 < m ∧ m ∉ pre F k ∧ (pre F k).sum + m ∉ F} := by
-  have len : (pre F k).length = k := by
-    induction k with
-    | zero => rfl
-    | succ k ih => simp [pre, ih]
-  rw [rowWith, pre, List.getD_append_right _ _ _ _ len.le, len, Nat.sub_self]
-  rfl
+  have len : (pre F k).length = k := by induction k <;> simp [pre, *]
+  simp [rowWith, pre, len]
 
 private lemma entry_ok {F : Set ℕ} (hF : Gaps F) (k : ℕ) :
     0 < rowWith F k ∧ rowWith F k ∉ pre F k := by
   let l := pre F k
-  obtain ⟨s, hs, free⟩ := hF (l.sum + l.sum + 1) 0
-  have h : {m : ℕ | 0 < m ∧ m ∉ l ∧ l.sum + m ∉ F}.Nonempty := by
-    refine ⟨s - l.sum, by omega, fun h => ?_, ?_⟩
-    · have := List.le_sum_of_mem h
-      omega
-    · rw [Nat.add_sub_of_le (show l.sum ≤ s by omega)]
-      exact free s le_rfl le_rfl
+  obtain ⟨s, hs, free⟩ := hF (l.sum * 2 + 1) 0
+  have h : {m : ℕ | 0 < m ∧ m ∉ l ∧ l.sum + m ∉ F}.Nonempty :=
+    ⟨s - l.sum, by omega, fun h => by have := List.le_sum_of_mem h; omega, fun h => by have := free _ h; omega⟩
   rw [entry_eq]
-  exact ⟨(Nat.sInf_mem h).1, (Nat.sInf_mem h).2.1⟩
+  exact (Nat.sInf_mem h).imp_right And.left
 
-private lemma no_repeat {F : Set ℕ} (hF : Gaps F) : Function.Injective (rowWith F) := by
-  have before {i j : ℕ} (h : i < j) : rowWith F i ≠ rowWith F j := by
-    have mem : rowWith F i ∈ pre F j := by
-      induction j with
-      | zero => omega
-      | succ j ih =>
-        rw [pre, List.mem_append]
-        rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ h) with h' | rfl
-        · exact Or.inl (ih h')
-        · exact Or.inr (List.mem_singleton.mpr (entry_eq F i))
-    intro he
-    exact (entry_ok hF j).2 (he ▸ mem)
-  exact fun i j h => le_antisymm (le_of_not_gt fun t => before t h.symm)
-    (le_of_not_gt fun t => before t h)
+private lemma mem (F : Set ℕ) {i j : ℕ} (h : i < j) : rowWith F i ∈ pre F j := by
+  induction j with
+  | zero => omega
+  | succ j ih =>
+    rw [pre, List.mem_append, ← entry_eq, List.mem_singleton]
+    exact (Nat.lt_succ_iff_lt_or_eq.1 h).imp ih (congrArg _)
 
--- Far enough along the new row, its consecutive sums differ by more
--- than the length of two test intervals. At least one stays free.
 private lemma add_row {F : Set ℕ} (hF : Gaps F) : Gaps (F ∪ psums (rowWith F)) := by
   intro b w
-  let S := fun k : ℕ => ∑ i ∈ range (k + 1), rowWith F i
-  have mono : Monotone S := by
-    intro i j hij
-    exact sum_le_sum_of_subset (range_mono (Nat.succ_le_succ hij))
-  obtain ⟨K, hK⟩ := eventually_atTop.1
-    ((no_repeat hF).nat_tendsto_atTop.eventually (eventually_gt_atTop (2*w+1)))
+  let S k := ∑ i ∈ range (k + 1), rowWith F i
+  have mono : Monotone S := fun i j h => sum_le_sum_of_subset (range_mono (by omega))
+  obtain ⟨K, hK⟩ := eventually_atTop.1 ((Function.Injective.of_lt_imp_ne (f := rowWith F) fun i j h e =>
+    (entry_ok hF j).2 (e ▸ mem F h)).nat_tendsto_atTop.eventually_gt_atTop (2*w+1))
   obtain ⟨s, hs, free⟩ := hF (b + S K + 1) (2*w + 1)
-  by_cases hit : ∃ i, s ≤ S i ∧ S i ≤ s + w
-  · obtain ⟨i, hi, hi'⟩ := hit
-    have late : K < i := lt_of_not_ge fun h => by have := mono h; omega
-    have big : 2*w + 1 < rowWith F (i+1) := hK _ (by omega)
-    have step : S (i+1) = S i + rowWith F (i+1) := sum_range_succ _ _
-    refine ⟨s+w+1, by omega, fun x hx hx' h => ?_⟩
-    rcases h with h | ⟨j, hj⟩
-    · exact free x (by omega) (by omega) h
-    · change x = S j at hj
-      rcases le_or_gt j i with h | h
-      · have := mono h
-        omega
-      · have : S (i+1) ≤ S j := mono h
-        omega
-  · refine ⟨s, by omega, fun x hx hx' h => ?_⟩
-    rcases h with h | ⟨j, hj⟩
-    · exact free x hx (by omega) h
-    · change x = S j at hj
-      exact hit ⟨j, hj ▸ hx, hj ▸ hx'⟩
+  by_contra hn
+  push_neg at hn
+  obtain ⟨x, hx | ⟨i, hi⟩, h1, h2⟩ := hn s (by omega)
+  · have := free x hx; omega
+  obtain ⟨y, hy | ⟨j, hj⟩, h3, h4⟩ := hn (s+w+1) (by omega)
+  · have := free y hy; omega
+  change x = S i at hi
+  change y = S j at hj
+  have := mono.reflect_lt (show S K < S i by omega)
+  have := hK (i+1) (by omega)
+  have : S (i+1) = S i + rowWith F (i+1) := sum_range_succ _ _
+  have : S (i+1) ≤ S j := mono (mono.reflect_lt (by omega))
+  omega
 
-private lemma gaps_forb (n : ℕ) : Gaps (forb n) := by
-  induction n with
-  | zero => exact fun b _ => ⟨b, le_rfl, fun _ _ _ => by simp [forb]⟩
-  | succ n ih => exact add_row ih
+private lemma gaps_forb (n : ℕ) : Gaps (forb n) :=
+  n.rec (fun b _ => ⟨b, le_rfl, fun _ => False.elim⟩) fun _ => add_row
 
-theorem OMA.solution : OMA.R_oeis_a399907_R3.H1 := by
-  intro n k
-  exact (entry_ok (gaps_forb (n - 1)) k).1
+theorem OMA.solution : OMA.R_oeis_a399907_R3.H1 := fun n k =>
+  (entry_ok (gaps_forb _) k).1

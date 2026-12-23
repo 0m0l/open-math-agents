@@ -1,8 +1,8 @@
 import OMAReductions.R_Erdos396_erdos_396_R43_H2_R1
 
 /-! Counting exceptional valuations and missing carry blocks. -/
-open Finset
 namespace SmallBlocks
+open Finset
 
 open scoped Classical in
 noncomputable def count (P : ℕ → Prop) (N : ℕ) :=
@@ -152,30 +152,17 @@ lemma tailBound (p k D : ℕ) (hp : p.Prime) :
     have b : Bound P (2*D) := by
       refine ⟨0, fun N _ => ?_⟩
       have c : count P N ≤ N/p^e := by
-        rw [← card_range (N/p^e)]
-        apply card_le_card_of_injOn (fun n => (n-k)/p^e-1)
+        rw [← Nat.card_multiples']
+        apply card_le_card_of_injOn (· - k)
         · intro n hn
           obtain ⟨hi,hk,hd⟩ := unpack P N hn
-          have u := Nat.div_le_div_right (c := p^e)
-            (show n-k ≤ N by have := mem_range.mp hi; omega)
-          have v := Nat.mul_div_cancel' hd
-          apply mem_range.mpr
-          change (n-k)/p^e-1 < N/p^e
-          exact lt_of_lt_of_le (Nat.sub_lt (Nat.div_pos (Nat.le_of_dvd (by omega) hd)
-            (pow_pos hp.pos _)) Nat.one_pos) u
+          have := mem_range.1 hi
+          dsimp only
+          exact mem_filter.2 ⟨mem_range.2 (by omega), by omega, hd⟩
         · intro n hn m hm he
-          obtain ⟨_,hk,hd⟩ := unpack P N hn
-          obtain ⟨_,hl,hf⟩ := unpack P N hm
+          have := (unpack P N hn).2.1
+          have := (unpack P N hm).2.1
           dsimp only at he
-          have u := Nat.mul_div_cancel' hd
-          have v := Nat.mul_div_cancel' hf
-          have pos (x : ℕ) (hx : k < x) (d : p^e ∣ x-k) : 0 < (x-k)/p^e :=
-            Nat.div_pos (Nat.le_of_dvd (by omega) d) (pow_pos hp.pos _)
-          have := pos n hk hd
-          have := pos m hl hf
-          have w := congrArg (p^e * ·) (show (n-k)/p^e = (m-k)/p^e by omega)
-          change p^e * ((n-k)/p^e) = p^e * ((m-k)/p^e) at w
-          rw [u,v] at w
           omega
       exact (Nat.mul_le_mul (Nat.lt_pow_self hp.one_lt).le c).trans (Nat.mul_div_le _ _)
     refine ⟨e+t, combine D _ _ _ b h ?_⟩
@@ -217,7 +204,7 @@ lemma allThin (k m : ℕ) : Thin (bad k m) := by
 
 end SmallBlocks
 
-open SmallBlocks in
+open SmallBlocks Finset in
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R43_H2_R1.H1 := by
   classical
   intro k D

@@ -331,8 +331,52 @@ post_claim() {
   fi
   return 0
 }
+# SITE_LANE_PURGE_MINUTES=M (unset or 0: none; at least 10): the queue's purge (tools/site_batch.sh --main-sync, which
+# rejects without any check the receipts main already answers) from the lanes too, in turns: time is cut into turns of M
+# minutes, turn n is the lane site-<n mod 6>'s, one purge a turn, and a lane that is not running leaves its turn empty.
+# The loop's shard 0 keeps its own (tools/batch_pr.sh); alone, nothing was purged from its end to the next loop's first
+# pass, about an hour. Two purges at once do no harm: the site rejects a receipt only while it is still queued as
+# offered. In the background, never waited for, over by the lane's end (stopped then, purge_stop, when the lane ends
+# early); the index of main brought up to date as a claim does (SITE_MAIN_SYNC_MODE=delta); one at a time in this checkout
+# (--main-sync's own lock).
+purge_min=$(num "${SITE_LANE_PURGE_MINUTES:-}" 0); (( purge_min == 0 || purge_min >= 10 )) || purge_min=10
+purge_turn=-1; purge_pid=""; purge_me=""; [[ ${SHARD:-} =~ ^site-([0-5])$ ]] && purge_me=${BASH_REMATCH[1]}
+maybe_purge() {
+  (( purge_min > 0 && ! gate )) && [[ -n $purge_me ]] || return 0
+  local n now; now=$(date +%s); n=$(( now / (purge_min * 60) ))
+  (( n != purge_turn && n % 6 == purge_me && now < end )) || return 0
+  purge_turn=$n
+  log "the queue's purge: this lane's turn"
+  BC="$BC.site-main" SITE_DEADLINE=$end SITE_MAIN_SYNC_MODE=delta SITE_MAIN_SYNC_FULL_SECONDS=300 \
+    bash "$ROOT/tools/site_batch.sh" --main-sync < /dev/null & purge_pid=$!
+}
+# The purge still running when the lane ends (stopped early: short, halted, config) is stopped, it and every process under
+# it: they hold the lane's output, and the job's next steps would wait for them, up to the purge's whole time. Each is
+# held (STOP) until no new one is found, so none is missed, then TERM to all, and KILL to those left 3 s later. What the
+# purge had not confirmed stays queued and is offered again.
+purge_stop() {
+  local k p all=" $purge_pid " new=" $purge_pid "
+  [[ -n $purge_pid ]] && kill -0 "$purge_pid" 2> /dev/null || return 0
+  log "the queue's purge: stopped with the lane"
+  for (( k = 0; k < 50; k++ )); do
+    [[ -n ${new// /} ]] || break
+    kill -STOP $new 2> /dev/null
+    new=$(ps -eo pid=,ppid= | awk -v A="$all" '
+      { pid[NR] = $1; pp[NR] = $2 }
+      END { n = split(A, a, " "); for (i = 1; i <= n; i++) old[a[i]] = in_[a[i]] = 1
+        do { ch = 0; for (i = 1; i <= NR; i++) if (!(pid[i] in in_) && (pp[i] in in_)) { in_[pid[i]] = 1; ch = 1 } } while (ch)
+        for (p in in_) if (!(p in old)) printf "%s ", p }')
+    all+="$new "
+  done
+  kill -TERM $all 2> /dev/null; kill -CONT $all 2> /dev/null
+  for (( k = 0; k < 30; k++ )); do
+    p=$(ps -o stat= -p "$(tr -s ' ' ',' <<< "$all" | sed 's/^,//; s/,$//')" 2> /dev/null | grep -vc '^Z'); [[ $p == 0 ]] && break; sleep 0.1
+  done
+  kill -KILL $all 2> /dev/null; wait "$purge_pid" 2> /dev/null; purge_pid=""
+}
 if (( ! overlap )); then
 while (( $(date +%s) < end )); do
+  maybe_purge
   pre_claim; r=$?; (( r == 1 )) && continue; (( r == 2 )) && break
   claims=$(( claims + 1 ))
   rm -rf "$BC.site"; BC="$BC.site" SITE_DEADLINE=$(( end + after )) bash "$ROOT/tools/site_batch.sh" 2> "$BC.site.log"; src=$?
@@ -439,6 +483,7 @@ ov_reap() {   # the claims that ended, oldest first: read as in the loop above; 
 }
 while :; do
   ov_reap || ov_stop=1
+  (( ov_stop )) || maybe_purge
   if (( ov_stop || $(date +%s) >= end )); then (( ${#OV_PID[@]} )) || break; sleep "$ov_poll"; continue; fi
   # (two running, or the one running still checking: nothing more now)
   if (( ${#OV_PID[@]} >= 2 )) || { (( ${#OV_PID[@]} == 1 )) && [[ ! -e $BC.ov/${OV_N[0]}.checked ]]; }; then sleep "$ov_poll"; continue; fi
@@ -450,6 +495,7 @@ fi
 if (( overlap )); then   # (the lane's own watch: nothing of a claim may outlive its run)
   left=$(ls "$BC.ov/live" 2> /dev/null | tr '\n' ' '); [[ -z $left ]] || log "live-claim files left at the lane's end: $left"
 fi
+purge_stop
 ax_back; ax_free   # (a stop met by the run's last claim; the hold)
 log "$claims claims, $landed files landed"
 [[ -z ${SITE_LANE_END_FILE:-} ]] || echo "$why" > "$SITE_LANE_END_FILE" || log "cannot write $SITE_LANE_END_FILE"

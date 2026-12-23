@@ -296,21 +296,6 @@ theorem OMA.solution : OMA.R_oeis_a057746_R1.H2 := by
   intro n hn
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hn
   rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨by decide, by decide,
-      OMAProof_oeis_a057746_R1_H2.not_isTwinEvenLuckySum_of_mem (by decide) (by decide)⟩
-  · exact ⟨by decide, by decide,
-      OMAProof_oeis_a057746_R1_H2.not_isTwinEvenLuckySum_of_mem (by decide) (by decide)⟩
-  · exact ⟨by decide, by decide,
-      OMAProof_oeis_a057746_R1_H2.not_isTwinEvenLuckySum_of_mem (by decide) (by decide)⟩
-  · exact ⟨by decide, by decide,
-      OMAProof_oeis_a057746_R1_H2.not_isTwinEvenLuckySum_of_mem (by decide) (by decide)⟩
-  · exact ⟨by decide, by decide,
-      OMAProof_oeis_a057746_R1_H2.not_isTwinEvenLuckySum_of_mem (by decide) (by decide)⟩
-  · exact ⟨by decide, by decide,
-      OMAProof_oeis_a057746_R1_H2.not_isTwinEvenLuckySum_of_mem (by decide) (by decide)⟩
-  · exact ⟨by decide, by decide,
-      OMAProof_oeis_a057746_R1_H2.not_isTwinEvenLuckySum_of_mem (by decide) (by decide)⟩
-  · exact ⟨by decide, by decide,
-      OMAProof_oeis_a057746_R1_H2.not_isTwinEvenLuckySum_of_mem (by decide) (by decide)⟩
-  · exact ⟨by decide, by decide,
+  all_goals
+    exact ⟨by decide, by decide,
       OMAProof_oeis_a057746_R1_H2.not_isTwinEvenLuckySum_of_mem (by decide) (by decide)⟩

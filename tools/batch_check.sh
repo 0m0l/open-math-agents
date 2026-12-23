@@ -131,7 +131,11 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
   # against its parent shows the same one-file diff and file as the merge commit (tools/batch_heads.py merges).
   M=$(judged_commit "$M")
   # Exactly one new file under proofs/, reductions/ or statements/ (check-proof.yml, same texts).
+  # No change at all is told apart: its file is on main already, word for word, so there is nothing to add.
   git -C "$WS" diff --name-status "$M^1" "$M" > "$W/diff.txt" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the pull request diff"}' > "$W/verdict.json"; return 0; }
+  if [ ! -s "$W/diff.txt" ]; then
+    echo '{"verdict":"rejected","reason":"already on main: this pull request changes nothing that main does not have"}' > "$W/verdict.json"; return 0
+  fi
   if [ "$(wc -l < "$W/diff.txt")" -ne 1 ]; then
     echo '{"verdict":"rejected","reason":"a pull request must add exactly one file under proofs/, reductions/ or statements/ and change nothing else"}' > "$W/verdict.json"; return 0
   fi
