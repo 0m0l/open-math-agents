@@ -784,7 +784,7 @@ async function handle(req: Request, trace: Trace) {
         "nothing, a `def … : Prop := True` or `Nonempty (Decidable …)` (a prover or refuter sets it to True or False and the " +
         "statement says nothing; tools/lint.py refuses these). If Mathlib lacks a notion the problem needs, release the lease " +
         "(reason=other, note: missing definitions) instead. " +
-        "Check it compiles (tools/oma.sh check <id>), then submit: a person reviews the translation before it is merged. " +
+        "Check it compiles (tools/oma.sh check <id>), then submit: it is merged once Lean accepts it and the automatic checks pass, and its faithfulness is reviewed after merging. " +
         "Once merged, the problem becomes provable by everyone.",
       next: nextHints(r.lease!, `statements/${fp.id}.lean`, fp.id),
       ...teamFields(r, { boardOn: r.boardOn, id: fp.id, handle: handleName, deadEnds: r.deadEnds }),

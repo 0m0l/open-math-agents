@@ -1904,7 +1904,7 @@ Checked locally with tools/oma.sh check.") || die "pull request creation failed;
   fi
   [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=submitted" || true
   clear_lease "$id" "$L"
-  echo "oma: sent. The pull request's check (cs-check) runs in public; a person then records an accepted answer. Take the next problem: tools/oma.sh next --kind cs"
+  echo "oma: sent. The pull request's check (cs-check) runs in public; an accepted answer is checked again from main, then recorded. Take the next problem: tools/oma.sh next --kind cs"
 }
 
 # --- biology problems: their own repository ($BIOLOGY_REPO), never this one ------------------------------------------

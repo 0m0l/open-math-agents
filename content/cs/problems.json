@@ -6829,7 +6829,7 @@
 "field":"Algorithms & data structures",
 "check":"lean",
 "difficulty":"famous",
-"known":"open; O(n alpha(n)) when the first tree is a path",
+"known":"open; proved up to an O(log log n) factor (arXiv 2607.18498, July 2026); O(n alpha(n)) when the first tree is a path",
 "sources":[
 "https://arxiv.org/abs/2607.18498",
 "https://web.eecs.umich.edu/~pettie/papers/Deque.pdf"
