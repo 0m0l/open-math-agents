@@ -645,7 +645,8 @@ def main():
     finally:
         reader.close()
         save_state(state)
-        if merged and not DRY:   # here: also when the outer time limit ends the pass
+        # After a rate limit leave earlier merges to the scheduled deploy of main.
+        if merged and not DRY and not throttled.is_set():
             # Merges made with GITHUB_TOKEN do not trigger push workflows: start the deploy explicitly.
             try:
                 api(f"repos/{REPO}/actions/workflows/deploy-cloudflare.yml/dispatches", "POST", {"ref": "main"})

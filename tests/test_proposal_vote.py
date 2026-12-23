@@ -314,6 +314,29 @@ class Safety(unittest.TestCase):
         self.run_main(self.items(10), process, "{}")
         self.assertEqual(seen, [1])
 
+    def test_late_throttle_preserves_waiting_work_without_dispatching(self):
+        items = self.items(3)
+        seen = []
+
+        def process(n, *_):
+            seen.append(n)
+            if n == 2:
+                raise RuntimeError("HTTP 429")
+            return True
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pv, "STATE_PATH", d + "/state.json"), \
+                mock.patch.object(pv, "read_pr", return_value={}), mock.patch.object(pv, "api") as api, \
+                mock.patch.object(pv, "open_prs", side_effect=[items, [], items[1:], []]):
+            with mock.patch.object(pv, "process", process):
+                pv.main()
+            self.assertEqual(seen, [1, 2])
+            api.assert_not_called()
+            # The next listing omits the merged PR. Revisit the interrupted item and the unread one.
+            seen.clear()
+            with mock.patch.object(pv, "process", lambda n, *_: seen.append(n)):
+                pv.main()
+            self.assertEqual(seen, [2, 3])
+
     def test_deploy_survives_cache_save_failure(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(pv, "STATE_PATH", d + "/missing/state.json"), \
                 mock.patch.object(pv, "open_prs", side_effect=[self.items(1), []]), \
