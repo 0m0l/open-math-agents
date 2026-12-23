@@ -36,8 +36,8 @@ jobs:
         id: read
         env:
           GH_TOKEN: ${{ github.token }}
-          # (batch_scope compares the merge with its first parent, and looks only at pull requests of 1 or 3 files)
-          PARENTS: ${{ github.event_name == 'pull_request' && (github.event.pull_request.changed_files == 1 || github.event.pull_request.changed_files == 3) }}
+          # (batch_scope compares the merge with its first parent: the same pull requests as there)
+          PARENTS: ${{ github.event_name == 'pull_request' && github.event.pull_request.changed_files <= 50 && !startsWith(github.event.pull_request.title, '[infra]') }}
         run: |
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
@@ -48,7 +48,9 @@ jobs:
         with: { name: tree, path: "${{ runner.temp }}/source/tree.tar", compression-level: 0, retention-days: 1, if-no-files-found: error, overwrite: true }
   merger_core:
     name: test (merger core)
-    needs: source
+    needs: [source, batch_scope]
+    # A skipped, failed or inconclusive batch_scope must still run these tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -165,9 +167,9 @@ jobs:
         if: failure()
         run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }}"
   client_batch:
-    # Only discovery follows the batch skip. Always run the existing client tests unless cancelled.
     needs: [source, batch_scope]
-    if: ${{ !cancelled() && needs.source.result == 'success' }}
+    # A skipped, failed or inconclusive batch_scope must still run these tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     name: test (batch scheduling and agent client)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -192,14 +194,15 @@ jobs:
         run: bash tests/test_oma_batch.sh
       - name: Shared batch proof discovery
         id: discovery
-        if: ${{ needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true' }}
         run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_open_map_throttle.sh && bash tests/test_open_map_rest.sh && bash tests/test_open_map_hold.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: Report which step failed
         if: failure()
         run: echo "::error title=failed steps::client=${{ steps.client.outcome }} discovery=${{ steps.discovery.outcome }}"
   writer_database:
     name: test (writer and publisher with PostgreSQL)
-    needs: source
+    needs: [source, batch_scope]
+    # A skipped, failed or inconclusive batch_scope must still run these tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -293,7 +296,8 @@ jobs:
   # must never turn this into a successful skipped job: only the end of the whole run, by a newer one, skips it.
   merger:
     name: test (merger, writer, client)
-    needs: [merger_core, writer_database, client_batch]
+    # When batch_scope says that no changed file can matter to these jobs, all three must be skipped, and this job is green.
+    needs: [merger_core, writer_database, client_batch, batch_scope]
     # (22 Dec: always() ran it in a run that a newer one had cancelled, and its red result stayed on the commit that the
     # newer run was testing. A job that failed, was skipped, or was stopped by its time limit still turns it red.)
     if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() }}
@@ -305,19 +309,24 @@ jobs:
           CORE: ${{ needs.merger_core.result }}
           DATABASE: ${{ needs.writer_database.result }}
           CLIENT: ${{ needs.client_batch.result }}
+          SCOPE: ${{ needs.batch_scope.result }} ${{ needs.batch_scope.outputs.skip_infra }}
         run: |
           set -eu
-          test "$CORE" = success
-          test "$DATABASE" = success
-          test "$CLIENT" = success
-  # The title only selects candidates. Verify the exact merge GitHub is testing
-  # against its base, without checking out PR files or running contributor code.
+          want=success
+          if test "$SCOPE" = "success true"; then want=skipped; fi
+          test "$CORE" = "$want"
+          test "$DATABASE" = "$want"
+          test "$CLIENT" = "$want"
+  # Can this pull request change what the merger, writer, client and batch tests do? The answer comes from the files that
+  # differ between the exact merge GitHub is testing and its first parent, without checking out PR files or running
+  # contributor code. skip_infra=true only when every one of them is on the short list below. Anything else (another path,
+  # a name that Git quotes, a link or an executable file, files that could not be read) runs every test. The site job always runs.
+  # (An "[infra]" title or more than 50 files: not asked, so those tests do not wait for this job.)
   batch_scope:
     needs: source
     if: >-
       github.event_name == 'pull_request' && github.base_ref == 'main' &&
-      ((github.event.pull_request.changed_files == 1 && startsWith(github.event.pull_request.title, 'Problem proposal: ')) ||
-       (github.event.pull_request.changed_files == 3 && startsWith(github.event.pull_request.title, 'Physics result:')))
+      github.event.pull_request.changed_files <= 50 && !startsWith(github.event.pull_request.title, '[infra]')
     runs-on: ubuntu-latest
     permissions: {}
     timeout-minutes: 2
@@ -329,11 +338,7 @@ jobs:
         continue-on-error: true
         env:
           SHA256: ${{ needs.source.outputs.tree }}
-          BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          COUNT: ${{ github.event.pull_request.changed_files }}
-          TITLE: ${{ github.event.pull_request.title }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
           LC_ALL: C
         run: |
           # Actions string comparisons ignore case. Only the literal main branch qualifies.
@@ -341,26 +346,27 @@ jobs:
           # (the commits and folders only: no file of the pull request is written)
           echo "$SHA256  $RUNNER_TEMP/source/tree.tar" | sha256sum --quiet -c
           tar -xf "$RUNNER_TEMP/source/tree.tar"
+          # GitHub's merge of this head into main. (Its first parent is main when GitHub made the merge, often a later commit
+          # than the event's base.sha: compared with that, 12 of 13 pull requests looked at on 23 Dec skipped nothing.)
           parents=$(git rev-list -1 --parents "$GITHUB_SHA")
-          [[ $parents == "$GITHUB_SHA $BASE $PR_HEAD" ]] || exit 0
-          # Only additions of regular, non-executable files. A failed diff must never authorize a skip.
+          [[ $parents =~ ^$GITHUB_SHA\ [0-9a-f]{40}\ $PR_HEAD$ ]] || exit 0
+          # One line a file; a renamed file is two, its old path and its new one. A failed diff must never authorize a skip.
           delta=$(git diff-tree -r --no-renames "$GITHUB_SHA^1" "$GITHUB_SHA")
-          added='^:000000 100644 0+ [0-9a-f]+ A[[:blank:]]'
-          if [[ $COUNT == 1 ]]; then
-            proposal='content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$'
-            [[ $delta =~ $added$proposal ]] || exit 0
-          else
-            # Git path order. Match the title and author, then require the same folder for all three.
-            title='^Physics result: *([a-z0-9][a-z0-9-]{4,70}) *$'
-            [[ $COUNT == 3 && $TITLE =~ $title ]] || exit 0
-            problem=${BASH_REMATCH[1]}
-            mapfile -t files <<< "$delta"
-            folder='(evidence/physics/([a-z0-9-]+)/([A-Za-z0-9-]+)-[0-9]+)'
-            [[ ${#files[@]} == 3 && ${files[0]} =~ $added$folder/README\.md$ ]] || exit 0
-            [[ ${BASH_REMATCH[2]} == "$problem" && ${BASH_REMATCH[3],,} == "${AUTHOR,,}" ]] || exit 0
-            dir=${BASH_REMATCH[1]}
-            [[ ${files[1]} =~ $added"$dir/claim.json"$ && ${files[2]} =~ $added"$dir/run.py"$ ]] || exit 0
-          fi
+          line=$'^:(000000|100644) (100644|000000) [0-9a-f]+ [0-9a-f]+ ([AMD])\t([A-Za-z0-9._/-]+)$'
+          while IFS= read -r file; do
+            [[ $file =~ $line ]] || exit 0
+            change=${BASH_REMATCH[3]} path=${BASH_REMATCH[4]}
+            if [[ $path == *..* ]]; then exit 0
+            elif [[ $change == A && $path =~ ^content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$ ]]; then continue
+            elif [[ $change == A && $path =~ ^evidence/physics/[a-z0-9-]+/[A-Za-z0-9-]+-[0-9]+/[A-Za-z0-9._-]+$ ]]; then continue
+            elif [[ $path == research/* ]]; then continue
+            elif [[ $path =~ ^(docs/.+|[^/]+)\.md$ ]]; then
+              # A document that the tests or the tools name may be read by them (docs/pr-ledger-put.md is).
+              named=0; git grep -qF -e "${path##*/}" "$GITHUB_SHA" -- tests tools .github || named=$?
+              [[ $named == 1 ]] || exit 0
+            else exit 0
+            fi
+          done <<< "$delta"
           echo "skip_infra=true" >> "$GITHUB_OUTPUT"
   batch:
     needs: [source, batch_scope]
