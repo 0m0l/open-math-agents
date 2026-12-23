@@ -94,17 +94,47 @@ export default defineConfig({
       // retried later. Claims and credit read it when the Hugging Face bucket cannot serve a body. "off"
       // (default): no writes. Declared because the hourly deploy (--force) replaces variables set in the dashboard.
       SUBMIT_BLOB_MIRROR: bindings.text("r2"),
+      // The bucket's hourly reconciliation (lib/submitenv.ts runBlobReconcile, from the cron above): "1" lists the bucket
+      // (ListObjectsV2, 1,000 keys a request, read-only) and compares keys and sizes with D1's rows marked 'hf', counts
+      // logged (event blob_reconcile); "0" (default): nothing. Declared because the hourly deploy (--force) replaces
+      // variables set in the dashboard.
+      SUBMIT_BLOB_RECONCILE: bindings.text("1"),
       // The R2 bucket itself (created 17 Dec 2026, owner's go).
       BLOB_MIRROR: bindings.r2({ name: "lts-proof-bodies" }),
       // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy
       // stand for GitHub's raw read, with a 1% audit. Off ("0") until the owner turns it on here: declared because the
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV
       // credit:merged-source-trust-off:v1) keeps it off whatever this says.
-      OMA_MERGED_SOURCE_TRUST: bindings.text("0"),
+      OMA_MERGED_SOURCE_TRUST: bindings.text("1"),
+      // Fail closed (21 Dec 2026, owner's call): the desk hands out nothing it could not check against the site's copy of
+      // main and the queue's holds (503, Retry-After 30), and the door neither receipts files it could not check nor an
+      // exact copy of main (for clients that say they understand: "accepts"). "1" brings back the old fail-open
+      // behaviour, each on its own: DESK_FAIL_OPEN the desk, SUBMIT_FAIL_OPEN the door. Declared because the hourly
+      // deploy (--force) replaces variables set in the dashboard.
+      DESK_FAIL_OPEN: bindings.text("0"),
+      SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
       // hourly deploy (--force) replaces variables set in the dashboard.
       OMA_CREDIT_BATCH: bindings.text("1"),
+      // SHADOW of credit at the checking server's accept (lib/acceptshadow.ts, the queue's 'accept' action): "1" records in
+      // sub_accept what crediting hz1's accepts would decide, and changes nothing else; "0" (default): the action answers
+      // 404. OMA_HZ1_RECEIPT_KEYS: hz1's receipt public keys, JSON key_id -> base64 raw Ed25519 key (a production key's id
+      // is the first 16 hex of its sha256; the test key hz1-test-1 is never taken unless OMA_HZ1_RECEIPT_TEST is "1",
+      // which is never declared here). Declared because the hourly deploy (--force) replaces variables set in the dashboard.
+      OMA_ACCEPT_SHADOW: bindings.text("1"),
+      // LIVE credit at the checking server's accept (lib/acceptshadow.ts, lib/submitstore.ts acceptCreditStmts): "1" makes
+      // a file accepted with a verified production receipt final at that acceptance (state 'accepted', credit owed, the
+      // GitHub mirror later); "0" (default) as before. Only with the owner's and Julian's go.
+      OMA_ACCEPT_CREDIT: bindings.text("0"),
+      // The kill switch of credit at acceptance (lib/acceptenv.ts): "1" refuses every accept write (shadow included) and
+      // the mirror's actions; rows already credited stay credited. The D1 row sub_meta 'accept_kill' (a runner re-check
+      // mismatch) does the same. Keep it "1" when turning OMA_ACCEPT_CREDIT off while accepted rows are not mirrored yet
+      // (their paths stay held as landed: lib/submitstore.ts acceptedUnmirrored).
+      OMA_ACCEPT_KILL: bindings.text("0"),
+      // (hz1's production key, public, live since 18 Dec 2026: {"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="};
+      // docs/accept-at-hz1.md. "{}" trusts no key: set it here only on the owner's decision)
+      OMA_HZ1_RECEIPT_KEYS: bindings.text('{"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}'),
       // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
       // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).
       // Namespaces 7301-7305 are production's; the preview uses 7401-7405.

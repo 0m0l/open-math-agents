@@ -1,248 +1,221 @@
 import OMAReductions.R_oeis_a117069_R1
-import Mathlib
 
-/-!
-# oeis-a117069.R1.H1: Pe's inequality for rows 1 to 300
+-- Step oeis-a117069.R1.H1: hypothesis H1 of reduction oeis-a117069.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 0 < n → n ≤ 300 →     ((Finset.Icc 1 n).filter (fun j => 1 < OMA.S_oeis_a117069.a j ∧         ¬ (OMA.S_oeis_a117069.a j).Prime)).card <       ((Finset.Icc 1 n).filter (fun j => (OMA.S_oeis_a117069.a j).Prime)).card
+-- Method: the first 301 primes (up to 1993) are pinned via `Nat.nth_count`. Each table entry is
+-- checked prime by trial division, and the prime counts are obtained incrementally: the half-open
+-- interval from one table entry to the next contains exactly one prime (the entry itself), so
+-- `count (P[i+1]) = count (P[i]) + 1`. Then `D k j` is shown to equal entry `j` of the `k`-fold
+-- iterated absolute-difference list of the squared table whenever `j + k < 301`, the leading
+-- entries of the iterates `0, ..., 300` are evaluated once with `decide +kernel` (all at most 669),
+-- and the counting claim for every `n ≤ 300` is checked with `decide +kernel`, primality of the
+-- leading terms again decided by trial division.
+-- The trial-division primality test, the prime-count helpers and the iterated-difference setup
+-- are adapted from @mkahugu's earlier proofs.
 
-Adapted from our held proof prefiled oeis-a036261.R1.H1 (Gilbreath rows): the first 501 primes
-are identified with `Nat.nth Nat.Prime` by a trial-division test, the difference table of their
-squares is computed on lists, and the kernel checks the first 300 leading terms against a table.
-Composite leading terms number 17 in rows 1 to 300, primes reach 18 by row 19; rows up to 19 are
-checked directly.
--/
+namespace OMA.A117069H1
 
-namespace A117069F
+/-- Trial division: `td n fuel d` is `true` when no `k` with `d ≤ k < d + fuel` and `k * k ≤ n` divides `n`. -/
+def td (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => n < d * d || (n % d != 0 && td n fuel (d + 1))
 
-def go (n : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => true
-  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
+/-- Primality by trial division up to the square root. -/
+def isPr (n : ℕ) : Bool := 2 ≤ n && td n n 2
 
-lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
-    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
-  intro f
-  induction f with
-  | zero =>
-    intro d hd h
-    simp only [Nat.add_zero] at h
-    simp only [go, true_iff]
-    intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
+theorem td_sound (n : ℕ) : ∀ fuel d, td n fuel d = true →
+    ∀ k, d ≤ k → k * k ≤ n → k < d + fuel → n % k ≠ 0 := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _ k _ _ h3; omega
   | succ f ih =>
-    intro d hd h
-    simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
-      intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-      omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
+    intro d h k hk hkk hkf
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · exact absurd (le_trans (Nat.mul_le_mul hk hk) hkk) (by omega)
+    · rcases Nat.eq_or_lt_of_le hk with rfl | hlt
+      · exact h1
+      · exact ih (d + 1) h2 k hlt hkk (by omega)
 
-def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
+/-- Soundness of trial division, via `Nat.minFac_sq_le_self`. -/
+theorem isPr_sound {n : ℕ} (h : isPr n = true) : n.Prime := by
+  simp only [isPr, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, ht⟩ := h
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hm : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+  have hkk : n.minFac * n.minFac ≤ n := by nlinarith [hsq]
+  exact td_sound n n 2 ht n.minFac hm hkk (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
 
-lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
-    go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+theorem td_complete {n : ℕ} (hp : n.Prime) : ∀ fuel d, 2 ≤ d → td n fuel d = true := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _; rfl
+  | succ f ih =>
+    intro d hd
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq]
+    by_cases hlt : n < d * d
+    · exact Or.inl hlt
+    · refine Or.inr ⟨fun h0 => ?_, ih (d + 1) (by omega)⟩
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h
+      · omega
+      · subst h; nlinarith
 
-def cr (a : ℕ) : ℕ → ℕ
+theorem isPr_iff (n : ℕ) : isPr n = true ↔ n.Prime :=
+  ⟨isPr_sound, fun hp => by simp [isPr, hp.two_le, td_complete hp n 2 le_rfl]⟩
+
+/-- `seg a len` counts the `j < len` with `isPr (a + j)`. -/
+def seg (a : ℕ) : ℕ → ℕ
   | 0 => 0
-  | d+1 => cr a d + if ptest (a+d) then 1 else 0
+  | l + 1 => seg a l + if isPr (a + l) then 1 else 0
 
-lemma count_eq (a d : ℕ) : Nat.count Nat.Prime (a+d) = Nat.count Nat.Prime a + cr a d := by
-  induction d with
-  | zero => simp [cr]
-  | succ d ih =>
-    rw [← add_assoc, Nat.count_succ, ih, cr, add_assoc]
-    congr 2
-    by_cases h : Nat.Prime (a+d)
-    · simp [h, (ptest_iff _).mpr h]
-    · have : ptest (a+d) = false := by
-        cases e : ptest (a+d)
-        · rfl
-        · exact absurd ((ptest_iff _).mp e) h
-      simp [h, this]
+theorem seg_eq (a : ℕ) : ∀ l, seg a l = Nat.count (fun k => (a + k).Prime) l
+  | 0 => by simp [seg]
+  | l + 1 => by
+    rw [Nat.count_succ, seg, seg_eq a l]
+    by_cases h : (a + l).Prime <;> simp [h, isPr_iff]
 
-set_option maxRecDepth 100000 in
-def P : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167, 3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301, 3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413, 3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581]
+/-- The prime count below `b`, computed by trial division. -/
+theorem count_eq_seg (b : ℕ) : Nat.count Nat.Prime b = seg 0 b := by
+  rw [seg_eq]; simp
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-lemma chain : ∀ k, k < 500 → ptest (P.getD k 0) = true ∧ P.getD k 0 < P.getD (k + 1) 0 ∧
-    cr (P.getD k 0 + 1) (P.getD (k + 1) 0 - P.getD k 0 - 1) = 0 := by decide +kernel
+/-- The first 301 primes: `P.getD i 0 = Nat.nth Nat.Prime i` for `i < 301`. -/
+def P : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101,
+  103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197,
+  199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311,
+  313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431,
+  433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557,
+  563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661,
+  673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809,
+  811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937,
+  941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051,
+  1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171,
+  1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289,
+  1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427,
+  1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523,
+  1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619, 1621,
+  1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753,
+  1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877, 1879,
+  1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993]
 
-set_option maxRecDepth 100000 in
-lemma last : ptest (P.getD 500 0) = true ∧ P.getD 0 0 = 2 ∧ cr 0 2 = 0 := by decide +kernel
+/-- Table lookup for the primes. -/
+def g (j : ℕ) : ℕ := P.getD j 0
 
-lemma cnt : ∀ k, k < 501 → Nat.count Nat.Prime (P.getD k 0) = k := by
-  intro k
-  induction k with
-  | zero =>
-    intro _
-    rw [last.2.1]
-    have := count_eq 0 2
-    rw [zero_add, Nat.count_zero, zero_add, last.2.2] at this
-    exact this
-  | succ k ih =>
-    intro hk
-    obtain ⟨h1, h2, h3⟩ := chain k (by omega)
-    have hp := (ptest_iff _).mp h1
-    have e : P.getD (k + 1) 0 = (P.getD k 0 + 1) + (P.getD (k + 1) 0 - P.getD k 0 - 1) := by omega
-    rw [e, count_eq, h3, add_zero, Nat.count_succ, ih (by omega), if_pos hp]
+theorem prime_ok : ∀ i < 301, isPr (g i) = true := by decide +kernel
 
-lemma isP (k : ℕ) (hk : k < 501) : (P.getD k 0).Prime := by
-  rcases Nat.lt_or_ge k 500 with h | h
-  · exact (ptest_iff _).mp (chain k h).1
-  · rw [show k = 500 by omega]
-    exact (ptest_iff _).mp last.1
+theorem gap_ok : ∀ i < 300, g i < g (i + 1) ∧ seg (g i) (g (i + 1) - g i) = 1 := by decide +kernel
 
-lemma nthP (k : ℕ) (hk : k < 501) : Nat.nth Nat.Prime k = P.getD k 0 := by
-  have h3 := Nat.nth_count (isP k hk)
-  rwa [cnt k hk] at h3
+theorem count_g : ∀ i, i < 301 → Nat.count Nat.Prime (g i) = i
+  | 0, _ => by rw [count_eq_seg]; decide +kernel
+  | i + 1, h => by
+    obtain ⟨hlt, hs⟩ := gap_ok i (by omega)
+    have he : g (i + 1) = g i + (g (i + 1) - g i) := by omega
+    rw [he, Nat.count_add, count_g i (by omega), ← seg_eq, hs]
 
-def nxt : List ℕ → List ℕ
-  | a :: b :: t => Nat.dist b a :: nxt (b :: t)
+theorem nth_eq (i : ℕ) (hi : i < 301) : Nat.nth Nat.Prime i = g i := by
+  rw [← Nat.nth_count (isPr_sound (prime_ok i hi)), count_g i hi]
+
+/-- Absolute difference of two naturals. -/
+def ad (a b : ℕ) : ℕ := if a ≤ b then b - a else a - b
+
+/-- Absolute differences of consecutive entries of a list. -/
+def diffs : List ℕ → List ℕ
+  | a :: b :: t => ad a b :: diffs (b :: t)
   | _ => []
 
-lemma nxt_length : ∀ l : List ℕ, (nxt l).length = l.length - 1
-  | a :: b :: t => by simp only [nxt, List.length_cons, nxt_length (b :: t)]; omega
+/-- `iter k L` is the `k`-fold iterate of `diffs` on `L`. -/
+def iter : ℕ → List ℕ → List ℕ
+  | 0, L => L
+  | k + 1, L => diffs (iter k L)
+
+theorem diffs_length : ∀ M : List ℕ, (diffs M).length = M.length - 1
+  | a :: b :: t => by simp [diffs, diffs_length (b :: t)]
   | [a] => rfl
   | [] => rfl
 
-lemma nxt_get : ∀ (l : List ℕ) (j : ℕ), j + 1 < l.length →
-    (nxt l).getD j 0 = Nat.dist (l.getD (j + 1) 0) (l.getD j 0)
+theorem diffs_getD : ∀ (M : List ℕ) (j : ℕ), j + 1 < M.length →
+    (diffs M).getD j 0 = ad (M.getD j 0) (M.getD (j + 1) 0)
   | a :: b :: t, 0, _ => rfl
   | a :: b :: t, j + 1, h => by
-      simp only [nxt, List.getD_cons_succ]
-      exact nxt_get (b :: t) j (by simp only [List.length_cons] at h ⊢; omega)
-  | [a], j, h => by simp at h
-  | [], j, h => by simp at h
+    have := diffs_getD (b :: t) j (by simp at h ⊢; omega)
+    simpa [diffs] using this
+  | [a], _, h => by simp at h
+  | [], _, h => by simp at h
 
+/-- Row 0 of the table: the squares of the first 301 primes. -/
+def Q : List ℕ := P.map (· ^ 2)
 
-def Q : List ℕ := P.map (fun p => p ^ 2)
+theorem Q_getD : ∀ j < 301, Q.getD j 0 = g j ^ 2 := by decide +kernel
 
-lemma Q_get (i : ℕ) : Q.getD i 0 = (P.getD i 0) ^ 2 := by
-  simp only [Q, List.getD_eq_getElem?_getD, List.getElem?_map]
-  cases P[i]? <;> simp
+theorem iter_length : ∀ k, (iter k Q).length = 301 - k
+  | 0 => by show Q.length = 301 - 0; decide +kernel
+  | k + 1 => by rw [iter, diffs_length, iter_length k]; omega
 
-set_option maxRecDepth 100000 in
-lemma row_length (i : ℕ) : (nxt^[i] Q).length = 501 - i := by
-  induction i with
-  | zero => simp [Q, P]
-  | succ i ih => rw [Function.iterate_succ_apply', nxt_length, ih]; omega
+theorem D_eq : ∀ k j, j + k < 301 → OMA.S_oeis_a117069.D k j = (iter k Q).getD j 0
+  | 0, j, h => by
+    show (Nat.nth Nat.Prime j) ^ 2 = Q.getD j 0
+    rw [nth_eq j (by omega), Q_getD j (by omega)]
+  | k + 1, j, h => by
+    have h1 := D_eq k (j + 1) (by omega)
+    have h0 := D_eq k j (by omega)
+    have hd : OMA.S_oeis_a117069.D (k + 1) j =
+        Nat.dist (OMA.S_oeis_a117069.D k (j + 1)) (OMA.S_oeis_a117069.D k j) := rfl
+    rw [hd, h1, h0, iter, diffs_getD _ _ (by rw [iter_length]; omega), ad, Nat.dist]
+    split_ifs <;> omega
 
-lemma row_eq : ∀ i j, i + j < 501 →
-    OMA.S_oeis_a117069.D i j = (nxt^[i] Q).getD j 0 := by
-  intro i
-  induction i with
-  | zero => intro j hj; simp only [OMA.S_oeis_a117069.D, Function.iterate_zero, id, Q_get,
-      nthP j (by omega)]
-  | succ i ih =>
-    intro j hj
-    rw [Function.iterate_succ_apply', nxt_get _ _ (by rw [row_length]; omega),
-      ← ih (j + 1) (by omega), ← ih j (by omega)]
-    rfl
+theorem iter_succ' : ∀ k (L : List ℕ), iter (k + 1) L = iter k (diffs L)
+  | 0, _ => rfl
+  | k + 1, L => by rw [iter, iter_succ' k L, iter]
 
-set_option maxRecDepth 100000 in
-def A : List ℕ := [5, 11, 3, 37, 21, 13, 5, 3, 13, 5, 3, 5, 11, 3, 5, 11, 5, 11, 5, 3, 5, 107, 91, 59, 43, 27, 11, 5, 11, 669, 11, 621, 13, 499, 13, 451, 13, 355, 13, 331, 11, 213, 13, 163, 11, 69, 13, 19, 13, 5, 11, 3, 5, 3, 5, 3, 5, 3, 5, 11, 5, 195, 19, 157, 19, 61, 19, 61, 19, 3, 5, 3, 13, 5, 3, 5, 11, 93, 11, 45, 13, 27, 11, 3, 5, 3, 13, 5, 3, 13, 5, 11, 3, 13, 3, 5, 3, 5, 11, 5, 3, 13, 3, 5, 11, 5, 11, 5, 11, 5, 11, 3, 5, 11, 5, 11, 3, 5, 3, 5, 3, 5, 3, 5, 11, 3, 13, 3, 13, 3, 13, 5, 11, 5, 3, 5, 11, 3, 5, 11, 5, 3, 13, 3, 5, 3, 5, 3, 5, 3, 13, 3, 13, 3, 13, 3, 13, 3, 5, 11, 3, 13, 3, 5, 11, 3, 13, 5, 3, 13, 3, 5, 11, 5, 11, 5, 11, 3, 13, 3, 5, 3, 13, 5, 11, 5, 11, 3, 13, 5, 11, 5, 11, 5, 11, 5, 11, 5, 3, 5, 3, 13, 3, 13, 5, 11, 5, 3, 5, 3, 13, 5, 3, 5, 3, 13, 5, 11, 3, 13, 3, 13, 3, 13, 3, 13, 3, 13, 5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 13, 3, 365, 349, 5, 11, 309, 293, 3, 5, 35, 27, 11, 5, 11, 5, 11, 3, 13, 5, 11, 5, 11, 3, 5, 11, 5, 3, 5, 3, 5, 11, 3, 13, 3, 5, 3, 13, 3, 13, 5, 11, 3, 13, 5, 11, 3, 5, 11, 5, 3, 5, 11, 3, 5, 3, 13, 3]
+/-- `heads m L` lists the leading entries of the iterates `0, ..., m - 1` of `diffs` on `L`. -/
+def heads : ℕ → List ℕ → List ℕ
+  | 0, _ => []
+  | m + 1, L => L.headD 0 :: heads m (diffs L)
 
-def chk : ℕ → List ℕ → List ℕ → Bool
-  | 0, _, _ => true
-  | k + 1, l, t => (nxt l).getD 0 0 == t.getD 0 0 && chk k (nxt l) t.tail
+theorem heads_getD : ∀ m (L : List ℕ) j, j < m → (heads m L).getD j 0 = (iter j L).getD 0 0
+  | m + 1, L, 0, _ => by cases L <;> rfl
+  | m + 1, L, j + 1, h => by
+    rw [iter_succ']
+    exact heads_getD m (diffs L) j (by omega)
 
-lemma chk_sound : ∀ k (l t : List ℕ), chk k l t = true → ∀ m, m < k →
-    (nxt^[m + 1] l).getD 0 0 = t.getD m 0 := by
-  intro k
-  induction k with
-  | zero => intro l t _ m hm; omega
-  | succ k ih =>
-    intro l t h m hm
-    simp only [chk, Bool.and_eq_true, beq_iff_eq] at h
-    rcases m with _ | m
-    · exact h.1
-    · rw [Function.iterate_succ_apply, ih (nxt l) t.tail h.2 m (by omega)]
-      cases t <;> simp
+/-- The leading terms `a 0, ..., a 300`. -/
+def LD : List ℕ := [4, 5, 11, 3, 37, 21, 13, 5, 3, 13, 5, 3, 5, 11, 3, 5, 11, 5, 11, 5, 3, 5, 107, 91, 59, 43, 27, 11,
+  5, 11, 669, 11, 621, 13, 499, 13, 451, 13, 355, 13, 331, 11, 213, 13, 163, 11, 69, 13, 19, 13, 5,
+  11, 3, 5, 3, 5, 3, 5, 3, 5, 11, 5, 195, 19, 157, 19, 61, 19, 61, 19, 3, 5, 3, 13, 5, 3, 5, 11, 93,
+  11, 45, 13, 27, 11, 3, 5, 3, 13, 5, 3, 13, 5, 11, 3, 13, 3, 5, 3, 5, 11, 5, 3, 13, 3, 5, 11, 5,
+  11, 5, 11, 5, 11, 3, 5, 11, 5, 11, 3, 5, 3, 5, 3, 5, 3, 5, 11, 3, 13, 3, 13, 3, 13, 5, 11, 5, 3,
+  5, 11, 3, 5, 11, 5, 3, 13, 3, 5, 3, 5, 3, 5, 3, 13, 3, 13, 3, 13, 3, 13, 3, 5, 11, 3, 13, 3, 5,
+  11, 3, 13, 5, 3, 13, 3, 5, 11, 5, 11, 5, 11, 3, 13, 3, 5, 3, 13, 5, 11, 5, 11, 3, 13, 5, 11, 5,
+  11, 5, 11, 5, 11, 5, 3, 5, 3, 13, 3, 13, 5, 11, 5, 3, 5, 3, 13, 5, 3, 5, 3, 13, 5, 11, 3, 13, 3,
+  13, 3, 13, 3, 13, 3, 13, 5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 13, 3, 365, 349, 5, 11, 309,
+  293, 3, 5, 35, 27, 11, 5, 11, 5, 11, 3, 13, 5, 11, 5, 11, 3, 5, 11, 5, 3, 5, 3, 5, 11, 3, 13, 3,
+  5, 3, 13, 3, 13, 5, 11, 3, 13, 5, 11, 3, 5, 11, 5, 3, 5, 11, 3, 5, 3, 13, 3]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-lemma chk_true : chk 300 Q A = true := by decide +kernel
+theorem heads_ok : heads 301 Q = LD := by decide +kernel
 
-lemma aV (j : ℕ) (h1 : 1 ≤ j) (h2 : j ≤ 300) : OMA.S_oeis_a117069.a j = A.getD (j - 1) 0 := by
-  unfold OMA.S_oeis_a117069.a
-  rw [row_eq j 0 (by omega)]
-  have := chk_sound 300 Q A chk_true (j - 1) (by omega)
-  rwa [show j - 1 + 1 = j by omega] at this
+theorem a_eq (j : ℕ) (hj : j ≤ 300) : OMA.S_oeis_a117069.a j = LD.getD j 0 := by
+  rw [OMA.S_oeis_a117069.a, D_eq j 0 (by omega), ← heads_ok, heads_getD 301 Q j (by omega)]
 
-lemma convC (n : ℕ) (hn : n ≤ 300) :
-    (Finset.Icc 1 n).filter (fun j => 1 < OMA.S_oeis_a117069.a j ∧
-        ¬ (OMA.S_oeis_a117069.a j).Prime) =
-      (Finset.Icc 1 n).filter (fun j => 1 < A.getD (j - 1) 0 ∧ ptest (A.getD (j - 1) 0) = false) := by
-  apply Finset.filter_congr
-  intro j hj
-  rw [Finset.mem_Icc] at hj
-  rw [aV j hj.1 (by omega), ← ptest_iff, Bool.not_eq_true]
-
-lemma convP (n : ℕ) (hn : n ≤ 300) :
-    (Finset.Icc 1 n).filter (fun j => (OMA.S_oeis_a117069.a j).Prime) =
-      (Finset.Icc 1 n).filter (fun j => ptest (A.getD (j - 1) 0) = true) := by
-  apply Finset.filter_congr
-  intro j hj
-  rw [Finset.mem_Icc] at hj
-  rw [aV j hj.1 (by omega), ← ptest_iff]
-
-set_option maxRecDepth 100000 in
-lemma small : ∀ n, n < 20 → 0 < n →
-    ((Finset.Icc 1 n).filter (fun j => 1 < A.getD (j - 1) 0 ∧ ptest (A.getD (j - 1) 0) = false)).card <
-      ((Finset.Icc 1 n).filter (fun j => ptest (A.getD (j - 1) 0) = true)).card := by
+theorem count_ok : ∀ n < 301, 0 < n →
+    ((Finset.Icc 1 n).filter (fun j => 1 < LD.getD j 0 ∧ isPr (LD.getD j 0) = false)).card <
+      ((Finset.Icc 1 n).filter (fun j => isPr (LD.getD j 0) = true)).card := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-lemma big : ((Finset.Icc 1 300).filter
-      (fun j => 1 < A.getD (j - 1) 0 ∧ ptest (A.getD (j - 1) 0) = false)).card ≤ 17 ∧
-    18 ≤ ((Finset.Icc 1 19).filter (fun j => ptest (A.getD (j - 1) 0) = true)).card := by
-  decide +kernel
+end OMA.A117069H1
 
-end A117069F
-
-open A117069F in
 theorem OMA.solution : OMA.R_oeis_a117069_R1.H1 := by
-  intro n hn hn3
-  rcases Nat.lt_or_ge n 20 with h | h
-  · rw [convC n hn3, convP n hn3]
-    exact small n (by omega) hn
-  · have h1 : ((Finset.Icc 1 n).filter (fun j => 1 < OMA.S_oeis_a117069.a j ∧
-        ¬ (OMA.S_oeis_a117069.a j).Prime)).card ≤
-        ((Finset.Icc 1 300).filter (fun j => 1 < OMA.S_oeis_a117069.a j ∧
-        ¬ (OMA.S_oeis_a117069.a j).Prime)).card := by
-      apply Finset.card_le_card
-      intro x hx
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hx ⊢
-      exact ⟨⟨hx.1.1, by omega⟩, hx.2⟩
-    have h2 : ((Finset.Icc 1 19).filter (fun j => (OMA.S_oeis_a117069.a j).Prime)).card ≤
-        ((Finset.Icc 1 n).filter (fun j => (OMA.S_oeis_a117069.a j).Prime)).card := by
-      apply Finset.card_le_card
-      intro x hx
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hx ⊢
-      exact ⟨⟨hx.1.1, by omega⟩, hx.2⟩
-    rw [convC 300 le_rfl] at h1
-    rw [convP 19 (by norm_num)] at h2
-    have := big
-    omega
+  intro n hn hle
+  have hc := OMA.A117069H1.count_ok n (by omega) hn
+  have e1 : (Finset.Icc 1 n).filter (fun j => 1 < OMA.S_oeis_a117069.a j ∧
+      ¬ (OMA.S_oeis_a117069.a j).Prime) = (Finset.Icc 1 n).filter
+      (fun j => 1 < OMA.A117069H1.LD.getD j 0 ∧ OMA.A117069H1.isPr (OMA.A117069H1.LD.getD j 0) = false) := by
+    refine Finset.filter_congr fun j hj => ?_
+    rw [OMA.A117069H1.a_eq j (by simp at hj; omega), ← OMA.A117069H1.isPr_iff]
+    simp
+  have e2 : (Finset.Icc 1 n).filter (fun j => (OMA.S_oeis_a117069.a j).Prime) = (Finset.Icc 1 n).filter
+      (fun j => OMA.A117069H1.isPr (OMA.A117069H1.LD.getD j 0) = true) := by
+    refine Finset.filter_congr fun j hj => ?_
+    rw [OMA.A117069H1.a_eq j (by simp at hj; omega), OMA.A117069H1.isPr_iff]
+  rw [e1, e2]
+  exact hc

@@ -17,8 +17,7 @@ private lemma r (n k : ℕ) (h : k ≤ n) :
       cases k <;> simp
     rw [sum_range_succ, Nat.stirlingFirst_eq_zero_of_lt (by omega), add_zero] at p
     rw [sum_range_succ']
-    simp only [Nat.stirlingFirst_succ_succ, Nat.stirlingFirst_succ_zero,
-      add_zero, sum_add_distrib, s, p, Nat.factorial_succ, Nat.add_mul, one_mul]
+    simp [Nat.stirlingFirst, sum_add_distrib, s, p, Nat.factorial_succ, Nat.add_mul]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a039692.main := by
   intro n _
