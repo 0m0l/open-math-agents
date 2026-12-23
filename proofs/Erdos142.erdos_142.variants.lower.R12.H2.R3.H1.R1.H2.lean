@@ -1,58 +1,42 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R12_H2_R3_H1_R1
 
-lemma oma_cube_bound (a b c d : ℝ) (hb0 : 0 ≤ b) (hba : b ≤ a) (hac : a ≤ c)
-    (hd : a - b ≤ d) : a ^ 3 - b ^ 3 ≤ d * (3 * c ^ 2) := by
-  have ha0 : 0 ≤ a := le_trans hb0 hba
-  have hc0 : 0 ≤ c := le_trans ha0 hac
-  have h_a2 : a * a ≤ c * c := mul_le_mul hac hac ha0 hc0
-  have h_ab : a * b ≤ a * a := mul_le_mul_of_nonneg_left hba ha0
-  have h_b2 : b * b ≤ a * a := mul_le_mul hba hba hb0 ha0
-  have hq : a ^ 2 + a * b + b ^ 2 ≤ 3 * c ^ 2 := by nlinarith
-  have hq0 : 0 ≤ a ^ 2 + a * b + b ^ 2 := by
-    have := mul_nonneg ha0 hb0
-    nlinarith [sq_nonneg a, sq_nonneg b]
-  have key : a ^ 3 - b ^ 3 = (a - b) * (a ^ 2 + a * b + b ^ 2) := by ring
-  rw [key]
-  have hd0 : 0 ≤ d := by linarith
-  exact mul_le_mul hd hq hq0 hd0
+-- Reused by lts-wiki: OMA.R_Erdos142_erdos_142_variants_lower_R12_H2_R3_H1_R1.H2 states the same proposition as OMA.R_Erdos142_erdos_142_variants_lower_R12_H2_R3_H1_R2.H2,
+-- solved in proofs/Erdos142.erdos_142.variants.lower.R12.H2.R3.H1.R2.H2.lean (LTS c09ffbc). Not compiled here: LTS CI decides.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c09ffbc500fa8680d3ab452df2485ec9079f6324/proofs/Erdos142.erdos_142.variants.lower.R12.H2.R3.H1.R2.H2.lean (via LTS Wiki)
+
+open Real
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R12_H2_R3_H1_R1.H2 := by
-  unfold OMA.R_Erdos142_erdos_142_variants_lower_R12_H2_R3_H1_R1.H2
   refine ⟨3, by norm_num, ?_⟩
-  intro j n h1 h2
-  have hn : (2:ℝ) ^ j ≤ (n:ℝ) := by exact_mod_cast h1
-  have h2' : n + 1 ≤ 2 ^ (j + 1) := h2
-  have hn1 : (n:ℝ) + 1 ≤ (2:ℝ) ^ (j + 1) := by exact_mod_cast h2'
-  have h2j : (0:ℝ) < 2 ^ j := pow_pos (by norm_num) j
-  have h1j : (1:ℝ) ≤ 2 ^ j := one_le_pow₀ (by norm_num)
-  have hpos : (0:ℝ) < n := lt_of_lt_of_le h2j hn
-  have hn0 : (n:ℝ) ≠ 0 := ne_of_gt hpos
-  have hcast : ((n + 1 : ℕ) : ℝ) = (n:ℝ) + 1 := by norm_num
-  rw [hcast]
-  have hb0 : 0 ≤ Real.log (n:ℝ) := Real.log_nonneg (by linarith)
-  have hba : Real.log (n:ℝ) ≤ Real.log ((n:ℝ) + 1) := Real.log_le_log hpos (by linarith)
-  have hl2 : Real.log 2 ≤ 1 := by
-    have := Real.log_le_sub_one_of_pos (show (0:ℝ) < 2 by norm_num)
-    linarith
-  have haj : Real.log ((n:ℝ) + 1) ≤ (j:ℝ) + 1 := by
-    have h3 : Real.log ((n:ℝ) + 1) ≤ Real.log ((2:ℝ) ^ (j + 1)) :=
-      Real.log_le_log (by linarith) hn1
-    rw [Real.log_pow] at h3
-    push_cast at h3
-    have hj0 : (0:ℝ) ≤ (j:ℝ) + 1 := by positivity
-    have h8 := mul_le_mul_of_nonneg_left hl2 hj0
-    linarith
-  have hdiff : Real.log ((n:ℝ) + 1) - Real.log (n:ℝ) ≤ 1 / 2 ^ j := by
-    have h4 : Real.log ((n:ℝ) + 1) - Real.log (n:ℝ) = Real.log (((n:ℝ) + 1) / n) :=
-      (Real.log_div (by linarith) hn0).symm
-    have h5 : Real.log (((n:ℝ) + 1) / n) ≤ ((n:ℝ) + 1) / n - 1 :=
-      Real.log_le_sub_one_of_pos (by positivity)
-    have h6 : ((n:ℝ) + 1) / n - 1 = 1 / n := by
-      rw [div_sub_one hn0]
-      ring
-    have h7 : (1:ℝ) / n ≤ 1 / 2 ^ j := one_div_le_one_div_of_le h2j hn
-    linarith
-  have hfin := oma_cube_bound _ _ _ _ hb0 hba haj hdiff
-  calc Real.log ((n:ℝ) + 1) ^ 3 - Real.log (n:ℝ) ^ 3
-        ≤ 1 / 2 ^ j * (3 * ((j:ℝ) + 1) ^ 2) := hfin
-    _ = 3 * (((j:ℝ) + 1) ^ 2 / 2 ^ j) := by ring
+  intro j n hlo hhi
+  push_cast
+  have hp : (0 : ℝ) < 2 ^ j := by positivity
+  have hl : (2 : ℝ) ^ j ≤ n := by exact_mod_cast hlo
+  have hn : (0 : ℝ) < n := hp.trans_le hl
+  have hu : (n : ℝ) + 1 ≤ 2 ^ (j+1) := by exact_mod_cast (Nat.succ_le_of_lt hhi)
+  let a := log (n : ℝ)
+  let b := log ((n : ℝ) + 1)
+  have h1 : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by have := pow_pos (by decide : 0 < (2:ℕ)) j; omega)
+  have ha : 0 ≤ a := log_nonneg h1
+  have hab : a ≤ b := log_le_log hn (by linarith)
+  have hb : b ≤ (j : ℝ) + 1 := by
+    calc
+      _ ≤ log ((2 : ℝ) ^ (j+1)) := log_le_log (by positivity) hu
+      _ = ((j : ℝ) + 1) * log 2 := by rw [log_pow]; push_cast; ring
+      _ ≤ _ := by nlinarith [mul_nonneg (show 0 ≤ (j : ℝ)+1 by positivity) (show 0 ≤ 1 - log 2 by linarith [log_le_sub_one_of_pos (show (0:ℝ)<2 by norm_num)])]
+  have hd : b - a ≤ 1 / (2 : ℝ)^j := by
+    calc
+      _ = log (((n : ℝ)+1)/n) := (log_div (by positivity) hn.ne').symm
+      _ ≤ ((n : ℝ)+1)/n - 1 := log_le_sub_one_of_pos (by positivity)
+      _ = 1/n := by field_simp; ring
+      _ ≤ _ := one_div_le_one_div_of_le hp hl
+  change b^3 - a^3 ≤ _
+  calc
+    _ = (b-a)*(b*b+a*b+a*a) := by ring
+    _ ≤ (1/(2:ℝ)^j)*(3*((j:ℝ)+1)^2) := by
+      have hb0 : 0 ≤ b := ha.trans hab
+      apply mul_le_mul hd _ (by positivity) (by positivity)
+      have hA := hab.trans hb
+      nlinarith [mul_self_le_mul_self (ha.trans hab) hb, mul_self_le_mul_self ha hA,
+        mul_le_mul hA hb (ha.trans hab) (ha.trans hA)]
+    _ = _ := by ring

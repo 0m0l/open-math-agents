@@ -8,13 +8,13 @@ open scoped Topology
 
 noncomputable section
 
-private def denominator (t : ℝ) (a w : ℂ) : ℂ :=
+private def q0 (t : ℝ) (a w : ℂ) : ℂ :=
   2 * (1 - w) + (t : ℂ) * (1 + w) * (1 - a)
 
-private def perturb (t : ℝ) (a w : ℂ) : ℂ :=
-  (denominator t a w - 2 * (1 - w) * (1 - a)) / denominator t a w
+private def q1 (t : ℝ) (a w : ℂ) : ℂ :=
+  (q0 t a w - 2 * (1 - w) * (1 - a)) / q0 t a w
 
-private theorem re_cayley_nonneg {z : ℂ} (hz : ‖z‖ ≤ 1) :
+private theorem q2 {z : ℂ} (hz : ‖z‖ ≤ 1) :
     0 ≤ ((1 + z) / (1 - z)).re := by
   have h : ((1 + z) / (1 - z)).re =
       (1 - ‖z‖ ^ 2) / ‖1 - z‖ ^ 2 := by
@@ -26,49 +26,49 @@ private theorem re_cayley_nonneg {z : ℂ} (hz : ‖z‖ ≤ 1) :
   apply div_nonneg _ (sq_nonneg _)
   nlinarith [norm_nonneg z]
 
-private theorem one_sub_ne {z : ℂ} (hz : ‖z‖ < 1) : 1 - z ≠ 0 := by
+private theorem q3 {z : ℂ} (hz : ‖z‖ < 1) : 1 - z ≠ 0 := by
   intro h
   have he : z = 1 := (sub_eq_zero.mp h).symm
   simp [he] at hz
 
-private theorem perturb_at_one {t : ℝ} (ht : 0 < t) {a : ℂ} (ha : ‖a‖ < 1) :
-    denominator t a 1 ≠ 0 ∧ perturb t a 1 = 1 := by
+private theorem q4 {t : ℝ} (ht : 0 < t) {a : ℂ} (ha : ‖a‖ < 1) :
+    q0 t a 1 ≠ 0 ∧ q1 t a 1 = 1 := by
   have ht' : (t : ℂ) ≠ 0 := by exact_mod_cast ht.ne'
-  have hd : denominator t a 1 ≠ 0 := by
-    simpa [denominator] using
-      mul_ne_zero (mul_ne_zero ht' (show (1 : ℂ) + 1 ≠ 0 by norm_num)) (one_sub_ne ha)
-  exact ⟨hd, by simp [perturb, hd]⟩
+  have hd : q0 t a 1 ≠ 0 := by
+    simpa [q0] using
+      mul_ne_zero (mul_ne_zero ht' (show (1 : ℂ) + 1 ≠ 0 by norm_num)) (q3 ha)
+  exact ⟨hd, by simp [q1, hd]⟩
 
-private theorem perturb_bounds {t : ℝ} (ht : 0 < t) {a w : ℂ}
+private theorem q5 {t : ℝ} (ht : 0 < t) {a w : ℂ}
     (ha : ‖a‖ < 1) (hw : ‖w‖ ≤ 1) :
-    denominator t a w ≠ 0 ∧ ‖perturb t a w‖ ≤ 1 := by
+    q0 t a w ≠ 0 ∧ ‖q1 t a w‖ ≤ 1 := by
   by_cases he : w = 1
   · subst w
-    rcases perturb_at_one ht ha with ⟨hd, hp⟩
+    rcases q4 ht ha with ⟨hd, hp⟩
     exact ⟨hd, by simp [hp]⟩
   have hwa : 1 - w ≠ 0 := sub_ne_zero.mpr (Ne.symm he)
-  have haa : 1 - a ≠ 0 := one_sub_ne ha
+  have haa : 1 - a ≠ 0 := q3 ha
   let c := (1 + a) / (1 - a) + (t : ℂ) * ((1 + w) / (1 - w))
   have hc : 0 ≤ c.re := by
     change 0 ≤ (((1 + a) / (1 - a)) + (t : ℂ) * ((1 + w) / (1 - w))).re
     simpa only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
       zero_mul, sub_zero] using
-      add_nonneg (re_cayley_nonneg ha.le) (mul_nonneg ht.le (re_cayley_nonneg hw))
+      add_nonneg (q2 ha.le) (mul_nonneg ht.le (q2 hw))
   have hc1 : c + 1 ≠ 0 := by
     intro h
     have hh := congrArg Complex.re h
     simp only [Complex.add_re, Complex.one_re, Complex.zero_re] at hh
     linarith
-  have hd_eq : denominator t a w = (c + 1) * (1 - w) * (1 - a) := by
-    dsimp [denominator, c]
+  have hd_eq : q0 t a w = (c + 1) * (1 - w) * (1 - a) := by
+    dsimp [q0, c]
     field_simp [hwa, haa]
     <;> ring
-  have hd : denominator t a w ≠ 0 := by
+  have hd : q0 t a w ≠ 0 := by
     rw [hd_eq]
     exact mul_ne_zero (mul_ne_zero hc1 hwa) haa
   refine ⟨hd, ?_⟩
-  have hp : perturb t a w = (c - 1) / (c + 1) := by
-    rw [perturb, hd_eq]
+  have hp : q1 t a w = (c - 1) / (c + 1) := by
+    rw [q1, hd_eq]
     field_simp [hc1, hwa, haa]
     <;> ring
   rw [hp, norm_div, div_le_iff₀ (norm_pos_iff.mpr hc1), one_mul]
@@ -79,27 +79,27 @@ private theorem perturb_bounds {t : ℝ} (ht : 0 < t) {a w : ℂ}
     nlinarith
   exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
 
-private theorem perturb_zero (a : ℂ) {w : ℂ} (hw : w ≠ 1) : perturb 0 a w = a := by
+private theorem q6 (a : ℂ) {w : ℂ} (hw : w ≠ 1) : q1 0 a w = a := by
   have hd : 1 - w ≠ 0 := sub_ne_zero.mpr (Ne.symm hw)
-  simp only [perturb, denominator, Complex.ofReal_zero, zero_mul, add_zero]
+  simp only [q1, q0, Complex.ofReal_zero, zero_mul, add_zero]
   field_simp [hd]
   <;> ring
 
-private abbrev Space (n : ℕ) := EuclideanSpace ℂ (Fin (n + 2))
+private abbrev q7 (n : ℕ) := EuclideanSpace ℂ (Fin (n + 2))
 
-private def coord {n : ℕ} : Space n →L[ℂ] ℂ := PiLp.proj 2 _ 0
+private def q8 {n : ℕ} : q7 n →L[ℂ] ℂ := PiLp.proj 2 _ 0
 
-private def radial {n : ℕ} (f : Space n → ℂ) (t : ℝ) (z : Space n) : ℂ :=
+private def q9 {n : ℕ} (f : q7 n → ℂ) (t : ℝ) (z : q7 n) : ℂ :=
   ((1 - t : ℝ) : ℂ) * f (((1 - t : ℝ) : ℂ) • z)
 
-private def family {n : ℕ} (f : Space n → ℂ) (t : ℝ) (z : Space n) : ℂ :=
-  perturb t (radial f t z) (coord z)
+private def q10 {n : ℕ} (f : q7 n → ℂ) (t : ℝ) (z : q7 n) : ℂ :=
+  q1 t (q9 f t z) (q8 z)
 
-private theorem coord_bound {n : ℕ} (z : Space n) : ‖coord z‖ ≤ ‖z‖ :=
+private theorem q11 {n : ℕ} (z : q7 n) : ‖q8 z‖ ≤ ‖z‖ :=
   PiLp.norm_apply_le z 0
 
-private theorem radial_mem {n : ℕ} {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1)
-    {z : Space n} (hz : z ∈ Metric.closedBall 0 1) :
+private theorem q12 {n : ℕ} {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1)
+    {z : q7 n} (hz : z ∈ Metric.closedBall 0 1) :
     ((1 - t : ℝ) : ℂ) • z ∈ Metric.ball 0 1 := by
   have hz' : ‖z‖ ≤ 1 := by simpa [Metric.mem_closedBall, dist_zero_right] using hz
   have ht₁ : 0 ≤ 1 - t := by linarith [ht.2]
@@ -109,73 +109,73 @@ private theorem radial_mem {n : ℕ} {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1)
     (1 - t) * ‖z‖ ≤ (1 - t) * 1 := mul_le_mul_of_nonneg_left hz' ht₁
     _ < 1 := by linarith [ht.1]
 
-private theorem radial_bound {n : ℕ} {f : Space n → ℂ}
+private theorem q13 {n : ℕ} {f : q7 n → ℂ}
     (hf : ∀ z ∈ Metric.ball 0 1, ‖f z‖ ≤ 1)
-    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) {z : Space n} (hz : z ∈ Metric.closedBall 0 1) :
-    ‖radial f t z‖ < 1 := by
+    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) {z : q7 n} (hz : z ∈ Metric.closedBall 0 1) :
+    ‖q9 f t z‖ < 1 := by
   have ht₁ : 0 ≤ 1 - t := by linarith [ht.2]
-  rw [radial, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht₁]
+  rw [q9, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht₁]
   calc
     (1 - t) * ‖f (((1 - t : ℝ) : ℂ) • z)‖ ≤ (1 - t) * 1 :=
-      mul_le_mul_of_nonneg_left (hf _ (radial_mem ht hz)) ht₁
+      mul_le_mul_of_nonneg_left (hf _ (q12 ht hz)) ht₁
     _ < 1 := by linarith [ht.1]
 
-private theorem family_analytic {n : ℕ} {f : Space n → ℂ}
+private theorem q14 {n : ℕ} {f : q7 n → ℂ}
     (hf : AnalyticOnNhd ℂ f (Metric.ball 0 1)) (hb : ∀ z ∈ Metric.ball 0 1, ‖f z‖ ≤ 1)
-    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) {z : Space n} (hz : z ∈ Metric.closedBall 0 1) :
-    AnalyticAt ℂ (family f t) z := by
-  have hscale : AnalyticAt ℂ (fun x : Space n => ((1 - t : ℝ) : ℂ) • x) z :=
+    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) {z : q7 n} (hz : z ∈ Metric.closedBall 0 1) :
+    AnalyticAt ℂ (q10 f t) z := by
+  have hscale : AnalyticAt ℂ (fun x : q7 n => ((1 - t : ℝ) : ℂ) • x) z :=
     (analyticAt_id (𝕜 := ℂ) (z := z)).fun_const_smul
-  have ha : AnalyticAt ℂ (radial f t) z :=
-    analyticAt_const.mul ((hf _ (radial_mem ht hz)).fun_comp hscale)
-  have hw : AnalyticAt ℂ (fun x : Space n => coord x) z := coord.analyticAt z
+  have ha : AnalyticAt ℂ (q9 f t) z :=
+    analyticAt_const.mul ((hf _ (q12 ht hz)).fun_comp hscale)
+  have hw : AnalyticAt ℂ (fun x : q7 n => q8 x) z := q8.analyticAt z
   have hz' : ‖z‖ ≤ 1 := by simpa [Metric.mem_closedBall, dist_zero_right] using hz
-  have hd : denominator t (radial f t z) (coord z) ≠ 0 :=
-    (perturb_bounds ht.1 (radial_bound hb ht hz) ((coord_bound z).trans hz')).1
-  have hd' : AnalyticAt ℂ (fun x : Space n => denominator t (radial f t x) (coord x)) z := by
-    unfold denominator
+  have hd : q0 t (q9 f t z) (q8 z) ≠ 0 :=
+    (q5 ht.1 (q13 hb ht hz) ((q11 z).trans hz')).1
+  have hd' : AnalyticAt ℂ (fun x : q7 n => q0 t (q9 f t x) (q8 x)) z := by
+    unfold q0
     exact (analyticAt_const.mul (analyticAt_const.sub hw)).add
       ((analyticAt_const.mul (analyticAt_const.add hw)).mul (analyticAt_const.sub ha))
-  unfold family perturb
+  unfold q10 q1
   exact (hd'.sub ((analyticAt_const.mul (analyticAt_const.sub hw)).mul
     (analyticAt_const.sub ha))).div hd' hd
 
-private theorem family_continuous_at_zero {n : ℕ} {f : Space n → ℂ}
-    (hf : AnalyticOnNhd ℂ f (Metric.ball 0 1)) {z : Space n} (hz : z ∈ Metric.ball 0 1) :
-    ContinuousAt (fun p : ℝ × Space n => family f p.1 p.2) (0, z) := by
+private theorem q15 {n : ℕ} {f : q7 n → ℂ}
+    (hf : AnalyticOnNhd ℂ f (Metric.ball 0 1)) {z : q7 n} (hz : z ∈ Metric.ball 0 1) :
+    ContinuousAt (fun p : ℝ × q7 n => q10 f p.1 p.2) (0, z) := by
   have hz' : ‖z‖ < 1 := by simpa [Metric.mem_ball, dist_zero_right] using hz
-  have hw_ne : 1 - coord z ≠ 0 := one_sub_ne ((coord_bound z).trans_lt hz')
-  have hs : Continuous (fun p : ℝ × Space n => ((1 - p.1 : ℝ) : ℂ) • p.2) := by
+  have hw_ne : 1 - q8 z ≠ 0 := q3 ((q11 z).trans_lt hz')
+  have hs : Continuous (fun p : ℝ × q7 n => ((1 - p.1 : ℝ) : ℂ) • p.2) := by
     fun_prop
   have hval : ((1 - (0 : ℝ) : ℝ) : ℂ) • z = z := by simp
   have hc : ContinuousAt f z := (hf z hz).continuousAt
-  have hfc : ContinuousAt (fun p : ℝ × Space n => f (((1 - p.1 : ℝ) : ℂ) • p.2))
+  have hfc : ContinuousAt (fun p : ℝ × q7 n => f (((1 - p.1 : ℝ) : ℂ) • p.2))
       (0, z) := by
     exact hc.comp_of_eq hs.continuousAt hval
-  have hcoef : Continuous (fun p : ℝ × Space n => ((1 - p.1 : ℝ) : ℂ)) :=
+  have hcoef : Continuous (fun p : ℝ × q7 n => ((1 - p.1 : ℝ) : ℂ)) :=
     Complex.continuous_ofReal.comp (continuous_const.sub continuous_fst)
-  have ha : ContinuousAt (fun p : ℝ × Space n => radial f p.1 p.2) (0, z) := by
+  have ha : ContinuousAt (fun p : ℝ × q7 n => q9 f p.1 p.2) (0, z) := by
     exact hcoef.continuousAt.mul hfc
-  have hw : ContinuousAt (fun p : ℝ × Space n => coord p.2) (0, z) :=
-    (coord.continuous.comp continuous_snd).continuousAt
-  have hd : ContinuousAt (fun p : ℝ × Space n => denominator p.1 (radial f p.1 p.2) (coord p.2))
+  have hw : ContinuousAt (fun p : ℝ × q7 n => q8 p.2) (0, z) :=
+    (q8.continuous.comp continuous_snd).continuousAt
+  have hd : ContinuousAt (fun p : ℝ × q7 n => q0 p.1 (q9 f p.1 p.2) (q8 p.2))
       (0, z) := by
-    unfold denominator
+    unfold q0
     fun_prop
-  have hn : ContinuousAt (fun p : ℝ × Space n =>
-      denominator p.1 (radial f p.1 p.2) (coord p.2) -
-        2 * (1 - coord p.2) * (1 - radial f p.1 p.2)) (0, z) := by
+  have hn : ContinuousAt (fun p : ℝ × q7 n =>
+      q0 p.1 (q9 f p.1 p.2) (q8 p.2) -
+        2 * (1 - q8 p.2) * (1 - q9 f p.1 p.2)) (0, z) := by
     fun_prop
-  unfold family perturb
-  exact hn.div hd (by simpa [denominator] using hw_ne)
+  unfold q10 q1
+  exact hn.div hd (by simpa [q0] using hw_ne)
 
-private theorem family_at_zero {n : ℕ} (f : Space n → ℂ) {z : Space n}
-    (hz : z ∈ Metric.ball 0 1) : family f 0 z = f z := by
+private theorem q16 {n : ℕ} (f : q7 n → ℂ) {z : q7 n}
+    (hz : z ∈ Metric.ball 0 1) : q10 f 0 z = f z := by
   have hz' : ‖z‖ < 1 := by simpa [Metric.mem_ball, dist_zero_right] using hz
-  have hw_ne : coord z ≠ 1 := (sub_ne_zero.mp (one_sub_ne ((coord_bound z).trans_lt hz'))).symm
-  simp [family, radial, perturb_zero _ hw_ne]
+  have hw_ne : q8 z ≠ 1 := (sub_ne_zero.mp (q3 ((q11 z).trans_lt hz'))).symm
+  simp [q10, q9, q6 _ hw_ne]
 
-private theorem compact_near_zero {X : Type*} [TopologicalSpace X] {K : Set X}
+private theorem q17 {X : Type*} [TopologicalSpace X] {K : Set X}
     (hK : IsCompact K) {s : Set (ℝ × X)} (hs : ∀ z ∈ K, s ∈ 𝓝 ((0 : ℝ), z)) :
     ∃ t ∈ Ioo (0 : ℝ) 1, ∀ z ∈ K, (t, z) ∈ s := by
   have hprod : s ∈ (𝓝[>] (0 : ℝ)) ×ˢ 𝓝ˢ K := by
@@ -188,19 +188,19 @@ private theorem compact_near_zero {X : Type*} [TopologicalSpace X] {K : Set X}
   obtain ⟨t, htU, ht⟩ := Filter.nonempty_of_mem (inter_mem hU (Ioo_mem_nhdsGT zero_lt_one))
   exact ⟨t, ht, fun z hz => hUV ⟨htU, subset_of_mem_nhdsSet hV hz⟩⟩
 
-private theorem family_uniform {n : ℕ} {f : Space n → ℂ}
-    (hf : AnalyticOnNhd ℂ f (Metric.ball 0 1)) {K : Set (Space n)}
+private theorem q18 {n : ℕ} {f : q7 n → ℂ}
+    (hf : AnalyticOnNhd ℂ f (Metric.ball 0 1)) {K : Set (q7 n)}
     (hK : IsCompact K) (hKb : K ⊆ Metric.ball 0 1) {ε : ℝ} (hε : 0 < ε) :
-    ∃ t ∈ Ioo (0 : ℝ) 1, ∀ z ∈ K, ‖family f t z - f z‖ < ε := by
-  let error : ℝ × Space n → ℝ := fun p => ‖family f p.1 p.2 - f p.2‖
-  apply compact_near_zero hK (s := error ⁻¹' Iio ε)
+    ∃ t ∈ Ioo (0 : ℝ) 1, ∀ z ∈ K, ‖q10 f t z - f z‖ < ε := by
+  let error : ℝ × q7 n → ℝ := fun p => ‖q10 f p.1 p.2 - f p.2‖
+  apply q17 hK (s := error ⁻¹' Iio ε)
   intro z hz
-  have hf' : ContinuousAt (fun p : ℝ × Space n => f p.2) (0, z) :=
+  have hf' : ContinuousAt (fun p : ℝ × q7 n => f p.2) (0, z) :=
     (hf z (hKb hz)).continuousAt.comp' continuous_snd.continuousAt
   have hc : ContinuousAt error (0, z) :=
-    ((family_continuous_at_zero hf (hKb hz)).sub hf').norm
+    ((q15 hf (hKb hz)).sub hf').norm
   have hsmall : error (0, z) < ε := by
-    simpa [error, family_at_zero f (hKb hz)] using hε
+    simpa [error, q16 f (hKb hz)] using hε
   exact hc (Iio_mem_nhds hsmall)
 
 end
@@ -210,22 +210,22 @@ end OMA.P_mo_447614
 open OMA.P_mo_447614 in
 theorem OMA.solution : type_of% @OMA.S_mo_447614.main := by
   intro n f hf hb K hK hKb ε hε
-  obtain ⟨t, ht, happ⟩ := family_uniform hf hK hKb hε
-  have hloc : LocallyLipschitzOn (Metric.closedBall 0 1) (family f t) := by
+  obtain ⟨t, ht, happ⟩ := q18 hf hK hKb hε
+  have hloc : LocallyLipschitzOn (Metric.closedBall 0 1) (q10 f t) := by
     intro z hz
-    have hc : ContDiffAt ℂ 1 (family f t) z := (family_analytic hf hb ht hz).contDiffAt
+    have hc : ContDiffAt ℂ 1 (q10 f t) z := (q14 hf hb ht hz).contDiffAt
     obtain ⟨L, U, hU, hL⟩ := hc.exists_lipschitzOnWith
     exact ⟨L, U, nhdsWithin_le_nhds hU, hL⟩
   obtain ⟨L, hL⟩ := hloc.exists_lipschitzOnWith_of_compact (isCompact_closedBall _ _)
-  refine ⟨family f t, L, fun z hz => family_analytic hf hb ht (Metric.ball_subset_closedBall hz),
+  refine ⟨q10 f t, L, fun z hz => q14 hf hb ht (Metric.ball_subset_closedBall hz),
     hL, ?_, ?_, happ⟩
   · intro z hz
     have hz' : ‖z‖ ≤ 1 := by simpa [Metric.mem_closedBall, dist_zero_right] using hz
-    exact (perturb_bounds ht.1 (radial_bound hb ht hz) ((coord_bound z).trans hz')).2
-  · let u : Space n := PiLp.single 2 0 1
+    exact (q5 ht.1 (q13 hb ht hz) ((q11 z).trans hz')).2
+  · let u : q7 n := PiLp.single 2 0 1
     have hu : u ∈ Metric.closedBall 0 1 := by
       simp [u, Metric.mem_closedBall, dist_zero_right, PiLp.norm_single]
-    have hcu : coord u = 1 := by simp [u, coord]
-    change perturb t (radial f t u) (coord u) = 1
+    have hcu : q8 u = 1 := by simp [u, q8]
+    change q1 t (q9 f t u) (q8 u) = 1
     rw [hcu]
-    exact (perturb_at_one ht.1 (radial_bound hb ht hu)).2
+    exact (q4 ht.1 (q13 hb ht hu)).2

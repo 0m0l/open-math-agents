@@ -117,7 +117,7 @@ theorem start8 (p n t t' v' : ℕ) (h : t' = t + 8 * n) (hc : lin8 p n t 1 = v')
 
 /-- Gluing two consecutive segments. -/
 theorem glue {p t t' t'' v' v'' : ℕ} (h2 : v'' ≡ v' * ∏ i ∈ Ico t' t'', i [MOD p])
-    (h1 : v' ≡ ∏ i ∈ Ico t t', i [MOD p]) (ht : t ≤ t') (ht' : t' ≤ t'') :
+    (h1 : v' ≡ ∏ i ∈ Ico t t', i [MOD p]) (ht : t ≤ t' := by norm_num) (ht' : t' ≤ t'' := by norm_num) :
     v'' ≡ ∏ i ∈ Ico t t'', i [MOD p] := by
   rw [← prod_Ico_consecutive _ ht ht']
   exact h2.trans (h1.mul_right _)
@@ -147,9 +147,9 @@ theorem s1_3 : lin 3408707 3 560338 1726643 = 1 := by
 
 theorem I1 : (∏ n ∈ Finset.Ico 2 560341, n) ≡ 1 [MOD 3408707] := by
   have c0 := start8 3408707 25000 2 200002 2223666 (by norm_num) s1_0
-  have c1 := glue (seg8 3408707 25000 200002 400002 2223666 1429551 (by norm_num) s1_1) c0 (by norm_num) (by norm_num)
-  have c2 := glue (seg8 3408707 20042 400002 560338 1429551 1726643 (by norm_num) s1_2) c1 (by norm_num) (by norm_num)
-  have c3 := glue (seg 3408707 560338 560341 1726643 1 (by norm_num) s1_3) c2 (by norm_num) (by norm_num)
+  have c1 := glue (seg8 3408707 25000 200002 400002 2223666 1429551 (by norm_num) s1_1) c0
+  have c2 := glue (seg8 3408707 20042 400002 560338 1429551 1726643 (by norm_num) s1_2) c1
+  have c3 := glue (seg 3408707 560338 560341 1726643 1 (by norm_num) s1_3) c2
   exact c3.symm
 
 theorem s2_0 : lin8 3408707 25000 560341 1 = 127584 := by
@@ -163,8 +163,8 @@ theorem s2_2 : lin 3408707 2 914957 2016414 = 1 := by
 
 theorem I2 : (∏ n ∈ Finset.Ico 560341 914959, n) ≡ 1 [MOD 3408707] := by
   have c0 := start8 3408707 25000 560341 760341 127584 (by norm_num) s2_0
-  have c1 := glue (seg8 3408707 19327 760341 914957 127584 2016414 (by norm_num) s2_1) c0 (by norm_num) (by norm_num)
-  have c2 := glue (seg 3408707 914957 914959 2016414 1 (by norm_num) s2_2) c1 (by norm_num) (by norm_num)
+  have c1 := glue (seg8 3408707 19327 760341 914957 127584 2016414 (by norm_num) s2_1) c0
+  have c2 := glue (seg 3408707 914957 914959 2016414 1 (by norm_num) s2_2) c1
   exact c2.symm
 
 theorem s3_0 : lin8 3408707 25000 914959 1 = 2781108 := by
@@ -178,8 +178,8 @@ theorem s3_2 : lin 3408707 1 1134191 591828 = 1 := by
 
 theorem I3 : (∏ n ∈ Finset.Ico 914959 1134192, n) ≡ 1 [MOD 3408707] := by
   have c0 := start8 3408707 25000 914959 1114959 2781108 (by norm_num) s3_0
-  have c1 := glue (seg8 3408707 2404 1114959 1134191 2781108 591828 (by norm_num) s3_1) c0 (by norm_num) (by norm_num)
-  have c2 := glue (seg 3408707 1134191 1134192 591828 1 (by norm_num) s3_2) c1 (by norm_num) (by norm_num)
+  have c1 := glue (seg8 3408707 2404 1114959 1134191 2781108 591828 (by norm_num) s3_1) c0
+  have c2 := glue (seg 3408707 1134191 1134192 591828 1 (by norm_num) s3_2) c1
   exact c2.symm
 
 theorem s4_0 : lin8 3408707 25000 1134192 1 = 1715984 := by
@@ -193,8 +193,8 @@ theorem s4_2 : lin 3408707 4 1370688 2975357 = 1 := by
 
 theorem I4 : (∏ n ∈ Finset.Ico 1134192 1370692, n) ≡ 1 [MOD 3408707] := by
   have c0 := start8 3408707 25000 1134192 1334192 1715984 (by norm_num) s4_0
-  have c1 := glue (seg8 3408707 4562 1334192 1370688 1715984 2975357 (by norm_num) s4_1) c0 (by norm_num) (by norm_num)
-  have c2 := glue (seg 3408707 1370688 1370692 2975357 1 (by norm_num) s4_2) c1 (by norm_num) (by norm_num)
+  have c1 := glue (seg8 3408707 4562 1334192 1370688 1715984 2975357 (by norm_num) s4_1) c0
+  have c2 := glue (seg 3408707 1370688 1370692 2975357 1 (by norm_num) s4_2) c1
   exact c2.symm
 
 theorem s5_0 : lin8 3408707 13894 1370692 1 = 1 := by
@@ -212,7 +212,7 @@ theorem s6_1 : lin 3408707 6 1605380 744062 = 1 := by
 
 theorem I6 : (∏ n ∈ Finset.Ico 1481844 1605386, n) ≡ 1 [MOD 3408707] := by
   have c0 := start8 3408707 15442 1481844 1605380 744062 (by norm_num) s6_0
-  have c1 := glue (seg 3408707 1605380 1605386 744062 1 (by norm_num) s6_1) c0 (by norm_num) (by norm_num)
+  have c1 := glue (seg 3408707 1605380 1605386 744062 1 (by norm_num) s6_1) c0
   exact c1.symm
 
 theorem s7_0 : lin8 3408707 24742 1605386 1 = 1 := by
@@ -230,7 +230,7 @@ theorem s8_1 : lin 3408707 6 1926858 1116022 = 1 := by
 
 theorem I8 : (∏ n ∈ Finset.Ico 1803322 1926864, n) ≡ 1 [MOD 3408707] := by
   have c0 := start8 3408707 15442 1803322 1926858 1116022 (by norm_num) s8_0
-  have c1 := glue (seg 3408707 1926858 1926864 1116022 1 (by norm_num) s8_1) c0 (by norm_num) (by norm_num)
+  have c1 := glue (seg 3408707 1926858 1926864 1116022 1 (by norm_num) s8_1) c0
   exact c1.symm
 
 theorem s9_0 : lin8 3408707 13894 1926864 1 = 1 := by
@@ -251,8 +251,8 @@ theorem s10_2 : lin 3408707 4 2274512 2373190 = 1 := by
 
 theorem I10 : (∏ n ∈ Finset.Ico 2038016 2274516, n) ≡ 1 [MOD 3408707] := by
   have c0 := start8 3408707 25000 2038016 2238016 3060094 (by norm_num) s10_0
-  have c1 := glue (seg8 3408707 4562 2238016 2274512 3060094 2373190 (by norm_num) s10_1) c0 (by norm_num) (by norm_num)
-  have c2 := glue (seg 3408707 2274512 2274516 2373190 1 (by norm_num) s10_2) c1 (by norm_num) (by norm_num)
+  have c1 := glue (seg8 3408707 4562 2238016 2274512 3060094 2373190 (by norm_num) s10_1) c0
+  have c2 := glue (seg 3408707 2274512 2274516 2373190 1 (by norm_num) s10_2) c1
   exact c2.symm
 
 theorem s11_0 : lin8 3408707 22794 2274516 1 = 2261752 := by
@@ -263,7 +263,7 @@ theorem s11_1 : lin 3408707 7 2456868 2261752 = 1 := by
 
 theorem I11 : (∏ n ∈ Finset.Ico 2274516 2456875, n) ≡ 1 [MOD 3408707] := by
   have c0 := start8 3408707 22794 2274516 2456868 2261752 (by norm_num) s11_0
-  have c1 := glue (seg 3408707 2456868 2456875 2261752 1 (by norm_num) s11_1) c0 (by norm_num) (by norm_num)
+  have c1 := glue (seg 3408707 2456868 2456875 2261752 1 (by norm_num) s11_1) c0
   exact c1.symm
 
 theorem s12_0 : lin8 3408707 18997 2456875 1 = 1 := by
@@ -290,10 +290,10 @@ theorem s13_4 : lin 3408707 7 3408699 2086734 = 1 := by
 
 theorem I13 : (∏ n ∈ Finset.Ico 2608851 3408706, n) ≡ 1 [MOD 3408707] := by
   have c0 := start8 3408707 25000 2608851 2808851 2258862 (by norm_num) s13_0
-  have c1 := glue (seg8 3408707 25000 2808851 3008851 2258862 868856 (by norm_num) s13_1) c0 (by norm_num) (by norm_num)
-  have c2 := glue (seg8 3408707 25000 3008851 3208851 868856 1529258 (by norm_num) s13_2) c1 (by norm_num) (by norm_num)
-  have c3 := glue (seg8 3408707 24981 3208851 3408699 1529258 2086734 (by norm_num) s13_3) c2 (by norm_num) (by norm_num)
-  have c4 := glue (seg 3408707 3408699 3408706 2086734 1 (by norm_num) s13_4) c3 (by norm_num) (by norm_num)
+  have c1 := glue (seg8 3408707 25000 2808851 3008851 2258862 868856 (by norm_num) s13_1) c0
+  have c2 := glue (seg8 3408707 25000 3008851 3208851 868856 1529258 (by norm_num) s13_2) c1
+  have c3 := glue (seg8 3408707 24981 3208851 3408699 1529258 2086734 (by norm_num) s13_3) c2
+  have c4 := glue (seg 3408707 3408699 3408706 2086734 1 (by norm_num) s13_4) c3
   exact c4.symm
 
 end OMA.E1056K

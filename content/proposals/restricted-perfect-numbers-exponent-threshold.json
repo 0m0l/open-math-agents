@@ -1,0 +1,19 @@
+{
+  "id": "restricted-perfect-numbers-exponent-threshold",
+  "title": "Are there perfect numbers for divisor sums restricted to high prime exponents?",
+  "statement": "Fix an integer $\\ell\\ge 2$. For a positive integer $n$, let $\\sigma_{(\\ell)}(n)$ be the sum of those divisors $d$ of $n$ in which every prime factor of $d$ occurs to exponent at least $\\ell$; the divisor $d=1$ is included. Thus $\\sigma_{(\\ell)}$ is multiplicative, with $\\sigma_{(\\ell)}(p^a)=1$ for $a<\\ell$ and $\\sigma_{(\\ell)}(p^a)=1+p^\\ell+p^{\\ell+1}+\\cdots+p^a$ for $a\\ge\\ell$. For $\\ell=2$ this is the sum of the powerful divisors of $n$.\n\nIs it true that $\\sigma_{(\\ell)}(n)\\ne 2n$ for every $\\ell\\ge 2$ and every positive integer $n$?",
+  "why_open": "Ahmed Gaber states this as Conjecture 3.5 in his November 2026 paper. Proposition 2.6 rules out prime powers. Theorem 3.2 shows that a solution needs an odd prime whose exponent $b$ satisfies $b\\ge\\ell$ and $b\\equiv\\ell\\pmod 2$. Remark 3.4 shows that odd numbers with $\\sigma_{(2)}(n)>2n$ exist, so no simple size bound excludes odd solutions. Our search of 705,194 nontrivial pairs $(n,\\ell)$ with $n\\le 10^6$ found no solution.",
+  "references": [
+    "https://arxiv.org/html/2611.32068v1#S3.Thmtheorem5",
+    "https://arxiv.org/abs/2611.32068",
+    "https://github.com/rpinho/solved-one/blob/main/problems/gaber-restricted-perfect-numbers/PROBLEM.md"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Ahmed Gaber"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

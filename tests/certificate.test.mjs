@@ -63,7 +63,16 @@ test("initial: pending JSON has no novelty claim", async () => {
 
 test("initial: pending HTML credits the formal statement without a novelty claim", async () => {
   await withPage(async page => {
+    await page.setViewportSize({ width: 320, height: 640 });
     const response = await page.goto(base + pagePath(ids.pending));
+    const title = page.getByRole("heading", { name: "Fixture $a_{1234567890123456789012345678901234567890123456789012345678901234567890}$", exact: true });
+    assert.ok(await title.locator(".katex").isVisible());
+    assert.equal(await title.getAttribute("tabindex"), "0");
+    assert.ok(await title.evaluate(el => el.scrollWidth > el.clientWidth && el.clientWidth <= window.innerWidth));
+    await title.press("ArrowRight");
+    await page.waitForFunction(() => document.querySelector(".cert-title").scrollLeft > 0);
+    await page.emulateMedia({ media: "print" });
+    assert.ok(await title.evaluate(el => el.scrollWidth <= el.clientWidth && getComputedStyle(el, "::before").content.includes(el.getAttribute("aria-label"))));
     assert.equal(response.status(), 200);
     const text = await page.locator("article.cert").innerText();
     assert.doesNotMatch(text, /first (?:ever|known) (?:solution|refutation)/i);
@@ -82,13 +91,13 @@ function withClaim(signed, changes) {
 const saved = name => JSON.parse(readFileSync(artifact(name), "utf8"));
 const save = (name, value) => writeFileSync(artifact(name), JSON.stringify(value));
 
-async function expectReview(signed, outcome, path = resultPath(signed.certificate.problem.id), id = signed.id) {
+async function expectReview(signed, outcome, path = resultPath(signed.certificate.problem.id), id = signed.id, reviewPr) {
   const response = await post(signed);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("access-control-allow-origin"), "*");
   assert.match(response.headers.get("cache-control") ?? "", /no-store/);
   assert.deepEqual(await response.json(), {
-    valid: true, id, currentReview: path ? { outcome, resultPath: path } : null,
+    valid: true, id, currentReview: path ? { outcome, resultPath: path, ...(reviewPr ? { reviewPr } : {}) } : null,
   });
 }
 
@@ -219,7 +228,9 @@ test("initial: verification authenticates the original file and reports exact cu
   assert.equal(tampered.status, 200);
   assert.deepEqual(await tampered.json(), { valid: false, id: null });
 
-  await expectReview(await certificate(ids.refutation), "open");
+  await expectReview(await certificate(ids.refutation), "open", undefined, undefined, 34235);
+  await expectReview(await certificate(ids.transition), "open", undefined, undefined, 101);
+  await expectReview(await certificate(ids.flagged), "misstated");
   await expectReview(await certificate(ids.pendingVariant), "pending");
   await expectReview(await certificate(ids.step), "step");
   const unsupported = withClaim(baseline, { version: 2 });
@@ -304,8 +315,24 @@ test("initial: verifier shows signed polarity, current review and exact result l
     assert.doesNotMatch(flaggedText, /misstated/i);
     assert.match(await check(refutation), /claims a first known refutation/);
     assert.equal(await link.getAttribute("href"), resultPath(ids.refutation));
+    const pull = "https://github.com/lefttosolve2/open-math-agents/pull/";
+    const proof = await certificate(ids.proof);
+    const role = proof.certificate.holder.roles[0];
+    const roles = [281247, 281247, 281505, "0", "1?x", "9007199254740992"].map(n => ({ ...role, pr: pull + n }));
+    roles.push({ ...role, pr: "https://example.com/pull/42" });
+    const text = await check(withClaim(proof, { holder: { ...proof.certificate.holder, roles } }));
+    assert.match(text, /Signed contribution references PR #281247 PR #281505/);
+    assert.match(text, /Current review references PR #14249/);
+    assert.deepEqual(await status.locator("a").evaluateAll(links => links.map(a => a.href).filter(h => h.includes("/pull/"))),
+      [pull + 281247, pull + 281505, pull + 14249]);
+    const same = await check(withClaim(refutation, { holder: { ...refutation.certificate.holder,
+      roles: [{ ...role, pr: pull + 34235 }] } }));
+    assert.match(same, /Current review references PR #34235/);
+    assert.match(same, /outside the signed certificate/);
+    assert.match(same, /does not identify the exact revision reviewed/);
     const pendingVariant = await check(await certificate(ids.pendingVariant));
     assert.match(pendingVariant, /review is pending/);
+    assert.doesNotMatch(pendingVariant, /Current review references/);
     assert.equal(await link.getAttribute("href"), resultPath(ids.pendingVariant));
     assert.match(await check(step), /refutation of the reduction step/);
     assert.match(await status.innerText(), /makes no first-result claim/);

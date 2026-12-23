@@ -581,19 +581,6 @@ namespace OMA.Smooth
 
 open NumberField UniqueFactorizationMonoid
 
-lemma inf_fiber {α : Type*} {C : Type*} (Q : Set α) (hQ : Q.Infinite) (g : α → C) (h : (g '' Q).Finite) :
-    ∃ Q' ⊆ Q, Q'.Infinite ∧ ∀ x ∈ Q', ∀ y ∈ Q', g x = g y := by
-  by_contra hcon
-  apply hQ
-  apply Set.Finite.of_finite_fibers g h
-  intro c _
-  by_contra hinf
-  apply hcon
-  refine ⟨Q ∩ g ⁻¹' {c}, Set.inter_subset_left, hinf, ?_⟩
-  rintro x ⟨_, hx⟩ y ⟨_, hy⟩
-  rw [Set.mem_preimage, Set.mem_singleton_iff] at hx hy
-  rw [hx, hy]
-
 lemma units_cubes {K : Type*} [Field K] [NumberField K] :
     Finite ((𝓞 K)ˣ ⧸ (powMonoidHom 3 : (𝓞 K)ˣ →* (𝓞 K)ˣ).range) := by
   haveI : Group.FG (𝓞 K)ˣ := Group.fg_iff_monoid_fg.2 inferInstance
@@ -619,94 +606,6 @@ lemma ideal_prod {K : Type*} [Field K] [NumberField K] (T : Finset (Ideal (𝓞 
   · intro p _ hp
     rw [Multiset.mem_toFinset] at hp
     rw [Multiset.count_eq_zero_of_notMem hp, pow_zero]
-
-lemma cube_class {K : Type*} [Field K] [NumberField K] (Q : Set ℕ) (hQ : Q.Infinite) (u : ℕ → 𝓞 K)
-    (hu : ∀ q ∈ Q, u q ≠ 0) (N : 𝓞 K) (hN : N ≠ 0)
-    (hp : ∀ q ∈ Q, ∀ p : Ideal (𝓞 K), p.IsPrime → u q ∈ p → N ∈ p) :
-    ∃ Q' ⊆ Q, Q'.Infinite ∧ ∀ q1 ∈ Q', ∀ q2 ∈ Q', ∃ x y : 𝓞 K, x ≠ 0 ∧ y ≠ 0 ∧ u q1 * x ^ 3 = u q2 * y ^ 3 := by
-  classical
-  set T : Finset (Ideal (𝓞 K)) := (normalizedFactors (Ideal.span {N})).toFinset with hT
-  have hNs : Ideal.span {N} ≠ 0 := by
-    rw [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]; exact hN
-  have hTne : ∀ p ∈ T, p ≠ 0 := by
-    intro p hpT
-    exact (prime_of_normalized_factor p (Multiset.mem_toFinset.1 hpT)).ne_zero
-  let I : ℕ → Ideal (𝓞 K) := fun q => Ideal.span {u q}
-  have hI : ∀ q ∈ Q, I q ≠ 0 := by
-    intro q hq
-    rw [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]; exact hu q hq
-  have hIT : ∀ q ∈ Q, ∀ p ∈ normalizedFactors (I q), p ∈ T := by
-    intro q hq p hpm
-    have hpr := prime_of_normalized_factor p hpm
-    have hdv := dvd_of_mem_normalizedFactors hpm
-    have hmem : u q ∈ p := Ideal.dvd_span_singleton.1 hdv
-    have hNm := hp q hq p (Ideal.isPrime_of_prime hpr) hmem
-    rw [hT, Multiset.mem_toFinset, mem_normalizedFactors_iff hNs]
-    exact ⟨hpr, Ideal.dvd_span_singleton.2 hNm⟩
-  let J : ℕ → Ideal (𝓞 K) := fun q => ∏ p ∈ T, p ^ ((normalizedFactors (I q)).count p / 3)
-  have hJ : ∀ q, J q ≠ 0 := by
-    intro q
-    exact Finset.prod_ne_zero_iff.2 fun p hpT => pow_ne_zero _ (hTne p hpT)
-  let A : (T → Fin 3) → Ideal (𝓞 K) := fun c => ∏ p : T, (p : Ideal (𝓞 K)) ^ (c p : ℕ)
-  let col : ℕ → (T → Fin 3) := fun q p => ⟨(normalizedFactors (I q)).count (p : Ideal (𝓞 K)) % 3, Nat.mod_lt _ (by norm_num)⟩
-  have hdec : ∀ q ∈ Q, I q = A (col q) * J q ^ 3 := by
-    intro q hq
-    conv_lhs => rw [ideal_prod T (I q) (hI q hq) (hIT q hq)]
-    have : A (col q) = ∏ p ∈ T, p ^ ((normalizedFactors (I q)).count p % 3) := by
-      rw [← Finset.prod_coe_sort]
-    rw [this, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-    apply Finset.prod_congr rfl
-    intro p _
-    rw [← pow_mul, ← pow_add]
-    congr 1
-    omega
-  let cl : ℕ → ClassGroup (𝓞 K) := fun q => ClassGroup.mk0 ⟨J q, mem_nonZeroDivisors_iff_ne_zero.2 (hJ q)⟩
-  obtain ⟨Q1, hQ1, hQ1i, hQ1c⟩ := inf_fiber Q hQ (fun q => (col q, cl q)) (Set.toFinite _)
-  have hunit : ∀ q1 ∈ Q1, ∀ q2 ∈ Q1, ∃ (ε : (𝓞 K)ˣ) (x y : 𝓞 K), x ≠ 0 ∧ y ≠ 0 ∧ u q1 * x ^ 3 = ε * (u q2 * y ^ 3) := by
-    intro q1 h1 q2 h2
-    have hc := hQ1c q1 h1 q2 h2
-    simp only [Prod.mk.injEq] at hc
-    obtain ⟨hc1, hc2⟩ := hc
-    obtain ⟨x, y, hx, hy, hxy⟩ := ClassGroup.mk0_eq_mk0_iff.1 hc2
-    simp only at hxy
-    refine ?_
-    have e : Ideal.span {u q1 * x ^ 3} = Ideal.span {u q2 * y ^ 3} := by
-      rw [← Ideal.span_singleton_mul_span_singleton, ← Ideal.span_singleton_mul_span_singleton,
-        ← Ideal.span_singleton_pow, ← Ideal.span_singleton_pow]
-      have d1 := hdec q1 (hQ1 h1)
-      have d2 := hdec q2 (hQ1 h2)
-      change I q1 * _ = I q2 * _
-      rw [d1, d2, hc1]
-      calc A (col q2) * J q1 ^ 3 * Ideal.span {x} ^ 3 = A (col q2) * (Ideal.span {x} * J q1) ^ 3 := by ring
-        _ = A (col q2) * (Ideal.span {y} * J q2) ^ 3 := by rw [hxy]
-        _ = _ := by ring
-    rw [Ideal.span_singleton_eq_span_singleton] at e
-    obtain ⟨ε, hε⟩ := e.symm
-    exact ⟨ε, x, y, hx, hy, by rw [← hε]; ring⟩
-  obtain ⟨q0, hq0⟩ := hQ1i.nonempty
-  have hunit0 : ∀ q : ℕ, ∃ ε : (𝓞 K)ˣ, q ∈ Q1 → ∃ x y : 𝓞 K, x ≠ 0 ∧ y ≠ 0 ∧ u q * x ^ 3 = ε * (u q0 * y ^ 3) := by
-    intro q
-    by_cases hq : q ∈ Q1
-    · obtain ⟨ε, h⟩ := hunit q hq q0 hq0
-      exact ⟨ε, fun _ => h⟩
-    · exact ⟨1, fun h => absurd h hq⟩
-  choose ε hε using hunit0
-  haveI := units_cubes (K := K)
-  obtain ⟨Q2, hQ2, hQ2i, hQ2c⟩ := inf_fiber Q1 hQ1i
-    (fun q => (QuotientGroup.mk (ε q) : (𝓞 K)ˣ ⧸ (powMonoidHom 3 : (𝓞 K)ˣ →* (𝓞 K)ˣ).range)) (Set.toFinite _)
-  refine ⟨Q2, hQ2.trans hQ1, hQ2i, fun q1 h1 q2 h2 => ?_⟩
-  have hc := hQ2c q1 h1 q2 h2
-  rw [QuotientGroup.eq] at hc
-  obtain ⟨η, hη⟩ := hc
-  have hη' : ε q2 = ε q1 * η ^ 3 := by
-    have : η ^ 3 = (ε q1)⁻¹ * ε q2 := hη
-    rw [this]; group
-  obtain ⟨x1, y1, hx1, hy1, e1⟩ := hε q1 (hQ2 h1)
-  obtain ⟨x2, y2, hx2, hy2, e2⟩ := hε q2 (hQ2 h2)
-  refine ⟨x1 * (η : 𝓞 K) * y2, x2 * y1, mul_ne_zero (mul_ne_zero hx1 η.ne_zero) hy2, mul_ne_zero hx2 hy1, ?_⟩
-  rw [hη'] at e2
-  push_cast at e2
-  linear_combination ((η : 𝓞 K) * y2) ^ 3 * e1 - y1 ^ 3 * e2
 
 lemma exists_big {K : Type*} [Field K] [NumberField K] (x : K) (hx : IsIntegral ℤ x) (h0 : x ≠ 0) :
     ∃ σ : K →+* ℂ, 1 ≤ ‖σ x‖ := by

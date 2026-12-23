@@ -826,20 +826,14 @@ def beN (k : ℕ) : ℤ := (beV k : ℤ) - 1
 
 def be (i : Fin 6) : ℤ := beN i.val
 
-def primK : PLift (∀ i : Fin 6, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1) :=
-  ⟨by decide +kernel⟩
-
-theorem prim : ∀ i : Fin 6, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1 := primK.down
+theorem prim : ∀ i : Fin 6, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1 := by decide +kernel
 
 /-- Potential j changes by Dm i j along the line of facet i, per lattice step. -/
 def Dm (i j : Fin 6) : ℤ := Ac j * Bp i - Bc j * Ap i
 
 def ka (i j : Fin 6) : ℤ := Ac j * al i + Bc j * be i
 
-def orientK : PLift (∀ i : Fin 6, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0) :=
-  ⟨by decide +kernel⟩
-
-theorem orient : ∀ i : Fin 6, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0 := orientK.down
+theorem orient : ∀ i : Fin 6, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0 := by decide +kernel
 
 /-- The point with parameter u on the line Ap i x + Bp i y = c, in class s. -/
 def par (s : Fin 12) (i : Fin 6) (c u : ℤ) : V :=
@@ -938,15 +932,9 @@ def ehV (k : ℕ) : ℕ := ctabN 62 1 k
 
 def ekV (k : ℕ) : ℕ := ctabN 32 1 k
 
-def fin_prevK : PLift (∀ i : Fin 6, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ)) :=
-  ⟨by decide +kernel⟩
+theorem fin_prev : ∀ i : Fin 6, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ) := by decide +kernel
 
-theorem fin_prev : ∀ i : Fin 6, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ) := fin_prevK.down
-
-def fin_nextK : PLift (∀ i : Fin 6, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ)) :=
-  ⟨by decide +kernel⟩
-
-theorem fin_next : ∀ i : Fin 6, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ) := fin_nextK.down
+theorem fin_next : ∀ i : Fin 6, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ) := by decide +kernel
 
 /-! The Farkas multipliers (cf1, cf2, cf3, cf0) of the facet pair (i, j): cf1 times
 (pot_(i-1) ≤ pot_i - [i-1 < i]) plus cf2 times (pot_(i+1) ≤ pot_i - [i+1 < i]) plus cf3 times
@@ -1167,16 +1155,10 @@ noncomputable def Bx (n : ℤ) : Finset V :=
 
 /-! Weighted pairs of facets whose gradients add up to a multiple of an axis direction. -/
 
-def box_pairsK : PLift (1 * Ac 2 + 1 * Ac 3 = 2 ∧ 1 * Bc 2 + 1 * Bc 3 = 0 ∧
-    1 * Ac 0 + 1 * Ac 5 = (-2) ∧ 1 * Bc 0 + 1 * Bc 5 = 0 ∧
-    1 * Ac 4 + 0 * Ac 4 = 0 ∧ 1 * Bc 4 + 0 * Bc 4 = 12 ∧
-    1 * Ac 1 + 0 * Ac 1 = 0 ∧ 1 * Bc 1 + 0 * Bc 1 = (-12)) :=
-  ⟨by decide +kernel⟩
-
 theorem box_pairs : 1 * Ac 2 + 1 * Ac 3 = 2 ∧ 1 * Bc 2 + 1 * Bc 3 = 0 ∧
     1 * Ac 0 + 1 * Ac 5 = (-2) ∧ 1 * Bc 0 + 1 * Bc 5 = 0 ∧
     1 * Ac 4 + 0 * Ac 4 = 0 ∧ 1 * Bc 4 + 0 * Bc 4 = 12 ∧
-    1 * Ac 1 + 0 * Ac 1 = 0 ∧ 1 * Bc 1 + 0 * Bc 1 = (-12) := box_pairsK.down
+    1 * Ac 1 + 0 * Ac 1 = 0 ∧ 1 * Bc 1 + 0 * Bc 1 = (-12) := by decide +kernel
 
 /-- Each weighted pair of facets bounds one coordinate by F. -/
 theorem coord_le (x y : ℤ) (s : Fin 12) :
@@ -1315,10 +1297,7 @@ def mkN (k : ℕ) : ℤ := (mkV k : ℤ)
 
 def mk (i : Fin 6) : ℤ := mkN i.val
 
-def shift_okK : PLift (∀ i : Fin 6, (12 : ℤ) = gc i * Lq i ∧ 12 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 12 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i) :=
-  ⟨by decide +kernel⟩
-
-theorem shift_ok : ∀ i : Fin 6, (12 : ℤ) = gc i * Lq i ∧ 12 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 12 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i := shift_okK.down
+theorem shift_ok : ∀ i : Fin 6, (12 : ℤ) = gc i * Lq i ∧ 12 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 12 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i := by decide +kernel
 
 theorem inner_shift (s : Fin 12) (i : Fin 6) (n : ℤ) :
     inner s i (n + 12) = inner s i n + (if (n - Cc s i) % gc i = 0 then mh i + mk i else 0) := by
@@ -1384,10 +1363,7 @@ def dh (i : Fin 6) : ℤ := dhV i.val
 
 def dk (i : Fin 6) : ℤ := dkV i.val
 
-def tab_facetK : PLift (∀ i : Fin 6, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i) :=
-  ⟨by decide +kernel⟩
-
-theorem tab_facet : ∀ i : Fin 6, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i := tab_facetK.down
+theorem tab_facet : ∀ i : Fin 6, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i := by decide +kernel
 
 def PP (s i : ℕ) : ℕ := ctabN 15546094792636644914219167701565213321489282449441890832801426183753601764891102871632 4 (Nat.add i (Nat.mul 6 s))
 
@@ -1411,10 +1387,7 @@ noncomputable def pieceOK : Bool :=
     Nat.beq (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (AK s i) (Nat.mul (ukMV i) (QQ s i))) (Nat.mul (ukPV i) 3)) (CW s (nextF i))) (ekV i)) (Nat.mul (ukMV i) (LqV i)))
       (Nat.add (Nat.add (Nat.add (Nat.mul (ukPV i) (QQ s i)) (Nat.mul (ukMV i) 3)) (CW s i)) (Nat.mul (dkV i) (WK s i)))
 
-def pieceOK_eqK : PLift (pieceOK = true) :=
-  ⟨by decide +kernel⟩
-
-theorem pieceOK_eq : pieceOK = true := pieceOK_eqK.down
+theorem pieceOK_eq : pieceOK = true := by decide +kernel
 
 theorem piece_facts (s : Fin 12) (i : Fin 6) :
     PP s.val i.val < gcV i.val ∧
@@ -1815,96 +1788,11 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 12 → dtabV r = 64) :=
-  ⟨by decide +kernel⟩
 
-theorem dconst_base : ∀ r : ℕ, r < 12 → dtabV r = 64 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 64 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 12) = a(n) + 64 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 12) = a n + 64 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
-per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 64 ∧ tblV 0 = 5 ∧ dv 1 = 64 ∧ tblV 1 = 10 ∧ dv 2 = 64 ∧ tblV 2 = 16 ∧ dv 3 = 64 ∧ tblV 3 = 22 ∧ dv 4 = 64 ∧ tblV 4 = 28 ∧ dv 5 = 64 ∧ tblV 5 = 32 ∧ dv 6 = 64 ∧ tblV 6 = 36 ∧ dv 7 = 64 ∧ tblV 7 = 42) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 64 ∧ tblV 8 = 48 ∧ dv 9 = 64 ∧ tblV 9 = 54 ∧ dv 10 = 64 ∧ tblV 10 = 59 ∧ dv 11 = 64 ∧ tblV 11 = 64) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (12 * k + 1) = 64 * k + 5 ∧
-    a (12 * k + 2) = 64 * k + 10 ∧
-    a (12 * k + 3) = 64 * k + 16 ∧
-    a (12 * k + 4) = 64 * k + 22 ∧
-    a (12 * k + 5) = 64 * k + 28 ∧
-    a (12 * k + 6) = 64 * k + 32 ∧
-    a (12 * k + 7) = 64 * k + 36 ∧
-    a (12 * k + 8) = 64 * k + 42 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 12 * k + 1 = 12 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 12 * k + 2 = 12 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 12 * k + 3 = 12 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 12 * k + 4 = 12 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 12 * k + 5 = 12 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 12 * k + 6 = 12 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 12 * k + 7 = 12 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 12 * k + 8 = 12 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (12 * k + 9) = 64 * k + 48 ∧
-    a (12 * k + 10) = 64 * k + 54 ∧
-    a (12 * k + 11) = 64 * k + 59 ∧
-    a (12 * k + 12) = 64 * k + 64 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [show 12 * k + 9 = 12 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 12 * k + 10 = 12 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 12 * k + 11 = 12 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 12 * k + 12 = 12 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-
-/-- The closed form per residue of n mod 12, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (12 * k + 1) = 64 * k + 5 ∧
-    a (12 * k + 2) = 64 * k + 10 ∧
-    a (12 * k + 3) = 64 * k + 16 ∧
-    a (12 * k + 4) = 64 * k + 22 ∧
-    a (12 * k + 5) = 64 * k + 28 ∧
-    a (12 * k + 6) = 64 * k + 32 ∧
-    a (12 * k + 7) = 64 * k + 36 ∧
-    a (12 * k + 8) = 64 * k + 42 ∧
-    a (12 * k + 9) = 64 * k + 48 ∧
-    a (12 * k + 10) = 64 * k + 54 ∧
-    a (12 * k + 11) = 64 * k + 59 ∧
-    a (12 * k + 12) = 64 * k + 64 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11⟩ := a_closed1 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 5, 10, 16, 22, 28, 32, 36, 42, 48, 54, 59, 64, 69, 74, 80, 86, 92, 96, 100, 106, 112, 118, 123, 128, 133, 138, 144, 150, 156, 160, 164, 170, 176, 182, 187, 192, 197, 202, 208, 214, 220, 224, 228, 234, 240, 246, 251, 256, 261]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 10, 16, 22, 28, 32, 36, 42, 48, 54, 59, 64, 69, 74, 80, 86, 92, 96, 100, 106, 112, 118, 123, 128, 133, 138, 144, 150, 156, 160, 164, 170, 176, 182, 187, 192, 197, 202, 208, 214, 220, 224, 228, 234, 240, 246, 251, 256, 261] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
-def drec_baseK : PLift (∀ t : ℕ, t < 12 → dv (t + 12) + 2 * dv (t + 10) + 2 * dv (t + 8) + 2 * dv (t + 6) + 2 * dv (t + 4) + 2 * dv (t + 2) + dv (t + 0) = 2 * dv (t + 11) + 2 * dv (t + 9) + 2 * dv (t + 7) + 2 * dv (t + 5) + 2 * dv (t + 3) + 2 * dv (t + 1)) :=
-  ⟨by decide +kernel⟩
-
-theorem drec_base : ∀ t : ℕ, t < 12 → dv (t + 12) + 2 * dv (t + 10) + 2 * dv (t + 8) + 2 * dv (t + 6) + 2 * dv (t + 4) + 2 * dv (t + 2) + dv (t + 0) = 2 * dv (t + 11) + 2 * dv (t + 9) + 2 * dv (t + 7) + 2 * dv (t + 5) + 2 * dv (t + 3) + 2 * dv (t + 1) := drec_baseK.down
+theorem drec_base : ∀ t : ℕ, t < 12 → dv (t + 12) + 2 * dv (t + 10) + 2 * dv (t + 8) + 2 * dv (t + 6) + 2 * dv (t + 4) + 2 * dv (t + 2) + dv (t + 0) = 2 * dv (t + 11) + 2 * dv (t + 9) + 2 * dv (t + 7) + 2 * dv (t + 5) + 2 * dv (t + 3) + 2 * dv (t + 1) := by decide +kernel
 
 theorem drec (t : ℕ) : (dv (t + 12) : ℤ) = 2 * (dv (t + 11) : ℤ) - 2 * (dv (t + 10) : ℤ) + 2 * (dv (t + 9) : ℤ) - 2 * (dv (t + 8) : ℤ) + 2 * (dv (t + 7) : ℤ) - 2 * (dv (t + 6) : ℤ) + 2 * (dv (t + 5) : ℤ) - 2 * (dv (t + 4) : ℤ) + 2 * (dv (t + 3) : ℤ) - 2 * (dv (t + 2) : ℤ) + 2 * (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   have e : ∀ o : ℕ, dv (t + o) = dv (t % 12 + o) := fun o => by
@@ -1916,10 +1804,7 @@ theorem drec (t : ℕ) : (dv (t + 12) : ℤ) = 2 * (dv (t + 11) : ℤ) - 2 * (dv
 
 /-! The recurrence on its first 12 terms, by the kernel (negative terms moved across). -/
 
-def recur_baseK : PLift (∀ q : ℕ, q < 12 → b (q + 13) + 2 * b (q + 11) + 2 * b (q + 9) + 2 * b (q + 7) + 2 * b (q + 5) + 2 * b (q + 3) + b (q + 1) = 2 * b (q + 12) + 2 * b (q + 10) + 2 * b (q + 8) + 2 * b (q + 6) + 2 * b (q + 4) + 2 * b (q + 2)) :=
-  ⟨by decide +kernel⟩
-
-theorem recur_base : ∀ q : ℕ, q < 12 → b (q + 13) + 2 * b (q + 11) + 2 * b (q + 9) + 2 * b (q + 7) + 2 * b (q + 5) + 2 * b (q + 3) + b (q + 1) = 2 * b (q + 12) + 2 * b (q + 10) + 2 * b (q + 8) + 2 * b (q + 6) + 2 * b (q + 4) + 2 * b (q + 2) := recur_baseK.down
+theorem recur_base : ∀ q : ℕ, q < 12 → b (q + 13) + 2 * b (q + 11) + 2 * b (q + 9) + 2 * b (q + 7) + 2 * b (q + 5) + 2 * b (q + 3) + b (q + 1) = 2 * b (q + 12) + 2 * b (q + 10) + 2 * b (q + 8) + 2 * b (q + 6) + 2 * b (q + 4) + 2 * b (q + 2) := by decide +kernel
 
 theorem b_recur (q : ℕ) : (b (q + 13) : ℤ) = 2 * b (q + 12) - 2 * b (q + 11) + 2 * b (q + 10) - 2 * b (q + 9) + 2 * b (q + 8) - 2 * b (q + 7) + 2 * b (q + 6) - 2 * b (q + 5) + 2 * b (q + 4) - 2 * b (q + 3) + 2 * b (q + 2) - b (q + 1) := by
   induction q using Nat.strong_induction_on with
@@ -2090,42 +1975,12 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + 1) 
 end Count
 
 open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + 1) * (X ^ 2 - X + 1) * (X ^ 2 + X + 1) * (X ^ 4 - X ^ 2 + 1)) =
-      X ^ 12 + 3 * X ^ 11 + 2 * X ^ 10 + 4 * X ^ 9 + 2 * X ^ 8 + 4 * X ^ 7 + 4 * X ^ 5 + 2 * X ^ 4 + 4 * X ^ 3 + 2 * X ^ 2 + 3 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 12 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - 2 * a (n - 10) + 2 * a (n - 11) - a (n - 12) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 10, 16, 22, 28, 32, 36, 42, 48, 54, 59, 64, 69, 74, 80, 86, 92, 96, 100, 106, 112, 118, 123, 128, 133, 138, 144, 150, 156, 160, 164, 170, 176, 182, 187, 192, 197, 202, 208, 214, 220, 224, 228, 234, 240, 246, 251, 256, 261] := Count.controls
-
-/-- The step a(n + 12) = a(n) + 64 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 12) = a n + 64 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 12, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (12 * k + 1) = 64 * k + 5 ∧
-    a (12 * k + 2) = 64 * k + 10 ∧
-    a (12 * k + 3) = 64 * k + 16 ∧
-    a (12 * k + 4) = 64 * k + 22 ∧
-    a (12 * k + 5) = 64 * k + 28 ∧
-    a (12 * k + 6) = 64 * k + 32 ∧
-    a (12 * k + 7) = 64 * k + 36 ∧
-    a (12 * k + 8) = 64 * k + 42 ∧
-    a (12 * k + 9) = 64 * k + 48 ∧
-    a (12 * k + 10) = 64 * k + 54 ∧
-    a (12 * k + 11) = 64 * k + 59 ∧
-    a (12 * k + 12) = 64 * k + 64 := Count.a_closed k
-
-open PowerSeries in
 /-- main of the statement, word for word. -/
 theorem conjecture :
     PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + 1) * (X ^ 2 - X + 1) * (X ^ 2 + X + 1) * (X ^ 4 - X ^ 2 + 1)) =
       X ^ 12 + 3 * X ^ 11 + 2 * X ^ 10 + 4 * X ^ 9 + 2 * X ^ 8 + 4 * X ^ 7 + 4 * X ^ 5 + 2 * X ^ 4 + 4 * X ^ 3 + 2 * X ^ 2 + 3 * X + 1 ∧
     ∀ n : ℕ, 12 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - 2 * a (n - 10) + 2 * a (n - 11) - a (n - 12) :=
-  ⟨gf, recur⟩
+  ⟨Count.gf, Count.recur⟩
 
 end OMA.S_oeis_a313922
 

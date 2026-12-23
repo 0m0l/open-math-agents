@@ -8,7 +8,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_489339.main := by
   · decide
   intro k hk v hv u ht
   obtain ⟨x,y⟩ := u
-  simp only [verts, Set.mem_insert_iff, Set.mem_singleton_iff] at hv
   rcases hv with rfl | rfl | rfl <;> simp [tangent] at ht
   · apply twice (a := (1,0)) (b := (0,1)) (m := x.toNat) (n := y.toNat)
     · apply step; simp [poly]; omega

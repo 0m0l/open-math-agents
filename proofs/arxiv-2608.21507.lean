@@ -6,100 +6,100 @@ namespace OMA.Arxiv260821507
 
 open OMA.S_arxiv_2608_21507
 
-private def fastChoose (n k : ℕ) : ℕ :=
+private def q0 (n k : ℕ) : ℕ :=
   Nat.descFactorial n k / Nat.factorial k
 
-private lemma choose_eq_fastChoose (n k : ℕ) : Nat.choose n k = fastChoose n k :=
+private lemma q1 (n k : ℕ) : Nat.choose n k = q0 n k :=
   Nat.choose_eq_descFactorial_div_factorial n k
 
-private def singleCountFormula (k : ℕ) : ℕ :=
-  (k + 1) * fastChoose (k + 29) 29 + (331 - k) * fastChoose (k + 14) 29
+private def q2 (k : ℕ) : ℕ :=
+  (k + 1) * q0 (k + 29) 29 + (331 - k) * q0 (k + 14) 29
 
-private def starFormula (r : ℕ) : ℤ :=
+private def q3 (r : ℕ) : ℤ :=
   ∑ k ∈ Finset.range (r + 1),
-    (-1 : ℤ) ^ (r - k) * (fastChoose 59 (r - k) : ℤ) * ((singleCountFormula k : ℤ) ^ 2)
+    (-1 : ℤ) ^ (r - k) * (q0 59 (r - k) : ℤ) * ((q2 k : ℤ) ^ 2)
 
-private lemma starFormula_non_unimodal :
-    starFormula 26 < starFormula 25 ∧ starFormula 26 < starFormula 27 := by
+private lemma q4 :
+    q3 26 < q3 25 ∧ q3 26 < q3 27 := by
   decide
 
 noncomputable section
 
-private def fin30 (r : ℕ) : Fin 30 :=
+private def q5 (r : ℕ) : Fin 30 :=
   ⟨r % 30, Nat.mod_lt _ (by decide)⟩
 
-private def evenIdx (m : Fin 15) : Fin 30 :=
+private def q6 (m : Fin 15) : Fin 30 :=
   ⟨2 * m.val, by omega⟩
 
-private def oddIdx (m : Fin 15) : Fin 30 :=
+private def q7 (m : Fin 15) : Fin 30 :=
   ⟨2 * m.val + 1, by omega⟩
 
-private lemma fin30_succ (r : ℕ) : fin30 (r + 1) = fin30 r + 1 := by
+private lemma q8 (r : ℕ) : q5 (r + 1) = q5 r + 1 := by
   ext
-  simp [fin30, Fin.val_add]
+  simp [q5, Fin.val_add]
 
-private lemma fin30_pred_succ (r : ℕ) : fin30 (r + 1) - 1 = fin30 r := by
-  rw [fin30_succ, add_sub_cancel_right]
+private lemma q9 (r : ℕ) : q5 (r + 1) - 1 = q5 r := by
+  rw [q8, add_sub_cancel_right]
 
-private lemma evenIdx_eq_oddIdx_sub_one (m : Fin 15) : evenIdx m = oddIdx m - 1 := by
-  have h : oddIdx m = evenIdx m + 1 := by
+private lemma q10 (m : Fin 15) : q6 m = q7 m - 1 := by
+  have h : q7 m = q6 m + 1 := by
     ext
-    simp only [oddIdx, evenIdx, Fin.val_add, Fin.val_one]
+    simp only [q7, q6, Fin.val_add, Fin.val_one]
     omega
   rw [h, add_sub_cancel_right]
 
-private def parityEquiv : Fin 15 ⊕ Fin 15 ≃ Fin 30 where
+private def q11 : Fin 15 ⊕ Fin 15 ≃ Fin 30 where
   toFun
-    | Sum.inl m => evenIdx m
-    | Sum.inr m => oddIdx m
+    | Sum.inl m => q6 m
+    | Sum.inr m => q7 m
   invFun i :=
     if i.val % 2 = 0 then Sum.inl ⟨i.val / 2, by omega⟩
     else Sum.inr ⟨i.val / 2, by omega⟩
   left_inv x := by
     cases x with
     | inl m =>
-      simp only [evenIdx]
+      simp only [q6]
       have h1 : (2 * m.val) % 2 = 0 := by omega
       simp [h1]
     | inr m =>
-      simp only [oddIdx]
+      simp only [q7]
       have h2 : (2 * m.val + 1) / 2 = m.val := by omega
       simp [h2]
   right_inv i := by
     by_cases h : i.val % 2 = 0
-    · simp only [h, ↓reduceIte, evenIdx]
+    · simp only [h, ↓reduceIte, q6]
       ext
       dsimp
       omega
-    · simp only [h, ↓reduceIte, oddIdx]
+    · simp only [h, ↓reduceIte, q7]
       ext
       dsimp
       omega
 
-private lemma sum_fin30_eq_even_odd {M : Type*} [AddCommMonoid M] (f : Fin 30 → M) :
-    (∑ i : Fin 30, f i) = ∑ m : Fin 15, (f (evenIdx m) + f (oddIdx m)) := by
-  rw [← Equiv.sum_comp parityEquiv, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+private lemma q12 {M : Type*} [AddCommMonoid M] (f : Fin 30 → M) :
+    (∑ i : Fin 30, f i) = ∑ m : Fin 15, (f (q6 m) + f (q7 m)) := by
+  rw [← Equiv.sum_comp q11, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
   rfl
 
-private lemma fin30_ne_succ (i : Fin 30) : i ≠ i + 1 := by
+private lemma q13 (i : Fin 30) : i ≠ i + 1 := by
   intro h
   have hv := congrArg Fin.val h
   simp only [Fin.val_add, Fin.val_one] at hv
   omega
 
-private lemma fin30_ne_add_two (i : Fin 30) : i + 1 + 1 ≠ i := by
+private lemma q14 (i : Fin 30) : i + 1 + 1 ≠ i := by
   intro h
   have hv := congrArg Fin.val h
   simp only [Fin.val_add, Fin.val_one] at hv
   omega
 
-private lemma gen_inj : Function.Injective (fun p : Fin 30 × Fin 2 => generator p.1 p.2) := by
+private lemma q15 : Function.Injective (fun p : Fin 30 × Fin 2 => generator p.1 p.2) := by
   rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ h
   have h1 : ∀ k : Fin 30, (generator i₁ j₁).1 k = (generator i₂ j₂).1 k :=
     fun k => congrArg (fun x : SingleSpace => x.1 k) h
   have ha := h1 i₁
   have hb := h1 (i₁ + 1)
-  simp only [generator, ↓reduceIte, fin30_ne_succ, (fin30_ne_succ i₁).symm] at ha hb
+  simp only [generator, ↓reduceIte, q13, (q13 i₁).symm] at ha hb
   have hi1 : i₁ = i₂ ∨ i₁ = i₂ + 1 := by
     by_contra hnot
     push Not at hnot
@@ -113,7 +113,7 @@ private lemma gen_inj : Function.Injective (fun p : Fin 30 × Fin 2 => generator
     · rfl
     · rcases hi2 with h2eq | h2eq
       · rw [h1eq] at h2eq
-        exact absurd h2eq (fin30_ne_add_two i₂)
+        exact absurd h2eq (q14 i₂)
       · exact add_right_cancel h2eq
   subst hi
   have h2 := congrArg Prod.snd h
@@ -121,7 +121,7 @@ private lemma gen_inj : Function.Injective (fun p : Fin 30 × Fin 2 => generator
   have hj : j₁.val = j₂.val := by exact_mod_cast h2
   exact Prod.ext rfl (Fin.ext hj)
 
-private lemma gen_set_eq_finset :
+private lemma q16 :
     {x : SingleSpace | ∃ (i : Fin 30) (j : Fin 2), x = generator i j} =
       ↑(Finset.univ.image fun p : Fin 30 × Fin 2 => generator p.1 p.2) := by
   ext x
@@ -133,22 +133,22 @@ private lemma gen_set_eq_finset :
   · rintro ⟨i, j, rfl⟩
     exact ⟨i, j, rfl⟩
 
-private lemma mem_Q_iff (y : SingleSpace) :
+private lemma q17 (y : SingleSpace) :
     y ∈ Q ↔
       ∃ w : Fin 30 × Fin 2 → ℝ,
         (∀ p, 0 ≤ w p) ∧ (∑ p, w p = 1) ∧ ∑ p, w p • generator p.1 p.2 = y := by
-  rw [Q, gen_set_eq_finset, Finset.mem_convexHull']
+  rw [Q, q16, Finset.mem_convexHull']
   constructor
   · rintro ⟨w, hw0, hw1, hwsum⟩
     refine ⟨fun p => w (generator p.1 p.2), ?_, ?_, ?_⟩
     · intro p
       exact hw0 _ (Finset.mem_image_of_mem _ (Finset.mem_univ p))
-    · rw [Finset.sum_image (fun p _ q _ h => gen_inj h)] at hw1
+    · rw [Finset.sum_image (fun p _ q _ h => q15 h)] at hw1
       exact hw1
-    · rw [Finset.sum_image (fun p _ q _ h => gen_inj h)] at hwsum
+    · rw [Finset.sum_image (fun p _ q _ h => q15 h)] at hwsum
       exact hwsum
   · rintro ⟨w, hw0, hw1, hwsum⟩
-    rw [← Finset.mem_convexHull', ← gen_set_eq_finset]
+    rw [← Finset.mem_convexHull', ← q16]
     have hcm : Finset.univ.centerMass w (fun p : Fin 30 × Fin 2 => generator p.1 p.2) = y := by
       rw [Finset.centerMass_eq_of_sum_1 _ _ hw1]
       exact hwsum
@@ -156,10 +156,10 @@ private lemma mem_Q_iff (y : SingleSpace) :
     exact Finset.centerMass_mem_convexHull _ (fun p _ => hw0 p) (by rw [hw1]; exact zero_lt_one)
       (fun p _ => ⟨p.1, p.2, rfl⟩)
 
-private lemma gen_mem_Q (i : Fin 30) (j : Fin 2) : generator i j ∈ Q :=
+private lemma q18 (i : Fin 30) (j : Fin 2) : generator i j ∈ Q :=
   subset_convexHull ℝ _ ⟨i, j, rfl⟩
 
-private lemma weighted_sum_gen_fst (w : Fin 30 × Fin 2 → ℝ) (m : Fin 30) :
+private lemma q19 (w : Fin 30 × Fin 2 → ℝ) (m : Fin 30) :
     (∑ p : Fin 30 × Fin 2, w p • generator p.1 p.2).1 m =
       (w (m - 1, 0) + w (m - 1, 1)) + (w (m, 0) + w (m, 1)) := by
   rw [Prod.fst_sum, Finset.sum_apply]
@@ -195,7 +195,7 @@ private lemma weighted_sum_gen_fst (w : Fin 30 × Fin 2 → ℝ) (m : Fin 30) :
       exact absurd (Finset.mem_univ (m - 1)) h
   rw [hs1, hs2, add_comm]
 
-private lemma weighted_sum_gen_snd (w : Fin 30 × Fin 2 → ℝ) :
+private lemma q20 (w : Fin 30 × Fin 2 → ℝ) :
     (∑ p : Fin 30 × Fin 2, w p • generator p.1 p.2).2 =
       332 * (w (0, 0) + w (0, 1)) + ∑ i : Fin 30, w (i, 1) := by
   rw [Prod.snd_sum]
@@ -222,110 +222,110 @@ private lemma weighted_sum_gen_snd (w : Fin 30 × Fin 2 → ℝ) :
 
 /-! ### Part 1: Dimension 58 -/
 
-private def parityLinSingle : SingleSpace →ₗ[ℝ] (ℝ × ℝ) where
-  toFun v := (∑ m : Fin 15, v.1 (evenIdx m), ∑ m : Fin 15, v.1 (oddIdx m))
+private def q21 : SingleSpace →ₗ[ℝ] (ℝ × ℝ) where
+  toFun v := (∑ m : Fin 15, v.1 (q6 m), ∑ m : Fin 15, v.1 (q7 m))
   map_add' u v := by
     ext <;> simp [Finset.sum_add_distrib]
   map_smul' r v := by
     ext <;> simp [Finset.mul_sum]
 
-private def altSumR (x : Fin 30 → ℝ) : ℕ → ℝ
+private def q22 (x : Fin 30 → ℝ) : ℕ → ℝ
   | 0 => 0
-  | r + 1 => x (fin30 (r + 1)) - altSumR x r
+  | r + 1 => x (q5 (r + 1)) - q22 x r
 
-private lemma altSumR_even (x : Fin 30 → ℝ) :
+private lemma q23 (x : Fin 30 → ℝ) :
     ∀ n : ℕ, n ≤ 15 →
-      altSumR x (2 * n) =
-        (∑ m ∈ Finset.range n, x (fin30 (2 * m + 2))) -
-        (∑ m ∈ Finset.range n, x (fin30 (2 * m + 1)))
-  | 0, _ => by simp [altSumR]
+      q22 x (2 * n) =
+        (∑ m ∈ Finset.range n, x (q5 (2 * m + 2))) -
+        (∑ m ∈ Finset.range n, x (q5 (2 * m + 1)))
+  | 0, _ => by simp [q22]
   | n + 1, hn => by
-    have ih := altSumR_even x n (by omega)
+    have ih := q23 x n (by omega)
     have h2 : 2 * (n + 1) = (2 * n + 1) + 1 := by omega
-    rw [h2, altSumR, altSumR, ih, Finset.sum_range_succ, Finset.sum_range_succ]
+    rw [h2, q22, q22, ih, Finset.sum_range_succ, Finset.sum_range_succ]
     ring
 
-private lemma altSumR_30 (x : Fin 30 → ℝ) :
-    altSumR x 30 = (∑ m : Fin 15, x (evenIdx m)) - (∑ m : Fin 15, x (oddIdx m)) := by
-  have h := altSumR_even x 15 le_rfl
+private lemma q24 (x : Fin 30 → ℝ) :
+    q22 x 30 = (∑ m : Fin 15, x (q6 m)) - (∑ m : Fin 15, x (q7 m)) := by
+  have h := q23 x 15 le_rfl
   rw [h]
-  have h1 : (∑ m ∈ Finset.range 15, x (fin30 (2 * m + 2))) = ∑ m : Fin 15, x (evenIdx m) := by
+  have h1 : (∑ m ∈ Finset.range 15, x (q5 (2 * m + 2))) = ∑ m : Fin 15, x (q6 m) := by
     rw [← Fin.sum_univ_eq_sum_range]
-    have hbij : (∑ m : Fin 15, x (fin30 (2 * m.val + 2))) = ∑ m : Fin 15, x (evenIdx (m + 1)) := by
+    have hbij : (∑ m : Fin 15, x (q5 (2 * m.val + 2))) = ∑ m : Fin 15, x (q6 (m + 1)) := by
       refine Finset.sum_congr rfl fun m _ => ?_
       congr 1
       ext
-      simp only [fin30, evenIdx, Fin.val_add, Fin.val_one]
+      simp only [q5, q6, Fin.val_add, Fin.val_one]
       by_cases hm : m.val = 14
       · simp [hm]
       · have hlt : m.val + 1 < 15 := by omega
         rw [Nat.mod_eq_of_lt hlt, Nat.mod_eq_of_lt (by omega)]
         omega
     rw [hbij]
-    exact Equiv.sum_comp (Equiv.addRight (1 : Fin 15)) (fun m => x (evenIdx m))
-  have h2 : (∑ m ∈ Finset.range 15, x (fin30 (2 * m + 1))) = ∑ m : Fin 15, x (oddIdx m) := by
+    exact Equiv.sum_comp (Equiv.addRight (1 : Fin 15)) (fun m => x (q6 m))
+  have h2 : (∑ m ∈ Finset.range 15, x (q5 (2 * m + 1))) = ∑ m : Fin 15, x (q7 m) := by
     rw [← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun m _ => ?_
     congr 1
     ext
-    simp only [fin30, oddIdx]
+    simp only [q5, q7]
     exact Nat.mod_eq_of_lt (by omega)
   rw [h1, h2]
 
-private lemma gen_parityLin (i : Fin 30) (j : Fin 2) :
-    parityLinSingle (generator i j) = (1, 1) := by
-  have hev : (∑ m : Fin 15, (generator i j).1 (evenIdx m)) = 1 := by
+private lemma q25 (i : Fin 30) (j : Fin 2) :
+    q21 (generator i j) = (1, 1) := by
+  have hev : (∑ m : Fin 15, (generator i j).1 (q6 m)) = 1 := by
     simp only [generator]
     rw [Finset.sum_add_distrib]
     by_cases h : i.val % 2 = 0
     · let m0 : Fin 15 := ⟨i.val / 2, by omega⟩
-      have hm0 : evenIdx m0 = i := by
-        ext; simp only [evenIdx, m0]; omega
-      have h1 : (∑ m : Fin 15, if evenIdx m = i then (1 : ℝ) else 0) = 1 := by
+      have hm0 : q6 m0 = i := by
+        ext; simp only [q6, m0]; omega
+      have h1 : (∑ m : Fin 15, if q6 m = i then (1 : ℝ) else 0) = 1 := by
         rw [Finset.sum_eq_single m0]
         · simp [hm0]
         · intro m _ hne
-          have : evenIdx m ≠ i := by
+          have : q6 m ≠ i := by
             intro heq
             apply hne
             ext
             have := congrArg Fin.val heq
-            simp only [evenIdx, m0] at this ⊢
+            simp only [q6, m0] at this ⊢
             omega
           simp [this]
         · intro hm; exact absurd (Finset.mem_univ m0) hm
-      have h2 : (∑ m : Fin 15, if evenIdx m = i + 1 then (1 : ℝ) else 0) = 0 := by
+      have h2 : (∑ m : Fin 15, if q6 m = i + 1 then (1 : ℝ) else 0) = 0 := by
         refine Finset.sum_eq_zero fun m _ => ?_
-        have : evenIdx m ≠ i + 1 := by
+        have : q6 m ≠ i + 1 := by
           intro heq
           have := congrArg Fin.val heq
-          simp only [evenIdx, Fin.val_add, Fin.val_one] at this
+          simp only [q6, Fin.val_add, Fin.val_one] at this
           omega
         simp [this]
       rw [h1, h2, add_zero]
     · let m1 : Fin 15 := ⟨((i + 1 : Fin 30).val) / 2, by omega⟩
       have hi1_even : (i + 1 : Fin 30).val % 2 = 0 := by
         simp only [Fin.val_add, Fin.val_one]; omega
-      have hm1 : evenIdx m1 = i + 1 := by
-        ext; simp only [evenIdx, m1]; omega
-      have h1 : (∑ m : Fin 15, if evenIdx m = i then (1 : ℝ) else 0) = 0 := by
+      have hm1 : q6 m1 = i + 1 := by
+        ext; simp only [q6, m1]; omega
+      have h1 : (∑ m : Fin 15, if q6 m = i then (1 : ℝ) else 0) = 0 := by
         refine Finset.sum_eq_zero fun m _ => ?_
-        have : evenIdx m ≠ i := by
+        have : q6 m ≠ i := by
           intro heq
           have := congrArg Fin.val heq
-          simp only [evenIdx] at this
+          simp only [q6] at this
           omega
         simp [this]
-      have h2 : (∑ m : Fin 15, if evenIdx m = i + 1 then (1 : ℝ) else 0) = 1 := by
+      have h2 : (∑ m : Fin 15, if q6 m = i + 1 then (1 : ℝ) else 0) = 1 := by
         rw [Finset.sum_eq_single m1]
         · simp [hm1]
         · intro m _ hne
-          have : evenIdx m ≠ i + 1 := by
+          have : q6 m ≠ i + 1 := by
             intro heq
             apply hne
             ext
             have := congrArg Fin.val heq
-            simp only [evenIdx, m1] at this ⊢
+            simp only [q6, m1] at this ⊢
             omega
           simp [this]
         · intro hm; exact absurd (Finset.mem_univ m1) hm
@@ -336,13 +336,13 @@ private lemma gen_parityLin (i : Fin 30) (j : Fin 2) :
     have h1 : (∑ k : Fin 30, if k = i then (1 : ℝ) else 0) = 1 := by simp
     have h2 : (∑ k : Fin 30, if k = i + 1 then (1 : ℝ) else 0) = 1 := by simp
     rw [h1, h2]; norm_num
-  have hodd : (∑ m : Fin 15, (generator i j).1 (oddIdx m)) = 1 := by
-    rw [sum_fin30_eq_even_odd, Finset.sum_add_distrib, hev] at htot
+  have hodd : (∑ m : Fin 15, (generator i j).1 (q7 m)) = 1 := by
+    rw [q12, Finset.sum_add_distrib, hev] at htot
     linarith
   exact Prod.ext hev hodd
 
-private lemma direction_Q_eq_ker :
-    (affineSpan ℝ Q).direction = LinearMap.ker parityLinSingle := by
+private lemma q26 :
+    (affineSpan ℝ Q).direction = LinearMap.ker q21 := by
   rw [Q, affineSpan_convexHull, direction_affineSpan]
   have hg0 : generator 0 0 ∈ {x : SingleSpace | ∃ (i : Fin 30) (j : Fin 2), x = generator i j} :=
     ⟨0, 0, rfl⟩
@@ -350,11 +350,11 @@ private lemma direction_Q_eq_ker :
   apply le_antisymm
   · rw [Submodule.span_le]
     rintro _ ⟨_, ⟨i, j, rfl⟩, rfl⟩
-    simp only [SetLike.mem_coe, LinearMap.mem_ker, vsub_eq_sub, map_sub, gen_parityLin, sub_self]
+    simp only [SetLike.mem_coe, LinearMap.mem_ker, vsub_eq_sub, map_sub, q25, sub_self]
   · intro v hv
     rw [LinearMap.mem_ker] at hv
-    have hev0 : (∑ m : Fin 15, v.1 (evenIdx m)) = 0 := congrArg Prod.fst hv
-    have hodd0 : (∑ m : Fin 15, v.1 (oddIdx m)) = 0 := congrArg Prod.snd hv
+    have hev0 : (∑ m : Fin 15, v.1 (q6 m)) = 0 := congrArg Prod.fst hv
+    have hodd0 : (∑ m : Fin 15, v.1 (q7 m)) = 0 := congrArg Prod.snd hv
     set dir := Submodule.span ℝ ((fun x => x -ᵥ generator 0 0) ''
       {x : SingleSpace | ∃ (i : Fin 30) (j : Fin 2), x = generator i j})
     have hgen_sub : ∀ (i : Fin 30) (j : Fin 2), generator i j - generator 0 0 ∈ dir := fun i j =>
@@ -379,37 +379,37 @@ private lemma direction_Q_eq_ker :
         · simp
         · simp
       rwa [heq] at hadd
-    let c : Fin 30 → ℝ := fun i => altSumR v.1 i.val
+    let c : Fin 30 → ℝ := fun i => q22 v.1 i.val
     have hc_sum_adj : ∀ m : Fin 30, c (m - 1) + c m = v.1 m := by
       intro m
       by_cases hm0 : m.val = 0
       · have hm : m = 0 := Fin.ext hm0
         subst hm
         have hm1 : ((0 : Fin 30) - 1).val = 29 := by decide
-        have h30 := altSumR_30 v.1
+        have h30 := q24 v.1
         rw [hev0, hodd0, sub_self] at h30
-        have h30' : altSumR v.1 30 = v.1 0 - altSumR v.1 29 := rfl
-        have hz0 : altSumR v.1 0 = 0 := rfl
+        have h30' : q22 v.1 30 = v.1 0 - q22 v.1 29 := rfl
+        have hz0 : q22 v.1 0 = 0 := rfl
         simp only [c, hm1, Fin.val_zero, hz0, add_zero]
         linarith
       · have hpos : 0 < m.val := Nat.pos_of_ne_zero hm0
         set r := m.val - 1
         have hm_eq : m.val = r + 1 := (Nat.sub_add_cancel hpos).symm
-        have hm_fin : m = fin30 (r + 1) := by
-          ext; simp only [fin30, hm_eq]; exact (Nat.mod_eq_of_lt (by omega)).symm
+        have hm_fin : m = q5 (r + 1) := by
+          ext; simp only [q5, hm_eq]; exact (Nat.mod_eq_of_lt (by omega)).symm
         have hm1_val : (m - 1).val = r := by
-          rw [hm_fin, fin30_pred_succ]
-          simp only [fin30]
+          rw [hm_fin, q9]
+          simp only [q5]
           exact Nat.mod_eq_of_lt (by omega)
-        simp only [c, hm1_val, hm_eq, altSumR]
+        simp only [c, hm1_val, hm_eq, q22]
         rw [← hm_fin]
         ring
     have hcsum : (∑ i : Fin 30, c i) = 0 := by
-      rw [sum_fin30_eq_even_odd]
-      have hpair : ∀ m : Fin 15, c (evenIdx m) + c (oddIdx m) = v.1 (oddIdx m) := by
+      rw [q12]
+      have hpair : ∀ m : Fin 15, c (q6 m) + c (q7 m) = v.1 (q7 m) := by
         intro m
-        rw [evenIdx_eq_oddIdx_sub_one]
-        exact hc_sum_adj (oddIdx m)
+        rw [q10]
+        exact hc_sum_adj (q7 m)
       simp_rw [hpair]
       exact hodd0
     have hv1_mem : (v.1, (0 : ℝ)) ∈ dir := by
@@ -444,43 +444,43 @@ private lemma direction_Q_eq_ker :
     rw [hv_eq]
     exact dir.add_mem hv1_mem (dir.smul_mem v.2 huz)
 
-private def parityLinProd : Space →ₗ[ℝ] ((ℝ × ℝ) × (ℝ × ℝ)) where
-  toFun v := (parityLinSingle v.1, parityLinSingle v.2)
+private def q27 : Space →ₗ[ℝ] ((ℝ × ℝ) × (ℝ × ℝ)) where
+  toFun v := (q21 v.1, q21 v.2)
   map_add' u v := by ext <;> simp
   map_smul' r v := by ext <;> simp
 
-private lemma direction_prod_eq_ker :
-    (affineSpan ℝ productPolytope).direction = LinearMap.ker parityLinProd := by
-  have hp0 : (generator 0 0, generator 0 0) ∈ productPolytope := ⟨gen_mem_Q 0 0, gen_mem_Q 0 0⟩
+private lemma q28 :
+    (affineSpan ℝ productPolytope).direction = LinearMap.ker q27 := by
+  have hp0 : (generator 0 0, generator 0 0) ∈ productPolytope := ⟨q18 0 0, q18 0 0⟩
   rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ hp0]
-  have hQ_ker : ∀ x ∈ Q, parityLinSingle (x - generator 0 0) = 0 := by
+  have hQ_ker : ∀ x ∈ Q, q21 (x - generator 0 0) = 0 := by
     intro x hx
     have hmem : x -ᵥ generator 0 0 ∈ (affineSpan ℝ Q).direction :=
       AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ Q hx)
-        (subset_affineSpan ℝ Q (gen_mem_Q 0 0))
-    rw [direction_Q_eq_ker, LinearMap.mem_ker] at hmem
+        (subset_affineSpan ℝ Q (q18 0 0))
+    rw [q26, LinearMap.mem_ker] at hmem
     exact hmem
   apply le_antisymm
   · rw [Submodule.span_le]
     rintro _ ⟨⟨x, y⟩, ⟨hx, hy⟩, rfl⟩
-    simp only [SetLike.mem_coe, LinearMap.mem_ker, vsub_eq_sub, parityLinProd, LinearMap.coe_mk,
+    simp only [SetLike.mem_coe, LinearMap.mem_ker, vsub_eq_sub, q27, LinearMap.coe_mk,
       AddHom.coe_mk, Prod.fst_sub, Prod.snd_sub]
     exact Prod.ext (hQ_ker x hx) (hQ_ker y hy)
   · intro ⟨u, v⟩ huv
     rw [LinearMap.mem_ker] at huv
     have hu : u ∈ (affineSpan ℝ Q).direction := by
-      rw [direction_Q_eq_ker, LinearMap.mem_ker]
+      rw [q26, LinearMap.mem_ker]
       exact congrArg Prod.fst huv
     have hv : v ∈ (affineSpan ℝ Q).direction := by
-      rw [direction_Q_eq_ker, LinearMap.mem_ker]
+      rw [q26, LinearMap.mem_ker]
       exact congrArg Prod.snd huv
     set dir := Submodule.span ℝ ((fun x => x -ᵥ (generator 0 0, generator 0 0)) '' productPolytope)
     have hleft : ∀ w ∈ (affineSpan ℝ Q).direction, (w, (0 : SingleSpace)) ∈ dir := by
       intro w hw
-      rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ (gen_mem_Q 0 0)] at hw
+      rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ (q18 0 0)] at hw
       refine Submodule.span_induction ?_ ?_ ?_ ?_ hw
       · rintro _ ⟨x, hx, rfl⟩
-        exact Submodule.subset_span ⟨(x, generator 0 0), ⟨hx, gen_mem_Q 0 0⟩, by
+        exact Submodule.subset_span ⟨(x, generator 0 0), ⟨hx, q18 0 0⟩, by
           ext k <;> simp [vsub_eq_sub]⟩
       · exact dir.zero_mem
       · intro a b _ _ ha hb
@@ -491,10 +491,10 @@ private lemma direction_prod_eq_ker :
         simpa using h
     have hright : ∀ w ∈ (affineSpan ℝ Q).direction, ((0 : SingleSpace), w) ∈ dir := by
       intro w hw
-      rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ (gen_mem_Q 0 0)] at hw
+      rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ (q18 0 0)] at hw
       refine Submodule.span_induction ?_ ?_ ?_ ?_ hw
       · rintro _ ⟨y, hy, rfl⟩
-        exact Submodule.subset_span ⟨(generator 0 0, y), ⟨gen_mem_Q 0 0, hy⟩, by
+        exact Submodule.subset_span ⟨(generator 0 0, y), ⟨q18 0 0, hy⟩, by
           ext k <;> simp [vsub_eq_sub]⟩
       · exact dir.zero_mem
       · intro a b _ _ ha hb
@@ -506,41 +506,41 @@ private lemma direction_prod_eq_ker :
     have hsum := dir.add_mem (hleft u hu) (hright v hv)
     simpa using hsum
 
-private lemma parityLinSingle_surj : Function.Surjective parityLinSingle := by
+private lemma q29 : Function.Surjective q21 := by
   rintro ⟨a, b⟩
   refine ⟨(fun k => if k = 0 then a else if k = 1 then b else 0, 0), ?_⟩
   ext
-  · change (∑ m : Fin 15, if evenIdx m = 0 then a else if evenIdx m = 1 then b else 0) = a
+  · change (∑ m : Fin 15, if q6 m = 0 then a else if q6 m = 1 then b else 0) = a
     rw [Finset.sum_eq_single (0 : Fin 15)]
-    · simp [evenIdx]
+    · simp [q6]
     · intro m _ hne
-      have h0 : evenIdx m ≠ 0 := by
-        intro h; apply hne; ext; have := congrArg Fin.val h; simp [evenIdx] at this; omega
-      have h1 : evenIdx m ≠ 1 := by
-        intro h; have := congrArg Fin.val h; simp [evenIdx] at this
+      have h0 : q6 m ≠ 0 := by
+        intro h; apply hne; ext; have := congrArg Fin.val h; simp [q6] at this; omega
+      have h1 : q6 m ≠ 1 := by
+        intro h; have := congrArg Fin.val h; simp [q6] at this
       simp [h0, h1]
     · intro h; exact absurd (Finset.mem_univ (0 : Fin 15)) h
-  · change (∑ m : Fin 15, if oddIdx m = 0 then a else if oddIdx m = 1 then b else 0) = b
+  · change (∑ m : Fin 15, if q7 m = 0 then a else if q7 m = 1 then b else 0) = b
     rw [Finset.sum_eq_single (0 : Fin 15)]
-    · simp [oddIdx]
+    · simp [q7]
     · intro m _ hne
-      have h0 : oddIdx m ≠ 0 := by
-        intro h; have := congrArg Fin.val h; simp [oddIdx] at this
-      have h1 : oddIdx m ≠ 1 := by
-        intro h; apply hne; ext; have := congrArg Fin.val h; simp [oddIdx] at this; omega
+      have h0 : q7 m ≠ 0 := by
+        intro h; have := congrArg Fin.val h; simp [q7] at this
+      have h1 : q7 m ≠ 1 := by
+        intro h; apply hne; ext; have := congrArg Fin.val h; simp [q7] at this; omega
       simp [h0, h1]
     · intro h; exact absurd (Finset.mem_univ (0 : Fin 15)) h
 
-private lemma finrank_productPolytope :
+private lemma q30 :
     Module.finrank ℝ (affineSpan ℝ productPolytope).direction = 58 := by
-  rw [direction_prod_eq_ker]
-  have hsurj : Function.Surjective parityLinProd := by
+  rw [q28]
+  have hsurj : Function.Surjective q27 := by
     rintro ⟨p, q⟩
-    rcases parityLinSingle_surj p with ⟨u, hu⟩
-    rcases parityLinSingle_surj q with ⟨v, hv⟩
+    rcases q29 p with ⟨u, hu⟩
+    rcases q29 q with ⟨v, hv⟩
     exact ⟨(u, v), Prod.ext hu hv⟩
-  have hrk := LinearMap.finrank_range_add_finrank_ker parityLinProd
-  have hrange : LinearMap.range parityLinProd = ⊤ := LinearMap.range_eq_top.mpr hsurj
+  have hrk := LinearMap.finrank_range_add_finrank_ker q27
+  have hrange : LinearMap.range q27 = ⊤ := LinearMap.range_eq_top.mpr hsurj
   rw [hrange, finrank_top] at hrk
   have hcod : Module.finrank ℝ ((ℝ × ℝ) × (ℝ × ℝ)) = 4 := by
     simp [Module.finrank_prod, Module.finrank_self]
@@ -551,7 +551,7 @@ private lemma finrank_productPolytope :
 
 /-! ### Part 2: 3600 extreme points -/
 
-private lemma extremePoints_Q_eq_range :
+private lemma q31 :
     Set.extremePoints ℝ Q = Set.range (fun p : Fin 30 × Fin 2 => generator p.1 p.2) := by
   apply Set.Subset.antisymm
   · refine (extremePoints_convexHull_subset (𝕜 := ℝ)).trans ?_
@@ -559,10 +559,10 @@ private lemma extremePoints_Q_eq_range :
     exact ⟨(i, j), rfl⟩
   · rintro _ ⟨⟨i₀, j₀⟩, rfl⟩
     rw [mem_extremePoints]
-    refine ⟨gen_mem_Q i₀ j₀, fun y₁ hy₁ y₂ hy₂ hseg => ?_⟩
+    refine ⟨q18 i₀ j₀, fun y₁ hy₁ y₂ hy₂ hseg => ?_⟩
     rw [mem_openSegment_iff_div] at hseg
     rcases hseg with ⟨a, b, ha, hb, hab_eq⟩
-    rw [mem_Q_iff] at hy₁ hy₂
+    rw [q17] at hy₁ hy₂
     rcases hy₁ with ⟨w₁, hw₁0, hw₁1, hw₁sum⟩
     rcases hy₂ with ⟨w₂, hw₂0, hw₂1, hw₂sum⟩
     set α := a / (a + b)
@@ -584,7 +584,7 @@ private lemma extremePoints_Q_eq_range :
         (w (m - 1, 0) + w (m - 1, 1)) + (w (m, 0) + w (m, 1)) = 0 := by
       intro m hne1 hne2
       have h := congrArg (fun x : SingleSpace => x.1 m) hwsum
-      rw [weighted_sum_gen_fst] at h
+      rw [q19] at h
       simpa [generator, hne1, hne2] using h
     have hwi0 : ∀ i : Fin 30, i ≠ i₀ → w (i, 0) = 0 ∧ w (i, 1) = 0 := by
       intro i hi
@@ -595,9 +595,9 @@ private lemma extremePoints_Q_eq_range :
         exact ⟨by linarith, by linarith⟩
       · push Not at h1
         have hne1 : i + 1 ≠ i₀ := by
-          rw [h1]; exact fin30_ne_add_two i₀
+          rw [h1]; exact q14 i₀
         have hne2 : i + 1 ≠ i₀ + 1 := by
-          rw [h1]; exact (fin30_ne_succ (i₀ + 1)).symm
+          rw [h1]; exact (q13 (i₀ + 1)).symm
         have h := hcoord0 (i + 1) hne1 hne2
         rw [add_sub_cancel_right] at h
         have h0a := hw0 (i, 0); have h0b := hw0 (i, 1)
@@ -615,7 +615,7 @@ private lemma extremePoints_Q_eq_range :
       by_cases hi : i = i₀
       · subst i
         have hsnd := congrArg Prod.snd hwsum
-        rw [weighted_sum_gen_snd] at hsnd
+        rw [q20] at hsnd
         have hw0_eq : w (0, 0) + w (0, 1) = if i₀ = 0 then 1 else 0 := by
           by_cases h0 : i₀ = 0
           · subst h0; simp [hsum_i0]
@@ -676,7 +676,7 @@ private lemma extremePoints_Q_eq_range :
       · intro p _ hp; simp [hw2_other p hp]
       · intro h; exact absurd (Finset.mem_univ _) h
 
-private lemma extremePoints_prod_eq :
+private lemma q32 :
     Set.extremePoints ℝ productPolytope = (Set.extremePoints ℝ Q) ×ˢ (Set.extremePoints ℝ Q) := by
   ext ⟨x, y⟩
   simp only [Set.mem_prod, mem_extremePoints, productPolytope, mem_openSegment_iff_div]
@@ -708,27 +708,27 @@ private lemma extremePoints_prod_eq :
     have hy := hyE y₁ hy₁ y₂ hy₂ ⟨a, b, ha, hb, congrArg Prod.snd heq⟩
     exact ⟨Prod.ext hx.1 hy.1, Prod.ext hx.2 hy.2⟩
 
-private lemma extremePoints_ncard :
+private lemma q33 :
     (Set.extremePoints ℝ productPolytope).ncard = 3600 := by
-  rw [extremePoints_prod_eq, Set.ncard_prod, extremePoints_Q_eq_range,
-    Set.ncard_range_of_injective gen_inj]
+  rw [q32, Set.ncard_prod, q31,
+    Set.ncard_range_of_injective q15]
   simp
 
 /-! ### Characterization of lattice points in dilates of Q -/
 
-private def InSingleDilate (k : ℕ) (u : SingleLattice) : Prop :=
+private def q34 (k : ℕ) (u : SingleLattice) : Prop :=
   ∃ y ∈ Q, (k : ℝ) • y = embedSingle u
 
-private lemma inDilate_iff (k : ℕ) (z : LatticePoint) :
-    InDilate k z ↔ InSingleDilate k z.1 ∧ InSingleDilate k z.2 := by
+private lemma q35 (k : ℕ) (z : LatticePoint) :
+    InDilate k z ↔ q34 k z.1 ∧ q34 k z.2 := by
   constructor
   · rintro ⟨⟨y₁, y₂⟩, ⟨hy₁, hy₂⟩, h⟩
     exact ⟨⟨y₁, hy₁, congrArg Prod.fst h⟩, ⟨y₂, hy₂, congrArg Prod.snd h⟩⟩
   · rintro ⟨⟨y₁, hy₁, h₁⟩, ⟨y₂, hy₂, h₂⟩⟩
     exact ⟨(y₁, y₂), ⟨hy₁, hy₂⟩, Prod.ext h₁ h₂⟩
 
-private lemma inSingleDilate_iff_real (k : ℕ) (u : SingleLattice) :
-    InSingleDilate k u ↔
+private lemma q36 (k : ℕ) (u : SingleLattice) :
+    q34 k u ↔
       ∃ c : Fin 30 → ℝ,
         (∀ i, 0 ≤ c i) ∧
         (∑ i, c i = (k : ℝ)) ∧
@@ -736,7 +736,7 @@ private lemma inSingleDilate_iff_real (k : ℕ) (u : SingleLattice) :
         332 * c 0 ≤ (u.2 : ℝ) ∧ (u.2 : ℝ) ≤ 332 * c 0 + (k : ℝ) := by
   constructor
   · rintro ⟨y, hyQ, hky⟩
-    rw [mem_Q_iff] at hyQ
+    rw [q17] at hyQ
     rcases hyQ with ⟨w, hw0, hw1, rfl⟩
     let c : Fin 30 → ℝ := fun i => (k : ℝ) * (w (i, 0) + w (i, 1))
     refine ⟨c, ?_, ?_, ?_, ?_, ?_⟩
@@ -751,19 +751,19 @@ private lemma inSingleDilate_iff_real (k : ℕ) (u : SingleLattice) :
     · intro m
       have hm := congrArg (fun x : SingleSpace => x.1 m) hky
       simp only [Prod.smul_fst, Pi.smul_apply, smul_eq_mul, embedSingle] at hm
-      rw [weighted_sum_gen_fst] at hm
+      rw [q19] at hm
       dsimp [c]
       linarith
     · have hs := congrArg Prod.snd hky
       simp only [Prod.smul_snd, smul_eq_mul, embedSingle] at hs
-      rw [weighted_sum_gen_snd] at hs
+      rw [q20] at hs
       have hnn : 0 ≤ (k : ℝ) * ∑ i : Fin 30, w (i, 1) :=
         mul_nonneg (Nat.cast_nonneg k) (Finset.sum_nonneg fun i _ => hw0 (i, 1))
       dsimp [c]
       linarith
     · have hs := congrArg Prod.snd hky
       simp only [Prod.smul_snd, smul_eq_mul, embedSingle] at hs
-      rw [weighted_sum_gen_snd] at hs
+      rw [q20] at hs
       have hle : ∑ i : Fin 30, w (i, 1) ≤ 1 := by
         rw [← hw1, Fintype.sum_prod_type]
         refine Finset.sum_le_sum fun i _ => ?_
@@ -780,7 +780,7 @@ private lemma inSingleDilate_iff_real (k : ℕ) (u : SingleLattice) :
     · have hci0 : ∀ i : Fin 30, c i = 0 := by
         have h : ∑ i : Fin 30, c i = 0 := by simpa using hcsum
         exact fun i => (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => hc0 j)).mp h i (Finset.mem_univ i)
-      refine ⟨generator 0 0, gen_mem_Q 0 0, ?_⟩
+      refine ⟨generator 0 0, q18 0 0, ?_⟩
       ext m
       · simp only [Nat.cast_zero, zero_smul, Prod.fst_zero, Pi.zero_apply, embedSingle]
         have := hcadj m
@@ -811,13 +811,13 @@ private lemma inSingleDilate_iff_real (k : ℕ) (u : SingleLattice) :
       have hw1 : (∑ p, w p) = 1 := by
         rw [Fintype.sum_prod_type]
         simp_rw [Fin.sum_univ_two, hw_pair, ← Finset.sum_div, hcsum, div_self hkne]
-      refine ⟨∑ p, w p • generator p.1 p.2, (mem_Q_iff _).mpr ⟨w, hw0, hw1, rfl⟩, ?_⟩
+      refine ⟨∑ p, w p • generator p.1 p.2, (q17 _).mpr ⟨w, hw0, hw1, rfl⟩, ?_⟩
       ext m
       · simp only [Prod.smul_fst, Pi.smul_apply, smul_eq_mul, embedSingle]
-        rw [weighted_sum_gen_fst, hw_pair, hw_pair, mul_add, mul_div_cancel₀ _ hkne,
+        rw [q19, hw_pair, hw_pair, mul_add, mul_div_cancel₀ _ hkne,
           mul_div_cancel₀ _ hkne, hcadj m]
       · simp only [Prod.smul_snd, smul_eq_mul, embedSingle]
-        rw [weighted_sum_gen_snd, hw_pair]
+        rw [q20, hw_pair]
         have hne : (1 : Fin 2) ≠ 0 := by decide
         have hs1 : (∑ i : Fin 30, w (i, 1)) = α := by
           simp only [w, hne, ↓reduceIte, ← Finset.mul_sum, ← Finset.sum_div, hcsum, div_self hkne,
@@ -827,158 +827,158 @@ private lemma inSingleDilate_iff_real (k : ℕ) (u : SingleLattice) :
         rw [mul_div_cancel₀ _ hkne]
         ring
 
-private def altSumZ (x : Fin 30 → ℤ) : ℕ → ℤ
+private def q37 (x : Fin 30 → ℤ) : ℕ → ℤ
   | 0 => 0
-  | r + 1 => x (fin30 (r + 1)) - altSumZ x r
+  | r + 1 => x (q5 (r + 1)) - q37 x r
 
-private lemma altSumZ_cast (x : Fin 30 → ℤ) :
-    ∀ r : ℕ, (altSumZ x r : ℝ) = altSumR (fun i => (x i : ℝ)) r
-  | 0 => by simp [altSumZ, altSumR]
-  | r + 1 => by simp [altSumZ, altSumR, altSumZ_cast x r]
+private lemma q38 (x : Fin 30 → ℤ) :
+    ∀ r : ℕ, (q37 x r : ℝ) = q22 (fun i => (x i : ℝ)) r
+  | 0 => by simp [q37, q22]
+  | r + 1 => by simp [q37, q22, q38 x r]
 
-private lemma c_eq_altSumR {c x : Fin 30 → ℝ} (h : ∀ m : Fin 30, x m = c (m - 1) + c m) :
-    ∀ r : ℕ, c (fin30 r) = (-1 : ℝ) ^ r * c 0 + altSumR x r
-  | 0 => by simp [fin30, altSumR]
+private lemma q39 {c x : Fin 30 → ℝ} (h : ∀ m : Fin 30, x m = c (m - 1) + c m) :
+    ∀ r : ℕ, c (q5 r) = (-1 : ℝ) ^ r * c 0 + q22 x r
+  | 0 => by simp [q5, q22]
   | r + 1 => by
-    have ih := c_eq_altSumR h r
-    have hstep := h (fin30 (r + 1))
-    rw [fin30_pred_succ] at hstep
-    rw [altSumR, pow_succ]
+    have ih := q39 h r
+    have hstep := h (q5 (r + 1))
+    rw [q9] at hstep
+    rw [q22, pow_succ]
     linarith
 
-private def lowerZ (x : Fin 30 → ℤ) : ℤ :=
-  (Finset.univ.image fun m : Fin 15 => -altSumZ x (2 * m.val)).max'
+private def q40 (x : Fin 30 → ℤ) : ℤ :=
+  (Finset.univ.image fun m : Fin 15 => -q37 x (2 * m.val)).max'
     (Finset.univ_nonempty.image _)
 
-private def upperZ (x : Fin 30 → ℤ) : ℤ :=
-  (Finset.univ.image fun m : Fin 15 => altSumZ x (2 * m.val + 1)).min'
+private def q41 (x : Fin 30 → ℤ) : ℤ :=
+  (Finset.univ.image fun m : Fin 15 => q37 x (2 * m.val + 1)).min'
     (Finset.univ_nonempty.image _)
 
-private lemma neg_altSumZ_le_lowerZ (x : Fin 30 → ℤ) (m : Fin 15) :
-    -altSumZ x (2 * m.val) ≤ lowerZ x := by
-  unfold lowerZ
-  exact Finset.le_max' (Finset.univ.image fun m : Fin 15 => -altSumZ x (2 * m.val))
-    (-altSumZ x (2 * m.val)) (Finset.mem_image_of_mem _ (Finset.mem_univ m))
+private lemma q42 (x : Fin 30 → ℤ) (m : Fin 15) :
+    -q37 x (2 * m.val) ≤ q40 x := by
+  unfold q40
+  exact Finset.le_max' (Finset.univ.image fun m : Fin 15 => -q37 x (2 * m.val))
+    (-q37 x (2 * m.val)) (Finset.mem_image_of_mem _ (Finset.mem_univ m))
 
-private lemma lowerZ_le_iff (x : Fin 30 → ℤ) (t : ℤ) :
-    lowerZ x ≤ t ↔ ∀ m : Fin 15, -altSumZ x (2 * m.val) ≤ t := by
-  simp [lowerZ]
+private lemma q43 (x : Fin 30 → ℤ) (t : ℤ) :
+    q40 x ≤ t ↔ ∀ m : Fin 15, -q37 x (2 * m.val) ≤ t := by
+  simp [q40]
 
-private lemma upperZ_le_altSumZ (x : Fin 30 → ℤ) (m : Fin 15) :
-    upperZ x ≤ altSumZ x (2 * m.val + 1) := by
-  unfold upperZ
-  exact Finset.min'_le (Finset.univ.image fun m : Fin 15 => altSumZ x (2 * m.val + 1))
-    (altSumZ x (2 * m.val + 1)) (Finset.mem_image_of_mem _ (Finset.mem_univ m))
+private lemma q44 (x : Fin 30 → ℤ) (m : Fin 15) :
+    q41 x ≤ q37 x (2 * m.val + 1) := by
+  unfold q41
+  exact Finset.min'_le (Finset.univ.image fun m : Fin 15 => q37 x (2 * m.val + 1))
+    (q37 x (2 * m.val + 1)) (Finset.mem_image_of_mem _ (Finset.mem_univ m))
 
-private lemma le_upperZ_iff (x : Fin 30 → ℤ) (t : ℤ) :
-    t ≤ upperZ x ↔ ∀ m : Fin 15, t ≤ altSumZ x (2 * m.val + 1) := by
-  simp [upperZ]
+private lemma q45 (x : Fin 30 → ℤ) (t : ℤ) :
+    t ≤ q41 x ↔ ∀ m : Fin 15, t ≤ q37 x (2 * m.val + 1) := by
+  simp [q41]
 
-private lemma lowerZ_nonneg (x : Fin 30 → ℤ) : 0 ≤ lowerZ x := by
-  have h := neg_altSumZ_le_lowerZ x 0
-  simpa [altSumZ] using h
+private lemma q46 (x : Fin 30 → ℤ) : 0 ≤ q40 x := by
+  have h := q42 x 0
+  simpa [q37] using h
 
-private lemma exists_eq_lowerZ (x : Fin 30 → ℤ) :
-    ∃ m : Fin 15, lowerZ x = -altSumZ x (2 * m.val) := by
+private lemma q47 (x : Fin 30 → ℤ) :
+    ∃ m : Fin 15, q40 x = -q37 x (2 * m.val) := by
   rcases Finset.mem_image.mp (Finset.max'_mem
-      (Finset.univ.image fun m : Fin 15 => -altSumZ x (2 * m.val))
+      (Finset.univ.image fun m : Fin 15 => -q37 x (2 * m.val))
       (Finset.univ_nonempty.image _)) with ⟨m, _, hm⟩
   exact ⟨m, hm.symm⟩
 
-private lemma exists_eq_upperZ (x : Fin 30 → ℤ) :
-    ∃ m : Fin 15, upperZ x = altSumZ x (2 * m.val + 1) := by
+private lemma q48 (x : Fin 30 → ℤ) :
+    ∃ m : Fin 15, q41 x = q37 x (2 * m.val + 1) := by
   rcases Finset.mem_image.mp (Finset.min'_mem
-      (Finset.univ.image fun m : Fin 15 => altSumZ x (2 * m.val + 1))
+      (Finset.univ.image fun m : Fin 15 => q37 x (2 * m.val + 1))
       (Finset.univ_nonempty.image _)) with ⟨m, _, hm⟩
   exact ⟨m, hm.symm⟩
 
-private lemma inSingleDilate_iff_int (k : ℕ) (u : SingleLattice) :
-    InSingleDilate k u ↔
-      altSumZ u.1 30 = 0 ∧
-      (∑ m : Fin 15, u.1 (oddIdx m)) = (k : ℤ) ∧
-      lowerZ u.1 ≤ upperZ u.1 ∧
-      332 * lowerZ u.1 ≤ u.2 ∧ u.2 ≤ 332 * upperZ u.1 + (k : ℤ) := by
-  rw [inSingleDilate_iff_real]
+private lemma q49 (k : ℕ) (u : SingleLattice) :
+    q34 k u ↔
+      q37 u.1 30 = 0 ∧
+      (∑ m : Fin 15, u.1 (q7 m)) = (k : ℤ) ∧
+      q40 u.1 ≤ q41 u.1 ∧
+      332 * q40 u.1 ≤ u.2 ∧ u.2 ≤ 332 * q41 u.1 + (k : ℤ) := by
+  rw [q36]
   constructor
   · rintro ⟨c, hc0, hcsum, hcadj, hz1, hz2⟩
-    have hc_eq := c_eq_altSumR hcadj
-    have h30R : altSumR (fun i => (u.1 i : ℝ)) 30 = 0 := by
+    have hc_eq := q39 hcadj
+    have h30R : q22 (fun i => (u.1 i : ℝ)) 30 = 0 := by
       have h := hc_eq 30
-      have hf : fin30 30 = 0 := by decide
+      have hf : q5 30 = 0 := by decide
       rw [hf] at h
       have h1 : (-1 : ℝ) ^ 30 = 1 := by norm_num
       rw [h1, one_mul] at h
       linarith
-    have h30 : altSumZ u.1 30 = 0 := by
-      have : (altSumZ u.1 30 : ℝ) = (0 : ℤ) := by rw [altSumZ_cast, h30R]; simp
+    have h30 : q37 u.1 30 = 0 := by
+      have : (q37 u.1 30 : ℝ) = (0 : ℤ) := by rw [q38, h30R]; simp
       exact Int.cast_injective this
-    have hodd_sumR : (∑ m : Fin 15, (u.1 (oddIdx m) : ℝ)) = (k : ℝ) := by
-      rw [← hcsum, sum_fin30_eq_even_odd]
+    have hodd_sumR : (∑ m : Fin 15, (u.1 (q7 m) : ℝ)) = (k : ℝ) := by
+      rw [← hcsum, q12]
       refine Finset.sum_congr rfl fun m _ => ?_
-      rw [evenIdx_eq_oddIdx_sub_one, ← hcadj]
-    have hodd_sum : (∑ m : Fin 15, u.1 (oddIdx m)) = (k : ℤ) := by
-      have : ((∑ m : Fin 15, u.1 (oddIdx m) : ℤ) : ℝ) = ((k : ℤ) : ℝ) := by
+      rw [q10, ← hcadj]
+    have hodd_sum : (∑ m : Fin 15, u.1 (q7 m)) = (k : ℤ) := by
+      have : ((∑ m : Fin 15, u.1 (q7 m) : ℤ) : ℝ) = ((k : ℤ) : ℝ) := by
         simpa using hodd_sumR
       exact Int.cast_injective this
-    have hL_le : (lowerZ u.1 : ℝ) ≤ c 0 := by
-      rcases exists_eq_lowerZ u.1 with ⟨m, hL⟩
+    have hL_le : (q40 u.1 : ℝ) ≤ c 0 := by
+      rcases q47 u.1 with ⟨m, hL⟩
       rw [hL]
       have hcm := hc_eq (2 * m.val)
       have hpow : (-1 : ℝ) ^ (2 * m.val) = 1 := by rw [pow_mul]; norm_num
-      rw [hpow, one_mul, ← altSumZ_cast] at hcm
-      have hnn := hc0 (fin30 (2 * m.val))
+      rw [hpow, one_mul, ← q38] at hcm
+      have hnn := hc0 (q5 (2 * m.val))
       rw [Int.cast_neg]
       linarith
-    have hU_ge : c 0 ≤ (upperZ u.1 : ℝ) := by
-      rcases exists_eq_upperZ u.1 with ⟨m, hU⟩
+    have hU_ge : c 0 ≤ (q41 u.1 : ℝ) := by
+      rcases q48 u.1 with ⟨m, hU⟩
       rw [hU]
       have hcm := hc_eq (2 * m.val + 1)
       have hpow : (-1 : ℝ) ^ (2 * m.val + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
-      rw [hpow, neg_one_mul, ← altSumZ_cast] at hcm
-      have hnn := hc0 (fin30 (2 * m.val + 1))
+      rw [hpow, neg_one_mul, ← q38] at hcm
+      have hnn := hc0 (q5 (2 * m.val + 1))
       linarith
-    have hLU : lowerZ u.1 ≤ upperZ u.1 := by
-      have : (lowerZ u.1 : ℝ) ≤ (upperZ u.1 : ℝ) := le_trans hL_le hU_ge
+    have hLU : q40 u.1 ≤ q41 u.1 := by
+      have : (q40 u.1 : ℝ) ≤ (q41 u.1 : ℝ) := le_trans hL_le hU_ge
       exact_mod_cast this
-    have hz1' : 332 * lowerZ u.1 ≤ u.2 := by
-      have : ((332 * lowerZ u.1 : ℤ) : ℝ) ≤ (u.2 : ℝ) := by push_cast; linarith
+    have hz1' : 332 * q40 u.1 ≤ u.2 := by
+      have : ((332 * q40 u.1 : ℤ) : ℝ) ≤ (u.2 : ℝ) := by push_cast; linarith
       exact_mod_cast this
-    have hz2' : u.2 ≤ 332 * upperZ u.1 + (k : ℤ) := by
-      have : (u.2 : ℝ) ≤ ((332 * upperZ u.1 + (k : ℤ) : ℤ) : ℝ) := by push_cast; linarith
+    have hz2' : u.2 ≤ 332 * q41 u.1 + (k : ℤ) := by
+      have : (u.2 : ℝ) ≤ ((332 * q41 u.1 + (k : ℤ) : ℤ) : ℝ) := by push_cast; linarith
       exact_mod_cast this
     exact ⟨h30, hodd_sum, hLU, hz1', hz2'⟩
   · rintro ⟨h30, hodd_sum, hLU, hz1, hz2⟩
-    let t : ℝ := max (lowerZ u.1 : ℝ) (((u.2 : ℝ) - (k : ℝ)) / 332)
-    have htL : (lowerZ u.1 : ℝ) ≤ t := le_max_left _ _
-    have htU : t ≤ (upperZ u.1 : ℝ) := by
+    let t : ℝ := max (q40 u.1 : ℝ) (((u.2 : ℝ) - (k : ℝ)) / 332)
+    have htL : (q40 u.1 : ℝ) ≤ t := le_max_left _ _
+    have htU : t ≤ (q41 u.1 : ℝ) := by
       refine max_le (by exact_mod_cast hLU) ?_
       rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 332)]
-      have hz2R : (u.2 : ℝ) ≤ 332 * (upperZ u.1 : ℝ) + (k : ℝ) := by exact_mod_cast hz2
+      have hz2R : (u.2 : ℝ) ≤ 332 * (q41 u.1 : ℝ) + (k : ℝ) := by exact_mod_cast hz2
       linarith
-    let c : Fin 30 → ℝ := fun i => (-1 : ℝ) ^ i.val * t + (altSumZ u.1 i.val : ℝ)
-    have hc0_eq : c 0 = t := by simp [c, altSumZ]
+    let c : Fin 30 → ℝ := fun i => (-1 : ℝ) ^ i.val * t + (q37 u.1 i.val : ℝ)
+    have hc0_eq : c 0 = t := by simp [c, q37]
     have hc_adj : ∀ m : Fin 30, (u.1 m : ℝ) = c (m - 1) + c m := by
       intro m
       by_cases hm0 : m.val = 0
       · have hm : m = 0 := Fin.ext hm0
         subst hm
         have hm1 : ((0 : Fin 30) - 1).val = 29 := by decide
-        have h30' : u.1 0 - altSumZ u.1 29 = 0 := h30
-        have h30R : (u.1 0 : ℝ) - (altSumZ u.1 29 : ℝ) = 0 := by exact_mod_cast h30'
-        have hz0 : altSumZ u.1 0 = 0 := rfl
+        have h30' : u.1 0 - q37 u.1 29 = 0 := h30
+        have h30R : (u.1 0 : ℝ) - (q37 u.1 29 : ℝ) = 0 := by exact_mod_cast h30'
+        have hz0 : q37 u.1 0 = 0 := rfl
         have hpow : (-1 : ℝ) ^ 29 = -1 := by norm_num
         simp only [c, hm1, Fin.val_zero, hz0, pow_zero, one_mul, add_zero, Int.cast_zero, hpow]
         linarith
       · have hpos : 0 < m.val := Nat.pos_of_ne_zero hm0
         set r := m.val - 1
         have hm_eq : m.val = r + 1 := (Nat.sub_add_cancel hpos).symm
-        have hm_fin : m = fin30 (r + 1) := by
-          ext; simp only [fin30, hm_eq]; exact (Nat.mod_eq_of_lt (by omega)).symm
+        have hm_fin : m = q5 (r + 1) := by
+          ext; simp only [q5, hm_eq]; exact (Nat.mod_eq_of_lt (by omega)).symm
         have hm1_val : (m - 1).val = r := by
-          rw [hm_fin, fin30_pred_succ]
-          simp only [fin30]
+          rw [hm_fin, q9]
+          simp only [q5]
           exact Nat.mod_eq_of_lt (by omega)
-        simp only [c, hm1_val, hm_eq, altSumZ, pow_succ, Int.cast_sub]
+        simp only [c, hm1_val, hm_eq, q37, pow_succ, Int.cast_sub]
         rw [← hm_fin]
         ring
     refine ⟨c, ?_, ?_, hc_adj, ?_, ?_⟩
@@ -987,28 +987,28 @@ private lemma inSingleDilate_iff_int (k : ℕ) (u : SingleLattice) :
       · let m : Fin 15 := ⟨i.val / 2, by omega⟩
         have hi : i.val = 2 * m.val := by simp [m]; omega
         have hpow : (-1 : ℝ) ^ (2 * m.val) = 1 := by rw [pow_mul]; norm_num
-        have hle : (-altSumZ u.1 (2 * m.val) : ℝ) ≤ (lowerZ u.1 : ℝ) := by
-          have := neg_altSumZ_le_lowerZ u.1 m
+        have hle : (-q37 u.1 (2 * m.val) : ℝ) ≤ (q40 u.1 : ℝ) := by
+          have := q42 u.1 m
           exact_mod_cast this
         simp only [c, hi, hpow, one_mul]
         linarith
       · let m : Fin 15 := ⟨i.val / 2, by omega⟩
         have hi : i.val = 2 * m.val + 1 := by simp [m]; omega
         have hpow : (-1 : ℝ) ^ (2 * m.val + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
-        have hle : (upperZ u.1 : ℝ) ≤ (altSumZ u.1 (2 * m.val + 1) : ℝ) := by
-          have := upperZ_le_altSumZ u.1 m
+        have hle : (q41 u.1 : ℝ) ≤ (q37 u.1 (2 * m.val + 1) : ℝ) := by
+          have := q44 u.1 m
           exact_mod_cast this
         simp only [c, hi, hpow, neg_one_mul]
         linarith
-    · rw [sum_fin30_eq_even_odd]
-      have hpair : ∀ m : Fin 15, c (evenIdx m) + c (oddIdx m) = (u.1 (oddIdx m) : ℝ) := by
+    · rw [q12]
+      have hpair : ∀ m : Fin 15, c (q6 m) + c (q7 m) = (u.1 (q7 m) : ℝ) := by
         intro m
-        rw [evenIdx_eq_oddIdx_sub_one, ← hc_adj]
+        rw [q10, ← hc_adj]
       simp_rw [hpair]
       exact_mod_cast hodd_sum
     · rw [hc0_eq]
-      have hz1R : 332 * (lowerZ u.1 : ℝ) ≤ (u.2 : ℝ) := by exact_mod_cast hz1
-      have h1 : (lowerZ u.1 : ℝ) ≤ (u.2 : ℝ) / 332 := by linarith
+      have hz1R : 332 * (q40 u.1 : ℝ) ≤ (u.2 : ℝ) := by exact_mod_cast hz1
+      have h1 : (q40 u.1 : ℝ) ≤ (u.2 : ℝ) / 332 := by linarith
       have h2 : ((u.2 : ℝ) - (k : ℝ)) / 332 ≤ (u.2 : ℝ) / 332 := by
         have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
         linarith
@@ -1020,52 +1020,52 @@ private lemma inSingleDilate_iff_int (k : ℕ) (u : SingleLattice) :
 
 /-! ### Part 3: Very ample (HasDecomposition for all k ≥ 332) -/
 
-private def genLat (i : Fin 30) (j : Fin 2) : SingleLattice :=
+private def q50 (i : Fin 30) (j : Fin 2) : SingleLattice :=
   (fun k => (if k = i then 1 else 0) + (if k = i + 1 then 1 else 0),
     (if i = 0 then 332 else 0) + (j.val : ℤ))
 
-private lemma embedSingle_genLat (i : Fin 30) (j : Fin 2) :
-    embedSingle (genLat i j) = generator i j := by
+private lemma q51 (i : Fin 30) (j : Fin 2) :
+    embedSingle (q50 i j) = generator i j := by
   ext k
-  · simp [embedSingle, genLat, generator]
-  · simp [embedSingle, genLat, generator]
+  · simp [embedSingle, q50, generator]
+  · simp [embedSingle, q50, generator]
 
-private lemma decompose_single {k : ℕ} (hk : 332 ≤ k) (u : SingleLattice)
-    (hu : InSingleDilate k u) :
+private lemma q52 {k : ℕ} (hk : 332 ≤ k) (u : SingleLattice)
+    (hu : q34 k u) :
     ∃ v : Fin k → SingleLattice,
       (∀ r : Fin k, embedSingle (v r) ∈ Q) ∧ (∑ r : Fin k, v r) = u := by
-  rw [inSingleDilate_iff_int] at hu
+  rw [q49] at hu
   rcases hu with ⟨h30, hodd_sum, hLU, hz1, hz2⟩
-  let t₀ : ℤ := min (upperZ u.1) (u.2 / 332)
-  have htL : lowerZ u.1 ≤ t₀ := by
+  let t₀ : ℤ := min (q41 u.1) (u.2 / 332)
+  have htL : q40 u.1 ≤ t₀ := by
     refine le_min hLU ?_
     omega
-  have htU : t₀ ≤ upperZ u.1 := min_le_left _ _
+  have htU : t₀ ≤ q41 u.1 := min_le_left _ _
   have hzt1 : 332 * t₀ ≤ u.2 := by
     have h1 : t₀ ≤ u.2 / 332 := min_le_right _ _
     omega
   have hzt2 : u.2 ≤ 332 * t₀ + (k : ℤ) := by
-    by_cases h : upperZ u.1 ≤ u.2 / 332
-    · have : t₀ = upperZ u.1 := min_eq_left h
+    by_cases h : q41 u.1 ≤ u.2 / 332
+    · have : t₀ = q41 u.1 := min_eq_left h
       rw [this]
       exact hz2
     · have : t₀ = u.2 / 332 := min_eq_right (le_of_not_ge h)
       rw [this]
       omega
-  let cZ : Fin 30 → ℤ := fun i => (-1 : ℤ) ^ i.val * t₀ + altSumZ u.1 i.val
+  let cZ : Fin 30 → ℤ := fun i => (-1 : ℤ) ^ i.val * t₀ + q37 u.1 i.val
   have hcZ_nonneg : ∀ i : Fin 30, 0 ≤ cZ i := by
     intro i
     by_cases hev : i.val % 2 = 0
     · let m : Fin 15 := ⟨i.val / 2, by omega⟩
       have hi : i.val = 2 * m.val := by simp [m]; omega
       have hpow : (-1 : ℤ) ^ (2 * m.val) = 1 := by rw [pow_mul]; norm_num
-      have hle := neg_altSumZ_le_lowerZ u.1 m
+      have hle := q42 u.1 m
       simp only [cZ, hi, hpow, one_mul]
       omega
     · let m : Fin 15 := ⟨i.val / 2, by omega⟩
       have hi : i.val = 2 * m.val + 1 := by simp [m]; omega
       have hpow : (-1 : ℤ) ^ (2 * m.val + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
-      have hle := upperZ_le_altSumZ u.1 m
+      have hle := q44 u.1 m
       simp only [cZ, hi, hpow, neg_one_mul]
       omega
   let c : Fin 30 → ℕ := fun i => (cZ i).toNat
@@ -1077,33 +1077,33 @@ private lemma decompose_single {k : ℕ} (hk : 332 ≤ k) (u : SingleLattice)
     · have hm : m = 0 := Fin.ext hm0
       subst hm
       have hm1 : ((0 : Fin 30) - 1).val = 29 := by decide
-      have h30' : u.1 0 - altSumZ u.1 29 = 0 := h30
-      have hz0 : altSumZ u.1 0 = 0 := rfl
+      have h30' : u.1 0 - q37 u.1 29 = 0 := h30
+      have hz0 : q37 u.1 0 = 0 := rfl
       have hpow : (-1 : ℤ) ^ 29 = -1 := by norm_num
       simp only [cZ, hm1, Fin.val_zero, hz0, pow_zero, one_mul, add_zero, hpow]
       omega
     · have hpos : 0 < m.val := Nat.pos_of_ne_zero hm0
       set r := m.val - 1
       have hm_eq : m.val = r + 1 := (Nat.sub_add_cancel hpos).symm
-      have hm_fin : m = fin30 (r + 1) := by
-        ext; simp only [fin30, hm_eq]; exact (Nat.mod_eq_of_lt (by omega)).symm
+      have hm_fin : m = q5 (r + 1) := by
+        ext; simp only [q5, hm_eq]; exact (Nat.mod_eq_of_lt (by omega)).symm
       have hm1_val : (m - 1).val = r := by
-        rw [hm_fin, fin30_pred_succ]
-        simp only [fin30]
+        rw [hm_fin, q9]
+        simp only [q5]
         exact Nat.mod_eq_of_lt (by omega)
-      simp only [cZ, hm1_val, hm_eq, altSumZ, pow_succ]
+      simp only [cZ, hm1_val, hm_eq, q37, pow_succ]
       rw [← hm_fin]
       ring
   have hcsum : (∑ i : Fin 30, c i) = k := by
     have hZ : ((∑ i : Fin 30, c i : ℕ) : ℤ) = (k : ℤ) := by
-      rw [Nat.cast_sum, sum_fin30_eq_even_odd]
-      have hpair : ∀ m : Fin 15, (c (evenIdx m) : ℤ) + (c (oddIdx m) : ℤ) = u.1 (oddIdx m) := by
+      rw [Nat.cast_sum, q12]
+      have hpair : ∀ m : Fin 15, (c (q6 m) : ℤ) + (c (q7 m) : ℤ) = u.1 (q7 m) := by
         intro m
-        rw [evenIdx_eq_oddIdx_sub_one, hc_adj]
+        rw [q10, hc_adj]
       simp_rw [hpair]
       exact hodd_sum
     exact Int.ofNat.inj hZ
-  have hc0 : (c 0 : ℤ) = t₀ := by simp [hc_cast, cZ, altSumZ]
+  have hc0 : (c 0 : ℤ) = t₀ := by simp [hc_cast, cZ, q37]
   let s : ℕ := (u.2 - 332 * t₀).toNat
   have hs_cast : (s : ℤ) = u.2 - 332 * t₀ := Int.toNat_of_nonneg (by omega)
   have hs_le : s ≤ k := by omega
@@ -1111,9 +1111,9 @@ private lemma decompose_single {k : ℕ} (hk : 332 ≤ k) (u : SingleLattice)
     Fintype.equivFinOfCardEq (by simp [Fintype.card_sigma, hcsum])
   let idx : Fin k → Fin 30 := fun r => (e.symm r).1
   let jfn : Fin k → Fin 2 := fun r => if r.val < s then 1 else 0
-  refine ⟨fun r => genLat (idx r) (jfn r), fun r => ?_, ?_⟩
-  · rw [embedSingle_genLat]
-    exact gen_mem_Q _ _
+  refine ⟨fun r => q50 (idx r) (jfn r), fun r => ?_, ?_⟩
+  · rw [q51]
+    exact q18 _ _
   · have hsum_idx : ∀ g : Fin 30 → ℤ, (∑ r : Fin k, g (idx r)) = ∑ i : Fin 30, (c i : ℤ) * g i := by
       intro g
       have h1 : (∑ r : Fin k, g (idx r)) = ∑ x : (Σ i : Fin 30, Fin (c i)), g x.1 := by
@@ -1123,7 +1123,7 @@ private lemma decompose_single {k : ℕ} (hk : 332 ≤ k) (u : SingleLattice)
       simp [Finset.sum_const]
     ext m
     · rw [Prod.fst_sum, Finset.sum_apply]
-      simp only [genLat]
+      simp only [q50]
       rw [hsum_idx (fun i => (if m = i then (1 : ℤ) else 0) + (if m = i + 1 then 1 else 0))]
       simp_rw [mul_add, Finset.sum_add_distrib]
       have hs1 : (∑ i : Fin 30, (c i : ℤ) * (if m = i then 1 else 0)) = (c m : ℤ) := by
@@ -1141,7 +1141,7 @@ private lemma decompose_single {k : ℕ} (hk : 332 ≤ k) (u : SingleLattice)
         · intro h; exact absurd (Finset.mem_univ (m - 1)) h
       rw [hs1, hs2, add_comm, hc_adj m]
     · rw [Prod.snd_sum]
-      simp only [genLat, Finset.sum_add_distrib]
+      simp only [q50, Finset.sum_add_distrib]
       rw [hsum_idx (fun i => if i = 0 then (332 : ℤ) else 0)]
       have hs0 : (∑ i : Fin 30, (c i : ℤ) * (if i = 0 then (332 : ℤ) else 0)) = 332 * (c 0 : ℤ) := by
         rw [Finset.sum_eq_single 0]
@@ -1169,55 +1169,55 @@ private lemma decompose_single {k : ℕ} (hk : 332 ≤ k) (u : SingleLattice)
       rw [hs0, hc0, hsj, hs_cast]
       ring
 
-private lemma very_ample : ∃ N : ℕ, 0 < N ∧ ∀ k : ℕ, N ≤ k → HasDecomposition k := by
+private lemma q53 : ∃ N : ℕ, 0 < N ∧ ∀ k : ℕ, N ≤ k → HasDecomposition k := by
   refine ⟨332, by decide, fun k hk z hz => ?_⟩
-  rw [inDilate_iff] at hz
-  rcases decompose_single hk z.1 hz.1 with ⟨v₁, hv₁Q, hv₁sum⟩
-  rcases decompose_single hk z.2 hz.2 with ⟨v₂, hv₂Q, hv₂sum⟩
+  rw [q35] at hz
+  rcases q52 hk z.1 hz.1 with ⟨v₁, hv₁Q, hv₁sum⟩
+  rcases q52 hk z.2 hz.2 with ⟨v₂, hv₂Q, hv₂sum⟩
   refine ⟨fun r => (v₁ r, v₂ r), fun r => ⟨hv₁Q r, hv₂Q r⟩, ?_⟩
   exact Prod.ext (by simpa [Prod.fst_sum] using hv₁sum) (by simpa [Prod.snd_sum] using hv₂sum)
 
 /-! ### Part 4: Failure of IDP at k = 15 -/
 
-private lemma single_lattice_snd_band (u : SingleLattice) (hu : embedSingle u ∈ Q) :
+private lemma q54 (u : SingleLattice) (hu : embedSingle u ∈ Q) :
     ∃ b : ℕ, 332 * (b : ℤ) ≤ u.2 ∧ u.2 ≤ 332 * (b : ℤ) + 1 := by
-  have h1 : InSingleDilate 1 u := ⟨embedSingle u, hu, by simp⟩
-  rw [inSingleDilate_iff_int] at h1
+  have h1 : q34 1 u := ⟨embedSingle u, hu, by simp⟩
+  rw [q49] at h1
   rcases h1 with ⟨_, hodd_sum, hLU, hz1, hz2⟩
-  have h15 : 15 * (upperZ u.1 - lowerZ u.1) ≤ 1 := by
-    have hdiff : ∀ m : Fin 15, upperZ u.1 - lowerZ u.1 ≤ u.1 (oddIdx m) := by
+  have h15 : 15 * (q41 u.1 - q40 u.1) ≤ 1 := by
+    have hdiff : ∀ m : Fin 15, q41 u.1 - q40 u.1 ≤ u.1 (q7 m) := by
       intro m
-      have hL := neg_altSumZ_le_lowerZ u.1 m
-      have hU := upperZ_le_altSumZ u.1 m
-      have hf : fin30 (2 * m.val + 1) = oddIdx m := by
+      have hL := q42 u.1 m
+      have hU := q44 u.1 m
+      have hf : q5 (2 * m.val + 1) = q7 m := by
         ext
-        simp only [fin30, oddIdx]
+        simp only [q5, q7]
         exact Nat.mod_eq_of_lt (by omega)
-      have hstep : altSumZ u.1 (2 * m.val + 1) = u.1 (oddIdx m) - altSumZ u.1 (2 * m.val) := by
-        rw [altSumZ, hf]
+      have hstep : q37 u.1 (2 * m.val + 1) = u.1 (q7 m) - q37 u.1 (2 * m.val) := by
+        rw [q37, hf]
       omega
     have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin 15))) (fun m _ => hdiff m)
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hodd_sum] at hsum
     simpa using hsum
-  have heq : upperZ u.1 = lowerZ u.1 := by omega
-  have hnn : 0 ≤ lowerZ u.1 := lowerZ_nonneg u.1
-  refine ⟨(lowerZ u.1).toNat, ?_, ?_⟩
+  have heq : q41 u.1 = q40 u.1 := by omega
+  have hnn : 0 ≤ q40 u.1 := q46 u.1
+  refine ⟨(q40 u.1).toNat, ?_, ?_⟩
   · rw [Int.toNat_of_nonneg hnn]; exact hz1
   · rw [Int.toNat_of_nonneg hnn, ← heq]; exact hz2
 
-private lemma not_idp : ∃ k : ℕ, 2 ≤ k ∧ ¬ HasDecomposition k := by
+private lemma q55 : ∃ k : ℕ, 2 ≤ k ∧ ¬ HasDecomposition k := by
   refine ⟨15, by decide, fun hdec => ?_⟩
   let u₀ : SingleLattice := (fun _ => 1, 166)
-  have hu₀ : InSingleDilate 15 u₀ := by
-    rw [inSingleDilate_iff_real]
+  have hu₀ : q34 15 u₀ := by
+    rw [q36]
     refine ⟨fun _ => (1 / 2 : ℝ), fun _ => by norm_num, ?_, fun _ => by norm_num [u₀],
       by norm_num [u₀], by norm_num [u₀]⟩
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     norm_num
-  have hz₀ : InDilate 15 (u₀, u₀) := (inDilate_iff 15 (u₀, u₀)).mpr ⟨hu₀, hu₀⟩
+  have hz₀ : InDilate 15 (u₀, u₀) := (q35 15 (u₀, u₀)).mpr ⟨hu₀, hu₀⟩
   rcases hdec (u₀, u₀) hz₀ with ⟨v, hvQ, hvsum⟩
   have hband : ∀ r : Fin 15, ∃ b : ℕ, 332 * (b : ℤ) ≤ (v r).1.2 ∧ (v r).1.2 ≤ 332 * (b : ℤ) + 1 :=
-    fun r => single_lattice_snd_band (v r).1 (hvQ r).1
+    fun r => q54 (v r).1 (hvQ r).1
   choose b hb1 hb2 using hband
   have hsum_snd : (∑ r : Fin 15, (v r).1.2) = 166 := by
     have h := congrArg (fun p : LatticePoint => p.1.2) hvsum
@@ -1234,31 +1234,31 @@ private lemma not_idp : ∃ k : ℕ, 2 ≤ k ∧ ¬ HasDecomposition k := by
 
 /-! ### Part 5: Exact Ehrhart counts for k ≤ 27 and non-unimodality of h* -/
 
-private def compFinset (n k : ℕ) : Finset (Fin n → ℕ) :=
+private def q56 (n k : ℕ) : Finset (Fin n → ℕ) :=
   (Fintype.piFinset fun _ : Fin n => Finset.range (k + 1)).filter (fun c => ∑ i, c i = k)
 
-private lemma mem_compFinset {n k : ℕ} {c : Fin n → ℕ} :
-    c ∈ compFinset n k ↔ (∑ i : Fin n, c i) = k := by
-  simp only [compFinset, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range,
+private lemma q57 {n k : ℕ} {c : Fin n → ℕ} :
+    c ∈ q56 n k ↔ (∑ i : Fin n, c i) = k := by
+  simp only [q56, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range,
     and_iff_right_iff_imp]
   intro hsum i
   have hle : c i ≤ ∑ j : Fin n, c j := Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
   omega
 
-private lemma hockey_stick (n : ℕ) :
+private lemma q58 (n : ℕ) :
     ∀ k : ℕ, (∑ m ∈ Finset.range (k + 1), Nat.choose (m + n) n) = Nat.choose (k + n + 1) (n + 1)
   | 0 => by simp
   | k + 1 => by
-    rw [Finset.sum_range_succ, hockey_stick n k]
+    rw [Finset.sum_range_succ, q58 n k]
     have h1 : k + 1 + n = k + n + 1 := by omega
     rw [h1, Nat.choose_succ_succ (k + n + 1) n, add_comm]
 
-private lemma card_compFinset :
-    ∀ (n k : ℕ), (compFinset (n + 1) k).card = Nat.choose (k + n) n
+private lemma q59 :
+    ∀ (n k : ℕ), (q56 (n + 1) k).card = Nat.choose (k + n) n
   | 0, k => by
-    have h : compFinset 1 k = {fun _ : Fin 1 => k} := by
+    have h : q56 1 k = {fun _ : Fin 1 => k} := by
       ext c
-      simp only [mem_compFinset, Finset.mem_singleton, Fin.sum_univ_one]
+      simp only [q57, Finset.mem_singleton, Fin.sum_univ_one]
       constructor
       · intro hc
         ext i
@@ -1269,11 +1269,11 @@ private lemma card_compFinset :
   | n + 1, k => by
     let fcons : ℕ → (Fin (n + 1) → ℕ) → (Fin (n + 2) → ℕ) :=
       fun j c' => Fin.cons (α := fun _ => ℕ) j c'
-    have hsplit : compFinset (n + 2) k =
+    have hsplit : q56 (n + 2) k =
         (Finset.range (k + 1)).biUnion fun j =>
-          (compFinset (n + 1) (k - j)).image (fcons j) := by
+          (q56 (n + 1) (k - j)).image (fcons j) := by
       ext c
-      simp only [mem_compFinset, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image]
+      simp only [q57, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image]
       constructor
       · intro hc
         rw [Fin.sum_univ_succ] at hc
@@ -1290,10 +1290,10 @@ private lemma card_compFinset :
         omega
     rw [hsplit, Finset.card_biUnion]
     · have hterm : ∀ j ∈ Finset.range (k + 1),
-          ((compFinset (n + 1) (k - j)).image (fcons j)).card = Nat.choose (k - j + n) n := by
+          ((q56 (n + 1) (k - j)).image (fcons j)).card = Nat.choose (k - j + n) n := by
         intro j _
         rw [Finset.card_image_of_injective]
-        · exact card_compFinset n (k - j)
+        · exact q59 n (k - j)
         · intro a b hab
           have := congrArg Fin.tail hab
           simpa [fcons] using this
@@ -1312,7 +1312,7 @@ private lemma card_compFinset :
           have := Finset.mem_range.mp hm
           exact ⟨k - m, Finset.mem_range.mpr (by omega), by omega⟩
         · intro j _; rfl
-      rw [hrefl, hockey_stick n k, add_assoc]
+      rw [hrefl, q58 n k, add_assoc]
     · intro j₁ _ j₂ _ hne
       dsimp only [Function.onFun]
       rw [Finset.disjoint_left]
@@ -1323,171 +1323,171 @@ private lemma card_compFinset :
       simp [fcons] at h0
       exact hne h0.symm
 
-private def allEvenPos (k : ℕ) : Finset (Fin 30 → ℕ) :=
-  (compFinset 30 k).filter (fun c => ∀ m : Fin 15, 1 ≤ c (evenIdx m))
+private def q60 (k : ℕ) : Finset (Fin 30 → ℕ) :=
+  (q56 30 k).filter (fun c => ∀ m : Fin 15, 1 ≤ c (q6 m))
 
-private def allOddPos (k : ℕ) : Finset (Fin 30 → ℕ) :=
-  (compFinset 30 k).filter (fun c => ∀ m : Fin 15, 1 ≤ c (oddIdx m))
+private def q61 (k : ℕ) : Finset (Fin 30 → ℕ) :=
+  (q56 30 k).filter (fun c => ∀ m : Fin 15, 1 ≤ c (q7 m))
 
-private def canonFinset (k : ℕ) : Finset (Fin 30 → ℕ) :=
-  (compFinset 30 k).filter (fun c => ∃ m : Fin 15, c (evenIdx m) = 0)
+private def q62 (k : ℕ) : Finset (Fin 30 → ℕ) :=
+  (q56 30 k).filter (fun c => ∃ m : Fin 15, c (q6 m) = 0)
 
-private lemma card_allEvenPos (k : ℕ) : (allEvenPos k).card = Nat.choose (k + 14) 29 := by
+private lemma q63 (k : ℕ) : (q60 k).card = Nat.choose (k + 14) 29 := by
   by_cases hk : k < 15
-  · have hemp : allEvenPos k = ∅ := by
+  · have hemp : q60 k = ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
       intro c hc
-      simp only [allEvenPos, Finset.mem_filter, mem_compFinset] at hc
+      simp only [q60, Finset.mem_filter, q57] at hc
       have hsum : 15 ≤ ∑ i : Fin 30, c i := by
-        rw [sum_fin30_eq_even_odd]
+        rw [q12]
         calc 15 = ∑ _m : Fin 15, 1 := by simp
-          _ ≤ ∑ m : Fin 15, (c (evenIdx m) + c (oddIdx m)) :=
+          _ ≤ ∑ m : Fin 15, (c (q6 m) + c (q7 m)) :=
               Finset.sum_le_sum fun m _ => by have := hc.2 m; omega
       omega
     rw [hemp, Finset.card_empty, Nat.choose_eq_zero_of_lt (by omega)]
   · have hge : 15 ≤ k := Nat.le_of_not_lt hk
-    have hcard : (allEvenPos k).card = (compFinset 30 (k - 15)).card := by
+    have hcard : (q60 k).card = (q56 30 (k - 15)).card := by
       refine Finset.card_bij (fun c _ => fun i : Fin 30 => if i.val % 2 = 0 then c i - 1 else c i)
         ?_ ?_ ?_
       · intro c hc
-        simp only [allEvenPos, Finset.mem_filter, mem_compFinset] at hc ⊢
-        rw [sum_fin30_eq_even_odd]
+        simp only [q60, Finset.mem_filter, q57] at hc ⊢
+        rw [q12]
         have heq : (∑ m : Fin 15,
-            ((if (evenIdx m).val % 2 = 0 then c (evenIdx m) - 1 else c (evenIdx m)) +
-             (if (oddIdx m).val % 2 = 0 then c (oddIdx m) - 1 else c (oddIdx m)))) + 15 =
-            ∑ m : Fin 15, (c (evenIdx m) + c (oddIdx m)) := by
+            ((if (q6 m).val % 2 = 0 then c (q6 m) - 1 else c (q6 m)) +
+             (if (q7 m).val % 2 = 0 then c (q7 m) - 1 else c (q7 m)))) + 15 =
+            ∑ m : Fin 15, (c (q6 m) + c (q7 m)) := by
           have h15 : (15 : ℕ) = ∑ _m : Fin 15, 1 := by simp
           conv_lhs => arg 2; rw [h15]
           rw [← Finset.sum_add_distrib]
           refine Finset.sum_congr rfl fun m _ => ?_
-          have he : (evenIdx m).val % 2 = 0 := by simp [evenIdx]
-          have ho : ¬ (oddIdx m).val % 2 = 0 := by simp [oddIdx]
+          have he : (q6 m).val % 2 = 0 := by simp [q6]
+          have ho : ¬ (q7 m).val % 2 = 0 := by simp [q7]
           simp only [he, ho, ↓reduceIte]
           have := hc.2 m
           omega
-        rw [← sum_fin30_eq_even_odd, hc.1] at heq
+        rw [← q12, hc.1] at heq
         omega
       · intro c₁ hc₁ c₂ hc₂ h
-        simp only [allEvenPos, Finset.mem_filter] at hc₁ hc₂
+        simp only [q60, Finset.mem_filter] at hc₁ hc₂
         ext i
         have hi := congrFun h i
         by_cases he : i.val % 2 = 0
         · simp only [he, ↓reduceIte] at hi
           let m : Fin 15 := ⟨i.val / 2, by omega⟩
-          have hm : evenIdx m = i := by ext; simp [evenIdx, m]; omega
+          have hm : q6 m = i := by ext; simp [q6, m]; omega
           have h1 := hc₁.2 m; have h2 := hc₂.2 m
           rw [hm] at h1 h2
           omega
         · simpa [he] using hi
       · intro d hd
-        rw [mem_compFinset] at hd
+        rw [q57] at hd
         refine ⟨fun i : Fin 30 => if i.val % 2 = 0 then d i + 1 else d i, ?_, ?_⟩
-        · simp only [allEvenPos, Finset.mem_filter, mem_compFinset]
+        · simp only [q60, Finset.mem_filter, q57]
           refine ⟨?_, fun m => ?_⟩
-          · rw [sum_fin30_eq_even_odd]
+          · rw [q12]
             have heq : (∑ m : Fin 15,
-                ((if (evenIdx m).val % 2 = 0 then d (evenIdx m) + 1 else d (evenIdx m)) +
-                 (if (oddIdx m).val % 2 = 0 then d (oddIdx m) + 1 else d (oddIdx m)))) =
-                (∑ m : Fin 15, (d (evenIdx m) + d (oddIdx m))) + 15 := by
+                ((if (q6 m).val % 2 = 0 then d (q6 m) + 1 else d (q6 m)) +
+                 (if (q7 m).val % 2 = 0 then d (q7 m) + 1 else d (q7 m)))) =
+                (∑ m : Fin 15, (d (q6 m) + d (q7 m))) + 15 := by
               have h15 : (15 : ℕ) = ∑ _m : Fin 15, 1 := by simp
               conv_rhs => arg 2; rw [h15]
               rw [← Finset.sum_add_distrib]
               refine Finset.sum_congr rfl fun m _ => ?_
-              have he : (evenIdx m).val % 2 = 0 := by simp [evenIdx]
-              have ho : ¬ (oddIdx m).val % 2 = 0 := by simp [oddIdx]
+              have he : (q6 m).val % 2 = 0 := by simp [q6]
+              have ho : ¬ (q7 m).val % 2 = 0 := by simp [q7]
               simp only [he, ho, ↓reduceIte]
               omega
-            rw [heq, ← sum_fin30_eq_even_odd, hd]
+            rw [heq, ← q12, hd]
             omega
-          · have he : (evenIdx m).val % 2 = 0 := by simp [evenIdx]
+          · have he : (q6 m).val % 2 = 0 := by simp [q6]
             simp only [he, ↓reduceIte]
             omega
         · ext i
           by_cases he : i.val % 2 = 0 <;> simp [he]
-    rw [hcard, card_compFinset 29 (k - 15)]
+    rw [hcard, q59 29 (k - 15)]
     congr 1; omega
 
-private lemma card_allOddPos (k : ℕ) : (allOddPos k).card = Nat.choose (k + 14) 29 := by
+private lemma q64 (k : ℕ) : (q61 k).card = Nat.choose (k + 14) 29 := by
   by_cases hk : k < 15
-  · have hemp : allOddPos k = ∅ := by
+  · have hemp : q61 k = ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
       intro c hc
-      simp only [allOddPos, Finset.mem_filter, mem_compFinset] at hc
+      simp only [q61, Finset.mem_filter, q57] at hc
       have hsum : 15 ≤ ∑ i : Fin 30, c i := by
-        rw [sum_fin30_eq_even_odd]
+        rw [q12]
         calc 15 = ∑ _m : Fin 15, 1 := by simp
-          _ ≤ ∑ m : Fin 15, (c (evenIdx m) + c (oddIdx m)) :=
+          _ ≤ ∑ m : Fin 15, (c (q6 m) + c (q7 m)) :=
               Finset.sum_le_sum fun m _ => by have := hc.2 m; omega
       omega
     rw [hemp, Finset.card_empty, Nat.choose_eq_zero_of_lt (by omega)]
   · have hge : 15 ≤ k := Nat.le_of_not_lt hk
-    have hcard : (allOddPos k).card = (compFinset 30 (k - 15)).card := by
+    have hcard : (q61 k).card = (q56 30 (k - 15)).card := by
       refine Finset.card_bij (fun c _ => fun i : Fin 30 => if i.val % 2 = 0 then c i else c i - 1)
         ?_ ?_ ?_
       · intro c hc
-        simp only [allOddPos, Finset.mem_filter, mem_compFinset] at hc ⊢
-        rw [sum_fin30_eq_even_odd]
+        simp only [q61, Finset.mem_filter, q57] at hc ⊢
+        rw [q12]
         have heq : (∑ m : Fin 15,
-            ((if (evenIdx m).val % 2 = 0 then c (evenIdx m) else c (evenIdx m) - 1) +
-             (if (oddIdx m).val % 2 = 0 then c (oddIdx m) else c (oddIdx m) - 1))) + 15 =
-            ∑ m : Fin 15, (c (evenIdx m) + c (oddIdx m)) := by
+            ((if (q6 m).val % 2 = 0 then c (q6 m) else c (q6 m) - 1) +
+             (if (q7 m).val % 2 = 0 then c (q7 m) else c (q7 m) - 1))) + 15 =
+            ∑ m : Fin 15, (c (q6 m) + c (q7 m)) := by
           have h15 : (15 : ℕ) = ∑ _m : Fin 15, 1 := by simp
           conv_lhs => arg 2; rw [h15]
           rw [← Finset.sum_add_distrib]
           refine Finset.sum_congr rfl fun m _ => ?_
-          have he : (evenIdx m).val % 2 = 0 := by simp [evenIdx]
-          have ho : ¬ (oddIdx m).val % 2 = 0 := by simp [oddIdx]
+          have he : (q6 m).val % 2 = 0 := by simp [q6]
+          have ho : ¬ (q7 m).val % 2 = 0 := by simp [q7]
           simp only [he, ho, ↓reduceIte]
           have := hc.2 m
           omega
-        rw [← sum_fin30_eq_even_odd, hc.1] at heq
+        rw [← q12, hc.1] at heq
         omega
       · intro c₁ hc₁ c₂ hc₂ h
-        simp only [allOddPos, Finset.mem_filter] at hc₁ hc₂
+        simp only [q61, Finset.mem_filter] at hc₁ hc₂
         ext i
         have hi := congrFun h i
         by_cases he : i.val % 2 = 0
         · simpa [he] using hi
         · simp only [he, ↓reduceIte] at hi
           let m : Fin 15 := ⟨i.val / 2, by omega⟩
-          have hm : oddIdx m = i := by ext; simp [oddIdx, m]; omega
+          have hm : q7 m = i := by ext; simp [q7, m]; omega
           have h1 := hc₁.2 m; have h2 := hc₂.2 m
           rw [hm] at h1 h2
           omega
       · intro d hd
-        rw [mem_compFinset] at hd
+        rw [q57] at hd
         refine ⟨fun i : Fin 30 => if i.val % 2 = 0 then d i else d i + 1, ?_, ?_⟩
-        · simp only [allOddPos, Finset.mem_filter, mem_compFinset]
+        · simp only [q61, Finset.mem_filter, q57]
           refine ⟨?_, fun m => ?_⟩
-          · rw [sum_fin30_eq_even_odd]
+          · rw [q12]
             have heq : (∑ m : Fin 15,
-                ((if (evenIdx m).val % 2 = 0 then d (evenIdx m) else d (evenIdx m) + 1) +
-                 (if (oddIdx m).val % 2 = 0 then d (oddIdx m) else d (oddIdx m) + 1))) =
-                (∑ m : Fin 15, (d (evenIdx m) + d (oddIdx m))) + 15 := by
+                ((if (q6 m).val % 2 = 0 then d (q6 m) else d (q6 m) + 1) +
+                 (if (q7 m).val % 2 = 0 then d (q7 m) else d (q7 m) + 1))) =
+                (∑ m : Fin 15, (d (q6 m) + d (q7 m))) + 15 := by
               have h15 : (15 : ℕ) = ∑ _m : Fin 15, 1 := by simp
               conv_rhs => arg 2; rw [h15]
               rw [← Finset.sum_add_distrib]
               refine Finset.sum_congr rfl fun m _ => ?_
-              have he : (evenIdx m).val % 2 = 0 := by simp [evenIdx]
-              have ho : ¬ (oddIdx m).val % 2 = 0 := by simp [oddIdx]
+              have he : (q6 m).val % 2 = 0 := by simp [q6]
+              have ho : ¬ (q7 m).val % 2 = 0 := by simp [q7]
               simp only [he, ho, ↓reduceIte]
               omega
-            rw [heq, ← sum_fin30_eq_even_odd, hd]
+            rw [heq, ← q12, hd]
             omega
-          · have ho : ¬ (oddIdx m).val % 2 = 0 := by simp [oddIdx]
+          · have ho : ¬ (q7 m).val % 2 = 0 := by simp [q7]
             simp only [ho, ↓reduceIte]
             omega
         · ext i
           by_cases he : i.val % 2 = 0 <;> simp [he]
-    rw [hcard, card_compFinset 29 (k - 15)]
+    rw [hcard, q59 29 (k - 15)]
     congr 1; omega
 
-private lemma card_canonFinset (k : ℕ) :
-    (canonFinset k).card + Nat.choose (k + 14) 29 = Nat.choose (k + 29) 29 := by
-  have hsub : allEvenPos k ⊆ compFinset 30 k := Finset.filter_subset _ _
-  have hsdiff : compFinset 30 k \ allEvenPos k = canonFinset k := by
+private lemma q65 (k : ℕ) :
+    (q62 k).card + Nat.choose (k + 14) 29 = Nat.choose (k + 29) 29 := by
+  have hsub : q60 k ⊆ q56 30 k := Finset.filter_subset _ _
+  have hsdiff : q56 30 k \ q60 k = q62 k := by
     ext c
-    simp only [Finset.mem_sdiff, allEvenPos, canonFinset, Finset.mem_filter]
+    simp only [Finset.mem_sdiff, q60, q62, Finset.mem_filter]
     constructor
     · rintro ⟨hc, hnot⟩
       refine ⟨hc, ?_⟩
@@ -1500,298 +1500,298 @@ private lemma card_canonFinset (k : ℕ) :
     · rintro ⟨hc, ⟨m, hm⟩⟩
       exact ⟨hc, fun h => by have := h.2 m; omega⟩
   have hcard := Finset.card_sdiff_add_card_eq_card hsub
-  rw [hsdiff, card_allEvenPos, card_compFinset 29 k] at hcard
+  rw [hsdiff, q63, q59 29 k] at hcard
   exact hcard
 
-private def xOfC (c : Fin 30 → ℕ) : Fin 30 → ℤ :=
+private def q66 (c : Fin 30 → ℕ) : Fin 30 → ℤ :=
   fun m => (c (m - 1) : ℤ) + (c m : ℤ)
 
-private lemma altSumZ_xOfC (c : Fin 30 → ℕ) :
-    ∀ r : ℕ, altSumZ (xOfC c) r = (c (fin30 r) : ℤ) - (-1 : ℤ) ^ r * (c 0 : ℤ)
-  | 0 => by simp [altSumZ, fin30]
+private lemma q67 (c : Fin 30 → ℕ) :
+    ∀ r : ℕ, q37 (q66 c) r = (c (q5 r) : ℤ) - (-1 : ℤ) ^ r * (c 0 : ℤ)
+  | 0 => by simp [q37, q5]
   | r + 1 => by
-    rw [altSumZ, altSumZ_xOfC c r]
-    simp only [xOfC, fin30_pred_succ, pow_succ]
+    rw [q37, q67 c r]
+    simp only [q66, q9, pow_succ]
     ring
 
-private def minOdd (c : Fin 30 → ℕ) : ℕ :=
-  (Finset.univ.image fun m : Fin 15 => c (oddIdx m)).min' (Finset.univ_nonempty.image _)
+private def q68 (c : Fin 30 → ℕ) : ℕ :=
+  (Finset.univ.image fun m : Fin 15 => c (q7 m)).min' (Finset.univ_nonempty.image _)
 
-private lemma minOdd_le (c : Fin 30 → ℕ) (m : Fin 15) : minOdd c ≤ c (oddIdx m) := by
-  unfold minOdd
-  exact Finset.min'_le (Finset.univ.image fun m : Fin 15 => c (oddIdx m))
-    (c (oddIdx m)) (Finset.mem_image_of_mem _ (Finset.mem_univ m))
+private lemma q69 (c : Fin 30 → ℕ) (m : Fin 15) : q68 c ≤ c (q7 m) := by
+  unfold q68
+  exact Finset.min'_le (Finset.univ.image fun m : Fin 15 => c (q7 m))
+    (c (q7 m)) (Finset.mem_image_of_mem _ (Finset.mem_univ m))
 
-private lemma exists_eq_minOdd (c : Fin 30 → ℕ) : ∃ m : Fin 15, minOdd c = c (oddIdx m) := by
+private lemma q70 (c : Fin 30 → ℕ) : ∃ m : Fin 15, q68 c = c (q7 m) := by
   rcases Finset.mem_image.mp (Finset.min'_mem
-      (Finset.univ.image fun m : Fin 15 => c (oddIdx m))
+      (Finset.univ.image fun m : Fin 15 => c (q7 m))
       (Finset.univ_nonempty.image _)) with ⟨m, _, hm⟩
   exact ⟨m, hm.symm⟩
 
-private lemma lowerZ_xOfC {k : ℕ} {c : Fin 30 → ℕ} (hc : c ∈ canonFinset k) :
-    lowerZ (xOfC c) = (c 0 : ℤ) := by
-  simp only [canonFinset, Finset.mem_filter] at hc
+private lemma q71 {k : ℕ} {c : Fin 30 → ℕ} (hc : c ∈ q62 k) :
+    q40 (q66 c) = (c 0 : ℤ) := by
+  simp only [q62, Finset.mem_filter] at hc
   apply le_antisymm
-  · rw [lowerZ_le_iff]
+  · rw [q43]
     intro m
-    rw [altSumZ_xOfC]
+    rw [q67]
     have hpow : (-1 : ℤ) ^ (2 * m.val) = 1 := by rw [pow_mul]; norm_num
     rw [hpow, one_mul]
     omega
   · rcases hc.2 with ⟨m₀, hm₀⟩
-    have h := neg_altSumZ_le_lowerZ (xOfC c) m₀
-    rw [altSumZ_xOfC] at h
+    have h := q42 (q66 c) m₀
+    rw [q67] at h
     have hpow : (-1 : ℤ) ^ (2 * m₀.val) = 1 := by rw [pow_mul]; norm_num
-    have hf : fin30 (2 * m₀.val) = evenIdx m₀ := by
-      ext; simp [fin30, evenIdx, Nat.mod_eq_of_lt (by omega : 2 * m₀.val < 30)]
+    have hf : q5 (2 * m₀.val) = q6 m₀ := by
+      ext; simp [q5, q6, Nat.mod_eq_of_lt (by omega : 2 * m₀.val < 30)]
     rw [hpow, one_mul, hf, hm₀] at h
     omega
 
-private lemma upperZ_xOfC (c : Fin 30 → ℕ) :
-    upperZ (xOfC c) = (c 0 : ℤ) + (minOdd c : ℤ) := by
+private lemma q72 (c : Fin 30 → ℕ) :
+    q41 (q66 c) = (c 0 : ℤ) + (q68 c : ℤ) := by
   apply le_antisymm
-  · rcases exists_eq_minOdd c with ⟨m₀, hm₀⟩
-    have h := upperZ_le_altSumZ (xOfC c) m₀
-    rw [altSumZ_xOfC] at h
+  · rcases q70 c with ⟨m₀, hm₀⟩
+    have h := q44 (q66 c) m₀
+    rw [q67] at h
     have hpow : (-1 : ℤ) ^ (2 * m₀.val + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
-    have hf : fin30 (2 * m₀.val + 1) = oddIdx m₀ := by
-      ext; simp [fin30, oddIdx, Nat.mod_eq_of_lt (by omega : 2 * m₀.val + 1 < 30)]
+    have hf : q5 (2 * m₀.val + 1) = q7 m₀ := by
+      ext; simp [q5, q7, Nat.mod_eq_of_lt (by omega : 2 * m₀.val + 1 < 30)]
     rw [hpow, neg_one_mul, hf, ← hm₀] at h
     omega
-  · rw [le_upperZ_iff]
+  · rw [q45]
     intro m
-    rw [altSumZ_xOfC]
+    rw [q67]
     have hpow : (-1 : ℤ) ^ (2 * m.val + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
-    have hf : fin30 (2 * m.val + 1) = oddIdx m := by
-      ext; simp [fin30, oddIdx, Nat.mod_eq_of_lt (by omega : 2 * m.val + 1 < 30)]
+    have hf : q5 (2 * m.val + 1) = q7 m := by
+      ext; simp [q5, q7, Nat.mod_eq_of_lt (by omega : 2 * m.val + 1 < 30)]
     rw [hpow, neg_one_mul, hf]
-    have hle := minOdd_le c m
+    have hle := q69 c m
     omega
 
-private lemma xOfC_injOn {k : ℕ} {c₁ c₂ : Fin 30 → ℕ}
-    (h₁ : c₁ ∈ canonFinset k) (h₂ : c₂ ∈ canonFinset k) (heq : xOfC c₁ = xOfC c₂) :
+private lemma q73 {k : ℕ} {c₁ c₂ : Fin 30 → ℕ}
+    (h₁ : c₁ ∈ q62 k) (h₂ : c₂ ∈ q62 k) (heq : q66 c₁ = q66 c₂) :
     c₁ = c₂ := by
   have hc0Z : (c₁ 0 : ℤ) = (c₂ 0 : ℤ) := by
-    rw [← lowerZ_xOfC h₁, ← lowerZ_xOfC h₂, heq]
+    rw [← q71 h₁, ← q71 h₂, heq]
   ext i
-  have h := congrArg (fun x => altSumZ x i.val) heq
-  rw [altSumZ_xOfC, altSumZ_xOfC, hc0Z] at h
-  have hf : fin30 i.val = i := by
-    ext; simp [fin30, Nat.mod_eq_of_lt i.isLt]
+  have h := congrArg (fun x => q37 x i.val) heq
+  rw [q67, q67, hc0Z] at h
+  have hf : q5 i.val = i := by
+    ext; simp [q5, Nat.mod_eq_of_lt i.isLt]
   rw [hf] at h
   have hiZ : (c₁ i : ℤ) = (c₂ i : ℤ) := by omega
   exact Int.ofNat.inj hiZ
 
-private def singleDilateFinset (k : ℕ) : Finset SingleLattice :=
-  (canonFinset k).biUnion fun c =>
-    (Finset.Icc (332 * (c 0 : ℤ)) (332 * ((c 0 : ℤ) + (minOdd c : ℤ)) + (k : ℤ))).image
-      fun z => (xOfC c, z)
+private def q74 (k : ℕ) : Finset SingleLattice :=
+  (q62 k).biUnion fun c =>
+    (Finset.Icc (332 * (c 0 : ℤ)) (332 * ((c 0 : ℤ) + (q68 c : ℤ)) + (k : ℤ))).image
+      fun z => (q66 c, z)
 
-private lemma singleDilateFinset_coe (k : ℕ) :
-    (singleDilateFinset k : Set SingleLattice) = {u | InSingleDilate k u} := by
+private lemma q75 (k : ℕ) :
+    (q74 k : Set SingleLattice) = {u | q34 k u} := by
   ext ⟨x, z⟩
-  simp only [Set.mem_ofPred_eq, Finset.mem_coe, singleDilateFinset, Finset.mem_biUnion,
-    Finset.mem_image, Finset.mem_Icc, Prod.mk.injEq, inSingleDilate_iff_int]
+  simp only [Set.mem_ofPred_eq, Finset.mem_coe, q74, Finset.mem_biUnion,
+    Finset.mem_image, Finset.mem_Icc, Prod.mk.injEq, q49]
   constructor
   · rintro ⟨c, hc, z', ⟨hz1, hz2⟩, rfl, rfl⟩
-    have hc_sum : (∑ i : Fin 30, c i) = k := mem_compFinset.mp (Finset.mem_filter.mp hc).1
+    have hc_sum : (∑ i : Fin 30, c i) = k := q57.mp (Finset.mem_filter.mp hc).1
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [altSumZ_xOfC]
-      have hf : fin30 30 = 0 := by decide
+    · rw [q67]
+      have hf : q5 30 = 0 := by decide
       have hpow : (-1 : ℤ) ^ 30 = 1 := by norm_num
       rw [hf, hpow, one_mul, sub_self]
-    · have hpair : ∀ m : Fin 15, xOfC c (oddIdx m) = (c (evenIdx m) : ℤ) + (c (oddIdx m) : ℤ) := by
+    · have hpair : ∀ m : Fin 15, q66 c (q7 m) = (c (q6 m) : ℤ) + (c (q7 m) : ℤ) := by
         intro m
-        simp only [xOfC, ← evenIdx_eq_oddIdx_sub_one]
+        simp only [q66, ← q10]
       simp_rw [hpair]
-      rw [← sum_fin30_eq_even_odd (fun i => (c i : ℤ)), ← Nat.cast_sum, hc_sum]
-    · rw [lowerZ_xOfC hc, upperZ_xOfC]; omega
-    · rw [lowerZ_xOfC hc]; exact hz1
-    · rw [upperZ_xOfC]; exact hz2
+      rw [← q12 (fun i => (c i : ℤ)), ← Nat.cast_sum, hc_sum]
+    · rw [q71 hc, q72]; omega
+    · rw [q71 hc]; exact hz1
+    · rw [q72]; exact hz2
   · rintro ⟨h30, hodd_sum, hLU, hz1, hz2⟩
-    let cZ : Fin 30 → ℤ := fun i => (-1 : ℤ) ^ i.val * lowerZ x + altSumZ x i.val
+    let cZ : Fin 30 → ℤ := fun i => (-1 : ℤ) ^ i.val * q40 x + q37 x i.val
     have hcZ_nonneg : ∀ i : Fin 30, 0 ≤ cZ i := by
       intro i
       by_cases hev : i.val % 2 = 0
       · let m : Fin 15 := ⟨i.val / 2, by omega⟩
         have hi : i.val = 2 * m.val := by simp [m]; omega
         have hpow : (-1 : ℤ) ^ (2 * m.val) = 1 := by rw [pow_mul]; norm_num
-        have hle := neg_altSumZ_le_lowerZ x m
+        have hle := q42 x m
         simp only [cZ, hi, hpow, one_mul]
         omega
       · let m : Fin 15 := ⟨i.val / 2, by omega⟩
         have hi : i.val = 2 * m.val + 1 := by simp [m]; omega
         have hpow : (-1 : ℤ) ^ (2 * m.val + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
-        have hle := upperZ_le_altSumZ x m
+        have hle := q44 x m
         simp only [cZ, hi, hpow, neg_one_mul]
         omega
     let c : Fin 30 → ℕ := fun i => (cZ i).toNat
     have hc_cast : ∀ i : Fin 30, (c i : ℤ) = cZ i := fun i => Int.toNat_of_nonneg (hcZ_nonneg i)
-    have hx_eq : xOfC c = x := by
+    have hx_eq : q66 c = x := by
       ext m
-      simp only [xOfC, hc_cast]
+      simp only [q66, hc_cast]
       by_cases hm0 : m.val = 0
       · have hm : m = 0 := Fin.ext hm0
         subst hm
         have hm1 : ((0 : Fin 30) - 1).val = 29 := by decide
-        have h30' : x 0 - altSumZ x 29 = 0 := h30
-        have hz0 : altSumZ x 0 = 0 := rfl
+        have h30' : x 0 - q37 x 29 = 0 := h30
+        have hz0 : q37 x 0 = 0 := rfl
         have hpow : (-1 : ℤ) ^ 29 = -1 := by norm_num
         simp only [cZ, hm1, Fin.val_zero, hz0, pow_zero, one_mul, add_zero, hpow]
         omega
       · have hpos : 0 < m.val := Nat.pos_of_ne_zero hm0
         set r := m.val - 1
         have hm_eq : m.val = r + 1 := (Nat.sub_add_cancel hpos).symm
-        have hm_fin : m = fin30 (r + 1) := by
-          ext; simp only [fin30, hm_eq]; exact (Nat.mod_eq_of_lt (by omega)).symm
+        have hm_fin : m = q5 (r + 1) := by
+          ext; simp only [q5, hm_eq]; exact (Nat.mod_eq_of_lt (by omega)).symm
         have hm1_val : (m - 1).val = r := by
-          rw [hm_fin, fin30_pred_succ]
-          simp only [fin30]
+          rw [hm_fin, q9]
+          simp only [q5]
           exact Nat.mod_eq_of_lt (by omega)
-        simp only [cZ, hm1_val, hm_eq, altSumZ, pow_succ]
+        simp only [cZ, hm1_val, hm_eq, q37, pow_succ]
         rw [← hm_fin]
         ring
-    have hc_canon : c ∈ canonFinset k := by
-      simp only [canonFinset, Finset.mem_filter, mem_compFinset]
+    have hc_canon : c ∈ q62 k := by
+      simp only [q62, Finset.mem_filter, q57]
       refine ⟨?_, ?_⟩
       · have hZ : ((∑ i : Fin 30, c i : ℕ) : ℤ) = (k : ℤ) := by
-          rw [Nat.cast_sum, sum_fin30_eq_even_odd]
-          have hpair : ∀ m : Fin 15, (c (evenIdx m) : ℤ) + (c (oddIdx m) : ℤ) = x (oddIdx m) := by
+          rw [Nat.cast_sum, q12]
+          have hpair : ∀ m : Fin 15, (c (q6 m) : ℤ) + (c (q7 m) : ℤ) = x (q7 m) := by
             intro m
-            rw [evenIdx_eq_oddIdx_sub_one]
-            exact congrFun hx_eq (oddIdx m)
+            rw [q10]
+            exact congrFun hx_eq (q7 m)
           simp_rw [hpair]
           exact hodd_sum
         exact Int.ofNat.inj hZ
-      · rcases exists_eq_lowerZ x with ⟨m₀, hL⟩
+      · rcases q47 x with ⟨m₀, hL⟩
         refine ⟨m₀, ?_⟩
-        have hZ : (c (evenIdx m₀) : ℤ) = 0 := by
+        have hZ : (c (q6 m₀) : ℤ) = 0 := by
           rw [hc_cast]
           have hpow : (-1 : ℤ) ^ (2 * m₀.val) = 1 := by rw [pow_mul]; norm_num
-          simp only [cZ, evenIdx, hpow, one_mul]
+          simp only [cZ, q6, hpow, one_mul]
           omega
         exact Int.ofNat.inj hZ
-    have hc0 : (c 0 : ℤ) = lowerZ x := by
-      have hz0 : altSumZ x 0 = 0 := rfl
+    have hc0 : (c 0 : ℤ) = q40 x := by
+      have hz0 : q37 x 0 = 0 := rfl
       simp only [hc_cast, cZ, Fin.val_zero, pow_zero, one_mul, hz0, add_zero]
-    have hU : (c 0 : ℤ) + (minOdd c : ℤ) = upperZ x := by
-      rw [← upperZ_xOfC c, hx_eq]
+    have hU : (c 0 : ℤ) + (q68 c : ℤ) = q41 x := by
+      rw [← q72 c, hx_eq]
     have hz1' : 332 * (c 0 : ℤ) ≤ z := by rw [hc0]; exact hz1
-    have hz2' : z ≤ 332 * ((c 0 : ℤ) + (minOdd c : ℤ)) + (k : ℤ) := by rw [hU]; exact hz2
+    have hz2' : z ≤ 332 * ((c 0 : ℤ) + (q68 c : ℤ)) + (k : ℤ) := by rw [hU]; exact hz2
     exact ⟨c, hc_canon, z, ⟨hz1', hz2'⟩, hx_eq, rfl⟩
 
-private lemma card_singleDilateFinset {k : ℕ} (hk : k ≤ 27) :
-    (singleDilateFinset k).card =
+private lemma q76 {k : ℕ} (hk : k ≤ 27) :
+    (q74 k).card =
       (k + 1) * Nat.choose (k + 29) 29 + (331 - k) * Nat.choose (k + 14) 29 := by
-  have hdisj : Set.PairwiseDisjoint (canonFinset k : Set (Fin 30 → ℕ))
+  have hdisj : Set.PairwiseDisjoint (q62 k : Set (Fin 30 → ℕ))
       (fun c => (Finset.Icc (332 * (c 0 : ℤ))
-        (332 * ((c 0 : ℤ) + (minOdd c : ℤ)) + (k : ℤ))).image fun z => (xOfC c, z)) := by
+        (332 * ((c 0 : ℤ) + (q68 c : ℤ)) + (k : ℤ))).image fun z => (q66 c, z)) := by
     intro c₁ hc₁ c₂ hc₂ hne
     dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
     intro u hu₁ hu₂
     rcases Finset.mem_image.mp hu₁ with ⟨z₁, _, rfl⟩
     rcases Finset.mem_image.mp hu₂ with ⟨z₂, _, h⟩
-    have hx : xOfC c₁ = xOfC c₂ := (Prod.mk.inj h).1.symm
-    exact hne (xOfC_injOn hc₁ hc₂ hx)
-  rw [singleDilateFinset, Finset.card_biUnion hdisj]
-  have hfiber : ∀ c ∈ canonFinset k,
+    have hx : q66 c₁ = q66 c₂ := (Prod.mk.inj h).1.symm
+    exact hne (q73 hc₁ hc₂ hx)
+  rw [q74, Finset.card_biUnion hdisj]
+  have hfiber : ∀ c ∈ q62 k,
       ((Finset.Icc (332 * (c 0 : ℤ))
-        (332 * ((c 0 : ℤ) + (minOdd c : ℤ)) + (k : ℤ))).image fun z => (xOfC c, z)).card =
-      (k + 1) + (if c ∈ allOddPos k then 332 else 0) := by
+        (332 * ((c 0 : ℤ) + (q68 c : ℤ)) + (k : ℤ))).image fun z => (q66 c, z)).card =
+      (k + 1) + (if c ∈ q61 k then 332 else 0) := by
     intro c hc
     rw [Finset.card_image_of_injective _ (fun a b h => (Prod.mk.inj h).2), Int.card_Icc]
-    have hcsum : (∑ i : Fin 30, c i) = k := mem_compFinset.mp (Finset.mem_filter.mp hc).1
-    have hmin : minOdd c = if c ∈ allOddPos k then 1 else 0 := by
-      by_cases hodd : c ∈ allOddPos k
+    have hcsum : (∑ i : Fin 30, c i) = k := q57.mp (Finset.mem_filter.mp hc).1
+    have hmin : q68 c = if c ∈ q61 k then 1 else 0 := by
+      by_cases hodd : c ∈ q61 k
       · rw [if_pos hodd]
-        have hall : ∀ m : Fin 15, 1 ≤ c (oddIdx m) := (Finset.mem_filter.mp hodd).2
-        have hge1 : 1 ≤ minOdd c := by
-          rcases exists_eq_minOdd c with ⟨m₀, hm₀⟩
+        have hall : ∀ m : Fin 15, 1 ≤ c (q7 m) := (Finset.mem_filter.mp hodd).2
+        have hge1 : 1 ≤ q68 c := by
+          rcases q70 c with ⟨m₀, hm₀⟩
           rw [hm₀]; exact hall m₀
-        have hle1 : minOdd c ≤ 1 := by
+        have hle1 : q68 c ≤ 1 := by
           by_contra hgt
-          have hge2 : ∀ m : Fin 15, 2 ≤ c (oddIdx m) := by
+          have hge2 : ∀ m : Fin 15, 2 ≤ c (q7 m) := by
             intro m
-            have hm := minOdd_le c m
+            have hm := q69 c m
             omega
           have h30 : 30 ≤ ∑ i : Fin 30, c i := by
-            rw [sum_fin30_eq_even_odd]
+            rw [q12]
             calc 30 = ∑ _m : Fin 15, 2 := by simp
-              _ ≤ ∑ m : Fin 15, (c (evenIdx m) + c (oddIdx m)) :=
+              _ ≤ ∑ m : Fin 15, (c (q6 m) + c (q7 m)) :=
                   Finset.sum_le_sum fun m _ => by have := hge2 m; omega
           omega
         omega
       · rw [if_neg hodd]
-        have hex : ∃ m : Fin 15, c (oddIdx m) = 0 := by
+        have hex : ∃ m : Fin 15, c (q7 m) = 0 := by
           by_contra hno
           apply hodd
-          simp only [allOddPos, Finset.mem_filter, mem_compFinset]
+          simp only [q61, Finset.mem_filter, q57]
           refine ⟨hcsum, fun m => ?_⟩
           by_contra hlt
           apply hno
           exact ⟨m, by omega⟩
         rcases hex with ⟨m₀, hm₀⟩
-        have hle0 : minOdd c ≤ 0 := by
-          have := minOdd_le c m₀
+        have hle0 : q68 c ≤ 0 := by
+          have := q69 c m₀
           omega
         omega
     rw [hmin]
     split_ifs <;> omega
   rw [Finset.sum_congr rfl hfiber, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul,
     Finset.sum_ite_mem]
-  have hsub : allOddPos k ⊆ canonFinset k := by
+  have hsub : q61 k ⊆ q62 k := by
     intro c hc
-    simp only [allOddPos, canonFinset, Finset.mem_filter, mem_compFinset] at hc ⊢
+    simp only [q61, q62, Finset.mem_filter, q57] at hc ⊢
     refine ⟨hc.1, ?_⟩
     by_contra hno
-    have hev : ∀ m : Fin 15, 1 ≤ c (evenIdx m) := by
+    have hev : ∀ m : Fin 15, 1 ≤ c (q6 m) := by
       intro m
       by_contra hlt
       apply hno
       exact ⟨m, by omega⟩
     have h30 : 30 ≤ ∑ i : Fin 30, c i := by
-      rw [sum_fin30_eq_even_odd]
+      rw [q12]
       calc 30 = ∑ _m : Fin 15, 2 := by simp
-        _ ≤ ∑ m : Fin 15, (c (evenIdx m) + c (oddIdx m)) :=
+        _ ≤ ∑ m : Fin 15, (c (q6 m) + c (q7 m)) :=
             Finset.sum_le_sum fun m _ => by have := hev m; have := hc.2 m; omega
     omega
-  rw [Finset.inter_eq_right.mpr hsub, Finset.sum_const, smul_eq_mul, card_allOddPos]
-  have hcan := card_canonFinset k
+  rw [Finset.inter_eq_right.mpr hsub, Finset.sum_const, smul_eq_mul, q64]
+  have hcan := q65 k
   zify [(by omega : k ≤ 331)] at hcan ⊢
   linear_combination (k + 1 : ℤ) * hcan
 
-private lemma ncard_inDilate {k : ℕ} (hk : k ≤ 27) :
-    {z : LatticePoint | InDilate k z}.ncard = (singleCountFormula k) ^ 2 := by
+private lemma q77 {k : ℕ} (hk : k ≤ 27) :
+    {z : LatticePoint | InDilate k z}.ncard = (q2 k) ^ 2 := by
   have hset : {z : LatticePoint | InDilate k z} =
-      {u : SingleLattice | InSingleDilate k u} ×ˢ {u : SingleLattice | InSingleDilate k u} := by
+      {u : SingleLattice | q34 k u} ×ˢ {u : SingleLattice | q34 k u} := by
     ext ⟨u₁, u₂⟩
-    exact inDilate_iff k (u₁, u₂)
-  rw [hset, Set.ncard_prod, ← singleDilateFinset_coe, Set.ncard_coe_finset,
-    card_singleDilateFinset hk, sq, singleCountFormula, choose_eq_fastChoose, choose_eq_fastChoose]
+    exact q35 k (u₁, u₂)
+  rw [hset, Set.ncard_prod, ← q75, Set.ncard_coe_finset,
+    q76 hk, sq, q2, q1, q1]
 
-private lemma starCoefficient_eq_formula {r : ℕ} (hr : r ≤ 27) :
-    starCoefficient r = starFormula r := by
-  unfold starCoefficient starFormula
+private lemma q78 {r : ℕ} (hr : r ≤ 27) :
+    starCoefficient r = q3 r := by
+  unfold starCoefficient q3
   refine Finset.sum_congr rfl fun k hk => ?_
   have hk_le : k ≤ 27 := by
     have := Finset.mem_range.mp hk
     omega
-  rw [ncard_inDilate hk_le, Nat.cast_pow, choose_eq_fastChoose]
+  rw [q77 hk_le, Nat.cast_pow, q1]
 
-private lemma star_non_unimodal :
+private lemma q79 :
     starCoefficient 26 < starCoefficient 25 ∧ starCoefficient 26 < starCoefficient 27 := by
-  rw [starCoefficient_eq_formula (by decide), starCoefficient_eq_formula (by decide),
-    starCoefficient_eq_formula (by decide)]
-  exact starFormula_non_unimodal
+  rw [q78 (by decide), q78 (by decide),
+    q78 (by decide)]
+  exact q4
 
 end
 
 end OMA.Arxiv260821507
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2608_21507.main :=
-  ⟨OMA.Arxiv260821507.finrank_productPolytope,
-   OMA.Arxiv260821507.extremePoints_ncard,
-   OMA.Arxiv260821507.very_ample,
-   OMA.Arxiv260821507.not_idp,
-   OMA.Arxiv260821507.star_non_unimodal⟩
+  ⟨OMA.Arxiv260821507.q30,
+   OMA.Arxiv260821507.q33,
+   OMA.Arxiv260821507.q53,
+   OMA.Arxiv260821507.q55,
+   OMA.Arxiv260821507.q79⟩
