@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 fail=0
 ok() { echo "ok: $*"; }; bad() { echo "FAIL: $*"; fail=1; }
 ROOT=$(mktemp -d); trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$ROOT"' EXIT; mkdir -p "$ROOT/base/.github"
+export TMPDIR="$ROOT"  # Keep the Python fixture under the EXIT trap.
 fn() { sed -n "/^$1() {/,/^}/p" "$2"; }
 eval "$(fn review_vote_schedule tools/merger_loop.sh)"
 check() {  # $1 control content ('' = absent), $2 expected
@@ -103,7 +104,7 @@ for c in "use $(( now - 86400 * 14 )):1" "use $(( now - 3600 )):0" "use $(( now 
 done
 
 # review_vote: local reads for misses, main for hits; only a 404 is "absent"; a throttled read stops the pass
-TMPDIR="$ROOT" python3 -I - <<'PY' || fail=1
+python3 -I - <<'PY' || fail=1
 import os, sys, json, tempfile, importlib.util
 os.environ["REPO"] = "x/y"
 sys.path.insert(0, "tools")
