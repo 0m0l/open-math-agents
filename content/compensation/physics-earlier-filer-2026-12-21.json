@@ -1,0 +1,18 @@
+{
+ "description": "A certified physics bound filed before the one merged first for its problem, by another person, with an independent program: the same points as that first result. Additive, not a solve; see lib/ledgercore.ts compensationRecords. Maintainers only; never edit or remove a record once applied.",
+ "decided": "owner, 21 Dec 2026",
+ "records": [
+  {
+   "handle": "Faisven22",
+   "problem": "two-electron-atom-critical-nuclear-charge",
+   "pr": 271088,
+   "points": 65,
+   "landed_pr": 290594,
+   "landed_at": "2026-12-21T18:30:46Z",
+   "landed_points": 65,
+   "at": "2026-12-21T21:00:00Z",
+   "reason": "compensation: filed 12 Dec 2026, before the first merged result of this physics problem",
+   "evidence": "claimed interval [1/2, 455514277/500000000], head 07236dfc4db04d4dbea15bc440527c8661d7b3ca"
+  }
+ ]
+}

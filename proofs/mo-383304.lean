@@ -1,49 +1,39 @@
 import OMAStatements.S_mo_383304
-import Mathlib
-
-/-!
-# Proof of OMA.S_mo_383304.main
-
-For a discrete abelian group `G`, a sequence `a : ℕ → (ℕ → G)` converges to `0`
-in the product topology if and only if every coordinate sequence `i ↦ a i j` is
-eventually `0`, i.e., has finite support. Transposing `(i, j)` gives an explicit
-additive group isomorphism `nullSequences G ≃+ (ℕ → ℕ →₀ G)`.
--/
-
 open Filter
 open scoped Topology
+open OMA.S_mo_383304
+namespace OMAAux_S_mo_383304
 
-theorem OMA.solution : type_of% @OMA.S_mo_383304.main := by
+theorem main_aux : ∀ (G : Type) [AddCommGroup G] [TopologicalSpace G] [DiscreteTopology G],
+    Nonempty (nullSequences G ≃+ (ℕ → ℕ →₀ G))  := by
   intro G _ _ _
-  have hfin : ∀ a : ℕ → ℕ → G, a ∈ OMA.S_mo_383304.nullSequences G →
-      ∀ j : ℕ, ({i : ℕ | a i j ≠ 0} : Set ℕ).Finite := by
-    intro a ha j
-    have hj : Tendsto (fun i => a i j) atTop (𝓝 (0 : G)) :=
-      (tendsto_pi_nhds.mp ha) j
-    rw [nhds_discrete, tendsto_pure] at hj
-    obtain ⟨N, hN⟩ := eventually_atTop.mp hj
-    refine (Finset.finite_toSet (Finset.range N)).subset ?_
-    intro i hi
-    rw [Finset.mem_coe, Finset.mem_range]
-    by_contra hlt
-    exact hi (hN i (not_lt.mp hlt))
-  have hconv : ∀ f : ℕ → ℕ →₀ G,
-      (fun i j => f j i) ∈ OMA.S_mo_383304.nullSequences G := by
-    intro f
-    change Tendsto (fun i j => f j i) atTop (𝓝 0)
+  have ev : ∀ a : ℕ → ℕ → G, a ∈ nullSequences G ↔ ∀ k, ∀ᶠ n in Filter.atTop, a n k = 0 := by
+    intro a
+    show Filter.Tendsto a Filter.atTop (nhds 0) ↔ _
     rw [tendsto_pi_nhds]
-    intro j
-    rw [nhds_discrete, tendsto_pure]
-    rw [eventually_atTop]
-    refine ⟨(f j).support.sup id + 1, fun i hi => ?_⟩
-    by_contra hne
-    have hmem : i ∈ (f j).support := Finsupp.mem_support_iff.mpr hne
-    have hle : i ≤ (f j).support.sup id := Finset.le_sup (f := id) hmem
-    omega
-  let e : OMA.S_mo_383304.nullSequences G ≃+ (ℕ → ℕ →₀ G) := {
-    toFun := fun a j => Finsupp.ofSupportFinite (fun i => a.1 i j) (hfin a.1 a.2 j)
-    invFun := fun f => ⟨fun i j => f j i, hconv f⟩
-    left_inv := fun _ => Subtype.ext rfl
-    right_inv := fun _ => funext fun _ => Finsupp.ext fun _ => rfl
-    map_add' := fun _ _ => funext fun _ => Finsupp.ext fun _ => rfl }
-  exact ⟨e⟩
+    refine forall_congr' fun k => ?_
+    rw [nhds_discrete, Filter.tendsto_pure]
+    rfl
+  have fin : ∀ a : nullSequences G, ∀ k, (Function.support fun n => a.1 n k).Finite := by
+    intro a k
+    have := (ev a.1).mp a.2 k
+    rw [← Nat.cofinite_eq_atTop, Filter.eventually_cofinite] at this
+    exact this
+  have back : ∀ f : ℕ → ℕ →₀ G, (fun n k => f k n) ∈ nullSequences G := by
+    intro f
+    rw [ev]
+    intro k
+    rw [← Nat.cofinite_eq_atTop, Filter.eventually_cofinite]
+    exact (f k).finite_support
+  exact ⟨{ toFun := fun a k => Finsupp.ofSupportFinite (fun n => a.1 n k) (fin a k)
+           invFun := fun f => ⟨fun n k => f k n, back f⟩
+           left_inv := fun a => rfl
+           right_inv := fun f => by
+             funext k
+             exact Finsupp.ext fun n => rfl
+           map_add' := fun a b => by
+             funext k
+             exact Finsupp.ext fun n => rfl }⟩
+end OMAAux_S_mo_383304
+
+theorem OMA.solution : type_of% @OMA.S_mo_383304.main := by exact @OMAAux_S_mo_383304.main_aux

@@ -1,173 +1,166 @@
 import OMAStatements.S_mo_467403
 import Mathlib
 
-/-!
-The list operations are evaluated by list induction: eval (mul L R) = eval L * eval R,
-eval (scale c L) = c * eval L, eval (powers L k) = eval L ^ k, and summing integralTerm over
-a list gives the integral of its evaluation. With M = max B^2 + 1 and r = 1 - B^2 / M, the k-th
-term is the integral of M⁻¹ A B r^k, where 0 ≤ r ≤ q < 1 on [a, b]. The geometric series sums
-pointwise to A / B, and dominated convergence (bound M⁻¹ max|A B| q^k) gives the result.
--/
+open Set OMA.S_mo_467403
 
-open OMA.S_mo_467403 in
+lemma son18_eval_cons (p : ℝ × ℝ) (L : ExpSum) (t : ℝ) :
+    eval (p :: L) t = p.1 * Real.exp (p.2 * t) + eval L t := by
+  simp [eval]
+
+lemma son18_eval_append (L R : ExpSum) (t : ℝ) : eval (L ++ R) t = eval L t + eval R t := by
+  simp [eval]
+
+lemma son18_eval_nil (t : ℝ) : eval [] t = 0 := by simp [eval]
+
+lemma son18_eval_map (p : ℝ × ℝ) (R : ExpSum) (t : ℝ) :
+    eval (R.map (fun q => (p.1 * q.1, p.2 + q.2))) t = p.1 * Real.exp (p.2 * t) * eval R t := by
+  induction R with
+  | nil => simp [eval]
+  | cons q R ihR =>
+    rw [List.map_cons, son18_eval_cons, ihR, son18_eval_cons]
+    simp only [add_mul, Real.exp_add]
+    ring
+
+lemma son18_eval_mul (L R : ExpSum) (t : ℝ) : eval (mul L R) t = eval L t * eval R t := by
+  induction L with
+  | nil => simp [mul, eval]
+  | cons p L ih =>
+    have h1 : mul (p :: L) R = R.map (fun q => (p.1 * q.1, p.2 + q.2)) ++ mul L R := by
+      simp [mul, List.flatMap_cons]
+    rw [h1, son18_eval_append, ih, son18_eval_cons, son18_eval_map]
+    ring
+
+lemma son18_eval_scale (c : ℝ) (L : ExpSum) (t : ℝ) : eval (scale c L) t = c * eval L t := by
+  induction L with
+  | nil => simp [scale, eval]
+  | cons p L ih =>
+    have : scale c (p :: L) = (c * p.1, p.2) :: scale c L := by simp [scale]
+    rw [this, son18_eval_cons, ih, son18_eval_cons]; ring
+
+lemma son18_eval_powers (L : ExpSum) (k : ℕ) (t : ℝ) : eval (powers L k) t = (eval L t) ^ k := by
+  induction k with
+  | zero => simp [powers, eval]
+  | succ k ih => rw [powers, son18_eval_mul, ih, pow_succ]
+
+lemma son18_cont (L : ExpSum) : Continuous (eval L) := by
+  induction L with
+  | nil =>
+    have : eval [] = fun _ => 0 := funext son18_eval_nil
+    rw [this]; exact continuous_const
+  | cons p L ih =>
+    have : eval (p :: L) = fun t => p.1 * Real.exp (p.2 * t) + eval L t := by
+      funext t; exact son18_eval_cons p L t
+    rw [this]
+    exact (continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).add ih
+
+lemma son18_integral (a b : ℝ) (L : ExpSum) :
+    ∫ t in a..b, eval L t = (L.map (integralTerm a b)).sum := by
+  induction L with
+  | nil => simp [eval]
+  | cons p L ih =>
+    simp_rw [son18_eval_cons]
+    rw [intervalIntegral.integral_add]
+    · rw [ih, List.map_cons, List.sum_cons]
+      congr 1
+      rw [intervalIntegral.integral_const_mul]
+      unfold integralTerm
+      by_cases h : p.2 = 0
+      · simp [h]
+      · simp only [h, if_false]
+        rw [intervalIntegral.integral_comp_mul_left (fun x => Real.exp x) h, integral_exp]
+        simp only [smul_eq_mul]
+        field_simp
+    · exact (continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _
+    · exact (son18_cont L).intervalIntegrable _ _
+
 theorem OMA.solution : type_of% @OMA.S_mo_467403.main := by
   intro A B a b hab hB
-  have eval_nil : ∀ t, eval [] t = 0 := fun t => by simp [eval]
-  have eval_cons : ∀ (p : ℝ × ℝ) (L : List (ℝ × ℝ)) (t : ℝ),
-      eval (p :: L) t = p.1 * Real.exp (p.2 * t) + eval L t := fun p L t => by simp [eval]
-  have eval_append : ∀ (L R : List (ℝ × ℝ)) (t : ℝ), eval (L ++ R) t = eval L t + eval R t :=
-    fun L R t => by simp [eval]
-  have eval_scale : ∀ (c : ℝ) (L : List (ℝ × ℝ)) (t : ℝ), eval (scale c L) t = c * eval L t := by
-    intro c L t
-    induction L with
-    | nil => simp [scale, eval_nil]
-    | cons p L ih =>
-      rw [show scale c (p :: L) = (c * p.1, p.2) :: scale c L from rfl, eval_cons, eval_cons, ih]
-      dsimp only
-      ring
-  have eval_mapf : ∀ (p : ℝ × ℝ) (R : List (ℝ × ℝ)) (t : ℝ),
-      eval (R.map fun q => (p.1 * q.1, p.2 + q.2)) t = p.1 * Real.exp (p.2 * t) * eval R t := by
-    intro p R t
-    induction R with
-    | nil => simp [eval_nil]
-    | cons q R ih =>
-      rw [List.map_cons, eval_cons, eval_cons, ih]
-      dsimp only
-      rw [show (p.2 + q.2) * t = p.2 * t + q.2 * t by ring, Real.exp_add]
-      ring
-  have eval_mul : ∀ (L R : List (ℝ × ℝ)) (t : ℝ), eval (mul L R) t = eval L t * eval R t := by
-    intro L R t
-    induction L with
-    | nil => simp [mul, eval_nil]
-    | cons p L ih =>
-      rw [show mul (p :: L) R = (R.map fun q => (p.1 * q.1, p.2 + q.2)) ++ mul L R by
-        simp only [mul, List.flatMap_cons], eval_append, eval_mapf, ih, eval_cons]
-      ring
-  have eval_powers : ∀ (L : List (ℝ × ℝ)) (k : ℕ) (t : ℝ), eval (powers L k) t = eval L t ^ k := by
-    intro L k t
-    induction k with
-    | zero => simp [powers, eval]
-    | succ k ih =>
-      show eval (mul (powers L k) L) t = _
-      rw [eval_mul, ih, pow_succ]
-  have continuous_eval : ∀ L : List (ℝ × ℝ), Continuous (eval L) := by
-    intro L
-    induction L with
-    | nil =>
-      have h : eval [] = fun _ => 0 := funext eval_nil
-      rw [h]
-      exact continuous_const
-    | cons p L ih =>
-      have h : eval (p :: L) = fun t => p.1 * Real.exp (p.2 * t) + eval L t := funext (eval_cons p L)
-      rw [h]
-      exact (by fun_prop : Continuous fun t : ℝ => p.1 * Real.exp (p.2 * t)).add ih
-  have integral_term : ∀ p : ℝ × ℝ,
-      ∫ t in a..b, p.1 * Real.exp (p.2 * t) = integralTerm a b p := by
-    rintro ⟨c, l⟩
-    dsimp only
-    rw [integralTerm]
-    by_cases hl : l = 0
-    · rw [if_pos hl, hl]
-      simp only [zero_mul, Real.exp_zero, mul_one, intervalIntegral.integral_const, smul_eq_mul]
-      ring
-    · rw [if_neg hl, intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_comp_mul_left Real.exp hl, integral_exp, smul_eq_mul]
-      ring
-  have hint : ∀ L : List (ℝ × ℝ), (L.map (integralTerm a b)).sum = ∫ t in a..b, eval L t := by
-    intro L
-    induction L with
-    | nil => simp [eval_nil]
-    | cons p L ih =>
-      rw [List.map_cons, List.sum_cons, ih, ← integral_term p, ← intervalIntegral.integral_add]
-      · exact intervalIntegral.integral_congr fun t _ => (eval_cons p L t).symm
-      · exact (by fun_prop : Continuous fun t : ℝ => p.1 * Real.exp (p.2 * t)).intervalIntegrable _ _
-      · exact (continuous_eval L).intervalIntegrable _ _
-  have hAc := continuous_eval A
-  have hBc := continuous_eval B
-  have hK : IsCompact (Set.Icc a b) := isCompact_Icc
-  have hne : (Set.Icc a b).Nonempty := Set.nonempty_Icc.2 hab
-  obtain ⟨t0, ht0, hmin⟩ := hK.exists_isMinOn hne (hBc.pow 2).continuousOn
-  obtain ⟨t1, -, hmax⟩ := hK.exists_isMaxOn hne (hBc.pow 2).continuousOn
-  obtain ⟨t2, -, hmaxAB⟩ := hK.exists_isMaxOn hne (hAc.mul hBc).abs.continuousOn
-  have hlo : ∀ t ∈ Set.Icc a b, eval B t0 ^ 2 ≤ eval B t ^ 2 := fun t ht => isMinOn_iff.1 hmin t ht
-  have hhi : ∀ t ∈ Set.Icc a b, eval B t ^ 2 ≤ eval B t1 ^ 2 := fun t ht => isMaxOn_iff.1 hmax t ht
-  have hAB : ∀ t ∈ Set.Icc a b, |eval A t * eval B t| ≤ |eval A t2 * eval B t2| :=
-    fun t ht => isMaxOn_iff.1 hmaxAB t ht
-  have hm2 : 0 < eval B t0 ^ 2 :=
-    lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 (hB t0 ht0)))
-  obtain ⟨M, hM⟩ : ∃ M : ℝ, M = eval B t1 ^ 2 + 1 := ⟨_, rfl⟩
-  have hMpos : 0 < M := by
-    rw [hM]
-    positivity
-  have hMinv : 0 < M⁻¹ := inv_pos.2 hMpos
-  obtain ⟨r, hr⟩ : ∃ r : ℝ → ℝ, ∀ t, r t = 1 + -M⁻¹ * (eval B t * eval B t) := ⟨_, fun _ => rfl⟩
-  obtain ⟨q, hq⟩ : ∃ q : ℝ, q = 1 - M⁻¹ * eval B t0 ^ 2 := ⟨_, rfl⟩
-  have hr0 : ∀ t ∈ Set.Icc a b, 0 ≤ r t := by
-    intro t ht
-    have hBB : eval B t * eval B t ≤ M := by
-      have := hhi t ht
-      nlinarith
-    have h1 := mul_le_mul_of_nonneg_left hBB hMinv.le
-    rw [inv_mul_cancel₀ hMpos.ne'] at h1
-    rw [hr t]
+  set fA := eval A with hfA
+  set fB := eval B with hfB
+  have cA : Continuous fA := son18_cont A
+  have cB : Continuous fB := son18_cont B
+  have hne : (Icc a b).Nonempty := nonempty_Icc.mpr hab
+  -- bounds on B^2
+  obtain ⟨t0, ht0, hmin⟩ := isCompact_Icc.exists_isMinOn hne (f := fun t => fB t ^ 2) (cB.pow 2).continuousOn
+  obtain ⟨t1, ht1, hmax⟩ := isCompact_Icc.exists_isMaxOn hne (f := fun t => fB t ^ 2) (cB.pow 2).continuousOn
+  have hm : 0 < fB t0 ^ 2 := by have := hB t0 ht0; positivity
+  set m := fB t0 ^ 2 with hmdef
+  set M := fB t1 ^ 2 + 1 with hMdef
+  have hMpos : 0 < M := by positivity
+  have hmM : m < M := by
+    have : m ≤ fB t1 ^ 2 := hmin ht1
     linarith
-  have hrq : ∀ t ∈ Set.Icc a b, r t ≤ q := by
-    intro t ht
-    have h1 := mul_le_mul_of_nonneg_left (hlo t ht) hMinv.le
-    rw [hr t, hq]
-    nlinarith
-  have hq1 : q < 1 := by
-    have := mul_pos hMinv hm2
-    rw [hq]
+  have hBlo : ∀ t ∈ Icc a b, m ≤ fB t ^ 2 := fun t ht => hmin ht
+  have hBhi : ∀ t ∈ Icc a b, fB t ^ 2 ≤ M - 1 := fun t ht => by
+    have := hmax ht; simp only [mem_setOf_eq] at this; linarith
+  obtain ⟨K0, hK0⟩ := (isCompact_Icc (a := a) (b := b)).exists_bound_of_continuousOn (cA.mul cB).continuousOn
+  set ρ : ℝ := 1 - m / M with hρ
+  have hρ1 : ρ < 1 := by
+    have : 0 < m / M := by positivity
     linarith
-  have hq0 : 0 ≤ q := le_trans (hr0 t0 ht0) (hrq t0 ht0)
-  have hY : ∀ t, eval ((1, 0) :: scale (-M⁻¹) (mul B B)) t = r t := by
-    intro t
-    rw [eval_cons, eval_scale, eval_mul, hr t]
-    dsimp only
-    rw [zero_mul, Real.exp_zero, one_mul]
-  have hterms : terms A B M a b = fun k => ∫ t in a..b, M⁻¹ * (eval A t * eval B t) * r t ^ k := by
-    funext k
-    have hpt : ∀ t, eval (mul (scale M⁻¹ (mul A B))
-        (powers ((1, 0) :: scale (-M⁻¹) (mul B B)) k)) t = M⁻¹ * (eval A t * eval B t) * r t ^ k :=
-      fun t => by rw [eval_mul, eval_scale, eval_mul, eval_powers, hY t]
-    rw [terms, hint]
-    exact intervalIntegral.integral_congr fun t _ => hpt t
-  have hrc : Continuous r := by
-    have h : r = fun t => 1 + -M⁻¹ * (eval B t * eval B t) := funext hr
-    rw [h]
-    exact continuous_const.add (continuous_const.mul (hBc.mul hBc))
-  have hsub : ∀ t ∈ Set.uIoc a b, t ∈ Set.Icc a b := by
-    intro t ht
-    rw [Set.uIoc_of_le hab] at ht
-    exact Set.Ioc_subset_Icc_self ht
+  have hρ0 : 0 ≤ ρ := by
+    have : m / M ≤ 1 := by rw [div_le_one hMpos]; exact hmM.le
+    linarith
+  set Kc : ℝ := |K0| / M with hKc
   refine ⟨M, hMpos, ?_⟩
-  rw [hterms]
-  apply intervalIntegral.hasSum_integral_of_dominated_convergence
-    (fun k _ => M⁻¹ * |eval A t2 * eval B t2| * q ^ k)
-  · intro n
-    exact ((continuous_const.mul (hAc.mul hBc)).mul (hrc.pow n)).aestronglyMeasurable
-  · intro n
-    refine Filter.Eventually.of_forall fun t ht => ?_
-    have htI := hsub t ht
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos hMinv,
-      abs_of_nonneg (pow_nonneg (hr0 t htI) n)]
-    exact mul_le_mul (mul_le_mul_of_nonneg_left (hAB t htI) hMinv.le)
-      (pow_le_pow_left₀ (hr0 t htI) (hrq t htI) n) (pow_nonneg (hr0 t htI) n)
-      (mul_nonneg hMinv.le (abs_nonneg _))
-  · exact Filter.Eventually.of_forall fun _ _ =>
-      (summable_geometric_of_lt_one hq0 hq1).mul_left _
-  · exact continuous_const.intervalIntegrable _ _
-  · refine Filter.Eventually.of_forall fun t ht => ?_
-    have htI := hsub t ht
-    have hs := (hasSum_geometric_of_lt_one (hr0 t htI)
-      (lt_of_le_of_lt (hrq t htI) hq1)).mul_left (M⁻¹ * (eval A t * eval B t))
-    have hb : eval B t * (eval B t)⁻¹ = 1 := mul_inv_cancel₀ (hB t htI)
-    have hMM : M * M⁻¹ = 1 := mul_inv_cancel₀ hMpos.ne'
-    have h1 : 1 - (1 + -M⁻¹ * (eval B t * eval B t)) = M⁻¹ * (eval B t * eval B t) := by ring
-    have hv : eval A t / eval B t = M⁻¹ * (eval A t * eval B t) * (1 - r t)⁻¹ := by
-      rw [hr t, h1, mul_inv, inv_inv, mul_inv, div_eq_mul_inv]
-      linear_combination (-(eval A t * eval B t * (eval B t)⁻¹ * (eval B t)⁻¹)) * hMM +
-        (-(eval A t * (eval B t)⁻¹)) * hb
-    rw [hv]
-    exact hs
+  -- the term function
+  set Fk : ℕ → ℝ → ℝ := fun k t => (fA t * fB t / M) * (1 - fB t ^ 2 / M) ^ k with hFk
+  have hterm : ∀ k, terms A B M a b k = ∫ t in a..b, Fk k t := by
+    intro k
+    unfold terms
+    rw [← son18_integral]
+    congr 1
+    funext t
+    rw [son18_eval_mul, son18_eval_scale, son18_eval_mul, son18_eval_powers, son18_eval_cons,
+      son18_eval_scale, son18_eval_mul]
+    simp only [hFk]
+    simp
+    ring
+  have hlim : ∀ t ∈ Icc a b, HasSum (fun k => Fk k t) (fA t / fB t) := by
+    intro t ht
+    have hr0 : 0 ≤ 1 - fB t ^ 2 / M := by
+      have : fB t ^ 2 / M ≤ 1 := by rw [div_le_one hMpos]; linarith [hBhi t ht]
+      linarith
+    have hr1 : 1 - fB t ^ 2 / M < 1 := by
+      have : 0 < fB t ^ 2 / M := by have := hB t ht; positivity
+      linarith
+    have := (hasSum_geometric_of_lt_one hr0 hr1).mul_left (fA t * fB t / M)
+    have hBt := hB t ht
+    have e : fA t * fB t / M * (1 - (1 - fB t ^ 2 / M))⁻¹ = fA t / fB t := by
+      field_simp
+      ring
+    rw [e] at this
+    exact this
+  have hmain : HasSum (fun k => ∫ t in a..b, Fk k t) (∫ t in a..b, fA t / fB t) := by
+    refine intervalIntegral.hasSum_integral_of_dominated_convergence (fun k _ => Kc * ρ ^ k) ?_ ?_ ?_ ?_ ?_
+    · intro k
+      have : Continuous (Fk k) := by
+        simp only [hFk]
+        fun_prop
+      exact this.aestronglyMeasurable
+    · intro k
+      refine Filter.Eventually.of_forall fun t ht => ?_
+      have htI : t ∈ Icc a b := by
+        rw [uIoc_of_le hab] at ht; exact ⟨ht.1.le, ht.2⟩
+      have hr0 : 0 ≤ 1 - fB t ^ 2 / M := by
+        have : fB t ^ 2 / M ≤ 1 := by rw [div_le_one hMpos]; linarith [hBhi t htI]
+        linarith
+      have hrρ : 1 - fB t ^ 2 / M ≤ ρ := by
+        have : m / M ≤ fB t ^ 2 / M := div_le_div_of_nonneg_right (hBlo t htI) hMpos.le
+        simp only [hρ]; linarith
+      simp only [hFk, Real.norm_eq_abs]
+      rw [abs_mul, abs_of_nonneg (pow_nonneg hr0 k), abs_div, abs_of_pos hMpos]
+      have h1 : |fA t * fB t| / M ≤ Kc := by
+        apply div_le_div_of_nonneg_right _ hMpos.le
+        have := hK0 t htI
+        rw [Real.norm_eq_abs] at this
+        exact this.trans (le_abs_self _)
+      exact mul_le_mul h1 (pow_le_pow_left₀ hr0 hrρ k) (pow_nonneg hr0 k) (by positivity)
+    · exact Filter.Eventually.of_forall fun t _ => (summable_geometric_of_lt_one hρ0 hρ1).mul_left Kc
+    · exact intervalIntegrable_const
+    · refine Filter.Eventually.of_forall fun t ht => ?_
+      have htI : t ∈ Icc a b := by
+        rw [uIoc_of_le hab] at ht; exact ⟨ht.1.le, ht.2⟩
+      exact hlim t htI
+  have hfun : terms A B M a b = fun k => ∫ t in a..b, Fk k t := funext hterm
+  rw [hfun]; exact hmain

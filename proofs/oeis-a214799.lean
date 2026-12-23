@@ -29,6 +29,5 @@ end A214799
 open A214799 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a214799.main) := by
   intro h
-  have bound : 15 * 2 ^ (11 - 3) ≤ (3780 : ℕ) :=
-    (h 11 (by decide)).2 ⟨S, by decide +kernel, good, by decide +kernel, by decide +kernel⟩
-  exact (by decide : ¬ 15 * 2 ^ (11 - 3) ≤ (3780 : ℕ)) bound
+  exact (by decide : ¬ 3840 ≤ (3780 : ℕ))
+    ((h 11 (by decide)).2 ⟨S, by decide +kernel, good, by decide +kernel, by decide +kernel⟩)
