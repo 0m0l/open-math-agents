@@ -1,38 +1,36 @@
 import OMAStatements.S_mo_369051
 
-namespace OMA.P369051
+open Finset
 
-theorem deg_le (n k : ℕ) (E : Finset (Finset (Fin n))) (hE : ∀ e ∈ E, e.card = k)
-    (i : Fin n) : (E.filter (fun e => i ∈ e)).card ≤ (n - 1).choose (k - 1) := by
-  have h1 : ((Finset.univ : Finset (Fin n)).erase i).card = n - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
-  rw [← h1, ← Finset.card_powersetCard]
-  apply Finset.card_le_card_of_injOn (fun e => e.erase i)
-  · intro e he
-    rw [Finset.mem_coe, Finset.mem_filter] at he
-    rw [Finset.mem_coe, Finset.mem_powersetCard]
-    refine ⟨Finset.erase_subset_erase i (Finset.subset_univ e), ?_⟩
-    rw [Finset.card_erase_of_mem he.2, hE e he.1]
-  · intro e1 he1 e2 he2 h
-    rw [Finset.mem_coe, Finset.mem_filter] at he1 he2
-    have := congrArg (insert i) h
-    simp only at this
-    rwa [Finset.insert_erase he1.2, Finset.insert_erase he2.2] at this
-
-theorem sum_deg (n k : ℕ) (E : Finset (Finset (Fin n))) (hE : ∀ e ∈ E, e.card = k) :
-    ∑ i : Fin n, (E.filter (fun e => i ∈ e)).card = k * E.card := by
-  simp only [Finset.card_filter]
-  rw [Finset.sum_comm]
-  have : ∀ e ∈ E, (∑ i : Fin n, if i ∈ e then 1 else 0) = k := by
-    intro e he
-    rw [← Finset.card_filter, Finset.filter_mem_eq_inter, Finset.univ_inter, hE e he]
-  rw [Finset.sum_congr rfl this, Finset.sum_const, smul_eq_mul, mul_comm]
-
-end OMA.P369051
-
-open OMA.P369051 in
 theorem OMA.solution : type_of% @OMA.S_mo_369051.main := by
   intro n k E hE
-  refine ⟨deg_le n k E hE, ?_⟩
-  rw [sum_deg n k E hE]
-  exact dvd_mul_right k _
+  constructor
+  · intro i
+    have hb : (E.filter (fun e => i ∈ e)).card ≤
+        (((univ : Finset (Fin n)).erase i).powersetCard (k - 1)).card := by
+      apply card_le_card_of_injOn (fun e => e.erase i)
+      · intro e he
+        obtain ⟨heE, hei⟩ := mem_filter.1 he
+        apply mem_powersetCard.2
+        refine ⟨fun j hj => mem_erase.2 ⟨(mem_erase.1 hj).1, mem_univ _⟩, ?_⟩
+        rw [card_erase_of_mem hei, hE e heE]
+      · intro e he f hf h
+        calc
+          e = insert i (e.erase i) := (insert_erase (mem_filter.1 he).2).symm
+          _ = insert i (f.erase i) := congrArg (insert i) h
+          _ = f := insert_erase (mem_filter.1 hf).2
+    simpa [card_powersetCard, card_erase_of_mem (mem_univ i)] using hb
+  · have hsum : (∑ i : Fin n, (E.filter (fun e => i ∈ e)).card) = E.card * k := by
+      calc
+        _ = ∑ i : Fin n, ∑ e ∈ E, if i ∈ e then (1 : ℕ) else 0 := by
+          apply sum_congr rfl
+          intro i _
+          simp
+        _ = ∑ e ∈ E, ∑ i : Fin n, if i ∈ e then (1 : ℕ) else 0 := sum_comm
+        _ = ∑ e ∈ E, e.card := by
+          apply sum_congr rfl
+          intro e _
+          simp [filter_univ_mem]
+        _ = E.card * k := by
+          rw [sum_congr rfl hE, sum_const, Nat.nsmul_eq_mul]
+    exact ⟨E.card, hsum.trans (Nat.mul_comm _ _)⟩

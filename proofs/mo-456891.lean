@@ -1,10 +1,8 @@
 import OMAStatements.S_mo_456891
 import Mathlib
 
-open OMA.S_mo_456891
-
-
 theorem OMA.solution : type_of% @OMA.S_mo_456891.main := by
   intro G _ _ f
-  have : ∀ x : G, ∑ y : G, f (x + y) = ∑ z : G, f z := fun x => Equiv.sum_comp (Equiv.addLeft x) f
-  simp_rw [this, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have h : ∀ x : G, (∑ y : G, f (x + y)) = ∑ z : G, f z :=
+    fun x => Equiv.sum_comp (Equiv.addLeft x) f
+  simp [h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]

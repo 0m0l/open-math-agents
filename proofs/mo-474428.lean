@@ -1,220 +1,142 @@
 import OMAStatements.S_mo_474428
+import Mathlib
 
 open MeasureTheory
 
-private noncomputable def pochCoeff (y : ℝ) (n : ℕ) : ℝ :=
-  (ascPochhammer ℝ n).eval (1 - y) / (n.factorial : ℝ)
+namespace OMA.P_mo_474428
 
-private lemma pochCoeff_succ (y : ℝ) (n : ℕ) :
-    pochCoeff y (n + 1) = pochCoeff y n * (n + 1 - y) / (n + 1 : ℝ) := by
-  unfold pochCoeff
-  rw [ascPochhammer_succ_eval, Nat.factorial_succ]
+noncomputable def cc (y : ℝ) (n : ℕ) : ℝ := (ascPochhammer ℝ n).eval (1 - y) / (n.factorial : ℝ)
+
+theorem cc_choose (y : ℝ) (n : ℕ) : Ring.choose ((1 - y) + n - 1) n = cc y n := by
+  rw [← Ring.multichoose_eq, cc, eq_div_iff (by positivity), mul_comm,
+    ← Polynomial.ascPochhammer_smeval_eq_eval, ← Ring.factorial_nsmul_multichoose_eq_ascPochhammer]
+  simp
+
+theorem cc_binom (y t : ℝ) (h0 : 0 ≤ t) (h1 : t < 1) :
+    HasSum (fun n => cc y n * t ^ n) ((1 - t) ^ (y - 1)) := by
+  have h := (Real.one_div_one_sub_rpow_hasFPowerSeriesOnBall_zero (1 - y)).hasSum (y := t)
+    (by
+      have : ‖t‖₊ < 1 := by
+        rw [← NNReal.coe_lt_coe]; simpa [abs_of_nonneg h0] using h1
+      simpa [enorm_eq_nnnorm] using this)
+  simp only [FormalMultilinearSeries.ofScalars_apply_eq, cc_choose, smul_eq_mul, zero_add] at h
+  have e : (1 - t) ^ (y - 1) = 1 / (1 - t) ^ (1 - y) := by
+    rw [one_div, ← Real.rpow_neg (by linarith)]
+    congr 1; ring
+  rw [e]; exact h
+
+theorem cc_succ (y : ℝ) (n : ℕ) : cc y (n + 1) = cc y n * ((n + 1 - y) / (n + 1)) := by
+  rw [cc, cc, ascPochhammer_succ_eval, Nat.factorial_succ]
   push_cast
-  have h1 : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have h2 : (n + 1 : ℝ) ≠ 0 := by positivity
-  field_simp [h1, h2]
+  field_simp
   ring
 
-private lemma summable_abs_pochCoeff_div (y : ℝ) (hy : 0 < y) :
-    Summable (fun n : ℕ => |pochCoeff y n| / (n + 1 : ℝ)) := by
-  let N : ℕ := Nat.ceil y
-  have hN : y ≤ (N : ℝ) := Nat.le_ceil y
-  have hshift : Summable (fun k : ℕ => |pochCoeff y (N + k)| / ((N + k : ℕ) + 1 : ℝ)) := by
-    refine summable_of_sum_range_le (c := |pochCoeff y N| / y) (fun k => by positivity) ?_
-    intro K
-    have hstep : ∀ k : ℕ,
-        |pochCoeff y (N + k)| / ((N + k : ℕ) + 1 : ℝ) =
-          (|pochCoeff y (N + k)| - |pochCoeff y (N + (k + 1))|) / y := by
-      intro k
-      have hpos1 : (0 : ℝ) < ((N + k : ℕ) : ℝ) + 1 - y := by
-        push_cast; linarith
-      have hpos2 : (0 : ℝ) < ((N + k : ℕ) : ℝ) + 1 := by positivity
-      have hrec : |pochCoeff y (N + (k + 1))| =
-          |pochCoeff y (N + k)| * (((N + k : ℕ) : ℝ) + 1 - y) / (((N + k : ℕ) : ℝ) + 1) := by
-        rw [show N + (k + 1) = (N + k) + 1 by omega, pochCoeff_succ, abs_div, abs_mul,
-            abs_of_pos hpos1, abs_of_pos hpos2]
-      rw [hrec]
-      field_simp [hy.ne', hpos2.ne']
-      ring
-    have hsum : ∑ k ∈ Finset.range K, |pochCoeff y (N + k)| / ((N + k : ℕ) + 1 : ℝ) =
-        (|pochCoeff y N| - |pochCoeff y (N + K)|) / y := by
-      simp_rw [hstep, ← Finset.sum_div]
-      congr 1
-      induction K with
-      | zero => simp
-      | succ K ih =>
-        rw [Finset.sum_range_succ, ih]
-        ring
-    rw [hsum]
-    have hnn : (0 : ℝ) ≤ |pochCoeff y (N + K)| := abs_nonneg _
-    exact div_le_div_of_nonneg_right (by linarith) hy.le
+theorem cc_abs_succ (y : ℝ) (n : ℕ) (h : y ≤ n + 1) :
+    |cc y (n + 1)| = |cc y n| * ((n + 1 - y) / (n + 1)) := by
+  have h2 : (0 : ℝ) ≤ (n + 1 - y) / (n + 1) := div_nonneg (by linarith) (by positivity)
+  rw [cc_succ, abs_mul, abs_of_nonneg h2]
+
+theorem cc_summable (y : ℝ) (hy : 0 < y) : Summable (fun n : ℕ => |cc y n| / ((n : ℝ) + 1)) := by
+  obtain ⟨N, hN⟩ := exists_nat_ge y
   rw [← summable_nat_add_iff N]
-  simpa [add_comm] using hshift
-
-private lemma descPochhammer_smeval_eq_ascPochhammer (a : ℂ) (n : ℕ) :
-    (descPochhammer ℤ n).smeval (a + n - 1) = (ascPochhammer ℂ n).eval a := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [descPochhammer_succ_left, ascPochhammer_succ_eval]
-    simp only [Polynomial.smeval_mul, Polynomial.smeval_X, Polynomial.smeval_comp,
-      Polynomial.smeval_sub, Polynomial.smeval_one, pow_one, pow_zero, one_smul]
-    rw [show a + ↑(n + 1) - 1 - 1 = a + n - 1 by push_cast; ring, ih]
-    push_cast
-    ring
-
-private lemma ring_choose_eq_pochCoeff (y : ℝ) (n : ℕ) :
-    Ring.choose ((1 - (y : ℂ)) + n - 1) n = (pochCoeff y n : ℂ) := by
-  have h1 := Ring.descPochhammer_eq_factorial_smul_choose ((1 - (y : ℂ)) + n - 1) n
-  rw [nsmul_eq_mul, descPochhammer_smeval_eq_ascPochhammer] at h1
-  have hfac : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have h2 : Ring.choose ((1 - (y : ℂ)) + n - 1) n =
-      (ascPochhammer ℂ n).eval (1 - (y : ℂ)) / (n.factorial : ℂ) := by
-    rw [eq_div_iff hfac, mul_comm]
-    exact h1.symm
-  rw [h2]
-  unfold pochCoeff
-  push_cast
-  congr 1
-  have hmap : (ascPochhammer ℝ n).map (Complex.ofRealHom) = ascPochhammer ℂ n := by
-    induction n with
+  have key : ∀ M : ℕ, ∑ i ∈ Finset.range M, |cc y (i + N)| / (((i + N : ℕ) : ℝ) + 1)
+      = (|cc y N| - |cc y (M + N)|) / y := by
+    intro M
+    induction M with
     | zero => simp
-    | succ n _ =>
-      simp [ascPochhammer_succ_right]
-  rw [← hmap, Polynomial.eval_map]
-  have : (1 - (y : ℂ)) = Complex.ofRealHom (1 - y) := by simp
-  rw [this, Polynomial.eval₂_hom]
-  rfl
+    | succ M ih =>
+      rw [Finset.sum_range_succ, ih, show M + 1 + N = (M + N) + 1 by ring,
+        cc_abs_succ y (M + N) (by push_cast; linarith [(Nat.cast_nonneg M : (0 : ℝ) ≤ M)])]
+      have : (0 : ℝ) < ((M + N : ℕ) : ℝ) + 1 := by positivity
+      field_simp
+      ring
+  refine summable_of_sum_range_le (c := |cc y N| / y) (fun n => by positivity) (fun M => ?_)
+  rw [key]
+  exact div_le_div_of_nonneg_right (by linarith [abs_nonneg (cc y (M + N))]) hy.le
 
-private lemma hasSum_binomial_one_sub (y : ℝ) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
-    HasSum (fun n : ℕ => (pochCoeff y n : ℂ) * (t : ℂ) ^ n)
-      (((1 - t : ℝ) : ℂ) ^ ((y : ℂ) - 1)) := by
-  have hps := Complex.one_div_one_sub_cpow_hasFPowerSeriesOnBall_zero (1 - (y : ℂ))
-  have hmem : (t : ℂ) ∈ Metric.eball (0 : ℂ) 1 := by
-    rw [Metric.mem_eball, edist_zero_right, ← ENNReal.ofReal_one]
-    have hnorm : ‖(t : ℂ)‖ < 1 := by
-      rw [Complex.norm_real, Real.norm_of_nonneg ht0.le]
-      exact ht1
-    rw [enorm_eq_nnnorm]
-    exact_mod_cast hnorm
-  have hsum := hps.hasSum hmem
-  have hrhs : (1 : ℂ) / (1 - (0 + (t : ℂ))) ^ (1 - (y : ℂ)) =
-      ((1 - t : ℝ) : ℂ) ^ ((y : ℂ) - 1) := by
-    rw [zero_add, one_div, ← Complex.cpow_neg]
+theorem beta_series (x : ℂ) (y : ℝ) (hx : 0 < x.re) (hy : 0 < y) :
+    HasSum (fun n : ℕ => (cc y n : ℂ) / (x + n))
+      (Complex.Gamma x * Complex.Gamma y / Complex.Gamma (x + y)) := by
+  set F : ℕ → ℝ → ℂ := fun n t => (cc y n : ℂ) * (t : ℂ) ^ (x - 1 + n) with hF
+  have hn0 : ∀ n : ℕ, (0 : ℝ) ≤ n := fun n => Nat.cast_nonneg n
+  have hre : ∀ n : ℕ, -1 < (x - 1 + n).re := fun n => by
+    simp; linarith [hn0 n]
+  have hint : ∀ n, Integrable (F n) (volume.restrict (Set.Ioo 0 1)) := fun n =>
+    (((intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
+      (intervalIntegral.intervalIntegrable_cpow' (hre n))).const_mul _)
+  have hnorm : ∀ n : ℕ, ∫ t in Set.Ioo (0:ℝ) 1, ‖F n t‖ = |cc y n| / (x.re + n) := by
+    intro n
+    have e1 : ∫ t in Set.Ioo (0:ℝ) 1, ‖F n t‖
+        = ∫ t in Set.Ioo (0:ℝ) 1, |cc y n| * t ^ (x.re - 1 + n) := by
+      refine setIntegral_congr_fun measurableSet_Ioo (fun t ht => ?_)
+      simp only [hF, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+        Complex.norm_cpow_eq_rpow_re_of_pos ht.1]
+      simp
+    have hr : x.re - 1 + n + 1 = x.re + n := by ring
+    have hpos : 0 < x.re + n := by linarith [hn0 n]
+    rw [e1, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
+      intervalIntegral.integral_const_mul, integral_rpow (Or.inl (by linarith [hn0 n])), hr,
+      Real.one_rpow, Real.zero_rpow hpos.ne', sub_zero, mul_one_div]
+  have hsum : Summable (fun n => ∫ t in Set.Ioo (0:ℝ) 1, ‖F n t‖) := by
+    simp_rw [hnorm]
+    refine Summable.of_nonneg_of_le (fun n => div_nonneg (abs_nonneg _) (by linarith [hn0 n]))
+      (fun n => ?_) ((cc_summable y hy).mul_left (1 + 1 / x.re))
+    have hpos : 0 < x.re + n := by linarith [hn0 n]
+    have h1 : 1 / (x.re + n) ≤ (1 + 1 / x.re) / ((n : ℝ) + 1) := by
+      rw [div_le_div_iff₀ hpos (by positivity)]
+      have e : (1 + 1 / x.re) * (x.re + n) = x.re + n + 1 + n / x.re := by
+        field_simp
+        ring
+      have : 0 ≤ (n : ℝ) / x.re := div_nonneg (hn0 n) hx.le
+      linarith
+    calc |cc y n| / (x.re + n) = |cc y n| * (1 / (x.re + n)) := by ring
+      _ ≤ |cc y n| * ((1 + 1 / x.re) / ((n : ℝ) + 1)) :=
+          mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
+      _ = (1 + 1 / x.re) * (|cc y n| / ((n : ℝ) + 1)) := by ring
+  have main := hasSum_integral_of_summable_integral_norm hint hsum
+  have e2 : ∀ n : ℕ, ∫ t in Set.Ioo (0:ℝ) 1, F n t = (cc y n : ℂ) / (x + n) := by
+    intro n
+    have hne : x - 1 + n + 1 ≠ 0 := by
+      intro h
+      have := congrArg Complex.re h
+      simp at this
+      linarith [hn0 n]
+    simp only [hF]
+    rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
+      intervalIntegral.integral_const_mul, integral_cpow (Or.inl (hre n))]
+    simp only [Complex.ofReal_one, Complex.one_cpow, Complex.ofReal_zero, Complex.zero_cpow hne,
+      sub_zero]
+    rw [show x - 1 + n + 1 = x + n by ring, mul_one_div]
+  have e3 : ∫ t in Set.Ioo (0:ℝ) 1, ∑' n, F n t
+      = Complex.Gamma x * Complex.Gamma y / Complex.Gamma (x + y) := by
+    rw [← Complex.betaIntegral_eq_Gamma_mul_div x y hx (by simpa using hy), Complex.betaIntegral,
+      intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+    refine setIntegral_congr_fun measurableSet_Ioo (fun t ht => ?_)
+    have h1 := (Complex.hasSum_ofReal.2 (cc_binom y t ht.1.le ht.2)).mul_left ((t : ℂ) ^ (x - 1))
+    have h2 : (fun n => F n t) = fun n => (t : ℂ) ^ (x - 1) * ((cc y n * t ^ n : ℝ) : ℂ) := by
+      funext n
+      simp only [hF]
+      rw [Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 ht.1.ne'), Complex.cpow_natCast]
+      push_cast
+      ring
+    show ∑' n, F n t = _
+    rw [h2, h1.tsum_eq, Complex.ofReal_cpow (by linarith [ht.2])]
     push_cast
-    congr 1
-    ring
-  rw [hrhs] at hsum
-  refine hsum.congr_fun fun n => ?_
-  simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, ring_choose_eq_pochCoeff]
+    rfl
+  simp_rw [e2] at main
+  rw [e3] at main
+  exact main
+
+end OMA.P_mo_474428
 
 theorem OMA.solution : type_of% @OMA.S_mo_474428.main := by
   intro x y hx hy
-  let μ : Measure ℝ := volume.restrict (Set.Ioc (0 : ℝ) 1)
-  let F : ℕ → ℝ → ℂ := fun n t => (pochCoeff y n : ℂ) * (t : ℂ) ^ (x + n - 1)
-  have hre : ∀ n : ℕ, 0 < (x + n).re := fun n => by
-    simp only [Complex.add_re, Complex.natCast_re]
-    linarith
-  have hF_int : ∀ n : ℕ, Integrable (F n) μ := by
-    intro n
-    have hconv := Complex.betaIntegral_convergent (hre n) (by norm_num : (0 : ℝ) < (1 : ℂ).re)
-    have hconv' : IntervalIntegrable (fun t : ℝ => (t : ℂ) ^ (x + n - 1)) volume 0 1 := by
-      simpa [sub_self, Complex.cpow_zero, mul_one] using hconv
-    exact (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).mp (hconv'.const_mul _)
-  have hF_int_eq : ∀ n : ℕ, ∫ t, F n t ∂μ =
-      (((ascPochhammer ℝ n).eval (1 - y) : ℝ) : ℂ) / ((n.factorial : ℂ) * (x + n)) := by
-    intro n
-    have h1 : ∫ t, F n t ∂μ =
-        (pochCoeff y n : ℂ) * ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (x + n - 1) := by
-      dsimp only [μ, F]
-      rw [← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
-          intervalIntegral.integral_const_mul]
-    have hbeta : ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (x + n - 1) = 1 / (x + n) := by
-      have h := Complex.betaIntegral_eval_one_right (hre n)
-      simpa [Complex.betaIntegral, sub_self, Complex.cpow_zero, mul_one] using h
-    rw [h1, hbeta]
-    unfold pochCoeff
+  have h := OMA.P_mo_474428.beta_series x y hx hy
+  have e : (fun n : ℕ => (((ascPochhammer ℝ n).eval (1 - y) : ℝ) : ℂ) /
+        ((n.factorial : ℂ) * (x + n))) = fun n : ℕ => (OMA.P_mo_474428.cc y n : ℂ) / (x + n) := by
+    funext n
+    rw [OMA.P_mo_474428.cc]
     push_cast
-    rw [div_mul_div_comm, mul_one]
-  have hF_norm_eq : ∀ n : ℕ, ∫ t, ‖F n t‖ ∂μ = |pochCoeff y n| / (x.re + n) := by
-    intro n
-    have hcongr : Set.EqOn (fun t : ℝ => ‖F n t‖)
-        (fun t : ℝ => |pochCoeff y n| * t ^ (x.re + n - 1)) (Set.Ioc 0 1) := by
-      intro t ht
-      dsimp only [F]
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          Complex.norm_cpow_eq_rpow_re_of_pos ht.1]
-      simp only [Complex.sub_re, Complex.add_re, Complex.natCast_re, Complex.one_re]
-    have h1 : ∫ t, ‖F n t‖ ∂μ =
-        |pochCoeff y n| * ∫ t in (0 : ℝ)..1, t ^ (x.re + n - 1) := by
-      dsimp only [μ]
-      rw [setIntegral_congr_fun measurableSet_Ioc hcongr,
-          ← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
-          intervalIntegral.integral_const_mul]
-    rw [h1, integral_rpow (Or.inl (by linarith)), show x.re + n - 1 + 1 = x.re + n by ring]
-    have hne : x.re + n ≠ 0 := by linarith
-    rw [Real.zero_rpow hne, Real.one_rpow, sub_zero]
-    ring
-  have hF_sum : Summable (fun n : ℕ => ∫ t, ‖F n t‖ ∂μ) := by
-    simp_rw [hF_norm_eq]
-    have hbase := summable_abs_pochCoeff_div y hy
-    let C : ℝ := max (1 / x.re) 2
-    have hCpos : 0 < C := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
-    refine Summable.of_nonneg_of_le (fun n => by positivity) ?_ (hbase.mul_left C)
-    intro n
-    have hden : 0 < x.re + n := by linarith
-    have hbound : (n + 1 : ℝ) ≤ C * (x.re + n) := by
-      by_cases hn : n = 0
-      · subst hn
-        simp only [Nat.cast_zero, zero_add, add_zero]
-        have : 1 / x.re ≤ C := le_max_left _ _
-        calc (1 : ℝ) = (1 / x.re) * x.re := by field_simp [hx.ne']
-          _ ≤ C * x.re := mul_le_mul_of_nonneg_right this hx.le
-      · have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
-        have h2 : (2 : ℝ) ≤ C := le_max_right _ _
-        nlinarith
-    have h1 : |pochCoeff y n| * (n + 1 : ℝ) ≤ C * |pochCoeff y n| * (x.re + n) := by
-      have habs : 0 ≤ |pochCoeff y n| := abs_nonneg _
-      nlinarith
-    rw [div_le_iff₀ hden]
-    have h2 : (n + 1 : ℝ) > 0 := by positivity
-    calc |pochCoeff y n|
-        = (|pochCoeff y n| * (n + 1 : ℝ)) / (n + 1 : ℝ) := by field_simp [h2.ne']
-      _ ≤ (C * |pochCoeff y n| * (x.re + n)) / (n + 1 : ℝ) :=
-          div_le_div_of_nonneg_right h1 h2.le
-      _ = C * (|pochCoeff y n| / (n + 1 : ℝ)) * (x.re + n) := by ring
-  have hhas := MeasureTheory.hasSum_integral_of_summable_integral_norm hF_int hF_sum
-  have htsum_ae : (fun t : ℝ => ∑' n, F n t) =ᵐ[μ]
-      (fun t : ℝ => (t : ℂ) ^ (x - 1) * ((1 - t : ℝ) : ℂ) ^ ((y : ℂ) - 1)) := by
-    have hIoo : ∀ᵐ t ∂μ, t ∈ Set.Ioo (0 : ℝ) 1 := by
-      dsimp only [μ]
-      rw [ae_restrict_iff' measurableSet_Ioc]
-      have hnull : ∀ᵐ t ∂volume, t ∉ ({(1 : ℝ)} : Set ℝ) := by
-        rw [ae_iff]
-        simp
-      filter_upwards [hnull] with t ht hIoc
-      exact ⟨hIoc.1, lt_of_le_of_ne hIoc.2 ht⟩
-    filter_upwards [hIoo] with t ⟨ht0, ht1⟩
-    have hbin := (hasSum_binomial_one_sub y ht0 ht1).mul_left ((t : ℂ) ^ (x - 1))
-    have hEq : (fun n : ℕ => (t : ℂ) ^ (x - 1) * ((pochCoeff y n : ℂ) * (t : ℂ) ^ n)) =
-        fun n : ℕ => F n t := by
-      ext n
-      dsimp only [F]
-      have htne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht0.ne'
-      have hpow : (t : ℂ) ^ (x - 1) * (t : ℂ) ^ n = (t : ℂ) ^ (x + n - 1) := by
-        rw [← Complex.cpow_natCast, ← Complex.cpow_add _ _ htne]
-        congr 1
-        ring
-      rw [← hpow]
-      ring
-    rw [hEq] at hbin
-    exact hbin.tsum_eq
-  have hint_eq : ∫ t, (∑' n, F n t) ∂μ =
-      Complex.Gamma x * Complex.Gamma y / Complex.Gamma (x + y) := by
-    rw [integral_congr_ae htsum_ae]
-    dsimp only [μ]
-    rw [← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
-    have hbeta := Complex.betaIntegral_eq_Gamma_mul_div x (y : ℂ) hx (by simpa using hy)
-    simpa [Complex.betaIntegral] using hbeta
-  rw [hint_eq] at hhas
-  exact hhas.congr_fun fun n => (hF_int_eq n).symm
+    rw [div_div]
+  rw [e]
+  exact h

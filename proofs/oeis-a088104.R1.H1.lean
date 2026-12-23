@@ -1,536 +1,339 @@
 import OMAReductions.R_oeis_a088104_R1
 
-open OMA.S_oeis_a088104
+namespace OMA.A088104Cert
 
-private def smallPrimes23 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23]
-
-private def isPrimeSmall (m : ℕ) : Bool :=
-  1 < m && (m ∈ smallPrimes23 || smallPrimes23.all (fun q => m % q != 0))
-
-private lemma smallPrimes23_prime : ∀ q ∈ smallPrimes23, q.Prime := by
-  intro q hq
-  simp only [smallPrimes23, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
-
-private lemma isPrimeSmall_iff {m : ℕ} (hm : m ≤ 542) :
-    isPrimeSmall m = true ↔ Nat.Prime m := by
-  constructor
-  · intro h
-    simp only [isPrimeSmall, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true,
-      List.all_eq_true, bne_iff_ne, ne_eq] at h
-    rcases h with ⟨hm1, hmem | hndvd⟩
-    · exact smallPrimes23_prime m hmem
-    · by_contra hcomp
-      have hmf : m.minFac.Prime := Nat.minFac_prime (by omega)
-      have hsq : m.minFac ^ 2 ≤ m := Nat.minFac_sq_le_self (by omega) hcomp
-      have hlt29 : m.minFac < 29 := by nlinarith
-      have hcheck : ∀ q : Fin 29, Nat.Prime (q : ℕ) → (q : ℕ) ∈ smallPrimes23 := by decide
-      have hmem23 : m.minFac ∈ smallPrimes23 := hcheck ⟨m.minFac, hlt29⟩ hmf
-      exact hndvd m.minFac hmem23 (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
-  · intro hp
-    simp only [isPrimeSmall, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true,
-      List.all_eq_true, bne_iff_ne, ne_eq]
-    refine ⟨hp.one_lt, ?_⟩
-    by_cases hmem : m ∈ smallPrimes23
-    · exact Or.inl hmem
-    · right
-      intro q hq hmod
-      have hqp := smallPrimes23_prime q hq
-      have heq := (hp.eq_one_or_self_of_dvd q (Nat.dvd_of_mod_eq_zero hmod)).resolve_left hqp.ne_one
-      exact hmem (heq ▸ hq)
-
-private def countSmall : ℕ → ℕ
-  | 0 => 0
-  | m + 1 => countSmall m + if isPrimeSmall m then 1 else 0
-
-private lemma countSmall_eq : ∀ m ≤ 542, Nat.count Nat.Prime m = countSmall m := by
-  intro m
-  induction m with
-  | zero => intro _; simp [countSmall]
-  | succ m ih =>
-    intro hm
-    rw [Nat.count_succ, countSmall, ih (by omega)]
-    by_cases hp : Nat.Prime m
-    · rw [if_pos hp, if_pos ((isPrimeSmall_iff (by omega)).mpr hp)]
-    · rw [if_neg hp]
-      have hf : isPrimeSmall m = false := by
-        cases h : isPrimeSmall m
-        · rfl
-        · exact absurd ((isPrimeSmall_iff (by omega)).mp h) hp
-      simp [hf]
-
-private def primes100 : List ℕ :=
-  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541]
-
-private lemma nth_prime_eq (i : ℕ) (hi : i < 100) :
-    Nat.nth Nat.Prime i = primes100.getD i 0 := by
-  have hchk : ∀ j : Fin 100,
-      let p := primes100.getD j.val 0
-      p ≤ 542 ∧ isPrimeSmall p = true ∧ countSmall p = j.val := by
-    decide +kernel
-  obtain ⟨hle, hpr, hcnt⟩ := hchk ⟨i, hi⟩
-  have hp : (primes100.getD i 0).Prime := (isPrimeSmall_iff hle).mp hpr
-  have hc : Nat.count Nat.Prime (primes100.getD i 0) = i := by
-    rw [countSmall_eq _ hle, hcnt]
-  conv_lhs => rw [← hc]
-  exact Nat.nth_count hp
-
-private def sq1 (m x : ℕ) : ℕ := (x * x) % m
-private def sq4 (m x : ℕ) : ℕ := sq1 m (sq1 m (sq1 m (sq1 m x)))
-private def sq8 (m x : ℕ) : ℕ := sq4 m (sq4 m x)
-private def sq16 (m x : ℕ) : ℕ := sq8 m (sq8 m x)
-
-private lemma sq1_eq (m x : ℕ) : sq1 m x = x ^ 2 % m := by simp only [sq1, sq]
-
-private lemma sq4_eq (m x : ℕ) : sq4 m x = x ^ (2 ^ 4) % m := by
-  simp only [sq4, sq1_eq]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rfl
-
-private lemma sq8_eq (m x : ℕ) : sq8 m x = x ^ (2 ^ 8) % m := by
-  simp only [sq8, sq4_eq]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rfl
-
-private lemma sq16_eq (m x : ℕ) : sq16 m x = x ^ (2 ^ 16) % m := by
-  simp only [sq16, sq8_eq]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rfl
-
-private def powMod16 (a m : ℕ) : ℕ → ℕ → ℕ
+def powAux (m a : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 1 % m
-  | k + 1, c =>
-    if c == 0 then 1 % m
+  | fuel + 1, e =>
+    if e = 0 then 1 % m
     else
-      let h := powMod16 a m k (c / 2)
-      let s := (h * h) % m
-      if c % 2 == 1 then (s * a) % m else s
+      let r := powAux m a fuel (e / 2)
+      if e % 2 = 0 then r * r % m else r * r * a % m
 
-private lemma powMod16_eq (a m : ℕ) :
-    ∀ k c, c < 2 ^ k → powMod16 a m k c = a ^ c % m := by
-  intro k
-  induction k with
+def mpow (m a e : ℕ) : ℕ := powAux m a 400 e
+
+lemma powAux_cast (m a fuel e : ℕ) (he : e < 2 ^ fuel) :
+    (powAux m a fuel e : ZMod m) = (a : ZMod m) ^ e := by
+  induction fuel generalizing e with
   | zero =>
-    intro c hc
-    have hc0 : c = 0 := by omega
-    subst hc0
-    simp [powMod16]
-  | succ k ih =>
-    intro c hc
-    simp only [powMod16]
-    by_cases h0 : c = 0
-    · subst h0; simp
-    · simp only [beq_iff_eq, h0, ↓reduceIte]
-      have hdiv : c / 2 < 2 ^ k := by rw [pow_succ'] at hc; omega
-      rw [ih (c / 2) hdiv]
-      by_cases hodd : c % 2 = 1
-      · simp only [hodd, ↓reduceIte]
-        have heq : c = 2 * (c / 2) + 1 := by omega
-        calc
-          ((a ^ (c / 2) % m * (a ^ (c / 2) % m)) % m * a) % m
-              = ((a ^ (c / 2) * a ^ (c / 2)) * a) % m := by
-                simp only [Nat.mul_mod, Nat.mod_mod]
-          _ = a ^ c % m := by
-                congr 1
-                conv_rhs => rw [heq, pow_succ, two_mul, pow_add]
-      · simp only [hodd, ↓reduceIte]
-        have heq : c = 2 * (c / 2) := by omega
-        calc
-          (a ^ (c / 2) % m * (a ^ (c / 2) % m)) % m
-              = (a ^ (c / 2) * a ^ (c / 2)) % m := by
-                simp only [Nat.mul_mod, Nat.mod_mod]
-          _ = a ^ c % m := by
-                congr 1
-                conv_rhs => rw [heq, two_mul, pow_add]
+    have hz : e = 0 := by simpa using he
+    simp [powAux, hz]
+  | succ fuel ih =>
+    have hhalf : e / 2 < 2 ^ fuel := by
+      rw [pow_succ] at he
+      omega
+    rw [powAux]
+    split_ifs with hz hr
+    · simp [hz]
+    · rw [ZMod.natCast_mod, Nat.cast_mul, ih _ hhalf]
+      have ee : e = e / 2 + e / 2 := by omega
+      conv_rhs => rw [ee, pow_add]
+    · rw [ZMod.natCast_mod, Nat.cast_mul, Nat.cast_mul, ih _ hhalf]
+      have ee : e = e / 2 + e / 2 + 1 := by omega
+      conv_rhs => rw [ee, pow_succ, pow_add]
 
-private def checkChainAux (a m eTarget vTarget : ℕ) : ℕ → ℕ → List (ℕ × ℕ) → Bool
-  | eAcc, vPrev, [] => eAcc == eTarget && vPrev == vTarget
-  | eAcc, vPrev, (c, vNext) :: rest =>
-    c < 2 ^ 16 &&
-    (sq16 m vPrev * powMod16 a m 16 c) % m == vNext &&
-    checkChainAux a m eTarget vTarget (eAcc * 2 ^ 16 + c) vNext rest
+lemma mpow_cast (m a e : ℕ) (he : e < 2 ^ 400) :
+    (mpow m a e : ZMod m) = (a : ZMod m) ^ e :=
+  powAux_cast m a 400 e he
 
-private def checkChain (a m eTarget vTarget : ℕ) (steps : List (ℕ × ℕ)) : Bool :=
-  checkChainAux a m eTarget vTarget 0 (1 % m) steps
+lemma mpow_lt (m a e : ℕ) (hm : 0 < m) : mpow m a e < m := by
+  unfold mpow
+  rw [powAux]
+  split_ifs <;> exact Nat.mod_lt _ hm
 
-private lemma checkChainAux_sound (a m eTarget vTarget : ℕ) :
-    ∀ steps eAcc vPrev,
-      vPrev = a ^ eAcc % m →
-      checkChainAux a m eTarget vTarget eAcc vPrev steps = true →
-      a ^ eTarget % m = vTarget := by
-  intro steps
-  induction steps with
-  | nil =>
-    intro eAcc vPrev hv h
-    simp only [checkChainAux, Bool.and_eq_true, beq_iff_eq] at h
-    rw [← h.1, ← h.2, hv]
-  | cons hd tl ih =>
-    rcases hd with ⟨c, vNext⟩
-    intro eAcc vPrev hv h
-    simp only [checkChainAux, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-    rcases h with ⟨⟨hc, hvstep⟩, hrest⟩
-    have hvnext : vNext = a ^ (eAcc * 2 ^ 16 + c) % m := by
-      rw [← hvstep, sq16_eq, powMod16_eq a m 16 c hc, hv]
-      calc
-        ((a ^ eAcc % m) ^ (2 ^ 16) % m * (a ^ c % m)) % m
-            = ((a ^ eAcc) ^ (2 ^ 16) * a ^ c) % m := by
-              simp only [Nat.mul_mod, Nat.pow_mod, Nat.mod_mod]
-        _ = a ^ (eAcc * 2 ^ 16 + c) % m := by
-              rw [← pow_mul, ← pow_add]
-    exact ih (eAcc * 2 ^ 16 + c) vNext hvnext hrest
-
-private lemma checkChain_sound {a m eTarget vTarget : ℕ} {steps : List (ℕ × ℕ)}
-    (h : checkChain a m eTarget vTarget steps = true) :
-    a ^ eTarget % m = vTarget :=
-  checkChainAux_sound a m eTarget vTarget steps 0 (1 % m) (by simp) h
-
-private lemma proth_prime {p a k : ℕ} (hp2 : 2 < p) (hk : 1 ≤ k)
-    (h2k : 2 ^ k ∣ p - 1) (hsq : p < (2 ^ k) ^ 2)
-    (hpow : a ^ ((p - 1) / 2) % p = p - 1) : p.Prime := by
-  have hodd : p % 2 = 1 := by
-    have h2 : 2 ∣ p - 1 := dvd_trans (dvd_pow_self 2 (by omega)) h2k
+lemma prime_cert (c k a : ℕ) (hc : 0 < c) (hbound : c * 2 ^ k < 2 ^ 400)
+    (ha : mpow (c * 2 ^ k + 1) a (c * 2 ^ k) = 1)
+    (h2 : k ≠ 0 → mpow (c * 2 ^ k + 1) a ((c * 2 ^ k) / 2) ≠ 1)
+    (hq : ∀ q ∈ c.primeFactorsList,
+      mpow (c * 2 ^ k + 1) a ((c * 2 ^ k) / q) ≠ 1) :
+    (c * 2 ^ k + 1).Prime := by
+  let p := c * 2 ^ k + 1
+  have hp : 1 < p := by
+    have hm : 0 < c * 2 ^ k := Nat.mul_pos hc (pow_pos (by decide) k)
+    dsimp [p]
     omega
-  have hfull : a ^ (p - 1) % p = 1 := by
-    have heq : p - 1 = (p - 1) / 2 + (p - 1) / 2 := by omega
-    rw [heq, pow_add, Nat.mul_mod, hpow]
-    have hmul : (p - 1) * (p - 1) = p * (p - 2) + 1 := by
-      zify [show 1 ≤ p by omega, show 2 ≤ p by omega]
-      ring
-    rw [hmul, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-  by_contra hcomp
-  let r := p.minFac
-  have hr : r.Prime := Nat.minFac_prime (by omega)
-  have hrp : r ∣ p := Nat.minFac_dvd p
-  have hrsq : r ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hcomp
-  have hrodd : r % 2 = 1 := by
-    by_contra heven
-    have hr2 : 2 ∣ r := Nat.dvd_of_mod_eq_zero (by omega)
-    have hp2' : 2 ∣ p := dvd_trans hr2 hrp
+  apply lucas_primality p (a : ZMod p)
+  · simpa [p] using (mpow_cast p a (c * 2 ^ k) hbound).symm.trans (by rw [ha]; simp)
+  · intro q hprime hd
+    have hne : mpow p a ((p - 1) / q) ≠ 1 := by
+      have hd' : q ∣ c * 2 ^ k := by simpa [p] using hd
+      rcases hprime.dvd_mul.mp hd' with hdc | hdk
+      · exact hq q ((Nat.mem_primeFactorsList hc.ne').mpr ⟨hprime, hdc⟩)
+      · have heq : q = 2 := (Nat.prime_dvd_prime_iff_eq hprime Nat.prime_two).mp
+          (hprime.dvd_of_dvd_pow hdk)
+        subst q
+        have hk : k ≠ 0 := by
+          intro hk
+          simp [hk] at hdk
+        exact h2 hk
+    intro hcontra
+    have hm : (mpow p a ((p - 1) / q) : ZMod p) = 1 :=
+      (mpow_cast p a ((p - 1) / q) (lt_of_le_of_lt (Nat.div_le_self _ _)
+        (by simpa [p] using hbound))).trans hcontra
+    have hh := congrArg ZMod.val hm
+    simp only [ZMod.val_natCast, ZMod.val_one_eq_one_mod] at hh
+    rw [Nat.mod_eq_of_lt (mpow_lt p a _ (by omega)), Nat.mod_eq_of_lt hp] at hh
+    exact hne hh
+
+def smallPrime (n : ℕ) : Bool :=
+  decide (2 ≤ n) && (List.range (Nat.sqrt n - 1)).all
+    (fun k => n % (k + 2) != 0)
+
+lemma smallPrime_spec (n : ℕ) : smallPrime n = true ↔ Nat.Prime n := by
+  rw [Nat.prime_def_le_sqrt]
+  simp only [smallPrime, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    List.mem_range, bne_iff_ne]
+  constructor
+  · rintro ⟨h, hs⟩
+    refine ⟨h, ?_⟩
+    intro d hd hdn hdiv
+    have hm := hs (d - 2) (by omega)
+    have he : d - 2 + 2 = d := by omega
+    rw [he] at hm
+    exact hm (Nat.mod_eq_zero_of_dvd hdiv)
+  · rintro ⟨h, hs⟩
+    refine ⟨h, ?_⟩
+    intro k hk hm
+    exact hs (k + 2) (by omega) (by omega) (Nat.dvd_of_mod_eq_zero hm)
+
+def primeCount (p : ℕ) : ℕ := (List.range p).countP smallPrime
+
+lemma primeCount_eq (p : ℕ) : primeCount p = Nat.count Nat.Prime p := by
+  unfold primeCount Nat.count
+  apply List.countP_congr
+  intro q hq
+  simpa only [decide_eq_true_eq] using smallPrime_spec q
+
+
+abbrev Row := ℕ × ℕ × ℕ × ℕ × List ℕ
+
+def rowCheck (n : ℕ) (r : Row) : Bool :=
+  let (p, c, k, a, fs) := r
+  let v := c * 2 ^ k + 1
+  let d := 10 ^ (n - (Nat.digits 10 p).length)
+  decide (smallPrime p = true ∧ primeCount p = n - 1 ∧ 0 < c ∧
+    fs.prod = c ∧ c * 2 ^ k < 2 ^ 400 ∧
+    p * d ≤ v ∧ v < p * d + d ∧ mpow v a (c * 2 ^ k) = 1 ∧
+    (k = 0 ∨ mpow v a ((c * 2 ^ k) / 2) ≠ 1)) &&
+  fs.eraseDups.all (fun q => smallPrime q && decide (mpow v a ((c * 2 ^ k) / q) ≠ 1))
+
+lemma row_sound (n : ℕ) (r : Row) (hr : rowCheck n r = true) :
+    ∃ t : ℕ, t < 10 ^ (n - (Nat.digits 10 (OMA.S_oeis_a088104.pr n)).length) ∧
+      (OMA.S_oeis_a088104.pr n *
+        10 ^ (n - (Nat.digits 10 (OMA.S_oeis_a088104.pr n)).length) + t).Prime := by
+  rcases r with ⟨p, c, k, a, fs⟩
+  dsimp only [rowCheck] at hr
+  obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp hr
+  obtain ⟨hp, hcount, hc, hprod, hbound, hlo, hhi, hpow, htwo⟩ := of_decide_eq_true ha
+  have hp' := (smallPrime_spec p).mp hp
+  rw [primeCount_eq] at hcount
+  have hpr : OMA.S_oeis_a088104.pr n = p := by
+    unfold OMA.S_oeis_a088104.pr
+    rw [← hcount]
+    exact Nat.nth_count hp'
+  rw [hpr]
+  have hfs : ∀ q ∈ fs, q.Prime ∧
+      mpow (c * 2 ^ k + 1) a (c * 2 ^ k / q) ≠ 1 := by
+    intro q hq
+    have h := Bool.and_eq_true_iff.mp
+      (List.all_eq_true.mp hb q (List.mem_eraseDups.mpr hq))
+    exact ⟨(smallPrime_spec q).mp h.1, of_decide_eq_true h.2⟩
+  have hperm := Nat.primeFactorsList_unique hprod (fun q hq => (hfs q hq).1)
+  have hprime := prime_cert c k a hc hbound hpow (fun hk => htwo.resolve_left hk)
+    (fun q hq => (hfs q (hperm.mem_iff.mpr hq)).2)
+  refine ⟨c * 2 ^ k + 1 - p * 10 ^ (n - (Nat.digits 10 p).length), by omega, ?_⟩
+  rwa [Nat.add_sub_of_le hlo]
+
+def data : List Row := [
+  (2, 1, 0, 1, []),
+  (3, 36, 0, 2, [2, 2, 3, 3]),
+  (5, 508, 0, 2, [2, 2, 127]),
+  (7, 7012, 0, 2, [2, 2, 1753]),
+  (11, 11056, 0, 3, [2, 2, 2, 2, 691]),
+  (13, 130050, 0, 3, [2, 3, 3, 5, 5, 17, 17]),
+  (17, 106258, 4, 3, [2, 53129]),
+  (19, 148464, 7, 5, [2, 2, 2, 2, 3, 3, 1031]),
+  (23, 112316, 11, 3, [2, 2, 43, 653]),
+  (29, 177013, 14, 3, [177013]),
+  (31, 118270, 18, 3, [2, 5, 11827]),
+  (37, 176531, 21, 3, [176531]),
+  (41, 122240, 25, 3, [2, 2, 2, 2, 2, 2, 2, 5, 191]),
+  (43, 160252, 28, 3, [2, 2, 40063]),
+  (47, 109507, 32, 3, [109507]),
+  (53, 154400, 35, 3, [2, 2, 2, 2, 2, 5, 5, 193]),
+  (59, 107396, 39, 3, [2, 2, 26849]),
+  (61, 138715, 42, 6, [5, 27743]),
+  (67, 190478, 45, 3, [2, 95239]),
+  (71, 126176, 49, 3, [2, 2, 2, 2, 2, 3943]),
+  (73, 162121, 52, 3, [223, 727]),
+  (79, 109762, 56, 3, [2, 54881]),
+  (83, 144134, 59, 3, [2, 19, 3793]),
+  (89, 193015, 62, 3, [5, 38603]),
+  (97, 131479, 66, 3, [131479]),
+  (101, 137029, 66, 3, [137029]),
+  (103, 174506, 69, 3, [2, 87253]),
+  (107, 113528, 73, 3, [2, 2, 2, 23, 617]),
+  (109, 144307, 76, 3, [144307]),
+  (113, 186971, 79, 3, [59, 3169]),
+  (127, 131501, 83, 3, [131501]),
+  (131, 169522, 86, 3, [2, 84761]),
+  (137, 110842, 90, 3, [2, 157, 353]),
+  (139, 140549, 93, 3, [140549]),
+  (149, 188140, 96, 13, [2, 2, 5, 23, 409]),
+  (151, 119302, 100, 3, [2, 59651]),
+  (157, 155024, 103, 3, [2, 2, 2, 2, 9689]),
+  (163, 100467, 107, 5, [3, 3, 3, 61, 61]),
+  (167, 128692, 110, 3, [2, 2, 32173]),
+  (173, 166679, 113, 3, [166679]),
+  (179, 107909, 117, 3, [29, 61, 61]),
+  (181, 136222, 120, 3, [2, 68111]),
+  (191, 179807, 123, 3, [179807]),
+  (193, 113642, 127, 3, [2, 56821]),
+  (197, 144757, 130, 3, [144757]),
+  (199, 182933, 133, 3, [182933]),
+  (211, 121523, 137, 3, [121523]),
+  (223, 160036, 140, 3, [2, 2, 40009]),
+  (227, 102121, 144, 3, [102121]),
+  (229, 128762, 147, 3, [2, 64381]),
+  (233, 163314, 150, 10, [2, 3, 3, 43, 211]),
+  (239, 104875, 154, 3, [5, 5, 5, 839]),
+  (241, 132000, 157, 14, [2, 2, 2, 2, 2, 3, 5, 5, 5, 11]),
+  (251, 171868, 160, 3, [2, 2, 42967]),
+  (257, 109972, 164, 3, [2, 2, 19, 1447]),
+  (263, 140591, 167, 3, [11, 12781]),
+  (269, 179857, 170, 3, [37, 4861]),
+  (271, 113548, 174, 3, [2, 2, 28387]),
+  (277, 144698, 177, 3, [2, 71, 1019]),
+  (281, 183421, 180, 3, [7, 26203]),
+  (283, 115428, 184, 29, [2, 2, 3, 9619]),
+  (293, 149750, 187, 3, [2, 5, 5, 5, 599]),
+  (307, 195679, 190, 3, [11, 17789]),
+  (311, 123973, 194, 3, [123973]),
+  (313, 155921, 197, 3, [155921]),
+  (317, 197368, 200, 3, [2, 2, 2, 24671]),
+  (331, 128761, 204, 3, [128761]),
+  (337, 164202, 207, 13, [2, 3, 27367]),
+  (347, 105557, 211, 3, [105557]),
+  (349, 132619, 214, 3, [132619]),
+  (353, 167648, 217, 3, [2, 2, 2, 2, 2, 13, 13, 31]),
+  (359, 106569, 221, 7, [3, 3, 3, 3947]),
+  (367, 136273, 224, 3, [136273]),
+  (373, 173102, 227, 3, [2, 41, 2111]),
+  (379, 109919, 231, 3, [109919]),
+  (383, 138769, 234, 3, [151, 919]),
+  (389, 176186, 237, 3, [2, 88093]),
+  (397, 112544, 241, 3, [2, 2, 2, 2, 2, 3517]),
+  (401, 142108, 244, 3, [2, 2, 35527]),
+  (409, 181196, 247, 3, [2, 2, 97, 467]),
+  (419, 115830, 251, 7, [2, 3, 3, 3, 3, 5, 11, 13]),
+  (421, 145684, 254, 3, [2, 2, 7, 11, 11, 43]),
+  (431, 186206, 257, 3, [2, 93103]),
+  (433, 116936, 261, 3, [2, 2, 2, 47, 311]),
+  (439, 148258, 264, 3, [2, 11, 23, 293]),
+  (443, 187092, 267, 5, [2, 2, 3, 3, 5197]),
+  (449, 118577, 271, 3, [283, 419]),
+  (457, 150582, 274, 13, [2, 3, 25097]),
+  (461, 190173, 277, 5, [3, 63391]),
+  (463, 119360, 281, 3, [2, 2, 2, 2, 2, 2, 5, 373]),
+  (467, 300591, 283, 11, [3, 3, 3, 3, 3, 1237]),
+  (479, 192752, 287, 3, [2, 2, 2, 2, 7, 1721]),
+  (487, 122654, 291, 3, [2, 7, 8761]),
+  (491, 308603, 293, 3, [113, 2731]),
+  (499, 195995, 297, 3, [5, 39199]),
+  (503, 123596, 301, 3, [2, 2, 11, 53, 53]),
+  (509, 156288, 304, 13, [2, 2, 2, 2, 2, 2, 2, 3, 11, 37]),
+  (521, 200061, 307, 11, [3, 3, 22229]),
+  (523, 125384, 311, 3, [2, 2, 2, 7, 2239]),
+  (541, 162238, 314, 3, [2, 81119])
+]
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block0 :
+    (List.range' 0 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block1 :
+    (List.range' 10 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block2 :
+    (List.range' 20 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block3 :
+    (List.range' 30 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block4 :
+    (List.range' 40 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block5 :
+    (List.range' 50 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block6 :
+    (List.range' 60 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block7 :
+    (List.range' 70 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block8 :
+    (List.range' 80 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+lemma block9 :
+    (List.range' 90 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  decide +kernel
+
+lemma all_blocks (b : ℕ) (hb : b < 10) :
+    (List.range' (10 * b) 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
+  interval_cases b
+  · exact block0
+  · exact block1
+  · exact block2
+  · exact block3
+  · exact block4
+  · exact block5
+  · exact block6
+  · exact block7
+  · exact block8
+  · exact block9
+
+lemma data_checked (i : ℕ) (hi : i < 100) :
+    rowCheck (i + 1) (data.getD i (0, 0, 0, 0, [])) = true := by
+  have hb : i / 10 < 10 := by omega
+  have hm : i ∈ List.range' (10 * (i / 10)) 10 := by
+    rw [List.mem_range'_1]
     omega
-  have _ : Fact r.Prime := ⟨hr⟩
-  have ha_full : (a : ZMod r) ^ (p - 1) = 1 := by
-    rw [← Nat.cast_pow]
-    have h1 : (1 : ZMod r) = ((1 : ℕ) : ZMod r) := Nat.cast_one.symm
-    rw [h1, ZMod.natCast_eq_natCast_iff', ← Nat.mod_mod_of_dvd _ hrp, hfull]
-  have ha_half : (a : ZMod r) ^ ((p - 1) / 2) ≠ 1 := by
-    intro heq
-    rw [← Nat.cast_pow] at heq
-    have h1 : (1 : ZMod r) = ((1 : ℕ) : ZMod r) := Nat.cast_one.symm
-    rw [h1, ZMod.natCast_eq_natCast_iff', ← Nat.mod_mod_of_dvd _ hrp, hpow] at heq
-    have hr_dvd_p2 : r ∣ p - 2 := by
-      have hr1 : 1 < r := hr.one_lt
-      rw [Nat.mod_eq_of_lt hr1] at heq
-      exact ⟨(p - 1) / r, by
-        have := Nat.div_add_mod (p - 1) r
-        omega⟩
-    have hr_dvd_2 : r ∣ 2 := by
-      have : p = (p - 2) + 2 := by omega
-      exact (Nat.dvd_add_right hr_dvd_p2).mp (this ▸ hrp)
-    have hle2 := Nat.le_of_dvd (by decide) hr_dvd_2
-    have hge2 := hr.two_le
-    omega
-  let d := orderOf (a : ZMod r)
-  have hd_dvd_pm1 : d ∣ p - 1 := orderOf_dvd_of_pow_eq_one ha_full
-  have hd_pos : 0 < d := Nat.pos_of_ne_zero (fun h0 => by
-    rw [h0] at hd_dvd_pm1
-    have := zero_dvd_iff.mp hd_dvd_pm1
-    omega)
-  have hd_ndvd_half : ¬ d ∣ (p - 1) / 2 := fun hdiv => by
-    rcases hdiv with ⟨t, ht⟩
-    apply ha_half
-    rw [ht, pow_mul, pow_orderOf_eq_one, one_pow]
-  have h2k_dvd_d : 2 ^ k ∣ d := by
-    rw [(by decide : Nat.Prime 2).pow_dvd_iff_le_factorization hd_pos.ne']
-    have hpm1_ge : k ≤ (p - 1).factorization 2 :=
-      ((by decide : Nat.Prime 2).pow_dvd_iff_le_factorization (by omega)).mp h2k
-    by_contra! hlt
-    rcases hd_dvd_pm1 with ⟨m, hm⟩
-    have hm0 : m ≠ 0 := by intro h; rw [h, mul_zero] at hm; omega
-    have hfac : (p - 1).factorization 2 = d.factorization 2 + m.factorization 2 := by
-      rw [hm, Nat.factorization_mul hd_pos.ne' hm0, Finsupp.add_apply]
-    have h2m : 2 ∣ m := ((by decide : Nat.Prime 2).dvd_iff_one_le_factorization hm0).mpr (by omega)
-    rcases h2m with ⟨t, rfl⟩
-    apply hd_ndvd_half
-    have hm' : p - 1 = 2 * (d * t) := by rw [hm]; ring
-    exact ⟨t, by omega⟩
-  have ha_ne0 : (a : ZMod r) ≠ 0 := by
-    intro h0
-    rw [h0, zero_pow (by omega : p - 1 ≠ 0)] at ha_full
-    exact zero_ne_one ha_full
-  have hd_dvd_rm1 : d ∣ r - 1 := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one ha_ne0)
-  have hd_lt_r : d < r := lt_of_le_of_lt (Nat.le_of_dvd (by have := hr.two_le; omega) hd_dvd_rm1)
-    (by have := hr.two_le; omega)
-  have h2k_lt_r : 2 ^ k < r := lt_of_le_of_lt (Nat.le_of_dvd hd_pos h2k_dvd_d) hd_lt_r
-  have h2k_sq : (2 ^ k) ^ 2 < r ^ 2 := Nat.pow_lt_pow_left h2k_lt_r (by decide)
-  omega
+  exact List.all_eq_true.mp (all_blocks (i / 10) hb) i hm
 
-private def checkProth (n pn lenp t a k : ℕ) (ch : List (ℕ × ℕ)) : Bool :=
-  let s := n - lenp
-  let p := pn * 10 ^ s + t
-  let f2 := 2 ^ k
-  t < 10 ^ s && 2 < p && 1 ≤ k && (p - 1) % f2 == 0 && p < f2 * f2 &&
-  checkChain a p ((p - 1) / 2) (p - 1) ch
-
-private lemma checkProth_sound {n t a k : ℕ} {ch : List (ℕ × ℕ)}
-    (hn1 : 1 ≤ n) (hn100 : n ≤ 100)
-    (hlen : (Nat.digits 10 (primes100.getD (n - 1) 0)).length = lenp)
-    (h : checkProth n (primes100.getD (n - 1) 0) lenp t a k ch = true) :
-    ∃ t' : ℕ, t' < 10 ^ (n - (Nat.digits 10 (pr n)).length) ∧
-      (pr n * 10 ^ (n - (Nat.digits 10 (pr n)).length) + t').Prime := by
-  have hpr : pr n = primes100.getD (n - 1) 0 := nth_prime_eq (n - 1) (by omega)
-  rw [hpr, hlen]
-  simp only [checkProth, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  rcases h with ⟨⟨⟨⟨⟨ht, hp2⟩, hk1⟩, h2k⟩, hsq⟩, hch⟩
-  refine ⟨t, ht, proth_prime hp2 hk1 (Nat.dvd_of_mod_eq_zero h2k) (by simpa [sq] using hsq)
-    (checkChain_sound hch)⟩
-
-private lemma ok_7 : checkProth 7 17 2 8033 5 12 [(13,1167563),(2048,1708032)] = true := rfl
-private lemma ok_8 : checkProth 8 19 2 70977 5 14 [(145,1240127),(32768,19070976)] = true := rfl
-private lemma ok_9 : checkProth 9 23 2 391809 3 15 [(1757,123830999),(49152,230391808)] = true := rfl
-private lemma ok_10 : checkProth 10 29 2 623361 3 17 [(22130,615010736),(0,2900623360)] = true := rfl
-private lemma ok_11 : checkProth 11 31 2 3770881 3 19 [(3,27),(39932,25882317366),(0,31003770880)] = true := rfl
-private lemma ok_12 : checkProth 12 37 2 19401729 7 21 [(43,246556947651),(4976,315560436498),(0,370019401728)] = true := rfl
-private lemma ok_13 : checkProth 13 41 2 3463169 7 22 [(477,1540398450622),(19872,2951058259178),(0,4100003463168)] = true := rfl
-private lemma ok_14 : checkProth 14 43 2 88494081 7 24 [(5005,42206978138150),(56960,33342409187451),(0,43000088494080)] = true := rfl
-private lemma ok_15 : checkProth 15 47 2 955555841 7 26 [(54715,117233347138156),(20480,239345055772184),(0,470000955555840)] = true := rfl
-private lemma ok_16 : checkProth 16 53 2 649117697 5 28 [(9,1953125),(27177,3759179528320292),(18432,1148009105486790),(0,5300000649117696)] = true := rfl
-private lemma ok_17 : checkProth 17 59 2 6010470401 11 29 [(104,29137278558106521),(52760,20446669080059611),(45056,44221379960833854),(0,59000006010470400)] = true := rfl
-private lemma ok_18 : checkProth 18 61 2 1594032129 7 31 [(1083,150378013144451255),(37858,11314511322394563),(32768,71231397591649221),(0,610000001594032128)] = true := rfl
-private lemma ok_19 : checkProth 19 67 2 831158091777 5 33 [(11901,4065817840402862243),(38817,4477029300957154139),(0,351890889639839836),(0,6700000831158091776)] = true := rfl
-private lemma ok_20 : checkProth 20 71 2 1376860241921 17 34 [(1,17),(60585,8368477553587068058),(22154,10319123832820249727),(0,46177153569163418533),(0,71000001376860241920)] = true := rfl
-private lemma ok_21 : checkProth 21 73 2 1050871857153 5 36 [(19,19073486328125),(51556,727601376145753505188),(32416,135294581139469413323),(0,604110811386616933342),(0,730000001050871857152)] = true := rfl
-private lemma ok_22 : checkProth 22 79 2 22808122884097 3 38 [(214,1211745174371644764125),(8515,6320250865073799938037),(4704,6751983096595017111788),(0,6763236707232676356449),(0,7900000022808122884096)] = true := rfl
-private lemma ok_23 : checkProth 23 83 2 3130261504001 7 40 [(2249,52808525462045518123231),(47153,22050926268846123952421),(44288,60600450665299650881682),(0,53529326330482026022217),(0,83000000003130261504000)] = true := rfl
-private lemma ok_24 : checkProth 24 89 2 184821162704897 5 41 [(24123,178526224556548809260612),(32659,721849472703045471374234),(25856,471046582154266753671119),(0,8567210573793312110893),(0,890000000184821162704896)] = true := rfl
-private lemma ok_25 : checkProth 25 97 2 636173131186177 3 43 [(4,81),(775,1138413634555713276604438),(1759,7634036003270047382959846),(20480,1305682952445377309954500),(0,7438753919441357073947564),(0,9700000000636173131186176)] = true := rfl
-private lemma ok_26 : checkProth 26 101 3 67537278599169 3 43 [(4,81),(11617,4326865769351333989889844),(3182,3805362095610866052970599),(4096,73564745848615725270988),(0,6630329571977878359953852),(0,10100000000067537278599168)] = true := rfl
-private lemma ok_27 : checkProth 27 103 3 682127662252033 3 45 [(42,109418989131512359209),(39308,2048510903179872881551505),(38939,22972195483480081700600886),(28672,47822524565568222874608314),(0,78825277981241995811830112),(0,103000000000682127662252032)] = true := rfl
-private lemma ok_28 : checkProth 28 107 3 3719411915554817 5 46 [(442,586926156915028624797155485),(35496,475541518830361062257781066),(7476,806651700990955163126745028),(57344,402386680474555770302128012),(0,839259793893600980212781589),(0,1070000000003719411915554816)] = true := rfl
-private lemma ok_29 : checkProth 29 109 3 714909855776769 7 48 [(4508,1914986097734627371288060127),(8804,2867967934776613843548990464),(152,750664850733375557693594929),(0,5572777600677314164055633848),(0,2537324698409518143369218339),(0,10900000000000714909855776768)] = true := rfl
-private lemma ok_30 : checkProth 30 113 3 8836902056624129 13 50 [(46735,107938757171550202719624394901),(46177,103901594571823834584974931288),(17812,82081221924781865700260757261),(0,74730643358828989884850377767),(0,75079746745231264500024420672),(0,113000000000008836902056624128)] = true := rfl
-private lemma ok_31 : checkProth 31 127 3 50614751037751297 3 52 [(8,6561),(971,944440950432597173925123790056),(45152,627203522952351515757758915989),(27272,135592631649393252994221705681),(0,1101694644881425467623520735199),(0,1191179247424520034663272400360),(0,1270000000000050614751037751296)] = true := rfl
-private lemma ok_32 : checkProth 32 131 3 1224367014802358273 5 53 [(82,3553955729840474224720667280106),(44081,8379824527276681549055494819741),(801,12826228126904386843362811271947),(2352,10752684441790223429198999309728),(0,4608702340121846087055422241420),(0,3940895955104630948890535519005),(0,13100000000001224367014802358272)] = true := rfl
-private lemma ok_33 : checkProth 33 137 3 1039396532828241921 3 55 [(864,76126144285120441043536887503231),(38767,75184966518696746636731013044770),(62906,12633270119962701921373090116195),(57728,136632421432835662085278676157126),(0,54461860100377939654249376764771),(0,4561271262484147833362675000459),(0,137000000000001039396532828241920)] = true := rfl
-private lemma ok_34 : checkProth 34 139 3 4115219240317878273 5 57 [(8772,676389212775558126700124106888119),(8733,710461934518095893610492479836512),(47471,1239483920533450492204882264057740),(25600,1355030830727089469358236023014962),(0,459899318036082102023695952080579),(0,1165264926556243891080604942193309),(0,1390000000000004115219240317878272)] = true := rfl
-private lemma ok_35 : checkProth 35 149 3 3627818734443298817 5 58 [(1,5),(28496,10363489669815546893577309271386225),(14411,3643401159834639959418980304211238),(34082,4755260089191857350597721034554332),(32768,9483725412988041450433691135865668),(0,8716060377504922846736651489939123),(0,5155641544139389363014505343723288),(0,14900000000000003627818734443298816)] = true := rfl
-private lemma ok_36 : checkProth 36 151 3 20028436741911216129 7 60 [(14,678223072849),(35439,34014236293469628755260115084001456),(63799,77790539222466727721900939370175610),(49387,140943253333968510606506769573700984),(51200,32512029123932179528338629992138159),(0,35028136265072455886201906277681055),(0,95853342323939052822644781594459327),(0,151000000000000020028436741911216128)] = true := rfl
-private lemma ok_37 : checkProth 37 157 3 229300683407326445569 3 62 [(151,873665120646590921514137026306752815),(12156,308411971283856116809553130244424951),(63542,693710736211976208156500466847643684),(8311,1366492518100847833610235563451807537),(16384,983926182929628616605660962439311677),(0,1480093139724377555752497873185307202),(0,1428362190064303927483841555005252261),(0,1570000000000000229300683407326445568)] = true := rfl
-private lemma ok_38 : checkProth 38 163 3 337278902981269389313 3 63 [(1569,14523217435912401836405364022912512157),(41478,3582637105366387676784366078299163146),(2675,5859484036226185806964122462976211221),(11514,7815459808328501086741253546828910172),(0,6341974293340639596213602207815375605),(0,16252653755470174114007748741189008450),(0,7662584360288907198721013260633154830),(0,16300000000000000337278902981269389312)] = true := rfl
-private lemma ok_39 : checkProth 39 167 3 701672991957494792193 3 65 [(16081,72790770519634405303333220741188601305),(33753,163784843057629722748825600370700009931),(24593,53403684397503011962654449125767369654),(53159,77095431155496411717297021006321851665),(0,37101328573751765681660079702514142833),(0,119387226003190702026448490237702552061),(0,139729705686844933850299886235357527248),(0,167000000000000000701672991957494792192)] = true := rfl
-private lemma ok_40 : checkProth 40 173 3 928891935519955484673 3 67 [(2,9),(35520,241665494742756901575186604873140990774),(61616,201931637596594415387015035554857888844),(16960,155808714189098796034363467387087785300),(61548,1079780074251655819899222296215979968088),(0,712098376198221421760228294870766691341),(0,82372128121875989144731146908938863054),(0,422331564668415099160653072453319559119),(0,1730000000000000000928891935519955484672)] = true := rfl
-private lemma ok_41 : checkProth 41 179 3 5521659166854402277377 3 68 [(26,2541865828329),(19771,16857227015846524308526943793304394870799),(19675,3753422211099684465807884598490752388835),(42525,5700963957307361891654127603911553124755),(45376,4274691674009606298320924534940706773686),(0,3743013786685261604159929548950093371429),(0,13688542332447747851114428228794460983588),(0,4892845194588850013992225343391603069205),(0,17900000000000000005521659166854402277376)] = true := rfl
-private lemma ok_42 : checkProth 42 181 3 243949929039712141443073 3 70 [(265,89031089496905566467721941507151565857664),(62625,169411054137564090188538722379862580521301),(65320,171530830019113781965836384141947839001639),(1644,19527864035322224435489930432040593764234),(44352,158186258457888877607560776630827371540233),(0,3588517825062584618243789435962952039683),(0,19550825513594519362445399865927736409670),(0,114425503527814144588712843028251455044226),(0,181000000000000000243949929039712141443072)] = true := rfl
-private lemma ok_43 : checkProth 43 191 3 84417051230023249297409 11 72 [(2806,785302262647523848219996879823552816651949),(32293,1119105890088748826344864368997955866753778),(45153,478480007554213715507606951761876226108904),(3957,331718008159424216130581730798404601804518),(35200,1237202126473793749229553347447453003167151),(0,736197224819739821458068614313474473517315),(0,386163320476258469974938988877698182210179),(0,1111732202189336972845158595705487826150971),(0,1910000000000000000084417051230023249297408)] = true := rfl
-private lemma ok_44 : checkProth 44 193 3 440804266343152597598209 3 73 [(28358,5683410167281161742169555514592082043969819),(52508,3303463235854001109648768248701464922085732),(21868,18127879355282690361259214781885360652307351),(14598,6425001905831599235869457535035605933609145),(45312,6829802096443047481253242117178899234808228),(0,16069844149267760907117514335324772276916879),(0,9015636618350316650320844404803243903418826),(0,7790007640335568979524847223525770252971089),(0,19300000000000000000440804266343152597598208)] = true := rfl
-private lemma ok_45 : checkProth 45 197 3 1950889125939066582335489 19 75 [(4,130321),(27321,195786641659796097893707240997417189670510694),(31712,17615710005441864855865842864402893691640577),(14042,39083102075842544934264654426898020828186242),(39671,102214103436981278133387201400364748537962571),(41984,12541721275956723148018691721110453329217879),(0,69880268586451672697961198733271277597721936),(0,186607952003889652695071803368437372376504045),(0,171720564469878392015189347040469447651915443),(0,197000000000000000001950889125939066582335488)] = true := rfl
-private lemma ok_46 : checkProth 46 199 3 22391364714905669281513473 5 77 [(44,5684341886080801486968994140625),(40458,1829984634105985847728356005493154672398716484),(12954,197318124326165310197232083731590362602363961),(34731,1308348493143306395841705827593419839084838520),(61754,374428414826133690589470755380135315067673695),(20480,809847389501041895263002864881086780986168064),(0,361998348492450475834109198149701307927708039),(0,140028973383549442084372665912351161828875229),(0,366713902756663529245660865120823925574463963),(0,1990000000000000000022391364714905669281513472)] = true := rfl
-private lemma ok_47 : checkProth 47 211 3 7890172018949963342938113 5 78 [(473,16233017875330109852534542997259507025144938415),(5135,607853689715041193214522363370249859868378300),(32960,2895488248485772562612072754736248445247189119),(34984,3813557252999341681162482431579676077472750465),(49384,9789074303805879196604713437773003273374190093),(40960,11924462619712003547702885014103504970111284834),(0,20767175943199622260650850187885104034634816135),(0,17920868647577343292238513377630864402747672961),(0,5154994814993902640511673503503154626324715448),(0,21100000000000000000007890172018949963342938112)] = true := rfl
-private lemma ok_48 : checkProth 48 223 3 43354096861143113253519361 3 80 [(4999,138027090354440667812320645087271750111576348357),(54586,132786207177949258475539733228063602039805765393),(19117,115470392354783606610453903370397515057424062816),(44548,157854115885575373607015814676591761932307332390),(56020,62564364364002733458341747609837754875242523167),(0,163979038678873929466626495082650213378059834943),(0,201920691307756937623154618452437917886472699661),(0,183409781110657916130926196775835559904651259527),(0,157164703239135715637473757689876643202594990749),(0,223000000000000000000043354096861143113253519360)] = true := rfl
-private lemma ok_49 : checkProth 49 227 3 239692514760930846725636097 3 82 [(50895,445030866228956738876072145279045863524924477765),(10500,2239928973498023956380880182428337928597781907180),(30031,371308689233766564700445884297660636616955824769),(17650,498662035538082697965216892206058513657692142258),(18252,2130837358832531007054680657171559179186260271674),(0,289974586202108989575174964087462581676982631723),(0,507624249743495582885155434106881919709168476669),(0,162694833146689259669645405479239587602671483792),(0,285092213794465816789779788124443703146445615256),(0,2270000000000000000000239692514760930846725636096)] = true := rfl
-private lemma ok_50 : checkProth 50 229 3 557256288234274032420126721 3 83 [(7,2187),(54683,1209729055182676177300598445717031082947803610984),(49632,8470407428745341743190626135549278199078218459966),(18873,9465659701881061036317934073780945066254004944478),(3391,18833512295267335290965057911078651328381569243400),(28324,4829618846214041672966062827375781915091684319965),(0,10355611404046648702092591577362369360455606626151),(0,1499357525995629582073336285815331140764933568267),(0,11022405981652397776415241085268844992042311166672),(0,2084932134117917941585590483255127816897256538029),(0,22900000000000000000000557256288234274032420126720)] = true := rfl
-private lemma ok_51 : checkProth 51 233 3 172571378594742036246560769 3 85 [(79,49269609804781974438694403402127765867),(46696,82614120647745515330950623300080376591837619701812),(44236,86535091437187751911754395456214054325572225374804),(64961,204133860009594328191741780031806123304805909407556),(45095,153124523317378760661705210094384328192366962594706),(30352,227656339980028360964303466038827850483316527459088),(0,146096210469337826510757077349055193698448406885572),(0,73038259657418228216409667305961263453920603210511),(0,208194782825097560885878211179367609269582961245830),(0,103494842969158069092426376655005806097251535984167),(0,233000000000000000000000172571378594742036246560768)] = true := rfl
-private lemma ok_52 : checkProth 52 239 3 4151394189693776131268804609 7 87 [(817,555044972763351823788100830688978849192906130027192),(42741,616995606238393685355059288734686928939269272490705),(18073,2054404619489182736531571952830896072360774894792505),(38268,689052815400610788214119520689124567238660259225395),(28848,1961355257404141611380643849067702321567094431897958),(18112,873398342837941895509976451982533490797145149286004),(0,2369291870067867186674752162953203495472935357030816),(0,1074776390834801725833634654315605542147485022439086),(0,778009847075598980548483178811465664097209943717094),(0,974894023526666696981287091317347884449134379103268),(0,2390000000000000000000004151394189693776131268804608)] = true := rfl
-private lemma ok_53 : checkProth 53 241 3 59760967731893110298495680513 3 89 [(8244,21989849912192418021921510992146081400811701199071119),(61903,6221907810619447700774468145254091390720936101341661),(55289,19457941100321498281671862118179699127452386883499794),(26946,1212069720079115008710551373053886386659664832664713),(61109,1750617053544134322795266857540404366325584135004217),(42240,24016318409534544956393055923888276695154556099139034),(0,10628082180151492804293355438543582580727499142571027),(0,10782403780987288941664987820202055317159611352861053),(0,3455298094903331560108264074996460552014682530124848),(0,16037571359866272500992568436586703249048775023665326),(0,24100000000000000000000059760967731893110298495680512)] = true := rfl
-private lemma ok_54 : checkProth 54 251 3 38669232376024095557729386497 3 90 [(1,3),(20334,83640445443384758010369008887858756546505125544305396),(38312,70359813766791838067470126964092108029528121429228544),(47740,43787193423421222255083587067036731426838433855103048),(46243,1182851558894702508716465528826011149048942585500776),(55871,18254431046338231177689798121910340805119666039696435),(13312,192006200869015194871620136954055507340354381275965098),(0,85023082268636952511066226768806779756122764370127595),(0,86408559698341524529174737300725292285026464975823380),(0,70090733094325750628759759014451699170220328971090038),(0,96597379210326084446432559832738060112872832714131062),(0,251000000000000000000000038669232376024095557729386496)] = true := rfl
-private lemma ok_55 : checkProth 55 257 3 160086193337669485409117143041 3 92 [(13,1594323),(27264,1741144169860539196566400227137618005700262731086719525),(44501,119176806306166842203353551610689821029489351540902663),(2390,235298224550430766956908130074280733073117776960894784),(40589,1166831319087093297334123793831772515669393862953790680),(45428,262282018958631928117166484791754807263487240592568108),(20480,1566126829415902133279254730021676544504570815022005150),(0,372698191736646733699744715697667692817610971166609619),(0,411938405878324909156631855284870153104807824366604734),(0,479854685761315118098955312955634565559079110613229284),(0,1967381488204921185960249135761125247523588673385452656),(0,2570000000000000000000000160086193337669485409117143040)] = true := rfl
-private lemma ok_56 : checkProth 56 263 3 2929778503235724470716460957697 3 94 [(137,17328532565045314679373747330347793582425546697528955666),(19163,4136020791595411981060264576799913032373967685011553632),(7867,9253456623415259831486520076115475994134675539850955666),(57869,1621385809122119174022160121054998029745238555344749110),(54032,7781829618187679008066668323196867083366962871655816911),(40060,9861126312179477532916480687272831363917227703434323061),(40960,22076389021118810452849620951342858735901836869859846374),(0,5161227872172314829095482832225868573429457213449794253),(0,13455393887165918234250581893656519938904542940583321580),(0,18126148714249781337443251736919435939407318106949045271),(0,1787230800395409718184759829800347340731683740869477558),(0,26300000000000000000000002929778503235724470716460957696)] = true := rfl
-private lemma ok_57 : checkProth 57 269 3 992165410958763636806930923521 3 95 [(1404,174837050978289762380604198910272276625943649282020092291),(16090,118087491869482054822083526606791118107162529351709004199),(32630,254259651735075075051780611292282775687167316259566693700),(830,228330705364563070978426871397196233553233376821829775600),(36338,143090128470351957074285006139297496035801085581171181717),(59206,14707075301690049238291876871200331728580745993150389009),(49152,64917542209127038398216151450766590416086520855920928687),(0,266107524491230975232508730900540760445066222135960629511),(0,42271504756155992952409522640945922767164550716784342848),(0,189971286215192446254048112155820552648432200008393165320),(0,48984861825022458469822681174658277167987875057185566188),(0,269000000000000000000000000992165410958763636806930923520)] = true := rfl
-private lemma ok_58 : checkProth 58 271 3 26568244387410369768765454811137 3 97 [(14146,1343960298682939964598297652643721672806646209345534982779),(56366,970989838166375709578416960224037389426946883092211459871),(41732,1764395007566850808033112605363076629291467167365389911625),(4469,1735398034196021852473412668570182562504784673108714621316),(15997,1515534984826293432424564132384849109133731531716245719569),(903,1953941461979344344789590011264914499309645408995015455988),(0,1235106083200953774837944328528245636002595316441281549239),(0,2550673243697505976389362103141402477436752790569358810801),(0,565487100710160904965442094205090850741881117310356551055),(0,997672075749988375211723039772413782108944037470884950516),(0,2400422727121370812904159533973953801185336856206291033962),(0,2710000000000000000000000026568244387410369768765454811136)] = true := rfl
-private lemma ok_59 : checkProth 59 277 3 71199904908858631064280998346753 5 99 [(2,25),(13528,12168571965702534239869391251287429711489211219284819032451),(48956,18364417576838125040979729248602843443016246984191556256879),(6742,19397474251494940255169926479652811072097544266755513023977),(60675,26742557542623105324253745627645202273383384651180770860360),(27361,26249338941221508922296042402494869125286347956730463925671),(29972,5619038132925990172000689203959489211847998818109699830240),(0,21303679778794563919927686773092533437295447316722275842877),(0,3727133393419152562653208719064011634995053648256186723675),(0,24186702391244224143099907998626679225673077987033123216291),(0,2864400688267600657238645227140718993626268058753073154833),(0,4901978013977110426579484651590288114451035185805757980157),(0,27700000000000000000000000071199904908858631064280998346752)] = true := rfl
-private lemma ok_60 : checkProth 60 281 3 36175033232042196753205321269249 3 100 [(22,31381059609),(25096,194534892925579971234080489269054778970368988283990947323227),(29124,180760715564762998339226086573577480811408909942960237005915),(39065,37023544690103723124563431501143029134818646654330275784956),(36102,268806534266620594909058030848073396092699360942690494470492),(1226,93040854892575777958210099698268890815542153061587687794443),(6344,263929319520113395495143314834344022266716739035193329671033),(0,2680394186039038826911873385680150560591421007042298420478),(0,58374140029600592065098743775136918358518299757551044566815),(0,96293171088828317607666926316887757049506496983893749854250),(0,250954421121051974601777482406613655484469373644208488961964),(0,161661377320523553512981001311681379931726577709209467542753),(0,281000000000000000000000000036175033232042196753205321269248)] = true := rfl
-private lemma ok_61 : checkProth 61 283 3 341904343642509312050293395947521 3 102 [(225,476360968247970312297786880326858005160679035609267350011775),(27689,961229081091830366002151988931944856017478008834193031366130),(20679,1423148284271405589493828630766797503898939067810921795298389),(52228,1141405726653362230309326228267616920941179076087116226920097),(63663,37076033938936415745579219451551145190282659915225285569571),(26574,340867715767197673293387334159291978341927925821345963406972),(59552,174471266405380665258059042247178125107655457434087009090163),(0,587236953595515964742484432139535666003130637950967859280325),(0,955296990905295403824794857103489541143706922859017835168353),(0,1157404666390093388081763667735326667075950545887166024734178),(0,1597943257271140449077110228673773132873344529037057453566215),(0,2137639402348423646709185325348653126951906745943066443551041),(0,2830000000000000000000000000341904343642509312050293395947520)] = true := rfl
-private lemma ok_62 : checkProth 62 293 3 38490271699476153995154283298817 3 104 [(2333,25315098264694430141817015155791960008025289696969747362833970),(57648,16890578627147195609658810505554947806897726102399423589309819),(47833,18189973784271706988142081576925795431771475877305563077810454),(50498,21827928668769555928590247460436648451908143993940263240341370),(55642,1928616123124873345819222094951021575258055811938629696769339),(63941,17670442926157049321994074429520714803967039332689224983216632),(58368,16085037402497256645903703588123464310152333761274304525011116),(0,21973781877616817066273275335334160622569807609923708697480527),(0,28932963836104353601809179352929933024772578918474861086776108),(0,16032839883901785588394438508458383284675230507016483332473437),(0,4704015160114500208443632287839597843035590980156459892887677),(0,9144135134489227511063470218255418821037147866842705792171694),(0,29300000000000000000000000000038490271699476153995154283298816)] = true := rfl
-private lemma ok_63 : checkProth 63 307 3 1106186761886931243173665663090689 7 105 [(24453,115894265139072245205408074595198766008424186062370147904315095),(62969,243543440786233284301940174411657900784969301755346326245387766),(22310,252953377872264887230006747394077914239076610819495598140216858),(60300,155522915651663919374421085697731823690132388337969030601210444),(24730,199214310453230889826637264187727370236284354999497442052720006),(42346,290499718220362144929261570006253990238826460279465963966345061),(51456,131292029831101097150035583869786147107014367905258714708475953),(0,237836674494769263352116438935371556246395212038939169402924172),(0,61173304560510686000239676391249886536099960381692657854899938),(0,131315995965854221774774310193019340501656414323706564470016044),(0,276008231419835199846228953783210437939900520068449947116587644),(0,9394860448072308126860263593812922324354534893435740850698079),(0,307000000000000000000000000001106186761886931243173665663090688)] = true := rfl
-private lemma ok_64 : checkProth 64 311 3 6620718154190604665037345876082689 3 107 [(3,27),(51117,2247544894770419639312882680514241454627331210551189709695358764),(51916,369799140683477190210870445562081186811907049832819322833571010),(24925,197965832102883003105240816392606485682421255749684377499076372),(15913,2818101220400033686671571994694546929524803087438719212269619946),(10799,1713951415489899320543519953728874792525293631184363100070484488),(18904,269709957560686603010843810630633547605167554771851304324905532),(38912,3032260281635841081751513387309642029684578208284074786325226640),(0,1051711507154385166831727927506329673324138807182833009129693068),(0,21708305657320572668047743174372361538406610098740593818135578),(0,802377664089899384223031033421958558480849456684066240041760174),(0,2014875070656726059230733276057815386122729355085881390875197287),(0,2250359832809979608929896629277164376410588963666400656703765663),(0,3110000000000000000000000000006620718154190604665037345876082688)] = true := rfl
-private lemma ok_65 : checkProth 65 313 3 37267674230100153236126417559748609 3 109 [(38,1350851717672992089),(2820,6931652490522486922645355784929086833982170363968873965419438414),(55110,29156470440685224744673811779721993967713183407123158247410627505),(44764,28260110127894307480633435788467785424760033611452324617197450098),(41726,12276000601127690013118051922249914081424118358145655260465213570),(39569,20538116540200723388192082125195381389658591538385529692965369148),(1237,23462344947470637049676917886106227754788422878389473535866559291),(0,21330072444916407991212766267155974234149810171813327156502511011),(0,22856386619791642503392308651827983523429046363130804466987646633),(0,30296681355429468896476114095912110733964837258981858572239702619),(0,8739041435994231213528973093512340444382214135986734856798059418),(0,23294196158813402971632311377250344778230601255353500538431850761),(0,18799396807750306996097959746198798945321053193875679285295717936),(0,31300000000000000000000000000037267674230100153236126417559748608)] = true := rfl
-private lemma ok_66 : checkProth 66 317 3 156049301947687891166325470539022337 3 110 [(385,253846545678871182700689044177302530149913300913118253787448948127),(19146,153659462600502270752647846461591629628059876022416598047219621961),(51868,169035589597260726737097049215697973811221420092715070341746917530),(27906,237644534933106913125096453315436479527786299989939324471727665921),(35245,148422457655933280723179940236756909697863731147406971016175540165),(10252,167455179220274386899483281417900768815195128251007802046561618928),(57314,283900780652329098475370499434130022762555335557300793238365549360),(8192,282247799756971456960182512779283326725585700581475937662778459909),(0,279469086027129678509784002661820365753424370534942878788623495140),(0,5311304169392079028841450757842569923849272409323578460056414927),(0,264628866021249344365616129331705000559740503385416704130284172838),(0,68499361593903581520677063581030071764035490551240145758478502476),(0,205607731258342425516142432655104256941506846613424753623182249911),(0,317000000000000000000000000000156049301947687891166325470539022336)] = true := rfl
-private lemma ok_67 : checkProth 67 331 3 135298607118573330370436050716721153 3 112 [(4023,1700745856764213169091968819156038456396178242289941797544016649431),(5383,332094393296127183517045868856862015999835228554855321752866771457),(19164,805424081111525392742148374259191790796383298488964854086269138481),(6091,2883505544307709852741724962301214486823082509542013775265752873094),(23384,1455968238530198082153445578703805093439196764455890123612660352633),(47102,1812856200919924972016985841433667020153610261527165109658907300532),(49626,2319943105980498537922718699723618502976862261115091159022653021009),(32768,1992936993338819492202917925460425217448128484835607398957669640781),(0,1106849496318020465130755840615950728728034591208939359200610029959),(0,2007997935864340501179854855725703198673056430864030406801725154013),(0,2739028383725344677139810638190982403337740684939110250456404189830),(0,1256699496023991956484187079307445926474583772332583906196107012077),(0,887552572129408726463376763223290284711767188104466912075197998642),(0,3310000000000000000000000000000135298607118573330370436050716721152)] = true := rfl
-private lemma ok_68 : checkProth 68 337 3 4439084241298593448968780844378357761 11 114 [(40960,23765755409945443425668532992601000265097276341908832855811019851337),(5310,1862060559367141224314797578256225036283870125563228467123488563012),(16920,26098162471851327988141490390228154608766506618689503690349249164477),(14499,14489940976895390890184637897633282210662879149417267413501868328425),(12570,31258611690027515199341285959538035296155962297577063601870158868355),(64966,26200849321870992916165975951170712568226536681314184771615018373277),(32350,21796546693669382518816053355358308842733713228430561675329634943364),(0,18460665977956881834051348189517760162282617234159538435495140853565),(0,31133469597285503979233679418932283771383461170660286439009708332414),(0,31231562095555642704379236267733497000626649746202599385520409936150),(0,32062934194255399136701250969891195936008285021139340644393190946351),(0,21134908118049051840890649055950622936377734881341162017557395874368),(0,10390813759683523003140727626925265753466804118436633400401515161349),(0,33700000000000000000000000000004439084241298593448968780844378357760)] = true := rfl
-private lemma ok_69 : checkProth 69 347 3 10166759873998373913684372622049017857 3 115 [(6,729),(28539,182701933304835772106281218183272628767844226399939727605536824716436),(8978,228827790673399723732296901750702578618657233445457412236645641972964),(9702,48211394603654764161369831376214701048787573864679212399265510574372),(26778,41033712599227839025287524093072160984198405651671945671285466104814),(64098,265833943682465736316875233838537266207063320294002144449338820140272),(42364,83054562998058526380639541014572946410283999035227323760188751198832),(10748,228973753589807440536980941967521597684460658490257015124945531310192),(0,285089581604846550547816998356990894957934601670756082523471798243703),(0,323149947947707516780647181869559953074033245715616552246456057979262),(0,38062766943841946499636612664227585850627277325127448155946091992582),(0,73520043240247240738397146452355791380966520491435785453956199173933),(0,245011562309856063819466575914399524372871250643976602875758817850320),(0,209267424221873962716390221468687689285022017833475548358866989681924),(0,347000000000000000000000000000010166759873998373913684372622049017856)] = true := rfl
-private lemma ok_70 : checkProth 70 349 3 1567192012380308761314948954095353857 5 117 [(64,542101086242752217003726400434970855712890625),(47556,2814094262621099587295544828921939037308461995456645656070853518429065),(1532,2953206581786097294289569134539002773954945453887481024119174611872533),(40168,1579858420481797555546223849100485641390746207634718829976236159596563),(31363,204749466953125987067606305698233992694727137873694784661833213299179),(59011,1538268983545012190363938185217916713440327933338951555402880192923703),(61008,588085198819883608287379836655334849470542842747615373754454421004933),(3216,2230776938273649749891064576626445659442421504062378968589808447068999),(0,370073335548037130098016600357833171888944469713616326502423499291225),(0,1079809159020835138813244594776773159599469715554525778271189114957818),(0,2461046312403487668752612647275499016384628176785814793905679009290215),(0,2175882483347027668784907875454038284350005542161765649174776743900222),(0,1527453254239480072614960268857303395420567498177664562626801787924555),(0,692667985940747468053663718513973030256881276145236995791415474053893),(0,3490000000000000000000000000000001567192012380308761314948954095353856)] = true := rfl
-private lemma ok_71 : checkProth 71 353 3 11493463236463037076995955814414942209 3 119 [(654,19769133106635645209913696031116622555740305980031542619765054124821110),(44229,9572089048624990016054135428120413915783746215965485591887337986789168),(19820,11963095122788028120853869277602263575942808390764781411393691257407666),(51004,18899696459644462369926687386589015695512100722530142705829403686666020),(41569,24447805905294344693612828703926123922594030400476581525995271512153093),(26212,20855309247546282950145072911799759926189446345768621051137867480680202),(42083,35261074222092767973404171520940550385361489663800942688836860182960909),(39808,12713157139372868142996122186380854253686746448246157187402811739198094),(0,4529535855754477308396014560981838391320381397092339561607166739969101),(0,21261322758482851719572730895695674438594597253648458740310979287863832),(0,525606390845583679172999165362276679540750050275950346634472707217525),(0,5751361645934447003415129426174460987028050459741500949053300072095248),(0,4687673816375224221700848482904450022888765442025646346618384954216336),(0,25852316709289763610278091635470689796485654483555431640177127053448755),(0,35300000000000000000000000000000011493463236463037076995955814414942208)] = true := rfl
-private lemma ok_72 : checkProth 72 359 3 232700479482331942474348360679127252993 3 120 [(6658,58765448295295537155983130096440182436191385482648233396245244259258151),(1641,357449868584015272936048438516511827883190798278843891136026064674975342),(3483,39026102287393541988792850414247265680553483853886058930809029446652662),(33972,200751977005083911999105504841558255296576922317513018045018728924273239),(4665,216707305637773830450529176891193859287754438829703018458148826466440234),(61062,160664822607282354377329572527169728055341118419763102714871786849088954),(27347,95547129488694115836721388140237407857234160646452608226063312834435530),(5888,205124396046042808078358953427184129716024080265166215674931313686998770),(0,75449782911191915974437844063242392744209939592278825710752364173881661),(0,31079744955589118303604393993292089586189753410340419165017389101458409),(0,185147913641019411130454881686830499135009285736534356030677598483237789),(0,296198674120030608610133923299931334939380976996030569270277141296088698),(0,26429720996574838105770433380080061571284290514210777658227508881398128),(0,191378139296849551390168829189322815525144224163981770348184163087105603),(0,359000000000000000000000000000000232700479482331942474348360679127252992)] = true := rfl
-private lemma ok_73 : checkProth 73 367 3 914428467184655828672524597321883713537 3 122 [(1,3),(2527,1182054229925181758503894612476873730220961006286018904621815590132564382),(61136,2401406669217215038141837386970826264529192929889686147302001222162582495),(16260,196052197344776192849537223896420878468437587336934075182774356550399983),(65066,3231927236025864509822143043737206341656485160932461505984736933297654542),(27618,97890672116838513940908448862378956857116622401300588580881324658010940),(26922,1661001167806931866250852886056160640900079511372315726983089010679459598),(51373,1530509590779614199018917551270000238330330642479682055233282560114216229),(25600,1067068060375690180898413432159096719208020060491843208734965588447694214),(0,2392061317139222773031598098134302485366323232989421008480234979678538785),(0,371054025399483967937373061810153070336424467980256040993173642549990921),(0,895209124890312343647626938346019787860692789531313995294548228300600520),(0,2301382805548278566206684469588590171380245352504513717031386882811772637),(0,1447705626618819460343860715678929341194371336336339513375441836388471589),(0,2009910742128229099193103137024969657180808749524447678465046708654774713),(0,3670000000000000000000000000000000914428467184655828672524597321883713536)] = true := rfl
-private lemma ok_74 : checkProth 74 373 3 1822521540179044195282226384608629358593 5 124 [(10,9765625),(36406,7250599485151754504230819720611676408884753668687984598805210021919230574),(62069,854147923498766756775658671900593892927875510973440733305389453271184695),(23303,17154359131383278059999145406199984797746627203836071695472934870153480490),(32549,12997883084236412713985466475811502031433777181791852897640243685070209284),(2305,2372595660010969468022757404179198468613070144255184382797730242040182899),(20235,10380052561082281311812497135996625537376190499531268663444978279888419195),(27655,4996815237833512440974254928298250620564768543266358218402081833475235792),(26624,8451639755305492649684069502784666046255975312730667442850948046330023554),(0,21583511395071615136939260480119665484130835290342847283933730745855481072),(0,32879614497026593752253251014220294171921599842778814091298916188524714721),(0,22513509075371379966945050590643793647082430713017718937437633493520185449),(0,34329075060663989153670291367245530542048423660111986024715694914494082931),(0,27132240019863806405855239261749363810961002195138984028256208978697674101),(0,27477364918601813807917525976833301169667464306606088362837785550493136805),(0,37300000000000000000000000000000001822521540179044195282226384608629358592)] = true := rfl
-private lemma ok_75 : checkProth 75 379 3 2600374686484135979568220267810985607169 3 125 [(107,1127130637840908780976740490797413723399509150616187),(16593,311389377567554558580851940008130395047171052394144469900918097609223057319),(42962,147138742848294469293680897045560155153861603378326748143018467158160381995),(19618,97607062043231402568861274179688538513813439807119912361476866800601450929),(42578,328102529291075730165593611916737794121757990541419395151346519954809533440),(36777,160195612498050645938234111717069862067644999438472694320188357621570653386),(6190,82332687598943706504671967844945197084882976872491599829628438923556072778),(3373,31823483641333161900079078725456831045673071924898175292667267299091759390),(45056,19754876292615378298046340353796020976451933671071146420590792615449675826),(0,194026907948850719497522537925220922083171071321250788425039812218906639962),(0,356771886696970522465042377692298593327433857869690584570981388658124158942),(0,195424089901659645703030739123190127966048761350096439061296772911686415289),(0,254387051964488947481674841509083294448851419048628523494820863109540571017),(0,63272192143258365967526024228181084026082549363699487348766409166957823622),(0,5457832320257871748872129777669355943543764019393342888408277189156470868),(0,379000000000000000000000000000000002600374686484135979568220267810985607168)] = true := rfl
-private lemma ok_76 : checkProth 76 383 3 9659349625644855086161175424289982119937 5 127 [(1083,473585351014443572826391477222561685602063456248914557265298487146391885281),(55809,2461124957823815952888526552400228327882557667363002698059688563819113465919),(51489,161533557460105800605792081639186351975674194015916770979651077052341451942),(18595,3046621407760055848592404573104522916055843940835839583512355223373493313491),(3344,344787433918814735732988276273708088026067624679902245944275972210094937698),(22357,3307832135012408411634804583452365532663224117091089513938139558083870443005),(43014,1149247689578073344262264174134014548845265268889274827990444110835677816171),(3980,3375951467134078215639452883319015164074698703063558386028014080900818379047),(49152,2074318793629102801440110855686993687410342459013596475785753980943934256916),(0,296206458106996867412547207360113016957426505807781552280198063246560427271),(0,173821616974681242660822891345893894112208680150748566781950586965370976190),(0,1727940373251537381937180202970524670422711612110067441447592935725759729720),(0,2224635476065926319123869719344951617750421916237848874756002961993323019557),(0,2342939392864854989310274946317990325673043902167495097977422235864787041358),(0,1888276633734587745166450498353246541974707353377416385682946103491977046269),(0,3830000000000000000000000000000000009659349625644855086161175424289982119936)] = true := rfl
-private lemma ok_77 : checkProth 77 389 3 61296687466989777559832634569144756338689 3 129 [(11008,14877540113674850492709708796886352608488891606166500930023279518982999642829),(20308,2943362135672682417247067018689824486170223344986718453257702222899123786827),(20231,18490997293988489051843269614882556167108672196653625254153894855397188408829),(12446,22804189804839889027011275832922976336722136919869221458888446898776150961719),(53816,16423478278166338169176468180060997188190412930970010122517039943061160415095),(23113,4089204422147436942690848203243888031599019186435727722137106337577465722110),(15771,27115346953140027703270644751623454293880819242587286769721790768272693376369),(52526,23143262042665055553731612221366220322526213835777956675417481634111988162600),(0,1030426236363663548799016125606369086560133197375499510325254412367831312443),(0,23432226281174026862153229334435110626534389288401863782662058852883393908695),(0,15776806604444627780835249593013443665718100086266143350410181540608514248252),(0,33861092004426501446439105323418355944238089159264014322853970785074416118537),(0,33934674567582582968444261443660713606535271363092386022916502682282293791726),(0,35426438022323196679741013194073643271727693219947288589495901484455765710196),(0,24435869391062076105557096296940919825632648211817522256540029237085388128027),(0,38900000000000000000000000000000000061296687466989777559832634569144756338688)] = true := rfl
-private lemma ok_78 : checkProth 78 397 3 525727557541371467076673474414505550151681 3 130 [(1,3),(46811,76245761533178182435827648780429274513265411499224206923195634903503918563140),(1217,74606479316658971486706731919146384961104190817473282363035904545710384842336),(7505,38923954259899293708497943536357030167280585903623620653882944411556244311696),(61155,265393881839647252056962500818628287498806507545734285726089191550800139531888),(1525,41328393260133732015195182660473590561284239877780102362678701598309451717254),(26810,91207332629114186376229230613026799552106086987076999911267123360501658021674),(50443,10709295778790365645473972228266818202541361247755801457317990619387886625643),(18198,198744883194000953812710310959463951759405943912948836238169483976447674897804),(0,172149425953181322847951260851338747458974246035046557308390542716098055038965),(0,334818140493745661660838775375161644021197688692653130438780286956400024464032),(0,220265234315260493496097797883629562214531896173833934860071945080493385583526),(0,185834643757650108094063700127131232510711270602641157959621341189495959795985),(0,326566894405905700337411694781617941648300739893199121981733123001443669363023),(0,53497239164468181180482660570491898802679825942166606099907527869629389933632),(0,301399867894546158228984625285537331369291603485288290793282886175336551055094),(0,397000000000000000000000000000000000525727557541371467076673474414505550151680)] = true := rfl
-private lemma ok_79 : checkProth 79 401 3 1381504824934237139470679855840032353943553 5 132 [(17,762939453125),(20677,3946772122792665827459165730741378735826379300172983267622267708398523578513377),(51417,668983886960798818409320184862618282811910229963151276071083765283718122778800),(18533,3168399853756776791365785654510371827776645933094901325307480683006415299671686),(32840,898979889214439672626413323762486640196018138131456154267633946837330456194983),(19039,3559772186344280631767707012735296814732446714513577197384567147724985956978197),(32931,3227408007470508641179663475834237740034824825626994089008209232873673216314254),(33595,1187319878358600967156253469787835451331333827105840839384860822515278533048629),(912,116271240223834683650592983897085915892677613616711540968337591829292908804238),(0,2132936621674230809227834539854949249506958563019584230776620337873199244092655),(0,1696764619997986382604846361759696227585970345380222493768120696445371650721266),(0,2361424216811842786676411696250449629221283474676483746644359643365187514230137),(0,3091397487484185888073407473827478503160214493910363607432629402469267887212439),(0,2833025364668611744133806173274995105462107999247385034412102687973873982484756),(0,2312761350120776840013564435282239564247225025768724280620462432150636318600110),(0,1285961182043557803467129454958332521177995251859969415949102123098464040662305),(0,4010000000000000000000000000000000001381504824934237139470679855840032353943552)] = true := rfl
-private lemma ok_80 : checkProth 80 409 3 3866100015574362074073362843951756654673921 7 134 [(176,3048068999674302214820769893449796486014686851781820129086490239761391115662372),(39953,31913354737027532198005314935922508267209089245136933495140634849273834382967497),(53911,26649486263424744207120643926271239176483547114490363077575575198290488368831067),(37858,9535594952132814616077497219449777473798302724743206059375527978386001848704159),(26396,37794545036385450962486206899420490322262599932886045732079878598266878615038441),(3959,15349853687867991407986818598477836175319932378857319733107314801136858538662717),(16703,37263644032321964428634792191042584285223787747479696049334721776561738534460050),(28700,14746526924541172094221185456542676004317794331298021203751500111061470693842828),(25984,21114235370787795501543656898160566957726604649880336498122337744171165475152388),(0,16598683543797976312844667141974852185661898849240167906593899132974217075037522),(0,8589624979661864165707610012100353147027041677919179719776293288223941944186577),(0,381589691560203357248323864387029173273029326375597496809799087608763221979368),(0,19335171258644606687723437610023776185215973787310394489777748550572130045261157),(0,204952351394690373569033609096051373576915787538186790133148848456804639941891),(0,20867489073003798331494523133758638500689509436263015182166151466927351657138051),(0,25599601041978931434118074758867687423216917053674840971659066801629059421156617),(0,40900000000000000000000000000000000003866100015574362074073362843951756654673920)] = true := rfl
-private lemma ok_81 : checkProth 81 419 3 115637912168817210571051006342969270730753 5 135 [(1809,334340313657909940613858585906070391736981086063760762855054128839209378678270325),(18173,125395817909919310443302659613025481968527570814390959205663988134003922902135014),(61498,233221919986528374134545574893836995124469901545793274379321913735466221315207537),(9686,34220834043416911236459133525433749611679108070527239417760367907430446333204837),(27819,296643313898842002308490126032184261359275259991496165668410296963204977682280745),(2905,70136864226410012830788468798796820993410321235607151760894600876185304340005073),(27708,347746050671675775447333785899810875532282739137281177940726102176623704257886377),(18096,334830895926531412256761089000404802939534596400340087385753845687961922071462089),(6912,170609564363443531830609320255438993513528430461821059205366622668158879881297218),(0,392711627007879194948990471464433282385570397514471597071013502281892669198795601),(0,273345114324668442307922175332910612249270225838105993120683246764358704612356663),(0,178680494273737428472408063776759228328463706935091675743495816703046897802272144),(0,400838921303795481868367590811461359091932209599861448902033923853333914226938135),(0,191987972066507312334738421977478450192445838287226489006625092314335797314874748),(0,332962058665096996358750021012328775230629587199461768644599872054602511577476142),(0,417698226063162748881592482790988957088953439241361084179180068653847974489196410),(0,419000000000000000000000000000000000000115637912168817210571051006342969270730752)] = true := rfl
-private lemma ok_82 : checkProth 82 421 3 13442860000524578104821476086679009503477761 7 137 [(18179,1539936381868967260199176802645612046120897995648294045977539089235568294641041414),(8834,816620345563042356193475898411609038441660291658785935911702883152058100133225916),(52962,1950228619705646566354346825628753997798563165536989949364322726378491683834515657),(14429,3560916721542261532502410958212252626984430630736009477467529130053078316948931137),(2515,805654770725231958305761243481685225268644244403303868933473835274658621992972704),(21215,3193446662935485918922635339831518537569729517927947039801985664669444193951027902),(63966,4099396765282789908579372201555050709980447115993229860257455248152958566995081377),(36363,2232772694538934593068494431484200450191411621031588008662375525024946842173363136),(22272,3293221157213141999892812798342093401557008880927607172515136123717899798942075628),(0,3633894314199183216924817129749792637054528061652547095409815338306270328706017079),(0,472398761079692976060861007272701784130253742583793885060417829688824108860986445),(0,1082038110784990373808095117452902253394354660569717997781536382770629523127063259),(0,3095642347063262295430959000251823738812780701540646917108688802033286241892037258),(0,2442719017050923442947937921524042652662293784375650663929170500653225042521984671),(0,198524218006486578216167070710943132633036288370168983154424758628425888859743740),(0,1203379919458133552075458939051551308523534732316277501506593360990507211907753195),(0,4210000000000000000000000000000000000013442860000524578104821476086679009503477760)] = true := rfl
-private lemma ok_83 : checkProth 83 431 3 37219492456448386394139050892569150543101953 3 139 [(2,9),(55037,15863029509254064718906484772357490854156613458916083731253463409636539877260749904),(28335,15274201517539431794176422658168452043671865012733856880853898383104351753692578086),(19315,14989013734475104864526181523225479954413223333573367528389309897608296699225914748),(20226,23473973761845877972201610342730795680861818398645981272240245017783541088858516282),(3957,4196778454631040254846275377310856854887214261899777128492382898659812884532324445),(16855,17291514299935288267970010334435147434314339562894380708126757727024641912313328822),(10863,19322403123243682401260171752462945271041838633403433508964344778089692048973681087),(15011,41192102563039325798359457759375535356340873296009202783157644215409826084560128588),(46080,34913826719534153092324922481558023313052839050285312482264822287463007436344783520),(0,12456695639391501348816826399892588609370385315349227470178077868465000088295054739),(0,33641782792073415196910908473871734634161724652580630400164620414315294733048725338),(0,31966582527252140418513548218103564272986779575505709457106276224502132466664064292),(0,10525540240442979917466571946366199777201628548066541203609562646442564970193672063),(0,10563431117003977122273822138338159169559447917493074446182168578191672470623854853),(0,34649699471817639233811091852764118737504971983526404562286263621575651417030960838),(0,2756134246904457258303568477495082135036364672788758389254756708778032819491946670),(0,43100000000000000000000000000000000000037219492456448386394139050892569150543101952)] = true := rfl
-private lemma ok_84 : checkProth 84 433 3 192411573503424796069871904093675103685967873 5 140 [(28,37252902984619140625),(34722,112106764884181301505103506374919375402110054579186550021128252095037368252714402132),(32255,166403193648549105709597906221435574542684626120940602670625800502774234378161109855),(24507,124353236801055926528671611253774685792820121153692903469205589411583055335737605869),(19667,382336905646979411867886729644699055468326491833047433360107520004362490167036303759),(62716,353733477484898925272018430068007292030777723468631243463197910306323112568573805399),(40086,299529267318927119879729907329308311922795287023606165678103210904093573498999437393),(30675,203671489640416292389855417289638415083371255781869641970246121153136969840119559473),(42697,7762073310189154970598829820394241232291864748668458169987797424609609989260481640),(63488,74323013213814252885794915242701627249105796134642361597554257915811234209845307053),(0,333999628782262099565667901393020892702718843704631278195938083411577109321245130710),(0,152937252955051251030375914473372351469674287282412896942141558460451668629514496734),(0,336485220324873658235973270642042154291977666570935744708721157154413251245597540542),(0,13826261978466508343843430200548715784282228475860202745049160983535829620605306485),(0,82303975690791965779871979142404284092672800610026057565374415933948945215463149482),(0,212127288861043599870635218087755350255362745606136913472350827974689223332395486602),(0,98884762720738286680224693010163656479783940487824605520559184201861324511794780985),(0,433000000000000000000000000000000000000192411573503424796069871904093675103685967872)] = true := rfl
-private lemma ok_85 : checkProth 85 439 3 224176126709110382370014234883643858936135681 3 142 [(289,3894655274156700442544473831003139431782562391791944658576533751679204674788655865435),(16485,1910820454178178175781518789786426541144068962776069738783919011296561328136985634891),(64122,1205468743409249734602216159632162313221461859005311860760091439015972904211640348670),(35363,2035993193792243145950679828436315167989286570242796418794362327089642767066197065108),(27316,4288907352855320435054813610647660298492456115503750140510981005636143887338841155552),(10767,1310069967369032833328629584327049771419652263894144375885159416368813084926664896319),(20316,1114979592113097030060957761508688606852543121256808111271144333667724588672197087259),(65209,48510373414946894549640692287013685288156723813023978534006035863760971441036748153),(22538,3507292584882482342312640508993176305461771634140815998736429537292260436432222770855),(40960,16875669504060679815278264268268692995339219134298861299318690760781099312790271540),(0,4164676489942099479252470536408772887035758403682235650478960563193592408355515524946),(0,886596992297209360678499498356438447308821223740411514458053650929398082199734850903),(0,4282107568726076361455122922912945861765087346874909642595641581162470311836646151627),(0,18169069376417643326417342080182371033807077905042718393390031184433609980662404728),(0,413192237055771024827203964655631754392491387200193446305989340484374116874683919194),(0,4222871600257356712704225091307834395097785917859853432591343747803276623265111994450),(0,2413580638082654262157669298666397685586032367651139457011295765410922253090699112003),(0,4390000000000000000000000000000000000000224176126709110382370014234883643858936135680)] = true := rfl
-private lemma ok_86 : checkProth 86 443 3 81870403252449620393802424631750102664347649 3 144 [(2918,2362737740344066766055910818554307211922542118767420475501103472550549052286248767451),(57085,4627938863908627223044451863615554827136993948271685948070652235814953184017393380212),(32462,43205436303395357825987272973288347539137088553038557044368431702687264780999544797629),(47836,18818730601243917681325881454052616335039704068273956886083092834518282410152231788546),(61576,39957909186799199682610183280175481440382158529865351575733153916616976637233573093892),(17889,15592119054486470073237036612857254434678293721062741463614742004071736869571778474649),(3636,8805541699105050951950641044384764121558753423029965653064205893314429786707655616559),(2973,14145005310056932122408742828242316098922486950410914755251368373471518675069827870602),(41531,19656381827140862896870759712139861632770589695534309945710412859259993600402259582400),(32768,17664959103465620126357460733882729006762317660623737403615407724937427825016861544266),(0,29060857508088615168423193679489803329171474340244948065650236834596355777415994085838),(0,7131450067812819424409104932590318773340884628764886548946890011660887530382118666049),(0,7522046626986290287229407619293945611262370004652062944227254333659562629854920988995),(0,12408249087734888014279900142338448362899204736817378265773750299876270234753881791723),(0,11575290114587553718388476912880777450530297770397997790228080551502728635699218253114),(0,7686263269510526460769444367178666355325914735898557135415432388849597220116719697242),(0,12657736065516246802807843044488549438869990412898480020559624979203579312526572302280),(0,44300000000000000000000000000000000000000081870403252449620393802424631750102664347648)] = true := rfl
-private lemma ok_87 : checkProth 87 449 3 7457795544972538963601200219518130542407057409 3 145 [(29584,432147919514286212480295647723787706967766813362774548416073207390456102834003322236945),(2816,400408118208867651368877817178378384004388316862024100928579087576876027075655008193821),(40547,435886136931961980710804247149387272006913644931307775482436145903883172795337380394175),(20178,101097373602760753019191257148965393319074116524440589262318575160133445976629724862110),(63422,335200471881477910099576314427966492154317521878387388449394014346804471692257397414774),(11777,175416991436662009455732786502505437361293214619905740750283367860360867421042321391673),(58007,376540394822598711157460395273848380440666556391314019502404009670093696762697719433753),(57803,166794440722004449134231882519750412013076109946341763508177444518456312682877093045337),(17665,177838769815508217762874374175178000966622156139338094456239458283406540086739133009209),(0,328456738038232198804714029688151941227720924357412825455667361624975094561056865984409),(0,262868038860290279812757174980003118979972022369155609420138248111137349628266929693551),(0,59752765026536212402659734250484377693647522912029018597021787178773075491230343632032),(0,303879089016088967119980774055358960554282794524600579164252761538236701940821347226443),(0,220818126289170854628007307494238760617087623802800354025522460380820190319286727248190),(0,353923118924602254130959459171252043552326701827754079997713331206447952506443027348085),(0,167608635849415375355061938947527526742501523639303040005114644724642270840552710125281),(0,329675811147979873104147909346387466038908907989491214424483054615034854079848671894961),(0,449000000000000000000000000000000000000007457795544972538963601200219518130542407057408)] = true := rfl
-private lemma ok_88 : checkProth 88 457 3 10294469515367463332384940233669792595273842689 3 147 [(4,81),(38967,1967260037347329045453918384121961613417283827447310212648756738018700466381521677557445),(34652,629185404298511350129005696608846328738846053998707849797455547252472118652663012927048),(25611,3486530815440189942475986398980466084328577282686701179965602598620536568915898461207887),(56359,680358794358119051396881063275992592920188819478379523363093380930481401514805585809443),(63579,1974946354969100224891360528140795928613153835653206871181854947579235663401773678318240),(52297,198066223836429978920057893424318422978159695140538488822092275504670420895007371254840),(60433,4410525827961057535676176359373919210783587601133184565658438735653555613893740441135221),(56599,3220626880076098547617488692790335650773414043936614879070701106563789488729414336378101),(48568,3994269312595581644074585179257017435189203003721585129086343091130865539313891333396132),(0,2252893911915691517076842255024480958827414550310305906458857881545431341830215435547869),(0,1772910273614891098295323757283161243450226126372464084106563987383512528511865520136374),(0,2725868515612465721124669612435489761198972117333724907731802217525531166477138864654044),(0,2404934676992141967505798121119611873800768758746357250264526210730780803618342572689075),(0,626004842487275488369888904626249163601102056556168076395495323069133481709335078961023),(0,2392321497001278889260889909472381937113861073457047062298815891931808069542802852460904),(0,4459519340308739918303831384185863033617920038540328319276112281018231840547051389243446),(0,2466784797046422908598240560996577772887634151006762547061775847816828173970982296081542),(0,4570000000000000000000000000000000000000010294469515367463332384940233669792595273842688)] = true := rfl
-private lemma ok_89 : checkProth 89 461 3 12473782757868135059457990960686793564687958017 3 149 [(46,8862938119652501095929),(22814,27295791785083764050550902898057232217927947851604713111749298736963598727006047303481056),(51274,13765658528725730103534605997527144519946971715068886232087013984550533772549649262579991),(60748,9135234013702090130522024183029044304187442929923437374704449634118926809385509050931468),(33059,28447875831355157621774663143499325341597789451449440689197267005509436001899077775049051),(10811,5531688371975902880384086223416590343318851408266205647319655107879760816664386724942398),(64502,8187414078586920535419085690979367280105777898035974955547679504851433749473121581644472),(37729,33382070200521520085311326844473525550122745386334537120989374297560309898660951948556755),(55984,24448187228369949309023267938543497149555066404273827633706534891423076220369378841022977),(47056,23683797787541272105205729378098626626750192549414589888941062400713050447132651413543608),(0,1544381548018580045911284439703327921721987972722170573843087010944805807650925978781554),(0,11511769870291964558473563036091739502713414749043933445152626030298388741868171404451373),(0,40358063639741366194525292409669915087681509396856854277525829646751234638392416073270292),(0,9658105081640294654164048201875623575974249135382413388579830284379332273419247694625832),(0,44420125315004308721807577734764631910807893733263075739127173808115131006563028221468090),(0,28087292311912616263715245802674887555905369607502229173526007469405355089852720851345716),(0,1509051971440601685205985546177492162166184901502844793706591781673558532450727247054169),(0,43138489100324542690293717800997474719007263557837366222805181196389676869843675136962808),(0,46100000000000000000000000000000000000000012473782757868135059457990960686793564687958016)] = true := rfl
-private lemma ok_90 : checkProth 90 463 3 62021885708375906801534922386524445939117064193 3 150 [(465,260476397756377816842875857528167021650593947079778108058358469109408182686051866777694569),(32245,212975238920062426274222589263402659175896476952605286593985608362670388774436742270916216),(19544,66175011220356295416966610131040888768428963469650433258636736513322227721997067499028093),(23850,106581658210444112680994142756662289540302144164699026896884362587888432957552319265038589),(37184,182540371083314583788525029412293851136036295468945020282719723147118687353868814673605937),(63381,115176060959983960003919199637345691889941200124285689308878718208012392641467855703712363),(56578,218483528431193496080847930404187768772971316099974985643281197563966710963989672492749241),(34622,78093125249198744792729016760535259491126286743612151774909697461852514649267161421577418),(41399,235190101294921730772258791873848625023589304278337551422152174648296563877958655023683628),(55648,346085709327138542388453263771953419412208740404407383617449796905679712494963327253835774),(0,373658119686645377348844284250092759462142711178923169420754841161704497420693073295248622),(0,455488924638281904103528416012918793026374965413914280381660761459192715661531455362959543),(0,99578259632593078330520935090925995041969150630357496632179115563950384297764242478305762),(0,293132552285858399959831558160962872891232997209808990368674707129775135148774763556149295),(0,195685814702204226756488122990415772329754315038804407556067708798549948279509267824342727),(0,344108287156326748852388071011973733996713456383235397670327810744375169400274521219824283),(0,12640555966584418054008503378567248858688857456936213688719239832679381190172661526768042),(0,164610755643057713006469161080847505448528198863182998792011819152429575105631993110492930),(0,463000000000000000000000000000000000000000062021885708375906801534922386524445939117064192)] = true := rfl
-private lemma ok_91 : checkProth 91 467 3 847383124706436548692950315746950616801211318273 3 152 [(4695,1485015918679067711174912031271601349469102486039103229227305317579517304313927180806166576),(8882,1638865583474468568826893011322617163161893007767837998959769578884840332023665015623494831),(30673,1250239327211069434823533422319779384678855616572768575867183574228207064305258056256265146),(34616,2157023881585021376675270633387742167411636838126559699008579240195645544799489706141931401),(8740,1911680988398453175713523691947887510172153567175295926202791899321991381151491142440654429),(1203,3922590329001364519942283100276991947725951018394697594405520039385715707627311414088732984),(3496,793695778020305598839413278036912902182119061287872860767202544363398106814935916674879732),(46308,273225148866375227596766209024267109411387125245609239666448706458644427183369656142296702),(6524,441637789611623127821892381935796275351557260464823304006823446931923207942750703313865801),(24704,728946602095872290884694102704289236708258382332669563974508762260137173943743047856670195),(0,796002713297036020543571638648639971976359536964947622377861757098276303085088483987605590),(0,807478969037703668354463678199014935550472698050092715945519759788653024156459125887983184),(0,4433692035438347298032805784274067491735546990646848834908976626682637805542195916893960227),(0,1728461366234732236083008574522593287221592831021043036212062649438519092092536157802033797),(0,131594421726220407029211493292415221351917477956250348154343646355800665262102557384634517),(0,860135520561403262426655265713071663424627262838776494298423584367287832118791811830236682),(0,1080412400188316845998492608177981740271029217013923058388064462969891797384481427088960705),(0,207763970273148925970557766803605461764849755974673361561497842612567700416894691495626270),(0,4670000000000000000000000000000000000000000847383124706436548692950315746950616801211318272)] = true := rfl
-private lemma ok_92 : checkProth 92 479 3 4013502503367606846897076755269679312889635143681 7 154 [(48157,4175383826058560702217350933119034504048396705786875218140329459564705695735147459652684363),(53357,25807849801311256235372950782353525270618132562340709216751337155038371199803140720788641756),(16687,4320363277368421892371150846623659685724401873868462206879720820183429056716119992729154472),(62179,20472124848759390822827529469081781406262009952355365405128059501315308617103346425421120620),(7550,19719856331806546383751625698594665799546668314329067126622576402456283930848795277664280713),(39003,41816503364023032392634210557828442998053652913117834887014596757109129238436637473840411769),(9061,34060488891639210612188945846677932256861835074796759337007078440121383605001641006693096213),(50750,24687981365606642537441753565872400097149557426723099681477052021319542173080635549937136043),(30712,24354264675684405554337752862773469693019071792267848004429308974084602089072129315799061273),(31744,16810229246403517127411995108729828030955814467645837072309437230850095257054148044832580407),(0,34606470220369613676592653882968424143964084160714626243881361598707042064962876352826351145),(0,11039877240599582154384160986178432012785581110953722490620958297140303731679951286184261733),(0,14339799449874081003235544127258974327043748959527194442294203885371576057104527952182102165),(0,42606303544525731987190631284862536670087243588319445452550436104326239472426417546991406277),(0,196998289075386417761114638273567668307889609703956740885571447394989582732363658578278168),(0,45645888752762197379872633670260308336222757491893440189188199898706380748348830990484044466),(0,3058184602866244993467957963870428905486011616268127079397065175188298947149533727431435258),(0,2663112423242413563518941732622400518769516726669327330012546096726059616454234664044041868),(0,47900000000000000000000000000000000000000004013502503367606846897076755269679312889635143680)] = true := rfl
-private lemma ok_93 : checkProth 93 487 3 8359487373589958878761948125698135713143425335297 5 155 [(7,78125),(30869,319323142231498885772882470117746242719946389252558188321447643375337317324691242362190676499),(13133,53173662329732029156909589927477904830289443578914794043838857602422671111109532050274514589),(46393,68065960050256660159755790093518837076953995247131503610527210056336137394773843544671356137),(17451,486814128062774682381937396040937651711542820518192331227077618166426160938154268821970492272),(1927,35070854754526723621726046168380300818447943805312712529978724527349312910154174582616902823),(23715,416584433774025665734676201520188188391038438574666693015514884595471348871856762360818888494),(27142,142134062301992664213902874788600424307373822601192960512194652238803488770778648912955513872),(30549,255435244724754133784442515872160365482146898388329385320942009503528704588965558479771674204),(11379,119112947532699700962117660390877164233022987124724326340882314156048165802855920405353270118),(37888,357053474321583139775509321825276884607987719362586158670033070999776860786544607656581638412),(0,417738250434327037532634187743134979719577308690444038173814891892656138097298204043739063790),(0,259435125843298892096720341411151312462612953993158115149953117851870708020821862541718803329),(0,215451999774322824475542057698978827461902995460970926255031496804926107852223764346777343706),(0,58754447738126883067492169318336513465517552392838123204860123795847125111494067597550923024),(0,312755799534581993417005957022782473318867151699800640424672410388664709124160741078177165957),(0,70024475098008764045011931998862172634769200536709654169828045342713323477057306748192156827),(0,181606834957934965558120288040950835075552924391546405779431263805865023512355406089367415937),(0,316196563169564664055488929704141339353154887143188730366641794860621253044148811143198837108),(0,487000000000000000000000000000000000000000008359487373589958878761948125698135713143425335296)] = true := rfl
-private lemma ok_94 : checkProth 94 491 3 11996236339823899483051687725763596632747344396289 7 157 [(75,2411865032257058775038130904326570702735480588505508642005857943),(21227,1702860966450246572543306845135903900835633690640628383983748639961586164616188505906470334538),(19510,3393129113045586870617315239539418928599603174258071773977533374658543230562668179386571781498),(58109,3323203567391054210662342875214836083322009010876666735988778781418916789446612414157963038750),(36393,2309814453925600188620476224267925226553524156231942926479584676995830749675585999556664519985),(44596,1600192571462319277546144214092750967329409451345622558111273605569481833956545964564907207498),(43974,1457004086965508755537609469742570042875420735829956486414389004244886882511940680484056604460),(19584,306743293841747774074686470065987980151266568915738556559865087079436278985370232804285425772),(17866,3298476975382733355462360073722371871489401770100369442954230257402187110572316629495075803554),(11355,2267825781575951167808394676324828861698122775801500709858031600996506244349074372307274073734),(20480,4890293149485244366242835142995477032973141479366287951430027482883928889111911936959537162969),(0,1328204684894659377130373667738043565433750765360655279392702389315397426425675732585251041035),(0,1844919750619892974908913109793082770583707141471752415142711863537327497104716260165203871645),(0,29437337339323755459255823363148657868005082054471559985967387433620867284180572601221342570),(0,492790452791467305308509535051521556548611132865063701242923331711466481681690749750589232968),(0,4324181465636436279604523383552836440963999495394804023523346638835047355188912942645506432099),(0,2594324309382420256059122360524040928211850649888629832333594444919796441846446150641634658405),(0,1798765341283993360995052445814689620783539017771063156440042511062744648388668167251049217870),(0,3279603442495555784321506104897794462763459088734536267701165110672855365834882422435895693103),(0,4910000000000000000000000000000000000000000011996236339823899483051687725763596632747344396288)] = true := rfl
-private lemma ok_95 : checkProth 95 499 3 2610338255872383663375513661577332534246587236353 3 159 [(765,15261986198716471226574543277449927231198247851203754456391938094214238193397146331874822831502),(33538,22894196373606212831231802462972417748871463840561190927824182343554571737800946156965831413532),(55737,38161135682584864693793244895610807638900270206721695795370393279288863199798945294641158039719),(1273,25830890264418819142437991171263550963485283066293744507110342776518998048963757137893859393584),(26436,6939272234212852407097132879631648927577093117104946637536612452936474072853083472401858944544),(34923,15142816403186807520404756602851736824105556110763093089570239714153847965267170070296011053103),(49554,32911038889696107385919645634747897956787914441760208593246336428555851110559983695991741629507),(8698,35853384439729843120872868227839449157511432136116351204187718405756049759312261920199485287179),(62246,16541296124035525148077144196364614819322984993434032382338823315355348628704364498434671260210),(31273,8314483684493327013216434864694152082796230877985803737987207464418344090207468699739507208081),(32768,11131876802843904459048373452639882511778309837743715207686520309609396912317037181781648653195),(0,28027373756520875286031799369549681483715827711321327992542795142362117353660853100163857561163),(0,25417811956920231360660386525951068798190832652260946487570200570358551195964839365543042216560),(0,13040913884965605226900951673501244010775451956420061930636118616356745702437306634009441660710),(0,17677401333377696542051700155287241689303009080257318208362775752252631950883561882678254316324),(0,8406389785307623512022309750185113942576607300170771784241628273063878398850846530654694253766),(0,22866842680790218711920169412348192926871112808305781718660458558887023137478352216829390724279),(0,13247634882775405749917951254247891917049741910513883118568360760276995251866928999163017062452),(0,26564236574062146928771056346981780460096728898462607131141469479451372155390367929148640345737),(0,49900000000000000000000000000000000000000000002610338255872383663375513661577332534246587236352)] = true := rfl
-private lemma ok_96 : checkProth 96 503 3 3848264265952032954221585272144472718435533455361 7 160 [(7716,54654749133291177319138234623996138679793240380337342229598203124099582186533895152238937465545),(31541,395673957492710372062838418711632483436771603331085247106086226552501504333087309143399660228904),(57118,147520285351543754718236788043366824598704798642509865093464108236005848454979553230916932775497),(62743,175407073900826158298248907141239453552479031286943329197696806203183850399282562963783373056653),(18655,310628199636266267280410805386605777068543437226693747160480385382947738953784233355628188279407),(63494,91942562689813247011376497210004786315788074825291997583936289561451147938263225397170104706999),(51925,252466554474198108341650176023386664417849567660806447479192916714945566075271848114350868855801),(3238,306731165200800846376572605220065918007564698186604898124890959465504786565325801426210995795384),(40388,3774376351790507076466915536308981501136965076601188946014448341588911316856540186371951425627),(32602,297149979457483075394618987049195360212831456608454776378266329494214490941796440144893349000523),(0,106029876710729546488235541424482776034580184840748180171941416143268034308844057790441814589982),(0,379877444380343584937048277325425122374394827734960404540949665727170118898982271189494916843465),(0,161057303889675749302984082684550744482197588584497603834126453417310450387468738774476946946183),(0,280106533327154077873066146891017459531612918059090939268050153072944400090639456044840143690001),(0,313758428705322839554929472996455644070966844172506149765991897963775713491504366377769166351200),(0,212857148030457678924433630960800684550043047317110020241979917414031159254293551631115937130982),(0,268185739608536288156052281181777231467863410028062648466865204747563689458104235976336304180119),(0,323855561447462384771958881837480104872302711896913800192338905748320246677842959910996005302544),(0,494032198049288586184590356477466082319767499963088749879709190095883835086315574401880010525680),(0,503000000000000000000000000000000000000000000003848264265952032954221585272144472718435533455360)] = true := rfl
-private lemma ok_97 : checkProth 97 509 3 257103487179024577430205449333766919253842752176129 11 162 [(1,11),(12549,1145063799723949055193542956279952735075402848963403995627727396739444684927548742082231595121009),(17559,2954248114810070900024350347109589985905727544725639526812288556206135042835593111204569044365836),(14237,610516929345556623779507983418730501564992595436519795435724723873450702136776048793220991939824),(1315,228156315489810577222571788893464776397781211617638658297648226972424342207359901121345037749502),(39863,506092885090062426490058344833164892489976323714926157653393175183241883129278094759796766118021),(18822,2985530948503622944361260283171533990341569065585462040760821819574584721950173658069099248025167),(25390,2549139518468052114100437527241543492675902232929817531891436962320937384219522619242712106024850),(21306,4653810348900228095525489820504768692633586515762925655722068228759818076715113746593984017286548),(61348,4671430105981675698957881038200636303952359451968383689539185290293584804408894111072820578919259),(56374,234247016894207871499958868090004089307746072585626476553703572270881268834346977479562060021699),(0,2854540317277681043788952252874837930927466938605957714257615765204417579288624103385106011625659),(0,19102867953852034997268164472737388385670179837597538562748244844179535450661392554338508334907),(0,4951373323081223296351990588661625263203100315470693215442264307646471945402733440987185221802033),(0,2590018636076009000027346205314111757361561828014125601213650078910325509177209635019286179224752),(0,2563873410318610528970122032468153763900949287955894690455633623155549559803973771203861327203518),(0,4088723529558388132824846925172535991825745847819237902224978579932272674707324560476630015904738),(0,2200885849729330346110844727774485160424053028631822251307497156986040132294425859610592250941131),(0,420457311194478959643826287902752895408193581073951621390022440602309955451502340586512449225519),(0,4579778746978675401377443436660494736653744720683517359753048134575615799006106457211781118626546),(0,5090000000000000000000000000000000000000000000257103487179024577430205449333766919253842752176128)] = true := rfl
-private lemma ok_98 : checkProth 98 521 3 2558946850187621977450791927435263974960378245283841 13 164 [(12,23298085122481),(12829,29872297690269301284614257249218537353380751270232511925441508119146897218190924332939759390016069),(51106,35766653456487388398060969133675945629166871027115762982785331754285788324732774946249496837531640),(13367,10056015933851148739791601005254504963654623931480879912544720097820754669081560213359745081299145),(8187,24464224188826259070734121645813925275932623382216560424539638160928731594023830203881848975910972),(20608,46040638344562620416816729791956999884236028128168854740580532741210494971330904202045988264891567),(55409,40951596108214527740220039208575025585957496295458945020036240918606940250662158382477294358693404),(10491,25321085960863193487713196870253464141238353612249599818556634258463252136664731439895108538065626),(57020,17437101669659129811548078589970745078929363501090744733130695194687066903084775246090775290835945),(54222,4303825892289879056334211693926315857554445474278334849457473507332258458982526605207795386466961),(18984,25860952555584902803022295474936913187601792838491864897437654076000199786423105411280727595305522),(0,20752598426403222211420275776455377602692350943037556148585060380317372573253389898695086924962830),(0,18407017221541380935733286788996459439890286785342938682682036874798768089288847355811617878984124),(0,42566786771218766592982623716264218460236634142338957913510827120577789017312127291254630845548199),(0,22178980331840675964001244571745033759328359802604851511516318199009935346135962182182538304403538),(0,48514775103747082659487199521592639832125449146017570414297597964942994479738529280001725807857785),(0,25053459446045971114980668364189754877233763183802455516715557909019970355797132350225063061143449),(0,18941757847460800270656830549938732126657226366396392587532078131949843841972518360108174509998603),(0,46041908150333100060901156164347408870799163799050534476314280423532745227475935589188233437008918),(0,36323358904773315768006973503775795807613421371926791971607432906444492571222898559812730471352446),(0,52100000000000000000000000000000000000000000002558946850187621977450791927435263974960378245283840)] = true := rfl
-private lemma ok_99 : checkProth 99 523 3 2360675798390441772014633187647390034837491542917121 3 165 [(122,16173092699229880893718618465586445357583280647840659957609),(27907,306806366928428989485571336555473225693943848404312239591104525558152270721169440779631092938878085),(41441,507847705036455513784200612340174289931497598813470444890795189640513526425283375146419616955732087),(27892,91274341127104449154065264262706477334105803801693506750784042550168483279774792037009052691373998),(51746,348871828914015983018881249453452373153044964147537074731759680655561900674155091146382087509769240),(34800,458136599417027672638380293040501472150395000110464595997370737357217627454146179512519497465621885),(26899,460318594291898840814494676037121268824493773830471210405880845438487042547012999555616618113587319),(5067,142238686028495472629775229856955457538974550006697691255252467861566276053428689487288054906587496),(47983,200027081833159869767079268567608825640825887262407854332183214047571968047575384279402424801630335),(25173,284202923046740414639667533748946865372822277669643484463354825633893825264094773414841468271050363),(38560,132428122571471988829319156972126520972434051723584940961533369832334995325210872749938523031954730),(0,383510919320957873222229825102186801018960664552549258079951804173821389989849862353375528756699427),(0,503814478142697493158296784740037609791100712116708128572655323797168021620780980454086630171948691),(0,444950107858899004967891002970751996110428342074514195639994769459607649591411976752057488165554988),(0,297104465945923355302509401082432937013646483211663021198105592622109970170279663511341103954948467),(0,361317352308844153853493769965098915014151531880186834123358614803145952472151929608365578174532267),(0,276950973993268046474256102393070992616584756286090535613040782653964267573084817161051110902117829),(0,402619636378190291028431083942131782639926284243103323668018303897275448352326782295245565329200068),(0,84721330875983178926599840359205311451319981212603773178917583085219431559141047703670104005376344),(0,243290102381481691532974001152890540745119069531392424092488987008871802537810815764190061309671474),(0,523000000000000000000000000000000000000000000002360675798390441772014633187647390034837491542917120)] = true := rfl
-private lemma ok_100 : checkProth 100 541 3 15409715591649464245743251641808393481810410609836033 3 167 [(1266,4788729160408616509340453451484073033743853348663197904444241784034089618342867164017496531216035428),(25785,4049748458888085907333716983685798457355629379454479781685462373629159313190663772085527350922298519),(26062,5331133530750382030266698300902355474308875331504447102822594969992661852517120216239495525715521245),(64978,4802967992969016061192834596009535482271424760093585501942428812450592952114684706249799746466424379),(34294,5182197192586490416581143579259917253886284190240429234903895573176422023463571124449727537208583757),(5360,3914400870031883861204209283152840451905810622351771480176276214365968401328408986559930957867108429),(7583,825219469580554007128589778398530748461107125473522316150695750073254538848831326171602997921601037),(42522,4252869466751988961749228580284180740120921745014288900248565164952804973756943827332870322697852599),(10153,912669370796014899287172117665335901350738396989910588059473619130555291077603357822162199261821468),(51261,2353664554699580933223149694271248913921225599621273763690310269353678794852775753541772945002093211),(192,4163441344377222896626625210928048111804869058333012556971047553099301487780403448716847337611436431),(0,2602512732877944956311435621679997914255756395759525005935379135074877472313703460856114345345052799),(0,594955589178349166746079753130754056273702163410236013584002409904916343662640429452181986741014025),(0,3623472268666499652756012208644539207330410054891263239629260322537311290197262337728861249481166724),(0,11163688240573938546630538794902426860556894468323826115667456481795945770887525721152071597186573),(0,3028072763513081594437603957507151512102508826331684617369785697281270417684086476046196386869369517),(0,3931730844814839291083886807141551850418061195900724704308602412432296901753625374945272265896792371),(0,2421447142881796310595218565255194036010571947672461932911907174229101792272150108251070500069567989),(0,1882118786447525231059371637751362532730877457632461883209817110696726646636937611377748659313439133),(0,4486657646760590795320839888097592389061922309625805317305589149050477288262823627330936546328674625),(0,5410000000000000000000000000000000000000000000015409715591649464245743251641808393481810410609836032)] = true := rfl
-
-private lemma solve_1_25 {n : ℕ} (hlo : 1 ≤ n) (hhi : n ≤ 25) :
-    ∃ t : ℕ, t < 10 ^ (n - (Nat.digits 10 (pr n)).length) ∧
-      (pr n * 10 ^ (n - (Nat.digits 10 (pr n)).length) + t).Prime := by
-  interval_cases n
-  · have hpr : pr 1 = 2 := nth_prime_eq 0 (by decide)
-    rw [hpr]
-    have hlen : (Nat.digits 10 2).length = 1 := by decide
-    rw [hlen]
-    exact ⟨0, by norm_num, by norm_num⟩
-  · have hpr : pr 2 = 3 := nth_prime_eq 1 (by decide)
-    rw [hpr]
-    have hlen : (Nat.digits 10 3).length = 1 := by decide
-    rw [hlen]
-    exact ⟨1, by norm_num, by norm_num⟩
-  · have hpr : pr 3 = 5 := nth_prime_eq 2 (by decide)
-    rw [hpr]
-    have hlen : (Nat.digits 10 5).length = 1 := by decide
-    rw [hlen]
-    exact ⟨3, by norm_num, by norm_num⟩
-  · have hpr : pr 4 = 7 := nth_prime_eq 3 (by decide)
-    rw [hpr]
-    have hlen : (Nat.digits 10 7).length = 1 := by decide
-    rw [hlen]
-    exact ⟨1, by norm_num, by norm_num⟩
-  · have hpr : pr 5 = 11 := nth_prime_eq 4 (by decide)
-    rw [hpr]
-    have hlen : (Nat.digits 10 11).length = 2 := by decide
-    rw [hlen]
-    exact ⟨3, by norm_num, by norm_num⟩
-  · have hpr : pr 6 = 13 := nth_prime_eq 5 (by decide)
-    rw [hpr]
-    have hlen : (Nat.digits 10 13).length = 2 := by decide
-    rw [hlen]
-    exact ⟨3, by norm_num, by norm_num⟩
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 17).length = 2) ok_7
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 19).length = 2) ok_8
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 23).length = 2) ok_9
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 29).length = 2) ok_10
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 31).length = 2) ok_11
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 37).length = 2) ok_12
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 41).length = 2) ok_13
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 43).length = 2) ok_14
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 47).length = 2) ok_15
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 53).length = 2) ok_16
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 59).length = 2) ok_17
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 61).length = 2) ok_18
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 67).length = 2) ok_19
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 71).length = 2) ok_20
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 73).length = 2) ok_21
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 79).length = 2) ok_22
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 83).length = 2) ok_23
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 89).length = 2) ok_24
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 97).length = 2) ok_25
-
-private lemma solve_26_50 {n : ℕ} (hlo : 26 ≤ n) (hhi : n ≤ 50) :
-    ∃ t : ℕ, t < 10 ^ (n - (Nat.digits 10 (pr n)).length) ∧
-      (pr n * 10 ^ (n - (Nat.digits 10 (pr n)).length) + t).Prime := by
-  interval_cases n
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 101).length = 3) ok_26
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 103).length = 3) ok_27
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 107).length = 3) ok_28
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 109).length = 3) ok_29
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 113).length = 3) ok_30
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 127).length = 3) ok_31
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 131).length = 3) ok_32
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 137).length = 3) ok_33
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 139).length = 3) ok_34
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 149).length = 3) ok_35
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 151).length = 3) ok_36
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 157).length = 3) ok_37
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 163).length = 3) ok_38
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 167).length = 3) ok_39
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 173).length = 3) ok_40
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 179).length = 3) ok_41
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 181).length = 3) ok_42
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 191).length = 3) ok_43
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 193).length = 3) ok_44
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 197).length = 3) ok_45
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 199).length = 3) ok_46
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 211).length = 3) ok_47
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 223).length = 3) ok_48
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 227).length = 3) ok_49
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 229).length = 3) ok_50
-
-private lemma solve_51_75 {n : ℕ} (hlo : 51 ≤ n) (hhi : n ≤ 75) :
-    ∃ t : ℕ, t < 10 ^ (n - (Nat.digits 10 (pr n)).length) ∧
-      (pr n * 10 ^ (n - (Nat.digits 10 (pr n)).length) + t).Prime := by
-  interval_cases n
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 233).length = 3) ok_51
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 239).length = 3) ok_52
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 241).length = 3) ok_53
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 251).length = 3) ok_54
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 257).length = 3) ok_55
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 263).length = 3) ok_56
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 269).length = 3) ok_57
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 271).length = 3) ok_58
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 277).length = 3) ok_59
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 281).length = 3) ok_60
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 283).length = 3) ok_61
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 293).length = 3) ok_62
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 307).length = 3) ok_63
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 311).length = 3) ok_64
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 313).length = 3) ok_65
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 317).length = 3) ok_66
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 331).length = 3) ok_67
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 337).length = 3) ok_68
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 347).length = 3) ok_69
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 349).length = 3) ok_70
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 353).length = 3) ok_71
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 359).length = 3) ok_72
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 367).length = 3) ok_73
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 373).length = 3) ok_74
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 379).length = 3) ok_75
-
-private lemma solve_76_100 {n : ℕ} (hlo : 76 ≤ n) (hhi : n ≤ 100) :
-    ∃ t : ℕ, t < 10 ^ (n - (Nat.digits 10 (pr n)).length) ∧
-      (pr n * 10 ^ (n - (Nat.digits 10 (pr n)).length) + t).Prime := by
-  interval_cases n
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 383).length = 3) ok_76
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 389).length = 3) ok_77
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 397).length = 3) ok_78
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 401).length = 3) ok_79
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 409).length = 3) ok_80
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 419).length = 3) ok_81
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 421).length = 3) ok_82
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 431).length = 3) ok_83
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 433).length = 3) ok_84
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 439).length = 3) ok_85
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 443).length = 3) ok_86
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 449).length = 3) ok_87
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 457).length = 3) ok_88
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 461).length = 3) ok_89
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 463).length = 3) ok_90
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 467).length = 3) ok_91
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 479).length = 3) ok_92
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 487).length = 3) ok_93
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 491).length = 3) ok_94
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 499).length = 3) ok_95
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 503).length = 3) ok_96
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 509).length = 3) ok_97
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 521).length = 3) ok_98
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 523).length = 3) ok_99
-  · exact checkProth_sound (by omega) (by omega) (by decide : (Nat.digits 10 541).length = 3) ok_100
+end OMA.A088104Cert
 
 theorem OMA.solution : OMA.R_oeis_a088104_R1.H1 := by
-  intro n h1 h100
-  by_cases h25 : n ≤ 25
-  · exact solve_1_25 h1 h25
-  by_cases h50 : n ≤ 50
-  · exact solve_26_50 (by omega) h50
-  by_cases h75 : n ≤ 75
-  · exact solve_51_75 (by omega) h75
-  · exact solve_76_100 (by omega) h100
+  intro n hn hmax
+  have hh := OMA.A088104Cert.data_checked (n - 1) (by omega)
+  have he : n - 1 + 1 = n := by omega
+  rw [he] at hh
+  exact OMA.A088104Cert.row_sound n _ hh

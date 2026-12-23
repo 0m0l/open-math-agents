@@ -29,14 +29,14 @@ private theorem square_step (j : ℕ) :
 
 private theorem order_three (j : ℕ) :
     orderOf (3 : ZMod (2 ^ (j + 3))) = 2 ^ (j + 1) := by
-  apply orderOf_eq_prime_pow (p := 2) (n := j)
+  apply orderOf_eq_prime_pow
   · cases j with
     | zero => decide
     | succ j =>
       intro h
       obtain ⟨u, hu, hpow⟩ := square_step j
       have hnat : (((3 : ℕ) ^ (2 ^ (j + 1)) : ℕ) : ZMod (2 ^ (j + 4))) = 1 := by
-        simpa only [Nat.cast_pow, Nat.cast_ofNat] using h
+        simpa using h
       rw [hpow, Nat.cast_add, Nat.cast_one] at hnat
       have hzero : ((2 ^ (j + 3) * u : ℕ) : ZMod (2 ^ (j + 4))) = 0 :=
         add_left_cancel (hnat.trans (add_zero 1).symm)
@@ -48,7 +48,7 @@ private theorem order_three (j : ℕ) :
       (ZMod.natCast_eq_zero_iff (2 ^ (j + 3) * u) (2 ^ (j + 3))).mpr (dvd_mul_right _ _)
     have hnat : (((3 : ℕ) ^ (2 ^ (j + 1)) : ℕ) : ZMod (2 ^ (j + 3))) = 1 := by
       rw [hpow, Nat.cast_add, Nat.cast_one, hz, add_zero]
-    simpa only [Nat.cast_pow, Nat.cast_ofNat] using hnat
+    simpa using hnat
 
 theorem solution_aux (n : ℕ) : a n = A090129 (n + 3) - A090129 (n + 2) := by
   cases n with
@@ -57,8 +57,8 @@ theorem solution_aux (n : ℕ) : a n = A090129 (n + 3) - A090129 (n + 2) := by
     change 0 = orderOf (3 : ZMod (2 ^ (0 + 3))) - orderOf (3 : ZMod 4)
     norm_num [order_three 0, h4]
   | succ n =>
-    simp only [a, A131577, Nat.succ_ne_zero, if_false, Nat.succ_sub_one, A090129]
-    rw [order_three (n + 1), order_three n, pow_succ' (2 : ℕ) (n + 1), pow_succ' (2 : ℕ) n]
+    simp [a, A131577, A090129]
+    rw [order_three (n + 1), order_three n]
     omega
 
 end OMA.A155559

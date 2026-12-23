@@ -1,221 +1,187 @@
 import OMAStatements.S_mo_382205
 import Mathlib
-namespace OMA.Aux_mo_382205
+
+namespace OMA.W382205
 open OMA.S_mo_382205
 
 variable {L : Type*} [DistribLattice L] [BoundedOrder L] [Finite L]
 
-def MM (a q : L) : Prop :=
-  SupIrred q ∧ q ≤ a ∧ ∀ y : L, SupIrred y → y ≤ a → q ≤ y → y ≤ q
-
-lemma le_of_irred {x w : L} (h : ∀ r, SupIrred r → r ≤ x → r ≤ w) : x ≤ w := by
-  obtain ⟨s, hs, hi⟩ := exists_supIrred_decomposition x
-  rw [← hs]
-  exact Finset.sup_le fun b hb => h b (hi hb) ((Finset.le_sup (f := id) hb).trans hs.le)
-
-lemma prime2 {r b c : L} (hr : SupIrred r) (h : r ≤ b ⊔ c) : r ≤ b ∨ r ≤ c :=
-  (supPrime_iff_supIrred.2 hr).2 h
-
-lemma prime_sup {r : L} (hr : SupIrred r) (t : Finset L) (h : r ≤ t.sup id) :
-    ∃ i ∈ t, r ≤ i := by
+theorem ext_le (x y : L) (h : ∀ p : {p : L // SupIrred p}, (p : L) ≤ x → (p : L) ≤ y) : x ≤ y := by
   classical
-  induction t using Finset.induction_on with
-  | empty =>
-    exfalso
-    simp only [Finset.sup_empty] at h
-    exact hr.1 (by
-      have : r = ⊥ := le_bot_iff.1 h
-      subst this
-      exact isMin_bot)
-  | insert x t hx ih =>
-    rw [Finset.sup_insert] at h
-    rcases prime2 hr h with h | h
-    · exact ⟨x, Finset.mem_insert_self _ _, h⟩
-    · obtain ⟨i, hi, h⟩ := ih h
-      exact ⟨i, Finset.mem_insert_of_mem hi, h⟩
+  cases nonempty_fintype L
+  rw [← (OrderIso.lowerSetSupIrred (α := L)).le_iff_le]
+  intro p hp
+  exact h p hp
 
-lemma maximal_iff (a : L) (q : {q : L // SupIrred q}) :
-    Maximal (fun r : {r : L // SupIrred r} => (r : L) ≤ a) q ↔ MM a q.1 := by
+theorem exists_of_lower (S : Set {p : L // SupIrred p}) (hS : IsLowerSet S) :
+    ∃ y : L, ∀ p : {p : L // SupIrred p}, (p : L) ≤ y ↔ p ∈ S := by
+  classical
+  cases nonempty_fintype L
+  refine ⟨(OrderIso.lowerSetSupIrred (α := L)).symm ⟨S, hS⟩, fun p => ?_⟩
+  have h : (OrderIso.lowerSetSupIrred (α := L)) ((OrderIso.lowerSetSupIrred (α := L)).symm ⟨S, hS⟩) = ⟨S, hS⟩ :=
+    OrderIso.apply_symm_apply _ _
   constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨q.2, h1, fun y hy hya hqy => h2 (y := ⟨y, hy⟩) hya hqy⟩
-  · rintro ⟨_, h1, h2⟩
-    exact ⟨h1, fun y hya hqy => h2 y.1 y.2 hya hqy⟩
-
-lemma T3 {a r : L} (hr : SupIrred r) (hra : r ≤ a) : ∃ q, MM a q ∧ r ≤ q := by
-  obtain ⟨b, hb, hm⟩ := Finite.exists_le_maximal
-    (p := fun r : {r : L // SupIrred r} => (r : L) ≤ a) (a := ⟨r, hr⟩) hra
-  exact ⟨b.1, (maximal_iff a b).1 hm, hb⟩
-
-lemma key {lo hi r q : L} (hB : BooleanInterval lo hi) (hq : SupIrred q) (hrq : r < q)
-    (hqh : q ≤ hi) (hrh : r ≤ hi) : r ≤ lo := by
-  by_contra hn
-  obtain ⟨y, hy1, hy2⟩ := hB.2 (lo ⊔ r) le_sup_left (sup_le hB.1 hrh)
-  have h : q ≤ (lo ⊔ r) ⊔ y := by rw [hy2]; exact hqh
-  rcases prime2 hq h with h | h
-  · rcases prime2 hq h with h | h
-    · exact hn (hrq.le.trans h)
-    · exact absurd hrq (not_lt_of_ge h)
-  · apply hn
-    have : r ≤ (lo ⊔ r) ⊓ y := le_inf le_sup_right (hrq.le.trans h)
-    rw [hy1] at this
+  · intro hp
+    have : p ∈ (OrderIso.lowerSetSupIrred (α := L)) ((OrderIso.lowerSetSupIrred (α := L)).symm ⟨S, hS⟩) := hp
+    rw [h] at this
+    exact this
+  · intro hp
+    have : p ∈ (OrderIso.lowerSetSupIrred (α := L)) ((OrderIso.lowerSetSupIrred (α := L)).symm ⟨S, hS⟩) := by
+      rw [h]; exact hp
     exact this
 
-lemma exists_lo (a : L) : ∃ lo : L, lo ≤ a ∧ (∀ q, MM a q → ¬ q ≤ lo) ∧
-    (∀ r, SupIrred r → r ≤ a → MM a r ∨ r ≤ lo) := by
-  classical
-  haveI := Fintype.ofFinite L
-  refine ⟨(Finset.univ.filter fun r => SupIrred r ∧ r ≤ a ∧ ¬ MM a r).sup id, ?_, ?_, ?_⟩
-  · refine Finset.sup_le fun r hr => ?_
-    simp only [Finset.mem_filter] at hr
-    exact hr.2.2.1
-  · intro q hq hle
-    obtain ⟨r, hr, hqr⟩ := prime_sup hq.1 _ hle
-    simp only [Finset.mem_filter] at hr
-    have h1 := hq.2.2 r hr.2.1 hr.2.2.1 hqr
-    have : r = q := le_antisymm h1 hqr
-    exact hr.2.2.2 (this ▸ hq)
-  · intro r hr hra
-    by_cases h : MM a r
-    · exact Or.inl h
-    · right
-      exact Finset.le_sup (f := id) (by simp [hr, hra, h])
+omit [BoundedOrder L] [Finite L] in
+theorem prime (p : {p : L // SupIrred p}) (x y : L) (h : (p : L) ≤ x ⊔ y) :
+    (p : L) ≤ x ∨ (p : L) ≤ y := p.2.supPrime.2 h
 
-lemma F3 {a lo x q : L} (hlo : ∀ r, SupIrred r → r ≤ a → MM a r ∨ r ≤ lo)
-    (hq : MM a q) (hqx : ¬ q ≤ x) : x ⊓ q ≤ lo := by
-  apply le_of_irred
-  intro r hr hrle
-  have h1 : r ≤ x := hrle.trans inf_le_left
-  have h2 : r ≤ q := hrle.trans inf_le_right
-  rcases hlo r hr (h2.trans hq.2.1) with hM | hl
-  · exact absurd (h1.trans' (hM.2.2 q hq.1 hq.2.1 h2)) hqx
-  · exact hl
+omit [BoundedOrder L] [Finite L] in
+theorem anti {lo hi : L} (hB : BooleanInterval lo hi) (p q : {p : L // SupIrred p})
+    (hp : (p : L) ≤ hi) (hp' : ¬ (p : L) ≤ lo) (hq : (q : L) ≤ hi) (hq' : ¬ (q : L) ≤ lo)
+    (hpq : (p : L) ≤ q) : (q : L) ≤ p := by
+  obtain ⟨y, hy1, hy2⟩ := hB.2 (lo ⊔ p) le_sup_left (sup_le hB.1 hp)
+  rw [← hy2] at hq
+  rcases prime q _ _ hq with h | h
+  · rcases prime q _ _ h with h | h
+    · exact absurd h hq'
+    · exact h
+  · exfalso
+    apply hp'
+    rw [← hy1]
+    exact le_inf le_sup_right (hpq.trans h)
 
-lemma claimA {a lo : L} (hla : lo ≤ a)
-    (hlo : ∀ r, SupIrred r → r ≤ a → MM a r ∨ r ≤ lo) : BooleanInterval lo a := by
-  classical
-  haveI := Fintype.ofFinite L
-  refine ⟨hla, fun x hx hxa => ?_⟩
-  refine ⟨lo ⊔ (Finset.univ.filter fun q => MM a q ∧ ¬ q ≤ x).sup id, ?_, ?_⟩
-  · apply le_antisymm
-    · rw [inf_sup_left]
-      refine sup_le inf_le_right ?_
-      apply le_of_irred
-      intro r hr hrle
-      obtain ⟨q, hq, hrq⟩ := prime_sup hr _ (hrle.trans inf_le_right)
-      simp only [Finset.mem_filter] at hq
-      exact (le_inf (hrle.trans inf_le_left) hrq).trans (F3 hlo hq.2.1 hq.2.2)
-    · exact le_inf hx le_sup_left
-  · apply le_antisymm
-    · refine sup_le hxa (sup_le hla (Finset.sup_le fun q hq => ?_))
-      simp only [Finset.mem_filter] at hq
-      exact hq.2.1.2.1
-    · apply le_of_irred
-      intro r hr hra
-      rcases hlo r hr hra with hM | hl
-      · by_cases h : r ≤ x
-        · exact h.trans le_sup_left
-        · exact (Finset.le_sup (f := id) (by simp [hM, h]) : r ≤ _).trans
-            (le_sup_right.trans le_sup_right)
-      · exact (hl.trans hx).trans le_sup_left
+theorem bool {lo hi : L} (hle : lo ≤ hi)
+    (hA : ∀ p q : {p : L // SupIrred p}, (p : L) ≤ hi → ¬ (p : L) ≤ lo → (q : L) ≤ hi →
+      ¬ (q : L) ≤ lo → (p : L) ≤ q → (q : L) ≤ p) : BooleanInterval lo hi := by
+  refine ⟨hle, fun x hx1 hx2 => ?_⟩
+  obtain ⟨y, hy⟩ := exists_of_lower (L := L)
+    {r | (r : L) ≤ lo ∨ ((r : L) ≤ hi ∧ ¬ (r : L) ≤ x)} (by
+      intro r r' hr' hr
+      have hr'' : (r' : L) ≤ r := hr'
+      rcases hr with hr | ⟨hr1, hr2⟩
+      · exact Or.inl (hr''.trans hr)
+      · by_cases h : (r' : L) ≤ lo
+        · exact Or.inl h
+        · refine Or.inr ⟨hr''.trans hr1, fun h2 => hr2 ?_⟩
+          exact (hA r' r (hr''.trans hr1) h hr1 (fun h3 => hr2 (h3.trans hx1)) hr'').trans h2)
+  refine ⟨y, le_antisymm ?_ ?_, le_antisymm ?_ ?_⟩
+  · apply ext_le
+    intro p hp
+    rcases (hy p).1 (hp.trans inf_le_right) with h | ⟨_, h⟩
+    · exact h
+    · exact absurd (hp.trans inf_le_left) h
+  · refine le_inf hx1 (ext_le _ _ fun p hp => (hy p).2 (Or.inl hp))
+  · refine sup_le hx2 (ext_le _ _ fun p hp => ?_)
+    rcases (hy p).1 hp with h | ⟨h, _⟩
+    · exact h.trans hle
+    · exact h
+  · apply ext_le
+    intro p hp
+    by_cases h : (p : L) ≤ x
+    · exact h.trans le_sup_left
+    · exact ((hy p).2 (Or.inr ⟨hp, h⟩)).trans le_sup_right
 
-lemma claimB {a lo : L} (hla : lo ≤ a) (hF1 : ∀ q, MM a q → ¬ q ≤ lo)
-    (H : ∀ p, SupIrred p → ∃ q, MM a q ∧ (p ≤ q ∨ q ≤ p))
-    {lo' hi' : L} (hB : BooleanInterval lo' hi') (h1 : lo' ≤ lo) (h2 : a ≤ hi') :
-    lo' = lo ∧ hi' = a := by
-  have hl : lo ≤ lo' := by
-    apply le_of_irred
-    intro r hr hrl
-    have hra : r ≤ a := hrl.trans hla
-    have hnM : ¬ MM a r := fun hM => hF1 r hM hrl
-    obtain ⟨q', hq', hq'a, hrq', hnq'⟩ : ∃ y, SupIrred y ∧ y ≤ a ∧ r ≤ y ∧ ¬ y ≤ r := by
-      by_contra hc
-      push_neg at hc
-      exact hnM ⟨hr, hra, fun y hy hya hry => hc y hy hya hry⟩
-    exact key hB hq' (lt_of_le_not_ge hrq' hnq') (hq'a.trans h2) (hra.trans h2)
-  have hh : hi' ≤ a := by
-    apply le_of_irred
-    intro p hp hph
-    by_contra hpa
-    obtain ⟨q, hq, hpq | hqp⟩ := H p hp
-    · exact hpa (hpq.trans hq.2.1)
-    · obtain ⟨y, hy1, hy2⟩ := hB.2 (lo' ⊔ q) le_sup_left (sup_le hB.1 (hq.2.1.trans h2))
-      have hp2 : p ≤ (lo' ⊔ q) ⊔ y := by rw [hy2]; exact hph
-      rcases prime2 hp hp2 with h | h
-      · rcases prime2 hp h with h | h
-        · exact hpa ((h.trans h1).trans hla)
-        · exact hpa (h.trans hq.2.1)
-      · have : q ≤ (lo' ⊔ q) ⊓ y := le_inf le_sup_right (hqp.trans h)
-        rw [hy1] at this
-        exact hF1 q hq (this.trans h1)
-  exact ⟨le_antisymm h1 hl, le_antisymm hh h2⟩
+/-- the canonical lower endpoint -/
+theorem exists_lo (a : L) : ∃ lo : L, lo ≤ a ∧ ∀ p : {p : L // SupIrred p}, (p : L) ≤ lo ↔
+    ((p : L) ≤ a ∧ ¬ Maximal (fun r : {r : L // SupIrred r} => (r : L) ≤ a) p) := by
+  obtain ⟨y, hy⟩ := exists_of_lower (L := L)
+    {r | (r : L) ≤ a ∧ ¬ Maximal (fun r : {r : L // SupIrred r} => (r : L) ≤ a) r} (by
+      intro r r' hr' hr
+      have hr'' : (r' : L) ≤ r := hr'
+      refine ⟨hr''.trans hr.1, fun hm => hr.2 ?_⟩
+      have h1 : r ≤ r' := hm.2 hr.1 hr'
+      have : r = r' := le_antisymm h1 hr'
+      rw [this]; exact hm)
+  exact ⟨y, ext_le _ _ fun p hp => ((hy p).1 hp).1, hy⟩
 
-lemma claimC {a lo p0 : L} (hB : BooleanInterval lo a)
-    (C2 : ∀ z, ¬ p0 ≤ z → p0 ⊓ z ≤ lo) : BooleanInterval lo (a ⊔ p0) := by
-  refine ⟨hB.1.trans le_sup_left, fun x hx hxa => ?_⟩
-  obtain ⟨y1, hy1, hy2⟩ := hB.2 (x ⊓ a) (le_inf hx hB.1) inf_le_right
-  have hy1a : y1 ≤ a := le_sup_right.trans hy2.le
-  have hxy : x ⊓ y1 = lo := by
-    calc x ⊓ y1 = x ⊓ (a ⊓ y1) := by rw [inf_eq_right.2 hy1a]
-      _ = (x ⊓ a) ⊓ y1 := (inf_assoc _ _ _).symm
-      _ = lo := hy1
-  have haxy : a ≤ x ⊔ y1 := by
-    calc a = (x ⊓ a) ⊔ y1 := hy2.symm
-      _ ≤ x ⊔ y1 := sup_le_sup inf_le_left le_rfl
-  by_cases hp : p0 ≤ x
-  · refine ⟨y1, hxy, le_antisymm (sup_le hxa (hy1a.trans le_sup_left)) ?_⟩
-    exact sup_le haxy (hp.trans le_sup_left)
-  · refine ⟨y1 ⊔ p0, ?_, le_antisymm (sup_le hxa (sup_le (hy1a.trans le_sup_left) le_sup_right)) ?_⟩
-    · rw [inf_sup_left, hxy, inf_comm x p0]
-      exact sup_eq_left.2 (C2 x hp)
-    · refine sup_le (haxy.trans (sup_le_sup le_rfl le_sup_left)) ?_
-      exact le_sup_right.trans le_sup_right
+omit [BoundedOrder L] [Finite L] in
+theorem max_of (a lo : L) (hlo : ∀ p : {p : L // SupIrred p}, (p : L) ≤ lo ↔
+    ((p : L) ≤ a ∧ ¬ Maximal (fun r : {r : L // SupIrred r} => (r : L) ≤ a) p))
+    (p : {p : L // SupIrred p}) (hp : (p : L) ≤ a) (hp' : ¬ (p : L) ≤ lo) :
+    Maximal (fun r : {r : L // SupIrred r} => (r : L) ≤ a) p := by
+  by_contra h
+  exact hp' ((hlo p).2 ⟨hp, h⟩)
 
-lemma back {a lo : L} (hB : BooleanInterval lo a)
-    (hmax : ∀ lo' hi', BooleanInterval lo' hi' → lo' ≤ lo → a ≤ hi' → lo' = lo ∧ hi' = a)
-    {p : L} (hp : SupIrred p) : ∃ q, MM a q ∧ (p ≤ q ∨ q ≤ p) := by
-  by_cases hpa : p ≤ a
-  · obtain ⟨q, hq, h⟩ := T3 hp hpa
-    exact ⟨q, hq, Or.inl h⟩
-  · by_contra hcon
-    push_neg at hcon
-    have hT : SupIrred p ∧ ¬ p ≤ a ∧ ∀ q, MM a q → ¬ q ≤ p :=
-      ⟨hp, hpa, fun q hq hqp => (hcon q hq).2 hqp⟩
-    obtain ⟨p0, ⟨hp0, hp0a, hp0q⟩, hmin⟩ := (wellFounded_lt (α := L)).has_min
-      {t | SupIrred t ∧ ¬ t ≤ a ∧ ∀ q, MM a q → ¬ q ≤ t} ⟨p, hT⟩
-    have C1 : ∀ r, SupIrred r → r < p0 → r ≤ lo := by
-      intro r hr hrp
-      have hnq : ∀ q, MM a q → ¬ q ≤ r := fun q hq hqr => hp0q q hq (hqr.trans hrp.le)
-      have hra : r ≤ a := by
-        by_contra hn
-        exact hmin r ⟨hr, hn, hnq⟩ hrp
-      obtain ⟨q, hq, hrq⟩ := T3 hr hra
-      have hne : r ≠ q := fun h => hnq q hq (h ▸ le_rfl)
-      exact key hB hq.1 (lt_of_le_of_ne hrq hne) hq.2.1 hra
-    have C2 : ∀ z, ¬ p0 ≤ z → p0 ⊓ z ≤ lo := by
-      intro z hz
-      apply le_of_irred
-      intro r hr hrle
-      have h1 : r ≤ p0 := hrle.trans inf_le_left
-      have h2 : r ≤ z := hrle.trans inf_le_right
-      have hne : r ≠ p0 := fun h => hz (h ▸ h2)
-      exact C1 r hr (lt_of_le_of_ne h1 hne)
-    have := (hmax lo (a ⊔ p0) (claimC hB C2) le_rfl le_sup_left).2
-    exact hp0a (this ▸ le_sup_right)
+theorem bool_lo (a lo : L) (hle : lo ≤ a) (hlo : ∀ p : {p : L // SupIrred p}, (p : L) ≤ lo ↔
+    ((p : L) ≤ a ∧ ¬ Maximal (fun r : {r : L // SupIrred r} => (r : L) ≤ a) p)) :
+    BooleanInterval lo a := by
+  apply bool hle
+  intro p q hp hp' hq hq' hpq
+  exact (max_of a lo hlo p hp hp').2 hq hpq
 
-end OMA.Aux_mo_382205
+omit [BoundedOrder L] [Finite L] in
+theorem exists_gt (a : L) (p : {p : L // SupIrred p}) (hp : (p : L) ≤ a)
+    (h : ¬ Maximal (fun r : {r : L // SupIrred r} => (r : L) ≤ a) p) :
+    ∃ r : {r : L // SupIrred r}, (r : L) ≤ a ∧ (p : L) ≤ r ∧ ¬ (r : L) ≤ p := by
+  by_contra hcon
+  apply h
+  refine ⟨hp, fun y hy hpy => ?_⟩
+  by_contra hn
+  exact hcon ⟨y, hy, hpy, hn⟩
 
+end OMA.W382205
+
+open OMA.S_mo_382205 OMA.W382205 in
 theorem OMA.solution : type_of% @OMA.S_mo_382205.main := by
   intro L _ _ _ a
-  open OMA.Aux_mo_382205 in
+  obtain ⟨lo0, hle0, hlo0⟩ := exists_lo a
+  have hB0 := bool_lo a lo0 hle0 hlo0
   constructor
-  · intro H
-    have H' : ∀ p : L, SupIrred p → ∃ q, MM a q ∧ (p ≤ q ∨ q ≤ p) := by
-      intro p hp
-      obtain ⟨q, hq, h⟩ := H ⟨p, hp⟩
-      exact ⟨q.1, (maximal_iff a q).1 hq, h⟩
-    obtain ⟨lo, hla, hF1, hlo⟩ := exists_lo a
-    refine ⟨lo, claimA hla hlo, fun lo' hi' hB h1 h2 => claimB hla hF1 H' hB h1 h2⟩
+  · intro hL
+    refine ⟨lo0, hB0, ?_⟩
+    intro lo' hi' hB' h1 h2
+    have e1 : lo' = lo0 := by
+      refine le_antisymm h1 (ext_le _ _ fun p hp => ?_)
+      obtain ⟨hpa, hpm⟩ := (hlo0 p).1 hp
+      obtain ⟨r, hra, hpr, hrp⟩ := exists_gt a p hpa hpm
+      by_contra hpl
+      exact hrp (anti hB' p r (hpa.trans h2) hpl (hra.trans h2) (fun h => hpl (hpr.trans h)) hpr)
+    refine ⟨e1, le_antisymm (ext_le _ _ fun p hp => ?_) h2⟩
+    obtain ⟨q, hqm, hpq | hqp⟩ := hL p
+    · have : (p : L) ≤ q := hpq
+      exact this.trans hqm.1
+    · have hqp' : (q : L) ≤ p := hqp
+      have hql : ¬ (q : L) ≤ lo' := by
+        rw [e1]; intro h; exact ((hlo0 q).1 h).2 hqm
+      have := anti hB' q p (hqm.1.trans h2) hql hp (fun h => hql (hqp'.trans h)) hqp'
+      exact this.trans hqm.1
   · rintro ⟨lo, hB, hmax⟩ p
-    obtain ⟨q, hq, h⟩ := back hB hmax p.2
-    exact ⟨⟨q, hq.1⟩, (maximal_iff a ⟨q, hq.1⟩).2 hq, h⟩
+    have e1 : lo0 = lo := by
+      refine (hmax lo0 a hB0 (ext_le _ _ fun q hq => ?_) le_rfl).1
+      obtain ⟨hqa, hqm⟩ := (hlo0 q).1 hq
+      obtain ⟨r, hra, hqr, hrq⟩ := exists_gt a q hqa hqm
+      by_contra hql
+      exact hrq (anti hB q r hqa hql hra (fun h => hql (hqr.trans h)) hqr)
+    subst e1
+    by_contra hcon
+    have hinc : ∀ q : {q : L // SupIrred q},
+        Maximal (fun r : {r : L // SupIrred r} => (r : L) ≤ a) q → ¬ (p : L) ≤ q ∧ ¬ (q : L) ≤ p := by
+      intro q hq
+      exact ⟨fun h => hcon ⟨q, hq, Or.inl h⟩, fun h => hcon ⟨q, hq, Or.inr h⟩⟩
+    have hpa : ¬ (p : L) ≤ a := by
+      intro h
+      obtain ⟨q, hpq, hq⟩ := Finite.exists_le_maximal (p := fun r : {r : L // SupIrred r} => (r : L) ≤ a) h
+      exact (hinc q hq).1 hpq
+    obtain ⟨x, hxp, hx⟩ := Finite.exists_le_minimal
+      (p := fun r : {r : L // SupIrred r} => (r : L) ≤ p ∧ ¬ (r : L) ≤ a) (a := p) ⟨le_rfl, hpa⟩
+    have hBig : BooleanInterval lo0 (a ⊔ x) := by
+      apply bool (hle0.trans le_sup_left)
+      have key : ∀ r : {r : L // SupIrred r}, (r : L) ≤ a ⊔ x → ¬ (r : L) ≤ lo0 →
+          Maximal (fun r : {r : L // SupIrred r} => (r : L) ≤ a) r ∨ r = x := by
+        intro r hr hr'
+        rcases prime r _ _ hr with h | h
+        · exact Or.inl (max_of a lo0 hlo0 r h hr')
+        · by_cases hra : (r : L) ≤ a
+          · exact Or.inl (max_of a lo0 hlo0 r hra hr')
+          · right
+            have h3 : x ≤ r := hx.2 ⟨h.trans hx.1.1, hra⟩ h
+            exact le_antisymm h h3
+      intro r s hr hr' hs hs' hrs
+      rcases key r hr hr' with h1 | h1 <;> rcases key s hs hs' with h2 | h2
+      · exact h1.2 h2.1 hrs
+      · subst h2
+        exact absurd (hrs.trans hx.1.1) (hinc r h1).2
+      · subst h1
+        exact absurd (hrs.trans h2.1) hx.1.2
+      · exact (congrArg Subtype.val h2).le.trans (congrArg Subtype.val h1).ge
+    have := (hmax lo0 (a ⊔ x) hBig le_rfl le_sup_left).2
+    exact hx.1.2 (this ▸ le_sup_right)

@@ -1,187 +1,153 @@
 import OMAStatements.S_mo_233317
 import Mathlib
 
-/-! Proof: Y is a comb in ℝ² (spine [0,1]×{1}, teeth {1/(n+1)}×[0,1]) plus the detached limit
-segment {0}×[0,1/2]; Y is connected. U = Y minus the segment, V = points below height 3/4.
-The segment is a whole component of V that misses U, so a ≡ true and b = false only on that
-component agree on U ∩ V but cannot glue. Local connectedness would make the segment clopen. -/
+namespace OMA.P233317
 
-open Set Topology Filter
+inductive Pt : Type
+  | nat : ℕ → Pt
+  | inf : Pt
+  | p : Pt
 
-namespace MO233317
+open Pt
 
-noncomputable def tx (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+instance : TopologicalSpace Pt where
+  IsOpen W := (inf ∈ W → ∃ N, ∀ n, N ≤ n → nat n ∈ W) ∧ (p ∈ W → ∀ n, nat n ∈ W)
+  isOpen_univ := ⟨fun _ => ⟨0, fun _ _ => trivial⟩, fun _ _ => trivial⟩
+  isOpen_inter := by
+    rintro s t ⟨hs1, hs2⟩ ⟨ht1, ht2⟩
+    refine ⟨?_, ?_⟩
+    · rintro ⟨h1, h2⟩
+      obtain ⟨N1, hN1⟩ := hs1 h1
+      obtain ⟨N2, hN2⟩ := ht1 h2
+      exact ⟨max N1 N2, fun n hn => ⟨hN1 n (le_trans (le_max_left _ _) hn),
+        hN2 n (le_trans (le_max_right _ _) hn)⟩⟩
+    · rintro ⟨h1, h2⟩ n
+      exact ⟨hs2 h1 n, ht2 h2 n⟩
+  isOpen_sUnion := by
+    intro S hS
+    refine ⟨?_, ?_⟩
+    · rintro ⟨s, hsS, hs⟩
+      obtain ⟨N, hN⟩ := (hS s hsS).1 hs
+      exact ⟨N, fun n hn => ⟨s, hsS, hN n hn⟩⟩
+    · rintro ⟨s, hsS, hs⟩ n
+      exact ⟨s, hsS, (hS s hsS).2 hs n⟩
 
-lemma tx_pos (n : ℕ) : 0 < tx n := by unfold tx; positivity
+lemma isOpen_iff (W : Set Pt) : IsOpen W ↔
+    (inf ∈ W → ∃ N, ∀ n, N ≤ n → nat n ∈ W) ∧ (p ∈ W → ∀ n, nat n ∈ W) := Iff.rfl
 
-lemma tx_lt_iff (a b : ℕ) : tx a < tx b ↔ b < a := by
-  unfold tx
-  rw [one_div_lt_one_div (by positivity) (by positivity)]
-  constructor
-  · intro h; exact_mod_cast (by linarith : (b : ℝ) < a)
-  · intro h; have : (b : ℝ) < a := by exact_mod_cast h
-    linarith
+def U : Set Pt := {y | y ≠ p}
 
-def Lseg : Set (ℝ × ℝ) := {0} ×ˢ Icc 0 (1 / 2)
-def spine : Set (ℝ × ℝ) := Icc 0 1 ×ˢ {1}
-def tooth (n : ℕ) : Set (ℝ × ℝ) := {tx n} ×ˢ Icc 0 1
-def comb : Set (ℝ × ℝ) := ⋃ n, (spine ∪ tooth n)
-def S : Set (ℝ × ℝ) := comb ∪ Lseg
+def V : Set Pt := {y | y ≠ inf}
 
-lemma comb_conn : IsConnected comb := by
-  refine ⟨⟨(0, 1), mem_iUnion.2 ⟨0, Or.inl ⟨⟨le_refl _, zero_le_one⟩, rfl⟩⟩⟩, ?_⟩
-  apply isPreconnected_iUnion
-  · exact ⟨(0, 1), mem_iInter.2 fun n => Or.inl ⟨⟨le_refl _, zero_le_one⟩, rfl⟩⟩
-  · intro n
-    apply IsPreconnected.union (tx n, 1)
-    · exact ⟨⟨(tx_pos n).le, by unfold tx; rw [div_le_one (by positivity)]; linarith [(n.cast_nonneg : (0:ℝ) ≤ n)]⟩, rfl⟩
-    · exact ⟨rfl, ⟨zero_le_one, le_refl _⟩⟩
-    · exact isPreconnected_Icc.prod isPreconnected_singleton
-    · exact isPreconnected_singleton.prod isPreconnected_Icc
+lemma U_open : IsOpen U := by
+  rw [isOpen_iff]
+  refine ⟨fun _ => ⟨0, fun n _ => ?_⟩, fun h => ?_⟩
+  · simp [U]
+  · simp [U] at h
 
-lemma Lseg_sub : Lseg ⊆ closure comb := by
-  rintro ⟨x, y⟩ ⟨hx, hy⟩
-  simp only [mem_singleton_iff] at hx
-  subst hx
-  have ht : Tendsto (fun n : ℕ => ((tx n, y) : ℝ × ℝ)) atTop (𝓝 (0, y)) := by
-    apply Tendsto.prodMk_nhds
-    · exact tendsto_one_div_add_atTop_nhds_zero_nat
-    · exact tendsto_const_nhds
-  apply mem_closure_of_tendsto ht
-  refine Eventually.of_forall fun n => mem_iUnion.2 ⟨n, Or.inr ⟨rfl, hy.1, ?_⟩⟩
-  linarith [hy.2]
+lemma V_open : IsOpen V := by
+  rw [isOpen_iff]
+  refine ⟨fun h => ?_, fun _ n => ?_⟩
+  · simp [V] at h
+  · simp [V]
 
-lemma S_conn : IsConnected S :=
-  comb_conn.subset_closure subset_union_left (union_subset subset_closure Lseg_sub)
+lemma single_open (n : ℕ) : IsOpen ({nat n} : Set Pt) := by
+  rw [isOpen_iff]
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · simp at h
+  · simp at h
 
-instance : ConnectedSpace S := isConnected_iff_connectedSpace.mp S_conn
+lemma compl_open (n : ℕ) : IsOpen ({y | y ≠ nat n ∧ y ≠ p} : Set Pt) := by
+  rw [isOpen_iff]
+  refine ⟨fun _ => ⟨n + 1, fun m hm => ?_⟩, fun h => ?_⟩
+  · simp
+    omega
+  · simp at h
 
-lemma Lseg_closed : IsClosed Lseg := isClosed_singleton.prod isClosed_Icc
+lemma key (u v : Set Pt) (hu : IsOpen u) (hv : IsOpen v) (hp : p ∈ u) (hne : v.Nonempty) :
+    (u ∩ v).Nonempty := by
+  obtain ⟨z, hz⟩ := hne
+  have hall := ((isOpen_iff u).1 hu).2 hp
+  cases z with
+  | nat n => exact ⟨nat n, hall n, hz⟩
+  | inf =>
+    obtain ⟨N, hN⟩ := ((isOpen_iff v).1 hv).1 hz
+    exact ⟨nat N, hall N, hN N le_rfl⟩
+  | p => exact ⟨p, hp, hz⟩
 
-/-- Points of `S` below height `3/4` have first coordinate `0` or some `tx n`. -/
-lemma low_x (p : ℝ × ℝ) (hp : p ∈ S) (h : p.2 < 3 / 4) : p.1 = 0 ∨ ∃ n, p.1 = tx n := by
-  rcases hp with hp | hp
-  · obtain ⟨n, hn⟩ := mem_iUnion.1 hp
-    rcases hn with hn | hn
-    · exfalso; have := hn.2; simp only [mem_singleton_iff] at this; linarith
-    · exact Or.inr ⟨n, hn.1⟩
-  · exact Or.inl hp.1
+instance : PreconnectedSpace Pt := ⟨by
+  intro u v hu hv huv hnu hnv
+  rw [Set.univ_inter] at *
+  rcases huv (Set.mem_univ p) with h | h
+  · exact key u v hu hv h hnv
+  · rw [Set.inter_comm]
+    exact key v u hv hu h hnu⟩
 
-def U : Set S := {p | p.1 ∉ Lseg}
-def V : Set S := {p | p.1.2 < 3 / 4}
+lemma not_lc : ¬ LocallyConnectedSpace Pt := by
+  intro hlc
+  have hU : U ∈ nhds inf := U_open.mem_nhds (by simp [U])
+  obtain ⟨W, ⟨hWo, hxW, hWc⟩, hWU⟩ :=
+    (LocallyConnectedSpace.open_connected_basis inf).mem_iff.1 hU
+  obtain ⟨N, hN⟩ := ((isOpen_iff W).1 hWo).1 hxW
+  have hpre := hWc.isPreconnected
+  have hcov : W ⊆ {nat N} ∪ {y | y ≠ nat N ∧ y ≠ p} := by
+    intro z hz
+    by_cases h : z = nat N
+    · left
+      exact h
+    · right
+      have hzU : z ∈ U := hWU hz
+      exact ⟨h, hzU⟩
+  have h3 := hpre {nat N} {y | y ≠ nat N ∧ y ≠ p} (single_open N) (compl_open N) hcov
+    ⟨nat N, hN N le_rfl, rfl⟩ ⟨inf, hxW, by simp⟩
+  obtain ⟨z, hz, hz1, hz2, hz3⟩ := h3
+  exact hz2 hz1
 
-lemma U_open : IsOpen U := (Lseg_closed.isOpen_compl).preimage continuous_subtype_val
-lemma V_open : IsOpen V :=
-  isOpen_lt (continuous_snd.comp continuous_subtype_val) continuous_const
+lemma sep (n : ℕ) (hu : nat n ∈ U) (hi : inf ∈ U) :
+    (ConnectedComponents.mk (⟨nat n, hu⟩ : U)) ≠ ConnectedComponents.mk ⟨inf, hi⟩ := by
+  intro h
+  have h' := ConnectedComponents.coe_eq_coe'.1 h.symm
+  have hcl : IsClopen ({u : U | u.1 = nat n} : Set U) := by
+    refine ⟨⟨?_⟩, ?_⟩
+    · have h1 : IsOpen ((Subtype.val : U → Pt) ⁻¹' {y | y ≠ nat n ∧ y ≠ p}) :=
+        (compl_open n).preimage continuous_subtype_val
+      convert h1 using 1
+      ext u
+      have hu2 : u.1 ≠ p := u.2
+      simp [hu2]
+    · have h1 : IsOpen ((Subtype.val : U → Pt) ⁻¹' {nat n}) :=
+        (single_open n).preimage continuous_subtype_val
+      convert h1 using 1
+      ext u
+      simp
+  have h2 := hcl.connectedComponent_subset (x := ⟨nat n, hu⟩) rfl h'
+  have h3 : inf = nat n := h2
+  cases h3
 
-noncomputable def p0 : S := ⟨(0, 0), Or.inr ⟨rfl, le_refl _, by norm_num⟩⟩
-noncomputable def q0 : S := ⟨(0, 1), Or.inl (mem_iUnion.2 ⟨0, Or.inl ⟨⟨le_refl _, zero_le_one⟩, rfl⟩⟩)⟩
+end OMA.P233317
 
-lemma p0V : p0 ∈ V := by show (0 : ℝ) < 3 / 4; norm_num
-lemma q0U : q0 ∈ U := by
-  intro h; have := h.2.2; simp [q0] at this; norm_num at this
-
-/-- A preconnected set of `S` below height `3/4` through `p0` lies on the segment. -/
-lemma pc_sub (s : Set S) (hs : IsPreconnected s) (hsV : s ⊆ V) (h0 : p0 ∈ s) :
-    ∀ p ∈ s, p.1 ∈ Lseg := by
-  have himg : IsPreconnected ((fun p : S => p.1.1) '' s) :=
-    hs.image _ (continuous_fst.comp continuous_subtype_val).continuousOn
-  have hx0 : ∀ p ∈ s, p.1.1 = 0 := by
-    intro p hp
-    rcases low_x p.1 p.2 (hsV hp) with h | ⟨n, hn⟩
-    · exact h
-    · exfalso
-      have hI := himg.Icc_subset (a := 0) (b := tx n) ⟨p0, h0, rfl⟩ ⟨p, hp, hn⟩
-      have hm : (tx (n + 1) + tx n) / 2 ∈ Icc 0 (tx n) := by
-        have := (tx_lt_iff (n + 1) n).2 (by omega)
-        constructor <;> linarith [tx_pos (n + 1)]
-      obtain ⟨r, hr, hr'⟩ := hI hm
-      have hlt := (tx_lt_iff (n + 1) n).2 (by omega)
-      rcases low_x r.1 r.2 (hsV hr) with h | ⟨k, hk⟩
-      · simp only at hr'; rw [h] at hr'; linarith [tx_pos (n + 1)]
-      · simp only at hr'; rw [hk] at hr'
-        have h1 : tx (n + 1) < tx k := by linarith
-        have h2 : tx k < tx n := by linarith
-        rw [tx_lt_iff] at h1 h2
-        omega
-  intro p hp
-  have hx := hx0 p hp
-  rcases p.2 with hc | hc
-  · exfalso
-    obtain ⟨n, hn⟩ := mem_iUnion.1 hc
-    rcases hn with hn | hn
-    · have := hn.2; have h3 := hsV hp
-      simp only [mem_singleton_iff] at this; simp only [V, Set.mem_ofPred_eq] at h3; linarith
-    · have := hn.1; simp only [mem_singleton_iff] at this; linarith [tx_pos n]
-  · exact hc
-
-def W : Set S := {p | p.1 ∈ Lseg}
-
-lemma W_pc : IsPreconnected W := by
-  rw [← Topology.IsInducing.subtypeVal.isPreconnected_image]
-  have : (Subtype.val '' W : Set (ℝ × ℝ)) = Lseg := by
-    ext q; constructor
-    · rintro ⟨p, hp, rfl⟩; exact hp
-    · intro hq; exact ⟨⟨q, Or.inr hq⟩, hq, rfl⟩
-  rw [this]
-  exact isPreconnected_singleton.prod isPreconnected_Icc
-
-lemma W_sub_V : W ⊆ V := by
-  intro p hp; have := hp.2.2; show p.1.2 < 3 / 4; linarith
-
-lemma p0W : p0 ∈ W := ⟨rfl, le_refl _, by simp [p0]⟩
-
-theorem final :
-    ∃ (Y : Type) (t : TopologicalSpace Y), letI := t
-      ¬ LocallyConnectedSpace Y ∧ ∃ U V : Set Y, IsOpen U ∧ IsOpen V ∧ U ∪ V = Set.univ ∧
-        ∃ (a : ConnectedComponents U → Bool) (b : ConnectedComponents V → Bool),
-          (∀ (y : Y) (hu : y ∈ U) (hv : y ∈ V),
-            a (.mk ⟨y,hu⟩) = b (.mk ⟨y,hv⟩)) ∧
-          ¬ ∃ h : ConnectedComponents Y → Bool,
-            (∀ u : U, h (.mk u.val) = a (.mk u)) ∧
-            (∀ v : V, h (.mk v.val) = b (.mk v)) := by
+open OMA.P233317 in
+theorem OMA.solution : type_of% @OMA.S_mo_233317.main := by
   classical
-  refine ⟨S, inferInstance, ?_, U, V, U_open, V_open, ?_, fun _ => true,
-    fun c => if c = ConnectedComponents.mk (⟨p0, p0V⟩ : V) then false else true, ?_, ?_⟩
-  · intro hlc
-    set C := connectedComponentIn V p0 with hC
-    have hCopen : IsOpen C := V_open.connectedComponentIn
-    have hCW : C = W := by
-      apply Subset.antisymm
-      · exact pc_sub C isPreconnected_connectedComponentIn (connectedComponentIn_subset _ _)
-          (mem_connectedComponentIn p0V)
-      · exact W_pc.subset_connectedComponentIn p0W W_sub_V
-    have hWclosed : IsClosed W := Lseg_closed.preimage continuous_subtype_val
-    have hcl : IsClopen W := ⟨hWclosed, hCW ▸ hCopen⟩
-    rcases isClopen_iff.1 hcl with h | h
-    · have := p0W; rw [h] at this; exact this
-    · have : q0 ∈ W := by rw [h]; trivial
-      exact q0U this
-  · ext p
-    simp only [mem_union, mem_univ, iff_true]
-    by_cases hp : p.1 ∈ Lseg
-    · right; have := hp.2.2; show p.1.2 < 3 / 4; linarith
-    · left; exact hp
+  have hi : Pt.inf ∈ U := by simp [U]
+  refine ⟨Pt, inferInstance, not_lc, U, V, U_open, V_open, ?_,
+    fun c => if c = ConnectedComponents.mk ⟨Pt.inf, hi⟩ then true else false,
+    fun _ => false, ?_, ?_⟩
+  · exact Set.eq_univ_of_forall (fun z => by cases z <;> simp [U, V])
   · intro y hu hv
-    simp only
-    rw [if_neg]
-    intro heq
-    rw [ConnectedComponents.coe_eq_coe'] at heq
-    have hy : y ∈ connectedComponentIn V p0 := by
-      rw [connectedComponentIn_eq_image p0V]
-      exact ⟨_, heq, rfl⟩
-    exact hu (pc_sub _ isPreconnected_connectedComponentIn (connectedComponentIn_subset _ _)
-      (mem_connectedComponentIn p0V) y hy)
-  · rintro ⟨h, ha, hb⟩
-    have e1 := ha ⟨q0, q0U⟩
-    have e2 := hb ⟨p0, p0V⟩
-    simp only [if_pos] at e2
-    have : (ConnectedComponents.mk q0 : ConnectedComponents S) = ConnectedComponents.mk p0 :=
-      Subsingleton.elim _ _
+    cases y with
+    | nat n => exact if_neg (sep n hu hi)
+    | inf => exact absurd rfl hv
+    | p => exact absurd rfl hu
+  · rintro ⟨h, h1, h2⟩
+    have e1 := h1 ⟨Pt.inf, hi⟩
+    have hv0 : Pt.nat 0 ∈ V := by simp [V]
+    have e2 := h2 ⟨Pt.nat 0, hv0⟩
+    have e3 : (ConnectedComponents.mk Pt.inf : ConnectedComponents Pt) =
+        ConnectedComponents.mk (Pt.nat 0) := by
+      rw [ConnectedComponents.coe_eq_coe', PreconnectedSpace.connectedComponent_eq_univ]
+      trivial
     simp only at e1 e2
-    rw [this, e2] at e1
+    rw [if_pos trivial] at e1
+    rw [e3, e2] at e1
     exact Bool.false_ne_true e1
-
-end MO233317
-
-theorem OMA.solution : type_of% @OMA.S_mo_233317.main := MO233317.final

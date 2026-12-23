@@ -15,21 +15,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_135946.main := by
     refine this.congr_deriv ?_
     simp only [id]
     ring
-  have h0 := hg 0 (by norm_num)
-  have h1 := hg 1 (by norm_num)
   by_cases e0 : g 0 = 0
-  · exact ⟨0, by norm_num, e0⟩
+  · grind
   by_cases e1 : g 1 = 1
-  · exact ⟨1, by norm_num, e1⟩
-  have hpos : (0 : ℝ) < g 0 - 0 := by
-    have := h0.1
-    rcases this.lt_or_eq with h | h
-    · linarith
-    · exact absurd h.symm e0
-  have hneg : g 1 - 1 < (0 : ℝ) := by
-    have := h1.2
-    rcases this.lt_or_eq with h | h
-    · linarith
-    · exact absurd h e1
+  · grind
+  have hpos : (0 : ℝ) < g 0 - 0 := by grind
+  have hneg : g 1 - 1 < (0 : ℝ) := by grind
   obtain ⟨c, hc, hc0⟩ := exists_hasDerivWithinAt_eq_of_lt_of_gt (by norm_num) hh hpos hneg
-  exact ⟨c, Set.Ioo_subset_Icc_self hc, by linarith⟩
+  grind

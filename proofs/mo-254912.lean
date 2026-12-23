@@ -1,30 +1,26 @@
 import OMAStatements.S_mo_254912
 
-open OMA.S_mo_254912
+open Finset OMA.S_mo_254912
 
 theorem OMA.solution : type_of% @OMA.S_mo_254912.main := by
   intro n
   have dot (a b : Fin n → Fin 2) :
-      (Finset.univ.filter (fun i => a i = 1 ∧ b i = 1)).card =
+      (univ.filter (fun i => a i = 1 ∧ b i = 1)).card =
         ∑ i, (a i).val * (b i).val := by
-    rw [Finset.card_filter]
-    apply Finset.sum_congr rfl
+    rw [card_filter]
+    apply sum_congr rfl
     intro i _
-    generalize a i = x
-    generalize b i = y
-    fin_cases x <;> fin_cases y <;> decide
-  rw [Finset.card_filter]
+    generalize a i = x, b i = y
+    revert x y
+    decide
+  rw [card_filter]
   apply Fintype.sum_equiv (pack n)
   intro g
-  simp only [contribution, Equiv.symm_apply_apply]
   have h : sameNeighborhoodCounts g ↔
       adjacency g * (adjacency g).transpose = (adjacency g).transpose * adjacency g := by
     rw [← Matrix.ext_iff]
     unfold sameNeighborhoodCounts
-    apply forall_congr'
-    intro p
-    apply forall_congr'
-    intro q
+    refine forall₂_congr fun p q => ?_
     rw [dot (g p) (g q), dot (fun i => g i p) (fun i => g i q)]
     rfl
-  simp only [h]
+  simp [contribution, h]

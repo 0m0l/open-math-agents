@@ -438,6 +438,17 @@ private theorem noMiddlePrimes {a e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p
       exact ⟨one_add_le_B (hP p hp).1.two_le, le_rfl⟩
   refine weight_finish hP ha he E β hβ ?_ (by norm_num [β]) (by norm_num [β])
   intro p hp c hc hd hl hne
+  have hp1 := (hP p hp).1
+  have hp2 := (hP p hp).2
+  have hle : ∀ r : ℕ, r.Prime → r ≠ 2 → r ≠ 257 → r ∣ p + 1 → c ≤ r :=
+    fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp
+  have hnp13 : p ≠ 13 := fun hc => h13 (hc ▸ hp)
+  have hnp19 : p ≠ 19 := fun hc => h19 (hc ▸ hp)
+  have hd13 : ¬ 13 ∣ p + 1 :=
+    fun h => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp h)
+  have hd19 : ¬ 19 ∣ p + 1 :=
+    fun h => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp h)
+  have hbd := hbad p hp
   have hs : c ∈ ({3, 5, 7, 31, 61, 79, 127, 157, 223, 313, 487} : Finset ℕ) := by
     by_contra hn
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
@@ -450,87 +461,47 @@ private theorem noMiddlePrimes {a e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p
   rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [only_five p hp hd]
     norm_num [β]
-  · have hcase := source_5 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_5 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     rcases hcase with rfl | hf
     · norm_num [β]
     · exact far_step (N := 139) (by decide) hf (hβ p hp).2 (by norm_num [β])
-  · have hcase := source_7 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_7 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     rcases hcase with rfl | hf
     · norm_num [β]
     · exact far_step (N := 433) (by decide) hf (hβ p hp).2 (by norm_num [β])
-  · have hcase := source_31 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_31 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     rcases hcase with rfl | hf
     · norm_num [β]
     · exact far_step (N := 991) (by decide) hf (hβ p hp).2 (by norm_num [β])
-  · have hcase := source_61 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_61 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     rcases hcase with rfl | hf
     · norm_num [β]
     · exact far_step (N := 1951) (by decide) hf (hβ p hp).2 (by norm_num [β])
-  · have hcase := source_79 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_79 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     rcases hcase with rfl | hf
     · norm_num [β]
     · exact far_step (N := 631) (by decide) hf (hβ p hp).2 (by norm_num [β])
-  · have hcase := source_127 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_127 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     exact far_step (N := 4063) (by decide) hcase (hβ p hp).2 (by norm_num [β])
-  · have hcase := source_157 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_157 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     rcases hcase with rfl | hf
     · norm_num [β]
     · exact far_step (N := 5023) (by decide) hf (hβ p hp).2 (by norm_num [β])
-  · have hcase := source_223 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_223 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     exact far_step (N := 1783) (by decide) hcase (hβ p hp).2 (by norm_num [β])
-  · have hcase := source_313 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_313 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     exact far_step (N := 2503) (by decide) hcase (hβ p hp).2 (by norm_num [β])
-  · have hcase := source_487 (hP p hp).1 (hP p hp).2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
-      (fun r hr hr2 hz hrp => hl r hr hr2 (by simpa using hz) hrp)
-      (fun hc => h13 (hc ▸ hp)) (fun hc => h19 (hc ▸ hp))
-      (fun hd13 => h13 (source_mem 13 (by norm_num) (by decide) (by decide) p hp hd13))
-      (fun hd19 => h19 (source_mem 19 (by norm_num) (by decide) (by decide) p hp hd19))
-      (no_square _ (by norm_num) (by decide) (by decide) p hp) (hbad p hp)
+  · have hcase := source_487 hp1 hp2 (hmod p hp (by rintro rfl; norm_num at hd) (by rintro rfl; norm_num at hd)) hd
+      hle hnp13 hnp19 hd13 hd19 (no_square _ (by norm_num) (by decide) (by decide) p hp) hbd
     exact far_step (N := 15583) (by decide) hcase (hβ p hp).2 (by norm_num [β])
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H3_R3.H3 := by

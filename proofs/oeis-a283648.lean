@@ -2,10 +2,6 @@ import OMAStatements.S_oeis_a283648
 
 namespace OMA.S_oeis_a283648
 
-
-
-
-
 def plus (p : ℤ × ℤ) : Prop := -1 ≤ p.1 ∧ p.1 ≤ 1 ∧ -1 ≤ p.2 ∧ p.2 ≤ 1 ∧ (p.1 = 0 ∨ p.2 = 0)
 def corners (p : ℤ × ℤ) : Prop := (p.1 = 1 ∨ p.1 = -1) ∧ (p.2 = 1 ∨ p.2 = -1)
 def ring (p : ℤ × ℤ) : Prop := -1 ≤ p.1 ∧ p.1 ≤ 1 ∧ -1 ≤ p.2 ∧ p.2 ≤ 1 ∧ ¬ (p.1 = 0 ∧ p.2 = 0)
@@ -232,41 +228,21 @@ theorem recurrence (n : ℕ) (hn : 5 < n) :
       ring
   linarith
 
-open PowerSeries in
-/-- Barker's g.f., as an identity in `ℚ⟦X⟧`. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) =
-    (1 - 10 * X + 110 * X ^ 2 + X ^ 3 - 21 * X ^ 4 + 110 * X ^ 5) *
-      ((1 - X) * (1 + X) * (1 - 10 * X))⁻¹ := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ))
-  have hden : constantCoeff ((1 - X) * (1 + X) * (1 - 10 * X) : ℚ⟦X⟧) ≠ 0 := by simp
-  have key : A * ((1 - X) * (1 + X) * (1 - 10 * X)) =
-      1 - C (10 : ℚ) * X ^ 1 + C (110 : ℚ) * X ^ 2 + X ^ 3 - C (21 : ℚ) * X ^ 4
-        + C (110 : ℚ) * X ^ 5 := by
-    have e1 : A * ((1 - X) * (1 + X) * (1 - 10 * X)) =
-        A - C (10 : ℚ) * (A * X ^ 1) - A * X ^ 2 + C (10 : ℚ) * (A * X ^ 3) := by
-      simp only [map_ofNat]; ring
-    rw [e1]
-    ext n
-    simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_one, coeff_X_pow, A,
-      coeff_mk, coeff_C]
-    obtain ⟨h0, h1, h2, h3, h4, h5⟩ := values
-    rcases Nat.lt_or_ge n 6 with hn | hn
-    · interval_cases n <;> simp [h0, h1, h2, h3, h4, h5] <;> norm_num
-    · rw [if_pos (by omega), if_pos (by omega), if_pos (by omega)]
-      simp only [show n ≠ 0 by omega, show n ≠ 3 by omega, show n - 1 ≠ 0 by omega,
-        show n - 2 ≠ 0 by omega, show n - 4 ≠ 0 by omega, show n - 5 ≠ 0 by omega, if_false,
-        ite_self]
-      have hr := recurrence n (by omega)
-      have : (a n : ℚ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3) := by exact_mod_cast hr
-      rw [this]; ring
-  have hN : (1 - 10 * X + 110 * X ^ 2 + X ^ 3 - 21 * X ^ 4 + 110 * X ^ 5 : ℚ⟦X⟧) =
-      1 - C (10 : ℚ) * X ^ 1 + C (110 : ℚ) * X ^ 2 + X ^ 3 - C (21 : ℚ) * X ^ 4
-        + C (110 : ℚ) * X ^ 5 := by simp only [map_ofNat]; ring
-  rw [hN, ← key, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
-
 end OMA.S_oeis_a283648
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a283648.main :=
-  ⟨OMA.S_oeis_a283648.gf, fun n hn he => OMA.S_oeis_a283648.even_formula n hn he,
-    fun n hn ho => OMA.S_oeis_a283648.odd_formula n hn ho,
-    fun n hn => OMA.S_oeis_a283648.recurrence n hn⟩
+open OMA.S_oeis_a283648 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a283648.main := by
+  refine ⟨?_, fun n hn he => even_formula n hn he, fun n hn ho => odd_formula n hn ho, fun n hn => recurrence n hn⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) * (1 + X) * (1 - 10 * X) : ℚ⟦X⟧) = 1 - 10 * X ^ 1 - X ^ 2 + 10 * X ^ 3 by ring,
+    show (1 - 10 * X + 110 * X ^ 2 + X ^ 3 - 21 * X ^ 4 + 110 * X ^ 5 : ℚ⟦X⟧) = 1 - 10 * X ^ 1 + 110 * X ^ 2 + X ^ 3 - 21 * X ^ 4 + 110 * X ^ 5 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  obtain ⟨h0, h1, h2, h3, h4, h5⟩ := values
+  rcases Nat.lt_or_ge n 6 with hn | hn
+  · interval_cases n <;> simp [h0, h1, h2, h3, h4, h5] <;> norm_num
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+    have h := recurrence (m + 6) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

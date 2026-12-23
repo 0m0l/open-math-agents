@@ -4,7 +4,7 @@ open OMA.S_mo_490164
 private theorem nz (a b c : ℂ) (h : (a,b,c) ≠ (0 : V)) : (starRingEnd ℂ) a*a+(starRingEnd ℂ) b*b+(starRingEnd ℂ) c*c ≠ 0 := by
   intro e
   have p := congrArg Complex.re e
-  simp [Complex.mul_re, Complex.add_re] at p
+  simp at p
   apply h
   apply Prod.ext <;> try apply Prod.ext
   all_goals apply Complex.ext <;> simp <;> nlinarith [sq_nonneg a.re,sq_nonneg a.im,sq_nonneg b.re,sq_nonneg b.im,sq_nonneg c.re,sq_nonneg c.im]
@@ -15,19 +15,16 @@ private theorem symbol (p q r P Q R : ℂ) (hn : P*p+Q*q+R*r ≠ 0) :
     (∀ a z, w2 (p,q,r) z = 0 ↔ ∃! y, w2 (P,Q,R) y = a ∧ w1 (p,q,r) y = z) := by
   let n := P*p+Q*q+R*r
   have hn' : n ≠ 0 := hn
-  constructor
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro a b h
-    change (p*a,q*a,r*a) = (p*b,q*b,r*b) at h
-    simp only [Prod.mk.injEq] at h
+    simp only [w0, Prod.mk.injEq] at h
     rcases h with ⟨h,i,j⟩
     apply (mul_left_cancel₀ hn')
     dsimp only [n]; linear_combination P*h+Q*i+R*j
-  constructor
   · rintro ⟨u,v,w⟩
     constructor
     · intro h
-      change (q*w-r*v,r*u-p*w,p*v-q*u) = (0,0,0) at h
-      simp only [Prod.mk.injEq] at h
+      simp only [w1, Prod.mk_eq_zero] at h
       rcases h with ⟨h,i,j⟩
       refine ⟨(P*u+Q*v+R*w)/n, ?_⟩
       apply Prod.ext <;> try apply Prod.ext
@@ -38,7 +35,6 @@ private theorem symbol (p q r P Q R : ℂ) (hn : P*p+Q*q+R*r ≠ 0) :
     · rintro ⟨a,e⟩; rw [← e]
       apply Prod.ext <;> try apply Prod.ext
       all_goals dsimp [w1,w0]; ring
-  constructor
   · intro a; refine ⟨(P*a/n,Q*a/n,R*a/n), ?_⟩
     dsimp only [w2]; field_simp [hn']; dsimp only [n]; ring
   · rintro a ⟨u,v,w⟩
@@ -57,8 +53,7 @@ private theorem symbol (p q r P Q R : ℂ) (hn : P*p+Q*q+R*r ≠ 0) :
         · linear_combination -R*h
       · rintro ⟨l,m,o⟩ ⟨i,j⟩
         change P*l+Q*m+R*o=a at i
-        change (q*o-r*m,r*l-p*o,p*m-q*l) = (u,v,w) at j
-        simp only [Prod.mk.injEq] at j
+        simp only [w1, Prod.mk.injEq] at j
         rcases j with ⟨j,s,t⟩
         apply Prod.ext <;> try apply Prod.ext
         all_goals dsimp only [f,g,k]; field_simp [hn']; dsimp only [n]
@@ -74,8 +69,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_490164.main := by
   intro surj
   obtain ⟨z,hz⟩ := h2 1
   obtain ⟨⟨l,m,o⟩,e⟩ := surj (0,z)
-  have he := congrArg Prod.snd e
-  change w1 (p,q,r) (l,m,o) = z at he
+  have he : w1 (p,q,r) (l,m,o) = z := congrArg Prod.snd e
   rw [← he] at hz
-  have hh : w2 (p,q,r) (w1 (p,q,r) (l,m,o)) = 0 := by dsimp [w1,w2]; ring
-  exact zero_ne_one (hh.symm.trans hz)
+  exact zero_ne_one ((by dsimp [w1,w2]; ring : w2 (p,q,r) (w1 (p,q,r) (l,m,o)) = 0).symm.trans hz)

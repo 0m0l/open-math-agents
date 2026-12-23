@@ -5,45 +5,45 @@ import FormalConjectures.ErdosProblems.«1169»
 open Cardinal Ordinal
 open scoped Cardinal
 
-namespace HajnalOrdinal
+namespace HO
 
 universe u
 
 noncomputable abbrev W := (ω_ (1 : Ordinal.{u})).ToType
-noncomputable abbrev WSquare := (ω_ (1 : Ordinal.{u})) ^ (2 : ℕ)
+noncomputable abbrev WS := (ω_ (1 : Ordinal.{u})) ^ (2 : ℕ)
 
-abbrev lexSquare (x y : W.{u} × W.{u}) : Prop :=
+abbrev lxS (x y : W.{u} × W.{u}) : Prop :=
   Prod.Lex (· < ·) (· < ·) x y
 
-theorem product_type :
-    type (lexSquare.{u}) =
-      WSquare := by
+lemma product_type :
+    type (lxS.{u}) =
+      WS := by
   change type (Prod.Lex (α := W.{u}) (β := W.{u}) (· < ·) (· < ·)) = _
-  simp [WSquare, pow_two]
+  simp [WS, pow_two]
 
 noncomputable def model :
-    ((· < ·) : (WSquare.{u}).ToType → (WSquare.{u}).ToType → Prop) ≃r
-      lexSquare.{u} :=
+    ((· < ·) : (WS.{u}).ToType → (WS.{u}).ToType → Prop) ≃r
+      lxS.{u} :=
   Classical.choice (Ordinal.type_eq.mp ((Ordinal.type_toType _).trans product_type.symm))
 
 /-- A triangle-free graph on the lexicographic square suffices when every
 full order embedding into the square has two adjacent points in its image. -/
-theorem of_graph (G : SimpleGraph (W.{u} × W.{u}))
+lemma of_graph (G : SimpleGraph (W.{u} × W.{u}))
     (htri : ∀ x y z, G.Adj x y → G.Adj y z → ¬ G.Adj x z)
-    (hlarge : ∀ f : lexSquare.{u} ↪r
-        lexSquare.{u},
+    (hlarge : ∀ f : lxS.{u} ↪r
+        lxS.{u},
       ∃ a b, G.Adj (f a) (f b)) :
-    ∀ k : ℕ, 3 ≤ k → ¬ OrdinalRamsey WSquare.{u} WSquare.{u} (k : Ordinal) := by
+    ∀ k : ℕ, 3 ≤ k → ¬ OrdinalRamsey WS.{u} WS.{u} (k : Ordinal) := by
   let e := model.{u}
   let H := G.comap e
-  have hbase : ¬ OrdinalRamsey WSquare.{u} WSquare.{u} (3 : Ordinal) := by
+  have hbase : ¬ OrdinalRamsey WS.{u} WS.{u} (3 : Ordinal) := by
     intro h
     obtain ⟨s, hred, ht⟩ | ⟨s, hblue, ht⟩ := h Hᶜ H (isCompl_compl.symm)
-    · let g : ((· < ·) : (WSquare.{u}).ToType → (WSquare.{u}).ToType → Prop) ≃r
+    · let g : ((· < ·) : (WS.{u}).ToType → (WS.{u}).ToType → Prop) ≃r
           ((· < ·) : s → s → Prop) :=
         Classical.choice (Ordinal.type_eq.mp ((Ordinal.type_toType _).trans ht.symm))
       let inc : ((· < ·) : s → s → Prop) ↪r
-          ((· < ·) : (WSquare.{u}).ToType → (WSquare.{u}).ToType → Prop) :=
+          ((· < ·) : (WS.{u}).ToType → (WS.{u}).ToType → Prop) :=
         ⟨⟨Subtype.val, Subtype.val_injective⟩, Iff.rfl⟩
       let f := e.symm.toRelEmbedding.trans (g.toRelEmbedding.trans (inc.trans e.toRelEmbedding))
       obtain ⟨a, b, hab⟩ := hlarge f
@@ -68,7 +68,7 @@ theorem of_graph (G : SimpleGraph (W.{u} × W.{u}))
   exact hbase (Erdos1169.ordinalRamsey_mono_blue h hk')
 
 
-theorem countable_below (b : W.{u}) : (Set.Iio b).Countable := by
+lemma cbl (b : W.{u}) : (Set.Iio b).Countable := by
   apply Cardinal.le_aleph0_iff_set_countable.mp
   apply Cardinal.lt_aleph_one_iff.mp
   have h := Cardinal.mk_Iio_lt b (by
@@ -77,20 +77,20 @@ theorem countable_below (b : W.{u}) : (Set.Iio b).Countable := by
     rw [Cardinal.mk_toType, Ordinal.card_omega, Cardinal.ord_aleph, Ordinal.type_toType])
   simpa only [W, Cardinal.mk_toType, Ordinal.card_omega] using h
 
-theorem countable_atMost (b : W.{u}) : (Set.Iic b).Countable := by
-  refine ((countable_below b).insert b).mono ?_
+lemma cam (b : W.{u}) : (Set.Iic b).Countable := by
+  refine ((cbl b).insert b).mono ?_
   intro a ha
   exact ha.lt_or_eq.elim (fun h => Or.inr h) (fun h => Or.inl h)
 
-theorem not_countable_W : ¬ (Set.univ : Set W.{u}).Countable := by
+lemma ncW : ¬ (Set.univ : Set W.{u}).Countable := by
   rw [← Cardinal.le_aleph0_iff_set_countable, ← Cardinal.lt_aleph_one_iff,
     Cardinal.mk_univ, W, Cardinal.mk_toType, Ordinal.card_omega]
   exact lt_irrefl _
 
-def fiber (f : lexSquare.{u} ↪r lexSquare.{u}) (a c : W.{u}) : Set W.{u} :=
+def fiber (f : lxS.{u} ↪r lxS.{u}) (a c : W.{u}) : Set W.{u} :=
   {b | (f (a, b)).1 = c}
 
-theorem exists_large_fiber (f : lexSquare.{u} ↪r lexSquare.{u}) (a : W.{u}) :
+lemma elf (f : lxS.{u} ↪r lxS.{u}) (a : W.{u}) :
     ∃ c, ¬ (fiber f a c).Countable := by
   let hNoMax : NoMaxOrder W.{u} := Ordinal.isSuccPrelimit_type_lt_iff.mp (by
     rw [Ordinal.type_toType]
@@ -98,17 +98,17 @@ theorem exists_large_fiber (f : lexSquare.{u} ↪r lexSquare.{u}) (a : W.{u}) :
   obtain ⟨a', haa'⟩ := exists_gt a
   let last := (f (a', a)).1
   have hbound (b : W.{u}) : (f (a, b)).1 ≤ last := by
-    have h : lexSquare (f (a, b)) (f (a', a)) :=
+    have h : lxS (f (a, b)) (f (a', a)) :=
       f.map_rel_iff.mpr (Prod.lex_def.mpr (Or.inl haa'))
     exact (Prod.lex_def.mp h).elim le_of_lt (fun h => h.1.le)
   by_contra! h
-  let hCount : Countable (Set.Iic last) := (countable_atMost last).to_subtype
-  apply not_countable_W
+  let hCount : Countable (Set.Iic last) := (cam last).to_subtype
+  apply ncW
   refine (Set.countable_iUnion fun c : Set.Iic last => h c.val).mono ?_
   intro b _
   exact Set.mem_iUnion.mpr ⟨⟨(f (a, b)).1, hbound b⟩, rfl⟩
 
-theorem large_fiber_unbounded (f : lexSquare.{u} ↪r lexSquare.{u}) (a c b₀ : W.{u})
+lemma lfu (f : lxS.{u} ↪r lxS.{u}) (a c b₀ : W.{u})
     (h : ¬ (fiber f a c).Countable) :
     ∃ b ∈ fiber f a c, b₀ < (f (a, b)).2 := by
   by_contra! hn
@@ -119,47 +119,47 @@ theorem large_fiber_unbounded (f : lexSquare.{u} ↪r lexSquare.{u}) (a c b₀ :
     exact congrArg Prod.snd (f.injective
       (Prod.ext (i.property.trans j.property.symm) hij))
   have hcount : (Set.univ : Set (fiber f a c)).Countable :=
-    ((countable_atMost b₀).preimage hinj).mono (fun b _ => hn b.val b.property)
+    ((cam b₀).preimage hinj).mono (fun b _ => hn b.val b.property)
   exact h (Set.countable_univ_iff.mp hcount).to_set
 
 /-- Each source column contributes to a distinct large image column. -/
-theorem ordered_large_columns (f : lexSquare.{u} ↪r lexSquare.{u}) :
+lemma olc (f : lxS.{u} ↪r lxS.{u}) :
     ∃ c : W.{u} → W.{u}, StrictMono c ∧
       ∀ a b₀, ∃ b, (f (a, b)).1 = c a ∧ b₀ < (f (a, b)).2 := by
   classical
-  choose c hc using exists_large_fiber f
-  refine ⟨c, ?_, fun a b₀ => large_fiber_unbounded f a (c a) b₀ (hc a)⟩
+  choose c hc using elf f
+  refine ⟨c, ?_, fun a b₀ => lfu f a (c a) b₀ (hc a)⟩
   intro a a' haa'
-  obtain ⟨b', hc', _⟩ := large_fiber_unbounded f a' (c a') a (hc a')
-  obtain ⟨b, hcb, hrow⟩ := large_fiber_unbounded f a (c a) (f (a', b')).2 (hc a)
-  have h : lexSquare (f (a, b)) (f (a', b')) :=
+  obtain ⟨b', hc', _⟩ := lfu f a' (c a') a (hc a')
+  obtain ⟨b, hcb, hrow⟩ := lfu f a (c a) (f (a', b')).2 (hc a)
+  have h : lxS (f (a, b)) (f (a', b')) :=
     f.map_rel_iff.mpr (Prod.lex_def.mpr (Or.inl haa'))
   rcases Prod.lex_def.mp h with hh | ⟨_, hh⟩
   · exact hcb ▸ hc' ▸ hh
   · exact (hrow.not_gt hh).elim
 
 
-theorem countable_bddAbove {s : Set W.{u}} (hs : s.Countable) : BddAbove s := by
+lemma cba {s : Set W.{u}} (hs : s.Countable) : BddAbove s := by
   by_contra h
   have hbig (b : W.{u}) : ∃ c ∈ s, b < c := by
     by_contra! hn
     exact h ⟨b, fun _ hc => hn _ hc⟩
   let hCount : Countable s := hs.to_subtype
-  apply not_countable_W
-  refine (Set.countable_iUnion fun c : s => countable_below c.val).mono ?_
+  apply ncW
+  refine (Set.countable_iUnion fun c : s => cbl c.val).mono ?_
   intro b _
   obtain ⟨c, hc, hbc⟩ := hbig b
   exact Set.mem_iUnion.mpr ⟨⟨c, hc⟩, hbc⟩
 
-theorem strictMono_cofinal {c : W.{u} → W.{u}} (h : StrictMono c) (b : W.{u}) :
+lemma smc {c : W.{u} → W.{u}} (h : StrictMono c) (b : W.{u}) :
     ∃ a, b < c a := by
   by_contra! hb
-  exact not_countable_W (((countable_atMost b).preimage h.injective).mono (fun a _ => hb a))
+  exact ncW (((cam b).preimage h.injective).mono (fun a _ => hb a))
 
 
 /-- A full lexicographic copy of the square contains a countable double-limit demand.
 The demand writes each point with its height first, as in the transversal construction. -/
-theorem countable_demand (f : lexSquare.{u} ↪r lexSquare.{u}) :
+lemma cdm (f : lxS.{u} ↪r lxS.{u}) :
     ∃ (d μ : W.{u}) (Y : Set (W.{u} × W.{u})),
       (∀ h : W.{u}, ∃ a, (f a).1 = d ∧ h < (f a).2) ∧
       Y.Countable ∧ Y ⊆ Set.range (fun p => (f p).swap) ∧
@@ -167,15 +167,15 @@ theorem countable_demand (f : lexSquare.{u} ↪r lexSquare.{u}) :
       ((Set.Iio μ).Nonempty ∧ ∀ z < μ, ∃ d, z < d ∧ d < μ ∧
         ∀ y < μ, ∃ t, y < t ∧ t < μ ∧ (t, d) ∈ Y) := by
   classical
-  obtain ⟨c, hc, hrows⟩ := ordered_large_columns f
+  obtain ⟨c, hc, hrows⟩ := olc f
   choose row hcol hrow using hrows
   have hbound (z : W.{u}) : ∃ v, ∀ a, c a ≤ z → (f (a, row a z)).2 ≤ v := by
     let S : Set W.{u} := {a | c a ≤ z}
-    have hS : S.Countable := (countable_atMost z).preimage hc.injective
-    obtain ⟨v, hv⟩ := countable_bddAbove (hS.image (fun a => (f (a, row a z)).2))
+    have hS : S.Countable := (cam z).preimage hc.injective
+    obtain ⟨v, hv⟩ := cba (hS.image (fun a => (f (a, row a z)).2))
     exact ⟨v, fun a ha => hv (Set.mem_image_of_mem _ ha)⟩
   choose bound hbound using hbound
-  choose next hnext using strictMono_cofinal hc
+  choose next hnext using smc hc
   obtain ⟨a₀⟩ := Ordinal.nonempty_toType_iff.mpr (Ordinal.omega_pos (1 : Ordinal.{u})).ne'
   let index : ℕ → W.{u} := Nat.rec (next (c a₀)) (fun _ a => next (max (c a) (bound (c a))))
   let level : ℕ → W.{u} := c ∘ index
@@ -183,7 +183,7 @@ theorem countable_demand (f : lexSquare.{u} ↪r lexSquare.{u}) :
     hnext _
   have hlevels : StrictMono level :=
     strictMono_nat_of_lt_succ fun n => (le_max_left _ _).trans_lt (hstep n)
-  obtain ⟨z, hz⟩ := countable_bddAbove (Set.countable_range level)
+  obtain ⟨z, hz⟩ := cba (Set.countable_range level)
   let B := upperBounds (Set.range level)
   have hB : B.Nonempty := ⟨z, hz⟩
   let μ := wellFounded_lt.min B hB
@@ -221,7 +221,7 @@ theorem countable_demand (f : lexSquare.{u} ↪r lexSquare.{u}) :
 
 
 /-- A graph that hits every countable tagged demand forces the negative partition relation. -/
-theorem of_demand_graph
+lemma of_demand_graph
     (G : SimpleGraph (W.{u} × W.{u}))
     (htri : ∀ x y z, G.Adj x y → G.Adj y z → ¬ G.Adj z x)
     (hhit : ∀ (μ : W.{u}) (Y : Set (W.{u} × W.{u})), Y.Countable →
@@ -230,13 +230,13 @@ theorem of_demand_graph
         ∀ y < μ, ∃ t, y < t ∧ t < μ ∧ (t, d) ∈ Y) →
       ∃ v : W.{u}, ∀ x : W.{u} × W.{u},
         v < x.1 → (∀ p ∈ Y, x.2 < p.2) → ∃ p ∈ Y, G.Adj x p) :
-    ∀ k : ℕ, 3 ≤ k → ¬ OrdinalRamsey WSquare.{u} WSquare.{u} (k : Ordinal) := by
+    ∀ k : ℕ, 3 ≤ k → ¬ OrdinalRamsey WS.{u} WS.{u} (k : Ordinal) := by
   apply of_graph (G.comap Prod.swap)
   · intro x y z hxy hyz hxz
     change G.Adj (Prod.swap x) (Prod.swap z) at hxz
     exact htri _ _ _ hxy hyz hxz.symm
   · intro f
-    obtain ⟨d, μ, Y, hearly, hcount, hY, hbounds, hdouble⟩ := countable_demand f
+    obtain ⟨d, μ, Y, hearly, hcount, hY, hbounds, hdouble⟩ := cdm f
     obtain ⟨v, hv⟩ := hhit μ Y hcount
       (fun p hp => ⟨(hbounds p hp).1, (hbounds p hp).2.1⟩) hdouble
     obtain ⟨x, hxcol, hxheight⟩ := hearly v
@@ -248,7 +248,7 @@ theorem of_demand_graph
     obtain ⟨y, rfl⟩ := hY hp
     exact ⟨x, y, hadj⟩
 
-end HajnalOrdinal
+end HO
 
 /-!
 # Hajnal's free transversal
@@ -257,23 +257,23 @@ The construction specializes Lemma 3 of A. Hajnal, “A Negative Partition Relat
 Proc. Natl. Acad. Sci. USA 68 (1971), 142–144, to countable families.
 -/
 
-namespace HajnalTransversal
+namespace HT
 
 open Set
 
 variable {A : Type*} [LinearOrder A]
 
-def OnePerColumn (X : Set (A × A)) : Prop :=
+def OPC (X : Set (A × A)) : Prop :=
   X.InjOn Prod.snd
 
-def DoubleLimit (Y : Set (A × A)) (μ : A) : Prop :=
+def DL_ (Y : Set (A × A)) (μ : A) : Prop :=
   (Iio μ).Nonempty ∧ ∀ b < μ, ∃ c, b < c ∧ c < μ ∧
     ∀ a < μ, ∃ t, a < t ∧ t < μ ∧ (t, c) ∈ Y
 
-def FreeFor (F : A × A → Set (A × A)) (X : Set (A × A)) : Prop :=
+def FF (F : A × A → Set (A × A)) (X : Set (A × A)) : Prop :=
   ∀ ⦃p q⦄, p ∈ X → q ∈ X → p ∉ F q
 
-private theorem finiteBound {μ b : A} (hb : b < μ) {s : Set A} (hs : s.Finite) :
+lemma fBd {μ b : A} (hb : b < μ) {s : Set A} (hs : s.Finite) :
     ∃ t, b ≤ t ∧ t < μ ∧ ∀ x ∈ s, x < μ → x ≤ t := by
   let S := insert b (s ∩ Iio μ)
   have hS : S.Finite := (hs.subset inter_subset_left).insert b
@@ -286,8 +286,8 @@ private theorem finiteBound {μ b : A} (hb : b < μ) {s : Set A} (hs : s.Finite)
   · exact ht'.2
 
 omit [LinearOrder A] in
-private theorem finiteForbidden {ι : Type*} [Finite ι] (F : A × A → Set (A × A))
-    (hF : ∀ p, OnePerColumn (F p)) (q : ι → A × A) (c : A) :
+lemma finiteForbidden {ι : Type*} [Finite ι] (F : A × A → Set (A × A))
+    (hF : ∀ p, OPC (F p)) (q : ι → A × A) (c : A) :
     {t | ∃ i, (t, c) ∈ F (q i)}.Finite := by
   have h : ∀ i, ({t | (t, c) ∈ F (q i)} : Set A).Finite := by
     intro i
@@ -296,22 +296,22 @@ private theorem finiteForbidden {ι : Type*} [Finite ι] (F : A × A → Set (A 
     exact congrArg Prod.fst (hF (q i) hx hy rfl)
   simpa only [← Set.ofPred_exists] using Set.finite_iUnion h
 
-theorem restrict_doubleLimit (F : A × A → Set (A × A))
-    (hF : ∀ p, OnePerColumn (F p)) {ι : Type*} [Finite ι] (q : ι → A × A)
-    {Y : Set (A × A)} {b μ : A} (hY : DoubleLimit Y μ) (hb : b < μ) :
-    DoubleLimit {p ∈ Y | b < p.1 ∧ b < p.2 ∧ ∀ i, p ∉ F (q i)} μ := by
+lemma rdl (F : A × A → Set (A × A))
+    (hF : ∀ p, OPC (F p)) {ι : Type*} [Finite ι] (q : ι → A × A)
+    {Y : Set (A × A)} {b μ : A} (hY : DL_ Y μ) (hb : b < μ) :
+    DL_ {p ∈ Y | b < p.1 ∧ b < p.2 ∧ ∀ i, p ∉ F (q i)} μ := by
   refine ⟨hY.1, fun u hu => ?_⟩
   obtain ⟨c, huc, hcμ, hcol⟩ := hY.2 (max u b) (max_lt hu hb)
   refine ⟨c, (le_max_left _ _).trans_lt huc, hcμ, fun a ha => ?_⟩
-  obtain ⟨w, hwab, hwμ, hw⟩ := finiteBound (max_lt ha hb) (finiteForbidden F hF q c)
+  obtain ⟨w, hwab, hwμ, hw⟩ := fBd (max_lt ha hb) (finiteForbidden F hF q c)
   obtain ⟨t, hwt, htμ, hty⟩ := hcol w hwμ
   refine ⟨t, (le_max_left _ _).trans hwab |>.trans_lt hwt, htμ, hty,
     (le_max_right _ _).trans hwab |>.trans_lt hwt, (le_max_right _ _).trans_lt huc, ?_⟩
   exact fun i ht => not_lt_of_ge (hw t ⟨i, ht⟩ htμ) hwt
 
-theorem top_ladder (F : A × A → Set (A × A)) (hF : ∀ p, OnePerColumn (F p))
+lemma top_ladder (F : A × A → Set (A × A)) (hF : ∀ p, OPC (F p))
     {μ : A} (e : ℕ → A) (he : ∀ n, e n < μ) (Y : ℕ → Set (A × A))
-    (hY : ∀ n, DoubleLimit (Y n) μ) :
+    (hY : ∀ n, DL_ (Y n) μ) :
     ∃ p : ℕ → A × A,
       (∀ n, p n ∈ Y n ∧ e n < (p n).2 ∧ (p n).2 < (p n).1 ∧ (p n).1 < μ) ∧
       StrictMono (fun n => (p n).2) ∧
@@ -323,9 +323,9 @@ theorem top_ladder (F : A × A → Set (A × A)) (hF : ∀ p, OnePerColumn (F p)
       ∀ (i : ℕ) (hi : i < n), (prev i hi).1.2 < p.1.2 ∧ p.1 ∉ F (prev i hi).1
   have hpick (n : ℕ) (prev : ∀ i < n, Below) : ∃ p, spec n prev p := by
     let prevCol : Fin n → A := fun i => (prev i i.2).1.2
-    obtain ⟨b, hen, hbμ, hb⟩ := finiteBound (he n) (Set.finite_range prevCol)
+    obtain ⟨b, hen, hbμ, hb⟩ := fBd (he n) (Set.finite_range prevCol)
     let q : Fin n → A × A := fun i => (prev i i.2).1
-    have hR := restrict_doubleLimit F hF q (hY n) hbμ
+    have hR := rdl F hF q (hY n) hbμ
     obtain ⟨c, hbc, hcμ, hcol⟩ := hR.2 b hbμ
     obtain ⟨t, hct, htμ, htY, _, _, htF⟩ := hcol c hcμ
     refine ⟨⟨(t, c), hcμ⟩, htY, hen.trans_lt hbc, hct, htμ, fun i hi => ⟨?_, htF ⟨i, hi⟩⟩⟩
@@ -339,33 +339,33 @@ theorem top_ladder (F : A × A → Set (A × A)) (hF : ∀ p, OnePerColumn (F p)
   exact ⟨fun n => (p n).1, fun n => ⟨(hp n).1, (hp n).2.1, (hp n).2.2.1, (hp n).2.2.2.1⟩,
     fun _ _ h => ((hp _).2.2.2.2 _ h).1, fun _ _ h => ((hp _).2.2.2.2 _ h).2⟩
 
-private theorem doubleLimit_mono {Y Z : Set (A × A)} {μ : A} (h : DoubleLimit Y μ)
-    (hYZ : Y ⊆ Z) : DoubleLimit Z μ := by
+lemma dlm {Y Z : Set (A × A)} {μ : A} (h : DL_ Y μ)
+    (hYZ : Y ⊆ Z) : DL_ Z μ := by
   refine ⟨h.1, fun b hb => ?_⟩
   obtain ⟨c, hbc, hcμ, hc⟩ := h.2 b hb
   refine ⟨c, hbc, hcμ, fun a ha => ?_⟩
   obtain ⟨t, hat, htμ, ht⟩ := hc a ha
   exact ⟨t, hat, htμ, hYZ ht⟩
 
-private theorem restrict_finite (F : A × A → Set (A × A))
-    (hF : ∀ p, OnePerColumn (F p)) {ι : Type*} [Finite ι] (q : ι → A × A)
-    (f : ι → A) {Y : Set (A × A)} {μ : A} (hY : DoubleLimit Y μ) (hf : ∀ i, f i < μ) :
-    DoubleLimit {p ∈ Y | ∀ i, f i < p.1 ∧ f i < p.2 ∧ p ∉ F (q i)} μ := by
+lemma restrict_finite (F : A × A → Set (A × A))
+    (hF : ∀ p, OPC (F p)) {ι : Type*} [Finite ι] (q : ι → A × A)
+    (f : ι → A) {Y : Set (A × A)} {μ : A} (hY : DL_ Y μ) (hf : ∀ i, f i < μ) :
+    DL_ {p ∈ Y | ∀ i, f i < p.1 ∧ f i < p.2 ∧ p ∉ F (q i)} μ := by
   refine ⟨hY.1, fun u hu => ?_⟩
-  obtain ⟨w, _, hwμ, hw⟩ := finiteBound hu (Set.finite_range f)
-  have hR := restrict_doubleLimit F hF q hY hwμ
+  obtain ⟨w, _, hwμ, hw⟩ := fBd hu (Set.finite_range f)
+  have hR := rdl F hF q hY hwμ
   have hsubset : {p ∈ Y | w < p.1 ∧ w < p.2 ∧ ∀ i, p ∉ F (q i)} ⊆
       {p ∈ Y | ∀ i, f i < p.1 ∧ f i < p.2 ∧ p ∉ F (q i)} := by
     rintro p ⟨hp, h1, h2, h3⟩
     exact ⟨hp, fun i => ⟨(hw _ ⟨i, rfl⟩ (hf i)).trans_lt h1,
       (hw _ ⟨i, rfl⟩ (hf i)).trans_lt h2, h3 i⟩⟩
-  exact (doubleLimit_mono hR hsubset).2 u hu
+  exact (dlm hR hsubset).2 u hu
 
 omit [LinearOrder A] in
-private theorem combine (F : A × A → Set (A × A)) {ι : Type*} (X : ι → Set (A × A))
-    (hX : ∀ i, OnePerColumn (X i) ∧ FreeFor F (X i))
+lemma combine (F : A × A → Set (A × A)) {ι : Type*} (X : ι → Set (A × A))
+    (hX : ∀ i, OPC (X i) ∧ FF F (X i))
     (hCross : ∀ i j, i ≠ j → ∀ p ∈ X i, ∀ q ∈ X j, p.2 ≠ q.2 ∧ p ∉ F q) :
-    OnePerColumn (⋃ i, X i) ∧ FreeFor F (⋃ i, X i) := by
+    OPC (⋃ i, X i) ∧ FF F (⋃ i, X i) := by
   constructor
   · intro p hp q hq heq
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hp
@@ -384,13 +384,13 @@ private theorem combine (F : A × A → Set (A × A)) {ι : Type*} (X : ι → S
 
 universe v
 
-theorem exists_transversal [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Countable)
-    (F : A × A → Set (A × A)) (hF : ∀ p, OnePerColumn (F p))
+lemma etr [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Countable)
+    (F : A × A → Set (A × A)) (hF : ∀ p, OPC (F p))
     (hDir : ∀ p q, p ∈ F q → p.1 < q.1 ∧ q.2 < p.2) (μ : A) :
     ∀ {ι : Type v} [Countable ι] (Y : ι → Set (A × A)) (tag : ι → A),
-      (∀ i, tag i ≤ μ) → (∀ i, DoubleLimit (Y i) (tag i)) →
+      (∀ i, tag i ≤ μ) → (∀ i, DL_ (Y i) (tag i)) →
       (∀ i, ∀ p ∈ Y i, p.1 < tag i ∧ p.2 < tag i) →
-      ∃ X : Set (A × A), X ⊆ ⋃ i, Y i ∧ OnePerColumn X ∧ FreeFor F X ∧
+      ∃ X : Set (A × A), X ⊆ ⋃ i, Y i ∧ OPC X ∧ FF F X ∧
         ∀ i, (X ∩ Y i).Nonempty := by
   classical
   induction μ using WellFounded.induction (wellFounded_lt (α := A)) with
@@ -405,7 +405,7 @@ theorem exists_transversal [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Coun
         obtain ⟨enumerate, henumerate⟩ := exists_surjective_nat (Option T)
         let topDemand (n : ℕ) : Set (A × A) :=
           (enumerate n).elim Set.univ (fun i => Y i)
-        have hTopDemand n : DoubleLimit (topDemand n) μ := by
+        have hTopDemand n : DL_ (topDemand n) μ := by
           unfold topDemand
           cases enumerate n with
           | none =>
@@ -442,7 +442,7 @@ theorem exists_transversal [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Coun
           obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hXsub n hq)
           exact hi.2 ⟨k, hkn⟩
         let part : Option ℕ → Set (A × A) := fun o => o.elim (Set.range p) X
-        have hpart (o : Option ℕ) : OnePerColumn (part o) ∧ FreeFor F (part o) := by
+        have hpart (o : Option ℕ) : OPC (part o) ∧ FF F (part o) := by
           cases o with
           | none =>
             constructor
@@ -504,13 +504,13 @@ theorem exists_transversal [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Coun
           · exact (hY i).2 b (heq.symm ▸ hb) |>.elim fun c ⟨hbc, hc, _⟩ =>
               ((show c < μ from heq ▸ hc).not_ge (hmax c hbc)).elim
         exact ih b hb Y tag hbound hY hBelow
-    · refine ⟨∅, empty_subset _, Set.injOn_empty _, by simp [FreeFor], fun i => ?_⟩
+    · refine ⟨∅, empty_subset _, Set.injOn_empty _, by simp [FF], fun i => ?_⟩
       obtain ⟨a, ha⟩ := (hY i).1
       exact (hNonempty ⟨a, ha.trans_le (htag i)⟩).elim
 
-theorem exists_graph [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Countable)
+lemma exists_graph [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Countable)
     {ι : Type v} (code : ι ↪ A) (Y : ι → Set (A × A)) (tag : ι → A)
-    (hY : ∀ i, DoubleLimit (Y i) (tag i))
+    (hY : ∀ i, DL_ (Y i) (tag i))
     (hBelow : ∀ i, ∀ p ∈ Y i, p.1 < tag i ∧ p.2 < tag i) :
     ∃ G : SimpleGraph (A × A),
       (∀ x y z, G.Adj x y → G.Adj y z → G.Adj z x → False) ∧
@@ -521,18 +521,18 @@ theorem exists_graph [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Countable)
     {i : ι // code i < x.1 ∧ tag i ≤ x.1 ∧ ∀ p ∈ Y i, x.2 < p.2}
   let Directed (x y : A × A) := y.1 < x.1 ∧ x.2 < y.2
   let Local (x : A × A) :=
-    {N : Set (A × A) // OnePerColumn N ∧ (∀ y ∈ N, Directed x y)}
+    {N : Set (A × A) // OPC N ∧ (∀ y ∈ N, Directed x y)}
   let wf : WellFounded (fun a b : A × A => a.1 < b.1) :=
     InvImage.wf Prod.fst wellFounded_lt
   let prior (x : A × A) (prev : ∀ y : A × A, y.1 < x.1 → Local y) (y : A × A) :
       Set (A × A) := if h : y.1 < x.1 then (prev y h).1 else ∅
   have hpick (x : A × A) (prev : ∀ y : A × A, y.1 < x.1 → Local y) :
-      ∃ N : Local x, FreeFor (prior x prev) N.1 ∧
+      ∃ N : Local x, FF (prior x prev) N.1 ∧
         ∀ i : Active x, (N.1 ∩ Y i).Nonempty := by
-    have hOne y : OnePerColumn (prior x prev y) := by
+    have hOne y : OPC (prior x prev y) := by
       by_cases hy : y.1 < x.1
       · simpa only [prior, dif_pos hy] using (prev y hy).2.1
-      · simpa only [OnePerColumn, prior, dif_neg hy] using Set.injOn_empty (Prod.snd : A × A → A)
+      · simpa only [OPC, prior, dif_neg hy] using Set.injOn_empty (Prod.snd : A × A → A)
     have hDir p q (hp : p ∈ prior x prev q) : Directed q p := by
       by_cases hq : q.1 < x.1
       · exact (prev q hq).2.2 p (by simpa only [prior, dif_pos hq] using hp)
@@ -543,7 +543,7 @@ theorem exists_graph [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Countable)
       Subtype.ext (code.injective (congrArg Subtype.val heq))
     let : Countable (Active x) := hToIio.countable
     obtain ⟨N, hNsub, hNOne, hNFree, hNHit⟩ :=
-      exists_transversal hCount (prior x prev) hOne hDir x.1
+      etr hCount (prior x prev) hOne hDir x.1
         (fun i : Active x => Y i) (fun i => tag i)
         (fun i => i.2.2.1) (fun i => hY i) (fun i => hBelow i)
     refine ⟨⟨N, hNOne, fun y hy => ?_⟩, hNFree, hNHit⟩
@@ -552,7 +552,7 @@ theorem exists_graph [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Countable)
   let step (x : A × A) (prev : ∀ y : A × A, y.1 < x.1 → Local y) : Local x :=
     (hpick x prev).choose
   let N : ∀ x : A × A, Local x := wf.fix step
-  have hspec (x : A × A) : FreeFor (prior x (fun y _ => N y)) (N x).1 ∧
+  have hspec (x : A × A) : FF (prior x (fun y _ => N y)) (N x).1 ∧
       ∀ i : Active x, ((N x).1 ∩ Y i).Nonempty := by
     have h : N x = step x (fun y _ => N y) := WellFounded.fix_eq wf step x
     simpa only [h] using (hpick x (fun y _ => N y)).choose_spec
@@ -586,19 +586,19 @@ theorem exists_graph [WellFoundedLT A] (hCount : ∀ μ : A, (Iio μ).Countable)
 open scoped Cardinal
 
 def Demand (A : Type*) [LinearOrder A] :=
-  {d : A × Set (A × A) // d.2.Countable ∧ DoubleLimit d.2 d.1 ∧
+  {d : A × Set (A × A) // d.2.Countable ∧ DL_ d.2 d.1 ∧
     ∀ p ∈ d.2, p.1 < d.1 ∧ p.2 < d.1}
 
 universe u w
 
-theorem lift_CH (h : (Cardinal.continuum : Cardinal.{w}) = Cardinal.aleph (1 : Ordinal.{w})) :
+lemma lift_CH (h : (Cardinal.continuum : Cardinal.{w}) = Cardinal.aleph (1 : Ordinal.{w})) :
     (Cardinal.continuum : Cardinal.{u}) = Cardinal.aleph (1 : Ordinal.{u}) := by
   apply (Cardinal.lift_injective :
     Function.Injective (Cardinal.lift.{w, u} : Cardinal.{u} → Cardinal.{max w u}))
   simpa only [Cardinal.lift_continuum, Cardinal.lift_aleph, Ordinal.lift_one] using
     congrArg (Cardinal.lift.{u, w}) h
 
-theorem exists_code {A : Type u} [LinearOrder A] (hA : Cardinal.mk A = Cardinal.aleph (1 : Ordinal.{u}))
+lemma exists_code {A : Type u} [LinearOrder A] (hA : Cardinal.mk A = Cardinal.aleph (1 : Ordinal.{u}))
     (hCH : (Cardinal.continuum : Cardinal.{u}) = Cardinal.aleph (1 : Ordinal.{u})) :
     Nonempty (Demand A ↪ A) := by
   classical
@@ -637,20 +637,20 @@ theorem exists_code {A : Type u} [LinearOrder A] (hA : Cardinal.mk A = Cardinal.
   obtain ⟨dec⟩ := (Cardinal.le_def _ _).mp hFinal.le
   exact ⟨enc.trans dec⟩
 
-end HajnalTransversal
+end HT
 
 /-- Hajnal's CH construction in the ordinal Ramsey formulation. -/
 theorem OMA.solution : type_of% @Erdos1169.erdos_1169.variants.hajnal_under_ch := by
   intro hCH
-  have hcard : Cardinal.mk HajnalOrdinal.W = Cardinal.aleph (1 : Ordinal) := by
-    rw [HajnalOrdinal.W, Cardinal.mk_toType, Ordinal.card_omega]
-  obtain ⟨code⟩ := HajnalTransversal.exists_code hcard (HajnalTransversal.lift_CH hCH)
-  obtain ⟨G, htri, hhit⟩ := HajnalTransversal.exists_graph
-    HajnalOrdinal.countable_below code (fun d => d.val.2) (fun d => d.val.1)
+  have hcard : Cardinal.mk HO.W = Cardinal.aleph (1 : Ordinal) := by
+    rw [HO.W, Cardinal.mk_toType, Ordinal.card_omega]
+  obtain ⟨code⟩ := HT.exists_code hcard (HT.lift_CH hCH)
+  obtain ⟨G, htri, hhit⟩ := HT.exists_graph
+    HO.cbl code (fun d => d.val.2) (fun d => d.val.1)
     (fun d => d.property.2.1) (fun d => d.property.2.2)
-  apply HajnalOrdinal.of_demand_graph G htri
+  apply HO.of_demand_graph G htri
   intro μ Y hcount hbounds hdouble
-  let d : HajnalTransversal.Demand HajnalOrdinal.W :=
+  let d : HT.Demand HO.W :=
     ⟨(μ, Y), hcount, hdouble, hbounds⟩
   refine ⟨max (code d) μ, ?_⟩
   intro x hx hxcol

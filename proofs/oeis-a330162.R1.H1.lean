@@ -54,6 +54,8 @@ private def countBlocks (start : ℕ) : ℕ → ℕ
 
 -- The bounded prime-list certificate follows proofs/GoldbachConjecture.goldbach.R2.H1.lean.
 set_option maxHeartbeats 0 in
+set_option maxRecDepth 8192 in
+section
 private lemma primes_eq : primes = (List.range 538).filter (fun p => decide p.Prime) := by
   decide +kernel
 
@@ -191,8 +193,6 @@ private lemma residue_of_term {d : ℕ} (hd : 1680 ≤ d) (ht : termTest d = tru
   simp [residueTest, hc, skip 2 (by decide) (by decide), skip 3 (by decide) (by decide),
     skip 5 (by decide) (by decide), skip 7 (by decide) (by decide)]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma residues_eq : residues = (List.range 1680).filter residueTest := by
   decide +kernel
 
@@ -232,50 +232,29 @@ private lemma countBlocks_join (start n m : ℕ) {a b : ℕ}
     countBlocks start (n + m) = a + b :=
   (countBlocks_add start n m).trans (congrArg₂ Nat.add ha hb)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_0 : countBlocks 0 64 = 696 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_64 : countBlocks 64 64 = 68 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_128 : countBlocks 128 64 = 22 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_192 : countBlocks 192 64 = 9 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_256 : countBlocks 256 64 = 2 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_320 : countBlocks 320 64 = 5 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_384 : countBlocks 384 64 = 4 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_448 : countBlocks 448 64 = 0 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_512 : countBlocks 512 64 = 1 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_576 : countBlocks 576 64 = 1 := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private lemma count_640 : countBlocks 640 47 = 2 := by decide +kernel
 
+end
 private lemma count_certificate : countBlocks 0 687 = 810 := by
   have total :=
     countBlocks_join 0 64 623 count_0 <|

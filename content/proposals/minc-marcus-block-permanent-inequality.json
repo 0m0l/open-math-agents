@@ -1,0 +1,22 @@
+{
+  "id": "minc-marcus-block-permanent-inequality",
+  "title": "Marcus's block-permanent inequality for Hermitian positive semidefinite matrices",
+  "statement": "For integers $m \\ge 1$ and $k \\ge 1$, let $A \\in \\mathbb{C}^{(mk) \\times (mk)}$ be a Hermitian positive semidefinite matrix partitioned into $m^2$ contiguous $k \\times k$ blocks $A_{i,j} \\in \\mathbb{C}^{k \\times k}$ ($1 \\le i, j \\le m$) given by $(A_{i,j})_{r,s} = A_{(i - 1)k + r,\\, (j - 1)k + s}$ for $1 \\le r, s \\le k$. Let $G \\in \\mathbb{C}^{m \\times m}$ be the $m \\times m$ matrix with entries $G_{i,j} = \\operatorname{per}(A_{i,j})$, where $\\operatorname{per}(M) = \\sum_{\\sigma \\in S_q} \\prod_{t=1}^q M_{t, \\sigma(t)}$ is the permanent of a $q \\times q$ matrix $M$ and $S_q$ is the symmetric group of permutations of $\\{1, \\dots, q\\}$. Since $A$ is Hermitian, $A_{j,i}$ equals the conjugate transpose $A_{i,j}^*$, so $G$ is Hermitian and both $\\operatorname{per}(A)$ and $\\operatorname{per}(G)$ lie in $\\mathbb{R}$.\n\nFor all integers $m \\ge 1$ and $k \\ge 1$, does every such partitioned Hermitian positive semidefinite matrix $A$ satisfy $\\operatorname{per}(A) \\ge \\operatorname{per}(G)$, and when $k \\ge 2$ and every diagonal block $A_{i,i}$ ($1 \\le i \\le m$) is positive definite, does equality $\\operatorname{per}(A) = \\operatorname{per}(G)$ hold if and only if $A$ is block-diagonal ($A_{i,j} = 0$ for all $1 \\le i \\ne j \\le m$)?\n\nSource attribution: Posed by Marvin Marcus in Marvin Marcus and Henryk Minc (1965); catalogued as Conjecture 9 in Henryk Minc's *Permanents* (1978) and 1983/1987 surveys, reviewed by Gi-Sang Cheon and Ian M. Wanless (2005), and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Listed as open Conjecture 9 in Gi-Sang Cheon and Ian M. Wanless (2005) and on Yair Lavi's Minc's list tracker (2026). Elliott H. Lieb (1966) proved $m = 2$ for all $k$; Thomas H. Pate (1982) proved real matrices for fixed $m$ and sufficiently large $k$; Lavi (2026) proved acyclic block-support graphs and $(m, k) = (3, 2)$; Christos Panorias (2026, Zenodo 10.5281/zenodo.24270946) proved four-cycle block supports; and Daniel Tubbenhauer (November 2026, arXiv:2611.22058) proved the inequality for $m \\le 4$ at every $k$, for $m = 5$ with $k \\ge 3$, and for fixed $m$ above a logarithmic threshold in $k$. General $(m, k)$ (including $(m, k) = (5, 2)$ and the general equality characterization) remains open.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/conjecture-9/",
+    "https://doi.org/10.1080/00029890.1965.11970575",
+    "https://doi.org/10.1016/j.laa.2005.02.030",
+    "https://arxiv.org/abs/2611.22058",
+    "https://doi.org/10.5281/zenodo.24270946"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Marvin Marcus"
+  ],
+  "year": 1965,
+  "proposer": "rpinho"
+}

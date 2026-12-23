@@ -1,58 +1,25 @@
 import OMAStatements.S_mo_266030
+import Mathlib
 
-open OMA.S_mo_266030
-
+open OMA.S_mo_266030 in
 theorem OMA.solution : type_of% @OMA.S_mo_266030.main := by
   intro V _ _ J hJ L v
-  let w : V := (v : V)
-  let a : V := (1 / 2 : ℝ) • w
-  have hhalf : (1 / 2 : ℝ) + 1 / 2 = 1 := by
-    norm_num
-  have ha : a + a = w := by
-    change (1 / 2 : ℝ) • w + (1 / 2 : ℝ) • w = w
-    rw [← add_smul, hhalf, one_smul]
-  have hsub : w - a = a := by
-    calc
-      w - a = (a + a) - a := congrArg (fun x : V => x - a) ha.symm
-      _ = a := by abel
-  have hcomp : (w, (0 : V)) - (a, -J a) = (a, J a) := by
-    apply Prod.ext
-    · exact hsub
-    · change (0 : V) - (-J a) = J a
-      simp
-  refine ⟨(a, -J a), ⟨?_, ?_⟩, ?_⟩
-  · apply Prod.ext
-    · change J a = -(-J a)
-      simp
-    · change J (-J a) = a
-      rw [map_neg, hJ, neg_neg]
-  · change extJ J ((w, (0 : V)) - (a, -J a)) =
-      -timesI ((w, (0 : V)) - (a, -J a))
-    rw [hcomp]
-    apply Prod.ext
-    · change J a = -(-J a)
-      simp
-    · exact hJ a
-  · intro q hq
-    have hqfst : J q.1 = -q.2 := congrArg Prod.fst hq.1
-    have hqcomp : J (w - q.1) = J q.1 := by
-      have e := congrArg Prod.fst hq.2
-      change J (w - q.1) = -(-(0 - q.2)) at e
-      rw [neg_neg, zero_sub] at e
-      exact e.trans hqfst.symm
-    have hqsub : w - q.1 = q.1 := by
-      have e := congrArg (fun x : V => -J x) hqcomp
-      change -J (J (w - q.1)) = -J (J q.1) at e
-      simpa only [hJ, neg_neg] using e
-    have hqsum : q.1 + q.1 = w := by
-      calc
-        q.1 + q.1 = (w - q.1) + q.1 :=
-          congrArg (fun x : V => x + q.1) hqsub.symm
-        _ = w := by abel
-    have hqa : q.1 = a := by
-      change q.1 = (1 / 2 : ℝ) • w
-      rw [← hqsum, smul_add, ← add_smul, hhalf, one_smul]
-    apply Prod.ext
-    · exact hqa
-    · change q.2 = -J a
-      rw [← hqa, hqfst, neg_neg]
+  refine ⟨((1/2 : ℝ) • (v : V), -((1/2 : ℝ) • J v)), ⟨?_, ?_⟩, ?_⟩
+  · simp [extJ, timesI, map_smul, hJ]
+  · simp only [extJ, timesI, Prod.fst_sub, Prod.snd_sub, map_sub, map_smul, map_neg, hJ, Prod.neg_mk, Prod.mk_sub_mk]
+    ext
+    · simp; module
+    · simp; module
+  · rintro ⟨p1, p2⟩ ⟨h1, h2⟩
+    simp only [extJ, timesI, Prod.mk.injEq] at h1
+    simp only [extJ, timesI, Prod.fst_sub, Prod.snd_sub, Prod.neg_mk, Prod.mk.injEq, map_sub, map_zero, zero_sub, map_neg] at h2
+    obtain ⟨e1, e2⟩ := h1
+    obtain ⟨e3, e4⟩ := h2
+    have hp1 : p1 = (1/2 : ℝ) • (v : V) := by
+      have h4 : J p2 = (v : V) - p1 := neg_inj.1 e4
+      rw [e2] at h4
+      have h5 : p1 + p1 = (v : V) := by rw [eq_sub_iff_add_eq] at h4; exact h4
+      rw [← h5, ← two_smul ℝ, smul_smul]; norm_num
+    have hp2 : p2 = -((1/2 : ℝ) • J v) := by
+      rw [← neg_eq_iff_eq_neg, ← e1, hp1, map_smul]
+    rw [hp1, hp2]

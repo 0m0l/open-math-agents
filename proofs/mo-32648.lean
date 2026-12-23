@@ -1,26 +1,39 @@
 import OMAStatements.S_mo_32648
 import Mathlib
 
+open OMA.S_mo_32648
+
+private lemma factorχ (G : Type) [Group G] (p : ℕ) (χ : G →* Multiplicative (ZMod p)) :
+    ∃ φ : H₁ G p →* Multiplicative (ZMod p), ∀ g, φ (q G p g) = χ g := by
+  let a := Abelianization.lift χ
+  have ha : Powers G p ≤ a.ker := by
+    rintro x ⟨y, rfl⟩
+    change a (y ^ p) = 1
+    rw [map_pow]
+    apply Multiplicative.toAdd.injective
+    change p • (a y).toAdd = 0
+    simp [nsmul_eq_mul]
+  refine ⟨QuotientGroup.lift _ a ha, ?_⟩
+  intro g
+  rfl
+
 theorem OMA.solution : type_of% @OMA.S_mo_32648.main := by
-  intro G _ p hp χ hχ f F hfF hF g
-  haveI := Fact.mk hp
-  have hpow : OMA.S_mo_32648.Powers G p ≤ (Abelianization.lift χ).ker := by
-    rintro _ ⟨x, rfl⟩
-    rw [MonoidHom.mem_ker, powMonoidHom_apply, map_pow]
-    have h := pow_card_eq_one (G := Multiplicative (ZMod p)) (x := Abelianization.lift χ x)
-    simpa [ZMod.card] using h
-  have hq : ∀ g, QuotientGroup.lift (OMA.S_mo_32648.Powers G p) (Abelianization.lift χ) hpow
-      (OMA.S_mo_32648.q G p g) = χ g := fun g => by
-    simp [OMA.S_mo_32648.q]
-  have key : ∀ g, OMA.S_mo_32648.q G p g ∈ χ.ker.map (OMA.S_mo_32648.q G p) ↔ g ∈ χ.ker := by
-    intro g
+  intro G inst p hp χ hs f F hcomm hmap g
+  obtain ⟨φ, hφ⟩ := factorχ G p χ
+  have mem (x : G) : q G p x ∈ χ.ker.map (q G p) ↔ x ∈ χ.ker := by
     constructor
-    · rintro ⟨k, hk, hkg⟩
-      have hk' : χ k = 1 := hk
-      rw [MonoidHom.mem_ker, ← hq g, ← hkg, hq k, hk']
-    · exact fun h => Subgroup.mem_map_of_mem _ h
-  rw [← key (f g), hfF g, ← key g]
-  have h3 : F (OMA.S_mo_32648.q G p g) ∈ (χ.ker.map (OMA.S_mo_32648.q G p)).map F.toMonoidHom ↔
-      OMA.S_mo_32648.q G p g ∈ χ.ker.map (OMA.S_mo_32648.q G p) := by
-    rw [Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply]
-  rwa [hF] at h3
+    · rintro ⟨y, hy, he⟩
+      change χ x = 1
+      rw [← hφ x, ← he, hφ y]
+      exact hy
+    · intro hx
+      exact ⟨x, hx, rfl⟩
+  rw [← mem, ← mem, hcomm]
+  constructor
+  · intro h
+    rw [← hmap] at h
+    obtain ⟨z, hz, he⟩ := h
+    exact F.injective he ▸ hz
+  · intro h
+    rw [← hmap]
+    exact ⟨_, h, rfl⟩

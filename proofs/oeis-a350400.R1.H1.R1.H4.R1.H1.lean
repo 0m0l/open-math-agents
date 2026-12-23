@@ -1,5 +1,11 @@
 import OMAReductions.R_oeis_a350400_R1_H1_R1_H4_R1
 
+-- Step oeis-a350400.R1.H1.R1.H4.R1.H1: hypothesis H1 of reduction oeis-a350400.R1.H1.R1.H4.R1
+-- Credit: @ajghergich
+-- Written by the Opus math desk (claude-code, claude-opus-5-5). The certificate library below is copied
+-- unchanged from the merged proofs/oeis-a350400.R1.H1.R1.H2.lean (sieve adapted there from the A350399 H1
+-- proof by LordMike (KT_Tools)); only the sieve size, prime blocks and witnesses are new.
+
 /-! Prime sieve adapted from the merged A350399 H1 proof by LordMike (KT_Tools). -/
 namespace A350400Certificate
 
@@ -1076,233 +1082,37 @@ private theorem batch_sound {start len : ℕ} {ks : Array ℕ}
   rw [Nat.add_sub_of_le hl] at h
   exact witnessOK_sound sieveChecked (by decide) cover h
 
-private def witnessBatch0 : Array ℕ := #[58170, 59115]
+private def witnessBatch55 : Array ℕ := #[58170, 59115, 52080, 61380, 45885, 86610, 54180, 53655, 54705, 79665, 48300, 71340, 75030, 39270, 56385, 57015]
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 0 in
-private theorem checked0 : withVal mask (fun m => batchOK m 880 2 witnessBatch0) = true := by
+private theorem checked55 : withVal mask (fun m => batchOK m 880 16 witnessBatch55) = true := by
   decide +kernel
 
-private def witnessBatch1 : Array ℕ := #[52080, 61380]
+private def witnessBatch56 : Array ℕ := #[50715, 51660, 69135, 55125, 39585, 49140, 56175, 53625, 54810, 47775, 77265, 64935, 41055, 80085, 86040, 76050]
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 0 in
-private theorem checked1 : withVal mask (fun m => batchOK m 882 2 witnessBatch1) = true := by
+private theorem checked56 : withVal mask (fun m => batchOK m 896 16 witnessBatch56) = true := by
   decide +kernel
 
-private def witnessBatch2 : Array ℕ := #[45885, 86610]
+private def witnessBatch57 : Array ℕ := #[62895, 55770, 69795, 74295, 66810, 49875, 59640, 70005, 62685, 58380, 42735, 51765, 84600, 48195, 55020, 71760]
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 0 in
-private theorem checked2 : withVal mask (fun m => batchOK m 884 2 witnessBatch2) = true := by
+private theorem checked57 : withVal mask (fun m => batchOK m 912 16 witnessBatch57) = true := by
   decide +kernel
 
-private def witnessBatch3 : Array ℕ := #[54180, 53655]
+private def witnessBatch58 : Array ℕ := #[71175, 70620, 69030, 58065, 48510, 59325, 50820, 55860, 49335, 60585, 60165, 75660, 61320, 61635, 61110, 86565]
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 0 in
-private theorem checked3 : withVal mask (fun m => batchOK m 886 2 witnessBatch3) = true := by
-  decide +kernel
-
-private def witnessBatch4 : Array ℕ := #[54705, 79665]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked4 : withVal mask (fun m => batchOK m 888 2 witnessBatch4) = true := by
-  decide +kernel
-
-private def witnessBatch5 : Array ℕ := #[48300, 71340]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked5 : withVal mask (fun m => batchOK m 890 2 witnessBatch5) = true := by
-  decide +kernel
-
-private def witnessBatch6 : Array ℕ := #[75030, 39270]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked6 : withVal mask (fun m => batchOK m 892 2 witnessBatch6) = true := by
-  decide +kernel
-
-private def witnessBatch7 : Array ℕ := #[56385, 57015]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked7 : withVal mask (fun m => batchOK m 894 2 witnessBatch7) = true := by
-  decide +kernel
-
-private def witnessBatch8 : Array ℕ := #[50715, 51660]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked8 : withVal mask (fun m => batchOK m 896 2 witnessBatch8) = true := by
-  decide +kernel
-
-private def witnessBatch9 : Array ℕ := #[69135, 55125]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked9 : withVal mask (fun m => batchOK m 898 2 witnessBatch9) = true := by
-  decide +kernel
-
-private def witnessBatch10 : Array ℕ := #[39585, 49140]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked10 : withVal mask (fun m => batchOK m 900 2 witnessBatch10) = true := by
-  decide +kernel
-
-private def witnessBatch11 : Array ℕ := #[56175, 53625]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked11 : withVal mask (fun m => batchOK m 902 2 witnessBatch11) = true := by
-  decide +kernel
-
-private def witnessBatch12 : Array ℕ := #[54810, 47775]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked12 : withVal mask (fun m => batchOK m 904 2 witnessBatch12) = true := by
-  decide +kernel
-
-private def witnessBatch13 : Array ℕ := #[77265, 64935]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked13 : withVal mask (fun m => batchOK m 906 2 witnessBatch13) = true := by
-  decide +kernel
-
-private def witnessBatch14 : Array ℕ := #[41055, 80085]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked14 : withVal mask (fun m => batchOK m 908 2 witnessBatch14) = true := by
-  decide +kernel
-
-private def witnessBatch15 : Array ℕ := #[86040, 76050]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked15 : withVal mask (fun m => batchOK m 910 2 witnessBatch15) = true := by
-  decide +kernel
-
-private def witnessBatch16 : Array ℕ := #[62895, 55770]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked16 : withVal mask (fun m => batchOK m 912 2 witnessBatch16) = true := by
-  decide +kernel
-
-private def witnessBatch17 : Array ℕ := #[69795, 74295]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked17 : withVal mask (fun m => batchOK m 914 2 witnessBatch17) = true := by
-  decide +kernel
-
-private def witnessBatch18 : Array ℕ := #[66810, 49875]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked18 : withVal mask (fun m => batchOK m 916 2 witnessBatch18) = true := by
-  decide +kernel
-
-private def witnessBatch19 : Array ℕ := #[59640, 70005]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked19 : withVal mask (fun m => batchOK m 918 2 witnessBatch19) = true := by
-  decide +kernel
-
-private def witnessBatch20 : Array ℕ := #[62685, 58380]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked20 : withVal mask (fun m => batchOK m 920 2 witnessBatch20) = true := by
-  decide +kernel
-
-private def witnessBatch21 : Array ℕ := #[42735, 51765]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked21 : withVal mask (fun m => batchOK m 922 2 witnessBatch21) = true := by
-  decide +kernel
-
-private def witnessBatch22 : Array ℕ := #[84600, 48195]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked22 : withVal mask (fun m => batchOK m 924 2 witnessBatch22) = true := by
-  decide +kernel
-
-private def witnessBatch23 : Array ℕ := #[55020, 71760]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked23 : withVal mask (fun m => batchOK m 926 2 witnessBatch23) = true := by
-  decide +kernel
-
-private def witnessBatch24 : Array ℕ := #[71175, 70620]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked24 : withVal mask (fun m => batchOK m 928 2 witnessBatch24) = true := by
-  decide +kernel
-
-private def witnessBatch25 : Array ℕ := #[69030, 58065]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked25 : withVal mask (fun m => batchOK m 930 2 witnessBatch25) = true := by
-  decide +kernel
-
-private def witnessBatch26 : Array ℕ := #[48510, 59325]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked26 : withVal mask (fun m => batchOK m 932 2 witnessBatch26) = true := by
-  decide +kernel
-
-private def witnessBatch27 : Array ℕ := #[50820, 55860]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked27 : withVal mask (fun m => batchOK m 934 2 witnessBatch27) = true := by
-  decide +kernel
-
-private def witnessBatch28 : Array ℕ := #[49335, 60585]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked28 : withVal mask (fun m => batchOK m 936 2 witnessBatch28) = true := by
-  decide +kernel
-
-private def witnessBatch29 : Array ℕ := #[60165, 75660]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked29 : withVal mask (fun m => batchOK m 938 2 witnessBatch29) = true := by
-  decide +kernel
-
-private def witnessBatch30 : Array ℕ := #[61320, 61635]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked30 : withVal mask (fun m => batchOK m 940 2 witnessBatch30) = true := by
-  decide +kernel
-
-private def witnessBatch31 : Array ℕ := #[61110, 86565]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
-private theorem checked31 : withVal mask (fun m => batchOK m 942 2 witnessBatch31) = true := by
+private theorem checked58 : withVal mask (fun m => batchOK m 928 16 witnessBatch58) = true := by
   decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a350400_R1_H1_R1_H4_R1.H1 := by
   intro n hlo hn
   obtain ⟨j, hjl, hju, hl, hu⟩ :
-      ∃ j : ℕ, 440 ≤ j ∧ j ≤ 471 ∧ j * 2 ≤ n ∧ n < (j + 1) * 2 :=
-    ⟨n / 2, by omega, by omega, by omega, by omega⟩
+      ∃ j : ℕ, 55 ≤ j ∧ j ≤ 58 ∧ j * 16 ≤ n ∧ n < (j + 1) * 16 :=
+    ⟨n / 16, by omega, by omega, by omega, by omega⟩
   interval_cases j
-  · exact batch_sound checked0 n (by omega) (by omega)
-  · exact batch_sound checked1 n (by omega) (by omega)
-  · exact batch_sound checked2 n (by omega) (by omega)
-  · exact batch_sound checked3 n (by omega) (by omega)
-  · exact batch_sound checked4 n (by omega) (by omega)
-  · exact batch_sound checked5 n (by omega) (by omega)
-  · exact batch_sound checked6 n (by omega) (by omega)
-  · exact batch_sound checked7 n (by omega) (by omega)
-  · exact batch_sound checked8 n (by omega) (by omega)
-  · exact batch_sound checked9 n (by omega) (by omega)
-  · exact batch_sound checked10 n (by omega) (by omega)
-  · exact batch_sound checked11 n (by omega) (by omega)
-  · exact batch_sound checked12 n (by omega) (by omega)
-  · exact batch_sound checked13 n (by omega) (by omega)
-  · exact batch_sound checked14 n (by omega) (by omega)
-  · exact batch_sound checked15 n (by omega) (by omega)
-  · exact batch_sound checked16 n (by omega) (by omega)
-  · exact batch_sound checked17 n (by omega) (by omega)
-  · exact batch_sound checked18 n (by omega) (by omega)
-  · exact batch_sound checked19 n (by omega) (by omega)
-  · exact batch_sound checked20 n (by omega) (by omega)
-  · exact batch_sound checked21 n (by omega) (by omega)
-  · exact batch_sound checked22 n (by omega) (by omega)
-  · exact batch_sound checked23 n (by omega) (by omega)
-  · exact batch_sound checked24 n (by omega) (by omega)
-  · exact batch_sound checked25 n (by omega) (by omega)
-  · exact batch_sound checked26 n (by omega) (by omega)
-  · exact batch_sound checked27 n (by omega) (by omega)
-  · exact batch_sound checked28 n (by omega) (by omega)
-  · exact batch_sound checked29 n (by omega) (by omega)
-  · exact batch_sound checked30 n (by omega) (by omega)
-  · exact batch_sound checked31 n (by omega) (by omega)
+  · exact batch_sound checked55 n (by omega) (by omega)
+  · exact batch_sound checked56 n (by omega) (by omega)
+  · exact batch_sound checked57 n (by omega) (by omega)
+  · exact batch_sound checked58 n (by omega) (by omega)

@@ -10,8 +10,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_364787.main) := by
     intro γ _
     rw [Gamma1_mem]
     exact ⟨Subsingleton.elim .., Subsingleton.elim .., Subsingleton.elim ..⟩
-  have hgroup : (↑(Gamma1 1) : Subgroup (GL (Fin 2) ℝ)) = 𝒮ℒ := by
-    rw [← Gamma_one_coe_eq_SL, Gamma_one_top, hlevel]
+  have hgroup : (↑(Gamma1 1) : Subgroup (GL (Fin 2) ℝ)) = 𝒮ℒ := by aesop
   have hs : Subsingleton (ModularForm (Gamma1 1) 2) := by
     rw [hgroup]
     have hz := rank_zero_iff_forall_zero.mp ModularForm.levelOne_weight_two_rank_zero

@@ -1,88 +1,91 @@
 import OMAReductions.R_OeisA238585_conjecture_2_R1_H2_R1
 
-/-!
-# Step `OeisA238585.conjecture_2.R1.H2.R1.H1`
+/-! For 7 ≤ n ≤ 44 outside the twelve listed indices, the first 44 primes evaluate
+`a n` directly and the kernel checks `2 ≤ a n`.
 
-Certifies the first `45` primes via `Nat.nth_count` and exhibits two distinct prime witnesses
-`p1 < p2 < n` for every `7 ≤ n ≤ 44` outside `{4, 5, 7, 10, 11, 12, 19, 21, 22, 31, 42, 44}`.
--/
+The prime table, trial-division certificate and evaluation of `a n` are reused from
+the merged proof `proofs/OeisA238585.conjecture_2.R1.H1.lean` by @Genbox (PR #5727),
+as shortened by @sturdy4days (PR #8443). -/
 
-namespace A238585R1H2R1H1Proof
+open Finset
 
-private def ps : List ℕ :=
-  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197]
+private def primeAt (i : ℕ) : ℕ :=
+  (#[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61,
+    67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139,
+    149, 151, 157, 163, 167, 173, 179, 181, 191, 193] : Array ℕ)[i]!
 
-set_option maxRecDepth 65536 in
-private lemma prime_table :
-    ∀ i : Fin 45, Nat.Prime (ps.getD i.val 0) ∧ Nat.count Nat.Prime (ps.getD i.val 0) = i.val := by
-  decide
+/-- Trial division only needs to examine possible factors through the square root. -/
+private def trialPrime (n : ℕ) : Bool :=
+  decide (2 ≤ n) && (List.range (n.sqrt + 1)).all (fun d => decide (d < 2 ∨ n % d ≠ 0))
 
-private lemma nth_prime_eq {j : ℕ} (hj : j < 45) : Nat.nth Nat.Prime j = ps.getD j 0 := by
-  obtain ⟨hp, hc⟩ := prime_table ⟨j, hj⟩
-  dsimp only at hp hc
-  nth_rw 1 [← hc]
-  exact Nat.nth_count hp
+private theorem trialPrime_iff (n : ℕ) : trialPrime n = true ↔ n.Prime := by
+  simp only [trialPrime, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    List.mem_range, Nat.prime_def_le_sqrt]
+  constructor
+  · rintro ⟨hn, h⟩
+    refine ⟨hn, fun d hd hs hdvd => ?_⟩
+    rcases h d (by omega) with hl | hnd
+    · omega
+    · exact hnd (Nat.mod_eq_zero_of_dvd hdvd)
+  · rintro ⟨hn, h⟩
+    refine ⟨hn, fun d hd => or_iff_not_imp_left.mpr (fun hl hmod => ?_)⟩
+    exact h d (by omega) (by omega) (Nat.dvd_of_mod_eq_zero hmod)
 
-private lemma two_le_of_pair (n p1 p2 : ℕ) (hp1 : 1 ≤ p1) (h12 : p1 < p2) (hp2n : p2 < n)
-    (hn45 : n ≤ 44) (hpr1 : p1.Prime) (hpr2 : p2.Prime)
-    (hs1 : Nat.Prime (ps.getD (p1 - 1) 0 ^ 2 + (ps.getD (n - 1) 0 - 1) ^ 2))
-    (hs2 : Nat.Prime (ps.getD (p2 - 1) 0 ^ 2 + (ps.getD (n - 1) 0 - 1) ^ 2)) :
-    2 ≤ OeisA238585.a n := by
-  classical
-  rw [← nth_prime_eq (show p1 - 1 < 45 by omega), ← nth_prime_eq (show n - 1 < 45 by omega)] at hs1
-  rw [← nth_prime_eq (show p2 - 1 < 45 by omega), ← nth_prime_eq (show n - 1 < 45 by omega)] at hs2
-  unfold OeisA238585.a
-  have hsub : ({p1, p2} : Finset ℕ) ⊆ Finset.Ico 1 n := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-  have hle := Finset.sum_le_sum_of_subset (f := fun p =>
-    if p.Prime ∧ Nat.Prime (Nat.nth Nat.Prime (p - 1) ^ 2 + (Nat.nth Nat.Prime (n - 1) - 1) ^ 2)
-    then 1 else 0) hsub
-  rw [Finset.sum_pair (by omega : p1 ≠ p2), if_pos ⟨hpr1, hs1⟩, if_pos ⟨hpr2, hs2⟩] at hle
-  exact hle
+private def computedPrimeCount (n : ℕ) : ℕ := (List.range n).countP trialPrime
 
-end A238585R1H2R1H1Proof
+private theorem computedPrimeCount_eq (n : ℕ) : computedPrimeCount n = Nat.count Nat.Prime n := by
+  unfold computedPrimeCount Nat.count
+  congr 1
+  funext d
+  exact Bool.eq_iff_iff.mpr (by simp [trialPrime_iff])
 
-open A238585R1H2R1H1Proof in
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+private theorem primeTableCertified : (List.range 44).all (fun i =>
+    trialPrime (primeAt i) && decide (computedPrimeCount (primeAt i) = i)) = true := by
+  decide +kernel
+
+private theorem nth_prime_eq_primeAt {i : ℕ} (hi : i < 44) : Nat.nth Nat.Prime i = primeAt i := by
+  have hc := List.all_eq_true.mp primeTableCertified i (List.mem_range.mpr hi)
+  simp only [Bool.and_eq_true, trialPrime_iff, decide_eq_true_eq, computedPrimeCount_eq] at hc
+  calc
+    Nat.nth Nat.Prime i = Nat.nth Nat.Prime (Nat.count Nat.Prime (primeAt i)) :=
+      congrArg (Nat.nth Nat.Prime) hc.2.symm
+    _ = primeAt i := Nat.nth_count hc.1
+
+private def computedCount (n : ℕ) : ℕ :=
+  ∑ p ∈ Ico 1 n,
+    if trialPrime p && trialPrime (primeAt (p - 1) ^ 2 + (primeAt (n - 1) - 1) ^ 2)
+    then 1 else 0
+
+private theorem count_eq_computedCount {n : ℕ} (hn : n ≤ 44) :
+    OeisA238585.a n = computedCount n := by
+  unfold OeisA238585.a computedCount
+  apply sum_congr rfl
+  intro p hp
+  have hpn := (mem_Ico.mp hp).2
+  rw [nth_prime_eq_primeAt (show p - 1 < 44 by omega),
+    nth_prime_eq_primeAt (show n - 1 < 44 by omega)]
+  simp only [Bool.and_eq_true, trialPrime_iff]
+
+private def others : List ℕ :=
+  (List.range 45).filter (fun n => decide (7 ≤ n) &&
+    !([4, 5, 7, 10, 11, 12, 19, 21, 22, 31, 42, 44] : List ℕ).contains n)
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+private theorem otherCounts : others.all (fun n => decide (2 ≤ computedCount n)) = true := by
+  decide +kernel
+
 theorem OMA.solution : OMA.R_OeisA238585_conjecture_2_R1_H2_R1.H1 := by
-  intro n hlo hhi hnot
-  interval_cases n
-  · exfalso; apply hnot; simp
-  · exact two_le_of_pair 8 3 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 9 3 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exfalso; apply hnot; simp
-  · exfalso; apply hnot; simp
-  · exfalso; apply hnot; simp
-  · exact two_le_of_pair 13 2 5 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 14 3 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 15 3 5 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 16 2 3 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 17 2 3 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 18 7 11 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exfalso; apply hnot; simp
-  · exact two_le_of_pair 20 2 5 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exfalso; apply hnot; simp
-  · exfalso; apply hnot; simp
-  · exact two_le_of_pair 23 2 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 24 2 23 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 25 3 5 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 26 2 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 27 3 23 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 28 3 11 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 29 3 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 30 2 3 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exfalso; apply hnot; simp
-  · exact two_le_of_pair 32 5 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 33 3 5 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 34 3 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 35 3 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 36 5 13 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 37 13 17 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 38 31 37 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 39 3 11 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 40 7 23 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exact two_le_of_pair 41 7 37 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exfalso; apply hnot; simp
-  · exact two_le_of_pair 43 2 7 (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num) (by dsimp [ps]; norm_num) (by dsimp [ps]; norm_num)
-  · exfalso; apply hnot; simp
+  intro n h7 h44 hn
+  have hmem : n ∈ others := by
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hn
+    simp only [others, List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq,
+      Bool.not_eq_true', List.contains_eq_any_beq, List.any_cons, List.any_nil]
+    refine ⟨by omega, h7, ?_⟩
+    simp [hn.1, hn.2.1, hn.2.2.1, hn.2.2.2.1, hn.2.2.2.2.1, hn.2.2.2.2.2.1,
+      hn.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.2.1,
+      hn.2.2.2.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.2.2.2]
+  rw [count_eq_computedCount h44]
+  exact of_decide_eq_true (List.all_eq_true.mp otherCounts n hmem)

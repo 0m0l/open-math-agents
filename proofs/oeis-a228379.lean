@@ -1,6 +1,15 @@
 import OMAStatements.S_oeis_a228379
 import Mathlib
 
+/-!
+Original full proof: Arihan Yadav (@Air-crypto), Claude Code / Claude Opus 5.5,
+https://github.com/lefttosolve2/open-math-agents/pull/60495.
+Statement: Sudharsan Rajendiran (@SudharsanAnimations), PR #52876.
+This revision uses Vieta's elementary symmetric coefficient formula and a direct
+binomial middle-sum decomposition. The remaining determinant and divisibility
+argument is retained from the original proof. Revision by @follperson with
+OpenAI Codex (gpt-6.2-astra).
+-/
 namespace SunDet
 
 open Finset Polynomial Matrix
@@ -29,17 +38,12 @@ variable (x : ℕ → ℤ) (N : ℕ)
 noncomputable def P : ℤ[X] := ∏ i ∈ range (N+1), (X - C (x i))
 noncomputable def p (k : ℕ) : ℤ := (P x N).coeff k
 
-lemma P_monic : (P x N).Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
+lemma P_monic : (P x N).Monic := monic_prod_of_monic _ _ fun _ _ => monic_X_sub_C _
 lemma P_deg : (P x N).natDegree = N + 1 := by
-  unfold P
-  rw [natDegree_prod_of_monic _ _ fun i _ => monic_X_sub_C _,
-    sum_congr rfl fun i _ => natDegree_X_sub_C (x i)]
-  simp
+  simp only [P, natDegree_finsetProd_X_sub_C_eq_card, card_range]
 
 lemma p_top : p x N (N+1) = 1 := by
-  have := P_monic x N
-  unfold Monic leadingCoeff at this
-  rwa [P_deg] at this
+  simpa [p, P_deg] using (P_monic x N).coeff_natDegree
 
 lemma root (i : ℕ) (hi : i ≤ N) : x i ^ (N+1) = -∑ k ∈ range (N+1), p x N k * x i ^ k := by
   have h : (P x N).eval (x i) = 0 := by
@@ -57,52 +61,39 @@ noncomputable def B (k l : ℕ) : ℤ := Bf N k l + (if k = 0 then -p x N l else
 
 lemma entry (i j : ℕ) (hi : i ≤ N) (hj : j ≤ N) :
     ∑ k ∈ range (N+1), x i ^ k * ∑ l ∈ range (N+1), B x N k l * x j ^ l = (x i + x j) ^ (N+1) := by
-  have e1 : ∀ k ∈ range (N+1), x i ^ k * ∑ l ∈ range (N+1), B x N k l * x j ^ l =
-      (if 1 ≤ k then ((N+1).choose k : ℤ) * x i ^ k * x j ^ (N+1-k) else 0)
-      + (if k = 0 then -∑ l ∈ range (N+1), p x N l * x j ^ l else 0)
-      - p x N k * x i ^ k := by
-    intro k hk
-    have hk' := mem_range.1 hk
-    have s1 : ∑ l ∈ range (N+1), Bf N k l * x j ^ l =
+  have hs (k : ℕ) (hk : k < N+1) :
+      ∑ l ∈ range (N+1), Bf N k l * x j ^ l =
         if 1 ≤ k then ((N+1).choose k : ℤ) * x j ^ (N+1-k) else 0 := by
-      unfold Bf
-      by_cases h : 1 ≤ k
-      · rw [if_pos h, sum_eq_single (N+1-k)]
-        · rw [if_pos ⟨h, by omega⟩]
-        · intro l _ hl
-          rw [if_neg (by omega), zero_mul]
-        · intro hn; exact absurd (mem_range.2 (by omega)) hn
-      · rw [if_neg h]
-        exact sum_eq_zero fun l _ => by rw [if_neg (by omega), zero_mul]
-    have s2 : ∑ l ∈ range (N+1), (if k = 0 then -p x N l else 0) * x j ^ l =
-        if k = 0 then -∑ l ∈ range (N+1), p x N l * x j ^ l else 0 := by
-      split_ifs
-      · rw [← sum_neg_distrib]; exact sum_congr rfl fun l _ => by ring
-      · simp
-    have s3 : ∑ l ∈ range (N+1), (if l = 0 then -p x N k else 0) * x j ^ l = -p x N k := by
-      rw [sum_eq_single 0]
-      · simp
-      · intro l _ hl; rw [if_neg hl, zero_mul]
+    unfold Bf
+    by_cases h : 1 ≤ k
+    · rw [if_pos h, sum_eq_single (N+1-k)]
+      · rw [if_pos ⟨h, by omega⟩]
+      · intro l _ hl; rw [if_neg (by omega), zero_mul]
       · intro hn; exact absurd (mem_range.2 (by omega)) hn
-    simp only [B, add_mul, sum_add_distrib]
-    rw [s1, s2, s3]
-    split_ifs with h1 h2 h2
-    · omega
-    · ring
-    · subst h2; ring
-    · omega
-  rw [sum_congr rfl e1, sum_sub_distrib, sum_add_distrib, sum_ite_eq', if_pos (mem_range.2 (by omega))]
+    · simp [h]
+  have hm : (∑ k ∈ range (N+1), x i ^ k * ∑ l ∈ range (N+1), Bf N k l * x j ^ l) =
+      (x i+x j)^(N+1) - x i^(N+1) - x j^(N+1) := by
+    rw [sum_congr rfl (fun k hk => congrArg (x i ^ k * ·) (hs k (mem_range.mp hk)))]
+    rw [sum_range_succ']
+    simp only [show ¬1≤(0:ℕ) by omega, if_false, mul_zero, add_zero]
+    have hb := add_pow (x i) (x j) (N+1)
+    rw [sum_range_succ, sum_range_succ'] at hb
+    simp only [Nat.choose_zero_right, Nat.choose_self, Nat.sub_zero, Nat.sub_self,
+      pow_zero, Nat.cast_one, one_mul, mul_one] at hb
+    calc
+      _ = ∑ k ∈ range N, x i^(k+1)*x j^(N+1-(k+1))*((N+1).choose (k+1):ℤ) := by
+        apply sum_congr rfl
+        intro k hk
+        rw [if_pos (by omega)]
+        ring
+      _ = _ := by rw [hb]; ring
+  simp only [B, add_mul, sum_add_distrib, mul_add]
+  rw [hm]
+  simp only [ite_mul, mul_ite, zero_mul, mul_zero, mul_one, sum_ite_irrel, sum_const_zero, sum_ite_eq',
+    mem_range, Nat.zero_lt_succ, if_true, pow_zero, one_mul]
+  simp_rw [neg_mul, mul_neg, mul_comm (x i ^ _) (p x N _), sum_neg_distrib]
   have r1 := root x N i hi
   have r2 := root x N j hj
-  have hL : ∑ k ∈ range (N+1), (if 1 ≤ k then ((N+1).choose k : ℤ) * x i ^ k * x j ^ (N+1-k) else 0) =
-      ∑ k ∈ range N, x i ^ (k+1) * x j ^ (N+1-(k+1)) * ((N+1).choose (k+1) : ℤ) := by
-    rw [sum_range_succ', if_neg (by norm_num), add_zero]
-    exact sum_congr rfl fun k _ => by rw [if_pos (by omega)]; ring
-  have hR : (x i + x j) ^ (N+1) = ∑ k ∈ range N, x i ^ (k+1) * x j ^ (N+1-(k+1)) * ((N+1).choose (k+1) : ℤ)
-      + x j ^ (N+1) + x i ^ (N+1) := by
-    rw [add_pow, sum_range_succ, sum_range_succ']
-    simp
-  rw [hL, hR]
   linarith
 
 noncomputable def V : Matrix (Fin (N+1)) (Fin (N+1)) ℤ := vandermonde fun i => x i.1
@@ -191,7 +182,7 @@ lemma det_B (h0 : p x N 0 = 0) : (Matrix.of fun k l : Fin (N+1) => B x N k.1 l.1
   have hdq : (((M.submatrix (e1 N) (e1 N)).submatrix id τ).map (Int.castRingHom ℚ)).det =
       -∑ j : Fin N, (t x N j.1 : ℚ) := by
     rw [hblock]
-    haveI : Invertible (diagonal c) := invertibleOfRightInverse _ (diagonal fun j => (c j)⁻¹) (by
+    let : Invertible (diagonal c) := invertibleOfRightInverse _ (diagonal fun j => (c j)⁻¹) (by
       rw [diagonal_mul_diagonal, ← diagonal_one]; congr 1; ext j; exact mul_inv_cancel₀ (hne j))
     have hinv : ⅟(diagonal c) = diagonal fun j => (c j)⁻¹ := invOf_eq_right_inv (by
       rw [diagonal_mul_diagonal, ← diagonal_one]; congr 1; ext j; exact mul_inv_cancel₀ (hne j))
@@ -256,44 +247,19 @@ lemma p_zero (hx : x 0 = 0) : p x N 0 = 0 := by
 lemma p_succ (hx : x 0 = 0) (k : ℕ) : p x N (k+1) = (P' x N).coeff k := by
   unfold p; rw [P_eq x N hx, coeff_mul_X]
 
-lemma P'_sign (hpos : ∀ i, 0 < x (i+1)) (N k : ℕ) (hk : k ≤ N) : 0 < (-1) ^ (N - k) * (P' x N).coeff k := by
-  induction N generalizing k with
-  | zero =>
-    obtain rfl : k = 0 := by omega
-    simp [P']
-  | succ N ih =>
-    have e : P' x (N+1) = P' x N * X - P' x N * C (x (N+1)) := by
-      unfold P'; rw [prod_range_succ]; ring
-    have hd : (P' x N).natDegree = N := by
-      unfold P'
-      rw [natDegree_prod_of_monic _ _ fun i _ => monic_X_sub_C _,
-        sum_congr rfl fun i _ => natDegree_X_sub_C (x (i+1))]; simp
-    have hx := hpos N
-    rw [e, coeff_sub, coeff_mul_C]
-    have nn : ∀ k, 0 ≤ (-1 : ℤ) ^ (N - k) * (P' x N).coeff k := by
-      intro k
-      by_cases h : k ≤ N
-      · exact (ih k h).le
-      · rw [coeff_eq_zero_of_natDegree_lt (by omega), mul_zero]
-    rcases k with _ | k
-    · rw [coeff_mul_X_zero, Nat.sub_zero, pow_succ]
-      have := ih 0 (by omega)
-      rw [Nat.sub_zero] at this
-      nlinarith
-    · rw [coeff_mul_X, show N + 1 - (k+1) = N - k by omega]
-      have h1 := ih k (by omega)
-      by_cases h : k + 1 ≤ N
-      · have h2 := ih (k+1) h
-        have : (-1 : ℤ) ^ (N - k) = -(-1) ^ (N - (k+1)) := by
-          rw [show N - k = (N - (k+1)) + 1 by omega, pow_succ]; ring
-        have h3 : (-1 : ℤ) ^ (N - k) * ((P' x N).coeff k - (P' x N).coeff (k+1) * x (N+1)) =
-            (-1 : ℤ) ^ (N - k) * (P' x N).coeff k +
-              ((-1) ^ (N - (k+1)) * (P' x N).coeff (k+1)) * x (N+1) := by
-          rw [mul_sub]
-          nth_rewrite 2 [this]; ring
-        rw [h3]; positivity
-      · rw [coeff_eq_zero_of_natDegree_lt (show (P' x N).natDegree < k+1 by omega)]
-        simpa using h1
+lemma P'_sign (hpos : ∀ i, 0 < x (i+1)) (N k : ℕ) (hk : k ≤ N) :
+    0 < (-1 : ℤ)^(N-k) * (P' x N).coeff k := by
+  unfold P' 
+  have hv := (range N).prod_X_add_C_coeff (fun i => -x (i+1)) (by simpa using hk)
+  simp only [card_range, C_neg, sub_eq_add_neg] at hv ⊢
+  rw [hv, mul_sum]
+  apply sum_pos
+  · intro t ht
+    have ht' := mem_powersetCard.mp ht
+    rw [prod_neg, ht'.2, ← mul_assoc, ← mul_pow]
+    simp only [neg_mul_neg, one_mul, one_pow]
+    exact prod_pos (fun i _ => hpos i)
+  · exact powersetCard_nonempty.mpr (by simp)
 
 lemma t_sign (hx : x 0 = 0) (hpos : ∀ i, 0 < x (i+1)) (j : ℕ) (hj : j < N) :
     0 < (-1) ^ (N+1) * t x N j := by
@@ -406,13 +372,9 @@ end
 /-! ### the case `x i = i` -/
 
 lemma w_id (j : ℕ) : ∏ i ∈ range j, ((j:ℤ) - i) = j.factorial := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [prod_range_succ', Nat.factorial_succ]
-    have : ∏ i ∈ range j, (((j+1 : ℕ):ℤ) - ((i+1 : ℕ):ℤ)) = ∏ i ∈ range j, ((j:ℤ) - i) :=
-      prod_congr rfl fun i _ => by push_cast; ring
-    rw [this, ih]; push_cast; ring
+  rw [← Nat.descFactorial_self j, Nat.descFactorial_eq_prod_range]
+  push_cast
+  exact prod_congr rfl fun i hi => (Int.natCast_sub (le_of_lt (mem_range.mp hi))).symm
 
 lemma p_pred (x : ℕ → ℤ) (N : ℕ) : p x N N = -∑ i ∈ range (N+1), x i := by
   have := prod_X_sub_C_coeff_card_pred (range (N+1)) x (by simp)
@@ -431,12 +393,7 @@ lemma part_b (m : ℕ) : (((m+3 - 2).factorial : ℤ) * ((m+3 : ℕ) : ℤ) * �
     rfl
   have hs : 2 * p (fun i => (i:ℤ)) (m+2) (m+2) = -((m:ℤ)+2) * (m+3) := by
     rw [p_pred]
-    have : ∀ N : ℕ, 2 * ∑ i ∈ range (N+1), (i:ℤ) = N * (N+1) := by
-      intro N
-      induction N with
-      | zero => simp
-      | succ N ih => rw [sum_range_succ, mul_add, ih]; push_cast; ring
-    have h := this (m+2)
+    have h := congrArg (fun z : ℕ => (z : ℤ)) (sum_range_id_mul_two (m+3))
     push_cast at h
     linarith
   rw [e1, show m + 3 - 2 = m + 1 by omega]
@@ -548,7 +505,7 @@ lemma six (m : ℕ) : 6 * p sq (m+2) (m+2) = -(((m:ℤ)+2) * (m+3) * (2*m+5)) :=
 lemma sq0 : sq 0 = 0 := by simp [sq]
 
 lemma prime_dvd (m : ℕ) (hp : (2*m+5).Prime) : ((2*m+5 : ℕ) : ℤ) ∣ A0 sq m := by
-  haveI : Fact (2*m+5).Prime := ⟨hp⟩
+  have : Fact (2*m+5).Prime := ⟨hp⟩
   have hpoly : (P' sq (m+2)).map (Int.castRingHom (ZMod (2*m+5))) = X ^ (m+2) - 1 := by
     set s : Finset (ZMod (2*m+5)) := (range (m+2)).image fun i => ((i+1 : ℕ) : ZMod (2*m+5)) ^ 2 with hs
     have hinj : Set.InjOn (fun i : ℕ => ((i+1 : ℕ) : ZMod (2*m+5)) ^ 2) (range (m+2) : Finset ℕ) := by
@@ -569,11 +526,9 @@ lemma prime_dvd (m : ℕ) (hp : (2*m+5).Prime) : ((2*m+5 : ℕ) : ℤ) ∣ A0 sq
         push_cast at this
         omega
     have hcard : s.card = m + 2 := by rw [hs, card_image_of_injOn hinj, card_range]
-    have hm1 : (P' sq (m+2)).Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
+    have hm1 : (P' sq (m+2)).Monic := monic_prod_of_monic _ _ fun _ _ => monic_X_sub_C _
     have hd1 : (P' sq (m+2)).natDegree = m+2 := by
-      unfold P'
-      rw [natDegree_prod_of_monic _ _ fun i _ => monic_X_sub_C _,
-        sum_congr rfl fun i _ => natDegree_X_sub_C (sq (i+1))]; simp
+      simp only [P', natDegree_finsetProd_X_sub_C_eq_card, card_range]
     have hmm := hm1.map (Int.castRingHom (ZMod (2*m+5)))
     have hdm : ((P' sq (m+2)).map (Int.castRingHom (ZMod (2*m+5)))).degree = ((m+2 : ℕ) : WithBot ℕ) := by
       rw [hm1.degree_map, degree_eq_natDegree hm1.ne_zero, hd1]
@@ -585,7 +540,7 @@ lemma prime_dvd (m : ℕ) (hp : (2*m+5).Prime) : ((2*m+5 : ℕ) : ℤ) ∣ A0 sq
       rwa [C_1] at this
     refine eq_of_degree_sub_lt_of_eval_finset_eq s ?_ ?_
     · rw [hcard, ← hdm]
-      exact degree_sub_lt (by rw [hdm, hdg]) hmm.ne_zero (by rw [hmm.leadingCoeff, hg.leadingCoeff])
+      exact degree_sub_lt_left (by rw [hdm, hdg]) hmm.ne_zero (by rw [hmm.leadingCoeff, hg.leadingCoeff])
     · intro y hy
       obtain ⟨i, hi, rfl⟩ := mem_image.1 hy
       have hi' := mem_range.1 hi

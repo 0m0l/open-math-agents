@@ -1,127 +1,176 @@
 import OMAStatements.S_oeis_a025758
-import Mathlib
 
-namespace OMA.Helpers_a025758
-open OMA.S_oeis_a025758 PowerSeries
+namespace OMA.S_oeis_a025758
 
+noncomputable def u (r : ℚ) (n : ℕ) : ℚ := Ring.choose r n * (-25 : ℚ)^n
+noncomputable def d (n : ℕ) : ℚ := -64*u (1/5) n+16*u (2/5) n-4*u (3/5) n+u (4/5) n
 
-theorem B_pow (k : ℕ) : (PowerSeries.binomialSeries ℚ (1/5 : ℚ)) ^ k =
-    PowerSeries.binomialSeries ℚ ((k : ℚ) / 5) := by
-  induction k with
-  | zero => simp [PowerSeries.binomialSeries_zero]
-  | succ k ih =>
-    rw [pow_succ, ih, ← PowerSeries.binomialSeries_add]
-    congr 1; push_cast; ring
+lemma H_add (r s : ℚ) : H (r+s) = H r * H s := by
+  simp only [H, PowerSeries.binomialSeries_add, map_mul]
 
-theorem hT5 : T ^ 5 = 1 - 25 * X := by
-  unfold T H
-  rw [← map_pow, B_pow]
-  rw [show ((5 : ℕ) : ℚ) / 5 = ((1 : ℕ) : ℚ) by norm_num, PowerSeries.binomialSeries_nat]
-  simp only [pow_one, map_add, map_one, rescale_X, map_neg, map_ofNat]
+lemma H_one : H 1 = 1-25*PowerSeries.X := by
+  unfold H
+  rw [show (1 : ℚ) = (1 : ℕ) by rfl, PowerSeries.binomialSeries_nat]
+  simp only [pow_one, map_add, map_one, PowerSeries.rescale_X, map_neg, map_ofNat]
   ring
 
-theorem Dnum (k : ℕ) [k.AtLeastTwo] : (d⁄dX ℚ) (no_index (OfNat.ofNat k : ℚ⟦X⟧)) = 0 := by
-  rw [← map_ofNat C k]; exact derivative_C
+lemma H_const (r : ℚ) : PowerSeries.constantCoeff (H r) = 1 := by
+  simp [H, ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
 
-theorem inv5 : C (1 / 5 : ℚ) * (5 : ℚ⟦X⟧) = 1 := by
-  rw [← map_ofNat C 5, ← map_mul]; norm_num
+lemma T_pow (n : ℕ) : T^n = H ((n : ℚ)/5) := by
+  induction n with
+  | zero => simp [H]
+  | succ n ih =>
+    rw [pow_succ, ih, T, ← H_add]
+    congr 1
+    push_cast
+    ring
 
-theorem hT1 : (1 - 25 * X) * (d⁄dX ℚ) T = -5 * T := by
-  have h := congrArg (d⁄dX ℚ) hT5
-  simp only [derivative_pow, map_sub, derivative_one, Derivation.leibniz, smul_eq_mul, derivative_X,
-    Dnum] at h
-  push_cast at h
-  have h5 : (5 : ℚ⟦X⟧) * ((1 - 25 * X) * (d⁄dX ℚ) T - -5 * T) = 0 := by
-    linear_combination (-5 * (d⁄dX ℚ) T) * hT5 + T * h
-  have := congrArg (fun F => C (1 / 5 : ℚ) * F) h5
-  simp only [← mul_assoc, inv5, one_mul, mul_zero] at this
-  linear_combination this
+lemma T_five : T^5 = 1-25*PowerSeries.X := by
+  rw [T_pow]
+  norm_num only [Nat.cast_ofNat, show (5 : ℚ)/5 = 1 by norm_num]
+  exact H_one
 
-theorem cT : constantCoeff T = 1 := by
-  unfold T H
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale, coeff_zero_eq_constantCoeff_apply,
-    PowerSeries.binomialSeries_constantCoeff]
-  simp
-
-theorem hG : (4 + T) * G = 5 := by
+lemma defining_relation : (4+T)*G = 5 := by
+  have hc : PowerSeries.constantCoeff (4+T) ≠ 0 := by
+    simp only [map_add, T, H_const, map_ofNat]
+    norm_num
   unfold G
-  rw [mul_comm (5 : ℚ⟦X⟧), ← mul_assoc, PowerSeries.mul_inv_cancel, one_mul]
-  rw [map_add, cT, map_ofNat]; norm_num
+  rw [mul_left_comm, PowerSeries.mul_inv_cancel _ hc, mul_one]
 
-theorem h0 : (4 + T) * G = 5 := hG
+lemma rationalization :
+    (PowerSeries.C 205-PowerSeries.C 5*PowerSeries.X)*G =
+      PowerSeries.C 256-PowerSeries.C 64*T+PowerSeries.C 16*T^2-PowerSeries.C 4*T^3+T^4 := by
+  have hn : (4+T) ≠ 0 := by
+    intro h
+    have hc := congrArg PowerSeries.constantCoeff h
+    simp only [map_add, T, H_const, map_ofNat, map_zero] at hc
+    norm_num at hc
+  apply mul_left_cancel₀ (a := 4+T) hn
+  have hp : (4+T)*(PowerSeries.C 256-PowerSeries.C 64*T+PowerSeries.C 16*T^2-PowerSeries.C 4*T^3+T^4) =
+      5*(PowerSeries.C 205-PowerSeries.C 5*PowerSeries.X) := by
+    simp only [map_ofNat]
+    calc
+      _ = 1024+T^5 := by ring
+      _ = _ := by rw [T_five]; ring
+  rw [hp]
+  calc
+    _ = (PowerSeries.C 205-PowerSeries.C 5*PowerSeries.X)*((4+T)*G) := by ring
+    _ = _ := by rw [defining_relation]; ring
 
-theorem h1 : (1 - 25 * X) ^ 1 * (4 + T) ^ 2 * ((d⁄dX ℚ) G) = 25*T := by
-  have dh := congrArg (d⁄dX ℚ) h0
-  simp only [Derivation.leibniz, map_add, smul_eq_mul,
-    Dnum] at dh
-  push_cast at dh
-  linear_combination (1 - 25 * X) * (4 + T) * dh + (0 * (4 + T) + 5 * T) * h0 + ((4 + T) * (0) - 1 * (4 + T) * G) * hT1
+lemma coeff_H (r : ℚ) (n : ℕ) : PowerSeries.coeff n (H r) = u r n := by
+  simp [H, u]
+  ring
 
-theorem h2 : (1 - 25 * X) ^ 2 * (4 + T) ^ 3 * ((d⁄dX ℚ) ((d⁄dX ℚ) G)) = 750*T^2 + 2000*T := by
-  have dh := congrArg (d⁄dX ℚ) h1
-  simp only [Derivation.leibniz, Derivation.leibniz_pow, map_add, map_sub, smul_eq_mul,
-    nsmul_eq_mul, derivative_X, Dnum, derivative_one] at dh
-  push_cast at dh
-  linear_combination (1 - 25 * X) * (4 + T) * dh + (25 * (4 + T) + 10 * T) * h1 + ((4 + T) * (25) - 2 * (1 - 25 * X) ^ 1 * (4 + T) ^ 2 * ((d⁄dX ℚ) G)) * hT1
+lemma coefficient_relation (n : ℕ) : 205*a (n+1)-5*a n = d (n+1) := by
+  have hc := congrArg (PowerSeries.coeff (n+1)) rationalization
+  rw [T_pow 2,T_pow 3,T_pow 4] at hc
+  simp only [sub_mul,mul_assoc,map_add,map_sub,PowerSeries.coeff_C_mul,
+    PowerSeries.coeff_succ_X_mul,PowerSeries.coeff_C,Nat.add_one_ne_zero,if_false,T,coeff_H] at hc
+  norm_num at hc
+  unfold a d
+  linear_combination hc
 
-theorem h3 : (1 - 25 * X) ^ 3 * (4 + T) ^ 4 * ((d⁄dX ℚ) ((d⁄dX ℚ) ((d⁄dX ℚ) G))) = 41250*T^3 + 240000*T^2 + 360000*T := by
-  have dh := congrArg (d⁄dX ℚ) h2
-  simp only [Derivation.leibniz, Derivation.leibniz_pow, map_add, map_sub, smul_eq_mul,
-    nsmul_eq_mul, derivative_X, Dnum, derivative_one] at dh
-  push_cast at dh
-  linear_combination (1 - 25 * X) * (4 + T) * dh + (50 * (4 + T) + 15 * T) * h2 + ((4 + T) * (1500*T + 2000) - 3 * (1 - 25 * X) ^ 2 * (4 + T) ^ 3 * ((d⁄dX ℚ) ((d⁄dX ℚ) G))) * hT1
+lemma choose_step (r : ℚ) (n : ℕ) :
+    ((n : ℚ)+1)*Ring.choose r (n+1) = (r-(n : ℚ))*Ring.choose r n := by
+  have hf : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
+  apply mul_left_cancel₀ (a := (n.factorial : ℚ)) hf
+  calc
+    (n.factorial : ℚ)*(((n : ℚ)+1)*Ring.choose r (n+1)) =
+        ((n+1).factorial : ℚ)*Ring.choose r (n+1) := by
+      rw [Nat.factorial_succ]
+      push_cast
+      ring
+    _ = (descPochhammer ℤ (n+1)).smeval r := by
+      rw [Ring.descPochhammer_eq_factorial_smul_choose, nsmul_eq_mul]
+    _ = (descPochhammer ℤ n).smeval r * (r-(n : ℚ)) := by
+      rw [descPochhammer_succ_right, Polynomial.smeval_mul,
+        Polynomial.smeval_sub, Polynomial.smeval_X,
+        show (n : Polynomial ℤ) = Polynomial.C (n : ℤ) by simp,
+        Polynomial.smeval_C]
+      simp
+    _ = (n.factorial : ℚ)*((r-(n : ℚ))*Ring.choose r n) := by
+      rw [Ring.descPochhammer_eq_factorial_smul_choose, nsmul_eq_mul]
+      ring
 
-theorem h4 : (1 - 25 * X) ^ 4 * (4 + T) ^ 5 * ((d⁄dX ℚ) ((d⁄dX ℚ) ((d⁄dX ℚ) ((d⁄dX ℚ) G)))) = 3300000*T^4 + 30300000*T^3 + 94800000*T^2 + 100800000*T := by
-  have dh := congrArg (d⁄dX ℚ) h3
-  simp only [Derivation.leibniz, Derivation.leibniz_pow, map_add, map_sub, smul_eq_mul,
-    nsmul_eq_mul, derivative_X, Dnum, derivative_one] at dh
-  push_cast at dh
-  linear_combination (1 - 25 * X) * (4 + T) * dh + (75 * (4 + T) + 20 * T) * h3 + ((4 + T) * (123750*T^2 + 480000*T + 360000) - 4 * (1 - 25 * X) ^ 3 * (4 + T) ^ 4 * ((d⁄dX ℚ) ((d⁄dX ℚ) ((d⁄dX ℚ) G)))) * hT1
 
-noncomputable def th (F : ℚ⟦X⟧) : ℚ⟦X⟧ := X * (d⁄dX ℚ) F
+lemma u_step (r : ℚ) (n : ℕ) :
+    ((n : ℚ)+1)*u r (n+1) = (25*(n : ℚ)-25*r)*u r n := by
+  unfold u
+  rw [pow_succ]
+  linear_combination (-25 : ℚ)^n * (-25) * choose_step r n
 
-theorem coeff_th (F : ℚ⟦X⟧) (k : ℕ) : coeff k (th F) = (k : ℚ) * coeff k F := by
-  unfold th
-  rcases k with _ | k
-  · simp
-  · rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
+lemma u_fourth_shift (r : ℚ)
+    (hr : (5*r-1)*(5*r-2)*(5*r-3)*(5*r-4) = 0) (n : ℕ) :
+    ((n : ℚ)+4)*((n : ℚ)+3)*((n : ℚ)+2)*((n : ℚ)+1)*u r (n+4) +
+      (-100*(n : ℚ)-100)*((n : ℚ)+3)*((n : ℚ)+2)*((n : ℚ)+1)*u r (n+3) +
+      (3750*(n : ℚ)^2+3750*(n : ℚ)+1500)*((n : ℚ)+2)*((n : ℚ)+1)*u r (n+2) +
+      (-62500*(n : ℚ)^3-12500*(n : ℚ))*((n : ℚ)+1)*u r (n+1) +
+      625*(5*(n : ℚ)-1)*(5*(n : ℚ)-2)*(5*(n : ℚ)-3)*(5*(n : ℚ)-4)*u r n = 0 := by
+  have h0 := u_step r n
+  have h1 := u_step r (n+1)
+  have h2 := u_step r (n+2)
+  have h3 := u_step r (n+3)
+  push_cast at h1 h2 h3
+  linear_combination
+    ((n : ℚ)+3)*((n : ℚ)+2)*((n : ℚ)+1)*h3 +
+    ((n : ℚ)+2)*((n : ℚ)+1)*(-75*(n : ℚ)-25-25*r)*h2 +
+    ((n : ℚ)+1)*(3750*(n : ℚ)^2+3750*(n : ℚ)+1500+
+      (-75*(n : ℚ)-25-25*r)*(25*(n : ℚ)+50-25*r))*h1 +
+    (-62500*(n : ℚ)^3-12500*(n : ℚ)+
+      (3750*(n : ℚ)^2+3750*(n : ℚ)+1500+
+        (-75*(n : ℚ)-25-25*r)*(25*(n : ℚ)+50-25*r))*(25*(n : ℚ)+25-25*r))*h0 +
+    625*u r n*hr
 
-noncomputable def LG : ℚ⟦X⟧ := X ^ 0 * (C (-246 : ℚ) * th (G) + C (451 : ℚ) * th (th (G)) + C (-246 : ℚ) * th (th (th (G))) + C (41 : ℚ) * th (th (th (th (G))))) + X ^ 1 * (C (16398 : ℚ) * th (G) + C (-32799 : ℚ) * th (th (G)) + C (20502 : ℚ) * th (th (th (G))) + C (-4101 : ℚ) * th (th (th (th (G))))) + X ^ 2 * (C (-368900 : ℚ) * th (G) + C (830150 : ℚ) * th (th (G)) + C (-615100 : ℚ) * th (th (th (G))) + C (153850 : ℚ) * th (th (th (th (G))))) + X ^ 3 * (C (3073500 : ℚ) * th (G) + C (-8197750 : ℚ) * th (th (G)) + C (7687500 : ℚ) * th (th (th (G))) + C (-2566250 : ℚ) * th (th (th (th (G))))) + X ^ 4 * (C (615000 : ℚ) * G + C (-6393750 : ℚ) * th (G) + C (22434375 : ℚ) * th (th (G)) + C (-31968750 : ℚ) * th (th (th (G))) + C (16078125 : ℚ) * th (th (th (th (G))))) + X ^ 5 * (C (-15000 : ℚ) * G + C (-156250 : ℚ) * th (G) + C (-546875 : ℚ) * th (th (G)) + C (-781250 : ℚ) * th (th (th (G))) + C (-390625 : ℚ) * th (th (th (th (G)))))
+lemma d_fourth_shift (n : ℕ) :
+    ((n : ℚ)+4)*((n : ℚ)+3)*((n : ℚ)+2)*((n : ℚ)+1)*d (n+4) +
+      (-100*(n : ℚ)-100)*((n : ℚ)+3)*((n : ℚ)+2)*((n : ℚ)+1)*d (n+3) +
+      (3750*(n : ℚ)^2+3750*(n : ℚ)+1500)*((n : ℚ)+2)*((n : ℚ)+1)*d (n+2) +
+      (-62500*(n : ℚ)^3-12500*(n : ℚ))*((n : ℚ)+1)*d (n+1) +
+      625*(5*(n : ℚ)-1)*(5*(n : ℚ)-2)*(5*(n : ℚ)-3)*(5*(n : ℚ)-4)*d n = 0 := by
+  have h1 := u_fourth_shift (1/5) (by norm_num) n
+  have h2 := u_fourth_shift (2/5) (by norm_num) n
+  have h3 := u_fourth_shift (3/5) (by norm_num) n
+  have h4 := u_fourth_shift (4/5) (by norm_num) n
+  unfold d
+  linear_combination -64*h1+16*h2-4*h3+h4
 
-theorem LG_mul : (1 - 25 * X) ^ 4 * (4 + T) ^ 5 * LG = (1 - 25 * X) ^ 4 * (4 + T) ^ 5 * (768000 * X ^ 4) := by
-  unfold LG th
-  simp only [Derivation.leibniz, map_add, smul_eq_mul, derivative_X, map_neg, map_ofNat,
-    pow_zero, one_mul, mul_one]
-  linear_combination (-5859375000*T^4*X^9 + 241171875000*T^4*X^8 - 38493750000*T^4*X^7 + 2307750000*T^4*X^6 - 61515000*T^4*X^5 + 615000*T^4*X^4 - 93750000000*T^3*X^9 + 3858750000000*T^3*X^8 - 615900000000*T^3*X^7 + 36924000000*T^3*X^6 - 984240000*T^3*X^5 + 9840000*T^3*X^4 - 562500000000*T^2*X^9 + 23152500000000*T^2*X^8 - 3695400000000*T^2*X^7 + 221544000000*T^2*X^6 - 5905440000*T^2*X^5 + 59040000*T^2*X^4 - 1500000000000*T*X^9 + 61740000000000*T*X^8 - 9854400000000*T*X^7 + 590784000000*T*X^6 - 15747840000*T*X^5 + 157440000*T*X^4 - 1500000000000*X^9 + 61740000000000*X^8 - 9854400000000*X^7 + 590784000000*X^6 - 15747840000*X^5 + 157440000*X^4) * h0 + (29296875000*T^3*X^9 - 5859375000*T^3*X^8 + 468750000*T^3*X^7 - 18750000*T^3*X^6 + 375000*T^3*X^5 - 3000*T^3*X^4 + 351562500000*T^2*X^9 - 70312500000*T^2*X^8 + 5625000000*T^2*X^7 - 225000000*T^2*X^6 + 4500000*T^2*X^5 - 36000*T^2*X^4 + 1406250000000*T*X^9 - 281250000000*T*X^8 + 22500000000*T*X^7 - 900000000*T*X^6 + 18000000*T*X^5 - 144000*T*X^4 + 1875000000000*X^9 - 375000000000*X^8 + 30000000000*X^7 - 1200000000*X^6 + 24000000*X^5 - 192000*X^4) * h1 + (-3515625000*T^2*X^9 + 24703125000*T^2*X^8 - 3896250000*T^2*X^7 + 232650000*T^2*X^6 - 6189000*T^2*X^5 + 61800*T^2*X^4 - 28125000000*T*X^9 + 197625000000*T*X^8 - 31170000000*T*X^7 + 1861200000*T*X^6 - 49512000*T*X^5 + 494400*T*X^4 - 56250000000*X^9 + 395250000000*X^8 - 62340000000*X^7 + 3722400000*X^6 - 99024000*X^5 + 988800*X^4) * h2 + (78125000*T*X^9 - 1615625000*T*X^8 + 257250000*T*X^7 - 15410000*T*X^6 + 410600*T*X^5 - 4104*T*X^4 + 312500000*X^9 - 6462500000*X^8 + 1029000000*X^7 - 61640000*X^6 + 1642400*X^5 - 16416*X^4) * h3 + (-390625*X^9 + 16078125*X^8 - 2566250*X^7 + 153850*X^6 - 4101*X^5 + 41*X^4) * h4 + (-300000000000*X^8 + 48000000000*X^7 - 2880000000*X^6 + 76800000*X^5 - 768000*X^4) * hT5
+lemma d_recurrence (n : ℕ) (hn : 4 ≤ n) :
+    (n : ℚ)*((n : ℚ)-1)*((n : ℚ)-2)*((n : ℚ)-3)*d n +
+      (300-100*(n : ℚ))*((n : ℚ)-1)*((n : ℚ)-2)*((n : ℚ)-3)*d (n-1) +
+      (3750*(n : ℚ)^2-26250*(n : ℚ)+46500)*((n : ℚ)-2)*((n : ℚ)-3)*d (n-2) +
+      (-62500*(n : ℚ)^3+750000*(n : ℚ)^2-3012500*(n : ℚ)+4050000)*((n : ℚ)-3)*d (n-3) +
+      625*(5*(n : ℚ)-21)*(5*(n : ℚ)-22)*(5*(n : ℚ)-23)*(5*(n : ℚ)-24)*d (n-4) = 0 := by
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k+4 := ⟨n-4, by omega⟩
+  rw [show k+4-1 = k+3 by omega, show k+4-2 = k+2 by omega,
+    show k+4-3 = k+1 by omega, show k+4-4 = k by omega]
+  push_cast
+  convert d_fourth_shift k using 1; ring
 
-theorem ne0 : (1 - 25 * X) ^ 4 * (4 + T) ^ 5 ≠ (0 : ℚ⟦X⟧) := by
-  intro h
-  have := congrArg constantCoeff h
-  simp only [map_mul, map_pow, map_sub, map_add, map_one, map_ofNat, constantCoeff_X, cT, map_zero] at this
-  norm_num at this
-
-theorem LG_eq : LG = 768000 * X ^ 4 := mul_left_cancel₀ ne0 LG_mul
-
-theorem rec (n : ℕ) (hn : 5 ≤ n) :
+theorem solution_lemma : ∀ n : ℕ, 5 ≤ n →
     41*(n : ℚ)*((n : ℚ)-1)*((n : ℚ)-2)*((n : ℚ)-3)*a n -
       3*(1367*(n : ℚ)-4100)*((n : ℚ)-1)*((n : ℚ)-2)*((n : ℚ)-3)*a (n-1) +
       50*((n : ℚ)-2)*((n : ℚ)-3)*(3077*(n : ℚ)^2-21533*(n : ℚ)+38136)*a (n-2) -
       250*((n : ℚ)-3)*(10265*(n : ℚ)^3-123135*(n : ℚ)^2+494446*(n : ℚ)-664572)*a (n-3) +
       1875*(8575*(n : ℚ)^4-154250*(n : ℚ)^3+1039765*(n : ℚ)^2-3112730*(n : ℚ)+3491808)*a (n-4) -
       625*(5*(n : ℚ)-22)*(5*(n : ℚ)-21)*(5*(n : ℚ)-24)*(5*(n : ℚ)-23)*a (n-5) = 0 := by
-  have h := congrArg (coeff n) LG_eq
-  unfold LG at h
-  simp only [map_add, coeff_X_pow_mul', coeff_C_mul, coeff_th, show 0 ≤ n by omega, show 1 ≤ n by omega,
-    show 2 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega, if_true,
-    Nat.sub_zero] at h
-  rw [← map_ofNat C 768000, coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero] at h
-  rw [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_sub (by omega : 2 ≤ n), Nat.cast_sub (by omega : 3 ≤ n),
-    Nat.cast_sub (by omega : 4 ≤ n), Nat.cast_sub (by omega : 5 ≤ n)] at h
-  simp only [a]
-  push_cast at h
-  linear_combination h
+  intro n hn
+  have h0 := coefficient_relation (n-1)
+  have h1 := coefficient_relation (n-2)
+  have h2 := coefficient_relation (n-3)
+  have h3 := coefficient_relation (n-4)
+  have h4 := coefficient_relation (n-5)
+  rw [show n-1+1 = n by omega] at h0
+  rw [show n-2+1 = n-1 by omega] at h1
+  rw [show n-3+1 = n-2 by omega] at h2
+  rw [show n-4+1 = n-3 by omega] at h3
+  rw [show n-5+1 = n-4 by omega] at h4
+  have h := d_recurrence n (by omega)
+  rw [← h0, ← h1, ← h2, ← h3, ← h4] at h
+  linear_combination (1/5 : ℚ)*h
 
-end OMA.Helpers_a025758
+end OMA.S_oeis_a025758
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a025758.main := OMA.Helpers_a025758.rec
 
+theorem OMA.solution : type_of% @OMA.S_oeis_a025758.main := by
+  exact OMA.S_oeis_a025758.solution_lemma

@@ -22,7 +22,7 @@ private theorem kp (M : Rep) : Proj (K M) := by
   intro A B e he f
   obtain ⟨s,h⟩ := e.y.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr he.2)
   refine ⟨⟨0,s.comp f.y,by simp [K]⟩, ?_, ?_⟩
-  · apply LinearMap.ext; intro a; rw [Subsingleton.elim a 0]; simp
+  · exact Subsingleton.elim _ _
   · change e.y.comp (s.comp f.y) = _
     rw [← LinearMap.comp_assoc,h,LinearMap.id_comp]
 theorem OMA.solution : type_of% @OMA.S_mo_145812.main := by
@@ -35,19 +35,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_145812.main := by
     · apply Submodule.ext; rintro ⟨a,b⟩
       change (∃ t, (t,-M.d t) = (a,b)) ↔ M.d a + b = 0
       constructor
-      · rintro ⟨t,h⟩; cases h; simp
+      · rintro ⟨t,⟨⟩⟩; simp
       · intro h; exact ⟨a,Prod.ext rfl (by dsimp; exact neg_eq_of_add_eq_zero_right h)⟩
   · rintro ⟨Q,P,i,p,hP,hp,hx,hy,_,h⟩
     have inj : Function.Injective p.y := LinearMap.ker_eq_bot.mp (by simpa [hy] using h.symm)
     haveI : Subsingleton S.Y := inferInstanceAs (Subsingleton (Fin 0 → ℚ))
     let T : Rep := ⟨ModuleCat.of ℚ ℚ,ModuleCat.of ℚ ℚ,LinearMap.id⟩
-    let e : Mor T S := ⟨LinearMap.id,0,by change (0 : ℚ →ₗ[ℚ] (Fin 0 → ℚ)).comp LinearMap.id = (0 : ℚ →ₗ[ℚ] (Fin 0 → ℚ)).comp LinearMap.id; rfl⟩
-    obtain ⟨g,hg,_⟩ := hP T S e ⟨fun a => ⟨a,rfl⟩,fun b => ⟨0,Subsingleton.elim ..⟩⟩ p
+    obtain ⟨g,hg,_⟩ := hP T S ⟨LinearMap.id,0,rfl⟩ ⟨fun a => ⟨a,rfl⟩,fun b => ⟨0,Subsingleton.elim ..⟩⟩ p
     obtain ⟨a,ha⟩ := hp.1 (1 : ℚ)
     have dz : P.d a = 0 := inj (Subsingleton.elim ..)
     have hh := DFunLike.congr_fun g.comm a
     change g.y (P.d a) = g.x a at hh
     rw [dz,map_zero] at hh
-    have hh' := DFunLike.congr_fun hg a
-    change g.x a = p.x a at hh'
+    have hh' : g.x a = p.x a := DFunLike.congr_fun hg a
     exact zero_ne_one (hh.trans (hh'.trans ha))

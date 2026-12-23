@@ -1,240 +1,150 @@
 import OMAStatements.S_mo_358376
+import Mathlib
 
--- Problem: a path in an orbit space with no continuous lift (MathOverflow 358376).
--- G = ℤ (discrete) acts on X = ℝ² by n • (x, y) = (x, y + n x). Orbits are {p} when x = 0 and
--- {x} × (y + xℤ) otherwise, all closed. The path t ↦ [(t, sin(1/t))], [(0,0)] at t = 0, is
--- continuous in X/G (the orbit of (t, sin(1/t)) meets the ball of radius |t| around (0,0)), but a
--- lift would be (t, sin(1/t) + n t) with n constant on [a, b] (intermediate value theorem), and
--- at 1/a = 3π/2 + 2πk, 1/b = π/2 + 2πk the values -1 + n a, 1 + n b cannot both be near 0.
+namespace OMA.W278
 
-namespace OMA.P358376
+noncomputable def c (x : ℝ) : ℝ := if x < 1 then 0 else Real.sqrt 2
 
-abbrev G := Multiplicative ℤ
-abbrev X := ℝ × ℝ
+abbrev X : Type := {p : ℝ × ℝ // ∃ q : ℚ, p.2 = c p.1 + (q : ℝ)}
 
-instance act : MulAction G X where
-  smul g p := (p.1, p.2 + ((Multiplicative.toAdd g : ℤ) : ℝ) * p.1)
+abbrev G : Type := Multiplicative ℚ
+
+noncomputable instance instSMulGX : SMul G X where
+  smul g p := ⟨(p.1.1, p.1.2 + ((Multiplicative.toAdd g : ℚ) : ℝ)), by
+    obtain ⟨q, hq⟩ := p.2
+    exact ⟨q + Multiplicative.toAdd g, by push_cast; rw [hq]; ring⟩⟩
+
+theorem smul_fst (g : G) (p : X) : (g • p).1.1 = p.1.1 := rfl
+
+theorem smul_snd (g : G) (p : X) :
+    (g • p).1.2 = p.1.2 + ((Multiplicative.toAdd g : ℚ) : ℝ) := rfl
+
+noncomputable instance instMulActionGX : MulAction G X where
   one_smul p := by
-    show (p.1, p.2 + ((Multiplicative.toAdd (1 : G) : ℤ) : ℝ) * p.1) = p
-    simp
+    apply Subtype.ext
+    apply Prod.ext
+    · rfl
+    · rw [smul_snd]; simp
   mul_smul g h p := by
-    show (p.1, p.2 + ((Multiplicative.toAdd (g * h) : ℤ) : ℝ) * p.1) =
-      (p.1, (p.2 + ((Multiplicative.toAdd h : ℤ) : ℝ) * p.1) + ((Multiplicative.toAdd g : ℤ) : ℝ) * p.1)
-    simp only [toAdd_mul, Int.cast_add, Prod.mk.injEq, true_and]
-    ring
+    apply Subtype.ext
+    apply Prod.ext
+    · rfl
+    · rw [smul_snd, smul_snd, smul_snd, toAdd_mul]; push_cast; ring
 
-theorem smul_def (g : G) (p : X) : g • p = (p.1, p.2 + ((Multiplicative.toAdd g : ℤ) : ℝ) * p.1) := rfl
+instance instContGX : ContinuousSMul G X where
+  continuous_smul := by
+    have h1 : Continuous fun gp : G × X => ((Multiplicative.toAdd gp.1 : ℚ) : ℝ) :=
+      Rat.continuous_coe_real.comp (continuous_toAdd.comp continuous_fst)
+    have h2 : Continuous fun gp : G × X => (gp.2.1.1, gp.2.1.2 + ((Multiplicative.toAdd gp.1 : ℚ) : ℝ)) := by
+      refine Continuous.prodMk ?_ (Continuous.add ?_ h1)
+      · exact continuous_fst.comp (continuous_subtype_val.comp continuous_snd)
+      · exact continuous_snd.comp (continuous_subtype_val.comp continuous_snd)
+    exact Continuous.subtype_mk h2 _
 
-instance : ContinuousSMul G X := by
-  constructor
-  have : (fun q : G × X => q.1 • q.2) =
-      fun q => (q.2.1, q.2.2 + ((Multiplicative.toAdd q.1 : ℤ) : ℝ) * q.2.1) := rfl
-  rw [this]
-  have hc : Continuous (fun g : G => ((Multiplicative.toAdd g : ℤ) : ℝ)) := continuous_of_discreteTopology
-  fun_prop
-
-theorem mem_orbit (p q : X) : q ∈ MulAction.orbit G p ↔ q.1 = p.1 ∧ ∃ n : ℤ, q.2 = p.2 + n * p.1 := by
+theorem mem_orbit_iff (p x : X) : p ∈ MulAction.orbit G x ↔ p.1.1 = x.1.1 := by
   constructor
   · rintro ⟨g, rfl⟩
-    exact ⟨rfl, Multiplicative.toAdd g, rfl⟩
-  · rintro ⟨h1, n, h2⟩
-    refine ⟨Multiplicative.ofAdd n, ?_⟩
-    show Multiplicative.ofAdd n • p = q
-    rw [smul_def]
-    ext
-    · exact h1.symm
-    · simp [h2]
+    rfl
+  · intro h
+    obtain ⟨q, hq⟩ := p.2
+    obtain ⟨q', hq'⟩ := x.2
+    refine ⟨Multiplicative.ofAdd (q - q'), ?_⟩
+    apply Subtype.ext
+    apply Prod.ext
+    · exact h.symm
+    · show x.1.2 + (((q - q' : ℚ)) : ℝ) = p.1.2
+      rw [hq, hq', h]; push_cast; ring
 
-theorem orbit_closed (p : X) : IsClosed (MulAction.orbit G p) := by
-  by_cases hp : p.1 = 0
-  · have : MulAction.orbit G p = {p} := by
-      ext q
-      rw [mem_orbit, Set.mem_singleton_iff]
-      constructor
-      · rintro ⟨h1, n, h2⟩
-        ext
-        · exact h1
-        · rw [h2, hp]; ring
-      · rintro rfl; exact ⟨rfl, 0, by simp⟩
-    rw [this]; exact isClosed_singleton
-  · have : MulAction.orbit G p = {q | q.1 = p.1} ∩
-        (fun q : X => (q.2 - p.2) / p.1) ⁻¹' Set.range (Int.cast : ℤ → ℝ) := by
-      ext q
-      rw [mem_orbit]
-      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_range]
-      constructor
-      · rintro ⟨h1, n, h2⟩
-        exact ⟨h1, n, by rw [h2]; field_simp; ring⟩
-      · rintro ⟨h1, n, h2⟩
-        refine ⟨h1, n, ?_⟩
-        rw [h2]; field_simp; ring
-    rw [this]
-    exact (isClosed_eq continuous_fst continuous_const).inter
-      (Int.isClosedEmbedding_coe_real.isClosed_range.preimage (by fun_prop))
+theorem mk_eq_iff (p x : X) :
+    Quotient.mk (MulAction.orbitRel G X) p = Quotient.mk (MulAction.orbitRel G X) x ↔
+      p.1.1 = x.1.1 := by
+  rw [Quotient.eq]
+  exact mem_orbit_iff p x
 
+noncomputable def base (t : ℝ) : X := ⟨(t, c t), ⟨0, by simp⟩⟩
 
-abbrev Q := Quotient (MulAction.orbitRel G X)
+theorem cont_p : Continuous fun t : unitInterval =>
+    Quotient.mk (MulAction.orbitRel G X) (base (t : ℝ)) := by
+  rw [continuous_def]
+  intro W hW
+  have hV : IsOpen ((Quotient.mk (MulAction.orbitRel G X)) ⁻¹' W) :=
+    hW.preimage continuous_quotient_mk'
+  rw [Metric.isOpen_iff] at hV ⊢
+  intro t0 ht0
+  obtain ⟨ε, hε, hball⟩ := hV (base (t0 : ℝ)) ht0
+  refine ⟨ε, hε, fun t ht => ?_⟩
+  have htd : |(t : ℝ) - (t0 : ℝ)| < ε := by
+    have := Metric.mem_ball.mp ht
+    rwa [Subtype.dist_eq, Real.dist_eq] at this
+  obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn
+    (show c (t0 : ℝ) - c (t : ℝ) - ε < c (t0 : ℝ) - c (t : ℝ) + ε by linarith)
+  let v : X := ⟨((t : ℝ), c (t : ℝ) + (q : ℝ)), ⟨q, rfl⟩⟩
+  have hv : v ∈ Metric.ball (base (t0 : ℝ)) ε := by
+    rw [Metric.mem_ball, Subtype.dist_eq, Prod.dist_eq]
+    refine max_lt ?_ ?_
+    · show dist (t : ℝ) (t0 : ℝ) < ε
+      rw [Real.dist_eq]; exact htd
+    · show dist (c (t : ℝ) + (q : ℝ)) (c (t0 : ℝ)) < ε
+      rw [Real.dist_eq, abs_lt]; constructor <;> linarith
+  have hvW := hball hv
+  have he : Quotient.mk (MulAction.orbitRel G X) v =
+      Quotient.mk (MulAction.orbitRel G X) (base (t : ℝ)) := (mk_eq_iff _ _).2 rfl
+  show Quotient.mk (MulAction.orbitRel G X) (base (t : ℝ)) ∈ W
+  rw [← he]; exact hvW
 
-noncomputable def f (t : ℝ) : X := if t = 0 then (0, 0) else (t, Real.sin (1 / t))
-
-noncomputable def P (t : ℝ) : Q := Quotient.mk _ (f t)
-
-theorem mk_eq_iff (a b : X) : (Quotient.mk (MulAction.orbitRel G X) a = Quotient.mk _ b) ↔
-    a ∈ MulAction.orbit G b := Quotient.eq
-
-theorem P_cont : Continuous P := by
-  rw [continuous_iff_continuousAt]
-  intro t
-  by_cases ht : t = 0
-  · subst ht
-    rw [ContinuousAt, tendsto_nhds]
-    intro U hU hPU
-    have hV : IsOpen ((Quotient.mk (MulAction.orbitRel G X)) ⁻¹' U) :=
-      hU.preimage continuous_quotient_mk'
-    have h0 : ((0 : ℝ), (0 : ℝ)) ∈ (Quotient.mk (MulAction.orbitRel G X)) ⁻¹' U := by
-      simpa [P, f] using hPU
-    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hV _ h0
-    filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hr] with s hs
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hs
-    by_cases hs0 : s = 0
-    · subst hs0; exact hPU
-    · set x := -Real.sin (1 / s) / s
-      set n := round x
-      have hn := abs_sub_round x
-      have key : Quotient.mk (MulAction.orbitRel G X) (s, Real.sin (1 / s) + n * s) = P s := by
-        rw [P, f, if_neg hs0, mk_eq_iff, mem_orbit]
-        exact ⟨rfl, n, rfl⟩
-      show P s ∈ U
-      rw [← key]
-      apply hball
-      rw [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq, sub_zero, sub_zero]
-      have e : Real.sin (1 / s) + n * s = s * (n - x) := by
-        simp only [x]; field_simp; ring
-      rw [e, abs_mul, max_lt_iff]
-      refine ⟨hs, ?_⟩
-      have : |(n : ℝ) - x| ≤ 1 / 2 := by rw [abs_sub_comm]; exact hn
-      have hs' : 0 ≤ |s| := abs_nonneg s
-      nlinarith
-  · have hev : P =ᶠ[nhds t] fun s => Quotient.mk (MulAction.orbitRel G X) (s, Real.sin (1 / s)) := by
-      filter_upwards [isOpen_ne.mem_nhds ht] with s hs
-      simp [P, f, hs]
-    refine ContinuousAt.congr ?_ hev.symm
-    apply continuous_quotient_mk'.continuousAt.comp
-    apply ContinuousAt.prodMk continuousAt_id
-    exact (Real.continuous_sin.continuousAt).comp (continuousAt_const.div continuousAt_id ht)
-
-
-theorem no_lift (γ : C(unitInterval, X))
-    (hγ : ∀ t : unitInterval, Quotient.mk (MulAction.orbitRel G X) (γ t) = P t) : False := by
-  set g : ℝ → X := fun t => γ (Set.projIcc 0 1 zero_le_one t)
-  have hg : Continuous g := γ.continuous.comp continuous_projIcc
-  have hgP : ∀ t ∈ Set.Icc (0 : ℝ) 1, Quotient.mk (MulAction.orbitRel G X) (g t) = P t := by
-    intro t ht
-    have := hγ ⟨t, ht⟩
-    simp only [g, Set.projIcc_of_mem _ ht]
-    exact this
-  have hpos : ∀ t ∈ Set.Icc (0 : ℝ) 1, t ≠ 0 → ∃ n : ℤ, (g t).2 = Real.sin (1 / t) + n * t := by
-    intro t ht ht0
-    have := hgP t ht
-    rw [P, f, if_neg ht0, mk_eq_iff, mem_orbit] at this
-    exact this.2
-  have hzero : (g 0).2 = 0 := by
-    have := hgP 0 ⟨le_rfl, zero_le_one⟩
-    rw [P, f, if_pos rfl, mk_eq_iff, mem_orbit] at this
-    obtain ⟨_, n, hn⟩ := this
-    rw [hn]; simp
-  have hc2 : Continuous fun t => (g t).2 := continuous_snd.comp hg
-  obtain ⟨δ, hδ, hball⟩ := Metric.continuous_iff.1 hc2 0 (1 / 2) (by norm_num)
-  obtain ⟨k, hk⟩ := exists_nat_gt (1 / δ)
-  have hpi := Real.pi_gt_three
-  set A : ℝ := 3 * Real.pi / 2 + 2 * Real.pi * k
-  set B : ℝ := Real.pi / 2 + 2 * Real.pi * k
-  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have hB : 1 < B := by simp only [B]; nlinarith
-  have hAB : B < A := by simp only [A, B]; nlinarith
-  have hBk : (k : ℝ) < B := by simp only [B]; nlinarith
-  set a := 1 / A
-  set b := 1 / B
-  have ha0 : 0 < a := by simp only [a]; apply div_pos one_pos; linarith
-  have hb0 : 0 < b := by simp only [b]; apply div_pos one_pos; linarith
-  have hab : a < b := by simp only [a, b]; exact one_div_lt_one_div_of_lt (by linarith) hAB
-  have hb1 : b ≤ 1 := by simp only [b]; rw [div_le_one (by linarith)]; linarith
-  have hbδ : b < δ := by
-    simp only [b]
-    rw [div_lt_iff₀ (by linarith)]
-    rw [div_lt_iff₀ hδ] at hk
-    nlinarith
-  have sinb : Real.sin (1 / b) = 1 := by
-    simp only [b, one_div_one_div, B]
-    rw [show Real.pi / 2 + 2 * Real.pi * k = Real.pi / 2 + k * (2 * Real.pi) by ring,
-      Real.sin_add_nat_mul_two_pi, Real.sin_pi_div_two]
-  have sina : Real.sin (1 / a) = -1 := by
-    simp only [a, one_div_one_div, A]
-    rw [show 3 * Real.pi / 2 + 2 * Real.pi * k = (Real.pi / 2 + Real.pi) + k * (2 * Real.pi) by ring,
-      Real.sin_add_nat_mul_two_pi, Real.sin_add_pi, Real.sin_pi_div_two]
-  set h : ℝ → ℝ := fun t => ((g t).2 - Real.sin (1 / t)) / t
-  have hint : ∀ t ∈ Set.Icc a b, ∃ m : ℤ, h t = m := by
-    intro t ht
-    have ht0 : t ≠ 0 := by linarith [ht.1]
-    obtain ⟨m, hm⟩ := hpos t ⟨by linarith [ht.1], by linarith [ht.2]⟩ ht0
-    exact ⟨m, by simp only [h, hm]; field_simp; ring⟩
-  have hcont : ContinuousOn h (Set.Icc a b) := by
-    apply ContinuousOn.div
-    · apply ContinuousOn.sub hc2.continuousOn
-      apply Real.continuous_sin.comp_continuousOn
-      apply ContinuousOn.div continuousOn_const continuousOn_id
-      intro t ht; simp only [id]; linarith [ht.1]
-    · exact continuousOn_id
-    · intro t ht; linarith [ht.1]
-  obtain ⟨na, hna⟩ := hint a ⟨le_rfl, hab.le⟩
-  obtain ⟨nb, hnb⟩ := hint b ⟨hab.le, le_rfl⟩
-  have heq : na = nb := by
-    by_contra hne
+theorem no_lift (lift : C(unitInterval, X))
+    (h : ∀ t : unitInterval, Quotient.mk (MulAction.orbitRel G X) (lift t) =
+      Quotient.mk (MulAction.orbitRel G X) (base (t : ℝ))) : False := by
+  have h1 : ∀ t : unitInterval, (lift t).1.1 = (t : ℝ) := fun t => (mk_eq_iff _ _).1 (h t)
+  let F : ℝ → ℝ := fun x => (lift (Set.projIcc (0 : ℝ) 1 zero_le_one x)).1.2
+  have hF : Continuous F :=
+    continuous_snd.comp (continuous_subtype_val.comp (lift.continuous.comp continuous_projIcc))
+  have hFx : ∀ x : ℝ, x ∈ Set.Icc (0 : ℝ) 1 → ∃ q : ℚ, F x = c x + (q : ℝ) := by
+    intro x hx
+    obtain ⟨q, hq⟩ := (lift (Set.projIcc (0 : ℝ) 1 zero_le_one x)).2
+    refine ⟨q, ?_⟩
+    have e : (lift (Set.projIcc (0 : ℝ) 1 zero_le_one x)).1.1 = x := by
+      rw [h1, Set.projIcc_of_mem zero_le_one hx]
+    show (lift (Set.projIcc (0 : ℝ) 1 zero_le_one x)).1.2 = _
+    rw [hq, e]
+  obtain ⟨q0, hq0⟩ := hFx 0 ⟨le_refl _, zero_le_one⟩
+  obtain ⟨q1, hq1⟩ := hFx 1 ⟨zero_le_one, le_refl _⟩
+  have c0 : c 0 = 0 := by simp [c]
+  have c1 : c 1 = Real.sqrt 2 := by simp [c]
+  rw [c0] at hq0
+  rw [c1] at hq1
+  have hne : F 0 ≠ F 1 := by
+    intro e
+    apply irrational_sqrt_two
+    refine ⟨q0 - q1, ?_⟩
+    push_cast; linarith
+  obtain ⟨v, hvi, hvm⟩ : ∃ v : ℝ, Irrational v ∧ v ∈ Set.uIcc (F 0) (F 1) ∧ v ≠ F 1 := by
     rcases lt_or_gt_of_ne hne with hlt | hlt
-    · have hmem : (na : ℝ) + 1 / 2 ∈ Set.Icc (h a) (h b) := by
-        rw [hna, hnb]
-        have : (na : ℝ) + 1 ≤ nb := by exact_mod_cast hlt
-        constructor <;> linarith
-      obtain ⟨c, hc, hcv⟩ := intermediate_value_Icc hab.le hcont hmem
-      obtain ⟨m, hm⟩ := hint c hc
-      rw [hm] at hcv
-      have : ((2 * (m - na) : ℤ) : ℝ) = 1 := by push_cast; linarith
-      have : 2 * (m - na) = 1 := by exact_mod_cast this
-      omega
-    · have hmem : (nb : ℝ) + 1 / 2 ∈ Set.Icc (h b) (h a) := by
-        rw [hna, hnb]
-        have : (nb : ℝ) + 1 ≤ na := by exact_mod_cast hlt
-        constructor <;> linarith
-      obtain ⟨c, hc, hcv⟩ := intermediate_value_Icc' hab.le hcont hmem
-      obtain ⟨m, hm⟩ := hint c hc
-      rw [hm] at hcv
-      have : ((2 * (m - nb) : ℤ) : ℝ) = 1 := by push_cast; linarith
-      have : 2 * (m - nb) = 1 := by exact_mod_cast this
-      omega
-  subst heq
-  have ga : (g a).2 = -1 + na * a := by
-    have : ((g a).2 - Real.sin (1 / a)) / a = na := hna
-    rw [sina] at this
-    field_simp at this
-    linarith
-  have gb : (g b).2 = 1 + na * b := by
-    have : ((g b).2 - Real.sin (1 / b)) / b = na := hnb
-    rw [sinb] at this
-    field_simp at this
-    linarith
-  have hda := hball a (by rw [Real.dist_eq, sub_zero, abs_of_pos ha0]; linarith)
-  have hdb := hball b (by rw [Real.dist_eq, sub_zero, abs_of_pos hb0]; linarith)
-  rw [Real.dist_eq, hzero, sub_zero, ga] at hda
-  rw [Real.dist_eq, hzero, sub_zero, gb] at hdb
-  rw [abs_lt] at hda hdb
-  rcases le_or_gt (na : ℝ) 0 with hn | hn
-  · nlinarith
-  · nlinarith
+    · obtain ⟨v, hv, a, b⟩ := exists_irrational_btwn hlt
+      exact ⟨v, hv, Set.mem_uIcc.2 (Or.inl ⟨a.le, b.le⟩), b.ne⟩
+    · obtain ⟨v, hv, a, b⟩ := exists_irrational_btwn hlt
+      exact ⟨v, hv, Set.mem_uIcc.2 (Or.inr ⟨a.le, b.le⟩), a.ne'⟩
+  obtain ⟨x, hx, hxv⟩ := intermediate_value_uIcc (hF.continuousOn) hvm.1
+  rw [Set.uIcc_of_le zero_le_one] at hx
+  rcases lt_or_eq_of_le hx.2 with hlt | heq
+  · obtain ⟨q, hq⟩ := hFx x hx
+    have cx : c x = 0 := by simp [c, hlt]
+    rw [cx, zero_add] at hq
+    exact hvi ⟨q, by rw [← hxv, hq]⟩
+  · rw [heq] at hxv
+    exact hvm.2 hxv.symm
 
-end OMA.P358376
+end OMA.W278
 
-open OMA.P358376 in
-theorem OMA.solution : type_of% @OMA.S_mo_358376.main :=
-  ⟨G, X, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, act,
-    inferInstance, orbit_closed,
-    ⟨⟨fun t => P t, P_cont.comp continuous_subtype_val⟩, fun ⟨γ, hγ⟩ => no_lift γ hγ⟩⟩
+theorem OMA.solution : type_of% @OMA.S_mo_358376.main := by
+  refine ⟨OMA.W278.G, OMA.W278.X, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, OMA.W278.instMulActionGX, OMA.W278.instContGX, ?_, ?_⟩
+  · intro x
+    have : MulAction.orbit OMA.W278.G x = (fun p : OMA.W278.X => p.1.1) ⁻¹' {x.1.1} := by
+      ext p
+      rw [OMA.W278.mem_orbit_iff]; rfl
+    rw [this]
+    exact isClosed_singleton.preimage (continuous_fst.comp continuous_subtype_val)
+  · refine ⟨⟨_, OMA.W278.cont_p⟩, ?_⟩
+    rintro ⟨lift, hl⟩
+    exact OMA.W278.no_lift lift hl

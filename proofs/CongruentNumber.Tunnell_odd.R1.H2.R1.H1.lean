@@ -1,1047 +1,403 @@
 import OMAReductions.R_CongruentNumber_Tunnell_odd_R1_H2_R1
-import Mathlib
+
+-- Credit: @Oceanswave
 
 /-!
-# Square-Stripping Invariance of Congruent-Number Elliptic Curves and L-Functions
+# Proof of `CongruentNumber.Tunnell_odd.R1.H2.R1.H1`
 
-Proves `OMA.R_CongruentNumber_Tunnell_odd_R1_H2_R1.H1`:
-every nonzero `n : ℕ` factors as `n = b² d` with `Squarefree d` and `b ≠ 0` such that
-`E_n : y² = x³ - n² x` and `E_d : y² = x³ - d² x` have identical `LFunction`s and
-isomorphic rational Mordell–Weil groups `E_n(ℚ) ≃+ E_d(ℚ)`.
-
-Architecture:
-1. `LocalPolyInvariance`: invariance of `WeierstrassCurve.localPolynomial R` under
-   admissible variable changes for `j = 1728` curves (`c₄³ = 1728 Δ`) over DVRs where `2`
-   is either a unit or a uniformizer.
-2. `SqStrip`: square-stripping `n = b² d`, explicit scaling `AddEquiv` `(x, y) ↦ (x/b², y/b³)`,
-   variable change `C • E_n = E_d`, and the unit-or-uniformizer property of `2` in `ℚ_p`.
+Decomposes every nonzero `n : ℕ` as `b ^ 2 * d` with `Squarefree d` and `b ≠ 0`
+(`Nat.sq_mul_squarefree`), exhibiting the congruent-number curve `E_n : y² = x³ - n²x` as the
+pure scaling variable change `C = ⟨b⁻¹, 0, 0, 0⟩` of `E_d : y² = x³ - d²x`:
+1. Constructs the explicit `AddEquiv` `E_n.toAffine.Point ≃+ E_d.toAffine.Point` sending
+   `(x, y) ↦ (b⁻² x, b⁻³ y)`.
+2. Proves `E_n.LFunction = E_d.LFunction` place-by-place: two minimal models of isomorphic curves
+   over `ℚ_v` have equal discriminant valuation; at good-reduction places they differ by an
+   `R`-integral variable change (giving equal residue point counts), and at bad-reduction places
+   the invariant identity `c₄³ = 1728 Δ` rules out multiplicative reduction so both local
+   polynomials equal `1`.
 -/
 
-/-
-# Local Polynomial Invariance for `j = 1728` Weierstrass Curves under `VariableChange`
+namespace TunnellOddH1
 
-For any discrete valuation ring `R` with fraction field `K` of characteristic `0` satisfying the
-unramified-at-2 condition (`v(2) = 1 ∨ ∀ x ∈ K, v(x) < 1 → v(x) ≤ v(2)`), and any two isomorphic
-Weierstrass curves `W₁, W₂ = C • W₁` over `K` with `W₁.Δ ≠ 0` and `W₁.c₄ ^ 3 = 1728 * W₁.Δ`,
-we prove `W₁.localPolynomial R = W₂.localPolynomial R`.
--/
+open WeierstrassCurve IsDedekindDomain IsDiscreteValuationRing
 
-namespace LocalPolyInvariance
-
-open WeierstrassCurve IsDiscreteValuationRing IsLocalRing IsDedekindDomain.HeightOneSpectrum
-
-section PointEquiv
-
-variable {F : Type*} [Field F]
-
-/-- Under an admissible `VariableChange F`, the affine Weierstrass equation transforms
-by a factor of `(C.u : F)⁻¹ ^ 6`. -/
-lemma equation_variableChange_iff (W : WeierstrassCurve F) (C : VariableChange F) (x y : F) :
-    (C • W).toAffine.Equation ((C.u : F)⁻¹ ^ 2 * (x - C.r))
-      ((C.u : F)⁻¹ ^ 3 * (y - C.s * (x - C.r) - C.t)) ↔ W.toAffine.Equation x y := by
-  rw [WeierstrassCurve.Affine.equation_iff, WeierstrassCurve.Affine.equation_iff]
-  have hu : (C.u : F)⁻¹ ≠ 0 := inv_ne_zero (Units.ne_zero C.u)
-  have hpow : ((C.u : F)⁻¹ ^ 6) ≠ 0 := pow_ne_zero 6 hu
-  have hpoly :
-      ((C.u : F)⁻¹ ^ 3 * (y - C.s * (x - C.r) - C.t)) ^ 2 +
-        (C • W).a₁ * ((C.u : F)⁻¹ ^ 2 * (x - C.r)) *
-          ((C.u : F)⁻¹ ^ 3 * (y - C.s * (x - C.r) - C.t)) +
-        (C • W).a₃ * ((C.u : F)⁻¹ ^ 3 * (y - C.s * (x - C.r) - C.t)) -
-      (((C.u : F)⁻¹ ^ 2 * (x - C.r)) ^ 3 +
-        (C • W).a₂ * ((C.u : F)⁻¹ ^ 2 * (x - C.r)) ^ 2 +
-        (C • W).a₄ * ((C.u : F)⁻¹ ^ 2 * (x - C.r)) + (C • W).a₆) =
-      (C.u : F)⁻¹ ^ 6 *
-        (y ^ 2 + W.a₁ * x * y + W.a₃ * y - (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)) := by
-    simp only [variableChange_a₁, variableChange_a₂, variableChange_a₃,
-      variableChange_a₄, variableChange_a₆, Units.val_inv_eq_inv_val]
-    ring
-  constructor
-  · intro h
-    have h0 : ((C.u : F)⁻¹ ^ 3 * (y - C.s * (x - C.r) - C.t)) ^ 2 +
-        (C • W).a₁ * ((C.u : F)⁻¹ ^ 2 * (x - C.r)) *
-          ((C.u : F)⁻¹ ^ 3 * (y - C.s * (x - C.r) - C.t)) +
-        (C • W).a₃ * ((C.u : F)⁻¹ ^ 3 * (y - C.s * (x - C.r) - C.t)) -
-      (((C.u : F)⁻¹ ^ 2 * (x - C.r)) ^ 3 +
-        (C • W).a₂ * ((C.u : F)⁻¹ ^ 2 * (x - C.r)) ^ 2 +
-        (C • W).a₄ * ((C.u : F)⁻¹ ^ 2 * (x - C.r)) + (C • W).a₆) = 0 := sub_eq_zero.mpr h
-    rw [hpoly, mul_eq_zero] at h0
-    exact sub_eq_zero.mp (h0.resolve_left hpow)
-  · intro h
-    have h0 : y ^ 2 + W.a₁ * x * y + W.a₃ * y -
-        (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆) = 0 := sub_eq_zero.mpr h
-    apply sub_eq_zero.mp
-    rw [hpoly, h0, mul_zero]
-
-/-- Two elliptic curves over a field `F` related by a `VariableChange F` have
-equipotent sets of affine points. -/
-noncomputable def affinePointEquivOfVariableChange (W : WeierstrassCurve F) [W.IsElliptic]
-    (C : VariableChange F) :
-    W.toAffine.Point ≃ (C • W).toAffine.Point := by
-  haveI hCW : (C • W).IsElliptic := by
-    rw [WeierstrassCurve.isElliptic_iff, variableChange_Δ]
-    exact IsUnit.mul (Units.isUnit (C.u⁻¹ ^ 12)) (W.isElliptic_iff.mp ‹W.IsElliptic›)
-  have hu_inv : (C.u : F)⁻¹ * (C.u : F) = 1 := inv_mul_cancel₀ (Units.ne_zero C.u)
-  have hu_mul : (C.u : F) * (C.u : F)⁻¹ = 1 := mul_inv_cancel₀ (Units.ne_zero C.u)
-  have hfwd : ∀ x y : F, W.toAffine.Nonsingular x y →
-      (C • W).toAffine.Nonsingular ((C.u : F)⁻¹ ^ 2 * (x - C.r))
-        ((C.u : F)⁻¹ ^ 3 * (y - C.s * (x - C.r) - C.t)) := by
-    intro x y h
-    rw [← WeierstrassCurve.Affine.equation_iff_nonsingular] at h ⊢
-    exact (equation_variableChange_iff W C x y).mpr h
-  have hbwd : ∀ x' y' : F, (C • W).toAffine.Nonsingular x' y' →
-      W.toAffine.Nonsingular ((C.u : F) ^ 2 * x' + C.r)
-        ((C.u : F) ^ 3 * y' + C.s * ((C.u : F) ^ 2 * x') + C.t) := by
-    intro x' y' h
-    rw [← WeierstrassCurve.Affine.equation_iff_nonsingular] at h ⊢
-    apply (equation_variableChange_iff W C _ _).mp
-    have hx : (C.u : F)⁻¹ ^ 2 * ((C.u : F) ^ 2 * x' + C.r - C.r) = x' := by
-      calc (C.u : F)⁻¹ ^ 2 * ((C.u : F) ^ 2 * x' + C.r - C.r)
-          = ((C.u : F)⁻¹ * (C.u : F)) ^ 2 * x' := by ring
-        _ = x' := by rw [hu_inv]; ring
-    have hy : (C.u : F)⁻¹ ^ 3 *
-        ((C.u : F) ^ 3 * y' + C.s * ((C.u : F) ^ 2 * x') + C.t -
-          C.s * ((C.u : F) ^ 2 * x' + C.r - C.r) - C.t) = y' := by
-      calc (C.u : F)⁻¹ ^ 3 *
-            ((C.u : F) ^ 3 * y' + C.s * ((C.u : F) ^ 2 * x') + C.t -
-              C.s * ((C.u : F) ^ 2 * x' + C.r - C.r) - C.t)
-          = ((C.u : F)⁻¹ * (C.u : F)) ^ 3 * y' := by ring
-        _ = y' := by rw [hu_inv]; ring
-    rwa [hx, hy]
-  refine
-    { toFun := fun P => match P with
+private lemma card_point_variableChange {k : Type*} [CommRing k] [Nontrivial k]
+    (C : VariableChange k) (W : WeierstrassCurve k) [W.IsElliptic] :
+    Nat.card (C • W).toAffine.Point = Nat.card W.toAffine.Point := by
+  let fx (D : VariableChange k) (x : k) := x * D.u ^ 2 + D.r
+  let fy (D : VariableChange k) (x y : k) := y * D.u ^ 3 + x * D.s * D.u ^ 2 + D.t
+  have hix : ∀ (D : VariableChange k) x, fx D⁻¹ (fx D x) = x := fun D x => by
+    simp only [fx, VariableChange.inv_def]; linear_combination x * pow_mul_pow_eq_one 2 D.u.mul_inv
+  have hiy : ∀ (D : VariableChange k) x y, fy D⁻¹ (fx D x) (fy D x y) = y := fun D x y => by
+    simp only [fx, fy, VariableChange.inv_def]; linear_combination y * pow_mul_pow_eq_one 3 D.u.mul_inv
+  have hns : ∀ (D : VariableChange k) (V : WeierstrassCurve k) [V.IsElliptic] x y,
+      (D • V).toAffine.Nonsingular x y → V.toAffine.Nonsingular (fx D x) (fy D x y) := by
+    intro D V _ x y h
+    have : (D • V).toAffine.IsElliptic := inferInstanceAs (D • V).IsElliptic
+    have : V.toAffine.IsElliptic := inferInstanceAs V.IsElliptic
+    have heq := Affine.equation_iff_nonsingular.mpr h
+    let T (a b : k) : VariableChange k := ⟨1, a, 0, b⟩
+    let S : VariableChange k := ⟨D.u, 0, D.s, 0⟩
+    have hm : T x y * D = S * T (fx D x) (fy D x y) := by
+      ext <;> simp [T, S, fx, fy, VariableChange.mul_def]
+    rw [Affine.equation_iff_variableChange, Affine.equation_zero] at heq
+    change (T x y • (D • V)).a₆ = 0 at heq
+    rw [← mul_smul, hm, mul_smul] at heq
+    have ha6 : (S • (T (fx D x) (fy D x y) • V)).a₆ =
+        (D.u⁻¹ ^ 6 : kˣ) * (T (fx D x) (fy D x y) • V).a₆ := by
+      simp [S, variableChange_a₆]
+    rw [ha6, Units.mul_right_eq_zero] at heq
+    exact Affine.equation_iff_nonsingular.mp <|
+      (Affine.equation_iff_variableChange (W := V.toAffine) _ _).mpr (Affine.equation_zero.mpr heq)
+  exact Nat.card_congr
+    { toFun := fun | .zero => .zero | .some x y h => .some (fx C x) (fy C x y) (hns C W x y h)
+      invFun := fun
         | .zero => .zero
-        | .some x y h => .some _ _ (hfwd x y h)
-      invFun := fun P => match P with
-        | .zero => .zero
-        | .some x' y' h => .some _ _ (hbwd x' y' h)
-      left_inv := ?_
-      right_inv := ?_ }
-  · intro P
-    cases P with
-    | zero => rfl
-    | some x y h =>
-      dsimp only
-      congr 1
-      · calc (C.u : F) ^ 2 * ((C.u : F)⁻¹ ^ 2 * (x - C.r)) + C.r
-            = ((C.u : F) * (C.u : F)⁻¹) ^ 2 * (x - C.r) + C.r := by ring
-          _ = x := by rw [hu_mul]; ring
-      · calc (C.u : F) ^ 3 * ((C.u : F)⁻¹ ^ 3 * (y - C.s * (x - C.r) - C.t)) +
-              C.s * ((C.u : F) ^ 2 * ((C.u : F)⁻¹ ^ 2 * (x - C.r))) + C.t
-            = ((C.u : F) * (C.u : F)⁻¹) ^ 3 * (y - C.s * (x - C.r) - C.t) +
-              C.s * (((C.u : F) * (C.u : F)⁻¹) ^ 2 * (x - C.r)) + C.t := by ring
-          _ = y := by rw [hu_mul]; ring
-  · intro P
-    cases P with
-    | zero => rfl
-    | some x' y' h =>
-      dsimp only
-      congr 1
-      · calc (C.u : F)⁻¹ ^ 2 * ((C.u : F) ^ 2 * x' + C.r - C.r)
-            = ((C.u : F)⁻¹ * (C.u : F)) ^ 2 * x' := by ring
-          _ = x' := by rw [hu_inv]; ring
-      · calc (C.u : F)⁻¹ ^ 3 * ((C.u : F) ^ 3 * y' + C.s * ((C.u : F) ^ 2 * x') + C.t -
-              C.s * ((C.u : F) ^ 2 * x' + C.r - C.r) - C.t)
-            = ((C.u : F)⁻¹ * (C.u : F)) ^ 3 * y' := by ring
-          _ = y' := by rw [hu_inv]; ring
+        | .some x y h => .some (fx C⁻¹ x) (fy C⁻¹ x y)
+            (hns C⁻¹ (C • W) x y (by rwa [inv_smul_smul]))
+      left_inv := by rintro (_ | ⟨x, y, h⟩) <;> simp [hix, hiy]
+      right_inv := by
+        rintro (_ | ⟨x, y, h⟩)
+        · rfl
+        · have hx := hix C⁻¹ x; have hy := hiy C⁻¹ x y; rw [inv_inv] at hx hy; simp [hx, hy] }
 
-end PointEquiv
-
-section LocalDVR
-
-variable (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- In a DVR `R` with fraction field `K`, every natural number has valuation `≤ 1`. -/
-private lemma val_nat_le_one (n : ℕ) :
-    valuation K (maximalIdeal R) (n : K) ≤ 1 := by
-  have h : (n : K) = algebraMap R K (n : R) := by simp
-  rw [h]
-  exact valuation_le_one (maximalIdeal R) (n : R)
-
-/-- In a DVR `R` with fraction field `K`, every element of `K` with valuation `≤ 1` lies in `R`. -/
-private lemma exists_lift_of_val_le_one {x : K}
-    (hx : valuation K (maximalIdeal R) x ≤ 1) :
-    ∃ r : R, algebraMap R K r = x := by
-  by_cases hx0 : x = 0
-  · exact ⟨0, by simp [hx0]⟩
-  obtain ⟨a, b, hb, hab⟩ := IsFractionRing.div_surjective (A := R) x
-  have hb0 : b ≠ 0 := nonZeroDivisors.ne_zero hb
-  have hbK : algebraMap R K b ≠ 0 :=
-    (map_ne_zero_iff (algebraMap R K) (IsFractionRing.injective R K)).mpr hb0
-  have ha0 : a ≠ 0 := by
-    intro h; rw [h, map_zero, zero_div] at hab; exact hx0 hab.symm
-  have haK : algebraMap R K a ≠ 0 :=
-    (map_ne_zero_iff (algebraMap R K) (IsFractionRing.injective R K)).mpr ha0
-  obtain ⟨c, hr | hq⟩ := ValuationRing.cond b a
-  · refine ⟨c, ?_⟩
-    rw [← hab, ← hr, map_mul, mul_div_cancel_left₀ _ hbK]
-  · by_cases hqu : IsUnit c
-    · obtain ⟨u, rfl⟩ := hqu
-      refine ⟨(u⁻¹ : Rˣ), ?_⟩
-      rw [← hab, ← hq, map_mul]
-      have hu1 : algebraMap R K (u : R) * algebraMap R K ((u⁻¹ : Rˣ) : R) = 1 := by
-        rw [← map_mul]; simp
-      have hdiv : algebraMap R K a / (algebraMap R K a * algebraMap R K (u : R)) =
-          algebraMap R K ((u⁻¹ : Rˣ) : R) := by
-        rw [div_eq_iff (mul_ne_zero haK (by
-          intro h0; rw [h0, zero_mul] at hu1; exact zero_ne_one hu1))]
-        calc algebraMap R K a
-            = algebraMap R K a * 1 := (mul_one _).symm
-          _ = algebraMap R K a * (algebraMap R K (u : R) * algebraMap R K ((u⁻¹ : Rˣ) : R)) := by
-              rw [hu1]
-          _ = algebraMap R K ((u⁻¹ : Rˣ) : R) * (algebraMap R K a * algebraMap R K (u : R)) := by
-              ring
-      exact hdiv.symm
-    · exfalso
-      have hqm : c ∈ IsLocalRing.maximalIdeal R :=
-        (IsLocalRing.mem_maximalIdeal c).mpr hqu
-      have hqv : valuation K (maximalIdeal R) (algebraMap R K c) < 1 :=
-        (valuation_lt_one_iff_mem (maximalIdeal R) c).mpr hqm
-      have hva_pos : (0 : WithZero (Multiplicative ℤ)) <
-          valuation K (maximalIdeal R) (algebraMap R K a) :=
-        zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr haK)
-      have hvb_lt : valuation K (maximalIdeal R) (algebraMap R K b) <
-          valuation K (maximalIdeal R) (algebraMap R K a) := by
-        rw [← hq, map_mul, map_mul]
-        calc valuation K (maximalIdeal R) (algebraMap R K a) *
-              valuation K (maximalIdeal R) (algebraMap R K c)
-            < valuation K (maximalIdeal R) (algebraMap R K a) * 1 :=
-              mul_lt_mul_of_pos_left hqv hva_pos
-          _ = valuation K (maximalIdeal R) (algebraMap R K a) := mul_one _
-      have hdiv : valuation K (maximalIdeal R) x =
-          valuation K (maximalIdeal R) (algebraMap R K a) /
-          valuation K (maximalIdeal R) (algebraMap R K b) := by
-        rw [← hab, map_div₀]
-      have hvb_pos : (0 : WithZero (Multiplicative ℤ)) <
-          valuation K (maximalIdeal R) (algebraMap R K b) :=
-        zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr hbK)
-      have hle : valuation K (maximalIdeal R) (algebraMap R K a) ≤
-          valuation K (maximalIdeal R) (algebraMap R K b) := by
-        rw [hdiv] at hx
-        have := mul_le_mul_left hx (valuation K (maximalIdeal R) (algebraMap R K b))
-        rwa [div_mul_cancel₀ _ (ne_of_gt hvb_pos), one_mul] at this
-      exact not_lt_of_ge hle hvb_lt
-
-/-- An element `r : R` with valuation `1` is a unit of `R`. -/
-private lemma isUnit_of_val_eq_one {r : R}
-    (hr : valuation K (maximalIdeal R) (algebraMap R K r) = 1) :
-    IsUnit r := by
-  by_contra hnu
-  have hm : r ∈ IsLocalRing.maximalIdeal R := (IsLocalRing.mem_maximalIdeal r).mpr hnu
-  have hlt : valuation K (maximalIdeal R) (algebraMap R K r) < 1 :=
-    (valuation_lt_one_iff_mem (maximalIdeal R) r).mpr hm
-  exact ne_of_lt hlt hr
-
-/-- Coefficients of an `IsIntegral R` Weierstrass curve have valuation `≤ 1`. -/
-private lemma val_coeffs_le_one (W : WeierstrassCurve K) [IsIntegral R W] :
-    valuation K (maximalIdeal R) W.a₁ ≤ 1 ∧
-    valuation K (maximalIdeal R) W.a₂ ≤ 1 ∧
-    valuation K (maximalIdeal R) W.a₃ ≤ 1 ∧
-    valuation K (maximalIdeal R) W.a₄ ≤ 1 ∧
-    valuation K (maximalIdeal R) W.a₆ ≤ 1 := by
-  have h := baseChange_integralModel_eq R W
-  set I := integralModel R W
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · have : W.a₁ = algebraMap R K I.a₁ := by rw [← h]; rfl
-    rw [this]; exact valuation_le_one (maximalIdeal R) I.a₁
-  · have : W.a₂ = algebraMap R K I.a₂ := by rw [← h]; rfl
-    rw [this]; exact valuation_le_one (maximalIdeal R) I.a₂
-  · have : W.a₃ = algebraMap R K I.a₃ := by rw [← h]; rfl
-    rw [this]; exact valuation_le_one (maximalIdeal R) I.a₃
-  · have : W.a₄ = algebraMap R K I.a₄ := by rw [← h]; rfl
-    rw [this]; exact valuation_le_one (maximalIdeal R) I.a₄
-  · have : W.a₆ = algebraMap R K I.a₆ := by rw [← h]; rfl
-    rw [this]; exact valuation_le_one (maximalIdeal R) I.a₆
-
-/-- `c₄ ^ 3 = 1728 * Δ` is preserved under any `VariableChange K`. -/
-private lemma c4_cube_eq_1728_Δ_variableChange {W : WeierstrassCurve K}
-    (h : W.c₄ ^ 3 = 1728 * W.Δ) (C : VariableChange K) :
-    (C • W).c₄ ^ 3 = 1728 * (C • W).Δ := by
-  rw [variableChange_c₄, variableChange_Δ]
-  simp only [Units.val_inv_eq_inv_val]
-  calc ((C.u : K)⁻¹ ^ 4 * W.c₄) ^ 3
-      = (C.u : K)⁻¹ ^ 12 * W.c₄ ^ 3 := by ring
-    _ = (C.u : K)⁻¹ ^ 12 * (1728 * W.Δ) := by rw [h]
-    _ = 1728 * ((C.u : K)⁻¹ ^ 12 * W.Δ) := by ring
-
-/-- Any minimal Weierstrass curve with `c₄ ^ 3 = 1728 * Δ` cannot have multiplicative reduction. -/
-private lemma not_hasMultiplicativeReduction_of_c4_cube {W : WeierstrassCurve K}
-    [IsMinimal R W] (h : W.c₄ ^ 3 = 1728 * W.Δ) :
-    ¬ W.HasMultiplicativeReduction R := by
-  intro hm
-  have hΔ : valuation K (maximalIdeal R) W.Δ < 1 := hm.badReduction
-  have hc4 : valuation K (maximalIdeal R) W.c₄ = 1 := hm.multiplicativeReduction
-  have h1728 : valuation K (maximalIdeal R) (1728 : K) ≤ 1 := by
-    simpa using val_nat_le_one R (K := K) 1728
-  have hval : valuation K (maximalIdeal R) (W.c₄ ^ 3) =
-      valuation K (maximalIdeal R) (1728 : K) * valuation K (maximalIdeal R) W.Δ := by
-    rw [h, map_mul]
-  rw [map_pow, hc4, one_pow] at hval
-  have hlt : valuation K (maximalIdeal R) (1728 : K) * valuation K (maximalIdeal R) W.Δ < 1 := by
-    calc valuation K (maximalIdeal R) (1728 : K) * valuation K (maximalIdeal R) W.Δ
-        ≤ 1 * valuation K (maximalIdeal R) W.Δ := mul_le_mul_left h1728 _
-      _ = valuation K (maximalIdeal R) W.Δ := one_mul _
-      _ < 1 := hΔ
-  exact ne_of_lt hlt hval.symm
-
-/-- If `W` is minimal with `c₄ ^ 3 = 1728 * Δ` and `2` is either a unit or a uniformizer of `R`,
-then `HasGoodReduction R W` implies `valuation K (maximalIdeal R) 2 = 1`. -/
-private lemma valuation_two_eq_one_of_hasGoodReduction [CharZero K] {W : WeierstrassCurve K}
-    [IsMinimal R W] (h : W.c₄ ^ 3 = 1728 * W.Δ)
-    (h2unif : valuation K (maximalIdeal R) (2 : K) = 1 ∨
-      ∀ x : K, valuation K (maximalIdeal R) x < 1 →
-        valuation K (maximalIdeal R) x ≤ valuation K (maximalIdeal R) (2 : K))
-    (hgood : W.HasGoodReduction R) :
-    valuation K (maximalIdeal R) (2 : K) = 1 := by
-  rcases h2unif with h2 | h2
-  · exact h2
-  · by_contra hne
-    set v := valuation K (maximalIdeal R)
-    have h2_le : v (2 : K) ≤ 1 := by simpa [v] using val_nat_le_one R (K := K) 2
-    have h2_lt : v (2 : K) < 1 := lt_of_le_of_ne h2_le hne
-    have h2_pos : (0 : WithZero (Multiplicative ℤ)) < v (2 : K) :=
-      zero_lt_iff.mpr ((Valuation.ne_zero_iff v).mpr (by norm_num))
-    have h3_le : v (3 : K) ≤ 1 := by simpa [v] using val_nat_le_one R (K := K) 3
-    have h3_eq : v (3 : K) = 1 := by
-      by_contra h3ne
-      have h3_lt : v (3 : K) < 1 := lt_of_le_of_ne h3_le h3ne
-      have h1 : v (1 : K) ≤ max (v (3 : K)) (v (2 : K)) := by
-        have : (1 : K) = 3 - 2 := by norm_num
-        rw [this]
-        exact v.map_sub 3 2
-      rw [map_one] at h1
-      exact not_lt_of_ge h1 (max_lt h3_lt h2_lt)
-    have h1728_val : v (1728 : K) = v (2 : K) ^ 6 := by
-      have : (1728 : K) = 2 ^ 6 * 3 ^ 3 := by norm_num
-      rw [this, map_mul, map_pow, map_pow, h3_eq, one_pow, mul_one]
-    have hc4_cube : v W.c₄ ^ 3 = v (2 : K) ^ 6 := by
-      rw [← map_pow, h, map_mul, h1728_val, hgood.goodReduction, mul_one]
-    have hc4_lt : v W.c₄ < 1 := by
-      by_contra hge
-      push Not at hge
-      have h1 : (1 : WithZero (Multiplicative ℤ)) ≤ v W.c₄ ^ 3 := by
-        simpa using pow_le_pow_left' hge 3
-      have h26 : v (2 : K) ^ 6 < 1 := by
-        have : v (2 : K) ^ 6 < 1 ^ 6 := pow_lt_pow_left₀ h2_lt (le_of_lt h2_pos) (by omega)
-        simpa using this
-      rw [hc4_cube] at h1
-      exact not_lt_of_ge h1 h26
-    obtain ⟨ha₁, ha₂, ha₃, ha₄, _⟩ := val_coeffs_le_one R W
-    have hc4_id : W.c₄ =
-        W.a₁ ^ 4 + 8 * W.a₁ ^ 2 * W.a₂ + 16 * W.a₂ ^ 2 - 48 * W.a₄ - 24 * W.a₁ * W.a₃ := by
-      simp only [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄]
-      ring
-    have h2_pow3_lt : v (2 : K) ^ 3 < 1 := by
-      simpa using pow_lt_pow_left₀ h2_lt (le_of_lt h2_pos) (by omega : 3 ≠ 0)
-    have h2_pow4_lt : v (2 : K) ^ 4 < 1 := by
-      simpa using pow_lt_pow_left₀ h2_lt (le_of_lt h2_pos) (by omega : 4 ≠ 0)
-    have ha₁4_lt : v (W.a₁ ^ 4) < 1 := by
-      have hid : W.a₁ ^ 4 =
-          W.c₄ - 8 * W.a₁ ^ 2 * W.a₂ - 16 * W.a₂ ^ 2 + 48 * W.a₄ + 24 * W.a₁ * W.a₃ := by
-        rw [hc4_id]; ring
-      rw [hid]
-      have h8 : v (8 * W.a₁ ^ 2 * W.a₂) < 1 := by
-        have h8eq : (8 : K) = 2 ^ 3 := by norm_num
-        rw [map_mul, map_mul, h8eq, map_pow, map_pow]
-        have h1 : v (2 : K) ^ 3 * v W.a₁ ^ 2 ≤ v (2 : K) ^ 3 * 1 :=
-          mul_le_mul_right (by simpa using pow_le_pow_left' ha₁ 2) _
-        have h2' : v (2 : K) ^ 3 * v W.a₁ ^ 2 * v W.a₂ ≤ v (2 : K) ^ 3 * 1 * 1 :=
-          mul_le_mul' h1 ha₂
-        simpa using lt_of_le_of_lt h2' (by simpa using h2_pow3_lt)
-      have h16 : v (16 * W.a₂ ^ 2) < 1 := by
-        have h16eq : (16 : K) = 2 ^ 4 := by norm_num
-        rw [map_mul, h16eq, map_pow, map_pow]
-        have h1 : v (2 : K) ^ 4 * v W.a₂ ^ 2 ≤ v (2 : K) ^ 4 * 1 :=
-          mul_le_mul_right (by simpa using pow_le_pow_left' ha₂ 2) _
-        simpa using lt_of_le_of_lt h1 (by simpa using h2_pow4_lt)
-      have h48 : v (48 * W.a₄) < 1 := by
-        have h48eq : (48 : K) = 2 ^ 4 * 3 := by norm_num
-        rw [map_mul, h48eq, map_mul, map_pow, h3_eq, mul_one]
-        have h1 : v (2 : K) ^ 4 * v W.a₄ ≤ v (2 : K) ^ 4 * 1 := mul_le_mul_right ha₄ _
-        simpa using lt_of_le_of_lt h1 (by simpa using h2_pow4_lt)
-      have h24 : v (24 * W.a₁ * W.a₃) < 1 := by
-        have h24eq : (24 : K) = 2 ^ 3 * 3 := by norm_num
-        rw [map_mul, map_mul, h24eq, map_mul, map_pow, h3_eq, mul_one]
-        have h1 : v (2 : K) ^ 3 * v W.a₁ * v W.a₃ ≤ v (2 : K) ^ 3 * 1 * 1 :=
-          mul_le_mul' (mul_le_mul_right ha₁ _) ha₃
-        simpa using lt_of_le_of_lt h1 (by simpa using h2_pow3_lt)
-      exact v.map_add_lt (v.map_add_lt (v.map_sub_lt (v.map_sub_lt hc4_lt h8) h16) h48) h24
-    have ha₁_lt : v W.a₁ < 1 := by
-      by_contra hge
-      push Not at hge
-      have h1 : (1 : WithZero (Multiplicative ℤ)) ≤ v W.a₁ ^ 4 := by
-        simpa using pow_le_pow_left' hge 4
-      rw [← map_pow] at h1
-      exact not_lt_of_ge h1 ha₁4_lt
-    have ha₁_le2 : v W.a₁ ≤ v (2 : K) := h2 W.a₁ ha₁_lt
-    have hc4_le4 : v W.c₄ ≤ v (2 : K) ^ 4 := by
-      rw [hc4_id]
-      have t1 : v (W.a₁ ^ 4) ≤ v (2 : K) ^ 4 := by
-        rw [map_pow]; exact pow_le_pow_left' ha₁_le2 4
-      have t2 : v (8 * W.a₁ ^ 2 * W.a₂) ≤ v (2 : K) ^ 4 := by
-        have h8eq : (8 : K) = 2 ^ 3 := by norm_num
-        rw [map_mul, map_mul, h8eq, map_pow, map_pow]
-        have h1 : v (2 : K) ^ 3 * v W.a₁ ^ 2 * v W.a₂ ≤ v (2 : K) ^ 3 * v (2 : K) ^ 2 * 1 :=
-          mul_le_mul' (mul_le_mul_right (pow_le_pow_left' ha₁_le2 2) _) ha₂
-        have h2' : v (2 : K) ^ 3 * v (2 : K) ^ 2 * 1 = v (2 : K) ^ 4 * v (2 : K) := by
-          rw [mul_one, ← pow_add, ← pow_succ]
-        have h3' : v (2 : K) ^ 4 * v (2 : K) ≤ v (2 : K) ^ 4 * 1 := mul_le_mul_right h2_le _
-        exact le_trans h1 (le_trans (le_of_eq h2') (by simpa using h3'))
-      have t3 : v (16 * W.a₂ ^ 2) ≤ v (2 : K) ^ 4 := by
-        have h16eq : (16 : K) = 2 ^ 4 := by norm_num
-        rw [map_mul, h16eq, map_pow, map_pow]
-        have h1 : v (2 : K) ^ 4 * v W.a₂ ^ 2 ≤ v (2 : K) ^ 4 * 1 :=
-          mul_le_mul_right (by simpa using pow_le_pow_left' ha₂ 2) _
-        simpa using h1
-      have t4 : v (48 * W.a₄) ≤ v (2 : K) ^ 4 := by
-        have h48eq : (48 : K) = 2 ^ 4 * 3 := by norm_num
-        rw [map_mul, h48eq, map_mul, map_pow, h3_eq, mul_one]
-        simpa using mul_le_mul_right ha₄ (v (2 : K) ^ 4)
-      have t5 : v (24 * W.a₁ * W.a₃) ≤ v (2 : K) ^ 4 := by
-        have h24eq : (24 : K) = 2 ^ 3 * 3 := by norm_num
-        rw [map_mul, map_mul, h24eq, map_mul, map_pow, h3_eq, mul_one]
-        have h1 : v (2 : K) ^ 3 * v W.a₁ * v W.a₃ ≤ v (2 : K) ^ 3 * v (2 : K) * 1 :=
-          mul_le_mul' (mul_le_mul_right ha₁_le2 _) ha₃
-        simpa [pow_succ] using h1
-      exact v.map_sub_le (v.map_sub_le (v.map_add_le (v.map_add_le t1 t2) t3) t4) t5
-    have hle12 : v (2 : K) ^ 6 ≤ v (2 : K) ^ 12 := by
-      rw [← hc4_cube]
-      have h1 : v W.c₄ ^ 3 ≤ (v (2 : K) ^ 4) ^ 3 := pow_le_pow_left' hc4_le4 3
-      rwa [← pow_mul] at h1
-    have hlt12 : v (2 : K) ^ 12 < v (2 : K) ^ 6 := by
-      have h6_pos : (0 : WithZero (Multiplicative ℤ)) < v (2 : K) ^ 6 := pow_pos h2_pos 6
-      have h6_lt : v (2 : K) ^ 6 < 1 := by
-        simpa using pow_lt_pow_left₀ h2_lt (le_of_lt h2_pos) (by omega : 6 ≠ 0)
-      have h12eq : v (2 : K) ^ 12 = v (2 : K) ^ 6 * v (2 : K) ^ 6 := by rw [← pow_add]
-      rw [h12eq]
-      calc v (2 : K) ^ 6 * v (2 : K) ^ 6
-          < v (2 : K) ^ 6 * 1 := mul_lt_mul_of_pos_left h6_lt h6_pos
-        _ = v (2 : K) ^ 6 := mul_one _
-    exact not_lt_of_ge hle12 hlt12
-
-/-- When `v(2) = 1` and `v(D.u) = 1`, any `VariableChange K` between two `IsIntegral R`
-Weierstrass curves has `v(D.r) ≤ 1`, `v(D.s) ≤ 1`, and `v(D.t) ≤ 1`. -/
-private lemma variableChange_params_le_one {W₁ W₂ : WeierstrassCurve K}
-    [IsIntegral R W₁] [IsIntegral R W₂] (D : VariableChange K) (hD : W₂ = D • W₁)
-    (h2 : valuation K (maximalIdeal R) (2 : K) = 1)
-    (hu : valuation K (maximalIdeal R) (D.u : K) = 1) :
-    valuation K (maximalIdeal R) D.r ≤ 1 ∧
-    valuation K (maximalIdeal R) D.s ≤ 1 ∧
-    valuation K (maximalIdeal R) D.t ≤ 1 := by
-  set v := valuation K (maximalIdeal R)
-  obtain ⟨ha₁, ha₂, ha₃, ha₄, ha₆⟩ := val_coeffs_le_one R W₁
-  obtain ⟨hb₁, hb₂, hb₃, hb₄, hb₆⟩ := val_coeffs_le_one R W₂
-  have hu_ne : (D.u : K) ≠ 0 := Units.ne_zero D.u
-  have h1eq : (D.u : K) * W₂.a₁ = W₁.a₁ + 2 * D.s := by
-    rw [hD, variableChange_a₁, Units.val_inv_eq_inv_val]; field_simp [hu_ne]
-  have h3eq : (D.u : K) ^ 3 * W₂.a₃ = W₁.a₃ + D.r * W₁.a₁ + 2 * D.t := by
-    rw [hD, variableChange_a₃, Units.val_inv_eq_inv_val]; field_simp [hu_ne]
-  have h6eq : (D.u : K) ^ 6 * W₂.a₆ =
-      W₁.a₆ + D.r * W₁.a₄ + D.r ^ 2 * W₁.a₂ + D.r ^ 3 -
-      D.t * W₁.a₃ - D.t ^ 2 - D.r * D.t * W₁.a₁ := by
-    rw [hD, variableChange_a₆, Units.val_inv_eq_inv_val]; field_simp [hu_ne]
+private lemma exists_variableChange_of_unit_Δ {R K : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    (W₁ W₂ : WeierstrassCurve R) (D : VariableChange K) (hD : D • (W₁⁄K) = W₂⁄K)
+    (hΔ₁ : (maximalIdeal R).valuation K (algebraMap R K W₁.Δ) = 1)
+    (hΔ₂ : (maximalIdeal R).valuation K (algebraMap R K W₂.Δ) = 1) :
+    ∃ DR : VariableChange R, DR • W₁ = W₂ := by
+  set v := (maximalIdeal R).valuation K
+  have hle : ∀ r : R, v (algebraMap R K r) ≤ 1 := (maximalIdeal R).valuation_le_one
+  have hm : ∀ {a b : K} {M}, v a ≤ 1 → v b ≤ M → v (a * b) ≤ M := fun ha hb => by
+    rw [map_mul]; exact (mul_le_mul' ha hb).trans (by rw [one_mul])
+  have ha : ∀ {a b : K} {M}, v a ≤ M → v b ≤ M → v (a + b) ≤ M :=
+    fun x y => (v.map_add _ _).trans (max_le x y)
+  have hs' : ∀ {a b : K} {M}, v a ≤ M → v b ≤ M → v (a - b) ≤ M :=
+    fun x y => (v.map_sub _ _).trans (max_le x y)
+  have hpow : ∀ {x : K} {n : ℕ}, 1 ≤ n → v (x ^ (n + 1)) ≤ max 1 (v x ^ n) → v x ≤ 1 := by
+    intro x n hn h; by_contra hgt; push Not at hgt
+    have hlt : max 1 (v x ^ n) < v x ^ (n + 1) := max_lt (one_lt_pow₀ hgt (by omega))
+      (by rw [pow_succ]; exact lt_mul_of_one_lt_right (pow_pos (zero_lt_one.trans hgt) n) hgt)
+    exact not_le_of_gt hlt (by rwa [map_pow] at h)
+  have hu : v (D.u : K) = 1 := by
+    have h12 : v (D.u : K)⁻¹ ^ 12 = 1 := by
+      have h := congrArg (fun W : WeierstrassCurve K => v W.Δ) hD
+      simpa [variableChange_Δ, baseChange, map_Δ, Units.val_inv_eq_inv_val, hΔ₁, hΔ₂] using h
+    have h1 : v (D.u : K)⁻¹ = 1 := by
+      rcases lt_trichotomy (v (D.u : K)⁻¹) 1 with hlt | heq | hgt
+      · exact absurd h12 (pow_lt_one₀ zero_le hlt (by decide) : v (D.u : K)⁻¹ ^ 12 < 1).ne
+      · exact heq
+      · exact absurd h12 (one_lt_pow₀ hgt (by decide)).ne'
+    have hmul : v (D.u : K) * v (D.u : K)⁻¹ = 1 := by
+      rw [← map_mul, mul_inv_cancel₀ D.u.ne_zero, map_one]
+    rwa [h1, mul_one] at hmul
+  have hup : ∀ n : ℕ, v ((D.u : K) ^ n) ≤ 1 := fun n => by rw [map_pow, hu, one_pow]
   have hr : v D.r ≤ 1 := by
-    by_contra hgt
-    push Not at hgt
-    have hr_pos : (0 : WithZero (Multiplicative ℤ)) < v D.r := lt_trans zero_lt_one hgt
-    have ht_le : v D.t ≤ v D.r := by
-      have h2t : 2 * D.t = (D.u : K) ^ 3 * W₂.a₃ - W₁.a₃ - D.r * W₁.a₁ := by
-        linear_combination -h3eq
-      have hvt : v D.t = v (2 * D.t) := by rw [map_mul, h2, one_mul]
-      rw [hvt, h2t]
-      have t1 : v ((D.u : K) ^ 3 * W₂.a₃) ≤ v D.r := by
-        rw [map_mul, map_pow, hu, one_pow, one_mul]; exact le_trans hb₃ (le_of_lt hgt)
-      have t2 : v W₁.a₃ ≤ v D.r := le_trans ha₃ (le_of_lt hgt)
-      have t3 : v (D.r * W₁.a₁) ≤ v D.r := by
-        rw [map_mul]; simpa using mul_le_mul_right ha₁ (v D.r)
-      exact v.map_sub_le (v.map_sub_le t1 t2) t3
-    have hr3_eq : D.r ^ 3 = (D.u : K) ^ 6 * W₂.a₆ - W₁.a₆ - D.r * W₁.a₄ - D.r ^ 2 * W₁.a₂ +
-        D.t * W₁.a₃ + D.t ^ 2 + D.r * D.t * W₁.a₁ := by
-      linear_combination -h6eq
-    have hr_lt2 : v D.r < v D.r ^ 2 := by
-      calc v D.r = v D.r * 1 := (mul_one _).symm
-        _ < v D.r * v D.r := mul_lt_mul_of_pos_left hgt hr_pos
-        _ = v D.r ^ 2 := (sq _).symm
-    have hr2_lt3 : v D.r ^ 2 < v D.r ^ 3 := by
-      calc v D.r ^ 2 = v D.r ^ 2 * 1 := (mul_one _).symm
-        _ < v D.r ^ 2 * v D.r := mul_lt_mul_of_pos_left hgt (pow_pos hr_pos 2)
-        _ = v D.r ^ 3 := (pow_succ _ 2).symm
-    have hr_lt3 : v D.r < v D.r ^ 3 := lt_trans hr_lt2 hr2_lt3
-    have h1_lt3 : (1 : WithZero (Multiplicative ℤ)) < v D.r ^ 3 := lt_trans hgt hr_lt3
-    have s1 : v ((D.u : K) ^ 6 * W₂.a₆) < v D.r ^ 3 := by
-      rw [map_mul, map_pow, hu, one_pow, one_mul]; exact lt_of_le_of_lt hb₆ h1_lt3
-    have s2 : v W₁.a₆ < v D.r ^ 3 := lt_of_le_of_lt ha₆ h1_lt3
-    have s3 : v (D.r * W₁.a₄) < v D.r ^ 3 := by
-      rw [map_mul]
-      exact lt_of_le_of_lt (by simpa using mul_le_mul_right ha₄ (v D.r)) hr_lt3
-    have s4 : v (D.r ^ 2 * W₁.a₂) < v D.r ^ 3 := by
-      rw [map_mul, map_pow]
-      exact lt_of_le_of_lt (by simpa using mul_le_mul_right ha₂ (v D.r ^ 2)) hr2_lt3
-    have s5 : v (D.t * W₁.a₃) < v D.r ^ 3 := by
-      rw [map_mul]
-      exact lt_of_le_of_lt (by simpa using mul_le_mul' ht_le ha₃) hr_lt3
-    have s6 : v (D.t ^ 2) < v D.r ^ 3 := by
-      rw [map_pow]
-      exact lt_of_le_of_lt (pow_le_pow_left' ht_le 2) hr2_lt3
-    have s7 : v (D.r * D.t * W₁.a₁) < v D.r ^ 3 := by
-      rw [map_mul, map_mul]
-      have h1 : v D.r * v D.t * v W₁.a₁ ≤ v D.r * v D.r * 1 :=
-        mul_le_mul' (mul_le_mul_right ht_le _) ha₁
-      rw [mul_one, ← sq] at h1
-      exact lt_of_le_of_lt h1 hr2_lt3
-    have hlt3 : v (D.r ^ 3) < v D.r ^ 3 := by
-      rw [hr3_eq]
-      exact v.map_add_lt (v.map_add_lt (v.map_add_lt
-        (v.map_sub_lt (v.map_sub_lt (v.map_sub_lt s1 s2) s3) s4) s5) s6) s7
-    rw [map_pow] at hlt3
-    exact lt_irrefl _ hlt3
+    apply hpow (n := 3) (by decide)
+    have h6 := congrArg WeierstrassCurve.b₆ hD; rw [variableChange_b₆] at h6
+    have h8 := congrArg WeierstrassCurve.b₈ hD; rw [variableChange_b₈] at h8
+    have hr4 : D.r ^ 4 = (D.u : K) ^ 6 * (W₂⁄K).b₆ * D.r - (D.u : K) ^ 8 * (W₂⁄K).b₈ +
+        (W₁⁄K).b₄ * D.r ^ 2 + 2 * ((W₁⁄K).b₆ * D.r) + (W₁⁄K).b₈ := by
+      linear_combination D.r * ((D.u : K) ^ 6) * h6 - ((D.u : K) ^ 8) * h8 +
+        ((W₁⁄K).b₈ + 3 * D.r * (W₁⁄K).b₆ + 3 * D.r ^ 2 * (W₁⁄K).b₄ + D.r ^ 3 * (W₁⁄K).b₂ +
+          3 * D.r ^ 4) * pow_mul_pow_eq_one 8 D.u.mul_inv -
+        D.r * ((W₁⁄K).b₆ + 2 * D.r * (W₁⁄K).b₄ + D.r ^ 2 * (W₁⁄K).b₂ + 4 * D.r ^ 3) *
+          pow_mul_pow_eq_one 6 D.u.mul_inv
+    rw [hr4]
+    have hM1 : (1 : WithZero (Multiplicative ℤ)) ≤ max 1 (v D.r ^ 3) := le_max_left _ _
+    have hMr : v D.r ≤ max 1 (v D.r ^ 3) := by
+      rcases le_or_gt (v D.r) 1 with h | h
+      · exact h.trans hM1
+      · exact (le_self_pow₀ h.le (by decide)).trans (le_max_right _ _)
+    have hMr2 : v (D.r ^ 2) ≤ max 1 (v D.r ^ 3) := by
+      rw [map_pow]; rcases le_or_gt (v D.r) 1 with h | h
+      · exact (pow_le_one₀ zero_le h).trans hM1
+      · exact (pow_le_pow_right₀ h.le (by decide)).trans (le_max_right _ _)
+    exact ha (ha (ha (hs' (hm (hm (hup 6) (by simpa [baseChange] using hle W₂.b₆)) hMr)
+      (le_trans (hm (hup 8) (by simpa [baseChange] using hle W₂.b₈)) hM1))
+      (hm (by simpa [baseChange] using hle W₁.b₄) hMr2))
+      (hm (by simpa [map_ofNat] using hle 2) (hm (by simpa [baseChange] using hle W₁.b₆) hMr)))
+      (le_trans (by simpa [baseChange] using hle W₁.b₈) hM1)
+  have hrp : ∀ n : ℕ, v (D.r ^ n) ≤ 1 := fun n => by rw [map_pow]; exact pow_le_one₀ zero_le hr
   have hs : v D.s ≤ 1 := by
-    have h2s : 2 * D.s = (D.u : K) * W₂.a₁ - W₁.a₁ := by linear_combination -h1eq
-    have hvs : v D.s = v (2 * D.s) := by rw [map_mul, h2, one_mul]
-    rw [hvs, h2s]
-    have t1 : v ((D.u : K) * W₂.a₁) ≤ 1 := by rw [map_mul, hu, one_mul]; exact hb₁
-    exact v.map_sub_le t1 ha₁
+    apply hpow (n := 1) (by decide)
+    have h := congrArg WeierstrassCurve.a₂ hD; rw [variableChange_a₂] at h
+    have ha2 : D.s ^ 2 = (W₁⁄K).a₂ - (W₁⁄K).a₁ * D.s + 3 * D.r - (D.u : K) ^ 2 * (W₂⁄K).a₂ := by
+      linear_combination -((D.u : K) ^ 2) * h +
+        ((W₁⁄K).a₂ - D.s * (W₁⁄K).a₁ + 3 * D.r - D.s ^ 2) * pow_mul_pow_eq_one 2 D.u.mul_inv
+    rw [ha2, pow_one]
+    have h1 : (1 : WithZero (Multiplicative ℤ)) ≤ max 1 (v D.s) := le_max_left _ _
+    exact hs' (ha (hs' (le_trans (hle W₁.a₂) h1) (hm (hle W₁.a₁) (le_max_right _ _)))
+      (le_trans (hm (by simpa [map_ofNat] using hle 3) hr) h1))
+      (le_trans (hm (hup 2) (hle W₂.a₂)) h1)
   have ht : v D.t ≤ 1 := by
-    have h2t : 2 * D.t = (D.u : K) ^ 3 * W₂.a₃ - W₁.a₃ - D.r * W₁.a₁ := by linear_combination -h3eq
-    have hvt : v D.t = v (2 * D.t) := by rw [map_mul, h2, one_mul]
-    rw [hvt, h2t]
-    have t1 : v ((D.u : K) ^ 3 * W₂.a₃) ≤ 1 := by rw [map_mul, map_pow, hu, one_pow, one_mul]; exact hb₃
-    have t3 : v (D.r * W₁.a₁) ≤ 1 := by
-      rw [map_mul]; simpa using mul_le_mul' hr ha₁
-    exact v.map_sub_le (v.map_sub_le t1 ha₃) t3
-  exact ⟨hr, hs, ht⟩
-
-open Classical in
-/-- Main theorem: For any DVR `R` with fraction field `K` of characteristic `0` where `2` is either
-a unit or a uniformizer, and any two isomorphic curves `W₁, W₂ = C • W₁` over `K` with `W₁.Δ ≠ 0`
-and `W₁.c₄ ^ 3 = 1728 * W₁.Δ`, we have `W₁.localPolynomial R = W₂.localPolynomial R`. -/
-theorem localPolynomial_eq_of_variableChange [CharZero K] {W₁ W₂ : WeierstrassCurve K}
-    (C : VariableChange K) (hC : W₂ = C • W₁) (hΔ : W₁.Δ ≠ 0) (hj : W₁.c₄ ^ 3 = 1728 * W₁.Δ)
-    (h2unif : valuation K (maximalIdeal R) (2 : K) = 1 ∨
-      ∀ x : K, valuation K (maximalIdeal R) x < 1 →
-        valuation K (maximalIdeal R) x ≤ valuation K (maximalIdeal R) (2 : K)) :
-    W₁.localPolynomial R = W₂.localPolynomial R := by
-  set W₁' := W₁.minimal R
-  set W₂' := W₂.minimal R
-  have hW₁'_def : ∃ C₁ : VariableChange K, W₁' = C₁ • W₁ :=
-    ⟨(W₁.exists_isMinimal R).choose, rfl⟩
-  have hW₂'_def : ∃ C₂ : VariableChange K, W₂' = C₂ • W₂ :=
-    ⟨(W₂.exists_isMinimal R).choose, rfl⟩
-  obtain ⟨C₁, hC₁⟩ := hW₁'_def
-  obtain ⟨C₂, hC₂⟩ := hW₂'_def
-  let D : VariableChange K := C₂ * C * C₁⁻¹
-  have hD : W₂' = D • W₁' := by
-    simp only [D, hC₁, hC₂, hC, mul_smul, inv_smul_smul]
-  have hW₁'_Δ_ne : W₁'.Δ ≠ 0 := by
-    rw [hC₁, variableChange_Δ]
-    exact mul_ne_zero (pow_ne_zero 12 (Units.ne_zero _)) hΔ
-  have hj₁' : W₁'.c₄ ^ 3 = 1728 * W₁'.Δ := hC₁ ▸ c4_cube_eq_1728_Δ_variableChange hj C₁
-  have hj₂' : W₂'.c₄ ^ 3 = 1728 * W₂'.Δ := hD ▸ c4_cube_eq_1728_Δ_variableChange hj₁' D
-  have hval_Δ_eq : valuation K (maximalIdeal R) W₁'.Δ = valuation K (maximalIdeal R) W₂'.Δ := by
-    have heq : valuation_Δ_aux R W₁' = valuation_Δ_aux R W₂' := by
-      rcases le_total (valuation_Δ_aux R W₁') (valuation_Δ_aux R W₂') with hle | hle
-      · have hmin := (IsMinimal.val_Δ_maximal (R := R) (W := W₁')).2
-        have hDW : IsIntegral R (D • W₁') := hD ▸ inferInstance
-        exact le_antisymm hle (by simpa [hD] using hmin hDW (by simpa [hD] using hle))
-      · have hDinv : W₁' = D⁻¹ • W₂' := by rw [hD, inv_smul_smul]
-        have hmin := (IsMinimal.val_Δ_maximal (R := R) (W := W₂')).2
-        have hDW : IsIntegral R (D⁻¹ • W₂') := hDinv ▸ inferInstance
-        exact le_antisymm (by simpa [hDinv] using hmin hDW (by simpa [hDinv] using hle)) hle
-    have h1 := valuation_Δ_aux_eq_of_isIntegral R W₁'
-    have h2 := valuation_Δ_aux_eq_of_isIntegral R W₂'
-    exact_mod_cast (h1.symm.trans (congrArg Subtype.val heq)).trans h2
-  have hgood_iff : W₁'.HasGoodReduction R ↔ W₂'.HasGoodReduction R := by
-    rw [hasGoodReduction_iff, hasGoodReduction_iff]
-    constructor
-    · intro h; exact ⟨inferInstance, hval_Δ_eq ▸ h.2⟩
-    · intro h; exact ⟨inferInstance, hval_Δ_eq.symm ▸ h.2⟩
-  have hnm₁ : ¬ W₁'.HasMultiplicativeReduction R := not_hasMultiplicativeReduction_of_c4_cube R hj₁'
-  have hnm₂ : ¬ W₂'.HasMultiplicativeReduction R := not_hasMultiplicativeReduction_of_c4_cube R hj₂'
-  have hnsm₁ : ¬ W₁'.HasSplitMultiplicativeReduction R := fun h => hnm₁ h.toHasMultiplicativeReduction
-  have hnsm₂ : ¬ W₂'.HasSplitMultiplicativeReduction R := fun h => hnm₂ h.toHasMultiplicativeReduction
-  unfold WeierstrassCurve.localPolynomial
-  change (if W₁'.HasGoodReduction R then _ else if W₁'.HasSplitMultiplicativeReduction R then _
-    else if W₁'.HasMultiplicativeReduction R then _ else 1) =
-    (if W₂'.HasGoodReduction R then _ else if W₂'.HasSplitMultiplicativeReduction R then _
-    else if W₂'.HasMultiplicativeReduction R then _ else 1)
-  by_cases hg₁ : W₁'.HasGoodReduction R
-  · have hg₂ : W₂'.HasGoodReduction R := hgood_iff.mp hg₁
-    simp only [hg₁, hg₂, ↓reduceIte]
-    have h2eq : valuation K (maximalIdeal R) (2 : K) = 1 :=
-      valuation_two_eq_one_of_hasGoodReduction R hj₁' h2unif hg₁
-    have hu_val : valuation K (maximalIdeal R) (D.u : K) = 1 := by
-      have hΔD : valuation K (maximalIdeal R) W₂'.Δ =
-          valuation K (maximalIdeal R) ((D.u : K)⁻¹) ^ 12 *
-          valuation K (maximalIdeal R) W₁'.Δ := by
-        rw [hD, variableChange_Δ, Units.val_inv_eq_inv_val, map_mul, map_pow]
-      rw [← hval_Δ_eq] at hΔD
-      have hΔpos : valuation K (maximalIdeal R) W₁'.Δ ≠ 0 :=
-        (Valuation.ne_zero_iff _).mpr hW₁'_Δ_ne
-      have h12 : valuation K (maximalIdeal R) ((D.u : K)⁻¹) ^ 12 = 1 := by
-        have := congrArg (· / valuation K (maximalIdeal R) W₁'.Δ) hΔD
-        simpa [div_self hΔpos, mul_div_cancel_right₀ _ hΔpos] using this.symm
-      have huinv : valuation K (maximalIdeal R) ((D.u : K)⁻¹) = 1 := by
-        by_contra hne
-        rcases lt_or_gt_of_ne hne with hlt | hgt
-        · have hpos : (0 : WithZero (Multiplicative ℤ)) < valuation K (maximalIdeal R) ((D.u : K)⁻¹) :=
-            zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr (inv_ne_zero (Units.ne_zero D.u)))
-          have : valuation K (maximalIdeal R) ((D.u : K)⁻¹) ^ 12 < 1 ^ 12 :=
-            pow_lt_pow_left₀ hlt (le_of_lt hpos) (by omega)
-          rw [h12, one_pow] at this; exact lt_irrefl _ this
-        · have : (1 : WithZero (Multiplicative ℤ)) ^ 12 < valuation K (maximalIdeal R) ((D.u : K)⁻¹) ^ 12 :=
-            pow_lt_pow_left₀ hgt zero_le_one (by omega)
-          rw [h12, one_pow] at this; exact lt_irrefl _ this
-      have hmul : valuation K (maximalIdeal R) (D.u : K) *
-          valuation K (maximalIdeal R) ((D.u : K)⁻¹) = 1 := by
-        rw [← map_mul, mul_inv_cancel₀ (Units.ne_zero D.u), map_one]
-      rwa [huinv, mul_one] at hmul
-    obtain ⟨hr_le, hs_le, ht_le⟩ := variableChange_params_le_one R D hD h2eq hu_val
-    obtain ⟨uR, huR⟩ := exists_lift_of_val_le_one R (le_of_eq hu_val)
-    obtain ⟨rR, hrR⟩ := exists_lift_of_val_le_one R hr_le
-    obtain ⟨sR, hsR⟩ := exists_lift_of_val_le_one R hs_le
-    obtain ⟨tR, htR⟩ := exists_lift_of_val_le_one R ht_le
-    have huR_unit : IsUnit uR := isUnit_of_val_eq_one R (huR.symm ▸ hu_val)
-    let DR : VariableChange R := ⟨huR_unit.unit, rR, sR, tR⟩
-    have hDR_map : DR.map (algebraMap R K) = D := by
-      ext
-      · simp [DR, huR]
-      · simp [DR, hrR]
-      · simp [DR, hsR]
-      · simp [DR, htR]
-    have hint_eq : integralModel R W₂' = DR • integralModel R W₁' := by
-      have hinj := IsFractionRing.injective R K
-      have hbase : (integralModel R W₂')⁄K = (DR • integralModel R W₁')⁄K := by
-        rw [baseChange_integralModel_eq, baseChange, ← WeierstrassCurve.map_variableChange, hDR_map,
-          ← baseChange, baseChange_integralModel_eq, hD]
-      ext
-      · exact hinj (by simpa [baseChange] using congrArg WeierstrassCurve.a₁ hbase)
-      · exact hinj (by simpa [baseChange] using congrArg WeierstrassCurve.a₂ hbase)
-      · exact hinj (by simpa [baseChange] using congrArg WeierstrassCurve.a₃ hbase)
-      · exact hinj (by simpa [baseChange] using congrArg WeierstrassCurve.a₄ hbase)
-      · exact hinj (by simpa [baseChange] using congrArg WeierstrassCurve.a₆ hbase)
-    let Dκ : VariableChange (ResidueField R) := DR.map (residue R)
-    have hred_eq : W₂'.reduction R = Dκ • W₁'.reduction R := by
-      simp only [WeierstrassCurve.reduction, hint_eq, ← WeierstrassCurve.map_variableChange, Dκ]
-    have : (W₁'.reduction R).IsElliptic :=
-      (hasGoodReduction_iff_isElliptic_reduction R).mp hg₁
-    have hcard : Nat.card (W₁'.reduction R).toAffine.Point =
-        Nat.card (W₂'.reduction R).toAffine.Point := by
-      rw [hred_eq]
-      exact Nat.card_congr (affinePointEquivOfVariableChange (W₁'.reduction R) Dκ)
-    rw [hcard]
-  · have hg₂ : ¬ W₂'.HasGoodReduction R := fun h => hg₁ (hgood_iff.mpr h)
-    simp only [hg₁, hg₂, hnsm₁, hnsm₂, hnm₁, hnm₂, ↓reduceIte]
-
-end LocalDVR
-
-end LocalPolyInvariance
-
-namespace SqStrip
-
-open NumberField IsDedekindDomain Ideal
-
-/-- The congruent-number Weierstrass curve `E_n : y² = x³ - n² x` over `ℚ`. -/
-abbrev congCurve (n : ℕ) : WeierstrassCurve ℚ :=
-  ⟨0, 0, 0, -((n : ℚ) ^ 2), 0⟩
-
-lemma congCurve_Δ (n : ℕ) : (congCurve n).Δ = 64 * (n : ℚ) ^ 6 := by
-  simp [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
-    WeierstrassCurve.b₆, WeierstrassCurve.b₈]
-  ring
-
-lemma congCurve_Δ_ne_zero {n : ℕ} (hn : n ≠ 0) : (congCurve n).Δ ≠ 0 := by
-  rw [congCurve_Δ]
-  have : (n : ℚ) ≠ 0 := by exact_mod_cast hn
-  positivity
-
-lemma congCurve_c₄ (n : ℕ) : (congCurve n).c₄ = 48 * (n : ℚ) ^ 2 := by
-  simp [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄]
-  ring
-
-lemma congCurve_c₄_cube (n : ℕ) : (congCurve n).c₄ ^ 3 = 1728 * (congCurve n).Δ := by
-  rw [congCurve_c₄, congCurve_Δ]
-  ring
-
-/-- Variable change `C = ⟨b, 0, 0, 0⟩` maps `E_{b² d}` to `E_d`. -/
-noncomputable def scaleVarChange {b : ℕ} (hb : b ≠ 0) : WeierstrassCurve.VariableChange ℚ :=
-  ⟨Units.mk0 (b : ℚ) (by exact_mod_cast hb), 0, 0, 0⟩
-
-lemma scaleVarChange_smul {d b n : ℕ} (hb : b ≠ 0) (hbd : b ^ 2 * d = n) :
-    scaleVarChange hb • congCurve n = congCurve d := by
-  have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb
-  have hnQ : (n : ℚ) = (b : ℚ) ^ 2 * (d : ℚ) := by exact_mod_cast hbd.symm
+    apply hpow (n := 1) (by decide)
+    have h := congrArg WeierstrassCurve.a₆ hD; rw [variableChange_a₆] at h
+    have ha6 : D.t ^ 2 = (W₁⁄K).a₆ + D.r * (W₁⁄K).a₄ + D.r ^ 2 * (W₁⁄K).a₂ + D.r ^ 3 -
+        (W₁⁄K).a₃ * D.t - D.r * ((W₁⁄K).a₁ * D.t) - (D.u : K) ^ 6 * (W₂⁄K).a₆ := by
+      linear_combination -((D.u : K) ^ 6) * h +
+        ((W₁⁄K).a₆ + D.r * (W₁⁄K).a₄ + D.r ^ 2 * (W₁⁄K).a₂ + D.r ^ 3 - D.t * (W₁⁄K).a₃ - D.t ^ 2 -
+          D.r * D.t * (W₁⁄K).a₁) * pow_mul_pow_eq_one 6 D.u.mul_inv
+    rw [ha6, pow_one]
+    have h1 : (1 : WithZero (Multiplicative ℤ)) ≤ max 1 (v D.t) := le_max_left _ _
+    exact hs' (hs' (hs' (ha (ha (ha (le_trans (hle W₁.a₆) h1) (le_trans (hm hr (hle W₁.a₄)) h1))
+      (le_trans (hm (hrp 2) (hle W₁.a₂)) h1)) (le_trans (hrp 3) h1))
+      (hm (hle W₁.a₃) (le_max_right _ _))) (hm hr (hm (hle W₁.a₁) (le_max_right _ _))))
+      (le_trans (hm (hup 6) (hle W₂.a₆)) h1)
+  obtain ⟨uR, huR⟩ := exists_lift_of_le_one hu.le
+  obtain ⟨uR', huR'⟩ := exists_lift_of_le_one (show v (D.u : K)⁻¹ ≤ 1 by rw [map_inv₀, hu, inv_one])
+  obtain ⟨rR, hrR⟩ := exists_lift_of_le_one hr
+  obtain ⟨sR, hsR⟩ := exists_lift_of_le_one hs
+  obtain ⟨tR, htR⟩ := exists_lift_of_le_one ht
+  have hinj := IsFractionRing.injective R K
+  let uU : Rˣ := ⟨uR, uR',
+    hinj (by rw [map_mul, huR, huR', mul_inv_cancel₀ D.u.ne_zero, map_one]),
+    hinj (by rw [map_mul, huR', huR, inv_mul_cancel₀ D.u.ne_zero, map_one])⟩
+  refine ⟨⟨uU, rR, sR, tR⟩, ?_⟩
+  have hK : ((VariableChange.mk uU rR sR tR • W₁)⁄K) = W₂⁄K := by
+    rw [baseChange, ← map_variableChange,
+      show (VariableChange.mk uU rR sR tR).map (algebraMap R K) = D by
+        ext <;> simp [VariableChange.map, uU, huR, hrR, hsR, htR]]
+    exact hD
   ext
-  · simp [WeierstrassCurve.variableChange_a₁, scaleVarChange]
-  · simp [WeierstrassCurve.variableChange_a₂, scaleVarChange]
-  · simp [WeierstrassCurve.variableChange_a₃, scaleVarChange]
-  · simp only [WeierstrassCurve.variableChange_a₄, scaleVarChange, Units.val_inv_eq_inv_val,
-      Units.val_mk0, hnQ]
-    field_simp [hbQ]
-    ring
-  · simp [WeierstrassCurve.variableChange_a₆, scaleVarChange]
+  · exact hinj (congrArg WeierstrassCurve.a₁ hK)
+  · exact hinj (congrArg WeierstrassCurve.a₂ hK)
+  · exact hinj (congrArg WeierstrassCurve.a₃ hK)
+  · exact hinj (congrArg WeierstrassCurve.a₄ hK)
+  · exact hinj (congrArg WeierstrassCurve.a₆ hK)
 
-/-- Scaling nonsingularity between `E_n` and `E_d` when `b² d = n` and `b ≠ 0`. -/
-lemma nonsingular_scale_to {d b n : ℕ} (hb : b ≠ 0) (hbd : b ^ 2 * d = n)
-    {x y : ℚ} (h : (congCurve n).toAffine.Nonsingular x y) :
-    (congCurve d).toAffine.Nonsingular (x / (b : ℚ) ^ 2) (y / (b : ℚ) ^ 3) := by
-  have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb
-  have hnQ : (n : ℚ) = (b : ℚ) ^ 2 * (d : ℚ) := by exact_mod_cast hbd.symm
-  rw [WeierstrassCurve.Affine.nonsingular_iff] at h ⊢
-  obtain ⟨heq, hdx⟩ := h
-  rw [WeierstrassCurve.Affine.equation_iff] at heq ⊢
-  simp only [zero_mul, add_zero, sub_zero, hnQ] at heq ⊢
-  refine ⟨?_, ?_⟩
-  · field_simp [hbQ]
-    linear_combination heq
-  · rcases hdx with h1 | h2
-    · left
-      intro h0
-      apply h1
-      simp only [hnQ] at h0 ⊢
-      field_simp [hbQ] at h0
-      linear_combination h0
-    · right
-      intro h0
-      apply h2
-      field_simp [hbQ] at h0
-      linear_combination h0
+private lemma localPolynomial_eq_of_c4_cube {R K : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    (W₁ W₂ : WeierstrassCurve K) (C : VariableChange K) (hC : C • W₂ = W₁)
+    (hc4 : W₂.c₄ ^ 3 = 1728 * W₂.Δ) :
+    W₁.localPolynomial R = W₂.localPolynomial R := by
+  let D₁ : VariableChange K := (W₁.exists_isMinimal R).choose
+  let D₂ : VariableChange K := (W₂.exists_isMinimal R).choose
+  let M₁ : WeierstrassCurve K := W₁.minimal R
+  let M₂ : WeierstrassCurve K := W₂.minimal R
+  let D : VariableChange K := D₂ * C⁻¹ * D₁⁻¹
+  have hD : D • M₁ = M₂ := by
+    change (D₂ * C⁻¹ * D₁⁻¹) • (D₁ • W₁) = D₂ • W₂
+    rw [mul_smul, mul_smul, inv_smul_smul, ← hC, inv_smul_smul]
+  have hval_le : ∀ {A B : WeierstrassCurve K} [IsMinimal R A] [IsIntegral R B]
+      (E : VariableChange K), E • A = B →
+      (maximalIdeal R).valuation K B.Δ ≤ (maximalIdeal R).valuation K A.Δ := by
+    intro A B _ _ E hE
+    have hmax := (inferInstance : IsMinimal R A).val_Δ_maximal
+    by_contra hlt; push Not at hlt
+    have hle : valuation_Δ_aux R ((1 : VariableChange K) • A) ≤ valuation_Δ_aux R (E • A) := by
+      change (valuation_Δ_aux R ((1 : VariableChange K) • A) : WithZero (Multiplicative ℤ)) ≤
+        (valuation_Δ_aux R (E • A) : WithZero (Multiplicative ℤ))
+      rw [one_smul, hE, valuation_Δ_aux_eq_of_isIntegral, valuation_Δ_aux_eq_of_isIntegral]
+      exact hlt.le
+    have hge := hmax.2 (by dsimp only; rwa [hE]) hle
+    change (valuation_Δ_aux R (E • A) : WithZero (Multiplicative ℤ)) ≤
+      (valuation_Δ_aux R ((1 : VariableChange K) • A) : WithZero (Multiplicative ℤ)) at hge
+    rw [one_smul, hE, valuation_Δ_aux_eq_of_isIntegral, valuation_Δ_aux_eq_of_isIntegral] at hge
+    exact not_le_of_gt hlt hge
+  have hΔ_eq : (maximalIdeal R).valuation K M₁.Δ = (maximalIdeal R).valuation K M₂.Δ :=
+    le_antisymm (hval_le D⁻¹ (by rw [← hD, inv_smul_smul])) (hval_le D hD)
+  have hgood_iff : M₁.HasGoodReduction R ↔ M₂.HasGoodReduction R := by
+    rw [hasGoodReduction_iff, hasGoodReduction_iff, hΔ_eq]
+    exact ⟨fun h => ⟨inferInstance, h.2⟩, fun h => ⟨inferInstance, h.2⟩⟩
+  have hc4_smul : ∀ (X : VariableChange K), (X • W₂).c₄ ^ 3 = 1728 * (X • W₂).Δ := by
+    intro X
+    rw [variableChange_c₄, variableChange_Δ, Units.val_inv_eq_inv_val, mul_pow, ← pow_mul]
+    linear_combination (X.u : K)⁻¹ ^ 12 * hc4
+  have hno_mult : ∀ {M : WeierstrassCurve K} [IsMinimal R M],
+      M.c₄ ^ 3 = 1728 * M.Δ → ¬ M.HasMultiplicativeReduction R := by
+    intro M _ hrel hm
+    have h1 : (maximalIdeal R).valuation K (M.c₄ ^ 3) = 1 := by
+      rw [map_pow, hm.multiplicativeReduction, one_pow]
+    have h2 : (maximalIdeal R).valuation K (1728 * M.Δ) ≤ (maximalIdeal R).valuation K M.Δ := by
+      rw [map_mul, ← map_ofNat (algebraMap R K) 1728]
+      exact (mul_le_mul' ((maximalIdeal R).valuation_le_one 1728) le_rfl).trans (by rw [one_mul])
+    rw [hrel] at h1
+    exact not_lt_of_ge (h1 ▸ h2) hm.badReduction
+  unfold WeierstrassCurve.localPolynomial
+  by_cases hg : M₁.HasGoodReduction R
+  · have hg₂ : M₂.HasGoodReduction R := hgood_iff.mp hg
+    obtain ⟨DR, hDR⟩ := exists_variableChange_of_unit_Δ (M₁.integralModel R) (M₂.integralModel R) D
+      (by rw [baseChange_integralModel_eq, baseChange_integralModel_eq, hD])
+      (by rw [integralModel_Δ_eq]; exact hg.goodReduction)
+      (by rw [integralModel_Δ_eq]; exact hg₂.goodReduction)
+    have hred : (DR.map (IsLocalRing.residue R)) • (M₁.reduction R) = M₂.reduction R := by
+      unfold WeierstrassCurve.reduction; rw [map_variableChange, hDR]
+    have : (M₁.reduction R).IsElliptic := (hasGoodReduction_iff_isElliptic_reduction R).mp hg
+    have hcard : Nat.card (M₁.reduction R).toAffine.Point =
+        Nat.card (M₂.reduction R).toAffine.Point := by
+      rw [← hred, card_point_variableChange]
+    dsimp only [M₁, M₂] at hg hg₂ hcard
+    rw [if_pos hg, if_pos hg₂, hcard]
+  · have hg₂ : ¬ M₂.HasGoodReduction R := mt hgood_iff.mpr hg
+    have hnm₁ : ¬ M₁.HasMultiplicativeReduction R :=
+      hno_mult (by change (D₁ • W₁).c₄ ^ 3 = 1728 * (D₁ • W₁).Δ; rw [← hC, ← mul_smul]; exact hc4_smul _)
+    have hnm₂ : ¬ M₂.HasMultiplicativeReduction R := hno_mult (hc4_smul D₂)
+    have hns₁ : ¬ M₁.HasSplitMultiplicativeReduction R := fun h => hnm₁ h.toHasMultiplicativeReduction
+    have hns₂ : ¬ M₂.HasSplitMultiplicativeReduction R := fun h => hnm₂ h.toHasMultiplicativeReduction
+    dsimp only [M₁, M₂] at hg hg₂ hns₁ hns₂ hnm₁ hnm₂
+    rw [if_neg hg, if_neg hns₁, if_neg hnm₁, if_neg hg₂, if_neg hns₂, if_neg hnm₂]
 
-lemma nonsingular_scale_from {d b n : ℕ} (hb : b ≠ 0) (hbd : b ^ 2 * d = n)
-    {x y : ℚ} (h : (congCurve d).toAffine.Nonsingular x y) :
-    (congCurve n).toAffine.Nonsingular ((b : ℚ) ^ 2 * x) ((b : ℚ) ^ 3 * y) := by
-  have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb
-  have hnQ : (n : ℚ) = (b : ℚ) ^ 2 * (d : ℚ) := by exact_mod_cast hbd.symm
-  rw [WeierstrassCurve.Affine.nonsingular_iff] at h ⊢
-  obtain ⟨heq, hdx⟩ := h
-  rw [WeierstrassCurve.Affine.equation_iff] at heq ⊢
-  simp only [zero_mul, add_zero, sub_zero, hnQ] at heq ⊢
-  refine ⟨?_, ?_⟩
-  · linear_combination (b : ℚ) ^ 6 * heq
-  · rcases hdx with h1 | h2
-    · left
-      intro h0
-      apply h1
-      have hfac : (b : ℚ) ^ 4 * (-(3 * x ^ 2) + (d : ℚ) ^ 2) = 0 := by linear_combination h0
-      rcases mul_eq_zero.mp hfac with hpow | hrest
-      · exact absurd (eq_zero_of_pow_eq_zero hpow) hbQ
-      · linear_combination hrest
-    · right
-      intro h0
-      apply h2
-      have hfac : (b : ℚ) ^ 3 * (2 * y) = 0 := by linear_combination h0
-      rcases mul_eq_zero.mp hfac with hpow | hrest
-      · exact absurd (eq_zero_of_pow_eq_zero hpow) hbQ
-      · linear_combination hrest
+private def scalePointEquiv (a : ℚ) (ha : a ≠ 0) (u : ℚˣ) :
+    ((VariableChange.mk u 0 0 0) • (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℚ)).toAffine.Point ≃+
+      (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℚ).toAffine.Point := by
+  let W : WeierstrassCurve ℚ := ⟨0, 0, 0, a, 0⟩
+  let C : VariableChange ℚ := ⟨u, 0, 0, 0⟩
+  have hu : (u : ℚ) ≠ 0 := u.ne_zero
+  have : W.IsElliptic := by
+    rw [WeierstrassCurve.isElliptic_iff]
+    have hΔ : W.Δ = -64 * a ^ 3 := by simp [W, Δ, b₂, b₄, b₆, b₈]; ring
+    rw [hΔ, isUnit_iff_ne_zero]
+    exact mul_ne_zero (by norm_num) (pow_ne_zero 3 ha)
+  have : W.toAffine.IsElliptic := inferInstanceAs W.IsElliptic
+  have : (C • W).toAffine.IsElliptic := inferInstanceAs (C • W).IsElliptic
+  have hsome : ∀ {V : WeierstrassCurve ℚ} {x₁ x₂ y₁ y₂ : ℚ}
+      {h₁ : V.toAffine.Nonsingular x₁ y₁} {h₂ : V.toAffine.Nonsingular x₂ y₂},
+      x₁ = x₂ → y₁ = y₂ → (Affine.Point.some x₁ y₁ h₁ : V.toAffine.Point) = .some x₂ y₂ h₂ := by
+    intro V x₁ x₂ y₁ y₂ h₁ h₂ hx hy; subst hx hy; rfl
+  have hEq : ∀ x y : ℚ,
+      W.toAffine.Equation ((u : ℚ) ^ 2 * x) ((u : ℚ) ^ 3 * y) ↔ (C • W).toAffine.Equation x y := by
+    intro x y
+    simp only [Affine.equation_iff, WeierstrassCurve.toAffine, W, C, variableChange_def,
+      Units.val_inv_eq_inv_val, zero_mul, add_zero, sub_zero, mul_zero, zero_add]
+    constructor
+    · intro h
+      apply mul_left_cancel₀ (pow_ne_zero 6 hu)
+      linear_combination h - a * x * (u : ℚ) ^ 2 * pow_mul_pow_eq_one 4 (mul_inv_cancel₀ hu)
+    · intro h
+      linear_combination (u : ℚ) ^ 6 * h +
+        a * x * (u : ℚ) ^ 2 * pow_mul_pow_eq_one 4 (mul_inv_cancel₀ hu)
+  have hNegY : ∀ x y : ℚ,
+      W.toAffine.negY ((u : ℚ) ^ 2 * x) ((u : ℚ) ^ 3 * y) =
+        (u : ℚ) ^ 3 * (C • W).toAffine.negY x y := fun _ _ => by
+    simp [Affine.negY, WeierstrassCurve.toAffine, W, C, variableChange_def]
+  have hAddX : ∀ x₁ x₂ ℓ : ℚ,
+      W.toAffine.addX ((u : ℚ) ^ 2 * x₁) ((u : ℚ) ^ 2 * x₂) ((u : ℚ) * ℓ) =
+        (u : ℚ) ^ 2 * (C • W).toAffine.addX x₁ x₂ ℓ := fun _ _ _ => by
+    simp [Affine.addX, WeierstrassCurve.toAffine, W, C, variableChange_def]; ring
+  have hAddY : ∀ x₁ x₂ y₁ ℓ : ℚ,
+      W.toAffine.addY ((u : ℚ) ^ 2 * x₁) ((u : ℚ) ^ 2 * x₂) ((u : ℚ) ^ 3 * y₁) ((u : ℚ) * ℓ) =
+        (u : ℚ) ^ 3 * (C • W).toAffine.addY x₁ x₂ y₁ ℓ := fun _ _ _ _ => by
+    simp [Affine.addY, Affine.negAddY, Affine.negY, Affine.addX, WeierstrassCurve.toAffine,
+      W, C, variableChange_def]; ring
+  have hSlope : ∀ {x₁ x₂ y₁ y₂ : ℚ},
+      (C • W).toAffine.Equation x₁ y₁ → (C • W).toAffine.Equation x₂ y₂ →
+      ¬ (x₁ = x₂ ∧ y₁ = (C • W).toAffine.negY x₂ y₂) →
+      W.toAffine.slope ((u : ℚ) ^ 2 * x₁) ((u : ℚ) ^ 2 * x₂) ((u : ℚ) ^ 3 * y₁) ((u : ℚ) ^ 3 * y₂) =
+        (u : ℚ) * (C • W).toAffine.slope x₁ x₂ y₁ y₂ := by
+    intro x₁ x₂ y₁ y₂ e₁ e₂ hxy
+    rcases eq_or_ne x₁ x₂ with rfl | hx
+    · have hy : y₁ ≠ (C • W).toAffine.negY x₁ y₂ := fun h => hxy ⟨rfl, h⟩
+      obtain rfl := Affine.Y_eq_of_Y_ne e₁ e₂ rfl hy
+      have hΦy : (u : ℚ) ^ 3 * y₁ ≠ W.toAffine.negY ((u : ℚ) ^ 2 * x₁) ((u : ℚ) ^ 3 * y₁) := by
+        rw [hNegY]; exact fun h => hy (mul_left_cancel₀ (pow_ne_zero 3 hu) h)
+      rw [W.toAffine.slope_of_Y_ne rfl hΦy, (C • W).toAffine.slope_of_Y_ne rfl hy,
+        ← mul_div_assoc, div_eq_div_iff (sub_ne_zero.mpr hΦy) (sub_ne_zero.mpr hy)]
+      simp only [Affine.negY, WeierstrassCurve.toAffine, W, C, variableChange_def,
+        Units.val_inv_eq_inv_val, zero_mul, add_zero, sub_zero, mul_zero, zero_add]
+      linear_combination -2 * a * y₁ * pow_mul_pow_eq_one 4 (mul_inv_cancel₀ hu)
+    · have hΦx : (u : ℚ) ^ 2 * x₁ ≠ (u : ℚ) ^ 2 * x₂ :=
+        fun h => hx (mul_left_cancel₀ (pow_ne_zero 2 hu) h)
+      rw [W.toAffine.slope_of_X_ne hΦx, (C • W).toAffine.slope_of_X_ne hx,
+        ← mul_div_assoc, div_eq_div_iff (sub_ne_zero.mpr hΦx) (sub_ne_zero.mpr hx)]
+      ring
+  have hInvNs : ∀ X Y : ℚ, W.toAffine.Nonsingular X Y →
+      (C • W).toAffine.Nonsingular ((u : ℚ)⁻¹ ^ 2 * X) ((u : ℚ)⁻¹ ^ 3 * Y) := by
+    intro X Y h
+    refine Affine.equation_iff_nonsingular.mp ((hEq _ _).mp ?_)
+    have hX : (u : ℚ) ^ 2 * ((u : ℚ)⁻¹ ^ 2 * X) = X := by
+      linear_combination X * pow_mul_pow_eq_one 2 (mul_inv_cancel₀ hu)
+    have hY : (u : ℚ) ^ 3 * ((u : ℚ)⁻¹ ^ 3 * Y) = Y := by
+      linear_combination Y * pow_mul_pow_eq_one 3 (mul_inv_cancel₀ hu)
+    rw [hX, hY]
+    exact Affine.equation_iff_nonsingular.mpr h
+  refine
+    { toFun := fun
+        | .zero => .zero
+        | .some x y h => .some ((u : ℚ) ^ 2 * x) ((u : ℚ) ^ 3 * y)
+            (Affine.equation_iff_nonsingular.mp ((hEq x y).mpr (Affine.equation_iff_nonsingular.mpr h)))
+      invFun := fun
+        | .zero => .zero
+        | .some X Y h => .some ((u : ℚ)⁻¹ ^ 2 * X) ((u : ℚ)⁻¹ ^ 3 * Y) (hInvNs X Y h)
+      left_inv := ?_
+      right_inv := ?_
+      map_add' := ?_ }
+  · rintro (_ | ⟨x, y, h⟩)
+    · rfl
+    · dsimp only
+      refine hsome ?_ ?_
+      · linear_combination x * pow_mul_pow_eq_one 2 (inv_mul_cancel₀ hu)
+      · linear_combination y * pow_mul_pow_eq_one 3 (inv_mul_cancel₀ hu)
+  · rintro (_ | ⟨X, Y, h⟩)
+    · rfl
+    · dsimp only
+      refine hsome ?_ ?_
+      · linear_combination X * pow_mul_pow_eq_one 2 (mul_inv_cancel₀ hu)
+      · linear_combination Y * pow_mul_pow_eq_one 3 (mul_inv_cancel₀ hu)
+  · rintro (_ | ⟨x₁, y₁, h₁⟩) (_ | ⟨x₂, y₂, h₂⟩)
+    · rfl
+    · rfl
+    · rfl
+    · dsimp only
+      have e₁ := Affine.equation_iff_nonsingular.mpr h₁
+      have e₂ := Affine.equation_iff_nonsingular.mpr h₂
+      by_cases hxy : x₁ = x₂ ∧ y₁ = (C • W).toAffine.negY x₂ y₂
+      · rw [Affine.Point.add_of_Y_eq hxy.1 hxy.2]
+        refine (Affine.Point.add_of_Y_eq (by rw [hxy.1]) (by rw [hNegY, hxy.2])).symm
+      · have hxy' : ¬ ((u : ℚ) ^ 2 * x₁ = (u : ℚ) ^ 2 * x₂ ∧
+            (u : ℚ) ^ 3 * y₁ = W.toAffine.negY ((u : ℚ) ^ 2 * x₂) ((u : ℚ) ^ 3 * y₂)) := by
+          rintro ⟨hX, hY⟩
+          have hx := mul_left_cancel₀ (pow_ne_zero 2 hu) hX
+          subst hx
+          rw [hNegY] at hY
+          exact hxy ⟨rfl, mul_left_cancel₀ (pow_ne_zero 3 hu) hY⟩
+        rw [Affine.Point.add_some hxy, Affine.Point.add_some hxy']
+        dsimp only
+        exact hsome (by rw [hSlope e₁ e₂ hxy, hAddX]) (by rw [hSlope e₁ e₂ hxy, hAddY])
 
-/-- Explicit `AddEquiv : (congCurve n).toAffine.Point ≃+ (congCurve d).toAffine.Point`
-    given by `(x, y) ↦ (x / b², y / b³)`. -/
-noncomputable def congPointAddEquiv {d b n : ℕ} (hb : b ≠ 0) (hbd : b ^ 2 * d = n) :
-    (congCurve n).toAffine.Point ≃+ (congCurve d).toAffine.Point where
-  toFun
-    | .zero => .zero
-    | .some x y h => .some (x / (b : ℚ) ^ 2) (y / (b : ℚ) ^ 3) (nonsingular_scale_to hb hbd h)
-  invFun
-    | .zero => .zero
-    | .some x y h => .some ((b : ℚ) ^ 2 * x) ((b : ℚ) ^ 3 * y) (nonsingular_scale_from hb hbd h)
-  left_inv P := by
-    have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb
-    cases P with
-    | zero => rfl
-    | some x y h =>
-      simp only [WeierstrassCurve.Affine.Point.some.injEq]
-      exact ⟨mul_div_cancel₀ x (pow_ne_zero 2 hbQ), mul_div_cancel₀ y (pow_ne_zero 3 hbQ)⟩
-  right_inv P := by
-    have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb
-    cases P with
-    | zero => rfl
-    | some x y h =>
-      simp only [WeierstrassCurve.Affine.Point.some.injEq]
-      exact ⟨mul_div_cancel_left₀ x (pow_ne_zero 2 hbQ), mul_div_cancel_left₀ y (pow_ne_zero 3 hbQ)⟩
-  map_add' P Q := by
-    have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb
-    have hb2 : (b : ℚ) ^ 2 ≠ 0 := pow_ne_zero 2 hbQ
-    have hb3 : (b : ℚ) ^ 3 ≠ 0 := pow_ne_zero 3 hbQ
-    have hnQ : (n : ℚ) = (b : ℚ) ^ 2 * (d : ℚ) := by exact_mod_cast hbd.symm
-    cases P with
-    | zero =>
-      cases Q with
-      | zero => rfl
-      | some x₂ y₂ h₂ =>
-        change WeierstrassCurve.Affine.Point.some (x₂ / (b : ℚ) ^ 2) (y₂ / (b : ℚ) ^ 3) _ =
-          0 + WeierstrassCurve.Affine.Point.some (x₂ / (b : ℚ) ^ 2) (y₂ / (b : ℚ) ^ 3) _
-        rw [zero_add]
-    | some x₁ y₁ h₁ =>
-      cases Q with
-      | zero =>
-        change WeierstrassCurve.Affine.Point.some (x₁ / (b : ℚ) ^ 2) (y₁ / (b : ℚ) ^ 3) _ =
-          WeierstrassCurve.Affine.Point.some (x₁ / (b : ℚ) ^ 2) (y₁ / (b : ℚ) ^ 3) _ + 0
-        rw [add_zero]
-      | some x₂ y₂ h₂ =>
-        by_cases hx : x₁ = x₂
-        · subst hx
-          by_cases hy : y₁ = (congCurve n).toAffine.negY x₁ y₂
-          · have hy' : y₁ / (b : ℚ) ^ 3 =
-                (congCurve d).toAffine.negY (x₁ / (b : ℚ) ^ 2) (y₂ / (b : ℚ) ^ 3) := by
-              simp only [WeierstrassCurve.Affine.negY, zero_mul, sub_zero] at hy ⊢
-              rw [hy, neg_div]
-            rw [WeierstrassCurve.Affine.Point.add_of_Y_eq rfl hy,
-              WeierstrassCurve.Affine.Point.add_of_Y_eq rfl hy']
-            rfl
-          · have hy' : y₁ / (b : ℚ) ^ 3 ≠
-                (congCurve d).toAffine.negY (x₁ / (b : ℚ) ^ 2) (y₂ / (b : ℚ) ^ 3) := by
-              intro h0
-              apply hy
-              simp only [WeierstrassCurve.Affine.negY, zero_mul, sub_zero] at h0 ⊢
-              field_simp [hbQ] at h0
-              linarith
-            rw [WeierstrassCurve.Affine.Point.add_of_Y_ne hy,
-              WeierstrassCurve.Affine.Point.add_of_Y_ne hy']
-            simp only [WeierstrassCurve.Affine.Point.some.injEq]
-            have hslope : (congCurve d).toAffine.slope (x₁ / (b : ℚ) ^ 2) (x₁ / (b : ℚ) ^ 2)
-                (y₁ / (b : ℚ) ^ 3) (y₂ / (b : ℚ) ^ 3) =
-                (congCurve n).toAffine.slope x₁ x₁ y₁ y₂ / (b : ℚ) := by
-              rw [WeierstrassCurve.Affine.slope_of_Y_ne rfl hy',
-                WeierstrassCurve.Affine.slope_of_Y_ne rfl hy]
-              simp only [WeierstrassCurve.Affine.negY, zero_mul, sub_zero, hnQ]
-              field_simp [hbQ]
-              ring
-            constructor
-            · simp only [WeierstrassCurve.Affine.addX, hslope,
-                zero_mul, add_zero, sub_zero]
-              field_simp [hbQ]
-            · simp only [WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negAddY,
-                WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.negY, hslope,
-                zero_mul, add_zero, sub_zero]
-              field_simp [hbQ]
-        · have hx' : x₁ / (b : ℚ) ^ 2 ≠ x₂ / (b : ℚ) ^ 2 := by
-            intro h0
-            apply hx
-            field_simp [hbQ] at h0
-            linarith
-          rw [WeierstrassCurve.Affine.Point.add_of_X_ne hx,
-            WeierstrassCurve.Affine.Point.add_of_X_ne hx']
-          simp only [WeierstrassCurve.Affine.Point.some.injEq]
-          have hslope : (congCurve d).toAffine.slope (x₁ / (b : ℚ) ^ 2) (x₂ / (b : ℚ) ^ 2)
-              (y₁ / (b : ℚ) ^ 3) (y₂ / (b : ℚ) ^ 3) =
-              (congCurve n).toAffine.slope x₁ x₂ y₁ y₂ / (b : ℚ) := by
-            rw [WeierstrassCurve.Affine.slope_of_X_ne hx',
-              WeierstrassCurve.Affine.slope_of_X_ne hx]
-            field_simp [hbQ]
-          constructor
-          · simp only [WeierstrassCurve.Affine.addX, hslope,
-              zero_mul, add_zero, sub_zero]
-            field_simp [hbQ]
-          · simp only [WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negAddY,
-              WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.negY, hslope,
-              zero_mul, add_zero, sub_zero]
-            field_simp [hbQ]
+end TunnellOddH1
 
-/-- For every finite place `p` of `ℚ`, either `Valued.v (2 : p.adicCompletion ℚ) = 1` or `2` is a
-    uniformizer of `p.adicCompletionIntegers ℚ` (so every element of valuation `< 1` has valuation
-    `≤ Valued.v 2`). -/
-lemma adicCompletion_rat_two_unit_or_uniformizer (p : HeightOneSpectrum (𝓞 ℚ)) :
-    Valued.v (2 : p.adicCompletion ℚ) = 1 ∨
-    ∀ x : p.adicCompletionIntegers ℚ, Valued.v x.1 < 1 →
-      Valued.v x.1 ≤ Valued.v (2 : p.adicCompletion ℚ) := by
-  have hval2_eq : Valued.v (2 : p.adicCompletion ℚ) = p.intValuation 2 := by
-    have h1 : (2 : p.adicCompletion ℚ) = algebraMap ℚ (p.adicCompletion ℚ) (algebraMap (𝓞 ℚ) ℚ 2) := by
-      rw [map_ofNat, map_ofNat]
-    rw [h1]
-    exact (HeightOneSpectrum.valuedAdicCompletion_eq_valuation' p _).trans
-      (HeightOneSpectrum.valuation_of_algebraMap p 2)
-  by_cases h2 : (2 : 𝓞 ℚ) ∈ p.asIdeal
-  · right
-    have hnorm2 : Ideal.absNorm (Ideal.span {(2 : 𝓞 ℚ)}) = 2 := by
-      have hcast : Ideal.span {(2 : 𝓞 ℚ)} = Ideal.span {((2 : ℕ) : 𝓞 ℚ)} := by simp
-      rw [hcast, Ideal.absNorm_span_natCast]
-      have hr : Module.finrank ℤ (𝓞 ℚ) = 1 := by
-        rw [NumberField.RingOfIntegers.rank ℚ, Module.finrank_self]
-      rw [hr, pow_one]
-    have hle : Ideal.span {(2 : 𝓞 ℚ)} ≤ p.asIdeal :=
-      (Ideal.span_singleton_le_iff_mem p.asIdeal).mpr h2
-    have hnorm_p : Ideal.absNorm p.asIdeal = 2 := by
-      have hdvd : Ideal.absNorm p.asIdeal ∣ 2 := hnorm2 ▸ Ideal.absNorm_dvd_absNorm_of_le hle
-      have hne1 : Ideal.absNorm p.asIdeal ≠ 1 := by
-        rw [ne_eq, Ideal.absNorm_eq_one_iff]
-        exact p.isPrime.ne_top
-      have hpos : 0 < Ideal.absNorm p.asIdeal :=
-        Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp p.ne_bot)
-      have hle2 : Ideal.absNorm p.asIdeal ≤ 2 := Nat.le_of_dvd (by norm_num) hdvd
-      omega
-    have hp_eq : p.asIdeal = Ideal.span {(2 : 𝓞 ℚ)} := by
-      obtain ⟨J, hJ⟩ := Ideal.dvd_iff_le.mpr hle
-      have hJnorm : Ideal.absNorm J = 1 := by
-        have h := congrArg Ideal.absNorm hJ
-        rw [hnorm2, map_mul, hnorm_p] at h
-        omega
-      have hJtop : J = ⊤ := Ideal.absNorm_eq_one_iff.mp hJnorm
-      rw [hJ, hJtop, Ideal.mul_top]
-    have hval2 : Valued.v (2 : p.adicCompletion ℚ) = WithZero.exp (-1 : ℤ) := by
-      rw [hval2_eq, HeightOneSpectrum.intValuation_if_neg _ (by norm_num)]
-      have hcnt : (Associates.mk p.asIdeal).count
-          (Associates.factors (Associates.mk (Ideal.span {(2 : 𝓞 ℚ)}))) = 1 := by
-        rw [← hp_eq]
-        have hirr : Irreducible (Associates.mk p.asIdeal) :=
-          Associates.irreducible_mk.mpr (Ideal.prime_of_isPrime p.ne_bot p.isPrime).irreducible
-        exact Associates.count_self hirr
-      rw [hcnt]
-      rfl
-    intro x hx
-    rw [hval2]
-    rcases eq_or_ne (Valued.v x.1) 0 with h0 | hne0
-    · rw [h0]; exact zero_le
-    · obtain ⟨k, hk⟩ := WithZero.ne_zero_iff_exists.mp hne0
-      rw [← hk] at hx ⊢
-      have hk_lt : Multiplicative.toAdd k < (0 : ℤ) := by
-        change WithZero.exp (Multiplicative.toAdd k) < WithZero.exp (0 : ℤ) at hx
-        exact WithZero.exp_lt_exp.mp hx
-      have hk_le : Multiplicative.toAdd k ≤ (-1 : ℤ) := by omega
-      exact WithZero.exp_le_exp.mpr hk_le
-  · left
-    rw [hval2_eq]
-    exact le_antisymm (HeightOneSpectrum.intValuation_le_one p 2)
-      (le_of_not_gt fun hlt => h2 ((HeightOneSpectrum.intValuation_lt_one_iff_mem p 2).mp hlt))
-
-end SqStrip
-
-private lemma dvr_two_unit_or_uniformizer (p : IsDedekindDomain.HeightOneSpectrum (NumberField.RingOfIntegers ℚ)) :
-    let R := p.adicCompletionIntegers ℚ
-    let K := p.adicCompletion ℚ
-    let m := IsDiscreteValuationRing.maximalIdeal R
-    m.valuation K (2 : K) = 1 ∨
-      ∀ x : K, m.valuation K x < 1 → m.valuation K x ≤ m.valuation K (2 : K) := by
-  intro R K m
-  have h2_eq : (2 : K) = algebraMap R K (2 : R) := by rw [map_ofNat]
-  rcases SqStrip.adicCompletion_rat_two_unit_or_uniformizer p with hunit | hunif
-  · left
-    have hu : IsUnit (2 : R) :=
-      IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.mpr hunit
-    have hnotmem : (2 : R) ∉ m.asIdeal := by
-      intro hm
-      have hne : m.asIdeal ≠ ⊤ := m.isPrime.ne_top
-      exact hne (Ideal.eq_top_of_isUnit_mem m.asIdeal hm hu)
-    rw [h2_eq, IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap]
-    exact le_antisymm (IsDedekindDomain.HeightOneSpectrum.intValuation_le_one m 2)
-      (le_of_not_gt fun hlt => hnotmem
-        ((IsDedekindDomain.HeightOneSpectrum.intValuation_lt_one_iff_mem m 2).mp hlt))
-  · right
-    intro x hx
-    obtain ⟨⟨r, s⟩, rfl⟩ := IsLocalization.mk'_surjective (nonZeroDivisors R) x
-    rw [IsDedekindDomain.HeightOneSpectrum.valuation_of_mk'] at hx
-    have hs0 : m.intValuation (s : R) ≠ 0 :=
-      IsDedekindDomain.HeightOneSpectrum.intValuation_ne_zero m (s : R) (nonZeroDivisors.ne_zero s.2)
-    have hlt : m.intValuation r < m.intValuation (s : R) := by
-      by_contra h
-      push Not at h
-      have h1 : 1 ≤ m.intValuation r / m.intValuation (s : R) := by
-        rw [div_eq_mul_inv, ← mul_inv_cancel₀ hs0]
-        exact mul_le_mul_of_nonneg_right h zero_le
-      exact not_lt_of_ge h1 hx
-    -- In a DVR, `v(r) < v(s)` implies `s ∣ r` and `r / s ∈ m.asIdeal`.
-    have hdvd_sr : (s : R) ∣ r := by
-      obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-      rcases eq_or_ne r 0 with rfl | hr0
-      · exact dvd_zero _
-      · obtain ⟨nr, ur, hur⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hr0 hϖ
-        obtain ⟨ns, us, hus⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible
-          (nonZeroDivisors.ne_zero s.2) hϖ
-        have hϖ_mem : ϖ ∈ m.asIdeal := by
-          change ϖ ∈ IsLocalRing.maximalIdeal R
-          rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-          exact hϖ.not_isUnit
-        have hϖ_lt : m.intValuation ϖ < 1 :=
-          (IsDedekindDomain.HeightOneSpectrum.intValuation_lt_one_iff_mem m ϖ).mpr hϖ_mem
-        have hunit_val : ∀ u : Rˣ, m.intValuation (u : R) = 1 := fun u =>
-          le_antisymm (IsDedekindDomain.HeightOneSpectrum.intValuation_le_one m _)
-            (le_of_not_gt fun h => m.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _
-              ((IsDedekindDomain.HeightOneSpectrum.intValuation_lt_one_iff_mem m _).mp h) u.isUnit))
-        rw [hur, hus, map_mul, map_mul, map_pow, map_pow, hunit_val ur, hunit_val us,
-          one_mul, one_mul] at hlt
-        have hns_lt : ns < nr := by
-          by_contra hle
-          push Not at hle
-          have hpow : m.intValuation ϖ ^ nr ≥ m.intValuation ϖ ^ ns :=
-            pow_le_pow_right_of_le_one' hϖ_lt.le hle
-          exact not_lt_of_ge hpow hlt
-        refine ⟨(us⁻¹ * ur : Rˣ) * ϖ ^ (nr - ns), ?_⟩
-        rw [hur, hus]
-        have hpow_eq : ϖ ^ nr = ϖ ^ ns * ϖ ^ (nr - ns) := by
-          rw [← pow_add, Nat.add_sub_of_le hns_lt.le]
-        rw [hpow_eq]
-        calc (ur : R) * (ϖ ^ ns * ϖ ^ (nr - ns))
-            = (us : R) * (us⁻¹ : Rˣ) * (ur : R) * (ϖ ^ ns * ϖ ^ (nr - ns)) := by
-              rw [Units.mul_inv, one_mul]
-          _ = (us : R) * ϖ ^ ns * ((us⁻¹ * ur : Rˣ) * ϖ ^ (nr - ns)) := by
-              simp only [Units.val_mul]; ring
-    obtain ⟨y, hy⟩ := hdvd_sr
-    have hmk_eq : IsLocalization.mk' K r s = algebraMap R K y := by
-      rw [IsLocalization.mk'_eq_iff_eq_mul, hy, map_mul, mul_comm]
-    dsimp only
-    rw [hmk_eq, h2_eq, IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap,
-      IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap]
-    have hy_lt : m.intValuation y < 1 := by
-      have h1 : m.intValuation (s : R) * m.intValuation y < m.intValuation (s : R) * 1 := by
-        rw [← map_mul, ← hy, mul_one]; exact hlt
-      by_contra hge
-      push Not at hge
-      have hle' : m.intValuation (s : R) * 1 ≤ m.intValuation (s : R) * m.intValuation y :=
-        mul_le_mul_of_nonneg_left hge zero_le
-      exact not_lt_of_ge hle' h1
-    have hy_mem : y ∈ IsLocalRing.maximalIdeal R :=
-      (IsDedekindDomain.HeightOneSpectrum.intValuation_lt_one_iff_mem m y).mp hy_lt
-    have hy_val_lt : Valued.v y.1 < 1 := by
-      rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-        IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one] at hy_mem
-      exact lt_of_le_of_ne y.2 hy_mem
-    have hy_le_2 : Valued.v y.1 ≤ Valued.v (2 : K) := hunif y hy_val_lt
-    have h2_ne_K : (2 : K) ≠ 0 := by
-      have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ K).injective
-      norm_num
-    have hdiv_mem : y.1 / (2 : K) ∈ R := by
-      change Valued.v (y.1 / (2 : K)) ≤ 1
-      rw [map_div₀]
-      exact div_le_one_of_le₀ hy_le_2 zero_le
-    let q : R := ⟨y.1 / (2 : K), hdiv_mem⟩
-    have hy_eq_2q : y = (2 : R) * q := by
-      apply Subtype.ext
-      change y.1 = (2 : K) * (y.1 / (2 : K))
-      rw [mul_div_cancel₀ _ h2_ne_K]
-    rw [hy_eq_2q, map_mul]
-    calc m.intValuation 2 * m.intValuation q
-        ≤ m.intValuation 2 * 1 :=
-          mul_le_mul_of_nonneg_left (IsDedekindDomain.HeightOneSpectrum.intValuation_le_one m q) zero_le
-      _ = m.intValuation 2 := mul_one _
-
-theorem OMA.solution :
-    OMA.R_CongruentNumber_Tunnell_odd_R1_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_CongruentNumber_Tunnell_odd_R1_H2_R1.H1 := by
   intro n hn
-  obtain ⟨d, b, hd_pos, hb_pos, hbd, hd_sq⟩ := Nat.sq_mul_squarefree_of_pos (Nat.pos_of_ne_zero hn)
-  have hb : b ≠ 0 := hb_pos.ne'
-  refine ⟨d, b, hd_sq, hb, hbd, ?_, ⟨SqStrip.congPointAddEquiv hb hbd⟩⟩
-  change (SqStrip.congCurve n).LFunction = (SqStrip.congCurve d).LFunction
-  unfold WeierstrassCurve.LFunction
-  congr 1
-  ext p
-  unfold WeierstrassCurve.localEulerFactor WeierstrassCurve.localPowerSeries
-  congr 3
-  let C_p := (SqStrip.scaleVarChange hb).map (algebraMap ℚ (p.adicCompletion ℚ))
-  have hbase : (SqStrip.congCurve d).baseChange (p.adicCompletion ℚ) =
-      C_p • (SqStrip.congCurve n).baseChange (p.adicCompletion ℚ) := by
-    rw [← SqStrip.scaleVarChange_smul hb hbd]
-    exact (WeierstrassCurve.map_variableChange (SqStrip.congCurve n)
-      (SqStrip.scaleVarChange hb) (algebraMap ℚ (p.adicCompletion ℚ))).symm
-  have hΔ : ((SqStrip.congCurve n).baseChange (p.adicCompletion ℚ)).Δ ≠ 0 := by
-    dsimp only [WeierstrassCurve.baseChange]
-    rw [WeierstrassCurve.map_Δ]
-    exact map_ne_zero_of_mem_nonZeroDivisors _ (RingHom.injective _)
-      (mem_nonZeroDivisors_of_ne_zero (SqStrip.congCurve_Δ_ne_zero hn))
-  have hj : ((SqStrip.congCurve n).baseChange (p.adicCompletion ℚ)).c₄ ^ 3 =
-      1728 * ((SqStrip.congCurve n).baseChange (p.adicCompletion ℚ)).Δ := by
-    dsimp only [WeierstrassCurve.baseChange]
-    rw [WeierstrassCurve.map_c₄, WeierstrassCurve.map_Δ, ← map_pow]
-    have h := congrArg (algebraMap ℚ (p.adicCompletion ℚ)) (SqStrip.congCurve_c₄_cube n)
-    simpa [map_mul] using h
-  have : CharZero (p.adicCompletion ℚ) :=
-    charZero_of_injective_algebraMap (algebraMap ℚ (p.adicCompletion ℚ)).injective
-  rw [LocalPolyInvariance.localPolynomial_eq_of_variableChange
-    (p.adicCompletionIntegers ℚ) C_p hbase hΔ hj (dvr_two_unit_or_uniformizer p)]
+  obtain ⟨d, b, hbd, hsq⟩ := Nat.sq_mul_squarefree n
+  have hb0 : b ≠ 0 := by
+    intro h; rw [h, zero_pow (by decide : 2 ≠ 0), zero_mul] at hbd; exact hn hbd.symm
+  have hd0 : d ≠ 0 := hsq.ne_zero
+  let Eₙ : WeierstrassCurve ℚ := ⟨0, 0, 0, -((n : ℚ) ^ 2), 0⟩
+  let E_d : WeierstrassCurve ℚ := ⟨0, 0, 0, -((d : ℚ) ^ 2), 0⟩
+  let u : ℚˣ := Units.mk0 (b : ℚ)⁻¹ (inv_ne_zero (Nat.cast_ne_zero.mpr hb0))
+  let C : WeierstrassCurve.VariableChange ℚ := ⟨u, 0, 0, 0⟩
+  have hCE : C • E_d = Eₙ := by
+    ext
+    · simp [C, E_d, Eₙ, WeierstrassCurve.variableChange_def]
+    · simp [C, E_d, Eₙ, WeierstrassCurve.variableChange_def]
+    · simp [C, E_d, Eₙ, WeierstrassCurve.variableChange_def]
+    · simp only [C, E_d, Eₙ, u, WeierstrassCurve.variableChange_def, Units.val_inv_eq_inv_val,
+        Units.val_mk0, inv_inv, zero_mul, sub_zero, add_zero, mul_zero]
+      have hcast : ((b : ℚ) ^ 2 * (d : ℚ)) = (n : ℚ) := by exact_mod_cast hbd
+      rw [← hcast]; ring
+    · simp [C, E_d, Eₙ, WeierstrassCurve.variableChange_def]
+  have hc4Q : E_d.c₄ ^ 3 = 1728 * E_d.Δ := by
+    simp only [E_d, WeierstrassCurve.c₄, WeierstrassCurve.Δ, WeierstrassCurve.b₂,
+      WeierstrassCurve.b₄, WeierstrassCurve.b₆, WeierstrassCurve.b₈]
+    ring
+  have hL : Eₙ.LFunction = E_d.LFunction := by
+    unfold WeierstrassCurve.LFunction
+    congr 1
+    funext v
+    unfold WeierstrassCurve.localEulerFactor WeierstrassCurve.localPowerSeries
+    have hCV : C.map (algebraMap ℚ (v.adicCompletion ℚ)) • E_d.baseChange (v.adicCompletion ℚ) =
+        Eₙ.baseChange (v.adicCompletion ℚ) := by
+      rw [WeierstrassCurve.baseChange, WeierstrassCurve.baseChange,
+        WeierstrassCurve.map_variableChange, hCE]
+    have hc4V : (E_d.baseChange (v.adicCompletion ℚ)).c₄ ^ 3 =
+        1728 * (E_d.baseChange (v.adicCompletion ℚ)).Δ := by
+      rw [WeierstrassCurve.baseChange, WeierstrassCurve.map_c₄, WeierstrassCurve.map_Δ,
+        ← map_pow, hc4Q, map_mul, map_ofNat]
+    rw [TunnellOddH1.localPolynomial_eq_of_c4_cube _ _ _ hCV hc4V]
+  have ha_ne : -((d : ℚ) ^ 2) ≠ 0 := neg_ne_zero.mpr (pow_ne_zero 2 (Nat.cast_ne_zero.mpr hd0))
+  have hpt : Nonempty (Eₙ.toAffine.Point ≃+ E_d.toAffine.Point) := by
+    rw [← hCE]
+    exact ⟨TunnellOddH1.scalePointEquiv (-(d : ℚ) ^ 2) ha_ne u⟩
+  exact ⟨d, b, hsq, hb0, hbd, hL, hpt⟩

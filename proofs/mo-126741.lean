@@ -16,11 +16,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_126741.main := by
       exact ⟨⟨0, by simp⟩⟩
   · intro hc
     obtain ⟨_, hs⟩ := hc
-    let a : Paths (identity (0 : Op K A)) (identity 0) := ⟨0, by simp⟩
-    let b : Paths (identity (0 : Op K A)) (identity 0) := ⟨LinearMap.id, by simp⟩
+    let P := Paths (identity (0 : Op K A)) (identity 0)
+    let a : P := ⟨0, by simp⟩
+    let b : P := ⟨LinearMap.id, by simp⟩
     have hab : a ≠ b := by
       intro he
       obtain ⟨x, hx⟩ := exists_ne (0 : A)
-      have eq := congrArg (fun t : Paths (identity (0 : Op K A)) (identity 0) => t.val x) he
-      exact hx (by simpa [a,b] using eq.symm)
+      exact hx (by simpa [a,b] using congrArg (fun t : P => t.val x) he.symm)
     exact hab (hs.elim a b)
+

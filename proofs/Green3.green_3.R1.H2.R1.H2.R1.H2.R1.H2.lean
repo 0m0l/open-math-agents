@@ -84,7 +84,6 @@ private lemma pack_with_offsets (T : Finset ℕ) (a u d e : ℕ)
   dsimp [R] at hcard
   omega
 
-
 theorem result : OMA.R_Green3_green_3_R1_H2_R1_H2_R1_H2_R1.H1 := by
   exact pack_with_offsets
 
@@ -747,7 +746,6 @@ namespace GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H1
 open Finset
 open scoped Pointwise
 
-
 /-- Counting the right-hand buffers of the clusters of an integer set missing
 differences four through seven. Full clusters are runs of four points. -/
 private lemma buffer_count (S : Finset ℕ)
@@ -876,7 +874,6 @@ private lemma buffer_count (S : Finset ℕ)
       omega
     have hs := sum_le_sum (s:=B) (fun _ hp => small hp)
     rwa [←mul_sum,←mul_sum,hJS,hKV] at hs
-
 
 private lemma run_start_mem {T : Finset ℕ} {p : ℕ} (h : Icc p (p+3) ⊆ T) : p ∈ T :=
   h (mem_Icc.mpr ⟨le_rfl,by omega⟩)
@@ -1014,7 +1011,6 @@ private lemma spare_positions (T S F : Finset ℕ) (s b : ℕ) (sub : S ⊆ T) (
   rwa [card_union_of_disjoint hd,Nat.card_Ico,show D.card=G.card from
       card_image_of_injective _ (add_left_injective (b+6))] at hcard
 
-
 private lemma increase_at (T : Finset ℕ) {x m n : ℕ} (hx : x ∈ T)
     (hm : m ≤ x) (hn : x < n) :
     (T.filter (· < m)).card < (T.filter (· < n)).card := by
@@ -1087,7 +1083,6 @@ private lemma case_five (T : Finset ℕ) (u : ℕ) (h5 : 5 ∈ T) (hu : u ∈ T)
     have x4 := increase_at T hx (show u+5 ≤ s-1 by omega) (show s-1 < s by omega)
     omega
 
-
 theorem result : OMA.R_Green3_green_3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1.H1 := by
   exact case_five
 
@@ -1099,7 +1094,6 @@ namespace GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H2
 
 open Finset
 open scoped Pointwise
-
 
 /-- Buffer counting for sets avoiding differences five through eight. -/
 private lemma buffer_count (S : Finset ℕ)
@@ -1230,7 +1224,6 @@ private lemma buffer_count (S : Finset ℕ)
       omega
     have cost := sum_le_sum (s:=B) (fun _ hp => small hp)
     rwa [←mul_sum,←mul_sum,hJS,hKV] at cost
-
 
 private lemma mem_run {T : Finset ℕ} {p : ℕ} (h : Icc p (p+4) ⊆ T) : p ∈ T :=
   h (mem_Icc.mpr ⟨le_rfl,by omega⟩)
@@ -1414,7 +1407,6 @@ private lemma spare_positions (T S F : Finset ℕ) (s b c : ℕ) (sub : S ⊆ T)
   rw [card_union_of_disjoint hd,Nat.card_Ico,show D.card=∑ p ∈ G, (J p).card from card_biUnion dJ] at hcard
   simpa [jsize,mul_comm] using hcard
 
-
 private lemma terminal_counts (T : Finset ℕ) (u : ℕ) (hu : u ∈ T) (hs : u+12 ∈ T) :
     let W := T.filter (fun x => u+12 ≤ x+4)
     (T.filter (· < u)).card + (T.filter (· < u+6)).card + (T.filter (· < u+12)).card +
@@ -1518,7 +1510,6 @@ private lemma case_six (T : Finset ℕ) (u : ℕ) (h6 : 6 ∈ T) (hu : u ∈ T) 
   have budget : 3*A.card+2*(F.filter (fun p => s < b+p)).card+6 ≤ b := by omega
   have es : s=u+12 := rfl
   omega
-
 
 theorem result : OMA.R_Green3_green_3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1.H2 := by
   exact case_six
@@ -2153,7 +2144,6 @@ theorem residual_of_early_maximum {T : Finset ℕ} {a u L w : ℕ}
   rw [card_insert_of_notMem (by simp)] at strict
   omega
 
-
 end GreenThreeDiscrepancy
 
 open GreenThreeDiscrepancy Finset
@@ -2319,7 +2309,6 @@ private theorem maximum_prefix {T : Finset ℕ} {a u L w : ℕ} (al : 0<a) (left
   · change w+D ≤ 2*(P.filter (fun x => L ≤ x ∧ x<L+w)).card
     rw [eq L w loc.le]
     exact disc.le
-
 
 /-- The discrete equal-discrepancy sumset theorem. -/
 def H1 : Prop := ∀ (A B : Finset ℕ) (D : ℕ), 0 < D →
@@ -2518,8 +2507,6 @@ theorem prefix_sum_coverage (A B : Finset ℕ) {m N h : ℕ}
       half_count B r 1 (by decide)] at hc
     omega
 
-
-
 open Finset
 open scoped Pointwise
 
@@ -2617,8 +2604,6 @@ theorem excursion_sum_coverage (A B : Finset ℕ) {m n d e : ℕ}
     peak (fun i hi => ?_) k hk
   obtain ⟨pos,neg⟩ := right.bounds i hi
   exact ⟨pos,by omega⟩
-
-
 
 open Finset
 open scoped Pointwise
@@ -2756,8 +2741,6 @@ theorem anchored_sum (A : Finset ℕ) {m D : ℕ}
     have endcard := head.ends
     change 2*V.card ≤ S.card at other
     omega
-
-
 
 open Finset
 open scoped Pointwise
@@ -2941,8 +2924,6 @@ theorem reaches_reverse {A : Finset ℕ} {M D : ℕ} (bound : ∀ y ∈ A,y ≤ 
   refine ⟨M+1-(p+w),w,?_⟩
   rw [reverse_prefix bound (by omega),show M+1-(M+1-(p+w)+w)=p by omega]
   omega
-
-
 
 open Finset
 open scoped Pointwise
@@ -3154,7 +3135,6 @@ theorem discrete_sumset {A B : Finset ℕ} {D : ℕ} (pos : 0<D)
     unfold Bound at res ⊢
     rwa [normalize_card loA,normalize_card loB,normalize_sums loA loB] at res
 
-
 end GreenFGY
 open GreenFGY Finset
 
@@ -3179,21 +3159,11 @@ namespace GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H2R1H2
 arguments of Franchi, Gowers and Yip, arXiv:2607.06073. -/
 
 namespace GreenFGY
+open GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H2R1H1.GreenFGY
 
 open Finset
 open scoped Pointwise
 def count (T : Finset ℕ) (n : ℕ) := (T.filter (· < n)).card
-def tail (A : Finset ℕ) (p : ℕ) := (A.filter (p ≤ ·)).image (·-p)
-
-theorem mem_tail {A : Finset ℕ} {p x : ℕ} : x ∈ tail A p ↔ p+x ∈ A := by
-  constructor
-  · intro hit
-    obtain ⟨y,hy,e⟩ := mem_image.mp hit
-    obtain ⟨hy,lo⟩ := mem_filter.mp hy
-    have eq : p+x=y := by change y-p=x at e; omega
-    rwa [eq]
-  · intro hit
-    exact mem_image.mpr ⟨p+x,mem_filter.mpr ⟨hit,by omega⟩,by omega⟩
 
 theorem tail_count (A : Finset ℕ) (p n : ℕ) :
     count (tail A p) n = (A.filter (fun x => p ≤ x ∧ x < p+n)).card := by
@@ -3237,19 +3207,6 @@ theorem count_split (A : Finset ℕ) (p n : ℕ) :
     exact (not_lt_of_ge (mem_filter.mp hr).2.1) (mem_filter.mp hl).2
   unfold count
   rw [split,card_union_of_disjoint dis]
-
-
-def sums (A B : Finset ℕ) := (A+B)+range 2
-def reverse (A : Finset ℕ) (M : ℕ) := A.image (M-·)
-theorem mem_sums {A B : Finset ℕ} {t : ℕ} :
-    t ∈ sums A B ↔ ∃ x ∈ A, ∃ y ∈ B, ∃ e ≤ 1,x+y+e=t := by
-  constructor
-  · intro hit
-    obtain ⟨s,hs,e,he,rfl⟩ := mem_add.mp hit
-    obtain ⟨x,hx,y,hy,rfl⟩ := mem_add.mp hs
-    exact ⟨x,hx,y,hy,e,by have z := mem_range.mp he; omega,rfl⟩
-  · rintro ⟨x,hx,y,hy,e,he,rfl⟩
-    exact mem_add.mpr ⟨x+y,mem_add.mpr ⟨x,hx,y,hy,rfl⟩,e,mem_range.mpr (by omega),rfl⟩
 
 theorem difference_packing {T : Finset ℕ} {a u : ℕ} (apos : 0<a) (amin : ∀ x ∈ T,a ≤ x)
     (sep : ∀ i ∈ T,∀ j ∈ T,∀ l ∈ T,l+1 < i+j ∨ i+j+2 < l) :
@@ -3403,7 +3360,6 @@ theorem forced_gap {T : Finset ℕ} {a u L w D : ℕ} (wpos : 0<w) (short : w<a)
   change C.card ≤ w at cq
   omega
 
-
 open Finset
 
 theorem first_gap_width {T : Finset ℕ} {a u L w D : ℕ} (wpos : 0<w) (short : w<a)
@@ -3454,9 +3410,9 @@ theorem first_gap_width {T : Finset ℕ} {a u L w D : ℕ} (wpos : 0<w) (short :
   change w+D=2*C.card at disc
   omega
 
-
 end GreenFGY
 open GreenFGY Finset
+open GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H2R1H1.GreenFGY (tail mem_tail reverse sums mem_sums)
 
 theorem result : OMA.R_Green3_green_3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1_H3_R1_H2_R1.H2 := by
   intro T a u L w D apos amin sep hw short hL hR disc dbl failed
@@ -3551,768 +3507,22 @@ namespace GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H2R1H3R1H1
 The integer proofs use half-open windows and the two offsets from adding
 unit cells. -/
 namespace GreenFGY
+open GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H2R1H1.GreenFGY
 
 open Finset
 open scoped Pointwise
 
-def count (A : Finset ℕ) (n : ℕ) := (A.filter (· < n)).card
-def half (A : Finset ℕ) := A.image (2*·) ∪ A.image (fun i => 2*i+1)
-
-theorem mem_half {A : Finset ℕ} {z : ℕ} :
-    z ∈ half A ↔ ∃ x ∈ A, z=2*x ∨ z=2*x+1 := by
-  simp only [half,mem_union,mem_image]
-  constructor
-  · rintro (⟨x,hx,h⟩ | ⟨x,hx,h⟩)
-    · exact ⟨x,hx,Or.inl h.symm⟩
-    · exact ⟨x,hx,Or.inr h.symm⟩
-  · rintro ⟨x,hx,h | h⟩
-    · exact Or.inl ⟨x,hx,h.symm⟩
-    · exact Or.inr ⟨x,hx,h.symm⟩
-
-private theorem half_count (A : Finset ℕ) (n e : ℕ) (he : e ≤ 1) :
-    count (half A) (2*n+e) = count A (n+e) + count A n := by
-  let P := (A.filter (· < n+e)).image (2*·)
-  let Q := (A.filter (· < n)).image (fun i => 2*i+1)
-  have eq : (half A).filter (· < 2*n+e) = P ∪ Q := by
-    ext z
-    simp only [mem_filter,mem_half,P,Q,mem_union,mem_image]
-    constructor
-    · rintro ⟨⟨x,hx,h | h⟩,hl⟩
-      · exact Or.inl ⟨x,⟨hx,by omega⟩,h.symm⟩
-      · exact Or.inr ⟨x,⟨hx,by omega⟩,h.symm⟩
-    · rintro (⟨x,⟨hx,hl⟩,h⟩ | ⟨x,⟨hx,hl⟩,h⟩)
-      · exact ⟨⟨x,hx,Or.inl h.symm⟩,by omega⟩
-      · exact ⟨⟨x,hx,Or.inr h.symm⟩,by omega⟩
-  have dis : Disjoint P Q := by
-    apply disjoint_left.mpr
-    intro z hz hq
-    obtain ⟨x,_,h1⟩ := mem_image.mp hz
-    obtain ⟨y,_,h2⟩ := mem_image.mp hq
-    omega
-  have cp : P.card = count A (n+e) := card_image_of_injective _ (by intro x y h; dsimp at h; omega)
-  have cq : Q.card = count A n := card_image_of_injective _ (by intro x y h; dsimp at h; omega)
-  unfold count
-  rw [eq,card_union_of_disjoint dis,cp,cq]
-  rfl
-
-private theorem reflect_before (A B : Finset ℕ) {n q : ℕ} (hq : q ≤ n)
-    (noAdd : ∀ x ∈ A, ∀ y ∈ B, x+y+1 ≠ n) :
-    count A q + count B n ≤ q+count B (n-q) := by
-  let P := A.filter (· < q)
-  let U := B.filter (fun y => n-q ≤ y ∧ y < n)
-  let Q := U.image (fun y => n-1-y)
-  have dis : Disjoint P Q := by
-    apply disjoint_left.mpr
-    intro x hx hxQ
-    obtain ⟨y,hy,he⟩ := mem_image.mp hxQ
-    obtain ⟨hyB,yl,yr⟩ := mem_filter.mp hy
-    exact noAdd x (mem_filter.mp hx).1 y hyB (by omega)
-  have sub : P ∪ Q ⊆ range q := by
-    intro x hx
-    rcases mem_union.mp hx with hp | hQ
-    · exact mem_range.mpr (mem_filter.mp hp).2
-    · obtain ⟨y,hy,rfl⟩ := mem_image.mp hQ
-      obtain ⟨_,yl,yr⟩ := mem_filter.mp hy
-      exact mem_range.mpr (by omega)
-  have cq : Q.card=U.card := by
-    apply card_image_of_injOn
-    intro x hx y hy e
-    have hxn := (mem_filter.mp hx).2.2
-    have hyn := (mem_filter.mp hy).2.2
-    change n-1-x=n-1-y at e
-    omega
-  have he : B.filter (· < n) = B.filter (· < n-q) ∪ U := by
-    ext x
-    simp only [U,mem_filter,mem_union]
-    by_cases hx : x ∈ B
-    · simp only [hx,true_and]
-      omega
-    · simp only [hx,false_and,false_or]
-  have hd : Disjoint (B.filter (· < n-q)) U := by
-    apply disjoint_left.mpr
-    intro y ha hb
-    exact (not_lt_of_ge (mem_filter.mp hb).2.1) (mem_filter.mp ha).2
-  have hh := card_le_card sub
-  rw [card_union_of_disjoint dis,card_range,cq] at hh
-  change count A q + U.card ≤ q at hh
-  have ef : count B n = count B (n-q)+U.card := by rw [count,he,card_union_of_disjoint hd]; rfl
-  omega
-
-/-- Two balanced prefixes, with the first ending at a height that bounds
-all heights of the second, cover the entire second prefix after addition
-of the two possible cell-endpoint offsets. -/
-theorem prefix_sum_coverage (A B : Finset ℕ) {m N h : ℕ}
-    (hA : ∀ i ≤ m, i ≤ 2*count A i) (peak : 2*count A m = m+h)
-    (hB : ∀ i ≤ N, i ≤ 2*count B i ∧ 2*count B i ≤ i+h)
-    (k : ℕ) (hk : k < N) : k ∈ (A+B)+range 2 := by
-  by_contra missing
-  have noAdd (x : ℕ) (hx : x ∈ half A) (y : ℕ) (hy : y ∈ half B) : x+y+1 ≠ 2*k+1 := by
-    intro he
-    obtain ⟨i,hi,e1⟩ := mem_half.mp hx
-    obtain ⟨j,hj,e2⟩ := mem_half.mp hy
-    have either : k=i+j ∨ k=i+j+1 := by omega
-    have hsum := mem_add.mpr ⟨i,hi,j,hj,rfl⟩
-    apply missing
-    rcases either with eq | eq
-    · exact mem_add.mpr ⟨i+j,hsum,0,by decide,by omega⟩
-    · exact mem_add.mpr ⟨i+j,hsum,1,by decide,by omega⟩
-  obtain ⟨b0,_⟩ := hB k (by omega)
-  obtain ⟨b1,_⟩ := hB (k+1) (by omega)
-  by_cases km : k < m
-  · have hc := reflect_before (half A) (half B) (q:=2*k+1) (le_refl _) noAdd
-    rw [Nat.sub_self,show count (half B) 0=0 by simp [count],add_zero,
-      half_count A k 1 (by decide),half_count B k 1 (by decide)] at hc
-    have a0 := hA k (by omega)
-    have a1 := hA (k+1) (by omega)
-    omega
-  · let r := k-m
-    have er : r+m=k := Nat.sub_add_cancel (by omega)
-    obtain ⟨_,br0⟩ := hB r (by omega)
-    obtain ⟨_,br1⟩ := hB (r+1) (by omega)
-    have hc := reflect_before (half A) (half B) (q:=2*m) (by omega) noAdd
-    have ea := half_count A m 0 (by decide)
-    simp only [add_zero] at ea
-    rw [ea,half_count B k 1 (by decide),show 2*k+1-2*m=2*r+1 by omega,
-      half_count B r 1 (by decide)] at hc
-    omega
-
-
+open Finset
+open scoped Pointwise
 
 open Finset
 open scoped Pointwise
 
-theorem count_zero (A : Finset ℕ) : count A 0 = 0 := by simp [count]
-
-theorem count_succ (A : Finset ℕ) (j : ℕ) :
-    count A (j+1) = count A j + if j ∈ A then 1 else 0 := by
-  classical
-  by_cases hit : j ∈ A
-  · have eq : A.filter (· < j+1) = insert j (A.filter (· < j)) := by
-      ext z
-      simp only [mem_filter,mem_insert]
-      constructor
-      · rintro ⟨hz,hl⟩
-        by_cases ze : z=j
-        · exact Or.inl ze
-        · exact Or.inr ⟨hz,by omega⟩
-      · rintro (rfl|⟨hz,hl⟩)
-        · exact ⟨hit,by omega⟩
-        · exact ⟨hz,by omega⟩
-    unfold count
-    rw [eq,card_insert_of_notMem (by simp),if_pos hit]
-  · have eq : A.filter (· < j+1) = A.filter (· < j) := by
-      ext z
-      simp only [mem_filter]
-      constructor
-      · rintro ⟨hz,hl⟩
-        have zn : z ≠ j := fun e => hit (e ▸ hz)
-        exact ⟨hz,by omega⟩
-      · rintro ⟨hz,hl⟩
-        exact ⟨hz,by omega⟩
-    unfold count
-    rw [eq,if_neg hit,Nat.add_zero]
-
-/-- The initial balanced excursion in the path with rises on members and
-falls on missing integers. The given height occurs at a prefix of length k. -/
-structure Excursion (A : Finset ℕ) (m h : ℕ) : Prop where
-  ends : 2*count A m = m
-  gap : m ∉ A
-  bounds : ∀ i ≤ m, i ≤ 2*count A i ∧ 2*count A i ≤ i+h
-  peak : ∃ k ≤ m, 2*count A k = k+h
-
-theorem exists_excursion (A : Finset ℕ) : ∃ m h, Excursion A m h := by
-  classical
-  have stop : ∃ j, 2*count A j < j := by
-    refine ⟨2*A.card+1,?_⟩
-    have c : count A (2*A.card+1) ≤ A.card := card_filter_le _ _
-    omega
-  let s := Nat.find stop
-  have fail : 2*count A s < s := Nat.find_spec stop
-  have init (i : ℕ) (hi : i < s) : i ≤ 2*count A i :=
-    Nat.le_of_not_gt (Nat.find_min stop hi)
-  have spos : 0 < s := by omega
-  let m := s-1
-  have ms : m+1=s := by dsimp [m]; omega
-  have base := init m (by omega)
-  have step := count_succ A m
-  rw [ms] at step
-  have gap : m ∉ A := by
-    intro hit
-    rw [if_pos hit] at step
-    omega
-  rw [if_neg gap] at step
-  have ends : 2*count A m = m := by omega
-  let levels := (range (m+1)).image (fun i => 2*count A i-i)
-  have nz : levels.Nonempty := ⟨_,mem_image.mpr ⟨0,mem_range.mpr (by omega),rfl⟩⟩
-  let h := levels.max' nz
-  obtain ⟨k,hk,eq⟩ := mem_image.mp (max'_mem levels nz)
-  have kl : k < m+1 := mem_range.mp hk
-  have kb := init k (by omega)
-  have top : 2*count A k-k=h := eq
-  refine ⟨m,h,ends,gap,?_,k,by omega,by omega⟩
-  intro i hi
-  have ib := init i (by omega)
-  have le : 2*count A i-i ≤ h := le_max' levels _ (mem_image.mpr ⟨i,mem_range.mpr (by omega),rfl⟩)
-  exact ⟨ib,by omega⟩
-
-theorem excursion_nonempty {A : Finset ℕ} {m h : ℕ} (head : Excursion A m h)
-    (begins : 0 ∈ A) : 0 < m ∧ 0 < h ∧ 0 < count A m := by
-  have hm : 0 < m := by
-    by_contra! hz
-    exact head.gap (by simpa [show m=0 by omega] using begins)
-  have one := count_succ A 0
-  rw [count_zero,if_pos begins] at one
-  have bound := (head.bounds 1 (by omega)).2
-  have endBound := head.ends
-  change count A 1 = 1 at one
-  exact ⟨hm,by omega,by omega⟩
-
-theorem excursion_sum_coverage (A B : Finset ℕ) {m n d e : ℕ}
-    (left : Excursion A m d) (right : Excursion B n e) (le : e ≤ d) (k : ℕ) (hk : k<n) :
-    k ∈ (A+B)+range 2 := by
-  obtain ⟨x,hx,peak⟩ := left.peak
-  refine prefix_sum_coverage A B (m:=x) (N:=n) (h:=d) (fun i hi => (left.bounds i (hi.trans hx)).1)
-    peak (fun i hi => ?_) k hk
-  obtain ⟨pos,neg⟩ := right.bounds i hi
-  exact ⟨pos,by omega⟩
-
-
-
 open Finset
 open scoped Pointwise
 
-def tail (A : Finset ℕ) (p : ℕ) := (A.filter (p ≤ ·)).image (·-p)
-
-theorem mem_tail {A : Finset ℕ} {p x : ℕ} : x ∈ tail A p ↔ p+x ∈ A := by
-  constructor
-  · intro hit
-    obtain ⟨y,hy,e⟩ := mem_image.mp hit
-    obtain ⟨hy,lo⟩ := mem_filter.mp hy
-    have eq : p+x=y := by change y-p=x at e; omega
-    rwa [eq]
-  · intro hit
-    exact mem_image.mpr ⟨p+x,mem_filter.mpr ⟨hit,by omega⟩,by omega⟩
-
-theorem tail_count (A : Finset ℕ) (p n : ℕ) :
-    count (tail A p) n = (A.filter (fun x => p ≤ x ∧ x < p+n)).card := by
-  let U := A.filter (fun x => p ≤ x ∧ x < p+n)
-  have eq : (tail A p).filter (· < n) = U.image (·-p) := by
-    ext x
-    constructor
-    · intro h
-      obtain ⟨hx,lt⟩ := mem_filter.mp h
-      exact mem_image.mpr ⟨p+x,mem_filter.mpr ⟨mem_tail.mp hx,by omega,by omega⟩,by omega⟩
-    · intro h
-      obtain ⟨y,hy,e⟩ := mem_image.mp h
-      obtain ⟨hit,lo,hi⟩ := mem_filter.mp hy
-      change y-p=x at e
-      exact mem_filter.mpr ⟨mem_tail.mpr (by rwa [show p+x=y by omega]),by omega⟩
-  unfold count
-  rw [eq]
-  apply card_image_of_injOn
-  intro x hx y hy he
-  have xl := (mem_filter.mp hx).2.1
-  have yl := (mem_filter.mp hy).2.1
-  change x-p=y-p at he
-  omega
-
-/-- Every interval has discrepancy at most D. -/
-def Capped (A : Finset ℕ) (D : ℕ) : Prop := ∀ p n, 2*count (tail A p) n ≤ n+D
-
-theorem capped_mono {A B : Finset ℕ} {D : ℕ} (sub : A ⊆ B) (h : Capped B D) :
-    Capped A D := by
-  intro p n
-  have z := h p n
-  rw [tail_count] at z ⊢
-  have k := card_le_card (filter_subset_filter (fun x : ℕ => p ≤ x ∧ x < p+n) sub)
-  omega
-
-theorem lift_sum {A B : Finset ℕ} {b k : ℕ} (h : k ∈ (A+tail B b)+range 2) :
-    b+k ∈ (A+B)+range 2 := by
-  obtain ⟨t,ht,e,he,eq⟩ := mem_add.mp h
-  obtain ⟨i,hi,j,hj,et⟩ := mem_add.mp ht
-  exact mem_add.mpr ⟨i+(b+j),mem_add.mpr ⟨i,hi,b+j,mem_tail.mp hj,rfl⟩,e,he,by omega⟩
-
-theorem anchored_sum (A : Finset ℕ) {m D : ℕ}
-    (balance : ∀ i ≤ m, i ≤ 2*count A i) (peak : 2*count A m=m+D)
-    (B : Finset ℕ) (M : ℕ) (capped : Capped B D) (bounded : ∀ x ∈ B, x < M) :
-    2*B.card ≤ (((A+B)+range 2).filter (· < M+D)).card := by
-  classical
-  induction hN : B.card using Nat.strong_induction_on generalizing B with
-  | h N ih =>
-    by_cases empty : B = ∅
-    · have z : N=0 := by simpa [empty] using hN.symm
-      simp [z]
-    have ne := nonempty_iff_ne_empty.mpr empty
-    let b := B.min' ne
-    have hb : b ∈ B := min'_mem B ne
-    have low (x : ℕ) (hx : x ∈ B) : b ≤ x := min'_le B x hx
-    obtain ⟨n,e,head⟩ := exists_excursion (tail B b)
-    have starts : 0 ∈ tail B b := mem_tail.mpr (by simpa using hb)
-    obtain ⟨hn,_,hcount⟩ := excursion_nonempty head starts
-    obtain ⟨k,_,hp⟩ := head.peak
-    have cap := capped b k
-    have hD : e ≤ D := by omega
-    let U := B.filter (· < b+n)
-    let V := B.filter (b+n ≤ ·)
-    have cu : count (tail B b) n = U.card := by
-      rw [tail_count]
-      congr 1
-      ext x
-      simp only [U,mem_filter]
-      exact ⟨fun ⟨hit,_,hi⟩ => ⟨hit,hi⟩,fun ⟨hit,hi⟩ => ⟨hit,low x hit,hi⟩⟩
-    have partition : U.card+V.card=B.card := by
-      have part := card_filter_add_card_filter_not (s:=B) (fun x => x < b+n)
-      simpa only [U,V,not_lt] using part
-    have less : V.card < N := by omega
-    have sub : V ⊆ B := filter_subset _ _
-    have other := ih V.card less V (capped_mono sub capped) (fun x hx => bounded x (sub hx)) rfl
-    have bound_n : b+n ≤ M+D := by
-      by_contra! large
-      have src := capped b (M-b)
-      have full : count (tail B b) (M-b)=count (tail B b) n := by
-        unfold count
-        congr 1
-        ext x
-        simp only [mem_filter,mem_tail]
-        constructor
-        · rintro ⟨hit,hi⟩
-          exact ⟨hit,by omega⟩
-        · rintro ⟨hit,hi⟩
-          have h := bounded (b+x) hit
-          exact ⟨hit,by omega⟩
-      rw [full,head.ends] at src
-      have bm := bounded b hb
-      omega
-    let S := ((A+V)+range 2).filter (· < M+D)
-    let K := Ico b (b+n)
-    have sep : Disjoint K S := by
-      apply disjoint_left.mpr
-      intro x hk hs
-      have hi := (mem_Ico.mp hk).2
-      obtain ⟨t,ht,z,_,he⟩ := mem_add.mp (mem_filter.mp hs).1
-      obtain ⟨i,_,j,hj,eq⟩ := mem_add.mp ht
-      have lo := (mem_filter.mp hj).2
-      omega
-    have all : K ∪ S ⊆ ((A+B)+range 2).filter (· < M+D) := by
-      intro x hx
-      rcases mem_union.mp hx with hk|hs
-      · obtain ⟨lo,up⟩ := mem_Ico.mp hk
-        have cov := prefix_sum_coverage A (tail B b) (N:=n) balance peak
-          (fun i hi => ⟨(head.bounds i hi).1,(head.bounds i hi).2.trans (by omega)⟩)
-          (x-b) (by omega)
-        have lifted := lift_sum cov
-        have eq : b+(x-b)=x := by omega
-        exact mem_filter.mpr ⟨eq ▸ lifted,by omega⟩
-      · obtain ⟨hit,lt⟩ := mem_filter.mp hs
-        obtain ⟨t,ht,e,he,eq⟩ := mem_add.mp hit
-        obtain ⟨i,hi,j,hj,et⟩ := mem_add.mp ht
-        exact mem_filter.mpr ⟨mem_add.mpr ⟨t,mem_add.mpr ⟨i,hi,j,sub hj,et⟩,e,he,eq⟩,lt⟩
-    have final := card_le_card all
-    rw [card_union_of_disjoint sep] at final
-    have ck : K.card=n := by simp [K]
-    have endcard := head.ends
-    change 2*V.card ≤ S.card at other
-    omega
-
-
-
 open Finset
 open scoped Pointwise
-
-theorem tail_zero (A : Finset ℕ) : tail A 0=A := by ext x; simp [mem_tail]
-theorem tail_tail (A : Finset ℕ) (p j : ℕ) : tail (tail A p) j=tail A (p+j) := by
-  ext x
-  simp only [mem_tail,Nat.add_assoc]
-
-theorem count_split (A : Finset ℕ) (p n : ℕ) :
-    count A (p+n)=count A p+count (tail A p) n := by
-  rw [tail_count]
-  have split : A.filter (· < p+n) =
-      A.filter (· < p) ∪ A.filter (fun x => p ≤ x ∧ x < p+n) := by
-    ext x
-    simp only [mem_filter,mem_union]
-    constructor
-    · rintro ⟨hit,hi⟩
-      by_cases lo : x < p
-      · exact Or.inl ⟨hit,lo⟩
-      · exact Or.inr ⟨hit,by omega,hi⟩
-    · rintro (⟨hit,lo⟩|⟨hit,lo,hi⟩) <;> exact ⟨hit,by omega⟩
-  have dis : Disjoint (A.filter (· < p)) (A.filter (fun x => p ≤ x ∧ x < p+n)) := by
-    apply disjoint_left.mpr
-    intro x hl hr
-    exact (not_lt_of_ge (mem_filter.mp hr).2.1) (mem_filter.mp hl).2
-  unfold count
-  rw [split,card_union_of_disjoint dis]
-
-theorem cap_tail {A : Finset ℕ} {D : ℕ} (h : Capped A D) (j : ℕ) :
-    Capped (tail A j) D := by
-  intro p n
-  rw [tail_tail]
-  exact h _ _
-
-def Reaches (A : Finset ℕ) (D : ℕ) : Prop :=
-  ∃ p n, n+D ≤ 2*count (tail A p) n
-
-theorem reaches_tail_after_excursion {A : Finset ℕ} {D m h : ℕ}
-    (big : Reaches A D) (head : Excursion A m h) (small : h<D) : Reaches (tail A m) D := by
-  obtain ⟨p,n,rise⟩ := big
-  by_cases pm : m ≤ p
-  · refine ⟨p-m,n,?_⟩
-    rwa [tail_tail,show m+(p-m)=p by omega]
-  have diff := count_split A p n
-  have ppos := (head.bounds p (by omega)).1
-  have behind : m ≤ p+n := by
-    by_contra! early
-    have cap := (head.bounds (p+n) early.le).2
-    omega
-  refine ⟨0,p+n-m,?_⟩
-  rw [tail_zero]
-  have diff' := count_split A m (p+n-m)
-  rw [show m+(p+n-m)=p+n by omega] at diff'
-  have endval := head.ends
-  omega
-
-theorem reaches_normalize {A : Finset ℕ} {D b : ℕ}
-    (positive : 0<D) (big : Reaches A D) (lower : ∀ x ∈ A, b ≤ x) : Reaches (tail A b) D := by
-  obtain ⟨p,n,rise⟩ := big
-  by_cases pb : b ≤ p
-  · refine ⟨p-b,n,?_⟩
-    rwa [tail_tail,show b+(p-b)=p by omega]
-  have zero (j : ℕ) (hj : j ≤ b) : count A j=0 := by
-    apply card_eq_zero.mpr
-    apply eq_empty_iff_forall_notMem.mpr
-    intro x hx
-    have h1 := (mem_filter.mp hx).2
-    have h2 := lower x (mem_filter.mp hx).1
-    omega
-  have d := count_split A p n
-  have zp := zero p (by omega)
-  have endpos : b ≤ p+n := by
-    by_contra! prior
-    have z := zero (p+n) prior.le
-    omega
-  refine ⟨0,p+n-b,?_⟩
-  rw [tail_zero]
-  have d' := count_split A b (p+n-b)
-  rw [show b+(p+n-b)=p+n by omega] at d'
-  have zb := zero b le_rfl
-  omega
-
-theorem tail_card (A : Finset ℕ) (b : ℕ) : (tail A b).card=(A.filter (b ≤ ·)).card := by
-  apply card_image_of_injOn
-  intro x hx y hy e
-  have xl := (mem_filter.mp hx).2
-  have yl := (mem_filter.mp hy).2
-  change x-b=y-b at e
-  omega
-
-theorem normalize_card {A : Finset ℕ} {b : ℕ} (lower : ∀ x ∈ A,b ≤ x) : (tail A b).card=A.card := by
-  rw [tail_card,filter_eq_self.mpr lower]
-
-def reverse (A : Finset ℕ) (M : ℕ) := A.image (M-·)
-
-theorem mem_reverse {A : Finset ℕ} {M x : ℕ} (bound : ∀ y ∈ A, y ≤ M) :
-    x ∈ reverse A M ↔ x ≤ M ∧ M-x ∈ A := by
-  constructor
-  · intro hit
-    obtain ⟨y,hy,e⟩ := mem_image.mp hit
-    change M-y=x at e
-    have lim := bound y hy
-    exact ⟨by omega,by rwa [show M-x=y by omega]⟩
-  · rintro ⟨lo,hit⟩
-    exact mem_image.mpr ⟨M-x,hit,by omega⟩
-
-theorem reverse_card {A : Finset ℕ} {M : ℕ} (bound : ∀ y ∈ A,y ≤ M) :
-    (reverse A M).card=A.card := by
-  apply card_image_of_injOn
-  intro x hx y hy e
-  have xl := bound x hx; have yl := bound y hy
-  change M-x=M-y at e
-  omega
-
-theorem reverse_inv {A : Finset ℕ} {M : ℕ} (bound : ∀ y ∈ A,y ≤ M) :
-    reverse (reverse A M) M=A := by
-  have rhs (y : ℕ) (hy : y ∈ reverse A M) := (mem_reverse bound |>.mp hy).1
-  ext x
-  rw [mem_reverse rhs,mem_reverse bound]
-  constructor
-  · rintro ⟨lo,_,hit⟩
-    rwa [show M-(M-x)=x by omega] at hit
-  · intro hit
-    have xl := bound x hit
-    exact ⟨xl,by omega,by rwa [show M-(M-x)=x by omega]⟩
-
-theorem reverse_prefix {A : Finset ℕ} {M : ℕ} (bound : ∀ y ∈ A,y ≤ M)
-    {p n : ℕ} (inside : p+n ≤ M+1) :
-    count (tail (reverse A M) p) n = count (tail A (M+1-(p+n))) n := by
-  rw [tail_count,tail_count]
-  let U := A.filter (fun x => M+1-(p+n) ≤ x ∧ x < M+1-(p+n)+n)
-  have e : (reverse A M).filter (fun x => p ≤ x ∧ x < p+n) = reverse U M := by
-    ext x
-    rw [mem_filter,mem_reverse bound,mem_reverse (fun y hy => bound y (mem_filter.mp hy).1)]
-    simp only [mem_filter]
-    constructor
-    · rintro ⟨⟨lo,hit⟩,left,right⟩
-      exact ⟨lo,hit,by omega,by omega⟩
-    · rintro ⟨lo,hit,left,right⟩
-      exact ⟨⟨lo,hit⟩,by omega,by omega⟩
-  rw [e,reverse_card (fun y hy => bound y (mem_filter.mp hy).1)]
-
-theorem count_clip {A : Finset ℕ} {M : ℕ} (bound : ∀ y ∈ A,y ≤ M) (p n : ℕ) :
-    count (tail A p) n = count (tail A p) (min n (M+1-p)) := by
-  rw [tail_count,tail_count]
-  congr 1
-  ext x
-  simp only [mem_filter]
-  constructor
-  · rintro ⟨hit,lo,hi⟩
-    have max := bound x hit
-    exact ⟨hit,lo,by omega⟩
-  · rintro ⟨hit,lo,hi⟩
-    exact ⟨hit,lo,by omega⟩
-
-theorem cap_reverse {A : Finset ℕ} {M D : ℕ} (bound : ∀ y ∈ A,y ≤ M) (cap : Capped A D) :
-    Capped (reverse A M) D := by
-  have bound' (y : ℕ) (hy : y ∈ reverse A M) := (mem_reverse bound |>.mp hy).1
-  intro p n
-  rw [count_clip bound' p n]
-  by_cases high : M+1<p
-  · simp [show M+1-p=0 by omega,count_zero]
-  rw [reverse_prefix bound (by omega)]
-  have c := cap (M+1-(p+min n (M+1-p))) (min n (M+1-p))
-  omega
-
-theorem reaches_reverse {A : Finset ℕ} {M D : ℕ} (bound : ∀ y ∈ A,y ≤ M)
-    (pos : 0<D) (big : Reaches A D) : Reaches (reverse A M) D := by
-  obtain ⟨p,n,rise⟩ := big
-  let w := min n (M+1-p)
-  have orig := count_clip bound p n
-  change count (tail A p) n = count (tail A p) w at orig
-  have wpos : 0<w := by
-    by_contra! hp
-    have wz : w=0 := by omega
-    rw [wz,count_zero] at orig
-    omega
-  have wl : p+w ≤ M+1 := by dsimp [w] at *; omega
-  have wn : w ≤ n := min_le_left _ _
-  refine ⟨M+1-(p+w),w,?_⟩
-  rw [reverse_prefix bound (by omega),show M+1-(M+1-(p+w)+w)=p by omega]
-  omega
-
-
-
-open Finset
-open scoped Pointwise
-
-def sums (A B : Finset ℕ) := (A+B)+range 2
-
-theorem mem_sums {A B : Finset ℕ} {t : ℕ} :
-    t ∈ sums A B ↔ ∃ x ∈ A, ∃ y ∈ B, ∃ e ≤ 1,x+y+e=t := by
-  constructor
-  · intro hit
-    obtain ⟨s,hs,e,he,rfl⟩ := mem_add.mp hit
-    obtain ⟨x,hx,y,hy,rfl⟩ := mem_add.mp hs
-    exact ⟨x,hx,y,hy,e,by have z := mem_range.mp he; omega,rfl⟩
-  · rintro ⟨x,hx,y,hy,e,he,rfl⟩
-    exact mem_add.mpr ⟨x+y,mem_add.mpr ⟨x,hx,y,hy,rfl⟩,e,mem_range.mpr (by omega),rfl⟩
-
-theorem sums_comm (A B : Finset ℕ) : sums A B=sums B A := by unfold sums; rw [add_comm A B]
-
-theorem normalize_sums {A B : Finset ℕ} {a b : ℕ} (loA : ∀x ∈ A,a ≤ x)
-    (loB : ∀x ∈ B,b ≤ x) : (sums (tail A a) (tail B b)).card = (sums A B).card := by
-  let U := sums (tail A a) (tail B b)
-  have eq : U.image (fun x => a+b+x)=sums A B := by
-    ext t
-    constructor
-    · intro h
-      obtain ⟨z,hz,e⟩ := mem_image.mp h
-      obtain ⟨x,hx,y,hy,k,hk,et⟩ := mem_sums.mp hz
-      exact mem_sums.mpr ⟨a+x,mem_tail.mp hx,b+y,mem_tail.mp hy,k,hk,by omega⟩
-    · intro h
-      obtain ⟨x,hx,y,hy,k,hk,e⟩ := mem_sums.mp h
-      have xl := loA x hx
-      have yl := loB y hy
-      exact mem_image.mpr ⟨x-a+(y-b)+k,mem_sums.mpr
-        ⟨x-a,mem_tail.mpr (by rwa [show a+(x-a)=x by omega]),
-         y-b,mem_tail.mpr (by rwa [show b+(y-b)=y by omega]),k,hk,rfl⟩,by omega⟩
-  have card := card_image_of_injective U (add_right_injective (a+b))
-  rwa [eq,eq_comm] at card
-
-theorem sums_bound {A B : Finset ℕ} {M N : ℕ} (ha : ∀x ∈ A,x ≤ M) (hb : ∀y ∈ B,y ≤ N)
-    {x : ℕ} (hx : x ∈ sums A B) : x ≤ M+N+1 := by
-  obtain ⟨i,hi,j,hj,k,hk,e⟩ := mem_sums.mp hx
-  have ai := ha i hi; have bj := hb j hj
-  omega
-
-theorem reverse_sums {A B : Finset ℕ} {M N : ℕ}
-    (ha : ∀x ∈ A,x ≤ M) (hb : ∀y ∈ B,y ≤ N) :
-    sums (reverse A M) (reverse B N)=reverse (sums A B) (M+N+1) := by
-  ext t
-  rw [mem_reverse (fun _ hx => sums_bound ha hb hx)]
-  constructor
-  · intro hit
-    obtain ⟨i,hi,j,hj,e,he,eq⟩ := mem_sums.mp hit
-    obtain ⟨il,ai⟩ := (mem_reverse ha).mp hi
-    obtain ⟨jl,bj⟩ := (mem_reverse hb).mp hj
-    exact ⟨by omega,mem_sums.mpr ⟨M-i,ai,N-j,bj,1-e,by omega,by omega⟩⟩
-  · rintro ⟨tl,hit⟩
-    obtain ⟨i,hi,j,hj,e,he,eq⟩ := mem_sums.mp hit
-    have il := ha i hi
-    have jl := hb j hj
-    exact mem_sums.mpr ⟨M-i,mem_image.mpr ⟨i,hi,rfl⟩,N-j,mem_image.mpr ⟨j,hj,rfl⟩,
-      1-e,by omega,by omega⟩
-
-def Bound (A B : Finset ℕ) (D : ℕ) : Prop := 2*A.card+2*B.card ≤ (sums A B).card+2*D
-
-theorem opposite_anchors {A B : Finset ℕ} {M N D m n : ℕ}
-    (ha : ∀x ∈ A,x ≤ M) (hb : ∀y ∈ B,y ≤ N) (ca : Capped A D) (cb : Capped B D)
-    (front : Excursion A m D) (back : Excursion (reverse B N) n D) : Bound A B D := by
-  obtain ⟨k,km,pk⟩ := front.peak
-  obtain ⟨j,jn,pj⟩ := back.peak
-  let S := sums A B
-  let P := S.filter (· < N+1+D)
-  let Q := S.filter (fun x => N+1 ≤ x+D)
-  have left : 2*B.card ≤ P.card := anchored_sum A (fun i hi => (front.bounds i (hi.trans km)).1)
-    pk B (N+1) cb (fun x hx => Nat.lt_succ_of_le (hb x hx))
-  have right := anchored_sum (reverse B N) (fun i hi => (back.bounds i (hi.trans jn)).1)
-    pj (reverse A M) (M+1) (cap_reverse ha ca)
-    (fun x hx => Nat.lt_succ_of_le ((mem_reverse ha).mp hx).1)
-  change 2*(reverse A M).card ≤ ((sums (reverse B N) (reverse A M)).filter (· < M+1+D)).card at right
-  rw [reverse_card ha,sums_comm,reverse_sums ha hb] at right
-  have eq : (reverse (sums A B) (M+N+1)).filter (· < M+1+D) = reverse Q (M+N+1) := by
-    ext x
-    rw [mem_filter,mem_reverse (fun _ hx => sums_bound ha hb hx),
-      mem_reverse (fun _ hx => sums_bound ha hb (mem_filter.mp hx).1)]
-    simp only [mem_filter]
-    constructor
-    · rintro ⟨⟨xl,hit⟩,hi⟩
-      exact ⟨xl,hit,by omega⟩
-    · rintro ⟨xl,hit,hi⟩
-      exact ⟨⟨xl,hit⟩,by omega⟩
-  rw [eq,reverse_card (fun _ hx => sums_bound ha hb (mem_filter.mp hx).1)] at right
-  have overlap : P ∩ Q ⊆ Ico (N+1-D) (N+1+D) := by
-    intro x hx
-    obtain ⟨hp,hq⟩ := mem_inter.mp hx
-    have hi := (mem_filter.mp hp).2; have lo := (mem_filter.mp hq).2
-    exact mem_Ico.mpr ⟨by omega,hi⟩
-  have cap := card_le_card overlap
-  rw [Nat.card_Ico] at cap
-  have join : P ∪ Q ⊆ S := union_subset (filter_subset _ _) (filter_subset _ _)
-  change 2*A.card ≤ Q.card at right
-  have upper := card_le_card join
-  have sum := card_union_add_card_inter P Q
-  change 2*A.card+2*B.card ≤ S.card+2*D
-  omega
-
-def Smaller (N D : ℕ) := ∀ A B : Finset ℕ, A.card+B.card < N → Capped A D → Capped B D →
-  Reaches A D → Reaches B D → Bound A B D
-
-theorem bound_comm (A B : Finset ℕ) (D : ℕ) : Bound A B D ↔ Bound B A D := by
-  unfold Bound
-  rw [sums_comm,add_comm (2*A.card) (2*B.card)]
-
-theorem peel {A B : Finset ℕ} {m n e d D : ℕ}
-    (_za : 0 ∈ A) (zb : 0 ∈ B) (a : Excursion A m e) (b : Excursion B n d) (fits : d ≤ e)
-    (small : d<D) (ca : Capped A D) (cb : Capped B D) (pa : Reaches A D) (pb : Reaches B D)
-    (ih : Smaller (A.card+B.card) D) : Bound A B D := by
-  let V := B.filter (n ≤ ·)
-  have pv : Reaches V D := by
-    obtain ⟨p,w,h⟩ := reaches_tail_after_excursion pb b small
-    rw [tail_tail] at h
-    have eq : tail V (n+p)=tail B (n+p) := by
-      ext x
-      simp only [V,mem_tail,mem_filter]
-      exact ⟨And.left,fun hit => ⟨hit,by omega⟩⟩
-    exact ⟨n+p,w,by rwa [eq]⟩
-  have part : count B n+V.card=B.card := by
-    simpa only [count,V,not_lt] using card_filter_add_card_filter_not (s:=B) (fun x => x<n)
-  have hn := (excursion_nonempty b zb).2.2
-  have sub : V ⊆ B := filter_subset _ _
-  have smallerResult := ih A V (by omega) ca (capped_mono sub cb) pa pv
-  have sep : Disjoint (range n) (sums A V) := by
-    apply disjoint_left.mpr
-    intro x hx hit
-    obtain ⟨i,_,j,hj,k,_,eq⟩ := mem_sums.mp hit
-    have lo := (mem_filter.mp hj).2; have hi := mem_range.mp hx
-    omega
-  have all : range n ∪ sums A V ⊆ sums A B := by
-    intro x hx
-    rcases mem_union.mp hx with hr|hs
-    · exact excursion_sum_coverage A B a b fits x (mem_range.mp hr)
-    · obtain ⟨i,hi,j,hj,k,hk,eq⟩ := mem_sums.mp hs
-      exact mem_sums.mpr ⟨i,hi,j,sub hj,k,hk,eq⟩
-  have lower := card_le_card all
-  rw [card_union_of_disjoint sep,card_range] at lower
-  have ends := b.ends
-  unfold Bound at smallerResult ⊢
-  omega
-
-theorem front_alternative {A B : Finset ℕ} {D : ℕ}
-    (za : 0 ∈ A) (zb : 0 ∈ B) (ca : Capped A D) (cb : Capped B D)
-    (pa : Reaches A D) (pb : Reaches B D) (ih : Smaller (A.card+B.card) D) :
-    Bound A B D ∨ (∃ m, Excursion A m D) ∧ ∃ n, Excursion B n D := by
-  obtain ⟨m,e,a⟩ := exists_excursion A
-  obtain ⟨n,d,b⟩ := exists_excursion B
-  obtain ⟨i,_,ha⟩ := a.peak
-  obtain ⟨j,_,hb⟩ := b.peak
-  have ea := ca 0 i; have eb := cb 0 j
-  rw [tail_zero] at ea eb
-  by_cases ds : d<D ∧ d≤e
-  · exact Or.inl (peel za zb a b ds.2 ds.1 ca cb pa pb ih)
-  by_cases es : e<D ∧ e≤d
-  · have ih' : Smaller (B.card+A.card) D := by rwa [Nat.add_comm B.card A.card]
-    exact Or.inl ((bound_comm A B D).mpr (peel zb za b a es.2 es.1 cb ca pb pa ih'))
-  have eD : e=D := by omega
-  have dD : d=D := by omega
-  exact Or.inr ⟨⟨m,eD ▸ a⟩,n,dD ▸ b⟩
-
-theorem normalized_double {A B : Finset ℕ} {D : ℕ}
-    (pos : 0<D) (za : 0 ∈ A) (zb : 0 ∈ B) (ca : Capped A D) (cb : Capped B D)
-    (pa : Reaches A D) (pb : Reaches B D) (ih : Smaller (A.card+B.card) D) : Bound A B D := by
-  rcases front_alternative za zb ca cb pa pb ih with done|⟨⟨m,pa'⟩,_⟩
-  · exact done
-  let M := A.max' ⟨0,za⟩
-  let N := B.max' ⟨0,zb⟩
-  have ha (x : ℕ) (hx : x ∈ A) : x ≤ M := le_max' A x hx
-  have hb (x : ℕ) (hx : x ∈ B) : x ≤ N := le_max' B x hx
-  have ra : 0 ∈ reverse A M := (mem_reverse ha).mpr ⟨Nat.zero_le _,by simpa using max'_mem A ⟨0,za⟩⟩
-  have rb : 0 ∈ reverse B N := (mem_reverse hb).mpr ⟨Nat.zero_le _,by simpa using max'_mem B ⟨0,zb⟩⟩
-  have ih' : Smaller ((reverse A M).card+(reverse B N).card) D := by rwa [reverse_card ha,reverse_card hb]
-  rcases front_alternative ra rb (cap_reverse ha ca) (cap_reverse hb cb)
-    (reaches_reverse ha pos pa) (reaches_reverse hb pos pb) ih' with done|⟨_,⟨n,pb'⟩⟩
-  · unfold Bound at done ⊢
-    rwa [reverse_card ha,reverse_card hb,reverse_sums ha hb,reverse_card (fun _ hx => sums_bound ha hb hx)] at done
-  · exact opposite_anchors ha hb ca cb pa' pb'
-
-/-- Equal maximal discrepancies give a doubling estimate for the cell sumset. -/
-theorem discrete_sumset {A B : Finset ℕ} {D : ℕ} (pos : 0<D)
-    (ca : Capped A D) (cb : Capped B D) (pa : Reaches A D) (pb : Reaches B D) : Bound A B D := by
-  classical
-  induction hN : A.card+B.card using Nat.strong_induction_on generalizing A B with
-  | h N ih =>
-    have nonempty (S : Finset ℕ) (p : Reaches S D) : S.Nonempty := by
-      by_contra! empty
-      obtain ⟨j,w,h⟩ := p
-      rw [empty] at h
-      simp [tail,count] at h
-      omega
-    let a := A.min' (nonempty A pa)
-    let b := B.min' (nonempty B pb)
-    have a0 : 0 ∈ tail A a := mem_tail.mpr (by simpa using min'_mem A (nonempty A pa))
-    have b0 : 0 ∈ tail B b := mem_tail.mpr (by simpa using min'_mem B (nonempty B pb))
-    have loA (x : ℕ) (hx : x ∈ A) : a ≤ x := min'_le A x hx
-    have loB (x : ℕ) (hx : x ∈ B) : b ≤ x := min'_le B x hx
-    have ih' : Smaller ((tail A a).card+(tail B b).card) D := by
-      rw [normalize_card loA,normalize_card loB,hN]
-      intro T U sm ct cu pt pu
-      exact ih _ sm ct cu pt pu rfl
-    have res := normalized_double pos a0 b0 (cap_tail ca a) (cap_tail cb b)
-      (reaches_normalize pos pa loA) (reaches_normalize pos pb loB) ih'
-    unfold Bound at res ⊢
-    rwa [normalize_card loA,normalize_card loB,normalize_sums loA loB] at res
-
-
 
 open Finset
 open scoped Pointwise
@@ -4396,7 +3606,6 @@ theorem interval_difference_packing {T : Finset ℕ} {a u : ℕ} (pos : ∀ x �
   change S.card+2*R.card ≤ 2*u
   omega
 
-
 theorem exact_cap {P : Finset ℕ} {D : ℕ} (ne : P.Nonempty) (bounded : Capped P D) :
     ∃ E : ℕ, 0<E ∧ E≤D ∧ Capped P E ∧ Reaches P E := by
   classical
@@ -4453,9 +3662,9 @@ theorem window_difference_bound {T : Finset ℕ} {p u D : ℕ} (pos : ∀ x ∈ 
     change 2*0+(T.filter (· < u)).card ≤ u+D
     omega
 
-
 end GreenFGY
 open GreenFGY Finset
+open GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H2R1H1.GreenFGY
 
 theorem result : OMA.R_Green3_green_3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1_H3_R1_H2_R1_H3_R1.H1 := by
   intro T U D pos sep capped p q pq qU
@@ -4498,57 +3707,11 @@ namespace GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H2R1H3R1H2
 The integer proofs use half-open windows and the two offsets from adding
 unit cells. -/
 namespace GreenLocal
-
+open GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H1.GreenThreeDiscrepancy
 
 open Finset
 
-def window (T : Finset ℕ) (l w : ℕ) := T.filter (fun x => l ≤ x ∧ x < l+w)
-
 def disc (T : Finset ℕ) (l w : ℕ) : ℤ := 2*((window T l w).card:ℤ) - w
-
-theorem card_split (T : Finset ℕ) (l p q : ℕ) :
-    (window T l (p+q)).card = (window T l p).card + (window T (l+p) q).card := by
-  classical
-  have split : window T l (p+q) = window T l p ∪ window T (l+p) q := by
-    ext x
-    simp only [window,mem_filter,mem_union]
-    constructor
-    · rintro ⟨h,lo,hi⟩
-      by_cases test : x < l+p
-      · exact Or.inl ⟨h,lo,test⟩
-      · exact Or.inr ⟨h,by omega,by omega⟩
-    · rintro (⟨h,lo,hi⟩ | ⟨h,lo,hi⟩) <;> exact ⟨h,by omega,by omega⟩
-  have dis : Disjoint (window T l p) (window T (l+p) q) := by
-    apply disjoint_left.mpr
-    intro x hx hy
-    obtain ⟨_,_,hi⟩ := mem_filter.mp hx
-    obtain ⟨_,lo,_⟩ := mem_filter.mp hy
-    omega
-  rw [split,card_union_of_disjoint dis]
-
-theorem paired (T : Finset ℕ) (h l w : ℕ)
-    (noPair : ∀ x ∈ T, x+h ∉ T) :
-    (window T l w).card + (window T (l+h) w).card ≤ w := by
-  let A := (window T l w).image (·+h)
-  let B := window T (l+h) w
-  have dis : Disjoint A B := by
-    apply disjoint_left.mpr
-    intro z hz hb
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hz
-    exact noPair x (mem_filter.mp hx).1 (mem_filter.mp hb).1
-  have sub : A ∪ B ⊆ Ico (l+h) (l+h+w) := by
-    intro z hz
-    rcases mem_union.mp hz with hA | hB
-    · obtain ⟨x,hx,rfl⟩ := mem_image.mp hA
-      obtain ⟨_,lo,hi⟩ := mem_filter.mp hx
-      exact mem_Ico.mpr ⟨by omega,by omega⟩
-    · exact mem_Ico.mpr (mem_filter.mp hB).2
-  have b := card_le_card sub
-  rw [card_union_of_disjoint dis,Nat.card_Ico] at b
-  have c : A.card = (window T l w).card := card_image_of_injective _ (add_left_injective h)
-  rw [c] at b
-  dsimp [B] at b
-  omega
 
 theorem shorten {T : Finset ℕ} {h l n : ℕ} (pos : 0 < h) (long : h < n)
     (noPair : ∀ x ∈ T, x+h ∉ T) :
@@ -4695,28 +3858,6 @@ theorem suffix_nonpositive_of_difference {T : Finset ℕ} {L w U z : ℕ}
     rw [eq] at last
     omega
 
-theorem one_cell (T : Finset ℕ) (s : ℕ) :
-    (window T s 1).card = if s ∈ T then 1 else 0 := by
-  classical
-  by_cases hs : s ∈ T
-  · have eq : window T s 1 = {s} := by
-      ext x
-      simp only [window,mem_filter,mem_singleton]
-      constructor
-      · rintro ⟨_,l,r⟩; omega
-      · rintro rfl; exact ⟨hs,le_rfl,by omega⟩
-    simp [eq,hs]
-  · have eq : window T s 1 = ∅ := by
-      apply eq_empty_iff_forall_notMem.mpr
-      intro x hx
-      obtain ⟨xt,lo,hi⟩ := mem_filter.mp hx
-      have e : x=s := by omega
-      exact hs (e ▸ xt)
-    simp [eq,hs]
-
-
-
-
 open Finset
 
 theorem doubled_with_defect {T A : Finset ℕ} {L U : ℕ}
@@ -4758,8 +3899,6 @@ theorem doubled_with_defect {T A : Finset ℕ} {L U : ℕ}
     have sumEq' : L+(s+k)+1=L+(s+k+1) := by omega
     rw [one_cell,sumEq,sumEq',if_pos hit] at high
     omega
-
-
 
 /-- In the near regime the entire left endpoint of the maximum sits on
 the far side of the gap. This uses both occupied endpoints and the
@@ -4914,8 +4053,6 @@ theorem boost_reflection {T : Finset ℕ} {L w U a c E : ℕ} (best : Maximizes 
   change 3*(T.filter (· < L+w-a)).card+F.card ≤ n+E
   rw [←Pcard]
   omega
-
-
 
 open Finset
 open scoped Pointwise
@@ -5083,7 +4220,6 @@ theorem ends_before_lower {T : Finset ℕ} {a u L w : ℕ} (best : Maximizes T L
   have pairSize : F T b+F T (b+a) ≤ w+F T L+F T (L+a) := by omega
   omega
 
-
 class DifferenceBounds (T : Finset ℕ) (U D : ℕ) : Prop where
   bound : ∀ p q : ℕ, p≤ q → q≤ U → 2*F T q+F T (q-p) ≤ q-p+D+2*F T p
 
@@ -5161,8 +4297,6 @@ theorem bridge {T : Finset ℕ} {a u L w : ℕ}
   change F T y+(window T L w).card ≤ F T r+w
   omega
 
-
-
 open Finset
 open scoped Pointwise
 
@@ -5224,8 +4358,6 @@ theorem terminal_sum {T : Finset ℕ} {a u L : ℕ} (ha : a ∈ T) (hu : u ∈ T
   change F T (u+2*a)+A.card+F T (L+a)+1 ≤ a+F T (u+a)+F T u
   omega
 
-
-
 open Finset
 open scoped Pointwise
 
@@ -5273,7 +4405,6 @@ theorem MarkBranch {T : Finset ℕ} {a u L w D : ℕ} [DifferenceBounds T (u+2*a
   have zd := discrepancy_prefix best de L u (by omega) (by omega)
   clear * - small jump diff zd de size failed mass yl rl bl near close short wp start aL
   omega
-
 
 open Finset
 open scoped Pointwise
@@ -5357,8 +4488,6 @@ theorem EmptyBranch {T : Finset ℕ} {a u L w D : ℕ} (best : Maximizes T L w (
     omega
   linarith only [step1,side1,side2,side3,pairSize,term,equalF,failed]
 
-
-
 open Finset
 
 theorem far_left {T : Finset ℕ} {a u L w D : ℕ} [DifferenceBounds T (u+2*a) D] (best : Maximizes T L w (u+2*a))
@@ -5376,8 +4505,6 @@ theorem far_left {T : Finset ℕ} {a u L w D : ℕ} [DifferenceBounds T (u+2*a) 
   · exact MarkBranch best ha hu hU amin start inside left right short wp de mass gap width sep failed near mark
   · exact EmptyBranch best ha hu hU amin start inside left right short wp de mass gap width sep failed near mark
 
-
-
 open Finset
 
 private theorem prefix_start_empty {T : Finset ℕ} {a : ℕ} (amin : ∀ i ∈ T,a ≤ i) : F T a=0 := by
@@ -5386,7 +4513,6 @@ private theorem prefix_start_empty {T : Finset ℕ} {a : ℕ} (amin : ∀ i ∈ 
     intro x hx
     exact (not_lt_of_ge (amin x (mem_filter.mp hx).1)) (mem_filter.mp hx).2
   simp [F,nil]
-
 
 /-- At an occupied sum with the left endpoint of the maximum, each
 input below the tested point consumes two positions. -/
@@ -5600,8 +4726,6 @@ theorem central_width {T : Finset ℕ} {a u L w D c : ℕ}
   change w+D=2*P.card at de
   omega
 
-
-
 open Finset
 
 theorem midpoint_ends {T : Finset ℕ} {a u : ℕ} (ha : a ∈ T) (hu : u ∈ T) (hs : u+2*a ∈ T)
@@ -5664,8 +4788,6 @@ theorem more_than_half {T : Finset ℕ} {a u L w D : ℕ} [DifferenceBounds T (u
   rw [vpop] at high
   have middle := discrepancy_prefix best de (z+1-a) u (by omega) (by omega)
   omega
-
-
 
 open Finset
 open scoped Pointwise
@@ -5798,8 +4920,6 @@ theorem three_translates {T : Finset ℕ} {a u L w c z : ℕ} (_ha : a ∈ T) (h
   change F T s+w+F T y+F T (L+a)+1 ≤ 2*a+F T u+F T k+F T b
   omega
 
-
-
 open Finset
 
 theorem growth_upper (T : Finset ℕ) {i j : ℕ} (ij : i≤ j) :
@@ -5910,8 +5030,6 @@ theorem wing_witness {T : Finset ℕ} {a L w D g : ℕ} (ha : a ∈ T) (hL : L �
   rw [cardC] at zr
   change F T L+F T (L-v) ≤ a+F T l
   omega
-
-
 
 open Finset
 
@@ -6038,8 +5156,6 @@ theorem narrow_regime {T : Finset ℕ} {a u L w g D : ℕ} (best : Maximizes T L
   change Q.card ≤ g+F T (c+1)+2*B.card at boost
   omega
 
-
-
 open Finset
 
 theorem surviving_regime {T : Finset ℕ} {a u L w D : ℕ} [DifferenceBounds T (u+2*a) D] (best : Maximizes T L w (u+2*a))
@@ -6080,9 +5196,9 @@ theorem surviving_regime {T : Finset ℕ} {a u L w D : ℕ} [DifferenceBounds T 
   have upper := narrow_regime best ha hu hL hR amin large short wp far de slack wing sep
   exact ⟨g,c,z,far,upper,higher,hc,cl,cg,cn,hz,uz,zl,lz,zmax,zn,slack,extra,wing⟩
 
-
 end GreenLocal
 open GreenLocal Finset
+open GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H1.GreenThreeDiscrepancy (window card_split paired one_cell)
 
 theorem result : OMA.R_Green3_green_3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1_H3_R1_H2_R1_H3_R1.H2 := by
   intro T a u L w D ha hu hs amin high lu inside hL hR short wp best eq mass gap wide sep dif failed
@@ -6104,56 +5220,11 @@ maximizing block. An enlarged difference set puts the last occupied cell
 of the central gap below twice the minimum. The resulting prefix bounds
 contradict the assumed failure of the three-prefix inequality. -/
 namespace GreenFinalLocal
+open GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H1.GreenThreeDiscrepancy GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H2R1H3R1H2.GreenLocal
 open Finset
 open scoped Pointwise
 
-def window (T : Finset ℕ) (l w : ℕ) := T.filter (fun x => l ≤ x ∧ x < l+w)
-
 def disc (T : Finset ℕ) (l w : ℕ) : ℤ := 2*((window T l w).card:ℤ) - w
-
-theorem card_split (T : Finset ℕ) (l p q : ℕ) :
-    (window T l (p+q)).card = (window T l p).card + (window T (l+p) q).card := by
-  classical
-  have split : window T l (p+q) = window T l p ∪ window T (l+p) q := by
-    ext x
-    simp only [window,mem_filter,mem_union]
-    constructor
-    · rintro ⟨h,lo,hi⟩
-      by_cases test : x < l+p
-      · exact Or.inl ⟨h,lo,test⟩
-      · exact Or.inr ⟨h,by omega,by omega⟩
-    · rintro (⟨h,lo,hi⟩ | ⟨h,lo,hi⟩) <;> exact ⟨h,by omega,by omega⟩
-  have dis : Disjoint (window T l p) (window T (l+p) q) := by
-    apply disjoint_left.mpr
-    intro x hx hy
-    obtain ⟨_,_,hi⟩ := mem_filter.mp hx
-    obtain ⟨_,lo,_⟩ := mem_filter.mp hy
-    omega
-  rw [split,card_union_of_disjoint dis]
-
-theorem paired (T : Finset ℕ) (h l w : ℕ)
-    (noPair : ∀ x ∈ T, x+h ∉ T) :
-    (window T l w).card + (window T (l+h) w).card ≤ w := by
-  let A := (window T l w).image (·+h)
-  let B := window T (l+h) w
-  have dis : Disjoint A B := by
-    apply disjoint_left.mpr
-    intro z hz hb
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hz
-    exact noPair x (mem_filter.mp hx).1 (mem_filter.mp hb).1
-  have sub : A ∪ B ⊆ Ico (l+h) (l+h+w) := by
-    intro z hz
-    rcases mem_union.mp hz with hA | hB
-    · obtain ⟨x,hx,rfl⟩ := mem_image.mp hA
-      obtain ⟨_,lo,hi⟩ := mem_filter.mp hx
-      exact mem_Ico.mpr ⟨by omega,by omega⟩
-    · exact mem_Ico.mpr (mem_filter.mp hB).2
-  have b := card_le_card sub
-  rw [card_union_of_disjoint dis,Nat.card_Ico] at b
-  have c : A.card = (window T l w).card := card_image_of_injective _ (add_left_injective h)
-  rw [c] at b
-  dsimp [B] at b
-  omega
 
 theorem disc_split (T : Finset ℕ) (l p q : ℕ) :
     disc T l (p+q) = disc T l p + disc T (l+p) q := by
@@ -6256,25 +5327,6 @@ theorem suffix_nonpositive_of_difference {T : Finset ℕ} {L w U z : ℕ}
     rw [eq] at last
     omega
 
-theorem one_cell (T : Finset ℕ) (s : ℕ) :
-    (window T s 1).card = if s ∈ T then 1 else 0 := by
-  classical
-  by_cases hs : s ∈ T
-  · have eq : window T s 1 = {s} := by
-      ext x
-      simp only [window,mem_filter,mem_singleton]
-      constructor
-      · rintro ⟨_,l,r⟩; omega
-      · rintro rfl; exact ⟨hs,le_rfl,by omega⟩
-    simp [eq,hs]
-  · have eq : window T s 1 = ∅ := by
-      apply eq_empty_iff_forall_notMem.mpr
-      intro x hx
-      obtain ⟨xt,lo,hi⟩ := mem_filter.mp hx
-      have e : x=s := by omega
-      exact hs (e ▸ xt)
-    simp [eq,hs]
-
 theorem doubled_with_defect {T A : Finset ℕ} {L U : ℕ}
     (marks : ∀ x, L+x ∈ A → x ≤ U →
       x ∉ T ∧ ∀ t k, t+k=x → disc T t k ≤ 0)
@@ -6315,39 +5367,6 @@ theorem doubled_with_defect {T A : Finset ℕ} {L U : ℕ}
     rw [one_cell,sumEq,sumEq',if_pos hit] at high
     omega
 
-theorem near_right {T : Finset ℕ} {a u L w : ℕ} (ha : a ∈ T) (hu : u ∈ T)
-    (hL : L ∈ T) (hR : L+w-1 ∈ T) (aL : a ≤ L) (short : w< a) (_wp : 0< w)
-    (width : ∀ t ∈ T, ∀ v ∈ T,t+L < u+a → u+a ≤ v+L → t+a ≤ v)
-    (sep : ∀ i ∈ T, ∀ j ∈ T, ∀ l ∈ T,l+1 < i+j ∨ i+j+2 < l)
-    (near : u< L+w+a) : u+a ≤ L+L := by
-  by_contra! before
-  have rprior : L+w-1+L< u+a := by
-    by_contra! after
-    have h := width L hL (L+w-1) hR before after
-    omega
-  have h := width (L+w-1) hR u hu rprior (by omega)
-  have avoid := sep (L+w-1) hR a ha u hu
-  omega
-
-def F (T : Finset ℕ) (j : ℕ) := (T.filter (· < j)).card
-
-theorem prefix_partition (T : Finset ℕ) {p q : ℕ} (ord : p ≤ q) :
-    F T q = F T p+(window T p (q-p)).card := by
-  have split := card_split T 0 p (q-p)
-  have pref (j : ℕ) : window T 0 j=T.filter (· < j) := by
-    ext x
-    simp [window]
-  rw [show p+(q-p)=q by omega,pref,pref,Nat.zero_add] at split
-  exact split
-
-theorem partition_len (T : Finset ℕ) (p n : ℕ) :
-    F T (p+n)=F T p+(window T p n).card := by
-  have s := prefix_partition T (Nat.le_add_right p n)
-  rwa [Nat.add_sub_cancel_left] at s
-
-theorem le_prefix (T : Finset ℕ) {p q : ℕ} (ord : p ≤ q) : F T p ≤ F T q :=
-  card_le_card (fun _ hx => mem_filter.mpr ⟨(mem_filter.mp hx).1,(mem_filter.mp hx).2.trans_le ord⟩)
-
 theorem anchored_window {T : Finset ℕ} {L w U : ℕ} (best : Maximizes T L w U)
     (hL : L ∈ T) (sep : ∀ i ∈ T, ∀ j ∈ T, ∀ l ∈ T,l+1 < i+j ∨ i+j+2 < l)
     {p q : ℕ} (pq : p≤ q) (qu : q≤ U) (hit : L+q ∈ T) :
@@ -6364,141 +5383,6 @@ theorem anchored_window {T : Finset ℕ} {L w U : ℕ} (best : Maximizes T L w U
   have p2 := partition_len T (L+p) (q-p)
   rw [show L+p+(q-p)=L+q by omega] at p2
   omega
-
-theorem hole_room {T S : Finset ℕ} {l r : ℕ} (lr : l≤ r)
-    (bound : ∀z ∈ S,l≤ z ∧ z< r ∧ z∉T) :
-    S.card+F T r ≤ r-l+F T l := by
-  let R := window T l (r-l)
-  have dis : Disjoint S R := by
-    apply disjoint_left.mpr
-    intro x hx hr
-    exact (bound x hx).2.2 (mem_filter.mp hr).1
-  have inc : S ∪ R ⊆ Ico l r := by
-    intro x hx
-    rcases mem_union.mp hx with h|h
-    · exact mem_Ico.mpr ⟨(bound x h).1,(bound x h).2.1⟩
-    · obtain ⟨_,lo,hi⟩ := mem_filter.mp h
-      exact mem_Ico.mpr ⟨lo,by omega⟩
-  have card := card_le_card inc
-  rw [card_union_of_disjoint dis,Nat.card_Ico] at card
-  have part := prefix_partition T lr
-  change F T r=F T l+R.card at part
-  omega
-
-theorem shifted_room {T P : Finset ℕ} {L l r : ℕ} (lr : l≤ r) (hL : L ∈ T)
-    (sep : ∀ i ∈ T, ∀ j ∈ T, ∀ k ∈ T,k+1 < i+j ∨ i+j+2 < k)
-    (support : ∀x ∈ P,x ∈ T ∧ l≤ L+x ∧ L+x< r) :
-    P.card+F T r ≤ r-l+F T l := by
-  have holes := hole_room (T:=T) (S:=P.image (L+·)) lr (by
-    intro z hz
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp hz
-    obtain ⟨hit,lo,up⟩ := support i hi
-    refine ⟨lo,up,?_⟩
-    intro bad
-    have f := sep L hL i hit (L+i) bad
-    omega)
-  rwa [card_image_of_injective _ (add_right_injective L)] at holes
-
-theorem growth_upper (T : Finset ℕ) {i j : ℕ} (ij : i≤ j) :
-    F T j ≤ F T i+(j-i) := by
-  have s := prefix_partition T ij
-  have sub : window T i (j-i) ⊆ Ico i j := by
-    intro x hx
-    obtain ⟨_,lo,hi⟩ := mem_filter.mp hx
-    exact mem_Ico.mpr ⟨lo,by omega⟩
-  have b := card_le_card sub
-  rw [Nat.card_Ico] at b
-  omega
-
-theorem right_wing_cap {T : Finset ℕ} {a L w : ℕ} (ha : a ∈ T) (large : 2*a< L) (short : w< a)
-    (sep : ∀ i ∈ T, ∀ j ∈ T, ∀ l ∈ T,l+1 < i+j ∨ i+j+2 < l) :
-    F T L+(window T L w).card ≤ a+F T (L-a) := by
-  have p := paired T a (L-a) w (fun x hx hit => by have b := sep x hx a ha (x+a) hit; omega)
-  rw [show L-a+a=L by omega] at p
-  have s := partition_len T (L-a) w
-  have g := growth_upper T (show L-a+w≤ L by omega)
-  omega
-
-theorem wing_witness {T : Finset ℕ} {a L w D g : ℕ} (ha : a ∈ T) (hL : L ∈ T) (amin : ∀x ∈ T,a≤ x)
-    (large : 2*a< L) (short : w< a)
-    (de : w+D=2*(window T L w).card)
-    (sep : ∀ i ∈ T, ∀ j ∈ T, ∀ l ∈ T,l+1 < i+j ∨ i+j+2 < l)
-    (mass : a+g+2*w+F T (L-2*a)+2 ≤ 2*D+F T L+(window T L w).card) :
-    ∃ v ∈ T, L-2*a≤ v ∧ v< L-a ∧ (∀ x ∈ T,L-2*a≤ x → x< L-a → x≤ v) ∧
-      F T L+F T (L-v) ≤ a+F T (L-2*a) := by
-  let l := L-2*a
-  let r := L-a
-  let P := window T l (r-l)
-  have lr : l≤ r := by dsimp [l,r]; omega
-  have part := prefix_partition T lr
-  change F T r=F T l+P.card at part
-  have qle : (window T L w).card ≤ w := by
-    have sb : window T L w ⊆ Ico L (L+w) := fun _ hx => mem_Ico.mpr (mem_filter.mp hx).2
-    simpa using card_le_card sb
-  have lim := right_wing_cap ha large short sep
-  change F T L+(window T L w).card ≤ a+F T r at lim
-  change a+g+2*w+F T l+2 ≤ 2*D+F T L+(window T L w).card at mass
-  have positive : P.Nonempty := card_pos.mp (by omega)
-  let v := P.max' positive
-  have mv := max'_mem P positive
-  obtain ⟨hit,lo,hi⟩ := mem_filter.mp mv
-  have vu : v< r := by omega
-  have vl : l≤ v := lo
-  have greatest (x : ℕ) (hx : x ∈ T) (lx : l≤ x) (xr : x< r) : x≤ v :=
-    le_max' P x (mem_filter.mpr ⟨hx,lx,by omega⟩)
-  refine ⟨v,hit,vl,vu,greatest,?_⟩
-  have ve : F T r=F T (v+1) := by
-    unfold F
-    congr 1
-    ext x
-    simp only [mem_filter]
-    have cheap (hx : x< l) : x≤ v := by omega
-    constructor
-    · rintro ⟨xt,up⟩
-      by_cases low : x< l
-      · exact ⟨xt,by have h := cheap low; omega⟩
-      · exact ⟨xt,by have h := greatest x xt (by omega) up; omega⟩
-    · rintro ⟨xt,up⟩
-      exact ⟨xt,by omega⟩
-  have ee : l+a=r := by dsimp [l,r]; omega
-  have rr : v+1+a≤ L := by dsimp [r] at vu; omega
-  have p := paired T a l (v+1-l) (fun i hi bad => by have h := sep i hi a ha (i+a) bad; omega)
-  rw [ee] at p
-  have first := prefix_partition T (show l≤ v+1 by omega)
-  have next := partition_len T r (v+1-l)
-  rw [show r+(v+1-l)=v+1+a by omega] at next
-  let B := T.filter (· < L-v)
-  let C := B.image (fun x => v+1+x)
-  have cardC : C.card=F T (L-v) := card_image_of_injective B (add_right_injective (v+1))
-  have zr := hole_room (T:=T) (S:=C) rr (by
-    intro z hz
-    obtain ⟨x,hx,eq⟩ := mem_image.mp hz
-    have it := (mem_filter.mp hx).1; have upper := (mem_filter.mp hx).2
-    have al := amin x it
-    have fend := sep v hit x it L hL
-    change v+1+x=z at eq
-    refine ⟨by omega,by omega,?_⟩
-    intro zt
-    have h := sep v hit x it z zt
-    omega)
-  rw [cardC] at zr
-  change F T L+F T (L-v) ≤ a+F T l
-  omega
-
-theorem last_prefix {T : Finset ℕ} {a x : ℕ} (ha : a ∈ T) (ax : a< x) :
-    ∃ c ∈ T,c< x ∧ (∀ z ∈ T,z< x → z≤ c) ∧ F T (c+1)=F T x := by
-  let P := T.filter (· < x)
-  have ne : P.Nonempty := ⟨a,mem_filter.mpr ⟨ha,ax⟩⟩
-  let c := P.max' ne
-  have hit := mem_filter.mp (max'_mem P ne)
-  have bound (z : ℕ) (hz : z ∈ T) (lo :z< x) : z≤ c := le_max' P z (mem_filter.mpr ⟨hz,lo⟩)
-  refine ⟨c,hit.1,hit.2,bound,?_⟩
-  unfold F
-  congr 1
-  ext z
-  simp only [mem_filter]
-  exact ⟨fun ⟨zt,zl⟩ => ⟨zt,by have cc : c< x := hit.2; omega⟩,
-    fun ⟨zt,zl⟩ => ⟨zt,by have zc := bound z zt zl; omega⟩⟩
 
 theorem twice_wing_mass {T : Finset ℕ} {a L w g D : ℕ} (ha : a ∈ T)
     (large : 2*a< L) (short : w< a) (de : w+D=2*(window T L w).card)
@@ -7151,6 +6035,8 @@ theorem final_fgy {T : Finset ℕ} {a u L w D c z m : ℕ}
 end GreenFinalLocal
 
 open GreenFinalLocal
+open GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H1.GreenThreeDiscrepancy (window card_split paired one_cell)
+open GreenAssembly.GR1H2R1H2R1H2R1H2R1H2R1H3R1H3R1H2R1H3R1H2.GreenLocal (near_right F prefix_partition partition_len le_prefix hole_room shifted_room growth_upper right_wing_cap wing_witness last_prefix)
 
 theorem result : OMA.R_Green3_green_3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1_H3_R1_H2_R1_H3_R1.H3 := by
   intro T a u L w D ha hu hs amin high _lu inside hL hR short wp best eq mass _gap width sep dif g c z cfg

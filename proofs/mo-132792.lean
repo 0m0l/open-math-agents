@@ -1,49 +1,46 @@
 import OMAStatements.S_mo_132792
-import Mathlib
+
+/-
+Eliminating sorts in first-order logic (mo-132792).
+Source question by Mozibur Ullah, https://mathoverflow.net/questions/132792
+Scope here is the formal translation theorem. See issue #187855 about the broader question.
+
+Left to Solve, https://github.com/lefttosolve2/open-math-agents
+Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+SPDX-License-Identifier: Apache-2.0
+Statement and first proof by @AndrewG179 (#170822).
+Based on the shorter proof by @jacksundaynature (#189486), also filed by
+@gabriellignelli (#240093). Modified by @science-prince to extend predicates
+and functions uniformly and eliminate sorted witnesses via the range of a map.
+-/
+
 open OMA.S_mo_132792
-namespace Encoding
-variable {L : Sig} (M : Model L)
-abbrev D := Option (Sigma M.D)
-def inj (s : L.S) (x : M.D s) : D M := some ⟨s,x⟩
-noncomputable abbrev flat : Flat L := by
- classical
- exact { D := D M
-         fn := fun f a => if h : ∃ b : (i : Fin (L.nf f)) → M.D (L.inp f i), ∀ i, a i = inj M _ (b i) then inj M _ (M.fn f h.choose) else none
-         rel := fun r a => ∃ b : (i : Fin (L.nr r)) → M.D (L.arg r i), (∀ i, a i = inj M _ (b i)) ∧ M.rel r b
-         tag := fun s x => ∃ y, x = inj M s y }
-theorem uniq {s} {x y : M.D s} (h : inj M s x = inj M s y) : x = y := by simpa [inj] using h
-theorem tm {n c s} (t : @T L n c s) (e : (i : Fin n) → M.D (c i)) : eval (flat M) (fun i => inj M _ (e i)) (erase t) = inj M _ (val M e t) := by
- induction t with
- | var => rfl
- | app f a ih =>
-   simp only [erase, eval, val]
-   unfold flat
-   split
-   next h => apply congrArg; apply congrArg; funext i; exact (uniq M ((ih i).symm.trans (h.choose_spec i))).symm
-   next h => exact (h ⟨_,fun i => ih i⟩).elim
-end Encoding
-open Encoding
+open Function (Injective extend)
+
 theorem OMA.solution : type_of% @OMA.S_mo_132792.main := by
- intro L M
- refine ⟨flat M, inj M, ?_⟩
- intro n c p
- induction p with
- | eq a b => intro e; simp only [tr, holds, sat, tm]; exact ⟨uniq M, congrArg _⟩
- | rel r a =>
-   intro e
-   simp only [tr, holds, sat, tm]
-   change (∃ b, (∀ i, inj M _ (val M e (a i)) = inj M _ (b i)) ∧ M.rel r b) ↔ _
-   constructor
-   · rintro ⟨b,h,hb⟩
-     have he : (fun i => val M e (a i)) = b := funext (fun i => uniq M (h i))
-     rwa [he]
-   · intro h; exact ⟨_, fun _ => rfl,h⟩
- | neg p ih => intro e; exact not_congr (ih e)
- | conj p q hp hq => intro e; exact and_congr (hp e) (hq e)
- | @ex n c s p ih =>
-   intro e
-   simp only [tr, holds, eval, sat]
-   have aux (x : M.D s) : Fin.cases (inj M s x) (fun i => inj M _ (e i)) = (fun i : Fin (n+1) => inj M (Fin.cases s c i) (@Fin.cases n (fun j => M.D (@Fin.cases n (fun _ => L.S) s c j)) x e i)) := by funext i; refine Fin.cases ?_ (fun j => ?_) i <;> rfl
-   constructor
-   · rintro ⟨z,⟨x,rfl⟩,hx⟩; rw [aux] at hx; exact ⟨x,(ih _).mp hx⟩
-   · rintro ⟨x,h⟩; refine ⟨inj M s x,⟨x,rfl⟩,?_⟩; rw [aux]; exact (ih _).mpr h
+  intro L M
+  classical
+  -- The extra point handles ill-sorted inputs even when some sorts are empty.
+  let j (s) (x : M.D s) : Option (Sigma M.D) := some ⟨s, x⟩
+  have h (s) : Injective (j s) := fun _ _ e => by simpa [j] using e
+  let E {n} (c : Fin n → L.S) := Pi.map (fun i => j (c i))
+  have I {n} (c : Fin n → L.S) : Injective (E c) := .piMap fun _ => h _
+  let N : Flat L := ⟨_,
+    fun f => extend (E (L.inp f)) (fun b => j _ (M.fn f b)) fun _ => none,
+    fun r => extend (E (L.arg r)) (M.rel r) fun _ => False,
+    fun s => Set.range (j s)⟩
+  have tm {n c s} (t : @T L n c s) (e) : eval N (fun i => j _ (e i)) (erase t) = j _ (val M e t) := by
+    induction t with
+    | var => rfl
+    | app f a ih =>
+      simp only [erase, eval, val, ih]
+      exact (I _).extend_apply (fun b => j _ (M.fn f b)) (fun _ => none) _
+  refine ⟨N, j, fun p => ?_⟩
+  induction p <;> intro e <;> simp only [tr, holds, sat, eval, Fin.cases_zero, *]
+  case eq => exact (h _).eq_iff
+  case rel r _ => exact iff_of_eq ((I _).extend_apply (M.rel r) (fun _ => False) _)
+  case ex s p ih =>
+    refine (Set.exists_range_iff (f := j s)).trans (exists_congr fun y => ?_)
+    convert ih (Fin.cases y e) using 2
+    funext i
+    exact i.cases rfl fun _ => rfl

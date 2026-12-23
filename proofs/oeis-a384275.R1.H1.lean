@@ -1,413 +1,309 @@
 import OMAReductions.R_oeis_a384275_R1
-import Mathlib
 
-/- Step H1 of the reduction oeis-a384275.R1: A384275 is a permutation of the positive integers.
+/-!
+Scott R. Shannon's permutation conjecture for A384275.
+The general greedy-sequence and finite-prefix lemmas are adapted from the
+repository's proof of A353989. The recurrence argument is in the spirit of
+Lagarias, Rains and Sloane, The EKG Sequence, §2. Here every even candidate
+already shares a factor with the old term 2. If all recurrent prime divisors
+are excluded, the bound supplied by the unused candidate 2p forces two
+successive terms to equal p.
+-/
 
-Write `b k` for the newest term at stage `k`; the next term is the least unused positive number
-sharing a factor with `b k` and a factor with some earlier term.
-
-1. The terms are distinct, so they tend to infinity (`b_large`).
-2. Every prime `p` divides infinitely many terms (`prime_inf`). Suppose `p` divides no term from
-   some stage on, so that large multiples of `p` are unused. With `r` the least prime factor of a
-   late term `x`, the number `2 * p * r` shares `r` with `x` and `2` with the earlier term `2`,
-   so the next term `y` is at most `2 * p * r`; it is `r1 * c` for a prime `r1 >= r` dividing
-   `x`, hence `c <= 2 * p`. The same bound one stage later gives a bounded term unless `c = 1`.
-   So every late term is a prime dividing its predecessor, and two consecutive late terms would
-   be equal.
-3. If `m >= 3` is not a term and `p` is a prime factor of `m`, take two late terms divisible by
-   `p`: at the second one `m` shares `p` with the newest term and with the first one, so `m` is
-   a candidate and bounds the next term, a contradiction. -/
-
-namespace OMA.P_oeis_a384275_R1_H1
+namespace ShannonPermutation
 open OMA.S_oeis_a384275
 
-/-- The newest term at stage `k`. -/
-noncomputable def b (k : ℕ) : ℕ := (terms k).headD 0
+private lemma gcd_gt_one {d x y : ℕ} (hd : 1 < d) (hx : d ∣ x) (hy : d ∣ y)
+    (hpos : 0 < x) : 1 < x.gcd y :=
+  hd.trans_le (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ hpos) (Nat.dvd_gcd hx hy))
 
-/-- The candidates for the next term. -/
-def S (k : ℕ) : Set ℕ :=
-  {m | 0 < m ∧ m ∉ terms k ∧ 1 < Nat.gcd m (b k) ∧ ∃ x ∈ (terms k).tail, 1 < Nat.gcd m x}
+private lemma shared_prime {x y : ℕ} (h : 1 < x.gcd y) :
+    ∃ p, p.Prime ∧ p ∣ x ∧ p ∣ y := by
+  obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd (ne_of_gt h)
+  exact ⟨p, hp, hpd.trans (Nat.gcd_dvd_left _ _), hpd.trans (Nat.gcd_dvd_right _ _)⟩
 
-theorem le_sum : ∀ (l : List ℕ) (x : ℕ), x ∈ l → x ≤ l.sum := by
-  intro l
+private noncomputable def value (k : ℕ) : ℕ := (terms k).headD 0
+
+private lemma value_zero : value 0 = 4 := rfl
+
+private lemma value_succ (k : ℕ) : value (k + 1) = next (terms k) := rfl
+
+private lemma bounded_list (l : List ℕ) : ∃ B, ∀ x ∈ l, x ≤ B := by
   induction l with
-  | nil => intro x h; simp at h
-  | cons y l ih =>
-    intro x h
-    rcases List.mem_cons.mp h with rfl | h
-    · simp
-    · have := ih x h
-      simp only [List.sum_cons]
-      omega
+  | nil => exact ⟨0, by simp⟩
+  | cons a l ih =>
+      obtain ⟨B, hB⟩ := ih
+      refine ⟨max a B, ?_⟩
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact le_max_left _ _
+      · exact (hB x hx).trans (le_max_right _ _)
 
-theorem terms_succ (k : ℕ) : terms (k + 1) = next (terms k) :: terms k := rfl
-
-theorem b_zero : b 0 = 4 := rfl
-
-theorem b_succ (k : ℕ) : b (k + 1) = next (terms k) := rfl
-
-theorem b_succ_eq (k : ℕ) : b (k + 1) = sInf (S k) := rfl
-
-theorem mem_terms (k x : ℕ) : x ∈ terms k ↔ x = 1 ∨ x = 2 ∨ ∃ j, j ≤ k ∧ b j = x := by
+private lemma two_old (k : ℕ) : 2 ∈ (terms k).tail := by
   induction k with
-  | zero =>
-    constructor
-    · intro h
-      have h' : x = 4 ∨ x = 2 ∨ x = 1 := by simpa [terms] using h
-      rcases h' with h | h | h
-      · exact Or.inr (Or.inr ⟨0, le_refl 0, by rw [b_zero, h]⟩)
-      · exact Or.inr (Or.inl h)
-      · exact Or.inl h
-    · rintro (h | h | ⟨j, hj, h⟩)
-      · simp [terms, h]
-      · simp [terms, h]
-      · have hj0 : j = 0 := by omega
-        subst hj0
-        rw [b_zero] at h
-        simp [terms, ← h]
+  | zero => decide
   | succ k ih =>
-    rw [terms_succ, List.mem_cons, ih]
-    constructor
-    · rintro (h | h | h | ⟨j, hj, h⟩)
-      · exact Or.inr (Or.inr ⟨k + 1, le_refl _, by rw [b_succ, h]⟩)
-      · exact Or.inl h
-      · exact Or.inr (Or.inl h)
-      · exact Or.inr (Or.inr ⟨j, by omega, h⟩)
-    · rintro (h | h | ⟨j, hj, h⟩)
-      · exact Or.inr (Or.inl h)
-      · exact Or.inr (Or.inr (Or.inl h))
-      · rcases Nat.lt_or_ge j (k + 1) with hlt | hge
-        · exact Or.inr (Or.inr (Or.inr ⟨j, by omega, h⟩))
-        · have hj1 : j = k + 1 := by omega
-          subst hj1
-          exact Or.inl (by rw [← h, b_succ])
+      change 2 ∈ terms k
+      exact List.mem_of_mem_tail ih
 
-theorem two_mem_tail (k : ℕ) : 2 ∈ (terms k).tail := by
-  cases k with
-  | zero => simp [terms]
-  | succ k =>
-    show 2 ∈ terms k
-    exact (mem_terms k 2).mpr (Or.inr (Or.inl rfl))
+private def Old (k m : ℕ) : Prop := ∃ x ∈ (terms k).tail, 1 < m.gcd x
 
-theorem mem_tail_of_lt (j k : ℕ) (h : j < k) : b j ∈ (terms k).tail := by
-  obtain ⟨i, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by omega⟩
-  show b j ∈ terms i
-  exact (mem_terms i _).mpr (Or.inr (Or.inr ⟨j, by omega, rfl⟩))
+private lemma even_old {m : ℕ} (hm : 0 < m) (he : 2 ∣ m) (k : ℕ) : Old k m :=
+  ⟨2, two_old k, gcd_gt_one (by decide : 1 < 2) he dvd_rfl hm⟩
 
-theorem S_nonempty (k : ℕ) (hb : 2 ≤ b k) : (S k).Nonempty := by
-  have hpos : 0 < 2 * b k := by omega
-  refine ⟨2 * b k * ((terms k).sum + 1), Nat.mul_pos hpos (by omega), ?_, ?_, 2, two_mem_tail k, ?_⟩
-  · intro hmem
-    have h1 := le_sum _ _ hmem
-    have h2 : 1 * ((terms k).sum + 1) ≤ 2 * b k * ((terms k).sum + 1) :=
-      Nat.mul_le_mul_right _ (by omega)
-    omega
-  · have hdvd : b k ∣ 2 * b k * ((terms k).sum + 1) :=
-      Dvd.dvd.mul_right (Dvd.intro_left _ rfl) _
-    rw [Nat.gcd_eq_right hdvd]
-    omega
-  · have hdvd : 2 ∣ 2 * b k * ((terms k).sum + 1) :=
-      Dvd.dvd.mul_right (Dvd.intro _ rfl) _
-    rw [Nat.gcd_eq_right hdvd]
-    omega
+private lemma step_spec (k : ℕ) (hk : 1 < value k) :
+    0 < value (k + 1) ∧ value (k + 1) ∉ terms k ∧
+      1 < (value (k + 1)).gcd (value k) ∧ Old k (value (k + 1)) := by
+  obtain ⟨B,hB⟩ := bounded_list (terms k)
+  let m := 2 * value k * (B+1)
+  have hl : B+1 ≤ m := Nat.le_mul_of_pos_left _ (by omega)
+  have h2 : 2 ∣ m := dvd_mul_of_dvd_left (dvd_mul_right 2 _) _
+  have hv : value k ∣ m := dvd_mul_of_dvd_left (dvd_mul_left _ _) _
+  apply Nat.sInf_mem (s := {x : ℕ | 0 < x ∧ x ∉ terms k ∧ 1 < x.gcd (value k) ∧ Old k x})
+  exact ⟨m, by omega, fun hf => (by have := hB _ hf; omega),
+    gcd_gt_one hk hv dvd_rfl (by omega), even_old (by omega) h2 k⟩
 
-theorem b_succ_mem (k : ℕ) (hb : 2 ≤ b k) : b (k + 1) ∈ S k := by
-  rw [b_succ_eq]
-  exact Nat.sInf_mem (S_nonempty k hb)
-
-theorem b_succ_le (k m : ℕ) (hm : m ∈ S k) : b (k + 1) ≤ m := by
-  rw [b_succ_eq]
-  exact Nat.sInf_le hm
-
-theorem three_le_b : ∀ k, 3 ≤ b k := by
-  intro k
+private lemma value_gt_one (k : ℕ) : 1 < value k := by
   induction k with
-  | zero => rw [b_zero]; omega
+  | zero => rw [value_zero]; decide
   | succ k ih =>
-    have h := b_succ_mem k (by omega)
-    have h1 : b (k + 1) ≠ 1 := by
-      intro h1
-      exact h.2.1 ((mem_terms k _).mpr (Or.inl h1))
-    have h2 : b (k + 1) ≠ 2 := by
-      intro h2
-      exact h.2.1 ((mem_terms k _).mpr (Or.inr (Or.inl h2)))
-    have h0 := h.1
-    omega
+      obtain ⟨hpos, _, hg, _⟩ := step_spec k ih
+      exact hg.trans_le (Nat.le_of_dvd hpos (Nat.gcd_dvd_left _ _))
 
-theorem two_le_b (k : ℕ) : 2 ≤ b k := by
-  have := three_le_b k
-  omega
+private lemma step (k : ℕ) :
+    value (k + 1) ∉ terms k ∧
+      1 < (value (k + 1)).gcd (value k) ∧ Old k (value (k + 1)) :=
+  (step_spec k (value_gt_one k)).2
 
-theorem b_ne (j k : ℕ) (h : j < k) : b j ≠ b k := by
-  obtain ⟨i, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by omega⟩
-  intro heq
-  have hm := b_succ_mem i (two_le_b i)
-  exact hm.2.1 ((mem_terms i _).mpr (Or.inr (Or.inr ⟨j, by omega, heq⟩)))
+private lemma greedy {k m : ℕ} (hp : 0 < m) (hf : m ∉ terms k)
+    (hg : 1 < m.gcd (value k)) (hb : Old k m) : value (k + 1) ≤ m := by
+  rw [value_succ, next]
+  exact Nat.sInf_le ⟨hp, hf, hg, hb⟩
 
-theorem b_inj : Function.Injective b := by
-  intro j k h
-  rcases Nat.lt_trichotomy j k with hlt | heq | hgt
-  · exact absurd h (b_ne j k hlt)
-  · exact heq
-  · exact absurd h.symm (b_ne k j hgt)
+private lemma mem_terms {k x : ℕ} :
+    x ∈ terms k ↔ (x = 1 ∨ x = 2) ∨ ∃ i ≤ k, x = value i := by
+  induction k with
+  | zero => simp [terms, value_zero]; tauto
+  | succ k ih =>
+      change x ∈ value (k + 1) :: terms k ↔ _
+      rw [List.mem_cons, ih]
+      constructor
+      · rintro (h | h | ⟨i, hi, h⟩)
+        · exact Or.inr ⟨k + 1, le_rfl, h⟩
+        · exact Or.inl h
+        · exact Or.inr ⟨i, by omega, h⟩
+      · rintro (h | ⟨i, hi, h⟩)
+        · exact Or.inr (Or.inl h)
+        · obtain hlt | heq := lt_or_eq_of_le hi
+          · exact Or.inr (Or.inr ⟨i, by omega, h⟩)
+          · exact Or.inl (heq ▸ h)
 
-theorem b_large (B : ℕ) : ∃ N, ∀ k, N ≤ k → B < b k := by
-  have hfin : (b ⁻¹' Set.Iic B).Finite := (Set.finite_Iic B).preimage b_inj.injOn
+private lemma value_injective : Function.Injective value := by
+  have distinct {i j : ℕ} (hij : i < j) : value i ≠ value j := by
+    cases j with
+    | zero => omega
+    | succ j =>
+        intro he
+        exact (step j).1 (mem_terms.mpr (Or.inr ⟨i, by omega, he.symm⟩))
+  intro i j h
+  rcases lt_trichotomy i j with hij | hij | hij
+  · exact False.elim (distinct hij h)
+  · exact hij
+  · exact False.elim (distinct hij h.symm)
+
+private lemma eventually_gt (B : ℕ) : ∃ N, ∀ k ≥ N, B < value k := by
+  have hfin : (value ⁻¹' Set.Iic B).Finite :=
+    (Set.finite_Iic B).preimage value_injective.injOn
   obtain ⟨N, hN⟩ := hfin.bddAbove
   refine ⟨N + 1, fun k hk => ?_⟩
-  by_contra hle
-  have hmem : k ∈ b ⁻¹' Set.Iic B := by
-    simp only [Set.mem_preimage, Set.mem_Iic]
-    omega
-  have := hN hmem
+  by_contra! hv
+  have hle : k ≤ N := hN hv
   omega
 
-theorem early_bound (N : ℕ) : ∃ K, ∀ j, j < N → b j ≤ K :=
-  ⟨(Finset.range N).sup b, fun j hj => Finset.le_sup (f := b) (Finset.mem_range.mpr hj)⟩
+private def Often (P : ℕ → Prop) : Prop := ∀ N, ∃ k ≥ N, P (value k)
 
-theorem not_mem_terms_of (m : ℕ) (hm1 : m ≠ 1) (hm2 : m ≠ 2) (h : ∀ j, b j ≠ m) (k : ℕ) :
-    m ∉ terms k := by
-  intro hmem
-  rcases (mem_terms k m).mp hmem with h1 | h2 | ⟨j, _, hj⟩
-  · exact hm1 h1
-  · exact hm2 h2
-  · exact h j hj
+private def Visited (x : ℕ) : Prop := ∃ k, value k = x
 
-/-- A number that never occurs, sharing a prime with `b k` and a prime with an earlier term,
-bounds the next term. -/
-theorem cand (k q1 q2 y w : ℕ) (hq1 : q1.Prime) (hq1b : q1 ∣ b k) (hq1w : q1 ∣ w)
-    (hy : y ∈ (terms k).tail) (hq2 : q2.Prime) (hq2y : q2 ∣ y) (hq2w : q2 ∣ w) (hw : 0 < w)
-    (hw2 : w ≠ 2) (hnt : ∀ j, b j ≠ w) : b (k + 1) ≤ w := by
-  apply b_succ_le
-  have hw1 : w ≠ 1 := by
-    rintro rfl
-    exact hq1.one_lt.ne' (Nat.dvd_one.mp hq1w)
-  refine ⟨hw, not_mem_terms_of w hw1 hw2 hnt k, ?_, y, hy, ?_⟩
-  · have hdvd : q1 ∣ Nat.gcd w (b k) := Nat.dvd_gcd hq1w hq1b
-    have hpos : 0 < Nat.gcd w (b k) := Nat.gcd_pos_of_pos_left _ hw
-    have h1 := Nat.le_of_dvd hpos hdvd
-    have h2 := hq1.two_le
+private lemma missing_fresh {x : ℕ} (hx : 2 < x) (h : ¬ Visited x) (k : ℕ) :
+    x ∉ terms k := by
+  intro hm
+  rcases mem_terms.mp hm with (he | he) | ⟨i, _, he⟩
+  · omega
+  · omega
+  · exact h ⟨i, he.symm⟩
+
+private lemma visited_of_often {p m : ℕ} (hp : 1 < p) (hm : 2 < m)
+    (ho : Often (fun y => p ∣ y)) (hpm : p ∣ m)
+    (hold : ∃ i, ∀ k ≥ i, Old k m) : Visited m := by
+  by_contra h
+  obtain ⟨N,hN⟩ := eventually_gt m
+  obtain ⟨i,hi⟩ := hold
+  obtain ⟨k,hk,hpk⟩ := ho (max N i)
+  exact (not_le_of_gt (hN (k+1) (by omega)))
+    (greedy (by omega) (missing_fresh hm h k)
+      (gcd_gt_one hp hpm hpk (by omega)) (hi k (by omega)))
+
+private lemma often_of_large_visited {P : ℕ → Prop}
+    (h : ∀ B, ∃ x > B, P x ∧ Visited x) : Often P := by
+  intro N
+  obtain ⟨B, hB⟩ := bounded_list (terms N)
+  obtain ⟨x, hx, hPx, k, rfl⟩ := h B
+  refine ⟨k, ?_, hPx⟩
+  by_contra! hlt
+  exact (not_le_of_gt hx) (hB _ (mem_terms.mpr (Or.inr ⟨k, hlt.le, rfl⟩)))
+
+private lemma not_often {P : ℕ → Prop} (h : ¬ Often P) :
+    ∃ N, ∀ k ≥ N, ¬ P (value k) := by
+  unfold Often at h
+  push Not at h
+  exact h
+
+private lemma uniform_late {P : ℕ → ℕ → Prop}
+    (h : ∀ b, ∃ N, ∀ k ≥ N, P b k) (B : ℕ) :
+    ∃ N, ∀ k ≥ N, ∀ b ≤ B, P b k := by
+  induction B with
+  | zero =>
+      obtain ⟨N, hN⟩ := h 0
+      exact ⟨N, fun k hk b hb => (Nat.eq_zero_of_le_zero hb).symm ▸ hN k hk⟩
+  | succ B ih =>
+      obtain ⟨M, hM⟩ := ih
+      obtain ⟨N, hN⟩ := h (B + 1)
+      refine ⟨max M N, fun k hk b hb => ?_⟩
+      obtain hlt | rfl := lt_or_eq_of_le hb
+      · exact hM k ((le_max_left _ _).trans hk) b (by omega)
+      · exact hN k ((le_max_right _ _).trans hk)
+
+private lemma large_joint (p B : ℕ) (hp : 1 < p) :
+    ∃ x, B < x ∧ 2 < x ∧ 2 ∣ x ∧ p ∣ x := by
+  let x := (2*p)*(B+3)
+  have h : B+3 ≤ x := Nat.le_mul_of_pos_left _ (by omega)
+  exact ⟨x, by omega, by omega, dvd_mul_of_dvd_left (dvd_mul_right 2 _) _,
+    dvd_mul_of_dvd_left (dvd_mul_left p _) _⟩
+
+private lemma even_often_of_prime {p : ℕ} (hp : 1 < p) (ho : Often (fun y => p ∣ y)) :
+    Often (fun y => 2 ∣ y) := by
+  apply often_of_large_visited
+  intro B
+  obtain ⟨x,hx,hx2,he,hp'⟩ := large_joint p B hp
+  exact ⟨x,hx,he,visited_of_often hp hx2 ho hp' ⟨0, fun k _ => even_old (by omega) he k⟩⟩
+
+private lemma small_multiple {p x : ℕ} (_hp : 0 < p) (hx : 0 < x)
+    (hd : p ∣ x) (hle : x ≤ 2*p) (hne : x ≠ 2*p) : x = p := by
+  obtain ⟨c,rfl⟩ := hd
+  have hc : c < 2 := by
+    by_contra! hh
+    have := Nat.mul_le_mul_left p hh
     omega
-  · have hdvd : q2 ∣ Nat.gcd w y := Nat.dvd_gcd hq2w hq2y
-    have hpos : 0 < Nat.gcd w y := Nat.gcd_pos_of_pos_left _ hw
-    have h1 := Nat.le_of_dvd hpos hdvd
-    have h2 := hq2.two_le
-    omega
+  interval_cases c <;> simp_all
 
-/-- A prime dividing both numbers, from a nontrivial greatest common divisor. -/
-theorem common_prime (x y : ℕ) (h : 1 < Nat.gcd x y) : ∃ q, q.Prime ∧ q ∣ x ∧ q ∣ y := by
-  obtain ⟨q, hq, hqd⟩ := Nat.exists_prime_and_dvd (by omega : Nat.gcd x y ≠ 1)
-  exact ⟨q, hq, dvd_trans hqd (Nat.gcd_dvd_left _ _), dvd_trans hqd (Nat.gcd_dvd_right _ _)⟩
-
-theorem prime_inf (p : ℕ) (hp : p.Prime) : ∀ N, ∃ k, N ≤ k ∧ p ∣ b k := by
-  by_contra hcon
-  push_neg at hcon
-  obtain ⟨N, hN⟩ := hcon
-  obtain ⟨K, hK⟩ := early_bound N
-  have never : ∀ x, K < x → p ∣ x → ∀ j, b j ≠ x := by
-    intro x hx hd j hj
-    rcases Nat.lt_or_ge j N with hlt | hge
-    · have := hK j hlt
-      omega
-    · apply hN j hge
-      rw [hj]
-      exact hd
-  have hp2 := hp.two_le
-  obtain ⟨N', hN'⟩ := b_large (K * (K + 1) + 4 * p * p)
-  obtain ⟨M, hMN, hMN'⟩ : ∃ M, N ≤ M ∧ N' ≤ M := ⟨max N N', le_max_left _ _, le_max_right _ _⟩
-  -- the next term is at most `2 * p * r` and shares a prime `r1 >= r` with the current one
-  have stepA : ∀ k, M ≤ k → b (k + 1) ≤ 2 * p * (b k).minFac ∧
-      ∃ r1, r1.Prime ∧ r1 ∣ b k ∧ r1 ∣ b (k + 1) ∧ (b k).minFac ≤ r1 := by
-    intro k hk
-    have hb2 := two_le_b k
-    obtain ⟨r, hr⟩ : ∃ r, r = (b k).minFac := ⟨_, rfl⟩
-    have hrp : r.Prime := by
-      rw [hr]
-      exact Nat.minFac_prime (by omega)
-    have hrb : r ∣ b k := by
-      rw [hr]
-      exact Nat.minFac_dvd _
-    have hr2 := hrp.two_le
-    have hmem := b_succ_mem k hb2
-    have hbig := hN' (k + 1) (by omega)
-    obtain ⟨r1, hr1p, hr1b', hr1b⟩ := common_prime _ _ hmem.2.2.1
-    have hrr1 : r ≤ r1 := by
-      rw [hr]
-      exact Nat.minFac_le_of_dvd hr1p.two_le hr1b
-    rw [← hr]
-    refine ⟨?_, r1, hr1p, hr1b, hr1b', hrr1⟩
-    have hpr : 4 ≤ p * r := Nat.mul_le_mul hp2 hr2
-    have hassoc : 2 * p * r = 2 * (p * r) := Nat.mul_assoc 2 p r
-    rcases Nat.lt_or_ge K (2 * p * r) with hcase | hcase
-    · exact cand k r 2 2 (2 * p * r) hrp hrb (Dvd.intro_left _ rfl) (two_mem_tail k)
-        Nat.prime_two (dvd_refl 2) (Dvd.intro (p * r) hassoc.symm) (by omega) (by omega)
-        (never (2 * p * r) hcase (Dvd.dvd.mul_right (Dvd.intro_left 2 rfl) r))
-    · exfalso
-      have h1 : 2 * p * r * 1 ≤ 2 * p * r * (K + 1) := Nat.mul_le_mul_left _ (by omega)
-      have h2 : K * 1 < 2 * p * r * (K + 1) := by
-        have h3 : 1 * (K + 1) ≤ 2 * p * r * (K + 1) := Nat.mul_le_mul_right _ (by omega)
-        omega
-      have hle : b (k + 1) ≤ 2 * p * r * (K + 1) :=
-        cand k r 2 2 (2 * p * r * (K + 1)) hrp hrb
-          (Dvd.dvd.mul_right (Dvd.intro_left _ rfl) _) (two_mem_tail k)
-          Nat.prime_two (dvd_refl 2)
-          (Dvd.dvd.mul_right (Dvd.intro (p * r) hassoc.symm) _) (by omega) (by omega)
-          (never (2 * p * r * (K + 1)) (by omega)
-            (Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.intro_left 2 rfl) r) _))
-      have h4 : 2 * p * r * (K + 1) ≤ K * (K + 1) := Nat.mul_le_mul_right _ hcase
-      omega
-  -- every late term is a prime dividing its predecessor
-  have stepB : ∀ k, M ≤ k → (b (k + 1)).Prime ∧ b (k + 1) ∣ b k := by
-    intro k hk
-    obtain ⟨hle, r1, hr1p, hr1b, hr1b', hrr1⟩ := stepA k hk
-    obtain ⟨hle2, _⟩ := stepA (k + 1) (by omega)
-    have hbig2 := hN' (k + 1 + 1) (by omega)
-    obtain ⟨c, hc⟩ := hr1b'
-    have hbpos : 0 < b (k + 1) := by
-      have := two_le_b (k + 1)
-      omega
-    have hc_pos : 0 < c := by
-      rcases Nat.eq_zero_or_pos c with h | h
-      · rw [h] at hc
-        omega
-      · exact h
-    have hr1pos : 0 < r1 := hr1p.pos
-    have hc_le : c ≤ 2 * p := by
-      have h1 : 2 * p * (b k).minFac ≤ 2 * p * r1 := Nat.mul_le_mul_left _ hrr1
-      have h2 : r1 * c ≤ r1 * (2 * p) := by
-        rw [← hc, Nat.mul_comm r1 (2 * p)]
-        omega
-      exact Nat.le_of_mul_le_mul_left h2 hr1pos
-    have hc1 : c = 1 := by
-      by_contra hne
-      have hc2 : 2 ≤ c := by omega
-      have hmf : (c.minFac).Prime := Nat.minFac_prime (by omega)
-      have hdvd : c.minFac ∣ b (k + 1) := by
-        rw [hc]
-        exact Dvd.dvd.mul_left (Nat.minFac_dvd c) r1
-      have h1 : (b (k + 1)).minFac ≤ c.minFac := Nat.minFac_le_of_dvd hmf.two_le hdvd
-      have h2 : c.minFac ≤ c := Nat.minFac_le hc_pos
-      have h3 : 2 * p * (b (k + 1)).minFac ≤ 2 * p * (2 * p) :=
-        Nat.mul_le_mul_left _ (by omega)
-      have h4 : 2 * p * (2 * p) = 4 * p * p := by ring
-      omega
-    rw [hc1, mul_one] at hc
-    rw [hc]
-    exact ⟨hr1p, hr1b⟩
-  obtain ⟨hp1, _⟩ := stepB M (le_refl M)
-  obtain ⟨hp2', hd2⟩ := stepB (M + 1) (by omega)
-  have heq : b (M + 1 + 1) = b (M + 1) := (Nat.prime_dvd_prime_iff_eq hp2' hp1).mp hd2
-  have := b_inj heq
+private lemma even_often : Often (fun y => 2 ∣ y) := by
+  classical
+  by_contra he
+  have hbound : ∃ B, ∀ x > B, 2 ∣ x → ¬ Visited x := by
+    by_contra! h
+    exact he (often_of_large_visited (fun B => by
+      obtain ⟨x,hx,hev,hv⟩ := h B
+      exact ⟨x,hx,hev,hv⟩))
+  obtain ⟨B,hB⟩ := hbound
+  have late (p : ℕ) : ∃ N, ∀ k ≥ N, p.Prime → ¬ p ∣ value k := by
+    by_cases hp : p.Prime
+    · obtain ⟨N,hN⟩ := not_often (fun ho => he (even_often_of_prime hp.one_lt ho))
+      exact ⟨N, fun k hk _ => hN k hk⟩
+    · exact ⟨0, fun _ _ h => False.elim (hp h)⟩
+  obtain ⟨k,hk⟩ := uniform_late late B
+  obtain ⟨p,hp,hp1,hp0⟩ := shared_prime (step k).2.1
+  have hbig : B < p := by
+    by_contra! h
+    exact hk k le_rfl p h hp hp0
+  have hp2 := hp.one_lt
+  have hf : ¬ Visited (2*p) := hB _ (by omega) (dvd_mul_right 2 p)
+  have small (j : ℕ) (hj : p ∣ value j) (hj' : p ∣ value (j+1)) :
+      value (j+1) = p := by
+    have hpos := value_gt_one (j+1)
+    apply small_multiple (by omega) (by omega) hj' _ (fun eq => hf ⟨_,eq⟩)
+    exact greedy (by omega) (missing_fresh (by omega) hf j)
+      (gcd_gt_one hp2 (dvd_mul_left p 2) hj (by omega))
+      (even_old (by omega) (dvd_mul_right 2 p) j)
+  have h1 := small k hp0 hp1
+  obtain ⟨q,hq,hq2,hq1⟩ := shared_prime (step (k+1)).2.1
+  rw [h1] at hq1
+  have heq : q = p := ((Nat.dvd_prime hp).mp hq1).resolve_left hq.ne_one
+  have h2 := small (k+1) hp1 (heq ▸ hq2)
+  have hi := value_injective (h1.trans h2.symm)
   omega
 
-theorem all_terms (m : ℕ) (hm : 3 ≤ m) : ∃ j, b j = m := by
-  by_contra hno
-  push_neg at hno
-  have hp := Nat.minFac_prime (by omega : m ≠ 1)
-  have hpm := Nat.minFac_dvd m
-  obtain ⟨N1, hN1⟩ := b_large m
-  obtain ⟨k1, hk1, hpk1⟩ := prime_inf m.minFac hp N1
-  obtain ⟨k2, hk2, hpk2⟩ := prime_inf m.minFac hp (k1 + 1)
-  have hle : b (k2 + 1) ≤ m :=
-    cand k2 m.minFac m.minFac (b k1) m hp hpk2 hpm (mem_tail_of_lt k1 k2 (by omega)) hp hpk1 hpm
-      (by omega) (by omega) hno
-  have := hN1 (k2 + 1) (by omega)
-  omega
+private lemma all_visited {m : ℕ} (hm : 2 < m) : Visited m := by
+  obtain ⟨p,hp,hpm⟩ := Nat.exists_prime_and_dvd (by omega : m ≠ 1)
+  have ev {x : ℕ} (hx : 2 < x) (he : 2 ∣ x) : Visited x :=
+    visited_of_often (by decide : 1 < 2) hx even_often he
+      ⟨0, fun k _ => even_old (by omega) he k⟩
+  have ho : Often (fun y => p ∣ y) := by
+    apply often_of_large_visited
+    intro B
+    obtain ⟨x,hx,hx2,he,hd⟩ := large_joint p B hp.one_lt
+    exact ⟨x,hx,hd,ev hx2 he⟩
+  obtain ⟨i,_,hi⟩ := ho 0
+  apply visited_of_often hp.one_lt hm ho hpm
+  refine ⟨i+1, ?_⟩
+  rintro (_ | j) hj
+  · omega
+  · exact ⟨value i, mem_terms.mpr (Or.inr ⟨i,by omega,rfl⟩),
+      gcd_gt_one hp.one_lt hpm hi (by omega)⟩
 
-theorem length_terms (k : ℕ) : (terms k).length = k + 3 := by
+private lemma value_gt_two (k : ℕ) : 2 < value k := by
+  cases k with
+  | zero => rw [value_zero]; decide
+  | succ k =>
+    have h : value (k+1) ≠ 2 := fun he =>
+      (step k).1 (he ▸ List.mem_of_mem_tail (two_old k))
+    have := value_gt_one (k+1)
+    omega
+
+private lemma terms_length (k : ℕ) : (terms k).length = k + 3 := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [terms_succ, List.length_cons, ih]
+  | succ k ih => rw [terms, List.length_cons, ih]
 
-theorem rev_getD (k : ℕ) : ∀ n, k ≤ n → ∀ i, i < k + 3 →
-    (terms n).reverse.getD i 0 = (terms k).reverse.getD i 0 := by
-  intro n hn
-  induction n, hn using Nat.le_induction with
-  | base => intro i _; rfl
-  | succ n hn ih =>
-    intro i hi
-    rw [terms_succ, List.reverse_cons,
-      List.getD_append _ _ _ _ (by rw [List.length_reverse, length_terms]; omega)]
-    exact ih i hi
+private lemma a_one : a 1 = 1 := rfl
+private lemma a_two : a 2 = 2 := rfl
 
-theorem rev_last (l : List ℕ) (x : ℕ) : (x :: l).reverse.getD l.length 0 = x := by
-  rw [List.reverse_cons, List.getD_append_right _ _ _ _ (by rw [List.length_reverse])]
-  simp
+private lemma a_add_three (k : ℕ) : a (k + 3) = value k := by
+  unfold a
+  rw [List.getD_reverse _ (by rw [terms_length]; omega), terms_length]
+  have h : k + 3 + 3 - 1 - (k + 3 - 1) = 3 := by omega
+  rw [h]
+  cases k <;> rfl
 
-theorem a_one : a 1 = 1 := by
-  have h := rev_getD 0 1 (by omega) 0 (by omega)
-  have ha : a 1 = (terms 1).reverse.getD 0 0 := rfl
-  rw [ha, h]
-  rfl
+private lemma index_cases {n : ℕ} (hn : 1 ≤ n) : n = 1 ∨ n = 2 ∨ ∃ k, n = k+3 := by
+  by_cases h : n = 1
+  · exact Or.inl h
+  by_cases h' : n = 2
+  · exact Or.inr (Or.inl h')
+  exact Or.inr (Or.inr ⟨n-3, by omega⟩)
 
-theorem a_two : a 2 = 2 := by
-  have h := rev_getD 0 2 (by omega) 1 (by omega)
-  have ha : a 2 = (terms 2).reverse.getD 1 0 := rfl
-  rw [ha, h]
-  rfl
-
-theorem a_add_three (k : ℕ) : a (k + 3) = b k := by
-  have h := rev_getD k (k + 3) (by omega) (k + 2) (by omega)
-  have ha : a (k + 3) = (terms (k + 3)).reverse.getD (k + 2) 0 := rfl
-  rw [ha, h]
-  cases k with
-  | zero => rfl
-  | succ j =>
-    have h2 := rev_last (terms j) (next (terms j))
-    rw [length_terms] at h2
-    rw [terms_succ, h2, b_succ]
-
-/-- The value of `a n` for `n >= 1`. -/
-theorem a_cases (n : ℕ) (hn : 1 ≤ n) :
-    (n = 1 ∧ a n = 1) ∨ (n = 2 ∧ a n = 2) ∨ ∃ k, n = k + 3 ∧ a n = b k := by
-  rcases Nat.lt_or_ge n 3 with h | h
-  · have h12 : n = 1 ∨ n = 2 := by omega
-    rcases h12 with rfl | rfl
-    · exact Or.inl ⟨rfl, a_one⟩
-    · exact Or.inr (Or.inl ⟨rfl, a_two⟩)
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-    exact Or.inr (Or.inr ⟨k, rfl, a_add_three k⟩)
-
-theorem perm : Set.BijOn a {n | 1 ≤ n} {m | 1 ≤ m} := by
+private lemma bijective : Set.BijOn a {n : ℕ | 1 ≤ n} {m : ℕ | 1 ≤ m} := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
-    have hn' : 1 ≤ n := hn
-    show 1 ≤ a n
-    rcases a_cases n hn' with ⟨_, h⟩ | ⟨_, h⟩ | ⟨k, _, h⟩
-    · omega
-    · omega
-    · have := three_le_b k
-      omega
-  · intro n hn n' hn' heq
-    have h1 : 1 ≤ n := hn
-    have h2 : 1 ≤ n' := hn'
-    rcases a_cases n h1 with ⟨hn1, h⟩ | ⟨hn1, h⟩ | ⟨k, hn1, h⟩ <;>
-      rcases a_cases n' h2 with ⟨hn2, h'⟩ | ⟨hn2, h'⟩ | ⟨k', hn2, h'⟩
-    · omega
-    · omega
-    · have := three_le_b k'
-      omega
-    · omega
-    · omega
-    · have := three_le_b k'
-      omega
-    · have := three_le_b k
-      omega
-    · have := three_le_b k
-      omega
-    · have hb : b k = b k' := by omega
-      have := b_inj hb
-      omega
+    change 1 ≤ a n
+    rcases index_cases hn with rfl | rfl | ⟨i,rfl⟩
+    · decide
+    · rw [a_two]; decide
+    · rw [a_add_three]; exact (value_gt_one i).le
+  · intro n hn m hm he
+    rcases index_cases hn with rfl | rfl | ⟨i,rfl⟩ <;>
+      rcases index_cases hm with rfl | rfl | ⟨j,rfl⟩ <;>
+      simp only [a_one, a_two, a_add_three] at he ⊢
+    all_goals first | omega | exact value_injective he | have := value_gt_two i; omega |
+      have := value_gt_two j; omega | rw [value_injective he]
   · intro m hm
-    have hm' : 1 ≤ m := hm
-    rcases Nat.lt_or_ge m 3 with h | h
-    · have h12 : m = 1 ∨ m = 2 := by omega
-      rcases h12 with rfl | rfl
-      · exact ⟨1, by show 1 ≤ 1; omega, a_one⟩
-      · exact ⟨2, by show 1 ≤ 2; omega, a_two⟩
-    · obtain ⟨j, hj⟩ := all_terms m h
-      exact ⟨j + 3, by show 1 ≤ j + 3; omega, by rw [a_add_three, hj]⟩
+    change 1 ≤ m at hm
+    rcases index_cases hm with rfl | rfl | ⟨j,rfl⟩
+    · exact ⟨1,by decide,a_one⟩
+    · exact ⟨2,by decide,a_two⟩
+    · obtain ⟨k,hk⟩ := all_visited (by omega : 2 < j+3)
+      exact ⟨k+3,by change 1 ≤ k+3; omega,(a_add_three k).trans hk⟩
 
-end OMA.P_oeis_a384275_R1_H1
+end ShannonPermutation
 
-theorem OMA.solution : OMA.R_oeis_a384275_R1.H1 := OMA.P_oeis_a384275_R1_H1.perm
+theorem OMA.solution : OMA.R_oeis_a384275_R1.H1 :=
+  ShannonPermutation.bijective

@@ -1,45 +1,26 @@
 import OMAReductions.R_Erdos273_erdos_273_R2
+import Mathlib
 
-private def coverPrimes : List ℕ := [5, 7, 11, 13, 17, 19, 31, 37, 41, 61, 73, 181, 241]
+/-- Residues of an explicit covering system whose moduli are `(p - 1) / 2` for the primes
+`p = 5, 7, 11, 13, 17, 19, 31, 37, 41, 61, 73, 181` (moduli `2, 3, 5, 6, 8, 9, 15, 18, 20, 30, 36, 90`,
+least common multiple `360`). -/
+def OMA.coverResidue (p : ℕ) : ℕ :=
+  if p = 5 then 0 else if p = 7 then 1 else if p = 13 then 3 else if p = 19 then 5
+  else if p = 37 then 11 else if p = 73 then 17 else if p = 17 then 3 else if p = 11 then 1
+  else if p = 31 then 8 else if p = 41 then 15 else if p = 61 then 17 else 89
 
-private def periodOf (p : ℕ) : ℕ := (p - 1) / 2
-
-private def residue : ℕ → ℕ
-  | 7 => 2
-  | 11 => 4
-  | 13 => 3
-  | 17 => 5
-  | 19 => 4
-  | 31 => 13
-  | 37 => 1
-  | 41 => 1
-  | 61 => 1
-  | 73 => 7
-  | 181 => 7
-  | 241 => 25
-  | _ => 0
-
-set_option maxRecDepth 8192 in
-private theorem admissible (p : ℕ) (hp : p ∈ coverPrimes) :
-    p.Prime ∧ 5 ≤ p ∧ periodOf p ∣ 360 := by
-  simp only [coverPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    decide +kernel
-
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 8192 in
-private theorem coverPeriod : ∀ m : Fin 360,
-    coverPrimes.any (fun p => decide (m.val % periodOf p = residue p % periodOf p)) = true := by
+set_option maxRecDepth 100000 in
+theorem OMA.cover_360 :
+    ∀ m : ℕ, m < ({5, 7, 11, 13, 17, 19, 31, 37, 41, 61, 73, 181} : Finset ℕ).lcm
+        (fun p => (p - 1) / 2) →
+      ∃ p ∈ ({5, 7, 11, 13, 17, 19, 31, 37, 41, 61, 73, 181} : Finset ℕ),
+        m % ((p - 1) / 2) = OMA.coverResidue p % ((p - 1) / 2) := by
   decide +kernel
 
 theorem OMA.solution : OMA.R_Erdos273_erdos_273_R2.H1 := by
-  refine ⟨coverPrimes.toFinset, residue, ⟨5, by decide⟩, ?_, ?_⟩
-  · intro p hp
-    exact ⟨(admissible p (List.mem_toFinset.mp hp)).1, (admissible p (List.mem_toFinset.mp hp)).2.1⟩
-  · intro m _
-    have h := coverPeriod ⟨m % 360, Nat.mod_lt _ (by decide)⟩
-    rw [List.any_eq_true] at h
-    obtain ⟨p, hp, he⟩ := h
-    have he' : (m % 360) % periodOf p = residue p % periodOf p := of_decide_eq_true he
-    rw [Nat.mod_mod_of_dvd _ (admissible p hp).2.2] at he'
-    exact ⟨p, List.mem_toFinset.mpr hp, he'⟩
+  refine ⟨{5, 7, 11, 13, 17, 19, 31, 37, 41, 61, 73, 181}, OMA.coverResidue, ⟨5, by decide⟩, ?_,
+    OMA.cover_360⟩
+  intro p hp
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    norm_num

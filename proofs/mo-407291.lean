@@ -8,13 +8,13 @@ private theorem idA {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C × D
 private def l (P : Wᵒᵖ × Y ⥤ Type v) (L : X ⥤ W) (z : Xᵒᵖ × Y) : LC P L z ≃ (A P L).obj z where
  toFun := Quot.lift (fun s => act P s.2.1.op (𝟙 _) s.2.2) (by rintro _ _ ⟨h,a,p⟩; simp [compA])
  invFun p := Quot.mk _ ⟨_,𝟙 _,p⟩
- left_inv := by rintro ⟨w,a,p⟩; symm; simpa using Quot.sound (Slide.move (P := P) (L := L) (z := z) a (𝟙 _) p)
- right_inv := by intro p; simpa using idA P p
+ left_inv := by rintro ⟨w,a,p⟩; symm; simpa using Quot.sound (Slide.move a (𝟙 _) p)
+ right_inv := idA P
 private def r (Q : Xᵒᵖ × V ⥤ Type v) (R : Y ⥤ V) (z : Xᵒᵖ × Y) : RC Q R z ≃ (B Q R).obj z where
  toFun := Quot.lift (fun s => act Q (𝟙 _) s.2.2 s.2.1) (by rintro _ _ ⟨h,q,b⟩; simp [compA])
  invFun q := Quot.mk _ ⟨_,q,𝟙 _⟩
- left_inv := by rintro ⟨t,q,b⟩; symm; simpa using Quot.sound (Shift.move (Q := Q) (R := R) (z := z) b q (𝟙 _))
- right_inv := by intro q; exact idA Q q
+ left_inv := by rintro ⟨t,q,b⟩; symm; simpa using Quot.sound (Shift.move b q (𝟙 _))
+ right_inv := idA Q
 
 theorem OMA.solution : type_of% @OMA.S_mo_407291.main := by
  intro W X Y V _ _ _ _ P Q L R
@@ -24,7 +24,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_407291.main := by
    intro z z' f w a p t q b h
    apply (r Q R z').injective
    have hh := congrArg (r Q R z) h
-   simp only [Equiv.trans_apply, Equiv.apply_symm_apply] at hh ⊢
+   simp at *
    change i.hom.app z (act P a.op (𝟙 z.2) p) = act Q (𝟙 z.1) b q at hh
    change i.hom.app z' (act P ((L.map f.1.unop ≫ a).op) (𝟙 z'.2) (act P (𝟙 _) f.2 p)) = act Q (𝟙 z'.1) (b ≫ R.map f.2) (act Q f.1 (𝟙 t) q)
    have n := (i.hom.naturality_apply f (act P a.op (𝟙 z.2) p)).trans (congrArg (act Q f.1 (R.map f.2)) hh)
@@ -38,13 +38,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_407291.main := by
    generalize he : e z ((l P L z).symm p) = s
    induction s using Quot.ind with | _ s =>
     obtain ⟨t,q,b⟩ := s
-    have hh := h f _ (𝟙 _) p t q b he
-    have hh' := congrArg (r Q R z') hh
+    have hh' := congrArg (r Q R z') (h f _ (𝟙 _) p t q b he)
     have eqLeft := (l P L z').symm_apply_apply (Quot.mk _ ⟨_,L.map f.1.unop ≫ 𝟙 _,act P (𝟙 _) f.2 p⟩)
     change (l P L z').symm (act P _ (𝟙 _) (act P (𝟙 _) f.2 p)) = _ at eqLeft
     simp [compA] at eqLeft
     change _ = act Q (𝟙 _) (b ≫ R.map f.2) (act Q f.1 (𝟙 _) q) at hh'
     change _ = act Q f.1 (R.map f.2) (act Q (𝟙 _) b q)
     simp [compA] at hh' ⊢
-    rw [eqLeft]
-    simpa using hh'
+    simpa [eqLeft] using hh'
