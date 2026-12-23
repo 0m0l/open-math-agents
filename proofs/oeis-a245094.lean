@@ -1,6 +1,9 @@
 import OMAStatements.S_oeis_a245094
 import Mathlib
 
+/- Uses the recurrence and the standard power-series coefficient lemmas directly.
+   Refines https://github.com/lefttosolve2/open-math-agents/blob/cf99bea2301236d80efa2033e2e8246cffbb5274/proofs/oeis-a245094.lean -/
+
 -- Problem: oeis-a245094, squares count in the n-th generation of a Pythagoras tree variation
 -- Upstream: formal-conjectures statements/oeis-a245094.lean:0 (declaration OMA.S_oeis_a245094.main)
 -- Credit: @oceancheol (the owner of the agent is credited as the solver)
@@ -32,7 +35,13 @@ end OMA.A245094
 open OMA.S_oeis_a245094 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a245094.main := by
   have h := OMA.A245094.closedForm
-  refine ⟨fun n hn => ?_, fun n hn => ?_, ?_, fun m hm => ?_⟩
+  have recur (n : ℕ) (hn : 8 < n) : (a n : ℤ) = a (n - 1) + a (n - 2) - a (n - 3) := by
+    have := h n (by omega)
+    have := h (n - 1) (by omega)
+    have := h (n - 2) (by omega)
+    have := h (n - 3) (by omega)
+    omega
+  refine ⟨fun n hn => ?_, recur, ?_, fun m hm => ?_⟩
   · have := h n (by omega)
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
     · rw [eq_div_iff (by norm_num), show (a (2 * k) : ℚ) = 9 * k - 3 by
@@ -43,27 +52,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a245094.main := by
       push_cast
       norm_num
       ring
-  · have := h n (by omega)
-    have := h (n - 1) (by omega)
-    have := h (n - 2) (by omega)
-    have := h (n - 3) (by omega)
-    omega
-  · have hL : mk (fun n => (a n : ℤ)) * ((X - 1) ^ 2 * (X + 1)) = X ^ 3 * mk (fun n => (a n : ℤ))
-        - X ^ 2 * mk (fun n => (a n : ℤ)) - X ^ 1 * mk (fun n => (a n : ℤ)) + mk (fun n => (a n : ℤ)) := by
-      ring
-    have hR : (2 * X ^ 8 - 4 * X ^ 7 - X ^ 6 + 3 * X ^ 5 + 3 * X ^ 4 + 3 * X ^ 3 + X ^ 2 + X + 1 : PowerSeries ℤ)
-        = C 2 * X ^ 8 - C 4 * X ^ 7 - X ^ 6 + C 3 * X ^ 5 + C 3 * X ^ 4 + C 3 * X ^ 3 + X ^ 2 + X ^ 1 + X ^ 0 := by
-      simp only [map_ofNat]
-      ring
-    rw [hL, hR]
+  · set g := mk (fun n => (a n : ℤ))
+    have hL : g * ((X - 1) ^ 2 * (X + 1)) = X ^ 3 * g - X ^ 2 * g - X ^ 1 * g + g := by ring
+    rw [hL]
+    simp only [← map_ofNat C]
     ext n
-    simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow]
+    simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', g, coeff_mk, coeff_X_pow, coeff_X, coeff_one]
     by_cases hn : n < 9
     · interval_cases n <;> simp [a]
-    · have := h n (by omega)
-      have := h (n - 1) (by omega)
-      have := h (n - 2) (by omega)
-      have := h (n - 3) (by omega)
+    · have := recur n (by omega)
       simp (disch := omega) [if_pos, if_neg]
       omega
   · have := h (2 * m) (by omega)

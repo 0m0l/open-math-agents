@@ -251,52 +251,16 @@ theorem p4R (lam : R) :
       linear_combination (-half*lam*si^2 + half*s*si) * h2 + (-2*half^2*lam*si^2) * hs
   · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
       linear_combination (half*lam*si^2 + half*s*si) * h2 + (2*half^2*lam*si^2) * hs
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
+  all_goals
+    simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
       linear_combination
 
 theorem p4H (lam : R) :
     mat4Mul (gauge4 half s si lam) d0H = mat4Mul d0H (gauge4 half s si lam) := by
   funext i j
   fin_cases i <;> fin_cases j
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
+  all_goals
+    simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
       linear_combination
 
 theorem p4E (lam : R) :
@@ -328,13 +292,8 @@ theorem p4E (lam : R) :
       linear_combination
   · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
       linear_combination (half*s^3 + half*s*si^2) * h2
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
+  all_goals
+    simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
       linear_combination
 
 theorem p4F (lam : R) :
@@ -359,19 +318,8 @@ theorem p4F (lam : R) :
       linear_combination
   · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
       linear_combination (s) * h2
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
-      linear_combination
-  · simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
+  all_goals
+    simp only [mat4Mul, flip4, gauge4, gauge4Inv, gamma4, rKZ4, rQ4, d0H, d0E, d0F, dqE, dqF, mat4Scale, mat4Id, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul, ↓reduceIte, Fin.reduceEq] <;>
       linear_combination
 
 theorem p4I1 (lam li gi : R) (hl : lam * li = 1) (hg : gamma4 half s si * gi = 1) :

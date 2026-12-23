@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_159365
 import Mathlib
+open Finset Real
 
 namespace OMA.MO159365Proof
 open OMA.S_mo_159365
@@ -8,26 +9,26 @@ lemma joint_nonneg {α : Type} {D M : ℕ} (f : α → Fin D → Fin M) (S : Fin
     0 ≤ joint f S p := by
   unfold joint
   apply div_nonneg
-  · apply Finset.sum_nonneg; intro x _; split_ifs <;> norm_num
+  · apply sum_nonneg; intro x _; split_ifs <;> norm_num
   · positivity
 
 lemma sum_joint {α : Type} {D M : ℕ} (f : α → Fin D → Fin M) (S : Finset α) (hS : 0 < S.card)
     (hD : 0 < D) : ∑ p, joint f S p = 1 := by
   classical
   unfold joint
-  rw [← Finset.sum_div, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [← sum_div, Fintype.sum_prod_type, sum_comm]
   have h1 : ∀ r : Fin D, (∑ y : Fin M, ∑ x ∈ S, if f x r = y then (1 : ℚ) else 0) = S.card := by
     intro r
-    rw [Finset.sum_comm]
-    simp [Finset.sum_ite_eq]
-  simp only [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [sum_comm]
+    simp [sum_ite_eq]
+  simp only [h1, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   have : (S.card : ℚ) ≠ 0 := by positivity
   have : (D : ℚ) ≠ 0 := by positivity
   field_simp
 
 lemma sum_target {D M : ℕ} (hM : 0 < M) (hD : 0 < D) : ∑ p : Fin M × Fin D, (target p : ℚ) = 1 := by
   unfold target
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul]
+  simp only [sum_const, card_univ, Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul]
   have : (M : ℚ) ≠ 0 := by positivity
   have : (D : ℚ) ≠ 0 := by positivity
   push_cast
@@ -48,41 +49,41 @@ lemma upper (ℓ : ℕ) (ε : ℚ) (hε1 : ε < 1) (M D : ℕ) (hM : 0 < M) (hD 
     · rw [h0]; simp [abs_neg]
       rw [abs_of_nonneg (by rw [hTv]; positivity)]
     · linarith [le_abs_self (J p - T p)]
-  have hsum := Finset.sum_le_sum (fun p (_ : p ∈ Finset.univ) => hpt p)
-  rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
+  have hsum := sum_le_sum (fun p (_ : p ∈ univ) => hpt p)
+  rw [sum_sub_distrib, sum_add_distrib, ← Finset.mul_sum] at hsum
   rw [hJ, sum_joint f S hSpos hD, hT, sum_target hM hD] at hsum
   -- bound the support sum
   have hsupp : (∑ p, if J p = 0 then (0 : ℚ) else T p) ≤ (S.card : ℚ) / M := by
     have hite : ∀ p, (if J p = 0 then (0 : ℚ) else T p) = if ¬ J p = 0 then T p else 0 := by
       intro p; split_ifs <;> simp_all
     simp_rw [hite]
-    rw [← Finset.sum_filter]
-    have hsub : Finset.univ.filter (fun p => ¬ J p = 0) ⊆
-        (S ×ˢ (Finset.univ : Finset (Fin D))).image (fun q => (f q.1 q.2, q.2)) := by
+    rw [← sum_filter]
+    have hsub : univ.filter (fun p => ¬ J p = 0) ⊆
+        (S ×ˢ (univ : Finset (Fin D))).image (fun q => (f q.1 q.2, q.2)) := by
       intro p hp
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only [mem_filter, mem_univ, true_and] at hp
       by_contra hnot
       apply hp
       rw [hJ]; unfold joint
       rw [div_eq_zero_iff]; left
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro x hx
       rw [if_neg]
       intro hfx
       apply hnot
-      exact Finset.mem_image.2 ⟨(x, p.2), Finset.mem_product.2 ⟨hx, Finset.mem_univ _⟩,
+      exact mem_image.2 ⟨(x, p.2), mem_product.2 ⟨hx, mem_univ _⟩,
         by rw [hfx]⟩
-    calc (∑ p ∈ Finset.univ.filter (fun p => ¬ J p = 0), T p)
-        ≤ ∑ p ∈ (S ×ˢ (Finset.univ : Finset (Fin D))).image (fun q => (f q.1 q.2, q.2)), T p :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun p _ _ => by rw [hTv]; positivity)
-      _ = (((S ×ˢ (Finset.univ : Finset (Fin D))).image (fun q => (f q.1 q.2, q.2))).card : ℚ) *
+    calc (∑ p ∈ univ.filter (fun p => ¬ J p = 0), T p)
+        ≤ ∑ p ∈ (S ×ˢ (univ : Finset (Fin D))).image (fun q => (f q.1 q.2, q.2)), T p :=
+          sum_le_sum_of_subset_of_nonneg hsub (fun p _ _ => by rw [hTv]; positivity)
+      _ = (((S ×ˢ (univ : Finset (Fin D))).image (fun q => (f q.1 q.2, q.2))).card : ℚ) *
             (1 / ((M : ℚ) * D)) := by
-          rw [Finset.sum_congr rfl (fun p _ => hTv p), Finset.sum_const, nsmul_eq_mul]
+          rw [sum_congr rfl (fun p _ => hTv p), sum_const, nsmul_eq_mul]
       _ ≤ ((S.card * D : ℕ) : ℚ) * (1 / ((M : ℚ) * D)) := by
           apply mul_le_mul_of_nonneg_right _ (by positivity)
-          have := Finset.card_image_le (s := S ×ˢ (Finset.univ : Finset (Fin D)))
+          have := card_image_le (s := S ×ˢ (univ : Finset (Fin D)))
             (f := fun q => (f q.1 q.2, q.2))
-          rw [Finset.card_product, Finset.card_univ, Fintype.card_fin] at this
+          rw [card_product, card_univ, Fintype.card_fin] at this
           exact_mod_cast this
       _ = (S.card : ℚ) / M := by
           have : (D : ℚ) ≠ 0 := by positivity
@@ -98,9 +99,9 @@ lemma upper (ℓ : ℕ) (ε : ℚ) (hε1 : ε < 1) (M D : ℕ) (hM : 0 < M) (hD 
 
 
 lemma count_eq {α : Type} [Fintype α] [DecidableEq α] (M : ℕ) (x x' : α) (hne : x ≠ x') :
-    (M : ℚ) * ((Finset.univ.filter (fun h : α → Fin M => h x = h x')).card : ℚ) =
+    (M : ℚ) * ((univ.filter (fun h : α → Fin M => h x = h x')).card : ℚ) =
       (Fintype.card (α → Fin M) : ℚ) := by
-  have e1 : (Finset.univ.filter (fun h : α → Fin M => h x = h x')).card =
+  have e1 : (univ.filter (fun h : α → Fin M => h x = h x')).card =
       Fintype.card ({z : α // z ≠ x'} → Fin M) := by
     rw [← Fintype.card_subtype]
     apply Fintype.card_congr
@@ -136,14 +137,14 @@ lemma numeric (ℓ : ℕ) (ε : ℚ) (hε0 : 0 < ε) :
   have h2s : 1 / ε ≤ (2 : ℚ) ^ s := by
     have hr : ((1 / ε : ℚ) : ℝ) ≤ ((2 : ℚ) ^ s : ℚ) := by
       push_cast
-      have hc : Real.logb 2 ((ε : ℝ)⁻¹) ≤ (s : ℝ) := by
+      have hc : logb 2 ((ε : ℝ)⁻¹) ≤ (s : ℝ) := by
         rw [hs]; unfold loss; exact Nat.le_ceil _
       have hεr : (0 : ℝ) < (ε : ℝ) := by exact_mod_cast hε0
       calc (1 : ℝ) / (ε : ℝ) = (ε : ℝ)⁻¹ := by ring
-        _ = (2 : ℝ) ^ Real.logb 2 ((ε : ℝ)⁻¹) := (Real.rpow_logb (by norm_num) (by norm_num)
+        _ = (2 : ℝ) ^ logb 2 ((ε : ℝ)⁻¹) := (rpow_logb (by norm_num) (by norm_num)
             (by positivity)).symm
-        _ ≤ (2 : ℝ) ^ (s : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) hc
-        _ = (2 : ℝ) ^ s := Real.rpow_natCast _ _
+        _ ≤ (2 : ℝ) ^ (s : ℝ) := rpow_le_rpow_of_exponent_le (by norm_num) hc
+        _ = (2 : ℝ) ^ s := rpow_natCast _ _
     exact_mod_cast hr
   unfold achievableM
   rw [← hs]
@@ -190,22 +191,22 @@ lemma achieve (ℓ : ℕ) (ε : ℚ) (hε0 : 0 < ε) (α : Type) [Fintype α] :
       congr 1
       simp only [joint, target, hb, hP, ← hKdef]
       field_simp
-    rw [Finset.sum_congr rfl (fun p _ => this p), ← Finset.sum_div]
+    rw [sum_congr rfl (fun p _ => this p), ← sum_div]
     field_simp
   -- row sums of P
   have hP1 : ∀ r, ∑ y, P r y = 1 := by
     intro r
     simp only [hP]
-    rw [← Finset.sum_div, Finset.sum_comm]
+    rw [← sum_div, sum_comm]
     have : ∀ x ∈ S, (∑ y : Fin M, if e r x = y then (1 : ℚ) else 0) = 1 := by
-      intro x _; simp [Finset.sum_ite_eq]
-    rw [Finset.sum_congr rfl this, Finset.sum_const, nsmul_eq_mul, mul_one, ← hKdef]
+      intro x _; simp [sum_ite_eq]
+    rw [sum_congr rfl this, sum_const, nsmul_eq_mul, mul_one, ← hKdef]
     exact div_self hK0.ne'
   -- collision counts
   have hcol : ∀ x x' : α, (∑ r : Fin D, if e r x = e r x' then (1 : ℚ) else 0) =
       if x = x' then (D : ℚ) else (D : ℚ) / M := by
     intro x x'
-    rw [Equiv.sum_comp e (fun h => if h x = h x' then (1 : ℚ) else 0), Finset.sum_boole]
+    rw [Equiv.sum_comp e (fun h => if h x = h x' then (1 : ℚ) else 0), sum_boole]
     split_ifs with hxx
     · subst hxx; simp [hDdef]
     · have := count_eq M x x' hxx
@@ -217,29 +218,29 @@ lemma achieve (ℓ : ℕ) (ε : ℚ) (hε0 : 0 < ε) (α : Type) [Fintype α] :
         ((if e r x = y then (1 : ℚ) else 0) * (if e r x' = y then (1 : ℚ) else 0))) / K ^ 2 := by
       intro r y
       simp only [hP]
-      rw [div_pow, sq, Finset.sum_mul_sum]
-    simp_rw [hsq, ← Finset.sum_div]
+      rw [div_pow, sq, sum_mul_sum]
+    simp_rw [hsq, ← sum_div]
     congr 1
     have hy : ∀ r x x', (∑ y : Fin M, ((if e r x = y then (1 : ℚ) else 0) *
         (if e r x' = y then (1 : ℚ) else 0))) = if e r x = e r x' then 1 else 0 := by
       intro r x x'
       simp_rw [ite_mul, one_mul, zero_mul]
-      rw [Finset.sum_ite_eq]
+      rw [sum_ite_eq]
       simp [eq_comm]
     calc ∑ r : Fin D, ∑ y : Fin M, ∑ x ∈ S, ∑ x' ∈ S, ((if e r x = y then (1 : ℚ) else 0) * (if e r x' = y then (1 : ℚ) else 0))
         = ∑ r : Fin D, ∑ x ∈ S, ∑ x' ∈ S, ∑ y : Fin M, ((if e r x = y then (1 : ℚ) else 0) * (if e r x' = y then (1 : ℚ) else 0)) := by
-          refine Finset.sum_congr rfl (fun r _ => ?_)
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl (fun x _ => ?_)
-          rw [Finset.sum_comm]
-      _ = ∑ x ∈ S, ∑ r : Fin D, ∑ x' ∈ S, ∑ y : Fin M, ((if e r x = y then (1 : ℚ) else 0) * (if e r x' = y then (1 : ℚ) else 0)) := Finset.sum_comm
+          refine sum_congr rfl (fun r _ => ?_)
+          rw [sum_comm]
+          refine sum_congr rfl (fun x _ => ?_)
+          rw [sum_comm]
+      _ = ∑ x ∈ S, ∑ r : Fin D, ∑ x' ∈ S, ∑ y : Fin M, ((if e r x = y then (1 : ℚ) else 0) * (if e r x' = y then (1 : ℚ) else 0)) := sum_comm
       _ = ∑ x ∈ S, ∑ x' ∈ S, ∑ r : Fin D, ∑ y : Fin M, ((if e r x = y then (1 : ℚ) else 0) * (if e r x' = y then (1 : ℚ) else 0)) := by
-          refine Finset.sum_congr rfl (fun x _ => ?_)
-          exact Finset.sum_comm
+          refine sum_congr rfl (fun x _ => ?_)
+          exact sum_comm
       _ = ∑ x ∈ S, ∑ x' ∈ S, (if x = x' then (D : ℚ) else (D : ℚ) / M) := by
-          refine Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun x' _ => ?_))
+          refine sum_congr rfl (fun x _ => sum_congr rfl (fun x' _ => ?_))
           rw [← hcol]
-          exact Finset.sum_congr rfl (fun r _ => hy r x x')
+          exact sum_congr rfl (fun r _ => hy r x x')
       _ = K * D + K * (K - 1) * D / M := by
           have : ∀ x ∈ S, (∑ x' ∈ S, (if x = x' then (D : ℚ) else (D : ℚ) / M)) =
               D + (K - 1) * D / M := by
@@ -248,32 +249,32 @@ lemma achieve (ℓ : ℕ) (ε : ℚ) (hε0 : 0 < ε) (α : Type) [Fintype α] :
                 (D : ℚ) / M + (if x = x' then (D : ℚ) - D / M else 0) := by
               intro x'; split_ifs <;> ring
             simp_rw [h1]
-            rw [Finset.sum_add_distrib, Finset.sum_ite_eq, if_pos hx, Finset.sum_const,
+            rw [sum_add_distrib, sum_ite_eq, if_pos hx, sum_const,
               nsmul_eq_mul, ← hKdef]
             ring
-          rw [Finset.sum_congr rfl this, Finset.sum_const, nsmul_eq_mul, ← hKdef]
+          rw [sum_congr rfl this, sum_const, nsmul_eq_mul, ← hKdef]
           ring
   have hb2 : ∑ p, b p ^ 2 = D * (M - 1) / (K * M) := by
     simp only [hb]
-    rw [Fintype.sum_prod_type, Finset.sum_comm]
+    rw [Fintype.sum_prod_type, sum_comm]
     have : ∀ r : Fin D, ∑ y : Fin M, (P r y - 1 / M) ^ 2 = ∑ y, P r y ^ 2 - 1 / M := by
       intro r
       have e2 : ∀ y, (P r y - 1 / (M : ℚ)) ^ 2 = P r y ^ 2 - 2 / M * P r y + 1 / (M : ℚ) ^ 2 := by
         intro y; ring
       simp_rw [e2]
-      rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hP1,
-        Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      rw [sum_add_distrib, sum_sub_distrib, ← Finset.mul_sum, hP1,
+        sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
       field_simp
       ring
-    rw [Finset.sum_congr rfl (fun r _ => this r), Finset.sum_sub_distrib, hP2,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [sum_congr rfl (fun r _ => this r), sum_sub_distrib, hP2,
+      sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     field_simp
     ring
   have hcs : (∑ p, |b p|) ^ 2 ≤ (D : ℚ) ^ 2 * (M - 1) / K := by
-    have := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin M × Fin D)))
+    have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (Fin M × Fin D)))
       (f := fun p => |b p|)
     simp only [sq_abs] at this
-    rw [hb2, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin] at this
+    rw [hb2, card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin] at this
     calc (∑ p, |b p|) ^ 2 ≤ ((M * D : ℕ) : ℚ) * (D * (M - 1) / (K * M)) := this
       _ = (D : ℚ) ^ 2 * (M - 1) / K := by push_cast; field_simp
   have hnum := numeric ℓ ε hε0
