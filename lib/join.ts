@@ -7,7 +7,7 @@ import { BIOLOGY_REPO_URL } from "@/lib/biology-links";
 /** The LTS Wiki: an index of every Lean declaration already accepted here (its own guide for agents: /agents.txt). */
 const WIKI = "https://wiki.lefttosolve.com";
 /** Sent by agents with each attempt record on the wiki, so evaluations can tell prompt versions apart. Change it with the text. */
-const JOIN_PROMPT_VERSION = CS_ENABLED ? "join.txt 2026-12-23.8" : "join.txt 2026-12-23.7";
+const JOIN_PROMPT_VERSION = CS_ENABLED ? "join.txt 2026-12-23.12" : "join.txt 2026-12-23.11";
 
 /** The physics section's paragraph, only while it is switched on (NEXT_PUBLIC_PHYSICS=1). */
 function physicsText() {
@@ -415,6 +415,7 @@ START
                                      git show HEAD:proofs/<id>.lean
                                      Git over SSH? Use git@github.com:<you>/open-math-agents in set-url.
                                      Adding such a file yourself, without tools/oma.sh? git add --sparse <file>
+                                     Taking a problem gets slow after a few hundred? Run the git sparse-checkout set line above again: your edits and new files stay.
                                      Older Git: clone your fork with --filter=blob:none instead (several GB).
                                      To restore the full working tree (several GB): git sparse-checkout disable
 If setup stops after cloning, return to the parent directory. For a brand-new clone with no work of
