@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos128_erdos_128_R3_H1_R1_H2_R1
 
-/-!
+/-
 Sharp sparse bisections in ordered balanced hexagon stacks; stability under additions.
 Credit: @damred. The parent covering-neighbourhood case is by @silvermpx. The
 unordered induced-edge counting identity follows the merged Erdős 128 R2.
@@ -11,8 +11,11 @@ colours there, or one parity there together with a recursive outside bisection.
 When all layers are small a threshold on one colour costs at most 5H²/8.
 The theorem tolerates ALL missing model edges; no limit on the number, order
 or relative weights of layers. The written matching lower bound uses geometric
-stacks, and the structural characterization for oriented three-colour cycle
-covers is separate, not assumed in Lean. Not a proof of unrestricted #128.
+stacks. The natural hypothesis of a triangle-free minimum-one-third graph
+with a directed factor in a proper cyclic three-colouring is also sufficient: Lean
+constructs its layer model from degree equality and neighbourhood partitions.
+Related cyclic-layer ideas: Neutron-ICEY, goldbach-proofs discussion 9055.
+Not a proof of unrestricted #128.
 -/
 
 namespace OMA.R_Erdos128_erdos_128_R3_H1_R1_H2_R1_H1_R1
@@ -479,6 +482,390 @@ theorem edit {V:Type} [Fintype V] (G H:SimpleGraph V)(l:List ℕ)
     · rw[Set.ncard_coe_finset,←same,bal]
     · omega
 
+set_option maxHeartbeats 16000000 in
+set_option maxRecDepth 8000 in
+theorem coverFit {V:Type} [Fintype V] (G:SimpleGraph V)(c:G.Coloring (Fin 3))(tri:G.CliqueFree 3)(t:Equiv.Perm V)
+    (ed:∀x,G.Adj x (t x))(tr:∀x,c (t x)=c x+1)(md:∀x,Fintype.card V≤3*(G.neighborSet x).ncard):
+    ∃ (l:List ℕ)(F:V→ℕ)(B:V→Fin 6),(∀x,F x<l.length) ∧
+    (∀i:Fin l.length,∀a:Fin 6, ((univ:Finset V).filter fun x=>F x=i.val ∧ B x=a).card=l[i]) ∧
+    (∀x y,G.Adj x y → (if F x=F y then decide ((B x).val/2≠(B y).val/2 ∧ (B x).val%2≠(B y).val%2) else if F x<F y then decide ((B y).val/2=((B x).val/2+1)%3) else decide ((B x).val/2=((B y).val/2+1)%3))=true) ∧
+    ∃k:ℕ,∀x,(G.neighborSet x).ncard=k:=by
+  classical
+  let inHex (a b:Fin 6):Bool:=decide (a.val/2≠b.val/2 ∧ a.val%2≠b.val%2)
+  let outHex (a b:Fin 6):Bool:=decide (b.val/2=(a.val/2+1)%3)
+  let colour (c:V→(Fin 3))(i:(Fin 3)):Finset V:=univ.filter fun x=>c x=i
+  let out (G:SimpleGraph V)(c:V→(Fin 3))(x:V):Finset V:=univ.filter fun y=>G.Adj x y ∧ c y=c x+1
+  let inc (G:SimpleGraph V)(c:V→(Fin 3))(x:V):Finset V:=univ.filter fun y=>G.Adj y x ∧ c x=c y+1
+  have bcases {i j:(Fin 3)}(h:i≠j):j=i+1∨i=j+1:=by revert i j;decide
+  have twiceC (i:(Fin 3)):i+1+1+1=i:=by decide +revert
+  have notBack {i j:(Fin 3)}(h:j=i+1):i≠j+1:=by revert i j;decide
+  have shiftCover (c:V→(Fin 3))(P:V→Prop)(t:Equiv.Perm V)(tr:∀x,c (t x)=c x+1)(same:∀x,P (t x)↔P x)
+    (i:(Fin 3)): ((univ:Finset V).filter fun x=>c x=i ∧ P x).card=((univ:Finset V).filter fun x=>c x=i+1 ∧ P x).card:=by
+    let A:=fun i:(Fin 3)=>(univ:Finset V).filter fun x=>c x=i ∧ P x
+    have sm:(A i).map t.toEmbedding=A (i+1):=by
+      ext x;constructor
+      · intro hx;obtain ⟨y,hy,rfl⟩:=mem_map.mp hx
+        obtain ⟨v,p⟩:c y=i ∧ P y:=(mem_filter.mp hy).2
+        exact mem_filter.mpr ⟨mem_univ _,by simpa [t.coe_toEmbedding,tr,v] using (same y).mpr p⟩
+      · intro hx;obtain ⟨v,p⟩:c x=i+1 ∧ P x:=(mem_filter.mp hx).2
+        let y:=t.symm x
+        have u:t y=x:=t.apply_symm_apply _
+        have s:c y=i:=by have z:=tr y;rw[u,v]at z;exact add_right_cancel z.symm
+        exact mem_map.mpr ⟨y,mem_filter.mpr ⟨mem_univ _,s,(same y).mp (u ▸ p)⟩,u⟩
+    exact (card_map _).symm.trans (congrArg Finset.card sm)
+  have allSame (f:(Fin 3)→ℕ)(v:∀i,f i=f (i+1))(i j:(Fin 3)):f i=f j:=by
+    have h0:f 0=f 1:=v 0;have h1:f 1=f 2:=v 1
+    fin_cases i <;> fin_cases j <;> first | exact rfl | exact h0 | exact h1 | exact h0.trans h1 | exact h0.symm | exact h1.symm | exact (h0.trans h1).symm
+  have balance (c:V→(Fin 3))(P:V→Prop)(t:Equiv.Perm V)(tr:∀x,c (t x)=c x+1)(same:∀x,P (t x)↔P x)(i j:(Fin 3)):
+    ((univ:Finset V).filter fun x=>c x=i ∧ P x).card=((univ:Finset V).filter fun x=>c x=j ∧ P x).card:=
+    allSame _ (shiftCover c P t tr same) i j
+  have colours (c:V→(Fin 3))(t:Equiv.Perm V)(tr:∀x,c (t x)=c x+1):
+    ∃m:ℕ,Fintype.card V=3*m ∧ ∀i,(colour c i).card=m:=by
+    have e(i j:(Fin 3)):(colour c i).card=(colour c j).card:=by
+      simpa [colour] using balance c (fun _=>True) t tr (by tauto) i j
+    have u:=sum_card_fiberwise_eq_card_filter (univ:Finset V) (univ:Finset (Fin 3)) c
+    have v:(colour c 0).card+(colour c 1).card+(colour c 2).card=Fintype.card V:=by simpa [colour,Fin.sum_univ_three] using u
+    refine ⟨(colour c 0).card,?_,fun i=>e i 0⟩
+    rw[e 1 0,e 2 0]at v;omega
+  have neigh (G:SimpleGraph V)(c:G.Coloring (Fin 3))(x:V):
+      (G.neighborSet x).ncard=(out G c x).card+(inc G c x).card:=by
+    have d:Disjoint (out G c x) (inc G c x):=by
+      refine disjoint_left.mpr ?_;intro y ho hi
+      exact notBack (mem_filter.mp ho).2.2 (mem_filter.mp hi).2.2
+    have w:out G c x∪inc G c x=G.neighborFinset x:=by
+      ext y;constructor
+      · intro h;rcases mem_union.mp h with u|u
+        · exact (G.mem_neighborFinset x y).mpr (mem_filter.mp u).2.1
+        · exact (G.mem_neighborFinset x y).mpr (mem_filter.mp u).2.1.symm
+      · intro h;have xy: G.Adj x y:=(G.mem_neighborFinset _ _).mp h
+        rcases bcases (c.valid xy) with l|r
+        · exact mem_union_left _ (mem_filter.mpr ⟨mem_univ _,xy,l⟩)
+        · exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _,xy.symm,r⟩)
+    rw[←G.coe_neighborFinset,Set.ncard_coe_finset,←w,card_union_of_disjoint d]
+  have blocks (G:SimpleGraph V)(c:G.Coloring (Fin 3))(tri:G.CliqueFree 3){x y:V}
+      (xy:G.Adj x y)(j:c y=c x+1):
+      Disjoint (inc G c x) (out G c y) ∧ inc G c x∪out G c y⊆colour c (c y+1):=by
+    constructor
+    · apply Finset.disjoint_left.mpr;intro z a b
+      have zx: G.Adj z x:=(mem_filter.mp a).2.1
+      have yz: G.Adj y z:=(mem_filter.mp b).2.1
+      exact G.isIndepSet_neighborSet_of_triangleFree tri x xy zx.symm yz.ne yz
+    · intro z hz;rcases mem_union.mp hz with h|h
+      · have h':c x=c z+1:=(mem_filter.mp h).2.2
+        exact mem_filter.mpr ⟨mem_univ _,by rw[j,h',twiceC]⟩
+      · exact mem_filter.mpr ⟨mem_univ _,(mem_filter.mp h).2.2⟩
+  have constOut (d:V→ℕ)(t:Equiv.Perm V)(le:∀x,d (t x)≤d x):∀x,d (t x)=d x:=by
+    have s:(∑x,d (t x))=∑x,d x:=Equiv.sum_comp t d
+    intro x
+    by_contra h
+    have z:d (t x)<d x:=lt_of_le_of_ne (le x) h
+    have g:(∑x,d (t x))<∑x,d x:=sum_lt_sum (fun y _=>le y) ⟨x,mem_univ _,z⟩
+    omega
+  have orient (G:SimpleGraph V)(c:G.Coloring (Fin 3))(tri:G.CliqueFree 3)(t:Equiv.Perm V)
+      (ed:∀x,G.Adj x (t x))(tr:∀x,c (t x)=c x+1)(m:ℕ)
+      (cols:∀i,(colour c i).card=m)(md:∀x,m≤(G.neighborSet x).ncard):
+      (∀x,(out G c (t x)).card=(out G c x).card) ∧
+      (∀x,(G.neighborSet x).ncard=m) ∧
+      (∀x,inc G c x∪out G c (t x)=colour c (c (t x)+1)) ∧
+      ∀x y,c y=c x+1 → (out G c y).card≠(out G c x).card →
+        (G.Adj x y ↔ (out G c y).card<(out G c x).card):=by
+    have mono {x y:V}(xy:G.Adj x y)(j:c y=c x+1):(out G c y).card≤(out G c x).card:=by
+      obtain ⟨d,sub⟩:=blocks G c tri xy j
+      have g:=card_le_card sub;rw[card_union_of_disjoint d,cols]at g
+      have a:=md x;rw[neigh G c x]at a;omega
+    have eq:=constOut (fun x=>(out G c x).card) t (fun x=>mono (ed x) (tr x))
+    have reg (x:V):(G.neighborSet x).ncard=m:=by
+      obtain ⟨dj,sub⟩:=blocks G c tri (ed x) (tr x);have g:=card_le_card sub
+      rw[card_union_of_disjoint dj,cols,eq]at g;have a:=md x;rw[neigh G c x]at a ⊢;omega
+    have parts (x:V):inc G c x∪out G c (t x)=colour c (c (t x)+1):=by
+      obtain ⟨dj,sub⟩:=blocks G c tri (ed x) (tr x)
+      exact eq_of_subset_of_card_le sub (by rw[cols,card_union_of_disjoint dj,eq];have q:=reg x;rw[neigh G c x]at q;omega)
+    refine ⟨eq,reg,parts,?_⟩
+    intro x y arrow diff
+    refine ⟨fun h=>lt_of_le_of_ne (mono h arrow) diff,?_⟩
+    intro lt
+    let z:=t.symm x
+    have zz:t z=x:=t.apply_symm_apply _
+    have full:=parts z;rw[zz]at full
+    have hy:y∈colour c (c x+1):=mem_filter.mpr ⟨mem_univ _,arrow⟩
+    rw[←full,mem_union]at hy
+    rcases hy with hl|hr
+    · have q:=mono (mem_filter.mp hl).2.1 (mem_filter.mp hl).2.2
+      have u:=eq z;rw[zz]at u;omega
+    · exact (mem_filter.mp hr).2.1
+  let band (c:V→(Fin 3))(P:V→Prop)(i:(Fin 3)):Finset V:=univ.filter fun x=>c x=i ∧ P x
+  have mem_band (c:V→(Fin 3))(P:V→Prop)(i:(Fin 3))(x:V):x∈band c P i ↔ c x=i ∧ P x:=by simp[band]
+  have biCount (G:SimpleGraph V)(A B:Finset V)(m n:ℕ)
+     (ha:∀x∈A,(B.filter (G.Adj x)).card=m)(hb:∀x∈B,(A.filter (G.Adj x)).card=n):
+     A.card*m=B.card*n:=by
+    calc _ = ∑x∈A,(B.filter (G.Adj x)).card:=by rw[sum_congr rfl ha];simp
+         _ = ∑y∈B,(A.filter (G.Adj y)).card:=by
+           simp_rw[card_filter];rw[sum_comm];apply sum_congr rfl;intro y _;apply sum_congr rfl;intro x _;simp[G.adj_comm]
+         _ = _:=by rw[sum_congr rfl hb];simp
+  have levelRegular (G:SimpleGraph V)(c:G.Coloring (Fin 3))(t:Equiv.Perm V)(tr:∀x,c (t x)=c x+1)
+      (d:V→ℕ)(deg:∀x,(out G c x).card=d x)(eq:∀x,d (t x)=d x)(m:ℕ)
+      (cols:∀i,(colour c i).card=m)(reg:∀x,(G.neighborSet x).ncard=m)
+      (cross:∀ x y,c y=c x+1 → d y≠d x → (G.Adj x y↔d y<d x))
+      (j:ℕ) : ∃h:ℕ,(∀i,(band c (fun y=>d y=j) i).card=2*h) ∧
+      ∀x,d x=j → ((band c (fun y=>d y=j) (c x+1)).filter (G.Adj x)).card=h ∧
+                  ((band c (fun y=>d y=j) (c x+1+1)).filter (G.Adj x)).card=h:=by
+    classical
+    let L:=band c (fun y=>d y=j);let D:=band c (fun y=>d y<j);let A:=band c (fun y=>j<d y)
+    have eql (i:(Fin 3)):(L i).card=(L 0).card:=balance c _ t tr (by intro x;rw[eq]) i 0
+    have eqd (i:(Fin 3)):(D i).card=(D 0).card:=balance c _ t tr (by intro x;rw[eq]) i 0
+    have eqa (i:(Fin 3)):(A i).card=(A 0).card:=balance c _ t tr (by intro x;rw[eq]) i 0
+    have partition:(D 0∪L 0)∪A 0=colour c 0:=by ext x;by_cases k:c x=0 <;> simp [D,L,A,colour,k,band];omega
+    have d0:Disjoint (D 0) (L 0):=by apply Finset.disjoint_left.mpr;intro x h g;simp[D,L,band]at h g;omega
+    have d1:Disjoint (D 0∪L 0) (A 0):=by apply Finset.disjoint_left.mpr;intro x h g;simp[D,L,A,band]at h g;omega
+    have total:(D 0).card+(L 0).card+(A 0).card=m:=by rw[←card_union_of_disjoint d0,←card_union_of_disjoint d1,partition,cols]
+    have pre (i k:(Fin 3))(h:i=k+1):k=i+1+1:=by rw[h,twiceC]
+    let q:=j-(D 0).card
+    let p:=m-j-(A 0).card
+    have within (x:V)(xx:d x=j):
+       ((L (c x+1)).filter (G.Adj x)).card=q ∧ ((L (c x+1+1)).filter (G.Adj x)).card=p:=by
+      let B:=L (c x+1);let C:=L (c x+1+1)
+      have ou:out G c x=D (c x+1)∪B.filter (G.Adj x):=by
+        ext y;constructor
+        · intro w;obtain ⟨xy,cl⟩:G.Adj x y ∧ c y=c x+1:=(mem_filter.mp w).2
+          by_cases f:d y=j
+          · exact mem_union_right _ (mem_filter.mpr ⟨(mem_band ..).mpr ⟨cl,f⟩,xy⟩)
+          · exact mem_union_left _ ((mem_band ..).mpr ⟨cl,xx ▸ (cross _ _ cl (xx ▸ f)).mp xy⟩)
+        · intro h;rcases mem_union.mp h with h|h
+          · obtain ⟨cl,lt⟩:= (mem_band ..).mp h
+            exact mem_filter.mpr ⟨mem_univ _,(cross _ _ cl (by omega)).mpr (by omega),cl⟩
+          · obtain ⟨v,e⟩:=mem_filter.mp h
+            exact mem_filter.mpr ⟨mem_univ _,e,((mem_band ..).mp v).1⟩
+      have ind:inc G c x=A (c x+1+1)∪C.filter (G.Adj x):=by
+        ext y;constructor
+        · intro w;obtain ⟨xy,cl⟩:G.Adj y x ∧ c x=c y+1:=(mem_filter.mp w).2
+          by_cases f:d y=j
+          · exact mem_union_right _ (mem_filter.mpr ⟨(mem_band ..).mpr ⟨pre _ _ cl,f⟩,xy.symm⟩)
+          · exact mem_union_left _ ((mem_band ..).mpr ⟨pre _ _ cl,by have g: d x<d y:=(cross _ _ cl (by omega)).mp xy;omega⟩)
+        · intro h;rcases mem_union.mp h with h|h
+          · obtain ⟨cl,lt⟩:=(mem_band ..).mp h
+            have z:c x=c y+1:=by rw[cl,twiceC]
+            exact mem_filter.mpr ⟨mem_univ _,(cross _ _ z (by omega)).mpr (by omega),z⟩
+          · obtain ⟨v,e⟩:=mem_filter.mp h
+            have z:c y=c x+1+1:=((mem_band ..).mp v).1
+            exact mem_filter.mpr ⟨mem_univ _,e.symm,by rw[z,twiceC]⟩
+      have djD:Disjoint (D (c x+1)) (B.filter (G.Adj x)):=by
+        apply Finset.disjoint_left.mpr;intro y u v;simp[D,B,L,band]at u v;omega
+      have djA:Disjoint (A (c x+1+1)) (C.filter (G.Adj x)):=by
+        apply Finset.disjoint_left.mpr;intro y u v;simp[A,C,L,band]at u v;omega
+      have s:=deg x;rw[ou,card_union_of_disjoint djD,eqd]at s
+      have v:=reg x;rw[neigh G c x,deg,ind,card_union_of_disjoint djA,eqa]at v
+      change (B.filter (G.Adj x)).card=q ∧ (C.filter (G.Adj x)).card=p
+      dsimp[q,p];omega
+    by_cases empty:(L 0).card=0
+    · refine ⟨0,fun i=>(eql i).trans empty,?_⟩
+      intro x h
+      have b:x∈L (c x):=(mem_band ..).mpr ⟨rfl,h⟩
+      have g:=card_pos.mpr ⟨x,b⟩;rw[eql,empty]at g;omega
+    have hEq: (L 0).card*q=(L 0).card*p:=by
+      have v:=biCount G (L 0) (L 1) q p (by
+        intro x hx;obtain ⟨w,z⟩:(c x=0 ∧ d x=j):=(mem_band ..).mp hx
+        simpa only[w,show (0:(Fin 3))+1=1 by decide] using (within x z).1) (by
+        intro x hx;obtain ⟨w,z⟩:(c x=1 ∧ d x=j):=(mem_band ..).mp hx
+        simpa only[w,show (1:(Fin 3))+1+1=0 by decide] using (within x z).2)
+      rwa[eql 1]at v
+    have qp:q=p:=by exact Nat.eq_of_mul_eq_mul_left (by omega) hEq
+    obtain ⟨x,hx⟩:=card_pos.mp (Nat.pos_of_ne_zero empty)
+    have j0:d x=j:=((mem_band ..).mp hx).2
+    obtain ⟨o,ins⟩:=within x j0
+    have nj:(D 0).card≤j:=by
+      have all: D (c x+1)⊆out G c x:=by
+        intro y h;obtain ⟨cl,lt⟩:=(mem_band ..).mp h
+        exact mem_filter.mpr ⟨mem_univ _,(cross _ _ cl (by omega)).mpr (by omega),cl⟩
+      have v:=card_le_card all;rw[eqd,deg,j0]at v;exact v
+    have jm:j+(A 0).card ≤ m:=by
+      have all:A (c x+1+1)⊆inc G c x:=by
+        intro y h;obtain ⟨cl,lt⟩:=(mem_band ..).mp h;have r:c x=c y+1:=by rw[cl,twiceC]
+        exact mem_filter.mpr ⟨mem_univ _,(cross _ _ r (by omega)).mpr (by omega),r⟩
+      have v:=card_le_card all;rw[eqa]at v;have g:=reg x;rw[neigh G c x,deg,j0]at g;omega
+    refine ⟨q,fun i=>?_ ,fun x hx=>⟨(within x hx).1,(within x hx).2.trans qp.symm⟩⟩
+    rw[eql];dsimp[q,p]at qp ⊢;omega
+  have rowAvoid (G:SimpleGraph V)(x:V)(Q S:Finset V)(h:ℕ)(sub:S⊆Q)
+      (Qn:Q.card=2*h)(Sn:S.card=h)(n:(Q.filter (G.Adj x)).card=h)(no:∀y∈S,¬G.Adj x y):
+      Q.filter (G.Adj x)=Q\S:=by
+    apply eq_of_subset_of_card_le
+    · intro y u;rcases mem_filter.mp u with ⟨v,e⟩;exact mem_sdiff.mpr ⟨v,fun p=>(no y p) e⟩
+    · rw[card_sdiff_of_subset sub,Qn,Sn,n];omega
+  have rowExact (G:SimpleGraph V)(x:V)(Q S:Finset V)(h:ℕ)(sub:Q.filter (G.Adj x)⊆S)
+     (Sn:S.card=h)(n:(Q.filter (G.Adj x)).card=h):Q.filter (G.Adj x)=S:=
+    eq_of_subset_of_card_le sub (by rw[Sn,n])
+  have hexBlock (G:SimpleGraph V)(tri:G.CliqueFree 3)(A B C:Finset V)(h:ℕ)
+      (nA:A.card=2*h)(nB:B.card=2*h)(nC:C.card=2*h)
+      (AB:∀x∈A,(B.filter (G.Adj x)).card=h)(AC:∀x∈A,(C.filter (G.Adj x)).card=h)
+      (BA:∀x∈B,(A.filter (G.Adj x)).card=h)(BC:∀x∈B,(C.filter (G.Adj x)).card=h)
+      (CB:∀x∈C,(B.filter (G.Adj x)).card=h) :
+      ∃X Y Z:Finset V, X⊆A ∧ Y⊆B ∧ Z⊆C ∧ X.card=h ∧ Y.card=h ∧ Z.card=h ∧
+        (∀x∈A,∀y∈B,G.Adj x y→(x∈X↔y∉Y)) ∧ (∀x∈A,∀z∈C,G.Adj x z→(x∈X↔z∉Z)) ∧
+        (∀y∈B,∀z∈C,G.Adj y z→(y∈Y↔z∉Z)):=by
+    classical
+    by_cases zero:h=0
+    · have a:A=∅:=card_eq_zero.mp (by omega)
+      have b:B=∅:=card_eq_zero.mp (by omega)
+      have c:C=∅:=card_eq_zero.mp (by omega)
+      exact ⟨∅,∅,∅,by simp,by simp,by simp,by simp[zero],by simp[zero],by simp[zero],by simp[a],by simp[a],by simp[b]⟩
+    have pos:0<h:=by omega
+    obtain ⟨x0,hx0⟩:=card_pos.mp (show 0<A.card by omega)
+    let BE:=B.filter (G.Adj x0);let CE:=C.filter (G.Adj x0)
+    have bs:BE⊆B:=filter_subset _ _;have cs:CE⊆C:=filter_subset _ _
+    have be:BE.card=h:=AB x0 hx0;have ce:CE.card=h:=AC x0 hx0
+    have forbid {x y z:V}(u:G.Adj x y)(v:G.Adj x z)(q:G.Adj y z):False:=
+      G.isIndepSet_neighborSet_of_triangleFree tri x u v q.ne q
+    have sep (b:V)(hb:b∈BE)(c:V)(hc:c∈CE):¬G.Adj b c:=fun e=>forbid (mem_filter.mp hb).2 (mem_filter.mp hc).2 e
+    have bRow (b:V)(hb:b∈BE):C.filter (G.Adj b)=C\CE:=rowAvoid G b C CE h cs nC ce (BC b (bs hb)) (sep b hb)
+    have cRow (c:V)(hc:c∈CE):B.filter (G.Adj c)=B\BE:=rowAvoid G c B BE h bs nB be (CB c (cs hc)) (fun b hb e=>sep b hb c hc e.symm)
+    obtain ⟨b0,hb0⟩:=card_pos.mp (show 0<BE.card by omega)
+    obtain ⟨c0,hc0⟩:=card_pos.mp (show 0<CE.card by omega)
+    have ycard:(B\BE).card=h:=by rw[card_sdiff_of_subset bs,nB,be];omega
+    have zcard:(C\CE).card=h:=by rw[card_sdiff_of_subset cs,nC,ce];omega
+    obtain ⟨b1,hb1⟩:=card_pos.mp (show 0<(B\BE).card by omega)
+    have direct (x:V)(hx:x∈A)(b:V)(hb:b∈BE)(ad:G.Adj x b):B.filter (G.Adj x)=BE ∧ C.filter (G.Adj x)=CE:=by
+      have d:C.filter (G.Adj x)=CE:=by
+        apply rowExact G x C CE h _ ce (AC x hx)
+        intro z hz;by_contra nz
+        have zc:=mem_sdiff.mpr ⟨(mem_filter.mp hz).1,nz⟩
+        rw[←bRow b hb]at zc
+        exact forbid ad (mem_filter.mp hz).2 (mem_filter.mp zc).2
+      have e:G.Adj x c0:=(mem_filter.mp (d ▸ hc0)).2
+      refine ⟨?_,d⟩
+      apply rowExact G x B BE h _ be (AB x hx)
+      intro y hy;by_contra ny
+      have yc:=mem_sdiff.mpr ⟨(mem_filter.mp hy).1,ny⟩
+      rw[←cRow c0 hc0]at yc
+      exact forbid e (mem_filter.mp hy).2 (mem_filter.mp yc).2
+    let X:=A.filter (G.Adj b0)
+    have ab (x:V)(hx:x∈A): x∈X ↔ G.Adj x b0:=by
+      change x∈A.filter (G.Adj b0)↔_;simp[hx,G.adj_comm]
+    have away (x:V)(hx:x∈A)(nx:x∉X):
+        B.filter (G.Adj x)=B\BE ∧ C.filter (G.Adj x)=C\CE:=by
+      have d:B.filter (G.Adj x)=B\BE:=by
+        apply rowAvoid G x B BE h bs nB be (AB x hx)
+        intro y hy e;have b0in:b0∈B.filter (G.Adj x):=by rw[(direct x hx y hy e).1];exact hb0
+        exact nx ((ab x hx).mpr (mem_filter.mp b0in).2)
+      have xb1:G.Adj x b1:=(mem_filter.mp (d ▸ hb1)).2
+      refine ⟨d,?_⟩
+      apply rowAvoid G x C CE h cs nC ce (AC x hx)
+      intro z hz e
+      have bz:b1∈B.filter (G.Adj z):=by rw[cRow z hz];exact hb1
+      exact forbid e xb1 (mem_filter.mp bz).2
+    refine ⟨X,B\BE,C\CE,filter_subset _ _,sdiff_subset,sdiff_subset,BA b0 (bs hb0),ycard,zcard,?_,?_,?_⟩
+    · intro x hx y hy e;have u:=mem_filter.mpr ⟨hy,e⟩;by_cases a:x∈X
+      · rw[(direct x hx b0 hb0 ((ab x hx).mp a)).1]at u;simp[a,u]
+      · rw[(away x hx a).1]at u;simp[a,u]
+    · intro x hx z hz e;have u:=mem_filter.mpr ⟨hz,e⟩;by_cases a:x∈X
+      · rw[(direct x hx b0 hb0 ((ab x hx).mp a)).2]at u;simp[a,u]
+      · rw[(away x hx a).2]at u;simp[a,u]
+    · intro y hy z hz e;by_cases yes:y∈BE
+      · have h:z∈C\CE:=by rw[←bRow y yes];exact mem_filter.mpr ⟨hz,e⟩
+        simp[yes,h]
+      · have yz:y∈B\BE:=mem_sdiff.mpr ⟨hy,yes⟩
+        have rows:C.filter (G.Adj y)=CE:=by
+          apply Eq.symm;apply eq_of_subset_of_card_le
+          · intro w hw;have v:y∈B.filter (G.Adj w):=by rw[cRow w hw];exact yz
+            exact mem_filter.mpr ⟨cs hw,(mem_filter.mp v).2.symm⟩
+          · rw[BC y hy,ce]
+        have z0:z∈CE:=by rw[←rows];exact mem_filter.mpr ⟨hz,e⟩
+        simp[yes,hy,z0]
+  have levelHalves (G:SimpleGraph V)(c:G.Coloring (Fin 3))(tri:G.CliqueFree 3)
+      (d:V→ℕ)(j h:ℕ)(sizes:∀i,(band c (fun y=>d y=j) i).card=2*h)
+      (near:∀x,d x=j → ((band c (fun y=>d y=j) (c x+1)).filter (G.Adj x)).card=h ∧
+                      ((band c (fun y=>d y=j) (c x+1+1)).filter (G.Adj x)).card=h):
+      ∃A:(Fin 3)→Finset V,(∀i,A i⊆band c (fun y=>d y=j) i) ∧ (∀i,(A i).card=h) ∧
+        ∀x y,d x=j→d y=j→G.Adj x y→(x∈A (c x)↔y∉A (c y)):=by
+    let L:=band c (fun y=>d y=j)
+    have fwd (i:(Fin 3))(x:V)(inX:x∈L i):((L (i+1)).filter (G.Adj x)).card=h:=by
+      obtain ⟨cl,lv⟩:= (mem_band ..).mp inX;simpa only [cl] using (near x lv).1
+    have bwd (i:(Fin 3))(x:V)(inX:x∈L i):((L (i+1+1)).filter (G.Adj x)).card=h:=by
+      obtain ⟨cl,lv⟩:= (mem_band ..).mp inX;simpa only [cl] using (near x lv).2
+    obtain ⟨X,Y,Z,xs,ys,zs,nx,ny,nz,ab,ac,bc⟩:=hexBlock G tri (L 0) (L 1) (L 2) h (sizes _) (sizes _) (sizes _)
+      (fwd 0) (bwd 0) (bwd 1) (fwd 1) (bwd 2)
+    let A:(Fin 3)→Finset V:=![X,Y,Z]
+    refine ⟨A,(by intro i;fin_cases i <;> first | exact xs | exact ys | exact zs),
+      (by intro i;fin_cases i <;> first | exact nx | exact ny | exact nz),?_⟩
+    have pairs (i k:(Fin 3))(ne:i≠k)(x:V)(u:x∈L i)(y:V)(v:y∈L k)(e:G.Adj x y): x∈A i↔y∉A k:=by
+      fin_cases i <;> fin_cases k <;> first
+        | exact False.elim (ne rfl)
+        | exact ab x u y v e
+        | exact ac x u y v e
+        | exact bc x u y v e
+        | exact (by have q:=ab y v x u e.symm; change _∈Y↔_∉X; tauto)
+        | exact (by have q:=ac y v x u e.symm; change _∈Z↔_∉X; tauto)
+        | exact (by have q:=bc y v x u e.symm; change _∈Z↔_∉Y; tauto)
+    intro x y dx dy ed
+    exact pairs _ _ (c.valid ed) x ((mem_band ..).mpr ⟨rfl,dx⟩) y ((mem_band ..).mpr ⟨rfl,dy⟩) ed
+  let site (i:(Fin 3))(b:Bool):Fin 6:=⟨2*i.val+if b then 0 else 1,by split <;> omega⟩
+  let colSite (a:Fin 6):(Fin 3):=⟨a.val/2,by omega⟩
+  let evenSite (a:Fin 6):Bool:=a.val%2==0
+  have site_iff (i:(Fin 3))(b:Bool)(a:Fin 6):site i b=a ↔ i=colSite a ∧ b=evenSite a:=by decide +revert
+  have site_inner (i j:(Fin 3))(b e:Bool): inHex (site i b) (site j e)=true ↔ i≠j ∧ b≠e:=by decide +revert
+  have site_outer (i j:(Fin 3))(b e:Bool): outHex (site i b) (site j e)=true ↔ j=i+1:=by decide +revert
+  obtain ⟨m,card,cols⟩:=colours c t tr
+  let d:V→ℕ:=fun x=>(out G c x).card
+  obtain ⟨eq,reg,_,cross⟩:=orient G c tri t ed tr m cols (by intro x;have q:=md x;omega)
+  have bound (x:V):d x ≤ m:=by have q:=reg x;rw[neigh G c x]at q;change (out G c x).card ≤ m;omega
+  choose h sizes inner using levelRegular G c t tr d (by intro;rfl) eq m cols reg cross
+  choose A sub ns flip using fun j=>levelHalves G c tri d j (h j) (sizes j) (inner j)
+  let F:=fun x:V=>m-d x
+  let B:=fun x:V=>site (c x) (decide (x∈A (d x) (c x)))
+  let l:=List.ofFn (fun (i:Fin (m+1))=>h (m-i.val))
+  have len:l.length=m+1:=List.length_ofFn
+  have lenAt (i:Fin l.length):l[i]=h (m-i.val):=by
+    change (List.ofFn (fun (t:Fin (m+1))=>h (m-t.val)))[i.val]'i.isLt=h (m-i.val)
+    rw[List.getElem_ofFn]
+  have arrow (x y:V)(ed:G.Adj x y)(gt:d y<d x):c y=c x+1:=by
+    rcases bcases (c.valid ed) with e|e
+    · exact e
+    · have h:d x<d y:=(cross y x e (by change d x≠d y;omega)).mp ed.symm;omega
+  refine ⟨l,F,B,(by intro x;rw[len];dsimp[F];omega),?_,?_,m,reg⟩
+  · intro i a
+    let j:=m-i.val;let k:=colSite a
+    have ij:i.val ≤ m:=by have v:=lt_of_lt_of_eq i.isLt len;omega
+    have pos (x:V):F x=i.val↔d x=j:=by dsimp[F,j];have v:=bound x;omega
+    have enc (x:V):B x=a↔c x=k ∧ decide (x∈A (d x) (c x))=evenSite a:=site_iff .. 
+    by_cases b:evenSite a=true
+    · have same:((univ:Finset V).filter fun x=>F x=i.val ∧ B x=a)=A j k:=by
+        ext x;simp only[mem_filter,mem_univ,true_and,pos,enc,b,decide_eq_true_eq]
+        constructor
+        · rintro ⟨dx,cx,z⟩;simpa only[dx,cx] using z
+        · intro z;obtain ⟨cx,dx⟩:= (mem_band ..).mp (sub j k z)
+          exact ⟨dx,cx,by simpa only[dx,cx] using z⟩
+      rw[same,ns,lenAt]
+    · have b':evenSite a=false:=Bool.eq_false_iff.mpr b
+      have same:((univ:Finset V).filter fun x=>F x=i.val ∧ B x=a)=band c (fun y=>d y=j) k\A j k:=by
+        ext x;simp only[mem_filter,mem_univ,true_and,pos,enc,b',decide_eq_false_iff_not,mem_sdiff,mem_band]
+        constructor
+        · rintro ⟨dx,cx,z⟩;exact ⟨⟨cx,dx⟩,by simpa only[dx,cx] using z⟩
+        · rintro ⟨⟨cx,dx⟩,z⟩;exact ⟨dx,cx,by simpa only[dx,cx] using z⟩
+      rw[same,card_sdiff_of_subset (sub j k),sizes,ns,lenAt];change 2*h j-h j=h j;omega
+  · intro x y g
+    by_cases eqF:F x=F y
+    · rw[if_pos eqF];apply (site_inner ..).mpr;refine ⟨c.valid g,?_⟩
+      have dx:d x=d y:=by have u:=bound x;have v:=bound y;dsimp[F]at eqF;omega
+      have fl:=flip (d y) x y dx rfl g
+      rw[dx]
+      by_cases z:x∈A (d y) (c x)
+      · have z' := fl.mp z; rw[decide_eq_true z,decide_eq_false z'];decide
+      · have z': y∈A (d y) (c y):=by by_contra v;exact z (fl.mpr v)
+        rw[decide_eq_false z,decide_eq_true z'];decide
+    · rw[if_neg eqF];by_cases lt:F x<F y
+      · rw[if_pos lt];apply (site_outer ..).mpr;apply arrow _ _ g;dsimp[F]at lt;omega
+      · rw[if_neg lt];apply (site_outer ..).mpr;apply arrow _ _ g.symm;dsimp[F]at lt eqF;omega
+
+theorem natural {V:Type} [Fintype V] (G:SimpleGraph V)(c:G.Coloring (Fin 3))(tri:G.CliqueFree 3)(t:Equiv.Perm V)
+    (ed:∀x,G.Adj x (t x))(tr:∀x,c (t x)=c x+1)(md:∀x,Fintype.card V≤3*(G.neighborSet x).ncard):
+    ∃S:Finset V,2*S.card=Fintype.card V ∧ ((G.induce (S:Set V)).edgeSet.ncard:ℝ)≤((5-Real.sqrt 13)/72)*(Fintype.card V:ℝ)^2:=by
+  obtain ⟨l,F,B,v,n,m,_⟩:=coverFit G c tri t ed tr md
+  exact graph G l F v B n m
+theorem naturalEdit {V:Type} [Fintype V] (G H:SimpleGraph V)(c:H.Coloring (Fin 3))(tri:H.CliqueFree 3)(t:Equiv.Perm V)
+    (ed:∀x,H.Adj x (t x))(tr:∀x,c (t x)=c x+1)(md:∀x,Fintype.card V≤3*(H.neighborSet x).ncard)
+    (b:800*(G.edgeSet\H.edgeSet).ncard≤Fintype.card V^2):
+    ∃S:Set V,2*S.ncard=Fintype.card V ∧ 50*(G.induce S).edgeSet.ncard≤Fintype.card V^2:=by
+  obtain ⟨l,F,B,v,n,m,k,rg⟩:=coverFit H c tri t ed tr md
+  exact edit G H l F v B n m k rg b
+
 def H1 : Prop :=
   ∀ (V:Type) [Fintype V] (G:SimpleGraph V), let n:=Fintype.card V
   G.CliqueFree 3 → 4∣n → G.Colorable 3 →
@@ -490,10 +877,12 @@ def H1 : Prop :=
   (∃τ:Equiv.Perm V,(∀v,τ (τ v)=v) ∧ ∀v,G.Adj v (τ v)) →
   (∀D:Finset V,24*D.card≤n→∃σ:Equiv.Perm {v:V//v∉D},∀v,G.Adj v.val (σ v).val) →
   (∃x y:V,x≠y ∧ n≤2*(G.neighborSet x∪G.neighborSet y).ncard) →
-  ¬(∃(H:SimpleGraph V)(l:List ℕ)(F:V→ℕ)(B:V→Fin 6),
+  ¬((∃(H:SimpleGraph V)(l:List ℕ)(F:V→ℕ)(B:V→Fin 6),
     (∀x,F x<l.length) ∧ (∀i:Fin l.length,∀a:Fin 6,((univ:Finset V).filter fun x=>F x=i.val ∧ B x=a).card=l[i]) ∧
     (∀x y,H.Adj x y↔(if F x=F y then decide ((B x).val/2≠(B y).val/2 ∧ (B x).val%2≠(B y).val%2) else if F x<F y then decide ((B y).val/2=((B x).val/2+1)%3) else decide ((B x).val/2=((B y).val/2+1)%3))=true) ∧
-    800*(G.edgeSet\H.edgeSet).ncard≤n^2) →
+    800*(G.edgeSet\H.edgeSet).ncard≤n^2) ∨ (∃(H:SimpleGraph V)(c:H.Coloring (Fin 3))(t:Equiv.Perm V),H.CliqueFree 3 ∧
+    (∀x,H.Adj x (t x)) ∧ (∀x,c (t x)=c x+1) ∧ (∀x,n≤3*(H.neighborSet x).ncard) ∧
+    800*(G.edgeSet\H.edgeSet).ncard≤n^2)) →
   (∃v,3*(G.neighborSet v).ncard<n) → ∃S:Set V,2*S.ncard+1≥n ∧ 50*(G.induce S).edgeSet.ncard≤n^2
 
 def H2 : Prop :=
@@ -507,10 +896,12 @@ def H2 : Prop :=
   (∃τ:Equiv.Perm V,(∀v,τ (τ v)=v) ∧ ∀v,G.Adj v (τ v)) →
   (∀D:Finset V,24*D.card≤n→∃σ:Equiv.Perm {v:V//v∉D},∀v,G.Adj v.val (σ v).val) →
   (∃x y:V,x≠y ∧ n≤2*(G.neighborSet x∪G.neighborSet y).ncard) →
-  ¬(∃(H:SimpleGraph V)(l:List ℕ)(F:V→ℕ)(B:V→Fin 6),
+  ¬((∃(H:SimpleGraph V)(l:List ℕ)(F:V→ℕ)(B:V→Fin 6),
     (∀x,F x<l.length) ∧ (∀i:Fin l.length,∀a:Fin 6,((univ:Finset V).filter fun x=>F x=i.val ∧ B x=a).card=l[i]) ∧
     (∀x y,H.Adj x y↔(if F x=F y then decide ((B x).val/2≠(B y).val/2 ∧ (B x).val%2≠(B y).val%2) else if F x<F y then decide ((B y).val/2=((B x).val/2+1)%3) else decide ((B x).val/2=((B y).val/2+1)%3))=true) ∧
-    800*(G.edgeSet\H.edgeSet).ncard≤n^2) →
+    800*(G.edgeSet\H.edgeSet).ncard≤n^2) ∨ (∃(H:SimpleGraph V)(c:H.Coloring (Fin 3))(t:Equiv.Perm V),H.CliqueFree 3 ∧
+    (∀x,H.Adj x (t x)) ∧ (∀x,c (t x)=c x+1) ∧ (∀x,n≤3*(H.neighborSet x).ncard) ∧
+    800*(G.edgeSet\H.edgeSet).ncard≤n^2)) →
   (∀v,n≤3*(G.neighborSet v).ncard) → ∃S:Set V,2*S.ncard+1≥n ∧ 50*(G.induce S).edgeSet.ncard≤n^2
 
 theorem main : H1 → H2 → OMA.R_Erdos128_erdos_128_R3_H1_R1_H2_R1.H1 :=by
@@ -519,10 +910,16 @@ theorem main : H1 → H2 → OMA.R_Erdos128_erdos_128_R3_H1_R1_H2_R1.H1 :=by
   by_cases near:(∃(H:SimpleGraph V)(l:List ℕ)(F:V→ℕ)(B:V→Fin 6),
     (∀x,F x<l.length) ∧ (∀i:Fin l.length,∀a:Fin 6,((univ:Finset V).filter fun x=>F x=i.val ∧ B x=a).card=l[i]) ∧
     (∀x y,H.Adj x y↔(if F x=F y then decide ((B x).val/2≠(B y).val/2 ∧ (B x).val%2≠(B y).val%2) else if F x<F y then decide ((B y).val/2=((B x).val/2+1)%3) else decide ((B x).val/2=((B y).val/2+1)%3))=true) ∧
+    800*(G.edgeSet\H.edgeSet).ncard≤n^2) ∨ (∃(H:SimpleGraph V)(c:H.Coloring (Fin 3))(t:Equiv.Perm V),H.CliqueFree 3 ∧
+    (∀x,H.Adj x (t x)) ∧ (∀x,c (t x)=c x+1) ∧ (∀x,n≤3*(H.neighborSet x).ncard) ∧
     800*(G.edgeSet\H.edgeSet).ncard≤n^2)
-  · obtain ⟨H,l,F,B,hf,fb,ar,bu⟩:=near
-    obtain ⟨S,hs,cost⟩:=edit G H l F hf B fb (fun x y h=>(ar x y).mp h) (2*l.sum) (modelDegree H l F hf B fb ar) bu
-    exact ⟨S,by omega,cost⟩
+  · rcases near with model|intrinsic
+    · obtain ⟨H,l,F,B,hf,fb,ar,bu⟩:=model
+      obtain ⟨S,hs,cost⟩:=edit G H l F hf B fb (fun x y h=>(ar x y).mp h) (2*l.sum) (modelDegree H l F hf B fb ar) bu
+      exact ⟨S,by omega,cost⟩
+    · obtain ⟨H,c,t,tf,ed,tr,md,bu⟩:=intrinsic
+      obtain ⟨S,hs,cost⟩:=naturalEdit G H c tf t ed tr md bu
+      exact ⟨S,by omega,cost⟩
   · by_cases d:∃v,3*(G.neighborSet v).ncard<n
     · exact deep V G tri even col pent oct low de fi ex ma perm pair near d
     · exact boundary V G tri even col pent oct low de fi ex ma perm pair near (fun v=>le_of_not_gt fun h=>d ⟨v,h⟩)
