@@ -2336,7 +2336,7 @@ theorem entails_iff_prov {L : FirstOrder.Language.{0,0}}
                   (termToFTerm funList ((args j).relabel (Sum.elim Empty.elim id)))) := by
               dsimp only [structToFStruct]
               rw [List.getD_eq_getElem?_getD,List.getElem?_ofFn]
-              simp only [j.isLt,dite_eq_left,Option.getD_some,Function.comp_apply]
+              simp only [j.isLt,dif_pos,Option.getD_some,Function.comp_apply]
             rw [hget,hT ρ xs hxs,Term.realize_relabel]
             congr 1;funext v;cases v with
             | inl e => exact e.elim
@@ -2541,7 +2541,7 @@ lemma stepOut_mono {isHyp₁ isHyp₂ : FForm→Bool}
   | hyp q =>
       simp only [stepOut] at h ⊢
       split_ifs at h with hb
-      · cases h;rw [ite_eq_left (hm _ hb)]
+      · cases h;rw [if_pos (hm _ hb)]
   | propK _ _ => exact h
   | propS _ _ _ => exact h
   | dne _ => exact h
