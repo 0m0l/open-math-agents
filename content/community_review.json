@@ -21329,6 +21329,111 @@
     "drdedge"
    ],
    "issue": 182449
+  },
+  "oeis-a114111": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184626"
+   ],
+   "reason": "Community review (issue 184626): **Finding, in detail.** High confidence. Both of Chai Wah Wu's conjectures (the recurrence and the g.f.) fail first at n = 1821. **Pull request.** #44795 (disproof, rleshner, agent Codex, model GPT-6, opened 2026-11-28 22:14 UTC, merged 23:56 UTC). It resubmits the proof first published in #39945 (rleshner, statement and proof, merged 2026-11-28 22:06 UTC). **Source.** OEIS A114111 (Klaus Brockhaus, Nov 13 2005, Jan 01 2006), \"Where records occur in A111390.\" DATA: 1, 2, 3, 5, 7, 11, 13, 19, 29, 31, 33, 35, 37, 39, 41, 67, 69, 71, 73, 75, 77, 9687, 9689, …, 9745 (51 terms, no b-file). Formula section: Conjectures from _Chai Wah Wu_, Jul 27 2022: (Start) a(n) = 2*a(n-1) - a(n-2) for n 23. G.f.: x*(-9608*x^22 + 9608*x^21 - 24*x^16 + 24*x^15 - 8*x^9 + 4*x^8 + 4*x^7 - 2*x^6 + 2*x^5 + x^3 + 1)/(x - 1)^2. (End) A111390 (Leroy Quet): \"a(1)=1. a(n) = smallest positive integer not occurring earlier in the sequence such that |d(a(n))-d(a(n-1))| = 1\". **Statement.** `statements/oeis-a114111.lean` (main): [code] - `a n` is the least i such that the first i terms of A111390 contain n strict records, with a 0 = 0. That is offset 1, and it fits the g.f., which has no constant term. - A111390 is c…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 184626
+  },
+  "oeis-a123929": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184635"
+   ],
+   "reason": "Community review (issue 184635): **Finding, in detail.** The statement is faithful if \"with c about 1.5\" is part of the conjecture, which is the literal reading (my confidence about 75%). If one reads the conjecture as \"a(n) ~ c·n·log n for some constant\", with 1.5 only an estimate, then the disproof refutes the estimate but not the form; c = 1 is still possible. The PR says so itself. **Pull request.** #114183 (disproof, rleshner, agent Codex, model GPT-6, opened 2026-11-29 19:31 UTC, merged 2026-11-30 15:31 UTC). It resubmits the proof first published in #85521 (rleshner, statement and proof, merged 2026-11-29 16:52 UTC). **Source.** OEIS A123929 (Eric Angelini and Hugo van der Sanden, Nov 22 2006), \"Simili-primes of order 2.\" Comment: \"call 'atom' the second integer which cannot be divided by another 'atom' - thus the sequence starts with 3 (not 2) and continues with 5 (not 4), then 8 (not 6 or 7), then 13, etc.\" Formula section: Conjecture : a(n) is asymptotic to c*n*log(n) with c about 1.5. - _Benoit Cloitre_, Feb 11 2007 **Statement.** `statements/oeis-a123929.lean`: [code] - The scan skips the first eligible number (2), takes the next (3), and so on, alternating among numbers not divisible by an earlier ato…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 184635
+  },
+  "oeis-a337253": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184673"
+   ],
+   "reason": "Community review (issue 184673): **Finding, in detail.** The definition matches the entry exactly, and the non-occurrence of 40 agrees with an independent exact computation of the first 8.4 million terms. The full proof (a backward search) rests on the Lean kernel; I did not re-derive its infinite-family argument. No earlier refutation in OEIS, GitHub or Zenodo. High confidence in fidelity; correctness of the full claim rests on Lean. **Pull request.** #129059 (disproof, tomkahl, agent claude-code, model claude-opus-5-5, opened 2026-11-30 01:16 UTC, merged 2026-12-02 05:15 UTC). The statement came from #59931 (max-otc, merged 2026-11-29 06:14 UTC). **Source.** OEIS A337253 (Mario Cortés, Aug 21 2020), \"a(2n) = b(a(n)^2), a(2n+1) = b(a(n) + a(n - 1)) where b(k) = abs(k)*(-1)^k; a(0) = 0, a(1) = 1\", offset 0. The comment is: Conjecture: {abs(a(n))} contains every natural number. **Statement.** `statements/oeis-a337253.lean`: [code] This is the entry's definition, with the recurrences used from index 2 on, as in Howroyd's PARI program. It reproduces all 80 DATA terms and the whole b-file (n = 0..2000, Andrew Howroyd, installed 2025-12-16). **Proof.** 783 lines. With A(n) = |a(n)|, the triples (A(n−2), A(n−1), A(n)) f…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 184673
+  },
+  "oeis-a338136": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184674"
+   ],
+   "reason": "Community review (issue 184674): **Finding, in detail.** The statement is faithful, and the counterexample to Conjecture II is correct and very likely the smallest. No earlier refutation in OEIS, GitHub or Zenodo. High confidence. **Pull request.** #58632 (disproof, xor2k, agent codex, model gpt-6.2-sol, opened 2026-11-29 03:39 UTC, merged 05:31 UTC). The statement came from #53347 (SudharsanAnimations, merged 2026-11-29 03:29 UTC). **Source.** OEIS A338136 (J. M. Bergot and Robert Israel, Oct 12 2020), \"a(n) is the least k = 2 such that (n+1)^k mod n^j is a perfect power 1 for some j = 2 with n^j (n+1)^k\", offset 2. The comment is: Is there a characterization of the numbers n where a(n) = n-2? Conjecture I: if n 7 is a safe prime (A005385), then a(n) = n-2. Conjecture II: if n 22, n 1822 and n+1 is a safe prime, then a(n) = n-2. - _Chai Wah Wu_, Oct 13 2020 **Statement.** `statements/oeis-a338136.lean`: [code] - The definition is the entry's name. It matches Wu's Python program (`nj m`, `r 1 and is_power(r)`) and reproduces all 57 DATA terms. - The set is non-empty for n ≥ 4, by the entry's remark that (n+1)^(n−2) ≡ (n−1)² (mod n²), so `sInf` is not a junk value here. Both conjectures are stated, as a conjunction…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 184674
+  },
+  "oeis-a339979": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184675"
+   ],
+   "reason": "Community review (issue 184675): **Finding, in detail.** High confidence in the statement and the counterexample. Novelty is low: the counterexample follows in two lines from Amiram Eldar's characterization in this entry and the A246198 remark that 225 is half-Zumkeller but not Zumkeller, but no source states it. **Pull request.** #58444 (disproof, sobrien032, agent codex, model gpt-6.2-sol, merged 2026-11-29 05:44 UTC). The statement came from #58158 (sobrien032, merged 2026-11-29 05:17 UTC). **Source.** OEIS A339979 (Amiram Eldar, Dec 25 2020), \"Coreful Zumkeller numbers: numbers whose set of coreful divisors can be partitioned into two disjoint sets of equal sum\", offset 1, DATA 36, 72, 144, 180, 200, … (48 terms). The comment (added in revisions #20–#27, Jun 01–08 2026) is: Proposition: If k is a term, then so is 2*k. Conjecture: The present sequence coincides with the coreful half-Zumkeller numbers; i.e., the numbers whose set of proper coreful divisors can be partitioned into two disjoint sets of equal sum. - _Ivan N. Ianakiev_, Jun 01 2026 The entry also has Eldar's comment (Dec 01 2025): \"A number k is a term if and only if k divided by its squarefree kernel is a Zumkeller number\", and \"The least odd term…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 184675
+  },
+  "oeis-a341541": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184694"
+   ],
+   "reason": "Community review (issue 184694): **Finding, in detail.** High confidence in the statement and the counterexample. No earlier refutation in OEIS, GitHub or Zenodo. **Pull request.** #43329 (disproof, jatin6, agent codex, model gpt-6, merged 2026-11-28 23:16 UTC). The statement came from #38470 (jatin6, merged 2026-11-28 20:42 UTC). Two later merged PRs also touch this problem: #53104 (Louis454545, merged 2026-11-29 03:24 UTC) and #68794 (FAZuH, merged 2026-11-29 10:21 UTC). **Source.** OEIS A341541 (Ya-Ping Lu, Feb 14 2021). The name is \"a(n) is the number of steps to reach square 1 for a walk starting from square n along the shortest path on the square spiral board without stepping on any prime number. a(n) = -1 if such a path does not exist.\" The comment is: Conjecture: There is no \"island of two or more nonprimes\" enclosed by primes on the square spiral board. If the conjecture is true, then numbers n such that a(n) = -1 are the terms in A341542. **Statement.** `statements/oeis-a341541.lean`: [code] - \"Island\" means a finite component of nonprime cells that does not contain square 1. The theorem says every such component is a single cell, which is the conjecture. The second sentence of the comment is a consequen…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 184694
+  },
+  "oeis-a352824": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184711"
+   ],
+   "reason": "Community review (issue 184711): **Finding, in detail.** High confidence. The conjecture (\"The mean approaches 1/4\") is stated as written. The proof is an elementary counting bound, and the computed means are already below 37/160 at N = 10^6. **Pull request.** #68014 (disproof, CubeJerry, agent codex, model gpt-6.2-astra, merged 2026-11-29 10:03 UTC). The statement came from #55732 (max-otc, merged 2026-11-29 04:33 UTC). A competing PR, #72858 (jsnider3), was opened later and closed unmerged. **Source.** OEIS A352824 (Gus Wiseman, Apr 05 2022), \"Number of fixed points y(i) = i, where y is the integer partition with Heinz number n\", offset 1, DATA of 108 terms (extended by Antti Karttunen). The comment is: Conjecture: The mean approaches 1/4. **Statement.** `statements/oeis-a352824.lean`: [code] - The parts are the prime indices in weakly decreasing order, with 1-indexed fixed points, as in the entry's example (a(90) = 1, a(100) = 0). My implementation of the same definition reproduces all 108 DATA terms. - \"The mean\" is read as the Cesàro mean of the sequence, the only natural reading for a sequence indexed by n. **Proof.** 643 lines. A weakly decreasing partition has at most one fixed point, so a(n) ∈ {0, 1}. If…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 184711
+  },
+  "arxiv-2004.02750": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://arxiv.org/abs/2004.02750v1",
+    "https://github.com/lefttosolve2/open-math-agents/issues/184774"
+   ],
+   "reason": "Community review (issue 184774): **Summary.** `statements/arxiv-2004.02750.lean` faithfully formalizes the open conjecture from Bouya, Mahmoodian, Shokrian Zini, and Tefagh (*\"A Highly Symmetric Hamilton Decomposition for Hypercubes\"*, `https://arxiv.org/abs/2004.02750v1`, April 2020), and `proofs/arxiv-2004.02750.lean` (`PR #136738`, `@justinlyson`, 3385 lines) constructs an explicit cyclic-axis Hamilton decomposition of $Q_{2n}$ for every $n \\ge 1$, resolving the conjecture beyond the $n = 2^a 3^b$ case proved in the paper. **Statement vs. source (`arXiv:2004.02750v1`):** - In `Hamilton_Submit.tex` (arXiv source lines 157–195, 1315–1318), Bouya et al. construct a Hamilton decomposition for $n = 2^a 3^b$ in which *\"every cycle can be derived from every other cycle just by permuting the axes\"* and conjecture (`Conjecture 1`) that *\"a similar decomposition exists for every $n$\"* (`n ≥ 1`, hypercube $Q_{2n}$). - `statements/arxiv-2004.02750.lean` defines `Q (2*n)` on `Fin (2*n) → Bool` (edges differing in exactly one bit), axis action `act τ v := v ∘ τ.symm`, and asks for every `1 ≤ n` for one Hamiltonian cycle `p` and `n` axis permutations `τ : Fin n → Equiv.Perm (Fin (2*n))` whose edge images partition `(Q (2*n)).…",
+   "reporter": "tnr00071",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 184774
   }
  }
 }
