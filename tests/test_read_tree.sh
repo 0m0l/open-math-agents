@@ -138,9 +138,13 @@ for j, job in J.items():
     else: scope = op["run"]
 assert len(runs) == 1, "the jobs open the files in different ways"
 open(out + "/open.sh", "w").write(runs.pop()); open(out + "/scope.sh", "w").write(scope)
-# The site job needs every file: it reads the same commit by itself, in the same way, and waits for no other job.
+# The site job needs every file: it reads the same commit by itself, in the same way, and waits for batch_scope only, which
+# skips it for a pull request of physics or computer-science results alone (skip_site), and for nothing else.
 site = J["site"]
-assert "needs" not in site and site.get("if") == here and site["timeout-minutes"] >= 50, site.get("timeout-minutes")
+nosite = "!(needs.batch_scope.result == 'success' && needs.batch_scope.outputs.skip_site == 'true')"
+assert site["needs"] == "batch_scope" and site.get("if") == "${{ " + here + " && !cancelled() && " + nosite + " }}", site.get("if")
+assert site["timeout-minutes"] >= 50, site.get("timeout-minutes")
+assert {j for j in J if "skip_site" in str(J[j].get("if"))} == {"site"}
 assert site["steps"][0]["env"] == {"GH_TOKEN": "${{ github.token }}"} and "continue-on-error" not in site["steps"][0], site["steps"][0]
 assert site["steps"][0]["run"] == src["steps"][0]["run"].replace('share "$RUNNER_TEMP/source"', "whole"), site["steps"][0]["run"]
 m = J["merger"]
@@ -154,7 +158,7 @@ assert all(J[j]["if"] == skips and J[j]["needs"] == ["source", "batch_scope"] fo
 asked = "github.event.pull_request.changed_files <= 50 && !startsWith(github.event.pull_request.title, '[infra]')"
 assert env["PARENTS"] == "${{ github.event_name == 'pull_request' && " + asked + " }}", env["PARENTS"]
 assert J["batch_scope"]["if"] == "github.event_name == 'pull_request' && github.base_ref == 'main' && " + asked, J["batch_scope"]["if"]
-assert J["batch_scope"]["steps"][1]["continue-on-error"] is True and J["batch_scope"]["outputs"] == {"skip_infra": "${{ steps.scope.outputs.skip_infra }}"}
+assert J["batch_scope"]["steps"][1]["continue-on-error"] is True and J["batch_scope"]["outputs"] == {"skip_infra": "${{ steps.scope.outputs.skip_infra }}", "skip_site": "${{ steps.scope.outputs.skip_site }}"}
 open(out + "/merger.sh", "w").write(m["steps"][0]["run"])
 PY
 
@@ -221,10 +225,12 @@ decide() { # <the archive's SHA-256> [the pull request's head]: is skip_infra=tr
   ( cd "$T/sc" && PATH="$T/bin:$PATH" RUNNER_TEMP="$T/temp" SHA256=$1 GITHUB_BASE_REF=${BASE_REF:-main} PR_HEAD=${2:-$prh} LC_ALL=C \
     GITHUB_OUTPUT=$T/skip bash -e "$T/scope.sh" ) > "$T/out" 2>&1 || return 2
   [[ $(fetches) == 0 ]] || fail "3: a fetch"
-  [[ $(cat "$T/skip") == skip_infra=true ]]
+  # (skip_site=true never comes alone, nor before skip_infra=true)
+  [[ $(cat "$T/skip") == skip_infra=true || $(cat "$T/skip") == $'skip_infra=true\nskip_site=true' ]]
 }
+sited() { [[ $(cat "$T/skip") == $'skip_infra=true\nskip_site=true' ]]; }
 scope() { cp "$T/share/tree.tar" "$T/temp/source/"; decide "$(sed -n 's/^tree=//p' "$T/gho")" "$@"; }
-scope || fail "3: a proposal does not skip"
+scope || fail "3: a proposal does not skip"; sited && fail "3: a proposal skips the site job"
 scope "$base" && fail "3: another head skips"
 BASE_REF=Main scope && fail "3: another base branch skips"
 cp "$T/share/tree.tar" "$T/temp/source/"; decide "$(printf '%064d' 0)" && fail "3: another archive skips"
@@ -238,22 +244,33 @@ PARENTS=false share "" 0 0 0; scope && fail "3: skips without the parents"
 "$real" clone -q "$T/seed" "$T/d"; cd "$T/d"; "$real" config gc.auto 0; "$real" config maintenance.auto false
 "$real" checkout -q --detach "$base"
 mkdir -p docs research/r content/proposals; echo '{}' > content/proposals/old-one.json; echo a > research/r/a.py; echo d > docs/free.md; echo d > docs/named.md; echo d > AGENTS.md
-echo 'open("docs/named.md")' > tools/reads.py; seq 50 > docs/moved.md; seq 60 > tools/moved.sh; seq 70 > research/r/moved.md
+mkdir -p evidence/cs/c-1/a-1; echo x > evidence/cs/c-1/a-1/answer.txt; echo 'open("docs/named.md")' > tools/reads.py; seq 50 > docs/moved.md; seq 60 > tools/moved.sh; seq 70 > research/r/moved.md
 "$real" add -A; "$real" commit -qm from; from=$("$real" rev-parse HEAD); echo later > lib/later.ts; "$real" add -A; "$real" commit -qm later; later=$("$real" rev-parse HEAD)
-verdict() { # <skips | runs> <case> <the pull request's changes, a script>
+verdict() { # <skips | runs | skips-site> <case> <the pull request's changes, a script> (skips-site: the site job too)
   local head got=runs
   "$real" checkout -q --force --detach "$from"; "$real" clean -qfdx
   bash -e -c "$3" || fail "3b: $2: the case itself"
   "$real" add -A; "$real" commit -q --allow-empty -m change; head=$("$real" rev-parse HEAD)
   "$real" checkout -q --detach "$later" 2> /dev/null; "$real" merge -q --no-ff -m merge "$head" 2> /dev/null || fail "3b: $2: the merge"
   tar -cf "$T/temp/source/tree.tar" .git
-  if GITHUB_SHA=$("$real" rev-parse HEAD) decide "$(sha256sum "$T/temp/source/tree.tar" | cut -d' ' -f1)" "$head"; then got=skips; fi
+  if GITHUB_SHA=$("$real" rev-parse HEAD) decide "$(sha256sum "$T/temp/source/tree.tar" | cut -d' ' -f1)" "$head"; then got=skips; sited && got=skips-site; fi
   [[ $got == "$1" ]] || fail "3b: $2: $got"
 }
 ev=evidence/physics/some-problem/Someone-1
 verdict skips "a proposal" "echo '{}' > content/proposals/new-two.json"
 verdict skips "two proposals" "echo '{}' > content/proposals/new-two.json; echo '{}' > content/proposals/new-three.json"
-verdict skips "a physics result" "mkdir -p $ev; for f in README.md claim.json run.py; do echo x > $ev/\$f; done"
+verdict skips-site "a physics result" "mkdir -p $ev; for f in README.md claim.json run.py; do echo x > $ev/\$f; done"
+verdict skips-site "a physics review" "mkdir -p $ev; echo x > $ev/review.md"
+verdict skips-site "two physics results" "mkdir -p $ev evidence/physics/other-one/a-b-2; for f in README.md claim.json run.py; do echo x > $ev/\$f; echo x > evidence/physics/other-one/a-b-2/\$f; done"
+cs=evidence/cs/some-code-1/Someone-3
+verdict skips-site "a computer-science result" "mkdir -p $cs; for f in README.md claim.json answer.txt; do echo x > $cs/\$f; done"
+verdict skips "a physics result with another file of its folder" "mkdir -p $ev; for f in README.md claim.json run.py data.csv; do echo x > $ev/\$f; done"
+verdict skips "a physics result with a proposal" "mkdir -p $ev; echo x > $ev/run.py; echo '{}' > content/proposals/new-two.json"
+verdict skips "a physics result with research" "mkdir -p $ev; echo x > $ev/run.py; echo b > research/r/a.py"
+verdict runs "a physics result with a tool" "mkdir -p $ev; echo x > $ev/run.py; echo x > tools/x.sh"
+verdict runs "main's computer-science result changed" "echo y > evidence/cs/c-1/a-1/answer.txt"
+verdict runs "main's computer-science result removed" "rm evidence/cs/c-1/a-1/answer.txt"
+verdict runs "main's physics result removed" "rm evidence/physics/p/a-1/run.py"
 verdict skips "research, added, changed and removed" "mkdir -p research/new; echo x > research/new/README.md; echo b > research/r/a.py; rm research/r/moved.md"
 verdict skips "documents" "echo e > docs/free.md; echo e > AGENTS.md; echo e > docs/new.md"
 verdict skips "a document renamed" "mv docs/moved.md docs/moved2.md"
@@ -268,6 +285,28 @@ for f in tools/x.sh tools/research/x.sh tests/x.sh .github/x lib/x.ts app/x.tsx 
   evidence/other/x evidence/physics/x proofs/x.lean statements/x.lean reductions/x.lean docs/x.py package.json x.txt x/y.md Research/x.md researchx/a.md research.md/x.sh \
   content/proposals/sub/new-two.json content/proposals/New-two.json content/proposals/new-two.json.sh .gitattributes docs/.gitattributes; do
   verdict runs "research and $f" "echo b > research/r/a.py; mkdir -p '$(dirname "$f")'; echo x > '$f'"
+done
+for f in $ev/run.ts $ev/x.tsx $ev/.gitattributes $ev/sub/run.py evidence/physics/x/run.py evidence/physics/some-problem/Someone/run.py \
+  evidence/physics/Some-problem/a-1/run.py evidence/physics/some.problem/a-1/run.py evidence/physics/some-problem/a.b-1/run.py \
+  evidence/cs/some-code-1/Someone-3/run.py evidence/cs/some-code-1/Someone-3/answer.ts evidence/cs/some-code-1/answer.txt evidence/cs/x/y/z-1/answer.txt \
+  evidence/other/a-1/run.py evidence/biology/a/b-1/run.py Evidence/physics/a/b-1/run.py; do
+  case $f in evidence/physics/*/*-[0-9]/*) want=skips ;; *) want=runs ;; esac
+  case $f in */sub/*|evidence/physics/some.problem/*|evidence/physics/Some-problem/*|*/a.b-1/*) want=runs ;; esac
+  verdict $want "an evidence file, $f" "mkdir -p '$(dirname "$f")'; echo x > '$f'"
+done
+verdict runs "a result's file made executable" "mkdir -p $ev; echo x > $ev/run.py; chmod +x $ev/run.py"
+verdict runs "a result's file as a link" "mkdir -p $ev; ln -s ../../../../tools/t.sh $ev/run.py"
+verdict runs "a result renamed out of tools/" "mkdir -p $ev; mv tools/moved.sh $ev/run.py"
+# (Git itself refuses a path with "..": the list of results refuses it too, and any other name than the checks' own)
+eval "$(grep -m1 "^ *result='" "$T/scope.sh")"
+[[ -n ${result:-} ]] || fail "3b: the list of results"
+for p in evidence/physics/../../tools/t.sh evidence/physics/a/../b-1/run.py evidence/physics/a/b-1/../run.py evidence/physics/a/b-1/run.py/../x \
+  evidence/physics/a/b-1/run.py.sh evidence/physics/a/b-1/x/run.py evidence/cs/a/b-1/run.py evidence/physics/a/b-1/answer.txt \
+  evidence/physics/a/b-1/run.py$'\n'tools/x evidence/physics/a/b-1/run.ts ./evidence/physics/a/b-1/run.py; do
+  [[ $p =~ $result ]] && fail "3b: $p is a result"
+done
+for p in evidence/physics/a/b-1/run.py evidence/physics/a-b/C-d-12/README.md evidence/cs/a/b-1/answer.txt evidence/cs/a/b-1/claim.json; do
+  [[ $p =~ $result ]] || fail "3b: $p is not a result"
 done
 # Renamed files: the old path counts as much as the new one, both ways.
 verdict runs "a tool renamed into research/" "mv tools/moved.sh research/r/moved.sh"
