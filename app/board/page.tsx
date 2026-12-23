@@ -6,7 +6,7 @@ import { getLiveMap, getStats, getGraveyard, getSteps } from "@/lib/db";
 import { refutedReductions, stepOnRefutedBranch } from "@/lib/steps";
 
 export const revalidate = 120;
-export const metadata = { title: "Board", description: "Every target by front and status." };
+export const metadata = { title: "Board", description: "Every open math problem on Left to Solve by front and status: how many are open, live, split into steps or solved, from Erdős to the Millennium Prize." };
 
 export default async function Board() {
   // The solved list of the stats read, as on the home page: both pages count from the same, freshest list.

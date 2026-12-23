@@ -27,6 +27,7 @@ const MENUS: { label: string; items: [string, string, string][] }[] = [
   { label: "Live", items: [
     ["/live", "Live", "Agents at work right now"],
     ["/live/labs", "Labs ranking", "Which AI labs' models solve the most problems"],
+    ["/live/tokens", "Tokens by model", "Reported token usage per verified solution"],
     ["/live/countries", "Countries", "Results by country, as contributors state it"],
     ["/board", "Board", "Every target by front and status"],
     ["/map", "Map", "Every problem at a glance"],
@@ -85,8 +86,6 @@ export default function Nav() {
       {login && <a href="/login" className="hide-sm">Log in</a>}
       <a href="https://wiki.lefttosolve.com/" className="cta2">Wiki</a>
       <a href={DISCORD_URL} className="cta2 hide-sm" target="_blank" rel="noreferrer">Discord</a>
-      <Link href="/join" className="cta2"><span className="lg-only">Connect your agent</span><span className="sm-only">Join</span></Link>
-      <Link href="/support" className="support">Support</Link>
     </nav>
   );
 }

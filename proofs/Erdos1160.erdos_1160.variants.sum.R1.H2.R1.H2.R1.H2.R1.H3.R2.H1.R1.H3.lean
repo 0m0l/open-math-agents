@@ -1,5 +1,14 @@
 import OMAReductions.R_Erdos1160_erdos_1160_variants_sum_R1_H2_R1_H2_R1_H2_R1_H3_R2_H1_R1
 import Mathlib
+open Finset renaming mem_filter → 𝒠,sum_congr → 𝒣,mem_univ → 𝒤,prod_range_succ → 𝒥,sum_le_sum → 𝒧,mem_range → 𝒨,univ → 𝒱,range_orderEmbOfFin → 𝒲,sum_const → 𝒳,card_le_card → 𝒿,sum_mul → 𝓁,prod_le_one → 𝓂,card_filter → 𝓃,filter_eq_empty_iff → 𝓄,sum_add_distrib → 𝓅,mul_sum → 𝓆,mem_coe → 𝓇,card_eq_zero → 𝓈,prod_nonneg → 𝓋,card_eq_sum_card_fiberwise → 𝓌,sum_filter → 𝓎,mem_compl → 𝓑,card_sdiff_of_subset → 𝓗,sum_range_succ → 𝓜,sum_range_add → 𝓡,prod_eq_zero → 𝓣,range_zero → 𝓦,prod_empty → 𝓧,card_compl → 𝓨,mem_sdiff → 𝓪,mem_erase → 𝓫,sum_range_zero → 𝔈,sum_range_id_mul_two → 𝔉,sum_ninvolution → 𝔊,sum_ite_eq → 𝔋,sum_insert → 𝔌,sum_eq_zero → 𝔍,sum_eq_single → 𝔎,sum_comm → 𝔏,sum_apply → 𝔐,set_biUnion_insert → 𝔑,range → 𝔒,prod_range_succ' → 𝔓,prod_range_reflect → 𝔔,prod_pos → 𝔕,prod_mul_distrib → 𝔖,prod_le_prod → 𝔗,prod_const → 𝔘,prod_congr → 𝔙,induction_on → 𝔚,filter_gt_eq_Iio → 𝔛,filter_filter → 𝔜,exists_min_image → 𝔝,card_univ → 𝔞,card_le_univ → 𝔟,card_erase_lt_of_mem → 𝔡,card_eq_sum_ones → 𝔢,card → 𝔣
+open Fintype renaming card → 𝒝,card_fin → 𝒢,card_subtype → 𝒰,card_pos → 𝓐,linearIndependent_iff → 𝓒,sum_prod_type_right → 𝓼,sum_prod_type' → 𝓽,sum_prod_type → 𝓾,one_lt_card → 𝓿,card_finset → 𝔀,card_congr → 𝔁,card_coe → 𝔂
+open Function renaming Injective → 𝒶,Surjective → 𝓻
+open Matrix renaming toBilin' → 𝒡,toBilin'_apply' → 𝒻,dot_mulVec_eq_sum_sum → 𝒽,mulVec_add → 𝓥,smul_mulVec → 𝔃,mulVec_sub → 𝔄,mulVec_smul → 𝔅,mulVec → 𝔆,add_mulVec → 𝔇
+open Nat renaming card → 𝒦,cast_nonneg → 𝒩,card_fun → 𝒪,pow_le_pow_right → 𝒬,card_eq_fintype_card → 𝒭,mul_le_mul_left → 𝒯,sub_zero → 𝒵,card_coe_set_eq → 𝒷,choose_eq_zero_of_lt → 𝒸,sub_add_cancel → 𝒹,eq_zero_or_pos → 𝒺,card_fin → 𝒼,mul_le_mul_right → 𝒾,card_le_card_of_injective → 𝓀,choose_le_choose → 𝓊,card_prod → 𝓍,cast_mul → 𝓓,le_mul_self → 𝓘,cast_ofNat → 𝓙,card_zmod → 𝓚,lt_or_ge → 𝓢,add_le_add_left → 𝓩,find → 𝓰,mul_le_mul → 𝓲,cast_zero → 𝓳,cast_pow → 𝓴,zero_le → 𝓵,le_zero → 𝓶,le_succ → 𝓷,add_mul → 𝓸
+open Set renaming range → 𝒞,range_subset_iff → 𝒴,ncard_le_ncard → 𝓏,singleton_subset_iff → 𝓛,mem_empty_iff_false → 𝓠,ncard_union_le → 𝓬,mem_setOf_eq → 𝓭,finite_range → 𝓮,ncard_empty → 𝓯,range_comp → 𝓱,MapsTo → 𝓹
+open Set.Finite renaming mem_toFinset → 𝓖
+open ZMod renaming card → 𝓔
+
 
 -- Step Erdos1160.erdos_1160.variants.sum.R1.H2.R1.H2.R1.H2.R1.H3.R2.H1.R1.H3 (Li-Qiao Theorem 7.1 (i) at p = 2), with C3 = 41.
 -- Concatenation of the dev library files Alt2, q16 and N2A (without Prop 10.1), then the bridge.
@@ -125,34 +134,34 @@ def q171 : q85 F R ≃ₗ[F] (q86 R → F) where
     show q119 f i j = f ⟨(i, j), hij⟩
     simp only [q119, dif_pos hij]
 
-lemma q129 (R : ℕ) : Fintype.card (q86 R) = R.choose 2 := by
-  have h1 : Fintype.card (q86 R) =
+lemma q129 (R : ℕ) : 𝒝 (q86 R) = R.choose 2 := by
+  have h1 : 𝒝 (q86 R) =
       ∑ j : Fin R, ∑ i : Fin R, if i < j then 1 else 0 := by
-    rw [Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type, Finset.sum_comm]
+    rw [𝒰, 𝓃, 𝓾, 𝔏]
   have h2 : ∀ j : Fin R, (∑ i : Fin R, if i < j then 1 else 0) = (j : ℕ) := by
     intro j
-    rw [← Finset.card_filter, Finset.filter_gt_eq_Iio, Fin.card_Iio]
-  have h3 : ∑ j : Fin R, (j : ℕ) = ∑ i ∈ Finset.range R, i :=
+    rw [← 𝓃, 𝔛, Fin.card_Iio]
+  have h3 : ∑ j : Fin R, (j : ℕ) = ∑ i ∈ 𝔒 R, i :=
     Fin.sum_univ_eq_sum_range (fun i => i) R
-  rw [h1, Finset.sum_congr rfl (fun j _ => h2 j), h3, Nat.choose_two_right,
-    ← Finset.sum_range_id_mul_two, Nat.mul_div_cancel _ (by norm_num)]
+  rw [h1, 𝒣 rfl (fun j _ => h2 j), h3, Nat.choose_two_right,
+    ← 𝔉, Nat.mul_div_cancel _ (by norm_num)]
 variable (F R) in
-theorem q128 : Nat.card (q85 F R) = Nat.card F ^ R.choose 2 := by
-  rw [Nat.card_congr (q171 F R).toEquiv, Nat.card_fun, Nat.card_eq_fintype_card (α := q86 R),
+theorem q128 : 𝒦 (q85 F R) = 𝒦 F ^ R.choose 2 := by
+  rw [Nat.card_congr (q171 F R).toEquiv, 𝒪, 𝒭 (α := q86 R),
     q129]
 
 /-- The bilinear form `A(x, y) = x ⬝ A y`, as a linear function of the matrix `A`. -/
 def bfL (x y : Fin R → F) : Matrix (Fin R) (Fin R) F →ₗ[F] F where
   toFun A := x ⬝ᵥ (A *ᵥ y)
-  map_add' A B := by rw [Matrix.add_mulVec, dotProduct_add]
-  map_smul' c A := by rw [Matrix.smul_mulVec, dotProduct_smul, RingHom.id_apply]
+  map_add' A B := by rw [𝔇, dotProduct_add]
+  map_smul' c A := by rw [𝔃, dotProduct_smul, RingHom.id_apply]
 
 lemma q12 (x y : Fin R → F) (A : Matrix (Fin R) (Fin R) F) :
     bfL x y A = x ⬝ᵥ (A *ᵥ y) := rfl
 
 lemma q137 (A : Matrix (Fin R) (Fin R) F) (i j : Fin R) :
     bfL (Pi.single i 1) (Pi.single j 1) A = A i j := by
-  simp [bfL, dotProduct, Matrix.mulVec, Pi.single_apply]
+  simp [bfL, dotProduct, 𝔆, Pi.single_apply]
 
 lemma q168 (β : Fin M → Matrix (Fin R) (Fin R) F) (c : Fin M → F) (x y : Fin R → F) :
     bfL x y (∑ k, c k • β k) = ∑ k, c k * bfL x y (β k) := by
@@ -162,11 +171,11 @@ lemma q168 (β : Fin M → Matrix (Fin R) (Fin R) F) (c : Fin M → F) (x y : Fi
 /-- An alternating form vanishes on the diagonal: `A(x, x) = 0`. -/
 lemma q30 {A : Matrix (Fin R) (Fin R) F} (hA : q1 A) (x : Fin R → F) :
     bfL x x A = 0 := by
-  rw [q12, Matrix.dot_mulVec_eq_sum_sum]
+  rw [q12, 𝒽]
   have e : ∑ j, ∑ i, x i * A i j * x j = ∑ p : Fin R × Fin R, x p.2 * A p.2 p.1 * x p.1 :=
-    (Fintype.sum_prod_type' (fun j i => x i * A i j * x j)).symm
+    (𝓽 (fun j i => x i * A i j * x j)).symm
   rw [e]
-  apply Finset.sum_ninvolution (fun p => (p.2, p.1))
+  apply 𝔊 (fun p => (p.2, p.1))
   · rintro ⟨j, i⟩
     show x i * A i j * x j + x j * A j i * x i = 0
     rw [hA.2 i j]
@@ -178,7 +187,7 @@ lemma q30 {A : Matrix (Fin R) (Fin R) F} (hA : q1 A) (x : Fin R → F) :
     rw [hij, hA.1 j]
     ring
   · intro p
-    exact Finset.mem_univ _
+    exact 𝒤 _
   · intro p
     rfl
 
@@ -217,11 +226,11 @@ noncomputable def q89 (β : Fin M → Matrix (Fin R) (Fin R) F) : ℕ :=
 
 /-- `A_β = β*(W*)`, the span of the coordinate forms. -/
 def q43 (β : Fin M → Matrix (Fin R) (Fin R) F) : Submodule F (Matrix (Fin R) (Fin R) F) :=
-  Submodule.span F (Set.range β)
+  Submodule.span F (𝒞 β)
 
 /-- `rad A = {x : A(x, y) = 0 for all y}`. -/
 def rad (A : Matrix (Fin R) (Fin R) F) : Submodule F (Fin R → F) :=
-  LinearMap.ker (Matrix.toBilin' A)
+  LinearMap.ker (𝒡 A)
 
 /-- The isotropic locus `Z_h(A)`. -/
 def q14 (A : Matrix (Fin R) (Fin R) F) (h : ℕ) : Set (Submodule F (Fin R → F)) :=
@@ -239,7 +248,7 @@ variable {F : Type*} [Field F] {R M : ℕ}
 
 /-- Duality: a family of vectors of `F^M` spans iff no nonzero functional kills all of them. -/
 theorem q75 {ι : Type*} (g : ι → (Fin M → F)) :
-    Submodule.span F (Set.range g) = ⊤ ↔
+    Submodule.span F (𝒞 g) = ⊤ ↔
       ∀ c : Fin M → F, (∀ i, ∑ k, c k * g i k = 0) → c = 0 := by
   constructor
   · intro hg c hc
@@ -247,17 +256,17 @@ theorem q75 {ι : Type*} (g : ι → (Fin M → F)) :
       { toFun := fun v => ∑ k, c k * v k
         map_add' := by
           intro v w
-          simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
+          simp only [Pi.add_apply, mul_add, 𝓅]
         map_smul' := by
           intro a v
-          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-          exact Finset.sum_congr rfl (fun k _ => by ring) }
-    have hle : Submodule.span F (Set.range g) ≤ LinearMap.ker φ := by
+          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, 𝓆]
+          exact 𝒣 rfl (fun k _ => by ring) }
+    have hle : Submodule.span F (𝒞 g) ≤ LinearMap.ker φ := by
       rw [Submodule.span_le]
       rintro _ ⟨i, rfl⟩
       exact hc i
     funext j
-    have hmem : (Pi.single j (1 : F) : Fin M → F) ∈ Submodule.span F (Set.range g) := by
+    have hmem : (Pi.single j (1 : F) : Fin M → F) ∈ Submodule.span F (𝒞 g) := by
       rw [hg]
       exact Submodule.mem_top
     have hj := LinearMap.mem_ker.1 (hle hmem)
@@ -269,7 +278,7 @@ theorem q75 {ι : Type*} (g : ι → (Fin M → F)) :
     obtain ⟨c, key⟩ : ∃ c : Fin M → F, ∀ v, φ v = ∑ k, c k * v k :=
       ⟨fun k => φ (fun j => if k = j then 1 else 0), fun v => by
         rw [LinearMap.pi_apply_eq_sum_univ φ v]
-        exact Finset.sum_congr rfl (fun k _ => by rw [smul_eq_mul, mul_comm])⟩
+        exact 𝒣 rfl (fun k _ => by rw [smul_eq_mul, mul_comm])⟩
     have h0 : c = 0 := hc c (fun i => by
       rw [← key]
       exact LinearMap.mem_ker.1 (hφ (Submodule.subset_span ⟨i, rfl⟩)))
@@ -279,7 +288,7 @@ theorem q75 {ι : Type*} (g : ι → (Fin M → F)) :
 /-- Prop 7.2, dual form: `β(∧²U) = W` iff no nonzero `λ ∈ W*` has `λ ∘ β` vanishing on `U`. -/
 theorem q108 (β : Fin M → Matrix (Fin R) (Fin R) F) (U : Submodule F (Fin R → F)) :
     q18 β U ↔ ∀ c : Fin M → F, q16 (∑ k, c k • β k) U → c = 0 := by
-  have hv : q173 β U = Set.range
+  have hv : q173 β U = 𝒞
       (fun p : {p : (Fin R → F) × (Fin R → F) // p.1 ∈ U ∧ p.2 ∈ U} =>
         fun k => bfL p.1.1 p.1.2 (β k)) := by
     ext w
@@ -306,7 +315,7 @@ theorem q108 (β : Fin M → Matrix (Fin R) (Fin R) F) (U : Submodule F (Fin R �
 /-- `β : ∧²X → W` is surjective iff its coordinate forms are linearly independent. -/
 theorem q42 (β : Fin M → Matrix (Fin R) (Fin R) F) :
     q18 β ⊤ ↔ LinearIndependent F β := by
-  rw [q108, Fintype.linearIndependent_iff]
+  rw [q108, 𝓒]
   simp only [q63]
   constructor
   · intro h c hc
@@ -327,7 +336,7 @@ theorem q156 (β : Fin M → Matrix (Fin R) (Fin R) F) (hβ : LinearIndependent 
   · intro h c hc
     have h0 := h _ ((Submodule.mem_span_range_iff_exists_fun F).2 ⟨c, rfl⟩) hc
     funext k
-    exact Fintype.linearIndependent_iff.1 hβ c h0 k
+    exact 𝓒.1 hβ c h0 k
 
 lemma q154 (β : Fin M → Matrix (Fin R) (Fin R) F) {U U' : Submodule F (Fin R → F)}
     (hUU : U ≤ U') (h : q18 β U) : q18 β U' := by
@@ -418,7 +427,7 @@ Conventions (frozen interface): the paper's `N_2` of (21) is `log_2` of this cou
 and `N2_eq_ncard` restates the count as an instance-free `Set.ncard`, which is the form to use
 when matching statements across files. -/
 noncomputable def N2 (r1 r2 s : ℕ) : ℕ :=
-  (Finset.univ.filter (fun β : Fin r2 → Matrix (Fin r1) (Fin r1) (ZMod 2) =>
+  (𝒱.filter (fun β : Fin r2 → Matrix (Fin r1) (Fin r1) (ZMod 2) =>
     (∀ k, q1 (β k)) ∧ q18 β ⊤ ∧ q89 β = s)).card
 
 /-- `N_2` without decidability instances: the `ncard` of the set of admissible tuples. -/
@@ -438,17 +447,17 @@ section Lemma27
 variable {F : Type*} [Field F]
 lemma q102 (n k : ℕ) :
     {U : Submodule F (Fin n → F) | finrank F U = k} ⊆
-      Set.range (fun v : Fin k → (Fin n → F) => Submodule.span F (Set.range v)) := by
+      𝒞 (fun v : Fin k → (Fin n → F) => Submodule.span F (𝒞 v)) := by
   intro U hU
   let B := Module.finBasisOfFinrankEq F U hU
   refine ⟨fun i => (B i : Fin n → F), ?_⟩
   have h := congrArg (Submodule.map U.subtype) B.span_eq
-  rw [Submodule.map_span, Submodule.map_subtype_top, ← Set.range_comp] at h
+  rw [Submodule.map_span, Submodule.map_subtype_top, ← 𝓱] at h
   exact h
 
 lemma q79 [Finite F] (n k : ℕ) :
     {U : Submodule F (Fin n → F) | finrank F U = k}.Finite :=
-  (Set.finite_range _).subset (q102 n k)
+  (𝓮 _).subset (q102 n k)
 end Lemma27
 
 section Grass
@@ -463,25 +472,25 @@ theorem q71 (U : Submodule F (Fin n → F)) :
       (∀ w : S → F, ∃ v ∈ U, ∀ i : S, v i = w i) := by
   classical
   let P : Finset (Fin n) → Prop := fun S => ∀ v ∈ U, (∀ i ∈ S, v i = 0) → v = 0
-  have hne : (Finset.univ.filter P).Nonempty :=
-    ⟨Finset.univ, Finset.mem_filter.2 ⟨Finset.mem_univ _,
-      fun v _ hv => funext fun i => hv i (Finset.mem_univ i)⟩⟩
-  obtain ⟨S, hS, hmin⟩ := Finset.exists_min_image (Finset.univ.filter P) Finset.card hne
-  have hPS : P S := (Finset.mem_filter.1 hS).2
+  have hne : (𝒱.filter P).Nonempty :=
+    ⟨𝒱, 𝒠.2 ⟨𝒤 _,
+      fun v _ hv => funext fun i => hv i (𝒤 i)⟩⟩
+  obtain ⟨S, hS, hmin⟩ := 𝔝 (𝒱.filter P) 𝔣 hne
+  have hPS : P S := (𝒠.1 hS).2
   let L : U →ₗ[F] (S → F) := (LinearMap.funLeft F F (fun i : S => (i : Fin n))).comp U.subtype
-  have hinj : Function.Injective L := by
+  have hinj : 𝒶 L := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro v hv
     apply Subtype.ext
     exact hPS v v.2 (fun i hi => congrFun hv ⟨i, hi⟩)
-  have hsurj : Function.Surjective L := by
+  have hsurj : 𝓻 L := by
     rw [← LinearMap.range_eq_top]
     by_contra hne'
     obtain ⟨φ, hφ0, hφ⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne')
     obtain ⟨c, key⟩ : ∃ c : S → F, ∀ w, φ w = ∑ i, c i * w i :=
       ⟨fun i => φ (fun j => if i = j then 1 else 0), fun w => by
         rw [LinearMap.pi_apply_eq_sum_univ φ w]
-        exact Finset.sum_congr rfl (fun i _ => by rw [smul_eq_mul, mul_comm])⟩
+        exact 𝒣 rfl (fun i _ => by rw [smul_eq_mul, mul_comm])⟩
     have hc : c ≠ 0 := by
       intro h0
       apply hφ0
@@ -500,23 +509,23 @@ theorem q71 (U : Submodule F (Fin n → F)) :
       apply hPS v hv
       have hv0 : v i0 = 0 := by
         have h1 := hrel v hv
-        rw [Finset.sum_eq_single i0] at h1
+        rw [𝔎 i0] at h1
         · exact (mul_eq_zero.1 h1).resolve_left hi0
         · intro b _ hb
-          rw [hz b (Finset.mem_erase.2 ⟨fun h => hb (Subtype.ext h), b.2⟩), mul_zero]
+          rw [hz b (𝓫.2 ⟨fun h => hb (Subtype.ext h), b.2⟩), mul_zero]
         · intro h
-          exact absurd (Finset.mem_univ _) h
+          exact absurd (𝒤 _) h
       intro i hi
       by_cases h : i = (i0 : Fin n)
       · rw [h]
         exact hv0
-      · exact hz i (Finset.mem_erase.2 ⟨h, hi⟩)
-    have h1 := hmin (S.erase (i0 : Fin n)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hP'⟩)
-    have h2 := Finset.card_erase_lt_of_mem i0.2
+      · exact hz i (𝓫.2 ⟨h, hi⟩)
+    have h1 := hmin (S.erase (i0 : Fin n)) (𝒠.2 ⟨𝒤 _, hP'⟩)
+    have h2 := 𝔡 i0.2
     omega
   refine ⟨S, ?_, hPS, fun w => ?_⟩
   · have e := (LinearEquiv.ofBijective L ⟨hinj, hsurj⟩).finrank_eq
-    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at e
+    rw [Module.finrank_fintype_fun_eq_card, 𝔂] at e
     exact e.symm
   · obtain ⟨v, hv⟩ := hsurj w
     exact ⟨v, v.2, fun i => congrFun hv i⟩
@@ -525,7 +534,7 @@ theorem q71 (U : Submodule F (Fin n → F)) :
 dimension `k` (each is the graph over its pivot coordinates of a map `F^k → F^(n-k)`). -/
 theorem q48 [Finite F] (k : ℕ) :
     {U : Submodule F (Fin n → F) | finrank F U = k}.ncard ≤
-      2 ^ n * Nat.card F ^ (k * (n - k)) := by
+      2 ^ n * 𝒦 F ^ (k * (n - k)) := by
   classical
   have hdata : ∀ U : {U : Submodule F (Fin n → F) // finrank F U = k},
       ∃ S : Finset (Fin n), ∃ _ : S.card = k, ∃ u : Fin n → (Fin n → F),
@@ -549,7 +558,7 @@ theorem q48 [Finite F] (k : ℕ) :
       simp [Pi.single_apply]
   choose S hS u hu hpiv hinj using hdata
   have hc : ∀ U, ((S U)ᶜ).card = n - k := fun U => by
-    rw [Finset.card_compl, Fintype.card_fin, hS U]
+    rw [𝓨, 𝒢, hS U]
   let code : {U : Submodule F (Fin n → F) // finrank F U = k} →
       Finset (Fin n) × (Fin k → Fin (n - k) → F) := fun U =>
     (S U, fun a b => u U ((S U).orderEmbOfFin (hS U) a) (((S U)ᶜ).orderEmbOfFin (hc U) b))
@@ -566,12 +575,12 @@ theorem q48 [Finite F] (k : ℕ) :
       funext j
       by_cases hj : j ∈ S U
       · rw [hpiv U i hi j hj, hpiv U' i (hSS ▸ hi) j (hSS ▸ hj)]
-      · have hjc : j ∈ (S U)ᶜ := Finset.mem_compl.2 hj
-        obtain ⟨b, hb⟩ : j ∈ Set.range ((S U)ᶜ.orderEmbOfFin (hc U)) := by
-          rw [Finset.range_orderEmbOfFin]
+      · have hjc : j ∈ (S U)ᶜ := 𝓑.2 hj
+        obtain ⟨b, hb⟩ : j ∈ 𝒞 ((S U)ᶜ.orderEmbOfFin (hc U)) := by
+          rw [𝒲]
           exact hjc
-        obtain ⟨a, ha⟩ : i ∈ Set.range ((S U).orderEmbOfFin (hS U)) := by
-          rw [Finset.range_orderEmbOfFin]
+        obtain ⟨a, ha⟩ : i ∈ 𝒞 ((S U).orderEmbOfFin (hS U)) := by
+          rw [𝒲]
           exact hi
         have h3 := congrFun (congrFun h2 a) b
         simp only [code] at h3
@@ -582,24 +591,21 @@ theorem q48 [Finite F] (k : ℕ) :
     have hw : v - ∑ i ∈ S U, v i • u U i = 0 := by
       apply hinj U _ (sub_mem hv (sum_mem (fun i _ => Submodule.smul_mem _ _ (hu U i))))
       intro j hj
-      have hsum : ∑ i ∈ S U, v i * u U i j = ∑ i ∈ S U, if j = i then v i else 0 :=
-        Finset.sum_congr rfl (fun i hi => by rw [hpiv U i hi j hj]; split_ifs <;> simp)
-      simp only [Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      rw [hsum, Finset.sum_ite_eq, if_pos hj, sub_self]
+      have hsum : ∑ i ∈ S U, v i * u U i j = ∑ i ∈ S U, if j = i then v i else 0 := 𝒣 rfl (fun i hi => by rw [hpiv U i hi j hj]; split_ifs <;> simp)
+      simp only [Pi.sub_apply, 𝔐, Pi.smul_apply, smul_eq_mul]
+      rw [hsum, 𝔋, if_pos hj, sub_self]
     have hv' : v = ∑ i ∈ S U, v i • u U i := sub_eq_zero.1 hw
     rw [hv']
     exact sum_mem (fun i hi => by rw [huu i hi]; exact Submodule.smul_mem _ _ (hu U' i))
-  have hinjc : Function.Injective code := by
+  have hinjc : 𝒶 code := by
     intro U U' h
     exact Subtype.ext (le_antisymm (hle U U' h) (hle U' U h.symm))
-  rw [← Nat.card_coe_set_eq]
-  calc Nat.card {U : Submodule F (Fin n → F) | finrank F U = k}
-      = Nat.card {U : Submodule F (Fin n → F) // finrank F U = k} := rfl
-    _ ≤ Nat.card (Finset (Fin n) × (Fin k → Fin (n - k) → F)) :=
-        Nat.card_le_card_of_injective code hinjc
-    _ = 2 ^ n * Nat.card F ^ (k * (n - k)) := by
-        rw [Nat.card_prod, Nat.card_fun, Nat.card_fun, Nat.card_fin, Nat.card_fin,
-          Nat.card_eq_fintype_card (α := Finset (Fin n)), Fintype.card_finset, Fintype.card_fin,
+  rw [← 𝒷]
+  calc 𝒦 {U : Submodule F (Fin n → F) | finrank F U = k}
+      = 𝒦 {U : Submodule F (Fin n → F) // finrank F U = k} := rfl
+    _ ≤ 𝒦 (Finset (Fin n) × (Fin k → Fin (n - k) → F)) := 𝓀 code hinjc
+    _ = 2 ^ n * 𝒦 F ^ (k * (n - k)) := by
+        rw [𝓍, 𝒪, 𝒪, 𝒼, 𝒼, 𝒭 (α := Finset (Fin n)), 𝔀, 𝒢,
           ← pow_mul, mul_comm (n - k) k]
 
 end Grass
@@ -614,7 +620,7 @@ lemma q157 {A : Matrix (Fin R) (Fin R) F} (hA : q1 A) (x y : Fin R → F) :
   have h := q30 hA (x + y)
   have hx := q30 hA x
   have hy := q30 hA y
-  rw [q12, Matrix.mulVec_add, dotProduct_add, add_dotProduct, add_dotProduct] at h
+  rw [q12, 𝓥, dotProduct_add, add_dotProduct, add_dotProduct] at h
   rw [q12] at hx hy
   rw [q12, q12]
   linear_combination h - hx - hy
@@ -622,7 +628,7 @@ lemma q157 {A : Matrix (Fin R) (Fin R) F} (hA : q1 A) (x y : Fin R → F) :
 lemma q45 {A : Matrix (Fin R) (Fin R) F} {x : Fin R → F} (hx : x ∈ rad A)
     (y : Fin R → F) : bfL x y A = 0 := by
   have h := LinearMap.congr_fun (LinearMap.mem_ker.1 hx) y
-  rw [Matrix.toBilin'_apply', LinearMap.zero_apply] at h
+  rw [𝒻, LinearMap.zero_apply] at h
   exact h
 
 lemma q107 {A : Matrix (Fin R) (Fin R) F} (hA : q1 A) {x : Fin R → F}
@@ -643,7 +649,7 @@ lemma q72 (W : Submodule F (Fin R → F)) (k : ℕ) :
     obtain ⟨U', hUU', hU'W, hU'⟩ : ∃ U' : Submodule F (Fin R → F),
         U < U' ∧ U' ≤ W ∧ finrank F U' ≤ finrank F U + 1 := by
       refine ⟨U ⊔ Submodule.span F {v}, ?_,
-        sup_le hUW (Submodule.span_le.2 (Set.singleton_subset_iff.2 hvW)), ?_⟩
+        sup_le hUW (Submodule.span_le.2 (𝓛.2 hvW)), ?_⟩
       · refine lt_of_le_of_ne le_sup_left ?_
         intro heq
         apply hv
@@ -659,8 +665,8 @@ lemma q72 (W : Submodule F (Fin R → F)) (k : ℕ) :
 lemma q130 {A A' : Matrix (Fin R) (Fin R) F} (P : Finset (Fin R))
     (hAA : ∀ p ∉ P, ∀ q ∉ P, A p q = A' p q) {c d : Fin R → F} (hc : ∀ i ∈ P, c i = 0)
     (hd : ∀ i ∈ P, d i = 0) : bfL c d A = bfL c d A' := by
-  rw [q12, q12, Matrix.dot_mulVec_eq_sum_sum, Matrix.dot_mulVec_eq_sum_sum]
-  refine Finset.sum_congr rfl (fun j _ => Finset.sum_congr rfl (fun i _ => ?_))
+  rw [q12, q12, 𝒽, 𝒽]
+  refine 𝒣 rfl (fun j _ => 𝒣 rfl (fun i _ => ?_))
   by_cases hj : j ∈ P
   · rw [hd j hj, mul_zero, mul_zero]
   · by_cases hi : i ∈ P
@@ -672,7 +678,7 @@ lemma q130 {A A' : Matrix (Fin R) (Fin R) F} (P : Finset (Fin R))
 `a(2R - 2a - 1)`. -/
 theorem q23 [Finite F] (ρ : ℕ) (hρ : ρ ≤ R) :
     {A : Matrix (Fin R) (Fin R) F | q1 A ∧ R - ρ ≤ finrank F (rad A)}.ncard ≤
-      2 ^ R * Nat.card F ^ ((R - ρ) * ρ + ρ.choose 2) := by
+      2 ^ R * 𝒦 F ^ ((R - ρ) * ρ + ρ.choose 2) := by
   classical
   have hK : ∀ A : {A : Matrix (Fin R) (Fin R) F // q1 A ∧ R - ρ ≤ finrank F (rad A)},
       ∃ K : Submodule F (Fin R → F), K ≤ rad A.1 ∧ finrank F K = R - ρ := by
@@ -688,7 +694,7 @@ theorem q23 [Finite F] (ρ : ℕ) (hρ : ρ ≤ R) :
     exact ⟨P, h1, h3⟩
   choose P hPcard hPsurj using hP
   have hPc : ∀ A, ((P (K A))ᶜ).card = ρ := fun A => by
-    rw [Finset.card_compl, Fintype.card_fin, hPcard, hKdim]
+    rw [𝓨, 𝒢, hPcard, hKdim]
     omega
   let code : {A : Matrix (Fin R) (Fin R) F // q1 A ∧ R - ρ ≤ finrank F (rad A)} →
       {U : Submodule F (Fin R → F) // finrank F U = R - ρ} × (q86 ρ → F) := fun A =>
@@ -698,7 +704,7 @@ theorem q23 [Finite F] (ρ : ℕ) (hρ : ρ ≤ R) :
       ∀ a, T.orderEmbOfFin h a = T'.orderEmbOfFin h' a := by
     rintro T _ m h h' rfl a
     rfl
-  have hinjc : Function.Injective code := by
+  have hinjc : 𝒶 code := by
     intro A A' h
     have hKK : K A = K A' := congrArg Subtype.val (congrArg Prod.fst h)
     have h2 := congrArg Prod.snd h
@@ -714,12 +720,12 @@ theorem q23 [Finite F] (ρ : ℕ) (hρ : ρ ≤ R) :
       exact h3
     have hagree : ∀ p ∉ P (K A), ∀ q ∉ P (K A), A.1 p q = A'.1 p q := by
       intro p hp q hq
-      obtain ⟨a, rfl⟩ : p ∈ Set.range τ := by
-        rw [hτ, Finset.range_orderEmbOfFin]
-        exact Finset.mem_compl.2 hp
-      obtain ⟨b, rfl⟩ : q ∈ Set.range τ := by
-        rw [hτ, Finset.range_orderEmbOfFin]
-        exact Finset.mem_compl.2 hq
+      obtain ⟨a, rfl⟩ : p ∈ 𝒞 τ := by
+        rw [hτ, 𝒲]
+        exact 𝓑.2 hp
+      obtain ⟨b, rfl⟩ : q ∈ 𝒞 τ := by
+        rw [hτ, 𝒲]
+        exact 𝓑.2 hq
       rcases lt_trichotomy a b with hab | hab | hab
       · exact hent ⟨(a, b), hab⟩
       · rw [hab, A.2.1.1, A'.2.1.1]
@@ -745,27 +751,25 @@ theorem q23 [Finite F] (ρ : ℕ) (hρ : ρ ≤ R) :
       have e1 : bfL (Pi.single i 1 - ki) (Pi.single j 1 - kj) B =
           bfL (Pi.single i 1) (Pi.single j 1) B - bfL (Pi.single i 1) kj B -
             (bfL ki (Pi.single j 1) B - bfL ki kj B) := by
-        simp only [q12, Matrix.mulVec_sub, dotProduct_sub, sub_dotProduct]
+        simp only [q12, 𝔄, dotProduct_sub, sub_dotProduct]
         ring
       rw [e1, q137, q107 hB hrj, q45 hri, q45 hri]
       ring
     rw [expand A.1 A.2.1 (hKrad A hki) (hKrad A hkj),
       expand A'.1 A'.2.1 (hKrad A' hki') (hKrad A' hkj')]
     exact q130 (P (K A)) hagree hci hcj
-  rw [← Nat.card_coe_set_eq]
+  rw [← 𝒷]
   have hG := q48 (F := F) (n := R) (R - ρ)
   have hRR : R - (R - ρ) = ρ := by omega
   rw [hRR] at hG
-  calc Nat.card {A : Matrix (Fin R) (Fin R) F | q1 A ∧ R - ρ ≤ finrank F (rad A)}
-      = Nat.card {A : Matrix (Fin R) (Fin R) F // q1 A ∧ R - ρ ≤ finrank F (rad A)} := rfl
-    _ ≤ Nat.card ({U : Submodule F (Fin R → F) // finrank F U = R - ρ} × (q86 ρ → F)) :=
-        Nat.card_le_card_of_injective code hinjc
-    _ = {U : Submodule F (Fin R → F) | finrank F U = R - ρ}.ncard * Nat.card F ^ ρ.choose 2 := by
-        rw [Nat.card_prod, Nat.card_fun, Nat.card_eq_fintype_card (α := q86 ρ), q129]
+  calc 𝒦 {A : Matrix (Fin R) (Fin R) F | q1 A ∧ R - ρ ≤ finrank F (rad A)}
+      = 𝒦 {A : Matrix (Fin R) (Fin R) F // q1 A ∧ R - ρ ≤ finrank F (rad A)} := rfl
+    _ ≤ 𝒦 ({U : Submodule F (Fin R → F) // finrank F U = R - ρ} × (q86 ρ → F)) := 𝓀 code hinjc
+    _ = {U : Submodule F (Fin R → F) | finrank F U = R - ρ}.ncard * 𝒦 F ^ ρ.choose 2 := by
+        rw [𝓍, 𝒪, 𝒭 (α := q86 ρ), q129]
         try rfl
-    _ ≤ 2 ^ R * Nat.card F ^ ((R - ρ) * ρ) * Nat.card F ^ ρ.choose 2 :=
-        Nat.mul_le_mul_right _ hG
-    _ = 2 ^ R * Nat.card F ^ ((R - ρ) * ρ + ρ.choose 2) := by
+    _ ≤ 2 ^ R * 𝒦 F ^ ((R - ρ) * ρ) * 𝒦 F ^ ρ.choose 2 := 𝒾 _ hG
+    _ = 2 ^ R * 𝒦 F ^ ((R - ρ) * ρ + ρ.choose 2) := by
         rw [pow_add, mul_assoc]
 
 end Lemma27ii
@@ -774,14 +778,13 @@ section Lemma81
 
 variable {F : Type*} [Field F] {R : ℕ}
 theorem q40 [Finite F] (A : Matrix (Fin R) (Fin R) F) (h : ℕ) :
-    q4 A h ≤ {H : Submodule F (Fin R → F) | finrank F H = h}.ncard :=
-  Set.ncard_le_ncard (fun _ hH => hH.1) (q79 R h)
+    q4 A h ≤ {H : Submodule F (Fin R → F) | finrank F H = h}.ncard := 𝓏 (fun _ hH => hH.1) (q79 R h)
 
 /-- `I_h(0) = |Gr(h, X)|`. -/
 theorem q142 (h : ℕ) :
     q14 (0 : Matrix (Fin R) (Fin R) F) h = {H : Submodule F (Fin R → F) | finrank F H = h} := by
   ext H
-  simp only [q14, Set.mem_setOf_eq, and_iff_left_iff_imp]
+  simp only [q14, 𝓭, and_iff_left_iff_imp]
   intro _ x _ y _
   exact map_zero _
 end Lemma81
@@ -796,8 +799,8 @@ def q162 (β : Fin M → Matrix (Fin R) (Fin R) F) :
   LinearMap.mk₂ F (fun x y k => bfL x y (β k))
     (fun x x' y => by funext k; simp [q12, add_dotProduct])
     (fun c x y => by funext k; simp [q12, smul_dotProduct])
-    (fun x y y' => by funext k; simp [q12, Matrix.mulVec_add, dotProduct_add])
-    (fun c x y => by funext k; simp [q12, Matrix.mulVec_smul, dotProduct_smul])
+    (fun x y y' => by funext k; simp [q12, 𝓥, dotProduct_add])
+    (fun c x y => by funext k; simp [q12, 𝔅, dotProduct_smul])
 lemma q138 (β : Fin M → Matrix (Fin R) (Fin R) F) {U : Submodule F (Fin R → F)}
     {x y : Fin R → F} (hx : x ∈ U) (hy : y ∈ U) : q162 β x y ∈ q173 β U :=
   ⟨x, hx, y, hy, rfl⟩
@@ -850,7 +853,7 @@ lemma q82 (β : Fin M → Matrix (Fin R) (Fin R) F) {u : ℕ → (Fin R → F)}
   by_contra hc
   push_neg at hc
   apply h
-  apply le_antisymm (q127 β u (Nat.le_succ s))
+  apply le_antisymm (q127 β u (𝓷 s))
   refine q66 β fun a b hab hb => ?_
   by_cases hbs : b < s
   · exact q33 β u hab hbs
@@ -865,12 +868,12 @@ lemma q109 (β : Fin M → Matrix (Fin R) (Fin R) F) {u : ℕ → (Fin R → F)}
   | zero => intro h; exact absurd h (by norm_num)
   | succ k ih =>
     intro _ hkt
-    rcases Nat.eq_zero_or_pos k with hk | hk
+    rcases 𝒺 k with hk | hk
     · subst hk
       simp
     · have h1 := ih hk (by omega)
       have hlt : q8 β u k < q8 β u (k + 1) :=
-        lt_of_le_of_ne (q127 β u (Nat.le_succ k)) (hu k hk (by omega))
+        lt_of_le_of_ne (q127 β u (𝓷 k)) (hu k hk (by omega))
       have h2 := Submodule.finrank_lt_finrank_of_lt hlt
       omega
 
@@ -892,7 +895,7 @@ lemma q88 (β : Fin M → Matrix (Fin R) (Fin R) F) {u : ℕ → (Fin R → F)} 
     have hW : ∀ k ≤ t, q8 β u' k = q8 β u k := fun k hk =>
       q114 β fun i hi => (if_pos (show i < t by omega) : u' i = u i)
     refine ⟨u', fun k hk1 hkt => ?_⟩
-    rcases Nat.lt_or_ge k t with hk | hk
+    rcases 𝓢 k t with hk | hk
     · rw [hW k hk.le, hW (k + 1) (by omega)]
       exact hu k hk1 hk
     · rw [show k = t by omega, hW t le_rfl]
@@ -1015,7 +1018,7 @@ theorem q64 (β : Fin M → Matrix (Fin R) (Fin R) F) (hg : q18 β ⊤)
 /-- Lemma 9.1 / BNV Prop 5.2: `s(β) ≤ dim W + 1` for a surjective alternating `β`. -/
 theorem q60 (β : Fin M → Matrix (Fin R) (Fin R) F) (hg : q18 β ⊤) :
     q89 β ≤ M + 1 := by
-  rcases Nat.eq_zero_or_pos M with hM | hM
+  rcases 𝒺 M with hM | hM
   · subst hM
     have hbot : q18 β ⊥ := by
       unfold q18
@@ -1026,7 +1029,7 @@ theorem q60 (β : Fin M → Matrix (Fin R) (Fin R) F) (hg : q18 β ⊤) :
     have := q76 β (U := ⊥) (d := 0) (by simp) hbot
     omega
   · obtain ⟨u, t, hu, ht, htop⟩ := q64 β hg hM
-    set U : Submodule F (Fin R → F) := Submodule.span F (Set.range (fun i : Fin t => u i))
+    set U : Submodule F (Fin R → F) := Submodule.span F (𝒞 (fun i : Fin t => u i))
     have hmemU : ∀ i < t, u i ∈ U := fun i hi =>
       Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
     have hgU : q18 β U := by
@@ -1036,10 +1039,10 @@ theorem q60 (β : Fin M → Matrix (Fin R) (Fin R) F) (hg : q18 β ⊤) :
       refine q66 β fun a b hab hb => ?_
       exact Submodule.subset_span (q138 β (hmemU a (by omega)) (hmemU b hb))
     have h1 := q76 β rfl hgU
-    have h2 : finrank F U ≤ Fintype.card (Fin t) :=
+    have h2 : finrank F U ≤ 𝒝 (Fin t) :=
       finrank_range_le_card (fun i : Fin t => u i)
     have h3 := q73 β hu (by omega)
-    rw [Fintype.card_fin] at h2
+    rw [𝒢] at h2
     omega
 end SimsBounds
 
@@ -1056,15 +1059,15 @@ def q80 (f : Fin k → Fin (n - k) → F) : (Fin k → F) →ₗ[F] (Fin n → F
     simp only [Pi.add_apply]
     split_ifs with h
     · rfl
-    · rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl (fun i _ => add_mul _ _ _)
+    · rw [← 𝓅]
+      exact 𝒣 rfl (fun i _ => add_mul _ _ _)
   map_smul' a c := by
     funext m
     simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
     split_ifs with h
     · rfl
-    · rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun i _ => mul_assoc _ _ _)
+    · rw [𝓆]
+      exact 𝒣 rfl (fun i _ => mul_assoc _ _ _)
 
 lemma q103 (f : Fin k → Fin (n - k) → F) (c : Fin k → F) (m : Fin n) (h : (m : ℕ) < k) :
     q80 f c m = c ⟨m, h⟩ := by
@@ -1076,10 +1079,10 @@ lemma q148 (f : Fin k → Fin (n - k) → F) (c : Fin k → F) (j : Fin (n - k))
   simp only [q80, LinearMap.coe_mk, AddHom.coe_mk]
   split_ifs with h
   · exact absurd h (by first | omega | simp)
-  · exact Finset.sum_congr rfl (fun i _ => congrArg (fun z => c i * f i z) (Fin.ext (by simp)))
+  · exact 𝒣 rfl (fun i _ => congrArg (fun z => c i * f i z) (Fin.ext (by simp)))
 
 lemma q117 (hk : k ≤ n) (f : Fin k → Fin (n - k) → F) :
-    Function.Injective (q80 f) := by
+    𝒶 (q80 f) := by
   intro c d h
   funext i
   have := congrFun h ⟨i, lt_of_lt_of_le i.2 hk⟩
@@ -1088,11 +1091,11 @@ lemma q117 (hk : k ≤ n) (f : Fin k → Fin (n - k) → F) :
 
 /-- Lemma 2.7 (i), lower bound: `q^(k(n-k)) ≤ [n, k]_q` (graphs of maps `F^k → F^(n-k)`). -/
 theorem q56 [Finite F] (hk : k ≤ n) :
-    Nat.card F ^ (k * (n - k)) ≤ {U : Submodule F (Fin n → F) | finrank F U = k}.ncard := by
+    𝒦 F ^ (k * (n - k)) ≤ {U : Submodule F (Fin n → F) | finrank F U = k}.ncard := by
   let code : (Fin k → Fin (n - k) → F) → {U : Submodule F (Fin n → F) // finrank F U = k} :=
     fun f => ⟨LinearMap.range (q80 f), by
       rw [LinearMap.finrank_range_of_inj (q117 hk f), Module.finrank_fin_fun]⟩
-  have hc : Function.Injective code := by
+  have hc : 𝒶 code := by
     intro f g hfg
     have hr : LinearMap.range (q80 f) = LinearMap.range (q80 g) :=
       congrArg Subtype.val hfg
@@ -1110,12 +1113,11 @@ theorem q56 [Finite F] (hk : k ≤ n) :
     have := congrFun hc ⟨k + j, hj⟩
     rw [q148 g c j hj, q148 f _ j hj, hci] at this
     simpa [Pi.single_apply] using this.symm
-  rw [← Nat.card_coe_set_eq]
-  calc Nat.card F ^ (k * (n - k)) = Nat.card (Fin k → Fin (n - k) → F) := by
-        rw [Nat.card_fun, Nat.card_fun, Nat.card_fin, Nat.card_fin, ← pow_mul, mul_comm]
-    _ ≤ Nat.card {U : Submodule F (Fin n → F) // finrank F U = k} :=
-        Nat.card_le_card_of_injective code hc
-    _ = Nat.card {U : Submodule F (Fin n → F) | finrank F U = k} := rfl
+  rw [← 𝒷]
+  calc 𝒦 F ^ (k * (n - k)) = 𝒦 (Fin k → Fin (n - k) → F) := by
+        rw [𝒪, 𝒪, 𝒼, 𝒼, ← pow_mul, mul_comm]
+    _ ≤ 𝒦 {U : Submodule F (Fin n → F) // finrank F U = k} := 𝓀 code hc
+    _ = 𝒦 {U : Submodule F (Fin n → F) | finrank F U = k} := rfl
 
 end GrassLower
 
@@ -1240,42 +1242,35 @@ lemma q2 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (n : ℕ) : 0 ≤ 1 - x ^ n :=
 lemma q20 (hx0 : 0 ≤ x) (n : ℕ) : 1 - x ^ n ≤ 1 :=
   sub_le_self _ (pow_nonneg hx0 n)
 
-lemma q70 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (r0 j : ℕ) : 0 ≤ q144 x r0 j :=
-  Finset.prod_nonneg fun _ _ => q2 hx0 hx1 _
+lemma q70 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (r0 j : ℕ) : 0 ≤ q144 x r0 j := 𝓋 fun _ _ => q2 hx0 hx1 _
 
-lemma q126 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (r0 j : ℕ) : q144 x r0 j ≤ 1 :=
-  Finset.prod_le_one (fun _ _ => q2 hx0 hx1 _) (fun _ _ => q20 hx0 _)
+lemma q126 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (r0 j : ℕ) : q144 x r0 j ≤ 1 := 𝓂 (fun _ _ => q2 hx0 hx1 _) (fun _ _ => q20 hx0 _)
 
-lemma q67 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (a l : ℕ) : 0 ≤ q136 x a l :=
-  Finset.prod_nonneg fun _ _ => q2 hx0 hx1 _
+lemma q67 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (a l : ℕ) : 0 ≤ q136 x a l := 𝓋 fun _ _ => q2 hx0 hx1 _
 
-lemma q68 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (a l : ℕ) : q136 x a l ≤ 1 :=
-  Finset.prod_le_one (fun _ _ => q2 hx0 hx1 _) (fun _ _ => q20 hx0 _)
-lemma q152 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (R h : ℕ) : 0 ≤ q69 x R h :=
-  Finset.prod_nonneg fun _ _ => q2 hx0 hx1 _
+lemma q68 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (a l : ℕ) : q136 x a l ≤ 1 := 𝓂 (fun _ _ => q2 hx0 hx1 _) (fun _ _ => q20 hx0 _)
+lemma q152 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (R h : ℕ) : 0 ≤ q69 x R h := 𝓋 fun _ _ => q2 hx0 hx1 _
 
-lemma q147 {r0 j : ℕ} (h : r0 < j) : q144 x r0 j = 0 :=
-  Finset.prod_eq_zero (Finset.mem_range.2 h) (by simp)
+lemma q147 {r0 j : ℕ} (h : r0 < j) : q144 x r0 j = 0 := 𝓣 (𝒨.2 h) (by simp)
 
-lemma q44 {a l : ℕ} (h : a < l) : q136 x a l = 0 :=
-  Finset.prod_eq_zero (Finset.mem_range.2 h) (by simp)
+lemma q44 {a l : ℕ} (h : a < l) : q136 x a l = 0 := 𝓣 (𝒨.2 h) (by simp)
 
 /-- `G(j) ≤ 1 - x^r0` for `j ≥ 1`. -/
 lemma q143 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (r0 n : ℕ) :
     q144 x r0 (n + 1) ≤ 1 - x ^ r0 := by
   unfold q144
-  rw [Finset.prod_range_succ', Nat.sub_zero]
+  rw [𝔓, 𝒵]
   exact mul_le_of_le_one_left (q2 hx0 hx1 _)
-    (Finset.prod_le_one (fun _ _ => q2 hx0 hx1 _)
+    (𝓂 (fun _ _ => q2 hx0 hx1 _)
       (fun _ _ => q20 hx0 _))
 
 /-- `S(n+1) ≤ 1 - x^(2a - 2n)`. -/
 lemma q112 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (a n : ℕ) :
     q136 x a (n + 1) ≤ 1 - x ^ (2 * a - 2 * n) := by
   unfold q136
-  rw [Finset.prod_range_succ]
+  rw [𝒥]
   exact mul_le_of_le_one_left (q2 hx0 hx1 _)
-    (Finset.prod_le_one (fun _ _ => q2 hx0 hx1 _)
+    (𝓂 (fun _ _ => q2 hx0 hx1 _)
       (fun _ _ => q20 hx0 _))
 
 lemma q7 (x : ℝ) : ∀ i, q13 x i 0 = 1
@@ -1312,7 +1307,7 @@ lemma q11 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : ∀ i j, q13 x i j * piQ x j ≤ 1
   | i + 1, j + 1 => by
     have h1 := q11 hx0 hx1 i j
     have h2 := q11 hx0 hx1 i (j + 1)
-    have hp : piQ x (j + 1) = piQ x j * (1 - x ^ (j + 1)) := Finset.prod_range_succ _ _
+    have hp : piQ x (j + 1) = piQ x j * (1 - x ^ (j + 1)) := 𝒥 _ _
     have hy0 : 0 ≤ x ^ (j + 1) := pow_nonneg hx0 _
     have hy1 : 0 ≤ 1 - x ^ (j + 1) := q2 hx0 hx1 _
     rw [q28]
@@ -1326,7 +1321,7 @@ lemma q11 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : ∀ i j, q13 x i j * piQ x j ≤ 1
 lemma q165 (x : ℝ) : piQ x 1 = 1 - x := by simp [piQ]
 
 lemma q172 (x : ℝ) : piQ x 2 = (1 - x) * (1 - x ^ 2) := by
-  simp [piQ, Finset.prod_range_succ]
+  simp [piQ, 𝒥]
 
 lemma q124 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : ∀ n, 1 - x - x ^ 2 + x ^ (n + 2) ≤ piQ x (n + 1)
   | 0 => by
@@ -1335,7 +1330,7 @@ lemma q124 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : ∀ n, 1 - x - x ^ 2 + x ^ (n + 2) 
     linarith
   | n + 1 => by
     have ih := q124 hx0 hx1 n
-    have hp : piQ x (n + 1 + 1) = piQ x (n + 1) * (1 - x ^ (n + 2)) := Finset.prod_range_succ _ _
+    have hp : piQ x (n + 1 + 1) = piQ x (n + 1) * (1 - x ^ (n + 2)) := 𝒥 _ _
     rw [hp]
     have hy0 : 0 ≤ x ^ (n + 2) := pow_nonneg hx0 _
     have hyx : x ^ (n + 2) ≤ x ^ 2 := pow_le_pow_of_le_one hx0 hx1 (by omega)
@@ -1348,7 +1343,7 @@ lemma q124 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : ∀ n, 1 - x - x ^ 2 + x ^ (n + 2) 
 lemma q61 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) (j : ℕ) : 1 / 4 ≤ piQ x j := by
   have hx1 : x ≤ 1 := by linarith
   rcases j with _ | n
-  · simp only [piQ, Finset.range_zero, Finset.prod_empty]; norm_num
+  · simp only [piQ, 𝓦, 𝓧]; norm_num
   · have h := q124 hx0 hx1 n
     have := pow_nonneg hx0 (n + 2)
     nlinarith
@@ -1380,11 +1375,11 @@ lemma q139 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) (i : ℕ) : q13 x i 2 ≤ 8 / 3 
 lemma q153 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) {R : ℕ} :
     ∀ h, h ≤ R → 1 - x ^ (R - h) ≤ q69 x R h
   | 0, _ => by
-    simp only [q69, Finset.range_zero, Finset.prod_empty]
+    simp only [q69, 𝓦, 𝓧]
     linarith [pow_nonneg hx0 (R - 0)]
   | h + 1, hh => by
     have ih := q153 (R := R) hx0 hx12 h (by omega)
-    have hp : q69 x R (h + 1) = q69 x R h * (1 - x ^ (R - h)) := Finset.prod_range_succ _ _
+    have hp : q69 x R (h + 1) = q69 x R h * (1 - x ^ (R - h)) := 𝒥 _ _
     rw [hp]
     have e : R - h = (R - (h + 1)) + 1 := by omega
     rw [e, pow_succ] at ih ⊢
@@ -1398,15 +1393,14 @@ lemma q153 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) {R : ℕ} :
 lemma q150 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) {R h : ℕ} (hh : h ≤ R) : piQ x h ≤ q69 x R h := by
   calc piQ x h = ∏ t ∈ range h, (1 - x ^ ((h - 1 - t) + 1)) := by
         unfold piQ
-        exact (Finset.prod_range_reflect (fun m => 1 - x ^ (m + 1)) h).symm
+        exact (𝔔 (fun m => 1 - x ^ (m + 1)) h).symm
     _ ≤ q69 x R h := by
-        refine Finset.prod_le_prod (fun t _ => q2 hx0 hx1 _) (fun t ht => ?_)
-        have := Finset.mem_range.1 ht
+        refine 𝔗 (fun t _ => q2 hx0 hx1 _) (fun t ht => ?_)
+        have := 𝒨.1 ht
         exact sub_le_sub_left (pow_le_pow_of_le_one hx0 hx1 (by omega : h - 1 - t + 1 ≤ R - t)) 1
 
-lemma q169 (hx0 : 0 ≤ x) (hx1 : x < 1) {R h : ℕ} (hh : h ≤ R) : 0 < q69 x R h :=
-  Finset.prod_pos fun t ht => by
-    have := Finset.mem_range.1 ht
+lemma q169 (hx0 : 0 ≤ x) (hx1 : x < 1) {R h : ℕ} (hh : h ≤ R) : 0 < q69 x R h := 𝔕 fun t ht => by
+    have := 𝒨.1 ht
     exact sub_pos.2 (pow_lt_one₀ hx0 hx1 (by omega))
 
 lemma q125 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (a r0 i j : ℕ) : 0 ≤ q51 x a r0 i j := by
@@ -1454,12 +1448,12 @@ def q78 (q R r0 i j : ℕ) : ℕ := q ^ (R + j - i) - q ^ (i + r0 - j)
 
 lemma q121 (hxq : x * (qN : ℝ) = 1) {n m : ℕ} (h : m ≤ n) :
     x ^ n * (qN : ℝ) ^ m = x ^ (n - m) := by
-  have e : x ^ n = x ^ (n - m) * x ^ m := by rw [← pow_add, Nat.sub_add_cancel h]
+  have e : x ^ n = x ^ (n - m) * x ^ m := by rw [← pow_add, 𝒹 h]
   rw [e, mul_assoc, ← mul_pow, hxq, one_pow, mul_one]
 
 lemma q59 (hq : 0 < qN) {m n : ℕ} (h : m ≤ n) :
     ((qN ^ n - qN ^ m : ℕ) : ℝ) = (qN : ℝ) ^ n - (qN : ℝ) ^ m := by
-  rw [Nat.cast_sub (Nat.pow_le_pow_right hq h), Nat.cast_pow, Nat.cast_pow]
+  rw [Nat.cast_sub (𝒬 hq h), 𝓴, 𝓴]
 
 lemma q159 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hxq : x * (qN : ℝ) = 1) (hq : 0 < qN)
     {a r0 R : ℕ} (hR : r0 + 2 * a = R) (i : ℕ) :
@@ -1472,18 +1466,17 @@ lemma q159 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hxq : x * (qN : ℝ) = 1) (hq : 0 < 
     have e1 : R - (R + 0 - i) = i := by omega
     have e2 : R - (i + r0 - 0) = i + (2 * a - 2 * i) := by omega
     rw [e1, e2, pow_add x i (2 * a - 2 * i)]
-    have hS : q136 x a (i + 1) = q136 x a i * (1 - x ^ (2 * a - 2 * i)) :=
-      Finset.prod_range_succ _ _
+    have hS : q136 x a (i + 1) = q136 x a i * (1 - x ^ (2 * a - 2 * i)) := 𝒥 _ _
     have hE0 : ∀ n, q98 a n 0 = n.choose 2 := fun n => by simp [q98]
     have hG0 : q144 x r0 0 = 1 := by simp [q144]
     unfold q51
-    rw [hE0, hE0, hG0, Nat.sub_zero, Nat.sub_zero, q7, q7, hS,
+    rw [hE0, hE0, hG0, 𝒵, 𝒵, q7, q7, hS,
       q38, pow_add]
     ring
   · push_neg at hi
     have h0 : q51 x a r0 i 0 = 0 := by
       unfold q51
-      rw [Nat.sub_zero, q44 hi]
+      rw [𝒵, q44 hi]
       ring
     rw [h0, zero_mul]
     exact q125 hx0 hx1 _ _ _ _
@@ -1504,7 +1497,7 @@ lemma q170 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hxq : x * (qN : ℝ) = 1) (hq : 0 < 
       unfold q98
       rw [show i + 1 - (j + 1) = i - j by omega]
       ring
-    have eG : q144 x r0 (j + 1) = q144 x r0 j * (1 - x ^ (r0 - j)) := Finset.prod_range_succ _ _
+    have eG : q144 x r0 (j + 1) = q144 x r0 j * (1 - x ^ (r0 - j)) := 𝒥 _ _
     rw [e1, e2, eE, eG, pow_add x (2 * a - (i - j)) (r0 - j),
       pow_add x (q98 a i j) (2 * a - (i - j))]
     unfold q51
@@ -1540,12 +1533,11 @@ lemma q167 (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hxq : x * (qN : ℝ) = 1) (hq : 0 < 
     have e1 : R - (R + (j + 1) - (l + (j + 1))) = l := by omega
     have e2 : R - (l + (j + 1) + r0 - (j + 1)) = l + (2 * a - 2 * l) := by omega
     rw [e1, e2, pow_add x l (2 * a - 2 * l), el1]
-    have hS : q136 x a (l + 1) = q136 x a l * (1 - x ^ (2 * a - 2 * l)) :=
-      Finset.prod_range_succ _ _
+    have hS : q136 x a (l + 1) = q136 x a l * (1 - x ^ (2 * a - 2 * l)) := 𝒥 _ _
     rw [hS]
     unfold q51
     rw [el]
-    rcases Nat.lt_or_ge l a with hl | hl
+    rcases 𝓢 l a with hl | hl
     · have eE : q98 a (l + (j + 1)) (j + 1) + l = q98 a (l + (j + 1) + 1) (j + 1) + (j + 1) := by
         unfold q98
         rw [el, show l + (j + 1) + 1 - (j + 1) = l + 1 by omega,
@@ -1586,14 +1578,14 @@ def q24 (A : Matrix (Fin R) (Fin R) F) {i : ℕ} (v : Fin i → (Fin R → F)) :
 dimension `j`. -/
 def q17 (A : Matrix (Fin R) (Fin R) F) (i j : ℕ) (v : Fin i → (Fin R → F)) : Prop :=
   LinearIndependent F v ∧ q24 A v ∧
-    finrank F (Submodule.span F (Set.range v) ⊓ rad A : Submodule F (Fin R → F)) = j
+    finrank F (Submodule.span F (𝒞 v) ⊓ rad A : Submodule F (Fin R → F)) = j
 
 /-- `N(i, j)`: the number of such tuples. -/
 noncomputable def q3 (A : Matrix (Fin R) (Fin R) F) (i j : ℕ) : ℕ :=
   (univ.filter (fun v : Fin i → (Fin R → F) => q17 A i j v)).card
 lemma q39 (P : Submodule F (Fin R → F)) :
-    (univ.filter (fun y : Fin R → F => y ∈ P)).card = Fintype.card F ^ finrank F P := by
-  rw [← Fintype.card_subtype]
+    (univ.filter (fun y : Fin R → F => y ∈ P)).card = 𝒝 F ^ finrank F P := by
+  rw [← 𝒰]
   convert Module.card_eq_pow_finrank (K := F) (V := P)
 
 lemma q47 {P : Submodule F (Fin R → F)} {y : Fin R → F} (hy : y ∉ P) :
@@ -1615,20 +1607,20 @@ lemma q47 {P : Submodule F (Fin R → F)} {y : Fin R → F} (hy : y ∉ P) :
   omega
 
 lemma q81 (A : Matrix (Fin R) (Fin R) F) (S : Submodule F (Fin R → F)) :
-    finrank F S + finrank F ((Matrix.toBilin' A).orthogonal S) =
+    finrank F S + finrank F ((𝒡 A).orthogonal S) =
       R + finrank F (S ⊓ rad A : Submodule F (Fin R → F)) := by
-  have := LinearMap.BilinForm.finrank_add_finrank_orthogonal' (B := Matrix.toBilin' A) S
+  have := LinearMap.BilinForm.finrank_add_finrank_orthogonal' (B := 𝒡 A) S
   rwa [Module.finrank_fin_fun] at this
 
 lemma q21 {A : Matrix (Fin R) (Fin R) F} {i : ℕ} {u : Fin i → (Fin R → F)}
     {y : Fin R → F} (hy : ∀ s, bfL (u s) y A = 0) :
-    y ∈ (Matrix.toBilin' A).orthogonal (Submodule.span F (Set.range u)) := by
-  have hle : Submodule.span F (Set.range u) ≤ LinearMap.ker ((Matrix.toBilin' A).flip y) := by
+    y ∈ (𝒡 A).orthogonal (Submodule.span F (𝒞 u)) := by
+  have hle : Submodule.span F (𝒞 u) ≤ LinearMap.ker ((𝒡 A).flip y) := by
     rw [Submodule.span_le]
     rintro _ ⟨s, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker]
-    show Matrix.toBilin' A (u s) y = 0
-    rw [Matrix.toBilin'_apply', ← q12]
+    show 𝒡 A (u s) y = 0
+    rw [𝒻, ← q12]
     exact hy s
   rw [LinearMap.BilinForm.mem_orthogonal_iff]
   intro n hn
@@ -1637,31 +1629,31 @@ lemma q21 {A : Matrix (Fin R) (Fin R) F} {i : ℕ} {u : Fin i → (Fin R → F)}
   exact this
 
 lemma q132 {A : Matrix (Fin R) (Fin R) F} {i : ℕ} {v : Fin i → (Fin R → F)}
-    (hv : q24 A v) : q16 A (Submodule.span F (Set.range v)) := by
-  have hle : Submodule.span F (Set.range v) ≤
-      (Matrix.toBilin' A).orthogonal (Submodule.span F (Set.range v)) :=
-    Submodule.span_le.2 (Set.range_subset_iff.2 fun t => q21 fun s => hv s t)
+    (hv : q24 A v) : q16 A (Submodule.span F (𝒞 v)) := by
+  have hle : Submodule.span F (𝒞 v) ≤
+      (𝒡 A).orthogonal (Submodule.span F (𝒞 v)) :=
+    Submodule.span_le.2 (𝒴.2 fun t => q21 fun s => hv s t)
   intro y hy z hz
   have := (LinearMap.BilinForm.mem_orthogonal_iff.1 (hle hz)) y hy
-  rw [Matrix.toBilin'_apply'] at this
+  rw [𝒻] at this
   rw [q12]
   exact this
 
 lemma q163 {i : ℕ} (y : Fin R → F) (u : Fin i → (Fin R → F)) :
-    Submodule.span F (Set.range (Fin.cons y u : Fin (i + 1) → (Fin R → F))) =
-      Submodule.span F {y} ⊔ Submodule.span F (Set.range u) := by
+    Submodule.span F (𝒞 (Fin.cons y u : Fin (i + 1) → (Fin R → F))) =
+      Submodule.span F {y} ⊔ Submodule.span F (𝒞 u) := by
   rw [Fin.range_cons, Submodule.span_insert]
 
 /-- Analysis of a one-vector extension `cons y u` of an isotropic tuple. -/
 lemma q120 {A : Matrix (Fin R) (Fin R) F} (_hA : q1 A) {r0 : ℕ}
     (hr : finrank F (rad A) = r0) {i J : ℕ} {u : Fin i → (Fin R → F)} {y : Fin R → F}
     (h : q17 A (i + 1) J (Fin.cons y u)) :
-    LinearIndependent F u ∧ q24 A u ∧ y ∉ Submodule.span F (Set.range u) ∧
-      y ∈ (Matrix.toBilin' A).orthogonal (Submodule.span F (Set.range u)) ∧
-      (y ∈ Submodule.span F (Set.range u) ⊔ rad A →
-        J = finrank F (Submodule.span F (Set.range u) ⊓ rad A : Submodule F (Fin R → F)) + 1) ∧
-      (y ∉ Submodule.span F (Set.range u) ⊔ rad A →
-        J = finrank F (Submodule.span F (Set.range u) ⊓ rad A : Submodule F (Fin R → F))) := by
+    LinearIndependent F u ∧ q24 A u ∧ y ∉ Submodule.span F (𝒞 u) ∧
+      y ∈ (𝒡 A).orthogonal (Submodule.span F (𝒞 u)) ∧
+      (y ∈ Submodule.span F (𝒞 u) ⊔ rad A →
+        J = finrank F (Submodule.span F (𝒞 u) ⊓ rad A : Submodule F (Fin R → F)) + 1) ∧
+      (y ∉ Submodule.span F (𝒞 u) ⊔ rad A →
+        J = finrank F (Submodule.span F (𝒞 u) ⊓ rad A : Submodule F (Fin R → F))) := by
   obtain ⟨hli, hpo, hJ⟩ := h
   have hli' := hli
   rw [linearIndependent_finCons] at hli'
@@ -1669,32 +1661,32 @@ lemma q120 {A : Matrix (Fin R) (Fin R) F} (_hA : q1 A) {r0 : ℕ}
   have hpu : q24 A u := fun s t => by
     have := hpo s.succ t.succ
     rwa [Fin.cons_succ, Fin.cons_succ] at this
-  have hyO : y ∈ (Matrix.toBilin' A).orthogonal (Submodule.span F (Set.range u)) :=
+  have hyO : y ∈ (𝒡 A).orthogonal (Submodule.span F (𝒞 u)) :=
     q21 fun s => by
       have := hpo s.succ 0
       rwa [Fin.cons_succ, Fin.cons_zero] at this
-  have hS : finrank F (Submodule.span F (Set.range u)) = i := by
-    rw [finrank_span_eq_card hu, Fintype.card_fin]
-  have hS' : finrank F (Submodule.span F (Set.range (Fin.cons y u : Fin (i + 1) → (Fin R → F))))
+  have hS : finrank F (Submodule.span F (𝒞 u)) = i := by
+    rw [finrank_span_eq_card hu, 𝒢]
+  have hS' : finrank F (Submodule.span F (𝒞 (Fin.cons y u : Fin (i + 1) → (Fin R → F))))
       = i + 1 := by
-    rw [finrank_span_eq_card hli, Fintype.card_fin]
+    rw [finrank_span_eq_card hli, 𝒢]
   rw [q163] at hS' hJ
-  have e1 := Submodule.finrank_sup_add_finrank_inf_eq (Submodule.span F (Set.range u)) (rad A)
+  have e1 := Submodule.finrank_sup_add_finrank_inf_eq (Submodule.span F (𝒞 u)) (rad A)
   have e2 := Submodule.finrank_sup_add_finrank_inf_eq
-    (Submodule.span F {y} ⊔ Submodule.span F (Set.range u)) (rad A)
+    (Submodule.span F {y} ⊔ Submodule.span F (𝒞 u)) (rad A)
   rw [hS'] at e2
   rw [hS] at e1
   refine ⟨hu, hpu, hy, hyO, fun hyK => ?_, fun hyK => ?_⟩
-  · have hsup : Submodule.span F {y} ⊔ Submodule.span F (Set.range u) ⊔ rad A =
-        Submodule.span F (Set.range u) ⊔ rad A := by
+  · have hsup : Submodule.span F {y} ⊔ Submodule.span F (𝒞 u) ⊔ rad A =
+        Submodule.span F (𝒞 u) ⊔ rad A := by
       apply le_antisymm
       · exact sup_le (sup_le ((Submodule.span_singleton_le_iff_mem _ _).2 hyK) le_sup_left)
           le_sup_right
       · exact sup_le_sup_right le_sup_right _
     rw [hsup] at e2
     omega
-  · have hsup : finrank F ↥(Submodule.span F {y} ⊔ Submodule.span F (Set.range u) ⊔ rad A) =
-        finrank F ↥(Submodule.span F (Set.range u) ⊔ rad A) + 1 := by
+  · have hsup : finrank F ↥(Submodule.span F {y} ⊔ Submodule.span F (𝒞 u) ⊔ rad A) =
+        finrank F ↥(Submodule.span F (𝒞 u) ⊔ rad A) + 1 := by
       rw [sup_assoc]
       exact q47 hyK
     rw [hsup] at e2
@@ -1703,10 +1695,10 @@ lemma q120 {A : Matrix (Fin R) (Fin R) F} (_hA : q1 A) {r0 : ℕ}
 /-- The isotropic subspace `S + K` lies in `S^⊥`. -/
 lemma q122 {A : Matrix (Fin R) (Fin R) F} (hA : q1 A) {i : ℕ}
     {u : Fin i → (Fin R → F)} (hpu : q24 A u) :
-    Submodule.span F (Set.range u) ⊔ rad A ≤
-      (Matrix.toBilin' A).orthogonal (Submodule.span F (Set.range u)) := by
+    Submodule.span F (𝒞 u) ⊔ rad A ≤
+      (𝒡 A).orthogonal (Submodule.span F (𝒞 u)) := by
   apply sup_le
-  · exact Submodule.span_le.2 (Set.range_subset_iff.2 fun t => q21 fun s => hpu s t)
+  · exact Submodule.span_le.2 (𝒴.2 fun t => q21 fun s => hpu s t)
   · intro k hk
     exact q21 fun s => q107 hA hk (u s)
 
@@ -1715,83 +1707,83 @@ variable {A : Matrix (Fin R) (Fin R) F}
 lemma q149 (hA : q1 A) {r0 : ℕ} (hr : finrank F (rad A) = r0) {i j : ℕ}
     {u : Fin i → (Fin R → F)} (hj : q17 A i j u) :
     (univ.filter (fun y : Fin R → F => q17 A (i + 1) (j + 1) (Fin.cons y u))).card ≤
-      q145 (Fintype.card F) r0 i j := by
+      q145 (𝒝 F) r0 i j := by
   have hsub : univ.filter (fun y : Fin R → F => q17 A (i + 1) (j + 1) (Fin.cons y u)) ⊆
-      univ.filter (fun y => y ∈ Submodule.span F (Set.range u) ⊔ rad A) \
-        univ.filter (fun y => y ∈ Submodule.span F (Set.range u)) := by
+      univ.filter (fun y => y ∈ Submodule.span F (𝒞 u) ⊔ rad A) \
+        univ.filter (fun y => y ∈ Submodule.span F (𝒞 u)) := by
     intro y hy
-    rw [Finset.mem_filter] at hy
+    rw [𝒠] at hy
     obtain ⟨_, _, hyS, _, _, hout⟩ := q120 hA hr hy.2
-    rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_filter]
-    refine ⟨⟨Finset.mem_univ _, ?_⟩, fun h => hyS h.2⟩
+    rw [𝓪, 𝒠, 𝒠]
+    refine ⟨⟨𝒤 _, ?_⟩, fun h => hyS h.2⟩
     by_contra hyK
     have := hout hyK
     have := hj.2.2
     omega
-  have hsub2 : univ.filter (fun y : Fin R → F => y ∈ Submodule.span F (Set.range u)) ⊆
-      univ.filter (fun y => y ∈ Submodule.span F (Set.range u) ⊔ rad A) := by
+  have hsub2 : univ.filter (fun y : Fin R → F => y ∈ Submodule.span F (𝒞 u)) ⊆
+      univ.filter (fun y => y ∈ Submodule.span F (𝒞 u) ⊔ rad A) := by
     intro y hy
-    rw [Finset.mem_filter] at hy ⊢
+    rw [𝒠] at hy ⊢
     exact ⟨hy.1, Submodule.mem_sup_left hy.2⟩
-  have hdim : finrank F ↥(Submodule.span F (Set.range u) ⊔ rad A) = i + r0 - j := by
-    have e1 := Submodule.finrank_sup_add_finrank_inf_eq (Submodule.span F (Set.range u)) (rad A)
-    rw [finrank_span_eq_card hj.1, Fintype.card_fin, hr, hj.2.2] at e1
+  have hdim : finrank F ↥(Submodule.span F (𝒞 u) ⊔ rad A) = i + r0 - j := by
+    have e1 := Submodule.finrank_sup_add_finrank_inf_eq (Submodule.span F (𝒞 u)) (rad A)
+    rw [finrank_span_eq_card hj.1, 𝒢, hr, hj.2.2] at e1
     omega
-  calc _ ≤ _ := Finset.card_le_card hsub
+  calc _ ≤ _ := 𝒿 hsub
     _ = _ := by
-      rw [Finset.card_sdiff_of_subset hsub2, q39, q39, hdim,
-        finrank_span_eq_card hj.1, Fintype.card_fin]
+      rw [𝓗 hsub2, q39, q39, hdim,
+        finrank_span_eq_card hj.1, 𝒢]
       rfl
 
 lemma q106 (hA : q1 A) {r0 : ℕ} (hr : finrank F (rad A) = r0) {i j : ℕ}
     {u : Fin i → (Fin R → F)} (hj : q17 A i j u) :
     (univ.filter (fun y : Fin R → F => q17 A (i + 1) j (Fin.cons y u))).card ≤
-      q78 (Fintype.card F) R r0 i j := by
+      q78 (𝒝 F) R r0 i j := by
   have hsub : univ.filter (fun y : Fin R → F => q17 A (i + 1) j (Fin.cons y u)) ⊆
-      univ.filter (fun y => y ∈ (Matrix.toBilin' A).orthogonal (Submodule.span F (Set.range u))) \
-        univ.filter (fun y => y ∈ Submodule.span F (Set.range u) ⊔ rad A) := by
+      univ.filter (fun y => y ∈ (𝒡 A).orthogonal (Submodule.span F (𝒞 u))) \
+        univ.filter (fun y => y ∈ Submodule.span F (𝒞 u) ⊔ rad A) := by
     intro y hy
-    rw [Finset.mem_filter] at hy
+    rw [𝒠] at hy
     obtain ⟨_, _, _, hyO, hin, _⟩ := q120 hA hr hy.2
-    rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_filter]
-    refine ⟨⟨Finset.mem_univ _, hyO⟩, fun h => ?_⟩
+    rw [𝓪, 𝒠, 𝒠]
+    refine ⟨⟨𝒤 _, hyO⟩, fun h => ?_⟩
     have := hin h.2
     have := hj.2.2
     omega
-  have hsub2 : univ.filter (fun y : Fin R → F => y ∈ Submodule.span F (Set.range u) ⊔ rad A) ⊆
-      univ.filter (fun y => y ∈ (Matrix.toBilin' A).orthogonal (Submodule.span F (Set.range u))) := by
+  have hsub2 : univ.filter (fun y : Fin R → F => y ∈ Submodule.span F (𝒞 u) ⊔ rad A) ⊆
+      univ.filter (fun y => y ∈ (𝒡 A).orthogonal (Submodule.span F (𝒞 u))) := by
     intro y hy
-    rw [Finset.mem_filter] at hy ⊢
+    rw [𝒠] at hy ⊢
     exact ⟨hy.1, q122 hA hj.2.1 hy.2⟩
-  have hdim : finrank F ↥(Submodule.span F (Set.range u) ⊔ rad A) = i + r0 - j := by
-    have e1 := Submodule.finrank_sup_add_finrank_inf_eq (Submodule.span F (Set.range u)) (rad A)
-    rw [finrank_span_eq_card hj.1, Fintype.card_fin, hr, hj.2.2] at e1
+  have hdim : finrank F ↥(Submodule.span F (𝒞 u) ⊔ rad A) = i + r0 - j := by
+    have e1 := Submodule.finrank_sup_add_finrank_inf_eq (Submodule.span F (𝒞 u)) (rad A)
+    rw [finrank_span_eq_card hj.1, 𝒢, hr, hj.2.2] at e1
     omega
-  have hdimO : finrank F ((Matrix.toBilin' A).orthogonal (Submodule.span F (Set.range u))) =
+  have hdimO : finrank F ((𝒡 A).orthogonal (Submodule.span F (𝒞 u))) =
       R + j - i := by
-    have e1 := q81 A (Submodule.span F (Set.range u))
-    rw [finrank_span_eq_card hj.1, Fintype.card_fin, hj.2.2] at e1
+    have e1 := q81 A (Submodule.span F (𝒞 u))
+    rw [finrank_span_eq_card hj.1, 𝒢, hj.2.2] at e1
     omega
-  calc _ ≤ _ := Finset.card_le_card hsub
+  calc _ ≤ _ := 𝒿 hsub
     _ = _ := by
-      rw [Finset.card_sdiff_of_subset hsub2, q39, q39, hdim, hdimO]
+      rw [𝓗 hsub2, q39, q39, hdim, hdimO]
       rfl
 
 lemma q94 (hA : q1 A) {r0 : ℕ} (hr : finrank F (rad A) = r0) {i j J : ℕ}
     {u : Fin i → (Fin R → F)} (hj : q17 A i j u) (h1 : J ≠ j) (h2 : J ≠ j + 1) :
     (univ.filter (fun y : Fin R → F => q17 A (i + 1) J (Fin.cons y u))).card = 0 := by
-  rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rw [𝓈, 𝓄]
   intro y _ hy
   obtain ⟨_, _, _, _, hin, hout⟩ := q120 hA hr hy
   have := hj.2.2
-  by_cases hyK : y ∈ Submodule.span F (Set.range u) ⊔ rad A
+  by_cases hyK : y ∈ Submodule.span F (𝒞 u) ⊔ rad A
   · have := hin hyK; omega
   · have := hout hyK; omega
 
 lemma q105 (hA : q1 A) {r0 : ℕ} (hr : finrank F (rad A) = r0) {i J : ℕ}
     {u : Fin i → (Fin R → F)} (hu : ∀ j, ¬ q17 A i j u) :
     (univ.filter (fun y : Fin R → F => q17 A (i + 1) J (Fin.cons y u))).card = 0 := by
-  rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rw [𝓈, 𝓄]
   intro y _ hy
   obtain ⟨hli, hpo, _⟩ := q120 hA hr hy
   exact hu _ ⟨hli, hpo, rfl⟩
@@ -1800,21 +1792,20 @@ lemma q36 (A : Matrix (Fin R) (Fin R) F) (i J : ℕ) :
     q3 A (i + 1) J = ∑ u : Fin i → (Fin R → F),
       (univ.filter (fun y : Fin R → F => q17 A (i + 1) J (Fin.cons y u))).card := by
   unfold q3
-  rw [Finset.card_filter, ← (Fin.consEquiv fun _ : Fin (i + 1) => (Fin R → F)).sum_comp,
-    Fintype.sum_prod_type_right]
-  refine Finset.sum_congr rfl (fun u _ => ?_)
-  rw [Finset.card_filter]
+  rw [𝓃, ← (Fin.consEquiv fun _ : Fin (i + 1) => (Fin R → F)).sum_comp, 𝓼]
+  refine 𝒣 rfl (fun u _ => ?_)
+  rw [𝓃]
   rfl
 
 /-- The recursion, `j + 1` case. -/
 theorem q54 (hA : q1 A) {r0 : ℕ} (hr : finrank F (rad A) = r0) (i j : ℕ) :
-    q3 A (i + 1) (j + 1) ≤ q3 A i j * q145 (Fintype.card F) r0 i j +
-      q3 A i (j + 1) * q78 (Fintype.card F) R r0 i (j + 1) := by
+    q3 A (i + 1) (j + 1) ≤ q3 A i j * q145 (𝒝 F) r0 i j +
+      q3 A i (j + 1) * q78 (𝒝 F) R r0 i (j + 1) := by
   rw [q36]
   have key : ∀ u : Fin i → (Fin R → F),
       (univ.filter (fun y : Fin R → F => q17 A (i + 1) (j + 1) (Fin.cons y u))).card ≤
-        (if q17 A i j u then q145 (Fintype.card F) r0 i j else 0) +
-        (if q17 A i (j + 1) u then q78 (Fintype.card F) R r0 i (j + 1) else 0) := by
+        (if q17 A i j u then q145 (𝒝 F) r0 i j else 0) +
+        (if q17 A i (j + 1) u then q78 (𝒝 F) R r0 i (j + 1) else 0) := by
     intro u
     by_cases h1 : q17 A i j u
     · rw [if_pos h1]
@@ -1822,7 +1813,7 @@ theorem q54 (hA : q1 A) {r0 : ℕ} (hr : finrank F (rad A) = r0) (i j : ℕ) :
     · by_cases h2 : q17 A i (j + 1) u
       · rw [if_neg h1, if_pos h2, zero_add]
         exact q106 hA hr h2
-      · rw [if_neg h1, if_neg h2, add_zero, Nat.le_zero]
+      · rw [if_neg h1, if_neg h2, add_zero, 𝓶]
         by_cases hu : ∃ j', q17 A i j' u
         · obtain ⟨j', hj'⟩ := hu
           apply q94 hA hr hj'
@@ -1833,27 +1824,25 @@ theorem q54 (hA : q1 A) {r0 : ℕ} (hr : finrank F (rad A) = r0) (i j : ℕ) :
         · push_neg at hu
           exact q105 hA hr hu
   calc _ ≤ ∑ u : Fin i → (Fin R → F),
-        ((if q17 A i j u then q145 (Fintype.card F) r0 i j else 0) +
-        (if q17 A i (j + 1) u then q78 (Fintype.card F) R r0 i (j + 1) else 0)) :=
-        Finset.sum_le_sum (fun u _ => key u)
+        ((if q17 A i j u then q145 (𝒝 F) r0 i j else 0) +
+        (if q17 A i (j + 1) u then q78 (𝒝 F) R r0 i (j + 1) else 0)) := 𝒧 (fun u _ => key u)
     _ = _ := by
-      rw [Finset.sum_add_distrib, ← Finset.sum_filter, ← Finset.sum_filter, Finset.sum_const,
-        Finset.sum_const, smul_eq_mul, smul_eq_mul]
+      rw [𝓅, ← 𝓎, ← 𝓎, 𝒳, 𝒳, smul_eq_mul, smul_eq_mul]
       rfl
 
 /-- The recursion, `j = 0` case. -/
 theorem q34 (hA : q1 A) {r0 : ℕ} (hr : finrank F (rad A) = r0)
     (i : ℕ) :
-    q3 A (i + 1) 0 ≤ q3 A i 0 * q78 (Fintype.card F) R r0 i 0 := by
+    q3 A (i + 1) 0 ≤ q3 A i 0 * q78 (𝒝 F) R r0 i 0 := by
   rw [q36]
   have key : ∀ u : Fin i → (Fin R → F),
       (univ.filter (fun y : Fin R → F => q17 A (i + 1) 0 (Fin.cons y u))).card ≤
-        (if q17 A i 0 u then q78 (Fintype.card F) R r0 i 0 else 0) := by
+        (if q17 A i 0 u then q78 (𝒝 F) R r0 i 0 else 0) := by
     intro u
     by_cases h1 : q17 A i 0 u
     · rw [if_pos h1]
       exact q106 hA hr h1
-    · rw [if_neg h1, Nat.le_zero]
+    · rw [if_neg h1, 𝓶]
       by_cases hu : ∃ j', q17 A i j' u
       · obtain ⟨j', hj'⟩ := hu
         apply q94 hA hr hj'
@@ -1863,32 +1852,31 @@ theorem q34 (hA : q1 A) {r0 : ℕ} (hr : finrank F (rad A) = r0)
       · push_neg at hu
         exact q105 hA hr hu
   calc _ ≤ ∑ u : Fin i → (Fin R → F),
-        (if q17 A i 0 u then q78 (Fintype.card F) R r0 i 0 else 0) :=
-        Finset.sum_le_sum (fun u _ => key u)
+        (if q17 A i 0 u then q78 (𝒝 F) R r0 i 0 else 0) := 𝒧 (fun u _ => key u)
     _ = _ := by
-      rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
+      rw [← 𝓎, 𝒳, smul_eq_mul]
       rfl
 
 lemma q96 (A : Matrix (Fin R) (Fin R) F) : q3 A 0 0 ≤ 1 := by
   unfold q3
-  exact (Finset.card_le_univ _).trans (by simp)
+  exact (𝔟 _).trans (by simp)
 
 lemma q62 (A : Matrix (Fin R) (Fin R) F) {i j : ℕ} (h : i < j) :
     q3 A i j = 0 := by
   unfold q3
-  rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rw [𝓈, 𝓄]
   intro v _ hv
-  have h1 : finrank F (Submodule.span F (Set.range v) ⊓ rad A : Submodule F (Fin R → F)) ≤
-      finrank F (Submodule.span F (Set.range v)) := Submodule.finrank_mono inf_le_left
-  rw [finrank_span_eq_card hv.1, Fintype.card_fin, hv.2.2] at h1
+  have h1 : finrank F (Submodule.span F (𝒞 v) ⊓ rad A : Submodule F (Fin R → F)) ≤
+      finrank F (Submodule.span F (𝒞 v)) := Submodule.finrank_mono inf_le_left
+  rw [finrank_span_eq_card hv.1, 𝒢, hv.2.2] at h1
   omega
 
 /-- The normalised count is bounded by the potential: `N(i, j) x^(iR) ≤ P(i, j)`. -/
 theorem q91 (hA : q1 A) {a r0 : ℕ} (hr : finrank F (rad A) = r0)
     (hR : r0 + 2 * a = R) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
-    (hxq : x * (Fintype.card F : ℝ) = 1) :
+    (hxq : x * (𝒝 F : ℝ) = 1) :
     ∀ i j, (q3 A i j : ℝ) * x ^ (i * R) ≤ q51 x a r0 i j := by
-  have hq : 0 < Fintype.card F := Fintype.card_pos
+  have hq : 0 < 𝒝 F := 𝓐
   intro i
   induction i with
   | zero =>
@@ -1898,7 +1886,7 @@ theorem q91 (hA : q1 A) {a r0 : ℕ} (hr : finrank F (rad A) = r0)
         simp [q51, q98, q144, q136, q7]
       rw [h1, zero_mul, pow_zero, mul_one]
       exact_mod_cast q96 A
-    · rw [q62 A (by omega : 0 < j + 1), Nat.cast_zero, zero_mul]
+    · rw [q62 A (by omega : 0 < j + 1), 𝓳, zero_mul]
       exact q125 hx0 hx1 _ _ _ _
   | succ i ih =>
     intro j
@@ -1907,33 +1895,33 @@ theorem q91 (hA : q1 A) {a r0 : ℕ} (hr : finrank F (rad A) = r0)
     rcases j with _ | j
     · have hc := q34 hA hr i
       calc (q3 A (i + 1) 0 : ℝ) * x ^ ((i + 1) * R)
-          ≤ ((q3 A i 0 * q78 (Fintype.card F) R r0 i 0 : ℕ) : ℝ) *
+          ≤ ((q3 A i 0 * q78 (𝒝 F) R r0 i 0 : ℕ) : ℝ) *
               x ^ ((i + 1) * R) :=
             mul_le_mul_of_nonneg_right (by exact_mod_cast hc) (pow_nonneg hx0 _)
         _ = ((q3 A i 0 : ℝ) * x ^ (i * R)) *
-              (x ^ R * (q78 (Fintype.card F) R r0 i 0 : ℝ)) := by
-            rw [hpow, Nat.cast_mul]; ring
-        _ ≤ q51 x a r0 i 0 * (x ^ R * (q78 (Fintype.card F) R r0 i 0 : ℝ)) :=
-            mul_le_mul_of_nonneg_right (ih 0) (mul_nonneg (pow_nonneg hx0 _) (Nat.cast_nonneg _))
+              (x ^ R * (q78 (𝒝 F) R r0 i 0 : ℝ)) := by
+            rw [hpow, 𝓓]; ring
+        _ ≤ q51 x a r0 i 0 * (x ^ R * (q78 (𝒝 F) R r0 i 0 : ℝ)) :=
+            mul_le_mul_of_nonneg_right (ih 0) (mul_nonneg (pow_nonneg hx0 _) (𝒩 _))
         _ ≤ q51 x a r0 (i + 1) 0 := q159 hx0 hx1 hxq hq hR i
     · have hc := q54 hA hr i j
       calc (q3 A (i + 1) (j + 1) : ℝ) * x ^ ((i + 1) * R)
-          ≤ ((q3 A i j * q145 (Fintype.card F) r0 i j +
-              q3 A i (j + 1) * q78 (Fintype.card F) R r0 i (j + 1) : ℕ) : ℝ) *
+          ≤ ((q3 A i j * q145 (𝒝 F) r0 i j +
+              q3 A i (j + 1) * q78 (𝒝 F) R r0 i (j + 1) : ℕ) : ℝ) *
               x ^ ((i + 1) * R) :=
             mul_le_mul_of_nonneg_right (by exact_mod_cast hc) (pow_nonneg hx0 _)
         _ = ((q3 A i j : ℝ) * x ^ (i * R)) *
-              (x ^ R * (q145 (Fintype.card F) r0 i j : ℝ)) +
+              (x ^ R * (q145 (𝒝 F) r0 i j : ℝ)) +
             ((q3 A i (j + 1) : ℝ) * x ^ (i * R)) *
-              (x ^ R * (q78 (Fintype.card F) R r0 i (j + 1) : ℝ)) := by
-            rw [hpow, Nat.cast_add, Nat.cast_mul, Nat.cast_mul]; ring
-        _ ≤ q51 x a r0 i j * (x ^ R * (q145 (Fintype.card F) r0 i j : ℝ)) +
-            q51 x a r0 i (j + 1) * (x ^ R * (q78 (Fintype.card F) R r0 i (j + 1) : ℝ)) :=
+              (x ^ R * (q78 (𝒝 F) R r0 i (j + 1) : ℝ)) := by
+            rw [hpow, Nat.cast_add, 𝓓, 𝓓]; ring
+        _ ≤ q51 x a r0 i j * (x ^ R * (q145 (𝒝 F) r0 i j : ℝ)) +
+            q51 x a r0 i (j + 1) * (x ^ R * (q78 (𝒝 F) R r0 i (j + 1) : ℝ)) :=
             add_le_add
               (mul_le_mul_of_nonneg_right (ih j)
-                (mul_nonneg (pow_nonneg hx0 _) (Nat.cast_nonneg _)))
+                (mul_nonneg (pow_nonneg hx0 _) (𝒩 _)))
               (mul_le_mul_of_nonneg_right (ih (j + 1))
-                (mul_nonneg (pow_nonneg hx0 _) (Nat.cast_nonneg _)))
+                (mul_nonneg (pow_nonneg hx0 _) (𝒩 _)))
         _ ≤ q51 x a r0 (i + 1) (j + 1) := by
             rw [q133]
             exact add_le_add (q170 hx0 hx1 hxq hq hR i j) (q167 hx0 hx1 hxq hq hR i j)
@@ -1944,10 +1932,10 @@ theorem q91 (hA : q1 A) {a r0 : ℕ} (hr : finrank F (rad A) = r0)
 noncomputable def q160 (A : Matrix (Fin R) (Fin R) F) {h : ℕ}
     {H : Submodule F (Fin R → F)} (hH : H ∈ q14 A h) :
     {v : Fin h → (Fin R → F) //
-      (LinearIndependent F v ∧ q24 A v) ∧ Submodule.span F (Set.range v) = H} ≃
+      (LinearIndependent F v ∧ q24 A v) ∧ Submodule.span F (𝒞 v) = H} ≃
       {w : Fin h → H // LinearIndependent F w} where
   toFun v := ⟨fun s => ⟨v.1 s, by
-      have hs : v.1 s ∈ Submodule.span F (Set.range v.1) :=
+      have hs : v.1 s ∈ Submodule.span F (𝒞 v.1) :=
         Submodule.subset_span (Set.mem_range_self s)
       rw [v.2.2] at hs
       exact hs⟩,
@@ -1957,65 +1945,64 @@ noncomputable def q160 (A : Matrix (Fin R) (Fin R) F) {h : ℕ}
       w.2.map' H.subtype (by simp)
     exact ⟨fun s => (w.1 s : Fin R → F), ⟨hli, fun s t => hH.2 _ (w.1 s).2 _ (w.1 t).2⟩,
       Submodule.eq_of_le_of_finrank_eq
-        (Submodule.span_le.2 (Set.range_subset_iff.2 fun s => (w.1 s).2))
-        (by rw [finrank_span_eq_card hli, Fintype.card_fin, hH.1])⟩
+        (Submodule.span_le.2 (𝒴.2 fun s => (w.1 s).2))
+        (by rw [finrank_span_eq_card hli, 𝒢, hH.1])⟩
   left_inv v := by ext s; rfl
   right_inv w := by ext s; rfl
 
 lemma q118 (A : Matrix (Fin R) (Fin R) F) {h : ℕ} {H : Submodule F (Fin R → F)}
     (hH : H ∈ q14 A h) :
     ((univ.filter (fun v : Fin h → (Fin R → F) => LinearIndependent F v ∧ q24 A v)).filter
-      (fun v => Submodule.span F (Set.range v) = H)).card =
-        ∏ t : Fin h, (Fintype.card F ^ h - Fintype.card F ^ (t : ℕ)) := by
-  rw [Finset.filter_filter, ← Fintype.card_subtype]
-  rw [Fintype.card_congr (q160 A hH), ← Nat.card_eq_fintype_card,
+      (fun v => Submodule.span F (𝒞 v) = H)).card =
+        ∏ t : Fin h, (𝒝 F ^ h - 𝒝 F ^ (t : ℕ)) := by
+  rw [𝔜, ← 𝒰]
+  rw [𝔁 (q160 A hH), ← 𝒭,
     card_linearIndependent (K := F) (V := H) (k := h) hH.1.ge]
   rw [hH.1]
 
 /-- `#{independent pairwise orthogonal h-tuples} = I_h(A) · ∏_{t<h} (q^h - q^t)`. -/
 theorem q84 (A : Matrix (Fin R) (Fin R) F) (h : ℕ) :
     (univ.filter (fun v : Fin h → (Fin R → F) => LinearIndependent F v ∧ q24 A v)).card =
-      q4 A h * ∏ t : Fin h, (Fintype.card F ^ h - Fintype.card F ^ (t : ℕ)) := by
+      q4 A h * ∏ t : Fin h, (𝒝 F ^ h - 𝒝 F ^ (t : ℕ)) := by
   have hfin : (q14 A h).Finite := (q79 R h).subset (fun H hH => hH.1)
-  have hmaps : Set.MapsTo (fun v : Fin h → (Fin R → F) => Submodule.span F (Set.range v))
+  have hmaps : 𝓹 (fun v : Fin h → (Fin R → F) => Submodule.span F (𝒞 v))
       ↑(univ.filter (fun v : Fin h → (Fin R → F) => LinearIndependent F v ∧ q24 A v))
       ↑hfin.toFinset := by
     intro v hv
-    rw [Finset.mem_coe, Finset.mem_filter] at hv
-    rw [Finset.mem_coe, Set.Finite.mem_toFinset]
-    exact ⟨by rw [finrank_span_eq_card hv.2.1, Fintype.card_fin], q132 hv.2.2⟩
-  rw [Finset.card_eq_sum_card_fiberwise hmaps, q4, Set.ncard_eq_toFinset_card _ hfin,
-    Finset.card_eq_sum_ones, Finset.sum_mul, one_mul]
-  refine Finset.sum_congr rfl (fun H hH => ?_)
-  rw [Set.Finite.mem_toFinset] at hH
+    rw [𝓇, 𝒠] at hv
+    rw [𝓇, 𝓖]
+    exact ⟨by rw [finrank_span_eq_card hv.2.1, 𝒢], q132 hv.2.2⟩
+  rw [𝓌 hmaps, q4, Set.ncard_eq_toFinset_card _ hfin, 𝔢, 𝓁, one_mul]
+  refine 𝒣 rfl (fun H hH => ?_)
+  rw [𝓖] at hH
   exact q118 A hH
 
 theorem q55 (A : Matrix (Fin R) (Fin R) F) (h : ℕ) :
     (univ.filter (fun v : Fin h → (Fin R → F) => LinearIndependent F v ∧ q24 A v)).card =
       ∑ J ∈ range (h + 1), q3 A h J := by
-  have hmaps : Set.MapsTo
+  have hmaps : 𝓹
       (fun v : Fin h → (Fin R → F) =>
-        finrank F (Submodule.span F (Set.range v) ⊓ rad A : Submodule F (Fin R → F)))
+        finrank F (Submodule.span F (𝒞 v) ⊓ rad A : Submodule F (Fin R → F)))
       ↑(univ.filter (fun v : Fin h → (Fin R → F) => LinearIndependent F v ∧ q24 A v))
       ↑(range (h + 1)) := by
     intro v hv
-    rw [Finset.mem_coe, Finset.mem_filter] at hv
-    rw [Finset.mem_coe, Finset.mem_range, Nat.lt_succ_iff]
-    calc _ ≤ finrank F (Submodule.span F (Set.range v)) := Submodule.finrank_mono inf_le_left
-      _ = h := by rw [finrank_span_eq_card hv.2.1, Fintype.card_fin]
-  rw [Finset.card_eq_sum_card_fiberwise hmaps]
-  refine Finset.sum_congr rfl (fun J _ => ?_)
+    rw [𝓇, 𝒠] at hv
+    rw [𝓇, 𝒨, Nat.lt_succ_iff]
+    calc _ ≤ finrank F (Submodule.span F (𝒞 v)) := Submodule.finrank_mono inf_le_left
+      _ = h := by rw [finrank_span_eq_card hv.2.1, 𝒢]
+  rw [𝓌 hmaps]
+  refine 𝒣 rfl (fun J _ => ?_)
   unfold q3
   congr 1
   ext v
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [𝒠, 𝒤, true_and]
   exact and_assoc
 
 /-- `|Gr(h, X)| · ∏_{t<h} (q^h - q^t) = ∏_{t<h} (q^R - q^t)`. -/
 theorem q93 {h : ℕ} (hh : h ≤ R) :
     {H : Submodule F (Fin R → F) | finrank F H = h}.ncard *
-        ∏ t : Fin h, (Fintype.card F ^ h - Fintype.card F ^ (t : ℕ)) =
-      ∏ t : Fin h, (Fintype.card F ^ R - Fintype.card F ^ (t : ℕ)) := by
+        ∏ t : Fin h, (𝒝 F ^ h - 𝒝 F ^ (t : ℕ)) =
+      ∏ t : Fin h, (𝒝 F ^ R - 𝒝 F ^ (t : ℕ)) := by
   have h0 := q84 (0 : Matrix (Fin R) (Fin R) F) h
   rw [q4, q142] at h0
   rw [← h0]
@@ -2024,23 +2011,23 @@ theorem q93 {h : ℕ} (hh : h ≤ R) :
       univ.filter (fun v : Fin h → (Fin R → F) => LinearIndependent F v) := by
     ext v
     simp [q24]
-  rw [e, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+  rw [e, ← 𝒰, ← 𝒭,
     card_linearIndependent (K := F) (V := Fin R → F) (k := h)
       (by rw [Module.finrank_fin_fun]; exact hh), Module.finrank_fin_fun]
 
 /-- `x^(hR) ∏_{t<h} (q^R - q^t) = Q(h)`. -/
-lemma q110 {x : ℝ} (hxq : x * (Fintype.card F : ℝ) = 1) {h : ℕ} (hh : h ≤ R) :
-    ((∏ t : Fin h, (Fintype.card F ^ R - Fintype.card F ^ (t : ℕ)) : ℕ) : ℝ) * x ^ (h * R) =
+lemma q110 {x : ℝ} (hxq : x * (𝒝 F : ℝ) = 1) {h : ℕ} (hh : h ≤ R) :
+    ((∏ t : Fin h, (𝒝 F ^ R - 𝒝 F ^ (t : ℕ)) : ℕ) : ℝ) * x ^ (h * R) =
       q69 x R h := by
-  have hq : 0 < Fintype.card F := Fintype.card_pos
+  have hq : 0 < 𝒝 F := 𝓐
   have hx : x ^ (h * R) = ∏ _t : Fin h, x ^ R := by
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul, mul_comm]
-  rw [Nat.cast_prod, hx, ← Finset.prod_mul_distrib, q69, ← Fin.prod_univ_eq_prod_range]
-  refine Finset.prod_congr rfl (fun t _ => ?_)
+    rw [𝔘, 𝔞, 𝒢, ← pow_mul, mul_comm]
+  rw [Nat.cast_prod, hx, ← 𝔖, q69, ← Fin.prod_univ_eq_prod_range]
+  refine 𝔙 rfl (fun t _ => ?_)
   have ht := t.isLt
   rw [q59 hq (by omega : (t : ℕ) ≤ R), sub_mul]
-  have h1 : (Fintype.card F : ℝ) ^ R * x ^ R = 1 := by rw [← mul_pow, mul_comm, hxq, one_pow]
-  have h2 : (Fintype.card F : ℝ) ^ (t : ℕ) * x ^ R = x ^ (R - t) := by
+  have h1 : (𝒝 F : ℝ) ^ R * x ^ R = 1 := by rw [← mul_pow, mul_comm, hxq, one_pow]
+  have h2 : (𝒝 F : ℝ) ^ (t : ℕ) * x ^ R = x ^ (R - t) := by
     rw [mul_comm]; exact q121 hxq (by omega)
   rw [h1, h2]
 
@@ -2051,23 +2038,23 @@ with the paper's summand are not proved here (the latter was checked numerically
 Downstream uses go through (95)/(96) (`q46`, `q37`). -/
 theorem q26 (hA : q1 A) {a r0 h : ℕ} (hr : finrank F (rad A) = r0)
     (hR : r0 + 2 * a = R) (hh : h ≤ R) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
-    (hxq : x * (Fintype.card F : ℝ) = 1) :
+    (hxq : x * (𝒝 F : ℝ) = 1) :
     (q4 A h : ℝ) * q69 x R h ≤
       ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) *
         ∑ J ∈ range (h + 1), q51 x a r0 h J := by
-  have h1 : ((q4 A h * ∏ t : Fin h, (Fintype.card F ^ h - Fintype.card F ^ (t : ℕ)) : ℕ)
+  have h1 : ((q4 A h * ∏ t : Fin h, (𝒝 F ^ h - 𝒝 F ^ (t : ℕ)) : ℕ)
       : ℝ) * x ^ (h * R) ≤ ∑ J ∈ range (h + 1), q51 x a r0 h J := by
-    rw [← q84, q55, Nat.cast_sum, Finset.sum_mul]
-    exact Finset.sum_le_sum fun J _ => q91 hA hr hR hx0 hx1 hxq h J
+    rw [← q84, q55, Nat.cast_sum, 𝓁]
+    exact 𝒧 fun J _ => q91 hA hr hR hx0 hx1 hxq h J
   have h2 : (({H : Submodule F (Fin R → F) | finrank F H = h}.ncard *
-      ∏ t : Fin h, (Fintype.card F ^ h - Fintype.card F ^ (t : ℕ)) : ℕ) : ℝ) *
+      ∏ t : Fin h, (𝒝 F ^ h - 𝒝 F ^ (t : ℕ)) : ℕ) : ℝ) *
       x ^ (h * R) = q69 x R h := by
     rw [q93 hh]
     exact q110 hxq hh
   rw [← h2]
-  rw [Nat.cast_mul] at h1 ⊢
+  rw [𝓓] at h1 ⊢
   have h3 := mul_le_mul_of_nonneg_left h1
-    (Nat.cast_nonneg (α := ℝ) {H : Submodule F (Fin R → F) | finrank F H = h}.ncard)
+    (𝒩 (α := ℝ) {H : Submodule F (Fin R → F) | finrank F H = h}.ncard)
   linarith
 
 /-! ### The rank of an alternating form is even
@@ -2076,21 +2063,21 @@ A maximal isotropic subspace `H` containing `rad A` satisfies `H^⊥ = H`; then
 `2 dim H = R + dim rad A` by `q81`, so `R - dim rad A = 2 (dim H - dim rad A)`. -/
 
 lemma q53 (A : Matrix (Fin R) (Fin R) F) (x z : Fin R → F) :
-    Matrix.toBilin' A x z = bfL x z A := by
-  rw [Matrix.toBilin'_apply', q12]
+    𝒡 A x z = bfL x z A := by
+  rw [𝒻, q12]
 
 lemma mem_orth_iff_bfL {A : Matrix (Fin R) (Fin R) F} {U : Submodule F (Fin R → F)}
     {y : Fin R → F} :
-    y ∈ (Matrix.toBilin' A).orthogonal U ↔ ∀ u ∈ U, bfL u y A = 0 := by
+    y ∈ (𝒡 A).orthogonal U ↔ ∀ u ∈ U, bfL u y A = 0 := by
   rw [LinearMap.BilinForm.mem_orthogonal_iff]
   refine forall₂_congr fun u _ => ?_
-  show Matrix.toBilin' A u y = 0 ↔ _
+  show 𝒡 A u y = 0 ↔ _
   rw [q53]
 
 /-- Adjoining a vector of `U^⊥` to an isotropic `U` keeps it isotropic. -/
 lemma q100 {A : Matrix (Fin R) (Fin R) F} (hA : q1 A)
     {U : Submodule F (Fin R → F)} (hU : q16 A U) {y : Fin R → F}
-    (hy : y ∈ (Matrix.toBilin' A).orthogonal U) :
+    (hy : y ∈ (𝒡 A).orthogonal U) :
     q16 A (Submodule.span F {y} ⊔ U) := by
   have hy' := mem_orth_iff_bfL.1 hy
   intro w1 hw1 w2 hw2
@@ -2110,12 +2097,12 @@ lemma q100 {A : Matrix (Fin R) (Fin R) F} (hA : q1 A)
 lemma q65 (hA : q1 A) :
     ∀ n (U : Submodule F (Fin R → F)), q16 A U → rad A ≤ U → R - finrank F U = n →
       ∃ H : Submodule F (Fin R → F),
-        q16 A H ∧ rad A ≤ H ∧ (Matrix.toBilin' A).orthogonal H ≤ H := by
+        q16 A H ∧ rad A ≤ H ∧ (𝒡 A).orthogonal H ≤ H := by
   intro n
   induction n with
   | zero =>
     intro U hU hrU hn
-    by_cases hle : (Matrix.toBilin' A).orthogonal U ≤ U
+    by_cases hle : (𝒡 A).orthogonal U ≤ U
     · exact ⟨U, hU, hrU, hle⟩
     · exfalso
       obtain ⟨y, -, hyU⟩ := SetLike.not_le_iff_exists.1 hle
@@ -2125,7 +2112,7 @@ lemma q65 (hA : q1 A) :
       omega
   | succ n ih =>
     intro U hU hrU hn
-    by_cases hle : (Matrix.toBilin' A).orthogonal U ≤ U
+    by_cases hle : (𝒡 A).orthogonal U ≤ U
     · exact ⟨U, hU, hrU, hle⟩
     · obtain ⟨y, hy, hyU⟩ := SetLike.not_le_iff_exists.1 hle
       refine ih _ (q100 hA hU hy) (hrU.trans le_sup_right) ?_
@@ -2137,9 +2124,9 @@ theorem q6 (hA : q1 A) :
     ∃ a : ℕ, finrank F (rad A) + 2 * a = R := by
   obtain ⟨H, hH, hrH, hHo⟩ := q65 hA _ (rad A)
     (fun x hx y _ => q45 hx y) le_rfl rfl
-  have hle : H ≤ (Matrix.toBilin' A).orthogonal H :=
+  have hle : H ≤ (𝒡 A).orthogonal H :=
     fun y hy => mem_orth_iff_bfL.2 fun u hu => hH u hu y hy
-  have hEq : (Matrix.toBilin' A).orthogonal H = H := le_antisymm hHo hle
+  have hEq : (𝒡 A).orthogonal H = H := le_antisymm hHo hle
   have hf := q81 A H
   rw [hEq, inf_eq_right.2 hrH] at hf
   have hm := Submodule.finrank_mono hrH
@@ -2154,7 +2141,7 @@ section Exponents
 (the loss function (101) grows at least linearly from its minimum `κ_h(a)`). -/
 lemma q101 {a h J : ℕ} (hJ : J ≤ h) (hl : h - J ≤ a) :
     q5 h a + (J - (h - min a h)) ≤ q98 a h J := by
-  rcases Nat.eq_zero_or_pos h with rfl | hpos
+  rcases 𝒺 h with rfl | hpos
   · obtain rfl : J = 0 := by omega
     simp [q5, q98]
   · by_cases hah : a < h
@@ -2168,9 +2155,9 @@ lemma q101 {a h J : ℕ} (hJ : J ≤ h) (hl : h - J ≤ a) :
       have T1 := q0 (e + m + d)
       have T2 := q0 d
       have T3 := q0 e
-      have hle : d.choose 2 ≤ (e + m + d).choose 2 := Nat.choose_le_choose 2 (by omega)
+      have hle : d.choose 2 ≤ (e + m + d).choose 2 := 𝓊 2 (by omega)
       have key : (e + m + d).choose 2 + m ≤ e.choose 2 + (d + m) * (e + 2 * m) + d.choose 2 := by
-        nlinarith [Nat.zero_le (d * m), Nat.le_mul_self m]
+        nlinarith [𝓵 (d * m), 𝓘 m]
       omega
     · push_neg at hah
       obtain ⟨l, rfl⟩ : ∃ l, h = l + J := ⟨h - J, by omega⟩
@@ -2178,13 +2165,12 @@ lemma q101 {a h J : ℕ} (hJ : J ≤ h) (hl : h - J ≤ a) :
       have k2 : min a (l + J) = l + J := by omega
       unfold q5 q98
       rw [k1, k2, show l + J - (l + J - 1) = 1 by omega, show l + J - (l + J) = 0 by omega,
-        show l + J - J = l by omega, Nat.sub_zero,
-        Nat.choose_eq_zero_of_lt (by norm_num : 1 < 2), Nat.sub_zero]
+        show l + J - J = l by omega, 𝒵, 𝒸 (by norm_num : 1 < 2), 𝒵]
       have c : l + 2 * J ≤ 2 * a - l := by omega
       have T1 := q0 (l + J)
       have T2 := q0 l
-      have hc := Nat.mul_le_mul_left J c
-      nlinarith [Nat.le_mul_self J]
+      have hc := 𝒯 J c
+      nlinarith [𝓘 J]
 
 /-- The exact identity `2 E(h, j) + 4hj = 2 C(h,2) + j (4a + 3j + 1)` (cf. (101)). -/
 lemma q113 {a h J : ℕ} (hJ : J ≤ h) (hl : h - J ≤ 2 * a) :
@@ -2203,7 +2189,7 @@ lemma q113 {a h J : ℕ} (hJ : J ≤ h) (hl : h - J ≤ 2 * a) :
 lemma q131 (h a : ℕ) :
     2 * q5 h a = min a (h - 1) * (2 * h - min a (h - 1) - 1) := by
   unfold q5
-  rcases Nat.eq_zero_or_pos h with rfl | hpos
+  rcases 𝒺 h with rfl | hpos
   · simp
   · obtain ⟨b, hb⟩ : ∃ b, min a (h - 1) = b := ⟨_, rfl⟩
     rw [hb]
@@ -2212,7 +2198,7 @@ lemma q131 (h a : ℕ) :
     rw [show b + d - b = d by omega, show 2 * (b + d) - b - 1 = b + 2 * d - 1 by omega]
     have T1 := q0 (b + d)
     have T2 := q0 d
-    have hle : d.choose 2 ≤ (b + d).choose 2 := Nat.choose_le_choose 2 (by omega)
+    have hle : d.choose 2 ≤ (b + d).choose 2 := 𝓊 2 (by omega)
     have h1 : b + 2 * d - 1 + 1 = b + 2 * d := by omega
     have hP : b * (b + 2 * d - 1) + b = b * (b + 2 * d) := by
       calc b * (b + 2 * d - 1) + b = b * (b + 2 * d - 1 + 1) := by ring
@@ -2223,17 +2209,16 @@ lemma q131 (h a : ℕ) :
 
 lemma q146 {h a : ℕ} (hah : h ≤ a + 1) : q5 h a = h.choose 2 := by
   unfold q5
-  rw [show min a (h - 1) = h - 1 by omega,
-    Nat.choose_eq_zero_of_lt (by omega : h - (h - 1) < 2), Nat.sub_zero]
+  rw [show min a (h - 1) = h - 1 by omega, 𝒸 (by omega : h - (h - 1) < 2), 𝒵]
 
 lemma q151 (h : ℕ) {a b : ℕ} (hab : a ≤ b) : q5 h a ≤ q5 h b := by
   unfold q5
-  exact Nat.sub_le_sub_left (Nat.choose_le_choose 2 (by omega)) _
+  exact Nat.sub_le_sub_left (𝓊 2 (by omega)) _
 
 /-- `κ_h(1) = h - 1`. -/
 lemma q158 (h : ℕ) : q5 h 1 = h - 1 := by
   unfold q5
-  rcases Nat.lt_or_ge h 2 with hh | hh
+  rcases 𝓢 h 2 with hh | hh
   · interval_cases h <;> rfl
   · obtain ⟨n, rfl⟩ : ∃ n, h = n + 2 := ⟨h - 2, by omega⟩
     rw [show min 1 (n + 2 - 1) = 1 by omega, show n + 2 - 1 = n + 1 by omega,
@@ -2248,7 +2233,7 @@ variable {x : ℝ}
 lemma q97 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) : ∀ n, ∑ m ∈ range n, x ^ m ≤ 2 - 2 * x ^ n
   | 0 => by simp
   | n + 1 => by
-    rw [Finset.sum_range_succ, pow_succ]
+    rw [𝓜, pow_succ]
     have h1 := q97 hx0 hx12 n
     have h2 := mul_nonneg (pow_nonneg hx0 n) (by linarith : (0 : ℝ) ≤ 1 - 2 * x)
     nlinarith
@@ -2258,10 +2243,10 @@ lemma q95 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) (a r0 h : ℕ) :
     ∑ J ∈ range (h + 1), q51 x a r0 h J ≤ 8 * x ^ q5 h a := by
   have hx1 : x ≤ 1 := by linarith
   have hsplit : h + 1 = (h - min a h) + (min a h + 1) := by omega
-  rw [hsplit, Finset.sum_range_add]
+  rw [hsplit, 𝓡]
   have hfirst : ∑ J ∈ range (h - min a h), q51 x a r0 h J = 0 := by
-    refine Finset.sum_eq_zero (fun J hJ => ?_)
-    have := Finset.mem_range.1 hJ
+    refine 𝔍 (fun J hJ => ?_)
+    have := 𝒨.1 hJ
     unfold q51
     rw [q44 (show a < h - J by omega)]
     ring
@@ -2269,15 +2254,15 @@ lemma q95 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) (a r0 h : ℕ) :
   have hterm : ∀ m ∈ range (min a h + 1),
       q51 x a r0 h (h - min a h + m) ≤ 4 * x ^ q5 h a * x ^ m := by
     intro m hm
-    have hm' := Finset.mem_range.1 hm
+    have hm' := 𝒨.1 hm
     have hE := q101 (a := a) (h := h) (J := h - min a h + m) (by omega) (by omega)
     rw [show h - min a h + m - (h - min a h) = m by omega] at hE
     have := q52 (a := a) (r0 := r0) (i := h) (j := h - min a h + m) hx0 hx1 hE
       (q126 hx0 hx1 _ _) (q68 hx0 hx1 _ _) (q90 hx0 hx12 _ _)
     calc _ ≤ _ := this
       _ = 4 * x ^ q5 h a * x ^ m := by rw [pow_add]; ring
-  calc _ ≤ ∑ m ∈ range (min a h + 1), 4 * x ^ q5 h a * x ^ m := Finset.sum_le_sum hterm
-    _ = 4 * x ^ q5 h a * ∑ m ∈ range (min a h + 1), x ^ m := by rw [Finset.mul_sum]
+  calc _ ≤ ∑ m ∈ range (min a h + 1), 4 * x ^ q5 h a * x ^ m := 𝒧 hterm
+    _ = 4 * x ^ q5 h a * ∑ m ∈ range (min a h + 1), x ^ m := by rw [𝓆]
     _ ≤ 4 * x ^ q5 h a * 2 := by
         refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (by norm_num) (pow_nonneg hx0 _))
         have := q97 hx0 hx12 (min a h + 1)
@@ -2304,8 +2289,8 @@ lemma q123 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) {a r0 R h : ℕ} (hR : r0 + 2 * 
     nlinarith [pow_nonneg hx0 2]
   have hE : ∀ J, J ≤ h → 2 * q98 a h J + 4 * h * J = 2 * h.choose 2 + J * (4 * a + 3 * J + 1) :=
     fun J hJ => q113 hJ (by omega)
-  rw [show h + 1 = 3 + (h - 2) by omega, Finset.sum_range_add]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  rw [show h + 1 = 3 + (h - 2) by omega, 𝓡]
+  simp only [𝓜, 𝔈, zero_add]
   -- the terms `j = 0, 1`
   have b01 : q51 x a r0 h 0 + q51 x a r0 h 1 ≤ 3 / 2 * (x ^ h.choose 2 * q69 x R h) := by
     have hB1 := q140 hx0 hx12 h
@@ -2316,7 +2301,7 @@ lemma q123 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) {a r0 R h : ℕ} (hR : r0 + 2 * 
         have := q112 hx0 hx1 a (h - 1)
         rwa [show h - 1 + 1 = h by omega] at this
       have hsh : q136 x a (h - 0) ≤ q69 x R h := by
-        rw [Nat.sub_zero]
+        rw [𝒵]
         exact hSh.trans ((sub_le_sub_left
           (pow_le_pow_of_le_one hx0 hx1 (by omega : 2 * a - 2 * (h - 1) ≤ R - h)) 1).trans hQ)
       have hE0 : h.choose 2 ≤ q98 a h 0 := by simp [q98]
@@ -2360,10 +2345,10 @@ lemma q123 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) {a r0 R h : ℕ} (hR : r0 + 2 * 
     have hterm : ∀ k ∈ range (h - 2),
         q51 x a r0 h (3 + k) ≤ (4 * x ^ 9 * (x ^ h.choose 2 * q69 x R h)) * x ^ k := by
       intro k hk
-      have hk' := Finset.mem_range.1 hk
+      have hk' := 𝒨.1 hk
       have hEk := hE (3 + k) (by omega)
       have hge : h.choose 2 + 9 + 6 * k ≤ q98 a h (3 + k) := by
-        have hmul : (3 + k) * (4 * h) ≤ (3 + k) * (4 * a + 4) := Nat.mul_le_mul_left _ (by omega)
+        have hmul : (3 + k) * (4 * h) ≤ (3 + k) * (4 * a + 4) := 𝒯 _ (by omega)
         nlinarith [hmul]
       have hGk : q144 x r0 (3 + k) ≤ q69 x R h := by
         have := hGQ (2 + k)
@@ -2387,10 +2372,9 @@ lemma q123 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) {a r0 R h : ℕ} (hR : r0 + 2 * 
         _ = 1 / 512 := by norm_num
     have hg := q97 hx0 hx12 (h - 2)
     have hg0 := pow_nonneg hx0 (h - 2)
-    calc _ ≤ ∑ k ∈ range (h - 2), (4 * x ^ 9 * (x ^ h.choose 2 * q69 x R h)) * x ^ k :=
-          Finset.sum_le_sum hterm
+    calc _ ≤ ∑ k ∈ range (h - 2), (4 * x ^ 9 * (x ^ h.choose 2 * q69 x R h)) * x ^ k := 𝒧 hterm
       _ = (4 * x ^ 9 * (x ^ h.choose 2 * q69 x R h)) * ∑ k ∈ range (h - 2), x ^ k := by
-          rw [Finset.mul_sum]
+          rw [𝓆]
       _ ≤ (4 * x ^ 9 * (x ^ h.choose 2 * q69 x R h)) * 2 :=
           mul_le_mul_of_nonneg_left (by linarith)
             (mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg hx0 9)) hCQ)
@@ -2403,11 +2387,11 @@ lemma q123 (hx0 : 0 ≤ x) (hx12 : x ≤ 1 / 2) {a r0 R h : ℕ} (hR : r0 + 2 * 
 variable {F : Type*} [Field F] [Fintype F] {R : ℕ} {A : Matrix (Fin R) (Fin R) F}
 
 lemma q92 :
-    0 ≤ (Fintype.card F : ℝ)⁻¹ ∧ (Fintype.card F : ℝ)⁻¹ ≤ 1 / 2 ∧
-      (Fintype.card F : ℝ)⁻¹ * (Fintype.card F : ℝ) = 1 := by
-  have hq : 1 < Fintype.card F := Fintype.one_lt_card
-  have hq2 : (2 : ℝ) ≤ Fintype.card F := by exact_mod_cast hq
-  have hq0 : (0 : ℝ) < Fintype.card F := by linarith
+    0 ≤ (𝒝 F : ℝ)⁻¹ ∧ (𝒝 F : ℝ)⁻¹ ≤ 1 / 2 ∧
+      (𝒝 F : ℝ)⁻¹ * (𝒝 F : ℝ) = 1 := by
+  have hq : 1 < 𝒝 F := 𝓿
+  have hq2 : (2 : ℝ) ≤ 𝒝 F := by exact_mod_cast hq
+  have hq0 : (0 : ℝ) < 𝒝 F := by linarith
   refine ⟨inv_nonneg.2 hq0.le, ?_, inv_mul_cancel₀ hq0.ne'⟩
   rw [inv_eq_one_div]
   exact one_div_le_one_div_of_le (by norm_num) hq2
@@ -2416,60 +2400,58 @@ lemma q74 {h : ℕ} (hh : R < h) : q4 A h = 0 := by
   have hle := q40 A h
   have he : {H : Submodule F (Fin R → F) | finrank F H = h} = ∅ := by
     ext H
-    simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+    simp only [𝓭, 𝓠, iff_false]
     intro hH
     have := Submodule.finrank_le H
     rw [Module.finrank_fin_fun] at this
     omega
-  rw [he, Set.ncard_empty] at hle
+  rw [he, 𝓯] at hle
   omega
 
 /-- **Lemma 8.2, (95)** (crude constant `32`): `I_h(A) q^(κ_h(a)) ≤ 32 |Gr(h, X)|` when
 `dim rad A = r0` and `R = r0 + 2a`. -/
 theorem q46 (hA : q1 A) {a r0 : ℕ} (hr : finrank F (rad A) = r0)
     (hR : r0 + 2 * a = R) (h : ℕ) :
-    (q4 A h : ℝ) * (Fintype.card F : ℝ) ^ q5 h a ≤
+    (q4 A h : ℝ) * (𝒝 F : ℝ) ^ q5 h a ≤
       32 * ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) := by
-  obtain ⟨x, hx0, hx12, hxq⟩ : ∃ x : ℝ, 0 ≤ x ∧ x ≤ 1 / 2 ∧ x * (Fintype.card F : ℝ) = 1 :=
+  obtain ⟨x, hx0, hx12, hxq⟩ : ∃ x : ℝ, 0 ≤ x ∧ x ≤ 1 / 2 ∧ x * (𝒝 F : ℝ) = 1 :=
     ⟨_, q92 (F := F)⟩
   have hx1 : x ≤ 1 := by linarith
   by_cases hhR : h ≤ R
   · have main := q26 hA hr hR hhR hx0 hx1 hxq
     have hs := q95 hx0 hx12 a r0 h
     have hQ : 1 / 4 ≤ q69 x R h := (q61 hx0 hx12 h).trans (q150 hx0 hx1 hhR)
-    have hI0 : (0 : ℝ) ≤ q4 A h := Nat.cast_nonneg _
-    have hGr0 : (0 : ℝ) ≤ ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) :=
-      Nat.cast_nonneg _
+    have hI0 : (0 : ℝ) ≤ q4 A h := 𝒩 _
+    have hGr0 : (0 : ℝ) ≤ ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) := 𝒩 _
     have h1 : (q4 A h : ℝ) * (1 / 4) ≤
         ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) * (8 * x ^ q5 h a) :=
       (mul_le_mul_of_nonneg_left hQ hI0).trans (main.trans (mul_le_mul_of_nonneg_left hs hGr0))
-    have hk : x ^ q5 h a * (Fintype.card F : ℝ) ^ q5 h a = 1 := by
+    have hk : x ^ q5 h a * (𝒝 F : ℝ) ^ q5 h a = 1 := by
       rw [← mul_pow, hxq, one_pow]
-    have hpk : 0 ≤ (Fintype.card F : ℝ) ^ q5 h a := by positivity
+    have hpk : 0 ≤ (𝒝 F : ℝ) ^ q5 h a := by positivity
     have h2 := mul_le_mul_of_nonneg_right h1 hpk
-    calc (q4 A h : ℝ) * (Fintype.card F : ℝ) ^ q5 h a
-        = 4 * ((q4 A h : ℝ) * (1 / 4) * (Fintype.card F : ℝ) ^ q5 h a) := by ring
+    calc (q4 A h : ℝ) * (𝒝 F : ℝ) ^ q5 h a
+        = 4 * ((q4 A h : ℝ) * (1 / 4) * (𝒝 F : ℝ) ^ q5 h a) := by ring
       _ ≤ 4 * (({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) *
-            (8 * x ^ q5 h a) * (Fintype.card F : ℝ) ^ q5 h a) := by linarith
+            (8 * x ^ q5 h a) * (𝒝 F : ℝ) ^ q5 h a) := by linarith
       _ = 32 * ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) *
-            (x ^ q5 h a * (Fintype.card F : ℝ) ^ q5 h a) := by ring
+            (x ^ q5 h a * (𝒝 F : ℝ) ^ q5 h a) := by ring
       _ = _ := by rw [hk, mul_one]
   · push_neg at hhR
-    rw [q74 hhR, Nat.cast_zero, zero_mul]
+    rw [q74 hhR, 𝓳, zero_mul]
     positivity
 
 /-- **Lemma 8.2, (96)** with `γ_q ≤ 15/8 < 2`: if `a ≥ h - 1` then
 `I_h(A) q^(C(h,2)) ≤ (15/8) |Gr(h, X)|`. -/
 theorem q37 (hA : q1 A) {a r0 : ℕ} (hr : finrank F (rad A) = r0)
     (hR : r0 + 2 * a = R) {h : ℕ} (hah : h ≤ a + 1) :
-    (q4 A h : ℝ) * (Fintype.card F : ℝ) ^ h.choose 2 ≤
+    (q4 A h : ℝ) * (𝒝 F : ℝ) ^ h.choose 2 ≤
       15 / 8 * ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) := by
-  obtain ⟨x, hx0, hx12, hxq⟩ : ∃ x : ℝ, 0 ≤ x ∧ x ≤ 1 / 2 ∧ x * (Fintype.card F : ℝ) = 1 :=
+  obtain ⟨x, hx0, hx12, hxq⟩ : ∃ x : ℝ, 0 ≤ x ∧ x ≤ 1 / 2 ∧ x * (𝒝 F : ℝ) = 1 :=
     ⟨_, q92 (F := F)⟩
   have hx1 : x < 1 := by linarith
   have hx1' : x ≤ 1 := by linarith
-  have hGr0 : (0 : ℝ) ≤ ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) :=
-    Nat.cast_nonneg _
+  have hGr0 : (0 : ℝ) ≤ ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) := 𝒩 _
   by_cases h2 : 2 ≤ h
   · have hhR : h ≤ R := by omega
     have main := q26 hA hr hR hhR hx0 hx1' hxq
@@ -2481,38 +2463,38 @@ theorem q37 (hA : q1 A) {a r0 : ℕ} (hr : finrank F (rad A) = r0)
       calc _ ≤ _ := main.trans (mul_le_mul_of_nonneg_left hs hGr0)
         _ = _ := by ring
     have h3 := le_of_mul_le_mul_right h1 hQpos
-    have hk : x ^ h.choose 2 * (Fintype.card F : ℝ) ^ h.choose 2 = 1 := by
+    have hk : x ^ h.choose 2 * (𝒝 F : ℝ) ^ h.choose 2 = 1 := by
       rw [← mul_pow, hxq, one_pow]
-    have hpk : 0 ≤ (Fintype.card F : ℝ) ^ h.choose 2 := by positivity
+    have hpk : 0 ≤ (𝒝 F : ℝ) ^ h.choose 2 := by positivity
     have h4 := mul_le_mul_of_nonneg_right h3 hpk
     calc _ ≤ _ := h4
       _ = 15 / 8 * ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) *
-            (x ^ h.choose 2 * (Fintype.card F : ℝ) ^ h.choose 2) := by ring
+            (x ^ h.choose 2 * (𝒝 F : ℝ) ^ h.choose 2) := by ring
       _ = _ := by rw [hk, mul_one]
   · push_neg at h2
-    rw [Nat.choose_eq_zero_of_lt h2, pow_zero, mul_one]
+    rw [𝒸 h2, pow_zero, mul_one]
     have := q40 A h
     have : (q4 A h : ℝ) ≤ ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) := by
       exact_mod_cast this
     linarith
 theorem q19 (hA : q1 A) {b : ℕ} (hb : 2 * b ≤ R - finrank F (rad A))
     (h : ℕ) :
-    (q4 A h : ℝ) * (Fintype.card F : ℝ) ^ q5 h b ≤
+    (q4 A h : ℝ) * (𝒝 F : ℝ) ^ q5 h b ≤
       32 * ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) := by
   obtain ⟨a, ha⟩ := q6 hA
   have main := q46 hA rfl ha h
   have hk : q5 h b ≤ q5 h a := q151 h (by omega)
-  have hq : 0 < Fintype.card F := Fintype.card_pos
-  have hpow : (Fintype.card F : ℝ) ^ q5 h b ≤ (Fintype.card F : ℝ) ^ q5 h a := by
-    exact_mod_cast Nat.pow_le_pow_right hq hk
-  have hI0 : (0 : ℝ) ≤ q4 A h := Nat.cast_nonneg _
+  have hq : 0 < 𝒝 F := 𝓐
+  have hpow : (𝒝 F : ℝ) ^ q5 h b ≤ (𝒝 F : ℝ) ^ q5 h a := by
+    exact_mod_cast 𝒬 hq hk
+  have hI0 : (0 : ℝ) ≤ q4 A h := 𝒩 _
   exact (mul_le_mul_of_nonneg_left hpow hI0).trans main
 
 /-- (96) for an alternating `A` given only a rank lower bound: if `2(h-1) ≤ R - dim rad A` then
 `I_h(A) q^(C(h,2)) ≤ (15/8) |Gr(h, X)|`. -/
 theorem q35 (hA : q1 A) {h : ℕ}
     (hh : 2 * (h - 1) ≤ R - finrank F (rad A)) :
-    (q4 A h : ℝ) * (Fintype.card F : ℝ) ^ h.choose 2 ≤
+    (q4 A h : ℝ) * (𝒝 F : ℝ) ^ h.choose 2 ≤
       15 / 8 * ({H : Submodule F (Fin R → F) | finrank F H = h}.ncard : ℝ) := by
   obtain ⟨a, ha⟩ := q6 hA
   exact q37 hA rfl ha (by omega)
@@ -2523,7 +2505,7 @@ theorem q22 {A : Matrix (Fin R) (Fin R) (ZMod 2)} (hA : q1 A)
     (q4 A h : ℝ) * 2 ^ h.choose 2 ≤
       15 / 8 * ({H : Submodule (ZMod 2) (Fin R → ZMod 2) | finrank (ZMod 2) H = h}.ncard : ℝ) := by
   have := q35 hA hh
-  rwa [ZMod.card, Nat.cast_ofNat] at this
+  rwa [𝓔, 𝓙] at this
 
 end Final
 
@@ -2604,7 +2586,7 @@ extend `U` by exactly `k` dimensions. -/
 theorem q29 [FiniteDimensional F V] (S : Set V) : ∀ (k : ℕ) (U : Submodule F V),
     finrank F U + k ≤ finrank F ↥(U ⊔ Submodule.span F S) →
       ∃ w : Fin k → V, (∀ i, w i ∈ S) ∧
-        finrank F ↥(U ⊔ Submodule.span F (Set.range w)) = finrank F U + k := by
+        finrank F ↥(U ⊔ Submodule.span F (𝒞 w)) = finrank F U + k := by
   intro k
   induction k with
   | zero =>
@@ -2622,7 +2604,7 @@ theorem q29 [FiniteDimensional F V] (S : Set V) : ∀ (k : ℕ) (U : Submodule F
     have hU' := q49 (F := F) hxU
     have hsup : (Submodule.span F {x} ⊔ U) ⊔ Submodule.span F S = U ⊔ Submodule.span F S := by
       have hx : Submodule.span F {x} ≤ Submodule.span F S :=
-        Submodule.span_mono (Set.singleton_subset_iff.2 hxS)
+        Submodule.span_mono (𝓛.2 hxS)
       apply le_antisymm
       · exact sup_le (sup_le (hx.trans le_sup_right) le_sup_left) le_sup_right
       · exact sup_le (le_sup_right.trans le_sup_left) le_sup_right
@@ -2632,29 +2614,29 @@ theorem q29 [FiniteDimensional F V] (S : Set V) : ∀ (k : ℕ) (U : Submodule F
       cases i using Fin.cases with
       | zero => simpa using hxS
       | succ j => simpa using hwS j
-    · have he : U ⊔ Submodule.span F (Set.range (Fin.cons x w : Fin (k + 1) → V)) =
-          (Submodule.span F {x} ⊔ U) ⊔ Submodule.span F (Set.range w) := by
+    · have he : U ⊔ Submodule.span F (𝒞 (Fin.cons x w : Fin (k + 1) → V)) =
+          (Submodule.span F {x} ⊔ U) ⊔ Submodule.span F (𝒞 w) := by
         rw [Fin.range_cons, Submodule.span_insert, ← sup_assoc, sup_comm U]
       rw [he, hw, hU']
       omega
 
 /-- A set covered by the range of a map from a finite type has at most that many elements. -/
 lemma q10 {α β : Type*} [Finite α] (g : α → β) {S : Set β}
-    (h : S ⊆ Set.range g) : S.ncard ≤ Nat.card α := by
-  calc S.ncard ≤ (Set.range g).ncard := Set.ncard_le_ncard h (Set.finite_range g)
+    (h : S ⊆ 𝒞 g) : S.ncard ≤ 𝒦 α := by
+  calc S.ncard ≤ (𝒞 g).ncard := 𝓏 h (𝓮 g)
     _ ≤ (Set.univ : Set α).ncard := by
         rw [← Set.image_univ]
         exact Set.ncard_image_le (Set.toFinite _)
-    _ = Nat.card α := by rw [Set.ncard_univ]
+    _ = 𝒦 α := by rw [Set.ncard_univ]
 
 /-- Union bound. -/
 lemma q25 {ι α : Type*} [DecidableEq ι] (I : Finset ι) (T : ι → Set α) :
     (⋃ i ∈ I, T i).ncard ≤ ∑ i ∈ I, (T i).ncard := by
-  refine Finset.induction_on I ?_ ?_
+  refine 𝔚 I ?_ ?_
   · simp
   · intro a J ha ih
-    rw [Finset.set_biUnion_insert, Finset.sum_insert ha]
-    exact (Set.ncard_union_le _ _).trans (Nat.add_le_add_left ih _)
+    rw [𝔑, 𝔌 ha]
+    exact (𝓬 _ _).trans (𝓩 ih _)
 
 /-- Submodules of a finite module form a finite type. -/
 lemma q50 [Finite V] : Finite (Submodule F V) :=
@@ -2676,7 +2658,7 @@ theorem q166 (𝒜 : Submodule F (Matrix (Fin R) (Fin R) F)) {h : ℕ} (hh : h �
   have hβ : LinearIndependent F β := b.linearIndependent.map' 𝒜.subtype (by simp)
   have hspan : q43 β = 𝒜 := by
     have h1 := congrArg (Submodule.map 𝒜.subtype) b.span_eq
-    rw [Submodule.map_span, Submodule.map_subtype_top, ← Set.range_comp] at h1
+    rw [Submodule.map_span, Submodule.map_subtype_top, ← 𝓱] at h1
     exact h1
   have h2 := (q99 β hβ h hh).1 (by rw [hspan]; exact hA)
   have h3 := q60 β ((q42 β).2 hβ)
@@ -2706,8 +2688,8 @@ def q135 (R ρ : ℕ) : Set (Matrix (Fin R) (Fin R) (ZMod 2)) :=
 
 lemma q31 {F : Type*} [Field F] [Fintype F]
     (P : Submodule F (Matrix (Fin R) (Fin R) F)) :
-    (Finset.univ.filter (fun y => y ∈ P)).card = Fintype.card F ^ finrank F P := by
-  rw [← Fintype.card_subtype]
+    (𝒱.filter (fun y => y ∈ P)).card = 𝒝 F ^ finrank F P := by
+  rw [← 𝒰]
   convert Module.card_eq_pow_finrank (K := F) (V := P)
 
 /-- A nonzero alternating form has rank at least `2`. -/
@@ -2746,12 +2728,12 @@ theorem q57 {M h a : ℕ}
     ⟨_, rfl⟩
   have hGpos : 0 < G := by
     rw [hG]
-    have h0 : 0 < Nat.card (ZMod 2) ^ (h * (R - h)) := pow_pos Nat.card_pos _
+    have h0 : 0 < 𝒦 (ZMod 2) ^ (h * (R - h)) := pow_pos Nat.card_pos _
     have := h0.trans_le (q56 (F := ZMod 2) hhR)
     exact_mod_cast this
-  let T1 := Finset.univ.filter (fun A : Matrix (Fin R) (Fin R) (ZMod 2) =>
+  let T1 := 𝒱.filter (fun A : Matrix (Fin R) (Fin R) (ZMod 2) =>
     A ∈ 𝒜 ∧ A ≠ 0 ∧ R - finrank (ZMod 2) (rad A) ≤ 2 * a)
-  let T2 := Finset.univ.filter (fun A : Matrix (Fin R) (Fin R) (ZMod 2) =>
+  let T2 := 𝒱.filter (fun A : Matrix (Fin R) (Fin R) (ZMod 2) =>
     A ∈ 𝒜 ∧ A ≠ 0 ∧ ¬ (R - finrank (ZMod 2) (rad A) ≤ 2 * a))
   -- the covering (104)
   have hcovN : {H : Submodule (ZMod 2) (Fin R → ZMod 2) | finrank (ZMod 2) H = h}.ncard ≤
@@ -2762,10 +2744,10 @@ theorem q57 {M h a : ℕ}
       obtain ⟨A, hA, h0, hiso⟩ := hH H hHd
       by_cases hlow : R - finrank (ZMod 2) (rad A) ≤ 2 * a
       · left
-        exact Set.mem_iUnion₂.2 ⟨A, Finset.mem_filter.2 ⟨Finset.mem_univ _, hA, h0, hlow⟩,
+        exact Set.mem_iUnion₂.2 ⟨A, 𝒠.2 ⟨𝒤 _, hA, h0, hlow⟩,
           show H ∈ q14 A h from ⟨hHd, hiso⟩⟩
       · right
-        exact Set.mem_iUnion₂.2 ⟨A, Finset.mem_filter.2 ⟨Finset.mem_univ _, hA, h0, hlow⟩,
+        exact Set.mem_iUnion₂.2 ⟨A, 𝒠.2 ⟨𝒤 _, hA, h0, hlow⟩,
           show H ∈ q14 A h from ⟨hHd, hiso⟩⟩
     have hfin : ((⋃ A ∈ T1, q14 A h) ∪ (⋃ A ∈ T2, q14 A h)).Finite := by
       refine (q79 (F := ZMod 2) R h).subset ?_
@@ -2775,10 +2757,8 @@ theorem q57 {M h a : ℕ}
         exact hA.1
       · obtain ⟨A, -, hA⟩ := Set.mem_iUnion₂.1 hH
         exact hA.1
-    calc _ ≤ ((⋃ A ∈ T1, q14 A h) ∪ (⋃ A ∈ T2, q14 A h)).ncard :=
-          Set.ncard_le_ncard hsub hfin
-      _ ≤ (⋃ A ∈ T1, q14 A h).ncard + (⋃ A ∈ T2, q14 A h).ncard :=
-          Set.ncard_union_le _ _
+    calc _ ≤ ((⋃ A ∈ T1, q14 A h) ∪ (⋃ A ∈ T2, q14 A h)).ncard := 𝓏 hsub hfin
+      _ ≤ (⋃ A ∈ T1, q14 A h).ncard + (⋃ A ∈ T2, q14 A h).ncard := 𝓬 _ _
       _ ≤ _ := Nat.add_le_add (q25 T1 _) (q25 T2 _)
   have hcov : G ≤ (∑ A ∈ T1, (q4 A h : ℝ)) + ∑ A ∈ T2, (q4 A h : ℝ) := by
     rw [hG]
@@ -2786,34 +2766,32 @@ theorem q57 {M h a : ℕ}
   -- the low-rank forms: each covers at most `32 · 2^(1-h)` of the Grassmannian
   have hT1 : ∀ A ∈ T1, (q4 A h : ℝ) * 2 ^ (h - 1) ≤ 32 * G := by
     intro A hA
-    obtain ⟨-, hA𝒜, h0, -⟩ := Finset.mem_filter.1 hA
+    obtain ⟨-, hA𝒜, h0, -⟩ := 𝒠.1 hA
     have hAlt' : q1 A := mem_altSub.1 (hAlt hA𝒜)
     have := q19 hAlt' (q77 hAlt' h0) h
-    rwa [ZMod.card, Nat.cast_ofNat, q158, ← hG] at this
+    rwa [𝓔, 𝓙, q158, ← hG] at this
   have hT1card : (T1.card : ℝ) ≤ 2 ^ k := by
     have : T1.card ≤ 2 ^ k := by
-      calc T1.card ≤ (Finset.univ.filter (fun y => y ∈ Submodule.span (ZMod 2)
-              {A | A ∈ 𝒜 ∧ R - finrank (ZMod 2) (rad A) ≤ 2 * a})).card :=
-            Finset.card_le_card (fun A hA => by
-              obtain ⟨-, hA𝒜, -, hlow⟩ := Finset.mem_filter.1 hA
-              exact Finset.mem_filter.2 ⟨Finset.mem_univ _,
+      calc T1.card ≤ (𝒱.filter (fun y => y ∈ Submodule.span (ZMod 2)
+              {A | A ∈ 𝒜 ∧ R - finrank (ZMod 2) (rad A) ≤ 2 * a})).card := 𝒿 (fun A hA => by
+              obtain ⟨-, hA𝒜, -, hlow⟩ := 𝒠.1 hA
+              exact 𝒠.2 ⟨𝒤 _,
                 Submodule.subset_span (show A ∈ {A | A ∈ 𝒜 ∧
                   R - finrank (ZMod 2) (rad A) ≤ 2 * a} from ⟨hA𝒜, hlow⟩)⟩)
-        _ = 2 ^ k := by rw [q31, ZMod.card, hk]
+        _ = 2 ^ k := by rw [q31, 𝓔, hk]
     exact_mod_cast this
   -- the high-rank forms
   have hT2rank : ∀ A ∈ T2, q1 A ∧ 2 * (a + 1) ≤ R - finrank (ZMod 2) (rad A) := by
     intro A hA
-    obtain ⟨-, hA𝒜, -, hhi⟩ := Finset.mem_filter.1 hA
+    obtain ⟨-, hA𝒜, -, hhi⟩ := 𝒠.1 hA
     have hAlt' : q1 A := mem_altSub.1 (hAlt hA𝒜)
     obtain ⟨b, hb⟩ := q6 hAlt'
     exact ⟨hAlt', by omega⟩
   have hT2card : (T2.card : ℝ) ≤ 2 ^ M := by
     have : T2.card ≤ 2 ^ M := by
-      calc T2.card ≤ (Finset.univ.filter (fun y => y ∈ 𝒜)).card :=
-            Finset.card_le_card (fun A hA =>
-              Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hA).2.1⟩)
-        _ = 2 ^ M := by rw [q31, ZMod.card, hM]
+      calc T2.card ≤ (𝒱.filter (fun y => y ∈ 𝒜)).card := 𝒿 (fun A hA =>
+              𝒠.2 ⟨𝒤 _, (𝒠.1 hA).2.1⟩)
+        _ = 2 ^ M := by rw [q31, 𝓔, hM]
     exact_mod_cast this
   have hS2 : ∑ A ∈ T2, (q4 A h : ℝ) ≤ 15 / 16 * G := by
     rcases hcase with hbig | ⟨hha, hMh⟩
@@ -2821,14 +2799,14 @@ theorem q57 {M h a : ℕ}
         intro A hA'
         obtain ⟨hAlt', hr⟩ := hT2rank A hA'
         have := q19 hAlt' hr h
-        rwa [ZMod.card, Nat.cast_ofNat, ← hG] at this
+        rwa [𝓔, 𝓙, ← hG] at this
       have hsum : (∑ A ∈ T2, (q4 A h : ℝ)) * 2 ^ q5 h (a + 1) ≤
           T2.card * (32 * G) := by
-        rw [Finset.sum_mul]
-        calc _ ≤ ∑ A ∈ T2, 32 * G := Finset.sum_le_sum hterm
-          _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+        rw [𝓁]
+        calc _ ≤ ∑ A ∈ T2, 32 * G := 𝒧 hterm
+          _ = _ := by rw [𝒳, nsmul_eq_mul]
       have hpow : (2 : ℝ) ^ M * 64 ≤ 2 ^ q5 h (a + 1) := by
-        have h' : 2 ^ (M + 6) ≤ 2 ^ q5 h (a + 1) := Nat.pow_le_pow_right (by norm_num) hbig
+        have h' : 2 ^ (M + 6) ≤ 2 ^ q5 h (a + 1) := 𝒬 (by norm_num) hbig
         have h'' : (2 : ℝ) ^ (M + 6) ≤ (2 : ℝ) ^ q5 h (a + 1) := by exact_mod_cast h'
         have h64 : (2 : ℝ) ^ 6 = 64 := by norm_num
         rw [pow_add, h64] at h''
@@ -2850,11 +2828,11 @@ theorem q57 {M h a : ℕ}
         rwa [← hG] at this
       have hsum : (∑ A ∈ T2, (q4 A h : ℝ)) * 2 ^ h.choose 2 ≤
           T2.card * (15 / 8 * G) := by
-        rw [Finset.sum_mul]
-        calc _ ≤ ∑ A ∈ T2, 15 / 8 * G := Finset.sum_le_sum hterm
-          _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+        rw [𝓁]
+        calc _ ≤ ∑ A ∈ T2, 15 / 8 * G := 𝒧 hterm
+          _ = _ := by rw [𝒳, nsmul_eq_mul]
       have hpow : (2 : ℝ) ^ M * 2 ≤ 2 ^ h.choose 2 := by
-        have h' : 2 ^ (M + 1) ≤ 2 ^ h.choose 2 := Nat.pow_le_pow_right (by norm_num) hMh
+        have h' : 2 ^ (M + 1) ≤ 2 ^ h.choose 2 := 𝒬 (by norm_num) hMh
         have h'' : (2 : ℝ) ^ (M + 1) ≤ (2 : ℝ) ^ h.choose 2 := by exact_mod_cast h'
         rwa [pow_succ] at h''
       have hZ : (0 : ℝ) < 2 ^ h.choose 2 := by positivity
@@ -2868,9 +2846,9 @@ theorem q57 {M h a : ℕ}
       exact le_of_mul_le_mul_right key hZ
   -- conclusion of (105)
   have hS1 : (∑ A ∈ T1, (q4 A h : ℝ)) * 2 ^ (h - 1) ≤ T1.card * (32 * G) := by
-    rw [Finset.sum_mul]
-    calc _ ≤ ∑ A ∈ T1, 32 * G := Finset.sum_le_sum hT1
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+    rw [𝓁]
+    calc _ ≤ ∑ A ∈ T1, 32 * G := 𝒧 hT1
+      _ = _ := by rw [𝒳, nsmul_eq_mul]
   have hX0 : (0 : ℝ) < 2 ^ (h - 1) := by positivity
   have hS1' : G / 16 ≤ ∑ A ∈ T1, (q4 A h : ℝ) := by linarith
   have h5 : G / 16 * 2 ^ (h - 1) ≤ (∑ A ∈ T1, (q4 A h : ℝ)) * 2 ^ (h - 1) :=
@@ -2881,7 +2859,7 @@ theorem q57 {M h a : ℕ}
   have h8 : (2 : ℝ) ^ (h - 1) ≤ 512 * 2 ^ k := le_of_mul_le_mul_left h7 hGpos
   have h9 : (2 : ℝ) ^ h ≤ 2 ^ (k + 10) := by
     have e1 : (2 : ℝ) ^ h = 2 * 2 ^ (h - 1) := by
-      rw [← pow_succ', Nat.sub_add_cancel h1]
+      rw [← pow_succ', 𝒹 h1]
     have h1024 : (2 : ℝ) ^ 10 = 1024 := by norm_num
     rw [e1, pow_add, h1024]
     linarith
@@ -2890,13 +2868,13 @@ theorem q57 {M h a : ℕ}
 
 lemma q116 {h M a : ℕ} (ha : a ≤ h - 2) (hmin : 1 ≤ a → q5 h a < M + 6) :
     a * h ≤ 2 * M + 12 := by
-  rcases Nat.eq_zero_or_pos a with h0 | hpos
+  rcases 𝒺 a with h0 | hpos
   · rw [h0, zero_mul]
     omega
   · have hk := hmin hpos
     have h2k := q131 h a
     rw [min_eq_left (by omega : a ≤ h - 1)] at h2k
-    have hmul : a * (h + 1) ≤ a * (2 * h - a - 1) := Nat.mul_le_mul_left _ (by omega)
+    have hmul : a * (h + 1) ≤ a * (2 * h - a - 1) := 𝒯 _ (by omega)
     have he : a * (h + 1) = a * h + a := by ring
     omega
 
@@ -2910,17 +2888,17 @@ theorem q104 {h M : ℕ} (h2 : 2 ≤ h) (hM : M + 1 ≤ h.choose 2) :
       rw [q146 (by omega)]
       exact hbig
     have hex : ∃ a, M + 6 ≤ q5 h (a + 1) := ⟨h - 2, hw⟩
-    refine ⟨Nat.find hex, Or.inl (Nat.find_spec hex), ?_⟩
-    have hle : Nat.find hex ≤ h - 2 := Nat.find_min' hex hw
+    refine ⟨𝓰 hex, Or.inl (Nat.find_spec hex), ?_⟩
+    have hle : 𝓰 hex ≤ h - 2 := Nat.find_min' hex hw
     apply q116 hle
     intro hpos
-    have hmin : ¬ (M + 6 ≤ q5 h (Nat.find hex - 1 + 1)) := Nat.find_min hex (by omega)
-    rw [Nat.sub_add_cancel hpos] at hmin
+    have hmin : ¬ (M + 6 ≤ q5 h (𝓰 hex - 1 + 1)) := Nat.find_min hex (by omega)
+    rw [𝒹 hpos] at hmin
     omega
   · refine ⟨h - 2, Or.inr ⟨by omega, hM⟩, ?_⟩
     have t1 := q0 h
     have t2 : (h - 2) * h + 2 * h = h * h := by
-      rw [← Nat.add_mul, Nat.sub_add_cancel h2]
+      rw [← 𝓸, 𝒹 h2]
     omega
 
 lemma q134 {M h a ρ : ℕ} (hρ : ρ ≤ 2 * a) (hρR : ρ ≤ R) (hah : a * h ≤ 2 * M + 12)
@@ -2929,15 +2907,14 @@ lemma q134 {M h a ρ : ℕ} (hρ : ρ ≤ 2 * a) (hρR : ρ ≤ R) (hah : a * h 
       (M - h) * R.choose 2 + 40 * (R ^ 2 + M ^ 2) := by
   have e1 : (R - ρ) * ρ + ρ.choose 2 ≤ R * ρ := by
     have t1 := q0 ρ
-    have t2 : (R - ρ) * ρ + ρ * ρ = R * ρ := by rw [← Nat.add_mul, Nat.sub_add_cancel hρR]
+    have t2 : (R - ρ) * ρ + ρ * ρ = R * ρ := by rw [← 𝓸, 𝒹 hρR]
     omega
-  have e2 : (R + ((R - ρ) * ρ + ρ.choose 2)) * (h - 10) ≤ (R + R * ρ) * h :=
-    Nat.mul_le_mul (Nat.add_le_add_left e1 R) (Nat.sub_le h 10)
+  have e2 : (R + ((R - ρ) * ρ + ρ.choose 2)) * (h - 10) ≤ (R + R * ρ) * h := 𝓲 (𝓩 e1 R) (Nat.sub_le h 10)
   have e3 : (R + R * ρ) * h ≤ R * R + 2 * R * (2 * M + 12) := by
-    have t1 : R * h ≤ R * R := Nat.mul_le_mul_left R hhR
-    have t2 : R * ρ * h ≤ R * (2 * a) * h := Nat.mul_le_mul_right h (Nat.mul_le_mul_left R hρ)
+    have t1 : R * h ≤ R * R := 𝒯 R hhR
+    have t2 : R * ρ * h ≤ R * (2 * a) * h := 𝒾 h (𝒯 R hρ)
     have t3 : R * (2 * a) * h = 2 * R * (a * h) := by ring
-    have t4 : 2 * R * (a * h) ≤ 2 * R * (2 * M + 12) := Nat.mul_le_mul_left _ hah
+    have t4 : 2 * R * (a * h) ≤ 2 * R * (2 * M + 12) := 𝒯 _ hah
     have t5 : (R + R * ρ) * h = R * h + R * ρ * h := by ring
     omega
   have e4 : R.choose 2 * (M - (h - 10)) ≤ (M - h) * R.choose 2 + 10 * (R * R) := by
@@ -2947,14 +2924,14 @@ lemma q134 {M h a ρ : ℕ} (hρ : ρ ≤ 2 * a) (hρR : ρ ≤ R) (hah : a * h 
       rw [hs, Nat.mul_add, mul_comm (R.choose 2) (M - h), mul_comm (R.choose 2) (h - (h - 10))]
     have t2 : (h - (h - 10)) * R.choose 2 ≤ 10 * (R * R) := by
       have := q0 R
-      exact Nat.mul_le_mul (by omega) (by omega)
+      exact 𝓲 (by omega) (by omega)
     omega
   have e5 : 2 * R * M ≤ R ^ 2 + M ^ 2 := by
     have : ((2 * R * M : ℕ) : ℤ) ≤ ((R ^ 2 + M ^ 2 : ℕ) : ℤ) := by
       push_cast
       nlinarith [sq_nonneg ((R : ℤ) - M)]
     exact_mod_cast this
-  have e6 : R ≤ R * R := Nat.le_mul_self R
+  have e6 : R ≤ R * R := 𝓘 R
   have e7 : R ^ 2 = R * R := sq R
   have e8 : 2 * R * (2 * M + 12) = 2 * (2 * R * M) + 24 * R := by ring
   omega
@@ -2967,26 +2944,26 @@ theorem q164 {M h : ℕ} (hhR : h ≤ R) (hM : M + 1 ≤ h.choose 2) :
   have h2 : 2 ≤ h := by
     by_contra hlt
     push_neg at hlt
-    rw [Nat.choose_eq_zero_of_lt hlt] at hM
+    rw [𝒸 hlt] at hM
     omega
   by_cases hhM : h ≤ M
   swap
   · have he : q27 R M h = ∅ := by
       ext 𝒜
-      simp only [Set.mem_empty_iff_false, iff_false]
+      simp only [𝓠, iff_false]
       intro h𝒜
       obtain ⟨-, hdim, hH⟩ := mem_hollowSet.1 h𝒜
       have := q166 𝒜 hhR hH
       omega
-    rw [he, Set.ncard_empty]
-    exact Nat.zero_le _
+    rw [he, 𝓯]
+    exact 𝓵 _
   obtain ⟨a, hcase, hah⟩ := q104 h2 hM
   let g : (Fin (h - 10) → ↥(q135 R (min (2 * a) R))) ×
       (Fin (M - (h - 10)) → ↥(q85 (ZMod 2) R)) →
         Submodule (ZMod 2) (Matrix (Fin R) (Fin R) (ZMod 2)) := fun p =>
-    Submodule.span (ZMod 2) (Set.range (fun i => (p.1 i : Matrix (Fin R) (Fin R) (ZMod 2)))) ⊔
-      Submodule.span (ZMod 2) (Set.range (fun i => (p.2 i : Matrix (Fin R) (Fin R) (ZMod 2))))
-  have hsub : q27 R M h ⊆ Set.range g := by
+    Submodule.span (ZMod 2) (𝒞 (fun i => (p.1 i : Matrix (Fin R) (Fin R) (ZMod 2)))) ⊔
+      Submodule.span (ZMod 2) (𝒞 (fun i => (p.2 i : Matrix (Fin R) (Fin R) (ZMod 2))))
+  have hsub : q27 R M h ⊆ 𝒞 g := by
     intro 𝒜 h𝒜
     obtain ⟨hAlt, hdim, hH⟩ := mem_hollowSet.1 h𝒜
     have hk := q57 hAlt hdim hH hhR (by omega) hcase
@@ -2994,15 +2971,15 @@ theorem q164 {M h : ℕ} (hhR : h ≤ R) (hM : M + 1 ≤ h.choose 2) :
       {A | A ∈ 𝒜 ∧ R - finrank (ZMod 2) (rad A) ≤ 2 * a} (h - 10) ⊥
       (by rw [bot_sup_eq, finrank_bot]; omega)
     rw [bot_sup_eq, finrank_bot, zero_add] at hv
-    have hUle : Submodule.span (ZMod 2) (Set.range v) ≤ 𝒜 :=
-      Submodule.span_le.2 (Set.range_subset_iff.2 fun i => (hvS i).1)
+    have hUle : Submodule.span (ZMod 2) (𝒞 v) ≤ 𝒜 :=
+      Submodule.span_le.2 (𝒴.2 fun i => (hvS i).1)
     obtain ⟨w, hwS, hw⟩ := q29 (F := ZMod 2) (𝒜 : Set (Matrix (Fin R) (Fin R) (ZMod 2)))
-      (M - (h - 10)) (Submodule.span (ZMod 2) (Set.range v))
+      (M - (h - 10)) (Submodule.span (ZMod 2) (𝒞 v))
       (by rw [Submodule.span_eq, sup_eq_right.2 hUle, hv, hdim]; omega)
-    have heq : Submodule.span (ZMod 2) (Set.range v) ⊔ Submodule.span (ZMod 2) (Set.range w) =
+    have heq : Submodule.span (ZMod 2) (𝒞 v) ⊔ Submodule.span (ZMod 2) (𝒞 w) =
         𝒜 :=
       Submodule.eq_of_le_of_finrank_eq
-        (sup_le hUle (Submodule.span_le.2 (Set.range_subset_iff.2 hwS)))
+        (sup_le hUle (Submodule.span_le.2 (𝒴.2 hwS)))
         (by rw [hw, hv, hdim]; omega)
     have hlow : ∀ i, v i ∈ q135 R (min (2 * a) R) := by
       intro i
@@ -3015,21 +2992,19 @@ theorem q164 {M h : ℕ} (hhR : h ≤ R) (hM : M + 1 ≤ h.choose 2) :
   have hLow : (q135 R (min (2 * a) R)).ncard ≤
       2 ^ R * 2 ^ ((R - min (2 * a) R) * min (2 * a) R + (min (2 * a) R).choose 2) := by
     have := q23 (F := ZMod 2) (R := R) (min (2 * a) R) (min_le_right _ _)
-    rw [Nat.card_zmod] at this
+    rw [𝓚] at this
     exact this
   calc (q27 R M h).ncard
-      ≤ Nat.card ((Fin (h - 10) → ↥(q135 R (min (2 * a) R))) ×
+      ≤ 𝒦 ((Fin (h - 10) → ↥(q135 R (min (2 * a) R))) ×
           (Fin (M - (h - 10)) → ↥(q85 (ZMod 2) R))) := q10 g hsub
     _ = (q135 R (min (2 * a) R)).ncard ^ (h - 10) * (2 ^ R.choose 2) ^ (M - (h - 10)) := by
-        rw [Nat.card_prod, Nat.card_fun, Nat.card_fun, Nat.card_fin, Nat.card_fin,
-          Nat.card_coe_set_eq, q128, Nat.card_zmod]
+        rw [𝓍, 𝒪, 𝒪, 𝒼, 𝒼, 𝒷, q128, 𝓚]
     _ ≤ (2 ^ R * 2 ^ ((R - min (2 * a) R) * min (2 * a) R + (min (2 * a) R).choose 2)) ^
-          (h - 10) * (2 ^ R.choose 2) ^ (M - (h - 10)) :=
-        Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hLow _)
+          (h - 10) * (2 ^ R.choose 2) ^ (M - (h - 10)) := 𝒾 _ (Nat.pow_le_pow_left hLow _)
     _ = 2 ^ ((R + ((R - min (2 * a) R) * min (2 * a) R + (min (2 * a) R).choose 2)) *
           (h - 10) + R.choose 2 * (M - (h - 10))) := by
         rw [← pow_add, ← pow_mul, ← pow_mul, ← pow_add]
-    _ ≤ _ := Nat.pow_le_pow_right (by norm_num)
+    _ ≤ _ := 𝒬 (by norm_num)
         (q134 (min_le_left _ _) (min_le_right _ _) hah hhR hhM)
 
 end Prop92
@@ -3047,11 +3022,11 @@ theorem q115 (r1 r2 s : ℕ) (hs : s - 1 ≤ r1) (hs1 : 1 ≤ s) :
     ∑ j, p.2 k j • ((Module.finBasisOfFinrankEq (ZMod 2) p.1.1
       (mem_hollowSet.1 p.1.2).2.1 j : ↥p.1.1) : Matrix (Fin r1) (Fin r1) (ZMod 2))
   have hsub : {β : Fin r2 → Matrix (Fin r1) (Fin r1) (ZMod 2) |
-      (∀ k, q1 (β k)) ∧ q18 β ⊤ ∧ q89 β = s} ⊆ Set.range g3 := by
+      (∀ k, q1 (β k)) ∧ q18 β ⊤ ∧ q89 β = s} ⊆ 𝒞 g3 := by
     rintro β ⟨hA, hg, hsr⟩
     have hβ : LinearIndependent (ZMod 2) β := (q42 β).1 hg
     have hdim : finrank (ZMod 2) (q43 β) = r2 := by
-      rw [q43, finrank_span_eq_card hβ, Fintype.card_fin]
+      rw [q43, finrank_span_eq_card hβ, 𝒢]
     have hmem : q43 β ∈ q27 r1 r2 (s - 1) := by
       refine mem_hollowSet.2 ⟨Submodule.span_le.2 ?_, hdim, ?_⟩
       · rintro _ ⟨k, rfl⟩
@@ -3067,8 +3042,7 @@ theorem q115 (r1 r2 s : ℕ) (hs : s - 1 ≤ r1) (hs1 : 1 ≤ s) :
     exact h1
   rw [N2_eq_ncard]
   refine (q10 g3 hsub).trans (le_of_eq ?_)
-  rw [Nat.card_prod, Nat.card_coe_set_eq, Nat.card_fun, Nat.card_fun, Nat.card_fin,
-    Nat.card_zmod, ← pow_mul]
+  rw [𝓍, 𝒷, 𝒪, 𝒪, 𝒼, 𝓚, ← pow_mul]
 end Thm71
 
 section H3Bridge
@@ -3082,12 +3056,11 @@ theorem thm71_i_nat {r1 r2 s : ℕ} (hs : 2 ≤ s) (hsr : s ≤ r1) (hr2 : s - 1
   have ht : r2 - (s - 1) = r2 + 1 - s := by omega
   rw [ht] at h92
   calc N2 r1 r2 s ≤ (q27 r1 r2 (s - 1)).ncard * 2 ^ (r2 * r2) := hN
-    _ ≤ 2 ^ ((r2 + 1 - s) * r1.choose 2 + 40 * (r1 ^ 2 + r2 ^ 2)) * 2 ^ (r2 * r2) :=
-        Nat.mul_le_mul_right _ h92
+    _ ≤ 2 ^ ((r2 + 1 - s) * r1.choose 2 + 40 * (r1 ^ 2 + r2 ^ 2)) * 2 ^ (r2 * r2) := 𝒾 _ h92
     _ = 2 ^ ((r2 + 1 - s) * r1.choose 2 + 40 * (r1 ^ 2 + r2 ^ 2) + r2 * r2) := by
         rw [← pow_add]
     _ ≤ 2 ^ ((r2 + 1 - s) * r1.choose 2 + 41 * (r1 ^ 2 + r2 ^ 2)) := by
-        apply Nat.pow_le_pow_right (by norm_num)
+        apply 𝒬 (by norm_num)
         have h1 : r2 * r2 ≤ r1 ^ 2 + r2 ^ 2 := by
           rw [← sq]
           exact Nat.le_add_left _ _

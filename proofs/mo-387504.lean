@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_387504
-import Mathlib
 
-open OMA.S_mo_387504
 
 theorem OMA.solution : type_of% @OMA.S_mo_387504.main := by
   intro V _ _ _ A B x y w r t d hr hw hw' A0 A1 B0 B1 H he

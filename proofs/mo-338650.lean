@@ -22,9 +22,7 @@ lemma pos : ∀ e : Expr, 1 ≤ e.eval ∧ 1 ≤ e.ones := by
 
 lemma key1 (b l : ℕ) (hb : b ^ 3 ≤ 3 ^ l) (hb1 : 1 ≤ b) (hl : 1 ≤ l) :
     (1 + b) ^ 3 ≤ 3 * 3 ^ l := by
-  have h3l : 3 ≤ 3 ^ l := by
-    calc 3 = 3 ^ 1 := by norm_num
-      _ ≤ 3 ^ l := Nat.pow_le_pow_right (by norm_num) hl
+  have h3l : 3 ≤ 3 ^ l := by grind
   rcases Nat.lt_or_ge b 3 with h | h
   · interval_cases b
     · omega
@@ -33,12 +31,9 @@ lemma key1 (b l : ℕ) (hb : b ^ 3 ≤ 3 ^ l) (hb1 : 1 ≤ b) (hl : 1 ≤ l) :
         have : l = 1 := by omega
         subst this
         norm_num at hb
-      have : 9 ≤ 3 ^ l := by
-        calc 9 = 3 ^ 2 := by norm_num
-          _ ≤ 3 ^ l := Nat.pow_le_pow_right (by norm_num) hl2
+      have : 9 ≤ 3 ^ l := by grind
       omega
-  · have : (1 + b) ^ 3 ≤ 3 * b ^ 3 := by nlinarith [sq_nonneg (b : ℕ)]
-    omega
+  · nlinarith
 
 lemma cube : ∀ e : Expr, e.eval ^ 3 ≤ 3 ^ e.ones := by
   intro e
@@ -48,12 +43,8 @@ lemma cube : ∀ e : Expr, e.eval ^ 3 ≤ 3 ^ e.ones := by
     simp only [Expr.eval, Expr.ones]
     obtain ⟨ha1, hk⟩ := pos a
     obtain ⟨hb1, hl⟩ := pos b
-    have h3k : 3 ≤ 3 ^ a.ones := by
-      calc 3 = 3 ^ 1 := by norm_num
-        _ ≤ 3 ^ a.ones := Nat.pow_le_pow_right (by norm_num) hk
-    have h3l : 3 ≤ 3 ^ b.ones := by
-      calc 3 = 3 ^ 1 := by norm_num
-        _ ≤ 3 ^ b.ones := Nat.pow_le_pow_right (by norm_num) hl
+    have h3k : 3 ≤ 3 ^ a.ones := by grind
+    have h3l : 3 ≤ 3 ^ b.ones := by grind
     rw [pow_add]
     rcases Nat.lt_or_ge a.eval 2 with h | h
     · have e1 : a.eval = 1 := by omega
@@ -84,9 +75,7 @@ lemma upper : ∀ n : ℕ, 2 ≤ n → ∃ e : Expr, e.eval = n ∧ 2 ^ e.ones �
     have htwo : two.eval = 2 ∧ two.ones = 2 := ⟨rfl, rfl⟩
     obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
     · rcases Nat.lt_or_ge m 2 with h | h
-      · have : m = 1 := by omega
-        subst this
-        exact ⟨two, rfl, by norm_num [two, Expr.ones]⟩
+      · grind
       · obtain ⟨e, he, hk⟩ := ih m (by omega) h
         refine ⟨Expr.mul e two, ?_, ?_⟩
         · simp only [Expr.eval, he, two]; ring
@@ -120,7 +109,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_338650.main := by
     linarith
   · obtain ⟨e, he, hk⟩ := upper n hn
     refine ⟨e, he, ?_⟩
-    have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+    have hnpos : (0 : ℝ) < (n : ℝ) := by positivity
     have hkR : (2 : ℝ) ^ e.ones ≤ (n : ℝ) ^ 3 := by exact_mod_cast hk
     have := (Real.logb_le_logb (by norm_num : (1 : ℝ) < 2) (by positivity) (by positivity)).2 hkR
     rw [Real.logb_pow, Real.logb_pow, Real.logb_self_eq_one (by norm_num)] at this

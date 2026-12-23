@@ -42,6 +42,13 @@ lemma wt_le_two (n r : ℕ) : wt n r ≤ 2 := by
 
 lemma Q_empty (n : ℕ) : Q n ∅ = 0 := by simp [Q]
 
+abbrev F (S : Finset ℕ) := S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)
+
+abbrev D (S : Finset ℕ) (n : ℕ) := S.filter (fun r => r < n)
+
+lemma one_le {n : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 n) : ∀ r ∈ S, 1 ≤ r :=
+  fun r hr => (mem_Icc.mp (hS hr)).1
+
 /-- Removing the searched rooms lowers the potential by at most 2 per removed room. -/
 lemma Q_sdiff (n : ℕ) (S K : Finset ℕ) : Q n S ≤ Q n (S \ K) + 2 * (S ∩ K).card := by
   unfold Q
@@ -89,11 +96,9 @@ lemma ind_excl {c d : Prop} [Decidable c] [Decidable d] (h : ¬ (c ∧ d)) : ind
 lemma Q_card {n : ℕ} (hn : 2 ≤ n) (S : Finset ℕ) :
     Q n S + ind (1 ∈ S) + ind (n ∈ S) = 2 * S.card := by
   unfold Q ind
-  have h1 : ∑ r ∈ S, (if r = 1 then 1 else 0) = (if 1 ∈ S then 1 else 0) :=
-    Finset.sum_ite_eq' S 1 (fun _ => 1)
-  have h2 : ∑ r ∈ S, (if r = n then 1 else 0) = (if n ∈ S then 1 else 0) :=
-    Finset.sum_ite_eq' S n (fun _ => 1)
-  rw [← h1, ← h2, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  have h1 (a : ℕ) : ∑ r ∈ S, (if r = a then 1 else 0) = (if a ∈ S then 1 else 0) :=
+    Finset.sum_ite_eq' S a (fun _ => 1)
+  rw [← h1 1, ← h1 n, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   have h3 : ∀ r ∈ S, wt n r + (if r = 1 then 1 else 0) + (if r = n then 1 else 0) = 2 := by
     intro r _
     unfold wt
@@ -102,10 +107,10 @@ lemma Q_card {n : ℕ} (hn : 2 ≤ n) (S : Finset ℕ) :
   simp [mul_comm]
 
 lemma card_filter_lt {n : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 n) :
-    (S.filter (fun r => r < n)).card + ind (n ∈ S) = S.card := by
-  have e : S.filter (fun r => r < n) = S.erase n := by
+    (D S n).card + ind (n ∈ S) = S.card := by
+  have e : D S n = S.erase n := by
     ext r
-    simp only [mem_filter, mem_erase]
+    simp only [D, mem_filter, mem_erase]
     constructor
     · rintro ⟨h1, h2⟩
       exact ⟨by omega, h1⟩
@@ -121,39 +126,39 @@ lemma card_filter_lt {n : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 n) :
     omega
 
 lemma card_nbr_ge {n : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 n) :
-    (S.filter (fun r => r < n)).card + (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).card
+    (D S n).card + (F S).card
       ≤ (nbr n S).card := by
-  have hS1 : ∀ r ∈ S, 1 ≤ r := fun r hr => (mem_Icc.mp (hS hr)).1
+  have hS1 := one_le hS
   have hSn : ∀ r ∈ S, r ≤ n := fun r hr => (mem_Icc.mp (hS hr)).2
-  have cU : ((S.filter (fun r => r < n)).image (fun r => r + 1)).card
-      = (S.filter (fun r => r < n)).card := by
+  have cU : ((D S n).image (fun r => r + 1)).card
+      = (D S n).card := by
     apply card_image_of_injective
     intro a b h
     simp only at h
     omega
-  have cD : ((S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).image (fun r => r - 1)).card
-      = (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).card := by
+  have cD : ((F S).image (fun r => r - 1)).card
+      = (F S).card := by
     apply card_image_of_injOn
     intro a ha b hb h
     rw [Finset.mem_coe, mem_filter] at ha hb
     simp only at h
     omega
-  have hdisj : Disjoint ((S.filter (fun r => r < n)).image (fun r => r + 1))
-      ((S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).image (fun r => r - 1)) := by
+  have hdisj : Disjoint ((D S n).image (fun r => r + 1))
+      ((F S).image (fun r => r - 1)) := by
     rw [Finset.disjoint_left]
     intro q hq1 hq2
-    simp only [mem_image, mem_filter] at hq1 hq2
+    simp only [mem_image, D, F, mem_filter] at hq1 hq2
     obtain ⟨s, ⟨hs, hsn⟩, rfl⟩ := hq1
     obtain ⟨r, ⟨hr, hr2, hr3⟩, hrq⟩ := hq2
     apply hr3
     have e : r - 2 = s := by omega
     rw [e]
     exact hs
-  have hsub : (S.filter (fun r => r < n)).image (fun r => r + 1) ∪
-      (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).image (fun r => r - 1) ⊆ nbr n S := by
+  have hsub : (D S n).image (fun r => r + 1) ∪
+      (F S).image (fun r => r - 1) ⊆ nbr n S := by
     intro q hq
     rw [mem_nbr hS1]
-    simp only [mem_union, mem_image, mem_filter] at hq
+    simp only [mem_union, mem_image, D, F, mem_filter] at hq
     rcases hq with ⟨s, ⟨hs, hsn⟩, rfl⟩ | ⟨r, ⟨hr, hr2, hr3⟩, rfl⟩
     · exact ⟨by omega, by omega, Or.inr ⟨s, hs, rfl⟩⟩
     · have := hSn r hr
@@ -161,16 +166,16 @@ lemma card_nbr_ge {n : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 n) :
       have e : r - 1 + 1 = r := by omega
       rw [e]
       exact hr
-  calc (S.filter (fun r => r < n)).card + (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).card
-      = ((S.filter (fun r => r < n)).image (fun r => r + 1) ∪
-          (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).image (fun r => r - 1)).card := by
+  calc (D S n).card + (F S).card
+      = ((D S n).image (fun r => r + 1) ∪
+          (F S).image (fun r => r - 1)).card := by
         rw [card_union_of_disjoint hdisj, cU, cD]
     _ ≤ (nbr n S).card := card_le_card hsub
 
 lemma Q_nbr_core {n : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n) :
-    Q n S + 2 * (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).card + ind (1 ∈ S)
+    Q n S + 2 * (F S).card + ind (1 ∈ S)
       ≤ Q n (nbr n S) + ind (n ∈ S) + ind (n - 1 ∈ S) + ind (2 ∈ S) := by
-  have hS1 : ∀ r ∈ S, 1 ≤ r := fun r hr => (mem_Icc.mp (hS hr)).1
+  have hS1 := one_le hS
   have hSn : ∀ r ∈ S, r ≤ n := fun r hr => (mem_Icc.mp (hS hr)).2
   have hQS := Q_card hn S
   have hQN := Q_card hn (nbr n S)
@@ -197,6 +202,46 @@ lemma Q_nbr_core {n : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n) 
   omega
 
 
+/-- The end corrections at both ends of the castle are small. -/
+lemma ind_ends {n p : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n)
+    (hpar : ∀ r ∈ S, r % 2 = p) :
+    ind (1 ∈ S) + ind (2 ∈ S) ≤ 1 ∧ ind (n ∈ S) + ind (n - 1 ∈ S) ≤ 1 := by
+  refine ⟨?_, ?_⟩
+  · apply ind_excl
+    rintro ⟨h1, h2⟩
+    have := hpar 1 h1
+    have := hpar 2 h2
+    omega
+  · apply ind_excl
+    rintro ⟨h1, h2⟩
+    have := hpar n h1
+    have := hpar (n - 1) h2
+    omega
+
+/-- A nonempty set of one parity starts at 1, or has a room of the filter. -/
+lemma ind_or_card {n p : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 n)
+    (hpar : ∀ r ∈ S, r % 2 = p) (hne : S.Nonempty) :
+    ind (1 ∈ S) = 1 ∨ 1 ≤ (F S).card := by
+  have haS : S.min' hne ∈ S := S.min'_mem hne
+  have hmin := fun r hr => S.min'_le r hr
+  by_cases ha2 : 2 ≤ S.min' hne
+  · right
+    have haL : S.min' hne ∈ F S := by
+      unfold F
+      rw [mem_filter]
+      refine ⟨haS, ha2, ?_⟩
+      intro h
+      have := hmin _ h
+      omega
+    exact card_pos.mpr ⟨_, haL⟩
+  · left
+    have ha1 : S.min' hne = 1 := by
+      have := one_le hS _ haS
+      omega
+    apply ind_pos
+    rw [← ha1]
+    exact haS
+
 lemma nbr_subset (n : ℕ) (S : Finset ℕ) : nbr n S ⊆ Icc 1 n := by
   intro q hq
   unfold nbr at hq
@@ -208,7 +253,7 @@ lemma nbr_empty (n : ℕ) : nbr n ∅ = ∅ := by
 
 lemma nbr_nonempty {n : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n) (hne : S.Nonempty) :
     (nbr n S).Nonempty := by
-  have hS1 : ∀ r ∈ S, 1 ≤ r := fun r hr => (mem_Icc.mp (hS hr)).1
+  have hS1 := one_le hS
   obtain ⟨r, hr⟩ := hne
   have h1 := (mem_Icc.mp (hS hr)).1
   have h2 := (mem_Icc.mp (hS hr)).2
@@ -222,40 +267,13 @@ lemma nbr_nonempty {n : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n
 /-- One night without searching never lowers the potential of a set of rooms of one parity. -/
 lemma Q_nbr_ge {n p : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n)
     (hpar : ∀ r ∈ S, r % 2 = p) : Q n S ≤ Q n (nbr n S) := by
-  have hS1 : ∀ r ∈ S, 1 ≤ r := fun r hr => (mem_Icc.mp (hS hr)).1
+  obtain ⟨e12, enn⟩ := ind_ends hn hS hpar
   have core := Q_nbr_core hn hS
-  have e12 : ind (1 ∈ S) + ind (2 ∈ S) ≤ 1 := by
-    apply ind_excl
-    rintro ⟨h1, h2⟩
-    have := hpar 1 h1
-    have := hpar 2 h2
-    omega
-  have enn : ind (n ∈ S) + ind (n - 1 ∈ S) ≤ 1 := by
-    apply ind_excl
-    rintro ⟨h1, h2⟩
-    have := hpar n h1
-    have := hpar (n - 1) h2
-    omega
   by_cases hne : S.Nonempty
-  · have haS : S.min' hne ∈ S := S.min'_mem hne
-    have hmin : ∀ r ∈ S, S.min' hne ≤ r := fun r hr => S.min'_le r hr
-    by_cases ha2 : 2 ≤ S.min' hne
-    · have haL : S.min' hne ∈ S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S) := by
-        rw [mem_filter]
-        refine ⟨haS, ha2, ?_⟩
-        intro h
-        have := hmin _ h
-        omega
-      have hL : 1 ≤ (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).card := card_pos.mpr ⟨_, haL⟩
-      have := ind_le (2 ∈ S)
+  · rcases ind_or_card hS hpar hne with h1 | hL
+    · rw [h1] at core
       omega
-    · have ha1 : S.min' hne = 1 := by
-        have := hS1 _ haS
-        omega
-      have h1 : ind (1 ∈ S) = 1 := by
-        apply ind_pos
-        rw [← ha1]
-        exact haS
+    · have := ind_le (2 ∈ S)
       omega
   · rw [not_nonempty_iff_eq_empty] at hne
     subst hne
@@ -266,20 +284,9 @@ lemma Q_nbr_gt {n p : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n)
     (hpar : ∀ r ∈ S, r % 2 = p) (hne : S.Nonempty)
     {v : ℕ} (hv1 : 1 ≤ v) (hvn : v ≤ n) (hvp : v % 2 = p) (hvS : v ∉ S) :
     Q n S + 1 ≤ Q n (nbr n S) := by
-  have hS1 : ∀ r ∈ S, 1 ≤ r := fun r hr => (mem_Icc.mp (hS hr)).1
+  have hS1 := one_le hS
   have core := Q_nbr_core hn hS
-  have e12 : ind (1 ∈ S) + ind (2 ∈ S) ≤ 1 := by
-    apply ind_excl
-    rintro ⟨h1, h2⟩
-    have := hpar 1 h1
-    have := hpar 2 h2
-    omega
-  have enn : ind (n ∈ S) + ind (n - 1 ∈ S) ≤ 1 := by
-    apply ind_excl
-    rintro ⟨h1, h2⟩
-    have := hpar n h1
-    have := hpar (n - 1) h2
-    omega
+  obtain ⟨e12, enn⟩ := ind_ends hn hS hpar
   by_cases hex : ∃ s ∈ S, v < s
   · obtain ⟨s0, hs0, hs0v⟩ := hex
     have hT : (S.filter (fun s => v < s)).Nonempty := ⟨s0, by rw [mem_filter]; exact ⟨hs0, hs0v⟩⟩
@@ -289,7 +296,8 @@ lemma Q_nbr_gt {n p : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n)
     have hrmin : ∀ s ∈ S, v < s → (S.filter (fun s => v < s)).min' hT ≤ s :=
       fun s hs hvs => Finset.min'_le _ s (by rw [mem_filter]; exact ⟨hs, hvs⟩)
     have hrp := hpar _ hrS
-    have hrL : (S.filter (fun s => v < s)).min' hT ∈ S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S) := by
+    have hrL : (S.filter (fun s => v < s)).min' hT ∈ F S := by
+      unfold F
       rw [mem_filter]
       refine ⟨hrS, by omega, ?_⟩
       intro h
@@ -300,15 +308,15 @@ lemma Q_nbr_gt {n p : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n)
         rw [e] at h
         exact hvS h
     by_cases h2 : 2 ∈ S
-    · have h2L : 2 ∈ S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S) := by
+    · have h2L : 2 ∈ F S := by
         rw [mem_filter]
         refine ⟨h2, le_refl 2, ?_⟩
         intro h
         have := hS1 _ h
         omega
-      have hL : 2 ≤ (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).card := by
+      have hL : 2 ≤ (F S).card := by
         have hsub : ({2, (S.filter (fun s => v < s)).min' hT} : Finset ℕ)
-            ⊆ S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S) := by
+            ⊆ F S := by
           intro x hx
           rw [mem_insert, mem_singleton] at hx
           rcases hx with rfl | rfl
@@ -320,7 +328,7 @@ lemma Q_nbr_gt {n p : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n)
         omega
       have := ind_le (2 ∈ S)
       omega
-    · have hL : 1 ≤ (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).card := card_pos.mpr ⟨_, hrL⟩
+    · have hL : 1 ≤ (F S).card := card_pos.mpr ⟨_, hrL⟩
       have i2 : ind (2 ∈ S) = 0 := ind_neg h2
       omega
   · have hle : ∀ s ∈ S, s ≤ v := by
@@ -342,46 +350,30 @@ lemma Q_nbr_gt {n p : ℕ} (hn : 2 ≤ n) {S : Finset ℕ} (hS : S ⊆ Icc 1 n)
         rw [e] at hvS
         exact hvS h
       omega
-    have in0 : ind (n ∈ S) = 0 := ind_neg hnS
-    have in10 : ind (n - 1 ∈ S) = 0 := ind_neg hn1S
-    have haS : S.min' hne ∈ S := S.min'_mem hne
-    have hmin : ∀ r ∈ S, S.min' hne ≤ r := fun r hr => S.min'_le r hr
-    by_cases ha2 : 2 ≤ S.min' hne
-    · have haL : S.min' hne ∈ S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S) := by
-        rw [mem_filter]
-        refine ⟨haS, ha2, ?_⟩
-        intro h
-        have := hmin _ h
-        omega
-      have hL : 1 ≤ (S.filter (fun r => 2 ≤ r ∧ r - 2 ∉ S)).card := card_pos.mpr ⟨_, haL⟩
-      have := ind_le (2 ∈ S)
+    rw [ind_neg hnS, ind_neg hn1S] at core
+    rcases ind_or_card hS hpar hne with h1 | hL
+    · rw [h1] at core
       omega
-    · have ha1 : S.min' hne = 1 := by
-        have := hS1 _ haS
-        omega
-      have h1 : ind (1 ∈ S) = 1 := by
-        apply ind_pos
-        rw [← ha1]
-        exact haS
+    · have := ind_le (2 ∈ S)
       omega
 
 
-/-- Rooms where the princess can still be on night `t`, if she started in `Z0` and has not been
+/-- Rooms where the princess can still be on night `t`, if she started in `Z` and has not been
 found on the nights before `t`. -/
-def evo (n : ℕ) (plan : ℕ → Finset ℕ) (Z0 : Finset ℕ) : ℕ → Finset ℕ
-  | 0 => Z0
-  | t + 1 => nbr n (evo n plan Z0 t \ plan t)
+def evo (n : ℕ) (P : ℕ → Finset ℕ) (Z : Finset ℕ) : ℕ → Finset ℕ
+  | 0 => Z
+  | t + 1 => nbr n (evo n P Z t \ P t)
 
-lemma evo_succ (n : ℕ) (plan : ℕ → Finset ℕ) (Z0 : Finset ℕ) (t : ℕ) :
-    evo n plan Z0 (t + 1) = nbr n (evo n plan Z0 t \ plan t) := rfl
+lemma evo_succ (n : ℕ) (P : ℕ → Finset ℕ) (Z : Finset ℕ) (t : ℕ) :
+    evo n P Z (t + 1) = nbr n (evo n P Z t \ P t) := rfl
 
-lemma evo_subset {n : ℕ} (plan : ℕ → Finset ℕ) {Z0 : Finset ℕ} (hZ : Z0 ⊆ Icc 1 n) :
-    ∀ t, evo n plan Z0 t ⊆ Icc 1 n
+lemma evo_subset {n : ℕ} (P : ℕ → Finset ℕ) {Z : Finset ℕ} (hZ : Z ⊆ Icc 1 n) :
+    ∀ t, evo n P Z t ⊆ Icc 1 n
   | 0 => hZ
   | _ + 1 => nbr_subset _ _
 
-lemma evo_parity {n p : ℕ} (plan : ℕ → Finset ℕ) {Z0 : Finset ℕ} (hZ : Z0 ⊆ Icc 1 n)
-    (hp : ∀ r ∈ Z0, r % 2 = p) : ∀ t, ∀ r ∈ evo n plan Z0 t, (r + t) % 2 = p := by
+lemma evo_parity {n p : ℕ} (P : ℕ → Finset ℕ) {Z : Finset ℕ} (hZ : Z ⊆ Icc 1 n)
+    (hp : ∀ r ∈ Z, r % 2 = p) : ∀ t, ∀ r ∈ evo n P Z t, (r + t) % 2 = p := by
   intro t
   induction t with
   | zero =>
@@ -389,9 +381,8 @@ lemma evo_parity {n p : ℕ} (plan : ℕ → Finset ℕ) {Z0 : Finset ℕ} (hZ :
     exact hp r hr
   | succ t ih =>
     intro r hr
-    have hS1 : ∀ x ∈ evo n plan Z0 t \ plan t, 1 ≤ x := by
-      intro x hx
-      exact (mem_Icc.mp (evo_subset plan hZ t (mem_sdiff.mp hx).1)).1
+    have hS1 : ∀ x ∈ evo n P Z t \ P t, 1 ≤ x := fun x hx =>
+      (mem_Icc.mp (evo_subset P hZ t (mem_sdiff.mp hx).1)).1
     rw [evo_succ, mem_nbr hS1] at hr
     rcases hr with ⟨_, _, h | ⟨r', hr', rfl⟩⟩
     · have := ih _ (mem_sdiff.mp h).1
@@ -400,11 +391,11 @@ lemma evo_parity {n p : ℕ} (plan : ℕ → Finset ℕ) {Z0 : Finset ℕ} (hZ :
       omega
 
 /-- Every room of `evo t` is the end of an itinerary that avoids all searches before night `t`. -/
-lemma evo_walk {n : ℕ} (plan : ℕ → Finset ℕ) {Z0 : Finset ℕ} (hZ : Z0 ⊆ Icc 1 n) :
-    ∀ t r, r ∈ evo n plan Z0 t →
+lemma evo_walk {n : ℕ} (P : ℕ → Finset ℕ) {Z : Finset ℕ} (hZ : Z ⊆ Icc 1 n) :
+    ∀ t r, r ∈ evo n P Z t →
       ∃ p : ℕ → ℕ, p t = r ∧ (∀ s, s ≤ t → 1 ≤ p s ∧ p s ≤ n) ∧
         (∀ s, s < t → (p (s + 1) = p s + 1 ∨ p (s + 1) + 1 = p s)) ∧
-        (∀ s, s < t → p s ∉ plan s) := by
+        (∀ s, s < t → p s ∉ P s) := by
   intro t
   induction t with
   | zero =>
@@ -418,12 +409,11 @@ lemma evo_walk {n : ℕ} (plan : ℕ → Finset ℕ) {Z0 : Finset ℕ} (hZ : Z0 
       omega
   | succ t ih =>
     intro r hr
-    have hS1 : ∀ x ∈ evo n plan Z0 t \ plan t, 1 ≤ x := by
-      intro x hx
-      exact (mem_Icc.mp (evo_subset plan hZ t (mem_sdiff.mp hx).1)).1
+    have hS1 : ∀ x ∈ evo n P Z t \ P t, 1 ≤ x := fun x hx =>
+      (mem_Icc.mp (evo_subset P hZ t (mem_sdiff.mp hx).1)).1
     rw [evo_succ, mem_nbr hS1] at hr
     obtain ⟨hr1, hrn, h⟩ := hr
-    have hex : ∃ r', r' ∈ evo n plan Z0 t ∧ r' ∉ plan t ∧ (r = r' + 1 ∨ r + 1 = r') := by
+    have hex : ∃ r', r' ∈ evo n P Z t ∧ r' ∉ P t ∧ (r = r' + 1 ∨ r + 1 = r') := by
       rcases h with h | ⟨r', hr', rfl⟩
       · rw [mem_sdiff] at h
         exact ⟨r + 1, h.1, h.2, Or.inr rfl⟩
@@ -457,61 +447,61 @@ lemma evo_walk {n : ℕ} (plan : ℕ → Finset ℕ) {Z0 : Finset ℕ} (hZ : Z0 
 /-- Per-night cost of `k` rooms found contaminated: `2k - 1`, or `0` if `k = 0`. -/
 def u (k : ℕ) : ℕ := if k = 0 then 0 else 2 * k - 1
 
-lemma track_inv {n p : ℕ} (hn : 2 ≤ n) (plan : ℕ → Finset ℕ) {Z0 : Finset ℕ}
-    (hZ : Z0 ⊆ Icc 1 n) (hp : ∀ r ∈ Z0, r % 2 = p) (hp2 : p < 2) (hQ0 : n ≤ Q n Z0 + 1) :
-    ∀ t, n ≤ Q n (evo n plan Z0 t) + (∑ s ∈ range t, u ((evo n plan Z0 s ∩ plan s).card))
-        + ind (evo n plan Z0 t = ∅) + 1 := by
+lemma track_inv {n p : ℕ} (hn : 2 ≤ n) (P : ℕ → Finset ℕ) {Z : Finset ℕ}
+    (hZ : Z ⊆ Icc 1 n) (hp : ∀ r ∈ Z, r % 2 = p) (hp2 : p < 2) (hQ0 : n ≤ Q n Z + 1) :
+    ∀ t, n ≤ Q n (evo n P Z t) + (∑ s ∈ range t, u ((evo n P Z s ∩ P s).card))
+        + ind (evo n P Z t = ∅) + 1 := by
   intro t
   have hp2' : p < 2 := hp2
   induction t with
   | zero =>
-    have h0 : evo n plan Z0 0 = Z0 := rfl
+    have h0 : evo n P Z 0 = Z := rfl
     rw [h0, Finset.range_zero, Finset.sum_empty]
     omega
   | succ t ih =>
-    have hZsub : evo n plan Z0 t ⊆ Icc 1 n := evo_subset plan hZ t
-    have hZpar : ∀ r ∈ evo n plan Z0 t, r % 2 = (p + t) % 2 := by
+    have hZsub : evo n P Z t ⊆ Icc 1 n := evo_subset P hZ t
+    have hZpar : ∀ r ∈ evo n P Z t, r % 2 = (p + t) % 2 := by
       intro r hr
-      have := evo_parity plan hZ hp t r hr
+      have := evo_parity P hZ hp t r hr
       omega
-    have hS'sub : evo n plan Z0 t \ plan t ⊆ Icc 1 n := fun x hx => hZsub (mem_sdiff.mp hx).1
-    have hS'par : ∀ r ∈ evo n plan Z0 t \ plan t, r % 2 = (p + t) % 2 :=
+    have hS'sub : evo n P Z t \ P t ⊆ Icc 1 n := fun x hx => hZsub (mem_sdiff.mp hx).1
+    have hS'par : ∀ r ∈ evo n P Z t \ P t, r % 2 = (p + t) % 2 :=
       fun r hr => hZpar r (mem_sdiff.mp hr).1
-    have hsd := Q_sdiff n (evo n plan Z0 t) (plan t)
+    have hsd := Q_sdiff n (evo n P Z t) (P t)
     rw [evo_succ, Finset.sum_range_succ]
-    by_cases hx : (evo n plan Z0 t ∩ plan t).card = 0
-    · have hdisj : evo n plan Z0 t ∩ plan t = ∅ := card_eq_zero.mp hx
-      have hS' : evo n plan Z0 t \ plan t = evo n plan Z0 t := by
+    by_cases hx : (evo n P Z t ∩ P t).card = 0
+    · have hdisj : evo n P Z t ∩ P t = ∅ := card_eq_zero.mp hx
+      have hS' : evo n P Z t \ P t = evo n P Z t := by
         ext x
         rw [mem_sdiff]
         constructor
         · exact fun h => h.1
         · intro h
           refine ⟨h, fun hk => ?_⟩
-          have : x ∈ evo n plan Z0 t ∩ plan t := mem_inter.mpr ⟨h, hk⟩
+          have : x ∈ evo n P Z t ∩ P t := mem_inter.mpr ⟨h, hk⟩
           rw [hdisj] at this
           exact absurd this (notMem_empty x)
       rw [hS', hx]
       have hge := Q_nbr_ge hn hZsub hZpar
-      have hind : ind (nbr n (evo n plan Z0 t) = ∅) = ind (evo n plan Z0 t = ∅) := by
-        by_cases hZe : evo n plan Z0 t = ∅
+      have hind : ind (nbr n (evo n P Z t) = ∅) = ind (evo n P Z t = ∅) := by
+        by_cases hZe : evo n P Z t = ∅
         · rw [ind_pos hZe, ind_pos (by rw [hZe, nbr_empty])]
-        · have hne : (evo n plan Z0 t).Nonempty := nonempty_iff_ne_empty.mpr hZe
+        · have hne : (evo n P Z t).Nonempty := nonempty_iff_ne_empty.mpr hZe
           have hne' := nbr_nonempty hn hZsub hne
           rw [ind_neg hZe, ind_neg (nonempty_iff_ne_empty.mp hne')]
       have hu0 : u 0 = 0 := rfl
       omega
-    · have hpos : 0 < (evo n plan Z0 t ∩ plan t).card := by omega
+    · have hpos : 0 < (evo n P Z t ∩ P t).card := by omega
       obtain ⟨v, hv⟩ := card_pos.mp hpos
       rw [mem_inter] at hv
-      have hZne : evo n plan Z0 t ≠ ∅ := ne_empty_of_mem hv.1
-      have hiZ : ind (evo n plan Z0 t = ∅) = 0 := ind_neg hZne
-      have hux : u ((evo n plan Z0 t ∩ plan t).card)
-          = 2 * (evo n plan Z0 t ∩ plan t).card - 1 := by
+      have hZne : evo n P Z t ≠ ∅ := ne_empty_of_mem hv.1
+      have hiZ : ind (evo n P Z t = ∅) = 0 := ind_neg hZne
+      have hux : u ((evo n P Z t ∩ P t).card)
+          = 2 * (evo n P Z t ∩ P t).card - 1 := by
         unfold u
         rw [if_neg hx]
-      by_cases hS' : (evo n plan Z0 t \ plan t).Nonempty
-      · have hvS : v ∉ evo n plan Z0 t \ plan t := by
+      by_cases hS' : (evo n P Z t \ P t).Nonempty
+      · have hvS : v ∉ evo n P Z t \ P t := by
           rw [mem_sdiff]
           exact fun h => h.2 hv.2
         have hv1 := (mem_Icc.mp (hZsub hv.1)).1
@@ -523,21 +513,21 @@ lemma track_inv {n p : ℕ} (hn : 2 ≤ n) (plan : ℕ → Finset ℕ) {Z0 : Fin
         rw [hS', nbr_empty, Q_empty, ind_pos rfl]
         omega
 
-lemma track_bound {n p : ℕ} (hn : 2 ≤ n) (plan : ℕ → Finset ℕ) {Z0 : Finset ℕ}
-    (hZ : Z0 ⊆ Icc 1 n) (hp : ∀ r ∈ Z0, r % 2 = p) (hp2 : p < 2) (hQ0 : n ≤ Q n Z0 + 1)
-    (T : ℕ) (hT : evo n plan Z0 T = ∅) :
-    n ≤ (∑ s ∈ range T, u ((evo n plan Z0 s ∩ plan s).card)) + 2 := by
-  have h := track_inv hn plan hZ hp hp2 hQ0 T
+lemma track_bound {n p : ℕ} (hn : 2 ≤ n) (P : ℕ → Finset ℕ) {Z : Finset ℕ}
+    (hZ : Z ⊆ Icc 1 n) (hp : ∀ r ∈ Z, r % 2 = p) (hp2 : p < 2) (hQ0 : n ≤ Q n Z + 1)
+    (T : ℕ) (hT : evo n P Z T = ∅) :
+    n ≤ (∑ s ∈ range T, u ((evo n P Z s ∩ P s).card)) + 2 := by
+  have h := track_inv hn P hZ hp hp2 hQ0 T
   rw [hT, Q_empty, ind_pos rfl] at h
   omega
 
 
-lemma evo_empty_of_finds {n T : ℕ} {plan : ℕ → Finset ℕ}
-    (h : OMA.S_oeis_a301426.FindsWithin n T plan) {Z0 : Finset ℕ} (hZ : Z0 ⊆ Icc 1 n) :
-    evo n plan Z0 T = ∅ := by
+lemma evo_empty_of_finds {n T : ℕ} {P : ℕ → Finset ℕ}
+    (h : OMA.S_oeis_a301426.FindsWithin n T P) {Z : Finset ℕ} (hZ : Z ⊆ Icc 1 n) :
+    evo n P Z T = ∅ := by
   by_contra hne
   obtain ⟨r, hr⟩ := nonempty_iff_ne_empty.mpr hne
-  obtain ⟨p, _, hrange, hadj, havoid⟩ := evo_walk plan hZ T r hr
+  obtain ⟨p, _, hrange, hadj, havoid⟩ := evo_walk P hZ T r hr
   obtain ⟨t, htT, htp⟩ := h p (fun t ht => hrange t (by omega)) (fun t ht => hadj t (by omega))
   exact havoid t htT htp
 
@@ -615,10 +605,10 @@ lemma nights_bound (n T : ℕ) (x y : ℕ → ℕ) (hxy : ∀ t, x t + y t ≤ 3
     | succ T ih =>
       obtain ⟨p, q, r31, r13, r30, r03, r11, r10, r01, r00, hT, hX, hY⟩ := ih
       have h := hxy T
-      have hu0 : u 0 = 0 := by simp [u]
-      have hu1 : u 1 = 1 := by simp [u]
-      have hu2 : u 2 = 3 := by simp [u]
-      have hu3 : u 3 = 5 := by simp [u]
+      have hu0 : u 0 = 0 := rfl
+      have hu1 : u 1 = 1 := rfl
+      have hu2 : u 2 = 3 := rfl
+      have hu3 : u 3 = 5 := rfl
       rw [Finset.sum_range_succ, Finset.sum_range_succ, hX, hY]
       have hxc : x T = 0 ∨ x T = 1 ∨ x T = 2 ∨ x T = 3 := by omega
       have hyc : y T = 0 ∨ y T = 1 ∨ y T = 2 ∨ y T = 3 := by omega
@@ -657,41 +647,41 @@ lemma nights_bound (n T : ℕ) (x y : ℕ → ℕ) (hxy : ∀ t, x t + y t ≤ 3
     have hc : (r31 = 0 ∧ r13 = 0) ∨ (r31 = 1 ∧ r13 = 0) ∨ (r31 = 0 ∧ r13 = 1) := by omega
     rcases hc with ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ <;> subst a b <;> omega
 
-/-- No plan with at most three rooms per night is certain to succeed in fewer nights. -/
-lemma lower_bound {n T : ℕ} (hn : 2 ≤ n) {plan : ℕ → Finset ℕ} (hcard : ∀ t, (plan t).card ≤ 3)
-    (h : OMA.S_oeis_a301426.FindsWithin n T plan) : (n + 1) / 5 + (n + 2) / 5 ≤ T := by
+/-- No P with at most three rooms per night is certain to succeed in fewer nights. -/
+lemma lower_bound {n T : ℕ} (hn : 2 ≤ n) {P : ℕ → Finset ℕ} (hcard : ∀ t, (P t).card ≤ 3)
+    (h : OMA.S_oeis_a301426.FindsWithin n T P) : (n + 1) / 5 + (n + 2) / 5 ≤ T := by
   have hXsub : oddRooms n ⊆ Icc 1 n := filter_subset _ _
   have hYsub : evenRooms n ⊆ Icc 1 n := filter_subset _ _
   have hXpar : ∀ r ∈ oddRooms n, r % 2 = 1 := fun r hr => (mem_filter.mp hr).2
   have hYpar : ∀ r ∈ evenRooms n, r % 2 = 0 := fun r hr => (mem_filter.mp hr).2
-  have hX := track_bound hn plan hXsub hXpar (by omega) (Q_odd hn) T (evo_empty_of_finds h hXsub)
-  have hY := track_bound hn plan hYsub hYpar (by omega) (Q_even hn) T (evo_empty_of_finds h hYsub)
-  refine nights_bound n T (fun s => (evo n plan (oddRooms n) s ∩ plan s).card)
-    (fun s => (evo n plan (evenRooms n) s ∩ plan s).card) ?_ hX hY
+  have hX := track_bound hn P hXsub hXpar (by omega) (Q_odd hn) T (evo_empty_of_finds h hXsub)
+  have hY := track_bound hn P hYsub hYpar (by omega) (Q_even hn) T (evo_empty_of_finds h hYsub)
+  refine nights_bound n T (fun s => (evo n P (oddRooms n) s ∩ P s).card)
+    (fun s => (evo n P (evenRooms n) s ∩ P s).card) ?_ hX hY
   intro t
-  have hdisj : Disjoint (evo n plan (oddRooms n) t ∩ plan t)
-      (evo n plan (evenRooms n) t ∩ plan t) := by
+  have hdisj : Disjoint (evo n P (oddRooms n) t ∩ P t)
+      (evo n P (evenRooms n) t ∩ P t) := by
     rw [Finset.disjoint_left]
     intro r h1 h2
-    have a1 := evo_parity plan hXsub hXpar t r (mem_inter.mp h1).1
-    have a2 := evo_parity plan hYsub hYpar t r (mem_inter.mp h2).1
+    have a1 := evo_parity P hXsub hXpar t r (mem_inter.mp h1).1
+    have a2 := evo_parity P hYsub hYpar t r (mem_inter.mp h2).1
     omega
-  have hsub : (evo n plan (oddRooms n) t ∩ plan t) ∪ (evo n plan (evenRooms n) t ∩ plan t)
-      ⊆ plan t := by
+  have hsub : (evo n P (oddRooms n) t ∩ P t) ∪ (evo n P (evenRooms n) t ∩ P t)
+      ⊆ P t := by
     intro r hr
     rw [mem_union, mem_inter, mem_inter] at hr
     rcases hr with h | h <;> exact h.2
   have h3 := card_le_card hsub
   rw [card_union_of_disjoint hdisj] at h3
   have h4 := hcard t
-  show (evo n plan (oddRooms n) t ∩ plan t).card + (evo n plan (evenRooms n) t ∩ plan t).card ≤ 3
+  show (evo n P (oddRooms n) t ∩ P t).card + (evo n P (evenRooms n) t ∩ P t).card ≤ 3
   omega
 
 /-! ### The search plans -/
 
-lemma finds_mono {n n' T : ℕ} {plan : ℕ → Finset ℕ} (hnn : n ≤ n')
-    (hf : OMA.S_oeis_a301426.FindsWithin n' T plan) :
-    OMA.S_oeis_a301426.FindsWithin n T plan := by
+lemma finds_mono {n n' T : ℕ} {P : ℕ → Finset ℕ} (hnn : n ≤ n')
+    (hf : OMA.S_oeis_a301426.FindsWithin n' T P) :
+    OMA.S_oeis_a301426.FindsWithin n T P := by
   intro p hr ha
   exact hf p (fun t ht => ⟨(hr t ht).1, le_trans (hr t ht).2 hnn⟩) ha
 
@@ -861,8 +851,8 @@ lemma findsB (m : ℕ) :
     omega
 
 lemma upper_bound (n : ℕ) (hn : 3 ≤ n) :
-    ∃ plan : ℕ → Finset ℕ, (∀ t, (plan t).card ≤ 3) ∧
-      OMA.S_oeis_a301426.FindsWithin n ((n + 1) / 5 + (n + 2) / 5) plan := by
+    ∃ P : ℕ → Finset ℕ, (∀ t, (P t).card ≤ 3) ∧
+      OMA.S_oeis_a301426.FindsWithin n ((n + 1) / 5 + (n + 2) / 5) P := by
   by_cases h3 : n % 5 = 3
   · refine ⟨planB (n / 5), planB_card _, ?_⟩
     have e1 : (n + 1) / 5 + (n + 2) / 5 = 2 * (n / 5) + 1 := by omega
@@ -885,7 +875,7 @@ theorem a_eq (n : ℕ) (hn : 3 ≤ n) :
   apply IsLeast.csInf_eq
   constructor
   · exact upper_bound n hn
-  · rintro T ⟨plan, hc, hf⟩
+  · rintro T ⟨P, hc, hf⟩
     exact lower_bound (by omega) hc hf
 
 lemma sum_mod5 (n : ℕ) : ∑ k ∈ Icc 1 n, k % 5 = 10 * (n / 5) +
