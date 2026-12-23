@@ -144,14 +144,14 @@ section stalk
 variable {X : Type} {m : ℕ} (S : Fin m → Set X) {A : Type} [AddCommGroup A] (x : X)
 
 open Classical in
-noncomputable def extS {p : ℕ} (f : StalkIE S A x p) (I : Finset (Fin m)) : A :=
+noncomputable def extS {p : ℕ} (f : GermCochain S A x p) (I : Finset (Fin m)) : A :=
   if h : I.card = p ∧ ∀ i ∈ I, x ∈ S i then f ⟨I, h⟩ else 0
 
-theorem extS_val {p : ℕ} (f : StalkIE S A x p) (I : {I : Finset (Fin m) // I.card = p ∧ ∀ i ∈ I, x ∈ S i}) :
+theorem extS_val {p : ℕ} (f : GermCochain S A x p) (I : {I : Finset (Fin m) // I.card = p ∧ ∀ i ∈ I, x ∈ S i}) :
     extS S x f I.1 = f I := by
   unfold extS; rw [dif_pos I.2]
 
-theorem stalk_eq (p : ℕ) (f : StalkIE S A x p) (J) : stalkDiff S A x p f J = Dg (extS S x f) J.1 := by
+theorem stalk_eq (p : ℕ) (f : GermCochain S A x p) (J) : germCoboundary S A x p f J = Dg (extS S x f) J.1 := by
   show ∑ j ∈ J.1.attach, ((-1 : ℤ) ^ (J.1.filter (· < j.1)).card) • f _ = _
   rw [Dg, ← Finset.sum_attach J.1 (fun j => sg J.1 j • extS S x f (J.1.erase j))]
   apply Finset.sum_congr rfl
@@ -169,24 +169,24 @@ theorem valid_erase {p : ℕ} (K : {I : Finset (Fin m) // I.card = p + 1 ∧ ∀
   ⟨by rw [Finset.card_erase_of_mem hk, K.2.1]; simp,
     fun i hi => K.2.2 i (Finset.mem_of_mem_erase hi)⟩
 
-theorem ext_stalk (p : ℕ) (f : StalkIE S A x p) (I : Finset (Fin m))
+theorem ext_stalk (p : ℕ) (f : GermCochain S A x p) (I : Finset (Fin m))
     (hI : I.card = p + 1 ∧ ∀ i ∈ I, x ∈ S i) :
-    extS S x (stalkDiff S A x p f) I = Dg (extS S x f) I := by
+    extS S x (germCoboundary S A x p f) I = Dg (extS S x f) I := by
   rw [show I = (⟨I, hI⟩ : {I : Finset (Fin m) // I.card = p + 1 ∧ ∀ i ∈ I, x ∈ S i}).1 from rfl,
     extS_val, stalk_eq]
 
-theorem stalk_sq (p : ℕ) : (stalkDiff S A x (p + 1)).comp (stalkDiff S A x p) = 0 := by
+theorem stalk_sq (p : ℕ) : (germCoboundary S A x (p + 1)).comp (germCoboundary S A x p) = 0 := by
   refine AddMonoidHom.ext (fun f => ?_)
   funext K
-  show stalkDiff S A x (p + 1) (stalkDiff S A x p f) K = 0
+  show germCoboundary S A x (p + 1) (germCoboundary S A x p f) K = 0
   rw [stalk_eq]
   rw [Dg_congr K.1 (G' := Dg (extS S x f))]
   · exact DD _ _
   · intro k hk
     exact ext_stalk S x p f _ (valid_erase S x K k hk)
 
-theorem stalk_exact_out (hx : x ∉ openComplement S) (p : ℕ) :
-    (stalkDiff S A x (p + 1)).ker ≤ (stalkDiff S A x p).range := by
+theorem stalk_exact_out (hx : x ∉ outsideAll S) (p : ℕ) :
+    (germCoboundary S A x (p + 1)).ker ≤ (germCoboundary S A x p).range := by
   obtain ⟨j0, hj0⟩ : ∃ j0, x ∈ S j0 := by
     by_contra h
     push Not at h
@@ -219,7 +219,7 @@ theorem stalk_exact_out (hx : x ∉ openComplement S) (p : ℕ) :
     unfold extS
     rw [dif_pos hv]
 
-theorem stalk_ker0_out (hx : x ∉ openComplement S) : (stalkDiff S A x 0).ker = ⊥ := by
+theorem stalk_ker0_out (hx : x ∉ outsideAll S) : (germCoboundary S A x 0).ker = ⊥ := by
   obtain ⟨j0, hj0⟩ : ∃ j0, x ∈ S j0 := by
     by_contra h
     push Not at h
@@ -245,17 +245,17 @@ theorem stalk_ker0_out (hx : x ∉ openComplement S) : (stalkDiff S A x 0).ker =
   rw [← extS_val S x f I, hI]
   exact this.symm
 
-theorem stalk_in (hx : x ∈ openComplement S) (p : ℕ) (g : StalkIE S A x (p + 1)) : g = 0 := by
+theorem stalk_in (hx : x ∈ outsideAll S) (p : ℕ) (g : GermCochain S A x (p + 1)) : g = 0 := by
   funext J
   exfalso
   obtain ⟨i, hi⟩ := Finset.card_pos.1 (by rw [J.2.1]; omega : 0 < J.1.card)
   exact hx i (J.2.2 i hi)
 
 theorem part1 : ∀ {X : Type} {m : ℕ} (S : Fin m → Set X) {A : Type} [AddCommGroup A] (x : X),
-      (x ∈ openComplement S → (stalkDiff S A x 0).ker = ⊤) ∧
-      (x ∉ openComplement S → (stalkDiff S A x 0).ker = ⊥) ∧
-      (∀ p : ℕ, (stalkDiff S A x (p + 1)).comp (stalkDiff S A x p) = 0) ∧
-      (∀ p : ℕ, (stalkDiff S A x (p + 1)).ker = (stalkDiff S A x p).range) := by
+      (x ∈ outsideAll S → (germCoboundary S A x 0).ker = ⊤) ∧
+      (x ∉ outsideAll S → (germCoboundary S A x 0).ker = ⊥) ∧
+      (∀ p : ℕ, (germCoboundary S A x (p + 1)).comp (germCoboundary S A x p) = 0) ∧
+      (∀ p : ℕ, (germCoboundary S A x (p + 1)).ker = (germCoboundary S A x p).range) := by
   intro X m S A _ x
   refine ⟨?_, stalk_ker0_out S x, stalk_sq S x, ?_⟩
   · intro hx
@@ -265,7 +265,7 @@ theorem part1 : ∀ {X : Type} {m : ℕ} (S : Fin m → Set X) {A : Type} [AddCo
     exact stalk_in S x hx 0 _
   · intro p
     apply le_antisymm
-    · by_cases hx : x ∈ openComplement S
+    · by_cases hx : x ∈ outsideAll S
       · intro g _
         rw [stalk_in S x hx p g]
         exact AddSubgroup.zero_mem _
@@ -281,44 +281,44 @@ namespace OMA.S_mo_48221.Pf
 open OMA.S_mo_48221
 
 section d2
-variable (K : DoubleComplex)
+variable (K : Bicomplex)
 
-theorem d2_exists (α : E2 K 0 1) : ∃ β, IsD2Image K α β := by
+theorem d2_exists (α : SecondPage K 0 1) : ∃ β, TransgressesTo K α β := by
   obtain ⟨x, hx⟩ := QuotientAddGroup.mk_surjective
-    (s := (K.dv 0 0).range.comap (K.dv 0 1).ker.subtype)
-    (α.1 : (K.dv 0 1).ker ⧸ ((K.dv 0 0).range.comap (K.dv 0 1).ker.subtype))
-  have h2 : d1 K 0 1 α.1 = 0 := α.2
+    (s := (K.vert 0 0).range.comap (K.vert 0 1).ker.subtype)
+    (α.1 : (K.vert 0 1).ker ⧸ ((K.vert 0 0).range.comap (K.vert 0 1).ker.subtype))
+  have h2 : firstPageDiff K 0 1 α.1 = 0 := α.2
   rw [← hx] at h2
-  have h3 : (QuotientAddGroup.mk (⟨K.dh 0 1 x.1, by rw [AddMonoidHom.mem_ker, K.comm, x.2, map_zero]⟩ :
-      (K.dv 1 1).ker) : (K.dv 1 1).ker ⧸ ((K.dv 1 0).range.comap (K.dv 1 1).ker.subtype)) = 0 := h2
+  have h3 : (QuotientAddGroup.mk (⟨K.horz 0 1 x.1, by rw [AddMonoidHom.mem_ker, K.vert_horz, x.2, map_zero]⟩ :
+      (K.vert 1 1).ker) : (K.vert 1 1).ker ⧸ ((K.vert 1 0).range.comap (K.vert 1 1).ker.subtype)) = 0 := h2
   rw [QuotientAddGroup.eq_zero_iff] at h3
   obtain ⟨y, hy⟩ := h3
   exact ⟨_, x, y, hy, hx, rfl⟩
 
-theorem d2_unique (α : E2 K 0 1) (β β' : E2 K 2 0) (h : IsD2Image K α β) (h' : IsD2Image K α β') :
+theorem d2_unique (α : SecondPage K 0 1) (β β' : SecondPage K 2 0) (h : TransgressesTo K α β) (h' : TransgressesTo K α β') :
     β = β' := by
   obtain ⟨x, y, hy, hx, rfl⟩ := h
   obtain ⟨x', y', hy', hx', rfl⟩ := h'
-  have hxx : (QuotientAddGroup.mk x : (K.dv 0 1).ker ⧸ ((K.dv 0 0).range.comap (K.dv 0 1).ker.subtype)) =
+  have hxx : (QuotientAddGroup.mk x : (K.vert 0 1).ker ⧸ ((K.vert 0 0).range.comap (K.vert 0 1).ker.subtype)) =
       QuotientAddGroup.mk x' := hx.trans hx'.symm
   rw [QuotientAddGroup.eq] at hxx
   obtain ⟨w, hw⟩ := hxx
-  have hw' : K.dv 0 0 w = -x.1 + x'.1 := hw
+  have hw' : K.vert 0 0 w = -x.1 + x'.1 := hw
   apply QuotientAddGroup.eq.2
-  refine ⟨⟨-y + y' - K.dh 0 0 w, ?_⟩, ?_⟩
-  · rw [AddMonoidHom.mem_ker, map_sub, map_add, map_neg, hy, hy', K.comm, hw', map_add, map_neg]
+  refine ⟨⟨-y + y' - K.horz 0 0 w, ?_⟩, ?_⟩
+  · rw [AddMonoidHom.mem_ker, map_sub, map_add, map_neg, hy, hy', K.vert_horz, hw', map_add, map_neg]
     abel
   · apply Subtype.ext
-    show K.dh 1 0 (-y + y' - K.dh 0 0 w) = -K.dh 1 0 y + K.dh 1 0 y'
-    rw [map_sub, map_add, map_neg, K.dh_comp, sub_zero]
+    show K.horz 1 0 (-y + y' - K.horz 0 0 w) = -K.horz 1 0 y + K.horz 1 0 y'
+    rw [map_sub, map_add, map_neg, K.horz_horz, sub_zero]
 
-theorem d2_add (α α' : E2 K 0 1) (β β' : E2 K 2 0) (h : IsD2Image K α β) (h' : IsD2Image K α' β') :
-    IsD2Image K (α + α') (β + β') := by
+theorem d2_add (α α' : SecondPage K 0 1) (β β' : SecondPage K 2 0) (h : TransgressesTo K α β) (h' : TransgressesTo K α' β') :
+    TransgressesTo K (α + α') (β + β') := by
   obtain ⟨x, y, hy, hx, rfl⟩ := h
   obtain ⟨x', y', hy', hx', rfl⟩ := h'
   refine ⟨x + x', y + y', ?_, ?_, ?_⟩
   · rw [map_add, hy, hy', ← map_add]; rfl
-  · show (QuotientAddGroup.mk (x + x') : (K.dv 0 1).ker ⧸ ((K.dv 0 0).range.comap (K.dv 0 1).ker.subtype)) =
+  · show (QuotientAddGroup.mk (x + x') : (K.vert 0 1).ker ⧸ ((K.vert 0 0).range.comap (K.vert 0 1).ker.subtype)) =
       α.1 + α'.1
     rw [QuotientAddGroup.mk_add, hx, hx']
     rfl
@@ -333,10 +333,10 @@ end OMA.S_mo_48221.Pf
 namespace OMA.S_mo_48221.Pf
 open OMA.S_mo_48221
 
-theorem part2 : ∀ K : DoubleComplex, ∃! d2 : E2 K 0 1 →+ E2 K 2 0, ∀ α, IsD2Image K α (d2 α) := by
+theorem part2 : ∀ K : Bicomplex, ∃! d2 : SecondPage K 0 1 →+ SecondPage K 2 0, ∀ α, TransgressesTo K α (d2 α) := by
   intro K
-  let f : E2 K 0 1 → E2 K 2 0 := fun α => Classical.choose (d2_exists K α)
-  have hf : ∀ α, IsD2Image K α (f α) := fun α => Classical.choose_spec (d2_exists K α)
+  let f : SecondPage K 0 1 → SecondPage K 2 0 := fun α => Classical.choose (d2_exists K α)
+  have hf : ∀ α, TransgressesTo K α (f α) := fun α => Classical.choose_spec (d2_exists K α)
   refine ⟨AddMonoidHom.mk' f (fun a b => d2_unique K _ _ _ (hf (a + b)) (d2_add K a b _ _ (hf a) (hf b))),
     hf, ?_⟩
   intro g hg
@@ -353,44 +353,44 @@ theorem ss_quot {G : Type} [AddCommGroup G] [Subsingleton G] (N : AddSubgroup G)
     induction b using QuotientAddGroup.induction_on with
     | H b => rw [Subsingleton.elim a b]⟩
 
-theorem ss21 : Subsingleton (E2 torusDC 2 1) := by
-  have : Subsingleton (torusDC.obj 2 1) := ⟨fun a b => fin0_eq a b⟩
-  have : Subsingleton (E1 torusDC 2 1) := ss_quot (G := (torusDC.dv 2 1).ker) _
-  exact ss_quot (G := (d1 torusDC 2 1).ker) _
+theorem ss21 : Subsingleton (SecondPage torusBicomplex 2 1) := by
+  have : Subsingleton (torusBicomplex.grp 2 1) := ⟨fun a b => fin0_eq a b⟩
+  have : Subsingleton (FirstPage torusBicomplex 2 1) := ss_quot (G := (torusBicomplex.vert 2 1).ker) _
+  exact ss_quot (G := (firstPageDiff torusBicomplex 2 1).ker) _
 
-theorem ss12 : Subsingleton (E2 torusDC 1 2) := by
-  have : Subsingleton (torusDC.obj 1 2) := ⟨fun a b => fin0_eq a b⟩
-  have : Subsingleton (E1 torusDC 1 2) := ss_quot (G := (torusDC.dv 1 2).ker) _
-  exact ss_quot (G := (d1 torusDC 1 2).ker) _
+theorem ss12 : Subsingleton (SecondPage torusBicomplex 1 2) := by
+  have : Subsingleton (torusBicomplex.grp 1 2) := ⟨fun a b => fin0_eq a b⟩
+  have : Subsingleton (FirstPage torusBicomplex 1 2) := ss_quot (G := (torusBicomplex.vert 1 2).ker) _
+  exact ss_quot (G := (firstPageDiff torusBicomplex 1 2).ker) _
 
-theorem ss22 : Subsingleton (E2 torusDC 2 2) := by
-  have : Subsingleton (torusDC.obj 2 2) := ⟨fun a b => fin0_eq a b⟩
-  have : Subsingleton (E1 torusDC 2 2) := ss_quot (G := (torusDC.dv 2 2).ker) _
-  exact ss_quot (G := (d1 torusDC 2 2).ker) _
+theorem ss22 : Subsingleton (SecondPage torusBicomplex 2 2) := by
+  have : Subsingleton (torusBicomplex.grp 2 2) := ⟨fun a b => fin0_eq a b⟩
+  have : Subsingleton (FirstPage torusBicomplex 2 2) := ss_quot (G := (torusBicomplex.vert 2 2).ker) _
+  exact ss_quot (G := (firstPageDiff torusBicomplex 2 2).ker) _
 
-theorem ss00 : Subsingleton (E2 torusDC 0 0) := by
-  have key : ∀ a : E2 torusDC 0 0, a = 0 := by
+theorem ss00 : Subsingleton (SecondPage torusBicomplex 0 0) := by
+  have key : ∀ a : SecondPage torusBicomplex 0 0, a = 0 := by
     intro a
-    have h2 : torusDC.dh 0 0 a.1.1 = 0 := congrArg Subtype.val a.2
+    have h2 : torusBicomplex.horz 0 0 a.1.1 = 0 := congrArg Subtype.val a.2
     have h3 : ((a.1.1 : Fin 4 → ℤ), (a.1.1 : Fin 4 → ℤ)) = ((0 : Fin 4 → ℤ), (0 : Fin 4 → ℤ)) := h2
     apply Subtype.ext; apply Subtype.ext
     exact congrArg Prod.fst h3
   exact ⟨fun a b => by rw [key a, key b]⟩
 
-theorem ss10 : Subsingleton (E2 torusDC 1 0) := by
-  have key : ∀ a : E2 torusDC 1 0, a = 0 := by
+theorem ss10 : Subsingleton (SecondPage torusBicomplex 1 0) := by
+  have key : ∀ a : SecondPage torusBicomplex 1 0, a = 0 := by
     intro a
     induction a using QuotientAddGroup.induction_on with
     | H z =>
     apply (QuotientAddGroup.eq_zero_iff _).2
-    have hz1 : torusDv10 (z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)) = 0 := z.1.2
-    have hz2 : torusDh10 (z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)) = 0 := congrArg Subtype.val z.2
+    have hz1 : torCob10 (z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)) = 0 := z.1.2
+    have hz2 : torRes10 (z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)) = 0 := congrArg Subtype.val z.2
     have e1 : ∀ i : Fin 4, (z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)).1 (i + 1) - (z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)).1 i = 0 :=
       fun i => congrFun (congrArg Prod.fst hz1) i
     have e2 : ∀ i : Fin 4, (z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)).2 i - (z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)).1 i = 0 :=
       fun i => congrFun hz2 i
     refine ⟨⟨(z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)).1, ?_⟩, ?_⟩
-    · show torusDv00 _ = 0
+    · show torCob00 _ = 0
       apply Prod.ext <;> funext i <;> exact e1 i
     · apply Subtype.ext
       show ((z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)).1, (z.1.1 : (Fin 4 → ℤ) × (Fin 4 → ℤ)).1) = z.1.1
@@ -405,12 +405,12 @@ open OMA.S_mo_48221
 
 abbrev P4 := (Fin 4 → ℤ) × (Fin 4 → ℤ)
 
-theorem dv01_0 (c : P4) : torusDv01 c 0 = c.1 1 - c.2 1 := rfl
-theorem dv01_1 (c : P4) : torusDv01 c 1 = c.2 3 - c.1 3 := rfl
-theorem dv01_2 (c : P4) : torusDv01 c 2 = c.1 0 + c.2 1 + c.1 2 - c.2 2 - c.1 1 - c.2 0 := rfl
-theorem dv01_3 (c : P4) : torusDv01 c 3 = c.1 3 + c.2 0 - c.1 0 - c.2 3 - c.1 2 + c.2 2 := rfl
+theorem dv01_0 (c : P4) : torCob01 c 0 = c.1 1 - c.2 1 := rfl
+theorem dv01_1 (c : P4) : torCob01 c 1 = c.2 3 - c.1 3 := rfl
+theorem dv01_2 (c : P4) : torCob01 c 2 = c.1 0 + c.2 1 + c.1 2 - c.2 2 - c.1 1 - c.2 0 := rfl
+theorem dv01_3 (c : P4) : torCob01 c 3 = c.1 3 + c.2 0 - c.1 0 - c.2 3 - c.1 2 + c.2 2 := rfl
 
-theorem cocyc {c : P4} (h : torusDv01 c = 0) :
+theorem cocyc {c : P4} (h : torCob01 c = 0) :
     c.1 1 = c.2 1 ∧ c.2 3 = c.1 3 ∧ c.1 0 + c.2 1 + c.1 2 - c.2 2 - c.1 1 - c.2 0 = 0 := by
   have h0 := congrFun h 0
   have h1 := congrFun h 1
@@ -418,7 +418,7 @@ theorem cocyc {c : P4} (h : torusDv01 c = 0) :
   rw [dv01_0] at h0; rw [dv01_1] at h1; rw [dv01_2] at h2
   exact ⟨by simpa [sub_eq_zero] using h0, by simpa [sub_eq_zero] using h1, by simpa using h2⟩
 
-theorem orient : ∀ c : (Fin 4 → ℤ) × (Fin 4 → ℤ), ∑ k : Fin 4, torusDv01 c k = 0 := by
+theorem orient : ∀ c : (Fin 4 → ℤ) × (Fin 4 → ℤ), ∑ k : Fin 4, torCob01 c k = 0 := by
   intro c
   rw [Fin.sum_univ_four, dv01_0, dv01_1, dv01_2, dv01_3]
   ring
@@ -431,9 +431,9 @@ theorem fun4_ext {u v : Fin 4 → ℤ} (h0 : u 0 = v 0) (h1 : u 1 = v 1) (h2 : u
     u = v := by
   funext i; fin_cases i <;> assumption
 
-/-! ### E2^{2,0} -/
+/-! ### SecondPage^{2,0} -/
 
-def phi20pre : (d1 torusDC 2 0).ker →+ (Fin 3 → ℤ) :=
+def phi20pre : (firstPageDiff torusBicomplex 2 0).ker →+ (Fin 3 → ℤ) :=
   AddMonoidHom.mk' (fun g k => (g.1.1 : Fin 4 → ℤ) k.succ - (g.1.1 : Fin 4 → ℤ) 0)
     (by
       intro a b; funext k
@@ -443,18 +443,18 @@ def phi20pre : (d1 torusDC 2 0).ker →+ (Fin 3 → ℤ) :=
       rw [hadd, hadd]
       simp only [Pi.add_apply]; ring)
 
-theorem const_of_ker10 (w : E1 torusDC 1 0) :
+theorem const_of_ker10 (w : FirstPage torusBicomplex 1 0) :
     ∀ i, (w.1 : P4).1 i = (w.1 : P4).1 0 ∧ (w.1 : P4).2 i = (w.1 : P4).2 0 := by
-  have hw : torusDv10 (w.1 : P4) = 0 := w.2
+  have hw : torCob10 (w.1 : P4) = 0 := w.2
   have e1 := delta_eqs (congrArg Prod.fst hw)
   have e2 := delta_eqs (congrArg Prod.snd hw)
   simp only [Prod.fst_zero, Prod.snd_zero, Pi.zero_apply] at e1 e2
   intro i; fin_cases i <;> simp <;> constructor <;> linarith [e1.1, e1.2.1, e1.2.2.1, e2.1, e2.2.1, e2.2.2.1]
 
-def phi20 : ((d1 torusDC 2 0).ker ⧸ ((d1 torusDC 1 0).range.comap (d1 torusDC 2 0).ker.subtype)) →+ (Fin 3 → ℤ) :=
+def phi20 : ((firstPageDiff torusBicomplex 2 0).ker ⧸ ((firstPageDiff torusBicomplex 1 0).range.comap (firstPageDiff torusBicomplex 2 0).ker.subtype)) →+ (Fin 3 → ℤ) :=
   QuotientAddGroup.lift _ phi20pre (by
     rintro g ⟨w, hw⟩
-    have hg : torusDh10 (w.1 : P4) = (g.1.1 : Fin 4 → ℤ) := congrArg Subtype.val hw
+    have hg : torRes10 (w.1 : P4) = (g.1.1 : Fin 4 → ℤ) := congrArg Subtype.val hw
     have hc := const_of_ker10 w
     funext k
     show (g.1.1 : Fin 4 → ℤ) k.succ - (g.1.1 : Fin 4 → ℤ) 0 = 0
@@ -473,8 +473,8 @@ theorem phi20_bij : Function.Bijective phi20 := by
     have hk : ∀ k : Fin 3, (g.1.1 : Fin 4 → ℤ) k.succ - (g.1.1 : Fin 4 → ℤ) 0 = 0 :=
       fun k => congrFun ha k
     refine ⟨⟨((0 : Fin 4 → ℤ), fun _ => (g.1.1 : Fin 4 → ℤ) 0), ?_⟩, ?_⟩
-    · show torusDv10 _ = 0
-      apply Prod.ext <;> funext i <;> simp [torusDv10]
+    · show torCob10 _ = 0
+      apply Prod.ext <;> funext i <;> simp [torCob10]
     · apply Subtype.ext
       have h0 := hk 0; have h1 := hk 1; have h2 := hk 2
       funext i
@@ -495,9 +495,9 @@ end OMA.S_mo_48221.Pf
 namespace OMA.S_mo_48221.Pf
 open OMA.S_mo_48221
 
-/-! ### E2^{0,1} -/
+/-! ### SecondPage^{0,1} -/
 
-def psiPre : (torusDC.dv 0 1).ker →+ ℤ :=
+def psiPre : (torusBicomplex.vert 0 1).ker →+ ℤ :=
   AddMonoidHom.mk' (fun c => (c.1 : P4).2 0 - (c.1 : P4).1 0)
     (by
       intro a b
@@ -506,22 +506,22 @@ def psiPre : (torusDC.dv 0 1).ker →+ ℤ :=
       rw [hadd]
       simp only [Pi.add_apply]; ring)
 
-def psi1 : ((torusDC.dv 0 1).ker ⧸ ((torusDC.dv 0 0).range.comap (torusDC.dv 0 1).ker.subtype)) →+ ℤ :=
+def psi1 : ((torusBicomplex.vert 0 1).ker ⧸ ((torusBicomplex.vert 0 0).range.comap (torusBicomplex.vert 0 1).ker.subtype)) →+ ℤ :=
   QuotientAddGroup.lift _ psiPre (by
     rintro c ⟨f, hf⟩
-    have hf' : torusDv00 (f : Fin 4 → ℤ) = (c.1 : P4) := hf
+    have hf' : torCob00 (f : Fin 4 → ℤ) = (c.1 : P4) := hf
     show (c.1 : P4).2 0 - (c.1 : P4).1 0 = 0
-    rw [← hf']; simp [torusDv00])
+    rw [← hf']; simp [torCob00])
 
-def psiE : E2 torusDC 0 1 →+ ℤ := psi1.comp (d1 torusDC 0 1).ker.subtype
+def psiE : SecondPage torusBicomplex 0 1 →+ ℤ := psi1.comp (firstPageDiff torusBicomplex 0 1).ker.subtype
 
-theorem psiE_mk (x : (torusDC.dv 0 1).ker) (h) :
+theorem psiE_mk (x : (torusBicomplex.vert 0 1).ker) (h) :
     psiE ⟨QuotientAddGroup.mk x, h⟩ = (x.1 : P4).2 0 - (x.1 : P4).1 0 := rfl
 
-theorem d1_01_zero (x : (torusDC.dv 0 1).ker) (h : d1 torusDC 0 1 (QuotientAddGroup.mk x) = 0) :
-    ∃ y : P4, torusDv10 y = (x.1 : P4) := by
-  have h3 : (QuotientAddGroup.mk (⟨torusDC.dh 0 1 x.1, by rw [AddMonoidHom.mem_ker, torusDC.comm, x.2, map_zero]⟩ :
-      (torusDC.dv 1 1).ker) : (torusDC.dv 1 1).ker ⧸ ((torusDC.dv 1 0).range.comap (torusDC.dv 1 1).ker.subtype)) = 0 := h
+theorem d1_01_zero (x : (torusBicomplex.vert 0 1).ker) (h : firstPageDiff torusBicomplex 0 1 (QuotientAddGroup.mk x) = 0) :
+    ∃ y : P4, torCob10 y = (x.1 : P4) := by
+  have h3 : (QuotientAddGroup.mk (⟨torusBicomplex.horz 0 1 x.1, by rw [AddMonoidHom.mem_ker, torusBicomplex.vert_horz, x.2, map_zero]⟩ :
+      (torusBicomplex.vert 1 1).ker) : (torusBicomplex.vert 1 1).ker ⧸ ((torusBicomplex.vert 1 0).range.comap (torusBicomplex.vert 1 1).ker.subtype)) = 0 := h
   rw [QuotientAddGroup.eq_zero_iff] at h3
   obtain ⟨y, hy⟩ := h3
   exact ⟨y, hy⟩
@@ -534,13 +534,13 @@ theorem psiE_bij : Function.Bijective psiE := by
     | H x =>
     rw [psiE_mk] at hz
     apply Subtype.ext
-    show (QuotientAddGroup.mk x : (torusDC.dv 0 1).ker ⧸ ((torusDC.dv 0 0).range.comap (torusDC.dv 0 1).ker.subtype)) = 0
+    show (QuotientAddGroup.mk x : (torusBicomplex.vert 0 1).ker ⧸ ((torusBicomplex.vert 0 0).range.comap (torusBicomplex.vert 0 1).ker.subtype)) = 0
     apply (QuotientAddGroup.eq_zero_iff _).2
-    have hx : torusDv01 (x.1 : P4) = 0 := x.2
+    have hx : torCob01 (x.1 : P4) = 0 := x.2
     obtain ⟨c1, c2, c3⟩ := cocyc hx
     obtain ⟨y, hy⟩ := d1_01_zero x ha
     refine ⟨(y.1 : Fin 4 → ℤ), ?_⟩
-    show torusDv00 y.1 = (x.1 : P4)
+    show torCob00 y.1 = (x.1 : P4)
     have e2 : (x.1 : P4).1 = (x.1 : P4).2 := by
       apply fun4_ext <;> linarith
     have hy1 : (fun i => y.1 (i + 1) - y.1 i) = (x.1 : P4).1 := congrArg Prod.fst hy
@@ -548,22 +548,22 @@ theorem psiE_bij : Function.Bijective psiE := by
     · exact hy1
     · rw [← e2]; exact hy1
   · intro n
-    have hc : torusDv01 ((0 : Fin 4 → ℤ), (![n, 0, -n, 0] : Fin 4 → ℤ)) = 0 := by
+    have hc : torCob01 ((0 : Fin 4 → ℤ), (![n, 0, -n, 0] : Fin 4 → ℤ)) = 0 := by
       apply fun4_ext
       · rw [dv01_0]; simp
       · rw [dv01_1]; simp
       · rw [dv01_2]; simp
       · rw [dv01_3]; simp
-    let x : (torusDC.dv 0 1).ker := ⟨((0 : Fin 4 → ℤ), (![n, 0, -n, 0] : Fin 4 → ℤ)), hc⟩
-    have hk : d1 torusDC 0 1 (QuotientAddGroup.mk x) = 0 := by
-      show (QuotientAddGroup.mk (⟨torusDC.dh 0 1 x.1, by rw [AddMonoidHom.mem_ker, torusDC.comm, x.2, map_zero]⟩ :
-        (torusDC.dv 1 1).ker) : (torusDC.dv 1 1).ker ⧸ ((torusDC.dv 1 0).range.comap (torusDC.dv 1 1).ker.subtype)) = 0
+    let x : (torusBicomplex.vert 0 1).ker := ⟨((0 : Fin 4 → ℤ), (![n, 0, -n, 0] : Fin 4 → ℤ)), hc⟩
+    have hk : firstPageDiff torusBicomplex 0 1 (QuotientAddGroup.mk x) = 0 := by
+      show (QuotientAddGroup.mk (⟨torusBicomplex.horz 0 1 x.1, by rw [AddMonoidHom.mem_ker, torusBicomplex.vert_horz, x.2, map_zero]⟩ :
+        (torusBicomplex.vert 1 1).ker) : (torusBicomplex.vert 1 1).ker ⧸ ((torusBicomplex.vert 1 0).range.comap (torusBicomplex.vert 1 1).ker.subtype)) = 0
       apply (QuotientAddGroup.eq_zero_iff _).2
       refine ⟨(((0 : Fin 4 → ℤ), (![0, n, n, 0] : Fin 4 → ℤ)) : P4), ?_⟩
-      show torusDv10 _ = ((0 : Fin 4 → ℤ), (![n, 0, -n, 0] : Fin 4 → ℤ))
+      show torCob10 _ = ((0 : Fin 4 → ℤ), (![n, 0, -n, 0] : Fin 4 → ℤ))
       apply Prod.ext
-      · funext i; simp [torusDv10]
-      · apply fun4_ext <;> simp [torusDv10]
+      · funext i; simp [torCob10]
+      · apply fun4_ext <;> simp [torCob10]
     refine ⟨⟨QuotientAddGroup.mk x, hk⟩, ?_⟩
     show (x.1 : P4).2 0 - (x.1 : P4).1 0 = n
     simp [x]
@@ -574,9 +574,9 @@ open OMA.S_mo_48221
 
 def s4 (v : Fin 4 → ℤ) : ℤ := v 0 + v 1 + v 2 + v 3
 
-/-! ### E2^{1,1} -/
+/-! ### SecondPage^{1,1} -/
 
-def chiPre : (torusDC.dv 1 1).ker →+ ℤ :=
+def chiPre : (torusBicomplex.vert 1 1).ker →+ ℤ :=
   AddMonoidHom.mk' (fun c => s4 (c.1 : P4).2 - s4 (c.1 : P4).1)
     (by
       intro a b
@@ -585,36 +585,36 @@ def chiPre : (torusDC.dv 1 1).ker →+ ℤ :=
       rw [hadd]
       simp only [s4, Pi.add_apply]; ring)
 
-def chi1 : ((torusDC.dv 1 1).ker ⧸ ((torusDC.dv 1 0).range.comap (torusDC.dv 1 1).ker.subtype)) →+ ℤ :=
+def chi1 : ((torusBicomplex.vert 1 1).ker ⧸ ((torusBicomplex.vert 1 0).range.comap (torusBicomplex.vert 1 1).ker.subtype)) →+ ℤ :=
   QuotientAddGroup.lift _ chiPre (by
     rintro c ⟨y, hy⟩
-    have hy' : torusDv10 (y : P4) = (c.1 : P4) := hy
+    have hy' : torCob10 (y : P4) = (c.1 : P4) := hy
     show s4 (c.1 : P4).2 - s4 (c.1 : P4).1 = 0
-    rw [← hy']; simp [torusDv10, s4])
+    rw [← hy']; simp [torCob10, s4])
 
-def chiE : ((d1 torusDC 1 1).ker ⧸ ((d1 torusDC 0 1).range.comap (d1 torusDC 1 1).ker.subtype)) →+ ℤ :=
-  QuotientAddGroup.lift _ (chi1.comp (d1 torusDC 1 1).ker.subtype) (by
+def chiE : ((firstPageDiff torusBicomplex 1 1).ker ⧸ ((firstPageDiff torusBicomplex 0 1).range.comap (firstPageDiff torusBicomplex 1 1).ker.subtype)) →+ ℤ :=
+  QuotientAddGroup.lift _ (chi1.comp (firstPageDiff torusBicomplex 1 1).ker.subtype) (by
     rintro z ⟨β, hβ⟩
     induction β using QuotientAddGroup.induction_on with
     | H x =>
-    have hz : (z.1 : E1 torusDC 1 1) = QuotientAddGroup.mk (⟨torusDC.dh 0 1 x.1, by
-        rw [AddMonoidHom.mem_ker, torusDC.comm, x.2, map_zero]⟩ : (torusDC.dv 1 1).ker) := hβ.symm
+    have hz : (z.1 : FirstPage torusBicomplex 1 1) = QuotientAddGroup.mk (⟨torusBicomplex.horz 0 1 x.1, by
+        rw [AddMonoidHom.mem_ker, torusBicomplex.vert_horz, x.2, map_zero]⟩ : (torusBicomplex.vert 1 1).ker) := hβ.symm
     show chi1 z.1 = 0
     rw [hz]
     show s4 (x.1 : P4).2 - s4 (x.1 : P4).1 = 0
-    have hx : torusDv01 (x.1 : P4) = 0 := x.2
+    have hx : torCob01 (x.1 : P4) = 0 := x.2
     obtain ⟨c1, c2, c3⟩ := cocyc hx
     simp only [s4]; linarith)
 
 def pre (v : Fin 4 → ℤ) : Fin 4 → ℤ := ![0, v 0, v 0 + v 1, v 0 + v 1 + v 2]
 
-theorem ss_E1_21 : Subsingleton (E1 torusDC 2 1) := by
-  have : Subsingleton (torusDC.obj 2 1) := ⟨fun a b => fin0_eq a b⟩
-  exact ss_quot (G := (torusDC.dv 2 1).ker) _
+theorem ss_E1_21 : Subsingleton (FirstPage torusBicomplex 2 1) := by
+  have : Subsingleton (torusBicomplex.grp 2 1) := ⟨fun a b => fin0_eq a b⟩
+  exact ss_quot (G := (torusBicomplex.vert 2 1).ker) _
 
-theorem ss_E1_12 : Subsingleton (E1 torusDC 1 2) := by
-  have : Subsingleton (torusDC.obj 1 2) := ⟨fun a b => fin0_eq a b⟩
-  exact ss_quot (G := (torusDC.dv 1 2).ker) _
+theorem ss_E1_12 : Subsingleton (FirstPage torusBicomplex 1 2) := by
+  have : Subsingleton (torusBicomplex.grp 1 2) := ⟨fun a b => fin0_eq a b⟩
+  exact ss_quot (G := (torusBicomplex.vert 1 2).ker) _
 
 theorem chiE_bij : Function.Bijective chiE := by
   constructor
@@ -629,33 +629,33 @@ theorem chiE_bij : Function.Bijective chiE := by
     apply (QuotientAddGroup.eq_zero_iff _).2
     set c' : P4 := c.1 with hc'def
     set s := s4 c'.1 with hs
-    have hc' : torusDv01 ((![s, 0, 0, 0] : Fin 4 → ℤ), (![s, 0, 0, 0] : Fin 4 → ℤ)) = 0 := by
+    have hc' : torCob01 ((![s, 0, 0, 0] : Fin 4 → ℤ), (![s, 0, 0, 0] : Fin 4 → ℤ)) = 0 := by
       apply fun4_ext
       · rw [dv01_0]; simp
       · rw [dv01_1]; simp
       · rw [dv01_2]; simp
       · rw [dv01_3]; simp
     refine ⟨QuotientAddGroup.mk (⟨((![s, 0, 0, 0] : Fin 4 → ℤ), (![s, 0, 0, 0] : Fin 4 → ℤ)), hc'⟩ :
-      (torusDC.dv 0 1).ker), ?_⟩
-    show (QuotientAddGroup.mk _ : (torusDC.dv 1 1).ker ⧸ ((torusDC.dv 1 0).range.comap (torusDC.dv 1 1).ker.subtype)) =
+      (torusBicomplex.vert 0 1).ker), ?_⟩
+    show (QuotientAddGroup.mk _ : (torusBicomplex.vert 1 1).ker ⧸ ((torusBicomplex.vert 1 0).range.comap (torusBicomplex.vert 1 1).ker.subtype)) =
       QuotientAddGroup.mk c
     apply QuotientAddGroup.eq.2
     refine ⟨((pre (c'.1 - ![s, 0, 0, 0]), pre (c'.2 - ![s, 0, 0, 0])) : P4), ?_⟩
-    show torusDv10 _ = ((-(![s, 0, 0, 0] : Fin 4 → ℤ) + c'.1, -(![s, 0, 0, 0] : Fin 4 → ℤ) + c'.2) : P4)
+    show torCob10 _ = ((-(![s, 0, 0, 0] : Fin 4 → ℤ) + c'.1, -(![s, 0, 0, 0] : Fin 4 → ℤ) + c'.2) : P4)
     simp only [s4] at hch hs
     apply Prod.ext
-    · apply fun4_ext <;> simp [torusDv10, pre] <;> ring_nf <;> linarith
-    · apply fun4_ext <;> simp [torusDv10, pre] <;> ring_nf <;> linarith
+    · apply fun4_ext <;> simp [torCob10, pre] <;> ring_nf <;> linarith
+    · apply fun4_ext <;> simp [torCob10, pre] <;> ring_nf <;> linarith
   · intro n
-    have : Subsingleton (E1 torusDC 2 1) := ss_E1_21
-    let c : (torusDC.dv 1 1).ker := ⟨((0 : Fin 4 → ℤ), (![n, 0, 0, 0] : Fin 4 → ℤ)), rfl⟩
+    have : Subsingleton (FirstPage torusBicomplex 2 1) := ss_E1_21
+    let c : (torusBicomplex.vert 1 1).ker := ⟨((0 : Fin 4 → ℤ), (![n, 0, 0, 0] : Fin 4 → ℤ)), rfl⟩
     refine ⟨QuotientAddGroup.mk ⟨QuotientAddGroup.mk c, Subsingleton.elim _ _⟩, ?_⟩
     show s4 (c.1 : P4).2 - s4 (c.1 : P4).1 = n
     simp [c, s4]
 
-/-! ### E2^{0,2} -/
+/-! ### SecondPage^{0,2} -/
 
-def sigPre : (torusDC.dv 0 2).ker →+ ℤ :=
+def sigPre : (torusBicomplex.vert 0 2).ker →+ ℤ :=
   AddMonoidHom.mk' (fun v => s4 (v.1 : Fin 4 → ℤ))
     (by
       intro a b
@@ -663,17 +663,17 @@ def sigPre : (torusDC.dv 0 2).ker →+ ℤ :=
       show s4 ((a + b).1 : Fin 4 → ℤ) = _
       simp only [s4, hadd]; ring)
 
-def sig1 : ((torusDC.dv 0 2).ker ⧸ ((torusDC.dv 0 1).range.comap (torusDC.dv 0 2).ker.subtype)) →+ ℤ :=
+def sig1 : ((torusBicomplex.vert 0 2).ker ⧸ ((torusBicomplex.vert 0 1).range.comap (torusBicomplex.vert 0 2).ker.subtype)) →+ ℤ :=
   QuotientAddGroup.lift _ sigPre (by
     rintro v ⟨c, hc⟩
-    have hc' : torusDv01 (c : P4) = (v.1 : Fin 4 → ℤ) := hc
+    have hc' : torCob01 (c : P4) = (v.1 : Fin 4 → ℤ) := hc
     show s4 (v.1 : Fin 4 → ℤ) = 0
     rw [← hc']
     have := orient c
     rw [Fin.sum_univ_four] at this
     simpa [s4] using this)
 
-def sigE : E2 torusDC 0 2 →+ ℤ := sig1.comp (d1 torusDC 0 2).ker.subtype
+def sigE : SecondPage torusBicomplex 0 2 →+ ℤ := sig1.comp (firstPageDiff torusBicomplex 0 2).ker.subtype
 
 theorem sigE_bij : Function.Bijective sigE := by
   constructor
@@ -683,11 +683,11 @@ theorem sigE_bij : Function.Bijective sigE := by
     | H v =>
     have hv : s4 (v.1 : Fin 4 → ℤ) = 0 := hz
     apply Subtype.ext
-    show (QuotientAddGroup.mk v : (torusDC.dv 0 2).ker ⧸ ((torusDC.dv 0 1).range.comap (torusDC.dv 0 2).ker.subtype)) = 0
+    show (QuotientAddGroup.mk v : (torusBicomplex.vert 0 2).ker ⧸ ((torusBicomplex.vert 0 1).range.comap (torusBicomplex.vert 0 2).ker.subtype)) = 0
     apply (QuotientAddGroup.eq_zero_iff _).2
     refine ⟨(((![(v.1 : Fin 4 → ℤ) 0 + (v.1 : Fin 4 → ℤ) 2, (v.1 : Fin 4 → ℤ) 0, 0, 0] : Fin 4 → ℤ),
       (![0, 0, 0, (v.1 : Fin 4 → ℤ) 1] : Fin 4 → ℤ)) : P4), ?_⟩
-    show torusDv01 _ = (v.1 : Fin 4 → ℤ)
+    show torCob01 _ = (v.1 : Fin 4 → ℤ)
     simp only [s4] at hv
     apply fun4_ext
     · rw [dv01_0]; simp
@@ -695,25 +695,25 @@ theorem sigE_bij : Function.Bijective sigE := by
     · rw [dv01_2]; simp
     · rw [dv01_3]; simp; linarith
   · intro n
-    have : Subsingleton (E1 torusDC 1 2) := ss_E1_12
-    let v : (torusDC.dv 0 2).ker := ⟨(![n, 0, 0, 0] : Fin 4 → ℤ), rfl⟩
+    have : Subsingleton (FirstPage torusBicomplex 1 2) := ss_E1_12
+    let v : (torusBicomplex.vert 0 2).ker := ⟨(![n, 0, 0, 0] : Fin 4 → ℤ), rfl⟩
     refine ⟨⟨QuotientAddGroup.mk v, Subsingleton.elim _ _⟩, ?_⟩
     show s4 (v.1 : Fin 4 → ℤ) = n
     simp [v, s4]
 
 /-! ### d2 -/
 
-theorem d2_rel (α : E2 torusDC 0 1) (β : E2 torusDC 2 0) (h : IsD2Image torusDC α β) :
+theorem d2_rel (α : SecondPage torusBicomplex 0 1) (β : SecondPage torusBicomplex 2 0) (h : TransgressesTo torusBicomplex α β) :
     phi20 β = ![psiE α, psiE α, 0] := by
   obtain ⟨x, y, hy, hx, rfl⟩ := h
   have hpsi : psiE α = (x.1 : P4).2 0 - (x.1 : P4).1 0 := by
     show psi1 α.1 = _
     rw [← hx]; rfl
   rw [hpsi]
-  have hy' : torusDv10 (y : P4) = (x.1 : P4) := hy
+  have hy' : torCob10 (y : P4) = (x.1 : P4) := hy
   have e1 := delta_eqs (congrArg Prod.fst hy')
   have e2 := delta_eqs (congrArg Prod.snd hy')
-  have hxc : torusDv01 (x.1 : P4) = 0 := x.2
+  have hxc : torCob01 (x.1 : P4) = 0 := x.2
   obtain ⟨c1, c2, c3⟩ := cocyc hxc
   funext k
   show ((y : P4).2 - (y : P4).1) k.succ - ((y : P4).2 - (y : P4).1) 0 = _
@@ -725,25 +725,27 @@ theorem d2_rel (α : E2 torusDC 0 1) (β : E2 torusDC 2 0) (h : IsD2Image torusD
     show (y : P4).2 3 - (y : P4).1 3 - ((y : P4).2 0 - (y : P4).1 0) = 0
     linarith
 
-theorem part3 : ((∀ c : (Fin 4 → ℤ) × (Fin 4 → ℤ), ∑ k : Fin 4, torusDv01 c k = 0) ∧
-      Subsingleton (E2 torusDC 0 0) ∧
-      Subsingleton (E2 torusDC 1 0) ∧
-      Nonempty (E2 torusDC 2 0 ≃+ (Fin 3 → ℤ)) ∧
-      Nonempty (E2 torusDC 0 1 ≃+ ℤ) ∧
-      Nonempty (E2 torusDC 1 1 ≃+ ℤ) ∧
-      Subsingleton (E2 torusDC 2 1) ∧
-      Nonempty (E2 torusDC 0 2 ≃+ ℤ) ∧
-      Subsingleton (E2 torusDC 1 2) ∧
-      Subsingleton (E2 torusDC 2 2) ∧
-      (∃ d2 : E2 torusDC 0 1 →+ E2 torusDC 2 0,
-        (∀ α : E2 torusDC 0 1, IsD2Image torusDC α (d2 α)) ∧
-        Function.Injective d2 ∧
-        ∃ α : E2 torusDC 0 1, d2 α ≠ 0)) := by
+theorem part3 : ((∀ c : (Fin 4 → ℤ) × (Fin 4 → ℤ), ∑ k : Fin 4, torCob01 c k = 0) ∧
+      Subsingleton (SecondPage torusBicomplex 0 0) ∧
+      Subsingleton (SecondPage torusBicomplex 1 0) ∧
+      Nonempty (SecondPage torusBicomplex 2 0 ≃+ (Fin 3 → ℤ)) ∧
+      Nonempty (SecondPage torusBicomplex 0 1 ≃+ ℤ) ∧
+      Nonempty (SecondPage torusBicomplex 1 1 ≃+ ℤ) ∧
+      Subsingleton (SecondPage torusBicomplex 2 1) ∧
+      Nonempty (SecondPage torusBicomplex 0 2 ≃+ ℤ) ∧
+      Subsingleton (SecondPage torusBicomplex 1 2) ∧
+      Subsingleton (SecondPage torusBicomplex 2 2) ∧
+      ∃ δ : SecondPage torusBicomplex 0 1 →+ SecondPage torusBicomplex 2 0,
+        (∀ α, TransgressesTo torusBicomplex α (δ α)) ∧ Function.Injective δ ∧ δ ≠ 0 ∧
+        ∃ (e₂₀ : SecondPage torusBicomplex 2 0 ≃+ (Fin 3 → ℤ))
+          (e₀₁ : SecondPage torusBicomplex 0 1 ≃+ ℤ),
+          ∀ α, e₂₀ (δ α) = ![e₀₁ α, e₀₁ α, 0]) := by
   refine ⟨orient, ss00, ss10, ⟨AddEquiv.ofBijective phi20 phi20_bij⟩,
     ⟨AddEquiv.ofBijective psiE psiE_bij⟩, ⟨AddEquiv.ofBijective chiE chiE_bij⟩, ss21,
     ⟨AddEquiv.ofBijective sigE sigE_bij⟩, ss12, ss22, ?_⟩
-  obtain ⟨d2, hd2, _⟩ := part2 torusDC
-  refine ⟨d2, hd2, ?_, ?_⟩
+  obtain ⟨d2, hd2, _⟩ := part2 torusBicomplex
+  refine ⟨d2, hd2, ?_, ?_, AddEquiv.ofBijective phi20 phi20_bij,
+    AddEquiv.ofBijective psiE psiE_bij, fun α => d2_rel α (d2 α) (hd2 α)⟩
   · rw [injective_iff_map_eq_zero]
     intro α h0
     have := d2_rel α (d2 α) (hd2 α)
@@ -754,7 +756,7 @@ theorem part3 : ((∀ c : (Fin 4 → ℤ) × (Fin 4 → ℤ), ∑ k : Fin 4, tor
       simpa using this.symm
     exact psiE_bij.1 (h1.trans (map_zero psiE).symm)
   · obtain ⟨α, hα⟩ := psiE_bij.2 1
-    refine ⟨α, fun h => ?_⟩
+    intro h
     have := d2_rel α (d2 α) (hd2 α)
     have hz : phi20 (d2 α) = 0 := by rw [h]; exact map_zero phi20
     rw [hz, hα] at this
