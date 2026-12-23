@@ -1,5 +1,5 @@
 import OMAStatements.S_mo_481445
-import Mathlib
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_481445.main := by
   intro p
@@ -13,8 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_481445.main := by
       | zero => rfl
       | succ n ih =>
         rw [List.ofFn_succ', List.concat_eq_append]
-        change List.ofFn (fun i : Fin n => s i) ++ [s n] = hist n ++ [s n]
-        rw [ih]
+        exact congrArg (· ++ [s n]) ih
     rw [hh]
   · intro hp
     have hb := Primrec.not.to_comp.comp hp

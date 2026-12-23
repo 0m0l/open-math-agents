@@ -1,75 +1,64 @@
 import OMAStatements.S_mo_189050
-import Mathlib
+namespace OMA.P_mo_189050
+open OMA.S_mo_189050 Filter Topology
 
-namespace OMA.MO189050
+lemma dir (f : Plane → Plane) (L : Plane →L[ℂ] Plane) (h0 : f 0 = 0) (hf : HasFDerivAt f L 0)
+    (hev : ∀ᶠ p in 𝓝 (0 : Plane), boundary p → (f p).1 * (f p).2 = 0) (d : Plane)
+    (hd : ∀ t : ℂ, boundary (t • d)) : (L d).1 * (L d).2 = 0 := by
+  have hf' : HasFDerivAt f L ((0 : ℂ) • d) := by rwa [zero_smul]
+  have h1 : HasDerivAt (fun t : ℂ => t • d) d 0 := by
+    simpa using (hasDerivAt_id (0 : ℂ)).smul_const d
+  have hg : HasDerivAt (fun t : ℂ => f (t • d)) (L d) 0 := hf'.comp_hasDerivAt (0 : ℂ) h1
+  rw [hasDerivAt_iff_tendsto_slope] at hg
+  have hc : Continuous (fun v : Plane => v.1 * v.2) := by fun_prop
+  have hlim := (hc.tendsto (L d)).comp hg
+  have hcont : Tendsto (fun t : ℂ => t • d) (𝓝 0) (𝓝 0) := by
+    have : Continuous (fun t : ℂ => t • d) := continuous_id.smul continuous_const
+    simpa using this.tendsto 0
+  have e : ∀ t : ℂ, ((fun v : Plane => v.1 * v.2) ∘ slope (fun t : ℂ => f (t • d)) 0) t =
+      t⁻¹ * t⁻¹ * ((f (t • d)).1 * (f (t • d)).2) := by
+    intro t
+    simp [slope, h0]; ring
+  have hev2 : ∀ᶠ t in 𝓝[≠] (0 : ℂ),
+      ((fun v : Plane => v.1 * v.2) ∘ slope (fun t : ℂ => f (t • d)) 0) t = 0 := by
+    have := (hcont.eventually hev).filter_mono (nhdsWithin_le_nhds (s := {(0 : ℂ)}ᶜ))
+    filter_upwards [this] with t ht
+    rw [e, ht (hd t), mul_zero]
+  exact tendsto_nhds_unique hlim (tendsto_const_nhds.congr' (hev2.mono fun t ht => ht.symm))
 
-open OMA.S_mo_189050
+end OMA.P_mo_189050
 
-open OMA.S_mo_189050
-
-open Filter Topology
-open OMA.S_mo_189050
-theorem main' : 
-    ¬ ∃ (f : Plane → Plane) (L : Plane →L[ℂ] Plane),
-      f 0 = 0 ∧ HasFDerivAt f L 0 ∧ Function.Surjective L ∧
-      ∀ᶠ p in 𝓝 (0 : Plane), boundary p → (f p).1 * (f p).2 = 0
-    := by
-  rintro ⟨f, L, hf0, hfd, hsurj, hev⟩
-  have key : ∀ v : Plane, boundary v → (L v).1 * (L v).2 = 0 := by
-    intro v hv
-    have hbd : ∀ t : ℂ, boundary (t • v) := by
-      intro t
-      rcases hv with h | h | h
-      · exact Or.inl (show t * v.1 = 0 by rw [h, mul_zero])
-      · exact Or.inr (Or.inl (show t * v.2 = 0 by rw [h, mul_zero]))
-      · exact Or.inr (Or.inr (show t * v.1 = t * v.2 by rw [h]))
-    have ht : Tendsto (fun t : ℂ => t • v) (𝓝 0) (𝓝 0) := by
-      have hc : Continuous fun t : ℂ => t • v := continuous_id.smul continuous_const
-      have h0 := hc.tendsto 0
-      simpa using h0
-    have h1 : HasDerivAt (fun t : ℂ => t • v) v 0 := by
-      simpa using (hasDerivAt_id (0 : ℂ)).smul_const v
-    have h2 : HasFDerivAt f L ((0 : ℂ) • v) := by
-      rw [zero_smul]
-      exact hfd
-    have hg : HasDerivAt (fun t : ℂ => f (t • v)) (L v) 0 := h2.comp_hasDerivAt 0 h1
-    have g1 : HasDerivAt (fun t : ℂ => (f (t • v)).1) (L v).1 0 := (ContinuousLinearMap.fst ℂ ℂ ℂ).hasFDerivAt.comp_hasDerivAt 0 hg
-    have g2 : HasDerivAt (fun t : ℂ => (f (t • v)).2) (L v).2 0 := (ContinuousLinearMap.snd ℂ ℂ ℂ).hasFDerivAt.comp_hasDerivAt 0 hg
-    have s := (hasDerivAt_iff_tendsto_slope.mp g1).mul (hasDerivAt_iff_tendsto_slope.mp g2)
-    have hz : (fun t : ℂ => slope (fun t : ℂ => (f (t • v)).1) 0 t * slope (fun t : ℂ => (f (t • v)).2) 0 t) =ᶠ[𝓝[≠] (0 : ℂ)] fun _ => (0 : ℂ) := by
-      filter_upwards [(ht.eventually hev).filter_mono nhdsWithin_le_nhds] with t htt
-      have e := htt (hbd t)
-      rw [slope_def_field, slope_def_field]
-      simp only [zero_smul, hf0, Prod.fst_zero, Prod.snd_zero, sub_zero]
-      rw [div_mul_div_comm, e, zero_div]
-    exact tendsto_nhds_unique (s.congr' hz) tendsto_const_nhds
-  have hLin : ∀ u : Plane, L u = u.1 • L (1, 0) + u.2 • L (0, 1) := by
-    intro u
-    rw [← map_smul L, ← map_smul L, ← map_add L]
-    congr 1
-    ext <;> simp
-  obtain ⟨p, hp⟩ := hsurj (1, 0)
-  obtain ⟨q, hq⟩ := hsurj (0, 1)
-  have k1 := key (1, 0) (Or.inr (Or.inl rfl))
-  have k2 := key (0, 1) (Or.inl rfl)
-  have k3 := key (1, 1) (Or.inr (Or.inr rfl))
-  have e31 : (L (1, 1)).1 = 1 * (L (1, 0)).1 + 1 * (L (0, 1)).1 := congrArg Prod.fst (hLin (1, 1))
-  have e32 : (L (1, 1)).2 = 1 * (L (1, 0)).2 + 1 * (L (0, 1)).2 := congrArg Prod.snd (hLin (1, 1))
-  have hp1 : p.1 * (L (1, 0)).1 + p.2 * (L (0, 1)).1 = 1 := congrArg Prod.fst ((hLin p).symm.trans hp)
-  have hp2 : p.1 * (L (1, 0)).2 + p.2 * (L (0, 1)).2 = 0 := congrArg Prod.snd ((hLin p).symm.trans hp)
-  have hq2 : q.1 * (L (1, 0)).2 + q.2 * (L (0, 1)).2 = 1 := congrArg Prod.snd ((hLin q).symm.trans hq)
-  have hsum : (L (1, 0)).1 * (L (0, 1)).2 + (L (0, 1)).1 * (L (1, 0)).2 = 0 := by
-    linear_combination k3 - (L (1, 1)).2 * e31 - ((L (1, 0)).1 + (L (0, 1)).1) * e32 - k1 - k2
-  have hsq : ((L (1, 0)).1 * (L (0, 1)).2) ^ 2 = 0 := by
-    linear_combination ((L (1, 0)).1 * (L (0, 1)).2) * hsum - ((L (0, 1)).1 * (L (0, 1)).2) * k1
-  have H1 : (L (1, 0)).1 * (L (0, 1)).2 = 0 := (pow_eq_zero_iff two_ne_zero).mp hsq
-  have H2 : (L (0, 1)).1 * (L (1, 0)).2 = 0 := by
-    linear_combination hsum - H1
-  have h10 : (1 : ℂ) = 0 := by
-    linear_combination (-(q.1 * (L (1, 0)).2 + q.2 * (L (0, 1)).2)) * hp1 - hq2 + (q.1 * (L (1, 0)).1 + q.2 * (L (0, 1)).1) * hp2 + (p.1 * q.2 - p.2 * q.1) * H1 - (p.1 * q.2 - p.2 * q.1) * H2
-  exact one_ne_zero h10
-
-end OMA.MO189050
-
+open OMA.S_mo_189050 OMA.P_mo_189050 in
+/-- The derivative maps each of the three boundary directions into an axis (limit of slopes);
+three pairwise independent images on two axes contradict invertibility. -/
 theorem OMA.solution : type_of% @OMA.S_mo_189050.main := by
-  exact OMA.MO189050.main'
+  rintro ⟨f, L, h0, hf, hL, hev⟩
+  have hu := dir f L h0 hf hev (1, 0) (fun t => by simp [boundary])
+  have hv := dir f L h0 hf hev (0, 1) (fun t => by simp [boundary])
+  have hw := dir f L h0 hf hev (1, 1) (fun t => by simp [boundary])
+  have hLx : ∀ a b : ℂ, L (a, b) = a • L (1, 0) + b • L (0, 1) := by
+    intro a b
+    rw [show ((a, b) : Plane) = a • ((1, 0) : Plane) + b • ((0, 1) : Plane) by ext <;> simp,
+      map_add, map_smul, map_smul]
+  have hLw : L (1, 1) = L (1, 0) + L (0, 1) := by
+    simpa using hLx 1 1
+  rw [hLw] at hw
+  simp only [Prod.fst_add, Prod.snd_add] at hw
+  obtain ⟨x, hx⟩ := hL (1, 0)
+  obtain ⟨y, hy⟩ := hL (0, 1)
+  rw [← Prod.mk.eta (p := x), hLx] at hx
+  rw [← Prod.mk.eta (p := y), hLx] at hy
+  have ex1 := congrArg Prod.fst hx
+  have ex2 := congrArg Prod.snd hx
+  have ey1 := congrArg Prod.fst hy
+  have ey2 := congrArg Prod.snd hy
+  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at ex1 ex2 ey1 ey2
+  set u := L (1, 0)
+  set v := L (0, 1)
+  have hdet : (u.1 * v.2 - v.1 * u.2) * (x.1 * y.2 - x.2 * y.1) = 1 := by
+    linear_combination (y.1 * u.2 + y.2 * v.2) * ex1 + ey2 - (y.1 * u.1 + y.2 * v.1) * ex2
+  have hsq : (u.1 * v.2 - v.1 * u.2) * (u.1 * v.2 - v.1 * u.2) = 0 := by
+    linear_combination (u.1 * v.2 + v.1 * u.2) * hw - (u.1 * v.2 + v.1 * u.2) * hu
+      - (u.1 * v.2 + v.1 * u.2) * hv - 4 * (v.1 * v.2) * hu
+  rw [mul_self_eq_zero.1 hsq, zero_mul] at hdet
+  exact zero_ne_one hdet

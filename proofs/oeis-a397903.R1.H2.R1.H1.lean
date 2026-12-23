@@ -174,80 +174,12 @@ private instance (j i : ℕ) : Decidable (ValidEven j i) := by
   unfold ValidEven
   infer_instance
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private theorem even_correct_0 : ∀ i : Fin 64, ValidEven 0 i.val := by
-  decide +kernel
-
 set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_1 : ∀ i : Fin 64, ValidEven 1 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_2 : ∀ i : Fin 64, ValidEven 2 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_3 : ∀ i : Fin 64, ValidEven 3 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_4 : ∀ i : Fin 64, ValidEven 4 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_5 : ∀ i : Fin 64, ValidEven 5 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_6 : ∀ i : Fin 64, ValidEven 6 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_7 : ∀ i : Fin 64, ValidEven 7 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_8 : ∀ i : Fin 64, ValidEven 8 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_9 : ∀ i : Fin 64, ValidEven 9 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_10 : ∀ i : Fin 64, ValidEven 10 i.val := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem even_correct_11 : ∀ i : Fin 64, ValidEven 11 i.val := by
-  decide +kernel
 private theorem even_correct (j : Fin 12) (i : Fin 64) : ValidEven j.val i.val := by
   revert i
   fin_cases j
-  · exact even_correct_0
-  · exact even_correct_1
-  · exact even_correct_2
-  · exact even_correct_3
-  · exact even_correct_4
-  · exact even_correct_5
-  · exact even_correct_6
-  · exact even_correct_7
-  · exact even_correct_8
-  · exact even_correct_9
-  · exact even_correct_10
-  · exact even_correct_11
+  all_goals decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in

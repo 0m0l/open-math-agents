@@ -1,407 +1,220 @@
 import OMAStatements.S_mo_288592
 import Mathlib
 
-namespace OMA.W3002.D
+open OMA.S_mo_288592
+open scoped Matrix.Norms.L2Operator
 
-open OMA.S_mo_288592 Matrix
+noncomputable section
 
-theorem map_val {n : ℕ} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (g : GL (Fin n) R) :
-    ((Matrix.GeneralLinearGroup.map f g : GL (Fin n) S) : Matrix (Fin n) (Fin n) S) =
-      f.mapMatrix (g : Matrix (Fin n) (Fin n) R) := rfl
+variable {n : ℕ}
 
-theorem abs_det_rat {n : ℕ} (Γ : Subgroup (G n ℚ)) (hΓ : Γ.Commensurable (integral n))
-    (γ : G n ℚ) (hγ : γ ∈ Γ) : |(γ : Matrix (Fin n) (Fin n) ℚ).det| = 1 := by
-  obtain ⟨m, hm, -, hmem⟩ := Subgroup.exists_pow_mem_of_relIndex_ne_zero hΓ.2 hγ
-  obtain ⟨ζ, hζ⟩ := (Subgroup.mem_inf.1 hmem).1
-  have hdet : ((γ ^ m : G n ℚ) : Matrix (Fin n) (Fin n) ℚ).det =
-      (γ : Matrix (Fin n) (Fin n) ℚ).det ^ m := by
-    rw [Units.val_pow_eq_pow_val, det_pow]
-  have hz : ((γ ^ m : G n ℚ) : Matrix (Fin n) (Fin n) ℚ).det =
-      (((ζ : Matrix (Fin n) (Fin n) ℤ).det : ℤ) : ℚ) := by
-    rw [← hζ, map_val, ← RingHom.map_det]
-    rfl
-  have hu : IsUnit (ζ : Matrix (Fin n) (Fin n) ℤ).det := by
-    rw [← Matrix.GeneralLinearGroup.val_det_apply]
-    exact Units.isUnit _
-  have hpow : |(γ : Matrix (Fin n) (Fin n) ℚ).det| ^ m = 1 := by
-    rw [← abs_pow, ← hdet, hz]
-    rcases Int.isUnit_iff.1 hu with h | h <;> rw [h] <;> norm_num
-  exact (pow_eq_one_iff_of_nonneg (abs_nonneg _) hm.ne').1 hpow
+private theorem open_projection (H K : Subgroup (G n ℝ)) :
+    IsOpenMap (Quotient.mk (DoubleCoset.setoid (H : Set (G n ℝ)) (K : Set (G n ℝ)))) := by
+  intro U hU
+  let p : G n ℝ → Component H K := DoubleCoset.mk H K
+  change IsOpen (p ⁻¹' (p '' U))
+  refine isOpen_iff_forall_mem_open.mpr ?_
+  rintro x ⟨y, hy, he⟩
+  obtain ⟨a, ha, b, hb, rfl⟩ := (DoubleCoset.eq H K y x).mp he
+  let f : G n ℝ → G n ℝ := fun z => a⁻¹ * z * b⁻¹
+  refine ⟨f ⁻¹' U, ?_, hU.preimage (by unfold f; fun_prop), ?_⟩
+  · intro z hz
+    refine ⟨f z, hz, (DoubleCoset.eq H K _ _).mpr ⟨a, ha, b, hb, ?_⟩⟩
+    simp [f, mul_assoc]
+  · change f (a * y * b) ∈ U
+    simpa [f, mul_assoc] using hy
 
-theorem abs_det_real {n : ℕ} (Γ : Subgroup (G n ℚ)) (hΓ : Γ.Commensurable (integral n))
-    (a : G n ℝ) (ha : a ∈ realImage Γ) : |(a : Matrix (Fin n) (Fin n) ℝ).det| = 1 := by
-  obtain ⟨γ, hγ, rfl⟩ := Subgroup.mem_map.1 ha
-  rw [map_val, ← RingHom.map_det]
-  have := abs_det_rat Γ hΓ γ hγ
-  rw [Rat.coe_castHom]
-  exact_mod_cast this
+-- Bound a right-invariant function after left multiplication by an integral matrix.
+-- The simultaneous bounds over a finite transversal allow us to replace Γ by
+-- its intersection with the integral group without any separation assumptions.
+set_option maxHeartbeats 800000 in
+private theorem uniform_bound (Γ : Subgroup (G n ℚ)) (hc : Γ.Commensurable (integral n))
+    (K : Subgroup (G n ℝ)) (h : CompactSpace (Component (realImage Γ) K))
+    (f : G n ℝ → ℝ) (hf : Continuous f)
+    (hinv : ∀ x k, k ∈ K → f (x * k) = f x) :
+    ∃ B : ℝ, ∀ x : G n ℝ, ∃ a ∈ realImage (integral n), f (a * x) < B := by
+  let L := (integral n).subgroupOf Γ
+  let _ : L.FiniteIndex := ⟨hc.2⟩
+  let ρ : G n ℚ →* G n ℝ := Matrix.GeneralLinearGroup.map (Rat.castHom ℝ)
+  let r : Γ ⧸ L → G n ℝ := fun q => ρ q.out.val
+  let U : ℝ → Set (G n ℝ) := fun B => ⋂ q, {y | f ((r q)⁻¹ * y) < B}
+  let p : G n ℝ → Component (realImage Γ) K := DoubleCoset.mk _ _
+  have ho : ∀ B, IsOpen (p '' U B) := by
+    intro B
+    apply open_projection (realImage Γ) K (U B)
+    exact isOpen_iInter_of_finite fun q =>
+      isOpen_lt (hf.comp (continuous_const.mul continuous_id)) continuous_const
+  have hcov : Set.univ ⊆ ⋃ B, p '' U B := by
+    intro z _
+    let y := z.out
+    obtain ⟨b, hb⟩ := (Set.finite_range (fun q => f ((r q)⁻¹ * y))).bddAbove
+    refine Set.mem_iUnion.mpr ⟨b + 1, y, Set.mem_iInter.mpr ?_, Quotient.out_eq z⟩
+    intro q
+    exact lt_of_le_of_lt (hb (Set.mem_range_self q)) (lt_add_one b)
+  have mono : Monotone (fun B => p '' U B) := by
+    intro b c hbc
+    apply Set.image_mono
+    intro y hy
+    exact Set.mem_iInter.mpr fun q => lt_of_lt_of_le (Set.mem_iInter.mp hy q) hbc
+  obtain ⟨B, hB⟩ := isCompact_univ.elim_directed_cover _ ho hcov mono.directed_le
+  refine ⟨B, fun x => ?_⟩
+  obtain ⟨y, hy, he⟩ := hB (Set.mem_univ (p x))
+  obtain ⟨g, hg, k, hk, rfl⟩ := (DoubleCoset.eq _ _ x y).mp he.symm
+  obtain ⟨u, hu, rfl⟩ := hg
+  let v : Γ := ⟨u, hu⟩
+  let q : Γ ⧸ L := QuotientGroup.mk v
+  have hL : q.out⁻¹ * v ∈ L := QuotientGroup.eq.mp (QuotientGroup.out_eq' q)
+  refine ⟨(r q)⁻¹ * ρ u, ⟨(q.out⁻¹ * v).val, hL, ?_⟩, ?_⟩
+  · change ρ (q.out.val⁻¹ * u) = _
+    simp only [map_mul, map_inv, r]
+  · have ht : f ((r q)⁻¹ * (ρ u * x * k)) < B := Set.mem_iInter.mp hy q
+    rwa [← mul_assoc, ← mul_assoc, hinv _ _ hk] at ht
 
-theorem abs_det_orth {n : ℕ} (o : Matrix.orthogonalGroup (Fin n) ℝ) :
-    |(o : Matrix (Fin n) (Fin n) ℝ).det| = 1 := by
-  have h := (Unitary.mem_iff.1 (Matrix.det_of_mem_unitary o.2)).1
-  have h2 : (o : Matrix (Fin n) (Fin n) ℝ).det * (o : Matrix (Fin n) (Fin n) ℝ).det = 1 := by
-    simpa using h
-  have h3 : |(o : Matrix (Fin n) (Fin n) ℝ).det| ^ 2 = 1 := by
-    rw [sq_abs, sq, h2]
-  exact (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 h3
+private theorem entry_bound (A : Matrix (Fin n) (Fin n) ℝ) (i j : Fin n) :
+    |A i j| ≤ ‖A‖ := by
+  let x : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (Pi.single j (1 : ℝ))
+  have h := (PiLp.norm_apply_le ((EuclideanSpace.equiv (Fin n) ℝ).symm
+    (A.mulVec (Pi.single j (1 : ℝ)))) i).trans (A.l2_opNorm_mulVec x)
+  change ‖A.mulVec (Pi.single j 1) i‖ ≤ ‖A‖ * ‖x‖ at h
+  have hx : ‖x‖ = 1 := by simp [x]
+  rw [hx, mul_one, Matrix.mulVec_single_one, Real.norm_eq_abs] at h
+  exact h
 
-theorem entry_le_one {n : ℕ} (o : Matrix.orthogonalGroup (Fin n) ℝ) (i j : Fin n) :
-    |(o : Matrix (Fin n) (Fin n) ℝ) i j| ≤ 1 := by
-  set A := (o : Matrix (Fin n) (Fin n) ℝ) with hA
-  have h := congrFun (congrFun ((Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).1 o.2) i) i
-  rw [Matrix.mul_apply, Matrix.one_apply_eq] at h
-  simp only [Matrix.transpose_apply] at h
-  have h2 : A i j * A i j ≤ 1 := by
-    rw [← h]
-    exact Finset.single_le_sum (f := fun l => A i l * A i l) (fun l _ => mul_self_nonneg _)
-      (Finset.mem_univ j)
-  exact abs_le.2 ⟨by nlinarith, by nlinarith⟩
+private theorem integral_entry {a : G n ℝ} (ha : a ∈ realImage (integral n))
+    (i j : Fin n) (h : a i j ≠ 0) : 1 ≤ |a i j| := by
+  obtain ⟨_, ⟨z, rfl⟩, rfl⟩ := ha
+  change ((z i j : ℚ) : ℝ) ≠ 0 at h
+  change 1 ≤ |((z i j : ℚ) : ℝ)|
+  rw [Rat.cast_intCast] at h ⊢
+  exact_mod_cast Int.one_le_abs (show z i j ≠ 0 by exact_mod_cast h)
 
-noncomputable def diagUnit {n : ℕ} (d : Fin n → ℝ) (hd : ∀ i, d i ≠ 0) : G n ℝ :=
-  ⟨diagonal d, diagonal (fun i => (d i)⁻¹),
-    by rw [diagonal_mul_diagonal, ← diagonal_one]; congr 1; funext i; exact mul_inv_cancel₀ (hd i),
-    by rw [diagonal_mul_diagonal, ← diagonal_one]; congr 1; funext i; exact inv_mul_cancel₀ (hd i)⟩
+private theorem pivot (a : G n ℝ) (j : Fin n) :
+    ∃ i, a i j ≠ 0 ∧ a⁻¹ j i ≠ 0 := by
+  by_contra! h
+  have he : ((a⁻¹).val * a.val) j j = 0 := by
+    rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    by_cases hi : a i j = 0
+    · exact mul_eq_zero_of_right _ hi
+    · exact mul_eq_zero_of_left (h i hi) _
+  rw [show (a⁻¹).val * a.val = 1 from a.inv_val, Matrix.one_apply_eq] at he
+  exact one_ne_zero he
 
-theorem diagUnit_val {n : ℕ} (d : Fin n → ℝ) (hd : ∀ i, d i ≠ 0) :
-    ((diagUnit d hd : G n ℝ) : Matrix (Fin n) (Fin n) ℝ) = diagonal d := rfl
+private def stretch (j : Fin n) (t : ℝ) (ht : 0 < t) : G n ℝ where
+  val := Matrix.diagonal fun l => if l = j then t else 1
+  inv := Matrix.diagonal fun l => if l = j then t⁻¹ else 1
+  val_inv := by
+    rw [Matrix.diagonal_mul_diagonal, Matrix.diagonal_eq_one]
+    funext l
+    split <;> simp [ht.ne']
+  inv_val := by
+    rw [Matrix.diagonal_mul_diagonal, Matrix.diagonal_eq_one]
+    funext l
+    split <;> simp [ht.ne']
 
-noncomputable def Phi {n : ℕ} (g : G n ℝ) : ℝ :=
-  (∑ i, ∑ j, |((g⁻¹ : G n ℝ) : Matrix (Fin n) (Fin n) ℝ) i j|) +
-    |(g : Matrix (Fin n) (Fin n) ℝ).det|
+private theorem stretch_lower (j : Fin n) (t : ℝ) (ht : 0 < t)
+    {a : G n ℝ} (ha : a ∈ realImage (integral n)) :
+    t ≤ ‖(a * stretch j t ht).val‖ := by
+  obtain ⟨i, hi, _⟩ := pivot a j
+  refine le_trans ?_ (entry_bound _ i j)
+  rw [Units.val_mul]
+  change t ≤ |(a.val * Matrix.diagonal (fun l => if l = j then t else 1)) i j|
+  rw [Matrix.mul_diagonal, if_pos rfl, abs_mul, abs_of_pos ht]
+  exact le_mul_of_one_le_left ht.le (integral_entry ha i j hi)
 
-theorem continuous_Phi {n : ℕ} : Continuous (Phi (n := n)) := by
-  unfold Phi
-  apply Continuous.add
-  · apply continuous_finsetSum
-    intro i _
-    apply continuous_finsetSum
-    intro j _
-    exact continuous_abs.comp ((Units.continuous_coe_inv).matrix_elem i j)
-  · exact continuous_abs.comp (Units.continuous_val.matrix_det)
+private theorem inverse_lower (j l : Fin n) (hl : l ≠ j) (t : ℝ) (ht : 0 < t)
+    {a : G n ℝ} (ha : a ∈ realImage (integral n)) :
+    1 ≤ ‖((a * stretch j t ht)⁻¹).val‖ := by
+  obtain ⟨i, _, hi⟩ := pivot a l
+  refine le_trans ?_ (entry_bound _ l i)
+  rw [mul_inv_rev, Units.val_mul]
+  change 1 ≤ |(Matrix.diagonal (fun m => if m = j then t⁻¹ else 1) * (a⁻¹).val) l i|
+  rw [Matrix.diagonal_mul, if_neg hl, one_mul]
+  exact integral_entry ((realImage (integral n)).inv_mem ha) l i hi
 
-theorem bounded_reps {n : ℕ} (H K : Subgroup (G n ℝ)) [CompactSpace (Component H K)] :
-    ∃ T : ℝ, ∀ g : G n ℝ, ∃ c a b : G n ℝ, a ∈ H ∧ b ∈ K ∧ g = a * c * b ∧ Phi c < T := by
-  let π : G n ℝ → Component H K := Quotient.mk _
-  let V : ℕ → Set (Component H K) := fun t => π '' {c | Phi c < t}
-  have hV : ∀ t, IsOpen (V t) := by
-    intro t
-    have hpre : π ⁻¹' (V t) = ⋃ a ∈ H, ⋃ b ∈ K, {g | Phi (a * g * b) < t} := by
-      ext g
-      simp only [Set.mem_preimage, Set.mem_iUnion]
-      constructor
-      · rintro ⟨c, hc, hcg⟩
-        have hrel : DoubleCoset.setoid (H : Set (G n ℝ)) K c g := Quotient.exact hcg
-        obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.rel_iff.1 hrel
-        refine ⟨a⁻¹, H.inv_mem ha, b⁻¹, K.inv_mem hb, ?_⟩
-        simpa [mul_assoc] using hc
-      · rintro ⟨a, ha, b, hb, hg⟩
-        refine ⟨a * g * b, hg, ?_⟩
-        apply Quotient.sound
-        exact DoubleCoset.rel_iff.2 ⟨a⁻¹, H.inv_mem ha, b⁻¹, K.inv_mem hb, by group⟩
-    have : IsOpen (π ⁻¹' (V t)) := by
-      rw [hpre]
-      refine isOpen_biUnion fun a _ => isOpen_biUnion fun b _ => ?_
-      exact isOpen_lt (continuous_Phi.comp ((continuous_const.mul continuous_id).mul
-        continuous_const)) continuous_const
-    exact this
-  have hcover : (Set.univ : Set (Component H K)) ⊆ ⋃ t, V t := by
-    intro x _
-    obtain ⟨g, rfl⟩ := Quotient.exists_rep x
-    obtain ⟨t, ht⟩ := exists_nat_gt (Phi g)
-    exact Set.mem_iUnion.2 ⟨t, g, ht, rfl⟩
-  have hdir : Directed (· ⊆ ·) V := by
-    apply Monotone.directed_le
-    intro s t hst
-    exact Set.image_mono (fun c (hc : Phi c < s) => lt_of_lt_of_le hc (by exact_mod_cast hst))
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_directed_cover V hV hcover hdir
-  refine ⟨t, fun g => ?_⟩
-  obtain ⟨c, hc, hcg⟩ := ht (Set.mem_univ (π g))
-  have hrel : DoubleCoset.setoid (H : Set (G n ℝ)) K c g := Quotient.exact hcg
-  obtain ⟨a, ha, b, hb, hg⟩ := DoubleCoset.rel_iff.1 hrel
-  exact ⟨c, a, b, ha, hb, hg, hc⟩
+private theorem right_orth (x : G n ℝ) (q : Matrix.orthogonalGroup (Fin n) ℝ) :
+    ‖(x * orthogonalMap n q).val‖ = ‖x.val‖ :=
+  CStarRing.norm_mul_coe_unitary x.val q
 
-theorem bdd_denom {n : ℕ} (Γ : Subgroup (G n ℚ)) (hΓ : Γ.Commensurable (integral n)) :
-    ∃ ε : ℚ, 0 < ε ∧ ∀ η ∈ Γ, ∀ i, ∃ j, ε ≤ |(η : Matrix (Fin n) (Fin n) ℚ) i j| := by
-  have hidx : ((integral n).subgroupOf Γ).index ≠ 0 := hΓ.2
-  have : Finite (Γ ⧸ (integral n).subgroupOf Γ) := (Subgroup.fintypeOfIndexNeZero hidx).finite
-  let rep : (Γ ⧸ (integral n).subgroupOf Γ) → Matrix (Fin n) (Fin n) ℚ :=
-    fun q => (((Quotient.out q : Γ) : G n ℚ) : Matrix (Fin n) (Fin n) ℚ)
-  obtain ⟨B, hB⟩ := (Set.finite_range (fun x : (Γ ⧸ (integral n).subgroupOf Γ) × Fin n × Fin n =>
-    |rep x.1 x.2.1 x.2.2|)).bddAbove
-  have hB' : ∀ q i j, |rep q i j| ≤ |B| := fun q i j =>
-    le_trans (hB ⟨(q, i, j), rfl⟩) (le_abs_self B)
-  refine ⟨1 / (n * |B| + 1), by positivity, ?_⟩
-  intro η hη i
-  by_contra hcon
-  push Not at hcon
-  let γ : Γ := (⟨η, hη⟩ : Γ)⁻¹
-  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul ((integral n).subgroupOf Γ) γ
-  have hhI : ((h : Γ) : G n ℚ) ∈ integral n := Subgroup.mem_subgroupOf.1 h.2
-  obtain ⟨ζ, hζ⟩ := hhI
-  set q : Γ ⧸ (integral n).subgroupOf Γ := (γ : Γ ⧸ (integral n).subgroupOf Γ) with hq
-  have e2 : η * ((Quotient.out q : Γ) : G n ℚ) = ((h : Γ) : G n ℚ) := by
-    have : ((Quotient.out q : Γ) : G n ℚ) = η⁻¹ * ((h : Γ) : G n ℚ) := by
-      rw [hq, hh]
-      simp [γ]
-    rw [this]
-    group
-  have hprod : (η : Matrix (Fin n) (Fin n) ℚ) * rep q =
-      (Int.castRingHom ℚ).mapMatrix (ζ : Matrix (Fin n) (Fin n) ℤ) := by
-    have e3 := congrArg Units.val e2
-    rw [Units.val_mul] at e3
-    rw [← hζ, map_val] at e3
-    exact e3
-  have hrow : ∃ j, (ζ : Matrix (Fin n) (Fin n) ℤ) i j ≠ 0 := by
-    by_contra hz
-    push Not at hz
-    have hdet : (ζ : Matrix (Fin n) (Fin n) ℤ).det = 0 := Matrix.det_eq_zero_of_row_eq_zero i hz
-    have hu : IsUnit (ζ : Matrix (Fin n) (Fin n) ℤ).det := by
-      rw [← Matrix.GeneralLinearGroup.val_det_apply]
-      exact Units.isUnit _
-    rw [hdet] at hu
-    exact not_isUnit_zero hu
-  obtain ⟨j, hj⟩ := hrow
-  have h1 : (1 : ℚ) ≤ |(((ζ : Matrix (Fin n) (Fin n) ℤ) i j : ℤ) : ℚ)| := by
-    have := Int.one_le_abs hj
-    exact_mod_cast this
-  have h2 : (((ζ : Matrix (Fin n) (Fin n) ℤ) i j : ℤ) : ℚ) =
-      ∑ l, (η : Matrix (Fin n) (Fin n) ℚ) i l * rep q l j := by
-    have := congrFun (congrFun hprod i) j
-    rw [Matrix.mul_apply] at this
-    rw [this]
-    rfl
-  have h3 : |∑ l, (η : Matrix (Fin n) (Fin n) ℚ) i l * rep q l j| ≤
-      ∑ _l : Fin n, (1 / (n * |B| + 1)) * |B| := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun l _ => ?_)
-    rw [abs_mul]
-    exact mul_le_mul (hcon l).le (hB' q l j) (abs_nonneg _) (by positivity)
-  have h4 : ∑ _l : Fin n, (1 / (n * |B| + 1) : ℚ) * |B| < 1 := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    have hpos : (0 : ℚ) < n * |B| + 1 := by positivity
-    rw [show (n : ℚ) * (1 / (n * |B| + 1) * |B|) = (n * |B|) / (n * |B| + 1) by ring]
-    rw [div_lt_one hpos]
-    linarith
-  rw [h2] at h1
-  linarith
+private def condNum (x : G n ℝ) : ℝ := ‖x.val‖ * ‖(x⁻¹).val‖
 
-theorem not_compact_thick (n : ℕ) (hn : 2 ≤ n) (Γ : Subgroup (G n ℚ))
-    (hΓ : Γ.Commensurable (integral n)) :
-    ¬ CompactSpace (Component (realImage Γ) (thick n)) := by
-  intro hc
-  obtain ⟨T, hT⟩ := bounded_reps (realImage Γ) (thick n)
-  obtain ⟨ε, hε, hεΓ⟩ := bdd_denom Γ hΓ
-  let i0 : Fin n := ⟨0, by omega⟩
-  let i1 : Fin n := ⟨1, by omega⟩
-  have h01 : i0 ≠ i1 := by simp [i0, i1, Fin.ext_iff]
-  set U : ℝ := max 1 T with hU
-  set k : ℕ := ⌈U * T / (ε : ℝ)⌉₊ + 1 with hkdef
-  have hk1 : (1 : ℝ) ≤ k := by simp [hkdef]
-  have hk0 : (0 : ℝ) < k := by linarith
-  have hkgt : U * T / (ε : ℝ) < k := by
-    have := Nat.le_ceil (U * T / (ε : ℝ))
-    simp only [hkdef, Nat.cast_add, Nat.cast_one]
-    linarith
-  let d : Fin n → ℝ := fun i => (if i = i0 then (k : ℝ)⁻¹ else 1) * (if i = i1 then (k : ℝ) else 1)
-  have hd : ∀ i, d i ≠ 0 := by
-    intro i
-    simp only [d]
-    apply mul_ne_zero <;> split_ifs <;> simp [hk0.ne']
-  have hdi0 : d i0 = (k : ℝ)⁻¹ := by simp [d, h01]
-  have hdprod : ∏ i, d i = 1 := by
-    simp only [d]
-    rw [Finset.prod_mul_distrib]
-    simp [hk0.ne']
-  obtain ⟨c, a, b, ha, hb, hg, hcT⟩ := hT (diagUnit d hd)
-  obtain ⟨η, hη, rfl⟩ := Subgroup.mem_map.1 ha
-  have hb' : b⁻¹ ∈ thick n := (thick n).inv_mem hb
-  unfold thick at hb'
-  rw [MonoidHom.mem_range] at hb'
-  obtain ⟨⟨u, o⟩, hy⟩ := hb'
-  have hu : (0 : ℝ) < ((u : ℝˣ) : ℝ) := u.2
-  set uu : ℝ := ((u : ℝˣ) : ℝ) with huu
-  have hbmat : ((b⁻¹ : G n ℝ) : Matrix (Fin n) (Fin n) ℝ) =
-      diagonal (fun _ => uu) * (o : Matrix (Fin n) (Fin n) ℝ) := by
-    rw [← hy]
-    simp [MonoidHom.noncommCoprod_apply, positiveScalarMap, orthogonalMap, Matrix.scalar_apply, uu]
-  set A := ((Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) η : G n ℝ) : Matrix (Fin n) (Fin n) ℝ)
-    with hA
-  set C := (c : Matrix (Fin n) (Fin n) ℝ) with hC
-  set Ci := ((c⁻¹ : G n ℝ) : Matrix (Fin n) (Fin n) ℝ) with hCi
-  have hAC : A * C = diagonal d * (diagonal (fun _ => uu) * (o : Matrix (Fin n) (Fin n) ℝ)) := by
-    have : Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) η * c = diagUnit d hd * b⁻¹ := by
-      rw [hg]; group
-    have := congrArg Units.val this
-    rw [Units.val_mul, Units.val_mul, diagUnit_val, hbmat] at this
-    exact this
-  have hA_eq : A = (A * C) * Ci := by
-    have : Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) η =
-        (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) η * c) * c⁻¹ := by group
-    have := congrArg Units.val this
-    rw [Units.val_mul, Units.val_mul] at this
-    exact this
-  -- determinant
-  have hdetC : |C.det| = uu ^ n := by
-    have h1 := congrArg Matrix.det hAC
-    rw [det_mul, det_mul, det_mul, det_diagonal, det_diagonal, hdprod, Finset.prod_const,
-      Finset.card_univ, Fintype.card_fin, one_mul] at h1
-    have h2 := congrArg abs h1
-    rw [abs_mul, abs_mul, abs_det_real Γ hΓ _ ha, abs_det_orth o, one_mul, mul_one,
-      abs_pow, abs_of_pos hu] at h2
-    exact h2
-  have hPhi : uu ^ n ≤ Phi c ∧ ∀ l, ∑ j, |Ci j l| ≤ Phi c := by
+private theorem right_thick (x k : G n ℝ) (hk : k ∈ thick n) :
+    condNum (x * k) = condNum x := by
+  obtain ⟨⟨u, q⟩, rfl⟩ := hk
+  change condNum (x * (Matrix.GeneralLinearGroup.scalar (Fin n) u.val *
+    orthogonalMap n q)) = _
+  rw [← mul_assoc]
+  unfold condNum
+  rw [right_orth, mul_inv_rev, ← map_inv, Units.val_mul (orthogonalMap n q⁻¹)]
+  rw [show (orthogonalMap n q⁻¹).val = (q⁻¹).val from rfl,
+    CStarRing.norm_coe_unitary_mul]
+  rw [mul_inv_rev, ← map_inv, Units.val_mul, Units.val_mul,
+    Matrix.GeneralLinearGroup.coe_scalar, Matrix.GeneralLinearGroup.coe_scalar,
+    Matrix.scalar_apply, Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal,
+    ← Matrix.smul_eq_diagonal_mul, norm_smul, norm_smul]
+  rw [mul_mul_mul_comm, ← norm_mul, Units.mul_inv, norm_one, one_mul]
+
+private theorem rank_one_mem (x : G 1 ℝ) : x ∈ thick 1 := by
+  let u := Matrix.GeneralLinearGroup.det x
+  have he : x = Matrix.GeneralLinearGroup.scalar (Fin 1) u := by
+    apply Units.ext
+    ext i j
+    have hi : i = 0 := Subsingleton.elim _ _
+    have hj : j = 0 := Subsingleton.elim _ _
+    rw [hi, hj, Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply,
+      Matrix.diagonal_apply_eq]
+    exact (Matrix.det_fin_one x.val).symm
+  rw [he]
+  rcases lt_or_gt_of_ne u.ne_zero with hu | hu
+  · let q : Matrix.orthogonalGroup (Fin 1) ℝ :=
+      ⟨-1, (Matrix.mem_orthogonalGroup_iff (Fin 1) ℝ).mpr (by simp)⟩
+    refine ⟨(⟨-u, neg_pos.mpr hu⟩, q), ?_⟩
+    apply Units.ext
+    change Matrix.scalar (Fin 1) (-(u : ℝ)) * (-1) = Matrix.scalar (Fin 1) (u : ℝ)
+    rw [map_neg, mul_neg_one, neg_neg]
+  · refine ⟨(⟨u, hu⟩, 1), ?_⟩
+    change positiveScalarMap 1 ⟨u, hu⟩ * orthogonalMap 1 1 = _
+    exact (congrArg (positiveScalarMap 1 ⟨u, hu⟩ * ·) (map_one (orthogonalMap 1))).trans
+      (mul_one _)
+
+private theorem rank_one_compact (H : Subgroup (G 1 ℝ)) :
+    CompactSpace (Component H (thick 1)) := by
+  have _ : Subsingleton (Component H (thick 1)) := by
     constructor
-    · rw [← hdetC]
-      unfold Phi
-      have : 0 ≤ ∑ i, ∑ j, |((c⁻¹ : G n ℝ) : Matrix (Fin n) (Fin n) ℝ) i j| := by positivity
-      linarith
-    · intro l
-      unfold Phi
-      have h1 : ∑ j, |Ci j l| ≤ ∑ j, ∑ m, |Ci j m| :=
-        Finset.sum_le_sum fun j _ =>
-          Finset.single_le_sum (f := fun m => |Ci j m|) (fun _ _ => abs_nonneg _)
-            (Finset.mem_univ l)
-      have h2 : 0 ≤ |(c : Matrix (Fin n) (Fin n) ℝ).det| := abs_nonneg _
-      linarith
-  have huU : uu ≤ U := by
-    by_contra hcon
-    push Not at hcon
-    have h1u : 1 ≤ uu := le_trans (le_max_left 1 T) hcon.le
-    have := le_self_pow₀ h1u (by omega : n ≠ 0)
-    have := hPhi.1
-    have : T ≤ U := le_max_right 1 T
-    linarith
-  obtain ⟨l, hl⟩ := hεΓ η hη i0
-  have hAl : A i0 l = (((η : Matrix (Fin n) (Fin n) ℚ) i0 l : ℚ) : ℝ) := rfl
-  have hrow : A i0 l = ∑ j, (k : ℝ)⁻¹ * (uu * (o : Matrix (Fin n) (Fin n) ℝ) i0 j) * Ci j l := by
-    conv_lhs => rw [hA_eq]
-    rw [Matrix.mul_apply, hAC]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Matrix.diagonal_mul, Matrix.diagonal_mul, hdi0]
-  have hbound : |A i0 l| ≤ (k : ℝ)⁻¹ * U * T := by
-    rw [hrow]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    have hT0 : 0 ≤ T := by
-      have : 0 ≤ Phi c := by unfold Phi; positivity
-      linarith
-    calc ∑ j, |(k : ℝ)⁻¹ * (uu * (o : Matrix (Fin n) (Fin n) ℝ) i0 j) * Ci j l|
-        ≤ ∑ j, (k : ℝ)⁻¹ * uu * |Ci j l| := by
-          refine Finset.sum_le_sum fun j _ => ?_
-          rw [abs_mul, abs_mul, abs_mul, abs_of_pos (inv_pos.2 hk0), abs_of_pos hu]
-          have := entry_le_one o i0 j
-          have h0 : 0 ≤ |Ci j l| := abs_nonneg _
-          have : (k : ℝ)⁻¹ * (uu * |(o : Matrix (Fin n) (Fin n) ℝ) i0 j|) ≤ (k : ℝ)⁻¹ * uu := by
-            have : uu * |(o : Matrix (Fin n) (Fin n) ℝ) i0 j| ≤ uu := by nlinarith
-            exact mul_le_mul_of_nonneg_left this (inv_pos.2 hk0).le
-          exact mul_le_mul_of_nonneg_right this h0
-      _ = (k : ℝ)⁻¹ * uu * ∑ j, |Ci j l| := by rw [Finset.mul_sum]
-      _ ≤ (k : ℝ)⁻¹ * U * T := by
-          have h1 := hPhi.2 l
-          have h2 : ∑ j, |Ci j l| ≤ T := by linarith
-          have h3 : 0 ≤ ∑ j, |Ci j l| := by positivity
-          have h4 : (k : ℝ)⁻¹ * uu ≤ (k : ℝ)⁻¹ * U :=
-            mul_le_mul_of_nonneg_left huU (inv_pos.2 hk0).le
-          calc (k : ℝ)⁻¹ * uu * ∑ j, |Ci j l| ≤ (k : ℝ)⁻¹ * U * ∑ j, |Ci j l| :=
-                mul_le_mul_of_nonneg_right h4 h3
-            _ ≤ (k : ℝ)⁻¹ * U * T := by
-                apply mul_le_mul_of_nonneg_left h2
-                have : (0 : ℝ) ≤ U := le_trans zero_le_one (le_max_left 1 T)
-                positivity
-  have hεle : (ε : ℝ) ≤ |A i0 l| := by
-    rw [hAl]
-    exact_mod_cast hl
-  have hfin : (k : ℝ)⁻¹ * U * T < ε := by
-    have hε' : (0 : ℝ) < ε := by exact_mod_cast hε
-    rw [div_lt_iff₀ hε'] at hkgt
-    rw [inv_mul_eq_div, div_mul_eq_mul_div, div_lt_iff₀ hk0]
-    linarith
-  linarith
-
-theorem not_compact_orth (n : ℕ) (hn : 0 < n) (Γ : Subgroup (G n ℚ))
-    (hΓ : Γ.Commensurable (integral n)) :
-    ¬ CompactSpace (Component (realImage Γ) (orthogonal n)) := by
-  intro hc
-  let f : G n ℝ → ℝ := fun g => |(g : Matrix (Fin n) (Fin n) ℝ).det|
-  have hf : Continuous f := continuous_abs.comp Units.continuous_val.matrix_det
-  have hinv : ∀ x y, (DoubleCoset.setoid (realImage Γ : Set (G n ℝ)) (orthogonal n : Set (G n ℝ)))
-      x y → f x = f y := by
-    intro x y hxy
-    obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.rel_iff.1 hxy
-    obtain ⟨o, rfl⟩ := hb
-    simp only [f, Units.val_mul, det_mul, abs_mul, abs_det_real Γ hΓ a ha]
-    have : |((orthogonalMap n o : G n ℝ) : Matrix (Fin n) (Fin n) ℝ).det| = 1 := abs_det_orth o
-    rw [this]
-    ring
-  let F : Component (realImage Γ) (orthogonal n) → ℝ := Quotient.lift f hinv
-  have hF : Continuous F := hf.quotient_lift hinv
-  obtain ⟨B, hB⟩ := (isCompact_range hF).bddAbove
-  let i0 : Fin n := ⟨0, hn⟩
-  let t : ℝ := |B| + 1
-  have ht : 0 < t := by positivity
-  let d : Fin n → ℝ := fun i => if i = i0 then t else 1
-  have hd : ∀ i, d i ≠ 0 := by
-    intro i
-    simp only [d]
-    split_ifs <;> simp [ht.ne']
-  have hval : F (Quotient.mk _ (diagUnit d hd)) = t := by
-    show |(diagonal d).det| = t
-    rw [det_diagonal]
-    simp [d, abs_of_pos ht]
-  have := hB ⟨_, hval⟩
-  have := le_abs_self B
-  linarith
-
-theorem thick_one_top (x : G 1 ℝ) : x ∈ thick 1 := by
-  set a := (x : Matrix (Fin 1) (Fin 1) ℝ) 0 0 with ha_def
-  have ha : a ≠ 0 := by
-    intro h0
-    have hdet : (x : Matrix (Fin 1) (Fin 1) ℝ).det = a := Matrix.det_unique _
-    have hu : IsUnit (x : Matrix (Fin 1) (Fin 1) ℝ).det := by
-      rw [← Matrix.GeneralLinearGroup.val_det_apply]
-      exact Units.isUnit _
-    rw [hdet, h0] at hu
-    exact not_isUnit_zero hu
-  have hapos : 0 < |a| := abs_pos.2 ha
-  let u : positiveUnits := ⟨Units.mk0 |a| hapos.ne', hapos⟩
-  set s : ℝ := a / |a| with hs_def
-  have hs : s * s = 1 := by
-    rw [hs_def, div_mul_div_comm, ← sq, ← sq, sq_abs, div_self (pow_ne_zero 2 ha)]
-  have ho : diagonal (fun _ : Fin 1 => s) ∈ Matrix.orthogonalGroup (Fin 1) ℝ := by
-    rw [Matrix.mem_orthogonalGroup_iff, diagonal_transpose, diagonal_mul_diagonal, hs,
-      diagonal_one]
-  let o : Matrix.orthogonalGroup (Fin 1) ℝ := ⟨diagonal (fun _ : Fin 1 => s), ho⟩
-  unfold thick
-  rw [MonoidHom.mem_range]
-  refine ⟨(u, o), ?_⟩
-  apply Units.ext
-  ext i j
-  fin_cases i
-  fin_cases j
-  simp [MonoidHom.noncommCoprod_apply, positiveScalarMap, orthogonalMap, Matrix.scalar_apply, u, o]
-  rw [hs_def, mul_div_cancel₀ _ hapos.ne']
-
-theorem compact_one (Γ : Subgroup (G 1 ℚ)) : CompactSpace (Component (realImage Γ) (thick 1)) := by
-  have key : ∀ g : G 1 ℝ, (Quotient.mk _ g : Component (realImage Γ) (thick 1)) =
-      Quotient.mk _ 1 := by
-    intro g
-    apply Quotient.sound
-    exact DoubleCoset.rel_iff.2 ⟨1, (realImage Γ).one_mem, g⁻¹, (thick 1).inv_mem (thick_one_top g),
-      by group⟩
-  have : Subsingleton (Component (realImage Γ) (thick 1)) :=
-    ⟨fun x y => Quotient.inductionOn₂ x y fun a b => (key a).trans (key b).symm⟩
+    intro x y
+    refine Quotient.inductionOn₂ x y ?_
+    intro a b
+    exact (DoubleCoset.eq H (thick 1) a b).mpr
+      ⟨1, H.one_mem, a⁻¹ * b, rank_one_mem _, by simp⟩
   infer_instance
 
-theorem aux : ∀ (n : ℕ), 0 < n → ∀ (Γ : Subgroup (G n ℚ)),
-    Γ.Commensurable (integral n) →
-    (¬ CompactSpace (Component (realImage Γ) (orthogonal n))) ∧
-      (CompactSpace (Component (realImage Γ) (thick n)) ↔ n = 1) := by
-  intro n hn Γ hΓ
-  refine ⟨not_compact_orth n hn Γ hΓ, ⟨fun hc => ?_, fun h1 => ?_⟩⟩
-  · by_contra hne
-    exact not_compact_thick n (by omega) Γ hΓ hc
-  · subst h1
-    exact compact_one Γ
-
-end OMA.W3002.D
-
-theorem OMA.solution : type_of% @OMA.S_mo_288592.main := OMA.W3002.D.aux
+theorem OMA.solution : type_of% @OMA.S_mo_288592.main := by
+  intro n hn Γ hc
+  let j : Fin n := ⟨0, hn⟩
+  constructor
+  · intro h
+    obtain ⟨B, hB⟩ := uniform_bound Γ hc (orthogonal n) h (fun x => ‖x.val‖)
+      Units.continuous_val.norm (by
+        rintro x _ ⟨q, rfl⟩
+        exact right_orth x q)
+    obtain ⟨t, ht⟩ := exists_gt (max B 0)
+    have ht0 := (le_max_right B 0).trans_lt ht
+    obtain ⟨a, ha, hlt⟩ := hB (stretch j t ht0)
+    exact (not_lt_of_ge (stretch_lower j t ht0 ha)) (hlt.trans ((le_max_left B 0).trans_lt ht))
+  constructor
+  · intro h
+    by_contra hn1
+    let l : Fin n := ⟨1, by omega⟩
+    have hl : l ≠ j := by simp [l, j]
+    obtain ⟨B, hB⟩ := uniform_bound Γ hc (thick n) h condNum
+      (Units.continuous_val.norm.mul (Units.continuous_val.comp continuous_inv).norm)
+      right_thick
+    obtain ⟨t, ht⟩ := exists_gt (max B 0)
+    have ht0 := (le_max_right B 0).trans_lt ht
+    obtain ⟨a, ha, hlt⟩ := hB (stretch j t ht0)
+    have hle : t ≤ condNum (a * stretch j t ht0) :=
+      (stretch_lower j t ht0 ha).trans
+        (le_mul_of_one_le_right (norm_nonneg _) (inverse_lower j l hl t ht0 ha))
+    exact (not_lt_of_ge hle) (hlt.trans ((le_max_left B 0).trans_lt ht))
+  · rintro rfl
+    exact rank_one_compact _

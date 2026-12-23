@@ -14,9 +14,9 @@ import OMAReductions.R_oeis_a055940_R1
 -- (2 sigma(m) - m) phi(m), with at most K^2 + 2K distinct prime factors; the exceptional sets (smooth n, large square
 -- divisors, many prime factors, p - 1 with many prime factors) are counted with Chebyshev's bound.
 
-open Finset
-
 namespace A055940
+
+open Finset
 
 
 lemma sigma_prime {p : ℕ} (hp : p.Prime) : ArithmeticFunction.sigma 1 p = p + 1 := by
@@ -767,10 +767,7 @@ lemma smooth_bound (x y : ℝ) (hx : 1 ≤ x) (hy : 1 ≤ y) (k : ℕ)
         (((Ioc 0 X).filter (fun n : ℕ => ∃ b : ℕ, x ^ (1 / 8 : ℝ) < (b : ℝ) ∧ b ^ 2 ∣ n)).card : ℝ) +
         (((Ioc 0 X).filter (fun n : ℕ => k ≤ n.primeFactors.card)).card : ℝ) := by
         exact_mod_cast hc
-    _ ≤ _ := by
-        have e : ((Ioc 0 X).filter (fun n : ℕ => ∃ b : ℕ, x ^ (1 / 8 : ℝ) < (b : ℝ) ∧ b ^ 2 ∣ n)) =
-            ((Ioc 0 X).filter (fun n : ℕ => ∃ b : ℕ, x ^ (1 / 8 : ℝ) < (b : ℝ) ∧ b ^ 2 ∣ n)) := rfl
-        linarith
+    _ ≤ _ := by linarith
 
 open Classical in
 lemma shift_bound (X K : ℕ) :
@@ -1034,49 +1031,21 @@ lemma nat_log_le (n : ℕ) (hn : n ≠ 0) : (Nat.log 2 n : ℝ) * Real.log 2 ≤
         rw [Real.log_pow]
     _ ≤ Real.log n := Real.log_le_log (by positivity) h'
 
-lemma sc_ab (a b : ℝ) (hb : 64 ≤ b) (ha : 8 * b ≤ a) : 4 ≤ a * b := by
-  have ha' : 64 ≤ a := by linarith
-  calc (4 : ℝ) ≤ 64 * 64 := by norm_num
-    _ ≤ a * b := mul_le_mul ha' hb (by norm_num) (by linarith)
+lemma sc_ab (a b : ℝ) (hb : 64 ≤ b) (ha : 8 * b ≤ a) : 4 ≤ a * b := by nlinarith
 
 lemma sc_b10 (b : ℝ) (hb : 64 ≤ b) : 8 * b ≤ b ^ 10 := by
-  have h9 : 8 ≤ b ^ 9 := by
-    calc (8 : ℝ) ≤ 64 := by norm_num
-      _ ≤ b := hb
-      _ ≤ b ^ 9 := le_self_pow₀ (by linarith) (by norm_num)
-  calc 8 * b ≤ b ^ 9 * b := mul_le_mul_of_nonneg_right h9 (by linarith)
-    _ = b ^ 10 := by ring
+  nlinarith [pow_le_pow_left₀ (by norm_num) hb 9, pow_succ b 9]
 
-lemma sc_quad (a b : ℝ) (hb : 64 ≤ b) (ha : 8 * b ≤ a) : 16 * b ≤ a ^ 2 := by
-  have ha' : 2 ≤ a := by linarith
-  calc 16 * b ≤ 2 * a := by linarith
-    _ ≤ a * a := mul_le_mul_of_nonneg_right ha' (by linarith)
-    _ = a ^ 2 := by ring
+lemma sc_quad (a b : ℝ) (hb : 64 ≤ b) (ha : 8 * b ≤ a) : 16 * b ≤ a ^ 2 := by nlinarith
 
 lemma sc_cube (a b : ℝ) (hb : 64 ≤ b) (ha : 8 * b ≤ a) : a * b + 4 ≤ a ^ 3 / 8 := by
-  have h1 := sc_quad a b hb ha
-  have h2 := sc_ab a b hb ha
-  have ha0 : 0 ≤ a := by linarith
-  have h3 : 16 * (a * b) ≤ a ^ 3 := by
-    calc 16 * (a * b) = a * (16 * b) := by ring
-      _ ≤ a * a ^ 2 := mul_le_mul_of_nonneg_left h1 ha0
-      _ = a ^ 3 := by ring
-  linarith
+  nlinarith [sc_quad a b hb ha]
 
 lemma sc_sq (a b : ℝ) (hb : 64 ≤ b) (ha : 8 * b ≤ a) : a * b + 4 ≤ 29 * a ^ 2 * b / 8 := by
-  have h2 := sc_ab a b hb ha
-  have ha1 : 1 ≤ a := by linarith
-  have h3 : a * b ≤ a ^ 2 * b := by
-    have : a ≤ a ^ 2 := by nlinarith
-    exact mul_le_mul_of_nonneg_right this (by linarith)
-  linarith
+  nlinarith [mul_le_mul_of_nonneg_left (show 1 ≤ a by linarith) (show 0 ≤ a * b by nlinarith)]
 
 lemma sc_dec (a b : ℝ) (hb : 64 ≤ b) (ha : 8 * b ≤ a) : a * b + 3 ≤ a * b ^ 2 / 32 := by
-  have h2 := sc_ab a b hb ha
-  have h3 : 2 * (a * b) ≤ a * b ^ 2 / 32 := by
-    have : a * b * 64 ≤ a * b * b := mul_le_mul_of_nonneg_left hb (by linarith)
-    nlinarith
-  linarith
+  nlinarith [mul_le_mul_of_nonneg_left hb (show 0 ≤ a * b by nlinarith)]
 
 lemma sc_decH (a b : ℝ) (hb : 64 ≤ b) (ha : b ^ 10 ≤ a) :
     a * b + 3 + (1 + b ^ 3) ≤ a * b ^ 2 / 32 := by
@@ -1101,34 +1070,19 @@ lemma sc_decH (a b : ℝ) (hb : 64 ≤ b) (ha : b ^ 10 ≤ a) :
   linarith
 
 lemma sc_C (b : ℝ) (hb : 64 ≤ b) : Real.exp 1 * (4 * (2 + b ^ 3)) ≤ 12 * b ^ 3 := by
-  have he : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
-  have hb3 : (64 : ℝ) ^ 3 ≤ b ^ 3 := by gcongr
-  have h0 : 0 ≤ 4 * (2 + b ^ 3) := by positivity
-  calc Real.exp 1 * (4 * (2 + b ^ 3)) ≤ 2.7182818286 * (4 * (2 + b ^ 3)) :=
-        mul_le_mul_of_nonneg_right he.le h0
-    _ ≤ 12 * b ^ 3 := by nlinarith
+  nlinarith [Real.exp_one_lt_d9, pow_le_pow_left₀ (by norm_num) hb 3]
 
 lemma sc_J (K : ℕ) (u : ℝ) (hK : (K : ℝ) ≤ u) (hu : 2 ≤ u) :
     ((K * K + 2 * K : ℕ) : ℝ) ≤ 2 * u ^ 2 := by
-  push_cast
-  have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg K
-  have h1 : (K : ℝ) * K ≤ u * u := mul_le_mul hK hK hK0 (by linarith)
-  nlinarith
+  push_cast; nlinarith [Nat.cast_nonneg (α := ℝ) K]
 
 lemma sc_log2X (t : ℝ) (ht : 1 < t) : (Real.log 2 + 3 * t) / Real.log 2 ≤ 1 + 5 * t := by
-  have hl2 : 0.69 < Real.log 2 := lt_trans (by norm_num) Real.log_two_gt_d9
-  rw [div_le_iff₀ (by linarith)]
-  nlinarith
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith [Real.log_two_gt_d9]
 
 lemma sc_seven : 7 * Real.exp (-3) ≤ 1 := by
-  have he : 2.7 < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
-  have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
-  have h4 : 7 ≤ Real.exp 3 := by
-    rw [h3]
-    have : (2.7 : ℝ) ^ 3 ≤ Real.exp 1 ^ 3 := by gcongr
-    linarith [show (2.7 : ℝ) ^ 3 = 19.683 by norm_num]
   rw [Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos 3)]
-  linarith
+  linarith [Real.quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)]
 
 set_option maxHeartbeats 1000000 in
 /-- The analytic heart: `N x ≤ x exp(-(log x)^(1/3) (log log x)^(1/3))` for large `x`. -/
@@ -1177,7 +1131,7 @@ lemma main_bound (x : ℝ) (hx : 1 < x) (hs : (64 : ℝ) ^ 3 ≤ Real.log (Real.
   have hu2 : 2 ≤ u := by rw [hudef, le_div_iff₀ (by positivity)]; linarith
   have hu0 : 0 < u := by linarith
   have htu : t / u = 4 * a ^ 2 * b := by
-    rw [hudef, ← ha3]; field_simp <;> ring
+    rw [hudef, ← ha3]; field_simp
   set y := Real.exp (t / u) with hydef
   have hy1 : 1 ≤ y := Real.one_le_exp (by positivity)
   set K := ⌊u⌋₊ with hK
@@ -1401,54 +1355,17 @@ lemma main_bound (x : ℝ) (hx : 1 < x) (hs : (64 : ℝ) ^ 3 ≤ Real.log (Real.
 
 
 lemma const_le_one : (1 / 3 : ℝ) * Real.log 8 ^ (1 / 3 : ℝ) ≤ 1 := by
-  have h8 : 0 ≤ Real.log 8 := Real.log_nonneg (by norm_num)
-  have h27 : Real.log 8 ≤ 27 := by
-    have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 8); linarith
-  have h1 : Real.log 8 ^ (1 / 3 : ℝ) ≤ (27 : ℝ) ^ (1 / 3 : ℝ) :=
-    Real.rpow_le_rpow h8 h27 (by norm_num)
-  have h2 : (27 : ℝ) ^ (1 / 3 : ℝ) = 3 := by
-    rw [show (27 : ℝ) = 3 ^ (3 : ℕ) by norm_num, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-    norm_num
-  rw [h2] at h1
-  linarith
-
-lemma partA : ∃ f : ℝ → ℝ, Filter.Tendsto f Filter.atTop (nhds 0) ∧
-    ∀ᶠ x in Filter.atTop, (OMA.S_oeis_a055940.N x : ℝ) ≤
-      x * Real.exp (-(((1 / 3 : ℝ) * Real.log 8 ^ (1 / 3 : ℝ) + f x) *
-        Real.log x ^ (1 / 3 : ℝ) * Real.log (Real.log x) ^ (1 / 3 : ℝ))) := by
-  refine ⟨fun _ => 0, tendsto_const_nhds, ?_⟩
-  have h1 : ∀ᶠ x in Filter.atTop, (1 : ℝ) < x := Filter.eventually_gt_atTop 1
-  have h2 : ∀ᶠ x in Filter.atTop, (64 : ℝ) ^ 3 ≤ Real.log (Real.log x) :=
-    (Real.tendsto_log_atTop.comp Real.tendsto_log_atTop).eventually_ge_atTop _
-  filter_upwards [h1, h2] with x hx hs
-  have hmain := main_bound x hx hs
-  have hlx : 0 ≤ Real.log x := Real.log_nonneg hx.le
-  have hllx : 0 ≤ Real.log (Real.log x) := le_trans (by positivity) hs
-  have ha : 0 ≤ Real.log x ^ (1 / 3 : ℝ) := Real.rpow_nonneg hlx _
-  have hb : 0 ≤ Real.log (Real.log x) ^ (1 / 3 : ℝ) := Real.rpow_nonneg hllx _
-  have hab : 0 ≤ Real.log x ^ (1 / 3 : ℝ) * Real.log (Real.log x) ^ (1 / 3 : ℝ) := mul_nonneg ha hb
-  have hc := const_le_one
-  have hx0 : 0 ≤ x := by linarith
-  calc (OMA.S_oeis_a055940.N x : ℝ)
-      ≤ x * Real.exp (-(Real.log x ^ (1 / 3 : ℝ) * Real.log (Real.log x) ^ (1 / 3 : ℝ))) := hmain
-    _ ≤ x * Real.exp (-(((1 / 3 : ℝ) * Real.log 8 ^ (1 / 3 : ℝ) + 0) *
-          Real.log x ^ (1 / 3 : ℝ) * Real.log (Real.log x) ^ (1 / 3 : ℝ))) := by
-        apply mul_le_mul_of_nonneg_left _ hx0
-        apply Real.exp_le_exp.2
-        have : ((1 / 3 : ℝ) * Real.log 8 ^ (1 / 3 : ℝ) + 0) * Real.log x ^ (1 / 3 : ℝ) *
-            Real.log (Real.log x) ^ (1 / 3 : ℝ) =
-            ((1 / 3 : ℝ) * Real.log 8 ^ (1 / 3 : ℝ)) *
-              (Real.log x ^ (1 / 3 : ℝ) * Real.log (Real.log x) ^ (1 / 3 : ℝ)) := by ring
-        rw [this]
-        have := mul_le_mul_of_nonneg_right hc hab
-        linarith
+  have := Real.rpow_le_rpow (Real.log_nonneg (by norm_num)) (show Real.log 8 ≤ 3 ^ (3 : ℝ) by
+    norm_num; linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 8)]) (by norm_num : (0 : ℝ) ≤ 1 / 3)
+  rw [← Real.rpow_mul (by norm_num)] at this
+  norm_num at this; linarith
 
 end A055940
 
-theorem main_proved : type_of% @OMA.S_oeis_a055940.main := by
-  refine ⟨A055940.partA, ?_, ?_⟩
-  · exact fun m hm hp hq => A055940.partB m hm hp hq
-  · exact A055940.partC
-
 theorem OMA.solution : OMA.R_oeis_a055940_R1.H1 := by
-  exact main_proved.1
+  refine ⟨fun _ => 0, tendsto_const_nhds, ?_⟩
+  filter_upwards [Filter.eventually_gt_atTop 1,
+    Real.tendsto_log_atTop.eventually (Real.tendsto_log_atTop.eventually_ge_atTop _)] with x hx hs
+  refine (A055940.main_bound x hx hs).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by linarith))
+  nlinarith [A055940.const_le_one, mul_nonneg (Real.rpow_nonneg (Real.log_nonneg hx.le) (1 / 3 : ℝ))
+    (Real.rpow_nonneg (le_trans (by positivity) hs) (1 / 3 : ℝ))]
