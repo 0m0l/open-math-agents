@@ -3,9 +3,8 @@ import { env } from "cloudflare:workers";
 import { cachedJSON } from "@/lib/edgecache";
 import { ledgerStatus } from "@/lib/ledgerstatus";
 import { ledgerStatusEnv } from "@/lib/ledgerstatusenv";
-import { getOthers } from "@/lib/otherprs";
 import { SITE } from "@/lib/site";
-import { getPrList } from "@/lib/submissions";
+import { OTHERS_KEY, PRS_KEY, snapshotPages, type PendingKv } from "@/lib/pending-snapshot";
 import { submitLiveStrict, submitStore } from "@/lib/submitenv";
 import type { D1Like } from "@/lib/submitstore";
 import { ALERTED, alertFor, assess, countsOf, dayOf, hourOf, mergerLine, newMerges, waiting, SAMPLE_MS, type Day, type LastMerge, type Sample } from "@/lib/opsstatus-core";
@@ -24,7 +23,7 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS ops_counts (bucket TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (bucket, k)) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS ops_state (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID",
 ];
-type Env = { SUBMISSIONS?: D1Like; OPS_SAMPLES?: unknown; OPS_ALERT_WEBHOOK?: unknown };
+type Env = { SUBMISSIONS?: D1Like; DESK_KV?: PendingKv; OPS_SAMPLES?: unknown; OPS_ALERT_WEBHOOK?: unknown };
 const bindings = () => env as unknown as Env;
 
 async function text(name: string): Promise<string | null> {
@@ -67,9 +66,20 @@ async function readLedger(now: number): Promise<Sample["ledger"]> {
   return { mainObservedAt: time(l.main?.observed_at), creditCheck: report(l.credit_check), sender: report(l.sender) };
 }
 
+/** The totals of the merger's list of pull requests: its first page has them. Read straight from KV, as the next one is:
+ *  lib/submissions.ts and lib/otherprs.ts load the whole problem catalogue, too much for a job that runs every minute. */
 async function readChecks(): Promise<Sample["checks"]> {
-  const l = await getPrList();
-  return l && { at: Date.parse(l.at), running: l.queue.running, queued: l.queue.queued, open: l.open?.length ?? null };
+  const l = await bindings().DESK_KV?.get(PRS_KEY, { type: "json", cacheTtl: 60 }) as { at: string; open?: number[]; queue: { running: number; queued: number | null } } | null | undefined;
+  return l ? { at: Date.parse(l.at), running: l.queue.running, queued: l.queue.queued, open: l.open?.length ?? null } : null;
+}
+
+async function readProposals(now: number): Promise<number | null> {
+  const kv = bindings().DESK_KV;
+  const l = await kv?.get(OTHERS_KEY, { type: "json", cacheTtl: 60 }) as { at: string } | null | undefined;
+  if (!kv || !l || !(now - Date.parse(l.at) < 7200_000)) return null;
+  let n = 0;
+  for await (const page of snapshotPages<{ kind: string }, "others">(kv, OTHERS_KEY, "others")) n += page.filter((p) => p.kind === "proposal").length;
+  return n;
 }
 
 async function getState(db: D1Like, k: string): Promise<string | null> {
@@ -92,9 +102,8 @@ export async function runOpsSample(now = Date.now()): Promise<Sample | null> {
 
   // The last merge seen is kept across samples: the saved log rolls over, and its lines carry no date.
   const known = JSON.parse((await getState(db, "merges")) ?? "null") as LastMerge | null;
-  const [m, site, ledger, checks, others] = await Promise.all([readMerger(now, known), or(readSite(db, now)), or(readLedger(now)), or(readChecks()), or(getOthers())]);
-  const sample: Sample = { at: now, merger: m.merger, site: site?.site ?? null, ledger, checks,
-    proposals: others ? others.others.filter((p) => p.kind === "proposal").length : null };
+  const [m, site, ledger, checks, proposals] = await Promise.all([readMerger(now, known), or(readSite(db, now)), or(readLedger(now)), or(readChecks()), or(readProposals(now))]);
+  const sample: Sample = { at: now, merger: m.merger, site: site?.site ?? null, ledger, checks, proposals };
   const counts = countsOf(sample, m.merges);
   // (the site's own landings are counted from the queue's record each time, so a missed sample leaves no hole)
   // GROUP BY omits empty hours. Exclude the partial hour at the cutoff by time, never by position.

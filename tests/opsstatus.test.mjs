@@ -12,8 +12,6 @@ const STUBS = {
   "server-only": "export {};",
   "cloudflare:workers": "export const env = new Proxy({}, { get: (_, k) => globalThis.__env?.[k] });",
   "@/lib/edgecache": "export const cachedJSON = (k, ttl, f) => f();",
-  "@/lib/submissions": "export const getPrList = async () => globalThis.__prs;",
-  "@/lib/otherprs": "export const getOthers = async () => globalThis.__others;",
   "@/lib/submitenv": "export const submitLiveStrict = async () => true; export const submitStore = () => ({ counts: async () => { if (!globalThis.__counts) throw new Error('D1'); return globalThis.__counts; } });",
   "@/lib/ledgerstatusenv": "export const ledgerStatusEnv = () => ({ db: null });",
   "@/lib/ledgerstatus": "export const ledgerStatus = async () => globalThis.__ledger;",
@@ -153,19 +151,21 @@ test("the collector: one sample per five minutes, merges counted once, one alert
     return f === undefined ? new Response("", { status: 404 }) : new Response(f);
   };
   globalThis.__prs = { at: iso(T("16:45:00")), queue: { running: 9, queued: 47 }, open: [1, 2], prs: [] };
-  globalThis.__others = { others: [{ kind: "proposal" }, { kind: "batch" }] };
+  globalThis.__others = { at: iso(T("16:45:00")), others: [{ kind: "proposal" }, { kind: "batch" }] };
   globalThis.__counts = { queued: 32315, landed: 3, rejected: 7, credit_owed: 1 };
   globalThis.__ledger = { main: { observed_at: iso(T("16:45:00")) }, credit_check: null, sender: null };
   const run = async (t, log = `14:59:00 merger: started\n${VLOG}`) => { files = { saved: String(t / 1000), "status.txt": STATUS, "vlog.txt": log, "queue.tsv": Array(67).fill(QUEUE).join("\n") }; Date.now = () => t; return runOpsSample(t); };
   const n = (b, k) => db.prepare("SELECT n FROM ops_counts WHERE bucket = ? AND k = ?").get(b, k)?.n;
   const err = console.error; console.error = () => {};
   try {
-    globalThis.__env = { SUBMISSIONS: d1(db), OPS_SAMPLES: "0", OPS_ALERT_WEBHOOK: "https://hook.test/secret" };
+    const DESK_KV = { get: async (k) => (k.includes("prs") ? globalThis.__prs : globalThis.__others) };
+    globalThis.__env = { SUBMISSIONS: d1(db), DESK_KV, OPS_SAMPLES: "0", OPS_ALERT_WEBHOOK: "https://hook.test/secret" };
     assert.equal(await run(T("16:50:00")), null, "off: nothing");
     globalThis.__env.OPS_SAMPLES = "1";
     assert.equal((await opsView().catch(() => ({ sample: "threw" }))).sample, null, "no tables yet: an empty page");
     const s = await run(T("16:50:00"));
     assert.equal(s.proposals, 1);
+    assert.deepEqual(s.checks, { at: T("16:45:00"), running: 9, queued: 47, open: 2 });
     assert.equal(s.site.lastLandedAt, T("16:41:50"));
     assert.equal(await run(T("16:51:00")), null, "same five minutes");
     assert.equal(posts.length, 0, "the webhook refused");

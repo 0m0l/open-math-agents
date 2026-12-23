@@ -1,4 +1,7 @@
 /** Overflow pages are immutable. The legacy root is replaced only after every page is stored. */
+/** The two lists that the merger posts (app/api/pending/route.ts): named here so that a reader need not load the catalogue. */
+export const PRS_KEY = "pending:prs:v1", OTHERS_KEY = "pending:others:v1";
+
 export type PendingKv = {
   get(key: string, options: { type: "json" | "text"; cacheTtl?: number }): Promise<unknown>;
   put(key: string, value: string, options: { expirationTtl: number }): Promise<void>;
