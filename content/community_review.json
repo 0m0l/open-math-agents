@@ -8353,6 +8353,131 @@
     "jwiedeman"
    ],
    "issue": 186366
+  },
+  "mo-255857": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/255857",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-255857.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-255857.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186376"
+   ],
+   "reason": "Community review (issue 186376): The MathOverflow post asks whether there is a closed-form expression for the asymptotic inverse of a Weyl-quantized pseudo-differential operator (explicitly contrasting this with the step-by-step order-by-order suppression method the OP already knows, and receiving an answer on the thread discussing the iterative parametrix construction). Instead of providing a closed-form formula or analytic `O(h^{N+1})` remainder bounds, `statements/mo-255857.lean` simply writes the iterates `(stepOp a u)^[r]` of that same step-by-step recursion and checks the algebraic cancellation in the formal Moyal product. Source: https://mathoverflow.net/questions/255857 Verbatim source excerpt: The only thing that I can see is how to do this step by step. For example, the zero-th order term is given by taking $c_0:=a^{-1}$. Then, I would have to look how to subpress the next higher-order term and so on. But is there also a closed way to write down the inverse expansion? Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-255857.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-255857.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186376
+  },
+  "mo-208993": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/208993",
+    "https://arxiv.org/abs/1508.00323",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-208993.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-208993.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186378"
+   ],
+   "reason": "Community review (issue 186378): The Lean statement does not define Vafa's semi-Ricci-flat metric from Greene-Shapere-Vafa-Yau at all. It only asks for *any* Hermitian metric on `ℂ² × ℂ` whose vertical fiber restriction is the constant flat Euclidean metric `dot u v` and whose horizontal `(1,1)`-form is not closed, allowing the proof to just take a trivial orthogonal product of a non-Kähler metric on the base `ℂ²` with flat `ℂ`. **Source question ( https://mathoverflow.net/questions/208993 , 1 existing answer):** Cumrun Vafa with Greene-Shapere-Yau introduced semi-Ricci flat metric here ... I know that such metrics are Kahler in fiber direction. Is there any counter example to show that such metrics are not Kahler in horizontal direction? **Mismatch in `statements/mo-208993.lean` (lines 29-38) and `proofs/mo-208993.lean` (lines 5-6):** [code] - **No semi-Ricci-flat construction:** `statements/mo-208993.lean` contains no nontrivial Calabi-Yau or elliptic fibration and no Greene-Shapere-Vafa-Yau semi-Ricci-flat ansatz; `metric` is independent of the fiber coordinate `p.2` and simply attaches a non-Kähler weight `Real.exp p.1.1.1` on the base `ℂ²`. - **Already answered on MathOverflow:** The existing answer on https:…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186378
+  },
+  "mo-231960": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/231960",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186384"
+   ],
+   "reason": "Community review (issue 186384): The formal statement omits all time-complexity requirements from a MathOverflow question that explicitly asks for a faster algorithm for bounded-distance all-pairs shortest paths. As a result, the proof fulfills the specification using an exponential brute-force search over all simple paths. Source question: https://mathoverflow.net/questions/231960",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186384
+  },
+  "mo-312624": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/312624",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-312624.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-312624.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186394"
+   ],
+   "reason": "Community review (issue 186394): The MathOverflow post asks for conditions ensuring that two non-isomorphic irreducible `GL_N(Z_l)` Galois representations whose traces agree modulo `l^a` are conjugate modulo `l^a` (a thread that already has an answer giving residually reducible counterexamples). Instead of formalizing residual irreducibility or Galois-representation criteria, `statements/mo-312624.lean` inserts an artificial hypothesis that there is a subgroup `H` on which `r` and `s` are already strictly conjugate over `Z_p` and whose image spans all of `M_n(Z_p)`, leaving `0 n`, continuity, `irr r`, `irr s`, and non-conjugacy completely unused in `proofs/mo-312624.lean`. Source: https://mathoverflow.net/questions/312624 Artificial subgroup-spanning hypothesis in `statements/mo-312624.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-312624.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-312624.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jwiedeman"
+   ],
+   "issue": 186394
+  },
+  "mo-385349": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/385349",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186403"
+   ],
+   "reason": "Community review (issue 186403): The formal statement omits all time-complexity requirements from a MathOverflow question asking about the tractability of two-color constrained bipartite matching. As a result, the proof satisfies the theorem using an exponential-time subset recursion with no efficiency guarantee. Source question: https://mathoverflow.net/questions/385349",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186403
+  },
+  "mo-395984": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/395984",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186404"
+   ],
+   "reason": "Community review (issue 186404): The formal theorem drops almost all probabilistic hypotheses of the Galton-Watson process and never proves that the proposed transition kernel is a probability distribution or constructs a conditioned tree measure. Instead, it proves an algebraic telescoping identity over finite syntax trees for arbitrary real sequences, while the actual backbone decomposition is already known and answered on MathOverflow. Source question: https://mathoverflow.net/questions/395984",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jwiedeman"
+   ],
+   "issue": 186404
+  },
+  "mo-432910": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/432910",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-432910.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-432910.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186406"
+   ],
+   "reason": "Community review (issue 186406): The MathOverflow post asks whether finite-dimensionality, completeness, or intrinsicness can be weakened in Halbeisen's theorem that the space of directions `Sigma_p X` of an Alexandrov space is an intrinsic metric space, and the thread already has an answer in Alexandrov geometry. Instead of formalizing Alexandrov spaces of dimension at least 2, `statements/mo-432910.lean` exploits the 1-dimensional Euclidean line `R`, whose space of directions `{-1, 1}` is discrete and disconnected (`angle left right = pi`, with no continuous path joining `-1` and `1`), missing the genuine `dim = 2` question. Source: https://mathoverflow.net/questions/432910 Statement header admitting the 1D caveat in `statements/mo-432910.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-432910.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-432910.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186406
+  },
+  "mo-487403": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/487403/vanishing-linear-combination-of-cubed-arctangents",
+    "https://github.com/lefttosolve2/open-math-agents/pull/140079",
+    "https://github.com/lefttosolve2/open-math-agents/pull/140079#issuecomment-7359038427",
+    "https://github.com/rochefall/open-math-research/blob/038d65972d729dc16c17e1cc89f80cadf5b6ada2/statements/mo-487403.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186424"
+   ],
+   "reason": "Community review (issue 186424): The registered statement is the squared-arctangent identity that motivates the original question. The Lean target is `15 * Real.arctan 1 ^ 2 - 10 * Real.arctan 2 ^ 2 - 2 * Real.arctan 3 ^ 2 + 3 * Real.arctan 7 ^ 2 = 0`. The question itself asks for a nonempty, finite integer linear relation between **cubes** of arctangents of distinct positive integers, with all included coefficients nonzero. [Original question](https://mathoverflow.net/questions/487403/vanishing-linear-combination-of-cubed-arctangents) · [Current statement PR](https://github.com/lefttosolve2/open-math-agents/pull/140079) · [Earlier correction comment](https://github.com/lefttosolve2/open-math-agents/pull/140079#issuecomment-7359038427) The [checked replacement statement](https://github.com/rochefall/open-math-research/blob/038d65972d729dc16c17e1cc89f80cadf5b6ada2/statements/mo-487403.lean) expresses the existential cubic relation with a nonempty finite set of distinct positive integers. It is a statement candidate. The cubic question remains open in our work.",
+   "reporter": "rochefall",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 186424
   }
  },
  "known": {
@@ -22826,6 +22951,97 @@
     "jswiergo"
    ],
    "issue": 186375
+  },
+  "mo-219515": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/219515",
+    "https://mathoverflow.net/a/283642",
+    "https://mathoverflow.net/a/219952",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186382"
+   ],
+   "reason": "Community review (issue 186382): The nontrivial part of this formalization reproduces an observation already made in existing answers on the MathOverflow thread, while the remaining uniqueness claim is an immediate tautology from set extensionality. As a result, it does not resolve an open problem. Source question: https://mathoverflow.net/questions/219515 Related answers: https://mathoverflow.net/a/283642 https://mathoverflow.net/a/219952",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186382
+  },
+  "mo-224759": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/224759",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186383"
+   ],
+   "reason": "Community review (issue 186383): The formalized statement proves a known textbook derivation from Shang-keng Ma's Modern Theory of Critical Phenomena that is already answered on the original MathOverflow thread. Because it reproduces an established calculation and existing forum answer, it is prior art rather than an open problem. Source question: https://mathoverflow.net/questions/224759",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186383
+  },
+  "mo-257506": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/257506",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-257506.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-257506.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186389"
+   ],
+   "reason": "Community review (issue 186389): The MathOverflow post asks what can be said generally about `L^2_mu` convergence rates of Lagrange interpolation at the roots of orthogonal polynomials for `f` in a Sobolev space `H^p_{2,mu}`, and already has an answer referencing the classical Erdős-Turán theorem (1937), Shohat (1937), and Gábor Szegő's *Orthogonal Polynomials* (p. 333). The formalization in `statements/mo-257506.lean` reproduces that classical Gaussian-quadrature stability bound transferring a uniform `L^infty` polynomial approximation error `E` on `Omega` to `L^2_mu` interpolation error, while leaving `hf : MemLp f 2 μ` unused. Source: https://mathoverflow.net/questions/257506 Statement assumption in `statements/mo-257506.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-257506.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-257506.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 186389
+  },
+  "mo-294974": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/294974",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-294974.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-294974.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186393"
+   ],
+   "reason": "Community review (issue 186393): The MathOverflow post asks whether `PwP` is always open for a parabolic subgroup `P` of a reductive group over a `p`-adic field and the unique Weyl element `w` sending `theta` into `Delta` and `Delta \\ theta` to negative roots. That question already has an answer on MathOverflow resolving it positively via the dynamic Levi decomposition `U^- x P - G` (citing Conrad, Gabber, and Prasad, *Pseudo-reductive Groups*, Section 2.1). In addition, `statements/mo-294974.lean` does not formalize `p`-adic reductive groups, assuming `IsOpen (cell B (long : G))` as an input axiom on a topological group. Source: https://mathoverflow.net/questions/294974 Assumed big-cell axiom in `statements/mo-294974.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-294974.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-294974.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186393
+  },
+  "mo-308839": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/308839",
+    "https://arxiv.org/html/2508.13432v1#S3.SS1",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186440"
+   ],
+   "reason": "Community review (issue 186440): **The Lean statement is faithful** to the MathOverflow question. Source (https://mathoverflow.net/questions/308839): \"Can we always partition $\\{1,2,\\dots,n\\}$ into two subsets $X,Y$ so that $1+\\sum_Xa_i\\geq \\sum_Ya_i$ and $1+\\sum_Xb_i\\geq \\sum_Yb_i$ and $\\sum_Xc_i\\leq 1+\\sum_Yc_i$ and $\\sum_Xd_i\\leq 1+\\sum_Yd_i$?\" Lean (`statements/mo-308839.lean`): [code] The hypotheses `0 a i ∧ a i ≤ 1` (and the same for b, c, d) match \"positive real numbers ... all ≤ 1\". **But the result was already known** from Paul Gölz and Hannane Yaghoubizade, *Fair Division Among Couples and Small Groups*, arXiv:2508.13432v1, submitted 19 Aug 2025, which is 15 months before this PR (https://arxiv.org/html/2508.13432v1#S3.SS1): \"Theorem 3.1. In the case of two groups with two agents each, a balanced EF1 allocation always exists and can be found in (weakly) polynomial time.\" The paper defines EF1 per agent, with additive nonnegative values (Section 2): \"an allocation {B_g} is envy-free up to k goods (EFk) for an agent (g,i) if, for any g′, there is a set B ⊆ B_g′ such that |B| ≤ k and u_gi(B_g) ≥ u_gi(B_g′ ∖ B).\" **From Theorem 3.1 to `main`:** treat the indices as goods. Group f is the agents with valuation…",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 186440
+  },
+  "oeis-a138350": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186516"
+   ],
+   "reason": "Community review (issue 186516): **Finding, in detail.** The statement is faithful: a(n) is the entry's Weyl-integral formula, and `main` is Benjamin Phillabaum's conjectured e.g.f. However, the paper that the entry itself links, Kedlaya and Sutherland, arXiv:0803.4462, proves this e.g.f. Their Theorem 1, with the g = 2, k = 2 entries of their Table 1, gives the moment generating function of tr(A^2) on USp(4) as (B0 − B1)(B0 − B2) with B_ν(z) = I_ν(2z). Their Table 2 lists the resulting moments as A138350. The one remaining step is the textbook Bessel recurrence I_0(w) − I_2(w) = (2/w) I_1(w), which turns B0 − B2 into I_1(2z)/z. The result is exactly the conjectured BesselI[1,2x](BesselI[0,2x]-BesselI[1,2x])/x. The paper's v4 is dated 28 Nov 2010, before the conjecture (Feb 25 2011). I am confident about the identification. The only gap is that the paper writes C = B0 − B2 rather than I_1(2z)/z. **Pull request.** #69772 (CydeWeys, merged 2026-11-29 10:48 UTC). The statement was committed by max-otc on 2026-11-28 (commit 98ca28a435, \"statement: oeis-a138350\"). **Source.** OEIS A138350 (Andrew V. Sutherland, Mar 16 2008), \"Moment sequence of tr(A^2) in USp(4).\", offset 0. The conjecture is a formula line: Conjecture…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 186516
   }
  },
  "checked": {
@@ -25164,6 +25380,60 @@
     "nlhoahiep"
    ],
    "issue": 185198
+  },
+  "oeis-a192101": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184300"
+   ],
+   "reason": "Community review (issue 184300): **Finding, in detail.** The statement is faithful and the disproof is correct. No source states that Ruskey's conjecture is false. As the PR itself says, the unboundedness (though not the linear rate) follows in a few lines from a remark of Hrubeš and Yehudayoff (2015/2016). They state that remark without proof and never mention this sequence. **Pull request.** #68528 (disproof, Mapika, agent and model not recorded, opened 2026-11-29 06:36 UTC, merged 10:13 UTC). The statement came from #54879 (max-otc, merged 2026-11-29 04:06 UTC). **Source.** OEIS A192101 (Frank Ruskey, Jul 29 2011; offset 1): \"Least number requiring n terms to express it as a sum of signed terms of the form 2^k-1.\" Comments: \"a(n) = min{ i : A192099(i) = n }\" and Conjecture: a(n) = (4^n)/3 + O(1). DATA: 1, 2, 5, 20, 83, 594, 2641, 10856, 43623, 305766, 1354341, 5548644, 22325859, 89434722, 357870241, 1431612752, 5726580047. The history shows that revision #2 first read \"Conjecture: a(n) = 0.5*lg(n) + O(1)\" and that Ruskey corrected it to the current text the same day (revision #4). No later edit touches the conjecture. **Statement.** `statements/oeis-a192101.lean`: [code] - The terms are 2^j − 1 with j ≥ 1. Allo…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 184300
+  },
+  "oeis-a365397": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186472"
+   ],
+   "reason": "Community review (issue 186472): **Finding, in detail.** The entry asks whether the Pollack–Pomerance–Treviño relation \"A365339(n) − π(n) = 64 for all large n\" has an analogue when φ is replaced by σ. The statement formalises this as \"A365398(n) = π(n) + c for all n ≥ N, for some constants c, N\", and the proof shows this is false with a short argument that I checked by hand: if L(n) − π(n) were constant from N on, L would have to jump at every prime p N, so p lies in every longest σ-monotone subset of [1, p], and then p + 1 can be appended (σ(p + 1) ≥ p + 2 p + 1 = σ(p)), so L jumps at p + 1 too although π does not. I found no earlier answer to the question. I am confident in this. **Pull request.** #137434 (dogaozden, merged 2026-12-02 16:22 UTC). The statement was added in commit 9bf932b by romechenko (2026-11-29). **Source.** OEIS A365397 (Peter Luschny, Sep 08 2023), \"a(n) = 64 + A000720(n) - A365398(n).\", offset 1. The question is in the entry's first comment: It is conjectured that A365339(n) - PrimePi(n) = 64 for all n = 31957 (Pollack et al.). Does a similar relation apply if one replaces Euler's totient by the sum of divisors function in A365339? In particular, note remark (4.4) by Terence Tao in the link…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 186472
+  },
+  "oeis-a073942": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186494"
+   ],
+   "reason": "Community review (issue 186494): **Finding, in detail.** The disproof is correct as far as I can check. It shows that a(j) 4.005·j for infinitely many j. So if a(n)/n has a limit c, then c ≥ 4.005, and the registered reading 3.8 ≤ c 3.9 is false. I re-derived the combinatorial steps, re-checked all key constants with my own code, and found no earlier proof or counterexample. One point on scope: the disproof refutes the value \"around 3.8...\", not the existence of a linear asymptotic. The proof's own docstring says so (\"The existence of a slope remains open\"). My numbers give a(n)/n ≈ 4.07–4.11 for n from 10^4 to 2.4·10^6. **Pull request.** #83381 (Mapika, merged 2026-11-29 16:22:18 UTC). The statement came from #61591 (jsnider3, merged 2026-11-29 06:41:37 UTC; statement commit fd837c8cbc). **Source.** OEIS A073942 (Benoit Cloitre, Nov 20 2002), \"Numbers k such that A002977(k) - A002977(k-1) = 1.\", offset 1. A002977 is the Klarner–Rado sequence (1, and with m also 2m+1 and 3m+1, in increasing order, offset 1). The conjecture is the entry's only formula line. The line is unsigned, and the entry's author line is Benoit Cloitre, Nov 20 2002: Conjecture : a(n) is asymptotic to c*n where c is around 3.8... **Statement.**…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 186494
+  },
+  "oeis-a095849": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://oeis.org/A095849/history",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186499"
+   ],
+   "reason": "Community review (issue 186499): **Finding, in detail.** The statement formalises J. Lowell's 2008 conjecture faithfully: n is in A095849 if and only if n is in A002182 and in A095848. The proof works in four steps. First, a record for all k = 0 implies a record for all k 0, by sigma_k(n) = n^k sigma_{-k}(n). Second, a deeply composite number lies in a block lcm(1..j)*s with s = j. Third, highly composite numbers in such blocks are ruled out for j = 1021 by a prime-exchange argument. Fourth, finite certificates check the rest. As a by-product the file proves that A095849 has exactly 74 terms, which settles the completeness of T. D. Noe's b-file that N. J. A. Sloane flagged as unproved. I recomputed both sides up to 10^6. I found no earlier proof. I am fairly sure of this finding. **Pull request.** #139115 (minimumnz, merged 2026-12-03 01:39 UTC). Statement: commit da76eaeba3 (max-otc, 2026-11-29, \"statement: oeis-a095849\"). **Source.** OEIS A095849 (Matthew Vandermast, Jun 09 2004), \"Numbers j where sigma_k(j) increases to a record for all real values of k.\", offset 1. The conjecture line: Conjecture: a number is in this sequence if and only if it is in both A002182 and A095848. - _J. Lowell_, Jun 21 2008 A095848…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 186499
   }
  }
 }
