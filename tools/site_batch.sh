@@ -2099,6 +2099,40 @@ block() {  # $1 index, $2 reason, $3 seconds until it is tried again
   if (( $(date +%s) - $(first_try "$1") > 7 * 86400 )); then VERDICT[$1]=rejected; REASON[$1]="$2 (waited a week)"
   else VERDICT[$1]=defer; REASON[$1]=$2; RETRY[$1]=$(( $(date +%s) + $3 )); fi
 }
+# order_block <index> <reason> <seconds>: block, for a file behind an earlier pull request. The merger gives that one no
+# verdict while its statement is flagged in review and main has no proof of it (tools/flagged_hold.sh), so the week is not
+# counted then (owner, 22 Dec): where block would refuse the file for its week, it keeps waiting, behind that pull request
+# as before, while the flag stands and for a week after it is settled. That is read from main: flagged now, or in main as
+# it was a week ago. Flags that cannot be read never refuse a file: asked again. Read only when the week is over, and a
+# commit whose flags could not be read is not asked again in this claim (order_flags_bad: each try is a read from GitHub).
+# Only for this wait: once that pull request is closed, a file whose own statement is still flagged, or behind an earlier
+# batch, is under block's week, as before.
+order_flags_bad=" " order_was=""   # (order_was: main as it was a week ago, the same commit for the whole claim)
+order_flagged() {  # $1 commit, $2 statement id: flagged_on, a failed read remembered
+  [[ $order_flags_bad != *" $1 "* ]] || return 2
+  local fr   # (a read that stalls for 30 s is given up)
+  GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=30 flagged_on "$1" "$2"; fr=$?
+  (( fr != 2 )) || order_flags_bad+="$1 "
+  return $fr
+}
+order_block() {
+  local id why="" fr
+  block "$@"
+  [[ ${VERDICT[$1]} == rejected && ${PATHS[$1]} == proofs/* && ${STATUS[$1]:-} != M ]] || return 0
+  id=$(basename "${PATHS[$1]}" .lean)
+  order_flagged "$START" "$id"; fr=$?
+  if (( fr == 0 )); then why="its statement is flagged in review, so no verdict yet: the week is not counted while this file waits behind that pull request"
+  elif (( fr == 1 )); then
+    fr=2
+    [[ -n $order_was ]] || order_was=$("${G[@]}" rev-list -1 --first-parent --before="$(( $(date +%s) - 7 * 86400 ))" "$START" 2>/dev/null)
+    [[ -z $order_was ]] || { order_flagged "$order_was" "$id"; fr=$?; }
+    (( fr != 1 )) || return 0
+    (( fr != 0 )) || why="its statement was flagged in review less than a week ago: its week counts from the day that was settled"
+  fi
+  [[ -n $why ]] || why="whether its statement is flagged in review could not be read: tried again"
+  VERDICT[$1]=defer; REASON[$1]="$2; $why"; RETRY[$1]=$(( $(date +%s) + $3 ))
+  log "${PATHS[$1]} (receipt ${SEQ[$1]}): past its week, not refused: $why"
+}
 # plan_block <index> <reason> <seconds> (plan(): an accept that cannot land yet for its context): block, as always;
 # but in the site lane split's land job (SITE_SPLIT=land, tools/site_split.sh) the context may be the rented runner's
 # doing (an oma_commit of its choosing, newer than START or not; a prerequisite of this claim it sent back by a cancel
@@ -2532,7 +2566,7 @@ for h in $(for (( i = 0; i < N; i++ )); do [[ -z ${VERDICT[$i]} ]] && printf '%s
     if [[ -n $e ]]; then
       e_pr=${e%% *}; e_since=$(date -u -d "${e#* }" +%s 2>/dev/null || echo 0)
       if (( e_since > 0 && e_since <= AT[i] )); then   # (a tie, the same second: the pull request first, as the merger)
-        block "$i" "an earlier open pull request from another author (#$e_pr) is waiting with this problem: it goes first" "$order_retry"; continue
+        order_block "$i" "an earlier open pull request from another author (#$e_pr) is waiting with this problem: it goes first" "$order_retry"; continue
       fi
     fi
     # (GitHub's opening times and the receipt's, both YYYY-MM-DDTHH:MM:SSZ, compare as text; a tie, the same second: the
