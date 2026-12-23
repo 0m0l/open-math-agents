@@ -1,110 +1,104 @@
 import OMAStatements.S_mo_414492
 
+namespace OMA.P_mo_414492
 open OMA.S_mo_414492 MvPolynomial
 
-namespace OMA.P_mo_414492
-
-private lemma eval_products {F I : Type} [Field F] [Fintype I] {d k : ℕ}
-    (r : I → Fin (k + 1)) (z : Params d r → F) (i : I) (a b : Fin d) :
-    eval z (products r X i a b) = products r z i a b := by
-  simp [products, Matrix.mul_apply]
-
-private lemma map_eval_pencil_products {F I : Type} [Field F] [Fintype I] {d k : ℕ}
-    (r : I → Fin (k + 1)) (z : Params d r → F) :
-    MvPolynomial.map (eval z) (pencil (d := d) (products r X)) = pencil (products r z) := by
-  simp only [pencil, RingHom.map_det]
+lemma map_pencil {I R S : Type} [Fintype I] [CommRing R] [CommRing S] {d : ℕ} (φ : R →+* S)
+    (A : I → Sq d R) : MvPolynomial.map φ (pencil A) = pencil (fun i => (A i).map φ) := by
+  unfold pencil
+  rw [RingHom.map_det]
   congr 1
   ext a b
-  simp [Matrix.of_apply, map_sum, map_mul, map_X, map_C, eval_products]
+  simp [Matrix.map_apply, MvPolynomial.map_X]
 
-private lemma map_eval_discrepancy {F I : Type} [Field F] [Fintype I] {d k : ℕ}
-    (f : MvPolynomial I F) (r : I → Fin (k + 1)) (z : Params d r → F) :
-    MvPolynomial.map (eval z) (discrepancy f d r) = pencil (products r z) - f := by
-  rw [discrepancy, map_sub, map_eval_pencil_products, MvPolynomial.map_map]
-  have hcomp : (eval z).comp C = RingHom.id F := by
-    ext c
-    simp
-  rw [hcomp, MvPolynomial.map_id]
-
-private lemma eval_eq_zero_of_pencil_eq {F I : Type} [Field F] [Fintype I] {d k : ℕ}
-    (f : MvPolynomial I F) (r : I → Fin (k + 1)) (z : Params d r → F)
-    (h : pencil (products r z) = f) :
-    ∀ g ∈ testIdeal f d r, eval z g = 0 := by
-  intro g hg
-  rw [testIdeal] at hg
-  refine Submodule.span_induction ?_ ?_ ?_ ?_ hg
-  · rintro _ ⟨m, _, rfl⟩
-    rw [← coeff_map, map_eval_discrepancy, h, sub_self, coeff_zero]
-  · simp
-  · intro x y _ _ hx hy
-    simp [hx, hy]
-  · intro a x _ hx
-    simp [hx]
-
-private lemma pencil_eq_of_eval_eq_zero {F I : Type} [Field F] [Fintype I] {d k : ℕ}
-    (f : MvPolynomial I F) (r : I → Fin (k + 1)) (z : Params d r → F)
-    (h : ∀ g ∈ testIdeal f d r, eval z g = 0) :
-    pencil (products r z) = f := by
-  rw [← sub_eq_zero, ← map_eval_discrepancy f r z]
-  ext m
-  rw [coeff_map, coeff_zero]
-  by_cases hm : m ∈ (discrepancy f d r).support
-  · exact h _ (Ideal.subset_span ⟨m, hm, rfl⟩)
-  · simp [notMem_support_iff.mp hm]
-
-private lemma exists_factorization {F : Type} [Field F] {d : ℕ} (M : Sq d F) :
-    ∃ (B : Matrix (Fin d) (Fin M.rank) F) (C : Matrix (Fin M.rank) (Fin d) F),
-      B * C = M := by
-  let e : Module.Basis (Fin M.rank) F (LinearMap.range M.mulVecLin) :=
-    Module.finBasis F (LinearMap.range M.mulVecLin)
-  refine ⟨Matrix.of fun a j => (e j).val a,
-    Matrix.of fun j b => e.repr ⟨M.mulVec (Pi.single b 1), ⟨Pi.single b 1, rfl⟩⟩ j, ?_⟩
+lemma eval_products {I F : Type} [Fintype I] [Field F] {d k : ℕ} (r : I → Fin (k+1))
+    (z : Params d r → F) (i : I) :
+    (products r X i).map (eval z) = products r z i := by
   ext a b
-  have hrepr := congrArg (fun v : LinearMap.range M.mulVecLin => v.val a)
-    (e.sum_repr ⟨M.mulVec (Pi.single b 1), ⟨Pi.single b 1, rfl⟩⟩)
-  simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, Finset.sum_apply,
-    Pi.smul_apply, smul_eq_mul] at hrepr
-  rw [Matrix.mul_apply]
-  calc ∑ j : Fin M.rank, (e j).val a *
-          e.repr ⟨M.mulVec (Pi.single b 1), ⟨Pi.single b 1, rfl⟩⟩ j
-      = ∑ j : Fin M.rank,
-          e.repr ⟨M.mulVec (Pi.single b 1), ⟨Pi.single b 1, rfl⟩⟩ j * (e j).val a :=
-          Finset.sum_congr rfl fun j _ => mul_comm _ _
-    _ = M.mulVec (Pi.single b 1) a := hrepr
-    _ = M a b := by simp [Matrix.mulVec_single, Matrix.col_apply]
+  simp [products, Matrix.mul_apply, Matrix.map_apply, map_sum]
+
+lemma map_disc {I F : Type} [Fintype I] [Field F] {d k : ℕ} (f : MvPolynomial I F)
+    (r : I → Fin (k+1)) (z : Params d r → F) :
+    MvPolynomial.map (eval z) (discrepancy f d r) = pencil (products r z) - f := by
+  unfold discrepancy
+  rw [map_sub, map_pencil, MvPolynomial.map_map]
+  simp only [eval_products]
+  rw [show (eval z).comp C = RingHom.id F from RingHom.ext fun a => eval_C a, MvPolynomial.map_id]
+
+lemma zero_iff {I F : Type} [Fintype I] [Field F] {d k : ℕ} (f : MvPolynomial I F)
+    (r : I → Fin (k+1)) (z : Params d r → F) :
+    (∀ q ∈ testIdeal f d r, eval z q = 0) ↔
+      MvPolynomial.map (eval z) (discrepancy f d r) = 0 := by
+  constructor
+  · intro h
+    ext m
+    rw [coeff_map, coeff_zero]
+    by_cases hm : m ∈ (discrepancy f d r).support
+    · exact h _ (Ideal.subset_span ⟨m, hm, rfl⟩)
+    · rw [notMem_support_iff.1 hm, map_zero]
+  · intro h q hq
+    have hle : testIdeal f d r ≤ RingHom.ker (eval z) := by
+      unfold testIdeal
+      rw [Ideal.span_le]
+      rintro _ ⟨m, -, rfl⟩
+      rw [SetLike.mem_coe, RingHom.mem_ker, ← coeff_map, h, coeff_zero]
+    exact hle hq
+
+lemma factor {F : Type} [Field F] {d : ℕ} (M : Sq d F) :
+    ∃ (B : Matrix (Fin d) (Fin M.rank) F) (C : Matrix (Fin M.rank) (Fin d) F), M = B * C := by
+  classical
+  obtain ⟨V, U, e, hV, hU, h⟩ := M.exists_rank_normal_form
+  let P : Matrix (Fin d) (Fin M.rank) F := fun a j => if e a = Sum.inl j then 1 else 0
+  let Q : Matrix (Fin M.rank) (Fin d) F := fun j b => if e b = Sum.inl j then 1 else 0
+  have hPQ : (Matrix.fromBlocks 1 0 0 0 : Matrix _ _ F).submatrix e e = P * Q := by
+    ext a b
+    rw [Matrix.mul_apply, Matrix.submatrix_apply]
+    simp only [P, Q]
+    rcases ha : e a with j | j <;> rcases hb : e b with l | l <;>
+      simp [ha, hb, eq_comm, Matrix.fromBlocks, Matrix.one_apply, Finset.sum_ite_eq, Finset.sum_ite_eq']
+  have hV' := (Matrix.isUnit_iff_isUnit_det V).1 hV
+  have hU' := (Matrix.isUnit_iff_isUnit_det U).1 hU
+  refine ⟨V⁻¹ * P, Q * U⁻¹, ?_⟩
+  have : M = V⁻¹ * (V * M * U) * U⁻¹ := by
+    rw [Matrix.mul_assoc V, ← Matrix.mul_assoc V⁻¹, Matrix.nonsing_inv_mul _ hV', Matrix.one_mul,
+      Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hU', Matrix.mul_one]
+  refine this.trans ?_
+  rw [h, hPQ]
+  simp only [Matrix.mul_assoc]
 
 end OMA.P_mo_414492
 
+open OMA.S_mo_414492 OMA.P_mo_414492 MvPolynomial in
+/-- Rank-at-most-k matrices are exactly products of d×r and r×d matrices (rank normal form), and by the weak Nullstellensatz the test ideal is proper iff such factor entries realize the pencil. -/
 theorem OMA.solution : type_of% @OMA.S_mo_414492.main := by
   intro F I _ _ _ f d k
   constructor
-  · rintro ⟨A, hrank, hpencil⟩
-    let r : I → Fin (k + 1) := fun i => ⟨(A i).rank, Nat.lt_succ_of_le (hrank i)⟩
-    have hfac : ∀ i : I, ∃ (B : Matrix (Fin d) (Fin (r i).val) F)
-        (C : Matrix (Fin (r i).val) (Fin d) F), B * C = A i :=
-      fun i => OMA.P_mo_414492.exists_factorization (A i)
-    choose B C hBC using hfac
+  · rintro ⟨A, hA, hf⟩
+    choose B C hBC using fun i => factor (A i)
+    let r : I → Fin (k+1) := fun i => ⟨(A i).rank, Nat.lt_succ_of_le (hA i)⟩
     let z : Params d r → F := fun p =>
-      match p.2 with
-      | .inl (a, j) => B p.1 a j
-      | .inr (j, b) => C p.1 j b
-    have hprod : products r z = A := by
-      funext i
-      ext a b
-      have hi := congrFun (congrFun (hBC i) a) b
-      simpa [products, z, Matrix.mul_apply] using hi
+      match p with
+      | ⟨i, Sum.inl (a, j)⟩ => B i a j
+      | ⟨i, Sum.inr (j, b)⟩ => C i j b
+    have hp : ∀ i, products r z i = A i := by
+      intro i
+      rw [hBC i]
+      rfl
     refine ⟨r, fun h1 => ?_⟩
-    have h0 := OMA.P_mo_414492.eval_eq_zero_of_pencil_eq f r z (by rw [hprod, hpencil]) 1 h1
-    simp at h0
-  · rintro ⟨r, hnot⟩
-    have hne : testIdeal f d r ≠ ⊤ := fun htop => hnot (htop.symm ▸ Submodule.mem_top)
-    obtain ⟨M, hMmax, hle⟩ := Ideal.exists_le_maximal (testIdeal f d r) hne
-    obtain ⟨z, hz⟩ := MvPolynomial.eq_vanishingIdeal_singleton_of_isMaximal F hMmax
-    have heval : ∀ g ∈ testIdeal f d r, eval z g = 0 := by
-      intro g hg
-      have hgM : g ∈ MvPolynomial.vanishingIdeal F {z} := hz ▸ hle hg
-      simpa [MvPolynomial.mem_vanishingIdeal_singleton_iff] using hgM
-    refine ⟨products r z, fun i => ?_, OMA.P_mo_414492.pencil_eq_of_eval_eq_zero f r z heval⟩
-    exact (Matrix.rank_mul_le_left _ _).trans
-      ((Matrix.rank_le_card_width _).trans (by
-        simpa [Fintype.card_fin] using Nat.le_of_lt_succ (r i).isLt))
+    have h0 : MvPolynomial.map (eval z) (discrepancy f d r) = 0 := by
+      rw [map_disc, show products r z = A from funext hp, hf, sub_self]
+    have := (zero_iff f r z).2 h0 1 h1
+    simp at this
+  · rintro ⟨r, hr⟩
+    have hne : (zeroLocus F (testIdeal f d r)).Nonempty := by
+      by_contra hc
+      rw [Set.not_nonempty_iff_eq_empty] at hc
+      have h1 := vanishingIdeal_zeroLocus_eq_radical (K := F) (testIdeal f d r)
+      rw [hc, vanishingIdeal_empty, eq_comm, Ideal.radical_eq_top] at h1
+      exact hr (h1 ▸ Submodule.mem_top)
+    obtain ⟨z, hz⟩ := hne
+    rw [mem_zeroLocus_iff] at hz
+    have h0 := (zero_iff f r z).1 (fun q hq => by simpa [coe_aeval_eq_eval] using hz q hq)
+    rw [map_disc, sub_eq_zero] at h0
+    refine ⟨products r z, fun i => ?_, h0⟩
+    exact (Matrix.rank_mul_le_left _ _).trans ((Matrix.rank_le_width _).trans (Fin.is_le _))

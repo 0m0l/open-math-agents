@@ -1,157 +1,96 @@
 import OMAStatements.S_mo_489206
 
+namespace OMA.P_mo_489206
 open OMA.S_mo_489206
 
-namespace OMA.P_mo_489206
-
-private def proj {n : ℕ} (R : Type) [CommRing R] (a : Fin n → ℕ) (i : Node n) :
-    V R a →ₗ[R] block R a i where
-  toFun x :=
-    ⟨fun t => if i.l ≤ t ∧ t ≤ i.r then x t else 0, by
-      intro t ht
-      simp [ht]⟩
-  map_add' x y := by
-    ext t
-    by_cases ht : i.l ≤ t ∧ t ≤ i.r <;> simp [ht]
-  map_smul' c x := by
-    ext t
-    by_cases ht : i.l ≤ t ∧ t ≤ i.r <;> simp [ht]
-
-private lemma proj_subtype {n : ℕ} (R : Type) [CommRing R] (a : Fin n → ℕ) (i : Node n)
-    (y : block R a i) : proj R a i ((block R a i).subtype y) = y := by
-  ext t k
-  by_cases ht : i.l ≤ t ∧ t ≤ i.r
-  · change (if i.l ≤ t ∧ t ≤ i.r then y.val t else 0) k = y.val t k
-    simp [ht]
-  · change (if i.l ≤ t ∧ t ≤ i.r then y.val t else 0) k = y.val t k
-    simp [ht, y.property t ht]
-
-private lemma subtype_proj_of_mem {n : ℕ} (R : Type) [CommRing R] (a : Fin n → ℕ) (i : Node n)
-    {x : V R a} (hx : x ∈ block R a i) :
-    (block R a i).subtype (proj R a i x) = x := by
-  ext t k
-  by_cases ht : i.l ≤ t ∧ t ≤ i.r
-  · change (if i.l ≤ t ∧ t ≤ i.r then x t else 0) k = x t k
-    simp [ht]
-  · change (if i.l ≤ t ∧ t ≤ i.r then x t else 0) k = x t k
-    simp [ht, hx t ht]
-
-private lemma frame_map_iff {n : ℕ} (R : Type) [CommRing R] (a : Fin n → ℕ) (i : Node n)
-    (d : ℕ) (U : Submodule R (block R a i)) :
-    Frame R d U ↔ Frame R d (U.map (block R a i).subtype) := by
+lemma frame_map {R M N : Type} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+    [Module R N] (e : M →ₗ[R] N) (p : N →ₗ[R] M) (hpe : ∀ y, p (e y) = y) (d : ℕ)
+    (S : Submodule R M) : Frame R d S ↔ Frame R d (S.map e) := by
   constructor
-  · rintro ⟨u, q, hqu, hmem⟩
-    refine ⟨(block R a i).subtype.comp u, q.comp (proj R a i), ?_, ?_⟩
-    · intro x
-      change q (proj R a i ((block R a i).subtype (u x))) = x
-      rw [proj_subtype, hqu]
-    · intro y
-      constructor
-      · rintro ⟨z, hz, rfl⟩
-        rcases (hmem z).mp hz with ⟨x, rfl⟩
-        exact ⟨x, rfl⟩
-      · rintro ⟨x, rfl⟩
-        exact ⟨u x, (hmem (u x)).mpr ⟨x, rfl⟩, rfl⟩
-  · rintro ⟨u, q, hqu, hmem⟩
-    have hu_mem : ∀ x, u x ∈ block R a i := by
+  · rintro ⟨u, q, h1, h2⟩
+    refine ⟨e ∘ₗ u, q ∘ₗ p, fun x => by simp [hpe, h1], fun y => ?_⟩
+    simp only [Submodule.mem_map, h2, LinearMap.comp_apply]
+    constructor
+    · rintro ⟨_, ⟨x, rfl⟩, rfl⟩; exact ⟨x, rfl⟩
+    · rintro ⟨x, rfl⟩; exact ⟨_, ⟨x, rfl⟩, rfl⟩
+  · rintro ⟨u, q, h1, h2⟩
+    have hu : ∀ x, e (p (u x)) = u x := by
       intro x
-      rcases (hmem (u x)).mpr ⟨x, rfl⟩ with ⟨z, _, hz⟩
-      rw [← hz]
-      exact z.property
-    refine ⟨(proj R a i).comp u, q.comp (block R a i).subtype, ?_, ?_⟩
-    · intro x
-      change q ((block R a i).subtype (proj R a i (u x))) = x
-      rw [subtype_proj_of_mem R a i (hu_mem x), hqu]
-    · intro y
-      constructor
-      · intro hy
-        have hy' : (block R a i).subtype y ∈ U.map (block R a i).subtype := ⟨y, hy, rfl⟩
-        rcases (hmem _).mp hy' with ⟨x, hx⟩
-        refine ⟨x, ?_⟩
-        change proj R a i (u x) = y
-        rw [hx, proj_subtype]
-      · rintro ⟨x, hx⟩
-        have hux : u x = (block R a i).subtype y := by
-          rw [← subtype_proj_of_mem R a i (hu_mem x)]
-          exact congrArg (block R a i).subtype hx
-        have hy' : (block R a i).subtype y ∈ U.map (block R a i).subtype :=
-          (hmem _).mpr ⟨x, hux⟩
-        rcases hy' with ⟨z, hz, hz_eq⟩
-        have : z = y := Subtype.ext hz_eq
-        rwa [← this]
+      obtain ⟨s, -, hs⟩ := (h2 (u x)).2 ⟨x, rfl⟩
+      rw [← hs, hpe]
+    refine ⟨p ∘ₗ u, q ∘ₗ e, fun x => by simp [hu, h1], fun y => ?_⟩
+    simp only [LinearMap.comp_apply]
+    constructor
+    · intro hy
+      obtain ⟨x, hx⟩ := (h2 (e y)).1 ⟨y, hy, rfl⟩
+      exact ⟨x, by rw [hx, hpe]⟩
+    · rintro ⟨x, rfl⟩
+      obtain ⟨s, hs, hs'⟩ := (h2 (u x)).2 ⟨x, rfl⟩
+      rw [← hs', hpe]
+      exact hs
 
-private lemma quiverGrass_iff_arrayLocus {n : ℕ} (R : Type) [CommRing R] (a : Fin n → ℕ)
-    (U : Diagram R a) :
-    QuiverGrass R a U ↔ ArrayLocus R a (ambient R a U) := by
+variable {n : ℕ} (R : Type) [CommRing R] (a : Fin n → ℕ)
+
+noncomputable def proj (i : Node n) : V R a →ₗ[R] block R a i :=
+  LinearMap.codRestrict (block R a i)
+    (LinearMap.pi fun t => if h : (i.l ≤ t ∧ t ≤ i.r) then LinearMap.proj t else 0)
+    (fun x t ht => by simp [ht])
+
+lemma proj_sub (i : Node n) (y : block R a i) : proj R a i ((block R a i).subtype y) = y := by
+  apply Subtype.ext
+  funext t
+  by_cases ht : i.l ≤ t ∧ t ≤ i.r
+  · simp [proj, ht]
+  · simp [proj, ht, y.2 t ht]
+
+lemma qg_iff (U : Diagram R a) : QuiverGrass R a U ↔ ArrayLocus R a (ambient R a U) := by
   constructor
-  · rintro ⟨hframe, harrow⟩
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro i
-      exact (frame_map_iff R a i (size a i) (U i)).mp (hframe i)
-    · intro i j h y hy
-      rcases hy with ⟨x, hx, rfl⟩
-      exact ⟨arrowMap R a h x, harrow i j h x hx, rfl⟩
-    · intro i _ y hy t ht
-      rcases hy with ⟨x, _, rfl⟩
-      exact x.property t (fun hc => not_lt_of_ge hc.2 ht)
-    · intro i _ y hy t ht
-      rcases hy with ⟨x, _, rfl⟩
-      exact x.property t (fun hc => not_lt_of_ge hc.1 ht)
-  · rintro ⟨hframe, harrow, _, _⟩
-    refine ⟨?_, ?_⟩
-    · intro i
-      exact (frame_map_iff R a i (size a i) (U i)).mpr (hframe i)
-    · intro i j h x hx
-      have hmem : (block R a i).subtype x ∈ ambient R a U j :=
-        harrow i j h ⟨x, hx, rfl⟩
-      rcases hmem with ⟨z, hz, hz_eq⟩
-      have : z = arrowMap R a h x := Subtype.ext hz_eq
-      rwa [← this]
+  · rintro ⟨hF, hA⟩
+    refine ⟨fun i => (frame_map _ _ (proj_sub R a i) _ _).1 (hF i), fun i j h => ?_,
+      fun i _ x hx t ht => ?_, fun i _ x hx t ht => ?_⟩
+    · rintro _ ⟨y, hy, rfl⟩
+      exact ⟨_, hA i j h y hy, rfl⟩
+    · obtain ⟨y, -, rfl⟩ := hx
+      exact y.2 t (fun h => absurd h.2 (not_le.2 ht))
+    · obtain ⟨y, -, rfl⟩ := hx
+      exact y.2 t (fun h => absurd h.1 (not_le.2 ht))
+  · rintro ⟨hF, hM, -, -⟩
+    refine ⟨fun i => (frame_map _ _ (proj_sub R a i) _ _).2 (hF i), fun i j h x hx => ?_⟩
+    obtain ⟨y, hy, hy'⟩ := hM i j h ⟨x, hx, rfl⟩
+    have : y = arrowMap R a h x := Subtype.ext hy'
+    rw [← this]; exact hy
 
-private lemma le_block_of_arrayLocus {n : ℕ} (R : Type) [CommRing R] (a : Fin n → ℕ)
-    {W : Node n → Submodule R (V R a)} (hW : ArrayLocus R a W) (i : Node n) :
+lemma support (W : Node n → Submodule R (V R a)) (hW : ArrayLocus R a W) (i : Node n) :
     W i ≤ block R a i := by
   intro x hx t ht
-  have hpos : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) i.l.isLt
-  by_cases htl : t < i.l
-  · let j : Node n :=
-      ⟨i.l, ⟨n - 1, Nat.sub_lt hpos Nat.one_pos⟩,
-        Nat.lt_of_lt_of_le i.lt (Nat.le_sub_one_of_lt i.r.isLt)⟩
-    have hij : Arrow i j := ⟨le_rfl, Nat.le_sub_one_of_lt i.r.isLt⟩
-    have hjr : j.r.val + 1 = n := Nat.sub_add_cancel hpos
-    exact hW.2.2.2 j hjr x (hW.2.1 i j hij hx) t htl
-  · have htr : i.r < t := lt_of_not_ge fun hle => ht ⟨le_of_not_gt htl, hle⟩
-    let j : Node n :=
-      ⟨⟨0, hpos⟩, i.r,
-        by
-          show 0 < i.r.val
-          exact Nat.lt_of_le_of_lt (Nat.zero_le _) i.lt⟩
-    have hij : Arrow i j := ⟨Nat.zero_le _, le_rfl⟩
-    exact hW.2.2.1 j rfl x (hW.2.1 i j hij hx) t htr
+  have hlr : i.l.val < i.r.val := i.lt
+  have hn : i.r.val < n := i.r.isLt
+  rcases not_and_or.1 ht with h | h
+  · rw [not_le] at h
+    let j : Node n := ⟨i.l, ⟨n - 1, by omega⟩, by
+      show i.l.val < n - 1; omega⟩
+    have hij : Arrow i j := ⟨le_rfl, by show i.r.val ≤ n - 1; omega⟩
+    exact hW.2.2.2 j (by show n - 1 + 1 = n; omega) x (hW.2.1 i j hij hx) t h
+  · rw [not_le] at h
+    let j : Node n := ⟨⟨0, by omega⟩, i.r, by show 0 < i.r.val; omega⟩
+    have hij : Arrow i j := ⟨by show 0 ≤ i.l.val; omega, le_rfl⟩
+    exact hW.2.2.1 j rfl x (hW.2.1 i j hij hx) t h
 
 end OMA.P_mo_489206
 
+open OMA.S_mo_489206 OMA.P_mo_489206 in
+/-- Pushing subrepresentations into the ambient space along the injective block inclusions (with the coordinate projection as left inverse) preserves frames and inclusions; the boundary conditions force each W i into its block, so comap gives the unique preimage. -/
 theorem OMA.solution : type_of% @OMA.S_mo_489206.main := by
   intro n R _ a
-  constructor
-  · intro U
-    exact OMA.P_mo_489206.quiverGrass_iff_arrayLocus R a U
-  · intro W hW
-    let U : Diagram R a := fun i => (W i).comap (block R a i).subtype
-    have h_amb : ambient R a U = W := by
-      funext i
-      ext x
-      constructor
-      · rintro ⟨z, hz, rfl⟩
-        exact hz
-      · intro hx
-        have hxb : x ∈ block R a i := OMA.P_mo_489206.le_block_of_arrayLocus R a hW i hx
-        exact ⟨⟨x, hxb⟩, hx, rfl⟩
-    refine ⟨U, ⟨?_, h_amb⟩, ?_⟩
-    · exact (OMA.P_mo_489206.quiverGrass_iff_arrayLocus R a U).mpr (by rwa [h_amb])
-    · rintro U' ⟨_, hU'_amb⟩
-      funext i
-      have hi : (U' i).map (block R a i).subtype = (U i).map (block R a i).subtype := by
-        change ambient R a U' i = ambient R a U i
-        rw [hU'_amb, h_amb]
-      exact Submodule.map_injective_of_injective (block R a i).subtype_injective hi
+  refine ⟨qg_iff R a, fun W hW => ?_⟩
+  let U : Diagram R a := fun i => (W i).comap (block R a i).subtype
+  have hU : ambient R a U = W := by
+    funext i
+    show ((W i).comap (block R a i).subtype).map (block R a i).subtype = W i
+    rw [Submodule.map_comap_eq, Submodule.range_subtype]
+    exact inf_eq_right.2 (support R a W hW i)
+  refine ⟨U, ⟨(qg_iff R a U).2 (hU ▸ hW), hU⟩, ?_⟩
+  rintro U' ⟨-, hU'⟩
+  funext i
+  apply Submodule.map_injective_of_injective (block R a i).injective_subtype
+  exact (congrFun hU' i).trans (congrFun hU i).symm
