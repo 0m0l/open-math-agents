@@ -1,266 +1,318 @@
 import OMAStatements.S_mo_385568
-import Mathlib
 
-namespace OMA.MO385568
+/-!
+Proof for MathOverflow 385568. The example is the suspension flow with constant roof 1 over
+the two-sided fair-coin Bernoulli shift, written on `(ℤ → Bool) × ℝ`: a point `(ω, u)` moves
+its phase `u` at unit speed inside its unit strip `[⌊u⌋, ⌊u⌋ + 1)`, and the sequence `ω` is
+shifted once each time the phase wraps around. The invariant probability is the fair-coin
+measure times Lebesgue measure on `[0, 1)`.
+* Measure preservation: integer times act by the shift (product-measure reindexing); a time
+  `r` in `[0, 1)` cuts `[0, 1)` at `1 - r` and moves the two pieces by translations.
+* Entropy: the time-one map is the shift times the identity, and the partition by the zeroth
+  coin gives `2ⁿ` cylinder cells of measure `2⁻ⁿ`, so the join entropy is `n log 2`.
+* No mixing: the set `A` where the fractional phase is below `1/2` is sent to its complement
+  by time `1/2` and fixed by integer times, so any invariant probability gives `A` mass `1/2`
+  and the correlation along integer times stays at `1/2`, not `1/4`.
+-/
 
-open OMA.S_mo_385568
+namespace MO385568
+open MeasureTheory Filter Topology OMA.S_mo_385568
 
-open OMA.S_mo_385568
+abbrev Ω := ℤ → Bool
 
-open MeasureTheory Filter Topology
-open OMA.S_mo_385568
-theorem main' : 
-    ∃ (X : Type) (_ : MeasurableSpace X) (μ : Measure X) (T : ℝ → X → X),
+def shiftBy (n : ℤ) (ω : Ω) : Ω := fun i => ω (i + n)
+
+lemma shiftBy_shiftBy (m n : ℤ) (ω : Ω) : shiftBy m (shiftBy n ω) = shiftBy (n + m) ω := by
+  funext i; simp only [shiftBy]; congr 1; ring
+
+lemma shiftBy_zero : shiftBy 0 = id := by funext ω i; simp [shiftBy]
+
+lemma measurable_shiftBy (n : ℤ) : Measurable (shiftBy n) :=
+  measurable_pi_lambda _ fun i => measurable_pi_apply (i + n)
+
+noncomputable def coin : Measure Bool := (2:ENNReal)⁻¹ • Measure.count
+
+lemma coin_singleton (b : Bool) : coin {b} = 2⁻¹ := by
+  simp [coin]
+
+instance : IsProbabilityMeasure coin := by
+  constructor
+  have : (Set.univ : Set Bool) = {true} ∪ {false} := by ext b; cases b <;> simp
+  rw [this, measure_union (by simp) (measurableSet_singleton _), coin_singleton, coin_singleton]
+  exact ENNReal.inv_two_add_inv_two
+
+noncomputable def bern : Measure Ω := Measure.infinitePi (fun _ : ℤ => coin)
+
+instance : IsProbabilityMeasure bern := by unfold bern; infer_instance
+
+lemma map_shiftBy (n : ℤ) : bern.map (shiftBy n) = bern := by
+  have h := Measure.infinitePi_map_piCongrLeft (fun _ : ℤ => coin) (Equiv.addRight n).symm
+  have e : (MeasurableEquiv.piCongrLeft (fun _ : ℤ => Bool) (Equiv.addRight n).symm : Ω → Ω)
+      = shiftBy n := by
+    funext ω i
+    simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast, shiftBy]
+  rw [e] at h
+  exact h
+
+lemma mp_shiftBy (n : ℤ) : MeasurePreserving (shiftBy n) bern bern :=
+  ⟨measurable_shiftBy n, map_shiftBy n⟩
+
+noncomputable def lam : Measure ℝ := volume.restrict (Set.Ico (0:ℝ) 1)
+
+instance : IsProbabilityMeasure lam := ⟨by simp [lam]⟩
+
+noncomputable def μ0 : Measure (Ω × ℝ) := bern.prod lam
+
+noncomputable def flow (t : ℝ) (x : Ω × ℝ) : Ω × ℝ :=
+  (shiftBy (⌊x.2 + t⌋ - ⌊x.2⌋) x.1, (⌊x.2⌋ : ℝ) + Int.fract (x.2 + t))
+
+lemma flow_zero : flow 0 = id := by
+  funext x
+  simp [flow, shiftBy_zero, Int.floor_add_fract]
+
+lemma flow_add (s t : ℝ) : flow (s + t) = flow s ∘ flow t := by
+  funext x
+  obtain ⟨ω, u⟩ := x
+  simp only [flow, Function.comp]
+  have h1 : ⌊(⌊u⌋ : ℝ) + Int.fract (u + t)⌋ = ⌊u⌋ := by
+    rw [Int.floor_intCast_add, Int.floor_fract, add_zero]
+  have key : (⌊u⌋ : ℝ) + Int.fract (u + t) + s = (u + (s + t)) + ((⌊u⌋ - ⌊u + t⌋ : ℤ) : ℝ) := by
+    rw [Int.fract]; push_cast; ring
+  rw [h1, key, Int.floor_add_intCast, Int.fract_add_intCast, shiftBy_shiftBy]
+  congr 2
+  ring
+
+lemma flow_int (n : ℤ) (x : Ω × ℝ) : flow n x = (shiftBy n x.1, x.2) := by
+  simp only [flow, Int.floor_add_intCast, Int.fract_add_intCast, Int.floor_add_fract]
+  congr 2
+  ring
+
+lemma flow_nat (n : ℕ) (x : Ω × ℝ) : flow n x = (shiftBy n x.1, x.2) := by
+  have := flow_int n x
+  simpa using this
+
+lemma measurable_flow (t : ℝ) : Measurable (flow t) := by
+  have hk : Measurable (fun u : ℝ => ⌊u + t⌋ - ⌊u⌋) :=
+    (measurable_of_countable (fun p : ℤ × ℤ => p.1 - p.2)).comp
+      ((Int.measurable_floor.comp (measurable_id.add_const t)).prodMk Int.measurable_floor)
+  have hF : Measurable (fun p : Ω × ℤ => shiftBy p.2 p.1) :=
+    measurable_from_prod_countable_left (fun n => measurable_shiftBy n)
+  refine Measurable.prodMk ?_ ?_
+  · exact hF.comp (measurable_fst.prodMk (hk.comp measurable_snd))
+  · exact ((measurable_of_countable (Int.cast : ℤ → ℝ)).comp
+      (Int.measurable_floor.comp measurable_snd)).add ((measurable_snd.add_const t).fract)
+
+lemma ae_snd_mem {S : Set ℝ} (hS : MeasurableSet S) :
+    ∀ᵐ x ∂(bern.prod (volume.restrict S)), x.2 ∈ S := by
+  rw [ae_iff]
+  have : {x : Ω × ℝ | ¬ x.2 ∈ S} = Set.univ ×ˢ Sᶜ := by ext x; simp
+  rw [this, Measure.prod_prod, Measure.restrict_apply' hS]
+  simp
+
+lemma map_translate (a b r : ℝ) :
+    (volume.restrict (Set.Ico a b)).map (· + r) = volume.restrict (Set.Ico (a + r) (b + r)) := by
+  have h := Measure.restrict_map (μ := (volume : Measure ℝ)) (measurable_add_const r)
+    (measurableSet_Ico (a := a + r) (b := b + r))
+  rw [map_add_right_eq_self] at h
+  have hp : (fun x : ℝ => x + r) ⁻¹' Set.Ico (a + r) (b + r) = Set.Ico a b := by
+    ext x; simp only [Set.mem_preimage, Set.mem_Ico]; constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
+  rw [hp] at h
+  exact h.symm
+
+lemma mp_flow_frac (r : ℝ) (h0 : 0 ≤ r) (h1 : r < 1) : MeasurePreserving (flow r) μ0 μ0 := by
+  refine ⟨measurable_flow r, ?_⟩
+  have split1 : lam = volume.restrict (Set.Ico 0 (1 - r)) + volume.restrict (Set.Ico (1 - r) 1) := by
+    rw [lam, ← Measure.restrict_union (Set.Ico_disjoint_Ico_same) measurableSet_Ico,
+      Set.Ico_union_Ico_eq_Ico (by linarith) (by linarith)]
+  have split2 : lam = volume.restrict (Set.Ico 0 r) + volume.restrict (Set.Ico r 1) := by
+    rw [lam, ← Measure.restrict_union (Set.Ico_disjoint_Ico_same) measurableSet_Ico,
+      Set.Ico_union_Ico_eq_Ico (by linarith) (by linarith)]
+  have A1 : (bern.prod (volume.restrict (Set.Ico 0 (1 - r)))).map (flow r)
+      = bern.prod (volume.restrict (Set.Ico r 1)) := by
+    have hae : flow r =ᵐ[bern.prod (volume.restrict (Set.Ico 0 (1 - r)))]
+        Prod.map id (· + r) := by
+      filter_upwards [ae_snd_mem (measurableSet_Ico (a := (0:ℝ)) (b := 1 - r))] with x hx
+      obtain ⟨ω, u⟩ := x
+      simp only [Set.mem_Ico] at hx
+      have f0 : ⌊u⌋ = 0 := Int.floor_eq_zero_iff.mpr ⟨hx.1, by linarith⟩
+      have f1 : ⌊u + r⌋ = 0 := Int.floor_eq_zero_iff.mpr ⟨by linarith, by linarith⟩
+      have f2 : Int.fract (u + r) = u + r := Int.fract_eq_self.mpr ⟨by linarith, by linarith⟩
+      simp [flow, f0, f1, f2, shiftBy_zero]
+    rw [Measure.map_congr hae, ← Measure.map_prod_map _ _ measurable_id (measurable_add_const r),
+      Measure.map_id, map_translate]
+    simp
+  have A2 : (bern.prod (volume.restrict (Set.Ico (1 - r) 1))).map (flow r)
+      = bern.prod (volume.restrict (Set.Ico 0 r)) := by
+    have hae : flow r =ᵐ[bern.prod (volume.restrict (Set.Ico (1 - r) 1))]
+        Prod.map (shiftBy 1) (· + (r - 1)) := by
+      filter_upwards [ae_snd_mem (measurableSet_Ico (a := 1 - r) (b := (1:ℝ)))] with x hx
+      obtain ⟨ω, u⟩ := x
+      simp only [Set.mem_Ico] at hx
+      have f0 : ⌊u⌋ = 0 := Int.floor_eq_zero_iff.mpr ⟨by linarith, hx.2⟩
+      have f1 : ⌊u + r⌋ = 1 := Int.floor_eq_iff.mpr ⟨by push_cast; linarith, by push_cast; linarith⟩
+      have f2 : Int.fract (u + r) = u + (r - 1) := by rw [Int.fract, f1]; push_cast; ring
+      simp [flow, f0, f1, f2]
+    rw [Measure.map_congr hae, ← Measure.map_prod_map _ _ (measurable_shiftBy 1)
+      (measurable_add_const (r - 1)), map_shiftBy, map_translate]
+    congr 2 <;> ring
+  conv_lhs => rw [μ0, split1, Measure.prod_add, Measure.map_add _ _ (measurable_flow r), A1, A2]
+  conv_rhs => rw [μ0, split2, Measure.prod_add]
+  rw [add_comm]
+
+lemma mp_flow_int (n : ℤ) : MeasurePreserving (flow n) μ0 μ0 := by
+  have : flow n = Prod.map (shiftBy n) id := funext fun x => flow_int n x
+  rw [this]
+  exact (mp_shiftBy n).prod (MeasurePreserving.id lam)
+
+lemma mp_flow (t : ℝ) : MeasurePreserving (flow t) μ0 μ0 := by
+  have h := flow_add (Int.fract t) (⌊t⌋ : ℝ)
+  rw [Int.fract_add_floor] at h
+  rw [h]
+  exact (mp_flow_frac _ (Int.fract_nonneg t) (Int.fract_lt_one t)).comp (mp_flow_int ⌊t⌋)
+
+lemma iter_flow_one (i : ℕ) (x : Ω × ℝ) : (flow 1)^[i] x = (shiftBy i x.1, x.2) := by
+  induction i generalizing x with
+  | zero => simp [shiftBy_zero]
+  | succ i ih =>
+    rw [Function.iterate_succ_apply, ih]
+    have := flow_int 1 x
+    simp only [Int.cast_one] at this
+    rw [this, shiftBy_shiftBy]
+    push_cast
+    rw [add_comm]
+
+def emb (n : ℕ) : Fin n ↪ ℤ := ⟨fun i => ((i : ℕ) : ℤ), Nat.cast_injective.comp Fin.val_injective⟩
+
+lemma emb_apply {n : ℕ} (i : Fin n) : emb n i = ((i : ℕ) : ℤ) := rfl
+
+lemma emb_eq {n : ℕ} {i j : Fin n} (h : ((i : ℕ) : ℤ) = ((j : ℕ) : ℤ)) : i = j :=
+  Fin.ext (Nat.cast_injective h)
+
+lemma cyl_measure (n : ℕ) (w : Fin n → Bool) :
+    bern {ω | ∀ i : Fin n, ω (i : ℤ) = w i} = (2⁻¹ : ENNReal) ^ n := by
+  classical
+  let t : ℤ → Set Bool := fun j => {b | ∀ i : Fin n, ((i : ℕ) : ℤ) = j → b = w i}
+  have hset : {ω : Ω | ∀ i : Fin n, ω (i : ℤ) = w i} =
+      Set.pi ((Finset.univ.map (emb n) : Finset ℤ) : Set ℤ) t := by
+    ext ω
+    simp only [Set.mem_setOf_eq, Set.mem_pi, Finset.coe_map, Finset.coe_univ, Set.image_univ,
+      Set.mem_range, emb_apply, t]
+    constructor
+    · rintro h j ⟨i, rfl⟩ i' hi'
+      rw [emb_eq hi']; exact h i
+    · intro h i
+      exact h _ ⟨i, rfl⟩ i rfl
+  have ht : ∀ i : Fin n, t ((i : ℕ) : ℤ) = {w i} := by
+    intro i
+    ext b
+    simp only [Set.mem_setOf_eq, Set.mem_singleton_iff, t]
+    constructor
+    · intro h; exact h i rfl
+    · rintro rfl i' hi'
+      rw [emb_eq hi']
+  rw [hset, bern, Measure.infinitePi_pi]
+  · rw [Finset.prod_map]
+    simp only [emb_apply, ht, coin_singleton, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  · intro j _; exact (Set.toFinite _).measurableSet
+
+instance : IsProbabilityMeasure μ0 := by unfold μ0; infer_instance
+
+lemma cell_eq (n : ℕ) (w : Fin n → Bool) :
+    {x : Ω × ℝ | ∀ i : Fin n, ((flow 1)^[(i : ℕ)] x).1 0 = w i}
+      = {ω : Ω | ∀ i : Fin n, ω (i : ℤ) = w i} ×ˢ Set.univ := by
+  ext x
+  simp [iter_flow_one, shiftBy]
+
+lemma joinEntropy_eq (n : ℕ) :
+    joinEntropy μ0 (flow 1) (fun x => x.1 0) n = n * Real.log 2 := by
+  unfold joinEntropy
+  have hc : ∀ w : Fin n → Bool,
+      μ0.real {x | ∀ i : Fin n, ((flow 1)^[(i : ℕ)] x).1 0 = w i} = (2⁻¹ : ℝ) ^ n := by
+    intro w
+    rw [Measure.real, cell_eq, μ0, Measure.prod_prod, cyl_measure, measure_univ, mul_one,
+      ENNReal.toReal_pow, ENNReal.toReal_inv, ENNReal.toReal_ofNat]
+  simp only [hc, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
+    Fintype.card_fin, nsmul_eq_mul, Real.negMulLog, Real.log_pow, Real.log_inv]
+  push_cast
+  have : (2:ℝ) ^ n * (2⁻¹ : ℝ) ^ n = 1 := by rw [← mul_pow]; norm_num
+  linear_combination (n * Real.log 2) * this
+
+lemma entropy_rate :
+    Tendsto (fun n : ℕ => joinEntropy μ0 (flow 1) (fun x => x.1 0) n / n) atTop
+      (𝓝 (Real.log 2)) := by
+  apply (tendsto_const_nhds (x := Real.log 2)).congr'
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have h : (n:ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  rw [joinEntropy_eq]; field_simp
+
+lemma fract_half (u : ℝ) : Int.fract (u + 1/2) < 1/2 ↔ 1/2 ≤ Int.fract u := by
+  have h0 := Int.fract_nonneg u
+  have h1 := Int.fract_lt_one u
+  by_cases h : Int.fract u < 1/2
+  · have e : Int.fract (u + 1/2) = Int.fract u + 1/2 :=
+      Int.fract_eq_iff.mpr ⟨by linarith, by linarith, ⌊u⌋, by rw [Int.fract]; ring⟩
+    rw [e]; constructor <;> intro <;> linarith
+  · have e : Int.fract (u + 1/2) = Int.fract u - 1/2 :=
+      Int.fract_eq_iff.mpr ⟨by linarith, by linarith, ⌊u⌋ + 1, by rw [Int.fract]; push_cast; ring⟩
+    rw [e]; constructor <;> intro <;> linarith
+
+def phaseA : Set (Ω × ℝ) := {x | Int.fract x.2 < 1/2}
+
+lemma measurableSet_phaseA : MeasurableSet phaseA :=
+  measurableSet_lt measurable_snd.fract measurable_const
+
+lemma pre_half : flow (1/2) ⁻¹' phaseA = phaseAᶜ := by
+  ext x
+  simp only [phaseA, flow, Set.mem_preimage, Set.mem_setOf_eq, Set.mem_compl_iff,
+    Int.fract_intCast_add, Int.fract_fract, fract_half, not_lt]
+
+lemma pre_nat (n : ℕ) : flow n ⁻¹' phaseA = phaseA := by
+  ext x
+  simp [phaseA, flow_nat]
+
+lemma no_mix (ν : Measure (Ω × ℝ)) [IsProbabilityMeasure ν]
+    (h : ∀ t, MeasurePreserving (flow t) ν ν) : ¬ IsMixing ν flow := by
+  intro hmix
+  have hA := measurableSet_phaseA
+  have e1 : ν.real phaseAᶜ = ν.real phaseA := by
+    rw [← pre_half]; exact (h (1/2)).measureReal_preimage hA.nullMeasurableSet
+  have e2 := measureReal_add_measureReal_compl (μ := ν) hA
+  have hu : ν.real Set.univ = 1 := by simp [Measure.real]
+  rw [hu] at e2
+  have half : ν.real phaseA = 1/2 := by linarith
+  have lim := (hmix phaseA phaseA hA hA).comp tendsto_natCast_atTop_atTop
+  have const : (fun t => ν.real (phaseA ∩ flow t ⁻¹' phaseA)) ∘ (Nat.cast : ℕ → ℝ)
+      = fun _ => ν.real phaseA := by
+    funext n; simp [Function.comp, pre_nat]
+  rw [const] at lim
+  have := tendsto_nhds_unique tendsto_const_nhds lim
+  rw [half] at this; norm_num at this
+
+lemma no_mix_region (S : Set (Ω × ℝ)) (hS : MeasurableSet S) (hinv : ∀ t, flow t ⁻¹' S = S)
+    (h0 : μ0 S ≠ 0) : ¬ IsMixing ((μ0 S)⁻¹ • μ0.restrict S) flow := by
+  have : IsProbabilityMeasure ((μ0 S)⁻¹ • μ0.restrict S) := by
+    constructor
+    rw [Measure.smul_apply, Measure.restrict_apply_univ, smul_eq_mul]
+    exact ENNReal.inv_mul_cancel h0 (measure_ne_top _ _)
+  apply no_mix
+  intro t
+  have := (mp_flow t).restrict_preimage hS
+  rw [hinv t] at this
+  exact this.smul_measure _
+
+theorem solution : ∃ (X : Type) (_ : MeasurableSpace X) (μ : Measure X) (T : ℝ → X → X),
     IsProbabilityMeasure μ ∧ IsMPFlow μ T ∧
     (∃ p : X → Bool, Measurable p ∧
       Tendsto (fun n : ℕ => joinEntropy μ (T 1) p n / n) atTop (𝓝 (Real.log 2))) ∧
     (∀ ν : Measure X, IsProbabilityMeasure ν → (∀ t, MeasurePreserving (T t) ν ν) →
       ¬ IsMixing ν T) ∧
     (∀ S : Set X, MeasurableSet S → (∀ t, T t ⁻¹' S = S) → μ S ≠ 0 →
-      ¬ IsMixing ((μ S)⁻¹ • μ.restrict S) T)
-    := by
-  have h2π : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-  obtain ⟨β, hβp, hβs⟩ : ∃ β : Measure Bool, IsProbabilityMeasure β ∧ ∀ b : Bool, β {b} = 2⁻¹ := by
-    refine ⟨(2 : ENNReal)⁻¹ • (Measure.dirac true + Measure.dirac false), ⟨?_⟩, ?_⟩
-    · rw [Measure.smul_apply, Measure.add_apply, measure_univ, measure_univ, smul_eq_mul, one_add_one_eq_two]
-      exact ENNReal.inv_mul_cancel (by norm_num) (by norm_num)
-    · intro b
-      cases b <;> simp
-  obtain ⟨P, hPp, hPpi, hPshift⟩ : ∃ P : Measure (ℝ → Bool), IsProbabilityMeasure P ∧
-      (∀ (s : Finset ℝ) (u : ℝ → Set Bool), P (Set.pi (↑s) u) = ∏ i ∈ s, β (u i)) ∧
-      ∀ t : ℝ, MeasurePreserving (fun ω : ℝ → Bool => fun y => ω (y + t)) P P := by
-    refine ⟨Measure.infinitePi (fun _ : ℝ => β), inferInstance,
-      fun s u => Measure.infinitePi_pi _ (fun _ _ => MeasurableSet.of_discrete), fun t => ?_⟩
-    have h := Measure.infinitePi_map_piCongrLeft (fun _ : ℝ => β) (Equiv.addRight t)
-    have hmp : MeasurePreserving (⇑(MeasurableEquiv.piCongrLeft (fun _ : ℝ => Bool) (Equiv.addRight t)))
-        (Measure.infinitePi fun _ : ℝ => β) (Measure.infinitePi fun _ : ℝ => β) :=
-      ⟨(MeasurableEquiv.piCongrLeft (fun _ : ℝ => Bool) (Equiv.addRight t)).measurable, h⟩
-    exact hmp.symm _
-  obtain ⟨m, hmp, hmt⟩ : ∃ m : Measure (AddCircle (2 * Real.pi)), IsProbabilityMeasure m ∧
-      ∀ c : AddCircle (2 * Real.pi), MeasurePreserving (fun s => s + c) m m :=
-    ⟨AddCircle.haarAddCircle, inferInstance, fun c => measurePreserving_add_right _ c⟩
-  obtain ⟨T, hT⟩ : ∃ T : ℝ → (ℝ → Bool) × AddCircle (2 * Real.pi) → (ℝ → Bool) × AddCircle (2 * Real.pi),
-      ∀ t x, T t x = (fun y => x.1 (y + t), x.2 + (t : AddCircle (2 * Real.pi))) :=
-    ⟨fun t x => (fun y => x.1 (y + t), x.2 + (t : AddCircle (2 * Real.pi))), fun _ _ => rfl⟩
-  have hsA : ∀ (θ : AddCircle (2 * Real.pi)) (t : ℝ), Real.Angle.sin (θ + (t : AddCircle (2 * Real.pi))) =
-      Real.Angle.sin θ * Real.cos t + Real.Angle.cos θ * Real.sin t := by
-    intro θ t
-    have h := Real.Angle.sin_add θ (t : Real.Angle)
-    rw [Real.Angle.sin_coe, Real.Angle.cos_coe] at h
-    exact h
-  have hcA : ∀ (θ : AddCircle (2 * Real.pi)) (t : ℝ), Real.Angle.cos (θ + (t : AddCircle (2 * Real.pi))) =
-      Real.Angle.cos θ * Real.cos t - Real.Angle.sin θ * Real.sin t := by
-    intro θ t
-    have h := Real.Angle.cos_add θ (t : Real.Angle)
-    rw [Real.Angle.sin_coe, Real.Angle.cos_coe] at h
-    exact h
-  have hcs : Continuous (fun θ : AddCircle (2 * Real.pi) => Real.Angle.sin θ) := Real.Angle.continuous_sin
-  have hcc : Continuous (fun θ : AddCircle (2 * Real.pi) => Real.Angle.cos θ) := Real.Angle.continuous_cos
-  have hpres : ∀ t, MeasurePreserving (T t) (P.prod m) (P.prod m) := by
-    intro t
-    have hTt : T t = Prod.map (fun ω : ℝ → Bool => fun y => ω (y + t))
-        (fun s : AddCircle (2 * Real.pi) => s + (t : AddCircle (2 * Real.pi))) := funext fun x => hT t x
-    rw [hTt]
-    exact (hPshift t).prod (hmt _)
-  have hblock : ∀ (n : ℕ) (w : Fin n → Bool),
-      P {ω | ∀ i : Fin n, ω ((i : ℕ) : ℝ) = w i} = (2⁻¹ : ENNReal) ^ n := by
-    intro n w
-    have hinj : Function.Injective (fun i : Fin n => ((i : ℕ) : ℝ)) :=
-      fun i j h => Fin.ext (Nat.cast_injective (R := ℝ) h)
-    have hset : {ω : ℝ → Bool | ∀ i : Fin n, ω ((i : ℕ) : ℝ) = w i} =
-        Set.pi (↑(Finset.univ.map ⟨fun i : Fin n => ((i : ℕ) : ℝ), hinj⟩))
-          (fun x => {b | ∀ i : Fin n, ((i : ℕ) : ℝ) = x → b = w i}) := by
-      ext ω
-      constructor
-      · refine fun h => Set.mem_pi.mpr fun x hx => ?_
-        obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hx)
-        show ∀ i : Fin n, ((i : ℕ) : ℝ) = ((j : ℕ) : ℝ) → ω ((j : ℕ) : ℝ) = w i
-        intro i hi
-        rw [← hi]
-        exact h i
-      · intro h i
-        exact (Set.mem_pi.mp h) ((i : ℕ) : ℝ)
-          (Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩)) i rfl
-    have hone : ∀ j : Fin n,
-        β {b : Bool | ∀ i : Fin n, ((i : ℕ) : ℝ) = ((j : ℕ) : ℝ) → b = w i} = 2⁻¹ := by
-      intro j
-      have hs : {b : Bool | ∀ i : Fin n, ((i : ℕ) : ℝ) = ((j : ℕ) : ℝ) → b = w i} = {w j} := by
-        ext b
-        constructor
-        · intro h
-          exact h j rfl
-        · intro h
-          show ∀ i : Fin n, ((i : ℕ) : ℝ) = ((j : ℕ) : ℝ) → b = w i
-          intro i hi
-          rw [Set.mem_singleton_iff.mp h, hinj hi]
-      rw [hs, hβs]
-    rw [hset, hPpi, Finset.prod_map]
-    calc _ = ∏ _j : Fin n, (2⁻¹ : ENNReal) := Finset.prod_congr rfl (fun j _ => hone j)
-      _ = 2⁻¹ ^ n := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  have hiter : ∀ (i : ℕ) (x : (ℝ → Bool) × AddCircle (2 * Real.pi)),
-      ((T 1)^[i] x).1 = fun y => x.1 (y + i) := by
-    intro i
-    induction i with
-    | zero =>
-      intro x
-      funext y
-      simp
-    | succ k ih =>
-      intro x
-      rw [Function.iterate_succ_apply', hT]
-      show (fun y => ((T 1)^[k] x).1 (y + 1)) = fun y => x.1 (y + ((k + 1 : ℕ) : ℝ))
-      rw [ih]
-      funext y
-      show x.1 (y + 1 + (k : ℝ)) = x.1 (y + ((k + 1 : ℕ) : ℝ))
-      have hk : y + 1 + (k : ℝ) = y + ((k + 1 : ℕ) : ℝ) := by
-        push_cast
-        ring
-      rw [hk]
-  have hE : ∀ (n : ℕ) (w : Fin n → Bool),
-      (P.prod m).real {x | ∀ i : Fin n, ((T 1)^[(i : ℕ)] x).1 0 = w i} = ((2 : ℝ)⁻¹) ^ n := by
-    intro n w
-    have hs : {x : (ℝ → Bool) × AddCircle (2 * Real.pi) | ∀ i : Fin n, ((T 1)^[(i : ℕ)] x).1 0 = w i} =
-        {ω : ℝ → Bool | ∀ i : Fin n, ω ((i : ℕ) : ℝ) = w i} ×ˢ (Set.univ : Set (AddCircle (2 * Real.pi))) := by
-      ext x
-      simp only [Set.mem_ofPred_eq, Set.mem_prod, Set.mem_univ, and_true, hiter, zero_add]
-    rw [measureReal_def, hs, Measure.prod_prod, hblock, measure_univ, mul_one, ENNReal.toReal_pow,
-      ENNReal.toReal_inv]
-    simp
-  have hent : ∀ n : ℕ, joinEntropy (P.prod m) (T 1)
-      (fun x : (ℝ → Bool) × AddCircle (2 * Real.pi) => x.1 0) n = n * Real.log 2 := by
-    intro n
-    have h2 : (2 : ℝ) ^ n * ((2 : ℝ)⁻¹) ^ n = 1 := by
-      rw [← mul_pow]
-      norm_num
-    simp only [joinEntropy, hE, Finset.sum_const, Finset.card_univ, Fintype.card_pi, Finset.prod_const,
-      Fintype.card_bool, Fintype.card_fin, nsmul_eq_mul, Real.negMulLog, Real.log_pow, Real.log_inv]
-    push_cast
-    linear_combination ((n : ℝ) * Real.log 2) * h2
-  have hnomix : ∀ ν : Measure ((ℝ → Bool) × AddCircle (2 * Real.pi)), IsProbabilityMeasure ν →
-      (∀ t, MeasurePreserving (T t) ν ν) → ¬ IsMixing ν T := by
-    intro ν hν hinv hmix
-    have hms : Measurable (fun x : (ℝ → Bool) × AddCircle (2 * Real.pi) => Real.Angle.sin x.2) :=
-      hcs.measurable.comp measurable_snd
-    have hmc : Measurable (fun x : (ℝ → Bool) × AddCircle (2 * Real.pi) => Real.Angle.cos x.2) :=
-      hcc.measurable.comp measurable_snd
-    have hA1 : MeasurableSet {x : (ℝ → Bool) × AddCircle (2 * Real.pi) | 0 < Real.Angle.sin x.2} :=
-      measurableSet_lt measurable_const hms
-    have hA2 : MeasurableSet {x : (ℝ → Bool) × AddCircle (2 * Real.pi) | 0 < Real.Angle.cos x.2} :=
-      measurableSet_lt measurable_const hmc
-    have hA3 : MeasurableSet {x : (ℝ → Bool) × AddCircle (2 * Real.pi) | Real.Angle.sin x.2 < 0} :=
-      measurableSet_lt hms measurable_const
-    have e12 : T (Real.pi / 2) ⁻¹' {x | 0 < Real.Angle.sin x.2} = {x | 0 < Real.Angle.cos x.2} := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, hT, hsA, Real.cos_pi_div_two, Real.sin_pi_div_two,
-        mul_zero, mul_one, zero_add]
-    have e23 : T (Real.pi / 2) ⁻¹' {x | 0 < Real.Angle.cos x.2} = {x | Real.Angle.sin x.2 < 0} := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, hT, hcA, Real.cos_pi_div_two, Real.sin_pi_div_two,
-        mul_zero, mul_one, zero_sub, neg_pos]
-    have e34 : T (Real.pi / 2) ⁻¹' {x | Real.Angle.sin x.2 < 0} = {x | Real.Angle.cos x.2 < 0} := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, hT, hsA, Real.cos_pi_div_two, Real.sin_pi_div_two,
-        mul_zero, mul_one, zero_add]
-    have m12 : ν {x | 0 < Real.Angle.cos x.2} = ν {x | 0 < Real.Angle.sin x.2} := by
-      rw [← e12]
-      exact (hinv _).measure_preimage hA1.nullMeasurableSet
-    have m23 : ν {x | Real.Angle.sin x.2 < 0} = ν {x | 0 < Real.Angle.cos x.2} := by
-      rw [← e23]
-      exact (hinv _).measure_preimage hA2.nullMeasurableSet
-    have m34 : ν {x | Real.Angle.cos x.2 < 0} = ν {x | Real.Angle.sin x.2 < 0} := by
-      rw [← e34]
-      exact (hinv _).measure_preimage hA3.nullMeasurableSet
-    have hcover : (Set.univ : Set ((ℝ → Bool) × AddCircle (2 * Real.pi))) ⊆
-        (({x | 0 < Real.Angle.sin x.2} ∪ {x | 0 < Real.Angle.cos x.2}) ∪ {x | Real.Angle.sin x.2 < 0}) ∪
-          {x | Real.Angle.cos x.2 < 0} := by
-      intro x _
-      by_contra hx
-      simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_lt] at hx
-      obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hx
-      have h5 := Real.Angle.cos_sq_add_sin_sq x.2
-      rw [le_antisymm h1 h3, le_antisymm h2 h4] at h5
-      norm_num at h5
-    have h4 : (1 : ENNReal) ≤ ν {x | 0 < Real.Angle.sin x.2} + ν {x | 0 < Real.Angle.sin x.2} +
-        ν {x | 0 < Real.Angle.sin x.2} + ν {x | 0 < Real.Angle.sin x.2} := by
-      calc (1 : ENNReal) = ν Set.univ := measure_univ.symm
-        _ ≤ ν ((({x | 0 < Real.Angle.sin x.2} ∪ {x | 0 < Real.Angle.cos x.2}) ∪
-              {x | Real.Angle.sin x.2 < 0}) ∪ {x | Real.Angle.cos x.2 < 0}) := measure_mono hcover
-        _ ≤ ν (({x | 0 < Real.Angle.sin x.2} ∪ {x | 0 < Real.Angle.cos x.2}) ∪
-              {x | Real.Angle.sin x.2 < 0}) + ν {x | Real.Angle.cos x.2 < 0} := measure_union_le _ _
-        _ ≤ ν ({x | 0 < Real.Angle.sin x.2} ∪ {x | 0 < Real.Angle.cos x.2}) +
-              ν {x | Real.Angle.sin x.2 < 0} + ν {x | Real.Angle.cos x.2 < 0} := by
-          gcongr
-          exact measure_union_le _ _
-        _ ≤ ν {x | 0 < Real.Angle.sin x.2} + ν {x | 0 < Real.Angle.cos x.2} +
-              ν {x | Real.Angle.sin x.2 < 0} + ν {x | Real.Angle.cos x.2 < 0} := by
-          gcongr
-          exact measure_union_le _ _
-        _ = _ := by rw [m34, m23, m12]
-    have h2 : ν {x | 0 < Real.Angle.sin x.2} + ν {x | 0 < Real.Angle.sin x.2} ≤ 1 := by
-      have hd : Disjoint {x : (ℝ → Bool) × AddCircle (2 * Real.pi) | 0 < Real.Angle.sin x.2}
-          {x | Real.Angle.sin x.2 < 0} := Set.disjoint_left.mpr
-        fun x (h1 : 0 < Real.Angle.sin x.2) (h3 : Real.Angle.sin x.2 < 0) => lt_asymm h1 h3
-      calc ν {x | 0 < Real.Angle.sin x.2} + ν {x | 0 < Real.Angle.sin x.2}
-          = ν {x | 0 < Real.Angle.sin x.2} + ν {x | Real.Angle.sin x.2 < 0} := by rw [m23, m12]
-        _ = ν ({x | 0 < Real.Angle.sin x.2} ∪ {x | Real.Angle.sin x.2 < 0}) := (measure_union hd hA3).symm
-        _ ≤ 1 := prob_le_one
-    have hfin : ν {x | 0 < Real.Angle.sin x.2} ≠ ⊤ := measure_ne_top ν _
-    obtain ⟨c, hc⟩ : ∃ c : NNReal, ν {x | 0 < Real.Angle.sin x.2} = c :=
-      ⟨_, (ENNReal.coe_toNNReal hfin).symm⟩
-    rw [hc] at h4 h2
-    have h4' : (1 : ℝ) ≤ c + c + c + c := by exact_mod_cast h4
-    have h2' : (c : ℝ) + c ≤ 1 := by exact_mod_cast h2
-    have hr : ν.real {x | 0 < Real.Angle.sin x.2} = c := by
-      rw [measureReal_def, hc, ENNReal.coe_toReal]
-    have hlim := hmix {x | 0 < Real.Angle.sin x.2} {x | 0 < Real.Angle.sin x.2} hA1 hA1
-    have hsin0 : ∀ k : ℕ, Real.sin ((k : ℝ) * (2 * Real.pi)) = 0 := by
-      intro k
-      have h := Real.sin_sq_add_cos_sq ((k : ℝ) * (2 * Real.pi))
-      rw [Real.cos_nat_mul_two_pi, one_pow] at h
-      exact (pow_eq_zero_iff two_ne_zero).mp (by linarith)
-    have eret : ∀ k : ℕ, T ((k : ℝ) * (2 * Real.pi)) ⁻¹' {x | 0 < Real.Angle.sin x.2} =
-        {x | 0 < Real.Angle.sin x.2} := by
-      intro k
-      ext x
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, hT, hsA, Real.cos_nat_mul_two_pi, hsin0, mul_one,
-        mul_zero, add_zero]
-    have htend : Tendsto (fun k : ℕ => (k : ℝ) * (2 * Real.pi)) atTop atTop :=
-      Filter.Tendsto.atTop_mul_const Real.two_pi_pos tendsto_natCast_atTop_atTop
-    have hseq : Tendsto (fun _ : ℕ => ν.real {x | 0 < Real.Angle.sin x.2}) atTop
-        (𝓝 (ν.real {x | 0 < Real.Angle.sin x.2} * ν.real {x | 0 < Real.Angle.sin x.2})) := by
-      refine (hlim.comp htend).congr fun k => ?_
-      simp only [Function.comp_apply, eret, Set.inter_self]
-    have heq := tendsto_nhds_unique tendsto_const_nhds hseq
-    rw [hr] at heq
-    nlinarith [mul_nonneg (sub_nonneg.mpr h2') (sub_nonneg.mpr h4')]
-  refine ⟨(ℝ → Bool) × AddCircle (2 * Real.pi), inferInstance, P.prod m, T, inferInstance,
-    ⟨?_, ?_, hpres⟩, ⟨fun x => x.1 0, (measurable_pi_apply 0).comp measurable_fst, ?_⟩, hnomix, ?_⟩
-  · funext x
-    rw [hT]
-    exact Prod.ext (funext fun y => by simp) (by simp)
-  · intro s t
-    funext x
-    rw [Function.comp_apply, hT, hT, hT]
-    refine Prod.ext (funext fun y => ?_) ?_
-    · show x.1 (y + (s + t)) = x.1 (y + s + t)
-      rw [add_assoc]
-    · show x.2 + ((s + t : ℝ) : AddCircle (2 * Real.pi)) =
-        x.2 + (t : AddCircle (2 * Real.pi)) + (s : AddCircle (2 * Real.pi))
-      rw [QuotientAddGroup.mk_add]
-      abel
-  · refine Tendsto.congr' ?_ tendsto_const_nhds
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    rw [hent n, mul_div_cancel_left₀ _ hn0]
-  · intro S hS hSinv hS0
-    refine hnomix _ ⟨?_⟩ fun t => ?_
-    · rw [Measure.smul_apply, Measure.restrict_apply_univ, smul_eq_mul]
-      exact ENNReal.inv_mul_cancel hS0 (measure_ne_top _ _)
-    · have h := ((hpres t).restrict_preimage hS).smul_measure ((P.prod m) S)⁻¹
-      rw [hSinv t] at h
-      exact h
+      ¬ IsMixing ((μ S)⁻¹ • μ.restrict S) T) :=
+  ⟨Ω × ℝ, inferInstance, μ0, flow, inferInstance, ⟨flow_zero, flow_add, mp_flow⟩,
+    ⟨fun x => x.1 0, (measurable_pi_apply 0).comp measurable_fst, entropy_rate⟩,
+    fun ν _ h => no_mix ν h, no_mix_region⟩
 
-end OMA.MO385568
+end MO385568
 
-theorem OMA.solution : type_of% @OMA.S_mo_385568.main := by
-  exact OMA.MO385568.main'
+open MO385568 in
+theorem OMA.solution : type_of% @OMA.S_mo_385568.main := MO385568.solution
