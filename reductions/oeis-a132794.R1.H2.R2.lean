@@ -67,7 +67,7 @@ theorem excludes_7057 (a : ℕ) : ¬ T (2^(a+1)*7057) := by
   have hs : sig 441 = 741 := by decide +kernel
   have bad := prime_obstruction (a := a) (p := 7057) (b := 4) (u := 441)
     (c := 1041) (d := 3) (by norm_num) ⟨3528, rfl⟩ ⟨220, rfl⟩
-    (by decide) (by rw [hs]; decide) (dvd_mul_of_dvd_right (by decide : 3 ∣ 1041) _) ht h
+    (by decide) (by rw [hs]) (dvd_mul_of_dvd_right (by decide : 3 ∣ 1041) _) ht h
   rw [hs] at bad
   omega
 
@@ -96,7 +96,7 @@ theorem excludes_nine {p : ℕ} (a b : ℕ) (hp : p.Prime) (hf : p = 2^(b+1)*9+1
   have ho : Odd p := hp.odd_of_ne_two (by change p = x*9+1 at hf; omega)
   have hsig : sig 9 = 13 := by decide +kernel
   have bad := prime_obstruction (a := a) (b := b+1) (p := p) (u := 9) (d := 4)
-    (c := 17) hp ho ⟨4,rfl⟩ (by omega) (by rw [hsig]; decide)
+    (c := 17) hp ho ⟨4,rfl⟩ (by omega) (by rw [hsig])
     (dvd_mul_of_dvd_left hpow _) hfour h
   rw [hsig] at bad
   omega
