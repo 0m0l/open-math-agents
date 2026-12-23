@@ -1,210 +1,158 @@
 import OMAStatements.S_mo_124640
 
-/-!
-# Expected hitting time for random adjacent swaps
+-- Gregory Fairweather | AI-assisted proof
+-- Catalogue statement by jh005479-sudo | https://lefttosolve.com/p/mo-124640
+-- Prior proof by jh005479-sudo, using the same minimum principle and Poisson equation:
+-- https://github.com/jh005479-sudo/open-math-agents/blob/215a633fa2f79279df121c6b5f253e9bb870e9b8/proofs/mo-124640.lean
+-- Source question: https://mathoverflow.net/questions/124640
 
-Every arrangement of k ones can reach every other via adjacent transpositions.
-The discrete minimum principle on this finite state space makes the grounded
-Laplacian invertible and its Poisson solution nonnegative. That solution
-bounds every truncated survival sum. The infinite sum therefore converges,
-and satisfies the same first-step equation; uniqueness and Cramer's rule
-give the announced determinant ratio.
-
-Question: https://mathoverflow.net/questions/124640/random-walk-on-the-hypercube.
-The derivation uses the classical Poisson equation for Markov-chain hitting times.
--/
-
-namespace SwapWalk
+namespace FairweatherWalk
 open OMA.S_mo_124640
+open Matrix
 variable {n k : ℕ}
 
-def move (p : Equiv.Perm (Fin (n+1))) (s : State n k) : State n k :=
-  ⟨s.val.map p.toEmbedding, (Finset.card_map _).trans s.property⟩
+def act (p : Equiv.Perm (Fin (n+1))) (a : State n k) : State n k :=
+  ⟨a.val.map p.toEmbedding, (Finset.card_map _).trans a.property⟩
 
-theorem move_mul (p q : Equiv.Perm (Fin (n+1))) (s : State n k) :
-    move (p*q) s = move p (move q s) := by
-  apply Subtype.ext
-  simp only [move, Finset.map_map]
-  rfl
+theorem propagate (F : State n k → Prop)
+    (h : ∀ a, F a → ∀ i, F (step i a)) (s t : State n k) (hs : F s) : F t := by
+  let e : {x // x ∈ s.val} ≃ {x // x ∈ t.val} :=
+    Fintype.equivOfCardEq (by simp [s.property,t.property])
+  have he : act e.extendSubtype s = t := by
+    apply Subtype.ext
+    apply Finset.eq_of_subset_of_card_le
+    · intro x hx
+      obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hx
+      exact e.extendSubtype_mem a ha
+    · exact le_of_eq (t.property.trans (act e.extendSubtype s).property.symm)
+  have hm : e.extendSubtype ∈ Submonoid.closure
+      (Set.range fun i : Fin n => Equiv.swap i.castSucc i.succ) := by
+    rw [Equiv.Perm.mclosure_swap_castSucc_succ]
+    exact Submonoid.mem_top _
+  have hh : ∀ a, F a → F (act e.extendSubtype a) := by
+    generalize e.extendSubtype = p at hm ⊢
+    induction hm using Submonoid.closure_induction with
+    | mem p hp =>
+      obtain ⟨i,rfl⟩ := hp
+      exact fun a ha => h a ha i
+    | one =>
+      intro a ha
+      have ho : act 1 a = a := by
+        apply Subtype.ext
+        ext x
+        simp [act]
+        rfl
+      rwa [ho]
+    | mul p q _ _ hp hq =>
+      intro a ha
+      have hm' : act (p*q) a = act p (act q a) := by
+        apply Subtype.ext
+        simp only [act, Finset.map_map]
+        rfl
+      rw [hm']
+      exact hp _ (hq a ha)
+  exact he ▸ hh s hs
 
-theorem transitive (s t : State n k) : ∃ p : Equiv.Perm (Fin (n+1)), move p s=t := by
-  let e : {u // u ∈ s.val} ≃ {u // u ∈ t.val} :=
-    Finset.equivOfCardEq (s.property.trans t.property.symm)
-  have hc : Fintype.card {u // u ∉ s.val} = Fintype.card {u // u ∉ t.val} := by
-    simp [Fintype.card_subtype_compl,Fintype.card_coe,s.property,t.property]
-  let c := Fintype.equivOfCardEq hc
-  let p := Equiv.subtypeCongr e c
-  refine ⟨p, Subtype.ext (Finset.eq_of_subset_of_card_le ?_ ?_)⟩
-  · intro y hy
-    obtain ⟨u,hu,rfl⟩ := Finset.mem_map.mp hy
-    change p u ∈ t.val
-    have he : p u = (e ⟨u,hu⟩).val := by
-      change ((Equiv.sumCompl _).symm.trans ((e.sumCongr c).trans (Equiv.sumCompl _))) u = _
-      simp [Equiv.sumCompl_symm_apply_pos (⟨u,hu⟩ : {i // i ∈ s.val})]
-    exact he ▸ (e ⟨u,hu⟩).property
-  · simp [move,s.property,t.property]
+theorem row (t : State n k) (u : State n k → ℝ) (x : State n k) :
+    (ground t *ᵥ u) x = if x=t then u x else
+      (n : ℝ)*u x - ∑ i : Fin n, u (step i x) := by
+  by_cases hx : x=t
+  · simp [ground, mulVec, dotProduct, hx, ite_mul]
+  · simp only [ground, mulVec, dotProduct, of_apply, if_neg hx, sub_mul,
+      Finset.sum_sub_distrib, Finset.sum_mul]
+    rw [Finset.sum_comm (s := Finset.univ) (t := (Finset.univ : Finset (Fin n)))]
+    simp [ite_mul]
 
-theorem spread (P : State n k → Prop) (closed : ∀ s i, P s → P (step i s))
-    {s : State n k} (hs : P s) (t : State n k) : P t := by
-  obtain ⟨p,hp⟩ := transitive s t
-  let M : Submonoid (Equiv.Perm (Fin (n+1))) :=
-    { carrier := {q | ∀ x, P x → P (move q x)}
-      one_mem' := by
-        intro x h
-        have eq : move 1 x = x := by
-          apply Subtype.ext
-          exact Finset.map_refl
-        rw [eq]; exact h
-      mul_mem' := by intro a b ha hb x h; rw [move_mul]; exact ha _ (hb _ h) }
-  have all : Submonoid.closure (Set.range fun i : Fin n => Equiv.swap i.castSucc i.succ) ≤ M := by
-    apply Submonoid.closure_le.mpr
-    rintro _ ⟨i,rfl⟩ x h; exact closed x i h
-  rw [Equiv.Perm.mclosure_swap_castSucc_succ] at all
-  exact hp ▸ (show p ∈ M from all (Submonoid.mem_top p)) s hs
-
-end SwapWalk
-
-namespace SwapWalk
-open OMA.S_mo_124640 Matrix
-variable {n k : ℕ}
-
-theorem apply_ground (t : State n k) (f : State n k → ℝ) (s : State n k) :
-    ((ground t) *ᵥ f) s =
-      if s=t then f s else (n:ℝ)*f s - ∑ i : Fin n, f (step i s) := by
-  classical
-  by_cases h : s=t
-  · simp [Matrix.mulVec,dotProduct,ground,h,ite_mul]
-  · simp only [Matrix.mulVec,dotProduct,ground,Matrix.of_apply,h,if_false,sub_mul,
-      Finset.sum_sub_distrib,Finset.sum_mul,ite_mul,zero_mul,one_mul]
-    rw [Finset.sum_comm (s := (Finset.univ : Finset (State n k))) (t := (Finset.univ : Finset (Fin n)))]
-    simp
-
-/-- A nonnegative grounded Laplacian forces the potential itself to be nonnegative. -/
-theorem minimum_principle (t : State n k) (f : State n k → ℝ)
-    (good : ∀ x, 0 ≤ ((ground t) *ᵥ f) x) : ∀ x, 0 ≤ f x := by
-  classical
-  let : Nonempty (State n k) := ⟨t⟩
-  obtain ⟨u,_,hu⟩ := Finset.exists_min_image Finset.univ f Finset.univ_nonempty
-  have low (x) : f u ≤ f x := hu x (Finset.mem_univ x)
-  intro x
-  by_contra! neg
-  have negu : f u < 0 := (low x).trans_lt neg
-  have atT : 0 ≤ f t := by simpa [apply_ground] using good t
-  have closed : ∀ s i, f s = f u → f (step i s) = f u := by
-    intro s i hs
-    have ne : s ≠ t := by rintro rfl; linarith
-    have H := good s
-    rw [apply_ground,if_neg ne,hs] at H
-    have each (j : Fin n) : 0 ≤ f (step j s)-f u := sub_nonneg.mpr (low _)
-    have zer : (∑ j : Fin n, (f (step j s)-f u)) = 0 := by
-      apply le_antisymm
-      · rw [Finset.sum_sub_distrib]; simpa using (sub_nonpos.mpr (by linarith) :
-          (∑ j : Fin n, f (step j s)) - (n:ℝ)*f u ≤ 0)
-      · exact Finset.sum_nonneg fun j _ => each j
-    exact sub_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg (fun j _ => each j)).mp zer i (Finset.mem_univ _))
-  have eq := spread (fun s => f s = f u) closed (s:=u) rfl t
+theorem nonneg (t : State n k) (u : State n k → ℝ)
+    (h : ∀ x, 0 ≤ (ground t *ᵥ u) x) (s : State n k) : 0 ≤ u s := by
+  obtain ⟨a,_,ha⟩ := Finset.exists_min_image Finset.univ u ⟨s, Finset.mem_univ _⟩
+  have le : ∀ x, u a ≤ u x := fun x => ha x (Finset.mem_univ _)
+  by_contra! hs
+  have ht := h t
+  rw [FairweatherWalk.row, if_pos rfl] at ht
+  have neg := lt_of_le_of_lt (le s) hs
+  have closed : ∀ x, u x = u a → ∀ i, u (step i x) = u a := by
+    intro x hx i
+    have ne : x ≠ t := by intro he; rw [he] at hx; linarith
+    have hx' := h x
+    rw [FairweatherWalk.row, if_neg ne, hx] at hx'
+    by_contra hne
+    have hh : (∑ _j : Fin n, u a) < ∑ j : Fin n, u (step j x) :=
+      Finset.sum_lt_sum (fun j _ => le _) ⟨i,Finset.mem_univ _,lt_of_le_of_ne (le _) (Ne.symm hne)⟩
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hh
+    linarith
+  have hta := propagate (fun x => u x = u a) closed a t rfl
   linarith
 
-theorem nonsingular (t : State n k) : IsUnit (ground t) := by
-  apply Matrix.mulVec_injective_iff_isUnit.mp
-  intro f g eq
-  have nonneg_sub {a b : State n k → ℝ} (h : (ground t) *ᵥ a = (ground t) *ᵥ b) :=
-    minimum_principle t (a-b) (by intro x; simp [Matrix.mulVec_sub,h])
-  have H := nonneg_sub eq
-  have H' := nonneg_sub eq.symm
-  funext x
-  exact le_antisymm (sub_nonneg.mp (H' x)) (sub_nonneg.mp (H x))
+end FairweatherWalk
 
-noncomputable def potential (t : State n k) : State n k → ℝ := (ground t)⁻¹ *ᵥ load t
+open FairweatherWalk OMA.S_mo_124640 Matrix
 
-theorem poisson (t : State n k) : ground t *ᵥ potential t = load t := by
-  rw [potential,Matrix.mulVec_mulVec,Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).mp (nonsingular t)),
-    Matrix.one_mulVec]
-
-theorem pos_potential (t s : State n k) : 0 ≤ potential t s := by
-  apply minimum_principle t _ _ s
-  intro u; rw [poisson]; unfold load; split <;> positivity
-
-theorem cramer_value (t s : State n k) :
-    potential t s = ((ground t).updateCol s (load t)).det / (ground t).det := by
-  have h := (Matrix.isUnit_iff_isUnit_det _).mp (nonsingular t)
-  apply (eq_div_iff h.ne_zero).mpr
-  have hh := congrFun ((ground t).det_smul_inv_mulVec_eq_cramer (load t) h) s
-  simpa [potential,Matrix.cramer_apply,smul_eq_mul,mul_comm] using hh
-
-end SwapWalk
-
-namespace SwapWalk
-open OMA.S_mo_124640 Matrix
-variable {n k : ℕ}
-
-theorem bound_rec (hn : 0<n) (t s : State n k) : potential t s =
-    if s=t then 0 else 1 + (∑ i : Fin n, potential t (step i s)) / n := by
-  have h := congrFun (poisson t) s
-  rw [apply_ground] at h
-  by_cases eq : s=t
-  · simpa [eq,load] using h
-  · simp [eq,load] at h ⊢
-    have pos : (0:ℝ)<n := by exact_mod_cast hn
-    field_simp; linarith
-
-theorem survives_nonneg (t : State n k) (j : ℕ) (s : State n k) : 0 ≤ survival t j s := by
-  induction j generalizing s with
-  | zero => simp [survival]; split <;> norm_num
-  | succ j ih =>
-    simp only [survival]
-    split
-    · rfl
-    · exact div_nonneg (Finset.sum_nonneg (fun i _ => ih _)) (Nat.cast_nonneg _)
-
-theorem partial_bound (hn : 0<n) (t : State n k) (m : ℕ) (s : State n k) :
-    (∑ j ∈ Finset.range m, survival t j s) ≤ potential t s := by
-  induction m generalizing s with
-  | zero => simpa using pos_potential t s
-  | succ m ih =>
-    rw [Finset.sum_range_succ',bound_rec hn t s]
-    by_cases h : s=t
-    · simp [survival,h]
-    · simp only [survival,h,if_false]
-      rw [← Finset.sum_div,Finset.sum_comm]
-      have le := Finset.sum_le_sum (s:=Finset.univ) (fun (i : Fin n) _ => ih (step i s))
-      linarith [div_le_div_of_nonneg_right le (Nat.cast_nonneg n : (0:ℝ)≤n)]
-
-theorem tail_summable (hn : 0<n) (t s : State n k) :
-    Summable (fun j => survival t j s) :=
-  summable_of_sum_range_le (fun j => survives_nonneg t j _) (partial_bound hn t · s)
-
-noncomputable def hitting (t s : State n k) : ℝ := ∑' j, survival t j s
-
-theorem first_step (hn : 0<n) (t s : State n k) : hitting t s =
-    if s=t then 0 else 1 + (∑ i : Fin n, hitting t (step i s)) / n := by
-  unfold hitting
-  rw [(tail_summable hn t s).tsum_eq_zero_add]
-  by_cases h : s=t
-  · simp [survival,h]
-  · simp only [survival,h,if_false]
-    rw [tsum_div_const, Summable.tsum_finsetSum (fun (i : Fin n) _ => tail_summable hn t (step i s))]
-
-theorem full (hn : 0<n) (s t : State n k) : (ground t).det ≠ 0 ∧
-    HasSum (fun j => survival t j s) (((ground t).updateCol s (load t)).det / (ground t).det) := by
-  have unit := nonsingular t
-  refine ⟨((Matrix.isUnit_iff_isUnit_det _).mp unit).ne_zero,?_⟩
-  have h : ground t *ᵥ hitting t = load t := by
+theorem OMA.solution : type_of% @OMA.S_mo_124640.main := by
+  intro n k hn s t
+  have hd : (ground t).det ≠ 0 := by
+    intro h
+    obtain ⟨v,hv,h0⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h
+    apply hv
     funext x
-    rw [apply_ground]
+    have hp := nonneg t v (by simp [h0]) x
+    have hm := nonneg t (-v) (by simp [Matrix.mulVec_neg,h0]) x
+    simp only [Pi.neg_apply,Pi.zero_apply] at *
+    linarith
+  refine ⟨hd, ?_⟩
+  let u := (ground t).det⁻¹ • (ground t).cramer (load t)
+  have hu : ground t *ᵥ u = load t := by
+    simp only [u, Matrix.mulVec_smul, Matrix.mulVec_cramer, inv_smul_smul₀ hd]
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hu0 : ∀ x, 0 ≤ u x := nonneg t u (by rw [hu]; intro x; unfold load; split <;> positivity)
+  have hn0 : ∀ j x, 0 ≤ survival t j x := by
+    intro j
+    induction j with
+    | zero => intro x; simp [survival]; split <;> simp
+    | succ j ih =>
+      intro x
+      rw [survival]
+      split
+      · exact le_rfl
+      · exact div_nonneg (Finset.sum_nonneg fun i _ => ih _) hn'.le
+  have formula (x) (hx : x ≠ t) : u x = 1 + (∑ i : Fin n, u (step i x)) / n := by
+    have h := congrFun hu x
+    rw [FairweatherWalk.row, if_neg hx,load, if_neg hx] at h
+    field_simp
+    linarith
+  have bound : ∀ m x, (∑ j ∈ Finset.range m, survival t j x) ≤ u x := by
+    intro m
+    induction m with
+    | zero => simpa using hu0
+    | succ m ih =>
+      intro x
+      rw [Finset.sum_range_succ']
+      by_cases hx : x=t
+      · simp [survival,hx,hu0]
+      · simp only [survival, if_neg hx, ← Finset.sum_div]
+        rw [Finset.sum_comm, formula x hx, add_comm]
+        exact add_le_add le_rfl (div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ => ih _) hn'.le)
+  have sm (x) : Summable (fun j => survival t j x) :=
+    summable_of_sum_range_le (fun j => hn0 j x) (fun m => bound m x)
+  let v := fun x => ∑' j, survival t j x
+  have hv : ground t *ᵥ v = load t := by
+    funext x
+    rw [FairweatherWalk.row,load]
     by_cases hx : x=t
-    · simp [hx,load,first_step hn t t]
-    · simp only [hx,if_false,load]
-      have e := first_step hn t x
-      simp only [hx,if_false] at e
-      have pos : (0:ℝ)<n := by exact_mod_cast hn
-      field_simp at e
-      linarith
-  have same := Matrix.mulVec_injective_iff_isUnit.mpr unit (h.trans (poisson t).symm)
-  rw [← cramer_value,← congrFun same s]
-  exact (tail_summable hn t s).hasSum
-
-end SwapWalk
-
-theorem OMA.solution : type_of% @OMA.S_mo_124640.main :=
-  fun _ _ hn s t => SwapWalk.full hn s t
+    · have z : ∀ j, survival t j t = 0 := by intro j; cases j <;> simp [survival]
+      simp [hx,v,z]
+    rw [if_neg hx,if_neg hx]
+    have h : v x = 1 + (∑ i : Fin n, v (step i x)) / n := by
+      unfold v
+      rw [(sm x).tsum_eq_zero_add]
+      simp only [survival, if_neg hx]
+      rw [tsum_div_const, Summable.tsum_finsetSum (fun i _ => sm (step i x))]
+    rw [h]
+    field_simp
+    ring
+  have he : v = u := Matrix.mulVec_injective_of_det_ne_zero hd (hv.trans hu.symm)
+  have he' : v s = ((ground t).updateCol s (load t)).det / (ground t).det := by
+    rw [he, div_eq_inv_mul]
+    simp [u,Matrix.cramer_apply]
+  rw [← he']
+  exact (sm s).hasSum

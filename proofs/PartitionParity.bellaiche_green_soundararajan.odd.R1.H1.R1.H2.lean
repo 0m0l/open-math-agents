@@ -1,2005 +1,1390 @@
 import OMAReductions.R_PartitionParity_bellaiche_green_soundararajan_odd_R1_H1_R1
-
--- Adapted from the merged proofs/PartitionParity.zheng.odd.R1.H1.R1.H2.lean and
--- proofs/PartitionParity.classNumber_eq_ncard_reducedForms.lean by @ItsNotTheGabs.
--- SPDX-License-Identifier: Apache-2.0
+import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.ClassGroup.Basic
+import Mathlib.NumberTheory.NumberField.ClassNumber
+import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+import Mathlib.Data.Nat.Squarefree
+import Mathlib.Data.Set.Card
+import Mathlib.Tactic
 
 /-!
-Class number of `ℚ(√(-D))` via reduced binary quadratic forms (Cox, Theorem 2.8)
+# Gauss's theorem for imaginary quadratic fields of discriminant `-D` (`D ≡ 3 mod 4`)
 
-For squarefree `D ≡ 3 (mod 4)`, we prove that the class number of `ℚ(√(-D))` equals the number of
-reduced primitive positive-definite binary quadratic forms of discriminant `-D`:
-1. `QuadInt k` models the maximal order `ℤ[(1 + √(-D))/2]` (`k = (D + 1) / 4`), shown isomorphic to
-   `𝓞 (AdjoinRoot (X^2 + D))` via the conjugation automorphism `√(-D) ↦ -√(-D)`.
-2. Gauss reduction establishes a bijection between proper `SL₂(ℤ)`-equivalence classes of
-   primitive positive-definite forms of discriminant `-D` and reduced forms.
-3. Hermite normal forms of nonzero ideals and positively oriented `ℤ`-bases establish a bijection
-   between `ClassGroup (QuadInt k)` and proper equivalence classes of forms.
+Proves `PartitionParity.bellaiche_green_soundararajan.odd.R1.H1.R1.H2`:
+for squarefree `D ≡ 3 (mod 4)`, the class number of `ℚ(√-D)` equals the number of
+reduced primitive positive-definite binary quadratic forms of discriminant `-D`.
 -/
 
-namespace PartitionParityProof
-
-structure QuadInt (k : ℤ) where
-  x : ℤ
-  y : ℤ
-deriving DecidableEq, Repr
-
-namespace QuadInt
-
-theorem ext {k : ℤ} {z w : QuadInt k} (hx : z.x = w.x) (hy : z.y = w.y) : z = w := by
-  cases z; cases w; simp_all
-
-variable {k : ℤ}
-
-/-- The canonical identification of `QuadInt k` with the standard model `ℤ[ω]`, `ω² = ω - k`. -/
-def equiv (k : ℤ) : QuadInt k ≃ QuadraticAlgebra ℤ (-k) 1 where
-  toFun z := ⟨z.x, z.y⟩
-  invFun q := ⟨q.re, q.im⟩
-  left_inv z := by cases z; rfl
-  right_inv q := by cases q; rfl
-
-instance commRing : CommRing (QuadInt k) := (equiv k).commRing
-
-instance nontrivial : Nontrivial (QuadInt k) := (equiv k).nontrivial
-
-@[simp] theorem equiv_re (z : QuadInt k) : (equiv k z).re = z.x := rfl
-@[simp] theorem equiv_im (z : QuadInt k) : (equiv k z).im = z.y := rfl
-
-theorem equiv_add (z w : QuadInt k) : equiv k (z + w) = equiv k z + equiv k w := rfl
-theorem equiv_mul (z w : QuadInt k) : equiv k (z * w) = equiv k z * equiv k w := rfl
-theorem equiv_zero : equiv k (0 : QuadInt k) = 0 := rfl
-theorem equiv_one : equiv k (1 : QuadInt k) = 1 := rfl
-theorem equiv_neg (z : QuadInt k) : equiv k (-z) = -equiv k z := rfl
-theorem equiv_sub (z w : QuadInt k) : equiv k (z - w) = equiv k z - equiv k w := rfl
-
-@[simp] theorem add_x (z w : QuadInt k) : (z + w).x = z.x + w.x := rfl
-@[simp] theorem add_y (z w : QuadInt k) : (z + w).y = z.y + w.y := rfl
-@[simp] theorem neg_x (z : QuadInt k) : (-z).x = -z.x := rfl
-@[simp] theorem neg_y (z : QuadInt k) : (-z).y = -z.y := rfl
-@[simp] theorem sub_x (z w : QuadInt k) : (z - w).x = z.x - w.x := rfl
-@[simp] theorem sub_y (z w : QuadInt k) : (z - w).y = z.y - w.y := rfl
-@[simp] theorem zero_x : (0 : QuadInt k).x = 0 := rfl
-@[simp] theorem zero_y : (0 : QuadInt k).y = 0 := rfl
-@[simp] theorem one_x : (1 : QuadInt k).x = 1 := rfl
-@[simp] theorem one_y : (1 : QuadInt k).y = 0 := rfl
-@[simp] theorem natCast_x (n : ℕ) : ((n : QuadInt k)).x = n := rfl
-@[simp] theorem natCast_y (n : ℕ) : ((n : QuadInt k)).y = 0 := rfl
-@[simp] theorem intCast_x (n : ℤ) : ((n : QuadInt k)).x = n := rfl
-@[simp] theorem intCast_y (n : ℤ) : ((n : QuadInt k)).y = 0 := rfl
-
-@[simp] theorem mul_x (z w : QuadInt k) :
-    (z * w).x = z.x * w.x - k * z.y * w.y := by
-  have h := congrArg QuadraticAlgebra.re (equiv_mul (k := k) z w)
-  simp only [QuadraticAlgebra.re_mul, equiv_re, equiv_im] at h
-  rw [h]; ring
-
-@[simp] theorem mul_y (z w : QuadInt k) :
-    (z * w).y = z.x * w.y + z.y * w.x + z.y * w.y := by
-  have h := congrArg QuadraticAlgebra.im (equiv_mul (k := k) z w)
-  simp only [QuadraticAlgebra.im_mul, equiv_re, equiv_im] at h
-  rw [h]; ring
-
-/-- The norm form `N(x + yω) = x² + xy + ky²`. -/
-def norm (z : QuadInt k) : ℤ := z.x ^ 2 + z.x * z.y + k * z.y ^ 2
-
-/-- The conjugate of `x + yω` is `x + y(1-ω) = (x+y) - yω`. -/
-def conj (z : QuadInt k) : QuadInt k := ⟨z.x + z.y, -z.y⟩
-
-/-- The determinant form. -/
-def det (z w : QuadInt k) : ℤ := z.x * w.y - z.y * w.x
-
-@[simp] theorem norm_x (z : QuadInt k) : z.norm = z.x ^ 2 + z.x * z.y + k * z.y ^ 2 := rfl
-@[simp] theorem conj_x (z : QuadInt k) : z.conj.x = z.x + z.y := rfl
-@[simp] theorem conj_y (z : QuadInt k) : z.conj.y = -z.y := rfl
-@[simp] theorem det_apply (z w : QuadInt k) : det z w = z.x * w.y - z.y * w.x := rfl
-
-@[simp] theorem norm_zero : (0 : QuadInt k).norm = 0 := by simp [norm]
-@[simp] theorem norm_one : (1 : QuadInt k).norm = 1 := by simp [norm]
-
-theorem conj_mul (z w : QuadInt k) : (z * w).conj = z.conj * w.conj := by
-  apply QuadInt.ext <;> simp [conj] <;> ring
-
-@[simp] theorem conj_zero : (0 : QuadInt k).conj = 0 := by apply QuadInt.ext <;> simp [conj]
-@[simp] theorem conj_one : (1 : QuadInt k).conj = 1 := by apply QuadInt.ext <;> simp [conj]
-
-/-- `z * conj z = (norm z, 0)`. -/
-theorem mul_conj (z : QuadInt k) : z * z.conj = ⟨z.norm, 0⟩ := by
-  apply QuadInt.ext <;> simp [conj, norm] <;> ring
-
-theorem conj_mul_conj (z : QuadInt k) : z.conj * z = ⟨z.norm, 0⟩ := by
-  apply QuadInt.ext <;> simp [conj, norm] <;> ring
-
-theorem norm_mul (z w : QuadInt k) : (z * w).norm = z.norm * w.norm := by
-  have h : (z * w) * (z * w).conj = (z * z.conj) * (w * w.conj) := by
-    rw [conj_mul]; ring
-  simp only [mul_conj] at h
-  have hx := congrArg QuadInt.x h
-  simpa [mul_x] using hx
-
-/-- The key numerical identity `4 * N(z) = (2x+y)² + (4k-1) y²`. -/
-theorem four_mul_norm (z : QuadInt k) :
-    4 * z.norm = (2 * z.x + z.y) ^ 2 + (4 * k - 1) * z.y ^ 2 := by
-  simp only [norm]; ring
-
-/-- With `D = 4k-1 > 0`, the norm is positive on nonzero elements. -/
-theorem norm_pos {D : ℕ} (hk : 4 * k - 1 = (D : ℤ)) (hD : 0 < D) {z : QuadInt k}
-    (hz : z ≠ 0) : 0 < z.norm := by
-  have h4 : (4 : ℤ) * z.norm = (2 * z.x + z.y) ^ 2 + (D : ℤ) * z.y ^ 2 := by
-    rw [four_mul_norm, hk]
-  have hsq : 0 < (2 * z.x + z.y) ^ 2 + (D : ℤ) * z.y ^ 2 := by
-    rcases eq_or_ne z.y 0 with hy | hy
-    · have hx : z.x ≠ 0 := by
-        intro hx; apply hz; apply QuadInt.ext <;> simp [hx, hy]
-      have : (2 * z.x + z.y) ^ 2 = (2 * z.x) ^ 2 := by rw [hy]; ring
-      rw [this, hy]; nlinarith [sq_nonneg (2 * z.x), sq_pos_of_ne_zero (by exact mul_ne_zero two_ne_zero hx : 2 * z.x ≠ 0)]
-    · have hDy : 0 < (D : ℤ) * z.y ^ 2 :=
-        mul_pos (by exact_mod_cast hD) (sq_pos_of_ne_zero hy)
-      nlinarith [sq_nonneg (2 * z.x + z.y)]
-  nlinarith [h4, hsq]
-
-/-- `norm_mul` and positivity make `QuadInt k` a domain. -/
-theorem noZeroDivisors {D : ℕ} (hk : 4 * k - 1 = (D : ℤ)) (hD : 0 < D) :
-    NoZeroDivisors (QuadInt k) where
-  eq_zero_or_eq_zero_of_mul_eq_zero := by
-    intro z w hzw
-    by_contra h
-    rw [not_or] at h
-    have hz := norm_pos hk hD h.1
-    have hw := norm_pos hk hD h.2
-    have : (z * w).norm = 0 := by rw [hzw]; simp [norm]
-    rw [norm_mul] at this
-    nlinarith [mul_pos hz hw]
-
-theorem isDomain {D : ℕ} (hk : 4 * k - 1 = (D : ℤ)) (hD : 0 < D) :
-    IsDomain (QuadInt k) := by
-  have := noZeroDivisors hk hD
-  exact NoZeroDivisors.to_isDomain (QuadInt k)
-
-/- ## The determinant identities -/
-
-@[simp] theorem zsmul_x (u : ℤ) (z : QuadInt k) : (u • z).x = u * z.x := by
-  rw [zsmul_eq_mul]; simp [mul_x]
-
-@[simp] theorem zsmul_y (u : ℤ) (z : QuadInt k) : (u • z).y = u * z.y := by
-  rw [zsmul_eq_mul]; simp [mul_y]
-
-theorem det_antisymm (z w : QuadInt k) : det z w = - det w z := by
-  simp [det]; ring
-
-theorem det_self (z : QuadInt k) : det z z = 0 := by simp [det]; ring
-
-theorem det_add_left (α β γ : QuadInt k) : det (α + β) γ = det α γ + det β γ := by
-  simp [det]; ring
-
-theorem det_add_right (α β γ : QuadInt k) : det α (β + γ) = det α β + det α γ := by
-  simp [det]; ring
-
-/-- `det (λ*α) (λ*β) = N λ * det α β`. -/
-theorem det_mul_left (l α β : QuadInt k) :
-    det (l * α) (l * β) = l.norm * det α β := by
-  simp [det, norm]; ring
-
-/-- The determinant is `ℤ`-bilinear with the stated expansion. -/
-theorem det_linear_comb (u v w t : ℤ) (α β : QuadInt k) :
-    det (u • α + w • β) (v • α + t • β) = (u * t - v * w) * det α β := by
-  simp only [det, zsmul_x, zsmul_y, add_x, add_y]
-  ring
-
-/-- The `y`-coordinate of `β * conj α` is the determinant. -/
-theorem mul_conj_y (α β : QuadInt k) : (β * α.conj).y = det α β := by
-  simp [conj, det]; ring
-
-/-- The trace-type identity `2*(β conj α).x + (β conj α).y = N(α+β) - Nα - Nβ`. -/
-theorem two_mul_mul_conj_x_add_y (α β : QuadInt k) :
-    2 * (β * α.conj).x + (β * α.conj).y = (α + β).norm - α.norm - β.norm := by
-  simp [conj, norm]; ring
-
-end QuadInt
-
-namespace QuadFormReduction
-
-abbrev Form (D : ℕ) := {f : ℤ × ℤ × ℤ // 0 < f.1 ∧ f.2.1 ^ 2 - 4 * f.1 * f.2.2 = -(D : ℤ) ∧ Int.gcd (Int.gcd f.1 f.2.1) f.2.2 = 1}
-
-def evaluate {D : ℕ} (f : Form D) (x y : ℤ) : ℤ := f.val.1 * x ^ 2 + f.val.2.1 * x * y + f.val.2.2 * y ^ 2
-
-def proper {D : ℕ} (f g : Form D) : Prop := ∃ u v w z : ℤ, u * z - v * w = 1 ∧ ∀ x y : ℤ, evaluate f x y = evaluate g (u * x + v * y) (w * x + z * y)
-
-/-- The reduced forms of discriminant `-D`. -/
-abbrev Reduced (D : ℕ) := {f : ℤ × ℤ × ℤ // PartitionParity.IsReducedForm D f.1 f.2.1 f.2.2}
-
-/- ### `c` is positive -/
-
-theorem c_pos {D : ℕ} (hD : 0 < D) (f : Form D) : 0 < f.val.2.2 := by
-  have hb2 : 0 ≤ f.val.2.1 ^ 2 := sq_nonneg _
-  have hd : (0:ℤ) < (D : ℤ) := Nat.cast_pos.mpr hD
-  have hdisc := f.property.2.1
-  have ha := f.property.1
-  nlinarith [hdisc, hb2, ha, hd]
-
-/- ### `proper` is an equivalence relation -/
-
-theorem proper_refl {D : ℕ} (f : Form D) : proper f f := by
-  refine ⟨1, 0, 0, 1, by norm_num, ?_⟩
-  intro x y
-  simp [evaluate]
-
-theorem proper_symm {D : ℕ} {f g : Form D} (h : proper f g) : proper g f := by
-  obtain ⟨u, v, w, z, hdet, hval⟩ := h
-  refine ⟨z, -v, -w, u, ?_, ?_⟩
-  · linear_combination hdet
-  · intro x y
-    have key := hval (z * x + (-v) * y) ((-w) * x + u * y)
-    have e1 : u * (z * x + (-v) * y) + v * ((-w) * x + u * y) = (u * z - v * w) * x := by ring
-    have e2 : w * (z * x + (-v) * y) + z * ((-w) * x + u * y) = (z * u - w * v) * y := by ring
-    have hzu : z * u - w * v = 1 := by linear_combination hdet
-    rw [e1, hdet, one_mul, e2, hzu, one_mul] at key
-    exact key.symm
-
-theorem proper_trans {D : ℕ} {f g h : Form D} (hfg : proper f g) (hgh : proper g h) :
-    proper f h := by
-  obtain ⟨u, v, w, z, h1, H1⟩ := hfg
-  obtain ⟨u2, v2, w2, z2, h2, H2⟩ := hgh
-  refine ⟨u2 * u + v2 * w, u2 * v + v2 * z, w2 * u + z2 * w, w2 * v + z2 * z, ?_, ?_⟩
-  · have : (u2 * u + v2 * w) * (w2 * v + z2 * z) - (u2 * v + v2 * z) * (w2 * u + z2 * w)
-        = (u2 * z2 - v2 * w2) * (u * z - v * w) := by ring
-    rw [this, h2, h1, one_mul]
-  · intro x y
-    rw [H1 x y, H2 (u * x + v * y) (w * x + z * y)]
-    have e1 : u2 * (u * x + v * y) + v2 * (w * x + z * y)
-        = (u2 * u + v2 * w) * x + (u2 * v + v2 * z) * y := by ring
-    have e2 : w2 * (u * x + v * y) + z2 * (w * x + z * y)
-        = (w2 * u + z2 * w) * x + (w2 * v + z2 * z) * y := by ring
-    rw [e1, e2]
-
-
-/- ### The three-term gcd is symmetric -/
-
-lemma g3_swap12 (a b c : ℤ) :
-    Int.gcd (Int.gcd a b) c = Int.gcd (Int.gcd b a) c := by
-  rw [Int.gcd_comm a b]
-
-lemma g3_swap23 (a b c : ℤ) :
-    Int.gcd (Int.gcd a b) c = Int.gcd (Int.gcd a c) b := by
-  rw [Int.gcd_assoc a b c, Int.gcd_assoc a c b, Int.gcd_comm b c]
-
-lemma g3_swap13 (a b c : ℤ) :
-    Int.gcd (Int.gcd a b) c = Int.gcd (Int.gcd c b) a := by
-  rw [g3_swap12 a b c, g3_swap23 b a c, g3_swap12 b c a]
-
-/-- The `T`-move (`b ↦ b - 2am`) preserves the three-term gcd. -/
-lemma gcd_shift (a b c m : ℤ) :
-    Int.gcd (Int.gcd a (b - 2 * a * m)) (a * m ^ 2 - b * m + c) = Int.gcd (Int.gcd a b) c := by
-  have h1 : Int.gcd a (b - 2 * a * m) = Int.gcd a b := by
-    rw [show b - 2 * a * m = b + (-2 * m) * a by ring, Int.gcd_add_mul_right_right]
-  rw [h1]
-  have hdvd : (Int.gcd a b : ℤ) ∣ a * m ^ 2 - b * m := by
-    have hA : (Int.gcd a b : ℤ) ∣ a * m ^ 2 := dvd_mul_of_dvd_left (Int.gcd_dvd_left a b) (m ^ 2)
-    have hB : (Int.gcd a b : ℤ) ∣ b * m := dvd_mul_of_dvd_left (Int.gcd_dvd_right a b) m
-    exact dvd_sub hA hB
-  obtain ⟨k, hk⟩ := hdvd
-  rw [show a * m ^ 2 - b * m + c = c + k * (Int.gcd a b : ℤ) by rw [hk]; ring]
-  exact Int.gcd_add_mul_right_right (Int.gcd a b : ℤ) c k
-
-/-- The `S`-move (`(a,b,c) ↦ (c,-b,a)`) preserves the three-term gcd. -/
-lemma gcd_swap (a b c : ℤ) :
-    Int.gcd (Int.gcd c (-b)) a = Int.gcd (Int.gcd a b) c := by
-  rw [Int.gcd_neg]
-  exact (g3_swap13 a b c).symm
-
-/-- The `T`-move on forms: `(a,b,c) ↦ (a, b - 2am, am² - bm + c)`. -/
-def shiftForm {D : ℕ} (_hD : 0 < D) (f : Form D) (m : ℤ) : Form D :=
-  ⟨(f.val.1, f.val.2.1 - 2 * f.val.1 * m, f.val.1 * m ^ 2 - f.val.2.1 * m + f.val.2.2),
-   f.property.1,
-   by linear_combination f.property.2.1,
-   (gcd_shift f.val.1 f.val.2.1 f.val.2.2 m).trans f.property.2.2⟩
-
-/-- The `S`-move on forms: `(a,b,c) ↦ (c,-b,a)`. -/
-def swapForm {D : ℕ} (hD : 0 < D) (f : Form D) : Form D :=
-  ⟨(f.val.2.2, -f.val.2.1, f.val.1),
-   c_pos hD f,
-   by linear_combination f.property.2.1,
-   (gcd_swap f.val.1 f.val.2.1 f.val.2.2).trans f.property.2.2⟩
-
-theorem proper_shift {D : ℕ} (hD : 0 < D) (f : Form D) (m : ℤ) :
-    proper f (shiftForm hD f m) := by
-  refine ⟨1, m, 0, 1, by ring, ?_⟩
-  intro x y
-  simp only [shiftForm, evaluate]
-  ring_nf
-
-theorem proper_swap {D : ℕ} (hD : 0 < D) (f : Form D) : proper f (swapForm hD f) := by
-  refine ⟨0, -1, 1, 0, by ring, ?_⟩
-  intro x y
-  simp only [swapForm, evaluate]
-  ring
-
-
-/- ### Sharp lower bounds for reduced forms -/
-
-lemma one_le_abs_of_ne {p : ℤ} (hp : p ≠ 0) : 1 ≤ |p| := by
-  have := abs_pos.mpr hp; omega
-
-lemma abs_sub_le_abs_add (a b : ℤ) : |a - b| ≤ |a| + |b| := by
-  have := abs_sub_le a 0 b
-  rwa [sub_zero, zero_sub, abs_neg] at this
-
-/-- Sharp lower bound: for a reduced form `(A,B,C)` and `p, q` both nonzero, the value is `≥ C`. -/
-lemma quad_ge_C {A B C p q : ℤ} (hB : |B| ≤ A) (hAC : A ≤ C) (hApos : 0 < A)
-    (hp : p ≠ 0) (hq : q ≠ 0) :
-    C ≤ A * p ^ 2 + B * p * q + C * q ^ 2 := by
-  have hP : 1 ≤ |p| := one_le_abs_of_ne hp
-  have hQ : 1 ≤ |q| := one_le_abs_of_ne hq
-  have hPQ : 1 ≤ |p| * |q| := by
-    have := mul_le_mul hP hQ (by norm_num : (0:ℤ) ≤ 1) (by linarith [hP] : (0:ℤ) ≤ |p|)
-    simpa using this
-  have hBpq : -(A * |p| * |q|) ≤ B * p * q := by
-    have h1 : -(|B| * |p| * |q|) ≤ B * p * q := by
-      have h := neg_abs_le (B * p * q)
-      rw [abs_mul, abs_mul] at h
-      linarith [h]
-    have h2 : |B| * |p| * |q| ≤ A * |p| * |q| := by
-      have h3 := mul_le_mul_of_nonneg_right hB (mul_nonneg (abs_nonneg p) (abs_nonneg q))
-      linarith [h3]
-    linarith [h1, h2]
-  suffices h : C ≤ A * p ^ 2 - A * |p| * |q| + C * q ^ 2 by linarith [h, hBpq]
-  have hkey : A * p ^ 2 - A * |p| * |q| + C * q ^ 2
-      = A * (|p| - |q|) ^ 2 + A * |p| * |q| + (C - A) * |q| ^ 2 := by
-    rw [← sq_abs p, ← sq_abs q]; ring
-  have h0 : 0 ≤ A * (|p| - |q|) ^ 2 := mul_nonneg (le_of_lt hApos) (sq_nonneg _)
-  have hAPQ : A ≤ A * |p| * |q| := by
-    have h3 := mul_le_mul_of_nonneg_left hPQ (le_of_lt hApos)
-    linarith [h3]
-  have hq2 : (1:ℤ) ≤ |q| ^ 2 := by nlinarith [hQ, sq_nonneg (|q| - 1)]
-  have hCAQ : C - A ≤ (C - A) * |q| ^ 2 := by
-    have hc : 0 ≤ C - A := by linarith
-    have h3 := mul_le_mul_of_nonneg_left hq2 hc
-    linarith [h3]
-  rw [hkey]
-  linarith [h0, hAPQ, hCAQ]
-
-/-- For a reduced form, if `q ≠ 0` then the value is `≥ C` (for any `p`). -/
-lemma reduced_ge_C_q {A B C p q : ℤ} (hB : |B| ≤ A) (hAC : A ≤ C) (hApos : 0 < A)
-    (hq : q ≠ 0) : C ≤ A * p ^ 2 + B * p * q + C * q ^ 2 := by
-  rcases eq_or_ne p 0 with hp | hp
-  · subst hp
-    have hq2 : (1:ℤ) ≤ q ^ 2 := by have := sq_pos_of_ne_zero hq; omega
-    have hC : 0 < C := lt_of_lt_of_le hApos hAC
-    have h4 := mul_le_mul_of_nonneg_left hq2 (le_of_lt hC)
-    simpa using h4
-  · exact quad_ge_C hB hAC hApos hp hq
-
-/-- For a reduced form, the value at any nonzero vector is `≥ A`. -/
-lemma reduced_ge_A {A B C p q : ℤ} (hB : |B| ≤ A) (hAC : A ≤ C) (hApos : 0 < A)
-    (hpq : p ≠ 0 ∨ q ≠ 0) : A ≤ A * p ^ 2 + B * p * q + C * q ^ 2 := by
-  rcases hpq with hp | hq
-  · rcases eq_or_ne q 0 with hq0 | hq
-    · subst hq0
-      have hp2 : (1:ℤ) ≤ p ^ 2 := by have := sq_pos_of_ne_zero hp; omega
-      have h3 := mul_le_mul_of_nonneg_left hp2 (le_of_lt hApos)
-      simpa using h3
-    · exact le_trans hAC (quad_ge_C hB hAC hApos hp hq)
-  · exact le_trans hAC (reduced_ge_C_q hB hAC hApos hq)
-
-end QuadFormReduction
-
-namespace QuadFormReduction
-
-/- ### Shifting to bound `b` -/
-
-/-- For `a > 0` and any `b`, some shift `b ↦ b - 2am` lands in `(-a, a]`. -/
-lemma exists_shift_abs_le {a : ℤ} (ha : 0 < a) (b : ℤ) :
-    ∃ m : ℤ, -a < b - 2 * a * m ∧ b - 2 * a * m ≤ a := by
-  have h2a0 : (2 * a) ≠ 0 := by positivity
-  have h2apos : (0 : ℤ) < 2 * a := by linarith
-  set q : ℤ := (b + a - 1) / (2 * a) with hq
-  set r : ℤ := (b + a - 1) % (2 * a) with hr
-  have hdecomp : 2 * a * q + r = b + a - 1 := by
-    rw [hq, hr, Int.mul_comm (2 * a) ((b + a - 1) / (2 * a))]
-    exact Int.ediv_mul_add_emod (b + a - 1) (2 * a)
-  have hr0 : 0 ≤ r := by rw [hr]; exact Int.emod_nonneg _ h2a0
-  have hrlt : r < 2 * a := by rw [hr]; exact Int.emod_lt_of_pos _ h2apos
-  have hkey : b - 2 * a * q = r - a + 1 := by linarith [hdecomp]
-  exact ⟨q, by rw [hkey]; linarith, by rw [hkey]; linarith⟩
-
-/-- Every form is properly equivalent to a reduced form. -/
-theorem exists_reduced_proper {D : ℕ} (hD : 0 < D) (f : Form D) :
-    ∃ g : Form D, PartitionParity.IsReducedForm D g.val.1 g.val.2.1 g.val.2.2 ∧ proper f g := by
-  have hmain : ∀ n : ℕ, ∀ f : Form D, f.val.1.toNat = n →
-      ∃ g : Form D, PartitionParity.IsReducedForm D g.val.1 g.val.2.1 g.val.2.2 ∧
-        proper f g := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      intro f hn
-      obtain ⟨m, hm1, hm2⟩ := exists_shift_abs_le f.property.1 f.val.2.1
-      let f₁ : Form D := shiftForm hD f m
-      have hb1 : f₁.val.2.1 = f.val.2.1 - 2 * f.val.1 * m := rfl
-      have hb1' : f₁.val.1 = f.val.1 := rfl
-      have hm1' : -f₁.val.1 < f₁.val.2.1 := by rw [hb1', hb1]; exact hm1
-      have hm2' : f₁.val.2.1 ≤ f₁.val.1 := by rw [hb1', hb1]; exact hm2
-      have hb_le : |f₁.val.2.1| ≤ f₁.val.1 := abs_le.mpr ⟨le_of_lt hm1', hm2'⟩
-      have hproper₁ : proper f f₁ := proper_shift hD f m
-      rcases lt_trichotomy f₁.val.2.2 f₁.val.1 with hlt | heq | hgt
-      · -- `c₁ < a`: swap and apply the induction hypothesis
-        have hc1pos : 0 < f₁.val.2.2 := c_pos hD f₁
-        have hltn : f₁.val.2.2.toNat < n := by
-          rw [← hn]
-          exact (Int.toNat_lt_toNat f.property.1).2 (by rw [← hb1']; exact hlt)
-        obtain ⟨g, hgred, hgprop⟩ := ih f₁.val.2.2.toNat hltn (swapForm hD f₁) rfl
-        exact ⟨g, hgred,
-          proper_trans hproper₁ (proper_trans (proper_swap hD f₁) hgprop)⟩
-      · -- `c₁ = a`
-        by_cases hb1nn : 0 ≤ f₁.val.2.1
-        · refine ⟨f₁, ?_, hproper₁⟩
-          exact ⟨f₁.property.2.1, hb_le, le_of_eq heq.symm, f₁.property.2.2, fun _ => hb1nn⟩
-        · push Not at hb1nn
-          let f₂ : Form D := swapForm hD f₁
-          have hb2 : |f₂.val.2.1| ≤ f₂.val.1 := by
-            show |(-f₁.val.2.1)| ≤ f₁.val.2.2
-            rw [abs_neg, heq]
-            exact hb_le
-          have hle2 : f₂.val.1 ≤ f₂.val.2.2 := by
-            show f₁.val.2.2 ≤ f₁.val.1
-            rw [heq]
-          have hcond2 : (|f₂.val.2.1| = f₂.val.1 ∨ f₂.val.1 = f₂.val.2.2) → 0 ≤ f₂.val.2.1 := by
-            intro _
-            show 0 ≤ -f₁.val.2.1
-            linarith
-          refine ⟨f₂, ⟨f₂.property.2.1, hb2, hle2, f₂.property.2.2, hcond2⟩, ?_⟩
-          exact proper_trans hproper₁ (proper_swap hD f₁)
-      · -- `a < c₁`: already reduced
-        have hcond1 : (|f₁.val.2.1| = f₁.val.1 ∨ f₁.val.1 = f₁.val.2.2) → 0 ≤ f₁.val.2.1 := by
-          intro h
-          rcases h with hb | hc
-          · by_contra hneg
-            push Not at hneg
-            have habs : |f₁.val.2.1| = -f₁.val.2.1 := abs_of_neg hneg
-            linarith [hb, habs, hm1']
-          · linarith
-        exact ⟨f₁, ⟨f₁.property.2.1, hb_le, le_of_lt hgt, f₁.property.2.2, hcond1⟩, hproper₁⟩
-  exact hmain f.val.1.toNat f rfl
-
-/-- Two reduced forms that are properly equivalent are equal. -/
-theorem reduced_eq_of_proper {D : ℕ} (_hD : 0 < D) {f g : Form D}
-    (hf : PartitionParity.IsReducedForm D f.val.1 f.val.2.1 f.val.2.2)
-    (hg : PartitionParity.IsReducedForm D g.val.1 g.val.2.1 g.val.2.2)
-    (hfg : proper f g) : f = g := by
-  obtain ⟨⟨a, b, c⟩, ha_pos, _hdisc, _hgcd⟩ := f
-  obtain ⟨⟨a', b', c'⟩, ha'_pos, _hdisc', _hgcd'⟩ := g
-  obtain ⟨u, v, w, z, hdet, hval⟩ := hfg
-  have hfg' : proper (⟨(a, b, c), ⟨ha_pos, _hdisc, _hgcd⟩⟩ : Form D)
-      (⟨(a', b', c'), ⟨ha'_pos, _hdisc', _hgcd'⟩⟩ : Form D) :=
-    ⟨u, v, w, z, hdet, hval⟩
-  have hb : |b| ≤ a := hf.2.1
-  have hac : a ≤ c := hf.2.2.1
-  have hcondf : (|b| = a ∨ a = c) → 0 ≤ b := hf.2.2.2.2
-  have hbd : b ^ 2 - 4 * a * c = -(D : ℤ) := hf.1
-  have hb' : |b'| ≤ a' := hg.2.1
-  have ha'c' : a' ≤ c' := hg.2.2.1
-  have hcondg : (|b'| = a' ∨ a' = c') → 0 ≤ b' := hg.2.2.2.2
-  have hbd' : b' ^ 2 - 4 * a' * c' = -(D : ℤ) := hg.1
-  have e1 : a = a' * u ^ 2 + b' * u * w + c' * w ^ 2 := by
-    have h := hval 1 0
-    simpa [evaluate] using h
-  have e2 : c = a' * v ^ 2 + b' * v * z + c' * z ^ 2 := by
-    have h := hval 0 1
-    simpa [evaluate] using h
-  have e3 : a + b + c = a' * (u + v) ^ 2 + b' * (u + v) * (w + z) + c' * (w + z) ^ 2 := by
-    have h := hval 1 1
-    simpa [evaluate] using h
-  have hua : u ≠ 0 ∨ w ≠ 0 := by
-    by_contra h
-    push Not at h
-    obtain ⟨hu, hw⟩ := h
-    rw [hu, hw] at hdet
-    norm_num at hdet
-  have ha'_le_a : a' ≤ a := by
-    have h := reduced_ge_A hb' ha'c' ha'_pos hua
-    rw [e1]
-    exact h
-  have ha_le_a' : a ≤ a' := by
-    obtain ⟨u2, v2, w2, z2, hdet2, hval2⟩ := proper_symm hfg'
-    have hua2 : u2 ≠ 0 ∨ w2 ≠ 0 := by
-      by_contra h
-      push Not at h
-      obtain ⟨hu, hw⟩ := h
-      rw [hu, hw] at hdet2
-      norm_num at hdet2
-    have e1' : a' = a * u2 ^ 2 + b * u2 * w2 + c * w2 ^ 2 := by
-      have h := hval2 1 0
-      simpa [evaluate] using h
-    have h := reduced_ge_A hb hac ha_pos hua2
-    rw [e1']
-    exact h
-  have haa' : a = a' := le_antisymm ha_le_a' ha'_le_a
-  by_cases hw0 : w = 0
-  · have huz : u * z = 1 := by rw [hw0] at hdet; linarith
-    have hbrel : b = b' + 2 * a * (u * v) := by
-      obtain (⟨hu1, hz1⟩ | ⟨hu1, hz1⟩) := Int.eq_one_or_neg_one_of_mul_eq_one' huz
-      · have h2 := e2
-        rw [hz1] at h2
-        have h3 := e3
-        rw [hu1, hz1, hw0] at h3
-        ring_nf at h2 h3
-        rw [hu1]
-        ring_nf
-        rw [haa']
-        linarith [h2, h3]
-      · have h2 := e2
-        rw [hz1] at h2
-        have h3 := e3
-        rw [hu1, hz1, hw0] at h3
-        ring_nf at h2 h3
-        rw [hu1]
-        ring_nf
-        rw [haa']
-        linarith [h2, h3]
-    have hdiff : b - b' = 2 * a * (u * v) := by linarith [hbrel]
-    have hk_le : |u * v| ≤ 1 := by
-      have h1 : |b - b'| ≤ |b| + |b'| := abs_sub_le_abs_add b b'
-      have h2 : |b - b'| ≤ 2 * a := by linarith [h1, hb, hb', haa']
-      have h3 : |b - b'| = 2 * a * |u * v| := by
-        rw [hdiff, abs_mul, abs_mul]
-        rw [abs_of_pos ha_pos, abs_of_pos (by norm_num : (0 : ℤ) < 2)]
-      have h2a : (0 : ℤ) < 2 * a := by linarith
-      have h4 : 2 * a * |u * v| ≤ 2 * a * 1 := by linarith [h2, h3]
-      exact le_of_mul_le_mul_left h4 h2a
-    have hk0 : u * v = -1 ∨ u * v = 0 ∨ u * v = 1 := by
-      have := abs_le.mp hk_le
+-- Step PartitionParity.bellaiche_green_soundararajan.odd.R1.H1.R1.H2
+-- Credit: @pankajarm
+
+namespace GaussClassNumber
+
+open Polynomial NumberField
+open scoped Classical
+
+section FieldAndRingOfIntegers
+
+variable (D : ℕ)
+
+private noncomputable abbrev minPolyD : ℚ[X] :=
+  (X : ℚ[X]) ^ 2 + C (D : ℚ)
+
+private abbrev KD : Type := AdjoinRoot (minPolyD D)
+
+private def kD : ℤ := ((D + 1) / 4 : ℕ)
+
+private lemma four_mul_kD (h3 : D % 4 = 3) : 4 * kD D = (D : ℤ) + 1 := by
+  unfold kD
+  have : 4 * ((D + 1) / 4) = D + 1 := by omega
+  exact_mod_cast this
+
+private lemma minPolyD_monic : (minPolyD D).Monic :=
+  Polynomial.monic_X_pow_add_C (D : ℚ) (by decide)
+
+private lemma minPolyD_natDegree : (minPolyD D).natDegree = 2 :=
+  Polynomial.natDegree_X_pow_add_C (n := 2) (r := (D : ℚ))
+
+private lemma minPolyD_ne_zero : minPolyD D ≠ 0 :=
+  (minPolyD_monic D).ne_zero
+
+private noncomputable def alphaD : KD D :=
+  AdjoinRoot.root (minPolyD D)
+
+private lemma alphaD_sq : (alphaD D) ^ 2 = -(algebraMap ℚ (KD D) (D : ℚ)) := by
+  have h0 : aeval (alphaD D) (minPolyD D) = 0 := by
+    rw [alphaD, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+  simp only [minPolyD, map_add, map_pow, aeval_X, aeval_C] at h0
+  linear_combination h0
+
+private lemma exists_coordD (z : KD D) :
+    ∃ u v : ℚ, z = algebraMap ℚ (KD D) u + algebraMap ℚ (KD D) v * alphaD D := by
+  induction z using AdjoinRoot.induction_on with
+  | ih P =>
+    let r : ℚ[X] := P %ₘ minPolyD D
+    have hdiv : P = r + minPolyD D * (P /ₘ minPolyD D) :=
+      (Polynomial.modByMonic_add_div P (minPolyD D)).symm
+    have hdeg : r.degree < (minPolyD D).degree :=
+      Polynomial.degree_modByMonic_lt P (minPolyD_monic D)
+    have hmk : AdjoinRoot.mk (minPolyD D) P = AdjoinRoot.mk (minPolyD D) r := by
+      rw [hdiv, map_add, map_mul, AdjoinRoot.mk_self, zero_mul, add_zero]
+    have hnatdeg : r.natDegree ≤ 1 := by
+      by_cases hr0 : r = 0
+      · simp [hr0]
+      · have hlt : r.natDegree < (minPolyD D).natDegree :=
+          Polynomial.natDegree_lt_natDegree hr0 hdeg
+        rw [minPolyD_natDegree] at hlt
+        omega
+    have hr_eq : r = C (r.coeff 0) + C (r.coeff 1) * X := by
+      ext n
+      rcases n with _ | _ | n
+      · simp
+      · simp
+      · simp only [coeff_add, coeff_C_succ, coeff_mul_X, zero_add]
+        exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    refine ⟨r.coeff 0, r.coeff 1, ?_⟩
+    rw [hmk]
+    conv_lhs => rw [hr_eq]
+    rw [map_add, map_mul, alphaD, AdjoinRoot.algebraMap_eq, AdjoinRoot.mk_X,
+      AdjoinRoot.mk_C, AdjoinRoot.mk_C]
+
+private lemma coordD_eq_iff (u v u' v' : ℚ) :
+    algebraMap ℚ (KD D) u + algebraMap ℚ (KD D) v * alphaD D =
+      algebraMap ℚ (KD D) u' + algebraMap ℚ (KD D) v' * alphaD D ↔
+    u = u' ∧ v = v' := by
+  constructor
+  · intro h
+    have hdiff : algebraMap ℚ (KD D) (u - u') + algebraMap ℚ (KD D) (v - v') * alphaD D = 0 := by
+      simp only [map_sub]
+      linear_combination h
+    let L : ℚ[X] := C (u - u') + C (v - v') * X
+    have hmk0 : AdjoinRoot.mk (minPolyD D) L = 0 := by
+      dsimp [L]
+      rw [map_add, map_mul, AdjoinRoot.mk_C, AdjoinRoot.mk_C, AdjoinRoot.mk_X]
+      simpa [alphaD, AdjoinRoot.algebraMap_eq] using hdiff
+    have hdvd : minPolyD D ∣ L := AdjoinRoot.mk_eq_zero.mp hmk0
+    have hL0 : L = 0 := by
+      by_contra hne
+      have hle := Polynomial.natDegree_le_of_dvd hdvd hne
+      rw [minPolyD_natDegree] at hle
+      have hLdeg : L.natDegree ≤ 1 := by
+        refine le_trans (Polynomial.natDegree_add_le _ _) (max_le ?_ ?_)
+        · simp
+        · refine le_trans Polynomial.natDegree_mul_le ?_
+          simp
       omega
-    rcases hk0 with hk | hk | hk
-    · exfalso
-      rw [hk] at hbrel
-      have hbneg : b = -a := by
-        have hA := abs_le.mp hb
-        have hB := abs_le.mp hb'
+    have hu : u - u' = 0 := by
+      have := congrArg (fun p : ℚ[X] => p.coeff 0) hL0
+      simpa [L] using this
+    have hv : v - v' = 0 := by
+      have := congrArg (fun p : ℚ[X] => p.coeff 1) hL0
+      simpa [L] using this
+    exact ⟨sub_eq_zero.mp hu, sub_eq_zero.mp hv⟩
+  · rintro ⟨rfl, rfl⟩; rfl
+
+private noncomputable def omegaKD [Fact (Irreducible (minPolyD D))] : KD D :=
+  (1 + alphaD D) / 2
+
+private lemma omegaKD_sq [Fact (Irreducible (minPolyD D))] (h3 : D % 4 = 3) :
+    (omegaKD D) ^ 2 = omegaKD D - algebraMap ℤ (KD D) (kD D) := by
+  unfold omegaKD
+  have hD : (4 : ℚ) * (kD D : ℚ) = (D : ℚ) + 1 := by
+    exact_mod_cast four_mul_kD D h3
+  have hDK : (4 : KD D) * algebraMap ℤ (KD D) (kD D) =
+      algebraMap ℚ (KD D) (D : ℚ) + 1 := by
+    have h1 := congrArg (algebraMap ℚ (KD D)) hD
+    simp only [map_mul, map_add, map_ofNat, map_one, map_intCast] at h1
+    simpa [eq_intCast] using h1
+  have hsq := alphaD_sq D
+  have h2 : (2 : KD D) ≠ 0 := by norm_num
+  field_simp [h2]
+  simp only [map_natCast] at hsq hDK
+  linear_combination hsq + hDK
+
+private lemma isIntegral_omegaKD [Fact (Irreducible (minPolyD D))] (h3 : D % 4 = 3) :
+    IsIntegral ℤ (omegaKD D) := by
+  refine ⟨X ^ 2 - X + C (kD D), ?_, ?_⟩
+  · have h1 : (X ^ 2 : ℤ[X]).Monic := Polynomial.monic_X_pow 2
+    have hdeg : (-X + C (kD D) : ℤ[X]).natDegree < (X ^ 2 : ℤ[X]).natDegree := by
+      rw [Polynomial.natDegree_X_pow]
+      refine lt_of_le_of_lt (Polynomial.natDegree_add_le _ _) ?_
+      simp
+    rw [show (X ^ 2 - X + C (kD D) : ℤ[X]) = X ^ 2 + (-X + C (kD D)) by ring]
+    exact h1.add_of_left (Polynomial.degree_lt_degree hdeg)
+  · simp only [eval₂_add, eval₂_sub, eval₂_X_pow, eval₂_X, eval₂_C]
+    rw [omegaKD_sq D h3]
+    ring
+
+private lemma quad_poly_monic_deg (a b : ℚ) :
+    (X ^ 2 - C a * X + C b : ℚ[X]).Monic ∧ (X ^ 2 - C a * X + C b : ℚ[X]).natDegree = 2 := by
+  have heq : (X ^ 2 - C a * X + C b : ℚ[X]) = X ^ 2 + (-(C a * X) + C b) := by ring
+  have hdeg : (-(C a * X) + C b : ℚ[X]).natDegree < (X ^ 2 : ℚ[X]).natDegree := by
+    rw [Polynomial.natDegree_X_pow]
+    refine lt_of_le_of_lt (Polynomial.natDegree_add_le _ _) (max_lt ?_ ?_)
+    · rw [Polynomial.natDegree_neg]
+      refine lt_of_le_of_lt Polynomial.natDegree_mul_le ?_
+      simp
+    · simp
+  rw [heq]
+  exact ⟨(Polynomial.monic_X_pow 2).add_of_left (Polynomial.degree_lt_degree hdeg),
+    by rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt hdeg, Polynomial.natDegree_X_pow]⟩
+
+private lemma isIntegral_coord_iff [Fact (Irreducible (minPolyD D))]
+    (hsq : Squarefree D) (h3 : D % 4 = 3) (u v : ℚ) :
+    IsIntegral ℤ (algebraMap ℚ (KD D) u + algebraMap ℚ (KD D) v * alphaD D) ↔
+      ∃ p q : ℤ, u = (p : ℚ) + (q : ℚ) / 2 ∧ v = (q : ℚ) / 2 := by
+  constructor
+  · intro hint
+    by_cases hv : v = 0
+    · subst hv
+      simp only [map_zero, zero_mul, add_zero] at hint
+      have hintQ : IsIntegral ℤ u := by
+        rcases hint with ⟨P, hPmon, hPeval⟩
+        refine ⟨P, hPmon, ?_⟩
+        apply (algebraMap ℚ (KD D)).injective
+        rw [map_zero, ← hPeval]
+        change (algebraMap ℚ (KD D)) (eval₂ (algebraMap ℤ ℚ) u P) =
+          eval₂ (algebraMap ℤ (KD D)) ((algebraMap ℚ (KD D)) u) P
+        have hcomp : (algebraMap ℚ (KD D)).comp (algebraMap ℤ ℚ) = algebraMap ℤ (KD D) :=
+          RingHom.ext_int _ _
+        rw [← hcomp, ← Polynomial.hom_eval₂]
+      obtain ⟨p, hp⟩ := IsIntegrallyClosed.isIntegral_iff.mp hintQ
+      exact ⟨p, 0, by simpa using hp.symm, by simp⟩
+    · set z : KD D := algebraMap ℚ (KD D) u + algebraMap ℚ (KD D) v * alphaD D
+      let g : ℚ[X] := X ^ 2 - C (2 * u) * X + C (u ^ 2 + (D : ℚ) * v ^ 2)
+      have ⟨hg_monic, hg_deg⟩ := quad_poly_monic_deg (2 * u) (u ^ 2 + (D : ℚ) * v ^ 2)
+      change g.Monic at hg_monic
+      change g.natDegree = 2 at hg_deg
+      have hg_root : aeval z g = 0 := by
+        dsimp [g, z]
+        simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, map_natCast, aeval_X, aeval_C]
+        have hsqa := alphaD_sq D
+        simp only [map_natCast] at hsqa
+        linear_combination (algebraMap ℚ (KD D) v) ^ 2 * hsqa
+      have hintQ : IsIntegral ℚ z := ⟨g, hg_monic, by simpa [Polynomial.aeval_def] using hg_root⟩
+      have hdvd : minpoly ℚ z ∣ g := minpoly.dvd ℚ z hg_root
+      have hmp_deg_ge : 2 ≤ (minpoly ℚ z).natDegree := by
+        have hpos : 0 < (minpoly ℚ z).natDegree := minpoly.natDegree_pos hintQ
+        by_contra hlt
+        have h1 : (minpoly ℚ z).natDegree = 1 := by omega
+        have hmon : (minpoly ℚ z).Monic := minpoly.monic hintQ
+        have hlin : minpoly ℚ z = X + C ((minpoly ℚ z).coeff 0) := by
+          ext n
+          rcases n with _ | _ | n
+          · simp
+          · change (minpoly ℚ z).coeff 1 = (X + C ((minpoly ℚ z).coeff 0)).coeff 1
+            have hlc : (minpoly ℚ z).coeff 1 = 1 := by
+              rw [← h1]; exact hmon.coeff_natDegree
+            rw [hlc, coeff_add, coeff_X_one, coeff_C_succ, add_zero]
+          · simp only [coeff_add, coeff_C_succ, add_zero]
+            rw [Polynomial.coeff_X_of_ne_one (by omega),
+              Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
+        have hroot := minpoly.aeval ℚ z
+        rw [hlin, map_add, aeval_X, aeval_C] at hroot
+        have hz_eq : z = algebraMap ℚ (KD D) (-((minpoly ℚ z).coeff 0)) +
+            algebraMap ℚ (KD D) 0 * alphaD D := by
+          simp only [map_neg, map_zero, zero_mul, add_zero]
+          linear_combination hroot
+        exact hv ((coordD_eq_iff D u v (-((minpoly ℚ z).coeff 0)) 0).mp hz_eq).2
+      have hmp_eq : minpoly ℚ z = g := by
+        rcases hdvd with ⟨q, hq⟩
+        have hq_ne : q ≠ 0 := by
+          intro h0; rw [h0, mul_zero] at hq; exact hg_monic.ne_zero hq
+        have hmp_ne : minpoly ℚ z ≠ 0 := (minpoly.monic hintQ).ne_zero
+        have hdeg_add : g.natDegree = (minpoly ℚ z).natDegree + q.natDegree := by
+          rw [hq, Polynomial.natDegree_mul hmp_ne hq_ne]
+        have hq_deg0 : q.natDegree = 0 := by omega
+        have hq_lc : q.leadingCoeff = 1 := by
+          have h1 := hg_monic.leadingCoeff
+          rw [hq, Polynomial.leadingCoeff_mul, (minpoly.monic hintQ).leadingCoeff, one_mul] at h1
+          exact h1
+        have hq_one : q = 1 := by
+          rw [Polynomial.eq_C_of_natDegree_eq_zero hq_deg0]
+          have : q.coeff 0 = 1 := by simpa [Polynomial.leadingCoeff, hq_deg0] using hq_lc
+          rw [this, map_one]
+        rw [hq_one, mul_one] at hq
+        exact hq.symm
+      have hgauss := minpoly.isIntegrallyClosed_eq_field_fractions' (R := ℤ) (K := ℚ) hint
+      rw [hmp_eq] at hgauss
+      have ht_ex : ∃ t : ℤ, (t : ℚ) = 2 * u := by
+        have h1 := congrArg (fun p : ℚ[X] => p.coeff 1) hgauss
+        simp only [g, coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X_one, mul_one,
+          coeff_C_succ, add_zero, Polynomial.coeff_map, show (1 : ℕ) ≠ 2 by decide, ↓reduceIte,
+          zero_sub] at h1
+        refine ⟨-((minpoly ℤ z).coeff 1), ?_⟩
+        push_cast
+        have h1' : -(2 * u) = ((minpoly ℤ z).coeff 1 : ℚ) := by simpa using h1
         linarith
-      have hge : 0 ≤ b := hcondf (Or.inl (by rw [hbneg, abs_neg, abs_of_pos ha_pos]))
-      linarith
-    · have hbb' : b = b' := by rw [hk] at hbrel; linarith
-      have hcc' : c = c' := by
-        have h1 : 4 * a * c = b ^ 2 + (D : ℤ) := by linarith [hbd]
-        have h2 : 4 * a' * c' = b' ^ 2 + (D : ℤ) := by linarith [hbd']
-        rw [haa', hbb'] at h1
-        have h4 : 4 * a' * c = 4 * a' * c' := by linarith [h1, h2]
-        exact mul_left_cancel₀ (by positivity : (4 * a' : ℤ) ≠ 0) h4
-      have hval_eq : ((a, b, c) : ℤ × ℤ × ℤ) = (a', b', c') := by rw [haa', hbb', hcc']
-      exact Subtype.ext hval_eq
-    · exfalso
-      rw [hk] at hbrel
-      have hb'neg : b' = -a := by
-        have hA := abs_le.mp hb
-        have hB := abs_le.mp hb'
+      have hn_ex : ∃ n : ℤ, (n : ℚ) = u ^ 2 + (D : ℚ) * v ^ 2 := by
+        have h0 := congrArg (fun p : ℚ[X] => p.coeff 0) hgauss
+        simp only [g, coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X_zero, mul_zero,
+          sub_zero, coeff_C_zero, Polynomial.coeff_map, show (0 : ℕ) ≠ 2 by decide, ↓reduceIte,
+          zero_add] at h0
+        exact ⟨(minpoly ℤ z).coeff 0, by simpa using h0.symm⟩
+      obtain ⟨t, ht⟩ := ht_ex
+      obtain ⟨n, hn⟩ := hn_ex
+      let w : ℚ := 2 * v
+      have hw_sq : w ^ 2 * (D : ℚ) = ((4 * n - t ^ 2 : ℤ) : ℚ) := by
+        dsimp [w]; push_cast
+        linear_combination -4 * hn + (t + 2 * u) * ht
+      have hw_den1 : w.den = 1 := by
+        by_contra hne
+        obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd hne
+        have hnum_eq : (w.num : ℚ) ^ 2 * (D : ℚ) = ((w.den : ℚ) ^ 2) * ((4 * n - t ^ 2 : ℤ) : ℚ) := by
+          have hw_eq : w = (w.num : ℚ) / (w.den : ℚ) := (Rat.num_div_den w).symm
+          have hden_ne : (w.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr w.den_nz
+          rw [hw_eq] at hw_sq
+          field_simp [hden_ne] at hw_sq
+          linarith
+        have hnum_Z : w.num ^ 2 * (D : ℤ) = (w.den : ℤ) ^ 2 * (4 * n - t ^ 2) := by
+          exact_mod_cast hnum_eq
+        have hp2_dvd : (p : ℤ) ^ 2 ∣ w.num ^ 2 * (D : ℤ) := by
+          rw [hnum_Z]
+          exact dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd (Int.natCast_dvd_natCast.mpr hpd) 2) _
+        have hp2_nat : p ^ 2 ∣ w.num.natAbs ^ 2 * D := by
+          have h1 : ((p ^ 2 : ℕ) : ℤ) ∣ ((w.num.natAbs ^ 2 * D : ℕ) : ℤ) := by
+            push_cast
+            rw [sq_abs]
+            exact hp2_dvd
+          exact Int.natCast_dvd_natCast.mp h1
+        have hcop : Nat.Coprime (p ^ 2) (w.num.natAbs ^ 2) := by
+          have hcp : p.Coprime w.num.natAbs := (w.reduced.coprime_dvd_right hpd).symm
+          exact (hcp.pow_left 2).pow_right 2
+        have hp2D : p * p ∣ D := by
+          simpa [sq] using hcop.dvd_of_dvd_mul_left hp2_nat
+        exact hp.not_isUnit (hsq p hp2D)
+      let q : ℤ := w.num
+      have hq_eq : (q : ℚ) = 2 * v := by
+        dsimp [q, w]
+        have := Rat.num_div_den (2 * v)
+        rw [hw_den1] at this
+        simpa using this
+      have h4n : t ^ 2 + (D : ℤ) * q ^ 2 = 4 * n := by
+        have : ((t ^ 2 + (D : ℤ) * q ^ 2 : ℤ) : ℚ) = ((4 * n : ℤ) : ℚ) := by
+          push_cast
+          linear_combination (t + 2 * u) * ht + (D : ℚ) * (q + 2 * v) * hq_eq - 4 * hn
+        exact_mod_cast this
+      have hpar : t % 2 = q % 2 := by
+        have hD4 : (D : ℤ) % 4 = 3 := by exact_mod_cast h3
+        have ht2 : t % 2 = 0 ∨ t % 2 = 1 := by omega
+        have hq2 : q % 2 = 0 ∨ q % 2 = 1 := by omega
+        rcases ht2 with ht0 | ht1 <;> rcases hq2 with hq0 | hq1
+        · omega
+        · have : (t ^ 2 + (D : ℤ) * q ^ 2) % 4 = 3 := by
+            obtain ⟨a, ha⟩ : ∃ a, t = 2 * a := ⟨t / 2, by omega⟩
+            obtain ⟨b, hb⟩ : ∃ b, q = 2 * b + 1 := ⟨q / 2, by omega⟩
+            rw [ha, hb]
+            have : (2 * a) ^ 2 + (D : ℤ) * (2 * b + 1) ^ 2 =
+                4 * (a ^ 2 + (D : ℤ) * (b ^ 2 + b)) + (D : ℤ) := by ring
+            rw [this]; omega
+          omega
+        · have : (t ^ 2 + (D : ℤ) * q ^ 2) % 4 = 1 := by
+            obtain ⟨a, ha⟩ : ∃ a, t = 2 * a + 1 := ⟨t / 2, by omega⟩
+            obtain ⟨b, hb⟩ : ∃ b, q = 2 * b := ⟨q / 2, by omega⟩
+            rw [ha, hb]
+            have : (2 * a + 1) ^ 2 + (D : ℤ) * (2 * b) ^ 2 =
+                4 * (a ^ 2 + a + (D : ℤ) * b ^ 2) + 1 := by ring
+            rw [this]; omega
+          omega
+        · omega
+      let p : ℤ := (t - q) / 2
+      have htp : t = 2 * p + q := by dsimp [p]; omega
+      refine ⟨p, q, ?_, ?_⟩
+      · have : (t : ℚ) = 2 * (p : ℚ) + (q : ℚ) := by exact_mod_cast htp
         linarith
-      have hge : 0 ≤ b' :=
-        hcondg (Or.inl (by rw [hb'neg, abs_neg, abs_of_pos ha_pos]; exact haa'))
-      linarith
-  · have hnegw : -w ≠ 0 := neg_ne_zero.mpr hw0
-    have hc'_le_a : c' ≤ a := by
-      have h := reduced_ge_C_q (p := u) hb' ha'c' ha'_pos hw0
-      rw [← e1] at h
-      exact h
-    have hc'_eq : c' = a := le_antisymm hc'_le_a (by rw [haa']; exact ha'c')
-    have hval_z : a * z ^ 2 + b * z * (-w) + c * (-w) ^ 2 = a' := by
-      have h := hval z (-w)
-      have h1 : u * z + v * (-w) = 1 := by linear_combination hdet
-      have h2 : w * z + z * (-w) = 0 := by ring
-      rw [h1, h2] at h
-      simpa [evaluate] using h
-    have hle_ca : c ≤ a := by
-      have h := reduced_ge_C_q (p := z) hb hac ha_pos hnegw
-      rw [hval_z, ← haa'] at h
-      exact h
-    have hc_eq_a : c = a := le_antisymm hle_ca hac
-    have hc'c : c' = c := by rw [hc'_eq, hc_eq_a]
-    have hb_nonneg : 0 ≤ b := hcondf (Or.inr hc_eq_a.symm)
-    have ha'c'_eq : a' = c' := by rw [hc'_eq, haa']
-    have hb'_nonneg : 0 ≤ b' := hcondg (Or.inr ha'c'_eq)
-    have hbsq : b ^ 2 = b' ^ 2 := by nlinarith [hbd, hbd', haa', hc'c]
-    have hbb' : b = b' := by
-      have hmul : (b - b') * (b + b') = 0 := by linear_combination hbsq
-      rcases mul_eq_zero.mp hmul with h | h
       · linarith
-      · linarith
-    have hcc' : c = c' := by rw [hc_eq_a, hc'_eq]
-    have hval_eq : ((a, b, c) : ℤ × ℤ × ℤ) = (a', b', c') := by rw [haa', hbb', hcc']
-    exact Subtype.ext hval_eq
+  · rintro ⟨p, q, rfl, rfl⟩
+    have hEq : algebraMap ℚ (KD D) ((p : ℚ) + (q : ℚ) / 2) +
+        algebraMap ℚ (KD D) ((q : ℚ) / 2) * alphaD D =
+        (p : KD D) + (q : KD D) * omegaKD D := by
+      unfold omegaKD
+      simp only [map_add, map_div₀, map_intCast, map_ofNat]
+      ring
+    rw [hEq]
+    exact IsIntegral.add (isIntegral_intCast (n := p))
+      (IsIntegral.mul (isIntegral_intCast (n := q)) (isIntegral_omegaKD D h3))
 
-/- ### The bijection -/
+end FieldAndRingOfIntegers
 
-lemma reduced_a_pos {D : ℕ} {a b c : ℤ} (hD : 0 < D)
-    (h : PartitionParity.IsReducedForm D a b c) : 0 < a := by
-  have hd : b ^ 2 - 4 * a * c = -(D : ℤ) := h.1
-  have hb : |b| ≤ a := h.2.1
-  have hDz : (0 : ℤ) < (D : ℤ) := Nat.cast_pos.mpr hD
-  rcases lt_or_eq_of_le (le_trans (abs_nonneg b) hb) with h0 | h0
-  · exact h0
-  · exfalso
-    have hb0 : b = 0 := by
-      have hle : |b| ≤ 0 := by rw [← h0] at hb; exact hb
-      exact abs_eq_zero.mp (le_antisymm hle (abs_nonneg b))
-    rw [hb0, ← h0] at hd
-    norm_num at hd
-    linarith
+section RingOfIntegersCoordinates
 
-/-- View a reduced form as a general form. -/
-def reducedToForm {D : ℕ} (hD : 0 < D) (r : Reduced D) : Form D :=
-  ⟨r.val, reduced_a_pos hD r.property, r.property.1, r.property.2.2.2.1⟩
+variable (D : ℕ) [Fact (Irreducible (minPolyD D))]
 
-/-- A canonical reduced representative of a form. -/
-noncomputable def redRep {D : ℕ} (hD : 0 < D) (f : Form D) : Reduced D :=
-  ⟨(exists_reduced_proper hD f).choose.val, (exists_reduced_proper hD f).choose_spec.1⟩
+private noncomputable def omegaR (h3 : D % 4 = 3) : 𝓞 (KD D) :=
+  ⟨omegaKD D, isIntegral_omegaKD D h3⟩
 
-lemma redRep_wd {D : ℕ} (hD : 0 < D) {f g : Form D} (hfg : proper f g) :
-    redRep hD f = redRep hD g := by
-  have h1 := (exists_reduced_proper hD f).choose_spec
-  have h2 := (exists_reduced_proper hD g).choose_spec
-  have heq : (exists_reduced_proper hD f).choose = (exists_reduced_proper hD g).choose :=
-    reduced_eq_of_proper hD h1.1 h2.1
-      (proper_trans (proper_symm h1.2) (proper_trans hfg h2.2))
-  exact Subtype.ext (show (exists_reduced_proper hD f).choose.val =
-    (exists_reduced_proper hD g).choose.val from congrArg Subtype.val heq)
-
-/-- The map from proper-equivalence classes to reduced forms. -/
-noncomputable def toReduced {D : ℕ} (hD : 0 < D) : Quot (@proper D) → Reduced D :=
-  Quot.lift (redRep hD) (fun _ _ h => redRep_wd hD h)
-
-/-- The map from reduced forms to proper-equivalence classes. -/
-def toQuot {D : ℕ} (hD : 0 < D) : Reduced D → Quot (@proper D) :=
-  fun r => Quot.mk _ (reducedToForm hD r)
-
-lemma toReduced_toQuot {D : ℕ} (hD : 0 < D) (r : Reduced D) :
-    toReduced hD (toQuot hD r) = r := by
+private lemma omegaR_sq (h3 : D % 4 = 3) :
+    (omegaR D h3) ^ 2 = omegaR D h3 - (kD D : 𝓞 (KD D)) := by
   apply Subtype.ext
-  show (exists_reduced_proper hD (reducedToForm hD r)).choose.val = r.val
-  have h1 := (exists_reduced_proper hD (reducedToForm hD r)).choose_spec
-  have heq : (exists_reduced_proper hD (reducedToForm hD r)).choose = reducedToForm hD r :=
-    reduced_eq_of_proper hD h1.1 r.property (proper_symm h1.2)
-  exact congrArg Subtype.val heq
+  change (omegaKD D) ^ 2 = omegaKD D - algebraMap ℤ (KD D) (kD D)
+  exact omegaKD_sq D h3
 
-lemma toQuot_toReduced {D : ℕ} (hD : 0 < D) (x : Quot (@proper D)) :
-    toQuot hD (toReduced hD x) = x := by
-  induction x using Quot.ind with
-  | _ f =>
-    show Quot.mk (@proper D) (reducedToForm hD (redRep hD f)) = Quot.mk (@proper D) f
-    refine Quot.sound ?_
-    have h1 := (exists_reduced_proper hD f).choose_spec
-    have heq : reducedToForm hD (redRep hD f) = (exists_reduced_proper hD f).choose :=
-      Subtype.ext rfl
-    rw [heq]
-    exact proper_symm h1.2
+private lemma exists_ring_coord (hsq : Squarefree D) (h3 : D % 4 = 3) (z : 𝓞 (KD D)) :
+    ∃ p q : ℤ, z = (p : 𝓞 (KD D)) + (q : 𝓞 (KD D)) * omegaR D h3 := by
+  obtain ⟨u, v, huv⟩ := exists_coordD D (z : KD D)
+  have hint : IsIntegral ℤ (algebraMap ℚ (KD D) u + algebraMap ℚ (KD D) v * alphaD D) :=
+    huv ▸ z.2
+  obtain ⟨p, q, hu, hv⟩ := (isIntegral_coord_iff D hsq h3 u v).mp hint
+  refine ⟨p, q, ?_⟩
+  apply Subtype.ext
+  change (z : KD D) = (p : KD D) + (q : KD D) * omegaKD D
+  rw [huv, hu, hv]
+  unfold omegaKD
+  simp only [map_add, map_div₀, map_intCast, map_ofNat]
+  ring
 
-/-- Gauss reduction: proper-equivalence classes of forms of discriminant `-D` are in bijection
-with reduced forms. -/
-theorem gauss_reduction (D : ℕ) (hD : 0 < D) :
-    Nonempty (Quot (@proper D) ≃ Reduced D) :=
-  ⟨{ toFun := toReduced hD
-     invFun := toQuot hD
-     left_inv := toQuot_toReduced hD
-     right_inv := toReduced_toQuot hD }⟩
+private lemma ring_coord_eq_iff (h3 : D % 4 = 3) (p q p' q' : ℤ) :
+    (p : 𝓞 (KD D)) + (q : 𝓞 (KD D)) * omegaR D h3 =
+      (p' : 𝓞 (KD D)) + (q' : 𝓞 (KD D)) * omegaR D h3 ↔
+    p = p' ∧ q = q' := by
+  constructor
+  · intro h
+    have hK : (p : KD D) + (q : KD D) * omegaKD D = (p' : KD D) + (q' : KD D) * omegaKD D :=
+      congrArg Subtype.val h
+    have expand (a b : ℤ) :
+        algebraMap ℚ (KD D) ((a : ℚ) + (b : ℚ) / 2) +
+          algebraMap ℚ (KD D) ((b : ℚ) / 2) * alphaD D =
+        (a : KD D) + (b : KD D) * omegaKD D := by
+      unfold omegaKD; simp only [map_add, map_div₀, map_intCast, map_ofNat]; ring
+    have hK' : algebraMap ℚ (KD D) ((p : ℚ) + (q : ℚ) / 2) +
+          algebraMap ℚ (KD D) ((q : ℚ) / 2) * alphaD D =
+        algebraMap ℚ (KD D) ((p' : ℚ) + (q' : ℚ) / 2) +
+          algebraMap ℚ (KD D) ((q' : ℚ) / 2) * alphaD D := by
+      rw [expand, expand]; exact hK
+    have ⟨h1, h2⟩ := (coordD_eq_iff D _ _ _ _).mp hK'
+    have hq_eq : q = q' := by
+      have : (q : ℚ) = (q' : ℚ) := by linarith
+      exact_mod_cast this
+    have hp_eq : p = p' := by
+      have : (p : ℚ) = (p' : ℚ) := by linarith
+      exact_mod_cast this
+    exact ⟨hp_eq, hq_eq⟩
+  · rintro ⟨rfl, rfl⟩; rfl
 
-end QuadFormReduction
+private noncomputable def c0 (hsq : Squarefree D) (h3 : D % 4 = 3) (z : 𝓞 (KD D)) : ℤ :=
+  (exists_ring_coord D hsq h3 z).choose
 
-namespace QuadFormReduction
+private noncomputable def c1 (hsq : Squarefree D) (h3 : D % 4 = 3) (z : 𝓞 (KD D)) : ℤ :=
+  (exists_ring_coord D hsq h3 z).choose_spec.choose
 
-theorem auto_primitive {D : ℕ} (hsq : Squarefree D) {a b c : ℤ}
+private lemma ring_decomp (hsq : Squarefree D) (h3 : D % 4 = 3) (z : 𝓞 (KD D)) :
+    z = (c0 D hsq h3 z : 𝓞 (KD D)) + (c1 D hsq h3 z : 𝓞 (KD D)) * omegaR D h3 :=
+  (exists_ring_coord D hsq h3 z).choose_spec.choose_spec
+
+private lemma c0_mk (hsq : Squarefree D) (h3 : D % 4 = 3) (p q : ℤ) :
+    c0 D hsq h3 ((p : 𝓞 (KD D)) + (q : 𝓞 (KD D)) * omegaR D h3) = p := by
+  have h := ring_decomp D hsq h3 ((p : 𝓞 (KD D)) + (q : 𝓞 (KD D)) * omegaR D h3)
+  exact ((ring_coord_eq_iff D h3 _ _ _ _).mp h.symm).1
+
+private lemma c1_mk (hsq : Squarefree D) (h3 : D % 4 = 3) (p q : ℤ) :
+    c1 D hsq h3 ((p : 𝓞 (KD D)) + (q : 𝓞 (KD D)) * omegaR D h3) = q := by
+  have h := ring_decomp D hsq h3 ((p : 𝓞 (KD D)) + (q : 𝓞 (KD D)) * omegaR D h3)
+  exact ((ring_coord_eq_iff D h3 _ _ _ _).mp h.symm).2
+
+private lemma c0_intCast (hsq : Squarefree D) (h3 : D % 4 = 3) (p : ℤ) :
+    c0 D hsq h3 (p : 𝓞 (KD D)) = p := by
+  simpa using c0_mk D hsq h3 p 0
+
+private lemma c1_intCast (hsq : Squarefree D) (h3 : D % 4 = 3) (p : ℤ) :
+    c1 D hsq h3 (p : 𝓞 (KD D)) = 0 := by
+  simpa using c1_mk D hsq h3 p 0
+
+private lemma c1_sub (hsq : Squarefree D) (h3 : D % 4 = 3) (x y : 𝓞 (KD D)) :
+    c1 D hsq h3 (x - y) = c1 D hsq h3 x - c1 D hsq h3 y := by
+  have hxy : x - y = (((c0 D hsq h3 x - c0 D hsq h3 y : ℤ)) : 𝓞 (KD D)) +
+      (((c1 D hsq h3 x - c1 D hsq h3 y : ℤ)) : 𝓞 (KD D)) * omegaR D h3 := by
+    conv_lhs => rw [ring_decomp D hsq h3 x, ring_decomp D hsq h3 y]
+    push_cast; ring
+  rw [hxy, c1_mk]
+
+private lemma mul_decomp (hsq : Squarefree D) (h3 : D % 4 = 3) (x y : 𝓞 (KD D)) :
+    x * y = (((c0 D hsq h3 x * c0 D hsq h3 y -
+        kD D * c1 D hsq h3 x * c1 D hsq h3 y : ℤ)) : 𝓞 (KD D)) +
+      (((c0 D hsq h3 x * c1 D hsq h3 y + c1 D hsq h3 x * c0 D hsq h3 y +
+        c1 D hsq h3 x * c1 D hsq h3 y : ℤ)) : 𝓞 (KD D)) * omegaR D h3 := by
+  conv_lhs => rw [ring_decomp D hsq h3 x, ring_decomp D hsq h3 y]
+  have hsqw := omegaR_sq D h3
+  push_cast
+  linear_combination (c1 D hsq h3 x : 𝓞 (KD D)) * (c1 D hsq h3 y : 𝓞 (KD D)) * hsqw
+
+private lemma c1_mul (hsq : Squarefree D) (h3 : D % 4 = 3) (x y : 𝓞 (KD D)) :
+    c1 D hsq h3 (x * y) = c0 D hsq h3 x * c1 D hsq h3 y + c1 D hsq h3 x * c0 D hsq h3 y +
+      c1 D hsq h3 x * c1 D hsq h3 y := by
+  rw [mul_decomp D hsq h3 x y, c1_mk]
+
+private lemma c0_mul (hsq : Squarefree D) (h3 : D % 4 = 3) (x y : 𝓞 (KD D)) :
+    c0 D hsq h3 (x * y) = c0 D hsq h3 x * c0 D hsq h3 y -
+      kD D * c1 D hsq h3 x * c1 D hsq h3 y := by
+  rw [mul_decomp D hsq h3 x y, c0_mk]
+
+private noncomputable def conjR (hsq : Squarefree D) (h3 : D % 4 = 3) (z : 𝓞 (KD D)) : 𝓞 (KD D) :=
+  (((c0 D hsq h3 z + c1 D hsq h3 z : ℤ)) : 𝓞 (KD D)) +
+    (((-c1 D hsq h3 z : ℤ)) : 𝓞 (KD D)) * omegaR D h3
+
+private noncomputable def normR (hsq : Squarefree D) (h3 : D % 4 = 3) (z : 𝓞 (KD D)) : ℤ :=
+  (c0 D hsq h3 z) ^ 2 + c0 D hsq h3 z * c1 D hsq h3 z +
+    kD D * (c1 D hsq h3 z) ^ 2
+
+private lemma mul_conjR (hsq : Squarefree D) (h3 : D % 4 = 3) (z : 𝓞 (KD D)) :
+    z * conjR D hsq h3 z = (normR D hsq h3 z : 𝓞 (KD D)) := by
+  unfold conjR normR
+  conv_lhs => enter [1]; rw [ring_decomp D hsq h3 z]
+  have hsqw := omegaR_sq D h3
+  push_cast
+  linear_combination -((c1 D hsq h3 z : 𝓞 (KD D)) ^ 2) * hsqw
+
+private lemma conjR_mul (hsq : Squarefree D) (h3 : D % 4 = 3) (x y : 𝓞 (KD D)) :
+    conjR D hsq h3 (x * y) = conjR D hsq h3 x * conjR D hsq h3 y := by
+  unfold conjR
+  rw [c0_mul, c1_mul]
+  have hsqw := omegaR_sq D h3
+  push_cast
+  linear_combination -((c1 D hsq h3 x : 𝓞 (KD D)) * (c1 D hsq h3 y : 𝓞 (KD D))) * hsqw
+
+private lemma normR_mul (hsq : Squarefree D) (h3 : D % 4 = 3) (x y : 𝓞 (KD D)) :
+    normR D hsq h3 (x * y) = normR D hsq h3 x * normR D hsq h3 y := by
+  unfold normR
+  rw [c0_mul, c1_mul]
+  ring
+
+private lemma four_mul_normR (hsq : Squarefree D) (h3 : D % 4 = 3) (z : 𝓞 (KD D)) :
+    4 * normR D hsq h3 z = (2 * c0 D hsq h3 z + c1 D hsq h3 z) ^ 2 +
+      (D : ℤ) * (c1 D hsq h3 z) ^ 2 := by
+  unfold normR
+  have hD := four_mul_kD D h3
+  linear_combination (c1 D hsq h3 z) ^ 2 * hD
+
+private lemma normR_pos_of_ne_zero (hsq : Squarefree D) (h3 : D % 4 = 3)
+    {z : 𝓞 (KD D)} (hz : z ≠ 0) : 0 < normR D hsq h3 z := by
+  have h4 := four_mul_normR D hsq h3 z
+  have hDpos : (0 : ℤ) < (D : ℤ) := by omega
+  have hge : 0 ≤ normR D hsq h3 z := by
+    nlinarith [sq_nonneg (2 * c0 D hsq h3 z + c1 D hsq h3 z), sq_nonneg (c1 D hsq h3 z)]
+  by_contra hle
+  have h0 : normR D hsq h3 z = 0 := by omega
+  rw [h0, mul_zero] at h4
+  have hc1_sq : (c1 D hsq h3 z) ^ 2 = 0 := by
+    nlinarith [sq_nonneg (2 * c0 D hsq h3 z + c1 D hsq h3 z), sq_nonneg (c1 D hsq h3 z)]
+  have hc1 : c1 D hsq h3 z = 0 := sq_eq_zero_iff.mp hc1_sq
+  rw [hc1, zero_pow two_ne_zero, mul_zero, add_zero, add_zero] at h4
+  have hc0 : c0 D hsq h3 z = 0 := by nlinarith
+  apply hz
+  rw [ring_decomp D hsq h3 z, hc0, hc1]
+  simp
+
+private lemma conjR_ne_zero (hsq : Squarefree D) (h3 : D % 4 = 3)
+    {z : 𝓞 (KD D)} (hz : z ≠ 0) : conjR D hsq h3 z ≠ 0 := by
+  intro h0
+  have hm := mul_conjR D hsq h3 z
+  rw [h0, mul_zero] at hm
+  have hpos := normR_pos_of_ne_zero D hsq h3 hz
+  have hne : (normR D hsq h3 z : 𝓞 (KD D)) ≠ 0 := Int.cast_ne_zero.mpr hpos.ne'
+  exact hne hm.symm
+
+end RingOfIntegersCoordinates
+
+section FormsAndIdeals
+
+private lemma form_b_odd {D : ℕ} (h3 : D % 4 = 3) {a b c : ℤ}
+    (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) : b % 2 = 1 := by
+  have h2 : b % 2 = 0 ∨ b % 2 = 1 := by omega
+  rcases h2 with h0 | h1
+  · exfalso
+    obtain ⟨t, ht⟩ : ∃ t, b = 2 * t := ⟨b / 2, by omega⟩
+    rw [ht] at hdisc
+    have : 4 * (t ^ 2 - a * c) = -(D : ℤ) := by linear_combination hdisc
+    omega
+  · exact h1
+
+private lemma form_pos_c {D : ℕ} (h3 : D % 4 = 3) {a b c : ℤ} (ha : 0 < a)
+    (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) : 0 < c := by
+  have hD : (0 : ℤ) < (D : ℤ) := by omega
+  nlinarith [sq_nonneg b]
+
+private lemma form_gcd_one {D : ℕ} (hsq : Squarefree D) {a b c : ℤ}
     (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) : Int.gcd (Int.gcd a b) c = 1 := by
-  set g : ℕ := Int.gcd (Int.gcd a b) c with hgdef
-  have hgab : (g : ℤ) ∣ (Int.gcd a b : ℤ) := by
-    rw [hgdef]; exact Int.gcd_dvd_left _ _
+  let g : ℕ := Int.gcd (Int.gcd a b) c
+  have hgc : (g : ℤ) ∣ c := Int.gcd_dvd_right _ _
+  have hgab : (g : ℤ) ∣ ((Int.gcd a b : ℕ) : ℤ) := Int.gcd_dvd_left _ _
   have hga : (g : ℤ) ∣ a := hgab.trans (Int.gcd_dvd_left a b)
   have hgb : (g : ℤ) ∣ b := hgab.trans (Int.gcd_dvd_right a b)
-  have hgc : (g : ℤ) ∣ c := by rw [hgdef]; exact Int.gcd_dvd_right _ _
-  have hdvd : (g : ℤ) * g ∣ (D : ℤ) := by
-    have h1 : (g : ℤ) * g ∣ b ^ 2 := by
-      obtain ⟨m, hm⟩ := hgb
-      exact ⟨m ^ 2, by rw [hm]; ring⟩
-    have h2 : (g : ℤ) * g ∣ 4 * a * c := by
-      obtain ⟨m, hm⟩ := hga
-      obtain ⟨n, hn⟩ := hgc
-      exact ⟨4 * m * n, by rw [hm, hn]; ring⟩
-    have h3 : (g : ℤ) * g ∣ b ^ 2 - 4 * a * c := dvd_sub h1 h2
-    rw [hdisc] at h3
-    exact (Int.dvd_neg).mp h3
-  have hgg : g * g ∣ D := by
-    rw [← Int.natCast_dvd_natCast]
-    push_cast
-    exact hdvd
-  exact Nat.isUnit_iff.mp (hsq g hgg)
+  have hgb2 : (g : ℤ) * (g : ℤ) ∣ b ^ 2 := by simpa [sq] using mul_dvd_mul hgb hgb
+  have hg2 : (g : ℤ) * (g : ℤ) ∣ -(D : ℤ) := by
+    rw [← hdisc, mul_assoc]
+    exact dvd_sub hgb2 (dvd_mul_of_dvd_right (mul_dvd_mul hga hgc) 4)
+  have hg2' : g * g ∣ D := by
+    have : ((g * g : ℕ) : ℤ) ∣ (D : ℤ) := by
+      push_cast; exact dvd_neg.mp hg2
+    exact Int.natCast_dvd_natCast.mp this
+  exact Nat.isUnit_iff.mp (hsq g hg2')
 
-/- ### 4. The middle coefficient is odd -/
+variable (D : ℕ) [Fact (Irreducible (minPolyD D))]
 
-theorem b_odd_of_disc {D : ℕ} (h3 : D % 4 = 3) {k a b c : ℤ} (hk : 4 * k - 1 = (D : ℤ))
-    (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) :
-    ∃ t : ℤ, b = 2 * t + 1 ∧ a * c = t ^ 2 + t + k := by
-  have hbmod : b % 2 = 1 := by
-    have hb0 : 0 ≤ b % 2 := Int.emod_nonneg b (by norm_num)
-    have hb1 : b % 2 < 2 := Int.emod_lt_of_pos b (by norm_num)
-    rcases (by omega : b % 2 = 0 ∨ b % 2 = 1) with h | h
-    · exfalso
-      have h2dvd : (2 : ℤ) ∣ b := Int.dvd_of_emod_eq_zero h
-      have h4dvd : (4 : ℤ) ∣ b ^ 2 := by
-        obtain ⟨m, hm⟩ := h2dvd
-        exact ⟨m ^ 2, by rw [hm]; ring⟩
-      have h4D : (4 : ℤ) ∣ (D : ℤ) := by
-        have hD : (D : ℤ) = 4 * a * c - b ^ 2 := by linarith [hdisc]
-        rw [hD]
-        exact dvd_sub ⟨a * c, by ring⟩ h4dvd
-      have hDm : (D : ℤ) % 4 = 0 := Int.emod_eq_zero_of_dvd h4D
-      have hcast' : ((D : ℤ) % 4) = 3 := by
-        have h2 : ((D : ℤ) % 4) = ((D % 4 : ℕ) : ℤ) := by simp
-        rw [h2, h3]; norm_num
-      rw [hDm] at hcast'
-      norm_num at hcast'
-    · exact h
-  refine ⟨b / 2, ?_, ?_⟩
-  · have := Int.ediv_mul_add_emod b 2
-    rw [hbmod] at this
-    linarith
-  · have hb : b = 2 * (b / 2) + 1 := by
-      have := Int.ediv_mul_add_emod b 2
-      rw [hbmod] at this
-      linarith
-    have h1 : 4 * (a * c) = 4 * ((b / 2) ^ 2 + (b / 2) + k) := by
-      nlinarith [hdisc, hk, hb]
-    exact mul_left_cancel₀ (by norm_num : (4 : ℤ) ≠ 0) h1
+private noncomputable def betaF (h3 : D % 4 = 3) (b : ℤ) : 𝓞 (KD D) :=
+  (((b - 1) / 2 : ℤ) : 𝓞 (KD D)) + omegaR D h3
 
+private lemma normR_betaF (hsq : Squarefree D) (h3 : D % 4 = 3)
+    {a b c : ℤ} (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) :
+    normR D hsq h3 (betaF D h3 b) = a * c := by
+  unfold normR betaF
+  rw [show (((b - 1) / 2 : ℤ) : 𝓞 (KD D)) + omegaR D h3 =
+      (((b - 1) / 2 : ℤ) : 𝓞 (KD D)) + ((1 : ℤ) : 𝓞 (KD D)) * omegaR D h3 by simp]
+  rw [c0_mk, c1_mk]
+  have hodd := form_b_odd h3 hdisc
+  have hr : 2 * ((b - 1) / 2) = b - 1 := by omega
+  have hD := four_mul_kD D h3
+  nlinarith
 
-end QuadFormReduction
+private noncomputable def formIdeal (h3 : D % 4 = 3) (a b : ℤ) : Ideal (𝓞 (KD D)) :=
+  Ideal.span {(a : 𝓞 (KD D)), betaF D h3 b}
 
-/- ## 5. Hermite normal form for ideals of `QuadInt k` -/
-
-def IdealHasHNF (k : ℤ) (I : Ideal (QuadInt k)) : Prop :=
-  ∃ (d a t : ℤ), 0 < d ∧ 0 < a ∧ a ∣ t ^ 2 + t + k ∧
-    ∀ z : QuadInt k, z ∈ I ↔ ∃ x y : ℤ, z = ⟨d * (a * x + t * y), d * y⟩
-
-theorem ideal_has_hnf {D : ℕ} {k : ℤ} (hk : 4 * k - 1 = (D : ℤ)) (hD : 0 < D)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) : IdealHasHNF k I := by
-  classical
-  obtain ⟨z0, hz0I, hz0ne⟩ := (Submodule.ne_bot_iff I).mp hI
-  -- ### Step 1: the least positive `x` with `(x,0) ∈ I`
-  have hex1 : ∃ n : ℕ, 0 < n ∧ ((n : ℤ) : QuadInt k) ∈ I := by
-    have hnorm : 0 < z0.norm := QuadInt.norm_pos hk hD hz0ne
-    have hmem : ((z0.norm : ℤ) : QuadInt k) ∈ I := by
-      have h := I.mul_mem_left z0.conj hz0I
-      rwa [QuadInt.conj_mul_conj] at h
-    refine ⟨z0.norm.toNat, ?_, ?_⟩
-    · omega
-    · have hc : ((z0.norm.toNat : ℕ) : ℤ) = z0.norm := Int.toNat_of_nonneg (le_of_lt hnorm)
-      rw [hc]; exact hmem
-  set d1 : ℕ := Nat.find hex1 with hd1def
-  have hd1pos : 0 < d1 := (Nat.find_spec hex1).1
-  have hd1mem : ((d1 : ℤ) : QuadInt k) ∈ I := (Nat.find_spec hex1).2
-  have hd1min : ∀ m : ℕ, 0 < m → ((m : ℤ) : QuadInt k) ∈ I → d1 ≤ m := by
-    intro m hm hmem
-    exact Nat.find_min' hex1 ⟨hm, hmem⟩
-  have hd1Z : (0 : ℤ) < (d1 : ℤ) := by exact_mod_cast hd1pos
-  -- `(x,0) ∈ I ↔ d1 ∣ x`
-  have hS1 : ∀ x : ℤ, ((x : QuadInt k) ∈ I) ↔ (d1 : ℤ) ∣ x := by
-    intro x
-    constructor
-    · intro hx
-      have hdiv := Int.mul_ediv_add_emod x (d1 : ℤ)
-      set r : ℤ := x % (d1 : ℤ) with hr
-      have hr0 : 0 ≤ r := Int.emod_nonneg x (ne_of_gt hd1Z)
-      have hrlt : r < (d1 : ℤ) := Int.emod_lt_of_pos x hd1Z
-      have hqmem : (((x / (d1 : ℤ) : ℤ) : QuadInt k) * ((d1 : ℤ) : QuadInt k)) ∈ I :=
-        I.mul_mem_left _ hd1mem
-      have hrmem : (r : QuadInt k) ∈ I := by
-        have hsub := I.sub_mem hx hqmem
-        have heq : (x : QuadInt k) - (((x / (d1 : ℤ) : ℤ) : QuadInt k) * ((d1 : ℤ) : QuadInt k))
-            = (r : QuadInt k) := by
-          apply QuadInt.ext
-          · simp only [QuadInt.sub_x, QuadInt.mul_x, QuadInt.intCast_x, QuadInt.intCast_y, hr]
-            linear_combination -hdiv
-          · simp only [QuadInt.sub_y, QuadInt.mul_y, QuadInt.intCast_y, hr]
-            ring
-        rwa [heq] at hsub
-      have hr_eq : r = 0 := by
-        by_contra hne
-        have hpos : 0 < r := by omega
-        have hnat : 0 < r.natAbs := by omega
-        have hmemNat : ((r.natAbs : ℤ) : QuadInt k) ∈ I := by
-          have hc : ((r.natAbs : ℕ) : ℤ) = r := Int.natAbs_of_nonneg hr0
-          rw [hc]; exact hrmem
-        have := hd1min r.natAbs hnat hmemNat
-        omega
-      rw [hr_eq] at hdiv
-      exact ⟨x / (d1 : ℤ), by linarith⟩
-    · intro hdvd
-      obtain ⟨m, hm⟩ := hdvd
-      have heq : ((x : ℤ) : QuadInt k) = ((m : ℤ) : QuadInt k) * ((d1 : ℤ) : QuadInt k) := by
-        rw [hm, Int.cast_mul, mul_comm]
-      rw [heq]
-      exact I.mul_mem_left _ hd1mem
-  -- ### Step 2: the least positive `y` with `(x,y) ∈ I`
-  have hex2 : ∃ n : ℕ, 0 < n ∧ ∃ x : ℤ, (⟨x, (n : ℤ)⟩ : QuadInt k) ∈ I := by
-    refine ⟨d1, hd1pos, 0, ?_⟩
-    have heq : (⟨0, (d1 : ℤ)⟩ : QuadInt k) = ((d1 : ℤ) : QuadInt k) * ⟨0, 1⟩ := by
-      apply QuadInt.ext <;> simp [QuadInt.mul_x, QuadInt.mul_y]
-    rw [heq]
-    exact I.mul_mem_right _ hd1mem
-  set d2 : ℕ := Nat.find hex2 with hd2def
-  have hd2pos : 0 < d2 := (Nat.find_spec hex2).1
-  obtain ⟨r, hrmem⟩ := (Nat.find_spec hex2).2
-  have hd2min : ∀ m : ℕ, 0 < m → (∃ x : ℤ, (⟨x, (m : ℤ)⟩ : QuadInt k) ∈ I) → d2 ≤ m := by
-    intro m hm hmem
-    exact Nat.find_min' hex2 ⟨hm, hmem⟩
-  have hd2Z : (0 : ℤ) < (d2 : ℤ) := by exact_mod_cast hd2pos
-  -- `(∃ x, (x,y) ∈ I) ↔ d2 ∣ y`
-  have hS2 : ∀ y : ℤ, (∃ x : ℤ, (⟨x, y⟩ : QuadInt k) ∈ I) ↔ (d2 : ℤ) ∣ y := by
-    intro y
-    constructor
-    · rintro ⟨x, hx⟩
-      have hdiv := Int.mul_ediv_add_emod y (d2 : ℤ)
-      set s : ℤ := y % (d2 : ℤ) with hs
-      have hs0 : 0 ≤ s := Int.emod_nonneg y (ne_of_gt hd2Z)
-      have hslt : s < (d2 : ℤ) := Int.emod_lt_of_pos y hd2Z
-      have hqmem : (((y / (d2 : ℤ) : ℤ) : QuadInt k) * (⟨r, (d2 : ℤ)⟩ : QuadInt k)) ∈ I :=
-        I.mul_mem_left _ hrmem
-      have hs_mem : (⟨x - (y / (d2 : ℤ)) * r, s⟩ : QuadInt k) ∈ I := by
-        have hsub := I.sub_mem hx hqmem
-        have heq : (⟨x, y⟩ : QuadInt k) - (((y / (d2 : ℤ) : ℤ) : QuadInt k) * (⟨r, (d2 : ℤ)⟩ : QuadInt k))
-            = (⟨x - (y / (d2 : ℤ)) * r, s⟩ : QuadInt k) := by
-          apply QuadInt.ext
-          · simp only [QuadInt.sub_x, QuadInt.mul_x, QuadInt.intCast_x, QuadInt.intCast_y]
-            ring
-          · simp only [QuadInt.sub_y, QuadInt.mul_y, QuadInt.intCast_x, QuadInt.intCast_y, hs]
-            linear_combination -hdiv
-        rwa [heq] at hsub
-      have hs_eq : s = 0 := by
-        by_contra hne
-        have hpos : 0 < s := by omega
-        have hnat : 0 < s.natAbs := by omega
-        have hmemNat : (⟨x - (y / (d2 : ℤ)) * r, (s.natAbs : ℤ)⟩ : QuadInt k) ∈ I := by
-          have hc : ((s.natAbs : ℕ) : ℤ) = s := Int.natAbs_of_nonneg hs0
-          rw [hc]; exact hs_mem
-        have := hd2min s.natAbs hnat ⟨_, hmemNat⟩
-        omega
-      rw [hs_eq] at hdiv
-      exact ⟨y / (d2 : ℤ), by linarith⟩
-    · intro hdvd
-      obtain ⟨m, hm⟩ := hdvd
-      refine ⟨m * r, ?_⟩
-      have heq : (⟨m * r, y⟩ : QuadInt k) = ((m : ℤ) : QuadInt k) * (⟨r, (d2 : ℤ)⟩ : QuadInt k) := by
-        apply QuadInt.ext
-        · simp [QuadInt.mul_x, QuadInt.mul_y]
-        · simp [QuadInt.mul_x, QuadInt.mul_y, hm, mul_comm]
-      rw [heq]
-      exact I.mul_mem_left _ hrmem
-  -- ### Step 3: `d2 ∣ d1`, write `d1 = d2 * a`
-  have hd2dvd1 : (d2 : ℤ) ∣ (d1 : ℤ) := by
-    have hmem : (⟨0, (d1 : ℤ)⟩ : QuadInt k) ∈ I := by
-      have heq : (⟨0, (d1 : ℤ)⟩ : QuadInt k) = ((d1 : ℤ) : QuadInt k) * ⟨0, 1⟩ := by
-        apply QuadInt.ext <;> simp [QuadInt.mul_x, QuadInt.mul_y]
-      rw [heq]
-      exact I.mul_mem_right _ hd1mem
-    exact (hS2 (d1 : ℤ)).mp ⟨0, hmem⟩
-  set a : ℤ := (d1 : ℤ) / (d2 : ℤ) with hadef
-  have hd1eq : (d2 : ℤ) * a = (d1 : ℤ) := by
-    have hdiv := Int.mul_ediv_add_emod (d1 : ℤ) (d2 : ℤ)
-    have hrem : (d1 : ℤ) % (d2 : ℤ) = 0 := Int.emod_eq_zero_of_dvd hd2dvd1
-    rw [hrem] at hdiv
-    rw [hadef]
-    linarith
-  have hapos : 0 < a := by nlinarith [hd1Z, hd2Z, hd1eq]
-  -- ### Step 4: `d2 ∣ r`, write `r = d2 * t`
-  have hd2r : (d2 : ℤ) ∣ r := by
-    have hmem : (⟨-(k * (d2 : ℤ)), r + (d2 : ℤ)⟩ : QuadInt k) ∈ I := by
-      have heq : (⟨-(k * (d2 : ℤ)), r + (d2 : ℤ)⟩ : QuadInt k)
-          = (⟨r, (d2 : ℤ)⟩ : QuadInt k) * ⟨0, 1⟩ := by
-        apply QuadInt.ext <;> simp [QuadInt.mul_x, QuadInt.mul_y]
-      rw [heq]
-      exact I.mul_mem_right _ hrmem
-    have hdvd : (d2 : ℤ) ∣ r + (d2 : ℤ) := (hS2 _).mp ⟨_, hmem⟩
-    have hdvd' : (d2 : ℤ) ∣ (d2 : ℤ) + r := by rw [add_comm]; exact hdvd
-    exact (dvd_add_right (dvd_refl (d2 : ℤ))).mp hdvd'
-  set t : ℤ := r / (d2 : ℤ) with htdef
-  have hreq : r = (d2 : ℤ) * t := by
-    have hdiv := Int.mul_ediv_add_emod r (d2 : ℤ)
-    have hrem : r % (d2 : ℤ) = 0 := Int.emod_eq_zero_of_dvd hd2r
-    rw [hrem] at hdiv
-    rw [htdef]
-    linarith
-  -- ### Step 5: the classification of the elements of `I`
-  have hclass : ∀ z : QuadInt k, z ∈ I ↔ ∃ x y : ℤ, z = ⟨(d2 : ℤ) * (a * x + t * y), (d2 : ℤ) * y⟩ := by
-    intro z
-    constructor
-    · intro hz
-      have hy : (d2 : ℤ) ∣ z.y := (hS2 z.y).mp ⟨z.x, by simpa using hz⟩
-      obtain ⟨y, hyeq⟩ := hy
-      have hmem1 : (((y : ℤ) : QuadInt k) * (⟨r, (d2 : ℤ)⟩ : QuadInt k)) ∈ I :=
-        I.mul_mem_left _ hrmem
-      have hsub := I.sub_mem hz hmem1
-      have hz1 : z - (((y : ℤ) : QuadInt k) * (⟨r, (d2 : ℤ)⟩ : QuadInt k))
-          = (⟨z.x - y * r, 0⟩ : QuadInt k) := by
-        apply QuadInt.ext
-        · simp [QuadInt.mul_x, QuadInt.mul_y]
-        · simp [QuadInt.mul_x, QuadInt.mul_y, hyeq]
-          ring
-      have hd1dvd : (d1 : ℤ) ∣ z.x - y * r := by
-        have hcast : ((z.x - y * r : ℤ) : QuadInt k) = ⟨z.x - y * r, 0⟩ := by apply QuadInt.ext <;> simp
-        have hmem2 : ((z.x - y * r : ℤ) : QuadInt k) ∈ I := by
-          rw [hcast, ← hz1]; exact hsub
-        exact (hS1 _).mp hmem2
-      obtain ⟨x, hxeq⟩ := hd1dvd
-      refine ⟨x, y, ?_⟩
-      apply QuadInt.ext
-      · linear_combination hxeq + y * hreq - x * hd1eq
-      · exact hyeq
-    · rintro ⟨x, y, rfl⟩
-      have hmem1 : (((x : ℤ) : QuadInt k) * ((d1 : ℤ) : QuadInt k)) ∈ I :=
-        I.mul_mem_left _ hd1mem
-      have hmem2 : (((y : ℤ) : QuadInt k) * (⟨r, (d2 : ℤ)⟩ : QuadInt k)) ∈ I :=
-        I.mul_mem_left _ hrmem
-      have hsum := I.add_mem hmem1 hmem2
-      have heq : (((x : ℤ) : QuadInt k) * ((d1 : ℤ) : QuadInt k)
-            + ((y : ℤ) : QuadInt k) * (⟨r, (d2 : ℤ)⟩ : QuadInt k))
-          = (⟨(d2 : ℤ) * (a * x + t * y), (d2 : ℤ) * y⟩ : QuadInt k) := by
-        apply QuadInt.ext
-        · simp only [QuadInt.add_x, QuadInt.mul_x, QuadInt.intCast_x, QuadInt.intCast_y]
-          linear_combination -x * hd1eq + y * hreq
-        · simp only [QuadInt.add_y, QuadInt.mul_y, QuadInt.intCast_x, QuadInt.intCast_y]
-          ring
-      rwa [heq] at hsum
-  -- ### Step 6: `a ∣ t^2 + t + k`
-  have hadvd : a ∣ t ^ 2 + t + k := by
-    have hmem : (⟨-(d2 : ℤ) * (t ^ 2 + t + k), 0⟩ : QuadInt k) ∈ I := by
-      have hb1 : ((⟨r, (d2 : ℤ)⟩ : QuadInt k) * ⟨0, 1⟩) ∈ I :=
-        I.mul_mem_right _ hrmem
-      have hb2 : (((t + 1 : ℤ) : QuadInt k) * (⟨r, (d2 : ℤ)⟩ : QuadInt k)) ∈ I :=
-        I.mul_mem_left _ hrmem
-      have hsub := I.sub_mem hb1 hb2
-      have heq : ((⟨r, (d2 : ℤ)⟩ : QuadInt k) * ⟨0, 1⟩
-            - ((t + 1 : ℤ) : QuadInt k) * (⟨r, (d2 : ℤ)⟩ : QuadInt k))
-          = (⟨-(d2 : ℤ) * (t ^ 2 + t + k), 0⟩ : QuadInt k) := by
-        apply QuadInt.ext
-        · simp only [QuadInt.sub_x, QuadInt.mul_x, QuadInt.intCast_x, QuadInt.intCast_y, hreq]
-          ring
-        · simp only [QuadInt.sub_y, QuadInt.mul_y, QuadInt.intCast_x, QuadInt.intCast_y, hreq]
-          ring
-      rwa [heq] at hsub
-    have hcast2 : ((-(d2 : ℤ) * (t ^ 2 + t + k) : ℤ) : QuadInt k) =
-        ⟨-(d2 : ℤ) * (t ^ 2 + t + k), 0⟩ := by
-      apply QuadInt.ext <;> simp only [QuadInt.intCast_x, QuadInt.intCast_y]
-    have hd1dvd : (d1 : ℤ) ∣ -(d2 : ℤ) * (t ^ 2 + t + k) := (hS1 _).mp (by rwa [hcast2])
-    have h1 : (d2 : ℤ) * a ∣ (d2 : ℤ) * (-(t ^ 2 + t + k)) := by
-      rw [hd1eq]
-      have heq : -(d2 : ℤ) * (t ^ 2 + t + k) = (d2 : ℤ) * (-(t ^ 2 + t + k)) := by ring
-      rw [heq] at hd1dvd
-      exact hd1dvd
-    have h2 : a ∣ -(t ^ 2 + t + k) := (Int.mul_dvd_mul_iff_left (ne_of_gt hd2Z)).mp h1
-    exact Int.dvd_neg.mp h2
-  exact ⟨(d2 : ℤ), a, t, hd2Z, hapos, hadvd, hclass⟩
-
-/-- Membership in the product `span {c} * I` of a principal ideal with `I`. -/
-theorem mem_span_singleton_mul_iff {R : Type*} [CommRing R] (c : R) (I : Ideal R) (z : R) :
-    z ∈ Ideal.span {c} * I ↔ ∃ w ∈ I, c * w = z := by
+private lemma mem_formIdeal_iff (hsq : Squarefree D) (h3 : D % 4 = 3)
+    {a b c : ℤ} (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) (z : 𝓞 (KD D)) :
+    z ∈ formIdeal D h3 a b ↔
+      ∃ x y : ℤ, z = (x : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * betaF D h3 b := by
+  let r : ℤ := (b - 1) / 2
+  have hodd := form_b_odd h3 hdisc
+  have hr : 2 * r = b - 1 := by dsimp [r]; omega
+  have hD := four_mul_kD D h3
+  have hrel : a * c = r ^ 2 + r + kD D := by nlinarith
   constructor
   · intro hz
-    let S : Submodule R R :=
-      { carrier := {z : R | ∃ w ∈ I, c * w = z}
-        zero_mem' := ⟨0, I.zero_mem, by rw [mul_zero]⟩
-        add_mem' := by
-          rintro p q ⟨wp, hwp, rfl⟩ ⟨wq, hwq, rfl⟩
-          exact ⟨wp + wq, I.add_mem hwp hwq, by rw [mul_add]⟩
-        smul_mem' := by
-          rintro r p ⟨wp, hwp, rfl⟩
-          exact ⟨r * wp, I.mul_mem_left r hwp, by rw [smul_eq_mul]; ring⟩ }
-    have hle : Ideal.span {c} * I ≤ S := by
-      rw [Ideal.mul_le]
-      intro p hp q hq
-      obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton.mp hp
-      exact ⟨r * q, I.mul_mem_left r hq, by ring⟩
+    let L : Ideal (𝓞 (KD D)) := {
+      carrier := {w | ∃ x y : ℤ, w = (x : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * betaF D h3 b}
+      add_mem' := by
+        rintro _ _ ⟨x₁, y₁, rfl⟩ ⟨x₂, y₂, rfl⟩
+        exact ⟨x₁ + x₂, y₁ + y₂, by push_cast; ring⟩
+      zero_mem' := ⟨0, 0, by simp⟩
+      smul_mem' := by
+        rintro s _ ⟨x, y, rfl⟩
+        have hs := ring_decomp D hsq h3 s
+        set p := c0 D hsq h3 s
+        set q := c1 D hsq h3 s
+        have hwa : omegaR D h3 * (a : 𝓞 (KD D)) =
+            -(r : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + (a : 𝓞 (KD D)) * betaF D h3 b := by
+          unfold betaF
+          change omegaR D h3 * (a : 𝓞 (KD D)) =
+            -(r : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + (a : 𝓞 (KD D)) * ((r : 𝓞 (KD D)) + omegaR D h3)
+          ring
+        have hwb : omegaR D h3 * betaF D h3 b =
+            -(c : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + ((r : 𝓞 (KD D)) + 1) * betaF D h3 b := by
+          unfold betaF
+          change omegaR D h3 * ((r : 𝓞 (KD D)) + omegaR D h3) =
+            -(c : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + ((r : 𝓞 (KD D)) + 1) * ((r : 𝓞 (KD D)) + omegaR D h3)
+          have hsqw := omegaR_sq D h3
+          have hrelR : (a : 𝓞 (KD D)) * (c : 𝓞 (KD D)) =
+              (r : 𝓞 (KD D)) ^ 2 + (r : 𝓞 (KD D)) + (kD D : 𝓞 (KD D)) := by
+            exact_mod_cast hrel
+          linear_combination hsqw + hrelR
+        refine ⟨p * x - q * r * x - q * c * y, p * y + q * a * x + q * (r + 1) * y, ?_⟩
+        change s * ((x : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * betaF D h3 b) = _
+        rw [hs]
+        push_cast
+        linear_combination (q : 𝓞 (KD D)) * (x : 𝓞 (KD D)) * hwa +
+          (q : 𝓞 (KD D)) * (y : 𝓞 (KD D)) * hwb
+    }
+    have hle : formIdeal D h3 a b ≤ L := by
+      unfold formIdeal
+      rw [Ideal.span_le]
+      rintro w (rfl | rfl)
+      · exact ⟨1, 0, by simp⟩
+      · exact ⟨0, 1, by simp⟩
     exact hle hz
-  · rintro ⟨w, hw, rfl⟩
-    exact Ideal.mul_mem_mul (Ideal.subset_span (Set.mem_singleton c)) hw
+  · rintro ⟨x, y, rfl⟩
+    have ha_mem : (a : 𝓞 (KD D)) ∈ formIdeal D h3 a b := Ideal.subset_span (by simp)
+    have hb_mem : betaF D h3 b ∈ formIdeal D h3 a b := Ideal.subset_span (by simp)
+    exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ ha_mem) (Ideal.mul_mem_left _ _ hb_mem)
 
-/-- The middle coefficient of a form of discriminant `-D` in terms of its half. -/
-theorem coeff_eq {D : ℕ} {k : ℤ} (h3 : D % 4 = 3) (hk : 4 * k - 1 = (D : ℤ))
-    (f : QuadFormReduction.Form D) :
-    f.val.2.1 = 2 * ((f.val.2.1 - 1) / 2) + 1 ∧
-    f.val.1 * f.val.2.2 = ((f.val.2.1 - 1) / 2) ^ 2 + ((f.val.2.1 - 1) / 2) + k := by
-  obtain ⟨t, hbt, hac⟩ := QuadFormReduction.b_odd_of_disc h3 hk f.property.2.1
-  have ht : (f.val.2.1 - 1) / 2 = t := by
-    rw [hbt]
-    rw [show (2 * t + 1 - 1 : ℤ) = 2 * t by ring]
-    exact Int.mul_ediv_cancel_left t (by norm_num : (2 : ℤ) ≠ 0)
-  exact ⟨by rw [ht, hbt], by rw [ht, hac]⟩
-
-/-- The ideal attached to a primitive positive-definite form of discriminant `-D`. -/
-def formToIdeal {D : ℕ} {k : ℤ} (h3 : D % 4 = 3) (hk : 4 * k - 1 = (D : ℤ))
-    (f : QuadFormReduction.Form D) : Ideal (QuadInt k) where
-  carrier := {z : QuadInt k | ∃ x y : ℤ, z = ⟨f.val.1 * x + ((f.val.2.1 - 1) / 2) * y, y⟩}
-  zero_mem' := ⟨0, 0, by apply QuadInt.ext <;> simp⟩
-  add_mem' := by
-    rintro p q ⟨xp, yp, rfl⟩ ⟨xq, yq, rfl⟩
-    exact ⟨xp + xq, yp + yq, by apply QuadInt.ext <;> simp <;> ring⟩
-  smul_mem' := by
-    intro r z hz
-    obtain ⟨x, y, rfl⟩ := hz
-    obtain ⟨p, s⟩ := r
-    obtain ⟨hbt, hac⟩ := coeff_eq h3 hk f
-    refine ⟨p * x - s * ((f.val.2.1 - 1) / 2) * x - s * f.val.2.2 * y,
-            p * y + s * f.val.1 * x + s * ((f.val.2.1 - 1) / 2) * y + s * y, ?_⟩
-    apply QuadInt.ext
-    · simp only [smul_eq_mul, QuadInt.mul_x, QuadInt.mul_y]
-      linear_combination s * y * hac
-    · simp only [smul_eq_mul, QuadInt.mul_x, QuadInt.mul_y]
-      ring
-
-theorem formToIdeal_mem_iff {D : ℕ} {k : ℤ} (h3 : D % 4 = 3) (hk : 4 * k - 1 = (D : ℤ))
-    (f : QuadFormReduction.Form D) (z : QuadInt k) :
-    z ∈ formToIdeal h3 hk f ↔
-      ∃ x y : ℤ, z = ⟨f.val.1 * x + ((f.val.2.1 - 1) / 2) * y, y⟩ :=
-  Iff.rfl
-
-theorem formToIdeal_ne_bot {D : ℕ} {k : ℤ} (h3 : D % 4 = 3) (hk : 4 * k - 1 = (D : ℤ))
-    (f : QuadFormReduction.Form D) : formToIdeal h3 hk f ≠ ⊥ := by
+private lemma formIdeal_ne_bot (h3 : D % 4 = 3) {a b : ℤ} (ha : 0 < a) :
+    formIdeal D h3 a b ≠ ⊥ := by
   intro hbot
-  have hmem : (⟨f.val.1, 0⟩ : QuadInt k) ∈ formToIdeal h3 hk f := by
-    rw [formToIdeal_mem_iff]
-    exact ⟨1, 0, by apply QuadInt.ext <;> simp⟩
-  rw [hbot] at hmem
-  simp only [Submodule.mem_bot] at hmem
-  have hx : f.val.1 = 0 := by
-    have := congrArg QuadInt.x hmem
-    simpa using this
-  linarith [f.property.1]
+  have ha_mem : (a : 𝓞 (KD D)) ∈ formIdeal D h3 a b := Ideal.subset_span (by simp)
+  rw [hbot, Ideal.mem_bot] at ha_mem
+  exact (Int.cast_ne_zero.mpr ha.ne') ha_mem
 
-theorem formToIdeal_proper_equiv {D : ℕ} {k : ℤ} (h3 : D % 4 = 3) (hk : 4 * k - 1 = (D : ℤ))
-    {f g : QuadFormReduction.Form D} (hfg : QuadFormReduction.proper f g) :
-    ∃ l m : QuadInt k, l ≠ 0 ∧ m ≠ 0 ∧
-      Ideal.span {l} * formToIdeal h3 hk f = Ideal.span {m} * formToIdeal h3 hk g := by
-  classical
-  obtain ⟨u, v, w, zz, hdet, heval⟩ := hfg
-  obtain ⟨hbtf, hacf⟩ := coeff_eq h3 hk f
-  obtain ⟨hbtg, hacg⟩ := coeff_eq h3 hk g
-  set tf : ℤ := (f.val.2.1 - 1) / 2 with htf
-  set tg : ℤ := (g.val.2.1 - 1) / 2 with htg
-  set α : QuadInt k := ⟨f.val.1, 0⟩ with hα
-  set β : QuadInt k := ⟨tf, 1⟩ with hβ
-  set α' : QuadInt k := ⟨g.val.1, 0⟩ with hα'
-  set β' : QuadInt k := ⟨tg, 1⟩ with hβ'
-  set α₁ : QuadInt k := u • α' + w • β' with hα₁
-  set β₁ : QuadInt k := v • α' + zz • β' with hβ₁
-  -- basic combination identities
-  have hfcomb : ∀ x y : ℤ, x • α + y • β = (⟨f.val.1 * x + tf * y, y⟩ : QuadInt k) := by
-    intro x y
-    apply QuadInt.ext <;>
-      simp only [hα, hβ, QuadInt.zsmul_x, QuadInt.zsmul_y, QuadInt.add_x, QuadInt.add_y] <;> ring
-  have hα'β' : ∀ X Y : ℤ, X • α' + Y • β' = (⟨g.val.1 * X + tg * Y, Y⟩ : QuadInt k) := by
-    intro X Y
-    apply QuadInt.ext <;>
-      simp only [hα', hβ', QuadInt.zsmul_x, QuadInt.zsmul_y, QuadInt.add_x, QuadInt.add_y] <;> ring
-  have hα₁β₁ : ∀ x y : ℤ, x • α₁ + y • β₁ =
-      (u * x + v * y) • α' + (w * x + zz * y) • β' := by
-    intro x y
-    rw [hα₁, hβ₁]
-    simp only [zsmul_eq_mul]
-    push_cast
-    ring
-  -- membership descriptions
-  have hfcar : ∀ z : QuadInt k, z ∈ formToIdeal h3 hk f ↔ ∃ x y : ℤ, z = x • α + y • β := by
-    intro z
-    rw [formToIdeal_mem_iff]
-    constructor
-    · rintro ⟨x, y, hxy⟩
-      refine ⟨x, y, ?_⟩
-      rw [hxy, hfcomb x y, ← htf]
-    · rintro ⟨x, y, hxy⟩
-      refine ⟨x, y, ?_⟩
-      rw [hxy, hfcomb x y, ← htf]
-  have hgcar : ∀ z : QuadInt k, z ∈ formToIdeal h3 hk g ↔ ∃ x y : ℤ, z = x • α₁ + y • β₁ := by
-    intro z
-    rw [formToIdeal_mem_iff]
-    constructor
-    · rintro ⟨X, Y, hXY⟩
-      refine ⟨zz * X - v * Y, -w * X + u * Y, ?_⟩
-      have hXu : u * (zz * X - v * Y) + v * (-w * X + u * Y) = X := by
-        linear_combination X * hdet
-      have hYw : w * (zz * X - v * Y) + zz * (-w * X + u * Y) = Y := by
-        linear_combination Y * hdet
-      rw [hXY, hα₁β₁, hXu, hYw, hα'β' X Y, ← htg]
-    · rintro ⟨x, y, hxy⟩
-      refine ⟨u * x + v * y, w * x + zz * y, ?_⟩
-      rw [hxy, hα₁β₁ x y, hα'β' (u * x + v * y) (w * x + zz * y), ← htg]
-  -- norm computations
-  have hnorm : ∀ X Y : ℤ, (X • α' + Y • β').norm = g.val.1 * QuadFormReduction.evaluate g X Y := by
-    intro X Y
-    rw [hα'β' X Y]
-    simp only [QuadInt.norm_x, QuadFormReduction.evaluate]
-    linear_combination -g.val.1 * X * Y * hbtg - Y ^ 2 * hacg
-  have hnorm2 : ∀ x y : ℤ, (x • α₁ + y • β₁).norm = g.val.1 * QuadFormReduction.evaluate f x y := by
-    intro x y
-    rw [hα₁β₁ x y, hnorm (u * x + v * y) (w * x + zz * y), ← heval x y]
-  have hα₁norm : α₁.norm = g.val.1 * f.val.1 := by
-    have h : (1 : ℤ) • α₁ + (0 : ℤ) • β₁ = α₁ := by simp
-    rw [← h, hnorm2 1 0]
-    simp only [QuadFormReduction.evaluate]
-    ring
-  have hβ₁norm : β₁.norm = g.val.1 * f.val.2.2 := by
-    have h : (0 : ℤ) • α₁ + (1 : ℤ) • β₁ = β₁ := by simp
-    rw [← h, hnorm2 0 1]
-    simp only [QuadFormReduction.evaluate]
-    ring
-  have hsum_norm : (α₁ + β₁).norm = g.val.1 * QuadFormReduction.evaluate f 1 1 := by
-    have h : (1 : ℤ) • α₁ + (1 : ℤ) • β₁ = α₁ + β₁ := by simp
-    rw [← h, hnorm2 1 1]
-  -- (iii)
-  have hiii : α₁ * α₁.conj = α' * α := by
-    rw [QuadInt.mul_conj, hα₁norm, hα', hα]
-    apply QuadInt.ext <;> simp [QuadInt.mul_x, QuadInt.mul_y]
-  -- (iv)
-  have hdet_y : (β₁ * α₁.conj).y = g.val.1 := by
-    rw [QuadInt.mul_conj_y, hα₁, hβ₁, QuadInt.det_linear_comb u v w zz α' β', hdet, one_mul]
-    simp [QuadInt.det_apply, hα', hβ']
-  have hiv : β₁ * α₁.conj = α' * β := by
-    apply QuadInt.ext
-    · rw [show (α' * β).x = g.val.1 * tf from by
-            rw [hα', hβ]; simp only [QuadInt.mul_x, QuadInt.mul_y]; ring]
-      have hxy := QuadInt.two_mul_mul_conj_x_add_y α₁ β₁
-      rw [hdet_y, hsum_norm, hα₁norm, hβ₁norm] at hxy
-      have hE : QuadFormReduction.evaluate f 1 1 = f.val.1 + f.val.2.1 + f.val.2.2 := by
-        simp only [QuadFormReduction.evaluate]; ring
-      rw [hE, hbtf] at hxy
-      linarith
-    · rw [hdet_y, hα', hβ]; simp only [QuadInt.mul_x, QuadInt.mul_y]; ring
-  -- (v)
-  refine ⟨α', α₁.conj, ?_, ?_, ?_⟩
-  · intro h
-    have : g.val.1 = 0 := by simpa [hα'] using congrArg QuadInt.x h
-    linarith [g.property.1]
-  · intro hconj
-    have hα₁0 : α₁ = 0 := by
-      have h1 : α₁.x + α₁.y = 0 := by
-        have := congrArg QuadInt.x hconj
-        simpa [QuadInt.conj] using this
-      have h2 : α₁.y = 0 := by
-        have := congrArg QuadInt.y hconj
-        simpa [QuadInt.conj] using this
-      apply QuadInt.ext <;> simp only [QuadInt.zero_x, QuadInt.zero_y]
-      · linarith [h1, h2]
-      · exact h2
-    have hnorm0 : α₁.norm = 0 := by rw [hα₁0]; simp [QuadInt.norm]
-    rw [hα₁norm] at hnorm0
-    nlinarith [f.property.1, g.property.1, hnorm0]
-  · have hkey : ∀ x y : ℤ, α₁.conj * (x • α₁ + y • β₁) = α' * (x • α + y • β) := by
-      intro x y
-      have h1 : α₁.conj * α₁ = α' * α := by rw [mul_comm α₁.conj α₁]; exact hiii
-      have h2 : α₁.conj * β₁ = α' * β := by rw [mul_comm α₁.conj β₁]; exact hiv
-      simp only [zsmul_eq_mul]
-      linear_combination (x : QuadInt k) * h1 + (y : QuadInt k) * h2
-    ext q
-    rw [mem_span_singleton_mul_iff, mem_span_singleton_mul_iff]
-    constructor
-    · rintro ⟨wf, hwf, hwfq⟩
-      rw [hfcar] at hwf
-      obtain ⟨x, y, rfl⟩ := hwf
-      refine ⟨x • α₁ + y • β₁, ?_, ?_⟩
-      · rw [hgcar]; exact ⟨x, y, rfl⟩
-      · rw [hkey x y]; exact hwfq
-    · rintro ⟨wg, hwg, hwgq⟩
-      rw [hgcar] at hwg
-      obtain ⟨x, y, rfl⟩ := hwg
-      refine ⟨x • α + y • β, ?_, ?_⟩
-      · rw [hfcar]; exact ⟨x, y, rfl⟩
-      · rw [← hkey x y]; exact hwgq
+private noncomputable def formIdeal0 (h3 : D % 4 = 3) (a b : ℤ) (ha : 0 < a) :
+    nonZeroDivisors (Ideal (𝓞 (KD D))) :=
+  ⟨formIdeal D h3 a b, mem_nonZeroDivisors_iff_ne_zero.mpr (formIdeal_ne_bot D h3 ha)⟩
 
-section ClassGroupEquiv
-open QuadFormReduction
+private lemma normR_form_eval (hsq : Squarefree D) (h3 : D % 4 = 3)
+    {a b c : ℤ} (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) (x y : ℤ) :
+    normR D hsq h3 ((x : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * betaF D h3 b) =
+      a * (a * x ^ 2 + b * x * y + c * y ^ 2) := by
+  let r : ℤ := (b - 1) / 2
+  have hodd := form_b_odd h3 hdisc
+  have hr : 2 * r + 1 - b = 0 := by dsimp [r]; omega
+  have hD := four_mul_kD D h3
+  have hrel : r ^ 2 + r + kD D - a * c = 0 := by nlinarith
+  have hval : (x : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * betaF D h3 b =
+      (((x * a + y * r : ℤ)) : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * omegaR D h3 := by
+    unfold betaF
+    change (x : 𝓞 (KD D)) * (a : 𝓞 (KD D)) +
+      (y : 𝓞 (KD D)) * ((r : 𝓞 (KD D)) + omegaR D h3) = _
+    push_cast; ring
+  rw [hval]
+  unfold normR
+  rw [c0_mk, c1_mk]
+  linear_combination x * y * a * hr + y ^ 2 * hrel
 
-/-- For `D ≡ 3 (mod 4)` a form of discriminant `-D` has `b = 2 t + 1` with `t = (b-1)/2`
-and `a * c = t² + t + k`. -/
-theorem b_odd_of_disc_half {D : ℕ} (h3 : D % 4 = 3) {k a b c : ℤ} (hk : 4 * k - 1 = (D : ℤ))
-    (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) :
-    b = 2 * ((b - 1) / 2) + 1 ∧ a * c = ((b - 1) / 2) ^ 2 + ((b - 1) / 2) + k := by
-  have hodd : Odd b := by
-    rw [Int.not_even_iff_odd.symm]
-    intro hev
-    obtain ⟨m, rfl⟩ := hev
-    have h4 : (4 : ℤ) ∣ (D : ℤ) := by
-      have : (D : ℤ) = 4 * (a * c - m ^ 2) := by nlinarith [hdisc]
-      exact ⟨a * c - m ^ 2, by rw [this]⟩
-    have h0 : D % 4 = 0 := by
-      have := Int.emod_eq_zero_of_dvd h4
-      omega
+private lemma formIdeal_shift (h3 : D % 4 = 3) (a b m : ℤ) :
+    formIdeal D h3 a (b + 2 * a * m) = formIdeal D h3 a b := by
+  have hbeta : betaF D h3 (b + 2 * a * m) =
+      betaF D h3 b + (m : 𝓞 (KD D)) * (a : 𝓞 (KD D)) := by
+    unfold betaF
+    have hdiv : (b + 2 * a * m - 1) / 2 = (b - 1) / 2 + a * m := by
+      rw [show b + 2 * a * m - 1 = (b - 1) + (a * m) * 2 by ring,
+        Int.add_mul_ediv_right _ _ (by decide : (2 : ℤ) ≠ 0)]
+    rw [hdiv]
+    push_cast; ring
+  unfold formIdeal
+  apply le_antisymm <;> rw [Ideal.span_le]
+  · rintro z (rfl | rfl)
+    · exact Ideal.subset_span (by simp)
+    · rw [hbeta]
+      exact Ideal.add_mem _ (Ideal.subset_span (by simp))
+        (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
+  · rintro z (rfl | rfl)
+    · exact Ideal.subset_span (by simp)
+    · have : betaF D h3 b = betaF D h3 (b + 2 * a * m) - (m : 𝓞 (KD D)) * (a : 𝓞 (KD D)) := by
+        rw [hbeta]; ring
+      rw [this]
+      exact Ideal.sub_mem _ (Ideal.subset_span (by simp))
+        (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
+
+private lemma formIdeal_swap_equiv (hsq : Squarefree D) (h3 : D % 4 = 3)
+    {a b c : ℤ} (ha : 0 < a) (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) :
+    ClassGroup.mk0 (formIdeal0 D h3 a b ha) =
+      ClassGroup.mk0 (formIdeal0 D h3 c (-b) (form_pos_c h3 ha hdisc)) := by
+  have hodd := form_b_odd h3 hdisc
+  let β := betaF D h3 b
+  have hβ_ne : β ≠ 0 := by
+    intro h0
+    have h1 := c1_mk D hsq h3 ((b - 1) / 2) 1
+    have hβ_eq : β = (((b - 1) / 2 : ℤ) : 𝓞 (KD D)) + ((1 : ℤ) : 𝓞 (KD D)) * omegaR D h3 := by
+      simp [β, betaF]
+    rw [← hβ_eq, h0, show (0 : 𝓞 (KD D)) = ((0 : ℤ) : 𝓞 (KD D)) by simp, c1_intCast] at h1
     omega
-  obtain ⟨m, hm⟩ := hodd
-  have hb2 : (2 : ℤ) ∣ (b - 1) := ⟨m, by omega⟩
-  have hbt : b = 2 * ((b - 1) / 2) + 1 := by
-    have := Int.ediv_mul_cancel hb2
-    omega
-  refine ⟨hbt, ?_⟩
-  nlinarith [hdisc, hk, hbt]
+  have hcβ_ne : conjR D hsq h3 β ≠ 0 := conjR_ne_zero D hsq h3 hβ_ne
+  have ha_ne : (a : 𝓞 (KD D)) ≠ 0 := Int.cast_ne_zero.mpr ha.ne'
+  have hβ_new : betaF D h3 (-b) = -(conjR D hsq h3 β) := by
+    unfold conjR
+    have hβ_eq : β = (((b - 1) / 2 : ℤ) : 𝓞 (KD D)) + ((1 : ℤ) : 𝓞 (KD D)) * omegaR D h3 := by
+      simp [β, betaF]
+    rw [hβ_eq, c0_mk, c1_mk]
+    unfold betaF
+    have hdiv : (-b - 1) / 2 = -((b - 1) / 2 + 1) := by omega
+    rw [hdiv]
+    push_cast; ring
+  have hmul_eq : Ideal.span {conjR D hsq h3 β} * formIdeal D h3 a b =
+      Ideal.span {(a : 𝓞 (KD D))} * formIdeal D h3 c (-b) := by
+    unfold formIdeal
+    rw [Ideal.span_mul_span, Ideal.span_mul_span]
+    have h1 : conjR D hsq h3 β * (a : 𝓞 (KD D)) = -(a : 𝓞 (KD D)) * betaF D h3 (-b) := by
+      rw [hβ_new]; ring
+    have h2 : conjR D hsq h3 β * β = (a : 𝓞 (KD D)) * (c : 𝓞 (KD D)) := by
+      rw [mul_comm, mul_conjR, normR_betaF D hsq h3 hdisc]; push_cast; rfl
+    apply le_antisymm <;> rw [Ideal.span_le]
+    · rintro z ⟨u, hu, v, hv, rfl⟩
+      dsimp only
+      simp only [Set.mem_singleton_iff] at hu
+      subst hu
+      rcases hv with rfl | rfl
+      · rw [h1]
+        have : -(a : 𝓞 (KD D)) * betaF D h3 (-b) =
+            (-1 : 𝓞 (KD D)) * ((a : 𝓞 (KD D)) * betaF D h3 (-b)) := by ring
+        rw [this]
+        exact Ideal.mul_mem_left _ _
+          (Ideal.subset_span ⟨(a : 𝓞 (KD D)), rfl, betaF D h3 (-b), Or.inr rfl, rfl⟩)
+      · rw [h2]
+        exact Ideal.subset_span ⟨(a : 𝓞 (KD D)), rfl, (c : 𝓞 (KD D)), Or.inl rfl, rfl⟩
+    · rintro z ⟨u, hu, v, hv, rfl⟩
+      dsimp only
+      simp only [Set.mem_singleton_iff] at hu
+      subst hu
+      rcases hv with rfl | rfl
+      · rw [← h2]
+        exact Ideal.subset_span ⟨conjR D hsq h3 β, rfl, β, Or.inr rfl, rfl⟩
+      · have : (a : 𝓞 (KD D)) * betaF D h3 (-b) =
+            (-1 : 𝓞 (KD D)) * (conjR D hsq h3 β * (a : 𝓞 (KD D))) := by
+          rw [h1]; ring
+        rw [this]
+        exact Ideal.mul_mem_left _ _
+          (Ideal.subset_span ⟨conjR D hsq h3 β, rfl, (a : 𝓞 (KD D)), Or.inl rfl, rfl⟩)
+  exact ClassGroup.mk0_eq_mk0_iff.mpr ⟨conjR D hsq h3 β, (a : 𝓞 (KD D)), hcβ_ne, ha_ne, hmul_eq⟩
 
-/- ## Hermite normal forms of ideals -/
+end FormsAndIdeals
 
-/-- The data of a Hermite normal form of an ideal. -/
-structure HNFData (k : ℤ) (I : Ideal (QuadInt k)) where
-  d : ℤ
-  a : ℤ
-  t : ℤ
-  hd : 0 < d
-  ha : 0 < a
-  hdiv : a ∣ t ^ 2 + t + k
-  hmem : ∀ z : QuadInt k, z ∈ I ↔ ∃ x y : ℤ, z = ⟨d * (a * x + t * y), d * y⟩
+section ReducedUniqueness
 
-noncomputable def HNFData.of {k : ℤ} {I : Ideal (QuadInt k)} (h : IdealHasHNF k I) :
-    HNFData k I :=
-  let hspec := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec h))
-  ⟨Classical.choose h,
-   Classical.choose (Classical.choose_spec h),
-   Classical.choose (Classical.choose_spec (Classical.choose_spec h)),
-   hspec.1, hspec.2.1, hspec.2.2.1, hspec.2.2.2⟩
+private lemma isReducedForm_pos_a {D : ℕ} (hDpos : 0 < D) {a b c : ℤ}
+    (hred : PartitionParity.IsReducedForm D a b c) : 0 < a := by
+  rcases hred with ⟨hdisc, hba, _, _, _⟩
+  have ha0 : 0 ≤ a := le_trans (abs_nonneg b) hba
+  by_contra hle
+  have ha : a = 0 := by omega
+  rw [ha] at hba hdisc
+  have hb : b = 0 := abs_nonpos_iff.mp hba
+  rw [hb] at hdisc
+  omega
 
-variable {D : ℕ} {k : ℤ}
-
-/-- The `c` coefficient attached to the HNF of an ideal. -/
-noncomputable def hnfC (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) : ℤ :=
-  ((HNFData.of (hHNF I hI)).t ^ 2 + (HNFData.of (hHNF I hI)).t + k) / (HNFData.of (hHNF I hI)).a
-
-theorem hnfC_mul (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    (HNFData.of (hHNF I hI)).a * hnfC hHNF I hI =
-      (HNFData.of (hHNF I hI)).t ^ 2 + (HNFData.of (hHNF I hI)).t + k := by
-  rw [hnfC, mul_comm]
-  exact Int.ediv_mul_cancel (HNFData.of (hHNF I hI)).hdiv
-
-/-- The positive definite binary quadratic form attached to the HNF of an ideal. -/
-noncomputable def hnfForm
-    (hAutoPrim : ∀ a b c : ℤ, b ^ 2 - 4 * a * c = -(D : ℤ) → Int.gcd (Int.gcd a b) c = 1)
-    (hk : 4 * k - 1 = (D : ℤ))
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) : Form D :=
-  ⟨((HNFData.of (hHNF I hI)).a, 2 * (HNFData.of (hHNF I hI)).t + 1, hnfC hHNF I hI), by
-    have hc := hnfC_mul hHNF I hI
-    have hdisc : (2 * (HNFData.of (hHNF I hI)).t + 1) ^ 2 -
-        4 * (HNFData.of (hHNF I hI)).a * hnfC hHNF I hI = -(D : ℤ) := by
-      nlinarith [hc, hk]
-    exact ⟨(HNFData.of (hHNF I hI)).ha, hdisc, hAutoPrim _ _ _ hdisc⟩⟩
-
-@[simp] theorem hnfForm_val₁ {D : ℕ} {k : ℤ}
-    (hAutoPrim : ∀ a b c : ℤ, b ^ 2 - 4 * a * c = -(D : ℤ) → Int.gcd (Int.gcd a b) c = 1)
-    (hk : 4 * k - 1 = (D : ℤ))
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    (hnfForm hAutoPrim hk hHNF I hI).val.1 = (HNFData.of (hHNF I hI)).a := rfl
-
-@[simp] theorem hnfForm_val₂₁ {D : ℕ} {k : ℤ}
-    (hAutoPrim : ∀ a b c : ℤ, b ^ 2 - 4 * a * c = -(D : ℤ) → Int.gcd (Int.gcd a b) c = 1)
-    (hk : 4 * k - 1 = (D : ℤ))
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    (hnfForm hAutoPrim hk hHNF I hI).val.2.1 = 2 * (HNFData.of (hHNF I hI)).t + 1 := rfl
-
-@[simp] theorem hnfForm_val₂₂ {D : ℕ} {k : ℤ}
-    (hAutoPrim : ∀ a b c : ℤ, b ^ 2 - 4 * a * c = -(D : ℤ) → Int.gcd (Int.gcd a b) c = 1)
-    (hk : 4 * k - 1 = (D : ℤ))
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    (hnfForm hAutoPrim hk hHNF I hI).val.2.2 = hnfC hHNF I hI := rfl
-
-/- ## The ideal–form correspondence -/
-
-
-noncomputable def hnfAlpha
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) : QuadInt k :=
-  ⟨(HNFData.of (hHNF I hI)).d * (HNFData.of (hHNF I hI)).a, 0⟩
-
-noncomputable def hnfBeta
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) : QuadInt k :=
-  ⟨(HNFData.of (hHNF I hI)).d * (HNFData.of (hHNF I hI)).t, (HNFData.of (hHNF I hI)).d⟩
-
-@[simp] theorem hnfAlpha_x
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    (hnfAlpha hHNF I hI).x = (HNFData.of (hHNF I hI)).d * (HNFData.of (hHNF I hI)).a := rfl
-
-@[simp] theorem hnfAlpha_y
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    (hnfAlpha hHNF I hI).y = 0 := rfl
-
-@[simp] theorem hnfBeta_x
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    (hnfBeta hHNF I hI).x = (HNFData.of (hHNF I hI)).d * (HNFData.of (hHNF I hI)).t := rfl
-
-@[simp] theorem hnfBeta_y
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    (hnfBeta hHNF I hI).y = (HNFData.of (hHNF I hI)).d := rfl
-
-theorem two_mul_add_one_sub_one_div_two (t : ℤ) : (2 * t + 1 - 1) / 2 = t := by
-  have h : (2 : ℤ) * t + 1 - 1 = 2 * t := by ring
-  rw [h, Int.mul_ediv_cancel_left t (show (2 : ℤ) ≠ 0 by norm_num)]
-
-theorem hnf_det_pos
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    0 < QuadInt.det (hnfAlpha hHNF I hI) (hnfBeta hHNF I hI) := by
-  have hd : 0 < (HNFData.of (hHNF I hI)).d := (HNFData.of (hHNF I hI)).hd
-  have ha : 0 < (HNFData.of (hHNF I hI)).a := (HNFData.of (hHNF I hI)).ha
-  have hdet : QuadInt.det (hnfAlpha hHNF I hI) (hnfBeta hHNF I hI)
-      = (HNFData.of (hHNF I hI)).d * (HNFData.of (hHNF I hI)).a
-        * (HNFData.of (hHNF I hI)).d := by
-    simp [QuadInt.det_apply]
-  rw [hdet]
-  exact mul_pos (mul_pos hd ha) hd
-
-theorem hnf_mem
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) (z : QuadInt k) :
-    z ∈ I ↔ ∃ x y : ℤ, z = x • hnfAlpha hHNF I hI + y • hnfBeta hHNF I hI := by
-  rw [(HNFData.of (hHNF I hI)).hmem z]
-  constructor
-  · rintro ⟨x, y, rfl⟩
-    exact ⟨x, y, by apply QuadInt.ext <;> simp <;> ring⟩
-  · rintro ⟨x, y, rfl⟩
-    exact ⟨x, y, by apply QuadInt.ext <;> simp <;> ring⟩
-
-theorem hnf_norm
-    (hAutoPrim : ∀ a b c : ℤ, b ^ 2 - 4 * a * c = -(D : ℤ) → Int.gcd (Int.gcd a b) c = 1)
-    (hk : 4 * k - 1 = (D : ℤ))
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) (x y : ℤ) :
-    (x • hnfAlpha hHNF I hI + y • hnfBeta hHNF I hI).norm
-      = QuadInt.det (hnfAlpha hHNF I hI) (hnfBeta hHNF I hI)
-        * evaluate (hnfForm hAutoPrim hk hHNF I hI) x y := by
-  have hc := hnfC_mul hHNF I hI
-  simp only [QuadInt.norm_x, QuadInt.det_apply, QuadInt.zsmul_x, QuadInt.zsmul_y,
-    QuadInt.add_x, QuadInt.add_y, hnfAlpha_x, hnfAlpha_y, hnfBeta_x, hnfBeta_y,
-    hnfForm_val₁, hnfForm_val₂₁, hnfForm_val₂₂, evaluate]
-  linear_combination -((HNFData.of (hHNF I hI)).d ^ 2 * y ^ 2) * hc
-
-theorem proper_of_same_lattice {D : ℕ} {k : ℤ}
-    (α₁ β₁ α₂ β₂ : QuadInt k) (f₁ f₂ : Form D)
-    (hd1 : 0 < QuadInt.det α₁ β₁) (hd2 : 0 < QuadInt.det α₂ β₂)
-    (hn1 : ∀ x y : ℤ, (x • α₁ + y • β₁).norm = QuadInt.det α₁ β₁ * evaluate f₁ x y)
-    (hn2 : ∀ x y : ℤ, (x • α₂ + y • β₂).norm = QuadInt.det α₂ β₂ * evaluate f₂ x y)
-    (h12 : ∀ x y : ℤ, ∃ X Y : ℤ, x • α₁ + y • β₁ = X • α₂ + Y • β₂)
-    (h21 : ∀ X Y : ℤ, ∃ x y : ℤ, X • α₂ + Y • β₂ = x • α₁ + y • β₁) :
-    proper f₁ f₂ := by
-  obtain ⟨u, w, huw⟩ := h12 1 0
-  obtain ⟨v, z, hvz⟩ := h12 0 1
-  obtain ⟨u', w', hu'w'⟩ := h21 1 0
-  obtain ⟨v', z', hv'z'⟩ := h21 0 1
-  have hα₁ : α₁ = u • α₂ + w • β₂ := by simpa using huw
-  have hβ₁ : β₁ = v • α₂ + z • β₂ := by simpa using hvz
-  have hα₂ : α₂ = u' • α₁ + w' • β₁ := by simpa using hu'w'
-  have hβ₂ : β₂ = v' • α₁ + z' • β₁ := by simpa using hv'z'
-  have e1 : QuadInt.det α₁ β₁ = (u * z - v * w) * QuadInt.det α₂ β₂ := by
-    rw [hα₁, hβ₁]
-    exact QuadInt.det_linear_comb u v w z α₂ β₂
-  have e2 : QuadInt.det α₂ β₂ = (u' * z' - v' * w') * QuadInt.det α₁ β₁ := by
-    rw [hα₂, hβ₂]
-    exact QuadInt.det_linear_comb u' v' w' z' α₁ β₁
-  have hs : u * z - v * w = 1 := by
-    have hpos : 0 < u * z - v * w :=
-      pos_of_mul_pos_left (e1 ▸ hd1) (le_of_lt hd2)
-    have hprod : (u * z - v * w) * (u' * z' - v' * w') = 1 := by
-      have h12' : ((u * z - v * w) * (u' * z' - v' * w')) * QuadInt.det α₁ β₁ =
-          1 * QuadInt.det α₁ β₁ := by
-        linear_combination -e1 - (u * z - v * w) * e2
-      exact mul_right_cancel₀ (ne_of_gt hd1) h12'
-    rcases Int.eq_one_or_neg_one_of_mul_eq_one hprod with h | h <;> omega
-  have hdet : QuadInt.det α₁ β₁ = QuadInt.det α₂ β₂ := by
-    rw [hs] at e1
-    simpa using e1
-  refine ⟨u, v, w, z, hs, ?_⟩
-  intro x y
-  have hlin : x • α₁ + y • β₁ = (x * u + y * v) • α₂ + (x * w + y * z) • β₂ := by
-    rw [hα₁, hβ₁]
-    apply QuadInt.ext <;> simp <;> ring
-  have h1 := hn1 x y
-  have h2 := hn2 (x * u + y * v) (x * w + y * z)
-  rw [hlin] at h1
-  rw [hdet] at h1
-  have heq : QuadInt.det α₂ β₂ * evaluate f₁ x y
-      = QuadInt.det α₂ β₂ * evaluate f₂ (x * u + y * v) (x * w + y * z) := by
-    rw [← h1, h2]
-  have hc := mul_left_cancel₀ (ne_of_gt hd2) heq
-  rw [show x * u + y * v = u * x + v * y by ring,
-      show x * w + y * z = w * x + z * y by ring] at hc
-  exact hc
-
-theorem hnfForm_proper_of_mk0_eq {D : ℕ} {k : ℤ} [IsDedekindDomain (QuadInt k)]
-    (hAutoPrim : ∀ a b c : ℤ, b ^ 2 - 4 * a * c = -(D : ℤ) → Int.gcd (Int.gcd a b) c = 1)
-    (hk : 4 * k - 1 = (D : ℤ)) (hD : 0 < D)
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (I J : nonZeroDivisors (Ideal (QuadInt k)))
-    (h : ClassGroup.mk0 I = ClassGroup.mk0 J) :
-    proper (hnfForm hAutoPrim hk hHNF (I : Ideal (QuadInt k)) (mem_nonZeroDivisors_iff_ne_zero.mp I.2))
-      (hnfForm hAutoPrim hk hHNF (J : Ideal (QuadInt k)) (mem_nonZeroDivisors_iff_ne_zero.mp J.2)) := by
-  have hI : (I : Ideal (QuadInt k)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.2
-  have hJ : (J : Ideal (QuadInt k)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp J.2
-  obtain ⟨l, m, hl, hm, hspan⟩ := ClassGroup.mk0_eq_mk0_iff.mp h
-  have hLn : 0 < l.norm := QuadInt.norm_pos hk hD hl
-  have hMn : 0 < m.norm := QuadInt.norm_pos hk hD hm
-  have hd1 : 0 < QuadInt.det (l * hnfAlpha hHNF (I : Ideal (QuadInt k)) hI)
-      (l * hnfBeta hHNF (I : Ideal (QuadInt k)) hI) := by
-    rw [QuadInt.det_mul_left]
-    exact mul_pos hLn (hnf_det_pos hHNF (I : Ideal (QuadInt k)) hI)
-  have hd2 : 0 < QuadInt.det (m * hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ)
-      (m * hnfBeta hHNF (J : Ideal (QuadInt k)) hJ) := by
-    rw [QuadInt.det_mul_left]
-    exact mul_pos hMn (hnf_det_pos hHNF (J : Ideal (QuadInt k)) hJ)
-  have hL : ∀ x y : ℤ, x • (l * hnfAlpha hHNF (I : Ideal (QuadInt k)) hI)
-      + y • (l * hnfBeta hHNF (I : Ideal (QuadInt k)) hI)
-      = l * (x • hnfAlpha hHNF (I : Ideal (QuadInt k)) hI
-        + y • hnfBeta hHNF (I : Ideal (QuadInt k)) hI) := by
-    intro x y; apply QuadInt.ext <;> simp <;> ring
-  have hM : ∀ x y : ℤ, x • (m * hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ)
-      + y • (m * hnfBeta hHNF (J : Ideal (QuadInt k)) hJ)
-      = m * (x • hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ
-        + y • hnfBeta hHNF (J : Ideal (QuadInt k)) hJ) := by
-    intro x y; apply QuadInt.ext <;> simp <;> ring
-  have hn1 : ∀ x y : ℤ,
-      (x • (l * hnfAlpha hHNF (I : Ideal (QuadInt k)) hI)
-        + y • (l * hnfBeta hHNF (I : Ideal (QuadInt k)) hI)).norm
-      = QuadInt.det (l * hnfAlpha hHNF (I : Ideal (QuadInt k)) hI)
-          (l * hnfBeta hHNF (I : Ideal (QuadInt k)) hI)
-        * evaluate (hnfForm hAutoPrim hk hHNF (I : Ideal (QuadInt k)) hI) x y := by
-    intro x y
-    rw [hL x y, QuadInt.norm_mul, hnf_norm hAutoPrim hk hHNF (I : Ideal (QuadInt k)) hI x y,
-      QuadInt.det_mul_left]
-    ring
-  have hn2 : ∀ x y : ℤ,
-      (x • (m * hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ)
-        + y • (m * hnfBeta hHNF (J : Ideal (QuadInt k)) hJ)).norm
-      = QuadInt.det (m * hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ)
-          (m * hnfBeta hHNF (J : Ideal (QuadInt k)) hJ)
-        * evaluate (hnfForm hAutoPrim hk hHNF (J : Ideal (QuadInt k)) hJ) x y := by
-    intro x y
-    rw [hM x y, QuadInt.norm_mul, hnf_norm hAutoPrim hk hHNF (J : Ideal (QuadInt k)) hJ x y,
-      QuadInt.det_mul_left]
-    ring
-  have h12 : ∀ x y : ℤ, ∃ X Y : ℤ,
-      x • (l * hnfAlpha hHNF (I : Ideal (QuadInt k)) hI)
-        + y • (l * hnfBeta hHNF (I : Ideal (QuadInt k)) hI)
-      = X • (m * hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ)
-        + Y • (m * hnfBeta hHNF (J : Ideal (QuadInt k)) hJ) := by
-    intro x y
-    have hwI : x • hnfAlpha hHNF (I : Ideal (QuadInt k)) hI
-        + y • hnfBeta hHNF (I : Ideal (QuadInt k)) hI ∈ (I : Ideal (QuadInt k)) :=
-      (hnf_mem hHNF (I : Ideal (QuadInt k)) hI _).mpr ⟨x, y, rfl⟩
-    have hmem1 : l * (x • hnfAlpha hHNF (I : Ideal (QuadInt k)) hI
-        + y • hnfBeta hHNF (I : Ideal (QuadInt k)) hI) ∈
-        Ideal.span {l} * (I : Ideal (QuadInt k)) :=
-      (mem_span_singleton_mul_iff l (I : Ideal (QuadInt k)) _).mpr ⟨_, hwI, rfl⟩
-    rw [hspan] at hmem1
-    obtain ⟨w, hwJ, hweq⟩ := (mem_span_singleton_mul_iff m (J : Ideal (QuadInt k)) _).mp hmem1
-    obtain ⟨X, Y, hXY⟩ := (hnf_mem hHNF (J : Ideal (QuadInt k)) hJ w).mp hwJ
-    refine ⟨X, Y, ?_⟩
-    rw [hL x y, ← hweq, hXY]
-    apply QuadInt.ext <;> simp <;> ring
-  have h21 : ∀ X Y : ℤ, ∃ x y : ℤ,
-      X • (m * hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ)
-        + Y • (m * hnfBeta hHNF (J : Ideal (QuadInt k)) hJ)
-      = x • (l * hnfAlpha hHNF (I : Ideal (QuadInt k)) hI)
-        + y • (l * hnfBeta hHNF (I : Ideal (QuadInt k)) hI) := by
-    intro X Y
-    have hwJ : X • hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ
-        + Y • hnfBeta hHNF (J : Ideal (QuadInt k)) hJ ∈ (J : Ideal (QuadInt k)) :=
-      (hnf_mem hHNF (J : Ideal (QuadInt k)) hJ _).mpr ⟨X, Y, rfl⟩
-    have hmem2 : m * (X • hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ
-        + Y • hnfBeta hHNF (J : Ideal (QuadInt k)) hJ) ∈
-        Ideal.span {m} * (J : Ideal (QuadInt k)) :=
-      (mem_span_singleton_mul_iff m (J : Ideal (QuadInt k)) _).mpr ⟨_, hwJ, rfl⟩
-    rw [← hspan] at hmem2
-    obtain ⟨w, hwI, hweq⟩ := (mem_span_singleton_mul_iff l (I : Ideal (QuadInt k)) _).mp hmem2
-    obtain ⟨x, y, hxy⟩ := (hnf_mem hHNF (I : Ideal (QuadInt k)) hI w).mp hwI
-    refine ⟨x, y, ?_⟩
-    rw [hM X Y, ← hweq, hxy]
-    apply QuadInt.ext <;> simp <;> ring
-  exact proper_of_same_lattice
-    (l * hnfAlpha hHNF (I : Ideal (QuadInt k)) hI) (l * hnfBeta hHNF (I : Ideal (QuadInt k)) hI)
-    (m * hnfAlpha hHNF (J : Ideal (QuadInt k)) hJ) (m * hnfBeta hHNF (J : Ideal (QuadInt k)) hJ)
-    (hnfForm hAutoPrim hk hHNF (I : Ideal (QuadInt k)) hI)
-    (hnfForm hAutoPrim hk hHNF (J : Ideal (QuadInt k)) hJ)
-    hd1 hd2 hn1 hn2 h12 h21
-
-theorem hnf_span_formToIdeal {D : ℕ} {k : ℤ}
-    (hAutoPrim : ∀ a b c : ℤ, b ^ 2 - 4 * a * c = -(D : ℤ) → Int.gcd (Int.gcd a b) c = 1)
-    (hk : 4 * k - 1 = (D : ℤ))
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (formToIdeal : Form D → Ideal (QuadInt k))
-    (hFormMem : ∀ (f : Form D) (z : QuadInt k),
-      z ∈ formToIdeal f ↔ ∃ x y : ℤ, z = ⟨f.val.1 * x + ((f.val.2.1 - 1) / 2) * y, y⟩)
-    (I : Ideal (QuadInt k)) (hI : I ≠ ⊥) :
-    Ideal.span {(⟨(HNFData.of (hHNF I hI)).d, 0⟩ : QuadInt k)}
-      * formToIdeal (hnfForm hAutoPrim hk hHNF I hI) = I := by
-  ext z
-  rw [mem_span_singleton_mul_iff, (HNFData.of (hHNF I hI)).hmem z]
-  constructor
-  · rintro ⟨w, hw, hzw⟩
-    obtain ⟨x, y, hxy⟩ := (hFormMem _ w).mp hw
-    refine ⟨x, y, ?_⟩
-    rw [← hzw, hxy]
-    apply QuadInt.ext <;> simp only [QuadInt.mul_x, QuadInt.mul_y, hnfForm_val₁, hnfForm_val₂₁,
-      two_mul_add_one_sub_one_div_two] <;> ring
-  · rintro ⟨x, y, hxy⟩
-    refine ⟨(⟨(HNFData.of (hHNF I hI)).a * x + (HNFData.of (hHNF I hI)).t * y, y⟩ : QuadInt k),
-      (hFormMem _ _).mpr ⟨x, y, ?_⟩, ?_⟩
-    · apply QuadInt.ext <;> simp only [hnfForm_val₁, hnfForm_val₂₁,
-        two_mul_add_one_sub_one_div_two]
-    · rw [hxy]
-      apply QuadInt.ext <;> simp only [QuadInt.mul_x, QuadInt.mul_y] <;> ring
-
-theorem classGroup_equiv_quot_proper_of_parts
-    (D : ℕ) (_hsq : Squarefree D) (h3 : D % 4 = 3) (k : ℤ) (hk : 4 * k - 1 = (D : ℤ))
-    [IsDedekindDomain (QuadInt k)]
-    (hAutoPrim : ∀ a b c : ℤ, b ^ 2 - 4 * a * c = -(D : ℤ) → Int.gcd (Int.gcd a b) c = 1)
-    (hHNF : ∀ I : Ideal (QuadInt k), I ≠ ⊥ → IdealHasHNF k I)
-    (formToIdeal : Form D → Ideal (QuadInt k))
-    (hFormMem : ∀ (f : Form D) (z : QuadInt k), z ∈ formToIdeal f ↔ ∃ x y : ℤ, z = ⟨f.val.1 * x + ((f.val.2.1 - 1) / 2) * y, y⟩)
-    (hFormNeBot : ∀ f : Form D, formToIdeal f ≠ ⊥)
-    (hProperFwd : ∀ f g : Form D, proper f g → ∃ l m : QuadInt k, l ≠ 0 ∧ m ≠ 0 ∧ Ideal.span {l} * formToIdeal f = Ideal.span {m} * formToIdeal g) :
-    Nonempty (ClassGroup (QuadInt k) ≃ Quot (@proper D)) := by
-  have hD : 0 < D := by omega
-  have hsurj : Function.Surjective (ClassGroup.mk0 : nonZeroDivisors (Ideal (QuadInt k)) → ClassGroup (QuadInt k)) :=
-    ClassGroup.mk0_surjective
-  let toFun : ClassGroup (QuadInt k) → Quot (@proper D) := fun C =>
-    Quot.mk (@proper D)
-      (hnfForm hAutoPrim hk hHNF (Classical.choose (hsurj C)).1
-        (mem_nonZeroDivisors_iff_ne_zero.mp (Classical.choose (hsurj C)).2))
-  let invFun : Quot (@proper D) → ClassGroup (QuadInt k) :=
-    Quot.lift
-      (fun f : Form D => ClassGroup.mk0 ⟨formToIdeal f, mem_nonZeroDivisors_of_ne_zero (hFormNeBot f)⟩)
-      (by
-        intro f g hfg
-        obtain ⟨l, m, hl, hm, hspan⟩ := hProperFwd f g hfg
-        exact ClassGroup.mk0_eq_mk0_iff.mpr ⟨l, m, hl, hm, hspan⟩)
-  have invFun_mk : ∀ f : Form D, invFun (Quot.mk (@proper D) f) =
-      ClassGroup.mk0 ⟨formToIdeal f, mem_nonZeroDivisors_of_ne_zero (hFormNeBot f)⟩ := fun f => rfl
-  have toFun_mk0 : ∀ I : nonZeroDivisors (Ideal (QuadInt k)), toFun (ClassGroup.mk0 I) =
-      Quot.mk (@proper D)
-        (hnfForm hAutoPrim hk hHNF (I : Ideal (QuadInt k)) (mem_nonZeroDivisors_iff_ne_zero.mp I.2)) := by
-    intro I
-    have hspec := Classical.choose_spec (hsurj (ClassGroup.mk0 I))
-    exact Quot.sound (hnfForm_proper_of_mk0_eq hAutoPrim hk hD hHNF
-      (Classical.choose (hsurj (ClassGroup.mk0 I))) I hspec)
-  have left_inv : Function.LeftInverse invFun toFun := by
-    intro C
-    obtain ⟨I, hImk⟩ := hsurj C
-    rw [← hImk, toFun_mk0 I, invFun_mk]
-    have hI : (I : Ideal (QuadInt k)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.2
-    refine ClassGroup.mk0_eq_mk0_iff.mpr
-      ⟨(⟨(HNFData.of (hHNF (I : Ideal (QuadInt k)) hI)).d, 0⟩ : QuadInt k), 1, ?_, one_ne_zero, ?_⟩
-    · intro hzero
-      have hx : (HNFData.of (hHNF (I : Ideal (QuadInt k)) hI)).d = 0 := by
-        have hxc := congrArg QuadInt.x hzero
-        simpa using hxc
-      exact absurd hx (ne_of_gt (HNFData.of (hHNF (I : Ideal (QuadInt k)) hI)).hd)
-    · rw [hnf_span_formToIdeal hAutoPrim hk hHNF formToIdeal hFormMem (I : Ideal (QuadInt k)) hI,
-          Ideal.span_singleton_one, Ideal.top_mul]
-  have right_inv : Function.RightInverse invFun toFun := by
-    intro q
-    induction q using Quot.ind with
-    | _ f =>
-      rw [invFun_mk f, toFun_mk0 ⟨formToIdeal f, mem_nonZeroDivisors_of_ne_zero (hFormNeBot f)⟩]
-      apply Quot.sound
-      have hIf : (formToIdeal f) ≠ ⊥ :=
-        mem_nonZeroDivisors_iff_ne_zero.mp (mem_nonZeroDivisors_of_ne_zero (hFormNeBot f))
-      show proper (hnfForm hAutoPrim hk hHNF (formToIdeal f) hIf) f
-      have hb := b_odd_of_disc_half h3 hk f.property.2.1
-      have hd1 : 0 < QuadInt.det (hnfAlpha hHNF (formToIdeal f) hIf)
-          (hnfBeta hHNF (formToIdeal f) hIf) := hnf_det_pos hHNF (formToIdeal f) hIf
-      have hd2 : 0 < QuadInt.det (⟨f.val.1, 0⟩ : QuadInt k)
-          (⟨(f.val.2.1 - 1) / 2, 1⟩ : QuadInt k) := by
-        simpa [QuadInt.det_apply] using f.property.1
-      have hn1 : ∀ x y : ℤ,
-          (x • hnfAlpha hHNF (formToIdeal f) hIf + y • hnfBeta hHNF (formToIdeal f) hIf).norm
-          = QuadInt.det (hnfAlpha hHNF (formToIdeal f) hIf) (hnfBeta hHNF (formToIdeal f) hIf)
-            * evaluate (hnfForm hAutoPrim hk hHNF (formToIdeal f) hIf) x y := fun x y =>
-        hnf_norm hAutoPrim hk hHNF (formToIdeal f) hIf x y
-      have hn2 : ∀ x y : ℤ,
-          (x • (⟨f.val.1, 0⟩ : QuadInt k) + y • (⟨(f.val.2.1 - 1) / 2, 1⟩ : QuadInt k)).norm
-          = QuadInt.det (⟨f.val.1, 0⟩ : QuadInt k) (⟨(f.val.2.1 - 1) / 2, 1⟩ : QuadInt k)
-            * evaluate f x y := by
-        intro x y
-        simp only [QuadInt.norm_x, QuadInt.det_apply, QuadInt.zsmul_x, QuadInt.zsmul_y,
-          QuadInt.add_x, QuadInt.add_y, evaluate]
-        linear_combination -(f.val.1 * x * y) * hb.1 - y ^ 2 * hb.2
-      have h12 : ∀ x y : ℤ, ∃ X Y : ℤ,
-          x • hnfAlpha hHNF (formToIdeal f) hIf + y • hnfBeta hHNF (formToIdeal f) hIf
-          = X • (⟨f.val.1, 0⟩ : QuadInt k) + Y • (⟨(f.val.2.1 - 1) / 2, 1⟩ : QuadInt k) := by
-        intro x y
-        have hmem : x • hnfAlpha hHNF (formToIdeal f) hIf
-            + y • hnfBeta hHNF (formToIdeal f) hIf ∈ formToIdeal f :=
-          (hnf_mem hHNF (formToIdeal f) hIf _).mpr ⟨x, y, rfl⟩
-        obtain ⟨X, Y, hXY⟩ := (hFormMem f _).mp hmem
-        refine ⟨X, Y, ?_⟩
-        rw [hXY]
-        apply QuadInt.ext <;> simp <;> ring
-      have h21 : ∀ X Y : ℤ, ∃ x y : ℤ,
-          X • (⟨f.val.1, 0⟩ : QuadInt k) + Y • (⟨(f.val.2.1 - 1) / 2, 1⟩ : QuadInt k)
-          = x • hnfAlpha hHNF (formToIdeal f) hIf + y • hnfBeta hHNF (formToIdeal f) hIf := by
-        intro X Y
-        have hmem : X • (⟨f.val.1, 0⟩ : QuadInt k)
-            + Y • (⟨(f.val.2.1 - 1) / 2, 1⟩ : QuadInt k) ∈ formToIdeal f :=
-          (hFormMem f _).mpr ⟨X, Y, by apply QuadInt.ext <;> simp <;> ring⟩
-        obtain ⟨x, y, hxy⟩ := (hnf_mem hHNF (formToIdeal f) hIf _).mp hmem
-        exact ⟨x, y, hxy⟩
-      exact proper_of_same_lattice
-        (hnfAlpha hHNF (formToIdeal f) hIf) (hnfBeta hHNF (formToIdeal f) hIf)
-        (⟨f.val.1, 0⟩ : QuadInt k) (⟨(f.val.2.1 - 1) / 2, 1⟩ : QuadInt k)
-        (hnfForm hAutoPrim hk hHNF (formToIdeal f) hIf) f
-        hd1 hd2 hn1 hn2 h12 h21
-  exact ⟨{ toFun := toFun, invFun := invFun, left_inv := left_inv, right_inv := right_inv }⟩
-
-end ClassGroupEquiv
-
-open Polynomial
-open scoped NumberField
-
-section Aux
-
-variable (D : ℕ) (hsq : Squarefree D) (h3 : D % 4 = 3)
-  [Fact (Irreducible (X ^ 2 + C (D : ℚ)))]
-
-noncomputable abbrev QuadK : Type := AdjoinRoot (X ^ 2 + C (D : ℚ))
-
-noncomputable abbrev QuadDelta : QuadK D := AdjoinRoot.root (X ^ 2 + C (D : ℚ))
-
-theorem quadDelta_sq : QuadDelta D ^ 2 = -(D : QuadK D) := by
-  have h := AdjoinRoot.eval₂_root (X ^ 2 + C (D : ℚ) : ℚ[X])
-  rw [Polynomial.eval₂_add, Polynomial.eval₂_pow, Polynomial.eval₂_X,
-    Polynomial.eval₂_C] at h
-  rw [eq_neg_iff_add_eq_zero]
-  simpa [map_natCast] using h
-
-noncomputable abbrev QuadOmega : QuadK D := (1 + QuadDelta D) / 2
-
-theorem two_mul_quadOmega : (2 : QuadK D) * QuadOmega D = 1 + QuadDelta D := by
-  rw [QuadOmega]; field_simp
-
-theorem quadOmega_sq (k : ℤ) (hk : 4 * k = (D : ℤ) + 1) :
-    QuadOmega D ^ 2 = QuadOmega D - (k : QuadK D) := by
-  have hδ := quadDelta_sq D
-  have h2ω := two_mul_quadOmega D
-  have h4k : (4 : QuadK D) * (k : QuadK D) = (D : QuadK D) + 1 := by
-    have h : ((4 * k : ℤ) : QuadK D) = (((D : ℤ) + 1 : ℤ) : QuadK D) := by rw [hk]
-    push_cast at h ⊢
+private lemma reduced_eval_ge_c_of_both_ne_zero {D : ℕ} {a b c : ℤ}
+    (hred : PartitionParity.IsReducedForm D a b c) (hDpos : 0 < D)
+    {u v : ℤ} (hu : u ≠ 0) (hv : v ≠ 0) :
+    c ≤ a * u ^ 2 + b * u * v + c * v ^ 2 := by
+  have ha : 0 < a := isReducedForm_pos_a hDpos hred
+  rcases hred with ⟨_, hba, hac, _, _⟩
+  have hu1 : 1 ≤ |u| := Int.one_le_abs hu
+  have hv1 : 1 ≤ |v| := Int.one_le_abs hv
+  have hbuv : -(|b| * |u| * |v|) ≤ b * u * v := by
+    have h := neg_abs_le (b * u * v)
+    rw [abs_mul, abs_mul] at h
     exact h
-  have key : (4 : QuadK D) * (QuadOmega D ^ 2 - QuadOmega D + (k : QuadK D)) = 0 := by
-    have e1 : (4 : QuadK D) * QuadOmega D ^ 2 = (1 + QuadDelta D) ^ 2 := by
-      rw [← h2ω]; ring
-    have e2 : (4 : QuadK D) * QuadOmega D = 2 * (1 + QuadDelta D) := by
-      rw [← h2ω]; ring
-    linear_combination e1 - e2 + h4k + hδ
-  have hzero : QuadOmega D ^ 2 - QuadOmega D + (k : QuadK D) = 0 := by
-    rcases mul_eq_zero.mp key with h | h
-    · exact absurd h (by norm_num)
-    · exact h
-  linear_combination hzero
+  have hu2 : u ^ 2 = |u| ^ 2 := (sq_abs u).symm
+  have hv2 : v ^ 2 = |v| ^ 2 := (sq_abs v).symm
+  have hterm1 : 0 ≤ a * (|u| - |v|) ^ 2 := mul_nonneg ha.le (sq_nonneg _)
+  have hterm2 : 0 ≤ (a - |b|) * (|u| * |v|) :=
+    mul_nonneg (by omega) (mul_nonneg (by omega) (by omega))
+  have hterm3 : 0 ≤ a * (|u| * |v| - 1) := mul_nonneg ha.le (by nlinarith)
+  have hterm4 : 0 ≤ (c - a) * (|v| ^ 2 - 1) := mul_nonneg (by omega) (by nlinarith)
+  have hid : a * |u| ^ 2 - |b| * |u| * |v| + c * |v| ^ 2 =
+      a * (|u| - |v|) ^ 2 + (a - |b|) * (|u| * |v|) + a * (|u| * |v| - 1) +
+        (c - a) * (|v| ^ 2 - 1) + c := by ring
+  rw [hu2, hv2]
+  linarith
 
-theorem quadOmega_isIntegral (k : ℤ) (hk : 4 * k = (D : ℤ) + 1) :
-    IsIntegral ℤ (QuadOmega D) := by
-  refine ⟨X ^ 2 - X + C k, ?_, ?_⟩
-  · monicity!
-  · have h := quadOmega_sq D k hk
-    simp only [eval₂_sub, eval₂_add, eval₂_pow, eval₂_X, eval₂_C]
-    have hg : (algebraMap ℤ (QuadK D)) k = (k : QuadK D) :=
-      map_intCast (algebraMap ℤ (QuadK D)) k
-    rw [hg]
-    linear_combination h
+private lemma reduced_eval_ge {D : ℕ} {a b c : ℤ} (hred : PartitionParity.IsReducedForm D a b c)
+    (hDpos : 0 < D) (u v : ℤ) (huv : u ≠ 0 ∨ v ≠ 0) :
+    a ≤ a * u ^ 2 + b * u * v + c * v ^ 2 := by
+  have ha : 0 < a := isReducedForm_pos_a hDpos hred
+  have hac : a ≤ c := hred.2.2.1
+  by_cases hv : v = 0
+  · subst hv
+    have hu : u ≠ 0 := huv.resolve_right (not_not.mpr rfl)
+    have hu1 : 1 ≤ |u| := Int.one_le_abs hu
+    have hu2 : 1 ≤ u ^ 2 := by rw [← sq_abs u]; nlinarith
+    nlinarith
+  · by_cases hu : u = 0
+    · subst hu
+      have hv1 : 1 ≤ |v| := Int.one_le_abs hv
+      have hv2 : 1 ≤ v ^ 2 := by rw [← sq_abs v]; nlinarith
+      nlinarith
+    · exact le_trans hac (reduced_eval_ge_c_of_both_ne_zero hred hDpos hu hv)
 
-noncomputable def quadHom (k : ℤ) (hk : 4 * k = (D : ℤ) + 1) :
-    QuadInt k →+* 𝓞 (QuadK D) where
-  toFun z :=
-    ⟨(z.x : QuadK D) + (z.y : QuadK D) * QuadOmega D,
-      IsIntegral.add (isIntegral_intCast z.x)
-        (IsIntegral.mul (isIntegral_intCast z.y) (quadOmega_isIntegral D k hk))⟩
-  map_one' := by
-    apply Subtype.ext
-    change ((1 : QuadInt k).x : QuadK D) + ((1 : QuadInt k).y : QuadK D) * QuadOmega D = 1
-    simp
-  map_mul' z w := by
-    apply Subtype.ext
-    change ((z * w).x : QuadK D) + ((z * w).y : QuadK D) * QuadOmega D =
-      ((z.x : QuadK D) + (z.y : QuadK D) * QuadOmega D) *
-      ((w.x : QuadK D) + (w.y : QuadK D) * QuadOmega D)
-    simp only [QuadInt.mul_x, QuadInt.mul_y]
-    push_cast
-    linear_combination -(z.y : QuadK D) * (w.y : QuadK D) * quadOmega_sq D k hk
-  map_zero' := by
-    apply Subtype.ext
-    change ((0 : QuadInt k).x : QuadK D) + ((0 : QuadInt k).y : QuadK D) * QuadOmega D = 0
-    simp
-  map_add' z w := by
-    apply Subtype.ext
-    change ((z + w).x : QuadK D) + ((z + w).y : QuadK D) * QuadOmega D =
-      ((z.x : QuadK D) + (z.y : QuadK D) * QuadOmega D) +
-      ((w.x : QuadK D) + (w.y : QuadK D) * QuadOmega D)
-    simp only [QuadInt.add_x, QuadInt.add_y]
-    push_cast
+private lemma reduced_eq_of_lt {D : ℕ} {a b₁ c₁ b₂ c₂ p q r s : ℤ} (hDpos : 0 < D)
+    (hred₁ : PartitionParity.IsReducedForm D a b₁ c₁)
+    (hred₂ : PartitionParity.IsReducedForm D a b₂ c₂)
+    (hac : a < c₂) (hdet : p * s - q * r = 1)
+    (heq : ∀ x y : ℤ, a * x ^ 2 + b₁ * x * y + c₁ * y ^ 2 =
+      a * (p * x + q * y) ^ 2 + b₂ * (p * x + q * y) * (r * x + s * y) + c₂ * (r * x + s * y) ^ 2) :
+    b₁ = b₂ ∧ c₁ = c₂ := by
+  have ha_pos : 0 < a := isReducedForm_pos_a hDpos hred₁
+  have hr0 : r = 0 := by
+    by_contra hr_ne
+    have h10 := heq 1 0
+    simp only [one_pow, mul_one, mul_zero, zero_pow two_ne_zero, add_zero] at h10
+    by_cases hp0 : p = 0
+    · subst hp0
+      simp only [zero_pow two_ne_zero, mul_zero, zero_add] at h10
+      have hr1 : 1 ≤ |r| := Int.one_le_abs hr_ne
+      have hr2 : 1 ≤ r ^ 2 := by rw [← sq_abs r]; nlinarith
+      nlinarith
+    · have hge := reduced_eval_ge_c_of_both_ne_zero hred₂ hDpos hp0 hr_ne
+      omega
+  rw [hr0, mul_zero, sub_zero] at hdet
+  have hps : (p = 1 ∧ s = 1) ∨ (p = -1 ∧ s = -1) :=
+    Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet
+  have hb_rel : b₁ = 2 * a * p * q + b₂ := by
+    have h11 := heq 1 1
+    have h10 := heq 1 0
+    have h01 := heq 0 1
+    rw [hr0] at h11 h10 h01
+    rcases hps with ⟨hp, hs⟩ | ⟨hp, hs⟩
+    · rw [hp, hs] at h11 h10 h01; rw [hp]; linarith
+    · rw [hp, hs] at h11 h10 h01; rw [hp]; linarith
+  have hba₁' := abs_le.mp hred₁.2.1
+  have hba₂' := abs_le.mp hred₂.2.1
+  have htie₁ := hred₁.2.2.2.2
+  have htie₂ := hred₂.2.2.2.2
+  have hq0 : q = 0 := by
+    by_contra hq_ne
+    rcases hps with ⟨hp, _⟩ | ⟨hp, _⟩
+    · rw [hp, mul_one] at hb_rel
+      by_cases hqp : 1 ≤ q
+      · have hb2na : b₂ = -a := by nlinarith
+        have := htie₂ (Or.inl (by rw [hb2na, abs_neg, abs_of_pos ha_pos]))
+        omega
+      · have hqn : q ≤ -1 := by omega
+        have hb1na : b₁ = -a := by nlinarith
+        have := htie₁ (Or.inl (by rw [hb1na, abs_neg, abs_of_pos ha_pos]))
+        omega
+    · rw [hp] at hb_rel
+      by_cases hqp : 1 ≤ q
+      · have hb1na : b₁ = -a := by nlinarith
+        have := htie₁ (Or.inl (by rw [hb1na, abs_neg, abs_of_pos ha_pos]))
+        omega
+      · have hqn : q ≤ -1 := by omega
+        have hb2na : b₂ = -a := by nlinarith
+        have := htie₂ (Or.inl (by rw [hb2na, abs_neg, abs_of_pos ha_pos]))
+        omega
+  rw [hq0, mul_zero, zero_add] at hb_rel
+  have hdisc₁ := hred₁.1
+  have hdisc₂ := hred₂.1
+  have hc_eq : c₁ = c₂ := by nlinarith
+  exact ⟨hb_rel, hc_eq⟩
+
+private lemma reduced_unique_of_sl2 {D : ℕ} {a₁ b₁ c₁ a₂ b₂ c₂ p q r s : ℤ} (hDpos : 0 < D)
+    (hred₁ : PartitionParity.IsReducedForm D a₁ b₁ c₁)
+    (hred₂ : PartitionParity.IsReducedForm D a₂ b₂ c₂)
+    (hdet : p * s - q * r = 1)
+    (heq : ∀ x y : ℤ, a₁ * x ^ 2 + b₁ * x * y + c₁ * y ^ 2 =
+      a₂ * (p * x + q * y) ^ 2 + b₂ * (p * x + q * y) * (r * x + s * y) + c₂ * (r * x + s * y) ^ 2) :
+    a₁ = a₂ ∧ b₁ = b₂ ∧ c₁ = c₂ := by
+  have heq_inv : ∀ u v : ℤ, a₂ * u ^ 2 + b₂ * u * v + c₂ * v ^ 2 =
+      a₁ * (s * u + (-q) * v) ^ 2 + b₁ * (s * u + (-q) * v) * ((-r) * u + p * v) +
+      c₁ * ((-r) * u + p * v) ^ 2 := by
+    intro u v
+    have h := heq (s * u - q * v) (-r * u + p * v)
+    have h1 : p * (s * u - q * v) + q * (-r * u + p * v) = u := by linear_combination u * hdet
+    have h2 : r * (s * u - q * v) + s * (-r * u + p * v) = v := by linear_combination v * hdet
+    rw [h1, h2] at h
+    linear_combination -h
+  have ha₁_ge : a₂ ≤ a₁ := by
+    have h10 := heq 1 0
+    simp only [one_pow, mul_one, mul_zero, zero_pow two_ne_zero, add_zero] at h10
+    have hne : p ≠ 0 ∨ r ≠ 0 := by
+      by_contra h; push Not at h; rw [h.1, h.2] at hdet; norm_num at hdet
+    rw [h10]
+    exact reduced_eval_ge hred₂ hDpos p r hne
+  have ha₂_ge : a₁ ≤ a₂ := by
+    have h10 := heq_inv 1 0
+    simp only [one_pow, mul_one, mul_zero, zero_pow two_ne_zero, add_zero] at h10
+    have hne : s ≠ 0 ∨ -r ≠ 0 := by
+      by_contra h; push Not at h
+      have hr0 : r = 0 := by omega
+      rw [h.1, hr0] at hdet; norm_num at hdet
+    rw [h10]
+    exact reduced_eval_ge hred₁ hDpos s (-r) hne
+  have ha_eq : a₁ = a₂ := le_antisymm ha₂_ge ha₁_ge
+  subst ha_eq
+  by_cases hac : a₁ < c₂
+  · have ⟨hb, hc⟩ := reduced_eq_of_lt hDpos hred₁ hred₂ hac hdet heq
+    exact ⟨rfl, hb, hc⟩
+  · have hac₂_eq : a₁ = c₂ := le_antisymm hred₂.2.2.1 (not_lt.mp hac)
+    have hac₁_eq : a₁ = c₁ := by
+      by_contra hne
+      have hlt : a₁ < c₁ := lt_of_le_of_ne hred₁.2.2.1 hne
+      have hdet_inv : s * p - (-q) * (-r) = 1 := by linear_combination hdet
+      have ⟨_, hc⟩ := reduced_eq_of_lt hDpos hred₂ hred₁ hlt hdet_inv heq_inv
+      omega
+    have hb₁_nn : 0 ≤ b₁ := hred₁.2.2.2.2 (Or.inr hac₁_eq)
+    have hb₂_nn : 0 ≤ b₂ := hred₂.2.2.2.2 (Or.inr hac₂_eq)
+    have hdisc₁ := hred₁.1
+    have hdisc₂ := hred₂.1
+    rw [← hac₁_eq] at hdisc₁
+    rw [← hac₂_eq] at hdisc₂
+    have hb_eq : b₁ = b₂ := by nlinarith
+    exact ⟨rfl, hb_eq, hac₁_eq.symm.trans hac₂_eq⟩
+
+end ReducedUniqueness
+
+section InjectivityAndSurjectivity
+
+variable (D : ℕ) [Fact (Irreducible (minPolyD D))]
+
+private lemma mem_span_singleton_mul_iff {R : Type*} [CommRing R] (s : R) (I : Ideal R) (w : R) :
+    w ∈ Ideal.span {s} * I ↔ ∃ t ∈ I, w = s * t := by
+  constructor
+  · intro hw
+    let L : Ideal R := {
+      carrier := {x | ∃ t ∈ I, x = s * t}
+      add_mem' := by
+        rintro _ _ ⟨t₁, ht₁, rfl⟩ ⟨t₂, ht₂, rfl⟩
+        exact ⟨t₁ + t₂, I.add_mem ht₁ ht₂, by ring⟩
+      zero_mem' := ⟨0, I.zero_mem, by ring⟩
+      smul_mem' := by
+        rintro r _ ⟨t, ht, rfl⟩
+        exact ⟨r * t, I.mul_mem_left r ht, by change r * (s * t) = s * (r * t); ring⟩
+    }
+    have hle : Ideal.span {s} * I ≤ L := by
+      rw [Ideal.mul_le]
+      intro a ha b hb
+      obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton.mp ha
+      exact ⟨r * b, I.mul_mem_left r hb, by ring⟩
+    exact hle hw
+  · rintro ⟨t, ht, rfl⟩
+    exact Ideal.mul_mem_mul (Ideal.subset_span rfl) ht
+
+private lemma phi_injective (hsq : Squarefree D) (h3 : D % 4 = 3)
+    {a₁ b₁ c₁ a₂ b₂ c₂ : ℤ}
+    (hred₁ : PartitionParity.IsReducedForm D a₁ b₁ c₁)
+    (hred₂ : PartitionParity.IsReducedForm D a₂ b₂ c₂)
+    (ha₁ : 0 < a₁) (ha₂ : 0 < a₂)
+    (heq : ClassGroup.mk0 (formIdeal0 D h3 a₁ b₁ ha₁) = ClassGroup.mk0 (formIdeal0 D h3 a₂ b₂ ha₂)) :
+    a₁ = a₂ ∧ b₁ = b₂ ∧ c₁ = c₂ := by
+  have hdisc₁ := hred₁.1
+  have hdisc₂ := hred₂.1
+  obtain ⟨u, v, hu_ne, hv_ne, hspan⟩ := ClassGroup.mk0_eq_mk0_iff.mp heq
+  change Ideal.span {u} * formIdeal D h3 a₁ b₁ = Ideal.span {v} * formIdeal D h3 a₂ b₂ at hspan
+  have hmem_mul := mem_span_singleton_mul_iff (R := 𝓞 (KD D))
+  have ha₁_in : u * (a₁ : 𝓞 (KD D)) ∈ Ideal.span {v} * formIdeal D h3 a₂ b₂ := by
+    rw [← hspan, hmem_mul]
+    exact ⟨(a₁ : 𝓞 (KD D)), Ideal.subset_span (by simp), rfl⟩
+  have hβ₁_in : u * betaF D h3 b₁ ∈ Ideal.span {v} * formIdeal D h3 a₂ b₂ := by
+    rw [← hspan, hmem_mul]
+    exact ⟨betaF D h3 b₁, Ideal.subset_span (by simp), rfl⟩
+  have ha₂_in : v * (a₂ : 𝓞 (KD D)) ∈ Ideal.span {u} * formIdeal D h3 a₁ b₁ := by
+    rw [hspan, hmem_mul]
+    exact ⟨(a₂ : 𝓞 (KD D)), Ideal.subset_span (by simp), rfl⟩
+  have hβ₂_in : v * betaF D h3 b₂ ∈ Ideal.span {u} * formIdeal D h3 a₁ b₁ := by
+    rw [hspan, hmem_mul]
+    exact ⟨betaF D h3 b₂, Ideal.subset_span (by simp), rfl⟩
+  obtain ⟨z₁, hz₁, h_ua₁⟩ := (hmem_mul v _ _).mp ha₁_in
+  obtain ⟨z₂, hz₂, h_uβ₁⟩ := (hmem_mul v _ _).mp hβ₁_in
+  obtain ⟨w₁, hw₁, h_va₂⟩ := (hmem_mul u _ _).mp ha₂_in
+  obtain ⟨w₂, hw₂, h_vβ₂⟩ := (hmem_mul u _ _).mp hβ₂_in
+  obtain ⟨p, r, rfl⟩ := (mem_formIdeal_iff D hsq h3 hdisc₂ z₁).mp hz₁
+  obtain ⟨q, s, rfl⟩ := (mem_formIdeal_iff D hsq h3 hdisc₂ z₂).mp hz₂
+  obtain ⟨p', r', rfl⟩ := (mem_formIdeal_iff D hsq h3 hdisc₁ w₁).mp hw₁
+  obtain ⟨q', s', rfl⟩ := (mem_formIdeal_iff D hsq h3 hdisc₁ w₂).mp hw₂
+  have hlin1 : (a₁ : 𝓞 (KD D)) =
+      (((p * p' + r * q' : ℤ)) : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) +
+      (((p * r' + r * s' : ℤ)) : 𝓞 (KD D)) * betaF D h3 b₁ := by
+    apply mul_left_cancel₀ hu_ne
+    calc
+      u * (a₁ : 𝓞 (KD D))
+          = (p : 𝓞 (KD D)) * (v * (a₂ : 𝓞 (KD D))) + (r : 𝓞 (KD D)) * (v * betaF D h3 b₂) := by
+            rw [h_ua₁]; ring
+      _ = (p : 𝓞 (KD D)) * (u * ((p' : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) + (r' : 𝓞 (KD D)) * betaF D h3 b₁)) +
+          (r : 𝓞 (KD D)) * (u * ((q' : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) + (s' : 𝓞 (KD D)) * betaF D h3 b₁)) := by
+            rw [h_va₂, h_vβ₂]
+      _ = u * ((((p * p' + r * q' : ℤ)) : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) +
+            (((p * r' + r * s' : ℤ)) : 𝓞 (KD D)) * betaF D h3 b₁) := by push_cast; ring
+  have hlin2 : betaF D h3 b₁ =
+      (((q * p' + s * q' : ℤ)) : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) +
+      (((q * r' + s * s' : ℤ)) : 𝓞 (KD D)) * betaF D h3 b₁ := by
+    apply mul_left_cancel₀ hu_ne
+    calc
+      u * betaF D h3 b₁
+          = (q : 𝓞 (KD D)) * (v * (a₂ : 𝓞 (KD D))) + (s : 𝓞 (KD D)) * (v * betaF D h3 b₂) := by
+            rw [h_uβ₁]; ring
+      _ = (q : 𝓞 (KD D)) * (u * ((p' : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) + (r' : 𝓞 (KD D)) * betaF D h3 b₁)) +
+          (s : 𝓞 (KD D)) * (u * ((q' : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) + (s' : 𝓞 (KD D)) * betaF D h3 b₁)) := by
+            rw [h_va₂, h_vβ₂]
+      _ = u * ((((q * p' + s * q' : ℤ)) : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) +
+            (((q * r' + s * s' : ℤ)) : 𝓞 (KD D)) * betaF D h3 b₁) := by push_cast; ring
+  have hcoord_lin (A B : ℤ) :
+      (A : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) + (B : 𝓞 (KD D)) * betaF D h3 b₁ =
+        (((A * a₁ + B * ((b₁ - 1) / 2) : ℤ)) : 𝓞 (KD D)) + (B : 𝓞 (KD D)) * omegaR D h3 := by
+    unfold betaF; push_cast; ring
+  have hm11 : p * p' + r * q' = 1 ∧ p * r' + r * s' = 0 := by
+    rw [hcoord_lin] at hlin1
+    have h1 := congrArg (c1 D hsq h3) hlin1
+    rw [c1_intCast, c1_mk] at h1
+    have h0 := congrArg (c0 D hsq h3) hlin1
+    rw [c0_intCast, c0_mk, ← h1, zero_mul, add_zero] at h0
+    exact ⟨by nlinarith, h1.symm⟩
+  have hm22 : q * p' + s * q' = 0 ∧ q * r' + s * s' = 1 := by
+    rw [hcoord_lin] at hlin2
+    have hβ_eq : betaF D h3 b₁ = (((b₁ - 1) / 2 : ℤ) : 𝓞 (KD D)) + ((1 : ℤ) : 𝓞 (KD D)) * omegaR D h3 := by
+      simp [betaF]
+    rw [hβ_eq] at hlin2
+    have h1 := congrArg (c1 D hsq h3) hlin2
+    rw [c1_mk, c1_mk] at h1
+    have h0 := congrArg (c0 D hsq h3) hlin2
+    rw [c0_mk, c0_mk, ← h1, one_mul] at h0
+    exact ⟨by nlinarith, h1.symm⟩
+  have hdet_mul : (p * s - q * r) * (p' * s' - q' * r') = 1 := by
+    calc
+      (p * s - q * r) * (p' * s' - q' * r')
+          = (p * p' + r * q') * (q * r' + s * s') - (p * r' + r * s') * (q * p' + s * q') := by ring
+      _ = 1 * 1 - 0 * 0 := by rw [hm11.1, hm11.2, hm22.1, hm22.2]
+      _ = 1 := by norm_num
+  have hdet_pm : p * s - q * r = 1 ∨ p * s - q * r = -1 := by
+    rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet_mul with h | h
+    · exact Or.inl h.1
+    · exact Or.inr h.1
+  have hW_eq : conjR D hsq h3 (u * (a₁ : 𝓞 (KD D))) * (u * betaF D h3 b₁) =
+      conjR D hsq h3 (v * ((p : 𝓞 (KD D)) * (a₂ : 𝓞 (KD D)) + (r : 𝓞 (KD D)) * betaF D h3 b₂)) *
+        (v * ((q : 𝓞 (KD D)) * (a₂ : 𝓞 (KD D)) + (s : 𝓞 (KD D)) * betaF D h3 b₂)) := by
+    rw [h_ua₁, h_uβ₁]
+  have hW_lhs : c1 D hsq h3 (conjR D hsq h3 (u * (a₁ : 𝓞 (KD D))) * (u * betaF D h3 b₁)) =
+      normR D hsq h3 u * a₁ := by
+    have h1 : conjR D hsq h3 (u * (a₁ : 𝓞 (KD D))) * (u * betaF D h3 b₁) =
+        (((normR D hsq h3 u * a₁ * ((b₁ - 1) / 2) : ℤ)) : 𝓞 (KD D)) +
+        (((normR D hsq h3 u * a₁ : ℤ)) : 𝓞 (KD D)) * omegaR D h3 := by
+      rw [conjR_mul]
+      have ha₁_conj : conjR D hsq h3 (a₁ : 𝓞 (KD D)) = (a₁ : 𝓞 (KD D)) := by
+        unfold conjR; rw [c0_intCast, c1_intCast]; simp
+      rw [ha₁_conj]
+      have huu : conjR D hsq h3 u * u = (normR D hsq h3 u : 𝓞 (KD D)) := by
+        rw [mul_comm, mul_conjR]
+      calc
+        conjR D hsq h3 u * (a₁ : 𝓞 (KD D)) * (u * betaF D h3 b₁)
+            = (conjR D hsq h3 u * u) * (a₁ : 𝓞 (KD D)) * betaF D h3 b₁ := by ring
+        _ = (normR D hsq h3 u : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) *
+            ((((b₁ - 1) / 2 : ℤ) : 𝓞 (KD D)) + omegaR D h3) := by rw [huu]; rfl
+        _ = _ := by push_cast; ring
+    rw [h1, c1_mk]
+  have hW_rhs : c1 D hsq h3
+      (conjR D hsq h3 (v * ((p : 𝓞 (KD D)) * (a₂ : 𝓞 (KD D)) + (r : 𝓞 (KD D)) * betaF D h3 b₂)) *
+        (v * ((q : 𝓞 (KD D)) * (a₂ : 𝓞 (KD D)) + (s : 𝓞 (KD D)) * betaF D h3 b₂))) =
+      normR D hsq h3 v * (p * s - q * r) * a₂ := by
+    let X₁ : ℤ := p * a₂ + r * ((b₂ - 1) / 2)
+    let X₂ : ℤ := q * a₂ + s * ((b₂ - 1) / 2)
+    have h1 : (p : 𝓞 (KD D)) * (a₂ : 𝓞 (KD D)) + (r : 𝓞 (KD D)) * betaF D h3 b₂ =
+        (X₁ : 𝓞 (KD D)) + (r : 𝓞 (KD D)) * omegaR D h3 := by
+      dsimp [X₁]; unfold betaF; push_cast; ring
+    have h2 : (q : 𝓞 (KD D)) * (a₂ : 𝓞 (KD D)) + (s : 𝓞 (KD D)) * betaF D h3 b₂ =
+        (X₂ : 𝓞 (KD D)) + (s : 𝓞 (KD D)) * omegaR D h3 := by
+      dsimp [X₂]; unfold betaF; push_cast; ring
+    rw [conjR_mul, h1, h2]
+    have hvv : conjR D hsq h3 v * v = (normR D hsq h3 v : 𝓞 (KD D)) := by
+      rw [mul_comm, mul_conjR]
+    have hconj1 : conjR D hsq h3 ((X₁ : 𝓞 (KD D)) + (r : 𝓞 (KD D)) * omegaR D h3) =
+        (((X₁ + r : ℤ)) : 𝓞 (KD D)) + (((-r : ℤ)) : 𝓞 (KD D)) * omegaR D h3 := by
+      unfold conjR; rw [c0_mk, c1_mk]
+    have hprod : conjR D hsq h3 v * conjR D hsq h3 ((X₁ : 𝓞 (KD D)) + (r : 𝓞 (KD D)) * omegaR D h3) *
+        (v * ((X₂ : 𝓞 (KD D)) + (s : 𝓞 (KD D)) * omegaR D h3)) =
+        (normR D hsq h3 v : 𝓞 (KD D)) *
+          ((((X₁ + r : ℤ)) : 𝓞 (KD D)) + (((-r : ℤ)) : 𝓞 (KD D)) * omegaR D h3) *
+          ((X₂ : 𝓞 (KD D)) + (s : 𝓞 (KD D)) * omegaR D h3) := by
+      rw [← hconj1, ← hvv]; ring
+    rw [hprod, mul_assoc, c1_mul, c0_intCast, c1_intCast, zero_mul, zero_mul, add_zero, add_zero,
+      c1_mul, c0_mk, c1_mk, c0_mk, c1_mk]
+    dsimp [X₁, X₂]
     ring
+  have hnorm_rel : normR D hsq h3 u * a₁ = normR D hsq h3 v * (p * s - q * r) * a₂ := by
+    have := congrArg (c1 D hsq h3) hW_eq
+    rw [hW_lhs, hW_rhs] at this
+    exact this
+  have hnu_pos : 0 < normR D hsq h3 u := normR_pos_of_ne_zero D hsq h3 hu_ne
+  have hnv_pos : 0 < normR D hsq h3 v := normR_pos_of_ne_zero D hsq h3 hv_ne
+  have hdet1 : p * s - q * r = 1 := by
+    rcases hdet_pm with h1 | hm1
+    · exact h1
+    · rw [hm1] at hnorm_rel; nlinarith
+  have hnorm_eq : normR D hsq h3 u * a₁ = normR D hsq h3 v * a₂ := by
+    rw [hdet1, mul_one] at hnorm_rel; exact hnorm_rel
+  have hform_eq : ∀ x y : ℤ, a₁ * x ^ 2 + b₁ * x * y + c₁ * y ^ 2 =
+      a₂ * (p * x + q * y) ^ 2 + b₂ * (p * x + q * y) * (r * x + s * y) + c₂ * (r * x + s * y) ^ 2 := by
+    intro x y
+    have hz_eq : u * ((x : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * betaF D h3 b₁) =
+        v * (((p * x + q * y : ℤ) : 𝓞 (KD D)) * (a₂ : 𝓞 (KD D)) +
+          ((r * x + s * y : ℤ) : 𝓞 (KD D)) * betaF D h3 b₂) := by
+      calc
+        u * ((x : 𝓞 (KD D)) * (a₁ : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * betaF D h3 b₁)
+            = (x : 𝓞 (KD D)) * (u * (a₁ : 𝓞 (KD D))) + (y : 𝓞 (KD D)) * (u * betaF D h3 b₁) := by ring
+        _ = (x : 𝓞 (KD D)) * (v * ((p : 𝓞 (KD D)) * (a₂ : 𝓞 (KD D)) + (r : 𝓞 (KD D)) * betaF D h3 b₂)) +
+            (y : 𝓞 (KD D)) * (v * ((q : 𝓞 (KD D)) * (a₂ : 𝓞 (KD D)) + (s : 𝓞 (KD D)) * betaF D h3 b₂)) := by
+            rw [h_ua₁, h_uβ₁]
+        _ = _ := by push_cast; ring
+    have hn := congrArg (normR D hsq h3) hz_eq
+    rw [normR_mul, normR_mul, normR_form_eval D hsq h3 hdisc₁, normR_form_eval D hsq h3 hdisc₂,
+      ← mul_assoc, ← mul_assoc, hnorm_eq] at hn
+    exact mul_left_cancel₀ (mul_pos hnv_pos ha₂).ne' hn
+  exact reduced_unique_of_sl2 (by omega) hred₁ hred₂ hdet1 hform_eq
 
-theorem exists_rat_coords (α : QuadK D) :
-    ∃ r s : ℚ, α = algebraMap ℚ (QuadK D) r + algebraMap ℚ (QuadK D) s * QuadDelta D := by
-  let P : ℚ[X] := X ^ 2 + C (D : ℚ)
-  have hPm : P.Monic := Polynomial.monic_X_pow_add_C (D : ℚ) (by norm_num)
-  have hPdeg : P.degree = 2 := by
-    have h1 : (X ^ 2 : ℚ[X]).degree = 2 := Polynomial.degree_X_pow 2
-    have h2 : (C (D : ℚ) : ℚ[X]).degree < (X ^ 2 : ℚ[X]).degree := by
-      rw [h1]
-      exact lt_of_le_of_lt Polynomial.degree_C_le (by decide)
-    rw [Polynomial.degree_add_eq_left_of_degree_lt h2, h1]
-  induction α using AdjoinRoot.induction_on with
-  | ih p =>
-    let q : ℚ[X] := p %ₘ P
-    have hqlt : q.degree < 2 := by
-      rw [← hPdeg]
-      exact Polynomial.degree_modByMonic_lt p hPm
-    have hqeq : q = C (q.coeff 0) + C (q.coeff 1) * X := by
-      ext i
-      rcases i with _ | _ | i
-      · simp
-      · simp
-      · have hci : q.coeff (i + 2) = 0 := by
-          apply Polynomial.coeff_eq_zero_of_degree_lt
-          exact lt_of_lt_of_le hqlt (by norm_cast; omega)
-        rw [hci]
-        simp
-    have hmk : AdjoinRoot.mk P p = AdjoinRoot.mk P q := by
-      have hdiv := Polynomial.modByMonic_add_div p P
-      have h1 := congrArg (AdjoinRoot.mk P) hdiv
-      rw [map_add, map_mul, AdjoinRoot.mk_self, zero_mul, add_zero] at h1
-      exact h1.symm
-    refine ⟨q.coeff 0, q.coeff 1, ?_⟩
-    change AdjoinRoot.mk P p = AdjoinRoot.of P (q.coeff 0) + AdjoinRoot.of P (q.coeff 1) * AdjoinRoot.root P
-    rw [hmk]
-    conv_lhs => rw [hqeq]
-    rw [map_add, map_mul, AdjoinRoot.mk_C, AdjoinRoot.mk_C, AdjoinRoot.mk_X]
+private lemma exists_reduced_of_form (hsq : Squarefree D) (h3 : D % 4 = 3) :
+    ∀ n : ℕ, ∀ (a b c : ℤ) (ha : 0 < a), a.toNat = n → b ^ 2 - 4 * a * c = -(D : ℤ) →
+      ∃ a' b' c' : ℤ, ∃ ha' : 0 < a', PartitionParity.IsReducedForm D a' b' c' ∧
+        ClassGroup.mk0 (formIdeal0 D h3 a' b' ha') = ClassGroup.mk0 (formIdeal0 D h3 a b ha) := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro a b c ha hn hdisc
+    let m : ℤ := -((b + a - 1) / (2 * a))
+    let b₁ : ℤ := b + 2 * a * m
+    let c₁ : ℤ := c + b * m + a * m ^ 2
+    have hdisc₁ : b₁ ^ 2 - 4 * a * c₁ = -(D : ℤ) := by
+      dsimp [b₁, c₁]; linear_combination hdisc
+    have hb₁_bounds : -a < b₁ ∧ b₁ ≤ a := by
+      have hdiv := Int.mul_ediv_add_emod (b + a - 1) (2 * a)
+      have hmod0 : 0 ≤ (b + a - 1) % (2 * a) := Int.emod_nonneg _ (by omega)
+      have hmod1 : (b + a - 1) % (2 * a) < 2 * a :=
+        Int.emod_lt_of_pos (b + a - 1) (by omega : 0 < 2 * a)
+      have hb₁_eq : b₁ = (b + a - 1) % (2 * a) - a + 1 := by
+        dsimp [b₁, m]; linarith
+      omega
+    have hshift : ClassGroup.mk0 (formIdeal0 D h3 a b ha) =
+        ClassGroup.mk0 (formIdeal0 D h3 a b₁ ha) := by
+      congr 1
+      apply Subtype.ext
+      exact (formIdeal_shift D h3 a b m).symm
+    have hc₁_pos : 0 < c₁ := form_pos_c h3 ha hdisc₁
+    by_cases hlt : c₁ < a
+    · have hdisc₂ : (-b₁) ^ 2 - 4 * c₁ * a = -(D : ℤ) := by linear_combination hdisc₁
+      have hswap := formIdeal_swap_equiv D hsq h3 ha hdisc₁
+      have hcn_lt : c₁.toNat < n := by omega
+      obtain ⟨a', b', c', ha', hred', heq'⟩ := ih c₁.toNat hcn_lt c₁ (-b₁) a hc₁_pos rfl hdisc₂
+      exact ⟨a', b', c', ha', hred', heq'.trans (hswap.symm.trans hshift.symm)⟩
+    · by_cases heq_ac : a = c₁
+      · by_cases hb_nn : 0 ≤ b₁
+        · refine ⟨a, b₁, c₁, ha, ?_, hshift.symm⟩
+          exact ⟨hdisc₁, abs_le.mpr ⟨by omega, by omega⟩, by omega,
+            form_gcd_one hsq hdisc₁, fun _ => hb_nn⟩
+        · have hdisc₂ : (-b₁) ^ 2 - 4 * c₁ * a = -(D : ℤ) := by linear_combination hdisc₁
+          have hswap := formIdeal_swap_equiv D hsq h3 ha hdisc₁
+          refine ⟨c₁, -b₁, a, hc₁_pos, ?_, hswap.symm.trans hshift.symm⟩
+          exact ⟨hdisc₂, abs_le.mpr ⟨by omega, by omega⟩, by omega,
+            form_gcd_one hsq hdisc₂, fun _ => by omega⟩
+      · refine ⟨a, b₁, c₁, ha, ?_, hshift.symm⟩
+        refine ⟨hdisc₁, abs_le.mpr ⟨by omega, by omega⟩, by omega,
+          form_gcd_one hsq hdisc₁, ?_⟩
+        rintro (habs | heqa)
+        · by_cases hpos : 0 ≤ b₁
+          · exact hpos
+          · rw [abs_of_neg (by omega)] at habs; omega
+        · exact absurd heqa heq_ac
 
-theorem rat_coords_inj (hD : 0 < D) {r s : ℚ}
-    (h : algebraMap ℚ (QuadK D) r + algebraMap ℚ (QuadK D) s * QuadDelta D = 0) :
-    r = 0 ∧ s = 0 := by
-  have hs : s = 0 := by
-    by_contra hs0
-    have hδ : QuadDelta D = algebraMap ℚ (QuadK D) (-r / s) := by
-      have hsK : algebraMap ℚ (QuadK D) s ≠ 0 := by
-        intro h0
-        exact hs0 ((algebraMap ℚ (QuadK D)).injective (by rwa [map_zero]))
-      have h1 : algebraMap ℚ (QuadK D) s * QuadDelta D = algebraMap ℚ (QuadK D) (-r) := by
-        rw [map_neg]
-        linear_combination h
-      have h2 : algebraMap ℚ (QuadK D) s * algebraMap ℚ (QuadK D) (-r / s) =
-          algebraMap ℚ (QuadK D) (-r) := by
-        rw [← map_mul, mul_div_cancel₀ (-r) hs0]
-      exact mul_left_cancel₀ hsK (h1.trans h2.symm)
-    have hsqK : algebraMap ℚ (QuadK D) ((-r / s) ^ 2) = algebraMap ℚ (QuadK D) (-(D : ℚ)) := by
-      simp only [map_pow, ← hδ, quadDelta_sq D, map_neg, map_natCast]
-    have hsqQ : (-r / s) ^ 2 = -(D : ℚ) := (algebraMap ℚ (QuadK D)).injective hsqK
-    have hDpos : (0 : ℚ) < (D : ℚ) := Nat.cast_pos.mpr hD
-    nlinarith [sq_nonneg (-r / s), hsqQ, hDpos]
-  subst hs
-  simp only [map_zero, zero_mul, add_zero] at h
-  have hr : r = 0 := (algebraMap ℚ (QuadK D)).injective (by rwa [map_zero])
-  exact ⟨hr, rfl⟩
+private lemma phi_surjective (hsq : Squarefree D) (h3 : D % 4 = 3) (C : ClassGroup (𝓞 (KD D))) :
+    ∃ a b c : ℤ, ∃ ha : 0 < a, PartitionParity.IsReducedForm D a b c ∧
+      ClassGroup.mk0 (formIdeal0 D h3 a b ha) = C := by
+  obtain ⟨I, rfl⟩ := ClassGroup.mk0_surjective C
+  have hI_ne : (I : Ideal (𝓞 (KD D))) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.2
+  obtain ⟨z0, hz0_mem, hz0_ne⟩ : ∃ z ∈ (I : Ideal (𝓞 (KD D))), z ≠ 0 := by
+    by_contra hall
+    push Not at hall
+    apply hI_ne
+    ext w
+    simp only [Ideal.mem_bot]
+    exact ⟨fun hw => hall w hw, fun h0 => h0 ▸ Ideal.zero_mem _⟩
+  let m0 : ℕ := (normR D hsq h3 z0).toNat
+  have hm0_pos : 0 < m0 := by
+    have := normR_pos_of_ne_zero D hsq h3 hz0_ne
+    dsimp [m0]; omega
+  have hm0_eq : (m0 : ℤ) = normR D hsq h3 z0 :=
+    Int.toNat_of_nonneg (normR_pos_of_ne_zero D hsq h3 hz0_ne).le
+  have hm0_mem : ((m0 : ℤ) : 𝓞 (KD D)) ∈ (I : Ideal (𝓞 (KD D))) := by
+    rw [hm0_eq, ← mul_conjR D hsq h3 z0]
+    exact Ideal.mul_mem_right _ _ hz0_mem
+  have hS_ne : ∃ d : ℕ, 0 < d ∧ ∃ r : ℤ,
+      (r : 𝓞 (KD D)) + (d : 𝓞 (KD D)) * omegaR D h3 ∈ (I : Ideal (𝓞 (KD D))) := by
+    refine ⟨m0, hm0_pos, 0, ?_⟩
+    simp only [Int.cast_zero, zero_add]
+    have hmul := Ideal.mul_mem_right (omegaR D h3) _ hm0_mem
+    simpa [mul_comm] using hmul
+  let d : ℕ := Nat.find hS_ne
+  have hd_spec := Nat.find_spec hS_ne
+  have hd_pos : 0 < d := hd_spec.1
+  obtain ⟨r0, hr0_mem⟩ := hd_spec.2
+  let β0 : 𝓞 (KD D) := (r0 : 𝓞 (KD D)) + (d : 𝓞 (KD D)) * omegaR D h3
+  have hd_dvd_c1 : ∀ z ∈ (I : Ideal (𝓞 (KD D))), (d : ℤ) ∣ c1 D hsq h3 z := by
+    intro z hz
+    have hrem_mem : z - ((c1 D hsq h3 z / (d : ℤ) : ℤ) : 𝓞 (KD D)) * β0 ∈ (I : Ideal (𝓞 (KD D))) :=
+      Ideal.sub_mem _ hz (Ideal.mul_mem_left _ _ hr0_mem)
+    set w := z - ((c1 D hsq h3 z / (d : ℤ) : ℤ) : 𝓞 (KD D)) * β0
+    have hw_c1 : c1 D hsq h3 w = c1 D hsq h3 z % (d : ℤ) := by
+      dsimp [w]
+      rw [c1_sub, c1_mul, c0_intCast, c1_intCast, zero_mul, zero_mul, add_zero, add_zero]
+      have hβ0_c1 : c1 D hsq h3 β0 = (d : ℤ) := by
+        simpa [β0] using c1_mk D hsq h3 r0 (d : ℤ)
+      rw [hβ0_c1]
+      have hdiv := Int.mul_ediv_add_emod (c1 D hsq h3 z) (d : ℤ)
+      linarith
+    have hmod_nn : 0 ≤ c1 D hsq h3 z % (d : ℤ) := Int.emod_nonneg _ (by omega)
+    have hmod_lt : c1 D hsq h3 z % (d : ℤ) < (d : ℤ) := Int.emod_lt_of_pos _ (by omega)
+    have hmod0 : c1 D hsq h3 z % (d : ℤ) = 0 := by
+      by_contra hne
+      let e : ℕ := (c1 D hsq h3 z % (d : ℤ)).toNat
+      have he_eq : (e : ℤ) = c1 D hsq h3 z % (d : ℤ) := Int.toNat_of_nonneg hmod_nn
+      have he_pos : 0 < e := by omega
+      have he_lt : e < d := by omega
+      have hmin := Nat.find_min hS_ne he_lt
+      apply hmin
+      refine ⟨he_pos, c0 D hsq h3 w, ?_⟩
+      have hdec := ring_decomp D hsq h3 w
+      rw [hw_c1, ← he_eq] at hdec
+      have hdec' : (c0 D hsq h3 w : 𝓞 (KD D)) + (e : 𝓞 (KD D)) * omegaR D h3 = w := by
+        simpa using hdec.symm
+      rw [hdec']
+      exact hrem_mem
+    exact Int.dvd_of_emod_eq_zero hmod0
+  have hT_ne : ∃ a0 : ℕ, 0 < a0 ∧ ((a0 : ℤ) : 𝓞 (KD D)) ∈ (I : Ideal (𝓞 (KD D))) :=
+    ⟨m0, hm0_pos, hm0_mem⟩
+  let a0 : ℕ := Nat.find hT_ne
+  have ha0_spec := Nat.find_spec hT_ne
+  have ha0_pos : 0 < a0 := ha0_spec.1
+  have ha0_mem : ((a0 : ℤ) : 𝓞 (KD D)) ∈ (I : Ideal (𝓞 (KD D))) := ha0_spec.2
+  have ha0_dvd : ∀ t : ℤ, (t : 𝓞 (KD D)) ∈ (I : Ideal (𝓞 (KD D))) → (a0 : ℤ) ∣ t := by
+    intro t ht
+    have hrem_mem : ((t % (a0 : ℤ) : ℤ) : 𝓞 (KD D)) ∈ (I : Ideal (𝓞 (KD D))) := by
+      have hdiv : t % (a0 : ℤ) = t - (t / (a0 : ℤ)) * (a0 : ℤ) := by
+        have := Int.mul_ediv_add_emod t (a0 : ℤ); linarith
+      rw [hdiv]
+      push_cast
+      exact Ideal.sub_mem _ ht (Ideal.mul_mem_left _ _ ha0_mem)
+    have hmod_nn : 0 ≤ t % (a0 : ℤ) := Int.emod_nonneg _ (by omega)
+    have hmod_lt : t % (a0 : ℤ) < (a0 : ℤ) := Int.emod_lt_of_pos _ (by omega)
+    have hmod0 : t % (a0 : ℤ) = 0 := by
+      by_contra hne
+      let e : ℕ := (t % (a0 : ℤ)).toNat
+      have he_eq : (e : ℤ) = t % (a0 : ℤ) := Int.toNat_of_nonneg hmod_nn
+      have he_pos : 0 < e := by omega
+      have he_lt : e < a0 := by omega
+      have hmin := Nat.find_min hT_ne he_lt
+      apply hmin
+      refine ⟨he_pos, ?_⟩
+      rwa [he_eq]
+    exact Int.dvd_of_emod_eq_zero hmod0
+  have hd_dvd_a0 : (d : ℤ) ∣ (a0 : ℤ) := by
+    have hmem : ((a0 : ℤ) : 𝓞 (KD D)) * omegaR D h3 ∈ (I : Ideal (𝓞 (KD D))) :=
+      Ideal.mul_mem_right _ _ ha0_mem
+    have := hd_dvd_c1 _ hmem
+    have hc1 : c1 D hsq h3 (((a0 : ℤ) : 𝓞 (KD D)) * omegaR D h3) = (a0 : ℤ) := by
+      simpa using c1_mk D hsq h3 0 (a0 : ℤ)
+    rwa [hc1] at this
+  have hd_dvd_r0 : (d : ℤ) ∣ r0 := by
+    have hmem : β0 * omegaR D h3 ∈ (I : Ideal (𝓞 (KD D))) :=
+      Ideal.mul_mem_right _ _ hr0_mem
+    have h1 := hd_dvd_c1 _ hmem
+    have hc1 : c1 D hsq h3 (β0 * omegaR D h3) = r0 + (d : ℤ) := by
+      rw [c1_mul]
+      have hβ0_c0 : c0 D hsq h3 β0 = r0 := by simpa [β0] using c0_mk D hsq h3 r0 (d : ℤ)
+      have hβ0_c1 : c1 D hsq h3 β0 = (d : ℤ) := by simpa [β0] using c1_mk D hsq h3 r0 (d : ℤ)
+      have hw_c0 : c0 D hsq h3 (omegaR D h3) = 0 := by simpa using c0_mk D hsq h3 0 1
+      have hw_c1 : c1 D hsq h3 (omegaR D h3) = 1 := by simpa using c1_mk D hsq h3 0 1
+      rw [hβ0_c0, hβ0_c1, hw_c0, hw_c1]; ring
+    rw [hc1] at h1
+    exact (dvd_add_left (dvd_refl (d : ℤ))).mp h1
+  obtain ⟨a, ha_eq⟩ := hd_dvd_a0
+  obtain ⟨r, hr_eq⟩ := hd_dvd_r0
+  have ha_pos : 0 < a := by nlinarith
+  let b : ℤ := 2 * r + 1
+  have hβ0_eq : β0 = ((d : ℤ) : 𝓞 (KD D)) * betaF D h3 b := by
+    dsimp [β0, b]; unfold betaF
+    have hdiv : (2 * r + 1 - 1) / 2 = r := by omega
+    rw [hdiv, hr_eq]; push_cast; ring
+  have ha_dvd_norm : a ∣ normR D hsq h3 (betaF D h3 b) := by
+    have hmem : β0 * conjR D hsq h3 (betaF D h3 b) ∈ (I : Ideal (𝓞 (KD D))) :=
+      Ideal.mul_mem_right _ _ hr0_mem
+    have hval : β0 * conjR D hsq h3 (betaF D h3 b) =
+        (((d : ℤ) * normR D hsq h3 (betaF D h3 b) : ℤ) : 𝓞 (KD D)) := by
+      rw [hβ0_eq, mul_assoc, mul_conjR]; push_cast; rfl
+    rw [hval] at hmem
+    have hdvd := ha0_dvd _ hmem
+    rw [ha_eq] at hdvd
+    exact (mul_dvd_mul_iff_left (by omega : (d : ℤ) ≠ 0)).mp hdvd
+  obtain ⟨c, hc_eq⟩ := ha_dvd_norm
+  have hdisc : b ^ 2 - 4 * a * c = -(D : ℤ) := by
+    have hnb : normR D hsq h3 (betaF D h3 b) = r ^ 2 + r + kD D := by
+      unfold normR betaF
+      have hdiv : (b - 1) / 2 = r := by dsimp [b]; omega
+      rw [hdiv, show (r : 𝓞 (KD D)) + omegaR D h3 =
+          (r : 𝓞 (KD D)) + ((1 : ℤ) : 𝓞 (KD D)) * omegaR D h3 by simp]
+      rw [c0_mk, c1_mk]; ring
+    have hD := four_mul_kD D h3
+    dsimp [b]
+    nlinarith
+  have hI_eq : Ideal.span {(1 : 𝓞 (KD D))} * (I : Ideal (𝓞 (KD D))) =
+      Ideal.span {((d : ℤ) : 𝓞 (KD D))} * formIdeal D h3 a b := by
+    rw [Ideal.span_singleton_one, Ideal.top_mul]
+    ext z
+    rw [mem_span_singleton_mul_iff]
+    constructor
+    · intro hz
+      obtain ⟨y, hy⟩ := hd_dvd_c1 z hz
+      have hdiff_mem : z - (y : 𝓞 (KD D)) * β0 ∈ (I : Ideal (𝓞 (KD D))) :=
+        Ideal.sub_mem _ hz (Ideal.mul_mem_left _ _ hr0_mem)
+      have hdiff_c1 : c1 D hsq h3 (z - (y : 𝓞 (KD D)) * β0) = 0 := by
+        rw [c1_sub, c1_mul, c0_intCast, c1_intCast, zero_mul, zero_mul, add_zero, add_zero]
+        have hβ0_c1 : c1 D hsq h3 β0 = (d : ℤ) := by simpa [β0] using c1_mk D hsq h3 r0 (d : ℤ)
+        rw [hβ0_c1, hy]; ring
+      let t := c0 D hsq h3 (z - (y : 𝓞 (KD D)) * β0)
+      have hdiff_eq : z - (y : 𝓞 (KD D)) * β0 = (t : 𝓞 (KD D)) := by
+        have hdec := ring_decomp D hsq h3 (z - (y : 𝓞 (KD D)) * β0)
+        rw [hdiff_c1] at hdec
+        simpa [t] using hdec
+      rw [hdiff_eq] at hdiff_mem
+      obtain ⟨x, hx⟩ := ha0_dvd t hdiff_mem
+      refine ⟨(x : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * betaF D h3 b,
+        (mem_formIdeal_iff D hsq h3 hdisc _).mpr ⟨x, y, rfl⟩, ?_⟩
+      have hz' : z = (t : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * β0 := by linear_combination hdiff_eq
+      rw [hz', hx, ha_eq, hβ0_eq]
+      push_cast; ring
+    · rintro ⟨w, hw, rfl⟩
+      obtain ⟨x, y, rfl⟩ := (mem_formIdeal_iff D hsq h3 hdisc w).mp hw
+      have heq : ((d : ℤ) : 𝓞 (KD D)) *
+          ((x : 𝓞 (KD D)) * (a : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * betaF D h3 b) =
+          (x : 𝓞 (KD D)) * ((a0 : ℤ) : 𝓞 (KD D)) + (y : 𝓞 (KD D)) * β0 := by
+        rw [ha_eq, hβ0_eq]; push_cast; ring
+      rw [heq]
+      exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ ha0_mem) (Ideal.mul_mem_left _ _ hr0_mem)
+  have hmk_eq : ClassGroup.mk0 (formIdeal0 D h3 a b ha_pos) = ClassGroup.mk0 I := by
+    symm
+    exact ClassGroup.mk0_eq_mk0_iff.mpr
+      ⟨1, ((d : ℤ) : 𝓞 (KD D)), one_ne_zero, Int.cast_ne_zero.mpr (by omega), hI_eq⟩
+  obtain ⟨a', b', c', ha', hred', heq'⟩ :=
+    exists_reduced_of_form D hsq h3 a.toNat a b c ha_pos rfl hdisc
+  exact ⟨a', b', c', ha', hred', heq'.trans hmk_eq⟩
 
-noncomputable def quadConj : QuadK D →+* QuadK D :=
-  AdjoinRoot.lift (algebraMap ℚ (QuadK D)) (-QuadDelta D) (by
-    simp only [eval₂_add, eval₂_pow, eval₂_X, eval₂_C, neg_sq, quadDelta_sq]
-    simp [map_natCast])
+private theorem classNumber_eq_ncard_reduced (hsq : Squarefree D) (h3 : D % 4 = 3) :
+    NumberField.classNumber (KD D) =
+      {q : ℤ × ℤ × ℤ | PartitionParity.IsReducedForm D q.1 q.2.1 q.2.2}.ncard := by
+  let S : Set (ℤ × ℤ × ℤ) := {q : ℤ × ℤ × ℤ | PartitionParity.IsReducedForm D q.1 q.2.1 q.2.2}
+  have hDpos : 0 < D := by omega
+  let Φ : S → ClassGroup (𝓞 (KD D)) := fun q =>
+    ClassGroup.mk0 (formIdeal0 D h3 q.1.1 q.1.2.1 (isReducedForm_pos_a hDpos q.2))
+  have hbij : Function.Bijective Φ := by
+    constructor
+    · intro ⟨⟨a₁, b₁, c₁⟩, h₁⟩ ⟨⟨a₂, b₂, c₂⟩, h₂⟩ heq
+      have ⟨ha, hb, hc⟩ := phi_injective D hsq h3 h₁ h₂
+        (isReducedForm_pos_a hDpos h₁) (isReducedForm_pos_a hDpos h₂) heq
+      exact Subtype.ext (Prod.ext ha (Prod.ext hb hc))
+    · intro C
+      obtain ⟨a, b, c, ha, hred, heq⟩ := phi_surjective D hsq h3 C
+      refine ⟨⟨(a, b, c), hred⟩, ?_⟩
+      simpa [Φ] using heq
+  let e : S ≃ ClassGroup (𝓞 (KD D)) := Equiv.ofBijective Φ hbij
+  have hfin : Finite S := Finite.of_equiv (ClassGroup (𝓞 (KD D))) e.symm
+  let _ : Fintype S := Fintype.ofFinite S
+  rw [NumberField.classNumber, ← Fintype.card_congr e, ← Nat.card_eq_fintype_card, Set.ncard_def]
+  exact (Nat.card_coe_set_eq S).symm
 
-theorem quadConj_algebraMap (r : ℚ) :
-    quadConj D (algebraMap ℚ (QuadK D) r) = algebraMap ℚ (QuadK D) r :=
-  AdjoinRoot.lift_of _
+end InjectivityAndSurjectivity
 
-theorem quadConj_delta : quadConj D (QuadDelta D) = -QuadDelta D :=
-  AdjoinRoot.lift_root _
-
-theorem quadConj_isIntegral {x : QuadK D} (hx : IsIntegral ℤ x) :
-    IsIntegral ℤ (quadConj D x) := by
-  obtain ⟨p, hp, hev⟩ := hx
-  refine ⟨p, hp, ?_⟩
-  have h1 := congrArg (quadConj D) hev
-  rw [map_zero, Polynomial.hom_eval₂] at h1
-  have hcomp : (quadConj D).comp (algebraMap ℤ (QuadK D)) = algebraMap ℤ (QuadK D) :=
-    RingHom.ext_int _ _
-  rwa [hcomp] at h1
-
-theorem rat_of_isIntegral_quadK {q : ℚ} (hq : IsIntegral ℤ (algebraMap ℚ (QuadK D) q)) :
-    ∃ z : ℤ, (z : ℚ) = q := by
-  obtain ⟨p, hp, hev⟩ := hq
-  have hqint : IsIntegral ℤ q := by
-    refine ⟨p, hp, ?_⟩
-    apply (algebraMap ℚ (QuadK D)).injective
-    rw [map_zero, Polynomial.hom_eval₂]
-    have hcomp : (algebraMap ℚ (QuadK D)).comp (algebraMap ℤ ℚ) = algebraMap ℤ (QuadK D) :=
-      RingHom.ext_int _ _
-    rwa [hcomp]
-  obtain ⟨z, hz⟩ := (IsIntegrallyClosed.isIntegral_iff (R := ℤ) (K := ℚ)).mp hqint
-  exact ⟨z, hz⟩
-
-end Aux
-
-noncomputable def quadIntEquivRingOfIntegers (D : ℕ) (hsq : Squarefree D) (h3 : D % 4 = 3)
-    [Fact (Irreducible (X ^ 2 + C (D : ℚ)))] :
-    QuadInt (((D + 1) / 4 : ℕ) : ℤ) ≃+* 𝓞 (AdjoinRoot (X ^ 2 + C (D : ℚ))) := by
-  have hD : 0 < D := by omega
-  let k : ℤ := (((D + 1) / 4 : ℕ) : ℤ)
-  have hk : 4 * k = (D : ℤ) + 1 := by omega
-  refine RingEquiv.ofBijective (quadHom D k hk) ⟨?_, ?_⟩
-  · -- Injectivity
-    intro z w hzw
-    have hval := congrArg Subtype.val hzw
-    change (z.x : QuadK D) + (z.y : QuadK D) * QuadOmega D =
-      (w.x : QuadK D) + (w.y : QuadK D) * QuadOmega D at hval
-    have h2 : algebraMap ℚ (QuadK D) (2 * (z.x - w.x : ℚ) + (z.y - w.y : ℚ)) +
-        algebraMap ℚ (QuadK D) (z.y - w.y : ℚ) * QuadDelta D = 0 := by
-      have hω := two_mul_quadOmega D
-      have hmul : (2 : QuadK D) * (((z.x : QuadK D) + (z.y : QuadK D) * QuadOmega D) -
-          ((w.x : QuadK D) + (w.y : QuadK D) * QuadOmega D)) = 0 := by
-        rw [hval, sub_self, mul_zero]
-      simp only [map_add, map_sub, map_mul, map_intCast, map_ofNat]
-      linear_combination hmul - ((z.y : QuadK D) - (w.y : QuadK D)) * hω
-    obtain ⟨h1, h2'⟩ := rat_coords_inj D hD h2
-    have hy : z.y = w.y := by exact_mod_cast sub_eq_zero.mp h2'
-    have hx : z.x = w.x := by
-      have : (z.x : ℚ) = (w.x : ℚ) := by linarith [h1, h2']
-      exact_mod_cast this
-    apply QuadInt.ext <;> assumption
-  · -- Surjectivity
-    rintro ⟨α, hα⟩
-    obtain ⟨r, s, hrseq⟩ := exists_rat_coords D α
-    have hσα : IsIntegral ℤ (quadConj D α) := quadConj_isIntegral D hα
-    have hσα_eq : quadConj D α = algebraMap ℚ (QuadK D) r - algebraMap ℚ (QuadK D) s * QuadDelta D := by
-      rw [hrseq, map_add, map_mul, quadConj_algebraMap, quadConj_algebraMap, quadConj_delta]
-      ring
-    have htr_int : IsIntegral ℤ (algebraMap ℚ (QuadK D) (2 * r)) := by
-      have hsum : α + quadConj D α = algebraMap ℚ (QuadK D) (2 * r) := by
-        rw [hσα_eq, hrseq, map_mul, map_ofNat]
-        ring
-      rw [← hsum]
-      exact hα.add hσα
-    have hnm_int : IsIntegral ℤ (algebraMap ℚ (QuadK D) (r ^ 2 + (D : ℚ) * s ^ 2)) := by
-      have hprod : α * quadConj D α = algebraMap ℚ (QuadK D) (r ^ 2 + (D : ℚ) * s ^ 2) := by
-        rw [hσα_eq, hrseq]
-        simp only [map_add, map_mul, map_pow, map_natCast]
-        linear_combination -(algebraMap ℚ (QuadK D) s) ^ 2 * quadDelta_sq D
-      rw [← hprod]
-      exact hα.mul hσα
-    obtain ⟨t, ht⟩ := rat_of_isIntegral_quadK D htr_int
-    obtain ⟨n, hn⟩ := rat_of_isIntegral_quadK D hnm_int
-    let q : ℚ := 2 * s
-    have hDq2 : (D : ℚ) * q ^ 2 = 4 * (n : ℚ) - (t : ℚ) ^ 2 := by
-      rw [ht, hn]
-      change (D : ℚ) * (2 * s) ^ 2 = 4 * (r ^ 2 + (D : ℚ) * s ^ 2) - (2 * r) ^ 2
-      ring
-    have hqden_eq : (q.den : ℤ) ^ 2 * (4 * n - t ^ 2) = (D : ℤ) * q.num ^ 2 := by
-      have hden0 : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
-      have hqrat : (q.num : ℚ) = q * (q.den : ℚ) := (div_eq_iff hden0).mp (Rat.num_div_den q)
-      have hQ : ((q.den : ℤ) ^ 2 * (4 * n - t ^ 2) : ℚ) = ((D : ℤ) * q.num ^ 2 : ℚ) := by
-        push_cast
-        rw [← hDq2, hqrat]
-        ring
-      exact_mod_cast hQ
-    have hden_sq_dvd : q.den * q.den ∣ D := by
-      have h1 : (q.den : ℤ) ^ 2 ∣ (D : ℤ) * q.num ^ 2 := ⟨4 * n - t ^ 2, hqden_eq.symm⟩
-      have h2 : q.den * q.den ∣ D * q.num.natAbs ^ 2 := by
-        rw [← Int.natCast_dvd_natCast]
-        push_cast
-        rw [sq_abs]
-        simpa [sq] using h1
-      have hcop : Nat.Coprime (q.den * q.den) (q.num.natAbs ^ 2) := by
-        have hc := q.reduced.symm
-        simpa [sq] using hc.pow 2 2
-      exact hcop.dvd_of_dvd_mul_right h2
-    have hden1 : q.den = 1 := Nat.isUnit_iff.mp (hsq q.den hden_sq_dvd)
-    let u : ℤ := q.num
-    have hu : (u : ℚ) = 2 * s := by
-      have hnd := Rat.num_div_den q
-      rw [hden1] at hnd
-      simpa [u, q] using hnd
-    have h4n : t ^ 2 + (D : ℤ) * u ^ 2 = 4 * n := by
-      have hQ : ((t ^ 2 + (D : ℤ) * u ^ 2 : ℤ) : ℚ) = ((4 * n : ℤ) : ℚ) := by
-        push_cast
-        rw [ht, hu, hn]
-        ring
-      exact_mod_cast hQ
-    have hpar : (t - u) % 2 = 0 := by
-      have ht2 : t % 2 = 0 ∨ t % 2 = 1 := Int.emod_two_eq_zero_or_one t
-      have hu2 : u % 2 = 0 ∨ u % 2 = 1 := Int.emod_two_eq_zero_or_one u
-      rcases ht2 with ht0 | ht1 <;> rcases hu2 with hu0 | hu1
-      · omega
-      · exfalso
-        obtain ⟨a, ha⟩ : ∃ a, t = 2 * a := ⟨t / 2, by omega⟩
-        obtain ⟨b, hb⟩ : ∃ b, u = 2 * b + 1 := ⟨u / 2, by omega⟩
-        rw [ha, hb] at h4n
-        have hdiv4 : (4 : ℤ) ∣ (D : ℤ) :=
-          ⟨n - a ^ 2 - (D : ℤ) * (b ^ 2 + b), by linarith⟩
-        have hmod0 : (D : ℤ) % 4 = 0 := Int.emod_eq_zero_of_dvd hdiv4
-        omega
-      · exfalso
-        obtain ⟨a, ha⟩ : ∃ a, t = 2 * a + 1 := ⟨t / 2, by omega⟩
-        obtain ⟨b, hb⟩ : ∃ b, u = 2 * b := ⟨u / 2, by omega⟩
-        rw [ha, hb] at h4n
-        have hdiv4 : (4 : ℤ) ∣ (1 : ℤ) :=
-          ⟨n - a ^ 2 - a - (D : ℤ) * b ^ 2, by linarith⟩
-        have hmod0 : (1 : ℤ) % 4 = 0 := Int.emod_eq_zero_of_dvd hdiv4
-        omega
-      · omega
-    let x : ℤ := (t - u) / 2
-    have h2x : 2 * x = t - u := by omega
-    refine ⟨⟨x, u⟩, ?_⟩
-    apply Subtype.ext
-    change (x : QuadK D) + (u : QuadK D) * QuadOmega D = α
-    have h2eq : (2 : QuadK D) * ((x : QuadK D) + (u : QuadK D) * QuadOmega D) =
-        (2 : QuadK D) * α := by
-      have hω := two_mul_quadOmega D
-      have htrK : (t : QuadK D) = algebraMap ℚ (QuadK D) (2 * r) := by
-        rw [← ht]; simp
-      have huK : (u : QuadK D) = algebraMap ℚ (QuadK D) (2 * s) := by
-        rw [← hu]; simp
-      have h2xK : (2 : QuadK D) * (x : QuadK D) = (t : QuadK D) - (u : QuadK D) := by
-        exact_mod_cast h2x
-      rw [hrseq]
-      simp only [map_mul, map_ofNat] at htrK huK
-      linear_combination h2xK + (u : QuadK D) * hω + htrK + huK * QuadDelta D
-    exact mul_left_cancel₀ (by norm_num : (2 : QuadK D) ≠ 0) h2eq
-
-
-section Glue
-
-open Polynomial
-open scoped NumberField
-
-theorem isDedekindRing_of_ringEquiv {R S : Type*} [CommRing R] [CommRing S] [IsDedekindRing R]
-    (e : R ≃+* S) : IsDedekindRing S := by
-  have : IsNoetherianRing S := isNoetherianRing_of_ringEquiv R e
-  have : Ring.DimensionLEOne S := Ring.DimensionLEOne.of_ringEquiv e.symm
-  have : IsIntegrallyClosed S := IsIntegrallyClosed.of_equiv e
-  refine (isDedekindRing_iff S (FractionRing S)).mpr
-    ⟨inferInstance, inferInstance, fun {x} hx =>
-      (IsIntegrallyClosed.isIntegral_iff (R := S) (K := FractionRing S)).mp hx⟩
-
-theorem isDedekindDomain_of_ringEquiv {R S : Type*} [CommRing R] [CommRing S] [IsDedekindDomain R]
-    (e : R ≃+* S) : IsDedekindDomain S := by
-  have : IsDedekindRing S := isDedekindRing_of_ringEquiv e
-  have : IsDomain S := MulEquiv.isDomain R e.symm.toMulEquiv
-  exact inferInstance
-
-theorem classNumber_eq_of_equivs {K : Type*} [Field K] [NumberField K] (D : ℕ) (k : ℤ)
-    [IsDomain (QuadInt k)] (e1 : QuadInt k ≃+* 𝓞 K)
-    (e2 : ClassGroup (QuadInt k) ≃ Quot (@QuadFormReduction.proper D))
-    (e3 : Quot (@QuadFormReduction.proper D) ≃
-      {f : ℤ × ℤ × ℤ // PartitionParity.IsReducedForm D f.1 f.2.1 f.2.2}) :
-    NumberField.classNumber K = {⟨a, b, c⟩ : ℤ × ℤ × ℤ | PartitionParity.IsReducedForm D a b c}.ncard := by
-  have h1 : NumberField.classNumber K = Nat.card (ClassGroup (QuadInt k)) := by
-    rw [NumberField.classNumber, ← Nat.card_eq_fintype_card]
-    exact (Nat.card_congr (ClassGroup.mulEquiv e1).toEquiv).symm
-  rw [h1, Nat.card_congr e2, Nat.card_congr e3, ← Nat.card_coe_set_eq]
-  rfl
-
-end Glue
-
-end PartitionParityProof
+end GaussClassNumber
 
 theorem OMA.solution : OMA.R_PartitionParity_bellaiche_green_soundararajan_odd_R1_H1_R1.H2 := by
-  intro D hsq h3 hIrred
-  have hD : 0 < D := by omega
-  let k : ℤ := (((D + 1) / 4 : ℕ) : ℤ)
-  have hk : 4 * k - 1 = (D : ℤ) := by omega
-  let e1 := PartitionParityProof.quadIntEquivRingOfIntegers D hsq h3
-  have : IsDedekindDomain (PartitionParityProof.QuadInt k) :=
-    PartitionParityProof.isDedekindDomain_of_ringEquiv e1.symm
-  obtain ⟨e2⟩ := PartitionParityProof.classGroup_equiv_quot_proper_of_parts
-    D hsq h3 k hk
-    (fun _ _ _ hd => PartitionParityProof.QuadFormReduction.auto_primitive hsq hd)
-    (fun I hI => PartitionParityProof.ideal_has_hnf hk hD I hI)
-    (PartitionParityProof.formToIdeal h3 hk)
-    (PartitionParityProof.formToIdeal_mem_iff h3 hk)
-    (PartitionParityProof.formToIdeal_ne_bot h3 hk)
-    (fun _ _ hfg => PartitionParityProof.formToIdeal_proper_equiv h3 hk hfg)
-  obtain ⟨e3⟩ := PartitionParityProof.QuadFormReduction.gauss_reduction D hD
-  have hcount := PartitionParityProof.classNumber_eq_of_equivs D k e1 e2 e3
-  refine hcount.trans (congrArg Set.ncard ?_)
-  ext p <;> rcases p with ⟨a, b, c⟩ <;> rfl
-
+  intro D hsq h3 hf
+  let _ : Fact (Irreducible (GaussClassNumber.minPolyD D)) := hf
+  exact GaussClassNumber.classNumber_eq_ncard_reduced D hsq h3

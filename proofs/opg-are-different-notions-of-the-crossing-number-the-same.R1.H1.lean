@@ -20,55 +20,55 @@ open OMA.S_opg_are_different_notions_of_the_crossing_number_the_same
 theorem OMA.solution :
     OMA.R_opg_are_different_notions_of_the_crossing_number_the_same_R1.H1 := by
   intro V _ G
-  let proj : Sym2 V × Sym2 V × P → Sym2 V × Sym2 V := fun p => (p.1, p.2.1)
-  have himg : ∀ D : Drawing G, proj '' D.crossings = D.crossingPairs := by
+  let z5 : Sym2 V × Sym2 V × P → Sym2 V × Sym2 V := fun p => (p.1, p.2.1)
+  have z3 : ∀ D : Drawing G, z5 '' D.crossings = D.crossingPairs := by
     intro D
     ext ⟨e₁, e₂⟩
     simp only [Set.mem_image, Drawing.crossings, Drawing.crossingPairs, Set.mem_ofPred_eq,
-      Prod.mk.injEq, Set.Nonempty, proj]
+      Prod.mk.injEq, Set.Nonempty, z5]
     constructor
-    · rintro ⟨⟨a, b, x⟩, ⟨ha, hb, hab, hx⟩, rfl, rfl⟩
-      exact ⟨ha, hb, hab, x, hx⟩
-    · rintro ⟨h1, h2, hne, x, hx⟩
-      exact ⟨(e₁, e₂, x), ⟨h1, h2, hne, hx⟩, rfl, rfl⟩
+    · rintro ⟨⟨a, b, x⟩, ⟨ha, hb, z14, hx⟩, rfl, rfl⟩
+      exact ⟨ha, hb, z14, x, hx⟩
+    · rintro ⟨h1, h2, z8, x, hx⟩
+      exact ⟨(e₁, e₂, x), ⟨h1, h2, z8, hx⟩, rfl, rfl⟩
   by_cases hgood : ∃ D : Drawing G, D.Good
   · obtain ⟨D₀, hD₀⟩ := hgood
-    have hne_cr : {n | ∃ D : Drawing G, D.Good ∧ n = D.crossings.ncard / 2}.Nonempty :=
+    have z9 : {n | ∃ D : Drawing G, D.Good ∧ n = D.crossings.ncard / 2}.Nonempty :=
       ⟨_, D₀, hD₀, rfl⟩
-    have hne_pcr : {n | ∃ D : Drawing G, D.Good ∧ n = D.crossingPairs.ncard / 2}.Nonempty :=
+    have z6 : {n | ∃ D : Drawing G, D.Good ∧ n = D.crossingPairs.ncard / 2}.Nonempty :=
       ⟨_, D₀, hD₀, rfl⟩
     refine ⟨?_, ?_⟩
-    · obtain ⟨D, hD, hcr⟩ := Nat.sInf_mem hne_cr
+    · obtain ⟨D, hD, hcr⟩ := Nat.sInf_mem z9
       change cr G = D.crossings.ncard / 2 at hcr
-      have hpcr_le : pcr G ≤ D.crossingPairs.ncard / 2 := Nat.sInf_le ⟨D, hD, rfl⟩
-      have hnc : D.crossingPairs.ncard ≤ D.crossings.ncard := by
-        rw [← himg D]
+      have z13 : pcr G ≤ D.crossingPairs.ncard / 2 := Nat.sInf_le ⟨D, hD, rfl⟩
+      have z16 : D.crossingPairs.ncard ≤ D.crossings.ncard := by
+        rw [← z3 D]
         exact Set.ncard_image_le hD
       omega
-    · intro hpcr0
-      obtain ⟨D, hD, hpcr⟩ := Nat.sInf_mem hne_pcr
+    · intro z10
+      obtain ⟨D, hD, hpcr⟩ := Nat.sInf_mem z6
       change pcr G = D.crossingPairs.ncard / 2 at hpcr
-      rw [hpcr0] at hpcr
-      have hpairs_empty : D.crossingPairs = ∅ := by
-        by_contra hne
-        obtain ⟨⟨e₁, e₂⟩, hmem⟩ := Set.nonempty_iff_ne_empty.mpr hne
-        have hmem_swap : (e₂, e₁) ∈ D.crossingPairs :=
+      rw [z10] at hpcr
+      have z1 : D.crossingPairs = ∅ := by
+        by_contra z8
+        obtain ⟨⟨e₁, e₂⟩, hmem⟩ := Set.nonempty_iff_ne_empty.mpr z8
+        have z11 : (e₂, e₁) ∈ D.crossingPairs :=
           ⟨hmem.2.1, hmem.1, hmem.2.2.1.symm, by rw [Set.inter_comm]; exact hmem.2.2.2⟩
-        have hpair_ne : (e₁, e₂) ≠ (e₂, e₁) := fun h => hmem.2.2.1 (congrArg Prod.fst h)
-        have hfin_pairs : D.crossingPairs.Finite := by
-          rw [← himg D]
-          exact hD.image proj
-        have hsub : ({(e₁, e₂), (e₂, e₁)} : Set (Sym2 V × Sym2 V)) ⊆ D.crossingPairs := by
+        have z4 : (e₁, e₂) ≠ (e₂, e₁) := fun h => hmem.2.2.1 (congrArg Prod.fst h)
+        have z2 : D.crossingPairs.Finite := by
+          rw [← z3 D]
+          exact hD.image z5
+        have z12 : ({(e₁, e₂), (e₂, e₁)} : Set (Sym2 V × Sym2 V)) ⊆ D.crossingPairs := by
           rintro p (rfl | rfl) <;> assumption
-        have h2le : 2 ≤ D.crossingPairs.ncard := by
-          rw [← Set.ncard_pair hpair_ne]
-          exact Set.ncard_le_ncard hsub hfin_pairs
+        have z15 : 2 ≤ D.crossingPairs.ncard := by
+          rw [← Set.ncard_pair z4]
+          exact Set.ncard_le_ncard z12 z2
         omega
-      have hcross_empty : D.crossings = ∅ :=
-        Set.image_eq_empty.mp ((himg D).trans hpairs_empty)
-      have hcr_le : cr G ≤ 0 :=
-        Nat.sInf_le ⟨D, hD, by rw [hcross_empty, Set.ncard_empty]⟩
-      exact Nat.eq_zero_of_le_zero hcr_le
+      have z0 : D.crossings = ∅ :=
+        Set.image_eq_empty.mp ((z3 D).trans z1)
+      have z7 : cr G ≤ 0 :=
+        Nat.sInf_le ⟨D, hD, by rw [z0, Set.ncard_empty]⟩
+      exact Nat.eq_zero_of_le_zero z7
   · have h1 : {n | ∃ D : Drawing G, D.Good ∧ n = D.crossings.ncard / 2} = ∅ :=
       Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨D, hD, _⟩ => hgood ⟨D, hD⟩
     have h2 : {n | ∃ D : Drawing G, D.Good ∧ n = D.crossingPairs.ncard / 2} = ∅ :=

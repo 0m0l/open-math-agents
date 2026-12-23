@@ -1,377 +1,330 @@
 import OMAStatements.S_mo_378032
-import Mathlib.Algebra.Category.Grp.FilteredColimits
-import Mathlib.Algebra.Category.Grp.Limits
-import Mathlib.Algebra.Group.Subgroup.Basic
-import Mathlib.Topology.Sheaves.Limits
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
-import Mathlib.Topology.Sheaves.Stalks
+import Mathlib.Algebra.Category.Grp.FilteredColimits
 
-open CategoryTheory CategoryTheory.Limits TopologicalSpace Opposite
+open OMA.S_mo_378032
+open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 
-noncomputable section
+namespace OMA.P_mo_378032
+open Classical
 
-namespace OMA.MO378032Work
+def ts : TopologicalSpace ℕ where
+  IsOpen s := s = ∅ ∨ (0 ∈ s ∧ ∃ n : ℕ, ∀ k ≥ n, k ∈ s)
+  isOpen_univ := Or.inr ⟨Set.mem_univ _, 0, fun _ _ => Set.mem_univ _⟩
+  isOpen_inter := by
+    intro s t hs ht
+    rcases hs with rfl | ⟨hs, n, hn⟩
+    · exact Or.inl (Set.empty_inter _)
+    rcases ht with rfl | ⟨ht, m, hm⟩
+    · exact Or.inl (Set.inter_empty _)
+    exact Or.inr ⟨⟨hs, ht⟩, max n m, fun k hk =>
+      ⟨hn k (le_trans (le_max_left _ _) hk), hm k (le_trans (le_max_right _ _) hk)⟩⟩
+  isOpen_sUnion := by
+    intro S hS
+    by_cases h : ⋃₀ S = ∅
+    · exact Or.inl h
+    obtain ⟨k, hk⟩ := Set.nonempty_iff_ne_empty.mpr h
+    obtain ⟨s, hs, hks⟩ := Set.mem_sUnion.mp hk
+    rcases hS s hs with he | ⟨h0, n, hn⟩
+    · exact False.elim (by simpa [he] using hks)
+    exact Or.inr ⟨Set.mem_sUnion_of_mem h0 hs, n,
+      fun k hk => Set.mem_sUnion_of_mem (hn k hk) hs⟩
 
-def tail (k : ℕ) : Set (Option ℕ)
-  | none => True
-  | some j => k ≤ j
+def X : TopCat := @TopCat.of ℕ ts
 
-@[simp] theorem none_tail (k : ℕ) : none ∈ tail k := trivial
-@[simp] theorem some_tail (k j : ℕ) : some j ∈ tail k ↔ k ≤ j := Iff.rfl
+def pt (k : ℕ) : X := k
 
-theorem tail_subset {i j : ℕ} (h : i ≤ j) : tail j ⊆ tail i := by
-  intro x hx
-  cases x with
-  | none => trivial
-  | some k => exact h.trans hx
+def x0 : X := pt 0
 
-abbrev tailsTopology : TopologicalSpace (Option ℕ) where
-  IsOpen U := U = ∅ ∨ ∃ k, U = tail k
-  isOpen_univ := Or.inr ⟨0, by ext x; cases x <;> simp⟩
-  isOpen_inter U V hU hV := by
-    rcases hU with rfl | ⟨i, rfl⟩
-    · exact Or.inl (by simp)
-    rcases hV with rfl | ⟨j, rfl⟩
-    · exact Or.inl (by simp)
-    refine Or.inr ⟨max i j, ?_⟩
-    ext x
-    cases x with
-    | none => simp
-    | some k => simp
-  isOpen_sUnion 𝒰 h𝒰 := by
-    by_cases h : ∃ k, tail k ∈ 𝒰
-    · classical
-      let k := Nat.find h
-      refine Or.inr ⟨k, Set.Subset.antisymm ?_ (Set.subset_sUnion_of_mem (Nat.find_spec h))⟩
-      intro x hx
-      rcases Set.mem_sUnion.mp hx with ⟨U, hU, hxU⟩
-      rcases h𝒰 U hU with rfl | ⟨j, rfl⟩
-      · exact False.elim hxU
-      exact tail_subset (Nat.find_min' h hU) hxU
-    · refine Or.inl (Set.eq_empty_iff_forall_notMem.mpr ?_)
-      intro x hx
-      rcases Set.mem_sUnion.mp hx with ⟨U, hU, hxU⟩
-      rcases h𝒰 U hU with rfl | ⟨j, rfl⟩
-      · exact hxU
-      exact h ⟨j, hU⟩
+lemma hasZero (U : Opens X) {k : X} (hk : k ∈ U) : x0 ∈ U := by
+  rcases U.isOpen with h | h
+  · change k ∈ (U : Set X) at hk
+    rw [h] at hk
+    exact hk.elim
+  · exact h.1
 
-local instance : TopologicalSpace (Option ℕ) := tailsTopology
+def tail (n : ℕ) : Opens X :=
+  ⟨{k : ℕ | k = 0 ∨ n ≤ k}, Or.inr ⟨Or.inl rfl, n, fun _ hk => Or.inr hk⟩⟩
 
-abbrev X : TopCat := TopCat.of (Option ℕ)
+lemma mem_tail (k n : ℕ) : pt k ∈ tail n ↔ k = 0 ∨ n ≤ k := Iff.rfl
 
-def point : X := none
+lemma tail_zero (n : ℕ) : x0 ∈ tail n := Or.inl rfl
 
-def U (k : ℕ) : Opens X := ⟨tail k, Or.inr ⟨k, rfl⟩⟩
-
-theorem open_cases (V : Opens X) : V = ⊥ ∨ ∃ k, V = U k := by
-  rcases V.2 with h | ⟨k, h⟩
-  · exact Or.inl (Opens.ext h)
-  · exact Or.inr ⟨k, Opens.ext h⟩
-
-theorem U_cases (V : Opens X) (h : point ∈ V) : ∃ k, V = U k := by
-  rcases open_cases V with rfl | hk
-  · exact False.elim h
-  · exact hk
-
-theorem U_anti {i j : ℕ} (h : i ≤ j) : U j ≤ U i := tail_subset h
-
-theorem cover_top {ι : Type} (V : ι → Opens X) (h : point ∈ iSup V) :
-    ∃ i, iSup V = V i := by
-  classical
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp h
-  obtain ⟨k, hk⟩ := U_cases (V i) hi
-  have hex : ∃ n, ∃ i, V i = U n := ⟨k, i, hk⟩
-  obtain ⟨a, ha⟩ := Nat.find_spec hex
-  refine ⟨a, le_antisymm (iSup_le fun j => ?_) (le_iSup V a)⟩
-  rcases open_cases (V j) with hj | ⟨l, hl⟩
-  · rw [hj]
-    exact bot_le
-  · rw [hl, ha]
-    exact U_anti (Nat.find_min' hex ⟨j, hl⟩)
-
-def sections (n : ℕ) (V : Opens X) : AddSubgroup (Fin n → ℤ) where
-  carrier := {v | ∀ j, ¬ (point ∈ V ∧ some j.val ∉ V) → v j = 0}
+def G (n : ℕ) (U : Opens X) : AddSubgroup (ℕ → ℤ) where
+  carrier := {a | ∀ k, ¬ (k < n ∧ x0 ∈ U ∧ pt (k+1) ∉ U) → a k = 0}
   zero_mem' := by simp
-  add_mem' ha hb j h := by simp [ha j h, hb j h]
-  neg_mem' ha j h := by simp [ha j h]
+  add_mem' := by
+    intro a b ha hb k hk
+    exact show a k + b k = 0 by rw [ha k hk, hb k hk, add_zero]
+  neg_mem' := by
+    intro a ha k hk
+    exact show -a k = 0 by rw [ha k hk, neg_zero]
 
-theorem sections_zero {n : ℕ} {V : Opens X} (h : point ∉ V) (v : sections n V) : v = 0 := by
-  apply Subtype.ext
-  funext j
-  exact v.property j (by simp [h])
+lemma gz {n U} (a : G n U) (k : ℕ)
+    (h : ¬ (k < n ∧ x0 ∈ U ∧ pt (k+1) ∉ U)) : a.val k = 0 :=
+  a.property k h
 
-def restrict (n : ℕ) {V W : Opens X} (h : W ≤ V) : sections n V →+ sections n W := by
+noncomputable def cut {n m : ℕ} {U V : Opens X} (h : V ≤ U) :
+    G n U →+ G m V := by
   classical
-  by_cases hw : point ∈ W
-  · exact
-      { toFun := fun v => ⟨v.1, fun j hj => v.property j (fun hv => hj ⟨hw, fun hjW => hv.2 (h hjW)⟩)⟩
-        map_zero' := rfl
-        map_add' := fun _ _ => rfl }
-  · exact 0
+  refine { toFun := fun a => ⟨fun k => if k < m ∧ x0 ∈ V then a.val k else 0, ?_⟩
+           map_zero' := ?_, map_add' := ?_ }
+  · intro k hk
+    by_cases hkv : k < m ∧ x0 ∈ V
+    · simp only [if_pos hkv]
+      apply gz
+      intro ha
+      exact hk ⟨hkv.1, hkv.2, fun hv => ha.2.2 (h hv)⟩
+    · simp [hkv]
+  · apply Subtype.ext
+    funext k
+    simp
+  · intro a b
+    apply Subtype.ext
+    funext k
+    by_cases hk : k < m ∧ x0 ∈ V <;> simp [hk]
 
-theorem restrict_val {n : ℕ} {V W : Opens X} (h : W ≤ V)
-    (hw : point ∈ W) (s : sections n V) :
-    (restrict n h s).val = s.val := by
-  simp [restrict, hw]
-
-theorem restrict_empty {n : ℕ} {V W : Opens X} (h : W ≤ V)
-    (hw : point ∉ W) (s : sections n V) : restrict n h s = 0 := by
-  unfold restrict
-  rw [dif_neg hw]
+lemma cut_val {n m : ℕ} {U V : Opens X} (h : V ≤ U) (a : G n U) (k : ℕ) :
+    (cut (m:=m) h a).val k = if k < m ∧ x0 ∈ V then a.val k else 0 := by
+  classical
   rfl
 
-theorem group_hom_ext {A B : AddCommGrpCat.{0}} {f g : A ⟶ B}
-    (h : ∀ v : A, f v = g v) : f = g :=
-  AddCommGrpCat.hom_ext (DFunLike.ext _ _ h)
+lemma res_val {n : ℕ} {U V : Opens X} (h : V ≤ U) (a : G n U) (hv : x0 ∈ V)
+    (k : ℕ) : (cut (m:=n) h a).val k = a.val k := by
+  classical
+  rw [cut_val]
+  by_cases hk : k < n
+  · simp [hk, hv]
+  · simp [hk, gz a k (fun ha => hk ha.1)]
 
-def presheaf (n : ℕ) : TopCat.Presheaf AddCommGrpCat.{0} X where
-  obj V := AddCommGrpCat.of (sections n V.unop)
-  map f := AddCommGrpCat.ofHom (restrict n (leOfHom f.unop))
-  map_id V := by
-    apply group_hom_ext
-    intro v
-    apply Subtype.ext
-    change (restrict n (le_refl V.unop) v).val = v.val
-    by_cases hv : point ∈ V.unop
-    · exact restrict_val _ hv v
-    · rw [sections_zero hv v]
-      simp
-  map_comp {V W Z} f g := by
-    apply group_hom_ext
-    intro v
-    apply Subtype.ext
-    change (restrict n (leOfHom (f ≫ g).unop) v).val =
-      (restrict n (leOfHom g.unop) (restrict n (leOfHom f.unop) v)).val
-    by_cases h : point ∈ Z.unop
-    · simp only [restrict_val _ h, restrict_val _ (leOfHom g.unop h)]
-    · simp [restrict, h]
+lemma empty_eq {n : ℕ} {U : Opens X} (hu : x0 ∉ U) (a b : G n U) : a = b := by
+  apply Subtype.ext
+  funext k
+  rw [gz a k (fun h => hu h.2.1), gz b k (fun h => hu h.2.1)]
 
-theorem presheaf_isSheaf (n : ℕ) : (presheaf n).IsSheaf := by
-  apply ((presheaf n).isSheaf_iff_isSheafUniqueGluing).2
-  intro ι V sf hc
-  by_cases h : point ∈ iSup V
-  · obtain ⟨i, hi⟩ := cover_top V h
-    let s : sections n (iSup V) := ⟨(sf i).val, by rw [hi]; exact (sf i).property⟩
-    refine ⟨s, ?_, ?_⟩
+noncomputable def P (n : ℕ) : X.Presheaf AddCommGrpCat where
+  obj U := AddCommGrpCat.of (G n U.unop)
+  map f := AddCommGrpCat.ofHom (cut f.unop.le)
+  map_id U := by
+    classical
+    apply AddCommGrpCat.hom_ext
+    apply AddMonoidHom.ext
+    intro a
+    apply Subtype.ext
+    funext k
+    change (cut (m:=n) (le_refl U.unop) a).val k = a.val k
+    rw [cut_val]
+    split_ifs with h
+    · rfl
+    · exact (gz a k (fun ha => h ⟨ha.1, ha.2.1⟩)).symm
+  map_comp {U V W} f g := by
+    classical
+    apply AddCommGrpCat.hom_ext
+    apply AddMonoidHom.ext
+    intro a
+    apply Subtype.ext
+    funext k
+    change (cut (m:=n) (g.unop ≫ f.unop).le a).val k =
+      (cut (m:=n) g.unop.le (cut (m:=n) f.unop.le a)).val k
+    rw [cut_val, cut_val, cut_val]
+    by_cases h : k < n ∧ x0 ∈ W.unop
+    · simp [h, h.1, g.unop.le h.2]
+    · simp [h]
+
+
+lemma isSheafP (n : ℕ) : (P n).IsSheaf := by
+  classical
+  apply (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).2
+  intro ι U sf hc
+  change (∀ i, G n (U i)) at sf
+  by_cases h : x0 ∈ iSup U
+  · obtain ⟨i, hi⟩ := Opens.mem_iSup.mp h
+    have he (j : ι) (hj : x0 ∈ U j) (k : ℕ) :
+        (sf i : G n (U i)).val k = (sf j : G n (U j)).val k := by
+      have e := congrArg (fun a : G n (U i ⊓ U j) => a.val k) (hc i j)
+      change (cut (m:=n) inf_le_left (sf i)).val k =
+        (cut (m:=n) inf_le_right (sf j)).val k at e
+      rwa [res_val _ _ (show x0 ∈ U i ⊓ U j from ⟨hi, hj⟩),
+        res_val _ _ (show x0 ∈ U i ⊓ U j from ⟨hi, hj⟩)] at e
+    let a : G n (iSup U) := ⟨(sf i : G n (U i)).val, by
+      intro k hk
+      by_cases hn : k < n
+      · have hm : pt (k+1) ∈ iSup U := by
+          by_contra hh
+          exact hk ⟨hn, h, hh⟩
+        obtain ⟨j, hj⟩ := Opens.mem_iSup.mp hm
+        rw [he j (hasZero _ hj) k]
+        exact gz (sf j) k (fun ha => ha.2.2 hj)
+      · exact gz (sf i) k (fun ha => hn ha.1)⟩
+    refine ⟨a, ?_, ?_⟩
     · intro j
-      change restrict n (le_iSup V j) s = sf j
-      by_cases hj : point ∈ V j
-      · have hi' : point ∈ V i := hi ▸ h
-        have hh : point ∈ V i ⊓ V j := ⟨hi', hj⟩
-        have he := hc i j
-        change restrict n (inf_le_left : V i ⊓ V j ≤ V i) (sf i) =
-          restrict n (inf_le_right : V i ⊓ V j ≤ V j) (sf j) at he
-        have he' := congrArg (fun v : sections n (V i ⊓ V j) => v.val) he
-        exact Subtype.ext <| (restrict_val _ hj s).trans <|
-          (restrict_val _ hh (sf i)).symm.trans (he'.trans (restrict_val _ hh (sf j)))
-      · rw [sections_zero hj (restrict n _ s), sections_zero hj (sf j)]
-    · intro t ht
-      have hi' : point ∈ V i := hi ▸ h
-      have he := ht i
-      change restrict n (le_iSup V i) t = sf i at he
-      exact Subtype.ext ((restrict_val _ hi' t).symm.trans (congrArg Subtype.val he))
-  · refine ⟨0, ?_, fun s _ => sections_zero h s⟩
+      by_cases hj : x0 ∈ U j
+      · apply Subtype.ext
+        funext k
+        change (cut (m:=n) (le_iSup U j) a).val k = (sf j : G n (U j)).val k
+        rw [res_val _ _ hj]
+        exact he j hj k
+      · exact empty_eq hj _ _
+    · intro b hb
+      change G n (iSup U) at b
+      apply Subtype.ext
+      funext k
+      have e := congrArg (fun t : G n (U i) => t.val k) (hb i)
+      change (cut (m:=n) (le_iSup U i) b).val k = (sf i : G n (U i)).val k at e
+      rwa [res_val _ _ hi] at e
+  · refine ⟨0, ?_, fun b _ => empty_eq h b 0⟩
     intro j
-    have hj : point ∉ V j := fun h' => h (le_iSup V j h')
-    change restrict n (le_iSup V j) 0 = sf j
-    rw [map_zero, sections_zero hj (sf j)]
+    exact empty_eq (fun hj => h (Opens.mem_iSup.mpr ⟨j, hj⟩)) _ _
 
-def stage (n : ℕ) : X.Sheaf AddCommGrpCat.{0} := ⟨presheaf n, presheaf_isSheaf n⟩
+noncomputable def S (n : ℕ) : X.Sheaf AddCommGrpCat := ⟨P n, isSheafP n⟩
 
-def projectSections {m n : ℕ} (h : m ≤ n) (V : Opens X) :
-    sections n V →+ sections m V where
-  toFun v := ⟨fun j => v.val (j.castLE h), fun j hj => v.property (j.castLE h) hj⟩
-  map_zero' := rfl
-  map_add' _ _ := rfl
+noncomputable def T (n m : ℕ) : S n ⟶ S m := ObjectProperty.homMk
+  { app U := AddCommGrpCat.ofHom (cut (le_refl U.unop))
+    naturality := by
+      intro U V f
+      classical
+      apply AddCommGrpCat.hom_ext
+      apply AddMonoidHom.ext
+      intro a
+      change G n U.unop at a
+      apply Subtype.ext
+      funext k
+      change (cut (m:=m) (le_refl V.unop) (cut (m:=n) f.unop.le a)).val k =
+        (cut (m:=m) f.unop.le (cut (m:=m) (le_refl U.unop) a)).val k
+      rw [cut_val, cut_val, cut_val, cut_val]
+      by_cases h : k < m ∧ x0 ∈ V.unop
+      · simp [h, h.1, f.unop.le h.2, res_val]
+        by_cases hn : k < n
+        · simp [hn, h.2]
+        · simp [hn, gz a k (fun ha => hn ha.1)]
+      · simp [h] }
 
-def project {m n : ℕ} (h : m ≤ n) : stage n ⟶ stage m :=
-  ⟨{ app := fun V => AddCommGrpCat.ofHom (projectSections h V.unop)
-     naturality := by
-       intro V W f
-       ext v
-       apply Subtype.ext
-       have he := leOfHom f.unop
-       change (projectSections h W.unop (restrict n he v)).val =
-           (restrict m he (projectSections h V.unop v)).val
-       by_cases hW : point ∈ W.unop
-       · rw [restrict_val _ hW]
-         funext j
-         exact congrFun (restrict_val _ hW v) (j.castLE h)
-       · rw [restrict_empty he hW v, restrict_empty he hW (projectSections h V.unop v),
-             map_zero] }⟩
-
-def extendSections {m n : ℕ} (_h : m ≤ n) (V : Opens X) :
-    sections m V →+ sections n V where
-  toFun v := ⟨fun j => if hj : j.val < m then v.val ⟨j.val, hj⟩ else 0, by
-    intro j hj
-    by_cases hlt : j.val < m
-    · simpa only [dif_pos hlt] using (v.property ⟨j.val, hlt⟩ hj)
-    · simp [hlt]⟩
-  map_zero' := by
-    apply Subtype.ext
-    funext j
-    by_cases hlt : j.val < m <;> simp [hlt]
-  map_add' v w := by
-    apply Subtype.ext
-    funext j
-    by_cases hj : j.val < m <;> simp [hj]
-
-def extend {m n : ℕ} (h : m ≤ n) : stage m ⟶ stage n :=
-  ⟨{ app := fun V => AddCommGrpCat.ofHom (extendSections h V.unop)
-     naturality := by
-       intro V W f
-       ext v
-       apply Subtype.ext
-       have he := leOfHom f.unop
-       change (extendSections h W.unop (restrict m he v)).val =
-           (restrict n he (extendSections h V.unop v)).val
-       by_cases hW : point ∈ W.unop
-       · rw [restrict_val _ hW]
-         funext j
-         by_cases hlt : j.val < m
-         · change (if h' : j.val < m then (restrict m he v).val ⟨j.val, h'⟩ else 0) =
-               (if h' : j.val < m then v.val ⟨j.val, h'⟩ else 0)
-           simp only [dif_pos hlt]
-           exact congrFun (restrict_val _ hW v) ⟨j.val, hlt⟩
-         · simp [extendSections, hlt]
-       · rw [restrict_empty he hW v, restrict_empty he hW (extendSections h V.unop v),
-             map_zero] }⟩
-
-theorem extend_project {m n : ℕ} (h : m ≤ n) : extend h ≫ project h = 𝟙 (stage m) := by
-  apply ObjectProperty.hom_ext
+lemma T_id (n : ℕ) : T n n = 𝟙 (S n) := by
+  apply CategoryTheory.Sheaf.hom_ext
   apply NatTrans.ext
-  funext V
-  apply group_hom_ext
-  intro v
+  funext U
+  apply AddCommGrpCat.hom_ext
+  apply AddMonoidHom.ext
+  intro a
+  change G n U.unop at a
   apply Subtype.ext
-  funext j
-  change (if hj : j.val < m then v.val ⟨j.val, hj⟩ else 0) = v.val j
-  rw [dif_pos j.isLt]
+  funext k
+  change (cut (m:=n) (le_refl U.unop) a).val k = a.val k
+  classical
+  rw [cut_val]
+  split_ifs with h
+  · rfl
+  · exact (gz a k (fun ha => h ⟨ha.1, ha.2.1⟩)).symm
 
-def tower : ℕᵒᵖ ⥤ X.Sheaf AddCommGrpCat.{0} where
-  obj n := stage n.unop
-  map f := project (leOfHom f.unop)
-  map_id n := by
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext V
-    apply group_hom_ext
-    intro v
-    apply Subtype.ext
-    rfl
-  map_comp f g := by
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext V
-    apply group_hom_ext
-    intro v
-    apply Subtype.ext
-    rfl
-
-abbrev atPoint : X.Sheaf AddCommGrpCat ⥤ AddCommGrpCat :=
-  TopCat.Sheaf.forget _ _ ⋙ TopCat.Presheaf.stalkFunctor _ point
-
-def ones (n : ℕ) : sections n (U n) :=
-  ⟨fun _ => 1, fun j h => False.elim (h ⟨none_tail _, fun hmem => (Nat.not_le_of_lt j.isLt) hmem⟩)⟩
-
-def oneGerm (n : ℕ) : (presheaf n).stalk point :=
-  (presheaf n).germ (U n) point (none_tail _) (ones n)
-
-theorem restrict_ones {m n : ℕ} (h : m ≤ n) :
-    restrict m (U_anti h) (ones m) = projectSections h (U n) (ones n) := by
+lemma T_comp (n m l : ℕ) (h : l ≤ m ∨ n ≤ m) : T n m ≫ T m l = T n l := by
+  apply CategoryTheory.Sheaf.hom_ext
+  apply NatTrans.ext
+  funext U
+  apply AddCommGrpCat.hom_ext
+  apply AddMonoidHom.ext
+  intro a
+  change G n U.unop at a
   apply Subtype.ext
-  exact restrict_val _ (none_tail _) _
+  funext k
+  classical
+  change (cut (m:=l) (le_refl U.unop) (cut (m:=m) (le_refl U.unop) a)).val k =
+    (cut (m:=l) (le_refl U.unop) a).val k
+  rw [cut_val, cut_val, cut_val]
+  by_cases hl : k < l ∧ x0 ∈ U.unop
+  · simp [hl]
+    by_cases hm : k < m
+    · simp [hm, hl.2]
+    · simp [hm, gz a k (fun ha => by omega)]
+  · simp [hl]
 
-theorem oneGerm_map {a b : ℕᵒᵖ} (f : a ⟶ b) :
-    ((tower ⋙ atPoint).map f) (oneGerm a.unop) = oneGerm b.unop := by
-  let h : b.unop ≤ a.unop := leOfHom f.unop
-  let g : presheaf a.unop ⟶ presheaf b.unop := (project h).hom
-  change (TopCat.Presheaf.stalkFunctor AddCommGrpCat point).map (project h).hom
-    ((presheaf a.unop).germ (U a.unop) point (none_tail _) (ones a.unop)) = oneGerm b.unop
-  refine (TopCat.Presheaf.stalkFunctor_map_germ_apply (U a.unop) point (none_tail _) g
-    (ones a.unop)).trans ?_
-  change (presheaf b.unop).germ (U a.unop) point (none_tail _)
-      (projectSections h (U a.unop) (ones a.unop)) = oneGerm b.unop
-  rw [← restrict_ones h]
-  exact (presheaf b.unop).germ_res_apply (homOfLE (U_anti h)) point (none_tail _) _
+noncomputable def D : ℕᵒᵖ ⥤ X.Sheaf AddCommGrpCat where
+  obj i := S i.unop
+  map {i j} _ := T i.unop j.unop
+  map_id i := T_id _
+  map_comp f g := (T_comp _ _ _ (Or.inl g.unop.le)).symm
 
-def onesCone : Cone (tower ⋙ atPoint) where
-  pt := AddCommGrpCat.of ℤ
-  π :=
-    { app := fun i => AddCommGrpCat.asHom (oneGerm i.unop)
-      naturality := by
-        intro i j f
-        apply AddCommGrpCat.int_hom_ext
-        change (1 : ℤ) • oneGerm j.unop =
-          ((tower ⋙ atPoint).map f) ((1 : ℤ) • oneGerm i.unop)
-        rw [one_zsmul, one_zsmul]
-        exact (oneGerm_map f).symm }
+noncomputable def ones (n : ℕ) : G n (tail (n+1)) := ⟨fun k => if k < n then 1 else 0, by
+  intro k hk
+  by_cases h : k < n
+  · exfalso
+    apply hk
+    exact ⟨h, tail_zero _, fun ht => by
+      rw [mem_tail] at ht
+      omega⟩
+  · simp [h]⟩
 
-def compare : atPoint.obj (limit tower) ⟶ limit (tower ⋙ atPoint) :=
-  limit.lift _ (atPoint.mapCone (limit.cone tower))
+noncomputable def germOnes (i : ℕᵒᵖ) : (D ⋙ atPoint X x0).obj i :=
+  (P i.unop).germ (tail (i.unop+1)) x0 (tail_zero _) (ones i.unop)
 
-def evalCocone (n : ℕ) (j : Fin n) :
-    Cocone ((TopologicalSpace.OpenNhds.inclusion point).op ⋙ presheaf n) where
-  pt := AddCommGrpCat.of ℤ
-  ι :=
-    { app := fun V => by
-        change AddCommGrpCat.of (sections n V.unop.1) ⟶ AddCommGrpCat.of ℤ
-        exact AddCommGrpCat.ofHom
-          { toFun := fun v => v.val j
-            map_zero' := rfl
-            map_add' := fun _ _ => rfl }
-      naturality := by
-        intro V W f
-        ext v
-        let h : W.unop.1 ≤ V.unop.1 :=
-          leOfHom ((TopologicalSpace.OpenNhds.inclusion point).map f.unop)
-        change (restrict n h v).val j = v.val j
-        exact congrFun (restrict_val h W.unop.2 v) j }
+lemma germ_compat {i j : ℕᵒᵖ} (f : i ⟶ j) :
+    (D ⋙ atPoint X x0).map f (germOnes i) = germOnes j := by
+  let f' : P i.unop ⟶ P j.unop := (T i.unop j.unop).hom
+  change (TopCat.Presheaf.stalkFunctor AddCommGrpCat x0).map f'
+    ((P i.unop).germ _ _ _ (ones i.unop)) = _
+  erw [TopCat.Presheaf.stalkFunctor_map_germ_apply]
+  change (P j.unop).germ (tail (i.unop+1)) x0 (tail_zero _)
+    (f'.app (op (tail (i.unop+1))) (ones i.unop)) =
+    (P j.unop).germ (tail (j.unop+1)) x0 (tail_zero _) (ones j.unop)
+  have ht : tail (i.unop+1) ≤ tail (j.unop+1) := by
+    intro k hk
+    change ℕ at k
+    change pt k ∈ tail _ at hk
+    change pt k ∈ tail _
+    rw [mem_tail] at hk ⊢
+    have h := f.unop.le
+    omega
+  refine TopCat.Presheaf.germ_ext (P j.unop) (tail (i.unop+1)) (tail_zero _)
+    (𝟙 _) (homOfLE ht) ?_
+  change cut (m:=j.unop) (le_refl _) (cut (m:=j.unop) (le_refl _) (ones i.unop)) =
+    cut (m:=j.unop) ht (ones j.unop)
+  apply Subtype.ext
+  funext k
+  rw [cut_val, cut_val, cut_val]
+  classical
+  by_cases hk : k < j.unop
+  · have hi : k < i.unop := lt_of_lt_of_le hk f.unop.le
+    simp [hk, hi, tail_zero, ones]
+  · simp [hk]
 
-def evalMap (n : ℕ) (j : Fin n) : (presheaf n).stalk point ⟶ AddCommGrpCat.of ℤ :=
-  colimit.desc _ (evalCocone n j)
+end OMA.P_mo_378032
 
-theorem eval_germ {n : ℕ} (j : Fin n) (V : Opens X) (hV : point ∈ V) (s : sections n V) :
-    evalMap n j ((presheaf n).germ V point hV s) = s.val j := by
-  exact ConcreteCategory.congr_hom (colimit.ι_desc (evalCocone n j) (op ⟨V, hV⟩)) s
+open OMA.P_mo_378032
 
-theorem comparison_not_surjective : ¬ Function.Surjective compare := by
-  intro h
-  let y : ↑(limit (tower ⋙ atPoint)) := (limit.lift _ onesCone) (1 : ℤ)
-  obtain ⟨x, hx⟩ := h y
-  let L := (limit tower).presheaf
-  obtain ⟨V, hV, s, hs⟩ := L.exists_germ_eq x
-  obtain ⟨k, rfl⟩ := U_cases V hV
-  let j : Fin (k + 1) := ⟨k, Nat.lt_succ_self k⟩
-  let a : ℕᵒᵖ := op (k + 1)
-  have hz := congrArg (fun t => evalMap (k + 1) j (limit.π (tower ⋙ atPoint) a t)) hx
-  have hleft : evalMap (k + 1) j (limit.π (tower ⋙ atPoint) a (compare x)) = 0 := by
-    have he : limit.π (tower ⋙ atPoint) a (compare x) =
-        (atPoint.map (limit.π tower a)) x :=
-      ConcreteCategory.congr_hom (limit.lift_π (atPoint.mapCone (limit.cone tower)) a) x
-    rw [he]
-    change evalMap (k + 1) j ((TopCat.Presheaf.stalkFunctor AddCommGrpCat point).map
-      (limit.π tower a).hom x) = 0
-    rw [← hs, TopCat.Presheaf.stalkFunctor_map_germ_apply]
-    let s' : sections (k + 1) (U k) := (limit.π tower a).hom.app (op (U k)) s
-    change evalMap (k + 1) j ((presheaf (k + 1)).germ (U k) point hV s') = 0
-    rw [eval_germ]
-    exact s'.property j
-      (fun hbad => hbad.2 (by change k ≤ k; exact le_rfl))
-  have hright : evalMap (k + 1) j (limit.π (tower ⋙ atPoint) a y) = 1 := by
-    have he : limit.π (tower ⋙ atPoint) a y = onesCone.π.app a (1 : ℤ) :=
-      ConcreteCategory.congr_hom (limit.lift_π onesCone a) (1 : ℤ)
-    rw [he]
-    change evalMap (k + 1) j ((1 : ℤ) • oneGerm (k + 1)) = 1
-    rw [one_zsmul]
-    exact eval_germ j _ _ _
-  exact Int.zero_ne_one (hleft.symm.trans (hz.trans hright))
-
-end OMA.MO378032Work
-
-open OMA.MO378032Work in
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_378032.main := by
-  refine ⟨X, point, tower, ?_, ?_⟩
+  classical
+  refine ⟨X, x0, D, ?_, ?_⟩
   · intro i j f
-    exact ⟨extend (leOfHom f.unop), extend_project (leOfHom f.unop)⟩
-  · exact comparison_not_surjective
+    exact ⟨T j.unop i.unop, (T_comp _ _ _ (Or.inr f.unop.le)).trans (T_id _)⟩
+  · intro hs
+    let F := D ⋙ atPoint X x0
+    have hl := isLimitOfPreserves (forget AddCommGrpCat) (limit.isLimit F)
+    obtain ⟨y, hy, _⟩ := (Types.isLimit_iff _).mp ⟨hl⟩ (fun i => germOnes i)
+      (fun f => germ_compat f)
+    obtain ⟨z, hz⟩ := hs y
+    obtain ⟨U, hU, a, ha⟩ := (limit D).presheaf.exists_germ_eq z
+    have ho := U.isOpen
+    change ((U : Set X) = ∅ ∨ (x0 ∈ U ∧ ∃ n : ℕ, ∀ k ≥ n, pt k ∈ U)) at ho
+    rcases ho with he | ⟨_, N, hN⟩
+    · change x0 ∈ (U : Set X) at hU
+      rw [he] at hU
+      exact hU
+    let i : ℕᵒᵖ := op (N+1)
+    have e := congrArg (fun b => limit.π F i b) hz
+    change (limit.π F i) (comparison X x0 D z) = (limit.π F i) y at e
+    have hproj : comparison X x0 D ≫ limit.π F i = (atPoint X x0).map (limit.π D i) :=
+      limit.lift_π _ _
+    rw [← ConcreteCategory.comp_apply, hproj] at e
+    have hyi : limit.π F i y = germOnes i := hy i
+    rw [hyi] at e
+    change (TopCat.Presheaf.stalkFunctor AddCommGrpCat x0).map (limit.π D i).hom z =
+      germOnes i at e
+    rw [← ha, TopCat.Presheaf.stalkFunctor_map_germ_apply] at e
+    obtain ⟨W, hW, p, q, eq⟩ := (P i.unop).germ_eq x0 hU (tail_zero _) _ _ e
+    have eqv := congrArg (fun b : G i.unop W => b.val N) eq
+    let b : G i.unop U := (limit.π D i).hom.app (op U) a
+    change (cut (m:=i.unop) p.le b).val N =
+      (cut (m:=i.unop) q.le (ones i.unop)).val N at eqv
+    rw [res_val _ _ hW, res_val _ _ hW] at eqv
+    rw [gz b N (fun h => h.2.2 (hN (N+1) (by omega)))] at eqv
+    simp [ones, i] at eqv
