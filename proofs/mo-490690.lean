@@ -2,7 +2,7 @@ import OMAStatements.S_mo_490690
 
 namespace OMA_mo_490690_Proof
 
-open OMA.S_mo_490690 MvPolynomial
+open OMA.S_mo_490690 MvPolynomial Finset
 
 private lemma piMat_skew (i j : Fin 4) : piMat i j = -piMat j i := by
   fin_cases i <;> fin_cases j <;> simp [piMat]
@@ -10,11 +10,11 @@ private lemma piMat_skew (i j : Fin 4) : piMat i j = -piMat j i := by
 private lemma bracket_skew (f g : MvPolynomial (Fin 4) ℂ) :
     heisenbergBracket f g = -heisenbergBracket g f := by
   unfold heisenbergBracket
-  rw [Finset.sum_comm]
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [sum_comm]
+  rw [← sum_neg_distrib]
+  refine sum_congr rfl fun i _ => ?_
+  rw [← sum_neg_distrib]
+  refine sum_congr rfl fun j _ => ?_
   rw [piMat_skew j i]
   ring
 
@@ -27,19 +27,19 @@ private lemma bracket_leibniz (f g h : MvPolynomial (Fin 4) ℂ) :
         piMat i j * pderiv i f * (g * pderiv j h + h * pderiv j g)) =
       (∑ i : Fin 4, ∑ j : Fin 4, piMat i j * pderiv i f * pderiv j g * h) +
       (∑ i : Fin 4, ∑ j : Fin 4, g * (piMat i j * pderiv i f * pderiv j h)) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => by ring
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun i _ => ?_
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun j _ => by ring
   rw [hsplit]
   have hL : (∑ i : Fin 4, ∑ j : Fin 4, piMat i j * pderiv i f * pderiv j g * h) =
       (∑ i : Fin 4, ∑ j : Fin 4, piMat i j * pderiv i f * pderiv j g) * h := by
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ => (Finset.sum_mul _ _ _).symm
+    rw [sum_mul]
+    exact sum_congr rfl fun i _ => (sum_mul _ _ _).symm
   have hR : (∑ i : Fin 4, ∑ j : Fin 4, g * (piMat i j * pderiv i f * pderiv j h)) =
       g * (∑ i : Fin 4, ∑ j : Fin 4, piMat i j * pderiv i f * pderiv j h) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => (Finset.mul_sum _ _ _).symm
+    rw [mul_sum]
+    exact sum_congr rfl fun i _ => (mul_sum _ _ _).symm
   rw [hL, hR]
 
 private lemma pderiv_comm_local (i j : Fin 4) (f : MvPolynomial (Fin 4) ℂ) :
@@ -63,12 +63,12 @@ private noncomputable def jacobiExpr (i k l : Fin 4) : MvPolynomial (Fin 4) ℂ 
 
 private lemma jacobiExpr_cycle (i k l : Fin 4) : jacobiExpr i k l = jacobiExpr k l i := by
   unfold jacobiExpr
-  refine Finset.sum_congr rfl fun j _ => by ring
+  refine sum_congr rfl fun j _ => by ring
 
 private lemma jacobiExpr_swap12 (i k l : Fin 4) : jacobiExpr i k l = -jacobiExpr k i l := by
   unfold jacobiExpr
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [← sum_neg_distrib]
+  refine sum_congr rfl fun j _ => ?_
   rw [piMat_skew k l, piMat_skew l i, piMat_skew i k, map_neg, map_neg, map_neg]
   ring
 
@@ -148,34 +148,34 @@ private lemma bracket_nested (f g h : MvPolynomial (Fin 4) ℂ) :
       (∑ i : Fin 4, ∑ j : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
         piMat i j * piMat k l * pderiv i f * pderiv k g * pderiv j (pderiv l h)) := by
   unfold heisenbergBracket
-  simp only [map_sum, pderiv_term, Finset.mul_sum, mul_add, Finset.sum_add_distrib]
+  simp only [map_sum, pderiv_term, mul_sum, mul_add, sum_add_distrib]
   have h1 :
       (∑ i : Fin 4, ∑ j : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
         piMat i j * pderiv i f * (pderiv j (piMat k l) * pderiv k g * pderiv l h)) =
       (∑ i : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
         (∑ j : Fin 4, piMat i j * pderiv j (piMat k l)) * pderiv i f * pderiv k g * pderiv l h) := by
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    simp only [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun i _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun k _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun l _ => ?_
+    simp only [sum_mul]
+    refine sum_congr rfl fun j _ => ?_
     ring
   have h2 :
       (∑ i : Fin 4, ∑ j : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
         piMat i j * pderiv i f * (piMat k l * pderiv j (pderiv k g) * pderiv l h)) =
       (∑ i : Fin 4, ∑ j : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
         piMat i j * piMat k l * pderiv i f * pderiv j (pderiv k g) * pderiv l h) := by
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ =>
+      sum_congr rfl fun k _ => sum_congr rfl fun l _ => by ring
   have h3 :
       (∑ i : Fin 4, ∑ j : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
         piMat i j * pderiv i f * (piMat k l * pderiv k g * pderiv j (pderiv l h))) =
       (∑ i : Fin 4, ∑ j : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
         piMat i j * piMat k l * pderiv i f * pderiv k g * pderiv j (pderiv l h)) := by
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ =>
+      sum_congr rfl fun k _ => sum_congr rfl fun l _ => by ring
   rw [← h1, ← h2, ← h3]
 
 private lemma sum4_reindex {α : Type} [AddCommMonoid α] (F : Fin 4 → Fin 4 → Fin 4 → Fin 4 → α) :
@@ -183,14 +183,14 @@ private lemma sum4_reindex {α : Type} [AddCommMonoid α] (F : Fin 4 → Fin 4 �
       ∑ c : Fin 4, ∑ d : Fin 4, ∑ b : Fin 4, ∑ a : Fin 4, F a b c d := by
   calc (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4, F a b c d)
       = ∑ a : Fin 4, ∑ c : Fin 4, ∑ b : Fin 4, ∑ d : Fin 4, F a b c d := by
-          refine Finset.sum_congr rfl fun a _ => Finset.sum_comm
-    _ = ∑ c : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4, ∑ d : Fin 4, F a b c d := Finset.sum_comm
+          refine sum_congr rfl fun a _ => sum_comm
+    _ = ∑ c : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4, ∑ d : Fin 4, F a b c d := sum_comm
     _ = ∑ c : Fin 4, ∑ a : Fin 4, ∑ d : Fin 4, ∑ b : Fin 4, F a b c d := by
-          refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun a _ => Finset.sum_comm
+          refine sum_congr rfl fun c _ => sum_congr rfl fun a _ => sum_comm
     _ = ∑ c : Fin 4, ∑ d : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4, F a b c d := by
-          refine Finset.sum_congr rfl fun c _ => Finset.sum_comm
+          refine sum_congr rfl fun c _ => sum_comm
     _ = ∑ c : Fin 4, ∑ d : Fin 4, ∑ b : Fin 4, ∑ a : Fin 4, F a b c d := by
-          refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => Finset.sum_comm
+          refine sum_congr rfl fun c _ => sum_congr rfl fun d _ => sum_comm
 
 private lemma second_deriv_cancel (f g h : MvPolynomial (Fin 4) ℂ) :
     (∑ i : Fin 4, ∑ j : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
@@ -200,9 +200,9 @@ private lemma second_deriv_cancel (f g h : MvPolynomial (Fin 4) ℂ) :
   have hre := sum4_reindex (fun a b c d =>
     piMat a b * piMat c d * pderiv a h * pderiv c f * pderiv b (pderiv d g))
   rw [hre]
-  simp only [← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ =>
-    Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun l _ => ?_
+  simp only [← sum_add_distrib]
+  refine sum_eq_zero fun i _ => sum_eq_zero fun j _ =>
+    sum_eq_zero fun k _ => sum_eq_zero fun l _ => ?_
   rw [piMat_skew l k, pderiv_comm_local k j]
   ring
 
@@ -222,14 +222,14 @@ private lemma first_deriv_cancel (f g h : MvPolynomial (Fin 4) ℂ) :
             (∑ j : Fin 4, piMat k j * pderiv j (piMat l i)) * pderiv k g * pderiv l h * pderiv i f)
         = ∑ k : Fin 4, ∑ i : Fin 4, ∑ l : Fin 4,
             (∑ j : Fin 4, piMat k j * pderiv j (piMat l i)) * pderiv k g * pderiv l h * pderiv i f := by
-            refine Finset.sum_congr rfl fun k _ => Finset.sum_comm
+            refine sum_congr rfl fun k _ => sum_comm
       _ = ∑ i : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
             (∑ j : Fin 4, piMat k j * pderiv j (piMat l i)) * pderiv k g * pderiv l h * pderiv i f :=
-            Finset.sum_comm
+            sum_comm
       _ = ∑ i : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
             (∑ j : Fin 4, piMat k j * pderiv j (piMat l i)) * pderiv i f * pderiv k g * pderiv l h := by
-            refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ =>
-              Finset.sum_congr rfl fun l _ => by ring
+            refine sum_congr rfl fun i _ => sum_congr rfl fun k _ =>
+              sum_congr rfl fun l _ => by ring
   have h3 :
       (∑ l : Fin 4, ∑ i : Fin 4, ∑ k : Fin 4,
         (∑ j : Fin 4, piMat l j * pderiv j (piMat i k)) * pderiv l h * pderiv i f * pderiv k g) =
@@ -239,20 +239,20 @@ private lemma first_deriv_cancel (f g h : MvPolynomial (Fin 4) ℂ) :
             (∑ j : Fin 4, piMat l j * pderiv j (piMat i k)) * pderiv l h * pderiv i f * pderiv k g)
         = ∑ i : Fin 4, ∑ l : Fin 4, ∑ k : Fin 4,
             (∑ j : Fin 4, piMat l j * pderiv j (piMat i k)) * pderiv l h * pderiv i f * pderiv k g :=
-            Finset.sum_comm
+            sum_comm
       _ = ∑ i : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
             (∑ j : Fin 4, piMat l j * pderiv j (piMat i k)) * pderiv l h * pderiv i f * pderiv k g := by
-            refine Finset.sum_congr rfl fun i _ => Finset.sum_comm
+            refine sum_congr rfl fun i _ => sum_comm
       _ = ∑ i : Fin 4, ∑ k : Fin 4, ∑ l : Fin 4,
             (∑ j : Fin 4, piMat l j * pderiv j (piMat i k)) * pderiv i f * pderiv k g * pderiv l h := by
-            refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ =>
-              Finset.sum_congr rfl fun l _ => by ring
+            refine sum_congr rfl fun i _ => sum_congr rfl fun k _ =>
+              sum_congr rfl fun l _ => by ring
   rw [h2, h3]
-  simp only [← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun l _ => ?_
+  simp only [← sum_add_distrib]
+  refine sum_eq_zero fun i _ => sum_eq_zero fun k _ => sum_eq_zero fun l _ => ?_
   have hjac := pderiv_piMat_jacobi i k l
   unfold jacobiExpr at hjac
-  simp only [Finset.sum_add_distrib] at hjac
+  simp only [sum_add_distrib] at hjac
   calc (∑ j : Fin 4, piMat i j * pderiv j (piMat k l)) * pderiv i f * pderiv k g * pderiv l h +
         (∑ j : Fin 4, piMat k j * pderiv j (piMat l i)) * pderiv i f * pderiv k g * pderiv l h +
         (∑ j : Fin 4, piMat l j * pderiv j (piMat i k)) * pderiv i f * pderiv k g * pderiv l h

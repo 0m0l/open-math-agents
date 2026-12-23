@@ -15,7 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_266781.main := by
     rw [add_pow (-q) 1 n, mul_sum, finsetSum_coeff] at he
     have ht (k : ℕ) : (q ^ n * ((-q) ^ k * 1 ^ (n - k) * (n.choose k : ℂ[X]))).coeff n = (-1 : ℂ) ^ k * weight n k := by
       have hp : q ^ n * ((-q) ^ k * 1 ^ (n - k) * (n.choose k : ℂ[X])) = C ((-1 : ℂ) ^ k * n.choose k) * q ^ (n + k) := by
-        simp only [one_pow, mul_one, map_mul, map_pow, map_neg, C_1, C_eq_natCast]
+        simp [C_eq_natCast]
         rw [show -q = -1 * q by ring, mul_pow, pow_add]; ring
       rw [hp, coeff_C_mul, show q = X + 1 from rfl, coeff_X_add_one_pow, Nat.choose_symm_add]
       simp [weight]; ring
@@ -29,7 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_266781.main := by
     exact sum_le_sum fun k _ => by exact_mod_cast Nat.le_mul_of_pos_left _ (Nat.choose_pos (by omega))
   · rw [hdiff, weightSum, mul_sum]
     refine (norm_sum_le _ _).trans (sum_le_sum fun k hk => ?_)
-    simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, Complex.norm_natCast, mul_comm δ]
+    simp [mul_comm δ]
     exact mul_le_mul_of_nonneg_left (hh k (Nat.lt_succ_iff.mp (mem_range.mp hk))) (Nat.cast_nonneg _)
   · refine ⟨fun k => 1 + (-1 : ℂ) ^ k * δ, fun k _ => by simp [Complex.norm_real, abs_of_nonneg hδ], ?_⟩
     rw [hdiff]

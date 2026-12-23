@@ -1,38 +1,37 @@
 import OMAStatements.S_mo_260570
 import Mathlib
+open OMA.S_mo_260570
 
 theorem OMA.solution : type_of% @OMA.S_mo_260570.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro x y
-    unfold OMA.S_mo_260570.cover
-    exact Quotient.eq (r := OMA.S_mo_260570.orbit)
-  · refine ⟨(((1/4 : ℝ) : AddCircle (1:ℝ)), 0), ?_⟩
+    change Quotient.mk orbit x = Quotient.mk orbit y ↔ orbit.r x y
+    exact Quotient.eq
+  · refine ⟨(((1/4 : ℝ) : CircleT), 0), ?_⟩
     intro h
-    have h1 : (((1/4 : ℝ) : AddCircle (1:ℝ))) = -(((1/4 : ℝ) : AddCircle (1:ℝ))) :=
-      congrArg Prod.fst h
-    have h2 : (((1/2 : ℝ) : AddCircle (1:ℝ))) = 0 := by
-      have : (((1/2 : ℝ) : AddCircle (1:ℝ))) = (((1/4 : ℝ) : AddCircle (1:ℝ))) + (((1/4 : ℝ) : AddCircle (1:ℝ))) := by
-        rw [← AddCircle.coe_add]; norm_num
-      rw [this]
-      nth_rewrite 2 [h1]
-      simp
-    rw [AddCircle.coe_eq_zero_iff] at h2
-    obtain ⟨n, hn⟩ := h2
-    simp at hn
-    have h3 : (2 * n : ℝ) = 1 := by linarith
-    have h4 : (2 * n : ℤ) = 1 := by exact_mod_cast h3
+    have h₁ := congrArg Prod.fst h
+    change ((1/4 : ℝ) : CircleT) = -((1/4 : ℝ) : CircleT) at h₁
+    have h₂ : ((1/2 : ℝ) : CircleT) = 0 := by
+      have h₃ := eq_neg_iff_add_eq_zero.mp h₁
+      rw [← AddCircle.coe_add] at h₃
+      convert h₃ using 1 <;> norm_num
+    obtain ⟨n, hn⟩ := (AddCircle.coe_eq_zero_iff _).mp h₂
+    simp [zsmul_eq_mul] at hn
+    have : (2 : ℤ) * n = 1 := by
+      exact_mod_cast (show (2 : ℝ) * n = 1 by linarith)
     omega
-  · rintro ⟨u, v⟩
-    obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective u
-    obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective v
-    refine ⟨(((s/2 : ℝ) : AddCircle (1:ℝ)), ((t/2 : ℝ) : AddCircle (1:ℝ))), ?_⟩
-    simp only [Prod.mk.injEq, Prod.fst_sub, Prod.snd_sub, Prod.fst_neg, Prod.snd_neg, sub_neg_eq_add]
-    refine Prod.ext ?_ ?_
-    · show ((s/2 : ℝ) : AddCircle (1:ℝ)) + ((s/2 : ℝ) : AddCircle (1:ℝ)) = (s : AddCircle (1:ℝ))
-      rw [← AddCircle.coe_add]; congr 1; ring
-    · show ((t/2 : ℝ) : AddCircle (1:ℝ)) + ((t/2 : ℝ) : AddCircle (1:ℝ)) = (t : AddCircle (1:ℝ))
-      rw [← AddCircle.coe_add]; congr 1; ring
+  · rintro ⟨x, y⟩
+    induction x using Quotient.inductionOn with | h a =>
+      induction y using Quotient.inductionOn with | h b =>
+        refine ⟨(((a/2 : ℝ) : CircleT), ((b/2 : ℝ) : CircleT)), ?_⟩
+        apply Prod.ext <;> change _ - (-_) = _
+        · simp only [sub_neg_eq_add, ← AddCircle.coe_add]
+          congr 1
+          ring
+        · simp only [sub_neg_eq_add, ← AddCircle.coe_add]
+          congr 1
+          ring
   · rintro ⟨B, hB⟩
-    have := hB (1, 0) (0, 1)
-    simp [OMA.S_mo_260570.theta] at this
+    have h := hB (1,0) (0,1)
+    norm_num [theta] at h
     omega

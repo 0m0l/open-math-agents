@@ -2,120 +2,154 @@ import OMAStatements.S_mo_328734
 import Mathlib
 
 /-!
-The statement is false. Take E = R x R, V the constant field (1, 0), so that D is the partial
-derivative in the first variable, and s(x, y) = sum over m of x^m * b(y - m - 1/2), where b is a
-smooth bump supported in (-1/4, 1/4) with b 0 = 1. Near every point s agrees with a single term
-x^m * b(y - m - 1/2), so s is smooth and D^(m+1) s vanishes there; but D^k s at (0, k + 1/2) is
-k! * b 0 = k!, which is not zero.
+Disproof of the statement of MathOverflow 328734 (first question).
+
+Counterexample: the plane `ℝ × ℝ` with coordinates `(x, y)`, the constant vector field `(1, 0)`
+(so that the operator is the derivative in `x`), and `S (x, y) = psi y * x ^ (floor y).toNat`,
+where `psi y = Real.smoothTransition (- cos (2 π y))` is smooth, vanishes wherever
+`cos (2 π y) ≥ 0` (in particular near every integer) and equals `1` at every half-integer.
+
+Near every point `p`, `S` agrees with the model function `psi y * x ^ m`, `m = (floor p.2).toNat`
+(`S_local`): near a line `y = integer` both vanish, elsewhere the floor is locally constant.
+Hence `S` is smooth and its iterated `x`-derivatives at `p` are those of the model
+(`S_iter`): `D^n S p = psi p.2 * m (m-1) ... (m-n+1) * p.1 ^ (m - n)`. This is `0` for
+`n = m + 1` (`S_hyp`), and at `p = (1, k + 1/2)` with `n = k` it is `k! ≠ 0` (`S_not`).
 -/
+
+namespace OMA.P_mo_328734
+
+open OMA.S_mo_328734 Filter Topology
+
+/-- The constant vector field `(1, 0)` on the plane: `lieD V` is the derivative in the first
+coordinate. -/
+def V : ℝ × ℝ → ℝ × ℝ := fun _ => (1, 0)
+
+/-- A smooth function of `y` that vanishes wherever `cos (2 π y) ≥ 0` (so near every integer) and
+equals `1` at the half-integers. -/
+noncomputable def psi (y : ℝ) : ℝ := Real.smoothTransition (-Real.cos (2 * Real.pi * y))
+
+/-- The model function `psi(y) * c * x^j`. -/
+noncomputable def g (c : ℝ) (j : ℕ) : ℝ × ℝ → ℝ := fun p => psi p.2 * c * p.1 ^ j
+
+/-- The counterexample `psi(y) * x^(floor y)`. -/
+noncomputable def S : ℝ × ℝ → ℝ := fun p => psi p.2 * p.1 ^ (⌊p.2⌋.toNat)
+
+lemma psi_contDiff : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) psi := by
+  unfold psi
+  exact Real.smoothTransition.contDiff.comp (by fun_prop)
+
+lemma g_contDiff (c : ℝ) (j : ℕ) : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (g c j) := by
+  unfold g
+  exact ((psi_contDiff.comp contDiff_snd).mul contDiff_const).mul (contDiff_fst.pow j)
+
+/-- The `x`-derivative of `psi(y) * c * x^j` is `psi(y) * (c * j) * x^(j-1)`. -/
+lemma lieD_g (c : ℝ) (j : ℕ) : lieD V (g c j) = g (c * j) (j - 1) := by
+  funext p
+  have hψ : HasDerivAt psi (deriv psi p.2) p.2 :=
+    (psi_contDiff.differentiable (by simp)).differentiableAt.hasDerivAt
+  have h1 : HasFDerivAt (fun q : ℝ × ℝ => psi q.2)
+      (deriv psi p.2 • ContinuousLinearMap.snd ℝ ℝ ℝ) p :=
+    hψ.comp_hasFDerivAt p hasFDerivAt_snd
+  have h2 : HasFDerivAt (fun q : ℝ × ℝ => q.1 ^ j)
+      (((j : ℝ) * p.1 ^ (j - 1)) • ContinuousLinearMap.fst ℝ ℝ ℝ) p :=
+    (hasDerivAt_pow j p.1).comp_hasFDerivAt p hasFDerivAt_fst
+  have h3 := (h1.mul_const c).mul h2
+  have h4 : fderiv ℝ (g c j) p = _ := h3.fderiv
+  simp only [lieD, h4, V, g]
+  simp
+  ring
+
+/-- The `n`-th `x`-derivative of `psi(y) * c * x^j` is
+`psi(y) * (c * j (j-1) ... (j-n+1)) * x^(j-n)`. -/
+lemma lieD_iter_g (n : ℕ) : ∀ (c : ℝ) (j : ℕ),
+    (lieD V)^[n] (g c j) = g (c * (j.descFactorial n : ℝ)) (j - n) := by
+  induction n with
+  | zero => intro c j; simp
+  | succ n ih =>
+    intro c j
+    rw [Function.iterate_succ_apply, lieD_g, ih]
+    congr 1
+    · cases j with
+      | zero => simp
+      | succ j =>
+        rw [Nat.succ_descFactorial_succ, Nat.add_sub_cancel]
+        push_cast
+        ring
+    · omega
+
+/-- `lieD V` is a local operator. -/
+lemma lieD_congr {f h : ℝ × ℝ → ℝ} {p : ℝ × ℝ} (hfh : f =ᶠ[𝓝 p] h) :
+    lieD V f =ᶠ[𝓝 p] lieD V h := by
+  filter_upwards [hfh.eventuallyEq_nhds] with q hq
+  simp only [lieD, hq.fderiv_eq]
+
+lemma iter_congr (n : ℕ) {f h : ℝ × ℝ → ℝ} {p : ℝ × ℝ} (hfh : f =ᶠ[𝓝 p] h) :
+    (lieD V)^[n] f =ᶠ[𝓝 p] (lieD V)^[n] h := by
+  induction n with
+  | zero => simpa using hfh
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply']
+    exact lieD_congr ih
+
+/-- Near every point `p` the function `S` is the model function with exponent
+`(floor p.2).toNat`. -/
+lemma S_local (p : ℝ × ℝ) : S =ᶠ[𝓝 p] g 1 ⌊p.2⌋.toNat := by
+  by_cases hp : (⌊p.2⌋ : ℝ) = p.2
+  · have hcos : 0 < Real.cos (2 * Real.pi * p.2) := by
+      rw [← hp, mul_comm, Real.cos_int_mul_two_pi]
+      exact one_pos
+    have hc : Continuous fun q : ℝ × ℝ => Real.cos (2 * Real.pi * q.2) := by fun_prop
+    have hev : ∀ᶠ q in 𝓝 p, 0 < Real.cos (2 * Real.pi * q.2) :=
+      hc.continuousAt.eventually (lt_mem_nhds hcos)
+    filter_upwards [hev] with q hq
+    have h0 : psi q.2 = 0 := Real.smoothTransition.zero_of_nonpos (by linarith)
+    simp [S, g, h0]
+  · have hlt : (⌊p.2⌋ : ℝ) < p.2 := lt_of_le_of_ne (Int.floor_le _) hp
+    have hlt2 : p.2 < ⌊p.2⌋ + 1 := Int.lt_floor_add_one _
+    have hev : ∀ᶠ q in 𝓝 p, q.2 ∈ Set.Ioo (⌊p.2⌋ : ℝ) (⌊p.2⌋ + 1) :=
+      continuous_snd.continuousAt.eventually (Ioo_mem_nhds hlt hlt2)
+    filter_upwards [hev] with q hq
+    have hfl : ⌊q.2⌋ = ⌊p.2⌋ := Int.floor_eq_iff.mpr ⟨hq.1.le, hq.2⟩
+    simp [S, g, hfl]
+
+lemma S_contDiff : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) S := by
+  rw [contDiff_iff_contDiffAt]
+  intro p
+  exact (g_contDiff 1 _).contDiffAt.congr_of_eventuallyEq (S_local p)
+
+/-- The value of the `n`-th `x`-derivative of `S` at any point. -/
+lemma S_iter (n : ℕ) (p : ℝ × ℝ) :
+    (lieD V)^[n] S p
+      = psi p.2 * ((⌊p.2⌋.toNat.descFactorial n : ℕ) : ℝ) * p.1 ^ (⌊p.2⌋.toNat - n) := by
+  rw [(iter_congr n (S_local p)).eq_of_nhds, lieD_iter_g]
+  simp [g]
+
+/-- The hypothesis of the claim holds for `S`: at `p` the iterate number `(floor p.2).toNat + 1`
+vanishes. -/
+lemma S_hyp (p : ℝ × ℝ) : ∃ n : ℕ, (lieD V)^[n] S p = 0 := by
+  refine ⟨⌊p.2⌋.toNat + 1, ?_⟩
+  rw [S_iter, Nat.descFactorial_of_lt (Nat.lt_succ_self _)]
+  simp
+
+lemma psi_half (k : ℕ) : psi ((k : ℝ) + 1 / 2) = 1 := by
+  unfold psi
+  have h : 2 * Real.pi * ((k : ℝ) + 1 / 2) = (k : ℝ) * (2 * Real.pi) + Real.pi := by ring
+  rw [h, Real.cos_add_pi, Real.cos_nat_mul_two_pi]
+  simp
+
+/-- The conclusion fails: the `k`-th iterate is `k!` at the point `(1, k + 1/2)`. -/
+lemma S_not (k : ℕ) : (lieD V)^[k] S (1, (k : ℝ) + 1 / 2) ≠ 0 := by
+  have hfl : ⌊(k : ℝ) + 1 / 2⌋ = (k : ℤ) := by
+    rw [Int.floor_eq_iff]
+    constructor <;> push_cast <;> linarith
+  rw [S_iter]
+  simp only [hfl, psi_half, Int.toNat_natCast, Nat.descFactorial_self, one_pow, mul_one, one_mul]
+  exact_mod_cast (Nat.factorial_pos k).ne'
+
+end OMA.P_mo_328734
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_328734.main) := by
   intro h
-  let V : ℝ × ℝ → ℝ × ℝ := fun _ => ((1 : ℝ), (0 : ℝ))
-  let b : ContDiffBump (0 : ℝ) := ⟨1 / 8, 1 / 4, by norm_num, by norm_num⟩
-  let T : ℕ → ℝ × ℝ → ℝ := fun m q =>
-    (Polynomial.X ^ m : Polynomial ℝ).eval q.1 * b (q.2 - m - 1 / 2)
-  let s : ℝ × ℝ → ℝ := fun q => ∑ᶠ m : ℕ, T m q
-  have hD : ∀ (β : ℝ → ℝ), Differentiable ℝ β → ∀ P : Polynomial ℝ,
-      OMA.S_mo_328734.lieD V (fun q : ℝ × ℝ => P.eval q.1 * β q.2) =
-        fun q => (Polynomial.derivative P).eval q.1 * β q.2 := by
-    intro β hβ P
-    funext q
-    have h1 : HasFDerivAt (fun q : ℝ × ℝ => P.eval q.1)
-        ((Polynomial.derivative P).eval q.1 • ContinuousLinearMap.fst ℝ ℝ ℝ) q :=
-      (P.hasDerivAt q.1).comp_hasFDerivAt q hasFDerivAt_fst
-    have h2 : HasFDerivAt (fun q : ℝ × ℝ => β q.2)
-        (deriv β q.2 • ContinuousLinearMap.snd ℝ ℝ ℝ) q :=
-      (hβ q.2).hasDerivAt.comp_hasFDerivAt q hasFDerivAt_snd
-    have h3 : fderiv ℝ (fun q : ℝ × ℝ => P.eval q.1 * β q.2) q = _ := (h1.mul h2).fderiv
-    simp only [OMA.S_mo_328734.lieD, h3, V]
-    simp
-    exact mul_comm _ _
-  have hIt : ∀ (β : ℝ → ℝ), Differentiable ℝ β → ∀ n : ℕ, ∀ P : Polynomial ℝ,
-      (OMA.S_mo_328734.lieD V)^[n] (fun q : ℝ × ℝ => P.eval q.1 * β q.2) =
-        fun q => (Polynomial.derivative^[n] P).eval q.1 * β q.2 := by
-    intro β hβ n
-    induction n with
-    | zero => intro P; rfl
-    | succ n ih =>
-      intro P
-      rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hD β hβ P, ih]
-  have hEv : ∀ (p : ℝ × ℝ) (g k : ℝ × ℝ → ℝ), g =ᶠ[nhds p] k → ∀ n : ℕ,
-      (OMA.S_mo_328734.lieD V)^[n] g =ᶠ[nhds p] (OMA.S_mo_328734.lieD V)^[n] k := by
-    intro p g k hgk n
-    induction n with
-    | zero => exact hgk
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      exact (Filter.EventuallyEq.fderiv (𝕜 := ℝ) ih).mono fun x hx => by
-        simp only [OMA.S_mo_328734.lieD, hx]
-  have hb0 : ∀ t : ℝ, 1 / 4 ≤ |t| → b t = 0 := fun t ht =>
-    b.zero_of_le_dist (by rw [Real.dist_eq, sub_zero]; exact ht)
-  have hb1 : b 0 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)
-  have hloc : ∀ (p : ℝ × ℝ) (m : ℕ), (m = 0 ∨ (m : ℝ) ≤ p.2) → p.2 < m + 1 →
-      s =ᶠ[nhds p] T m := by
-    intro p m hm1 hm2
-    have hball : ∀ᶠ q in nhds p, q.2 ∈ Metric.ball p.2 (1 / 4) :=
-      (continuous_snd.tendsto p).eventually (Metric.ball_mem_nhds _ (by norm_num))
-    filter_upwards [hball] with q hq
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hq
-    obtain ⟨hq1, hq2⟩ := hq
-    show ∑ᶠ j : ℕ, T j q = T m q
-    apply finsum_eq_single (fun j => T j q) m
-    intro j hj
-    show (Polynomial.X ^ j : Polynomial ℝ).eval q.1 * b (q.2 - j - 1 / 2) = 0
-    rw [hb0 _ _, mul_zero]
-    rcases Nat.lt_or_ge j m with hlt | hge
-    · have hm : (m : ℝ) ≤ p.2 := by
-        rcases hm1 with h0 | h0
-        · exact (by omega : False).elim
-        · exact h0
-      have hj' : (j : ℝ) + 1 ≤ m := by exact_mod_cast hlt
-      rw [le_abs]
-      left
-      linarith
-    · have hgt : m + 1 ≤ j := by omega
-      have hj' : (m : ℝ) + 1 ≤ j := by exact_mod_cast hgt
-      rw [le_abs]
-      right
-      linarith
-  have hfl : ∀ p : ℝ × ℝ, (⌊p.2⌋₊ = 0 ∨ (⌊p.2⌋₊ : ℝ) ≤ p.2) ∧ p.2 < ⌊p.2⌋₊ + 1 := by
-    intro p
-    refine ⟨?_, Nat.lt_floor_add_one _⟩
-    rcases le_or_gt 0 p.2 with h0 | h0
-    · exact Or.inr (Nat.floor_le h0)
-    · exact Or.inl (Nat.floor_of_nonpos h0.le)
-  have hT : ∀ m : ℕ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (T m) := by
-    intro m
-    have h1 : T m = fun q : ℝ × ℝ => q.1 ^ m * b (q.2 - m - 1 / 2) := by
-      funext q
-      simp [T]
-    rw [h1]
-    exact (contDiff_fst.pow m).mul
-      (b.contDiff.comp ((contDiff_snd.sub contDiff_const).sub contDiff_const))
-  have hs : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) s := by
-    rw [contDiff_iff_contDiffAt]
-    intro p
-    exact ((hT ⌊p.2⌋₊).contDiffAt).congr_of_eventuallyEq (hloc p _ (hfl p).1 (hfl p).2)
-  have hβ : ∀ m : ℕ, Differentiable ℝ (fun y : ℝ => b (y - m - 1 / 2)) := fun m =>
-    ((b.contDiff (n := 1)).differentiable one_ne_zero).comp
-      ((differentiable_id.sub_const _).sub_const _)
-  have hIT : ∀ m n : ℕ, (OMA.S_mo_328734.lieD V)^[n] (T m) = fun q =>
-      (Polynomial.derivative^[n] (Polynomial.X ^ m : Polynomial ℝ)).eval q.1 *
-        b (q.2 - m - 1 / 2) := fun m n => hIt _ (hβ m) n _
-  have hyp : ∀ x : ℝ × ℝ, ∃ n : ℕ, ((OMA.S_mo_328734.lieD V)^[n] s) x = 0 := by
-    intro p
-    refine ⟨⌊p.2⌋₊ + 1, ?_⟩
-    rw [(hEv p _ _ (hloc p _ (hfl p).1 (hfl p).2) _).eq_of_nhds, hIT,
-      Polynomial.iterate_derivative_eq_zero (p := (Polynomial.X ^ ⌊p.2⌋₊ : Polynomial ℝ))
-        (x := ⌊p.2⌋₊ + 1) (by rw [Polynomial.natDegree_X_pow]; omega)]
-    simp
-  obtain ⟨k, hk⟩ := h (ℝ × ℝ) V s contDiff_const hs hyp
-  have := (hEv _ _ _ (hloc ((0 : ℝ), (k : ℝ) + 1 / 2) k (Or.inr (by norm_num))
-    (by norm_num)) k).eq_of_nhds
-  rw [hk, hIT, Polynomial.iterate_derivative_X_pow_eq_C_mul] at this
-  have hpos : (0 : ℝ) < (k.descFactorial k : ℝ) := by
-    rw [Nat.descFactorial_self]
-    exact_mod_cast Nat.factorial_pos k
-  simp [hb1] at this
-  exact hpos.ne this
+  obtain ⟨k, hk⟩ := h (ℝ × ℝ) OMA.P_mo_328734.V OMA.P_mo_328734.S contDiff_const
+    OMA.P_mo_328734.S_contDiff OMA.P_mo_328734.S_hyp
+  exact OMA.P_mo_328734.S_not k (hk (1, (k : ℝ) + 1 / 2))

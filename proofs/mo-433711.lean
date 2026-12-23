@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_433711
 import Mathlib
+open Set Matrix
 
 -- Proof: map B_4 to SL(2, Z) by sending σ_1, σ_3 to [[1,1],[0,1]] and σ_2 to [[1,0],[-1,1]];
 -- the two braids go to parabolic matrices, and ping-pong on the slopes of first columns
@@ -7,44 +8,43 @@ import Mathlib
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
 
-namespace OMA.P_mo_433711
 open OMA.S_mo_433711
 
 abbrev SL2 := Matrix.SpecialLinearGroup (Fin 2) ℤ
 
 /-- The image of `σ_1` (and of `σ_3`). -/
-def mA : SL2 := ⟨!![1, 1; 0, 1], by simp [Matrix.det_fin_two]⟩
+def mA : SL2 := ⟨!![1, 1; 0, 1], by simp [det_fin_two]⟩
 
 /-- The image of `σ_2`. -/
-def mB : SL2 := ⟨!![1, 0; -1, 1], by simp [Matrix.det_fin_two]⟩
+def mB : SL2 := ⟨!![1, 0; -1, 1], by simp [det_fin_two]⟩
 
 /-- The image of `σ_1⁻¹ σ_2 σ_1`. -/
-def mP : SL2 := ⟨!![2, 1; -1, 0], by simp [Matrix.det_fin_two]⟩
+def mP : SL2 := ⟨!![2, 1; -1, 0], by simp [det_fin_two]⟩
 
 /-- The image of `σ_2⁻¹ σ_3 σ_2`. -/
-def mQ : SL2 := ⟨!![0, 1; -1, 2], by simp [Matrix.det_fin_two]⟩
+def mQ : SL2 := ⟨!![0, 1; -1, 2], by simp [det_fin_two]⟩
 
 /-- A witness for the second ping-pong set. -/
-def mR : SL2 := ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
+def mR : SL2 := ⟨!![1, 0; 1, 1], by simp [det_fin_two]⟩
 
 lemma val_mul (A C : SL2) : (A * C).1 = A.1 * C.1 := rfl
 
 lemma braid_AB : mA * mB * mA = mB * mA * mB := by
   apply Subtype.ext
   rw [val_mul, val_mul, val_mul, val_mul]
-  simp [mA, mB, Matrix.mul_fin_two]
+  simp [mA, mB, mul_fin_two]
 
 lemma eqP : mA⁻¹ * mB * mA = mP := by
   rw [mul_assoc, inv_mul_eq_iff_eq_mul]
   apply Subtype.ext
   rw [val_mul, val_mul]
-  simp [mA, mB, mP, Matrix.mul_fin_two]
+  simp [mA, mB, mP, mul_fin_two]
 
 lemma eqQ : mB⁻¹ * mA * mB = mQ := by
   rw [mul_assoc, inv_mul_eq_iff_eq_mul]
   apply Subtype.ext
   rw [val_mul, val_mul]
-  simp [mA, mB, mQ, Matrix.mul_fin_two]
+  simp [mA, mB, mQ, mul_fin_two]
 
 /-- Generators of `B_4` go to `A, B, A` (through `B_4 → B_3 → SL(2, ℤ)`). -/
 def gen (i : Fin (4 - 1)) : SL2 := if (i : ℕ) = 1 then mB else mA
@@ -84,7 +84,7 @@ lemma UW_ne (M : SL2) : ¬ (U M = 0 ∧ W M = 0) := by
   have hx : M.1 0 0 = 0 := by unfold U W at *; omega
   have hy : M.1 1 0 = 0 := by unfold U W at *; omega
   have hd := M.2
-  rw [Matrix.det_fin_two, hx, hy] at hd
+  rw [det_fin_two, hx, hy] at hd
   simp at hd
 
 lemma UP (M : SL2) : U (mP * M) = U M + 2 * W M := by
@@ -169,9 +169,9 @@ def Y : Fin 2 → Set SL2 :=
     {M | 0 < U M * W M ∧ U M * W M < W M ^ 2}]
 
 lemma dX : Disjoint (X 0) (X 1) := by
-  rw [Set.disjoint_left]; intro M h1 h2
-  simp only [X, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-    Set.mem_setOf_eq] at h1 h2
+  rw [disjoint_left]; intro M h1 h2
+  simp only [X, cons_val_zero, cons_val_one, head_cons,
+    mem_setOf_eq] at h1 h2
   obtain ⟨h2a, h2b, h2c⟩ := h2
   rcases h1 with h1 | h1
   · exact h2a h1
@@ -179,16 +179,16 @@ lemma dX : Disjoint (X 0) (X 1) := by
       (le_antisymm (by linarith) (sq_nonneg _)))
 
 lemma dY : Disjoint (Y 0) (Y 1) := by
-  rw [Set.disjoint_left]; intro M h1 h2
-  simp only [Y, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-    Set.mem_setOf_eq] at h1 h2
+  rw [disjoint_left]; intro M h1 h2
+  simp only [Y, cons_val_zero, cons_val_one, head_cons,
+    mem_setOf_eq] at h1 h2
   nlinarith [sq_nonneg (W M)]
 
 lemma dXY (i j : Fin 2) : Disjoint (X i) (Y j) := by
-  rw [Set.disjoint_left]; intro M h1 h2
+  rw [disjoint_left]; intro M h1 h2
   fin_cases i <;> fin_cases j <;>
-    simp only [X, Y, Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.head_cons, Set.mem_setOf_eq] at h1 h2
+    simp only [X, Y, Fin.zero_eta, Fin.mk_one, cons_val_zero, cons_val_one,
+      head_cons, mem_setOf_eq] at h1 h2
   · rcases h1 with h1 | h1
     · rw [h1] at h2; simp at h2
     · nlinarith [sq_nonneg (W M)]
@@ -205,7 +205,7 @@ lemma free_PQ : Function.Injective (FreeGroup.lift ![mP, mQ]) := by
     · refine ⟨1, ?_⟩
       simp [X, U, W]
     · refine ⟨mR, ?_⟩
-      simp only [X, Fin.mk_one, Matrix.cons_val_one, Matrix.head_cons, Set.mem_setOf_eq, U, W]
+      simp only [X, Fin.mk_one, cons_val_one, head_cons, mem_setOf_eq, U, W]
       show ¬ ((1 : ℤ) + 1 = 0) ∧ -(((1 : ℤ) + 1) ^ 2) ≤ (1 - 1) * (1 + 1) ∧ ((1 : ℤ) - 1) * (1 + 1) ≤ 0
       norm_num
   · intro i j hij
@@ -223,34 +223,34 @@ lemma free_PQ : Function.Injective (FreeGroup.lift ![mP, mQ]) := by
   · exact dXY
   · intro i
     fin_cases i
-    · rw [Set.smul_set_subset_iff]
+    · rw [smul_set_subset_iff]
       intro M hM
-      simp only [Pi.inv_apply, Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.head_cons, X, Y, Set.mem_compl_iff, Set.mem_setOf_eq, smul_eq_mul] at hM ⊢
+      simp only [Pi.inv_apply, Fin.zero_eta, Fin.mk_one, cons_val_zero, cons_val_one,
+        head_cons, X, Y, mem_compl_iff, mem_setOf_eq, smul_eq_mul] at hM ⊢
       rw [UP, WP]
       exact hA1 _ _ hM
-    · rw [Set.smul_set_subset_iff]
+    · rw [smul_set_subset_iff]
       intro M hM
-      simp only [Pi.inv_apply, Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.head_cons, X, Y, Set.mem_compl_iff, Set.mem_setOf_eq, smul_eq_mul] at hM ⊢
+      simp only [Pi.inv_apply, Fin.zero_eta, Fin.mk_one, cons_val_zero, cons_val_one,
+        head_cons, X, Y, mem_compl_iff, mem_setOf_eq, smul_eq_mul] at hM ⊢
       rw [UQ, WQ]
       exact hB1 _ _ (UW_ne M) hM
   · intro i
     fin_cases i
-    · rw [Set.smul_set_subset_iff]
+    · rw [smul_set_subset_iff]
       intro M hM
-      simp only [Pi.inv_apply, Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.head_cons, X, Y, Set.mem_compl_iff, Set.mem_setOf_eq, smul_eq_mul] at hM ⊢
+      simp only [Pi.inv_apply, Fin.zero_eta, Fin.mk_one, cons_val_zero, cons_val_one,
+        head_cons, X, Y, mem_compl_iff, mem_setOf_eq, smul_eq_mul] at hM ⊢
       rw [UPi, WPi]
       exact hA2 _ _ hM
-    · rw [Set.smul_set_subset_iff]
+    · rw [smul_set_subset_iff]
       intro M hM
-      simp only [Pi.inv_apply, Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.head_cons, X, Y, Set.mem_compl_iff, Set.mem_setOf_eq, smul_eq_mul] at hM ⊢
+      simp only [Pi.inv_apply, Fin.zero_eta, Fin.mk_one, cons_val_zero, cons_val_one,
+        head_cons, X, Y, mem_compl_iff, mem_setOf_eq, smul_eq_mul] at hM ⊢
       rw [UQi, WQi]
       exact hB2 _ _ (UW_ne M) hM
 
-theorem solution : Function.Injective (FreeGroup.lift ![b13, b24]) := by
+theorem OMA.solution : type_of% @OMA.S_mo_433711.main := by
   have hcomp : rep.comp (FreeGroup.lift ![b13, b24]) = FreeGroup.lift ![mP, mQ] := by
     apply FreeGroup.ext_hom
     intro i
@@ -262,6 +262,4 @@ theorem solution : Function.Injective (FreeGroup.lift ![b13, b24]) := by
   rw [← hcomp]
   simp [hxy]
 
-end OMA.P_mo_433711
 
-theorem OMA.solution : type_of% @OMA.S_mo_433711.main := OMA.P_mo_433711.solution
