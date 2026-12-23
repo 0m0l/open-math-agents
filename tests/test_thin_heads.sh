@@ -139,12 +139,14 @@ slot() {  # $1 number, $2 its main
 }
 slot 1 "$two"; slot 2 "$three"; slot 3 "$two"; slot 4 "$three"; slot 5 "$three"; slot 6 "$three"
 data a; seed add -A && seed commit -qm four; seed push -q "file://$fixture/origin.git" main; four=$(seed rev-parse HEAD)
-worker() {  # $1 slot, $2 pull request, $3 path, $4 mode, then variables
+worker() ( exec_worker "$@" )
+exec_worker() {  # $1 slot, $2 pull request, $3 path, $4 mode, then variables
   local n=$1 pr=$2 path=$3 mode=$4; shift 4
   seed show "pr$pr:$path" > "$ws/work_$n/checked.lean"
-  ( cd "$ws/work_$n" && env GITHUB_WORKSPACE="$ws" OMA_WRITER_SPACING=1 OMA_WRITER_CLOCK="$fixture/clock" MERGER_PUSH_KILL=60 \
+  cd "$ws/work_$n" || return 1
+  exec env GITHUB_WORKSPACE="$ws" OMA_WRITER_SPACING=1 OMA_WRITER_CLOCK="$fixture/clock" MERGER_PUSH_KILL=60 \
       OMA_GM_TICKS="$fixture/ticks$n" REPO=o/r PR="$pr" HEAD_SHA="$(seed rev-parse "pr$pr")" FPATH="$path" MODE="$mode" TITLE="p$pr" "$@" \
-      timeout 150 bash "$here/tools/git_merge.sh" > "$fixture/out$n" 2> "$fixture/gm$n.err" )
+      timeout -k 5 150 bash "$here/tools/git_merge.sh" > "$fixture/out$n" 2> "$fixture/gm$n.err"
 }
 whole() {  # main in a slot has every object: no old file of a thin head was taken for one of main's
   git -C "$ws/base_$1" cat-file -e "$2^{commit}" 2>/dev/null || return 0
@@ -241,14 +243,38 @@ grep -q 'writer requeue: .* reason=live-refs-unavailable' "$ws/merger_out.txt" |
 # the light reads stay on. (22 Dec 13:01Z: they went off for the rest of the run.)
 rm -f "$fixture/refuse.thin" "$ws/thin-heads-off" "$fixture"/ticks?; : > "$fixture/server.log"
 : > "$ws/intake/28.$(seed rev-parse pr28).off"; echo $(( $(date +%s) - 150 )) > "$fixture/clock"
-worker 1 28 proofs/p28.lean new OMA_API_BLOB="$(api 1 28 proofs/p28.lean)" OMA_THIN_PAUSE=0 & first=$!
-until grep -q '^gmheadgot' "$fixture/ticks1" 2>/dev/null; do sleep 0.2; done; echo 999 | tee "$fixture/refuse.thin" > "$fixture/refuse.question"
+# The outer timeout runs through env. Keep nested Git timeouts in its process group for cancellation.
+(
+  timeout() { command timeout --foreground "$@"; }
+  export -f timeout
+  exec_worker 1 28 proofs/p28.lean new OMA_API_BLOB="$(api 1 28 proofs/p28.lean)" OMA_THIN_PAUSE=0
+) & first=$!
+# Both workers must join the same turn, due in 30 seconds.
+deadline=$(( SECONDS + 30 ))
+until grep -q '^gmheadgot' "$fixture/ticks1" 2>/dev/null; do
+  if ! kill -0 "$first" 2>/dev/null; then
+    rc=0; wait "$first" || rc=$?
+    die "#28 exited $rc before gmheadgot"
+  fi
+  if (( SECONDS >= deadline )); then
+    # The supervisor owns this group once exec_worker has finished preparing the checkout.
+    kill -KILL -- "-$first" 2>/dev/null || kill "$first" 2>/dev/null || :
+    wait "$first" 2>/dev/null || :
+    die "#28 did not reach gmheadgot before the turn"
+  fi
+  sleep 0.2
+done
+echo 999 | tee "$fixture/refuse.thin" > "$fixture/refuse.question"
 worker 2 29 proofs/p29.lean new OMA_API_BLOB="$(api 2 29 proofs/p29.lean)" OMA_THIN_PAUSE=0 & second=$!
-wait "$first" || die "the worker failed (a peer's head cannot be read)"
+rc=0; wait "$first" || rc=$?
+peer=0; wait "$second" || peer=$?
+[[ $rc == 0 ]] || die "#28 exited $rc with an unreadable peer"
+[[ $peer == 1 ]] || die "#29 exited $peer, expected a failed head fetch (1)"
+grep -qx 'cannot fetch the head' "$fixture/gm2.err" || die "#29 failed for the wrong reason"
+grep -q '^refused-thin ' "$fixture/server.log" || die "no head read was refused"
 landed "$group" 28:proofs/p28.lean
 [[ ! -e $ws/thin-heads-off ]] || die "one unread head turned the light reads off"
-if wait "$second"; then die "a request landed without its head"; fi
-grep -q "requests=2" "$ws/merger_out.txt" "$fixture"/gm[12].err || die "the two were not one group"
+grep -q 'group commit: .* requests=2$' "$fixture"/gm[12].err || die "the two were not one group"
 group=$(git --git-dir="$fixture/origin.git" rev-parse main)
 # Groups led from slot 2, the other requests waiting in the spool. Git stops asking which commits GitHub has at the first
 # answer, for these thirteen after three of the fourteen: the oldest head was then to be sent whole, its old files are not

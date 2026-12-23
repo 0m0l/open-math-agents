@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { solvedIds } from "../lib/solved-index.ts";
 const root = new URL("../", import.meta.url);
@@ -28,7 +28,7 @@ registerHooks({
     return next(url, ctx);
   },
 });
-const { PROBLEMS: ps, SOURCES, sourceProblems, search, prizeValue, isSolvedHere } = await import("../lib/catalog.ts");
+const { PROBLEMS: ps, META, OPEN_TOTAL, SOURCES, sourceProblems, search, prizeValue, isSolvedHere } = await import("../lib/catalog.ts");
 const { GET } = await import("../app/api/stats/route.ts");
 const cards = new URL("data/gen/cards.json", root);
 const byName = (a,b) => a.id.localeCompare(b.id);
@@ -51,6 +51,30 @@ test("cards keep fields, declaration semantics and order within every source", (
     assert.ok(p.erdos === null || typeof p.erdos === "number");
   }
   for (const src of SOURCES) assert.deepEqual(sourceProblems(src), ps.filter(p => p.source === src));
+});
+test("the numbers of every page's title and footer are the catalogue's", () => {
+  assert.deepEqual(JSON.parse(readFileSync(new URL("data/gen/site_meta.json", root), "utf8")), {
+    upstream: META.upstream, upstreamCommit: META.upstreamCommit, open: META.counts.open, openTotal: OPEN_TOTAL,
+  });
+});
+test("the root layout never loads the catalogue: a fresh isolate loads it before any request, cached pages included", () => {
+  const seen = new Set();
+  const walk = (file, via) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    assert.ok(!/^(lib\/(catalog|outcome)\.ts|data\/gen\/cards\.|content\/open_review\.json)/.test(file), `${via} imports ${file}`);
+    if (!/\.tsx?$/.test(file)) return;
+    const src = readFileSync(new URL(file, root), "utf8");
+    for (const [, name] of src.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^;"']*?\bfrom\s*)?["']([^"']+)["']/gm)) {
+      if (!/^(@\/|\.)/.test(name)) continue;
+      const path = name.startsWith("@/") ? name.slice(2) : new URL(name, new URL(file, "file:///")).pathname.slice(1);
+      const found = ["", ".ts", ".tsx"].map(x => path.split("?")[0] + x).find(x => /\.\w+$/.test(x) && existsSync(new URL(x, root)));
+      assert.ok(found, `${file}: ${name} not found`);
+      walk(found, `${via} > ${file}`);
+    }
+  };
+  walk("app/layout.tsx", "every page");
+  assert.ok(seen.size > 5, "the walk follows imports");
 });
 test("the map shows the same difficulty level as each problem page", () => {
   const { rows } = JSON.parse(readFileSync(new URL("public/map-data.json", root), "utf8"));
