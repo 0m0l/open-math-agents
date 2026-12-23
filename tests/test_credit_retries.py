@@ -59,6 +59,75 @@ class RetryRecovery(unittest.TestCase):
             subprocess.run([*cmd, "retry"], env=env, check=True)
             self.assertEqual(snapshot(), "")
 
+    def test_verdict_acknowledgment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            curl = root / "curl"
+            curl.write_text('#!/bin/sh\nprintf "%s" "$BODY"\nexit "$RC"\n')
+            curl.chmod(0o755)
+            pr, files, retry = root / "pr", root / "files", root / "retry"
+            pr.write_text('{"number":17}')
+            files.write_text('[]')
+            env = {"PATH": f"{root}:{os.environ['PATH']}", "CREDIT_PR": str(pr),
+                   "CREDIT_FILES": str(files), "MERGE_SHA": "invalid", "CREDIT_RETRY_FILE": str(retry)}
+            for body, rc, terminal in [
+                ('{"ok":true}', 18, False),  # curl received fewer bytes than promised
+                ('{"ok": true}', 0, True),
+                ('{"nested":{"ok":true}}', 0, False),
+                ('{"ok":true', 0, False),
+                ('{"ok":"true"}', 0, False),
+                ('{} {"ok":true}', 0, False),
+                ('{"error":"not_merged"}', 0, False),
+                ('{"error":"bad_request"}', 0, True),
+                ('{"ok":false,"error":"bad_request"}', 0, True),
+                ('{"error":"bad_request","metadata":{"ok":true}}', 0, True),
+                ('{"ok":true,"error":"bad_request"}', 0, False),
+                ('{"ok":"true","error":"bad_request"}', 0, False),
+                ('{"error":"bad_request"}', 18, False),
+            ]:
+                with self.subTest(body=body, rc=rc):
+                    retry.unlink(missing_ok=True)
+                    result = subprocess.run(["bash", HELPER.with_name("credit.sh"), "17"], cwd=root,
+                                            env={**env, "BODY": body, "RC": str(rc)}, capture_output=True)
+                    self.assertEqual(result.returncode == 0, terminal, result.stderr)
+                    self.assertEqual(retry.read_text() if retry.exists() else "", "" if terminal else "17\n")
+                    if terminal:
+                        answer = json.loads(body)
+                        if "error" in answer:
+                            answer = {"error": answer["error"]}
+                            self.assertNotIn(b'"ok":true', result.stdout + result.stderr)
+                        self.assertEqual(result.stdout.strip(), json.dumps(answer, separators=(",", ":")).encode())
+                    else:
+                        explanation = b'{"error":"not_merged"}\n' if body == '{"error":"not_merged"}' else b""
+                        self.assertEqual(result.stdout, explanation)
+                        if explanation:
+                            self.assertEqual(module.outcome(result, False, False), "not_merged")
+                        combined = result.stdout + result.stderr
+                        self.assertNotIn(b'"ok":true', combined)
+                        self.assertNotIn(b'"error":"', result.stderr if explanation else combined)
+
+    def test_writer_keeps_incomplete_acknowledgment_retryable(self):
+        # Exercise the actual receipt guard without a merge or service request.
+        script = HELPER.with_name("verdict_one.sh").read_text()
+        start = script.index('        if [[ -e writer-receipt.flag &&')
+        stop = script.index("\n        else", start)
+        guard = script[start:stop] + "\nelse exit 2; fi\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            credit = root / "base/tools/credit.sh"
+            credit.parent.mkdir(parents=True)
+            credit.write_text('[[ "$CREDIT_SOURCE_BLOB" == "$EXPECTED_BLOB" ]] || exit 3\n'
+                              'printf "%s\n" "$RESPONSE"\nexit "$RC"\n')
+            (root / "writer-receipt.flag").touch()
+            journal = root / "credit_attempts.log"
+            env = {**os.environ, "PR": "17", "HEAD_SHA": "a" * 40, "MERGE_SHA": "b" * 40,
+                   "INTAKE_BLOB": "c" * 40, "EXPECTED_BLOB": "c" * 40, "RESPONSE": '{"ok":true}',
+                   "CREDIT_RETRY_FILE": str(root / "credit_retry.txt")}
+            subprocess.run(["bash", "-c", guard], cwd=root, env={**env, "RC": "18"}, check=True)
+            self.assertFalse(journal.exists())
+            subprocess.run(["bash", "-c", guard], cwd=root, env={**env, "RC": "0"}, check=True)
+            self.assertEqual(journal.read_text(), f"done 17 {'a' * 40} {'b' * 40}\n")
+
     def test_initial_credit_records_a_failed_file_read(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -125,6 +194,57 @@ class RetryRecovery(unittest.TestCase):
             pull.write_text(json.dumps(pr))
             subprocess.run(cmd, cwd=root, env=env, check=True, capture_output=True)
             self.assertEqual(json.loads(posted.read_text())["mergeSha"], sha)
+
+    def test_default_credit_waits_for_github_merge_confirmation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "gh").write_text(
+                '#!/bin/sh\ncase "$2" in\n'
+                '*/pulls/17) n=$(grep -c "^pull$" "$CALLS" || :); echo pull >> "$CALLS";'
+                ' sed -n "$((n + 1))p" "$PULLS";;\n'
+                '*/commits/*) echo commit >> "$CALLS"; printf "%s\\n" "$COMMIT";;\n'
+                '*/pulls/17/files) echo files >> "$CALLS";'
+                ' echo \'[{"filename":"proofs/Demo.lean","status":"modified"}]\';;\n'
+                '*) exit 97;;\nesac\n'
+            )
+            (root / "sleep").write_text('#!/bin/sh\necho "wait:$1" >> "$CALLS"\n')
+            (root / "curl").write_text(
+                '#!/bin/sh\necho post >> "$CALLS"; cp credit.json "$POSTED"\n'
+                'if jq -e \'.merged == true\' credit.json >/dev/null; then\n'
+                '  echo \'{"ok":true}\'; else echo \'{"error":"not_merged"}\'; fi\n'
+            )
+            for name in ("gh", "sleep", "curl"):
+                (root / name).chmod(0o755)
+            pulls, posted, calls, retry = (root / name for name in ("pulls", "posted", "calls", "retry"))
+            sha = "b" * 40
+            pr = dict(number=17, base={"ref": "main"}, head={"sha": "a" * 40}, merge_commit_sha=sha,
+                      user={"login": "author"}, html_url="https://github.com/owner/repo/pull/17")
+            commit = {"sha": sha, "parents": [{"sha": "c" * 40}], "commit": {"message": "Demo proof (#17)"}}
+            env = {"PATH": f"{root}:{os.environ['PATH']}", "REPO": "owner/repo",
+                   "OMA_SITE": "https://desk.invalid", "CREDIT_RETRY_FILE": str(retry), "PULLS": str(pulls),
+                   "POSTED": str(posted), "CALLS": str(calls), "COMMIT": json.dumps(commit)}
+            for values, confirmed in (([False, False, False], False), (["true"] * 3, False),
+                                      ([True], True), ([False, False, True], True)):
+                with self.subTest(values=values):
+                    pulls.write_text("".join(json.dumps({**pr, "merged": value}) + "\n" for value in values))
+                    calls.write_text("")
+                    retry.unlink(missing_ok=True)
+                    posted.unlink(missing_ok=True)
+                    result = subprocess.run(["bash", HELPER.with_name("credit.sh"), "17"], cwd=root,
+                                            env=env, capture_output=True, text=True)
+                    expected = ["pull", "wait:4"] * (len(values) - 1) + ["pull"]
+                    if confirmed:
+                        expected += ["commit", "files", "post"]
+                    self.assertEqual(calls.read_text().splitlines(), expected, result.stdout + result.stderr)
+                    if confirmed:
+                        self.assertEqual(result.returncode, 0)
+                        self.assertFalse(retry.exists())
+                        self.assertEqual(json.loads(posted.read_text())["mergeSha"], sha)
+                    else:
+                        self.assertEqual(result.returncode, 1)
+                        self.assertEqual(retry.read_text(), "17\n")
+                        self.assertFalse(posted.exists())
+
 
     def test_default_credit_needs_the_pull_requests_own_merge_commit(self):
         # Default mode (verdict.yml, backlog_pass.sh): GitHub's merged flag follows the head commit, so a pull request
@@ -284,6 +404,34 @@ class RetryRecovery(unittest.TestCase):
                              ("theorem OMA.disproof : False := sorry\n", blob, "f" * 40))
             self.assertFalse((root / "calls").exists())
 
+    def test_intake_credit_reads_the_checked_blob_locally(self):
+        # Merger intake (tools/merger_intake.sh): a slot that did not lead the group commit has neither the merge
+        # commit nor the head, only the checked blob its review wrote (CREDIT_SOURCE_BLOB). No GitHub call.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = root / "base"
+            (base / "tools").mkdir(parents=True)
+            (base / "tools/credit.sh").write_text(HELPER.with_name("credit.sh").read_text())
+            subprocess.run(["git", "-C", str(base), "init", "-q"], check=True)
+            text = "theorem OMA.h : True := trivial\n"
+            blob = subprocess.run(["git", "-C", str(base), "hash-object", "-w", "--stdin"], input=text,
+                                  capture_output=True, text=True, check=True).stdout.strip()
+            (root / "gh").write_text("#!/bin/sh\necho called >> \"$CALLS\"\nexit 1\n")
+            (root / "curl").write_text("#!/bin/sh\ncp credit.json \"$POSTED\"\necho '{\"ok\":true}'\n")
+            for name in ("gh", "curl"):
+                (root / name).chmod(0o755)
+            (root / "pr.json").write_text(json.dumps(dict(number=17, merged=True, base={"ref": "main"},
+                head={"sha": "c" * 40}, user={"login": "author"}, html_url="https://github.com/owner/repo/pull/17")))
+            (root / "files.json").write_text('[{"filename":"proofs/Demo.lean","status":"added"}]')
+            env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "REPO": "owner/repo",
+                   "CREDIT_RETRY_FILE": os.devnull, "CREDIT_PR": str(root / "pr.json"),
+                   "CREDIT_FILES": str(root / "files.json"), "MERGE_SHA": "f" * 40, "CREDIT_SOURCE_BLOB": blob,
+                   "POSTED": str(root / "posted"), "CALLS": str(root / "calls")}
+            subprocess.run(["bash", base / "tools/credit.sh", "17"], cwd=root, env=env, check=True, capture_output=True)
+            sent = json.loads((root / "posted").read_text())
+            self.assertEqual((sent["source"], sent["sourceBlob"]), (text, blob))
+            self.assertFalse((root / "calls").exists())
+
     def test_credit_carries_the_merge_time(self):
         # The site scores a credit at its merge time (lib/points.ts pointsAtMerge), as the ledger does: a proof merged
         # just before a reclassification keeps its points even when its credit arrives after it. The merger passes the
@@ -426,6 +574,96 @@ class RetryRecovery(unittest.TestCase):
                 lookup.reset_mock()
                 module.retry(root, numbers)
                 lookup.assert_not_called()
+
+
+class BulkPolicy(unittest.TestCase):
+    def run_pass(self, control=None, *, low=False, failures=(), missing=(), stop_at=None, expire=False, exact=False):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            flag = root / "base/.github/merger-credit-retries"
+            flag.parent.mkdir(parents=True)
+            if control:
+                flag.write_text(control)
+            if low:
+                (root / "budget_low").touch()
+            numbers = [str(n).encode() for n in range(1, 501)]
+            receipts = [f"{n} {'a' * 40} {'b' * 40}".encode() for n in range(501, 508)] if exact else []
+            waiting = dict.fromkeys(numbers + receipts, 0)
+            inbox = root / "credit_retry.txt"
+            inbox.write_bytes(b"\n".join(waiting) + b"\n")
+            prepared, sizes, lookups = [], [], []
+
+            def inputs(chunk):
+                lookups.append(chunk)
+                return {n: ({"number": int(n), "merge_commit_sha": "b" * 40},
+                            [{"filename": f"proofs/{int(n)}.lean", "status": "added"}])
+                        for n in chunk if int(n) not in missing}
+
+            def run(args, **kw):
+                if args[2] == "--batch":
+                    entries = [json.loads(line) for line in Path(args[3]).read_text().splitlines()]
+                    sizes.append(len(entries))
+                    Path(args[4]).write_text("".join(json.dumps({"id": row["id"],
+                        "state": "refused" if row["item"]["pr"] in failures else "ok"}) + "\n" for row in entries))
+                    if stop_at is not None and len(prepared) >= stop_at:
+                        if expire:
+                            flag.write_text("batch 60 1000000000\n")
+                        else:
+                            (root / "budget_low").touch()
+                else:
+                    n = int(args[2]); env = kw["env"]
+                    prepared.append(n)
+                    if "CREDIT_EXPECT_HEAD" in env:
+                        self.assertEqual(env["CREDIT_EXPECT_HEAD"], "a" * 40)
+                        self.assertEqual(env["CREDIT_EXPECT_MERGE"], "b" * 40)
+                    elif lookups and args[2] in lookups[-1] and n not in missing:
+                        # The real credit.sh takes these files instead of re-reading the PR/file list via REST.
+                        self.assertEqual(json.loads(Path(env["CREDIT_PR"]).read_text())["number"], n)
+                        self.assertEqual(json.loads(Path(env["CREDIT_FILES"]).read_text())[0]["filename"], f"proofs/{n}.lean")
+                        self.assertEqual(env["MERGE_SHA"], "b" * 40)
+                    else:
+                        self.assertNotIn("CREDIT_PR", env)
+                    Path(env["CREDIT_PREPARE"]).write_text(json.dumps({"pr": n}))
+                return subprocess.CompletedProcess(args, 0, stdout=b'{"prepared":true}')
+
+            with mock.patch.dict(os.environ, {"OMA_CREDIT_BATCH": "1", "CREDIT_RETRY_FILE": str(inbox)}), \
+                    mock.patch.object(module, "batch_inputs", side_effect=inputs), \
+                    mock.patch.object(module.subprocess, "run", side_effect=run), mock.patch.object(module.time, "sleep"):
+                module.retry(root, waiting)
+                pending = set(module.pending(root))
+            return prepared, sizes, lookups, pending
+
+    def test_bulk_cap_budget_low_expiry_and_graphql_reuse_match_single_policy(self):
+        for control, low, count, lookups in [(None, False, 30, 0), ("batch 30 4102444800", False, 30, 3),
+                ("batch 60 4102444800", False, 60, 6), ("batch 60 4102444800", True, 30, 0),
+                ("batch 60 1000000000", False, 30, 0)]:
+            with self.subTest(control=control, low=low):
+                prepared, sizes, reads, _ = self.run_pass(control, low=low)
+                self.assertEqual(prepared, list(range(1, count + 1)))
+                self.assertEqual(len(reads), lookups)
+                self.assertEqual(sizes[:3], [10] * 3)
+                self.assertTrue(all(size == 1 for size in sizes[3:]))
+
+    def test_bulk_extra_attempts_need_24_successes_and_stop_on_first_failure_or_missing_input(self):
+        for failures, missing, count in [(range(1, 8), (), 30), (range(1, 7), (), 60),
+                                        ((32,), (), 32), ((), (31,), 30), ((), (8,), 60)]:
+            with self.subTest(failures=failures, missing=missing):
+                prepared, _, _, _ = self.run_pass("batch 60 4102444800", failures=failures, missing=missing)
+                self.assertEqual(len(prepared), count)
+
+    def test_bulk_rechecks_budget_and_expiry_during_pass(self):
+        for expire in [False, True]:
+            for stop_at in [30, 31]:
+                with self.subTest(expire=expire, stop_at=stop_at):
+                    prepared, _, _, _ = self.run_pass("batch 60 4102444800", stop_at=stop_at, expire=expire)
+                    self.assertEqual(len(prepared), stop_at)
+
+    def test_bulk_reserves_only_five_exact_receipts_within_the_same_total_cap(self):
+        prepared, _, reads, pending = self.run_pass("batch 30 4102444800", exact=True, failures=(501,))
+        self.assertEqual(prepared, list(range(501, 506)) + list(range(1, 26)))
+        self.assertEqual([int(n) for chunk in reads for n in chunk], list(range(1, 26)))
+        self.assertIn(f"501 {'a' * 40} {'b' * 40}".encode(), pending)
+        self.assertNotIn(f"502 {'a' * 40} {'b' * 40}".encode(), pending)
 
 
 class CarriedTries(unittest.TestCase):

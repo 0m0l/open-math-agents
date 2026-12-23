@@ -2,3 +2,18 @@
 # check is unchanged. Add a line only when a submitter shows the smallest form of the proof is larger than the cap.
 tarski-finite-basis-semigroups 2048   # Abel Czupor, 28 Nov 2026: smallest verified form is 998 KiB
 grid-prime-labeling 1024   # requested to the owner, 1 Dec 2026: verified direct proof is 632 KiB with comments stripped
+oeis-a003313 1024   # Knuth-Stolarsky: the dependency-selected Lean declarations occupy over 700 KiB
+Erdos424.erdos_424.variants.exact_density.R3.H1 1300   # chenran818, 14 Dec 2026: verified step proof is 1289 KiB (Dominik-O22/erdos424-density, Apache-2.0)
+opg-goldbergs-conjecture.R2.H1 1024   # Goldberg-Seymour noBad_all port (jtraverso, Apache-2.0): smallest verified form 965 KiB
+wp-goldberg-seymour-conjecture.R2.H1 1024   # same proof, same 965 KiB file
+opg-seymours-r-graph-conjecture.R2.H1 1024   # same proof, same 965 KiB file
+Erdos66.erdos_66 1024   # Chengyi Fang (PALOMAR-2026-12-14-000045), flattened author port, 898 KiB
+Erdos1201.erdos_1201.R2.H2 1024   # miraleung/formal-conjectures-proofs (PALOMAR-2026-12-12-000012), flattened step proof, 912 KiB
+Arxiv.2406.10319.pittel_hyperbola_threshold 704   # mjkang-estrella (#280246), port of skyho0526/pittel-hyperbola @ b8f48b0, 692 KiB
+Green55.green_55 1152   # mjkang-estrella (#280246), port of miraleung/formal-conjectures-proofs @ 685fd78 (green-55), 1127 KiB
+Erdos743.erdos_743.variants.almost_linear_degree 2560   # wcwishson (#279556), single-file proof, 2550 KiB
+FermatCatalanConjecture.fermat_catalan 2560   # jsbls (#278537), single-file adaptation of openai/math @ 2c4c41b (abc), with attribution, 2509 KiB
+wp-hadwiger-conjecture.R1.H2.R1.H1 1024   # barangaroo (#180012), single-file step proof, 805 KiB (Lean v4.33.1, ~40 s)
+arxiv-2609.07551 1283   # tharunekam (#226104), single-file proof, 1283 KiB (Lean 4.33.1, 13m14s)
+Green97.green_97 2048   # RiverMint78 (#263709), single-file proof, 1345 KiB (Lean 4.33.1, 256.4 s)
+mo-232009 2048   # Valdemar1703 (#278412), single-file disproof, 1591 KiB (Lean 4.33.1, 10m16s)

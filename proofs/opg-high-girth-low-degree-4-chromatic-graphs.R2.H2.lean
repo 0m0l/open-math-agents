@@ -118,9 +118,6 @@ private def bump {V : Type} (G : SimpleGraph V) : SimpleGraph (V × Bool) where
     intro a h
     exact h.elim (fun h => G.irrefl h.1) (fun h => h.2.1 rfl)⟩
 
-private lemma bump_layers {V : Type} (G : SimpleGraph V) :
-    layers G ≤ bump G := fun _ _ h => Or.inl h
-
 private lemma bump_degree {V : Type} [Finite V] (G : SimpleGraph V) (a : V × Bool) :
     Nat.card ((bump G).neighborSet a) =
       Nat.card (G.neighborSet a.1) + if Nat.card (G.neighborSet a.1) < 4 then 1 else 0 := by
@@ -195,7 +192,7 @@ private theorem initial {V : Type} [Finite V] (G : SimpleGraph V) (g : ℕ)
     refine ⟨W × Bool, inferInstance, layers P, bump F, ?_, hPg.trans (layers_girth P),
       bump_color hFc, ⟨(layerIn P false).comp f⟩, ?_⟩
     · intro a b hab
-      exact bump_layers F ⟨hPF hab.1, hab.2⟩
+      exact Or.inl ⟨hPF hab.1, hab.2⟩
     · intro v
       rw [bump_degree]
       have hv := hF v.1
@@ -237,17 +234,8 @@ private lemma volt_adj {V : Type} {P F : SimpleGraph V}
     · exact (h.2 e).1 he
     · exact (h.2 e).2 he
   · rintro ⟨hab, heq⟩
-    refine ⟨hab, fun e => ⟨fun he => ?_, fun he => ?_⟩⟩
-    · have h := congrArg (fun z : V × (marks P F → Bool) => z.2 e) heq
-      simpa [voltNext, he] using h
-    · have h := congrArg (fun z : V × (marks P F → Bool) => z.2 e) heq
-      simpa [voltNext, he] using h
-
-private lemma volt_local {V : Type} {P F : SimpleGraph V}
-    {a b d : V × (marks P F → Bool)}
-    (ha : (volt P F).Adj b a) (hd : (volt P F).Adj b d)
-    (he : voltProj P F a = voltProj P F d) : a = d :=
-  (volt_adj.mp ha).2.trans (by rw [show a.1 = d.1 from he]; exact (volt_adj.mp hd).2.symm)
+    refine ⟨hab, fun e => ⟨fun he => ?_, fun he => ?_⟩⟩ <;>
+    simpa [voltNext, he] using congrArg (fun z : V × (marks P F → Bool) => z.2 e) heq
 
 private lemma volt_degree {V : Type} (P F : SimpleGraph V) (a : V × (marks P F → Bool)) :
     Nat.card ((volt P F).neighborSet a) = Nat.card (F.neighborSet a.1) := by
@@ -265,11 +253,6 @@ private lemma layers_volt {V : Type} {P F : SimpleGraph V} (hPF : P ≤ F) :
   refine ⟨hPF h.1, fun e => ⟨fun he => ?_, fun _ => ?_⟩⟩
   · exact (e.2.2 (he ▸ P.mem_edgeSet.mpr h.1)).elim
   · rw [h.2]
-
-private lemma volt_color {V : Type} (P F : SimpleGraph V) (hc : F.Colorable 4) :
-    (volt P F).Colorable 4 := by
-  obtain ⟨c⟩ := hc
-  exact ⟨Coloring.mk (fun v => c v.1) (fun h => c.valid h.1)⟩
 
 private lemma xor_cons {α : Type} [DecidableEq α] (b : Bool) (x y : α) (l : List α) :
     Bool.xor (if y = x then !b else b) (decide (l.count y % 2 = 1)) =
@@ -307,7 +290,7 @@ private lemma volt_girth {V : Type} {P F : SimpleGraph V} {d : ℕ}
   have length_eq : r.length = w.length := Walk.length_map _ _
   have hn : 0 < r.length := by have := hw.three_le_length; omega
   have hc : List.IsChain (· ≠ ·) r.edges :=
-    chain_projection (voltProj P F) (fun ha hd he => volt_local ha hd he) w hw.isTrail.edges_nodup.isChain
+    chain_projection (voltProj P F) (fun {a _ d} ha hd he => (volt_adj.mp ha).2.trans (by rw [show a.1 = d.1 from he]; exact (volt_adj.mp hd).2.symm)) w hw.isTrail.edges_nodup.isChain
   have hcard : r.edges.toFinset.card ≤ r.length := by
     simpa using r.edges.toFinset_card_le
   by_cases hp : ∀ e ∈ r.edges, e ∈ P.edgeSet
@@ -338,38 +321,30 @@ private lemma volt_girth {V : Type} {P F : SimpleGraph V} {d : ℕ}
     have hd' : d ≤ r.edges.toFinset.card := by exact_mod_cast hd
     exact_mod_cast (show d+1 ≤ w.length by omega)
 
-private theorem raiseGirth {V : Type} (G : SimpleGraph V) (g : ℕ) :
-    ∀ d : ℕ, d ≤ g → ∀ (W : Type) [Fintype W] (P F : SimpleGraph W),
+private theorem raiseGirth {V : Type} (G : SimpleGraph V) (g k : ℕ) :
+    ∀ d : ℕ, d + k = g → ∀ (W : Type) [Fintype W] (P F : SimpleGraph W),
       P ≤ F → (g : ℕ∞) ≤ P.egirth → (d : ℕ∞) ≤ F.egirth → F.Colorable 4 →
       (∀ w, Nat.card (F.neighborSet w) = 4) → Nonempty (G →g P) →
       ∃ (X : Type) (_ : Fintype X) (K : SimpleGraph X) (_ : DecidableRel K.Adj),
         K.IsRegularOfDegree 4 ∧ (g : ℕ∞) ≤ K.egirth ∧ K.Colorable 4 ∧ Nonempty (G →g K) := by
   classical
-  have build : ∀ k : ℕ, ∀ (d : ℕ), d + k = g →
-      ∀ (W : Type) [Fintype W] (P F : SimpleGraph W),
-      P ≤ F → (g : ℕ∞) ≤ P.egirth → (d : ℕ∞) ≤ F.egirth → F.Colorable 4 →
-      (∀ w, Nat.card (F.neighborSet w) = 4) → Nonempty (G →g P) →
-      ∃ (X : Type) (_ : Fintype X) (K : SimpleGraph X) (_ : DecidableRel K.Adj),
-        K.IsRegularOfDegree 4 ∧ (g : ℕ∞) ≤ K.egirth ∧ K.Colorable 4 ∧ Nonempty (G →g K) := by
-    intro k
-    induction k with
-    | zero =>
-      intro d hd W inst P F hPF hP hF hc hdeg ⟨f⟩
-      have de : d = g := by omega
-      refine ⟨W, inst, F, Classical.decRel _, ?_, de ▸ hF, hc, ⟨(Hom.ofLE hPF).comp f⟩⟩
-      intro w
-      rw [← card_neighborSet_eq_degree, ← Nat.card_eq_fintype_card]
-      exact hdeg w
-    | succ k ih =>
-      intro d hd W inst P F hPF hP hF hc hdeg ⟨f⟩
-      have hnext : ((d+1 : ℕ) : ℕ∞) ≤ (volt P F).egirth :=
-        volt_girth ((by exact_mod_cast (show d+1 ≤ g by omega) : ((d+1 : ℕ) : ℕ∞) ≤ g).trans hP) hF
-      let _ : Fintype (marks P F) := Fintype.ofFinite _
-      exact ih (d+1) (by omega) (W × (marks P F → Bool)) (layers P) (volt P F)
-        (layers_volt hPF) (hP.trans (layers_girth P)) hnext (volt_color P F hc)
-        (fun a => (volt_degree P F a).trans (hdeg a.1)) ⟨(layerIn P (fun _ => false)).comp f⟩
-  intro d hd W inst P F hPF hP hF hc hdeg hmap
-  exact build (g-d) d (by omega) W P F hPF hP hF hc hdeg hmap
+  induction k with
+  | zero =>
+    intro d hd W inst P F hPF hP hF hc hdeg ⟨f⟩
+    have de : d = g := by omega
+    refine ⟨W, inst, F, Classical.decRel _, ?_, de ▸ hF, hc, ⟨(Hom.ofLE hPF).comp f⟩⟩
+    intro w
+    rw [← card_neighborSet_eq_degree, ← Nat.card_eq_fintype_card]
+    exact hdeg w
+  | succ k ih =>
+    intro d hd W inst P F hPF hP hF hc hdeg ⟨f⟩
+    have hnext : ((d+1 : ℕ) : ℕ∞) ≤ (volt P F).egirth :=
+      volt_girth ((by exact_mod_cast (show d+1 ≤ g by omega) : ((d+1 : ℕ) : ℕ∞) ≤ g).trans hP) hF
+    let _ : Fintype (marks P F) := Fintype.ofFinite _
+    exact ih (d+1) (by omega) (W × (marks P F → Bool)) (layers P) (volt P F)
+      (layers_volt hPF) (hP.trans (layers_girth P)) hnext
+      (Nonempty.elim hc fun c => ⟨Coloring.mk (fun v => c v.1) fun h => c.valid h.1⟩)
+      (fun a => (volt_degree P F a).trans (hdeg a.1)) ⟨(layerIn P (fun _ => false)).comp f⟩
 
 end OMAQuartic
 
@@ -379,5 +354,5 @@ theorem OMA.solution : OMA.R_opg_high_girth_low_degree_4_chromatic_graphs_R2.H2 
   obtain ⟨W, inst, P, F, hPF, hP, hFcol, hmap, hdeg⟩ :=
     OMAQuartic.initial G g hmax hg hcol 4 (le_refl 4)
   let _ : Fintype W := inst
-  exact OMAQuartic.raiseGirth G g 0 (Nat.zero_le g) W P F hPF hP (by simp) hFcol
+  exact OMAQuartic.raiseGirth G g g 0 g.zero_add W P F hPF hP (by simp) hFcol
     (fun v => le_antisymm (hdeg v).2 (hdeg v).1) hmap

@@ -2,25 +2,21 @@ import FormalConjectures.ErdosProblems.«539»
 
 /-! Uses `w = ⌈n^(1/3)⌉` and the smooth-number lattice `2^x * 3^(w^2 - x + j)` (`x ≤ w^2, j < w`):
 all pairwise cofactors `a / gcd(a, b)` fall into three small exponent boxes of total size
-`≤ 3 w^2 + w + 1 = O(n^(2/3))`. -/
+`≤ 3 w^2 + w + 1 = O(n^(2/3))`. Shortened from the proof by shenxicao (#145526): the cofactor formula now splits
+off the common factor `2^min * 3^min` instead of computing the gcd prime by prime. -/
 
 open Finset Filter Erdos539
 
 theorem OMA.solution : type_of% @Erdos539.erdos_539.variants.isBigO_sq_cube_root := by
+  have s (x y x' y' : ℕ) : 2 ^ x * 3 ^ y = 2 ^ (x - x') * 3 ^ (y - y') * (2 ^ min x x' * 3 ^ min y y') := by
+    rw [mul_mul_mul_comm, ← pow_add, ← pow_add]
+    congr <;> omega
   have cof (x y x' y' : ℕ) :
-      (2 ^ x * 3 ^ y) / Nat.gcd (2 ^ x * 3 ^ y) (2 ^ x' * 3 ^ y') = 2 ^ (x - x') * 3 ^ (y - y') := by
-    have gp (p a b : ℕ) : Nat.gcd (p ^ a) (p ^ b) = p ^ min a b := by
-      rcases le_total a b with h | h
-      · rw [min_eq_left h, Nat.gcd_eq_left (pow_dvd_pow p h)]
-      · rw [min_eq_right h, Nat.gcd_eq_right (pow_dvd_pow p h)]
-    have cop (a b : ℕ) : Nat.Coprime (2 ^ a) (3 ^ b) := Nat.Coprime.pow a b (by decide)
-    have hg : Nat.gcd (2 ^ x * 3 ^ y) (2 ^ x' * 3 ^ y') = 2 ^ min x x' * 3 ^ min y y' := by
-      rw [Nat.Coprime.gcd_mul _ (cop x' y'), (cop x' y).symm.gcd_mul_right_cancel,
-        mul_comm (2 ^ x), (cop x y').gcd_mul_right_cancel, gp, gp]
-    rw [hg]; apply Nat.div_eq_of_eq_mul_left (by positivity)
-    conv_lhs => rw [show x = x - x' + min x x' by omega, show y = y - y' + min y y' by omega]
-    rw [pow_add, pow_add]; ring
-  refine Asymptotics.IsBigO.of_bound 15 ?_
+      (2 ^ x * 3 ^ y) / (2 ^ x * 3 ^ y).gcd (2 ^ x' * 3 ^ y') = 2 ^ (x - x') * 3 ^ (y - y') := by
+    rw [s x y x' y', s x' y' x y, min_comm x', min_comm y', Nat.gcd_mul_right, Nat.Coprime.gcd_eq_one, one_mul,
+      Nat.mul_div_cancel _ (by positivity)]
+    obtain h | h := le_total x x' <;> obtain g | g := le_total y y' <;> simp [h, g] <;> exact .pow _ _ (by decide)
+  refine .of_bound 15 ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
   let t : ℝ := (n : ℝ) ^ ((1 : ℝ) / 3)
   have t1 : 1 ≤ t := Real.one_le_rpow (by exact_mod_cast hn) (by norm_num)

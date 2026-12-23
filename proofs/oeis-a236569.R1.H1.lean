@@ -1,220 +1,222 @@
 import OMAReductions.R_oeis_a236569_R1
-import Mathlib
 
-/-! Step H1 of oeis-a236569.R1: for `2 < n ≤ 3000` some prime `p < 2 n` has `prime(p + 2) + 2` and
-`2 n - p` prime, so the first such `p` (the value `a n`) is positive.
-For each `n` the file lists such a `p` (found by a computer search). The first 1623 primes are
-certified as `Nat.nth Nat.Prime` values by a chain check (trial division `isPB` ↔ `Nat.Prime` via
-`Nat.prime_def_le_sqrt`; `Nat.count_add`, `Nat.nth_count`); other primality facts use `isPB`. -/
+-- Step oeis-a236569.R1.H1: hypothesis H1 of reduction oeis-a236569.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 2 < n → n ≤ 3000 → 0 < a n
+-- Method: for each n with 2 < n ≤ 3000 some p in the 22-element list `ws` (all at most 1621) has p < 2n and 2n - p prime;
+-- `okn` searches `ws` for such a p and is checked for all n in 15 chunks with `decide +kernel`. Every p in `ws` is a
+-- term of A236568: p is prime and prime(p+2) + 2 is prime, where prime(p+2) = `Nat.nth Nat.Prime (p + 1)` (at most 13721)
+-- is pinned by counting primes with trial division (`cnt`, over ranges of at most 2000 between checkpoints) and
+-- `Nat.nth_count`. Such a p lies in the filtered list defining a n, so that list is nonempty and its head is a prime,
+-- hence positive. The trial-division test and the prime-count pinning are adapted from @mkahugu's earlier proofs.
 
 namespace OMA.A236569H1
 
 open OMA.S_oeis_a236569
 
-def isPB (n : ℕ) : Bool :=
-  decide (2 ≤ n) && (List.range' 2 (Nat.sqrt n - 1)).all (fun d => n % d != 0)
+/-- Trial division: `td n fuel d` is `true` when no `k` with `d ≤ k < d + fuel` and `k * k ≤ n` divides `n`. -/
+def td (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => n < d * d || (n % d != 0 && td n fuel (d + 1))
 
-theorem isPB_iff (n : ℕ) : isPB n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt]
-  simp only [isPB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
-    bne_iff_ne, ne_eq]
-  constructor
-  · rintro ⟨h2, h⟩
-    exact ⟨h2, fun m hm hms hdvd => h m ⟨hm, by omega⟩ (Nat.mod_eq_zero_of_dvd hdvd)⟩
-  · rintro ⟨h2, h⟩
-    exact ⟨h2, fun m ⟨hm, hm2⟩ hmod => h m hm (by omega) (Nat.dvd_of_mod_eq_zero hmod)⟩
+/-- Primality by trial division up to the square root. -/
+def isPr (n : ℕ) : Bool := 2 ≤ n && td n n 2
 
-def gapOk (a b : ℕ) : Bool :=
-  decide (a < b) && isPB b && (List.range' (a + 1) (b - a - 1)).all (fun k => !isPB k)
+theorem td_sound (n : ℕ) : ∀ fuel d, td n fuel d = true →
+    ∀ k, d ≤ k → k * k ≤ n → k < d + fuel → n % k ≠ 0 := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _ k _ _ h3; omega
+  | succ f ih =>
+    intro d h k hk hkk hkf
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · exact absurd (le_trans (Nat.mul_le_mul hk hk) hkk) (by omega)
+    · rcases Nat.eq_or_lt_of_le hk with rfl | hlt
+      · exact h1
+      · exact ih (d + 1) h2 k hlt hkk (by omega)
 
-theorem gap_sound (a b : ℕ) (ha : a.Prime) (h : gapOk a b = true) :
-    b.Prime ∧ Nat.count Nat.Prime b = Nat.count Nat.Prime a + 1 := by
-  simp only [gapOk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
-    Bool.not_eq_true'] at h
-  obtain ⟨⟨hab, hb⟩, hgap⟩ := h
-  refine ⟨(isPB_iff b).mp hb, ?_⟩
-  have hc := Nat.count_add (p := Nat.Prime) (a + 1) (b - a - 1)
-  rw [show a + 1 + (b - a - 1) = b by omega, Nat.count_succ, if_pos ha] at hc
-  have h0 : Nat.count (fun k => Nat.Prime (a + 1 + k)) (b - a - 1) = 0 := by
-    rw [Nat.count_eq_card_filter_range, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro x hx hp
-    have := hgap (a + 1 + x) ⟨by omega, by simp at hx; omega⟩
-    rw [(isPB_iff _).mpr hp] at this
-    exact Bool.noConfusion this
-  omega
+/-- Soundness of trial division, via `Nat.minFac_sq_le_self`. -/
+theorem isPr_sound {n : ℕ} (h : isPr n = true) : n.Prime := by
+  simp only [isPr, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, ht⟩ := h
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hm : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+  have hkk : n.minFac * n.minFac ≤ n := by nlinarith [hsq]
+  exact td_sound n n 2 ht n.minFac hm hkk (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
 
-def chain : ℕ → List ℕ → Bool
-  | _, [] => true
-  | a, b :: bs => gapOk a b && chain b bs
+theorem td_complete {n : ℕ} (hp : n.Prime) : ∀ fuel d, 2 ≤ d → td n fuel d = true := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _; rfl
+  | succ f ih =>
+    intro d hd
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq]
+    by_cases hlt : n < d * d
+    · exact Or.inl hlt
+    · refine Or.inr ⟨fun h0 => ?_, ih (d + 1) (by omega)⟩
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h
+      · omega
+      · subst h; nlinarith
 
-theorem chain_sound : ∀ (bs : List ℕ) (a i : ℕ), a.Prime → Nat.count Nat.Prime a = i →
-    chain a bs = true → ∀ j, j < bs.length → Nat.nth Nat.Prime (i + 1 + j) = bs.getD j 0 := by
-  intro bs
-  induction bs with
-  | nil => intro a i _ _ _ j hj; simp at hj
-  | cons b bs ih =>
-    intro a i ha hc h j hj
-    simp only [chain, Bool.and_eq_true] at h
-    obtain ⟨hb, hcb⟩ := gap_sound a b ha h.1
-    rcases j with _ | j
-    · simp only [List.getD_cons_zero, Nat.add_zero]
-      rw [← hc, ← hcb]
-      exact Nat.nth_count hb
-    · simp only [List.getD_cons_succ]
-      rw [show i + 1 + (j + 1) = (i + 1) + 1 + j by omega]
-      exact ih b (i + 1) hb (by omega) h.2 j (by simp at hj; omega)
+theorem isPr_iff (n : ℕ) : isPr n = true ↔ n.Prime :=
+  ⟨isPr_sound, fun hp => by simp [isPr, hp.two_le, td_complete hp n 2 le_rfl]⟩
 
-theorem count_two : Nat.count Nat.Prime 2 = 0 := by
-  rw [Nat.count_succ, Nat.count_succ, Nat.count_zero]
-  simp [Nat.not_prime_zero, Nat.not_prime_one]
+/-- `cnt a l` counts the `j < l` with `isPr (a + j)`. -/
+def cnt (a : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | l + 1 => cnt a l + if isPr (a + l) then 1 else 0
 
+theorem cnt_eq (a : ℕ) : ∀ l, cnt a l = Nat.count (fun j => Nat.Prime (a + j)) l
+  | 0 => by simp [cnt]
+  | l + 1 => by
+    rw [Nat.count_succ, cnt, cnt_eq a l]
+    by_cases h : (a + l).Prime <;> simp [h, isPr_iff]
 
-set_option maxRecDepth 100000 in
-def ps : List ℕ :=
-  [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167, 3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301, 3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413, 3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583, 3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797, 3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057, 4073, 4079, 4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211, 4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337, 4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409, 4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481, 4483, 4493, 4507, 4513, 4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751, 4759, 4783, 4787, 4789, 4793, 4799, 4801, 4813, 4817, 4831, 4861, 4871, 4877, 4889, 4903, 4909, 4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119, 5147, 5153, 5167, 5171, 5179, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279, 5281, 5297, 5303, 5309, 5323, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443, 5449, 5471, 5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5563, 5569, 5573, 5581, 5591, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693, 5701, 5711, 5717, 5737, 5741, 5743, 5749, 5779, 5783, 5791, 5801, 5807, 5813, 5821, 5827, 5839, 5843, 5849, 5851, 5857, 5861, 5867, 5869, 5879, 5881, 5897, 5903, 5923, 5927, 5939, 5953, 5981, 5987, 6007, 6011, 6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079, 6089, 6091, 6101, 6113, 6121, 6131, 6133, 6143, 6151, 6163, 6173, 6197, 6199, 6203, 6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271, 6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329, 6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379, 6389, 6397, 6421, 6427, 6449, 6451, 6469, 6473, 6481, 6491, 6521, 6529, 6547, 6551, 6553, 6563, 6569, 6571, 6577, 6581, 6599, 6607, 6619, 6637, 6653, 6659, 6661, 6673, 6679, 6689, 6691, 6701, 6703, 6709, 6719, 6733, 6737, 6761, 6763, 6779, 6781, 6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841, 6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911, 6917, 6947, 6949, 6959, 6961, 6967, 6971, 6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7039, 7043, 7057, 7069, 7079, 7103, 7109, 7121, 7127, 7129, 7151, 7159, 7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229, 7237, 7243, 7247, 7253, 7283, 7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351, 7369, 7393, 7411, 7417, 7433, 7451, 7457, 7459, 7477, 7481, 7487, 7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549, 7559, 7561, 7573, 7577, 7583, 7589, 7591, 7603, 7607, 7621, 7639, 7643, 7649, 7669, 7673, 7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7741, 7753, 7757, 7759, 7789, 7793, 7817, 7823, 7829, 7841, 7853, 7867, 7873, 7877, 7879, 7883, 7901, 7907, 7919, 7927, 7933, 7937, 7949, 7951, 7963, 7993, 8009, 8011, 8017, 8039, 8053, 8059, 8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123, 8147, 8161, 8167, 8171, 8179, 8191, 8209, 8219, 8221, 8231, 8233, 8237, 8243, 8263, 8269, 8273, 8287, 8291, 8293, 8297, 8311, 8317, 8329, 8353, 8363, 8369, 8377, 8387, 8389, 8419, 8423, 8429, 8431, 8443, 8447, 8461, 8467, 8501, 8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573, 8581, 8597, 8599, 8609, 8623, 8627, 8629, 8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699, 8707, 8713, 8719, 8731, 8737, 8741, 8747, 8753, 8761, 8779, 8783, 8803, 8807, 8819, 8821, 8831, 8837, 8839, 8849, 8861, 8863, 8867, 8887, 8893, 8923, 8929, 8933, 8941, 8951, 8963, 8969, 8971, 8999, 9001, 9007, 9011, 9013, 9029, 9041, 9043, 9049, 9059, 9067, 9091, 9103, 9109, 9127, 9133, 9137, 9151, 9157, 9161, 9173, 9181, 9187, 9199, 9203, 9209, 9221, 9227, 9239, 9241, 9257, 9277, 9281, 9283, 9293, 9311, 9319, 9323, 9337, 9341, 9343, 9349, 9371, 9377, 9391, 9397, 9403, 9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467, 9473, 9479, 9491, 9497, 9511, 9521, 9533, 9539, 9547, 9551, 9587, 9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661, 9677, 9679, 9689, 9697, 9719, 9721, 9733, 9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791, 9803, 9811, 9817, 9829, 9833, 9839, 9851, 9857, 9859, 9871, 9883, 9887, 9901, 9907, 9923, 9929, 9931, 9941, 9949, 9967, 9973, 10007, 10009, 10037, 10039, 10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111, 10133, 10139, 10141, 10151, 10159, 10163, 10169, 10177, 10181, 10193, 10211, 10223, 10243, 10247, 10253, 10259, 10267, 10271, 10273, 10289, 10301, 10303, 10313, 10321, 10331, 10333, 10337, 10343, 10357, 10369, 10391, 10399, 10427, 10429, 10433, 10453, 10457, 10459, 10463, 10477, 10487, 10499, 10501, 10513, 10529, 10531, 10559, 10567, 10589, 10597, 10601, 10607, 10613, 10627, 10631, 10639, 10651, 10657, 10663, 10667, 10687, 10691, 10709, 10711, 10723, 10729, 10733, 10739, 10753, 10771, 10781, 10789, 10799, 10831, 10837, 10847, 10853, 10859, 10861, 10867, 10883, 10889, 10891, 10903, 10909, 10937, 10939, 10949, 10957, 10973, 10979, 10987, 10993, 11003, 11027, 11047, 11057, 11059, 11069, 11071, 11083, 11087, 11093, 11113, 11117, 11119, 11131, 11149, 11159, 11161, 11171, 11173, 11177, 11197, 11213, 11239, 11243, 11251, 11257, 11261, 11273, 11279, 11287, 11299, 11311, 11317, 11321, 11329, 11351, 11353, 11369, 11383, 11393, 11399, 11411, 11423, 11437, 11443, 11447, 11467, 11471, 11483, 11489, 11491, 11497, 11503, 11519, 11527, 11549, 11551, 11579, 11587, 11593, 11597, 11617, 11621, 11633, 11657, 11677, 11681, 11689, 11699, 11701, 11717, 11719, 11731, 11743, 11777, 11779, 11783, 11789, 11801, 11807, 11813, 11821, 11827, 11831, 11833, 11839, 11863, 11867, 11887, 11897, 11903, 11909, 11923, 11927, 11933, 11939, 11941, 11953, 11959, 11969, 11971, 11981, 11987, 12007, 12011, 12037, 12041, 12043, 12049, 12071, 12073, 12097, 12101, 12107, 12109, 12113, 12119, 12143, 12149, 12157, 12161, 12163, 12197, 12203, 12211, 12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281, 12289, 12301, 12323, 12329, 12343, 12347, 12373, 12377, 12379, 12391, 12401, 12409, 12413, 12421, 12433, 12437, 12451, 12457, 12473, 12479, 12487, 12491, 12497, 12503, 12511, 12517, 12527, 12539, 12541, 12547, 12553, 12569, 12577, 12583, 12589, 12601, 12611, 12613, 12619, 12637, 12641, 12647, 12653, 12659, 12671, 12689, 12697, 12703, 12713, 12721, 12739, 12743, 12757, 12763, 12781, 12791, 12799, 12809, 12821, 12823, 12829, 12841, 12853, 12889, 12893, 12899, 12907, 12911, 12917, 12919, 12923, 12941, 12953, 12959, 12967, 12973, 12979, 12983, 13001, 13003, 13007, 13009, 13033, 13037, 13043, 13049, 13063, 13093, 13099, 13103, 13109, 13121, 13127, 13147, 13151, 13159, 13163, 13171, 13177, 13183, 13187, 13217, 13219, 13229, 13241, 13249, 13259, 13267, 13291, 13297, 13309, 13313, 13327, 13331, 13337, 13339, 13367, 13381, 13397, 13399, 13411, 13417, 13421, 13441, 13451, 13457, 13463, 13469, 13477, 13487, 13499, 13513, 13523, 13537, 13553, 13567, 13577, 13591, 13597, 13613, 13619, 13627, 13633, 13649, 13669, 13679, 13681, 13687, 13691, 13693, 13697, 13709, 13711, 13721]
+/-- Extends a prime count over the range `[a, a + l)`. -/
+theorem step {a c l d x e : ℕ} (h : Nat.count Nat.Prime a = c) (h2 : cnt a l = d) (hx : a + l = x)
+    (he : c + d = e) : Nat.count Nat.Prime x = e := by
+  rw [← hx, ← he, Nat.count_add, h, ← h2, cnt_eq]
 
-set_option maxRecDepth 100000 in
-theorem ps_len : ps.length = 1622 := rfl
+theorem c0 : Nat.count Nat.Prime 0 = 0 := Nat.count_zero _
+theorem c1 : Nat.count Nat.Prime 11 = 4 := step (l := 11) (d := 4) c0 (by decide +kernel) rfl rfl
+theorem c2 : Nat.count Nat.Prime 17 = 6 := step (l := 6) (d := 2) c1 (by decide +kernel) rfl rfl
+theorem c3 : Nat.count Nat.Prime 41 = 12 := step (l := 24) (d := 6) c2 (by decide +kernel) rfl rfl
+theorem c4 : Nat.count Nat.Prime 137 = 32 := step (l := 96) (d := 20) c3 (by decide +kernel) rfl rfl
+theorem c5 : Nat.count Nat.Prime 197 = 44 := step (l := 60) (d := 12) c4 (by decide +kernel) rfl rfl
+theorem c6 : Nat.count Nat.Prime 227 = 48 := step (l := 30) (d := 4) c5 (by decide +kernel) rfl rfl
+theorem c7 : Nat.count Nat.Prime 347 = 68 := step (l := 120) (d := 20) c6 (by decide +kernel) rfl rfl
+theorem c8 : Nat.count Nat.Prime 419 = 80 := step (l := 72) (d := 12) c7 (by decide +kernel) rfl rfl
+theorem c9 : Nat.count Nat.Prime 599 = 108 := step (l := 180) (d := 28) c8 (by decide +kernel) rfl rfl
+theorem c10 : Nat.count Nat.Prime 1229 = 200 := step (l := 630) (d := 92) c9 (by decide +kernel) rfl rfl
+theorem c11 : Nat.count Nat.Prime 1427 = 224 := step (l := 198) (d := 24) c10 (by decide +kernel) rfl rfl
+theorem c12 : Nat.count Nat.Prime 2081 = 312 := step (l := 654) (d := 88) c11 (by decide +kernel) rfl rfl
+theorem c13 : Nat.count Nat.Prime 2087 = 314 := step (l := 6) (d := 2) c12 (by decide +kernel) rfl rfl
+theorem c14 : Nat.count Nat.Prime 3299 = 462 := step (l := 1212) (d := 148) c13 (by decide +kernel) rfl rfl
+theorem c15 : Nat.count Nat.Prime 4229 = 578 := step (l := 930) (d := 116) c14 (by decide +kernel) rfl rfl
+theorem c16 : Nat.count Nat.Prime 4421 = 600 := step (l := 192) (d := 22) c15 (by decide +kernel) rfl rfl
+theorem c17 : Nat.count Nat.Prime 5519 = 728 := step (l := 1098) (d := 128) c16 (by decide +kernel) rfl rfl
+theorem c18 : Nat.count Nat.Prime 5657 = 744 := step (l := 138) (d := 16) c17 (by decide +kernel) rfl rfl
+theorem c19 : Nat.count Nat.Prime 7657 = 971 := step (l := 2000) (d := 227) c18 (by decide +kernel) rfl rfl
+theorem c20 : Nat.count Nat.Prime 9657 = 1192 := step (l := 2000) (d := 221) c19 (by decide +kernel) rfl rfl
+theorem c21 : Nat.count Nat.Prime 11657 = 1399 := step (l := 2000) (d := 207) c20 (by decide +kernel) rfl rfl
+theorem c22 : Nat.count Nat.Prime 11939 = 1430 := step (l := 282) (d := 31) c21 (by decide +kernel) rfl rfl
+theorem c23 : Nat.count Nat.Prime 12107 = 1448 := step (l := 168) (d := 18) c22 (by decide +kernel) rfl rfl
+theorem c24 : Nat.count Nat.Prime 13679 = 1614 := step (l := 1572) (d := 166) c23 (by decide +kernel) rfl rfl
+theorem c25 : Nat.count Nat.Prime 13721 = 1622 := step (l := 42) (d := 8) c24 (by decide +kernel) rfl rfl
 
-set_option maxRecDepth 100000 in
-theorem chain_ok : chain 2 ps = true := by
-  decide +kernel
+/-- If `q` is prime and there are `k` primes below it, then `Nat.nth Nat.Prime k = q`. -/
+theorem pr_eq {k q : ℕ} (hq : isPr q = true) (hc : Nat.count Nat.Prime q = k) : Nat.nth Nat.Prime k = q := by
+  rw [← hc, Nat.nth_count (isPr_sound hq)]
 
-theorem nth_eq (j : ℕ) (hj : j ≤ 1622) : Nat.nth Nat.Prime j = (2 :: ps).getD j 0 := by
-  rcases j with _ | j
-  · simp only [List.getD_cons_zero]
-    rw [← count_two]
-    exact Nat.nth_count Nat.prime_two
-  · simp only [List.getD_cons_succ]
-    have := chain_sound ps 2 0 Nat.prime_two count_two chain_ok j (by rw [ps_len]; omega)
-    rw [show 0 + 1 + j = j + 1 by omega] at this
-    exact this
+theorem good_of {p q : ℕ} (hq : Nat.nth Nat.Prime (p + 1) = q) (hp : isPr p = true) (h2 : isPr (q + 2) = true) :
+    InA236568 p :=
+  ⟨isPr_sound hp, by rw [hq]; exact isPr_sound h2⟩
 
-theorem head_pos (f : ℕ → Bool) (l : List ℕ) (hf : ∀ x, f x = true → 0 < x) (p : ℕ)
-    (hp : p ∈ l) (hfp : f p = true) : 0 < ((l.filter f).head?).getD 0 := by
-  cases h : l.filter f with
-  | nil =>
-    have := List.mem_filter.mpr ⟨hp, hfp⟩
-    rw [h] at this
-    simp at this
-  | cons x xs =>
-    have hx : x ∈ l.filter f := by rw [h]; exact List.mem_cons_self
-    simp only [List.head?_cons, Option.getD_some]
-    exact hf x (List.mem_filter.mp hx).2
+/-- The witnesses p, in the order a greedy cover of 3 ≤ n ≤ 3000 picked them. -/
+def ws : List ℕ := [3, 11, 79, 47, 67, 43, 5, 31, 107, 743, 1429, 313, 461, 727, 1613, 199, 311, 223, 599, 1621, 577, 1447]
 
-def ok (n p : ℕ) : Bool :=
-  decide (p < 2 * n) && decide (p + 1 ≤ 1622) && isPB p &&
-    isPB ((2 :: ps).getD (p + 1) 0 + 2) && isPB (2 * n - p)
+theorem good_of_mem {p : ℕ} (h : p ∈ ws) : InA236568 p := by
+  simp only [ws, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact good_of (pr_eq (by decide +kernel) c1) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c3) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c8) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c6) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c7) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c5) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c2) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c4) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c9) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c18) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c22) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c13) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c14) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c17) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c24) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c10) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c12) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c11) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c16) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c25) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c15) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c23) (by decide +kernel) (by decide +kernel)
 
-def chk : ℕ → List ℕ → Bool
-  | _, [] => true
-  | n, p :: qs => ok n p && chk (n + 1) qs
+/-- `n` has a witness in `ws`. -/
+def okn (n : ℕ) : Bool := ws.any fun p => decide (p < 2 * n) && isPr (2 * n - p)
 
-open Classical in
-theorem ok_sound (n p : ℕ) (h : ok n p = true) : 0 < a n := by
-  simp only [ok, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨h1, h2⟩, hp⟩, hr⟩, hq⟩ := h
-  have hn : (Nat.nth Nat.Prime (p + 1) + 2).Prime := by
-    rw [nth_eq (p + 1) h2]
-    exact (isPB_iff _).mp hr
-  unfold a
-  exact head_pos _ _ (fun x hx => (of_decide_eq_true hx).1.1.pos) p
-    (List.mem_range.mpr h1) (decide_eq_true ⟨⟨(isPB_iff p).mp hp, hn⟩, (isPB_iff _).mp hq⟩)
+/-- Checks `okn n` for `b ≤ n < b + c`. -/
+def chk (b c : ℕ) : Bool := (List.range c).all fun i => okn (b + i)
 
-theorem chk_sound : ∀ (qs : List ℕ) (n : ℕ), chk n qs = true → ∀ m, n ≤ m → m < n + qs.length →
-    0 < a m := by
-  intro qs
-  induction qs with
-  | nil => intro n _ m h1 h2; simp at h2; omega
-  | cons q qs ih =>
-    intro n h m h1 h2
-    simp only [chk, Bool.and_eq_true] at h
-    rcases Nat.eq_or_lt_of_le h1 with e | e
-    · subst e; exact ok_sound _ q h.1
-    · exact ih (n + 1) h.2 m (by omega) (by simp at h2; omega)
+theorem chk_sound {b c : ℕ} (h : chk b c = true) (n : ℕ) (h1 : b ≤ n) (h2 : n < b + c) : okn n = true := by
+  have := List.all_eq_true.1 h (n - b) (List.mem_range.2 (by omega))
+  rwa [show b + (n - b) = n by omega] at this
 
-set_option maxRecDepth 100000 in
-def o0 : List ℕ :=
-  [3, 3, 3, 5, 3, 3, 5, 3, 3, 5, 3, 5, 11, 3, 3, 5, 31, 3, 5, 3, 3, 5, 3, 5, 11, 3, 5, 31, 3, 3, 5, 31, 3, 5, 3, 3, 5, 43, 3, 5, 3, 5, 11, 3, 5, 43, 31, 3, 5, 3, 3, 5, 3, 3, 5, 3, 5, 11, 43, 11, 43, 31, 3, 5, 3, 5, 11, 3, 3, 5, 43, 11, 11, 3, 3, 5, 31, 3, 5, 67, 3, 5, 3, 5, 11, 3, 5, 31, 3, 3, 5, 31, 11, 11, 3, 3, 5, 3, 3, 5, 43, 11, 11, 31, 3, 5, 67, 41, 11, 31, 3, 5, 3, 3, 5, 3, 5, 11, 3, 3, 5, 67, 11, 11, 3, 5, 31, 3, 5, 31, 3, 5, 31, 3, 3, 5, 67, 3, 5, 3, 3, 5, 67, 11, 11, 3, 5, 31, 31, 11, 43, 31, 3, 5, 3, 3, 5, 3, 5, 11, 43, 11, 47, 223, 3, 5, 31, 3, 5, 31, 107, 11, 3, 3, 5, 3, 5, 11, 3, 5, 199, 31, 3, 5, 43, 3, 5, 31, 3, 5, 3, 5, 11, 3, 5, 43, 31, 3, 5, 3, 5, 11, 31, 3, 5, 43, 107, 11, 3, 3, 5, 31, 11, 11, 3, 3, 5, 31, 3, 5, 3, 5, 11, 3, 5, 47, 79, 3, 5, 3, 3, 5, 3, 5, 11, 43, 11, 31, 3, 5, 43, 31, 3, 5, 3, 5, 11, 43, 3, 5, 3, 5, 11, 3, 5, 67, 31, 11, 31, 3, 3, 5, 31, 11, 11, 79, 47, 31, 43, 3, 5, 199, 3, 5, 31, 47, 11, 3, 5, 41, 3, 5, 47, 3, 3, 5, 31, 3, 5, 43, 107, 11, 3, 5, 31, 3, 5, 31, 3, 3, 5, 31, 3, 5, 43, 3, 5, 3, 3, 5, 79, 11, 11, 31, 3, 5, 31, 41, 11, 3, 3, 5, 3, 5, 11, 3, 5, 41, 3, 3, 5, 67, 11, 11, 31, 3, 5, 3, 5, 11, 3, 5, 31, 31, 3, 5, 67, 41, 11, 3, 5, 31, 67, 3, 5, 43, 41, 11, 3, 5, 43, 67, 3, 5, 43, 3, 5, 31, 3, 5, 3, 5, 11, 43, 3, 5, 31, 3, 5, 3, 5, 11, 31, 3, 5, 3, 5, 11, 31, 11, 43, 31, 3, 5, 43, 599, 11, 3, 5, 31, 67, 11, 41, 3, 3, 5, 31, 11, 11, 3, 3, 5, 3, 3, 5, 67, 11, 11, 3, 5, 107, 79, 11, 31, 31, 3, 5, 3, 3, 5, 3, 5, 11, 43, 11, 47, 67, 3, 5, 3, 3, 5, 3, 5, 11, 43, 11, 41, 43, 41, 43, 31, 3, 5, 3, 5, 11, 43, 3, 5, 43, 41, 11, 3, 5, 79, 31, 3, 5, 3, 5, 11, 3, 5, 43, 3, 5, 31, 43, 11, 47, 31, 3, 5, 3, 5, 11, 3, 5, 31, 3, 5, 43, 223, 3, 5, 31, 3, 5, 67]
+theorem ch0 : chk 3 200 = true := by decide +kernel
+theorem ch1 : chk 203 200 = true := by decide +kernel
+theorem ch2 : chk 403 200 = true := by decide +kernel
+theorem ch3 : chk 603 200 = true := by decide +kernel
+theorem ch4 : chk 803 200 = true := by decide +kernel
+theorem ch5 : chk 1003 200 = true := by decide +kernel
+theorem ch6 : chk 1203 200 = true := by decide +kernel
+theorem ch7 : chk 1403 200 = true := by decide +kernel
+theorem ch8 : chk 1603 200 = true := by decide +kernel
+theorem ch9 : chk 1803 200 = true := by decide +kernel
+theorem ch10 : chk 2003 200 = true := by decide +kernel
+theorem ch11 : chk 2203 200 = true := by decide +kernel
+theorem ch12 : chk 2403 200 = true := by decide +kernel
+theorem ch13 : chk 2603 200 = true := by decide +kernel
+theorem ch14 : chk 2803 198 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem len0 : o0.length = 500 := rfl
+theorem exists_ok (n : ℕ) (h1 : 2 < n) (h2 : n ≤ 3000) : okn n = true := by
+  by_cases h0 : n < 203
+  · exact chk_sound ch0 n (by omega) (by omega)
+  by_cases h1 : n < 403
+  · exact chk_sound ch1 n (by omega) (by omega)
+  by_cases h2 : n < 603
+  · exact chk_sound ch2 n (by omega) (by omega)
+  by_cases h3 : n < 803
+  · exact chk_sound ch3 n (by omega) (by omega)
+  by_cases h4 : n < 1003
+  · exact chk_sound ch4 n (by omega) (by omega)
+  by_cases h5 : n < 1203
+  · exact chk_sound ch5 n (by omega) (by omega)
+  by_cases h6 : n < 1403
+  · exact chk_sound ch6 n (by omega) (by omega)
+  by_cases h7 : n < 1603
+  · exact chk_sound ch7 n (by omega) (by omega)
+  by_cases h8 : n < 1803
+  · exact chk_sound ch8 n (by omega) (by omega)
+  by_cases h9 : n < 2003
+  · exact chk_sound ch9 n (by omega) (by omega)
+  by_cases h10 : n < 2203
+  · exact chk_sound ch10 n (by omega) (by omega)
+  by_cases h11 : n < 2403
+  · exact chk_sound ch11 n (by omega) (by omega)
+  by_cases h12 : n < 2603
+  · exact chk_sound ch12 n (by omega) (by omega)
+  by_cases h13 : n < 2803
+  · exact chk_sound ch13 n (by omega) (by omega)
+  exact chk_sound ch14 n (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
-theorem k0 : chk 3 o0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-def o1 : List ℕ :=
-  [263, 11, 43, 3, 5, 3, 5, 11, 3, 3, 5, 31, 11, 11, 3, 3, 5, 31, 3, 5, 79, 107, 11, 3, 3, 5, 67, 11, 11, 3, 3, 5, 31, 3, 5, 43, 47, 11, 31, 107, 47, 67, 3, 5, 3, 3, 5, 3, 5, 11, 3, 5, 41, 3, 5, 47, 31, 3, 5, 31, 3, 5, 43, 3, 5, 43, 41, 11, 79, 41, 43, 31, 41, 43, 3, 3, 5, 31, 11, 11, 3, 5, 41, 43, 3, 5, 577, 251, 11, 3, 5, 79, 3, 5, 31, 3, 5, 47, 31, 3, 5, 79, 47, 11, 43, 3, 5, 3, 5, 11, 3, 5, 43, 3, 3, 5, 67, 3, 5, 31, 263, 11, 79, 3, 5, 43, 41, 11, 3, 5, 43, 31, 11, 41, 43, 47, 41, 3, 3, 5, 3, 5, 11, 3, 3, 5, 67, 3, 5, 3, 3, 5, 3, 5, 11, 67, 11, 31, 3, 3, 5, 31, 3, 5, 31, 47, 11, 43, 41, 41, 43, 41, 31, 31, 47, 67, 31, 41, 41, 3, 5, 41, 3, 5, 47, 3, 5, 79, 79, 3, 5, 67, 107, 11, 67, 107, 31, 79, 3, 5, 79, 41, 11, 3, 5, 43, 499, 11, 41, 43, 3, 5, 3, 3, 5, 3, 5, 11, 3, 5, 47, 67, 3, 5, 3, 3, 5, 31, 3, 5, 43, 41, 11, 43, 3, 5, 31, 41, 11, 3, 3, 5, 3, 3, 5, 3, 5, 11, 3, 5, 47, 79, 11, 31, 3, 5, 31, 31, 11, 31, 3, 5, 31, 43, 3, 5, 67, 41, 11, 223, 3, 5, 67, 3, 5, 3, 5, 11, 3, 5, 43, 79, 3, 5, 3, 5, 11, 31, 3, 5, 3, 5, 11, 43, 11, 43, 31, 3, 5, 3, 5, 11, 3, 3, 5, 3, 5, 11, 3, 3, 5, 31, 3, 5, 67, 263, 11, 3, 5, 31, 67, 11, 31, 31, 41, 43, 31, 3, 5, 43, 3, 5, 3, 3, 5, 67, 11, 11, 199, 47, 67, 31, 107, 79, 31, 3, 5, 3, 3, 5, 43, 11, 11, 3, 5, 47, 727, 11, 199, 3, 3, 5, 31, 11, 11, 3, 5, 31, 43, 3, 5, 79, 3, 5, 31, 3, 5, 67, 3, 5, 43, 47, 11, 31, 41, 43, 31, 3, 5, 31, 3, 5, 3, 3, 5, 43, 11, 11, 43, 3, 5, 31, 251, 11, 3, 5, 31, 31, 11, 41, 3, 5, 41, 31, 3, 5, 79, 107, 11, 43, 263, 47, 3, 5, 31, 67, 11, 107, 31, 3, 5, 67, 3, 5, 3, 3, 5, 3, 3, 5, 223, 11, 11, 3, 5, 107, 31, 11, 31, 3, 5, 31, 3, 5, 41, 3, 5, 31, 43, 11, 47, 67, 41, 31, 3, 3, 5, 67, 11, 11, 67, 41, 43, 3, 3, 5, 79, 11, 11, 31, 467, 67, 223, 41, 41, 3, 5, 31, 3, 5, 79, 199, 3, 5, 43, 3, 5, 3, 3, 5]
-
-set_option maxRecDepth 100000 in
-theorem len1 : o1.length = 500 := rfl
-
-set_option maxRecDepth 100000 in
-theorem k1 : chk 503 o1 = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-def o2 : List ℕ :=
-  [3, 5, 11, 79, 3, 5, 31, 3, 5, 31, 47, 11, 3, 3, 5, 43, 11, 11, 3, 5, 43, 31, 11, 41, 43, 3, 5, 31, 251, 11, 3, 5, 31, 3, 5, 47, 67, 11, 43, 3, 3, 5, 3, 3, 5, 43, 11, 11, 3, 5, 43, 79, 11, 31, 3, 3, 5, 31, 11, 11, 43, 41, 31, 3, 3, 5, 1429, 3, 5, 3, 3, 5, 67, 11, 11, 3, 5, 31, 31, 3, 5, 31, 41, 11, 31, 47, 41, 43, 3, 5, 43, 47, 11, 31, 41, 43, 67, 47, 41, 43, 3, 5, 3, 5, 11, 3, 5, 41, 43, 3, 5, 67, 251, 11, 31, 107, 31, 3, 3, 5, 3, 5, 11, 31, 3, 5, 79, 47, 11, 43, 263, 31, 3, 3, 5, 3, 5, 11, 31, 3, 5, 67, 3, 5, 43, 3, 5, 3, 5, 11, 67, 11, 41, 3, 3, 5, 31, 11, 11, 31, 263, 31, 43, 251, 41, 3, 5, 31, 3, 3, 5, 67, 3, 5, 3, 5, 11, 3, 5, 31, 79, 11, 31, 31, 3, 5, 31, 3, 5, 3, 3, 5, 43, 3, 5, 3, 5, 11, 3, 5, 67, 31, 11, 31, 3, 5, 41, 3, 5, 31, 3, 5, 31, 43, 11, 43, 67, 3, 5, 3, 5, 11, 3, 5, 31, 67, 11, 43, 3, 5, 43, 31, 3, 5, 223, 3, 5, 3, 5, 11, 199, 11, 31, 199, 47, 79, 31, 41, 43, 31, 3, 5, 43, 599, 11, 43, 41, 43, 1429, 3, 5, 499, 107, 11, 3, 5, 79, 67, 3, 5, 3, 5, 11, 3, 3, 5, 727, 3, 5, 43, 107, 11, 31, 41, 31, 199, 47, 31, 3, 5, 43, 31, 11, 41, 3, 3, 5, 43, 11, 11, 67, 251, 31, 3, 5, 67, 67, 3, 5, 3, 5, 11, 79, 11, 41, 3, 5, 31, 499, 11, 67, 31, 3, 5, 313, 47, 11, 3, 3, 5, 3, 5, 11, 79, 3, 5, 31, 3, 5, 67, 3, 5, 3, 3, 5, 3, 5, 11, 3, 5, 43, 31, 3, 5, 3, 3, 5, 31, 3, 5, 43, 41, 11, 3, 3, 5, 31, 11, 11, 3, 5, 41, 31, 3, 5, 3, 5, 11, 31, 11, 47, 79, 3, 5, 43, 47, 11, 3, 5, 31, 67, 11, 41, 3, 3, 5, 31, 3, 5, 3, 3, 5, 43, 11, 11, 67, 41, 31, 3, 5, 107, 31, 11, 31, 31, 3, 5, 3, 5, 11, 3, 5, 31, 313, 3, 5, 67, 3, 5, 3, 5, 11, 67, 11, 31, 43, 41, 43, 3, 5, 43, 31, 3, 5, 43, 107, 11, 3, 5, 43, 3, 5, 31, 3, 5, 79, 31, 3, 5, 67, 47, 11, 3, 5, 31, 79, 11, 31, 3, 5, 43, 31, 11, 43, 67, 3, 5, 3, 5, 11, 3, 5, 31, 3, 3, 5, 727, 11, 11, 31, 47, 31, 199, 251, 31, 43, 41, 31, 3, 3]
-
-set_option maxRecDepth 100000 in
-theorem len2 : o2.length = 500 := rfl
-
-set_option maxRecDepth 100000 in
-theorem k2 : chk 1003 o2 = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-def o3 : List ℕ :=
-  [5, 727, 11, 11, 3, 5, 47, 67, 3, 5, 3, 5, 11, 31, 11, 67, 67, 3, 5, 3, 5, 11, 31, 3, 5, 199, 47, 11, 43, 3, 5, 31, 3, 5, 223, 107, 11, 31, 3, 5, 3, 5, 11, 3, 5, 47, 31, 11, 41, 43, 107, 41, 31, 3, 5, 67, 107, 11, 3, 3, 5, 67, 11, 11, 67, 47, 199, 3, 5, 107, 67, 11, 31, 31, 251, 47, 79, 41, 41, 43, 3, 5, 3, 3, 5, 67, 11, 11, 499, 3, 5, 67, 3, 5, 3, 5, 11, 31, 11, 41, 3, 5, 41, 3, 5, 47, 31, 3, 5, 3, 5, 11, 43, 3, 5, 67, 47, 11, 79, 41, 43, 31, 41, 31, 3, 3, 5, 3, 3, 5, 79, 11, 11, 43, 3, 5, 199, 311, 11, 31, 263, 31, 31, 41, 41, 43, 41, 41, 3, 3, 5, 79, 3, 5, 43, 3, 5, 67, 3, 5, 3, 5, 11, 3, 3, 5, 31, 11, 11, 31, 3, 5, 3, 5, 11, 43, 11, 31, 3, 3, 5, 67, 11, 11, 3, 3, 5, 67, 11, 11, 43, 41, 31, 3, 3, 5, 67, 11, 11, 31, 47, 47, 3, 5, 41, 3, 5, 31, 31, 11, 67, 67, 41, 41, 43, 3, 5, 67, 251, 11, 727, 41, 43, 3, 5, 43, 67, 3, 5, 3, 3, 5, 3, 3, 5, 43, 11, 11, 223, 263, 79, 31, 41, 31, 3, 5, 31, 31, 3, 5, 43, 41, 11, 43, 3, 5, 199, 3, 5, 67, 599, 11, 3, 3, 5, 3, 5, 11, 3, 3, 5, 31, 3, 5, 43, 107, 11, 3, 3, 5, 67, 11, 11, 31, 3, 5, 31, 41, 11, 3, 3, 5, 31, 11, 11, 3, 5, 41, 31, 11, 47, 67, 3, 5, 31, 3, 5, 3, 5, 11, 3, 5, 47, 199, 3, 5, 31, 3, 5, 31, 3, 5, 43, 263, 11, 43, 41, 43, 3, 5, 43, 31, 11, 41, 3, 3, 5, 3, 5, 11, 43, 11, 31, 79, 3, 5, 67, 3, 5, 3, 5, 11, 67, 3, 5, 43, 41, 11, 3, 5, 67, 31, 3, 5, 43, 3, 5, 31, 3, 5, 199, 47, 11, 43, 263, 47, 31, 41, 43, 3, 5, 41, 3, 3, 5, 43, 11, 11, 3, 5, 47, 79, 11, 31, 67, 3, 5, 3, 5, 11, 3, 5, 31, 43, 11, 47, 79, 41, 43, 3, 3, 5, 199, 11, 11, 3, 5, 43, 199, 11, 43, 79, 3, 5, 3, 3, 5, 67, 11, 11, 3, 5, 47, 79, 11, 43, 31, 3, 5, 3, 5, 11, 43, 3, 5, 43, 47, 11, 79, 41, 43, 31, 3, 5, 3, 5, 11, 3, 3, 5, 3, 5, 11, 3, 3, 5, 31, 11, 11, 67, 3, 5, 3, 5, 11, 67, 11, 31, 31, 41, 43, 79, 3, 5, 31, 47, 11, 727, 263, 41, 43, 41, 43, 3, 5, 67, 31, 11, 79, 3]
-
-set_option maxRecDepth 100000 in
-theorem len3 : o3.length = 500 := rfl
-
-set_option maxRecDepth 100000 in
-theorem k3 : chk 1503 o3 = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-def o4 : List ℕ :=
-  [3, 5, 3, 5, 11, 3, 5, 31, 3, 3, 5, 499, 3, 5, 31, 47, 11, 313, 41, 31, 43, 41, 31, 3, 3, 5, 31, 3, 5, 43, 47, 11, 43, 251, 47, 3, 5, 31, 3, 5, 67, 31, 11, 41, 3, 3, 5, 43, 3, 5, 79, 107, 11, 223, 3, 5, 67, 41, 11, 31, 47, 79, 3, 3, 5, 3, 5, 11, 3, 5, 47, 577, 11, 41, 43, 3, 5, 3, 3, 5, 67, 11, 11, 43, 41, 43, 67, 3, 5, 31, 47, 11, 31, 263, 41, 43, 41, 41, 43, 3, 5, 31, 263, 11, 3, 5, 41, 3, 3, 5, 67, 11, 11, 3, 3, 5, 79, 11, 11, 3, 3, 5, 31, 11, 11, 3, 5, 31, 3, 3, 5, 67, 11, 11, 3, 3, 5, 79, 11, 11, 3, 5, 31, 3, 5, 43, 67, 3, 5, 31, 47, 11, 67, 41, 31, 43, 47, 31, 79, 41, 43, 31, 3, 5, 223, 47, 11, 3, 3, 5, 499, 11, 11, 3, 5, 67, 31, 3, 5, 67, 3, 5, 31, 461, 11, 3, 5, 31, 43, 11, 47, 31, 41, 43, 3, 5, 41, 3, 5, 31, 43, 11, 47, 3, 5, 43, 79, 11, 31, 3, 3, 5, 67, 11, 11, 79, 41, 31, 79, 3, 5, 919, 3, 5, 3, 5, 11, 3, 5, 41, 3, 5, 47, 31, 11, 67, 31, 107, 31, 3, 3, 5, 43, 11, 11, 3, 5, 43, 79, 11, 43, 67, 3, 5, 31, 3, 5, 3, 3, 5, 3, 5, 11, 313, 11, 43, 31, 47, 79, 31, 263, 31, 3, 3, 5, 43, 11, 11, 43, 3, 5, 1447, 3, 5, 67, 743, 11, 31, 311, 67, 3, 5, 41, 31, 3, 5, 31, 3, 5, 43, 3, 5, 43, 263, 11, 67, 461, 107, 31, 3, 5, 31, 47, 11, 31, 263, 41, 3, 3, 5, 3, 5, 11, 3, 3, 5, 67, 3, 5, 43, 3, 5, 31, 251, 11, 3, 5, 31, 3, 5, 43, 31, 11, 41, 3, 5, 41, 43, 11, 31, 3, 5, 31, 199, 11, 43, 67, 41, 31, 3, 3, 5, 67, 3, 5, 3, 5, 11, 79, 11, 43, 199, 47, 31, 3, 5, 67, 31, 3, 5, 43, 47, 11, 43, 41, 43, 577, 47, 31, 223, 3, 5, 3, 3, 5, 3, 5, 11, 3, 3, 5, 79, 11, 11, 31, 3, 5, 3, 5, 11, 43, 11, 31, 31, 3, 5, 79, 41, 11, 31, 47, 31, 67, 461, 41, 43, 41, 43, 31, 3, 5, 67, 461, 11, 3, 5, 47, 3, 5, 67, 223, 11, 107, 3, 5, 79, 67, 11, 31, 43, 3, 5, 79, 3, 5, 313, 41, 11, 3, 5, 223, 67, 11, 43, 3, 3, 5, 3, 5, 11, 3, 5, 31, 43, 3, 5, 199, 3, 5, 31, 47, 11, 3, 3, 5, 3, 5, 11, 31, 11, 43, 31, 3, 5, 43, 3, 5, 31, 3, 5]
-
-set_option maxRecDepth 100000 in
-theorem len4 : o4.length = 500 := rfl
-
-set_option maxRecDepth 100000 in
-theorem k4 : chk 2003 o4 = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-def o5 : List ℕ :=
-  [3, 5, 11, 3, 3, 5, 31, 11, 11, 3, 3, 5, 31, 11, 11, 43, 107, 31, 3, 5, 43, 79, 11, 31, 3, 5, 47, 67, 3, 5, 43, 47, 11, 79, 107, 67, 67, 3, 5, 3, 5, 11, 3, 5, 43, 313, 11, 41, 3, 3, 5, 31, 3, 5, 313, 3, 5, 43, 3, 5, 67, 41, 11, 31, 47, 199, 31, 41, 41, 31, 47, 41, 3, 5, 41, 3, 5, 41, 43, 11, 47, 67, 3, 5, 3, 5, 11, 67, 3, 5, 67, 41, 11, 3, 5, 43, 31, 3, 5, 1621, 107, 11, 31, 3, 5, 223, 47, 11, 43, 251, 47, 31, 3, 5, 3, 3, 5, 3, 5, 11, 67, 11, 41, 43, 107, 47, 31, 107, 31, 3, 5, 31, 43, 11, 41, 3, 5, 43, 3, 3, 5, 79, 11, 11, 67, 107, 67, 3, 5, 31, 3, 5, 31, 3, 5, 43, 199, 11, 41, 43, 3, 5, 223, 251, 11, 3, 5, 31, 223, 11, 43, 67, 3, 5, 3, 5, 11, 79, 11, 31, 43, 107, 47, 313, 41, 43, 31, 47, 31, 3, 5, 41, 3, 5, 43, 3, 5, 67, 3, 5, 727, 199, 3, 5, 67, 3, 5, 3, 3, 5, 79, 11, 11, 199, 3, 5, 31, 3, 5, 3, 3, 5, 31, 3, 5, 43, 41, 11, 31, 47, 47, 31, 461, 31, 3, 5, 41, 3, 3, 5, 3, 5, 11, 43, 11, 47, 67, 107, 31, 3, 3, 5, 3, 5, 11, 67, 11, 41, 3, 3, 5, 79, 3, 5, 3, 5, 11, 313, 11, 41, 43, 41, 31, 31, 47, 79, 31, 3, 5, 43, 3, 5, 43, 3, 5, 3, 5, 11, 79, 3, 5, 31, 107, 11, 3, 5, 41, 31, 11, 31, 43, 107, 41, 31, 41, 43, 199, 47, 31, 43, 3, 5, 67, 41, 11, 67, 47, 67, 3, 3, 5, 67, 3, 5, 3, 3, 5, 3, 3, 5, 43, 11, 11, 3, 5, 107, 31, 11, 31, 31, 3, 5, 31, 3, 5, 3, 5, 11, 43, 3, 5, 67, 41, 11, 3, 5, 67, 3, 5, 31, 43, 11, 41, 31, 41, 43, 79, 3, 5, 3, 3, 5, 67, 3, 5, 67, 41, 11, 79, 47, 107, 31, 251, 31, 31, 107, 41, 31, 3, 5, 3, 5, 11, 43, 3, 5, 1621, 107, 11, 3, 5, 67, 3, 5, 31, 3, 5, 41, 31, 3, 5, 79, 3, 5, 43, 263, 11, 199, 3, 5, 3, 5, 11, 3, 3, 5, 31, 3, 5, 3, 5, 11, 3, 3, 5, 223, 11, 11, 3, 3, 5, 31, 11, 11, 43, 47, 31, 3, 5, 43, 3, 5, 31, 31, 11, 47, 67, 41, 41, 43, 3, 5, 3, 5, 11, 67, 11, 43, 3, 5, 43, 67, 11, 251, 31, 3, 5, 79, 251, 11, 43, 41, 31, 223, 47, 79, 199, 41, 43, 3, 5, 107, 3, 5, 41, 43, 11, 47]
-
-set_option maxRecDepth 100000 in
-theorem len5 : o5.length = 498 := rfl
-
-set_option maxRecDepth 100000 in
-theorem k5 : chk 2503 o5 = true := by
-  decide +kernel
-
-theorem step : OMA.R_oeis_a236569_R1.H1 := by
-  intro n h1 h2
-  by_cases e0 : n < 503
-  · exact chk_sound o0 3 k0 n (by omega) (by rw [len0]; omega)
-  by_cases e1 : n < 1003
-  · exact chk_sound o1 503 k1 n (by omega) (by rw [len1]; omega)
-  by_cases e2 : n < 1503
-  · exact chk_sound o2 1003 k2 n (by omega) (by rw [len2]; omega)
-  by_cases e3 : n < 2003
-  · exact chk_sound o3 1503 k3 n (by omega) (by rw [len3]; omega)
-  by_cases e4 : n < 2503
-  · exact chk_sound o4 2003 k4 n (by omega) (by rw [len4]; omega)
-  by_cases e5 : n < 3001
-  · exact chk_sound o5 2503 k5 n (by omega) (by rw [len5]; omega)
-  omega
+/-- A list with a member, all of whose members are positive, has a positive head. -/
+theorem pos_of_mem {l : List ℕ} {p : ℕ} (hp : p ∈ l) (hpos : ∀ q ∈ l, 0 < q) : 0 < l.head?.getD 0 := by
+  cases l with
+  | nil => simp at hp
+  | cons q t => exact hpos q (List.mem_cons_self ..)
 
 end OMA.A236569H1
 
-theorem OMA.solution : OMA.R_oeis_a236569_R1.H1 := OMA.A236569H1.step
+theorem OMA.solution : OMA.R_oeis_a236569_R1.H1 := by
+  intro n h1 h2
+  have hk := OMA.A236569H1.exists_ok n h1 h2
+  simp only [OMA.A236569H1.okn, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hk
+  obtain ⟨p, hpw, hp2, hpr⟩ := hk
+  rw [OMA.S_oeis_a236569.a]
+  apply OMA.A236569H1.pos_of_mem (p := p)
+  · simp only [List.mem_filter, List.mem_range, decide_eq_true_eq]
+    exact ⟨hp2, OMA.A236569H1.good_of_mem hpw, OMA.A236569H1.isPr_sound hpr⟩
+  · intro q hq
+    simp only [List.mem_filter, decide_eq_true_eq] at hq
+    exact hq.2.1.1.pos

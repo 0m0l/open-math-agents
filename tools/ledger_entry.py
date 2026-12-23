@@ -6,7 +6,7 @@ Usage: ledger_entry.py PR_JSON FILES_JSON   (the pull request and its files as t
 The merged file is read from base/<path> (the checked file, in the verdict's work directory) or else from
 raw.githubusercontent.com at the merge commit (not the API); without it a reduction's hypotheses are left unknown.
 Parsing rules: the same as the verdict route (creditLine, reductionHypotheses, the disproof theorem)."""
-import json, os, re, sys, time, urllib.request
+import json, os, re, sys, threading, time, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -14,6 +14,57 @@ from prooflen import strip
 
 # owner/name as the workflow gives it (github.repository): right after a transfer of the repository too
 REPO = os.environ.get("REPO") or os.environ.get("GITHUB_REPOSITORY") or ""
+# The raw read's own timeout. Round 5: tools/credit.sh in preparation (tools/writer_credit.py) gives the read an end,
+# LEDGER_READ_UNTIL_US (epoch microseconds, a second before its own `timeout` and two before the caller's cap): the
+# read gets only the time left before it, all of it included (DNS, connect, every byte). A read that has not ended by
+# then writes no line and exits NO_TIME, so the credit is not sent without it (tools/credit.sh exits 75 and the row
+# stays claimed), quickly and before anything has to be killed. Without LEDGER_READ_UNTIL_US: as before (20 s, and
+# a failed read writes the line without the source).
+RAW_SECONDS = 20
+NO_TIME = 3
+LEAST_READ_SECONDS = 0.2
+
+
+class NoTime(Exception):
+    pass
+
+
+def read_until():
+    value = os.environ.get("LEDGER_READ_UNTIL_US", "")
+    return int(value) / 1e6 if re.fullmatch(r"[0-9]{1,20}", value) else None
+
+
+def raw_read(url, until):
+    """The file at url, or None when the read failed. With an end (until, epoch seconds): NoTime when the read did not
+    end by then (or there was no time to start it). The read runs in a daemon thread, so its whole time is bounded."""
+    if until is None:
+        try:
+            with urllib.request.urlopen(url, timeout=RAW_SECONDS) as r:
+                return r.read().decode("utf-8", "replace")
+        except Exception:
+            return None
+    seconds = min(RAW_SECONDS, until - time.time())
+    if seconds < LEAST_READ_SECONDS:
+        raise NoTime()
+    result = {}
+
+    def read():
+        try:
+            with urllib.request.urlopen(url, timeout=seconds) as r:
+                result["src"] = r.read().decode("utf-8", "replace")
+        except TimeoutError:              # (socket.timeout too)
+            result["timeout"] = True
+        except urllib.error.URLError as e:
+            result["timeout"] = isinstance(e.reason, TimeoutError)
+        except Exception:
+            pass
+        result["done"] = True
+    thread = threading.Thread(target=read, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if not result.get("done") or result.get("timeout"):
+        raise NoTime()
+    return result.get("src")
 
 
 def credit_line(body, key):
@@ -37,14 +88,17 @@ def main():
     src = None
     if os.path.isfile(os.path.join("base", path)):
         src = open(os.path.join("base", path), encoding="utf-8", errors="replace").read()
+    # tools/credit.sh in preparation: the merged file it checked against GitHub's blob id (no raw read needed)
+    if src is None and os.environ.get("LEDGER_SOURCE") and os.path.isfile(os.environ["LEDGER_SOURCE"]):
+        src = open(os.environ["LEDGER_SOURCE"], encoding="utf-8", errors="replace").read()
     sha = str(pr.get("merge_commit_sha") or "")
     if src is None and REPO and re.fullmatch(r"[0-9a-f]{40}", sha):
         try:
-            with urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{sha}/{path}", timeout=20) as r:
-                src = r.read().decode("utf-8", "replace")
-        except Exception:
-            src = None
-    # Without the source, a step result's polarity is unknown. A later credit retry can recover it.
+            src = raw_read(f"https://raw.githubusercontent.com/{REPO}/{sha}/{path}", read_until())
+        except NoTime:
+            return NO_TIME   # no line: the read was cut by the caller's end (or timed out), so a later pass retries
+    # Without the source, a step result's polarity is unknown. A later credit retry can recover it. (A read that
+    # answered, such as a 404, is final, as in base: a step result then exits 0 with no line.)
     if src is None and kind == "proof" and re.search(r"\.R\d{1,2}\.H[1-4]$", m.group(2)):
         return
     body = str(pr.get("body") or "")
@@ -57,9 +111,16 @@ def main():
             r"\btheorem\s+OMA\.disproof\b", strip(src, keep_whitespace=True)) else "proof",
         "hyps": len({h for h in re.findall(r"^def\s+H([1-4])\s*:\s*Prop\s*:=", src, re.M)}) if kind == "reduction" and src is not None else None,
     }
-    with open(out, "a", encoding="utf-8") as f:  # one short write: lines from parallel verdicts never interleave
-        f.write(json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n")
+    # One write(2) of the whole line in append mode: lines from parallel verdicts never interleave, and a kill leaves
+    # either the whole line or none of it.
+    line = (json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    fd = os.open(out, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o666)
+    try:
+        if os.write(fd, line) != len(line):
+            return 4   # a short write (a full disk): not counted as written
+    finally:
+        os.close(fd)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
