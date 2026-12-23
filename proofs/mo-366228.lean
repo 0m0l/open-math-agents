@@ -1,301 +1,245 @@
 import OMAStatements.S_mo_366228
+import Mathlib.MeasureTheory.Measure.Prod
 
-open scoped BigOperators ENNReal
-open MeasureTheory Set OMA.S_mo_366228
+open OMA.S_mo_366228
+open MeasureTheory Set
+open scoped ENNReal
 
-noncomputable section
+namespace OMA.P_mo_366228
 
-variable {lam : ℝ} {Ω : Type*} [MeasurableSpace Ω]
+variable {lam : ℝ} {Ω : Type*} [MeasurableSpace Ω] (m : SwitchingWalk lam Ω)
 
-private theorem fiber_eq (m : SwitchingWalk lam Ω) (n : ℕ) (d : ℝ) (a : Data n) :
-    {ω | encode m.walk m.sign m.flips n d ω = a} =
-      {ω | (∀ i : Fin n, m.walk (grid d i) ω = a.1 i) ∧
+def box {n : ℕ} (d : ℝ) (a : Data n) : Set Ω :=
+  {ω | encode m.walk m.sign m.flips n d ω = a}
+
+lemma box_eq {n : ℕ} (d : ℝ) (a : Data n) :
+    box m d a = {ω | (∀ i : Fin n, m.walk (grid d i) ω = a.1 i) ∧
         ∀ z : sites a.1, m.sign z ω = (a.2 z).1 ∧
           ∀ i : Fin n, m.flips z (grid d i) ω = (a.2 z).2 i} := by
   ext ω
-  change encode m.walk m.sign m.flips n d ω = a ↔ _
   constructor
-  · rintro rfl
-    simp [encode]
-  · rcases a with ⟨a, b⟩
-    rintro ⟨hw, hb⟩
-    have he : (fun i : Fin n => m.walk (grid d i) ω) = a := funext hw
+  · intro h
+    change encode m.walk m.sign m.flips n d ω = a at h
     subst a
-    have he' : (fun z : sites (fun i : Fin n => m.walk (grid d i) ω) =>
-        (m.sign z ω, fun i : Fin n => m.flips z (grid d i) ω)) = b := by
-      funext z
-      exact Prod.ext (hb z).1 (funext (hb z).2)
-    unfold encode
-    rw [he']
+    simp [encode]
+  · rintro ⟨ha, hb⟩
+    rcases a with ⟨a,b⟩
+    change (⟨(fun i => m.walk (grid d i) ω),
+      fun z => (m.sign z ω, fun i => m.flips z (grid d i) ω)⟩ : Data n) = ⟨a,b⟩
+    have he : (fun i : Fin n => m.walk (grid d i) ω) = a := funext ha
+    subst a
+    congr 1
+    funext z
+    exact Prod.ext (hb z).1 (funext (hb z).2)
 
-private theorem fiber_measurable (m : SwitchingWalk lam Ω) (n : ℕ) (d : ℝ) (a : Data n) :
-    MeasurableSet {ω | encode m.walk m.sign m.flips n d ω = a} := by
-  rw [fiber_eq]
-  have he : {ω | (∀ i : Fin n, m.walk (grid d i) ω = a.1 i) ∧
-      ∀ z : sites a.1, m.sign z ω = (a.2 z).1 ∧
-        ∀ i : Fin n, m.flips z (grid d i) ω = (a.2 z).2 i} =
-    (⋂ i : Fin n, {ω | m.walk (grid d i) ω = a.1 i}) ∩
-      ⋂ z : sites a.1, {ω | m.sign z ω = (a.2 z).1} ∩
-        ⋂ i : Fin n, {ω | m.flips z (grid d i) ω = (a.2 z).2 i} := by
+lemma box_meas {n : ℕ} (d : ℝ) (a : Data n) : MeasurableSet (box m d a) := by
+  rw [box_eq]
+  have h : {ω | (∀ i : Fin n, m.walk (grid d i) ω = a.1 i) ∧
+        ∀ z : sites a.1, m.sign z ω = (a.2 z).1 ∧
+          ∀ i : Fin n, m.flips z (grid d i) ω = (a.2 z).2 i} =
+      (⋂ i : Fin n, {ω | m.walk (grid d i) ω = a.1 i}) ∩
+      (⋂ z : sites a.1, {ω | m.sign z ω = (a.2 z).1} ∩
+        ⋂ i : Fin n, {ω | m.flips z (grid d i) ω = (a.2 z).2 i}) := by
     ext ω
     simp
-  rw [he]
-  exact (MeasurableSet.iInter fun i => m.walk_measurable _ (measurableSet_singleton _)).inter
-    (MeasurableSet.iInter fun z => (m.sign_measurable _ (measurableSet_singleton _)).inter
-      (MeasurableSet.iInter fun i => m.flips_measurable _ _ (measurableSet_singleton _)))
+  rw [h]
+  exact (MeasurableSet.iInter fun i => measurableSet_eq_fun (m.walk_measurable _) measurable_const).inter
+    (MeasurableSet.iInter fun z => (measurableSet_eq_fun (m.sign_measurable _) measurable_const).inter
+      (MeasurableSet.iInter fun i => measurableSet_eq_fun (m.flips_measurable _ _) measurable_const))
 
-private def liveOn (m : SwitchingWalk lam Ω) (n : ℕ) (d : ℝ) : Set Ω :=
+def good (d : ℝ) (n : ℕ) : Set Ω :=
   {ω | ∀ i : Fin n, ¬ different m.walk m.sign m.flips (grid d i) ω}
 
-private def atom (m : SwitchingWalk lam Ω) (n : ℕ) (d : ℝ) (a : Data n) : Set Ω :=
-  if survives a then {ω | encode m.walk m.sign m.flips n d ω = a} else ∅
-
-private theorem liveOn_union (m : SwitchingWalk lam Ω) (n : ℕ) (d : ℝ) :
-    liveOn m n d = ⋃ a : Data n, atom m n d a := by
+lemma good_eq (d : ℝ) (n : ℕ) :
+    good m d n = ⋃ a : Data n, if survives a then box m d a else ∅ := by
   classical
   ext ω
-  rw [Set.mem_iUnion]
-  change (∀ i : Fin n, ¬ different m.walk m.sign m.flips (grid d i) ω) ↔ _
+  simp only [good, mem_setOf_eq, mem_iUnion]
   have he : survives (encode m.walk m.sign m.flips n d ω) ↔
       ∀ i : Fin n, ¬ different m.walk m.sign m.flips (grid d i) ω := by
-    simp [survives, different, encode, sampleSite, startSite, position, positionAt]
+    simp [survives, encode, different, positionAt, sampleSite, startSite, position]
   constructor
-  · intro hw
-    exact ⟨encode m.walk m.sign m.flips n d ω, by simp [atom, he.mpr hw]⟩
+  · intro h
+    refine ⟨encode m.walk m.sign m.flips n d ω, ?_⟩
+    rw [if_pos (he.mpr h)]
+    rfl
   · rintro ⟨a, ha⟩
-    by_cases hs : survives a
-    · simp only [atom, if_pos hs, mem_ofPred_eq] at ha
-      exact he.mp (ha ▸ hs)
-    · simp [atom, hs] at ha
+    split at ha
+    · change encode m.walk m.sign m.flips n d ω = a at ha
+      exact he.mp (ha.symm ▸ ‹survives a›)
+    · exact False.elim ha
 
-private theorem atom_measurable (m : SwitchingWalk lam Ω) (n : ℕ) (d : ℝ) (a : Data n) :
-    MeasurableSet (atom m n d a) := by
+lemma good_meas (d : ℝ) (n : ℕ) : MeasurableSet (good m d n) := by
+  rw [good_eq]
+  exact MeasurableSet.iUnion fun a => by split; exact box_meas m d a; exact MeasurableSet.empty
+
+lemma good_mass {d : ℝ} (hd : 0 < d) (n : ℕ) :
+    m.μ (good m d n) = gridSurvival lam d n := by
   classical
-  unfold atom
-  split
-  · exact fiber_measurable m n d a
-  · exact MeasurableSet.empty
-
-private theorem liveOn_measurable (m : SwitchingWalk lam Ω) (n : ℕ) (d : ℝ) :
-    MeasurableSet (liveOn m n d) := by
-  rw [liveOn_union]
-  exact MeasurableSet.iUnion (atom_measurable m n d)
-
-private theorem liveOn_mass (m : SwitchingWalk lam Ω) (n : ℕ) (d : ℝ) (hd : 0 < d) :
-    m.μ (liveOn m n d) = gridSurvival lam d n := by
-  classical
-  rw [liveOn_union, measure_iUnion, gridSurvival]
-  · congr 1
+  rw [good_eq, measure_iUnion]
+  · unfold gridSurvival
+    congr 1
     funext a
-    by_cases hs : survives a
-    · simp only [atom, if_pos hs, fiber_eq]
+    split
+    · rw [box_eq]
       exact m.joint_counts n d hd a.1 (sites a.1) a.2
-    · simp [atom, hs]
+    · simp
   · intro a b hab
-    change Disjoint (atom m n d a) (atom m n d b)
-    rw [Set.disjoint_left]
+    apply disjoint_left.mpr
     intro ω ha hb
-    by_cases h₁ : survives a <;> by_cases h₂ : survives b <;>
-      simp [atom, h₁, h₂] at ha hb
-    exact hab (ha.symm.trans hb)
-  · exact atom_measurable m n d
+    change ω ∈ (if survives a then box m d a else ∅) at ha
+    change ω ∈ (if survives b then box m d b else ∅) at hb
+    split at ha <;> split at hb
+    · exact hab (ha.symm.trans hb)
+    all_goals contradiction
+  · intro a
+    split; exact box_meas m d a; exact MeasurableSet.empty
 
-private theorem different_right (m : SwitchingWalk lam Ω) (ω : Ω) (s : ℝ)
-    (hs : 0 ≤ s) (hb : different m.walk m.sign m.flips s ω) :
-    ∃ e > 0, ∀ u ∈ Ico s (s + e), different m.walk m.sign m.flips u ω := by
-  obtain ⟨e, he, hw⟩ := m.walk_right ω s hs
-  obtain ⟨f, hf, hc⟩ := m.flips_right (positionAt m.walk s ω) ω s hs
-  refine ⟨min e f, lt_min he hf, ?_⟩
-  intro u hu
-  have hpos : positionAt m.walk u ω = positionAt m.walk s ω := by
-    unfold positionAt
-    rw [hw u ⟨hu.1, hu.2.trans_le (add_le_add_right (min_le_left e f) s)⟩]
-  simpa only [different, hpos, hc u
-    ⟨hu.1, hu.2.trans_le (add_le_add_right (min_le_right e f) s)⟩] using hb
-
-private theorem pow_nat_le (n : ℕ) : n + 1 ≤ 2 ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ]
-    omega
-
-private theorem dense_grid {s u t : ℝ} (hs : 0 ≤ s) (hsu : s < u) (hut : u ≤ t) :
-    ∃ n : ℕ, ∃ i : Fin (2 ^ n - 1), s < grid (mesh t n) i ∧ grid (mesh t n) i < u := by
-  have ht : 0 < t := lt_of_le_of_lt hs (hsu.trans_le hut)
-  obtain ⟨n, hn⟩ := exists_nat_gt (t / (u - s))
-  have hp : (0 : ℝ) < 2 ^ n := by positivity
-  have hnp : (n : ℝ) ≤ 2 ^ n := by
-    exact_mod_cast (Nat.le_succ n).trans (pow_nat_le n)
-  have hd : 0 < mesh t n := div_pos ht hp
-  have hsmall : mesh t n < u - s := by
-    unfold mesh
-    have hlt := hn.trans_le hnp
-    have he := (div_lt_iff₀ (sub_pos.mpr hsu)).mp hlt
-    exact (div_lt_iff₀ hp).mpr (by simpa [mul_comm] using he)
-  let k : ℕ := ⌊s / mesh t n⌋₊
-  have h₁ : (k : ℝ) * mesh t n ≤ s :=
-    (le_div_iff₀ hd).mp (Nat.floor_le (div_nonneg hs hd.le))
-  have h₂ : s < ((k : ℝ) + 1) * mesh t n :=
-    (div_lt_iff₀ hd).mp (Nat.lt_floor_add_one _)
-  have h₃ : ((k : ℝ) + 1) * mesh t n < u := by nlinarith
-  have h₄ : ((k : ℝ) + 1) < 2 ^ n := by
-    apply (lt_of_mul_lt_mul_right _ hd.le)
-    calc
-      ((k : ℝ) + 1) * mesh t n < u := h₃
-      _ ≤ t := hut
-      _ = (2 : ℝ) ^ n * mesh t n := by unfold mesh; field_simp
-  have hk : k + 1 < 2 ^ n := by exact_mod_cast h₄
-  exact ⟨n, ⟨k, by omega⟩, by simpa [grid] using h₂, by simpa [grid] using h₃⟩
-
-private def layer (m : SwitchingWalk lam Ω) (t : ℝ) (n : ℕ) : Set Ω :=
-  liveOn m (2 ^ n - 1) (mesh t n)
-
-private theorem grid_bounds {t : ℝ} (ht : 0 < t) {n : ℕ} (i : Fin (2 ^ n - 1)) :
+lemma grid_bounds {t : ℝ} (ht : 0 < t) (n : ℕ) (i : Fin (2 ^ n - 1)) :
     0 < grid (mesh t n) i ∧ grid (mesh t n) i < t := by
+  have hi : i.val + 1 < 2 ^ n := by have := i.isLt; omega
   have hp : (0 : ℝ) < 2 ^ n := by positivity
-  have hi : i.val + 1 < (2 : ℕ) ^ n := by
-    have := i.isLt
-    omega
-  have hic : ((i.val + 1 : ℕ) : ℝ) < 2 ^ n := by exact_mod_cast hi
+  have hc : ((i.val + 1 : ℕ) : ℝ) < 2 ^ n := by exact_mod_cast hi
+  unfold grid mesh
   constructor
-  · unfold grid mesh
-    positivity
-  · unfold grid mesh
-    calc
-      _ < (2 : ℝ) ^ n * (t / 2 ^ n) := mul_lt_mul_of_pos_right hic (div_pos ht hp)
+  · positivity
+  · calc
+      _ < (2 : ℝ)^n * (t / 2 ^ n) := mul_lt_mul_of_pos_right hc (by positivity)
       _ = t := by field_simp
 
-private theorem layer_antitone (m : SwitchingWalk lam Ω) (t : ℝ) :
-    Antitone (layer m t) := by
-  apply antitone_nat_of_succ_le
-  intro n ω hω i
-  have hi : i.val + 1 < (2 : ℕ) ^ n := by
-    have := i.isLt
-    omega
-  let j : Fin (2 ^ (n + 1) - 1) := ⟨2 * i.val + 1, by rw [pow_succ]; omega⟩
-  have hj : grid (mesh t (n + 1)) j = grid (mesh t n) i := by
-    simp only [grid, mesh, j, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat,
-      Nat.cast_one, pow_succ]
-    ring
-  have hh := hω j
-  rwa [hj] at hh
+lemma grid_dense {t u v : ℝ} (hu : 0 < u) (huv : u < v) (hvt : v ≤ t) :
+    ∃ n : ℕ, ∃ i : Fin (2^n-1), u ≤ grid (mesh t n) i ∧ grid (mesh t n) i < v := by
+  have ht : 0 < t := by linarith
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (div_pos (sub_pos.mpr huv) ht) (by norm_num : (1 / 2 : ℝ) < 1)
+  let d := mesh t n
+  have hd : 0 < d := by dsimp [d, mesh]; positivity
+  have hdt : d < v - u := by
+    rw [div_pow, one_pow] at hn
+    have h := (lt_div_iff₀ ht).mp hn
+    dsimp [d, mesh]
+    simpa [div_eq_mul_inv, mul_comm] using h
+  let k := ⌊u / d⌋₊
+  have hk1 : u ≤ (k + 1 : ℕ) * d := by
+    push_cast
+    exact le_of_lt ((div_lt_iff₀ hd).mp (Nat.lt_floor_add_one (u / d)))
+  have hk2 : ((k + 1 : ℕ) : ℝ) * d < v := by
+    have h := (le_div_iff₀ hd).mp (Nat.floor_le (by positivity : 0 ≤ u / d))
+    change (k : ℝ) * d ≤ u at h
+    push_cast
+    nlinarith
+  have hpow : (2 : ℝ)^n * d = t := by dsimp [d, mesh]; field_simp
+  have hklt : k + 1 < 2^n := by
+    by_contra! h
+    have h' : (2 : ℝ)^n ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast h
+    have := mul_le_mul_of_nonneg_right h' hd.le
+    linarith
+  exact ⟨n, ⟨k, by omega⟩, hk1, hk2⟩
 
-private theorem layer_event (m : SwitchingWalk lam Ω) (t : ℝ) (ht : 0 < t) :
-    {ω | ENNReal.ofReal t ≤ firstEncounter m ω} = ⋂ n, layer m t n := by
+lemma tail_eq {t : ℝ} (ht : 0 < t) :
+    {ω | ENNReal.ofReal t ≤ firstEncounter m ω} =
+      ⋂ n : ℕ, good m (mesh t n) (2^n-1) := by
   ext ω
-  simp only [mem_ofPred_eq, mem_iInter, firstEncounter, le_iInf_iff]
+  simp only [mem_setOf_eq, mem_iInter, good, firstEncounter, le_iInf_iff]
   constructor
-  · intro h n i hb
-    obtain ⟨hpos, hlt⟩ := grid_bounds ht i
-    exact (not_le_of_gt hlt) ((ENNReal.ofReal_le_ofReal_iff hpos.le).mp
-      (h ⟨_, hpos, hb⟩))
-  · intro h ⟨s, hs, hb⟩
+  · intro h n i hi
+    have hb := grid_bounds ht n i
+    exact (not_lt_of_ge ((ENNReal.ofReal_le_ofReal_iff hb.1.le).mp
+      (h ⟨_, hb.1, hi⟩))) hb.2
+  · intro h s
     apply ENNReal.ofReal_le_ofReal
     by_contra! hst
-    obtain ⟨e, he, hright⟩ := different_right m ω s hs.le hb
-    obtain ⟨n, i, hlo, hhi⟩ := dense_grid hs.le
-      (lt_min hst (by linarith : s < s + e)) (min_le_left t (s + e))
-    exact h n i (hright _ ⟨hlo.le, hhi.trans_le (min_le_right _ _)⟩)
+    obtain ⟨e, he, hw⟩ := m.walk_right ω s.val s.property.1.le
+    obtain ⟨f, hf, hs⟩ := m.flips_right (positionAt m.walk s.val ω) ω s.val s.property.1.le
+    obtain ⟨n,i,hi,hj⟩ := grid_dense s.property.1
+      (show s.val < min t (min (s.val+e) (s.val+f)) by simp [hst, he, hf])
+      (min_le_left _ _)
+    have hj' := lt_min_iff.mp hj
+    have hj'' := lt_min_iff.mp hj'.2
+    have hp : positionAt m.walk (grid (mesh t n) i) ω = positionAt m.walk s.val ω := by
+      unfold positionAt
+      rw [hw _ ⟨hi,hj''.1⟩]
+    apply h n i
+    dsimp only [different]
+    rw [hp, hs _ ⟨hi,hj''.2⟩]
+    exact s.property.2
 
-private theorem encounter_measurable (m : SwitchingWalk lam Ω) :
-    Measurable (firstEncounter m) := by
-  apply measurable_of_Iio
-  intro a
-  have h : (firstEncounter m) ⁻¹' Iio a =
-      ⋃ q : ℚ, if 0 < (q : ℝ) ∧ ENNReal.ofReal (q : ℝ) < a then
-        (⋂ n, layer m q n)ᶜ else ∅ := by
-    ext ω
-    simp only [mem_preimage, mem_Iio, mem_iUnion]
-    constructor
-    · intro hw
-      rw [firstEncounter, iInf_lt_iff] at hw
-      obtain ⟨⟨s, hs, hb⟩, hs'⟩ := hw
-      obtain ⟨r, hr, hra⟩ : ∃ r : ℝ, s < r ∧ ENNReal.ofReal r < a := by
-        by_cases ha : a = ∞
-        · exact ⟨s + 1, by linarith, by simp [ha]⟩
-        · have han : 0 < a := zero_le.trans_lt hs'
-          have har := ENNReal.toReal_pos han.ne' ha
-          have hat : s < a.toReal := (ENNReal.ofReal_lt_ofReal_iff har).mp
-            (hs'.trans_eq (ENNReal.ofReal_toReal ha).symm)
-          refine ⟨(s + a.toReal) / 2, by linarith, ?_⟩
-          exact ((ENNReal.ofReal_lt_ofReal_iff har).mpr (by linarith)).trans_eq
-            (ENNReal.ofReal_toReal ha)
-      obtain ⟨q, hsq, hqr⟩ := exists_rat_btwn hr
-      have hq : 0 < (q : ℝ) := hs.trans hsq
-      refine ⟨q, ?_⟩
-      rw [if_pos ⟨hq, (ENNReal.ofReal_le_ofReal hqr.le).trans_lt hra⟩, ← layer_event m q hq]
-      change ¬ ENNReal.ofReal (q : ℝ) ≤ firstEncounter m ω
-      intro hh
-      have hle : firstEncounter m ω ≤ ENNReal.ofReal s :=
-        iInf_le (fun p : {p : ℝ // 0 < p ∧ different m.walk m.sign m.flips p ω} =>
-          ENNReal.ofReal p.val) ⟨s, hs, hb⟩
-      exact (not_le_of_gt hsq) ((ENNReal.ofReal_le_ofReal_iff hs.le).mp (hh.trans hle))
-    · rintro ⟨q, hq⟩
-      split_ifs at hq with hc
-      · obtain ⟨hpos, hlt⟩ := hc
-        rw [← layer_event m q hpos] at hq
-        change ¬ ENNReal.ofReal (q : ℝ) ≤ firstEncounter m ω at hq
-        exact (lt_of_not_ge hq).trans hlt
-      · exact False.elim hq
-  rw [h]
-  refine MeasurableSet.iUnion fun q => ?_
-  split_ifs
-  · exact (MeasurableSet.iInter fun n => liveOn_measurable m _ _).compl
-  · exact MeasurableSet.empty
+lemma tail_mass {t : ℝ} (ht : 0 < t) :
+    m.μ {ω | ENNReal.ofReal t ≤ firstEncounter m ω} =
+      ⨅ n : ℕ, gridSurvival lam (mesh t n) (2^n-1) := by
+  letI := m.probability
+  rw [tail_eq m ht, Antitone.measure_iInter]
+  · congr 1; funext n
+    exact good_mass m (by unfold mesh; positivity) _
+  · apply antitone_nat_of_succ_le
+    intro n ω h i
+    have hj : 2 * i.val + 1 < 2^(n+1)-1 := by
+      rw [pow_succ]; have := i.isLt; omega
+    have he : grid (mesh t (n+1)) (⟨2*i.val+1,hj⟩ : Fin (2^(n+1)-1)) =
+        grid (mesh t n) i := by
+      unfold grid mesh
+      push_cast
+      rw [pow_succ]
+      ring
+    rw [← he]
+    exact h _
+  · exact fun n => (good_meas m _ _).nullMeasurableSet
+  · exact ⟨0, measure_ne_top _ _⟩
 
-private theorem tail_integral (μ : Measure Ω) [IsProbabilityMeasure μ]
-    {f : Ω → ℝ≥0∞} (hf : Measurable f) :
-    (∫⁻ ω, f ω ∂μ) = ∫⁻ t in Ioi (0 : ℝ), μ {ω | ENNReal.ofReal t ≤ f ω} := by
-  let A : Set (Ω × ℝ) := {p | ENNReal.ofReal p.2 ≤ f p.1}
+lemma first_meas : Measurable (firstEncounter m) := by
+  apply measurable_of_Ici
+  intro x
+  by_cases hx : x = ∞
+  · subst x
+    have he : (firstEncounter m) ⁻¹' Ici ∞ =
+        ⋂ n : ℕ, {ω | ENNReal.ofReal (n+1 : ℝ) ≤ firstEncounter m ω} := by
+      ext ω
+      simp only [mem_preimage, mem_Ici, mem_iInter, mem_setOf_eq]
+      constructor
+      · intro h n; exact le_top.trans h
+      · intro h
+        rw [← ENNReal.iSup_natCast]
+        exact iSup_le fun n => le_trans (ENNReal.ofReal_natCast n ▸ ENNReal.ofReal_le_ofReal (by linarith : (n : ℝ) ≤ n+1)) (h n)
+    rw [he]
+    exact MeasurableSet.iInter fun n => by rw [tail_eq m (by positivity)]; exact MeasurableSet.iInter fun i => good_meas m _ _
+  · by_cases hz : x = 0
+    · simp [hz]
+    · have hx' : 0 < x.toReal := ENNReal.toReal_pos hz hx
+      rw [← ENNReal.ofReal_toReal hx]
+      change MeasurableSet {ω | ENNReal.ofReal x.toReal ≤ firstEncounter m ω}
+      rw [tail_eq m hx']
+      exact MeasurableSet.iInter fun n => good_meas m _ _
+
+lemma mean_eq : (∫⁻ ω, firstEncounter m ω ∂m.μ) = answer lam := by
+  letI := m.probability
+  let S : Set (Ω × ℝ) := {p | ENNReal.ofReal p.2 ≤ firstEncounter m p.1}
+  have hS : MeasurableSet S := measurableSet_le (ENNReal.measurable_ofReal.comp measurable_snd)
+    ((first_meas m).comp measurable_fst)
   let ν : Measure ℝ := volume.restrict (Ioi 0)
-  have hA : MeasurableSet A :=
-    measurableSet_le measurable_snd.ennreal_ofReal (hf.comp measurable_fst)
   calc
-    _ = ∫⁻ ω, ∫⁻ t, A.indicator 1 (ω, t) ∂ν ∂μ := by
+    _ = ∫⁻ ω, ν (Prod.mk ω ⁻¹' S) ∂m.μ := by
       apply lintegral_congr
       intro ω
-      let B : Set ℝ := {t | ENNReal.ofReal t ≤ f ω}
-      have hB : MeasurableSet B :=
-        measurableSet_le measurable_id.ennreal_ofReal measurable_const
-      have hh : (∫⁻ t, A.indicator 1 (ω, t) ∂ν) = ν B := lintegral_indicator_one hB
-      rw [hh, show ν B = volume (B ∩ Ioi (0 : ℝ)) from Measure.restrict_apply hB]
-      by_cases h : f ω = ∞
-      · simp [B, h, Real.volume_Ioi]
-      · have hEq : B ∩ Ioi (0 : ℝ) = Ioc 0 (f ω).toReal := by
+      by_cases h : firstEncounter m ω = ∞
+      · simp [S, ν, h, Real.volume_Ioi]
+      · have he : Prod.mk ω ⁻¹' S ∩ Ioi 0 = Ioc 0 (firstEncounter m ω).toReal := by
           ext t
-          change ENNReal.ofReal t ≤ f ω ∧ 0 < t ↔ 0 < t ∧ t ≤ (f ω).toReal
-          rw [and_comm, ← ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg,
-            ENNReal.ofReal_toReal h]
-        rw [hEq, Real.volume_Ioc, sub_zero, ENNReal.ofReal_toReal h]
-    _ = ∫⁻ t, ∫⁻ ω, A.indicator 1 (ω, t) ∂μ ∂ν :=
-      lintegral_lintegral_swap ((measurable_const.indicator hA).aemeasurable)
-    _ = _ := by
-      apply lintegral_congr
-      intro t
-      have hm : MeasurableSet {ω | ENNReal.ofReal t ≤ f ω} :=
-        measurableSet_le measurable_const hf
-      exact lintegral_indicator_one hm
+          simp only [S, mem_inter_iff, mem_preimage, mem_setOf_eq, mem_Ioi, mem_Ioc,
+            ENNReal.ofReal_le_iff_le_toReal h]
+          tauto
+        change firstEncounter m ω = volume.restrict (Ioi 0) (Prod.mk ω ⁻¹' S)
+        have hm : MeasurableSet (Prod.mk ω ⁻¹' S) :=
+          hS.preimage (measurable_const.prodMk measurable_id)
+        rw [Measure.restrict_apply hm, he, Real.volume_Ioc, sub_zero, ENNReal.ofReal_toReal h]
+    _ = m.μ.prod ν S := (Measure.prod_apply hS).symm
+    _ = ∫⁻ t, m.μ ((fun ω => (ω,t)) ⁻¹' S) ∂ν := Measure.prod_apply_symm hS
+    _ = answer lam := by
+      unfold answer
+      apply lintegral_congr_ae
+      filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with t ht
+      exact tail_mass m ht
 
-private theorem survival_formula (m : SwitchingWalk lam Ω) (t : ℝ) (ht : 0 < t) :
-    m.μ {ω | ENNReal.ofReal t ≤ firstEncounter m ω} =
-      ⨅ n : ℕ, gridSurvival lam (mesh t n) (2 ^ n - 1) := by
-  have := m.probability
-  rw [layer_event m t ht]
-  have hmass : ∀ n : ℕ, m.μ (layer m t n) =
-      gridSurvival lam (mesh t n) (2 ^ n - 1) := fun n =>
-    liveOn_mass m _ _ (div_pos ht (by positivity))
-  simp only [← hmass]
-  have hmeas : ∀ n, MeasurableSet (layer m t n) := fun n => liveOn_measurable m _ _
-  have hanti := layer_antitone m t
-  apply tendsto_nhds_unique (l := Filter.atTop) (f := fun n : ℕ => m.μ (layer m t n))
-  · exact tendsto_measure_iInter_atTop (fun n => (hmeas n).nullMeasurableSet)
-      hanti ⟨0, measure_ne_top _ _⟩
-  · exact tendsto_atTop_iInf (fun i j hij => measure_mono (hanti hij))
+end OMA.P_mo_366228
 
 theorem OMA.solution : type_of% @OMA.S_mo_366228.main := by
-  intro lam hlam Ω inst m
-  refine ⟨survival_formula m, ?_⟩
-  have := m.probability
-  rw [tail_integral m.μ (encounter_measurable m), answer]
-  exact setLIntegral_congr_fun measurableSet_Ioi (survival_formula m)
+  intro lam hl Ω ms m
+  exact ⟨fun t ht => OMA.P_mo_366228.tail_mass m ht, OMA.P_mo_366228.mean_eq m⟩

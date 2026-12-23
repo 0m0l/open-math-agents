@@ -1,39 +1,21 @@
 import OMAReductions.R_oeis_a061357_R1
-namespace OMA.Auto
-def pl : ℕ → ℕ → ℕ → Bool
-  | 0, x, d => Nat.blt x (d * d)
-  | f + 1, x, d => Nat.blt x (d * d) || (Nat.blt 0 (x % d) && pl f x (d + 2))
-theorem pl_sound : ∀ f x d, pl f x d = true → ∀ m, d ≤ m → m * m ≤ x → m % 2 = d % 2 → x % m ≠ 0 := by
-  intro f
-  induction f with
-  | zero =>
-    intro x d h m hm hmx _
-    simp only [pl, Nat.blt_eq] at h
-    nlinarith [Nat.mul_le_mul hm hm]
-  | succ f ih =>
-    intro x d h m hm hmx hpar
-    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
-    rcases h with h | ⟨h1, h2⟩
-    · nlinarith [Nat.mul_le_mul hm hm]
-    · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
-      · omega
-      · exact ih x (d + 2) h2 m (by omega) hmx (by omega)
-def pr (x : ℕ) : Bool := Nat.beq x 2 || (Nat.blt 2 x && Nat.blt 0 (x % 2) && pl x x 3)
-theorem pr_prime (x : ℕ) : pr x = true → x.Prime := by
-  simp only [pr, Bool.or_eq_true, Nat.beq_eq, Bool.and_eq_true, Nat.blt_eq]
-  rintro (rfl | ⟨⟨h1, h2⟩, h3⟩)
-  · exact Nat.prime_two
-  · by_contra hp
-    have h4 := Nat.minFac_prime (show x ≠ 1 by omega)
-    have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hp
-    have hd := Nat.minFac_dvd x
-    have hodd : x.minFac % 2 = 1 := by
-      rcases h4.eq_two_or_odd with h5 | h5
-      · rw [h5] at hd; omega
-      · exact h5
-    rcases Nat.eq_or_lt_of_le h4.two_le with h5 | h5
-    · omega
-    · exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith) (by omega) (Nat.mod_eq_zero_of_dvd hd)
-end OMA.Auto
-open OMA.Auto in
-theorem OMA.solution : OMA.R_oeis_a061357_R1.H1 := λ n a b => ((by decide +kernel : ∀ n ≤ 1003, 4 ≤ n → ∃ k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 13, 15, 18, 20, 21, 22, 26, 28, 30, 33, 35, 40, 42, 49, 55, 57, 60, 69, 72, 78, 84, 90, 91, 93, 105, 110, 129, 136, 140, 143, 145, 150, 189, 210, 255], 0 < k ∧ k < n ∧ pr (n - k) = true ∧ pr (n + k) = true) n b a).elim λ k h => ⟨k, h.2.1, h.2.2.1, pr_prime _ h.2.2.2.1, pr_prime _ h.2.2.2.2⟩
+
+open Nat
+
+def Q (p : ℕ) : Bool := 1 < p && p < 2025 && Coprime p (min (p - 1) 44)!
+
+theorem P {p} (h : Q p) : p.Prime := by
+  simp [Q] at h
+  rw [coprime_factorial_iff (by omega)] at h
+  by_contra g
+  have := minFac_sq_le_self (by omega) g
+  obtain g | g : 45 ≤ p.minFac ∨ p ≤ p.minFac := by omega
+  all_goals nlinarith
+
+theorem OMA.solution : OMA.R_oeis_a061357_R1.H1 := by
+  have h : ∀ c < 8, (List.range' (4 + 125 * c) 125).all fun n => (List.range' 2 72).any fun p => p < n && Q p && Q (2 * n - p) := by
+    intro c _; interval_cases c <;> decide +kernel
+  intro n a b
+  obtain ⟨p, c, h⟩ := List.any_eq_true.1 (List.all_eq_true.1 (h ((n - 4) / 125) (by omega)) n (by simp; omega))
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.mem_range'_1] at h c
+  exact ⟨n - p, by omega, by omega, by convert P h.1.2 using 2; omega, by convert P h.2 using 2; omega⟩

@@ -1,5 +1,16 @@
 import OMAReductions.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2_H2_R1_H2_R1_H4_R1_H4_R1_H4_R1
 import Mathlib
+open Finset renaming mem_image → 𝒞,range → 𝒡,disjoint_left → 𝒢,mem_filter → 𝒣,mem_sdiff → 𝒤,card_le_card → 𝒥,univ → 𝒦,card_union_of_disjoint → 𝒧,card_sdiff_add_card_inter → 𝒨,mem_inter → 𝒪,mem_union → 𝒶,mem_univ → 𝒼,card_insert_of_notMem → 𝒽,card_union_add_card_inter → 𝒿,sum_add_distrib → 𝓂,card_image_of_injective → 𝓃,sum_le_sum → 𝓊,card_image_of_injOn → 𝓋,mem_insert_of_mem → 𝓍,mem_range → 𝓐,mem_erase → 𝓑,mem_insert → 𝓨,card_union_le → 𝓹,card_pos → 𝓻,Ioc → 𝓿,mem_Ioc → 𝔀,card_range → 𝔅,sum_const → 𝔈,mem_map → 𝔏,card_filter → 𝔒,sum_lt_sum → 𝔘,not_nonempty_iff_eq_empty → 𝔙,eq_of_subset_of_card_le → 𝔛,sum_comm → 𝔢,nonempty_iff_ne_empty → 𝔣,filter_eq_empty_iff → 𝔩,card_erase_add_one → 𝔪,card_eq_sum_ones → 𝔮,sum_range_succ' → 𝔰,mem_insert_self → 𝔱,sum_range_succ → 𝔳,card_eq_zero → 𝔿,card_biUnion → 𝕀,one_lt_card → 𝕅,mem_biUnion → 𝕆,sum_filter → 𝕏,card_univ → 𝕓,max'_mem → 𝕖,le_max' → 𝕚,card → 𝕝,union_left_comm → 𝕱,union_comm → 𝕲,union_assoc → 𝕳,sum_image → 𝕴,sum_congr → 𝕵,sum_Ioc_consecutive → 𝕶,range_orderEmbOfFin → 𝕷,nodup_toList → 𝕸,mem_image_of_mem → 𝕹,mem_coe → 𝕺,mem_attach → 𝕻,inter_comm → 𝕼,coe_range → 𝕽,coe_filter → 𝕾,card_le_one → 𝕿,card_insert_le → 𝖀,card_image_le → 𝖁,card_filter_le → 𝖂,card_filter_add_card_filter_not → 𝖃,card_erase_of_mem → 𝖄,card_empty → 𝖅,card_compl → 𝖆,card_biUnion_le → 𝖇,biUnion_subset → 𝖈,all_card_le_biUnion_card_iff_existsInjective' → 𝖉
+open Fintype renaming card → 𝒜,card_coe → 𝓏,one_lt_card → 𝓛,card_congr → 𝔐,one_lt_card_iff_nontrivial → 𝕪,card_sum → 𝕫,card_subtype_eq → 𝕬,card_subtype_compl → 𝕭,card_fin → 𝕮,card_bool → 𝕯
+open Function renaming Injective → 𝒰,Bijective → 𝔸
+open List renaming mem_toFinset → 𝒝,disjoint_left → 𝒠,getLast?_eq_getLast_of_ne_nil → 𝒩,mem_cons_of_mem → 𝒬,mem_append → 𝒭,take_succ_eq_append_getElem → 𝒯,mem_cons → 𝒱,toFinset_card_of_nodup → 𝒲,Disjoint → 𝒳,nodup_append → 𝒴,nodup_cons → 𝒷,take_append_drop → 𝒸,getLast?_concat → 𝒹,getLast?_append → 𝒺,length_append → 𝒻,getLast?_reverse → 𝒾,head?_append → 𝓀,mem_append_left → 𝓁,mem_map → 𝓅,isChain_iff_forall_rel_of_append_cons_cons → 𝓆,head?_drop → 𝓇,isChain_reverse → 𝓈,head?_eq_some_head → 𝓉,length_take_le → 𝓌,isChain_append → 𝓎,ne_nil_iff_exists_cons → 𝓒,getLast?_cons → 𝓔,length_singleton → 𝓖,isChain_cons → 𝓘,append_assoc → 𝓙,getLast? → 𝓚,getElem?_eq_getElem → 𝓜,getLast?_eq_some_getLast → 𝓡,head?_reverse → 𝓣,isChain_cons_cons → 𝓥,length_map → 𝓦,head?_cons → 𝓧,nodup_range' → 𝓩,mem_take_iff_idxOf_lt → 𝓫,mem_reverse → 𝓬,getElem_append_right → 𝓭,idxOf_lt_length_iff → 𝓰,nodup_reverse → 𝓱,range' → 𝓲,getLast?_map → 𝓴,mem_append_right → 𝓷,not_mem_nil → 𝓸,getLast?_append_of_ne_nil → 𝓺,mem_of_getLast? → 𝓼,mem_iff_getElem → 𝓽,dropLast_append_getLast → 𝓾,tail_cons → 𝔂,append_of_mem → 𝔃,drop_eq_getElem_cons → 𝔆,reverse_perm → 𝔇,getElem_append_left → 𝔉,isChain_map → 𝔊,getElem_mem → 𝔋,isChain_singleton → 𝔌,length_reverse → 𝔑,map_cons → 𝔓,nodup_append' → 𝔔,ne_nil_of_mem → 𝔕,isChain_split → 𝔖,getElem_idxOf → 𝔗,range'_succ → 𝔝,length_tail → 𝔞,length_drop → 𝔟,length_cons → 𝔡,head?_take → 𝔧,mem_take_iff_getElem → 𝔬,dropLast_append_cons → 𝔭,take_add → 𝔯,take_of_length_le → 𝔶,head?_eq_some_iff → 𝔷,toFinset_card_le → 𝔺,perm_append_comm → 𝔾,nodup_singleton → 𝕁,mem_of_mem_tail → 𝕂,getLast?_range' → 𝕃,dropLast_concat → 𝕄,reverse_append → 𝕌,length_pos_iff → 𝕍,getElem_of_mem → 𝕎,pairwise_cons → 𝕐,mem_singleton → 𝕑,mem_cons_self → 𝕒,mem_range'_1 → 𝕔,mem_of_head? → 𝕕,map_reverse → 𝕘,isChain_nil → 𝕙,map → 𝕣,take_take → 𝖊,take_append → 𝖋,sublist_append_right → 𝖌,singleton_append → 𝖍,reverse_reverse → 𝖎,reverse_prefix → 𝖏,reverse_cons → 𝖐,prefix_refl → 𝖑,perm_middle → 𝖒,nodup_nil → 𝖓,nodup_map_iff_inj_on → 𝖔,mem_of_mem_take → 𝖕,mem_of_mem_dropLast → 𝖖,mem_drop_iff_getElem → 𝖗,map_append → 𝖘,length_take_of_le → 𝖙,length → 𝖚,head_of_head?_eq_some → 𝖛,head_map → 𝖜,head_eq_getElem → 𝖝,getLast_of_getLast?_eq_some → 𝖞,getLast_map → 𝖟,getLast_eq_getElem → Ā,getLast?_take → ā,getLast?_singleton → Ă,getLast?_isSome → ă,getLast?_eq_some_iff → Ą,getLast?_eq_none_iff → ą,getLast?_drop → Ć,getLast?_cons_cons → ć,filter_eq_nil_iff → Ĉ,exists_not_getElem_of_not_isChain → ĉ,drop_eq_nil_iff → Ċ,disjoint_cons_left → ċ,cons_subset_cons → Č,append_nil → č
+open List.IsChain renaming append → 𝓗,cons_cons → 𝕡
+open List.Nodup renaming append → 𝓄,map_on → 𝕤
+open Nat renaming mul_le_mul_left → 𝒵,mod_eq_of_lt → 𝓠,findGreatest_spec → 𝓪,le_findGreatest → 𝓯,lt_or_ge → 𝓵,even_iff → 𝓶,add_comm → 𝔁,mod_lt → 𝔄,succ_mul → 𝔍,eq_zero_or_pos → 𝔚,mul_comm → 𝔜,zero_le → 𝔤,mul_add → 𝔥,add_mul → 𝔦,sub_mod_eq_zero_of_mod_eq → 𝔨,add_le_add → 𝔫,add_assoc → 𝔲,exists_eq_add_of_le → 𝔴,add_sub_cancel_left → 𝔵,sInf_le → 𝕇,one_mul → 𝕈,add_le_add_right → 𝕉,add_sub_of_le → 𝕗,mod_add_div → 𝕛,min_eq_left → 𝕜,mul_succ → 𝕞,add_zero → 𝕟,mul_one → 𝕠
+open Option renaming mem_some_iff → 𝔹,isSome_iff_exists → 𝕰
+open Option.some renaming injEq → 𝓮
+open Set renaming InjOn → 𝓓
+
 
 /-!
 # Graph 189: the proportional-connectivity range
@@ -64,7 +75,7 @@ lemma degree_pair [DecidableRel G.Adj] [Nontrivial V] (x y : V) (hne : x ≠ y) 
   classical
   let ds := degreeSequence G
   have hlen : 2 ≤ ds.length := by
-    simpa [ds, degreeSequence] using Nat.succ_le_of_lt (Fintype.one_lt_card (α := V))
+    simpa [ds, degreeSequence] using Nat.succ_le_of_lt (𝓛 (α := V))
   obtain ⟨a,b,l,heq⟩ : ∃ a b l, ds = a :: b :: l := by
     cases h : ds with
     | nil => simp [h] at hlen
@@ -74,17 +85,17 @@ lemma degree_pair [DecidableRel G.Adj] [Nontrivial V] (x y : V) (hne : x ≠ y) 
       | cons b l => exact ⟨a,b,l,rfl⟩
   have hs : ds.Pairwise (· ≤ ·) := by simp [ds, degreeSequence]
   rw [heq] at hs
-  have hlow : ∀ t ∈ l, b ≤ t := (List.pairwise_cons.mp (List.pairwise_cons.mp hs).2).1
+  have hlow : ∀ t ∈ l, b ≤ t := (𝕐.mp (𝕐.mp hs).2).1
   have hnil : l.filter (fun t => decide (t < b)) = [] := by
-    simpa [List.filter_eq_nil_iff] using hlow
+    simpa [Ĉ] using hlow
   have hct : (ds.filter (fun t => decide (t < b))).length ≤ 1 := by
     rw [heq]
     by_cases h : a < b <;> simp [h,hnil]
-  have hcoeds : (↑ds : Multiset ℕ) = Finset.univ.val.map (fun v : V => G.degree v) := by
+  have hcoeds : (↑ds : Multiset ℕ) = 𝒦.val.map (fun v : V => G.degree v) := by
     simp [ds, degreeSequence]
-  let low := Finset.univ.filter (fun v : V => G.degree v < b)
+  let low := 𝒦.filter (fun v : V => G.degree v < b)
   have hl : low.card ≤ 1 := by
-    change (Multiset.filter (fun t => G.degree t < b) Finset.univ.val).card ≤ 1
+    change (Multiset.filter (fun t => G.degree t < b) 𝒦.val).card ≤ 1
     have hct' : (Multiset.filter (fun t => t < b) (↑ds : Multiset ℕ)).card ≤ 1 := hct
     rw [hcoeds, Multiset.filter_map, Multiset.card_map] at hct'
     exact hct'
@@ -93,7 +104,7 @@ lemma degree_pair [DecidableRel G.Adj] [Nontrivial V] (x y : V) (hne : x ≠ y) 
     simp [heq]
   rw [hb]
   by_contra! h
-  exact hne (Finset.card_le_one.mp hl x (by simpa [low] using h.1) y (by simpa [low] using h.2))
+  exact hne (𝕿.mp hl x (by simpa [low] using h.1) y (by simpa [low] using h.2))
 end OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
 end
 
@@ -117,11 +128,11 @@ theorem connected_after_smaller_deletion (T : Finset V) (ht : T.card < G.vertexC
     (G.induce {u : V | u ∉ T}).Connected := by
   classical
   by_contra bad
-  have hn := Fintype.one_lt_card (α := V)
+  have hn := 𝓛 (α := V)
   have bound : G.vertexConnectivity ≤ T.card := by
     unfold vertexConnectivity
-    rw [if_neg (by omega : ¬ Fintype.card V ≤ 1)]
-    exact Nat.sInf_le ⟨T,rfl,Or.inl bad⟩
+    rw [if_neg (by omega : ¬ 𝒜 V ≤ 1)]
+    exact 𝕇 ⟨T,rfl,Or.inl bad⟩
   omega
 end Graph189CutSides
 end
@@ -135,12 +146,12 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 lemma chain_sub {R : V → V → Prop} {l l₁ : List V} (h : l.IsChain R) (hs : l₁ <:+: l) :
     l₁.IsChain R := by
   obtain ⟨s, t, rfl⟩ := hs
-  exact (List.isChain_append.mp (List.isChain_append.mp h).1).2.1
+  exact (𝓎.mp (𝓎.mp h).1).2.1
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma chain_pre {R : V → V → Prop} {l l₁ : List V} (h : l.IsChain R) (hs : l₁ <+: l) :
     l₁.IsChain R := by
   obtain ⟨t, rfl⟩ := hs
-  exact (List.isChain_append.mp h).1
+  exact (𝓎.mp h).1
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 def ABP (G : SimpleGraph V) (A B : Finset V) (l : List V) : Prop :=
   l.Nodup ∧ l.IsChain G.Adj ∧ (∃ a ∈ A, l.head? = some a) ∧ (∃ b ∈ B, l.getLast? = some b)
@@ -150,37 +161,37 @@ def Sep (G : SimpleGraph V) (A B S : Finset V) : Prop :=
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma getLast?_app_cons (p q : List V) (y : V) :
     (p ++ y :: q).getLast? = (y :: q).getLast? := by
-  rw [List.getLast?_append, List.getLast?_cons]; rfl
+  rw [𝒺, 𝓔]; rfl
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma erase_loops {R : V → V → Prop} : ∀ l : List V, l.IsChain R →
     ∃ l' : List V, l'.Nodup ∧ l'.IsChain R ∧ l'.head? = l.head? ∧
       l'.getLast? = l.getLast? ∧ ∀ z ∈ l', z ∈ l
-  | [], _ => ⟨[], List.nodup_nil, List.isChain_nil, rfl, rfl, fun _ h => h⟩
+  | [], _ => ⟨[], 𝖓, 𝕙, rfl, rfl, fun _ h => h⟩
   | z :: t, h => by
-    obtain ⟨t', hnd, hch, hhd, hlast, hsub⟩ := erase_loops t (List.isChain_cons.mp h).2
+    obtain ⟨t', hnd, hch, hhd, hlast, hsub⟩ := erase_loops t (𝓘.mp h).2
     by_cases hz : z ∈ t'
-    · obtain ⟨u, w, rfl⟩ := List.append_of_mem hz
+    · obtain ⟨u, w, rfl⟩ := 𝔃 hz
       have ht : t ≠ [] := by
         rintro rfl; exact absurd (hsub z (by simp)) (by simp)
       obtain ⟨c, hc⟩ : ∃ c, t.getLast? = some c := by
         cases h' : t.getLast? with
-        | none => exact absurd (List.getLast?_eq_none_iff.mp h') ht
+        | none => exact absurd (ą.mp h') ht
         | some c => exact ⟨c, rfl⟩
-      refine ⟨z :: w, hnd.sublist (List.sublist_append_right u _), hch.right_of_append, rfl,
+      refine ⟨z :: w, hnd.sublist (𝖌 u _), hch.right_of_append, rfl,
         ?_, ?_⟩
       · rw [getLast?_app_cons] at hlast
-        rw [hlast, hc, List.getLast?_cons, hc]; rfl
+        rw [hlast, hc, 𝓔, hc]; rfl
       · intro a ha
-        rcases List.mem_cons.mp ha with rfl | ha
-        · exact List.mem_cons_self
-        · exact List.mem_cons_of_mem _ (hsub a (by simp [ha]))
-    · refine ⟨z :: t', List.nodup_cons.mpr ⟨hz, hnd⟩,
-        hch.cons (fun y hy => (List.isChain_cons.mp h).1 y (by rw [← hhd]; exact hy)), rfl,
-        by rw [List.getLast?_cons, List.getLast?_cons, hlast], ?_⟩
+        rcases 𝒱.mp ha with rfl | ha
+        · exact 𝕒
+        · exact 𝒬 _ (hsub a (by simp [ha]))
+    · refine ⟨z :: t', 𝒷.mpr ⟨hz, hnd⟩,
+        hch.cons (fun y hy => (𝓘.mp h).1 y (by rw [← hhd]; exact hy)), rfl,
+        by rw [𝓔, 𝓔, hlast], ?_⟩
       intro a ha
-      rcases List.mem_cons.mp ha with rfl | ha
-      · exact List.mem_cons_self
-      · exact List.mem_cons_of_mem _ (hsub a ha)
+      rcases 𝒱.mp ha with rfl | ha
+      · exact 𝕒
+      · exact 𝒬 _ (hsub a ha)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma sep_chain {A B S : Finset V} (hS : Sep G A B S) {l : List V}
     (hch : l.IsChain G.Adj) (hA : ∃ a ∈ A, l.head? = some a)
@@ -195,21 +206,21 @@ lemma abp_mono {H : SimpleGraph V} (hle : H ≤ G) {A B : Finset V} {l : List V}
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma abp_reverse {A B : Finset V} {l : List V} (h : ABP G A B l) : ABP G B A l.reverse := by
   obtain ⟨hnd, hch, ⟨a, ha, hha⟩, ⟨b, hb, hlb⟩⟩ := h
-  exact ⟨List.nodup_reverse.mpr hnd, List.isChain_reverse.mpr (hch.imp fun _ _ h => h.symm),
+  exact ⟨𝓱.mpr hnd, 𝓈.mpr (hch.imp fun _ _ h => h.symm),
     ⟨b, hb, by simpa using hlb⟩, ⟨a, ha, by simpa using hha⟩⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma sep_reverse {A B S : Finset V} (h : Sep G A B S) : Sep G B A S := fun l hl => by
   obtain ⟨z, hz, hzS⟩ := h l.reverse (abp_reverse hl)
-  exact ⟨z, List.mem_reverse.mp hz, hzS⟩
+  exact ⟨z, 𝓬.mp hz, hzS⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma exists_bad {R R' : V → V → Prop} : ∀ l : List V, l.IsChain R → ¬ l.IsChain R' →
     ∃ p u v q, l = p ++ u :: v :: q ∧ R u v ∧ ¬ R' u v
-  | [], _, h' => absurd List.isChain_nil h'
-  | [a], _, h' => absurd (List.isChain_singleton a) h'
+  | [], _, h' => absurd 𝕙 h'
+  | [a], _, h' => absurd (𝔌 a) h'
   | a :: b :: t, h, h' => by
-    rw [List.isChain_cons_cons] at h
+    rw [𝓥] at h
     by_cases hab : R' a b
-    · have : ¬ (b :: t).IsChain R' := fun hc => h' (List.isChain_cons_cons.mpr ⟨hab, hc⟩)
+    · have : ¬ (b :: t).IsChain R' := fun hc => h' (𝓥.mpr ⟨hab, hc⟩)
       obtain ⟨p, u, v, q, hl, h1, h2⟩ := exists_bad (b :: t) h.2 this
       exact ⟨a :: p, u, v, q, by rw [hl]; rfl, h1, h2⟩
     · exact ⟨[], a, b, t, rfl, h.1, hab⟩
@@ -222,14 +233,14 @@ lemma chain_del {H : SimpleGraph V} {x y : V}
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma nodup_aux {p q : List V} {a b : V} (h : (p ++ a :: b :: q).Nodup) : b ∉ p ++ [a] := by
   intro hb
-  rw [List.nodup_append] at h
-  rcases List.mem_append.mp hb with hb | hb
+  rw [𝒴] at h
+  rcases 𝒭.mp hb with hb | hb
   · exact h.2.2 b hb b (by simp) rfl
-  · have := List.nodup_cons.mp h.2.1
+  · have := 𝒷.mp h.2.1
     simp at hb; subst hb; exact this.1 (by simp)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma nodup_aux2 {p q : List V} {a b : V} (h : (p ++ a :: b :: q).Nodup) : a ∉ b :: q :=
-  (List.nodup_cons.mp (List.nodup_append.mp h).2.1).1
+  (𝒷.mp (𝒴.mp h).2.1).1
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma abp_of_prefix {A B : Finset V} {m l : List V} (hp : m <+: l) (hnd : l.Nodup)
     (hA : ∃ a ∈ A, l.head? = some a) (hch : m.IsChain G.Adj)
@@ -244,7 +255,7 @@ lemma abp_of_prefix {A B : Finset V} {m l : List V} (hp : m <+: l) (hnd : l.Nodu
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma sep_last {A X : Finset V} : Sep G A X X := fun l hl => by
   obtain ⟨b, hb, hlb⟩ := hl.2.2.2
-  exact ⟨b, List.mem_of_getLast? hlb, hb⟩
+  exact ⟨b, 𝓼 hlb, hb⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma sep_of_pre {H : SimpleGraph V} {A B X T : Finset V}
     (hpre : ∀ l, ABP G A B l → ∃ m, m <+: l ∧ ABP H A X m) (hT : Sep H A X T) :
@@ -268,7 +279,7 @@ lemma exists_first (P : V → Prop) : ∀ l : List V, (∃ z ∈ l, P z) →
     · exact ⟨[], a, t, rfl, ha, by simp⟩
     · obtain ⟨z, hz, hPz⟩ := h
       have : ∃ z ∈ t, P z := by
-        rcases List.mem_cons.mp hz with rfl | hz
+        rcases 𝒱.mp hz with rfl | hz
         · exact absurd hPz ha
         · exact ⟨z, hz, hPz⟩
       obtain ⟨l1, z', l2, rfl, h1, h2⟩ := exists_first P t this
@@ -278,14 +289,14 @@ lemma exists_last (P : V → Prop) (l : List V) (h : ∃ z ∈ l, P z) :
     ∃ l1 z l2, l = l1 ++ z :: l2 ∧ P z ∧ ∀ w ∈ l2, ¬ P w := by
   obtain ⟨l1, z, l2, hl, h1, h2⟩ := exists_first P l.reverse (by simpa using h)
   refine ⟨l2.reverse, z, l1.reverse, ?_, h1, by simpa using h2⟩
-  rw [← List.reverse_reverse l, hl]; simp
+  rw [← 𝖎 l, hl]; simp
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma trim {A B : Finset V} {l : List V} (hl : ABP G A B l) :
     ∃ l', ABP G A B l' ∧ (∀ x ∈ l'.tail, x ∉ A) ∧ (∀ x ∈ l'.dropLast, x ∉ B) ∧
       ∀ x ∈ l', x ∈ l := by
   obtain ⟨hnd, hch, ⟨a, ha, hha⟩, ⟨b, hb, hlb⟩⟩ := hl
   obtain ⟨l1, b', l2, rfl, hb', hl1⟩ :=
-    exists_first (· ∈ B) l ⟨b, List.mem_of_getLast? hlb, hb⟩
+    exists_first (· ∈ B) l ⟨b, 𝓼 hlb, hb⟩
   have hmA : ∃ z ∈ l1 ++ [b'], z ∈ A := by
     refine ⟨a, ?_, ha⟩
     rcases l1 with _ | ⟨c, l1'⟩
@@ -299,9 +310,9 @@ lemma trim {A B : Finset V} {l : List V} (hl : ABP G A B l) :
     ⟨b', hb', ?_⟩⟩, hm2, ?_, fun z hz => hinf.subset hz⟩
   · rw [← getLast?_app_cons m1, ← hm]; simp
   · have : l1 = m1 ++ (a' :: m2).dropLast := by
-      rw [← List.dropLast_append_cons, ← hm, List.dropLast_concat]
+      rw [← 𝔭, ← hm, 𝕄]
     intro z hz
-    exact hl1 z (by rw [this]; exact List.mem_append_right _ hz)
+    exact hl1 z (by rw [this]; exact 𝓷 _ hz)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma trim_family {A B : Finset V} {k : ℕ} {P : Fin k → List V} (hP : ∀ i, ABP G A B (P i))
     (hd : ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j) :
@@ -316,18 +327,17 @@ lemma base {A B : Finset V} {k : ℕ} (hE : ∀ u v, ¬ G.Adj u v)
     ∃ P : Fin k → List V, (∀ i, ABP G A B (P i)) ∧ ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j := by
   have hk : k ≤ (A ∩ B).card := hsep _ (fun l hl => by
     obtain ⟨hnd, hch, ⟨a, ha, hha⟩, ⟨b, hb, hlb⟩⟩ := hl
-    obtain ⟨t, rfl⟩ := List.head?_eq_some_iff.mp hha
+    obtain ⟨t, rfl⟩ := 𝔷.mp hha
     cases t with
     | nil =>
       simp at hlb
-      exact ⟨a, by simp, Finset.mem_inter.mpr ⟨ha, by rw [hlb]; exact hb⟩⟩
-    | cons c t => exact absurd (List.isChain_cons_cons.mp hch).1 (hE a c))
+      exact ⟨a, by simp, 𝒪.mpr ⟨ha, by rw [hlb]; exact hb⟩⟩
+    | cons c t => exact absurd (𝓥.mp hch).1 (hE a c))
   let e := (A ∩ B).equivFin.symm
-  refine ⟨fun i => [(e (Fin.castLE hk i)).1], fun i => ⟨List.nodup_singleton _,
-    List.isChain_singleton _, ⟨_, (Finset.mem_inter.mp (e _).2).1, rfl⟩,
-    ⟨_, (Finset.mem_inter.mp (e _).2).2, rfl⟩⟩, ?_⟩
+  refine ⟨fun i => [(e (Fin.castLE hk i)).1], fun i => ⟨𝕁 _, 𝔌 _, ⟨_, (𝒪.mp (e _).2).1, rfl⟩,
+    ⟨_, (𝒪.mp (e _).2).2, rfl⟩⟩, ?_⟩
   intro i j hij x hx hx'
-  simp only [List.mem_singleton] at hx hx'
+  simp only [𝕑] at hx hx'
   exact hij (Fin.castLE_injective hk (e.injective (Subtype.ext (hx.symm.trans hx'))))
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma pre {H : SimpleGraph V} {x y : V}
@@ -339,12 +349,12 @@ lemma pre {H : SimpleGraph V} {x y : V}
   have key : ∀ l1, l1 <+: l → l1.IsChain H.Adj → (∃ z ∈ l1, z ∈ S) →
       ∃ m, m <+: l ∧ ABP H A (insert x S) m := by
     rintro l1 hp hc ⟨z, hz, hzS⟩
-    obtain ⟨s, t, rfl⟩ := List.append_of_mem hz
+    obtain ⟨s, t, rfl⟩ := 𝔃 hz
     have hp' : s ++ [z] <+: s ++ z :: t := ⟨t, by simp⟩
     exact ⟨s ++ [z], hp'.trans hp, abp_of_prefix (hp'.trans hp) hnd hA (chain_pre hc hp')
-      ⟨z, Finset.mem_insert_of_mem hzS, by simp⟩⟩
+      ⟨z, 𝓍 hzS, by simp⟩⟩
   by_cases hl : l.IsChain H.Adj
-  · exact key l (List.prefix_refl l) hl (sep_chain hSH hl hA hB)
+  · exact key l (𝖑 l) hl (sep_chain hSH hl hA hB)
   · obtain ⟨p, u, v, q', rfl, huv, hnuv⟩ := exists_bad l hch hl
     have he : s(u, v) = s(x, y) := by
       by_contra hne; exact hnuv ((hH u v).mpr ⟨huv, hne⟩)
@@ -353,7 +363,7 @@ lemma pre {H : SimpleGraph V} {x y : V}
     · subst h1 h2
       exact ⟨p ++ [u], hp, abp_of_prefix hp hnd hA
         (chain_del hH (chain_pre hch hp) (Or.inl (nodup_aux hnd)))
-        ⟨u, Finset.mem_insert_self _ _, by simp⟩⟩
+        ⟨u, 𝔱 _ _, by simp⟩⟩
     · subst h1 h2
       have hc : (p ++ [u]).IsChain H.Adj :=
         chain_del hH (chain_pre hch hp) (Or.inr (nodup_aux hnd))
@@ -362,10 +372,10 @@ lemma pre {H : SimpleGraph V} {x y : V}
       · exfalso
         push_neg at hm
         obtain ⟨z, hz, hzS⟩ := sep_chain hSH (l := p ++ u :: q)
-          (List.isChain_split.mpr ⟨hc, hq⟩) (by simpa using hA)
+          (𝔖.mpr ⟨hc, hq⟩) (by simpa using hA)
           (by rw [getLast?_app_cons]; exact hqB)
-        rcases List.mem_append.mp hz with hz | hz
-        · exact hm z (List.mem_append_left _ hz) hzS
+        rcases 𝒭.mp hz with hz | hz
+        · exact hm z (𝓁 _ hz) hzS
         · exact hqS z hz hzS
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma suf {H : SimpleGraph V} {x y : V}
@@ -377,10 +387,10 @@ lemma suf {H : SimpleGraph V} {x y : V}
     intro u v; rw [Sym2.eq_swap (a := y)]; exact hH u v
   have e : x :: p.reverse = (p ++ [x]).reverse := by simp
   obtain ⟨m, hm, hmA⟩ := pre (x := y) (y := x) (q := p.reverse) hH' (sep_reverse hSH)
-    (by rw [e]; exact List.isChain_reverse.mpr (hp.imp fun _ _ h => h.symm))
-    (by rw [e, List.getLast?_reverse]; exact hpA)
+    (by rw [e]; exact 𝓈.mpr (hp.imp fun _ _ h => h.symm))
+    (by rw [e, 𝒾]; exact hpA)
     (fun z hz => hpS z (by rw [e] at hz; simp at hz ⊢; tauto)) (abp_reverse hl)
-  exact ⟨m.reverse, List.reverse_prefix.mp (by simpa using hm), by simpa using abp_reverse hmA⟩
+  exact ⟨m.reverse, 𝖏.mp (by simpa using hm), by simpa using abp_reverse hmA⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma mem_tail_of {c d : List V} {v z : V} (hz : z ∈ d) : z ∈ (c ++ v :: d).tail := by
   cases c <;> simp [hz]
@@ -396,71 +406,71 @@ lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B 
   have hxy' : x ≠ y := G.ne_of_adj hxy
   choose lt hltX hlt using fun i => (hP i).1.2.2.2
   choose hd hhdY hhd using fun j => (hQ j).1.2.2.1
-  have hPdec : ∀ i, ∃ a, P i = a ++ [lt i] := fun i => List.getLast?_eq_some_iff.mp (hlt i)
-  have hQdec : ∀ j, ∃ d, Q j = hd j :: d := fun j => List.head?_eq_some_iff.mp (hhd j)
-  have hltmem : ∀ i, lt i ∈ P i := fun i => List.mem_of_getLast? (hlt i)
-  have hhdmem : ∀ j, hd j ∈ Q j := fun j => List.mem_of_head? (hhd j)
+  have hPdec : ∀ i, ∃ a, P i = a ++ [lt i] := fun i => Ą.mp (hlt i)
+  have hQdec : ∀ j, ∃ d, Q j = hd j :: d := fun j => 𝔷.mp (hhd j)
+  have hltmem : ∀ i, lt i ∈ P i := fun i => 𝓼 (hlt i)
+  have hhdmem : ∀ j, hd j ∈ Q j := fun j => 𝕕 (hhd j)
   have hPS : ∀ i, ∀ z ∈ P i, z ∈ S → z = lt i := by
     intro i z hz hzS
     obtain ⟨a, ha⟩ := hPdec i
     rw [ha] at hz
-    rcases List.mem_append.mp hz with h | h
-    · exact absurd (Finset.mem_insert_of_mem hzS)
-        ((hP i).2 z (by rw [ha, List.dropLast_concat]; exact h))
+    rcases 𝒭.mp hz with h | h
+    · exact absurd (𝓍 hzS)
+        ((hP i).2 z (by rw [ha, 𝕄]; exact h))
     · simpa using h
   have hQS : ∀ j, ∀ z ∈ Q j, z ∈ S → z = hd j := by
     intro j z hz hzS
     obtain ⟨d, hd'⟩ := hQdec j
     rw [hd'] at hz
-    rcases List.mem_cons.mp hz with h | h
+    rcases 𝒱.mp hz with h | h
     · exact h
-    · exact absurd (Finset.mem_insert_of_mem hzS) ((hQ j).2 z (by rw [hd']; exact h))
+    · exact absurd (𝓍 hzS) ((hQ j).2 z (by rw [hd']; exact h))
   have meet : ∀ i j, ∀ v ∈ P i, v ∈ Q j → v ∈ S := by
     intro i j v hvP hvQ
     by_contra hvS
-    obtain ⟨a, b, hab⟩ := List.append_of_mem hvP
-    obtain ⟨c, d, hcd⟩ := List.append_of_mem hvQ
+    obtain ⟨a, b, hab⟩ := 𝔃 hvP
+    obtain ⟨c, d, hcd⟩ := 𝔃 hvQ
     have h1 : (a ++ [v]).IsChain H.Adj := chain_pre (hP i).1.2.1 ⟨b, by rw [hab]; simp⟩
     have h2 : (v :: d).IsChain H.Adj := (hQ j).1.2.1.suffix ⟨c, hcd.symm⟩
     obtain ⟨a0, ha0, hha0⟩ := (hP i).1.2.2.1
     obtain ⟨b0, hb0, hlb0⟩ := (hQ j).1.2.2.2
-    obtain ⟨z, hz, hzS⟩ := sep_chain hSH (List.isChain_split.mpr ⟨h1, h2⟩)
+    obtain ⟨z, hz, hzS⟩ := sep_chain hSH (𝔖.mpr ⟨h1, h2⟩)
       ⟨a0, ha0, by rw [hab] at hha0; simpa using hha0⟩
       ⟨b0, hb0, by rw [hcd, getLast?_app_cons] at hlb0; rw [getLast?_app_cons]; exact hlb0⟩
-    rcases List.mem_append.mp hz with hz | hz
-    · exact (hP i).2 z (by rw [hab, List.dropLast_append_cons]; exact List.mem_append_left _ hz)
-        (Finset.mem_insert_of_mem hzS)
-    · rcases List.mem_cons.mp hz with rfl | hz
+    rcases 𝒭.mp hz with hz | hz
+    · exact (hP i).2 z (by rw [hab, 𝔭]; exact 𝓁 _ hz)
+        (𝓍 hzS)
+    · rcases 𝒱.mp hz with rfl | hz
       · exact hvS hzS
-      · exact (hQ j).2 z (by rw [hcd]; exact mem_tail_of hz) (Finset.mem_insert_of_mem hzS)
-  have hdinj : Function.Injective hd := by
+      · exact (hQ j).2 z (by rw [hcd]; exact mem_tail_of hz) (𝓍 hzS)
+  have hdinj : 𝒰 hd := by
     intro j j' h
     by_contra hne
     exact hQd j j' hne (hd j) (hhdmem j) (h ▸ hhdmem j')
-  have hY : (insert y S).card = k := by rw [Finset.card_insert_of_notMem hy, hk]
+  have hY : (insert y S).card = k := by rw [𝒽 hy, hk]
   have hsurj : ∀ w ∈ insert y S, ∃ j, hd j = w := by
-    have himg : Finset.univ.image hd = insert y S := by
-      apply Finset.eq_of_subset_of_card_le
+    have himg : 𝒦.image hd = insert y S := by
+      apply 𝔛
       · intro w hw
-        obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hw
+        obtain ⟨j, -, rfl⟩ := 𝒞.mp hw
         exact hhdY j
-      · rw [Finset.card_image_of_injective _ hdinj, Finset.card_univ, Fintype.card_fin, hY]
+      · rw [𝓃 _ hdinj, 𝕓, 𝕮, hY]
     intro w hw
     rw [← himg] at hw
-    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hw
+    obtain ⟨j, -, hj⟩ := 𝒞.mp hw
     exact ⟨j, hj⟩
   obtain ⟨f, hf⟩ : ∃ f : V → V, f = fun v => if v = x then y else v := ⟨_, rfl⟩
   have hfx : f x = y := by simp [hf]
   have hfS : ∀ v, v ≠ x → f v = v := by intro v hv; simp [hf, hv]
   have hltS : ∀ i, lt i ≠ x → lt i ∈ S := fun i h =>
-    (Finset.mem_insert.mp (hltX i)).resolve_left h
+    (𝓨.mp (hltX i)).resolve_left h
   have hfY : ∀ i, f (lt i) ∈ insert y S := by
     intro i
     by_cases h : lt i = x
-    · rw [h, hfx]; exact Finset.mem_insert_self _ _
-    · rw [hfS _ h]; exact Finset.mem_insert_of_mem (hltS i h)
+    · rw [h, hfx]; exact 𝔱 _ _
+    · rw [hfS _ h]; exact 𝓍 (hltS i h)
   choose σ hσ using fun i => hsurj _ (hfY i)
-  have hσinj : Function.Injective σ := by
+  have hσinj : 𝒰 σ := by
     intro i i' h
     have h1 : f (lt i) = f (lt i') := by rw [← hσ i, ← hσ i', h]
     have h2 : lt i = lt i' := by
@@ -478,10 +488,10 @@ lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B 
     rw [hR] at hz
     simp only at hz
     split_ifs at hz
-    · exact List.mem_append.mp hz
-    · rcases List.mem_append.mp hz with h | h
+    · exact 𝒭.mp hz
+    · rcases 𝒭.mp hz with h | h
       · exact Or.inl h
-      · exact Or.inr (List.mem_of_mem_tail h)
+      · exact Or.inr (𝕂 h)
   have hRabp : ∀ i, ABP G A B (R i) := by
     intro i
     obtain ⟨a, ha⟩ := hPdec i
@@ -501,7 +511,7 @@ lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B 
       rw [hRi]
       refine ⟨?_, ?_, ⟨a0, ha0, by simpa using hha0⟩,
         ⟨b0, hb0, by rw [getLast?_app_cons]; exact hlb0⟩⟩
-      · rw [List.nodup_append]
+      · rw [𝒴]
         refine ⟨hPnd, hQnd, ?_⟩
         rintro z hz z' hz' rfl
         have hzS := meet i (σ i) z (by rw [ha]; exact hz) (by rw [hd']; exact hz')
@@ -516,17 +526,17 @@ lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B 
         rw [hR]; simp only [if_neg hx']; rw [ha, hd', hdl]; simp
       rw [hdl] at hQch hQnd hlb0
       rw [hRi]
-      refine ⟨?_, List.isChain_split.mpr ⟨hPch, hQch⟩, ⟨a0, ha0, by simpa using hha0⟩,
+      refine ⟨?_, 𝔖.mpr ⟨hPch, hQch⟩, ⟨a0, ha0, by simpa using hha0⟩,
         ⟨b0, hb0, by rw [getLast?_app_cons]; exact hlb0⟩⟩
       have e : a ++ lt i :: d = (a ++ [lt i]) ++ d := by simp
-      rw [e, List.nodup_append]
-      refine ⟨hPnd, (List.nodup_cons.mp hQnd).2, ?_⟩
+      rw [e, 𝒴]
+      refine ⟨hPnd, (𝒷.mp hQnd).2, ?_⟩
       rintro z hz z' hz' rfl
-      have hzQ : z ∈ Q (σ i) := by rw [hd', hdl]; exact List.mem_cons_of_mem _ hz'
+      have hzQ : z ∈ Q (σ i) := by rw [hd', hdl]; exact 𝒬 _ hz'
       have hzS := meet i (σ i) z (by rw [ha]; exact hz) hzQ
       have := hQS (σ i) z hzQ hzS
       rw [hdl] at this
-      exact (List.nodup_cons.mp hQnd).1 (this ▸ hz')
+      exact (𝒷.mp hQnd).1 (this ▸ hz')
   refine ⟨R, hRabp, ?_⟩
   have cross : ∀ i i', i ≠ i' → ∀ z ∈ P i, z ∉ Q (σ i') := by
     intro i i' hii' z h1 h2
@@ -566,7 +576,7 @@ lemma step {H : SimpleGraph V} {x y : V} (hle : H ≤ G) (hxy : G.Adj x y)
   have hsuf : ∀ l, ABP G A B l → ∃ m, m <:+ l ∧ ABP H (insert y S) B m := fun l hl =>
     suf hH hSH hpch (by simpa using hA) (fun z hz => hav z (by simp at hz ⊢; tauto)) hl
   have hXk : k ≤ (insert x S).card := hsep _ (sep_of_pre hpre sep_last)
-  have hk : S.card + 1 = k := by rw [Finset.card_insert_of_notMem hx] at hXk; omega
+  have hk : S.card + 1 = k := by rw [𝒽 hx] at hXk; omega
   obtain ⟨P, hP, hPd⟩ := ih A (insert x S) k (fun T hT => hsep T (sep_of_pre hpre hT))
   obtain ⟨Q, hQ, hQd⟩ := ih (insert y S) B k (fun T hT => hsep T (sep_of_suf hsuf hT))
   obtain ⟨P', hP', hP'd⟩ := trim_family hP hPd
@@ -628,7 +638,7 @@ lemma walk_of_chain : ∀ (l : List V) (x : V), (x :: l).IsChain G.Adj →
     ∃ y, ∃ p : G.Walk x y, p.support = x :: l ∧ (x :: l).getLast? = some y
   | [], x, _ => ⟨x, Walk.nil, rfl, rfl⟩
   | z :: l, x, h => by
-    rw [List.isChain_cons_cons] at h
+    rw [𝓥] at h
     obtain ⟨y, p, hp, hl⟩ := walk_of_chain l z h.2
     exact ⟨y, Walk.cons h.1 p, by simp [hp], by simpa using hl⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -637,7 +647,7 @@ lemma start_edge {u v w : V} (p : G.Walk u v) (hp : p.IsPath) (h : s(u, w) ∈ p
   cases p with
   | nil => simp at h
   | @cons _ x _ hadj q =>
-    rw [Walk.edges_cons, List.mem_cons] at h
+    rw [Walk.edges_cons, 𝒱] at h
     rw [Walk.cons_isPath_iff] at hp
     rcases h with h | h
     · rcases Sym2.eq_iff.mp h with ⟨-, h2⟩ | ⟨h1, -⟩
@@ -664,17 +674,17 @@ lemma cycle_of_CL (l : List V) (hnd : l.Nodup) (hc : CL G l) (h3 : 3 ≤ l.lengt
     (show p.length ∈ {i | i ≤ p.length} by simp) (by rw [hy, ← h1])
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
-lemma cycle_length_le {a : V} (w : G.Walk a a) (hw : w.IsCycle) : w.length ≤ Fintype.card V := by
+lemma cycle_length_le {a : V} (w : G.Walk a a) (hw : w.IsCycle) : w.length ≤ 𝒜 V := by
   have h1 := hw.support_nodup
   have h2 : w.support.tail.length = w.length := by
-    rw [List.length_tail, Walk.length_support]; simp
+    rw [𝔞, Walk.length_support]; simp
   rw [← h2]
   exact h1.length_le_card
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma le_circumference [DecidableRel G.Adj] {a : V} (w : G.Walk a a) (hw : w.IsCycle) :
     w.length ≤ G.circumference := by
   apply le_csSup
-  · exact ⟨Fintype.card V, by rintro m ⟨b, w', hw', rfl⟩; exact cycle_length_le w' hw'⟩
+  · exact ⟨𝒜 V, by rintro m ⟨b, w', hw', rfl⟩; exact cycle_length_le w' hw'⟩
   · exact ⟨a, w, hw, rfl⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 structure Cy (G : SimpleGraph V) (c : ℕ) (f : ℕ → V) : Prop where
@@ -686,10 +696,10 @@ structure Cy (G : SimpleGraph V) (c : ℕ) (f : ℕ → V) : Prop where
 variable {c : ℕ} {f : ℕ → V}
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma Cy.mod (hD : Cy G c f) (t : ℕ) : f t = f (t % c) := by
-  conv_lhs => rw [← Nat.mod_add_div t c]
+  conv_lhs => rw [← 𝕛 t c]
   induction t / c with
   | zero => simp
-  | succ k ih => rw [Nat.mul_succ, ← Nat.add_assoc, hD.per, ih]
+  | succ k ih => rw [𝕞, ← 𝔲, hD.per, ih]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma Cy.per' (hD : Cy G c f) (t k : ℕ) : f (t + c * k) = f t := by
   rw [hD.mod, Nat.add_mul_mod_self_left, ← hD.mod]
@@ -699,7 +709,7 @@ lemma Cy.eq_iff (hD : Cy G c f) (i j : ℕ) : f i = f j ↔ i % c = j % c := by
   constructor
   · intro h
     rw [hD.mod i, hD.mod j] at h
-    exact hD.inj _ _ (Nat.mod_lt _ hc) (Nat.mod_lt _ hc) h
+    exact hD.inj _ _ (𝔄 _ hc) (𝔄 _ hc) h
   · intro h
     rw [hD.mod i, hD.mod j, h]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -708,23 +718,23 @@ lemma Cy.ne_of_window (hD : Cy G c f) {b i j : ℕ} (hi1 : b ≤ i) (hi2 : i < b
   intro h
   rw [hD.eq_iff] at h
   have hc : 0 < c := by have := hD.three; omega
-  rcases Nat.lt_or_ge i j with hl | hl
+  rcases 𝓵 i j with hl | hl
   · have : (j - i) % c = 0 := by
-      have := Nat.sub_mod_eq_zero_of_mod_eq h.symm
+      have := 𝔨 h.symm
       exact this
     have h1 : 0 < j - i := by omega
     have h2 : j - i < c := by omega
-    rw [Nat.mod_eq_of_lt h2] at this
+    rw [𝓠 h2] at this
     omega
-  · have : (i - j) % c = 0 := Nat.sub_mod_eq_zero_of_mod_eq h
+  · have : (i - j) % c = 0 := 𝔨 h
     have h1 : 0 < i - j := by omega
     have h2 : i - j < c := by omega
-    rw [Nat.mod_eq_of_lt h2] at this
+    rw [𝓠 h2] at this
     omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
-def up (f : ℕ → V) (s k : ℕ) : List V := (List.range' s k).map f
+def up (f : ℕ → V) (s k : ℕ) : List V := (𝓲 s k).map f
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
-def dn (f : ℕ → V) (s k : ℕ) : List V := ((List.range' s k).map f).reverse
+def dn (f : ℕ → V) (s k : ℕ) : List V := ((𝓲 s k).map f).reverse
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma chain_up (hD : Cy G c f) (s k : ℕ) : (up f s k).IsChain G.Adj := by
   induction k generalizing s with
@@ -734,29 +744,29 @@ lemma chain_up (hD : Cy G c f) (s k : ℕ) : (up f s k).IsChain G.Adj := by
     | zero => simp [up]
     | succ k =>
       have := ih (s + 1)
-      simp only [up, List.range'_succ, List.map_cons] at this ⊢
-      exact List.IsChain.cons_cons (hD.adj s) this
+      simp only [up, 𝔝, 𝔓] at this ⊢
+      exact 𝕡 (hD.adj s) this
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma chain_dn (hD : Cy G c f) (s k : ℕ) : (dn f s k).IsChain G.Adj := by
   unfold dn
-  rw [List.isChain_reverse]
+  rw [𝓈]
   exact (chain_up hD s k).imp (fun _ _ h => h.symm)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma up_head (s k : ℕ) : (up f s (k + 1)).head? = some (f s) := by
-  simp [up, List.range'_succ]
+  simp [up, 𝔝]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma up_last (s k : ℕ) : (up f s (k + 1)).getLast? = some (f (s + k)) := by
-  simp [up, List.getLast?_map, List.getLast?_range']
+  simp [up, 𝓴, 𝕃]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma dn_head (s k : ℕ) : (dn f s (k + 1)).head? = some (f (s + k)) := by
-  simp [dn, List.head?_reverse, List.getLast?_map, List.getLast?_range']
+  simp [dn, 𝓣, 𝓴, 𝕃]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma dn_last (s k : ℕ) : (dn f s (k + 1)).getLast? = some (f s) := by
-  simp [dn, List.getLast?_reverse, List.range'_succ]
+  simp [dn, 𝒾, 𝔝]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma nodup_map_window (hD : Cy G c f) (I : List ℕ) (b : ℕ) (hI : ∀ i ∈ I, b ≤ i ∧ i < b + c)
     (hnd : I.Nodup) : (I.map f).Nodup := by
-  rw [List.nodup_map_iff_inj_on hnd]
+  rw [𝖔 hnd]
   intro i hi j hj hij
   by_contra hne
   exact hD.ne_of_window (hI i hi).1 (hI i hi).2 (hI j hj).1 (hI j hj).2 hne hij
@@ -765,13 +775,13 @@ lemma reroute (hD : Cy G c f) (l O : List V) (I : List ℕ) (b : ℕ) (hperm : l
     (hcl : CL G l) (hO : O.Nodup) (hOff : ∀ x ∈ O, ∀ t, f t ≠ x)
     (hI : ∀ i ∈ I, b ≤ i ∧ i < b + c) (hInd : I.Nodup) : O.length + I.length ≤ c := by
   have hnd : l.Nodup := by
-    rw [hperm.nodup_iff, List.nodup_append]
+    rw [hperm.nodup_iff, 𝒴]
     refine ⟨hO, nodup_map_window hD I b hI hInd, ?_⟩
     intro x hx y hy hxy
-    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hy
+    obtain ⟨i, -, rfl⟩ := 𝓅.mp hy
     exact hOff x hx i hxy.symm
   have := hD.long l hnd hcl
-  rw [hperm.length_eq, List.length_append, List.length_map] at this
+  rw [hperm.length_eq, 𝒻, 𝓦] at this
   exact this
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 structure OffL (G : SimpleGraph V) (f : ℕ → V) (X : List V) : Prop where
@@ -784,35 +794,35 @@ lemma R1 (hD : Cy G c f) {X : List V} (hX : OffL G f X) {b j : ℕ} (hj : 1 ≤ 
     (h1 : ∀ z ∈ X.head?, G.Adj (f b) z) (h2 : ∀ z ∈ X.getLast?, G.Adj z (f (b + j))) :
     X.length + 1 ≤ j := by
   obtain ⟨k, hk⟩ : ∃ k, c - j = k := ⟨_, rfl⟩
-  have key := reroute hD (X ++ up f (b + j) (k + 1)) X (List.range' (b + j) (k + 1)) (b + 1)
-    (by simp [up]) ?_ hX.nd hX.off ?_ List.nodup_range'
+  have key := reroute hD (X ++ up f (b + j) (k + 1)) X (𝓲 (b + j) (k + 1)) (b + 1)
+    (by simp [up]) ?_ hX.nd hX.off ?_ 𝓩
   · simp at key; omega
-  · refine ⟨List.IsChain.append hX.ch (chain_up hD _ _) ?_, ?_⟩
+  · refine ⟨𝓗 hX.ch (chain_up hD _ _) ?_, ?_⟩
     · intro x hx y hy
       rw [up_head] at hy; cases hy; exact h2 x hx
     · intro x hx y hy
-      rw [List.getLast?_append, up_last] at hx
+      rw [𝒺, up_last] at hx
       simp at hx; subst hx
       have hb : f (b + j + k) = f b := by
         rw [show b + j + k = b + c by omega, hD.per]
       rw [hb]
-      rw [List.head?_append] at hy
-      obtain ⟨x0, l0, hx0⟩ := List.ne_nil_iff_exists_cons.mp hX.ne
+      rw [𝓀] at hy
+      obtain ⟨x0, l0, hx0⟩ := 𝓒.mp hX.ne
       rw [hx0] at hy h1; simp at hy h1; subst hy; exact h1
   · intro i hi; simp at hi; omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma OffL.head (hX : OffL G f X) : ∃ x0, X.head? = some x0 := by
-  obtain ⟨x0, l0, rfl⟩ := List.ne_nil_iff_exists_cons.mp hX.ne
+  obtain ⟨x0, l0, rfl⟩ := 𝓒.mp hX.ne
   exact ⟨x0, rfl⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma closing_aux {l : List V} {X : List V} (hX : OffL G f X) {v : V}
     (hl : l.getLast? = some v) (h1 : ∀ z ∈ X.head?, G.Adj v z) :
     ∀ x ∈ (X ++ l).getLast?, ∀ y ∈ (X ++ l).head?, G.Adj x y := by
   intro x hx y hy
-  rw [List.getLast?_append, hl] at hx
+  rw [𝒺, hl] at hx
   simp at hx; subst hx
   obtain ⟨x0, hx0⟩ := hX.head
-  rw [List.head?_append, hx0] at hy
+  rw [𝓀, hx0] at hy
   simp at hy; subst hy
   exact h1 _ hx0
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -826,29 +836,28 @@ lemma R3 (hD : Cy G c f) {X : List V} (hX : OffL G f X) {b j p q : ℕ} (hj : 1 
   obtain ⟨k, hk⟩ : ∃ k, c - q = k := ⟨_, rfl⟩
   have key := reroute hD
     (X ++ (dn f (b + 1) (j' + 1) ++ (dn f (b + j' + 1 + 1) (d + 1) ++ up f (b + q) (k + 1)))) X
-    ((List.range' (b + 1) (j' + 1)).reverse ++ ((List.range' (b + j' + 1 + 1) (d + 1)).reverse
-      ++ List.range' (b + q) (k + 1))) (b + 1)
-    (by simp [up, dn, List.map_reverse]) ?_ hX.nd hX.off ?_ ?_
+    ((𝓲 (b + 1) (j' + 1)).reverse ++ ((𝓲 (b + j' + 1 + 1) (d + 1)).reverse
+      ++ 𝓲 (b + q) (k + 1))) (b + 1)
+    (by simp [up, dn, 𝕘]) ?_ hX.nd hX.off ?_ ?_
   · simp at key; omega
   · have hbc : f (b + q + k) = f b := by rw [show b + q + k = b + c by omega, hD.per]
     refine ⟨?_, closing_aux hX (by simp [up_last, hbc]) h1⟩
-    refine List.IsChain.append hX.ch ?_ ?_
-    · refine List.IsChain.append (chain_dn hD _ _) ?_ ?_
-      · refine List.IsChain.append (chain_dn hD _ _) (chain_up hD _ _) ?_
+    refine 𝓗 hX.ch ?_ ?_
+    · refine 𝓗 (chain_dn hD _ _) ?_ ?_
+      · refine 𝓗 (chain_dn hD _ _) (chain_up hD _ _) ?_
         intro x hx y hy
         rw [dn_last] at hx; rw [up_head] at hy; cases hx; cases hy
         exact h4
       · intro x hx y hy
         rw [dn_last] at hx; cases hx
-        rw [List.head?_append, dn_head] at hy; simp at hy; subst hy
+        rw [𝓀, dn_head] at hy; simp at hy; subst hy
         rw [show b + j' + 1 + 1 + d = b + p by omega]; exact h3
     · intro x hx y hy
-      rw [List.head?_append, dn_head] at hy; simp at hy; subst hy
+      rw [𝓀, dn_head] at hy; simp at hy; subst hy
       rw [show b + 1 + j' = b + (j' + 1) by omega]; exact h2 x hx
   · intro i hi; simp at hi; omega
-  · simp only [List.nodup_append, List.nodup_reverse, List.mem_reverse, List.mem_range'_1,
-      List.mem_append]
-    refine ⟨List.nodup_range', ⟨List.nodup_range', List.nodup_range', ?_⟩, ?_⟩
+  · simp only [𝒴, 𝓱, 𝓬, 𝕔, 𝒭]
+    refine ⟨𝓩, ⟨𝓩, 𝓩, ?_⟩, ?_⟩
     · intro a ha b' hb'; omega
     · intro a ha b' hb'; omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -860,37 +869,37 @@ lemma R22 (hD : Cy G c f) {X : List V} (hX : OffL G f X) {r : V} (hr : ∀ t, f 
   obtain ⟨k, hk⟩ : ∃ k, c - (j' + 1) - 1 = k := ⟨_, rfl⟩
   have key := reroute hD
     (X ++ (dn f (b + 1) (j' + 1) ++ (r :: up f (b + j' + 1 + 1) (k + 1)))) (X ++ [r])
-    ((List.range' (b + 1) (j' + 1)).reverse ++ List.range' (b + j' + 1 + 1) (k + 1)) (b + 1)
+    ((𝓲 (b + 1) (j' + 1)).reverse ++ 𝓲 (b + j' + 1 + 1) (k + 1)) (b + 1)
     ?_ ?_ ?_ ?_ ?_ ?_
   · simp at key; omega
-  · simp only [up, dn, List.map_append, List.map_reverse, List.append_assoc]
+  · simp only [up, dn, 𝖘, 𝕘, 𝓙]
     refine List.Perm.append_left X ?_
-    simp only [List.singleton_append]
-    exact List.perm_middle
+    simp only [𝖍]
+    exact 𝖒
   · have hbc : f (b + j' + 1 + 1 + k) = f b := by
       rw [show b + j' + 1 + 1 + k = b + c by omega, hD.per]
     have hl : (r :: up f (b + j' + 1 + 1) (k + 1)).getLast? = some (f b) := by
-      rw [List.getLast?_cons, up_last]; simp [hbc]
-    refine ⟨?_, closing_aux hX (by rw [List.getLast?_append, hl]; simp) h1⟩
-    refine List.IsChain.append hX.ch ?_ ?_
-    · refine List.IsChain.append (chain_dn hD _ _) ?_ ?_
-      · rw [List.isChain_cons]
+      rw [𝓔, up_last]; simp [hbc]
+    refine ⟨?_, closing_aux hX (by rw [𝒺, hl]; simp) h1⟩
+    refine 𝓗 hX.ch ?_ ?_
+    · refine 𝓗 (chain_dn hD _ _) ?_ ?_
+      · rw [𝓘]
         refine ⟨?_, chain_up hD _ _⟩
         intro y hy; rw [up_head] at hy; cases hy; exact h4
       · intro x hx y hy
         rw [dn_last] at hx; cases hx; simp at hy; subst hy; exact h3
     · intro x hx y hy
-      rw [List.head?_append, dn_head] at hy; simp at hy; subst hy
+      rw [𝓀, dn_head] at hy; simp at hy; subst hy
       rw [show b + 1 + j' = b + (j' + 1) by omega]; exact h2 x hx
-  · rw [List.nodup_append]
-    refine ⟨hX.nd, List.nodup_singleton r, ?_⟩
+  · rw [𝒴]
+    refine ⟨hX.nd, 𝕁 r, ?_⟩
     intro x hx y hy hxy; simp at hy; subst hy; subst hxy; exact hrX hx
   · intro x hx t; simp at hx; rcases hx with hx | rfl
     · exact hX.off x hx t
     · exact hr t
   · intro i hi; simp at hi; omega
-  · simp only [List.nodup_append, List.nodup_reverse, List.mem_reverse, List.mem_range'_1]
-    refine ⟨List.nodup_range', List.nodup_range', ?_⟩
+  · simp only [𝒴, 𝓱, 𝓬, 𝕔]
+    refine ⟨𝓩, 𝓩, ?_⟩
     intro a ha b' hb'; omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 def PH (G : SimpleGraph V) (f : ℕ → V) (x y : V) (K : ℕ) : Prop :=
@@ -899,11 +908,11 @@ def PH (G : SimpleGraph V) (f : ℕ → V) (x y : V) (K : ℕ) : Prop :=
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma PH.symm {x y : V} {K : ℕ} (h : PH G f x y K) : PH G f y x K := by
   obtain ⟨X, hX, hK, h1, h2⟩ := h
-  refine ⟨X.reverse, ⟨by simpa using hX.ne, List.nodup_reverse.mpr hX.nd, ?_, ?_⟩, by simpa, ?_, ?_⟩
-  · rw [List.isChain_reverse]; exact hX.ch.imp (fun _ _ h => h.symm)
-  · intro x hx; exact hX.off x (List.mem_reverse.mp hx)
-  · intro z hz; rw [List.head?_reverse] at hz; exact (h2 z hz).symm
-  · intro z hz; rw [List.getLast?_reverse] at hz; exact (h1 z hz).symm
+  refine ⟨X.reverse, ⟨by simpa using hX.ne, 𝓱.mpr hX.nd, ?_, ?_⟩, by simpa, ?_, ?_⟩
+  · rw [𝓈]; exact hX.ch.imp (fun _ _ h => h.symm)
+  · intro x hx; exact hX.off x (𝓬.mp hx)
+  · intro z hz; rw [𝓣] at hz; exact (h2 z hz).symm
+  · intro z hz; rw [𝒾] at hz; exact (h1 z hz).symm
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma PH.mono {x y : V} {K K' : ℕ} (h : PH G f x y K) (hK : K' ≤ K) : PH G f x y K' := by
   obtain ⟨X, hX, hk, h1, h2⟩ := h; exact ⟨X, hX, by omega, h1, h2⟩
@@ -926,7 +935,7 @@ lemma HP.offL (hC : Comp G f H) {x y : V} {X : List V} (h : HP G H x y X) : OffL
 lemma ph_of (hC : Comp G f H) {a b z z' : V} (hz : z ∈ H) (hz' : z' ∈ H) (ha : G.Adj a z)
     (hb : G.Adj b z') : PH G f a b 1 := by
   obtain ⟨X, hX⟩ := hC.conn z hz z' hz'
-  exact ⟨X, hX.offL hC, by have := (hX.offL hC).ne; exact List.length_pos_iff.mpr this,
+  exact ⟨X, hX.offL hC, by have := (hX.offL hC).ne; exact 𝕍.mpr this,
     by intro w hw; rw [hX.2.2.2.1] at hw; cases hw; exact ha,
     by intro w hw; rw [hX.2.2.2.2] at hw; cases hw; exact hb.symm⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -951,55 +960,55 @@ lemma G3 (hD : Cy G c f) (hC : Comp G f H) {s j : ℕ} (hs : Att G f H s)
     (by intro w hw; rw [hX.2.2.2.2] at hw; cases hw; exact hsz'.symm) h3 h4
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma split_Ioc (P : ℕ → Prop) [DecidablePred P] {a b d : ℕ} (hab : a ≤ b) (hbd : b ≤ d) :
-    ((Finset.Ioc a d).filter P).card =
-      ((Finset.Ioc a b).filter P).card + ((Finset.Ioc b d).filter P).card := by
-  simp only [Finset.card_filter]
-  exact (Finset.sum_Ioc_consecutive _ hab hbd).symm
+    ((𝓿 a d).filter P).card =
+      ((𝓿 a b).filter P).card + ((𝓿 b d).filter P).card := by
+  simp only [𝔒]
+  exact (𝕶 _ hab hbd).symm
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma Cy.exists_window (hD : Cy G c f) (b t : ℕ) : ∃ t', b < t' ∧ t' ≤ b + c ∧ f t' = f t := by
   have hc : 0 < c := by have := hD.three; omega
   set m := t + c * (b + 1) - (b + 1)
   have hm : b + 1 ≤ t + c * (b + 1) := by nlinarith
-  refine ⟨b + 1 + m % c, by omega, by have := Nat.mod_lt m hc; omega, ?_⟩
+  refine ⟨b + 1 + m % c, by omega, by have := 𝔄 m hc; omega, ?_⟩
   have e1 : f (b + 1 + m % c + c * (m / c)) = f (b + 1 + m % c) := hD.per' _ _
   have e2 : b + 1 + m % c + c * (m / c) = t + c * (b + 1) := by
-    have := Nat.mod_add_div m c; omega
+    have := 𝕛 m c; omega
   rw [← e1, e2, hD.per']
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
-lemma Cy.mem_cset (hD : Cy G c f) (t : ℕ) : f t ∈ (Finset.range c).image f := by
+lemma Cy.mem_cset (hD : Cy G c f) (t : ℕ) : f t ∈ (𝒡 c).image f := by
   obtain ⟨t', h1, h2, h3⟩ := hD.exists_window 0 t
-  rw [Finset.mem_image]
-  refine ⟨t' % c, Finset.mem_range.mpr (Nat.mod_lt _ (by have := hD.three; omega)), ?_⟩
+  rw [𝒞]
+  refine ⟨t' % c, 𝓐.mpr (𝔄 _ (by have := hD.three; omega)), ?_⟩
   rw [← hD.mod, h3]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma card_on_cycle [DecidableRel G.Adj] (hD : Cy G c f) (b : ℕ) (x : V) :
-    ((Finset.Ioc b (b + c)).filter (fun t => G.Adj x (f t))).card =
-      ((G.neighborFinset x).filter (· ∈ (Finset.range c).image f)).card := by
-  have hinj : Set.InjOn f ((Finset.Ioc b (b + c)).filter (fun t => G.Adj x (f t))) := by
+    ((𝓿 b (b + c)).filter (fun t => G.Adj x (f t))).card =
+      ((G.neighborFinset x).filter (· ∈ (𝒡 c).image f)).card := by
+  have hinj : 𝓓 f ((𝓿 b (b + c)).filter (fun t => G.Adj x (f t))) := by
     intro i hi j hj hij
-    simp only [Finset.coe_filter, Finset.mem_Ioc, Set.mem_setOf_eq] at hi hj
+    simp only [𝕾, 𝔀, Set.mem_setOf_eq] at hi hj
     by_contra hne
     exact hD.ne_of_window (b := b + 1) (by omega) (by omega) (by omega) (by omega) hne hij
-  rw [← Finset.card_image_of_injOn hinj]
+  rw [← 𝓋 hinj]
   congr 1
   ext y
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_Ioc, mem_neighborFinset]
+  simp only [𝒞, 𝒣, 𝔀, mem_neighborFinset]
   constructor
-  · rintro ⟨t, ⟨-, h⟩, rfl⟩; exact ⟨h, Finset.mem_image.mp (hD.mem_cset t)⟩
+  · rintro ⟨t, ⟨-, h⟩, rfl⟩; exact ⟨h, 𝒞.mp (hD.mem_cset t)⟩
   · rintro ⟨h, hy⟩
     obtain ⟨t, -, rfl⟩ := hy
     obtain ⟨t', h1, h2, h3⟩ := hD.exists_window b t
     exact ⟨t', ⟨⟨h1, h2⟩, by rw [h3]; exact h⟩, h3⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
-lemma card_cset (hD : Cy G c f) : ((Finset.range c).image f).card = c := by
-  rw [Finset.card_image_of_injOn, Finset.card_range]
+lemma card_cset (hD : Cy G c f) : ((𝒡 c).image f).card = c := by
+  rw [𝓋, 𝔅]
   intro i hi j hj hij
-  exact hD.inj i j (Finset.mem_range.mp hi) (Finset.mem_range.mp hj) hij
+  exact hD.inj i j (𝓐.mp hi) (𝓐.mp hj) hij
 section count
 variable [DecidableRel G.Adj]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 def cn (G : SimpleGraph V) [DecidableRel G.Adj] (f : ℕ → V) (x : V) (a b : ℕ) : Finset ℕ :=
-  (Finset.Ioc a b).filter (fun t => G.Adj x (f t))
+  (𝓿 a b).filter (fun t => G.Adj x (f t))
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma cn_split (x : V) {a b d : ℕ} (hab : a ≤ b) (hbd : b ≤ d) :
     (cn G f x a d).card = (cn G f x a b).card + (cn G f x b d).card :=
@@ -1025,10 +1034,10 @@ lemma arc_bound (hD : Cy G c f) (hC : Comp G f H) {q m : ℕ} (hm : m < q) {s : 
     (hs : ∀ i j, i < j → j ≤ q → s i < s j) (hq : s q = s 0 + c)
     (hatt : ∀ i < q, Att G f H (s i))
     (hph : ∀ i < q, ∀ j < q, i < j → PH G f (f (s i)) (f (s j)) (q - 1)) :
-    (∑ i ∈ Finset.range q, (cn G f (f (s i + 1)) (s m) (s (m + 1))).card) + s m + 2 ≤
+    (∑ i ∈ 𝒡 q, (cn G f (f (s i + 1)) (s m) (s (m + 1))).card) + s m + 2 ≤
       s (m + 1) + q := by
   have hs0 : ∀ i, i ≤ q → s 0 ≤ s i := by
-    intro i hi; rcases Nat.eq_zero_or_pos i with rfl | h
+    intro i hi; rcases 𝔚 i with rfl | h
     · exact le_rfl
     · exact (hs 0 i h hi).le
   have hsq : ∀ i, i < q → s i < s 0 + c := by intro i hi; rw [← hq]; exact hs i q hi le_rfl
@@ -1036,25 +1045,25 @@ lemma arc_bound (hD : Cy G c f) (hC : Comp G f H) {q m : ℕ} (hm : m < q) {s : 
   set img : ℕ → Finset ℕ := fun i => (cn G f (f (s i + 1)) (s m) (s (m + 1))).image
     (· + sh q m i) with himg
   have hcard : ∀ i, (img i).card = (cn G f (f (s i + 1)) (s m) (s (m + 1))).card := by
-    intro i; exact Finset.card_image_of_injective _ (add_left_injective _)
-  have hsub : ∀ i ∈ Finset.range q, img i ⊆ Finset.Ioc (s m + 1) (s (m + 1) + q - 1) := by
+    intro i; exact 𝓃 _ (add_left_injective _)
+  have hsub : ∀ i ∈ 𝒡 q, img i ⊆ 𝓿 (s m + 1) (s (m + 1) + q - 1) := by
     intro i hi y hy
-    rw [Finset.mem_range] at hi
-    simp only [himg, Finset.mem_image, cn, Finset.mem_filter, Finset.mem_Ioc] at hy
+    rw [𝓐] at hi
+    simp only [himg, 𝒞, cn, 𝒣, 𝔀] at hy
     obtain ⟨t, ⟨⟨ht1, ht2⟩, hadj⟩, rfl⟩ := hy
     have hle := sh_le hm hi
-    rw [Finset.mem_Ioc]
+    rw [𝔀]
     refine ⟨?_, by omega⟩
     by_cases h0 : sh q m i = 0
     · rcases sh_eq_zero hi h0 with rfl | ⟨-, hf⟩
-      · rw [h0, Nat.add_zero]
-        rcases Nat.lt_or_ge (s i + 1) t with h | h
+      · rw [h0, 𝕟]
+        rcases 𝓵 (s i + 1) t with h | h
         · exact h
         · exfalso; have : t = s i + 1 := by omega
           subst this; exact G.irrefl hadj
       · exact hf.elim
     · omega
-  have hdisj : ∀ i ∈ (Finset.range q : Set ℕ), ∀ j ∈ (Finset.range q : Set ℕ), i ≠ j →
+  have hdisj : ∀ i ∈ (𝒡 q : Set ℕ), ∀ j ∈ (𝒡 q : Set ℕ), i ≠ j →
       Disjoint (img i) (img j) := by
     have key : ∀ i j, i < q → j < q → sh q m i < sh q m j → ∀ t t', s m < t → t ≤ s (m + 1) →
         s m < t' → t' ≤ s (m + 1) → G.Adj (f (s i + 1)) (f t) → G.Adj (f (s j + 1)) (f t') →
@@ -1092,7 +1101,7 @@ lemma arc_bound (hD : Cy G c f) (hC : Comp G f H) {q m : ℕ} (hm : m < q) {s : 
         · have := hsij j i (by omega) hi; omega
       have hbi_le : bi ≤ s m + c := by
         simp only [hbi, bp]; split_ifs with h
-        · rcases Nat.lt_or_ge i m with h' | h'
+        · rcases 𝓵 i m with h' | h'
           · have := hs i m h' (by omega); omega
           · have : i = m := by omega
             subst this; omega
@@ -1101,18 +1110,18 @@ lemma arc_bound (hD : Cy G c f) (hC : Comp G f H) {q m : ℕ} (hm : m < q) {s : 
         simp only [hbj, bp]; split_ifs with h
         · have := hs0 j (by omega)
           have : s (m + 1) ≤ s q := by
-            rcases Nat.lt_or_ge (m + 1) q with h' | h'
+            rcases 𝓵 (m + 1) q with h' | h'
             · exact (hs _ _ h' le_rfl).le
             · rw [show m + 1 = q by omega]
           omega
         · have : s (m + 1) ≤ s j := by
-            rcases Nat.lt_or_ge (m + 1) j with h' | h'
+            rcases 𝓵 (m + 1) j with h' | h'
             · exact (hs _ _ h' (by omega)).le
             · rw [show m + 1 = j by omega]
           omega
       have hX : PH G f (f bj) (f bi) (q - 1) := by
         rw [fbi, fbj]
-        rcases Nat.lt_or_ge i j with h | h
+        rcases 𝓵 i j with h | h
         · exact (hph i hi j hj h).symm
         · have hne : i ≠ j := fun h' => by subst h'; omega
           exact hph j hj i hi (by omega)
@@ -1125,18 +1134,18 @@ lemma arc_bound (hD : Cy G c f) (hC : Comp G f H) {q m : ℕ} (hm : m < q) {s : 
               show bj + (t + c - bj) = t + c by omega, hD.shift rfl]; exact ha)
       omega
     intro i hi j hj hij
-    simp only [Finset.coe_range, Set.mem_Iio] at hi hj
-    rw [Finset.disjoint_left]
+    simp only [𝕽, Set.mem_Iio] at hi hj
+    rw [𝒢]
     intro y hy hy'
-    simp only [himg, Finset.mem_image, cn, Finset.mem_filter, Finset.mem_Ioc] at hy hy'
+    simp only [himg, 𝒞, cn, 𝒣, 𝔀] at hy hy'
     obtain ⟨t, ⟨⟨ht1, ht2⟩, ha⟩, rfl⟩ := hy
     obtain ⟨t', ⟨⟨ht1', ht2'⟩, ha'⟩, heq⟩ := hy'
     rcases Nat.lt_trichotomy (sh q m i) (sh q m j) with h | h | h
     · exact key i j hi hj h t t' ht1 ht2 ht1' ht2' ha ha' heq.symm
     · exact hij (sh_inj hm hi hj h)
     · exact key j i hj hi h t' t ht1' ht2' ht1 ht2 ha' ha heq
-  have hU := Finset.card_biUnion (s := Finset.range q) (t := img) hdisj
-  have hU2 := Finset.card_le_card (Finset.biUnion_subset.mpr hsub)
+  have hU := 𝕀 (s := 𝒡 q) (t := img) hdisj
+  have hU2 := 𝒥 (𝖈.mpr hsub)
   rw [Nat.card_Ioc] at hU2
   simp only [hcard] at hU
   omega
@@ -1145,40 +1154,40 @@ lemma succ_count (hD : Cy G c f) (hC : Comp G f H) {q : ℕ} (hq1 : 1 ≤ q) {s 
     (hs : ∀ i j, i < j → j ≤ q → s i < s j) (hq : s q = s 0 + c)
     (hatt : ∀ i < q, Att G f H (s i))
     (hph : ∀ i < q, ∀ j < q, i < j → PH G f (f (s i)) (f (s j)) (q - 1)) :
-    (∑ i ∈ Finset.range q, (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card) + 2 * q ≤ c + q * q := by
+    (∑ i ∈ 𝒡 q, (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card) + 2 * q ≤ c + q * q := by
   have hmono : ∀ m, m ≤ q → s 0 ≤ s m := by
-    intro m hm; rcases Nat.eq_zero_or_pos m with rfl | h
+    intro m hm; rcases 𝔚 m with rfl | h
     · exact le_rfl
     · exact (hs 0 m h hm).le
   have hsplit : ∀ x M, M ≤ q → (cn G f x (s 0) (s M)).card =
-      ∑ m ∈ Finset.range M, (cn G f x (s m) (s (m + 1))).card := by
+      ∑ m ∈ 𝒡 M, (cn G f x (s m) (s (m + 1))).card := by
     intro x M
     induction M with
     | zero => intro _; simp [cn]
     | succ M ih =>
       intro hM
-      rw [Finset.sum_range_succ, ← ih (by omega)]
+      rw [𝔳, ← ih (by omega)]
       exact cn_split x (hmono M (by omega)) (hs M (M + 1) (by omega) hM).le
   have h1 : ∀ i, (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card =
-      ∑ m ∈ Finset.range q, (cn G f (f (s i + 1)) (s m) (s (m + 1))).card := by
+      ∑ m ∈ 𝒡 q, (cn G f (f (s i + 1)) (s m) (s (m + 1))).card := by
     intro i; rw [← hq]; exact hsplit _ q le_rfl
   simp only [h1]
-  rw [Finset.sum_comm]
-  have harc : ∀ m ∈ Finset.range q,
-      (∑ i ∈ Finset.range q, (cn G f (f (s i + 1)) (s m) (s (m + 1))).card) + s m + 2 ≤
+  rw [𝔢]
+  have harc : ∀ m ∈ 𝒡 q,
+      (∑ i ∈ 𝒡 q, (cn G f (f (s i + 1)) (s m) (s (m + 1))).card) + s m + 2 ≤
         s (m + 1) + q := fun m hm =>
-    arc_bound hD hC (Finset.mem_range.mp hm) hs hq hatt hph
-  have hsum := Finset.sum_le_sum harc
-  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul] at hsum
-  have htel : ∑ m ∈ Finset.range q, s (m + 1) = (∑ m ∈ Finset.range q, s m) + s q - s 0 := by
-    have e1 := Finset.sum_range_succ' (fun m => s m) q
-    have e2 := Finset.sum_range_succ (fun m => s m) q
+    arc_bound hD hC (𝓐.mp hm) hs hq hatt hph
+  have hsum := 𝓊 harc
+  simp only [𝓂, 𝔈, 𝔅, smul_eq_mul] at hsum
+  have htel : ∑ m ∈ 𝒡 q, s (m + 1) = (∑ m ∈ 𝒡 q, s m) + s q - s 0 := by
+    have e1 := 𝔰 (fun m => s m) q
+    have e2 := 𝔳 (fun m => s m) q
     omega
-  have h0 : s 0 ≤ (∑ m ∈ Finset.range q, s m) := by
+  have h0 : s 0 ≤ (∑ m ∈ 𝒡 q, s m) := by
     obtain ⟨q', rfl⟩ : ∃ q', q = q' + 1 := ⟨q - 1, by omega⟩
-    rw [Finset.sum_range_succ']; omega
+    rw [𝔰]; omega
   rw [htel, hq] at hsum
-  have : (∑ m ∈ Finset.range q, s m) + (s 0 + c) - s 0 = (∑ m ∈ Finset.range q, s m) + c := by
+  have : (∑ m ∈ 𝒡 q, s m) + (s 0 + c) - s 0 = (∑ m ∈ 𝒡 q, s m) + c := by
     omega
   rw [this] at hsum
   nlinarith
@@ -1187,23 +1196,23 @@ section degsum
 variable [DecidableRel G.Adj]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 def Rest (c : ℕ) (f : ℕ → V) (H : Finset V) : Finset V :=
-  Finset.univ.filter (fun y => y ∉ (Finset.range c).image f ∧ y ∉ H)
+  𝒦.filter (fun y => y ∉ (𝒡 c).image f ∧ y ∉ H)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
-lemma offCs (hC : Comp G f H) : ∀ y ∈ H, y ∉ (Finset.range c).image f := by
+lemma offCs (hC : Comp G f H) : ∀ y ∈ H, y ∉ (𝒡 c).image f := by
   intro y hy hyC
-  obtain ⟨t, -, ht⟩ := Finset.mem_image.mp hyC
+  obtain ⟨t, -, ht⟩ := 𝒞.mp hyC
   exact hC.off y hy t ht
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma deg_split (hC : Comp G f H) (x : V) : G.degree x =
-    ((G.neighborFinset x).filter (· ∈ (Finset.range c).image f)).card +
+    ((G.neighborFinset x).filter (· ∈ (𝒡 c).image f)).card +
       ((G.neighborFinset x).filter (· ∈ H)).card +
       ((G.neighborFinset x).filter (· ∈ Rest c f H)).card := by
-  set Cs := (Finset.range c).image f with hCs
+  set Cs := (𝒡 c).image f with hCs
   rw [← card_neighborFinset_eq_degree,
-    ← Finset.card_filter_add_card_filter_not (s := G.neighborFinset x) (· ∈ Cs)]
+    ← 𝖃 (s := G.neighborFinset x) (· ∈ Cs)]
   have : ((G.neighborFinset x).filter (fun a => ¬ a ∈ Cs)) =
       ((G.neighborFinset x).filter (· ∈ H)) ∪ ((G.neighborFinset x).filter (· ∈ Rest c f H)) := by
-    ext y; simp only [Finset.mem_filter, Finset.mem_union, Rest, Finset.mem_univ, true_and]
+    ext y; simp only [𝒣, 𝒶, Rest, 𝒼, true_and]
     constructor
     · rintro ⟨h1, h2⟩; by_cases hy : y ∈ H
       · exact Or.inl ⟨h1, hy⟩
@@ -1211,25 +1220,25 @@ lemma deg_split (hC : Comp G f H) (x : V) : G.degree x =
     · rintro (⟨h1, h2⟩ | ⟨h1, h2, -⟩)
       · exact ⟨h1, offCs hC y h2⟩
       · exact ⟨h1, h2⟩
-  rw [this, Finset.card_union_of_disjoint, Nat.add_assoc]
-  rw [Finset.disjoint_left]
+  rw [this, 𝒧, 𝔲]
+  rw [𝒢]
   intro y h1 h2
-  simp only [Finset.mem_filter, Rest, Finset.mem_univ, true_and] at h1 h2
+  simp only [𝒣, Rest, 𝒼, true_and] at h1 h2
   exact h2.2.2 h1.2
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma n_split (hD : Cy G c f) (hC : Comp G f H) :
-    Fintype.card V = c + H.card + (Rest c f H).card := by
-  set Cs := (Finset.range c).image f with hCs
+    𝒜 V = c + H.card + (Rest c f H).card := by
+  set Cs := (𝒡 c).image f with hCs
   have hcs : Cs.card = c := card_cset hD
-  have : (Finset.univ : Finset V) = Cs ∪ H ∪ Rest c f H := by
-    ext y; simp only [Finset.mem_univ, Finset.mem_union, Rest, Finset.mem_filter, true_iff]
+  have : (𝒦 : Finset V) = Cs ∪ H ∪ Rest c f H := by
+    ext y; simp only [𝒼, 𝒶, Rest, 𝒣, true_iff]
     tauto
-  have hu : Fintype.card V = (Cs ∪ H ∪ Rest c f H).card := by rw [← this, Finset.card_univ]
-  rw [hu, Finset.card_union_of_disjoint, Finset.card_union_of_disjoint, hcs]
-  · rw [Finset.disjoint_left]; intro y h1 h2; exact offCs hC y h2 h1
-  · rw [Finset.disjoint_left]; intro y h1 h2
-    simp only [Rest, Finset.mem_filter, Finset.mem_univ, true_and] at h2
-    rcases Finset.mem_union.mp h1 with h | h
+  have hu : 𝒜 V = (Cs ∪ H ∪ Rest c f H).card := by rw [← this, 𝕓]
+  rw [hu, 𝒧, 𝒧, hcs]
+  · rw [𝒢]; intro y h1 h2; exact offCs hC y h2 h1
+  · rw [𝒢]; intro y h1 h2
+    simp only [Rest, 𝒣, 𝒼, true_and] at h2
+    rcases 𝒶.mp h1 with h | h
     · exact h2.1 h
     · exact h2.2 h
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -1237,23 +1246,22 @@ lemma succ_deg (hD : Cy G c f) (hC : Comp G f H) {q : ℕ} (hq1 : 1 ≤ q) {s : 
     (hs : ∀ i j, i < j → j ≤ q → s i < s j) (hq : s q = s 0 + c)
     (hatt : ∀ i < q, Att G f H (s i))
     (hph : ∀ i < q, ∀ j < q, i < j → PH G f (f (s i)) (f (s j)) (q - 1)) :
-    (∑ i ∈ Finset.range q, G.degree (f (s i + 1))) + 2 * q + H.card ≤
-      Fintype.card V + q * q := by
+    (∑ i ∈ 𝒡 q, G.degree (f (s i + 1))) + 2 * q + H.card ≤ 𝒜 V + q * q := by
   have hSC := succ_count hD hC hq1 hs hq hatt hph
   have hsq : ∀ i, i < q → s i < s 0 + c := by intro i hi; rw [← hq]; exact hs i q hi le_rfl
   have hs0 : ∀ i, i ≤ q → s 0 ≤ s i := by
-    intro i hi; rcases Nat.eq_zero_or_pos i with rfl | h
+    intro i hi; rcases 𝔚 i with rfl | h
     · exact le_rfl
     · exact (hs 0 i h hi).le
   have hCpart : ∀ i, ((G.neighborFinset (f (s i + 1))).filter
-      (· ∈ (Finset.range c).image f)).card = (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card := by
+      (· ∈ (𝒡 c).image f)).card = (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card := by
     intro i; rw [← card_on_cycle hD (s 0)]; rfl
   have sH : ∀ i < q, ((G.neighborFinset (f (s i + 1))).filter (· ∈ H)).card = 0 := by
     intro i hi
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rw [𝔿, 𝔩]
     intro y hy hyH
     exact G1 hD hC (hatt i hi) y hyH ((mem_neighborFinset _ _ _).mp hy)
-  have hdisj : ∀ i ∈ (Finset.range q : Set ℕ), ∀ j ∈ (Finset.range q : Set ℕ), i ≠ j →
+  have hdisj : ∀ i ∈ (𝒡 q : Set ℕ), ∀ j ∈ (𝒡 q : Set ℕ), i ≠ j →
       Disjoint ((G.neighborFinset (f (s i + 1))).filter (· ∈ Rest c f H))
         ((G.neighborFinset (f (s j + 1))).filter (· ∈ Rest c f H)) := by
     have key : ∀ i j, i < j → j < q → Disjoint
@@ -1263,9 +1271,9 @@ lemma succ_deg (hD : Cy G c f) (hC : Comp G f H) {q : ℕ} (hq1 : 1 ≤ q) {s : 
       have hlt := hs i j hij (by omega)
       have hjc := hsq j hj
       have hi0 := hs0 i (by omega)
-      rw [Finset.disjoint_left]
+      rw [𝒢]
       intro y h1 h2
-      simp only [Finset.mem_filter, mem_neighborFinset, Rest, Finset.mem_univ, true_and] at h1 h2
+      simp only [𝒣, mem_neighborFinset, Rest, 𝒼, true_and] at h1 h2
       have hatj : Att G f H (s i + (s j - s i)) := by
         rw [show s i + (s j - s i) = s j by omega]; exact hatt j hj
       refine G3 hD hC (hatt i (by omega)) hatj (by omega) (by omega) h1.2.2
@@ -1275,21 +1283,21 @@ lemma succ_deg (hD : Cy G c f) (hC : Comp G f H) {q : ℕ} (hq1 : 1 ≤ q) {s : 
     rcases Nat.lt_or_gt_of_ne hij with h | h
     · exact key i j h (by simpa using hj)
     · exact (key j i h (by simpa using hi)).symm
-  have hR := Finset.card_biUnion (s := Finset.range q)
+  have hR := 𝕀 (s := 𝒡 q)
     (t := fun i => (G.neighborFinset (f (s i + 1))).filter (· ∈ Rest c f H)) hdisj
-  have hR2 : ((Finset.range q).biUnion
+  have hR2 : ((𝒡 q).biUnion
       (fun i => (G.neighborFinset (f (s i + 1))).filter (· ∈ Rest c f H))).card ≤
       (Rest c f H).card := by
-    apply Finset.card_le_card
+    apply 𝒥
     intro y hy
-    simp only [Finset.mem_biUnion, Finset.mem_filter] at hy
+    simp only [𝕆, 𝒣] at hy
     obtain ⟨_, _, _, h⟩ := hy; exact h
-  have hdeg : ∀ i ∈ Finset.range q, G.degree (f (s i + 1)) =
+  have hdeg : ∀ i ∈ 𝒡 q, G.degree (f (s i + 1)) =
       (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card +
         ((G.neighborFinset (f (s i + 1))).filter (· ∈ Rest c f H)).card := by
     intro i hi
-    rw [deg_split hC, hCpart, sH i (Finset.mem_range.mp hi), Nat.add_zero]
-  rw [Finset.sum_congr rfl hdeg, Finset.sum_add_distrib]
+    rw [deg_split hC, hCpart, sH i (𝓐.mp hi), 𝕟]
+  rw [𝕵 rfl hdeg, 𝓂]
   have hn := n_split hD hC
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -1297,30 +1305,30 @@ lemma vert_deg (hD : Cy G c f) (hC : Comp G f H) {v : V} (hv : v ∈ H) {q : ℕ
     (hN : ∀ t, G.Adj v (f t) → ∃ i < q, f t = f (s i)) :
     G.degree v + 1 ≤ H.card + q := by
   have hvR : ((G.neighborFinset v).filter (· ∈ Rest c f H)).card = 0 := by
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rw [𝔿, 𝔩]
     intro y hy hyR
-    simp only [Rest, Finset.mem_filter, Finset.mem_univ, true_and] at hyR
+    simp only [Rest, 𝒣, 𝒼, true_and] at hyR
     rcases hC.cl v hv y ((mem_neighborFinset _ _ _).mp hy) with h | ⟨t, rfl⟩
     · exact hyR.2 h
     · exact hyR.1 (hD.mem_cset t)
   have hvH : ((G.neighborFinset v).filter (· ∈ H)).card + 1 ≤ H.card := by
     have : (G.neighborFinset v).filter (· ∈ H) ⊆ H.erase v := by
       intro y hy
-      simp only [Finset.mem_filter, mem_neighborFinset] at hy
-      exact Finset.mem_erase.mpr ⟨(G.ne_of_adj hy.1).symm, hy.2⟩
-    have := Finset.card_le_card this
-    rw [Finset.card_erase_of_mem hv] at this
-    have : 1 ≤ H.card := Finset.card_pos.mpr ⟨v, hv⟩
+      simp only [𝒣, mem_neighborFinset] at hy
+      exact 𝓑.mpr ⟨(G.ne_of_adj hy.1).symm, hy.2⟩
+    have := 𝒥 this
+    rw [𝖄 hv] at this
+    have : 1 ≤ H.card := 𝓻.mpr ⟨v, hv⟩
     omega
-  have hvC : ((G.neighborFinset v).filter (· ∈ (Finset.range c).image f)).card ≤ q := by
-    have : (G.neighborFinset v).filter (· ∈ (Finset.range c).image f) ⊆
-        (Finset.range q).image (fun i => f (s i)) := by
+  have hvC : ((G.neighborFinset v).filter (· ∈ (𝒡 c).image f)).card ≤ q := by
+    have : (G.neighborFinset v).filter (· ∈ (𝒡 c).image f) ⊆
+        (𝒡 q).image (fun i => f (s i)) := by
       intro y hy
-      simp only [Finset.mem_filter, mem_neighborFinset, Finset.mem_image, Finset.mem_range] at hy
+      simp only [𝒣, mem_neighborFinset, 𝒞, 𝓐] at hy
       obtain ⟨hadj, t, -, rfl⟩ := hy
       obtain ⟨i, hi, he⟩ := hN t hadj
-      exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr hi, he.symm⟩
-    exact (Finset.card_le_card this).trans (Finset.card_image_le.trans (by simp))
+      exact 𝒞.mpr ⟨i, 𝓐.mpr hi, he.symm⟩
+    exact (𝒥 this).trans (𝖁.trans (by simp))
   rw [deg_split hC, hvR]
   omega
 end degsum
@@ -1331,36 +1339,36 @@ def KSep (G : SimpleGraph V) (k : ℕ) : Prop :=
   ∀ S : Finset V, S.card + 1 ≤ k → ∀ X : Finset V, (∀ a ∈ X, a ∉ S) →
     (∀ a ∈ X, ∀ b, G.Adj a b → b ∉ S → b ∈ X) → X.Nonempty → ∀ y, y ∉ S → y ∉ X → False
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
-lemma mem_cset_iff (hD : Cy G c f) (y : V) : y ∈ (Finset.range c).image f ↔ ∃ t, f t = y := by
+lemma mem_cset_iff (hD : Cy G c f) (y : V) : y ∈ (𝒡 c).image f ↔ ∃ t, f t = y := by
   constructor
-  · intro h; obtain ⟨t, -, ht⟩ := Finset.mem_image.mp h; exact ⟨t, ht⟩
+  · intro h; obtain ⟨t, -, ht⟩ := 𝒞.mp h; exact ⟨t, ht⟩
   · rintro ⟨t, rfl⟩; exact hD.mem_cset t
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma k_le_c (hD : Cy G c f) (hC : Comp G f H) {k : ℕ} (hK : KSep G k) (hH : H.Nonempty) :
     k ≤ c := by
-  set A := ((Finset.range c).image f).filter (fun y => ∃ z ∈ H, G.Adj y z) with hA
+  set A := ((𝒡 c).image f).filter (fun y => ∃ z ∈ H, G.Adj y z) with hA
   by_contra hlt
   push_neg at hlt
-  have hAc : A.card ≤ c := (Finset.card_filter_le _ _).trans (card_cset hD).le
+  have hAc : A.card ≤ c := (𝖂 _ _).trans (card_cset hD).le
   have hclos : ∀ a ∈ H, ∀ b, G.Adj a b → b ∉ A → b ∈ H := by
     intro a ha b hab hbA
     rcases hC.cl a ha b hab with h | ⟨t, rfl⟩
     · exact h
-    · exact absurd (Finset.mem_filter.mpr ⟨hD.mem_cset t, a, ha, hab.symm⟩) hbA
+    · exact absurd (𝒣.mpr ⟨hD.mem_cset t, a, ha, hab.symm⟩) hbA
   have hHA : ∀ a ∈ H, a ∉ A := by
     intro a ha haA
-    obtain ⟨t, -, ht⟩ := Finset.mem_image.mp (Finset.mem_filter.mp haA).1
+    obtain ⟨t, -, ht⟩ := 𝒞.mp (𝒣.mp haA).1
     exact hC.off a ha t ht
   by_cases hne : A.Nonempty
   · obtain ⟨y, hy⟩ := hne
-    obtain ⟨hyC, z, hz, hyz⟩ := Finset.mem_filter.mp hy
-    obtain ⟨t, -, rfl⟩ := Finset.mem_image.mp hyC
+    obtain ⟨hyC, z, hz, hyz⟩ := 𝒣.mp hy
+    obtain ⟨t, -, rfl⟩ := 𝒞.mp hyC
     refine hK A (by omega) H hHA hclos hH (f (t + 1)) ?_ ?_
     · intro h
-      obtain ⟨-, z', hz', h'⟩ := Finset.mem_filter.mp h
+      obtain ⟨-, z', hz', h'⟩ := 𝒣.mp h
       exact G1 hD hC ⟨z, hz, hyz⟩ z' hz' h'
     · intro h; exact hC.off _ h (t + 1) rfl
-  · rw [Finset.not_nonempty_iff_eq_empty] at hne
+  · rw [𝔙] at hne
     refine hK A (by rw [hne]; simp; omega) H hHA hclos hH (f 0) ?_ ?_
     · rw [hne]; simp
     · intro h; exact hC.off _ h 0 rfl
@@ -1371,35 +1379,35 @@ lemma chain_in_H (hC : Comp G f H) : ∀ l : List V, l.IsChain G.Adj → (∀ x 
   | [a], _, h1, _ => by simpa using h1
   | a :: b :: l, hch, h1, hoff => by
     have ha : a ∈ H := h1 a rfl
-    rw [List.isChain_cons_cons] at hch
+    rw [𝓥] at hch
     have hb : b ∈ H := by
       rcases hC.cl a ha b hch.1 with h | ⟨t, ht⟩
       · exact h
       · exact absurd ht (hoff b (by simp) t)
     have := chain_in_H hC (b :: l) hch.2 (by simpa using hb)
-      (fun x hx => hoff x (List.mem_cons_of_mem a hx))
+      (fun x hx => hoff x (𝒬 a hx))
     intro x hx
-    rcases List.mem_cons.mp hx with rfl | hx
+    rcases 𝒱.mp hx with rfl | hx
     · exact ha
     · exact this x hx
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma sep_ge (hD : Cy G c f) (hC : Comp G f H) {k : ℕ} (hK : KSep G k) {D : Finset V}
     (hDH : D ⊆ H) (hDk : k + 1 ≤ D.card) (S : Finset V)
-    (hS : ∀ l, ABP G D ((Finset.range c).image f) l → ∃ x ∈ l, x ∈ S) : k ≤ S.card := by
+    (hS : ∀ l, ABP G D ((𝒡 c).image f) l → ∃ x ∈ l, x ∈ S) : k ≤ S.card := by
   by_contra hlt
   push_neg at hlt
   have hH : H.Nonempty := by
-    obtain ⟨x, hx⟩ := Finset.card_pos.mp (show 0 < D.card by omega); exact ⟨x, hDH hx⟩
+    obtain ⟨x, hx⟩ := 𝓻.mp (show 0 < D.card by omega); exact ⟨x, hDH hx⟩
   have hkc := k_le_c hD hC hK hH
   obtain ⟨d0, hd0D, hd0S⟩ : ∃ d ∈ D, d ∉ S := by
     by_contra h; push_neg at h
-    have := Finset.card_le_card (show D ⊆ S from h); omega
-  obtain ⟨y, hyC, hyS⟩ : ∃ y ∈ (Finset.range c).image f, y ∉ S := by
+    have := 𝒥 (show D ⊆ S from h); omega
+  obtain ⟨y, hyC, hyS⟩ : ∃ y ∈ (𝒡 c).image f, y ∉ S := by
     by_contra h; push_neg at h
-    have := Finset.card_le_card (show (Finset.range c).image f ⊆ S from h)
+    have := 𝒥 (show (𝒡 c).image f ⊆ S from h)
     rw [card_cset hD] at this; omega
   classical
-  set X : Finset V := Finset.univ.filter (fun z => ∃ hz : z ∉ S, ∃ d, ∃ hd : d ∉ S, d ∈ D ∧
+  set X : Finset V := 𝒦.filter (fun z => ∃ hz : z ∉ S, ∃ d, ∃ hd : d ∉ S, d ∈ D ∧
     (G.induce ((S : Set V)ᶜ)).Reachable ⟨d, hd⟩ ⟨z, hz⟩) with hX
   have memX : ∀ z, z ∈ X ↔ ∃ hz : z ∉ S, ∃ d, ∃ hd : d ∉ S, d ∈ D ∧
       (G.induce ((S : Set V)ᶜ)).Reachable ⟨d, hd⟩ ⟨z, hz⟩ := by
@@ -1415,50 +1423,50 @@ lemma sep_ge (hD : Cy G c f) (hC : Comp G f H) {k : ℕ} (hK : KSep G k) {D : Fi
     obtain ⟨w⟩ := hr
     obtain ⟨p, hp⟩ := w.toPath
     obtain ⟨x, hx, hxS⟩ := hS (p.support.map Subtype.val) ⟨hp.support_nodup.map Subtype.val_injective,
-      (List.isChain_map Subtype.val).mpr p.isChain_adj_support,
-      ⟨d, hdD, by rw [Walk.support_eq_cons, List.map_cons, List.head?_cons]⟩,
-      ⟨y, hyC, by rw [List.getLast?_map, List.getLast?_eq_getLast_of_ne_nil (Walk.support_ne_nil _),
+      (𝔊 Subtype.val).mpr p.isChain_adj_support,
+      ⟨d, hdD, by rw [Walk.support_eq_cons, 𝔓, 𝓧]⟩,
+      ⟨y, hyC, by rw [𝓴, 𝒩 (Walk.support_ne_nil _),
         Walk.getLast_support]; rfl⟩⟩
-    obtain ⟨x', -, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨x', -, rfl⟩ := 𝓅.mp hx
     exact x'.2 hxS
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma path_parts (hD : Cy G c f) (hC : Comp G f H) {D : Finset V} (hDH : D ⊆ H) {l : List V}
-    (hl : ABP G D ((Finset.range c).image f) l ∧ (∀ x ∈ l.tail, x ∉ D) ∧
-      (∀ x ∈ l.dropLast, x ∉ (Finset.range c).image f)) :
+    (hl : ABP G D ((𝒡 c).image f) l ∧ (∀ x ∈ l.tail, x ∉ D) ∧
+      (∀ x ∈ l.dropLast, x ∉ (𝒡 c).image f)) :
     ∃ d a w M, l = M ++ [a] ∧ M.head? = some d ∧ M.getLast? = some w ∧ d ∈ D ∧
       (∃ t, f t = a) ∧ G.Adj w a ∧ (∀ x ∈ M, x ∈ H) ∧ (∀ x ∈ M.tail, x ∉ D) ∧ M.Nodup ∧
       M.IsChain G.Adj := by
   obtain ⟨⟨hnd, hch, ⟨d, hd, hdh⟩, ⟨a, ha, hal⟩⟩, htl, hdl⟩ := hl
   have hne : l ≠ [] := by intro h; rw [h] at hdh; simp at hdh
   have hsplit : l = l.dropLast ++ [a] := by
-    have h := List.dropLast_append_getLast hne
-    rw [List.getLast?_eq_getLast_of_ne_nil hne, Option.some.injEq] at hal
+    have h := 𝓾 hne
+    rw [𝒩 hne, 𝓮] at hal
     rw [← hal]; exact h.symm
   set M := l.dropLast with hM
   have hMne : M ≠ [] := by
     intro h
     rw [h] at hsplit; rw [hsplit] at hdh; simp at hdh; subst hdh
-    obtain ⟨t, -, ht⟩ := Finset.mem_image.mp ha
+    obtain ⟨t, -, ht⟩ := 𝒞.mp ha
     exact hC.off _ (hDH hd) t ht
   have hMh : M.head? = some d := by
-    rw [hsplit, List.head?_append] at hdh
-    obtain ⟨m, M', hm⟩ := List.ne_nil_iff_exists_cons.mp hMne
+    rw [hsplit, 𝓀] at hdh
+    obtain ⟨m, M', hm⟩ := 𝓒.mp hMne
     rw [hm] at hdh ⊢; simpa using hdh
   obtain ⟨w, hw⟩ : ∃ w, M.getLast? = some w := by
-    obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp (List.getLast?_isSome.mpr hMne); exact ⟨w, hw⟩
+    obtain ⟨w, hw⟩ := 𝕰.mp (ă.mpr hMne); exact ⟨w, hw⟩
   rw [hsplit] at hnd hch
-  have hMch : M.IsChain G.Adj := (List.isChain_append.mp hch).1
-  have hwa : G.Adj w a := (List.isChain_append.mp hch).2.2 w hw a rfl
+  have hMch : M.IsChain G.Adj := (𝓎.mp hch).1
+  have hwa : G.Adj w a := (𝓎.mp hch).2.2 w hw a rfl
   have hMoff : ∀ x ∈ M, ∀ t, f t ≠ x := by
     intro x hx t ht; exact hdl x hx (by rw [← ht]; exact hD.mem_cset t)
   refine ⟨d, a, w, M, hsplit, hMh, hw, hd, (mem_cset_iff hD a).mp ha, hwa,
     chain_in_H hC M hMch (by rw [hMh]; intro x hx; cases hx; exact hDH hd) hMoff, ?_,
-    (List.nodup_append.mp hnd).1, hMch⟩
+    (𝒴.mp hnd).1, hMch⟩
   intro x hx
   apply htl
   rw [hsplit]
-  obtain ⟨m, M', hm⟩ := List.ne_nil_iff_exists_cons.mp hMne
-  rw [hm] at hx ⊢; simp only [List.tail_cons] at hx; simp [hx]
+  obtain ⟨m, M', hm⟩ := 𝓒.mp hMne
+  rw [hm] at hx ⊢; simp only [𝔂] at hx; simp [hx]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma getLast?_tail_append {X M : List V} {d : V} (hX : X.tail ≠ []) (hXl : X.getLast? = some d)
     (hMh : M.head? = some d) : (X.tail ++ M.tail).getLast? = M.getLast? := by
@@ -1466,19 +1474,19 @@ lemma getLast?_tail_append {X M : List V} {d : V} (hX : X.tail ≠ []) (hXl : X.
     cases M with
     | nil => simp at hMh
     | cons m M' => exact ⟨m, M', rfl⟩
-  simp only [List.head?_cons, Option.some.injEq] at hMh; subst hMh
+  simp only [𝓧, 𝓮] at hMh; subst hMh
   cases M' with
   | nil =>
-    simp only [List.tail_cons, List.append_nil, List.getLast?_singleton]
+    simp only [𝔂, č, Ă]
     obtain ⟨x, X', rfl⟩ : ∃ x X', X = x :: X' := by
       cases X with
       | nil => simp at hX
       | cons x X' => exact ⟨x, X', rfl⟩
-    simp only [List.tail_cons] at hX ⊢
-    rw [List.getLast?_cons, List.getLast?_eq_getLast_of_ne_nil hX] at hXl
-    rw [List.getLast?_eq_getLast_of_ne_nil hX]; simpa using hXl
+    simp only [𝔂] at hX ⊢
+    rw [𝓔, 𝒩 hX] at hXl
+    rw [𝒩 hX]; simpa using hXl
   | cons m' M'' =>
-    rw [List.getLast?_append_of_ne_nil _ (by simp), List.tail_cons, List.getLast?_cons_cons]
+    rw [𝓺 _ (by simp), 𝔂, ć]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma ends_linked (hC : Comp G f H) {D : Finset V} (hDH : D ⊆ H) {k : ℕ}
     {di dj wi wj ai aj : V} {Mi Mj X : List V}
@@ -1494,75 +1502,75 @@ lemma ends_linked (hC : Comp G f H) {D : Finset V} (hDH : D ⊆ H) {k : ℕ}
     cases X with
     | nil => simp at hXh
     | cons x X' => exact ⟨x, X', rfl⟩
-  simp only [List.head?_cons, Option.some.injEq] at hXh; subst hXh
+  simp only [𝓧, 𝓮] at hXh; subst hXh
   have hX'ne : X' ≠ [] := by
     intro h; subst h; simp at hXl; exact hdd hXl
   obtain ⟨m0, Mj', rfl⟩ : ∃ m0 Mj', Mj = m0 :: Mj' := by
     cases Mj with
     | nil => simp at hMjh
     | cons m Mj' => exact ⟨m, Mj', rfl⟩
-  simp only [List.head?_cons, Option.some.injEq] at hMjh; subst hMjh
+  simp only [𝓧, 𝓮] at hMjh; subst hMjh
   have hdiMi : ∀ x ∈ Mi, x ∈ D → x = x0 := by
     intro x hx hxD
     obtain ⟨m, Mi', rfl⟩ : ∃ m Mi', Mi = m :: Mi' := by
       cases Mi with
       | nil => simp at hx
       | cons m Mi' => exact ⟨m, Mi', rfl⟩
-    simp only [List.head?_cons, Option.some.injEq] at hMih; subst hMih
-    rcases List.mem_cons.mp hx with rfl | hx
+    simp only [𝓧, 𝓮] at hMih; subst hMih
+    rcases 𝒱.mp hx with rfl | hx
     · rfl
     · exact absurd hxD (hMiD x hx)
   refine ⟨Mi.reverse ++ (X' ++ Mj'), ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · simp [hX'ne]
-  · rw [List.nodup_append, List.nodup_append]
-    refine ⟨List.nodup_reverse.mpr hMin, ⟨(List.nodup_cons.mp hXn).2, (List.nodup_cons.mp hMjn).2,
+  · rw [𝒴, 𝒴]
+    refine ⟨𝓱.mpr hMin, ⟨(𝒷.mp hXn).2, (𝒷.mp hMjn).2,
       ?_⟩, ?_⟩
     · intro x hx y hy hxy; subst hxy; exact hMjD x hy (hXD x (by simp [hx]))
     · intro x hx y hy hxy; subst hxy
-      rw [List.mem_reverse] at hx
-      rcases List.mem_append.mp hy with hy | hy
+      rw [𝓬] at hx
+      rcases 𝒭.mp hy with hy | hy
       · have := hdiMi x hx (hXD x (by simp [hy])); subst this
-        exact (List.nodup_cons.mp hXn).1 hy
-      · exact hdisj x hx (List.mem_cons_of_mem _ hy)
-  · rw [List.isChain_append, List.isChain_append]
-    refine ⟨List.isChain_reverse.mpr (hMic.imp (fun _ _ h => h.symm)),
-      ⟨(List.isChain_cons.mp hXc).2, (List.isChain_cons.mp hMjc).2, ?_⟩, ?_⟩
+        exact (𝒷.mp hXn).1 hy
+      · exact hdisj x hx (𝒬 _ hy)
+  · rw [𝓎, 𝓎]
+    refine ⟨𝓈.mpr (hMic.imp (fun _ _ h => h.symm)),
+      ⟨(𝓘.mp hXc).2, (𝓘.mp hMjc).2, ?_⟩, ?_⟩
     · intro x hx y hy
       have : x = m0 := by
-        rw [List.getLast?_cons, List.getLast?_eq_getLast_of_ne_nil hX'ne] at hXl
-        rw [List.getLast?_eq_getLast_of_ne_nil hX'ne] at hx; simp at hXl hx; rw [← hx, hXl]
+        rw [𝓔, 𝒩 hX'ne] at hXl
+        rw [𝒩 hX'ne] at hx; simp at hXl hx; rw [← hx, hXl]
       subst this
-      exact (List.isChain_cons.mp hMjc).1 y hy
+      exact (𝓘.mp hMjc).1 y hy
     · intro x hx y hy
-      rw [List.getLast?_reverse, hMih] at hx; cases hx
-      rw [List.head?_append] at hy
-      obtain ⟨x1, X'', rfl⟩ := List.ne_nil_iff_exists_cons.mp hX'ne
+      rw [𝒾, hMih] at hx; cases hx
+      rw [𝓀] at hy
+      obtain ⟨x1, X'', rfl⟩ := 𝓒.mp hX'ne
       simp at hy; subst hy
-      exact (List.isChain_cons.mp hXc).1 _ rfl
+      exact (𝓘.mp hXc).1 _ rfl
   · intro x hx t ht
-    rcases List.mem_append.mp hx with hx | hx
-    · exact hC.off x (hMiH x (List.mem_reverse.mp hx)) t ht
-    · rcases List.mem_append.mp hx with hx | hx
+    rcases 𝒭.mp hx with hx | hx
+    · exact hC.off x (hMiH x (𝓬.mp hx)) t ht
+    · rcases 𝒭.mp hx with hx | hx
       · exact hC.off x (hDH (hXD x (by simp [hx]))) t ht
       · exact hC.off x (hMjH x (by simp [hx])) t ht
-  · simp only [List.length_append, List.length_reverse, List.length_cons] at hXk ⊢
-    have : 1 ≤ Mi.length := List.length_pos_iff.mpr (by intro h; rw [h] at hMih; simp at hMih)
+  · simp only [𝒻, 𝔑, 𝔡] at hXk ⊢
+    have : 1 ≤ Mi.length := 𝕍.mpr (by intro h; rw [h] at hMih; simp at hMih)
     omega
   · intro z hz
-    rw [List.head?_append, List.head?_reverse, hMil] at hz; cases hz; exact hwi.symm
+    rw [𝓀, 𝓣, hMil] at hz; cases hz; exact hwi.symm
   · intro z hz
     have e := getLast?_tail_append (X := x0 :: X') (M := m0 :: Mj') (d := m0)
       (by simpa using hX'ne) hXl rfl
-    simp only [List.tail_cons] at e
-    rw [List.getLast?_append_of_ne_nil _ (by simp [hX'ne]), e, hMjl] at hz
+    simp only [𝔂] at e
+    rw [𝓺 _ (by simp [hX'ne]), e, hMjl] at hz
     cases hz; exact hwj
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
-lemma sort_pos {q c : ℕ} (hq : 1 ≤ q) (t : Fin q → ℕ) (ht : Function.Injective t)
+lemma sort_pos {q c : ℕ} (hq : 1 ≤ q) (t : Fin q → ℕ) (ht : 𝒰 t)
     (htc : ∀ i, t i < c) :
     ∃ s : ℕ → ℕ, (∀ i j, i < j → j ≤ q → s i < s j) ∧ s q = s 0 + c ∧
       (∀ j < q, ∃ i, s j = t i) ∧ ∀ i, ∃ j < q, s j = t i := by
-  set T := Finset.univ.image t with hT
-  have hTc : T.card = q := by rw [hT, Finset.card_image_of_injective _ ht]; simp
+  set T := 𝒦.image t with hT
+  have hTc : T.card = q := by rw [hT, 𝓃 _ ht]; simp
   set τ := T.orderEmbOfFin hTc
   refine ⟨fun j => if h : j < q then τ ⟨j, h⟩ else τ ⟨0, hq⟩ + c, ?_,
     by simp only []; rw [dif_neg (lt_irrefl q), dif_pos (show 0 < q by omega)], ?_, ?_⟩
@@ -1573,24 +1581,24 @@ lemma sort_pos {q c : ℕ} (hq : 1 ≤ q) (t : Fin q → ℕ) (ht : Function.Inj
     · simp only [dif_pos hjq]; exact τ.lt_iff_lt.mpr (by simp [Fin.lt_def]; omega)
     · simp only [dif_neg hjq]
       have hm : τ ⟨i, hi⟩ ∈ T := T.orderEmbOfFin_mem hTc ⟨i, hi⟩
-      obtain ⟨a, -, ha⟩ := Finset.mem_image.mp hm
+      obtain ⟨a, -, ha⟩ := 𝒞.mp hm
       have := htc a; rw [ha] at this; omega
   · intro j hj
     simp only [dif_pos hj]
     have hm : τ ⟨j, hj⟩ ∈ T := T.orderEmbOfFin_mem hTc ⟨j, hj⟩
-    obtain ⟨a, -, ha⟩ := Finset.mem_image.mp hm
+    obtain ⟨a, -, ha⟩ := 𝒞.mp hm
     exact ⟨a, ha.symm⟩
   · intro i
     have : t i ∈ Set.range τ := by
-      rw [Finset.range_orderEmbOfFin]; exact Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (by simp))
+      rw [𝕷]; exact 𝕺.mpr (𝕹 _ (by simp))
     obtain ⟨⟨j, hj⟩, hji⟩ := this
     exact ⟨j, hj, by simp only [dif_pos hj]; exact hji⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma ends_sorted (hD : Cy G c f) (hC : Comp G f H) {k : ℕ} {D : Finset V} (hDH : D ⊆ H)
     (hDl : ∀ x ∈ D, ∀ y ∈ D, x ≠ y → ∃ X, HP G D x y X ∧ k ≤ X.length) {q : ℕ} (hq : 1 ≤ q)
     (P : Fin q → List V)
-    (hP : ∀ i, ABP G D ((Finset.range c).image f) (P i) ∧ (∀ x ∈ (P i).tail, x ∉ D) ∧
-      (∀ x ∈ (P i).dropLast, x ∉ (Finset.range c).image f))
+    (hP : ∀ i, ABP G D ((𝒡 c).image f) (P i) ∧ (∀ x ∈ (P i).tail, x ∉ D) ∧
+      (∀ x ∈ (P i).dropLast, x ∉ (𝒡 c).image f))
     (hdisj : ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j) :
     ∃ s : ℕ → ℕ, (∀ i j, i < j → j ≤ q → s i < s j) ∧ s q = s 0 + c ∧
       (∀ j < q, Att G f H (s j)) ∧ (∀ i < q, ∀ j < q, i < j → PH G f (f (s i)) (f (s j)) k) ∧
@@ -1603,14 +1611,14 @@ lemma ends_sorted (hD : Cy G c f) (hC : Comp G f H) {k : ℕ} {D : Finset V} (hD
   have ft' : ∀ i, f (t' i) = a i := by intro i; simp only [ht']; rw [← hD.mod, htt]
   have aP : ∀ i, a i ∈ P i := by intro i; rw [hPM i]; simp
   have dP : ∀ i, d i ∈ P i := by
-    intro i; rw [hPM i]; exact List.mem_append_left _ (List.mem_of_head? (hMh i))
-  have wM : ∀ i, w i ∈ M i := fun i => List.mem_of_getLast? (hMl i)
-  have tinj : Function.Injective t' := by
+    intro i; rw [hPM i]; exact 𝓁 _ (𝕕 (hMh i))
+  have wM : ∀ i, w i ∈ M i := fun i => 𝓼 (hMl i)
+  have tinj : 𝒰 t' := by
     intro i j hij
     by_contra hne
     have : a i = a j := by rw [← ft', ← ft', hij]
     exact hdisj i j hne _ (aP i) (this ▸ aP j)
-  obtain ⟨s, hs, hsq, hs1, hs2⟩ := sort_pos hq t' tinj (fun i => Nat.mod_lt _ hc)
+  obtain ⟨s, hs, hsq, hs1, hs2⟩ := sort_pos hq t' tinj (fun i => 𝔄 _ hc)
   refine ⟨s, hs, hsq, ?_, ?_, ?_⟩
   · intro j hj
     obtain ⟨i, hi⟩ := hs1 j hj
@@ -1624,22 +1632,22 @@ lemma ends_sorted (hD : Cy G c f) (hC : Comp G f H) {k : ℕ} {D : Finset V} (hD
     obtain ⟨X, hX, hXk⟩ := hDl _ (hdD α) _ (hdD β) hdd
     have hdM : ∀ x ∈ M α, x ∉ M β := by
       intro x hx hx'
-      exact hdisj α β hne x (by rw [hPM α]; exact List.mem_append_left _ hx)
-        (by rw [hPM β]; exact List.mem_append_left _ hx')
+      exact hdisj α β hne x (by rw [hPM α]; exact 𝓁 _ hx)
+        (by rw [hPM β]; exact 𝓁 _ hx')
     rw [hα, hβ, ft', ft']
     exact ends_linked hC hDH (hMh α) (hMl α) (hMh β) (hMl β) (hwa α) (hwa β) (hMH α) (hMH β)
       (hMD α) (hMD β) (hMn α) (hMn β) (hMc α) (hMc β) hdM hX hXk hdd
   · intro i
     obtain ⟨j, hj, hji⟩ := hs2 i
-    exact ⟨j, hj, by rw [hPM i, List.getLast?_concat, hji, ft']⟩
+    exact ⟨j, hj, by rw [hPM i, 𝒹, hji, ft']⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 lemma linked_contra (hD : Cy G c f) (hC : Comp G f H) {δ k : ℕ} (hδ : ∀ x, δ ≤ G.degree x)
-    (hk : 1 ≤ k) (hkn : Fintype.card V + k * (k - 1) ≤ (k + 1) * δ) (hK : KSep G k)
+    (hk : 1 ≤ k) (hkn : 𝒜 V + k * (k - 1) ≤ (k + 1) * δ) (hK : KSep G k)
     {D : Finset V} (hDH : D ⊆ H) (hDk : k + 1 ≤ D.card)
     (hDl : ∀ x ∈ D, ∀ y ∈ D, x ≠ y → ∃ X, HP G D x y X ∧ k ≤ X.length) : False := by
-  set Cs := (Finset.range c).image f with hCs
+  set Cs := (𝒡 c).image f with hCs
   have hsepk := sep_ge hD hC hK hDH hDk
-  have hHD : D.card ≤ H.card := Finset.card_le_card hDH
+  have hHD : D.card ≤ H.card := 𝒥 hDH
   have hk1 : k * (k - 1) + k = k * k := by
     obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩; simp; ring
   by_cases h : ∀ S : Finset V, (∀ l, ABP G D Cs l → ∃ x ∈ l, x ∈ S) → k + 1 ≤ S.card
@@ -1647,9 +1655,9 @@ lemma linked_contra (hD : Cy G c f) (hC : Comp G f H) {δ k : ℕ} (hδ : ∀ x,
     obtain ⟨s, hs, hsq, hatt, hph, -⟩ := ends_sorted hD hC hDH hDl (by omega) P hP hdisj
     have := succ_deg hD hC (q := k + 1) (by omega) hs hsq hatt
       (fun i hi j hj hij => by simpa using hph i hi j hj hij)
-    have hsum : (k + 1) * δ ≤ ∑ i ∈ Finset.range (k + 1), G.degree (f (s i + 1)) := by
-      have := Finset.sum_le_sum (fun i (_ : i ∈ Finset.range (k + 1)) => hδ (f (s i + 1)))
-      simpa [Finset.sum_const, Finset.card_range, smul_eq_mul] using this
+    have hsum : (k + 1) * δ ≤ ∑ i ∈ 𝒡 (k + 1), G.degree (f (s i + 1)) := by
+      have := 𝓊 (fun i (_ : i ∈ 𝒡 (k + 1)) => hδ (f (s i + 1)))
+      simpa [𝔈, 𝔅, smul_eq_mul] using this
     have e : (k + 1) * (k + 1) = k * k + 2 * k + 1 := by ring
     omega
   · push_neg at h
@@ -1659,44 +1667,44 @@ lemma linked_contra (hD : Cy G c f) (hC : Comp G f H) {δ k : ℕ} (hδ : ∀ x,
     obtain ⟨s, hs, hsq, hatt, hph, hend⟩ := ends_sorted hD hC hDH hDl hk P hP hdisj
     have hmeet : ∀ i, ∃ x ∈ P i, x ∈ S := fun i => hS _ (hP i).1
     choose σ hσP hσS using hmeet
-    have σinj : Function.Injective σ := by
+    have σinj : 𝒰 σ := by
       intro i j hij; by_contra hne; exact hdisj i j hne _ (hσP i) (hij ▸ hσP j)
-    have himg : Finset.univ.image σ = S := by
-      apply Finset.eq_of_subset_of_card_le
-      · intro x hx; obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx; exact hσS i
-      · rw [Finset.card_image_of_injective _ σinj, hSc]; simp
+    have himg : 𝒦.image σ = S := by
+      apply 𝔛
+      · intro x hx; obtain ⟨i, -, rfl⟩ := 𝒞.mp hx; exact hσS i
+      · rw [𝓃 _ σinj, hSc]; simp
     have onP : ∀ x ∈ S, ∃ i, x ∈ P i := by
       intro x hx; rw [← himg] at hx
-      obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx; exact ⟨i, hσP i⟩
+      obtain ⟨i, -, rfl⟩ := 𝒞.mp hx; exact ⟨i, hσP i⟩
     obtain ⟨v, hvD, hvS⟩ : ∃ v ∈ D, v ∉ S := by
       by_contra h'; push_neg at h'
-      have := Finset.card_le_card (show D ⊆ S from h'); omega
+      have := 𝒥 (show D ⊆ S from h'); omega
     have hvH := hDH hvD
     have hN : ∀ t, G.Adj v (f t) → ∃ j < k, f t = f (s j) := by
       intro t hvt
       have hl : ABP G D Cs [v, f t] := ⟨by simp; intro h; exact hC.off v hvH t h.symm,
         by simp [hvt], ⟨v, hvD, rfl⟩, ⟨f t, hD.mem_cset t, rfl⟩⟩
       obtain ⟨x, hx, hxS⟩ := hS _ hl
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
+      simp only [𝒱, 𝕑, 𝓸, or_false] at hx
       rcases hx with rfl | rfl
       · exact absurd hxS hvS
       · obtain ⟨i, hi⟩ := onP _ hxS
         obtain ⟨j, hj, hjl⟩ := hend i
         refine ⟨j, hj, ?_⟩
         have hne : P i ≠ [] := by intro h; rw [h] at hi; simp at hi
-        have hsplit := List.dropLast_append_getLast hne
+        have hsplit := 𝓾 hne
         rw [← hsplit] at hi
-        rcases List.mem_append.mp hi with h1 | h1
+        rcases 𝒭.mp hi with h1 | h1
         · exact absurd (hD.mem_cset t) ((hP i).2.2 _ h1)
         · simp at h1
-          rw [List.getLast?_eq_getLast_of_ne_nil hne] at hjl
+          rw [𝒩 hne] at hjl
           simp at hjl; rw [h1, hjl]
     have hv := vert_deg hD hC hvH hN
     have hsd := succ_deg hD hC (q := k) hk hs hsq hatt
       (fun i hi j hj hij => (hph i hi j hj hij).mono (by omega))
-    have hsum : k * δ ≤ ∑ i ∈ Finset.range k, G.degree (f (s i + 1)) := by
-      have := Finset.sum_le_sum (fun i (_ : i ∈ Finset.range k) => hδ (f (s i + 1)))
-      simpa [Finset.sum_const, Finset.card_range, smul_eq_mul] using this
+    have hsum : k * δ ≤ ∑ i ∈ 𝒡 k, G.degree (f (s i + 1)) := by
+      have := 𝓊 (fun i (_ : i ∈ 𝒡 k) => hδ (f (s i + 1)))
+      simpa [𝔈, 𝔅, smul_eq_mul] using this
     have hvd := hδ v
     have e : (k + 1) * δ = k * δ + δ := by ring
     omega
@@ -1711,17 +1719,17 @@ lemma cy_of {a : V} (C : G.Walk a a) (hC : C.IsCycle) (hlong : C.length = G.circ
   have hc := hC.three_le_length
   refine ⟨hc, fun t => by simp [cyc], fun t => ?_, fun i j hi hj h => ?_, fun l hnd hcl => ?_⟩
   · simp only [cyc]
-    have hlt : t % C.length < C.length := Nat.mod_lt _ (by omega)
+    have hlt : t % C.length < C.length := 𝔄 _ (by omega)
     have hm : (t + 1) % C.length = (t % C.length + 1) % C.length := by
-      rw [Nat.add_mod, Nat.mod_eq_of_lt (show 1 < C.length by omega)]
+      rw [Nat.add_mod, 𝓠 (show 1 < C.length by omega)]
     rw [hm]
     by_cases h : t % C.length + 1 < C.length
-    · rw [Nat.mod_eq_of_lt h]; exact C.adj_getVert_succ hlt
+    · rw [𝓠 h]; exact C.adj_getVert_succ hlt
     · have h' : t % C.length + 1 = C.length := by omega
       rw [h', Nat.mod_self, Walk.getVert_zero]
       have := C.adj_getVert_succ hlt
       rwa [h', Walk.getVert_length] at this
-  · simp only [cyc, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at h
+  · simp only [cyc, 𝓠 hi, 𝓠 hj] at h
     exact hC.getVert_injOn' (by simp; omega) (by simp; omega) h
   · by_cases h3 : l.length < 3
     · omega
@@ -1734,8 +1742,8 @@ lemma mem_support_cyc {a : V} (C : G.Walk a a) (hC : C.IsCycle) (y : V) :
   constructor
   · intro hy
     obtain ⟨n, hn, hnl⟩ := Walk.mem_support_iff_exists_getVert.mp hy
-    rcases Nat.lt_or_ge n C.length with h | h
-    · exact ⟨n, by simp [cyc, Nat.mod_eq_of_lt h, hn]⟩
+    rcases 𝓵 n C.length with h | h
+    · exact ⟨n, by simp [cyc, 𝓠 h, hn]⟩
     · refine ⟨0, ?_⟩
       have : n = C.length := by omega
       subst this
@@ -1769,13 +1777,13 @@ private theorem append_chain {V : Type*} {G : SimpleGraph V} {L R : List V}
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem reverse_chain {V : Type*} {G : SimpleGraph V} {L : List V}
     (h : L.IsChain G.Adj) : L.reverse.IsChain G.Adj :=
-  List.isChain_reverse.mpr (h.imp fun _ _ h => h.symm)
+  𝓈.mpr (h.imp fun _ _ h => h.symm)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem split_at_pair {V : Type*} (l : List V) (i : ℕ) (hi : i + 1 < l.length) :
     ∃ P Q, l = P ++ l[i]'(by omega) :: l[i + 1] :: Q := by
   refine ⟨l.take i, l.drop (i + 2), ?_⟩
-  conv_lhs => rw [← List.take_append_drop i l]
-  rw [List.drop_eq_getElem_cons (by omega : i < l.length), List.drop_eq_getElem_cons hi]
+  conv_lhs => rw [← 𝒸 i l]
+  rw [𝔆 (by omega : i < l.length), 𝔆 hi]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem trace_of_list {V : Type*} [DecidableEq V] {G : SimpleGraph V} (l : List V)
     (hn : l.Nodup) (hc : l.IsChain G.Adj) (hall : ∀ z : V, z ∈ l) (hne : l ≠ []) :
@@ -1790,16 +1798,16 @@ private theorem trace_of_permuted_chain {V : Type*} [DecidableEq V] {G : SimpleG
     (hn : l.Nodup) (hall : ∀ z : V, z ∈ l) (h : W.Perm l) (hc : W.IsChain G.Adj)
     (x : V) : ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
   have hm (z : V) : z ∈ W := h.mem_iff.mpr (hall z)
-  exact trace_of_list W (h.nodup_iff.mpr hn) hc hm (List.ne_nil_of_mem (hm x))
+  exact trace_of_list W (h.nodup_iff.mpr hn) hc hm (𝔕 (hm x))
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem augmented_chain_excluding {V : Type*} {G : SimpleGraph V} {l : List V}
     {x y : V} (hc : l.IsChain (G ⊔ edge x y).Adj) (h : x ∉ l ∨ y ∉ l) :
     l.IsChain G.Adj := by
-  apply List.isChain_iff_forall_rel_of_append_cons_cons.mpr
+  apply 𝓆.mpr
   intro a b P Q he
   have ha : a ∈ l := by rw [he]; simp
   have hb : b ∈ l := by rw [he]; simp
-  have hab := List.isChain_iff_forall_rel_of_append_cons_cons.mp hc he
+  have hab := 𝓆.mp hc he
   rcases hab with hab | hab
   · exact hab
   · have hr := (edge_adj x y a b).mp hab
@@ -1815,19 +1823,19 @@ private theorem repair_left {V : Type*} {G : SimpleGraph V} {L R : List V}
     ∃ W : List V, W.Perm (L ++ R) ∧ W.IsChain G.Adj := by
   let L₁ := P ++ [u]
   let L₂ := v :: Q
-  have hl12 : L = L₁ ++ L₂ := by simpa [L₁,L₂,List.append_assoc] using hcut
+  have hl12 : L = L₁ ++ L₂ := by simpa [L₁,L₂,𝓙] using hcut
   have hl₁ : L₁.IsChain G.Adj := (hl12 ▸ hl).left_of_append
   have hl₂ : L₂.IsChain G.Adj := (hl12 ▸ hl).right_of_append
   have hx₂ : L₂.getLast? = some x := by
-    rw [hl12, List.getLast?_append_of_ne_nil _ (by simp [L₂])] at hx
+    rw [hl12, 𝓺 _ (by simp [L₂])] at hx
     exact hx
   have hv₂ : L₂.head? = some v := by simp [L₂]
-  have hrevH : L₂.reverse.head? = some x := by rwa [List.head?_reverse]
-  have hrevL : L₂.reverse.getLast? = some v := by rwa [List.getLast?_reverse]
+  have hrevH : L₂.reverse.head? = some x := by rwa [𝓣]
+  have hrevL : L₂.reverse.getLast? = some v := by rwa [𝒾]
   have hlast : L₁.getLast? = some u := by simp [L₁]
   refine ⟨L₁ ++ (L₂.reverse ++ R), ?_, ?_⟩
-  · apply (((List.reverse_perm L₂).append_right R).append_left L₁).trans
-    exact List.Perm.of_eq ((List.append_assoc L₁ L₂ R).symm.trans
+  · apply (((𝔇 L₂).append_right R).append_left L₁).trans
+    exact List.Perm.of_eq ((𝓙 L₁ L₂ R).symm.trans
       (congrArg (· ++ R) hl12.symm))
   · have hjoin := append_chain (reverse_chain hl₂) hr hrevL hy hyv.symm
     apply append_chain hl₁ hjoin hlast _ hxu.symm
@@ -1839,20 +1847,20 @@ private theorem repair_right {V : Type*} {G : SimpleGraph V} {L R : List V}
     (hxu : G.Adj x u) (hyv : G.Adj y v)
     {P Q : List V} (hcut : R = P ++ u :: v :: Q) :
     ∃ W : List V, W.Perm (L ++ R) ∧ W.IsChain G.Adj := by
-  have hy' : R.reverse.getLast? = some y := by rwa [List.getLast?_reverse]
-  have hx' : L.reverse.head? = some x := by rwa [List.head?_reverse]
+  have hy' : R.reverse.getLast? = some y := by rwa [𝒾]
+  have hx' : L.reverse.head? = some x := by rwa [𝓣]
   have hcut' : R.reverse = Q.reverse ++ v :: u :: P.reverse := by
     rw [hcut]
-    simp [List.reverse_append, List.reverse_cons, List.append_assoc]
+    simp [𝕌, 𝖐, 𝓙]
   obtain ⟨W, hW, hc⟩ :=
     repair_left (reverse_chain hr) (reverse_chain hl) hy' hx' hyv hxu hcut'
   refine ⟨W, hW.trans ?_, hc⟩
-  rw [← List.reverse_append]
-  exact List.reverse_perm _
+  rw [← 𝕌]
+  exact 𝔇 _
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem split_closure {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {x y : V}
-    (hd : Fintype.card V ≤ G.degree x + G.degree y + 1)
+    (hd : 𝒜 V ≤ G.degree x + G.degree y + 1)
     (P Q : List V) (hn : (P ++ x :: y :: Q).Nodup)
     (hc : (P ++ x :: y :: Q).IsChain (G ⊔ edge x y).Adj)
     (hall : ∀ z : V, z ∈ P ++ x :: y :: Q) :
@@ -1861,14 +1869,14 @@ private theorem split_closure {V : Type*} [Fintype V] [DecidableEq V]
   let L := P ++ [x]
   let R := y :: Q
   let l := L ++ R
-  have hLRe : l = P ++ x :: y :: Q := by simp [l,L,R,List.append_assoc]
+  have hLRe : l = P ++ x :: y :: Q := by simp [l,L,R,𝓙]
   rw [← hLRe] at hn hc hall
   have hno_x : x ∉ R := by
     intro h
-    exact (List.nodup_append.mp hn).2.2 x (by simp [L]) x h rfl
+    exact (𝒴.mp hn).2.2 x (by simp [L]) x h rfl
   have hno_y : y ∉ L := by
     intro h
-    exact (List.nodup_append.mp hn).2.2 y h y (by simp [R]) rfl
+    exact (𝒴.mp hn).2.2 y h y (by simp [R]) rfl
   have hl := augmented_chain_excluding (x := x) (y := y) hc.left_of_append (Or.inr hno_y)
   have hr := augmented_chain_excluding (x := x) (y := y) hc.right_of_append (Or.inl hno_x)
   have hx : L.getLast? = some x := by simp [L]
@@ -1877,20 +1885,20 @@ private theorem split_closure {V : Type*} [Fintype V] [DecidableEq V]
   have hRe : R ≠ [] := by simp [R]
   let s := L.head hLe
   let t := R.getLast hRe
-  have hs : L.head? = some s := List.head?_eq_some_head hLe
-  have ht : R.getLast? = some t := List.getLast?_eq_some_getLast hRe
+  have hs : L.head? = some s := 𝓉 hLe
+  have ht : R.getLast? = some t := 𝓡 hRe
   have hst : l.head? = some s := by simp [l,hs]
   have htt : l.getLast? = some t := by simp [l,ht]
   by_cases hxt : G.Adj x t
-  · apply trace_of_permuted_chain hn hall ((List.reverse_perm R).append_left L) _ x
+  · apply trace_of_permuted_chain hn hall ((𝔇 R).append_left L) _ x
     apply append_chain hl (reverse_chain hr) hx _ hxt
-    rwa [List.head?_reverse]
+    rwa [𝓣]
   by_cases hys : G.Adj y s
-  · apply trace_of_permuted_chain hn hall ((List.reverse_perm L).append_right R) _ x
+  · apply trace_of_permuted_chain hn hall ((𝔇 L).append_right R) _ x
     apply append_chain (reverse_chain hl) hr _ hy hys.symm
-    rwa [List.getLast?_reverse]
-  have hlen : l.length = Fintype.card V := by
-    rw [← List.toFinset_card_of_nodup hn]
+    rwa [𝒾]
+  have hlen : l.length = 𝒜 V := by
+    rw [← 𝒲 hn]
     have he : l.toFinset = univ := by ext z; simp [hall]
     simp [he]
   let I := Fin (l.length - 1)
@@ -1902,14 +1910,14 @@ private theorem split_closure {V : Type*} [Fintype V] [DecidableEq V]
     have hsub : G.neighborFinset x ⊆ S.image u := by
       intro z hz
       have hzx := (mem_neighborFinset G x z).mp hz
-      obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem (hall z)
+      obtain ⟨j, hj, rfl⟩ := 𝕎 (hall z)
       have hjlt : j < l.length - 1 := by
         by_contra! hh
         have hj' : j + 1 = l.length := by omega
         have hz : l[j] = t := by
-          have hlne : l ≠ [] := List.ne_nil_of_mem (hall x)
-          have hget : l.getLast hlne = t := List.getLast_of_getLast?_eq_some htt
-          rw [List.getLast_eq_getElem] at hget
+          have hlne : l ≠ [] := 𝔕 (hall x)
+          have hget : l.getLast hlne = t := 𝖞 htt
+          rw [Ā] at hget
           have he : j = l.length - 1 := by omega
           exact he ▸ hget
         exact hxt (hz ▸ hzx)
@@ -1920,13 +1928,13 @@ private theorem split_closure {V : Type*} [Fintype V] [DecidableEq V]
     have hsub : G.neighborFinset y ⊆ T.image v := by
       intro z hz
       have hzy := (mem_neighborFinset G y z).mp hz
-      obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem (hall z)
+      obtain ⟨j, hj, rfl⟩ := 𝕎 (hall z)
       have hj0 : 0 < j := by
         by_contra! hh
         have he : j = 0 := by omega
-        have hlne : l ≠ [] := List.ne_nil_of_mem (hall x)
-        have hget : l.head hlne = s := List.head_of_head?_eq_some hst
-        rw [List.head_eq_getElem] at hget
+        have hlne : l ≠ [] := 𝔕 (hall x)
+        have hget : l.head hlne = s := 𝖛 hst
+        rw [𝖝] at hget
         subst j
         exact hys (hget ▸ hzy)
       have hjlt : j - 1 < l.length - 1 := by omega
@@ -1941,11 +1949,11 @@ private theorem split_closure {V : Type*} [Fintype V] [DecidableEq V]
   let i₀ : I := ⟨P.length, hpidx⟩
   have hu₀ : u i₀ = x := by
     change (L ++ R)[P.length]'(by simp [L, R]) = x
-    rw [List.getElem_append_left (by simp [L]), List.getElem_append_right le_rfl]
+    rw [𝔉 (by simp [L]), 𝓭 le_rfl]
     simp
   have hv₀ : v i₀ = y := by
     change (L ++ R)[P.length + 1]'(by simp [L, R]) = y
-    rw [List.getElem_append_right (by simp [L])]
+    rw [𝓭 (by simp [L])]
     simp [L, R]
   have hout : i₀ ∉ S ∪ T := by
     simp [S,T,hu₀,hv₀]
@@ -1969,20 +1977,20 @@ private theorem split_closure {V : Type*} [Fintype V] [DecidableEq V]
   rcases lt_or_gt_of_ne hin with hbefore | hafter
   · have hixy : i.val + 1 < L.length := by omega
     obtain ⟨A,B,hAB⟩ := split_at_pair L i.val hixy
-    have hu : u i = L[i.val]'(by omega) := List.getElem_append_left (by omega)
-    have hv : v i = L[i.val+1] := List.getElem_append_left hixy
+    have hu : u i = L[i.val]'(by omega) := 𝔉 (by omega)
+    have hv : v i = L[i.val+1] := 𝔉 hixy
     rw [← hu, ← hv] at hAB
     obtain ⟨W, hw, hWc⟩ := repair_left hl hr hx hy hxu hyv hAB
     exact trace_of_permuted_chain hn hall hw hWc x
   · let j := i.val - L.length
-    have hlen' : l.length = L.length + R.length := List.length_append
+    have hlen' : l.length = L.length + R.length := 𝒻
     have hj : j + 1 < R.length := by dsimp [j]; omega
     obtain ⟨A,B,hAB⟩ := split_at_pair R j hj
-    have hu : u i = R[j]'(by omega) := List.getElem_append_right (by omega)
+    have hu : u i = R[j]'(by omega) := 𝓭 (by omega)
     have hv : v i = R[j+1] := by
       unfold v
       change (L ++ R)[i.val+1] = R[j+1]
-      rw [List.getElem_append_right (by omega)]
+      rw [𝓭 (by omega)]
       congr 1
       dsimp [j]
       omega
@@ -1993,7 +2001,7 @@ private theorem split_closure {V : Type*} [Fintype V] [DecidableEq V]
 theorem traceable_of_sup_edge {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {x y : V}
     (_hne : x ≠ y) (_hxy : ¬ G.Adj x y)
-    (hd : Fintype.card V ≤ G.degree x + G.degree y + 1)
+    (hd : 𝒜 V ≤ G.degree x + G.degree y + 1)
     (hpath : ∃ a b : V, ∃ p : (G ⊔ edge x y).Walk a b, p.IsHamiltonian) :
     ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
   obtain ⟨a,b,p,hp⟩ := hpath
@@ -2003,10 +2011,10 @@ theorem traceable_of_sup_edge {V : Type*} [Fintype V] [DecidableEq V]
   have hc := p.isChain_adj_support
   by_cases hG : l.IsChain G.Adj
   · exact trace_of_list l hn hG hall p.support_ne_nil
-  obtain ⟨i, hi, hbad⟩ := List.exists_not_getElem_of_not_isChain hG
+  obtain ⟨i, hi, hbad⟩ := ĉ hG
   obtain ⟨P,Q,he⟩ := split_at_pair l i hi
   have hu : (G ⊔ edge x y).Adj l[i] l[i+1] :=
-    List.isChain_iff_forall_rel_of_append_cons_cons.mp hc he
+    𝓆.mp hc he
   rcases hu with h | h
   · exact (hbad h).elim
   have hh := (edge_adj x y _ _).mp h
@@ -2028,7 +2036,7 @@ variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
 theorem gap_length_of_detour (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     (A J B : List V) (split : p.support = A ++ J ++ B)
-    (q : G.Walk a b) (hq : q.IsPath) (disjoint : List.Disjoint q.support p.support)
+    (q : G.Walk a b) (hq : q.IsPath) (disjoint : 𝒳 q.support p.support)
     (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
     q.support.length ≤ J.length := by
   classical
@@ -2039,9 +2047,9 @@ theorem gap_length_of_detour (p : G.Walk x y) (hp : p.IsPath)
   have ca := pc.left_of_append.left_of_append
   have cb := pc.right_of_append
   have qsHead : q.support.head? = some a := by
-    rw [List.head?_eq_some_head q.support_ne_nil, q.head_support]
+    rw [𝓉 q.support_ne_nil, q.head_support]
   have qsLast : q.support.getLast? = some b := by
-    rw [List.getLast?_eq_some_getLast q.support_ne_nil, q.getLast_support]
+    rw [𝓡 q.support_ne_nil, q.getLast_support]
   have first : (A++q.support).IsChain G.Adj := by
     apply ca.append q.isChain_adj_support
     intro z hz w hw
@@ -2052,21 +2060,21 @@ theorem gap_length_of_detour (p : G.Walk x y) (hp : p.IsPath)
     apply first.append cb
     intro z hz w hw
     have last : (A++q.support).getLast? = some b := by
-      simp [List.getLast?_append,qsLast]
+      simp [𝒺,qsLast]
     rw [last] at hz
     have same : b=z := by simpa using hz
     exact same ▸ right w hw
   have nd : L.Nodup := by
-    refine List.Nodup.append ?_ pnd.of_append_right ?_
-    · apply List.Nodup.append pnd.of_append_left.of_append_left hq.support_nodup
-      rw [List.disjoint_left]
+    refine 𝓄 ?_ pnd.of_append_right ?_
+    · apply 𝓄 pnd.of_append_left.of_append_left hq.support_nodup
+      rw [𝒠]
       intro z hzA hzQ
-      exact List.disjoint_left.mp disjoint hzQ (by simp [hzA])
-    · rw [List.disjoint_left]
+      exact 𝒠.mp disjoint hzQ (by simp [hzA])
+    · rw [𝒠]
       intro z hz hzB
-      rcases List.mem_append.mp hz with hzA | hzQ
-      · exact List.disjoint_left.mp pnd.disjoint (by simp [hzA]) hzB
-      · exact List.disjoint_left.mp disjoint hzQ (by simp [hzB])
+      rcases 𝒭.mp hz with hzA | hzQ
+      · exact 𝒠.mp pnd.disjoint (by simp [hzA]) hzB
+      · exact 𝒠.mp disjoint hzQ (by simp [hzB])
   have hn : L≠[] := by simp [L,q.support_ne_nil]
   let r := Walk.ofSupport L hn chain
   have rs : r.support = L := Walk.support_ofSupport hn chain
@@ -2075,7 +2083,7 @@ theorem gap_length_of_detour (p : G.Walk x y) (hp : p.IsPath)
   have rhs := p.length_support
   rw [rs] at lhs
   rw [split] at rhs
-  simp only [L,List.length_append] at lhs rhs
+  simp only [L,𝒻] at lhs rhs
   omega
 end Graph189ExteriorGap
 end
@@ -2088,43 +2096,43 @@ variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
 theorem prefix_of_detour (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     (i : Fin p.support.length) (q : G.Walk a b) (hq : q.IsPath)
-    (disjoint : List.Disjoint q.support p.support)
+    (disjoint : 𝒳 q.support p.support)
     (contact : G.Adj b p.support[i.val]) : q.support.length ≤ i.val := by
   let L := p.support
   have head : (L.drop i.val).head? = some L[i.val] := by
-    simp [List.head?_drop]
+    simp [𝓇]
   have gap := gap_length_of_detour p hp longest [] (L.take i.val) (L.drop i.val)
     (by simp [L]) q hq disjoint (by simp) (by
       intro z hz
       rw [head] at hz
       have eq : L[i.val] = z := by simpa using hz
       exact eq ▸ contact)
-  have small := List.length_take_le i.val L
+  have small := 𝓌 i.val L
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem suffix_of_detour (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     (i : Fin p.support.length) (q : G.Walk a b) (hq : q.IsPath)
-    (disjoint : List.Disjoint q.support p.support)
+    (disjoint : 𝒳 q.support p.support)
     (contact : G.Adj p.support[i.val] a) : i.val + 1 + q.support.length ≤ p.support.length := by
   let L := p.support
   have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
-    exact (congrArg List.getLast? (List.take_succ_eq_append_getElem
-      (l := L) (i := i.val) i.isLt)).trans List.getLast?_concat
+    exact (congrArg 𝓚 (𝒯
+      (l := L) (i := i.val) i.isLt)).trans 𝒹
   have gap := gap_length_of_detour p hp longest (L.take (i.val+1)) (L.drop (i.val+1)) []
     (by simp [L]) q hq disjoint (by
       intro z hz
       rw [last] at hz
       have eq : L[i.val] = z := by simpa using hz
       exact eq ▸ contact) (by simp)
-  simp only [L,List.length_drop] at gap
+  simp only [L,𝔟] at gap
   have hi := i.isLt
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem interval_of_detour (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     (i j : Fin p.support.length) (hij : i < j) (q : G.Walk a b) (hq : q.IsPath)
-    (disjoint : List.Disjoint q.support p.support)
+    (disjoint : 𝒳 q.support p.support)
     (left : G.Adj p.support[i.val] a) (right : G.Adj b p.support[j.val]) :
     i.val+1+q.support.length ≤ j.val := by
   let L := p.support
@@ -2134,12 +2142,12 @@ theorem interval_of_detour (p : G.Walk x y) (hp : p.IsPath)
     dsimp [gap]
     omega
   have split : L = L.take (i.val+1) ++ (L.drop (i.val+1)).take gap ++ L.drop j.val := by
-    rw [←List.take_add,ij,List.take_append_drop]
+    rw [←𝔯,ij,𝒸]
   have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
-    exact (congrArg List.getLast? (List.take_succ_eq_append_getElem
-      (l := L) (i := i.val) i.isLt)).trans List.getLast?_concat
+    exact (congrArg 𝓚 (𝒯
+      (l := L) (i := i.val) i.isLt)).trans 𝒹
   have head : (L.drop j.val).head? = some L[j.val] := by
-    simp [List.head?_drop]
+    simp [𝓇]
   have bound := gap_length_of_detour p hp longest _ _ _ split q hq disjoint (by
     intro z hz
     rw [last] at hz
@@ -2149,7 +2157,7 @@ theorem interval_of_detour (p : G.Walk x y) (hp : p.IsPath)
     rw [head] at hz
     have eq : L[j.val] = z := by simpa using hz
     exact eq ▸ right)
-  have small := List.length_take_le gap (L.drop (i.val+1))
+  have small := 𝓌 gap (L.drop (i.val+1))
   omega
 end Graph189ExteriorGap
 end
@@ -2165,10 +2173,10 @@ theorem omitted_contact_internal (p : G.Walk x y) (hp : p.IsPath)
     0 < i.val ∧ i.val + 1 < p.support.length := by
   let q : G.Walk a a := Walk.nil
   have hq : q.IsPath := by simp [q]
-  have hd : List.Disjoint q.support p.support := by simpa [q,List.disjoint_left] using outside
+  have hd : 𝒳 q.support p.support := by simpa [q,𝒠] using outside
   have h₁ := prefix_of_detour p hp longest i q hq hd contact.symm
   have h₂ := suffix_of_detour p hp longest i q hq hd contact
-  simp only [q,Walk.support_nil,List.length_singleton] at h₁ h₂
+  simp only [q,Walk.support_nil,𝓖] at h₁ h₂
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem omitted_contact_spacing (p : G.Walk x y) (hp : p.IsPath)
@@ -2178,7 +2186,7 @@ theorem omitted_contact_spacing (p : G.Walk x y) (hp : p.IsPath)
     i.val+2 ≤ j.val := by
   let q : G.Walk a a := Walk.nil
   have hq : q.IsPath := by simp [q]
-  have hd : List.Disjoint q.support p.support := by simpa [q,List.disjoint_left] using outside
+  have hd : 𝒳 q.support p.support := by simpa [q,𝒠] using outside
   exact interval_of_detour p hp longest i j ordered q hq hd first second.symm
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem adjacent_omitted_contact_spacing (p : G.Walk x y) (hp : p.IsPath)
@@ -2189,8 +2197,8 @@ theorem adjacent_omitted_contact_spacing (p : G.Walk x y) (hp : p.IsPath)
     i.val+3 ≤ j.val := by
   let q : G.Walk a b := Walk.cons ab Walk.nil
   have hq : q.IsPath := Walk.IsPath.mk' (by simp [q,ab.ne])
-  have hd : List.Disjoint q.support p.support := by
-    rw [List.disjoint_left]
+  have hd : 𝒳 q.support p.support := by
+    rw [𝒠]
     intro z hz h
     rcases (show z=a ∨ z=b by simpa [q] using hz) with rfl | rfl
     · exact ha h
@@ -2211,41 +2219,40 @@ private theorem card_crossIndices (A B : Finset ℕ) (positive : ∀ i∈A, 0 < 
     (separated : ∀ i∈A, ∀ j∈B, i=j ∨ i+3 ≤ j ∨ j+3 ≤ i) :
     (crossIndices A B).card = A.card+B.card := by
   have dis₁ : Disjoint (A.image (fun i => i-1)) ((A∩B).image (fun i => i+1)) := by
-    rw [Finset.disjoint_left]
+    rw [𝒢]
     intro t ht hw
-    obtain ⟨i,hi,ei⟩ := Finset.mem_image.mp ht
-    obtain ⟨j,hj,ej⟩ := Finset.mem_image.mp hw
+    obtain ⟨i,hi,ei⟩ := 𝒞.mp ht
+    obtain ⟨j,hj,ej⟩ := 𝒞.mp hw
     have := positive i hi
-    rcases separated i hi j (Finset.mem_inter.mp hj).2 with h | h | h <;> omega
+    rcases separated i hi j (𝒪.mp hj).2 with h | h | h <;> omega
   have dis₂ : Disjoint (A.image (fun i => i-1) ∪ (A∩B).image (fun i => i+1)) (B \ A) := by
-    rw [Finset.disjoint_left]
+    rw [𝒢]
     intro t ht hw
-    have hb := (Finset.mem_sdiff.mp hw).1
-    rcases Finset.mem_union.mp ht with h | h
-    · obtain ⟨i,hi,eq⟩ := Finset.mem_image.mp h
+    have hb := (𝒤.mp hw).1
+    rcases 𝒶.mp ht with h | h
+    · obtain ⟨i,hi,eq⟩ := 𝒞.mp h
       have := positive i hi
       rcases separated i hi t hb with h | h | h <;> omega
-    · obtain ⟨i,hi,eq⟩ := Finset.mem_image.mp h
-      rcases separated i (Finset.mem_inter.mp hi).1 t hb with h | h | h <;> omega
-  have inj : Set.InjOn (fun i : ℕ => i-1) (A : Set ℕ) := by
+    · obtain ⟨i,hi,eq⟩ := 𝒞.mp h
+      rcases separated i (𝒪.mp hi).1 t hb with h | h | h <;> omega
+  have inj : 𝓓 (fun i : ℕ => i-1) (A : Set ℕ) := by
     intro i hi j hj heq
     change i-1=j-1 at heq
     have := positive i hi
     have := positive j hj
     omega
   have cover : (B \ A) ∪ (A∩B) = B := by ext t; simp; tauto
-  have dis : Disjoint (B \ A) (A∩B) := Finset.disjoint_left.mpr
-    (fun _ h₁ h₂ => (Finset.mem_sdiff.mp h₁).2 (Finset.mem_inter.mp h₂).1)
-  have hc := Finset.card_union_of_disjoint dis
+  have dis : Disjoint (B \ A) (A∩B) := 𝒢.mpr
+    (fun _ h₁ h₂ => (𝒤.mp h₁).2 (𝒪.mp h₂).1)
+  have hc := 𝒧 dis
   rw [cover] at hc
-  rw [crossIndices,Finset.card_union_of_disjoint dis₂,Finset.card_union_of_disjoint dis₁,
-    Finset.card_image_of_injOn inj,Finset.card_image_of_injective _
-      (show Function.Injective (fun i : ℕ => i+1) by intro i j h; change i+1=j+1 at h; omega)]
+  rw [crossIndices,𝒧 dis₂,𝒧 dis₁, 𝓋 inj,𝓃 _
+      (show 𝒰 (fun i : ℕ => i+1) by intro i j h; change i+1=j+1 at h; omega)]
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 noncomputable def contactPositions (p : G.Walk x y) (a : V) : Finset ℕ := by
   classical
-  exact (Finset.range p.support.length).filter (fun i => G.Adj (p.getVert i) a)
+  exact (𝒡 p.support.length).filter (fun i => G.Adj (p.getVert i) a)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem mem_contactPositions (p : G.Walk x y) (a : V) (i : ℕ) :
     i∈contactPositions p a ↔ i < p.support.length ∧ G.Adj (p.getVert i) a := by
@@ -2296,9 +2303,9 @@ theorem cross_position_witnesses [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath
         (ij : G.Adj (p.getVert i) (p.getVert j)) : G.dist a (p.getVert i)=2 := by
       have hc := ((mem_contactPositions p a j).mp hj).2
       exact two_step_metric (different _) (fun h => no ((mem_contactPositions p a i).mpr ⟨hpi,h.symm⟩)) hc.symm ij
-    rcases Finset.mem_union.mp hi with h | h
-    · rcases Finset.mem_union.mp h with h | h
-      · obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp h
+    rcases 𝒶.mp hi with h | h
+    · rcases 𝒶.mp h with h | h
+      · obtain ⟨j,hj,rfl⟩ := 𝒞.mp h
         obtain ⟨pos,back⟩ := inside j hj
         have inrange : j-1 < p.support.length := by omega
         refine ⟨inrange,via (j-1) j inrange hj (fun hi => ?_) ?_⟩
@@ -2306,14 +2313,14 @@ theorem cross_position_witnesses [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath
           omega
         · have edge := p.adj_getVert_succ (i := j-1) (by omega)
           rwa [show j-1+1=j by omega] at edge
-      · obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp h
-        have jA := (Finset.mem_inter.mp hj).1
+      · obtain ⟨j,hj,rfl⟩ := 𝒞.mp h
+        have jA := (𝒪.mp hj).1
         obtain ⟨_,back⟩ := inside j jA
         refine ⟨back,via (j+1) j back jA (fun hi => ?_) ?_⟩
         · have aux := own j (j+1) jA hi (by omega)
           omega
         · exact (p.adj_getVert_succ (i := j) (by omega)).symm
-    · obtain ⟨hB,hA⟩ := Finset.mem_sdiff.mp h
+    · obtain ⟨hB,hA⟩ := 𝒤.mp h
       obtain ⟨ri,ci⟩ := (mem_contactPositions p b i).mp hB
       exact ⟨ri,two_step_metric (different _) (fun h => hA ((mem_contactPositions p a i).mpr ⟨ri,h.symm⟩)) ab ci⟩
   exact ⟨card_crossIndices A B (fun i h => (inside i h).1) separate,shell⟩
@@ -2328,16 +2335,16 @@ theorem cross_positions_le_path_shell [DecidableEq V] (p : G.Walk x y) (hp : p.I
   let B := contactPositions p b
   obtain ⟨count,shell⟩ := cross_position_witnesses p hp longest ha hb ab
   change (crossIndices A B).card=A.card+B.card at count
-  have inj : Set.InjOn p.getVert ((crossIndices A B : Finset ℕ) : Set ℕ) := by
+  have inj : 𝓓 p.getVert ((crossIndices A B : Finset ℕ) : Set ℕ) := by
     intro i hi j hj same
     exact hp.getVert_injOn (by change i ≤ p.length; have := (shell i hi).1; have := p.length_support; omega)
       (by change j ≤ p.length; have := (shell j hj).1; have := p.length_support; omega) same
   have incl : (crossIndices A B).image p.getVert ⊆ p.support.toFinset.filter (fun z => G.dist a z=2) := by
     intro z hz
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hz
-    exact Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr (p.getVert_mem_support i),(shell i hi).2⟩
-  have bound := Finset.card_le_card incl
-  rw [Finset.card_image_of_injOn inj,count] at bound
+    obtain ⟨i,hi,rfl⟩ := 𝒞.mp hz
+    exact 𝒣.mpr ⟨𝒝.mpr (p.getVert_mem_support i),(shell i hi).2⟩
+  have bound := 𝒥 incl
+  rw [𝓋 inj,count] at bound
   exact bound
 end Graph189ExteriorGap
 end
@@ -2350,7 +2357,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableR
 theorem contact_card_neighbors (p : G.Walk x y) (hp : p.IsPath) (a : V) :
     (contactPositions p a).card = (G.neighborFinset a ∩ p.support.toFinset).card := by
   classical
-  have inj : Set.InjOn p.getVert ((contactPositions p a : Finset ℕ) : Set ℕ) := by
+  have inj : 𝓓 p.getVert ((contactPositions p a : Finset ℕ) : Set ℕ) := by
     intro i hi j hj h
     have il := ((mem_contactPositions p a i).mp hi).1
     have jl := ((mem_contactPositions p a j).mp hj).1
@@ -2360,21 +2367,21 @@ theorem contact_card_neighbors (p : G.Walk x y) (hp : p.IsPath) (a : V) :
     ext z
     constructor
     · intro hz
-      obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hz
+      obtain ⟨i,hi,rfl⟩ := 𝒞.mp hz
       have nb := ((mem_contactPositions p a i).mp hi).2.symm
-      exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset a _).mpr nb,List.mem_toFinset.mpr (p.getVert_mem_support i)⟩
+      exact 𝒪.mpr ⟨(G.mem_neighborFinset a _).mpr nb,𝒝.mpr (p.getVert_mem_support i)⟩
     · intro hz
-      obtain ⟨hadj,hm⟩ := Finset.mem_inter.mp hz
+      obtain ⟨hadj,hm⟩ := 𝒪.mp hz
       have hza := ((G.mem_neighborFinset a z).mp hadj).symm
-      obtain ⟨i,hi,he⟩ := List.mem_iff_getElem.mp (List.mem_toFinset.mp hm)
+      obtain ⟨i,hi,he⟩ := 𝓽.mp (𝒝.mp hm)
       have eql : p.getVert i=z := (get_at p hi).symm.trans he
-      exact Finset.mem_image.mpr ⟨i,(mem_contactPositions p a i).mpr ⟨hi,eql ▸ hza⟩,eql⟩
-  rw [←eq,Finset.card_image_of_injOn inj]
+      exact 𝒞.mpr ⟨i,(mem_contactPositions p a i).mpr ⟨hi,eql ▸ hza⟩,eql⟩
+  rw [←eq,𝓋 inj]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem exterior_contact_degree (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
-    {k : ℕ} (quota : (Finset.univ.filter (fun z => G.dist a z=2)).card ≤ k) :
+    {k : ℕ} (quota : (𝒦.filter (fun z => G.dist a z=2)).card ≤ k) :
     (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
       k+1+((G.neighborFinset b \ p.support.toFinset) ∩ G.neighborFinset a).card := by
   classical
@@ -2388,39 +2395,39 @@ theorem exterior_contact_degree (p : G.Walk x y) (hp : p.IsPath)
   have acol := cross_positions_le_path_shell p hp longest ha hb ab
   rw [contact_card_neighbors p hp a,contact_card_neighbors p hp b] at acol
   change (A∩P).card+(B∩P).card ≤ Q.card at acol
-  have ain : a∈D := Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).mpr ab.symm,
-    fun h => ha (List.mem_toFinset.mp h)⟩
+  have ain : a∈D := 𝒤.mpr ⟨(G.mem_neighborFinset _ _).mpr ab.symm,
+    fun h => ha (𝒝.mp h)⟩
   have inter : (D.erase a) ∩ A = C := by
     ext z
-    simp only [C,Finset.mem_inter,Finset.mem_erase]
+    simp only [C,𝒪,𝓑]
     constructor
     · rintro ⟨⟨_,hd⟩,hA⟩
       exact ⟨hd,hA⟩
     · rintro ⟨hd,hA⟩
       exact ⟨⟨fun eq => G.irrefl (eq ▸ (G.mem_neighborFinset a z).mp hA),hd⟩,hA⟩
-  have part₁ := Finset.card_sdiff_add_card_inter B P
-  have part₂ := Finset.card_erase_add_one ain
-  have part₃ := Finset.card_sdiff_add_card_inter (D.erase a) A
+  have part₁ := 𝒨 B P
+  have part₂ := 𝔪 ain
+  have part₃ := 𝒨 (D.erase a) A
   rw [inter] at part₃
   change X.card+C.card=(D.erase a).card at part₃
   have shell (z : V) (hz : z∈X) : G.dist a z=2 := by
-    obtain ⟨hD,hA⟩ := Finset.mem_sdiff.mp hz
-    obtain ⟨ne,hd⟩ := Finset.mem_erase.mp hD
-    have hzB := (Finset.mem_sdiff.mp hd).1
+    obtain ⟨hD,hA⟩ := 𝒤.mp hz
+    obtain ⟨ne,hd⟩ := 𝓑.mp hD
+    have hzB := (𝒤.mp hd).1
     exact two_step_metric ne.symm (fun hadj => hA ((G.mem_neighborFinset a z).mpr hadj)) ab
       ((G.mem_neighborFinset b z).mp hzB).symm
-  have dis : Disjoint Q X := Finset.disjoint_left.mpr (by
+  have dis : Disjoint Q X := 𝒢.mpr (by
     intro z hQ hX
-    have dm := (Finset.mem_erase.mp (Finset.mem_sdiff.mp hX).1).2
-    exact (Finset.mem_sdiff.mp dm).2 (Finset.mem_filter.mp hQ).1)
-  have incl : Q ∪ X ⊆ Finset.univ.filter (fun z => G.dist a z=2) := by
+    have dm := (𝓑.mp (𝒤.mp hX).1).2
+    exact (𝒤.mp dm).2 (𝒣.mp hQ).1)
+  have incl : Q ∪ X ⊆ 𝒦.filter (fun z => G.dist a z=2) := by
     intro z hz
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩
-    rcases Finset.mem_union.mp hz with h | h
-    · exact (Finset.mem_filter.mp h).2
+    refine 𝒣.mpr ⟨𝒼 _,?_⟩
+    rcases 𝒶.mp hz with h | h
+    · exact (𝒣.mp h).2
     · exact shell z h
-  have total := (Finset.card_le_card incl).trans quota
-  rw [Finset.card_union_of_disjoint dis] at total
+  have total := (𝒥 incl).trans quota
+  rw [𝒧 dis] at total
   change D.card+(B∩P).card=B.card at part₁
   change (A∩P).card+B.card ≤ k+1+C.card
   omega
@@ -2428,7 +2435,7 @@ theorem exterior_contact_degree (p : G.Walk x y) (hp : p.IsPath)
 theorem cross_contact_degree (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
-    {k : ℕ} (quota : (Finset.univ.filter (fun z => G.dist a z=2)).card ≤ k) :
+    {k : ℕ} (quota : (𝒦.filter (fun z => G.dist a z=2)).card ≤ k) :
     (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
       k+(G.neighborFinset a \ p.support.toFinset).card := by
   classical
@@ -2440,28 +2447,28 @@ theorem cross_contact_degree (p : G.Walk x y) (hp : p.IsPath)
   change (A∩P).card+G.degree b ≤ k+1+C.card at bound
   have absent : b∉C := by
     intro h
-    have nb := (Finset.mem_sdiff.mp (Finset.mem_inter.mp h).1).1
+    have nb := (𝒤.mp (𝒪.mp h).1).1
     exact G.irrefl ((G.mem_neighborFinset _ _).mp nb)
   have share : insert b C ⊆ A \ P := by
     intro z hz
-    rcases Finset.mem_insert.mp hz with rfl | h
-    · exact Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).mpr ab,
-        fun h => hb (List.mem_toFinset.mp h)⟩
-    · obtain ⟨hD,hA⟩ := Finset.mem_inter.mp h
-      exact Finset.mem_sdiff.mpr ⟨hA,(Finset.mem_sdiff.mp hD).2⟩
-  have count := Finset.card_le_card share
-  rw [Finset.card_insert_of_notMem absent] at count
+    rcases 𝓨.mp hz with rfl | h
+    · exact 𝒤.mpr ⟨(G.mem_neighborFinset _ _).mpr ab,
+        fun h => hb (𝒝.mp h)⟩
+    · obtain ⟨hD,hA⟩ := 𝒪.mp h
+      exact 𝒤.mpr ⟨hA,(𝒤.mp hD).2⟩
+  have count := 𝒥 share
+  rw [𝒽 absent] at count
   change (A∩P).card+G.degree b ≤ k+(A \ P).card
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem half_degree_outside_longest (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
-    {k : ℕ} (quota : (Finset.univ.filter (fun z => G.dist a z=2)).card ≤ k)
+    {k : ℕ} (quota : (𝒦.filter (fun z => G.dist a z=2)).card ≤ k)
     (high : k ≤ G.degree b) :
     G.degree a ≤ 2*(G.neighborFinset a \ p.support.toFinset).card := by
   have cross := cross_contact_degree p hp longest ha hb ab quota
-  have parts := Finset.card_sdiff_add_card_inter (G.neighborFinset a) p.support.toFinset
+  have parts := 𝒨 (G.neighborFinset a) p.support.toFinset
   change (G.neighborFinset a).card ≤ 2*(G.neighborFinset a \ p.support.toFinset).card
   omega
 end Graph189ExteriorGap
@@ -2480,7 +2487,7 @@ theorem single_positions_lt_path_shell (p : G.Walk x y) (hp : p.IsPath)
   classical
   let A := contactPositions p a
   let m := A.max' touch
-  have hm : m ∈ A := Finset.max'_mem _ _
+  have hm : m ∈ A := 𝕖 _ _
   have internal (i : ℕ) (hi : i ∈ A) : 0 < i ∧ i+1 < p.support.length := by
     obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
     exact omitted_contact_internal p hp longest ha ⟨i,ri⟩ (by simpa [get_at] using ci)
@@ -2514,22 +2521,22 @@ theorem single_positions_lt_path_shell (p : G.Walk x y) (hp : p.IsPath)
   have maxoutside : m+1 ∉ B := by
     intro h
     obtain ⟨i,hi,eq⟩ := mem_image.mp h
-    have lim : i ≤ m := Finset.le_max' _ _ hi
+    have lim : i ≤ m := 𝕚 _ _ hi
     omega
-  have predinj : Set.InjOn (fun i : ℕ => i-1) (A : Set ℕ) := by
+  have predinj : 𝓓 (fun i : ℕ => i-1) (A : Set ℕ) := by
     intro i hi j hj eq
     have := (internal i hi).1
     have := (internal j hj).1
     change i-1=j-1 at eq
     omega
-  have nodeinj : Set.InjOn p.getVert (W : Set ℕ) := by
+  have nodeinj : 𝓓 p.getVert (W : Set ℕ) := by
     intro i hi j hj eq
     exact hp.getVert_injOn (by change i ≤ p.length; have := (valid i hi).1; omega)
       (by change j ≤ p.length; have := (valid j hj).1; omega) eq
   have sub : W.image p.getVert ⊆ p.support.toFinset.filter (fun v => G.dist a v = 2) := by
     intro v hv
     obtain ⟨i,hi,rfl⟩ := mem_image.mp hv
-    exact mem_filter.mpr ⟨List.mem_toFinset.mpr (p.getVert_mem_support _),(valid i hi).2⟩
+    exact mem_filter.mpr ⟨𝒝.mpr (p.getVert_mem_support _),(valid i hi).2⟩
   have count := card_le_card sub
   rw [card_image_of_injOn nodeinj,show W = insert (m+1) B from rfl,card_insert_of_notMem maxoutside,
     show B = A.image (fun i => i-1) from rfl,card_image_of_injOn predinj] at count
@@ -2548,13 +2555,13 @@ theorem exists_rooted_longest [Fintype V] (G : SimpleGraph V) (z : V) :
   classical
   let Good (m : ℕ) := ∃ (v : V) (P : G.Walk z v), P.IsPath ∧ P.length = m
   have base : Good 0 := ⟨z,.nil,by simp,rfl⟩
-  obtain ⟨v,P,hp,hlen⟩ := Nat.findGreatest_spec (Nat.zero_le (Fintype.card V)) base
+  obtain ⟨v,P,hp,hlen⟩ := 𝓪 (𝔤 (𝒜 V)) base
   refine ⟨v,P,hp,?_⟩
   intro b Q hQ
   rw [hlen]
   have card := hQ.support_nodup.length_le_card
   have size := Q.length_support
-  exact Nat.le_findGreatest (by omega) (show Good Q.length from ⟨b,Q,hQ,rfl⟩)
+  exact 𝓯 (by omega) (show Good Q.length from ⟨b,Q,hQ,rfl⟩)
 end Graph189RootedPath
 end
 
@@ -2574,15 +2581,15 @@ theorem cycle_of_degree {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph
     simp at extended
   let U := (R.support.take d).toFinset
   have first : x ∈ U := by
-    apply List.mem_toFinset.mpr
-    apply (List.mem_take_iff_idxOf_lt R.start_mem_support).mpr
+    apply 𝒝.mpr
+    apply (𝓫 R.start_mem_support).mpr
     have idx := R.length_takeUntil R.start_mem_support
     simp at idx
     omega
   have small : (U.erase x).card < d := by
     have one := card_erase_add_one first
-    have le := List.toFinset_card_le (R.support.take d)
-    have len := List.length_take_le d R.support
+    have le := 𝔺 (R.support.take d)
+    have len := 𝓌 d R.support
     change U.card ≤ _ at le
     omega
   have outside : ∃ v ∈ G.neighborFinset x, v ∉ U := by
@@ -2599,7 +2606,7 @@ theorem cycle_of_degree {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph
   let T := R.takeUntil y hy
   have farIndex : d ≤ R.support.idxOf y := by
     by_contra! h
-    exact far (List.mem_toFinset.mpr ((List.mem_take_iff_idxOf_lt hy).mpr h))
+    exact far (𝒝.mpr ((𝓫 hy).mpr h))
   have long : d ≤ T.length := by rwa [R.length_takeUntil hy]
   refine ⟨y,T.cons edge.symm,?_,by simp only [Walk.length_cons]; omega⟩
   apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
@@ -2641,7 +2648,7 @@ theorem induced_second_layer {V : Type*} [Fintype V] {G : SimpleGraph V} (S : Se
   have two : ∀ v ∈ T, G.dist x.val v = 2 := by
     intro v hv
     obtain ⟨u,hu,rfl⟩ := mem_map.mp hv
-    exact original_dist_two (Finset.mem_filter.mp hu).2
+    exact original_dist_two (𝒣.mp hu).2
   have missing : x.val ∉ T := by
     intro hx
     have h := two _ hx
@@ -2700,7 +2707,7 @@ theorem close_path {z a b : V} (hz : ∀ v, v ≠ z → K.Adj z v)
     ∃ c : K.Walk z z, c.IsCycle ∧ c.length = p.length + 2 := by
   have ha := hz a (fun h => avoid (h ▸ p.start_mem_support))
   have hb := hz b (fun h => avoid (h ▸ p.end_mem_support))
-  refine ⟨.cons ha (p.concat hb.symm),?_,by simp [Nat.add_assoc]⟩
+  refine ⟨.cons ha (p.concat hb.symm),?_,by simp [𝔲]⟩
   apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
   refine ⟨?_,by simp only [Walk.length_cons,Walk.length_concat]; omega⟩
   rw [Walk.tail_cons]
@@ -2717,11 +2724,11 @@ private theorem open_cycle {z : V} (c : K.Walk z z) (hc : c.IsCycle) :
     have split : r.support = r.dropLast.support ++ [z] := by
       rw [r.support_dropLast rn]
       have ne := r.support_ne_nil
-      conv_lhs => rw [←List.dropLast_append_getLast ne]
+      conv_lhs => rw [←𝓾 ne]
       congr 1
       simp
     have nd := path.support_nodup
-    rw [split,List.nodup_append] at nd
+    rw [split,𝒴] at nd
     have avoid : z ∉ r.dropLast.support := fun hz => nd.2.2 z hz z (by simp) rfl
     refine ⟨a,r.penultimate,r.dropLast,Walk.IsPath.mk' nd.1,avoid,?_,?_⟩
     · have := r.length_dropLast_add_one rn
@@ -2729,7 +2736,7 @@ private theorem open_cycle {z : V} (c : K.Walk z z) (hc : c.IsCycle) :
       omega
     · intro v
       rw [Walk.support_cons,split]
-      simp only [List.mem_cons,List.mem_append,List.not_mem_nil,or_false]
+      simp only [𝒱,𝒭,𝓸,or_false]
       constructor
       · intro hv
         exact ⟨fun h => avoid (h ▸ hv),Or.inr (Or.inl hv)⟩
@@ -2754,7 +2761,7 @@ theorem longest_cycle_transfer (z : V) (hz : ∀ v, v ≠ z → K.Adj z v)
       exact c.tail_support_perm_dropLast_support.nodup_iff.mp hc.support_nodup
     have av : z ∉ c.dropLast.support := by
       rw [c.support_dropLast hc.not_nil]
-      exact fun hz' => h (List.mem_of_mem_dropLast hz')
+      exact fun hz' => h (𝖖 hz')
     have len := c.length_dropLast_add_one hc.not_nil
     have sz := hc.three_le_length
     obtain ⟨r,hr,l⟩ := close_path hz c.dropLast path av (by omega)
@@ -2811,27 +2818,27 @@ theorem longest_in_deletion (G : SimpleGraph V) (z : V) {v : V}
       _ = p.length := congrArg (fun walk : G.Walk a b => walk.length) mapQ
   refine ⟨_,_,q,qp,by omega,?_,?_⟩
   · intro u
-    have supp : List.map Subtype.val q.support = p.support := by
+    have supp : 𝕣 Subtype.val q.support = p.support := by
       calc
-        List.map Subtype.val q.support = (q.map f).support := (Walk.support_map f q).symm
+        𝕣 Subtype.val q.support = (q.map f).support := (Walk.support_map f q).symm
         _ = p.support := congrArg (fun walk : G.Walk a b => walk.support) mapQ
     constructor
     · intro hu
       have hh : u.val ∈ p.support := by
         rw [←supp]
-        exact List.mem_map.mpr ⟨u,hu,rfl⟩
+        exact 𝓅.mpr ⟨u,hu,rfl⟩
       exact ((verts u.val).mp hh).2
     · intro hu
       have hh := (verts u.val).mpr ⟨u.property,hu⟩
       rw [←supp] at hh
-      obtain ⟨t,ht,eq⟩ := List.mem_map.mp hh
+      obtain ⟨t,ht,eq⟩ := 𝓅.mp hh
       have et : t = u := Subtype.ext eq
       exact et ▸ ht
   · intro a' b' r path
     have avoid' : z ∉ (r.map f).support := by
       rw [Walk.support_map]
       intro hz
-      obtain ⟨t,_,eq⟩ := List.mem_map.mp hz
+      obtain ⟨t,_,eq⟩ := 𝓅.mp hz
       exact t.property eq
     have pr : (r.map f).IsPath := (Walk.isPath_map_iff_of_injective
       (f:=f) Subtype.val_injective).mpr path
@@ -2861,17 +2868,17 @@ private theorem completion_preserves_connected {z : V} (S : Finset V)
   exact hc.mono inc
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem connectivity_bounds (K : SimpleGraph V) (z : V) {s : ℕ}
-    (hsize : s ≤ Fintype.card V - 1)
+    (hsize : s ≤ 𝒜 V - 1)
     (small : ∀ S : Finset V, S.card < s → (K.induce {u : V | u ∉ S}).Connected) :
     s ≤ K.vertexConnectivity := by
   classical
   let M : Set ℕ := {j | ∃ S : Finset V, S.card = j ∧
-    (¬(K.induce ((S : Set V)ᶜ)).Connected ∨ S.card = Fintype.card V-1)}
-  have hn := Fintype.one_lt_card (α := V)
+    (¬(K.induce ((S : Set V)ᶜ)).Connected ∨ S.card = 𝒜 V-1)}
+  have hn := 𝓛 (α := V)
   have eq : K.vertexConnectivity = sInf M := by
     unfold vertexConnectivity
-    rw [if_neg (by omega : ¬Fintype.card V ≤ 1)]
-  have sz : (univ.erase z).card = Fintype.card V-1 := by
+    rw [if_neg (by omega : ¬𝒜 V ≤ 1)]
+  have sz : (univ.erase z).card = 𝒜 V-1 := by
     rw [card_erase_of_mem (mem_univ z),card_univ]
   have ex : M.Nonempty := ⟨_,univ.erase z,sz,Or.inr sz⟩
   rw [eq]
@@ -2881,14 +2888,14 @@ private theorem connectivity_bounds (K : SimpleGraph V) (z : V) {s : ℕ}
   · omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem conn_le_order (K : SimpleGraph V) (z : V) :
-    K.vertexConnectivity ≤ Fintype.card V - 1 := by
+    K.vertexConnectivity ≤ 𝒜 V - 1 := by
   classical
-  have hn := Fintype.one_lt_card (α:=V)
+  have hn := 𝓛 (α:=V)
   unfold vertexConnectivity
-  rw [if_neg (by omega : ¬Fintype.card V ≤ 1)]
-  have sz : (univ.erase z).card = Fintype.card V-1 := by
+  rw [if_neg (by omega : ¬𝒜 V ≤ 1)]
+  have sz : (univ.erase z).card = 𝒜 V-1 := by
     rw [card_erase_of_mem (mem_univ z),card_univ]
-  exact Nat.sInf_le ⟨univ.erase z,sz,Or.inr sz⟩
+  exact 𝕇 ⟨univ.erase z,sz,Or.inr sz⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem completeAt_connectivity (z : V) :
     G.vertexConnectivity ≤ (completeAt G z).vertexConnectivity := by
@@ -2905,7 +2912,7 @@ theorem degree_le_completeAt (z v : V) : G.degree v ≤ (completeAt G z).degree 
   exact ((completeAt G z).mem_neighborFinset _ _).mpr (Or.inl ((G.mem_neighborFinset _ _).mp hx))
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 omit [Nontrivial V] in
-theorem completeAt_degree_self (z : V) : (completeAt G z).degree z = Fintype.card V - 1 := by
+theorem completeAt_degree_self (z : V) : (completeAt G z).degree z = 𝒜 V - 1 := by
   have eq : (completeAt G z).neighborFinset z = univ.erase z := by
     ext a
     simp only [SimpleGraph.mem_neighborFinset,mem_erase,mem_univ,and_true]
@@ -2958,7 +2965,7 @@ theorem degree_induce_filter {V : Type*} [Fintype V] {G : SimpleGraph V}
       obtain ⟨he,hs⟩ := mem_filter.mp hy
       exact mem_map.mpr ⟨⟨y,hs⟩,((G.induce S).mem_neighborFinset _ _).mpr
         ((G.mem_neighborFinset _ _).mp he),rfl⟩
-  have card := congrArg Finset.card same
+  have card := congrArg 𝕝 same
   rwa [card_map,(G.induce S).card_neighborFinset_eq_degree] at card
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem degree_le_deletion_add_one {V : Type*} [Fintype V] [DecidableEq V]
@@ -3007,7 +3014,7 @@ theorem high_isolated_saturation (w : V) {x y : {u : V | u ≠ w}}
   let H := G.induce {u : V | u ≠ w}
   have sub : H.neighborFinset a ⊆ p.support.toFinset := by
     intro b hb
-    exact List.mem_toFinset.mpr (isolated b ((H.mem_neighborFinset _ _).mp hb))
+    exact 𝒝.mpr (isolated b ((H.mem_neighborFinset _ _).mp hb))
   have size : (contactPositions p a).card = H.degree a := by
     rw [contact_card_neighbors p hp,inter_eq_left.mpr sub,H.card_neighborFinset_eq_degree]
   have lost := degree_le_deletion_add_one (G:=G) w a
@@ -3055,7 +3062,7 @@ theorem unique_high_isolated (w : V) {x y : {u : V | u ≠ w}}
     intro h
     obtain ⟨t,ht,eq⟩ := mem_map.mp h
     have same : t = b := Subtype.ext eq
-    exact hb (same ▸ List.mem_toFinset.mp (mem_filter.mp ht).1)
+    exact hb (same ▸ 𝒝.mp (mem_filter.mp ht).1)
   have cost := count_two (insert b.val (Q.map f)) (x:=a.val) (k:=k) (by
     intro v hv
     rcases mem_insert.mp hv with rfl|hm
@@ -3106,25 +3113,25 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableR
 theorem adjacent_ambient_degree_sum (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
-    {k : ℕ} (quota : (Finset.univ.filter (fun z => G.dist a z=2)).card ≤ k) :
+    {k : ℕ} (quota : (𝒦.filter (fun z => G.dist a z=2)).card ≤ k) :
     G.degree a + G.degree b ≤ k+2*(G.neighborFinset a \ p.support.toFinset).card := by
   have cross := cross_contact_degree p hp longest ha hb ab quota
-  have parts := Finset.card_sdiff_add_card_inter (G.neighborFinset a) p.support.toFinset
+  have parts := 𝒨 (G.neighborFinset a) p.support.toFinset
   change (G.neighborFinset a).card + G.degree b ≤ k+2*(G.neighborFinset a \ p.support.toFinset).card
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem nonisolated_exterior_half (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     {a : V} (ha : a∉p.support) (nonisolated : (G.neighborFinset a \ p.support.toFinset).Nonempty)
-    {k : ℕ} (quota : (Finset.univ.filter (fun z => G.dist a z=2)).card ≤ k)
+    {k : ℕ} (quota : (𝒦.filter (fun z => G.dist a z=2)).card ≤ k)
     (high : k ≤ G.degree a) (minimum : ∀ v : V, 3 ≤ G.degree v)
     (uniqueLow : ∀ u v : V, G.degree u < k → G.degree v < k → u=v) :
     (∃ b : V, b∉p.support ∧ G.Adj a b ∧ k ≤ G.degree b) ∧
       G.degree a ≤ 2*(G.neighborFinset a \ p.support.toFinset).card := by
   let E := G.neighborFinset a \ p.support.toFinset
   have member (z : V) (hz : z∈E) : z∉p.support ∧ G.Adj a z :=
-    ⟨fun h => (Finset.mem_sdiff.mp hz).2 (List.mem_toFinset.mpr h),
-      (G.mem_neighborFinset _ _).mp (Finset.mem_sdiff.mp hz).1⟩
+    ⟨fun h => (𝒤.mp hz).2 (𝒝.mpr h),
+      (G.mem_neighborFinset _ _).mp (𝒤.mp hz).1⟩
   obtain ⟨w,hw⟩ := nonisolated
   obtain ⟨hwo,aw⟩ := member w hw
   have sum := adjacent_ambient_degree_sum p hp longest ha hwo aw quota
@@ -3132,7 +3139,7 @@ theorem nonisolated_exterior_half (p : G.Walk x y) (hp : p.IsPath)
     change G.degree a + G.degree w ≤ k + 2*E.card at sum
     have := minimum w
     omega
-  obtain ⟨s,hs,t,ht,ne⟩ := Finset.one_lt_card.mp card
+  obtain ⟨s,hs,t,ht,ne⟩ := 𝕅.mp card
   have good : ∃ b∈E, k ≤ G.degree b := by
     by_cases highS : k ≤ G.degree s
     · exact ⟨s,hs,highS⟩
@@ -3151,16 +3158,16 @@ namespace Graph189ExteriorGap
 variable {V : Type*} {G : SimpleGraph V} {x y : V}
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 def ExteriorRoute (p : G.Walk x y) (a b : V) (k : ℕ) : Prop :=
-  ∃ q : G.Walk a b, q.IsPath ∧ List.Disjoint q.support p.support ∧ k ≤ q.support.length
+  ∃ q : G.Walk a b, q.IsPath ∧ 𝒳 q.support p.support ∧ k ≤ q.support.length
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem card_outside_add_path [Fintype V] [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
     (W : Finset V) (outside : ∀ z∈W, z∉p.support) :
-    W.card+p.support.length ≤ Fintype.card V := by
-  have dis : Disjoint W p.support.toFinset := Finset.disjoint_left.mpr (by
+    W.card+p.support.length ≤ 𝒜 V := by
+  have dis : Disjoint W p.support.toFinset := 𝒢.mpr (by
     intro z hz h
-    exact outside z hz (List.mem_toFinset.mp h))
+    exact outside z hz (𝒝.mp h))
   have bound := (W ∪ p.support.toFinset).card_le_univ
-  rw [Finset.card_union_of_disjoint dis,List.toFinset_card_of_nodup hp.support_nodup] at bound
+  rw [𝒧 dis,𝒲 hp.support_nodup] at bound
   exact bound
 end Graph189ExteriorGap
 end
@@ -3173,7 +3180,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableR
 theorem high_exterior_half (p : G.Walk x y) (hp : p.IsPath)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
     {a : V} (ha : a∉p.support) {k : ℕ}
-    (quota : (Finset.univ.filter (fun z => G.dist a z=2)).card ≤ k)
+    (quota : (𝒦.filter (fun z => G.dist a z=2)).card ≤ k)
     (high : k ≤ G.degree a) (minimum : ∀ v : V, 3 ≤ G.degree v)
     (uniqueLow : ∀ u v : V, G.degree u < k → G.degree v < k → u=v) :
     (∃ b : V, b∉p.support ∧ G.Adj a b ∧ k ≤ G.degree b) ∧
@@ -3181,18 +3188,18 @@ theorem high_exterior_half (p : G.Walk x y) (hp : p.IsPath)
   classical
   apply nonisolated_exterior_half p hp longest ha _ quota high minimum uniqueLow
   by_contra! empty
-  have parts := Finset.card_sdiff_add_card_inter (G.neighborFinset a) p.support.toFinset
-  rw [empty,Finset.card_empty,zero_add] at parts
+  have parts := 𝒨 (G.neighborFinset a) p.support.toFinset
+  rw [empty,𝖅,zero_add] at parts
   have num := contact_card_neighbors p hp a
   have min := minimum a
   change 3 ≤ (G.neighborFinset a).card at min
-  have touch : (contactPositions p a).Nonempty := Finset.card_pos.mp (by omega)
+  have touch : (contactPositions p a).Nonempty := 𝓻.mp (by omega)
   have shift := single_positions_lt_path_shell p hp longest ha touch
   have sub : p.support.toFinset.filter (fun z => G.dist a z=2) ⊆
-      Finset.univ.filter (fun z => G.dist a z=2) := by
+      𝒦.filter (fun z => G.dist a z=2) := by
     intro z hz
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,(Finset.mem_filter.mp hz).2⟩
-  have size := (Finset.card_le_card sub).trans quota
+    exact 𝒣.mpr ⟨𝒼 _,(𝒣.mp hz).2⟩
+  have size := (𝒥 sub).trans quota
   change k ≤ (G.neighborFinset a).card at high
   omega
 end Graph189ExteriorGap
@@ -3243,7 +3250,7 @@ theorem double_positions_le_path_shell (p : G.Walk x y) (hp : p.IsPath)
       · have edge := p.adj_getVert_succ (i:=j-1) (by omega)
         rwa [show j-1+1=j by omega] at edge
   have disjoint : Disjoint F B := by
-    apply Finset.disjoint_left.mpr
+    apply 𝒢.mpr
     intro v hv hw
     obtain ⟨i,hi,ei⟩ := mem_image.mp hv
     obtain ⟨j,hj,ej⟩ := mem_image.mp hw
@@ -3252,24 +3259,24 @@ theorem double_positions_le_path_shell (p : G.Walk x y) (hp : p.IsPath)
     change j-1=v at ej
     have := wide i hi j hj (by omega)
     omega
-  have predinj : Set.InjOn (fun i : ℕ => i-1) (A : Set ℕ) := by
+  have predinj : 𝓓 (fun i : ℕ => i-1) (A : Set ℕ) := by
     intro i hi j hj eq
     have := (internal i hi).1
     have := (internal j hj).1
     change i-1=j-1 at eq
     omega
-  have nodeinj : Set.InjOn p.getVert (W : Set ℕ) := by
+  have nodeinj : 𝓓 p.getVert (W : Set ℕ) := by
     intro i hi j hj eq
     exact hp.getVert_injOn (by change i ≤ p.length; have := (valid i hi).1; omega)
       (by change j ≤ p.length; have := (valid j hj).1; omega) eq
   have sub : W.image p.getVert ⊆ p.support.toFinset.filter (fun v => G.dist a v = 2) := by
     intro v hv
     obtain ⟨i,hi,rfl⟩ := mem_image.mp hv
-    exact mem_filter.mpr ⟨List.mem_toFinset.mpr (p.getVert_mem_support _),(valid i hi).2⟩
+    exact mem_filter.mpr ⟨𝒝.mpr (p.getVert_mem_support _),(valid i hi).2⟩
   have count := card_le_card sub
   rw [card_image_of_injOn nodeinj,show W = F ∪ B from rfl,card_union_of_disjoint disjoint,
     show B = A.image (fun i => i-1) from rfl,card_image_of_injOn predinj,
-    show F = A.image (fun i => i+1) from rfl,card_image_of_injective _ (show Function.Injective (fun i : ℕ => i+1) by
+    show F = A.image (fun i => i+1) from rfl,card_image_of_injective _ (show 𝒰 (fun i : ℕ => i+1) by
       intro i j eq; change i+1=j+1 at eq; omega)] at count
   change 2*A.card ≤ _
   omega
@@ -3291,19 +3298,19 @@ private theorem replace_position (p : G.Walk x y) (hp : p.IsPath) (A B : List V)
   rw [split] at nd chain outside
   have ndA := nd.of_append_left
   have ndMB := nd.of_append_right
-  have ndB := (List.nodup_cons.mp ndMB).2
-  have midB := (List.nodup_cons.mp ndMB).1
-  have midA : mid∉A := fun h => List.disjoint_left.mp nd.disjoint h (by simp)
-  have aA : a∉A := fun h => outside (List.mem_append_left _ h)
-  have aB : a∉B := fun h => outside (List.mem_append_right _ (List.mem_cons_of_mem _ h))
+  have ndB := (𝒷.mp ndMB).2
+  have midB := (𝒷.mp ndMB).1
+  have midA : mid∉A := fun h => 𝒠.mp nd.disjoint h (by simp)
+  have aA : a∉A := fun h => outside (𝓁 _ h)
+  have aB : a∉B := fun h => outside (𝓷 _ (𝒬 _ h))
   let L := A++a::B
   have fresh : L.Nodup := by
-    refine List.Nodup.append ndA (List.nodup_cons.mpr ⟨aB,ndB⟩) ?_
-    rw [List.disjoint_left]
+    refine 𝓄 ndA (𝒷.mpr ⟨aB,ndB⟩) ?_
+    rw [𝒠]
     intro z hz hz'
-    rcases List.mem_cons.mp hz' with rfl | inB
+    rcases 𝒱.mp hz' with rfl | inB
     · exact aA hz
-    · exact List.disjoint_left.mp nd.disjoint hz (List.mem_cons_of_mem _ inB)
+    · exact 𝒠.mp nd.disjoint hz (𝒬 _ inB)
   have rightChain : (a::B).IsChain G.Adj := chain.right_of_append.of_cons.cons right
   have adjacent : L.IsChain G.Adj := by
     apply chain.left_of_append.append rightChain
@@ -3318,10 +3325,10 @@ private theorem replace_position (p : G.Walk x y) (hp : p.IsPath) (A B : List V)
     have pl := p.length_support
     rw [qs] at ql
     rw [split] at pl
-    simp only [L,List.length_append,List.length_cons] at ql pl
+    simp only [L,𝒻,𝔡] at ql pl
     omega
   · ext z
-    simp only [qs,split,L,List.mem_toFinset,Finset.mem_insert,Finset.mem_erase,List.mem_append,List.mem_cons]
+    simp only [qs,split,L,𝒝,𝓨,𝓑,𝒭,𝒱]
     by_cases eq : z=mid
     · subst z
       simp [midA,midB]
@@ -3340,10 +3347,10 @@ theorem swap_contact_midpoint (p : G.Walk x y) (hp : p.IsPath) {a : V} (outside 
   have first : i < L.length := by dsimp [L]; omega
   have pl : L=A++L[i+1]::B := by
     change L=L.take (i+1)++L[i+1]::L.drop (i+2)
-    rw [←List.drop_eq_getElem_cons mid,List.take_append_drop]
+    rw [←𝔆 mid,𝒸]
   have lastA : A.getLast?=some L[i] :=
-    (congrArg List.getLast? (List.take_succ_eq_append_getElem first)).trans List.getLast?_concat
-  have firstB : B.head?=some L[i+2] := by simp [B,List.head?_drop]
+    (congrArg 𝓚 (𝒯 first)).trans 𝒹
+  have firstB : B.head?=some L[i+2] := by simp [B,𝓇]
   have changed := replace_position p hp A B L[i+1] a pl outside (by
     intro z hz
     rw [lastA] at hz
@@ -3386,7 +3393,7 @@ variable {G : SimpleGraph V} [DecidableRel G.Adj]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem no_high_off_almost_longest {u v : V} (p : G.Walk u v) (hp : p.IsPath)
     (longest : ∀ {x y}, ∀ r : G.Walk x y, r.IsPath → r.length ≤ p.length)
-    (near : Fintype.card V ≤ p.support.length+3)
+    (near : 𝒜 V ≤ p.support.length+3)
     (k5 : 5 ≤ G.secondSmallestDegree)
     (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
     (minimum : ∀ v, 3 ≤ G.degree v) {x : V} (hx : x ∉ p.support) :
@@ -3399,10 +3406,10 @@ private theorem no_high_off_almost_longest {u v : V} (p : G.Walk u v) (hp : p.Is
     exact (degree_pair (G:=G) a b h).elim (fun h => by omega) (fun h => by omega)
   obtain ⟨_,half⟩ := high_exterior_half p hp longest hx (exact_quota x (cap x)) hi minimum uq
   let T := univ \ p.support.toFinset
-  have sz : T.card + p.support.length = Fintype.card V := by
+  have sz : T.card + p.support.length = 𝒜 V := by
     have h := card_sdiff_add_card_inter (univ : Finset V) p.support.toFinset
-    rwa [univ_inter,List.toFinset_card_of_nodup hp.support_nodup,card_univ] at h
-  have xin : x ∈ T := mem_sdiff.mpr ⟨mem_univ _,fun h => hx (List.mem_toFinset.mp h)⟩
+    rwa [univ_inter,𝒲 hp.support_nodup,card_univ] at h
+  have xin : x ∈ T := mem_sdiff.mpr ⟨mem_univ _,fun h => hx (𝒝.mp h)⟩
   have sub : G.neighborFinset x \ p.support.toFinset ⊆ T.erase x := by
     intro y hy
     obtain ⟨edge,off⟩ := mem_sdiff.mp hy
@@ -3417,7 +3424,7 @@ theorem high_min_longest_gap {u v : V} (p : G.Walk u v) (hp : p.IsPath)
     (k5 : 5 ≤ G.secondSmallestDegree)
     (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
     (minimum : ∀ v, G.secondSmallestDegree < 2*G.degree v) :
-    p.support.length+3 < Fintype.card V := by
+    p.support.length+3 < 𝒜 V := by
   classical
   by_contra! near
   have three (v : V) : 3 ≤ G.degree v := by have := minimum v; omega
@@ -3441,14 +3448,14 @@ theorem high_min_longest_gap {u v : V} (p : G.Walk u v) (hp : p.IsPath)
     have md : p.getVert (i+1) ≠ a := fun e => ha (e ▸ p.getVert_mem_support _)
     have off : p.getVert (i+1) ∉ q.support := by
       intro h
-      have on := List.mem_toFinset.mpr h
+      have on := 𝒝.mpr h
       rw [supp] at on
       exact (mem_insert.mp on).elim md (fun j => (mem_erase.mp j).1 rfl)
     have longest' : ∀ {x y}, ∀ r : G.Walk x y, r.IsPath → r.length ≤ q.length := by
       intro x y r hr
       rw [len]
       exact longest r hr
-    have near' : Fintype.card V ≤ q.support.length+3 := by
+    have near' : 𝒜 V ≤ q.support.length+3 := by
       rw [q.length_support,len,←p.length_support]
       exact near
     have midlow := no_high_off_almost_longest q hq longest' near' k5 cap three off
@@ -3458,7 +3465,7 @@ theorem high_min_longest_gap {u v : V} (p : G.Walk u v) (hp : p.IsPath)
   rw [contact_card_neighbors p hp a] at costs
   have sub : G.neighborFinset a ⊆ p.support.toFinset := by
     intro b hb
-    apply List.mem_toFinset.mpr
+    apply 𝒝.mpr
     by_contra absent
     exact ((G.mem_neighborFinset a b).mp hb).ne (solo b absent).symm
   rw [inter_eq_left.mpr sub,G.card_neighborFinset_eq_degree] at costs
@@ -3474,12 +3481,12 @@ private theorem exists_longest_from_vertex {W : Type*} [Fintype W] {G : SimpleGr
   classical
   let Good (m : ℕ) := ∃ x y, ∃ q : G.Walk x y, q.IsPath ∧ q.length=m
   have base : Good 0 := ⟨a,a,.nil,by simp,rfl⟩
-  obtain ⟨x,y,p,hp,sz⟩ := Nat.findGreatest_spec (Nat.zero_le (Fintype.card W)) base
+  obtain ⟨x,y,p,hp,sz⟩ := 𝓪 (𝔤 (𝒜 W)) base
   have maximal {i j} (q : G.Walk i j) (hq : q.IsPath) : q.length ≤ p.length := by
     rw [sz]
     have len := q.length_support
     have bound := hq.support_nodup.length_le_card
-    exact Nat.le_findGreatest (by omega) (show Good q.length from ⟨i,j,q,hq,rfl⟩)
+    exact 𝓯 (by omega) (show Good q.length from ⟨i,j,q,hq,rfl⟩)
   exact ⟨x,y,p,hp,maximal⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem high_min_all_paths_gap
@@ -3487,7 +3494,7 @@ theorem high_min_all_paths_gap
     (k5 : 5 ≤ G.secondSmallestDegree)
     (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
     (minimum : ∀ v, G.secondSmallestDegree < 2*G.degree v) :
-    ∀ a b, ∀ r : G.Walk a b, r.IsPath → r.support.length+3 < Fintype.card V := by
+    ∀ a b, ∀ r : G.Walk a b, r.IsPath → r.support.length+3 < 𝒜 V := by
   classical
   intro a b r hr
   obtain ⟨x,y,p,hp,maximal⟩ := exists_longest_from_vertex (G:=G) a
@@ -3511,7 +3518,7 @@ structure Core {V : Type u} (G : SimpleGraph V) (d : ℕ) where
   graph : SimpleGraph X
   [decAdj : DecidableRel graph.Adj]
   hom : graph →g G
-  injective : Function.Injective hom
+  injective : 𝒰 hom
   degree : ∀ x, d ≤ graph.degree x
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 instance {V : Type u} {G : SimpleGraph V} {d : ℕ} (K : Core G d) : Fintype K.X := K.finite
@@ -3519,7 +3526,7 @@ instance {V : Type u} {G : SimpleGraph V} {d : ℕ} (K : Core G d) : Fintype K.X
 instance {V : Type u} {G : SimpleGraph V} {d : ℕ} (K : Core G d) : DecidableRel K.graph.Adj := K.decAdj
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 def Core.map_into {V W : Type u} {G : SimpleGraph V} {H : SimpleGraph W} {d : ℕ}
-    (K : Core G d) (f : G →g H) (inj : Function.Injective f) : Core H d where
+    (K : Core G d) (f : G →g H) (inj : 𝒰 f) : Core H d where
   X := K.X
   root := K.root
   graph := K.graph
@@ -3600,11 +3607,11 @@ theorem core_degree_le [Fintype V] [DecidableEq V] (G : SimpleGraph V) [Decidabl
   have inc : (G.neighborFinset z).image (Sum.inl : V → V ⊕ Bool) ⊆
       (terminalLeaves G u v).neighborFinset (.inl z) := by
     intro b hb
-    obtain ⟨c,hc,rfl⟩ := Finset.mem_image.mp hb
+    obtain ⟨c,hc,rfl⟩ := 𝒞.mp hb
     simp only [SimpleGraph.mem_neighborFinset] at hc ⊢
     exact hc
-  have h := Finset.card_le_card inc
-  rw [Finset.card_image_of_injective _ (fun _ _ h => Sum.inl.inj h)] at h
+  have h := 𝒥 inc
+  rw [𝓃 _ (fun _ _ h => Sum.inl.inj h)] at h
   exact h
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem terminalLeaves_sup_edge (G : SimpleGraph V) (u v a b : V) :
@@ -3615,7 +3622,7 @@ theorem terminalLeaves_sup_edge (G : SimpleGraph V) (u v a b : V) :
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem leaf_traceable_of_core_edge [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (u v a b : V) (hne : a≠b) (hab : ¬G.Adj a b)
-    (degree : Fintype.card V + 1 ≤ G.degree a + G.degree b)
+    (degree : 𝒜 V + 1 ≤ G.degree a + G.degree b)
     (path : ∃ x y, ∃ p : (terminalLeaves (G ⊔ edge a b) u v).Walk x y, p.IsHamiltonian) :
     ∃ x y, ∃ p : (terminalLeaves G u v).Walk x y, p.IsHamiltonian := by
   rw [terminalLeaves_sup_edge] at path
@@ -3624,7 +3631,7 @@ theorem leaf_traceable_of_core_edge [Fintype V] [DecidableEq V] (G : SimpleGraph
   · exact hab
   · have ha := core_degree_le G u v a
     have hb := core_degree_le G u v b
-    simp only [Fintype.card_sum, Fintype.card_bool]
+    simp only [𝕫, 𝕯]
     omega
   · exact path
 end Graph189TerminalLeafClosure
@@ -3688,27 +3695,27 @@ private theorem strip_oriented
     exact Walk.cons_support_tail nonnil
   have nd := hp.isPath.support_nodup
   rw [←parts] at nd
-  have ndf := List.nodup_cons.mp nd
+  have ndf := 𝒷.mp nd
   have core : ∀ z∈t.support, ∃ w : V, z = Sum.inl w := by
     intro z hz
     cases z with
     | inl w => exact ⟨w,rfl⟩
     | inr l =>
       cases l
-      · exact (ndf.1 (List.mem_append_left _ hz)).elim
-      · exact (List.disjoint_left.mp ndf.2.disjoint hz (by simp)).elim
+      · exact (ndf.1 (𝓁 _ hz)).elim
+      · exact (𝒠.mp ndf.2.disjoint hz (by simp)).elim
   let project : V ⊕ Bool → V := Sum.elim id (fun l => if l then v else u)
   let L := t.support.map project
   have hn : L ≠ [] := by simp [L, t.support_ne_nil]
   have chain : L.IsChain G.Adj := by
-    apply (List.isChain_map project).2
+    apply (𝔊 project).2
     apply t.isChain_adj_support.imp_of_mem_imp
     intro a b ha hb hab
     obtain ⟨i,rfl⟩ := core a ha
     obtain ⟨j,rfl⟩ := core b hb
     exact hab
   have nodup : L.Nodup := by
-    apply List.Nodup.map_on _ ndf.2.of_append_left
+    apply 𝕤 _ ndf.2.of_append_left
     intro a ha b hb h
     obtain ⟨i,rfl⟩ := core a ha
     obtain ⟨j,rfl⟩ := core b hb
@@ -3717,15 +3724,15 @@ private theorem strip_oriented
     have hw := hp.mem_support (.inl w)
     rw [←parts] at hw
     have hmem : Sum.inl w ∈ t.support := by simpa using hw
-    exact List.mem_map.mpr ⟨.inl w,hmem,rfl⟩
+    exact 𝓅.mpr ⟨.inl w,hmem,rfl⟩
   let q := Walk.ofSupport L hn chain
   have qs : q.support = L := Walk.support_ofSupport hn chain
   have qh : q.IsHamiltonian := (Walk.IsPath.mk' (by rwa [qs])).isHamiltonian_of_mem
     (fun w => by rw [qs]; exact all w)
   have hstart : L.head hn = u := by
-    simp [L,List.head_map,t,project,first]
+    simp [L,𝖜,t,project,first]
   have hfinish : L.getLast hn = v := by
-    simp [L,List.getLast_map,t,project,last]
+    simp [L,𝖟,t,project,last]
   exact ⟨q.copy hstart hfinish, fun w => by simpa [Walk.support_copy] using qh w⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem prescribed_of_leaf_traceable
@@ -3770,7 +3777,7 @@ theorem leaf_traceable_of_prescribed {p : G.Walk u v} (hp : p.IsHamiltonian) :
     hp.isPath.support_nodup.map (fun _ _ h => Sum.inl.inj h)
   have nd : q.support.Nodup := by
     rw [qs]
-    simp [List.nodup_append',mapped]
+    simp [𝔔,mapped]
   refine ⟨_,_,q,(Walk.IsPath.mk' nd).isHamiltonian_of_mem ?_⟩
   intro w
   rw [qs]
@@ -3780,7 +3787,7 @@ theorem leaf_traceable_of_prescribed {p : G.Walk u v} (hp : p.IsHamiltonian) :
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem prescribed_of_sup_edge [Fintype V] [DecidableRel G.Adj] {a b : V}
     (distinct : a≠b) (missing : ¬G.Adj a b)
-    (degree : Fintype.card V+1 ≤ G.degree a+G.degree b)
+    (degree : 𝒜 V+1 ≤ G.degree a+G.degree b)
     (path : ∃ p : (G⊔edge a b).Walk u v, p.IsHamiltonian) :
     ∃ p : G.Walk u v, p.IsHamiltonian := by
   obtain ⟨p,hp⟩ := path
@@ -3795,7 +3802,7 @@ namespace Graph189TerminalLeafClosure
 variable {V : Type*} [Fintype V] [DecidableEq V]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem prescribed_of_supergraph {G H : SimpleGraph V} [DecidableRel G.Adj] (incl : G ≤ H)
-    (degree : ∀ a b, H.Adj a b → ¬G.Adj a b → Fintype.card V+1 ≤ G.degree a+G.degree b)
+    (degree : ∀ a b, H.Adj a b → ¬G.Adj a b → 𝒜 V+1 ≤ G.degree a+G.degree b)
     {u v : V} (path : ∃ p : H.Walk u v, p.IsHamiltonian) :
     ∃ p : G.Walk u v, p.IsHamiltonian := by
   classical
@@ -3825,24 +3832,24 @@ theorem prescribed_of_supergraph {G H : SimpleGraph V} [DecidableRel G.Adj] (inc
       exact hnot (same.symm ▸ key)
     apply prescribed_of_sup_edge hab.ne hnot _ (ih _ strict (lower.trans le_sup_left) (sup_le upper hEdge))
     exact (degree _ _ hab (fun h => hnot (lower h))).trans
-      (Nat.add_le_add (degree_le_of_le (v := a) lower) (degree_le_of_le (v := b) lower))
+      (𝔫 (degree_le_of_le (v := a) lower) (degree_le_of_le (v := b) lower))
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem complete_prescribed (u v : V) (hne : u ≠ v) :
     ∃ p : (⊤ : SimpleGraph V).Walk u v, p.IsHamiltonian := by
   classical
-  let M := ((Finset.univ.erase u).erase v).toList
+  let M := ((𝒦.erase u).erase v).toList
   let L := u :: (M ++ [v])
   have nd : L.Nodup := by
-    simp [L,M,List.nodup_append',Finset.nodup_toList,hne]
+    simp [L,M,𝔔,𝕸,hne]
   have chain : L.IsChain (⊤ : SimpleGraph V).Adj := by
-    apply List.isChain_iff_forall_rel_of_append_cons_cons.mpr
+    apply 𝓆.mpr
     intro x y A B eq
     apply (top_adj _ _).mpr
     intro same
     subst y
     rw [eq] at nd
     have tail := nd.of_append_right
-    exact (List.nodup_cons.mp tail).1 (by simp)
+    exact (𝒷.mp tail).1 (by simp)
   have hn : L ≠ [] := by simp [L]
   let p := Walk.ofSupport L hn chain
   have ps : p.support = L := Walk.support_ofSupport hn chain
@@ -3871,7 +3878,7 @@ private theorem route_common {a b c : V} (ac : G.Adj a c) (bc : G.Adj b c)
   | nil =>
     refine ⟨.nil,by simp,fun _ h => h,fun _ h => Or.inl h,fun h => (fresh h).elim⟩
   | @cons u v w e p ih =>
-    have xn : u∉p.support := (List.nodup_cons.mp hp.support_nodup).1
+    have xn : u∉p.support := (𝒷.mp hp.support_nodup).1
     have cu : c≠u := fun eq => fresh (by simp [eq])
     have cf : c∉p.support := fun h => fresh (by simp [h])
     obtain ⟨q,hq,contains,extra,ifc⟩ := ih hp.of_cons cf
@@ -3880,14 +3887,14 @@ private theorem route_common {a b c : V} (ac : G.Adj a c) (bc : G.Adj b c)
       exact (extra u h).elim xn cu.symm
     by_cases old : G.Adj u v
     · refine ⟨.cons old q,hq.cons outside,?_,?_,?_⟩
-      · simpa only [Walk.support_cons] using List.cons_subset_cons u contains
+      · simpa only [Walk.support_cons] using Č u contains
       · intro t ht
-        rcases List.mem_cons.mp ht with rfl|h
+        rcases 𝒱.mp ht with rfl|h
         · exact Or.inl (by simp)
-        · exact (extra t h).imp_left (fun mem => List.mem_cons_of_mem _ mem)
+        · exact (extra t h).imp_left (fun mem => 𝒬 _ mem)
       · intro h
-        have both := ifc ((List.mem_cons.mp h).resolve_left cu)
-        exact ⟨List.mem_cons_of_mem _ both.1,List.mem_cons_of_mem _ both.2⟩
+        have both := ifc ((𝒱.mp h).resolve_left cu)
+        exact ⟨𝒬 _ both.1,𝒬 _ both.2⟩
     · obtain ⟨orient,_⟩ := (edge_adj a b u v).mp (e.resolve_left old)
       have ua : u=a ∨ u=b := orient.imp (fun h => h.1) (fun h => h.1)
       have unused : c∉q.support := fun h => ua.elim (fun eq => xn (eq ▸ (ifc h).1)) (fun eq => xn (eq ▸ (ifc h).2))
@@ -3895,20 +3902,20 @@ private theorem route_common {a b c : V} (ac : G.Adj a c) (bc : G.Adj b c)
       have last : G.Adj c v := orient.elim (fun h => h.2 ▸ bc.symm) (fun h => h.2 ▸ ac.symm)
       refine ⟨.cons first (.cons last q),(hq.cons unused).cons (by simp [outside,cu.symm]),?_,?_,?_⟩
       · intro t ht
-        rcases List.mem_cons.mp ht with rfl|h
+        rcases 𝒱.mp ht with rfl|h
         · simp
-        · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (contains h))
+        · exact 𝒬 _ (𝒬 _ (contains h))
       · intro t ht
-        rcases List.mem_cons.mp ht with rfl|h
+        rcases 𝒱.mp ht with rfl|h
         · exact Or.inl (by simp)
-        rcases List.mem_cons.mp h with rfl|h
+        rcases 𝒱.mp h with rfl|h
         · exact Or.inr rfl
-        exact (extra t h).imp_left (fun mem => List.mem_cons_of_mem _ mem)
+        exact (extra t h).imp_left (fun mem => 𝒬 _ mem)
       · intro _
         rcases orient with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> simp [p.start_mem_support]
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
-theorem long_of_sup_edge {a b u v : V} (degree : Fintype.card V+1 ≤ G.degree a+G.degree b)
+theorem long_of_sup_edge {a b u v : V} (degree : 𝒜 V+1 ≤ G.degree a+G.degree b)
     (p : (G⊔edge a b).Walk u v) (hp : p.IsPath) :
     ∃ q : G.Walk u v, q.IsPath ∧ p.support.length ≤ q.support.length := by
   classical
@@ -3917,12 +3924,12 @@ theorem long_of_sup_edge {a b u v : V} (degree : Fintype.card V+1 ≤ G.degree a
   · obtain ⟨c,fresh,ac,bc⟩ := common
     obtain ⟨q,path,sub,_,_⟩ := route_common ac bc p hp fresh
     have cmp := card_le_card (show p.support.toFinset ⊆ q.support.toFinset from
-      fun t h => List.mem_toFinset.mpr (sub (List.mem_toFinset.mp h)))
-    rw [List.toFinset_card_of_nodup hp.support_nodup,List.toFinset_card_of_nodup path.support_nodup] at cmp
+      fun t h => 𝒝.mpr (sub (𝒝.mp h)))
+    rw [𝒲 hp.support_nodup,𝒲 path.support_nodup] at cmp
     exact ⟨q,path,cmp⟩
   let H := G.induce (U : Set V)
   let K := (G⊔edge a b).induce (U : Set V)
-  have reach (t : V) (ht : t∈p.support) : t∈(U : Set V) := List.mem_toFinset.mpr ht
+  have reach (t : V) (ht : t∈p.support) : t∈(U : Set V) := 𝒝.mpr ht
   let r := p.induce (U : Set V) reach
   let lift := (Embedding.induce (G:=G⊔edge a b) (U : Set V)).toHom
   have mapped : r.map lift=p := Walk.map_induce p reach
@@ -3930,23 +3937,23 @@ theorem long_of_sup_edge {a b u v : V} (degree : Fintype.card V+1 ≤ G.degree a
     (by rw [mapped]; exact hp)
   have hHamilton : r.IsHamiltonian := hPath.isHamiltonian_of_mem (by
     intro t
-    have mem : t.val∈p.support := List.mem_toFinset.mp t.property
+    have mem : t.val∈p.support := 𝒝.mp t.property
     have supp : r.support.map lift=p.support := (Walk.support_map lift r).symm.trans
       (congrArg (fun w : (G⊔edge a b).Walk u v => w.support) mapped)
     rw [←supp] at mem
-    obtain ⟨z,hz,eq⟩ := List.mem_map.mp mem
+    obtain ⟨z,hz,eq⟩ := 𝓅.mp mem
     exact (Subtype.ext eq : z=t) ▸ hz)
   have bound (x y : U) (xy : K.Adj x y) (missing : ¬H.Adj x y) :
-      Fintype.card U + 1 ≤ H.degree x+H.degree y := by
+      𝒜 U + 1 ≤ H.degree x+H.degree y := by
     obtain ⟨orient,_⟩ := (edge_adj a b x.val y.val).mp (xy.resolve_left missing)
-    have d : Fintype.card V+1 ≤ G.degree x.val+G.degree y.val := by
+    have d : 𝒜 V+1 ≤ G.degree x.val+G.degree y.val := by
       rcases orient with h|h <;> rw [h.1,h.2] <;> omega
     let A := G.neighborFinset x.val
     let B := G.neighborFinset y.val
     have dis : Disjoint (A \ U) (B \ U) := by
-      rw [Finset.disjoint_left]
+      rw [𝒢]
       intro c ca cb
-      have off : c∉p.support := fun h => (mem_sdiff.mp ca).2 (List.mem_toFinset.mpr h)
+      have off : c∉p.support := fun h => (mem_sdiff.mp ca).2 (𝒝.mpr h)
       have cx := (G.mem_neighborFinset _ _).mp (mem_sdiff.mp ca).1
       have cy := (G.mem_neighborFinset _ _).mp (mem_sdiff.mp cb).1
       rcases orient with h|h <;> rw [h.1] at cx <;> rw [h.2] at cy
@@ -3958,10 +3965,10 @@ theorem long_of_sup_edge {a b u v : V} (degree : Fintype.card V+1 ≤ G.degree a
     rw [card_union_of_disjoint dis] at loss
     have ax := card_sdiff_add_card_inter A U
     have by' := card_sdiff_add_card_inter B U
-    change Fintype.card V+1 ≤ A.card+B.card at d
+    change 𝒜 V+1 ≤ A.card+B.card at d
     have count := card_add_card_compl U
-    change Fintype.card U+1 ≤ (G.induce (U : Set V)).degree x+(G.induce (U : Set V)).degree y
-    rw [Fintype.card_coe,Graph189ExteriorDegreeCycle.degree_induce_filter,Graph189ExteriorDegreeCycle.degree_induce_filter]
+    change 𝒜 U+1 ≤ (G.induce (U : Set V)).degree x+(G.induce (U : Set V)).degree y
+    rw [𝓏,Graph189ExteriorDegreeCycle.degree_induce_filter,Graph189ExteriorDegreeCycle.degree_induce_filter]
     have filter (s : Finset V) : s.filter (fun v => v∈(U : Set V))=s∩U := by ext v; simp
     rw [filter,filter]
     change U.card+1 ≤ (A∩U).card+(B∩U).card
@@ -3970,12 +3977,12 @@ theorem long_of_sup_edge {a b u v : V} (degree : Fintype.card V+1 ≤ G.degree a
     (fun _ _ h => Or.inl h) bound ⟨r,hHamilton⟩
   let inc := (Embedding.induce (G:=G) (U : Set V)).toHom
   refine ⟨q.map inc,hq.isPath.map Subtype.val_injective,?_⟩
-  have size : (q.map inc).support.length=q.support.length := by rw [Walk.support_map,List.length_map]
-  have card : Fintype.card U=p.support.length := (Fintype.card_coe _).trans (List.toFinset_card_of_nodup hp.support_nodup)
+  have size : (q.map inc).support.length=q.support.length := by rw [Walk.support_map,𝓦]
+  have card : 𝒜 U=p.support.length := (𝓏 _).trans (𝒲 hp.support_nodup)
   exact le_of_eq (size.trans (hq.length_support.trans card)).symm
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem long_of_supergraph {K : SimpleGraph V} (incl : G ≤ K)
-    (degree : ∀ x y, K.Adj x y → ¬G.Adj x y → Fintype.card V+1 ≤ G.degree x+G.degree y)
+    (degree : ∀ x y, K.Adj x y → ¬G.Adj x y → 𝒜 V+1 ≤ G.degree x+G.degree y)
     {u v : V} (p : K.Walk u v) (hp : p.IsPath) :
     ∃ q : G.Walk u v, q.IsPath ∧ p.support.length ≤ q.support.length := by
   classical
@@ -4006,7 +4013,7 @@ theorem long_of_supergraph {K : SimpleGraph V} (incl : G ≤ K)
       exact missing (same.symm ▸ ad)
     obtain ⟨r,hr,sz⟩ := ih _ strict (lower.trans le_sup_left) (sup_le upper extra)
     have d := (degree a b ab (fun h => missing (lower h))).trans
-      (Nat.add_le_add (degree_le_of_le (v:=a) lower) (degree_le_of_le (v:=b) lower))
+      (𝔫 (degree_le_of_le (v:=a) lower) (degree_le_of_le (v:=b) lower))
     obtain ⟨q,hq,size⟩ := long_of_sup_edge d r hr
     exact ⟨q,hq,sz.trans size⟩
 end Graph189LongPathClosure
@@ -4025,13 +4032,13 @@ private theorem exists_longest (z : V) :
   classical
   let Good (n : ℕ) := ∃ a b, ∃ r : G.Walk a b, r.IsPath ∧ r.length=n
   have base : Good 0 := ⟨z,z,.nil,by simp,rfl⟩
-  obtain ⟨x,y,p,hp,sz⟩ := Nat.findGreatest_spec (Nat.zero_le (Fintype.card V)) base
+  obtain ⟨x,y,p,hp,sz⟩ := 𝓪 (𝔤 (𝒜 V)) base
   refine ⟨x,y,p,hp,?_⟩
   intro a b r hr
   rw [sz]
   have := r.length_support
   have := hr.support_nodup.length_le_card
-  exact Nat.le_findGreatest (by omega) (show Good r.length from ⟨_,_,r,hr,rfl⟩)
+  exact 𝓯 (by omega) (show Good r.length from ⟨_,_,r,hr,rfl⟩)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem neighbors_in_prefix {x y : V} (p : G.Walk x y) (hp : p.IsPath)
     (maximal : ∀ {a b}, ∀ r : G.Walk a b, r.IsPath → r.length ≤ p.length)
@@ -4043,8 +4050,8 @@ private theorem neighbors_in_prefix {x y : V} (p : G.Walk x y) (hp : p.IsPath)
     by_contra miss
     have bound := maximal (p.cons edge.symm) (Walk.IsPath.mk' (by simp [miss,hp.support_nodup]))
     simp at bound
-  apply List.mem_toFinset.mpr
-  apply (List.mem_take_iff_idxOf_lt mem).mpr
+  apply 𝒝.mpr
+  apply (𝓫 mem).mpr
   by_contra! far
   let T := p.takeUntil v mem
   have len : L ≤ T.length := by rwa [p.length_takeUntil mem]
@@ -4065,52 +4072,52 @@ private theorem rotate {x y : V} (p : G.Walk x y) (hp : p.IsPath) {i L : ℕ}
       (r.support.take L).toFinset=(p.support.take L).toFinset := by
   let A := p.support.take (i+1)
   let B := p.support.drop (i+1)
-  have split : p.support=A++B := (List.take_append_drop _ _).symm
+  have split : p.support=A++B := (𝒸 _ _).symm
   have size : A.length=i+1 := by
     change (p.support.take (i+1)).length=i+1
-    exact List.length_take_of_le (by omega)
+    exact 𝖙 (by omega)
   have last : A.getLast?=some (p.getVert i) := by
     have nearI : i < p.support.length := by omega
     rw [←Graph189ExteriorGap.get_at p nearI]
-    exact (congrArg List.getLast? (List.take_succ_eq_append_getElem (l:=p.support) (i:=i) nearI)).trans
-      List.getLast?_concat
+    exact (congrArg 𝓚 (𝒯 (l:=p.support) (i:=i) nearI)).trans
+      𝒹
   have first : A.head?=some x := by
-    simp only [A,List.head?_take,show i+1≠0 by omega,if_false]
-    rw [List.head?_eq_some_head p.support_ne_nil,p.head_support]
+    simp only [A,𝔧,show i+1≠0 by omega,if_false]
+    rw [𝓉 p.support_ne_nil,p.head_support]
   have startB : B.head?=some (p.getVert (i+1)) := by
-    simp only [B,List.head?_drop,List.getElem?_eq_getElem inside,Graph189ExteriorGap.get_at]
+    simp only [B,𝓇,𝓜 inside,Graph189ExteriorGap.get_at]
   let S := A.reverse++B
   have chain := p.isChain_adj_support
   have nd := hp.support_nodup
   rw [split] at chain nd
-  have chainR : A.reverse.IsChain G.Adj := List.isChain_reverse.mpr
+  have chainR : A.reverse.IsChain G.Adj := 𝓈.mpr
     (chain.left_of_append.imp (fun _ _ edge => edge.symm))
   have chainS : S.IsChain G.Adj := by
     apply chainR.append chain.right_of_append
     intro v hv w hw
-    rw [List.getLast?_reverse, first] at hv
+    rw [𝒾, first] at hv
     rw [startB] at hw
-    exact (Option.mem_some_iff.mp hv) ▸ (Option.mem_some_iff.mp hw) ▸ pivot
-  have ndS : S.Nodup := List.Nodup.append (by simpa using nd.of_append_left) nd.of_append_right
+    exact (𝔹.mp hv) ▸ (𝔹.mp hw) ▸ pivot
+  have ndS : S.Nodup := 𝓄 (by simpa using nd.of_append_left) nd.of_append_right
     (by simpa using nd.disjoint)
-  have headS : S.head?=some (p.getVert i) := by simp [S,List.head?_append,last]
+  have headS : S.head?=some (p.getVert i) := by simp [S,𝓀,last]
   have sNe : S≠[] := by intro empty; simp [empty] at headS
   let r := Walk.ofSupport S sNe chainS
   have supp : r.support=S := Walk.support_ofSupport sNe chainS
-  have start : S.head sNe=p.getVert i := by rw [List.head?_eq_some_head sNe] at headS; simpa using headS
+  have start : S.head sNe=p.getVert i := by rw [𝓉 sNe] at headS; simpa using headS
   have path : r.IsPath := Walk.IsPath.mk' (by rwa [supp])
   have len : r.length=p.length := by
     have lhs := r.length_support
     have rhs := p.length_support
     rw [supp] at lhs
     rw [split] at rhs
-    simp only [S,List.length_append,List.length_reverse] at lhs rhs
+    simp only [S,𝒻,𝔑] at lhs rhs
     omega
   have sets : (S.take L).toFinset=(p.support.take L).toFinset := by
     have le : A.length ≤ L := size.trans_le near
     have rev : A.reverse.length ≤ L := by simpa using le
     rw [split]
-    simp only [S,List.take_append,List.take_of_length_le le,List.take_of_length_le rev,List.length_reverse]
+    simp only [S,𝖋,𝔶 le,𝔶 rev,𝔑]
     simp
   exact ⟨_,r.copy start rfl,(Walk.isPath_copy _ _ _).mpr path,by simpa using len,by simpa [supp] using sets⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -4127,18 +4134,18 @@ theorem degree_window_at {x y : V} (p : G.Walk x y) (hp : p.IsPath)
   let prev (v : V) := p.getVert (idx v-1)
   let E := N.image prev
   have initial : N ⊆ B := neighbors_in_prefix p hp mx two short
-  have mem {v : V} (hv : v ∈ N) : v ∈ p.support := List.mem_of_mem_take (List.mem_toFinset.mp (initial hv))
-  have range {v : V} (hv : v ∈ N) : idx v < p.support.length := List.idxOf_lt_length_iff.mpr (mem hv)
+  have mem {v : V} (hv : v ∈ N) : v ∈ p.support := 𝖕 (𝒝.mp (initial hv))
+  have range {v : V} (hv : v ∈ N) : idx v < p.support.length := 𝓰.mpr (mem hv)
   have value {v : V} (hv : v ∈ N) : p.getVert (idx v)=v :=
-    (Graph189ExteriorGap.get_at p (range hv)).symm.trans (List.getElem_idxOf (range hv))
+    (Graph189ExteriorGap.get_at p (range hv)).symm.trans (𝔗 (range hv))
   have pos {v : V} (hv : v ∈ N) : 0 < idx v := by
     by_contra! zero
     have eq := value hv
     rw [show idx v=0 by omega,Walk.getVert_zero] at eq
     exact ((G.mem_neighborFinset _ _).mp hv).ne eq
   have near {v : V} (hv : v ∈ N) : idx v < L :=
-    (List.mem_take_iff_idxOf_lt (mem hv)).mp (List.mem_toFinset.mp (initial hv))
-  have inj : Set.InjOn prev (N : Set V) := by
+    (𝓫 (mem hv)).mp (𝒝.mp (initial hv))
+  have inj : 𝓓 prev (N : Set V) := by
     intro a ha b hb eq
     have pa := pos ha
     have pb := pos hb
@@ -4159,8 +4166,8 @@ theorem degree_window_at {x y : V} (p : G.Walk x y) (hp : p.IsPath)
     let j := idx w-1
     have jw : j < p.support.length := by have := range hw; dsimp [j]; omega
     have jl : j < L := by have := near hw; dsimp [j]; omega
-    apply List.mem_toFinset.mpr
-    apply List.mem_take_iff_getElem.mpr
+    apply 𝒝.mpr
+    apply 𝔬.mpr
     exact ⟨j,lt_min jl jw, Graph189ExteriorGap.get_at p jw⟩
   have constrained (v : V) (hv : v ∈ E) : G.neighborFinset v ⊆ B := by
     obtain ⟨w,hw,rfl⟩ := mem_image.mp hv
@@ -4174,7 +4181,7 @@ theorem degree_window_at {x y : V} (p : G.Walk x y) (hp : p.IsPath)
     have bound := neighbors_in_prefix r hr mx' two short
     rw [same] at bound
     exact bound
-  have lengthB : B.card ≤ L := (List.toFinset_card_le _).trans (List.length_take_le _ _)
+  have lengthB : B.card ≤ L := (𝔺 _).trans (𝓌 _ _)
   exact ⟨B,E,enough,sub,lengthB,constrained⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem degree_window (z : V) {d L : ℕ} (two : 2 ≤ L)
@@ -4197,7 +4204,7 @@ def Linked {W : Type*} (H : SimpleGraph W) (l : Nat) : Prop :=
     ∃ p : H.Walk u v, p.IsPath ∧ l ≤ p.support.length ∧ ∀ b∈p.support,b∈D
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem map {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
-    (injective : Function.Injective f) {l : Nat} (linked : Linked G l) : Linked H l := by
+    (injective : 𝒰 f) {l : Nat} (linked : Linked G l) : Linked H l := by
   classical
   obtain ⟨D,size,paths⟩ := linked
   let e : V ↪ W := ⟨f,injective⟩
@@ -4207,10 +4214,10 @@ theorem map {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
   obtain ⟨y,hy,rfl⟩ := mem_map.mp hv
   obtain ⟨q,hq,len,within⟩ := paths x hx y hy (fun same => ne (congrArg e same))
   refine ⟨q.map f,hq.map injective,?_,?_⟩
-  · simpa only [Walk.support_map,List.length_map] using len
+  · simpa only [Walk.support_map,𝓦] using len
   · intro b hb
     rw [Walk.support_map] at hb
-    obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hb
+    obtain ⟨a,ha,rfl⟩ := 𝓅.mp hb
     exact mem_map.mpr ⟨a,within a ha,rfl⟩
 end Graph189LinkedExterior
 end
@@ -4227,15 +4234,15 @@ theorem of_cycle {V : Type*} [DecidableEq V] {G : SimpleGraph V} {r : V}
   have enough : C.length ≤ S.card := by
     have sub : C.support.tail.toFinset ⊆ S := by
       intro v hv
-      exact List.mem_toFinset.mpr (List.mem_of_mem_tail (List.mem_toFinset.mp hv))
+      exact 𝒝.mpr (𝕂 (𝒝.mp hv))
     have cmp := card_le_card sub
-    rw [List.toFinset_card_of_nodup hc.support_nodup,List.length_tail,C.length_support] at cmp
+    rw [𝒲 hc.support_nodup,𝔞,C.length_support] at cmp
     omega
   refine ⟨S,size.trans enough,?_⟩
   intro a ha b hb ne
-  let R := C.rotate a (List.mem_toFinset.mp ha)
-  have rc : R.IsCycle := hc.rotate (List.mem_toFinset.mp ha)
-  have on : b∈R.support := (C.mem_support_rotate_iff a _).mpr (List.mem_toFinset.mp hb)
+  let R := C.rotate a (𝒝.mp ha)
+  have rc : R.IsCycle := hc.rotate (𝒝.mp ha)
+  have on : b∈R.support := (C.mem_support_rotate_iff a _).mpr (𝒝.mp hb)
   let L := R.takeUntil b on
   let T := R.dropUntil b on
   have split : L.append T=R := R.take_spec on
@@ -4246,7 +4253,7 @@ theorem of_cycle {V : Type*} [DecidableEq V] {G : SimpleGraph V} {r : V}
     rw [← Walk.length_append,split]
     exact C.length_rotate _ _
   have inS (v : V) (hv : v∈R.support) : v∈S :=
-    List.mem_toFinset.mpr ((C.mem_support_rotate_iff a _).mp hv)
+    𝒝.mpr ((C.mem_support_rotate_iff a _).mp hv)
   by_cases large : l ≤ L.length+1
   · exact ⟨L,lp,by rwa [L.length_support],fun v hv => inS v (R.support_takeUntil_subset_support on hv)⟩
   · refine ⟨T.reverse,tp.reverse,by rw [Walk.length_support,Walk.length_reverse]; omega,?_⟩
@@ -4296,11 +4303,11 @@ private theorem route_clique (R : Finset V)
   have hpath : r.IsPath := hq.isPath.map Subtype.val_injective
   have contained (t : V) (ht : t∈r.support) : t∈R := by
     have h : t∈q.support.map f := (Walk.support_map f q) ▸ ht
-    obtain ⟨w,_,rfl⟩ := List.mem_map.mp h
+    obtain ⟨w,_,rfl⟩ := 𝓅.mp h
     exact w.property
   have size : r.support.length=R.card := by
-    have mapped := congrArg List.length (Walk.support_map f q)
-    rw [List.length_map,hq.length_support,Fintype.card_coe] at mapped
+    have mapped := congrArg 𝖚 (Walk.support_map f q)
+    rw [𝓦,hq.length_support,𝓏] at mapped
     exact mapped
   rcases xu with rfl|⟨xo,link⟩ <;> rcases yv with rfl|⟨yo,back⟩
   · exact ⟨r,hpath,size.ge⟩
@@ -4310,7 +4317,7 @@ private theorem route_clique (R : Finset V)
     simp [size]
   · let t := r.cons link
     have tp : t.IsPath := hpath.cons (fun h => xo (contained _ h))
-    have fresh : y∉t.support := fun h => yo (contained _ ((List.mem_cons.mp h).resolve_left different.symm))
+    have fresh : y∉t.support := fun h => yo (contained _ ((𝒱.mp h).resolve_left different.symm))
     refine ⟨t.concat back.symm,tp.concat fresh back.symm,?_⟩
     simp [t,size]
     omega
@@ -4320,12 +4327,12 @@ private theorem pair_degree (B R S : Finset V) (sb : S⊆B)
     (removed : ∀ v∈B, v∉S → (G.neighborFinset v ∩ R).card ≤ 1)
     {x y : S} (xr : x.val∈R) (yr : y.val∈R) (ne : x≠y)
     (sum : B.card+1 ≤ G.degree x.val + G.degree y.val) :
-    Fintype.card S+1 ≤ (G.induce (S : Set V)).degree x+(G.induce (S : Set V)).degree y := by
+    𝒜 S+1 ≤ (G.induce (S : Set V)).degree x+(G.induce (S : Set V)).degree y := by
   classical
   let A := G.neighborFinset x.val
   let C := G.neighborFinset y.val
   have dis : Disjoint (A \ S) (C \ S) := by
-    rw [Finset.disjoint_left]
+    rw [𝒢]
     intro t hx hy
     have tx := ((G.mem_neighborFinset _ _).mp (mem_sdiff.mp hx).1).symm
     have ty := ((G.mem_neighborFinset _ _).mp (mem_sdiff.mp hy).1).symm
@@ -4344,7 +4351,7 @@ private theorem pair_degree (B R S : Finset V) (sb : S⊆B)
   have cy := card_sdiff_add_card_inter C S
   have rem := card_sdiff_add_card_eq_card sb
   change B.card+1 ≤ A.card+C.card at sum
-  rw [Fintype.card_coe,Graph189ExteriorDegreeCycle.degree_induce_filter,Graph189ExteriorDegreeCycle.degree_induce_filter]
+  rw [𝓏,Graph189ExteriorDegreeCycle.degree_induce_filter,Graph189ExteriorDegreeCycle.degree_induce_filter]
   have filter (T : Finset V) : T.filter (fun v => v∈(S : Set V))=T∩S := by ext v; simp
   rw [filter,filter]
   change S.card+1 ≤ (A∩S).card+(C∩S).card
@@ -4379,7 +4386,7 @@ theorem linked_of_window (B R : Finset V) {d : ℕ} (rows : d ≤ R.card) (rb : 
       have pos := card_pos.mpr (show R.Nonempty from ⟨r.val,r.property⟩)
       omega
     choose f edge using choose
-    have injective : Function.Injective f := by
+    have injective : 𝒰 f := by
       intro x y eq
       by_contra ne
       let t := (f x).val
@@ -4421,7 +4428,7 @@ theorem linked_of_window (B R : Finset V) {d : ℕ} (rows : d ≤ R.card) (rb : 
     have wj : J.Adj w j := Or.inl ((G.mem_neighborFinset _ _).mp (mem_inter.mp hv).1)
     exact one_lt_card.mpr ⟨i,mem_inter.mpr ⟨(J.mem_neighborFinset _ _).mpr wi,(zm _).mpr (mem_inter.mp hu).2⟩,
       j,mem_inter.mpr ⟨(J.mem_neighborFinset _ _).mpr wj,(zm _).mpr (mem_inter.mp hv).2⟩,fun h => ne (congrArg Subtype.val h)⟩
-  have degree (x y : S) (xy : J.Adj x y) (nonedge : ¬H.Adj x y) : Fintype.card S+1 ≤ H.degree x+H.degree y := by
+  have degree (x y : S) (xy : J.Adj x y) (nonedge : ¬H.Adj x y) : 𝒜 S+1 ≤ H.degree x+H.degree y := by
     obtain ⟨xr,yr,ne⟩ := xy.resolve_left nonedge
     have dx := minimum _ xr
     have dy := minimum _ yr
@@ -4463,14 +4470,14 @@ private theorem insert_two {V : Type*} [DecidableEq V] {G : SimpleGraph V} {u v 
     ∃ x y, ∃ q : G.Walk x y, q.IsHamiltonian := by
   let A := p.support.take (i+1)
   let B := p.support.drop (i+1)
-  have pl : p.support=A++B := (List.take_append_drop _ _).symm
+  have pl : p.support=A++B := (𝒸 _ _).symm
   have nd := hp.support_nodup
   have chain := p.isChain_adj_support
   rw [pl] at nd chain ha hb
   have front : i < p.support.length := by omega
   have la : A.getLast? = some p.support[i] :=
-    (congrArg List.getLast? (List.take_succ_eq_append_getElem front)).trans List.getLast?_concat
-  have fb : B.head? = some p.support[i+1] := by simp [B,List.head?_drop]
+    (congrArg 𝓚 (𝒯 front)).trans 𝒹
+  have fb : B.head? = some p.support[i+1] := by simp [B,𝓇]
   have ca : (A++[a,b]).IsChain G.Adj := by
     apply chain.left_of_append.append (by simp [ab])
     intro z hz w hw
@@ -4483,28 +4490,28 @@ private theorem insert_two {V : Type*} [DecidableEq V] {G : SimpleGraph V} {u v 
   have ch : L.IsChain G.Adj := by
     apply ca.append chain.right_of_append
     intro z hz w hw
-    have zz : b=z := by simpa [List.getLast?_append] using hz
+    have zz : b=z := by simpa [𝒺] using hz
     rw [fb] at hw
     have ww : p.support[i+1]=w := by simpa using hw
     subst z
     exact ww ▸ (by simpa [get_at] using last)
   have new : L.Nodup := by
-    refine List.Nodup.append ?_ nd.of_append_right ?_
-    · apply List.Nodup.append nd.of_append_left (by simp [ab.ne])
-      apply List.disjoint_left.mpr
+    refine 𝓄 ?_ nd.of_append_right ?_
+    · apply 𝓄 nd.of_append_left (by simp [ab.ne])
+      apply 𝒠.mpr
       intro z hz hz'
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hz'
+      simp only [𝒱,𝓸,or_false] at hz'
       rcases hz' with rfl|rfl
-      · exact ha (List.mem_append_left _ hz)
-      · exact hb (List.mem_append_left _ hz)
-    · apply List.disjoint_left.mpr
+      · exact ha (𝓁 _ hz)
+      · exact hb (𝓁 _ hz)
+    · apply 𝒠.mpr
       intro z hz hzB
-      rcases List.mem_append.mp hz with hzA|hz'
-      · exact List.disjoint_left.mp nd.disjoint hzA hzB
-      · simp only [List.mem_cons,List.not_mem_nil,or_false] at hz'
+      rcases 𝒭.mp hz with hzA|hz'
+      · exact 𝒠.mp nd.disjoint hzA hzB
+      · simp only [𝒱,𝓸,or_false] at hz'
         rcases hz' with rfl|rfl
-        · exact ha (List.mem_append_right _ hzB)
-        · exact hb (List.mem_append_right _ hzB)
+        · exact ha (𝓷 _ hzB)
+        · exact hb (𝓷 _ hzB)
   have non : L≠[] := by simp [L]
   let q := Walk.ofSupport L non ch
   have qs : q.support=L := Walk.support_ofSupport non ch
@@ -4514,8 +4521,8 @@ private theorem insert_two {V : Type*} [DecidableEq V] {G : SimpleGraph V} {u v 
   rcases covers z with rfl|rfl|old
   · simp [L]
   · simp [L]
-  · rw [pl,List.mem_append] at old
-    simp only [L,List.mem_append,List.mem_cons,List.not_mem_nil,or_false]
+  · rw [pl,𝒭] at old
+    simp only [L,𝒭,𝒱,𝓸,or_false]
     tauto
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem singleton_minimum_deletion_traceable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
@@ -4537,7 +4544,7 @@ theorem singleton_minimum_deletion_traceable {V : Type*} [Fintype V] [DecidableE
   obtain ⟨xw,full⟩ := high_isolated_saturation w p hp longest x outside iso (by omega) (high x) (cap x.val)
   have count : (contactPositions p x).card=H.degree x := by
     rw [contact_card_neighbors p hp x,inter_eq_left.mpr (fun y hy =>
-      List.mem_toFinset.mpr (iso y ((H.mem_neighborFinset x y).mp hy))),H.card_neighborFinset_eq_degree]
+      𝒝.mpr (iso y ((H.mem_neighborFinset x y).mp hy))),H.card_neighborFinset_eq_degree]
   have lost := degree_le_deletion_add_one (G:=G) w x
   change G.degree x.val ≤ H.degree x+1 at lost
   obtain ⟨i,hi,hi₂⟩ : ∃ i∈contactPositions p x, i+2∈contactPositions p x := by
@@ -4562,15 +4569,15 @@ theorem singleton_minimum_deletion_traceable {V : Type*} [Fintype V] [DecidableE
   obtain ⟨b,c,q,hq,len,sup⟩ := swap_contact_midpoint p hp outside i jr ic jc
   have never : m∉q.support := by
     intro h
-    have member := List.mem_toFinset.mpr h
+    have member := 𝒝.mpr h
     rw [sup] at member
     exact (mem_insert.mp member).elim mx (fun t => (mem_erase.mp t).1 rfl)
   have iso' (y : S) (adj : H.Adj m y) : y∈q.support := by
-    apply List.mem_toFinset.mp
+    apply 𝒝.mp
     rw [sup]
     by_cases same : y=x
     · exact mem_insert.mpr (Or.inl same)
-    · exact mem_insert.mpr (Or.inr (mem_erase.mpr ⟨adj.ne.symm,List.mem_toFinset.mpr (sole y same)⟩))
+    · exact mem_insert.mpr (Or.inr (mem_erase.mpr ⟨adj.ne.symm,𝒝.mpr (sole y same)⟩))
   have qlong {a b} (r : H.Walk a b) (hr : r.IsPath) : r.length ≤ q.length := by
     rw [len]
     exact longest r hr
@@ -4580,7 +4587,7 @@ theorem singleton_minimum_deletion_traceable {V : Type*} [Fintype V] [DecidableE
   have path : P.IsPath := (Walk.isPath_map_iff_of_injective (f:=f) Subtype.val_injective).mpr hp
   have members (z : V) : z∈P.support ↔ ∃ t : S, t∈p.support ∧ (t.val:V)=z := by
     rw [show P=p.map f from rfl,Walk.support_map]
-    exact List.mem_map
+    exact 𝓅
   have PL := P.length_support
   have old := p.length_support
   have eqLen : P.length=p.length := Walk.length_map f p
@@ -4668,13 +4675,13 @@ theorem minimum_completion_exterior_core (w : V) (minw : G.degree w=G.minDegree)
       exact h.trans (G.minDegree_le_degree _)
   have connectedEdge : ∃ x y, J.Adj x y := by
     obtain ⟨x,hx,y,hy,xy⟩ := edge
-    exact ⟨⟨x,fun h => hx (List.mem_toFinset.mp h)⟩,⟨y,fun h => hy (List.mem_toFinset.mp h)⟩,xy⟩
+    exact ⟨⟨x,fun h => hx (𝒝.mp h)⟩,⟨y,fun h => hy (𝒝.mp h)⟩,xy⟩
   have degree (x y : T) (adj : J.Adj x y) : (G.secondSmallestDegree-1)/2 ≤ J.degree x := by
     let D := G.secondSmallestDegree-1
     have bound (v : U) : D+1 ≤ G.degree v.val := by dsimp [D]; have := high v; omega
     have da := deletion_exterior_local_degree w p hp mx
-      (a:=x.val) (b:=y.val) (fun h => x.property (List.mem_toFinset.mpr h))
-      (fun h => y.property (List.mem_toFinset.mpr h)) adj (cap x.val.val) (bound x.val) (bound y.val)
+      (a:=x.val) (b:=y.val) (fun h => x.property (𝒝.mpr h))
+      (fun h => y.property (𝒝.mpr h)) adj (cap x.val.val) (bound x.val) (bound y.val)
     change 2*D ≤ G.secondSmallestDegree+2*(H.neighborFinset x.val \ p.support.toFinset).card at da
     change _ ≤ (H.induce T).degree x
     rw [degree_induce_filter]
@@ -4686,9 +4693,9 @@ theorem minimum_completion_exterior_core (w : V) (minw : G.degree w=G.minDegree)
     omega
   obtain ⟨core⟩ := Graph189ExteriorCore.of_nonisolated connectedEdge degree
   let f : J →g (completeAt G w).induce {v : V | v ∉ C.support} := {
-    toFun := fun v => ⟨v.val.val,fun h => v.property (List.mem_toFinset.mpr ((support _).mpr h))⟩
+    toFun := fun v => ⟨v.val.val,fun h => v.property (𝒝.mpr ((support _).mpr h))⟩
     map_rel' := fun h => Or.inl h }
-  have inj : Function.Injective f := by
+  have inj : 𝒰 f := by
     intro x y eq
     exact Subtype.ext (Subtype.ext (congrArg (fun v : {u : V | u ∉ C.support} => v.val) eq))
   exact ⟨core.map_into f inj⟩
@@ -4703,18 +4710,18 @@ theorem exists_longest_cycle {V : Type*} [Fintype V] (K : SimpleGraph V)
     (has : ∃ a, ∃ C : K.Walk a a, C.IsCycle) :
     ∃ a, ∃ C : K.Walk a a, C.IsCycle ∧ ∀ b (Q : K.Walk b b), Q.IsCycle → Q.length ≤ C.length := by
   classical
-  have bounded {b} (Q : K.Walk b b) (hQ : Q.IsCycle) : Q.length ≤ Fintype.card V := by
+  have bounded {b} (Q : K.Walk b b) (hQ : Q.IsCycle) : Q.length ≤ 𝒜 V := by
     have h := hQ.support_nodup.length_le_card
-    rw [List.length_tail,Q.length_support] at h
+    rw [𝔞,Q.length_support] at h
     omega
   let Good (m : ℕ) := ∃ a, ∃ C : K.Walk a a, C.IsCycle ∧ C.length=m
   obtain ⟨b,Q,hQ⟩ := has
   have init : Good Q.length := ⟨b,Q,hQ,rfl⟩
-  obtain ⟨a,C,hC,sz⟩ := Nat.findGreatest_spec (bounded Q hQ) init
+  obtain ⟨a,C,hC,sz⟩ := 𝓪 (bounded Q hQ) init
   refine ⟨a,C,hC,?_⟩
   intro u p hp
   rw [sz]
-  exact Nat.le_findGreatest (bounded p hp) (show Good p.length from ⟨u,p,hp,rfl⟩)
+  exact 𝓯 (bounded p hp) (show Good p.length from ⟨u,p,hp,rfl⟩)
 end Graph189ExteriorDegreeCycle
 end
 
@@ -4739,12 +4746,12 @@ theorem graph189_linked_witness {V : Type*} [Fintype V] [DecidableEq V]
   have hlong : C.length=G.circumference :=
     (le_csSup ⟨C.length,upper⟩ mem).antisymm (csSup_le ⟨_,mem⟩ upper)
   obtain ⟨D,size,paths⟩ := linked
-  obtain ⟨u,hu⟩ := Finset.card_pos.mp (show 0 < D.card by omega)
+  obtain ⟨u,hu⟩ := 𝓻.mp (show 0 < D.card by omega)
   have hD := cy_of C hC hlong
   have hsupp := mem_support_cyc C hC
   have mem_s : ∀ y, y ∈ offWalk C ↔ y ∉ C.support := fun y => Iff.rfl
   classical
-  obtain ⟨H, hH⟩ : ∃ H : Finset V, H = Finset.univ.filter
+  obtain ⟨H, hH⟩ : ∃ H : Finset V, H = 𝒦.filter
       (fun y => ∃ hy : y ∈ offWalk C, (G.induce (offWalk C)).Reachable u ⟨y, hy⟩) := ⟨_, rfl⟩
   have memH : ∀ y, y ∈ H ↔ ∃ hy : y ∈ offWalk C, (G.induce (offWalk C)).Reachable u ⟨y, hy⟩ := by
     intro y; simp [hH]
@@ -4768,12 +4775,12 @@ theorem graph189_linked_witness {V : Type*} [Fintype V] [DecidableEq V]
       obtain ⟨p, hp⟩ := w.toPath
       refine ⟨p.support.map Subtype.val, ?_, ?_, ?_, ?_, ?_⟩
       · exact hp.support_nodup.map Subtype.val_injective
-      · exact (List.isChain_map Subtype.val).mpr p.isChain_adj_support
+      · exact (𝔊 Subtype.val).mpr p.isChain_adj_support
       · intro z hz
-        obtain ⟨z', hz', rfl⟩ := List.mem_map.mp hz
+        obtain ⟨z', hz', rfl⟩ := 𝓅.mp hz
         exact (memH z').mpr ⟨z'.2, hrx.trans (reach_mem p hz')⟩
-      · rw [← p.cons_tail_support, List.map_cons, List.head?_cons]
-      · rw [List.getLast?_map, List.getLast?_eq_getLast_of_ne_nil (Walk.support_ne_nil _),
+      · rw [← p.cons_tail_support, 𝔓, 𝓧]
+      · rw [𝓴, 𝒩 (Walk.support_ne_nil _),
           Walk.getLast_support]; rfl
   have hKs : KSep G k := by
     intro S hS X hXS hXcl hXne y hyS hyX
@@ -4793,7 +4800,7 @@ theorem graph189_linked_witness {V : Type*} [Fintype V] [DecidableEq V]
   let M := D.map e
   have sub : M⊆H := by
     intro z hz
-    obtain ⟨y,hy,rfl⟩ := Finset.mem_map.mp hz
+    obtain ⟨y,hy,rfl⟩ := 𝔏.mp hz
     apply (memH _).mpr
     refine ⟨y.property,?_⟩
     by_cases eq : u=y
@@ -4804,18 +4811,18 @@ theorem graph189_linked_witness {V : Type*} [Fintype V] [DecidableEq V]
   have msize : k+1 ≤ M.card := by simpa [M] using size
   refine ⟨H,M,hD,hComp,hKs,sub,msize,?_⟩
   intro x hx y hy ne
-  obtain ⟨v,hv,rfl⟩ := Finset.mem_map.mp hx
-  obtain ⟨w,hw,rfl⟩ := Finset.mem_map.mp hy
+  obtain ⟨v,hv,rfl⟩ := 𝔏.mp hx
+  obtain ⟨w,hw,rfl⟩ := 𝔏.mp hy
   obtain ⟨p,hp,plen,within⟩ := paths v hv w hw (fun same => ne (congrArg e same))
-  refine ⟨p.support.map Subtype.val,?_,by simpa only [List.length_map] using plen⟩
+  refine ⟨p.support.map Subtype.val,?_,by simpa only [𝓦] using plen⟩
   refine ⟨hp.support_nodup.map Subtype.val_injective,
-    (List.isChain_map Subtype.val).mpr p.isChain_adj_support,?_,?_,?_⟩
+    (𝔊 Subtype.val).mpr p.isChain_adj_support,?_,?_,?_⟩
   · intro z hz
-    obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hz
-    exact Finset.mem_map.mpr ⟨b,within b hb,rfl⟩
-  · rw [← p.cons_tail_support, List.map_cons, List.head?_cons]
+    obtain ⟨b,hb,rfl⟩ := 𝓅.mp hz
+    exact 𝔏.mpr ⟨b,within b hb,rfl⟩
+  · rw [← p.cons_tail_support, 𝔓, 𝓧]
     all_goals rfl
-  · rw [List.getLast?_map, List.getLast?_eq_getLast_of_ne_nil (Walk.support_ne_nil _),
+  · rw [𝓴, 𝒩 (Walk.support_ne_nil _),
         Walk.getLast_support]
     rfl
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -4826,16 +4833,16 @@ theorem graph189_order_of_linked {V : Type*} [Fintype V] [DecidableEq V]
     {a : V} (C : G.Walk a a) (hC : C.IsCycle)
     (longest : ∀ b, ∀ Q : G.Walk b b, Q.IsCycle → Q.length ≤ C.length)
     (linked : Graph189LinkedExterior.Linked (G.induce (offWalk C)) k) :
-    (k+1)*(G.minDegree-k+2)-1 ≤ Fintype.card V := by
+    (k+1)*(G.minDegree-k+2)-1 ≤ 𝒜 V := by
   classical
   by_contra! fail
-  have order : Fintype.card V+2≤(k+1)*(G.minDegree-k+2) := by omega
-  have hkn : Fintype.card V+k*(k-1)≤(k+1)*G.minDegree := by
-    obtain ⟨d,hd⟩ := Nat.exists_eq_add_of_le min
-    rw [hd,Nat.add_sub_cancel_left] at order
+  have order : 𝒜 V+2≤(k+1)*(G.minDegree-k+2) := by omega
+  have hkn : 𝒜 V+k*(k-1)≤(k+1)*G.minDegree := by
+    obtain ⟨d,hd⟩ := 𝔴 min
+    rw [hd,𝔵] at order
     rw [hd]
-    obtain ⟨h,hl⟩ := Nat.exists_eq_add_of_le hk
-    rw [hl,Nat.add_sub_cancel_left]
+    obtain ⟨h,hl⟩ := 𝔴 hk
+    rw [hl,𝔵]
     rw [hl] at order
     nlinarith
   obtain ⟨H,D,cy,comp,sep,sub,size,paths⟩ := graph189_linked_witness deletion C hC longest linked
@@ -4850,7 +4857,7 @@ variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem splice_support (p : G.Walk x y) (hp : p.IsPath)
     (A J B : List V) (split : p.support = A ++ J ++ B)
-    (q : G.Walk a b) (hq : q.IsPath) (disjoint : List.Disjoint q.support p.support)
+    (q : G.Walk a b) (hq : q.IsPath) (disjoint : 𝒳 q.support p.support)
     (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
     ∃ u v, ∃ r : G.Walk u v, r.IsPath ∧ r.support = A ++ q.support ++ B := by
   classical
@@ -4861,9 +4868,9 @@ theorem splice_support (p : G.Walk x y) (hp : p.IsPath)
   have ca := pc.left_of_append.left_of_append
   have cb := pc.right_of_append
   have qsHead : q.support.head? = some a := by
-    rw [List.head?_eq_some_head q.support_ne_nil, q.head_support]
+    rw [𝓉 q.support_ne_nil, q.head_support]
   have qsLast : q.support.getLast? = some b := by
-    rw [List.getLast?_eq_some_getLast q.support_ne_nil, q.getLast_support]
+    rw [𝓡 q.support_ne_nil, q.getLast_support]
   have first : (A++q.support).IsChain G.Adj := by
     apply ca.append q.isChain_adj_support
     intro z hz w hw
@@ -4874,21 +4881,21 @@ theorem splice_support (p : G.Walk x y) (hp : p.IsPath)
     apply first.append cb
     intro z hz w hw
     have last : (A++q.support).getLast? = some b := by
-      simp [List.getLast?_append,qsLast]
+      simp [𝒺,qsLast]
     rw [last] at hz
     have same : b=z := by simpa using hz
     exact same ▸ right w hw
   have nd : L.Nodup := by
-    refine List.Nodup.append ?_ pnd.of_append_right ?_
-    · apply List.Nodup.append pnd.of_append_left.of_append_left hq.support_nodup
-      rw [List.disjoint_left]
+    refine 𝓄 ?_ pnd.of_append_right ?_
+    · apply 𝓄 pnd.of_append_left.of_append_left hq.support_nodup
+      rw [𝒠]
       intro z hzA hzQ
-      exact List.disjoint_left.mp disjoint hzQ (by simp [hzA])
-    · rw [List.disjoint_left]
+      exact 𝒠.mp disjoint hzQ (by simp [hzA])
+    · rw [𝒠]
       intro z hz hzB
-      rcases List.mem_append.mp hz with hzA | hzQ
-      · exact List.disjoint_left.mp pnd.disjoint (by simp [hzA]) hzB
-      · exact List.disjoint_left.mp disjoint hzQ (by simp [hzB])
+      rcases 𝒭.mp hz with hzA | hzQ
+      · exact 𝒠.mp pnd.disjoint (by simp [hzA]) hzB
+      · exact 𝒠.mp disjoint hzQ (by simp [hzB])
   have hn : L≠[] := by simp [L,q.support_ne_nil]
   let r := Walk.ofSupport L hn chain
   have rs : r.support = L := Walk.support_ofSupport hn chain
@@ -4899,7 +4906,7 @@ private theorem kept_gap (p : G.Walk x y) (hp : p.IsPath) (t : Fin p.support.len
       r.length ≤ p.length)
     (A J B : List V) (split : p.support = A ++ J ++ B)
     (kept : p.support[t.val] ∈ A ∨ p.support[t.val] ∈ B)
-    (q : G.Walk a b) (hq : q.IsPath) (disjoint : List.Disjoint q.support p.support)
+    (q : G.Walk a b) (hq : q.IsPath) (disjoint : 𝒳 q.support p.support)
     (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
     q.support.length ≤ J.length := by
   obtain ⟨u,v,r,hr,rs⟩ := splice_support p hp A J B split q hq disjoint left right
@@ -4911,55 +4918,55 @@ private theorem kept_gap (p : G.Walk x y) (hp : p.IsPath) (t : Fin p.support.len
   have qr := r.length_support
   rw [split] at pr
   rw [rs] at qr
-  simp only [List.length_append] at pr qr
+  simp only [𝒻] at pr qr
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem mem_kept_suffix {L : List V} {t i : Fin L.length} (hi : i ≤ t) :
     L[t.val] ∈ L.drop i.val := by
-  apply List.mem_drop_iff_getElem.mpr
+  apply 𝖗.mpr
   have le : i.val ≤ t.val := hi
-  exact ⟨t.val-i.val,by have := t.isLt; omega,by simp [Nat.add_sub_of_le le]⟩
+  exact ⟨t.val-i.val,by have := t.isLt; omega,by simp [𝕗 le]⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem mem_kept_prefix {L : List V} {t i : Fin L.length} (hi : t ≤ i) :
     L[t.val] ∈ L.take (i.val+1) := by
-  apply List.mem_take_iff_getElem.mpr
+  apply 𝔬.mpr
   exact ⟨t.val,lt_min (by change t.val ≤ i.val at hi; omega) t.isLt,rfl⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem protected_prefix_of_detour (p : G.Walk x y) (hp : p.IsPath)
     (t : Fin p.support.length)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
     (i : Fin p.support.length) (hi : i ≤ t) (q : G.Walk a b) (hq : q.IsPath)
-    (disjoint : List.Disjoint q.support p.support)
+    (disjoint : 𝒳 q.support p.support)
     (contact : G.Adj b p.support[i.val]) : q.support.length ≤ i.val := by
   let L := p.support
   have head : (L.drop i.val).head? = some L[i.val] := by
-    simp [List.head?_drop]
+    simp [𝓇]
   have gap := kept_gap p hp t longest [] (L.take i.val) (L.drop i.val)
     (by simp [L]) (Or.inr (mem_kept_suffix hi)) q hq disjoint (by simp) (by
       intro z hz
       rw [head] at hz
       have eq : L[i.val] = z := by simpa using hz
       exact eq ▸ contact)
-  have small := List.length_take_le i.val L
+  have small := 𝓌 i.val L
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem protected_suffix_of_detour (p : G.Walk x y) (hp : p.IsPath)
     (t : Fin p.support.length)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
     (i : Fin p.support.length) (ht : t ≤ i) (q : G.Walk a b) (hq : q.IsPath)
-    (disjoint : List.Disjoint q.support p.support)
+    (disjoint : 𝒳 q.support p.support)
     (contact : G.Adj p.support[i.val] a) : i.val + 1 + q.support.length ≤ p.support.length := by
   let L := p.support
   have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
-    exact (congrArg List.getLast? (List.take_succ_eq_append_getElem
-      (l := L) (i := i.val) i.isLt)).trans List.getLast?_concat
+    exact (congrArg 𝓚 (𝒯
+      (l := L) (i := i.val) i.isLt)).trans 𝒹
   have gap := kept_gap p hp t longest (L.take (i.val+1)) (L.drop (i.val+1)) []
     (by simp [L]) (Or.inl (mem_kept_prefix ht)) q hq disjoint (by
       intro z hz
       rw [last] at hz
       have eq : L[i.val] = z := by simpa using hz
       exact eq ▸ contact) (by simp)
-  simp only [L,List.length_drop] at gap
+  simp only [L,𝔟] at gap
   have ilt := i.isLt
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -4967,7 +4974,7 @@ theorem protected_interval_of_detour (p : G.Walk x y) (hp : p.IsPath)
     (t : Fin p.support.length)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
     (i j : Fin p.support.length) (hij : i < j) (ht : j ≤ t ∨ t ≤ i) (q : G.Walk a b) (hq : q.IsPath)
-    (disjoint : List.Disjoint q.support p.support)
+    (disjoint : 𝒳 q.support p.support)
     (left : G.Adj p.support[i.val] a) (right : G.Adj b p.support[j.val]) :
     i.val+1+q.support.length ≤ j.val := by
   let L := p.support
@@ -4977,12 +4984,12 @@ theorem protected_interval_of_detour (p : G.Walk x y) (hp : p.IsPath)
     dsimp [gap]
     omega
   have split : L = L.take (i.val+1) ++ (L.drop (i.val+1)).take gap ++ L.drop j.val := by
-    rw [←List.take_add,ij,List.take_append_drop]
+    rw [←𝔯,ij,𝒸]
   have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
-    exact (congrArg List.getLast? (List.take_succ_eq_append_getElem
-      (l := L) (i := i.val) i.isLt)).trans List.getLast?_concat
+    exact (congrArg 𝓚 (𝒯
+      (l := L) (i := i.val) i.isLt)).trans 𝒹
   have head : (L.drop j.val).head? = some L[j.val] := by
-    simp [List.head?_drop]
+    simp [𝓇]
   have bound := kept_gap p hp t longest _ _ _ split (ht.elim (fun h => Or.inr (mem_kept_suffix h))
     (fun h => Or.inl (mem_kept_prefix h))) q hq disjoint (by
     intro z hz
@@ -4993,7 +5000,7 @@ theorem protected_interval_of_detour (p : G.Walk x y) (hp : p.IsPath)
     rw [head] at hz
     have eq : L[j.val] = z := by simpa using hz
     exact eq ▸ right)
-  have small := List.length_take_le gap (L.drop (i.val+1))
+  have small := 𝓌 gap (L.drop (i.val+1))
   omega
 end Graph189ExteriorGap
 end
@@ -5011,14 +5018,14 @@ theorem route_of_induced_hamilton (p : G.Walk x y) (K : Finset V)
   let e := SimpleGraph.Embedding.induce (G := G) (K : Set V)
   let r := q.map e.toHom
   refine ⟨r, hq.isPath.map e.injective, ?_, ?_⟩
-  · rw [List.disjoint_left]
+  · rw [𝒠]
     intro z hz hp
     change z∈(q.map e.toHom).support at hz
     rw [Walk.support_map] at hz
-    obtain ⟨w,hw,rfl⟩ := List.mem_map.mp hz
+    obtain ⟨w,hw,rfl⟩ := 𝓅.mp hz
     exact outside w.val w.property hp
   · change K.card≤(q.map e.toHom).support.length
-    rw [Walk.support_map,List.length_map,hq.length_support]
+    rw [Walk.support_map,𝓦,hq.length_support]
     simp
 end Graph189ExteriorGap
 end
@@ -5036,13 +5043,13 @@ theorem hall_on_dense_vertices (neighbors : L → Finset R) (s : ℕ)
   have h (T : Finset U) : T.card ≤ (T.biUnion links).card := by
     by_cases empty : T=∅
     · simp [empty]
-    obtain ⟨u,hu⟩ := Finset.nonempty_iff_ne_empty.mpr empty
+    obtain ⟨u,hu⟩ := 𝔣.mpr empty
     have subset : links u ⊆ T.biUnion links := by
       intro z hz
-      exact Finset.mem_biUnion.mpr ⟨u,hu,hz⟩
+      exact 𝕆.mpr ⟨u,hu,hz⟩
     have small : T.card ≤ U.card := by simpa using T.card_le_univ
-    exact (small.trans (size.le.trans (degree u.val u.property))).trans (Finset.card_le_card subset)
-  obtain ⟨f,hi,good⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective' links).mp h
+    exact (small.trans (size.le.trans (degree u.val u.property))).trans (𝒥 subset)
+  obtain ⟨f,hi,good⟩ := (𝖉 links).mp h
   exact ⟨⟨f,hi⟩,good⟩
 end Graph189ExteriorGap
 end
@@ -5064,7 +5071,7 @@ theorem marks_of_many_neighbors (p : G.Walk x y) (W : Finset V) (j : ℕ)
   obtain ⟨f,edges⟩ := Graph189ExteriorGap.hall_on_dense_vertices N j U us (fun w hw => rows w (uw hw))
   let M := (univ : Finset U).image f
   let f' (u : U) : M := ⟨f u,mem_image_of_mem _ (mem_univ _)⟩
-  have bij : Function.Bijective f' := by
+  have bij : 𝔸 f' := by
     constructor
     · intro a b eq; exact f.injective (congrArg Subtype.val eq)
     · intro m
@@ -5073,7 +5080,7 @@ theorem marks_of_many_neighbors (p : G.Walk x y) (W : Finset V) (j : ℕ)
   let equiv := Equiv.ofBijective f' bij
   let inc : U ↪ W := ⟨fun u => ⟨u.val,uw u.property⟩,
     fun _ _ eq => Subtype.ext (congrArg (fun w : W => w.val) eq)⟩
-  have card : M.card = U.card := by simpa using Fintype.card_congr equiv.symm
+  have card : M.card = U.card := by simpa using 𝔐 equiv.symm
   refine ⟨M,card.trans us,equiv.symm.toEmbedding.trans inc,?_⟩
   intro m
   have eq : f (equiv.symm m) = m.val := congrArg Subtype.val (equiv.apply_symm_apply m)
@@ -5128,7 +5135,7 @@ theorem protected_matched_route_order (p : G.Walk x y) (hp : p.IsPath)
     | zero => simpa using first
     | succ i ih =>
       have hs := step i
-      simp only [Fin.val_succ,Fin.val_castSucc,Nat.succ_mul] at ih ⊢
+      simp only [Fin.val_succ,Fin.val_castSucc,𝔍] at ih ⊢
       omega
   have finish : pos (Fin.last j)+1 ≤ p.support.length := by
     by_cases h : t < mark (Fin.last j)
@@ -5138,7 +5145,7 @@ theorem protected_matched_route_order (p : G.Walk x y) (hp : p.IsPath)
       omega
     · simpa [pos,h] using (mark (Fin.last j)).isLt
   have last := positions (Fin.last j)
-  simp only [Fin.val_last,Nat.succ_mul] at last ⊢
+  simp only [Fin.val_last,𝔍] at last ⊢
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem protected_hamilton_connected_matching [Fintype V] [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
@@ -5148,21 +5155,21 @@ theorem protected_hamilton_connected_matching [Fintype V] [DecidableEq V] (p : G
     (hconn : ∀ a b : K, a≠b → ∃ q : (G.induce (K : Set V)).Walk a b, q.IsHamiltonian)
     (marks : Finset (Fin p.support.length)) (nonempty : marks.Nonempty)
     (attach : marks ↪ K) (contacts : ∀ i : marks, G.Adj p.support[i.val.val] (attach i).val) :
-    (marks.card+1)*K.card + marks.card ≤ Fintype.card V := by
+    (marks.card+1)*K.card + marks.card ≤ 𝒜 V := by
   classical
   obtain ⟨j,hj⟩ : ∃ j : ℕ, marks.card=j+1 := ⟨marks.card-1, by
-    have := Finset.card_pos.mpr nonempty
+    have := 𝓻.mpr nonempty
     omega⟩
   let iso := marks.orderIsoOfFin hj
   let M := marks.orderEmbOfFin hj
   let T := fun i : Fin (j+1) => attach (iso i)
   have touching (i : Fin (j+1)) : G.Adj p.support[(M i).val] (T i).val := contacts (iso i)
-  have inj : Function.Injective T := attach.injective.comp iso.injective
+  have inj : 𝒰 T := attach.injective.comp iso.injective
   have route (a b : K) (ne : a≠b) : ExteriorRoute p a.val b.val K.card := by
     obtain ⟨q,hq⟩ := hconn a b ne
     exact route_of_induced_hamilton p K outside hq
   have another (w : K) : ∃ z : K, z≠w := by
-    obtain ⟨a,ha,b,hb,hab⟩ := Finset.one_lt_card.mp size
+    obtain ⟨a,ha,b,hb,hab⟩ := 𝕅.mp size
     by_cases eq : a=w.val
     · exact ⟨⟨b,hb⟩,fun h => hab (eq.trans (congrArg Subtype.val h).symm)⟩
     · exact ⟨⟨a,ha⟩,fun h => eq (congrArg Subtype.val h)⟩
@@ -5174,7 +5181,7 @@ theorem protected_hamilton_connected_matching [Fintype V] [DecidableEq V] (p : G
     ⟨a.val,route _ _ ha⟩ ⟨b.val,route _ _ hb.symm⟩
   have total := card_outside_add_path p hp K outside
   rw [hj]
-  simp only [Nat.mul_add,Nat.mul_one,Nat.add_mul,Nat.one_mul] at bound ⊢
+  simp only [𝔥,𝕠,𝔦,𝕈] at bound ⊢
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem protected_order_of_contacts [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
@@ -5183,10 +5190,10 @@ theorem protected_order_of_contacts [Fintype V] [DecidableEq V] [DecidableRel G.
     (W : Finset V) (size : 1 < W.card) (outside : ∀ a ∈ W, a ∉ p.support)
     (hconn : ∀ a b : W, a ≠ b → ∃ q : (G.induce (W : Set V)).Walk a b, q.IsHamiltonian)
     {u : ℕ} (nonzero : 0 < u) (enough : u ≤ W.card)
-    (rows : ∀ w ∈ W, u ≤ ((Finset.univ : Finset (Fin p.support.length)).filter
+    (rows : ∀ w ∈ W, u ≤ ((𝒦 : Finset (Fin p.support.length)).filter
       (fun i => G.Adj p.support[i.val] w)).card) :
-    (u+1)*W.card+u ≤ Fintype.card V := by
-  obtain ⟨i,hi,e⟩ := List.mem_iff_getElem.mp zp
+    (u+1)*W.card+u ≤ 𝒜 V := by
+  obtain ⟨i,hi,e⟩ := 𝓽.mp zp
   let t : Fin p.support.length := ⟨i,hi⟩
   obtain ⟨marks,card,attach,contacts⟩ :=
     Graph189ExteriorAttachment.marks_of_many_neighbors p W u enough rows
@@ -5209,17 +5216,17 @@ theorem protected_contact_internal (p : G.Walk x y) (hp : p.IsPath)
     0 < i.val ∧ i.val + 1 < p.support.length := by
   let q : G.Walk a a := Walk.nil
   have hq : q.IsPath := by simp [q]
-  have hd : List.Disjoint q.support p.support := by simpa [q,List.disjoint_left] using outside
+  have hd : 𝒳 q.support p.support := by simpa [q,𝒠] using outside
   constructor
   · by_contra! zero
     have le : i ≤ t := by change i.val ≤ t.val; omega
     have bound := protected_prefix_of_detour p hp t longest i le q hq hd contact.symm
-    simp only [q,Walk.support_nil,List.length_singleton] at bound
+    simp only [q,Walk.support_nil,𝓖] at bound
     omega
   · by_contra! last
     have le : t ≤ i := by change t.val ≤ i.val; have := t.isLt; omega
     have bound := protected_suffix_of_detour p hp t longest i le q hq hd contact
-    simp only [q,Walk.support_nil,List.length_singleton] at bound
+    simp only [q,Walk.support_nil,𝓖] at bound
     omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem protected_contact_spacing (p : G.Walk x y) (hp : p.IsPath)
@@ -5230,14 +5237,14 @@ theorem protected_contact_spacing (p : G.Walk x y) (hp : p.IsPath)
     i.val+2 ≤ j.val := by
   let q : G.Walk a a := Walk.nil
   have hq : q.IsPath := by simp [q]
-  have hd : List.Disjoint q.support p.support := by simpa [q,List.disjoint_left] using outside
+  have hd : 𝒳 q.support p.support := by simpa [q,𝒠] using outside
   by_contra! close
   have le : j ≤ t ∨ t ≤ i := by
     change j.val ≤ t.val ∨ t.val ≤ i.val
     change i.val < j.val at ordered
     omega
   have h := protected_interval_of_detour p hp t longest i j ordered le q hq hd first second.symm
-  simp only [q,Walk.support_nil,List.length_singleton] at h
+  simp only [q,Walk.support_nil,𝓖] at h
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem protected_cross_spacing (p : G.Walk x y) (hp : p.IsPath)
@@ -5249,8 +5256,8 @@ theorem protected_cross_spacing (p : G.Walk x y) (hp : p.IsPath)
     i.val+3 ≤ j.val ∨ i.val+1=t.val ∧ t.val+1=j.val := by
   let q : G.Walk a b := Walk.cons ab Walk.nil
   have hq : q.IsPath := Walk.IsPath.mk' (by simp [q,ab.ne])
-  have hd : List.Disjoint q.support p.support := by
-    rw [List.disjoint_left]
+  have hd : 𝒳 q.support p.support := by
+    rw [𝒠]
     intro z hz h
     rcases (show z=a ∨ z=b by simpa [q] using hz) with rfl | rfl
     · exact ha h
@@ -5272,34 +5279,34 @@ private theorem card_protected_cross (A B : Finset ℕ) (t : ℕ) (positive : �
     have := separated i hi j (mem_inter.mp hj).2
     apply mem_singleton.mpr
     omega
-  have loss := Finset.card_le_card overlap
+  have loss := 𝒥 overlap
   rw [card_singleton] at loss
   have dis₂ : Disjoint (A.image (fun i => i-1) ∪ (A∩B).image (fun i => i+1)) (B \ A) := by
-    rw [Finset.disjoint_left]
+    rw [𝒢]
     intro t ht hw
-    have hb := (Finset.mem_sdiff.mp hw).1
-    rcases Finset.mem_union.mp ht with h | h
-    · obtain ⟨i,hi,eq⟩ := Finset.mem_image.mp h
+    have hb := (𝒤.mp hw).1
+    rcases 𝒶.mp ht with h | h
+    · obtain ⟨i,hi,eq⟩ := 𝒞.mp h
       have := positive i hi
       have := separated i hi t hb
       omega
-    · obtain ⟨i,hi,eq⟩ := Finset.mem_image.mp h
-      have := separated i (Finset.mem_inter.mp hi).1 t hb
+    · obtain ⟨i,hi,eq⟩ := 𝒞.mp h
+      have := separated i (𝒪.mp hi).1 t hb
       omega
-  have inj : Set.InjOn (fun i : ℕ => i-1) (A : Set ℕ) := by
+  have inj : 𝓓 (fun i : ℕ => i-1) (A : Set ℕ) := by
     intro i hi j hj heq
     change i-1=j-1 at heq
     have := positive i hi
     have := positive j hj
     omega
   have cover : (B \ A) ∪ (A∩B) = B := by ext t; simp; tauto
-  have dis : Disjoint (B \ A) (A∩B) := Finset.disjoint_left.mpr
-    (fun _ h₁ h₂ => (Finset.mem_sdiff.mp h₁).2 (Finset.mem_inter.mp h₂).1)
-  have hc := Finset.card_union_of_disjoint dis
+  have dis : Disjoint (B \ A) (A∩B) := 𝒢.mpr
+    (fun _ h₁ h₂ => (𝒤.mp h₁).2 (𝒪.mp h₂).1)
+  have hc := 𝒧 dis
   rw [cover] at hc
   have total := card_union_add_card_inter (A.image (fun i => i-1)) ((A∩B).image (fun i => i+1))
   rw [card_image_of_injOn inj,card_image_of_injective _
-    (show Function.Injective (fun i : ℕ => i+1) by intro i j h; change i+1=j+1 at h; omega)] at total
+    (show 𝒰 (fun i : ℕ => i+1) by intro i j h; change i+1=j+1 at h; omega)] at total
   rw [crossIndices,card_union_of_disjoint dis₂]
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -5343,9 +5350,9 @@ theorem protected_cross_indices [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
         (ij : G.Adj (p.getVert i) (p.getVert j)) : G.dist a (p.getVert i)=2 := by
       have hc := ((mem_contactPositions p a j).mp hj).2
       exact two_step_metric (different _) (fun h => no ((mem_contactPositions p a i).mpr ⟨hpi,h.symm⟩)) hc.symm ij
-    rcases Finset.mem_union.mp hi with h | h
-    · rcases Finset.mem_union.mp h with h | h
-      · obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp h
+    rcases 𝒶.mp hi with h | h
+    · rcases 𝒶.mp h with h | h
+      · obtain ⟨j,hj,rfl⟩ := 𝒞.mp h
         obtain ⟨pos,back⟩ := inside j hj
         have inrange : j-1 < p.support.length := by omega
         refine ⟨inrange,via (j-1) j inrange hj (fun hi => ?_) ?_⟩
@@ -5353,14 +5360,14 @@ theorem protected_cross_indices [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
           omega
         · have edge := p.adj_getVert_succ (i := j-1) (by omega)
           rwa [show j-1+1=j by omega] at edge
-      · obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp h
-        have jA := (Finset.mem_inter.mp hj).1
+      · obtain ⟨j,hj,rfl⟩ := 𝒞.mp h
+        have jA := (𝒪.mp hj).1
         obtain ⟨_,back⟩ := inside j jA
         refine ⟨back,via (j+1) j back jA (fun hi => ?_) ?_⟩
         · have aux := own j (j+1) jA hi (by omega)
           omega
         · exact (p.adj_getVert_succ (i := j) (by omega)).symm
-    · obtain ⟨hB,hA⟩ := Finset.mem_sdiff.mp h
+    · obtain ⟨hB,hA⟩ := 𝒤.mp h
       obtain ⟨ri,ci⟩ := (mem_contactPositions p b i).mp hB
       exact ⟨ri,two_step_metric (different _) (fun h => hA ((mem_contactPositions p a i).mpr ⟨ri,h.symm⟩)) ab ci⟩
   exact ⟨card_protected_cross A B t.val (fun i h => (inside i h).1) separate,shell⟩
@@ -5375,24 +5382,24 @@ theorem protected_cross_positions [DecidableEq V] (p : G.Walk x y) (hp : p.IsPat
   let A := contactPositions p a
   let B := contactPositions p b
   obtain ⟨count,shell⟩ := protected_cross_indices p hp t longest ha hb ab
-  have inj : Set.InjOn p.getVert ((crossIndices A B : Finset ℕ) : Set ℕ) := by
+  have inj : 𝓓 p.getVert ((crossIndices A B : Finset ℕ) : Set ℕ) := by
     intro i hi j hj same
     exact hp.getVert_injOn (by change i ≤ p.length; have := (shell i hi).1; have := p.length_support; omega)
       (by change j ≤ p.length; have := (shell j hj).1; have := p.length_support; omega) same
   have incl : (crossIndices A B).image p.getVert ⊆ p.support.toFinset.filter (fun z => G.dist a z=2) := by
     intro z hz
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hz
-    exact Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr (p.getVert_mem_support i),(shell i hi).2⟩
-  have bound := Finset.card_le_card incl
-  rw [Finset.card_image_of_injOn inj] at bound
-  exact count.trans (Nat.add_le_add_right bound 1)
+    obtain ⟨i,hi,rfl⟩ := 𝒞.mp hz
+    exact 𝒣.mpr ⟨𝒝.mpr (p.getVert_mem_support i),(shell i hi).2⟩
+  have bound := 𝒥 incl
+  rw [𝓋 inj] at bound
+  exact count.trans (𝕉 bound 1)
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem protected_exterior_contact_degree (p : G.Walk x y) (hp : p.IsPath)
     (t : Fin p.support.length)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
     {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
-    {k : ℕ} (quota : (Finset.univ.filter (fun z => G.dist a z=2)).card ≤ k) :
+    {k : ℕ} (quota : (𝒦.filter (fun z => G.dist a z=2)).card ≤ k) :
     (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
       k+2+((G.neighborFinset b \ p.support.toFinset) ∩ G.neighborFinset a).card := by
   classical
@@ -5406,39 +5413,39 @@ theorem protected_exterior_contact_degree (p : G.Walk x y) (hp : p.IsPath)
   have acol := protected_cross_positions p hp t longest ha hb ab
   rw [contact_card_neighbors p hp a,contact_card_neighbors p hp b] at acol
   change (A∩P).card+(B∩P).card ≤ Q.card+1 at acol
-  have ain : a∈D := Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).mpr ab.symm,
-    fun h => ha (List.mem_toFinset.mp h)⟩
+  have ain : a∈D := 𝒤.mpr ⟨(G.mem_neighborFinset _ _).mpr ab.symm,
+    fun h => ha (𝒝.mp h)⟩
   have inter : (D.erase a) ∩ A = C := by
     ext z
-    simp only [C,Finset.mem_inter,Finset.mem_erase]
+    simp only [C,𝒪,𝓑]
     constructor
     · rintro ⟨⟨_,hd⟩,hA⟩
       exact ⟨hd,hA⟩
     · rintro ⟨hd,hA⟩
       exact ⟨⟨fun eq => G.irrefl (eq ▸ (G.mem_neighborFinset a z).mp hA),hd⟩,hA⟩
-  have part₁ := Finset.card_sdiff_add_card_inter B P
-  have part₂ := Finset.card_erase_add_one ain
-  have part₃ := Finset.card_sdiff_add_card_inter (D.erase a) A
+  have part₁ := 𝒨 B P
+  have part₂ := 𝔪 ain
+  have part₃ := 𝒨 (D.erase a) A
   rw [inter] at part₃
   change X.card+C.card=(D.erase a).card at part₃
   have shell (z : V) (hz : z∈X) : G.dist a z=2 := by
-    obtain ⟨hD,hA⟩ := Finset.mem_sdiff.mp hz
-    obtain ⟨ne,hd⟩ := Finset.mem_erase.mp hD
-    have hzB := (Finset.mem_sdiff.mp hd).1
+    obtain ⟨hD,hA⟩ := 𝒤.mp hz
+    obtain ⟨ne,hd⟩ := 𝓑.mp hD
+    have hzB := (𝒤.mp hd).1
     exact two_step_metric ne.symm (fun hadj => hA ((G.mem_neighborFinset a z).mpr hadj)) ab
       ((G.mem_neighborFinset b z).mp hzB).symm
-  have dis : Disjoint Q X := Finset.disjoint_left.mpr (by
+  have dis : Disjoint Q X := 𝒢.mpr (by
     intro z hQ hX
-    have dm := (Finset.mem_erase.mp (Finset.mem_sdiff.mp hX).1).2
-    exact (Finset.mem_sdiff.mp dm).2 (Finset.mem_filter.mp hQ).1)
-  have incl : Q ∪ X ⊆ Finset.univ.filter (fun z => G.dist a z=2) := by
+    have dm := (𝓑.mp (𝒤.mp hX).1).2
+    exact (𝒤.mp dm).2 (𝒣.mp hQ).1)
+  have incl : Q ∪ X ⊆ 𝒦.filter (fun z => G.dist a z=2) := by
     intro z hz
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩
-    rcases Finset.mem_union.mp hz with h | h
-    · exact (Finset.mem_filter.mp h).2
+    refine 𝒣.mpr ⟨𝒼 _,?_⟩
+    rcases 𝒶.mp hz with h | h
+    · exact (𝒣.mp h).2
     · exact shell z h
-  have total := (Finset.card_le_card incl).trans quota
-  rw [Finset.card_union_of_disjoint dis] at total
+  have total := (𝒥 incl).trans quota
+  rw [𝒧 dis] at total
   change D.card+(B∩P).card=B.card at part₁
   change (A∩P).card+B.card ≤ k+2+C.card
   omega
@@ -5447,7 +5454,7 @@ theorem protected_cross_contact_degree (p : G.Walk x y) (hp : p.IsPath)
     (t : Fin p.support.length)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
     {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
-    {k : ℕ} (quota : (Finset.univ.filter (fun z => G.dist a z=2)).card ≤ k) :
+    {k : ℕ} (quota : (𝒦.filter (fun z => G.dist a z=2)).card ≤ k) :
     (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
       k+1+(G.neighborFinset a \ p.support.toFinset).card := by
   classical
@@ -5459,17 +5466,17 @@ theorem protected_cross_contact_degree (p : G.Walk x y) (hp : p.IsPath)
   change (A∩P).card+G.degree b ≤ k+2+C.card at bound
   have absent : b∉C := by
     intro h
-    have nb := (Finset.mem_sdiff.mp (Finset.mem_inter.mp h).1).1
+    have nb := (𝒤.mp (𝒪.mp h).1).1
     exact G.irrefl ((G.mem_neighborFinset _ _).mp nb)
   have share : insert b C ⊆ A \ P := by
     intro z hz
-    rcases Finset.mem_insert.mp hz with rfl | h
-    · exact Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).mpr ab,
-        fun h => hb (List.mem_toFinset.mp h)⟩
-    · obtain ⟨hD,hA⟩ := Finset.mem_inter.mp h
-      exact Finset.mem_sdiff.mpr ⟨hA,(Finset.mem_sdiff.mp hD).2⟩
-  have count := Finset.card_le_card share
-  rw [Finset.card_insert_of_notMem absent] at count
+    rcases 𝓨.mp hz with rfl | h
+    · exact 𝒤.mpr ⟨(G.mem_neighborFinset _ _).mpr ab,
+        fun h => hb (𝒝.mp h)⟩
+    · obtain ⟨hD,hA⟩ := 𝒪.mp h
+      exact 𝒤.mpr ⟨hA,(𝒤.mp hD).2⟩
+  have count := 𝒥 share
+  rw [𝒽 absent] at count
   change (A∩P).card+G.degree b ≤ k+1+(A \ P).card
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -5477,11 +5484,11 @@ theorem protected_half_degree (p : G.Walk x y) (hp : p.IsPath)
     (t : Fin p.support.length)
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
     {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
-    {k : ℕ} (quota : (Finset.univ.filter (fun z => G.dist a z=2)).card ≤ k)
+    {k : ℕ} (quota : (𝒦.filter (fun z => G.dist a z=2)).card ≤ k)
     (high : k ≤ G.degree b) :
     G.degree a ≤ 2*(G.neighborFinset a \ p.support.toFinset).card+1 := by
   have cross := protected_cross_contact_degree p hp t longest ha hb ab quota
-  have parts := Finset.card_sdiff_add_card_inter (G.neighborFinset a) p.support.toFinset
+  have parts := 𝒨 (G.neighborFinset a) p.support.toFinset
   change (G.neighborFinset a).card ≤ 2*(G.neighborFinset a \ p.support.toFinset).card+1
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -5495,7 +5502,7 @@ theorem protected_single_shell (p : G.Walk x y) (hp : p.IsPath)
   classical
   let A := contactPositions p a
   let m := A.max' touch
-  have hm : m ∈ A := Finset.max'_mem _ _
+  have hm : m ∈ A := 𝕖 _ _
   have internal (i : ℕ) (hi : i ∈ A) : 0 < i ∧ i+1 < p.support.length := by
     obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
     exact protected_contact_internal p hp t longest ha ⟨i,ri⟩ (by simpa [get_at] using ci)
@@ -5529,22 +5536,22 @@ theorem protected_single_shell (p : G.Walk x y) (hp : p.IsPath)
   have maxoutside : m+1 ∉ B := by
     intro h
     obtain ⟨i,hi,eq⟩ := mem_image.mp h
-    have lim : i ≤ m := Finset.le_max' _ _ hi
+    have lim : i ≤ m := 𝕚 _ _ hi
     omega
-  have predinj : Set.InjOn (fun i : ℕ => i-1) (A : Set ℕ) := by
+  have predinj : 𝓓 (fun i : ℕ => i-1) (A : Set ℕ) := by
     intro i hi j hj eq
     have := (internal i hi).1
     have := (internal j hj).1
     change i-1=j-1 at eq
     omega
-  have nodeinj : Set.InjOn p.getVert (W : Set ℕ) := by
+  have nodeinj : 𝓓 p.getVert (W : Set ℕ) := by
     intro i hi j hj eq
     exact hp.getVert_injOn (by change i ≤ p.length; have := (valid i hi).1; omega)
       (by change j ≤ p.length; have := (valid j hj).1; omega) eq
   have sub : W.image p.getVert ⊆ p.support.toFinset.filter (fun v => G.dist a v = 2) := by
     intro v hv
     obtain ⟨i,hi,rfl⟩ := mem_image.mp hv
-    exact mem_filter.mpr ⟨List.mem_toFinset.mpr (p.getVert_mem_support _),(valid i hi).2⟩
+    exact mem_filter.mpr ⟨𝒝.mpr (p.getVert_mem_support _),(valid i hi).2⟩
   have count := card_le_card sub
   rw [card_image_of_injOn nodeinj,show W = insert (m+1) B from rfl,card_insert_of_notMem maxoutside,
     show B = A.image (fun i => i-1) from rfl,card_image_of_injOn predinj] at count
@@ -5585,9 +5592,9 @@ theorem protected_exterior_minimum (p : G.Walk a b) (hp : p.IsPath)
     change T.card ≤ k
     omega
   have high {v : V} (out : v ∉ p.support) : k ≤ G.degree v := by
-    have ne : v ≠ p.support[t.val] := fun h => out (h ▸ List.getElem_mem _)
+    have ne : v ≠ p.support[t.val] := fun h => out (h ▸ 𝔋 _)
     exact (degree_pair (G:=G) v _ ne).resolve_right (Nat.not_le.mpr low)
-  have outside : x.val ∉ p.support := fun h => (mem_compl.mp x.property) (List.mem_toFinset.mpr h)
+  have outside : x.val ∉ p.support := fun h => (mem_compl.mp x.property) (𝒝.mpr h)
   have gram : ((G.neighborFinset x.val).filter (fun u => u ∈ (E : Set V))) = G.neighborFinset x.val \ P := by
     ext v
     simp [E]
@@ -5612,7 +5619,7 @@ theorem protected_exterior_minimum (p : G.Walk a b) (hp : p.IsPath)
     have count := (card_le_card shell).trans (quota _)
     change (contactPositions p x.val).card + 1 ≤ (P.filter _).card at shift
     omega
-  have outy : y ∉ p.support := fun h => (mem_sdiff.mp hy).2 (List.mem_toFinset.mpr h)
+  have outy : y ∉ p.support := fun h => (mem_sdiff.mp hy).2 (𝒝.mpr h)
   have bound := protected_half_degree p hp t longest outside outy
     ((G.mem_neighborFinset _ _).mp (mem_sdiff.mp hy).1) (quota _) (high outy)
   have := high outside
@@ -5637,8 +5644,8 @@ theorem protected_exterior_hamilton_connected (p : G.Walk a b) (hp : p.IsPath)
   change G.secondSmallestDegree / 2 ≤ H.degree i at hi
   change G.secondSmallestDegree / 2 ≤ H.degree j at hj
   change E.card+2 ≤ _ at room
-  change Fintype.card E+1 ≤ H.degree i + H.degree j
-  rw [Fintype.card_coe]
+  change 𝒜 E+1 ≤ H.degree i + H.degree j
+  rw [𝓏]
   omega
 end Graph189ExteriorGap
 end
@@ -5654,9 +5661,9 @@ theorem vertex_positions_equiv (p : G.Walk x y) (M : Finset V) (onPath : ∀ z�
       ∀ i : marks, p.support[i.val.val]=(e i).val := by
   classical
   let pos (u : M) : Fin p.support.length :=
-    ⟨p.support.idxOf u.val,List.idxOf_lt_length_iff.mpr (onPath u.val u.property)⟩
-  have eval (u : M) : p.support[(pos u).val] = u.val := List.getElem_idxOf (List.idxOf_lt_length_iff.mpr (onPath u.val u.property))
-  have inj : Function.Injective pos := by
+    ⟨p.support.idxOf u.val,𝓰.mpr (onPath u.val u.property)⟩
+  have eval (u : M) : p.support[(pos u).val] = u.val := 𝔗 (𝓰.mpr (onPath u.val u.property))
+  have inj : 𝒰 pos := by
     intro a b h
     apply Subtype.ext
     calc
@@ -5664,13 +5671,13 @@ theorem vertex_positions_equiv (p : G.Walk x y) (M : Finset V) (onPath : ∀ z�
       _ = p.support[(pos b).val] := by rw [h]
       _ = b.val := eval b
   let marks := M.attach.image pos
-  let embed (u : M) : marks := ⟨pos u, Finset.mem_image.mpr ⟨u,Finset.mem_attach _ _,rfl⟩⟩
-  have bij : Function.Bijective embed := by
+  let embed (u : M) : marks := ⟨pos u, 𝒞.mpr ⟨u,𝕻 _ _,rfl⟩⟩
+  have bij : 𝔸 embed := by
     constructor
     · intro a b eq
       exact inj (congrArg Subtype.val eq)
     · intro i
-      obtain ⟨u,hu,eq⟩ := Finset.mem_image.mp i.property
+      obtain ⟨u,hu,eq⟩ := 𝒞.mp i.property
       exact ⟨u,Subtype.ext eq⟩
   let e := Equiv.ofBijective embed bij
   refine ⟨marks,e.symm,?_⟩
@@ -5702,7 +5709,7 @@ theorem neighbors_on_path (p : G.Walk x y) (W : Finset V)
     have edge := (G.mem_neighborFinset _ _).mp h
     by_cases vw : v ∈ W
     · exact mem_union_left _ vw
-    obtain ⟨i,hi,eq⟩ := List.mem_iff_getElem.mp (boundary w hw v edge vw)
+    obtain ⟨i,hi,eq⟩ := 𝓽.mp (boundary w hw v edge vw)
     exact mem_union_right _ (mem_image.mpr ⟨⟨i,hi⟩,
       mem_filter.mpr ⟨mem_univ _,by simpa only [eq] using edge.symm⟩,eq⟩)
   have h := (card_le_card sub).trans (card_union_le W P)
@@ -5728,7 +5735,7 @@ theorem protected_contact_witness (p : G.Walk a b) (hp : p.IsPath)
     (room : (p.support.toFinsetᶜ : Finset V).card+s ≤ G.secondSmallestDegree+1) :
     let m := (p.support.toFinsetᶜ : Finset V).card
     let u := G.secondSmallestDegree+1-m
-    u ≤ m ∧ (u+1)*m+u ≤ Fintype.card V ∧
+    u ≤ m ∧ (u+1)*m+u ≤ 𝒜 V ∧
       ∀ v ∈ (p.support.toFinsetᶜ : Finset V), u ≤ ((univ : Finset (Fin p.support.length)).filter
         (fun i => G.Adj p.support[i.val] v)).card := by
   classical
@@ -5742,8 +5749,8 @@ theorem protected_contact_witness (p : G.Walk a b) (hp : p.IsPath)
   let w : E := ⟨v,hv⟩
   have half := protected_exterior_minimum p hp t longest low cap w
   have upper := (G.induce (E : Set V)).degree_lt_card_verts w
-  change (G.induce (E : Set V)).degree w < Fintype.card E at upper
-  rw [Fintype.card_coe] at upper
+  change (G.induce (E : Set V)).degree w < 𝒜 E at upper
+  rw [𝓏] at upper
   change _ < m at upper
   change k/2 ≤ (G.induce (E : Set V)).degree w at half
   have enough : u ≤ m := by dsimp [u]; omega
@@ -5751,18 +5758,18 @@ theorem protected_contact_witness (p : G.Walk a b) (hp : p.IsPath)
   have sm : s ≤ m := by omega
   have sum : m+u=k+1 := by dsimp [u]; omega
   have outside {v : V} (hv : v ∈ E) : v ∉ p.support :=
-    fun h => (mem_compl.mp hv) (List.mem_toFinset.mpr h)
+    fun h => (mem_compl.mp hv) (𝒝.mpr h)
   have boundary (w : V) (_ : w ∈ E) (v : V) (_ : G.Adj w v) (hv : v ∉ E) : v ∈ p.support := by
     simpa [E] using hv
   have rows (v : V) (hv : v ∈ E) : u ≤ ((univ : Finset (Fin p.support.length)).filter
       (fun i => G.Adj p.support[i.val] v)).card := by
-    have ne : v ≠ p.support[t.val] := fun eq => outside hv (eq ▸ List.getElem_mem _)
+    have ne : v ≠ p.support[t.val] := fun eq => outside hv (eq ▸ 𝔋 _)
     have high := (degree_pair (G:=G) v _ ne).resolve_right (not_le.mpr low)
     have d := Graph189DenseExteriorOrder.neighbors_on_path p E boundary hv
     change k ≤ G.degree v at high
     change G.degree v+1 ≤ m+_ at d
     omega
-  have bound := protected_order_of_contacts p hp (List.getElem_mem (l:=p.support) t.isLt) longest E
+  have bound := protected_order_of_contacts p hp (𝔋 (l:=p.support) t.isLt) longest E
     (by change 1 < m; omega) (fun _ hv => outside hv)
     (protected_exterior_hamilton_connected p hp t longest low cap (by change m+2 ≤ k; omega))
     (by omega : 0 < u) enough rows
@@ -5776,7 +5783,7 @@ theorem protected_order_of_exterior_size (p : G.Walk a b) (hp : p.IsPath)
     (omits : (p.support.toFinsetᶜ : Finset V).Nonempty)
     {s : ℕ} (s3 : 3 ≤ s) (small : 2*s ≤ G.secondSmallestDegree)
     (room : (p.support.toFinsetᶜ : Finset V).card+s ≤ G.secondSmallestDegree+1) :
-    (s+1)*(G.secondSmallestDegree-s+2) ≤ Fintype.card V+1 := by
+    (s+1)*(G.secondSmallestDegree-s+2) ≤ 𝒜 V+1 := by
   let m := (p.support.toFinsetᶜ : Finset V).card
   let k := G.secondSmallestDegree
   let u := k+1-m
@@ -5784,11 +5791,11 @@ theorem protected_order_of_exterior_size (p : G.Walk a b) (hp : p.IsPath)
   change m+s ≤ k+1 at room
   change 2*s ≤ k at small
   change u ≤ m at enough
-  change (u+1)*m+u ≤ Fintype.card V at bound
+  change (u+1)*m+u ≤ 𝒜 V at bound
   have su : s ≤ u := by dsimp [u]; omega
   have sm : s ≤ m := by omega
   have sum : m+u=k+1 := by dsimp [u]; omega
-  change (s+1)*(k-s+2) ≤ Fintype.card V+1
+  change (s+1)*(k-s+2) ≤ 𝒜 V+1
   zify [show s ≤ k by omega] at bound sum ⊢
   have x : 0 ≤ (m:ℤ)-s := by omega
   have y : 0 ≤ (u:ℤ)-s := by omega
@@ -5809,11 +5816,11 @@ private theorem singleton_gap (p : G.Walk x y) (hp : p.IsPath) {z : V}
     (left : ∀ v∈A.getLast?, G.Adj v z) (right : ∀ v∈B.head?, G.Adj z v) :
     m ≤ J.length := by
   let q : G.Walk z z := Walk.nil
-  have dis : List.Disjoint q.support p.support := by simpa [q,List.disjoint_left] using outside
+  have dis : 𝒳 q.support p.support := by simpa [q,𝒠] using outside
   obtain ⟨a,b,r,hr,rs⟩ := splice_support p hp A J B split q (by simp [q]) dis left right
   have count := maximal r hr (by simp [rs,q])
   rw [rs,split] at count
-  simp only [q,Walk.support_nil,List.length_append,List.length_singleton] at count
+  simp only [q,Walk.support_nil,𝒻,𝓖] at count
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem first_tail (p : G.Walk x y) (hp : p.IsPath)
@@ -5824,14 +5831,14 @@ private theorem first_tail (p : G.Walk x y) (hp : p.IsPath)
     (contact : G.Adj z p.support[i.val]) : m ≤ i.val := by
   let L := p.support
   have head : (L.drop i.val).head? = some L[i.val] := by
-    simp [List.head?_drop]
+    simp [𝓇]
   have gap := singleton_gap p hp outside maximal [] (L.take i.val) (L.drop i.val)
     (by simp [L]) (by simp) (by
       intro z hz
       rw [head] at hz
       have eq : L[i.val] = z := by simpa using hz
       exact eq ▸ contact)
-  have small := List.length_take_le i.val L
+  have small := 𝓌 i.val L
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem last_tail (p : G.Walk x y) (hp : p.IsPath)
@@ -5842,15 +5849,15 @@ private theorem last_tail (p : G.Walk x y) (hp : p.IsPath)
     (contact : G.Adj p.support[i.val] z) : i.val + 1 + m ≤ p.support.length := by
   let L := p.support
   have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
-    exact (congrArg List.getLast? (List.take_succ_eq_append_getElem
-      (l := L) (i := i.val) i.isLt)).trans List.getLast?_concat
+    exact (congrArg 𝓚 (𝒯
+      (l := L) (i := i.val) i.isLt)).trans 𝒹
   have gap := singleton_gap p hp outside maximal (L.take (i.val+1)) (L.drop (i.val+1)) []
     (by simp [L]) (by
       intro z hz
       rw [last] at hz
       have eq : L[i.val] = z := by simpa using hz
       exact eq ▸ contact) (by simp)
-  simp only [L,List.length_drop] at gap
+  simp only [L,𝔟] at gap
   have hi := i.isLt
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -5868,12 +5875,12 @@ private theorem inner_gap (p : G.Walk x y) (hp : p.IsPath)
     dsimp [gap]
     omega
   have split : L = L.take (i.val+1) ++ (L.drop (i.val+1)).take gap ++ L.drop j.val := by
-    rw [←List.take_add,ij,List.take_append_drop]
+    rw [←𝔯,ij,𝒸]
   have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
-    exact (congrArg List.getLast? (List.take_succ_eq_append_getElem
-      (l := L) (i := i.val) i.isLt)).trans List.getLast?_concat
+    exact (congrArg 𝓚 (𝒯
+      (l := L) (i := i.val) i.isLt)).trans 𝒹
   have head : (L.drop j.val).head? = some L[j.val] := by
-    simp [List.head?_drop]
+    simp [𝓇]
   have bound := singleton_gap p hp outside maximal _ _ _ split (by
     intro z hz
     rw [last] at hz
@@ -5883,7 +5890,7 @@ private theorem inner_gap (p : G.Walk x y) (hp : p.IsPath)
     rw [head] at hz
     have eq : L[j.val] = z := by simpa using hz
     exact eq ▸ right)
-  have small := List.length_take_le gap (L.drop (i.val+1))
+  have small := 𝓌 gap (L.drop (i.val+1))
   omega
 variable [DecidableEq V] [Fintype V] [DecidableRel G.Adj]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
@@ -5891,24 +5898,23 @@ theorem protected_exterior_size_upper (p : G.Walk x y) (hp : p.IsPath) {z : V}
     (outside : z ∉ p.support) (all : ∀ v, v ≠ z → v ∈ p.support)
     (pos : 0 < G.degree z) {a b : V} (Q : G.Walk a b) (hQ : Q.IsPath)
     (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support → r.length ≤ Q.length) :
-    1+G.degree z+(G.degree z+1)*(Q.support.toFinsetᶜ : Finset V).card ≤ Fintype.card V := by
+    1+G.degree z+(G.degree z+1)*(Q.support.toFinsetᶜ : Finset V).card ≤ 𝒜 V := by
   classical
   let m := (Q.support.toFinsetᶜ : Finset V).card
-  have size : p.support.length+1=Fintype.card V := by
+  have size : p.support.length+1=𝒜 V := by
     have h : insert z p.support.toFinset=univ := by
       ext v
       by_cases e : v=z
       · simp [e]
       · simp [all v e]
-    have eq := congrArg Finset.card h
-    rwa [card_insert_of_notMem (by simpa using outside),
-      List.toFinset_card_of_nodup hp.support_nodup,card_univ] at eq
+    have eq := congrArg 𝕝 h
+    rwa [card_insert_of_notMem (by simpa using outside), 𝒲 hp.support_nodup,card_univ] at eq
   have mx {u v} (r : G.Walk u v) (hr : r.IsPath) (contains : z∈r.support) :
       r.support.length + m ≤ p.support.length+1 := by
     have bound := maximal r hr contains
     have total := card_add_card_compl Q.support.toFinset
-    rw [List.toFinset_card_of_nodup hQ.support_nodup] at total
-    change Q.support.length+m=Fintype.card V at total
+    rw [𝒲 hQ.support_nodup] at total
+    change Q.support.length+m=𝒜 V at total
     have := Q.length_support
     have := r.length_support
     omega
@@ -5918,7 +5924,7 @@ theorem protected_exterior_size_upper (p : G.Walk x y) (hp : p.IsPath) {z : V}
   obtain ⟨marks,e,values⟩ := vertex_positions_equiv p N onPath
   have card : marks.card = G.degree z := by
     have eq : marks.card = N.card := by
-      simpa only [Fintype.card_coe] using Fintype.card_congr e
+      simpa only [𝓏] using 𝔐 e
     exact eq.trans (G.card_neighborFinset_eq_degree z)
   let j := marks.card-1
   have hj : marks.card = j+1 := by dsimp [j]; omega
@@ -5938,13 +5944,13 @@ theorem protected_exterior_size_upper (p : G.Walk x y) (hp : p.IsPath) {z : V}
     | zero => simpa using fst
     | succ i ih =>
       have step := spread i
-      simp only [Fin.val_castSucc,Fin.val_succ,Nat.succ_mul] at ih step ⊢
+      simp only [Fin.val_castSucc,Fin.val_succ,𝔍] at ih step ⊢
       omega
   have final := lower (Fin.last j)
   simp only [Fin.val_last] at final
   change 1+G.degree z+(G.degree z+1)*m ≤ _
   rw [←card,hj]
-  rw [Nat.succ_mul]
+  rw [𝔍]
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 omit [DecidableRel G.Adj] [DecidableEq V] in
@@ -5955,45 +5961,45 @@ theorem exists_longest_through (G : SimpleGraph V) (z : V) :
   classical
   let Good (n : ℕ) := ∃ a b, ∃ Q : G.Walk a b, Q.IsPath ∧ z ∈ Q.support ∧ Q.length=n
   have base : Good 0 := ⟨z,z,.nil,by simp,by simp,rfl⟩
-  obtain ⟨a,b,Q,hQ,mem,sz⟩ := Nat.findGreatest_spec (Nat.zero_le (Fintype.card V)) base
-  obtain ⟨i,hi,eq⟩ := List.mem_iff_getElem.mp mem
+  obtain ⟨a,b,Q,hQ,mem,sz⟩ := 𝓪 (𝔤 (𝒜 V)) base
+  obtain ⟨i,hi,eq⟩ := 𝓽.mp mem
   refine ⟨a,b,Q,hQ,⟨i,hi⟩,eq,?_⟩
   intro u v r hr member
   rw [sz]
   have len := r.length_support
   have bound := hr.support_nodup.length_le_card
-  exact Nat.le_findGreatest (by omega) (show Good r.length from ⟨u,v,r,hr,member,rfl⟩)
+  exact 𝓯 (by omega) (show Good r.length from ⟨u,v,r,hr,member,rfl⟩)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem protected_size_of_traceable_deletion (z : V) (pos : 0 < G.degree z)
     {x y : {v : V | v ≠ z}} (p : (G.induce {v : V | v ≠ z}).Walk x y) (hp : p.IsHamiltonian)
     {a b : V} (Q : G.Walk a b) (hQ : Q.IsPath)
     (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support → r.length ≤ Q.length) :
-    1+G.degree z+(G.degree z+1)*(Q.support.toFinsetᶜ : Finset V).card ≤ Fintype.card V := by
+    1+G.degree z+(G.degree z+1)*(Q.support.toFinsetᶜ : Finset V).card ≤ 𝒜 V := by
   let e := Embedding.induce (G:=G) {v : V | v ≠ z}
   apply protected_exterior_size_upper (p.map e.toHom) (hp.isPath.map e.injective) _ _ pos Q hQ maximal
   · rw [Walk.support_map]
     intro h
-    obtain ⟨v,_,eq⟩ := List.mem_map.mp h
+    obtain ⟨v,_,eq⟩ := 𝓅.mp h
     exact v.property eq
   · intro v ne
     rw [Walk.support_map]
-    exact List.mem_map.mpr ⟨⟨v,ne⟩,hp.mem_support _,rfl⟩
+    exact 𝓅.mpr ⟨⟨v,ne⟩,hp.mem_support _,rfl⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem protected_size_under_base_failure (z : V) (pos : 0 < G.degree z)
     {x y : {v : V | v ≠ z}} (p : (G.induce {v : V | v ≠ z}).Walk x y) (hp : p.IsHamiltonian)
     {a b : V} (Q : G.Walk a b) (hQ : Q.IsPath)
     (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support → r.length ≤ Q.length)
     {s k : ℕ} (sk : s ≤ k) (sd : s ≤ G.degree z)
-    (failure : Fintype.card V+1 < (s+1)*(k-s+2)) :
+    (failure : 𝒜 V+1 < (s+1)*(k-s+2)) :
     (Q.support.toFinsetᶜ : Finset V).card+s ≤ k := by
   let m := (Q.support.toFinsetᶜ : Finset V).card
   have lower := protected_size_of_traceable_deletion z pos p hp Q hQ maximal
   change 1+G.degree z+(G.degree z+1)*m ≤ _ at lower
   change m+s ≤ k
   by_contra! small
-  have cmp := Nat.mul_le_mul (Nat.add_le_add_right sd 1)
+  have cmp := Nat.mul_le_mul (𝕉 sd 1)
     (show k-s+2 ≤ m+1 by omega)
-  rw [show (G.degree z+1)*(m+1) = (G.degree z+1)*m+(G.degree z+1) from Nat.mul_succ _ _] at cmp
+  rw [show (G.degree z+1)*(m+1) = (G.degree z+1)*m+(G.degree z+1) from 𝕞 _ _] at cmp
   omega
 end Graph189ExteriorGap
 end
@@ -6010,7 +6016,7 @@ theorem order_of_traceable_low_deletion (z : V)
     (nontrace : ¬ ∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian)
     {x y : {v : V | v ≠ z}} (p : (G.induce {v : V | v ≠ z}).Walk x y) (hp : p.IsHamiltonian)
     {s : ℕ} (s3 : 3 ≤ s) (small : 2*s ≤ G.secondSmallestDegree) (sd : s ≤ G.degree z) :
-    (s+1)*(G.secondSmallestDegree-s+2) ≤ Fintype.card V+1 := by
+    (s+1)*(G.secondSmallestDegree-s+2) ≤ 𝒜 V+1 := by
   classical
   by_contra! fail
   obtain ⟨a,b,Q,hQ,t,eq,maximal⟩ := exists_longest_through G z
@@ -6048,10 +6054,10 @@ theorem low_of_traceable_minimum_deletion (hk : 5 ≤ G.secondSmallestDegree)
     omega
   let inc := (Embedding.induce (G:=G) {v : V | v ≠ z}).toHom
   have gap := high_min_all_paths_gap nontrace hk cap all _ _ (p.map inc) (hp.isPath.map Subtype.val_injective)
-  rw [Walk.support_map,List.length_map,hp.length_support] at gap
-  have one : Fintype.card {v : V | v ≠ z}=Fintype.card V-1 := by
-    change Fintype.card {v : V // ¬ v=z} = _
-    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+  rw [Walk.support_map,𝓦,hp.length_support] at gap
+  have one : 𝒜 {v : V | v ≠ z}=𝒜 V-1 := by
+    change 𝒜 {v : V // ¬ v=z} = _
+    rw [𝕭, 𝕬]
   rw [one] at gap
   omega
 end Graph189ExteriorDegreeCycle
@@ -6066,21 +6072,21 @@ theorem connectivity_le_degree (z : V) : G.vertexConnectivity ≤ G.degree z := 
   classical
   let S := G.neighborFinset z
   have sz : S.card=G.degree z := G.card_neighborFinset_eq_degree z
-  have convention : G.vertexConnectivity ≤ Fintype.card V-1 := by
+  have convention : G.vertexConnectivity ≤ 𝒜 V-1 := by
     unfold vertexConnectivity
-    rw [if_neg (not_le.mpr (Fintype.one_lt_card (α:=V)))]
-    exact Nat.sInf_le ⟨univ.erase z,by simp,Or.inr (by simp)⟩
+    rw [if_neg (not_le.mpr (𝓛 (α:=V)))]
+    exact 𝕇 ⟨univ.erase z,by simp,Or.inr (by simp)⟩
   by_contra! fail
   have conn := connected_after_smaller_deletion (G:=G) S (sz ▸ fail)
   let W := {v : V | v ∉ S}
   let z' : W := ⟨z, show z ∉ G.neighborFinset z by simp⟩
-  have card : 1 < Fintype.card W := by
+  have card : 1 < 𝒜 W := by
     have same : W = ((Sᶜ : Finset V) : Set V) := by ext v; simp [W]
-    rw [Fintype.card_congr (Equiv.setCongr same)]
-    change 1 < Fintype.card (Sᶜ : Finset V)
-    rw [Fintype.card_coe,Finset.card_compl]
+    rw [𝔐 (Equiv.setCongr same)]
+    change 1 < 𝒜 (Sᶜ : Finset V)
+    rw [𝓏,𝖆]
     omega
-  let _ : Nontrivial W := Fintype.one_lt_card_iff_nontrivial.mp card
+  let _ : Nontrivial W := 𝕪.mp card
   obtain ⟨w,edge⟩ := conn.preconnected.exists_adj_of_nontrivial z'
   exact w.property ((G.mem_neighborFinset z w.val).mpr edge)
 end Graph189CutSides
@@ -6096,7 +6102,7 @@ theorem order_of_core {l d : ℕ} (three : 3 ≤ l) (conn : l ≤ G.vertexConnec
     {a : V} (C : G.Walk a a) (hC : C.IsCycle)
     (longest : ∀ b (q : G.Walk b b), q.IsCycle → q.length ≤ C.length)
     (core : Graph189ExteriorCore.Core (G.induce {v : V | v∉C.support}) d) (enough : l ≤ d) :
-    (l+1)*(G.minDegree-l+2)-1 ≤ Fintype.card V := by
+    (l+1)*(G.minDegree-l+2)-1 ≤ 𝒜 V := by
   classical
   have linked := of_minimum (G:=core.graph) core.root three (fun w => enough.trans (core.degree w))
   exact OMA.BondyK.graph189_order_of_linked (by omega) min (fun S h =>
@@ -6109,7 +6115,7 @@ theorem minimum_order (w : V) (minw : G.degree w=G.minDegree)
     (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
     {l : ℕ} (three : 3 ≤ l) (conn : l≤(completeAt G w).vertexConnectivity)
     (enough : 2*l+1 ≤ G.secondSmallestDegree) :
-    (l+1)*(G.secondSmallestDegree-l+2)-1 ≤ Fintype.card V := by
+    (l+1)*(G.secondSmallestDegree-l+2)-1 ≤ 𝒜 V := by
   classical
   let K := completeAt G w
   have mindeg := secondDegree_le_completeAt_minDegree (G:=G) w minw
@@ -6119,14 +6125,14 @@ theorem minimum_order (w : V) (minw : G.degree w=G.minDegree)
   obtain ⟨a,C,hC,mx⟩ := Graph189ExteriorDegreeCycle.exists_longest_cycle K ⟨a,R,hR⟩
   obtain ⟨core⟩ := Graph189ExteriorDegreeCycle.minimum_completion_exterior_core w minw C hC mx notTrace notH cap (by omega)
   have lower := order_of_core (G:=K) three conn (by omega) C hC mx core (by omega)
-  have cmp := Nat.mul_le_mul_left (l+1) (show G.secondSmallestDegree-l+2 ≤ K.minDegree-l+2 by omega)
+  have cmp := 𝒵 (l+1) (show G.secondSmallestDegree-l+2 ≤ K.minDegree-l+2 by omega)
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem base_order (notTrace : ¬∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian)
     (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
     {l : ℕ} (three : 3 ≤ l) (conn : l ≤ G.vertexConnectivity)
     (enough : 2*l+1 ≤ G.secondSmallestDegree) :
-    (l+1)*(G.secondSmallestDegree-l+2) ≤ Fintype.card V+1 := by
+    (l+1)*(G.secondSmallestDegree-l+2) ≤ 𝒜 V+1 := by
   classical
   obtain ⟨z,hz⟩ := G.exists_minimal_degree_vertex
   by_cases deletion : ∃ u v, ∃ p : (G.induce {v : V | v≠z}).Walk u v, p.IsHamiltonian
@@ -6200,7 +6206,7 @@ variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 theorem splice_path (p : G.Walk x y) (hp : p.IsPath)
     (A J B : List V) (split : p.support = A ++ J ++ B)
-    (q : G.Walk a b) (hq : q.IsPath) (disjoint : List.Disjoint q.support p.support)
+    (q : G.Walk a b) (hq : q.IsPath) (disjoint : 𝒳 q.support p.support)
     (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
     ∃ u v, ∃ r : G.Walk u v, r.IsPath ∧ r.support = A ++ q.support ++ B := by
   classical
@@ -6211,9 +6217,9 @@ theorem splice_path (p : G.Walk x y) (hp : p.IsPath)
   have ca := pc.left_of_append.left_of_append
   have cb := pc.right_of_append
   have qsHead : q.support.head? = some a := by
-    rw [List.head?_eq_some_head q.support_ne_nil, q.head_support]
+    rw [𝓉 q.support_ne_nil, q.head_support]
   have qsLast : q.support.getLast? = some b := by
-    rw [List.getLast?_eq_some_getLast q.support_ne_nil, q.getLast_support]
+    rw [𝓡 q.support_ne_nil, q.getLast_support]
   have first : (A++q.support).IsChain G.Adj := by
     apply ca.append q.isChain_adj_support
     intro z hz w hw
@@ -6224,21 +6230,21 @@ theorem splice_path (p : G.Walk x y) (hp : p.IsPath)
     apply first.append cb
     intro z hz w hw
     have last : (A++q.support).getLast? = some b := by
-      simp [List.getLast?_append,qsLast]
+      simp [𝒺,qsLast]
     rw [last] at hz
     have same : b=z := by simpa using hz
     exact same ▸ right w hw
   have nd : L.Nodup := by
-    refine List.Nodup.append ?_ pnd.of_append_right ?_
-    · apply List.Nodup.append pnd.of_append_left.of_append_left hq.support_nodup
-      rw [List.disjoint_left]
+    refine 𝓄 ?_ pnd.of_append_right ?_
+    · apply 𝓄 pnd.of_append_left.of_append_left hq.support_nodup
+      rw [𝒠]
       intro z hzA hzQ
-      exact List.disjoint_left.mp disjoint hzQ (by simp [hzA])
-    · rw [List.disjoint_left]
+      exact 𝒠.mp disjoint hzQ (by simp [hzA])
+    · rw [𝒠]
       intro z hz hzB
-      rcases List.mem_append.mp hz with hzA | hzQ
-      · exact List.disjoint_left.mp pnd.disjoint (by simp [hzA]) hzB
-      · exact List.disjoint_left.mp disjoint hzQ (by simp [hzB])
+      rcases 𝒭.mp hz with hzA | hzQ
+      · exact 𝒠.mp pnd.disjoint (by simp [hzA]) hzB
+      · exact 𝒠.mp disjoint hzQ (by simp [hzB])
   have hn : L≠[] := by simp [L,q.support_ne_nil]
   let r := Walk.ofSupport L hn chain
   have rs : r.support = L := Walk.support_ofSupport hn chain
@@ -6288,17 +6294,17 @@ open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} {x y : V}
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H3.lean (via LTS Wiki)
 private theorem singleton_gap (p : G.Walk x y) (hp : p.IsPath) {z : V} (off : z∉p.support)
-    (size : p.support.length+1=Fintype.card V) {m : ℕ}
-    (miss : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z∈r.support → r.support.length+m ≤ Fintype.card V)
+    (size : p.support.length+1=𝒜 V) {m : ℕ}
+    (miss : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z∈r.support → r.support.length+m ≤ 𝒜 V)
     (A J B : List V) (split : p.support=A++J++B) (left : ∀ t∈A.getLast?, G.Adj t z)
     (right : ∀ t∈B.head?, G.Adj z t) : m ≤ J.length := by
   obtain ⟨u,v,r,hr,supp⟩ := splice_path p hp A J B split (Walk.nil : G.Walk z z) (by simp)
-    (by simpa [List.disjoint_left] using off) left right
+    (by simpa [𝒠] using off) left right
   have contains : z∈r.support := by simp [supp]
   have gap := miss r hr contains
   rw [supp] at gap
   rw [split] at size
-  simp only [Walk.support_nil,List.length_append,List.length_singleton] at gap size
+  simp only [Walk.support_nil,𝒻,𝓖] at gap size
   omega
 variable [DecidableEq V] [DecidableRel G.Adj]
 end Graph189RootedSplice
@@ -6322,20 +6328,20 @@ variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
 private theorem kept_gap (p : G.Walk x y) (hp : p.IsPath) {root : V}
     (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
     (A J B : List V) (split : p.support = A ++ J ++ B) (kept : root∈A ∨ root∈B)
-    (q : G.Walk a b) (hq : q.IsPath) (dis : List.Disjoint q.support p.support)
+    (q : G.Walk a b) (hq : q.IsPath) (dis : 𝒳 q.support p.support)
     (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
     q.support.length ≤ J.length := by
   obtain ⟨u,v,r,hr,rs⟩ := splice_path p hp A J B split q hq dis left right
   have still : root∈r.support := by
     rw [rs]
-    simp only [List.mem_append]
+    simp only [𝒭]
     tauto
   have bound := longest r hr still
   have rl := r.length_support
   have pl := p.length_support
   rw [rs] at rl
   rw [split] at pl
-  simp only [List.length_append] at rl pl
+  simp only [𝒻] at rl pl
   omega
 end Graph189RootedSplice
 open SimpleGraph Finset
@@ -6483,8 +6489,8 @@ theorem walk_exits (P : V → Prop) {x y : V} (p : G.Walk x y) (hx : P x) (hy : 
   | @cons x t y e p ih =>
     by_cases ht : P t
     · obtain ⟨u,v,hu,hv,huv,hm⟩ := ih ht hy
-      exact ⟨u,v,hu,hv,huv, List.mem_cons_of_mem _ hm⟩
-    · exact ⟨x,t,hx,ht,e, List.mem_cons_of_mem _ p.start_mem_support⟩
+      exact ⟨u,v,hu,hv,huv, 𝒬 _ hm⟩
+    · exact ⟨x,t,hx,ht,e, 𝒬 _ p.start_mem_support⟩
 namespace CutSides
 variable {A B S : Finset V} (sides : CutSides G A B S)
 include sides
@@ -6518,7 +6524,7 @@ omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 theorem cross_two (hc : G.Connected) (sides : Graph189CutSides.CutSides G A B S)
     {x v j : V} (hx : x ∈ A) (hv : v ∈ B) (xj : G.Adj x j) (jv : G.Adj j v) :
     G.dist x v = 2 := by
-  have ne : x ≠ v := by rintro rfl; exact Finset.disjoint_left.mp sides.apart hx hv
+  have ne : x ≠ v := by rintro rfl; exact 𝒢.mp sides.apart hx hv
   have lo := (hc x v).one_lt_dist_of_ne_of_not_adj ne (sides.no_cross x hx v hv)
   have hi := hc.dist_triangle (u:=x) (v:=j) (w:=v)
   rw [dist_eq_one_iff_adj.mpr xj,dist_eq_one_iff_adj.mpr jv] at hi
@@ -6536,7 +6542,7 @@ lemma geodesic (hc : G.Connected) {a b : V} (p : G.Walk a b) (hp : p.length = G.
     (i j : ℕ) (hle : i ≤ j) (hj : j ≤ p.length) :
     G.dist (p.getVert i) (p.getVert j) = j - i := by
   have hseg := dist_le ((p.drop i).take (j-i))
-  rw [Walk.take_length, Walk.drop_length, Walk.drop_getVert, Nat.add_sub_of_le hle] at hseg
+  rw [Walk.take_length, Walk.drop_length, Walk.drop_getVert, 𝕗 hle] at hseg
   have hfirst := dist_le (p.take i)
   have hlast := dist_le (p.drop j)
   rw [Walk.take_length] at hfirst
@@ -6552,10 +6558,10 @@ private def evenIndicator (n : ℕ) : ℕ := if n % 2 = 0 then 1 else 0
 lemma dist_le_one_count [DecidableRel G.Adj] (hc : G.Connected) (x : V) :
     (∑ y : V, (if G.dist x y ≤ 1 then 1 else 0 : ℕ)) = G.degree x + 1 := by
   classical
-  rw [← Finset.card_filter]
-  have he : Finset.univ.filter (fun y => G.dist x y ≤ 1) = insert x (G.neighborFinset x) := by
+  rw [← 𝔒]
+  have he : 𝒦.filter (fun y => G.dist x y ≤ 1) = insert x (G.neighborFinset x) := by
     ext y
-    simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_insert,mem_neighborFinset]
+    simp only [𝒣,𝒼,true_and,𝓨,mem_neighborFinset]
     constructor
     · intro hd
       rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hd with h | h
@@ -6564,7 +6570,7 @@ lemma dist_le_one_count [DecidableRel G.Adj] (hc : G.Connected) (x : V) :
     · rintro (rfl | h)
       · simp
       · exact (dist_eq_one_iff_adj.mpr h).le
-  rw [he,Finset.card_insert_of_notMem (G.notMem_neighborFinset_self _), card_neighborFinset_eq_degree]
+  rw [he,𝒽 (G.notMem_neighborFinset_self _), card_neighborFinset_eq_degree]
 section Five
 variable (hc : G.Connected) (v : ℕ → V)
 variable (hg : ∀ i j : ℕ, i ≤ j → j ≤ 5 → G.dist (v i) (v j) = j-i)
@@ -6586,7 +6592,7 @@ omit [DecidableEq V] in
 private lemma sum_evenIndicator [DecidableRel G.Adj] (hb : ∀ x, distEven G x ≤ G.secondSmallestDegree + 1) (x : V) :
     ∑ y : V, evenIndicator (G.dist x y) ≤ G.secondSmallestDegree + 1 := by
   classical
-  simpa only [evenIndicator,distEven,Finset.card_filter,Nat.even_iff] using hb x
+  simpa only [evenIndicator,distEven,𝔒,𝓶] using hb x
 include hc hg in
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 lemma low_bad_left [DecidableRel G.Adj]
@@ -6625,12 +6631,12 @@ lemma low_bad_left [DecidableRel G.Adj]
     have h5 := hg 0 5 (by decide) (by decide)
     rw [SimpleGraph.dist_comm] at h1 h2 h3 h5
     norm_num [B,E,closedIndicator,evenIndicator,hx0,h1,h2,h3,h5]
-  have ht := Finset.sum_lt_sum (s := (Finset.univ : Finset V))
+  have ht := 𝔘 (s := (𝒦 : Finset V))
     (f := fun y => B x y + B (v 3) y + B (v 5) y) (g := fun y => E 0 y + E 1 y + E 2 y)
-    (fun y _ => hpoint y) ⟨v 0,Finset.mem_univ _,hstrict⟩
+    (fun y _ => hpoint y) ⟨v 0,𝒼 _,hstrict⟩
   have hB (a : V) : ∑ y : V, B a y = G.degree a + 1 := dist_le_one_count hc a
   have he (i : ℕ) : ∑ y : V, E i y ≤ G.secondSmallestDegree + 1 := sum_evenIndicator hb (v i)
-  simp only [Finset.sum_add_distrib,hB] at ht
+  simp only [𝓂,hB] at ht
   have he0 := he 0
   have he1 := he 1
   have he2 := he 2
@@ -6663,12 +6669,12 @@ lemma exists_bad [DecidableRel G.Adj] (hb : ∀ x, distEven G x ≤ G.secondSmal
     have h5 := hg 2 5 (by decide) (by decide)
     rw [SimpleGraph.dist_comm] at h3 h5
     norm_num [B,E,closedIndicator,evenIndicator,h0,h3,h5]
-  have ht := Finset.sum_lt_sum (s := (Finset.univ : Finset V))
+  have ht := 𝔘 (s := (𝒦 : Finset V))
     (f := fun y => B 0 y + B 5 y) (g := fun y => E 2 y + E 3 y)
-    (fun y _ => hpoint y) ⟨v 2,Finset.mem_univ _,hstrict⟩
+    (fun y _ => hpoint y) ⟨v 2,𝒼 _,hstrict⟩
   have hB (i : ℕ) : ∑ y : V, B i y = G.degree (v i) + 1 := dist_le_one_count hc (v i)
   have he (i : ℕ) : ∑ y : V, E i y ≤ G.secondSmallestDegree + 1 := sum_evenIndicator hb (v i)
-  simp only [Finset.sum_add_distrib,hB] at ht
+  simp only [𝓂,hB] at ht
   have he2 := he 2
   have he3 := he 3
   omega
@@ -6742,11 +6748,11 @@ lemma five_hits_low [Nontrivial V] [DecidableRel G.Adj] (hc : G.Connected)
       exact hyx (bad y hn h2 h3).symm
     dsimp only [B,E,I,closedIndicator,evenIndicator]
     split_ifs <;> omega
-  have ht := Finset.sum_le_sum (s := (Finset.univ : Finset V)) (fun y _ => hp y)
+  have ht := 𝓊 (s := (𝒦 : Finset V)) (fun y _ => hp y)
   have hB (i : ℕ) : ∑ y : V, B i y = G.degree (v i) + 1 := dist_le_one_count hc (v i)
   have he (i : ℕ) : ∑ y : V, E i y ≤ G.secondSmallestDegree + 1 := sum_evenIndicator hb (v i)
   have hI (a : V) : ∑ y : V, I a y = 1 := by simp [I]
-  simp only [Finset.sum_add_distrib,hB,hI] at ht
+  simp only [𝓂,hB,hI] at ht
   have he2 := he 2
   have he3 := he 3
   have hs0 := hs 0 (by decide)
@@ -6849,13 +6855,13 @@ lemma bad_right_middle (hs2 : G.degree (v 2) < G.secondSmallestDegree)
     have h4 := hg 4 5 (by decide) (by decide)
     rw [SimpleGraph.dist_comm] at hx5
     norm_num [B,E,closedIndicator,evenIndicator,h0,h1,h2,h3,h4,hx5]
-  have ht := Finset.sum_lt_sum (s := (Finset.univ : Finset V))
+  have ht := 𝔘 (s := (𝒦 : Finset V))
     (f := fun y => B (v 0) y + B (v 1) y + B (v 3) y + B x y)
     (g := fun y => E 2 y + E 3 y + E 4 y + E 5 y)
-    (fun y _ => hp y) ⟨v 5,Finset.mem_univ _,hstrict⟩
+    (fun y _ => hp y) ⟨v 5,𝒼 _,hstrict⟩
   have hB (a : V) : ∑ y : V, B a y = G.degree a + 1 := dist_le_one_count hc a
   have he (i : ℕ) : ∑ y : V, E i y ≤ G.secondSmallestDegree + 1 := sum_evenIndicator hb (v i)
-  simp only [Finset.sum_add_distrib,hB] at ht
+  simp only [𝓂,hB] at ht
   have he2 := he 2
   have he3 := he 3
   have he4 := he 4
@@ -6923,7 +6929,7 @@ lemma five_endpoints [Nontrivial V] [DecidableRel G.Adj] (hc : G.Connected)
 lemma diameter_le_five [Nontrivial V] [DecidableRel G.Adj] (hc : G.Connected)
     (hb : ∀ x, distEven G x ≤ 1 + G.secondSmallestDegree) : G.diam ≤ 5 := by
   have hb' : ∀ x, distEven G x ≤ G.secondSmallestDegree + 1 := by
-    simpa only [Nat.add_comm 1] using hb
+    simpa only [𝔁 1] using hb
   by_contra! h
   obtain ⟨a,b,hab⟩ := G.exists_dist_eq_diam
   obtain ⟨p,hp⟩ := hc.exists_walk_length_eq_dist a b
@@ -6965,7 +6971,7 @@ theorem odd_to_nonport (hc : G.Connected) (sides : Graph189CutSides.CutSides G A
     ∃ j ∈ S, G.Adj x j ∧ G.dist j v = 2 := by
   classical
   have no : G.dist x v ≠ 1 := fun h => sides.no_cross x ax v bv (dist_eq_one_iff_adj.mp h)
-  have three : G.dist x v = 3 := by rw [Nat.even_iff] at odd; omega
+  have three : G.dist x v = 3 := by rw [𝓶] at odd; omega
   obtain ⟨p,hp⟩ := (hc x v).exists_walk_length_eq_dist
   obtain ⟨j,hj,mem⟩ := sides.meets ax bv p
   have split := congrArg SimpleGraph.Walk.length (Walk.take_spec p mem)
@@ -6974,9 +6980,9 @@ theorem odd_to_nonport (hc : G.Connected) (sides : Graph189CutSides.CutSides G A
   have right := G.dist_le (p.dropUntil j mem)
   have tri := hc.dist_triangle (u:=x) (v:=j) (w:=v)
   have nz : G.dist x j ≠ 0 := fun eq =>
-    Finset.disjoint_left.mp sides.left_cut ax ((hc.dist_eq_zero_iff.mp eq).symm ▸ hj)
+    𝒢.mp sides.left_cut ax ((hc.dist_eq_zero_iff.mp eq).symm ▸ hj)
   have nz' : G.dist j v ≠ 0 := fun eq =>
-    Finset.disjoint_left.mp sides.right_cut bv ((hc.dist_eq_zero_iff.mp eq) ▸ hj)
+    𝒢.mp sides.right_cut bv ((hc.dist_eq_zero_iff.mp eq) ▸ hj)
   have none : G.dist j v ≠ 1 := fun h => np j hj (dist_eq_one_iff_adj.mp h)
   exact ⟨j,hj,dist_eq_one_iff_adj.mp (by omega),by omega⟩
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
@@ -6999,12 +7005,12 @@ private theorem dbl {k : ℕ} (s y : Finset V) (first second : V → V)
     omega
   have swap (f : V → V) : (∑ v ∈ y, (s.filter (fun i => Even (G.dist (f i) v))).card) =
       ∑ i ∈ s, (y.filter (fun v => Even (G.dist (f i) v))).card := by
-    simp only [Finset.card_eq_sum_ones, Finset.sum_filter]
-    exact Finset.sum_comm
-  have both := Finset.sum_le_sum twice
-  rw [Finset.sum_add_distrib,swap first,swap second] at both
-  have one := Finset.sum_le_sum (fun i hi => count (first i) (away i hi).1)
-  have two := Finset.sum_le_sum (fun i hi => count (second i) (away i hi).2)
+    simp only [𝔮, 𝕏]
+    exact 𝔢
+  have both := 𝓊 twice
+  rw [𝓂,swap first,swap second] at both
+  have one := 𝓊 (fun i hi => count (first i) (away i hi).1)
+  have two := 𝓊 (fun i hi => count (second i) (away i hi).2)
   simp only [sum_const,nsmul_eq_mul,Nat.cast_id] at one two both
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
@@ -7015,13 +7021,13 @@ theorem bound (hc : G.Connected) (sides : Graph189CutSides.CutSides G A B S)
     (cap : ∀ v, G.distEven v ≤ k+1) : Y.card ≤ S.card*k := by
   classical
   let g (i : V) := if i ∈ D then f i else i
-  have rdis (i : V) (hi : i ∈ S) : i ∉ Y := fun hv => Finset.disjoint_left.mp sides.right_cut (ys hv) hi
+  have rdis (i : V) (hi : i ∈ S) : i ∉ Y := fun hv => 𝒢.mp sides.right_cut (ys hv) hi
   refine dbl (G:=G) S Y id g ?_ cap ?_
   · intro i hi
     refine ⟨rdis i hi,?_⟩
     by_cases d : i ∈ D
     · simpa [g,d] using (show f i ∉ Y from fun hv =>
-        Finset.disjoint_left.mp sides.apart (reps i d).1 (ys hv))
+        𝒢.mp sides.apart (reps i d).1 (ys hv))
     · simpa [g,d] using rdis i hi
   · intro v hv
     let E := S.filter (fun i => Even (G.dist i v))
@@ -7054,7 +7060,7 @@ theorem bound (hc : G.Connected) (sides : Graph189CutSides.CutSides G A B S)
       by_cases empty : E = ∅
       · have incl : D ⊆ F := fun i hi => miss i hi (fun j hj => by simp [empty] at hj)
         have b := card_le_card incl; omega
-      · obtain ⟨j,hj⟩ := Finset.nonempty_iff_ne_empty.mpr empty
+      · obtain ⟨j,hj⟩ := 𝔣.mpr empty
         have pos := card_pos.mpr (show E.Nonempty from ⟨j,hj⟩)
         have other : j ∈ F := by
           by_cases jd : j ∈ D
@@ -7220,11 +7226,11 @@ theorem wedge_order_with_overlap (hc : G.Connected) {x y z : V} (hxy : G.Adj x y
     let N := G.neighborFinset x
     let C := G.neighborFinset y ∩ G.neighborFinset z
     let E (v : V) := univ.filter (fun w => Even (G.dist v w))
-    Fintype.card V + (k+1)*((N ∪ (G.neighborFinset y ∪ G.neighborFinset z)).card) +
+    𝒜 V + (k+1)*((N ∪ (G.neighborFinset y ∪ G.neighborFinset z)).card) +
       (C.card-((C∩N).card+1)) + ((E y∪E z)∩E x).card ≤
         3*k+2+k*(G.degree x+G.distEven x)+G.degree y+G.degree z := by
   classical
-  let E (v : V) := Finset.univ.filter (fun w => Even (G.dist v w))
+  let E (v : V) := 𝒦.filter (fun w => Even (G.dist v w))
   let X := G.neighborFinset x
   let Y := G.neighborFinset y
   let Z := G.neighborFinset z
@@ -7241,7 +7247,7 @@ theorem wedge_order_with_overlap (hc : G.Connected) {x y z : V} (hxy : G.Adj x y
     have h := hc.dist_triangle (u:=a) (v:=v) (w:=w)
     rw [dist_eq_one_iff_adj.mpr ha, dist_eq_one_iff_adj.mpr hw] at h
     have hne : G.dist a w ≠ 1 := fun hh => hn (dist_eq_one_iff_adj.mp hh)
-    exact mem_filter.mpr ⟨mem_univ _,by rw [Nat.even_iff]; omega⟩
+    exact mem_filter.mpr ⟨mem_univ _,by rw [𝓶]; omega⟩
   have scset : S \ X ⊆ E x := by
     intro v hv
     obtain ⟨hs,hn⟩ := mem_sdiff.mp hv
@@ -7251,24 +7257,24 @@ theorem wedge_order_with_overlap (hc : G.Connected) {x y z : V} (hxy : G.Adj x y
     · exact near_even x z v hxz ((memN _ _).mp hz) hna
   have ac : A.card + U.card ≤ G.distEven x + G.degree x := by
     have dj : Disjoint A (S \ X) := by
-      rw [Finset.disjoint_left]
+      rw [𝒢]
       exact fun _ ha hb => (mem_sdiff.mp ha).2 (mem_sdiff.mp hb).1
     have sub : A ∪ (S \ X) ⊆ E x := by
       intro v hv
       exact (mem_union.mp hv).elim (fun ha => (mem_sdiff.mp ha).1) (fun hb => scset hb)
     have h := card_le_card sub
     rw [card_union_of_disjoint dj] at h
-    have hc1 := Finset.card_sdiff_add_card_inter S X
-    have hc2 := Finset.card_union_add_card_inter X S
-    rw [Finset.inter_comm S X] at hc1
+    have hc1 := 𝒨 S X
+    have hc2 := 𝒿 X S
+    rw [𝕼 S X] at hc1
     have hd : X.card = G.degree x := G.card_neighborFinset_eq_degree x
     change _ ≤ G.distEven x at h
     change _ + (X ∪ S).card ≤ _
     omega
   have qc : Q.card + G.degree y + G.degree z = U.card + C.card := by
-    have h1 := Finset.card_sdiff_add_card_inter X S
-    have h2 := Finset.card_union_add_card_inter X S
-    have h3 := Finset.card_union_add_card_inter Y Z
+    have h1 := 𝒨 X S
+    have h2 := 𝒿 X S
+    have h3 := 𝒿 Y Z
     have hy : Y.card = G.degree y := G.card_neighborFinset_eq_degree y
     have hz : Z.card = G.degree z := G.card_neighborFinset_eq_degree z
     change S.card+C.card=Y.card+Z.card at h3
@@ -7305,17 +7311,17 @@ theorem wedge_order_with_overlap (hc : G.Connected) {x y z : V} (hxy : G.Adj x y
           have hlu := hc.dist_triangle (u := b) (v := a) (w := v)
           rw [dist_eq_one_iff_adj.mpr hab,dist_eq_one_iff_adj.mpr hav] at hlu
           have hlo := hc.dist_triangle (u := x) (v := b) (w := v)
-          exact mem_filter.mpr ⟨mem_univ _,by rw [Nat.even_iff]; omega⟩
+          exact mem_filter.mpr ⟨mem_univ _,by rw [𝓶]; omega⟩
       have hnb : b ∉ row a := by intro h; have := (mem_filter.mp h).2.2; omega
       have hsize := (card_le_card hs).trans (ecap b)
-      rw [Finset.card_insert_of_notMem hnb] at hsize
+      rw [𝒽 hnb] at hsize
       omega
-    · simp [Finset.not_nonempty_iff_eq_empty.mp hn]
+    · simp [𝔙.mp hn]
   have tr : T ⊆ A.biUnion row := by
     intro w hw
     obtain ⟨hx,hy,hz,ho⟩ := (mem_filter.mp hw).2
     obtain ⟨a,ha,haw⟩ := predecessor (G := G) (x := x) (z := w) (j := G.dist x w-1) (by omega)
-    have he : Even (G.dist x a) := by rw [Nat.even_iff] at ho ⊢; omega
+    have he : Even (G.dist x a) := by rw [𝓶] at ho ⊢; omega
     have naux (v : V) (hf : 3 ≤ G.dist v w) (hh : G.Adj v a) : False := by
       have ht := hc.dist_triangle (u := v) (v := a) (w := w)
       rw [dist_eq_one_iff_adj.mpr hh,dist_eq_one_iff_adj.mpr haw] at ht
@@ -7329,9 +7335,9 @@ theorem wedge_order_with_overlap (hc : G.Connected) {x y z : V} (hxy : G.Adj x y
       mem_filter.mpr ⟨hw,haw,by omega⟩⟩
   have tc : T.card ≤ k*A.card := calc
     T.card ≤ (A.biUnion row).card := card_le_card tr
-    _ ≤ ∑ a ∈ A, (row a).card := Finset.card_biUnion_le
-    _ ≤ ∑ _a ∈ A, k := Finset.sum_le_sum fun a _ => rcap a
-    _ = _ := by simp [Nat.mul_comm]
+    _ ≤ ∑ a ∈ A, (row a).card := 𝖇
+    _ ≤ ∑ _a ∈ A, k := 𝓊 fun a _ => rcap a
+    _ = _ := by simp [𝔜]
   have all : univ ⊆ (((E y ∪ E z) ∪ E x) ∪ I) ∪ T := by
     intro v _
     by_cases ey : Even (G.dist y v)
@@ -7349,31 +7355,31 @@ theorem wedge_order_with_overlap (hc : G.Connected) {x y z : V} (hxy : G.Adj x y
     rw [dist_eq_one_iff_adj.mpr hxz] at z1
     rw [dist_eq_one_iff_adj.mpr hxz.symm] at z2
     have ox := ex
-    rw [Nat.even_iff] at ox ey ez
+    rw [𝓶] at ox ey ez
     by_cases hl : 3 ≤ G.dist x v
     · exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _,hl,by omega,by omega,ex⟩)
     · have nx (a : V) (h : G.dist a v = 1) := (memN a v).mpr (dist_eq_one_iff_adj.mp h)
       exact mem_union_left _ (mem_union_right _ (mem_inter.mpr ⟨mem_inter.mpr ⟨nx y (by omega),nx z (by omega)⟩,nx x (by omega)⟩))
   have count := card_le_card all
   rw [card_univ] at count
-  have h1 := Finset.card_union_add_card_inter (E y) (E z)
-  have h2 := Finset.card_union_add_card_inter (E y ∪ E z) (E x)
-  have h3 := Finset.card_union_le ((E y ∪ E z) ∪ E x) I
-  have h4 := Finset.card_union_le (((E y ∪ E z) ∪ E x) ∪ I) T
+  have h1 := 𝒿 (E y) (E z)
+  have h2 := 𝒿 (E y ∪ E z) (E x)
+  have h3 := 𝓹 ((E y ∪ E z) ∪ E x) I
+  have h4 := 𝓹 (((E y ∪ E z) ∪ E x) ∪ I) T
   have h5 := card_le_card qs
   have ecx := ecap x
   have ecy := ecap y
   have ecz := ecap z
-  have hh : Fintype.card V + Q.card + (C.card-(I.card+1)) + ((E y∪E z)∩E x).card ≤ 3*k+2+C.card + k*A.card := by omega
-  have hm := Nat.mul_le_mul_left k ac
-  rw [Nat.mul_add, Nat.add_comm (G.distEven x) (G.degree x)] at hm
-  change Fintype.card V + (k+1)*U.card + (C.card-(I.card+1)) + ((E y∪E z)∩E x).card ≤ _
-  rw [Nat.add_mul, Nat.one_mul]
+  have hh : 𝒜 V + Q.card + (C.card-(I.card+1)) + ((E y∪E z)∩E x).card ≤ 3*k+2+C.card + k*A.card := by omega
+  have hm := 𝒵 k ac
+  rw [𝔥, 𝔁 (G.distEven x) (G.degree x)] at hm
+  change 𝒜 V + (k+1)*U.card + (C.card-(I.card+1)) + ((E y∪E z)∩E x).card ≤ _
+  rw [𝔦, 𝕈]
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 theorem wedge_order (hc : G.Connected) {x y z : V} (hxy : G.Adj x y) (hxz : G.Adj x z)
     (_hyz : ¬G.Adj y z) {k : ℕ} (cap : ∀ v, G.distEven v ≤ k+1) :
-    Fintype.card V + (k+1) * ((G.neighborFinset x ∪
+    𝒜 V + (k+1) * ((G.neighborFinset x ∪
         (G.neighborFinset y ∪ G.neighborFinset z)).card) ≤
         3*k+2 + k*(G.degree x + G.distEven x) + G.degree y + G.degree z := by
   have bound := wedge_order_with_overlap hc hxy hxz _hyz cap
@@ -7416,7 +7422,7 @@ noncomputable def highThird (G : SimpleGraph V) [DecidableRel G.Adj] (x : V) : F
 theorem cover_of_high (hc : G.Connected)
     (cap : ∀ v, G.distEven v ≤ 1 + G.secondSmallestDegree)
     (x : V) (hx : G.secondSmallestDegree ≤ G.degree x) :
-    Fintype.card V ≤ G.degree x + G.secondSmallestDegree + 2 + (highThird G x).card := by
+    𝒜 V ≤ G.degree x + G.secondSmallestDegree + 2 + (highThird G x).card := by
   classical
   obtain ⟨z,hz⟩ := G.exists_minimal_degree_vertex
   have high (y : V) (hy : y ≠ z) : G.secondSmallestDegree ≤ G.degree y := by
@@ -7424,7 +7430,7 @@ theorem cover_of_high (hc : G.Connected)
     · exact h
     · exact h.trans (hz ▸ G.minDegree_le_degree y)
   have cap' (v : V) : G.distEven v ≤ G.secondSmallestDegree + 1 := by
-    simpa only [Nat.add_comm 1] using cap v
+    simpa only [𝔁 1] using cap v
   let E := univ.filter (fun y => Even (G.dist x y))
   let A := G.neighborFinset x
   let C := highThird G x
@@ -7446,22 +7452,22 @@ theorem cover_of_high (hc : G.Connected)
       · exact (not_lt_of_ge hx) h
       · exact (not_lt_of_ge (high y hz')) h
     have hne1 : G.dist x y ≠ 1 := fun h => hadj (dist_eq_one_iff_adj.mp h)
-    rw [Nat.even_iff] at he
+    rw [𝓶] at he
     exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _, by omega, high y hz'⟩)
   have h1 := card_le_card cover
-  have h2 := Finset.card_insert_le z (A ∪ E ∪ C)
-  have h3 := Finset.card_union_le (A ∪ E) C
-  have h4 := Finset.card_union_le A E
+  have h2 := 𝖀 z (A ∪ E ∪ C)
+  have h3 := 𝓹 (A ∪ E) C
+  have h4 := 𝓹 A E
   have hE : E.card ≤ 1 + G.secondSmallestDegree := cap x
   have hA : A.card = G.degree x := G.card_neighborFinset_eq_degree x
-  change Fintype.card V ≤ (insert z (A ∪ E ∪ C)).card at h1
-  change Fintype.card V ≤ G.degree x + G.secondSmallestDegree + 2 + C.card
+  change 𝒜 V ≤ (insert z (A ∪ E ∪ C)).card at h1
+  change 𝒜 V ≤ G.degree x + G.secondSmallestDegree + 2 + C.card
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 theorem card_highThird_at_max (hc : G.Connected)
     (hcap : (univ.image (distEven G)).max' (by simp) ≤ 1 + G.secondSmallestDegree)
     (x : V) (hx : G.degree x = G.maxDegree) :
-    Fintype.card V - G.maxDegree - G.secondSmallestDegree - 2 ≤ (highThird G x).card := by
+    𝒜 V - G.maxDegree - G.secondSmallestDegree - 2 ≤ (highThird G x).card := by
   classical
   have cap (v : V) : G.distEven v ≤ 1 + G.secondSmallestDegree :=
     (le_max' _ _ (mem_image_of_mem _ (mem_univ v))).trans hcap
@@ -7488,7 +7494,7 @@ theorem union_lower {a b c : V} (hab : G.Adj b a) (hbc : G.Adj b c)
   let S := G.neighborFinset a ∪ G.neighborFinset c
   have ha : a ∉ S := by
     intro h
-    rcases Finset.mem_union.mp h with h|h
+    rcases 𝒶.mp h with h|h
     · exact G.loopless.irrefl a ((G.mem_neighborFinset _ _).mp h)
     · exact hac ((G.mem_neighborFinset _ _).mp h).symm
   have hc : c ∉ S := by simp [S, G.mem_neighborFinset, hac]
@@ -7511,7 +7517,7 @@ theorem union_lower {a b c : V} (hab : G.Adj b a) (hbc : G.Adj b c)
 theorem geodesic_degree_width (hc : G.Connected) {x i j y : V}
     (hxi : G.Adj x i) (hij : G.Adj i j) (hjy : G.Adj j y) (hxy : G.dist x y = 3)
     {k : ℕ} (cap : ∀ v, G.distEven v ≤ k+1) :
-    2 * Fintype.card V + k*(G.degree x + G.degree y) ≤
+    2 * 𝒜 V + k*(G.degree x + G.degree y) ≤
       4*k + 2*k*k + (k+1)*((G.neighborFinset x ∩ G.neighborFinset j).card +
            (G.neighborFinset y ∩ G.neighborFinset i).card) := by
   have dx := hc.dist_triangle (u:=x) (v:=i) (w:=y)
@@ -7530,10 +7536,10 @@ theorem geodesic_degree_width (hc : G.Connected) {x i j y : V}
   have hyi : y ≠ i := by rintro rfl; simp at dx
   have w₁ := Graph189WedgeOrder.wedge_order hc hxi.symm hij nxj cap
   have w₂ := Graph189WedgeOrder.wedge_order hc hjy hij.symm nyi cap
-  have u₁ := Nat.mul_le_mul_left (k+1) (union_lower hxi.symm hij hxj nxj)
-  have u₂ := Nat.mul_le_mul_left (k+1) (union_lower hjy hij.symm hyi nyi)
-  have e₁ := Nat.mul_le_mul_left k (cap i)
-  have e₂ := Nat.mul_le_mul_left k (cap j)
+  have u₁ := 𝒵 (k+1) (union_lower hxi.symm hij hxj nxj)
+  have u₂ := 𝒵 (k+1) (union_lower hjy hij.symm hyi nyi)
+  have e₁ := 𝒵 k (cap i)
+  have e₂ := 𝒵 k (cap j)
   nlinarith only [w₁,w₂,u₁,u₂,e₁,e₂]
 end Graph189RetainedWidth
 end
@@ -7565,7 +7571,7 @@ theorem cancel {G : SimpleGraph V} [DecidableRel G.Adj] (A B C : Finset V) (k w 
   rw [sum_add_distrib] at h r
   rw [←switch A C (fun a y => G.dist a y = 2), ←switch B C G.Adj] at h
   rw [←switch A B (fun a b => G.dist a b ≤ 2)] at c
-  simpa [Nat.mul_comm] using (show C.card * w ≤ A.card * k by
+  simpa [𝔜] using (show C.card * w ≤ A.card * k by
     simp only [sum_const, smul_eq_mul] at h r
     omega)
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -7604,7 +7610,7 @@ theorem column (hc : G.Connected) (x b u : V) (C : Finset V) {k : ℕ}
   have one := dist_eq_one_iff_adj.mpr pred₁
   have ub := dist_eq_one_iff_adj.mpr pred₂
   have dd : Disjoint D E := by
-    rw [Finset.disjoint_left]
+    rw [𝒢]
     intro v hv hy
     have h₁ := near _ (mem_filter.mp hv).1
     have h₂ := layer _ (mem_filter.mp hy).1
@@ -7657,7 +7663,7 @@ theorem row_bound_with_deficit (hc : G.Connected) (x a : V) (B C : Finset V) {k 
   have ad (v : V) (h : v ∈ N.erase a) : G.dist x v = 1 :=
     near _ (mem_filter.mp (mem_erase.mp h).2).1
   have disj : Disjoint (N.erase a) Q := by
-    rw [Finset.disjoint_left]
+    rw [𝒢]
     intro v hv hq
     have := ad _ hv
     have := bd _ hq
@@ -7697,13 +7703,13 @@ theorem row_bound_with_deficit (hc : G.Connected) (x a : V) (B C : Finset V) {k 
   have cA : A.card = G.degree x := G.card_neighborFinset_eq_degree x
   have qd : Q.card + (G.degree x-G.degree a) ≤ D.card := by omega
   have dp : Disjoint D P := by
-    rw [Finset.disjoint_left]
+    rw [𝒢]
     intro v hv hp
     have h₁ := near _ (mem_filter.mp hv).1
     have h₂ := hB _ (mem_filter.mp (mem_filter.mp hp).1).1
     omega
   have dy : Disjoint (D ∪ P) Y := by
-    rw [Finset.disjoint_left]
+    rw [𝒢]
     intro v hp hy
     have h₃ := hC _ (mem_filter.mp hy).1
     rcases mem_union.mp hp with hv|hv
@@ -7754,7 +7760,7 @@ theorem geodesic_cost (hc : G.Connected) (x i j y : V) (B : Finset V)
       (G.neighborFinset y ∩ G.neighborFinset i).card ≤
         ((G.neighborFinset x).filter (fun a => G.dist a y = 2)).card +
           (B.filter (fun b => G.Adj b y)).card := by
-  apply Nat.add_le_add
+  apply 𝔫
   · apply card_le_card
     intro a ha
     obtain ⟨hxa,hja⟩ := mem_inter.mp ha
@@ -7805,18 +7811,18 @@ private theorem width_le {n k d t : ℕ}
   apply Nat.le_of_lt_succ
   apply (Nat.div_lt_iff_lt_mul (by omega : 0 < k+1)).mpr
   have hsub : 2*n+k*d-(4*k+k*k) ≤ (k+1)*t := by omega
-  rw [Nat.succ_mul t (k+1), Nat.mul_comm t (k+1)]
+  rw [𝔍 t (k+1), 𝔜 t (k+1)]
   omega
 variable [Fintype V] [DecidableEq V] [Nontrivial V] [DecidableRel G.Adj]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 theorem root_width_bound (hc : G.Connected)
     (hcap : (univ.image (distEven G)).max' (by simp) ≤ 1+G.secondSmallestDegree) :
-    width (Fintype.card V) G.secondSmallestDegree G.maxDegree *
-      (Fintype.card V - G.maxDegree - G.secondSmallestDegree - 2) ≤
+    width (𝒜 V) G.secondSmallestDegree G.maxDegree *
+      (𝒜 V - G.maxDegree - G.secondSmallestDegree - 2) ≤
         G.secondSmallestDegree * G.maxDegree := by
   classical
   let k := G.secondSmallestDegree
-  let n := Fintype.card V
+  let n := 𝒜 V
   obtain ⟨x,hx⟩ := G.exists_maximal_degree_vertex
   let B := univ.filter (fun b => G.dist x b = 2)
   let C := Graph189HighThirdLayer.highThird G x
@@ -7828,7 +7834,7 @@ theorem root_width_bound (hc : G.Connected)
     · exact hq.trans (hmax q)
   have cap (a : V) : G.distEven a ≤ k+1 := by
     have hh := (le_max' _ _ (mem_image_of_mem (distEven G) (mem_univ a))).trans hcap
-    simpa [k,Nat.add_comm] using hh
+    simpa [k,𝔁] using hh
   have hB (b : V) (hb : b ∈ B) : G.dist x b = 2 := (mem_filter.mp hb).2
   have pred (b : V) (hb : b ∈ B) : ∃ i, G.Adj x i ∧ G.Adj i b := by
     obtain ⟨i,hi,hb'⟩ := predecessor (j := 1) (hB b hb)
@@ -7842,7 +7848,7 @@ theorem root_width_bound (hc : G.Connected)
     have hxi := dist_eq_one_iff_adj.mp hi
     have hw := Graph189RetainedWidth.geodesic_degree_width hc hxi hij hjy (hC y hy) cap
     have hky : k ≤ G.degree y := (mem_filter.mp hy).2.2
-    have hdeg := Nat.mul_le_mul_left k hky
+    have hdeg := 𝒵 k hky
     apply le_trans _ (Graph189ColumnCancel.geodesic_cost hc x i j y B
       (fun b hb => mem_filter.mpr ⟨mem_univ b,hb⟩) hxi hij hjy (hC y hy))
     apply width_le
@@ -7852,7 +7858,7 @@ theorem root_width_bound (hc : G.Connected)
   have layer := Graph189HighThirdLayer.card_highThird_at_max hc hcap x hx.symm
   change n - G.maxDegree - k - 2 ≤ C.card at layer
   rw [hx] at layer ⊢
-  exact (Nat.mul_le_mul_left (width n k (G.degree x)) layer).trans pay
+  exact (𝒵 (width n k (G.degree x)) layer).trans pay
 end Graph189RootWidth
 end
 section
@@ -7862,7 +7868,7 @@ open scoped BigOperators
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 theorem bad_wedge_of_successors (u : V) (W : Finset V) (succ : V → V)
-    (hn : W.Nonempty) (inj : Set.InjOn succ (↑W : Set V))
+    (hn : W.Nonempty) (inj : 𝓓 succ (↑W : Set V))
     (touch : ∀ w ∈ W, G.Adj u w)
     (miss : ∀ w ∈ W, succ w ≠ u ∧ ¬G.Adj u (succ w))
     (indep : ∀ a ∈ W, ∀ b ∈ W, ¬G.Adj (succ a) (succ b))
@@ -7880,11 +7886,11 @@ theorem bad_wedge_of_successors (u : V) (W : Finset V) (succ : V → V)
     let D := C \ (A ∪ B)
     have hu : D ∪ (A ∪ B) = (A ∪ C) ∪ B := by ext a; simp [D]; tauto
     have dis : Disjoint D (A ∪ B) := by
-      rw [Finset.disjoint_left]
-      exact fun _ h => (Finset.mem_sdiff.mp h).2
-    have join := Finset.card_union_of_disjoint dis
+      rw [𝒢]
+      exact fun _ h => (𝒤.mp h).2
+    have join := 𝒧 dis
     rw [hu] at join
-    have oi := Finset.card_union_add_card_inter A B
+    have oi := 𝒿 A B
     have ah : A.card = G.degree u := G.card_neighborFinset_eq_degree u
     have bh : B.card = G.degree (succ w) := G.card_neighborFinset_eq_degree _
     have localbound := hall w hw
@@ -7892,45 +7898,45 @@ theorem bad_wedge_of_successors (u : V) (W : Finset V) (succ : V → V)
     have bound : D.card ≤ (A ∩ B).card := by omega
     have hsub : insert u ((U.filter fun v => G.Adj w v)) ⊆ D := by
       intro v hv
-      rcases Finset.mem_insert.mp hv with rfl | hv
-      · apply Finset.mem_sdiff.mpr
+      rcases 𝓨.mp hv with rfl | hv
+      · apply 𝒤.mpr
         refine ⟨(G.mem_neighborFinset _ _).mpr (touch w hw).symm,?_⟩
         intro hum
-        rcases Finset.mem_union.mp hum with ha | hb
+        rcases 𝒶.mp hum with ha | hb
         · exact ((G.mem_neighborFinset _ _).mp ha).ne rfl
         · exact (miss _ hw).2 ((G.mem_neighborFinset _ _).mp hb).symm
-      · obtain ⟨hvU,hvA⟩ := Finset.mem_filter.mp hv
-        obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp hvU
-        apply Finset.mem_sdiff.mpr
+      · obtain ⟨hvU,hvA⟩ := 𝒣.mp hv
+        obtain ⟨b,hb,rfl⟩ := 𝒞.mp hvU
+        apply 𝒤.mpr
         refine ⟨(G.mem_neighborFinset _ _).mpr hvA,?_⟩
         intro h
-        rcases Finset.mem_union.mp h with ha | hB
+        rcases 𝒶.mp h with ha | hB
         · exact (miss _ hb).2 ((G.mem_neighborFinset _ _).mp ha)
         · exact (indep _ hw _ hb) ((G.mem_neighborFinset _ _).mp hB)
     have hout : u ∉ (U.filter fun v => G.Adj w v) := by
       intro hu
-      obtain ⟨b,hb,he⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hu).1
+      obtain ⟨b,hb,he⟩ := 𝒞.mp (𝒣.mp hu).1
       exact (miss _ hb).1 he
-    have small := Finset.card_le_card hsub
-    rw [Finset.card_insert_of_notMem hout] at small
+    have small := 𝒥 hsub
+    rw [𝒽 hout] at small
     have other : A ∩ B ⊆ (W.filter fun v => G.Adj v (succ w)) := by
       intro v hv
-      obtain ⟨h₁,h₂⟩ := Finset.mem_inter.mp hv
+      obtain ⟨h₁,h₂⟩ := 𝒪.mp hv
       have e₁ := (G.mem_neighborFinset _ _).mp h₁
       have e₂ := (G.mem_neighborFinset _ _).mp h₂
-      exact Finset.mem_filter.mpr ⟨common _ hw v e₁ e₂,e₂.symm⟩
-    exact small.trans (bound.trans (Finset.card_le_card other))
-  have rows := Finset.sum_le_sum row
+      exact 𝒣.mpr ⟨common _ hw v e₁ e₂,e₂.symm⟩
+    exact small.trans (bound.trans (𝒥 other))
+  have rows := 𝓊 row
   have dbl : (∑ w ∈ W, (U.filter fun v => G.Adj w v).card) =
       ∑ v ∈ U, (W.filter fun w => G.Adj w v).card := by
     classical
-    simp only [Finset.card_eq_sum_ones, Finset.sum_filter]
-    exact Finset.sum_comm
+    simp only [𝔮, 𝕏]
+    exact 𝔢
   have im : (∑ v ∈ U, ((W.filter fun w => G.Adj w v)).card) =
-      ∑ w ∈ W, ((W.filter fun v => G.Adj v (succ w))).card := Finset.sum_image inj
+      ∑ w ∈ W, ((W.filter fun v => G.Adj v (succ w))).card := 𝕴 inj
   rw [im] at dbl
-  rw [Finset.sum_add_distrib] at rows
-  simp only [Finset.sum_const, smul_eq_mul, mul_one] at rows
+  rw [𝓂] at rows
+  simp only [𝔈, smul_eq_mul, mul_one] at rows
   have pos := hn.card_pos
   omega
 end Graph189RootedOreCount
@@ -7945,7 +7951,7 @@ private theorem bound_list {v : V} (P : G.Walk z v)
     (L : List V) (h : L.head? = some z) (hc : L.IsChain G.Adj) (hn : L.Nodup) :
     L.length ≤ P.support.length := by
   have ne : L ≠ [] := by rintro rfl; simp at h
-  have he : L.head ne = z := by simpa [List.head?_eq_some_head ne] using h
+  have he : L.head ne = z := by simpa [𝓉 ne] using h
   subst z
   let Q := Walk.ofSupport L ne hc
   have qs : Q.support = L := Walk.support_ofSupport _ _
@@ -7959,16 +7965,16 @@ private theorem bound_list {v : V} (P : G.Walk z v)
 private def pos (L : List V) (i : ℕ) (d : V) : V := L[i]?.getD d
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 private theorem pos_eq (L : List V) (i : ℕ) (hi : i < L.length) (d : V) : pos L i d = L[i] := by
-  simp [pos,List.getElem?_eq_getElem hi]
+  simp [pos,𝓜 hi]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 private theorem take_last (L : List V) (i : ℕ) (hi : i < L.length) (d : V) :
     (L.take (i+1)).getLast? = some (pos L i d) := by
-  rw [List.getLast?_take, pos_eq _ _ hi _]
-  simp [List.getElem?_eq_getElem hi]
+  rw [ā, pos_eq _ _ hi _]
+  simp [𝓜 hi]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 private theorem drop_head (L : List V) (i : ℕ) (hi : i < L.length) (d : V) :
     (L.drop i).head? = some (pos L i d) := by
-  rw [List.head?_drop, pos_eq _ _ hi _, List.getElem?_eq_getElem hi]
+  rw [𝓇, pos_eq _ _ hi _, 𝓜 hi]
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 private theorem bridge {A B : List V} {a b : V} (ca : A.IsChain G.Adj) (cb : B.IsChain G.Adj)
     (ha : A.getLast? = some a) (hb : B.head? = some b) (e : G.Adj a b) :
@@ -7984,7 +7990,7 @@ private theorem insert_chain {L : List V} (hL : L.IsChain G.Adj) (i : ℕ) (hi :
   have pre := bridge (hL.take _) hX (take_last L i hi d) hx left
   apply pre.append (hL.drop _)
   intro a ha b hb
-  have last : (L.take (i+1) ++ X).getLast? = some y := by simp [List.getLast?_append,hy]
+  have last : (L.take (i+1) ++ X).getLast? = some y := by simp [𝒺,hy]
   rw [last] at ha
   have eq : a = y := by simpa using ha.symm
   subst a
@@ -7992,7 +7998,7 @@ private theorem insert_chain {L : List V} (hL : L.IsChain G.Adj) (i : ℕ) (hi :
   · rw [drop_head L _ hs d] at hb
     have eq : b = pos L (i+1) d := by simpa using hb.symm
     exact eq ▸ right hs
-  · have emp : L.drop (i+1) = [] := by simp [List.drop_eq_nil_iff.mpr (by omega : L.length ≤ i+1)]
+  · have emp : L.drop (i+1) = [] := by simp [Ċ.mpr (by omega : L.length ≤ i+1)]
     simp [emp] at hb
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 private theorem forbid_insert {L : List V} (head : L.head? = some z) (chain : L.IsChain G.Adj)
@@ -8002,17 +8008,17 @@ private theorem forbid_insert {L : List V} (head : L.head? = some z) (chain : L.
     (left : G.Adj (pos L i z) x) (right : i+1 < L.length → G.Adj y (pos L (i+1) z)) : False := by
   let A := L.take (i+1)
   let B := L.drop (i+1)
-  have split : A ++ B = L := List.take_append_drop _ _
+  have split : A ++ B = L := 𝒸 _ _
   have perm : ((A ++ X) ++ B).Perm (X ++ L) := by
-    rw [← split, ← List.append_assoc]
-    exact List.perm_append_comm.append_right _
-  have n := perm.nodup_iff.mpr (List.nodup_append'.mpr ⟨hn,nodup,dis⟩)
-  have hd : ((A ++ X) ++ B).head? = some z := by simp [A,List.head?_append,List.head?_take,head]
+    rw [← split, ← 𝓙]
+    exact 𝔾.append_right _
+  have n := perm.nodup_iff.mpr (𝔔.mpr ⟨hn,nodup,dis⟩)
+  have hd : ((A ++ X) ++ B).head? = some z := by simp [A,𝓀,𝔧,head]
   have le := maximal _ hd (insert_chain chain i hi X x y hX hx hy z left right) n
   have equal := perm.length_eq
   have nx : 0 < X.length := by cases X <;> simp_all
   rw [equal] at le
-  simp only [List.length_append] at le
+  simp only [𝒻] at le
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 private theorem forbid_cross {L : List V} (head : L.head? = some z) (chain : L.IsChain G.Adj)
@@ -8024,42 +8030,41 @@ private theorem forbid_cross {L : List V} (head : L.head? = some z) (chain : L.I
   let B := (L.take (j+1)).drop (i+1)
   let C := L.drop (j+1)
   have ab : A ++ B = L.take (j+1) := by
-    have h := List.take_append_drop (i+1) (L.take (j+1))
-    simpa [A,B,List.take_take,Nat.min_eq_left (by omega : i+1 ≤ j+1)] using h
-  have split : (A ++ B) ++ C = L := by rw [ab]; exact List.take_append_drop _ _
-  have blen : (L.take (j+1)).length = j+1 := by simp [Nat.min_eq_left (by omega : j+1 ≤ L.length)]
+    have h := 𝒸 (i+1) (L.take (j+1))
+    simpa [A,B,𝖊,𝕜 (by omega : i+1 ≤ j+1)] using h
+  have split : (A ++ B) ++ C = L := by rw [ab]; exact 𝒸 _ _
+  have blen : (L.take (j+1)).length = j+1 := by simp [𝕜 (by omega : j+1 ≤ L.length)]
   have bst : B.head? = some (pos L (i+1) z) := by
-    simp [B,List.head?_drop,show i+1 < j+1 by omega,
-      List.getElem?_eq_getElem (by omega : i+1 < L.length),pos_eq _ _ (by omega : i+1 < L.length) _]
+    simp [B,𝓇,show i+1 < j+1 by omega, 𝓜 (by omega : i+1 < L.length),pos_eq _ _ (by omega : i+1 < L.length) _]
   have ben : B.getLast? = some (pos L j z) := by
     dsimp only [B]
-    rw [List.getLast?_drop,if_neg (by rw [blen]; omega)]
+    rw [Ć,if_neg (by rw [blen]; omega)]
     exact take_last L _ (by omega) _
-  have br := List.isChain_reverse.mpr (((chain.take (j+1)).drop (i+1)).imp fun _ _ h => h.symm)
-  have c1 := bridge (chain.take (i+1)) (List.isChain_singleton u) (take_last L i (by omega) z) (by simp) left
+  have br := 𝓈.mpr (((chain.take (j+1)).drop (i+1)).imp fun _ _ h => h.symm)
+  have c1 := bridge (chain.take (i+1)) (𝔌 u) (take_last L i (by omega) z) (by simp) left
   have c2 : ((A ++ [u]) ++ B.reverse).IsChain G.Adj := by
     apply bridge c1 br (a := u) (b := pos L j z) (by simp) (by simpa using ben) mid
   have c3 : (((A ++ [u]) ++ B.reverse) ++ C).IsChain G.Adj := by
     apply bridge c2 (chain.drop _) (a := pos L (i+1) z) (b := pos L (j+1) z) _ (drop_head L _ hj z) chord
-    rw [List.getLast?_append,List.getLast?_reverse,bst]
+    rw [𝒺,𝒾,bst]
     rfl
   have p1 : ((A ++ [u]) ++ B.reverse).Perm ([u] ++ (A ++ B)) := by
-    exact (List.perm_append_comm.append_right B.reverse).trans
+    exact (𝔾.append_right B.reverse).trans
       ((B.reverse_perm.append_left ([u] ++ A)).trans (by simp))
   have perm : (((A ++ [u]) ++ B.reverse) ++ C).Perm (u :: L) := by
-    rw [← split]; simpa [List.append_assoc] using p1.append_right C
-  have n := perm.nodup_iff.mpr (List.nodup_cons.mpr ⟨outside,nodup⟩)
-  have hd : (((A ++ [u]) ++ B.reverse) ++ C).head? = some z := by simp [A,List.head?_append,List.head?_take,head]
+    rw [← split]; simpa [𝓙] using p1.append_right C
+  have n := perm.nodup_iff.mpr (𝒷.mpr ⟨outside,nodup⟩)
+  have hd : (((A ++ [u]) ++ B.reverse) ++ C).head? = some z := by simp [A,𝓀,𝔧,head]
   have le := maximal _ hd c3 n
   have equal := perm.length_eq
   rw [equal] at le
-  simp only [List.length_cons] at le
+  simp only [𝔡] at le
   omega
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 theorem successors_of_rooted_longest {v : V} (P : G.Walk z v) (hp : P.IsPath)
     (longest : ∀ {b} (Q : G.Walk z b), Q.IsPath → Q.length ≤ P.length)
     (outside : u ∉ P.support) (touches : ∃ w ∈ P.support, G.Adj u w) :
-    ∃ (W : Finset V) (succ : V → V), W.Nonempty ∧ Set.InjOn succ (↑W : Set V) ∧
+    ∃ (W : Finset V) (succ : V → V), W.Nonempty ∧ 𝓓 succ (↑W : Set V) ∧
       (∀ w ∈ W, G.Adj u w) ∧ (∀ w ∈ W, succ w ≠ u ∧ ¬G.Adj u (succ w)) ∧
       (∀ a ∈ W, ∀ b ∈ W, ¬G.Adj (succ a) (succ b)) ∧
       (∀ w ∈ W, ∀ y, G.Adj u y → G.Adj (succ w) y → y ∈ W) ∧
@@ -8074,8 +8079,8 @@ theorem successors_of_rooted_longest {v : V} (P : G.Walk z v) (hp : P.IsPath)
   have memW (w : V) : w ∈ W ↔ w ∈ L ∧ G.Adj u w := by simp [W]
   let idx (w : V) := L.idxOf w
   have at_idx (w : V) (hw : w ∈ L) : ∃ h : idx w < L.length, L[idx w] = w := by
-    have hi := List.idxOf_lt_length_iff.mpr hw
-    exact ⟨hi,List.getElem_idxOf hi⟩
+    have hi := 𝓰.mpr hw
+    exact ⟨hi,𝔗 hi⟩
   have at_w (w : V) (hw : w ∈ W) : pos L (idx w) z = w := by
     obtain ⟨hi,eq⟩ := at_idx w ((memW w).mp hw).1
     exact (pos_eq _ _ hi _).trans eq
@@ -8087,7 +8092,7 @@ theorem successors_of_rooted_longest {v : V} (P : G.Walk z v) (hp : P.IsPath)
   let succ (w : V) := pos L (idx w+1) z
   have succmem (w : V) (hw : w ∈ W) : succ w ∈ L := by
     change pos L (idx w+1) z ∈ L
-    rw [pos_eq _ _ (next_lt w hw) _]; exact List.getElem_mem _
+    rw [pos_eq _ _ (next_lt w hw) _]; exact 𝔋 _
   have noedge (w : V) (hw : w ∈ W) : ¬G.Adj u (succ w) := by
     intro e
     have hi := next_lt w hw
@@ -8123,7 +8128,7 @@ theorem successors_of_rooted_longest {v : V} (P : G.Walk z v) (hp : P.IsPath)
     have hi := next_lt w hw
     apply forbid_insert head chain nodup maximal (idx w) (by omega) [u,y] u y
       (by simpa using uy) (by simp) (by simp) (by simp [uy.ne]) _ _ (fun _ => sy.symm)
-    · simpa [List.disjoint_cons_left,hy] using (show u ∉ L from outside)
+    · simpa [ċ,hy] using (show u ∉ L from outside)
     · rw [at_w w hw]; exact ((memW w).mp hw).2.symm
   · intro w hw
     have hn := next_lt w hw
@@ -8165,18 +8170,18 @@ theorem local_ore_of_order (hc : G.Connected) {x y z : V}
     (hxy : G.Adj x y) (hxz : G.Adj x z) (hyz : ¬G.Adj y z)
     {k r : ℕ} (cap : ∀ v, G.distEven v ≤ k+1)
     (hdeg : G.degree x + G.distEven x ≤ G.degree y + G.degree z + r + 1)
-    (hn : (3+r)*k+1 < Fintype.card V) :
+    (hn : (3+r)*k+1 < 𝒜 V) :
     (G.neighborFinset x ∪ (G.neighborFinset y ∪ G.neighborFinset z)).card ≤ G.degree y + G.degree z := by
   have h := wedge_order hc hxy hxz hyz cap
   let U := (G.neighborFinset x ∪ (G.neighborFinset y ∪ G.neighborFinset z)).card
   change U ≤ G.degree y + G.degree z
-  change Fintype.card V + (k+1)*U ≤ _ at h
+  change 𝒜 V + (k+1)*U ≤ _ at h
   by_contra! bad
-  have hm := Nat.mul_le_mul_left k (show G.degree y+G.degree z+1 ≤ U by omega)
-  have hd := Nat.mul_le_mul_left k hdeg
-  rw [Nat.add_mul, Nat.one_mul, Nat.mul_add k (G.degree x) (G.distEven x)] at h
-  rw [Nat.add_mul, Nat.mul_comm r k] at hn
-  simp only [Nat.mul_add, Nat.mul_one] at hm hd
+  have hm := 𝒵 k (show G.degree y+G.degree z+1 ≤ U by omega)
+  have hd := 𝒵 k hdeg
+  rw [𝔦, 𝕈, 𝔥 k (G.degree x) (G.distEven x)] at h
+  rw [𝔦, 𝔜 r k] at hn
+  simp only [𝔥, 𝕠] at hm hd
   omega
 end Graph189WedgeOrder
 end
@@ -8202,7 +8207,7 @@ theorem rooted_local_ore (hc : G.Connected) (z : V)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.lean (via LTS Wiki)
 theorem of_order [Nontrivial V] (hc : G.Connected)
     (hcap : (univ.image (distEven G)).max' (by simp) ≤ 1 + G.secondSmallestDegree)
-    (large : (3+(G.maxDegree-G.secondSmallestDegree))*G.secondSmallestDegree+1 < Fintype.card V) :
+    (large : (3+(G.maxDegree-G.secondSmallestDegree))*G.secondSmallestDegree+1 < 𝒜 V) :
     ∃ z, G.degree z = G.minDegree ∧ ∃ v, ∃ p : G.Walk z v, p.IsHamiltonian := by
   classical
   obtain ⟨z,hz⟩ := G.exists_minimal_degree_vertex
@@ -8223,7 +8228,7 @@ theorem of_order [Nontrivial V] (hc : G.Connected)
   have hbound : G.degree w + G.distEven w ≤
       G.degree u + G.degree v + (G.maxDegree-G.secondSmallestDegree) + 1 := by omega
   have loc := Graph189WedgeOrder.local_ore_of_order hc eu.symm ev huv cap hbound large
-  simpa only [Finset.union_assoc, Finset.union_left_comm, Finset.union_comm] using loc
+  simpa only [𝕳, 𝕱, 𝕲] using loc
 end Graph189RootedTrace
 end
 section
@@ -8355,7 +8360,7 @@ theorem maxDegree_le_three_mul_secondSmallestDegree [Nontrivial V] (hc : G.Conne
   classical
   let ds := G.degreeSequence
   have len : 1 < ds.length := by
-    simpa [ds, degreeSequence] using Fintype.one_lt_card (α := V)
+    simpa [ds, degreeSequence] using 𝓛 (α := V)
   have mem : G.secondSmallestDegree ∈ ds := by
     change ds.getD 1 0 ∈ ds
     cases he : ds with
@@ -8364,11 +8369,11 @@ theorem maxDegree_le_three_mul_secondSmallestDegree [Nontrivial V] (hc : G.Conne
       cases he2 : tail with
       | nil => simp [he, he2] at len
       | cons b rest => simp
-  have hm : G.secondSmallestDegree ∈ Finset.univ.val.map (fun v : V => G.degree v) := by
+  have hm : G.secondSmallestDegree ∈ 𝒦.val.map (fun v : V => G.degree v) := by
     simpa [ds, degreeSequence] using mem
   obtain ⟨z,_,hz⟩ := Multiset.mem_map.mp hm
   exact G.maxDegree_le_of_forall_degree_le _
-    (degree_le_three_mul hc (fun v => by simpa [Nat.add_comm] using cap v) hz.le)
+    (degree_le_three_mul hc (fun v => by simpa [𝔁] using cap v) hz.le)
 end Graph189DegreeCeiling
 end
 section
@@ -8381,16 +8386,16 @@ variable {G : SimpleGraph V} [DecidableRel G.Adj]
 theorem bounds (hc : G.Connected)
     (cap : (univ.image (distEven G)).max' (by simp) ≤ 1+G.secondSmallestDegree)
     (hn : ¬∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian)
-    (har : 4*G.secondSmallestDegree+2 ≤ Fintype.card V) :
+    (har : 4*G.secondSmallestDegree+2 ≤ 𝒜 V) :
     let k : ℤ := G.secondSmallestDegree
-    let n : ℤ := Fintype.card V
+    let n : ℤ := 𝒜 V
     let e : ℤ := (G.maxDegree-G.secondSmallestDegree : ℕ)
-    let w : ℤ := Graph189RootWidth.width (Fintype.card V) G.secondSmallestDegree G.maxDegree
+    let w : ℤ := Graph189RootWidth.width (𝒜 V) G.secondSmallestDegree G.maxDegree
     0 ≤ e ∧ e≤2*k ∧ n≤3*k+1+k*e ∧
       2*(n-2*k)+k*e≤(k+1)*w ∧ w*(n-2*k-e-2) ≤ k*(k+e) := by
   classical
   let k := G.secondSmallestDegree
-  let n := Fintype.card V
+  let n := 𝒜 V
   let Δ := G.maxDegree
   let e := Δ-k
   let w := Graph189RootWidth.width n k Δ
@@ -8414,9 +8419,9 @@ theorem bounds (hc : G.Connected)
   change w*l ≤ k*Δ at root
   let a := 2*n+k*Δ-(4*k+k*k)
   have hr := Nat.div_add_mod (a+k) (k+1)
-  have hm := Nat.mod_lt (a+k) (by omega : 0 < k+1)
+  have hm := 𝔄 (a+k) (by omega : 0 < k+1)
   change (k+1)*w+(a+k)%(k+1)=a+k at hr
-  have kh := Nat.mul_le_mul_left k dmin
+  have kh := 𝒵 k dmin
   have big : 4*k+k*k≤2*n+k*Δ := by omega
   have round : 2*n+k*Δ≤(k+1)*w+4*k+k*k := by dsimp [a] at hr hm; omega
   rw [← de] at round root dl
@@ -8642,7 +8647,7 @@ theorem result {V : Type} [Fintype V] [DecidableEq V] [Nontrivial V]
   classical
   by_contra bad
   have point (v : V) : G.distEven v ≤ G.secondSmallestDegree + 1 := by
-    simpa only [Nat.add_comm 1] using cap v
+    simpa only [𝔁 1] using cap v
   -- Rotation and linked-cycle order floor at l = σ/3 ≤ κ.
   have base := Graph189RotationLinked.base_order bad point (l := G.secondSmallestDegree / 3)
     (by omega) (by omega) (by omega)
@@ -8654,12 +8659,12 @@ theorem result {V : Type} [Fintype V] [DecidableEq V] [Nontrivial V]
   set k := G.secondSmallestDegree with hkdef
   set l := k / 3 with hldef
   have l8 : 8 ≤ l := by omega
-  have nroom : 4 * k + 2 ≤ Fintype.card V := by
-    have h1 : (l + 1) * 18 ≤ (l + 1) * (k - l + 2) := Nat.mul_le_mul_left _ (by omega)
+  have nroom : 4 * k + 2 ≤ 𝒜 V := by
+    have h1 : (l + 1) * 18 ≤ (l + 1) * (k - l + 2) := 𝒵 _ (by omega)
     have h2 : 4 * k + 3 ≤ (l + 1) * 18 := by omega
     omega
   obtain ⟨ep, eu, _, width, cost⟩ := Graph189ActualScalarWidth.bounds hc capMax bad nroom
-  have baseZ : ((l : ℤ) + 1) * ((k : ℤ) - l + 2) ≤ (Fintype.card V : ℤ) + 1 := by
+  have baseZ : ((l : ℤ) + 1) * ((k : ℤ) - l + 2) ≤ (𝒜 V : ℤ) + 1 := by
     have hlk : l ≤ k := by omega
     have := base
     zify [hlk] at this

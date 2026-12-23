@@ -1,36 +1,28 @@
 import OMAStatements.S_arxiv_1811_06188
-import Mathlib
 
-open OMA.S_arxiv_1811_06188
-
-theorem a181106188_list {G H : Type*} [Group G] [Group H] (f : G →* H) (l : List G)
-    (h : ∀ x ∈ l, f x = 1) : f l.prod = 1 := by
-  rw [map_list_prod]
-  apply List.prod_eq_one
-  intro y hy
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-  exact h x hx
-
-theorem a181106188_wind {n : ℕ} (τ : MulAut (AffineBraid n)) (i : Fin (n + 2)) :
-    SemidirectProduct.rightHom (strandWinding τ i) = Multiplicative.ofAdd 1 := by
-  unfold strandWinding
-  simp only [map_mul]
-  rw [a181106188_list, a181106188_list]
-  · simp [seam, SemidirectProduct.rightHom_inr]
-  · intro x hx
-    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hx
-    simp [crossing, SemidirectProduct.rightHom_inl]
-  · intro x hx
-    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hx
-    simp [crossing, SemidirectProduct.rightHom_inl]
-
+open OMA.S_arxiv_1811_06188 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1811_06188.main := by
   intro n τ weight
-  rw [SemidirectProduct.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
-  unfold translation
-  rw [map_list_prod, List.map_ofFn]
-  have : (SemidirectProduct.rightHom ∘ fun i => strandWinding τ i ^ weight i) =
-      fun i => Multiplicative.ofAdd (weight i) := by
-    funext i
-    simp only [Function.comp_apply, map_zpow, a181106188_wind, ← ofAdd_zsmul, smul_eq_mul, mul_one]
-  rw [this, List.prod_ofFn, ← ofAdd_sum, ofAdd_eq_one]
+  have hl : ∀ (l : List (Fin (n + 2))) (f : Fin (n + 2) → CylindricalBraid n τ),
+      (∀ j, SemidirectProduct.rightHom (f j) = 1) →
+      SemidirectProduct.rightHom (l.map f).prod = 1 := by
+    intro l f hf
+    rw [map_list_prod, List.map_map]
+    apply List.prod_eq_one
+    intro x hx
+    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hx
+    exact hf j
+  have hs : ∀ i, SemidirectProduct.rightHom (strandWinding τ i) = Multiplicative.ofAdd 1 := by
+    intro i
+    simp only [strandWinding, map_mul]
+    rw [hl _ _ (fun j => by simp [crossing]), hl _ _ (fun j => by simp [crossing])]
+    simp [seam]
+  rw [SemidirectProduct.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, translation,
+    map_list_prod, List.map_ofFn, List.prod_ofFn]
+  have : ∀ i, (⇑SemidirectProduct.rightHom ∘ fun i => strandWinding τ i ^ weight i) i
+      = Multiplicative.ofAdd (weight i) := by
+    intro i
+    simp only [Function.comp, map_zpow, hs]
+    rw [← ofAdd_zsmul, smul_eq_mul, mul_one]
+  simp only [this, ← ofAdd_sum]
+  exact ofAdd_eq_one
