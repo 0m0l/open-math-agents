@@ -1,50 +1,43 @@
 import OMAStatements.S_mo_234864
-import Mathlib
 
-open OMA.S_mo_234864 in
+open OMA.S_mo_234864
+
 theorem OMA.solution : type_of% @OMA.S_mo_234864.main := by
-  refine ⟨?_, ?_⟩
-  · intro α hα hα1 m n p q hp hps hq hqs
-    have hpos : ∀ (k : ℕ) (r : Fin k → ℝ), (∀ i, 0 ≤ r i) → ∑ i, r i = 1 → 0 < ∑ i, r i ^ α := by
-      intro k r hr hrs
-      have hex : ∃ i, 0 < r i := by
-        by_contra hne
-        push_neg at hne
-        have h0 : ∀ i, r i = 0 := fun i => le_antisymm (hne i) (hr i)
-        simp [h0] at hrs
+  constructor
+  · intro α ha h₁ m n p q hp hp₁ hq hq₁
+    have pos_sum (k : ℕ) (f : Fin k → ℝ) (hf : ∀ i, 0 ≤ f i)
+        (hs : ∑ i, f i = 1) : 0 < ∑ i, f i ^ α := by
+      have hex : ∃ i, 0 < f i := by
+        by_contra hn
+        push_neg at hn
+        have hz : ∀ i, f i = 0 := fun i => le_antisymm (hn i) (hf i)
+        simp [hz] at hs
       obtain ⟨i, hi⟩ := hex
-      calc (0 : ℝ) < r i ^ α := Real.rpow_pos_of_pos hi α
-        _ ≤ ∑ j, r j ^ α :=
-          Finset.single_le_sum (f := fun j => r j ^ α) (fun j _ => Real.rpow_nonneg (hr j) α) (Finset.mem_univ i)
-    have hP := hpos m p hp hps
-    have hQ := hpos n q hq hqs
-    have hprod : ∑ x : Fin m × Fin n, (p x.1 * q x.2) ^ α = (∑ i, p i ^ α) * ∑ j, q j ^ α := by
-      rw [Fintype.sum_prod_type, Finset.sum_mul_sum]
-      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-      exact Real.mul_rpow (hp i) (hq j)
-    show (1 / (1 - α)) * Real.log (∑ x : Fin m × Fin n, (p x.1 * q x.2) ^ α)
-        = (1 / (1 - α)) * Real.log (∑ i, p i ^ α) + (1 / (1 - α)) * Real.log (∑ j, q j ^ α)
-    rw [hprod, Real.log_mul hP.ne' hQ.ne']
-    ring
-  · refine ⟨fun x => !![(1:ℝ)/2, 1/4; 1/4, 0] x.1 x.2, ?_, ?_, ?_⟩
-    · rintro ⟨i, j⟩
-      fin_cases i <;> fin_cases j <;> norm_num
-    · rw [Fintype.sum_prod_type]
-      norm_num [Fin.sum_univ_two]
-    · have e1 : ∑ x : Fin 2 × Fin 2, (!![(1:ℝ)/2, 1/4; 1/4, 0] x.1 x.2) ^ (2:ℝ) = 3/8 := by
-        rw [Fintype.sum_prod_type]
-        norm_num [Fin.sum_univ_two, Real.rpow_two]
-      have e2 : ∑ i : Fin 2, (∑ j : Fin 2, !![(1:ℝ)/2, 1/4; 1/4, 0] i j) ^ (2:ℝ) = 5/8 := by
-        norm_num [Fin.sum_univ_two, Real.rpow_two]
-      have e3 : ∑ j : Fin 2, (∑ i : Fin 2, !![(1:ℝ)/2, 1/4; 1/4, 0] i j) ^ (2:ℝ) = 5/8 := by
-        norm_num [Fin.sum_univ_two, Real.rpow_two]
-      show (1 / (1 - (2:ℝ))) * Real.log (∑ i : Fin 2, (∑ j : Fin 2, !![(1:ℝ)/2, 1/4; 1/4, 0] i j) ^ (2:ℝ))
-          + (1 / (1 - (2:ℝ))) * Real.log (∑ j : Fin 2, (∑ i : Fin 2, !![(1:ℝ)/2, 1/4; 1/4, 0] i j) ^ (2:ℝ))
-          < (1 / (1 - (2:ℝ))) * Real.log (∑ x : Fin 2 × Fin 2, (!![(1:ℝ)/2, 1/4; 1/4, 0] x.1 x.2) ^ (2:ℝ))
-      rw [e1, e2, e3]
-      have h1 : Real.log (3/8 : ℝ) < Real.log (5/8) + Real.log (5/8) := by
-        rw [← Real.log_mul (by norm_num) (by norm_num)]
-        exact Real.log_lt_log (by norm_num) (by norm_num)
-      have h2 : (1 / (1 - (2:ℝ))) = -1 := by norm_num
-      rw [h2]
+      exact (Fintype.sum_pos_iff_of_nonneg (fun j => Real.rpow_nonneg (hf j) α)).2
+        ⟨fun j => Real.rpow_nonneg (hf j) α, fun hh => (not_lt_of_ge (hh i)) (Real.rpow_pos_of_pos hi α)⟩
+    have hp' := pos_sum m p hp hp₁
+    have hq' := pos_sum n q hq hq₁
+    unfold renyi
+    rw [Fintype.sum_prod_type]
+    simp_rw [Real.mul_rpow (hp _) (hq _), ← Finset.mul_sum, ← Finset.sum_mul]
+    rw [Real.log_mul hp'.ne' hq'.ne', mul_add]
+  · let P : Fin 2 × Fin 2 → ℝ := fun x =>
+      if x.1 = 0 then (if x.2 = 0 then 1/2 else 1/4)
+      else (if x.2 = 0 then 1/4 else 0)
+    refine ⟨P, ?_, ?_, ?_⟩
+    · rintro ⟨i,j⟩
+      fin_cases i <;> fin_cases j <;> norm_num [P]
+    · norm_num [P, Fintype.sum_prod_type, Fin.sum_univ_two]
+    · have hP : ∑ x, P x ^ (2 : ℝ) = (3/8 : ℝ) := by
+        norm_num [Real.rpow_two, P, Fintype.sum_prod_type, Fin.sum_univ_two]
+      have hL : ∑ i : Fin 2, (∑ j : Fin 2, P (i,j)) ^ (2 : ℝ) = (5/8 : ℝ) := by
+        norm_num [Real.rpow_two, P, Fin.sum_univ_two]
+      have hR : ∑ j : Fin 2, (∑ i : Fin 2, P (i,j)) ^ (2 : ℝ) = (5/8 : ℝ) := by
+        norm_num [Real.rpow_two, P, Fin.sum_univ_two]
+      unfold renyi
+      rw [hP, hL, hR]
+      have hh : Real.log (3/8 : ℝ) < Real.log ((5/8 : ℝ) * (5/8 : ℝ)) :=
+        Real.log_lt_log (by norm_num) (by norm_num)
+      rw [Real.log_mul (by norm_num) (by norm_num)] at hh
+      norm_num
       linarith

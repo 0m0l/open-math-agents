@@ -3,25 +3,11 @@ import Mathlib
 
 namespace OMA.P279048
 
-theorem bin (e : ℕ) : ∀ m : ℕ, m < 2 ^ e → ∃ s : Finset ℕ, (∀ i ∈ s, i < e) ∧ ∑ i ∈ s, 2 ^ i = m := by
-  induction e with
-  | zero =>
-    intro m hm
-    refine ⟨∅, by simp, by simp at hm ⊢; omega⟩
-  | succ e ih =>
-    intro m hm
-    by_cases h : m < 2 ^ e
-    · obtain ⟨s, hs, hsum⟩ := ih m h
-      exact ⟨s, fun i hi => Nat.lt_succ_of_lt (hs i hi), hsum⟩
-    · have h2 : m - 2 ^ e < 2 ^ e := by rw [pow_succ] at hm; omega
-      obtain ⟨s, hs, hsum⟩ := ih (m - 2 ^ e) h2
-      have he : e ∉ s := fun h' => lt_irrefl e (hs e h')
-      refine ⟨insert e s, ?_, ?_⟩
-      · intro i hi
-        rcases Finset.mem_insert.mp hi with rfl | hi
-        · omega
-        · exact Nat.lt_succ_of_lt (hs i hi)
-      · rw [Finset.sum_insert he, hsum]; omega
+theorem bin (e : ℕ) : ∀ m : ℕ, m < 2 ^ e → ∃ s : Finset ℕ, (∀ i ∈ s, i < e) ∧ ∑ i ∈ s, 2 ^ i = m :=
+  fun m hm => ⟨m.bitIndices.toFinset, fun i hi =>
+    (Nat.pow_lt_pow_iff_right (by norm_num)).mp
+      ((Nat.two_pow_le_of_mem_bitIndices (List.mem_toFinset.mp hi)).trans_lt hm),
+    Finset.sum_toFinset_bitIndices_two_pow m⟩
 
 end OMA.P279048
 

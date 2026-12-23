@@ -138,16 +138,19 @@ const kv = () => (env as unknown as { DESK_KV?: KeyKV }).DESK_KV ?? null;
  * {"live": true} (turned on and off without a deploy: wrangler kv key put --binding DESK_KV submit:live:v1
  * '{"live":true}'), read at most once a minute per isolate. Without the D1 binding nothing is live.
  */
-let liveMem: { at: number; live: boolean } | null = null;
-export async function submitLive(): Promise<boolean> {
+// (failed: the last KV read threw, and live is a fallback, not a reading: the strict desk takes it as "cannot tell")
+let liveMem: { at: number; live: boolean; failed?: boolean } | null = null;
+export async function submitLive(): Promise<boolean>;
+export async function submitLive(o: { strict: true }): Promise<boolean | null>;
+export async function submitLive(o?: { strict?: boolean }): Promise<boolean | null> {
   if (!submitStore()) return false;
   const v = (env as unknown as { SUBMIT_LIVE?: string }).SUBMIT_LIVE;
   if (v === "1" || v === "0") return v === "1";
-  if (liveMem && Date.now() - liveMem.at < 60_000) return liveMem.live;
-  let live = false;
-  try { live = ((await kv()?.get("submit:live:v1", "json")) as { live?: unknown } | null)?.live === true; } catch { live = liveMem?.live ?? false; }
-  liveMem = { at: Date.now(), live };
-  return live;
+  if (liveMem && Date.now() - liveMem.at < 60_000) return o?.strict && liveMem.failed ? null : liveMem.live;
+  let live = false, failed = false;
+  try { live = ((await kv()?.get("submit:live:v1", "json")) as { live?: unknown } | null)?.live === true; } catch { live = liveMem?.live ?? false; failed = true; }
+  liveMem = { at: Date.now(), live, failed };
+  return o?.strict && failed ? null : live;
 }
 /**
  * The live switch as the queue's purge reads it (lib/mainpurge.ts purgeGate): SUBMIT_LIVE, else KV read now, with no
@@ -203,6 +206,18 @@ export function submitDbMaxBytes(): number {
 export function mainIndexMaxAgeMs(): number {
   const v = Number(String((env as unknown as { MAIN_INDEX_MAX_AGE_MS?: unknown }).MAIN_INDEX_MAX_AGE_MS ?? "").trim() || NaN);
   return Number.isSafeInteger(v) && v > 0 && v <= 86_400_000 ? v : MAIN_INDEX_MAX_AGE_MS;
+}
+/**
+ * The desk fails closed (lib/deskonmain.ts DeskUnknown, 21 Dec 2026): it never hands out a problem it could not check
+ * against main and the site's queue. The Worker variable DESK_FAIL_OPEN = "1" brings back the old behaviour (handing out
+ * unchecked work while the index or the queue cannot answer). Anything else, or unset: fail closed.
+ */
+export function deskFailOpen(): boolean {
+  return String((env as unknown as { DESK_FAIL_OPEN?: unknown }).DESK_FAIL_OPEN ?? "").trim() === "1";
+}
+/** The door's own switch (cloudflare.config.ts): SUBMIT_FAIL_OPEN = "1" receipts what it could not check, as before 21 Dec. */
+export function submitFailOpen(): boolean {
+  return String((env as unknown as { SUBMIT_FAIL_OPEN?: unknown }).SUBMIT_FAIL_OPEN ?? "").trim() === "1";
 }
 /**
  * The receipt log's high-water mark in DESK_KV (lib/submitcore.ts kvSeqMark): written after each submission that

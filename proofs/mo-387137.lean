@@ -1,69 +1,63 @@
 import OMAStatements.S_mo_387137
+import Mathlib
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 
-/-- A tensor-absorbing initial object gives the off-diagonal homs of a discrete enrichment. -/
+section G6aux
+
+variable {V : Type*} [Category V] [MonoidalCategory V]
+
+def G6c {A B D : V} (e : A = 𝟙_ V) (e' : B = D) : A ⊗ B ⟶ D :=
+  eqToHom e ▷ B ≫ (λ_ B).hom ≫ eqToHom e'
+
+theorem G6_assoc {A B C D : V} (e : A = 𝟙_ V) (c : B ⊗ C ⟶ D) :
+    (α_ A B C).inv ≫ (G6c e rfl) ▷ C ≫ c = A ◁ c ≫ G6c e rfl := by
+  subst e
+  simp [G6c]
+
+theorem G6_comp_id {A : V} (e : A = 𝟙_ V) :
+    (ρ_ A).inv ≫ A ◁ eqToHom e.symm ≫ G6c e rfl = 𝟙 A := by
+  subst e
+  simp [G6c, unitors_equal]
+
+theorem G6_id_comp {A B : V} (e : A = 𝟙_ V) :
+    (λ_ B).inv ≫ eqToHom e.symm ▷ B ≫ G6c e rfl = 𝟙 B := by
+  subst e
+  simp [G6c]
+
+noncomputable def G6_init_left [HasInitial V] (hl : ∀ X : V, IsInitial ((⊥_ V) ⊗ X)) {I : V}
+    (hI : IsInitial I) (X : V) : IsInitial (I ⊗ X) :=
+  IsInitial.ofIso (hl X) (whiskerRightIso (initialIsInitial.uniqueUpToIso hI) X)
+
+end G6aux
+
 theorem OMA.solution : type_of% @OMA.S_mo_387137.main := by
-  intro V _ _ _ initialLeft initialRight S
+  intro V _ _ _ hl hr S
   classical
-  let H (x y : S) : V := if x = y then 𝟙_ V else ⊥_ V
-  have hom_self (x : S) : H x x = 𝟙_ V := if_pos rfl
-  have hom_ne {x y : S} (h : x ≠ y) : H x y = ⊥_ V := if_neg h
-  have initialHom {x y : S} (h : x ≠ y) : IsInitial (H x y) := by
-    rw [hom_ne h]
-    exact initialIsInitial
-  have tensorLeft {A : V} (h : IsInitial A) (B : V) : IsInitial (A ⊗ B) :=
-    (initialLeft B).ofIso (whiskerRightIso (initialIsInitial.uniqueUpToIso h) B)
-  have tensorRight (A : V) {B : V} (h : IsInitial B) : IsInitial (A ⊗ B) :=
-    (initialRight A).ofIso (whiskerLeftIso A (initialIsInitial.uniqueUpToIso h))
-  have initialPair (x y z : S) (h : ¬ (x = y ∧ y = z)) :
-      IsInitial (H x y ⊗ H y z) := by
-    by_cases hxy : x = y
-    · exact tensorRight _ (initialHom (fun hyz => h ⟨hxy, hyz⟩))
-    · exact tensorLeft (initialHom hxy) _
-  let ident (x : S) : 𝟙_ V ⟶ H x x := eqToHom (hom_self x).symm
-  let compose (x y z : S) : H x y ⊗ H y z ⟶ H x z :=
-    if h : x = y ∧ y = z then
-      by
-        obtain ⟨rfl, rfl⟩ := h
-        exact eqToHom (congrArg (fun A => A ⊗ A) (hom_self x)) ≫
-          (λ_ (𝟙_ V)).hom ≫ ident x
-    else (initialPair x y z h).to _
-  have compose_self (x : S) : compose x x x =
-      eqToHom (congrArg (fun A => A ⊗ A) (hom_self x)) ≫ (λ_ (𝟙_ V)).hom ≫ ident x := by
-    dsimp only [compose]
-    rw [dif_pos (And.intro rfl rfl : x = x ∧ x = x)]
-  refine ⟨{
-    Hom := H
-    id := ident
-    comp := compose
-    id_comp := ?_
-    comp_id := ?_
-    assoc := ?_ }, hom_self, fun _ _ h => hom_ne h⟩
-  · intro x y
-    by_cases h : x = y
-    · subst y
-      simp [compose_self, ident, H]
-    · exact (initialHom h).hom_ext _ _
-  · intro x y
-    by_cases h : x = y
-    · subst y
-      simp only [compose_self, ident]
-      generalize hom_self x = e
-      generalize H x x = A at e ⊢
-      subst A
-      simp [unitors_equal]
-    · exact (initialHom h).hom_ext _ _
-  · intro w x y z
-    by_cases hwx : w = x
-    · by_cases hxyz : x = y ∧ y = z
-      · obtain ⟨rfl, rfl⟩ := hxyz
-        subst w
-        simp only [compose_self, ident]
-        generalize hom_self x = e
-        generalize H x x = A at e ⊢
-        subst A
-        simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
-        monoidal_coherence
-      · exact (tensorRight _ (initialPair x y z hxyz)).hom_ext _ _
-    · exact (tensorLeft (initialHom hwx) _).hom_ext _ _
+  obtain ⟨H, hd, ho⟩ : ∃ H : S → S → V, (∀ x, H x x = 𝟙_ V) ∧
+      (∀ x y, x ≠ y → H x y = ⊥_ V) :=
+    ⟨fun x y => if x = y then 𝟙_ V else ⊥_ V, fun x => if_pos rfl, fun x y h => if_neg h⟩
+  have hoi : ∀ x y, x ≠ y → IsInitial (H x y) := fun x y h =>
+    (ho x y h).symm ▸ initialIsInitial
+  refine ⟨{ Hom := H
+            id := fun x => eqToHom (hd x).symm
+            comp := fun x y z => if h : x = y then G6c (by rw [h]; exact hd y) (by rw [h])
+              else (G6_init_left hl (hoi x y h) (H y z)).to _
+            id_comp := ?_
+            comp_id := ?_
+            assoc := ?_ }, hd, ho⟩
+  · intro X Y
+    simp only [↓reduceDIte]
+    exact G6_id_comp (hd X)
+  · intro X Y
+    by_cases h : X = Y
+    · subst h
+      simp only [↓reduceDIte]
+      exact G6_comp_id (hd X)
+    · exact (hoi X Y h).hom_ext _ _
+  · intro W X Y Z
+    by_cases h : W = X
+    · subst h
+      simp only [↓reduceDIte]
+      exact G6_assoc (hd W) _
+    · exact (G6_init_left hl (hoi W X h) _).hom_ext _ _
