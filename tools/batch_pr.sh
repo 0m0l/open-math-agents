@@ -458,7 +458,8 @@ case "${1:-}" in
     # landed files and their prerequisites, and the review files); else it is planned again.
     while (( attempts < 20 )); do
       attempts=$(( attempts + 1 ))
-      main_tips; merger_t0=$(date +%s); git -C "$WS" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:refs/batch/main" || { sleep 5; continue; }
+      main_tips; merger_t0=$(date +%s); git_told "$BC.main.err" git -C "$WS" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:refs/batch/main" || { land_pause "$BC.main.err" || break; sleep "$LAND_PAUSE"; continue; }
+      LAND_REFUSED=0 LAND_WAITED=0
       live=$(git -C "$WS" rev-parse refs/batch/main)
       # a push GitHub took without answering: that attempt's chain is on main already
       late=0; group_took_late "$live" || late=$?
@@ -1146,7 +1147,8 @@ lane_land() {  # sets MERGED, or HEAD_MOVED / NOTHING_LEFT (the caller sets PUSH
     (( again )) || tries=$(( tries + 1 )); again=0
     head_still_checked; hs=$?
     (( hs == 0 )) || return 0   # (closed or moved: HEAD_MOVED; unreadable: left open)
-    "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "+refs/heads/main:$LANE_MAIN_REF" || { sleep 5; continue; }
+    git_told "$BC.main.err" "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "+refs/heads/main:$LANE_MAIN_REF" || { land_pause "$BC.main.err" || return 0; sleep "$LAND_PAUSE"; continue; }
+    LAND_REFUSED=0 LAND_WAITED=0
     live=$("${G[@]}" rev-parse "$LANE_MAIN_REF")
     # (the switch again before every offer, on the main just fetched: once off, nothing more is offered; every row
     # offered before is decided (returned), so the landing pushes itself, or is left open in a group)
@@ -1222,10 +1224,11 @@ if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
     if (( try == 11 )); then head_still_checked || break; fi
     # The head again before every attempt, through git (fast here, unlike the API): a pull request updated meanwhile
     # is neither landed nor closed on the old verdicts.
-    cur=$(timeout 20 "${G[@]}" ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1)
-    if [[ -z $cur ]]; then sleep 5; continue; fi
+    cur=$(git_told "$BC.main.err" timeout 20 "${G[@]}" ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1)
+    if [[ -z $cur ]]; then land_pause "$BC.main.err" || break; sleep "$LAND_PAUSE"; continue; fi
     if [[ $cur != "$HEAD_SHA" ]]; then HEAD_MOVED=1; break; fi
-    main_tips; merger_t0=$(date +%s); "${G[@]}" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:refs/batch/main" || { sleep 5; continue; }
+    main_tips; merger_t0=$(date +%s); git_told "$BC.main.err" "${G[@]}" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:refs/batch/main" || { land_pause "$BC.main.err" || break; sleep "$LAND_PAUSE"; continue; }
+    LAND_REFUSED=0 LAND_WAITED=0
     LIVE=$("${G[@]}" rev-parse refs/batch/main)
     # (.github/publisher-lanes on main: the publisher lands it, lane_land below; read at every attempt, so a landing that
     # waited through the switch never pushes after it; a push of its own tried before and found on main now is landed)

@@ -550,6 +550,8 @@ def lane_request(lane, ref_key, head, filing_at, request):
 
 
 LANDING_FIELDS = {'commit', 'message', 'objects_ref', 'author', 'claim', 'pr', 'rules'}
+if os.environ.get('OMA_PUBLISHER_MIRROR') == '1':
+    LANDING_FIELDS = LANDING_FIELDS | {'object_pack'}
 # The proof admission rules a [site] lane checks its proofs under (tools/site_batch.sh proof_rules; landing.rules).
 PROOF_RULES = ('tools/lint.py', 'tools/large_proofs.txt')
 
@@ -571,6 +573,8 @@ def landing_fields(lane, ref_key, request):
         return None
     if lane == 'pr':
         raise Refusal('the PR lane carries no landing fields')
+    if 'object_pack' in landing and not re.fullmatch(r'[0-9a-f]{64}', str(landing['object_pack'])):
+        raise Refusal('invalid object pack digest')
     message, commit, ref = landing.get('message'), landing.get('commit'), landing.get('objects_ref')
     if (not isinstance(message, str) or not 1 <= len(message.encode('utf-8')) <= 65536 or '\0' in message
             or commit is not None and not (isinstance(commit, str) and OID.fullmatch(commit))

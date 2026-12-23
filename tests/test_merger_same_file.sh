@@ -13,6 +13,9 @@ O="$D/merger-order.x"; R="$D/review-rows"; W="$D/writer-turns"
 head=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 reset() { stop_reviews; rm -rf "$D"/*; mkdir -p "$O" "$R" "$D/spool" "$D/done"; }
 row() { printf '%s\t%s\t1\tlink\twhen\tsuccess\tcheck-proof #%s\n' "$1" "$head" "$1" > "$R/$1.1"; touch "$D/done/$1.1"; }
+# These are the limits with .github/merger-keep-turn off (on, a turn has its own: tests/test_merger_oldest_first.py).
+eval "empty_$(declare -f reset)"
+reset() { empty_reset; mkdir -p "$D/base/.github"; echo off > "$D/base/.github/merger-keep-turn"; }
 review() {  # $1 ticket, $2 pull request, $3 file ("": not known yet): a review running in a slot
   local lease; printf -v lease '%s/%012d.lock' "$O" "$1"
   row "$2"; echo "$2.1" > "$lease.row"; [[ -z $3 ]] || echo "$3" > "$lease.path"

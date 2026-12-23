@@ -59,7 +59,7 @@ MERGER_RETRY_FREE=100 recover_at 120 1
 # recover() itself never counts: the count is unchanged after a respool.
 [[ $(cat "$record") == "9 $t" ]]
 # A row holding a writer turn keeps 120 s: younger reviews of its file wait behind it.
-mkdir -p "$ROOT/writer-turns"; printf '77\tproofs/x.lean\n' > "$ROOT/writer-turns/177.1"
+mkdir -p "$ROOT/writer-turns"; printf '77\tproofs/x.lean\n' > "$ROOT/writer-turns/177.1"; touch -d "@$t" "$ROOT/writer-turns/177.1"   # (saved at t: 45 minutes, holding_turns)
 touch -d "@$t" "$rows/177.1"; recover_at 120 1
 rm "$ROOT/writer-turns/177.1"
 # A garbled record reads as no failures.

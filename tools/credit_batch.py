@@ -17,9 +17,11 @@ MAX_ITEMS = 30
 
 
 def state(status, body):
-    if 200 <= status < 300 and body.get("ok") is True:
+    ok, error = body.get("ok", False), body.get("error")
+    if 200 <= status < 300 and ok is True and error is None:
         return "ok"
-    if status < 500 and status not in (401, 403, 408, 429) and body.get("error") in FINAL:
+    if (status < 500 and status not in (401, 403, 408, 429)
+            and ok is False and isinstance(error, str) and error in FINAL):
         return "refused"
     return "owed"
 
@@ -92,6 +94,9 @@ def answer(entry, status, body, disabled, single=False):
     # Keep missing dependencies owed without changing the ordinary single path.
     result_state = ("owed" if disabled and body.get("error") in ("unknown_step", "unknown_target")
                     else state(status, body))
+    # Callers also read the body directly (single) or render its error as TSV (batch_pr.sh).
+    if result_state == "owed" and (body.get("ok", False) is not False or not isinstance(body.get("error", ""), str)):
+        body = UNCONFIRMED[1]
     result = {"id": entry["id"], "status": status, "body": body, "state": result_state}
     if single:
         result["single"] = True  # sent alone: the caller may settle it now, before the rest of its chunk

@@ -203,7 +203,7 @@ opened "$T/bad" "$(printf '%064d' 0)" && fail "2: an archive with another checks
 [[ -z $(ls -A "$T/bad") ]] || fail "2: files of a refused archive"
 # The archive refused, and Git once: every third try is Git's, after random waits that grow; the same files in the end.
 share 429 1 2 5
-awk 'BEGIN { split("8 15 30 60 120", lo); split("16 31 61 121 241", hi) } $1 < lo[NR] || $1 > hi[NR] { exit 1 }' "$T/waits" || fail "2: waits $(xargs < "$T/waits")"
+awk 'BEGIN { split("60 120 240 240 240", lo); split("90 180 360 360 360", hi) } $1 < lo[NR] || $1 > hi[NR] { exit 1 }' "$T/waits" || fail "2: waits $(xargs < "$T/waits")"
 (( $(sed -nE 's/.*http\.lowSpeedTime=([0-9]+).*/\1/p' "$T/fetches" | sort -n | head -n 1) > 262 )) || fail "2: Git's silence"
 same "2: from Git"
 # An archive cut short is a refused read. One that is not the commit (a file's contents, mode, absence or presence) is

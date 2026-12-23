@@ -51,7 +51,7 @@ gm_ticks_merge() {
   return 0
 }
 # (one line: tests/test_merger_gm_ticks.sh runs this trap line on its own)
-trap 'VERDICT_RC=$?; if (( VERDICT_RC )) && declare -F intake_keep_turn >/dev/null; then intake_keep_turn || :; fi; if declare -F prepath_disarm >/dev/null; then prepath_disarm --exit; fi; gm_ticks_merge || :; tick end; echo "Tphases=${TL# }"' EXIT
+trap 'VERDICT_RC=$?; if (( VERDICT_RC || ${EPOCHSECONDS:-0} - ${T0:-0} >= 1190 )) && declare -F intake_keep_turn >/dev/null; then intake_keep_turn || :; fi; if declare -F prepath_disarm >/dev/null; then prepath_disarm --exit; fi; gm_ticks_merge || :; tick end; echo "Tphases=${TL# }"' EXIT
 rm -f gm_ticks 2>/dev/null || :   # (left by a run stopped before its EXIT trap read it)
 # Comments and labels go through REST: the GraphQL budget of GITHUB_TOKEN (about 1,000 points an hour for the whole
 # repository) is kept for the merge itself.
@@ -403,14 +403,38 @@ pr_current
 # order) keeps its file turn (pull request and path, as save_writer_turn below writes it) while the row waits for its
 # retry (tools/merger_order.sh finish_ordered_review drops the lease at once, and the turn only once the row
 # settles), so a younger review of the same path waits for it (merger_turn.py writer) instead of merging first.
-# Nothing here while the switch is off (INTAKE stays 0).
+# 23 Dec: every review does so, not only one that took a record: in 23 cases an older review ended on a refused GitHub read
+# or an unconfirmed push, left no turn, and a younger pull request merged its file. One that failed before its file was
+# known takes it from the batch checker's accepted verdict (its problem is the file's name); one stopped by the worker's
+# time limit (the EXIT trap then sees the exit status 0) counts as failed; a pull request that is closed or merged holds
+# nothing. tools/merger_turn.py holding_turns ends the hold 45 minutes after the first save. Off: "off" in
+# .github/merger-keep-turn on main (read from the runner's base): as before, only with an intake record.
+keep_turn_on() {
+  local ctl=""
+  read -r ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-keep-turn" || :
+  [[ ${ctl,,} != off* ]]
+}
 intake_keep_turn() {
-  (( ${INTAKE:-0} )) || return 0
-  if [[ -n ${FPATH:-} && -n ${OMA_WRITER_TURN:-} && $PR =~ ^[1-9][0-9]{0,8}$ ]] && [[ ${VERDICT:-} == accepted ||
-       $(cat -- "${OMA_ORDER_TICKET:-/nonexistent}.path" 2>/dev/null) == "$FPATH" ]]; then
-    mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
+  local file=${FPATH:-} said=${VERDICT:-}
+  [[ ${TURN_KEPT:-0} == 0 && ${OMA_LATE_CREDIT_ONLY:-0} != 1 ]] || return 0
+  if keep_turn_on; then
+    if jq -e '.state | type == "string" and . != "open"' pr.json > /dev/null 2>&1; then
+      file=""
+      [[ -z ${OMA_WRITER_TURN:-} || ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]] || rm -f -- "$OMA_WRITER_TURN"
+    elif [[ -z $file && ${VERDICT_MODE:-} == batch ]]; then
+      file=$(jq -rse 'select(length == 1) | .[0] | select(.verdict == "accepted") | .kind as $k | .problem | strings |
+        select(test("^[A-Za-z0-9_.\u0027-]{1,200}$")) |
+        (if $k == "statement" then "statements" elif test("[.]R[0-9]+$") then "reductions" else "proofs" end) + "/" + . + ".lean"' \
+        artifact/verdict.json 2>/dev/null) && said=accepted || file=""
+    fi
+  elif (( ! ${INTAKE:-0} )); then return 0
+  fi
+  if [[ -n $file && -n ${OMA_WRITER_TURN:-} && $PR =~ ^[1-9][0-9]{0,8}$ ]] && [[ $said == accepted ||
+       $(cat -- "${OMA_ORDER_TICKET:-/nonexistent}.path" 2>/dev/null) == "$file" ]]; then
+    mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$file" > "$OMA_WRITER_TURN.tmp" &&
       mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN" || true
   fi
+  (( ${INTAKE:-0} )) || return 0
   # A lint on the dispatcher's main whose live re-check (lint_live_retry, below) could not read or check out live main
   # decided nothing: the record is dropped too, and the retry takes today's path.
   if (( ${INTAKE_LINT:-0} && ! ${lint_main_live:-0} )) && [[ " $TL" == *" lintlive="* ]]; then intake_drop || :; fi
@@ -1217,6 +1241,8 @@ if [[ $VERDICT == accepted ]]; then publish_order_path "$FPATH"; fi
 # file turn: this one leaves now, before main and the lint are read. Its row and its file turn stay, and the dispatcher
 # queues it again as soon as the file is free (15 minutes at most). Nothing is decided. Off: "off" in
 # .github/merger-same-file on main (read from the runner's base), or MERGER_SAME_FILE=0.
+# With "on" in .github/merger-oldest-first the same holds for an older open pull request of another author whose check has
+# not ended (merger_turn.py waits_for_older: the published list of open pull requests, on this disk; bounded).
 same_file_hold() {
   local ctl=""
   [[ $VERDICT == accepted && ${OMA_ORDER_MODE:-} == use && ${MERGER_SAME_FILE:-1} == 1 && $PR =~ ^[1-9][0-9]{0,8}$ &&
@@ -1226,11 +1252,12 @@ same_file_hold() {
        ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] || return 1
   read -r ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-same-file" || :
   [[ ${ctl,,} != off* ]] || return 1
-  python3 -I base/tools/merger_turn.py same "$OMA_ORDER_TICKET" "$FPATH" "$OMA_WRITER_TURN" "$OMA_ORDER_ROW" "$PR"
+  python3 -I base/tools/merger_turn.py same "$OMA_ORDER_TICKET" "$FPATH" "$OMA_WRITER_TURN" "$OMA_ORDER_ROW" "$PR" \
+    "$(jq -r '.user.login // empty' pr.json 2>/dev/null)"
 }
 if same_file_hold; then
   tick samefile; tick orderstop   # (orderstop: merger_loop.sh note_review_failure counts no failure)
-  INTAKE=0   # (its file turn is saved: intake_keep_turn has nothing to add)
+  INTAKE=0 TURN_KEPT=1   # (its file turn is saved: intake_keep_turn has nothing to add)
   echo "same file: an older review of $FPATH goes first, this row waits without a slot"
   exit 1
 fi

@@ -53,9 +53,9 @@ jobs:
         id: co1
         continue-on-error: true
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -71,9 +71,9 @@ jobs:
         if: ${{ steps.co1.outcome == 'failure' }}
         continue-on-error: true
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -87,9 +87,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         if: ${{ steps.co2.outcome == 'failure' }}
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -214,9 +214,9 @@ jobs:
         id: co1
         continue-on-error: true
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -233,9 +233,9 @@ jobs:
         if: ${{ steps.co1.outcome == 'failure' }}
         continue-on-error: true
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -250,9 +250,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         if: ${{ steps.co2.outcome == 'failure' }}
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
