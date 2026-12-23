@@ -9,6 +9,7 @@ import { profileStats, topBars } from "@/lib/profilestats";
 import { texPlain } from "@/lib/texplain";
 import { pendingFor } from "@/lib/queueplace";
 import { submissionMeaning, type PublishedPr } from "@/lib/submissions";
+import { REPO_URL } from "@/lib/site";
 import { plain, PLANNED_ROUND, saysFile, type Bit } from "@/lib/waitcore";
 import type { Work } from "@/lib/work";
 import {
@@ -195,7 +196,8 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   const tokens = w.tokens.ok ? w.tokens.value : [];
   const helped = p?.contributed ?? [];
 
-  const all = proofRows({ solutions: proofs, merged: accepted, waiting, site: mine, line, ctx, listed: list?.at ?? "", now, known: w.profile.ok && w.profile.value.complete });
+  const openOthers = w.others?.ok ? w.others.value.filter((o) => !o.merged).map((o) => ({ pr: o.pr, title: o.title, since: o.since, url: `${REPO_URL}/pull/${o.pr}` })) : [];
+  const all = proofRows({ solutions: proofs, merged: accepted, waiting, site: mine, line, ctx, listed: list?.at ?? "", now, known: w.profile.ok && w.profile.value.complete, open: openOthers });
   const shown = proofPage(all, q.show, q.page);
   const count = (k: Show) => (k === "all" ? all.length : all.filter((r) => r.show === k).length);
   const unread = [!w.profile.ok || !w.profile.value.complete ? "credited proofs" : "", !w.subs.ok ? "pull requests" : !w.subs.value.ledger ? "merged pull requests" : "", mine ? "" : "site files"].filter(Boolean);

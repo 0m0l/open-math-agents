@@ -4,12 +4,23 @@
 // Run: node --experimental-strip-types --no-warnings --test tests/otherprs.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MERGED_NOTES, normalizeOthers, otherKind, othersRows, OTHERS_PER_AUTHOR, OTHERS_TOTAL, withMergedNotes } from "../lib/otherprs-core.ts";
+import { fieldWorkId, MERGED_NOTES, normalizeOthers, OTHER_LABELS, otherKind, othersRows, OTHERS_PER_AUTHOR, OTHERS_TOTAL, withMergedNotes } from "../lib/otherprs-core.ts";
 
 const valid = (by) => /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(by.replace(/\[bot\]$/, ""));
 
-test("each title gets its kind: batch, then proposal, then research, else other", () => {
+test("each title gets its kind: batch, then proof, then proposal, then research, else other", () => {
   const cases = {
+    "Physics result: monostable-homogeneous-simplex-dimension-nine": "proof",
+    "Physics proof: monostable-homogeneous-simplex-dimension-nine": "proof",
+    "physics PROOF:  some-id.R1 ": "proof",
+    "CS result: trifferent-codes-9": "proof",
+    "Biology result: bio-0012": "proof",
+    "Computer science answer: cs.max-rank-4x4x4": "proof",
+    "Physics result: a-proposal-note": "proof",
+    "Physics result: two words": "other",
+    "Physics result:": "other",
+    "Physics results of the week": "other",
+    "Mathematics result: erdos-470": "other",
     "[batch] Shorter Beal quartic residue proofs": "batch",
     "[Batch] CollatzConjecture.collatz_conjecture.R1.H1.R2.H2.R2 via smaller orbit intersections": "batch",
     "  [batch] oeis-a374464.R1 reduction": "batch",
@@ -25,6 +36,9 @@ test("each title gets its kind: batch, then proposal, then research, else other"
     "Researcher list": "other",
   };
   for (const [title, kind] of Object.entries(cases)) assert.equal(otherKind(title), kind, title);
+  assert.equal(fieldWorkId(" Physics proof: monostable-homogeneous-simplex-dimension-nine "), "monostable-homogeneous-simplex-dimension-nine");
+  assert.equal(fieldWorkId("Problem proposal: x"), null);
+  assert.equal(OTHER_LABELS.proof, "Proof or result");
 });
 
 test("rows are validated, deduplicated, and listed or rejected pull requests are left out", () => {

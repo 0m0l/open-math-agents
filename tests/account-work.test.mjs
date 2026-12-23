@@ -254,6 +254,25 @@ test("one line per proof: credited, merged without points, open, site files; a p
   assert.equal(of("d").wait, null); // (made without what the lines are made from: exportOf and the page give it)
   assert.equal(new Set(rows.map((r) => r.key)).size, rows.length);
 });
+test("an open physics, biology or CS result is listed as waiting, once, with its pull request", () => {
+  const base = { solutions: [{ problem_id: "p", polarity: "proof", pr_url: "https://github.com/x/y/pull/5", points: 1, created_at: "2026-12-22T00:00:00Z" }],
+    merged: [], waiting: [], site: null, line: null, listed: "", now: 0, known: true };
+  const open = [
+    { pr: 333103, title: "Physics proof: monostable-homogeneous-simplex-dimension-nine", since: "2026-12-21T19:21:06Z", url: "https://github.com/x/y/pull/333103" },
+    { pr: 333047, title: "Physics result: monostable-homogeneous-simplex-dimension-nine", since: "2026-12-21T18:38:40Z", url: "https://github.com/x/y/pull/333047" },
+    { pr: 5, title: "CS result: p", since: "2026-12-20T00:00:00Z", url: "https://github.com/x/y/pull/5" },
+    { pr: 7, title: "Problem proposal: a new conjecture", since: "2026-12-23T00:00:00Z", url: "https://github.com/x/y/pull/7" },
+    { pr: 8, title: "[batch] 2 files: a, b", since: "2026-12-23T00:00:00Z", url: "https://github.com/x/y/pull/8" },
+  ];
+  const rows = C.proofRows({ ...base, open });
+  assert.deepEqual(rows.map((r) => [r.id, r.show, r.when, r.state, r.pr, r.url]), [
+    ["p", "merged", "Merged", "Merged", 5, "https://github.com/x/y/pull/5"],
+    ["monostable-homogeneous-simplex-dimension-nine", "waiting", "Opened", "Physics proof, open, awaiting review", 333103, "https://github.com/x/y/pull/333103"],
+    ["monostable-homogeneous-simplex-dimension-nine", "waiting", "Opened", "Physics result, open, awaiting review", 333047, "https://github.com/x/y/pull/333047"],
+  ]);
+  assert.equal(new Set(rows.map((r) => r.key)).size, rows.length);
+  assert.equal(C.proofRows(base).length, 1);
+});
 test("pages of the list: anything odd in the address is the first page of all", () => {
   const rows = Array.from({ length: 120 }, (_, i) => ({ key: String(i), show: i % 2 ? "merged" : "waiting" }));
   assert.deepEqual([C.proofPage(rows, "merged", "2")].map((p) => [p.show, p.page, p.pages, p.total, p.rows.length]), [["merged", 2, 2, 60, 10]]);

@@ -8,6 +8,7 @@ import type { StoredIdentity } from "@/lib/authcore";
 import { recentQueue } from "@/lib/queueplace";
 import { above, factsOf, KEEP_OPEN, pathOf, plain, provedSay, reductionOf, saysFile, saysPr, spanText, type Say, type WaitCtx } from "@/lib/waitcore";
 import { SITE } from "@/lib/site";
+import { fieldWorkId } from "@/lib/otherprs-core";
 
 // --- whose data ---------------------------------------------------------------------------------------------------------
 export const GITHUB_FRESH_MS = 24 * 3600_000;
@@ -208,6 +209,8 @@ export function proofRows(a: {
   ctx?: WaitCtx;
   /** Whether every credited proof was read; if not, a merged file is not said to be without points. */
   known: boolean;
+  /** Open pull requests whose title is no problem id (lib/otherprs.ts); those titled "Physics result: <id>" and the like are listed as waiting. */
+  open?: { pr: number; title: string; since: string; url: string }[];
 }): ProofRow[] {
   const none = { url: null, pr: null, note: null, points: null, held: 0, place: null, of: null, wait: null };
   const prOf = (url: string) => Number(/\/pull\/(\d+)/.exec(url)?.[1]) || null;
@@ -223,6 +226,13 @@ export function proofRows(a: {
     ...none, key: `p${s.pr} ${s.id}`, show: group === "fix" || group === "close" ? "rejected" : "waiting", id: s.id, at: s.at, when: "Opened", state: GROUPS[group].label, url: s.url ?? null, pr: s.pr ?? null,
     note: plain(say.why) || (s.blocker ?? s.reason ?? null), place: s.place ?? null, of: s.queueSize ?? null, wait: wait ? waitText(wait, a.listed, a.now) : say.time,
   });
+  const prs = new Set(out.map((r) => r.pr));
+  for (const o of a.open ?? []) {
+    const id = fieldWorkId(o.title);
+    if (!id || prs.has(o.pr)) continue;
+    prs.add(o.pr);
+    out.push({ ...none, key: `o${o.pr} ${id}`, show: "waiting", id, at: o.since, when: "Opened", state: `${o.title.split(":")[0].trim()}, open, awaiting review`, url: o.url, pr: o.pr });
+  }
   const file = (f: SiteFile) => ({ ...none, key: `s${f.seq}`, id: fileLabel(f.path).id, at: f.at, note: f.reason, url: `/r/${f.seq}` });
   for (const f of a.site?.waiting ?? []) {
     const say = a.ctx ? saysFile(f, a.ctx) : null;
