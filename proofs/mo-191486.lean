@@ -1,637 +1,481 @@
 import OMAStatements.S_mo_191486
 import Mathlib
 
-namespace LabD
-open OMA.S_mo_191486
+namespace OMA.W6106
 
-/-- Each summand is a floor division of integers. -/
-theorem floor_term (n : ℕ) (hn : 0 < n) (p : ℤ) (w : ℝ) (k : ℕ) :
-    ⌊w + (k : ℝ) * ((p : ℝ) / (n : ℝ))⌋ = (⌊(n : ℝ) * w⌋ + (k : ℤ) * p) / (n : ℤ) := by
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  have h1 : w + (k : ℝ) * ((p : ℝ) / (n : ℝ)) =
-      ((n : ℝ) * w + (((k : ℤ) * p : ℤ) : ℝ)) / (n : ℝ) := by
-    push_cast
-    field_simp
-  rw [h1, Int.floor_div_natCast, Int.floor_add_intCast]
+open Filter MeasureTheory Set Topology
 
-/-- The residue of `m + k p` modulo `n`, as a natural number. -/
-def res (n : ℕ) (p m : ℤ) (k : ℕ) : ℕ := ((m + (k : ℤ) * p) % (n : ℤ)).toNat
+theorem step_abs (z : UnitAddCircle) : |OMA.S_mo_191486.step z| ≤ 1 := by
+  unfold OMA.S_mo_191486.step
+  split_ifs <;> norm_num
 
-theorem res_cast (n : ℕ) (hn : 0 < n) (p m : ℤ) (k : ℕ) :
-    ((res n p m k : ℕ) : ℤ) = (m + (k : ℤ) * p) % (n : ℤ) :=
-  Int.toNat_of_nonneg (Int.emod_nonneg _ (by omega))
+theorem memH (y : ℝ) :
+    ((y : UnitAddCircle) ∈ Metric.closedBall ((1 / 4 : ℝ) : UnitAddCircle) (1 / 4)) ↔
+      ∃ n : ℤ, |y - (1 / 4 + n)| ≤ 1 / 4 := by
+  have h := Set.ext_iff.mp
+    (AddCircle.coe_real_preimage_closedBall_eq_iUnion (p := (1 : ℝ)) (1 / 4) (1 / 4)) y
+  simp only [mem_preimage, mem_iUnion, Metric.mem_closedBall, Real.dist_eq, zsmul_eq_mul,
+    mul_one] at h
+  exact h
 
-theorem res_lt (n : ℕ) (hn : 0 < n) (p m : ℤ) (k : ℕ) : res n p m k < n := by
-  have h : ((res n p m k : ℕ) : ℤ) < (n : ℤ) := by
-    rw [res_cast n hn]
-    exact Int.emod_lt_of_pos _ (by omega)
-  exact_mod_cast h
-
-theorem res_injOn (n : ℕ) (hn : 0 < n) (p : ℤ) (hp : Nat.Coprime p.natAbs n) (m : ℤ) :
-    Set.InjOn (res n p m) (Finset.range n : Set ℕ) := by
-  intro k hk k' hk' h
-  have hk1 : k < n := by simpa using hk
-  have hk2 : k' < n := by simpa using hk'
-  have h2 : (m + (k : ℤ) * p) % (n : ℤ) = (m + (k' : ℤ) * p) % (n : ℤ) := by
-    rw [← res_cast n hn, ← res_cast n hn, h]
-  have h4 : (n : ℤ) ∣ (m + (k' : ℤ) * p) - (m + (k : ℤ) * p) :=
-    Int.ModEq.dvd (show Int.ModEq (n : ℤ) _ _ from h2)
-  have h3 : (n : ℤ) ∣ ((k' : ℤ) - k) * p := by
-    have h5 : ((k' : ℤ) - k) * p = (m + (k' : ℤ) * p) - (m + (k : ℤ) * p) := by ring
-    rw [h5]
-    exact h4
-  have hg : Int.gcd (n : ℤ) p = 1 := by
-    rw [Int.gcd_comm, Int.gcd_eq_natAbs, Int.natAbs_natCast]
-    exact hp
-  have h6 : (n : ℤ) ∣ (k' : ℤ) - k := Int.dvd_of_dvd_mul_left_of_gcd_one h3 hg
-  have h7 : (k' : ℤ) - k = 0 :=
-    Int.eq_zero_of_abs_lt_dvd h6 (by rw [abs_lt]; constructor <;> omega)
-  omega
-
-/-- The residues of `m + k p` modulo `n`, for `k < n`, are a rearrangement of `0, ..., n - 1`. -/
-theorem sum_emod (n : ℕ) (hn : 0 < n) (p : ℤ) (hp : Nat.Coprime p.natAbs n) (m : ℤ) :
-    ∑ k ∈ Finset.range n, ((m + (k : ℤ) * p) % (n : ℤ)) = ∑ j ∈ Finset.range n, (j : ℤ) := by
-  have hinj := res_injOn n hn p hp m
-  have himg : (Finset.range n).image (res n p m) = Finset.range n := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro j hj
-      obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hj
-      exact Finset.mem_range.mpr (res_lt n hn p m k)
-    · rw [Finset.card_image_of_injOn hinj]
-  calc ∑ k ∈ Finset.range n, ((m + (k : ℤ) * p) % (n : ℤ))
-      = ∑ k ∈ Finset.range n, ((res n p m k : ℕ) : ℤ) :=
-        Finset.sum_congr rfl (fun k _ => (res_cast n hn p m k).symm)
-    _ = ∑ j ∈ (Finset.range n).image (res n p m), (j : ℤ) := (Finset.sum_image hinj).symm
-    _ = ∑ j ∈ Finset.range n, (j : ℤ) := by rw [himg]
-
-theorem sum_range_cast (n : ℕ) :
-    ∑ j ∈ Finset.range n, (j : ℝ) = (n : ℝ) * ((n : ℝ) - 1) / 2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ih]
-    push_cast
-    ring
-
-/-- The integer form: `n` times the sum of the floor divisions. -/
-theorem int_sum (n : ℕ) (hn : 0 < n) (p : ℤ) (hp : Nat.Coprime p.natAbs n) (m : ℤ) :
-    (n : ℤ) * ∑ k ∈ Finset.range n, (m + (k : ℤ) * p) / (n : ℤ) =
-      (n : ℤ) * m + (p - 1) * ∑ j ∈ Finset.range n, (j : ℤ) := by
-  have h1 : ∀ k ∈ Finset.range n, (n : ℤ) * ((m + (k : ℤ) * p) / (n : ℤ)) =
-      (m + (k : ℤ) * p) - (m + (k : ℤ) * p) % (n : ℤ) := by
-    intro k _
-    rw [Int.emod_def]
-    ring
-  rw [Finset.mul_sum, Finset.sum_congr rfl h1, Finset.sum_sub_distrib, sum_emod n hn p hp m,
-    Finset.sum_add_distrib, ← Finset.sum_mul]
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  ring
-
-theorem floor_sum :
-    ∀ (n : ℕ), 0 < n → ∀ (p : ℤ), Nat.Coprime p.natAbs n → ∀ w : ℝ,
-      ∑ k ∈ Finset.range n, (⌊w + (k : ℝ) * ((p : ℝ) / (n : ℝ))⌋ : ℝ) =
-        (⌊(n : ℝ) * w⌋ : ℝ) + ((p : ℝ) - 1) * ((n : ℝ) - 1) / 2 := by
-  intro n hn p hp w
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  have hsum : ∑ k ∈ Finset.range n, (⌊w + (k : ℝ) * ((p : ℝ) / (n : ℝ))⌋ : ℝ) =
-      ∑ k ∈ Finset.range n, (((⌊(n : ℝ) * w⌋ + (k : ℤ) * p) / (n : ℤ) : ℤ) : ℝ) :=
-    Finset.sum_congr rfl (fun k _ => by rw [floor_term n hn p w k])
-  rw [hsum]
-  generalize ⌊(n : ℝ) * w⌋ = m
-  have hR := congrArg (Int.cast : ℤ → ℝ) (int_sum n hn p hp m)
-  simp only [Int.cast_mul, Int.cast_add, Int.cast_sub, Int.cast_one, Int.cast_sum,
-    Int.cast_natCast] at hR
-  rw [sum_range_cast] at hR
-  apply mul_left_cancel₀ hn'
-  rw [hR]
-  ring
-
-end LabD
-
-namespace LabA
-open OMA.S_mo_191486
-
-/-- A1. Real model of the closed half circle. -/
-theorem mem_ball_iff (x : ℝ) :
-    ((x : UnitAddCircle) ∈ Metric.closedBall ((1 / 4 : ℝ) : UnitAddCircle) (1 / 4)) ↔
-      ∃ m : ℤ, (m : ℝ) ≤ x ∧ x ≤ (m : ℝ) + 1 / 2 := by
-  have h := AddCircle.coe_real_preimage_closedBall_eq_iUnion (1 : ℝ) (1 / 4 : ℝ) (1 / 4 : ℝ)
-  have h2 : x ∈ ((↑) : ℝ → UnitAddCircle) ⁻¹'
-      Metric.closedBall ((1 / 4 : ℝ) : UnitAddCircle) (1 / 4) ↔
-      x ∈ ⋃ z : ℤ, Metric.closedBall ((1 / 4 : ℝ) + z • (1 : ℝ)) (1 / 4) := by
-    rw [h]
-  rw [Set.mem_preimage] at h2
-  rw [h2, Set.mem_iUnion]
-  constructor
-  · rintro ⟨m, hm⟩
-    rw [Metric.mem_closedBall, Real.dist_eq, abs_le, zsmul_eq_mul, mul_one] at hm
-    exact ⟨m, by linarith [hm.1], by linarith [hm.2]⟩
-  · rintro ⟨m, hm1, hm2⟩
-    refine ⟨m, ?_⟩
-    rw [Metric.mem_closedBall, Real.dist_eq, abs_le, zsmul_eq_mul, mul_one]
-    exact ⟨by linarith, by linarith⟩
-
-/-- A2. Floor formula for the step in the real model. -/
-theorem step_coe (x : ℝ) :
-    step (x : UnitAddCircle) = 2 * ((⌊x⌋ : ℝ) + (⌊1 / 2 - x⌋ : ℝ)) + 1 := by
-  by_cases h : (x : UnitAddCircle) ∈ Metric.closedBall ((1 / 4 : ℝ) : UnitAddCircle) (1 / 4)
-  · have hs : step (x : UnitAddCircle) = 1 := by
-      unfold step
-      exact if_pos h
-    obtain ⟨m, hm1, hm2⟩ := (mem_ball_iff x).mp h
-    have h1 : ⌊x⌋ = m := Int.floor_eq_iff.mpr ⟨hm1, by linarith⟩
-    have h2 : ⌊1 / 2 - x⌋ = -m :=
-      Int.floor_eq_iff.mpr ⟨by push_cast; linarith, by push_cast; linarith⟩
-    rw [hs, h1, h2]
-    push_cast
-    ring
-  · have hs : step (x : UnitAddCircle) = -1 := by
-      unfold step
-      exact if_neg h
-    have hx : (⌊x⌋ : ℝ) + 1 / 2 < x := by
-      by_contra hc
-      exact h ((mem_ball_iff x).mpr ⟨⌊x⌋, Int.floor_le x, not_lt.mp hc⟩)
-    have h2 : ⌊1 / 2 - x⌋ = -⌊x⌋ - 1 :=
-      Int.floor_eq_iff.mpr
-        ⟨by push_cast; linarith [Int.lt_floor_add_one x], by push_cast; linarith⟩
-    rw [hs, h2]
-    push_cast
-    ring
-
-/-- A3. The bound at a good denominator, in the real model. -/
-theorem real_bound
-    (hD : ∀ (n : ℕ), 0 < n → ∀ (p : ℤ), Nat.Coprime p.natAbs n → ∀ w : ℝ,
-      ∑ k ∈ Finset.range n, (⌊w + (k : ℝ) * ((p : ℝ) / (n : ℝ))⌋ : ℝ) =
-        (⌊(n : ℝ) * w⌋ : ℝ) + ((p : ℝ) - 1) * ((n : ℝ) - 1) / 2)
-    (α : ℝ) (n : ℕ) (hn : 0 < n) (p : ℤ) (hp : Nat.Coprime p.natAbs n)
-    (hα : |α - (p : ℝ) / (n : ℝ)| ≤ 1 / (n : ℝ) ^ 2) (x : ℝ) :
-    |∑ k ∈ Finset.range n,
-        (2 * ((⌊x + (k : ℝ) * α⌋ : ℝ) + (⌊1 / 2 - (x + (k : ℝ) * α)⌋ : ℝ)) + 1)| ≤ 6 := by
-  have hnR : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
-  have key : ∀ k ∈ Finset.range n,
-      |(k : ℝ) * α - (k : ℝ) * ((p : ℝ) / (n : ℝ))| ≤ 1 / (n : ℝ) := by
-    intro k hk
-    have hk' : (k : ℝ) ≤ (n : ℝ) := by exact_mod_cast (Finset.mem_range.mp hk).le
-    rw [← mul_sub, abs_mul, abs_of_nonneg (Nat.cast_nonneg k)]
-    calc (k : ℝ) * |α - (p : ℝ) / (n : ℝ)| ≤ (n : ℝ) * (1 / (n : ℝ) ^ 2) :=
-          mul_le_mul hk' hα (abs_nonneg _) hnR.le
-      _ = 1 / (n : ℝ) := by field_simp
-  have hp' : Nat.Coprime (-p).natAbs n := by rwa [Int.natAbs_neg]
-  have e : ∀ k : ℕ, (k : ℝ) * (-(p : ℝ) / (n : ℝ)) = -((k : ℝ) * ((p : ℝ) / (n : ℝ))) := by
-    intro k
-    ring
-  have u1 : ∑ k ∈ Finset.range n, (⌊x + (k : ℝ) * α⌋ : ℝ) ≤
-      (⌊(n : ℝ) * (x + 1 / (n : ℝ))⌋ : ℝ) + ((p : ℝ) - 1) * ((n : ℝ) - 1) / 2 := by
-    rw [← hD n hn p hp (x + 1 / (n : ℝ))]
-    apply Finset.sum_le_sum
-    intro k hk
-    have hk2 := abs_le.mp (key k hk)
-    exact Int.cast_le.mpr (Int.floor_le_floor (by linarith [hk2.1, hk2.2]))
-  have l1 : (⌊(n : ℝ) * (x - 1 / (n : ℝ))⌋ : ℝ) + ((p : ℝ) - 1) * ((n : ℝ) - 1) / 2 ≤
-      ∑ k ∈ Finset.range n, (⌊x + (k : ℝ) * α⌋ : ℝ) := by
-    rw [← hD n hn p hp (x - 1 / (n : ℝ))]
-    apply Finset.sum_le_sum
-    intro k hk
-    have hk2 := abs_le.mp (key k hk)
-    exact Int.cast_le.mpr (Int.floor_le_floor (by linarith [hk2.1, hk2.2]))
-  have u2 : ∑ k ∈ Finset.range n, (⌊1 / 2 - (x + (k : ℝ) * α)⌋ : ℝ) ≤
-      (⌊(n : ℝ) * (1 / 2 - x + 1 / (n : ℝ))⌋ : ℝ) + (-(p : ℝ) - 1) * ((n : ℝ) - 1) / 2 := by
-    have hDD := hD n hn (-p) hp' (1 / 2 - x + 1 / (n : ℝ))
-    rw [Int.cast_neg] at hDD
-    rw [← hDD]
-    apply Finset.sum_le_sum
-    intro k hk
-    have hk2 := abs_le.mp (key k hk)
-    refine Int.cast_le.mpr (Int.floor_le_floor ?_)
-    rw [e k]
-    linarith [hk2.1, hk2.2]
-  have l2 : (⌊(n : ℝ) * (1 / 2 - x - 1 / (n : ℝ))⌋ : ℝ) + (-(p : ℝ) - 1) * ((n : ℝ) - 1) / 2 ≤
-      ∑ k ∈ Finset.range n, (⌊1 / 2 - (x + (k : ℝ) * α)⌋ : ℝ) := by
-    have hDD := hD n hn (-p) hp' (1 / 2 - x - 1 / (n : ℝ))
-    rw [Int.cast_neg] at hDD
-    rw [← hDD]
-    apply Finset.sum_le_sum
-    intro k hk
-    have hk2 := abs_le.mp (key k hk)
-    refine Int.cast_le.mpr (Int.floor_le_floor ?_)
-    rw [e k]
-    linarith [hk2.1, hk2.2]
-  have hsum : ∑ k ∈ Finset.range n,
-        (2 * ((⌊x + (k : ℝ) * α⌋ : ℝ) + (⌊1 / 2 - (x + (k : ℝ) * α)⌋ : ℝ)) + 1) =
-      2 * (∑ k ∈ Finset.range n, (⌊x + (k : ℝ) * α⌋ : ℝ) +
-        ∑ k ∈ Finset.range n, (⌊1 / 2 - (x + (k : ℝ) * α)⌋ : ℝ)) + (n : ℝ) := by
-    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_add_distrib]
-    simp
-  have f1 := Int.floor_le ((n : ℝ) * (x + 1 / (n : ℝ)))
-  have f2 := Int.floor_le ((n : ℝ) * (1 / 2 - x + 1 / (n : ℝ)))
-  have f3 := Int.lt_floor_add_one ((n : ℝ) * (x - 1 / (n : ℝ)))
-  have f4 := Int.lt_floor_add_one ((n : ℝ) * (1 / 2 - x - 1 / (n : ℝ)))
-  have c1 : (n : ℝ) * (x + 1 / (n : ℝ)) = (n : ℝ) * x + 1 := by field_simp
-  have c2 : (n : ℝ) * (1 / 2 - x + 1 / (n : ℝ)) = (n : ℝ) / 2 - (n : ℝ) * x + 1 := by
-    field_simp
-  have c3 : (n : ℝ) * (x - 1 / (n : ℝ)) = (n : ℝ) * x - 1 := by field_simp
-  have c4 : (n : ℝ) * (1 / 2 - x - 1 / (n : ℝ)) = (n : ℝ) / 2 - (n : ℝ) * x - 1 := by
-    field_simp
-  have hc : ((p : ℝ) - 1) * ((n : ℝ) - 1) / 2 + (-(p : ℝ) - 1) * ((n : ℝ) - 1) / 2 =
-      -((n : ℝ) - 1) := by ring
-  rw [hsum, abs_le]
+theorem stepG (c : ℤ) (u : ℝ) (h0 : 0 ≤ u) (h1 : u ≤ 1 / 2) :
+    OMA.S_mo_191486.step (((c : ℝ) + u : ℝ) : UnitAddCircle) = 1 := by
+  unfold OMA.S_mo_191486.step
+  rw [if_pos]
+  rw [memH]
+  refine ⟨c, ?_⟩
+  rw [abs_le]
   constructor <;> linarith
 
-/-- A4, first half: multiples k α with 1 ≤ k ≤ M stay away from the integers. -/
-theorem exists_delta (α : ℝ) (hα : Irrational α) (M : ℕ) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ k : ℕ, 0 < k → k ≤ M → ∀ j : ℤ, δ ≤ |(k : ℝ) * α - (j : ℝ)| := by
-  induction M with
-  | zero => exact ⟨1, one_pos, fun k hk hk0 => absurd hk0 (by omega)⟩
-  | succ M ih =>
-    obtain ⟨δ, hδ, h⟩ := ih
-    have hirr : Irrational (((M + 1 : ℕ) : ℝ) * α) := hα.natCast_mul (Nat.succ_ne_zero M)
-    have hpos : 0 < |((M + 1 : ℕ) : ℝ) * α - (round (((M + 1 : ℕ) : ℝ) * α) : ℝ)| :=
-      abs_pos.mpr (sub_ne_zero.mpr (hirr.ne_int _))
-    refine ⟨min δ |((M + 1 : ℕ) : ℝ) * α - (round (((M + 1 : ℕ) : ℝ) * α) : ℝ)|,
-      lt_min hδ hpos, ?_⟩
-    intro k hk hkM j
-    rcases Nat.lt_or_ge k (M + 1) with hlt | hge
-    · exact (min_le_left _ _).trans (h k hk (by omega) j)
-    · have hkeq : k = M + 1 := le_antisymm hkM hge
-      subst hkeq
-      exact (min_le_right _ _).trans (round_le _ j)
+theorem stepB (c : ℤ) (u : ℝ) (h0 : 1 / 2 < u) (h1 : u < 1) :
+    OMA.S_mo_191486.step (((c : ℝ) + u : ℝ) : UnitAddCircle) = -1 := by
+  unfold OMA.S_mo_191486.step
+  rw [if_neg]
+  rw [memH]
+  rintro ⟨n, hn⟩
+  rw [abs_le] at hn
+  rcases le_or_gt n c with h | h
+  · have : (n : ℝ) ≤ c := by exact_mod_cast h
+    linarith [hn.2]
+  · have : (c : ℝ) + 1 ≤ n := by exact_mod_cast h
+    linarith [hn.1]
 
-/-- A4. Good denominators are unbounded. -/
-theorem exists_good (α : ℝ) (hα : Irrational α) (M : ℕ) :
-    ∃ n : ℕ, M ≤ n ∧ 0 < n ∧ ∃ p : ℤ, Nat.Coprime p.natAbs n ∧
-      |α - (p : ℝ) / (n : ℝ)| ≤ 1 / (n : ℝ) ^ 2 := by
-  obtain ⟨δ, hδ, h⟩ := exists_delta α hα M
-  obtain ⟨N, hN⟩ := exists_nat_gt (1 / δ)
-  have hNR : (0 : ℝ) < (N : ℝ) := lt_trans (one_div_pos.mpr hδ) hN
-  have hNpos : 0 < N := Nat.cast_pos.mp hNR
-  obtain ⟨q, hq1, hq2⟩ := Real.exists_rat_abs_sub_le_and_den_le α hNpos
-  have hd : (0 : ℝ) < (q.den : ℝ) := Nat.cast_pos.mpr q.pos
-  have hdN : (q.den : ℝ) ≤ (N : ℝ) := by exact_mod_cast hq2
-  have hcast : (q : ℝ) = (q.num : ℝ) / (q.den : ℝ) := Rat.cast_def q
-  rw [hcast] at hq1
-  refine ⟨q.den, ?_, q.pos, q.num, q.reduced, ?_⟩
-  · by_contra hlt
-    have hle : q.den ≤ M := (not_le.mp hlt).le
-    have hlow := h q.den q.pos hle q.num
-    have heq : (q.den : ℝ) * α - (q.num : ℝ) =
-        (q.den : ℝ) * (α - (q.num : ℝ) / (q.den : ℝ)) := by
-      field_simp
-    rw [heq, abs_mul, abs_of_pos hd] at hlow
-    have hup : (q.den : ℝ) * |α - (q.num : ℝ) / (q.den : ℝ)| ≤ 1 / ((N : ℝ) + 1) := by
-      calc (q.den : ℝ) * |α - (q.num : ℝ) / (q.den : ℝ)|
-          ≤ (q.den : ℝ) * (1 / (((N : ℝ) + 1) * (q.den : ℝ))) :=
-            mul_le_mul_of_nonneg_left hq1 hd.le
-        _ = 1 / ((N : ℝ) + 1) := by field_simp
-    have hlt2 : 1 / ((N : ℝ) + 1) < δ := by
-      rw [one_div_lt (by linarith) hδ]
-      linarith
-    linarith
-  · refine hq1.trans ?_
-    apply one_div_le_one_div_of_le (by positivity)
-    nlinarith
+theorem card_comp (Q : ℕ) (R : ℕ → ℕ) (hR : ∀ k < Q, R k < Q)
+    (hinj : ∀ k < Q, ∀ k' < Q, R k = R k' → k = k') (p : ℕ → Prop) [DecidablePred p] :
+    ((Finset.range Q).filter (fun k => p (R k))).card = ((Finset.range Q).filter p).card := by
+  have hinj' : Set.InjOn R (Finset.range Q : Set ℕ) := by
+    intro k hk k' hk' h
+    simp only [Finset.coe_range, Set.mem_Iio] at hk hk'
+    exact hinj k hk k' hk' h
+  have himg : (Finset.range Q).image R = Finset.range Q := by
+    apply Finset.eq_of_subset_of_card_le
+    · intro j hj
+      simp only [Finset.mem_image, Finset.mem_range] at hj ⊢
+      obtain ⟨k, hk, rfl⟩ := hj
+      exact hR k hk
+    · rw [Finset.card_image_of_injOn hinj']
+  conv_rhs => rw [← himg]
+  rw [Finset.filter_image, Finset.card_image_of_injOn]
+  intro k hk k' hk' h
+  simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hk hk'
+  exact hinj k hk.1 k' hk'.1 h
 
-/-- Part A: bounded sums at unboundedly many lengths. -/
-theorem dk
-    (hD : ∀ (n : ℕ), 0 < n → ∀ (p : ℤ), Nat.Coprime p.natAbs n → ∀ w : ℝ,
-      ∑ k ∈ Finset.range n, (⌊w + (k : ℝ) * ((p : ℝ) / (n : ℝ))⌋ : ℝ) =
-        (⌊(n : ℝ) * w⌋ : ℝ) + ((p : ℝ) - 1) * ((n : ℝ) - 1) / 2)
-    (α : ℝ) (hα : Irrational α) :
-    ∃ C : ℝ, ∀ M : ℕ, ∃ n : ℕ, M ≤ n ∧ ∀ z : UnitAddCircle,
-        |∑ k ∈ Finset.range n, step (z + (((k : ℝ) * α) : UnitAddCircle))| ≤ C := by
-  refine ⟨6, fun M => ?_⟩
-  obtain ⟨n, hMn, hn, p, hp, hpn⟩ := exists_good α hα M
-  refine ⟨n, hMn, fun z => ?_⟩
+theorem sum_part (Q : ℕ) (s : ℕ → ℝ) (hs : ∀ k < Q, |s k| ≤ 1) (p : ℕ → Prop) [DecidablePred p] :
+    |∑ k ∈ (Finset.range Q).filter p, s k| ≤ ((Finset.range Q).filter p).card := by
+  calc _ ≤ ∑ k ∈ (Finset.range Q).filter p, |s k| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ k ∈ (Finset.range Q).filter p, (1 : ℝ) := by
+        apply Finset.sum_le_sum
+        intro k hk
+        simp only [Finset.mem_filter, Finset.mem_range] at hk
+        exact hs k hk.1
+    _ = _ := by simp
+
+theorem count_core (Q : ℕ) (R : ℕ → ℕ) (hR : ∀ k < Q, R k < Q)
+    (hinj : ∀ k < Q, ∀ k' < Q, R k = R k' → k = k') (s : ℕ → ℝ) (hs : ∀ k < Q, |s k| ≤ 1)
+    (hG : ∀ k < Q, 1 ≤ R k → 2 * R k + 4 ≤ Q → s k = 1)
+    (hB : ∀ k < Q, Q + 2 ≤ 2 * R k → R k + 2 ≤ Q → s k = -1) :
+    |∑ k ∈ Finset.range Q, s k| ≤ 8 := by
+  -- good part
+  have cA := card_comp Q R hR hinj (fun j => 1 ≤ j ∧ 2 * j + 4 ≤ Q)
+  have cB := card_comp Q R hR hinj (fun j => Q + 2 ≤ 2 * j ∧ j + 2 ≤ Q)
+  have lA : Q / 2 - 2 ≤ ((Finset.range Q).filter (fun j => 1 ≤ j ∧ 2 * j + 4 ≤ Q)).card := by
+    have : Finset.Icc 1 (Q / 2 - 2) ⊆ (Finset.range Q).filter (fun j => 1 ≤ j ∧ 2 * j + 4 ≤ Q) := by
+      intro j hj
+      simp only [Finset.mem_Icc, Finset.mem_filter, Finset.mem_range] at hj ⊢
+      omega
+    have h2 := Finset.card_le_card this
+    simp only [Nat.card_Icc] at h2
+    omega
+  have lB : Q - 2 + 1 - (Q / 2 + 2) ≤
+      ((Finset.range Q).filter (fun j => Q + 2 ≤ 2 * j ∧ j + 2 ≤ Q)).card := by
+    have : Finset.Icc (Q / 2 + 2) (Q - 2) ⊆
+        (Finset.range Q).filter (fun j => Q + 2 ≤ 2 * j ∧ j + 2 ≤ Q) := by
+      intro j hj
+      simp only [Finset.mem_Icc, Finset.mem_filter, Finset.mem_range] at hj ⊢
+      omega
+    have h2 := Finset.card_le_card this
+    simp only [Nat.card_Icc] at h2
+    exact h2
+  set A := (Finset.range Q).filter (fun k => 1 ≤ R k ∧ 2 * R k + 4 ≤ Q) with hAdef
+  set A' := (Finset.range Q).filter (fun k => ¬ (1 ≤ R k ∧ 2 * R k + 4 ≤ Q)) with hA'def
+  set B := (Finset.range Q).filter (fun k => Q + 2 ≤ 2 * R k ∧ R k + 2 ≤ Q) with hBdef
+  set B' := (Finset.range Q).filter (fun k => ¬ (Q + 2 ≤ 2 * R k ∧ R k + 2 ≤ Q)) with hB'def
+  have cardA := Finset.card_filter_add_card_filter_not (s := Finset.range Q)
+    (fun k => 1 ≤ R k ∧ 2 * R k + 4 ≤ Q)
+  have cardB := Finset.card_filter_add_card_filter_not (s := Finset.range Q)
+    (fun k => Q + 2 ≤ 2 * R k ∧ R k + 2 ≤ Q)
+  rw [← hAdef, ← hA'def, Finset.card_range] at cardA
+  rw [← hBdef, ← hB'def, Finset.card_range] at cardB
+  have sA := Finset.sum_filter_add_sum_filter_not (Finset.range Q)
+    (fun k => 1 ≤ R k ∧ 2 * R k + 4 ≤ Q) s
+  have sB := Finset.sum_filter_add_sum_filter_not (Finset.range Q)
+    (fun k => Q + 2 ≤ 2 * R k ∧ R k + 2 ≤ Q) s
+  rw [← hAdef, ← hA'def] at sA
+  rw [← hBdef, ← hB'def] at sB
+  have vA : ∑ k ∈ A, s k = A.card := by
+    rw [Finset.sum_congr rfl (g := fun _ => (1 : ℝ))]
+    · simp
+    · intro k hk
+      rw [hAdef, Finset.mem_filter, Finset.mem_range] at hk
+      exact hG k hk.1 hk.2.1 hk.2.2
+  have vB : ∑ k ∈ B, s k = -(B.card : ℝ) := by
+    rw [Finset.sum_congr rfl (g := fun _ => (-1 : ℝ))]
+    · simp
+    · intro k hk
+      rw [hBdef, Finset.mem_filter, Finset.mem_range] at hk
+      exact hB k hk.1 hk.2.1 hk.2.2
+  have eA' := sum_part Q s hs (fun k => ¬ (1 ≤ R k ∧ 2 * R k + 4 ≤ Q))
+  have eB' := sum_part Q s hs (fun k => ¬ (Q + 2 ≤ 2 * R k ∧ R k + 2 ≤ Q))
+  rw [← hA'def] at eA'
+  rw [← hB'def] at eB'
+  have nA : (Q : ℝ) ≤ 2 * A.card + 5 := by
+    have : Q ≤ 2 * A.card + 5 := by omega
+    exact_mod_cast this
+  have nB : (Q : ℝ) ≤ 2 * B.card + 7 := by
+    have : Q ≤ 2 * B.card + 7 := by omega
+    exact_mod_cast this
+  have cA' : (A.card : ℝ) + A'.card = Q := by exact_mod_cast cardA
+  have cB' : (B.card : ℝ) + B'.card = Q := by exact_mod_cast cardB
+  rw [abs_le] at eA' eB' ⊢
+  constructor
+  · linarith [eA'.1]
+  · linarith [eB'.2]
+
+theorem dk (α : ℝ) (Q : ℕ) (P : ℤ) (hQ : 0 < Q) (hcop : IsCoprime (Q : ℤ) P)
+    (hδ : |(Q : ℝ) * α - P| < 1 / Q) (z : UnitAddCircle) :
+    |∑ k ∈ Finset.range Q, OMA.S_mo_191486.step (z + (((k : ℝ) * α : ℝ) : UnitAddCircle))| ≤ 8 := by
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective z
-  have hstep : ∀ k : ℕ, step ((x : UnitAddCircle) + (((k : ℝ) * α : ℝ) : UnitAddCircle)) =
-      2 * ((⌊x + (k : ℝ) * α⌋ : ℝ) + (⌊1 / 2 - (x + (k : ℝ) * α)⌋ : ℝ)) + 1 := by
+  have hQr : (0 : ℝ) < Q := by exact_mod_cast hQ
+  have hQz : (0 : ℤ) < Q := by exact_mod_cast hQ
+  set m : ℤ := ⌊(Q : ℝ) * x⌋ with hm
+  have hθ0 : (0 : ℝ) ≤ (Q : ℝ) * x - m := by linarith [Int.floor_le ((Q : ℝ) * x)]
+  have hθ1 : (Q : ℝ) * x - m < 1 := by linarith [Int.lt_floor_add_one ((Q : ℝ) * x)]
+  set δ : ℝ := (Q : ℝ) * α - P with hδdef
+  have hr0 : ∀ k : ℕ, 0 ≤ (m + (k : ℤ) * P) % (Q : ℤ) := fun k => Int.emod_nonneg _ hQz.ne'
+  have hrQ : ∀ k : ℕ, (m + (k : ℤ) * P) % (Q : ℤ) < Q := fun k => Int.emod_lt_of_pos _ hQz
+  have hdiv : ∀ k : ℕ, (Q : ℤ) * ((m + (k : ℤ) * P) / (Q : ℤ)) + (m + (k : ℤ) * P) % (Q : ℤ)
+      = m + (k : ℤ) * P := fun k => Int.mul_ediv_add_emod _ _
+  set R : ℕ → ℕ := fun k => ((m + (k : ℤ) * P) % (Q : ℤ)).toNat with hRdef
+  set c : ℕ → ℤ := fun k => (m + (k : ℤ) * P) / (Q : ℤ) with hcdef
+  have hRr : ∀ k, ((R k : ℕ) : ℤ) = (m + (k : ℤ) * P) % (Q : ℤ) :=
+    fun k => Int.toNat_of_nonneg (hr0 k)
+  have hR : ∀ k < Q, R k < Q := by
+    intro k _
+    have h1 := hRr k
+    have h2 := hrQ k
+    omega
+  have hinj : ∀ k < Q, ∀ k' < Q, R k = R k' → k = k' := by
+    intro k hk k' hk' he
+    have he' : (m + (k : ℤ) * P) % (Q : ℤ) = (m + (k' : ℤ) * P) % (Q : ℤ) := by
+      rw [← hRr, ← hRr, he]
+    have hd := Int.ModEq.dvd (n := (Q : ℤ)) he'
+    have e : (m + (k' : ℤ) * P) - (m + (k : ℤ) * P) = ((k' : ℤ) - k) * P := by ring
+    rw [e] at hd
+    have hd2 := hcop.dvd_of_dvd_mul_right hd
+    have := Int.eq_zero_of_abs_lt_dvd hd2 (by rw [abs_lt]; constructor <;> omega)
+    omega
+  have hkδ : ∀ k : ℕ, k < Q → |(k : ℝ) * δ| < 1 := by
+    intro k hk
+    rw [abs_mul, Nat.abs_cast]
+    calc (k : ℝ) * |δ| ≤ Q * |δ| :=
+          mul_le_mul_of_nonneg_right (by exact_mod_cast hk.le) (abs_nonneg _)
+      _ < Q * (1 / Q) := mul_lt_mul_of_pos_left hδ hQr
+      _ = 1 := by field_simp
+  have hx : ∀ k : ℕ, x + k * α = (c k : ℝ) + ((R k : ℝ) + (((Q : ℝ) * x - m) + k * δ)) / Q := by
     intro k
-    rw [← AddCircle.coe_add, step_coe]
-  simp_rw [hstep]
-  exact real_bound hD α n hn p hp hpn x
+    have h2 : (Q : ℝ) * (c k : ℝ) + (R k : ℝ) = m + k * P := by
+      have h1 := congrArg (fun t : ℤ => (t : ℝ)) (hdiv k)
+      have h3 := congrArg (fun t : ℤ => (t : ℝ)) (hRr k)
+      simp only [Int.cast_add, Int.cast_mul, Int.cast_natCast] at h1 h3
+      simp only [hcdef]
+      linarith
+    have : ((R k : ℝ) + (((Q : ℝ) * x - m) + k * δ)) / Q = x + k * α - c k := by
+      rw [div_eq_iff hQr.ne', hδdef]
+      linear_combination h2
+    linarith
+  apply count_core Q R hR hinj _ (fun k _ => step_abs _)
+  · intro k hk h1 h2
+    show OMA.S_mo_191486.step (((x : ℝ) : UnitAddCircle) + (((k : ℝ) * α : ℝ) : UnitAddCircle)) = 1
+    rw [← AddCircle.coe_add, hx k]
+    have hk1 := abs_lt.mp (hkδ k hk)
+    have h1' : (1 : ℝ) ≤ R k := by exact_mod_cast h1
+    have h2' : (2 : ℝ) * R k + 4 ≤ Q := by exact_mod_cast h2
+    apply stepG
+    · apply div_nonneg _ hQr.le
+      linarith
+    · rw [div_le_iff₀ hQr]
+      linarith
+  · intro k hk h1 h2
+    show OMA.S_mo_191486.step (((x : ℝ) : UnitAddCircle) + (((k : ℝ) * α : ℝ) : UnitAddCircle)) = -1
+    rw [← AddCircle.coe_add, hx k]
+    have hk1 := abs_lt.mp (hkδ k hk)
+    have h1' : (Q : ℝ) + 2 ≤ 2 * R k := by exact_mod_cast h1
+    have h2' : (R k : ℝ) + 2 ≤ Q := by exact_mod_cast h2
+    apply stepB
+    · rw [lt_div_iff₀ hQr]
+      linarith
+    · rw [div_lt_iff₀ hQr]
+      linarith
 
-end LabA
 
-namespace LabB
+theorem fin_den (ξ : ℝ) (d : ℕ) : {r : ℚ | r.den = d ∧ |ξ - r| < 1}.Finite := by
+  refine ((Set.finite_Icc (⌊ξ * d⌋ - d) (⌈ξ * d⌉ + d)).image (fun n : ℤ => (n : ℚ) / d)).subset ?_
+  rintro r ⟨hd, hr⟩
+  have hdpos : (0 : ℝ) < d := by rw [← hd]; exact_mod_cast r.pos
+  have hcast : (r : ℝ) = r.num / d := by rw [Rat.cast_def, hd]
+  rw [hcast, abs_lt] at hr
+  have h1 : (r.num : ℝ) < ξ * d + d := by
+    have : (r.num : ℝ) / d < ξ + 1 := by linarith [hr.1]
+    rw [div_lt_iff₀ hdpos] at this
+    linarith
+  have h2 : ξ * d - d < (r.num : ℝ) := by
+    have : ξ - 1 < (r.num : ℝ) / d := by linarith [hr.2]
+    rw [lt_div_iff₀ hdpos] at this
+    linarith
+  refine ⟨r.num, ⟨?_, ?_⟩, ?_⟩
+  · have hf := Int.floor_le (ξ * d)
+    have h : ((⌊ξ * d⌋ - d : ℤ) : ℝ) ≤ (r.num : ℝ) := by push_cast; linarith
+    exact_mod_cast h
+  · have hc := Int.le_ceil (ξ * d)
+    have h : (r.num : ℝ) ≤ ((⌈ξ * d⌉ + d : ℤ) : ℝ) := by push_cast; linarith
+    exact_mod_cast h
+  · simp only
+    rw [← hd]
+    exact Rat.num_div_den r
 
-open OMA.S_mo_191486
+theorem good_rat (α : ℝ) (hα : Irrational α) (D : ℕ) :
+    ∃ Q : ℕ, D < Q ∧ ∃ P : ℤ, IsCoprime (Q : ℤ) P ∧ |(Q : ℝ) * α - P| < 1 / Q := by
+  by_contra h
+  push Not at h
+  apply Real.infinite_rat_abs_sub_lt_one_div_den_sq_of_irrational hα
+  refine (Set.Finite.biUnion (Set.finite_Iic D) (fun d _ => fin_den α d)).subset ?_
+  intro r hr
+  simp only [Set.mem_ofPred_eq] at hr
+  simp only [Set.mem_iUnion, Set.mem_Iic, Set.mem_ofPred_eq, exists_prop]
+  have hQr : (0 : ℝ) < r.den := by exact_mod_cast r.pos
+  have hcop : IsCoprime (r.den : ℤ) r.num := by
+    rw [Int.isCoprime_iff_gcd_eq_one]
+    show Nat.gcd ((r.den : ℤ).natAbs) r.num.natAbs = 1
+    rw [Int.natAbs_natCast]
+    exact r.reduced.symm
+  have key : |(r.den : ℝ) * α - r.num| < 1 / r.den := by
+    have e : (r.den : ℝ) * α - r.num = r.den * (α - r) := by
+      rw [Rat.cast_def]
+      field_simp
+    rw [e, abs_mul, abs_of_pos hQr]
+    calc (r.den : ℝ) * |α - r| < r.den * (1 / (r.den : ℝ) ^ 2) := mul_lt_mul_of_pos_left hr hQr
+      _ = 1 / r.den := by field_simp
+  refine ⟨r.den, ?_, rfl, ?_⟩
+  · by_contra hD
+    push Not at hD
+    exact absurd key (not_lt.mpr (h r.den hD r.num hcop))
+  · have h1 : (1 : ℝ) ≤ r.den := by exact_mod_cast r.pos
+    calc |α - r| < 1 / (r.den : ℝ) ^ 2 := hr
+      _ ≤ 1 := by
+        rw [div_le_one (by positivity)]
+        nlinarith
 
-/-- The interpolated sum of a coefficient sequence `c` at time `s`
-(the ordinate with the steps replaced by arbitrary real coefficients). -/
-noncomputable def F (c : ℕ → ℝ) (s : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (⌊s⌋₊ + 1), max 0 (min 1 (s - (k : ℝ))) * c k
+theorem ord_tail (α : ℝ) (Q : ℕ) (P : ℤ) (hQ : 0 < Q) (hcop : IsCoprime (Q : ℤ) P)
+    (hδ : |(Q : ℝ) * α - P| < 1 / Q) (z : UnitAddCircle) (s : ℝ) (hs : (Q : ℝ) ≤ s) :
+    |OMA.S_mo_191486.ordinate α z s| ≤ 9 + (s - Q) := by
+  unfold OMA.S_mo_191486.ordinate
+  have hs0 : (0 : ℝ) ≤ s := le_trans (Nat.cast_nonneg _) hs
+  have hQs : Q ≤ ⌊s⌋₊ + 1 := by have := Nat.le_floor hs; omega
+  rw [← Finset.sum_range_add_sum_Ico _ hQs]
+  have h1 : ∑ k ∈ Finset.range Q, max 0 (min 1 (s - (k : ℝ))) *
+      OMA.S_mo_191486.step (z + (((k : ℝ) * α : ℝ) : UnitAddCircle)) =
+      ∑ k ∈ Finset.range Q, OMA.S_mo_191486.step (z + (((k : ℝ) * α : ℝ) : UnitAddCircle)) := by
+    apply Finset.sum_congr rfl
+    intro k hk
+    rw [Finset.mem_range] at hk
+    have : (k : ℝ) + 1 ≤ Q := by exact_mod_cast hk
+    rw [min_eq_left (by linarith), max_eq_right (by norm_num), one_mul]
+  rw [h1]
+  have h2 := dk α Q P hQ hcop hδ z
+  have h3 : |∑ k ∈ Finset.Ico Q (⌊s⌋₊ + 1), max 0 (min 1 (s - (k : ℝ))) *
+      OMA.S_mo_191486.step (z + (((k : ℝ) * α : ℝ) : UnitAddCircle))| ≤
+      ((⌊s⌋₊ + 1 - Q : ℕ) : ℝ) := by
+    calc _ ≤ ∑ k ∈ Finset.Ico Q (⌊s⌋₊ + 1), |max 0 (min 1 (s - (k : ℝ))) *
+          OMA.S_mo_191486.step (z + (((k : ℝ) * α : ℝ) : UnitAddCircle))| :=
+          Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ k ∈ Finset.Ico Q (⌊s⌋₊ + 1), (1 : ℝ) := by
+          apply Finset.sum_le_sum
+          intro k _
+          rw [abs_mul]
+          have hb := step_abs (z + (((k : ℝ) * α : ℝ) : UnitAddCircle))
+          have h0 : |max 0 (min 1 (s - (k : ℝ)))| ≤ 1 := by
+            rw [abs_le]
+            constructor
+            · exact le_trans (by norm_num) (le_max_left _ _)
+            · exact max_le (by norm_num) (min_le_left _ _)
+          calc _ ≤ (1 : ℝ) * 1 := mul_le_mul h0 hb (abs_nonneg _) zero_le_one
+            _ = 1 := one_mul 1
+      _ = _ := by rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, mul_one]
+  rw [Nat.cast_sub hQs] at h3
+  push_cast at h3
+  have h4 := Nat.floor_le hs0
+  rw [abs_le] at h2 h3 ⊢
+  constructor <;> linarith [h2.1, h2.2, h3.1, h3.2]
 
-/-- Any longer range gives the same sum: the extra terms have a vanishing clamp factor. -/
-theorem F_eq_of_le (c : ℕ → ℝ) (s : ℝ) (K : ℕ) (hK : ⌊s⌋₊ + 1 ≤ K) :
-    F c s = ∑ k ∈ Finset.range K, max 0 (min 1 (s - (k : ℝ))) * c k := by
-  unfold F
-  apply Finset.sum_subset (Finset.range_mono hK)
-  intro k _ hk
-  have hk' : ⌊s⌋₊ + 1 ≤ k := by simpa using hk
-  have h1 : s < (⌊s⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one s
-  have h2 : ((⌊s⌋₊ : ℝ) + 1) ≤ (k : ℝ) := by exact_mod_cast hk'
-  have h3 : min 1 (s - (k : ℝ)) ≤ 0 := (min_le_right _ _).trans (by linarith)
-  rw [max_eq_left h3, zero_mul]
+noncomputable def G (v : ℕ → ℝ) (s : ℝ) : ℝ :=
+  ∑ k ∈ Finset.range (⌊s⌋₊ + 1), max 0 (min 1 (s - (k : ℝ))) * v k
 
-/-- Joint continuity in the coefficient sequence (product topology) and the time. -/
-theorem continuous_F : Continuous (fun p : (ℕ → ℝ) × ℝ => F p.1 p.2) := by
+theorem G_eq (v : ℕ → ℝ) (s : ℝ) (M : ℕ) (hM : 0 < M) (hs : s < M) :
+    G v s = ∑ k ∈ Finset.range M, max 0 (min 1 (s - (k : ℝ))) * v k := by
+  unfold G
+  apply Finset.sum_subset
+  · intro k hk
+    simp only [Finset.mem_range] at hk ⊢
+    rcases le_or_gt 0 s with h0 | h0
+    · have := (Nat.floor_lt h0).mpr hs
+      omega
+    · rw [Nat.floor_of_nonpos h0.le] at hk
+      omega
+  · intro k _ hk
+    simp only [Finset.mem_range, not_lt] at hk
+    have : s < k := by
+      have h5 := Nat.lt_floor_add_one s
+      have h6 : ((⌊s⌋₊ + 1 : ℕ) : ℝ) ≤ k := by exact_mod_cast hk
+      push_cast at h6
+      linarith
+    rw [min_eq_right (by linarith), max_eq_left (by linarith), zero_mul]
+
+theorem G_cont : Continuous (fun p : (ℕ → ℝ) × ℝ => G p.1 p.2) := by
   rw [continuous_iff_continuousAt]
-  rintro ⟨c0, s0⟩
-  have hcont : Continuous (fun p : (ℕ → ℝ) × ℝ =>
+  rintro ⟨v0, s0⟩
+  have hM : s0 < ((⌊s0⌋₊ + 1 : ℕ) : ℝ) := by push_cast; exact Nat.lt_floor_add_one s0
+  have hc : Continuous (fun p : (ℕ → ℝ) × ℝ =>
       ∑ k ∈ Finset.range (⌊s0⌋₊ + 1), max 0 (min 1 (p.2 - (k : ℝ))) * p.1 k) := by
     apply continuous_finsetSum
     intro k _
-    fun_prop
-  refine hcont.continuousAt.congr ?_
-  have hopen : IsOpen {p : (ℕ → ℝ) × ℝ | p.2 < ((⌊s0⌋₊ + 1 : ℕ) : ℝ)} :=
-    isOpen_lt continuous_snd continuous_const
-  have hmem : (c0, s0) ∈ {p : (ℕ → ℝ) × ℝ | p.2 < ((⌊s0⌋₊ + 1 : ℕ) : ℝ)} := by
-    show s0 < ((⌊s0⌋₊ + 1 : ℕ) : ℝ)
-    push_cast
-    exact Nat.lt_floor_add_one s0
-  filter_upwards [hopen.mem_nhds hmem] with p hp
-  have h1 : ⌊p.2⌋₊ < ⌊s0⌋₊ + 1 := (Nat.floor_lt' (Nat.succ_ne_zero _)).2 hp
-  exact (F_eq_of_le p.1 p.2 (⌊s0⌋₊ + 1) (by omega)).symm
+    exact (continuous_const.max (continuous_const.min (continuous_snd.sub continuous_const))).mul
+      ((continuous_apply k).comp continuous_fst)
+  apply hc.continuousAt.congr
+  have : {p : (ℕ → ℝ) × ℝ | p.2 < ((⌊s0⌋₊ + 1 : ℕ) : ℝ)} ∈ 𝓝 (v0, s0) :=
+    (isOpen_lt continuous_snd continuous_const).mem_nhds hM
+  filter_upwards [this] with p hp
+  exact (G_eq p.1 p.2 _ (Nat.succ_pos _) hp).symm
 
-/-- B1: for a fixed coefficient sequence the interpolated sum is continuous in the time. -/
-theorem continuous_F_right (c : ℕ → ℝ) : Continuous (F c) := by
-  have h : Continuous (fun s : ℝ => ((c, s) : (ℕ → ℝ) × ℝ)) := by fun_prop
-  exact continuous_F.comp h
+theorem step_meas : Measurable OMA.S_mo_191486.step := by
+  unfold OMA.S_mo_191486.step
+  exact Measurable.ite Metric.isClosed_closedBall.measurableSet measurable_const measurable_const
 
-/-- The rescaled path attached to a coefficient sequence. -/
-noncomputable def G (N : ℕ) (r : ℝ) (c : ℕ → ℝ) : C(Set.Ici (0 : ℝ), ℝ) :=
-  ⟨fun t => F c ((N : ℝ) * (t : ℝ)) / r, by
-    have h : Continuous (fun t : Set.Ici (0 : ℝ) =>
-        ((c, (N : ℝ) * (t : ℝ)) : (ℕ → ℝ) × ℝ)) := by fun_prop
-    exact (continuous_F.comp h).div_const r⟩
+theorem ord_zero (α : ℝ) (z : UnitAddCircle) : OMA.S_mo_191486.ordinate α z 0 = 0 := by
+  unfold OMA.S_mo_191486.ordinate
+  simp
 
-/-- The map from coefficient sequences to paths is continuous for the compact-open topology. -/
-theorem continuous_G (N : ℕ) (r : ℝ) : Continuous (G N r) := by
-  apply ContinuousMap.continuous_of_continuous_uncurry
-  have h : Continuous (fun p : (ℕ → ℝ) × Set.Ici (0 : ℝ) =>
-      ((p.1, (N : ℝ) * (p.2 : ℝ)) : (ℕ → ℝ) × ℝ)) := by fun_prop
-  exact (continuous_F.comp h).div_const r
-
-/-- Hence it is measurable for any Borel structure on the path space. -/
-theorem measurable_G [MeasurableSpace C(Set.Ici (0 : ℝ), ℝ)] [BorelSpace C(Set.Ici (0 : ℝ), ℝ)]
-    (N : ℕ) (r : ℝ) : Measurable (G N r) :=
-  (continuous_G N r).measurable
-
-/-- The sequence of steps along the orbit of `z`. -/
-noncomputable def cseq (α : ℝ) (z : UnitAddCircle) (k : ℕ) : ℝ :=
-  step (z + (((k : ℝ) * α : ℝ) : UnitAddCircle))
-
-theorem measurable_step : Measurable step := by
-  have h : MeasurableSet
-      {z : UnitAddCircle | z ∈ Metric.closedBall ((1 / 4 : ℝ) : UnitAddCircle) (1 / 4)} :=
-    Metric.isClosed_closedBall.measurableSet
-  exact Measurable.ite h measurable_const measurable_const
-
-theorem measurable_cseq (α : ℝ) : Measurable (cseq α) := by
-  rw [measurable_pi_iff]
-  intro k
-  exact measurable_step.comp (measurable_add_const _)
-
-/-- B1 for the ordinate itself: continuity in the time variable. -/
-theorem continuous_ordinate (α : ℝ) (z : UnitAddCircle) : Continuous (ordinate α z) :=
-  continuous_F_right (cseq α z)
-
-theorem exists_B (α : ℝ) (a : ℕ → ℝ) :
-    ∃ B : ℕ → UnitAddCircle → C(Set.Ici (0 : ℝ), ℝ),
-      (∀ N, @Measurable UnitAddCircle C(Set.Ici (0 : ℝ), ℝ) _ (borel C(Set.Ici (0 : ℝ), ℝ)) (B N)) ∧
-      ∀ (N : ℕ) (z : UnitAddCircle) (t : Set.Ici (0 : ℝ)),
-        B N z t = ordinate α z ((N : ℝ) * (t : ℝ)) / a N := by
-  refine ⟨fun N z => G N (a N) (cseq α z), ?_, ?_⟩
-  · intro N
-    exact (@measurable_G (borel _) (@BorelSpace.mk _ _ (borel _) rfl) N (a N)).comp
-      (measurable_cseq α)
-  · intro N z t
-    rfl
-
-end LabB
-
-namespace LabC
-open OMA.S_mo_191486
-open Filter MeasureTheory Set Topology
-
-theorem abs_step_le (z : UnitAddCircle) : |step z| ≤ 1 := by
-  unfold step
-  split_ifs <;> simp
-
-theorem ordinate_sub_sum (α : ℝ) (z : UnitAddCircle) (s : ℝ) (hs : 0 ≤ s) :
-    |ordinate α z s - ∑ k ∈ Finset.range ⌊s⌋₊, step (z + (((k : ℝ) * α) : UnitAddCircle))| ≤ 1 := by
-  unfold ordinate
-  rw [Finset.sum_range_succ]
-  have h1 : ∑ k ∈ Finset.range ⌊s⌋₊,
-        max 0 (min 1 (s - (k : ℝ))) * step (z + (((k : ℝ) * α) : UnitAddCircle))
-      = ∑ k ∈ Finset.range ⌊s⌋₊, step (z + (((k : ℝ) * α) : UnitAddCircle)) := by
-    refine Finset.sum_congr rfl (fun k hk => ?_)
-    have hk' : k + 1 ≤ ⌊s⌋₊ := Finset.mem_range.mp hk
-    have h2 : ((k : ℝ) + 1) ≤ s := by
-      have h3 : ((k + 1 : ℕ) : ℝ) ≤ (⌊s⌋₊ : ℝ) := by exact_mod_cast hk'
-      have h4 : (⌊s⌋₊ : ℝ) ≤ s := Nat.floor_le hs
-      push_cast at h3
-      linarith
-    have h5 : min 1 (s - (k : ℝ)) = 1 := min_eq_left (by linarith)
-    rw [h5, max_eq_right zero_le_one, one_mul]
-  rw [h1, add_sub_cancel_left, abs_mul]
-  have h6 : |max 0 (min 1 (s - (⌊s⌋₊ : ℝ)))| ≤ 1 := by
-    rw [abs_of_nonneg (le_max_left _ _)]
-    exact max_le zero_le_one (min_le_left _ _)
-  calc |max 0 (min 1 (s - (⌊s⌋₊ : ℝ)))| * |step (z + (((⌊s⌋₊ : ℝ) * α) : UnitAddCircle))|
-      ≤ 1 * 1 := mul_le_mul h6 (abs_step_le _) (abs_nonneg _) zero_le_one
-    _ = 1 := one_mul 1
-
-theorem ordinate_bound (α : ℝ) (C : ℝ) (n : ℕ)
-    (hn : ∀ z : UnitAddCircle,
-      |∑ k ∈ Finset.range n, step (z + (((k : ℝ) * α) : UnitAddCircle))| ≤ C)
-    (s t : ℝ) (h1 : (n : ℝ) ≤ s) (h2 : s < n + t) (z : UnitAddCircle) :
-    |ordinate α z s| ≤ C + t + 1 := by
-  have hs0 : (0 : ℝ) ≤ s := le_trans (Nat.cast_nonneg n) h1
-  have hnm : n ≤ ⌊s⌋₊ := Nat.le_floor h1
-  have hm_le : (⌊s⌋₊ : ℝ) ≤ s := Nat.floor_le hs0
-  have e1 := ordinate_sub_sum α z s hs0
-  have e2 : |∑ k ∈ Finset.range ⌊s⌋₊, step (z + (((k : ℝ) * α) : UnitAddCircle))
-        - ∑ k ∈ Finset.range n, step (z + (((k : ℝ) * α) : UnitAddCircle))|
-        ≤ (⌊s⌋₊ : ℝ) - n := by
-    rw [← Finset.sum_Ico_eq_sub _ hnm]
-    refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
-    refine le_trans (Finset.sum_le_sum (fun k _ => abs_step_le _)) ?_
-    simp [Nat.cast_sub hnm]
-  have e3 := hn z
-  rw [abs_le] at e1 e2 e3 ⊢
-  constructor <;> linarith [e1.1, e1.2, e2.1, e2.2, e3.1, e3.2]
-
-theorem small (α : ℝ)
-    (hA : ∃ C : ℝ, ∀ M : ℕ, ∃ n : ℕ, M ≤ n ∧ ∀ z : UnitAddCircle,
-          |∑ k ∈ Finset.range n, step (z + (((k : ℝ) * α) : UnitAddCircle))| ≤ C)
-    (a : ℕ → ℝ) (ha : ∀ N, 0 < a N) (hlim : Tendsto a atTop atTop)
-    (t : ℝ) (ht : 0 ≤ t) (ε : ℝ) (hε : 0 < ε) :
-    ∃ᶠ N : ℕ in atTop, ∀ z : UnitAddCircle, |ordinate α z ((N : ℝ) * t) / a N| ≤ ε := by
-  obtain ⟨C, hC⟩ := hA
-  have hfreq : ∃ᶠ N : ℕ in atTop, ∀ z : UnitAddCircle,
-      |ordinate α z ((N : ℝ) * t)| ≤ C + t + 1 := by
-    rw [frequently_atTop]
-    intro M
-    rcases ht.eq_or_lt with h0 | hpos
-    · subst h0
-      refine ⟨M, le_refl M, fun z => ?_⟩
-      obtain ⟨n, -, hn⟩ := hC 0
-      have hC0 : 0 ≤ C := le_trans (abs_nonneg _) (hn z)
-      have h0' : ordinate α z ((M : ℝ) * 0) = 0 := by
-        unfold ordinate
-        simp
-      rw [h0', abs_zero]
-      linarith
-    · obtain ⟨n, hnM, hn⟩ := hC ⌈(M : ℝ) * t⌉₊
-      have hMn : (M : ℝ) * t ≤ n := le_trans (Nat.le_ceil _) (by exact_mod_cast hnM)
-      have hN1 : (n : ℝ) / t ≤ (⌈(n : ℝ) / t⌉₊ : ℝ) := Nat.le_ceil _
-      have hN2 : (⌈(n : ℝ) / t⌉₊ : ℝ) < (n : ℝ) / t + 1 :=
-        Nat.ceil_lt_add_one (div_nonneg (Nat.cast_nonneg n) ht)
-      have hNt1 : (n : ℝ) ≤ (⌈(n : ℝ) / t⌉₊ : ℝ) * t := by
-        rwa [div_le_iff₀ hpos] at hN1
-      have hNt2 : (⌈(n : ℝ) / t⌉₊ : ℝ) * t < n + t := by
-        have h := mul_lt_mul_of_pos_right hN2 hpos
-        have e : ((n : ℝ) / t + 1) * t = n + t := by
-          field_simp
-        linarith
-      refine ⟨⌈(n : ℝ) / t⌉₊, ?_, fun z => ?_⟩
-      · have h2 : (M : ℝ) ≤ (n : ℝ) / t := by
-          rw [le_div_iff₀ hpos]
-          exact hMn
-        have h3 : (M : ℝ) ≤ (⌈(n : ℝ) / t⌉₊ : ℝ) := le_trans h2 hN1
-        exact_mod_cast h3
-      · exact ordinate_bound α C n hn _ t hNt1 hNt2 z
-  have hev : ∀ᶠ N : ℕ in atTop, (C + t + 1) / ε ≤ a N := hlim.eventually_ge_atTop _
-  refine (hfreq.and_eventually hev).mono ?_
-  rintro N ⟨h1, h2⟩ z
-  rw [abs_div, abs_of_pos (ha N), div_le_iff₀ (ha N)]
-  have h3 : C + t + 1 ≤ ε * a N := by
-    rw [div_le_iff₀ hε] at h2
+theorem seq_exists (α : ℝ) (hα : Irrational α) (a : ℕ → ℝ) (ha_pos : ∀ N, 0 < a N)
+    (ha_lim : Tendsto a atTop atTop) (t : ℝ) (ht : 0 ≤ t) (ε : ℝ) (hε : 0 < ε) :
+    ∃ Ns : ℕ → ℕ, Tendsto Ns atTop atTop ∧ ∀ᶠ j in atTop, ∀ z : UnitAddCircle,
+      |OMA.S_mo_191486.ordinate α z ((Ns j : ℝ) * t)| / a (Ns j) < ε := by
+  rcases ht.eq_or_lt with h0 | hpos
+  · refine ⟨id, tendsto_id, Eventually.of_forall (fun j z => ?_)⟩
+    rw [← h0, mul_zero, ord_zero, abs_zero, zero_div]
+    exact hε
+  · choose Qf hQf Pf hcop hδ using good_rat α hα
+    let Ns : ℕ → ℕ := fun j => ⌈(Qf j : ℝ) / t⌉₊
+    have hNs : Tendsto Ns atTop atTop := by
+      rw [tendsto_atTop_atTop]
+      intro b
+      refine ⟨⌈(b : ℝ) * t⌉₊, fun j hj => ?_⟩
+      have h1 : (b : ℝ) * t ≤ j := le_trans (Nat.le_ceil _) (by exact_mod_cast hj)
+      have h2 : (j : ℝ) < Qf j := by exact_mod_cast hQf j
+      have h3 : (b : ℝ) ≤ (Qf j : ℝ) / t := by rw [le_div_iff₀ hpos]; linarith
+      have h4 := le_trans h3 (Nat.le_ceil _)
+      exact_mod_cast h4
+    refine ⟨Ns, hNs, ?_⟩
+    have ha2 := ha_lim.comp hNs
+    filter_upwards [ha2.eventually_gt_atTop ((9 + t) / ε)] with j hj z
+    simp only [Function.comp] at hj
+    have hQpos : 0 < Qf j := lt_of_le_of_lt (Nat.zero_le j) (hQf j)
+    have hlow : (Qf j : ℝ) ≤ Ns j * t := by
+      have := Nat.le_ceil ((Qf j : ℝ) / t)
+      rw [div_le_iff₀ hpos] at this
+      exact this
+    have hup : (Ns j : ℝ) * t < Qf j + t := by
+      have := Nat.ceil_lt_add_one (div_nonneg (Nat.cast_nonneg (Qf j)) hpos.le)
+      calc (Ns j : ℝ) * t < ((Qf j : ℝ) / t + 1) * t := mul_lt_mul_of_pos_right this hpos
+        _ = Qf j + t := by field_simp
+    have hb := ord_tail α (Qf j) (Pf j) hQpos (hcop j) (hδ j) z _ hlow
+    have hapos := ha_pos (Ns j)
+    rw [div_lt_iff₀ hapos]
+    have : (9 + t) < ε * a (Ns j) := by rw [div_lt_iff₀ hε] at hj; linarith
     linarith
-  exact le_trans (h1 z) h3
 
-theorem exists_test (t : Set.Ici (0 : ℝ)) :
-    ∃ φ : BoundedContinuousFunction C(Set.Ici (0 : ℝ), ℝ) ℝ, ∀ f : C(Set.Ici (0 : ℝ), ℝ), φ f = min |f t| 1 := by
-  have hcont : Continuous (fun f : C(Set.Ici (0 : ℝ), ℝ) => min |f t| 1) :=
-    (continuous_abs.comp (continuous_eval_const t)).min continuous_const
-  refine ⟨BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun f : C(Set.Ici (0 : ℝ), ℝ) => min |f t| 1) hcont 1 ?_, fun f => rfl⟩
-  intro f
-  rw [Real.norm_eq_abs, abs_of_nonneg (le_min (abs_nonneg _) zero_le_one)]
-  exact min_le_right _ _
+instance instLCIci : LocallyCompactSpace (Ici (0 : ℝ)) := isClosed_Ici.locallyCompactSpace
 
-theorem ae_eval_zero
-    [MeasurableSpace C(Set.Ici (0 : ℝ), ℝ)] [BorelSpace C(Set.Ici (0 : ℝ), ℝ)]
-    [IsProbabilityMeasure (volume : Measure UnitAddCircle)]
-    (B : ℕ → UnitAddCircle → C(Set.Ici (0 : ℝ), ℝ))
-    (hB : ∀ N, Measurable (B N))
-    (hsmall : ∀ (t : Set.Ici (0 : ℝ)) (ε : ℝ), 0 < ε →
-      ∃ᶠ N : ℕ in atTop, ∀ z : UnitAddCircle, |B N z t| ≤ ε)
-    (μ : ProbabilityMeasure C(Set.Ici (0 : ℝ), ℝ))
-    (hμ : Tendsto
-      (fun N ↦ ProbabilityMeasure.map (⟨volume, inferInstance⟩ : ProbabilityMeasure UnitAddCircle)
-        (hB N).aemeasurable)
-      atTop (𝓝 μ))
-    (t : Set.Ici (0 : ℝ)) :
-    ∀ᵐ f ∂(μ : Measure C(Set.Ici (0 : ℝ), ℝ)), f t = 0 := by
-  obtain ⟨φ, hφ⟩ := exists_test t
-  have hnn : ∀ f, 0 ≤ φ f := fun f => by
-    rw [hφ]
-    exact le_min (abs_nonneg _) zero_le_one
-  have hlim := (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hμ) φ
-  have hle : ∀ ε : ℝ, 0 < ε → ∫ f, φ f ∂(μ : Measure C(Set.Ici (0 : ℝ), ℝ)) ≤ ε := by
-    intro ε hε
-    refine isClosed_Iic.mem_of_frequently_of_tendsto ?_ hlim
-    refine (hsmall t ε hε).mono ?_
-    intro N hN
-    change ∫ f, φ f ∂(Measure.map (B N) (volume : Measure UnitAddCircle)) ≤ ε
-    rw [integral_map (hB N).aemeasurable φ.continuous.aestronglyMeasurable]
-    have hb : ‖∫ z, φ (B N z) ∂(volume : Measure UnitAddCircle)‖
-        ≤ ε * (volume : Measure UnitAddCircle).real univ := by
-      refine norm_integral_le_of_norm_le_const (Filter.Eventually.of_forall (fun z => ?_))
-      rw [hφ, Real.norm_eq_abs, abs_of_nonneg (le_min (abs_nonneg _) zero_le_one)]
-      exact le_trans (min_le_left _ _) (hN z)
-    rw [probReal_univ, mul_one, Real.norm_eq_abs] at hb
-    exact le_trans (le_abs_self _) hb
-  have h0 : 0 ≤ ∫ f, φ f ∂(μ : Measure C(Set.Ici (0 : ℝ), ℝ)) := integral_nonneg hnn
-  have hzero : ∫ f, φ f ∂(μ : Measure C(Set.Ici (0 : ℝ), ℝ)) = 0 := by
-    refine le_antisymm ?_ h0
-    by_contra hcon
-    have hpos := not_le.mp hcon
-    have := hle _ (half_pos hpos)
-    linarith
-  have hae := (integral_eq_zero_iff_of_nonneg hnn (φ.integrable _)).mp hzero
-  filter_upwards [hae] with f hf
-  have hf' : min |f t| 1 = 0 := by
-    rw [← hφ]
-    exact hf
-  rcases min_choice |f t| 1 with h | h
-  · rw [h] at hf'
-    exact abs_eq_zero.mp hf'
-  · rw [h] at hf'
-    exact absurd hf' one_ne_zero
-
-theorem core
-    [MeasurableSpace C(Set.Ici (0 : ℝ), ℝ)] [BorelSpace C(Set.Ici (0 : ℝ), ℝ)]
-    [IsProbabilityMeasure (volume : Measure UnitAddCircle)]
-    (B : ℕ → UnitAddCircle → C(Set.Ici (0 : ℝ), ℝ))
-    (hB : ∀ N, Measurable (B N))
-    (hsmall : ∀ (t : Set.Ici (0 : ℝ)) (ε : ℝ), 0 < ε →
-      ∃ᶠ N : ℕ in atTop, ∀ z : UnitAddCircle, |B N z t| ≤ ε)
-    (μ : ProbabilityMeasure C(Set.Ici (0 : ℝ), ℝ))
-    (hμ : Tendsto
-      (fun N ↦ ProbabilityMeasure.map (⟨volume, inferInstance⟩ : ProbabilityMeasure UnitAddCircle)
-        (hB N).aemeasurable)
-      atTop (𝓝 μ)) :
-    (μ : Measure C(Set.Ici (0 : ℝ), ℝ)) = Measure.dirac (0 : C(Set.Ici (0 : ℝ), ℝ)) := by
-  have hall : ∀ᵐ f ∂(μ : Measure C(Set.Ici (0 : ℝ), ℝ)),
-      ∀ n : ℕ, f (TopologicalSpace.denseSeq (Set.Ici (0 : ℝ)) n) = 0 :=
-    ae_all_iff.mpr (fun n => ae_eval_zero B hB hsmall μ hμ _)
-  have hae : ∀ᵐ f ∂(μ : Measure C(Set.Ici (0 : ℝ), ℝ)), f = 0 := by
-    filter_upwards [hall] with f hf
-    have hfun : (f : Set.Ici (0 : ℝ) → ℝ) = fun _ => (0 : ℝ) := by
-      refine Continuous.ext_on (TopologicalSpace.denseRange_denseSeq _) f.continuous
-        continuous_const ?_
-      rintro _ ⟨n, rfl⟩
-      exact hf n
-    exact ContinuousMap.ext (fun x => by rw [hfun]; rfl)
-  calc (μ : Measure C(Set.Ici (0 : ℝ), ℝ))
-      = Measure.map id (μ : Measure C(Set.Ici (0 : ℝ), ℝ)) := Measure.map_id.symm
-    _ = Measure.map (fun _ => (0 : C(Set.Ici (0 : ℝ), ℝ)))
-          (μ : Measure C(Set.Ici (0 : ℝ), ℝ)) := Measure.map_congr hae
-    _ = Measure.dirac (0 : C(Set.Ici (0 : ℝ), ℝ)) := by
-      rw [Measure.map_const, measure_univ, one_smul]
-
-theorem finish
-    (hA : ∀ α : ℝ, Irrational α → ∃ C : ℝ, ∀ M : ℕ, ∃ n : ℕ, M ≤ n ∧ ∀ z : UnitAddCircle,
-          |∑ k ∈ Finset.range n, step (z + (((k : ℝ) * α) : UnitAddCircle))| ≤ C)
-    (hB : ∀ (α : ℝ) (a : ℕ → ℝ), ∃ B : ℕ → UnitAddCircle → C(Set.Ici (0 : ℝ), ℝ),
-        (∀ N, @Measurable UnitAddCircle C(Set.Ici (0 : ℝ), ℝ) _ (borel C(Set.Ici (0 : ℝ), ℝ)) (B N)) ∧
-        ∀ (N : ℕ) (z : UnitAddCircle) (t : Set.Ici (0 : ℝ)),
-          B N z t = ordinate α z ((N : ℝ) * (t : ℝ)) / a N) :
-    type_of% @OMA.S_mo_191486.main := by
-  intro α hα a ha hlim
-  obtain ⟨B, hBm, hBf⟩ := hB α a
-  refine ⟨B, hBm, hBf, ?_⟩
+theorem aux : type_of% @OMA.S_mo_191486.main := by
+  let _ : MeasurableSpace OMA.S_mo_191486.Path := OMA.S_mo_191486.instMeasurableSpacePath
+  have : BorelSpace OMA.S_mo_191486.Path := ⟨rfl⟩
+  intro α hα a ha_pos ha_lim
+  let Φ : ℕ → C((ℕ → ℝ), OMA.S_mo_191486.Path) := fun N => ContinuousMap.curry
+    ⟨fun p : (ℕ → ℝ) × Ici (0 : ℝ) => G p.1 ((N : ℝ) * (p.2 : ℝ)) / a N,
+      (G_cont.comp (continuous_fst.prodMk
+        (continuous_const.mul (continuous_subtype_val.comp continuous_snd)))).div_const _⟩
+  let V : UnitAddCircle → (ℕ → ℝ) := fun z k =>
+    OMA.S_mo_191486.step (z + (((k : ℝ) * α : ℝ) : UnitAddCircle))
+  have hV : Measurable V := by
+    apply measurable_pi_lambda
+    intro k
+    exact step_meas.comp (measurable_add_const _)
+  have hBm : ∀ N, Measurable (fun z => Φ N (V z)) := fun N => (Φ N).continuous.measurable.comp hV
+  refine ⟨fun N z => Φ N (V z), hBm, fun N z t => rfl, ?_⟩
   intro μ hμ
-  refine @core (borel _) (@BorelSpace.mk _ _ (borel _) rfl) ⟨UnitAddCircle.measure_univ⟩
-    B hBm ?_ μ hμ
-  intro t ε hε
-  have h := small α (hA α hα) a ha hlim (t : ℝ) t.2 ε hε
-  refine h.mono ?_
-  intro N hN z
-  rw [hBf N z t]
-  exact hN z
+  have key : ∀ (t : Ici (0 : ℝ)) (ε : ℝ), 0 < ε →
+      (μ : Measure OMA.S_mo_191486.Path) {f : OMA.S_mo_191486.Path | ε < |f t|} = 0 := by
+    intro t ε hε
+    have hU : IsOpen {f : OMA.S_mo_191486.Path | ε < |f t|} :=
+      isOpen_lt continuous_const (continuous_eval_const t).abs
+    obtain ⟨Ns, hNs, hev⟩ := seq_exists α hα a ha_pos ha_lim t t.2 ε hε
+    have hlim2 := hμ.comp hNs
+    have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto hlim2 hU
+    refine le_antisymm (le_trans hle ?_) (by simp)
+    apply Filter.liminf_le_of_frequently_le'
+    apply Filter.Eventually.frequently
+    filter_upwards [hev] with j hj
+    have : (fun z => Φ (Ns j) (V z)) ⁻¹' {f : OMA.S_mo_191486.Path | ε < |f t|} = ∅ := by
+      ext z
+      simp only [mem_preimage, mem_setOf_eq, mem_empty_iff_false, iff_false, not_lt]
+      show |G (V z) ((Ns j : ℝ) * (t : ℝ)) / a (Ns j)| ≤ ε
+      rw [abs_div, abs_of_pos (ha_pos _)]
+      exact (hj z).le
+    have e := Measure.map_apply (μ := (volume : Measure UnitAddCircle)) (hBm (Ns j))
+      hU.measurableSet
+    rw [this, measure_empty] at e
+    exact le_of_eq e
+  have hnz : (μ : Measure OMA.S_mo_191486.Path) {f : OMA.S_mo_191486.Path | f ≠ 0} = 0 := by
+    obtain ⟨T, hTc, hTeq⟩ := TopologicalSpace.isOpen_iUnion_countable
+      (fun p : Ici (0 : ℝ) × ℕ => {f : OMA.S_mo_191486.Path | 1 / ((p.2 : ℝ) + 1) < |f p.1|})
+      (fun p => isOpen_lt continuous_const (continuous_eval_const p.1).abs)
+    have hsub : {f : OMA.S_mo_191486.Path | f ≠ 0} ⊆
+        ⋃ p ∈ T, {f : OMA.S_mo_191486.Path | 1 / ((p.2 : ℝ) + 1) < |f p.1|} := by
+      rw [hTeq]
+      intro f hf
+      simp only [mem_setOf_eq] at hf
+      obtain ⟨t, ht⟩ : ∃ t, f t ≠ 0 := by
+        by_contra h
+        push Not at h
+        exact hf (ContinuousMap.ext (fun t => by simpa using h t))
+      obtain ⟨l, hl⟩ := exists_nat_one_div_lt (abs_pos.mpr ht)
+      exact mem_iUnion.mpr ⟨(t, l), hl⟩
+    apply measure_mono_null hsub
+    rw [measure_biUnion_null_iff hTc]
+    intro p _
+    exact key p.1 _ (by positivity)
+  ext s hs
+  by_cases h0 : (0 : OMA.S_mo_191486.Path) ∈ s
+  · rw [Measure.dirac_apply_of_mem h0]
+    have : (μ : Measure OMA.S_mo_191486.Path) sᶜ = 0 := by
+      apply measure_mono_null _ hnz
+      intro f hf hf0
+      exact hf (by rw [hf0]; exact h0)
+    exact (prob_compl_eq_zero_iff hs).mp this
+  · rw [Measure.dirac_apply' _ hs]
+    simp only [Set.indicator, h0, if_false]
+    apply measure_mono_null _ hnz
+    intro f hf hf0
+    exact h0 (by rw [← hf0]; exact hf)
 
-end LabC
+end OMA.W6106
 
-namespace LabA
-
-/-- The statement: the bounded sums at good denominators, the measurable path-valued family, and the
-limit argument put together. -/
-theorem result : type_of% @OMA.S_mo_191486.main :=
-  LabC.finish (fun α hα => LabA.dk LabD.floor_sum α hα) LabB.exists_B
-
-end LabA
-
-theorem OMA.solution : type_of% @OMA.S_mo_191486.main := LabA.result
+theorem OMA.solution : type_of% @OMA.S_mo_191486.main := OMA.W6106.aux
