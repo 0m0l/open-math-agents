@@ -1,40 +1,18 @@
 import OMAStatements.S_mo_462371
+import Mathlib.LinearAlgebra.Span.Basic
 
 theorem OMA.solution : type_of% @OMA.S_mo_462371.main := by
   intro R M N _ _ _ _ _ π hπ
-  have hrange : LinearMap.range π = ⊤ := LinearMap.range_eq_top.mpr hπ
-  have hleft : ∀ S : Submodule R N, (S.comap π).map π = S := fun S => by
-    rw [Submodule.map_comap_eq, hrange, top_inf_eq]
-  have hright : ∀ L : {L : Submodule R M // LinearMap.ker π ≤ L},
-      (⟨(L.1.map π).comap π, fun x hx => by
-        rw [Submodule.mem_comap, LinearMap.mem_ker.mp hx]
-        exact Submodule.zero_mem _⟩ : {L : Submodule R M // LinearMap.ker π ≤ L}) = L := by
-    intro L
-    apply Subtype.ext
-    ext x
-    simp only [Submodule.mem_comap, Submodule.mem_map]
-    constructor
-    · rintro ⟨y, hy, hyx⟩
-      have hker : x - y ∈ LinearMap.ker π := by
-        rw [LinearMap.mem_ker, map_sub, hyx, sub_self]
-      have hx : x = y + (x - y) := (add_sub_cancel y x).symm
-      rw [hx]
-      exact L.1.add_mem hy (L.2 hker)
-    · intro hx
-      exact ⟨x, hx, rfl⟩
+  have hr (S : Submodule R N) : S ≤ LinearMap.range π := by
+    rw [LinearMap.range_eq_top.mpr hπ]
+    exact le_top
   let e : Submodule R N ≃o {L : Submodule R M // LinearMap.ker π ≤ L} :=
-    { toFun := fun S => ⟨S.comap π, fun x hx => by
-        rw [Submodule.mem_comap, LinearMap.mem_ker.mp hx]
-        exact S.zero_mem⟩
-      invFun := fun L => L.1.map π
-      left_inv := hleft
-      right_inv := hright
+    { toFun := fun S => ⟨S.comap π, LinearMap.ker_le_comap π⟩
+      invFun := fun L => L.val.map π
+      left_inv := fun S => Submodule.map_comap_eq_self (hr S)
+      right_inv := fun L => Subtype.ext (Submodule.comap_map_eq_self L.property)
       map_rel_iff' := by
-        intro S₁ S₂
-        constructor
-        · intro h
-          rw [← hleft S₁, ← hleft S₂]
-          exact Submodule.map_mono h
-        · intro h
-          exact Submodule.comap_mono h }
+        intro S T
+        change S.comap π ≤ T.comap π ↔ S ≤ T
+        rw [← Submodule.map_le_iff_le_comap, Submodule.map_comap_eq_self (hr S)] }
   exact ⟨e, fun _ => rfl, fun _ => rfl⟩

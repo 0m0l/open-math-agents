@@ -4,32 +4,23 @@ open OMA.S_mo_35259
 
 theorem OMA.solution : type_of% @OMA.S_mo_35259.main := by
   intro n w
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · exact ⟨w, subset_convexHull ℝ _ ⟨1, rfl⟩⟩
-  · exact Set.Finite.isCompact_convexHull (𝕜 := ℝ) (Set.finite_range _)
-  · exact convex_convexHull ℝ _
-  · intro τ x hx
-    have hlin : IsLinearMap ℝ (fun y : Fin n → ℝ => y ∘ τ) :=
-      ⟨fun _ _ => rfl, fun _ _ => rfl⟩
-    have himg : (fun y : Fin n → ℝ => y ∘ τ) '' permutohedron w =
-        convexHull ℝ ((fun y : Fin n → ℝ => y ∘ τ) ''
-          Set.range (fun σ : Equiv.Perm (Fin n) => w ∘ σ)) :=
-      hlin.image_convexHull _
-    have hsub : (fun y : Fin n → ℝ => y ∘ τ) ''
-        Set.range (fun σ : Equiv.Perm (Fin n) => w ∘ σ) ⊆
-        Set.range (fun σ : Equiv.Perm (Fin n) => w ∘ σ) := by
-      rintro _ ⟨_, ⟨σ, rfl⟩, rfl⟩
-      exact ⟨σ * τ, rfl⟩
-    have hx' : x ∘ τ ∈ (fun y : Fin n → ℝ => y ∘ τ) '' permutohedron w := ⟨x, hx, rfl⟩
-    rw [himg] at hx'
-    exact convexHull_mono hsub hx'
-  · have hconv : Convex ℝ {x : Fin n → ℝ | ∑ i, x i = ∑ i, w i} := by
-      intro x hx y hy a b _ _ hab
-      change ∑ i, (a * x i + b * y i) = ∑ i, w i
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hx, hy, ← add_mul, hab,
-        one_mul]
-    have hsub : Set.range (fun σ : Equiv.Perm (Fin n) => w ∘ σ) ⊆
-        {x : Fin n → ℝ | ∑ i, x i = ∑ i, w i} := by
-      rintro _ ⟨σ, rfl⟩
+  let S := Set.range fun σ : Equiv.Perm (Fin n) => w ∘ σ
+  have hs : S ⊆ permutohedron w := subset_convexHull ℝ S
+  have hc : Convex ℝ (permutohedron w) := convex_convexHull ℝ S
+  refine ⟨⟨w, hs ⟨Equiv.refl _, rfl⟩⟩, (Set.finite_range _).isCompact_convexHull ℝ,
+    hc, ?_, ?_⟩
+  · intro τ
+    change convexHull ℝ S ⊆ {x | x ∘ τ ∈ permutohedron w}
+    refine convexHull_min ?_ ?_
+    · rintro _ ⟨σ, rfl⟩
+      exact hs ⟨τ.trans σ, rfl⟩
+    · intro x hx y hy a b ha hb hab
+      exact hc hx hy ha hb hab
+  · change convexHull ℝ S ⊆ {x | ∑ i, x i = ∑ i, w i}
+    refine convexHull_min ?_ ?_
+    · rintro _ ⟨σ, rfl⟩
       exact Equiv.sum_comp σ w
-    exact convexHull_min hsub hconv
+    · intro x hx y hy a b ha hb hab
+      simp only [Set.mem_setOf_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+        Finset.sum_add_distrib, ← Finset.mul_sum] at hx hy ⊢
+      rw [hx, hy, ← add_mul, hab, one_mul]
