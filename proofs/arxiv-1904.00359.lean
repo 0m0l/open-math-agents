@@ -1,394 +1,347 @@
 import OMAStatements.S_arxiv_1904_00359
 
-namespace OMA_arxiv_1904_00359
+namespace Proof_arxiv_1904_00359
 
 open MeasureTheory
 open scoped ENNReal
-open scoped Classical
 open OMA.S_arxiv_1904_00359
 
-lemma holderConj_of_inv_add {r r₁ r₂ : ℝ} (hr : 0 < r) (hr₁ : 0 < r₁) (hr₂ : 0 < r₂)
-    (heq : 1 / r₁ + 1 / r₂ = 1 / r) : (r₁ / r).HolderConjugate (r₂ / r) := by
-  have h1 : (r₁ / r)⁻¹ + (r₂ / r)⁻¹ = 1 := by
-    have : r / r₁ + r / r₂ = 1 := by
-      calc r / r₁ + r / r₂ = r * (1 / r₁ + 1 / r₂) := by ring
-        _ = r * (1 / r) := by rw [heq]
-        _ = 1 := by field_simp [hr.ne']
-    simpa [inv_div] using this
-  have hlt1 : 1 < r₁ / r := by
-    have : 0 < r / r₂ := div_pos hr hr₂
-    have hsum : r / r₁ + r / r₂ = 1 := by
-      simpa [inv_div] using h1
-    have hlt : r / r₁ < 1 := by linarith
-    exact (one_lt_div hr).2 (by
-      have := (div_lt_one hr₁).1 hlt
-      exact this)
-  rw [Real.holderConjugate_iff]
-  exact ⟨hlt1, by simpa [one_div] using h1⟩
+private lemma lintegral_mul_rpow_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    {a a₁ a₂ : ℝ} (ha : 0 < a) (ha₁ : 0 < a₁) (ha₂ : 0 < a₂)
+    (heq : 1 / a₁ + 1 / a₂ = 1 / a)
+    {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    (∫⁻ x, (f x * g x) ^ a ∂μ) ^ (1 / a) ≤
+      (∫⁻ x, f x ^ a₁ ∂μ) ^ (1 / a₁) * (∫⁻ x, g x ^ a₂ ∂μ) ^ (1 / a₂) := by
+  have hconj : Real.HolderConjugate (a₁ / a) (a₂ / a) := by
+    rw [Real.holderConjugate_iff]
+    refine ⟨?_, ?_⟩
+    · rw [one_lt_div ha]
+      have hlt : 1 / a₁ < 1 / a := by
+        linarith [div_pos one_pos ha₂]
+      exact (one_div_lt_one_div ha₁ ha).mp hlt
+    · field_simp [ha.ne', ha₁.ne', ha₂.ne'] at heq ⊢
+      linarith
+  have hstep :
+      ∫⁻ x, (f x * g x) ^ a ∂μ ≤
+        (∫⁻ x, (f x ^ a) ^ (a₁ / a) ∂μ) ^ (1 / (a₁ / a)) *
+        (∫⁻ x, (g x ^ a) ^ (a₂ / a) ∂μ) ^ (1 / (a₂ / a)) := by
+    calc ∫⁻ x, (f x * g x) ^ a ∂μ
+        = ∫⁻ x, f x ^ a * g x ^ a ∂μ := by
+            congr 1; ext x; exact ENNReal.mul_rpow_of_nonneg _ _ ha.le
+      _ ≤ (∫⁻ x, (f x ^ a) ^ (a₁ / a) ∂μ) ^ (1 / (a₁ / a)) *
+          (∫⁻ x, (g x ^ a) ^ (a₂ / a) ∂μ) ^ (1 / (a₂ / a)) :=
+            ENNReal.lintegral_mul_le_Lp_mul_Lq μ hconj (hf.pow_const a) (hg.pow_const a)
+  have h1 : ∀ x, (f x ^ a) ^ (a₁ / a) = f x ^ a₁ := fun x => by
+    rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ ha.ne']
+  have h2 : ∀ x, (g x ^ a) ^ (a₂ / a) = g x ^ a₂ := fun x => by
+    rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ ha.ne']
+  simp_rw [h1, h2] at hstep
+  calc (∫⁻ x, (f x * g x) ^ a ∂μ) ^ (1 / a)
+      ≤ ((∫⁻ x, f x ^ a₁ ∂μ) ^ (1 / (a₁ / a)) *
+         (∫⁻ x, g x ^ a₂ ∂μ) ^ (1 / (a₂ / a))) ^ (1 / a) :=
+          ENNReal.rpow_le_rpow hstep (by positivity)
+    _ = ((∫⁻ x, f x ^ a₁ ∂μ) ^ (1 / (a₁ / a))) ^ (1 / a) *
+        ((∫⁻ x, g x ^ a₂ ∂μ) ^ (1 / (a₂ / a))) ^ (1 / a) :=
+          ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
+    _ = (∫⁻ x, f x ^ a₁ ∂μ) ^ (1 / a₁) * (∫⁻ x, g x ^ a₂ ∂μ) ^ (1 / a₂) := by
+          rw [← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
+          congr 2 <;> field_simp [ha.ne', ha₁.ne', ha₂.ne']
 
-lemma iSup_rpow_eq {κ : Type} (a : κ → ℝ≥0∞) {s : ℝ} (hs : 0 < s) :
-    (⨆ k, a k) ^ s = ⨆ k, a k ^ s := by
-  refine le_antisymm ?_ (iSup_le fun k => ENNReal.rpow_le_rpow (le_iSup a k) hs.le)
-  have hle : (⨆ k, a k) ≤ (⨆ k, a k ^ s) ^ s⁻¹ := by
-    refine iSup_le fun k => ?_
-    calc a k = (a k ^ s) ^ s⁻¹ := by
-          rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hs.ne', ENNReal.rpow_one]
-      _ ≤ (⨆ j, a j ^ s) ^ s⁻¹ :=
-          ENNReal.rpow_le_rpow (le_iSup (fun j => a j ^ s) k) (inv_nonneg.mpr hs.le)
-  calc (⨆ k, a k) ^ s ≤ ((⨆ k, a k ^ s) ^ s⁻¹) ^ s := ENNReal.rpow_le_rpow hle hs.le
-    _ = ⨆ k, a k ^ s := by rw [← ENNReal.rpow_mul, inv_mul_cancel₀ hs.ne', ENNReal.rpow_one]
-
-lemma tsum_mul_le_Lp_mul_Lq {κ : Type} [Countable κ] (f g : κ → ℝ≥0∞)
-    {P Q : ℝ} (hPQ : P.HolderConjugate Q) :
-    ∑' k, f k * g k ≤ (∑' k, f k ^ P) ^ (1 / P) * (∑' k, g k ^ Q) ^ (1 / Q) := by
+private lemma tsum_mul_rpow_le {κ : Type*}
+    {a a₁ a₂ : ℝ} (ha : 0 < a) (ha₁ : 0 < a₁) (ha₂ : 0 < a₂)
+    (heq : 1 / a₁ + 1 / a₂ = 1 / a)
+    (f g w : κ → ℝ≥0∞) :
+    (∑' k, (f k * g k) ^ a * w k) ^ (1 / a) ≤
+      (∑' k, f k ^ a₁ * w k) ^ (1 / a₁) * (∑' k, g k ^ a₂ * w k) ^ (1 / a₂) := by
   let _ : MeasurableSpace κ := ⊤
   have _ : DiscreteMeasurableSpace κ := ⟨fun _ => trivial⟩
-  have h := ENNReal.lintegral_mul_le_Lp_mul_Lq (Measure.count : Measure κ) hPQ
-    (measurable_of_countable f).aemeasurable (measurable_of_countable g).aemeasurable
-  simpa only [lintegral_count, Pi.mul_apply] using h
+  let μ : Measure κ := Measure.count.withDensity w
+  have hint : ∀ h : κ → ℝ≥0∞, ∫⁻ k, h k ∂μ = ∑' k, h k * w k := fun h => by
+    rw [lintegral_withDensity_eq_lintegral_mul _ .of_discrete .of_discrete, lintegral_count]
+    congr 1; ext k; exact mul_comm (w k) (h k)
+  have h := lintegral_mul_rpow_le μ ha ha₁ ha₂ heq (f := f) (g := g)
+    (Measurable.of_discrete.aemeasurable) (Measurable.of_discrete.aemeasurable)
+  simpa only [hint] using h
 
-lemma polar_split {κ : Type} (lam : κ → ℂ) {r r₁ r₂ : ℝ}
-    (hr : 0 < r) (hr₁ : 0 < r₁) (hr₂ : 0 < r₂) (heq : 1 / r₁ + 1 / r₂ = 1 / r) :
-    ∃ α β : κ → ℂ, (∀ k, lam k = α k * β k) ∧
-      (∀ k, ‖α k‖ₑ = ‖lam k‖ₑ ^ (r / r₁)) ∧
-      (∀ k, ‖β k‖ₑ = ‖lam k‖ₑ ^ (r / r₂)) := by
-  set a : ℝ := r / r₁
-  set b : ℝ := r / r₂
-  have ha : 0 < a := div_pos hr hr₁
-  have hb : 0 < b := div_pos hr hr₂
-  have hab : a + b = 1 := by
-    change r / r₁ + r / r₂ = 1
-    calc r / r₁ + r / r₂ = r * (1 / r₁ + 1 / r₂) := by ring
-      _ = r * (1 / r) := by rw [heq]
-      _ = 1 := by field_simp [hr.ne']
-  let α : κ → ℂ := fun k => ((‖lam k‖ ^ a : ℝ) : ℂ)
-  let β : κ → ℂ := fun k => if lam k = 0 then 0 else lam k / α k
-  have hα_enorm : ∀ k, ‖α k‖ₑ = ‖lam k‖ₑ ^ a := by
-    intro k
-    dsimp [α]
-    have hnn : 0 ≤ ‖lam k‖ ^ a := Real.rpow_nonneg (norm_nonneg _) a
-    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hnn,
-      ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) ha.le, ofReal_norm]
-  refine ⟨α, β, ?_, hα_enorm, ?_⟩
-  · intro k
-    dsimp [β]
-    by_cases hk : lam k = 0
-    · simp [hk]
-    · rw [if_neg hk]
-      have hαne : α k ≠ 0 := by
-        dsimp [α]
-        exact_mod_cast (Real.rpow_pos_of_pos (norm_pos_iff.mpr hk) a).ne'
-      field_simp [hαne]
-  · intro k
-    dsimp [β]
-    by_cases hk : lam k = 0
-    · simp [hk, ENNReal.zero_rpow_of_pos hb]
-    · rw [if_neg hk]
-      have hαpos : 0 < ‖α k‖ := by
-        dsimp [α]
-        rw [Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) a)]
-        exact Real.rpow_pos_of_pos (norm_pos_iff.mpr hk) a
-      have hdiv : ‖lam k / α k‖ₑ = ‖lam k‖ₑ / ‖α k‖ₑ := by
-        rw [← ofReal_norm, norm_div, ENNReal.ofReal_div_of_pos hαpos,
-          ofReal_norm, ofReal_norm]
-      rw [hdiv, hα_enorm k]
-      have hne0 : ‖lam k‖ₑ ≠ 0 := enorm_ne_zero.mpr hk
-      have hnetop : ‖lam k‖ₑ ≠ ⊤ := enorm_ne_top
-      have hane0 : ‖lam k‖ₑ ^ a ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hne0) hnetop).ne'
-      have hanetop : ‖lam k‖ₑ ^ a ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg ha.le hnetop
-      have hmul : ‖lam k‖ₑ = ‖lam k‖ₑ ^ a * ‖lam k‖ₑ ^ b := by
-        rw [← ENNReal.rpow_add a b hne0 hnetop, hab, ENNReal.rpow_one]
-      calc ‖lam k‖ₑ / ‖lam k‖ₑ ^ a
-          = (‖lam k‖ₑ ^ a * ‖lam k‖ₑ ^ b) / ‖lam k‖ₑ ^ a := by rw [← hmul]
-        _ = ‖lam k‖ₑ ^ b := by
-            rw [div_eq_mul_inv, mul_comm (‖lam k‖ₑ ^ a), mul_assoc,
-              ENNReal.mul_inv_cancel hane0 hanetop, mul_one]
+private lemma factor_complex (z : ℂ) {a a₁ a₂ : ℝ}
+    (ha : 0 < a) (ha₁ : 0 < a₁) (ha₂ : 0 < a₂)
+    (heq : 1 / a₁ + 1 / a₂ = 1 / a) :
+    let α : ℂ := if z = 0 then 0 else (z / (‖z‖ : ℂ)) * ((‖z‖ ^ (a / a₁) : ℝ) : ℂ)
+    let β : ℂ := ((‖z‖ ^ (a / a₂) : ℝ) : ℂ)
+    z = α * β ∧ ‖α‖ₑ = ‖z‖ₑ ^ (a / a₁) ∧ ‖β‖ₑ = ‖z‖ₑ ^ (a / a₂) := by
+  intro α β
+  have hsum : a / a₁ + a / a₂ = 1 := by
+    have : a / a₁ + a / a₂ = a * (1 / a₁ + 1 / a₂) := by ring
+    rw [this, heq]; field_simp [ha.ne']
+  have hpos1 : 0 < a / a₁ := div_pos ha ha₁
+  have hpos2 : 0 < a / a₂ := div_pos ha ha₂
+  refine ⟨?_, ?_, ?_⟩
+  · by_cases hz : z = 0
+    · simp [α, β, hz, Real.zero_rpow hpos2.ne']
+    · simp only [α, β, hz, ↓reduceIte]
+      have hn : (0 : ℝ) < ‖z‖ := norm_pos_iff.mpr hz
+      have hnc : ((‖z‖ : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hn.ne'
+      rw [mul_assoc, ← Complex.ofReal_mul, ← Real.rpow_add hn, hsum, Real.rpow_one,
+        div_mul_cancel₀ _ hnc]
+  · by_cases hz : z = 0
+    · simp [α, hz, ENNReal.zero_rpow_of_pos hpos1]
+    · simp only [α, hz, ↓reduceIte]
+      have hn : (0 : ℝ) < ‖z‖ := norm_pos_iff.mpr hz
+      rw [← ofReal_norm, ← ofReal_norm, norm_mul, norm_div,
+        Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hn.le,
+        Real.norm_of_nonneg (Real.rpow_nonneg hn.le _), div_self hn.ne', one_mul,
+        ENNReal.ofReal_rpow_of_pos hn]
+  · by_cases hz : z = 0
+    · simp [β, hz, Real.zero_rpow hpos2.ne', ENNReal.zero_rpow_of_pos hpos2]
+    · have hn : (0 : ℝ) < ‖z‖ := norm_pos_iff.mpr hz
+      simp only [β]
+      rw [← ofReal_norm, ← ofReal_norm, Complex.norm_real,
+        Real.norm_of_nonneg (Real.rpow_nonneg hn.le _), ENNReal.ofReal_rpow_of_pos hn]
 
-lemma rpow_lt_top_of_rpow_lt_top {x : ℝ≥0∞} {r s : ℝ} (hr : 0 < r) (hs : 0 < s)
-    (hx : x ^ (1 / r) < ⊤) : x ^ (1 / s) < ⊤ := by
-  have hxne : x ≠ ⊤ := by
-    intro htop
-    rw [htop, ENNReal.top_rpow_of_pos (div_pos one_pos hr)] at hx
-    exact lt_irrefl ⊤ hx
-  exact ENNReal.rpow_lt_top_of_nonneg (div_pos one_pos hs).le hxne
+private lemma iSup_rpow_eq {κ : Type*} (f : κ → ℝ≥0∞) {r : ℝ} (hr : 0 < r) :
+    (⨆ k, f k) ^ r = ⨆ k, (f k) ^ r := by
+  apply le_antisymm
+  · calc (⨆ k, f k) ^ r
+        ≤ ((⨆ k, (f k) ^ r) ^ (1 / r)) ^ r :=
+          ENNReal.rpow_le_rpow (iSup_le fun k => by
+            calc f k = (f k ^ r) ^ (1 / r) := by
+                  rw [← ENNReal.rpow_mul, mul_one_div_cancel hr.ne', ENNReal.rpow_one]
+              _ ≤ (⨆ j, f j ^ r) ^ (1 / r) :=
+                  ENNReal.rpow_le_rpow (le_iSup (fun j => f j ^ r) k) (by positivity)) hr.le
+      _ = ⨆ k, (f k) ^ r := by
+          rw [← ENNReal.rpow_mul, one_div_mul_cancel hr.ne', ENNReal.rpow_one]
+  · exact iSup_le fun k => ENNReal.rpow_le_rpow (le_iSup f k) hr.le
 
-end OMA_arxiv_1904_00359
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_1904_00359.main := by
-  open OMA_arxiv_1904_00359 OMA.S_arxiv_1904_00359 MeasureTheory in
-  open scoped ENNReal Classical in
+theorem solution :
+    ∀ (Ω κ ι : Type) [MeasurableSpace Ω] [Countable κ]
+      (σ : Measure Ω) (Γ : Ω → Set κ) (_hΓ : ∀ k : κ, MeasurableSet {ξ : Ω | k ∈ Γ ξ})
+      (T : ι → Set κ) (w : κ → ℝ≥0∞) (σB : ι → ℝ≥0∞)
+      (_hσB : ∀ i : ι, σB i ≠ 0 ∧ σB i ≠ ⊤)
+      (p p₁ p₂ q q₁ q₂ : ℝ)
+      (_hp : 0 < p) (_hp₁ : 0 < p₁) (_hp₂ : 0 < p₂)
+      (_hq : 0 < q) (_hq₁ : 0 < q₁) (_hq₂ : 0 < q₂)
+      (_hpeq : 1 / p₁ + 1 / p₂ = 1 / p)
+      (_hqeq : 1 / q₁ + 1 / q₂ = 1 / q),
+      (∀ α β : κ → ℂ,
+        tentPInfQuasinorm σ Γ p (fun k => α k * β k) ≤
+          tentPInfQuasinorm σ Γ p₁ α * tentPInfQuasinorm σ Γ p₂ β) ∧
+      (∀ lam : κ → ℂ,
+        tentPInfQuasinorm σ Γ p lam < ⊤ ↔
+          ∃ α β : κ → ℂ, (∀ k, lam k = α k * β k) ∧
+            tentPInfQuasinorm σ Γ p₁ α < ⊤ ∧ tentPInfQuasinorm σ Γ p₂ β < ⊤) ∧
+      (∀ α β : κ → ℂ,
+        tentInfQQuasinorm T w σB q (fun k => α k * β k) ≤
+          tentInfQQuasinorm T w σB q₁ α * tentInfQQuasinorm T w σB q₂ β) ∧
+      (∀ lam : κ → ℂ,
+        tentInfQQuasinorm T w σB q lam < ⊤ ↔
+          ∃ α β : κ → ℂ, (∀ k, lam k = α k * β k) ∧
+            tentInfQQuasinorm T w σB q₁ α < ⊤ ∧ tentInfQQuasinorm T w σB q₂ β < ⊤) ∧
+      (∀ α β : κ → ℂ,
+        tentQuasinorm σ Γ p q (fun k => α k * β k) ≤
+          tentQuasinorm σ Γ p₁ q₁ α * tentQuasinorm σ Γ p₂ q₂ β) := by
+  classical
   intro Ω κ ι _ _ σ Γ hΓ T w σB hσB p p₁ p₂ q q₁ q₂ hp hp₁ hp₂ hq hq₁ hq₂ hpeq hqeq
-  have hP : (p₁ / p).HolderConjugate (p₂ / p) := holderConj_of_inv_add hp hp₁ hp₂ hpeq
-  have hQ : (q₁ / q).HolderConjugate (q₂ / q) := holderConj_of_inv_add hq hq₁ hq₂ hqeq
-  -- Part 1: T^p_∞ Holder
-  have part1 : ∀ α β : κ → ℂ,
+  have hmeas_sup : ∀ c : κ → ℝ≥0∞,
+      Measurable (fun ξ : Ω => ⨆ k : κ, if k ∈ Γ ξ then c k else 0) := fun c =>
+    Measurable.iSup fun k => Measurable.ite (hΓ k) measurable_const measurable_const
+  have h1 : ∀ α β : κ → ℂ,
       tentPInfQuasinorm σ Γ p (fun k => α k * β k) ≤
         tentPInfQuasinorm σ Γ p₁ α * tentPInfQuasinorm σ Γ p₂ β := by
     intro α β
     unfold tentPInfQuasinorm
-    let f : Ω → ℝ≥0∞ := fun ξ => ⨆ k, if k ∈ Γ ξ then ‖α k‖ₑ else 0
-    let g : Ω → ℝ≥0∞ := fun ξ => ⨆ k, if k ∈ Γ ξ then ‖β k‖ₑ else 0
-    let h : Ω → ℝ≥0∞ := fun ξ => ⨆ k, if k ∈ Γ ξ then ‖α k * β k‖ₑ else 0
-    have hf_meas : Measurable f :=
-      Measurable.iSup fun k => Measurable.ite (hΓ k) measurable_const measurable_const
-    have hg_meas : Measurable g :=
-      Measurable.iSup fun k => Measurable.ite (hΓ k) measurable_const measurable_const
-    have hpt : ∀ ξ, h ξ ^ p ≤ f ξ ^ p * g ξ ^ p := by
+    have hpt : ∀ ξ : Ω,
+        (⨆ k : κ, if k ∈ Γ ξ then ‖α k * β k‖ₑ else 0) ≤
+          (⨆ k : κ, if k ∈ Γ ξ then ‖α k‖ₑ else 0) *
+          (⨆ k : κ, if k ∈ Γ ξ then ‖β k‖ₑ else 0) := by
       intro ξ
-      rw [← ENNReal.mul_rpow_of_nonneg _ _ hp.le]
-      refine ENNReal.rpow_le_rpow ?_ hp.le
       refine iSup_le fun k => ?_
-      by_cases hk : k ∈ Γ ξ
-      · simp only [if_pos hk, enorm_mul]
-        exact mul_le_mul'
-          (le_iSup_of_le k (by simp [hk]))
-          (le_iSup_of_le k (by simp [hk]))
-      · simp [hk]
-    have hint : ∫⁻ ξ, h ξ ^ p ∂σ ≤
-        (∫⁻ ξ, f ξ ^ p₁ ∂σ) ^ (p / p₁) * (∫⁻ ξ, g ξ ^ p₂ ∂σ) ^ (p / p₂) := by
-      calc ∫⁻ ξ, h ξ ^ p ∂σ
-          ≤ ∫⁻ ξ, f ξ ^ p * g ξ ^ p ∂σ := lintegral_mono hpt
-        _ ≤ (∫⁻ ξ, (f ξ ^ p) ^ (p₁ / p) ∂σ) ^ (1 / (p₁ / p)) *
-              (∫⁻ ξ, (g ξ ^ p) ^ (p₂ / p) ∂σ) ^ (1 / (p₂ / p)) :=
-            ENNReal.lintegral_mul_le_Lp_mul_Lq σ hP
-              (hf_meas.pow_const p).aemeasurable (hg_meas.pow_const p).aemeasurable
-        _ = (∫⁻ ξ, f ξ ^ p₁ ∂σ) ^ (p / p₁) * (∫⁻ ξ, g ξ ^ p₂ ∂σ) ^ (p / p₂) := by
-            have hf' : (fun ξ => (f ξ ^ p) ^ (p₁ / p)) = fun ξ => f ξ ^ p₁ := by
-              ext ξ; rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ hp.ne']
-            have hg' : (fun ξ => (g ξ ^ p) ^ (p₂ / p)) = fun ξ => g ξ ^ p₂ := by
-              ext ξ; rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ hp.ne']
-            rw [hf', hg', one_div_div, one_div_div]
-    calc (∫⁻ ξ, h ξ ^ p ∂σ) ^ (1 / p)
-        ≤ ((∫⁻ ξ, f ξ ^ p₁ ∂σ) ^ (p / p₁) * (∫⁻ ξ, g ξ ^ p₂ ∂σ) ^ (p / p₂)) ^ (1 / p) :=
-          ENNReal.rpow_le_rpow hint (div_pos one_pos hp).le
-      _ = (∫⁻ ξ, f ξ ^ p₁ ∂σ) ^ (1 / p₁) * (∫⁻ ξ, g ξ ^ p₂ ∂σ) ^ (1 / p₂) := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ (div_pos one_pos hp).le,
-            ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
-          congr 2 <;> field_simp [hp.ne', hp₁.ne', hp₂.ne']
-  -- Part 2: T^p_∞ exact factorization
-  have part2 : ∀ lam : κ → ℂ,
+      split_ifs with hk
+      · rw [enorm_mul]
+        exact mul_le_mul' (le_iSup_of_le k (by simp [hk])) (le_iSup_of_le k (by simp [hk]))
+      · exact zero_le
+    calc (∫⁻ ξ, (⨆ k : κ, if k ∈ Γ ξ then ‖α k * β k‖ₑ else 0) ^ p ∂σ) ^ (1 / p)
+        ≤ (∫⁻ ξ, ((⨆ k : κ, if k ∈ Γ ξ then ‖α k‖ₑ else 0) *
+                  (⨆ k : κ, if k ∈ Γ ξ then ‖β k‖ₑ else 0)) ^ p ∂σ) ^ (1 / p) :=
+            ENNReal.rpow_le_rpow
+              (lintegral_mono fun ξ => ENNReal.rpow_le_rpow (hpt ξ) hp.le)
+              (by positivity)
+      _ ≤ (∫⁻ ξ, (⨆ k : κ, if k ∈ Γ ξ then ‖α k‖ₑ else 0) ^ p₁ ∂σ) ^ (1 / p₁) *
+          (∫⁻ ξ, (⨆ k : κ, if k ∈ Γ ξ then ‖β k‖ₑ else 0) ^ p₂ ∂σ) ^ (1 / p₂) :=
+            lintegral_mul_rpow_le σ hp hp₁ hp₂ hpeq
+              (hmeas_sup _).aemeasurable (hmeas_sup _).aemeasurable
+  have h2 : ∀ lam : κ → ℂ,
       tentPInfQuasinorm σ Γ p lam < ⊤ ↔
         ∃ α β : κ → ℂ, (∀ k, lam k = α k * β k) ∧
           tentPInfQuasinorm σ Γ p₁ α < ⊤ ∧ tentPInfQuasinorm σ Γ p₂ β < ⊤ := by
     intro lam
     constructor
     · intro hlam
-      obtain ⟨α, β, heq, hα, hβ⟩ := polar_split lam hp hp₁ hp₂ hpeq
-      have hα_int : (∫⁻ ξ, (⨆ k, if k ∈ Γ ξ then ‖α k‖ₑ else 0) ^ p₁ ∂σ) =
-          ∫⁻ ξ, (⨆ k, if k ∈ Γ ξ then ‖lam k‖ₑ else 0) ^ p ∂σ := by
-        refine lintegral_congr fun ξ => ?_
-        rw [iSup_rpow_eq _ hp₁, iSup_rpow_eq _ hp]
-        refine iSup_congr fun k => ?_
-        by_cases hk : k ∈ Γ ξ
-        · simp only [if_pos hk, hα k, ← ENNReal.rpow_mul, div_mul_cancel₀ _ hp₁.ne']
-        · simp [hk, ENNReal.zero_rpow_of_pos hp₁, ENNReal.zero_rpow_of_pos hp]
-      have hβ_int : (∫⁻ ξ, (⨆ k, if k ∈ Γ ξ then ‖β k‖ₑ else 0) ^ p₂ ∂σ) =
-          ∫⁻ ξ, (⨆ k, if k ∈ Γ ξ then ‖lam k‖ₑ else 0) ^ p ∂σ := by
-        refine lintegral_congr fun ξ => ?_
-        rw [iSup_rpow_eq _ hp₂, iSup_rpow_eq _ hp]
-        refine iSup_congr fun k => ?_
-        by_cases hk : k ∈ Γ ξ
-        · simp only [if_pos hk, hβ k, ← ENNReal.rpow_mul, div_mul_cancel₀ _ hp₂.ne']
-        · simp [hk, ENNReal.zero_rpow_of_pos hp₂, ENNReal.zero_rpow_of_pos hp]
-      refine ⟨α, β, heq, ?_, ?_⟩
-      · unfold tentPInfQuasinorm at hlam ⊢
-        rw [hα_int]
-        exact rpow_lt_top_of_rpow_lt_top hp hp₁ hlam
-      · unfold tentPInfQuasinorm at hlam ⊢
-        rw [hβ_int]
-        exact rpow_lt_top_of_rpow_lt_top hp hp₂ hlam
-    · rintro ⟨α, β, heq, hα, hβ⟩
-      have hlam_eq : lam = fun k => α k * β k := funext heq
-      rw [hlam_eq]
-      exact lt_of_le_of_lt (part1 α β) (ENNReal.mul_lt_top hα hβ)
-  -- Part 3: T^∞_q Holder
-  have part3 : ∀ α β : κ → ℂ,
+      let α : κ → ℂ := fun k =>
+        if lam k = 0 then 0 else (lam k / (‖lam k‖ : ℂ)) * ((‖lam k‖ ^ (p / p₁) : ℝ) : ℂ)
+      let β : κ → ℂ := fun k => ((‖lam k‖ ^ (p / p₂) : ℝ) : ℂ)
+      refine ⟨α, β, fun k => (factor_complex (lam k) hp hp₁ hp₂ hpeq).1, ?_, ?_⟩
+      · have hα : ∀ k, ‖α k‖ₑ = ‖lam k‖ₑ ^ (p / p₁) :=
+          fun k => (factor_complex (lam k) hp hp₁ hp₂ hpeq).2.1
+        have hpos : 0 < p / p₁ := div_pos hp hp₁
+        have heq_norm : tentPInfQuasinorm σ Γ p₁ α = (tentPInfQuasinorm σ Γ p lam) ^ (p / p₁) := by
+          unfold tentPInfQuasinorm
+          have hfn : ∀ ξ : Ω,
+              (⨆ k : κ, if k ∈ Γ ξ then ‖α k‖ₑ else 0) ^ p₁ =
+              (⨆ k : κ, if k ∈ Γ ξ then ‖lam k‖ₑ else 0) ^ p := by
+            intro ξ
+            have hite : ∀ k : κ,
+                (if k ∈ Γ ξ then ‖α k‖ₑ else 0) =
+                (if k ∈ Γ ξ then ‖lam k‖ₑ else 0) ^ (p / p₁) := fun k => by
+              split_ifs <;> simp [hα k, ENNReal.zero_rpow_of_pos hpos]
+            simp_rw [hite, ← iSup_rpow_eq _ hpos, ← ENNReal.rpow_mul, div_mul_cancel₀ _ hp₁.ne']
+          simp_rw [hfn, ← ENNReal.rpow_mul]
+          congr 1; field_simp [hp.ne', hp₁.ne']
+        rw [heq_norm]
+        exact ENNReal.rpow_lt_top_of_nonneg hpos.le hlam.ne
+      · have hβ : ∀ k, ‖β k‖ₑ = ‖lam k‖ₑ ^ (p / p₂) :=
+          fun k => (factor_complex (lam k) hp hp₁ hp₂ hpeq).2.2
+        have hpos : 0 < p / p₂ := div_pos hp hp₂
+        have heq_norm : tentPInfQuasinorm σ Γ p₂ β = (tentPInfQuasinorm σ Γ p lam) ^ (p / p₂) := by
+          unfold tentPInfQuasinorm
+          have hfn : ∀ ξ : Ω,
+              (⨆ k : κ, if k ∈ Γ ξ then ‖β k‖ₑ else 0) ^ p₂ =
+              (⨆ k : κ, if k ∈ Γ ξ then ‖lam k‖ₑ else 0) ^ p := by
+            intro ξ
+            have hite : ∀ k : κ,
+                (if k ∈ Γ ξ then ‖β k‖ₑ else 0) =
+                (if k ∈ Γ ξ then ‖lam k‖ₑ else 0) ^ (p / p₂) := fun k => by
+              split_ifs <;> simp [hβ k, ENNReal.zero_rpow_of_pos hpos]
+            simp_rw [hite, ← iSup_rpow_eq _ hpos, ← ENNReal.rpow_mul, div_mul_cancel₀ _ hp₂.ne']
+          simp_rw [hfn, ← ENNReal.rpow_mul]
+          congr 1; field_simp [hp.ne', hp₂.ne']
+        rw [heq_norm]
+        exact ENNReal.rpow_lt_top_of_nonneg hpos.le hlam.ne
+    · rintro ⟨α, β, hfac, hα, hβ⟩
+      have hlam : lam = fun k => α k * β k := funext hfac
+      rw [hlam]
+      exact lt_of_le_of_lt (h1 α β) (ENNReal.mul_lt_top hα hβ)
+  have h3 : ∀ α β : κ → ℂ,
       tentInfQQuasinorm T w σB q (fun k => α k * β k) ≤
         tentInfQQuasinorm T w σB q₁ α * tentInfQQuasinorm T w σB q₂ β := by
     intro α β
     unfold tentInfQQuasinorm
-    have hqsum : q / q₁ + q / q₂ = 1 := by
-      calc q / q₁ + q / q₂ = q * (1 / q₁ + 1 / q₂) := by ring
-        _ = q * (1 / q) := by rw [hqeq]
-        _ = 1 := by field_simp [hq.ne']
-    have hqa : 0 < q / q₁ := div_pos hq hq₁
-    have hqb : 0 < q / q₂ := div_pos hq hq₂
-    let A : ι → ℝ≥0∞ := fun i => (∑' k, if k ∈ T i then ‖α k‖ₑ ^ q₁ * w k else 0) / σB i
-    let B : ι → ℝ≥0∞ := fun i => (∑' k, if k ∈ T i then ‖β k‖ₑ ^ q₂ * w k else 0) / σB i
-    have hsup : (⨆ i, (∑' k, if k ∈ T i then ‖α k * β k‖ₑ ^ q * w k else 0) / σB i) ≤
-        (⨆ i, A i) ^ (q / q₁) * (⨆ i, B i) ^ (q / q₂) := by
-      refine iSup_le fun i => ?_
-      let f : κ → ℝ≥0∞ := fun k => if k ∈ T i then ‖α k‖ₑ ^ q * w k ^ (q / q₁) else 0
-      let g : κ → ℝ≥0∞ := fun k => if k ∈ T i then ‖β k‖ₑ ^ q * w k ^ (q / q₂) else 0
-      have hterm : ∀ k, (if k ∈ T i then ‖α k * β k‖ₑ ^ q * w k else 0) = f k * g k := by
-        intro k
-        dsimp [f, g]
-        by_cases hk : k ∈ T i
-        · simp only [if_pos hk, enorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hq.le]
-          have hw : w k = w k ^ (q / q₁) * w k ^ (q / q₂) := by
-            rw [← ENNReal.rpow_add_of_nonneg (q / q₁) (q / q₂) hqa.le hqb.le, hqsum, ENNReal.rpow_one]
-          conv_lhs => rw [hw]
-          ring
-        · simp [hk]
-      have hfpow : ∀ k, f k ^ (q₁ / q) = if k ∈ T i then ‖α k‖ₑ ^ q₁ * w k else 0 := by
-        intro k
-        dsimp [f]
-        by_cases hk : k ∈ T i
-        · simp only [if_pos hk, ENNReal.mul_rpow_of_nonneg _ _ (div_pos hq₁ hq).le,
-            ← ENNReal.rpow_mul, mul_div_cancel₀ _ hq.ne']
-          have h1 : q / q₁ * (q₁ / q) = 1 := by field_simp [hq.ne', hq₁.ne']
-          rw [h1, ENNReal.rpow_one]
-        · simp [hk, ENNReal.zero_rpow_of_pos (div_pos hq₁ hq)]
-      have hgpow : ∀ k, g k ^ (q₂ / q) = if k ∈ T i then ‖β k‖ₑ ^ q₂ * w k else 0 := by
-        intro k
-        dsimp [g]
-        by_cases hk : k ∈ T i
-        · simp only [if_pos hk, ENNReal.mul_rpow_of_nonneg _ _ (div_pos hq₂ hq).le,
-            ← ENNReal.rpow_mul, mul_div_cancel₀ _ hq.ne']
-          have h1 : q / q₂ * (q₂ / q) = 1 := by field_simp [hq.ne', hq₂.ne']
-          rw [h1, ENNReal.rpow_one]
-        · simp [hk, ENNReal.zero_rpow_of_pos (div_pos hq₂ hq)]
-      have htsum : (∑' k, if k ∈ T i then ‖α k * β k‖ₑ ^ q * w k else 0) ≤
-          (∑' k, if k ∈ T i then ‖α k‖ₑ ^ q₁ * w k else 0) ^ (q / q₁) *
-          (∑' k, if k ∈ T i then ‖β k‖ₑ ^ q₂ * w k else 0) ^ (q / q₂) := by
-        calc (∑' k, if k ∈ T i then ‖α k * β k‖ₑ ^ q * w k else 0)
-            = ∑' k, f k * g k := tsum_congr hterm
-          _ ≤ (∑' k, f k ^ (q₁ / q)) ^ (1 / (q₁ / q)) *
-                (∑' k, g k ^ (q₂ / q)) ^ (1 / (q₂ / q)) := tsum_mul_le_Lp_mul_Lq f g hQ
-          _ = (∑' k, if k ∈ T i then ‖α k‖ₑ ^ q₁ * w k else 0) ^ (q / q₁) *
-                (∑' k, if k ∈ T i then ‖β k‖ₑ ^ q₂ * w k else 0) ^ (q / q₂) := by
-              simp only [hfpow, hgpow, one_div_div]
-      have hdiv : ∀ (x y : ℝ≥0∞), (x ^ (q / q₁) * y ^ (q / q₂)) / σB i =
-          (x / σB i) ^ (q / q₁) * (y / σB i) ^ (q / q₂) := by
-        intro x y
-        simp only [ENNReal.div_eq_inv_mul,
-          ENNReal.mul_rpow_of_nonneg _ _ hqa.le, ENNReal.mul_rpow_of_nonneg _ _ hqb.le]
-        have hinv : (σB i)⁻¹ = (σB i)⁻¹ ^ (q / q₁) * (σB i)⁻¹ ^ (q / q₂) := by
-          rw [← ENNReal.rpow_add_of_nonneg (q / q₁) (q / q₂) hqa.le hqb.le, hqsum, ENNReal.rpow_one]
-        conv_lhs => rw [hinv]
-        ring
-      calc (∑' k, if k ∈ T i then ‖α k * β k‖ₑ ^ q * w k else 0) / σB i
-          ≤ ((∑' k, if k ∈ T i then ‖α k‖ₑ ^ q₁ * w k else 0) ^ (q / q₁) *
-              (∑' k, if k ∈ T i then ‖β k‖ₑ ^ q₂ * w k else 0) ^ (q / q₂)) / σB i :=
-            ENNReal.div_le_div_right htsum (σB i)
-        _ = (A i) ^ (q / q₁) * (B i) ^ (q / q₂) := hdiv _ _
-        _ ≤ (⨆ j, A j) ^ (q / q₁) * (⨆ j, B j) ^ (q / q₂) :=
-            mul_le_mul' (ENNReal.rpow_le_rpow (le_iSup A i) hqa.le)
-              (ENNReal.rpow_le_rpow (le_iSup B i) hqb.le)
-    calc (⨆ i, (∑' k, if k ∈ T i then ‖α k * β k‖ₑ ^ q * w k else 0) / σB i) ^ (1 / q)
-        ≤ ((⨆ i, A i) ^ (q / q₁) * (⨆ i, B i) ^ (q / q₂)) ^ (1 / q) :=
-          ENNReal.rpow_le_rpow hsup (div_pos one_pos hq).le
-      _ = (⨆ i, A i) ^ (1 / q₁) * (⨆ i, B i) ^ (1 / q₂) := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ (div_pos one_pos hq).le,
-            ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
-          congr 2 <;> field_simp [hq.ne', hq₁.ne', hq₂.ne']
-  -- Part 4: T^∞_q exact factorization
-  have part4 : ∀ lam : κ → ℂ,
+    rw [iSup_rpow_eq _ (by positivity : 0 < 1 / q),
+      iSup_rpow_eq _ (by positivity : 0 < 1 / q₁),
+      iSup_rpow_eq _ (by positivity : 0 < 1 / q₂)]
+    refine iSup_le fun i => ?_
+    let wi : κ → ℝ≥0∞ := fun k => if k ∈ T i then w k else 0
+    have hts : ∀ (r : ℝ) (f : κ → ℝ≥0∞),
+        (∑' k : κ, if k ∈ T i then f k ^ r * w k else 0) = ∑' k : κ, f k ^ r * wi k :=
+      fun r f => tsum_congr fun k => by simp only [wi]; split_ifs <;> simp
+    have hhold := tsum_mul_rpow_le hq hq₁ hq₂ hqeq (fun k => ‖α k‖ₑ) (fun k => ‖β k‖ₑ) wi
+    have hnum : (∑' k : κ, if k ∈ T i then ‖α k * β k‖ₑ ^ q * w k else 0) ^ (1 / q) ≤
+        (∑' k : κ, if k ∈ T i then ‖α k‖ₑ ^ q₁ * w k else 0) ^ (1 / q₁) *
+        (∑' k : κ, if k ∈ T i then ‖β k‖ₑ ^ q₂ * w k else 0) ^ (1 / q₂) := by
+      simp_rw [enorm_mul]
+      rw [hts q (fun k => ‖α k‖ₑ * ‖β k‖ₑ), hts q₁, hts q₂]
+      exact hhold
+    have hσ : σB i ^ (1 / q) = σB i ^ (1 / q₁) * σB i ^ (1 / q₂) := by
+      rw [← ENNReal.rpow_add _ _ (hσB i).1 (hσB i).2, hqeq]
+    rw [ENNReal.div_rpow_of_nonneg _ _ (by positivity : 0 ≤ 1 / q), hσ]
+    have hdiv :
+        ((∑' k : κ, if k ∈ T i then ‖α k * β k‖ₑ ^ q * w k else 0) ^ (1 / q)) /
+          (σB i ^ (1 / q₁) * σB i ^ (1 / q₂)) ≤
+        (((∑' k : κ, if k ∈ T i then ‖α k‖ₑ ^ q₁ * w k else 0) ^ (1 / q₁)) / σB i ^ (1 / q₁)) *
+        (((∑' k : κ, if k ∈ T i then ‖β k‖ₑ ^ q₂ * w k else 0) ^ (1 / q₂)) / σB i ^ (1 / q₂)) := by
+      calc _ ≤ (((∑' k : κ, if k ∈ T i then ‖α k‖ₑ ^ q₁ * w k else 0) ^ (1 / q₁)) *
+                ((∑' k : κ, if k ∈ T i then ‖β k‖ₑ ^ q₂ * w k else 0) ^ (1 / q₂))) /
+               (σB i ^ (1 / q₁) * σB i ^ (1 / q₂)) :=
+              ENNReal.div_le_div_right hnum _
+        _ = _ := by
+              simp only [div_eq_mul_inv]
+              rw [ENNReal.mul_inv (Or.inl (ENNReal.rpow_pos (pos_iff_ne_zero.mpr (hσB i).1) (hσB i).2).ne')
+                                  (Or.inl (ENNReal.rpow_lt_top_of_nonneg (by positivity) (hσB i).2).ne)]
+              ac_rfl
+    refine hdiv.trans ?_
+    refine mul_le_mul' ?_ ?_
+    · rw [← ENNReal.div_rpow_of_nonneg _ _ (by positivity : 0 ≤ 1 / q₁)]
+      exact le_iSup (fun j => ((∑' k : κ, if k ∈ T j then ‖α k‖ₑ ^ q₁ * w k else 0) / σB j) ^ (1 / q₁)) i
+    · rw [← ENNReal.div_rpow_of_nonneg _ _ (by positivity : 0 ≤ 1 / q₂)]
+      exact le_iSup (fun j => ((∑' k : κ, if k ∈ T j then ‖β k‖ₑ ^ q₂ * w k else 0) / σB j) ^ (1 / q₂)) i
+  have h4 : ∀ lam : κ → ℂ,
       tentInfQQuasinorm T w σB q lam < ⊤ ↔
         ∃ α β : κ → ℂ, (∀ k, lam k = α k * β k) ∧
           tentInfQQuasinorm T w σB q₁ α < ⊤ ∧ tentInfQQuasinorm T w σB q₂ β < ⊤ := by
     intro lam
     constructor
     · intro hlam
-      obtain ⟨α, β, heq, hα, hβ⟩ := polar_split lam hq hq₁ hq₂ hqeq
-      have hα_sup : (⨆ i, (∑' k, if k ∈ T i then ‖α k‖ₑ ^ q₁ * w k else 0) / σB i) =
-          ⨆ i, (∑' k, if k ∈ T i then ‖lam k‖ₑ ^ q * w k else 0) / σB i := by
-        refine iSup_congr fun i => ?_
-        congr 1
-        refine tsum_congr fun k => ?_
-        by_cases hk : k ∈ T i
-        · simp only [if_pos hk, hα k, ← ENNReal.rpow_mul, div_mul_cancel₀ _ hq₁.ne']
-        · simp [hk]
-      have hβ_sup : (⨆ i, (∑' k, if k ∈ T i then ‖β k‖ₑ ^ q₂ * w k else 0) / σB i) =
-          ⨆ i, (∑' k, if k ∈ T i then ‖lam k‖ₑ ^ q * w k else 0) / σB i := by
-        refine iSup_congr fun i => ?_
-        congr 1
-        refine tsum_congr fun k => ?_
-        by_cases hk : k ∈ T i
-        · simp only [if_pos hk, hβ k, ← ENNReal.rpow_mul, div_mul_cancel₀ _ hq₂.ne']
-        · simp [hk]
-      refine ⟨α, β, heq, ?_, ?_⟩
-      · unfold tentInfQQuasinorm at hlam ⊢
-        rw [hα_sup]
-        exact rpow_lt_top_of_rpow_lt_top hq hq₁ hlam
-      · unfold tentInfQQuasinorm at hlam ⊢
-        rw [hβ_sup]
-        exact rpow_lt_top_of_rpow_lt_top hq hq₂ hlam
-    · rintro ⟨α, β, heq, hα, hβ⟩
-      have hlam_eq : lam = fun k => α k * β k := funext heq
-      rw [hlam_eq]
-      exact lt_of_le_of_lt (part3 α β) (ENNReal.mul_lt_top hα hβ)
-  -- Part 5: T^p_q Holder
-  have part5 : ∀ α β : κ → ℂ,
+      let α : κ → ℂ := fun k =>
+        if lam k = 0 then 0 else (lam k / (‖lam k‖ : ℂ)) * ((‖lam k‖ ^ (q / q₁) : ℝ) : ℂ)
+      let β : κ → ℂ := fun k => ((‖lam k‖ ^ (q / q₂) : ℝ) : ℂ)
+      refine ⟨α, β, fun k => (factor_complex (lam k) hq hq₁ hq₂ hqeq).1, ?_, ?_⟩
+      · have hα : ∀ k, ‖α k‖ₑ ^ q₁ = ‖lam k‖ₑ ^ q := fun k => by
+          rw [(factor_complex (lam k) hq hq₁ hq₂ hqeq).2.1, ← ENNReal.rpow_mul,
+            div_mul_cancel₀ _ hq₁.ne']
+        have hpos : 0 < q / q₁ := div_pos hq hq₁
+        have heq_norm : tentInfQQuasinorm T w σB q₁ α = (tentInfQQuasinorm T w σB q lam) ^ (q / q₁) := by
+          unfold tentInfQQuasinorm
+          simp_rw [hα, ← ENNReal.rpow_mul]
+          congr 1; field_simp [hq.ne', hq₁.ne']
+        rw [heq_norm]
+        exact ENNReal.rpow_lt_top_of_nonneg hpos.le hlam.ne
+      · have hβ : ∀ k, ‖β k‖ₑ ^ q₂ = ‖lam k‖ₑ ^ q := fun k => by
+          rw [(factor_complex (lam k) hq hq₁ hq₂ hqeq).2.2, ← ENNReal.rpow_mul,
+            div_mul_cancel₀ _ hq₂.ne']
+        have hpos : 0 < q / q₂ := div_pos hq hq₂
+        have heq_norm : tentInfQQuasinorm T w σB q₂ β = (tentInfQQuasinorm T w σB q lam) ^ (q / q₂) := by
+          unfold tentInfQQuasinorm
+          simp_rw [hβ, ← ENNReal.rpow_mul]
+          congr 1; field_simp [hq.ne', hq₂.ne']
+        rw [heq_norm]
+        exact ENNReal.rpow_lt_top_of_nonneg hpos.le hlam.ne
+    · rintro ⟨α, β, hfac, hα, hβ⟩
+      have hlam : lam = fun k => α k * β k := funext hfac
+      rw [hlam]
+      exact lt_of_le_of_lt (h3 α β) (ENNReal.mul_lt_top hα hβ)
+  have h5 : ∀ α β : κ → ℂ,
       tentQuasinorm σ Γ p q (fun k => α k * β k) ≤
         tentQuasinorm σ Γ p₁ q₁ α * tentQuasinorm σ Γ p₂ q₂ β := by
     intro α β
     unfold tentQuasinorm
-    let F : Ω → ℝ≥0∞ := fun ξ => ∑' k, if k ∈ Γ ξ then ‖α k‖ₑ ^ q₁ else 0
-    let G : Ω → ℝ≥0∞ := fun ξ => ∑' k, if k ∈ Γ ξ then ‖β k‖ₑ ^ q₂ else 0
-    have hF_meas : Measurable F :=
-      Measurable.tsum fun k => Measurable.ite (hΓ k) measurable_const measurable_const
-    have hG_meas : Measurable G :=
-      Measurable.tsum fun k => Measurable.ite (hΓ k) measurable_const measurable_const
-    have hpt : ∀ ξ, (∑' k, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) ^ (p / q) ≤
-        F ξ ^ (p / q₁) * G ξ ^ (p / q₂) := by
+    let Gα : Ω → ℝ≥0∞ := fun ξ => (∑' k : κ, if k ∈ Γ ξ then ‖α k‖ₑ ^ q₁ else 0) ^ (1 / q₁)
+    let Gβ : Ω → ℝ≥0∞ := fun ξ => (∑' k : κ, if k ∈ Γ ξ then ‖β k‖ₑ ^ q₂ else 0) ^ (1 / q₂)
+    have hmeas_Gα : Measurable Gα :=
+      (Measurable.tsum fun k =>
+        Measurable.ite (hΓ k) measurable_const measurable_const).pow_const _
+    have hmeas_Gβ : Measurable Gβ :=
+      (Measurable.tsum fun k =>
+        Measurable.ite (hΓ k) measurable_const measurable_const).pow_const _
+    have hpt : ∀ ξ : Ω,
+        (∑' k : κ, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) ^ (p / q) ≤
+          (Gα ξ * Gβ ξ) ^ p := by
       intro ξ
-      let f : κ → ℝ≥0∞ := fun k => if k ∈ Γ ξ then ‖α k‖ₑ ^ q else 0
-      let g : κ → ℝ≥0∞ := fun k => if k ∈ Γ ξ then ‖β k‖ₑ ^ q else 0
-      have hterm : ∀ k, (if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) = f k * g k := by
-        intro k
-        dsimp [f, g]
-        by_cases hk : k ∈ Γ ξ
-        · simp [hk, enorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hq.le]
-        · simp [hk]
-      have hfpow : ∀ k, f k ^ (q₁ / q) = if k ∈ Γ ξ then ‖α k‖ₑ ^ q₁ else 0 := by
-        intro k
-        dsimp [f]
-        by_cases hk : k ∈ Γ ξ
-        · simp only [if_pos hk, ← ENNReal.rpow_mul, mul_div_cancel₀ _ hq.ne']
-        · simp [hk, ENNReal.zero_rpow_of_pos (div_pos hq₁ hq)]
-      have hgpow : ∀ k, g k ^ (q₂ / q) = if k ∈ Γ ξ then ‖β k‖ₑ ^ q₂ else 0 := by
-        intro k
-        dsimp [g]
-        by_cases hk : k ∈ Γ ξ
-        · simp only [if_pos hk, ← ENNReal.rpow_mul, mul_div_cancel₀ _ hq.ne']
-        · simp [hk, ENNReal.zero_rpow_of_pos (div_pos hq₂ hq)]
-      have htsum : (∑' k, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) ≤
-          F ξ ^ (q / q₁) * G ξ ^ (q / q₂) := by
-        calc (∑' k, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0)
-            = ∑' k, f k * g k := tsum_congr hterm
-          _ ≤ (∑' k, f k ^ (q₁ / q)) ^ (1 / (q₁ / q)) *
-                (∑' k, g k ^ (q₂ / q)) ^ (1 / (q₂ / q)) := tsum_mul_le_Lp_mul_Lq f g hQ
-          _ = F ξ ^ (q / q₁) * G ξ ^ (q / q₂) := by
-              simp only [hfpow, hgpow, one_div_div, F, G]
-      calc (∑' k, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) ^ (p / q)
-          ≤ (F ξ ^ (q / q₁) * G ξ ^ (q / q₂)) ^ (p / q) :=
-            ENNReal.rpow_le_rpow htsum (div_pos hp hq).le
-        _ = F ξ ^ (p / q₁) * G ξ ^ (p / q₂) := by
-            rw [ENNReal.mul_rpow_of_nonneg _ _ (div_pos hp hq).le,
-              ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
-            congr 2 <;> field_simp [hq.ne', hq₁.ne', hq₂.ne']
-    have hint : ∫⁻ ξ, (∑' k, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) ^ (p / q) ∂σ ≤
-        (∫⁻ ξ, F ξ ^ (p₁ / q₁) ∂σ) ^ (p / p₁) * (∫⁻ ξ, G ξ ^ (p₂ / q₂) ∂σ) ^ (p / p₂) := by
-      calc ∫⁻ ξ, (∑' k, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) ^ (p / q) ∂σ
-          ≤ ∫⁻ ξ, F ξ ^ (p / q₁) * G ξ ^ (p / q₂) ∂σ := lintegral_mono hpt
-        _ ≤ (∫⁻ ξ, (F ξ ^ (p / q₁)) ^ (p₁ / p) ∂σ) ^ (1 / (p₁ / p)) *
-              (∫⁻ ξ, (G ξ ^ (p / q₂)) ^ (p₂ / p) ∂σ) ^ (1 / (p₂ / p)) :=
-            ENNReal.lintegral_mul_le_Lp_mul_Lq σ hP
-              (hF_meas.pow_const (p / q₁)).aemeasurable
-              (hG_meas.pow_const (p / q₂)).aemeasurable
-        _ = (∫⁻ ξ, F ξ ^ (p₁ / q₁) ∂σ) ^ (p / p₁) * (∫⁻ ξ, G ξ ^ (p₂ / q₂) ∂σ) ^ (p / p₂) := by
-            have hF' : (fun ξ => (F ξ ^ (p / q₁)) ^ (p₁ / p)) = fun ξ => F ξ ^ (p₁ / q₁) := by
-              ext ξ; rw [← ENNReal.rpow_mul]; congr 1; field_simp [hp.ne', hq₁.ne']
-            have hG' : (fun ξ => (G ξ ^ (p / q₂)) ^ (p₂ / p)) = fun ξ => G ξ ^ (p₂ / q₂) := by
-              ext ξ; rw [← ENNReal.rpow_mul]; congr 1; field_simp [hp.ne', hq₂.ne']
-            rw [hF', hG', one_div_div, one_div_div]
-    calc (∫⁻ ξ, (∑' k, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) ^ (p / q) ∂σ) ^ (1 / p)
-        ≤ ((∫⁻ ξ, F ξ ^ (p₁ / q₁) ∂σ) ^ (p / p₁) *
-            (∫⁻ ξ, G ξ ^ (p₂ / q₂) ∂σ) ^ (p / p₂)) ^ (1 / p) :=
-          ENNReal.rpow_le_rpow hint (div_pos one_pos hp).le
-      _ = (∫⁻ ξ, F ξ ^ (p₁ / q₁) ∂σ) ^ (1 / p₁) * (∫⁻ ξ, G ξ ^ (p₂ / q₂) ∂σ) ^ (1 / p₂) := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ (div_pos one_pos hp).le,
-            ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
-          congr 2 <;> field_simp [hp.ne', hp₁.ne', hp₂.ne']
-  exact ⟨part1, part2, part3, part4, part5⟩
+      let wξ : κ → ℝ≥0∞ := fun k => if k ∈ Γ ξ then 1 else 0
+      have hts : ∀ (r : ℝ) (f : κ → ℝ≥0∞),
+          (∑' k : κ, if k ∈ Γ ξ then f k ^ r else 0) = ∑' k : κ, f k ^ r * wξ k :=
+        fun r f => tsum_congr fun k => by simp only [wξ]; split_ifs <;> simp
+      have hinner :
+          (∑' k : κ, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) ^ (1 / q) ≤ Gα ξ * Gβ ξ := by
+        simp_rw [enorm_mul]
+        dsimp only [Gα, Gβ]
+        rw [hts q (fun k => ‖α k‖ₑ * ‖β k‖ₑ), hts q₁, hts q₂]
+        exact tsum_mul_rpow_le hq hq₁ hq₂ hqeq (fun k => ‖α k‖ₑ) (fun k => ‖β k‖ₑ) wξ
+      have hpow := ENNReal.rpow_le_rpow hinner hp.le
+      rwa [← ENNReal.rpow_mul, one_div_mul_eq_div] at hpow
+    have hGα_pow : ∀ ξ, Gα ξ ^ p₁ = (∑' k : κ, if k ∈ Γ ξ then ‖α k‖ₑ ^ q₁ else 0) ^ (p₁ / q₁) :=
+      fun ξ => by dsimp only [Gα]; rw [← ENNReal.rpow_mul, one_div_mul_eq_div]
+    have hGβ_pow : ∀ ξ, Gβ ξ ^ p₂ = (∑' k : κ, if k ∈ Γ ξ then ‖β k‖ₑ ^ q₂ else 0) ^ (p₂ / q₂) :=
+      fun ξ => by dsimp only [Gβ]; rw [← ENNReal.rpow_mul, one_div_mul_eq_div]
+    calc (∫⁻ ξ, (∑' k : κ, if k ∈ Γ ξ then ‖α k * β k‖ₑ ^ q else 0) ^ (p / q) ∂σ) ^ (1 / p)
+        ≤ (∫⁻ ξ, (Gα ξ * Gβ ξ) ^ p ∂σ) ^ (1 / p) :=
+            ENNReal.rpow_le_rpow (lintegral_mono hpt) (by positivity)
+      _ ≤ (∫⁻ ξ, Gα ξ ^ p₁ ∂σ) ^ (1 / p₁) * (∫⁻ ξ, Gβ ξ ^ p₂ ∂σ) ^ (1 / p₂) :=
+            lintegral_mul_rpow_le σ hp hp₁ hp₂ hpeq hmeas_Gα.aemeasurable hmeas_Gβ.aemeasurable
+      _ = (∫⁻ ξ, (∑' k : κ, if k ∈ Γ ξ then ‖α k‖ₑ ^ q₁ else 0) ^ (p₁ / q₁) ∂σ) ^ (1 / p₁) *
+          (∫⁻ ξ, (∑' k : κ, if k ∈ Γ ξ then ‖β k‖ₑ ^ q₂ else 0) ^ (p₂ / q₂) ∂σ) ^ (1 / p₂) := by
+            simp_rw [hGα_pow, hGβ_pow]
+  exact ⟨h1, h2, h3, h4, h5⟩
+
+end Proof_arxiv_1904_00359
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_1904_00359.main :=
+  Proof_arxiv_1904_00359.solution
