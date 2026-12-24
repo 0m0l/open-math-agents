@@ -1,198 +1,190 @@
 import OMAStatements.S_mo_450695
 import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.MO450695
-
+namespace OMA.S_mo_450695.Sol
 open OMA.S_mo_450695
-
-open OMA.S_mo_450695
-
 open scoped Matrix.Norms.Elementwise
 
-theorem christoffel_self (x u : V) : christoffel x u u = 0 := by
-  unfold christoffel
-  rw [show u 0 * u 1 - u 1 * u 0 = 0 by ring, mul_zero, zero_smul]
+theorem geo_ok (z : V × V) : ∃ γ : ℝ → V × V, γ 0 = z ∧ IsIntegralCurve γ geodesic := by
+  refine ⟨fun t => (z.1 + t • z.2, z.2), by simp, fun t => ?_⟩
+  have h1 : HasDerivAt (fun s : ℝ => z.1 + s • z.2) ((1 : ℝ) • z.2) t :=
+    ((hasDerivAt_id t).smul_const z.2).const_add z.1
+  have h := h1.prodMk (hasDerivAt_const t z.2)
+  refine h.congr_deriv ?_
+  simp only [geodesic, christoffel, one_smul, Prod.mk.injEq, true_and]
+  have : z.2 0 * z.2 1 - z.2 1 * z.2 0 = 0 := by ring
+  rw [this]; simp
 
-def pos (i : Fin 2) : (V × Mat) →ₗ[ℝ] ℝ where
-  toFun z := z.1 i
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+theorem grow (f f' : ℝ → ℝ) (hd : ∀ t, 0 ≤ t → HasDerivAt f (f' t) t)
+    (hnn : ∀ t, 0 ≤ t → 0 ≤ f' t) : ∀ t, 0 ≤ t → f 0 ≤ f t := by
+  intro t ht
+  have hm : MonotoneOn f (Set.Ici 0) := by
+    apply monotoneOn_of_hasDerivWithinAt_nonneg (f' := f') (convex_Ici 0)
+    · intro s hs; exact (hd s hs).continuousAt.continuousWithinAt
+    · intro s hs
+      rw [interior_Ici] at hs
+      exact (hd s (le_of_lt hs)).hasDerivWithinAt
+    · intro s hs
+      rw [interior_Ici] at hs
+      exact hnn s (le_of_lt hs)
+  exact hm ((Set.mem_Ici.2 le_rfl)) ht ht
 
-def ent (i j : Fin 2) : (V × Mat) →ₗ[ℝ] ℝ where
-  toFun z := z.2 i j
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-theorem comp_deriv (l : (V × Mat) →ₗ[ℝ] ℝ) {γ : ℝ → V × Mat} {w : V × Mat} {t : ℝ}
-    (h : HasDerivAt γ w t) : HasDerivAt (fun s => l (γ s)) (l w) t := by
-  have h1 := (LinearMap.toContinuousLinearMap l).hasFDerivAt.comp_hasDerivAt t h
-  exact h1
-
-theorem field_eqs (z : V × Mat) (t : ℝ) :
-    (cartan exampleA exampleV t z).1 0 = z.2 0 0 ∧
-    (cartan exampleA exampleV t z).2 0 0 = z.2 0 1 ∧
-    (cartan exampleA exampleV t z).2 0 1 =
-      3 * z.1 0 * (z.2 1 0 * z.2 0 1 - z.2 0 0 * z.2 1 1) ∧
-    (cartan exampleA exampleV t z).2 1 0 = z.2 1 1 ∧
-    (cartan exampleA exampleV t z).2 1 1 = 0 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp [cartan, exampleA, exampleV, christoffel, Matrix.mul_apply, Fin.sum_univ_two,
-      Matrix.mulVec, dotProduct] <;> first | ring1 | (right; ring1)
-
-theorem blowup (X P W B D : ℝ → ℝ)
-    (hX : ∀ t, HasDerivAt X (P t) t) (hP : ∀ t, HasDerivAt P (W t) t)
-    (hW : ∀ t, HasDerivAt W (3 * X t * (B t * W t - P t * D t)) t)
-    (hB : ∀ t, HasDerivAt B (D t) t) (hD : ∀ t, HasDerivAt D 0 t)
-    (X0 : X 0 = 1) (P0 : P 0 = 1) (W0 : W 0 = 2) (B0 : B 0 = 1) (D0 : D 0 = 0) : False := by
-  have cX : Continuous X := continuous_iff_continuousAt.mpr fun t => (hX t).continuousAt
-  have cP : Continuous P := continuous_iff_continuousAt.mpr fun t => (hP t).continuousAt
-  have cW : Continuous W := continuous_iff_continuousAt.mpr fun t => (hW t).continuousAt
-  have cB : Continuous B := continuous_iff_continuousAt.mpr fun t => (hB t).continuousAt
-  have cD : Continuous D := continuous_iff_continuousAt.mpr fun t => (hD t).continuousAt
-  have hD0 : ∀ t ∈ Set.Icc (0 : ℝ) 1, D t = 0 :=
-    eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right (K := 0) (f' := fun _ => (0 : ℝ))
-      cD.continuousOn (fun t _ => (hD t).hasDerivWithinAt) D0 (fun t _ => by simp)
-  have hB1 : ∀ t ∈ Set.Icc (0 : ℝ) 1, B t - 1 = 0 :=
-    eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right (K := 0)
-      (f := fun t => B t - 1) (f' := fun t => D t)
-      (cB.sub continuous_const).continuousOn
-      (fun t _ => ((hB t).sub_const 1).hasDerivWithinAt) (by simp [B0])
-      (fun t ht => by simp [hD0 t ⟨ht.1, ht.2.le⟩])
-  obtain ⟨C1, hC1⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (cX.continuousOn (s := Set.Icc (0 : ℝ) 1))
-  obtain ⟨C2, hC2⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (cP.continuousOn (s := Set.Icc (0 : ℝ) 1))
-  have huv : ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      ((P t - X t * X t, W t - 2 * X t * P t) : ℝ × ℝ) = 0 := by
-    apply eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right (K := 1 + C1 + 2 * C2)
-      (f := fun t => ((P t - X t * X t, W t - 2 * X t * P t) : ℝ × ℝ))
-      (f' := fun t => ((W t - (P t * X t + X t * P t),
-        3 * X t * (B t * W t - P t * D t) - (2 * P t * P t + 2 * X t * W t)) : ℝ × ℝ))
-    · exact ((cP.sub (cX.mul cX)).prodMk
-        (cW.sub ((continuous_const.mul cX).mul cP))).continuousOn
-    · intro t _
-      exact (((hP t).sub ((hX t).mul (hX t))).prodMk
-        ((hW t).sub (((hX t).const_mul 2).mul (hP t)))).hasDerivWithinAt
-    · simp [X0, P0, W0]
-    · intro t ht
-      have hDt : D t = 0 := hD0 t ⟨ht.1, ht.2.le⟩
-      have hBt : B t = 1 := by
-        have := hB1 t ⟨ht.1, ht.2.le⟩
-        linarith
-      have hXb : |X t| ≤ C1 := by simpa [Real.norm_eq_abs] using hC1 t ⟨ht.1, ht.2.le⟩
-      have hPb : |P t| ≤ C2 := by simpa [Real.norm_eq_abs] using hC2 t ⟨ht.1, ht.2.le⟩
-      have e1 : W t - (P t * X t + X t * P t) = W t - 2 * X t * P t := by ring
-      have e2 : 3 * X t * (B t * W t - P t * D t) - (2 * P t * P t + 2 * X t * W t)
-          = X t * (W t - 2 * X t * P t) - 2 * P t * (P t - X t * X t) := by
-        rw [hDt, hBt]
-        ring
-      simp only [Prod.norm_def, Real.norm_eq_abs]
-      rw [e1, e2]
-      have hm1 : |P t - X t * X t| ≤ max |P t - X t * X t| |W t - 2 * X t * P t| :=
-        le_max_left _ _
-      have hm2 : |W t - 2 * X t * P t| ≤ max |P t - X t * X t| |W t - 2 * X t * P t| :=
-        le_max_right _ _
-      have hm0 : 0 ≤ max |P t - X t * X t| |W t - 2 * X t * P t| :=
-        le_trans (abs_nonneg _) hm1
-      have hC1' : 0 ≤ C1 := le_trans (abs_nonneg _) hXb
-      have hC2' : 0 ≤ C2 := le_trans (abs_nonneg _) hPb
-      apply max_le
-      · nlinarith [mul_nonneg hC1' hm0, mul_nonneg hC2' hm0]
-      · have h3 : |X t * (W t - 2 * X t * P t) - 2 * P t * (P t - X t * X t)| ≤
-            |X t| * |W t - 2 * X t * P t| + 2 * |P t| * |P t - X t * X t| := by
-          calc |X t * (W t - 2 * X t * P t) - 2 * P t * (P t - X t * X t)|
-              ≤ |X t * (W t - 2 * X t * P t)| + |2 * P t * (P t - X t * X t)| := abs_sub _ _
-            _ = |X t| * |W t - 2 * X t * P t| + 2 * |P t| * |P t - X t * X t| := by
-                rw [abs_mul, abs_mul, abs_mul, abs_two]
-        have h4 : |X t| * |W t - 2 * X t * P t| ≤
-            C1 * max |P t - X t * X t| |W t - 2 * X t * P t| :=
-          mul_le_mul hXb hm2 (abs_nonneg _) hC1'
-        have h5 : |P t| * |P t - X t * X t| ≤
-            C2 * max |P t - X t * X t| |W t - 2 * X t * P t| :=
-          mul_le_mul hPb hm1 (abs_nonneg _) hC2'
-        nlinarith [h3, h4, h5, hm0]
-  have hg : ∀ t ∈ Set.Icc (0 : ℝ) 1, X t * (1 - t) - 1 = 0 := by
-    apply eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right (K := C1)
-      (f := fun t => X t * (1 - t) - 1)
-      (f' := fun t => P t * (1 - t) + X t * (-1))
-    · exact ((cX.mul (continuous_const.sub continuous_id)).sub continuous_const).continuousOn
-    · intro t _
-      exact (((hX t).mul ((hasDerivAt_id t).const_sub 1)).sub_const 1).hasDerivWithinAt
-    · simp [X0]
-    · intro t ht
-      have hPt : P t = X t * X t := by
-        have h := congrArg Prod.fst (huv t ⟨ht.1, ht.2.le⟩)
-        simp at h
-        linarith
-      have hXb : |X t| ≤ C1 := by simpa [Real.norm_eq_abs] using hC1 t ⟨ht.1, ht.2.le⟩
-      have e : P t * (1 - t) + X t * (-1) = X t * (X t * (1 - t) - 1) := by
-        rw [hPt]
-        ring
-      simp only [Real.norm_eq_abs]
-      rw [e, abs_mul]
-      exact mul_le_mul_of_nonneg_right hXb (abs_nonneg _)
-  have h1 := hg 1 ⟨zero_le_one, le_rfl⟩
-  norm_num at h1
-
-theorem main' :
-    (∀ z : V × V, ∃ γ : ℝ → V × V,
-      γ 0 = z ∧ IsIntegralCurve γ geodesic) ∧
-    Matrix.det initialFrame.2 ≠ 0 ∧
-    (¬ ∃ γ : ℝ → V × Mat,
+theorem no_global : ¬ ∃ γ : ℝ → V × Mat,
       γ 0 = initialFrame ∧
       IsIntegralCurve γ (cartan exampleA exampleV) ∧
-      ∀ t, Matrix.det (γ t).2 ≠ 0) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro z
-    refine ⟨fun s => (z.1 + s • z.2, z.2), by simp, ?_⟩
+      ∀ t, Matrix.det (γ t).2 ≠ 0 := by
+  rintro ⟨γ, h0, hγ, hdet⟩
+  set x : ℝ → ℝ := fun s => (γ s).1 0 with hx
+  set a : ℝ → ℝ := fun s => (γ s).2 0 0 with ha
+  set b : ℝ → ℝ := fun s => (γ s).2 1 0 with hb
+  set c : ℝ → ℝ := fun s => (γ s).2 0 1 with hc
+  set d : ℝ → ℝ := fun s => (γ s).2 1 1 with hd
+  have comp2 : ∀ (i j : Fin 2) t, HasDerivAt (fun s => (γ s).2 i j)
+      ((cartan exampleA exampleV t (γ t)).2 i j) t := by
+    intro i j t
+    exact hasDerivAt_pi.1 (hasDerivAt_pi.1 (hγ t).snd i) j
+  have dx : ∀ t, HasDerivAt x (a t) t := by
     intro t
-    have h1 : HasDerivAt (fun s : ℝ => z.1 + s • z.2) z.2 t := by
-      simpa using ((hasDerivAt_id t).smul_const z.2).const_add z.1
-    have h2 : HasDerivAt (fun s : ℝ => ((z.1 + s • z.2, z.2) : V × V)) (z.2, 0) t :=
-      h1.prodMk (hasDerivAt_const t z.2)
-    have e : geodesic t (z.1 + t • z.2, z.2) = (z.2, 0) := by
-      simp [geodesic, christoffel_self]
-    show HasDerivAt (fun s : ℝ => ((z.1 + s • z.2, z.2) : V × V))
-      (geodesic t (z.1 + t • z.2, z.2)) t
-    rw [e]
-    exact h2
-  · simp [initialFrame, Matrix.det_fin_two]
-  · rintro ⟨γ, h0, hγ, _⟩
-    have hf := fun t => field_eqs (γ t) t
-    refine blowup (fun s => (γ s).1 0) (fun s => (γ s).2 0 0) (fun s => (γ s).2 0 1)
-      (fun s => (γ s).2 1 0) (fun s => (γ s).2 1 1) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · intro t
-      have h : HasDerivAt (fun s => (γ s).1 0) ((cartan exampleA exampleV t (γ t)).1 0) t :=
-        comp_deriv (pos 0) (hγ t)
-      rw [(hf t).1] at h
-      exact h
-    · intro t
-      have h : HasDerivAt (fun s => (γ s).2 0 0) ((cartan exampleA exampleV t (γ t)).2 0 0) t :=
-        comp_deriv (ent 0 0) (hγ t)
-      rw [(hf t).2.1] at h
-      exact h
-    · intro t
-      have h : HasDerivAt (fun s => (γ s).2 0 1) ((cartan exampleA exampleV t (γ t)).2 0 1) t :=
-        comp_deriv (ent 0 1) (hγ t)
-      rw [(hf t).2.2.1] at h
-      exact h
-    · intro t
-      have h : HasDerivAt (fun s => (γ s).2 1 0) ((cartan exampleA exampleV t (γ t)).2 1 0) t :=
-        comp_deriv (ent 1 0) (hγ t)
-      rw [(hf t).2.2.2.1] at h
-      exact h
-    · intro t
-      have h : HasDerivAt (fun s => (γ s).2 1 1) ((cartan exampleA exampleV t (γ t)).2 1 1) t :=
-        comp_deriv (ent 1 1) (hγ t)
-      rw [(hf t).2.2.2.2] at h
-      exact h
-    · simp [h0, initialFrame]
-    · simp [h0, initialFrame]
-    · simp [h0, initialFrame]
-    · simp [h0, initialFrame]
-    · simp [h0, initialFrame]
+    have := hasDerivAt_pi.1 (hγ t).fst 0
+    refine this.congr_deriv ?_
+    simp [cartan, exampleV, Matrix.mulVec, dotProduct, Fin.sum_univ_two, a]
+  have da : ∀ t, HasDerivAt a (c t) t := by
+    intro t
+    refine (comp2 0 0 t).congr_deriv ?_
+    simp [cartan, exampleV, exampleA, christoffel, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Matrix.mul_apply, c]
+    right; ring
+  have db : ∀ t, HasDerivAt b (d t) t := by
+    intro t
+    refine (comp2 1 0 t).congr_deriv ?_
+    simp [cartan, exampleV, exampleA, christoffel, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Matrix.mul_apply, d]
+  have dd : ∀ t, HasDerivAt d 0 t := by
+    intro t
+    refine (comp2 1 1 t).congr_deriv ?_
+    simp [cartan, exampleV, exampleA, christoffel, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Matrix.mul_apply]
+  have dc : ∀ t, HasDerivAt c (-(3 * x t * (a t * d t - b t * c t))) t := by
+    intro t
+    refine (comp2 0 1 t).congr_deriv ?_
+    simp [cartan, exampleV, exampleA, christoffel, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Matrix.mul_apply, x, a, b, c, d]
+  have h0' : γ 0 = (![1, 0], !![1, 2; 1, 0]) := h0
+  have x0 : x 0 = 1 := by simp [hx, h0']
+  have a0 : a 0 = 1 := by simp [ha, h0']
+  have b0 : b 0 = 1 := by simp [hb, h0']
+  have c0 : c 0 = 2 := by simp [hc, h0']
+  have d0 : d 0 = 0 := by simp [hd, h0']
+  have dconst : ∀ t, d t = 0 := by
+    intro t
+    have := is_const_of_deriv_eq_zero (fun s => (dd s).differentiableAt) (fun s => (dd s).deriv) t 0
+    rw [this, d0]
+  have bconst : ∀ t, b t = 1 := by
+    intro t
+    have := is_const_of_deriv_eq_zero (fun s => (db s).differentiableAt)
+      (fun s => by rw [(db s).deriv, dconst]) t 0
+    rw [this, b0]
+  have dc' : ∀ t, HasDerivAt c (3 * x t * c t) t := by
+    intro t
+    refine (dc t).congr_deriv ?_
+    rw [dconst, bconst]; ring
+  have cne : ∀ t, c t ≠ 0 := by
+    intro t hct
+    apply hdet t
+    rw [Matrix.det_fin_two]
+    have e1 : (γ t).2 0 1 = c t := rfl
+    have e2 : (γ t).2 1 1 = d t := rfl
+    have e3 : (γ t).2 1 0 = b t := rfl
+    rw [e1, e2, e3, hct, dconst]; ring
+  have cpos : ∀ t, 0 ≤ t → 0 < c t := by
+    intro t ht
+    by_contra hneg
+    push Not at hneg
+    have hcont : ContinuousOn c (Set.Icc 0 t) :=
+      fun s _ => (dc' s).continuousAt.continuousWithinAt
+    have := intermediate_value_Icc' ht hcont
+    have hmem : (0 : ℝ) ∈ Set.Icc (c t) (c 0) := ⟨hneg, by rw [c0]; norm_num⟩
+    obtain ⟨s, _, hs⟩ := this hmem
+    exact cne s hs
+  have age : ∀ t, 0 ≤ t → 1 ≤ a t := by
+    intro t ht
+    have := grow a c (fun s _ => da s) (fun s hs => (cpos s hs).le) t ht
+    rwa [a0] at this
+  have xge : ∀ t, 0 ≤ t → 1 ≤ x t := by
+    intro t ht
+    have := grow x a (fun s _ => dx s) (fun s hs => by linarith [age s hs]) t ht
+    rwa [x0] at this
+  have cga : ∀ t, 0 ≤ t → a t ≤ c t := by
+    intro t ht
+    have := grow (fun s => c s - a s) (fun s => 3 * x s * c s - c s)
+      (fun s _ => (dc' s).sub (da s))
+      (fun s hs => by nlinarith [xge s hs, cpos s hs]) t ht
+    simp only [c0, a0] at this
+    linarith
+  have cgx : ∀ t, 0 ≤ t → 3 / 2 * x t ^ 2 ≤ c t := by
+    intro t ht
+    have hd2 : ∀ s, HasDerivAt (fun s => c s - 3 / 2 * x s ^ 2)
+        (3 * x s * c s - 3 / 2 * (2 * x s * a s)) s := by
+      intro s
+      have := ((dx s).fun_pow 2).const_mul (3 / 2 : ℝ)
+      exact ((dc' s).sub this).congr_deriv (by push_cast; ring)
+    have := grow _ _ (fun s _ => hd2 s)
+      (fun s hs => by nlinarith [xge s hs, cga s hs]) t ht
+    simp only [c0, x0] at this
+    linarith
+  have agx : ∀ t, 0 ≤ t → x t ^ 3 ≤ a t ^ 2 := by
+    intro t ht
+    have hd2 : ∀ s, HasDerivAt (fun s => a s ^ 2 - x s ^ 3)
+        (2 * a s * c s - 3 * x s ^ 2 * a s) s := by
+      intro s
+      have h1 := (da s).fun_pow 2
+      have h2 := (dx s).fun_pow 3
+      exact (h1.sub h2).congr_deriv (by push_cast; ring)
+    have := grow _ _ (fun s _ => hd2 s)
+      (fun s hs => by nlinarith [age s hs, cgx s hs]) t ht
+    simp only [a0, x0] at this
+    linarith
+  -- K = -(1 / sqrt x) - t/2 is nondecreasing
+  have hK : ∀ s, 0 ≤ s → HasDerivAt (fun s => -(Real.sqrt (x s))⁻¹ - s / 2)
+      (a s / (2 * Real.sqrt (x s)) / (Real.sqrt (x s)) ^ 2 - 1 / 2) s := by
+    intro s hs
+    have hxpos : 0 < x s := by linarith [xge s hs]
+    have hsq : HasDerivAt (fun s => Real.sqrt (x s)) (a s / (2 * Real.sqrt (x s))) s :=
+      (dx s).sqrt hxpos.ne'
+    have hinv := hsq.inv (Real.sqrt_pos.2 hxpos).ne'
+    have hlin : HasDerivAt (fun s : ℝ => s / 2) (1 / 2) s := by
+      simpa using (hasDerivAt_id s).div_const 2
+    exact (hinv.neg.sub hlin).congr_deriv (by
+      have hr : 0 < Real.sqrt (x s) := Real.sqrt_pos.2 hxpos
+      field_simp)
+  have hKnn : ∀ s, 0 ≤ s → 0 ≤ a s / (2 * Real.sqrt (x s)) / (Real.sqrt (x s)) ^ 2 - 1 / 2 := by
+    intro s hs
+    have hx1 := xge s hs
+    have hxpos : 0 < x s := by linarith
+    set r := Real.sqrt (x s) with hr
+    have hrpos : 0 < r := Real.sqrt_pos.2 hxpos
+    have hr2 : r ^ 2 = x s := Real.sq_sqrt hxpos.le
+    have ha3 : r ^ 3 ≤ a s := by
+      have h1 : (r ^ 3) ^ 2 ≤ a s ^ 2 := by
+        have : (r ^ 3) ^ 2 = x s ^ 3 := by rw [← hr2]; ring
+        rw [this]; exact agx s hs
+      have ha0 : 0 ≤ a s := by linarith [age s hs]
+      by_contra hlt
+      push Not at hlt
+      nlinarith [pow_pos hrpos 3]
+    rw [div_div, sub_nonneg, le_div_iff₀ (by positivity)]
+    nlinarith [pow_pos hrpos 3]
+  have := grow _ _ hK hKnn 4 (by norm_num)
+  simp only [x0, Real.sqrt_one, inv_one] at this
+  have hx4 : 0 < x 4 := by linarith [xge 4 (by norm_num)]
+  have : 0 < (Real.sqrt (x 4))⁻¹ := inv_pos.2 (Real.sqrt_pos.2 hx4)
+  linarith
 
-end OMA.MO450695
+theorem aux : type_of% @OMA.S_mo_450695.main := by
+  refine ⟨geo_ok, ?_, no_global⟩
+  simp [initialFrame, Matrix.det_fin_two]
 
-theorem OMA.solution : type_of% @OMA.S_mo_450695.main := by
-  exact OMA.MO450695.main'
+end OMA.S_mo_450695.Sol
+
+theorem OMA.solution : type_of% @OMA.S_mo_450695.main := OMA.S_mo_450695.Sol.aux
