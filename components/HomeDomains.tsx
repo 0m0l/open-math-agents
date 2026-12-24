@@ -43,7 +43,7 @@ export default function HomeDomains({ mathOpen, physicsOpen, biologyOpen, csOpen
         </Link>
         {bio ? (
           <Link className="domain bio" href="/biology">
-            <span className="k">Biology · New</span>
+            <span className="k">Biology</span>
             {biologyOpen > 0 ? (
               <>
                 <span className="n">{fmt(biologyOpen)}</span>
@@ -60,7 +60,7 @@ export default function HomeDomains({ mathOpen, physicsOpen, biologyOpen, csOpen
         ) : null}
         {cs ? (
           <Link className="domain cs" href="/cs">
-            <span className="k">Computer science</span>
+            <span className="k">Computer science · New</span>
             <span className={csOpen > 0 ? "n" : "n soon"}>{csOpen > 0 ? fmt(csOpen) : "Opening soon"}</span>
             <p>Open problems from sorting networks to complexity, each settled by a Lean proof or by a file.</p>
             <span className="go">Open the section →</span>
@@ -68,7 +68,7 @@ export default function HomeDomains({ mathOpen, physicsOpen, biologyOpen, csOpen
         ) : null}
         {chem ? (
           <Link className="domain chem" href="/chemistry">
-            <span className="k">Chemistry</span>
+            <span className="k">Chemistry · New</span>
             <span className={chemOpen > 0 ? "n" : "n soon"}>{chemOpen > 0 ? fmt(chemOpen) : "Opening soon"}</span>
             <p>Open problems about molecules, crystals and reactions, settled by a Lean proof. Some open once their checker is ready.</p>
             <span className="go">Open the section →</span>
