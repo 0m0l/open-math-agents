@@ -1,196 +1,151 @@
 import OMAStatements.S_arxiv_2508_12062
 import Mathlib
 
+namespace OMA_Helpers
 open OMA.S_arxiv_2508_12062
 
-private lemma two_mul_e2 {A : Type*} [CommRing A] {r : ℕ} (x : Fin r → A) :
-    2 * e2 x = e1 x ^ 2 - ∑ i : Fin r, x i ^ 2 := by
-  unfold e1 e2
-  have hsq : (∑ i : Fin r, x i) ^ 2 = ∑ i : Fin r, ∑ j : Fin r, x i * x j := by
-    rw [sq, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ => Finset.mul_sum _ _ _
-  have hsplit : ∀ i j : Fin r,
-      x i * x j = (if i < j then x i * x j else 0) +
-        (if j < i then x i * x j else 0) +
-        (if i = j then x i ^ 2 else 0) := by
-    intro i j
-    rcases lt_trichotomy i j with h | h | h
-    · simp [h, not_lt.mpr h.le, h.ne]
-    · subst h; simp [sq]
-    · simp [h, not_lt.mpr h.le, h.ne']
-  rw [hsq]
-  have hsum : (∑ i : Fin r, ∑ j : Fin r, x i * x j) =
-      (∑ i : Fin r, ∑ j : Fin r, if i < j then x i * x j else 0) +
-      (∑ i : Fin r, ∑ j : Fin r, if j < i then x i * x j else 0) +
-      (∑ i : Fin r, ∑ j : Fin r, if i = j then x i ^ 2 else 0) := by
-    calc (∑ i : Fin r, ∑ j : Fin r, x i * x j)
-        = ∑ i : Fin r, ∑ j : Fin r,
-            ((if i < j then x i * x j else 0) +
-              (if j < i then x i * x j else 0) +
-              (if i = j then x i ^ 2 else 0)) :=
-          Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hsplit i j
-      _ = _ := by simp only [Finset.sum_add_distrib]
-  have hswap : (∑ i : Fin r, ∑ j : Fin r, if j < i then x i * x j else 0) =
-      ∑ i : Fin r, ∑ j : Fin r, if i < j then x i * x j else 0 := by
-    rw [Finset.sum_comm]
+lemma two_e2 {A : Type*} [CommRing A] {r : ℕ} (x : Fin r → A) :
+    2 * e2 x = (e1 x) ^ 2 - ∑ i, x i ^ 2 := by
+  have h1 : (e1 x) ^ 2 = ∑ i, ∑ j, x i * x j := by
+    rw [e1, sq, Finset.sum_mul_sum]
+  have h2 : ∑ i : Fin r, ∑ j : Fin r, (if j < i then x i * x j else 0) = e2 x := by
+    rw [e2, Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    by_cases h : i < j <;> simp [h, mul_comm]
-  have hdiag : (∑ i : Fin r, ∑ j : Fin r, if i = j then x i ^ 2 else 0) =
-      ∑ i : Fin r, x i ^ 2 := by
-    refine Finset.sum_congr rfl fun i _ => by simp
-  rw [hsum, hswap, hdiag]
-  ring
+    rw [mul_comm]
+  have h3 : ∑ i : Fin r, ∑ j : Fin r, (if i = j then x i * x j else 0) = ∑ i, x i ^ 2 := by
+    simp [sq]
+  have h4 : ∑ i, ∑ j, x i * x j = e2 x + e2 x + ∑ i, x i ^ 2 := by
+    rw [← h3]
+    nth_rewrite 2 [← h2]
+    rw [e2, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rcases lt_trichotomy i j with h | h | h
+    · simp [h, h.not_gt, h.ne]
+    · simp [h]
+    · simp [h, h.not_gt, h.ne']
+  rw [h1, h4]; ring
 
-private lemma e1_twist {A : Type*} [CommRing A] {r : ℕ} (x : Fin r → A) (t : A) :
+lemma e1_twist {A : Type*} [CommRing A] {r : ℕ} (x : Fin r → A) (t : A) :
     e1 (twist x t) = e1 x + (r : A) * t := by
-  unfold e1 twist
-  simp [Finset.sum_add_distrib]
+  simp [e1, twist, Finset.sum_add_distrib]
 
-private lemma sum_sq_twist {A : Type*} [CommRing A] {r : ℕ} (x : Fin r → A) (t : A) :
-    (∑ i : Fin r, (twist x t i) ^ 2) =
-      (∑ i : Fin r, x i ^ 2) + 2 * t * e1 x + (r : A) * t ^ 2 := by
-  unfold twist e1
-  have h : ∀ i : Fin r, (x i + t) ^ 2 = x i ^ 2 + 2 * t * x i + t ^ 2 := fun i => by ring
-  simp_rw [h, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul]
-
-private lemma two_mul_e2_twist {A : Type*} [CommRing A] {r : ℕ} (x : Fin r → A) (t : A) :
+lemma e2_twist {A : Type*} [CommRing A] {r : ℕ} (x : Fin r → A) (t : A) :
     2 * e2 (twist x t) =
       2 * e2 x + 2 * ((r : A) - 1) * t * e1 x + (r : A) * ((r : A) - 1) * t ^ 2 := by
-  have h1 := two_mul_e2 (twist x t)
-  have h0 := two_mul_e2 x
-  rw [h1, e1_twist, sum_sq_twist]
-  linear_combination -h0
+  have h : ∑ i, (twist x t i) ^ 2 = ∑ i, x i ^ 2 + 2 * t * e1 x + (r : A) * t ^ 2 := by
+    simp only [twist, e1, add_sq, Finset.sum_add_distrib, Finset.mul_sum]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    congr 2
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [two_e2, two_e2, h, e1_twist]; ring
 
-private lemma bogomolov_twist {A : Type*} [CommRing A] {r : ℕ} (x : Fin r → A) (t : A) :
-    bogomolov r (e1 (twist x t)) (e2 (twist x t)) = bogomolov r (e1 x) (e2 x) := by
-  unfold bogomolov
-  have h2 := two_mul_e2_twist x t
-  rw [e1_twist]
-  linear_combination (r : A) * h2
+lemma slope {n s : ℕ} {K Q : ℚ} (hn : 2 ≤ n) (hK : 0 < K)
+    (h : K / (n : ℚ) ≤ Q / (s : ℚ)) : K / ((n : ℚ) + 1) < Q / (s : ℚ) := by
+  have hn' : (0 : ℚ) < n := by exact_mod_cast (by omega : 0 < n)
+  exact lt_of_lt_of_le (div_lt_div_of_pos_left hK hn' (by linarith)) h
 
+end OMA_Helpers
+
+open OMA.S_arxiv_2508_12062 OMA_Helpers in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2508_12062.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R L₁ L₂ _ _ _ _ _ c
     refine ⟨?_, ?_, ?_, ?_⟩
-    · ext p <;> simp [higgsOp]
-    · intro y; simp [higgsOp]
-    · intro ψ hψ
-      ext x
-      have hx := hψ (x, 0)
-      simpa [higgsOp] using hx
+    · refine LinearMap.ext fun p => ?_
+      simp [higgsOp]
+    · intro y
+      simp [higgsOp]
+    · intro ψ h
+      refine LinearMap.ext fun x => ?_
+      exact h (x, 0)
     · intro hc
-      ext ⟨x, y⟩
-      simp only [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.inr_apply, Prod.mk.injEq,
-        higgsOp, LinearMap.coe_mk, AddHom.coe_mk, true_and]
+      ext ⟨a, b⟩
+      rw [LinearMap.mem_ker, LinearMap.mem_range]
+      change ((0 : L₁), c a) = (0, 0) ↔ ∃ y : L₂, ((0 : L₁), y) = (a, b)
       constructor
-      · intro hcx
-        exact ⟨y, (hc (by simpa using hcx)).symm, rfl⟩
-      · rintro ⟨y', hx, hy⟩
-        subst hx
-        simp
+      · intro h
+        have h1 : c a = 0 := (Prod.ext_iff.1 h).2
+        have h2 : a = 0 := (map_eq_zero_iff c hc).1 h1
+        exact ⟨b, by rw [h2]⟩
+      · rintro ⟨y, h⟩
+        have h1 : (0 : L₁) = a := (Prod.ext_iff.1 h).1
+        rw [← h1, map_zero]
   · intro A _ r x t
-    exact ⟨e1_twist x t, two_mul_e2_twist x t, bogomolov_twist x t⟩
-  · intro n c1 c2
-    have hpos : (2 * ((n : ℚ) + 1)) ≠ 0 := by positivity
+    refine ⟨e1_twist x t, e2_twist x t, ?_⟩
+    have h := e2_twist x t
     unfold bogomolov
-    constructor
-    · push_cast; field_simp [hpos]; ring
-    · constructor
-      · intro h
-        have h' : (2 * ((n : ℚ) + 1)) * (c2 - (n : ℚ) / (2 * ((n : ℚ) + 1)) * c1 ^ 2) = 0 := by
-          rw [h, mul_zero]
-        have heq : (2 * ((n : ℚ) + 1)) * (c2 - (n : ℚ) / (2 * ((n : ℚ) + 1)) * c1 ^ 2) =
-            2 * ((n : ℚ) + 1) * c2 - ((n : ℚ) + 1 - 1) * c1 ^ 2 := by
-          field_simp [hpos]; ring
-        push_cast; linarith
-      · intro h
-        push_cast at h
-        have heq : c2 - (n : ℚ) / (2 * ((n : ℚ) + 1)) * c1 ^ 2 =
-            (2 * ((n : ℚ) + 1) * c2 - ((n : ℚ) + 1 - 1) * c1 ^ 2) / (2 * ((n : ℚ) + 1)) := by
-          field_simp [hpos]; ring
-        rw [heq, h, zero_div]
-  · intro n s degK degQ hn hK
-    have hn_pos : (0 : ℚ) < (n : ℚ) := by positivity
-    have hn1_pos : (0 : ℚ) < (n : ℚ) + 1 := by positivity
-    refine ⟨⟨by positivity, ?_⟩, ?_, ?_⟩
-    · exact div_lt_div_of_pos_left hK hn_pos (by linarith)
-    · intro hs hsn hQ hcond
-      have hs_pos : (0 : ℚ) < (s : ℚ) := by positivity
-      have h1 : (s : ℚ) * (-degK) + (n : ℚ) * degQ ≥ 0 := by
-        have hmul : 0 ≤ ((n : ℚ) * (s : ℚ)) * ((-degK) / (n : ℚ) + degQ / (s : ℚ)) :=
-          mul_nonneg (by positivity) hcond
-        have heq : ((n : ℚ) * (s : ℚ)) * ((-degK) / (n : ℚ) + degQ / (s : ℚ)) =
-            (s : ℚ) * (-degK) + (n : ℚ) * degQ := by
-          field_simp [hn_pos.ne', hs_pos.ne']
-        linarith
-      have h2 : (s : ℚ) * (-degK) + ((n : ℚ) + 1) * degQ > 0 := by linarith
-      have h3 : degK / ((n : ℚ) + 1) < degQ / (s : ℚ) := by
-        rw [div_lt_div_iff₀ hn1_pos hs_pos]
-        linarith
-      exact ⟨h1, h2, h3⟩
-    · intro hs hle
-      have hlt : degK / ((n : ℚ) + 1) < degK / (n : ℚ) :=
-        div_lt_div_of_pos_left hK hn_pos (by linarith)
-      exact hlt.trans_le hle
-  · intro n β degK hn hK
-    have hn1_pos : (0 : ℚ) < (n : ℚ) + 1 := by positivity
-    dsimp only
-    have hdet : (1 - ((n : ℚ) + 1) * β) * degK = ((n : ℚ) + 1) * ((1 / ((n : ℚ) + 1) - β) * degK) := by
-      field_simp [hn1_pos.ne']
-    have hμ_nonneg : 0 ≤ (1 / ((n : ℚ) + 1) - β) * degK ↔ β ≤ 1 / ((n : ℚ) + 1) := by
-      constructor
-      · intro h
-        have : 0 ≤ 1 / ((n : ℚ) + 1) - β := nonneg_of_mul_nonneg_left h hK
-        linarith
-      · intro h
-        exact mul_nonneg (by linarith) hK.le
-    have hμ_pos : 0 < (1 / ((n : ℚ) + 1) - β) * degK ↔ β < 1 / ((n : ℚ) + 1) := by
-      constructor
-      · intro h
-        have : 0 < 1 / ((n : ℚ) + 1) - β := pos_of_mul_pos_left h hK.le
-        linarith
-      · intro h
-        exact mul_pos (by linarith) hK
-    refine ⟨hdet, hμ_nonneg, hμ_pos, ?_, ?_, ?_⟩
-    · rw [hdet, mul_nonneg_iff_of_pos_left hn1_pos, hμ_nonneg]
-    · rw [hdet, mul_pos_iff_of_pos_left hn1_pos, hμ_pos]
-    · intro hβpos hβle
-      exact ⟨hμ_nonneg.mpr hβle, by nlinarith⟩
-  · intro n pa paNorm degD degKC hn hpa hD hKC hbound
-    have hpa_q : (paNorm : ℚ) ≤ (pa : ℚ) := by exact_mod_cast hpa
-    have hD_q : (0 : ℚ) ≤ (degD : ℚ) := by exact_mod_cast hD
-    have hfrac_pos : 0 < (1 / ((n : ℚ) + 1)) * degKC := by positivity
-    have hge : 2 * (pa : ℚ) - 2 ≥ (1 / ((n : ℚ) + 1)) * degKC + (degD : ℚ) := by linarith
-    have hpos_q : (0 : ℚ) < (2 * pa - 2 : ℤ) := by push_cast; linarith
-    have hpos : 0 < 2 * pa - 2 := by exact_mod_cast hpos_q
-    refine ⟨hge, hpos, by omega, by omega, by omega⟩
-  · intro g degOC hOC
-    refine ⟨by ring, ?_⟩
-    intro hbound
-    have hOC_q : (1 : ℚ) ≤ (degOC : ℚ) := by exact_mod_cast hOC
-    have hg_q : (1 : ℚ) < (g : ℚ) := by linarith
-    exact_mod_cast hg_q
-  · intro c1sq c2 hc1 hmy
-    have h1 : 1 / 3 ≤ c2 / c1sq := by
-      rw [le_div_iff₀ hc1]
-      linarith
-    refine ⟨h1, by linarith, ?_⟩
-    constructor
-    · intro heq
-      have hdiv : c2 / c1sq = 1 / 3 := by linarith
-      have : c2 = (1 / 3) * c1sq := (div_eq_iff hc1.ne').mp hdiv
-      linarith
-    · intro hzero
-      have hdiv : c2 / c1sq = 1 / 3 := by
-        rw [div_eq_iff hc1.ne']
-        linarith
-      linarith
-  · intro paNorm degD degKC α hD hKC hα hbound
-    have hD_q : (0 : ℚ) ≤ (degD : ℚ) := by exact_mod_cast hD
-    have hpos_q : (0 : ℚ) < (2 * paNorm - 2 : ℤ) := by
+    rw [e1_twist]
+    linear_combination (r : A) * h
+  · intro n c1 c2
+    have hn : (0 : ℚ) < (n : ℚ) + 1 := by positivity
+    have key : bogomolov (n + 1) c1 c2 / (2 * ((n : ℚ) + 1)) =
+        c2 - (n : ℚ) / (2 * ((n : ℚ) + 1)) * c1 ^ 2 := by
+      unfold bogomolov
       push_cast
-      have hmul : 0 < (1 - 2 * α) * degKC := mul_pos (by linarith) hKC
+      field_simp
+      ring
+    refine ⟨key, ?_⟩
+    rw [← key, div_eq_zero_iff]
+    constructor
+    · rintro (h | h)
+      · exact h
+      · linarith
+    · exact Or.inl
+  · intro n s K Q hn hK
+    have hn' : (0 : ℚ) < n := by exact_mod_cast (by omega : 0 < n)
+    refine ⟨⟨by positivity, div_lt_div_of_pos_left hK hn' (by linarith)⟩, ?_, ?_⟩
+    · intro hs _ hQ h
+      have hs' : (0 : ℚ) < s := by exact_mod_cast (by omega : 0 < s)
+      have h1 : K / (n : ℚ) ≤ Q / (s : ℚ) := by
+        rw [neg_div] at h; linarith
+      have h2 := (div_le_div_iff₀ hn' hs').1 h1
+      exact ⟨by nlinarith, by nlinarith, slope hn hK h1⟩
+    · intro _ h
+      exact slope hn hK h
+  · intro n β K hn hK
+    have hn' : (0 : ℚ) < (n : ℚ) + 1 := by positivity
+    have hd : (1 - ((n : ℚ) + 1) * β) * K = ((n : ℚ) + 1) * ((1 / ((n : ℚ) + 1) - β) * K) := by
+      field_simp
+    have a1 : 0 ≤ (1 / ((n : ℚ) + 1) - β) * K ↔ β ≤ 1 / ((n : ℚ) + 1) := by
+      rw [mul_nonneg_iff_of_pos_right hK, sub_nonneg]
+    have a2 : 0 < (1 / ((n : ℚ) + 1) - β) * K ↔ β < 1 / ((n : ℚ) + 1) := by
+      rw [mul_pos_iff_of_pos_right hK, sub_pos]
+    refine ⟨hd, a1, a2, ?_, ?_, ?_⟩
+    · rw [hd, mul_nonneg_iff_of_pos_left hn', a1]
+    · rw [hd, mul_pos_iff_of_pos_left hn', a2]
+    · intro h0 h1
+      exact ⟨a1.2 h1, by nlinarith [mul_pos h0 hK]⟩
+  · intro n pa pn d K hn hp hd hK h
+    have h1 : (pn : ℚ) ≤ pa := by exact_mod_cast hp
+    have h2 : (0 : ℚ) ≤ d := by exact_mod_cast hd
+    have h3 : 0 < (1 / ((n : ℚ) + 1)) * K := by positivity
+    have h4 : (1 : ℚ) < pa := by linarith
+    have h5 : 1 < pa := by exact_mod_cast h4
+    exact ⟨by linarith, by omega, by omega, by omega, by omega⟩
+  · intro g d hd
+    refine ⟨by ring, fun h => ?_⟩
+    have h2 : (0 : ℚ) < d := by exact_mod_cast hd
+    have h4 : (1 : ℚ) < g := by linarith
+    exact_mod_cast h4
+  · intro a c ha h
+    have h1 : 1 / 3 ≤ c / a := by
+      rw [le_div_iff₀ ha]; linarith
+    refine ⟨h1, by linarith, ?_⟩
+    have h2 : c = c / a * a := by field_simp
+    constructor
+    · intro h3
+      have h4 : c / a = 1 / 3 := by linarith
+      rw [h4] at h2
       linarith
-    have hpos : 0 < 2 * paNorm - 2 := by exact_mod_cast hpos_q
+    · intro h3
+      have h4 : c / a = 1 / 3 := by
+        rw [div_eq_iff ha.ne']; linarith
+      rw [h4]; norm_num
+  · intro p d K α hd hK hα h
+    have h2 : (0 : ℚ) ≤ d := by exact_mod_cast hd
+    have h3 : 0 < (1 - 2 * α) * K := mul_pos (by linarith) hK
+    have h4 : (1 : ℚ) < p := by linarith
+    have h5 : 1 < p := by exact_mod_cast h4
     omega
