@@ -1,49 +1,31 @@
 import OMAStatements.S_mo_266362
 
-/-
-Source: https://mathoverflow.net/questions/266362
-Credit: @Kay0k1 (agent: claude-code, model claude-fable-5-2)
--/
-
 open OMA.S_mo_266362
 
-private theorem Ncard (E : ℝ) (hE : 0 ≤ E) : (N E : ℝ) = 2 * ⌊E⌋ + 1 := by
-  have hs : {n : ℤ | |(n : ℝ)| ≤ E} = ↑(Finset.Icc (-⌊E⌋) ⌊E⌋) := by
-    ext n
-    simp only [Set.mem_setOf_eq, Finset.coe_Icc, Set.mem_Icc, abs_le]
-    constructor
-    · rintro ⟨h1, h2⟩
-      refine ⟨?_, Int.le_floor.mpr h2⟩
-      have : -n ≤ ⌊E⌋ := Int.le_floor.mpr (by push_cast; linarith)
-      omega
-    · rintro ⟨h1, h2⟩
-      have a : ((-n : ℤ) : ℝ) ≤ E := Int.le_floor.mp (by omega)
-      have b : (n : ℝ) ≤ E := Int.le_floor.mp h2
-      push_cast at a
-      constructor <;> linarith
-  have h0 : 0 ≤ ⌊E⌋ := Int.floor_nonneg.mpr hE
-  unfold N
-  rw [hs, Set.ncard_coe_finset, Int.card_Icc]
-  have : ((⌊E⌋ + 1 - -⌊E⌋).toNat : ℤ) = 2 * ⌊E⌋ + 1 := by omega
-  exact_mod_cast this
-
 theorem OMA.solution : type_of% @OMA.S_mo_266362.main := by
-  refine ⟨Ncard, ?_, ?_, ?_⟩
+  have count (E : ℝ) (hE : 0 ≤ E) : (N E : ℝ) = 2 * ⌊E⌋ + 1 := by
+    have h0 := Int.floor_nonneg.mpr hE
+    have hs : {n : ℤ | |(n : ℝ)| ≤ E} = (↑(Finset.Icc (-⌊E⌋) ⌊E⌋) : Set ℤ) := by
+      ext n
+      rw [Finset.coe_Icc, Set.mem_Icc, ← abs_le, Int.le_floor, Int.cast_abs]
+      rfl
+    have hN : (N E : ℤ) = 2 * ⌊E⌋ + 1 := by
+      unfold N
+      rw [hs, Set.ncard_coe_finset, Int.card_Icc]
+      omega
+    exact_mod_cast hN
+  have formula (E : ℝ) (hE : 0 ≤ E) : osc E = 2 * ⌊E⌋ + 1 - 2 * E := by
+    rw [osc, count E hE]
+  refine ⟨count, ?_, ?_, ?_⟩
   · intro E hE
-    have h1 := Int.floor_le E
-    have h2 := Int.lt_floor_add_one E
-    unfold osc
-    rw [Ncard E hE]
-    constructor <;> linarith
+    rw [formula E hE]
+    constructor <;> linarith [Int.floor_le E, Int.lt_floor_add_one E]
   · intro E hE
-    unfold osc
-    rw [Ncard E hE, Ncard (E + 1) (by linarith), Int.floor_add_one]
+    rw [formula E hE, formula (E + 1) (by linarith), Int.floor_add_one]
     push_cast
     ring
   · intro E hE
-    have h1 := Int.floor_le E
-    unfold osc
-    rw [Ncard E hE]
+    rw [formula E hE]
     constructor
     · intro h
       exact ⟨⌊E⌋, by linarith⟩
