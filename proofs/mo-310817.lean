@@ -1,232 +1,162 @@
 import OMAStatements.S_mo_310817
 import Mathlib
 
-open Complex Finset ArithmeticFunction
-open scoped Pointwise
-open OMA.S_mo_310817
+namespace OMA_H_S
 
-private lemma conv_eq_shimura (k t : ℕ) (ψ a : ℕ → ℂ) {n : ℕ} (hn : 1 ≤ n) :
-    (shimuraFactor k ψ * sqSubseq t a) n = shimuraCoeff k t ψ a n := by
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal (f := fun x y ↦ shimuraFactor k ψ x * sqSubseq t a y)]
-  unfold shimuraCoeff
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  have hd_dvd : d ∣ n := Nat.dvd_of_mem_divisors hd
-  have hd0 : d ≠ 0 := (Nat.pos_of_dvd_of_pos hd_dvd hn).ne'
-  have hq0 : n / d ≠ 0 := (Nat.div_pos (Nat.le_of_dvd hn hd_dvd) (Nat.pos_of_ne_zero hd0)).ne'
-  simp [shimuraFactor, sqSubseq, hd0, hq0]
+theorem filt (p m : ℕ) (hp : p.Prime) (hm : m ≠ 0) :
+    (p * m).divisors.filter (fun d => p ∣ d) = m.divisors.image (fun e => p * e) := by
+  ext d
+  simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_image]
+  constructor
+  · rintro ⟨⟨h, _⟩, e, rfl⟩
+    exact ⟨e, ⟨Nat.dvd_of_mul_dvd_mul_left hp.pos h, hm⟩, rfl⟩
+  · rintro ⟨e, ⟨h, _⟩, rfl⟩
+    exact ⟨⟨Nat.mul_dvd_mul_left p h, mul_ne_zero hp.ne_zero hm⟩, dvd_mul_right p e⟩
 
-private lemma lseries_factor_shift (k : ℕ) (ψ : ℕ → ℂ) (s : ℂ) :
-    LSeries (fun d ↦ shimuraFactor k ψ d) s = LSeries (fun d ↦ ψ d) (s - (k - 1 : ℕ)) := by
-  unfold LSeries
-  refine tsum_congr fun d ↦ ?_
-  by_cases hd0 : d = 0
-  · simp [LSeries.term, hd0]
-  simp only [LSeries.term, hd0, ↓reduceIte, shimuraFactor, coe_mk]
-  have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd0
-  rw [Complex.cpow_sub _ _ hd_ne, Complex.cpow_natCast, div_div_eq_mul_div]
+end OMA_H_S
 
+open OMA.S_mo_310817 in
 theorem OMA.solution : type_of% @OMA.S_mo_310817.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- 1. Convolution formula and b_t(1) = a(t)
-    intro k t ψ a
-    exact ⟨fun n hn ↦ conv_eq_shimura k t ψ a hn, fun h1 ↦ by simp [shimuraCoeff, h1]⟩
-  · -- 2. Dirichlet-series factorization
-    intro k t ψ a s hf hg
-    have hcongr : LSeries (fun n ↦ shimuraCoeff k t ψ a n) s =
-        LSeries (fun n ↦ (shimuraFactor k ψ * sqSubseq t a) n) s :=
-      LSeries_congr (fun {n} hn ↦ (conv_eq_shimura k t ψ a (Nat.pos_of_ne_zero hn)).symm) s
-    rw [hcongr, ArithmeticFunction.LSeries_mul' hf hg, lseries_factor_shift]
-  · -- 3. Exact preservation of Hecke eigenvalues
-    intro k t p ψ a lam eps hp hk hψm hhecke n hn
-    -- Check ψ 1 = 1? Wait: if ψ 1 = 0 then ψ = 0 identically! So split on ψ 1 = 0 vs ψ 1 = 1!
-    have hψ1_idem : ψ 1 = 0 ∨ ψ 1 = 1 := by
-      have h : ψ 1 * ψ 1 = ψ 1 := by simpa using (hψm 1 1).symm
-      have : ψ 1 * (ψ 1 - 1) = 0 := by linear_combination h
-      rcases mul_eq_zero.mp this with h0 | h1
-      · left; exact h0
-      · right; exact sub_eq_zero.mp h1
-    rcases hψ1_idem with hψ1_0 | hψ1_1
-    · have hψ0 : ∀ x, ψ x = 0 := fun x ↦ by
-        have := hψm 1 x; rw [one_mul, hψ1_0, zero_mul] at this; exact this
-      simp [shimuraCoeff, hψ0]
-    have hpow_ψ : ∀ i : ℕ, ψ (p ^ i) = ψ p ^ i := fun i ↦ by
-      induction i with
-      | zero => simpa using hψ1_1
-      | succ i ih => rw [pow_succ, hψm, ih, pow_succ]
-    have hfac : ∀ (e r : ℕ), ¬ p ∣ r → 1 ≤ r →
-        shimuraCoeff k t ψ a (p ^ e * r) =
-          ∑ d ∈ r.divisors, ψ d * (d : ℂ) ^ (k - 1) *
-            ∑ i ∈ range (e + 1), (ψ p * (p : ℂ) ^ (k - 1)) ^ i *
-              a (t * (p ^ (e - i) * (r / d)) ^ 2) := by
-      intro e r hcop hr
-      have hcop_pr : (p ^ e).Coprime r := (hp.coprime_iff_not_dvd.mpr hcop).pow_left e
-      unfold shimuraCoeff
-      rw [Nat.divisors_mul]
-      have hbij : (∑ x ∈ (p ^ e).divisors * r.divisors, ψ x * (x : ℂ) ^ (k - 1) * a (t * (p ^ e * r / x) ^ 2)) =
-          ∑ x ∈ (p ^ e).divisors ×ˢ r.divisors,
-            ψ (x.1 * x.2) * ((x.1 * x.2 : ℕ) : ℂ) ^ (k - 1) * a (t * (p ^ e * r / (x.1 * x.2)) ^ 2) := by
-        refine (Finset.sum_bij (fun (x : ℕ × ℕ) _ ↦ x.1 * x.2)
-          (fun x hx ↦ Finset.mul_mem_mul (mem_product.mp hx).1 (mem_product.mp hx).2)
-          (fun a ha b hb hab ↦ ?_)
-          (fun z hz ↦ ?_)
-          (fun _ _ ↦ rfl)).symm
-        · have ha1 : a.1 ∣ p ^ e := Nat.dvd_of_mem_divisors (mem_product.mp ha).1
-          have ha2 : a.2 ∣ r := Nat.dvd_of_mem_divisors (mem_product.mp ha).2
-          have hb1 : b.1 ∣ p ^ e := Nat.dvd_of_mem_divisors (mem_product.mp hb).1
-          have hb2 : b.2 ∣ r := Nat.dvd_of_mem_divisors (mem_product.mp hb).2
-          have h1 : a.1 = b.1 := Nat.dvd_antisymm
-            ((hcop_pr.coprime_dvd_left ha1 |>.coprime_dvd_right hb2).dvd_of_dvd_mul_right (hab ▸ dvd_mul_right a.1 a.2))
-            ((hcop_pr.coprime_dvd_left hb1 |>.coprime_dvd_right ha2).dvd_of_dvd_mul_right (hab.symm ▸ dvd_mul_right b.1 b.2))
-          have h2 : a.2 = b.2 := Nat.eq_of_mul_eq_mul_left
-            (Nat.pos_of_dvd_of_pos ha1 (pow_pos hp.pos e)) (h1 ▸ hab)
-          exact Prod.ext h1 h2
-        · obtain ⟨u, hu, v, hv, rfl⟩ := Finset.mem_mul.mp hz
-          exact ⟨(u, v), mem_product.mpr ⟨hu, hv⟩, rfl⟩
-      rw [hbij, Finset.sum_product_right]
-      refine Finset.sum_congr rfl fun d hd ↦ ?_
-      rw [Nat.divisors_prime_pow hp, Finset.sum_map, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i hi ↦ ?_
-      have hie : i ≤ e := Nat.lt_succ_iff.mp (mem_range.mp hi)
-      have hd_dvd : d ∣ r := Nat.dvd_of_mem_divisors hd
-      have hdiv : p ^ e * r / (p ^ i * d) = p ^ (e - i) * (r / d) := by
-        have hp_eq : p ^ e = p ^ i * p ^ (e - i) := by rw [← pow_add, Nat.add_sub_cancel' hie]
-        have hr_eq : r = d * (r / d) := (Nat.mul_div_cancel' hd_dvd).symm
-        conv_lhs => rw [hp_eq, hr_eq]
-        rw [show p ^ i * p ^ (e - i) * (d * (r / d)) = (p ^ i * d) * (p ^ (e - i) * (r / d)) by ring]
-        exact Nat.mul_div_cancel_left _ (Nat.mul_pos (pow_pos hp.pos i) (Nat.pos_of_dvd_of_pos hd_dvd hr))
-      dsimp only [Function.Embedding.coeFn_mk]
-      rw [hdiv, hψm, Nat.cast_mul, mul_pow, mul_pow, hpow_ψ,
-        show ((p ^ i : ℕ) : ℂ) ^ (k - 1) = ((p : ℂ) ^ (k - 1)) ^ i by
-          rw [Nat.cast_pow, ← pow_mul, ← pow_mul, mul_comm]]
-      ring
-    -- Factor n = p^e * r with ¬ p ∣ r
-    let e := n.factorization p
-    let r := n / p ^ e
-    have hpe_dvd : p ^ e ∣ n := Nat.ordProj_dvd n p
-    have hn_eq : n = p ^ e * r := (Nat.mul_div_cancel' hpe_dvd).symm
-    have hr_pos : 1 ≤ r := Nat.div_pos (Nat.le_of_dvd hn hpe_dvd) (pow_pos hp.pos e)
-    have hcop_r : ¬ p ∣ r := by
-      intro hd
-      have h1 : p ^ (e + 1) ∣ n := by
-        rw [hn_eq, pow_succ]
-        exact mul_dvd_mul_left (p ^ e) hd
-      have h2 := (Nat.Prime.pow_dvd_iff_le_factorization hp (by omega : n ≠ 0)).mp h1
-      omega
-    have hpn_eq : p * n = p ^ (e + 1) * r := by rw [hn_eq, pow_succ]; ring
-    rw [hpn_eq, hfac (e + 1) r hcop_r hr_pos, hn_eq, hfac e r hcop_r hr_pos, Finset.mul_sum]
-    have hkey : ∀ d ∈ r.divisors,
-        (∑ i ∈ range (e + 2), (ψ p * (p : ℂ) ^ (k - 1)) ^ i *
-            a (t * (p ^ (e + 1 - i) * (r / d)) ^ 2)) +
-        (if e = 0 then 0 else eps * (p : ℂ) ^ (2 * k - 1) *
-            ∑ i ∈ range e, (ψ p * (p : ℂ) ^ (k - 1)) ^ i *
-              a (t * (p ^ (e - 1 - i) * (r / d)) ^ 2)) =
-        lam * ∑ i ∈ range (e + 1), (ψ p * (p : ℂ) ^ (k - 1)) ^ i *
-            a (t * (p ^ (e - i) * (r / d)) ^ 2) := by
+  · intro k t ψ a
+    refine ⟨?_, ?_⟩
+    · intro n hn
+      rw [ArithmeticFunction.mul_apply, shimuraCoeff,
+        Nat.sum_divisorsAntidiagonal (fun x y => shimuraFactor k ψ x * sqSubseq t a y)]
+      apply Finset.sum_congr rfl
       intro d hd
-      set q := r / d
-      have hd_dvd : d ∣ r := Nat.dvd_of_mem_divisors hd
-      have hq_pos : 1 ≤ q := Nat.div_pos (Nat.le_of_dvd hr_pos hd_dvd) (Nat.pos_of_dvd_of_pos hd_dvd hr_pos)
-      have hcop_q : ¬ p ∣ q := fun h ↦ hcop_r (h.trans (Nat.div_dvd_of_dvd hd_dvd))
-      set α : ℂ := ψ p * (p : ℂ) ^ (k - 1)
-      have hstep : ∀ i ∈ range (e + 1),
-          lam * (α ^ i * a (t * (p ^ (e - i) * q) ^ 2)) =
-            α ^ i * a (t * (p ^ (e + 1 - i) * q) ^ 2) +
-              (if i = e then α ^ (e + 1) * a (t * q ^ 2)
-               else eps * (p : ℂ) ^ (2 * k - 1) * (α ^ i * a (t * (p ^ (e - 1 - i) * q) ^ 2))) := by
-        intro i hi
-        have hie : i ≤ e := Nat.lt_succ_iff.mp (mem_range.mp hi)
-        have hm_pos : 1 ≤ p ^ (e - i) * q := Nat.mul_pos (pow_pos hp.pos _) hq_pos
-        have hh := hhecke (p ^ (e - i) * q) hm_pos
-        have hmul_p : p * (p ^ (e - i) * q) = p ^ (e + 1 - i) * q := by
-          rw [show e + 1 - i = (e - i) + 1 by omega, pow_succ]; ring
-        rw [hmul_p] at hh
-        by_cases hlast : i = e
-        · subst hlast
-          have hnd : ¬ p ∣ p ^ (e - e) * q := by simpa using hcop_q
-          rw [if_neg hnd] at hh
-          simp only [Nat.sub_self, pow_zero, one_mul] at hh
-          rw [if_pos rfl, Nat.sub_self, pow_zero, one_mul,
-            show lam * (α ^ e * a (t * q ^ 2)) = α ^ e * (lam * a (t * q ^ 2)) by ring, hh]
-          rw [pow_succ]; ring
-        · have hlt : i < e := lt_of_le_of_ne hie hlast
-          have hd_m : p ∣ p ^ (e - i) * q :=
-            (dvd_pow_self p (by omega : e - i ≠ 0)).mul_right q
-          have hdiv_m : (p ^ (e - i) * q) / p = p ^ (e - 1 - i) * q := by
-            have : p ^ (e - i) * q = p * (p ^ (e - 1 - i) * q) := by
-              rw [show e - i = (e - 1 - i) + 1 by omega, pow_succ]; ring
-            rw [this]; exact Nat.mul_div_cancel_left _ hp.pos
-          rw [if_pos hd_m, hdiv_m] at hh
-          rw [if_neg hlast,
-            show lam * (α ^ i * a (t * (p ^ (e - i) * q) ^ 2)) = α ^ i * (lam * a (t * (p ^ (e - i) * q) ^ 2)) by ring,
-            hh]
-          ring
-      conv_rhs => rw [Finset.mul_sum, Finset.sum_congr rfl hstep, Finset.sum_add_distrib]
-      rw [show range (e + 2) = insert (e + 1) (range (e + 1)) by ext x; simp [Finset.range_add_one]]
-      rw [Finset.sum_insert (by simp)]
-      have hlast_term : (∑ i ∈ range (e + 1),
-          if i = e then α ^ (e + 1) * a (t * q ^ 2)
-          else eps * (p : ℂ) ^ (2 * k - 1) * (α ^ i * a (t * (p ^ (e - 1 - i) * q) ^ 2))) =
-          α ^ (e + 1) * a (t * q ^ 2) +
-            if e = 0 then 0 else eps * (p : ℂ) ^ (2 * k - 1) *
-              ∑ i ∈ range e, α ^ i * a (t * (p ^ (e - 1 - i) * q) ^ 2) := by
-        rw [Finset.sum_range_succ, if_pos rfl]
-        by_cases he0 : e = 0
-        · rw [he0]; simp
-        · rw [if_neg he0, add_comm]
-          congr 1
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i hi ↦ ?_
-          rw [if_neg (by have := mem_range.mp hi; omega)]
-      rw [hlast_term]
-      simp only [Nat.sub_self, pow_zero, one_mul]
+      have h1 : d ≠ 0 := (Nat.pos_of_mem_divisors hd).ne'
+      have h2 : n / d ≠ 0 :=
+        (Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)).ne'
+      simp only [shimuraFactor, sqSubseq, ArithmeticFunction.coe_mk, if_neg h1, if_neg h2]
+    · intro h
+      simp [shimuraCoeff, h]
+  · intro k t ψ a s h1 h2
+    have ht : ∀ n, LSeries.term (fun d ↦ shimuraFactor k ψ d) s n
+        = LSeries.term (fun d ↦ ψ d) (s - (k - 1 : ℕ)) n := by
+      intro n
+      rcases eq_or_ne n 0 with rfl | hn
+      · simp
+      · rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn]
+        have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+        simp only [shimuraFactor, ArithmeticFunction.coe_mk, if_neg hn]
+        rw [Complex.cpow_sub _ _ hn', Complex.cpow_natCast, div_div_eq_mul_div]
+    have e : LSeries (fun d ↦ shimuraFactor k ψ d) s
+        = LSeries (fun d ↦ ψ d) (s - (k - 1 : ℕ)) := tsum_congr ht
+    rw [← e, ← ArithmeticFunction.LSeries_mul' h1 h2]
+    apply LSeries_congr
+    intro n hn
+    rw [ArithmeticFunction.mul_apply, shimuraCoeff,
+      Nat.sum_divisorsAntidiagonal (fun x y => shimuraFactor k ψ x * sqSubseq t a y)]
+    apply Finset.sum_congr rfl
+    intro d hd
+    have h1 : d ≠ 0 := (Nat.pos_of_mem_divisors hd).ne'
+    have h2 : n / d ≠ 0 :=
+      (Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)).ne'
+    simp only [shimuraFactor, sqSubseq, ArithmeticFunction.coe_mk, if_neg h1, if_neg h2]
+  · intro k t p ψ a lam eps hp hk hψ hrec n hn
+    have hn0 : n ≠ 0 := by omega
+    have hpp := hp.pos
+    set F : ℕ → ℂ := fun d => ψ d * (d : ℂ) ^ (k - 1) with hF
+    have hFm : ∀ e, F (p * e) = F p * F e := by
+      intro e
+      simp only [hF, hψ, Nat.cast_mul, mul_pow]
       ring
-    by_cases he0 : e = 0
-    · have hnd : ¬ p ∣ p ^ e * r := by rw [he0, pow_zero, one_mul]; exact hcop_r
-      rw [if_neg hnd, add_zero]
-      refine Finset.sum_congr rfl fun d hd ↦ ?_
-      have hk' := hkey d hd
-      rw [if_pos he0, add_zero] at hk'
-      rw [← mul_assoc]
-      have hl : (∑ i ∈ range (e + 1 + 1),
-            (ψ p * (p : ℂ) ^ (k - 1)) ^ i * a (t * (p ^ (e + 1 - i) * (r / d)) ^ 2)) =
-          lam * ∑ i ∈ range (e + 1),
-            (ψ p * (p : ℂ) ^ (k - 1)) ^ i * a (t * (p ^ (e - i) * (r / d)) ^ 2) := hk'
-      rw [hl]; ring
-    · have hdp : p ∣ p ^ e * r := (dvd_pow_self p he0).mul_right r
-      have hdiv_n : p ^ e * r / p = p ^ (e - 1) * r := by
-        have : p ^ e * r = p * (p ^ (e - 1) * r) := by
-          conv_lhs => rw [show e = (e - 1) + 1 by omega, pow_succ]
-          ring
-        rw [this]; exact Nat.mul_div_cancel_left _ hp.pos
-      rw [if_pos hdp, hdiv_n, hfac (e - 1) r hcop_r hr_pos, Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun d hd ↦ ?_
-      have hk' := hkey d hd
-      rw [if_neg he0] at hk'
-      have hfactor : ψ d * (d : ℂ) ^ (k - 1) *
-          (∑ i ∈ range (e + 2), (ψ p * (p : ℂ) ^ (k - 1)) ^ i * a (t * (p ^ (e + 1 - i) * (r / d)) ^ 2)) +
-          eps * (p : ℂ) ^ (2 * k - 1) * (ψ d * (d : ℂ) ^ (k - 1) *
-            ∑ i ∈ range e, (ψ p * (p : ℂ) ^ (k - 1)) ^ i * a (t * (p ^ (e - 1 - i) * (r / d)) ^ 2)) =
-          ψ d * (d : ℂ) ^ (k - 1) *
-            ((∑ i ∈ range (e + 2), (ψ p * (p : ℂ) ^ (k - 1)) ^ i * a (t * (p ^ (e + 1 - i) * (r / d)) ^ 2)) +
-              eps * (p : ℂ) ^ (2 * k - 1) *
-                ∑ i ∈ range e, (ψ p * (p : ℂ) ^ (k - 1)) ^ i * a (t * (p ^ (e - 1 - i) * (r / d)) ^ 2)) := by ring
-      rw [show e + 1 + 1 = e + 2 by omega, show e - 1 + 1 = e by omega]
-      rw [hfactor, hk']; ring
-  · -- 4. Nebentypus squaring check: χ² = χ ↔ χ = 1
-    intro M _ χ
-    have hiff : χ ^ 2 = χ ↔ χ = 1 := by
+    have hb : ∀ m, shimuraCoeff k t ψ a m = ∑ d ∈ m.divisors, F d * a (t * (m / d) ^ 2) :=
+      fun m => rfl
+    have split : shimuraCoeff k t ψ a (p * n) =
+        (∑ e ∈ n.divisors, F p * F e * a (t * (n / e) ^ 2)) +
+        ∑ d ∈ n.divisors.filter (fun d => ¬ p ∣ d), F d * a (t * (p * (n / d)) ^ 2) := by
+      rw [hb, ← Finset.sum_filter_add_sum_filter_not (p * n).divisors (fun d => p ∣ d)]
+      congr 1
+      · rw [OMA_H_S.filt p n hp hn0, Finset.sum_image]
+        · apply Finset.sum_congr rfl
+          intro e _
+          rw [hFm, Nat.mul_div_mul_left _ _ hpp]
+        · intro x _ y _ h
+          exact Nat.eq_of_mul_eq_mul_left hpp h
+      · apply Finset.sum_congr
+        · ext d
+          simp only [Finset.mem_filter, Nat.mem_divisors]
+          constructor
+          · rintro ⟨⟨h, _⟩, hd⟩
+            exact ⟨⟨((hp.coprime_iff_not_dvd.mpr hd).symm).dvd_of_dvd_mul_left h, hn0⟩, hd⟩
+          · rintro ⟨⟨h, _⟩, hd⟩
+            exact ⟨⟨h.mul_left p, mul_ne_zero hp.ne_zero hn0⟩, hd⟩
+        · intro d hd
+          rw [Finset.mem_filter, Nat.mem_divisors] at hd
+          rw [Nat.mul_div_assoc p hd.1.1]
+    have R : lam * shimuraCoeff k t ψ a n =
+        (∑ d ∈ n.divisors, F d * a (t * (p * (n / d)) ^ 2)) +
+        (∑ d ∈ n.divisors.filter (fun d => p ∣ n / d),
+          F d * (eps * (p : ℂ) ^ (2 * k - 1) * a (t * (n / d / p) ^ 2))) +
+        ∑ d ∈ n.divisors.filter (fun d => ¬ p ∣ n / d), F p * F d * a (t * (n / d) ^ 2) := by
+      rw [hb, Finset.mul_sum, Finset.sum_filter, Finset.sum_filter, ← Finset.sum_add_distrib,
+        ← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro d hd
+      have h2 : 1 ≤ n / d := Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)
+      rw [mul_left_comm, hrec _ h2]
+      by_cases h : p ∣ n / d
+      · simp only [h, if_true, not_true, if_false]
+        ring
+      · simp only [h, if_false, not_false_eq_true, if_true, hF]
+        ring
+    rw [split, R,
+      ← Finset.sum_filter_add_sum_filter_not n.divisors (fun d => p ∣ d)
+        (fun d => F d * a (t * (p * (n / d)) ^ 2)),
+      ← Finset.sum_filter_add_sum_filter_not n.divisors (fun d => p ∣ n / d)
+        (fun e => F p * F e * a (t * (n / e) ^ 2))]
+    by_cases h : p ∣ n
+    · obtain ⟨m, rfl⟩ := h
+      have hm : m ≠ 0 := right_ne_zero_of_mul hn0
+      have f1 : (p * m).divisors.filter (fun d => p ∣ p * m / d) = m.divisors := by
+        ext d
+        simp only [Finset.mem_filter, Nat.mem_divisors]
+        constructor
+        · rintro ⟨⟨h, _⟩, x, hx⟩
+          refine ⟨⟨x, ?_⟩, hm⟩
+          have := Nat.div_mul_cancel h
+          rw [hx] at this
+          exact Nat.eq_of_mul_eq_mul_left hpp (by rw [← this]; ring)
+        · rintro ⟨h, _⟩
+          refine ⟨⟨h.mul_left p, hn0⟩, ?_⟩
+          rw [Nat.mul_div_assoc p h]
+          exact dvd_mul_right _ _
+      have e1 : ∑ d ∈ (p * m).divisors.filter (fun d => p ∣ d), F d * a (t * (p * (p * m / d)) ^ 2)
+          = ∑ d ∈ m.divisors, F p * F d * a (t * (p * m / d) ^ 2) := by
+        rw [OMA_H_S.filt p m hp hm, Finset.sum_image]
+        · apply Finset.sum_congr rfl
+          intro e he
+          rw [hFm, Nat.mul_div_mul_left _ _ hpp, Nat.mul_div_assoc p (Nat.dvd_of_mem_divisors he)]
+        · intro x _ y _ h
+          exact Nat.eq_of_mul_eq_mul_left hpp h
+      have e2 : ∑ d ∈ m.divisors, F d * (eps * (p : ℂ) ^ (2 * k - 1) * a (t * (p * m / d / p) ^ 2))
+          = eps * (p : ℂ) ^ (2 * k - 1) * shimuraCoeff k t ψ a m := by
+        rw [hb, Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro e he
+        rw [Nat.mul_div_assoc p (Nat.dvd_of_mem_divisors he), Nat.mul_div_cancel_left _ hpp]
+        ring
+      rw [f1, e1, e2, if_pos (dvd_mul_right p m), Nat.mul_div_cancel_left _ hpp]
+      ring
+    · have f1 : n.divisors.filter (fun d => p ∣ n / d) = ∅ := by
+        rw [Finset.filter_eq_empty_iff]
+        intro d hd hc
+        exact h (hc.trans (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_divisors hd)))
+      have f2 : n.divisors.filter (fun d => p ∣ d) = ∅ := by
+        rw [Finset.filter_eq_empty_iff]
+        intro d hd hc
+        exact h (hc.trans (Nat.dvd_of_mem_divisors hd))
+      rw [f1, f2, if_neg h]
+      simp only [Finset.sum_empty]
+      ring
+  · intro M _ χ
+    have key : χ ^ 2 = χ ↔ χ = 1 := by
       constructor
-      · intro hsq
-        ext x
-        have hx : IsUnit (x : ZMod M) := x.isUnit
-        have hxsq : χ x * χ x = χ x := by
-          have := congrArg (fun f : DirichletCharacter ℂ M ↦ f x) hsq
-          simpa [sq, MulChar.mul_apply] using this
-        have hne : χ x ≠ 0 := by
-          have hmul : χ x * χ⁻¹ x = 1 := by
-            rw [← MulChar.mul_apply, mul_inv_cancel, MulChar.one_apply hx]
-          intro h0; rw [h0, zero_mul] at hmul; exact zero_ne_one hmul
-        rw [MulChar.one_apply hx]
-        exact mul_left_cancel₀ hne (by rw [mul_one]; exact hxsq)
-      · intro h1; rw [h1, one_pow]
-    exact ⟨hiff, fun _ hne hsq ↦ hne (hiff.mp hsq)⟩
+      · intro h
+        rw [pow_two] at h
+        exact mul_left_cancel (h.trans (mul_one χ).symm)
+      · rintro rfl
+        exact one_pow 2
+    exact ⟨key, fun _ h1 h => h1 (key.mp h)⟩
