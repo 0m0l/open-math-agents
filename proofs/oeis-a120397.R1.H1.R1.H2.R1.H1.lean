@@ -1,83 +1,62 @@
 import OMAReductions.R_oeis_a120397_R1_H1_R1_H2_R1
 import Mathlib
 
-namespace OMA.P_oeis_a120397_w123
-private def isPrimeAux (n d fuel : ℕ) : Bool :=
-  match fuel with
-  | 0 => false
-  | fuel + 1 =>
-    if d * d > n then true
-    else if n % d == 0 then false
-    else isPrimeAux n (d + 1) fuel
+/- OEIS A120397 by Robin Garcia. A Goldbach partition for each multiple of six in the interval. -/
 
-private def isPrimeBool (n : ℕ) : Bool :=
-  2 ≤ n && isPrimeAux n 2 (n + 1)
-
-private theorem isPrimeAux_sound (n d fuel : ℕ) (hd : 2 ≤ d) (hfuel : n ≤ d + fuel)
-    (h : isPrimeAux n d fuel = true) :
-    ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
-  induction fuel generalizing d with
-  | zero => simp [isPrimeAux] at h
-  | succ f ih =>
-    unfold isPrimeAux at h
-    split_ifs at h with hgt hmod
-    · intro m hm hsq _; nlinarith
-    · intro m hm hsq hdiv
-      by_cases heq : m = d
-      · subst heq
-        have : n % m = 0 := Nat.mod_eq_zero_of_dvd hdiv
-        exact hmod (beq_iff_eq.mpr this)
-      · exact ih (d + 1) (by omega) (by omega) h m (by omega) hsq hdiv
-
-private theorem isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
-  unfold isPrimeBool at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h2, haux⟩ := h
-  have hgo := isPrimeAux_sound n 2 (n + 1) (le_refl 2) (by omega) haux
-  rw [Nat.prime_def_lt]
-  refine ⟨h2, fun m hmlt hdiv => ?_⟩
-  by_contra hne1
-  have hm2 : 2 ≤ m := by
-    rcases Nat.eq_zero_or_pos m with rfl | hpos
-    · simp at hdiv; omega
-    · omega
-  by_cases hsq : m * m ≤ n
-  · exact hgo m hm2 hsq hdiv
-  · obtain ⟨q, hq⟩ := hdiv
-    have hq2 : 2 ≤ q := by nlinarith
-    have hqsq : q * q ≤ n := by nlinarith
-    exact hgo q hq2 hqsq ⟨m, by linarith⟩
-
-private def W : List ℕ := [0, 5, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 23, 0, 0, 0, 0, 0, 29, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0]
-private def checkAll (lo len : ℕ) (w : List ℕ) : Bool :=
-  match w with
-  | [] => len == 0
-  | p :: rest =>
-    match len with
-    | 0 => false
-    | l + 1 =>
-      let m := lo + 1
-      (m % 6 != 0 || (p ≤ m && isPrimeBool p && isPrimeBool (m - p))) && checkAll (lo + 1) l rest
-private theorem checkAll_ok : checkAll 4246 300 W = true := by decide +kernel
-private theorem checkAll_sound (lo len : ℕ) (w : List ℕ) (h : checkAll lo len w = true)
-    (m : ℕ) (h1 : lo < m) (h2 : m ≤ lo + len) (hmod0 : m % 6 = 0) :
-    ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = m := by
-  induction w generalizing lo len with
-  | nil => simp [checkAll] at h; omega
-  | cons p tl ih =>
-    cases len with
-    | zero => simp [checkAll] at h
-    | succ l =>
-      unfold checkAll at h; simp only [Bool.and_eq_true] at h
-      obtain ⟨hhead, hrest⟩ := h
-      by_cases he : m = lo + 1
-      · subst he
-        have hnm : ((lo + 1) % 6 != 0) = false := by simp [hmod0]
-        simp only [hnm, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at hhead
-        exact ⟨p, lo + 1 - p, isPrimeBool_sound _ hhead.1.2, isPrimeBool_sound _ hhead.2, by omega⟩
-      · exact ih (lo + 1) l hrest (by omega) (by omega)
-end OMA.P_oeis_a120397_w123
-
+set_option maxHeartbeats 12000000 in
 theorem OMA.solution : OMA.R_oeis_a120397_R1_H1_R1_H2_R1.H1 := by
-  intro m h1 h2 h6 _
-  exact OMA.P_oeis_a120397_w123.checkAll_sound 4246 300 _ OMA.P_oeis_a120397_w123.checkAll_ok m h1 h2 (Nat.mod_eq_zero_of_dvd h6)
+  intro m hl hu hm _
+  obtain ⟨v, rfl⟩ := hm
+  have h₁ : 708 ≤ v := by omega
+  have h₂ : v ≤ 757 := by omega
+  interval_cases v
+  · exact ⟨5, 4243, by norm_num, by norm_num, rfl⟩
+  · exact ⟨11, 4243, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4253, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4261, by norm_num, by norm_num, rfl⟩
+  · exact ⟨11, 4261, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4273, by norm_num, by norm_num, rfl⟩
+  · exact ⟨11, 4273, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4283, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4289, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4297, by norm_num, by norm_num, rfl⟩
+  · exact ⟨11, 4297, by norm_num, by norm_num, rfl⟩
+  · exact ⟨17, 4297, by norm_num, by norm_num, rfl⟩
+  · exact ⟨23, 4297, by norm_num, by norm_num, rfl⟩
+  · exact ⟨29, 4297, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4327, by norm_num, by norm_num, rfl⟩
+  · exact ⟨11, 4327, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4339, by norm_num, by norm_num, rfl⟩
+  · exact ⟨11, 4339, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4349, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4357, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4363, by norm_num, by norm_num, rfl⟩
+  · exact ⟨11, 4363, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4373, by norm_num, by norm_num, rfl⟩
+  · exact ⟨13, 4373, by norm_num, by norm_num, rfl⟩
+  · exact ⟨19, 4373, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4391, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4397, by norm_num, by norm_num, rfl⟩
+  · exact ⟨13, 4397, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4409, by norm_num, by norm_num, rfl⟩
+  · exact ⟨13, 4409, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4423, by norm_num, by norm_num, rfl⟩
+  · exact ⟨11, 4423, by norm_num, by norm_num, rfl⟩
+  · exact ⟨17, 4423, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4441, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4447, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4451, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4457, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4463, by norm_num, by norm_num, rfl⟩
+  · exact ⟨13, 4463, by norm_num, by norm_num, rfl⟩
+  · exact ⟨19, 4463, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4483, by norm_num, by norm_num, rfl⟩
+  · exact ⟨11, 4483, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4493, by norm_num, by norm_num, rfl⟩
+  · exact ⟨13, 4493, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4507, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4513, by norm_num, by norm_num, rfl⟩
+  · exact ⟨5, 4519, by norm_num, by norm_num, rfl⟩
+  · exact ⟨7, 4523, by norm_num, by norm_num, rfl⟩
+  · exact ⟨13, 4523, by norm_num, by norm_num, rfl⟩
+  · exact ⟨19, 4523, by norm_num, by norm_num, rfl⟩
