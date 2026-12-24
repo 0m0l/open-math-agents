@@ -1,29 +1,15 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1
 
+-- Credit: @wcqqq1214
+-- Every divisor of a product of distinct primes is the product of a subset.
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1.H1 := by
-  classical
-  intro U
-  induction U using Finset.induction_on with
-  | empty =>
-    intro z _ hz
-    exact ⟨∅, ∅, by simp, by simp, by simpa using hz⟩
-  | @insert p U hp ih =>
-    intro z primes hz
-    have prime := primes p (Finset.mem_insert_self p U)
-    have rest := fun q (hq : q ∈ U) => primes q (Finset.mem_insert_of_mem hq)
-    rw [Finset.prod_insert hp] at hz
-    obtain ⟨d, he⟩ := hz
-    have divides : p ∣ z * d := he ▸ dvd_mul_right _ _
-    rcases prime.dvd_mul.mp divides with hz | hd
-    · obtain ⟨a, rfl⟩ := hz
-      rw [Nat.mul_assoc] at he
-      obtain ⟨V, W, dis, rfl, ha⟩ := ih a rest ⟨d, Nat.eq_of_mul_eq_mul_left prime.pos he⟩
-      simp only [Finset.mem_union, not_or] at hp
-      exact ⟨insert p V, W, Finset.disjoint_insert_left.mpr ⟨hp.2, dis⟩,
-        by ext; simp, by rw [Finset.prod_insert hp.1, ha]⟩
-    · obtain ⟨a, rfl⟩ := hd
-      rw [mul_left_comm z p a] at he
-      obtain ⟨V, W, dis, rfl, hz⟩ := ih z rest ⟨a, Nat.eq_of_mul_eq_mul_left prime.pos he⟩
-      simp only [Finset.mem_union, not_or] at hp
-      exact ⟨V, insert p W, Finset.disjoint_insert_right.mpr ⟨hp.1, dis⟩,
-        by ext; simp, hz⟩
+  intro U z hprime hdiv
+  have hsq : Squarefree (∏ p ∈ U, p) := by
+    refine Finset.squarefree_prod_of_pairwise_isCoprime ?_ fun p hp ↦ (hprime p hp).squarefree
+    intro p hp q hq hpq
+    exact Nat.coprime_iff_isRelPrime.mp ((Nat.coprime_primes (hprime p hp) (hprime q hq)).mpr hpq)
+  have hsub : z.primeFactors ⊆ U := by
+    simpa only [Nat.primeFactors_prod hprime] using Nat.primeFactors_mono hdiv hsq.ne_zero
+  exact ⟨z.primeFactors, U \ z.primeFactors, Finset.disjoint_sdiff,
+    (Finset.union_sdiff_of_subset hsub).symm,
+    (Nat.prod_primeFactors_of_squarefree (hsq.squarefree_of_dvd hdiv)).symm⟩
