@@ -1,249 +1,227 @@
 import OMAStatements.S_mo_467342
-import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.S_mo_467342.Sol
+namespace OMA.S_mo_467342
 
-private lemma D_zero (R : DiffRing) : R.D 0 = 0 := by
-  exact add_left_cancel (show R.D 0 + R.D 0 = R.D 0 + 0 by
-    simp only [← R.D_add, add_zero])
+def dHom (R : DiffRing) : R.carrier →+ R.carrier := AddMonoidHom.mk' R.D R.D_add
 
-private lemma D_neg (R : DiffRing) (a : R.carrier) : R.D (-a) = -R.D a := by
-  apply eq_neg_of_add_eq_zero_right
-  rw [← R.D_add, add_neg_cancel, D_zero]
+theorem dHom_apply (R : DiffRing) (a : R.carrier) : dHom R a = R.D a := rfl
 
-private lemma D_neg_one_pow_mul (R : DiffRing) (m : ℕ) (a : R.carrier) :
-    R.D ((-1 : R.carrier) ^ m * a) = (-1 : R.carrier) ^ m * R.D a := by
+theorem D_zero' (R : DiffRing) : R.D 0 = 0 := by
+  rw [← dHom_apply, map_zero]
+
+theorem D_neg' (R : DiffRing) (a : R.carrier) : R.D (-a) = -R.D a := by
+  rw [← dHom_apply, map_neg, dHom_apply]
+
+theorem D_sub' (R : DiffRing) (a b : R.carrier) : R.D (a - b) = R.D a - R.D b := by
+  rw [← dHom_apply, map_sub, dHom_apply, dHom_apply]
+
+theorem D_sum' (R : DiffRing) (n : ℕ) (f : ℕ → R.carrier) :
+    R.D (∑ k ∈ Finset.range n, f k) = ∑ k ∈ Finset.range n, R.D (f k) := by
+  rw [← dHom_apply, map_sum]
+  rfl
+
+theorem D_one' (R : DiffRing) : R.D 1 = 0 := by
+  have h := R.D_mul 1 1
+  simp only [mul_one, one_mul] at h
+  have : R.D 1 + R.D 1 - R.D 1 = R.D 1 - R.D 1 := by rw [← h]
+  simpa using this
+
+theorem D_negpow' (R : DiffRing) (m : ℕ) : R.D ((-1 : R.carrier) ^ m) = 0 := by
   induction m with
-  | zero => simp
+  | zero => simpa using D_one' R
   | succ m ih =>
-    have h1 : (-1 : R.carrier) ^ (m + 1) * a = -((-1 : R.carrier) ^ m * a) := by ring
-    have h2 : (-1 : R.carrier) ^ (m + 1) * R.D a = -((-1 : R.carrier) ^ m * R.D a) := by ring
-    rw [h1, D_neg, ih, ← h2]
+    rw [pow_succ, R.D_mul, ih, D_neg', D_one']
+    ring
 
-private lemma D_sum (R : DiffRing) (s : Finset ℕ) (f : ℕ → R.carrier) :
-    R.D (∑ i ∈ s, f i) = ∑ i ∈ s, R.D (f i) := by
-  induction s using Finset.induction_on with
-  | empty => simp [D_zero]
-  | @insert x s hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, R.D_add, ih]
+theorem D_negpow_mul' (R : DiffRing) (m : ℕ) (a : R.carrier) :
+    R.D ((-1 : R.carrier) ^ m * a) = (-1 : R.carrier) ^ m * R.D a := by
+  rw [R.D_mul, D_negpow']
+  ring
 
-private lemma iterD_add (R : DiffRing) (k : ℕ) (a b : R.carrier) :
+theorem iterD_add' (R : DiffRing) (k : ℕ) (a b : R.carrier) :
     iterD R k (a + b) = iterD R k a + iterD R k b := by
   induction k with
   | zero => rfl
   | succ k ih => simp only [iterD, ih, R.D_add]
 
-private lemma iterD_zero (R : DiffRing) (k : ℕ) : iterD R k 0 = 0 := by
+theorem iterD_zero' (R : DiffRing) (k : ℕ) : iterD R k 0 = 0 := by
   induction k with
   | zero => rfl
-  | succ k ih => simp only [iterD, ih, D_zero]
+  | succ k ih => simp only [iterD, ih, D_zero']
 
-private lemma iterD_comm (R : DiffRing) (k : ℕ) (a : R.carrier) :
+theorem iterD_succ' (R : DiffRing) (k : ℕ) (a : R.carrier) :
     iterD R k (R.D a) = iterD R (k + 1) a := by
   induction k with
   | zero => rfl
-  | succ k ih =>
-    change R.D (iterD R k (R.D a)) = R.D (iterD R (k + 1) a)
-    rw [ih]
+  | succ k ih => simp only [iterD] at ih ⊢; rw [ih]
 
-private def signedSum (R : DiffRing) (n : ℕ) (a : ℕ → R.carrier) : R.carrier :=
-  ∑ k ∈ Finset.range n, (-1 : R.carrier) ^ k * iterD R k (a k)
+/-- the generic boundary current, defined for all j -/
+def bc' (R : DiffRing) (r : ℕ) (ω : ℕ → R.carrier) (j : ℕ) : R.carrier :=
+  ∑ m ∈ Finset.range (r - j), (-1 : R.carrier) ^ m * iterD R m (ω (j + 1 + m))
 
-private lemma signedSum_step (R : DiffRing) (n : ℕ) (a : ℕ → R.carrier) :
-    signedSum R (n + 1) a + R.D (signedSum R n (fun k => a (k + 1))) = a 0 := by
-  unfold signedSum
-  rw [D_sum, Finset.sum_range_succ']
-  have h :
-      (∑ k ∈ Finset.range n, (-1 : R.carrier) ^ (k + 1) * iterD R (k + 1) (a (k + 1))) =
-        -(∑ k ∈ Finset.range n, R.D ((-1 : R.carrier) ^ k * iterD R k (a (k + 1)))) := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [D_neg_one_pow_mul, iterD, pow_succ]
+theorem bc_eq' (R : DiffRing) (r : ℕ) (ω : ℕ → R.carrier) (j : ℕ) :
+    boundaryCurrent R r ω j = bc' R r ω j := by
+  unfold boundaryCurrent bc'
+  split_ifs with h
+  · rfl
+  · rw [show r - j = 0 by omega]
+    simp
+
+theorem bc_rec' (R : DiffRing) (r : ℕ) (ω : ℕ → R.carrier) (hω : HasOrderLe R r ω)
+    (j : ℕ) : bc' R r ω j = ω (j + 1) - R.D (bc' R r ω (j + 1)) := by
+  by_cases h : j < r
+  · unfold bc'
+    obtain ⟨n, hn⟩ : ∃ n, r - j = n + 1 := ⟨r - j - 1, by omega⟩
+    rw [hn, show r - (j + 1) = n by omega, Finset.sum_range_succ', D_sum']
+    simp only [pow_zero, one_mul, iterD, add_zero]
+    rw [sub_eq_add_neg, ← Finset.sum_neg_distrib, add_comm]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro m _
+    rw [D_negpow_mul', pow_succ, show j + 1 + (m + 1) = j + 1 + 1 + m by ring]
     ring
-  rw [h]
-  simp only [pow_zero, one_mul, iterD]
+  · unfold bc'
+    rw [show r - j = 0 by omega, show r - (j + 1) = 0 by omega, hω (j + 1) (by omega)]
+    simp [D_zero']
+
+theorem bc_zero' (R : DiffRing) (r : ℕ) (ω : ℕ → R.carrier) :
+    R.D (bc' R r ω 0) = -∑ k ∈ Finset.range r, (-1 : R.carrier) ^ (k + 1) * iterD R (k + 1) (ω (k + 1)) := by
+  unfold bc'
+  rw [D_sum', Nat.sub_zero, ← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl
+  intro m _
+  rw [D_negpow_mul', pow_succ, show 0 + 1 + m = m + 1 by ring]
+  simp only [iterD]
   ring
 
-private lemma boundary_eq (R : DiffRing) (r : ℕ) (ω : ℕ → R.carrier) (j : ℕ) :
-    boundaryCurrent R r ω j = signedSum R (r - j) (fun k => ω (j + 1 + k)) := by
-  by_cases h : j < r
-  · simp only [boundaryCurrent, h, if_true, signedSum]
-  · have hs : r - j = 0 := by omega
-    simp [boundaryCurrent, h, signedSum, hs]
-
-private lemma part1 (R : DiffRing) (r : ℕ) (ω : ℕ → R.carrier) (hω : HasOrderLe R r ω) :
-    (∀ j : ℕ, r ≤ j → boundaryCurrent R r ω j = 0) ∧
-    (∀ j : ℕ, ω j = sourceForm R (eulerLagrange R r ω) j +
-      horizDiff R (boundaryCurrent R r ω) j) := by
-  have hzero (j : ℕ) (hj : r ≤ j) : boundaryCurrent R r ω j = 0 := by
-    simp [boundaryCurrent, Nat.not_lt.mpr hj]
-  refine ⟨hzero, fun j => ?_⟩
+theorem part1' (R : DiffRing) (r : ℕ) (ω : ℕ → R.carrier) (hω : HasOrderLe R r ω) (j : ℕ) :
+    ω j = sourceForm R (eulerLagrange R r ω) j + horizDiff R (boundaryCurrent R r ω) j := by
   cases j with
   | zero =>
-    change ω 0 = signedSum R (r + 1) ω + R.D (boundaryCurrent R r ω 0)
-    rw [boundary_eq, Nat.sub_zero]
-    simpa only [Nat.zero_add, Nat.add_comm 1] using (signedSum_step R r ω).symm
+    simp only [sourceForm, horizDiff, bc_eq', bc_zero', eulerLagrange]
+    rw [Finset.sum_range_succ']
+    simp [iterD]
   | succ k =>
-    simp only [sourceForm, zero_add, horizDiff]
-    by_cases hk : k < r
-    · have hlength : r - k = (r - (k + 1)) + 1 := by omega
-      have hshift :
-          (fun m : ℕ => ω (k + 1 + 1 + m)) = (fun m : ℕ => ω (k + 1 + (m + 1))) :=
-        funext fun m => congrArg ω (by omega)
-      rw [boundary_eq R r ω k, boundary_eq R r ω (k + 1), hlength, hshift]
-      exact (signedSum_step R (r - (k + 1)) (fun m => ω (k + 1 + m))).symm.trans
-        (add_comm _ _)
-    · rw [hω (k + 1) (by omega), hzero k (by omega), hzero (k + 1) (by omega),
-        D_zero, add_zero]
+    simp only [sourceForm, horizDiff, bc_eq']
+    rw [bc_rec' R r ω hω k]
+    ring
 
-private lemma D_contractEvol (R : DiffRing) (r : ℕ) (Q : R.carrier) (Θ : ℕ → R.carrier)
-    (hΘr : Θ r = 0) :
-    contractEvol R r Q (horizDiff R Θ) = R.D (contractEvol R r Q Θ) := by
-  simp only [contractEvol]
-  rw [D_sum]
-  have hD : ∑ k ∈ Finset.range (r + 1), R.D (Θ k * iterD R k Q) =
-      (∑ k ∈ Finset.range (r + 1), R.D (Θ k) * iterD R k Q) +
-      (∑ k ∈ Finset.range (r + 1), Θ k * iterD R (k + 1) Q) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [R.D_mul, iterD]
-  rw [hD]
-  rw [Finset.sum_range_succ' (fun k => horizDiff R Θ k * iterD R k Q) r]
-  rw [Finset.sum_range_succ' (fun k => R.D (Θ k) * iterD R k Q) r]
-  rw [Finset.sum_range_succ (fun k => Θ k * iterD R (k + 1) Q) r]
-  rw [hΘr, zero_mul, add_zero]
-  simp only [horizDiff, iterD]
-  have hcombine : (∑ k ∈ Finset.range r, R.D (Θ (k + 1)) * R.D (iterD R k Q)) +
-      R.D (Θ 0) * Q + ∑ k ∈ Finset.range r, Θ k * R.D (iterD R k Q) =
-      (∑ k ∈ Finset.range r, (R.D (Θ (k + 1)) + Θ k) * R.D (iterD R k Q)) +
-        R.D (Θ 0) * Q := by
-    rw [add_right_comm, ← Finset.sum_add_distrib]
-    congr 1
-    exact Finset.sum_congr rfl fun k _ => (add_mul _ _ _).symm
-  exact hcombine.symm
+theorem contract_gen' (R : DiffRing) (ω θ : ℕ → R.carrier) (e Q : R.carrier)
+    (h0 : ω 0 = e + R.D (θ 0)) (hs : ∀ k, ω (k + 1) = R.D (θ (k + 1)) + θ k) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), ω k * iterD R k Q =
+      e * Q + R.D (∑ k ∈ Finset.range (n + 1), θ k * iterD R k Q) - θ n * iterD R (n + 1) Q := by
+  induction n with
+  | zero =>
+    simp only [zero_add, Finset.range_one, Finset.sum_singleton, iterD, h0, R.D_mul]
+    ring
+  | succ n ih =>
+    rw [Finset.sum_range_succ (fun k => ω k * iterD R k Q) (n + 1), ih,
+      Finset.sum_range_succ (fun k => θ k * iterD R k Q) (n + 1),
+      R.D_add, R.D_mul, hs]
+    simp only [iterD]
+    ring
 
-private lemma part2 (R : DiffRing) (r : ℕ) (Q : R.carrier) (ω : ℕ → R.carrier)
+theorem part2' (R : DiffRing) (r : ℕ) (Q : R.carrier) (ω : ℕ → R.carrier)
     (hω : HasOrderLe R r ω) :
     contractEvol R r Q ω =
       eulerLagrange R r ω * Q + R.D (contractEvol R r Q (boundaryCurrent R r ω)) := by
-  have ⟨hzero, hdecomp⟩ := part1 R r ω hω
-  have h1 : contractEvol R r Q ω =
-      contractEvol R r Q (sourceForm R (eulerLagrange R r ω)) +
-      contractEvol R r Q (horizDiff R (boundaryCurrent R r ω)) := by
-    simp only [contractEvol, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [hdecomp k, add_mul]
-  have h2 : contractEvol R r Q (sourceForm R (eulerLagrange R r ω)) =
-      eulerLagrange R r ω * Q := by
-    simp only [contractEvol, Finset.sum_range_succ', sourceForm, zero_mul, Finset.sum_const_zero,
-      zero_add, iterD]
-  rw [h1, h2, D_contractEvol R r Q (boundaryCurrent R r ω) (hzero r le_rfl)]
+  unfold contractEvol
+  rw [contract_gen' R ω (boundaryCurrent R r ω) (eulerLagrange R r ω) Q ?_ ?_ r]
+  · rw [bc_eq', show bc' R r ω r = 0 by simp [bc']]
+    ring
+  · simpa [sourceForm, horizDiff] using part1' R r ω hω 0
+  · intro k
+    simpa [sourceForm, horizDiff] using part1' R r ω hω (k + 1)
 
-private lemma part3 (R : DiffRing) (r : ℕ) (η : ℕ → R.carrier) (hη : HasOrderLe R r η) :
+theorem el_gen' (R : DiffRing) (η : ℕ → R.carrier) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), (-1 : R.carrier) ^ k * iterD R k (horizDiff R η k) =
+      (-1 : R.carrier) ^ n * iterD R (n + 1) (η n) := by
+  induction n with
+  | zero => simp [horizDiff, iterD]
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih]
+    simp only [horizDiff, iterD_add', iterD_succ']
+    rw [pow_succ]
+    ring
+
+theorem part3' (R : DiffRing) (r : ℕ) (η : ℕ → R.carrier) (hη : HasOrderLe R r η) :
     eulerLagrange R (r + 1) (horizDiff R η) = 0 := by
-  rw [eulerLagrange, Finset.sum_range_succ']
-  let f : ℕ → R.carrier := fun k => (-1 : R.carrier) ^ k * iterD R (k + 1) (η k)
-  have hterm : ∑ k ∈ Finset.range (r + 1),
-      (-1 : R.carrier) ^ (k + 1) * iterD R (k + 1) (horizDiff R η (k + 1)) =
-      ∑ k ∈ Finset.range (r + 1), (f (k + 1) - f k) := by
-    refine Finset.sum_congr rfl fun k _ => ?_
-    simp only [horizDiff, iterD_add, f, iterD_comm]
-    ring
-  rw [hterm, Finset.sum_range_sub]
-  have hfr : f (r + 1) = 0 := by
-    simp only [f, hη (r + 1) (by omega), iterD_zero, mul_zero]
-  have hf0 : f 0 = R.D (η 0) := by
-    simp only [f, pow_zero, one_mul, iterD]
-  rw [hfr, hf0]
-  simp only [pow_zero, one_mul, iterD, horizDiff]
-  ring
+  unfold eulerLagrange
+  rw [el_gen', hη (r + 1) (by omega), iterD_zero', mul_zero]
 
-private lemma part4 (R : DiffRing) (r : ℕ) (e₁ e₂ : R.carrier) (Θ₁ Θ₂ : ℕ → R.carrier)
+theorem part4' (R : DiffRing) (r : ℕ) (e₁ e₂ : R.carrier) (Θ₁ Θ₂ : ℕ → R.carrier)
     (h1 : HasOrderLe R r Θ₁) (h2 : HasOrderLe R r Θ₂)
-    (heq : ∀ j : ℕ, sourceForm R e₁ j + horizDiff R Θ₁ j =
-      sourceForm R e₂ j + horizDiff R Θ₂ j) :
-    e₁ = e₂ ∧ Θ₁ = Θ₂ := by
-  have hdown : ∀ d k : ℕ, r < k + d → Θ₁ k = Θ₂ k := by
-    intro d
-    induction d with
-    | zero =>
+    (h : ∀ j : ℕ, sourceForm R e₁ j + horizDiff R Θ₁ j =
+        sourceForm R e₂ j + horizDiff R Θ₂ j) : e₁ = e₂ ∧ Θ₁ = Θ₂ := by
+  have key : ∀ m k, r < k + m → Θ₁ k = Θ₂ k := by
+    intro m
+    induction m with
+    | zero => intro k hk; rw [h1 k (by omega), h2 k (by omega)]
+    | succ m ih =>
       intro k hk
-      rw [h1 k hk, h2 k hk]
-    | succ d ih =>
-      intro k hk
-      have hsucc : Θ₁ (k + 1) = Θ₂ (k + 1) := ih (k + 1) (by omega)
-      have hjk := heq (k + 1)
-      simp only [sourceForm, zero_add, horizDiff] at hjk
-      rw [hsucc] at hjk
-      exact add_left_cancel hjk
-  have hΘ : Θ₁ = Θ₂ := funext fun k => hdown (r + 1) k (by omega)
-  have h0 := heq 0
-  simp only [sourceForm, horizDiff] at h0
-  rw [hΘ] at h0
-  exact ⟨add_right_cancel h0, hΘ⟩
+      have e1 := ih (k + 1) (by omega)
+      have hk := h (k + 1)
+      simp only [sourceForm, horizDiff, e1, zero_add] at hk
+      exact add_left_cancel hk
+  have hΘ : Θ₁ = Θ₂ := funext fun k => key (r + 1) k (by omega)
+  refine ⟨?_, hΘ⟩
+  have h0 := h 0
+  simp only [sourceForm, horizDiff, hΘ] at h0
+  exact add_right_cancel h0
 
-private lemma D2_sub (R : DiffRing2) (a b : R.carrier) : R.D₂ (a - b) = R.D₂ a - R.D₂ b := by
-  have hz : R.D₂ 0 = 0 :=
-    add_left_cancel (show R.D₂ 0 + R.D₂ 0 = R.D₂ 0 + 0 by
-      simp only [← R.D₂_add, add_zero])
-  have hn : R.D₂ (-b) = -R.D₂ b :=
-    eq_neg_of_add_eq_zero_right (by rw [← R.D₂_add, add_neg_cancel, hz])
-  rw [sub_eq_add_neg, R.D₂_add, hn, ← sub_eq_add_neg]
+def dHom1 (R : DiffRing2) : R.carrier →+ R.carrier := AddMonoidHom.mk' R.D₁ R.D₁_add
+def dHom2 (R : DiffRing2) : R.carrier →+ R.carrier := AddMonoidHom.mk' R.D₂ R.D₂_add
 
-private lemma horizDiff1_add (R : DiffRing2) (f g : ℕ → R.carrier) (j : ℕ) :
-    horizDiff1 R (fun k => f k + g k) j = horizDiff1 R f j + horizDiff1 R g j := by
-  cases j with
-  | zero => simp only [horizDiff1, R.D₁_add]
-  | succ k => simp only [horizDiff1, R.D₁_add]; ring
+theorem D1_sub' (R : DiffRing2) (a b : R.carrier) : R.D₁ (a - b) = R.D₁ a - R.D₁ b :=
+  map_sub (dHom1 R) a b
 
-private lemma horizDiff2_sub (R : DiffRing2) (f g : ℕ → R.carrier) (j : ℕ) :
-    horizDiff2 R (fun k => f k - g k) j = horizDiff2 R f j - horizDiff2 R g j := by
-  cases j with
-  | zero => simp only [horizDiff2, D2_sub]
-  | succ k => simp only [horizDiff2, D2_sub]; ring
+theorem D2_sub' (R : DiffRing2) (a b : R.carrier) : R.D₂ (a - b) = R.D₂ a - R.D₂ b :=
+  map_sub (dHom2 R) a b
 
-private lemma horizDiff1_horizDiff2_comm (R : DiffRing2) (Λ : ℕ → R.carrier) (j : ℕ) :
-    horizDiff1 R (horizDiff2 R Λ) j = horizDiff2 R (horizDiff1 R Λ) j := by
-  rcases j with _ | _ | k
-  · simp only [horizDiff1, horizDiff2, R.D_comm]
-  · simp only [horizDiff1, horizDiff2, R.D₁_add, R.D₂_add, R.D_comm]
-    ring
-  · simp only [horizDiff1, horizDiff2, R.D₁_add, R.D₂_add, R.D_comm]
-    ring
-
-private lemma part5 (R : DiffRing2) (Θ₁ Θ₂ Λ : ℕ → R.carrier) (j : ℕ) :
+theorem part5' (R : DiffRing2) (Θ₁ Θ₂ Λ : ℕ → R.carrier) (j : ℕ) :
     horizDiff1 R (fun k => Θ₁ k + horizDiff2 R Λ k) j +
-      horizDiff2 R (fun k => Θ₂ k - horizDiff1 R Λ k) j =
-    horizDiff1 R Θ₁ j + horizDiff2 R Θ₂ j := by
-  rw [horizDiff1_add, horizDiff2_sub, horizDiff1_horizDiff2_comm]
-  ring
+        horizDiff2 R (fun k => Θ₂ k - horizDiff1 R Λ k) j =
+      horizDiff1 R Θ₁ j + horizDiff2 R Θ₂ j := by
+  cases j with
+  | zero =>
+    simp only [horizDiff1, horizDiff2, R.D₁_add, D2_sub', R.D_comm]
+    ring
+  | succ k =>
+    cases k with
+    | zero =>
+      simp only [horizDiff1, horizDiff2, R.D₁_add, D2_sub', R.D₂_add, R.D_comm]
+      ring
+    | succ k =>
+      simp only [horizDiff1, horizDiff2, R.D₁_add, D2_sub', R.D₂_add, R.D_comm]
+      ring
 
-private def witnessDiffRing2 : DiffRing2 where
+def zRing2 : DiffRing2 where
   carrier := ℤ
   commRing := inferInstance
   D₁ := fun _ => 0
   D₂ := fun _ => 0
-  D₁_add := fun _ _ => rfl
-  D₁_mul := fun _ _ => by simp
-  D₂_add := fun _ _ => rfl
-  D₂_mul := fun _ _ => by simp
-  D_comm := fun _ => rfl
+  D₁_add := by intro a b; simp
+  D₁_mul := by intro a b; simp
+  D₂_add := by intro a b; simp
+  D₂_mul := by intro a b; simp
+  D_comm := by intro a; rfl
 
-private lemma part6 :
-    ∃ (R : DiffRing2) (Λ : ℕ → R.carrier),
+theorem part6' : ∃ (R : DiffRing2) (Λ : ℕ → R.carrier),
       (∃ j : ℕ, horizDiff2 R Λ j ≠ 0) ∧
       (∀ j : ℕ, horizDiff1 R (horizDiff2 R Λ) j - horizDiff2 R (horizDiff1 R Λ) j = 0) := by
-  let Λ : ℕ → witnessDiffRing2.carrier := fun _ => 1
-  refine ⟨witnessDiffRing2, Λ, ⟨1, ?_⟩, fun j => ?_⟩
-  · change (0 : ℤ) + 1 ≠ 0
-    simpa only [zero_add] using (one_ne_zero : (1 : ℤ) ≠ 0)
-  · exact sub_eq_zero.mpr (horizDiff1_horizDiff2_comm witnessDiffRing2 Λ j)
+  refine ⟨zRing2, fun _ => (1 : ℤ), ⟨1, ?_⟩, ?_⟩
+  · show (0 : ℤ) + 1 ≠ 0
+    norm_num
+  · intro j
+    rcases j with _ | _ | j <;> rfl
 
-end OMA.S_mo_467342.Sol
+theorem solution' : type_of% @OMA.S_mo_467342.main := by
+  refine ⟨fun R r ω hω => ⟨?_, part1' R r ω hω⟩, part2', part3', part4', part5', part6'⟩
+  intro j hj
+  simp [boundaryCurrent, show ¬ j < r by omega]
 
-theorem OMA.solution : type_of% @OMA.S_mo_467342.main :=
-  ⟨OMA.S_mo_467342.Sol.part1,
-   OMA.S_mo_467342.Sol.part2,
-   OMA.S_mo_467342.Sol.part3,
-   OMA.S_mo_467342.Sol.part4,
-   OMA.S_mo_467342.Sol.part5,
-   OMA.S_mo_467342.Sol.part6⟩
+end OMA.S_mo_467342
+
+theorem OMA.solution : type_of% @OMA.S_mo_467342.main := OMA.S_mo_467342.solution'
