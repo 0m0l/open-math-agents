@@ -1,12 +1,14 @@
 import OMAStatements.S_mo_394853
 import Mathlib
 
-/-!
-Coordinate vectors detect every component and exhibit both signs.
-The positive time coordinate selects the positive square root.
--/
+-- Problem: mo-394853
+-- Upstream: https://mathoverflow.net/questions/394853
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-open OMA.S_mo_394853 in
+
+
+open OMA.S_mo_394853
+
 theorem OMA.solution : type_of% @OMA.S_mo_394853.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro p x
@@ -19,19 +21,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_394853.main := by
     · simpa [lorentz] using h ![0, 1, 0, 0]
     · simpa [lorentz] using h ![0, 0, 1, 0]
     · simpa [lorentz] using h ![0, 0, 0, 1]
-  · exact ⟨![1, 0, 0, 0], ![0, 1, 0, 0], by
-      change 0 < (1 : ℝ) * 1 - 0 * 0 - 0 * 0 - 0 * 0
-      norm_num, by
-      change (0 : ℝ) * 0 - 1 * 1 - 0 * 0 - 0 * 0 < 0
-      norm_num⟩
+  · refine ⟨![1, 0, 0, 0], ![0, 1, 0, 0], ?_⟩
+    simp [lorentz]
   · intro m hm p
-    have hp : 0 < m ^ 2 + p 1 ^ 2 + p 2 ^ 2 + p 3 ^ 2 := by positivity
-    have hs := Real.sq_sqrt hp.le
     change lorentz p p = m ^ 2 ∧ 0 < p 0 ↔ _
     unfold lorentz
     constructor
-    · rintro ⟨he, ht⟩
-      exact (Real.sqrt_eq_iff_eq_sq hp.le ht.le).mpr (by nlinarith) |>.symm
+    · rintro ⟨he, hp⟩
+      rw [show m ^ 2 + p 1 ^ 2 + p 2 ^ 2 + p 3 ^ 2 = p 0 ^ 2 by linarith,
+        Real.sqrt_sq hp.le]
     · intro he
-      rw [he]
-      exact ⟨by nlinarith, Real.sqrt_pos.2 hp⟩
+      have hs : 0 < m ^ 2 + p 1 ^ 2 + p 2 ^ 2 + p 3 ^ 2 := by positivity
+      constructor
+      · rw [he, ← pow_two, Real.sq_sqrt hs.le]
+        ring
+      · rw [he]
+        exact Real.sqrt_pos.2 hs
