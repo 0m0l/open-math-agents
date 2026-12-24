@@ -1,542 +1,464 @@
 import OMAStatements.S_mo_90928
 import Mathlib
 
-open OMA.S_mo_90928 Matrix
-open scoped Matrix ComplexOrder
+open scoped Matrix
 
-private lemma comm_irrep_rank_one (G : Type) [CommGroup G] (r : ℕ)
-    (ρ : G →* Matrix.unitaryGroup (Fin r) ℂ) (hirr : IsIrrep r G ρ) : r = 1 := by
-  rcases hirr with ⟨hr1, hinv⟩
-  have hscalar : ∀ g : G, ∃ c : ℂ, (ρ g).1 = c • (1 : Matrix (Fin r) (Fin r) ℂ) := fun g => by
-    have : Nontrivial (Fin r → ℂ) := by
-      refine ⟨0, Pi.single ⟨0, by omega⟩ 1, ?_⟩
-      intro h; have := congrFun h ⟨0, by omega⟩; simp at this
-    let T : Module.End ℂ (Fin r → ℂ) := Matrix.toLin' (ρ g).1
-    obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue T
-    let E : Submodule ℂ (Fin r → ℂ) := Module.End.eigenspace T c
-    have hE_ne : E ≠ ⊥ := by
+namespace OMA.S_mo_90928_Proof
+
+private def cdot (r : ℕ) (x y : Fin r → ℂ) : ℂ :=
+  ∑ k : Fin r, star (x k) * y k
+
+private lemma cdot_smul_left (r : ℕ) (c : ℂ) (x y : Fin r → ℂ) :
+    cdot r (c • x) y = star c * cdot r x y := by
+  simp only [cdot, Pi.smul_apply, smul_eq_mul, star_mul', mul_assoc, Finset.mul_sum]
+
+private lemma cdot_smul_right (r : ℕ) (c : ℂ) (x y : Fin r → ℂ) :
+    cdot r x (c • y) = c * cdot r x y := by
+  simp only [cdot, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  ring
+
+private lemma cdot_mulVec_right (r : ℕ) (M : Matrix (Fin r) (Fin r) ℂ) (x y : Fin r → ℂ) :
+    cdot r x (M.mulVec y) = cdot r (M.conjTranspose.mulVec x) y := by
+  simp only [cdot, Matrix.mulVec, dotProduct, Matrix.conjTranspose_apply, Finset.mul_sum,
+    Finset.sum_mul, star_sum, star_mul', star_star]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  refine Finset.sum_congr rfl fun i _ => ?_
+  ring
+
+private lemma cdot_unitary_mulVec (r : ℕ) (U : Matrix.unitaryGroup (Fin r) ℂ) (x y : Fin r → ℂ) :
+    cdot r (U.1.mulVec x) (U.1.mulVec y) = cdot r x y := by
+  rw [cdot_mulVec_right, Matrix.mulVec_mulVec]
+  have h : U.1.conjTranspose * U.1 = 1 := by
+    simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff').mp U.2
+  rw [h, Matrix.one_mulVec]
+
+private lemma norm_eq_one_of_star_mul_self (a : ℂ) (h : star a * a = 1) : ‖a‖ = 1 := by
+  have hsq : Complex.normSq a = 1 := by
+    have : (Complex.normSq a : ℂ) = 1 := by
+      rw [Complex.normSq_eq_conj_mul_self]
+      simpa using h
+    exact_mod_cast this
+  rw [Complex.norm_def, hsq, Real.sqrt_one]
+
+private lemma star_mul_self_of_norm_eq_one (a : ℂ) (h : ‖a‖ = 1) : star a * a = 1 := by
+  have hsq : Complex.normSq a = 1 := by
+    rw [← Complex.sq_norm, h, one_pow]
+  rw [Complex.star_def, ← Complex.normSq_eq_conj_mul_self, hsq, Complex.ofReal_one]
+
+private lemma inv_eq_star_of_norm_eq_one (a : ℂ) (h : ‖a‖ = 1) : a⁻¹ = star a := by
+  have h1 : star a * a = 1 := star_mul_self_of_norm_eq_one a h
+  have hne : a ≠ 0 := by
+    intro ha
+    simp [ha] at h1
+  exact inv_eq_of_mul_eq_one_left h1
+
+private lemma eigenvalue_unit_norm (r : ℕ) (U : Matrix.unitaryGroup (Fin r) ℂ)
+    (v : Fin r → ℂ) (a : ℂ) (hv : cdot r v v = 1) (heig : U.1.mulVec v = a • v) :
+    ‖a‖ = 1 := by
+  have h : cdot r (U.1.mulVec v) (U.1.mulVec v) = cdot r v v := cdot_unitary_mulVec r U v v
+  rw [heig, cdot_smul_left, cdot_smul_right, hv] at h
+  simp only [mul_one] at h
+  exact norm_eq_one_of_star_mul_self a h
+
+private lemma conjTranspose_eigenvector (r : ℕ) (U : Matrix.unitaryGroup (Fin r) ℂ)
+    (v : Fin r → ℂ) (a : ℂ) (ha : ‖a‖ = 1) (heig : U.1.mulVec v = a • v) :
+    U.1.conjTranspose.mulVec v = star a • v := by
+  have h1 : U.1.conjTranspose * U.1 = 1 := by
+    simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff').mp U.2
+  have h2 : U.1.conjTranspose.mulVec (a • v) = v := by
+    rw [← heig, Matrix.mulVec_mulVec, h1, Matrix.one_mulVec]
+  rw [Matrix.mulVec_smul] at h2
+  calc U.1.conjTranspose.mulVec v
+      = (star a * a) • U.1.conjTranspose.mulVec v := by
+          rw [star_mul_self_of_norm_eq_one a ha, one_smul]
+    _ = star a • (a • U.1.conjTranspose.mulVec v) := by rw [smul_smul]
+    _ = star a • v := by rw [h2]
+
+private lemma exists_unit_vec (r : ℕ) (u : Fin r → ℂ) (hu : u ≠ 0) :
+    ∃ c : ℂ, cdot r (c • u) (c • u) = 1 := by
+  set s : ℝ := ∑ k : Fin r, Complex.normSq (u k)
+  have hs_pos : 0 < s := by
+    have ⟨k, hk⟩ : ∃ k : Fin r, u k ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hu (funext h)
+    exact Finset.sum_pos' (fun i _ => Complex.normSq_nonneg (u i))
+      ⟨k, Finset.mem_univ k, Complex.normSq_pos.mpr hk⟩
+  refine ⟨((Real.sqrt s)⁻¹ : ℝ), ?_⟩
+  have hdot : cdot r u u = (s : ℂ) := by
+    simp only [cdot, s, Complex.ofReal_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [Complex.star_def, Complex.normSq_eq_conj_mul_self]
+  rw [cdot_smul_left, cdot_smul_right, hdot]
+  have hs_ne : s ≠ 0 := ne_of_gt hs_pos
+  have hsqrt : (Real.sqrt s : ℂ) * (Real.sqrt s : ℂ) = (s : ℂ) := by
+    exact_mod_cast Real.mul_self_sqrt (le_of_lt hs_pos)
+  have hsqrt_ne : (Real.sqrt s : ℂ) ≠ 0 := by
+    exact_mod_cast Real.sqrt_ne_zero'.mpr hs_pos
+  simp only [Complex.star_def, Complex.ofReal_inv, map_inv₀, Complex.conj_ofReal]
+  field_simp [hsqrt_ne]
+  rw [sq]
+  exact hsqrt.symm
+
+private lemma cdot_self_eq_zero_iff (r : ℕ) (v : Fin r → ℂ) :
+    cdot r v v = 0 ↔ v = 0 := by
+  constructor
+  · intro h
+    have hsum : (∑ k : Fin r, Complex.normSq (v k) : ℝ) = 0 := by
+      have : ((∑ k : Fin r, Complex.normSq (v k) : ℝ) : ℂ) = 0 := by
+        rw [Complex.ofReal_sum, ← h]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [Complex.star_def, Complex.normSq_eq_conj_mul_self]
+      exact_mod_cast this
+    have hall := (Finset.sum_eq_zero_iff_of_nonneg (fun k _ => Complex.normSq_nonneg (v k))).mp hsum
+    funext k
+    exact Complex.normSq_eq_zero.mp (hall k (Finset.mem_univ k))
+  · rintro rfl
+    simp [cdot]
+
+private lemma exists_joint_orthonormal (r : ℕ) (A B : Matrix.unitaryGroup (Fin r) ℂ)
+    (hcomm : A * B = B * A) :
+    ∀ (n : ℕ) (W : Submodule ℂ (Fin r → ℂ)),
+      Module.finrank ℂ W = n →
+      (∀ w ∈ W, A.1.mulVec w ∈ W) →
+      (∀ w ∈ W, B.1.mulVec w ∈ W) →
+      ∃ (v : Fin n → Fin r → ℂ) (a b : Fin n → ℂ),
+        (∀ i, ‖a i‖ = 1 ∧ ‖b i‖ = 1) ∧
+        (∀ i j, cdot r (v i) (v j) = if i = j then 1 else 0) ∧
+        (∀ i, A.1.mulVec (v i) = a i • v i) ∧
+        (∀ i, B.1.mulVec (v i) = b i • v i) ∧
+        (∀ i, v i ∈ W) := by
+  intro n
+  induction n with
+  | zero =>
+    intro W _ _ _
+    exact ⟨Fin.elim0, Fin.elim0, Fin.elim0, fun i => i.elim0, fun i => i.elim0,
+      fun i => i.elim0, fun i => i.elim0, fun i => i.elim0⟩
+  | succ k ih =>
+    intro W hdim hAW hBW
+    have : Nontrivial W := by
+      have hpos : 0 < Module.finrank ℂ W := by omega
+      exact Module.nontrivial_of_finrank_pos hpos
+    -- Restrict A and B to W
+    let fA : W →ₗ[ℂ] W := A.1.mulVecLin.restrict (fun x hx => hAW x hx)
+    let fB : W →ₗ[ℂ] W := B.1.mulVecLin.restrict (fun x hx => hBW x hx)
+    have hfcomm : ∀ x : W, fA (fB x) = fB (fA x) := by
+      intro x
+      ext i
+      have hM : A.1 * B.1 = B.1 * A.1 := congrArg Subtype.val hcomm
+      have hvec := congrFun (congrArg (fun M : Matrix (Fin r) (Fin r) ℂ => M.mulVec x.1) hM) i
+      change (A.1.mulVec (B.1.mulVec x.1)) i = (B.1.mulVec (A.1.mulVec x.1)) i
+      rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
+      exact hvec
+    -- Find eigenvalue μ of fA on W
+    obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue fA
+    let Eμ : Submodule ℂ (Fin r → ℂ) := W ⊓ Module.End.eigenspace A.1.mulVecLin μ
+    have hEμ_ne : Eμ ≠ ⊥ := by
+      have hne : Module.End.eigenspace fA μ ≠ ⊥ := hμ
+      obtain ⟨x, hx_mem, hx_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
       intro hbot
-      exact hc (by rwa [Module.End.hasEigenvalue_iff] at *)
-    have hE_inv : ∀ h : G, ∀ v ∈ E, (ρ h).1.mulVec v ∈ E := fun h v hv => by
+      have hx_in : x.1 ∈ Eμ := by
+        refine ⟨x.2, ?_⟩
+        rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff]
+        have := Module.End.mem_eigenspace_iff.mp hx_mem
+        exact congrArg Subtype.val this
+      have hx0 : x.1 = 0 := by
+        simpa [hbot] using hx_in
+      exact hx_ne (Subtype.ext hx0)
+    have : Nontrivial Eμ := Submodule.nontrivial_iff_ne_bot.mpr hEμ_ne
+    -- Eμ is invariant under B
+    have hBEμ : ∀ x ∈ Eμ, B.1.mulVec x ∈ Eμ := by
+      intro x ⟨hxW, hxE⟩
+      refine ⟨hBW x hxW, ?_⟩
+      rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff] at hxE ⊢
+      have hM : A.1 * B.1 = B.1 * A.1 := congrArg Subtype.val hcomm
+      change A.1.mulVec (B.1.mulVec x) = μ • B.1.mulVec x
+      rw [Matrix.mulVec_mulVec, hM, ← Matrix.mulVec_mulVec]
+      have hxA : A.1.mulVec x = μ • x := hxE
+      rw [hxA, Matrix.mulVec_smul]
+    -- Find eigenvalue ν of B restricted to Eμ
+    let gB : Eμ →ₗ[ℂ] Eμ := B.1.mulVecLin.restrict hBEμ
+    obtain ⟨ν, hν⟩ := Module.End.exists_eigenvalue gB
+    have h_exists_ev : ∃ u : Eμ, u ≠ 0 ∧ gB u = ν • u := by
+      have hne : Module.End.eigenspace gB ν ≠ ⊥ := hν
+      obtain ⟨u, hu_mem, hu_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+      exact ⟨u, hu_ne, (Module.End.mem_eigenspace_iff.mp hu_mem)⟩
+    obtain ⟨⟨u, huW, huEμ⟩, hu_ne, hgu⟩ := h_exists_ev
+    have hu_vec_ne : u ≠ 0 := by
+      intro h0
+      apply hu_ne
+      ext i
+      exact congrFun h0 i
+    -- Normalize u to unit vector v₀
+    obtain ⟨c, hc⟩ := exists_unit_vec r u hu_vec_ne
+    let v₀ : Fin r → ℂ := c • u
+    have hv₀W : v₀ ∈ W := W.smul_mem c huW
+    have hv₀_unit : cdot r v₀ v₀ = 1 := hc
+    have hv₀A : A.1.mulVec v₀ = μ • v₀ := by
+      have huA : A.1.mulVec u = μ • u := Module.End.mem_eigenspace_iff.mp huEμ
+      simp only [v₀, Matrix.mulVec_smul, huA, smul_comm c μ]
+    have hv₀B : B.1.mulVec v₀ = ν • v₀ := by
+      have huB : B.1.mulVec u = ν • u := congrArg Subtype.val hgu
+      simp only [v₀, Matrix.mulVec_smul, huB, smul_comm c ν]
+    have hμ_norm : ‖μ‖ = 1 := eigenvalue_unit_norm r A v₀ μ hv₀_unit hv₀A
+    have hν_norm : ‖ν‖ = 1 := eigenvalue_unit_norm r B v₀ ν hv₀_unit hv₀B
+    -- Orthogonal complement of v₀ inside W
+    let φ : (Fin r → ℂ) →ₗ[ℂ] ℂ :=
+      { toFun := fun w => cdot r v₀ w
+        map_add' := fun x y => by simp [cdot, mul_add, Finset.sum_add_distrib]
+        map_smul' := fun s x => by simp [cdot_smul_right] }
+    let W' : Submodule ℂ (Fin r → ℂ) := W ⊓ LinearMap.ker φ
+    have hAW' : ∀ w ∈ W', A.1.mulVec w ∈ W' := by
+      intro w ⟨hwW, hwφ⟩
+      refine ⟨hAW w hwW, ?_⟩
+      change cdot r v₀ (A.1.mulVec w) = 0
+      rw [cdot_mulVec_right, conjTranspose_eigenvector r A v₀ μ hμ_norm hv₀A, cdot_smul_left]
+      have hw0 : cdot r v₀ w = 0 := hwφ
+      rw [hw0, mul_zero]
+    have hBW' : ∀ w ∈ W', B.1.mulVec w ∈ W' := by
+      intro w ⟨hwW, hwφ⟩
+      refine ⟨hBW w hwW, ?_⟩
+      change cdot r v₀ (B.1.mulVec w) = 0
+      rw [cdot_mulVec_right, conjTranspose_eigenvector r B v₀ ν hν_norm hv₀B, cdot_smul_left]
+      have hw0 : cdot r v₀ w = 0 := hwφ
+      rw [hw0, mul_zero]
+    -- Compute finrank W' = k
+    let φW : W →ₗ[ℂ] ℂ := φ.comp W.subtype
+    have hφW_surj : Function.Surjective φW := by
+      intro z
+      refine ⟨⟨z • v₀, W.smul_mem z hv₀W⟩, ?_⟩
+      change cdot r v₀ (z • v₀) = z
+      rw [cdot_smul_right, hv₀_unit, mul_one]
+    have hrange_dim : Module.finrank ℂ (LinearMap.range φW) = 1 := by
+      rw [LinearMap.range_eq_top.mpr hφW_surj, finrank_top, Module.finrank_self]
+    have hker_equiv : LinearMap.ker φW ≃ₗ[ℂ] W' :=
+      { toFun := fun x => ⟨x.1.1, ⟨x.1.2, x.2⟩⟩
+        invFun := fun y => ⟨⟨y.1, y.2.1⟩, y.2.2⟩
+        left_inv := fun _ => rfl
+        right_inv := fun _ => rfl
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl }
+    have hdimW' : Module.finrank ℂ W' = k := by
+      have hrn := LinearMap.finrank_range_add_finrank_ker φW
+      rw [hrange_dim, hker_equiv.finrank_eq, hdim] at hrn
+      omega
+    -- Apply induction hypothesis to W'
+    obtain ⟨v', a', b', hnorms', horth', hAv', hBv', hv'W'⟩ := ih W' hdimW' hAW' hBW'
+    refine ⟨Fin.cons v₀ v', Fin.cons μ a', Fin.cons ν b', ?_, ?_, ?_, ?_, ?_⟩
+    · intro i
+      refine Fin.cases ?_ ?_ i
+      · exact ⟨hμ_norm, hν_norm⟩
+      · intro j; exact hnorms' j
+    · intro i j
+      refine Fin.cases ?_ ?_ i
+      · refine Fin.cases ?_ ?_ j
+        · simpa using hv₀_unit
+        · intro j'
+          simp only [Fin.cons_zero, Fin.cons_succ, (Fin.succ_ne_zero j').symm, ↓reduceIte]
+          exact (hv'W' j').2
+      · intro i'
+        refine Fin.cases ?_ ?_ j
+        · simp only [Fin.cons_succ, Fin.cons_zero, Fin.succ_ne_zero, ↓reduceIte]
+          have h0 : cdot r v₀ (v' i') = 0 := (hv'W' i').2
+          have hsym : cdot r (v' i') v₀ = star (cdot r v₀ (v' i')) := by
+            simp only [cdot, star_sum, star_mul', star_star, mul_comm]
+          rw [hsym, h0, star_zero]
+        · intro j'
+          simpa using horth' i' j'
+    · intro i
+      refine Fin.cases ?_ ?_ i
+      · simpa using hv₀A
+      · intro j; simpa using hAv' j
+    · intro i
+      refine Fin.cases ?_ ?_ i
+      · simpa using hv₀B
+      · intro j; simpa using hBv' j
+    · intro i
+      refine Fin.cases ?_ ?_ i
+      · simpa using hv₀W
+      · intro j; exact (hv'W' j).1
+
+private lemma diag_zpow_conj (r : ℕ) (U M : Matrix.unitaryGroup (Fin r) ℂ)
+    (d : Fin r → ℂ) (hd : ∀ i, ‖d i‖ = 1)
+    (hM : U.1.conjTranspose * M.1 * U.1 = Matrix.diagonal d) :
+    ∀ k : ℤ, U.1.conjTranspose * (M ^ k).1 * U.1 = Matrix.diagonal (fun i => d i ^ k) := by
+  have hU1 : U.1.conjTranspose * U.1 = 1 := by
+    simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff').mp U.2
+  have hU2 : U.1 * U.1.conjTranspose = 1 := by
+    simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff).mp U.2
+  have hmul : ∀ X Y : Matrix (Fin r) (Fin r) ℂ,
+      U.1.conjTranspose * (X * Y) * U.1 =
+      (U.1.conjTranspose * X * U.1) * (U.1.conjTranspose * Y * U.1) := by
+    intro X Y
+    calc U.1.conjTranspose * (X * Y) * U.1
+        = U.1.conjTranspose * X * (U.1 * U.1.conjTranspose) * Y * U.1 := by
+            rw [hU2]; simp [Matrix.mul_assoc]
+      _ = (U.1.conjTranspose * X * U.1) * (U.1.conjTranspose * Y * U.1) := by
+            simp [Matrix.mul_assoc]
+  have hpow : ∀ (N : Matrix.unitaryGroup (Fin r) ℂ) (e : Fin r → ℂ),
+      U.1.conjTranspose * N.1 * U.1 = Matrix.diagonal e →
+      ∀ n : ℕ, U.1.conjTranspose * (N ^ n).1 * U.1 = Matrix.diagonal (fun i => e i ^ n) := by
+    intro N e hN n
+    induction n with
+    | zero =>
+      simp only [pow_zero, OneMemClass.coe_one, Matrix.mul_one, hU1, Matrix.diagonal_one]
+    | succ n ih =>
+      rw [pow_succ, Submonoid.coe_mul, hmul, ih, hN, Matrix.diagonal_mul_diagonal]
+      exact congrArg Matrix.diagonal (funext fun i => (pow_succ (e i) n).symm)
+  have hMinv : U.1.conjTranspose * (M⁻¹).1 * U.1 = Matrix.diagonal (fun i => (d i)⁻¹) := by
+    have hinv_eq : (M⁻¹).1 = M.1.conjTranspose := by
+      have : (M⁻¹).1 = star M.1 := rfl
+      rw [this, Matrix.star_eq_conjTranspose]
+    rw [hinv_eq]
+    have hct : (U.1.conjTranspose * M.1 * U.1).conjTranspose =
+        U.1.conjTranspose * M.1.conjTranspose * U.1 := by
+      simp [Matrix.conjTranspose_mul, Matrix.mul_assoc]
+    rw [← hct, hM, Matrix.diagonal_conjTranspose]
+    congr 1; funext i
+    exact (inv_eq_star_of_norm_eq_one (d i) (hd i)).symm
+  intro k
+  cases k with
+  | ofNat n =>
+    simp only [Int.ofNat_eq_natCast, zpow_natCast]
+    exact hpow M d hM n
+  | negSucc n =>
+    rw [zpow_negSucc, ← inv_pow]
+    have := hpow M⁻¹ (fun i => (d i)⁻¹) hMinv (n + 1)
+    rw [this]
+    congr 1; funext i
+    rw [zpow_negSucc, ← inv_pow]
+
+private lemma irrep_dim_one :
+    ∀ (G : Type) [CommGroup G] (r : ℕ) (ρ : G →* Matrix.unitaryGroup (Fin r) ℂ),
+      OMA.S_mo_90928.IsIrrep r G ρ → r = 1 := by
+  intro G _ r ρ ⟨hr, hirr⟩
+  -- First show every ρ g acts as a scalar
+  have hscalar : ∀ g : G, ∃ μ : ℂ, ∀ v : Fin r → ℂ, (ρ g).1.mulVec v = μ • v := by
+    intro g
+    have : Nonempty (Fin r) := ⟨⟨0, hr⟩⟩
+    have : Nontrivial (Fin r → ℂ) := inferInstance
+    obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue (ρ g).1.mulVecLin
+    let W : Submodule ℂ (Fin r → ℂ) := Module.End.eigenspace (ρ g).1.mulVecLin μ
+    have hW_ne : W ≠ ⊥ := hμ
+    have hWinv : ∀ h : G, ∀ v ∈ W, (ρ h).1.mulVec v ∈ W := by
+      intro h v hv
       rw [Module.End.mem_eigenspace_iff] at hv ⊢
-      change (ρ g).1.mulVec ((ρ h).1.mulVec v) = c • (ρ h).1.mulVec v
-      rw [Matrix.mulVec_mulVec,
-        show (ρ g).1 * (ρ h).1 = (ρ h).1 * (ρ g).1 from by
-          have := congrArg Subtype.val (show ρ g * ρ h = ρ h * ρ g by rw [← map_mul, mul_comm, map_mul])
-          exact this,
-        ← Matrix.mulVec_mulVec]
-      change (ρ h).1.mulVec (T v) = _
+      have hcomm : (ρ g).1 * (ρ h).1 = (ρ h).1 * (ρ g).1 := by
+        have := congrArg (fun x => (ρ x).1) (mul_comm g h)
+        simpa [map_mul] using this
+      change (ρ g).1.mulVec ((ρ h).1.mulVec v) = μ • (ρ h).1.mulVec v
+      rw [Matrix.mulVec_mulVec, hcomm, ← Matrix.mulVec_mulVec]
+      change (ρ h).1.mulVec ((ρ g).1.mulVecLin v) = μ • (ρ h).1.mulVec v
       rw [hv, Matrix.mulVec_smul]
-    have hE_top : E = ⊤ := (hinv E hE_inv).resolve_left hE_ne
-    refine ⟨c, ?_⟩
-    ext i j
-    have hv : Pi.single j (1 : ℂ) ∈ E := by rw [hE_top]; trivial
-    rw [Module.End.mem_eigenspace_iff] at hv
-    have := congrFun hv i
-    simpa [T, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Pi.single_apply,
-      Matrix.one_apply, smul_eq_mul] using this
-  let e0 : Fin r → ℂ := Pi.single ⟨0, by omega⟩ 1
-  let L : Submodule ℂ (Fin r → ℂ) := Submodule.span ℂ {e0}
+    have hW_top : W = ⊤ := (hirr W hWinv).resolve_left hW_ne
+    refine ⟨μ, fun v => ?_⟩
+    have hv : v ∈ W := hW_top.symm ▸ Submodule.mem_top
+    exact Module.End.mem_eigenspace_iff.mp hv
+  -- Now take the 1D span of e₀
+  let e₀ : Fin r → ℂ := Pi.single ⟨0, hr⟩ 1
+  have he₀_ne : e₀ ≠ 0 := by
+    intro h0
+    have := congrFun h0 ⟨0, hr⟩
+    simp [e₀] at this
+  let L : Submodule ℂ (Fin r → ℂ) := Submodule.span ℂ {e₀}
   have hL_ne : L ≠ ⊥ := by
     intro hbot
-    have hmem : e0 ∈ L := Submodule.subset_span (Set.mem_singleton e0)
-    rw [hbot, Submodule.mem_bot] at hmem
-    have := congrFun hmem ⟨0, by omega⟩
-    simp [e0] at this
-  have hL_inv : ∀ g : G, ∀ v ∈ L, (ρ g).1.mulVec v ∈ L := fun g v hv => by
-    obtain ⟨c, hc⟩ := hscalar g
-    rw [hc, Matrix.smul_mulVec, Matrix.one_mulVec]
-    exact L.smul_mem c hv
-  have hL_top : L = ⊤ := (hinv L hL_inv).resolve_left hL_ne
-  by_contra hr_ne
-  have h1lt : 1 < r := by omega
-  let e1 : Fin r → ℂ := Pi.single ⟨1, h1lt⟩ 1
-  have he1 : e1 ∈ L := by rw [hL_top]; trivial
-  rcases Submodule.mem_span_singleton.mp he1 with ⟨c, hc⟩
-  have := congrFun hc ⟨1, h1lt⟩
-  simp [e0, e1] at this
+    have : e₀ ∈ (⊥ : Submodule ℂ (Fin r → ℂ)) := hbot ▸ Submodule.subset_span (by simp)
+    exact he₀_ne this
+  have hLinv : ∀ g : G, ∀ v ∈ L, (ρ g).1.mulVec v ∈ L := by
+    intro g v hv
+    obtain ⟨μ, hμ⟩ := hscalar g
+    rw [hμ v]
+    exact L.smul_mem μ hv
+  have hL_top : L = ⊤ := (hirr L hLinv).resolve_left hL_ne
+  by_contra hrne
+  have hr2 : 1 < r := by omega
+  let e₁ : Fin r → ℂ := Pi.single ⟨1, hr2⟩ 1
+  have he₁_mem : e₁ ∈ L := hL_top.symm ▸ Submodule.mem_top
+  rw [Submodule.mem_span_singleton] at he₁_mem
+  obtain ⟨c, hc⟩ := he₁_mem
+  have := congrFun hc ⟨1, hr2⟩
+  simp [e₀, e₁] at this
 
-private lemma unitary_eigenvalue_norm_one {r : ℕ} (A : Matrix.unitaryGroup (Fin r) ℂ)
-    (c : ℂ) (v : Fin r → ℂ) (hv : v ≠ 0) (heig : A.1.mulVec v = c • v) : ‖c‖ = 1 := by
-  have hAA : A.1ᴴ * A.1 = 1 := (Matrix.mem_unitaryGroup_iff'.mp A.2)
-  have hinner : star (A.1.mulVec v) ⬝ᵥ A.1.mulVec v = star v ⬝ᵥ v := by
-    calc star (A.1.mulVec v) ⬝ᵥ A.1.mulVec v
-        = (star v ᵥ* A.1ᴴ) ⬝ᵥ A.1.mulVec v := by rw [Matrix.star_mulVec]
-      _ = star v ⬝ᵥ (A.1ᴴ * A.1).mulVec v := by rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec]
-      _ = star v ⬝ᵥ v := by rw [hAA, Matrix.one_mulVec]
-  rw [heig] at hinner
-  have hscale : star (c • v) ⬝ᵥ (c • v) = (star c * c) * (star v ⬝ᵥ v) := by
-    simp only [dotProduct, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul', Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => by ring
-  rw [hscale] at hinner
-  have hpos : (star v ⬝ᵥ v).re > 0 := by
-    have hre : (star v ⬝ᵥ v).re = ∑ j : Fin r, ((v j).re * (v j).re + (v j).im * (v j).im) := by
-      simp only [dotProduct, Pi.star_apply, Complex.re_sum, Complex.star_def, Complex.mul_re,
-        Complex.conj_re, Complex.conj_im]
-      refine Finset.sum_congr rfl fun j _ => by ring
-    rw [hre]
-    have hne : ∃ i : Fin r, v i ≠ 0 := by
-      by_contra hall; push Not at hall; exact hv (funext hall)
-    rcases hne with ⟨i, hi⟩
-    refine Finset.sum_pos' (fun j _ => by nlinarith [sq_nonneg (v j).re, sq_nonneg (v j).im]) ?_
-    refine ⟨i, Finset.mem_univ i, ?_⟩
-    by_contra hle; push Not at hle
-    have hre0 : (v i).re = 0 := by nlinarith [sq_nonneg (v i).re, sq_nonneg (v i).im]
-    have him0 : (v i).im = 0 := by nlinarith [sq_nonneg (v i).re, sq_nonneg (v i).im]
-    exact hi (Complex.ext hre0 him0)
-  have hv_ne : star v ⬝ᵥ v ≠ 0 := fun h0 => by rw [h0] at hpos; simp at hpos
-  have hcc : star c * c = 1 := mul_right_cancel₀ hv_ne (by simpa using hinner)
-  have hnsq : Complex.normSq c = 1 := by
-    have := congrArg Complex.re hcc
-    simp [Complex.mul_re] at this
-    rw [Complex.normSq_apply]; linarith
-  rw [Complex.norm_def, hnsq, Real.sqrt_one]
-
-private lemma unitary_mulVec_inner {r : ℕ} (A : Matrix.unitaryGroup (Fin r) ℂ)
-    (u v : Fin r → ℂ) : star (A.1.mulVec u) ⬝ᵥ A.1.mulVec v = star u ⬝ᵥ v := by
-  have hAA : A.1ᴴ * A.1 = 1 := Matrix.mem_unitaryGroup_iff'.mp A.2
-  calc star (A.1.mulVec u) ⬝ᵥ A.1.mulVec v
-      = (star u ᵥ* A.1ᴴ) ⬝ᵥ A.1.mulVec v := by rw [Matrix.star_mulVec]
-    _ = star u ⬝ᵥ (A.1ᴴ * A.1).mulVec v := by rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec]
-    _ = star u ⬝ᵥ v := by rw [hAA, Matrix.one_mulVec]
-
-private lemma exists_common_orthonormal_eigenvectors :
+private lemma sim_diag_comm :
     ∀ (r : ℕ) (A B : Matrix.unitaryGroup (Fin r) ℂ),
       A * B = B * A →
       ∃ (U : Matrix.unitaryGroup (Fin r) ℂ) (a b : Fin r → ℂ),
         (∀ i, ‖a i‖ = 1 ∧ ‖b i‖ = 1) ∧
-        U.1ᴴ * A.1 * U.1 = Matrix.diagonal a ∧
-        U.1ᴴ * B.1 * U.1 = Matrix.diagonal b
-  | 0, _, _, _ => by
-      refine ⟨1, Fin.elim0, Fin.elim0, fun i => Fin.elim0 i, ?_, ?_⟩ <;>
-        (ext i j; exact Fin.elim0 i)
-  | r + 1, A, B, hAB => by
-      have hAB1 : A.1 * B.1 = B.1 * A.1 := congrArg Subtype.val hAB
-      let TA : Module.End ℂ (Fin (r + 1) → ℂ) := Matrix.toLin' A.1
-      let TB : Module.End ℂ (Fin (r + 1) → ℂ) := Matrix.toLin' B.1
-      obtain ⟨lam, hlam⟩ := Module.End.exists_eigenvalue TA
-      let E : Submodule ℂ (Fin (r + 1) → ℂ) := Module.End.eigenspace TA lam
-      have hE_ne : E ≠ ⊥ := by rwa [Module.End.hasEigenvalue_iff] at hlam
-      have hE_inv : ∀ v ∈ E, B.1.mulVec v ∈ E := fun v hv => by
-        rw [Module.End.mem_eigenspace_iff] at hv ⊢
-        change A.1.mulVec (B.1.mulVec v) = lam • B.1.mulVec v
-        rw [Matrix.mulVec_mulVec, hAB1, ← Matrix.mulVec_mulVec]
-        change B.1.mulVec (TA v) = _
-        rw [hv, Matrix.mulVec_smul]
-      have : Nontrivial E := Submodule.nontrivial_iff_ne_bot.mpr hE_ne
-      let TB_E : Module.End ℂ E :=
-        { toFun := fun ⟨v, hv⟩ => ⟨B.1.mulVec v, hE_inv v hv⟩
-          map_add' := fun ⟨u, _⟩ ⟨v, _⟩ => Subtype.ext (by
-            change B.1.mulVec (u + v) = B.1.mulVec u + B.1.mulVec v
-            exact Matrix.mulVec_add _ _ _)
-          map_smul' := fun c ⟨v, _⟩ => Subtype.ext (by
-            change B.1.mulVec (c • v) = c • B.1.mulVec v
-            exact Matrix.mulVec_smul _ _ _) }
-      obtain ⟨mu, hmu⟩ := Module.End.exists_eigenvalue TB_E
-      obtain ⟨⟨u0, hu0E⟩, hu0_eig⟩ := hmu.exists_hasEigenvector
-      have hu0_ne' : u0 ≠ 0 := fun h0 => hu0_eig.2 (Subtype.ext h0)
-      have hu0A : A.1.mulVec u0 = lam • u0 := Module.End.mem_eigenspace_iff.mp hu0E
-      have hu0B' : B.1.mulVec u0 = mu • u0 := congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp hu0_eig.1)
-      have hlam_norm : ‖lam‖ = 1 := unitary_eigenvalue_norm_one A lam u0 hu0_ne' hu0A
-      have hmu_norm : ‖mu‖ = 1 := unitary_eigenvalue_norm_one B mu u0 hu0_ne' hu0B'
-      have hlam_ne : lam ≠ 0 := fun h0 => by rw [h0, norm_zero] at hlam_norm; norm_num at hlam_norm
-      have hmu_ne : mu ≠ 0 := fun h0 => by rw [h0, norm_zero] at hmu_norm; norm_num at hmu_norm
-      -- Normalize u0 to a unit vector u1 in EuclideanSpace
-      let e_u0 : EuclideanSpace ℂ (Fin (r + 1)) := (EuclideanSpace.equiv (Fin (r + 1)) ℂ).symm u0
-      have he0_ne : e_u0 ≠ 0 := fun h0 => hu0_ne' (by simpa [e_u0] using congrArg (EuclideanSpace.equiv _ _) h0)
-      have hn_pos : 0 < ‖e_u0‖ := norm_pos_iff.mpr he0_ne
-      let u1 : Fin (r + 1) → ℂ := (‖e_u0‖⁻¹ : ℝ) • u0
-      have hu1_A : A.1.mulVec u1 = lam • u1 := by
-        change A.1.mulVec ((‖e_u0‖⁻¹ : ℝ) • u0) = lam • ((‖e_u0‖⁻¹ : ℝ) • u0)
-        rw [Matrix.mulVec_smul, hu0A, smul_comm]
-      have hu1_B : B.1.mulVec u1 = mu • u1 := by
-        change B.1.mulVec ((‖e_u0‖⁻¹ : ℝ) • u0) = mu • ((‖e_u0‖⁻¹ : ℝ) • u0)
-        rw [Matrix.mulVec_smul, hu0B', smul_comm]
-      have hu1_inner : star u1 ⬝ᵥ u1 = 1 := by
-        have hterm : ∀ i : Fin (r + 1), star (u1 i) * u1 i = ((‖e_u0‖⁻¹ ^ 2 * ‖u0 i‖ ^ 2 : ℝ) : ℂ) := fun i => by
-          have hui : u1 i = ((‖e_u0‖⁻¹ : ℝ) : ℂ) * u0 i := Complex.real_smul
-          rw [hui, Complex.star_def, map_mul, Complex.conj_ofReal]
-          have hzz : (starRingEnd ℂ) (u0 i) * u0 i = ((‖u0 i‖ ^ 2 : ℝ) : ℂ) := by
-            rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-          calc (((‖e_u0‖⁻¹ : ℝ) : ℂ) * (starRingEnd ℂ) (u0 i)) * (((‖e_u0‖⁻¹ : ℝ) : ℂ) * u0 i)
-              = (((‖e_u0‖⁻¹ : ℝ) : ℂ) ^ 2) * ((starRingEnd ℂ) (u0 i) * u0 i) := by ring
-            _ = (((‖e_u0‖⁻¹ : ℝ) : ℂ) ^ 2) * ((‖u0 i‖ ^ 2 : ℝ) : ℂ) := by rw [hzz]
-            _ = ((‖e_u0‖⁻¹ ^ 2 * ‖u0 i‖ ^ 2 : ℝ) : ℂ) := by push_cast; ring
-        have hsum_norm : ∑ i : Fin (r + 1), ‖u0 i‖ ^ 2 = ‖e_u0‖ ^ 2 := by
-          simpa [e_u0] using (EuclideanSpace.norm_sq_eq e_u0).symm
-        calc star u1 ⬝ᵥ u1 = ∑ i : Fin (r + 1), star (u1 i) * u1 i := rfl
-          _ = ∑ i : Fin (r + 1), ((‖e_u0‖⁻¹ ^ 2 * ‖u0 i‖ ^ 2 : ℝ) : ℂ) := Finset.sum_congr rfl fun i _ => hterm i
-          _ = ((‖e_u0‖⁻¹ ^ 2 * ∑ i : Fin (r + 1), ‖u0 i‖ ^ 2 : ℝ) : ℂ) := by push_cast; rw [← Finset.mul_sum]
-          _ = ((‖e_u0‖⁻¹ ^ 2 * ‖e_u0‖ ^ 2 : ℝ) : ℂ) := by rw [hsum_norm]
-          _ = 1 := by
-                have h1 : ‖e_u0‖⁻¹ ^ 2 * ‖e_u0‖ ^ 2 = 1 := by field_simp [hn_pos.ne']
-                rw [h1]; norm_num
-      -- Orthogonal complement W of u1
-      let e1 : EuclideanSpace ℂ (Fin (r + 1)) := (EuclideanSpace.equiv (Fin (r + 1)) ℂ).symm u1
-      let L : Submodule ℂ (EuclideanSpace ℂ (Fin (r + 1))) := Submodule.span ℂ {e1}
-      let W : Submodule ℂ (EuclideanSpace ℂ (Fin (r + 1))) := Lᗮ
-      have hdim_L : Module.finrank ℂ L = 1 := by
-        refine finrank_span_singleton fun h0 => ?_
-        have hzero : u1 = 0 := by simpa [e1] using congrArg (EuclideanSpace.equiv _ _) h0
-        rw [hzero] at hu1_inner; simp at hu1_inner
-      have hdim_W : Module.finrank ℂ W = r := by
-        have hsum := Submodule.finrank_add_finrank_orthogonal L
-        rw [hdim_L, finrank_euclideanSpace_fin] at hsum
-        change Module.finrank ℂ Lᗮ = r
-        omega
-      let bw : OrthonormalBasis (Fin r) ℂ W :=
-        (stdOrthonormalBasis ℂ W).reindex (Fintype.equivFinOfCardEq (by rw [Fintype.card_fin, hdim_W]))
-      let v : Fin r → (Fin (r + 1) → ℂ) := fun j => (bw j : EuclideanSpace ℂ (Fin (r + 1))).ofLp
-      have hdot_eq : ∀ x y : EuclideanSpace ℂ (Fin (r + 1)),
-          star x.ofLp ⬝ᵥ y.ofLp = @inner ℂ _ _ x y := fun x y => by
-        simp [dotProduct, EuclideanSpace.inner_eq_star_dotProduct, mul_comm]
-      have hu1_orth_v : ∀ j : Fin r, star u1 ⬝ᵥ v j = 0 := fun j => by
-        have hmem : (bw j : EuclideanSpace ℂ (Fin (r + 1))) ∈ W := (bw j).2
-        have h : @inner ℂ _ _ e1 (bw j : EuclideanSpace ℂ (Fin (r + 1))) = 0 :=
-          hmem e1 (Submodule.subset_span (Set.mem_singleton e1))
-        rw [show star u1 ⬝ᵥ v j = star e1.ofLp ⬝ᵥ (bw j).1.ofLp from rfl, hdot_eq e1 (bw j).1, h]
-      have hv_orth : ∀ i j : Fin r, star (v i) ⬝ᵥ v j = if i = j then 1 else 0 := fun i j => by
-        have h := bw.orthonormal
-        rw [orthonormal_iff_ite] at h
-        have hij := h i j
-        have heq : @inner ℂ _ _ (bw i : EuclideanSpace ℂ (Fin (r + 1))) (bw j : EuclideanSpace ℂ (Fin (r + 1))) =
-            @inner ℂ _ _ (bw i) (bw j) := rfl
-        rw [hdot_eq (bw i).1 (bw j).1, heq, hij]
-      -- Build the full (r+1) x (r+1) unitary matrix Q = [u1, v 0, ..., v (r-1)]
-      let qcol : Fin (r + 1) → (Fin (r + 1) → ℂ) := Fin.cons u1 v
-      have hq_orth : ∀ i j : Fin (r + 1), star (qcol i) ⬝ᵥ qcol j = if i = j then 1 else 0 := fun i j => by
-        cases i using Fin.cases with
-        | zero =>
-          cases j using Fin.cases with
-          | zero => simpa [qcol] using hu1_inner
-          | succ j => simp [qcol, (Fin.succ_ne_zero j).symm, hu1_orth_v j]
-        | succ i =>
-          cases j using Fin.cases with
-          | zero =>
-            simp only [qcol, Fin.cons_succ, Fin.cons_zero, Fin.succ_ne_zero, ↓reduceIte]
-            have h := congrArg star (hu1_orth_v i)
-            simpa [dotProduct, star_sum, star_mul', star_star, mul_comm] using h
-          | succ j =>
-            simpa [qcol, Fin.succ_inj] using hv_orth i j
-      let Q : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ := Matrix.of fun row col => qcol col row
-      have hQ_unit : Q ∈ Matrix.unitaryGroup (Fin (r + 1)) ℂ := by
-        rw [Matrix.mem_unitaryGroup_iff']
-        ext i j
-        simpa [Q, Matrix.mul_apply, conjTranspose_apply, dotProduct, Matrix.one_apply] using hq_orth i j
-      have hQ_mul_inv : Q * Qᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hQ_unit
-      -- Conjugating A, B by Q yields block-diagonal matrices [lam, A'; 0] and [mu, B'; 0]
-      let A'mat : Matrix (Fin r) (Fin r) ℂ := (Qᴴ * A.1 * Q).submatrix Fin.succ Fin.succ
-      let B'mat : Matrix (Fin r) (Fin r) ℂ := (Qᴴ * B.1 * Q).submatrix Fin.succ Fin.succ
-      have hQ_entry : ∀ (M : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) (i j : Fin (r + 1)),
-          (Qᴴ * M * Q) i j = star (qcol i) ⬝ᵥ M.mulVec (qcol j) := fun M i j => by
-        simp only [Q, Matrix.mul_apply, conjTranspose_apply, Matrix.of_apply, Matrix.mulVec, dotProduct,
-          Pi.star_apply, Complex.star_def, Finset.mul_sum, Finset.sum_mul, mul_assoc]
-        exact Finset.sum_comm
-      have hA_col0 : ∀ i : Fin (r + 1), (Qᴴ * A.1 * Q) i 0 = if i = 0 then lam else 0 := fun i => by
-        rw [hQ_entry, show qcol 0 = u1 from rfl, hu1_A,
-          dotProduct_smul, smul_eq_mul, show u1 = qcol 0 from rfl, hq_orth i 0]
-        split_ifs <;> simp
-      have hA_row0 : ∀ j : Fin (r + 1), (Qᴴ * A.1 * Q) 0 j = if j = 0 then lam else 0 := fun j => by
-        rw [hQ_entry, show qcol 0 = u1 from rfl]
-        have hAu1_star : star u1 ᵥ* A.1 = lam • star u1 := by
-          have hAA : A.1 * A.1ᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp A.2
-          have hAstar : A.1ᴴ.mulVec u1 = lam⁻¹ • u1 := by
-            have h1 := congrArg (fun x => A.1ᴴ.mulVec x) hu1_A
-            rw [Matrix.mulVec_mulVec, show A.1ᴴ * A.1 = 1 from Matrix.mem_unitaryGroup_iff'.mp A.2,
-              Matrix.one_mulVec, Matrix.mulVec_smul] at h1
-            have h2 := congrArg (fun x => lam⁻¹ • x) h1
-            simpa [smul_smul, inv_mul_cancel₀ hlam_ne] using h2.symm
-          have hconj : star lam⁻¹ = lam := by
-            have hnsq : star lam * lam = 1 := by
-              rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hlam_norm]
-              norm_num
-            have hinv : lam⁻¹ = star lam := inv_eq_of_mul_eq_one_left hnsq
-            simpa [hinv] using (star_star lam)
-          have h := congrArg star hAstar
-          rw [Matrix.star_mulVec] at h
-          have : (A.1ᴴ)ᴴ = A.1 := Matrix.conjTranspose_conjTranspose A.1
-          simpa [this, hconj, star_smul] using h
-        rw [Matrix.dotProduct_mulVec, hAu1_star, smul_dotProduct, smul_eq_mul, show u1 = qcol 0 from rfl, hq_orth 0 j]
-        by_cases hj : j = 0 <;> simp [hj, eq_comm]
-      have hB_col0 : ∀ i : Fin (r + 1), (Qᴴ * B.1 * Q) i 0 = if i = 0 then mu else 0 := fun i => by
-        rw [hQ_entry, show qcol 0 = u1 from rfl, hu1_B,
-          dotProduct_smul, smul_eq_mul, show u1 = qcol 0 from rfl, hq_orth i 0]
-        split_ifs <;> simp
-      have hB_row0 : ∀ j : Fin (r + 1), (Qᴴ * B.1 * Q) 0 j = if j = 0 then mu else 0 := fun j => by
-        rw [hQ_entry, show qcol 0 = u1 from rfl]
-        have hBu1_star : star u1 ᵥ* B.1 = mu • star u1 := by
-          have hBstar : B.1ᴴ.mulVec u1 = mu⁻¹ • u1 := by
-            have h1 := congrArg (fun x => B.1ᴴ.mulVec x) hu1_B
-            rw [Matrix.mulVec_mulVec, show B.1ᴴ * B.1 = 1 from Matrix.mem_unitaryGroup_iff'.mp B.2,
-              Matrix.one_mulVec, Matrix.mulVec_smul] at h1
-            have h2 := congrArg (fun x => mu⁻¹ • x) h1
-            simpa [smul_smul, inv_mul_cancel₀ hmu_ne] using h2.symm
-          have hconj : star mu⁻¹ = mu := by
-            have hnsq : star mu * mu = 1 := by
-              rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hmu_norm]
-              norm_num
-            have hinv : mu⁻¹ = star mu := inv_eq_of_mul_eq_one_left hnsq
-            simpa [hinv] using (star_star mu)
-          have h := congrArg star hBstar
-          rw [Matrix.star_mulVec] at h
-          have : (B.1ᴴ)ᴴ = B.1 := Matrix.conjTranspose_conjTranspose B.1
-          simpa [this, hconj, star_smul] using h
-        rw [Matrix.dotProduct_mulVec, hBu1_star, smul_dotProduct, smul_eq_mul, show u1 = qcol 0 from rfl, hq_orth 0 j]
-        by_cases hj : j = 0 <;> simp [hj, eq_comm]
-      -- Show A'mat, B'mat are unitary and commute
-      have hQh_unit : Qᴴ ∈ Matrix.unitaryGroup (Fin (r + 1)) ℂ := by
-        rw [Matrix.mem_unitaryGroup_iff']
-        have h1 : Q * Qᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hQ_unit
-        simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_conjTranspose] using h1
-      have hQAQ_unit : Qᴴ * A.1 * Q ∈ Matrix.unitaryGroup (Fin (r + 1)) ℂ :=
-        mul_mem (mul_mem hQh_unit A.2) hQ_unit
-      have hQBQ_unit : Qᴴ * B.1 * Q ∈ Matrix.unitaryGroup (Fin (r + 1)) ℂ :=
-        mul_mem (mul_mem hQh_unit B.2) hQ_unit
-      have hblock_mul : ∀ (X Y : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ),
-          (∀ i : Fin r, X i.succ 0 = 0) → (∀ j : Fin r, Y 0 j.succ = 0) →
-          (X * Y).submatrix Fin.succ Fin.succ =
-            X.submatrix Fin.succ Fin.succ * Y.submatrix Fin.succ Fin.succ := fun X Y hX hY => by
-        ext i j
-        simp only [Matrix.submatrix_apply, Matrix.mul_apply, Fin.sum_univ_succ, hX i, zero_mul, zero_add]
-      have hblock_mul_r : ∀ (X Y : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ),
-          (∀ i : Fin r, X i.succ 0 = 0) →
-          (X * Y).submatrix Fin.succ Fin.succ =
-            X.submatrix Fin.succ Fin.succ * Y.submatrix Fin.succ Fin.succ := fun X Y hX => by
-        ext i j
-        simp only [Matrix.submatrix_apply, Matrix.mul_apply, Fin.sum_univ_succ, hX i, zero_mul, zero_add]
-      have hA'_unit : A'mat ∈ Matrix.unitaryGroup (Fin r) ℂ := by
-        rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-        have h1 : (Qᴴ * A.1 * Q)ᴴ * (Qᴴ * A.1 * Q) = 1 := Matrix.mem_unitaryGroup_iff'.mp hQAQ_unit
-        have hcol0 : ∀ i : Fin r, (Qᴴ * A.1 * Q)ᴴ i.succ 0 = 0 := fun i => by
-          simp [conjTranspose_apply, hA_row0 i.succ]
-        have hsub := hblock_mul_r (Qᴴ * A.1 * Q)ᴴ (Qᴴ * A.1 * Q) hcol0
-        rw [h1] at hsub
-        have hch : A'matᴴ = (Qᴴ * A.1 * Q)ᴴ.submatrix Fin.succ Fin.succ := by
-          ext i j; simp only [A'mat, Matrix.submatrix_apply, conjTranspose_apply]
-        rw [hch, ← hsub]
-        ext i j; rw [Matrix.submatrix_apply, Matrix.one_apply, Matrix.one_apply]; simp [Fin.succ_inj]
-      have hB'_unit : B'mat ∈ Matrix.unitaryGroup (Fin r) ℂ := by
-        rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-        have h1 : (Qᴴ * B.1 * Q)ᴴ * (Qᴴ * B.1 * Q) = 1 := Matrix.mem_unitaryGroup_iff'.mp hQBQ_unit
-        have hcol0 : ∀ i : Fin r, (Qᴴ * B.1 * Q)ᴴ i.succ 0 = 0 := fun i => by
-          simp [conjTranspose_apply, hB_row0 i.succ]
-        have hsub := hblock_mul_r (Qᴴ * B.1 * Q)ᴴ (Qᴴ * B.1 * Q) hcol0
-        rw [h1] at hsub
-        have hch : B'matᴴ = (Qᴴ * B.1 * Q)ᴴ.submatrix Fin.succ Fin.succ := by
-          ext i j; simp only [B'mat, Matrix.submatrix_apply, conjTranspose_apply]
-        rw [hch, ← hsub]
-        ext i j; rw [Matrix.submatrix_apply, Matrix.one_apply, Matrix.one_apply]; simp [Fin.succ_inj]
-      have hAB'_comm : (⟨A'mat, hA'_unit⟩ : Matrix.unitaryGroup (Fin r) ℂ) * ⟨B'mat, hB'_unit⟩ =
-          ⟨B'mat, hB'_unit⟩ * ⟨A'mat, hA'_unit⟩ := by
-        apply Subtype.ext
-        have hcomm : (Qᴴ * A.1 * Q) * (Qᴴ * B.1 * Q) = (Qᴴ * B.1 * Q) * (Qᴴ * A.1 * Q) := by
-          calc (Qᴴ * A.1 * Q) * (Qᴴ * B.1 * Q)
-              = Qᴴ * A.1 * (Q * Qᴴ) * B.1 * Q := by simp [Matrix.mul_assoc]
-            _ = Qᴴ * (A.1 * B.1) * Q := by rw [hQ_mul_inv]; simp [Matrix.mul_assoc]
-            _ = Qᴴ * (B.1 * A.1) * Q := by rw [hAB1]
-            _ = Qᴴ * B.1 * (Q * Qᴴ) * A.1 * Q := by rw [hQ_mul_inv]; simp [Matrix.mul_assoc]
-            _ = (Qᴴ * B.1 * Q) * (Qᴴ * A.1 * Q) := by simp [Matrix.mul_assoc]
-        have hs1 := hblock_mul_r (Qᴴ * A.1 * Q) (Qᴴ * B.1 * Q) (fun i => by simp [hA_col0 i.succ])
-        have hs2 := hblock_mul_r (Qᴴ * B.1 * Q) (Qᴴ * A.1 * Q) (fun i => by simp [hB_col0 i.succ])
-        change A'mat * B'mat = B'mat * A'mat
-        rw [show A'mat = (Qᴴ * A.1 * Q).submatrix Fin.succ Fin.succ from rfl,
-            show B'mat = (Qᴴ * B.1 * Q).submatrix Fin.succ Fin.succ from rfl,
-            ← hs1, hcomm, hs2]
-      obtain ⟨U', a', b', hn', hUA', hUB'⟩ :=
-        exists_common_orthonormal_eigenvectors r ⟨A'mat, hA'_unit⟩ ⟨B'mat, hB'_unit⟩ hAB'_comm
-      let Ublk : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ :=
-        Matrix.of fun i j =>
-          Fin.cases (Fin.cases 1 (fun _ => 0) j)
-            (fun i' => Fin.cases 0 (fun j' => U'.1 i' j') j) i
-      have hUblk_unit : Ublk ∈ Matrix.unitaryGroup (Fin (r + 1)) ℂ := by
-        rw [Matrix.mem_unitaryGroup_iff']
-        have hU' := Matrix.mem_unitaryGroup_iff'.mp U'.2
-        ext i j
-        cases i using Fin.cases with
-        | zero =>
-          cases j using Fin.cases with
-          | zero => simp [Ublk, Matrix.mul_apply, Fin.sum_univ_succ]
-          | succ j => simp [Ublk, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply, (Fin.succ_ne_zero j).symm]
-        | succ i =>
-          cases j using Fin.cases with
-          | zero => simp [Ublk, Matrix.mul_apply, Fin.sum_univ_succ]
-          | succ j =>
-            have hij := congrFun (congrFun hU' i) j
-            simpa [Ublk, Matrix.mul_apply, Fin.sum_univ_succ, conjTranspose_apply,
-              Matrix.one_apply, Fin.succ_inj] using hij
-      let U : Matrix.unitaryGroup (Fin (r + 1)) ℂ := ⟨Q * Ublk, mul_mem hQ_unit hUblk_unit⟩
-      refine ⟨U, Fin.cons lam a', Fin.cons mu b', ?_, ?_, ?_⟩
-      · intro i; cases i using Fin.cases with
-        | zero => exact ⟨hlam_norm, hmu_norm⟩
-        | succ i => exact hn' i
-      · have hconj_blk : ∀ (M : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) (μ : ℂ) (d' : Fin r → ℂ),
-            (∀ k, M k 0 = if k = 0 then μ else 0) →
-            (∀ k, M 0 k = if k = 0 then μ else 0) →
-            U'.1ᴴ * (M.submatrix Fin.succ Fin.succ) * U'.1 = Matrix.diagonal d' →
-            Ublkᴴ * M * Ublk = Matrix.diagonal (Fin.cons μ d') := fun M μ d' hMc hMr hMd => by
-          have hL : ∀ i k : Fin (r + 1), (Ublkᴴ * M) i k =
-              Fin.cases (M 0 k) (fun i' => Fin.cases 0 (fun k' => (U'.1ᴴ * M.submatrix Fin.succ Fin.succ) i' k') k) i := by
-            intro i k
-            cases i using Fin.cases with
-            | zero =>
-              simp [Ublk, Matrix.mul_apply, Fin.sum_univ_succ, conjTranspose_apply]
-            | succ i' =>
-              cases k using Fin.cases with
-              | zero =>
-                simp [Ublk, Matrix.mul_apply, Fin.sum_univ_succ, conjTranspose_apply, hMc]
-              | succ k' =>
-                simp [Ublk, Matrix.mul_apply, Fin.sum_univ_succ, conjTranspose_apply, Matrix.submatrix_apply]
-          ext i j
-          rw [Matrix.mul_apply, Fin.sum_univ_succ]
-          cases i using Fin.cases with
-          | zero =>
-            cases j using Fin.cases with
-            | zero =>
-              simp [hL, Ublk, hMc]
-            | succ j' =>
-              have hsum0 : ∑ k : Fin r, M 0 k.succ * U'.1 k j' = 0 :=
-                Finset.sum_eq_zero fun k _ => by simp [hMr k.succ]
-              simp [hL, Ublk, hsum0, Matrix.diagonal_apply_ne _ (Fin.succ_ne_zero j').symm]
-          | succ i' =>
-            cases j using Fin.cases with
-            | zero =>
-              simp [hL, Ublk, Matrix.diagonal_apply_ne _ (Fin.succ_ne_zero i')]
-            | succ j' =>
-              have hij := congrFun (congrFun hMd i') j'
-              simpa [hL, Ublk, Matrix.mul_apply, Matrix.diagonal_apply, Fin.succ_inj] using hij
-        have heq : U.1ᴴ * A.1 * U.1 = Ublkᴴ * (Qᴴ * A.1 * Q) * Ublk := by
-          simp [U, conjTranspose_mul, Matrix.mul_assoc]
-        rw [heq]
-        exact hconj_blk (Qᴴ * A.1 * Q) lam a' hA_col0 hA_row0 hUA'
-      · have hconj_blk : ∀ (M : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) (μ : ℂ) (d' : Fin r → ℂ),
-            (∀ k, M k 0 = if k = 0 then μ else 0) →
-            (∀ k, M 0 k = if k = 0 then μ else 0) →
-            U'.1ᴴ * (M.submatrix Fin.succ Fin.succ) * U'.1 = Matrix.diagonal d' →
-            Ublkᴴ * M * Ublk = Matrix.diagonal (Fin.cons μ d') := fun M μ d' hMc hMr hMd => by
-          have hL : ∀ i k : Fin (r + 1), (Ublkᴴ * M) i k =
-              Fin.cases (M 0 k) (fun i' => Fin.cases 0 (fun k' => (U'.1ᴴ * M.submatrix Fin.succ Fin.succ) i' k') k) i := by
-            intro i k
-            cases i using Fin.cases with
-            | zero =>
-              simp [Ublk, Matrix.mul_apply, Fin.sum_univ_succ, conjTranspose_apply]
-            | succ i' =>
-              cases k using Fin.cases with
-              | zero =>
-                simp [Ublk, Matrix.mul_apply, Fin.sum_univ_succ, conjTranspose_apply, hMc]
-              | succ k' =>
-                simp [Ublk, Matrix.mul_apply, Fin.sum_univ_succ, conjTranspose_apply, Matrix.submatrix_apply]
-          ext i j
-          rw [Matrix.mul_apply, Fin.sum_univ_succ]
-          cases i using Fin.cases with
-          | zero =>
-            cases j using Fin.cases with
-            | zero =>
-              simp [hL, Ublk, hMc]
-            | succ j' =>
-              have hsum0 : ∑ k : Fin r, M 0 k.succ * U'.1 k j' = 0 :=
-                Finset.sum_eq_zero fun k _ => by simp [hMr k.succ]
-              simp [hL, Ublk, hsum0, Matrix.diagonal_apply_ne _ (Fin.succ_ne_zero j').symm]
-          | succ i' =>
-            cases j using Fin.cases with
-            | zero =>
-              simp [hL, Ublk, Matrix.diagonal_apply_ne _ (Fin.succ_ne_zero i')]
-            | succ j' =>
-              have hij := congrFun (congrFun hMd i') j'
-              simpa [hL, Ublk, Matrix.mul_apply, Matrix.diagonal_apply, Fin.succ_inj] using hij
-        have heq : U.1ᴴ * B.1 * U.1 = Ublkᴴ * (Qᴴ * B.1 * Q) * Ublk := by
-          simp [U, conjTranspose_mul, Matrix.mul_assoc]
-        rw [heq]
-        exact hconj_blk (Qᴴ * B.1 * Q) mu b' hB_col0 hB_row0 hUB'
+        U.1.conjTranspose * A.1 * U.1 = Matrix.diagonal a ∧
+        U.1.conjTranspose * B.1 * U.1 = Matrix.diagonal b := by
+  intro r A B hcomm
+  have htop_dim : Module.finrank ℂ (⊤ : Submodule ℂ (Fin r → ℂ)) = r := by
+    rw [finrank_top, Module.finrank_fin_fun]
+  obtain ⟨v, a, b, hnorms, horth, hAv, hBv, _⟩ :=
+    exists_joint_orthonormal r A B hcomm r ⊤ htop_dim (fun _ _ => trivial) (fun _ _ => trivial)
+  let Umat : Matrix (Fin r) (Fin r) ℂ := Matrix.of fun i j => v j i
+  have hU_mem : Umat ∈ Matrix.unitaryGroup (Fin r) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff']
+    ext i j
+    rw [Matrix.mul_apply, Matrix.one_apply]
+    simpa [Umat, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_apply, cdot] using horth i j
+  let U : Matrix.unitaryGroup (Fin r) ℂ := ⟨Umat, hU_mem⟩
+  have hU_left : U.1.conjTranspose * U.1 = 1 := by
+    simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff').mp U.2
+  have hdiag : ∀ (M : Matrix (Fin r) (Fin r) ℂ) (d : Fin r → ℂ),
+      (∀ j, M.mulVec (v j) = d j • v j) →
+      U.1.conjTranspose * M * U.1 = Matrix.diagonal d := by
+    intro M d hd
+    have hMU : M * U.1 = U.1 * Matrix.diagonal d := by
+      ext i j
+      have h1 : (M * U.1) i j = (M.mulVec (v j)) i := by
+        simp [U, Umat, Matrix.mul_apply, Matrix.mulVec, dotProduct]
+      have h2 : (U.1 * Matrix.diagonal d) i j = (d j • v j) i := by
+        simp [U, Umat, Matrix.mul_diagonal, mul_comm]
+      rw [h1, h2, hd j]
+    calc U.1.conjTranspose * M * U.1
+        = U.1.conjTranspose * (M * U.1) := by rw [Matrix.mul_assoc]
+      _ = U.1.conjTranspose * (U.1 * Matrix.diagonal d) := by rw [hMU]
+      _ = (U.1.conjTranspose * U.1) * Matrix.diagonal d := by rw [Matrix.mul_assoc]
+      _ = Matrix.diagonal d := by rw [hU_left, Matrix.one_mul]
+  exact ⟨U, a, b, hnorms, hdiag A.1 a hAv, hdiag B.1 b hBv⟩
 
-private lemma unitary_conj_zpow {r : ℕ} (U A : Matrix.unitaryGroup (Fin r) ℂ) (d : Fin r → ℂ)
-    (hd : ∀ i, d i ≠ 0) (hA : U.1ᴴ * A.1 * U.1 = Matrix.diagonal d) (k : ℤ) :
-    U.1ᴴ * (A ^ k).1 * U.1 = Matrix.diagonal (fun i => d i ^ k) := by
-  have hU1 : U.1ᴴ * U.1 = 1 := Matrix.mem_unitaryGroup_iff'.mp U.2
-  have hU2 : U.1 * U.1ᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.2
-  have hpow_nat : ∀ n : ℕ, U.1ᴴ * (A ^ n).1 * U.1 = Matrix.diagonal (fun i => d i ^ n) := fun n => by
-    induction n with
-    | zero =>
-      simp only [pow_zero, Submonoid.coe_one, Matrix.mul_one, hU1]
-      ext i j; simp [Matrix.one_apply, Matrix.diagonal_apply]
-    | succ n ih =>
-      rw [pow_succ, Submonoid.coe_mul]
-      calc U.1ᴴ * ((A ^ n).1 * A.1) * U.1
-          = (U.1ᴴ * (A ^ n).1 * U.1) * (U.1ᴴ * A.1 * U.1) := by
-              simp only [Matrix.mul_assoc]
-              have : U.1 * (U.1ᴴ * (A.1 * U.1)) = A.1 * U.1 := by
-                rw [← Matrix.mul_assoc U.1 U.1ᴴ, hU2, Matrix.one_mul]
-              rw [this]
-        _ = Matrix.diagonal (fun i => d i ^ n) * Matrix.diagonal d := by rw [ih, hA]
-        _ = Matrix.diagonal (fun i => d i ^ (n + 1)) := by
-              simp [Matrix.diagonal_mul_diagonal, pow_succ]
-  cases k with
-  | ofNat n => simpa using hpow_nat n
-  | negSucc n =>
-    have hinv_diag : U.1ᴴ * (A⁻¹).1 * U.1 = Matrix.diagonal (fun i => (d i)⁻¹) := by
-      have hmul : (U.1ᴴ * A.1 * U.1) * (U.1ᴴ * (A⁻¹).1 * U.1) = 1 := by
-        calc (U.1ᴴ * A.1 * U.1) * (U.1ᴴ * (A⁻¹).1 * U.1)
-            = U.1ᴴ * A.1 * (U.1 * U.1ᴴ) * (A⁻¹).1 * U.1 := by simp [Matrix.mul_assoc]
-          _ = U.1ᴴ * (A.1 * (A⁻¹).1) * U.1 := by rw [hU2]; simp [Matrix.mul_assoc]
-          _ = 1 := by
-                rw [show A.1 * (A⁻¹).1 = 1 from congrArg Subtype.val (mul_inv_cancel A),
-                  Matrix.mul_one, hU1]
-      rw [hA] at hmul
-      have hdiag_inv : Matrix.diagonal (fun i => (d i)⁻¹) * Matrix.diagonal d = 1 := by
-        rw [Matrix.diagonal_mul_diagonal]
-        ext i j; simp [Matrix.diagonal_apply, Matrix.one_apply, hd i]
-      calc U.1ᴴ * (A⁻¹).1 * U.1
-          = Matrix.diagonal (fun i => (d i)⁻¹) * Matrix.diagonal d * (U.1ᴴ * (A⁻¹).1 * U.1) := by
-              rw [hdiag_inv, Matrix.one_mul]
-        _ = Matrix.diagonal (fun i => (d i)⁻¹) * (Matrix.diagonal d * (U.1ᴴ * (A⁻¹).1 * U.1)) := by
-              rw [Matrix.mul_assoc]
-        _ = Matrix.diagonal (fun i => (d i)⁻¹) := by rw [hmul, Matrix.mul_one]
-    have hAinv_pow : ∀ m : ℕ, U.1ᴴ * ((A⁻¹) ^ m).1 * U.1 = Matrix.diagonal (fun i => (d i)⁻¹ ^ m) := fun m => by
-      induction m with
-      | zero =>
-        simp only [pow_zero, Submonoid.coe_one, Matrix.mul_one, hU1]
-        ext i j; simp [Matrix.one_apply, Matrix.diagonal_apply]
-      | succ m ih =>
-        rw [pow_succ, Submonoid.coe_mul]
-        calc U.1ᴴ * (((A⁻¹) ^ m).1 * (A⁻¹).1) * U.1
-            = (U.1ᴴ * ((A⁻¹) ^ m).1 * U.1) * (U.1ᴴ * (A⁻¹).1 * U.1) := by
-                simp only [Matrix.mul_assoc]
-                have : U.1 * (U.1ᴴ * ((A⁻¹).1 * U.1)) = (A⁻¹).1 * U.1 := by
-                  rw [← Matrix.mul_assoc U.1 U.1ᴴ, hU2, Matrix.one_mul]
-                rw [this]
-          _ = Matrix.diagonal (fun i => (d i)⁻¹ ^ m) * Matrix.diagonal (fun i => (d i)⁻¹) := by
-                rw [ih, hinv_diag]
-          _ = Matrix.diagonal (fun i => (d i)⁻¹ ^ (m + 1)) := by
-                simp [Matrix.diagonal_mul_diagonal, pow_succ]
-    have hneg_eq : (A ^ Int.negSucc n) = A⁻¹ ^ (n + 1) := by
-      rw [zpow_negSucc, ← inv_pow]
-    rw [hneg_eq, hAinv_pow (n + 1)]
-    congr 1; ext i; rw [zpow_negSucc, inv_pow]
+end OMA.S_mo_90928_Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_90928.main := by
-  refine ⟨comm_irrep_rank_one, ?_, exists_common_orthonormal_eigenvectors, ?_⟩
+  refine ⟨OMA.S_mo_90928_Proof.irrep_dim_one, ?_, OMA.S_mo_90928_Proof.sim_diag_comm, ?_⟩
   · intro r hr
-    exact ⟨fun ρ h => by have := comm_irrep_rank_one PUnit r ρ h; omega,
-           fun ρ h => by have := comm_irrep_rank_one (Multiplicative (ℤ × ℤ)) r ρ h; omega⟩
+    refine ⟨?_, ?_⟩
+    · intro ρ hirr
+      have := OMA.S_mo_90928_Proof.irrep_dim_one PUnit r ρ hirr
+      omega
+    · intro ρ hirr
+      have := OMA.S_mo_90928_Proof.irrep_dim_one (Multiplicative (ℤ × ℤ)) r ρ hirr
+      omega
   · intro r ρ
-    let A := ρ (Multiplicative.ofAdd (1, 0))
-    let B := ρ (Multiplicative.ofAdd (0, 1))
-    have hAB : A * B = B * A := by rw [← map_mul, mul_comm, map_mul]
-    obtain ⟨U, a, b, hnorm, hUA, hUB⟩ := exists_common_orthonormal_eigenvectors r A B hAB
-    refine ⟨U, a, b, hnorm, fun m n => ?_⟩
-    have ha_ne : ∀ i, a i ≠ 0 := fun i h0 => by have := (hnorm i).1; rw [h0, norm_zero] at this; norm_num at this
-    have hb_ne : ∀ i, b i ≠ 0 := fun i h0 => by have := (hnorm i).2; rw [h0, norm_zero] at this; norm_num at this
-    have hdecomp : Multiplicative.ofAdd (m, n) =
-        Multiplicative.ofAdd ((1 : ℤ), (0 : ℤ)) ^ m *
-        Multiplicative.ofAdd ((0 : ℤ), (1 : ℤ)) ^ n := by
-      simp [← ofAdd_zsmul, ← ofAdd_add]
-    rw [hdecomp, map_mul, map_zpow, map_zpow, Submonoid.coe_mul]
-    have hU2 : U.1 * U.1ᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.2
-    calc U.1ᴴ * ((A ^ m).1 * (B ^ n).1) * U.1
-        = (U.1ᴴ * (A ^ m).1 * U.1) * (U.1ᴴ * (B ^ n).1 * U.1) := by
-            simp only [Matrix.mul_assoc]
-            have : U.1 * (U.1ᴴ * ((B ^ n).1 * U.1)) = (B ^ n).1 * U.1 := by
-              rw [← Matrix.mul_assoc U.1 U.1ᴴ, hU2, Matrix.one_mul]
-            rw [this]
+    let g1 : Multiplicative (ℤ × ℤ) := Multiplicative.ofAdd (1, 0)
+    let g2 : Multiplicative (ℤ × ℤ) := Multiplicative.ofAdd (0, 1)
+    let A : Matrix.unitaryGroup (Fin r) ℂ := ρ g1
+    let B : Matrix.unitaryGroup (Fin r) ℂ := ρ g2
+    have hcomm : A * B = B * A := by
+      have h1 : A * B = ρ (g1 * g2) := (map_mul ρ g1 g2).symm
+      have h2 : B * A = ρ (g2 * g1) := (map_mul ρ g2 g1).symm
+      rw [h1, h2, mul_comm]
+    obtain ⟨U, a, b, hnorms, hA, hB⟩ := OMA.S_mo_90928_Proof.sim_diag_comm r A B hcomm
+    refine ⟨U, a, b, hnorms, ?_⟩
+    intro m n
+    have hgen : Multiplicative.ofAdd (m, n) = g1 ^ m * g2 ^ n := by
+      change Multiplicative.ofAdd (m, n) =
+        Multiplicative.ofAdd (m • ((1 : ℤ), (0 : ℤ)) + n • ((0 : ℤ), (1 : ℤ)))
+      congr 1
+      ext <;> simp
+    have hU2 : U.1 * U.1.conjTranspose = 1 := by
+      simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff).mp U.2
+    rw [hgen, map_mul, map_zpow, map_zpow, Submonoid.coe_mul]
+    calc U.1.conjTranspose * ((A ^ m).1 * (B ^ n).1) * U.1
+        = U.1.conjTranspose * (A ^ m).1 * (U.1 * U.1.conjTranspose) * (B ^ n).1 * U.1 := by
+            rw [hU2]; simp [Matrix.mul_assoc]
+      _ = (U.1.conjTranspose * (A ^ m).1 * U.1) * (U.1.conjTranspose * (B ^ n).1 * U.1) := by
+            simp [Matrix.mul_assoc]
       _ = Matrix.diagonal (fun i => a i ^ m) * Matrix.diagonal (fun i => b i ^ n) := by
-            rw [unitary_conj_zpow U A a ha_ne hUA m, unitary_conj_zpow U B b hb_ne hUB n]
+            rw [OMA.S_mo_90928_Proof.diag_zpow_conj r U A a (fun i => (hnorms i).1) hA m,
+                OMA.S_mo_90928_Proof.diag_zpow_conj r U B b (fun i => (hnorms i).2) hB n]
       _ = Matrix.diagonal (fun i => a i ^ m * b i ^ n) := Matrix.diagonal_mul_diagonal _ _
