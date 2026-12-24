@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_408681
+import Mathlib
 
 open OMA.S_mo_408681
 
@@ -6,32 +7,31 @@ theorem OMA.solution : type_of% @OMA.S_mo_408681.main := by
   intro K _ s t F l
   constructor
   · intro h
-    have diag (x y : K) : F (x,y) = (x * l 0, y * l 1) := by
-      have d : (x,y) = x • arrows s 0 + y • arrows s 1 := by
-        simp [arrows, Prod.smul_mk]
-      rw [d, map_add, map_smul, map_smul, h, h]
-      simp [arrows, Prod.smul_mk]
-    have h2 := h 2
-    have h3 := h 3
-    change F (1,1) = l 2 • ((1,1) : K × K) at h2
-    change F (1,s) = l 3 • ((1,t) : K × K) at h3
-    rw [diag] at h2 h3
-    simp [Prod.smul_mk] at h2 h3
-    have a := h2.2.trans h2.1.symm
-    refine ⟨l 0, ?_, ?_, ?_⟩
-    · have eq : (s - t) * l 0 = 0 := by
-        rw [sub_mul, ← a, h3.2, a, h3.1, mul_comm]
-        exact sub_self _
-      exact (mul_eq_zero.mp eq).imp_left sub_eq_zero.mp
-    · rintro ⟨x,y⟩
-      rw [diag, a]
-      simp [Prod.smul_mk, mul_comm]
+    have h₀ := h 0
+    have h₁ := h 1
+    simp [arrows] at h₀ h₁
+    have diag (x y : K) : F (x, y) = (x * l 0, y * l 1) := by
+      have e : (x, y) = x • ((1, 0) : K × K) + y • ((0, 1) : K × K) := by
+        simp
+      rw [e, map_add, map_smul, map_smul, h₀, h₁]
+      simp
+    have h₂ := h 2
+    have h₃ := h 3
+    simp [arrows, diag] at h₂ h₃
+    refine ⟨l 2, ?_, ?_, ?_⟩
+    · have eq : l 2 * s = l 2 * t := by
+        rw [mul_comm (l 2) s, ← h₂.2, h₃.2, ← h₃.1, h₂.1, h₂.2]
+      exact mul_eq_mul_left_iff.mp eq
+    · rintro ⟨x, y⟩
+      simp [diag, h₂.1, h₂.2, mul_comm]
     · intro i
-      match i with
-      | 0 => rfl
-      | 1 => exact a
-      | 2 => exact h2.1.symm
-      | 3 => exact h3.1.symm
+      fin_cases i
+      · exact h₂.1
+      · exact h₂.2
+      · rfl
+      · exact h₃.1.symm.trans h₂.1
   · rintro ⟨c, hc, hF, hl⟩ i
     rw [hF, hl]
-    rcases hc with rfl | rfl <;> simp
+    rcases hc with rfl | rfl
+    · rfl
+    · simp
