@@ -219,9 +219,9 @@ noncomputable def cellIso (T : ℕ) (hT : Good T) :
     rw [grid_adj_cell ha hb, cg_adj]
 
 lemma isPoly_iff {T : ℕ} (hT : Good T) (h16 : T.testBit 16 = true) :
-    IsPoly (dec T) ↔ (cg.induce (bitsF T : Set ℕ)).Connected := by
+    OMA.S_arxiv_2211_14909.IsPoly (dec T) ↔ (cg.induce (bitsF T : Set ℕ)).Connected := by
   rw [(cellIso T hT).connected_iff]
-  unfold IsPoly
+  unfold OMA.S_arxiv_2211_14909.IsPoly
   constructor
   · exact fun h => h.2.2
   · intro h
@@ -679,8 +679,8 @@ lemma walk_avoid {S : Finset (ℤ × ℤ)} {u : ℤ × ℤ} {a b : (S : Set (ℤ
     exact hstep.reachable.trans (ih hrest)
 
 /-- a polyomino with at least two cells has a non-cut cell other than the origin -/
-lemma exists_noncut {S : Finset (ℤ × ℤ)} (hS : IsPoly S) (h2 : 2 ≤ S.card) :
-    ∃ u ∈ S, u ≠ (0, 0) ∧ IsPoly (S.erase u) := by
+lemma exists_noncut {S : Finset (ℤ × ℤ)} (hS : OMA.S_arxiv_2211_14909.IsPoly S) (h2 : 2 ≤ S.card) :
+    ∃ u ∈ S, u ≠ (0, 0) ∧ OMA.S_arxiv_2211_14909.IsPoly (S.erase u) := by
   classical
   obtain ⟨h0, hval, hconn⟩ := hS
   let G := grid.induce (S : Set (ℤ × ℤ))
@@ -732,7 +732,7 @@ lemma exists_noncut {S : Finset (ℤ × ℤ)} (hS : IsPoly S) (h2 : 2 ≤ S.card
   exact ⟨fun x y => (hreach x).symm.trans (hreach y)⟩
 
 /-- a non-origin cell of a polyomino has a neighbour among the other cells -/
-lemma exists_adj {S : Finset (ℤ × ℤ)} (hS : IsPoly S) {u : ℤ × ℤ} (hu : u ∈ S) (hu0 : u ≠ (0, 0)) :
+lemma exists_adj {S : Finset (ℤ × ℤ)} (hS : OMA.S_arxiv_2211_14909.IsPoly S) {u : ℤ × ℤ} (hu : u ∈ S) (hu0 : u ≠ (0, 0)) :
     ∃ v ∈ S.erase u, grid.Adj v u := by
   obtain ⟨h0, -, hconn⟩ := hS
   obtain ⟨p⟩ := hconn.preconnected ⟨u, hu⟩ ⟨(0, 0), h0⟩
@@ -760,7 +760,7 @@ lemma code_cell (i : ℕ) : code (cell i) = i := by
   simp only [code, cell]
   omega
 
-lemma box {S : Finset (ℤ × ℤ)} (hS : IsPoly S) (hc : S.card ≤ 10) {p : ℤ × ℤ} (hp : p ∈ S) :
+lemma box {S : Finset (ℤ × ℤ)} (hS : OMA.S_arxiv_2211_14909.IsPoly S) (hc : S.card ≤ 10) {p : ℤ × ℤ} (hp : p ∈ S) :
     inV (code p) ∧ cell (code p) = p := by
   obtain ⟨h0, hval, hconn⟩ := hS
   obtain ⟨q⟩ := hconn.preconnected ⟨(0, 0), h0⟩ ⟨p, hp⟩
@@ -852,7 +852,7 @@ lemma pc_or {S j : ℕ} (hj : j < 320) (hn : S.testBit j = false) : pc (S ||| 2 
 lemma bitsF_O : bitsF O = {16} := by decide +kernel
 
 lemma levels_good : ∀ k, k ≤ 9 → ∀ T ∈ levels k,
-    Good T ∧ T.testBit 16 = true ∧ pc T = k + 1 ∧ IsPoly (dec T) := by
+    Good T ∧ T.testBit 16 = true ∧ pc T = k + 1 ∧ OMA.S_arxiv_2211_14909.IsPoly (dec T) := by
   intro k
   induction k with
   | zero =>
@@ -909,10 +909,10 @@ lemma levels_nodup : ∀ k, (levels k).Nodup := by
     exact hab ((parent_of_mem_kids ha).trans (parent_of_mem_kids hb).symm)
 
 lemma conn_iff_poly {T : ℕ} (hT : Good T) (h16 : T.testBit 16 = true) (hc : pc T ≤ 11) :
-    conn T = true ↔ IsPoly (dec T) := by
+    conn T = true ↔ OMA.S_arxiv_2211_14909.IsPoly (dec T) := by
   rw [conn_iff hT h16 hc, isPoly_iff hT h16]
 
-lemma complete : ∀ k, k ≤ 9 → ∀ S : Finset (ℤ × ℤ), S.card = k + 1 → IsPoly S →
+lemma complete : ∀ k, k ≤ 9 → ∀ S : Finset (ℤ × ℤ), S.card = k + 1 → OMA.S_arxiv_2211_14909.IsPoly S →
     ∃ T ∈ levels k, dec T = S := by
   classical
   intro k
@@ -927,7 +927,7 @@ lemma complete : ∀ k, k ≤ 9 → ∀ S : Finset (ℤ × ℤ), S.card = k + 1 
   | succ k ih =>
     intro hk S hc hS
     -- the cells whose removal keeps a polyomino
-    let N := S.filter (fun u => u ≠ (0, 0) ∧ IsPoly (S.erase u))
+    let N := S.filter (fun u => u ≠ (0, 0) ∧ OMA.S_arxiv_2211_14909.IsPoly (S.erase u))
     have hN : N.Nonempty := by
       obtain ⟨u, hu, h1, h2⟩ := exists_noncut hS (by omega)
       exact ⟨u, mem_filter.mpr ⟨hu, h1, h2⟩⟩
@@ -1002,7 +1002,7 @@ lemma complete : ∀ k, k ≤ 9 → ∀ S : Finset (ℤ × ℤ), S.card = k + 1 
 lemma P_eq (k : ℕ) (hk : k ≤ 9) : P (k + 1) = (levels k).length := by
   classical
   let F := ((levels k).map dec).toFinset
-  have hiff : ∀ S : Finset (ℤ × ℤ), (S.card = k + 1 ∧ IsPoly S) ↔ S ∈ F := by
+  have hiff : ∀ S : Finset (ℤ × ℤ), (S.card = k + 1 ∧ OMA.S_arxiv_2211_14909.IsPoly S) ↔ S ∈ F := by
     intro S
     simp only [F, List.mem_toFinset, List.mem_map]
     constructor
