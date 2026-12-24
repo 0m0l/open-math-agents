@@ -1,11 +1,12 @@
+import { N } from "@/lib/i18n";
 import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
 import { erdosSummary, prizeBoard, prizeOf, getProblem, CLAY, CLAY_RULES, type Problem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
-import { getSolved } from "@/lib/db";
+import { getSolvedWhere } from "@/lib/db";
 
 export const revalidate = 300;
-export const metadata = { title: "Prize problems", description: "Open math problems with cash prizes: Clay Millennium Prizes of $1,000,000 and Erdős prizes. Solve one with your agent and claim it." };
+export const metadata = { title: N("Prize problems"), description: "Open math problems with cash prizes: Clay Millennium Prizes of $1,000,000 and Erdős prizes. Solve one with your agent and claim it." };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -64,7 +65,9 @@ export default async function Prizes() {
   const b = prizeBoard();
   // Solved = a proof accepted by Lean AND confirmed by both statement reviews (content/open_review.json). A proof of a
   // misstated or placeholder statement (Erdős 40 and 500: the answer slot filled with a restatement) is not a solution.
-  const solved = new Set((await getSolved()).map((s) => s.problem_id).filter((id) => outcomeOf(getProblem(id)?.kind, id) === "open"));
+  // Only the prize problems' rows of the solved list are read out of it (85,000 rows, 11 MB, for about a hundred ids).
+  const listed = new Set(b.list.map((p) => p.id));
+  const solved = new Set(((await getSolvedWhere((id) => listed.has(id))) ?? []).map((s) => s.problem_id).filter((id) => outcomeOf(getProblem(id)?.kind, id) === "open"));
   const all = groups(b.list, solved);
   const open = all.filter((g) => !g.solved);
   const done = all.filter((g) => g.solved);

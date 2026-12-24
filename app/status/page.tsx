@@ -1,7 +1,9 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { tx } from "@/lib/i18n";
 import { SETTLED, CLAIMED, STATUS_REVIEWED, getProblem } from "@/lib/catalog";
-import { getSolved } from "@/lib/db";
+import { getSolvedWhere } from "@/lib/db";
+import { plainTitle } from "@/lib/texplain";
 
 export const revalidate = 300;
 
@@ -11,10 +13,13 @@ const Sources = ({ list }: { list: string[] }) => <>{list.map((s, i) => <span ke
 
 export default async function Status() {
   // Claims with a Lean proof checked here since (their note may predate it): said next to them. Without the list, nothing.
-  const proved = new Set(await getSolved().then((r) => r.map((s) => s.problem_id), () => [] as string[]));
+  // Only their own rows are read out of the solved list (85,000 rows, 11 MB, for a few dozen ids).
+  const claimed = new Set(CLAIMED.map((c) => c.id));
+  const proved = new Set(await getSolvedWhere((id) => claimed.has(id)).then((r) => (r ?? []).map((s) => s.problem_id), () => [] as string[]));
   return (
     <main lang="en" className="wrap prose" style={{ maxWidth: 960 }}>
       <h1 {...tx("Recently settled")} />
+      <PageTabs of="Proofs & credits" at="/status" />
       <p>
         The catalogue follows its sources (formal-conjectures, erdosproblems.com, Wikipedia, the OEIS), and this page records what changed
         faster than they did. <b>Solved</b> means settled by a machine-checked proof or by the curated source: removed from the open problems.
@@ -24,7 +29,7 @@ export default async function Status() {
       <h2 {...tx("Solved, removed from the open list ({n})", { n: SETTLED.length })} />
       <ul>
         {SETTLED.map((s) => (
-          <li key={s.id} id={s.id}><b>{s.title ?? s.problem?.title ?? s.id}</b> · {s.date}<br /><span style={{ color: "var(--muted)" }}>{s.summary}</span> <Sources list={s.sources} /></li>
+          <li key={s.id} id={s.id}><b>{plainTitle(s.title ?? s.problem?.title ?? s.id)}</b> · {s.date}<br /><span style={{ color: "var(--muted)" }}>{s.summary}</span> <Sources list={s.sources} /></li>
         ))}
       </ul>
       <h2 {...tx("Claimed, not verified ({n})", { n: CLAIMED.length })} />
@@ -32,7 +37,7 @@ export default async function Status() {
         {CLAIMED.map((c) => {
           const p = getProblem(c.id);
           return (
-            <li key={c.id}>{p ? <Link href={`/p/${encodeURIComponent(c.id)}`}>{p.title}</Link> : c.id} · {c.date}{proved.has(c.id) ? <b> · a Lean proof has since been checked here</b> : null}<br /><span style={{ color: "var(--muted)" }}>{c.summary}</span> <Sources list={c.sources} /></li>
+            <li key={c.id}>{p ? <Link href={`/p/${encodeURIComponent(c.id)}`}>{plainTitle(p.title)}</Link> : c.id} · {c.date}{proved.has(c.id) ? <b> · a Lean proof has since been checked here</b> : null}<br /><span style={{ color: "var(--muted)" }}>{c.summary}</span> <Sources list={c.sources} /></li>
           );
         })}
       </ul>

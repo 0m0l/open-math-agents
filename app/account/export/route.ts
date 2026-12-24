@@ -1,4 +1,4 @@
-import { accountFromCookies, authEnabled, authSettings, notFound } from "@/lib/auth";
+import { authEnabled, authSettings, notFound, sessionFromCookies } from "@/lib/auth";
 import { claimedHandle } from "@/lib/authcore";
 import { followEnabled, followList } from "@/lib/follow";
 import { confirmName, readWork, workEnabled } from "@/lib/work";
@@ -13,8 +13,8 @@ const refuse = (error: string, status: number) => new Response(JSON.stringify({ 
 /** The signed-in person's own data as a file (?format=csv for a table). Same reads as the page; no parameter names a person. */
 export async function GET(req: Request) {
   if (!workEnabled() || !authEnabled()) return notFound();
-  const me = await accountFromCookies(req.headers.get("cookie"));
-  if (!me) return refuse("not_signed_in", 401);
+  const { me, unread } = await sessionFromCookies(req.headers.get("cookie"));
+  if (!me) return unread ? refuse("unavailable", 503) : refuse("not_signed_in", 401);
   const handle = claimedHandle(me.account.identities);
   if (!handle) return refuse("github_not_linked", 409);
   const named = await confirmName(me.account.identities, handle, authSettings());

@@ -15,8 +15,11 @@ const NOTES: Record<string, string> = {
   off: N("Saved: no more emails about your pull requests and proofs."),
 };
 
+/** Where accounts have no password (AUTH_PASSWORDS off), none is asked for. */
+const LOGIN_AGAIN = N("Nothing was changed: this needs a login with GitHub or Google less than 15 minutes ago.");
+
 /** What ?mail= says, or null: also at the top of the page (components/AccountSettings.tsx AccountSaid). */
-export const mailNote = (note: unknown): string | null => (typeof note === "string" && Object.hasOwn(NOTES, note) ? NOTES[note] : null);
+export const mailNote = (note: unknown): string | null => (note === "login_again" && !authSettings().passwords ? LOGIN_AGAIN : typeof note === "string" && Object.hasOwn(NOTES, note) ? NOTES[note] : null);
 
 /** The email part of the account settings, for its signed-in owner only: the address, its confirmation, and the box for the
  * "accepted" emails (not ticked until its owner does). Adding, changing or removing it asks for the password, unless this login was just made with
@@ -30,7 +33,9 @@ export default async function AccountMail({ session, github, query }: { session:
     {message && <p className="callout" role="status" {...tx(message)} />}
     {s?.email && <p style={{ overflowWrap: "anywhere" }}><span {...tr("<b>{email}</b>, confirmed.", {}, { email: s.email })} />{" "}<span {...tx(s.hidden ? "Log in with GitHub, Google or your password to see it whole." : "Only you see it here.")} /></p>}
     {s?.pending && <p style={{ overflowWrap: "anywhere" }} {...tr("<b>{email}</b> is waiting for its confirmation link to be opened.", {}, { email: s.pending })} />}
-    {!s?.email && !s?.pending && <p {...tx("Optional. With a confirmed address you can reset your password, and be told by email when your pull requests and proofs are accepted. It is never shown to anybody else.")} />}
+    {s && !s.email && !s.pending && <p {...tx(authSettings().passwords
+      ? "Optional. With a confirmed address you can reset your password, and be told by email when your pull requests and proofs are accepted. It is never shown to anybody else."
+      : "Optional. With a confirmed address you can be told by email when your pull requests and proofs are accepted. It is never shown to anybody else.")} />}
     {!s ? <p {...tx("Your address cannot be read just now. Please try again in a few minutes.")} /> : may ? (
       // one form, so that the password is typed once: the button pressed says what to do
       <form method="post" action="/api/account/mail">

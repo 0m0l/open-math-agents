@@ -14,8 +14,8 @@ export const CODES = LANGS.map((l) => l.code).filter((c) => c !== "en");
 const file = (code) => path.join(ROOT, "content", "i18n", `${code}.json`);
 export const readLang = (code) => JSON.parse(fs.readFileSync(file(code), "utf8"));
 
-const CALLS = { tx: 0, tr: 0, N: 0, ta: 1 };
-/** Every English sentence given to tx, tr, ta or N in app/, components/ and lib/: English -> the files it is in. */
+const CALLS = { tx: 0, tr: 0, N: 0, ta: 1, texts: 0 };
+/** Every English sentence given to tx, tr, ta, texts or N in app/, components/ and lib/: English -> the files it is in. */
 export async function sentences() {
   const ts = (await import("typescript")).default;
   const out = new Map(), odd = [];
@@ -31,6 +31,7 @@ export async function sentences() {
       if (ts.isStringLiteralLike(a)) add(a.text, f);
       else if (ts.isConditionalExpression(a)) { take(a.whenTrue); take(a.whenFalse); }
       else if (ts.isParenthesizedExpression(a)) take(a.expression);
+      else if (ts.isArrayLiteralExpression(a)) a.elements.forEach(take);
       else if (ts.isBinaryExpression(a) && a.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) take(a.right);
       else if (ts.isTemplateExpression(a) || ts.isBinaryExpression(a)) odd.push(`${f}: ${a.getText().slice(0, 80)}`);
     };
@@ -48,6 +49,10 @@ export async function sentences() {
   for (const m of outcomes.matchAll(/\b(?:badge|refuted|verb|short|explain|section):\s*("(?:[^"\\]|\\.)*")/g)) if (!m[0].startsWith("short")) add(JSON.parse(m[1]), "lib/outcome.ts");
   const states = fs.readFileSync(path.join(ROOT, "lib/profileHistory.ts"), "utf8").split("export const states")[1].split("};")[0];
   for (const m of states.matchAll(/\w+: ("[^"]+")/g)) add(JSON.parse(m[1]), "lib/profileHistory.ts");
+  const tasks = fs.readFileSync(path.join(ROOT, "lib/catalog.ts"), "utf8").split("export const KIND_LABEL")[1].split("export const isProvable")[0];
+  for (const m of tasks.replace(/\/\*[^]*?\*\//g, "").matchAll(/"(?:[^"\\\n]|\\.)*"/g)) if (m[0].includes(" ")) add(JSON.parse(m[0]), "lib/catalog.ts");
+  const left = fs.readFileSync(path.join(ROOT, "lib/signout.ts"), "utf8").split("const NOTE:")[1].split("};")[0];
+  for (const m of left.matchAll(/\w+: ("(?:[^"\\]|\\.)*")/g)) add(JSON.parse(m[1]), "lib/signout.ts");
   const { LEVELS, SORTS, STATES } = await import("../lib/searchwords.ts");
   for (const [, name] of [...LEVELS, ...SORTS, ...STATES]) add(name, "lib/searchwords.ts");
   const held = fs.readFileSync(path.join(ROOT, "lib/find.ts"), "utf8").split("const HELD_TEXT = {")[1].split("} as const")[0];

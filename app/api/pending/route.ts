@@ -9,6 +9,7 @@ import { HANDLE_RE } from "@/lib/params";
 import { openPrNumbers } from "@/lib/submitcore";
 import { normalizeOthers, othersRows } from "@/lib/otherprs-core";
 import { OTHERS_KEY } from "@/lib/otherprs";
+import { inBackground } from "@/lib/edgecache";
 import { earliestOpenPrs } from "@/lib/earliest-pr";
 import { NextResponse } from "next/server";
 
@@ -162,6 +163,7 @@ export async function GET(req: Request) {
       submissions: items.map((s) => ({ ...s, meaning: submissionMeaning(s) })),
     }, { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } });
   }
+  inBackground(getPrList(), "pull requests"); // (under way while the profile is read; submissionsOf waits for this same read)
   const { list, items, now } = await submissionsOf(handle, await getProfile(handle));
   return NextResponse.json(
     {

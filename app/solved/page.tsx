@@ -1,8 +1,10 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { notFound } from "next/navigation";
 import MathTitle from "@/components/MathTitle";
 import { getSolvedForPage, getStepRows, deskOnline } from "@/lib/db";
 import { getProblem, variantState } from "@/lib/catalog";
+import { plainTitle } from "@/lib/texplain";
 import { parseStep, stepTitles } from "@/lib/steps";
 import { ago } from "@/lib/time";
 import { getRelatedPrs } from "@/lib/pending";
@@ -90,6 +92,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
   return (
     <main className={`wrap prose ${styles.page}`} style={{ maxWidth: 1000 }}>
       <h1 {...tx("Proofs & credits")} />
+      <PageTabs of="Proofs & credits" at="/solved" />
       <div className={`callout ${styles.desktopOnly}`}>
         <b {...tx("Credit policy.")} /> <span {...creditPolicy()} />
       </div>
@@ -135,7 +138,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
                     <td role="cell" className={styles.problem}>
                       <Link href={`/p/${encodeURIComponent(s.problem_id)}`}><MathTitle text={title(s.problem_id)} /></Link>
                       <div className={styles.note}><span {...tx(outcomeBadge(p?.kind, s.polarity, s.problem_id))} />{p ? ` · ${p.source}` : ""}</div>
-                      {variant && <div className={styles.note}>{variant}</div>}
+                      {variant && <div className={styles.note}>{plainTitle(variant)}</div>}
                       {o !== "misstated" && o !== "pending" ? (
                         <div className={styles.share}>
                           <ShareX small label={N("Share on X")} url={`${SITE}/p/${encodeURIComponent(s.problem_id)}`} text={shareText({ id: s.problem_id, title: title(s.problem_id), fields: p?.fields, source: p?.source, outcome: o, polarity: s.polarity, handle: s.handle })} />

@@ -12,7 +12,7 @@ import WorkLoading from "@/components/WorkLoading";
 import WorkUnlinked from "@/components/WorkUnlinked";
 import type { WorkQuery } from "@/components/WorkView";
 import { settingsOpen, type AccountQuery } from "@/lib/accounthome";
-import { accountFromCookieValue, authEnabled, authSettings, type Account } from "@/lib/auth";
+import { sessionFromCookieValue, authEnabled, authSettings, type Account } from "@/lib/auth";
 import { claimedHandle, isProvider, PROVIDERS, SESSION_COOKIE, sessionIdHash, type AuthConfig } from "@/lib/authcore";
 import { avatarUrl } from "@/lib/avatar";
 import { tr, tx } from "@/lib/i18n";
@@ -33,11 +33,11 @@ type Me = { idHash: string; account: Account };
 export default async function WorkPage({ searchParams }: { searchParams: Promise<WorkQuery & AccountQuery> }) {
   if (!authEnabled()) notFound();
   const cfg = authSettings(), work = workEnabled(), fast = accountFast(), cookie = (await cookies()).get(SESSION_COOKIE)?.value;
-  const session = accountFromCookieValue(cookie, cfg);
+  const session = sessionFromCookieValue(cookie, cfg);
   // What is the same for everyone can be read meanwhile, but only for a cookie this site signed: a made-up one costs nothing.
   if (work && fast && await sessionIdHash(cfg.secret, cookie)) load().then(([, w]) => w.warmWork()).catch(() => undefined); // (a failure is met again below)
-  const me = await session;
-  if (!me) redirect("/login");
+  const { me, unread } = await session;
+  if (!me) redirect(unread ? "/login?error=unread" : "/login");
   const handle = claimedHandle(me.account.identities), q = await searchParams, open = settingsOpen(q);
   // Open, or with nothing else to wait for: the settings are in the first bytes. Else the page goes first and they follow by themselves.
   const now = open || !work || !handle, reading = readSettings(me, cfg), s = now ? await reading : null;
@@ -55,7 +55,7 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
         </Otherwise>}
       <AccountOpen />
       {/* What is read later arrives in hidden blocks that a script puts in place. Without scripts they are shown where they are. */}
-      <noscript><style>{'.work-loading{display:none}div[hidden][id^="S:"]{display:block!important}'}</style></noscript>
+      <noscript><style>{'.work-loading{display:none}div[hidden][id^="S:"]{display:block!important;box-sizing:border-box;width:100%;max-width:1180px;margin:0 auto;padding:0 20px}'}</style></noscript>
     </main>
   );
 }
@@ -73,7 +73,7 @@ function Who({ me, handle, own }: { me: Me; handle: string | null; own: string |
           {handle && <img src={avatarUrl(handle, 128)} alt="" width={64} height={64} />}
           <div>
             <h1 {...(handle ? { children: `@${handle}` } : tx("Your work"))} />
-            <p className="sub"><span {...(name ? tr("Logged in as <b>{who}</b>", {}, { who: name }) : tx("You are logged in"))} />{how.length > 0 && ` · ${how.join(", ")}`}</p>
+            <p className="sub"><span style={{ unicodeBidi: "isolate" }} {...(name ? tr("Logged in as <b>{who}</b>", {}, { who: name }) : tx("You are logged in"))} />{how.length > 0 && ` · ${how.join(", ")}`}</p>
           </div>
         </div>
         <div className="signout"><a className="btn" href="#settings" {...tx("Settings")} />{out && <SignOut />}</div>

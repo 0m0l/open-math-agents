@@ -5,13 +5,23 @@
  * then served stale while it is re-rendered in the background (see staleFor).
  * A cached page costs about a millisecond of CPU instead of a full render.
  */
-import handler from "vinext/server/fetch-handler";
 import clientAssets from "virtual:vite-rsc/assets-manifest";
-export * from "vinext/server/fetch-handler";
 
 type ExecutionContext = { waitUntil(p: Promise<unknown>): void; passThroughOnException?(): void };
 type Handler = { fetch(req: Request, env: unknown, ctx: ExecutionContext): Promise<Response> };
-const inner = handler as unknown as Handler;
+// The application (vinext, the pages' shared code, the catalogues it reads: about 1 MB of script) is loaded by the first request that
+// has to be rendered, not when the isolate starts: a stored page, a redirect or a watcher's /api/live is answered without it.
+// Nothing here may import it, or a file of lib/, at the top (tests/entry-start.test.mjs). Asked for by each request until it is
+// there, so none waits on another one's promise. If one of its files throws while it loads, the runtime keeps that error as long as the
+// isolate lives (as for every page's file): what must be rendered answers 503 (unavailable, below), stored pages and redirects still answer.
+// Such an error no longer stops the upload of a deploy, as it did when this was loaded at the start: the deploy's smoke test sees it.
+let app: Handler | undefined;
+const inner: Handler = {
+  async fetch(req, env, ctx) {
+    app ??= (await import("vinext/server/fetch-handler")).default as unknown as Handler;
+    return app.fetch(req, env, ctx);
+  },
+};
 // /login and /account are per visitor (session cookie: app/login, app/account): never stored. Nor /submit (the
 // proposer's status links, app/submit/[ref]) and /owner (the owner's review page, app/owner/proposals). Nor /proposed
 // (app/proposed): an approval publishes there at once, and "Back to waiting" takes it down at once.
@@ -198,12 +208,14 @@ async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionCont
   const hit = await cachedPage(cache, key, url.pathname);
   if (hit) {
     const stale = expired(hit);
-    if (stale && !refreshing.has(key.url)) {
-      refreshing.add(key.url);
+    if (stale && claim(key.url)) {
       // vinext's canonical navigation request for this path: RSC: 1 and an empty _rsc (no other header named)
       const again = new Request(`${ORIGIN}${url.pathname}${search ? `${search}&` : "?"}_rsc`, { headers: { rsc: "1", accept: "text/x-component" } });
-      ctx.waitUntil(render(again, env, ctx, marked)
-        .then(async (res) => { if (!rscStore(url, res, key, cache, ctx)) await res.body?.cancel(); })
+      ctx.waitUntil(afterAnswer().then(async () => {
+        if (await madeMeanwhile(cache, key)) return;
+        const res = await render(again, env, ctx, marked);
+        if (!rscStore(url, res, key, cache, ctx)) await res.body?.cancel();
+      })
         .catch(() => undefined)
         .finally(() => refreshing.delete(key.url)));
     }
@@ -448,7 +460,26 @@ const staleFor = (ttl: number, path: string) => {
   if (path === "/live" || path === "/feed") return Math.max(0, (path === "/live" ? 120 : 300) - ttl);
   return 24 * 3600;
 };
-const refreshing = new Set<string>();
+const refreshing = new Map<string, number>();
+/** Whether this request makes the page again. A renewal Cloudflare cuts off (30 s after the answer, or out of CPU) never says that
+ * it ended: a minute later another may begin, or this isolate would not renew the page for as long as it lives. */
+function claim(k: string): boolean {
+  const at = refreshing.get(k);
+  if (at !== undefined && Date.now() - at < 60_000) return false;
+  refreshing.set(k, Date.now());
+  return true;
+}
+// A page served from its stored copy is made again after it has left, not beside it: rendering keeps the isolate's only thread
+// busy for a second or more (in a new isolate it first loads the page's code), and the copy waited behind it (24 Dec 2026: stored
+// pages past their time, 0.9 and 1.9 s to the first byte).
+const AFTER_MS = 300;
+const afterAnswer = () => new Promise<void>((r) => setTimeout(r, AFTER_MS));
+/** Whether another isolate of the data centre stored the page during that wait: it is not made twice. */
+async function madeMeanwhile(cache: Cache, key: Request): Promise<boolean> {
+  const r = await cache.match(key).catch(() => undefined);
+  await r?.body?.cancel().catch(() => undefined);
+  return r !== undefined && !expired(r);
+}
 
 // vinext keeps its own copy of each page in every isolate. Once that copy is older than the page's revalidate, vinext
 // answers with it (x-vinext-cache: STALE) and renders a new one in the background. The old copy can be very old (an
@@ -604,8 +635,7 @@ async function apiLive(env: unknown, ctx: ExecutionContext, cache: Cache): Promi
   };
   const hit = await cache.match(key).catch(() => undefined);
   if (!hit) return make();
-  if (expired(hit) && !refreshing.has(key.url)) {
-    refreshing.add(key.url);
+  if (expired(hit) && claim(key.url)) {
     ctx.waitUntil(make().then((r) => r.body?.cancel()).catch(() => undefined).finally(() => refreshing.delete(key.url)));
   }
   const r = new Response(hit.body, hit);
@@ -642,9 +672,9 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     const hit = await cachedPage(cache, key, url.pathname);
     if (hit) {
       const stale = expired(hit);
-      if (stale && !refreshing.has(key.url)) {
-        refreshing.add(key.url);
-        ctx.waitUntil(refreshCopy(url, new Headers(req.headers), bot, key, cache, env, ctx)
+      if (stale && claim(key.url)) {
+        const headers = new Headers(req.headers);
+        ctx.waitUntil(afterAnswer().then(async () => { if (!(await madeMeanwhile(cache, key))) await refreshCopy(url, headers, bot, key, cache, env, ctx); })
           .catch(() => undefined)
           .finally(() => refreshing.delete(key.url)));
       }
@@ -655,9 +685,8 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
       return r;
     }
     const res = await render(req, env, ctx, marked && !bot);
-    if (!store(req, url, res, bot, key, cache, ctx) && isStale(res) && !refreshing.has(key.url)) {
+    if (!store(req, url, res, bot, key, cache, ctx) && isStale(res) && claim(key.url)) {
       // vinext's old copy goes to this visitor only; its fresh render is stored once ready
-      refreshing.add(key.url);
       ctx.waitUntil(vinextRendered()
         .then(() => refreshCopy(url, new Headers(req.headers), bot, key, cache, env, ctx))
         .catch(() => undefined)

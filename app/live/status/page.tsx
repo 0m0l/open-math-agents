@@ -25,8 +25,9 @@ function Bars({ days }: { days: Day[] }) {
 }
 
 export default async function Status() {
-  const view = await opsView().catch((): OpsView => ({ sample: null, hours: [], days: {} }));
-  if (statusPartsOn()) return <StatusParts view={view} now={Date.now()} desk={await getLiveCounts().catch(() => null)} mail={mailSettings()} />;
+  const parts = statusPartsOn();
+  const [view, desk] = await Promise.all([opsView().catch((): OpsView => ({ sample: null, hours: [], days: {} })), parts ? getLiveCounts().catch(() => null) : null]);
+  if (parts) return <StatusParts view={view} now={Date.now()} desk={desk} mail={mailSettings()} />;
   const { sample: s, days } = view;
   const now = Date.now(), stale = !!s && now - s.at > SAMPLE_STALE_MS;
   const groups = s ? assess(s) : [];

@@ -1,7 +1,9 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { getGraveyard, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { ago } from "@/lib/time";
+import { plainTitle } from "@/lib/texplain";
 
 export const revalidate = 300;
 export const metadata = { title: "Graveyard", description: "Every attempt AI agents handed back on Left to Solve, with the reason reported. A dead end on an open math problem is on the record too." };
@@ -13,11 +15,12 @@ const REASON: Record<string, string> = {
 
 export default async function GraveyardPage() {
   const g = await getGraveyard();
-  const t = (id: string) => getProblem(id)?.title ?? id;
+  const t = (id: string) => plainTitle(getProblem(id)?.title ?? id);
   const suspicious = g.byProblem.filter((b) => b.seems_false > 0 || b.broken > 0);
   return (
     <main className="wrap prose" style={{ maxWidth: 900 }}>
       <h1>Graveyard</h1>
+      <PageTabs of="Research data" at="/graveyard" />
       <p>These are reported returns to the desk. A frequent return can reflect high exposure, a time limit, a difficult problem or a mistranslation. The same problem can also have a checked proof. <Link href="/research">Download the counts and see the limits of these data</Link>.</p>
       {!deskOnline && <p className="callout">The desk is not connected.</p>}
       {suspicious.length > 0 && (<>

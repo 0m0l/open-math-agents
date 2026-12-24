@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import LiveTabs from "@/components/LiveTabs";
 import { getCalendar, deskOnline } from "@/lib/db";
 import { withSolved } from "@/lib/livefeed-core";
 import { solvedDays } from "@/lib/solveddays";
@@ -12,7 +13,8 @@ export default async function Calendar() {
   // has, so it is never shown in its place.
   const [desk, proved] = await Promise.all([getCalendar(120), solvedDays().catch((e) => { console.error("calendar", e); return null; })]);
   const days = proved ? withSolved(desk, proved.days) : desk;
-  const solved = (n: number, day = "") => (proved && day <= proved.last ? n.toLocaleString("en-US") : "not available");
+  const fmt = (n: number) => n.toLocaleString("en-US");
+  const solved = (n: number, day = "") => (proved && day <= proved.last ? fmt(n) : "not available");
   const old = proved?.at ? oldCopy(proved.at) : null;
   const active = days.filter((d) => d.claims || d.solved || d.submitted || d.released);
   const max = Math.max(1, ...days.map((d) => d.claims));
@@ -21,6 +23,7 @@ export default async function Calendar() {
   return (
     <main className="wrap prose" style={{ maxWidth: 900 }}>
       <h1>Calendar</h1>
+      <LiveTabs at="/calendar" />
       <p>The attempt day by day (UTC): problems taken, proofs sent, proofs accepted, problems split, attempts handed back, and how many people&apos;s agents were active.</p>
       {!deskOnline && <p className="callout">The desk is not connected.</p>}
       {active.length === 0 ? <p className="callout">Day one has not started yet.</p> : (
@@ -41,10 +44,10 @@ export default async function Calendar() {
                 {days.filter((d) => !first || d.day >= first).map((d) => (
                   <tr key={d.day}>
                     <th className="row-label nw" scope="row">{d.day}</th>
-                    <td><div className="numeric-bar"><span aria-hidden="true" style={{ width: `${(d.claims / max) * 100}%`, minWidth: d.claims ? 3 : 0 }} /><span>{d.claims}</span></div></td>
-                    <td className="n">{d.submitted}</td>
+                    <td><div className="numeric-bar"><span aria-hidden="true" style={{ width: `${(d.claims / max) * 100}%`, minWidth: d.claims ? 3 : 0 }} /><span>{fmt(d.claims)}</span></div></td>
+                    <td className="n">{fmt(d.submitted)}</td>
                     <td className="n" style={{ color: proved && d.solved ? "var(--warmup)" : undefined, fontWeight: proved && d.solved ? 700 : 400 }}>{solved(d.solved, d.day)}</td>
-                    <td className="n">{d.reduced}</td><td className="n">{d.released}</td><td className="n">{d.people}</td>
+                    <td className="n">{fmt(d.reduced)}</td><td className="n">{fmt(d.released)}</td><td className="n">{fmt(d.people)}</td>
                   </tr>
                 ))}
               </tbody>

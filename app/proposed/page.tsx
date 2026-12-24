@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SUBMIT_ENABLED } from "@/lib/flags";
 import { DOMAINS, DOMAIN_LABEL, catalogueLink, type Domain } from "@/lib/proposals-core";
+import { plainTitle } from "@/lib/texplain";
 import { approvedProposals, proposalsDb } from "@/lib/proposals";
 
 // Approval publishes at once: read on each request (worker/entry.ts keeps /proposed out of the page cache).
@@ -44,7 +45,7 @@ export default async function Proposed({ searchParams }: Props) {
               {!link && p.area && <span>{p.area}</span>}
               {(!link || p.proposer) && <span>proposed by {p.proposer ?? "an anonymous visitor"}</span>}
             </div>
-            <h3><a href={`/proposed/${p.ref}`} style={{ color: "inherit", textDecoration: "none" }}>{p.title}</a></h3>
+            <h3><a href={`/proposed/${p.ref}`} style={{ color: "inherit", textDecoration: "none" }}>{plainTitle(p.title)}</a></h3>
             {link ? (
               <>
                 <p className="sub" style={{ margin: 0 }}><a href={link}>This problem is in the catalogue →</a></p>

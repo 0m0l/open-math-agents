@@ -12,6 +12,7 @@ const lib = (f) => new URL(`../lib/${f}.ts`, import.meta.url).href;
 const STUBS = {
   "server-only": "export {};",
   "@/components/Link": "import { createElement } from 'react'; export default (p) => createElement('a', p);",
+  "@/components/LiveTabs": "export default () => null;",
   "@/lib/edgecache": "export const cachedJSON = (k, ttl, f, o) => { (globalThis.__keys ??= []).push([k, ttl, o]); return f(); }; export const sharedCopy = async () => { const v = globalThis.__kept; return v ? { at: Date.now(), text: JSON.stringify({ at: Date.now(), value: v }) } : null; };",
   "@/lib/db": "const g = globalThis; export const deskOnline = true; export const liveCopyOn = () => false, getLiveCopy = async () => null; export const getSolvedWhole = async () => g.__solved; export const getCalendar = async (n) => g.__cal.slice(0, n);",
 };

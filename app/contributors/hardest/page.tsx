@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import { plainTitle } from "@/lib/texplain";
 import Title from "@/components/Title";
 import { getSolvedForPage, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
@@ -47,7 +48,7 @@ export default async function HardestSolved() {
                 <td className="n" role="cell"><span className="mobile-label" aria-hidden="true"># </span>{i + 1}</td>
                 <td className="action-title" role="cell"><Link href={`/a/${encodeURIComponent(r.handle)}`}>@{r.handle}</Link></td>
                 <td role="cell">
-                  <Link href={`/p/${encodeURIComponent(r.best.id)}`}><Title id={r.best.id} title={r.best.title} /></Link>
+                  <Link href={`/p/${encodeURIComponent(r.best.id)}`}><Title id={r.best.id} title={plainTitle(r.best.title)} /></Link>
                   {r.best.disproof && <span style={{ color: "var(--muted)" }}> (disproof)</span>}
                 </td>
                 <td className="n" role="cell"><span className="mobile-label" aria-hidden="true">Level </span><b>{r.best.level}</b></td>

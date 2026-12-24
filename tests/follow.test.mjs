@@ -145,7 +145,7 @@ test("the route: the switch, the same site, the signed session, nothing else", a
   T.calls.length = 0;
   for (const [h, status] of [[{ Origin: "https://evil.example" }, 403], [{ Origin: "null" }, 403], [{ Cookie: "" }, 401], [{ Cookie: signed.slice(0, -3) + "abc" }, 401]]) assert.equal((await post({ do: "follow", kind: "problem", id: "mo-1" }, h)).status, status);
   const noOrigin = await route.POST(new Request(site, { method: "POST", body: "do=follow&kind=problem&id=mo-1", headers: { Cookie: signed, "sec-fetch-site": "cross-site" } }));
-  assert.equal(noOrigin.headers.get("location"), "https://lefttosolve.com/account/following?error=forbidden");
+  assert.equal(noOrigin.headers.get("location"), "https://lefttosolve.com/account/following?error=forbidden#top");
   assert.equal((await post({ do: "follow", kind: "problem", id: "nope" })).status, 400);
   assert.equal((await post({ do: "other", kind: "problem", id: "mo-1" })).status, 400);
   assert.equal((await route.GET(new Request(`${site}?kind=problem&id=mo-1`))).status, 401);
@@ -197,6 +197,9 @@ test("the page says \"Nothing new\" only when everything was read", () => {
   assert.doesNotMatch(visit({ missing: [core.ACCEPTED_LIST] }), /Nothing new|shown yet/);
   assert.match(visit({ missing: ["reductions"] }, undefined, { solved: [S("X", "Ada", 1)] }), /<b>2 of 2<\/b> with something new\./);
   assert.match(visit({ missing: [] }, []), /You do not follow anything yet/);
+  const long = visit({}, [P("X"), P("Y"), H("Ada")]);
+  for (const id of ["problem-1", "problem-2", "person-1"]) assert.match(long, new RegExp(`<section id="${id}"[\\s\\S]*?action="/api/account/follow#${id}"`), "stopping leads back to the same place of the list");
+  assert.match(read("app/api/account/follow/route.ts"), /\/account\/following\$\{r\.error \? `\?error=\$\{encodeURIComponent\(r\.error\)\}#top`/, "a refusal is said at the top");
   assert.match(renderToStaticMarkup(createElement(FollowingView, { title: String, message: null, page: null })), /Your list cannot be read just now/);
 });
 
@@ -272,7 +275,7 @@ test("the button: a save that failed says so and changes nothing", async (t) => 
   void b.draw().press();
   b.sent[1].answer(401, { error: "not_signed_in" });
   await b.settle();
-  assert.deepEqual(b.went, ["/login"]);
+  assert.deepEqual(b.went, ["/login?error=not_signed_in"], "the login page says why");
 });
 
 test("a problem settled without Lean: its accepted results are its news, new until their day has passed", () => {
@@ -301,4 +304,27 @@ test("after a login asked for by Follow: back to that page, once, in this tab, a
 test("public pages hold nothing personal", () => {
   for (const p of ["app/p/[id]/page.tsx", "app/a/[handle]/page.tsx", "components/ProfileView.tsx"]) assert.ok(!/readFollow|followList|readFollowing/.test(read(p)), p);
   assert.match(read("components/FollowButton.tsx"), /if \(!document\.documentElement\.hasAttribute\("data-in"\)\) return;/, "nobody asks without a login");
+});
+
+test("a login that could not be read is told apart from no login: nobody is let in on it, and the pages say so", async () => {
+  const { sessionFromCookieValue, accountFromCookieValue } = await import("../lib/auth.ts"), { cookie: c } = await auth.newSession(process.env.SESSION_SECRET), cookie = c.split(";")[0].slice(auth.SESSION_COOKIE.length + 1);
+  const kept = T.answer;
+  try {
+    T.answer = () => { throw new Error("down"); };
+    assert.deepEqual(await sessionFromCookieValue(cookie), { me: null, unread: true });
+    assert.equal(await accountFromCookieValue(cookie), null);
+    assert.deepEqual(await sessionFromCookieValue("forged.cookie"), { me: null, unread: false }, "a cookie that is not ours is no login, whatever the database does");
+    assert.deepEqual(await sessionFromCookieValue(undefined), { me: null, unread: false });
+    T.answer = () => ({ error: "no_session" });
+    assert.deepEqual(await sessionFromCookieValue(cookie), { me: null, unread: false });
+    T.answer = () => ({ account: "a1", identities: [] });
+    const r = await sessionFromCookieValue(cookie);
+    assert.deepEqual([r.me.account, r.unread], [{ account: "a1", identities: [] }, false]);
+  } finally { T.answer = kept; }
+  const login = read("app/login/page.tsx");
+  assert.match(login, /unread \? "Temporarily unavailable"[\s\S]*\{unread && <p[^>]*\{\.\.\.tx\(UNREAD\)\}[\s\S]*\{me \|\| unread \? \(\s*<div className="login-providers"><a className="login-btn" href="\/account"/, "not Log in, and no login button");
+  assert.match(login, /err === "unread" \? null : err === "not_signed_in" \? me \|\| unread \? LOST : ENDED/, "opened again once it can be read, it says nothing of an outage; a form that was not taken is said");
+  for (const p of ["app/account/export", "app/api/account/lang"]) assert.match(read(`${p}/route.ts`), /sessionFromCookies[\s\S]*unread \? [\s\S]*503/, "an outage is no 401");
+  assert.match(login, /\{!unread && <SignedIn on=\{Boolean\(me\)\} \/>\}/, "the header keeps what it knew");
+  for (const p of ["work", "following"]) assert.match(read(`app/account/${p}/page.tsx`), /if \(!me\) redirect\(unread \? "\/login\?error=unread" : "\/login"\);/);
 });

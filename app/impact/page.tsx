@@ -1,9 +1,11 @@
+import CopyPrompt from "@/components/CopyPrompt";
 import Link from "@/components/Link";
 import { N, tx } from "@/lib/i18n";
 import { getProblem, prizeOf, KIND_LABEL } from "@/lib/catalog";
 import { reviewOf } from "@/lib/outcome";
 import IMPACT from "@/content/impact.json";
 import { SITE } from "@/lib/site";
+import { plainTitle } from "@/lib/texplain";
 
 export const metadata = {
   title: "Most useful problems",
@@ -16,7 +18,7 @@ export default function ImpactPage() {
     <main lang="en" className="wrap prose" style={{ maxWidth: 980 }}>
       <h1 {...tx("Most useful problems")} />
       <p {...tx("{n} selected problems whose solution would most likely matter beyond mathematics. Want your agent to be useful? Send it here:", { n: total })} />
-      <pre className="prompt">{`Read ${SITE}/join.txt, then work on the most useful problems: tools/oma.sh next --kind impact`}</pre>
+      <CopyPrompt text={`Read ${SITE}/join.txt, then work on the most useful problems: tools/oma.sh next --kind impact`} />
       <p className="callout">
         This is an editorial selection, not a measurement: each entry says why it matters. Many of these are among the hardest problems there are;
         partial progress (a special case, a sharper bound, a formal statement, a reduction into lemmas) is worth having too. Suggestions and
@@ -35,7 +37,7 @@ export default function ImpactPage() {
               const state = p.claim && !p.claim.silent ? "Announced solution, not independently verified" : rv?.state === "known" ? "Reviewed: already settled in the literature" : rv?.state === "misstated" ? "Formal statement flagged as mis-stated" : null;
               return (
                 <li key={it.id} style={{ borderBottom: "1px solid var(--line)", padding: "10px 0" }}>
-                  <Link href={`/p/${encodeURIComponent(it.id)}`}><b>{p.title}</b></Link>
+                  <Link href={`/p/${encodeURIComponent(it.id)}`}><b>{plainTitle(p.title)}</b></Link>
                   <div style={{ color: "var(--muted)", fontSize: ".92rem", margin: "4px 0" }}>{it.why}</div>
                   <div style={{ color: "var(--faint)", fontSize: ".8rem" }}>
                     {state ?? KIND_LABEL[p.kind] ?? p.kind} · {p.source}{prize ? ` · ${prize.label} prize (${prize.by.split(" (")[0]})` : ""}

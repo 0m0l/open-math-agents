@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import FollowingView from "@/components/FollowingView";
 import SignedIn from "@/components/SignedIn";
-import { accountFromCookieValue } from "@/lib/auth";
+import { sessionFromCookieValue } from "@/lib/auth";
 import { SESSION_COOKIE } from "@/lib/authcore";
 import { followEnabled } from "@/lib/follow";
 import { isFollowError, notSaved } from "@/lib/followcore";
@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: "Following", robots: { index: false, 
 /** What the signed-in person follows. The session says whose list it is; nothing in the address does. */
 export default async function Following({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
   if (!followEnabled()) notFound();
-  const me = await accountFromCookieValue((await cookies()).get(SESSION_COOKIE)?.value);
-  if (!me) redirect("/login");
+  const { me, unread } = await sessionFromCookieValue((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!me) redirect(unread ? "/login?error=unread" : "/login");
   const { error } = await searchParams;
   return <><SignedIn on /><FollowingView page={await readFollowing(me.idHash)} title={followTitle} message={isFollowError(error) ? notSaved(error) : null} /></>;
 }

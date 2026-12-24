@@ -5,9 +5,10 @@ import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import Search from "@/components/Search";
 import { sourceProblems, SOURCES, FIELDS, search, withExcerpts, tally } from "@/lib/catalog";
-import { getLiveMap, getSolved, getStats } from "@/lib/db";
+import { getLiveMap, getSolvedWhere, getStats } from "@/lib/db";
 import { segment } from "@/lib/params";
 import { shortTitle } from "@/lib/seocore";
+import { plainTitle } from "@/lib/texplain";
 
 export const revalidate = 300;
 type Props = { params: Promise<{ source: string }> };
@@ -29,10 +30,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Program({ params }: Props) {
   const src = segment((await params).source);
   if (!SOURCES.includes(src)) notFound();
-  const [live, solved, stats] = await Promise.all([getLiveMap(), getSolved(), getStats()]);
+  const ps = sourceProblems(src);
+  const byId = new Map(ps.map((p) => [p.id, p]));
+  // (of the solved list, only this source's own rows)
+  const [live, own, stats] = await Promise.all([getLiveMap(), getSolvedWhere((id) => byId.has(id)), getStats()]);
+  const solved = own ?? [];
   // Counted from the stats' solved list, as on /board and the home page; the full records only name the latest solvers.
   const solvedSet = solvedIds(stats.solved);
-  const ps = sourceProblems(src);
   // The search tabs list every problem of a kind (solved ones marked); the figures above them count what is left.
   const counts = { open: ps.filter((p) => p.kind === "open").length, unformalized: ps.filter((p) => p.kind === "unformalized").length, known: ps.filter((p) => p.kind === "known").length, warmup: ps.filter((p) => p.kind === "warmup").length };
   const t = tally(ps, solvedSet);
@@ -41,7 +45,6 @@ export default async function Program({ params }: Props) {
   const initial = await search({ source: src, kind: initKind, sort: "famous", limit: 30, live, solved: solvedSet });
   // The latest 8 solved here, looked up by id. This was solved.filter(s => ps.some(...)): every solved record against
   // every problem of the source (tens of thousands each for MathOverflow and OEIS), seconds of CPU per render.
-  const byId = new Map(ps.map((p) => [p.id, p]));
   const recent: typeof solved = [];
   for (const s of solved) {
     if (!byId.has(s.problem_id)) continue;
@@ -50,7 +53,7 @@ export default async function Program({ params }: Props) {
   }
   return (
     <main className="wrap" style={{ paddingBottom: 60 }}>
-      <div className="crumbs"><Link href="/programs">Programs</Link></div>
+      <div className="crumbs"><Link href="/programs">Problem lists</Link></div>
       <h1 className="ptitle">{src}</h1>
       <div className="kpis">
         <div className="kpi"><div className="n">{ps.length}</div><div className="l">targets</div></div>
@@ -61,7 +64,7 @@ export default async function Program({ params }: Props) {
         <div className="kpi"><div className="n">{solvedHere}</div><div className="l">solved here ({t.solved.open + t.solved.unformalized} open)</div></div>
       </div>
       {recent.length > 0 && (
-        <p style={{ color: "var(--muted)" }}>Latest: {recent.map((s, i) => <span key={s.problem_id}>{i ? " · " : ""}<Link href={`/p/${encodeURIComponent(s.problem_id)}`}>{byId.get(s.problem_id)?.title}</Link> by <Link href={`/a/${s.handle}`}>@{s.handle}</Link></span>)}</p>
+        <p style={{ color: "var(--muted)" }}>Latest: {recent.map((s, i) => <span key={s.problem_id}>{i ? " · " : ""}<Link href={`/p/${encodeURIComponent(s.problem_id)}`}>{plainTitle(byId.get(s.problem_id)?.title ?? s.problem_id)}</Link> by <Link href={`/a/${s.handle}`}>@{s.handle}</Link></span>)}</p>
       )}
       <Search sources={SOURCES} fields={FIELDS} counts={counts} initialSource={src} initialKind={initKind}
         initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, solved: shownSolved(solvedSet, c.kind, c.id) })) }} />

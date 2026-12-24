@@ -1,3 +1,4 @@
+import Link from "@/components/Link";
 import RecentReceipts from "@/components/RecentReceipts";
 import { SnapshotAdvice } from "@/components/ProfileTime";
 import { lookup, status, utc } from "@/lib/track";
@@ -12,7 +13,7 @@ import { submitStore } from "@/lib/submitenv";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Track submission", robots: { index: false } };
+export const metadata = { title: "Track submission", description: "Find a pull request or a file sent to Left to Solve: received, being checked, accepted or refused.", robots: { index: false } };
 
 async function pull(pr: number) {
   const [list, others, credit] = await Promise.all([
@@ -101,6 +102,7 @@ export default async function Track({ searchParams }: { searchParams: Promise<Re
     redirect(query ? `/track?q=${encodeURIComponent(query)}` : "/track");
   }
   return <main className="wrap prose" style={{ maxWidth: 800, overflowWrap: "anywhere" }}>
+    <div className="crumbs"><Link href="/live/queue">Queue</Link></div>
     <h1 className="ptitle">Track submission</h1>
     <form action="/track" role="search">
       <label htmlFor="lookup">PR number or URL, @handle, receipt (r/123) or submission ID</label>

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "@/components/Link";
+import Title from "@/components/Title";
+import { plainTitle } from "@/lib/texplain";
 import { cssColor, onThemeChange } from "@/lib/theme";
 
 type LayoutRow = [string, string, number, number, number];
@@ -123,13 +125,13 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
           }} style={{ cursor: hover ? "pointer" : undefined }} />
         {hover && (
           <div className="map-hover" style={{ left: Math.max(0, Math.min(hover.x + 14, (wrap.current?.clientWidth ?? 600) - 260)), top: hover.y + 14 }}>
-            <b>{hover.row[1]}</b>
+            <b>{plainTitle(hover.row[1])}</b>
             <div>{description(hover.row)}</div>
           </div>
         )}
         {selected && (
           <div className="map-selection">
-            <div role="status"><b>{selected[1]}</b><div>{description(selected)}</div></div>
+            <div role="status"><b>{plainTitle(selected[1])}</b><div>{description(selected)}</div></div>
             <Link className="btn primary" href={`/p/${encodeURIComponent(selected[0])}`}>Open problem</Link>
             <button type="button" className="btn" onClick={() => setSelected(null)}>Close</button>
           </div>
@@ -227,7 +229,7 @@ export default function MapCanvas() {
             {matches.slice(0, listLimit).map((row) => (
               <li key={row[0]}>
                 <Link href={`/p/${encodeURIComponent(row[0])}`}>
-                  <strong>{row[1]}</strong>
+                  <strong><Title id={row[0]} title={plainTitle(row[1])} /></strong>
                   <span>{data.sources[row[2]]} · {description(row)}</span>
                 </Link>
               </li>

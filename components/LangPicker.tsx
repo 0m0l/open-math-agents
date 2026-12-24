@@ -2,7 +2,7 @@ import { LANGS_ENABLED } from "@/lib/flags";
 import { LANGS, N, ta, tas, tx } from "@/lib/i18n";
 
 /**
- * The choice of a language for anyone, signed in or not: in the header, in the phone's menu and in the footer. The same bytes on
+ * The choice of a language for anyone, signed in or not: in the header and in the footer. The same bytes on
  * every page for everyone; components/LangSync.tsx answers the clicks and marks the language in use. Each language is
  * written in itself, never translated.
  */
@@ -14,7 +14,7 @@ export default function LangChoice() {
   );
 }
 
-/** The globe of the header. On phones (640 px and less) the choice is in the menu (LangGroup). */
+/** The globe of the header. */
 export function LangMenu() {
   if (!LANGS_ENABLED) return null;
   return (
@@ -27,8 +27,4 @@ export function LangMenu() {
       <div className="menu"><LangChoice /></div>
     </details>
   );
-}
-
-export function LangGroup() {
-  return LANGS_ENABLED ? <div className="mobile-menu-group lang-group"><p {...tx("Language")} /><LangChoice /></div> : null;
 }

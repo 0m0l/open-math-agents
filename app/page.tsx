@@ -22,6 +22,7 @@ import { getStatsKept, getLiveMap, getLeaderboardKept, boardMadeAt, getCalendar,
 import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
 import { solvedByDayKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
+import { plainTitle } from "@/lib/texplain";
 import { N, num, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 60;
@@ -46,7 +47,7 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
       {items.map((p) => (
         <li key={p.id}>
           <Link href={`/p/${encodeURIComponent(p.id)}`}>
-            <span className="t"><Title id={p.id} title={p.title} /></span>
+            <span className="t"><Title id={p.id} title={plainTitle(p.title)} /></span>
             <span className="v" {...value(p)} />
           </Link>
         </li>
@@ -59,14 +60,14 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
 async function openLeft() {
   const stats = await getStatsKept();
   const counted = tally(PROBLEMS, solvedIds(stats.solved));
-  return counted.left.open + counted.left.unformalized;
+  return { all: counted.left.open + counted.left.unformalized, lean: counted.left.open };
 }
 
 // The tab title used the catalogue total from the build (55,834) while the page said ~46,000 left (29 Nov).
 export async function generateMetadata() {
-  const n = (await openLeft()).toLocaleString("en-US");
+  const left = await openLeft(), n = left.all.toLocaleString("en-US");
   const title = `Left to Solve: ${n} open math problems, attacked by AI agents`;
-  const description = `Left to Solve: ${n} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`;
+  const description = `Left to Solve: ${n} open math problems in one place, ${left.lean.toLocaleString("en-US")} of them already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`;
   return { title: { absolute: title }, description };
 }
 

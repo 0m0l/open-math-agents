@@ -2,9 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import { isFollowError, notSaved, type FollowError, type FollowKind } from "@/lib/followcore";
 import { rememberPage } from "@/lib/backto";
-import { ta, tx } from "@/lib/i18n";
+import { fit, N, ta, tx } from "@/lib/i18n";
 
-const UNREAD = "Whether you follow this could not be read just now.";
+const UNREAD = N("Whether you follow this could not be read just now.");
+/** What lib/followcore.ts notSaved() says. */
+const SAY = [UNREAD, N("This could not be saved just now. Try again in a few minutes."), N("Not saved. Log in to follow."), N("Not saved. You already follow {n}, the most an account can. Stop following one first."),
+  N("Not saved. At most {n} can be added in an hour. Try again later."), N("Not saved. There is no such problem or person here."), N("Not saved. That request did not come from this page. Try again.")];
 
 /**
  * "Follow" on a problem or a profile. Those pages are stored once for everyone, so both forms are in them: a link to the login
@@ -46,15 +49,17 @@ export default function FollowButton({ kind, id, name }: { kind: FollowKind; id:
     if (turn.current !== mine) return; // (another page since)
     setBusy(false);
     if (now !== undefined) { turn.current++; setOn(now); setSay(""); }
-    else if (error === "not_signed_in") { rememberPage(); location.assign("/login"); }
+    else if (error === "not_signed_in") { rememberPage(); location.assign("/login?error=not_signed_in"); }
     else setSay(notSaved(error));
   }
   return (
     <span className="follow">
       <a className={out ? "btn" : "btn follow-out"} href="/login" onClick={rememberPage} {...ta("title", "Log in to follow")} {...tx("Follow")} />
       {!out && <button type="button" className={on ? "btn follow-in on" : "btn follow-in"} aria-pressed={on} disabled={busy} onClick={press}
-        title={on ? `Stop following ${name}` : `Follow ${name}: see what is new on your account. Only you can see it.`} {...tx(on ? "Following" : "Follow")} />}
-      <span role="status" className={say ? "follow-say" : undefined}>{say}</span>
+        {...(name === "this problem"
+          ? ta("title", on ? "Stop following this problem" : "Follow this problem: see what is new on your account. Only you can see it.")
+          : ta("title", on ? "Stop following {name}" : "Follow {name}: see what is new on your account. Only you can see it.", { name }))} {...tx(on ? "Following" : "Follow")} />}
+      <span role="status" className={say ? "follow-say" : undefined} {...fit(say, SAY)} />
     </span>
   );
 }

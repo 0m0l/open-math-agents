@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { tx } from "@/lib/i18n";
 import DocList from "@/components/DocList";
 import MathTitle from "@/components/MathTitle";
@@ -18,6 +19,7 @@ export default function Papers() {
   return (
     <main lang="en" className="wrap prose">
       <h1 {...tx("Papers")} />
+      <PageTabs of="Papers" at="/papers" />
       <p>
         <span {...tx("A Lean proof convinces a computer; a paper explains it to a person. Machine-checked results are only half of the work: the community needs expositions that say what was proved, why it is true and how it fits the literature.")} /> <Link href="/papers/how" {...tx("How write-ups are made →")} />
       </p>

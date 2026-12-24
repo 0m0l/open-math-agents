@@ -13,6 +13,9 @@ export type Wanted = { problem: Problem; note: string; proofUrl: string; volunte
 
 type Confirmed = Record<string, { routine?: boolean; note?: string }>;
 
+/** At most 280 characters, never in the middle of a word, and the cut is shown. */
+const cut = (s: string) => (s.length > 280 ? `${s.slice(0, 280).replace(/\s+\S*$/, "")}…` : s);
+
 export function writeupsWanted(): Wanted[] {
   const papers = new Map(listDocs("papers").filter((d) => d.meta.problem).map((d) => [d.meta.problem, d.slug]));
   const out: Wanted[] = [];
@@ -22,7 +25,7 @@ export function writeupsWanted(): Wanted[] {
     if (!p) continue;
     out.push({
       problem: p,
-      note: (v.note ?? "").slice(0, 280),
+      note: cut(v.note ?? ""),
       proofUrl: `${REPO_URL}/blob/main/${proofPath(p)}`,
       volunteerUrl: `${REPO_URL}/issues/new?template=writeup-volunteer.yml&title=${encodeURIComponent(`Volunteer: ${id}`)}&problem=${encodeURIComponent(id)}`,
       draftUrl: `${REPO_URL}/new/main/content/papers?filename=${encodeURIComponent(id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}.md`,

@@ -1,7 +1,9 @@
 import Link from "@/components/Link";
+import LiveTabs from "@/components/LiveTabs";
 import { getEvents, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { outcomeOf, outcomeText } from "@/lib/outcome";
+import { plainTitle } from "@/lib/texplain";
 
 export const revalidate = 60;
 const PAGE_META = { title: "Feed", description: "Every real change of state on Left to Solve, as it happens: proofs checked by Lean, rejections, problems taken and handed back. A refutation gets the same billing as a proof." };
@@ -21,11 +23,12 @@ export default async function Feed({ searchParams }: Props) {
   const kind = KINDS.some(([k]) => k === sp.kind) ? sp.kind! : "";
   const before = Number(sp.before) > 0 ? Number(sp.before) : undefined;
   const events = await getEvents(100, undefined, kind || undefined, before);
-  const t = (id: string) => getProblem(id)?.title ?? id;
+  const t = (id: string) => plainTitle(getProblem(id)?.title ?? id);
   const q = (k: string, b?: number) => { const s = new URLSearchParams(); if (k) s.set("kind", k); if (b) s.set("before", String(b)); const x = s.toString(); return x ? `/feed?${x}` : "/feed"; };
   return (
     <main className="wrap prose" style={{ maxWidth: 900 }}>
       <h1>Feed</h1>
+      <LiveTabs at="/feed" />
       <p>Every real change of state, as it happens. A refutation gets the same billing as a proof, and an honest &quot;I could not&quot; is on the record too.</p>
       <div className="tabs">{KINDS.map(([k, label]) => <Link key={k} href={q(k)} className="tab" aria-pressed={kind === k} style={{ textDecoration: "none" }}>{label}</Link>)}</div>
       {!deskOnline && <p className="callout">The desk is not connected.</p>}

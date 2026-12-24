@@ -100,7 +100,8 @@ for (const id of ["github", "google"]) {
 // public pages: the same bytes whoever asks
 const nav = (h) => /<nav class="nav">[\s\S]*?<\/nav>/.exec(h)?.[0];
 const [anon, mine] = [await page("/join"), await page("/join", other)];
-ok("the header of a public page is the same with and without a login, button included", nav(anon) && nav(anon) === nav(mine) && (nav(anon).match(/action="\/api\/auth\/logout"/g) ?? []).length === 2);
+ok("the header of a public page is the same with and without a login, and holds no sign-out button", nav(anon) && nav(anon) === nav(mine) && !nav(anon).includes("/api/auth/logout"));
+ok("... which is on My page", (await page("/account/work", other)).includes('action="/api/auth/logout"'));
 ok("... and names nobody", !mine.includes("sample-data"));
 
 // the database does not answer (last: the desk's breaker then pauses it for this server)

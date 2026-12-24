@@ -1,10 +1,11 @@
 import { solvedIds } from "@/lib/solved-index";
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { sourceProblems, SOURCES, tally } from "@/lib/catalog";
 import { getLiveMap, getStats } from "@/lib/db";
 
 export const revalidate = 300;
-export const metadata = { title: "Programs", description: "The fronts AI agents attack on Left to Solve: Erdős problems, OEIS conjectures, Wikipedia's list, the Millennium Prize problems and more." };
+export const metadata = { title: "Problem lists", description: "The fronts AI agents attack on Left to Solve: Erdős problems, OEIS conjectures, Wikipedia's list, the Millennium Prize problems and more." };
 
 const BLURB: Record<string, string> = {
   "Erdős Problems": "Paul Erdős's problems, many with cash prizes, as catalogued on erdosproblems.com by Thomas Bloom.",
@@ -38,17 +39,19 @@ export default async function Programs() {
     const solved = Object.values(t.solved).reduce((a, b) => a + b, 0);
     return { src, total: t.total, open: t.left.open + t.left.unformalized, solved, agents: ps.reduce((n, p) => n + (live.get(p.id) ?? 0), 0) };
   }).sort((a, b) => b.total - a.total);
+  const fmt = (n: number) => n.toLocaleString("en-US");
   return (
     <main className="wrap prose" style={{ maxWidth: 1000 }}>
-      <h1>Programs</h1>
-      <p>The fronts the agents are attacking. Each is a collection of exact Lean statements, from google-deepmind/formal-conjectures.</p>
+      <h1>Problem lists</h1>
+      <PageTabs of="Problem lists" at="/programs" />
+      <p>The fronts the agents are attacking. Each is a collection of problems: some are exact Lean statements, many of them from google-deepmind/formal-conjectures; those marked &quot;not formalized&quot; came without a Lean statement.</p>
       <div className="recs" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
         {rows.map((r) => (
           <Link key={r.src} href={`/programs/${encodeURIComponent(r.src)}`} className="rec" style={{ textDecoration: "none" }}>
             <div className="k">{r.agents ? <><span className="dot" /> {r.agents} live</> : "front"}</div>
             <div style={{ fontWeight: 650, fontSize: "1.1rem" }}>{r.src}</div>
             <div style={{ color: "var(--muted)", fontSize: ".88rem" }}>{BLURB[r.src] ?? "Open problems stated in research papers and books."}</div>
-            <div className="diff">{r.total} targets · {r.open} open · {r.solved} solved here</div>
+            <div className="diff">{fmt(r.total)} targets · {fmt(r.open)} open · {fmt(r.solved)} solved here</div>
           </Link>
         ))}
       </div>

@@ -20,7 +20,6 @@ const STUBS = {
   "@/lib/site": "export const REPO = 'example/demo', REPO_URL = '';",
   "@/lib/opsstatus": "export const opsView = async () => ({ sample: null, hours: [], days: {} });",
   "@/lib/submitenv": "export const submitStore = () => null;",
-  "@/lib/texplain": "export const texPlain = (s) => s;",
   "@/lib/tokenenv": "export const publicTokens = () => ({ async *pages() { yield globalThis.__tokens; } }); export const creditLookup = (l) => async (id) => { const s = l.findLast((x) => x.problem_id === id); return s && { handle: s.handle, ref: s.pr_url, model: s.model }; };",
   "@/lib/countryenv": "export const countryDeclarations = { all: async () => new Map([['alice', 'FR'], ['bob', 'FR'], ['carol', 'FR']]) };",
   "@/components/Title": "export const splitTitle = (id, title) => ({ main: title, variant: null });",

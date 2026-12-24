@@ -1,6 +1,6 @@
 /**
- * Signing out (components/SignOut.tsx, app/api/auth/logout). ACCOUNT_SIGNOUT = "1" puts the button in the header and at the top of
- * the pages of a signed-in person, ends on a page that says so, and lets the next login choose another account. Unset or "0":
+ * Signing out (components/SignOut.tsx, app/api/auth/logout). ACCOUNT_SIGNOUT = "1" puts the button at the top of "My page"
+ * (not in the header: components/Nav.tsx), ends on a page that says so, and lets the next login choose another account. Unset or "0":
  * as before, "Log out" at the end of /account only. No imports, so tests/signout.test.mjs runs it as is.
  */
 export const signOutOn = () => process.env.ACCOUNT_SIGNOUT === "1";

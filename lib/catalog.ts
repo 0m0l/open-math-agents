@@ -509,14 +509,14 @@ export async function search(query: Query) {
 }
 
 export { texPlain } from "@/lib/texplain";
-import { texPlain } from "@/lib/texplain";
+import { plainTitle, texPlain } from "@/lib/texplain";
 
 /** Compact card shape sent to the browser. The excerpt comes from D1 (see withExcerpts). */
 export function toCard(p: Problem, excerpt = "") {
   return {
     claimed: Boolean(p.claim),
     id: p.id,
-    title: texPlain(p.title),
+    title: p.title.includes("\\") ? plainTitle(p.title) : texPlain(p.title),
     source: p.source,
     kind: p.kind,
     fields: p.fields,

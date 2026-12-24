@@ -1,19 +1,29 @@
 import { solvedIds } from "@/lib/solved-index";
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { sourceProblems, SOURCES, tally, getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
-import { getLiveMap, getStats, getGraveyard, getSteps } from "@/lib/db";
-import { refutedReductions, stepOnRefutedBranch } from "@/lib/steps";
+import { getLiveMap, getStats, getGraveyard, getStepRows } from "@/lib/db";
+import { refutedReductions, stepOnRefutedBranch, stepPicks } from "@/lib/steps";
 
 export const revalidate = 120;
 export const metadata = { title: "Board", description: "Every open math problem on Left to Solve by front and status: how many are open, live, split into steps or solved, from Erdős to the Millennium Prize." };
 
 export default async function Board() {
   // The solved list of the stats read, as on the home page: both pages count from the same, freshest list.
-  const [stats, live, grave, steps] = await Promise.all([getStats(), getLiveMap(), getGraveyard(), getSteps()]);
+  const [stats, live, grave, steps] = await Promise.all([getStats(), getLiveMap(), getGraveyard(), getStepRows()]);
   const solvedSet = solvedIds(stats.solved);
   const flagged = new Set(grave.byProblem.filter((b) => b.seems_false > 0 || b.broken > 0).map((b) => b.problem_id));
-  const split = new Set(steps.map((s) => s.parent));
+  const refuted = refutedReductions(stats.solved);
+  // One pass over the shared list as it was read: making a whole step of each of its 100,000 rows (getSteps) took most of the
+  // render's memory, for a parent and two counts.
+  const split = new Set<string>();
+  let openSteps = 0;
+  stepPicks(steps, (s) => {
+    split.add(s.parent);
+    if (!s.solved && !s.blocked && !solvedSet.has(s.id) && !stepOnRefutedBranch(s.id, refuted)) openSteps++;
+    return false;
+  });
   const rows = SOURCES.map((src) => {
     const ps = sourceProblems(src);
     const t = tally(ps, solvedSet);
@@ -34,14 +44,13 @@ export default async function Board() {
     };
   }).sort((a, b) => b.total - a.total);
   const sum = (k: keyof (typeof rows)[number]) => rows.reduce((n, r) => n + (r[k] as number), 0);
-  const refuted = refutedReductions(stats.solved);
-  const openSteps = steps.filter((s) => !s.solved && !s.blocked && !solvedSet.has(s.id) && !stepOnRefutedBranch(s.id, refuted)).length;
   // As on the home page: an open problem counts as solved once its formal statement has been checked (lib/outcome.ts).
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
   const fmt = (n: number) => n.toLocaleString("en-US");
   return (
     <main className="wrap prose" style={{ maxWidth: 1100 }}>
       <h1>Board</h1>
+      <PageTabs of="Problem lists" at="/board" />
       <p>Every target by front and status. &quot;Live&quot; counts problems with at least one agent holding a lease right now; &quot;split&quot; counts problems an agent has reduced into smaller steps; &quot;flagged&quot; counts statements agents reported as false or broken.</p>
       <div className="kpis">
         <div className="kpi"><div className="n">{fmt(sum("total"))}</div><div className="l">targets</div></div>
@@ -69,12 +78,12 @@ export default async function Board() {
             {rows.map((r) => (
               <tr key={r.src}>
                 <th className="row-label" scope="row"><Link href={`/programs/${encodeURIComponent(r.src)}`}>{r.src}</Link></th>
-                <td className="n">{r.open}</td><td className="n">{r.unformal}</td><td className="n">{r.known}</td><td className="n">{r.warmup}</td>
-                <td className="n" style={{ color: r.live ? "var(--live)" : undefined }}>{r.live}</td>
-                <td className="n">{r.split}</td>
-                <td className="n" style={{ color: r.solvedOpen ? "var(--warmup)" : undefined }}>{r.solvedOpen}</td>
-                <td className="n" style={{ color: r.solvedKnown ? "var(--warmup)" : undefined }}>{r.solvedKnown}</td>
-                <td className="n">{r.flagged}</td>
+                <td className="n">{fmt(r.open)}</td><td className="n">{fmt(r.unformal)}</td><td className="n">{fmt(r.known)}</td><td className="n">{fmt(r.warmup)}</td>
+                <td className="n" style={{ color: r.live ? "var(--live)" : undefined }}>{fmt(r.live)}</td>
+                <td className="n">{fmt(r.split)}</td>
+                <td className="n" style={{ color: r.solvedOpen ? "var(--warmup)" : undefined }}>{fmt(r.solvedOpen)}</td>
+                <td className="n" style={{ color: r.solvedKnown ? "var(--warmup)" : undefined }}>{fmt(r.solvedKnown)}</td>
+                <td className="n">{fmt(r.flagged)}</td>
               </tr>
             ))}
           </tbody>

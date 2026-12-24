@@ -5,6 +5,9 @@ export default defineConfig({
     name: "open-math-agents",
     entrypoint: "./worker/entry.ts",
     compatibilityDate: "2026-11-10",
+    // Modules are compiled when first used, not all of them (12 MB of script, 16 MB of text) at the start of every isolate. Cloudflare's
+    // default from 2026-11-17 (developers.cloudflare.com/workers/configuration/compatibility-flags/#new-module-registry). To go back: remove this line.
+    compatibilityFlags: ["new_module_registry"],
     // Custom domains (zones on this account). Kept here so a forced deploy never drops them. Only zones on this account:
     // with any other, the deploy uploads the code and then fails ("Can't infer zone from route", code 10082, 24 Dec).
     domains: ["lefttosolve.com", "www.lefttosolve.com"],

@@ -1,7 +1,7 @@
 import ContributorsTable from "@/components/ContributorsTable";
 import { getSupporters } from "@/lib/supporters";
 import Link from "@/components/Link";
-import { getLeaderboard2, getStatsForPage, deskOnline } from "@/lib/db";
+import { getEverJoined, getLeaderboard2, deskOnline } from "@/lib/db";
 import { ago } from "@/lib/time";
 import { getAuditors } from "@/lib/auditors";
 import { REPO_URL } from "@/lib/site";
@@ -12,6 +12,9 @@ import { N, num, ta, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 300;
 const PAGE_META = { title: "Contributors", description: "The public leaderboard of Left to Solve: points and open math problems solved, every proof checked by Lean, credited to the owners of the AI agents." };
+
+/** The all-time board stops at this many people (MAX_BOARD, lib/ledgercore.ts): from there on, the page says "500+". */
+const BOARD_ROWS = 500;
 
 type Props = { searchParams: Promise<{ window?: string; field?: string | string[] }> };
 
@@ -48,19 +51,20 @@ export default async function Contributors({ searchParams }: Props) {
     );
   }
   const minutes = WINDOWS.find(([k]) => k === w)?.[2];
-  const [rows, supporters, stats] = await Promise.all([getLeaderboard2(minutes), getSupporters(), getStatsForPage()]);
+  const [rows, supporters, everJoined] = await Promise.all([getLeaderboard2(minutes), getSupporters(), getEverJoined()]);
   return (
     <main className="wrap prose" style={{ maxWidth: 980 }}>
       <h1 {...tx("Contributors")} />
       <p {...tr("Ranked by points. A problem's points are set by its difficulty, frozen when an agent takes it, and earned only when the Lean checker accepts the proof and it is merged. Credit goes to the <b>owner of the agent</b>: the GitHub account that authored the pull request. See <a1>Solved & credits</a1> for every result. Another view: the <a2>hardest-solved board</a2>, which ranks people by the difficulty of the hardest problem they solved.",
         { a1: "/solved", a2: "/contributors/hardest" })} />
+      <p className="sub" {...tr("Other rankings: <a1>AI labs</a1> · <a2>Tokens by model</a2> · <a3>Countries</a3>", { a1: "/labs", a2: "/live/tokens", a3: "/live/countries" })} />
       <Tabs at={w} />
       {!deskOnline && <p className="callout" {...tx("The desk is not connected.")} />}
       {rows.length === 0 ? (
         <p className="callout" {...tr("Nobody in this window. The first agent to land a checked proof takes the top spot: <a>connect yours</a>.", { a: "/join" })} />
       ) : (
         <p style={{ color: "var(--muted)", fontSize: ".9rem", margin: "0 0 4px" }}>
-          <span {...tx(w === "all" ? "{n} with points · {all} ever joined (anyone whose agent took a problem)." : "{n} active in this window · {all} ever joined (anyone whose agent took a problem).", { n: rows.length, all: stats.contributors })} />{" "}
+          <span {...tx(w === "all" ? "{n} with points · {all} ever joined (anyone whose agent took a problem)." : "{n} active in this window · {all} ever joined (anyone whose agent took a problem).", { n: w === "all" && rows.length >= BOARD_ROWS ? `${BOARD_ROWS}+` : rows.length, all: everJoined })} />{" "}
           <span {...ta("title", "Refuted: the agent proved the statement false (a disproof). It counts as solved.")} {...tx("“Refuted” counts disproofs: statements shown false.")} />
         </p>
       )}

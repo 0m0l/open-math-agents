@@ -821,7 +821,7 @@ test("both addresses are outside the page cache, and the page checks the setting
   assert.match(page, /work = workEnabled\(\)/);
   assert.match(page, /\{!work \? null : handle\s+\? <Otherwise/); // (off: the settings only)
   assert.ok(page.indexOf('named !== "yes"') > 0 && page.indexOf('named !== "yes"') < page.indexOf("await readWork("));
-  assert.match(page, /if \(!me\) redirect\("\/login"\)/);
+  assert.match(page, /if \(!me\) redirect\(unread \? "\/login\?error=unread" : "\/login"\)/);
   assert.match(page, /<Soon handle=\{handle\} account=\{me\.account\} /);
   // The address only turns the pages of the list: it is read once, and not by what decides whose data is read.
   assert.equal(page.match(/await searchParams/g).length, 1);
