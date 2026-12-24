@@ -1,0 +1,339 @@
+import OMAReductions.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1
+
+/-! Normalize the matching at the column double point q13 under row shifts
+preserving both the anchored cycle on q23 and the opposite shift ![2, 3, 0, 1] on q01. -/
+namespace OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H4_R1
+
+open Finset
+
+private abbrev F := Fin 4
+private abbrev L := F ⊕ F
+private abbrev Q := {e : F × F // e.1 < e.2}
+private abbrev P := ((F × F) ⊕ (Unit ⊕ (Q ⊕ ((F × Fin 6) ⊕ (F × F))))) ⊕ Fin 48
+private abbrev Line := L ⊕ Fin 72
+private abbrev Inc := Line → P → Bool
+
+private def g (a b : F) : P := .inl (.inl (a, b))
+private def quad : P := .inl (.inr (.inl ()))
+private def q (e : Q) : P := .inl (.inr (.inr (.inl e)))
+private def q01 : P := q ⟨(0, 1), by decide⟩
+private def q13 : P := q ⟨(1, 3), by decide⟩
+private def q23 : P := q ⟨(2, 3), by decide⟩
+private def rv (b : F) (i : Fin 6) : P := .inl (.inr (.inr (.inr (.inl (b, i)))))
+private def cv (b : F) (i : F) : P := .inl (.inr (.inr (.inr (.inr (b, i)))))
+private def r (a : F) : Line := .inl (.inl a)
+private def c (a : F) : Line := .inl (.inr a)
+private def m (i : Fin 72) : Line := .inr i
+private def first (a : F) : Fin 72 := ⟨a.val, by omega⟩
+
+private def U : Finset P := univ.filter fun p => ∃ a b : F, p = g a b
+private def A (M : Inc) (p : P) := (univ.filter fun l : L => M (.inl l) p = true).card
+private def B (M : Inc) (p : P) := (univ.filter fun l : Fin 72 => M (m l) p = true).card
+
+private def Counterexample (M : Inc) (extra : Inc → Prop) : Prop :=
+    (∀ l, (univ.filter fun p => M l p = true).card = 11) ∧
+    (∀ b : Fin 72, (U.filter fun p => M (m b) p = true).card = 2) ∧
+    (∀ p ∈ U, A M p = 2 ∧ B M p = 9) ∧
+    (∀ p ∉ U, 2 * A M p + B M p = 8) ∧
+    (∀ l k, l ≠ k → ∃! p, M l p = true ∧ M k p = true) ∧
+    (∀ p t, p ≠ t → ∀ l k, M l p = true → M l t = true → M k p = true → M k t = true → l = k) ∧
+    (∀ a b j, M (r a) (g b j) = decide (a = b)) ∧
+    (∀ a b j, M (c a) (g j b) = decide (a = b)) ∧
+    (∀ a, M (r a) quad = true ∧ M (c a) quad = false) ∧
+    (∀ a (e : Q), M (r a) (q e) = false ∧
+      M (c a) (q e) = decide (a = e.1.1 ∨ a = e.1.2)) ∧
+    (∀ a b i, M (r a) (rv b i) = decide (a = b) ∧ M (c a) (rv b i) = false) ∧
+    (∀ a b i, M (r a) (cv b i) = false ∧ M (c a) (cv b i) = decide (a = b)) ∧
+    (∀ a i, M (.inl a) (.inr i) = false) ∧ extra M
+
+private def Claim (extra : Inc → Prop) : Prop :=
+  ¬ ∃ M : Inc, Counterexample M extra
+
+private def Anchor (seed : F → F) (M : Inc) : Prop :=
+  ∀ a, M (m (first a)) q23 = true ∧
+    M (m (first a)) (g a 0) = true ∧ M (m (first a)) (g (seed a) 1) = true
+
+private def Opposite (perm : F → F) (M : Inc) : Prop :=
+  ∀ a, ∃ b : Fin 72, M (m b) q01 = true ∧
+    M (m b) (g a 2) = true ∧ M (m b) (g (perm a) 3) = true
+
+private def Diag13 (perm : F → F) (M : Inc) : Prop :=
+  ∀ a, ∃ b : Fin 72, M (m b) q13 = true ∧
+    M (m b) (g a 0) = true ∧ M (m b) (g (perm a) 2) = true
+
+private def cycle (a : F) : F := a + 1
+private def opp4 : F → F := ![2, 3, 0, 1]
+
+private theorem match_q13 {M : Inc}
+    (sec : ∀ b : Fin 72, (U.filter fun p => M (m b) p = true).card = 2)
+    (outside : ∀ p ∉ U, 2 * A M p + B M p = 8)
+    (pairs : ∀ l k, l ≠ k → ∃! p, M l p = true ∧ M k p = true)
+    (rows : ∀ a b j, M (r a) (g b j) = decide (a = b))
+    (cols : ∀ a b j, M (c a) (g j b) = decide (a = b))
+    (atQ : ∀ a (e : Q), M (r a) (q e) = false ∧
+      M (c a) (q e) = decide (a = e.1.1 ∨ a = e.1.2)) :
+    ∃ π : Equiv.Perm F, (∀ a, π a ≠ a) ∧ Diag13 π M := by
+  classical
+  have unique {l k : Line} (ne : l ≠ k) {p t : P}
+      (hlp : M l p = true) (hkp : M k p = true)
+      (hlt : M l t = true) (hkt : M k t = true) : p = t :=
+    (pairs l k ne).unique ⟨hlp, hkp⟩ ⟨hlt, hkt⟩
+  have ng (a b : F) : g a b ≠ q13 := by simp [g, q13, q]
+  have hU : q13 ∉ U := by simp [U, ng, Ne.symm]
+  have support : (univ.filter fun l : L => M (.inl l) q13 = true) =
+      {Sum.inr 1, Sum.inr 3} := by
+    ext l
+    simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton]
+    cases l with
+    | inl a =>
+      have h : M (r a) q13 = false := (atQ a ⟨(1, 3), by decide⟩).1
+      change M (r a) q13 = true ↔ _
+      simp [h]
+    | inr a =>
+      have h : M (c a) q13 = decide (a = 1 ∨ a = 3) := (atQ a ⟨(1, 3), by decide⟩).2
+      change M (c a) q13 = true ↔ _
+      simp [h]
+  have hA : A M q13 = 2 := by rw [A, support, card_pair (by decide)]
+  let S := univ.filter fun b : Fin 72 => M (m b) q13 = true
+  have hS : S.card = 4 := by
+    have h := outside q13 hU
+    change 2 * A M q13 + S.card = 8 at h
+    omega
+  have at13 (b : ↥S) : M (m b.1) q13 = true := (mem_filter.mp b.2).2
+  have endpointCol (b : ↥S) {a j : F} (on : M (m b.1) (g a j) = true) : j = 0 ∨ j = 2 := by
+    have no13 (k : F) (hk : k = 1 ∨ k = 3) (eq : j = k) : False := by
+      subst j
+      exact ng a k (unique (by simp [c, m]) (by simp [cols]) on
+        ((atQ k ⟨(1, 3), by decide⟩).2.trans (by simp [hk])) (at13 b))
+    have key : ∀ j : F, (j = 1 ∨ j = 3) ∨ (j = 0 ∨ j = 2) := by decide
+    rcases key j with bad | good
+    · exact (no13 j bad rfl).elim
+    · exact good
+  have endpoints (b : ↥S) : ∃ a d : F, a ≠ d ∧
+      M (m b.1) (g a 0) = true ∧ M (m b.1) (g d 2) = true := by
+    obtain ⟨x, y, ne, hxy⟩ := card_eq_two.mp (sec b.1)
+    have hx : x ∈ U.filter (fun p => M (m b.1) p = true) := by rw [hxy]; simp
+    have hy : y ∈ U.filter (fun p => M (m b.1) p = true) := by rw [hxy]; simp
+    obtain ⟨hxU, hax⟩ := mem_filter.mp hx
+    obtain ⟨hyU, hdy⟩ := mem_filter.mp hy
+    obtain ⟨a, j, rfl⟩ := (mem_filter.mp hxU).2
+    obtain ⟨d, k, rfl⟩ := (mem_filter.mp hyU).2
+    have hneRow : a ≠ d := by
+      rintro rfl
+      exact ne (unique (l := r a) (by simp [r, m]) (by simp [rows]) hax (by simp [rows]) hdy)
+    have hneCol : j ≠ k := by
+      rintro rfl
+      exact ne (unique (l := c j) (by simp [c, m]) (by simp [cols]) hax (by simp [cols]) hdy)
+    rcases endpointCol b hax with rfl | rfl <;> rcases endpointCol b hdy with rfl | rfl
+    · exact (hneCol rfl).elim
+    · exact ⟨a, d, hneRow, hax, hdy⟩
+    · exact ⟨d, a, hneRow.symm, hdy, hax⟩
+    · exact (hneCol rfl).elim
+  choose left right ends using endpoints
+  have inject (f : ↥S → F) (j : F) (on : ∀ b, M (m b.1) (g (f b) j) = true) :
+      Function.Injective f := by
+    intro b d eq
+    apply Subtype.ext
+    by_contra ne
+    exact ng (f b) j (unique (fun h => ne (Sum.inr.inj h))
+      (on b) (by rw [eq]; exact on d) (at13 b) (at13 d))
+  have cardS : Fintype.card ↥S = Fintype.card F := by rw [Fintype.card_coe, hS, Fintype.card_fin]
+  let eL := Equiv.ofBijective left ((Fintype.bijective_iff_injective_and_card _).mpr
+    ⟨inject left 0 (fun b => (ends b).2.1), cardS⟩)
+  let eR := Equiv.ofBijective right ((Fintype.bijective_iff_injective_and_card _).mpr
+    ⟨inject right 2 (fun b => (ends b).2.2), cardS⟩)
+  refine ⟨eL.symm.trans eR, ?_, ?_⟩
+  · intro a h
+    exact (ends (eL.symm a)).1 ((eL.apply_symm_apply a).trans h.symm)
+  · intro a
+    let b := eL.symm a
+    exact ⟨b.1, at13 b, (eL.apply_symm_apply a) ▸ (ends b).2.1, (ends b).2.2⟩
+
+private def lightEquiv (ρ : Equiv.Perm F) : Equiv.Perm (Fin 72) :=
+  ((finSumFinEquiv (m := 4) (n := 68)).symm.trans
+    (Equiv.sumCongr ρ (Equiv.refl (Fin 68)))).trans finSumFinEquiv
+
+private theorem light_first (ρ : Equiv.Perm F) (a : F) :
+    lightEquiv ρ (first a) = first (ρ a) := by
+  have h (x : F) : finSumFinEquiv (n := 68) (Sum.inl x) = first x := rfl
+  rw [← h a, ← h (ρ a)]
+  simp [lightEquiv]
+
+private def heavyEquiv (ρ : Equiv.Perm F) : Equiv.Perm L :=
+  Equiv.sumCongr ρ (Equiv.refl F)
+
+private def lineEquiv (ρ : Equiv.Perm F) : Equiv.Perm Line :=
+  Equiv.sumCongr (heavyEquiv ρ) (lightEquiv ρ)
+
+private def pointEquiv (ρ : Equiv.Perm F) : Equiv.Perm P :=
+  Equiv.sumCongr
+    (Equiv.sumCongr (Equiv.prodCongr ρ (Equiv.refl F))
+      (Equiv.sumCongr (Equiv.refl Unit)
+        (Equiv.sumCongr (Equiv.refl Q)
+          (Equiv.sumCongr (Equiv.prodCongr ρ (Equiv.refl (Fin 6)))
+            (Equiv.refl (F × F))))))
+    (Equiv.refl (Fin 48))
+
+private theorem grid_equiv (ρ : Equiv.Perm F) (p : P) :
+    pointEquiv ρ p ∈ U ↔ p ∈ U := by
+  simp only [U, mem_filter, mem_univ, true_and]
+  cases p with
+  | inl p =>
+    cases p with
+    | inl ab =>
+      rcases ab with ⟨a, b⟩
+      simp [pointEquiv, g]
+    | inr p => simp [pointEquiv, g]
+  | inr p => simp [pointEquiv, g]
+
+private theorem filter_card {X : Type} [Fintype X] (e : Equiv.Perm X)
+    (test : X → Prop) [DecidablePred test] :
+    (univ.filter fun p => test (e p)).card = (univ.filter test).card := by
+  have h := filter_map (s := univ) (p := test) (f := e.toEmbedding)
+  rw [map_univ_equiv] at h
+  rw [h, card_map]
+  rfl
+
+private theorem transport {M : Inc} {seed opp target : F → F} (ρ : Equiv.Perm F)
+    (hseed : ∀ a, ρ (seed a) = seed (ρ a))
+    (hopp : ∀ a, ρ (opp a) = opp (ρ a))
+    (π : Equiv.Perm F) (hdiag : Diag13 π M)
+    (align : ∀ a, π (ρ a) = ρ (target a))
+    (valid : Counterexample M (fun N => Anchor seed N ∧ Opposite opp N)) :
+    ∃ M' : Inc, Counterexample M' (fun N => Anchor seed N ∧ Opposite opp N ∧ Diag13 target N) := by
+  classical
+  obtain ⟨size, sec, inside, outside, intersect, shared, rows, cols, atQuad,
+    atQ, atRow, atCol, atZero, anchor, hop⟩ := valid
+  let eL := lineEquiv ρ
+  let eP := pointEquiv ρ
+  let N : Inc := fun l p => M (eL l) (eP p)
+  have grid (p : P) : eP p ∈ U ↔ p ∈ U := grid_equiv ρ p
+  have heavy (p : P) : A N p = A M (eP p) :=
+    filter_card (heavyEquiv ρ) (fun l : L => M (.inl l) (eP p) = true)
+  have light (p : P) : B N p = B M (eP p) :=
+    filter_card (lightEquiv ρ) (fun b : Fin 72 => M (m b) (eP p) = true)
+  have onGrid (a b : F) : eP (g a b) = g (ρ a) b := rfl
+  have onQ01 : eP q01 = q01 := rfl
+  have onQ13 : eP q13 = q13 := rfl
+  have onQ23 : eP q23 = q23 := rfl
+  refine ⟨N, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro l
+    exact (filter_card eP fun p => M (eL l) p = true).trans (size _)
+  · intro b
+    have restrict (test : P → Prop) [DecidablePred test] :
+        (univ.filter fun p => p ∈ U ∧ test p) = U.filter test := by ext p; simp
+    have h := filter_card eP (fun p => p ∈ U ∧ M (eL (m b)) p = true)
+    simp only [grid, restrict] at h
+    exact h.trans (sec (lightEquiv ρ b))
+  · intro p hp
+    rw [heavy, light]
+    exact inside _ ((grid p).2 hp)
+  · intro p hp
+    rw [heavy, light]
+    exact outside _ (fun h => hp ((grid p).1 h))
+  · intro l k ne
+    obtain ⟨p, hp, uniq⟩ := intersect (eL l) (eL k) (fun h => ne (eL.injective h))
+    refine ⟨eP.symm p, ?_, ?_⟩
+    · simpa only [N, Equiv.apply_symm_apply] using hp
+    · intro t ht
+      exact eP.injective ((uniq _ ht).trans (eP.apply_symm_apply p).symm)
+  · intro p t ne l k h₁ h₂ h₃ h₄
+    exact eL.injective (shared (eP p) (eP t) (fun h => ne (eP.injective h)) _ _ h₁ h₂ h₃ h₄)
+  · intro a b j
+    change M (r (ρ a)) (g (ρ b) j) = _
+    simpa using rows (ρ a) (ρ b) j
+  · intro a b j
+    change M (c a) (g (ρ j) b) = _
+    exact cols a b (ρ j)
+  · intro a
+    exact ⟨(atQuad (ρ a)).1, (atQuad a).2⟩
+  · intro a e
+    exact ⟨(atQ (ρ a) e).1, (atQ a e).2⟩
+  · intro a b i
+    refine ⟨?_, (atRow a (ρ b) i).2⟩
+    change M (r (ρ a)) (rv (ρ b) i) = _
+    simpa using (atRow (ρ a) (ρ b) i).1
+  · intro a b i
+    exact ⟨(atCol (ρ a) b i).1, (atCol a b i).2⟩
+  · intro a i
+    exact atZero (heavyEquiv ρ a) i
+  · intro a
+    change M (m (lightEquiv ρ (first a))) (eP q23) = true ∧
+      M (m (lightEquiv ρ (first a))) (eP (g a 0)) = true ∧
+      M (m (lightEquiv ρ (first a))) (eP (g (seed a) 1)) = true
+    rw [light_first, onQ23, onGrid, onGrid, hseed]
+    exact anchor (ρ a)
+  · intro a
+    obtain ⟨b, hbq, hb2, hb3⟩ := hop (ρ a)
+    refine ⟨(lightEquiv ρ).symm b, ?_⟩
+    change M (m (lightEquiv ρ ((lightEquiv ρ).symm b))) (eP q01) = true ∧
+      M (m (lightEquiv ρ ((lightEquiv ρ).symm b))) (eP (g a 2)) = true ∧
+      M (m (lightEquiv ρ ((lightEquiv ρ).symm b))) (eP (g (opp a) 3)) = true
+    rw [Equiv.apply_symm_apply, onQ01, onGrid, onGrid, hopp]
+    exact ⟨hbq, hb2, hb3⟩
+  · intro a
+    obtain ⟨b, hbq, hb0, hb2⟩ := hdiag (ρ a)
+    refine ⟨(lightEquiv ρ).symm b, ?_⟩
+    change M (m (lightEquiv ρ ((lightEquiv ρ).symm b))) (eP q13) = true ∧
+      M (m (lightEquiv ρ ((lightEquiv ρ).symm b))) (eP (g a 0)) = true ∧
+      M (m (lightEquiv ρ ((lightEquiv ρ).symm b))) (eP (g (target a) 2)) = true
+    rw [Equiv.apply_symm_apply, onQ13, onGrid, onGrid, ← align]
+    exact ⟨hbq, hb0, hb2⟩
+
+private def reps : Fin 5 → F → F
+  | 0 => ![1, 3, 0, 2]
+  | 1 => ![1, 0, 3, 2]
+  | 2 => ![2, 3, 0, 1]
+  | 3 => ![1, 2, 3, 0]
+  | 4 => ![3, 0, 1, 2]
+
+private def Covers : Prop :=
+  ∀ π : Equiv.Perm F, (∀ a, π a ≠ a) →
+    ∃ (ρ : Equiv.Perm F) (i : Fin 5),
+      (∀ a, ρ (cycle a) = cycle (ρ a)) ∧
+      (∀ a, ρ (opp4 a) = opp4 (ρ a)) ∧
+      (∀ a, π (ρ a) = ρ (reps i a))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 8192 in
+private theorem covers_h4 : Covers := by
+  unfold Covers
+  decide
+
+private def Refined (extra : Inc → Prop) : Prop :=
+  Claim fun M => Anchor cycle M ∧ Opposite opp4 M ∧ extra M
+
+/-- Refute when q13 realizes the size-4 orbit of ![1, 3, 0, 2]. -/
+def H1 : Prop := Refined fun M => Diag13 (reps 0) M
+
+/-- Refute when q13 realizes the size-2 orbit of ![1, 0, 3, 2]. -/
+def H2 : Prop := Refined fun M => Diag13 (reps 1) M
+
+/-- Refute when q13 realizes ![2, 3, 0, 1]. -/
+def H3 : Prop := Refined fun M => Diag13 (reps 2) M
+
+/-- Refute when q13 realizes ![1, 2, 3, 0] or ![3, 0, 1, 2]. -/
+def H4 : Prop := Refined fun M => Diag13 (reps 3) M ∨ Diag13 (reps 4) M
+
+theorem main : H1 → H2 → H3 → H4 →
+    OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1.H4 := by
+  intro h1 h2 h3 h4
+  change Claim fun M => Anchor cycle M ∧ Opposite opp4 M
+  rintro ⟨M, valid⟩
+  have constraints := valid
+  obtain ⟨_, sec, _, outside, pairs, _, rows, cols, _, atQ, _⟩ := constraints
+  obtain ⟨π, hπ, hdiag⟩ := match_q13 sec outside pairs rows cols atQ
+  obtain ⟨ρ, i, hseed, hopp, align⟩ := covers_h4 π hπ
+  obtain ⟨M', valid'⟩ := transport ρ hseed hopp π hdiag align valid
+  obtain ⟨h1', h2', h3', h4', h5', h6', h7', h8', h9', h10', h11', h12', h13', ha, ho, hd⟩ := valid'
+  have pack {P : Inc → Prop} (hp : P M') :
+      Counterexample M' (fun N => Anchor cycle N ∧ Opposite opp4 N ∧ P N) :=
+    ⟨h1', h2', h3', h4', h5', h6', h7', h8', h9', h10', h11', h12', h13', ha, ho, hp⟩
+  fin_cases i
+  · exact h1 ⟨M', pack hd⟩
+  · exact h2 ⟨M', pack hd⟩
+  · exact h3 ⟨M', pack hd⟩
+  · exact h4 ⟨M', pack (Or.inl hd)⟩
+  · exact h4 ⟨M', pack (Or.inr hd)⟩
+
+end OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H4_R1
