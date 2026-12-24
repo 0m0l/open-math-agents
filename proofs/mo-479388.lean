@@ -1,24 +1,22 @@
 import OMAStatements.S_mo_479388
-import Mathlib.Topology.Algebra.InfiniteSum.Real
-import Mathlib.Tactic.Ring
+import Mathlib
 
-open Filter Topology
-
+open Filter Topology in
+/-- Limit algebra after rewriting each difference quotient; summable increments give a Cauchy sequence. -/
 theorem OMA.solution : type_of% @OMA.S_mo_479388.main := by
-  constructor
-  · intro Ωs αs βs Ω α β dα dβ _ hβ hdα hdβ
+  refine ⟨?_, ?_⟩
+  · intro Ωs αs βs Ω α β dα dβ hα hβ hdα hdβ
     refine ⟨?_, ?_, ?_⟩
     · intro c
-      refine ((tendsto_const_nhds (x := c) |>.mul hdα).add hdβ).congr' ?_
-      filter_upwards with s
+      refine ((hdα.const_mul c).add hdβ).congr (fun s => ?_)
       ring
-    · refine ((tendsto_const_nhds (x := α) |>.mul hdβ).add (hdα.mul hβ)).congr' ?_
-      filter_upwards with s
+    · have h := (hdβ.const_mul α).add (hdα.mul hβ)
+      refine h.congr (fun s => ?_)
       ring
     · intro c
-      simp only [sub_self, zero_div]
-      exact tendsto_const_nhds
+      simp
   · intro αs h
-    apply cauchySeq_tendsto_of_complete
-    apply cauchySeq_of_summable_dist
-    simpa only [Real.dist_eq, Nat.succ_eq_add_one] using h
+    have hc : CauchySeq αs := by
+      apply cauchySeq_of_summable_dist
+      simpa [Real.dist_eq] using h
+    exact cauchySeq_tendsto_of_complete hc
