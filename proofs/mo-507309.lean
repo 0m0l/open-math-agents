@@ -1,162 +1,143 @@
 import OMAStatements.S_mo_507309
-import Mathlib
 
 -- Problem: mo-507309
 -- Upstream: https://mathoverflow.net/questions/507309
 -- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+-- Shorter proof: Iliya Ravesh (@iliyaaa7), assisted by OpenAI Codex.
+-- Adapted from #267414. Weak approximation collapses the class cokernel
+-- under finite nonsplitting. A common support argument handles the quotients.
 
-
-
+open OMA.S_mo_507309
 namespace OMA.P_mo_507309
-open OMA.S_mo_507309 OMA.S_mo_507309.NormData
-
-theorem triv (F : NormData) (Q : F.Principal) (hW : Q.WeakApproximation)
-    (hO : F.OpenNormCosets) (hfin : F.nonsplit.Finite) (x : F.LowerIdele) :
-    x ∈ Q.lower ⊔ F.ideleNorm.range := by
+theorem collapse {E : NormData} (P : E.Principal)
+    (ha : P.WeakApproximation) (ho : E.OpenNormCosets)
+    (hf : E.nonsplit.Finite) (q : P.ClassCokernel) : q = 0 := by
   classical
-  obtain ⟨p, hp⟩ := hW hfin.toFinset (fun v => {b | x.1 v - b ∈ (F.norm v).range})
-    (fun v _ => hO v (x.1 v)) (fun v _ => ⟨x.1 v, by simp; exact ⟨0, map_zero _⟩⟩)
-  have key : ∀ v, ∃ u, F.norm v u = x.1 v - p.1.1 v ∧
-      (v ∉ F.nonsplit → x.1 v - p.1.1 v ∈ F.lowerUnit v → u ∈ F.upperUnit v) := by
-    intro v
-    by_cases hv : v ∈ F.nonsplit
-    · obtain ⟨u, hu⟩ := hp v (hfin.mem_toFinset.mpr hv)
-      exact ⟨u, hu, fun h => absurd hv h⟩
-    · have h1 : v ∉ F.ramified ∧ F.residueDegree v = 1 := by
-        simpa [NormData.nonsplit] using hv
-      by_cases hu : x.1 v - p.1.1 v ∈ F.lowerUnit v
-      · obtain ⟨u, hu1, hu2⟩ := F.unitNorm_split v h1.1 h1.2 _ hu
-        exact ⟨u, hu2, fun _ _ => hu1⟩
-      · obtain ⟨u, hu2⟩ := F.localNorm_split v h1.1 h1.2 (x.1 v - p.1.1 v)
-        exact ⟨u, hu2, fun _ h => absurd h hu⟩
-  choose y hy using key
-  have hyf : y ∈ restricted F.upperUnit := by
-    change {v | y v ∉ F.upperUnit v}.Finite
-    apply (hfin.union (x - p.1).2).subset
+  obtain ⟨x,rfl⟩ := QuotientAddGroup.mk'_surjective _ q
+  apply (QuotientAddGroup.eq_zero_iff x).2
+  obtain ⟨p,hp⟩ := ha hf.toFinset (fun v => {b | x.val v - b ∈ (E.norm v).range})
+    (fun v _ => ho v _) (fun v _ => ⟨x.val v, 0, by simp⟩)
+  let z := x - p.val
+  have hz : {v | z.val v ∉ E.lowerUnit v}.Finite := z.property
+  have lift (v : E.Place) : ∃ y, E.norm v y = z.val v ∧
+      (v ∉ E.nonsplit → z.val v ∈ E.lowerUnit v → y ∈ E.upperUnit v) := by
+    by_cases h : v ∈ E.nonsplit
+    · obtain ⟨y,hy⟩ := hp v (hf.mem_toFinset.mpr h)
+      exact ⟨y,hy,fun hn => (hn h).elim⟩
+    have a : v ∉ E.ramified := fun hv => h (Or.inl hv)
+    have b : E.residueDegree v = 1 := by by_contra hn; exact h (Or.inr hn)
+    by_cases u : z.val v ∈ E.lowerUnit v
+    · obtain ⟨y,hy,he⟩ := E.unitNorm_split v a b _ u
+      exact ⟨y,he,fun _ _ => hy⟩
+    obtain ⟨y,hy⟩ := E.localNorm_split v a b (z.val v)
+    exact ⟨y,hy,fun _ hu => (u hu).elim⟩
+  choose y hy hu using lift
+  have fin : {v | y v ∉ E.upperUnit v}.Finite := by
+    apply (hf.union hz).subset
     intro v hv
-    by_contra h
-    simp only [Set.mem_union, Set.mem_setOf_eq, not_or, not_not] at h
-    exact hv ((hy v).2 h.1 h.2)
-  have hN : F.ideleNorm ⟨y, hyf⟩ = x - p.1 := Subtype.ext (funext fun v => (hy v).1)
-  have : x = p.1 + F.ideleNorm ⟨y, hyf⟩ := by rw [hN]; abel
-  rw [this]
-  exact AddSubgroup.add_mem _ (AddSubgroup.mem_sup_left p.2)
-    (AddSubgroup.mem_sup_right ⟨_, rfl⟩)
+    by_contra hn
+    exact hv (hu v (fun h => hn (Or.inl h)) (by by_contra h; exact hn (Or.inr h)))
+  exact AddSubgroup.mem_sup.mpr ⟨p.val,p.property,z,⟨⟨y,fin⟩,Subtype.ext (funext hy)⟩,
+    add_sub_cancel _ _⟩
 
-theorem nonsplit_inf (G : Type) [Group G] [Nontrivial G] (E : NormData)
-    (M : G → E.Intermediate)
-    (hM : ∀ g : G, Nonempty ((M g).principal.ClassCokernel ≃ Subgroup.zpowers g)) :
-    E.nonsplit.Infinite := by
-  intro hfin
-  obtain ⟨g, hg⟩ := exists_ne (1 : G)
-  obtain ⟨e⟩ := hM g
-  have hfin' : (M g).extension.nonsplit.Finite :=
-    (hfin.preimage' (fun v _ => (M g).finite_fiber v)).subset
-      (fun v hv => (M g).nonsplit_below v hv)
-  have h0 : ∀ c : (M g).principal.ClassCokernel, c = 0 := by
-    intro c
-    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective c
-    exact (QuotientAddGroup.eq_zero_iff x).mpr
-      (triv _ _ (M g).approximation (M g).open_norm hfin' x)
-  have := e.symm.injective ((h0 _).trans (h0 _).symm :
-    e.symm ⟨g, Subgroup.mem_zpowers g⟩ = e.symm 1)
-  exact hg (congrArg Subtype.val this)
+theorem reps {A : Type} [AddCommGroup A] (H : AddSubgroup A)
+    [Finite (A ⧸ H)] : ∃ s : Set A, s.Finite ∧ ∀ x : A, ∃ a ∈ s, x - a ∈ H := by
+  choose f hf using QuotientAddGroup.mk'_surjective H
+  refine ⟨Set.range f,Set.finite_range _,fun x => ⟨_,⟨(x : A ⧸ H),rfl⟩,?_⟩⟩
+  rw [sub_eq_neg_add]
+  exact QuotientAddGroup.eq.mp (hf _)
 
-theorem rest (E : NormData) (P : E.Principal) (hP : Finite P.ClassCokernel)
-    (hns : E.nonsplit.Infinite) :
-    Infinite E.DivisorCokernel ∧ Infinite E.IdeleCokernel ∧
-      Infinite P.PrincipalCokernel := by
+theorem large (E : NormData) (h : E.nonsplit.Infinite)
+    {A : Type} [AddCommGroup A] (H : AddSubgroup A) (v : A →+ Divisor E.Place)
+    (hit : ∀ i, ∃ x, (v x).val i = 1)
+    (dvd : ∀ x ∈ H, ∀ i, (E.residueDegree i : ℤ) ∣ (v x).val i) :
+    Infinite (A ⧸ H) := by
   classical
-  let D : Set E.Place := {v | E.residueDegree v ≠ 1}
-  have hD : D.Infinite := by
-    intro h
-    apply hns
-    apply (E.ramified_finite.union h).subset
-    intro v hv
-    exact hv
-  haveI : Infinite D := hD.to_subtype
-  have deg : ∀ v ∈ D, ∀ k : ℤ, (E.residueDegree v : ℤ) * k ≠ -1 := by
-    intro v hv k hk
-    have : (E.residueDegree v : ℤ) = 1 :=
-      Int.eq_one_of_mul_eq_one_right (by positivity)
-        (show (E.residueDegree v : ℤ) * (-k) = 1 by rw [mul_neg, hk, neg_neg])
-    exact hv (by exact_mod_cast this)
-  let e : E.Place → Divisor E.Place := fun v => ⟨Pi.single v 1, by
-    change {u | (Pi.single v (1:ℤ) : E.Place → ℤ) u ∉ (⊥ : AddSubgroup ℤ)}.Finite
-    apply (Set.finite_singleton v).subset
-    intro u hu
-    by_contra h
-    have h' : u ≠ v := h
-    apply hu
-    simp [h', Ne.symm h']⟩
-  have hdiv : Function.Injective
-      (fun v : D => (QuotientAddGroup.mk (e v.1) : E.DivisorCokernel)) := by
-    intro v w hvw
-    by_contra hne
-    have hne' : v.1 ≠ w.1 := fun h => hne (Subtype.ext h)
-    obtain ⟨d, hd⟩ := (QuotientAddGroup.eq).mp hvw
-    have h1 : (divisorNorm E.residueDegree d).1 v.1 = (-e v.1 + e w.1).1 v.1 := by rw [hd]
-    change (E.residueDegree v.1 : ℤ) * d.1 v.1 =
-      -(Pi.single v.1 (1:ℤ) : E.Place → ℤ) v.1 + (Pi.single w.1 (1:ℤ) : E.Place → ℤ) v.1 at h1
-    simp [hne', Ne.symm hne'] at h1
-    exact deg v.1 v.2 _ h1
-  have ht : ∀ v, ∃ t : E.Lower v, E.lowerVal v t = 1 := fun v => E.lowerVal_surjective v 1
-  choose t ht using ht
-  let a : E.Place → E.LowerIdele := fun v => ⟨Pi.single v (t v), by
-    change {u | (Pi.single v (t v) : ∀ u, E.Lower u) u ∉ E.lowerUnit u}.Finite
-    apply (Set.finite_singleton v).subset
-    intro u hu
-    by_contra h
-    have h' : u ≠ v := h
-    apply hu
-    simp [h', Ne.symm h']⟩
-  have hid : ∀ v w : D, -(a v.1) + a w.1 ∈ E.ideleNorm.range → v = w := by
-    intro v w hm
-    by_contra hne
-    have hne' : v.1 ≠ w.1 := fun h => hne (Subtype.ext h)
-    obtain ⟨y, hy⟩ := hm
-    have h1 : (E.ideleNorm y).1 v.1 = (-(a v.1) + a w.1).1 v.1 := by rw [hy]
-    change E.norm v.1 (y.1 v.1) = -(Pi.single v.1 (t v.1) : ∀ u, E.Lower u) v.1 +
-      (Pi.single w.1 (t w.1) : ∀ u, E.Lower u) v.1 at h1
-    have h2 := congrArg (E.lowerVal v.1) h1
-    rw [E.norm_valuation] at h2
-    simp [hne', Ne.symm hne', ht] at h2
-    exact deg v.1 v.2 _ h2
-  have hidele : Function.Injective
-      (fun v : D => (QuotientAddGroup.mk (a v.1) : E.IdeleCokernel)) := by
-    intro v w hvw
-    exact hid v w ((QuotientAddGroup.eq).mp hvw)
-  refine ⟨Infinite.of_injective _ hdiv, Infinite.of_injective _ hidele, ?_⟩
-  obtain ⟨c, hc⟩ := Finite.exists_infinite_fiber
-    (fun v : D => (QuotientAddGroup.mk (a v.1) : P.ClassCokernel))
-  let F := (fun v : D => (QuotientAddGroup.mk (a v.1) : P.ClassCokernel)) ⁻¹' {c}
-  haveI : Infinite F := hc
-  obtain ⟨v0⟩ : Nonempty F := inferInstance
-  have hsup : ∀ v : F, -(a v0.1.1) + a v.1.1 ∈ P.lower ⊔ E.ideleNorm.range := by
-    intro v
-    have e0 : (QuotientAddGroup.mk (a v0.1.1) : P.ClassCokernel) = c := v0.2
-    have e1 : (QuotientAddGroup.mk (a v.1.1) : P.ClassCokernel) = c := v.2
-    exact QuotientAddGroup.eq.mp (e0.trans e1.symm)
-  have hs := fun v => AddSubgroup.mem_sup.mp (hsup v)
-  choose p hp n hn hpn using hs
-  refine Infinite.of_injective
-    (fun v : F => (QuotientAddGroup.mk (⟨p v, hp v⟩ : P.lower) : P.PrincipalCokernel)) ?_
-  intro v w hvw
-  obtain ⟨u, hu⟩ := QuotientAddGroup.eq.mp hvw
-  have hu' : E.ideleNorm u.1 = -(p v) + p w := congrArg Subtype.val hu
-  have hmem : -(a v.1.1) + a w.1.1 ∈ E.ideleNorm.range := by
-    have e2 : -(a v.1.1) + a w.1.1 = E.ideleNorm u.1 + (n w - n v) := by
-      rw [hu']
-      calc -(a v.1.1) + a w.1.1
-          = (-(a v0.1.1) + a w.1.1) - (-(a v0.1.1) + a v.1.1) := by abel
-        _ = _ := by rw [← hpn v, ← hpn w]; abel
-    rw [e2]
-    exact AddSubgroup.add_mem _ ⟨u.1, rfl⟩ (AddSubgroup.sub_mem _ (hn w) (hn v))
-  exact Subtype.ext (hid _ _ hmem)
+  constructor
+  intro hf
+  obtain ⟨s,hs,ha⟩ := reps H
+  have hs' := hs.biUnion (t := fun a => {i | (v a).val i ∉ (⊥ : AddSubgroup ℤ)})
+    (fun a _ => (v a).property)
+  apply h
+  apply (E.ramified_finite.union hs').subset
+  intro i hi
+  rcases hi with hr|hne
+  · exact Or.inl hr
+  obtain ⟨x,hx⟩ := hit i
+  obtain ⟨a,has,he⟩ := ha x
+  right
+  apply Set.mem_biUnion has
+  intro hz
+  change (v a).val i = 0 at hz
+  have d := dvd _ he i
+  rw [map_sub] at d
+  change (E.residueDegree i : ℤ) ∣ (v x).val i - (v a).val i at d
+  rw [hx,hz,sub_zero] at d
+  exact hne (Int.ofNat_inj.mp (Int.eq_one_of_dvd_one (Int.natCast_nonneg _) d))
 
+theorem principalLarge (E : NormData) (P : E.Principal)
+    [Finite P.ClassCokernel] [Infinite E.IdeleCokernel] :
+    Infinite P.PrincipalCokernel := by
+  constructor
+  intro hf
+  obtain ⟨s,hs,ha⟩ := reps (P.lower ⊔ E.ideleNorm.range)
+  obtain ⟨t,ht,hb⟩ := reps P.principalNorm.range
+  let q := QuotientAddGroup.mk' E.ideleNorm.range
+  apply (Set.infinite_univ (α := E.IdeleCokernel))
+  apply ((hs.prod ht).image (fun p => q (p.1 + p.2.val))).subset
+  intro z _
+  obtain ⟨x,rfl⟩ := QuotientAddGroup.mk'_surjective _ z
+  obtain ⟨a,ha',h⟩ := ha x
+  obtain ⟨b,hb',_,⟨c,rfl⟩,he⟩ := AddSubgroup.mem_sup.mp h
+  obtain ⟨d,hd,u,hd'⟩ := hb ⟨b,hb'⟩
+  have hu : E.ideleNorm u.val = b - d.val := congrArg Subtype.val hd'
+  refine ⟨(a,d),⟨ha',hd⟩,?_⟩
+  apply QuotientAddGroup.eq.mpr
+  refine ⟨c + u.val,?_⟩
+  rw [map_add,hu]
+  have hc := eq_sub_of_add_eq' he
+  rw [hc]
+  abel
 end OMA.P_mo_507309
-
+open OMA.P_mo_507309
 theorem OMA.solution : type_of% @OMA.S_mo_507309.main := by
-  intro G _ _ _ E P M hP hM
-  have h := OMA.P_mo_507309.nonsplit_inf G E M hM
-  exact ⟨h, OMA.P_mo_507309.rest E P hP h⟩
+  classical
+  intro G _ _ _ E P M hf he
+  have hin : E.nonsplit.Infinite := by
+    intro fin
+    obtain ⟨g,hg⟩ := exists_ne (1 : G)
+    let D := M g
+    have hd : D.extension.nonsplit.Finite :=
+      (fin.preimage' (fun v _ => D.finite_fiber v)).subset D.nonsplit_below
+    obtain ⟨e⟩ := he g
+    have hz := collapse D.principal D.approximation D.open_norm hd
+    let a : Subgroup.zpowers g := ⟨g,Subgroup.mem_zpowers g⟩
+    exact hg (congrArg Subtype.val (e.symm.injective ((hz (e.symm a)).trans
+      (hz (e.symm 1)).symm)))
+  have hi : Infinite E.IdeleCokernel := by
+    apply large E hin E.ideleNorm.range E.lowerDivisor
+    · intro i
+      obtain ⟨x,hx⟩ := E.lowerVal_surjective i 1
+      let y : ∀ j, E.Lower j := Function.update 0 i x
+      have hy : {j | y j ∉ E.lowerUnit j}.Finite := by
+        apply (Set.finite_singleton i).subset
+        intro j hj
+        by_contra hn
+        have ne : j ≠ i := hn
+        exact hj (by simp [y,ne])
+      exact ⟨⟨y,hy⟩,show E.lowerVal i (y i) = 1 by simp [y,hx]⟩
+    · rintro _ ⟨x,rfl⟩ i
+      exact ⟨_, E.norm_valuation i (x.val i)⟩
+  refine ⟨hin,?_,hi,principalLarge E P⟩
+  apply large E hin (divisorNorm E.residueDegree).range (AddMonoidHom.id _)
+  · intro i
+    let y : E.Place → ℤ := Function.update 0 i 1
+    have hy : {j | y j ∉ (⊥ : AddSubgroup ℤ)}.Finite := by
+      apply (Set.finite_singleton i).subset
+      intro j hj
+      by_contra hn
+      have ne : j ≠ i := hn
+      exact hj (by simp [y,ne])
+    exact ⟨⟨y,hy⟩,show y i = 1 by simp [y]⟩
+  · rintro _ ⟨x,rfl⟩ i
+    exact ⟨x.val i,rfl⟩
