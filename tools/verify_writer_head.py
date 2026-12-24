@@ -102,9 +102,14 @@ def alternate_refs(origin, repository, numbers):
         raise ValueError("invalid pull numbers")
     refs = [f"refs/pull/{n}/{kind}" for n in numbers for kind in ("head", "merge")]
     live = advertised_refs(origin, repository, refs)
-    heads = {}
     missing = {n: live[f"refs/pull/{n}/merge"] for n in numbers
                if f"refs/pull/{n}/head" not in live and f"refs/pull/{n}/merge" in live}
+    return confirmed_heads(repository, missing)
+
+
+def confirmed_heads(repository, missing):
+    """The live pull and fork must agree with the advertised merge's second parent."""
+    heads = {}
     if not missing:
         return heads
     # Look up the Git-advertised merge object by immutable ID. A PR cached

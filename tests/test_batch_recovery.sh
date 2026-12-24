@@ -507,6 +507,23 @@ MOCK
   read_batch > "$ROOT/repeated"
   cmp "$ROOT/rows" "$ROOT/repeated"
   [[ "$dest/verdict.json" -ef "$ROOT/old-verdict" ]]
+  # Missing head with the exact advertised test merge: only a recheck is
+  # forwarded. A moved head, stale merge or ordinary result stays out.
+  (
+    cp -R "$ROOT" "$scratch/missing-reader"
+    export ROOT="$scratch/missing-reader"
+    for n in 13 14 15 16; do
+      printf '%s\trefs/pull/%s/merge\n' "$queued" "$n"
+    done >> "$ROOT/refs"
+    printf '%s\trefs/pull/14/head\n' "$lost" >> "$ROOT/refs"
+    for n in 13 14 15 16; do
+      m=$queued; retry=true
+      if [[ $n == 15 ]]; then m=$lost; fi
+      if [[ $n == 16 ]]; then retry=false; fi
+      printf '{"pr":%s,"head":"%s","merge":"%s","t":1,"verdict":"accepted","rechecked":%s}\n' "$n" "$reviewed" "$m" "$retry"
+    done > "$ROOT/batchv/art/24.jsonl"
+    [[ $(read_batch | cut -f7) == 'batch #13' ]]
+  )
   # Record the actual budget after discovery, then shorten the wait.
   export REAL_TIMEOUT
   REAL_TIMEOUT=$(command -v timeout)

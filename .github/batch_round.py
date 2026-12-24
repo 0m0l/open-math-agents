@@ -587,6 +587,8 @@ def read_round(out, count, first, hints, hold, now):
     remaining = BACKFILL
     resume = table(out / "round-next")
     module = module_paths(local("ls-tree", "-z", "--name-only", "HEAD", "statements/", "reductions/").split("\0"))
+    rechecks = heads(out / "recheck.tsv")
+    confirmed = None
     for attempt in range(3):
         refs = {"head": {}, "merge": {}}
         current_main = None
@@ -608,6 +610,25 @@ def read_round(out, count, first, hints, hold, now):
         # GitHub keeps refs/pull/<n>/merge only while the pull request is open and can be merged.
         merges = {(number, refs["head"][number]): merge for number, merge in refs["merge"].items()
                   if number in refs["head"]}
+        # Some open pulls advertise only a merge. Spend at most one query per round,
+        # only for exact rechecks. A fresh listing must still show that same merge.
+        if confirmed is None:
+            confirmed = {}
+            missing = {n: refs["merge"][n] for n, _ in rechecks
+                       if n not in refs["head"] and n in refs["merge"] and len(n) <= 9}
+            if missing:
+                from verify_writer_head import confirmed_heads
+                try:
+                    # A permanently unreadable prefix must not block later pulls.
+                    batch = missing if len(missing) <= 64 else {n: missing[n] for n in random.sample(list(missing), 64)}
+                    live = confirmed_heads(os.environ["GITHUB_REPOSITORY"], batch)
+                    confirmed = {(n, h): batch[n] for n, h in rechecks
+                                 if n in batch and live.get(f"refs/pull/{n}/head") == h}
+                except (AttributeError, IndexError, KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
+                    log("could not verify omitted pull heads; leaving them for a later round")
+        for (n, h), merge in confirmed.items():
+            if n not in refs["head"] and refs["merge"].get(n) == merge:
+                merges[n, h] = merge
         candidates = choose(out, merges, first, hints, hold, now, count)
         candidates = candidates[len(again):]
         if resume:

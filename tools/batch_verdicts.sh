@@ -144,7 +144,12 @@ for file, url, requested in sources():
         if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or (t < floor and requested is None and not replay):
             continue
         if check_refs and head.get(pr) != h:
-            continue   # updated since: nothing to say about this head
+            # A trusted round checked the second parent. Only hand off that
+            # exact recheck while its merge is still advertised. A visible
+            # different head always wins. The merger checks the live PR again.
+            if not (requested is None and not retry_payload and pr not in head and pr in merge
+                    and v.get("rechecked") is True and v.get("merge") == merge[pr]):
+                continue
         if check_refs and pr not in merge and t < start:
             continue   # given before this merger started and merged or closed since (or in conflict): not again
         vid = "b%d-%s" % (pr, h[:12])
