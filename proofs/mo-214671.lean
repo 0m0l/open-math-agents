@@ -1,228 +1,109 @@
 import OMAStatements.S_mo_214671
 
-open OMA.S_mo_214671
-open MvPolynomial MeasureTheory
+open OMA.S_mo_214671 MvPolynomial MeasureTheory
 open scoped unitInterval
 
-namespace OMA.P_mo_214671
+namespace Counter
 
-noncomputable def basePoly (n : ℕ) : MvPolynomial (Fin 2) ℤ :=
-  ∏ i ∈ Finset.range n, (X 0 - C (2 * (i : ℤ) + 4))
+noncomputable def base (n : ℕ) : MvPolynomial (Fin 2) ℤ :=
+  ∏ i : Fin (n + 1), (X 0 - C ((i.val : ℤ) + 2))
 
-noncomputable def examplePoly (n d : ℕ) : MvPolynomial (Fin 2) ℤ :=
-  basePoly n ^ 2 - X 1 ^ d
+noncomputable def poly (n m : ℕ) := (X 0) ^ m * base n
 
-def factors {R : Type*} [CommRing R] (n : ℕ) (x : R) : R :=
-  ∏ i ∈ Finset.range n, (x - (2 * (i : R) + 4))
+lemma ev {K : Type} [Field K] (n m : ℕ) (x y : K) :
+    (poly n m).eval₂ (Int.castRingHom K) ![x, y] =
+      x ^ m * ∏ i : Fin (n + 1), (x - (i.val + 2 : K)) := by
+  simp [poly, base, eval₂_mul, eval₂_sub]
 
-lemma eval_example {R : Type*} [CommRing R] (n d : ℕ) (x y : R) :
-    (examplePoly n d).eval₂ (Int.castRingHom R) ![x, y] = factors n x ^ 2 - y ^ d := by
-  simp [examplePoly, basePoly, factors, eval₂_sub, eval₂_pow]
-
-lemma degree_example {n d : ℕ} (h : 2 * n < d) :
-    (examplePoly n d).totalDegree = d := by
-  have hb : (basePoly n).totalDegree ≤ n := by
-    unfold basePoly
-    refine (totalDegree_finsetProd _ _).trans ?_
-    calc
-      _ ≤ ∑ _i ∈ Finset.range n, (1 : ℕ) := by
-        apply Finset.sum_le_sum
-        intro i _
-        simpa using (totalDegree_sub_C_le (X (R := ℤ) (0 : Fin 2)) (2 * (i : ℤ) + 4))
-      _ = n := by simp
-  have hsq : (basePoly n ^ 2).totalDegree < d := by
-    have hp := totalDegree_pow (basePoly n) 2
-    omega
-  unfold examplePoly
-  rw [sub_eq_add_neg, totalDegree_add_eq_right_of_totalDegree_lt,
-    totalDegree_neg, totalDegree_X_pow]
-  simpa only [totalDegree_neg, totalDegree_X_pow] using hsq
-
-lemma factors_at_root (n i : ℕ) (hi : i < n) :
-    factors n (2 * (i : ℝ) + 4) = 0 := by
-  apply Finset.prod_eq_zero (Finset.mem_range.mpr hi)
-  exact sub_self _
-
-lemma factors_at_sample_ne_zero (n i : ℕ) : factors n (2 * (i : ℝ) + 3) ≠ 0 := by
-  unfold factors
-  apply Finset.prod_ne_zero_iff.mpr
-  intro j _
-  apply sub_ne_zero.mpr
-  intro h
-  have hz : (2 : ℤ) * (i : ℤ) + 3 = 2 * (j : ℤ) + 4 := by exact_mod_cast h
-  omega
-
-lemma many_components (n d : ℕ) (hd : d ≠ 0) :
-    ∃ points : Fin n → ℝ × ℝ, (∀ i, points i ∈ torusZeros (examplePoly n d)) ∧
-      Function.Injective
-        (fun i => connectedComponentIn (torusZeros (examplePoly n d)) (points i)) := by
-  let x : Fin n → ℝ := fun i => 2 * (i.val : ℝ) + 3
-  let y : Fin n → ℝ := fun i => (factors n (x i) ^ 2) ^ ((d : ℝ)⁻¹)
-  let points : Fin n → ℝ × ℝ := fun i => (x i, y i)
-  have hpoints (i : Fin n) : points i ∈ torusZeros (examplePoly n d) := by
-    change x i ≠ 0 ∧ y i ≠ 0 ∧
-      (examplePoly n d).eval₂ (Int.castRingHom ℝ) ![x i, y i] = 0
-    have hx : 0 < x i := by dsimp [x]; positivity
-    have hy : 0 < y i := Real.rpow_pos_of_pos
-      (sq_pos_of_ne_zero (factors_at_sample_ne_zero n i.val)) _
-    refine ⟨hx.ne', hy.ne', ?_⟩
-    rw [eval_example, Real.rpow_inv_natCast_pow (sq_nonneg (factors n (x i))) hd,
-      sub_self]
-  refine ⟨points, hpoints, ?_⟩
-  have separate (i j : Fin n) (hij : i < j) :
-      connectedComponentIn (torusZeros (examplePoly n d)) (points i) ≠
-      connectedComponentIn (torusZeros (examplePoly n d)) (points j) := by
-    intro hEq
-    let S := connectedComponentIn (torusZeros (examplePoly n d)) (points i)
-    have hS : IsPreconnected (Prod.fst '' S) :=
-      isPreconnected_connectedComponentIn.image _ continuous_fst.continuousOn
-    have hi : x i ∈ Prod.fst '' S := ⟨points i, mem_connectedComponentIn (hpoints i), rfl⟩
-    have hj : x j ∈ Prod.fst '' S := by
-      refine ⟨points j, ?_, rfl⟩
-      change points j ∈ connectedComponentIn _ (points i)
-      rw [hEq]
-      exact mem_connectedComponentIn (hpoints j)
-    have hlt : (i.val : ℝ) + 1 ≤ (j.val : ℝ) := by
-      exact_mod_cast (Nat.succ_le_iff.mpr hij : i.val + 1 ≤ j.val)
-    have hb : 2 * (i.val : ℝ) + 4 ∈ Prod.fst '' S :=
-      hS.ordConnected.out hi hj ⟨by dsimp [x]; linarith, by dsimp [x]; linarith⟩
-    obtain ⟨p, hp, hroot⟩ := hb
-    obtain ⟨_, hpn, he⟩ := connectedComponentIn_subset _ _ hp
-    rw [eval_example, hroot, factors_at_root n i.val i.isLt, zero_pow (by decide : (2 : ℕ) ≠ 0),
-      zero_sub, neg_eq_zero] at he
-    exact (pow_ne_zero d hpn) he
-  intro i j heq
-  rcases lt_trichotomy i j with hij | hij | hji
-  · exact (separate i j hij heq).elim
-  · exact hij
-  · exact (separate j i hji heq.symm).elim
-
-lemma circle_norm (t : unitInterval) : ‖circlePoint t‖ = 1 :=
-  Complex.norm_exp_ofReal_mul_I _
-
-lemma circle_continuous : Continuous circlePoint := by
-  unfold circlePoint
-  fun_prop
-
-noncomputable def sizeBound (n : ℕ) : ℝ := ((2 * (n : ℝ) + 5) ^ n) ^ 2 + 1
-
-lemma circle_factors_bounds (n : ℕ) (hn : 0 < n) (t : unitInterval) :
-    3 ≤ ‖factors n (circlePoint t)‖ ∧
-      ‖factors n (circlePoint t)‖ ≤ (2 * (n : ℝ) + 5) ^ n := by
-  have hnorm (i : ℕ) : ‖(2 * (i : ℂ) + 4)‖ = 2 * (i : ℝ) + 4 := by
-    rw [← Complex.ofReal_natCast, ← Complex.ofReal_ofNat, ← Complex.ofReal_ofNat,
-      ← Complex.ofReal_mul, ← Complex.ofReal_add, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg (by positivity)]
-  unfold factors
+lemma lower (n : ℕ) (t : unitInterval) :
+    1 ≤ ‖∏ i : Fin (n + 1), (circlePoint t - (i.val + 2 : ℂ))‖ := by
   rw [norm_prod]
-  constructor
-  · have hprod : (3 : ℝ) ^ n ≤
-        ∏ i ∈ Finset.range n, ‖circlePoint t - (2 * (i : ℂ) + 4)‖ := by
-      calc
-        (3 : ℝ) ^ n = ∏ _i ∈ Finset.range n, (3 : ℝ) := by simp
-        _ ≤ _ := by
-          apply Finset.prod_le_prod (fun _ _ => by norm_num)
-          intro i _
-          have h := norm_sub_norm_le (2 * (i : ℂ) + 4) (circlePoint t)
-          rw [hnorm, circle_norm, norm_sub_rev] at h
-          have hi : (0 : ℝ) ≤ (i : ℝ) := by positivity
-          linarith
-    have hthree : (3 : ℝ) ≤ 3 ^ n := by
-      cases n with
-      | zero => omega
-      | succ n =>
-        rw [pow_succ]
-        have hpow : (1 : ℝ) ≤ 3 ^ n := one_le_pow₀ (by norm_num)
-        linarith
-    exact hthree.trans hprod
-  · calc
-      _ ≤ ∏ _i ∈ Finset.range n, (2 * (n : ℝ) + 5) := by
-        apply Finset.prod_le_prod (fun _ _ => norm_nonneg _)
-        intro i hi
-        have hin : (i : ℝ) ≤ (n : ℝ) := by
-          exact_mod_cast (Finset.mem_range.mp hi).le
-        have h := norm_sub_le (circlePoint t) (2 * (i : ℂ) + 4)
-        rw [circle_norm, hnorm] at h
-        linarith
-      _ = _ := by simp
+  apply Finset.one_le_prod
+  intro i _
+  rw [norm_sub_rev]
+  apply le_trans _ (norm_sub_norm_le _ _)
+  rw [show ‖circlePoint t‖ = 1 from Complex.norm_exp_ofReal_mul_I _,
+    show (i.val + 2 : ℂ) = ((i.val + 2 : ℝ) : ℂ) by norm_cast,
+    Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  linarith [Nat.cast_nonneg (α := ℝ) i.val]
 
-lemma eval_bounds (n d : ℕ) (hn : 0 < n) (t : unitInterval × unitInterval) :
-    1 ≤ ‖factors n (circlePoint t.1) ^ 2 - circlePoint t.2 ^ d‖ ∧
-      ‖factors n (circlePoint t.1) ^ 2 - circlePoint t.2 ^ d‖ ≤ sizeBound n := by
-  obtain ⟨hlo, hhi⟩ := circle_factors_bounds n hn t.1
-  have hu : ‖circlePoint t.2 ^ d‖ = 1 := by rw [norm_pow, circle_norm, one_pow]
-  constructor
-  · have h := norm_sub_norm_le (factors n (circlePoint t.1) ^ 2) (circlePoint t.2 ^ d)
-    rw [norm_pow, hu] at h
-    nlinarith
-  · have h := norm_sub_le (factors n (circlePoint t.1) ^ 2) (circlePoint t.2 ^ d)
-    rw [norm_pow, hu] at h
-    unfold sizeBound
-    refine h.trans (add_le_add_left ?_ _)
-    gcongr
+lemma logs (n m : ℕ) :
+    logValue (poly n m) = fun t =>
+      Real.log ‖∏ i : Fin (n + 1), (circlePoint t.1 - (i.val + 2 : ℂ))‖ := by
+  funext t
+  unfold logValue
+  rw [ev, norm_mul, norm_pow, show ‖circlePoint t.1‖ = 1 from
+    Complex.norm_exp_ofReal_mul_I _, one_pow, one_mul]
 
-lemma log_example (n d : ℕ) (t : unitInterval × unitInterval) :
-    logValue (examplePoly n d) t =
-      Real.log ‖factors n (circlePoint t.1) ^ 2 - circlePoint t.2 ^ d‖ := by
-  rw [logValue, eval_example]
+lemma components (n m : ℕ) :
+    ∃ p : Fin (n + 1) → ℝ × ℝ, (∀ i, p i ∈ torusZeros (poly n m)) ∧
+      Function.Injective (fun i => connectedComponentIn (torusZeros (poly n m)) (p i)) := by
+  let r : Fin (n + 1) → ℝ := fun i => i.val + 2
+  let p := fun i => (r i, (1 : ℝ))
+  have hp (i) : p i ∈ torusZeros (poly n m) := by
+    refine ⟨by dsimp [p, r]; positivity, one_ne_zero, ?_⟩
+    rw [ev, Finset.prod_eq_zero (Finset.mem_univ i) (by simp [p, r]), mul_zero]
+  refine ⟨p, hp, ?_⟩
+  intro i j h
+  dsimp only at h
+  have maps : Set.MapsTo Prod.fst (connectedComponentIn (torusZeros (poly n m)) (p i))
+      (Set.range r) := by
+    intro q hq
+    obtain ⟨hx, _, hz⟩ := connectedComponentIn_subset _ _ hq
+    rw [ev] at hz
+    obtain ⟨k, _, hk⟩ := Finset.prod_eq_zero_iff.mp
+      ((mul_eq_zero.mp hz).resolve_left (pow_ne_zero _ hx))
+    exact ⟨k, (sub_eq_zero.mp hk).symm⟩
+  have eq : r i = r j := isPreconnected_connectedComponentIn.constant_of_mapsTo
+    (Set.finite_range r).isDiscrete continuous_fst.continuousOn maps
+    (mem_connectedComponentIn (hp i)) (show p j ∈ connectedComponentIn (torusZeros (poly n m)) (p i) by
+      rw [h]; exact mem_connectedComponentIn (hp j))
+  apply Fin.ext
+  exact_mod_cast add_right_cancel eq
 
-lemma log_integrable (n d : ℕ) (hn : 0 < n) :
-    Integrable (logValue (examplePoly n d)) := by
-  have hc : Continuous (fun t : unitInterval × unitInterval =>
-      ‖factors n (circlePoint t.1) ^ 2 - circlePoint t.2 ^ d‖) := by
-    unfold factors
-    have h := circle_continuous
-    fun_prop
-  have hlog : Continuous (logValue (examplePoly n d)) := by
-    rw [show logValue (examplePoly n d) = _ from funext (log_example n d)]
-    exact continuous_iff_continuousAt.mpr fun t =>
-      (Real.continuousAt_log (by have := (eval_bounds n d hn t).1; positivity)).comp hc.continuousAt
-  exact hlog.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+end Counter
 
-lemma average_bounds (n d : ℕ) (hn : 0 < n) :
-    0 ≤ (∫ t, logValue (examplePoly n d) t) ∧
-      (∫ t, logValue (examplePoly n d) t) ≤ Real.log (sizeBound n) := by
-  have hi := log_integrable n d hn
-  constructor
-  · apply integral_nonneg
-    intro t
-    rw [log_example]
-    exact Real.log_nonneg (eval_bounds n d hn t).1
-  · have h := integral_mono hi (integrable_const (Real.log (sizeBound n))) (fun t => by
-      rw [log_example]
-      obtain ⟨hlo, hhi⟩ := eval_bounds n d hn t
-      exact Real.log_le_log (by positivity) hhi)
-    simpa using h
-
-end OMA.P_mo_214671
-
-open OMA.P_mo_214671
+open Counter
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_214671.main) := by
-  rintro ⟨ε, N, hε, hbound⟩
-  let n := N + 1
-  have hn : 0 < n := by dsimp [n]; omega
-  obtain ⟨k, hk⟩ := exists_nat_gt (Real.log (sizeBound n) / ε)
-  let d := 2 * n + k + 1
-  have hd : 0 < d := by dsimp [d]; omega
-  have hdeg : (examplePoly n d).totalDegree = d := degree_example (by dsimp [d]; omega)
-  have hdn : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd
-  have hk' : Real.log (sizeBound n) < ε * (d : ℝ) := by
-    have h := (div_lt_iff₀ hε).mp hk
-    have hkd : (k : ℝ) ≤ (d : ℝ) := by
-      exact_mod_cast (show k ≤ d by dsimp [d]; omega)
-    calc
-      Real.log (sizeBound n) < (k : ℝ) * ε := h
-      _ = ε * (k : ℝ) := mul_comm _ _
-      _ ≤ ε * (d : ℝ) := mul_le_mul_of_nonneg_left hkd hε.le
-  obtain ⟨hlo, hhi⟩ := average_bounds n d hn
-  have hsmall : normalizedMahler (examplePoly n d) < ε := by
-    unfold normalizedMahler
-    rw [hdeg, div_lt_iff₀ hdn]
-    exact hhi.trans_lt hk'
-  have hnonneg : 0 ≤ normalizedMahler (examplePoly n d) := by
-    unfold normalizedMahler
-    rw [hdeg]
-    exact div_nonneg hlo hdn.le
-  obtain ⟨points, hz, hinj⟩ := many_components n d hd.ne'
-  exact hbound _ (by rw [hdeg]; exact hd) (log_integrable n d hn) hnonneg hsmall points hz hinj
+  rintro ⟨ε, n, he, bound⟩
+  let A := ∫ t, logValue (poly n 0) t
+  have ha : 0 ≤ A := by
+    apply integral_nonneg
+    intro t
+    rw [logs]
+    exact Real.log_nonneg (lower n t.1)
+  obtain ⟨m, hm⟩ := exists_nat_gt (A / ε)
+  have mp : 0 < (m : ℝ) := lt_of_le_of_lt (div_nonneg ha he.le) hm
+  have hb : base n ≠ 0 := by
+    intro h
+    have e := ev n 0 (circlePoint 0) 0
+    simp [poly, h] at e
+    have l := lower n 0
+    rw [← e, norm_zero] at l
+    exact one_pos.not_ge l
+  have deg : m ≤ (poly n m).totalDegree := by
+    unfold poly
+    rw [totalDegree_mul_of_isDomain (pow_ne_zero _ (X_ne_zero 0)) hb, totalDegree_X_pow]
+    omega
+  have dr : (m : ℝ) ≤ ((poly n m).totalDegree : ℝ) := by exact_mod_cast deg
+  have dp := mp.trans_le dr
+  have hi : Integrable (logValue (poly n m)) := by
+    rw [logs]
+    rw [← integrableOn_univ]
+    apply ContinuousOn.integrableOn_compact isCompact_univ
+    apply Continuous.continuousOn
+    apply Continuous.log
+    · unfold circlePoint
+      fun_prop
+    · intro t
+      exact ne_of_gt (lt_of_lt_of_le zero_lt_one (lower n t.1))
+  have val : normalizedMahler (poly n m) = A / (poly n m).totalDegree := by
+    unfold normalizedMahler A
+    rw [logs, logs]
+  obtain ⟨p, hp, inj⟩ := components n m
+  refine bound (poly n m) (by exact_mod_cast dp) hi ?_ ?_ p hp inj
+  · rw [val]
+    exact div_nonneg ha dp.le
+  · rw [val, div_lt_iff₀ dp, mul_comm]
+    exact ((div_lt_iff₀ he).mp hm).trans_le (mul_le_mul_of_nonneg_right dr he.le)
