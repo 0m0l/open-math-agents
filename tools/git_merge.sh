@@ -603,19 +603,20 @@ remember_credit_intent() {
 # OMA_CATALOGUE_PIN (tools/verdict_one.sh): the root problem's catalogue files as the lint read them, "path=blob" ("-":
 # absent), or "unknown". A file lands only on a main where they are the same: a contract changed or removed on main
 # after the lint (content/physics/problems/<root>.json, content/proposals/<root>.json) is reviewed again (exit 3).
-catalogue_pin_ok() {  # $1 the main the commit is built on
+catalogue_pin_ok() {  # $1 the main the commit is built on, then the push's git options (as land_stop_on)
   local pair f b o
   [[ -n ${OMA_CATALOGUE_PIN:-} ]] || return 0
   [[ $OMA_CATALOGUE_PIN != unknown ]] || return 1
   for pair in $OMA_CATALOGUE_PIN; do
     f=${pair%=*}; b=${pair#*=}
-    o=$(GIT_NO_LAZY_FETCH=1 $G ls-tree "$1" -- "$f" 2>/dev/null) || return 1
+    o=$(env GIT_NO_LAZY_FETCH=1 ${push_env[@]+"${push_env[@]}"} $G "${@:2}" ls-tree "$1" -- "$f" 2>/dev/null) || return 1
     if [[ -z $o ]]; then o=-; else o=${o#* blob }; o=${o%%$'\t'*}; fi
     [[ $o == "$b" ]] || return 1
   done
 }
-# A file of a physics problem (its catalogue file on the lint's main) lands alone, never in a group or by the
-# writer hand-off, so that one check (merge_alone) sees the main it lands on. They are few (the Lean contract).
+# A file of a physics problem (its catalogue file on the lint's main) lands only where that check sees the main it lands
+# on: alone (merge_alone), or under the paced writer in a group whose leader makes it (pin_requests). Never by the writer
+# hand-off or a journaled group. 24 Dec: alone, each met the writer cooldown or one refused head read, and none landed.
 catalogue_pin_physics() {
   [[ ${OMA_CATALOGUE_PIN:-} == unknown || " ${OMA_CATALOGUE_PIN:-} " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ]]
 }
@@ -732,16 +733,20 @@ if [[ $MODE == new ]] &&
   live_seen=$(live_main_now) || live_seen=""
   if [[ -n $live_seen ]] && { [[ $live_seen == "$checked_main" ]] || known_landed "$live_seen"; }; then fail "already on main" 2; fi
 fi
+pinned=0
 if catalogue_pin_physics; then
   [[ -z $pooled_blob ]] || fail "a physics problem's file is not pooled" 3
   (( ! alternate_head )) || fail "a physics problem's file needs its own head" 3
-  merge_alone
+  [[ ${OMA_WRITER_SPACING:-} == 1 && $OMA_CATALOGUE_PIN != unknown && ! -e ${GITHUB_WORKSPACE:-.}/base/.github/merger-writer-handoff &&
+     ! -e ${GITHUB_WORKSPACE:-.}/base/.github/merger-writer-receipts ]] || merge_alone
+  pinned=1
 fi
 Q=/tmp/oma-merge-spool; mkdir -p "$Q/req" "$Q/res"
 RID="$GM_T0NS.$PR.$$"
 # Older leaders skip dotfiles. Only a leader that knows how to recheck this
 # kind of request may publish it during a rolling upgrade.
 (( ! alternate_head )) || RID=".$RID.alt"
+(( ! pinned )) || RID=".$RID.pin"
 # The leader takes this head from this slot's own repository (a local fetch, a fraction of a second) instead of
 # fetching it from GitHub again: the ref below points at it, and the request gives the repository's path.
 if [[ -n $pooled_blob ]]; then
@@ -768,13 +773,14 @@ if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-writ
     begin_writer_handoff "$GITHUB_WORKSPACE" "$PWD/writer-waiting" "$LIMIT" || :
   fi
 fi
-trap 'rm -f -- "$Q/req/.$RID" "$Q/req/$RID" "$Q/req/.rq.$RID" "$Q/req/.t0.$RID" "$Q/res/.alone.$RID" "$PWD/writer-waiting" "$Q/req/.hd.$RID"; (( ! ${THIN:-0} )) || thin_forget' EXIT
+trap 'rm -f -- "$Q/req/.$RID" "$Q/req/$RID" "$Q/req/.rq.$RID" "$Q/req/.t0.$RID" "$Q/res/.alone.$RID" "$PWD/writer-waiting" "$Q/req/.hd.$RID" "$Q/req/.pin.$RID"; (( ! ${THIN:-0} )) || thin_forget' EXIT
 # Intake: this request's head is left to the leader's live read (HEAD_DEFERRED); the leader tells it apart (DEFER
 # "head", confirm_paced_refs) when that read does not show the head. Without the marker results are written as today.
 (( ! HEAD_DEFERRED )) || : > "$Q/req/.hd.$RID" || :
 # When this worker's whole verdict started (tools/verdict_one.sh, under merger_loop.sh's 1200 s timeout): a leader
 # keeps an unbuilt request for the next paced group only if that still fits (alone_can_wait). None: never kept so.
 [[ ! ${OMA_VERDICT_T0:-} =~ ^[1-9][0-9]{9}$ ]] || printf '%s\n' "$OMA_VERDICT_T0" > "$Q/req/.t0.$RID" || :
+(( ! pinned )) || printf '%s\n' "$OMA_CATALOGUE_PIN" > "$Q/req/.pin.$RID" || fail "cannot publish the merge request" 3
 REQUEST_SOURCE=$MYREPO
 [[ -z $pooled_blob ]] || REQUEST_SOURCE=-
 publisher_owns_main && fail "publisher owns main" 3
@@ -1734,7 +1740,7 @@ read_group() {
   # Sort all formats by the original request timestamp. All other dotfiles
   # are temporary files or retry markers and have never been admitted.
   for r in $(ls -A "$Q/req" 2>/dev/null | awk '/^[^.]/ {print $0, $0}
-      /^\.[0-9]+\.[0-9]+\.[0-9]+\.(alt|pool-[0-9a-f]+)$/ {print substr($0,2), $0}' |
+      /^\.[0-9]+\.[0-9]+\.[0-9]+\.(alt|pin|pool-[0-9a-f]+)$/ {print substr($0,2), $0}' |
       LC_ALL=C sort | head -n "$MAXCHAIN" | cut -d' ' -f2); do
     if ! IFS=$'\t' read -r pr head file change pid rest < "$Q/req/$r" 2>/dev/null || ! kill -0 "$pid" 2>/dev/null; then
       [[ $action != prune ]] || rm -f "$Q/req/$r"
@@ -2118,6 +2124,8 @@ lead() {
       transfer_note+=" alt=${#alt_prs[@]}"
     fi
     T2=$(date +%s.%N)
+    # (a physics problem's file whose catalogue file is not on MAIN as its lint read it: sent back, the rest built again)
+    if [[ $TIP != "$MAIN" ]] && pin_requests; then continue; fi
     # (the land audit's stop on MAIN: its checking server's accepts held, the rest of the chain built again without them)
     if [[ $TIP != "$MAIN" ]] && land_hold_requests; then continue; fi
     # (and what was proved since its review, on this main or earlier in this chain: sent back, the rest built again)
@@ -2362,6 +2370,19 @@ lead() {
   fi
 }
 
+pin_requests() {  # 0: a .pin request of this chain (gm_results OK) is not proven to have its catalogue files on MAIN
+  local R S X OMA_CATALOGUE_PIN sent=0
+  while IFS=$'\t' read -r R S X; do
+    [[ $S == OK && $R == *.pin ]] || continue
+    # (its worker gone, its pin with it: not proven either, its commit leaves the chain)
+    OMA_CATALOGUE_PIN=""; { read -r OMA_CATALOGUE_PIN < "$Q/req/.pin.$R"; } 2>/dev/null || :
+    [[ -z $OMA_CATALOGUE_PIN ]] || ! catalogue_pin_ok "$MAIN" "${push_context[@]}" || continue
+    printf 'DEFER\tpin\n' > "$Q/res/.$R" && mv "$Q/res/.$R" "$Q/res/$R"; rm -f "$Q/req/$R"; sent=1
+    echo "group: $R sent back, its problem's catalogue file is not the checked one on main ${MAIN:0:12}" >&2
+  done < gm_results
+  (( sent ))
+}
+
 land_hold_requests() {  # 0: a request of this chain (gm_results OK) lands a checking server's accept and MAIN has the stop
   local R S X P H F M PID B64 SRC held=0 stop=""
   while IFS=$'\t' read -r R S X; do
@@ -2462,6 +2483,7 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
       JOURNALED) : > writer-receipt.flag; echo "$X"; exit 0 ;;
       RULE) fail "$X" 2 ;;
       DEFER) if [[ $X == head ]] && (( HEAD_DEFERRED )); then HEAD_UNCONFIRMED=1; fi
+             [[ $X != pin ]] || fail "its problem's catalogue file changed on main since the lint, or could not be read: reviewed again" 3
              if [[ $X == proved:- ]]; then fail "$AHEAD_UNREAD" 3; fi
              if [[ $X == proved:* ]]; then fail "$AHEAD_SAID proofs/${X#proved:}.lean is on main" 3; fi
              fail "durable group publication not confirmed" 3 ;;

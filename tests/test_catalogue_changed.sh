@@ -57,7 +57,7 @@ eval "$(sed -n '/^catalogue_reset() {/,/^}/p' "$ROOT/tools/verdict_one.sh")"
   [[ -z $(git -C "$w/base" ls-files content/physics/problems/foo.json) ]] && ok "catalogue_reset: a file main deleted is gone from the slot (disk and index)" || bad "catalogue_reset"
 rm -rf "$w"
 # the single-PR merger: verdict_one.sh catalogue_pin (from the slot's tree), git_merge.sh catalogue_pin_ok on the main
-# it builds on, catalogue_pin_physics (lands alone, never through the merge API)
+# it builds on, catalogue_pin_physics (checked on the main it lands on, never through the merge API)
 eval "$(sed -n '/^catalogue_pin() {/,/^}/p' "$ROOT/tools/verdict_one.sh")"
 eval "$(sed -n '/^catalogue_pin_ok() {/,/^}/p; /^catalogue_pin_physics() {/,/^}/p' "$ROOT/tools/git_merge.sh")"
 w=$(mktemp -d); mkdir -p "$w/base/content/physics/problems"; echo '{"verify":"lean"}' > "$w/base/content/physics/problems/foo.json"
@@ -67,7 +67,7 @@ fb=$(git hash-object "$w/base/content/physics/problems/foo.json")
 G="git -C $t"
 OMA_CATALOGUE_PIN="content/proposals/foo.json=- content/physics/problems/foo.json=$(git -C "$t" rev-parse "$c0:content/physics/problems/foo.json")"
 catalogue_pin_ok "$c0" && ! catalogue_pin_ok "$c1" && ! catalogue_pin_ok "$c2" && ok "catalogue_pin_ok: same main lands; a changed or removed contract does not" || bad "catalogue_pin_ok"
-catalogue_pin_physics && ok "catalogue_pin_physics: a physics problem's file lands alone" || bad "pin physics"
+catalogue_pin_physics && ok "catalogue_pin_physics: a physics problem's file is known by its pin" || bad "pin physics"
 OMA_CATALOGUE_PIN=unknown; ! catalogue_pin_ok "$c0" && catalogue_pin_physics && ok "catalogue_pin unknown: never lands" || bad "pin unknown"
 OMA_CATALOGUE_PIN="content/proposals/x.json=- content/physics/problems/x.json=-"; ! catalogue_pin_physics && catalogue_pin_ok "$c1" && ok "a maths file: grouped as before" || bad "pin maths"
 unset OMA_CATALOGUE_PIN; catalogue_pin_ok "$c1" && ok "no pin (an older caller): no change" || bad "no pin"
