@@ -1,623 +1,290 @@
 import OMAStatements.S_mo_122225
-import Mathlib
+import Mathlib.RingTheory.PowerSeries.Trunc
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
 -- Credit: @pankajarm
 
-namespace OMA.S_mo_122225.Pf
+open OMA.S_mo_122225 PowerSeries
+namespace OMA.P_mo_122225
 
-open PowerSeries
+def ringOf {R : Type} (r : CommRingData R) : CommRing R := by
+  let ns := @nsmulRec R ⟨r.zero⟩ ⟨r.add⟩
+  letI : AddCommGroup R :=
+    { add := r.add, zero := r.zero, neg := r.neg, add_assoc := r.add_assoc,
+      add_comm := r.add_comm, zero_add := r.zero_add,
+      add_zero := fun a => (r.add_comm a r.zero).trans (r.zero_add a),
+      neg_add_cancel := r.add_left_neg, nsmul := ns,
+      zsmul := @zsmulRec R ⟨r.zero⟩ ⟨r.add⟩ ⟨r.neg⟩ ns }
+  have hz (a : R) : r.mul a r.zero = r.zero := by
+    have h : r.mul a r.zero = r.add (r.mul a r.zero) (r.mul a r.zero) := by
+      simpa only [r.zero_add] using r.left_distrib a r.zero r.zero
+    apply add_left_cancel (a := r.mul a r.zero)
+    change r.add (r.mul a r.zero) (r.mul a r.zero) = r.add (r.mul a r.zero) r.zero
+    rw [← h, r.add_comm (r.mul a r.zero) r.zero, r.zero_add]
+  exact { (inferInstance : AddCommGroup R) with
+    one := r.one, mul := r.mul, mul_assoc := r.mul_assoc, mul_comm := r.mul_comm,
+    one_mul := r.one_mul, mul_one := fun a => (r.mul_comm a r.one).trans (r.one_mul a),
+    mul_zero := hz, zero_mul := fun a => (r.mul_comm r.zero a).trans (hz a),
+    left_distrib := r.left_distrib, right_distrib := fun a b c => by
+      change r.mul (r.add a b) c = r.add (r.mul a c) (r.mul b c)
+      rw [r.mul_comm (r.add a b), r.left_distrib, r.mul_comm c a, r.mul_comm c b] }
 
-variable {R : Type}
+variable {R : Type} (r : CommRingData R)
 
-theorem mul_zero' (r : CommRingData R) (a : R) : r.mul a r.zero = r.zero := by
-  have h1 : r.mul a r.zero = r.add (r.mul a r.zero) (r.mul a r.zero) := by
-    rw [← r.left_distrib, r.zero_add]
-  have h2 : ∀ x : R, x = r.add x x → x = r.zero := by
-    intro x hx
-    have : r.add (r.neg x) x = r.add (r.neg x) (r.add x x) := by rw [← hx]
-    rw [← r.add_assoc, r.add_left_neg, r.zero_add] at this
-    exact this.symm
-  exact h2 _ h1
+@[local simp] theorem rops (a b : R) : letI := ringOf r
+    r.zero = (0 : R) ∧ r.one = (1 : R) ∧ r.add a b = a + b ∧
+      r.neg a = -a ∧ r.mul a b = a * b ∧ r.sub a b = a - b :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- the commutative ring structure induced by the data -/
-def CR (r : CommRingData R) : CommRing R where
-  zero := r.zero
-  one := r.one
-  add := r.add
-  neg := r.neg
-  mul := r.mul
-  sub := fun a b => r.add a (r.neg b)
-  add_assoc := r.add_assoc
-  zero_add := r.zero_add
-  add_zero := fun a => by
-    change r.add a r.zero = a
-    rw [r.add_comm, r.zero_add]
-  add_comm := r.add_comm
-  neg_add_cancel := r.add_left_neg
-  mul_assoc := r.mul_assoc
-  one_mul := r.one_mul
-  mul_one := fun a => by
-    change r.mul a r.one = a
-    rw [r.mul_comm, r.one_mul]
-  zero_mul := fun a => by
-    change r.mul r.zero a = r.zero
-    rw [r.mul_comm, mul_zero']
-  mul_zero := mul_zero' r
-  left_distrib := r.left_distrib
-  right_distrib := fun a b c => by
-    change r.mul (r.add a b) c = r.add (r.mul a c) (r.mul b c)
-    rw [r.mul_comm, r.left_distrib, r.mul_comm c a, r.mul_comm c b]
-  mul_comm := r.mul_comm
-  nsmul := @nsmulRec R ⟨r.zero⟩ ⟨r.add⟩
-  nsmul_zero := fun _ => rfl
-  nsmul_succ := fun _ _ => rfl
-  zsmul := @zsmulRec R ⟨r.zero⟩ ⟨r.add⟩ ⟨r.neg⟩ (@nsmulRec R ⟨r.zero⟩ ⟨r.add⟩)
-  zsmul_zero' := fun _ => rfl
-  zsmul_succ' := fun _ _ => rfl
-  zsmul_neg' := fun _ _ => rfl
-  sub_eq_add_neg := fun _ _ => rfl
+@[local simp] theorem rz : letI := ringOf r; r.zero = (0 : R) := (rops r r.zero r.zero).1
+@[local simp] theorem ri : letI := ringOf r; r.one = (1 : R) := (rops r r.zero r.zero).2.1
+@[local simp] theorem ra (a b : R) : letI := ringOf r; r.add a b = a + b := rfl
+@[local simp] theorem rn (a : R) : letI := ringOf r; r.neg a = -a := rfl
+@[local simp] theorem rm (a b : R) : letI := ringOf r; r.mul a b = a * b := rfl
+@[local simp] theorem rs (a b : R) : letI := ringOf r; r.sub a b = a - b := rfl
 
-theorem pow_eq (r : CommRingData R) (x : R) (n : ℕ) :
-    r.pow x n = (letI := CR r; x ^ n) := by
-  letI := CR r
+theorem rpow (a : R) (n : Nat) : letI := ringOf r; r.pow a n = a ^ n := by
+  let _ := ringOf r
   induction n with
-  | zero => rw [pow_zero]; rfl
-  | succ n ih =>
-    rw [pow_succ']
-    change r.mul x (r.pow x n) = x * x ^ n
-    rw [ih]; rfl
+  | zero => rfl
+  | succ n ih => simp only [CommRingData.pow, rm, ih, pow_succ']
 
-theorem natSum_eq (r : CommRingData R) (n : ℕ) (f : ℕ → R) :
-    natSum r n f = (letI := CR r; ∑ i ∈ Finset.range n, f i) := by
-  letI := CR r
+theorem sumEq (n : Nat) (f : Nat → R) :
+    letI := ringOf r; natSum r n f = ∑ j ∈ Finset.range n, f j := by
+  let _ := ringOf r
   induction n with
-  | zero => rw [Finset.sum_range_zero]; rfl
-  | succ n ih =>
-    rw [Finset.sum_range_succ]
-    change r.add (natSum r n f) (f n) = _
-    rw [ih]; rfl
+  | zero => simp [natSum]
+  | succ n ih => simp only [natSum, Finset.sum_range_succ, ra, ih]
 
+theorem mkMul (f g : Nat → R) :
+    letI := ringOf r; mk (polyMul r f g) = mk f * mk g := by
+  let _ := ringOf r
+  apply PowerSeries.ext
+  intro n
+  simp only [coeff_mk, polyMul, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    sumEq, rm]
 
-theorem part1 :
-    (∀ d : Int,
-      h1Line d = h0Line (-2 - d) ∧
-      (h0Line d : Int) - (h1Line d : Int) = d + 1) ∧
-    (∀ g : Nat,
-      (cy3NormalDeg g = -2 ↔ g = 0) ∧
-      (g ≥ 1 → cy3NormalDeg g ≥ 0)) ∧
-    (∀ a b : Int, a + b = -2 →
-      h0Split a b = h1Split a b ∧
-      (h0Split a b = 0 ↔ a = -1 ∧ b = -1) ∧
-      (a ≥ 0 → h0Split a b = (a + 1).toNat ∧ h1Split a b = (a + 1).toNat)) ∧
-    (h0Split 0 (-2) = 1 ∧ h1Split 0 (-2) = 1 ∧
-     h0Split 1 (-3) = 2 ∧ h1Split 1 (-3) = 2) := by
-  refine ⟨fun d => ?_, fun g => ?_, fun a b h => ?_, ?_⟩
-  · unfold h1Line h0Line
-    constructor <;> split_ifs <;> omega
-  · unfold cy3NormalDeg
-    constructor
-    · constructor <;> intro <;> omega
-    · intro; omega
-  · unfold h0Split h1Split h0Line h1Line
-    refine ⟨?_, ?_, ?_⟩
-    · split_ifs <;> omega
-    · split_ifs <;> constructor <;> intro <;> omega
-    · intro ha; split_ifs <;> constructor <;> omega
-  · refine ⟨?_, ?_, ?_, ?_⟩ <;> decide
+theorem mkConst (a : R) :
+    letI := ringOf r; mk (constPoly r a) = C a := by
+  let _ := ringOf r
+  apply PowerSeries.ext
+  intro n
+  cases n <;> simp [constPoly, coeff_mk, coeff_C]
 
-theorem part2 : ∀ (R : Type) (r : CommRingData R) (k : Nat), k ≥ 1 →
-      (∀ p : ChartPoint R,
-        let q := piPlus0 r k p
-        OnPagodaHypersurface r k q.1 q.2.1 q.2.2.1 q.2.2.2) ∧
-      (∀ p : ChartPoint R,
-        let q := piPlusInf r k p
-        OnPagodaHypersurface r k q.1 q.2.1 q.2.2.1 q.2.2.2) ∧
-      (∀ p : ChartPoint R,
-        let q := piMinus0 r k p
-        OnPagodaHypersurface r k q.1 q.2.1 q.2.2.1 q.2.2.2) ∧
-      (∀ p : ChartPoint R,
-        let q := piMinusInf r k p
-        OnPagodaHypersurface r k q.1 q.2.1 q.2.2.1 q.2.2.2) ∧
-      (∀ (p : ChartPoint R) (t : R), r.mul p.c1 t = r.one →
-        transPlusInfTo0 r k p.c1 (transPlus0ToInf r k t p) = p ∧
-        piPlusInf r k (transPlus0ToInf r k t p) = piPlus0 r k p ∧
-        transMinusInfTo0 r k p.c1 (transMinus0ToInf r k t p) = p ∧
-        piMinusInf r k (transMinus0ToInf r k t p) = piMinus0 r k p) ∧
-      (∀ (q : ChartPoint R) (s : R), r.mul s q.c1 = r.one →
-        transPlus0ToInf r k q.c1 (transPlusInfTo0 r k s q) = q ∧
-        transMinus0ToInf r k q.c1 (transMinusInfTo0 r k s q) = q) ∧
-      (∀ p : ChartPoint R,
-        (piPlus0 r k p = (r.zero, r.zero, r.zero, r.zero) ↔ p.c2 = r.zero ∧ p.c3 = r.zero) ∧
-        (piPlusInf r k p = (r.zero, r.zero, r.zero, r.zero) ↔ p.c2 = r.zero ∧ p.c3 = r.zero) ∧
-        (piMinus0 r k p = (r.zero, r.zero, r.zero, r.zero) ↔ p.c2 = r.zero ∧ p.c3 = r.zero) ∧
-        (piMinusInf r k p = (r.zero, r.zero, r.zero, r.zero) ↔ p.c2 = r.zero ∧ p.c3 = r.zero)) ∧
-      (∀ u v z w uInv : R, OnPagodaHypersurface r k u v z w → r.mul u uInv = r.one →
-        (∃ p : ChartPoint R, piPlus0 r k p = (u, v, z, w) ∧
-          ∀ p' : ChartPoint R, piPlus0 r k p' = (u, v, z, w) → p' = p) ∧
-        (∃ q : ChartPoint R, piMinus0 r k q = (u, v, z, w) ∧
-          ∀ q' : ChartPoint R, piMinus0 r k q' = (u, v, z, w) → q' = q)) ∧
-      (∀ u v z w vInv : R, OnPagodaHypersurface r k u v z w → r.mul v vInv = r.one →
-        ∃ q : ChartPoint R, piPlusInf r k q = (u, v, z, w) ∧
-          ∀ q' : ChartPoint R, piPlusInf r k q' = (u, v, z, w) → q' = q) ∧
-      (∀ (p : ChartPoint R) (uInv : R), r.mul p.c2 uInv = r.one →
-        piMinus0 r k (flopMap0 r k uInv p) = piPlus0 r k p ∧
-        flopMap0Inv r k uInv (flopMap0 r k uInv p) = p ∧
-        flopMap0 r k uInv (flopMap0Inv r k uInv p) = p) := by
-  intro R r k hk
-  letI := CR r
-  have e1 : ∀ a b : R, r.add a b = a + b := fun _ _ => rfl
-  have e2 : ∀ a b : R, r.mul a b = a * b := fun _ _ => rfl
-  have e3 : ∀ a b : R, r.sub a b = a - b := fun _ _ => rfl
-  have e5 : r.zero = 0 := rfl
-  have e6 : r.one = 1 := rfl
-  have e7 : ∀ (x : R) n, r.pow x n = x ^ n := pow_eq r
-  have hk0 : k ≠ 0 := by omega
-  refine ⟨fun p => ?_, fun p => ?_, fun p => ?_, fun p => ?_, fun p t h => ?_, fun q s h => ?_,
-    fun p => ?_, fun u v z w uInv h hu => ?_, fun u v z w vInv h hv => ?_, fun p uInv h => ?_⟩
-  · simp only [OnPagodaHypersurface, piPlus0, e1, e2, e7]; ring
-  · simp only [OnPagodaHypersurface, piPlusInf, e1, e2, e3, e7]; ring
-  · simp only [OnPagodaHypersurface, piMinus0, e1, e2, e3, e7]; ring
-  · simp only [OnPagodaHypersurface, piMinusInf, e1, e2, e7]; ring
-  · obtain ⟨s, u, w⟩ := p
-    simp only [e2, e6] at h
-    simp only [transPlusInfTo0, transPlus0ToInf, transMinusInfTo0, transMinus0ToInf, piPlusInf,
-      piPlus0, piMinusInf, piMinus0, e1, e2, e3, e7, ChartPoint.mk.injEq, Prod.mk.injEq,
-      true_and, and_true]
-    refine ⟨?_, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
-    · linear_combination (s * t + 1) * u * h + t * w ^ k * h
-    · linear_combination (s * t + 1) * u * h + t * w ^ k * h
-    · linear_combination s * u * h + w ^ k * h
-    · linear_combination (s * t + 1) * u * h - t * w ^ k * h
-    · linear_combination (s * t + 1) * u * h - t * w ^ k * h
-    · linear_combination s * u * h - w ^ k * h
-  · obtain ⟨t, v, w⟩ := q
-    simp only [e2, e6] at h
-    simp only [transPlusInfTo0, transPlus0ToInf, transMinusInfTo0, transMinus0ToInf,
-      e1, e2, e3, e7, ChartPoint.mk.injEq, true_and, and_true]
-    refine ⟨?_, ?_⟩
-    · linear_combination (s * t + 1) * v * h - s * w ^ k * h
-    · linear_combination (s * t + 1) * v * h + s * w ^ k * h
-  · obtain ⟨s, u, w⟩ := p
-    simp only [piPlus0, piPlusInf, piMinus0, piMinusInf, e1, e2, e3, e5, e7, Prod.mk.injEq]
-    refine ⟨⟨fun h => ⟨h.1, h.2.2.2⟩, ?_⟩, ⟨fun h => ⟨h.2.1, h.2.2.2⟩, ?_⟩,
-      ⟨fun h => ⟨h.1, h.2.2.2⟩, ?_⟩, ⟨fun h => ⟨h.2.1, h.2.2.2⟩, ?_⟩⟩ <;>
-    · rintro ⟨rfl, rfl⟩
-      simp [zero_pow hk0]
-  · simp only [OnPagodaHypersurface, e1, e2, e7] at h
-    simp only [e2, e6] at hu
-    refine ⟨⟨⟨z * uInv, u, w⟩, ?_, ?_⟩, ⟨⟨(z + w ^ k) * uInv, u, w⟩, ?_, ?_⟩⟩
-    · simp only [piPlus0, e1, e2, e7, Prod.mk.injEq, true_and, and_true]
-      refine ⟨?_, ?_⟩
-      · linear_combination (z ^ 2 * uInv + v) * hu - uInv * h
-      · linear_combination z * hu
-    · rintro ⟨s', u', w'⟩ hp
-      simp only [piPlus0, e1, e2, e7, Prod.mk.injEq] at hp
-      obtain ⟨rfl, -, e3', rfl⟩ := hp
-      simp only [ChartPoint.mk.injEq, and_true]
-      linear_combination uInv * e3' - s' * hu
-    · simp only [piMinus0, e1, e2, e3, e7, Prod.mk.injEq, true_and, and_true]
-      refine ⟨?_, ?_⟩
-      · linear_combination (v + (z + w ^ k) * uInv * (z + w ^ k)) * hu - uInv * h
-      · linear_combination (z + w ^ k) * hu
-    · rintro ⟨s', u', w'⟩ hp
-      simp only [piMinus0, e1, e2, e3, e7, Prod.mk.injEq] at hp
-      obtain ⟨rfl, -, e3', rfl⟩ := hp
-      simp only [ChartPoint.mk.injEq, and_true]
-      linear_combination uInv * e3' - s' * hu
-  · simp only [OnPagodaHypersurface, e1, e2, e7] at h
-    simp only [e2, e6] at hv
-    refine ⟨⟨(z + w ^ k) * vInv, v, w⟩, ?_, ?_⟩
-    · simp only [piPlusInf, e1, e2, e3, e7, Prod.mk.injEq, true_and, and_true]
-      refine ⟨?_, ?_⟩
-      · linear_combination (u + (z + w ^ k) * vInv * (z + w ^ k)) * hv - vInv * h
-      · linear_combination (z + w ^ k) * hv
-    · rintro ⟨t', v', w'⟩ hp
-      simp only [piPlusInf, e1, e2, e3, e7, Prod.mk.injEq] at hp
-      obtain ⟨-, rfl, e3', rfl⟩ := hp
-      simp only [ChartPoint.mk.injEq, and_true]
-      linear_combination vInv * e3' - t' * hv
-  · obtain ⟨s, u, w⟩ := p
-    simp only [e2, e6] at h
-    simp only [piMinus0, piPlus0, flopMap0, flopMap0Inv, e1, e2, e3, e7, Prod.mk.injEq,
-      ChartPoint.mk.injEq, true_and, and_true]
-    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-    · linear_combination (2 * s * w ^ k + w ^ k * uInv * w ^ k) * h
-    · linear_combination w ^ k * h
-    · ring
-    · ring
-
-
-theorem mk_inj (r : CommRingData R) (f g : ℕ → R)
-    (h : (letI := CR r; PowerSeries.mk f) = (letI := CR r; PowerSeries.mk g)) : f = g := by
-  letI := CR r
-  funext n
-  have := congrArg (coeff n) h
-  simpa using this
-
-theorem mk_mul (r : CommRingData R) (f g : ℕ → R) :
-    (letI := CR r; PowerSeries.mk (polyMul r f g)) =
-      (letI := CR r; PowerSeries.mk f * PowerSeries.mk g) := by
-  letI := CR r
-  ext n
-  rw [coeff_mk, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  unfold polyMul
-  rw [natSum_eq]
-  simp only [coeff_mk]
-  rfl
-
-theorem mk_add (r : CommRingData R) (f g : ℕ → R) :
-    (letI := CR r; PowerSeries.mk (polyAdd r f g)) =
-      (letI := CR r; PowerSeries.mk f + PowerSeries.mk g) := by
-  letI := CR r
-  ext n
-  simp only [coeff_mk, map_add]
-  rfl
-
-theorem mk_one (r : CommRingData R) :
-    (letI := CR r; PowerSeries.mk (polyOne r)) = (letI := CR r; 1) := by
-  letI := CR r
-  ext n
-  rw [coeff_mk, coeff_one]
-  cases n <;> rfl
-
-theorem mk_zero (r : CommRingData R) :
-    (letI := CR r; PowerSeries.mk (polyZero r)) = (letI := CR r; 0) := by
-  letI := CR r
-  ext n
-  rw [coeff_mk, map_zero]
-  rfl
-
-theorem mk_pow (r : CommRingData R) (f : ℕ → R) (n : ℕ) :
-    (letI := CR r; PowerSeries.mk (polyPow r f n)) = (letI := CR r; PowerSeries.mk f ^ n) := by
-  letI := CR r
+theorem constPow (a : R) (n : Nat) :
+    polyPow r (constPoly r a) n = constPoly r (r.pow a n) := by
+  let _ := ringOf r
   induction n with
-  | zero => rw [pow_zero]; exact mk_one r
+  | zero => funext i; cases i <;> rfl
   | succ n ih =>
-    rw [pow_succ']
-    change PowerSeries.mk (polyMul r f (polyPow r f n)) = _
-    rw [mk_mul, ih]
+    funext i
+    have h := congrArg (coeff i) (mkMul r (constPoly r a) (constPoly r (r.pow a n)))
+    rw [coeff_mk, mkConst, mkConst, ← map_mul, ← mkConst r, coeff_mk] at h
+    simpa only [polyPow, ih, CommRingData.pow, rm] using h
 
-theorem mk_const (r : CommRingData R) (c : R) :
-    (letI := CR r; PowerSeries.mk (constPoly r c)) = (letI := CR r; PowerSeries.C c) := by
-  letI := CR r
-  ext n
-  rw [coeff_mk, coeff_C]
-  cases n <;> rfl
-
-/-- the variable -/
-def Xs (r : CommRingData R) : ℕ → R := fun n => if n = 1 then r.one else r.zero
-
-/-- minus the variable -/
-def NXs (r : CommRingData R) : ℕ → R := fun n => if n = 1 then r.neg r.one else r.zero
-
-theorem mk_X (r : CommRingData R) :
-    (letI := CR r; PowerSeries.mk (Xs r)) = (letI := CR r; PowerSeries.X) := by
-  letI := CR r
-  ext n
-  rw [coeff_mk, coeff_X]
-  rfl
-
-theorem mk_NX (r : CommRingData R) :
-    (letI := CR r; PowerSeries.mk (NXs r)) = (letI := CR r; -PowerSeries.X) := by
-  letI := CR r
-  ext n
-  rw [coeff_mk, map_neg, coeff_X]
-  unfold NXs
-  split_ifs
-  · rfl
-  · exact neg_zero.symm
-
-theorem mk_negone (r : CommRingData R) :
-    (letI := CR r; PowerSeries.mk (constPoly r (r.neg r.one))) = (letI := CR r; -1) := by
-  letI := CR r
-  rw [mk_const]
-  change PowerSeries.C (-1 : R) = -1
-  simp
-
-theorem constPoly_eq (r : CommRingData R) (c : R) (n : ℕ) :
-    constPoly r c n = if n = 0 then c else r.zero := by
-  cases n <;> rfl
-
-theorem polyOne_eq (r : CommRingData R) : polyOne r = constPoly r r.one := by
-  funext n; cases n <;> rfl
-
-theorem part3 : ∀ (R : Type) (r : CommRingData R),
-      PagodaNormalEquivAtiyah r 1 ∧
-      (r.one ≠ r.zero → ∀ k : Nat, k ≥ 2 → ¬ PagodaNormalEquivAtiyah r k) := by
-  intro R r
-  letI := CR r
-  have e1 : ∀ a b : R, r.add a b = a + b := fun _ _ => rfl
-  have e3 : ∀ a : R, r.neg a = -a := fun _ => rfl
-  have e5 : r.zero = 0 := rfl
-  have e6 : r.one = 1 := rfl
-  refine ⟨?_, ?_⟩
-  · refine ⟨⟨polyZero r, constPoly r (r.neg r.one), polyOne r, Xs r⟩,
-      ⟨polyOne r, polyZero r, Xs r, polyOne r⟩, ?_, ?_, ?_⟩
-    · refine ⟨⟨Xs r, polyOne r, constPoly r (r.neg r.one), polyZero r⟩, ?_, ?_⟩ <;>
-      · simp only [mat2PolyMul, mat2PolyOne, Mat2.mk.injEq]
-        refine ⟨?_, ?_, ?_, ?_⟩ <;>
-        · apply mk_inj r
-          simp only [mk_add, mk_mul, mk_one, mk_zero, mk_X, mk_negone]
-          ring
-    · refine ⟨⟨polyOne r, polyZero r, NXs r, polyOne r⟩, ?_, ?_⟩ <;>
-      · simp only [mat2PolyMul, mat2PolyOne, Mat2.mk.injEq]
-        refine ⟨?_, ?_, ?_, ?_⟩ <;>
-        · apply mk_inj r
-          simp only [mk_add, mk_mul, mk_one, mk_zero, mk_X, mk_NX]
-          ring
-    · intro m
-      simp only [if_true, coeffPos, coeffNeg, polyOne_eq, constPoly_eq, polyZero, Xs, e1, e3,
-        e5, e6]
-      refine ⟨?_, ?_, ?_, ?_⟩ <;> split_ifs <;> (try omega) <;> simp
-  · intro hne k hk ⟨P0, Q, ⟨B, hPB, _⟩, _, h⟩
-    have hk1 : k ≠ 1 := by omega
-    have z1 : P0.a11 = polyZero r := by
-      funext n
-      have := (h ((n : ℤ) + 2)).1
-      rw [if_neg hk1] at this
-      unfold coeffPos coeffNeg at this
-      rw [if_pos (by omega), if_neg (by omega), show ((n : ℤ) + 2 - 2).toNat = n by omega] at this
-      exact this
-    have z2 : P0.a12 = polyZero r := by
-      funext n
-      have := (h ((n : ℤ) + 2)).2.1
-      rw [if_neg hk1] at this
-      unfold coeffPos coeffNeg at this
-      rw [if_pos (by omega), if_neg (by omega), show ((n : ℤ) + 2 - 2).toNat = n by omega] at this
-      exact this
-    have := congrArg PowerSeries.mk (congrArg Mat2.a11 hPB)
-    simp only [mat2PolyMul, mat2PolyOne, z1, z2] at this
-    rw [mk_add, mk_mul, mk_mul, mk_zero, mk_one] at this
-    have h0 := congrArg (coeff 0) this
-    simp at h0
-    exact hne (by rw [e6, e5]; exact h0.symm)
-
-
-theorem classify (r : CommRingData R) (k : ℕ) (hk : k ≥ 1) (sec : PagodaSection r k) :
-    sec.u = polyZero r ∧ sec.v = polyZero r ∧
-    sec.w = constPoly r (sec.w 0) ∧ sec.wTilde = constPoly r (sec.w 0) ∧
-    r.pow (sec.w 0) k = r.zero := by
-  letI := CR r
-  have e1 : ∀ a b : R, r.add a b = a + b := fun _ _ => rfl
-  have e5 : r.zero = 0 := rfl
-  have hw : ∀ n : ℕ, sec.w (n + 1) = r.zero := fun n => by
-    have := sec.w_match ((n : ℤ) + 1)
-    unfold coeffPos coeffNeg at this
-    rw [if_pos (by omega), if_neg (by omega), show ((n : ℤ) + 1).toNat = n + 1 by omega] at this
-    exact this
-  have hwt : ∀ n : ℕ, sec.wTilde (n + 1) = r.zero := fun n => by
-    have := sec.w_match (-((n : ℤ) + 1))
-    unfold coeffPos coeffNeg at this
-    rw [if_neg (by omega), if_pos (by omega), show (-(-((n : ℤ) + 1))).toNat = n + 1 by omega]
-      at this
-    exact this.symm
-  have hw0 : sec.wTilde 0 = sec.w 0 := by
-    have := sec.w_match 0
-    unfold coeffPos coeffNeg at this
-    rw [if_pos (by omega), if_pos (by omega)] at this
-    exact this.symm
-  set w0 := sec.w 0 with hw0def
-  have hwc : sec.w = constPoly r w0 := by
-    funext n
-    cases n with
+theorem sectionData {k : Nat} (s : PagodaSection r k) :
+    s.u = polyZero r ∧ s.v = polyZero r ∧ s.w = constPoly r (s.w 0) ∧
+      s.wTilde = constPoly r (s.w 0) ∧ r.pow (s.w 0) k = r.zero := by
+  let _ := ringOf r
+  have H : s.w = constPoly r (s.w 0) := by
+    funext i
+    cases i with
     | zero => rfl
-    | succ n => rw [hw]; rfl
-  have hwtc : sec.wTilde = constPoly r w0 := by
-    funext n
-    cases n with
-    | zero => exact hw0
-    | succ n => rw [hwt]; rfl
-  have hP : ∀ j, polyPow r sec.w k j = if j = 0 then w0 ^ k else 0 := by
-    intro j
-    have := congrArg (coeff j) (mk_pow r sec.w k)
-    rw [coeff_mk] at this
-    rw [this, hwc, mk_const, ← map_pow, coeff_C]
-  have hvm := sec.v_match
-  refine ⟨?_, ?_, hwc, hwtc, ?_⟩
-  · funext n
-    have := hvm ((n : ℤ) + 2)
-    unfold coeffPos coeffNeg at this
-    rw [if_neg (by omega), if_pos (by omega), if_pos (by omega), hP,
-      show ((n : ℤ) + 2 - 2).toNat = n by omega, show ((n : ℤ) + 2 - 1).toNat = n + 1 by omega,
-      if_neg (by omega), e1, e5, add_zero] at this
-    exact this.symm
-  · funext n
-    have := hvm (-(n : ℤ))
-    unfold coeffPos coeffNeg at this
-    rw [if_pos (by omega), if_neg (by omega), if_neg (by omega),
-      show (-(-(n : ℤ))).toNat = n by omega, e1, e5, add_zero] at this
-    exact this
-  · have := hvm 1
-    unfold coeffPos coeffNeg at this
-    rw [if_neg (by omega), if_neg (by omega), if_pos (by omega), hP,
-      show ((1 : ℤ) - 1).toNat = 0 by omega, if_pos rfl, e1, e5, zero_add] at this
-    rw [pow_eq]
-    exact this.symm
+    | succ i =>
+      have h := s.w_match ((i + 1 : Nat) : Int)
+      simp only [coeffPos, coeffNeg, if_pos (show 0 ≤ ((i + 1 : Nat) : Int) by omega),
+        if_neg (show ¬ ((i + 1 : Nat) : Int) ≤ 0 by omega), Int.toNat_natCast] at h
+      exact h
+  have J : s.wTilde = constPoly r (s.w 0) := by
+    funext i
+    cases i with
+    | zero => simpa [coeffPos, coeffNeg, constPoly] using (s.w_match 0).symm
+    | succ i =>
+      have h := (s.w_match (-(((i + 1 : Nat) : Int)))).symm
+      simp only [coeffPos, coeffNeg, if_neg (show ¬ 0 ≤ -((i + 1 : Nat) : Int) by omega),
+        if_pos (show -((i + 1 : Nat) : Int) ≤ 0 by omega), neg_neg, Int.toNat_natCast] at h
+      exact h
+  have V := s.v_match
+  rw [H, constPow] at V
+  have K : r.pow (s.w 0) k = r.zero := by
+    simpa [coeffPos, coeffNeg, constPoly] using (V 1).symm
+  rw [K] at V
+  refine ⟨?_, ?_, H, J, K⟩
+  · funext i
+    have h := (V ((i : Int) + 2)).symm
+    have e : (i : Int) + 2 - 1 = ((i + 1 : Nat) : Int) := by omega
+    simpa [coeffNeg, coeffPos, polyZero, e, constPoly,
+      show ¬ ((i : Int) + 2 ≤ 0) by omega] using h
+  · funext i
+    have h := V (-(i : Int))
+    simp only [coeffNeg, coeffPos, if_pos (show -(i : Int) ≤ 0 by omega),
+      if_neg (show ¬ 0 ≤ -(i : Int) - 2 by omega),
+      if_neg (show ¬ 0 ≤ -(i : Int) - 1 by omega),
+      neg_neg, Int.toNat_natCast, r.zero_add] at h
+    exact h
 
-theorem exists_sec (r : CommRingData R) (k : ℕ) (w0 : R) (h : r.pow w0 k = r.zero) :
-    ∃ sec : PagodaSection r k, sec.w 0 = w0 := by
-  letI := CR r
-  have e1 : ∀ a b : R, r.add a b = a + b := fun _ _ => rfl
-  have e5 : r.zero = 0 := rfl
-  have hP : polyPow r (constPoly r w0) k = polyZero r := by
-    apply mk_inj r
-    rw [mk_pow, mk_const, mk_zero, ← map_pow, ← pow_eq, h]
-    exact map_zero _
-  refine ⟨⟨polyZero r, polyZero r, constPoly r w0, constPoly r w0, ?_, ?_⟩, rfl⟩
-  · intro m
-    unfold coeffPos coeffNeg
-    simp only [constPoly_eq]
-    split_ifs <;> first | rfl | omega
-  · intro m
-    unfold coeffPos coeffNeg
-    rw [hP]
-    simp only [polyZero, ite_self, e1, e5, add_zero]
+theorem sectionMake {k : Nat} (a : R) (h : r.pow a k = r.zero) :
+    ∃ s : PagodaSection r k, s.w 0 = a := by
+  let _ := ringOf r
+  refine ⟨⟨polyZero r, polyZero r, constPoly r a, constPoly r a, ?_, ?_⟩, rfl⟩
+  · intro i
+    rcases lt_trichotomy i 0 with hi | rfl | hi
+    · have ht : (-i).toNat ≠ 0 := by omega
+      cases e : (-i).toNat <;> simp_all [coeffPos, coeffNeg, constPoly, hi.le, not_le.mpr hi]
+    · rfl
+    · have ht : i.toNat ≠ 0 := by omega
+      cases e : i.toNat <;> simp_all [coeffPos, coeffNeg, constPoly, hi.le, not_le.mpr hi]
+  · intro i
+    have hz : constPoly r r.zero = polyZero r := by funext n; cases n <;> rfl
+    rw [constPow, h, hz]
+    simp [coeffPos, coeffNeg, polyZero]
 
-theorem part4a : ∀ (R : Type) (r : CommRingData R) (k : Nat), k ≥ 1 →
-      (∀ sec : PagodaSection r k,
-        sec.u = polyZero r ∧ sec.v = polyZero r ∧
-        sec.w = constPoly r (sec.w 0) ∧ sec.wTilde = constPoly r (sec.w 0) ∧
-        r.pow (sec.w 0) k = r.zero) ∧
-      (∀ w0 : R, r.pow w0 k = r.zero →
-        ∃ sec : PagodaSection r k, sec.w 0 = w0) ∧
-      (r.IsReduced → ∀ sec : PagodaSection r k,
-        sec.u = polyZero r ∧ sec.v = polyZero r ∧
-        sec.w = polyZero r ∧ sec.wTilde = polyZero r) := by
-  intro R r k hk
-  refine ⟨classify r k hk, fun w0 h => exists_sec r k w0 h, fun hred sec => ?_⟩
-  obtain ⟨h1, h2, h3, h4, h5⟩ := classify r k hk sec
-  have h0 : sec.w 0 = r.zero := hred _ k hk h5
-  have hc : constPoly r r.zero = polyZero r := by funext n; cases n <;> rfl
-  rw [h0, hc] at h3 h4
-  exact ⟨h1, h2, h3, h4⟩
+theorem unitSolve [CommRing R] {u i x z : R} (h : u * i = 1) :
+    x * u = z ↔ x = z * i := by
+  constructor <;> intro hh
+  · linear_combination i * hh - x * h
+  · linear_combination u * hh + z * h
 
-/-- embedding of truncated polynomials -/
-def Φ (r : CommRingData R) (m : ℕ) (f : Fin m → R) : ℕ → R :=
-  fun n => if h : n < m then f ⟨n, h⟩ else r.zero
+theorem rr (d : Int) : (h0Line d : Int) - (h1Line d : Int) = d + 1 := by
+  unfold h0Line h1Line
+  split <;> split <;> omega
 
-/-- agreement below degree m -/
-def Eqv (r : CommRingData R) (m : ℕ) (P Q : PowerSeries R) : Prop :=
-  letI := CR r; ∀ i < m, coeff i P = coeff i Q
+theorem mkAdd (f g : Nat → R) :
+    letI := ringOf r; mk (polyAdd r f g) = mk f + mk g := by
+  let _ := ringOf r
+  apply PowerSeries.ext
+  intro n
+  simp [polyAdd, coeff_mk]
 
-theorem Eqv_mul (r : CommRingData R) (m : ℕ) (P P' Q Q' : PowerSeries R)
-    (h1 : Eqv r m P P') (h2 : Eqv r m Q Q') :
-    Eqv r m (letI := CR r; P * Q) (letI := CR r; P' * Q') := by
-  letI := CR r
-  intro i hi
-  rw [coeff_mul, coeff_mul]
-  apply Finset.sum_congr rfl
-  intro x hx
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-  rw [h1 x.1 (by omega), h2 x.2 (by omega)]
+theorem matCheck (A B : Mat2 (Nat → R)) :
+    let _ := ringOf r
+    mk A.a11 * mk B.a11 + mk A.a12 * mk B.a21 = 1 →
+    mk A.a11 * mk B.a12 + mk A.a12 * mk B.a22 = 0 →
+    mk A.a21 * mk B.a11 + mk A.a22 * mk B.a21 = 0 →
+    mk A.a21 * mk B.a12 + mk A.a22 * mk B.a22 = 1 →
+    mat2PolyMul r A B = mat2PolyOne r := by
+  let _ := ringOf r
+  dsimp only
+  intro h1 h2 h3 h4
+  have bridge (f g j l : Nat → R) (n : Nat) :
+      polyAdd r (polyMul r f g) (polyMul r j l) n =
+        coeff n (mk f * mk g + mk j * mk l) := by
+    rw [← mkMul r, ← mkMul r, ← mkAdd r, coeff_mk]
+  simp only [mat2PolyMul, mat2PolyOne, Mat2.mk.injEq]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> funext n <;> cases n <;>
+    simp [bridge, h1, h2, h3, h4, coeff_one, polyOne, polyZero]
 
-theorem coeff_Φ (r : CommRingData R) (m : ℕ) (f : Fin m → R) (i : ℕ) (hi : i < m) :
-    (letI := CR r; coeff i (PowerSeries.mk (Φ r m f))) = f ⟨i, hi⟩ := by
-  letI := CR r
-  rw [coeff_mk]
-  unfold Φ
-  rw [dif_pos hi]
+theorem gauge (R : Type) (r : CommRingData R) :
+    PagodaNormalEquivAtiyah r 1 ∧
+      (r.one ≠ r.zero → ∀ k : Nat, k ≥ 2 → ¬ PagodaNormalEquivAtiyah r k) := by
+  let _ := ringOf r
+  let x : Nat → R := fun n => coeff n (X : PowerSeries R)
+  let nx : Nat → R := fun n => coeff n (-(X : PowerSeries R))
+  let nn := constPoly r (r.neg r.one)
+  have mx : mk x = (X : PowerSeries R) := PowerSeries.ext (fun n => coeff_mk n _)
+  have mnx : mk nx = -(X : PowerSeries R) := PowerSeries.ext (fun n => coeff_mk n _)
+  constructor
+  · refine ⟨⟨constPoly r r.zero, constPoly r r.one, constPoly r r.one, nx⟩,
+      ⟨constPoly r r.one, constPoly r r.zero, x, nn⟩, ?_, ?_, ?_⟩
+    · refine ⟨⟨x, constPoly r r.one, constPoly r r.one, constPoly r r.zero⟩, ?_, ?_⟩ <;>
+        apply matCheck r <;> simp [mkConst, mx, mnx]
+    · refine ⟨⟨constPoly r r.one, constPoly r r.zero, x, nn⟩, ?_, ?_⟩ <;>
+        apply matCheck r <;> simp [mkConst, mx, nn]
+    · intro m
+      have kc (a : R) (n : Nat) : constPoly r a n = if n = 0 then a else 0 := by
+        cases n <;> rfl
+      simp only [if_pos rfl, coeffPos, coeffNeg, kc, x, nx, nn, map_neg, coeff_X, rz, ri, rn, ra]
+      rcases (show m < 0 ∨ m = 0 ∨ m = 1 ∨ m = 2 ∨ 2 < m by omega) with h|h|h|h|h
+      · simp [show ¬ 0 ≤ m - 2 by omega, show ¬ 0 ≤ m - 1 by omega, show ¬ 0 ≤ m by omega,
+          show m - 1 ≤ 0 by omega, show (-(m - 1)).toNat ≠ 0 by omega,
+          show (-(m - 1)).toNat ≠ 1 by omega, show ¬ 1 ≤ m by omega, show ¬ 2 ≤ m by omega,
+          show (1 - m).toNat ≠ 1 by omega]
+      · simp [h]
+      · simp [h]
+      · simp [h]
+      · simp [show ¬ m - 1 ≤ 0 by omega, show 0 ≤ m - 2 by omega, show 0 ≤ m - 1 by omega,
+          show 0 ≤ m by omega, show (m - 2).toNat ≠ 0 by omega,
+          show (m - 1).toNat ≠ 0 by omega, show (m - 1).toNat ≠ 1 by omega,
+          show m.toNat ≠ 0 by omega, show m.toNat ≠ 1 by omega,
+          show m.toNat - 1 ≠ 0 by omega, show m.toNat ≠ 2 by omega]
+  · intro hn k hk ⟨P,Q,⟨B,hB,_⟩,_,e⟩
+    have hk' : k ≠ 1 := by omega
+    have h11 : P.a11 0 = r.zero := by simpa [hk', coeffPos, coeffNeg] using (e 2).1
+    have h12 : P.a12 0 = r.zero := by simpa [hk', coeffPos, coeffNeg] using (e 2).2.1
+    have h := congrArg (fun M : Mat2 (Nat → R) => M.a11 0) hB
+    apply hn
+    simpa [mat2PolyMul, mat2PolyOne, polyOne, polyAdd, polyMul, natSum, h11, h12] using h.symm
 
-theorem Φ_inj (r : CommRingData R) (m : ℕ) (f g : Fin m → R)
-    (h : Eqv r m (letI := CR r; PowerSeries.mk (Φ r m f))
-      (letI := CR r; PowerSeries.mk (Φ r m g))) : f = g := by
-  funext ⟨i, hi⟩
-  have := h i hi
-  rwa [coeff_Φ, coeff_Φ] at this
+noncomputable def view (m : Nat) (p : letI := ringOf r; PowerSeries R) : Fin m → R :=
+  fun i => letI := ringOf r; coeff i.val p
 
-theorem Φ_mul (r : CommRingData R) (m : ℕ) (f g : Fin m → R) :
-    Eqv r m (letI := CR r; PowerSeries.mk (Φ r m (truncMul r m f g)))
-      (letI := CR r; PowerSeries.mk (Φ r m f) * PowerSeries.mk (Φ r m g)) := by
-  letI := CR r
-  intro i hi
-  rw [coeff_Φ r m _ i hi, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  unfold truncMul
-  rw [natSum_eq]
+theorem viewOnto (m : Nat) : Function.Surjective (view r m) := by
+  let _ := ringOf r
+  classical
+  intro f
+  refine ⟨mk (fun n => if h : n < m then f ⟨n,h⟩ else r.zero), ?_⟩
+  funext i
+  simp [view, coeff_mk, i.isLt]
+
+theorem viewMul (m : Nat) :
+    letI := ringOf r; ∀ f g : PowerSeries R, view r m (f * g) = truncMul r m (view r m f) (view r m g) := by
+  let _ := ringOf r
+  intro f g
+  funext i
+  simp only [view, coeff_mul, truncMul, sumEq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   apply Finset.sum_congr rfl
   intro j hj
-  rw [Finset.mem_range] at hj
-  simp only [Fin.val_mk] at hj
-  rw [dif_pos (by omega), coeff_Φ r m f j (by omega),
-    coeff_Φ r m g (i - j) (by omega)]
-  rfl
+  have h : j < m := (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)).trans_lt i.isLt
+  simp [h]
 
-theorem Φ_add (r : CommRingData R) (m : ℕ) (f g : Fin m → R) :
-    (letI := CR r; PowerSeries.mk (Φ r m (truncAdd r m f g))) =
-      (letI := CR r; PowerSeries.mk (Φ r m f) + PowerSeries.mk (Φ r m g)) := by
-  letI := CR r
-  ext n
-  rw [map_add, coeff_mk, coeff_mk, coeff_mk]
-  unfold Φ truncAdd
-  split_ifs
-  · rfl
-  · exact (add_zero (0 : R)).symm
+theorem viewAdd (m : Nat) :
+    letI := ringOf r; ∀ f g : PowerSeries R,
+      view r m (f + g) = truncAdd r m (view r m f) (view r m g) := by
+  let _ := ringOf r
+  intro f g
+  funext i
+  simp [view, truncAdd]
 
-theorem Φ_one (r : CommRingData R) (m : ℕ) :
-    Eqv r m (letI := CR r; PowerSeries.mk (Φ r m (truncOne r m))) (letI := CR r; 1) := by
-  letI := CR r
-  intro i hi
-  rw [coeff_Φ r m _ i hi, coeff_one]
-  rfl
+theorem viewNeg (m : Nat) :
+    letI := ringOf r; ∀ f : PowerSeries R, view r m (-f) = truncNeg r m (view r m f) := by
+  let _ := ringOf r
+  intro f
+  funext i
+  simp [view, truncNeg]
 
-theorem Φ_zero (r : CommRingData R) (m : ℕ) :
-    (letI := CR r; PowerSeries.mk (Φ r m (truncZero r m))) = (letI := CR r; 0) := by
-  letI := CR r
-  ext n
-  rw [coeff_mk, map_zero]
-  unfold Φ truncZero
-  split_ifs <;> rfl
+theorem viewZero (m : Nat) : letI := ringOf r; view r m 0 = truncZero r m := by
+  let _ := ringOf r
+  funext i
+  simp [view, truncZero]
 
-theorem Eqv_trans (r : CommRingData R) (m : ℕ) {P Q T : PowerSeries R}
-    (h1 : Eqv r m P Q) (h2 : Eqv r m Q T) : Eqv r m P T :=
-  fun i hi => (h1 i hi).trans (h2 i hi)
+theorem viewOne (m : Nat) : letI := ringOf r; view r m 1 = truncOne r m := by
+  let _ := ringOf r
+  funext i
+  simp [view, truncOne, coeff_one]
 
-theorem Eqv_refl (r : CommRingData R) (m : ℕ) (P : PowerSeries R) : Eqv r m P P :=
-  fun _ _ => rfl
+theorem someTrunc (m : Nat) : ∃ tr : CommRingData (Fin m → R), IsTruncPolyRing r m tr := by
+  let _ := ringOf r
+  have H := viewOnto r m
+  refine ⟨⟨truncZero r m, truncOne r m, truncAdd r m, truncNeg r m, truncMul r m,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨rfl,rfl,rfl,rfl,rfl⟩⟩
+  all_goals
+    repeat' (intro a; obtain ⟨a,rfl⟩ := H a)
+    simp only [← viewMul r, ← viewAdd r, ← viewNeg r, ← viewZero r, ← viewOne r]
+    congr 1
+    first | ring | simp
 
-theorem Eqv_symm (r : CommRingData R) (m : ℕ) {P Q : PowerSeries R}
-    (h1 : Eqv r m P Q) : Eqv r m Q P :=
-  fun i hi => (h1 i hi).symm
+theorem viewPow {m : Nat} (tr : CommRingData (Fin m → R)) (h : IsTruncPolyRing r m tr) :
+    letI := ringOf r; ∀ (p : PowerSeries R) (k : Nat),
+      tr.pow (view r m p) k = view r m (p ^ k) := by
+  let _ := ringOf r
+  intro p k
+  induction k with
+  | zero => rw [CommRingData.pow, pow_zero, h.2.1, viewOne r]
+  | succ n ih => rw [CommRingData.pow, pow_succ', h.2.2.2.2, ih, viewMul r]
 
-/-- the truncated polynomial ring -/
-def TR (r : CommRingData R) (m : ℕ) : CommRingData (Fin m → R) where
-  zero := truncZero r m
-  one := truncOne r m
-  add := truncAdd r m
-  neg := truncNeg r m
-  mul := truncMul r m
-  add_assoc := fun a b c => funext fun i => r.add_assoc _ _ _
-  add_comm := fun a b => funext fun i => r.add_comm _ _
-  zero_add := fun a => funext fun i => r.zero_add _
-  add_left_neg := fun a => funext fun i => r.add_left_neg _
-  mul_assoc := fun a b c => by
-    letI := CR r
-    apply Φ_inj r m
-    refine Eqv_trans r m (Φ_mul r m _ _) ?_
-    refine Eqv_trans r m (Eqv_mul r m _ _ _ _ (Φ_mul r m a b) (Eqv_refl r m _)) ?_
-    refine Eqv_symm r m (Eqv_trans r m (Φ_mul r m _ _) ?_)
-    refine Eqv_trans r m (Eqv_mul r m _ _ _ _ (Eqv_refl r m _) (Φ_mul r m b c)) ?_
-    rw [mul_assoc]
-    exact Eqv_refl r m _
-  mul_comm := fun a b => by
-    letI := CR r
-    apply Φ_inj r m
-    refine Eqv_trans r m (Φ_mul r m _ _) ?_
-    refine Eqv_symm r m (Eqv_trans r m (Φ_mul r m _ _) ?_)
-    rw [mul_comm]
-    exact Eqv_refl r m _
-  one_mul := fun a => by
-    letI := CR r
-    apply Φ_inj r m
-    refine Eqv_trans r m (Φ_mul r m _ _) ?_
-    refine Eqv_trans r m (Eqv_mul r m _ _ _ _ (Φ_one r m) (Eqv_refl r m _)) ?_
-    rw [one_mul]
-    exact Eqv_refl r m _
-  left_distrib := fun a b c => by
-    letI := CR r
-    apply Φ_inj r m
-    refine Eqv_trans r m (Φ_mul r m _ _) ?_
-    rw [Φ_add, Φ_add, mul_add]
-    intro i hi
-    rw [map_add, map_add, Φ_mul r m a b i hi, Φ_mul r m a c i hi]
-
-theorem tr_pow (r : CommRingData R) (m : ℕ) (tr : CommRingData (Fin m → R))
-    (htr : IsTruncPolyRing r m tr) (x : Fin m → R) (n : ℕ) :
-    Eqv r m (letI := CR r; PowerSeries.mk (Φ r m (tr.pow x n)))
-      (letI := CR r; PowerSeries.mk (Φ r m x) ^ n) := by
-  letI := CR r
-  induction n with
-  | zero =>
-    rw [pow_zero]
-    change Eqv r m (PowerSeries.mk (Φ r m tr.one)) 1
-    rw [htr.2.1]
-    exact Φ_one r m
-  | succ n ih =>
-    rw [pow_succ']
-    change Eqv r m (PowerSeries.mk (Φ r m (tr.mul x (tr.pow x n)))) _
-    rw [htr.2.2.2.2]
-    exact Eqv_trans r m (Φ_mul r m _ _) (Eqv_mul r m _ _ _ _ (Eqv_refl r m _) ih)
-
-
-theorem part4c : ∀ (R : Type) (r : CommRingData R),
-      (∀ m : Nat, ∃ tr : CommRingData (Fin m → R), IsTruncPolyRing r m tr) ∧
+theorem deformation (R : Type) (r : CommRingData R) :
+    (∀ m : Nat, ∃ tr : CommRingData (Fin m → R), IsTruncPolyRing r m tr) ∧
       (r.one ≠ r.zero →
         (∀ tr2 : CommRingData (Fin 2 → R), IsTruncPolyRing r 2 tr2 →
           ∀ sec : PagodaSection tr2 1, sec.w 0 = tr2.zero) ∧
@@ -627,56 +294,166 @@ theorem part4c : ∀ (R : Type) (r : CommRingData R),
           (∀ trk : CommRingData (Fin (k + 1) → R), IsTruncPolyRing r (k + 1) trk →
             ¬ ∃ sec : PagodaSection trk k,
               (sec.w 0) ⟨0, Nat.zero_lt_succ k⟩ = r.zero ∧
-              (sec.w 0) ⟨1, Nat.succ_lt_succ (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 0)
-                (Nat.le_trans (Nat.le_succ 1) hk))⟩ = r.one))) := by
-  intro R r
-  letI := CR r
-  refine ⟨fun m => ⟨TR r m, rfl, rfl, rfl, rfl, rfl⟩, fun hne => ⟨?_, fun k hk => ⟨?_, ?_⟩⟩⟩
-  · intro tr2 _ sec
-    have := (classify tr2 1 le_rfl sec).2.2.2.2
-    rw [show tr2.pow (sec.w 0) 1 = sec.w 0 from by
-      change tr2.mul _ tr2.one = _
-      rw [tr2.mul_comm, tr2.one_mul]] at this
-    exact this
-  · intro tr2 htr
-    have hX : PowerSeries.mk (Φ r 2 (truncEps r 2)) = PowerSeries.X := by
-      ext n
-      rw [coeff_mk, coeff_X]
-      simp only [Φ, truncEps]
-      split_ifs <;> first | rfl | omega
-    have hp : tr2.pow (truncEps r 2) k = tr2.zero := by
-      rw [htr.1]
-      apply Φ_inj r 2
-      refine Eqv_trans r 2 (tr_pow r 2 tr2 htr _ k) ?_
-      rw [Φ_zero, hX]
-      intro i hi
-      rw [coeff_X_pow, map_zero, if_neg (by omega)]
-    obtain ⟨sec, hs⟩ := exists_sec tr2 k _ hp
-    refine ⟨sec, hs, ?_⟩
-    rw [hs, htr.1]
-    intro h
-    have := congrFun h 1
-    exact hne this
-  · intro trk htr ⟨sec, h0, h1⟩
-    have hz := (classify trk k (by omega) sec).2.2.2.2
-    have E := tr_pow r (k + 1) trk htr (sec.w 0) k
-    rw [hz, htr.1, Φ_zero] at E
-    have E' := E k (by omega)
-    obtain ⟨Q, hQ⟩ := (PowerSeries.X_dvd_iff (φ := PowerSeries.mk (Φ r (k + 1) (sec.w 0)))).mpr
-      (by rw [← coeff_zero_eq_constantCoeff_apply, coeff_Φ r _ _ 0 (by omega)]; exact h0)
-    have hc1 : coeff 0 Q = 1 := by
-      have := coeff_Φ r (k + 1) (sec.w 0) 1 (by omega)
-      rw [hQ] at this
-      rw [← coeff_succ_X_mul]
-      exact this.trans h1
-    rw [hQ, mul_pow, coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self,
-      coeff_zero_eq_constantCoeff_apply, map_pow, ← coeff_zero_eq_constantCoeff_apply, hc1,
-      one_pow, map_zero] at E'
-    exact hne E'.symm
+              (sec.w 0) ⟨1, Nat.succ_lt_succ (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 0) (Nat.le_trans (Nat.le_succ 1) hk))⟩ = r.one))) := by
+  let _ := ringOf r
+  refine ⟨someTrunc r, fun hn => ⟨?_, ?_⟩⟩
+  · intro tr _ s
+    have z := (sectionData tr s).2.2.2.2
+    change tr.mul (s.w 0) tr.one = tr.zero at z
+    rw [tr.mul_comm (s.w 0) tr.one, tr.one_mul] at z
+    exact z
+  · intro k hk
+    constructor
+    · intro tr h
+      have E : view r 2 X = truncEps r 2 := by
+        funext i
+        simp [view, coeff_X, truncEps]
+      have z : tr.pow (view r 2 X) k = tr.zero := by
+        rw [viewPow r tr h, h.1]
+        funext i
+        simp [view, coeff_X_pow, truncZero, show i.val ≠ k by have := i.isLt; omega]
+      obtain ⟨s,hs⟩ := sectionMake tr _ z
+      refine ⟨s,hs.trans E,?_⟩
+      intro he
+      apply hn
+      have := congrFun ((hs.trans E).symm.trans (he.trans h.1)) ⟨1,by decide⟩
+      exact this
+    · rintro tr h ⟨s,h0,h1⟩
+      obtain ⟨p,hp⟩ := viewOnto r (k+1) (s.w 0)
+      have c0 : constantCoeff p = 0 := by
+        rw [← coeff_zero_eq_constantCoeff_apply]
+        exact (congrFun hp ⟨0, Nat.zero_lt_succ k⟩).trans h0
+      have c1 : coeff 1 p = 1 := (congrFun hp ⟨1,by omega⟩).trans h1
+      have e := eq_X_mul_shift_add_const p
+      rw [c0, map_zero, add_zero] at e
+      let q := mk (fun n => coeff (n + 1) p)
+      change p = X * q at e
+      have hz := (sectionData tr s).2.2.2.2
+      rw [← hp, viewPow r tr h, h.1] at hz
+      have z := congrFun hz ⟨k, Nat.lt_succ_self k⟩
+      change coeff k (p ^ k) = 0 at z
+      rw [e, mul_pow, coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self,
+        coeff_zero_eq_constantCoeff_apply, map_pow, ← coeff_zero_eq_constantCoeff_apply,
+        coeff_mk, c1, one_pow] at z
+      exact hn z
 
-end OMA.S_mo_122225.Pf
+end OMA.P_mo_122225
 
-theorem OMA.solution : type_of% @OMA.S_mo_122225.main :=
-  ⟨OMA.S_mo_122225.Pf.part1.1, OMA.S_mo_122225.Pf.part1.2.1, OMA.S_mo_122225.Pf.part1.2.2.1,
-    OMA.S_mo_122225.Pf.part1.2.2.2, OMA.S_mo_122225.Pf.part2, OMA.S_mo_122225.Pf.part3,
-    OMA.S_mo_122225.Pf.part4a, OMA.S_mo_122225.Pf.part4c⟩
+open OMA.P_mo_122225
+
+theorem OMA.solution : type_of% @OMA.S_mo_122225.main := by
+  refine ⟨?_, ?_, ?_, by decide, ?_, ?_, ?_, ?_⟩
+  · intro d
+    refine ⟨?_, rr d⟩
+    unfold h0Line h1Line
+    split <;> split <;> omega
+  · intro g
+    unfold cy3NormalDeg
+    omega
+  · intro a b h
+    have ha := rr a
+    have hb := rr b
+    unfold h0Split h1Split
+    have eq : h0Line a + h0Line b = h1Line a + h1Line b := by omega
+    refine ⟨eq, ?_, ?_⟩
+    · unfold h0Line
+      split <;> split <;> omega
+    · intro hp
+      rw [← eq]
+      have hn : ¬ 0 ≤ b := by omega
+      simp [h0Line, hp, hn]
+  · intro R r k hk
+    let _ := ringOf r
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro ⟨s,u,w⟩
+      simp only [piPlus0, OnPagodaHypersurface, ra, rm]
+      ring
+    · intro ⟨t,v,w⟩
+      simp only [piPlusInf, OnPagodaHypersurface, rs, ra, rm]
+      ring
+    · intro ⟨s,u,w⟩
+      simp only [piMinus0, OnPagodaHypersurface, rs, ra, rm]
+      ring
+    · intro ⟨t,v,w⟩
+      simp only [piMinusInf, OnPagodaHypersurface, ra, rm]
+      ring
+    · intro ⟨s,u,w⟩ t h
+      change s * t = 1 at h
+      simp only [transPlusInfTo0, transPlus0ToInf, transMinusInfTo0, transMinus0ToInf,
+        piPlusInf, piPlus0, piMinusInf, piMinus0, ChartPoint.mk.injEq, Prod.mk.injEq, rs, ra, rm,
+        true_and, and_true]
+      refine ⟨?_, ⟨?_, ?_⟩, ?_, ⟨?_, ?_⟩⟩ <;>
+        first | linear_combination (u * (s * t + 1) + t * r.pow w k) * h |
+          linear_combination (u * (s * t + 1) - t * r.pow w k) * h |
+          linear_combination (s * u + r.pow w k) * h |
+          linear_combination (s * u - r.pow w k) * h
+    · intro ⟨t,v,w⟩ s h
+      change s * t = 1 at h
+      simp only [transPlusInfTo0, transPlus0ToInf, transMinusInfTo0, transMinus0ToInf,
+        ChartPoint.mk.injEq, rs, ra, rm, true_and, and_true]
+      constructor
+      · linear_combination (v * (s * t + 1) - s * r.pow w k) * h
+      · linear_combination (v * (s * t + 1) + s * r.pow w k) * h
+    · intro ⟨s,u,w⟩
+      simp only [piPlus0, piPlusInf, piMinus0, piMinusInf, Prod.mk.injEq, rz, rm, ra, rs]
+      have hz : r.pow (0 : R) k = 0 := by simpa [rpow] using (zero_pow (show k ≠ 0 by omega) : (0 : R) ^ k = 0)
+      repeat' apply And.intro
+      all_goals constructor
+      all_goals first | (intro h; exact ⟨by tauto, by tauto⟩) |
+        (rintro ⟨rfl,rfl⟩; simp [hz])
+    · intro u v z w i hh hi
+      change u * i = 1 at hi
+      change u * v = z * (z + r.pow w k) at hh
+      have a : (z * i) * u = z := (unitSolve hi).2 rfl
+      have b : ((z + r.pow w k) * i) * u = z + r.pow w k := (unitSolve hi).2 rfl
+      have c : v = (z * (z + r.pow w k)) * i := (unitSolve hi).1 (by rwa [mul_comm])
+      constructor
+      · refine ⟨⟨z*i,u,w⟩, ?_, ?_⟩
+        · simp only [piPlus0, ra, rm, Prod.mk.injEq, true_and, and_true]
+          refine ⟨?_, a⟩
+          linear_combination z * i * a - c
+        · rintro ⟨s,x,y⟩ h
+          simp only [piPlus0, ra, rm, Prod.mk.injEq] at h
+          rcases h with ⟨rfl, _, h, rfl⟩
+          rw [(unitSolve hi).1 h]
+      · refine ⟨⟨(z+r.pow w k)*i,u,w⟩, ?_, ?_⟩
+        · simp only [piMinus0, rs, rm, Prod.mk.injEq, true_and, and_true]
+          constructor
+          · linear_combination (z + r.pow w k) * i * b - c
+          · linear_combination b
+        · rintro ⟨s,x,y⟩ h
+          simp only [piMinus0, rs, rm, Prod.mk.injEq] at h
+          rcases h with ⟨rfl, _, h, rfl⟩
+          rw [(unitSolve hi).1 (show s * x = z + r.pow y k by linear_combination h)]
+    · intro u v z w i hh hi
+      change v * i = 1 at hi
+      change u * v = z * (z + r.pow w k) at hh
+      have b : ((z + r.pow w k) * i) * v = z + r.pow w k := (unitSolve hi).2 rfl
+      have c : u = (z * (z + r.pow w k)) * i := (unitSolve hi).1 hh
+      refine ⟨⟨(z+r.pow w k)*i,v,w⟩, ?_, ?_⟩
+      · simp only [piPlusInf, rs, rm, Prod.mk.injEq, true_and, and_true]
+        constructor
+        · linear_combination (z + r.pow w k) * i * b - c
+        · linear_combination b
+      · rintro ⟨t,x,y⟩ h
+        simp only [piPlusInf, rs, rm, Prod.mk.injEq] at h
+        rcases h with ⟨_, rfl, h, rfl⟩
+        rw [(unitSolve hi).1 (show t * x = z + r.pow y k by linear_combination h)]
+    · intro ⟨s,u,w⟩ i h
+      change u * i = 1 at h
+      simp only [flopMap0, flopMap0Inv, piMinus0, piPlus0, ChartPoint.mk.injEq, Prod.mk.injEq,
+        rs, ra, rm, true_and, and_true]
+      refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+      · linear_combination (2*s + r.pow w k*i) * r.pow w k * h
+      · linear_combination r.pow w k * h
+      · ring
+      · ring
+  · exact gauge
+  · intro R r k hk
+    refine ⟨sectionData r, sectionMake r, ?_⟩
+    intro h s
+    obtain ⟨hu,hv,hw,ht,hk'⟩ := sectionData r s
+    rw [h _ _ hk hk'] at hw ht
+    have hz : constPoly r r.zero = polyZero r := by funext n; cases n <;> rfl
+    exact ⟨hu,hv,hw.trans hz,ht.trans hz⟩
+  · exact deformation
