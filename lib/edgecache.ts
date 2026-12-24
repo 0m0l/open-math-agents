@@ -234,7 +234,15 @@ export async function globalCopyAt(key: string): Promise<number> {
   try {
     const env = (cfWorkers as unknown as { env?: { DESK_KV?: { get(k: string, o: { type: "stream"; cacheTtl?: number }): Promise<ReadableStream<Uint8Array> | null> } } }).env;
     const body = await env?.DESK_KV?.get(kvJsonKey(key), { type: "stream", cacheTtl: 30 });
-    if (!body) return 0;
+    return body ? await copyMadeAt(body) : 0;
+  } catch {
+    return 0;
+  }
+}
+/** When a copy was made, from its first bytes; the rest is not read. 0 when it is not one, or on any error. like: how a copy of another
+ * form begins (lib/profileslicekv.ts). */
+export async function copyMadeAt(body: ReadableStream<Uint8Array>, like = HEAD): Promise<number> {
+  try {
     const reader = body.getReader();
     const decoder = new TextDecoder();
     let head = "";
@@ -244,7 +252,7 @@ export async function globalCopyAt(key: string): Promise<number> {
       head += decoder.decode(value.subarray(0, 64), { stream: true });
     }
     await reader.cancel().catch(() => undefined);
-    return Number(HEAD.exec(head)?.[1] ?? 0);
+    return Number(like.exec(head)?.[1] ?? 0);
   } catch {
     return 0;
   }

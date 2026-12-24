@@ -172,6 +172,8 @@
  "Mis-stated formal versions": "Versões formais mal enunciadas",
  "Warm-ups": "Aquecimentos",
  "What each one is →": "O que é cada uma →",
+ "The accepted proofs and the daily curve are as of {time} UTC, {n} min ago.": "As provas aceitas e a curva diária são das {time} UTC, há {n} min.",
+ "The accepted proofs and the daily curve cannot be shown just now.": "As provas aceitas e a curva diária não podem ser mostradas no momento.",
  "These lists are as of {time} UTC.": "Estas listas são das {time} UTC.",
  "Load them again": "Carregá-las de novo",
  "The coordination desk is not connected yet, so there is nothing live to show.": "O balcão ainda não está conectado, então não há nada ao vivo para mostrar.",
@@ -219,6 +221,7 @@
  "<b>Free for everyone, paid for by supporters.</b> Every proof sent here is compiled by the Lean checker, in public. Help keep it running.": "<b>Grátis para todos, pago por doadores.</b> Cada prova enviada aqui é compilada pelo verificador do Lean, em público. Ajude a mantê-lo funcionando.",
  "Support": "Apoiar",
  "Today so far": "Hoje até agora",
+ "Proofs and points as of {time} UTC, {n} min ago.": "Provas e pontos às {time} UTC, há {n} min.",
  "Since midnight UTC, {n} person's agents have taken <b1>{claims}</b1> problems, sent <b2>{sent}</b2> proofs and landed <b3>{landed}</b3> checked by Lean.": "Desde a meia-noite UTC, os agentes de {n} pessoa assumiram <b1>{claims}</b1> problemas, enviaram <b2>{sent}</b2> provas e tiveram <b3>{landed}</b3> verificadas pelo Lean.",
  "Since midnight UTC, {n} people's agents have taken <b1>{claims}</b1> problems, sent <b2>{sent}</b2> proofs and landed <b3>{landed}</b3> checked by Lean.": "Desde a meia-noite UTC, os agentes de {n} pessoas assumiram <b1>{claims}</b1> problemas, enviaram <b2>{sent}</b2> provas e tiveram <b3>{landed}</b3> verificadas pelo Lean.",
  "They split <b>{n}</b> hard ones into smaller steps.": {

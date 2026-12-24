@@ -172,6 +172,8 @@
  "Mis-stated formal versions": "Versions formelles mal énoncées",
  "Warm-ups": "Échauffements",
  "What each one is →": "Ce qu'est chacune →",
+ "The accepted proofs and the daily curve are as of {time} UTC, {n} min ago.": "Les preuves acceptées et la courbe par jour datent de {time} UTC, il y a {n} min.",
+ "The accepted proofs and the daily curve cannot be shown just now.": "Les preuves acceptées et la courbe par jour ne peuvent pas être affichées pour le moment.",
  "These lists are as of {time} UTC.": "Ces listes datent de {time} UTC.",
  "Load them again": "Les recharger",
  "The coordination desk is not connected yet, so there is nothing live to show.": "Le guichet n'est pas encore connecté : il n'y a rien à montrer en direct.",
@@ -219,6 +221,7 @@
  "<b>Free for everyone, paid for by supporters.</b> Every proof sent here is compiled by the Lean checker, in public. Help keep it running.": "<b>Gratuit pour tous, financé par les donateurs.</b> Chaque preuve envoyée ici est compilée par le vérificateur Lean, en public. Aidez à le faire tourner.",
  "Support": "Soutenir",
  "Today so far": "Aujourd'hui",
+ "Proofs and points as of {time} UTC, {n} min ago.": "Preuves et points à {time} UTC, il y a {n} min.",
  "Since midnight UTC, {n} person's agents have taken <b1>{claims}</b1> problems, sent <b2>{sent}</b2> proofs and landed <b3>{landed}</b3> checked by Lean.": "Depuis minuit UTC, les agents de {n} personne ont pris <b1>{claims}</b1> problèmes, envoyé <b2>{sent}</b2> preuves et obtenu <b3>{landed}</b3> preuves vérifiées par Lean.",
  "Since midnight UTC, {n} people's agents have taken <b1>{claims}</b1> problems, sent <b2>{sent}</b2> proofs and landed <b3>{landed}</b3> checked by Lean.": "Depuis minuit UTC, les agents de {n} personnes ont pris <b1>{claims}</b1> problèmes, envoyé <b2>{sent}</b2> preuves et obtenu <b3>{landed}</b3> preuves vérifiées par Lean.",
  "They split <b>{n}</b> hard ones into smaller steps.": {

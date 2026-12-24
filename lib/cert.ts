@@ -108,7 +108,7 @@ async function laterProof(problemId: string, handle: string, sol: Solved, down: 
   const { value, ok } = await getProfileRead(handle);
   const row = value?.solutions.filter((s) => s.problem_id === problemId && Date.parse(s.created_at) >= Date.parse(sol.created_at)).sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
   if (row) return { handle: value!.handle, row };
-  if (!ok || down) throw new CertificateUnavailable(sol, false); // (read in part, or from the ledger alone: never a no)
+  if (!ok || down || value?.asOf) throw new CertificateUnavailable(sol, false); // (read in part, late, or from the ledger alone: never a no)
   return null;
 }
 

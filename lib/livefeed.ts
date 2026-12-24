@@ -7,7 +7,7 @@ import { splitTitle } from "@/components/Title";
 import { opsView } from "@/lib/opsstatus";
 import { assess } from "@/lib/opsstatus-core";
 import { outcomeBadge, outcomeOf, outcomeText } from "@/lib/outcome";
-import { solvedByDay } from "@/lib/solveddays";
+import { solvedDays } from "@/lib/solveddays";
 import { submitStore } from "@/lib/submitenv";
 import { texPlain } from "@/lib/texplain";
 import type { D1Like } from "@/lib/submitstore";
@@ -90,8 +90,10 @@ const or = <T>(p: Promise<T>, other: T): Promise<T> => p.catch((e) => { console.
 async function read(): Promise<LiveFeed> {
   const db = submitStore() ? bindings().SUBMISSIONS : undefined, at = Date.now(), before = weekBeforeOn();
   const [ev, got, refused, live, ops, all, now1, perDay] = await Promise.all([or(events(), []), db ? or(receipts(db), []) : [], db ? refusals(db).catch(() => null) : null,
-    or(getLiveCounts(), null), or(opsView(), null), or(getCalendar(120), []), or(getCalendar(1), []), or(solvedByDay(), null)]);
-  const days = perDay ? withSolved(all.slice(0, 38), perDay) : [], today = perDay ? withSolved(now1, perDay) : [];
+    or(getLiveCounts(), null), or(opsView(), null), or(getCalendar(120), []), or(getCalendar(1), []), or(solvedDays(), null)]);
+  // (a day the count cannot speak of is left out: not recorded, never 0)
+  const counted = (l: typeof all) => (perDay ? withSolved(l.filter((d) => d.day <= perDay.last), perDay.days) : []);
+  const days = counted(all.slice(0, 38)), today = counted(now1);
   // Receipts and refusals only as far back as the desk's own lines go: the replay then has no stretch with one source.
   const from = ev.length ? Math.min(...ev.map((i) => i.t)) : at - 3_600_000;
   const s = ops?.sample && at - ops.sample.at <= NOW_STALE_MS ? ops.sample : null;

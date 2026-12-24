@@ -6,6 +6,7 @@ there stay below it. Off, or when nothing can be read, `/live` is the page as be
 
 | Setting | Where | Meaning |
 |---|---|---|
+| `LIVE_COPY` | `cloudflare.config.ts` | `"1"`: the accepted proofs and the daily curve come from the small copy the minute job makes (`lib/livecopy.ts`), whatever its age, which the page states past 10 minutes; anything else: from the solved list |
 | `LIVE_VIEW` | `cloudflare.config.ts` | `"1"` shows the view and answers `/api/live`; anything else: the page as before, and 404 |
 | `LIVE_WEEK_BEFORE` | `cloudflare.config.ts` | `"1"` adds the change from the week before to the table of the last seven days; anything else: totals only |
 

@@ -62,7 +62,8 @@ const unlistedShards = (meta: LedgerMeta | null) => {
 };
 const PROBE_MS = 600_000;
 const PROBED = new Map<string, number>();
-type Ledger = { at: number; list: LedgerEntry[]; version: string; meta: LedgerMeta | null };
+/** at: when it was last looked at; read: when it was read (a failed read keeps the last list, and its date). */
+type Ledger = { at: number; read: number; list: LedgerEntry[]; version: string; meta: LedgerMeta | null };
 let LEDGER: Ledger | null = null;
 // The read in progress, shared through joinFlight (lib/edgecache.ts): a read whose request has ended cannot settle for
 // another request, and a plain shared promise then failed every later read of the isolate (see lib/db.ts BASE_FLIGHT).
@@ -170,18 +171,19 @@ export function readLedger(): Promise<Ledger> {
   let run: Promise<Ledger> | undefined = undefined;
   run = (async (): Promise<Ledger> => {
     await Promise.resolve(); // READING is set before this body runs on
+    const read = Date.now();
     try {
       const store = kv();
-      if (!store) return (LEDGER = { at: Date.now(), list: [], version: "none", meta: null });
+      if (!store) return (LEDGER = { at: Date.now(), read: 0, list: [], version: "none", meta: null });
       const [bf, live] = await Promise.all([readFamily(store, LEDGER_BACKFILL_META, backfillShardKey), readFamily(store, LEDGER_META, ledgerShardKey)]);
       const byPr = new Map<number, LedgerEntry>();
       for (const e of bf.list) byPr.set(e.pr, e);
       for (const e of live.list) byPr.set(e.pr, upsertEntry(byPr.get(e.pr), e));
-      return (LEDGER = { at: Date.now(), list: [...byPr.values()], version: `b${bf.version}|s${live.version}`, meta: live.meta });
+      return (LEDGER = { at: Date.now(), read, list: [...byPr.values()], version: `b${bf.version}|s${live.version}`, meta: live.meta });
     } catch (e) {
       console.error("ledger read", e);
       if (LEDGER) return (LEDGER = { ...LEDGER, at: Date.now() - TTL / 2 });
-      return { at: 0, list: [], version: "none", meta: null };
+      return { at: 0, read: 0, list: [], version: "none", meta: null };
     } finally {
       if (READING.get("ledger")?.p === run) READING.delete("ledger");
     }

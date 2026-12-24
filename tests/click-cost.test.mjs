@@ -13,12 +13,12 @@ const source = readFileSync(new URL("../worker/entry.ts", import.meta.url), "utf
 const ORIGIN = "https://lefttosolve.com";
 
 /** One build of the Worker on a shared page cache. */
-function worker(stored, { id = "client-a", identity = "build-1", assets = { a: "x.js" }, answer = {}, on = "1" } = {}) {
+function worker(stored, { id = "client-a", identity = "build-1", assets = { a: "x.js" }, answer = {}, on = "1", payload = () => "0:payload" } = {}) {
   const renders = [], queued = [], module = { exports: {} };
   const handler = { fetch: (req) => {
     const rsc = req.headers.get("rsc") === "1";
     renders.push(`${rsc ? "data" : "page"} ${new URL(req.url).pathname}`);
-    return new Response(rsc ? "0:payload" : "<html>", { status: 200, headers: { "Content-Type": rsc ? "text/x-component" : "text/html", "Cache-Control": "no-store, must-revalidate",
+    return new Response(rsc ? payload() : "<html>", { status: 200, headers: { "Content-Type": rsc ? "text/x-component" : "text/html", "Cache-Control": "no-store, must-revalidate",
       "x-vinext-cache": "MISS", ...(rsc ? { "x-vinext-rsc-compatibility-id": id } : {}), ...answer } });
   } };
   const cache = {
@@ -167,4 +167,20 @@ test("switched off (unset or 0), nothing changes", async () => {
     assert.equal(stored.size, 0);
   }
   assert.match(readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8"), /process\.env\.NEXT_PUBLIC_FAST_CLICKS === "1" \? \[stableCompatId\(\)\] : \[\]/);
+});
+
+test("a click on a page that threw (a 200 whose payload has an error row) is not stored, and leaves the last good copy", async () => {
+  const stored = new Map();
+  let body = '0:{"a":"$1"}\n2:T3,abc1:E{"digest":"123"}\n'; // (a text row has no line end)
+  const w = worker(stored, { payload: () => body });
+  await w.click("/a/alice");
+  assert.equal(stored.size, 0);
+  body = "0:good";
+  await w.click("/a/alice");
+  assert.equal(stored.size, 1);
+  const [k, v] = [...stored][0];
+  stored.set(k, { ...v, headers: { ...v.headers, "x-page-cache-fresh-until": "1" } }); // (past its time: rendered again in the background)
+  body = '1:E{"digest":"123"}\n';
+  assert.equal((await w.click("/a/alice")).headers.get("x-page-cache"), "STALE");
+  assert.equal(stored.get(k).body, "0:good");
 });

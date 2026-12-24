@@ -45,6 +45,17 @@ export default defineConfig({
       // Public profiles read two copies renewed by the minute job (the all-time board and a small badge copy) instead of rebuilding the
       // ledger or reading the solved list (lib/db.ts, lib/badgeinfo.ts); "0": as before.
       PROFILE_COPIES: bindings.text("1"),
+      // The home page takes its statistics and its board from the last copies the minute job made, at any age up to 6 hours and dated when
+      // old, and never rebuilds the ledger while a visitor waits (lib/db.ts getStatsKept; 503, error 1102); /live, /calendar and
+      // the tabs for countries and tokens take theirs from a small copy the job makes of the solved list (lib/livecopy.ts), the last one whatever its age. "0": as before.
+      // With PROFILE_SLICES_LATE and PROFILE_COPIES on, profiles build it only when there is no stored copy that may be shown.
+      // Switched off and on again: use the next number ("2"), so that /live does not show the counts from before "0".
+      // /api/problems the same (its "solvedAsOf" is the date of its solved marks).
+      LIVE_COPY: bindings.text("1"),
+      // A number from "1" up: a profile whose stored part of the ledger is over 20 minutes old is shown from it, with its date, instead of building the
+      // whole ledger (Error 1102), and the minute job renews the oldest parts first (lib/profileslicekv.ts); "0": as before.
+      // Switched off and on again within 6 hours: use the next number ("2"), or parts from before "0" could show fewer points.
+      PROFILE_SLICES_LATE: bindings.text("1"),
       // Accounts made of an identifier and a password (docs/auth-setup.md): "1" switches them on, and only while the
       // secret SESSION_SECRET is set and 030 and 038 are applied. "0": no form, and the routes answer 404.
       AUTH_PASSWORDS: bindings.text("0"),

@@ -230,9 +230,11 @@ function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: Exec
   copy.headers.delete("vary");
   copy.headers.set("cache-control", `public, max-age=${ttl + staleFor(ttl, url.pathname)}`);
   copy.headers.set(FRESH_UNTIL, String(Date.now() + ttl * 1000));
-  ctx.waitUntil(cache.put(key, copy).catch(() => undefined));
+  // A page that threw is a 200 here too: its payload has a row <id>:E{"digest":...}. Stored, it would replace the last good copy for a day.
+  ctx.waitUntil(copy.arrayBuffer().then(async (b) => (RSC_ERROR.test(await new Response(b).text()) ? undefined : cache.put(key, new Response(b, copy)))).catch(() => undefined));
   return true;
 }
+const RSC_ERROR = /[0-9a-f]:E\{"digest":/;
 
 // Machine-readable answers that are not pages for search results: the JSON API and the plain-text briefs for agents
 // (/join.txt, /p/<id>/agent.txt: one per problem, a copy of its page), and the JSON of a submission receipt (/r/<seq>).
