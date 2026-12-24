@@ -1,4 +1,4 @@
-import type { LedgerEntry, ProfileSlice } from "@/lib/ledgercore";
+import type { EscrowRow, LedgerEntry, ProfileSlice } from "@/lib/ledgercore";
 import { prKey } from "@/lib/ledgercore";
 import { longPr, shortPr } from "@/lib/solvedrows";
 
@@ -76,6 +76,23 @@ export function decodeSlice(j: unknown): { slice: ProfileSlice; merged: MergedEn
     },
     merged: merged.map((a) => ({ pr: Number(a[0]), id: String(a[1]), merged_at: String(a[2]) })),
   };
+}
+
+/** One person's part from two copies made within a few minutes of each other, whose order in time is not certain (lib/profileslicekv.ts): what
+ * either has, and for a proof in both, the row with the more points (or, at 0 points, with an amount on hold). */
+export function joinSlices(newer: SliceJSON, older: SliceJSON): SliceJSON {
+  const pk = (a: Row) => prKey(longPr(String(a[2]))), was = new Map(older[1].map((a) => [pk(a), a]));
+  const and = (key: (a: Row) => unknown, is: Row[], old: Row[]) => { const have = new Set(is.map(key)); return [...is, ...old.filter((a) => !have.has(key(a)))]; };
+  return [newer[0] ?? older[0],
+    and(pk, newer[1].map((a) => { const o = was.get(pk(a)); return o && (Number(o[5]) > Number(a[5]) || (!Number(a[5]) && !Number(a[7]) && Number(o[7]) > 0)) ? o : a; }), older[1]),
+    and((a) => `${a[1]} ${longPr(String(a[5]))}`, newer[2], older[2]), and((a) => String(a[0]), newer[3], older[3]),
+    and((a) => Number(a[0]), newer[4], older[4]).sort((a, b) => String(b[2]).localeCompare(String(a[2])))];
+}
+/** The same for the escrow table: a tree released in either copy is released (a release is for good). Changes the rows of `newer`. */
+export function joinEscrow(newer: EscrowRow[], older: EscrowRow[]): EscrowRow[] {
+  const by = new Map(newer.map((r) => [r[0], r]));
+  for (const o of older) { const r = by.get(o[0]); if (!r) newer.push(o); else if (o[2]) r[2] = 1; }
+  return newer;
 }
 
 export type Accepted = { problem_id: string; pr_url: string; created_at: string };
