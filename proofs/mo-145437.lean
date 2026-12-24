@@ -1,75 +1,90 @@
 import OMAStatements.S_mo_145437
+import Mathlib
 
-open OMA.S_mo_145437 IsLocalRing
-open scoped Pointwise
+open IsLocalRing
 
 theorem OMA.solution : type_of% @OMA.S_mo_145437.main := by
-  intro A G J _ _ _ _ _ _ _ _ _ _ _ x hx hcont H hH
-  classical
-  have exactToBounded (I : Type)
-      (hc : ∃ r : I → G, ∀ g, ∃ i : I, ∃ h : H, g = r i * h.val) :
-      EventuallyBounded x H I := by
-    obtain ⟨r, hr⟩ := hc
-    intro N
-    refine ⟨N, le_rfl, r, fun g => ?_⟩
-    obtain ⟨i, h, e⟩ := hr g
-    exact ⟨i, h, fun j => by rw [e, sub_self]; exact (maximalIdeal A ^ N).zero_mem⟩
-  have boundedToExact (I : Type) [Finite I] (hb : EventuallyBounded x H I) :
+  intro A G J _ _ _ _ _ _ _ _ _ _ _ x hinj hcont H hH
+  have part1 : ∀ (I : Type) [Finite I], OMA.S_mo_145437.EventuallyBounded x H I ↔
       ∃ r : I → G, ∀ g, ∃ i : I, ∃ h : H, g = r i * h.val := by
-    letI : TopologicalSpace I := ⊥
-    letI : DiscreteTopology I := discreteTopology_bot I
-    letI : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
-    let P := (I → G) × (G → I × H)
-    let S (n : ℕ) : Set P := {p | ∀ g j,
-      x g j - x (p.1 (p.2 g).1 * (p.2 g).2.val) j ∈ maximalIdeal A ^ n}
-    have hSclosed (n : ℕ) : IsClosed (S n) := by
-      have hpow : IsClosed (↑(maximalIdeal A ^ n) : Set A) :=
-        (Ideal.isCompact_of_fg (IsNoetherian.noetherian _)).isClosed
-      have hform : S n = ⋂ (g : G), ⋂ (j : J), ⋃ i : I, {p : P |
-          (p.2 g).1 = i ∧
-          x g j - x (p.1 i * (p.2 g).2.val) j ∈ maximalIdeal A ^ n} := by
-        ext p
-        simp only [S, Set.mem_setOf_eq, Set.mem_iInter, Set.mem_iUnion]
-        exact ⟨fun h g j => ⟨(p.2 g).1, rfl, h g j⟩,
-          fun h g j => by obtain ⟨i, hi, hm⟩ := h g j; rwa [hi]⟩
-      rw [hform]
-      refine isClosed_iInter fun g => isClosed_iInter fun j =>
-        isClosed_iUnion_of_finite fun i => ?_
-      have hw : Continuous (fun p : P => p.2 g) := (continuous_apply g).comp continuous_snd
-      have hr : Continuous (fun p : P => p.1 i) := (continuous_apply i).comp continuous_fst
-      have hh : Continuous (fun p : P => (p.2 g).2.val) :=
-        continuous_subtype_val.comp hw.snd
-      exact (isClosed_eq hw.fst continuous_const).inter
-        (hpow.preimage (continuous_const.sub ((hcont j).comp (hr.mul hh))))
-    have hSnonempty (n : ℕ) : (S n).Nonempty := by
-      obtain ⟨m, hnm, r, hr⟩ := hb n
-      choose i h hc using hr
-      exact ⟨(r, fun g => (i g, h g)), fun g j => Ideal.pow_le_pow_right hnm (hc g j)⟩
-    have hSdecreasing (n : ℕ) : S (n + 1) ⊆ S n :=
-      fun _ hp g j => Ideal.pow_le_pow_right (Nat.le_succ n) (hp g j)
-    have hSzero : IsCompact (S 0) := (hSclosed 0).isCompact
-    obtain ⟨p, hp⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
-      S hSdecreasing hSnonempty hSzero hSclosed
-    refine ⟨p.1, fun g => ⟨(p.2 g).1, (p.2 g).2, hx (funext fun j => ?_)⟩⟩
-    apply sub_eq_zero.mp
-    have hm : x g j - x (p.1 (p.2 g).1 * (p.2 g).2.val) j ∈
-        ⨅ n : ℕ, maximalIdeal A ^ n :=
-      Ideal.mem_iInf.mpr fun n => (Set.mem_iInter.mp hp n : p ∈ S n) g j
-    rwa [Ideal.iInf_pow_eq_bot_of_isLocalRing _ Ideal.IsPrime.ne_top', Ideal.mem_bot] at hm
-  refine ⟨fun I _ => ⟨boundedToExact I, exactToBounded I⟩, ?_⟩
+    intro I _
+    constructor
+    · intro hEB
+      letI : TopologicalSpace I := ⊥
+      haveI : DiscreteTopology I := ⟨rfl⟩
+      let D : ℕ → Set ((I → G) × (G → I × G)) := fun n =>
+        ⋂ g, ({p | (p.2 g).2 ∈ H} ∩ ⋂ i, ⋂ j,
+          {p | (p.2 g).1 = i → x g j - x (p.1 i * (p.2 g).2) j ∈ (maximalIdeal A)^n})
+      have hcl : ∀ n, IsClosed (D n) := by
+        intro n
+        refine isClosed_iInter fun g => IsClosed.inter ?_ (isClosed_iInter fun i =>
+          isClosed_iInter fun j => ?_)
+        · exact hH.preimage (by fun_prop)
+        · apply isClosed_imp
+          · exact (isOpen_discrete ({i} : Set I)).preimage (by fun_prop)
+          · have hc : IsClosed (((maximalIdeal A)^n : Ideal A) : Set A) :=
+              IsNoetherianRing.isClosed_ideal _
+            refine hc.preimage ?_
+            have := hcont j
+            fun_prop
+      obtain ⟨p, hp⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed D
+        (fun n => by
+          intro p hp
+          simp only [D, Set.mem_iInter, Set.mem_inter_iff, Set.mem_setOf_eq] at hp ⊢
+          intro g
+          refine ⟨(hp g).1, fun i j hi => ?_⟩
+          exact Ideal.pow_le_pow_right (Nat.le_succ n) ((hp g).2 i j hi))
+        (fun n => by
+          obtain ⟨m, hm, r, hr⟩ := hEB n
+          choose i h hh using hr
+          refine ⟨(r, fun g => (i g, (h g).val)), ?_⟩
+          simp only [D, Set.mem_iInter, Set.mem_inter_iff, Set.mem_setOf_eq]
+          intro g
+          refine ⟨(h g).2, fun i' j hi => ?_⟩
+          subst hi
+          exact Ideal.pow_le_pow_right hm (hh g j))
+        (isCompact_univ.of_isClosed_subset (hcl 0) (Set.subset_univ _)) hcl
+      refine ⟨p.1, fun g => ⟨(p.2 g).1, ⟨(p.2 g).2, ?_⟩, ?_⟩⟩
+      · have := Set.mem_iInter.1 hp 0
+        simp only [D, Set.mem_iInter, Set.mem_inter_iff, Set.mem_setOf_eq] at this
+        exact (this g).1
+      · apply hinj
+        funext j
+        rw [← sub_eq_zero]
+        have hmem : x g j - x (p.1 (p.2 g).1 * (p.2 g).2) j ∈
+            ⨅ n : ℕ, (maximalIdeal A)^n := by
+          rw [Submodule.mem_iInf]
+          intro n
+          have := Set.mem_iInter.1 hp n
+          simp only [D, Set.mem_iInter, Set.mem_inter_iff, Set.mem_setOf_eq] at this
+          exact (this g).2 _ j rfl
+        rw [Ideal.iInf_pow_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal A).ne_top] at hmem
+        simpa using hmem
+    · rintro ⟨r, hr⟩ N
+      refine ⟨N, le_rfl, r, fun g => ?_⟩
+      obtain ⟨i, h, hg⟩ := hr g
+      exact ⟨i, h, fun j => by rw [← hg, sub_self]; exact Submodule.zero_mem _⟩
+  refine ⟨part1, ?_⟩
   constructor
-  · intro hopen
-    refine ⟨G ⧸ H, H.quotient_finite_of_isOpen hopen, exactToBounded _ ?_⟩
-    obtain ⟨r, hr⟩ := (QuotientGroup.mk_surjective (s := H)).hasRightInverse
-    refine ⟨r, fun g => ⟨(g : G ⧸ H), ⟨(r (g : G ⧸ H))⁻¹ * g,
-      QuotientGroup.eq.mp (hr (g : G ⧸ H))⟩, ?_⟩⟩
+  · intro hO
+    haveI : Finite (G ⧸ H) := H.quotient_finite_of_isOpen hO
+    refine ⟨G ⧸ H, inferInstance, (part1 (G ⧸ H)).2 ⟨fun q => q.out, fun g => ?_⟩⟩
+    refine ⟨(g : G ⧸ H), ⟨(g : G ⧸ H).out⁻¹ * g, ?_⟩, by simp⟩
+    have := QuotientGroup.mk_out_eq_mul H g
+    obtain ⟨h, hh⟩ := this
+    rw [hh]
     simp
-  · rintro ⟨I, hI, hb⟩
-    obtain ⟨r, hr⟩ := boundedToExact I hb
-    haveI : Finite (G ⧸ H) := Finite.of_surjective (fun i : I => (r i : G ⧸ H)) (by
+  · rintro ⟨I, hI, hEB⟩
+    obtain ⟨r, hr⟩ := (part1 I).1 hEB
+    have hs : Function.Surjective (fun i => (r i : G ⧸ H)) := by
       intro q
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-      obtain ⟨i, h, rfl⟩ := hr g
-      exact ⟨i, (QuotientGroup.mk_mul_of_mem (r i) h.property).symm⟩)
+      induction q using QuotientGroup.induction_on with
+      | H g =>
+        obtain ⟨i, h, hg⟩ := hr g
+        refine ⟨i, ?_⟩
+        simp only
+        rw [hg, QuotientGroup.eq]
+        simp
+    haveI : Finite (G ⧸ H) := Finite.of_surjective _ hs
     haveI : H.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
     exact H.isOpen_of_isClosed_of_finiteIndex hH

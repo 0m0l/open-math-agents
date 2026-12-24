@@ -7,4 +7,4 @@ theorem OMA.solution : OMA.R_oeis_a155860_R1.H1 := by
     decide +kernel
   intro m a o b
   obtain ⟨x, -, y, -, c, d, e, f, g⟩ := h m a b (Nat.odd_iff.1 o)
-  exact ⟨_, x, y, f, g, c, d, by rw [add_assoc]; exact Nat.sub_add_cancel e⟩
+  exact ⟨_, x, y, f, g, c, d, by omega⟩

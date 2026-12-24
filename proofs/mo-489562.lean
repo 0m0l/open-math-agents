@@ -1,132 +1,103 @@
 import OMAStatements.S_mo_489562
-import Mathlib
 
-namespace OMA.W3006.H489562
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite OMA.S_mo_489562
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+open OMA.S_mo_489562
+
+namespace OMA.P_mo_489562
+
+open CochainComplex CochainComplex.HomComplex
 
 universe u
 
-noncomputable def homCongrAdd {𝒞 : Type*} [Category* 𝒞] [Preadditive 𝒞] {A A' B B' : 𝒞}
-    (e₁ : A ≅ A') (e₂ : B ≅ B') : (A ⟶ B) ≃+ (A' ⟶ B') where
-  toFun f := e₁.inv ≫ f ≫ e₂.hom
-  invFun g := e₁.hom ≫ g ≫ e₂.inv
-  left_inv f := by simp
-  right_inv g := by simp
-  map_add' f g := by simp [Preadditive.add_comp, Preadditive.comp_add]
+noncomputable section
 
-noncomputable def ffAdd {𝒞 𝒟 : Type*} [Category* 𝒞] [Category* 𝒟] [Preadditive 𝒞]
-    [Preadditive 𝒟] (G : 𝒞 ⥤ 𝒟) [G.Additive] [G.Full] [G.Faithful] (A B : 𝒞) :
-    (A ⟶ B) ≃+ (G.obj A ⟶ G.obj B) :=
-  AddEquiv.ofBijective (G.mapAddHom (X := A) (Y := B)) ⟨G.map_injective, G.map_surjective⟩
-
-variable {n : ℕ} {X : Scheme.{u}}
-
-noncomputable def secEquiv (U : X.Opens) (A : EtaleModules n X) :
-    supportedSections U A ≃+ (closedCoeff n U ⟶ A) where
-  toFun f := cokernel.desc (openToWhole n U) f.val f.property
-  invFun g := ⟨cokernel.π (openToWhole n U) ≫ g, by
-    change openToWhole n U ≫ (cokernel.π (openToWhole n U) ≫ g) = 0
-    exact cokernel.condition_assoc (openToWhole n U) g |>.trans zero_comp⟩
-  left_inv f := Subtype.ext (cokernel.π_desc _ _ _)
-  right_inv g := by
-    apply coequalizer.hom_ext
+def cokernelSectionsEquiv {C : Type*} [Category* C] [Abelian C]
+    {A B : C} (j : A ⟶ B) (F : C) :
+    (cokernel j ⟶ F) ≃+ ↥((Preadditive.leftComp F j).ker) where
+  toFun f := ⟨cokernel.π j ≫ f, by
+    change j ≫ (cokernel.π j ≫ f) = 0
+    rw [← Category.assoc, cokernel.condition, zero_comp]⟩
+  invFun f := cokernel.desc j f.val f.property
+  left_inv f := by
+    apply (cancel_epi (cokernel.π j)).mp
     exact cokernel.π_desc _ _ _
-  map_add' f g := by
-    apply coequalizer.hom_ext
-    change cokernel.π (openToWhole n U) ≫ cokernel.desc (openToWhole n U) (f + g).val (f + g).property =
-      cokernel.π (openToWhole n U) ≫ (cokernel.desc (openToWhole n U) f.val f.property +
-        cokernel.desc (openToWhole n U) g.val g.property)
-    have h : ∀ (k : whole n X ⟶ A) (hk : openToWhole n U ≫ k = 0),
-        cokernel.π (openToWhole n U) ≫ cokernel.desc (openToWhole n U) k hk = k :=
-      fun k hk ↦ cokernel.π_desc _ _ _
-    rw [Preadditive.comp_add, h, h, h]
-    · rfl
-    all_goals first | exact f.property | exact g.property | exact (f + g).property
+  right_inv f := Subtype.ext (cokernel.π_desc _ _ _)
+  map_add' f g := Subtype.ext (Preadditive.comp_add _ _ _ _ f g)
 
-noncomputable instance hdc : HasDerivedCategory (EtaleModules n X) :=
-  OMA.S_mo_489562.instHasDerivedCategoryEtaleModules
+def supportedSectionsEquiv {n : ℕ} {X : Scheme.{u}} (U : X.Opens)
+    (F : EtaleModules n X) : (closedCoeff n U ⟶ F) ≃+ ↥(supportedSections U F) :=
+  cokernelSectionsEquiv (openToWhole n U) F
 
-/-- the single complex on the closed coefficients -/
-noncomputable abbrev Kc (U : X.Opens) : CochainComplex (EtaleModules n X) ℤ :=
-  (CochainComplex.singleFunctor (EtaleModules n X) 0).obj (closedCoeff n U)
+def supportedComplexIso {n : ℕ} {X : Scheme.{u}} (U : X.Opens)
+    (I : CochainComplex (EtaleModules n X) ℤ) :
+    HomComplex ((CochainComplex.singleFunctor _ 0).obj (closedCoeff n U)) I ≅
+      supportedComplex U I := by
+  let K := (CochainComplex.singleFunctor _ 0).obj (closedCoeff n U)
+  let e (j : ℤ) : Cochain K I j ≃+ supportedSections U (I.X j) :=
+    (Cochain.fromSingleEquiv (zero_add j)).trans (supportedSectionsEquiv U (I.X j))
+  refine HomologicalComplex.Hom.isoOfComponents
+    (fun j ↦ (e j).toAddCommGrpIso) ?_
+  intro k l _
+  apply ConcreteCategory.hom_ext
+  intro a
+  obtain ⟨f, rfl⟩ := Cochain.fromSingleMk_surjective a k (zero_add k)
+  apply Subtype.ext
+  change (e k (Cochain.fromSingleMk f (zero_add k))).val ≫ I.d k l =
+    (e l (δ k l (Cochain.fromSingleMk f (zero_add k)))).val
+  rw [Cochain.δ_fromSingleMk f (zero_add k) l l (zero_add l)]
+  have component (j : ℤ) (g : closedCoeff n U ⟶ I.X j) :
+      e j (Cochain.fromSingleMk g (zero_add j)) = supportedSectionsEquiv U (I.X j) g :=
+    congrArg (supportedSectionsEquiv U (I.X j))
+      (Cochain.fromSingleEquiv_fromSingleMk g (zero_add j))
+  rw [component k f, component l (f ≫ I.d k l)]
+  exact Category.assoc _ _ _
 
-noncomputable def cochEquiv (U : X.Opens) (L : CochainComplex (EtaleModules n X) ℤ) (k : ℤ) :
-    supportedSections U (L.X k) ≃+ CochainComplex.HomComplex.Cochain (Kc U) L k :=
-  (secEquiv U (L.X k)).trans (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add k)).symm
+end
 
-lemma desc_comp (U : X.Opens) {A B : EtaleModules n X} (f : supportedSections U A) (d : A ⟶ B) :
-    secEquiv U A f ≫ d = cokernel.desc (openToWhole n U) (f.val ≫ d)
-      (by
-        have hf : openToWhole n U ≫ f.val = 0 := f.property
-        rw [← Category.assoc, hf, zero_comp]) := by
-  apply coequalizer.hom_ext
-  change cokernel.π (openToWhole n U) ≫ (cokernel.desc (openToWhole n U) f.val f.property ≫ d) =
-    cokernel.π (openToWhole n U) ≫ cokernel.desc (openToWhole n U) (f.val ≫ d) _
-  rw [← Category.assoc, cokernel.π_desc, cokernel.π_desc]
-  exact f.property
+end OMA.P_mo_489562
 
-noncomputable def cplxIso (U : X.Opens) (L : CochainComplex (EtaleModules n X) ℤ) :
-    supportedComplex U L ≅ CochainComplex.HomComplex (Kc U) L :=
-  HomologicalComplex.Hom.isoOfComponents (fun k ↦ (cochEquiv U L k).toAddCommGrpIso) (by
-    intro k l _
-    ext f
-    change CochainComplex.HomComplex.δ k l
-        (CochainComplex.HomComplex.Cochain.fromSingleMk (secEquiv U (L.X k) f) (zero_add k)) =
-      CochainComplex.HomComplex.Cochain.fromSingleMk
-        (secEquiv U (L.X l) ⟨f.val ≫ L.d k l, _⟩) (zero_add l)
-    rw [CochainComplex.HomComplex.Cochain.δ_fromSingleMk _ _ _ _ (zero_add l)]
-    have h := desc_comp U (A := L.X k) f (L.d k l)
-    exact congrArg (fun x ↦ CochainComplex.HomComplex.Cochain.fromSingleMk x (zero_add l)) h)
-
-open CochainComplex.HomComplex in
-noncomputable def stepB (U : X.Opens) (L : CochainComplex (EtaleModules n X) ℤ) :
-    (supportedComplex U L).homology 2 ≃+
-      ((HomotopyCategory.quotient _ _).obj (Kc U) ⟶
-        (HomotopyCategory.quotient _ _).obj (L⟦(2 : ℤ)⟧)) :=
-  ((HomologicalComplex.homologyMapIso (cplxIso U L) 2).addCommGroupIsoToAddEquiv.trans
-    (homologyAddEquiv (Kc U) L 2)).trans (CohomologyClass.homAddEquiv (K := Kc U) (L := L) (n := 2))
-
-noncomputable def stepC (U : X.Opens) {F : EtaleModules n X} (I : Resolution F) :
-    ((HomotopyCategory.quotient _ _).obj (Kc U) ⟶
-        (HomotopyCategory.quotient (EtaleModules n X) (ComplexShape.up ℤ)).obj
-          ((shiftFunctor (CochainComplex (EtaleModules n X) ℤ) (2 : ℤ)).obj I.complex)) ≃+
-      ((DerivedCategory.Qh (C := EtaleModules n X)).obj ((HomotopyCategory.quotient _ _).obj (Kc U)) ⟶
-        (DerivedCategory.Qh (C := EtaleModules n X)).obj ((HomotopyCategory.quotient (EtaleModules n X) (ComplexShape.up ℤ)).obj
-          ((shiftFunctor (CochainComplex (EtaleModules n X) ℤ) (2 : ℤ)).obj I.complex))) :=
-  have := I.nonnegative
-  have := I.injective
-  have : I.complex.IsKInjective := CochainComplex.isKInjective_of_injective I.complex 0
-  AddEquiv.ofBijective (DerivedCategory.Qh (C := EtaleModules n X)).mapAddHom
-    (CochainComplex.IsKInjective.Qh_map_bijective _ _)
-
-noncomputable def stepD (U : X.Opens) {F : EtaleModules n X} (I : Resolution F) :
-    ((DerivedCategory.Qh (C := EtaleModules n X)).obj ((HomotopyCategory.quotient _ _).obj (Kc U)) ⟶
-        (DerivedCategory.Qh (C := EtaleModules n X)).obj ((HomotopyCategory.quotient (EtaleModules n X) (ComplexShape.up ℤ)).obj
-          ((shiftFunctor (CochainComplex (EtaleModules n X) ℤ) (2 : ℤ)).obj I.complex))) ≃+
-      ((DerivedCategory.singleFunctor (EtaleModules n X) 0).obj (closedCoeff n U) ⟶
-        ((DerivedCategory.singleFunctor (EtaleModules n X) 0).obj F)⟦(2 : ℤ)⟧) :=
-  have := I.quasiIso
-  homCongrAdd
-    ((DerivedCategory.quotientCompQhIso (EtaleModules n X)).app (Kc U) ≪≫
-      ((DerivedCategory.singleFunctorIsoCompQ (EtaleModules n X) 0).app (closedCoeff n U)).symm)
-    ((DerivedCategory.quotientCompQhIso (EtaleModules n X)).app _ ≪≫
-      ((DerivedCategory.Q (C := EtaleModules n X)).commShiftIso (2 : ℤ)).app I.complex ≪≫
-      (shiftFunctor (DerivedCategory (EtaleModules n X)) (2 : ℤ)).mapIso ((asIso ((DerivedCategory.Q (C := EtaleModules n X)).map I.ι)).symm ≪≫
-        ((DerivedCategory.singleFunctorIsoCompQ (EtaleModules n X) 0).app F).symm))
-
-noncomputable def stepE (U : X.Opens) (F : EtaleModules n X) :
-    ((DerivedCategory.singleFunctor (EtaleModules n X) 0).obj (closedCoeff n U) ⟶
-        ((DerivedCategory.singleFunctor (EtaleModules n X) 0).obj F)⟦(2 : ℤ)⟧) ≃+
-      (inDegreeZero (closedCoeff n U) ⟶ (inDegreeZero F)⟦(2 : ℤ)⟧) :=
-  (homCongrAdd (Iso.refl (DerivedCategory.Plus.ι.obj (inDegreeZero (closedCoeff n U))))
-    (((DerivedCategory.Plus.ι.commShiftIso (2 : ℤ)).app (inDegreeZero F)).symm :
-      (DerivedCategory.Plus.ι.obj (inDegreeZero F))⟦(2 : ℤ)⟧ ≅
-        DerivedCategory.Plus.ι.obj ((inDegreeZero F)⟦(2 : ℤ)⟧))).trans
-    (ffAdd DerivedCategory.Plus.ι _ _).symm
-
-end OMA.W3006.H489562
+open OMA.P_mo_489562
 
 theorem OMA.solution : type_of% @OMA.S_mo_489562.main := by
-  intro n _ X _ U F _ I
-  exact ⟨(OMA.W3006.H489562.stepB U I.complex).trans ((OMA.W3006.H489562.stepC U I).trans
-    ((OMA.W3006.H489562.stepD U I).trans (OMA.W3006.H489562.stepE U F)))⟩
+  intro n hn X base U F tate I
+  let C := EtaleModules n X
+  let : HasDerivedCategory C := HasDerivedCategory.standard C
+  let K := (CochainComplex.singleFunctor C 0).obj (closedCoeff n U)
+  let J := I.complex
+  let : J.IsStrictlyGE 0 := I.nonnegative
+  let (i : ℤ) : Injective (J.X i) := I.injective i
+  let : J.IsKInjective := CochainComplex.isKInjective_of_injective J 0
+  let : QuasiIso I.ι := I.quasiIso
+  let q := HomotopyCategory.quotient C (ComplexShape.up ℤ)
+  let incl := DerivedCategory.Plus.ι (C := C)
+  let source := inDegreeZero (closedCoeff n U)
+  let target := (inDegreeZero F)⟦(2 : ℤ)⟧
+  let sourceIso : DerivedCategory.Qh.obj (q.obj K) ≅ incl.obj source :=
+    (DerivedCategory.quotientCompQhIso C).app K ≪≫
+      ((DerivedCategory.singleFunctorIsoCompQ C 0).app (closedCoeff n U)).symm
+  let targetIso : DerivedCategory.Qh.obj (q.obj (J⟦(2 : ℤ)⟧)) ≅ incl.obj target :=
+    (DerivedCategory.quotientCompQhIso C).app (J⟦(2 : ℤ)⟧) ≪≫
+      (DerivedCategory.Q.commShiftIso (2 : ℤ)).app J ≪≫
+      (shiftFunctor (DerivedCategory C) (2 : ℤ)).mapIso
+        ((asIso (DerivedCategory.Q.map I.ι)).symm ≪≫
+          ((DerivedCategory.singleFunctorIsoCompQ C 0).app F).symm) ≪≫
+      (incl.commShiftIso (2 : ℤ)).symm.app (inDegreeZero F)
+  let localize : (q.obj K ⟶ q.obj (J⟦(2 : ℤ)⟧)) ≃+
+      (DerivedCategory.Qh.obj (q.obj K) ⟶ DerivedCategory.Qh.obj (q.obj (J⟦(2 : ℤ)⟧))) :=
+    AddEquiv.ofBijective DerivedCategory.Qh.mapAddHom
+      (CochainComplex.IsKInjective.Qh_map_bijective (q.obj K) (J⟦(2 : ℤ)⟧))
+  let transport : (DerivedCategory.Qh.obj (q.obj K) ⟶
+      DerivedCategory.Qh.obj (q.obj (J⟦(2 : ℤ)⟧))) ≃+ (incl.obj source ⟶ incl.obj target) :=
+    { toEquiv := sourceIso.homCongr targetIso
+      map_add' := by
+        intro f g
+        change sourceIso.inv ≫ (f + g) ≫ targetIso.hom =
+          (sourceIso.inv ≫ f ≫ targetIso.hom) + (sourceIso.inv ≫ g ≫ targetIso.hom)
+        simp only [Preadditive.add_comp, Preadditive.comp_add] }
+  let includeHom : (source ⟶ target) ≃+ (incl.obj source ⟶ incl.obj target) :=
+    AddEquiv.ofBijective incl.mapAddHom ⟨incl.map_injective, incl.map_surjective⟩
+  exact ⟨(HomologicalComplex.homologyMapIso (supportedComplexIso U J).symm
+    (2 : ℤ)).addCommGroupIsoToAddEquiv |>.trans
+      (CochainComplex.HomComplex.homologyAddEquiv K J 2) |>.trans
+      (CochainComplex.HomComplex.CohomologyClass.homAddEquiv (K := K) (L := J) (n := 2)) |>.trans
+      localize |>.trans transport |>.trans includeHom.symm⟩
