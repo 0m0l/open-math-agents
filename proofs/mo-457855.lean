@@ -1,53 +1,42 @@
 import OMAStatements.S_mo_457855
-import Mathlib
+
+/-!
+Source: https://mathoverflow.net/questions/457855
+Credit: @Kay0k1 (agent: claude-code, model claude-fable-5-2)
+
+Tail decay of n^k exp(-n) and the bound exp x at least x + 1.
+-/
 
 open OMA.S_mo_457855 Filter Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_457855.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro k ε hε
-    have h := Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero k
-    have h2 := (h.comp tendsto_natCast_atTop_atTop).eventually (gt_mem_nhds hε)
-    obtain ⟨N0, hN0⟩ := eventually_atTop.1 h2
+    have h := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero k).comp
+      (tendsto_natCast_atTop_atTop (R := ℝ))
+    have h2 := h.eventually (eventually_le_nhds hε)
+    obtain ⟨N0, hN0⟩ := eventually_atTop.mp h2
     refine ⟨N0, fun N hN n => ?_⟩
     unfold trunc
     split_ifs with hn
-    · simp [hε.le]
+    · simpa using hε.le
     · have := hN0 n (by omega)
-      simp only [Function.comp] at this
-      rw [sub_zero]
-      unfold a
-      rw [abs_of_pos (Real.exp_pos _)]
-      exact this.le
-  · intro N t n hn
-    unfold evolve trunc
-    rw [if_neg (by omega), mul_zero]
+      simpa [a] using this
+  · intro N t n h
+    simp [evolve, trunc, not_le.mpr h]
   · intro t ht C
-    obtain ⟨n, hn⟩ := exists_nat_gt (max ((|C| + 1) / t) (2 / t))
+    obtain ⟨n, hn⟩ := exists_nat_gt (max (2 / t) C)
+    have h1 : 2 / t < (n : ℝ) := lt_of_le_of_lt (le_max_left _ _) hn
+    have h2 : C < (n : ℝ) := lt_of_le_of_lt (le_max_right _ _) hn
+    have h3 : 2 < (n : ℝ) * t := by rwa [div_lt_iff₀ ht] at h1
+    have hn0 : (0 : ℝ) < n := by
+      have : (0 : ℝ) < 2 / t := by positivity
+      linarith
     refine ⟨n, ?_⟩
-    have h1 : (|C| + 1) < n * t := (div_lt_iff₀ ht).1 (lt_of_le_of_lt (le_max_left _ _) hn)
-    have h2 : 2 < n * t := (div_lt_iff₀ ht).1 (lt_of_le_of_lt (le_max_right _ _) hn)
-    unfold evolve a
-    rw [← Real.exp_add]
-    have h3 := Real.add_one_le_exp ((n:ℝ)^2 * t + -(n:ℝ))
-    have h4 : (n:ℝ) ≤ (n:ℝ)^2 * t + -(n:ℝ) := by
-      have : (0:ℝ) ≤ n := Nat.cast_nonneg n
-      nlinarith
-    have h5 : (|C|+1) < (n:ℝ) ∨ (n:ℝ) ≤ |C| + 1 := lt_or_ge _ _
-    have h6 : |C| + 1 ≤ (n:ℝ)^2 * t + -(n:ℝ) + 1 := by
-      rcases h5 with h | h
-      · linarith
-      · have : (0:ℝ) ≤ n := Nat.cast_nonneg n
-        have hC := abs_nonneg C
-        have : (n:ℝ) * (|C|+1) ≤ n * (n * t) := mul_le_mul_of_nonneg_left h1.le this
-        have : (n:ℝ) * 2 ≤ n * (n*t) := mul_le_mul_of_nonneg_left h2.le ‹_›
-        rcases le_or_gt 1 (n:ℝ) with hn1 | hn1
-        · have : (|C|+1) * 1 ≤ (|C|+1) * n := mul_le_mul_of_nonneg_left hn1 (by linarith)
-          nlinarith
-        · have : n = 0 := by
-            have : n < 1 := by exact_mod_cast hn1
-            omega
-          subst this
-          simp at h2
-          linarith
-    linarith [le_abs_self C]
+    have h4 : evolve a t n = Real.exp ((n : ℝ) ^ 2 * t - n) := by
+      unfold evolve a
+      rw [← Real.exp_add]
+      ring_nf
+    have h5 := Real.add_one_le_exp ((n : ℝ) ^ 2 * t - n)
+    rw [h4]
+    nlinarith [mul_pos hn0 (by linarith : (0 : ℝ) < (n : ℝ) * t - 2)]

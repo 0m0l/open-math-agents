@@ -1,67 +1,80 @@
 import OMAStatements.S_mo_355788
-import Mathlib
+import Mathlib.GroupTheory.GroupAction.ConjAct
 
-namespace OMA.S_mo_355788
+open OMA.S_mo_355788
 
-noncomputable def psi {F π : Type} [Group F] [Group π] (φ : F →* π) :
-    F →* MulAut (Abelianization φ.ker) where
-  toFun x := MulEquiv.abelianizationCongr (MulAut.conjNormal x : MulAut φ.ker)
+namespace OMA.P_mo_355788
+
+variable {G : Type*} [Group G]
+
+lemma aut_ext (f g : MulAut (Abelianization G))
+    (h : ∀ x : G, f (Abelianization.of x) = g (Abelianization.of x)) : f = g := by
+  apply MulEquiv.ext
+  intro z
+  exact QuotientGroup.induction_on z h
+
+def abelianize (e : MulAut G) : MulAut (Abelianization G) where
+  toFun := Abelianization.map e.toMonoidHom
+  invFun := Abelianization.map e.symm.toMonoidHom
+  left_inv z := by
+    refine QuotientGroup.induction_on z fun x => ?_
+    change Abelianization.of (e.symm (e x)) = Abelianization.of x
+    rw [e.symm_apply_apply]
+  right_inv z := by
+    refine QuotientGroup.induction_on z fun x => ?_
+    change Abelianization.of (e (e.symm x)) = Abelianization.of x
+    rw [e.apply_symm_apply]
+  map_mul' := (Abelianization.map e.toMonoidHom).map_mul
+
+lemma abelianize_of (e : MulAut G) (x : G) :
+    abelianize e (Abelianization.of x) = Abelianization.of (e x) := rfl
+
+def abelianizeHom : MulAut G →* MulAut (Abelianization G) where
+  toFun := abelianize
   map_one' := by
-    refine MulEquiv.ext fun a => ?_
-    induction a using QuotientGroup.induction_on with
-    | H k =>
-      show Abelianization.of ((MulAut.conjNormal (1 : F) : MulAut φ.ker) k) = Abelianization.of k
-      rw [map_one]
-      rfl
-  map_mul' x y := by
-    refine MulEquiv.ext fun a => ?_
-    induction a using QuotientGroup.induction_on with
-    | H k =>
-      show Abelianization.of ((MulAut.conjNormal (x * y) : MulAut φ.ker) k)
-        = Abelianization.of
-          ((MulAut.conjNormal x : MulAut φ.ker) ((MulAut.conjNormal y : MulAut φ.ker) k))
-      rw [map_mul]
-      rfl
+    apply aut_ext
+    intro x
+    rfl
+  map_mul' e f := by
+    apply aut_ext
+    intro x
+    rfl
 
-theorem psi_apply {F π : Type} [Group F] [Group π] (φ : F →* π) (x : F) (k : φ.ker) :
-    psi φ x (Abelianization.of k)
-      = Abelianization.of ((MulAut.conjNormal x : MulAut φ.ker) k) := rfl
+end OMA.P_mo_355788
 
-theorem psi_ker {F π : Type} [Group F] [Group π] (φ : F →* π) : φ.ker ≤ (psi φ).ker := by
-  intro k' hk'
-  rw [MonoidHom.mem_ker]
-  refine MulEquiv.ext fun a => ?_
-  induction a using QuotientGroup.induction_on with
-  | H k =>
-    show psi φ k' (Abelianization.of k) = Abelianization.of k
-    rw [psi_apply]
-    have e : ((MulAut.conjNormal k' : MulAut φ.ker) k) = ⟨k', hk'⟩ * k * (⟨k', hk'⟩ : φ.ker)⁻¹ := by
-      apply Subtype.ext
-      rw [MulAut.conjNormal_apply]
-      rfl
-    rw [e, map_mul, map_mul, map_inv, mul_inv_cancel_comm]
-
-end OMA.S_mo_355788
+open OMA.P_mo_355788
 
 theorem OMA.solution : type_of% @OMA.S_mo_355788.main := by
   intro F π _ _ φ hφ
-  have hr : Function.RightInverse (Function.surjInv hφ) φ := Function.rightInverse_surjInv hφ
-  obtain ⟨ρ₀, hρ⟩ : ∃ ρ₀ : π →* MulAut (Abelianization φ.ker),
-      ∀ x, ρ₀ (φ x) = OMA.S_mo_355788.psi φ x :=
-    ⟨φ.liftOfRightInverse (Function.surjInv hφ) hr
-        ⟨OMA.S_mo_355788.psi φ, OMA.S_mo_355788.psi_ker φ⟩,
-      fun x => φ.liftOfRightInverse_comp_apply (Function.surjInv hφ) hr
-        ⟨OMA.S_mo_355788.psi φ, OMA.S_mo_355788.psi_ker φ⟩ x⟩
-  refine ⟨ρ₀, ?_, ?_⟩
+  let a : F →* MulAut (Abelianization φ.ker) := abelianizeHom.comp MulAut.conjNormal
+  have ha (x : F) (k : φ.ker) :
+      a x (Abelianization.of k) = Abelianization.of (MulAut.conjNormal x k) := rfl
+  have hker : φ.ker ≤ a.ker := by
+    intro x hx
+    rw [MonoidHom.mem_ker]
+    apply aut_ext
+    intro k
+    let l : φ.ker := ⟨x, hx⟩
+    change a (l : F) (Abelianization.of k) = (1 : MulAut (Abelianization φ.ker)) _
+    rw [ha, MulAut.conjNormal_val, MulAut.conj_apply, MulAut.one_apply,
+      map_mul, map_mul, map_inv, mul_right_comm, mul_inv_cancel, one_mul]
+  let e := QuotientGroup.liftEquiv φ.ker hφ rfl
+  let ρ := (QuotientGroup.lift φ.ker a hker).comp e.symm.toMonoidHom
+  have hρ (x : F) : ρ (φ x) = a x := by
+    have he : e (QuotientGroup.mk x) = φ x := rfl
+    change QuotientGroup.lift φ.ker a hker (e.symm (φ x)) = a x
+    rw [← he, e.symm_apply_apply]
+    rfl
+  refine ⟨ρ, ?_, ?_⟩
   · intro x k
-    rw [hρ x, OMA.S_mo_355788.psi_apply]
-    exact congrArg Abelianization.of (Subtype.ext (MulAut.conjNormal_apply x k))
-  · intro ρ' h
-    refine MonoidHom.ext fun y => ?_
-    obtain ⟨x, rfl⟩ := hφ y
-    refine MulEquiv.ext fun a => ?_
-    induction a using QuotientGroup.induction_on with
-    | H k =>
-      show ρ' (φ x) (Abelianization.of k) = ρ₀ (φ x) (Abelianization.of k)
-      rw [h x k, hρ x, OMA.S_mo_355788.psi_apply]
-      exact congrArg Abelianization.of (Subtype.ext (MulAut.conjNormal_apply x k).symm)
+    rw [hρ, ha]
+    rfl
+  · intro σ hσ
+    apply MonoidHom.ext
+    intro p
+    obtain ⟨x, rfl⟩ := hφ p
+    rw [hρ]
+    apply aut_ext
+    intro k
+    rw [hσ, ha]
+    rfl
