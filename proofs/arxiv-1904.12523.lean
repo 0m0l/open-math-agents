@@ -1,54 +1,40 @@
 import OMAStatements.S_arxiv_1904_12523
+import Mathlib
+
+-- ID: arxiv-1904.12523
+-- UTC: 2026-12-22T14:47:02Z
+-- SHA: 35d2f617f2c6c6a9601e2a680c9cf45875048a71
+-- Model: GPT-6
 
 open OMA.S_arxiv_1904_12523
 
-namespace OMA.P_arxiv_1904_12523
-
-lemma cast_abs_nonneg (n : ℤ) (h : 0 ≤ n) : (n.natAbs : ℂ) = (n : ℂ) := by
-  rw [← Int.cast_natCast, Int.natCast_natAbs, abs_of_nonneg h]
-
-lemma cast_abs_nonpos (n : ℤ) (h : n ≤ 0) : (n.natAbs : ℂ) = -(n : ℂ) := by
-  rw [← Int.cast_natCast, Int.natCast_natAbs, abs_of_nonpos h, Int.cast_neg]
-
-end OMA.P_arxiv_1904_12523
-
-open OMA.P_arxiv_1904_12523
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_1904_12523.main := by
   intro u k hk hs
-  let e : ℤ ≃ ℤ :=
-    { toFun := fun n => k - n
-      invFun := fun n => k - n
-      left_inv := fun n => sub_sub_cancel k n
-      right_inv := fun n => sub_sub_cancel k n }
-  let f := term u k
-  let g := f ∘ e
-  have hg : Summable g := e.summable_iff.mpr hs
-  have htotal : (∑' n, (f n + g n)) = (∑' n, f n) + ∑' n, f n := by
-    rw [hs.tsum_add hg]
-    exact congrArg ((∑' n, f n) + ·) (e.tsum_eq f)
-  have hpoint (n : ℤ) :
-      f n + g n = (n.natAbs : ℂ) * ((k - n : ℤ) : ℂ) * u (k - n) * u n +
-        ((k - n).natAbs : ℂ) * (n : ℂ) * u n * u (k - n) := by
-    change term u k n + term u k (k - n) = _
-    simp only [term, sub_sub_cancel]
-  have hoff (n : ℤ) (hn : n ∉ Finset.Ioo 0 k) : f n + g n = 0 := by
-    rw [Finset.mem_Ioo] at hn
-    rw [hpoint]
-    by_cases hn0 : n ≤ 0
-    · rw [cast_abs_nonpos _ hn0, cast_abs_nonneg _ (by omega)]
+  have pos (m : ℤ) (hm : 0 ≤ m) : (m.natAbs : ℂ) = (m : ℂ) := by
+    rw [← Int.cast_natCast, Int.natAbs_of_nonneg hm]
+  have neg (m : ℤ) (hm : m ≤ 0) : (m.natAbs : ℂ) = -(m : ℂ) := by
+    rw [← Int.cast_neg, ← pos (-m) (by omega), Int.natAbs_neg]
+  let e := Equiv.subLeft k
+  have he : Summable (fun n => term u k (e n)) := e.summable_iff.mpr hs
+  apply mul_left_cancel₀ (two_ne_zero : (2 : ℂ) ≠ 0)
+  calc
+    _ = (∑' n, (term u k n + term u k (e n))) := by
+      rw [hs.tsum_add he, e.tsum_eq, two_mul]
+    _ = ∑ n ∈ Finset.Ioo 0 k, (term u k n + term u k (e n)) := by
+      apply tsum_eq_sum
+      intro n hn
+      simp only [Finset.mem_Ioo] at hn
+      simp only [term, e, Equiv.subLeft_apply, sub_sub_cancel]
+      by_cases h : n ≤ 0
+      · rw [neg n h, pos (k - n) (by omega)]
+        ring
+      · rw [pos n (by omega), neg (k - n) (by omega)]
+        ring
+    _ = _ := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro n hn
+      simp only [Finset.mem_Ioo] at hn
+      simp only [term, e, Equiv.subLeft_apply, sub_sub_cancel]
+      rw [pos n (by omega), pos (k - n) (by omega)]
       ring
-    · rw [cast_abs_nonneg _ (by omega), cast_abs_nonpos _ (by omega)]
-      ring
-  have hin (n : ℤ) (hn : n ∈ Finset.Ioo 0 k) :
-      f n + g n = 2 * ((n : ℂ) * ((k - n : ℤ) : ℂ) * u n * u (k - n)) := by
-    rw [Finset.mem_Ioo] at hn
-    rw [hpoint, cast_abs_nonneg _ (by omega), cast_abs_nonneg _ (by omega)]
-    ring
-  have hsum : (∑' n, (f n + g n)) =
-      2 * ∑ n ∈ Finset.Ioo 0 k, (n : ℂ) * ((k - n : ℤ) : ℂ) * u n * u (k - n) := by
-    rw [tsum_eq_sum hoff, Finset.mul_sum]
-    exact Finset.sum_congr rfl hin
-  change (∑' n, f n) = _
-  rw [htotal] at hsum
-  linear_combination hsum / 2
