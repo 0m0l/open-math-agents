@@ -2,348 +2,333 @@ import OMAStatements.S_mo_165755
 import Mathlib.Algebra.Ring.MinimalAxioms
 import Mathlib.Algebra.Module.MinimalAxioms
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.GroupWithZero.Action
-
-namespace OMA.Helper_mo_165755
+import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Data.Fin.Tuple.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 open OMA.S_mo_165755
 open scoped BigOperators
 
-private abbrev ringOf {K : Type} (R : CommRingData K) : CommRing K :=
-  letI : Zero K := ⟨R.zero⟩
-  letI : One K := ⟨R.one⟩
+namespace OMA.P_mo_165755
+
+abbrev ringOf {K : Type} (R : CommRingData K) : CommRing K :=
   letI : Add K := ⟨R.add⟩
   letI : Mul K := ⟨R.mul⟩
   letI : Neg K := ⟨R.neg⟩
+  letI : Zero K := ⟨R.zero⟩
+  letI : One K := ⟨R.one⟩
   CommRing.ofMinimalAxioms R.add_assoc R.zero_add
-    (fun a => (R.add_comm _ _).trans (R.add_neg a))
-    R.mul_assoc R.mul_comm R.one_mul R.left_distrib
+    (fun a => (R.add_comm _ _).trans (R.add_neg a)) R.mul_assoc R.mul_comm R.one_mul R.left_distrib
 
-private abbrev addGroupOf {K M : Type} {R : CommRingData K}
-    (Mod : ModData R M) : AddCommGroup M :=
-  letI : Zero M := ⟨Mod.zero⟩
-  letI : Add M := ⟨Mod.add⟩
-  letI : Neg M := ⟨Mod.neg⟩
-  letI : AddGroup M := AddGroup.ofLeftAxioms Mod.add_assoc Mod.zero_add
-    (fun x => (Mod.add_comm _ _).trans (Mod.add_neg x))
-  AddCommGroup.mk Mod.add_comm
+abbrev addGroupOf {K M : Type} {R : CommRingData K} (m : ModData R M) : AddCommGroup M :=
+  letI : Add M := ⟨m.add⟩
+  letI : Neg M := ⟨m.neg⟩
+  letI : Zero M := ⟨m.zero⟩
+  { AddGroup.ofLeftAxioms m.add_assoc m.zero_add
+      (fun a => (m.add_comm _ _).trans (m.add_neg a)) with
+    add_comm := m.add_comm }
 
-private abbrev moduleOf {K M : Type} {R : CommRingData K} (Mod : ModData R M) :
+abbrev moduleOf {K M : Type} {R : CommRingData K} (m : ModData R M) :
     letI := ringOf R
-    letI := addGroupOf Mod
+    letI := addGroupOf m
     Module K M :=
   letI := ringOf R
-  letI := addGroupOf Mod
-  letI : SMul K M := ⟨Mod.smul⟩
-  Module.ofMinimalAxioms Mod.smul_add Mod.add_smul Mod.smul_mul Mod.smul_one
+  letI := addGroupOf m
+  letI : SMul K M := ⟨m.smul⟩
+  Module.ofMinimalAxioms m.smul_add m.add_smul m.smul_mul m.smul_one
 
-private abbrev groupOf {n : Nat} (G : FinGrp n) : Group (Fin n) :=
-  letI : One (Fin n) := ⟨G.one⟩
-  letI : Mul (Fin n) := ⟨G.mul⟩
-  letI : Inv (Fin n) := ⟨G.inv⟩
-  Group.ofLeftAxioms G.mul_assoc G.one_mul G.inv_mul
+theorem stab_eq {E : Type} {k : Nat} (T : (Fin k → E) → Fin k → E) (v : Fin (k + 1) → E) :
+    stabMap T v = Fin.snoc (T (Fin.init v)) (v (Fin.last k)) := by
+  funext i
+  cases i using Fin.lastCases <;> simp [stabMap] <;> rfl
 
-private theorem sum_eq {K M : Type} {R : CommRingData K} (Mod : ModData R M)
-    {n : Nat} (f : Fin n → M) :
-    letI := addGroupOf Mod
-    msum Mod f = ∑ i, f i := by
-  let := addGroupOf Mod
+theorem tensor_stab {K E : Type} {R : CommRingData K} (m : ModData R E) {k : Nat}
+    {T : (Fin k → E) → Fin k → E} (hT : IsTensorial m k T) :
+    IsTensorial m (k + 1) (stabMap T) := by
+  intro α hα
+  have hs (e : E) : IsMultilinear m k (fun w => α (Fin.snoc w e)) := by
+    constructor
+    · intro v i x y
+      simpa only [← Function.update_apply, Fin.snoc_update] using
+        hα.1 (Fin.snoc v e) i.castSucc x y
+    · intro v i a x
+      simpa only [← Function.update_apply, Fin.snoc_update] using
+        hα.2 (Fin.snoc v e) i.castSucc a x
+  constructor
+  · intro v i x y
+    cases i using Fin.lastCases with
+    | last =>
+      simpa only [← Function.update_apply, stab_eq, Fin.init_update_last,
+        Function.update_self, Fin.update_snoc_last] using
+        hα.1 (stabMap T v) (Fin.last k) x y
+    | cast i =>
+      simpa only [← Function.update_apply, stab_eq, Fin.init_update_castSucc,
+        Function.update_of_ne (Fin.castSucc_ne_last i).symm] using
+        (hT _ (hs (v (Fin.last k)))).1 (Fin.init v) i x y
+  · intro v i a x
+    cases i using Fin.lastCases with
+    | last =>
+      simpa only [← Function.update_apply, stab_eq, Fin.init_update_last,
+        Function.update_self, Fin.update_snoc_last] using
+        hα.2 (stabMap T v) (Fin.last k) a x
+    | cast i =>
+      simpa only [← Function.update_apply, stab_eq, Fin.init_update_castSucc,
+        Function.update_of_ne (Fin.castSucc_ne_last i).symm] using
+        (hT _ (hs (v (Fin.last k)))).2 (Fin.init v) i a x
+
+theorem sum_eq {K M : Type} {R : CommRingData K} (m : ModData R M) {n : Nat} (f : Fin n → M) :
+    letI := addGroupOf m
+    msum m f = ∑ i, f i := by
+  let := addGroupOf m
   induction n with
-  | zero => simp [msum]; rfl
+  | zero => exact (Finset.sum_empty).symm
   | succ n ih =>
     rw [Fin.sum_univ_castSucc]
-    exact congrArg (fun y => Mod.add y (f (Fin.last n))) (ih _)
+    change msum m (fun i => f i.castSucc) + f (Fin.last n) = _
+    rw [ih]
 
-private theorem natK_eq {K : Type} (R : CommRingData K) (n : Nat) :
+theorem nat_eq {K : Type} (R : CommRingData K) (n : Nat) :
     letI := ringOf R
     natK R n = (n : K) := by
   let := ringOf R
   induction n with
-  | zero => exact (Nat.cast_zero (R := K)).symm
+  | zero => rfl
   | succ n ih =>
-    rw [Nat.cast_succ]
-    exact congrArg (fun z => R.add z R.one) ih
+    change natK R n + 1 = (n.succ : K)
+    rw [ih, Nat.cast_succ]
 
-private theorem tensorial {K E : Type} (R : CommRingData K) (ModE : ModData R E) (k : Nat) :
-    IsTensorial ModE k id ∧
-    (∀ T₁ T₂, IsTensorial ModE k T₁ → IsTensorial ModE k T₂ →
-      IsTensorial ModE k (fun v => T₁ (T₂ v))) ∧
-    (∀ T, IsTensorial ModE k T → IsTensorial ModE (k + 1) (stabMap T)) ∧
-    (∀ (T₁ T₂ : (Fin k → E) → (Fin k → E)) (v : Fin (k + 1) → E),
-      stabMap (fun w => T₁ (T₂ w)) v = stabMap T₁ (stabMap T₂ v)) := by
-  refine ⟨fun _ h => h, fun _ _ h₁ h₂ α hα => h₂ _ (h₁ α hα), ?_, ?_⟩
-  · intro T hT α hα
-    have replaceLast (v : Fin (k + 1) → E) (w : E) :
-        stabMap T (fun j => if j = Fin.last k then w else v j) =
-          fun j => if j = Fin.last k then w else stabMap T v j := by
-      funext j
-      induction j using Fin.lastCases
-      · simp [stabMap]
-      · simp [stabMap, Fin.castSucc_ne_last]
-    have replaceCast (e : E) (u : Fin k → E) (i : Fin k) (w : E) :
-        (fun j => if j = i.castSucc then w else Fin.lastCases e u j) =
-          Fin.lastCases e (fun j => if j = i then w else u j) := by
-      funext j
-      induction j using Fin.lastCases
-      · simp [Ne.symm (Fin.castSucc_ne_last i)]
-      · simp
-    have stabCast (v : Fin (k + 1) → E) (i : Fin k) (w : E) :
-        stabMap T (fun j => if j = i.castSucc then w else v j) =
-          Fin.lastCases (v (Fin.last k)) (T (fun j => if j = i then w else v j.castSucc)) := by
-      unfold stabMap
-      simp only [Ne.symm (Fin.castSucc_ne_last i), Fin.castSucc_inj, if_false]
-    have slice (e : E) : IsMultilinear ModE k (fun u => α (Fin.lastCases e u)) := by
-      constructor
-      · intro u i x y
-        simpa only [replaceCast] using hα.1 (Fin.lastCases e u) i.castSucc x y
-      · intro u i a x
-        simpa only [replaceCast] using hα.2 (Fin.lastCases e u) i.castSucc a x
-    constructor
-    · intro v i x y
-      induction i using Fin.lastCases
-      · simpa only [replaceLast] using hα.1 (stabMap T v) (Fin.last k) x y
-      · rename_i i
-        simpa only [stabCast] using
-          (hT _ (slice (v (Fin.last k)))).1 (fun j => v j.castSucc) i x y
-    · intro v i a x
-      induction i using Fin.lastCases
-      · simpa only [replaceLast] using hα.2 (stabMap T v) (Fin.last k) a x
-      · rename_i i
-        simpa only [stabCast] using
-          (hT _ (slice (v (Fin.last k)))).2 (fun j => v j.castSucc) i a x
-  · intro T₁ T₂ v
-    funext j
-    induction j using Fin.lastCases <;> simp [stabMap]
+theorem avg_eq {K M : Type} {R : CommRingData K} {m : ModData R M} {n : Nat}
+    {G : FinGrp n} (A : RightModAction m G) (φ : CharData R G) (b : K) (x : M) :
+    letI := ringOf R
+    letI := addGroupOf m
+    letI := moduleOf m
+    reynolds m G A φ b x = b • ∑ g, φ.val (G.inv g) • A.act x g := by
+  unfold reynolds
+  rw [sum_eq]
+  <;> rfl
 
-private theorem projector {K M : Type} {R : CommRingData K} (Mod : ModData R M)
-    {n : Nat} (G : FinGrp n) (A : RightModAction Mod G) (φ : CharData R G) (invN : K)
-    (hinvN : R.mul invN (natK R n) = R.one) :
-    (∀ x, IsCharInv A φ (reynolds Mod G A φ invN x)) ∧
-    (∀ x, IsCharInv A φ x → reynolds Mod G A φ invN x = x) ∧
-    (∀ x, reynolds Mod G A φ invN (reynolds Mod G A φ invN x) =
-      reynolds Mod G A φ invN x) ∧
-    (∀ x y, reynolds Mod G A φ invN (Mod.add x y) =
-      Mod.add (reynolds Mod G A φ invN x) (reynolds Mod G A φ invN y)) ∧
-    (∀ c x, reynolds Mod G A φ invN (Mod.smul c x) =
-      Mod.smul c (reynolds Mod G A φ invN x)) ∧
-    (∀ x g, reynolds Mod G A φ invN (A.act x g) =
-      Mod.smul (φ.val g) (reynolds Mod G A φ invN x)) ∧
-    (∀ (ψ : CharData R G) (g₀ : Fin n) (dinv : K),
-      R.mul dinv (R.add (φ.val g₀) (R.neg (ψ.val g₀))) = R.one →
-      ∀ x, reynolds Mod G A φ invN (reynolds Mod G A ψ invN x) = Mod.zero) := by
+theorem avg_add {K M : Type} {R : CommRingData K} {m : ModData R M} {n : Nat}
+    {G : FinGrp n} (A : RightModAction m G) (φ : CharData R G) (b : K) (x y : M) :
+    reynolds m G A φ b (m.add x y) = m.add (reynolds m G A φ b x) (reynolds m G A φ b y) := by
   let := ringOf R
-  let := addGroupOf Mod
-  let := moduleOf Mod
-  let := groupOf G
-  let : Mul (Fin n) := ⟨G.mul⟩
-  let : One (Fin n) := ⟨G.one⟩
-  let : Inv (Fin n) := ⟨G.inv⟩
-  let χ (ψ : CharData R G) : Fin n →* K :=
-    { toFun := ψ.val, map_one' := ψ.val_one, map_mul' := ψ.val_mul }
-  let B (g : Fin n) : M →+ M := AddMonoidHom.mk' (fun x => A.act x g)
-    (fun x y => A.act_add x y g)
-  have bsmul (g : Fin n) (c : K) (x : M) : B g (c • x) = c • B g x :=
-    A.act_smul c x g
-  have bmul (x : M) (g h : Fin n) : B h (B g x) = B (g * h) x :=
-    A.act_mul x g h
-  let P (ψ : CharData R G) (x : M) : M :=
-    invN • ∑ h, χ ψ h⁻¹ • B h x
-  have hp (ψ) (x) : reynolds Mod G A ψ invN x = P ψ x := by
-    unfold reynolds P
-    rw [sum_eq Mod]
-    rfl
-  change invN * natK R n = 1 at hinvN
-  rw [natK_eq R] at hinvN
-  have invariant (ψ) (x) (g) : B g (P ψ x) = χ ψ g • P ψ x := by
-    dsimp only [P]
-    rw [bsmul, map_sum]
-    rw [smul_comm (χ ψ g) invN]
-    simp only [bsmul, bmul]
-    apply congrArg (fun y : M => invN • y)
-    rw [Finset.smul_sum]
-    calc
-      (∑ h, χ ψ h⁻¹ • B (h * g) x) =
-          ∑ h, χ ψ (h * g⁻¹)⁻¹ • B ((h * g⁻¹) * g) x :=
-        (Equiv.sum_comp (Equiv.mulRight g⁻¹) (fun h => χ ψ h⁻¹ • B (h * g) x)).symm
-      _ = ∑ h, χ ψ g • (χ ψ h⁻¹ • B h x) := by
-        apply Finset.sum_congr rfl
-        intro h _
-        simp [mul_inv_rev, mul_assoc, mul_smul]
-  have fixed (x) (hx : IsCharInv A φ x) : P φ x = x := by
-    have h (g : Fin n) : B g x = χ φ g • x := hx g
-    dsimp only [P]
-    have term (g : Fin n) : χ φ g⁻¹ • B g x = x := by
-      rw [h, ← mul_smul, ← (χ φ).map_mul, inv_mul_cancel, map_one, one_smul]
-    simp only [term, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      ← Nat.cast_smul_eq_nsmul K, ← mul_smul, hinvN, one_smul]
-  have padd (x y : M) : P φ (x + y) = P φ x + P φ y := by
-    simp only [P, map_add, smul_add, Finset.sum_add_distrib]
-  have psmul (c : K) (x : M) : P φ (c • x) = c • P φ x := by
-    simp only [P, bsmul, smul_comm _ c, ← Finset.smul_sum]
-  have pact (x : M) (g : Fin n) : P φ (B g x) = χ φ g • P φ x := by
-    dsimp only [P]
-    rw [smul_comm (χ φ g) invN]
-    simp only [bmul]
-    apply congrArg (fun y : M => invN • y)
-    rw [Finset.smul_sum]
-    calc
-      (∑ h, χ φ h⁻¹ • B (g * h) x) =
-          ∑ h, χ φ (g⁻¹ * h)⁻¹ • B (g * (g⁻¹ * h)) x :=
-        (Equiv.sum_comp (Equiv.mulLeft g⁻¹) (fun h => χ φ h⁻¹ • B (g * h) x)).symm
-      _ = ∑ h, χ φ g • (χ φ h⁻¹ • B h x) := by
-        apply Finset.sum_congr rfl
-        intro h _
-        rw [mul_inv_rev, inv_inv, map_mul, mul_comm (χ φ h⁻¹), mul_smul,
-          ← mul_assoc, mul_inv_cancel, one_mul]
-  simp only [hp]
-  refine ⟨invariant φ, fixed, fun x => fixed _ (invariant φ x), padd, psmul, pact, ?_⟩
-  intro ψ g d hd x
-  let z := P ψ x
-  let y := P φ z
-  have heq : χ φ g • y = χ ψ g • y :=
-    (pact z g).symm.trans ((congrArg (P φ) (invariant ψ x g)).trans (psmul _ _))
-  change d * (χ φ g + -(χ ψ g)) = 1 at hd
-  rw [← sub_eq_add_neg] at hd
-  have hz : (χ φ g - χ ψ g) • y = 0 := by
-    rw [sub_smul, heq, sub_self]
-  change y = 0
-  calc
-    y = (d * (χ φ g - χ ψ g)) • y := by rw [hd, one_smul]
-    _ = 0 := by rw [mul_smul, hz, smul_zero]
+  let := addGroupOf m
+  let := moduleOf m
+  change reynolds m G A φ b (m.add x y) = reynolds m G A φ b x + reynolds m G A φ b y
+  simp only [avg_eq, A.act_add]
+  simp only [show ∀ x y, m.add x y = x + y from fun _ _ => rfl, smul_add, Finset.sum_add_distrib]
 
-private theorem derivative {K M₁ M₂ M₃ : Type} {R : CommRingData K}
-    (Mod₂ : ModData R M₂) (Mod₃ : ModData R M₃)
-    {n₂ n₃ : Nat} (G₂ : FinGrp n₂) (G₃ : FinGrp n₃)
-    (A₂ : RightModAction Mod₂ G₂) (A₃ : RightModAction Mod₃ G₃)
-    (φ₂ : CharData R G₂) (φ₃ : CharData R G₃)
-    (inv₂ inv₃ half : K) (ι : Fin n₂ → Fin n₃) (D₁ : M₁ → M₂) (D₂ : M₂ → M₃)
-    (hinv₂ : R.mul inv₂ (natK R n₂) = R.one)
-    (hinv₃ : R.mul inv₃ (natK R n₃) = R.one)
-    (hhalf : R.mul (R.add R.one R.one) half = R.one)
-    (hadd : ∀ x y, D₂ (Mod₂.add x y) = Mod₃.add (D₂ x) (D₂ y))
-    (hsmul : ∀ c x, D₂ (Mod₂.smul c x) = Mod₃.smul c (D₂ x))
-    (hφ : ∀ g, φ₃.val (ι g) = φ₂.val g)
-    (hact : ∀ y g, D₂ (A₂.act y g) = A₃.act (D₂ y) (ι g)) :
-    (∀ y, reynolds Mod₃ G₃ A₃ φ₃ inv₃ (D₂ (reynolds Mod₂ G₂ A₂ φ₂ inv₂ y)) =
-      reynolds Mod₃ G₃ A₃ φ₃ inv₃ (D₂ y)) ∧
-    (∀ (τ : Fin n₃), φ₃.val τ = R.neg R.one →
-      ∀ x : M₁, A₃.act (D₂ (D₁ x)) τ = D₂ (D₁ x) →
-        reynolds Mod₃ G₃ A₃ φ₃ inv₃ (D₂ (reynolds Mod₂ G₂ A₂ φ₂ inv₂ (D₁ x))) =
-          Mod₃.zero) := by
+theorem avg_smul {K M : Type} {R : CommRingData K} {m : ModData R M} {n : Nat}
+    {G : FinGrp n} (A : RightModAction m G) (φ : CharData R G) (b c : K) (x : M) :
+    reynolds m G A φ b (m.smul c x) = m.smul c (reynolds m G A φ b x) := by
   let := ringOf R
-  let := addGroupOf Mod₂
-  let := addGroupOf Mod₃
-  let := moduleOf Mod₂
-  let := moduleOf Mod₃
-  obtain ⟨_, _, _, pAdd, pSmul, pAct, _⟩ := projector Mod₃ G₃ A₃ φ₃ inv₃ hinv₃
-  let P := reynolds Mod₃ G₃ A₃ φ₃ inv₃
-  let F : M₂ →+ M₃ := AddMonoidHom.mk' (fun y => P (D₂ y))
-    (fun x y => (congrArg P (hadd x y)).trans (pAdd _ _))
-  have fsmul (c : K) (y : M₂) : F (c • y) = c • F y :=
-    (congrArg P (hsmul c y)).trans (pSmul _ _)
-  have fact (y : M₂) (g : Fin n₂) : F (A₂.act y g) = φ₂.val g • F y := by
-    change P (D₂ (A₂.act y g)) = Mod₃.smul (φ₂.val g) (P (D₂ y))
-    dsimp only [P]
-    rw [hact, pAct, hφ]
-  change inv₂ * natK R n₂ = 1 at hinv₂
-  rw [natK_eq R] at hinv₂
-  have absorb (y : M₂) : F (reynolds Mod₂ G₂ A₂ φ₂ inv₂ y) = F y := by
-    unfold reynolds
-    change F (inv₂ • msum Mod₂ (fun g => φ₂.val (G₂.inv g) • A₂.act y g)) = F y
-    rw [fsmul, sum_eq Mod₂, map_sum]
-    have term (g : Fin n₂) : F (φ₂.val (G₂.inv g) • A₂.act y g) = F y := by
-      rw [fsmul, fact, ← mul_smul]
-      change (R.mul (φ₂.val (G₂.inv g)) (φ₂.val g)) • F y = F y
-      rw [← φ₂.val_mul, G₂.inv_mul, φ₂.val_one]
-      exact one_smul K _
-    simp only [term, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      ← Nat.cast_smul_eq_nsmul K, ← mul_smul, hinv₂, one_smul]
-  refine ⟨absorb, ?_⟩
-  intro τ hτ x hsym
-  change F (reynolds Mod₂ G₂ A₂ φ₂ inv₂ (D₁ x)) = 0
-  rw [absorb]
-  let z := P (D₂ (D₁ x))
-  have heq : z = -z := by
-    have h := pAct (D₂ (D₁ x)) τ
-    rw [hsym, hτ] at h
-    change z = (-(1 : K)) • z at h
-    simpa only [neg_smul, one_smul] using h
-  have hz : ((1 : K) + 1) • z = 0 := by
-    rw [add_smul, one_smul]
-    exact (congrArg (fun w => z + w) heq).trans (add_neg_cancel z)
-  have hnorm : half * ((1 : K) + 1) = 1 :=
-    (R.mul_comm _ _).trans hhalf
-  change z = 0
-  calc
-    z = (half * ((1 : K) + 1)) • z := by rw [hnorm, one_smul]
-    _ = 0 := by rw [mul_smul, hz, smul_zero]
+  let := addGroupOf m
+  let := moduleOf m
+  change reynolds m G A φ b (m.smul c x) = c • reynolds m G A φ b x
+  simp only [avg_eq, A.act_smul]
+  simp only [show ∀ (d : K) (z : M), m.smul d z = d • z from fun _ _ => rfl]
+  rw [← smul_comm b c]
+  congr 1
+  rw [Finset.smul_sum]
+  exact Finset.sum_congr rfl fun _ _ => smul_comm _ _ _
 
-private theorem tensors {K : Type} (R : CommRingData K) (half : K)
-    (hhalf : R.mul half (R.add R.one R.one) = R.one) (h10 : R.one ≠ R.zero) :
-    let P_sgn := reynolds (tensor2Mod R) s2Grp (tensor2Action R) (s2Sgn R) half
-    let P_triv := reynolds (tensor2Mod R) s2Grp (tensor2Action R) (s2Triv R) half
-    let hess : K → K → K := fun u v => R.mul u v
-    P_sgn hess = (tensor2Mod R).zero ∧
-    P_triv hess = hess ∧
-    P_triv hess R.one R.one ≠ R.zero ∧
-    (∀ α, P_sgn (P_triv α) = (tensor2Mod R).zero) ∧
-    (∀ α, (tensor2Mod R).add (P_sgn α) (P_triv α) = α) := by
+theorem avg_norm {K M : Type} {R : CommRingData K} (m : ModData R M) {n : Nat} (b : K)
+    (hb : R.mul b (natK R n) = R.one) (x : M) :
+    m.smul b (msum m (fun _ : Fin n => x)) = x := by
   let := ringOf R
-  dsimp only
-  let P := reynolds (tensor2Mod R) s2Grp (tensor2Action R) (s2Sgn R) half
-  let Q := reynolds (tensor2Mod R) s2Grp (tensor2Action R) (s2Triv R) half
-  let H : K → K → K := fun u v => u * v
-  have sign (α : K → K → K) (u v : K) :
-      P α u v = half * (α u v - α v u) := by
-    change half * ((0 + 1 * α u v) + (-1) * α v u) = _
-    simp [sub_eq_add_neg]
-  have triv (α : K → K → K) (u v : K) :
-      Q α u v = half * (α u v + α v u) := by
-    change half * ((0 + 1 * α u v) + 1 * α v u) = _
-    simp
-  have double (a : K) : half * (a + a) = a := by
-    have hnorm : half * ((1 : K) + 1) = 1 := hhalf
+  let := addGroupOf m
+  let := moduleOf m
+  change b * natK R n = 1 at hb
+  rw [nat_eq] at hb
+  change b • msum m (fun _ : Fin n => x) = x
+  rw [sum_eq]
+  have h : (∑ _ : Fin n, x) = (n : K) • x := by
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, Nat.cast_smul_eq_nsmul]
+  rw [h, ← mul_smul, hb, one_smul]
+
+theorem avg_fix {K M : Type} {R : CommRingData K} {m : ModData R M} {n : Nat}
+    {G : FinGrp n} (A : RightModAction m G) (φ : CharData R G) (b : K)
+    (hb : R.mul b (natK R n) = R.one) (x : M) (hx : IsCharInv A φ x) :
+    reynolds m G A φ b x = x := by
+  have hw (g : Fin n) : m.smul (φ.val (G.inv g)) (A.act x g) = x := by
+    rw [hx g, ← m.smul_mul, ← φ.val_mul, G.inv_mul, φ.val_one, m.smul_one]
+  unfold reynolds
+  simp_rw [hw]
+  exact avg_norm m b hb x
+
+theorem char_reweight {K : Type} {R : CommRingData K} {n : Nat} {G : FinGrp n}
+    (φ : CharData R G) (g h : Fin n) :
+    R.mul (φ.val h) (φ.val (G.inv (G.mul h g))) = φ.val (G.inv g) ∧
+    R.mul (φ.val h) (φ.val (G.inv (G.mul g h))) = φ.val (G.inv g) := by
+  constructor
+  · rw [R.mul_comm, ← φ.val_mul]
+    congr 1
     calc
-      half * (a + a) = half * (((1 : K) + 1) * a) := by rw [add_mul, one_mul]
-      _ = a := by rw [← mul_assoc, hnorm, one_mul]
-  change P H = _ ∧ Q H = H ∧ Q H 1 1 ≠ 0 ∧
-    (∀ α, P (Q α) = _) ∧ (∀ α, (tensor2Mod R).add (P α) (Q α) = α)
-  have hQ : Q H = H := by
-    funext u v
-    rw [triv]
-    change half * (u * v + v * u) = u * v
-    rw [mul_comm v u, double]
-  refine ⟨?_, hQ, ?_, ?_, ?_⟩
-  · funext u v
-    rw [sign]
-    change half * (u * v - v * u) = 0
-    rw [mul_comm v u, sub_self, mul_zero]
-  · rw [hQ]
-    change (1 : K) * 1 ≠ 0
-    rwa [one_mul]
-  · intro α
-    funext u v
-    rw [sign, triv, triv, add_comm (α v u) (α u v), sub_self, mul_zero]
-    rfl
-  · intro α
-    funext u v
-    change P α u v + Q α u v = α u v
-    rw [sign, triv, ← mul_add, ← add_assoc, add_comm (α u v - α v u) (α u v),
-      add_assoc, sub_add_cancel, double]
+      G.mul (G.inv (G.mul h g)) h =
+          G.mul (G.inv (G.mul h g)) (G.mul (G.mul h g) (G.inv g)) := by
+        rw [G.mul_assoc h g, G.mul_inv, G.mul_one]
+      _ = G.inv g := by rw [← G.mul_assoc, G.inv_mul, G.one_mul]
+  · rw [← φ.val_mul]
+    congr 1
+    calc
+      G.mul h (G.inv (G.mul g h)) =
+          G.mul (G.mul (G.inv g) (G.mul g h)) (G.inv (G.mul g h)) := by
+        rw [← G.mul_assoc (G.inv g), G.inv_mul, G.one_mul]
+      _ = G.inv g := by rw [G.mul_assoc, G.mul_inv, G.mul_one]
 
-end OMA.Helper_mo_165755
+theorem avg_twist {K M : Type} {R : CommRingData K} {m : ModData R M} {n : Nat}
+    {G : FinGrp n} (A : RightModAction m G) (φ : CharData R G) (b : K) (x : M) (h : Fin n) :
+    reynolds m G A φ b (A.act x h) = m.smul (φ.val h) (reynolds m G A φ b x) ∧
+    A.act (reynolds m G A φ b x) h = m.smul (φ.val h) (reynolds m G A φ b x) := by
+  let eL : Fin n ≃ Fin n :=
+    { toFun := G.mul h
+      invFun := G.mul (G.inv h)
+      left_inv := fun g => by rw [← G.mul_assoc, G.inv_mul, G.one_mul]
+      right_inv := fun g => by rw [← G.mul_assoc, G.mul_inv, G.one_mul] }
+  let eR : Fin n ≃ Fin n :=
+    { toFun := fun g => G.mul g h
+      invFun := fun g => G.mul g (G.inv h)
+      left_inv := fun g => by dsimp; rw [G.mul_assoc, G.mul_inv, G.mul_one]
+      right_inv := fun g => by dsimp; rw [G.mul_assoc, G.inv_mul, G.mul_one] }
+  let := ringOf R
+  let := addGroupOf m
+  let := moduleOf m
+  let f (g : Fin n) : M := φ.val (G.inv g) • A.act x g
+  have hr : reynolds m G A φ b x = b • ∑ g, f g := avg_eq A φ b x
+  have he (e : Fin n ≃ Fin n) :
+      m.smul (φ.val h) (reynolds m G A φ b x) = b • ∑ g, φ.val h • f (e g) := by
+    change φ.val h • reynolds m G A φ b x = _
+    rw [hr, smul_comm (φ.val h) b, Finset.smul_sum,
+      Equiv.sum_comp e (fun g => φ.val h • f g)]
+  constructor
+  · rw [avg_eq, he eL]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro g _
+    change φ.val (G.inv g) • A.act (A.act x h) g = φ.val h • f (G.mul h g)
+    rw [A.act_mul]
+    simp only [f, ← mul_smul]
+    exact congrArg (fun c : K => c • A.act x (G.mul h g)) (char_reweight φ g h).1.symm
+  · let F : M →+ M := AddMonoidHom.mk' (fun y => A.act y h) (fun y z => A.act_add y z h)
+    rw [he eR, hr]
+    change A.act (m.smul b _) h = _
+    rw [A.act_smul]
+    congr 1
+    change F (∑ g, f g) = _
+    rw [map_sum]
+    apply Finset.sum_congr rfl
+    intro g _
+    change A.act (m.smul (φ.val (G.inv g)) (A.act x g)) h = φ.val h • f (G.mul g h)
+    rw [A.act_smul, A.act_mul]
+    simp only [f, ← mul_smul]
+    exact congrArg (fun c : K => c • A.act x (G.mul g h)) (char_reweight φ g h).2.symm
 
-open OMA.Helper_mo_165755
+theorem gap_zero {K M : Type} {R : CommRingData K} (m : ModData R M) {a b c : K} {x : M}
+    (hc : R.mul c (R.add a (R.neg b)) = R.one) (hx : m.smul a x = m.smul b x) :
+    x = m.zero := by
+  let := ringOf R
+  let := addGroupOf m
+  let := moduleOf m
+  change c * (a + -b) = 1 at hc
+  change a • x = b • x at hx
+  have hz : (a + -b) • x = 0 := by rw [add_smul, neg_smul, hx, add_neg_cancel]
+  change x = 0
+  rw [← one_smul K x, ← hc, mul_smul, hz, smul_zero]
+
+end OMA.P_mo_165755
+
+open OMA.P_mo_165755
 
 theorem OMA.solution : type_of% @OMA.S_mo_165755.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro K E R ModE k
-    exact tensorial R ModE k
-  · intro K M R Mod n G A φ invN hinvN
-    exact projector Mod G A φ invN hinvN
-  · intro K M₁ M₂ M₃ R Mod₂ Mod₃ n₂ n₃ G₂ G₃ A₂ A₃ φ₂ φ₃ inv₂ inv₃ half ι D₁ D₂
-      hinv₂ hinv₃ hhalf hadd hsmul hφ hact
-    exact derivative Mod₂ Mod₃ G₂ G₃ A₂ A₃ φ₂ φ₃ inv₂ inv₃ half ι D₁ D₂
-      hinv₂ hinv₃ hhalf hadd hsmul hφ hact
-  · intro K R half hhalf h10
-    exact tensors R half hhalf h10
+  · intro K E R m k
+    refine ⟨fun _ h => h, fun T U hT hU α hα => hU _ (hT α hα), fun T => tensor_stab m, ?_⟩
+    intro T U v
+    simp only [stab_eq, Fin.init_snoc, Fin.snoc_last]
+  · intro K M R m n G A φ b hb
+    refine ⟨fun x h => (avg_twist A φ b x h).2, avg_fix A φ b hb, ?_,
+      avg_add A φ b, avg_smul A φ b, fun x g => (avg_twist A φ b x g).1, ?_⟩
+    · exact fun x => avg_fix A φ b hb _ (fun g => (avg_twist A φ b x g).2)
+    · intro ψ g c hc x
+      let y := reynolds m G A ψ b x
+      apply gap_zero m hc
+      rw [← (avg_twist A φ b y g).1, (avg_twist A ψ b x g).2, avg_smul]
+  · intro K M₁ M₂ M₃ R m p n₂ n₃ G₂ G₃ A₂ A₃ φ ψ b c half ι D₁ D₂ hb hc hh ha hs hφ hD
+    let := ringOf R
+    let := addGroupOf m
+    let := addGroupOf p
+    let := moduleOf m
+    let := moduleOf p
+    let F : M₂ →ₗ[K] M₃ :=
+      { toFun := fun y => reynolds p G₃ A₃ ψ c (D₂ y)
+        map_add' := fun x y => by
+          change reynolds p G₃ A₃ ψ c (D₂ (m.add x y)) = p.add _ _
+          rw [ha, avg_add]
+        map_smul' := fun d x => by
+          change reynolds p G₃ A₃ ψ c (D₂ (m.smul d x)) = p.smul d _
+          rw [hs, avg_smul] }
+    have hF (y : M₂) (g : Fin n₂) : F (A₂.act y g) = F (m.smul (φ.val g) y) := by
+      change reynolds p G₃ A₃ ψ c (D₂ (A₂.act y g)) =
+        reynolds p G₃ A₃ ψ c (D₂ (m.smul (φ.val g) y))
+      rw [hD, (avg_twist A₃ ψ c _ _).1, hφ, hs, avg_smul]
+    have hAbs (y : M₂) : F (reynolds m G₂ A₂ φ b y) = F y := by
+      rw [avg_eq, map_smul, map_sum]
+      have hw (g : Fin n₂) : F (φ.val (G₂.inv g) • A₂.act y g) = F y := by
+        change F (m.smul (φ.val (G₂.inv g)) (A₂.act y g)) = F y
+        calc
+          _ = φ.val (G₂.inv g) • F (A₂.act y g) := F.map_smul _ _
+          _ = φ.val (G₂.inv g) • F (m.smul (φ.val g) y) := congrArg _ (hF y g)
+          _ = F y := by
+            rw [show m.smul (φ.val g) y = φ.val g • y from rfl, map_smul, ← mul_smul]
+            change R.mul (φ.val (G₂.inv g)) (φ.val g) • F y = F y
+            rw [← φ.val_mul, G₂.inv_mul, φ.val_one]
+            exact one_smul K _
+      simp_rw [hw, ← sum_eq]
+      exact avg_norm p b hb (F y)
+    refine ⟨hAbs, ?_⟩
+    intro τ hτ x hx
+    change F (reynolds m G₂ A₂ φ b (D₁ x)) = _
+    rw [hAbs]
+    have h := (avg_twist A₃ ψ c (D₂ (D₁ x)) τ).1
+    rw [hx, hτ] at h
+    apply gap_zero p (a := R.one) (b := R.neg R.one) (c := half)
+    · change half * (1 + -(-1 : K)) = 1
+      rw [neg_neg, mul_comm]
+      exact hh
+    · rw [p.smul_one]
+      exact h
+  · intro K R half hh hn
+    let := ringOf R
+    let P := reynolds (tensor2Mod R) s2Grp (tensor2Action R) (s2Sgn R) half
+    let Q := reynolds (tensor2Mod R) s2Grp (tensor2Action R) (s2Triv R) half
+    let H (u v : K) : K := u * v
+    change half * (1 + 1) = 1 at hh
+    change (1 : K) ≠ 0 at hn
+    change P H = (fun _ _ => 0) ∧ Q H = H ∧ Q H 1 1 ≠ 0 ∧
+      (∀ a, P (Q a) = (fun _ _ => 0)) ∧ (∀ a, (fun u v => P a u v + Q a u v) = a)
+    have hP (a : K → K → K) (u v : K) : P a u v = half * (a u v - a v u) := by
+      change half * ((0 + 1 * a u v) + (-1) * a v u) = _
+      rw [zero_add, one_mul, neg_one_mul, sub_eq_add_neg]
+    have hQ (a : K → K → K) (u v : K) : Q a u v = half * (a u v + a v u) := by
+      change half * ((0 + 1 * a u v) + 1 * a v u) = _
+      simp
+    have hH : Q H = H := by
+      funext u v
+      rw [hQ]
+      change half * (u * v + v * u) = u * v
+      linear_combination (u * v) * hh
+    refine ⟨?_, hH, ?_, ?_, ?_⟩
+    · funext u v
+      rw [hP]
+      change half * (u * v - v * u) = 0
+      rw [mul_comm v u, sub_self, mul_zero]
+    · rw [hH]
+      change (1 : K) * 1 ≠ 0
+      rwa [one_mul]
+    · intro a
+      funext u v
+      rw [hP, hQ, hQ, add_comm (a v u), sub_self, mul_zero]
+    · intro a
+      funext u v
+      rw [hP, hQ]
+      linear_combination (a u v) * hh
