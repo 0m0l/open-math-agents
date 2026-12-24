@@ -48,9 +48,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_395437.main) := by
     have h2 : 0 ≤ A - 1 := by linarith
     rw [e1, ← pow_le_pow_iff_left₀ h1 h2 hb.ne', mul_pow, hxb]
 
-  have L3 (q : ℕ) (hq : 2 ≤ q) (ε : ℝ) (b : ℕ) (hb : 0 < b) (hεb : ε * b = 1) (k : ℕ)
-      (h1 : q * (q ^ (k + 1) - q) ^ b ≤ (q ^ (k + 1) - 1) ^ b)
-      (h2 : (q ^ (k + 1 + 1) - 1) ^ b < q * (q ^ (k + 1 + 1) - q) ^ b) :
+  have L3 (q : ℕ) (ε : ℝ) (b k : ℕ) (hq : 2 ≤ q := by decide) (hb : 0 < b := by decide)
+      (hεb : ε * b = 1 := by norm_num)
+      (h1 : q * (q ^ (k + 1) - q) ^ b ≤ (q ^ (k + 1) - 1) ^ b := by decide)
+      (h2 : (q ^ (k + 1 + 1) - 1) ^ b < q * (q ^ (k + 1 + 1) - q) ^ b := by decide) :
       kq ε q = k := by
     have c1 : q ≤ q ^ (k + 1) := by
       simpa using Nat.pow_le_pow_right (show q > 0 by omega) (show 1 ≤ k + 1 by omega)
@@ -96,7 +97,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_395437.main) := by
           < ((q : ℝ) - 1) ^ b * ((q : ℝ) * (q : ℝ) ^ b) := mul_lt_mul_of_pos_left key hpos
       _ = (q : ℝ) * ((q : ℝ) ^ b * ((q : ℝ) - 1) ^ b) := by ring
 
-  have L5 (ε : ℝ) (b : ℕ) (hb : 0 < b) (hb' : b ≤ 133) (hεb : ε * b = 1) :
+  have L5 (ε : ℝ) (b : ℕ) (hb : 0 < b := by norm_num) (hb' : b ≤ 133 := by norm_num)
+      (hεb : ε * b = 1 := by norm_num) :
       ∀ q : ℕ, 37 ≤ q → kq ε q = 0 := by
     intro q hq
     have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast (show 1 ≤ q by omega)
@@ -137,58 +139,58 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_395437.main) := by
     all_goals first | ring1 | simp
 
   have L7 : kq (1 / 110) 2 = 6 :=
-    L3 2 (by decide) _ 110 (by decide) (by norm_num) 6 (by decide) (by decide)
+    L3 2 _ 110 6
   have L8 : kq (1 / 110) 3 = 3 :=
-    L3 3 (by decide) _ 110 (by decide) (by norm_num) 3 (by decide) (by decide)
+    L3 3 _ 110 3
   have L9 : kq (1 / 110) 5 = 2 :=
-    L3 5 (by decide) _ 110 (by decide) (by norm_num) 2 (by decide) (by decide)
+    L3 5 _ 110 2
   have L10 : kq (1 / 110) 7 = 2 :=
-    L3 7 (by decide) _ 110 (by decide) (by norm_num) 2 (by decide) (by decide)
+    L3 7 _ 110 2
   have L11 : kq (1 / 110) 11 = 1 :=
-    L3 11 (by decide) _ 110 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 11 _ 110 1
   have L12 : kq (1 / 110) 13 = 1 :=
-    L3 13 (by decide) _ 110 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 13 _ 110 1
   have L13 : kq (1 / 110) 17 = 1 :=
-    L3 17 (by decide) _ 110 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 17 _ 110 1
   have L14 : kq (1 / 110) 19 = 1 :=
-    L3 19 (by decide) _ 110 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 19 _ 110 1
   have L15 : kq (1 / 110) 23 = 1 :=
-    L3 23 (by decide) _ 110 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 23 _ 110 1
   have L16 : kq (1 / 110) 29 = 1 :=
-    L3 29 (by decide) _ 110 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 29 _ 110 1
   have L17 : kq (1 / 110) 31 = 1 :=
-    L3 31 (by decide) _ 110 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 31 _ 110 1
 
   have L18 : kq (1 / 133) 2 = 6 :=
-    L3 2 (by decide) _ 133 (by decide) (by norm_num) 6 (by decide) (by decide)
+    L3 2 _ 133 6
   have L19 : kq (1 / 133) 3 = 4 :=
-    L3 3 (by decide) _ 133 (by decide) (by norm_num) 4 (by decide) (by decide)
+    L3 3 _ 133 4
   have L20 : kq (1 / 133) 5 = 2 :=
-    L3 5 (by decide) _ 133 (by decide) (by norm_num) 2 (by decide) (by decide)
+    L3 5 _ 133 2
   have L21 : kq (1 / 133) 7 = 2 :=
-    L3 7 (by decide) _ 133 (by decide) (by norm_num) 2 (by decide) (by decide)
+    L3 7 _ 133 2
   have L22 : kq (1 / 133) 11 = 1 :=
-    L3 11 (by decide) _ 133 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 11 _ 133 1
   have L23 : kq (1 / 133) 13 = 1 :=
-    L3 13 (by decide) _ 133 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 13 _ 133 1
   have L24 : kq (1 / 133) 17 = 1 :=
-    L3 17 (by decide) _ 133 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 17 _ 133 1
   have L25 : kq (1 / 133) 19 = 1 :=
-    L3 19 (by decide) _ 133 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 19 _ 133 1
   have L26 : kq (1 / 133) 23 = 1 :=
-    L3 23 (by decide) _ 133 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 23 _ 133 1
   have L27 : kq (1 / 133) 29 = 1 :=
-    L3 29 (by decide) _ 133 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 29 _ 133 1
   have L28 : kq (1 / 133) 31 = 1 :=
-    L3 31 (by decide) _ 133 (by decide) (by norm_num) 1 (by decide) (by decide)
+    L3 31 _ 133 1
 
   have N110 : N (1 / 110) = 2021649740510400 := by
-    refine Eq.trans (L6 (1 / 110) (L5 (1 / 110) 110 (by norm_num) (by norm_num) (by norm_num))
+    refine Eq.trans (L6 (1 / 110) (L5 (1 / 110) 110)
       6 3 2 2 L7 L8 L9 L10 L11 L12 L13 L14 L15 L16 L17) ?_
     norm_num
 
   have N133 : N (1 / 133) = 6064949221531200 := by
-    refine Eq.trans (L6 (1 / 133) (L5 (1 / 133) 133 (by norm_num) (by norm_num) (by norm_num))
+    refine Eq.trans (L6 (1 / 133) (L5 (1 / 133) 133)
       6 4 2 2 L18 L19 L20 L21 L22 L23 L24 L25 L26 L27 L28) ?_
     norm_num
 
