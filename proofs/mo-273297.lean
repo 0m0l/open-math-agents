@@ -1,1059 +1,637 @@
 import OMAStatements.S_mo_273297
-import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Fintype.BigOperators
-
-namespace OMA.P_mo_273297
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fintype.Prod
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Topology.Algebra.Monoid
 
 open OMA.S_mo_273297
 
-/-! ### Part 1: James reduced product `J(X, e)` -/
+noncomputable section
+namespace Words
 
-private theorem jamesReduce_append {X : PointedSpace} (a b : JamesRaw X) :
-    jamesReduce X (jamesRawAppend a b) = jamesReduce X a ++ jamesReduce X b := by
-  unfold jamesReduce jamesRawAppend
-  classical
-  rw [List.ofFn_fin_append, List.filter_append]
+open FreeGroup
+variable {A : Type}
 
-private theorem jamesMul_assoc (X : PointedSpace) (a b c : (JamesSpace X).carrier) :
-    jamesMul X (jamesMul X a b) c = jamesMul X a (jamesMul X b c) := by
-  refine Quotient.inductionOn₃ a b c fun x y z => Quotient.sound ?_
-  change jamesReduce X (jamesRawAppend (jamesRawAppend x y) z) =
-    jamesReduce X (jamesRawAppend x (jamesRawAppend y z))
-  rw [jamesReduce_append, jamesReduce_append, jamesReduce_append, jamesReduce_append,
-    List.append_assoc]
+lemma normal [DecidableEq A] (l : List (A × Bool)) (h : IsReduced l) :
+    (FreeGroup.mk l).toWord = l :=
+  h.red_iff_eq.mp reduce.red
 
-private theorem jamesMul_one_left (X : PointedSpace) (a : (JamesSpace X).carrier) :
-    jamesMul X (jamesOne X) a = a := by
-  refine Quotient.inductionOn a fun x => Quotient.sound ?_
-  change jamesReduce X (jamesRawAppend ⟨0, Fin.elim0⟩ x) = jamesReduce X x
-  rw [jamesReduce_append]
-  have h0 : jamesReduce X ⟨0, Fin.elim0⟩ = [] := by
-    unfold jamesReduce
-    classical
-    simp
-  rw [h0, List.nil_append]
+lemma reduced [DecidableEq A] (x : FreeGroup A) : IsReduced x.toWord := by
+  apply isReduced_iff_not_step.mpr
+  intro l s
+  have e := s.length
+  have t := reduce.min (L₁ := x.toWord) (L₂ := l) (by rw [reduce_toWord]; exact s.to_red)
+  rw [reduce_toWord] at t
+  rw [t] at e
+  omega
 
-private theorem jamesMul_one_right (X : PointedSpace) (a : (JamesSpace X).carrier) :
-    jamesMul X a (jamesOne X) = a := by
-  refine Quotient.inductionOn a fun x => Quotient.sound ?_
-  change jamesReduce X (jamesRawAppend x ⟨0, Fin.elim0⟩) = jamesReduce X x
-  rw [jamesReduce_append]
-  have h0 : jamesReduce X ⟨0, Fin.elim0⟩ = [] := by
-    unfold jamesReduce
-    classical
-    simp
-  rw [h0, List.append_nil]
+abbrev W (P : List (A × Bool) → Prop) (n : ℕ) :=
+  {l : List (A × Bool) // l.length = n ∧ P l}
 
-private theorem jamesIncl_pt (X : PointedSpace) :
-    jamesIncl X X.pt = jamesOne X := by
-  refine Quotient.sound ?_
-  change jamesReduce X ⟨1, fun _ => X.pt⟩ = jamesReduce X ⟨0, Fin.elim0⟩
+def asList [DecidableEq A] (n : ℕ) : freeWordsOfLen A n ≃ W (A := A) IsReduced n where
+  toFun x := ⟨x.val.toWord, x.property, reduced _⟩
+  invFun l := ⟨FreeGroup.mk l.val, by
+    change (FreeGroup.mk l.val).toWord.length = n
+    rw [normal _ l.property.2, l.property.1]⟩
+  left_inv x := Subtype.ext mk_toWord
+  right_inv l := Subtype.ext (normal _ l.property.2)
+
+def empty (P : List (A × Bool) → Prop) (h : P []) : W P 0 ≃ Fin 1 where
+  toFun _ := 0
+  invFun _ := ⟨[], rfl, h⟩
+  left_inv l := Subtype.ext (List.length_eq_zero_iff.mp l.property.1).symm
+  right_inv _ := Subsingleton.elim _ _
+
+abbrev T (a : A × Bool) := W (fun l => IsReduced (a :: l))
+
+def splitWord (P : List (A × Bool) → Prop) (q : A × Bool → Prop)
+    (h : ∀ b l, P (b :: l) ↔ q b ∧ IsReduced (b :: l)) (n : ℕ) :
+    W P (n+1) ≃ Σ b : {b // q b}, T b.val n := by
+  let f : (Σ b : {b // q b}, T b.val n) → W P (n+1) :=
+    fun ⟨b,l⟩ => ⟨b.val :: l.val, congrArg Nat.succ l.property.1,
+      (h _ _).mpr ⟨b.property, l.property.2⟩⟩
+  refine (Equiv.ofBijective f ⟨?_, ?_⟩).symm
+  · rintro ⟨⟨b,hb⟩,⟨l,hl⟩⟩ ⟨⟨c,hc⟩,⟨r,hr⟩⟩ e
+    obtain ⟨rfl,rfl⟩ := List.cons.inj (show b :: l = c :: r from congrArg Subtype.val e)
+    rfl
+  · rintro ⟨_ | ⟨b,l⟩, hl, hp⟩
+    · simp at hl
+    obtain ⟨hb,hr⟩ := (h _ _).mp hp
+    exact ⟨⟨⟨b,hb⟩, ⟨l, Nat.succ.inj hl, hr⟩⟩, rfl⟩
+
+def pack {B : Type} {C : B → Type} {m n : ℕ}
+    (e : B ≃ Fin m) (d : ∀ b, C b ≃ Fin n) : (Σ b, C b) ≃ Fin (m*n) :=
+  (Equiv.sigmaCongrRight d).trans ((Equiv.sigmaEquivProd B (Fin n)).trans
+    ((Equiv.prodCongr e (Equiv.refl _)).trans finProdFinEquiv))
+
+variable [Fintype A] [DecidableEq A]
+
+def tails (n : ℕ) (a : A × Bool) : T a n ≃ Fin ((2 * Fintype.card A - 1)^n) := by
+  induction n generalizing a with
+  | zero =>
+    rw [pow_zero]
+    exact empty _ IsReduced.singleton
+  | succ n ih =>
+    rw [pow_succ']
+    refine (splitWord _ (fun b => b ≠ (a.1, !a.2)) ?_ n).trans
+      (pack (Fintype.equivFinOfCardEq ?_) (fun b => ih b.val))
+    · intro b l
+      rw [isReduced_cons_cons]
+      rcases a with ⟨x,u⟩
+      rcases b with ⟨y,v⟩
+      cases u <;> cases v <;> simp [eq_comm]
+    · rw [Fintype.card_subtype_compl (fun b : A × Bool => b = (a.1, !a.2))]
+      simp [Nat.mul_comm]
+
+def count (n : ℕ) : freeWordsOfLen A (n+1) ≃
+    Fin (2 * Fintype.card A * (2 * Fintype.card A - 1)^n) := by
+  refine (asList _).trans ((splitWord _ (fun _ => True) (by simp) n).trans
+    (pack (Fintype.equivFinOfCardEq ?_) (fun b => tails n b.val)))
+  simp [Nat.mul_comm]
+
+end Words
+
+namespace Products
+
+open scoped Classical
+
+variable {X : PointedSpace}
+abbrev J (X : PointedSpace) := (JamesSpace X).carrier
+abbrev F (X : PointedSpace) := (GraevGroup X).carrier
+abbrev Gen (X : PointedSpace) := {x : X.carrier // x ≠ X.pt}
+
+def word (X : PointedSpace) : J X → List X.carrier :=
+  Quotient.lift (jamesReduce X) (fun _ _ h => h)
+
+lemma winj (X : PointedSpace) : Function.Injective (word X) := by
+  intro a b
+  induction a, b using Quotient.inductionOn₂
+  exact fun h => Quotient.sound h
+
+lemma wmul (a b : J X) : word X (jamesMul X a b) = word X a ++ word X b := by
+  induction a, b using Quotient.inductionOn₂ with
+  | _ a b =>
+    change jamesReduce X (jamesRawAppend a b) = jamesReduce X a ++ jamesReduce X b
+    simp [jamesReduce, jamesRawAppend, List.ofFn_fin_append]
+
+lemma wone (X : PointedSpace) : word X (jamesOne X) = [] := by
+  change jamesReduce X ⟨0, Fin.elim0⟩ = []
+  simp [jamesReduce]
+
+lemma winc (x : X.carrier) : word X (jamesIncl X x) = if x = X.pt then [] else [x] := by
+  change jamesReduce X ⟨1, fun _ => x⟩ = _
+  by_cases e : x = X.pt <;> simp [jamesReduce, List.ofFn_succ, e]
+
+lemma jpt (X : PointedSpace) : jamesIncl X X.pt = jamesOne X := by
+  apply winj
+  simp [winc, wone]
+
+lemma jind (P : J X → Prop) (h0 : P (jamesOne X))
+    (hs : ∀ x a, P a → P (jamesMul X (jamesIncl X x) a)) (a : J X) : P a := by
+  induction a using Quotient.inductionOn with
+  | _ p =>
+    rcases p with ⟨n,v⟩
+    induction n with
+    | zero =>
+      have e : v = Fin.elim0 := Subsingleton.elim _ _
+      subst v
+      exact h0
+    | succ n ih =>
+      let b := Quotient.mk (jamesSetoid X) ⟨n, fun i => v i.succ⟩
+      have e : Quotient.mk (jamesSetoid X) ⟨n+1,v⟩ =
+          jamesMul X (jamesIncl X (v 0)) b := by
+        apply winj X
+        refine Eq.trans ?_ (wmul (jamesIncl X (v 0)) b).symm
+        change jamesReduce X ⟨n+1,v⟩ = jamesReduce X ⟨1, fun _ => v 0⟩ ++
+          jamesReduce X ⟨n, fun i => v i.succ⟩
+        simp [jamesReduce, List.ofFn_succ, List.filter_cons]
+        split <;> rfl
+      rw [e]
+      exact hs _ _ (ih _)
+
+lemma jeq {M : Type} [Monoid M] {f g : J X → M}
+    (hi : ∀ x, f (jamesIncl X x) = g (jamesIncl X x))
+    (ho : f (jamesOne X) = g (jamesOne X))
+    (hf : ∀ a b, f (jamesMul X a b) = f a * f b)
+    (hg : ∀ a b, g (jamesMul X a b) = g a * g b) (a : J X) : f a = g a := by
+  induction a using jind with
+  | h0 => exact ho
+  | hs x a h => rw [hf, hg, hi, h]
+
+lemma cprod {Y M : Type} [TopologicalSpace Y] [TopologicalSpace M] [Monoid M]
+    [ContinuousMul M] {n : ℕ} (f : Fin n → Y → M) (h : ∀ i, Continuous (f i)) :
+    Continuous (fun y => (List.ofFn (fun i => f i y)).prod) := by
+  induction n with
+  | zero => simp only [List.ofFn_zero, List.prod_nil]; exact continuous_const
+  | succ n ih =>
+    simp only [List.ofFn_succ, List.prod_cons]
+    exact (h 0).mul (ih (fun i => f i.succ) (fun _ => h _))
+
+lemma dropPt {M : Type} [Monoid M] (f : X.carrier → M) (h : f X.pt = 1)
+    (p : JamesRaw X) :
+    ((jamesReduce X p).map f).prod = ((List.ofFn p.2).map f).prod := by
   unfold jamesReduce
-  classical
-  simp
-
-private theorem list_map_prod_filter_ne_pt {X : PointedSpace} {M : Type} [Monoid M]
-    (f : X.carrier → M) (hf : f X.pt = 1) (l : List X.carrier) :
-    (l.map f).prod = (by classical exact ((l.filter (fun x => decide (x ≠ X.pt))).map f).prod) := by
-  classical
-  induction l with
+  induction List.ofFn p.2 with
   | nil => simp
-  | cons x xs ih =>
-    by_cases hx : x = X.pt
-    · subst hx
-      simp [hf, ih]
-    · simp [hx, ih]
+  | cons x l ih =>
+    by_cases e : x = X.pt <;> simp [e, h] at ih ⊢ <;> rw [ih]
 
-private theorem continuous_list_ofFn_prod {α M : Type}
-    [TopologicalSpace α] [TopologicalSpace M] [Monoid M] [ContinuousMul M] (f : C(α, M)) :
-    ∀ n : ℕ, Continuous (fun v : Fin n → α => (List.ofFn (fun i => f (v i))).prod)
-  | 0 => by
-    simpa using (continuous_const : Continuous fun _ : Fin 0 → α => (1 : M))
-  | n + 1 => by
-    have hEq : (fun v : Fin (n + 1) → α => (List.ofFn (fun i => f (v i))).prod) =
-        fun v => f (v 0) * (List.ofFn (fun i : Fin n => f (v i.succ))).prod := by
-      funext v
-      rw [List.ofFn_succ, List.prod_cons]
-    rw [hEq]
-    exact (f.continuous.comp (continuous_apply 0)).mul
-      ((continuous_list_ofFn_prod f n).comp (continuous_pi fun i => continuous_apply i.succ))
+lemma jamesUP (X : PointedSpace) (M : Type) [TopologicalSpace M] [Monoid M]
+    [ContinuousMul M] (f : C(X.carrier, M)) (h : f X.pt = 1) :
+    ∃! g : C(J X, M), (∀ x, g (jamesIncl X x) = f x) ∧ g (jamesOne X) = 1 ∧
+      ∀ a b, g (jamesMul X a b) = g a * g b := by
+  let g : C(J X, M) := ⟨fun a => ((word X a).map f).prod, by
+    apply (isQuotientMap_quotient_mk' (s := jamesSetoid X)).continuous_iff.mpr
+    apply continuous_sigma_iff.mpr
+    intro n
+    change Continuous (fun v : Fin n → X.carrier => ((jamesReduce X ⟨n,v⟩).map f).prod)
+    simp only [dropPt f h, List.map_ofFn, Function.comp_def]
+    exact cprod (Y := Fin n → X.carrier) (n := n) (fun i v => f (v i)) (fun i => f.continuous.comp (continuous_apply i))⟩
+  have ge (a) : g a = ((word X a).map f).prod := rfl
+  have gi (x) : g (jamesIncl X x) = f x := by
+    by_cases e : x = X.pt <;> simp [ge, winc, e, h]
+  have go : g (jamesOne X) = 1 := by simp [ge, wone]
+  have gm (a b) : g (jamesMul X a b) = g a * g b := by simp [ge, wmul]
+  refine ⟨g, ⟨gi, go, gm⟩, ?_⟩
+  rintro k ⟨ki,ko,km⟩
+  exact ContinuousMap.ext (jeq (f := k) (g := g) (fun x => (ki x).trans (gi x).symm)
+    (ko.trans go.symm) km gm)
 
-private theorem james_cons_eq_mul {X : PointedSpace} {n : ℕ} (v : Fin (n + 1) → X.carrier) :
-    (Quotient.mk (jamesSetoid X) ⟨n + 1, v⟩ : (JamesSpace X).carrier) =
-      jamesMul X (jamesIncl X (v 0))
-        (Quotient.mk (jamesSetoid X) ⟨n, fun i => v i.succ⟩) := by
-  refine Quotient.sound ?_
-  change jamesReduce X ⟨n + 1, v⟩ =
-    jamesReduce X (jamesRawAppend ⟨1, fun _ => v 0⟩ ⟨n, fun i => v i.succ⟩)
-  rw [jamesReduce_append]
-  unfold jamesReduce
-  classical
-  rw [List.ofFn_succ, List.ofFn_succ, List.ofFn_zero, List.filter_cons, List.filter_cons,
-    List.filter_nil]
-  split_ifs <;> simp
+lemma ginj (X : PointedSpace) : Function.Injective (graevToFreeGroup X) := by
+  intro a b
+  induction a, b using Quotient.inductionOn₂
+  exact fun h => Quotient.sound h
 
-private theorem james_universal (X : PointedSpace) (M : Type)
-    [TopologicalSpace M] [Monoid M] [ContinuousMul M]
-    (f : C(X.carrier, M)) (hf : f X.pt = 1) :
-    ∃! F : C((JamesSpace X).carrier, M),
-      (∀ x : X.carrier, F (jamesIncl X x) = f x) ∧
-      F (jamesOne X) = 1 ∧
-      (∀ a b : (JamesSpace X).carrier, F (jamesMul X a b) = F a * F b) := by
-  let rawProd : JamesRaw X → M := fun p => (List.ofFn (fun i => f (p.2 i))).prod
-  have hraw : ∀ p : JamesRaw X, rawProd p = ((jamesReduce X p).map f).prod := by
-    intro p
-    have hmap : List.ofFn (fun i => f (p.2 i)) = (List.ofFn p.2).map f := by
+lemma gmul (a b : F X) : graevToFreeGroup X (graevMul X a b) =
+    graevToFreeGroup X a * graevToFreeGroup X b := by
+  induction a, b using Quotient.inductionOn₂ with
+  | _ a b =>
+    change graevEvalFree X (graevRawAppend a b) = graevEvalFree X a * graevEvalFree X b
+    have e (p : GraevRaw X) :
+        graevEvalFree X p = ((List.ofFn p.2).map (graevLetterEval X)).prod := by
       rw [List.map_ofFn]
       rfl
-    change (List.ofFn (fun i => f (p.2 i))).prod = _
-    rw [hmap]
-    exact list_map_prod_filter_ne_pt f hf (List.ofFn p.2)
-  let Ffun : (JamesSpace X).carrier → M :=
-    Quotient.lift rawProd fun a b hab => by
-      rw [hraw a, hraw b]
-      exact congrArg (fun l => (l.map f).prod) hab
-  have hFcont : Continuous Ffun :=
-    continuous_quot_lift _ (continuous_sigma_iff.mpr fun n => continuous_list_ofFn_prod f n)
-  let F : C((JamesSpace X).carrier, M) := ⟨Ffun, hFcont⟩
-  have hFincl : ∀ x : X.carrier, F (jamesIncl X x) = f x := fun x => by
-    change (List.ofFn (fun _ : Fin 1 => f x)).prod = f x
-    simp
-  have hFone : F (jamesOne X) = 1 := by
-    change (List.ofFn (fun i : Fin 0 => f (Fin.elim0 i))).prod = 1
-    simp
-  have hFmul : ∀ a b : (JamesSpace X).carrier, F (jamesMul X a b) = F a * F b := fun a b => by
-    refine Quotient.inductionOn₂ a b fun x y => ?_
-    change (List.ofFn (fun i => f (Fin.append x.2 y.2 i))).prod =
-      (List.ofFn (fun i => f (x.2 i))).prod * (List.ofFn (fun i => f (y.2 i))).prod
-    have h1 : (fun i => f (Fin.append x.2 y.2 i)) =
-        Fin.append (fun i => f (x.2 i)) (fun i => f (y.2 i)) := by
-      funext i
-      exact Fin.addCases (fun _ => by simp) (fun _ => by simp) i
-    rw [h1, List.ofFn_fin_append, List.prod_append]
-  refine ⟨F, ⟨hFincl, hFone, hFmul⟩, ?_⟩
-  intro G ⟨hGincl, hGone, hGmul⟩
-  ext q
-  refine Quotient.inductionOn q fun ⟨n, v⟩ => ?_
-  induction n with
-  | zero =>
-    have hv : v = Fin.elim0 := Subsingleton.elim _ _
-    subst hv
-    change G (jamesOne X) = F (jamesOne X)
-    rw [hGone, hFone]
-  | succ n ih =>
-    let tail : (JamesSpace X).carrier := Quotient.mk (jamesSetoid X) ⟨n, fun i => v i.succ⟩
-    have hcons : (Quotient.mk (jamesSetoid X) ⟨n + 1, v⟩ : (JamesSpace X).carrier) =
-        jamesMul X (jamesIncl X (v 0)) tail := james_cons_eq_mul v
-    change G (Quotient.mk (jamesSetoid X) ⟨n + 1, v⟩) =
-      F (Quotient.mk (jamesSetoid X) ⟨n + 1, v⟩)
-    rw [hcons, hGmul, hFmul, hGincl, hFincl, ih (fun i => v i.succ)]
+    simp only [e, graevRawAppend, List.ofFn_fin_append, List.map_append, List.prod_append]
 
-/-! ### Part 2: Graev free topological group `F_G(X, e)` -/
-
-private theorem graevEvalFree_append {X : PointedSpace} (a b : GraevRaw X) :
-    graevEvalFree X (graevRawAppend a b) = graevEvalFree X a * graevEvalFree X b := by
-  unfold graevEvalFree graevRawAppend
-  have h1 : (fun i => graevLetterEval X (Fin.append a.2 b.2 i)) =
-      Fin.append (fun i => graevLetterEval X (a.2 i)) (fun i => graevLetterEval X (b.2 i)) := by
-    funext i
-    exact Fin.addCases (fun _ => by simp) (fun _ => by simp) i
-  rw [h1, List.ofFn_fin_append, List.prod_append]
-
-private theorem graevEvalFree_inv {X : PointedSpace} (p : GraevRaw X) :
-    graevEvalFree X (graevRawInv p) = (graevEvalFree X p)⁻¹ := by
-  rcases p with ⟨n, v⟩
-  unfold graevEvalFree graevRawInv
-  have hletter : ∀ l : X.carrier × Bool,
-      graevLetterEval X (l.1, !l.2) = (graevLetterEval X l)⁻¹ := by
-    intro ⟨x, b⟩
-    unfold graevLetterEval
-    classical
-    split_ifs with h
-    · simp
-    · cases b <;> rfl
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hL : List.ofFn (fun i : Fin (n + 1) =>
-        graevLetterEval X ((v i.rev).1, !(v i.rev).2)) =
-        graevLetterEval X ((v (Fin.last n)).1, !(v (Fin.last n)).2) ::
-          List.ofFn (fun i : Fin n =>
-            graevLetterEval X ((v i.rev.castSucc).1, !(v i.rev.castSucc).2)) := by
-      rw [List.ofFn_succ]
-      refine congrArg₂ List.cons (by simp)
-        (congrArg List.ofFn (funext fun i => by simp [Fin.rev_succ]))
-    have hR : List.ofFn (fun i : Fin (n + 1) => graevLetterEval X (v i)) =
-        List.ofFn (fun i : Fin n => graevLetterEval X (v i.castSucc)) ++
-          [graevLetterEval X (v (Fin.last n))] := by
-      rw [List.ofFn_succ', List.concat_eq_append]
-    change (List.ofFn (fun i : Fin (n + 1) =>
-        graevLetterEval X ((v i.rev).1, !(v i.rev).2))).prod =
-      (List.ofFn (fun i : Fin (n + 1) => graevLetterEval X (v i))).prod⁻¹
-    rw [hL, hR, List.prod_cons, List.prod_append, List.prod_singleton, mul_inv_rev,
-      hletter, ih (fun i => v i.castSucc)]
-
-private theorem graevMul_assoc (X : PointedSpace) (a b c : (GraevGroup X).carrier) :
-    graevMul X (graevMul X a b) c = graevMul X a (graevMul X b c) := by
-  refine Quotient.inductionOn₃ a b c fun x y z => Quotient.sound ?_
-  change graevEvalFree X (graevRawAppend (graevRawAppend x y) z) =
-    graevEvalFree X (graevRawAppend x (graevRawAppend y z))
-  rw [graevEvalFree_append, graevEvalFree_append, graevEvalFree_append, graevEvalFree_append,
-    mul_assoc]
-
-private theorem graevMul_one_left (X : PointedSpace) (a : (GraevGroup X).carrier) :
-    graevMul X (graevOne X) a = a := by
-  refine Quotient.inductionOn a fun x => Quotient.sound ?_
-  change graevEvalFree X (graevRawAppend ⟨0, Fin.elim0⟩ x) = graevEvalFree X x
-  rw [graevEvalFree_append]
-  have h0 : graevEvalFree X ⟨0, Fin.elim0⟩ = 1 := by simp [graevEvalFree]
-  rw [h0, one_mul]
-
-private theorem graevMul_one_right (X : PointedSpace) (a : (GraevGroup X).carrier) :
-    graevMul X a (graevOne X) = a := by
-  refine Quotient.inductionOn a fun x => Quotient.sound ?_
-  change graevEvalFree X (graevRawAppend x ⟨0, Fin.elim0⟩) = graevEvalFree X x
-  rw [graevEvalFree_append]
-  have h0 : graevEvalFree X ⟨0, Fin.elim0⟩ = 1 := by simp [graevEvalFree]
-  rw [h0, mul_one]
-
-private theorem graevMul_inv_left (X : PointedSpace) (a : (GraevGroup X).carrier) :
-    graevMul X (graevInv X a) a = graevOne X := by
-  refine Quotient.inductionOn a fun x => Quotient.sound ?_
-  change graevEvalFree X (graevRawAppend (graevRawInv x) x) = graevEvalFree X ⟨0, Fin.elim0⟩
-  rw [graevEvalFree_append, graevEvalFree_inv, inv_mul_cancel]
+lemma gone (X : PointedSpace) : graevToFreeGroup X (graevOne X) = 1 := by
+  change graevEvalFree X ⟨0, Fin.elim0⟩ = 1
   simp [graevEvalFree]
 
-private theorem graevMul_inv_right (X : PointedSpace) (a : (GraevGroup X).carrier) :
-    graevMul X a (graevInv X a) = graevOne X := by
-  refine Quotient.inductionOn a fun x => Quotient.sound ?_
-  change graevEvalFree X (graevRawAppend x (graevRawInv x)) = graevEvalFree X ⟨0, Fin.elim0⟩
-  rw [graevEvalFree_append, graevEvalFree_inv, mul_inv_cancel]
-  simp [graevEvalFree]
+lemma ginc (x : X.carrier) :
+    graevToFreeGroup X (graevIncl X x) = graevLetterEval X (x,true) := by
+  change graevEvalFree X ⟨1, fun _ => (x,true)⟩ = _
+  simp [graevEvalFree, List.ofFn_succ]
 
-private theorem continuous_graevInv (X : PointedSpace) :
-    Continuous (graevInv X) := by
-  have hraw : Continuous (fun p : Σ n : ℕ, Fin n → X.carrier × Bool =>
-      Quotient.mk (graevSetoid X) (graevRawInv p)) := by
-    refine continuous_sigma_iff.mpr fun n => ?_
-    have hfun : Continuous (fun (v : Fin n → X.carrier × Bool) (i : Fin n) =>
-        ((v i.rev).1, !(v i.rev).2)) :=
-      continuous_pi fun i =>
-        (continuous_fst.comp (continuous_apply i.rev)).prodMk
-          ((continuous_of_discreteTopology (f := Bool.not)).comp
-            (continuous_snd.comp (continuous_apply i.rev)))
-    exact continuous_quotient_mk'.comp
-      ((continuous_sigmaMk (σ := fun k => Fin k → X.carrier × Bool) (i := n)).comp hfun)
-  exact continuous_quot_lift _ hraw
-
-private theorem graevToFreeGroup_mul (X : PointedSpace) (a b : (GraevGroup X).carrier) :
-    graevToFreeGroup X (graevMul X a b) = graevToFreeGroup X a * graevToFreeGroup X b := by
-  refine Quotient.inductionOn₂ a b fun x y => ?_
-  exact graevEvalFree_append x y
-
-private theorem graevToFreeGroup_bijective (X : PointedSpace) :
-    Function.Bijective (graevToFreeGroup X) := by
-  constructor
-  · intro a b hab
-    refine Quotient.inductionOn₂ a b (fun x y h => Quotient.sound h) hab
-  · intro w
-    induction w using FreeGroup.induction_on with
-    | C1 =>
-      refine ⟨graevOne X, ?_⟩
-      change graevEvalFree X ⟨0, Fin.elim0⟩ = 1
-      simp [graevEvalFree]
-    | of a =>
-      refine ⟨graevIncl X a.1, ?_⟩
-      change (List.ofFn (fun _ : Fin 1 => graevLetterEval X (a.1, true))).prod = FreeGroup.of a
-      simp only [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
-      unfold graevLetterEval
-      classical
-      rw [dif_neg a.2]
-      rfl
-    | inv_of a ih =>
-      rcases ih with ⟨q, hq⟩
-      refine ⟨graevInv X q, ?_⟩
-      refine Quotient.inductionOn q (fun x hx => ?_) hq
-      change graevEvalFree X (graevRawInv x) = (FreeGroup.of a)⁻¹
-      change graevEvalFree X x = FreeGroup.of a at hx
-      rw [graevEvalFree_inv, hx]
-    | mul u v ihu ihv =>
-      rcases ihu with ⟨q₁, hq₁⟩
-      rcases ihv with ⟨q₂, hq₂⟩
-      refine ⟨graevMul X q₁ q₂, ?_⟩
-      rw [graevToFreeGroup_mul, hq₁, hq₂]
-
-private theorem graev_cons_eq_mul {X : PointedSpace} {n : ℕ} (v : Fin (n + 1) → X.carrier × Bool) :
-    (Quotient.mk (graevSetoid X) ⟨n + 1, v⟩ : (GraevGroup X).carrier) =
-      graevMul X (Quotient.mk (graevSetoid X) ⟨1, fun _ => v 0⟩)
-        (Quotient.mk (graevSetoid X) ⟨n, fun i => v i.succ⟩) := by
-  refine Quotient.sound ?_
-  change graevEvalFree X ⟨n + 1, v⟩ =
-    graevEvalFree X (graevRawAppend ⟨1, fun _ => v 0⟩ ⟨n, fun i => v i.succ⟩)
-  rw [graevEvalFree_append]
-  unfold graevEvalFree
-  simp [List.ofFn_succ]
-
-private theorem graev_single_false_eq_inv {X : PointedSpace} (x : X.carrier) :
-    (Quotient.mk (graevSetoid X) ⟨1, fun _ => (x, false)⟩ : (GraevGroup X).carrier) =
-      graevInv X (graevIncl X x) := by
-  refine Quotient.sound ?_
-  change graevEvalFree X ⟨1, fun _ => (x, false)⟩ = graevEvalFree X (graevRawInv ⟨1, fun _ => (x, true)⟩)
+lemma gen (x : Gen X) :
+    graevToFreeGroup X (graevIncl X x.val) = FreeGroup.of x := by
+  rw [ginc]
+  simp [graevLetterEval, x.property]
   rfl
 
-private theorem graev_universal (X : PointedSpace) (G : Type)
-    [TopologicalSpace G] [Group G] [IsTopologicalGroup G]
-    (f : C(X.carrier, G)) (hf : f X.pt = 1) :
-    ∃! F : C((GraevGroup X).carrier, G),
-      (∀ x : X.carrier, F (graevIncl X x) = f x) ∧
-      F (graevOne X) = 1 ∧
-      (∀ a b : (GraevGroup X).carrier, F (graevMul X a b) = F a * F b) := by
-  let letterCont : C(X.carrier × Bool, G) :=
-    ⟨fun l => if l.2 then f l.1 else (f l.1)⁻¹, by
-      rw [continuous_iff_continuousAt]
-      rintro ⟨x, b⟩
-      cases b with
-      | true =>
-        have hopen : IsOpen ((Set.univ : Set X.carrier) ×ˢ ({true} : Set Bool)) :=
-          isOpen_univ.prod (isOpen_discrete _)
-        have hmem : (x, true) ∈ (Set.univ : Set X.carrier) ×ˢ ({true} : Set Bool) := ⟨trivial, rfl⟩
-        have hcont : ContinuousAt (fun l : X.carrier × Bool => f l.1) (x, true) :=
-          (f.continuous.comp continuous_fst).continuousAt
-        refine hcont.congr ?_
-        filter_upwards [hopen.mem_nhds hmem] with p hp
-        have hb : p.2 = true := hp.2
-        simp [hb]
-      | false =>
-        have hopen : IsOpen ((Set.univ : Set X.carrier) ×ˢ ({false} : Set Bool)) :=
-          isOpen_univ.prod (isOpen_discrete _)
-        have hmem : (x, false) ∈ (Set.univ : Set X.carrier) ×ˢ ({false} : Set Bool) := ⟨trivial, rfl⟩
-        have hcont : ContinuousAt (fun l : X.carrier × Bool => (f l.1)⁻¹) (x, false) :=
-          ((f.continuous.comp continuous_fst).inv).continuousAt
-        refine hcont.congr ?_
-        filter_upwards [hopen.mem_nhds hmem] with p hp
-        have hb : p.2 = false := hp.2
-        simp [hb]⟩
-  let rawProd : GraevRaw X → G := fun p => (List.ofFn (fun i => letterCont (p.2 i))).prod
-  let freeLift : FreeGroup {x : X.carrier // x ≠ X.pt} →* G :=
-    FreeGroup.lift (fun a => f a.1)
-  have hraw : ∀ p : GraevRaw X, rawProd p = freeLift (graevEvalFree X p) := by
-    intro ⟨n, v⟩
-    change (List.ofFn (fun i => letterCont (v i))).prod =
-      freeLift (List.ofFn (fun i => graevLetterEval X (v i))).prod
-    rw [map_list_prod, List.map_ofFn]
-    refine congrArg List.prod (congrArg List.ofFn (funext fun i => ?_))
-    dsimp only [Function.comp_apply, letterCont, ContinuousMap.coe_mk]
-    unfold graevLetterEval
-    classical
-    by_cases hx : (v i).1 = X.pt
-    · rw [dif_pos hx, map_one, hx, hf]
-      cases (v i).2 <;> simp
-    · rw [dif_neg hx]
-      change (if (v i).2 = true then f (v i).1 else (f (v i).1)⁻¹) =
-        FreeGroup.lift (fun a : {x : X.carrier // x ≠ X.pt} => f a.1)
-          (FreeGroup.mk [(⟨(v i).1, hx⟩, (v i).2)])
-      rw [FreeGroup.lift_mk]
-      cases (v i).2 <;> simp
-  let Ffun : (GraevGroup X).carrier → G :=
-    Quotient.lift rawProd fun a b hab => by
-      rw [hraw a, hraw b, hab]
-  have hFcont : Continuous Ffun :=
-    continuous_quot_lift _ (continuous_sigma_iff.mpr fun n => continuous_list_ofFn_prod letterCont n)
-  let F : C((GraevGroup X).carrier, G) := ⟨Ffun, hFcont⟩
-  have hFincl : ∀ x : X.carrier, F (graevIncl X x) = f x := fun x => by
-    change (List.ofFn (fun _ : Fin 1 => letterCont (x, true))).prod = f x
-    simp [letterCont]
-  have hFone : F (graevOne X) = 1 := by
-    change (List.ofFn (fun i : Fin 0 => letterCont (Fin.elim0 i))).prod = 1
-    simp
-  have hFmul : ∀ a b : (GraevGroup X).carrier, F (graevMul X a b) = F a * F b := fun a b => by
-    refine Quotient.inductionOn₂ a b fun x y => ?_
-    change rawProd (graevRawAppend x y) = rawProd x * rawProd y
-    rw [hraw, hraw, hraw, graevEvalFree_append, map_mul]
-  refine ⟨F, ⟨hFincl, hFone, hFmul⟩, ?_⟩
-  intro H ⟨hHincl, hHone, hHmul⟩
-  have hHinv : ∀ a : (GraevGroup X).carrier, H (graevInv X a) = (H a)⁻¹ := fun a => by
-    apply eq_inv_of_mul_eq_one_left
-    rw [← hHmul, graevMul_inv_left, hHone]
-  have hFinv : ∀ a : (GraevGroup X).carrier, F (graevInv X a) = (F a)⁻¹ := fun a => by
-    apply eq_inv_of_mul_eq_one_left
-    rw [← hFmul, graevMul_inv_left, hFone]
-  ext q
-  refine Quotient.inductionOn q fun ⟨n, v⟩ => ?_
-  induction n with
-  | zero =>
-    have hv : v = Fin.elim0 := Subsingleton.elim _ _
-    subst hv
-    change H (graevOne X) = F (graevOne X)
-    rw [hHone, hFone]
-  | succ n ih =>
-    let head : (GraevGroup X).carrier := Quotient.mk (graevSetoid X) ⟨1, fun _ => v 0⟩
-    let tail : (GraevGroup X).carrier := Quotient.mk (graevSetoid X) ⟨n, fun i => v i.succ⟩
-    have hcons : (Quotient.mk (graevSetoid X) ⟨n + 1, v⟩ : (GraevGroup X).carrier) =
-        graevMul X head tail := graev_cons_eq_mul v
-    change H (Quotient.mk (graevSetoid X) ⟨n + 1, v⟩) =
-      F (Quotient.mk (graevSetoid X) ⟨n + 1, v⟩)
-    rw [hcons, hHmul, hFmul, ih (fun i => v i.succ)]
-    congr 1
-    change H (Quotient.mk (graevSetoid X) ⟨1, fun _ => v 0⟩) =
-      F (Quotient.mk (graevSetoid X) ⟨1, fun _ => v 0⟩)
-    rcases hv0 : v 0 with ⟨x, b⟩
-    cases b with
-    | true =>
-      change H (graevIncl X x) = F (graevIncl X x)
-      rw [hHincl, hFincl]
-    | false =>
-      have hsf : (Quotient.mk (graevSetoid X) ⟨1, fun _ => (x, false)⟩ : (GraevGroup X).carrier) =
-          graevInv X (graevIncl X x) := graev_single_false_eq_inv x
-      rw [hsf, hHinv, hFinv, hHincl, hFincl]
+lemma gpt (X : PointedSpace) : graevIncl X X.pt = graevOne X := by
+  apply ginj
+  simp [gone, ginc, graevLetterEval]
 
-/-! ### Part 3: Canonical comparison `ι : J(X, e) → F_G(X, e)` -/
+lemma revList {B : Type} {n : ℕ} (f : Fin n → B) :
+    List.ofFn (fun i => f i.rev) = (List.ofFn f).reverse := by
+  apply List.ext_getElem
+  · simp
+  intro i hi hj
+  rw [List.getElem_reverse]
+  simp [Fin.rev, Nat.sub_sub, Nat.add_comm]
 
-private theorem reduce_of_all_true {α : Type} [DecidableEq α] :
-    ∀ L : List (α × Bool), (∀ p ∈ L, p.2 = true) → FreeGroup.reduce L = L
-  | [], _ => rfl
-  | [x], _ => rfl
-  | x :: y :: rest, h => by
-    have htl : FreeGroup.reduce (y :: rest) = y :: rest :=
-      reduce_of_all_true (y :: rest) fun p hp => h p (List.mem_cons_of_mem x hp)
-    rw [FreeGroup.reduce.cons, htl]
-    have hx : x.2 = true := h x List.mem_cons_self
-    have hy : y.2 = true := h y (List.mem_cons_of_mem x List.mem_cons_self)
-    simp [hx, hy]
+lemma ginv (a : F X) :
+    graevToFreeGroup X (graevInv X a) = (graevToFreeGroup X a)⁻¹ := by
+  induction a using Quotient.inductionOn with
+  | _ p =>
+    change graevEvalFree X (graevRawInv p) = (graevEvalFree X p)⁻¹
+    have e (l : X.carrier × Bool) :
+        graevLetterEval X (l.1, !l.2) = (graevLetterEval X l)⁻¹ := by
+      rcases l with ⟨x,b⟩
+      by_cases h : x = X.pt
+      · simp [graevLetterEval, h]
+      · simp only [graevLetterEval, dif_neg h]
+        cases b <;> rfl
+    simp only [graevEvalFree, graevRawInv, e, List.prod_inv_reverse, List.map_ofFn]
+    exact congrArg List.prod (revList (fun i => (graevLetterEval X (p.2 i))⁻¹))
 
-private noncomputable def posToSigned (X : PointedSpace) :
-    List X.carrier → List ({x : X.carrier // x ≠ X.pt} × Bool)
-  | [] => []
-  | x :: xs => by
-    classical
-    exact if h : x = X.pt then posToSigned X xs else (⟨x, h⟩, true) :: posToSigned X xs
+lemma cinv (X : PointedSpace) : Continuous (graevInv X) := by
+  apply (isQuotientMap_quotient_mk' (s := graevSetoid X)).continuous_iff.mpr
+  apply continuous_sigma_iff.mpr
+  intro n
+  have hn : Continuous (fun b : Bool => !b) := continuous_of_discreteTopology
+  have hc (i : Fin n) : Continuous (fun v : Fin n → X.carrier × Bool => v i.rev) :=
+    continuous_apply _
+  exact continuous_quotient_mk'.comp ((continuous_sigmaMk (i := n)).comp
+    (continuous_pi fun i : Fin n => (hc i).fst.prodMk
+      (hn.comp (hc i).snd)))
 
-private theorem graevEvalFree_pos_toWord (X : PointedSpace) [DecidableEq {x : X.carrier // x ≠ X.pt}]
-    (p : JamesRaw X) :
-    (FreeGroup.toWord (graevEvalFree X ⟨p.1, fun i => (p.2 i, true)⟩)).map (fun q => q.1.1) =
-      jamesReduce X p := by
-  have hprod : ∀ l : List X.carrier,
-      (l.map fun x => graevLetterEval X (x, true)).prod = FreeGroup.mk (posToSigned X l) := by
-    intro l
-    induction l with
-    | nil => rfl
-    | cons x xs ih =>
-      rw [List.map_cons, List.prod_cons, ih]
-      change graevLetterEval X (x, true) * FreeGroup.mk (posToSigned X xs) =
-        FreeGroup.mk (by classical exact if h : x = X.pt then posToSigned X xs else (⟨x, h⟩, true) :: posToSigned X xs)
-      classical
-      by_cases hx : x = X.pt
-      · rw [dif_pos hx]
-        have h1 : graevLetterEval X (x, true) = 1 := by
-          unfold graevLetterEval
-          classical
-          rw [dif_pos hx]
-        rw [h1, one_mul]
-      · rw [dif_neg hx]
-        have h1 : graevLetterEval X (x, true) = FreeGroup.mk [(⟨x, hx⟩, true)] := by
-          unfold graevLetterEval
-          classical
-          rw [dif_neg hx]
-        rw [h1]
-        rfl
-  have hall : ∀ l : List X.carrier, ∀ q ∈ posToSigned X l, q.2 = true := by
-    intro l
-    induction l with
-    | nil => intro _ h; cases h
-    | cons x xs ih =>
-      unfold posToSigned
-      classical
-      by_cases hx : x = X.pt
-      · rw [dif_pos hx]
-        exact ih
-      · rw [dif_neg hx]
-        intro q hq
-        rcases List.mem_cons.mp hq with rfl | hmem
-        · rfl
-        · exact ih q hmem
-  have hmap : ∀ l : List X.carrier,
-      (posToSigned X l).map (fun q => q.1.1) =
-        (by classical exact l.filter (fun x => decide (x ≠ X.pt))) := by
-    intro l
-    induction l with
-    | nil => rfl
-    | cons x xs ih =>
-      unfold posToSigned
-      classical
-      by_cases hx : x = X.pt
-      · rw [dif_pos hx, ih]
-        simp [hx]
-      · rw [dif_neg hx, List.map_cons, ih]
-        simp [hx]
-  have hlist : graevEvalFree X ⟨p.1, fun i => (p.2 i, true)⟩ =
-      ((List.ofFn p.2).map fun x => graevLetterEval X (x, true)).prod := by
-    unfold graevEvalFree
-    rw [List.map_ofFn]
+lemma generate (P : F X → Prop) (ho : P (graevOne X))
+    (hi : ∀ x, P (graevIncl X x)) (hv : ∀ a, P a → P (graevInv X a))
+    (hm : ∀ a b, P a → P b → P (graevMul X a b)) (w : FreeGroup (Gen X)) :
+    ∃ a, graevToFreeGroup X a = w ∧ P a := by
+  induction w using FreeGroup.induction_on with
+  | C1 => exact ⟨_, gone X, ho⟩
+  | of x => exact ⟨_, gen x, hi _⟩
+  | inv_of x ih =>
+    obtain ⟨a,ha,pa⟩ := ih
+    exact ⟨_, (ginv a).trans (congrArg Inv.inv ha), hv _ pa⟩
+  | mul x y hx hy =>
+    obtain ⟨a,ha,pa⟩ := hx
+    obtain ⟨b,hb,pb⟩ := hy
+    exact ⟨_, (gmul a b).trans (congrArg₂ (· * ·) ha hb), hm _ _ pa pb⟩
+
+lemma gbij (X : PointedSpace) : Function.Bijective (graevToFreeGroup X) := by
+  refine ⟨ginj X, fun w => ?_⟩
+  obtain ⟨a,ha,_⟩ := generate (X := X) (fun _ => True) trivial (fun _ => trivial)
+    (fun _ _ => trivial) (fun _ _ _ _ => trivial) w
+  exact ⟨a,ha⟩
+
+lemma leftInv (a : F X) : graevMul X (graevInv X a) a = graevOne X := by
+  apply ginj
+  simp [gmul, ginv, gone]
+
+lemma graevUP (X : PointedSpace) (G : Type) [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] (f : C(X.carrier, G)) (h : f X.pt = 1) :
+    ∃! g : C(F X, G), (∀ x, g (graevIncl X x) = f x) ∧ g (graevOne X) = 1 ∧
+      ∀ a b, g (graevMul X a b) = g a * g b := by
+  let L := FreeGroup.lift (fun x : Gen X => f x.val)
+  have he (x : X.carrier) (b : Bool) :
+      L (graevLetterEval X (x,b)) = if b then f x else (f x)⁻¹ := by
+    by_cases e : x = X.pt
+    · simp [graevLetterEval, e, h]
+    simp only [graevLetterEval, dif_neg e]
+    cases b
+    · change L (FreeGroup.of (⟨x,e⟩ : Gen X))⁻¹ = (f x)⁻¹
+      rw [map_inv]
+      simp [L]
+    · change L (FreeGroup.of (⟨x,e⟩ : Gen X)) = f x
+      simp [L]
+  have hc : Continuous (fun l : X.carrier × Bool => L (graevLetterEval X l)) := by
+    apply continuous_prod_of_discrete_right.mpr
+    intro b
+    cases b
+    · simp only [he, Bool.false_eq_true, if_false]
+      exact f.continuous.inv
+    · simp only [he, if_true]
+      exact f.continuous
+  let g : C(F X, G) := ⟨fun a => L (graevToFreeGroup X a), by
+    apply (isQuotientMap_quotient_mk' (s := graevSetoid X)).continuous_iff.mpr
+    apply continuous_sigma_iff.mpr
+    intro n
+    change Continuous (fun v : Fin n → X.carrier × Bool => L (graevEvalFree X ⟨n,v⟩))
+    simp only [graevEvalFree, map_list_prod, List.map_ofFn, Function.comp_def]
+    exact cprod (Y := Fin n → X.carrier × Bool) (n := n)
+      (fun i v => L (graevLetterEval X (v i))) (fun i => hc.comp (continuous_apply i))⟩
+  have ge (a) : g a = L (graevToFreeGroup X a) := rfl
+  have gi (x) : g (graevIncl X x) = f x := by simp [ge, ginc, he]
+  have go : g (graevOne X) = 1 := by simp [ge, gone]
+  have gm (a b) : g (graevMul X a b) = g a * g b := by simp [ge, gmul]
+  refine ⟨g, ⟨gi, go, gm⟩, ?_⟩
+  rintro k ⟨ki,ko,km⟩
+  apply ContinuousMap.ext
+  intro a
+  obtain ⟨b,hb,pb⟩ := generate (X := X) (fun b => k b = g b) (ko.trans go.symm)
+    (fun x => (ki x).trans (gi x).symm)
+    (fun b hb => by
+      apply mul_right_cancel (b := g b)
+      rw [← gm, ← hb, ← km, leftInv, ko, go])
+    (fun b c hb hc => by rw [km, gm, hb, hc]) (graevToFreeGroup X a)
+  exact (ginj X hb) ▸ pb
+
+lemma posEval (a : J X) : graevToFreeGroup X (jamesToGraev X a) =
+    ((word X a).map (fun x => graevLetterEval X (x,true))).prod := by
+  induction a using Quotient.inductionOn with
+  | _ p =>
+    change graevEvalFree X ⟨p.1, fun i => (p.2 i,true)⟩ =
+      ((jamesReduce X p).map (fun x => graevLetterEval X (x,true))).prod
+    rw [dropPt (X := X) _ (by simp [graevLetterEval]), List.map_ofFn]
     rfl
-  rw [hlist, hprod (List.ofFn p.2), FreeGroup.toWord_mk,
-    reduce_of_all_true _ (hall (List.ofFn p.2)), hmap (List.ofFn p.2)]
-  rfl
 
-private theorem jamesToGraev_props (X : PointedSpace) :
-    (∀ x : X.carrier, jamesToGraev X (jamesIncl X x) = graevIncl X x) ∧
-    jamesToGraev X (jamesOne X) = graevOne X ∧
-    (∀ a b : (JamesSpace X).carrier,
-      jamesToGraev X (jamesMul X a b) = graevMul X (jamesToGraev X a) (jamesToGraev X b)) ∧
-    Function.Injective (jamesToGraev X) ∧
-    (∀ (G : Type) [TopologicalSpace G] [Group G] [IsTopologicalGroup G]
-        (Φ : C((JamesSpace X).carrier, G)),
-      Φ (jamesOne X) = 1 →
-      (∀ a b : (JamesSpace X).carrier, Φ (jamesMul X a b) = Φ a * Φ b) →
-      ∃! Ψ : C((GraevGroup X).carrier, G),
-        (∀ a : (JamesSpace X).carrier, Ψ (jamesToGraev X a) = Φ a) ∧
-        Ψ (graevOne X) = 1 ∧
-        (∀ a b : (GraevGroup X).carrier, Ψ (graevMul X a b) = Ψ a * Ψ b)) := by
-  have hincl : ∀ x : X.carrier, jamesToGraev X (jamesIncl X x) = graevIncl X x := fun _ => rfl
-  have hone : jamesToGraev X (jamesOne X) = graevOne X := by
-    refine Quotient.sound ?_
-    change graevEvalFree X ⟨0, fun i => (Fin.elim0 i, true)⟩ = graevEvalFree X ⟨0, Fin.elim0⟩
-    simp [graevEvalFree]
-  have hmul : ∀ a b : (JamesSpace X).carrier,
-      jamesToGraev X (jamesMul X a b) = graevMul X (jamesToGraev X a) (jamesToGraev X b) := by
-    intro a b
-    refine Quotient.inductionOn₂ a b fun x y => Quotient.sound ?_
-    change graevEvalFree X ⟨x.1 + y.1, fun i => (Fin.append x.2 y.2 i, true)⟩ =
-      graevEvalFree X (graevRawAppend ⟨x.1, fun i => (x.2 i, true)⟩ ⟨y.1, fun i => (y.2 i, true)⟩)
-    congr 1
-    refine Sigma.ext rfl (heq_of_eq ?_)
-    funext i
-    exact Fin.addCases (fun _ => by simp [graevRawAppend]) (fun _ => by simp [graevRawAppend]) i
-  have hinj : Function.Injective (jamesToGraev X) := by
-    classical
-    intro a b hab
-    refine Quotient.inductionOn₂ a b (fun x y h => Quotient.sound ?_) hab
-    have hev : graevEvalFree X ⟨x.1, fun i => (x.2 i, true)⟩ =
-        graevEvalFree X ⟨y.1, fun i => (y.2 i, true)⟩ := Quotient.exact h
-    have h1 := graevEvalFree_pos_toWord X x
-    have h2 := graevEvalFree_pos_toWord X y
-    change jamesReduce X x = jamesReduce X y
-    rw [← h1, ← h2, hev]
-  refine ⟨hincl, hone, hmul, hinj, ?_⟩
-  intro G _ _ _ Φ hΦone hΦmul
-  let f : C(X.carrier, G) := Φ.comp (jamesIncl X)
-  have hfpt : f X.pt = 1 := by
-    change Φ (jamesIncl X X.pt) = 1
-    rw [jamesIncl_pt, hΦone]
-  rcases graev_universal X G f hfpt with ⟨Ψ, ⟨hΨincl, hΨone, hΨmul⟩, hΨuniq⟩
-  have hΨcomp : ∀ a : (JamesSpace X).carrier, Ψ (jamesToGraev X a) = Φ a := by
-    rcases james_universal X G f hfpt with ⟨F, _, hFuniq⟩
-    have h1 : Ψ.comp (jamesToGraev X) = F := hFuniq (Ψ.comp (jamesToGraev X))
-      ⟨fun x => by
-        change Ψ (jamesToGraev X (jamesIncl X x)) = f x
-        rw [hincl, hΨincl],
-       by
-        change Ψ (jamesToGraev X (jamesOne X)) = 1
-        rw [hone, hΨone],
-       fun a b => by
-        change Ψ (jamesToGraev X (jamesMul X a b)) = Ψ (jamesToGraev X a) * Ψ (jamesToGraev X b)
-        rw [hmul, hΨmul]⟩
-    have h2 : Φ = F := hFuniq Φ ⟨fun _ => rfl, hΦone, hΦmul⟩
-    intro a
-    exact congrArg (fun g : C((JamesSpace X).carrier, G) => g a) (h1.trans h2.symm)
-  refine ⟨Ψ, ⟨hΨcomp, hΨone, hΨmul⟩, ?_⟩
-  intro Ψ' ⟨hΨ'comp, hΨ'one, hΨ'mul⟩
-  refine hΨuniq Ψ' ⟨fun x => ?_, hΨ'one, hΨ'mul⟩
-  rw [← hincl x, hΨ'comp]
-  rfl
+lemma posMul (a b : J X) :
+    jamesToGraev X (jamesMul X a b) = graevMul X (jamesToGraev X a) (jamesToGraev X b) := by
+  apply ginj
+  simp only [gmul, posEval, wmul, List.map_append, List.prod_append]
 
-/-! ### Part 4: Graev filtration, exact reduced-word counting, and `S⁰` -/
+def forget (X : PointedSpace) : FreeGroup (Gen X) →* FreeGroup X.carrier :=
+  FreeGroup.lift (fun x => FreeGroup.of x.val)
 
-private theorem graevFiltration_props (X : PointedSpace) :
-    (∀ m n : ℕ, m ≤ n → graevFiltration X m ⊆ graevFiltration X n) ∧
-    (⋃ m : ℕ, graevFiltration X m) = Set.univ ∧
-    graevFiltration X 0 = {graevOne X} ∧
-    graevFiltration X 1 =
-      Set.range (graevIncl X) ∪ Set.range (fun x => graevInv X (graevIncl X x)) ∧
-    (∀ m : ℕ, ∀ q ∈ graevFiltration X m, graevInv X q ∈ graevFiltration X m) ∧
-    (∀ m n : ℕ, ∀ a ∈ graevFiltration X m, ∀ b ∈ graevFiltration X n,
-      graevMul X a b ∈ graevFiltration X (m + n)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro m n hmn q ⟨k, v, hkm, hq⟩
-    exact ⟨k, v, le_trans hkm hmn, hq⟩
-  · refine Set.eq_univ_iff_forall.mpr fun q => ?_
-    refine Quotient.inductionOn q fun ⟨n, v⟩ => Set.mem_iUnion.mpr ⟨n, n, v, le_rfl, rfl⟩
-  · ext q
-    constructor
-    · rintro ⟨n, v, hn, rfl⟩
-      have hn0 : n = 0 := Nat.eq_zero_of_le_zero hn
-      subst hn0
-      have hv : v = Fin.elim0 := Subsingleton.elim _ _
-      subst hv
+lemma posWord (a : J X) : (forget X (graevToFreeGroup X (jamesToGraev X a))).toWord =
+    (word X a).map (fun x => (x,true)) := by
+  have e : forget X (graevToFreeGroup X (jamesToGraev X a)) =
+      FreeGroup.mk ((word X a).map (fun x => (x,true))) := by
+    induction a using jind with
+    | h0 =>
+      rw [wone, posEval, wone, List.map_nil, List.prod_nil, map_one]
       rfl
-    · rintro rfl
-      exact ⟨0, Fin.elim0, le_rfl, rfl⟩
-  · ext q
-    constructor
-    · rintro ⟨n, v, hn, rfl⟩
-      cases n with
-      | zero =>
-        left
-        refine ⟨X.pt, ?_⟩
-        refine Quotient.sound ?_
-        change graevEvalFree X ⟨1, fun _ => (X.pt, true)⟩ = graevEvalFree X ⟨0, v⟩
-        unfold graevEvalFree graevLetterEval
-        classical
-        simp
-      | succ n =>
-        have hn0 : n = 0 := by omega
-        subst hn0
-        rcases hv0 : v 0 with ⟨x, b⟩
-        have hv : v = fun _ : Fin 1 => (x, b) := by
-          funext i
-          have hi : i = 0 := Fin.eq_zero i
-          rw [hi, hv0]
-        subst hv
-        cases b with
-        | true =>
-          left
-          exact ⟨x, rfl⟩
-        | false =>
-          right
-          exact ⟨x, (graev_single_false_eq_inv x).symm⟩
-    · rintro (⟨x, rfl⟩ | ⟨x, rfl⟩)
-      · exact ⟨1, fun _ => (x, true), le_rfl, rfl⟩
-      · exact ⟨1, fun _ => (x, false), le_rfl, (graev_single_false_eq_inv x).symm⟩
-  · rintro m q ⟨n, v, hnm, rfl⟩
-    exact ⟨n, (graevRawInv ⟨n, v⟩).2, hnm, rfl⟩
-  · rintro m n a ⟨k₁, v₁, hk₁, rfl⟩ b ⟨k₂, v₂, hk₂, rfl⟩
-    exact ⟨k₁ + k₂, Fin.append v₁ v₂, Nat.add_le_add hk₁ hk₂, rfl⟩
+    | hs x a ih =>
+      rw [posMul, gmul, map_mul, ih, wmul, List.map_append, ← FreeGroup.mul_mk]
+      change forget X (graevToFreeGroup X (graevIncl X x)) * _ = _
+      rw [winc]
+      split
+      · subst x
+        rw [gpt, gone, map_one]
+        rfl
+      · rename_i h
+        rw [gen (⟨x,h⟩ : Gen X)]
+        simp only [forget, FreeGroup.lift_apply_of]
+        rfl
+  rw [e]
+  apply Words.normal
+  induction word X a with
+  | nil => exact FreeGroup.IsReduced.nil
+  | cons x l ih =>
+    cases l with
+    | nil => exact FreeGroup.IsReduced.singleton
+    | cons y l => exact FreeGroup.isReduced_cons_cons.mpr ⟨fun _ => rfl, ih⟩
 
-private abbrev ReducedWord (α : Type) [DecidableEq α] (k : ℕ) : Type :=
-  {L : List (α × Bool) // FreeGroup.reduce L = L ∧ L.length = k}
+lemma posInj (X : PointedSpace) : Function.Injective (jamesToGraev X) := by
+  intro a b h
+  have e := posWord a
+  rw [h, posWord] at e
+  apply winj
+  simpa [List.map_map, Function.comp_def] using (congrArg (List.map Prod.fst) e).symm
 
-private theorem freeWordsOfLen_equiv_reducedWord (α : Type) [DecidableEq α] (k : ℕ) :
-    Nonempty (freeWordsOfLen α k ≃ ReducedWord α k) :=
-  ⟨{ toFun := fun ⟨w, hw⟩ => ⟨FreeGroup.toWord w, FreeGroup.reduce_toWord w, hw⟩
-     invFun := fun ⟨L, hred, hlen⟩ =>
-       ⟨FreeGroup.mk L, by
-         change (FreeGroup.toWord (FreeGroup.mk L)).length = k
-         rw [FreeGroup.toWord_mk, hred]
-         exact hlen⟩
-     left_inv := fun ⟨w, _⟩ => Subtype.ext FreeGroup.mk_toWord
-     right_inv := fun ⟨L, hred, _⟩ => Subtype.ext (by change FreeGroup.toWord (FreeGroup.mk L) = L; rw [FreeGroup.toWord_mk, hred]) }⟩
+lemma posOne (X : PointedSpace) : jamesToGraev X (jamesOne X) = graevOne X := by
+  apply ginj
+  simp [posEval, wone, gone]
 
-private theorem reducedWord_succ_equiv (α : Type) [Fintype α] [DecidableEq α] (m : ℕ) :
-    Nonempty (ReducedWord α (m + 2) ≃
-      Σ w : ReducedWord α (m + 1),
-        {x : α × Bool //
-          match w.1 with
-          | [] => False
-          | hd :: _ => x ≠ (hd.1, !hd.2)}) := by
-  refine ⟨{
-    toFun := fun ⟨L, hred, hlen⟩ =>
-      match L, hred, hlen with
-      | [], _, hlen => by simp at hlen
-      | [_], _, hlen => by simp at hlen
-      | x :: hd :: tl, hred, hlen => by
-        have htl_red : FreeGroup.reduce (hd :: tl) = hd :: tl := by
-          have hcons := FreeGroup.reduce.cons x (L := hd :: tl)
-          rw [hred] at hcons
-          cases hrec : FreeGroup.reduce (hd :: tl) with
-          | nil =>
-            rw [hrec] at hcons
-            simp at hcons
-          | cons hd' tl' =>
-            rw [hrec] at hcons
-            dsimp only at hcons
-            split_ifs at hcons with hcancel
-            · have hlen_le : ∀ {L₁ L₂ : List (α × Bool)}, FreeGroup.Red L₁ L₂ → L₂.length ≤ L₁.length := by
-                intro L₁ L₂ hrel
-                induction hrel with
-                | refl => exact le_rfl
-                | tail _ hstep ih =>
-                  cases hstep with
-                  | not =>
-                    simp only [List.length_append, List.length_cons] at ih ⊢
-                    omega
-              have hle : (FreeGroup.reduce (hd :: tl)).length ≤ (hd :: tl).length :=
-                hlen_le FreeGroup.reduce.red
-              rw [hrec] at hle
-              have hlen_eq := congrArg List.length hcons
-              simp only [List.length_cons] at hlen_eq hle
-              omega
-            · injection hcons with _ htail
-              exact htail.symm
-        have hne : x ≠ (hd.1, !hd.2) := by
-          intro heq
-          have hcons := FreeGroup.reduce.cons x (L := hd :: tl)
-          rw [hred, htl_red] at hcons
-          have hcond : x.1 = hd.1 ∧ x.2 = !hd.2 := by
-            rw [heq]; exact ⟨rfl, rfl⟩
-          simp only [hcond, and_self, ↓reduceIte] at hcons
-          have hlen_eq := congrArg List.length hcons
-          simp at hlen_eq
-          omega
-        exact ⟨⟨hd :: tl, htl_red, by simpa using hlen⟩, ⟨x, hne⟩⟩
-    invFun := fun ⟨⟨L, hred, hlen⟩, ⟨x, hne⟩⟩ =>
-      match L, hred, hlen, hne with
-      | [], _, hlen, _ => by simp at hlen
-      | hd :: tl, hred, hlen, hne =>
-        ⟨x :: hd :: tl, by
-          rw [FreeGroup.reduce.cons, hred]
-          have hnc : ¬ (x.1 = hd.1 ∧ x.2 = !hd.2) := by
-            intro ⟨h1, h2⟩
-            exact hne (Prod.ext h1 h2)
-          simp [hnc], by simpa using hlen⟩
-    left_inv := fun ⟨L, hred, hlen⟩ => by
-      cases L with
-      | nil => simp at hlen
-      | cons x rest =>
-        cases rest with
-        | nil => simp at hlen
-        | cons hd tl => rfl
-    right_inv := fun ⟨⟨L, hred, hlen⟩, ⟨x, hne⟩⟩ => by
-      cases L with
-      | nil => simp at hlen
-      | cons hd tl => rfl }⟩
+lemma factor (X : PointedSpace) (G : Type) [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] (f : C(J X,G)) (h : f (jamesOne X) = 1)
+    (m : ∀ a b, f (jamesMul X a b) = f a * f b) :
+    ∃! g : C(F X,G), (∀ a, g (jamesToGraev X a) = f a) ∧ g (graevOne X) = 1 ∧
+      ∀ a b, g (graevMul X a b) = g a * g b := by
+  obtain ⟨g, ⟨gi, go, gm⟩, gu⟩ := graevUP X G (f.comp (jamesIncl X))
+    (by change f (jamesIncl X X.pt) = 1; rw [jpt, h])
+  refine ⟨g, ⟨?_, go, gm⟩, ?_⟩
+  · exact jeq (f := fun a => g (jamesToGraev X a)) (g := f) gi
+      (by rw [posOne, go, h])
+      (fun a b => by rw [posMul, gm]) m
+  · rintro k ⟨ki,ko,km⟩
+    exact gu k ⟨fun x => ki (jamesIncl X x), ko, km⟩
 
-private theorem freeWordsOfLen_count (α : Type) [Fintype α] [DecidableEq α] :
-    Nonempty (freeWordsOfLen α 0 ≃ Fin 1) ∧
-    ∀ k : ℕ, 1 ≤ k →
-      Nonempty (freeWordsOfLen α k ≃
-        Fin (2 * Fintype.card α * (2 * Fintype.card α - 1) ^ (k - 1))) := by
+lemma filtZero (X : PointedSpace) : graevFiltration X 0 = {graevOne X} := by
+  ext a
   constructor
-  · rcases freeWordsOfLen_equiv_reducedWord α 0 with ⟨e0⟩
-    refine ⟨e0.trans {
-      toFun := fun _ => 0
-      invFun := fun _ => ⟨[], rfl, rfl⟩
-      left_inv := fun ⟨L, _, hlen⟩ => by
-        cases L with
-        | nil => rfl
-        | cons _ _ => simp at hlen
-      right_inv := fun i => Subsingleton.elim _ _ }⟩
-  · intro k hk
-    cases k with
-    | zero => omega
-    | succ m =>
-      have hcard : ∀ n : ℕ,
-          Nonempty (ReducedWord α (n + 1) ≃
-            Fin (2 * Fintype.card α * (2 * Fintype.card α - 1) ^ n)) := by
-        intro n
-        induction n with
-        | zero =>
-          let e1 : ReducedWord α 1 ≃ α × Bool :=
-            { toFun := fun ⟨L, _, hlen⟩ =>
-                match L, hlen with
-                | [x], _ => x
-                | [], hlen => by simp at hlen
-                | _ :: _ :: _, hlen => by simp at hlen
-              invFun := fun x => ⟨[x], rfl, rfl⟩
-              left_inv := fun ⟨L, _, hlen⟩ => by
-                cases L with
-                | nil => simp at hlen
-                | cons x rest =>
-                  cases rest with
-                  | nil => rfl
-                  | cons _ _ => simp at hlen
-              right_inv := fun _ => rfl }
-          have hc : Fintype.card (α × Bool) =
-              2 * Fintype.card α * (2 * Fintype.card α - 1) ^ 0 := by
-            simp [Fintype.card_prod, mul_comm]
-          exact ⟨e1.trans (Fintype.equivFinOfCardEq hc)⟩
-        | succ n ih =>
-          rcases ih with ⟨en⟩
-          rcases reducedWord_succ_equiv α n with ⟨es⟩
-          have hfiber : ∀ w : ReducedWord α (n + 1),
-              Nonempty ({x : α × Bool //
-                match w.1 with
-                | [] => False
-                | hd :: _ => x ≠ (hd.1, !hd.2)} ≃ Fin (2 * Fintype.card α - 1)) := by
-            intro ⟨L, _, hlen⟩
-            cases L with
-            | nil => simp at hlen
-            | cons hd tl =>
-              have hc : Fintype.card {x : α × Bool // x ≠ (hd.1, !hd.2)} =
-                  2 * Fintype.card α - 1 := by
-                rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, Fintype.card_prod,
-                  Fintype.card_bool, mul_comm]
-              exact ⟨Fintype.equivFinOfCardEq hc⟩
-          let eSig : (Σ w : ReducedWord α (n + 1),
-                {x : α × Bool //
-                  match w.1 with
-                  | [] => False
-                  | hd :: _ => x ≠ (hd.1, !hd.2)}) ≃
-              (Fin (2 * Fintype.card α * (2 * Fintype.card α - 1) ^ n) ×
-                Fin (2 * Fintype.card α - 1)) :=
-            (Equiv.sigmaCongr en fun w => Classical.choice (hfiber w)).trans
-              (Equiv.sigmaEquivProd _ _)
-          have hc : Fintype.card (Fin (2 * Fintype.card α * (2 * Fintype.card α - 1) ^ n) ×
-              Fin (2 * Fintype.card α - 1)) =
-              2 * Fintype.card α * (2 * Fintype.card α - 1) ^ (n + 1) := by
-            rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, pow_succ, mul_assoc]
-          exact ⟨(es.trans eSig).trans (Fintype.equivFinOfCardEq hc)⟩
-      rcases freeWordsOfLen_equiv_reducedWord α (m + 1) with ⟨er⟩
-      rcases hcard m with ⟨ec⟩
-      exact ⟨er.trans ec⟩
+  · rintro ⟨n,v,hn,rfl⟩
+    obtain rfl := Nat.eq_zero_of_le_zero hn
+    have e : v = Fin.elim0 := Subsingleton.elim _ _
+    subst v
+    rfl
+  · rintro (rfl : a = graevOne X)
+    exact ⟨0, Fin.elim0, le_rfl, rfl⟩
 
-private theorem jamesReduce_sphere0_const (n : ℕ) :
-    jamesReduce sphere0 ⟨n, fun _ => true⟩ = List.replicate n true := by
-  unfold jamesReduce
-  dsimp only [sphere0]
-  rw [List.ofFn_const]
-  exact List.filter_eq_self.mpr fun x hx => by
-    rw [List.mem_replicate] at hx
-    rcases hx with ⟨_, rfl⟩
-    simp
+lemma filtOne (X : PointedSpace) : graevFiltration X 1 =
+    Set.range (graevIncl X) ∪ Set.range (fun x => graevInv X (graevIncl X x)) := by
+  ext a
+  constructor
+  · rintro ⟨n,v,hn,rfl⟩
+    rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
+    · have e : v = Fin.elim0 := Subsingleton.elim _ _
+      subst v
+      exact Or.inl ⟨_, gpt X⟩
+    · obtain ⟨x,b,h⟩ : ∃ x b, v = fun _ => (x,b) :=
+        ⟨(v 0).1, (v 0).2, funext fun i => congrArg v (Subsingleton.elim i 0)⟩
+      subst v
+      cases b
+      · exact Or.inr ⟨x, rfl⟩
+      · exact Or.inl ⟨x, rfl⟩
+  · rintro (⟨x,rfl⟩ | ⟨x,rfl⟩)
+    · exact ⟨1, fun _ => (x,true), le_rfl, rfl⟩
+    · exact ⟨1, fun _ => (x,false), le_rfl, rfl⟩
 
-private theorem sphere0_obstruction :
-    Nonempty ((JamesSpace sphere0).carrier ≃ ℕ) ∧
-    Nonempty ((GraevGroup sphere0).carrier ≃ ℤ) ∧
-    graevInv sphere0 (graevIncl sphere0 true) ∉ Set.range (jamesToGraev sphere0) := by
-  refine ⟨?_, ?_, ?_⟩
-  · refine ⟨{
-      toFun := Quotient.lift (fun p => (jamesReduce sphere0 p).length) fun _ _ h =>
-        congrArg List.length h
-      invFun := fun n => Quotient.mk (jamesSetoid sphere0) ⟨n, fun _ => true⟩
-      left_inv := fun q => Quotient.inductionOn q fun p => Quotient.sound <| by
-        change jamesReduce sphere0 ⟨(jamesReduce sphere0 p).length, fun _ => true⟩ =
-          jamesReduce sphere0 p
-        rw [jamesReduce_sphere0_const]
-        exact (List.eq_replicate_iff.mpr ⟨rfl, fun x hx => by
-          unfold jamesReduce at hx
-          classical
-          have hmem := (List.mem_filter.mp hx).2
-          cases x with
-          | true => rfl
-          | false => simp [sphere0] at hmem⟩).symm
-      right_inv := fun n => by
-        change (jamesReduce sphere0 ⟨n, fun _ => true⟩).length = n
-        rw [jamesReduce_sphere0_const]; exact List.length_replicate }⟩
-  · let e1 : (GraevGroup sphere0).carrier ≃ FreeGroup {x : Bool // x ≠ false} :=
-      Equiv.ofBijective (graevToFreeGroup sphere0) (graevToFreeGroup_bijective sphere0)
-    let toInt : FreeGroup {x : Bool // x ≠ false} →* Multiplicative ℤ :=
-      FreeGroup.lift fun _ => Multiplicative.ofAdd (1 : ℤ)
-    let tgen : {x : Bool // x ≠ false} := ⟨true, by decide⟩
-    let ofInt : ℤ → FreeGroup {x : Bool // x ≠ false} := fun z => (FreeGroup.of tgen) ^ z
-    let e2 : FreeGroup {x : Bool // x ≠ false} ≃ ℤ :=
-      { toFun := fun w => Multiplicative.toAdd (toInt w)
-        invFun := ofInt
-        left_inv := fun w => by
-          induction w using FreeGroup.induction_on with
-          | C1 =>
-            change (FreeGroup.of tgen) ^ (0 : ℤ) = 1
-            exact zpow_zero _
-          | of a =>
-            have ha : a = tgen := by
-              rcases a with ⟨b, hb⟩
-              cases b with
-              | true => rfl
-              | false => exact (hb rfl).elim
-            subst ha
-            change (FreeGroup.of tgen) ^ (Multiplicative.toAdd (toInt (FreeGroup.of tgen))) =
-              FreeGroup.of tgen
-            have h1 : Multiplicative.toAdd (toInt (FreeGroup.of tgen)) = 1 := by
-              change Multiplicative.toAdd (FreeGroup.lift _ (FreeGroup.of tgen)) = 1
-              rw [FreeGroup.lift_apply_of]
-              rfl
-            rw [h1, zpow_one]
-          | inv_of a ih =>
-            change (FreeGroup.of tgen) ^ (Multiplicative.toAdd (toInt (FreeGroup.of a)⁻¹)) =
-              (FreeGroup.of a)⁻¹
-            rw [map_inv, toAdd_inv, zpow_neg]
-            exact congrArg Inv.inv ih
-          | mul u v ihu ihv =>
-            change (FreeGroup.of tgen) ^ (Multiplicative.toAdd (toInt (u * v))) = u * v
-            rw [map_mul, toAdd_mul, zpow_add]
-            exact congrArg₂ (· * ·) ihu ihv
-        right_inv := fun z => by
-          change Multiplicative.toAdd (toInt ((FreeGroup.of tgen) ^ z)) = z
-          rw [map_zpow]
-          have h1 : toInt (FreeGroup.of tgen) = Multiplicative.ofAdd (1 : ℤ) :=
-            FreeGroup.lift_apply_of
-          rw [h1, ← ofAdd_zsmul, toAdd_ofAdd, smul_eq_mul, mul_one] }
-    exact ⟨e1.trans e2⟩
-  · classical
-    rintro ⟨a, ha⟩
-    refine Quotient.inductionOn a (fun p hp => ?_) ha
-    have hev : graevEvalFree sphere0 ⟨p.1, fun i => (p.2 i, true)⟩ =
-        graevEvalFree sphere0 (graevRawInv ⟨1, fun _ => (true, true)⟩) := Quotient.exact hp
-    have htf : (true : sphere0.carrier) ≠ sphere0.pt := Bool.noConfusion
-    let tgen : {x : sphere0.carrier // x ≠ sphere0.pt} := ⟨true, htf⟩
-    have hR : FreeGroup.toWord (graevEvalFree sphere0 (graevRawInv ⟨1, fun _ => (true, true)⟩)) =
-        [(tgen, false)] := by
-      have h1 : graevEvalFree sphere0 (graevRawInv ⟨1, fun _ => (true, true)⟩) =
-          FreeGroup.mk [(tgen, false)] := by
-        change (List.ofFn (fun _ : Fin 1 => graevLetterEval sphere0 (true, false))).prod = _
-        simp only [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
-        unfold graevLetterEval
-        classical
-        exact dif_neg htf
-      rw [h1, FreeGroup.toWord_mk]
+lemma filtAll (X : PointedSpace) : (⋃ m, graevFiltration X m) = Set.univ := by
+  apply Set.eq_univ_of_forall
+  intro a
+  induction a using Quotient.inductionOn with
+  | _ p => exact Set.mem_iUnion.mpr ⟨p.1, p.1, p.2, le_rfl, rfl⟩
+
+lemma boolWord (a : J sphere0) :
+    word sphere0 a = List.replicate (word sphere0 a).length true := by
+  apply List.eq_replicate_length.mpr
+  induction a using Quotient.inductionOn with
+  | _ p =>
+    change ∀ x ∈ jamesReduce sphere0 p, x = true
+    intro x hx
+    have h : x ≠ sphere0.pt := of_decide_eq_true (List.mem_filter.mp hx).2
+    change (x : Bool) ≠ false at h
+    exact Bool.eq_true_of_not_eq_false h
+
+def boolJ : J sphere0 ≃ ℕ := by
+  refine Equiv.ofBijective (fun a => (word sphere0 a).length) ⟨?_, ?_⟩
+  · intro a b h
+    exact winj _ ((boolWord a).trans ((congrArg (fun n => List.replicate n true) h).trans
+      (boolWord b).symm))
+  · intro n
+    change ∃ a : J sphere0, (word sphere0 a).length = n
+    induction n with
+    | zero => exact ⟨jamesOne sphere0, by rw [wone]; rfl⟩
+    | succ n ih =>
+      obtain ⟨a, ha⟩ := ih
+      refine ⟨jamesMul sphere0 (jamesIncl sphere0 true) a, ?_⟩
+      have ne : (true : sphere0.carrier) ≠ sphere0.pt := (by change true ≠ false; decide)
+      erw [wmul, winc, if_neg ne, List.length_append, ha, Nat.add_comm]
       rfl
-    have hL : ∀ q ∈ FreeGroup.toWord (graevEvalFree sphere0 ⟨p.1, fun i => (p.2 i, true)⟩),
-        q.2 = true := by
-      have hprod : ∀ l : List Bool,
-          (l.map fun x : Bool => graevLetterEval sphere0 (x, true)).prod =
-            FreeGroup.mk (List.replicate (l.count true) (tgen, true)) := by
-        intro l
-        induction l with
-        | nil => rfl
-        | cons x xs ih =>
-          rw [List.map_cons, List.prod_cons, ih]
-          cases x with
-          | false =>
-            have h1 : graevLetterEval sphere0 (false, true) = 1 := by
-              unfold graevLetterEval
-              classical
-              exact dif_pos rfl
-            rw [h1, one_mul]
-            have hcnt : List.count (true : Bool) (false :: xs) = List.count (true : Bool) xs := by
-              simp
-            exact congrArg (fun k => FreeGroup.mk (List.replicate k (tgen, true))) hcnt.symm
-          | true =>
-            have h1 : graevLetterEval sphere0 (true, true) = FreeGroup.mk [(tgen, true)] := by
-              unfold graevLetterEval
-              classical
-              exact dif_neg htf
-            rw [h1]
-            have hcnt : List.count (true : Bool) (true :: xs) = List.count (true : Bool) xs + 1 := by
-              simp
-            change FreeGroup.mk ((tgen, true) :: List.replicate (List.count (true : Bool) xs) (tgen, true)) =
-              FreeGroup.mk (List.replicate (List.count (true : Bool) (true :: xs)) (tgen, true))
-            rw [hcnt, List.replicate_succ]
-      have hEq : graevEvalFree sphere0 ⟨p.1, fun i => (p.2 i, true)⟩ =
-          FreeGroup.mk (List.replicate ((List.ofFn fun i => (p.2 i : Bool)).count true) (tgen, true)) :=
-        (congrArg List.prod (List.map_ofFn (f := fun i => (p.2 i : Bool))
-          (g := fun x : Bool => graevLetterEval sphere0 (x, true))).symm).trans (hprod _)
-      rw [hEq, FreeGroup.toWord_mk, FreeGroup.reduce_replicate]
-      intro q hq
-      rw [List.mem_replicate] at hq
-      rw [hq.2]
-    have hmem : (tgen, false) ∈
-        FreeGroup.toWord (graevEvalFree sphere0 ⟨p.1, fun i => (p.2 i, true)⟩) := by
-      rw [hev, hR]
-      exact List.mem_singleton_self _
-    exact Bool.false_ne_true (hL _ hmem)
 
-/-! ### Part 5: Milnor's free simplicial group `F(K)` adjunction -/
+def boolGen : Gen sphere0 ≃ Unit where
+  toFun _ := ()
+  invFun _ := ⟨true, (by change true ≠ false; decide)⟩
+  left_inv x := by
+    apply Subtype.ext
+    exact (Bool.eq_true_of_not_eq_false x.property).symm
+  right_inv _ := rfl
 
-private theorem milnorFK_map_of_eq (K : PointedSimpSet) {m n : ℕ}
-    (f : Fin (m + 1) →o Fin (n + 1)) (a : {x : K.obj n // x ≠ K.pt n})
-    (h : K.map f a.1 = K.pt m) :
-    ((milnorFK K).map f (FreeGroup.of a) : FreeGroup {x : K.obj m // x ≠ K.pt m}) = 1 := by
-  classical
-  let g : {y : K.obj n // y ≠ K.pt n} → FreeGroup {x : K.obj m // x ≠ K.pt m} :=
-    fun x => if h' : K.map f x.1 = K.pt m then 1 else FreeGroup.of (⟨K.map f x.1, h'⟩ : {x : K.obj m // x ≠ K.pt m})
-  have h1 : ((milnorFK K).map f (FreeGroup.of a) : FreeGroup {x : K.obj m // x ≠ K.pt m}) =
-      FreeGroup.lift g (FreeGroup.of a) := rfl
-  rw [h1, FreeGroup.lift_apply_of]
-  exact dif_pos h
+def boolF : F sphere0 ≃ ℤ :=
+  (Equiv.ofBijective _ (gbij sphere0)).trans
+    ((FreeGroup.freeGroupCongr boolGen).toEquiv.trans FreeGroup.freeGroupUnitEquivInt)
 
-private theorem milnorFK_map_of_ne (K : PointedSimpSet) {m n : ℕ}
-    (f : Fin (m + 1) →o Fin (n + 1)) (a : {x : K.obj n // x ≠ K.pt n})
-    (h : K.map f a.1 ≠ K.pt m) :
-    ((milnorFK K).map f (FreeGroup.of a) : FreeGroup {x : K.obj m // x ≠ K.pt m}) =
-      FreeGroup.of ⟨K.map f a.1, h⟩ := by
-  classical
-  let g : {y : K.obj n // y ≠ K.pt n} → FreeGroup {x : K.obj m // x ≠ K.pt m} :=
-    fun x => if h' : K.map f x.1 = K.pt m then 1 else FreeGroup.of (⟨K.map f x.1, h'⟩ : {x : K.obj m // x ≠ K.pt m})
-  have h1 : ((milnorFK K).map f (FreeGroup.of a) : FreeGroup {x : K.obj m // x ≠ K.pt m}) =
-      FreeGroup.lift g (FreeGroup.of a) := rfl
-  rw [h1, FreeGroup.lift_apply_of]
-  exact dif_neg h
+lemma obstruction : graevInv sphere0 (graevIncl sphere0 true) ∉
+    Set.range (jamesToGraev sphere0) := by
+  rintro ⟨a,ha⟩
+  have e := posWord a
+  let t : Gen sphere0 := ⟨true, (by change true ≠ false; decide)⟩
+  rw [ha, ginv] at e
+  change (forget sphere0 (graevToFreeGroup sphere0 (graevIncl sphere0 t.val))⁻¹).toWord = _ at e
+  rw [gen t, map_inv, forget, FreeGroup.lift_apply_of] at e
+  have h : ((FreeGroup.of t.val)⁻¹).toWord = [(t.val,false)] := by
+    exact Words.normal [(t.val,false)] FreeGroup.IsReduced.singleton
+  rw [h] at e
+  cases he : word sphere0 a <;> simp [he] at e
 
-private theorem milnorFK_adjunction (K : PointedSimpSet) (G : SimpGroup) :
-    Nonempty (PointedSimpHom K G ≃ SimpGroupHom (milnorFK K) G) := by
-  refine ⟨{
-    toFun := fun φ =>
-      { app := fun n => FreeGroup.lift fun a => φ.app n a.1
-        natural := fun {m n} f x => by
-          let lhs : FreeGroup {y : K.obj n // y ≠ K.pt n} →* G.obj m :=
-            (FreeGroup.lift fun a : {y : K.obj m // y ≠ K.pt m} => φ.app m a.1).comp
-              ((milnorFK K).map f)
-          let rhs : FreeGroup {y : K.obj n // y ≠ K.pt n} →* G.obj m :=
-            (G.map f).comp (FreeGroup.lift fun a : {y : K.obj n // y ≠ K.pt n} => φ.app n a.1)
-          have hl : lhs x = FreeGroup.lift (fun a : {y : K.obj n // y ≠ K.pt n} => G.map f (φ.app n a.1)) x :=
-            FreeGroup.lift_unique lhs fun a => by
-              change FreeGroup.lift (fun b : {y : K.obj m // y ≠ K.pt m} => φ.app m b.1)
-                ((milnorFK K).map f (FreeGroup.of a)) = G.map f (φ.app n a.1)
-              classical
-              by_cases h : K.map f a.1 = K.pt m
-              · have hmap : ((milnorFK K).map f (FreeGroup.of a) : FreeGroup {y : K.obj m // y ≠ K.pt m}) = 1 :=
-                  milnorFK_map_of_eq K f a h
-                have h1 : FreeGroup.lift (fun b : {y : K.obj m // y ≠ K.pt m} => φ.app m b.1)
-                    (1 : FreeGroup {y : K.obj m // y ≠ K.pt m}) = 1 := map_one _
-                calc
-                  FreeGroup.lift (fun b : {y : K.obj m // y ≠ K.pt m} => φ.app m b.1)
-                      ((milnorFK K).map f (FreeGroup.of a))
-                    = FreeGroup.lift (fun b : {y : K.obj m // y ≠ K.pt m} => φ.app m b.1)
-                        (1 : FreeGroup {y : K.obj m // y ≠ K.pt m}) := congrArg _ hmap
-                  _ = 1 := h1
-                  _ = φ.app m (K.pt m) := (φ.map_pt m).symm
-                  _ = φ.app m (K.map f a.1) := congrArg (φ.app m) h.symm
-                  _ = G.map f (φ.app n a.1) := φ.natural f a.1
-              · rw [milnorFK_map_of_ne K f a h, FreeGroup.lift_apply_of, φ.natural f a.1]
-          have hr : rhs x = FreeGroup.lift (fun a : {y : K.obj n // y ≠ K.pt n} => G.map f (φ.app n a.1)) x :=
-            FreeGroup.lift_unique rhs fun a => by
-              change G.map f (FreeGroup.lift (fun b : {y : K.obj n // y ≠ K.pt n} => φ.app n b.1)
-                (FreeGroup.of a)) = G.map f (φ.app n a.1)
-              rw [FreeGroup.lift_apply_of]
-          exact hl.trans hr.symm }
-    invFun := fun Ψ =>
-      { app := fun n x => by
-          classical
-          exact if h : x = K.pt n then 1 else Ψ.app n (FreeGroup.of ⟨x, h⟩)
-        map_pt := fun n => by
-          classical
-          simp
-        natural := fun {m n} f x => by
-          classical
-          by_cases hx : x = K.pt n
-          · subst hx
-            rw [dif_pos (K.map_pt f), dif_pos rfl, map_one]
-          · rw [dif_neg hx]
-            let ax : {y : K.obj n // y ≠ K.pt n} := ⟨x, hx⟩
-            have hnat := Ψ.natural f (FreeGroup.of ax)
-            rw [← hnat]
-            by_cases hfx : K.map f x = K.pt m
-            · rw [dif_pos hfx, milnorFK_map_of_eq K f ax hfx, map_one]
-            · rw [dif_neg hfx, milnorFK_map_of_ne K f ax hfx] }
-    left_inv := fun φ => by
-      cases φ with
-      | mk app map_pt natural =>
-        dsimp only
-        congr 1
-        funext n x
-        classical
-        by_cases hx : x = K.pt n
-        · subst hx
-          rw [dif_pos rfl, map_pt n]
-        · rw [dif_neg hx]
-          exact FreeGroup.lift_apply_of
-    right_inv := fun Ψ => by
-      cases Ψ with
-      | mk app natural =>
-        dsimp only
-        congr 1
-        funext n
-        ext a
-        classical
-        exact FreeGroup.lift_apply_of.trans (dif_neg a.2) }⟩
+end Products
 
-end OMA.P_mo_273297
+namespace Milnor
 
-theorem OMA.solution : type_of% @OMA.S_mo_273297.main :=
-  ⟨fun X =>
-     ⟨OMA.P_mo_273297.jamesMul_assoc X,
-      OMA.P_mo_273297.jamesMul_one_left X,
-      OMA.P_mo_273297.jamesMul_one_right X,
-      OMA.P_mo_273297.james_universal X⟩,
-   fun X =>
-     ⟨OMA.P_mo_273297.graevMul_assoc X,
-      OMA.P_mo_273297.graevMul_one_left X,
-      OMA.P_mo_273297.graevMul_one_right X,
-      OMA.P_mo_273297.graevMul_inv_left X,
-      OMA.P_mo_273297.graevMul_inv_right X,
-      OMA.P_mo_273297.continuous_graevInv X,
-      OMA.P_mo_273297.graevToFreeGroup_bijective X,
-      OMA.P_mo_273297.graevToFreeGroup_mul X,
-      OMA.P_mo_273297.graev_universal X⟩,
-   OMA.P_mo_273297.jamesToGraev_props,
-   OMA.P_mo_273297.graevFiltration_props,
-   OMA.P_mo_273297.freeWordsOfLen_count,
-   OMA.P_mo_273297.sphere0_obstruction,
-   OMA.P_mo_273297.milnorFK_adjunction⟩
+open scoped Classical
+variable {K : PointedSimpSet} {G : SimpGroup}
+
+def inc (K : PointedSimpSet) (n : ℕ) (x : K.obj n) : (milnorFK K).obj n :=
+  if h : x = K.pt n then 1 else FreeGroup.of (⟨x,h⟩ : {x // x ≠ K.pt n})
+
+lemma base (K : PointedSimpSet) (n : ℕ) : inc K n (K.pt n) = 1 := by
+  simp [inc]
+
+lemma nonbase {n : ℕ} (x : K.obj n) (e : x ≠ K.pt n) :
+    inc K n x = FreeGroup.of (⟨x,e⟩ : {x // x ≠ K.pt n}) := by
+  unfold inc
+  exact dif_neg e
+
+lemma natural (K : PointedSimpSet) {m n : ℕ}
+    (f : Fin (m+1) →o Fin (n+1)) (x : K.obj n) :
+    inc K m (K.map f x) = (milnorFK K).map f (inc K n x) := by
+  by_cases e : x = K.pt n
+  · rw [e, K.map_pt, base, base, map_one]
+  rw [nonbase x e]
+  change _ = FreeGroup.lift (fun y : {y // y ≠ K.pt n} => inc K m (K.map f y.val))
+    (FreeGroup.of ⟨x,e⟩)
+  rw [FreeGroup.lift_apply_of]
+
+def liftAt (p : PointedSimpHom K G) (n : ℕ) : (milnorFK K).obj n →* G.obj n :=
+  FreeGroup.lift (fun x : {x // x ≠ K.pt n} => p.app n x.val)
+
+lemma beta (p : PointedSimpHom K G) (n : ℕ) (x : K.obj n) :
+    liftAt p n (inc K n x) = p.app n x := by
+  by_cases e : x = K.pt n
+  · rw [e, base, map_one, p.map_pt]
+  rw [nonbase x e]
+  unfold liftAt
+  erw [FreeGroup.lift_apply_of]
+
+lemma uniq {n : ℕ} {B : Type} [Group B] (u v : (milnorFK K).obj n →* B)
+    (h : ∀ x, u (inc K n x) = v (inc K n x)) : u = v := by
+  apply MonoidHom.ext
+  intro x
+  change FreeGroup {x // x ≠ K.pt n} at x
+  induction x using FreeGroup.induction_on with
+  | C1 => erw [map_one, map_one]
+  | of a =>
+    have e := h a.val
+    rw [nonbase _ a.property] at e
+    exact e
+  | inv_of a ih => erw [map_inv, map_inv, ih]
+  | mul a b ha hb => erw [map_mul, map_mul, ha, hb]
+
+def extend (p : PointedSimpHom K G) : SimpGroupHom (milnorFK K) G where
+  app := liftAt p
+  natural := by
+    intro m n f x
+    have e : (liftAt p m).comp ((milnorFK K).map f) = (G.map f).comp (liftAt p n) := by
+      apply uniq
+      intro y
+      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← natural, beta, beta, p.natural]
+    exact DFunLike.congr_fun e x
+
+def restrict (p : SimpGroupHom (milnorFK K) G) : PointedSimpHom K G where
+  app n x := p.app n (inc K n x)
+  map_pt n := by rw [base, map_one]
+  natural f x := by rw [natural, p.natural]
+
+def adj (K : PointedSimpSet) (G : SimpGroup) :
+    PointedSimpHom K G ≃ SimpGroupHom (milnorFK K) G where
+  toFun := extend
+  invFun := restrict
+  left_inv p := by
+    have e : (restrict (extend p)).app = p.app := funext fun n => funext (beta p n)
+    generalize restrict (extend p) = q at e ⊢
+    cases p
+    cases q
+    simp only [PointedSimpHom.mk.injEq]
+    exact e
+  right_inv p := by
+    have e : (extend (restrict p)).app = p.app := by
+      funext n
+      exact uniq _ _ (beta (restrict p) n)
+    generalize extend (restrict p) = q at e ⊢
+    cases p
+    cases q
+    simp only [SimpGroupHom.mk.injEq]
+    exact e
+
+end Milnor
+
+open Products
+
+theorem OMA.solution : type_of% @OMA.S_mo_273297.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ⟨⟨boolJ⟩, ⟨boolF⟩, obstruction⟩, fun K G => ⟨Milnor.adj K G⟩⟩
+  · intro X
+    refine ⟨?_, ?_, ?_, jamesUP X⟩
+    · intro a b c
+      apply winj
+      simp [wmul]
+    · intro a
+      apply winj
+      simp [wmul, wone]
+    · intro a
+      apply winj
+      simp [wmul, wone]
+  · intro X
+    refine ⟨?_, ?_, ?_, leftInv, ?_, cinv X, gbij X, gmul, graevUP X⟩
+    · intro a b c
+      apply ginj
+      simp [gmul, mul_assoc]
+    · intro a
+      apply ginj
+      simp [gmul, gone]
+    · intro a
+      apply ginj
+      simp [gmul, gone]
+    · intro a
+      apply ginj
+      simp [gmul, ginv, gone]
+  · intro X
+    exact ⟨fun _ => rfl, posOne X, posMul, posInj X, factor X⟩
+  · intro X
+    refine ⟨?_, filtAll X, filtZero X, filtOne X, ?_, ?_⟩
+    · rintro m n h a ⟨k,v,hk,rfl⟩
+      exact ⟨k,v,hk.trans h,rfl⟩
+    · rintro m a ⟨k,v,hk,rfl⟩
+      exact ⟨k, (graevRawInv (X := X) ⟨k,v⟩).2, hk, rfl⟩
+    · rintro m n a ⟨i,u,hi,rfl⟩ b ⟨j,v,hj,rfl⟩
+      exact ⟨i+j, Fin.append u v, Nat.add_le_add hi hj, rfl⟩
+  · intro A _ _
+    refine ⟨⟨(Words.asList 0).trans (Words.empty _ FreeGroup.IsReduced.nil)⟩, ?_⟩
+    rintro (_ | k) h
+    · omega
+    · exact ⟨Words.count k⟩
+
+end

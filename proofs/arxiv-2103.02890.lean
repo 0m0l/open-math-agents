@@ -1,77 +1,62 @@
 import OMAStatements.S_arxiv_2103_02890
-import Mathlib
 
-open MeasureTheory
-open scoped ENNReal NNReal
+open MeasureTheory Set OMA.S_arxiv_2103_02890
+open scoped ENNReal NNReal InnerProductSpace
 
-namespace OMA.Arxiv210302890
+namespace OMA.P_arxiv_2103_02890
 
-theorem zero_notMem_approach {n : ℕ} (ζ : OMA.S_arxiv_2103_02890.Sphere n) :
-    (0 : OMA.S_arxiv_2103_02890.Space n) ∉ OMA.S_arxiv_2103_02890.approach ζ := by
-  intro h
-  have h2 := h.2
-  simp at h2
+noncomputable def originMass : Measure (Space 1) :=
+  (⊤ : ℝ≥0∞) • Measure.dirac 0
 
-theorem area_top_dirac {n : ℕ} (s : ℝ) (hs : 0 < s) (f : OMA.S_arxiv_2103_02890.Space n → ℂ)
-    (ζ : OMA.S_arxiv_2103_02890.Sphere n) :
-    OMA.S_arxiv_2103_02890.area
-      ((⊤ : ℝ≥0∞) • Measure.dirac (0 : OMA.S_arxiv_2103_02890.Space n)) s f ζ = 0 := by
-  unfold OMA.S_arxiv_2103_02890.area
-  have h0 : ((⊤ : ℝ≥0∞) • Measure.dirac (0 : OMA.S_arxiv_2103_02890.Space n)).restrict
-      (OMA.S_arxiv_2103_02890.approach ζ) = 0 := by
-    rw [Measure.restrict_eq_zero]
-    simp [Measure.dirac_apply, zero_notMem_approach ζ]
-  rw [h0, lintegral_zero_measure, ENNReal.zero_rpow_of_pos (one_div_pos.mpr hs)]
+lemma area_originMass (f : Space 1 → ℂ) : area originMass 1 f = 0 := by
+  funext ζ
+  have hnot : (0 : Space 1) ∉ approach ζ := by
+    simp [approach]
+  have hrestrict : originMass.restrict (approach ζ) = 0 := by
+    rw [Measure.restrict_eq_zero, originMass, Measure.smul_apply, Measure.dirac_apply]
+    simp [Set.indicator_of_notMem hnot]
+  simp [area, hrestrict]
 
-theorem normalize_apply_ne_top {X : Type*} [MeasurableSpace X] (μ : Measure X) (S : Set X) :
-    OMA.S_arxiv_2103_02890.normalize μ S ≠ ⊤ := by
-  unfold OMA.S_arxiv_2103_02890.normalize
-  rw [Measure.smul_apply, smul_eq_mul]
-  by_cases h0 : μ Set.univ = 0
-  · have hS : μ S = 0 := measure_mono_null (Set.subset_univ S) h0
-    simp [hS]
-  by_cases ht : μ Set.univ = ⊤
-  · simp [ht]
-  · have hle : μ S ≤ μ Set.univ := measure_mono (Set.subset_univ S)
-    have h1 : (μ Set.univ)⁻¹ * μ S ≤ 1 := by
-      calc (μ Set.univ)⁻¹ * μ S ≤ (μ Set.univ)⁻¹ * μ Set.univ := by gcongr
-        _ = 1 := ENNReal.inv_mul_cancel h0 ht
-    exact ne_top_of_le_ne_top ENNReal.one_ne_top h1
+lemma originMass_bounded : areaBounded 0 1 1 1 originMass := by
+  refine ⟨0, ?_⟩
+  intro f _ _
+  rw [area_originMass f]
+  have hm : AEMeasurable (0 : Sphere 1 → ℝ≥0∞) (surface 1) :=
+    measurable_const.aemeasurable
+  simp [inLp, pIntegral, hm]
 
-end OMA.Arxiv210302890
+lemma normalize_apply_ne_top {X : Type*} [MeasurableSpace X] (μ : Measure X)
+    (s : Set X) : OMA.S_arxiv_2103_02890.normalize μ s ≠ ⊤ := by
+  apply ne_top_of_le_ne_top ENNReal.one_ne_top
+  calc
+    OMA.S_arxiv_2103_02890.normalize μ s ≤ OMA.S_arxiv_2103_02890.normalize μ univ :=
+      measure_mono (subset_univ s)
+    _ ≤ 1 := by
+      rw [OMA.S_arxiv_2103_02890.normalize, Measure.smul_apply, smul_eq_mul]
+      exact ENNReal.inv_mul_le_one _
+
+lemma origin_mem_bergmanBall : (0 : Space 1) ∈ bergmanBall 0 1 := by
+  have ht : 0 < Real.tanh 1 := by
+    rw [Real.tanh_eq]
+    apply div_pos
+    · exact sub_pos.mpr (Real.exp_lt_exp.mpr (by norm_num))
+    · positivity
+  simpa [bergmanBall, ball] using ht
+
+lemma rho_originMass : rho 0 originMass 1 0 = ⊤ := by
+  rw [rho, originMass, Measure.smul_apply, Measure.dirac_apply_of_mem origin_mem_bergmanBall,
+    smul_eq_mul, mul_one]
+  exact ENNReal.top_div_of_ne_top (normalize_apply_ne_top _ _)
+
+end OMA.P_arxiv_2103_02890
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2103_02890.main) := by
   intro h
-  have h1 := (h 1 0 1 1 1 1 ((⊤ : ℝ≥0∞) • Measure.dirac (0 : OMA.S_arxiv_2103_02890.Space 1))
-    one_pos (by norm_num) one_pos one_pos one_pos one_pos).1 le_rfl le_rfl
-  have hB : OMA.S_arxiv_2103_02890.areaBounded 0 1 1 1
-      ((⊤ : ℝ≥0∞) • Measure.dirac (0 : OMA.S_arxiv_2103_02890.Space 1)) := by
-    refine ⟨0, fun f _ => ?_⟩
-    intro N _
-    have ha : OMA.S_arxiv_2103_02890.area
-        ((⊤ : ℝ≥0∞) • Measure.dirac (0 : OMA.S_arxiv_2103_02890.Space 1)) 1 f = fun _ => 0 :=
-      funext fun ζ => OMA.Arxiv210302890.area_top_dirac 1 one_pos f ζ
-    rw [ha]
-    refine ⟨⟨aemeasurable_const, ?_⟩, ?_⟩
-    · simp [OMA.S_arxiv_2103_02890.pIntegral]
-    · simp [OMA.S_arxiv_2103_02890.pIntegral]
-  obtain ⟨C, hC⟩ := h1.1 hB
-  have hmem0 : (0 : OMA.S_arxiv_2103_02890.Space 1) ∈ OMA.S_arxiv_2103_02890.ball 1 := by
-    simp [OMA.S_arxiv_2103_02890.ball]
-  have ht : (0 : ℝ) < Real.tanh 1 := by
-    rw [Real.tanh_eq_sinh_div_cosh]
-    exact div_pos (Real.sinh_pos_iff.mpr one_pos) (Real.cosh_pos 1)
-  have hmem : (0 : OMA.S_arxiv_2103_02890.Space 1) ∈
-      OMA.S_arxiv_2103_02890.bergmanBall (0 : OMA.S_arxiv_2103_02890.Space 1) 1 := by
-    refine ⟨hmem0, ?_⟩
-    simpa using ht
-  have hρ : OMA.S_arxiv_2103_02890.rho 0
-      ((⊤ : ℝ≥0∞) • Measure.dirac (0 : OMA.S_arxiv_2103_02890.Space 1)) 1 0 = ⊤ := by
-    unfold OMA.S_arxiv_2103_02890.rho
-    rw [ENNReal.div_eq_top]
-    right
-    refine ⟨?_, OMA.Arxiv210302890.normalize_apply_ne_top _ _⟩
-    simp [Measure.dirac_apply_of_mem hmem]
-  have h0 := hC 0 hmem0
-  rw [hρ] at h0
-  simp at h0
+  open OMA.P_arxiv_2103_02890 in
+  obtain ⟨C, hC⟩ :=
+    ((h 1 0 1 1 1 1 originMass (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) (by norm_num)).1 le_rfl le_rfl).mp originMass_bounded
+  have hzero : (0 : Space 1) ∈ ball 1 := by
+    simp [ball]
+  have hbound := hC 0 hzero
+  norm_num [OMA.P_arxiv_2103_02890.rho_originMass] at hbound
