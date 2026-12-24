@@ -1,2261 +1,4266 @@
 import OMAReductions.R_oeis_a241100_R1_H1_R1_H2_R2_H3_R1
 
-/-!
-Finite settlement of oeis-a241100.R1.H1.R1.H2.R2.H3.R1.H1 for 31 <= n <= 150.
-For each length n we exhibit an explicit prime t < 2 * 10^(n-1) with n - 1 equal
-digits (either 11...1e1...1 or 1dd...d), verified by a kernel-checked DAG of
-Pocklington/BLS (N <= F^3) and Lucas/Morrison (N < (B-1)^3) primality certificates.
--/
+-- Step oeis-a241100.R1.H1.R1.H2.R2.H3.R1.H1: hypothesis H1 of reduction oeis-a241100.R1.H1.R1.H2.R2.H3.R1
+-- Credit: @Cameron-Lyons
+-- H1 := ∀ n : ℕ, 30 < n → n ≤ 150 → (∀ t : ℕ, IsCandidate n t → 2 * 10 ^ (n - 1) ≤ t) →     ∀ q : ℕ, IsCandidate n q → ∃ a : ℕ, 2 ≤ a ∧ a < 10 ∧       (a * 10 ^ (n - 1) + ∑ j ∈ range (n - 1), 10 ^ j).Prime ∧       a * 10 ^ (n - 1) + ∑ j ∈ range (n - 1), 10 ^ j ≤ q
 
+-- For each length, an explicit prime strictly below the first possible tail of 3s
+-- contradicts the hypothesis that all candidates start at or above twice a power of ten.
+-- The decimal list method follows adammcarter and Pampasgras on the shorter ranges.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/54eb610447ba85eccad1c2750b916d9bff561c3f/proofs/oeis-a241100.R1.H1.R1.H2.R1.H1.lean#L70-L78 (via LTS Wiki)
+-- For lengths 119, 127, 129, 133, 134, 143, 147, 149, 150, the positions of the altered digits and
+-- the prime divisor lists are adapted from the certificate data of Pampasgras.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/220e752ca9c5662120d1643916ba01c74f28a0c8/proofs/oeis-a241100.R1.H1.R1.H2.R2.H1.R1.H1.lean
+-- The certificates here use a separate selection of sufficient prime powers,
+-- a fresh witness for each node and the kernel checks every node.
+namespace A241100Tail
+open OMA.S_oeis_a241100 Finset
 
-namespace A241100H3
+/- Primality certificates use the Pocklington and Brillhart–Lehmer–Selfridge
+   proofs from the merged A038771 step. Certificate data particular to these
+   decimal words are supplied below. The kernel checks all the arithmetic. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c7efd8f3e57cd6f861a20bd67e7c66e58bffb7a3/proofs/OeisA38771.conjecture2.R1.H1.R1.H3.lean#L122-L162 (via LTS Wiki)
+-- Modular exponentiation the kernel can evaluate
 
-open OMA.S_oeis_a241100
+/-- `b ^ e % m` by binary exponentiation with fuel `k` (correct when `e < 2 ^ k`). -/
+noncomputable def pm (k : ℕ) : ℕ → ℕ → ℕ → ℕ :=
+  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ) (fun _ _ m => 1 % m)
+    (fun _ ih b e m =>
+      bif Nat.beq e 0 then 1 % m
+      else bif Nat.beq (e % 2) 1 then b * ih (b * b % m) (e / 2) m % m
+      else ih (b * b % m) (e / 2) m) k
 
-/-! ### 1. Candidate construction helpers (`11...1e1...1` and `1dd...d`) -/
-
-private lemma ofDigits_lt_two_mul_pow :
-    ∀ L : List ℕ, (h : L ≠ []) → (∀ d ∈ L, d < 10) → L.getLast h = 1 →
-      Nat.ofDigits 10 L < 2 * 10 ^ (L.length - 1)
-  | [], h, _, _ => absurd rfl h
-  | [x], _, _, hlast => by
-    simp only [List.getLast_singleton] at hlast
-    subst hlast; simp [Nat.ofDigits]
-  | x :: y :: rest, _, hlt, hlast => by
-    have ih := ofDigits_lt_two_mul_pow (y :: rest) (by simp)
-      (fun d hd => hlt d (List.mem_cons_of_mem x hd))
-      (by simpa [List.getLast_cons (List.cons_ne_nil y rest)] using hlast)
-    have hx : x < 10 := hlt x List.mem_cons_self
-    have hlen : (y :: rest).length - 1 + 1 = (x :: y :: rest).length - 1 := by simp
-    simp only [Nat.ofDigits_cons]
-    calc x + 10 * Nat.ofDigits 10 (y :: rest)
-        < 10 + 10 * Nat.ofDigits 10 (y :: rest) := by omega
-      _ = 10 * (1 + Nat.ofDigits 10 (y :: rest)) := by ring
-      _ ≤ 10 * (2 * 10 ^ ((y :: rest).length - 1)) := by omega
-      _ = 2 * 10 ^ ((y :: rest).length - 1 + 1) := by rw [pow_succ]; ring
-      _ = 2 * 10 ^ ((x :: y :: rest).length - 1) := by rw [hlen]
-
-lemma isCandidate_1e1 {n e k t : ℕ} (hk : k + 1 < n) (he : e < 10) (he1 : e ≠ 1)
-    (ht : Nat.ofDigits 10 (List.replicate k 1 ++ e :: List.replicate (n - 1 - k) 1) = t)
-    (hprime : t.Prime) :
-    IsCandidate n t ∧ t < 2 * 10 ^ (n - 1) := by
-  set L := List.replicate k 1 ++ e :: List.replicate (n - 1 - k) 1 with hL_def
-  have hL_len : L.length = n := by simp [hL_def]; omega
-  have hL_ne : L ≠ [] := by intro h0; rw [h0] at hL_len; simp at hL_len; omega
-  have hL_lt : ∀ d ∈ L, d < 10 := by
-    intro d hd; simp only [hL_def, List.mem_append, List.mem_replicate, List.mem_cons] at hd
-    rcases hd with ⟨_, rfl⟩ | rfl | ⟨_, rfl⟩ <;> omega
-  have hL_last : L.getLast hL_ne = 1 := by
-    have hrep : List.replicate (n - 1 - k) 1 ≠ [] := by
-      simp [List.replicate_eq_nil_iff]; omega
-    simp only [hL_def]
-    rw [List.getLast_append_of_right_ne_nil (List.replicate k 1) (e :: List.replicate (n - 1 - k) 1) (List.cons_ne_nil _ _)]
-    rw [List.getLast_cons hrep]
-    exact List.getLast_replicate hrep
-  have hdig : Nat.digits 10 t = L := by
-    rw [← ht]
-    apply Nat.digits_ofDigits 10 (by omega) L hL_lt
-    intro _
-    rw [hL_last]; omega
-  have hcnt : n - 1 ≤ L.count 1 := by
-    simp only [hL_def, List.count_append, List.count_replicate_self, List.count_cons_of_ne he1]
-    omega
-  refine ⟨⟨hprime, by rw [hdig, hL_len], ⟨1, by rw [hdig]; exact hcnt⟩⟩, ?_⟩
-  rw [← ht, ← hL_len]
-  exact ofDigits_lt_two_mul_pow L hL_ne hL_lt hL_last
-
-lemma isCandidate_1d {n d t : ℕ} (hn : 1 ≤ n) (hd : d < 10)
-    (ht : Nat.ofDigits 10 (List.replicate (n - 1) d ++ [1]) = t)
-    (hprime : t.Prime) :
-    IsCandidate n t ∧ t < 2 * 10 ^ (n - 1) := by
-  set L := List.replicate (n - 1) d ++ [1] with hL_def
-  have hL_len : L.length = n := by simp [hL_def]; omega
-  have hL_ne : L ≠ [] := by simp [hL_def]
-  have hL_lt : ∀ x ∈ L, x < 10 := by
-    intro x hx; simp only [hL_def, List.mem_append, List.mem_replicate, List.mem_singleton] at hx
-    rcases hx with ⟨_, rfl⟩ | rfl <;> omega
-  have hL_last : L.getLast hL_ne = 1 := by simp [hL_def]
-  have hdig : Nat.digits 10 t = L := by
-    rw [← ht]
-    apply Nat.digits_ofDigits 10 (by omega) L hL_lt
-    intro _; rw [hL_last]; omega
-  have hcnt : n - 1 ≤ L.count d := by
-    simp only [hL_def, List.count_append, List.count_replicate_self]
-    omega
-  refine ⟨⟨hprime, by rw [hdig, hL_len], ⟨d, by rw [hdig]; exact hcnt⟩⟩, ?_⟩
-  rw [← ht, ← hL_len]
-  exact ofDigits_lt_two_mul_pow L hL_ne hL_lt hL_last
-
-/-! ### 2. Fast modular exponentiation & non-square witness -/
-
-def modPowR8Aux (m : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, _, acc, _ => acc
-  | fuel + 1, x, acc, e =>
-    if e = 0 then acc else
-    modPowR8Aux m fuel ((x ^ 256) % m) ((acc * ((x ^ (e % 256)) % m)) % m) (e / 256)
-
-def modPowR8 (fuel a e m : ℕ) : ℕ :=
-  modPowR8Aux m fuel (a % m) (1 % m) e
-
-private lemma modPowR8Aux_eq (m : ℕ) (hm : m ≠ 0) :
-    ∀ fuel x acc e, acc < m → e < 256 ^ fuel →
-      modPowR8Aux m fuel x acc e = (acc * x ^ e) % m
-  | 0, x, acc, e, hacc, hf => by
-    have : e = 0 := by simp at hf; omega
-    subst this; simp [modPowR8Aux, Nat.mod_eq_of_lt hacc]
-  | fuel + 1, x, acc, e, hacc, hf => by
-    unfold modPowR8Aux
-    by_cases he0 : e = 0
-    · subst he0; simp [Nat.mod_eq_of_lt hacc]
-    rw [if_neg he0]
-    have hlt : e / 256 < 256 ^ fuel := by
-      have : 256 ^ (fuel + 1) = 256 * 256 ^ fuel := by rw [pow_succ]; ring
-      omega
-    have hacc' : (acc * ((x ^ (e % 256)) % m)) % m < m := Nat.mod_lt _ (by omega)
-    rw [modPowR8Aux_eq m hm fuel ((x ^ 256) % m) ((acc * ((x ^ (e % 256)) % m)) % m) (e / 256) hacc' hlt]
-    have hdecomp : e = e % 256 + 256 * (e / 256) := by omega
-    calc (((acc * ((x ^ (e % 256)) % m)) % m) * ((x ^ 256) % m) ^ (e / 256)) % m
-        = ((acc * x ^ (e % 256)) * (x ^ 256) ^ (e / 256)) % m := by
-          simp only [Nat.mul_mod, Nat.pow_mod, Nat.mod_mod]
-      _ = (acc * (x ^ (e % 256) * x ^ (256 * (e / 256)))) % m := by
-          rw [mul_assoc, ← pow_mul]
-      _ = (acc * x ^ (e % 256 + 256 * (e / 256))) % m := by
-          rw [← pow_add]
-      _ = (acc * x ^ e) % m := by rw [← hdecomp]
-
-lemma modPowR8_eq (fuel a e m : ℕ) (hm : m ≠ 0) (hf : e < 256 ^ fuel) :
-    modPowR8 fuel a e m = a ^ e % m := by
-  unfold modPowR8
-  rw [modPowR8Aux_eq m hm fuel (a % m) (1 % m) e (Nat.mod_lt 1 (by omega)) hf]
-  rw [Nat.mul_mod, Nat.mod_mod, Nat.pow_mod, Nat.mod_mod, ← Nat.mul_mod, one_mul, Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod]
-
-def isSqWit (x s : ℕ) : Bool :=
-  s * s < x && x < (s + 1) * (s + 1)
-
-lemma not_sq_of_wit {x s : ℕ} (h : isSqWit x s = true) (t : ℤ) : t * t ≠ (x : ℤ) := by
-  simp only [isSqWit, Bool.and_eq_true, decide_eq_true_eq] at h
-  intro ht
-  have hnat : t.natAbs * t.natAbs = x := by
-    have : (t.natAbs : ℤ) * (t.natAbs : ℤ) = t * t := by
-      rw [← sq, ← sq, Int.natAbs_sq]
-    exact_mod_cast this.trans ht
-  by_cases hts : t.natAbs ≤ s
-  · have := Nat.mul_le_mul hts hts; omega
-  · have := Nat.mul_le_mul (show s + 1 ≤ t.natAbs by omega) (show s + 1 ≤ t.natAbs by omega); omega
-
-/-! ### 3. Shared prime-power & foldl helpers -/
-
-private lemma prime_pow_dvd_of_order {d n q e : ℕ} (hq : q.Prime) (hn : n ≠ 0)
-    (hd : d ∣ n) (hqn : q ^ e ∣ n) (hnd : ¬ d ∣ n / q) :
-    q ^ e ∣ d := by
-  by_cases he : e = 0
-  · subst he; simp
-  have hqd : q ∣ n := (dvd_pow_self q he).trans hqn
-  have hd0 : d ≠ 0 := fun h => hn (zero_dvd_iff.mp (h ▸ hd))
-  have hq_e_le : e ≤ n.factorization q := (hq.pow_dvd_iff_le_factorization hn).mp hqn
-  have h_le : n.factorization q ≤ d.factorization q := by
-    by_contra hlt
-    push Not at hlt
-    apply hnd
-    have hnq0 : n / q ≠ 0 :=
-      Nat.div_ne_zero_iff.mpr ⟨hq.ne_zero, Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hqd⟩
-    rw [← Nat.factorization_le_iff_dvd hd0 hnq0]
-    intro r
-    have hfr : (n / q).factorization r = n.factorization r - q.factorization r := by
-      rw [Nat.factorization_div hqd, Finsupp.tsub_apply]
-    rw [hfr]
-    by_cases hrq : r = q
-    · subst hrq; rw [hq.factorization_self]; simp; omega
-    · rw [hq.factorization, Finsupp.single_eq_of_ne hrq]
-      simpa using (Nat.factorization_le_iff_dvd hd0 hn).mpr hd r
-  exact (hq.pow_dvd_iff_le_factorization hd0).mpr (le_trans hq_e_le h_le)
-
-private lemma foldl_prod_mul {α : Type*} (f : α → ℕ) (facs : List α) (init : ℕ) :
-    facs.foldl (fun acc t => acc * f t) init = init * facs.foldl (fun acc t => acc * f t) 1 := by
-  induction facs generalizing init with
-  | nil => simp
-  | cons t rest ih =>
-    simp only [List.foldl_cons, one_mul]
-    rw [ih (init * f t), ih (f t), mul_assoc]
-
-private lemma mem_foldl_dvd {α : Type*} (f : α → ℕ) {facs : List α} {init : ℕ} {t : α} (ht : t ∈ facs) :
-    f t ∣ facs.foldl (fun acc u => acc * f u) init := by
-  induction facs generalizing init with
-  | nil => simp at ht
-  | cons u rest ih =>
-    simp only [List.foldl_cons]
-    rcases List.mem_cons.mp ht with rfl | ht'
-    · rw [foldl_prod_mul f rest (init * f t)]
-      exact (dvd_mul_left _ _).trans (dvd_mul_right _ _)
-    · exact ih ht'
-
-private lemma foldl_prod_dvd {α : Type*} (qOf : α → ℕ) (eOf : α → ℕ) {n : ℕ} :
-    ∀ (facs : List α) (init : ℕ),
-      (∀ t ∈ facs, (qOf t).Prime ∧ (qOf t) ^ (eOf t) ∣ n) →
-      facs.Pairwise (fun x y => qOf x ≠ qOf y) →
-      (∀ t ∈ facs, init.Coprime ((qOf t) ^ (eOf t))) →
-      init ∣ n →
-      facs.foldl (fun acc t => acc * (qOf t) ^ (eOf t)) init ∣ n
-  | [], init, _, _, _, hi => hi
-  | t :: rest, init, hp, hpw, hcop, hi => by
-    simp only [List.foldl_cons]
-    have ht := hp t List.mem_cons_self
-    have hpw' := List.pairwise_cons.mp hpw
-    apply foldl_prod_dvd qOf eOf rest (init * (qOf t) ^ (eOf t))
-    · intro u hu; exact hp u (List.mem_cons_of_mem t hu)
-    · exact hpw'.2
-    · intro u hu
-      apply Nat.Coprime.mul_left (hcop u (List.mem_cons_of_mem t hu))
-      have hu_p := (hp u (List.mem_cons_of_mem t hu)).1
-      have hne : qOf t ≠ qOf u := hpw'.1 u hu
-      exact ((ht.1.coprime_iff_not_dvd.mpr fun hd =>
-        hne ((hu_p.dvd_iff_eq ht.1.ne_one).mp hd).symm).pow_left (eOf t)).pow_right (eOf u)
-    · exact (hcop t List.mem_cons_self).mul_dvd_of_dvd_of_dvd hi ht.2
-
-/-! ### 4. Pocklington / BLS `N ≤ F^3` primality theorem -/
-
-private lemma pock_dvd_sub_one {fuel n q e a p : ℕ}
-    (hp : p.Prime) (hpn : p ∣ n) (hq : q.Prime) (hqn : q ^ e ∣ n - 1) (hn1 : 1 < n)
-    (hf : n < 256 ^ fuel)
-    (h1 : modPowR8 fuel a (n - 1) n = 1)
-    (h2 : Nat.gcd (modPowR8 fuel a ((n - 1) / q) n - 1) n = 1) :
-    q ^ e ∣ p - 1 := by
-  let : Fact p.Prime := ⟨hp⟩
-  have hn0 : n ≠ 0 := by omega
-  have hnm1 : n - 1 ≠ 0 := by omega
-  have hmod1 : a ^ (n - 1) % n = 1 := by rwa [← modPowR8_eq fuel a (n - 1) n hn0 (by omega)]
-  have ha_pow : (a : ZMod p) ^ (n - 1) = 1 := by
-    have hm := (Nat.mod_modEq (a ^ (n - 1)) n).symm.of_dvd hpn
-    rw [hmod1] at hm
-    simpa using (ZMod.natCast_eq_natCast_iff _ _ _).mpr hm
-  have ha_ne : (a : ZMod p) ≠ 0 := by
-    intro h0; rw [h0, zero_pow hnm1] at ha_pow; exact zero_ne_one ha_pow
-  have hsub_ne : (a : ZMod p) ^ ((n - 1) / q) ≠ 1 := by
-    intro heq
-    set v := modPowR8 fuel a ((n - 1) / q) n
-    have hv_eq : v = a ^ ((n - 1) / q) % n :=
-      modPowR8_eq fuel a ((n - 1) / q) n hn0 (lt_of_le_of_lt (Nat.div_le_self _ _) (by omega))
-    have hv_pos : 0 < v := by
-      by_contra hz
-      have h0 : v = 0 := by omega
-      rw [h0] at h2; simp at h2; omega
-    have hvp : ((v : ℕ) : ZMod p) = 1 := by
-      rw [hv_eq]
-      have hm := (Nat.mod_modEq (a ^ ((n - 1) / q)) n).of_dvd hpn
-      have hcast : ((a ^ ((n - 1) / q) % n : ℕ) : ZMod p) = (a : ZMod p) ^ ((n - 1) / q) := by
-        simpa [Nat.cast_pow] using (ZMod.natCast_eq_natCast_iff _ _ _).mpr hm
-      exact hcast.trans heq
-    have hpd : p ∣ v - 1 := by
-      have : ((v - 1 : ℕ) : ZMod p) = 0 := by
-        rw [Nat.cast_sub hv_pos]; simpa using sub_eq_zero.mpr hvp
-      exact (ZMod.natCast_eq_zero_iff _ _).mp this
-    exact hp.not_dvd_one (h2 ▸ Nat.dvd_gcd hpd hpn)
-  have hd_dvd_nm1 := orderOf_dvd_of_pow_eq_one ha_pow
-  have hd_ndvd : ¬ orderOf (a : ZMod p) ∣ (n - 1) / q :=
-    fun hdvd => hsub_ne (orderOf_dvd_iff_pow_eq_one.mp hdvd)
-  have hd_dvd_pm1 := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one ha_ne)
-  exact (prime_pow_dvd_of_order hq hnm1 hd_dvd_nm1 hqn hd_ndvd).trans hd_dvd_pm1
-
-theorem prime_of_pock (fuel n F : ℕ) (facs : List (ℕ × ℕ × ℕ))
-    (hn3 : 3 ≤ n) (hf : n < 256 ^ fuel) (hF1 : 1 < F) (hdvd : F ∣ n - 1)
-    (hprod : facs.foldl (fun acc t => acc * t.1 ^ t.2.1) 1 = F)
-    (hnd : facs.Pairwise (fun x y => x.1 ≠ y.1))
-    (hbls : n ≤ F * F ∨ (n ≤ F * F * F ∧ ∃ s : ℕ,
-      let R := (n - 1) / F
-      let m := R / F
-      let r := R % F
-      r * r < 4 * m ∨ isSqWit (r * r - 4 * m) s = true))
-    (hprimes : ∀ t ∈ facs, t.1.Prime)
-    (hwit : ∀ t ∈ facs, modPowR8 fuel t.2.2 (n - 1) n = 1 ∧
-      Nat.gcd (modPowR8 fuel t.2.2 ((n - 1) / t.1) n - 1) n = 1) :
-    n.Prime := by
-  have hF_dvd_p : ∀ p : ℕ, p.Prime → p ∣ n → F ∣ p - 1 := by
-    intro p hp hpn
-    rw [← hprod]
-    apply foldl_prod_dvd (·.1) (·.2.1) facs 1 _ hnd (fun _ _ => Nat.coprime_one_left _) (one_dvd _)
-    intro t ht
-    have htd : t.1 ^ t.2.1 ∣ F := hprod ▸ mem_foldl_dvd (fun u => u.1 ^ u.2.1) ht
-    exact ⟨hprimes t ht, pock_dvd_sub_one hp hpn (hprimes t ht) (htd.trans hdvd)
-      (by omega) hf (hwit t ht).1 (hwit t ht).2⟩
-  have hp_ge : ∀ p : ℕ, p.Prime → p ∣ n → F + 1 ≤ p := by
-    intro p hp hpn
-    have h2 : F ≤ p - 1 := Nat.le_of_dvd (by have := hp.two_le; omega) (hF_dvd_p p hp hpn)
-    omega
-  by_contra hnp
-  set p₁ := n.minFac
-  have hp1 : p₁.Prime := Nat.minFac_prime (by omega)
-  have hp1n : p₁ ∣ n := Nat.minFac_dvd n
-  have hp1_ge : F + 1 ≤ p₁ := hp_ge p₁ hp1 hp1n
-  have hsq : p₁ * p₁ ≤ n := by
-    have := Nat.minFac_sq_le_self (by omega) hnp; rwa [sq] at this
-  rcases hbls with h2 | ⟨h3, s, hs⟩
-  · have : (F + 1) * (F + 1) ≤ p₁ * p₁ := Nat.mul_le_mul hp1_ge hp1_ge
-    nlinarith
-  · set p₂ := n / p₁
-    have hmul : p₁ * p₂ = n := Nat.mul_div_cancel' hp1n
-    have hp2_ge2 : 2 ≤ p₂ := by nlinarith
-    have hp2_prime : p₂.Prime := by
-      by_contra hnp2
-      set q := p₂.minFac
-      have hq : q.Prime := Nat.minFac_prime (by omega)
-      have hqn : q ∣ n := (Nat.minFac_dvd p₂).trans ⟨p₁, by rw [← hmul, mul_comm]⟩
-      have hq_ge : F + 1 ≤ q := hp_ge q hq hqn
-      have hqsq : q * q ≤ p₂ := by
-        have := Nat.minFac_sq_le_self (by omega) hnp2; rwa [sq] at this
-      have : (F + 1) * (F + 1) * (F + 1) ≤ n := by
-        rw [← hmul]
-        calc (F + 1) * (F + 1) * (F + 1)
-            = (F + 1) * ((F + 1) * (F + 1)) := by ring
-          _ ≤ (F + 1) * (q * q) := Nat.mul_le_mul_left _ (Nat.mul_le_mul hq_ge hq_ge)
-          _ ≤ p₁ * p₂ := Nat.mul_le_mul hp1_ge hqsq
-      nlinarith
-    have hp2_ge : F + 1 ≤ p₂ := hp_ge p₂ hp2_prime ⟨p₁, by rw [← hmul, mul_comm]⟩
-    obtain ⟨k₁, hk1⟩ := hF_dvd_p p₁ hp1 hp1n
-    obtain ⟨k₂, hk2⟩ := hF_dvd_p p₂ hp2_prime ⟨p₁, by rw [← hmul, mul_comm]⟩
-    have hp1_eq : p₁ = k₁ * F + 1 := by have := hp1.two_le; rw [mul_comm]; omega
-    have hp2_eq : p₂ = k₂ * F + 1 := by have := hp2_prime.two_le; rw [mul_comm]; omega
-    have hk1_pos : 1 ≤ k₁ := by
-      by_contra h0; have : k₁ = 0 := by omega
-      rw [this, zero_mul, zero_add] at hp1_eq; exact hp1.ne_one hp1_eq
-    have hk2_pos : 1 ≤ k₂ := by
-      by_contra h0; have : k₂ = 0 := by omega
-      rw [this, zero_mul, zero_add] at hp2_eq; exact hp2_prime.ne_one hp2_eq
-    have hsum_lt : k₁ + k₂ < F := by
-      by_contra hge; push Not at hge
-      have hprod_ge : F - 1 ≤ k₁ * k₂ := by
-        have hmul_pos : (k₁ - 1) * (k₂ - 1) ≥ 0 := Nat.zero_le _
-        have hexp : k₁ * k₂ + 1 = (k₁ - 1) * (k₂ - 1) + (k₁ + k₂) := by
-          zify [hk1_pos, hk2_pos]; ring
-        omega
-      have hn_ge : F * F * F + 1 ≤ n := by
-        rw [← hmul, hp1_eq, hp2_eq]
-        have heq : (k₁ * F + 1) * (k₂ * F + 1) = (k₁ * k₂) * (F * F) + (k₁ + k₂) * F + 1 := by ring
-        rw [heq]
-        have ha : (F - 1) * (F * F) ≤ (k₁ * k₂) * (F * F) := Nat.mul_le_mul_right _ hprod_ge
-        have hb : F * F ≤ (k₁ + k₂) * F := Nat.mul_le_mul_right _ hge
-        have hc : (F - 1) * (F * F) + F * F = F * F * F := by
-          have : (F - 1) + 1 = F := by omega
-          calc (F - 1) * (F * F) + F * F = ((F - 1) + 1) * (F * F) := by ring
-            _ = F * (F * F) := by rw [this]
-            _ = F * F * F := by ring
-        omega
-      omega
-    have hR_eq : (n - 1) / F = k₁ * k₂ * F + (k₁ + k₂) := by
-      have hn_eq : n - 1 = (k₁ * k₂ * F + (k₁ + k₂)) * F := by
-        have heq : n = (k₁ * k₂ * F + (k₁ + k₂)) * F + 1 := by rw [← hmul, hp1_eq, hp2_eq]; ring
-        omega
-      rw [hn_eq, Nat.mul_div_cancel _ (by omega)]
-    have hm_eq : ((n - 1) / F) / F = k₁ * k₂ := by
-      rw [hR_eq, mul_comm (k₁ * k₂) F, Nat.mul_add_div (by omega),
-        Nat.div_eq_of_lt hsum_lt, add_zero]
-    have hr_eq : ((n - 1) / F) % F = k₁ + k₂ := by
-      rw [hR_eq, mul_comm (k₁ * k₂) F, Nat.mul_add_mod, Nat.mod_eq_of_lt hsum_lt]
-    dsimp only at hs
-    rw [hm_eq, hr_eq] at hs
-    have hsq_id : ((k₁ : ℤ) - (k₂ : ℤ)) * ((k₁ : ℤ) - (k₂ : ℤ)) =
-        (((k₁ + k₂) * (k₁ + k₂) : ℕ) : ℤ) - ((4 * (k₁ * k₂) : ℕ) : ℤ) := by
-      push_cast; ring
-    rcases hs with hlt | hwit_s
-    · have : (0 : ℤ) ≤ ((k₁ : ℤ) - (k₂ : ℤ)) * ((k₁ : ℤ) - (k₂ : ℤ)) := mul_self_nonneg _
-      omega
-    · have hge : 4 * (k₁ * k₂) ≤ (k₁ + k₂) * (k₁ + k₂) := by nlinarith
-      have hcast : (((k₁ + k₂) * (k₁ + k₂) - 4 * (k₁ * k₂) : ℕ) : ℤ) =
-          (((k₁ + k₂) * (k₁ + k₂) : ℕ) : ℤ) - ((4 * (k₁ * k₂) : ℕ) : ℤ) := Nat.cast_sub hge
-      exact not_sq_of_wit hwit_s ((k₁ : ℤ) - (k₂ : ℤ)) (hsq_id.trans hcast.symm)
-
-/-! ### 5. Fast Jacobi symbol & equivalence to `jacobiSym` -/
-
-def myJacobiAux : ℕ → ℕ → ℕ → ℤ
-  | 0, _, _ => 0
-  | fuel + 1, r, b =>
-    if b ≤ 1 then b else
-    if b % 2 = 0 then 0 else
-    if r = 0 then 0 else
-    if r = 1 then 1 else
-    if r % 2 = 0 then
-      (if b % 8 = 1 ∨ b % 8 = 7 then (1 : ℤ) else -1) * myJacobiAux fuel (r / 2) b
-    else
-      (if r % 4 = 3 ∧ b % 4 = 3 then (-1 : ℤ) else 1) * myJacobiAux fuel (b % r) r
-
-def myJacobi (fuel a b : ℕ) : ℤ :=
-  if b = 0 then 0 else myJacobiAux fuel (a % b) b
-
-private lemma myJacobiAux_eq_of_ne_zero (fuel r b : ℕ) (hb : b % 2 = 1) (hr : r < b)
-    (hne : myJacobiAux fuel r b ≠ 0) :
-    myJacobiAux fuel r b = jacobiSym (r : ℤ) b := by
-  induction fuel generalizing r b with
-  | zero => simp [myJacobiAux] at hne
-  | succ fuel ih =>
-    unfold myJacobiAux at hne ⊢
-    by_cases hb1 : b = 1
-    · subst hb1; simp
-    rw [if_neg (by omega : ¬ b ≤ 1), if_neg (by omega : ¬ b % 2 = 0)] at hne ⊢
-    by_cases hr0 : r = 0
-    · subst hr0; simp at hne
-    rw [if_neg hr0] at hne ⊢
-    by_cases hr1 : r = 1
-    · subst hr1; simp
-    rw [if_neg hr1] at hne ⊢
-    by_cases hrev : r % 2 = 0
-    · rw [if_pos hrev] at hne ⊢
-      have hne' : myJacobiAux fuel (r / 2) b ≠ 0 := right_ne_zero_of_mul hne
-      have hlt : r / 2 < r := Nat.div_lt_self (by omega) (by omega)
-      rw [ih (r / 2) b hb (lt_trans hlt hr) hne']
-      have hmul : jacobiSym (r : ℤ) b = jacobiSym 2 b * jacobiSym ((r / 2 : ℕ) : ℤ) b := by
-        have := jacobiSym.mul_left (2 : ℤ) ((r / 2 : ℕ) : ℤ) b
-        have hr_eq : (2 : ℤ) * ((r / 2 : ℕ) : ℤ) = (r : ℤ) := by omega
-        rw [hr_eq] at this; exact this
-      rw [hmul]; congr 1
-      have h2 := jacobiSym.at_two (Nat.odd_iff.mpr hb)
-      rw [h2, ZMod.χ₈_nat_mod_eight]
-      have hmod8 : b % 8 = 1 ∨ b % 8 = 3 ∨ b % 8 = 5 ∨ b % 8 = 7 := by omega
-      rcases hmod8 with h | h | h | h <;> simp [h]
-    · rw [if_neg hrev] at hne ⊢
-      have hne' : myJacobiAux fuel (b % r) r ≠ 0 := right_ne_zero_of_mul hne
-      rw [ih (b % r) r (by omega) (Nat.mod_lt b (by omega)) hne']
-      have hrodd : Odd r := Nat.odd_iff.mpr (by omega)
-      have hbodd : Odd b := Nat.odd_iff.mpr hb
-      have hswap : jacobiSym (r : ℤ) b =
-          (if r % 4 = 3 ∧ b % 4 = 3 then (-1 : ℤ) else 1) * jacobiSym (b : ℤ) r := by
-        have hrm4 : r % 4 = 1 ∨ r % 4 = 3 := by omega
-        have hbm4 : b % 4 = 1 ∨ b % 4 = 3 := by omega
-        rcases hrm4 with h1 | h1 <;> rcases hbm4 with h2 | h2
-        · have := jacobiSym.quadratic_reciprocity_one_mod_four (a := r) (b := b) h1 hbodd
-          simp [h1, h2, this]
-        · have := jacobiSym.quadratic_reciprocity_one_mod_four (a := r) (b := b) h1 hbodd
-          simp [h1, h2, this]
-        · have := jacobiSym.quadratic_reciprocity_one_mod_four' hrodd h2
-          simp [h1, h2, this]
-        · have := jacobiSym.quadratic_reciprocity_three_mod_four h1 h2
-          simp [h1, h2, this]
-      rw [hswap]
-      have hbmod : jacobiSym (b : ℤ) r = jacobiSym ((b % r : ℕ) : ℤ) r := by
-        simpa using jacobiSym.mod_left (b : ℤ) r
-      rw [hbmod]
-
-lemma myJacobi_eq_of_ne_zero (fuel a b : ℕ) (hb : b % 2 = 1) (hne : myJacobi fuel a b ≠ 0) :
-    myJacobi fuel a b = jacobiSym (a : ℤ) b := by
-  unfold myJacobi at hne ⊢
-  rw [if_neg (by omega : b ≠ 0)] at hne ⊢
-  rw [myJacobiAux_eq_of_ne_zero fuel (a % b) b hb (Nat.mod_lt a (by omega)) hne]
-  simpa using (jacobiSym.mod_left (a : ℤ) b).symm
-
-/-! ### 6. Quadratic ring & Lucas/Morrison `N < (B - 1)^3` primality theorem -/
-
-def mulD (D : ℕ) (x y : ℕ × ℕ) (n : ℕ) : ℕ × ℕ :=
-  ((x.1 * y.1 + D * x.2 * y.2) % n, (x.1 * y.2 + x.2 * y.1) % n)
-
-def powDAcc (D n : ℕ) : ℕ → ℕ × ℕ → ℕ × ℕ → ℕ → ℕ × ℕ
-  | 0, _, acc, _ => acc
-  | fuel + 1, b, acc, e =>
-    if e = 0 then acc else
-    powDAcc D n fuel (mulD D b b n) (if e % 2 = 1 then mulD D acc b n else acc) (e / 2)
-
-def powD (fuel D : ℕ) (x : ℕ × ℕ) (e n : ℕ) : ℕ × ℕ :=
-  powDAcc D n fuel x (1, 0) e
-
-structure QuadD (R : Type*) (d : R) where
-  re : R
-  im : R
-
-namespace QuadD
-private lemma ext {R : Type*} {d : R} {a b : QuadD R d} (hr : a.re = b.re) (hi : a.im = b.im) : a = b := by
-  cases a; cases b; simp_all
-variable {R : Type*} [CommRing R] {d : R}
-
-instance : Zero (QuadD R d) := ⟨⟨0, 0⟩⟩
-instance : One (QuadD R d) := ⟨⟨1, 0⟩⟩
-instance : Add (QuadD R d) := ⟨fun x y => ⟨x.re + y.re, x.im + y.im⟩⟩
-instance : Sub (QuadD R d) := ⟨fun x y => ⟨x.re - y.re, x.im - y.im⟩⟩
-instance : Neg (QuadD R d) := ⟨fun x => ⟨-x.re, -x.im⟩⟩
-instance : Mul (QuadD R d) := ⟨fun x y => ⟨x.re * y.re + d * x.im * y.im, x.re * y.im + x.im * y.re⟩⟩
-instance : NatCast (QuadD R d) := ⟨fun n => ⟨n, 0⟩⟩
-instance : IntCast (QuadD R d) := ⟨fun n => ⟨n, 0⟩⟩
-
-@[simp] lemma zero_re : (0 : QuadD R d).re = 0 := rfl
-@[simp] lemma zero_im : (0 : QuadD R d).im = 0 := rfl
-@[simp] lemma one_re : (1 : QuadD R d).re = 1 := rfl
-@[simp] lemma one_im : (1 : QuadD R d).im = 0 := rfl
-@[simp] lemma add_re (x y : QuadD R d) : (x + y).re = x.re + y.re := rfl
-@[simp] lemma add_im (x y : QuadD R d) : (x + y).im = x.im + y.im := rfl
-@[simp] lemma sub_re (x y : QuadD R d) : (x - y).re = x.re - y.re := rfl
-@[simp] lemma sub_im (x y : QuadD R d) : (x - y).im = x.im - y.im := rfl
-@[simp] lemma neg_re (x : QuadD R d) : (-x).re = -x.re := rfl
-@[simp] lemma neg_im (x : QuadD R d) : (-x).im = -x.im := rfl
-@[simp] lemma mul_re (x y : QuadD R d) : (x * y).re = x.re * y.re + d * x.im * y.im := rfl
-@[simp] lemma mul_im (x y : QuadD R d) : (x * y).im = x.re * y.im + x.im * y.re := rfl
-
-instance : CommRing (QuadD R d) where
-  add_assoc a b c := by apply QuadD.ext <;> simp <;> ring
-  zero_add a := by apply QuadD.ext <;> simp
-  add_zero a := by apply QuadD.ext <;> simp
-  add_comm a b := by apply QuadD.ext <;> simp <;> ring
-  neg_add_cancel a := by apply QuadD.ext <;> simp
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-  sub_eq_add_neg a b := by apply QuadD.ext <;> simp <;> ring
-  left_distrib a b c := by apply QuadD.ext <;> simp <;> ring
-  right_distrib a b c := by apply QuadD.ext <;> simp <;> ring
-  zero_mul a := by apply QuadD.ext <;> simp
-  mul_zero a := by apply QuadD.ext <;> simp
-  mul_assoc a b c := by apply QuadD.ext <;> simp <;> ring
-  one_mul a := by apply QuadD.ext <;> simp
-  mul_one a := by apply QuadD.ext <;> simp
-  mul_comm a b := by apply QuadD.ext <;> simp <;> ring
-  natCast_zero := by apply QuadD.ext <;> simp [NatCast.natCast]
-  natCast_succ n := by apply QuadD.ext <;> simp [NatCast.natCast]
-  intCast_ofNat n := by
-    apply QuadD.ext
-    · change ((Int.ofNat n : ℤ) : R) = ((n : ℕ) : R); exact Int.cast_natCast n
-    · change (0 : R) = 0; rfl
-  intCast_negSucc n := by
-    apply QuadD.ext
-    · change ((Int.negSucc n : ℤ) : R) = -((n + 1 : ℕ) : R); exact Int.cast_negSucc n
-    · change (0 : R) = -0; simp
-
-end QuadD
-
-private lemma powDAcc_cast {D n p : ℕ} (hpn : p ∣ n) :
-    ∀ fuel (b acc : ℕ × ℕ) (e : ℕ), e < 2 ^ fuel →
-      let res := powDAcc D n fuel b acc e
-      (⟨(res.1 : ZMod p), (res.2 : ZMod p)⟩ : QuadD (ZMod p) (D : ZMod p)) =
-        ⟨(acc.1 : ZMod p), (acc.2 : ZMod p)⟩ *
-          (⟨(b.1 : ZMod p), (b.2 : ZMod p)⟩ : QuadD (ZMod p) (D : ZMod p)) ^ e
-  | 0, _, acc, e, hf => by
-    have : e = 0 := by simp at hf; omega
-    subst this; simp [powDAcc]
-  | fuel + 1, b, acc, e, hf => by
-    unfold powDAcc
-    by_cases he0 : e = 0
-    · subst he0; simp
-    rw [if_neg he0]
-    have hlt : e / 2 < 2 ^ fuel := by
-      have : 2 ^ (fuel + 1) = 2 * 2 ^ fuel := by rw [pow_succ]; ring
-      omega
-    have hmod_cast (a : ℕ) : ((a % n : ℕ) : ZMod p) = (a : ZMod p) :=
-      (ZMod.natCast_eq_natCast_iff _ _ _).mpr ((Nat.mod_modEq a n).of_dvd hpn)
-    have hmul_c (u v : ℕ × ℕ) :
-        (⟨((mulD D u v n).1 : ZMod p), ((mulD D u v n).2 : ZMod p)⟩ : QuadD (ZMod p) (D : ZMod p)) =
-        ⟨(u.1 : ZMod p), (u.2 : ZMod p)⟩ * ⟨(v.1 : ZMod p), (v.2 : ZMod p)⟩ := by
-      apply QuadD.ext <;> simp only [mulD, hmod_cast] <;> push_cast <;> rfl
-    set bQ : QuadD (ZMod p) (D : ZMod p) := ⟨(b.1 : ZMod p), (b.2 : ZMod p)⟩
-    set aQ : QuadD (ZMod p) (D : ZMod p) := ⟨(acc.1 : ZMod p), (acc.2 : ZMod p)⟩
-    split_ifs with hodd
-    · have ih := powDAcc_cast (D := D) hpn fuel (mulD D b b n) (mulD D acc b n) (e / 2) hlt
-      dsimp only at ih ⊢
-      rw [hmul_c, hmul_c] at ih
-      rw [ih]
-      change (aQ * bQ) * (bQ * bQ) ^ (e / 2) = aQ * bQ ^ e
-      have h2 : e = 2 * (e / 2) + 1 := by omega
-      rw [← sq, ← pow_mul, mul_assoc, ← pow_succ', ← h2]
-    · have ih := powDAcc_cast (D := D) hpn fuel (mulD D b b n) acc (e / 2) hlt
-      dsimp only at ih ⊢
-      rw [hmul_c] at ih
-      rw [ih]
-      change aQ * (bQ * bQ) ^ (e / 2) = aQ * bQ ^ e
-      have h2 : e = 2 * (e / 2) := by omega
-      rw [← sq, ← pow_mul, ← h2]
-
-private lemma powD_cast {fuel D n p : ℕ} (hpn : p ∣ n) (x : ℕ × ℕ) (e : ℕ)
-    (hf : e < 2 ^ fuel) :
-    let res := powD fuel D x e n
-    (⟨(res.1 : ZMod p), (res.2 : ZMod p)⟩ : QuadD (ZMod p) (D : ZMod p)) =
-      (⟨(x.1 : ZMod p), (x.2 : ZMod p)⟩ : QuadD (ZMod p) (D : ZMod p)) ^ e := by
-  have := powDAcc_cast (D := D) hpn fuel x (1, 0) e hf
-  dsimp only at this
-  have h1 : (⟨((1 : ℕ) : ZMod p), ((0 : ℕ) : ZMod p)⟩ : QuadD (ZMod p) (D : ZMod p)) = 1 := by
-    apply QuadD.ext <;> simp
-  rw [h1, one_mul] at this
-  exact this
-
-private lemma lucas_frob {p D : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hpd : ¬ p ∣ D)
-    (α : QuadD (ZMod p) (D : ZMod p)) (hnorm : α.re ^ 2 - (D : ZMod p) * α.im ^ 2 = 1) :
-    α ^ (open Classical in if IsSquare (D : ZMod p) then p - 1 else p + 1) = 1 := by
-  classical
-  let : Fact p.Prime := ⟨hp⟩
-  have hD_ne : (D : ZMod p) ≠ 0 := fun h0 => hpd ((ZMod.natCast_eq_zero_iff D p).mp h0)
-  have h2_ne : (2 : ZMod p) ≠ 0 := by
-    intro h0
-    have := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using h0)
-    have := Nat.le_of_dvd (by decide) this
-    have := hp.two_le; omega
-  by_cases hsq : IsSquare (D : ZMod p)
-  · simp only [hsq, ↓reduceIte]
-    rcases hsq with ⟨s, hs⟩
-    have hs2 : s ^ 2 = (D : ZMod p) := by rw [sq]; exact hs.symm
-    have hs_ne : s ≠ 0 := fun h0 => hD_ne (by rw [← hs2, h0]; ring)
-    have hmul_plus (u v : QuadD (ZMod p) (D : ZMod p)) :
-        (u * v).re + (u * v).im * s = (u.re + u.im * s) * (v.re + v.im * s) := by
-      simp only [QuadD.mul_re, QuadD.mul_im]; linear_combination -u.im * v.im * hs2
-    have hmul_minus (u v : QuadD (ZMod p) (D : ZMod p)) :
-        (u * v).re - (u * v).im * s = (u.re - u.im * s) * (v.re - v.im * s) := by
-      simp only [QuadD.mul_re, QuadD.mul_im]; linear_combination -u.im * v.im * hs2
-    have hpow_plus (k : ℕ) : (α ^ k).re + (α ^ k).im * s = (α.re + α.im * s) ^ k := by
-      induction k with
-      | zero => simp only [pow_zero, QuadD.one_re, QuadD.one_im]; ring
-      | succ k ih => rw [pow_succ, pow_succ, hmul_plus, ih]
-    have hpow_minus (k : ℕ) : (α ^ k).re - (α ^ k).im * s = (α.re - α.im * s) ^ k := by
-      induction k with
-      | zero => simp only [pow_zero, QuadD.one_re, QuadD.one_im]; ring
-      | succ k ih => rw [pow_succ, pow_succ, hmul_minus, ih]
-    have hprod_one : (α.re + α.im * s) * (α.re - α.im * s) = 1 := by
-      calc (α.re + α.im * s) * (α.re - α.im * s)
-          = α.re ^ 2 - s ^ 2 * α.im ^ 2 := by ring
-        _ = α.re ^ 2 - (D : ZMod p) * α.im ^ 2 := by rw [hs2]
-        _ = 1 := hnorm
-    have h1_ne : α.re + α.im * s ≠ 0 := fun h0 => by rw [h0, zero_mul] at hprod_one; exact zero_ne_one hprod_one
-    have h2_ne' : α.re - α.im * s ≠ 0 := fun h0 => by rw [h0, mul_zero] at hprod_one; exact zero_ne_one hprod_one
-    have hp1 : (α ^ (p - 1)).re + (α ^ (p - 1)).im * s = 1 := by
-      rw [hpow_plus]; exact ZMod.pow_card_sub_one_eq_one h1_ne
-    have hm1 : (α ^ (p - 1)).re - (α ^ (p - 1)).im * s = 1 := by
-      rw [hpow_minus]; exact ZMod.pow_card_sub_one_eq_one h2_ne'
-    apply QuadD.ext
-    · simp only [QuadD.one_re]
-      have : 2 * (α ^ (p - 1)).re = 2 * 1 := by linear_combination hp1 + hm1
-      exact mul_left_cancel₀ h2_ne this
-    · simp only [QuadD.one_im]
-      have : (2 * s) * (α ^ (p - 1)).im = 0 := by linear_combination hp1 - hm1
-      exact (mul_eq_zero.mp this).resolve_left (mul_ne_zero h2_ne hs_ne)
-  · simp only [hsq, ↓reduceIte]
-    have : CharP (QuadD (ZMod p) (D : ZMod p)) p := by
-      refine ⟨fun n => ?_⟩
-      constructor
-      · intro h
-        exact (ZMod.natCast_eq_zero_iff n p).mp (congrArg QuadD.re h)
-      · intro h
-        apply QuadD.ext
-        · exact (ZMod.natCast_eq_zero_iff n p).mpr h
-        · rfl
-    have hpow_re (x : ZMod p) (k : ℕ) : (⟨x, 0⟩ : QuadD (ZMod p) (D : ZMod p)) ^ k = ⟨x ^ k, 0⟩ := by
-      induction k with
-      | zero => apply QuadD.ext <;> simp
-      | succ k ih => rw [pow_succ, ih]; apply QuadD.ext <;> simp [pow_succ]
-    have hsq_im (k : ℕ) : (⟨0, (1 : ZMod p)⟩ : QuadD (ZMod p) (D : ZMod p)) ^ (2 * k + 1) =
-        ⟨0, (D : ZMod p) ^ k⟩ := by
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by omega, pow_add, ih]
-        apply QuadD.ext <;> simp [pow_succ]
-    have hp_odd : p = 2 * (p / 2) + 1 := by
-      have := hp.eq_two_or_odd.resolve_left hp2; omega
-    have hleg : (D : ZMod p) ^ (p / 2) = -1 := by
-      have h := legendreSym.eq_pow p (D : ℤ)
-      have hnsq : ¬ IsSquare ((D : ℤ) : ZMod p) := by simpa using hsq
-      have hl : legendreSym p (D : ℤ) = -1 := (legendreSym.eq_neg_one_iff p).mpr hnsq
-      rw [hl] at h
-      simpa [ZMod.cast_intCast] using h.symm
-    have hdecomp : α = ⟨α.re, 0⟩ + ⟨0, α.im⟩ := by apply QuadD.ext <;> simp
-    have hpow_p : α ^ p = ⟨α.re, -α.im⟩ := by
-      rw [hdecomp, add_pow_char, hpow_re, ZMod.pow_card]
-      have him_eq : (⟨0, α.im⟩ : QuadD (ZMod p) (D : ZMod p)) = ⟨α.im, 0⟩ * ⟨0, 1⟩ := by
-        apply QuadD.ext <;> simp
-      have hp_im : (⟨0, (1 : ZMod p)⟩ : QuadD (ZMod p) (D : ZMod p)) ^ p = ⟨0, -1⟩ := by
-        have h1 : (⟨0, (1 : ZMod p)⟩ : QuadD (ZMod p) (D : ZMod p)) ^ (2 * (p / 2) + 1) =
-            ⟨0, (D : ZMod p) ^ (p / 2)⟩ := hsq_im (p / 2)
-        rw [← hp_odd, hleg] at h1; exact h1
-      rw [him_eq, mul_pow, hpow_re, ZMod.pow_card, hp_im]
-      apply QuadD.ext <;> simp
-    rw [pow_succ, hpow_p]
-    apply QuadD.ext
-    · simp only [QuadD.mul_re, QuadD.one_re]; linear_combination hnorm
-    · simp only [QuadD.mul_im, QuadD.one_im]; ring
-
-theorem prime_of_lucas (fuel jfuel n B P D : ℕ) (facs : List (ℕ × ℕ))
-    (hodd : n % 2 = 1) (hn3 : 3 ≤ n) (hf : n + 1 < 2 ^ fuel) (hB3 : 3 ≤ B) (hdvd : B ∣ n + 1)
-    (hD : P * P = D + 4) (hgcdD : Nat.gcd n (2 * D) = 1)
-    (hjac : myJacobi jfuel D n = -1)
-    (hprod : facs.foldl (fun acc t => acc * t.1 ^ t.2) 1 = B)
-    (hnd : facs.Pairwise (fun x y => x.1 ≠ y.1))
-    (hbls : n < (B - 1) * (B - 1) ∨
-      (n < (B - 1) * (B - 1) * (B - 1) ∧ ∃ s₁ s₂ : ℕ,
-        let R := (n + 1) / B
-        let m := R / B
-        let r := R % B
-        (r = 0 ∧ isSqWit m s₁ = true) ∨
-        (r ≠ 0 ∧ isSqWit (r * r + 4 * m) s₁ = true ∧
-          isSqWit ((B - r) * (B - r) + 4 * (m + 1)) s₂ = true)))
-    (hpow : powD fuel D ((P * ((n + 1) / 2)) % n, ((n + 1) / 2) % n) (n + 1) n = (1, 0))
-    (hprimes : ∀ t ∈ facs, t.1.Prime)
-    (hwit : ∀ t ∈ facs,
-      let r := powD fuel D ((P * ((n + 1) / 2)) % n, ((n + 1) / 2) % n) ((n + 1) / t.1) n
-      Nat.gcd r.2 n = 1 ∨ Nat.gcd (r.1 - 1) n = 1) :
-    n.Prime := by
-  classical
-  have hjac_sym : jacobiSym (D : ℤ) n = -1 := by
-    rw [← myJacobi_eq_of_ne_zero jfuel D n hodd (by rw [hjac]; norm_num)]; exact hjac
-  set αN : ℕ × ℕ := ((P * ((n + 1) / 2)) % n, ((n + 1) / 2) % n)
-  have hB_dvd_p : ∀ p : ℕ, p.Prime → p ∣ n →
-      B ∣ (open Classical in if IsSquare (D : ZMod p) then p - 1 else p + 1) := by
-    intro p hp hpn
-    let : Fact p.Prime := ⟨hp⟩
-    have hp2 : p ≠ 2 := by
-      intro h2; subst h2; have := Nat.dvd_gcd hpn (dvd_mul_right 2 D); rw [hgcdD] at this; omega
-    have hpD : ¬ p ∣ D := by
-      intro hpd; have := Nat.dvd_gcd hpn (dvd_mul_of_dvd_right hpd 2); rw [hgcdD] at this
-      exact hp.not_dvd_one this
-    set α : QuadD (ZMod p) (D : ZMod p) := ⟨(αN.1 : ZMod p), (αN.2 : ZMod p)⟩
-    have h2inv : (2 : ZMod p) * (((n + 1) / 2 : ℕ) : ZMod p) = 1 := by
-      have h2eq : 2 * ((n + 1) / 2) = n + 1 := by omega
-      have hcast : ((2 * ((n + 1) / 2) : ℕ) : ZMod p) = ((n + 1 : ℕ) : ZMod p) := by rw [h2eq]
-      rw [Nat.cast_mul, Nat.cast_add, Nat.cast_one, (ZMod.natCast_eq_zero_iff n p).mpr hpn, zero_add] at hcast
-      simpa using hcast
-    have hmod_c (a : ℕ) : ((a % n : ℕ) : ZMod p) = (a : ZMod p) :=
-      (ZMod.natCast_eq_natCast_iff _ _ _).mpr ((Nat.mod_modEq a n).of_dvd hpn)
-    have hnorm : α.re ^ 2 - (D : ZMod p) * α.im ^ 2 = 1 := by
-      have hre : α.re = (P : ZMod p) * (((n + 1) / 2 : ℕ) : ZMod p) := by
-        change (((P * ((n + 1) / 2)) % n : ℕ) : ZMod p) = _; rw [hmod_c, Nat.cast_mul]
-      have him : α.im = (((n + 1) / 2 : ℕ) : ZMod p) := hmod_c _
-      have hD_c : (P : ZMod p) ^ 2 - (D : ZMod p) = 4 := by
-        have : ((P * P : ℕ) : ZMod p) = ((D + 4 : ℕ) : ZMod p) := by rw [hD]
-        push_cast at this; linear_combination this
-      rw [hre, him]
-      calc ((P : ZMod p) * (((n + 1) / 2 : ℕ) : ZMod p)) ^ 2 - (D : ZMod p) * (((n + 1) / 2 : ℕ) : ZMod p) ^ 2
-          = ((P : ZMod p) ^ 2 - (D : ZMod p)) * (((n + 1) / 2 : ℕ) : ZMod p) ^ 2 := by ring
-        _ = (2 * (((n + 1) / 2 : ℕ) : ZMod p)) ^ 2 := by rw [hD_c]; ring
-        _ = 1 := by rw [h2inv]; ring
-    have hα_pow : α ^ (n + 1) = 1 := by
-      have := powD_cast (fuel := fuel) (D := D) hpn αN (n + 1) hf
-      dsimp only at this
-      rw [hpow] at this
-      exact this.symm.trans (by apply QuadD.ext <;> simp)
-    have hα_frob : α ^ (if IsSquare (D : ZMod p) then p - 1 else p + 1) = 1 := by
-      have hf := lucas_frob hp hp2 hpD α hnorm
-      by_cases hs : IsSquare (D : ZMod p) <;> simp [hs] at hf ⊢ <;> exact hf
-    rw [← hprod]
-    apply foldl_prod_dvd (·.1) (·.2) facs 1 _ hnd (fun _ _ => Nat.coprime_one_left _) (one_dvd _)
-    intro t ht
-    have hq : t.1.Prime := hprimes t ht
-    have hqe_B : t.1 ^ t.2 ∣ B := hprod ▸ mem_foldl_dvd (fun u => u.1 ^ u.2) ht
-    have hqe_np1 : t.1 ^ t.2 ∣ n + 1 := hqe_B.trans hdvd
-    have hsub_ne : α ^ ((n + 1) / t.1) ≠ 1 := by
-      intro heq
-      have hcast := powD_cast (fuel := fuel) (D := D) hpn αN ((n + 1) / t.1)
-        (lt_of_le_of_lt (Nat.div_le_self _ _) hf)
-      dsimp only at hcast
-      rw [heq] at hcast
-      rcases hwit t ht with h2 | h1
-      · have him0 : ((powD fuel D αN ((n + 1) / t.1) n).2 : ZMod p) = 0 := congrArg QuadD.im hcast
-        have hpd : p ∣ (powD fuel D αN ((n + 1) / t.1) n).2 := (ZMod.natCast_eq_zero_iff _ _).mp him0
-        exact hp.not_dvd_one (h2 ▸ Nat.dvd_gcd hpd hpn)
-      · set v := (powD fuel D αN ((n + 1) / t.1) n).1
-        have hv_pos : 0 < v := by
-          by_contra hz; have : v = 0 := by omega
-          rw [this] at h1; simp at h1; omega
-        have hre1 : ((v - 1 : ℕ) : ZMod p) = 0 := by
-          have : (v : ZMod p) = 1 := congrArg QuadD.re hcast
-          rw [Nat.cast_sub hv_pos]; simpa using sub_eq_zero.mpr this
-        have hpd : p ∣ v - 1 := (ZMod.natCast_eq_zero_iff _ _).mp hre1
-        exact hp.not_dvd_one (h1 ▸ Nat.dvd_gcd hpd hpn)
-    have hd_np1 := orderOf_dvd_of_pow_eq_one hα_pow
-    have hd_ndvd : ¬ orderOf α ∣ (n + 1) / t.1 :=
-      fun hdvd => hsub_ne (orderOf_dvd_iff_pow_eq_one.mp hdvd)
-    have hd_frob := orderOf_dvd_of_pow_eq_one hα_frob
-    refine ⟨hq, ?_⟩
-    by_cases hs : IsSquare (D : ZMod p)
-    · simp only [hs, ↓reduceIte] at hd_frob ⊢
-      exact (prime_pow_dvd_of_order hq (by omega) hd_np1 hqe_np1 hd_ndvd).trans hd_frob
-    · simp only [hs, ↓reduceIte] at hd_frob ⊢
-      exact (prime_pow_dvd_of_order hq (by omega) hd_np1 hqe_np1 hd_ndvd).trans hd_frob
-  have hp_ge : ∀ p : ℕ, p.Prime → p ∣ n → B - 1 ≤ p := by
-    intro p hp hpn
-    have h := hB_dvd_p p hp hpn
-    by_cases hs : IsSquare (D : ZMod p)
-    · simp only [hs, ↓reduceIte] at h
-      have := Nat.le_of_dvd (by have := hp.two_le; omega) h; omega
-    · simp only [hs, ↓reduceIte] at h
-      have := Nat.le_of_dvd (by omega) h; omega
-  by_contra hnp
-  set p₁ := n.minFac
-  have hp1 : p₁.Prime := Nat.minFac_prime (by omega)
-  have hp1n : p₁ ∣ n := Nat.minFac_dvd n
-  have hp1_ge : B - 1 ≤ p₁ := hp_ge p₁ hp1 hp1n
-  have hsq : p₁ * p₁ ≤ n := by
-    have := Nat.minFac_sq_le_self (by omega) hnp; rwa [sq] at this
-  rcases hbls with h2 | ⟨h3, s₁, s₂, hs⟩
-  · have : (B - 1) * (B - 1) ≤ p₁ * p₁ := Nat.mul_le_mul hp1_ge hp1_ge
-    omega
-  · set p₂ := n / p₁
-    have hmul : p₁ * p₂ = n := Nat.mul_div_cancel' hp1n
-    have hp2_ge2 : 2 ≤ p₂ := by nlinarith
-    have hp2_prime : p₂.Prime := by
-      by_contra hnp2
-      set q := p₂.minFac
-      have hq : q.Prime := Nat.minFac_prime (by omega)
-      have hqn : q ∣ n := (Nat.minFac_dvd p₂).trans ⟨p₁, by rw [← hmul, mul_comm]⟩
-      have hq_ge : B - 1 ≤ q := hp_ge q hq hqn
-      have hqsq : q * q ≤ p₂ := by
-        have := Nat.minFac_sq_le_self (by omega) hnp2; rwa [sq] at this
-      have : (B - 1) * (B - 1) * (B - 1) ≤ n := by
-        rw [← hmul]
-        calc (B - 1) * (B - 1) * (B - 1)
-            = (B - 1) * ((B - 1) * (B - 1)) := by ring
-          _ ≤ (B - 1) * (q * q) := Nat.mul_le_mul_left _ (Nat.mul_le_mul hq_ge hq_ge)
-          _ ≤ p₁ * p₂ := Nat.mul_le_mul hp1_ge hqsq
-      omega
-    have hp2n : p₂ ∣ n := ⟨p₁, by rw [← hmul, mul_comm]⟩
-    have hleg_mul : jacobiSym (D : ℤ) p₁ * jacobiSym (D : ℤ) p₂ = -1 := by
-      let : NeZero p₁ := ⟨hp1.ne_zero⟩
-      let : NeZero p₂ := ⟨hp2_prime.ne_zero⟩
-      rw [← jacobiSym.mul_right, hmul]; exact hjac_sym
-    have hleg_val (p : ℕ) (hp : p.Prime) (hpn : p ∣ n) :
-        jacobiSym (D : ℤ) p = (open Classical in if IsSquare (D : ZMod p) then 1 else -1) := by
-      let : Fact p.Prime := ⟨hp⟩
-      let : NeZero p := ⟨hp.ne_zero⟩
-      have hpD : ¬ p ∣ D := by
-        intro hpd; have := Nat.dvd_gcd hpn (dvd_mul_of_dvd_right hpd 2); rw [hgcdD] at this
-        exact hp.not_dvd_one this
-      have hj_eq : jacobiSym (D : ℤ) p = legendreSym p (D : ℤ) :=
-        (jacobiSym.legendreSym.to_jacobiSym p (D : ℤ)).symm
-      rw [hj_eq]
-      by_cases hsqD : IsSquare (D : ZMod p)
-      · simp only [hsqD, ↓reduceIte]
-        have hne : ((D : ℤ) : ZMod p) ≠ 0 := by
-          intro h0; exact hpD ((ZMod.natCast_eq_zero_iff D p).mp (by simpa using h0))
-        exact (legendreSym.eq_one_iff p hne).mpr (by simpa using hsqD)
-      · simp only [hsqD, ↓reduceIte]
-        exact (legendreSym.eq_neg_one_iff p).mpr (by simpa using hsqD)
-    rw [hleg_val p₁ hp1 hp1n, hleg_val p₂ hp2_prime hp2n] at hleg_mul
-    have hex_pair : ∃ k₁ k₂ : ℕ, 1 ≤ k₁ ∧ 1 ≤ k₂ ∧ (k₁ * B + 1) * (k₂ * B - 1) = n := by
-      classical
-      by_cases h1 : IsSquare (D : ZMod p₁) <;> by_cases h2 : IsSquare (D : ZMod p₂)
-      · simp only [h1, h2, ↓reduceIte] at hleg_mul; norm_num at hleg_mul
-      · have hd1 := hB_dvd_p p₁ hp1 hp1n; simp only [h1, ↓reduceIte] at hd1
-        have hd2 := hB_dvd_p p₂ hp2_prime hp2n; simp only [h2, ↓reduceIte] at hd2
-        obtain ⟨k₁, hk1⟩ := hd1; obtain ⟨k₂, hk2⟩ := hd2
-        have ha : k₁ * B + 1 = p₁ := by have := hp1.two_le; rw [mul_comm]; omega
-        have hb : k₂ * B - 1 = p₂ := by rw [mul_comm]; omega
-        have hk1_pos : 1 ≤ k₁ := by
-          by_contra h0; have : k₁ = 0 := by omega
-          rw [this, zero_mul, zero_add] at ha; exact hp1.ne_one ha.symm
-        have hk2_pos : 1 ≤ k₂ := by
-          by_contra h0; have : k₂ = 0 := by omega
-          rw [this, zero_mul] at hb; have := hp2_prime.two_le; omega
-        exact ⟨k₁, k₂, hk1_pos, hk2_pos, by rw [ha, hb, hmul]⟩
-      · have hd1 := hB_dvd_p p₁ hp1 hp1n; simp only [h1, ↓reduceIte] at hd1
-        have hd2 := hB_dvd_p p₂ hp2_prime hp2n; simp only [h2, ↓reduceIte] at hd2
-        obtain ⟨k₁, hk1⟩ := hd1; obtain ⟨k₂, hk2⟩ := hd2
-        have ha : k₂ * B + 1 = p₂ := by have := hp2_prime.two_le; rw [mul_comm]; omega
-        have hb : k₁ * B - 1 = p₁ := by rw [mul_comm]; omega
-        have hk2_pos : 1 ≤ k₂ := by
-          by_contra h0; have : k₂ = 0 := by omega
-          rw [this, zero_mul, zero_add] at ha; exact hp2_prime.ne_one ha.symm
-        have hk1_pos : 1 ≤ k₁ := by
-          by_contra h0; have : k₁ = 0 := by omega
-          rw [this, zero_mul] at hb; have := hp1.two_le; omega
-        exact ⟨k₂, k₁, hk2_pos, hk1_pos, by rw [ha, hb, mul_comm, hmul]⟩
-      · simp only [h1, h2, ↓reduceIte] at hleg_mul; norm_num at hleg_mul
-    obtain ⟨k₁, k₂, hk1, hk2, hab⟩ := hex_pair
-    have hn_eq : (n + 1 : ℤ) = ((k₁ : ℤ) * k₂ * B + ((k₂ : ℤ) - k₁)) * B := by
-      have : ((k₁ * B + 1 : ℕ) : ℤ) * ((k₂ * B - 1 : ℕ) : ℤ) = (n : ℤ) := by exact_mod_cast hab
-      rw [Nat.cast_sub (by nlinarith : 1 ≤ k₂ * B)] at this
-      push_cast at this; linarith
-    have hR_int : (((n + 1) / B : ℕ) : ℤ) = (k₁ : ℤ) * k₂ * B + ((k₂ : ℤ) - k₁) := by
-      obtain ⟨R, hR⟩ := hdvd
-      have hRB : ((n + 1) / B : ℕ) = R := by rw [hR, Nat.mul_div_cancel_left _ (by omega)]
-      rw [hRB]
-      have : (R : ℤ) * B = ((k₁ : ℤ) * k₂ * B + ((k₂ : ℤ) - k₁)) * B := by
-        have h1 : (B * R : ℤ) = (n + 1 : ℤ) := by exact_mod_cast hR.symm
-        linarith
-      exact mul_right_cancel₀ (by positivity : (B : ℤ) ≠ 0) this
-    have hdiff_lo : -(B : ℤ) < (k₂ : ℤ) - k₁ := by
-      by_contra hle; push Not at hle
-      have hk1_ge : B + 1 ≤ k₁ := by omega
-      have ha : (B - 1) * (B - 1) ≤ k₁ * B + 1 := by
-        have h1 : (B - 1) * (B - 1) ≤ B * B := Nat.mul_le_mul (by omega) (by omega)
-        have h2 : B * B ≤ (B + 1) * B := Nat.mul_le_mul_right B (by omega)
-        have h3' : (B + 1) * B ≤ k₁ * B := Nat.mul_le_mul_right B hk1_ge
-        omega
-      have hb : B - 1 ≤ k₂ * B - 1 := by
-        have : 1 * B ≤ k₂ * B := Nat.mul_le_mul_right B hk2
-        omega
-      have : (B - 1) * (B - 1) * (B - 1) ≤ n := by
-        rw [← hab]; exact Nat.mul_le_mul ha hb
-      omega
-    have hdiff_hi : (k₂ : ℤ) - k₁ < (B : ℤ) := by
-      by_contra hge; push Not at hge
-      have hk2_ge : B + 1 ≤ k₂ := by omega
-      have ha : B - 1 ≤ k₁ * B + 1 := by
-        have : 1 * B ≤ k₁ * B := Nat.mul_le_mul_right B hk1
-        omega
-      have hb : (B - 1) * (B - 1) ≤ k₂ * B - 1 := by
-        have h1 : (B - 1) * (B - 1) ≤ B * B := Nat.mul_le_mul (by omega) (by omega)
-        have h2 : (B + 1) * B - 1 ≤ k₂ * B - 1 := by
-          have := Nat.mul_le_mul_right B hk2_ge; omega
-        have h3' : B * B ≤ (B + 1) * B - 1 := by
-          have : (B + 1) * B = B * B + B := by ring
+theorem pm_eq (k : ℕ) : ∀ b e m : ℕ, e < 2 ^ k → pm k b e m = b ^ e % m := by
+  induction k with
+  | zero =>
+    intro b e m he
+    have : e = 0 := by simpa using he
+    subst this
+    rfl
+  | succ k ih =>
+    intro b e m he
+    show (bif Nat.beq e 0 then 1 % m
+      else bif Nat.beq (e % 2) 1 then b * pm k (b * b % m) (e / 2) m % m
+      else pm k (b * b % m) (e / 2) m) = b ^ e % m
+    have he2 : e / 2 < 2 ^ k := by rw [pow_succ] at he; omega
+    have key : (b * b % m) ^ (e / 2) % m = b ^ (2 * (e / 2)) % m := by
+      rw [← Nat.pow_mod, ← sq, ← pow_mul]
+    rw [ih _ _ _ he2, key]
+    cases h0 : Nat.beq e 0
+    · cases h1 : Nat.beq (e % 2) 1
+      · have hev : e % 2 = 0 := by
+          have : e % 2 ≠ 1 := fun h => by rw [h] at h1; exact absurd h1 (by decide)
           omega
-        omega
-      have : (B - 1) * (B - 1) * (B - 1) ≤ n := by
-        rw [← hab]
-        calc (B - 1) * (B - 1) * (B - 1) = (B - 1) * ((B - 1) * (B - 1)) := by ring
-          _ ≤ (k₁ * B + 1) * (k₂ * B - 1) := Nat.mul_le_mul ha hb
-      omega
-    set R := (n + 1) / B with hR_def
-    set m := R / B with hm_def
-    set r := R % B with hr_def
-    have hRm : R = m * B + r := by rw [mul_comm]; exact (Nat.div_add_mod R B).symm
-    have hr_lt : r < B := Nat.mod_lt R (by omega)
-    dsimp only at hs
-    rw [← hm_def, ← hr_def] at hs
-    have uniq_div_mod (q₁ r₁ q₂ r₂ : ℕ) (hr1 : r₁ < B) (hr2 : r₂ < B)
-        (heq : (q₁ : ℤ) * B + r₁ = (q₂ : ℤ) * B + r₂) : q₁ = q₂ ∧ r₁ = r₂ := by
-      have hnat : B * q₁ + r₁ = B * q₂ + r₂ := by
-        have : (B * q₁ + r₁ : ℤ) = (B * q₂ + r₂ : ℤ) := by linarith
-        exact_mod_cast this
-      have hq : q₁ = q₂ := by
-        have h1 := congrArg (· / B) hnat
-        rw [Nat.mul_add_div (by omega), Nat.mul_add_div (by omega),
-            Nat.div_eq_of_lt hr1, Nat.div_eq_of_lt hr2, add_zero, add_zero] at h1
-        exact h1
-      exact ⟨hq, by rw [hq] at hnat; omega⟩
-    by_cases hcmp : k₁ ≤ k₂
-    · have h1 : (m : ℤ) * B + r = ((k₁ * k₂ : ℕ) : ℤ) * B + ((k₂ - k₁ : ℕ) : ℤ) := by
-        have : (R : ℤ) = (m : ℤ) * B + r := by exact_mod_cast hRm
-        rw [this] at hR_int; push_cast; rw [Nat.cast_sub hcmp]; linarith
-      obtain ⟨hm_eq, hr_eq⟩ := uniq_div_mod m r (k₁ * k₂) (k₂ - k₁) hr_lt (by omega) h1
-      rcases hs with ⟨hr0, hw⟩ | ⟨_, hw1, _⟩
-      · have heq : k₁ = k₂ := by omega
-        rw [hm_eq, heq] at hw
-        exact not_sq_of_wit hw (k₂ : ℤ) (by push_cast; ring)
-      · rw [hr_eq, hm_eq] at hw1
-        have hsq_id : ((k₁ : ℤ) + k₂) * ((k₁ : ℤ) + k₂) =
-            (((k₂ - k₁) * (k₂ - k₁) + 4 * (k₁ * k₂) : ℕ) : ℤ) := by
-          push_cast; rw [Nat.cast_sub hcmp]; ring
-        exact not_sq_of_wit hw1 ((k₁ : ℤ) + k₂) hsq_id
-    · have hcmp' : k₂ < k₁ := by omega
-      have h1_le : 1 ≤ k₁ * k₂ := Nat.mul_pos hk1 hk2
-      have h2_lt : k₁ - k₂ < B := by omega
-      have hR_eq' : (R : ℤ) = ((k₁ * k₂ - 1 : ℕ) : ℤ) * B + ((B - (k₁ - k₂) : ℕ) : ℤ) := by
-        rw [hR_int]
-        rw [Nat.cast_sub h1_le, Nat.cast_sub (le_of_lt h2_lt), Nat.cast_sub (le_of_lt hcmp')]
-        push_cast; ring
-      have hRm' : (m : ℤ) * B + r = ((k₁ * k₂ - 1 : ℕ) : ℤ) * B + ((B - (k₁ - k₂) : ℕ) : ℤ) := by
-        have : (R : ℤ) = (m : ℤ) * B + r := by exact_mod_cast hRm
-        linarith
-      obtain ⟨hm_eq', hr_eq⟩ := uniq_div_mod m r (k₁ * k₂ - 1) (B - (k₁ - k₂)) hr_lt (by omega) hRm'
-      have hm_eq : m + 1 = k₁ * k₂ := by omega
-      have hrne : r ≠ 0 := by omega
-      rcases hs with ⟨hr0, _⟩ | ⟨_, _, hw2⟩
-      · exact hrne hr0
-      · rw [hr_eq, hm_eq] at hw2
-        have hBr : B - (B - (k₁ - k₂)) = k₁ - k₂ := by omega
-        rw [hBr] at hw2
-        have hsq_id : ((k₁ : ℤ) + k₂) * ((k₁ : ℤ) + k₂) =
-            (((k₁ - k₂) * (k₁ - k₂) + 4 * (k₁ * k₂) : ℕ) : ℤ) := by
-          push_cast; rw [Nat.cast_sub (le_of_lt hcmp')]; ring
-        exact not_sq_of_wit hw2 ((k₁ : ℤ) + k₂) hsq_id
+        simp only [cond_false]
+        rw [show 2 * (e / 2) = e by omega]
+      · have hod : e % 2 = 1 := by simpa using h1
+        simp only [cond_false, cond_true]
+        rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, ← pow_succ', show 2 * (e / 2) + 1 = e by omega]
+    · have : e = 0 := by simpa using h0
+      subst this
+      simp
 
+-- Pocklington's and the Brillhart–Lehmer–Selfridge criteria
 
-private lemma mC {α : Type*} {P : α → Prop} {a : α} {l : List α}
-    (ha : P a) (hl : ∀ x ∈ l, P x) : ∀ x ∈ a :: l, P x :=
-  List.forall_mem_cons.mpr ⟨ha, hl⟩
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c7efd8f3e57cd6f861a20bd67e7c66e58bffb7a3/proofs/OeisA38771.conjecture2.R1.H1.R1.H3.lean#L164-L184 (via LTS Wiki)
+/-- The factored part `∏ q ^ e`. -/
+def fprod (fs : List (ℕ × ℕ)) : ℕ := (fs.map fun p => p.1 ^ p.2).prod
 
-private lemma mN {α : Type*} {P : α → Prop} : ∀ x ∈ ([] : List α), P x :=
-  fun _ h => nomatch h
+/-- All first components are prime. -/
+def AllPrime : List (ℕ × ℕ) → Prop
+  | [] => True
+  | p :: l => p.1.Prime ∧ AllPrime l
 
-private lemma mS {α : Type*} {P : α → Prop} {a : α} (ha : P a) : ∀ x ∈ [a], P x :=
-  List.forall_mem_singleton.mpr ha
+theorem mem_of_dvd_fprod (fs : List (ℕ × ℕ)) (hfs : AllPrime fs) (q : ℕ) (hq : q.Prime)
+    (hd : q ∣ fprod fs) : ∃ p ∈ fs, q = p.1 := by
+  induction fs with
+  | nil =>
+    simp only [fprod, List.map_nil, List.prod_nil, Nat.dvd_one] at hd
+    exact absurd hd hq.one_lt.ne'
+  | cons p l ih =>
+    obtain ⟨hp, hl⟩ := hfs
+    simp only [fprod, List.map_cons, List.prod_cons] at hd
+    rcases (Nat.Prime.dvd_mul hq).mp hd with h | h
+    · exact ⟨p, List.mem_cons_self .., (Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h)⟩
+    · obtain ⟨r, hr, e⟩ := ih hl h
+      exact ⟨r, List.mem_cons_of_mem _ hr, e⟩
 
-private lemma pp2 (fuel n F : ℕ) (facs : List (ℕ × ℕ × ℕ))
-    (hprimes : ∀ t ∈ facs, t.1.Prime)
-    (hn3 : 3 ≤ n := by decide) (hf : n < 256 ^ fuel := by decide)
-    (hF1 : 1 < F := by decide) (hdvd : F ∣ n - 1 := by decide)
-    (hprod : facs.foldl (fun acc t => acc * t.1 ^ t.2.1) 1 = F := by decide)
-    (hnd : facs.Pairwise (fun x y => x.1 ≠ y.1) := by decide)
-    (hbls : n ≤ F * F := by decide)
-    (hwit : ∀ t ∈ facs, modPowR8 fuel t.2.2 (n - 1) n = 1 ∧
-      Nat.gcd (modPowR8 fuel t.2.2 ((n - 1) / t.1) n - 1) n = 1 := by decide) :
-    n.Prime :=
-  prime_of_pock fuel n F facs hn3 hf hF1 hdvd hprod hnd (Or.inl hbls) hprimes hwit
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c7efd8f3e57cd6f861a20bd67e7c66e58bffb7a3/proofs/OeisA38771.conjecture2.R1.H1.R1.H3.lean#L186-L235 (via LTS Wiki)
+theorem cast_mod_zmod (x N p : ℕ) (hp : p ∣ N) : ((x % N : ℕ) : ZMod p) = (x : ZMod p) := by
+  conv_rhs => rw [← Nat.mod_add_div x N]
+  push_cast
+  rw [(ZMod.natCast_eq_zero_iff N p).mpr hp, zero_mul, add_zero]
 
-private lemma pp3 (fuel n F s : ℕ) (facs : List (ℕ × ℕ × ℕ))
-    (hprimes : ∀ t ∈ facs, t.1.Prime)
-    (hn3 : 3 ≤ n := by decide) (hf : n < 256 ^ fuel := by decide)
-    (hF1 : 1 < F := by decide) (hdvd : F ∣ n - 1 := by decide)
-    (hprod : facs.foldl (fun acc t => acc * t.1 ^ t.2.1) 1 = F := by decide)
-    (hnd : facs.Pairwise (fun x y => x.1 ≠ y.1) := by decide)
-    (h3 : n ≤ F * F * F := by decide)
-    (hs : let R := (n - 1) / F; let m := R / F; let r := R % F;
-      r * r < 4 * m ∨ isSqWit (r * r - 4 * m) s = true := by decide)
-    (hwit : ∀ t ∈ facs, modPowR8 fuel t.2.2 (n - 1) n = 1 ∧
-      Nat.gcd (modPowR8 fuel t.2.2 ((n - 1) / t.1) n - 1) n = 1 := by decide) :
-    n.Prime :=
-  prime_of_pock fuel n F facs hn3 hf hF1 hdvd hprod hnd (Or.inr ⟨h3, s, hs⟩) hprimes hwit
+/-- Under Pocklington's hypotheses every prime factor `p` of `N` satisfies `p ≡ 1 (mod F)`. -/
+theorem pock_dvd (N R a : ℕ) (fs : List (ℕ × ℕ)) (hfs : AllPrime fs) (h1 : 1 < N)
+    (hFR : N - 1 = fprod fs * R) (ha : a ^ (N - 1) % N = 1)
+    (hg : ∀ p ∈ fs, Nat.gcd (a ^ ((N - 1) / p.1) % N + N - 1) N = 1)
+    (p : ℕ) (hp : p.Prime) (hpN : p ∣ N) : fprod fs ∣ p - 1 := by
+  set F := fprod fs with hFdef
+  have := Fact.mk hp
+  have hF : 0 < F := by
+    rcases Nat.eq_zero_or_pos F with h | h
+    · rw [h, zero_mul] at hFR; omega
+    · exact h
+  set x : ZMod p := (a : ZMod p)
+  set y : ZMod p := x ^ R
+  have hx : x ^ (N - 1) = 1 := by
+    have := cast_mod_zmod (a ^ (N - 1)) N p hpN
+    rw [ha] at this
+    simpa [x] using this.symm
+  have hy : y ^ F = 1 := by
+    rw [← pow_mul, mul_comm, ← hFR, hx]
+  have hord : orderOf y = F := by
+    apply orderOf_eq_of_pow_and_pow_div_prime hF hy
+    intro q hq hqF heq
+    obtain ⟨r, hr, rfl⟩ := mem_of_dvd_fprod fs hfs q hq hqF
+    have hdiv : (N - 1) / r.1 = R * (F / r.1) := by
+      rw [hFR, mul_comm, Nat.mul_div_assoc _ hqF]
+    have hx1 : x ^ ((N - 1) / r.1) = 1 := by
+      rw [hdiv, pow_mul]
+      exact heq
+    have hcast : ((a ^ ((N - 1) / r.1) % N + N - 1 : ℕ) : ZMod p) = 0 := by
+      rw [Nat.cast_sub (by omega), Nat.cast_add, cast_mod_zmod _ N p hpN,
+        (ZMod.natCast_eq_zero_iff N p).mpr hpN]
+      push_cast
+      rw [show (a : ZMod p) = x from rfl, hx1]
+      ring
+    have hdvd : p ∣ a ^ ((N - 1) / r.1) % N + N - 1 :=
+      (ZMod.natCast_eq_zero_iff _ p).mp hcast
+    have := Nat.dvd_gcd hdvd hpN
+    rw [hg r hr] at this
+    exact hp.one_lt.ne' (Nat.dvd_one.mp this)
+  have hy0 : y ≠ 0 := by
+    intro h0
+    rw [h0, zero_pow hF.ne'] at hy
+    exact zero_ne_one hy
+  have hfer : y ^ (p - 1) = 1 := ZMod.pow_card_sub_one_eq_one hy0
+  exact hord ▸ orderOf_dvd_of_pow_eq_one hfer
 
-private lemma pl2 (fuel jfuel n B P D : ℕ) (facs : List (ℕ × ℕ))
-    (hprimes : ∀ t ∈ facs, t.1.Prime)
-    (hodd : n % 2 = 1 := by decide) (hn3 : 3 ≤ n := by decide)
-    (hf : n + 1 < 256 ^ (fuel / 8) := by decide) (hB3 : 3 ≤ B := by decide)
-    (hdvd : B ∣ n + 1 := by decide) (hD : P * P = D + 4 := by decide)
-    (hgcdD : Nat.gcd n (2 * D) = 1 := by decide)
-    (hjac : myJacobi jfuel D n = -1 := by rfl)
-    (hprod : facs.foldl (fun acc t => acc * t.1 ^ t.2) 1 = B := by decide)
-    (hnd : facs.Pairwise (fun x y => x.1 ≠ y.1) := by decide)
-    (h2 : n < (B - 1) * (B - 1) := by decide)
-    (hpow : powD fuel D ((P * ((n + 1) / 2)) % n, ((n + 1) / 2) % n) (n + 1) n = (1, 0) := by rfl)
-    (hwit : ∀ t ∈ facs,
-      let r := powD fuel D ((P * ((n + 1) / 2)) % n, ((n + 1) / 2) % n) ((n + 1) / t.1) n
-      Nat.gcd r.2 n = 1 ∨ Nat.gcd (r.1 - 1) n = 1 := by decide) :
-    n.Prime :=
-  prime_of_lucas fuel jfuel n B P D facs hodd hn3
-    (lt_of_lt_of_le hf (by rw [show (256 : ℕ) = 2 ^ 8 by decide, ← pow_mul]; exact Nat.pow_le_pow_right (by decide) (by omega)))
-    hB3 hdvd hD hgcdD hjac hprod hnd (Or.inl h2) hpow hprimes hwit
-
-private lemma pl3 (fuel jfuel n B P D s₁ s₂ : ℕ) (facs : List (ℕ × ℕ))
-    (hprimes : ∀ t ∈ facs, t.1.Prime)
-    (hodd : n % 2 = 1 := by decide) (hn3 : 3 ≤ n := by decide)
-    (hf : n + 1 < 256 ^ (fuel / 8) := by decide) (hB3 : 3 ≤ B := by decide)
-    (hdvd : B ∣ n + 1 := by decide) (hD : P * P = D + 4 := by decide)
-    (hgcdD : Nat.gcd n (2 * D) = 1 := by decide)
-    (hjac : myJacobi jfuel D n = -1 := by rfl)
-    (hprod : facs.foldl (fun acc t => acc * t.1 ^ t.2) 1 = B := by decide)
-    (hnd : facs.Pairwise (fun x y => x.1 ≠ y.1) := by decide)
-    (h3 : n < (B - 1) * (B - 1) * (B - 1) := by decide)
-    (hs : let R := (n + 1) / B; let m := R / B; let r := R % B;
-      (r = 0 ∧ isSqWit m s₁ = true) ∨
-      (r ≠ 0 ∧ isSqWit (r * r + 4 * m) s₁ = true ∧
-        isSqWit ((B - r) * (B - r) + 4 * (m + 1)) s₂ = true) := by decide)
-    (hpow : powD fuel D ((P * ((n + 1) / 2)) % n, ((n + 1) / 2) % n) (n + 1) n = (1, 0) := by rfl)
-    (hwit : ∀ t ∈ facs,
-      let r := powD fuel D ((P * ((n + 1) / 2)) % n, ((n + 1) / 2) % n) ((n + 1) / t.1) n
-      Nat.gcd r.2 n = 1 ∨ Nat.gcd (r.1 - 1) n = 1 := by decide) :
-    n.Prime :=
-  prime_of_lucas fuel jfuel n B P D facs hodd hn3
-    (lt_of_lt_of_le hf (by rw [show (256 : ℕ) = 2 ^ 8 by decide, ← pow_mul]; exact Nat.pow_le_pow_right (by decide) (by omega)))
-    hB3 hdvd hD hgcdD hjac hprod hnd (Or.inr ⟨h3, s₁, s₂, hs⟩) hpow hprimes hwit
-
-private lemma ofDigits_rep (d m : ℕ) : 9 * Nat.ofDigits 10 (List.replicate m d) + d = d * 10 ^ m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    simp only [List.replicate_succ, Nat.ofDigits_cons, pow_succ]
-    calc 9 * (d + 10 * Nat.ofDigits 10 (List.replicate m d)) + d
-        = 10 * (9 * Nat.ofDigits 10 (List.replicate m d) + d) := by ring
-      _ = 10 * (d * 10 ^ m) := by rw [ih]
-      _ = d * (10 ^ m * 10) := by ring
-
-private lemma ofDigits_1e1_eq {n e k t : ℕ} (hk : k + 1 < n)
-    (heq : 9 * t + 1 + 9 * 10 ^ k = 10 ^ n + 9 * e * 10 ^ k) :
-    Nat.ofDigits 10 (List.replicate k 1 ++ e :: List.replicate (n - 1 - k) 1) = t := by
-  have hlen : k + 1 + (n - 1 - k) = n := by omega
-  have hpow : (10 : ℤ) ^ k * 10 * (10 : ℤ) ^ (n - 1 - k) = (10 : ℤ) ^ n := by
-    rw [← pow_succ, ← pow_add, hlen]
-  have hdig : Nat.ofDigits 10 (List.replicate k 1 ++ e :: List.replicate (n - 1 - k) 1) =
-      Nat.ofDigits 10 (List.replicate k 1) + 10 ^ k * (e + 10 * Nat.ofDigits 10 (List.replicate (n - 1 - k) 1)) := by
-    rw [Nat.ofDigits_append, List.length_replicate, Nat.ofDigits_cons]
-  have h1 : (9 : ℤ) * ((Nat.ofDigits 10 (List.replicate k 1 ++ e :: List.replicate (n - 1 - k) 1) : ℕ) : ℤ) + 1 + 9 * (10 : ℤ) ^ k =
-      (10 : ℤ) ^ n + 9 * (e : ℤ) * (10 : ℤ) ^ k := by
-    have hlow' : (9 : ℤ) * ((Nat.ofDigits 10 (List.replicate k 1) : ℕ) : ℤ) + 1 = (10 : ℤ) ^ k := by
-      have h := ofDigits_rep 1 k; rw [one_mul] at h; exact_mod_cast h
-    have hhi' : (9 : ℤ) * ((Nat.ofDigits 10 (List.replicate (n - 1 - k) 1) : ℕ) : ℤ) + 1 = (10 : ℤ) ^ (n - 1 - k) := by
-      have h := ofDigits_rep 1 (n - 1 - k); rw [one_mul] at h; exact_mod_cast h
-    have hdigZ : ((Nat.ofDigits 10 (List.replicate k 1 ++ e :: List.replicate (n - 1 - k) 1) : ℕ) : ℤ) =
-        ((Nat.ofDigits 10 (List.replicate k 1) : ℕ) : ℤ) +
-        (10 : ℤ) ^ k * ((e : ℤ) + 10 * ((Nat.ofDigits 10 (List.replicate (n - 1 - k) 1) : ℕ) : ℤ)) := by
-      exact_mod_cast hdig
-    rw [hdigZ]
-    linear_combination hlow' + (10 : ℤ) ^ k * 10 * hhi' + hpow
-  have heqZ : (9 : ℤ) * (t : ℤ) + 1 + 9 * (10 : ℤ) ^ k = (10 : ℤ) ^ n + 9 * (e : ℤ) * (10 : ℤ) ^ k := by
-    exact_mod_cast heq
-  have heqN : ((Nat.ofDigits 10 (List.replicate k 1 ++ e :: List.replicate (n - 1 - k) 1) : ℕ) : ℤ) = (t : ℤ) := by
-    linarith [h1, heqZ]
-  exact_mod_cast heqN
-
-private lemma ofDigits_1d_eq {n d t : ℕ} (_hn : 1 ≤ n)
-    (heq : 9 * t + d = (9 + d) * 10 ^ (n - 1)) :
-    Nat.ofDigits 10 (List.replicate (n - 1) d ++ [1]) = t := by
-  have h1 : 9 * Nat.ofDigits 10 (List.replicate (n - 1) d ++ [1]) + d = (9 + d) * 10 ^ (n - 1) := by
-    rw [Nat.ofDigits_append, List.length_replicate, Nat.ofDigits_singleton]
-    have hlow := ofDigits_rep d (n - 1)
-    calc 9 * (Nat.ofDigits 10 (List.replicate (n - 1) d) + 10 ^ (n - 1) * 1) + d
-        = (9 * Nat.ofDigits 10 (List.replicate (n - 1) d) + d) + 9 * 10 ^ (n - 1) := by ring
-      _ = d * 10 ^ (n - 1) + 9 * 10 ^ (n - 1) := by rw [hlow]
-      _ = (9 + d) * 10 ^ (n - 1) := by ring
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c7efd8f3e57cd6f861a20bd67e7c66e58bffb7a3/proofs/OeisA38771.conjecture2.R1.H1.R1.H3.lean#L237-L254 (via LTS Wiki)
+theorem le_of_pock_dvd {F p : ℕ} (hp : p.Prime) (h : F ∣ p - 1) : F + 1 ≤ p := by
+  have h2 := hp.two_le
+  have := Nat.le_of_dvd (by omega) h
   omega
 
-private lemma isCand_1e1' {n e k t : ℕ} (hp : t.Prime)
-    (hk : k + 1 < n := by decide) (he : e < 10 := by decide) (he1 : e ≠ 1 := by decide)
-    (heq : 9 * t + 1 + 9 * 10 ^ k = 10 ^ n + 9 * e * 10 ^ k := by norm_num) :
-    IsCandidate n t ∧ t < 2 * 10 ^ (n - 1) :=
-  isCandidate_1e1 hk he he1 (ofDigits_1e1_eq hk heq) hp
+/-- Pocklington: if `N - 1 = F * R` with `N < (F + 1) ^ 2`, `a ^ (N - 1) ≡ 1`, and
+`gcd (a ^ ((N - 1) / q) - 1, N) = 1` for every prime `q ∣ F`, then `N` is prime. -/
+theorem pocklington (N R a : ℕ) (fs : List (ℕ × ℕ)) (hfs : AllPrime fs) (h1 : 1 < N)
+    (hFR : N - 1 = fprod fs * R) (hsq : N < (fprod fs + 1) ^ 2)
+    (ha : a ^ (N - 1) % N = 1)
+    (hg : ∀ p ∈ fs, Nat.gcd (a ^ ((N - 1) / p.1) % N + N - 1) N = 1) : N.Prime := by
+  by_contra hN
+  have hp : N.minFac.Prime := Nat.minFac_prime (by omega)
+  have hsq2 : N.minFac ^ 2 ≤ N := Nat.minFac_sq_le_self (by omega) hN
+  have hFle := le_of_pock_dvd hp
+    (pock_dvd N R a fs hfs h1 hFR ha hg _ hp (Nat.minFac_dvd N))
+  have : (fprod fs + 1) ^ 2 ≤ N.minFac ^ 2 := Nat.pow_le_pow_left hFle 2
+  omega
 
-private lemma isCand_1d' {n d t : ℕ} (hp : t.Prime)
-    (hn : 1 ≤ n := by decide) (hd : d < 10 := by decide)
-    (heq : 9 * t + d = (9 + d) * 10 ^ (n - 1) := by norm_num) :
-    IsCandidate n t ∧ t < 2 * 10 ^ (n - 1) :=
-  isCandidate_1d hn hd (ofDigits_1d_eq hn heq) hp
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c7efd8f3e57cd6f861a20bd67e7c66e58bffb7a3/proofs/OeisA38771.conjecture2.R1.H1.R1.H3.lean#L258-L364 (via LTS Wiki)
+theorem bls (N R a s : ℕ) (fs : List (ℕ × ℕ)) (hfs : AllPrime fs) (h1 : 1 < N)
+    (hFR : N - 1 = fprod fs * R) (hcube : N < fprod fs ^ 3)
+    (ha : a ^ (N - 1) % N = 1)
+    (hg : ∀ p ∈ fs, Nat.gcd (a ^ ((N - 1) / p.1) % N + N - 1) N = 1)
+    (hc1 : 0 < R % fprod fs)
+    (hd : (R % fprod fs) ^ 2 < 4 * (R / fprod fs) ∨
+      (s ^ 2 < (R % fprod fs) ^ 2 - 4 * (R / fprod fs) ∧
+        (R % fprod fs) ^ 2 - 4 * (R / fprod fs) < (s + 1) ^ 2)) : N.Prime := by
+  have hD := pock_dvd N R a fs hfs h1 hFR ha hg
+  set F := fprod fs with hFdef
+  have hF : 0 < F := by
+    rcases Nat.eq_zero_or_pos F with h | h
+    · rw [h, zero_mul] at hFR; omega
+    · exact h
+  by_contra hN
+  have hp : N.minFac.Prime := Nat.minFac_prime (by omega)
+  have hpd : N.minFac ∣ N := Nat.minFac_dvd N
+  generalize N.minFac = p at hp hpd
+  obtain ⟨y, hy⟩ := hpd
+  have hy1 : y ≠ 1 := fun h => hN (by rw [hy, h, mul_one]; exact hp)
+  have hy0 : y ≠ 0 := by rintro rfl; rw [mul_zero] at hy; omega
+  have hq : y.minFac.Prime := Nat.minFac_prime hy1
+  have hqd : y.minFac ∣ y := Nat.minFac_dvd y
+  generalize y.minFac = q at hq hqd
+  obtain ⟨z, hz⟩ := hqd
+  have hqN : q ∣ N := ⟨p * z, by rw [hy, hz]; ring⟩
+  have hp1 := hD p hp ⟨y, hy⟩
+  have hq1 := hD q hq hqN
+  have hpF := le_of_pock_dvd hp hp1
+  have hqF := le_of_pock_dvd hq hq1
+  have hz1 : z = 1 := by
+    by_contra hz1
+    have hz0 : z ≠ 0 := by rintro rfl; rw [mul_zero] at hz; exact hy0 hz
+    have hr : z.minFac.Prime := Nat.minFac_prime hz1
+    have hrz : z.minFac ≤ z := Nat.minFac_le (by omega)
+    have hrd : z.minFac ∣ z := Nat.minFac_dvd z
+    generalize z.minFac = r at hr hrz hrd
+    obtain ⟨t, ht⟩ := hrd
+    have hrN : r ∣ N := ⟨p * q * t, by rw [hy, hz, ht]; ring⟩
+    have hrF := le_of_pock_dvd hr (hD r hr hrN)
+    have h3 : (F + 1) ^ 3 ≤ N := by
+      rw [hy, hz]
+      calc (F + 1) ^ 3 = (F + 1) * ((F + 1) * (F + 1)) := by ring
+        _ ≤ p * (q * z) := Nat.mul_le_mul hpF (Nat.mul_le_mul hqF (le_trans hrF hrz))
+    have : F ^ 3 < (F + 1) ^ 3 := Nat.pow_lt_pow_left (by omega) (by norm_num)
+    omega
+  rw [hz1, mul_one] at hz
+  obtain ⟨u, hu⟩ := hp1
+  obtain ⟨v, hv⟩ := hq1
+  have hpe : p = F * u + 1 := by have := hp.two_le; omega
+  have hqe : q = F * v + 1 := by have := hq.two_le; omega
+  have hNe : N = (F * u + 1) * (F * v + 1) := by rw [hy, hz, hpe, hqe]
+  have hR : R = F * (u * v) + (u + v) := by
+    have h2 : F * R = F * (F * (u * v) + (u + v)) := by
+      rw [← hFR, hNe]
+      have : (F * u + 1) * (F * v + 1) = F * (F * (u * v) + (u + v)) + 1 := by ring
+      omega
+    exact Nat.eq_of_mul_eq_mul_left hF h2
+  have hu1 : 1 ≤ u := by
+    rcases Nat.eq_zero_or_pos u with h | h
+    · rw [h, mul_zero] at hpe; omega
+    · exact h
+  have hv1 : 1 ≤ v := by
+    rcases Nat.eq_zero_or_pos v with h | h
+    · rw [h, mul_zero] at hqe; omega
+    · exact h
+  have huv : u * v < F := by
+    by_contra hc
+    have : F ^ 3 ≤ N := by
+      rw [hNe]
+      calc F ^ 3 = F * F * F := by ring
+        _ ≤ F * F * (u * v) := Nat.mul_le_mul_left _ (by omega)
+        _ = (F * u) * (F * v) := by ring
+        _ ≤ (F * u + 1) * (F * v + 1) := Nat.mul_le_mul (Nat.le_succ _) (Nat.le_succ _)
+    omega
+  have hsum : u + v < F := by
+    obtain ⟨u', rfl⟩ : ∃ u', u = u' + 1 := ⟨u - 1, by omega⟩
+    obtain ⟨v', rfl⟩ : ∃ v', v = v' + 1 := ⟨v - 1, by omega⟩
+    have e : (u' + 1) * (v' + 1) + 1 = u' * v' + (u' + 1 + (v' + 1)) := by ring
+    have h2 : u' + 1 + (v' + 1) ≤ (u' + 1) * (v' + 1) + 1 := by
+      rw [e]; exact Nat.le_add_left _ _
+    rcases Nat.lt_or_ge (u' + 1 + (v' + 1)) F with h | h
+    · exact h
+    · have hEq : u' + 1 + (v' + 1) = F := by omega
+      have : R % F = 0 := by rw [hR, hEq]; simp
+      omega
+  have hc1' : R % F = u + v := by
+    rw [hR, Nat.mul_add_mod]; exact Nat.mod_eq_of_lt hsum
+  have hc2' : R / F = u * v := by
+    rw [hR, Nat.mul_add_div hF, Nat.div_eq_of_lt hsum, add_zero]
+  rw [hc1', hc2'] at hd
+  -- (u + v) ^ 2 - 4 u v is the square of the gap between u and v
+  obtain ⟨m, M, w, hmM, hsq⟩ : ∃ m M w : ℕ, M = m + w ∧
+      (u + v) ^ 2 = 4 * (u * v) + w ^ 2 := by
+    rcases Nat.le_total u v with h | h
+    · obtain ⟨w, rfl⟩ := Nat.exists_eq_add_of_le h
+      exact ⟨u, u + w, w, rfl, by ring⟩
+    · obtain ⟨w, rfl⟩ := Nat.exists_eq_add_of_le h
+      exact ⟨v, v + w, w, rfl, by ring⟩
+  have hsub : (u + v) ^ 2 - 4 * (u * v) = w ^ 2 := by
+    rw [hsq]; exact Nat.add_sub_cancel_left _ _
+  rcases hd with hd | ⟨h1, h2⟩
+  · rw [hsq] at hd; omega
+  · rw [hsub] at h1 h2
+    have := (Nat.pow_lt_pow_iff_left (by norm_num : (2 : ℕ) ≠ 0)).mp h1
+    have := (Nat.pow_lt_pow_iff_left (by norm_num : (2 : ℕ) ≠ 0)).mp h2
+    omega
 
-private theorem p0:Nat.Prime 2:=by norm_num
-private theorem p1:Nat.Prime 3:=by norm_num
-private theorem p2:Nat.Prime 5:=by norm_num
-private theorem p3:Nat.Prime 7:=by norm_num
-private theorem p4:Nat.Prime 11:=by norm_num
-private theorem p5:Nat.Prime 13:=by norm_num
-private theorem p6:Nat.Prime 17:=by norm_num
-private theorem p7:Nat.Prime 19:=by norm_num
-private theorem p8:Nat.Prime 23:=by norm_num
-private theorem p9:Nat.Prime 29:=by norm_num
-private theorem p10:Nat.Prime 31:=by norm_num
-private theorem p11:Nat.Prime 37:=by norm_num
-private theorem p12:Nat.Prime 41:=by norm_num
-private theorem p13:Nat.Prime 43:=by norm_num
-private theorem p14:Nat.Prime 47:=by norm_num
-private theorem p15:Nat.Prime 53:=by norm_num
-private theorem p16:Nat.Prime 59:=by norm_num
-private theorem p17:Nat.Prime 61:=by norm_num
-private theorem p18:Nat.Prime 67:=by norm_num
-private theorem p19:Nat.Prime 71:=by norm_num
-private theorem p20:Nat.Prime 73:=by norm_num
-private theorem p21:Nat.Prime 79:=by norm_num
-private theorem p22:Nat.Prime 83:=by norm_num
-private theorem p23:Nat.Prime 89:=by norm_num
-private theorem p24:Nat.Prime 97:=by norm_num
-private theorem p25:Nat.Prime 101:=by norm_num
-private theorem p26:Nat.Prime 103:=by norm_num
-private theorem p27:Nat.Prime 107:=by norm_num
-private theorem p28:Nat.Prime 109:=by norm_num
-private theorem p29:Nat.Prime 113:=by norm_num
-private theorem p30:Nat.Prime 127:=by norm_num
-private theorem p31:Nat.Prime 131:=by norm_num
-private theorem p32:Nat.Prime 137:=by norm_num
-private theorem p33:Nat.Prime 139:=by norm_num
-private theorem p34:Nat.Prime 149:=by norm_num
-private theorem p35:Nat.Prime 151:=by norm_num
-private theorem p36:Nat.Prime 163:=by norm_num
-private theorem p37:Nat.Prime 167:=by norm_num
-private theorem p38:Nat.Prime 173:=by norm_num
-private theorem p39:Nat.Prime 181:=by norm_num
-private theorem p40:Nat.Prime 191:=by norm_num
-private theorem p41:Nat.Prime 199:=by norm_num
-private theorem p42:Nat.Prime 211:=by norm_num
-private theorem p43:Nat.Prime 223:=by norm_num
-private theorem p44:Nat.Prime 227:=by norm_num
-private theorem p45:Nat.Prime 229:=by norm_num
-private theorem p46:Nat.Prime 233:=by norm_num
-private theorem p47:Nat.Prime 239:=by norm_num
-private theorem p48:Nat.Prime 241:=by norm_num
-private theorem p49:Nat.Prime 257:=by norm_num
-private theorem p50:Nat.Prime 271:=by norm_num
-private theorem p51:Nat.Prime 281:=by norm_num
-private theorem p52:Nat.Prime 283:=by norm_num
-private theorem p53:Nat.Prime 293:=by norm_num
-private theorem p54:Nat.Prime 307:=by norm_num
-private theorem p55:Nat.Prime 311:=by norm_num
-private theorem p56:Nat.Prime 317:=by norm_num
-private theorem p57:Nat.Prime 337:=by norm_num
-private theorem p58:Nat.Prime 347:=by norm_num
-private theorem p59:Nat.Prime 349:=by norm_num
-private theorem p60:Nat.Prime 353:=by norm_num
-private theorem p61:Nat.Prime 367:=by norm_num
-private theorem p62:Nat.Prime 389:=by norm_num
-private theorem p63:Nat.Prime 401:=by norm_num
-private theorem p64:Nat.Prime 419:=by norm_num
-private theorem p65:Nat.Prime 433:=by norm_num
-private theorem p66:Nat.Prime 449:=by norm_num
-private theorem p67:Nat.Prime 461:=by norm_num
-private theorem p68:Nat.Prime 479:=by norm_num
-private theorem p69:Nat.Prime 487:=by norm_num
-private theorem p70:Nat.Prime 491:=by norm_num
-private theorem p71:Nat.Prime 547:=by norm_num
-private theorem p72:Nat.Prime 557:=by norm_num
-private theorem p73:Nat.Prime 571:=by norm_num
-private theorem p74:Nat.Prime 601:=by norm_num
-private theorem p75:Nat.Prime 631:=by norm_num
-private theorem p76:Nat.Prime 641:=by norm_num
-private theorem p77:Nat.Prime 643:=by norm_num
-private theorem p78:Nat.Prime 653:=by norm_num
-private theorem p79:Nat.Prime 659:=by norm_num
-private theorem p80:Nat.Prime 719:=by norm_num
-private theorem p81:Nat.Prime 761:=by norm_num
-private theorem p82:Nat.Prime 773:=by norm_num
-private theorem p83:Nat.Prime 797:=by norm_num
-private theorem p84:Nat.Prime 827:=by norm_num
-private theorem p85:Nat.Prime 829:=by norm_num
-private theorem p86:Nat.Prime 877:=by norm_num
-private theorem p87:Nat.Prime 947:=by norm_num
-private theorem p88:Nat.Prime 1013:=by norm_num
-private theorem p89:Nat.Prime 1021:=by norm_num
-private theorem p90:Nat.Prime 1031:=by norm_num
-private theorem p91:Nat.Prime 1033:=by norm_num
-private theorem p92:Nat.Prime 1039:=by norm_num
-private theorem p93:Nat.Prime 1061:=by norm_num
-private theorem p94:Nat.Prime 1201:=by norm_num
-private theorem p95:Nat.Prime 1259:=by norm_num
-private theorem p96:Nat.Prime 1327:=by norm_num
-private theorem p97:Nat.Prime 1361:=by norm_num
-private theorem p98:Nat.Prime 1399:=by norm_num
-private theorem p99:Nat.Prime 1409:=by norm_num
-private theorem p100:Nat.Prime 1433:=by norm_num
-private theorem p101:Nat.Prime 1447:=by norm_num
-private theorem p102:Nat.Prime 1459:=by norm_num
-private theorem p103:Nat.Prime 1481:=by norm_num
-private theorem p104:Nat.Prime 1543:=by norm_num
-private theorem p105:Nat.Prime 1567:=by norm_num
-private theorem p106:Nat.Prime 1579:=by norm_num
-private theorem p107:Nat.Prime 1627:=by norm_num
-private theorem p108:Nat.Prime 1699:=by norm_num
-private theorem p109:Nat.Prime 1759:=by norm_num
-private theorem p110:Nat.Prime 1879:=by norm_num
-private theorem p111:Nat.Prime 1901:=by norm_num
-private theorem p112:Nat.Prime 1931:=by norm_num
-private theorem p113:Nat.Prime 1933:=by norm_num
-private theorem p114:Nat.Prime 1979:=by norm_num
-private theorem p115:Nat.Prime 1993:=by norm_num
-private theorem p116:Nat.Prime 2083:=by norm_num
-private theorem p117:Nat.Prime 2131:=by norm_num
-private theorem p118:Nat.Prime 2153:=by norm_num
-private theorem p119:Nat.Prime 2251:=by norm_num
-private theorem p120:Nat.Prime 2269:=by norm_num
-private theorem p121:Nat.Prime 2273:=by norm_num
-private theorem p122:Nat.Prime 2281:=by norm_num
-private theorem p123:Nat.Prime 2309:=by norm_num
-private theorem p124:Nat.Prime 2341:=by norm_num
-private theorem p125:Nat.Prime 2381:=by norm_num
-private theorem p126:Nat.Prime 2393:=by norm_num
-private theorem p127:Nat.Prime 2423:=by norm_num
-private theorem p128:Nat.Prime 2459:=by norm_num
-private theorem p129:Nat.Prime 2593:=by norm_num
-private theorem p130:Nat.Prime 2609:=by norm_num
-private theorem p131:Nat.Prime 2689:=by norm_num
-private theorem p132:Nat.Prime 2753:=by norm_num
-private theorem p133:Nat.Prime 2819:=by norm_num
-private theorem p134:Nat.Prime 3041:=by norm_num
-private theorem p135:Nat.Prime 3079:=by norm_num
-private theorem p136:Nat.Prime 3163:=by norm_num
-private theorem p137:Nat.Prime 3169:=by norm_num
-private theorem p138:Nat.Prime 3541:=by norm_num
-private theorem p139:Nat.Prime 3637:=by norm_num
-private theorem p140:Nat.Prime 3881:=by norm_num
-private theorem p141:Nat.Prime 3931:=by norm_num
-private theorem p142:Nat.Prime 4007:=by norm_num
-private theorem p143:Nat.Prime 4049:=by norm_num
-private theorem p144:Nat.Prime 4127:=by norm_num
-private theorem p145:Nat.Prime 4217:=by norm_num
-private theorem p146:Nat.Prime 4421:=by norm_num
-private theorem p147:Nat.Prime 4447:=by norm_num
-private theorem p148:Nat.Prime 4519:=by norm_num
-private theorem p149:Nat.Prime 4649:=by norm_num
-private theorem p150:Nat.Prime 4729:=by norm_num
-private theorem p151:Nat.Prime 4969:=by norm_num
-private theorem p152:Nat.Prime 4973:=by norm_num
-private theorem p153:Nat.Prime 5003:=by norm_num
-private theorem p154:Nat.Prime 5059:=by norm_num
-private theorem p155:Nat.Prime 6211:=by norm_num
-private theorem p156:Nat.Prime 6791:=by norm_num
-private theorem p157:Nat.Prime 7129:=by norm_num
-private theorem p158:Nat.Prime 7151:=by norm_num
-private theorem p159:Nat.Prime 7333:=by norm_num
-private theorem p160:Nat.Prime 7529:=by norm_num
-private theorem p161:Nat.Prime 7537:=by norm_num
-private theorem p162:Nat.Prime 7873:=by norm_num
-private theorem p163:Nat.Prime 7901:=by norm_num
-private theorem p164:Nat.Prime 8069:=by norm_num
-private theorem p165:Nat.Prime 8291:=by norm_num
-private theorem p166:Nat.Prime 8447:=by norm_num
-private theorem p167:Nat.Prime 8837:=by norm_num
-private theorem p168:Nat.Prime 9091:=by norm_num
-private theorem p169:Nat.Prime 9437:=by norm_num
-private theorem p170:Nat.Prime 9901:=by norm_num
-private theorem p171:Nat.Prime 9929:=by norm_num
-private theorem p172:Nat.Prime 12043:=by norm_num
-private theorem p173:Nat.Prime 14197:=by norm_num
-private theorem p174:Nat.Prime 16553:=by norm_num
-private theorem p175:Nat.Prime 17077:=by norm_num
-private theorem p176:Nat.Prime 17837:=by norm_num
-private theorem p177:Nat.Prime 18803:=by norm_num
-private theorem p178:Nat.Prime 19069:=by norm_num
-private theorem p179:Nat.Prime 19373:=by norm_num
-private theorem p180:Nat.Prime 20341:=by norm_num
-private theorem p181:Nat.Prime 22123:=by norm_num
-private theorem p182:Nat.Prime 23623:=by norm_num
-private theorem p183:Nat.Prime 23677:=by norm_num
-private theorem p184:Nat.Prime 23753:=by norm_num
-private theorem p185:Nat.Prime 25919:=by norm_num
-private theorem p186:Nat.Prime 26431:=by norm_num
-private theorem p187:Nat.Prime 26927:=by norm_num
-private theorem p188:Nat.Prime 27031:=by norm_num
-private theorem p189:Nat.Prime 27763:=by norm_num
-private theorem p190:Nat.Prime 27961:=by norm_num
-private theorem p191:Nat.Prime 28123:=by norm_num
-private theorem p192:Nat.Prime 31513:=by norm_num
-private theorem p193:Nat.Prime 40483:=by norm_num
-private theorem p194:Nat.Prime 41597:=by norm_num
-private theorem p195:Nat.Prime 46649:=by norm_num
-private theorem p196:Nat.Prime 46663:=by norm_num
-private theorem p197:Nat.Prime 46681:=by norm_num
-private theorem p198:Nat.Prime 47713:=by norm_num
-private theorem p199:Nat.Prime 47881:=by norm_num
-private theorem p200:Nat.Prime 47933:=by norm_num
-private theorem p201:Nat.Prime 50093:=by norm_num
-private theorem p202:Nat.Prime 50503:=by norm_num
-private theorem p203:Nat.Prime 52579:=by norm_num
-private theorem p204:Nat.Prime 53233:=by norm_num
-private theorem p205:Nat.Prime 55127:=by norm_num
-private theorem p206:Nat.Prime 57397:=by norm_num
-private theorem p207:Nat.Prime 59021:=by norm_num
-private theorem p208:Nat.Prime 61409:=by norm_num
-private theorem p209:Nat.Prime 69247:=by norm_num
-private theorem p210:Nat.Prime 69857:=by norm_num
-private theorem p211:Nat.Prime 70487:=by norm_num
-private theorem p212:Nat.Prime 76099:=by norm_num
-private theorem p213:Nat.Prime 76603:=by norm_num
-private theorem p214:Nat.Prime 79537:=by norm_num
-private theorem p215:Nat.Prime 83617:=by norm_num
-private theorem p216:Nat.Prime 87743:=by norm_num
-private theorem p217:Nat.Prime 89107:=by norm_num
-private theorem p218:Nat.Prime 91841:=by norm_num
-private theorem p219:Nat.Prime 92153:=by norm_num
-private theorem p220:Nat.Prime 100847:=by norm_num
-private theorem p221:Nat.Prime 104047:=by norm_num
-private theorem p222:Nat.Prime 108439:=by norm_num
-private theorem p223:Nat.Prime 115657:=by norm_num
-private theorem p224:Nat.Prime 119813:=by norm_num
-private theorem p225:Nat.Prime 135479:=by norm_num
-private theorem p226:Nat.Prime 140249:=by norm_num
-private theorem p227:Nat.Prime 145433:=by norm_num
-private theorem p228:Nat.Prime 147863:=by norm_num
-private theorem p229:Nat.Prime 158927:=by norm_num
-private theorem p230:Nat.Prime 164363:=by norm_num
-private theorem p231:Nat.Prime 168347:=by norm_num
-private theorem p232:Nat.Prime 172079:=by norm_num
-private theorem p233:Nat.Prime 175403:=by norm_num
-private theorem p234:Nat.Prime 175453:=by norm_num
-private theorem p235:Nat.Prime 175781:=by norm_num
-private theorem p236:Nat.Prime 177949:=by norm_num
-private theorem p237:Nat.Prime 179041:=by norm_num
-private theorem p238:Nat.Prime 181997:=by norm_num
-private theorem p239:Nat.Prime 182839:=by norm_num
-private theorem p240:Nat.Prime 188681:=by norm_num
-private theorem p241:Nat.Prime 188791:=by norm_num
-private theorem p242:Nat.Prime 192887:=by norm_num
-private theorem p243:Nat.Prime 203317:=by norm_num
-private theorem p244:Nat.Prime 207307:=by norm_num
-private theorem p245:Nat.Prime 228181:=by norm_num
-private theorem p246:Nat.Prime 229819:=by norm_num
-private theorem p247:Nat.Prime 232853:=by norm_num
-private theorem p248:Nat.Prime 322351:=by norm_num
-private theorem p249:Nat.Prime 324697:=by norm_num
-private theorem p250:Nat.Prime 333667:=by norm_num
-private theorem p251:Nat.Prime 338687:=by norm_num
-private theorem p252:Nat.Prime 388651:=by norm_num
-private theorem p253:Nat.Prime 435181:=by norm_num
-private theorem p254:Nat.Prime 443263:=by norm_num
-private theorem p255:Nat.Prime 445307:=by norm_num
-private theorem p256:Nat.Prime 446951:=by norm_num
-private theorem p257:Nat.Prime 463973:=by norm_num
-private theorem p258:Nat.Prime 472691:=by norm_num
-private theorem p259:Nat.Prime 481849:=by norm_num
-private theorem p260:Nat.Prime 482093:=by norm_num
-private theorem p261:Nat.Prime 502633:=by norm_num
-private theorem p262:Nat.Prime 536917:=by norm_num
-private theorem p263:Nat.Prime 601319:=by norm_num
-private theorem p264:Nat.Prime 620929:=by norm_num
-private theorem p265:Nat.Prime 682789:=by norm_num
-private theorem p266:Nat.Prime 749431:=by norm_num
-private theorem p267:Nat.Prime 792703:=by norm_num
-private theorem p268:Nat.Prime 851831:=by norm_num
-private theorem p269:Nat.Prime 894449:=by norm_num
-private theorem p270:Nat.Prime 924359:=by norm_num
-private theorem p271:Nat.Prime 941323:=by norm_num
-private theorem p272:Nat.Prime 974923:=by norm_num
-private theorem p273:Nat.Prime 1052719:=pp2 3 1052719 175453 [(175453,1,2)] (mS p234)
-private theorem p274:Nat.Prime 1055489:=pp3 3 1055489 128 51 [(2,7,3)] (mS p0)
-private theorem p275:Nat.Prime 1102249:=pp3 3 1102249 243 161 [(3,5,3)] (mS p1)
-private theorem p276:Nat.Prime 1121993:=pp2 3 1121993 140249 [(140249,1,2)] (mS p226)
-private theorem p277:Nat.Prime 1198651:=pp3 3 1198651 150 38 [(2,1,2),(3,1,3),(5,2,2)] (mC p0 (mC p1 (mS p2)))
-private theorem p278:Nat.Prime 1256777:=pp3 3 1256777 136 127 [(2,3,3),(17,1,2)] (mC p0 (mS p6))
-private theorem p279:Nat.Prime 1298789:=pp2 3 1298789 324697 [(324697,1,2)] (mS p249)
-private theorem p280:Nat.Prime 1447351:=pp3 3 1447351 150 46 [(2,1,3),(3,1,2),(5,2,2)] (mC p0 (mC p1 (mS p2)))
-private theorem p281:Nat.Prime 1505107:=pp2 3 1505107 83617 [(83617,1,2)] (mS p215)
-private theorem p282:Nat.Prime 1803349:=pp2 3 1803349 50093 [(50093,1,2)] (mS p201)
-private theorem p283:Nat.Prime 1903873:=pp3 3 1903873 128 14 [(2,7,5)] (mS p0)
-private theorem p284:Nat.Prime 1953451:=pp3 3 1953451 135 14 [(3,3,2),(5,1,2)] (mC p1 (mS p2))
-private theorem p285:Nat.Prime 1964561:=pp3 3 1964561 208 83 [(2,4,3),(13,1,2)] (mC p0 (mS p5))
-private theorem p286:Nat.Prime 2120203:=pp3 3 2120203 189 65 [(3,3,5),(7,1,2)] (mC p1 (mS p3))
-private theorem p287:Nat.Prime 2138861:=pp3 3 2138861 229 179 [(229,1,2)] (mS p45)
-private theorem p288:Nat.Prime 2422807:=pp2 3 2422807 23753 [(23753,1,2)] (mS p184)
-private theorem p289:Nat.Prime 2700419:=pp2 3 2700419 192887 [(192887,1,2)] (mS p242)
-private theorem p290:Nat.Prime 2771729:=pp3 3 2771729 214 110 [(2,1,3),(107,1,2)] (mC p0 (mS p27))
-private theorem p291:Nat.Prime 2828597:=pp2 3 2828597 41597 [(41597,1,2)] (mS p194)
-private theorem p292:Nat.Prime 3153571:=pp3 3 3153571 210 105 [(2,1,2),(3,1,2),(5,1,2),(7,1,2)] (mC p0 (mC p1 (mC p2 (mS p3))))
-private theorem p293:Nat.Prime 3194377:=pp3 3 3194377 167 87 [(167,1,2)] (mS p37)
-private theorem p294:Nat.Prime 3570817:=pp3 3 3570817 192 164 [(2,6,5),(3,1,2)] (mC p0 (mS p1))
-private theorem p295:Nat.Prime 3575609:=pp2 3 3575609 446951 [(446951,1,2)] (mS p256)
-private theorem p296:Nat.Prime 3586859:=pp3 3 3586859 209 15 [(11,1,2),(19,1,2)] (mC p4 (mS p7))
-private theorem p297:Nat.Prime 3629159:=pp3 3 3629159 194 80 [(2,1,7),(97,1,2)] (mC p0 (mS p24))
-private theorem p298:Nat.Prime 4002577:=pp3 3 4002577 244 53 [(2,2,5),(61,1,2)] (mC p0 (mS p17))
-private theorem p299:Nat.Prime 4891729:=pp3 3 4891729 223 79 [(223,1,2)] (mS p43)
-private theorem p300:Nat.Prime 5143097:=pp2 3 5143097 91841 [(91841,1,2)] (mS p218)
-private theorem p301:Nat.Prime 5262091:=pp2 3 5262091 175403 [(175403,1,2)] (mS p233)
-private theorem p302:Nat.Prime 5283001:=pp3 3 5283001 200 0 [(2,3,7),(5,2,3)] (mC p0 (mS p2))
-private theorem p303:Nat.Prime 5285201:=pp3 3 5285201 200 12 [(2,3,3),(5,2,2)] (mC p0 (mS p2))
-private theorem p304:Nat.Prime 5400839:=pp2 3 5400839 2700419 [(2700419,1,2)] (mS p289)
-private theorem p305:Nat.Prime 5733209:=pp2 3 5733209 55127 [(55127,1,2)] (mS p205)
-private theorem p306:Nat.Prime 6039227:=pp2 3 6039227 158927 [(158927,1,2)] (mS p229)
-private theorem p307:Nat.Prime 6815719:=pp3 3 6815719 378 264 [(2,1,3),(3,3,2),(7,1,2)] (mC p0 (mC p1 (mS p3)))
-private theorem p308:Nat.Prime 7258319:=pp2 3 7258319 3629159 [(3629159,1,2)] (mS p297)
-private theorem p309:Nat.Prime 7394873:=pp2 3 7394873 924359 [(924359,1,2)] (mS p270)
-private theorem p310:Nat.Prime 7495841:=pp3 3 7495841 352 174 [(2,5,3),(11,1,2)] (mC p0 (mS p4))
-private theorem p311:Nat.Prime 7650919:=pp3 3 7650919 198 13 [(2,1,3),(3,2,2),(11,1,2)] (mC p0 (mC p1 (mS p4)))
-private theorem p312:Nat.Prime 7974601:=pp3 3 7974601 200 67 [(2,3,7),(5,2,3)] (mC p0 (mS p2))
-private theorem p313:Nat.Prime 8132503:=pp3 3 8132503 227 185 [(227,1,2)] (mS p44)
-private theorem p314:Nat.Prime 8256449:=pp3 3 8256449 368 355 [(2,4,3),(23,1,2)] (mC p0 (mS p8))
-private theorem p315:Nat.Prime 9211171:=pp3 3 9211171 479 68 [(479,1,2)] (mS p68)
-private theorem p316:Nat.Prime 9327151:=pp3 3 9327151 405 349 [(3,4,3),(5,1,3)] (mC p1 (mS p2))
-private theorem p317:Nat.Prime 9384923:=pp3 3 9384923 1247 43 [(29,1,2),(43,1,2)] (mC p9 (mS p13))
-private theorem p318:Nat.Prime 9868181:=pp2 3 9868181 70487 [(70487,1,2)] (mS p211)
-private theorem p319:Nat.Prime 11466419:=pp2 3 11466419 5733209 [(5733209,1,2)] (mS p305)
-private theorem p320:Nat.Prime 12585557:=pp3 3 12585557 388 232 [(2,2,2),(97,1,2)] (mC p0 (mS p24))
-private theorem p321:Nat.Prime 12652987:=pp3 3 12652987 366 165 [(2,1,2),(3,1,2),(61,1,2)] (mC p0 (mC p1 (mS p17)))
-private theorem p322:Nat.Prime 12882619:=pp3 3 12882619 378 57 [(2,1,2),(3,3,2),(7,1,2)] (mC p0 (mC p1 (mS p3)))
-private theorem p323:Nat.Prime 14383813:=pp2 3 14383813 1198651 [(1198651,1,2)] (mS p277)
-private theorem p324:Nat.Prime 14517749:=pp3 3 14517749 266 38 [(2,1,2),(7,1,2),(19,1,2)] (mC p0 (mC p3 (mS p7)))
-private theorem p325:Nat.Prime 14653127:=pp3 3 14653127 1399 680 [(1399,1,2)] (mS p98)
-private theorem p326:Nat.Prime 15033677:=pp2 3 15033677 536917 [(536917,1,2)] (mS p262)
-private theorem p327:Nat.Prime 18263761:=pp2 4 18263761 76099 [(76099,1,2)] (mS p212)
-private theorem p328:Nat.Prime 18521311:=pp3 4 18521311 307 155 [(307,1,2)] (mS p54)
-private theorem p329:Nat.Prime 19038731:=pp2 4 19038731 1903873 [(1903873,1,2)] (mS p283)
-private theorem p330:Nat.Prime 20194061:=pp3 4 20194061 530 471 [(2,1,2),(5,1,5),(53,1,2)] (mC p0 (mC p2 (mS p15)))
-private theorem p331:Nat.Prime 20488823:=pp3 4 20488823 2273 2194 [(2273,1,2)] (mS p121)
-private theorem p332:Nat.Prime 23185237:=pp3 4 23185237 444 270 [(2,2,2),(3,1,2),(37,1,2)] (mC p0 (mC p1 (mS p11)))
-private theorem p333:Nat.Prime 28766327:=pp2 4 28766327 463973 [(463973,1,2)] (mS p257)
-private theorem p334:Nat.Prime 29078971:=pp3 4 29078971 534 520 [(2,1,2),(3,1,2),(89,1,2)] (mC p0 (mC p1 (mS p23)))
-private theorem p335:Nat.Prime 30373477:=pp3 4 30373477 532 167 [(2,2,2),(7,1,2),(19,1,2)] (mC p0 (mC p3 (mS p7)))
-private theorem p336:Nat.Prime 30941821:=pp3 4 30941821 315 260 [(3,2,2),(5,1,2),(7,1,2)] (mC p1 (mC p2 (mS p3)))
-private theorem p337:Nat.Prime 37043267:=pp3 4 37043267 377 235 [(13,1,3),(29,1,2)] (mC p5 (mS p9))
-private theorem p338:Nat.Prime 37255571:=pp2 4 37255571 338687 [(338687,1,2)] (mS p251)
-private theorem p339:Nat.Prime 42975923:=pp2 4 42975923 1953451 [(1953451,1,2)] (mS p284)
-private theorem p340:Nat.Prime 55225361:=pp3 4 55225361 656 215 [(2,4,3),(41,1,2)] (mC p0 (mS p12))
-private theorem p341:Nat.Prime 55455839:=pp2 4 55455839 894449 [(894449,1,2)] (mS p269)
-private theorem p342:Nat.Prime 57535253:=pp2 4 57535253 14383813 [(14383813,1,2)] (mS p323)
-private theorem p343:Nat.Prime 58066553:=pp2 4 58066553 7258319 [(7258319,1,2)] (mS p308)
-private theorem p344:Nat.Prime 64980527:=pp3 4 64980527 403 12 [(13,1,2),(31,1,2)] (mC p5 (mS p10))
-private theorem p345:Nat.Prime 69638521:=pp3 4 69638521 420 323 [(2,2,11),(3,1,2),(5,1,2),(7,1,2)] (mC p0 (mC p1 (mC p2 (mS p3))))
-private theorem p346:Nat.Prime 71215511:=pp3 4 71215511 433 360 [(433,1,2)] (mS p65)
-private theorem p347:Nat.Prime 72245137:=pp2 4 72245137 1505107 [(1505107,1,2)] (mS p281)
-private theorem p348:Nat.Prime 76175597:=pp2 4 76175597 388651 [(388651,1,2)] (mS p252)
-private theorem p349:Nat.Prime 80753711:=pp3 4 80753711 2269 1554 [(2269,1,2)] (mS p120)
-private theorem p350:Nat.Prime 85084381:=pp2 4 85084381 472691 [(472691,1,2)] (mS p258)
-private theorem p351:Nat.Prime 89793427:=pp3 4 89793427 786 269 [(2,1,2),(3,1,3),(131,1,2)] (mC p0 (mC p1 (mS p31)))
-private theorem p352:Nat.Prime 95695213:=pp2 4 95695213 7974601 [(7974601,1,2)] (mS p312)
-private theorem p353:Nat.Prime 108156173:=pp2 4 108156173 443263 [(443263,1,2)] (mS p254)
-private theorem p354:Nat.Prime 109329257:=pp3 4 109329257 947 860 [(947,1,2)] (mS p87)
-private theorem p355:Nat.Prime 110095507:=pp3 4 110095507 711 558 [(3,2,5),(79,1,2)] (mC p1 (mS p21))
-private theorem p356:Nat.Prime 110911679:=pp2 4 110911679 55455839 [(55455839,1,2)] (mS p341)
-private theorem p357:Nat.Prime 111238681:=pp3 4 111238681 840 546 [(2,3,13),(3,1,2),(5,1,2),(7,1,3)] (mC p0 (mC p1 (mC p2 (mS p3))))
-private theorem p358:Nat.Prime 122932939:=pp2 4 122932939 20488823 [(20488823,1,2)] (mS p331)
-private theorem p359:Nat.Prime 137974667:=pp3 4 137974667 7129 5095 [(7129,1,2)] (mS p157)
-private theorem p360:Nat.Prime 150427999:=pp3 4 150427999 603 425 [(3,2,2),(67,1,2)] (mC p1 (mS p18))
-private theorem p361:Nat.Prime 164669369:=pp3 4 164669369 698 689 [(2,1,3),(349,1,2)] (mC p0 (mS p59))
-private theorem p362:Nat.Prime 166600517:=pp2 4 166600517 682789 [(682789,1,2)] (mS p265)
-private theorem p363:Nat.Prime 168320219:=pp2 4 168320219 7650919 [(7650919,1,2)] (mS p311)
-private theorem p364:Nat.Prime 171619057:=pp3 4 171619057 1008 912 [(2,4,5),(3,2,2),(7,1,2)] (mC p0 (mC p1 (mS p3)))
-private theorem p365:Nat.Prime 191873821:=pp3 4 191873821 690 0 [(2,1,2),(3,1,3),(5,1,2),(23,1,2)] (mC p0 (mC p1 (mC p2 (mS p8))))
-private theorem p366:Nat.Prime 221823359:=pp2 4 221823359 110911679 [(110911679,1,2)] (mS p356)
-private theorem p367:Nat.Prime 233858717:=pp3 4 233858717 1202 1035 [(2,1,2),(601,1,2)] (mC p0 (mS p74))
-private theorem p368:Nat.Prime 249048973:=pp3 4 249048973 639 594 [(3,2,2),(71,1,2)] (mC p1 (mS p19))
-private theorem p369:Nat.Prime 265371653:=pp3 4 265371653 1274 635 [(2,1,2),(7,2,2),(13,1,2)] (mC p0 (mC p3 (mS p5)))
-private theorem p370:Nat.Prime 271075291:=pp3 4 271075291 1259 0 [(1259,1,2)] (mS p95)
-private theorem p371:Nat.Prime 277527949:=pp3 4 277527949 948 766 [(2,2,2),(3,1,2),(79,1,2)] (mC p0 (mC p1 (mS p21)))
-private theorem p372:Nat.Prime 360841073:=pp3 4 360841073 1048 568 [(2,3,3),(131,1,2)] (mC p0 (mS p31))
-private theorem p373:Nat.Prime 369214847:=pp3 4 369214847 1001 476 [(7,1,3),(11,1,2),(13,1,2)] (mC p3 (mC p4 (mS p5)))
-private theorem p374:Nat.Prime 377738401:=pp3 4 377738401 800 166 [(2,5,7),(5,2,3)] (mC p0 (mS p2))
-private theorem p375:Nat.Prime 380774621:=pp2 4 380774621 19038731 [(19038731,1,2)] (mS p329)
-private theorem p376:Nat.Prime 418137887:=pp3 4 418137887 12283 9475 [(71,1,2),(173,1,2)] (mC p19 (mS p38))
-private theorem p377:Nat.Prime 465322271:=pp3 4 465322271 1979 1607 [(1979,1,2)] (mS p114)
-private theorem p378:Nat.Prime 470419627:=pp3 4 470419627 3127 341 [(53,1,2),(59,1,2)] (mC p15 (mS p16))
-private theorem p379:Nat.Prime 544570501:=pp3 4 544570501 1500 35 [(2,2,2),(3,1,2),(5,3,2)] (mC p0 (mC p1 (mS p2)))
-private theorem p380:Nat.Prime 589354193:=pp2 4 589354193 5262091 [(5262091,1,2)] (mS p301)
-private theorem p381:Nat.Prime 639939581:=pp3 4 639939581 1610 1417 [(2,1,2),(5,1,2),(7,1,2),(23,1,2)] (mC p0 (mC p2 (mC p3 (mS p8))))
-private theorem p382:Nat.Prime 655975543:=pp2 4 655975543 109329257 [(109329257,1,2)] (mS p354)
-private theorem p383:Nat.Prime 666778807:=pp2 4 666778807 37043267 [(37043267,1,2)] (mS p337)
-private theorem p384:Nat.Prime 696798637:=pp2 4 696798637 58066553 [(58066553,1,2)] (mS p343)
-private theorem p385:Nat.Prime 773600173:=pp3 4 773600173 996 821 [(2,2,2),(3,1,2),(83,1,5)] (mC p0 (mC p1 (mS p22)))
-private theorem p386:Nat.Prime 822223627:=pp3 4 822223627 3871 3371 [(7,2,2),(79,1,2)] (mC p3 (mS p21))
-private theorem p387:Nat.Prime 864328463:=pp3 4 864328463 11521 5895 [(41,1,2),(281,1,2)] (mC p12 (mS p51))
-private theorem p388:Nat.Prime 1084324513:=pp3 4 1084324513 1104 719 [(2,4,5),(3,1,2),(23,1,2)] (mC p0 (mC p1 (mS p8)))
-private theorem p389:Nat.Prime 1217580811:=pp3 4 1217580811 1310 658 [(2,1,2),(5,1,2),(131,1,2)] (mC p0 (mC p2 (mS p31)))
-private theorem p390:Nat.Prime 1229329391:=pp2 4 1229329391 122932939 [(122932939,1,2)] (mS p358)
-private theorem p391:Nat.Prime 1366463149:=pp2 4 1366463149 2422807 [(2422807,1,2)] (mS p288)
-private theorem p392:Nat.Prime 1429939603:=pp3 4 1429939603 2457 2133 [(3,3,3),(7,1,2),(13,1,2)] (mC p1 (mC p3 (mS p5)))
-private theorem p393:Nat.Prime 1442388091:=pp3 4 1442388091 1430 510 [(2,1,2),(5,1,2),(11,1,2),(13,1,2)] (mC p0 (mC p2 (mC p4 (mS p5))))
-private theorem p394:Nat.Prime 1663187861:=pp2 4 1663187861 4891729 [(4891729,1,2)] (mS p299)
-private theorem p395:Nat.Prime 1728656927:=pp2 4 1728656927 864328463 [(864328463,1,2)] (mS p387)
-private theorem p396:Nat.Prime 1806162979:=pp3 4 1806162979 1866 1344 [(2,1,2),(3,1,3),(311,1,2)] (mC p0 (mC p1 (mS p55)))
-private theorem p397:Nat.Prime 1850671469:=pp3 4 1850671469 1361 134 [(1361,1,2)] (mS p97)
-private theorem p398:Nat.Prime 2152233121:=pp3 4 2152233121 2062 385 [(2,1,7),(1031,1,2)] (mC p0 (mS p90))
-private theorem p399:Nat.Prime 2195062489:=pp3 4 2195062489 1992 359 [(2,3,19),(3,1,5),(83,1,2)] (mC p0 (mC p1 (mS p22)))
-private theorem p400:Nat.Prime 2397284041:=pp3 4 2397284041 2572 1005 [(2,2,7),(643,1,2)] (mC p0 (mS p77))
-private theorem p401:Nat.Prime 2667115229:=pp2 4 2667115229 666778807 [(666778807,1,2)] (mS p383)
-private theorem p402:Nat.Prime 2667508331:=pp3 4 2667508331 3155 3100 [(5,1,2),(631,1,2)] (mC p2 (mS p75))
-private theorem p403:Nat.Prime 2927460383:=pp3 4 2927460383 3311 120 [(7,1,2),(11,1,2),(43,1,2)] (mC p3 (mC p4 (mS p13)))
-private theorem p404:Nat.Prime 3030155147:=pp3 4 3030155147 29149 16506 [(103,1,2),(283,1,2)] (mC p26 (mS p52))
-private theorem p405:Nat.Prime 3430982909:=pp3 4 3430982909 2108 218 [(2,2,2),(17,1,2),(31,1,2)] (mC p0 (mC p6 (mS p10)))
-private theorem p406:Nat.Prime 4321646237:=pp2 5 4321646237 37255571 [(37255571,1,2)] (mS p338)
-private theorem p407:Nat.Prime 4869325001:=pp3 5 4869325001 3125 1933 [(5,5,2)] (mS p2)
-private theorem p408:Nat.Prime 5540397761:=pp3 5 5540397761 2368 91 [(2,6,3),(37,1,3)] (mC p0 (mS p11))
-private theorem p409:Nat.Prime 5677979089:=pp2 5 5677979089 5143097 [(5143097,1,2)] (mS p300)
-private theorem p410:Nat.Prime 5791935967:=pp3 5 5791935967 4969 2867 [(4969,1,2)] (mS p151)
-private theorem p411:Nat.Prime 5854920767:=pp2 5 5854920767 2927460383 [(2927460383,1,2)] (mS p403)
-private theorem p412:Nat.Prime 6595103561:=pp3 5 6595103561 2980 1961 [(2,2,3),(5,1,2),(149,1,2)] (mC p0 (mC p2 (mS p34)))
-private theorem p413:Nat.Prime 6917214349:=pp3 5 6917214349 3564 2040 [(2,2,2),(3,4,2),(11,1,2)] (mC p0 (mC p1 (mS p4)))
-private theorem p414:Nat.Prime 7375976347:=pp2 5 7375976347 1229329391 [(1229329391,1,2)] (mS p390)
-private theorem p415:Nat.Prime 8899478111:=pp3 5 8899478111 2455 1459 [(5,1,2),(491,1,2)] (mC p2 (mS p70))
-private theorem p416:Nat.Prime 9886780061:=pp2 5 9886780061 9327151 [(9327151,1,2)] (mS p316)
-private theorem p417:Nat.Prime 12978867607:=pp2 5 12978867607 14517749 [(14517749,1,2)] (mS p324)
-private theorem p418:Nat.Prime 13096088153:=pp2 5 13096088153 233858717 [(233858717,1,2)] (mS p367)
-private theorem p419:Nat.Prime 14095915133:=pp2 5 14095915133 271075291 [(271075291,1,2)] (mS p370)
-private theorem p420:Nat.Prime 15817203599:=pp3 5 15817203599 2807 1261 [(7,1,3),(401,1,2)] (mC p3 (mS p63))
-private theorem p421:Nat.Prime 16704564781:=pp2 5 16704564781 14653127 [(14653127,1,2)] (mS p325)
-private theorem p422:Nat.Prime 22879033649:=pp2 5 22879033649 1429939603 [(1429939603,1,2)] (mS p392)
-private theorem p423:Nat.Prime 25385185093:=pp3 5 25385185093 3158 1259 [(2,1,2),(1579,1,2)] (mC p0 (mS p106))
-private theorem p424:Nat.Prime 28433993347:=pp3 5 28433993347 6849 1058 [(3,2,2),(761,1,2)] (mC p1 (mS p81))
-private theorem p425:Nat.Prime 31732538003:=pp2 5 31732538003 1442388091 [(1442388091,1,2)] (mS p393)
-private theorem p426:Nat.Prime 38503597589:=pp2 5 38503597589 108156173 [(108156173,1,2)] (mS p353)
-private theorem p427:Nat.Prime 53396868667:=pp2 5 53396868667 8899478111 [(8899478111,1,2)] (mS p415)
-private theorem p428:Nat.Prime 54231622013:=pp2 5 54231622013 171619057 [(171619057,1,2)] (mS p364)
-private theorem p429:Nat.Prime 68279642329:=pp3 5 68279642329 5892 4861 [(2,2,7),(3,1,3),(491,1,2)] (mC p0 (mC p1 (mS p70)))
-private theorem p430:Nat.Prime 111619871749:=pp3 5 111619871749 6804 584 [(2,2,2),(3,5,2),(7,1,2)] (mC p0 (mC p1 (mS p3)))
-private theorem p431:Nat.Prime 184335990737:=pp3 5 184335990737 7792 560 [(2,4,3),(487,1,2)] (mC p0 (mS p69))
-set_option maxRecDepth 16384 in
-private theorem p432:Nat.Prime 205618295339:=pl2 40 5 205618295339 380774621 5 21 [(380774621,1)] (mS p375)
-private theorem p433:Nat.Prime 205887993019:=pp3 5 205887993019 6927 5702 [(3,1,2),(2309,1,2)] (mC p1 (mS p123))
-private theorem p434:Nat.Prime 249947761853:=pp3 5 249947761853 10082 9929 [(2,1,2),(71,2,2)] (mC p0 (mS p19))
-private theorem p435:Nat.Prime 281441357903:=pp3 5 281441357903 17077 1419 [(17077,1,2)] (mS p175)
-private theorem p436:Nat.Prime 329322787163:=pp2 5 329322787163 5677979089 [(5677979089,1,2)] (mS p409)
-private theorem p437:Nat.Prime 365122086851:=pp3 5 365122086851 8254 2584 [(2,1,2),(4127,1,2)] (mC p0 (mS p144))
-private theorem p438:Nat.Prime 479002122821:=pp3 5 479002122821 9860 0 [(2,2,2),(5,1,2),(17,1,2),(29,1,2)] (mC p0 (mC p2 (mC p6 (mS p9))))
-private theorem p439:Nat.Prime 513067543249:=pp2 5 513067543249 822223627 [(822223627,1,2)] (mS p386)
-private theorem p440:Nat.Prime 592796316517:=pp3 5 592796316517 10212 3982 [(2,2,2),(3,1,2),(23,1,2),(37,1,2)] (mC p0 (mC p1 (mC p8 (mS p11))))
-private theorem p441:Nat.Prime 1240531601279:=pp2 6 1240531601279 544570501 [(544570501,1,2)] (mS p379)
-private theorem p442:Nat.Prime 1278599344801:=pp3 6 1278599344801 19672 19283 [(2,3,19),(2459,1,2)] (mC p0 (mS p128))
-private theorem p443:Nat.Prime 1307811963937:=pp2 6 1307811963937 191873821 [(191873821,1,2)] (mS p365)
-private theorem p444:Nat.Prime 1437201889703:=pp3 6 1437201889703 13582 12879 [(2,1,5),(6791,1,2)] (mC p0 (mS p156))
-private theorem p445:Nat.Prime 1742746606151:=pp3 6 1742746606151 16894 2956 [(2,1,11),(8447,1,2)] (mC p0 (mS p166))
-private theorem p446:Nat.Prime 1892765434069:=pp3 6 1892765434069 18747 11048 [(3,2,2),(2083,1,2)] (mC p1 (mS p116))
-private theorem p447:Nat.Prime 2742923134207:=pp3 6 2742923134207 17937 6910 [(3,2,2),(1993,1,2)] (mC p1 (mS p115))
-private theorem p448:Nat.Prime 2985990042883:=pp3 6 2985990042883 15162 15003 [(2,1,2),(3,1,2),(7,1,2),(19,2,2)] (mC p0 (mC p1 (mC p3 (mS p7))))
-private theorem p449:Nat.Prime 3206038237091:=pp3 6 3206038237091 25870 11506 [(2,1,2),(5,1,2),(13,1,2),(199,1,2)] (mC p0 (mC p2 (mC p5 (mS p41))))
-private theorem p450:Nat.Prime 3384129315529:=pp3 6 3384129315529 18408 17851 [(2,3,11),(3,1,2),(13,1,2),(59,1,2)] (mC p0 (mC p1 (mC p5 (mS p16))))
-private theorem p451:Nat.Prime 3465677142061:=pp3 6 3465677142061 29332 4157 [(2,2,2),(7333,1,2)] (mC p0 (mS p159))
-private theorem p452:Nat.Prime 4080110271481:=pp3 6 4080110271481 24840 13566 [(2,3,7),(3,3,3),(5,1,2),(23,1,2)] (mC p0 (mC p1 (mC p2 (mS p8))))
-private theorem p453:Nat.Prime 5407923481981:=pp3 6 5407923481981 29388 19816 [(2,2,2),(3,1,3),(31,1,2),(79,1,2)] (mC p0 (mC p1 (mC p10 (mS p21))))
-private theorem p454:Nat.Prime 5873976237947:=pp2 6 5873976237947 1728656927 [(1728656927,1,2)] (mS p395)
-private theorem p455:Nat.Prime 6307983771751:=pp3 6 6307983771751 27250 24142 [(2,1,3),(5,3,2),(109,1,2)] (mC p0 (mC p2 (mS p28)))
-private theorem p456:Nat.Prime 7780044377491:=pp3 6 7780044377491 30018 3888 [(2,1,2),(3,1,5),(5003,1,2)] (mC p0 (mC p1 (mS p153)))
-private theorem p457:Nat.Prime 8401232099749:=pp3 6 8401232099749 25926 23448 [(2,1,2),(3,1,2),(29,1,2),(149,1,2)] (mC p0 (mC p1 (mC p9 (mS p34))))
-private theorem p458:Nat.Prime 8683115362477:=pp3 6 8683115362477 24844 0 [(2,2,2),(6211,1,2)] (mC p0 (mS p155))
-set_option maxRecDepth 16384 in
-private theorem p459:Nat.Prime 8754429305437:=pl3 48 5 8754429305437 228367 3 5 197625 30742 [(23,1),(9929,1)] (mC p8 (mS p171))
-private theorem p460:Nat.Prime 8814537937571:=pp2 6 8814537937571 28433993347 [(28433993347,1,2)] (mS p424)
-private theorem p461:Nat.Prime 10198838028209:=pp3 6 10198838028209 25072 13858 [(2,4,3),(1567,1,2)] (mC p0 (mS p105))
-private theorem p462:Nat.Prime 10266058889641:=pp3 6 10266058889641 24984 18469 [(2,3,17),(3,2,3),(347,1,2)] (mC p0 (mC p1 (mS p58)))
-private theorem p463:Nat.Prime 10284971305201:=pp3 6 10284971305201 25700 18734 [(2,2,7),(5,2,2),(257,1,2)] (mC p0 (mC p2 (mS p49)))
-private theorem p464:Nat.Prime 10342472900899:=pp3 6 10342472900899 1866299 1809103 [(1061,1,2),(1759,1,2)] (mC p93 (mS p109))
-private theorem p465:Nat.Prime 13993255110397:=pp3 6 13993255110397 32548 0 [(2,2,2),(79,1,2),(103,1,2)] (mC p0 (mC p21 (mS p26)))
-private theorem p466:Nat.Prime 15590082137099:=pp2 6 15590082137099 14095915133 [(14095915133,1,2)] (mS p419)
-private theorem p467:Nat.Prime 18007572227419:=pp3 6 18007572227419 34119 327 [(3,2,2),(17,1,2),(223,1,2)] (mC p1 (mC p6 (mS p43)))
-private theorem p468:Nat.Prime 21618749472959:=pp2 6 21618749472959 6595103561 [(6595103561,1,2)] (mS p412)
-private theorem p469:Nat.Prime 24757495015969:=pp3 6 24757495015969 41184 21861 [(2,5,29),(3,2,3),(11,1,2),(13,1,2)] (mC p0 (mC p1 (mC p4 (mS p5))))
-private theorem p470:Nat.Prime 25094825071697:=pp3 6 25094825071697 46649 40284 [(46649,1,2)] (mS p195)
-private theorem p471:Nat.Prime 27528070869979:=pp3 6 27528070869979 52934 21550 [(2,1,2),(7,1,2),(19,1,2),(199,1,2)] (mC p0 (mC p3 (mC p7 (mS p41))))
-private theorem p472:Nat.Prime 43082132989537:=pp2 6 43082132989537 5540397761 [(5540397761,1,2)] (mS p408)
-private theorem p473:Nat.Prime 48990248775583:=pp3 6 48990248775583 4065707 3918211 [(1699,1,2),(2393,1,2)] (mC p108 (mS p126))
-private theorem p474:Nat.Prime 50047868389261:=pp3 6 50047868389261 53233 18205 [(53233,1,2)] (mS p204)
-private theorem p475:Nat.Prime 63559486885981:=pp3 6 63559486885981 49740 13873 [(2,2,2),(3,1,5),(5,1,7),(829,1,2)] (mC p0 (mC p1 (mC p2 (mS p85))))
-private theorem p476:Nat.Prime 82301144079827:=pp2 6 82301144079827 7375976347 [(7375976347,1,2)] (mS p414)
-private theorem p477:Nat.Prime 85125974270347:=pp2 6 85125974270347 205618295339 [(205618295339,1,2)] (mS p432)
-private theorem p478:Nat.Prime 122644500914321:=pp3 6 122644500914321 51920 29897 [(2,4,3),(5,1,3),(11,1,2),(59,1,2)] (mC p0 (mC p2 (mC p4 (mS p16))))
-private theorem p479:Nat.Prime 149468996529113:=pp2 6 149468996529113 1437201889703 [(1437201889703,1,2)] (mS p444)
-private theorem p480:Nat.Prime 293941492653499:=pp2 7 293941492653499 48990248775583 [(48990248775583,1,2)] (mS p473)
-private theorem p481:Nat.Prime 296610817020641:=pp3 7 296610817020641 120592 28236 [(2,4,3),(7537,1,2)] (mC p0 (mS p161))
-private theorem p482:Nat.Prime 517253561781461:=pp3 7 517253561781461 158020 116092 [(2,2,2),(5,1,2),(7901,1,2)] (mC p0 (mC p2 (mS p163)))
-private theorem p483:Nat.Prime 818270337447469:=pp3 7 818270337447469 144658 23668 [(2,1,2),(151,1,2),(479,1,2)] (mC p0 (mC p35 (mS p68)))
-private theorem p484:Nat.Prime 905792771637977:=pp2 7 905792771637977 592796316517 [(592796316517,1,2)] (mS p440)
-private theorem p485:Nat.Prime 930822561080911:=pp2 7 930822561080911 10342472900899 [(10342472900899,1,2)] (mS p464)
-private theorem p486:Nat.Prime 956960280446321:=pp3 7 956960280446321 116720 5696 [(2,4,3),(5,1,2),(1459,1,2)] (mC p0 (mC p2 (mS p102)))
-private theorem p487:Nat.Prime 963213680585899:=pp2 7 963213680585899 12978867607 [(12978867607,1,2)] (mS p417)
-private theorem p488:Nat.Prime 1819422857688389:=pp3 7 1819422857688389 917603 777115 [(229,1,2),(4007,1,2)] (mC p45 (mS p142))
-private theorem p489:Nat.Prime 1873547303035411:=pp3 7 1873547303035411 133290 76076 [(2,1,2),(3,2,2),(5,1,2),(1481,1,2)] (mC p0 (mC p1 (mC p2 (mS p103))))
-private theorem p490:Nat.Prime 2072557768632097:=pp3 7 2072557768632097 180384 139588 [(2,5,5),(3,1,3),(1879,1,2)] (mC p0 (mC p1 (mS p110)))
-private theorem p491:Nat.Prime 2286358742892451:=pp3 7 2286358742892451 416575 92820 [(5,2,2),(19,1,2),(877,1,2)] (mC p2 (mC p7 (mS p86)))
-private theorem p492:Nat.Prime 2809064106929603:=pp3 7 2809064106929603 256258 166960 [(2,1,2),(17,1,2),(7537,1,2)] (mC p0 (mC p6 (mS p161)))
-private theorem p493:Nat.Prime 3046291895222203:=pp3 7 3046291895222203 242898 135412 [(2,1,2),(3,1,2),(40483,1,2)] (mC p0 (mC p1 (mS p193)))
-private theorem p494:Nat.Prime 3273081349789877:=pp2 7 3273081349789877 818270337447469 [(818270337447469,1,2)] (mS p483)
-private theorem p495:Nat.Prime 3459319798956457:=pp2 7 3459319798956457 68279642329 [(68279642329,1,2)] (mS p429)
-private theorem p496:Nat.Prime 3513244903477697:=pp3 7 3513244903477697 188984 3999 [(2,3,3),(23623,1,2)] (mC p0 (mS p182))
-private theorem p497:Nat.Prime 4484069895873391:=pp2 7 4484069895873391 149468996529113 [(149468996529113,1,2)] (mS p479)
-private theorem p498:Nat.Prime 6206884948160521:=pp3 7 6206884948160521 195240 122570 [(2,3,23),(3,1,2),(5,1,2),(1627,1,2)] (mC p0 (mC p1 (mC p2 (mS p107))))
-private theorem p499:Nat.Prime 8094537060345187:=pp2 7 8094537060345187 122644500914321 [(122644500914321,1,2)] (mS p478)
-private theorem p500:Nat.Prime 8876036651608543:=pp2 7 8876036651608543 1278599344801 [(1278599344801,1,2)] (mS p442)
-private theorem p501:Nat.Prime 10007097321731681:=pp3 7 10007097321731681 338656 17114 [(2,5,3),(19,1,2),(557,1,2)] (mC p0 (mC p7 (mS p72)))
-private theorem p502:Nat.Prime 21665812780243669:=pp3 7 21665812780243669 451772 0 [(2,2,2),(53,1,2),(2131,1,2)] (mC p0 (mC p15 (mS p117)))
-private theorem p503:Nat.Prime 34925132342558683:=pp2 7 34925132342558683 10266058889641 [(10266058889641,1,2)] (mS p462)
-private theorem p504:Nat.Prime 35543921305575281:=pp3 7 35543921305575281 605488 265596 [(2,4,3),(13,1,2),(41,1,2),(71,1,2)] (mC p0 (mC p5 (mC p12 (mS p19))))
-private theorem p505:Nat.Prime 61120051866785381:=pp2 7 61120051866785381 4080110271481 [(4080110271481,1,2)] (mS p452)
-private theorem p506:Nat.Prime 68090219799661289:=pp2 7 68090219799661289 513067543249 [(513067543249,1,2)] (mS p439)
-set_option maxRecDepth 16384 in
-private theorem p507:Nat.Prime 75486051982354207:=pl2 64 5 75486051982354207 329322787163 3 5 [(329322787163,1)] (mS p436)
-private theorem p508:Nat.Prime 79874274562601599:=pp2 8 79874274562601599 43082132989537 [(43082132989537,1,2)] (mS p472)
-private theorem p509:Nat.Prime 89831888335472531:=pp3 8 89831888335472531 890614 413052 [(2,1,2),(445307,1,2)] (mC p0 (mS p255))
-private theorem p510:Nat.Prime 125553957084454949:=pp2 8 125553957084454949 4484069895873391 [(4484069895873391,1,2)] (mS p497)
-set_option maxRecDepth 16384 in
-private theorem p511:Nat.Prime 150972103964708413:=pl2 64 6 150972103964708413 75486051982354207 3 5 [(75486051982354207,1)] (mS p507)
-private theorem p512:Nat.Prime 284351370444602249:=pp2 8 284351370444602249 35543921305575281 [(35543921305575281,1,2)] (mS p504)
-set_option maxRecDepth 16384 in
-private theorem p513:Nat.Prime 298448318683021967:=pl2 64 5 298448318683021967 2072557768632097 3 5 [(2072557768632097,1)] (mS p490)
-private theorem p514:Nat.Prime 312426718902130211:=pp3 8 312426718902130211 907165 157974 [(5,1,2),(7,1,2),(25919,1,2)] (mC p2 (mC p3 (mS p185)))
-private theorem p515:Nat.Prime 889620051181717907:=pp3 8 889620051181717907 5460137 4959194 [(109,1,2),(50093,1,2)] (mC p28 (mS p201))
-private theorem p516:Nat.Prime 973525708476510143:=pp3 8 973525708476510143 7495841 2506895 [(7495841,1,2)] (mS p310)
-private theorem p517:Nat.Prime 2606136985899019987:=pp3 8 2606136985899019987 249048973 4298615 [(249048973,1,2)] (mS p368)
-private theorem p518:Nat.Prime 4251366228194164907:=pp2 8 4251366228194164907 50047868389261 [(50047868389261,1,2)] (mS p474)
-private theorem p519:Nat.Prime 10121152601815297379:=pp3 8 10121152601815297379 2547958 1497362 [(2,1,2),(7,1,2),(181997,1,2)] (mC p0 (mC p3 (mS p238)))
-private theorem p520:Nat.Prime 10837848813329644937:=pp3 8 10837848813329644937 4002577 2433706 [(4002577,1,2)] (mS p298)
-private theorem p521:Nat.Prime 11682308501718121717:=pp2 8 11682308501718121717 973525708476510143 [(973525708476510143,1,2)] (mS p516)
-set_option maxRecDepth 16384 in
-private theorem p522:Nat.Prime 14315098668228392861:=pl2 64 7 14315098668228392861 6307983771751 4 12 [(6307983771751,1)] (mS p455)
-private theorem p523:Nat.Prime 22002833375811970291:=pp2 9 22002833375811970291 34925132342558683 [(34925132342558683,1,2)] (mS p503)
-private theorem p524:Nat.Prime 45246328827330472069:=pp3 9 45246328827330472069 4816842 2253258 [(2,1,2),(3,1,2),(19,1,2),(29,1,2),(31,1,2),(47,1,2)] (mC p0 (mC p1 (mC p7 (mC p9 (mC p10 (mS p14))))))
-private theorem p525:Nat.Prime 159426541786732084129:=pp2 9 159426541786732084129 150972103964708413 [(150972103964708413,1,2)] (mS p511)
-private theorem p526:Nat.Prime 225067576078891825249:=pp3 9 225067576078891825249 10886872 1495841 [(2,3,7),(113,1,2),(12043,1,2)] (mC p0 (mC p29 (mS p172)))
-private theorem p527:Nat.Prime 526878499370466205033:=pp3 9 526878499370466205033 15121464 13974930 [(2,3,5),(3,1,2),(59,2,2),(181,1,2)] (mC p0 (mC p1 (mC p16 (mS p39))))
-private theorem p528:Nat.Prime 839803020408926007169:=pp2 9 839803020408926007169 312426718902130211 [(312426718902130211,1,2)] (mS p514)
-private theorem p529:Nat.Prime 1402587170238604267699:=pp3 9 1402587170238604267699 61874971 4852074 [(2341,1,2),(26431,1,2)] (mC p124 (mS p186))
-private theorem p530:Nat.Prime 1918871877008848053197:=pp3 9 1918871877008848053197 28766327 122712 [(28766327,1,2)] (mS p333)
-private theorem p531:Nat.Prime 3854763234072192907859:=pp3 9 3854763234072192907859 1806162979 1149317902 [(1806162979,1,2)] (mS p396)
-private theorem p532:Nat.Prime 17946113132843479739819:=pp3 10 17946113132843479739819 70839743 66117360 [(13,1,2),(31,1,2),(175781,1,2)] (mC p5 (mC p10 (mS p235)))
-private theorem p533:Nat.Prime 124246414608392617333549:=pp2 10 124246414608392617333549 3046291895222203 [(3046291895222203,1,2)] (mS p493)
-private theorem p534:Nat.Prime 145070341746202739094491:=pp2 10 145070341746202739094491 889620051181717907 [(889620051181717907,1,2)] (mS p515)
-private theorem p535:Nat.Prime 923462874294235835101601:=pp3 10 923462874294235835101601 106903120 83055088 [(2,4,3),(5,1,2),(19,1,2),(53,1,2),(1327,1,2)] (mC p0 (mC p2 (mC p7 (mC p15 (mS p96)))))
-private theorem p536:Nat.Prime 6396996910672569605484503:=pp2 11 6396996910672569605484503 10837848813329644937 [(10837848813329644937,1,2)] (mS p520)
-private theorem p537:Nat.Prime 7038451765841971209916897:=pp3 11 7038451765841971209916897 192411616 111654029 [(2,5,5),(1901,1,2),(3163,1,2)] (mC p0 (mC p111 (mS p136)))
-set_option maxRecDepth 16384 in
-private theorem p538:Nat.Prime 9234628742942358351016009:=pl2 88 7 9234628742942358351016009 923462874294235835101601 9 77 [(923462874294235835101601,1)] (mS p535)
-private theorem p539:Nat.Prime 690131124914168391994478951:=pp3 12 690131124914168391994478951 1126835050 482553726 [(2,1,11),(5,2,3),(11,1,2),(1061,1,2),(1931,1,2)] (mC p0 (mC p2 (mC p4 (mC p93 (mS p112)))))
-private theorem p540:Nat.Prime 3583073560500197069045827511:=pp2 12 3583073560500197069045827511 225067576078891825249 [(225067576078891825249,1,2)] (mS p526)
-set_option maxRecDepth 16384 in
-private theorem p541:Nat.Prime 4595944289896596851584297943:=pl2 96 6 4595944289896596851584297943 526878499370466205033 3 5 [(526878499370466205033,1)] (mS p527)
-private theorem p542:Nat.Prime 9427796247587971102977309317:=pp2 12 9427796247587971102977309317 15758070341030597 [(95695213,1,2),(164669369,1,2)] (mC p352 (mS p361))
-private theorem p543:Nat.Prime 10217855928027057699925889891:=pp3 12 10217855928027057699925889891 26693469889 13579001007 [(9437,1,2),(2828597,1,2)] (mC p169 (mS p291))
-private theorem p544:Nat.Prime 27911661539963995413259449977:=pp2 12 27911661539963995413259449977 17946113132843479739819 [(17946113132843479739819,1,2)] (mS p532)
-private theorem p545:Nat.Prime 30800599172585344819222662749:=pp2 12 30800599172585344819222662749 14315098668228392861 [(14315098668228392861,1,2)] (mS p522)
-private theorem p546:Nat.Prime 1111111111111811111111111111111:=pp2 13 1111111111111811111111111111111 690131124914168391994478951 [(690131124914168391994478951,1,2)] (mS p539)
-private theorem p547:Nat.Prime 3363908718829460984020475727917:=pp3 13 3363908718829460984020475727917 19477300004 7456341368 [(2,2,2),(4869325001,1,2)] (mC p0 (mS p407))
-private theorem p548:Nat.Prime 11111111111111111011111111111111:=pp2 13 11111111111111111011111111111111 7038451765841971209916897 [(7038451765841971209916897,1,2)] (mS p537)
-private theorem p549:Nat.Prime 111111111111111111111111111116111:=pp2 14 111111111111111111111111111116111 3583073560500197069045827511 [(3583073560500197069045827511,1,2)] (mS p540)
-private theorem p550:Nat.Prime 111122223333444455556666777778889:=pp2 14 111122223333444455556666777778889 145070341746202739094491 [(145070341746202739094491,1,2)] (mS p534)
-private theorem p551:Nat.Prime 294067155116724306366418287751117:=pp3 14 294067155116724306366418287751117 88762601734 2201370070 [(2,1,2),(4729,1,2),(9384923,1,2)] (mC p0 (mC p150 (mS p317)))
-private theorem p552:Nat.Prime 1111111111111111111111111111111121:=pp3 14 1111111111111111111111111111111121 136061616560 72669304245 [(2,4,3),(5,1,2),(1543,1,2),(1102249,1,2)] (mC p0 (mC p2 (mC p104 (mS p275))))
-private theorem p553:Nat.Prime 1140591334794913927651253551108901:=pp3 14 1140591334794913927651253551108901 264373607275 184467169840 [(5,2,3),(43,1,2),(233,1,2),(1055489,1,2)] (mC p2 (mC p13 (mC p46 (mS p274))))
-private theorem p554:Nat.Prime 11111111111111111111111119111111111:=pp3 15 11111111111111111111111119111111111 288502764585 81467406402 [(3,1,2),(5,1,2),(7,1,2),(97,1,3),(149,1,2),(151,1,2),(1259,1,2)] (mC p1 (mC p2 (mC p3 (mC p24 (mC p34 (mC p35 (mS p95)))))))
-private theorem p555:Nat.Prime 11708230939000117082308863130780939:=pp2 15 11708230939000117082308863130780939 124246414608392617333549 [(124246414608392617333549,1,2)] (mS p533)
-set_option maxRecDepth 16384 in
-private theorem p556:Nat.Prime 44419654491633331879462988921560823:=pl2 120 6 44419654491633331879462988921560823 4595944289896596851584297943 3 5 [(4595944289896596851584297943,1)] (mS p541)
-private theorem p557:Nat.Prime 67809017202623891853831763723623329:=pp3 15 67809017202623891853831763723623329 804261346790437 646028631648196 [(1256777,1,2),(639939581,1,2)] (mC p278 (mS p381))
-private theorem p558:Nat.Prime 111111111111111111111111111111611111:=pp2 15 111111111111111111111111111111611111 10217855928027057699925889891 [(10217855928027057699925889891,1,2)] (mS p543)
-private theorem p559:Nat.Prime 607396879194834696939272460018100427:=pp2 15 607396879194834696939272460018100427 9427796247587971102977309317 [(9427796247587971102977309317,1,2)] (mS p542)
-set_option maxRecDepth 16384 in
-private theorem p560:Nat.Prime 697116305996553661874499285866643293:=pl2 120 6 697116305996553661874499285866643293 30800599172585344819222662749 3 5 [(30800599172585344819222662749,1)] (mS p545)
-private theorem p561:Nat.Prime 1111111111111111111111111111151111111:=pp3 15 1111111111111111111111111111151111111 1370559705910 400813768688 [(2,1,13),(5,1,2),(41,1,2),(4217,1,2),(792703,1,2)] (mC p0 (mC p2 (mC p12 (mC p145 (mS p267)))))
-private theorem p562:Nat.Prime 2754018578481266576526705313136771027:=pp2 16 2754018578481266576526705313136771027 44419654491633331879462988921560823 [(44419654491633331879462988921560823,1,2)] (mS p556)
-set_option maxRecDepth 16384 in
-private theorem p563:Nat.Prime 2788465223986214647497997143466573171:=pl2 128 6 2788465223986214647497997143466573171 697116305996553661874499285866643293 4 12 [(697116305996553661874499285866643293,1)] (mS p560)
-private theorem p564:Nat.Prime 4525283855361410638832053239292705469:=pp2 16 4525283855361410638832053239292705469 6396996910672569605484503 [(6396996910672569605484503,1,2)] (mS p536)
-private theorem p565:Nat.Prime 11111111111111111111111111110111111111:=pp2 16 11111111111111111111111111110111111111 111122223333444455556666777778889 [(111122223333444455556666777778889,1,2)] (mS p550)
-private theorem p566:Nat.Prime 14613256181392437241067860496807239613:=pp2 16 14613256181392437241067860496807239613 1140591334794913927651253551108901 [(1140591334794913927651253551108901,1,2)] (mS p553)
-set_option maxRecDepth 16384 in
-private theorem p567:Nat.Prime 16353817159842803705786711816006347183:=pl2 128 6 16353817159842803705786711816006347183 3363908718829460984020475727917 3 5 [(3363908718829460984020475727917,1)] (mS p547)
-private theorem p568:Nat.Prime 37897305880524953481084317715853579969:=pp3 16 37897305880524953481084317715853579969 3438610107072 3050190016078 [(2,6,13),(3,1,3),(7,1,2),(23,1,2),(111238681,1,2)] (mC p0 (mC p1 (mC p3 (mC p8 (mS p357)))))
-private theorem p569:Nat.Prime 111111111611111111111111111111111111111:=pp2 16 111111111611111111111111111111111111111 11708230939000117082308863130780939 [(11708230939000117082308863130780939,1,2)] (mS p555)
-private theorem p570:Nat.Prime 146099252234807211809728515447512236543:=pp3 16 146099252234807211809728515447512236543 6923790404322 5356559218089 [(2,1,3),(3,1,2),(11,1,2),(8291,1,2),(12652987,1,2)] (mC p0 (mC p1 (mC p4 (mC p165 (mS p321)))))
-private theorem p571:Nat.Prime 197742422223653877715057836296879240957:=pp2 16 197742422223653877715057836296879240957 27911661539963995413259449977 [(27911661539963995413259449977,1,2)] (mS p544)
-private theorem p572:Nat.Prime 269889763067673875073685892446060236203:=pp3 16 269889763067673875073685892446060236203 6931354284122 6286773905995 [(2,1,2),(3465677142061,1,2)] (mC p0 (mS p451))
-private theorem p573:Nat.Prime 1111211111111111111111111111111111111111:=pp3 17 1111211111111111111111111111111111111111 14844392332370 5690201325251 [(2,1,17),(5,1,2),(41,1,2),(83,1,2),(271,1,2),(571,1,2),(2819,1,2)] (mC p0 (mC p2 (mC p12 (mC p22 (mC p50 (mC p73 (mS p133)))))))
-set_option maxRecDepth 16384 in
-private theorem p574:Nat.Prime 1112059566869310651993496403488431608443:=pl2 136 6 1112059566869310651993496403488431608443 16353817159842803705786711816006347183 3 5 [(16353817159842803705786711816006347183,1)] (mS p567)
-private theorem p575:Nat.Prime 1361733068154613658497856758989419358017:=pp3 17 1361733068154613658497856758989419358017 19406210601632 2264624498382 [(2,5,3),(17,1,2),(172079,1,2),(207307,1,2)] (mC p0 (mC p6 (mC p232 (mS p244))))
-private theorem p576:Nat.Prime 3002467105881175883043839719118127747379:=pp3 17 3002467105881175883043839719118127747379 16802464199498 9383300867024 [(2,1,2),(8401232099749,1,2)] (mC p0 (mS p457))
-private theorem p577:Nat.Prime 3978199468353423240641285754067708954927:=pp3 17 3978199468353423240641285754067708954927 20084626824978 1419818780439 [(2,1,3),(3,1,7),(239,1,2),(76603,1,2),(182839,1,2)] (mC p0 (mC p1 (mC p47 (mC p213 (mS p239)))))
-private theorem p578:Nat.Prime 11111114111111111111111111111111111111111:=pp3 17 11111114111111111111111111111111111111111 36407745127582 13620584165191 [(2,1,11),(19,1,2),(29,1,2),(71,1,2),(465322271,1,2)] (mC p0 (mC p7 (mC p9 (mC p19 (mS p377)))))
-private theorem p579:Nat.Prime 17005848311234233483494973921531614722303:=pp2 17 17005848311234233483494973921531614722303 197742422223653877715057836296879240957 [(197742422223653877715057836296879240957,1,2)] (mS p571)
-private theorem p580:Nat.Prime 60485090425210185689227605395270065928803:=pp2 17 60485090425210185689227605395270065928803 146099252234807211809728515447512236543 [(146099252234807211809728515447512236543,1,2)] (mS p570)
-private theorem p581:Nat.Prime 111111111111111111111101111111111111111111:=pp2 18 111111111111111111111101111111111111111111 607396879194834696939272460018100427 [(607396879194834696939272460018100427,1,2)] (mS p559)
-private theorem p582:Nat.Prime 1578723339562174599063654888116523707257457:=pp3 18 1578723339562174599063654888116523707257457 212814167611664 12188653075313 [(2,4,3),(29,1,2),(2753,1,2),(166600517,1,2)] (mC p0 (mC p9 (mC p132 (mS p362))))
-private theorem p583:Nat.Prime 1777777777777777777777777777777777777777777:=pp3 18 1777777777777777777777777777777777777777777 131364830412816 62789969560707 [(2,4,5),(3,1,3),(7,2,5),(11,1,2),(13,1,2),(37,1,2),(43,1,2),(127,1,2),(1933,1,2)] (mC p0 (mC p1 (mC p3 (mC p4 (mC p5 (mC p11 (mC p13 (mC p30 (mS p113)))))))))
-private theorem p584:Nat.Prime 3306397807335112063293692121019761094745473:=pp3 18 3306397807335112063293692121019761094745473 160402346800704 139064634426404 [(2,6,5),(3,2,3),(61,1,2),(57397,1,2),(79537,1,2)] (mC p0 (mC p1 (mC p17 (mC p206 (mS p214)))))
-private theorem p585:Nat.Prime 11111111111111111111119111111111111111111111:=pp2 18 11111111111111111111119111111111111111111111 37897305880524953481084317715853579969 [(37897305880524953481084317715853579969,1,2)] (mS p568)
-private theorem p586:Nat.Prime 11764208477996555504167413188166153284951479:=pp2 18 11764208477996555504167413188166153284951479 4525283855361410638832053239292705469 [(4525283855361410638832053239292705469,1,2)] (mS p564)
-private theorem p587:Nat.Prime 86490459650305619916675000534956536689383533:=pp3 19 86490459650305619916675000534956536689383533 504692017930476 382777866284411 [(2,2,2),(3,3,2),(27763,1,2),(168320219,1,2)] (mC p0 (mC p1 (mC p189 (mS p363))))
-private theorem p588:Nat.Prime 111111111151111111111111111111111111111111111:=pp2 19 111111111151111111111111111111111111111111111 3978199468353423240641285754067708954927 [(3978199468353423240641285754067708954927,1,2)] (mS p577)
-private theorem p589:Nat.Prime 376822833353493354917745227821432703021813897:=pp3 19 376822833353493354917745227821432703021813897 1169408824185004 364451044386740 [(2,2,3),(13,1,2),(29,1,2),(37,1,2),(83,1,2),(167,1,2),(1201,1,2),(1259,1,2)] (mC p0 (mC p5 (mC p9 (mC p11 (mC p22 (mC p37 (mC p94 (mS p95))))))))
-private theorem p590:Nat.Prime 483091787439613526570070048309178743961352657:=pp3 19 483091787439613526570070048309178743961352657 822310368633808 807905251120815 [(2,4,3),(7529,1,2),(59021,1,2),(115657,1,2)] (mC p0 (mC p160 (mC p207 (mS p223))))
-private theorem p591:Nat.Prime 695908959249525600673501315060062106691004239:=pp2 19 695908959249525600673501315060062106691004239 67809017202623891853831763723623329 [(67809017202623891853831763723623329,1,2)] (mS p557)
-private theorem p592:Nat.Prime 1111111111111111111111111111111111111112111111:=pp2 19 1111111111111111111111111111111111111112111111 60485090425210185689227605395270065928803 [(60485090425210185689227605395270065928803,1,2)] (mS p580)
-set_option maxRecDepth 16384 in
-private theorem p593:Nat.Prime 5732453169762131753087586881836470495746995939:=pl2 160 6 5732453169762131753087586881836470495746995939 269889763067673875073685892446060236203 4 12 [(269889763067673875073685892446060236203,1)] (mS p572)
-private theorem p594:Nat.Prime 11111111111111111131111111111111111111111111111:=pp2 20 11111111111111111131111111111111111111111111111 17005848311234233483494973921531614722303 [(17005848311234233483494973921531614722303,1,2)] (mS p579)
-private theorem p595:Nat.Prime 56151850237057439703772802211922697042787461171:=pp3 20 56151850237057439703772802211922697042787461171 4839304921206470 676455172381503 [(2,1,2),(5,1,2),(11,1,2),(13,1,2),(3384129315529,1,2)] (mC p0 (mC p2 (mC p4 (mC p5 (mS p450)))))
-private theorem p596:Nat.Prime 111111111111111111111116111111111111111111111111:=pp2 20 111111111111111111111116111111111111111111111111 483091787439613526570070048309178743961352657 [(483091787439613526570070048309178743961352657,1,2)] (mS p590)
-private theorem p597:Nat.Prime 327811993537384908128843696161777892798447973461:=pp2 20 327811993537384908128843696161777892798447973461 2754018578481266576526705313136771027 [(2754018578481266576526705313136771027,1,2)] (mS p562)
-set_option maxRecDepth 16384 in
-private theorem p598:Nat.Prime 609439568633312576406715218839549365553300044997:=pl2 160 5 609439568633312576406715218839549365553300044997 2788465223986214647497997143466573171 3 5 [(2788465223986214647497997143466573171,1)] (mS p563)
-private theorem p599:Nat.Prime 878943174372315594104903153415086639427991571701:=pp3 20 878943174372315594104903153415086639427991571701 18234542261201700 8394622139643300 [(2,2,2),(3,1,3),(5,2,2),(7,1,3),(8683115362477,1,2)] (mC p0 (mC p1 (mC p2 (mC p3 (mS p458)))))
-private theorem p600:Nat.Prime 1111181111111111111111111111111111111111111111111:=pp2 20 1111181111111111111111111111111111111111111111111 3306397807335112063293692121019761094745473 [(3306397807335112063293692121019761094745473,1,2)] (mS p584)
-private theorem p601:Nat.Prime 1493683930898619467202736305902809737736040743771:=pp2 21 1493683930898619467202736305902809737736040743771 14613256181392437241067860496807239613 [(14613256181392437241067860496807239613,1,2)] (mS p566)
-private theorem p602:Nat.Prime 2481806154844552740308464830211332403178848350361:=pp2 21 2481806154844552740308464830211332403178848350361 1112059566869310651993496403488431608443 [(1112059566869310651993496403488431608443,1,2)] (mS p574)
-private theorem p603:Nat.Prime 3703703703703703703703703703703703703727037037037:=pp2 21 3703703703703703703703703703703703703727037037037 294067155116724306366418287751117 [(294067155116724306366418287751117,1,2)] (mS p551)
-private theorem p604:Nat.Prime 11111111111111111111111111111111111111111111191111:=pp3 21 11111111111111111111111111111111111111111111191111 37926533849475054 35697392105340042 [(2,1,3),(3,1,5),(7,2,2),(4049,1,2),(177949,1,2),(179041,1,2)] (mC p0 (mC p1 (mC p3 (mC p143 (mC p236 (mS p237))))))
-private theorem p605:Nat.Prime 12223455567779000122234445666788901112333455567779:=pp3 21 12223455567779000122234445666788901112333455567779 39055562441684698 23963228901761714 [(2,1,2),(7,1,2),(13,1,2),(37,1,2),(2593,1,2),(46663,1,2),(47933,1,2)] (mC p0 (mC p3 (mC p5 (mC p11 (mC p129 (mC p196 (mS p200)))))))
-set_option maxRecDepth 16384 in
-private theorem p606:Nat.Prime 12537893972754594862843055261610818626933197048499:=pl3 168 6 12537893972754594862843055261610818626933197048499 81827033744746925 4 12 54198627974165670 27628405770581255 [(5,2),(3273081349789877,1)] (mC p2 (mS p494))
-private theorem p607:Nat.Prime 96654516555291430475663114216784666354695848097219:=pp2 21 96654516555291430475663114216784666354695848097219 3002467105881175883043839719118127747379 [(3002467105881175883043839719118127747379,1,2)] (mS p576)
-private theorem p608:Nat.Prime 111111111111111111111111111111111111111811111111111:=pp2 21 111111111111111111111111111111111111111811111111111 3703703703703703703703703703703703703727037037037 [(3703703703703703703703703703703703703727037037037,1,2)] (mS p603)
-private theorem p609:Nat.Prime 193309033110582860951326228433569332709391696194439:=pp2 21 193309033110582860951326228433569332709391696194439 96654516555291430475663114216784666354695848097219 [(96654516555291430475663114216784666354695848097219,1,2)] (mS p607)
-private theorem p610:Nat.Prime 883634418819204996287936527008973898331443667460171:=pp3 22 883634418819204996287936527008973898331443667460171 433557909483701633 34923710861328849 [(188681,1,2),(232853,1,2),(9868181,1,2)] (mC p240 (mC p247 (mS p318)))
-private theorem p611:Nat.Prime 1111111111111111111111111111111111111111211111111111:=pp2 22 1111111111111111111111111111111111111111211111111111 376822833353493354917745227821432703021813897 [(376822833353493354917745227821432703021813897,1,2)] (mS p589)
-set_option maxRecDepth 16384 in
-private theorem p612:Nat.Prime 3034247554851610123463532895794836317515800844127669:=pl3 176 8 3034247554851610123463532895794836317515800844127669 403701866422777823 6 32 338385094778233562 65316771644544261 [(137,1),(659,1),(104047,1),(42975923,1)] (mC p32 (mC p79 (mC p221 (mS p339))))
-private theorem p613:Nat.Prime 5215173367123362969492336512856633783552414155035177:=pp2 22 5215173367123362969492336512856633783552414155035177 86490459650305619916675000534956536689383533 [(86490459650305619916675000534956536689383533,1,2)] (mS p587)
-private theorem p614:Nat.Prime 11111111111111111114111111111111111111111111111111111:=pp2 22 11111111111111111114111111111111111111111111111111111 1361733068154613658497856758989419358017 [(1361733068154613658497856758989419358017,1,2)] (mS p575)
-private theorem p615:Nat.Prime 25178494755558738117292658180053581347685478199917903:=pp3 22 25178494755558738117292658180053581347685478199917903 24008858944690932256381 16615311415723375095350 [(377738401,1,2),(63559486885981,1,2)] (mC p374 (mS p475))
-private theorem p616:Nat.Prime 111111211111111111111111111111111111111111111111111111:=pp2 23 111111211111111111111111111111111111111111111111111111 12223455567779000122234445666788901112333455567779 [(12223455567779000122234445666788901112333455567779,1,2)] (mS p605)
-private theorem p617:Nat.Prime 169659382797264295376446308921812166214250674188049447:=pp3 23 169659382797264295376446308921812166214250674188049447 1749562360586844347 863271702086132123 [(655975543,1,2),(2667115229,1,2)] (mC p382 (mS p401))
-set_option maxRecDepth 16384 in
-private theorem p618:Nat.Prime 1302180597589168924403975912363935287034572933634435517:=pl3 184 5 1302180597589168924403975912363935287034572933634435517 174774279591146449699 3 5 25318486619364225923 149455792971782223776 [(16553,1),(1803349,1),(5854920767,1)] (mC p174 (mC p282 (mS p411)))
-private theorem p619:Nat.Prime 1777777777777777777777777777777777777777777777777777777:=pp3 23 1777777777777777777777777777777777777777777777777777777 1777777777777777776 222222222222222219 [(2,4,5),(3,2,2),(7,1,2),(11,1,2),(13,1,2),(19,1,2),(37,1,2),(52579,1,2),(333667,1,2)] (mC p0 (mC p1 (mC p3 (mC p4 (mC p5 (mC p7 (mC p11 (mC p203 (mS p250)))))))))
-private theorem p620:Nat.Prime 11111111111111111111111111111111111111111111111111111141:=pp3 23 11111111111111111111111111111111111111111111111111111141 4353517822464278060 2039673132588196058 [(2,2,2),(5,1,2),(29,1,2),(31,1,2),(347,1,2),(1447,1,2),(4447,1,2),(108439,1,2)] (mC p0 (mC p2 (mC p9 (mC p10 (mC p58 (mC p101 (mC p147 (mS p222))))))))
-private theorem p621:Nat.Prime 16793118769870828260894744078083362291911658900479215041:=pp3 23 16793118769870828260894744078083362291911658900479215041 11682308501718121717 245840183901450999 [(11682308501718121717,1,2)] (mS p521)
-private theorem p622:Nat.Prime 30586224633335281520502466523154931520385428689471655089:=pp3 24 30586224633335281520502466523154931520385428689471655089 3925046227419233948 88923811913215691 [(2,2,7),(653,1,2),(3194377,1,2),(470419627,1,2)] (mC p0 (mC p78 (mC p293 (mS p378))))
-private theorem p623:Nat.Prime 106779347345625105024471150845003078925334221609898517309:=pp3 24 106779347345625105024471150845003078925334221609898517309 356476391645200596227 347593416750346907604 [(7873,1,2),(64980527,1,2),(696798637,1,2)] (mC p162 (mC p344 (mS p384)))
-private theorem p624:Nat.Prime 111111111111111111111111111111111111111111111611111111111:=pp3 24 111111111111111111111111111111111111111111111611111111111 6123176284745855530 157008941086073469 [(2,1,17),(5,1,3),(13,1,2),(719,1,2),(3586859,1,2),(18263761,1,2)] (mC p0 (mC p2 (mC p5 (mC p80 (mC p296 (mS p327))))))
-private theorem p625:Nat.Prime 141057829337235557124118617912566997179266586743300564189:=pp3 24 141057829337235557124118617912566997179266586743300564189 5722249139559799254 938518353230609292 [(2,1,2),(3,4,3),(73,1,2),(163,1,2),(941323,1,2),(3153571,1,2)] (mC p0 (mC p1 (mC p20 (mC p36 (mC p271 (mS p292))))))
-private theorem p626:Nat.Prime 155149990487446570674182921423902054435627566174628116349:=pp3 24 155149990487446570674182921423902054435627566174628116349 5569646843429835516 1788324273103919807 [(2,2,2),(3,2,11),(7,1,2),(53,1,2),(61,1,2),(8837,1,2),(773600173,1,2)] (mC p0 (mC p1 (mC p3 (mC p15 (mC p17 (mC p167 (mS p385)))))))
-private theorem p627:Nat.Prime 190769089392673116402629679986914969248961194664998634651:=pp3 24 190769089392673116402629679986914969248961194664998634651 11210976777053836466 238958292657878300 [(2,1,2),(281,1,2),(31513,1,2),(601319,1,2),(1052719,1,2)] (mC p0 (mC p51 (mC p192 (mC p263 (mS p273)))))
-private theorem p628:Nat.Prime 1111111112111111111111111111111111111111111111111111111111:=pp2 24 1111111112111111111111111111111111111111111111111111111111 3034247554851610123463532895794836317515800844127669 [(3034247554851610123463532895794836317515800844127669,1,2)] (mS p612)
-set_option maxRecDepth 16384 in
-private theorem p629:Nat.Prime 7582358927382429234274926621212719646134495754498168780291:=pl2 200 7 7582358927382429234274926621212719646134495754498168780291 193309033110582860951326228433569332709391696194439 5 21 [(193309033110582860951326228433569332709391696194439,1)] (mS p609)
-private theorem p630:Nat.Prime 11111111111111911111111111111111111111111111111111111111111:=pp2 25 11111111111111911111111111111111111111111111111111111111111 1578723339562174599063654888116523707257457 [(1578723339562174599063654888116523707257457,1,2)] (mS p582)
-private theorem p631:Nat.Prime 13692965486663292535681779707172828395644074100920011028617:=pp3 25 13692965486663292535681779707172828395644074100920011028617 150405957317721955607 117947970897778442077 [(18803,1,2),(69247,1,2),(229819,1,2),(502633,1,2)] (mC p177 (mC p209 (mC p246 (mS p261))))
-set_option maxRecDepth 16384 in
-private theorem p632:Nat.Prime 23273828905906120201120820958403626248373265749129833427421:=pl2 200 8 23273828905906120201120820958403626248373265749129833427421 190769089392673116402629679986914969248961194664998634651 6 32 [(190769089392673116402629679986914969248961194664998634651,1)] (mS p627)
-private theorem p633:Nat.Prime 77720914450272682880121666827010766010004272447055301642841:=pp2 25 77720914450272682880121666827010766010004272447055301642841 56151850237057439703772802211922697042787461171 [(56151850237057439703772802211922697042787461171,1,2)] (mS p595)
-private theorem p634:Nat.Prime 111111511111111111111111111111111111111111111111111111111111:=pp2 25 111111511111111111111111111111111111111111111111111111111111 5215173367123362969492336512856633783552414155035177 [(5215173367123362969492336512856633783552414155035177,1,2)] (mS p613)
-private theorem p635:Nat.Prime 169074740474760669232073225692503063034875384385491903245309:=pp2 25 169074740474760669232073225692503063034875384385491903245309 883634418819204996287936527008973898331443667460171 [(883634418819204996287936527008973898331443667460171,1,2)] (mS p610)
-private theorem p636:Nat.Prime 192719304002324321033338137942534857223393697359378105434653:=pp2 25 192719304002324321033338137942534857223393697359378105434653 327811993537384908128843696161777892798447973461 [(327811993537384908128843696161777892798447973461,1,2)] (mS p597)
-private theorem p637:Nat.Prime 1111111111111111111111111111111111111117111111111111111111111:=pp2 25 1111111111111111111111111111111111111117111111111111111111111 25178494755558738117292658180053581347685478199917903 [(25178494755558738117292658180053581347685478199917903,1,2)] (mS p615)
-private theorem p638:Nat.Prime 1124922988730611827175433713913575307967358797313576015912151:=pp3 25 1124922988730611827175433713913575307967358797313576015912151 2535325933614994050107 1708344808441625949713 [(100847,1,2),(23185237,1,2),(1084324513,1,2)] (mC p220 (mC p332 (mS p388)))
-private theorem p639:Nat.Prime 6574621959237343852728468113083497698882314266929651580539119:=pp2 26 6574621959237343852728468113083497698882314266929651580539119 11764208477996555504167413188166153284951479 [(11764208477996555504167413188166153284951479,1,2)] (mS p586)
-private theorem p640:Nat.Prime 9776937168961169760702105480368474798336970821442473378783711:=pp3 26 9776937168961169760702105480368474798336970821442473378783711 202663484388328008021169 12141114205593730189116 [(8132503,1,2),(89793427,1,2),(277527949,1,2)] (mC p313 (mC p351 (mS p371)))
-private theorem p641:Nat.Prime 11111111111111111111011111111111111111111111111111111111111111:=pp3 26 11111111111111111111011111111111111111111111111111111111111111 333333333333333333330 33333333333333333331 [(2,1,3),(3,1,2),(5,1,5),(11,1,2),(41,1,2),(101,1,2),(271,1,2),(3541,1,2),(9091,1,2),(27961,1,2)] (mC p0 (mC p1 (mC p2 (mC p4 (mC p12 (mC p25 (mC p50 (mC p138 (mC p168 (mS p190))))))))))
-private theorem p642:Nat.Prime 111111111111111111111111111111111111111111111111131111111111111:=pp2 26 111111111111111111111111111111111111111111111111131111111111111 1493683930898619467202736305902809737736040743771 [(1493683930898619467202736305902809737736040743771,1,2)] (mS p601)
-set_option maxRecDepth 16384 in
-private theorem p643:Nat.Prime 659859597140250319942177515812659611393878830519329037334240191:=pl2 216 6 659859597140250319942177515812659611393878830519329037334240191 23273828905906120201120820958403626248373265749129833427421 4 12 [(23273828905906120201120820958403626248373265749129833427421,1)] (mS p632)
-private theorem p644:Nat.Prime 1111111111111111111111111112111111111111111111111111111111111111:=pp2 27 1111111111111111111111111112111111111111111111111111111111111111 141057829337235557124118617912566997179266586743300564189 [(141057829337235557124118617912566997179266586743300564189,1,2)] (mS p625)
-private theorem p645:Nat.Prime 11111111111111111111111111111111111111111111111111111171111111111:=pp2 27 11111111111111111111111111111111111111111111111111111171111111111 6574621959237343852728468113083497698882314266929651580539119 [(6574621959237343852728468113083497698882314266929651580539119,1,2)] (mS p639)
-private theorem p646:Nat.Prime 15173370945291664898766334310604027345454665705239187807141266771:=pp2 27 15173370945291664898766334310604027345454665705239187807141266771 695908959249525600673501315060062106691004239 [(695908959249525600673501315060062106691004239,1,2)] (mS p591)
-set_option maxRecDepth 16384 in
-private theorem p647:Nat.Prime 27714103079890513437571455664131703678542910881811819568038088021:=pl2 216 7 27714103079890513437571455664131703678542910881811819568038088021 659859597140250319942177515812659611393878830519329037334240191 4 12 [(659859597140250319942177515812659611393878830519329037334240191,1)] (mS p643)
-private theorem p648:Nat.Prime 115111111111111111111111111111111111111111111111111111111111111111:=pp3 28 115111111111111111111111111111111111111111111111111111111111111111 7598153663803026179490 4620249403296898990528 [(2,1,3),(3,1,2),(5,1,2),(47,1,2),(367,1,2),(1021,1,2),(188791,1,2),(76175597,1,2)] (mC p0 (mC p1 (mC p2 (mC p14 (mC p61 (mC p89 (mC p241 (mS p348))))))))
-set_option maxRecDepth 16384 in
-private theorem p649:Nat.Prime 163336382056253826539779455962237323219599807689691305431946381911:=pl2 224 6 163336382056253826539779455962237323219599807689691305431946381911 169659382797264295376446308921812166214250674188049447 4 12 [(169659382797264295376446308921812166214250674188049447,1)] (mS p617)
-private theorem p650:Nat.Prime 1111111111111111111111111111111111111111111141111111111111111111111:=pp3 28 1111111111111111111111111111111111111111111141111111111111111111111 13470309727444902522079 4155619238583543163582 [(293,1,2),(228181,1,2),(481849,1,2),(418137887,1,2)] (mC p53 (mC p245 (mC p259 (mS p376))))
-private theorem p651:Nat.Prime 1634258156185278223768139143047592048975520766457947459061013962777:=pp2 28 1634258156185278223768139143047592048975520766457947459061013962777 192719304002324321033338137942534857223393697359378105434653 [(192719304002324321033338137942534857223393697359378105434653,1,2)] (mS p636)
-set_option maxRecDepth 16384 in
-private theorem p652:Nat.Prime 2652908274702858665250288091073085100294411668340260343795571983753:=pl2 224 6 2652908274702858665250288091073085100294411668340260343795571983753 30586224633335281520502466523154931520385428689471655089 3 5 [(30586224633335281520502466523154931520385428689471655089,1)] (mS p622)
-private theorem p653:Nat.Prime 4333889036197672869199798073027335059950409078375049857006226257361:=pp2 28 4333889036197672869199798073027335059950409078375049857006226257361 2481806154844552740308464830211332403178848350361 [(2481806154844552740308464830211332403178848350361,1,2)] (mS p602)
-private theorem p654:Nat.Prime 11111101111111111111111111111111111111111111111111111111111111111111:=pp3 28 11111101111111111111111111111111111111111111111111111111111111111111 34326348293859171002310 10417386705047607096779 [(2,1,3),(3,1,2),(5,1,3),(11,1,2),(13,1,2),(47881,1,2),(5400839,1,2),(30941821,1,2)] (mC p0 (mC p1 (mC p2 (mC p4 (mC p5 (mC p199 (mC p304 (mS p336))))))))
-private theorem p655:Nat.Prime 14657476333151748292208278944043490415709207071261055421698463700787:=pp2 28 14657476333151748292208278944043490415709207071261055421698463700787 15173370945291664898766334310604027345454665705239187807141266771 [(15173370945291664898766334310604027345454665705239187807141266771,1,2)] (mS p646)
-private theorem p656:Nat.Prime 26003334217186037215198788438164010359702454470250299142037357544167:=pp2 28 26003334217186037215198788438164010359702454470250299142037357544167 4333889036197672869199798073027335059950409078375049857006226257361 [(4333889036197672869199798073027335059950409078375049857006226257361,1,2)] (mS p653)
-private theorem p657:Nat.Prime 33286384174275882928249700640519936595455045329117504329203702942391:=pp2 29 33286384174275882928249700640519936595455045329117504329203702942391 5732453169762131753087586881836470495746995939 [(5732453169762131753087586881836470495746995939,1,2)] (mS p593)
-set_option maxRecDepth 16384 in
-private theorem p658:Nat.Prime 131111111111111111111111111111111111111111111111111111111111111111111:=pl2 232 9 131111111111111111111111111111111111111111111111111111111111111111111 155149990487446570674182921423902054435627566174628116349 21 437 [(155149990487446570674182921423902054435627566174628116349,1)] (mS p626)
-private theorem p659:Nat.Prime 192538404745823268880760867787790338489388829346093904309821896273263:=pp3 29 192538404745823268880760867787790338489388829346093904309821896273263 355525896848683857334387 258256101701488823536051 [(3079,1,2),(50503,1,2),(2286358742892451,1,2)] (mC p135 (mC p202 (mS p491)))
-private theorem p660:Nat.Prime 1111111111111111111111111111111111115111111111111111111111111111111111:=pp3 29 1111111111111111111111111111111111115111111111111111111111111111111111 2028612279581515554519011 1763714734281894847328283 [(2251,1,2),(435181,1,2),(29078971,1,2),(71215511,1,2)] (mC p119 (mC p253 (mC p334 (mS p346))))
-private theorem p661:Nat.Prime 1143631773353397629978538576103772602670867217476849098620248858168239:=pp2 29 1143631773353397629978538576103772602670867217476849098620248858168239 16793118769870828260894744078083362291911658900479215041 [(16793118769870828260894744078083362291911658900479215041,1,2)] (mS p621)
-private theorem p662:Nat.Prime 11111111111111111111111111111111111111111111111111111111111119111111111:=pp3 30 11111111111111111111111111111111111111111111111111111111111119111111111 387403674631855113143730 74530080088665048838395 [(2,1,3),(3,1,2),(5,1,2),(7,1,2),(13,1,2),(29,2,2),(191,1,2),(337,1,2),(2153,1,2),(1217580811,1,2)] (mC p0 (mC p1 (mC p2 (mC p3 (mC p5 (mC p9 (mC p40 (mC p57 (mC p118 (mS p389))))))))))
-set_option maxRecDepth 16384 in
-private theorem p663:Nat.Prime 24963124063216630641592119340018204685244344610345963328061687611977703:=pl2 240 6 24963124063216630641592119340018204685244344610345963328061687611977703 609439568633312576406715218839549365553300044997 3 5 [(609439568633312576406715218839549365553300044997,1)] (mS p598)
-private theorem p664:Nat.Prime 31702443350735699663309805493928674000193591498518194145431411234080143:=pp2 30 31702443350735699663309805493928674000193591498518194145431411234080143 169074740474760669232073225692503063034875384385491903245309 [(169074740474760669232073225692503063034875384385491903245309,1,2)] (mS p635)
-private theorem p665:Nat.Prime 82713866486429133061905125336571141984706235932515667433649506074812391:=pp2 30 82713866486429133061905125336571141984706235932515667433649506074812391 878943174372315594104903153415086639427991571701 [(878943174372315594104903153415086639427991571701,1,2)] (mS p599)
-private theorem p666:Nat.Prime 95634620029396615813917026352169231048714269051062887350359152271879203:=pp3 30 95634620029396615813917026352169231048714269051062887350359152271879203 1212687772092502005428963 331787330547223330747241 [(71,1,2),(317,1,2),(5283001,1,2),(10198838028209,1,2)] (mC p19 (mC p56 (mC p302 (mS p461))))
-private theorem p667:Nat.Prime 111111111111111111111111111111111111111111111111111112111111111111111111:=pp3 30 111111111111111111111111111111111111111111111111111112111111111111111111 701897215787215786513890 359744083523060023072887 [(2,1,3),(3,2,3),(5,1,2),(11,1,2),(13,2,2),(19,1,2),(52579,1,2),(333667,1,2),(12585557,1,2)] (mC p0 (mC p1 (mC p2 (mC p4 (mC p5 (mC p7 (mC p203 (mC p250 (mS p320)))))))))
-private theorem p668:Nat.Prime 219561835375346227059389017376474950541500963349508892869105840573165293:=pp3 30 219561835375346227059389017376474950541500963349508892869105840573165293 1104253049502750173959673 739439830289208071900745 [(13,1,2),(3430982909,1,2),(24757495015969,1,2)] (mC p5 (mC p405 (mS p469)))
-private theorem p669:Nat.Prime 396486706149466931079487500362062911375128718009461732333039134492331411:=pp2 30 396486706149466931079487500362062911375128718009461732333039134492331411 12537893972754594862843055261610818626933197048499 [(12537893972754594862843055261610818626933197048499,1,2)] (mS p606)
-private theorem p670:Nat.Prime 891090581729799304419912985823054073082290896058400913459581019892497869:=pp3 30 891090581729799304419912985823054073082290896058400913459581019892497869 1426744055221447408977004 1165882401532881386872712 [(2,2,2),(22879033649,1,2),(15590082137099,1,2)] (mC p0 (mC p422 (mS p466)))
-private theorem p671:Nat.Prime 917083117044782677023607653377609930144296968381759122305734892837355767:=pp2 30 917083117044782677023607653377609930144296968381759122305734892837355767 27714103079890513437571455664131703678542910881811819568038088021 [(27714103079890513437571455664131703678542910881811819568038088021,1,2)] (mS p647)
-private theorem p672:Nat.Prime 991090100000991090100000991090100000991090100000991090100000991090100001:=pp3 30 991090100000991090100000991090100000991090100000991090100000991090100001 1289564657189564655900000 253510933401791377288934 [(2,5,23),(3,1,2),(5,5,2),(7,1,3),(11,1,3),(13,1,2),(19,1,2),(137,1,2),(3169,1,2),(9901,1,2),(52579,1,2)] (mC p0 (mC p1 (mC p2 (mC p3 (mC p4 (mC p5 (mC p7 (mC p32 (mC p137 (mC p170 (mS p203)))))))))))
-private theorem p673:Nat.Prime 1111111111711111111111111111111111111111111111111111111111111111111111111:=pp2 30 1111111111711111111111111111111111111111111111111111111111111111111111111 9776937168961169760702105480368474798336970821442473378783711 [(9776937168961169760702105480368474798336970821442473378783711,1,2)] (mS p640)
-private theorem p674:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111116111111:=pp2 31 11111111111111111111111111111111111111111111111111111111111111111116111111 1124922988730611827175433713913575307967358797313576015912151 [(1124922988730611827175433713913575307967358797313576015912151,1,2)] (mS p638)
-set_option maxRecDepth 16384 in
-private theorem p675:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111121111111111:=pl2 248 6 111111111111111111111111111111111111111111111111111111111111111121111111111 106779347345625105024471150845003078925334221609898517309 4 12 [(106779347345625105024471150845003078925334221609898517309,1)] (mS p623)
-private theorem p676:Nat.Prime 987404300602014101713447201913902480410029600812847674853606734296660133879:=pp2 32 987404300602014101713447201913902480410029600812847674853606734296660133879 31702443350735699663309805493928674000193591498518194145431411234080143 [(31702443350735699663309805493928674000193591498518194145431411234080143,1,2)] (mS p664)
-private theorem p677:Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111114111:=pp3 32 1111111111111111111111111111111111111111111111111111111111111111111111114111 15039536428613998167347310 5057751186210710157642959 [(2,1,3),(3,1,2),(5,1,2),(137,1,2),(643,1,2),(20341,1,2),(9211171,1,2),(30373477,1,2)] (mC p0 (mC p1 (mC p2 (mC p32 (mC p77 (mC p180 (mC p315 (mS p335))))))))
-set_option maxRecDepth 16384 in
-private theorem p678:Nat.Prime 4404322751059738380975521183186328472230785723736939179446974919010911867337:=pl3 256 5 4404322751059738380975521183186328472230785723736939179446974919010911867337 20111684684593219247105859 3 5 8855801618779080252922825 11255883065814138994183037 [(3,1),(5285201,1),(589354193,1),(2152233121,1)] (mC p1 (mC p303 (mC p380 (mS p398))))
-private theorem p679:Nat.Prime 11111111111111111111111111111111311111111111111111111111111111111111111111111:=pp2 32 11111111111111111111111111111111311111111111111111111111111111111111111111111 1302180597589168924403975912363935287034572933634435517 [(1302180597589168924403975912363935287034572933634435517,1,2)] (mS p618)
-private theorem p680:Nat.Prime 28441201529434546126739530862072119658430393954496540230664667561592472551943:=pp3 32 28441201529434546126739530862072119658430393954496540230664667561592472551943 59826465708232198094245763 43550399599782483674358010 [(7,2,3),(13,4,2),(145433,1,2),(293941492653499,1,2)] (mC p3 (mC p5 (mC p227 (mS p480))))
-private theorem p681:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111112111:=pp2 32 111111111111111111111111111111111111111111111111111111111111111111111111112111 991090100000991090100000991090100000991090100000991090100000991090100001 [(991090100000991090100000991090100000991090100000991090100000991090100001,1,2)] (mS p672)
-private theorem p682:Nat.Prime 115092695444683870023768007442649106492882438755139259946542031259877382751421:=pp2 32 115092695444683870023768007442649106492882438755139259946542031259877382751421 13692965486663292535681779707172828395644074100920011028617 [(13692965486663292535681779707172828395644074100920011028617,1,2)] (mS p631)
-private theorem p683:Nat.Prime 1065916261618563997612347573974588556323015263920866376737443506438134220175663:=pp2 33 1065916261618563997612347573974588556323015263920866376737443506438134220175663 1634258156185278223768139143047592048975520766457947459061013962777 [(1634258156185278223768139143047592048975520766457947459061013962777,1,2)] (mS p651)
-set_option maxRecDepth 16384 in
-private theorem p684:Nat.Prime 1111111111111111111117111111111111111111111111111111111111111111111111111111111:=pl2 264 6 1111111111111111111117111111111111111111111111111111111111111111111111111111111 219561835375346227059389017376474950541500963349508892869105840573165293 4 12 [(219561835375346227059389017376474950541500963349508892869105840573165293,1)] (mS p668)
-private theorem p685:Nat.Prime 1167335615830838779794664835022764523547790862495926830132916243037818561462083:=pp3 33 1167335615830838779794664835022764523547790862495926830132916243037818561462083 110296316096154609974015293 78741242886149900165851110 [(92153,1,2),(147863,1,2),(8094537060345187,1,2)] (mC p219 (mC p228 (mS p499)))
-set_option maxRecDepth 16384 in
-private theorem p686:Nat.Prime 5144032921810699588477366255144032921810699588477366255144032925051440329218107:=pl2 264 5 5144032921810699588477366255144032921810699588477366255144032925051440329218107 917083117044782677023607653377609930144296968381759122305734892837355767 3 5 [(917083117044782677023607653377609930144296968381759122305734892837355767,1)] (mS p671)
-set_option maxRecDepth 16384 in
-private theorem p687:Nat.Prime 10838105610971117062881214106047587598838745432051735906257901775933032147144509:=pl2 264 7 10838105610971117062881214106047587598838745432051735906257901775933032147144509 77720914450272682880121666827010766010004272447055301642841 4 12 [(77720914450272682880121666827010766010004272447055301642841,1)] (mS p633)
-private theorem p688:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111116111111111111111:=pp2 33 11111111111111111111111111111111111111111111111111111111111111116111111111111111 14657476333151748292208278944043490415709207071261055421698463700787 [(14657476333151748292208278944043490415709207071261055421698463700787,1,2)] (mS p655)
-set_option maxRecDepth 16384 in
-private theorem p689:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111911111111111111:=pl2 272 7 111111111111111111111111111111111111111111111111111111111111111111911111111111111 26003334217186037215198788438164010359702454470250299142037357544167 5 21 [(26003334217186037215198788438164010359702454470250299142037357544167,1)] (mS p656)
-set_option maxRecDepth 16384 in
-private theorem p690:Nat.Prime 489961862810326621439433062956101377609221608278544770434457904838814318352366347:=pl2 272 5 489961862810326621439433062956101377609221608278544770434457904838814318352366347 987404300602014101713447201913902480410029600812847674853606734296660133879 3 5 [(987404300602014101713447201913902480410029600812847674853606734296660133879,1)] (mS p676)
-private theorem p691:Nat.Prime 529100529100529100529100529100529100529100529100529100531005291005291005291005291:=pp3 34 529100529100529100529100529100529100529100529100529100531005291005291005291005291 283844770639485013602949511761 82359096792708373832170625286 [(296610817020641,1,2),(956960280446321,1,2)] (mC p481 (mS p486))
-set_option maxRecDepth 16384 in
-private theorem p692:Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111811111111111111111:=pl2 272 9 1111111111111111111111111111111111111111111111111111111111111111811111111111111111 5144032921810699588477366255144032921810699588477366255144032925051440329218107 9 77 [(5144032921810699588477366255144032921810699588477366255144032925051440329218107,1)] (mS p686)
-set_option maxRecDepth 16384 in
-private theorem p693:Nat.Prime 1362832776214275647243790477586773132068507213232762043002687986862136739593197877:=pl2 272 5 1362832776214275647243790477586773132068507213232762043002687986862136739593197877 1143631773353397629978538576103772602670867217476849098620248858168239 3 5 [(1143631773353397629978538576103772602670867217476849098620248858168239,1)] (mS p661)
-set_option maxRecDepth 16384 in
-private theorem p694:Nat.Prime 11111111111111911111111111111111111111111111111111111111111111111111111111111111111:=pl2 280 6 11111111111111911111111111111111111111111111111111111111111111111111111111111111111 1065916261618563997612347573974588556323015263920866376737443506438134220175663 4 12 [(1065916261618563997612347573974588556323015263920866376737443506438134220175663,1)] (mS p683)
-private theorem p695:Nat.Prime 111111111111111111111111111111111111111111111111111111111511111111111111111111111111:=pp2 35 111111111111111111111111111111111111111111111111111111111511111111111111111111111111 529100529100529100529100529100529100529100529100529100531005291005291005291005291 [(529100529100529100529100529100529100529100529100529100531005291005291005291005291,1,2)] (mS p691)
-set_option maxRecDepth 16384 in
-private theorem p696:Nat.Prime 460968377226029924459537540381223051025995186170149592693307434439437542008880264529:=pl3 280 5 460968377226029924459537540381223051025995186170149592693307434439437542008880264529 8611633395286637982010770933 5 21 5947509783527726405773335005 2664123611758911576237435934 [(3,3),(8069,1),(2195062489,1),(18007572227419,1)] (mC p1 (mC p164 (mC p399 (mS p467))))
-set_option maxRecDepth 16384 in
-private theorem p697:Nat.Prime 705845764652440632168253806671312097579657362916148247851913852336171068093799124163:=pl2 280 6 705845764652440632168253806671312097579657362916148247851913852336171068093799124163 33286384174275882928249700640519936595455045329117504329203702942391 3 5 [(33286384174275882928249700640519936595455045329117504329203702942391,1)] (mS p657)
-private theorem p698:Nat.Prime 1111111111111111111111111111111111111111111111111115111111111111111111111111111111111:=pp3 35 1111111111111111111111111111111111111111111111111115111111111111111111111111111111111 10582442587940801758220766142 1143838187650039675631491293 [(2,1,7),(7151,1,2),(2120203,1,2),(80753711,1,2),(4321646237,1,2)] (mC p0 (mC p158 (mC p286 (mC p349 (mS p406)))))
-private theorem p699:Nat.Prime 2900187212014853819239301659628941869566881720478755828502614752236701957913776662737:=pp3 36 2900187212014853819239301659628941869566881720478755828502614752236701957913776662737 14563580828650429646716093229 2159466750251643745590713461 [(2609,1,2),(322351,1,2),(1964561,1,2),(8814537937571,1,2)] (mC p130 (mC p248 (mC p285 (mS p460))))
-private theorem p700:Nat.Prime 7721266028244918105852714970696425336707610358370107583265820521021061354847515428721:=pp3 36 7721266028244918105852714970696425336707610358370107583265820521021061354847515428721 24623050473197115941324455440 21019331393132877904069156181 [(2,4,19),(3,1,2),(5,1,2),(7,1,2),(11,1,2),(127,1,2),(419,1,2),(3881,1,2),(203317,1,2),(31732538003,1,2)] (mC p0 (mC p1 (mC p2 (mC p3 (mC p4 (mC p30 (mC p64 (mC p140 (mC p243 (mS p425))))))))))
-private theorem p701:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111101:=pp3 36 11111111111111111111111111111111111111111111111111111111111111111111111111111111111101 23476568438196541682804639850 16845119903706052351252410323 [(2,1,2),(3,1,2),(5,2,2),(7,2,2),(11,1,2),(13,1,2),(29,1,2),(37,1,2),(101,1,2),(127,1,2),(239,1,2),(281,1,2),(1933,1,2),(2689,1,2),(4649,1,2)] (mC p0 (mC p1 (mC p2 (mC p3 (mC p4 (mC p5 (mC p9 (mC p11 (mC p25 (mC p30 (mC p47 (mC p51 (mC p113 (mC p131 (mS p149)))))))))))))))
-private theorem p702:Nat.Prime 111111111111111111111111151111111111111111111111111111111111111111111111111111111111111:=pp2 36 111111111111111111111111151111111111111111111111111111111111111111111111111111111111111 163336382056253826539779455962237323219599807689691305431946381911 [(163336382056253826539779455962237323219599807689691305431946381911,1,2)] (mS p649)
-private theorem p703:Nat.Prime 121436889855526532138880084714374363215308820082747096747555778999432933441655039084463:=pp2 36 121436889855526532138880084714374363215308820082747096747555778999432933441655039084463 1167335615830838779794664835022764523547790862495926830132916243037818561462083 [(1167335615830838779794664835022764523547790862495926830132916243037818561462083,1,2)] (mS p685)
-set_option maxRecDepth 16384 in
-private theorem p704:Nat.Prime 190578356456158970685428527801254266346507487987360026920016740130766188385325763524009:=pl2 288 7 190578356456158970685428527801254266346507487987360026920016740130766188385325763524009 705845764652440632168253806671312097579657362916148247851913852336171068093799124163 4 12 [(705845764652440632168253806671312097579657362916148247851913852336171068093799124163,1)] (mS p697)
-private theorem p705:Nat.Prime 1111111411111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp2 37 1111111411111111111111111111111111111111111111111111111111111111111111111111111111111111 2652908274702858665250288091073085100294411668340260343795571983753 [(2652908274702858665250288091073085100294411668340260343795571983753,1,2)] (mS p652)
-set_option maxRecDepth 16384 in
-private theorem p706:Nat.Prime 1338688085676037483266398929049531459170013391700133868808567603748326639892904953145917:=pl2 296 5 1338688085676037483266398929049531459170013391700133868808567603748326639892904953145917 192538404745823268880760867787790338489388829346093904309821896273263 3 5 [(192538404745823268880760867787790338489388829346093904309821896273263,1)] (mS p659)
-private theorem p707:Nat.Prime 3138114080677084515029416838297971024098111504913047097537889040240130999944675048757663:=pp3 37 3138114080677084515029416838297971024098111504913047097537889040240130999944675048757663 219190739198020828592948464723 88965279002357778757279848327 [(37,1,2),(4421,1,2),(53396868667,1,2),(25094825071697,1,2)] (mC p11 (mC p146 (mC p427 (mS p470))))
-private theorem p708:Nat.Prime 8252747821095388731954473547662053112474519873288417584623418147794780961155054432080179:=pp3 37 8252747821095388731954473547662053112474519873288417584623418147794780961155054432080179 2689670758950247922615520087607 1327743149900100096674612237759 [(461,1,2),(2771729,1,2),(150427999,1,2),(13993255110397,1,2)] (mC p67 (mC p290 (mC p360 (mS p465))))
-private theorem p709:Nat.Prime 11111111111111111111111111111111111111111111111131111111111111111111111111111111111111111:=pp3 37 11111111111111111111111111111111111111111111111131111111111111111111111111111111111111111 278039119664462162026802561415 164488169513088363334957812447 [(3,2,3),(5,1,2),(181,1,2),(1013,1,2),(18521311,1,2),(1819422857688389,1,2)] (mC p1 (mC p2 (mC p39 (mC p88 (mC p328 (mS p488))))))
-private theorem p710:Nat.Prime 111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111:=pp3 37 111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111 1091264998799608374835033283555 532014288917953316514686838726 [(5,1,2),(11466419,1,2),(1850671469,1,2),(10284971305201,1,2)] (mC p2 (mC p319 (mC p397 (mS p463))))
-private theorem p711:Nat.Prime 273998037589978820176767655874565335533414727177353632916493875222596649663026642797259289:=pp3 38 273998037589978820176767655874565335533414727177353632916493875222596649663026642797259289 863752086925275904671052904344 269499021445642046471277939726 [(2,3,11),(307,1,2),(365122086851,1,2),(963213680585899,1,2)] (mC p0 (mC p54 (mC p437 (mS p487))))
-private theorem p712:Nat.Prime 1111111111111111111111111111111111111111111115111111111111111111111111111111111111111111111:=pp2 38 1111111111111111111111111111111111111111111115111111111111111111111111111111111111111111111 1338688085676037483266398929049531459170013391700133868808567603748326639892904953145917 [(1338688085676037483266398929049531459170013391700133868808567603748326639892904953145917,1,2)] (mS p706)
-private theorem p713:Nat.Prime 17777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777:=pp3 38 17777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777 2736154655431147060090012413488 1543987859661195779731121063113 [(2,4,3),(53,1,2),(79,1,2),(239,1,2),(547,1,2),(4649,1,2),(14197,1,2),(17837,1,2),(265371653,1,2)] (mC p0 (mC p15 (mC p21 (mC p47 (mC p71 (mC p149 (mC p173 (mC p176 (mS p369)))))))))
-private theorem p714:Nat.Prime 21239840664478877531381595238145590128912946105625149270195647860785401149146780233318716231:=pp3 38 21239840664478877531381595238145590128912946105625149270195647860785401149146780233318716231 8113932024472142072248937535887 6009071011888413273497377137735 [(23677,1,2),(15817203599,1,2),(21665812780243669,1,2)] (mC p183 (mC p420 (mS p502)))
-set_option maxRecDepth 16384 in
-private theorem p715:Nat.Prime 109109615240108092277187609324424795112055083858322430282256427431942304668502566874619773449:=pl2 312 7 109109615240108092277187609324424795112055083858322430282256427431942304668502566874619773449 489961862810326621439433062956101377609221608278544770434457904838814318352366347 4 12 [(489961862810326621439433062956101377609221608278544770434457904838814318352366347,1)] (mS p690)
-private theorem p716:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111151111111111111111111111:=pp2 39 111111111111111111111111111111111111111111111111111111111111111111111151111111111111111111111 121436889855526532138880084714374363215308820082747096747555778999432933441655039084463 [(121436889855526532138880084714374363215308820082747096747555778999432933441655039084463,1,2)] (mS p703)
-private theorem p717:Nat.Prime 305766175598526144488500381282158909675326046199198749587487532610585318969775465462477891967:=pp3 39 305766175598526144488500381282158909675326046199198749587487532610585318969775465462477891967 12187769697484070667489135870106 11291600789381210653967049094704 [(2,1,3),(7,1,2),(131,1,2),(761,1,2),(2381,1,2),(27031,1,2),(482093,1,2),(281441357903,1,2)] (mC p0 (mC p3 (mC p31 (mC p81 (mC p125 (mC p188 (mC p260 (mS p435))))))))
-private theorem p718:Nat.Prime 1111111111111111111111118111111111111111111111111111111111111111111111111111111111111111111111:=pp2 39 1111111111111111111111118111111111111111111111111111111111111111111111111111111111111111111111 2900187212014853819239301659628941869566881720478755828502614752236701957913776662737 [(2900187212014853819239301659628941869566881720478755828502614752236701957913776662737,1,2)] (mS p699)
-set_option maxRecDepth 16384 in
-private theorem p719:Nat.Prime 1120847502289325017842646517345907268879305157334192032762137102430687054051808965110359066387:=pl2 312 5 1120847502289325017842646517345907268879305157334192032762137102430687054051808965110359066387 4404322751059738380975521183186328472230785723736939179446974919010911867337 3 5 [(4404322751059738380975521183186328472230785723736939179446974919010911867337,1)] (mS p678)
-private theorem p720:Nat.Prime 3168026385422648052513238486447113335381638425033204269622865137260386281383404505930877525887:=pp2 39 3168026385422648052513238486447113335381638425033204269622865137260386281383404505930877525887 7582358927382429234274926621212719646134495754498168780291 [(7582358927382429234274926621212719646134495754498168780291,1,2)] (mS p629)
-private theorem p721:Nat.Prime 5556580786668467649689122978237521906142671369231871164846747999746076230501872716596579382133:=pp3 39 5556580786668467649689122978237521906142671369231871164846747999746076230501872716596579382133 26884718550524886625223899598044 4665433260252921210724728755479 [(2,2,2),(113,1,2),(3931,1,2),(16704564781,1,2),(905792771637977,1,2)] (mC p0 (mC p29 (mC p141 (mC p421 (mS p484)))))
-set_option maxRecDepth 16384 in
-private theorem p722:Nat.Prime 11111111111111111111114111111111111111111111111111111111111111111111111111111111111111111111111:=pl2 320 9 11111111111111111111114111111111111111111111111111111111111111111111111111111111111111111111111 460968377226029924459537540381223051025995186170149592693307434439437542008880264529 9 77 [(460968377226029924459537540381223051025995186170149592693307434439437542008880264529,1)] (mS p696)
-private theorem p723:Nat.Prime 15873015873015873015873015874015873015873015873015873015873015873015873015873015873015873015873:=pp3 40 15873015873015873015873015874015873015873015873015873015873015873015873015873015873015873015873 48399818863293687136281417307968 29439192817092059577229838495412 [(2,6,5),(3,1,2),(11,1,2),(13,1,2),(37,1,2),(4519,1,2),(87743,1,2),(72245137,1,2),(1663187861,1,2)] (mC p0 (mC p1 (mC p4 (mC p5 (mC p11 (mC p148 (mC p216 (mC p347 (mS p394)))))))))
-set_option maxRecDepth 16384 in
-private theorem p724:Nat.Prime 20583170050920424961541839389796879384239229542862984536708325006648895782130300025380647887759:=pl2 320 6 20583170050920424961541839389796879384239229542862984536708325006648895782130300025380647887759 24963124063216630641592119340018204685244344610345963328061687611977703 4 12 [(24963124063216630641592119340018204685244344610345963328061687611977703,1)] (mS p663)
-private theorem p725:Nat.Prime 42584035300975960253693571659776945716273694474424185089444182110062195734932137604949770905227:=pp3 40 42584035300975960253693571659776945716273694474424185089444182110062195734932137604949770905227 192287234975625538409767460398687 82088233317609810919078965766177 [(1433,1,2),(21618749472959,1,2),(6206884948160521,1,2)] (mC p100 (mC p468 (mS p498)))
-private theorem p726:Nat.Prime 111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111111:=pp2 40 111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111111 3138114080677084515029416838297971024098111504913047097537889040240130999944675048757663 [(3138114080677084515029416838297971024098111504913047097537889040240130999944675048757663,1,2)] (mS p707)
-private theorem p727:Nat.Prime 142951138032580067303660442807230085459892974246725558347631800126093166071805689115808847186789:=pp2 40 142951138032580067303660442807230085459892974246725558347631800126093166071805689115808847186789 7721266028244918105852714970696425336707610358370107583265820521021061354847515428721 [(7721266028244918105852714970696425336707610358370107583265820521021061354847515428721,1,2)] (mS p700)
-private theorem p728:Nat.Prime 1111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111111111:=pp2 40 1111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111111111 15873015873015873015873015874015873015873015873015873015873015873015873015873015873015873015873 [(15873015873015873015873015874015873015873015873015873015873015873015873015873015873015873015873,1,2)] (mS p723)
-set_option maxRecDepth 16384 in
-private theorem p729:Nat.Prime 4746977093525045282570034537019710249838764403456392506062382246101205346687684436679239971105961:=pl2 328 9 4746977093525045282570034537019710249838764403456392506062382246101205346687684436679239971105961 273998037589978820176767655874565335533414727177353632916493875222596649663026642797259289 27 725 [(273998037589978820176767655874565335533414727177353632916493875222596649663026642797259289,1)] (mS p711)
-private theorem p730:Nat.Prime 11111111111111111111111111111111011111111111111111111111111111111111111111111111111111111111111111:=pp3 41 11111111111111111111111111111111011111111111111111111111111111111111111111111111111111111111111111 227140094395265722714009439526570 84937695113398831978271711883397 [(2,1,3),(3,1,2),(5,1,2),(11,1,2),(73,1,2),(101,1,2),(137,1,2),(353,1,2),(449,1,2),(641,1,2),(1409,1,2),(2423,1,2),(28123,1,2),(69857,1,2)] (mC p0 (mC p1 (mC p2 (mC p4 (mC p20 (mC p25 (mC p32 (mC p60 (mC p66 (mC p76 (mC p99 (mC p127 (mC p191 (mS p210))))))))))))))
-set_option maxRecDepth 16384 in
-private theorem p731:Nat.Prime 13893888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888889:=pl2 328 11 13893888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888889 28441201529434546126739530862072119658430393954496540230664667561592472551943 29 837 [(28441201529434546126739530862072119658430393954496540230664667561592472551943,1)] (mS p680)
-set_option maxRecDepth 16384 in
-private theorem p732:Nat.Prime 111151111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pl2 328 6 111151111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 13893888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888889 4 12 [(13893888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888889,1)] (mS p731)
-private theorem p733:Nat.Prime 1111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp2 42 1111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111 396486706149466931079487500362062911375128718009461732333039134492331411 [(396486706149466931079487500362062911375128718009461732333039134492331411,1,2)] (mS p669)
-set_option maxRecDepth 16384 in
-private theorem p734:Nat.Prime 1163133707059660973744404702159155289193056275041122586451341927972168345433845591336758606160076439:=pl2 336 6 1163133707059660973744404702159155289193056275041122586451341927972168345433845591336758606160076439 1362832776214275647243790477586773132068507213232762043002687986862136739593197877 4 12 [(1362832776214275647243790477586773132068507213232762043002687986862136739593197877,1)] (mS p693)
-set_option maxRecDepth 16384 in
-private theorem p735:Nat.Prime 2392075258114570383126784146676498859778073539926166862783331140108330168220801624241793117414072391:=pl3 336 5 2392075258114570383126784146676498859778073539926166862783331140108330168220801624241793117414072391 153744264547339689396135685883716051 5 21 5947345703485797235436565943667613 147796918843853892160699119940048438 [(110095507,1),(137974667,1),(10121152601815297379,1)] (mC p355 (mC p359 (mS p519)))
-private theorem p736:Nat.Prime 2760546521863401479694832534036408471595529465049954899410195090947563452294740818259954448195206171:=pp2 42 2760546521863401479694832534036408471595529465049954899410195090947563452294740818259954448195206171 1120847502289325017842646517345907268879305157334192032762137102430687054051808965110359066387 [(1120847502289325017842646517345907268879305157334192032762137102430687054051808965110359066387,1,2)] (mS p719)
-private theorem p737:Nat.Prime 5204434901765395806387504993087354285242127186750073442109883430040235252546421185711099507937995193:=pp2 42 5204434901765395806387504993087354285242127186750073442109883430040235252546421185711099507937995193 95634620029396615813917026352169231048714269051062887350359152271879203 [(95634620029396615813917026352169231048714269051062887350359152271879203,1,2)] (mS p666)
-private theorem p738:Nat.Prime 9435268449871825460340052191545394624846582886844813202405737764505474262962024049986525236055945473:=pp3 42 9435268449871825460340052191545394624846582886844813202405737764505474262962024049986525236055945473 3045608562474668554133535337570744 2559618910795111500650085386641391 [(2,3,5),(19069,1,2),(249947761853,1,2),(79874274562601599,1,2)] (mC p0 (mC p178 (mC p434 (mS p508))))
-private theorem p739:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111117111111:=pp2 42 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111117111111 109109615240108092277187609324424795112055083858322430282256427431942304668502566874619773449 [(109109615240108092277187609324424795112055083858322430282256427431942304668502566874619773449,1,2)] (mS p715)
-set_option maxRecDepth 16384 in
-private theorem p740:Nat.Prime 17374224089564909106698027613727257837373145525532187460444538370889810559508267982517566462929426309:=pl3 336 8 17374224089564909106698027613727257837373145525532187460444538370889810559508267982517566462929426309 66311873700006254840142870641729971 6 32 9928483815103351719633762202600414 56383389884902903120509108439129557 [(1121993,1),(8256449,1),(2397284041,1),(2985990042883,1)] (mC p276 (mC p314 (mC p400 (mS p448))))
-private theorem p741:Nat.Prime 34497657521827591471170075424486492188403811035851056710774172173520960431539056565465958946444155651:=pp2 42 34497657521827591471170075424486492188403811035851056710774172173520960431539056565465958946444155651 891090581729799304419912985823054073082290896058400913459581019892497869 [(891090581729799304419912985823054073082290896058400913459581019892497869,1,2)] (mS p670)
-private theorem p742:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111:=pp3 42 111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111 86021216772781944201726511815871913 6610613892914470135769311945232563 [(293,1,2),(5059,1,2),(135479,1,2),(164363,1,2),(2606136985899019987,1,2)] (mC p53 (mC p154 (mC p225 (mC p230 (mS p517)))))
-private theorem p743:Nat.Prime 219413726522731262067754958750219413726522731262067754958750219413726522731262067768781814990345796033:=pp3 43 219413726522731262067754958750219413726522731262067754958750219413726522731262067768781814990345796033 10745466285452495758600509191688384 6727551126005594730011235747993740 [(2,6,5),(3,1,2),(17,2,2),(389,1,2),(2281,1,2),(3570817,1,2),(61120051866785381,1,2)] (mC p0 (mC p1 (mC p6 (mC p62 (mC p122 (mC p294 (mS p505)))))))
-private theorem p744:Nat.Prime 475803918650268548965170730071630354630700338439913428668010948788752314161479065034964818468902480061:=pp2 43 475803918650268548965170730071630354630700338439913428668010948788752314161479065034964818468902480061 3168026385422648052513238486447113335381638425033204269622865137260386281383404505930877525887 [(3168026385422648052513238486447113335381638425033204269622865137260386281383404505930877525887,1,2)] (mS p720)
-set_option maxRecDepth 16384 in
-private theorem p745:Nat.Prime 763465819905820082886303794657954038902068156536698519535025061404949058318473663319995523032913919551:=pl2 344 6 763465819905820082886303794657954038902068156536698519535025061404949058318473663319995523032913919551 4746977093525045282570034537019710249838764403456392506062382246101205346687684436679239971105961 4 12 [(4746977093525045282570034537019710249838764403456392506062382246101205346687684436679239971105961,1)] (mS p729)
-private theorem p746:Nat.Prime 1111111111111111111111111111111111111111111111171111111111111111111111111111111111111111111111111111111:=pp3 43 1111111111111111111111111111111111111111111111171111111111111111111111111111111111111111111111111111111 10911743132781914561973476925200826 150273679884484334585969101945620 [(2,1,3),(3,3,2),(827,1,2),(27528070869979,1,2),(8876036651608543,1,2)] (mC p0 (mC p1 (mC p84 (mC p471 (mS p500)))))
-private theorem p747:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111:=pp3 43 11111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111 43812809360605982804507382920421013 28865937429989489062676354152928954 [(1459,1,2),(47713,1,2),(749431,1,2),(839803020408926007169,1,2)] (mC p102 (mC p198 (mC p266 (mS p528))))
-private theorem p748:Nat.Prime 11111111111111111111111111111111111111111111111111131111111111111111111111111111111111111111111111111111:=pp3 43 11111111111111111111111111111111111111111111111111131111111111111111111111111111111111111111111111111111 24622635923627044634822794160673282 15733015984713531887947286913336098 [(2,1,3),(3,1,2),(67,1,2),(773,1,2),(85125974270347,1,2),(930822561080911,1,2)] (mC p0 (mC p1 (mC p18 (mC p82 (mC p477 (mS p485))))))
-private theorem p749:Nat.Prime 14472055311593150817917044087392818101657344916553309519839153397655397517735849826662848360355137965551:=pp2 43 14472055311593150817917044087392818101657344916553309519839153397655397517735849826662848360355137965551 2392075258114570383126784146676498859778073539926166862783331140108330168220801624241793117414072391 [(2392075258114570383126784146676498859778073539926166862783331140108330168220801624241793117414072391,1,2)] (mS p735)
-private theorem p750:Nat.Prime 31083014522695194737329093759772946598722341211085439488101541132399727622120985099560374718038977069031:=pp3 43 31083014522695194737329093759772946598722341211085439488101541132399727622120985099560374718038977069031 42186947883806174945882769943638505 39892000934202927593279277811405280 [(5,1,2),(7,1,2),(3041,1,2),(620929,1,2),(2138861,1,2),(298448318683021967,1,2)] (mC p2 (mC p3 (mC p134 (mC p264 (mC p287 (mS p513))))))
-private theorem p751:Nat.Prime 111111111111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111111111:=pp2 44 111111111111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111111111 11111111111111111111111111111111111111111111111111131111111111111111111111111111111111111111111111111111 [(11111111111111111111111111111111111111111111111111131111111111111111111111111111111111111111111111111111,1,2)] (mS p748)
-private theorem p752:Nat.Prime 354361360804152674341089120375012551780969103301814679644442382468598688347595964771569787838076989323319:=pp3 44 354361360804152674341089120375012551780969103301814679644442382468598688347595964771569787838076989323319 89752304978512465637541164191190018 47746678536442133059554071467037227 [(2,1,13),(19,1,2),(571,1,2),(19373,1,2),(221823359,1,2),(360841073,1,2),(2667508331,1,2)] (mC p0 (mC p7 (mC p73 (mC p179 (mC p366 (mC p372 (mS p402)))))))
-private theorem p753:Nat.Prime 1036651270073207234575249018788839850307888329835298753649105769271996054355988318482723364823398701991529:=pp2 44 1036651270073207234575249018788839850307888329835298753649105769271996054355988318482723364823398701991529 115092695444683870023768007442649106492882438755139259946542031259877382751421 [(115092695444683870023768007442649106492882438755139259946542031259877382751421,1,2)] (mS p682)
-set_option maxRecDepth 16384 in
-private theorem p754:Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111181111111111111111111111:=pl2 352 8 1111111111111111111111111111111111111111111111111111111111111111111111111111111111181111111111111111111111 219413726522731262067754958750219413726522731262067754958750219413726522731262067768781814990345796033 15 221 [(219413726522731262067754958750219413726522731262067754958750219413726522731262067768781814990345796033,1)] (mS p743)
-private theorem p755:Nat.Prime 1587301587301587301587301587301587301587301587301587301587301587301587301873015873015873015873015873015873:=pp3 44 1587301587301587301587301587301587301587301587301587301587301587301587301873015873015873015873015873015873 172227333698819961763123036696242336 154827304542739683122449335118217881 [(2,5,5),(3,1,2),(13,1,2),(1447351,1,2),(184335990737,1,2),(517253561781461,1,2)] (mC p0 (mC p1 (mC p5 (mC p280 (mC p431 (mS p482))))))
-private theorem p756:Nat.Prime 1806931239488369307069409001833936547653448667335079936999114609773263784058998641636675808301372287097091:=pp3 44 1806931239488369307069409001833936547653448667335079936999114609773263784058998641636675808301372287097091 163107656847882528818575973766390314 52834123392259108840079663808714650 [(2,1,2),(719,1,2),(797,1,2),(974923,1,2),(111619871749,1,2),(1307811963937,1,2)] (mC p0 (mC p80 (mC p83 (mC p272 (mC p430 (mS p443))))))
-private theorem p757:Nat.Prime 9850808170547152185734362125732531707663129659126889615516022134592584995649331466628826954257307301918649:=pp3 45 9850808170547152185734362125732531707663129659126889615516022134592584995649331466628826954257307301918649 218852344864642721198570654002700242 130833406773331970232308666435351594 [(2,1,3),(11,1,2),(61409,1,2),(1298789,1,2),(6039227,1,2),(6815719,1,2),(3030155147,1,2)] (mC p0 (mC p4 (mC p208 (mC p279 (mC p306 (mC p307 (mS p404)))))))
-private theorem p758:Nat.Prime 11111111111111111111111111111111111111111111111611111111111111111111111111111111111111111111111111111111111:=pp3 45 11111111111111111111111111111111111111111111111611111111111111111111111111111111111111111111111111111111111 333012557666128448271009688183897629 86874178148035902037753426103271140 [(3,1,2),(73,1,2),(211,1,2),(433,1,2),(1033,1,2),(2742923134207,1,2),(5873976237947,1,2)] (mC p1 (mC p20 (mC p42 (mC p65 (mC p91 (mC p447 (mS p454)))))))
-set_option maxRecDepth 16384 in
-private theorem p759:Nat.Prime 51591444101024014240357055604487572014154114749837945618796616318402759383881419520551564387790739984008461:=pl2 360 6 51591444101024014240357055604487572014154114749837945618796616318402759383881419520551564387790739984008461 20583170050920424961541839389796879384239229542862984536708325006648895782130300025380647887759 5 21 [(20583170050920424961541839389796879384239229542862984536708325006648895782130300025380647887759,1)] (mS p724)
-private theorem p760:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111131111111111111111111111111111111111:=pp2 45 111111111111111111111111111111111111111111111111111111111111111111111111131111111111111111111111111111111111 1587301587301587301587301587301587301587301587301587301587301587301587301873015873015873015873015873015873 [(1587301587301587301587301587301587301587301587301587301587301587301587301873015873015873015873015873015873,1,2)] (mS p755)
-private theorem p761:Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111141111111111:=pp2 45 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111141111111111 190578356456158970685428527801254266346507487987360026920016740130766188385325763524009 [(190578356456158970685428527801254266346507487987360026920016740130766188385325763524009,1,2)] (mS p704)
-private theorem p762:Nat.Prime 2676178790923403502527137041699297314664395725572980050302098837106113850340674348670000157787501512843870509:=pp3 46 2676178790923403502527137041699297314664395725572980050302098837106113850340674348670000157787501512843870509 2391619357392239128106981203781614324 1150454799154189998865420957773282958 [(2,2,2),(19,1,2),(199,1,2),(1039,1,2),(6917214349,1,2),(22002833375811970291,1,2)] (mC p0 (mC p7 (mC p41 (mC p92 (mC p413 (mS p523))))))
-set_option maxRecDepth 16384 in
-private theorem p763:Nat.Prime 11111111111111111111111111111111131111111111111111111111111111111111111111111111111111111111111111111111111111:=pl2 368 6 11111111111111111111111111111111131111111111111111111111111111111111111111111111111111111111111111111111111111 17374224089564909106698027613727257837373145525532187460444538370889810559508267982517566462929426309 4 12 [(17374224089564909106698027613727257837373145525532187460444538370889810559508267982517566462929426309,1)] (mS p740)
-private theorem p764:Nat.Prime 111111111111111111116111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp2 46 111111111111111111116111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 5204434901765395806387504993087354285242127186750073442109883430040235252546421185711099507937995193 [(5204434901765395806387504993087354285242127186750073442109883430040235252546421185711099507937995193,1,2)] (mS p737)
-set_option maxRecDepth 16384 in
-private theorem p765:Nat.Prime 242388985844483226682179714465774675198758968392476245879387240643785146402947450067868916036455303471010277293:=pl2 368 6 242388985844483226682179714465774675198758968392476245879387240643785146402947450067868916036455303471010277293 9850808170547152185734362125732531707663129659126889615516022134592584995649331466628826954257307301918649 3 5 [(9850808170547152185734362125732531707663129659126889615516022134592584995649331466628826954257307301918649,1)] (mS p757)
-private theorem p766:Nat.Prime 1111111115111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp2 47 1111111115111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 8252747821095388731954473547662053112474519873288417584623418147794780961155054432080179 [(8252747821095388731954473547662053112474519873288417584623418147794780961155054432080179,1,2)] (mS p708)
-private theorem p767:Nat.Prime 11111111111111111111111111111111111111101111111111111111111111111111111111111111111111111111111111111111111111111:=pp3 47 11111111111111111111111111111111111111101111111111111111111111111111111111111111111111111111111111111111111111111 25759992393978211998585330404482509465 19604367038709278370010027217306134577 [(3,1,2),(5,1,7),(139,1,2),(347,1,2),(25385185093,1,2),(1402587170238604267699,1,2)] (mC p1 (mC p2 (mC p33 (mC p58 (mC p423 (mS p529))))))
-set_option maxRecDepth 16384 in
-private theorem p768:Nat.Prime 111111111111111111111111111113111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pl2 376 5 111111111111111111111111111113111111111111111111111111111111111111111111111111111111111111111111111111111111111111 1036651270073207234575249018788839850307888329835298753649105769271996054355988318482723364823398701991529 5 21 [(1036651270073207234575249018788839850307888329835298753649105769271996054355988318482723364823398701991529,1)] (mS p753)
-set_option maxRecDepth 16384 in
-private theorem p769:Nat.Prime 1111111111111111111111111811111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pl2 384 7 1111111111111111111111111811111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 242388985844483226682179714465774675198758968392476245879387240643785146402947450067868916036455303471010277293 5 21 [(242388985844483226682179714465774675198758968392476245879387240643785146402947450067868916036455303471010277293,1)] (mS p765)
-set_option maxRecDepth 2048 in
-private theorem p770:Nat.Prime 2052932303451045334892075928345204049033634254117813635802267969792315500534710925842520918316496881869458732873603:=pp2 48 2052932303451045334892075928345204049033634254117813635802267969792315500534710925842520918316496881869458732873603 475803918650268548965170730071630354630700338439913428668010948788752314161479065034964818468902480061 [(475803918650268548965170730071630354630700338439913428668010948788752314161479065034964818468902480061,1,2)] (mS p744)
-set_option maxRecDepth 16384 in
-private theorem p771:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111111:=pl2 384 6 11111111111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111111 21239840664478877531381595238145590128912946105625149270195647860785401149146780233318716231 9 77 [(21239840664478877531381595238145590128912946105625149270195647860785401149146780233318716231,1)] (mS p714)
-set_option maxRecDepth 2048 in
-private theorem p772:Nat.Prime 16926025084379280986301030464664089338957591632250546298000137849447682063564400090451142917185340491128860840844131:=pp3 48 16926025084379280986301030464664089338957591632250546298000137849447682063564400090451142917185340491128860840844131 317327313206469732785033355733879870461 151882685073878457435353416513639998270 [(3,3,3),(13096088153,1,2),(479002122821,1,2),(1873547303035411,1,2)] (mC p1 (mC p418 (mC p438 (mS p489))))
-set_option maxRecDepth 16384 in
-private theorem p773:Nat.Prime 89861550309438248490550608677211020979976150744547875088850607868521768511254709868505593432199010983777294322637113:=pl2 392 6 89861550309438248490550608677211020979976150744547875088850607868521768511254709868505593432199010983777294322637113 10838105610971117062881214106047587598838745432051735906257901775933032147144509 3 5 [(10838105610971117062881214106047587598838745432051735906257901775933032147144509,1)] (mS p687)
-set_option maxRecDepth 16384 in
-private theorem p774:Nat.Prime 111111111111111111111111111111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111:=pl2 392 6 111111111111111111111111111111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111 2676178790923403502527137041699297314664395725572980050302098837106113850340674348670000157787501512843870509 4 12 [(2676178790923403502527137041699297314664395725572980050302098837106113850340674348670000157787501512843870509,1)] (mS p762)
-set_option maxRecDepth 2048 in
-private theorem p775:Nat.Prime 1111111111111111111111111111111111111111112111111111111111111111111111111111111111111111111111111111111111111111111111:=pp2 49 1111111111111111111111111111111111111111112111111111111111111111111111111111111111111111111111111111111111111111111111 34497657521827591471170075424486492188403811035851056710774172173520960431539056565465958946444155651 [(34497657521827591471170075424486492188403811035851056710774172173520960431539056565465958946444155651,1,2)] (mS p741)
-set_option maxRecDepth 2048 in
-private theorem p776:Nat.Prime 11111111111111111111111111111111111711111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp3 50 11111111111111111111111111111111111711111111111111111111111111111111111111111111111111111111111111111111111111111111111 2703127927540254645260628059163752461930 673687962754756389088081286099812360652 [(2,1,7),(5,1,11),(19,1,2),(22123,1,2),(69638521,1,2),(9234628742942358351016009,1,2)] (mC p0 (mC p2 (mC p7 (mC p181 (mC p345 (mS p538))))))
-set_option maxRecDepth 2048 in
-private theorem p777:Nat.Prime 27361944624349230349540633992674112946276737066213990654801432999763866417891866117457714166728915090687061165711871609:=pp3 50 27361944624349230349540633992674112946276737066213990654801432999763866417891866117457714166728915090687061165711871609 3978753690944296119799378638218786547958 3667782492059755925368981065407255533569 [(2,1,3),(3637,1,2),(89107,1,2),(38503597589,1,2),(159426541786732084129,1,2)] (mC p0 (mC p139 (mC p217 (mC p426 (mS p525)))))
-set_option maxRecDepth 2048 in
-private theorem p778:Nat.Prime 111111111111111131111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp3 50 111111111111111131111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 157226566883622125554544684702443694895193 50760184629774968679255897292514142724685 [(26927,1,2),(20194061,1,2),(82301144079827,1,2),(3513244903477697,1,2)] (mC p187 (mC p330 (mC p476 (mS p496))))
-set_option maxRecDepth 2048 in
-private theorem p779:Nat.Prime 178895228935802373725013703374536482461827336049678489494563016202183094257749383527041087225020143602778171347281436543:=pp2 50 178895228935802373725013703374536482461827336049678489494563016202183094257749383527041087225020143602778171347281436543 82713866486429133061905125336571141984706235932515667433649506074812391 [(82713866486429133061905125336571141984706235932515667433649506074812391,1,2)] (mS p665)
-set_option maxRecDepth 2048 in
-private theorem p780:Nat.Prime 1777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777:=pp3 50 1777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777 17098395514929951864895682711517367148016 2912645756397561029538267668047484505812 [(2,4,5),(3,1,2),(7,1,3),(11,1,2),(13,1,2),(31,1,2),(37,1,2),(41,1,2),(61,1,2),(73,1,2),(101,1,2),(137,1,2),(211,1,2),(241,1,2),(271,1,2),(3541,1,2),(9091,1,2),(9901,1,2),(27961,1,2)] (mC p0 (mC p1 (mC p3 (mC p4 (mC p5 (mC p10 (mC p11 (mC p12 (mC p17 (mC p20 (mC p25 (mC p32 (mC p42 (mC p48 (mC p50 (mC p138 (mC p168 (mC p170 (mS p190)))))))))))))))))))
-set_option maxRecDepth 2048 in
-private theorem p781:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111117111111111111111111111111111:=pp2 51 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111117111111111111111111111111111 2760546521863401479694832534036408471595529465049954899410195090947563452294740818259954448195206171 [(2760546521863401479694832534036408471595529465049954899410195090947563452294740818259954448195206171,1,2)] (mS p736)
-set_option maxRecDepth 16384 in
-private theorem p782:Nat.Prime 37037037037037037037037037237037037037037037037037037037037037037037037037037037037037037037037037037037037037037037037037:=pl2 408 5 37037037037037037037037037237037037037037037037037037037037037037037037037037037037037037037037037037037037037037037037037 354361360804152674341089120375012551780969103301814679644442382468598688347595964771569787838076989323319 3 5 [(354361360804152674341089120375012551780969103301814679644442382468598688347595964771569787838076989323319,1)] (mS p752)
-set_option maxRecDepth 2048 in
-private theorem p783:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111111111111111111111:=pp2 51 111111111111111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111111111111111111111 89861550309438248490550608677211020979976150744547875088850607868521768511254709868505593432199010983777294322637113 [(89861550309438248490550608677211020979976150744547875088850607868521768511254709868505593432199010983777294322637113,1,2)] (mS p773)
-set_option maxRecDepth 2048 in
-private theorem p784:Nat.Prime 833166699993334666400053322668799573418649603412650803172698793574618409651403052722788775578217689796873958541625008331667:=pp2 52 833166699993334666400053322668799573418649603412650803172698793574618409651403052722788775578217689796873958541625008331667 31083014522695194737329093759772946598722341211085439488101541132399727622120985099560374718038977069031 [(31083014522695194737329093759772946598722341211085439488101541132399727622120985099560374718038977069031,1,2)] (mS p750)
-set_option maxRecDepth 2048 in
-private theorem p785:Nat.Prime 848260747980979373604215648683237968340538044538901691106939329850804458296642290444043047656461402758041115490937838632433:=pp2 52 848260747980979373604215648683237968340538044538901691106939329850804458296642290444043047656461402758041115490937838632433 5556580786668467649689122978237521906142671369231871164846747999746076230501872716596579382133 [(5556580786668467649689122978237521906142671369231871164846747999746076230501872716596579382133,1,2)] (mS p721)
-set_option maxRecDepth 2048 in
-private theorem p786:Nat.Prime 1111111111111111111111111117111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp2 52 1111111111111111111111111117111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 37037037037037037037037037237037037037037037037037037037037037037037037037037037037037037037037037037037037037037037037037 [(37037037037037037037037037237037037037037037037037037037037037037037037037037037037037037037037037037037037037037037037037,1,2)] (mS p782)
-set_option maxRecDepth 16384 in
-private theorem p787:Nat.Prime 6613756613756613756613756613756613756613756613756613756613994708994708994708994708994708994708994708994708994708994708994709:=pl2 416 8 6613756613756613756613756613756613756613756613756613756613994708994708994708994708994708994708994708994708994708994708994709 178895228935802373725013703374536482461827336049678489494563016202183094257749383527041087225020143602778171347281436543 6 32 [(178895228935802373725013703374536482461827336049678489494563016202183094257749383527041087225020143602778171347281436543,1)] (mS p779)
-set_option maxRecDepth 2048 in
-private theorem p788:Nat.Prime 11111111111111111111111171111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp2 52 11111111111111111111111171111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 142951138032580067303660442807230085459892974246725558347631800126093166071805689115808847186789 [(142951138032580067303660442807230085459892974246725558347631800126093166071805689115808847186789,1,2)] (mS p727)
-set_option maxRecDepth 16384 in
-private theorem p789:Nat.Prime 34374115579528919538700491993826114159498565865327972431900346734764521959412641867588633531143804066795635867884878953969037:=pl2 416 5 34374115579528919538700491993826114159498565865327972431900346734764521959412641867588633531143804066795635867884878953969037 1163133707059660973744404702159155289193056275041122586451341927972168345433845591336758606160076439 3 5 [(1163133707059660973744404702159155289193056275041122586451341927972168345433845591336758606160076439,1)] (mS p734)
-set_option maxRecDepth 2048 in
-private theorem p790:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111111111111111:=pp2 52 111111111111111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111111111111111 27361944624349230349540633992674112946276737066213990654801432999763866417891866117457714166728915090687061165711871609 [(27361944624349230349540633992674112946276737066213990654801432999763866417891866117457714166728915090687061165711871609,1,2)] (mS p777)
-set_option maxRecDepth 16384 in
-private theorem p791:Nat.Prime 1111111111111111111111111111111111111111111111111111111111151111111111111111111111111111111111111111111111111111111111111111111:=pl2 424 9 1111111111111111111111111111111111111111111111111111111111151111111111111111111111111111111111111111111111111111111111111111111 6613756613756613756613756613756613756613756613756613756613994708994708994708994708994708994708994708994708994708994708994709 11 117 [(6613756613756613756613756613756613756613756613756613756613994708994708994708994708994708994708994708994708994708994708994709,1)] (mS p787)
-set_option maxRecDepth 2048 in
-private theorem p792:Nat.Prime 4208754208754209132996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996633:=pp2 53 4208754208754209132996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996633 305766175598526144488500381282158909675326046199198749587487532610585318969775465462477891967 [(305766175598526144488500381282158909675326046199198749587487532610585318969775465462477891967,1,2)] (mS p717)
-set_option maxRecDepth 16384 in
-private theorem p793:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111131111111111111111111111111:=pl2 424 6 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111131111111111111111111111111 833166699993334666400053322668799573418649603412650803172698793574618409651403052722788775578217689796873958541625008331667 4 12 [(833166699993334666400053322668799573418649603412650803172698793574618409651403052722788775578217689796873958541625008331667,1)] (mS p784)
-set_option maxRecDepth 2048 in
-private theorem p794:Nat.Prime 20400670988942553935181386350831873138589939971160585671121890882911847222034247085179235296137896736330888827557055019110013651:=pp2 53 20400670988942553935181386350831873138589939971160585671121890882911847222034247085179235296137896736330888827557055019110013651 848260747980979373604215648683237968340538044538901691106939329850804458296642290444043047656461402758041115490937838632433 [(848260747980979373604215648683237968340538044538901691106939329850804458296642290444043047656461402758041115490937838632433,1,2)] (mS p785)
-set_option maxRecDepth 2048 in
-private theorem p795:Nat.Prime 111111111111111111101111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp3 54 111111111111111111101111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 7569252365125195343705314026075640595780570 7213384576339254130308261661724501400256762 [(2,1,17),(5,1,2),(43,1,2),(7394873,1,2),(1240531601279,1,2),(1918871877008848053197,1,2)] (mC p0 (mC p2 (mC p13 (mC p309 (mC p441 (mS p530))))))
-set_option maxRecDepth 16384 in
-private theorem p796:Nat.Prime 1111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pl2 432 11 1111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 4208754208754209132996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996633 21 437 [(4208754208754209132996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996632996633,1)] (mS p792)
-set_option maxRecDepth 16384 in
-private theorem p797:Nat.Prime 11111111111111111611111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pl2 440 6 11111111111111111611111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 763465819905820082886303794657954038902068156536698519535025061404949058318473663319995523032913919551 4 12 [(763465819905820082886303794657954038902068156536698519535025061404949058318473663319995523032913919551,1)] (mS p745)
-set_option maxRecDepth 2048 in
-private theorem p798:Nat.Prime 14916233676120504722801473097848543971761937649791476728683207631794736164374987961942190901594160798589102271741299413923929590913:=pp2 55 14916233676120504722801473097848543971761937649791476728683207631794736164374987961942190901594160798589102271741299413923929590913 16926025084379280986301030464664089338957591632250546298000137849447682063564400090451142917185340491128860840844131 [(16926025084379280986301030464664089338957591632250546298000137849447682063564400090451142917185340491128860840844131,1,2)] (mS p772)
-set_option maxRecDepth 2048 in
-private theorem p799:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111311111111111111111111111111:=pp3 55 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111311111111111111111111111111 83372404892838639251578919293101069925086845 53286159472992129353397015335753423451307612 [(5,1,3),(4973,1,2),(1366463149,1,2),(54231622013,1,2),(45246328827330472069,1,2)] (mC p2 (mC p152 (mC p391 (mC p428 (mS p524)))))
-set_option maxRecDepth 16384 in
-private theorem p800:Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111811111111111:=pl3 440 7 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111811111111111 551337192595227105053864412759417497968802184 5 21 364120336284949578287983369269947147659731745 187216856310277526765881043489470350309070439 [(2,3),(3,1),(55225361,1),(9886780061,1),(5407923481981,1),(7780044377491,1)] (mC p0 (mC p1 (mC p340 (mC p416 (mC p453 (mS p456))))))
-set_option maxRecDepth 16384 in
-private theorem p801:Nat.Prime 3551370004170233268186039910700444545536265613232569967438011299968845147446275089443676388428419896656803372068773490110927948070259:=pl3 448 6 3551370004170233268186039910700444545536265613232569967438011299968845147446275089443676388428419896656803372068773490110927948070259 2489655093172792107077381077279816338138857863 4 12 468371161247419757225052512998986682493614881 2021283931925372349852328564280829655645242982 [(46681,1),(168347,1),(12882619,1),(8754429305437,1),(2809064106929603,1)] (mC p197 (mC p231 (mC p322 (mC p459 (mS p492)))))
-set_option maxRecDepth 2048 in
-private theorem p802:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111111111111111111:=pp2 56 11111111111111111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111111111111111111 51591444101024014240357055604487572014154114749837945618796616318402759383881419520551564387790739984008461 [(51591444101024014240357055604487572014154114749837945618796616318402759383881419520551564387790739984008461,1,2)] (mS p759)
-set_option maxRecDepth 2048 in
-private theorem p803:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111116111111111111111111111111111111111111111111:=pp2 56 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111116111111111111111111111111111111111111111111 2052932303451045334892075928345204049033634254117813635802267969792315500534710925842520918316496881869458732873603 [(2052932303451045334892075928345204049033634254117813635802267969792315500534710925842520918316496881869458732873603,1,2)] (mS p770)
-set_option maxRecDepth 16384 in
-private theorem p804:Nat.Prime 1111111111111111111111111111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pl2 456 10 1111111111111111111111111111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111111111111111111111111 34374115579528919538700491993826114159498565865327972431900346734764521959412641867588633531143804066795635867884878953969037 17 285 [(34374115579528919538700491993826114159498565865327972431900346734764521959412641867588633531143804066795635867884878953969037,1)] (mS p789)
-set_option maxRecDepth 2048 in
-private theorem p805:Nat.Prime 11111111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp3 57 11111111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 3090557520822766979522225244630507999453134189 1632414486660874899993802203793900727041491385 [(53,1,2),(199,1,2),(369214847,1,2),(205887993019,1,2),(3854763234072192907859,1,2)] (mC p15 (mC p41 (mC p373 (mC p433 (mS p531)))))
-set_option maxRecDepth 16384 in
-private theorem p806:Nat.Prime 53730855696115474056593635687604506514328944597040074621412390765170369797241242945138647100038256369256021079689306700022781882815152961:=pl2 456 9 53730855696115474056593635687604506514328944597040074621412390765170369797241242945138647100038256369256021079689306700022781882815152961 42584035300975960253693571659776945716273694474424185089444182110062195734932137604949770905227 15 221 [(42584035300975960253693571659776945716273694474424185089444182110062195734932137604949770905227,1)] (mS p725)
-set_option maxRecDepth 2048 in
-private theorem p807:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111:=pp3 57 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111 5360540634575583889347509857055997807809376170 840972919268620260973090990272364636024099513 [(2,1,7),(5,1,3),(7,1,2),(11,1,2),(13,1,2),(73,1,2),(101,1,2),(137,1,2),(119813,1,2),(15033677,1,2),(85084381,1,2),(3459319798956457,1,2)] (mC p0 (mC p2 (mC p3 (mC p4 (mC p5 (mC p20 (mC p25 (mC p32 (mC p224 (mC p326 (mC p350 (mS p495))))))))))))
-set_option maxRecDepth 2048 in
-private theorem p808:Nat.Prime 1111111111111111111111111111111111111111111111111111111111111115111111111111111111111111111111111111111111111111111111111111111111111111111:=pp2 58 1111111111111111111111111111111111111111111111111111111111111115111111111111111111111111111111111111111111111111111111111111111111111111111 1806931239488369307069409001833936547653448667335079936999114609773263784058998641636675808301372287097091 [(1806931239488369307069409001833936547653448667335079936999114609773263784058998641636675808301372287097091,1,2)] (mS p756)
-set_option maxRecDepth 2048 in
-private theorem p809:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111101111111111111111111111111111111111111111111:=pp2 58 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111101111111111111111111111111111111111111111111 9435268449871825460340052191545394624846582886844813202405737764505474262962024049986525236055945473 [(9435268449871825460340052191545394624846582886844813202405737764505474262962024049986525236055945473,1,2)] (mS p738)
-set_option maxRecDepth 2048 in
-private theorem p810:Nat.Prime 111111111111111111111111111111111111111111111111911111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp3 59 111111111111111111111111111111111111111111111111911111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 64893496339850793080099266440149158851514612210 40590108935034275632617933340951004810916192609 [(2,1,7),(5,1,2),(13,1,2),(659,2,2),(3575609,1,2),(57535253,1,2),(1742746606151,1,2),(3206038237091,1,2)] (mC p0 (mC p2 (mC p5 (mC p79 (mC p295 (mC p342 (mC p445 (mS p449))))))))
-set_option maxRecDepth 2048 in
-private theorem p811:Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111211111111111111111111111:=pp3 59 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111211111111111111111111111 149427654753654824231447193797255114212704280730 142701595804701723993175964397537109515264021616 [(2,1,19),(5,1,2),(101,1,2),(5791935967,1,2),(89831888335472531,1,2),(284351370444602249,1,2)] (mC p0 (mC p2 (mC p25 (mC p410 (mC p509 (mS p512))))))
-set_option maxRecDepth 16384 in
-private theorem p812:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111:=pl2 472 6 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111 53730855696115474056593635687604506514328944597040074621412390765170369797241242945138647100038256369256021079689306700022781882815152961 4 12 [(53730855696115474056593635687604506514328944597040074621412390765170369797241242945138647100038256369256021079689306700022781882815152961,1)] (mS p806)
-set_option maxRecDepth 2048 in
-private theorem p813:Nat.Prime 111111111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp3 60 111111111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 766083486223462393846147789828032188670763777674 76478286420382497374711796702373077848383772840 [(2,1,3),(3,3,2),(11,1,2),(1892765434069,1,2),(10007097321731681,1,2),(68090219799661289,1,2)] (mC p0 (mC p1 (mC p4 (mC p446 (mC p501 (mS p506))))))
-set_option maxRecDepth 2048 in
-private theorem p814:Nat.Prime 1111111111111111111111111111111111111111111111111111151111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pp2 60 1111111111111111111111111111111111111111111111111111151111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 3551370004170233268186039910700444545536265613232569967438011299968845147446275089443676388428419896656803372068773490110927948070259 [(3551370004170233268186039910700444545536265613232569967438011299968845147446275089443676388428419896656803372068773490110927948070259,1,2)] (mS p801)
-set_option maxRecDepth 2048 in
-private theorem p815:Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111:=pp3 61 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111 3318881854453673769247760568454255971578759663910 41117278280860887760923718430632917428800456061 [(2,1,3),(3,2,2),(5,1,7),(11,1,2),(73,1,2),(101,1,2),(851831,1,2),(125553957084454949,1,2),(4251366228194164907,1,2)] (mC p0 (mC p1 (mC p2 (mC p4 (mC p20 (mC p25 (mC p268 (mC p510 (mS p518)))))))))
-set_option maxRecDepth 2048 in
-private theorem p816:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111511111111111111111111111111111111111111111111111111111111111111111111111:=pp2 61 111111111111111111111111111111111111111111111111111111111111111111111111111511111111111111111111111111111111111111111111111111111111111111111111111 14916233676120504722801473097848543971761937649791476728683207631794736164374987961942190901594160798589102271741299413923929590913 [(14916233676120504722801473097848543971761937649791476728683207631794736164374987961942190901594160798589102271741299413923929590913,1,2)] (mS p798)
-set_option maxRecDepth 16384 in
-private theorem p817:Nat.Prime 1999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999:=pl3 496 6 1999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 42351647362715016953416125033982098102569580078125 4 12 1055953247036312283850322 0 [(5,71)] (mS p2)
-set_option maxRecDepth 16384 in
-private theorem p818:Nat.Prime 11111111111111111111111111111111111111111111191111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:=pl2 496 6 11111111111111111111111111111111111111111111191111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 20400670988942553935181386350831873138589939971160585671121890882911847222034247085179235296137896736330888827557055019110013651 4 12 [(20400670988942553935181386350831873138589939971160585671121890882911847222034247085179235296137896736330888827557055019110013651,1)] (mS p794)
-set_option maxRecDepth 2048 in
-private theorem p819:Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111111:=pp2 62 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111111 14472055311593150817917044087392818101657344916553309519839153397655397517735849826662848360355137965551 [(14472055311593150817917044087392818101657344916553309519839153397655397517735849826662848360355137965551,1,2)] (mS p749)
-private theorem c31:IsCandidate 31 1111111111111811111111111111111∧1111111111111811111111111111111<2*10^(31-1):=isCand_1e1' (n:=31) (e:=8) (k:=17) p546
-private theorem c32:IsCandidate 32 11111111111111111011111111111111∧11111111111111111011111111111111<2*10^(32-1):=isCand_1e1' (n:=32) (e:=0) (k:=14) p548
-private theorem c33:IsCandidate 33 111111111111111111111111111116111∧111111111111111111111111111116111<2*10^(33-1):=isCand_1e1' (n:=33) (e:=6) (k:=3) p549
-private theorem c34:IsCandidate 34 1111111111111111111111111111111121∧1111111111111111111111111111111121<2*10^(34-1):=isCand_1e1' (n:=34) (e:=2) (k:=1) p552
-private theorem c35:IsCandidate 35 11111111111111111111111119111111111∧11111111111111111111111119111111111<2*10^(35-1):=isCand_1e1' (n:=35) (e:=9) (k:=9) p554
-private theorem c36:IsCandidate 36 111111111111111111111111111111611111∧111111111111111111111111111111611111<2*10^(36-1):=isCand_1e1' (n:=36) (e:=6) (k:=5) p558
-private theorem c37:IsCandidate 37 1111111111111111111111111111151111111∧1111111111111111111111111111151111111<2*10^(37-1):=isCand_1e1' (n:=37) (e:=5) (k:=7) p561
-private theorem c38:IsCandidate 38 11111111111111111111111111110111111111∧11111111111111111111111111110111111111<2*10^(38-1):=isCand_1e1' (n:=38) (e:=0) (k:=9) p565
-private theorem c39:IsCandidate 39 111111111611111111111111111111111111111∧111111111611111111111111111111111111111<2*10^(39-1):=isCand_1e1' (n:=39) (e:=6) (k:=29) p569
-private theorem c40:IsCandidate 40 1111211111111111111111111111111111111111∧1111211111111111111111111111111111111111<2*10^(40-1):=isCand_1e1' (n:=40) (e:=2) (k:=35) p573
-private theorem c41:IsCandidate 41 11111114111111111111111111111111111111111∧11111114111111111111111111111111111111111<2*10^(41-1):=isCand_1e1' (n:=41) (e:=4) (k:=33) p578
-private theorem c42:IsCandidate 42 111111111111111111111101111111111111111111∧111111111111111111111101111111111111111111<2*10^(42-1):=isCand_1e1' (n:=42) (e:=0) (k:=19) p581
-private theorem c43:IsCandidate 43 1777777777777777777777777777777777777777777∧1777777777777777777777777777777777777777777<2*10^(43-1):=isCand_1d' (n:=43) (d:=7) p583
-private theorem c44:IsCandidate 44 11111111111111111111119111111111111111111111∧11111111111111111111119111111111111111111111<2*10^(44-1):=isCand_1e1' (n:=44) (e:=9) (k:=21) p585
-private theorem c45:IsCandidate 45 111111111151111111111111111111111111111111111∧111111111151111111111111111111111111111111111<2*10^(45-1):=isCand_1e1' (n:=45) (e:=5) (k:=34) p588
-private theorem c46:IsCandidate 46 1111111111111111111111111111111111111112111111∧1111111111111111111111111111111111111112111111<2*10^(46-1):=isCand_1e1' (n:=46) (e:=2) (k:=6) p592
-private theorem c47:IsCandidate 47 11111111111111111131111111111111111111111111111∧11111111111111111131111111111111111111111111111<2*10^(47-1):=isCand_1e1' (n:=47) (e:=3) (k:=28) p594
-private theorem c48:IsCandidate 48 111111111111111111111116111111111111111111111111∧111111111111111111111116111111111111111111111111<2*10^(48-1):=isCand_1e1' (n:=48) (e:=6) (k:=24) p596
-private theorem c49:IsCandidate 49 1111181111111111111111111111111111111111111111111∧1111181111111111111111111111111111111111111111111<2*10^(49-1):=isCand_1e1' (n:=49) (e:=8) (k:=43) p600
-private theorem c50:IsCandidate 50 11111111111111111111111111111111111111111111191111∧11111111111111111111111111111111111111111111191111<2*10^(50-1):=isCand_1e1' (n:=50) (e:=9) (k:=4) p604
-private theorem c51:IsCandidate 51 111111111111111111111111111111111111111811111111111∧111111111111111111111111111111111111111811111111111<2*10^(51-1):=isCand_1e1' (n:=51) (e:=8) (k:=11) p608
-private theorem c52:IsCandidate 52 1111111111111111111111111111111111111111211111111111∧1111111111111111111111111111111111111111211111111111<2*10^(52-1):=isCand_1e1' (n:=52) (e:=2) (k:=11) p611
-private theorem c53:IsCandidate 53 11111111111111111114111111111111111111111111111111111∧11111111111111111114111111111111111111111111111111111<2*10^(53-1):=isCand_1e1' (n:=53) (e:=4) (k:=33) p614
-private theorem c54:IsCandidate 54 111111211111111111111111111111111111111111111111111111∧111111211111111111111111111111111111111111111111111111<2*10^(54-1):=isCand_1e1' (n:=54) (e:=2) (k:=47) p616
-private theorem c55:IsCandidate 55 1777777777777777777777777777777777777777777777777777777∧1777777777777777777777777777777777777777777777777777777<2*10^(55-1):=isCand_1d' (n:=55) (d:=7) p619
-private theorem c56:IsCandidate 56 11111111111111111111111111111111111111111111111111111141∧11111111111111111111111111111111111111111111111111111141<2*10^(56-1):=isCand_1e1' (n:=56) (e:=4) (k:=1) p620
-private theorem c57:IsCandidate 57 111111111111111111111111111111111111111111111611111111111∧111111111111111111111111111111111111111111111611111111111<2*10^(57-1):=isCand_1e1' (n:=57) (e:=6) (k:=11) p624
-private theorem c58:IsCandidate 58 1111111112111111111111111111111111111111111111111111111111∧1111111112111111111111111111111111111111111111111111111111<2*10^(58-1):=isCand_1e1' (n:=58) (e:=2) (k:=48) p628
-private theorem c59:IsCandidate 59 11111111111111911111111111111111111111111111111111111111111∧11111111111111911111111111111111111111111111111111111111111<2*10^(59-1):=isCand_1e1' (n:=59) (e:=9) (k:=44) p630
-private theorem c60:IsCandidate 60 111111511111111111111111111111111111111111111111111111111111∧111111511111111111111111111111111111111111111111111111111111<2*10^(60-1):=isCand_1e1' (n:=60) (e:=5) (k:=53) p634
-private theorem c61:IsCandidate 61 1111111111111111111111111111111111111117111111111111111111111∧1111111111111111111111111111111111111117111111111111111111111<2*10^(61-1):=isCand_1e1' (n:=61) (e:=7) (k:=21) p637
-private theorem c62:IsCandidate 62 11111111111111111111011111111111111111111111111111111111111111∧11111111111111111111011111111111111111111111111111111111111111<2*10^(62-1):=isCand_1e1' (n:=62) (e:=0) (k:=41) p641
-private theorem c63:IsCandidate 63 111111111111111111111111111111111111111111111111131111111111111∧111111111111111111111111111111111111111111111111131111111111111<2*10^(63-1):=isCand_1e1' (n:=63) (e:=3) (k:=13) p642
-private theorem c64:IsCandidate 64 1111111111111111111111111112111111111111111111111111111111111111∧1111111111111111111111111112111111111111111111111111111111111111<2*10^(64-1):=isCand_1e1' (n:=64) (e:=2) (k:=36) p644
-private theorem c65:IsCandidate 65 11111111111111111111111111111111111111111111111111111171111111111∧11111111111111111111111111111111111111111111111111111171111111111<2*10^(65-1):=isCand_1e1' (n:=65) (e:=7) (k:=10) p645
-private theorem c66:IsCandidate 66 115111111111111111111111111111111111111111111111111111111111111111∧115111111111111111111111111111111111111111111111111111111111111111<2*10^(66-1):=isCand_1e1' (n:=66) (e:=5) (k:=63) p648
-private theorem c67:IsCandidate 67 1111111111111111111111111111111111111111111141111111111111111111111∧1111111111111111111111111111111111111111111141111111111111111111111<2*10^(67-1):=isCand_1e1' (n:=67) (e:=4) (k:=22) p650
-private theorem c68:IsCandidate 68 11111101111111111111111111111111111111111111111111111111111111111111∧11111101111111111111111111111111111111111111111111111111111111111111<2*10^(68-1):=isCand_1e1' (n:=68) (e:=0) (k:=61) p654
-private theorem c69:IsCandidate 69 131111111111111111111111111111111111111111111111111111111111111111111∧131111111111111111111111111111111111111111111111111111111111111111111<2*10^(69-1):=isCand_1e1' (n:=69) (e:=3) (k:=67) p658
-private theorem c70:IsCandidate 70 1111111111111111111111111111111111115111111111111111111111111111111111∧1111111111111111111111111111111111115111111111111111111111111111111111<2*10^(70-1):=isCand_1e1' (n:=70) (e:=5) (k:=33) p660
-private theorem c71:IsCandidate 71 11111111111111111111111111111111111111111111111111111111111119111111111∧11111111111111111111111111111111111111111111111111111111111119111111111<2*10^(71-1):=isCand_1e1' (n:=71) (e:=9) (k:=9) p662
-private theorem c72:IsCandidate 72 111111111111111111111111111111111111111111111111111112111111111111111111∧111111111111111111111111111111111111111111111111111112111111111111111111<2*10^(72-1):=isCand_1e1' (n:=72) (e:=2) (k:=18) p667
-private theorem c73:IsCandidate 73 1111111111711111111111111111111111111111111111111111111111111111111111111∧1111111111711111111111111111111111111111111111111111111111111111111111111<2*10^(73-1):=isCand_1e1' (n:=73) (e:=7) (k:=62) p673
-private theorem c74:IsCandidate 74 11111111111111111111111111111111111111111111111111111111111111111116111111∧11111111111111111111111111111111111111111111111111111111111111111116111111<2*10^(74-1):=isCand_1e1' (n:=74) (e:=6) (k:=6) p674
-private theorem c75:IsCandidate 75 111111111111111111111111111111111111111111111111111111111111111121111111111∧111111111111111111111111111111111111111111111111111111111111111121111111111<2*10^(75-1):=isCand_1e1' (n:=75) (e:=2) (k:=10) p675
-private theorem c76:IsCandidate 76 1111111111111111111111111111111111111111111111111111111111111111111111114111∧1111111111111111111111111111111111111111111111111111111111111111111111114111<2*10^(76-1):=isCand_1e1' (n:=76) (e:=4) (k:=3) p677
-private theorem c77:IsCandidate 77 11111111111111111111111111111111311111111111111111111111111111111111111111111∧11111111111111111111111111111111311111111111111111111111111111111111111111111<2*10^(77-1):=isCand_1e1' (n:=77) (e:=3) (k:=44) p679
-private theorem c78:IsCandidate 78 111111111111111111111111111111111111111111111111111111111111111111111111112111∧111111111111111111111111111111111111111111111111111111111111111111111111112111<2*10^(78-1):=isCand_1e1' (n:=78) (e:=2) (k:=3) p681
-private theorem c79:IsCandidate 79 1111111111111111111117111111111111111111111111111111111111111111111111111111111∧1111111111111111111117111111111111111111111111111111111111111111111111111111111<2*10^(79-1):=isCand_1e1' (n:=79) (e:=7) (k:=57) p684
-private theorem c80:IsCandidate 80 11111111111111111111111111111111111111111111111111111111111111116111111111111111∧11111111111111111111111111111111111111111111111111111111111111116111111111111111<2*10^(80-1):=isCand_1e1' (n:=80) (e:=6) (k:=15) p688
-private theorem c81:IsCandidate 81 111111111111111111111111111111111111111111111111111111111111111111911111111111111∧111111111111111111111111111111111111111111111111111111111111111111911111111111111<2*10^(81-1):=isCand_1e1' (n:=81) (e:=9) (k:=14) p689
-private theorem c82:IsCandidate 82 1111111111111111111111111111111111111111111111111111111111111111811111111111111111∧1111111111111111111111111111111111111111111111111111111111111111811111111111111111<2*10^(82-1):=isCand_1e1' (n:=82) (e:=8) (k:=17) p692
-private theorem c83:IsCandidate 83 11111111111111911111111111111111111111111111111111111111111111111111111111111111111∧11111111111111911111111111111111111111111111111111111111111111111111111111111111111<2*10^(83-1):=isCand_1e1' (n:=83) (e:=9) (k:=68) p694
-private theorem c84:IsCandidate 84 111111111111111111111111111111111111111111111111111111111511111111111111111111111111∧111111111111111111111111111111111111111111111111111111111511111111111111111111111111<2*10^(84-1):=isCand_1e1' (n:=84) (e:=5) (k:=26) p695
-private theorem c85:IsCandidate 85 1111111111111111111111111111111111111111111111111115111111111111111111111111111111111∧1111111111111111111111111111111111111111111111111115111111111111111111111111111111111<2*10^(85-1):=isCand_1e1' (n:=85) (e:=5) (k:=33) p698
-private theorem c86:IsCandidate 86 11111111111111111111111111111111111111111111111111111111111111111111111111111111111101∧11111111111111111111111111111111111111111111111111111111111111111111111111111111111101<2*10^(86-1):=isCand_1e1' (n:=86) (e:=0) (k:=1) p701
-private theorem c87:IsCandidate 87 111111111111111111111111151111111111111111111111111111111111111111111111111111111111111∧111111111111111111111111151111111111111111111111111111111111111111111111111111111111111<2*10^(87-1):=isCand_1e1' (n:=87) (e:=5) (k:=61) p702
-private theorem c88:IsCandidate 88 1111111411111111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111411111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(88-1):=isCand_1e1' (n:=88) (e:=4) (k:=80) p705
-private theorem c89:IsCandidate 89 11111111111111111111111111111111111111111111111131111111111111111111111111111111111111111∧11111111111111111111111111111111111111111111111131111111111111111111111111111111111111111<2*10^(89-1):=isCand_1e1' (n:=89) (e:=3) (k:=40) p709
-private theorem c90:IsCandidate 90 111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111∧111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111<2*10^(90-1):=isCand_1e1' (n:=90) (e:=3) (k:=47) p710
-private theorem c91:IsCandidate 91 1111111111111111111111111111111111111111111115111111111111111111111111111111111111111111111∧1111111111111111111111111111111111111111111115111111111111111111111111111111111111111111111<2*10^(91-1):=isCand_1e1' (n:=91) (e:=5) (k:=45) p712
-private theorem c92:IsCandidate 92 17777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777∧17777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777<2*10^(92-1):=isCand_1d' (n:=92) (d:=7) p713
-private theorem c93:IsCandidate 93 111111111111111111111111111111111111111111111111111111111111111111111151111111111111111111111∧111111111111111111111111111111111111111111111111111111111111111111111151111111111111111111111<2*10^(93-1):=isCand_1e1' (n:=93) (e:=5) (k:=22) p716
-private theorem c94:IsCandidate 94 1111111111111111111111118111111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111111111118111111111111111111111111111111111111111111111111111111111111111111111<2*10^(94-1):=isCand_1e1' (n:=94) (e:=8) (k:=69) p718
-private theorem c95:IsCandidate 95 11111111111111111111114111111111111111111111111111111111111111111111111111111111111111111111111∧11111111111111111111114111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(95-1):=isCand_1e1' (n:=95) (e:=4) (k:=72) p722
-private theorem c96:IsCandidate 96 111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111111∧111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111111<2*10^(96-1):=isCand_1e1' (n:=96) (e:=9) (k:=40) p726
-private theorem c97:IsCandidate 97 1111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111111111<2*10^(97-1):=isCand_1e1' (n:=97) (e:=8) (k:=67) p728
-private theorem c98:IsCandidate 98 11111111111111111111111111111111011111111111111111111111111111111111111111111111111111111111111111∧11111111111111111111111111111111011111111111111111111111111111111111111111111111111111111111111111<2*10^(98-1):=isCand_1e1' (n:=98) (e:=0) (k:=65) p730
-private theorem c99:IsCandidate 99 111151111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧111151111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(99-1):=isCand_1e1' (n:=99) (e:=5) (k:=94) p732
-private theorem c100:IsCandidate 100 1111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(100-1):=isCand_1e1' (n:=100) (e:=2) (k:=83) p733
-private theorem c101:IsCandidate 101 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111117111111∧11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111117111111<2*10^(101-1):=isCand_1e1' (n:=101) (e:=7) (k:=6) p739
-private theorem c102:IsCandidate 102 111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111∧111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111<2*10^(102-1):=isCand_1e1' (n:=102) (e:=0) (k:=32) p742
-private theorem c103:IsCandidate 103 1111111111111111111111111111111111111111111111171111111111111111111111111111111111111111111111111111111∧1111111111111111111111111111111111111111111111171111111111111111111111111111111111111111111111111111111<2*10^(103-1):=isCand_1e1' (n:=103) (e:=7) (k:=55) p746
-private theorem c104:IsCandidate 104 11111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111∧11111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111<2*10^(104-1):=isCand_1e1' (n:=104) (e:=4) (k:=32) p747
-private theorem c105:IsCandidate 105 111111111111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111111111∧111111111111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111111111<2*10^(105-1):=isCand_1e1' (n:=105) (e:=3) (k:=53) p751
-private theorem c106:IsCandidate 106 1111111111111111111111111111111111111111111111111111111111111111111111111111111111181111111111111111111111∧1111111111111111111111111111111111111111111111111111111111111111111111111111111111181111111111111111111111<2*10^(106-1):=isCand_1e1' (n:=106) (e:=8) (k:=22) p754
-private theorem c107:IsCandidate 107 11111111111111111111111111111111111111111111111611111111111111111111111111111111111111111111111111111111111∧11111111111111111111111111111111111111111111111611111111111111111111111111111111111111111111111111111111111<2*10^(107-1):=isCand_1e1' (n:=107) (e:=6) (k:=59) p758
-private theorem c108:IsCandidate 108 111111111111111111111111111111111111111111111111111111111111111111111111131111111111111111111111111111111111∧111111111111111111111111111111111111111111111111111111111111111111111111131111111111111111111111111111111111<2*10^(108-1):=isCand_1e1' (n:=108) (e:=3) (k:=34) p760
-private theorem c109:IsCandidate 109 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111141111111111∧1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111141111111111<2*10^(109-1):=isCand_1e1' (n:=109) (e:=4) (k:=10) p761
-private theorem c110:IsCandidate 110 11111111111111111111111111111111131111111111111111111111111111111111111111111111111111111111111111111111111111∧11111111111111111111111111111111131111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(110-1):=isCand_1e1' (n:=110) (e:=3) (k:=76) p763
-private theorem c111:IsCandidate 111 111111111111111111116111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧111111111111111111116111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(111-1):=isCand_1e1' (n:=111) (e:=6) (k:=90) p764
-private theorem c112:IsCandidate 112 1111111115111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111115111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(112-1):=isCand_1e1' (n:=112) (e:=5) (k:=102) p766
-private theorem c113:IsCandidate 113 11111111111111111111111111111111111111101111111111111111111111111111111111111111111111111111111111111111111111111∧11111111111111111111111111111111111111101111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(113-1):=isCand_1e1' (n:=113) (e:=0) (k:=73) p767
-private theorem c114:IsCandidate 114 111111111111111111111111111113111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧111111111111111111111111111113111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(114-1):=isCand_1e1' (n:=114) (e:=3) (k:=84) p768
-private theorem c115:IsCandidate 115 1111111111111111111111111811111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111111111111811111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(115-1):=isCand_1e1' (n:=115) (e:=8) (k:=89) p769
-private theorem c116:IsCandidate 116 11111111111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111111∧11111111111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111111<2*10^(116-1):=isCand_1e1' (n:=116) (e:=4) (k:=38) p771
-private theorem c117:IsCandidate 117 111111111111111111111111111111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111∧111111111111111111111111111111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111<2*10^(117-1):=isCand_1e1' (n:=117) (e:=8) (k:=61) p774
-private theorem c118:IsCandidate 118 1111111111111111111111111111111111111111112111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111111111111111111111111111112111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(118-1):=isCand_1e1' (n:=118) (e:=2) (k:=75) p775
-private theorem c119:IsCandidate 119 11111111111111111111111111111111111711111111111111111111111111111111111111111111111111111111111111111111111111111111111∧11111111111111111111111111111111111711111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(119-1):=isCand_1e1' (n:=119) (e:=7) (k:=83) p776
-private theorem c120:IsCandidate 120 111111111111111131111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧111111111111111131111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(120-1):=isCand_1e1' (n:=120) (e:=3) (k:=103) p778
-private theorem c121:IsCandidate 121 1777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777∧1777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777<2*10^(121-1):=isCand_1d' (n:=121) (d:=7) p780
-private theorem c122:IsCandidate 122 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111117111111111111111111111111111∧11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111117111111111111111111111111111<2*10^(122-1):=isCand_1e1' (n:=122) (e:=7) (k:=27) p781
-private theorem c123:IsCandidate 123 111111111111111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111111111111111111111∧111111111111111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111111111111111111111<2*10^(123-1):=isCand_1e1' (n:=123) (e:=9) (k:=55) p783
-private theorem c124:IsCandidate 124 1111111111111111111111111117111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111111111111117111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(124-1):=isCand_1e1' (n:=124) (e:=7) (k:=96) p786
-private theorem c125:IsCandidate 125 11111111111111111111111171111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧11111111111111111111111171111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(125-1):=isCand_1e1' (n:=125) (e:=7) (k:=100) p788
-private theorem c126:IsCandidate 126 111111111111111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111111111111111∧111111111111111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111111111111111<2*10^(126-1):=isCand_1e1' (n:=126) (e:=0) (k:=44) p790
-private theorem c127:IsCandidate 127 1111111111111111111111111111111111111111111111111111111111151111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111111111111111111111111111111111111111111111151111111111111111111111111111111111111111111111111111111111111111111<2*10^(127-1):=isCand_1e1' (n:=127) (e:=5) (k:=67) p791
-private theorem c128:IsCandidate 128 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111131111111111111111111111111∧11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111131111111111111111111111111<2*10^(128-1):=isCand_1e1' (n:=128) (e:=3) (k:=25) p793
-private theorem c129:IsCandidate 129 111111111111111111101111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧111111111111111111101111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(129-1):=isCand_1e1' (n:=129) (e:=0) (k:=109) p795
-private theorem c130:IsCandidate 130 1111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(130-1):=isCand_1e1' (n:=130) (e:=2) (k:=113) p796
-private theorem c131:IsCandidate 131 11111111111111111611111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧11111111111111111611111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(131-1):=isCand_1e1' (n:=131) (e:=6) (k:=113) p797
-private theorem c132:IsCandidate 132 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111311111111111111111111111111∧111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111311111111111111111111111111<2*10^(132-1):=isCand_1e1' (n:=132) (e:=3) (k:=26) p799
-private theorem c133:IsCandidate 133 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111811111111111∧1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111811111111111<2*10^(133-1):=isCand_1e1' (n:=133) (e:=8) (k:=11) p800
-private theorem c134:IsCandidate 134 11111111111111111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111111111111111111∧11111111111111111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111111111111111111<2*10^(134-1):=isCand_1e1' (n:=134) (e:=4) (k:=50) p802
-private theorem c135:IsCandidate 135 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111116111111111111111111111111111111111111111111∧111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111116111111111111111111111111111111111111111111<2*10^(135-1):=isCand_1e1' (n:=135) (e:=6) (k:=42) p803
-private theorem c136:IsCandidate 136 1111111111111111111111111111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111111111111111111111111111111111111111181111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(136-1):=isCand_1e1' (n:=136) (e:=8) (k:=82) p804
-private theorem c137:IsCandidate 137 11111111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧11111111111111111111111111111111111111111111111311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(137-1):=isCand_1e1' (n:=137) (e:=3) (k:=89) p805
-private theorem c138:IsCandidate 138 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111∧111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111<2*10^(138-1):=isCand_1e1' (n:=138) (e:=0) (k:=9) p807
-private theorem c139:IsCandidate 139 1111111111111111111111111111111111111111111111111111111111111115111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111111111111111111111111111111111111111111111111115111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(139-1):=isCand_1e1' (n:=139) (e:=5) (k:=75) p808
-private theorem c140:IsCandidate 140 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111101111111111111111111111111111111111111111111∧11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111101111111111111111111111111111111111111111111<2*10^(140-1):=isCand_1e1' (n:=140) (e:=0) (k:=43) p809
-private theorem c141:IsCandidate 141 111111111111111111111111111111111111111111111111911111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧111111111111111111111111111111111111111111111111911111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(141-1):=isCand_1e1' (n:=141) (e:=9) (k:=92) p810
-private theorem c142:IsCandidate 142 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111211111111111111111111111∧1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111211111111111111111111111<2*10^(142-1):=isCand_1e1' (n:=142) (e:=2) (k:=23) p811
-private theorem c143:IsCandidate 143 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111∧11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111<2*10^(143-1):=isCand_1e1' (n:=143) (e:=9) (k:=37) p812
-private theorem c144:IsCandidate 144 111111111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧111111111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(144-1):=isCand_1e1' (n:=144) (e:=2) (k:=122) p813
-private theorem c145:IsCandidate 145 1111111111111111111111111111111111111111111111111111151111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧1111111111111111111111111111111111111111111111111111151111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(145-1):=isCand_1e1' (n:=145) (e:=5) (k:=91) p814
-private theorem c146:IsCandidate 146 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111∧11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111<2*10^(146-1):=isCand_1e1' (n:=146) (e:=0) (k:=9) p815
-private theorem c147:IsCandidate 147 111111111111111111111111111111111111111111111111111111111111111111111111111511111111111111111111111111111111111111111111111111111111111111111111111∧111111111111111111111111111111111111111111111111111111111111111111111111111511111111111111111111111111111111111111111111111111111111111111111111111<2*10^(147-1):=isCand_1e1' (n:=147) (e:=5) (k:=71) p816
-private theorem c148:IsCandidate 148 1999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999∧1999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999<2*10^(148-1):=isCand_1d' (n:=148) (d:=9) p817
-private theorem c149:IsCandidate 149 11111111111111111111111111111111111111111111191111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111∧11111111111111111111111111111111111111111111191111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111<2*10^(149-1):=isCand_1e1' (n:=149) (e:=9) (k:=103) p818
-private theorem c150:IsCandidate 150 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111111∧111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111111<2*10^(150-1):=isCand_1e1' (n:=150) (e:=0) (k:=12) p819
-end A241100H3
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c7efd8f3e57cd6f861a20bd67e7c66e58bffb7a3/proofs/OeisA38771.conjecture2.R1.H1.R1.H3.lean#L366-L406 (via LTS Wiki)
+-- The kernel-checkable forms
+
+/-- Everything in Pocklington's criterion except the primality of the `q`s, as one Boolean,
+with modular powers computed by `pm` (fuel `k`, needs `N - 1 < 2 ^ k`). -/
+noncomputable def pockB (N R a k : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
+  Nat.blt 1 N && Nat.beq (N - 1) (fprod fs * R) && Nat.blt N ((fprod fs + 1) ^ 2) &&
+    Nat.blt (N - 1) (2 ^ k) && Nat.beq (pm k a (N - 1) N) 1 &&
+    fs.all (fun p => Nat.beq (Nat.gcd (pm k a ((N - 1) / p.1) N + N - 1) N) 1)
+
+theorem pock_of (N R a k : ℕ) (fs : List (ℕ × ℕ)) (hfs : AllPrime fs)
+    (h : pockB N R a k fs = true) : N.Prime := by
+  simp only [pockB, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq, List.all_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨h1, hFR⟩, hsq⟩, hk⟩, ha⟩, hg⟩ := h
+  refine pocklington N R a fs hfs h1 hFR hsq ?_ ?_
+  · rw [← pm_eq k _ _ _ hk]; exact ha
+  · intro p hp
+    have := hg p hp
+    rw [← pm_eq k _ _ _ (lt_of_le_of_lt (Nat.div_le_self _ _) hk)]
+    exact this
+
+/-- The Brillhart–Lehmer–Selfridge test as one Boolean (`s` is an integer square root witness). -/
+noncomputable def blsB (N R a k s : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
+  Nat.blt 1 N && Nat.beq (N - 1) (fprod fs * R) && Nat.blt N (fprod fs ^ 3) &&
+    Nat.blt (N - 1) (2 ^ k) && Nat.beq (pm k a (N - 1) N) 1 &&
+    fs.all (fun p => Nat.beq (Nat.gcd (pm k a ((N - 1) / p.1) N + N - 1) N) 1) &&
+    Nat.blt 0 (R % fprod fs) &&
+    (Nat.blt ((R % fprod fs) ^ 2) (4 * (R / fprod fs)) ||
+      (Nat.blt (s ^ 2) ((R % fprod fs) ^ 2 - 4 * (R / fprod fs)) &&
+        Nat.blt ((R % fprod fs) ^ 2 - 4 * (R / fprod fs)) ((s + 1) ^ 2)))
+
+theorem bls_of (N R a k s : ℕ) (fs : List (ℕ × ℕ)) (hfs : AllPrime fs)
+    (h : blsB N R a k s fs = true) : N.Prime := by
+  simp only [blsB, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq, Nat.beq_eq,
+    List.all_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨h1, hFR⟩, hcube⟩, hk⟩, ha⟩, hg⟩, hc1⟩, hd⟩ := h
+  refine bls N R a s fs hfs h1 hFR hcube ?_ ?_ hc1 hd
+  · rw [← pm_eq k _ _ _ hk]; exact ha
+  · intro p hp
+    have := hg p hp
+    rw [← pm_eq k _ _ _ (lt_of_le_of_lt (Nat.div_le_self _ _) hk)]
+    exact this
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c7efd8f3e57cd6f861a20bd67e7c66e58bffb7a3/proofs/OeisA38771.conjecture2.R1.H1.R1.H3.lean#L416-L442 (via LTS Wiki)
+def isPrimeB (n : ℕ) : Bool :=
+  Nat.ble 2 n && (List.range (Nat.sqrt n + 1)).all (fun m => Nat.blt m 2 || Nat.blt 0 (n % m))
+
+theorem isPrimeB_iff (n : ℕ) : isPrimeB n = true ↔ n.Prime := by
+  simp only [isPrimeB, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, List.mem_range,
+    Bool.or_eq_true, Nat.blt_eq]
+  constructor
+  · rintro ⟨h2, h⟩
+    by_contra hp
+    have hm := Nat.minFac_prime (show n ≠ 1 by omega)
+    have hsq := Nat.minFac_sq_le_self (by omega) hp
+    have hle : n.minFac ≤ Nat.sqrt n := Nat.le_sqrt'.mpr hsq
+    have h0 : n % n.minFac = 0 := Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n)
+    rcases h n.minFac (by omega) with h | h
+    · exact absurd hm.two_le (by omega)
+    · omega
+  · intro hp
+    refine ⟨hp.two_le, fun m hm => ?_⟩
+    by_cases h2 : m < 2
+    · exact Or.inl h2
+    · right
+      by_contra h0
+      have hd : m ∣ n := Nat.dvd_of_mod_eq_zero (by omega)
+      rcases hp.eq_one_or_self_of_dvd m hd with h | h
+      · omega
+      · have := Nat.sqrt_lt_self (show 1 < n by have := hp.two_le; omega)
+        omega
+
+/-- The digit 1 and then k copies of d. -/
+def tailNumber (k d : ℕ) : ℕ := 10 ^ k + d * (10 ^ k / 9)
+
+/-- Read a little-endian digit list using simple natural recursion. -/
+def decimal : List ℕ → ℕ
+  | [] => 0
+  | a :: l => a + 10 * decimal l
+
+theorem decimal_eq (l : List ℕ) : decimal l = Nat.ofDigits 10 l := by
+  induction l <;> simp_all [decimal, Nat.ofDigits_cons]
+
+theorem witness (n j e p : ℕ) (hp : p.Prime)
+    (h : let l := (List.replicate n 1).set j e
+         decimal l = p ∧ (∀ d ∈ l, d < 10) ∧
+         (∀ h : l ≠ [], l.getLast h ≠ 0) ∧ n-1 ≤ l.count 1 ∧
+         p < tailNumber (n-1) 3) :
+    ∃ q : ℕ, IsCandidate n q ∧ q < tailNumber (n-1) 3 := by
+  let l := (List.replicate n 1).set j e
+  have he : Nat.digits 10 p = l := by
+    rw [← h.1, decimal_eq]
+    exact Nat.digits_ofDigits 10 (by decide) _ h.2.1 h.2.2.1
+  exact ⟨p, ⟨hp, by rw [he]; simp [l], 1, by rw [he]; exact h.2.2.2.1⟩, h.2.2.2.2⟩
+
+theorem cert0 : Nat.Prime 1487 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert1 : Nat.Prime 677 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert2 : Nat.Prime 113807321951 :=
+  pock_of _ 113050 2 37
+    [(1487, 1), (677, 1)] ⟨cert0, cert1, trivial⟩ (by decide +kernel)
+
+theorem cert3 : Nat.Prime 227614643903 :=
+  pock_of _ 2 2 38
+    [(113807321951, 1)] ⟨cert2, trivial⟩ (by decide +kernel)
+
+theorem cert4 : Nat.Prime 1111111111111111111111151111111 :=
+  bls_of _ 4881544930758589370 2 100 186624294973
+    [(227614643903, 1)] ⟨cert3, trivial⟩ (by decide +kernel)
+
+theorem cert5 : Nat.Prime 38281 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert6 : Nat.Prime 257 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert7 : Nat.Prime 11 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert8 : Nat.Prime 29 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert9 : Nat.Prime 11111111111111111111111111011111 :=
+  bls_of _ 321853121018943819870 2 104 29935692614
+    [(38281, 1), (257, 1), (11, 2), (29, 1)] ⟨cert5, cert6, cert7, cert8, trivial⟩ (by decide +kernel)
+
+theorem cert10 : Nat.Prime 587 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert11 : Nat.Prime 3403427 :=
+  bls_of _ 5798 2 22 514
+    [(587, 1)] ⟨cert10, trivial⟩ (by decide +kernel)
+
+theorem cert12 : Nat.Prime 26987 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert13 : Nat.Prime 11683607898118939128402858161 :=
+  bls_of _ 127205510350129840 2 94 45105918391
+    [(3403427, 1), (26987, 1)] ⟨cert11, cert12, trivial⟩ (by decide +kernel)
+
+theorem cert14 : Nat.Prime 111111111111111111111111181111111 :=
+  pock_of _ 9510 2 107
+    [(11683607898118939128402858161, 1)] ⟨cert13, trivial⟩ (by decide +kernel)
+
+theorem cert15 : Nat.Prime 17389 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert16 : Nat.Prime 417337 :=
+  pock_of _ 24 2 19
+    [(17389, 1)] ⟨cert15, trivial⟩ (by decide +kernel)
+
+theorem cert17 : Nat.Prime 3079 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert18 : Nat.Prime 258637 :=
+  pock_of _ 84 2 18
+    [(3079, 1)] ⟨cert17, trivial⟩ (by decide +kernel)
+
+theorem cert19 : Nat.Prime 1111111111111111111111111111111711 :=
+  bls_of _ 10293900038330909803590 2 110 25278799451
+    [(417337, 1), (258637, 1)] ⟨cert16, cert18, trivial⟩ (by decide +kernel)
+
+theorem cert20 : Nat.Prime 3313 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert21 : Nat.Prime 241 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert22 : Nat.Prime 45774163891 :=
+  pock_of _ 57330 2 36
+    [(3313, 1), (241, 1)] ⟨cert20, cert21, trivial⟩ (by decide +kernel)
+
+theorem cert23 : Nat.Prime 6574621959237343852728468113119 :=
+  bls_of _ 143631721485797129898 2 103 23879652855
+    [(45774163891, 1)] ⟨cert22, trivial⟩ (by decide +kernel)
+
+theorem cert24 : Nat.Prime 11111111111111111111111111111171111 :=
+  pock_of _ 1690 2 114
+    [(6574621959237343852728468113119, 1)] ⟨cert23, trivial⟩ (by decide +kernel)
+
+theorem cert25 : Nat.Prime 131 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert26 : Nat.Prime 1206773 :=
+  bls_of _ 9212 2 21 38
+    [(131, 1)] ⟨cert25, trivial⟩ (by decide +kernel)
+
+theorem cert27 : Nat.Prime 769 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert28 : Nat.Prime 542782256294501659209197 :=
+  bls_of _ 584889355154108 2 79 901633613
+    [(1206773, 1), (769, 1)] ⟨cert26, cert27, trivial⟩ (by decide +kernel)
+
+theorem cert29 : Nat.Prime 111111111111111111111111111111191111 :=
+  pock_of _ 204706601630 2 117
+    [(542782256294501659209197, 1)] ⟨cert28, trivial⟩ (by decide +kernel)
+
+theorem cert30 : Nat.Prime 937 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert31 : Nat.Prime 792703 :=
+  pock_of _ 846 2 20
+    [(937, 1)] ⟨cert30, trivial⟩ (by decide +kernel)
+
+theorem cert32 : Nat.Prime 4217 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert33 : Nat.Prime 311 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert34 : Nat.Prime 1111111111111111111111111111151111111 :=
+  bls_of _ 1068766908870033285517510 2 120 47230167960
+    [(792703, 1), (4217, 1), (311, 1)] ⟨cert31, cert32, cert33, trivial⟩ (by decide +kernel)
+
+theorem cert35 : Nat.Prime 29339 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert36 : Nat.Prime 1849682888089 :=
+  bls_of _ 63045192 2 41 25019
+    [(29339, 1)] ⟨cert35, trivial⟩ (by decide +kernel)
+
+theorem cert37 : Nat.Prime 149 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert38 : Nat.Prime 11111111111111111111111111111111111161 :=
+  bls_of _ 40315675725289367065560 2 124 227868841782146
+    [(1849682888089, 1), (149, 1)] ⟨cert36, cert37, trivial⟩ (by decide +kernel)
+
+theorem cert39 : Nat.Prime 13 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert40 : Nat.Prime 238967 :=
+  bls_of _ 1414 2 18 61
+    [(13, 2)] ⟨cert39, trivial⟩ (by decide +kernel)
+
+theorem cert41 : Nat.Prime 457860773 :=
+  pock_of _ 1916 2 29
+    [(238967, 1)] ⟨cert40, trivial⟩ (by decide +kernel)
+
+theorem cert42 : Nat.Prime 48520153529943023 :=
+  pock_of _ 105971414 2 56
+    [(457860773, 1)] ⟨cert41, trivial⟩ (by decide +kernel)
+
+theorem cert43 : Nat.Prime 111111111111111111111111111111111111311 :=
+  bls_of _ 2289999165862935973970 2 127 41999863745060461
+    [(48520153529943023, 1)] ⟨cert42, trivial⟩ (by decide +kernel)
+
+theorem cert44 : Nat.Prime 59809 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert45 : Nat.Prime 21442244209 :=
+  bls_of _ 358512 2 35 59466
+    [(59809, 1)] ⟨cert44, trivial⟩ (by decide +kernel)
+
+theorem cert46 : Nat.Prime 385960395763 :=
+  pock_of _ 18 2 39
+    [(21442244209, 1)] ⟨cert45, trivial⟩ (by decide +kernel)
+
+theorem cert47 : Nat.Prime 16210336622047 :=
+  pock_of _ 42 2 44
+    [(385960395763, 1)] ⟨cert46, trivial⟩ (by decide +kernel)
+
+theorem cert48 : Nat.Prime 1111111111111111111111111111111117111111 :=
+  bls_of _ 68543370629326439701835130 2 130 4690777402346
+    [(16210336622047, 1)] ⟨cert47, trivial⟩ (by decide +kernel)
+
+theorem cert49 : Nat.Prime 9020567 :=
+  bls_of _ 10726 2 24 633
+    [(29, 2)] ⟨cert8, trivial⟩ (by decide +kernel)
+
+theorem cert50 : Nat.Prime 4556145000766969 :=
+  bls_of _ 505084104 2 53 8952918
+    [(9020567, 1)] ⟨cert49, trivial⟩ (by decide +kernel)
+
+theorem cert51 : Nat.Prime 11111111111111111161111111111111111111111 :=
+  bls_of _ 2438708844701100837923190 2 134 2870845255134483
+    [(4556145000766969, 1)] ⟨cert50, trivial⟩ (by decide +kernel)
+
+theorem cert52 : Nat.Prime 101 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert53 : Nat.Prime 98981 :=
+  bls_of _ 980 2 17 70
+    [(101, 1)] ⟨cert52, trivial⟩ (by decide +kernel)
+
+theorem cert54 : Nat.Prime 4081184593 :=
+  pock_of _ 41232 2 32
+    [(98981, 1)] ⟨cert53, trivial⟩ (by decide +kernel)
+
+theorem cert55 : Nat.Prime 9241 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert56 : Nat.Prime 277231 :=
+  pock_of _ 30 2 19
+    [(9241, 1)] ⟨cert55, trivial⟩ (by decide +kernel)
+
+theorem cert57 : Nat.Prime 111111111111111111111111111111111211111111 :=
+  bls_of _ 98204063982691010655778170 2 137 507139286732117
+    [(4081184593, 1), (277231, 1)] ⟨cert54, cert56, trivial⟩ (by decide +kernel)
+
+theorem cert58 : Nat.Prime 31357 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert59 : Nat.Prime 18437917 :=
+  pock_of _ 588 2 25
+    [(31357, 1)] ⟨cert58, trivial⟩ (by decide +kernel)
+
+theorem cert60 : Nat.Prime 2101922539 :=
+  pock_of _ 114 2 31
+    [(18437917, 1)] ⟨cert59, trivial⟩ (by decide +kernel)
+
+theorem cert61 : Nat.Prime 86792585480389 :=
+  pock_of _ 41292 2 47
+    [(2101922539, 1)] ⟨cert60, trivial⟩ (by decide +kernel)
+
+theorem cert62 : Nat.Prime 27600042182763703 :=
+  pock_of _ 318 2 55
+    [(86792585480389, 1)] ⟨cert61, trivial⟩ (by decide +kernel)
+
+theorem cert63 : Nat.Prime 1111111111111111111111111111111111118111111 :=
+  bls_of _ 40257587425174402250547370 2 140 21141746644892339
+    [(27600042182763703, 1)] ⟨cert62, trivial⟩ (by decide +kernel)
+
+theorem cert64 : Nat.Prime 3610212913 :=
+  bls_of _ 133776 2 32 25827
+    [(26987, 1)] ⟨cert12, trivial⟩ (by decide +kernel)
+
+theorem cert65 : Nat.Prime 607 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert66 : Nat.Prime 7 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert67 : Nat.Prime 5 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert68 : Nat.Prime 3 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert69 : Nat.Prime 11111111111111111111111111111111111111611111 :=
+  bls_of _ 48288830248686366262358356202 2 143 60985572963295
+    [(3610212913, 1), (607, 1), (7, 1), (5, 1), (3, 1)] ⟨cert64, cert65, cert66, cert67, cert68, trivial⟩ (by decide +kernel)
+
+theorem cert70 : Nat.Prime 15131 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert71 : Nat.Prime 77470721 :=
+  pock_of _ 5120 2 27
+    [(15131, 1)] ⟨cert70, trivial⟩ (by decide +kernel)
+
+theorem cert72 : Nat.Prime 2371 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert73 : Nat.Prime 389 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert74 : Nat.Prime 111111111111111111111111111111111111111151111 :=
+  bls_of _ 222147125184847005084065061270 2 147 389483947706463
+    [(77470721, 1), (2371, 1), (389, 1), (7, 1)] ⟨cert71, cert72, cert73, cert66, trivial⟩ (by decide +kernel)
+
+theorem cert75 : Nat.Prime 523 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert76 : Nat.Prime 3966433 :=
+  bls_of _ 7584 2 22 261
+    [(523, 1)] ⟨cert75, trivial⟩ (by decide +kernel)
+
+theorem cert77 : Nat.Prime 6379 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert78 : Nat.Prime 283 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert79 : Nat.Prime 40428400352907592360600955234157860977 :=
+  bls_of _ 5646084809891792930106096 2 125 5379037374319
+    [(3966433, 1), (6379, 1), (283, 1)] ⟨cert76, cert77, cert78, trivial⟩ (by decide +kernel)
+
+theorem cert80 : Nat.Prime 1111111111111111111111111111111111181111111111 :=
+  pock_of _ 27483430 2 150
+    [(40428400352907592360600955234157860977, 1)] ⟨cert79, trivial⟩ (by decide +kernel)
+
+theorem cert81 : Nat.Prime 863 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert82 : Nat.Prime 4439273 :=
+  bls_of _ 5144 2 23 828
+    [(863, 1)] ⟨cert81, trivial⟩ (by decide +kernel)
+
+theorem cert83 : Nat.Prime 3666904026979335983 :=
+  bls_of _ 826014535934 2 62 3448096
+    [(4439273, 1)] ⟨cert82, trivial⟩ (by decide +kernel)
+
+theorem cert84 : Nat.Prime 1111111111111111111111111111111711111111111111 :=
+  bls_of _ 303010687745325200766118170 2 150 730100666679750962
+    [(3666904026979335983, 1)] ⟨cert83, trivial⟩ (by decide +kernel)
+
+theorem cert85 : Nat.Prime 11111111111111111111111111111117111111111111111 :=
+  pock_of _ 10 2 153
+    [(1111111111111111111111111111111711111111111111, 1)] ⟨cert84, trivial⟩ (by decide +kernel)
+
+theorem cert86 : Nat.Prime 2131 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert87 : Nat.Prime 166219 :=
+  pock_of _ 78 2 18
+    [(2131, 1)] ⟨cert86, trivial⟩ (by decide +kernel)
+
+theorem cert88 : Nat.Prime 415547501 :=
+  pock_of _ 2500 2 29
+    [(166219, 1)] ⟨cert87, trivial⟩ (by decide +kernel)
+
+theorem cert89 : Nat.Prime 8081525413602899 :=
+  pock_of _ 19447898 2 53
+    [(415547501, 1)] ⟨cert88, trivial⟩ (by decide +kernel)
+
+theorem cert90 : Nat.Prime 111111111111111111111111111111111111111111311111 :=
+  bls_of _ 13748779521758089370524965369890 2 157 2990166649241219
+    [(8081525413602899, 1)] ⟨cert89, trivial⟩ (by decide +kernel)
+
+theorem cert91 : Nat.Prime 733 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert92 : Nat.Prime 5755517 :=
+  bls_of _ 7852 2 23 521
+    [(733, 1)] ⟨cert91, trivial⟩ (by decide +kernel)
+
+theorem cert93 : Nat.Prime 509 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert94 : Nat.Prime 709547 :=
+  bls_of _ 1394 2 20 375
+    [(509, 1)] ⟨cert93, trivial⟩ (by decide +kernel)
+
+theorem cert95 : Nat.Prime 4257283 :=
+  pock_of _ 6 2 23
+    [(709547, 1)] ⟨cert94, trivial⟩ (by decide +kernel)
+
+theorem cert96 : Nat.Prime 5449 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert97 : Nat.Prime 1111111111111111111111111111111111111111111111811 :=
+  bls_of _ 8321925452156422718309123173790 2 160 132532764018161192
+    [(5755517, 1), (4257283, 1), (5449, 1)] ⟨cert92, cert95, cert96, trivial⟩ (by decide +kernel)
+
+theorem cert98 : Nat.Prime 97 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert99 : Nat.Prime 373207501 :=
+  pock_of _ 6156 2 29
+    [(5, 4), (97, 1)] ⟨cert67, cert98, trivial⟩ (by decide +kernel)
+
+theorem cert100 : Nat.Prime 1087 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert101 : Nat.Prime 1043521 :=
+  pock_of _ 960 2 20
+    [(1087, 1)] ⟨cert100, trivial⟩ (by decide +kernel)
+
+theorem cert102 : Nat.Prime 421 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert103 : Nat.Prime 11111111111111111111111111111111111111111161111111 :=
+  bls_of _ 67767870290640618753488910664710 2 163 37368668464987971
+    [(373207501, 1), (1043521, 1), (421, 1)] ⟨cert99, cert101, cert102, trivial⟩ (by decide +kernel)
+
+theorem cert104 : Nat.Prime 38371 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert105 : Nat.Prime 844163 :=
+  pock_of _ 22 2 20
+    [(38371, 1)] ⟨cert104, trivial⟩ (by decide +kernel)
+
+theorem cert106 : Nat.Prime 1688327 :=
+  pock_of _ 2 2 21
+    [(844163, 1)] ⟨cert105, trivial⟩ (by decide +kernel)
+
+theorem cert107 : Nat.Prime 2779523129987 :=
+  pock_of _ 1646318 2 42
+    [(1688327, 1)] ⟨cert106, trivial⟩ (by decide +kernel)
+
+theorem cert108 : Nat.Prime 1549 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert109 : Nat.Prime 145683451 :=
+  bls_of _ 94050 2 28 1109
+    [(1549, 1)] ⟨cert108, trivial⟩ (by decide +kernel)
+
+theorem cert110 : Nat.Prime 111111111111111111111111111111111111111111111111911 :=
+  bls_of _ 274395495409107924057186319430 2 167 43444149550979893662
+    [(2779523129987, 1), (145683451, 1)] ⟨cert107, cert109, trivial⟩ (by decide +kernel)
+
+theorem cert111 : Nat.Prime 2657 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert112 : Nat.Prime 2045891 :=
+  pock_of _ 770 2 21
+    [(2657, 1)] ⟨cert111, trivial⟩ (by decide +kernel)
+
+theorem cert113 : Nat.Prime 2 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert114 : Nat.Prime 643073 :=
+  pock_of _ 157 3 20
+    [(2, 12)] ⟨cert113, trivial⟩ (by decide +kernel)
+
+theorem cert115 : Nat.Prime 1598966335367291386877 :=
+  pock_of _ 1215336532 2 71
+    [(2045891, 1), (643073, 1)] ⟨cert112, cert114, trivial⟩ (by decide +kernel)
+
+theorem cert116 : Nat.Prime 1111111111111111111111111111111111111111111151111111 :=
+  bls_of _ 694893373634337811231853002430 2 170 1037441770625398024189
+    [(1598966335367291386877, 1)] ⟨cert115, trivial⟩ (by decide +kernel)
+
+theorem cert117 : Nat.Prime 7727 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert118 : Nat.Prime 259163581 :=
+  bls_of _ 33540 2 28 2631
+    [(7727, 1)] ⟨cert117, trivial⟩ (by decide +kernel)
+
+theorem cert119 : Nat.Prime 1704113037618968861 :=
+  bls_of _ 6575434060 2 61 96344534
+    [(259163581, 1)] ⟨cert118, trivial⟩ (by decide +kernel)
+
+theorem cert120 : Nat.Prime 11111111111111111111111111111111111111111111113111111 :=
+  bls_of _ 6520172585872498851207477621072510 2 173 266751921691622975
+    [(1704113037618968861, 1)] ⟨cert119, trivial⟩ (by decide +kernel)
+
+theorem cert121 : Nat.Prime 3491 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert122 : Nat.Prime 839 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert123 : Nat.Prime 255767440970343457 :=
+  bls_of _ 87323965344 2 58 279857
+    [(3491, 1), (839, 1)] ⟨cert121, cert122, trivial⟩ (by decide +kernel)
+
+theorem cert124 : Nat.Prime 30211 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert125 : Nat.Prime 5754651703 :=
+  bls_of _ 190482 2 33 9215
+    [(30211, 1)] ⟨cert124, trivial⟩ (by decide +kernel)
+
+theorem cert126 : Nat.Prime 111111111111111111111111111111101111111111111111111111 :=
+  pock_of _ 75490654199528304825530410 2 177
+    [(255767440970343457, 1), (5754651703, 1)] ⟨cert123, cert125, trivial⟩ (by decide +kernel)
+
+theorem cert127 : Nat.Prime 37861 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert128 : Nat.Prime 20146467046933 :=
+  bls_of _ 532116612 2 45 18116
+    [(37861, 1)] ⟨cert127, trivial⟩ (by decide +kernel)
+
+theorem cert129 : Nat.Prime 558339187738701163 :=
+  pock_of _ 27714 2 59
+    [(20146467046933, 1)] ⟨cert128, trivial⟩ (by decide +kernel)
+
+theorem cert130 : Nat.Prime 136234761808243083773 :=
+  pock_of _ 244 2 67
+    [(558339187738701163, 1)] ⟨cert129, trivial⟩ (by decide +kernel)
+
+theorem cert131 : Nat.Prime 1111111111111111111111111111111111111111711111111111111 :=
+  bls_of _ 8155856085211591761011029519739070 2 180 89372099050673975047
+    [(136234761808243083773, 1)] ⟨cert130, trivial⟩ (by decide +kernel)
+
+theorem cert132 : Nat.Prime 9733 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert133 : Nat.Prime 116797 :=
+  pock_of _ 12 2 17
+    [(9733, 1)] ⟨cert132, trivial⟩ (by decide +kernel)
+
+theorem cert134 : Nat.Prime 19621897 :=
+  pock_of _ 168 2 25
+    [(116797, 1)] ⟨cert133, trivial⟩ (by decide +kernel)
+
+theorem cert135 : Nat.Prime 26740407281249 :=
+  pock_of _ 1362784 2 45
+    [(19621897, 1)] ⟨cert134, trivial⟩ (by decide +kernel)
+
+theorem cert136 : Nat.Prime 2552214453740709628780845427681223819 :=
+  bls_of _ 95444112982167709588682 2 121 12304363154122
+    [(26740407281249, 1)] ⟨cert135, trivial⟩ (by decide +kernel)
+
+theorem cert137 : Nat.Prime 11111111111111111111111111111111111111111111111111111141 :=
+  pock_of _ 4353517822464278060 2 183
+    [(2552214453740709628780845427681223819, 1)] ⟨cert136, trivial⟩ (by decide +kernel)
+
+theorem cert138 : Nat.Prime 9547 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert139 : Nat.Prime 95471 :=
+  pock_of _ 10 2 17
+    [(9547, 1)] ⟨cert138, trivial⟩ (by decide +kernel)
+
+theorem cert140 : Nat.Prime 11647463 :=
+  pock_of _ 122 2 24
+    [(95471, 1)] ⟨cert139, trivial⟩ (by decide +kernel)
+
+theorem cert141 : Nat.Prime 115091493768751 :=
+  pock_of _ 9881250 2 47
+    [(11647463, 1)] ⟨cert140, trivial⟩ (by decide +kernel)
+
+theorem cert142 : Nat.Prime 10093 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert143 : Nat.Prime 302791 :=
+  pock_of _ 30 2 19
+    [(10093, 1)] ⟨cert142, trivial⟩ (by decide +kernel)
+
+theorem cert144 : Nat.Prime 5450239 :=
+  pock_of _ 18 2 23
+    [(302791, 1)] ⟨cert143, trivial⟩ (by decide +kernel)
+
+theorem cert145 : Nat.Prime 111111111111111111111111111111111111113111111111111111111 :=
+  bls_of _ 177132689457270642028981922415733990 2 187 566118083213394998201
+    [(115091493768751, 1), (5450239, 1)] ⟨cert141, cert144, trivial⟩ (by decide +kernel)
+
+theorem cert146 : Nat.Prime 2081 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert147 : Nat.Prime 7017133 :=
+  bls_of _ 3372 2 23 1290
+    [(2081, 1)] ⟨cert146, trivial⟩ (by decide +kernel)
+
+theorem cert148 : Nat.Prime 249459078151 :=
+  pock_of _ 35550 2 38
+    [(7017133, 1)] ⟨cert147, trivial⟩ (by decide +kernel)
+
+theorem cert149 : Nat.Prime 78017 :=
+  bls_of _ 1219 3 17 0
+    [(2, 6)] ⟨cert113, trivial⟩ (by decide +kernel)
+
+theorem cert150 : Nat.Prime 5477417537 :=
+  pock_of _ 70208 2 33
+    [(78017, 1)] ⟨cert149, trivial⟩ (by decide +kernel)
+
+theorem cert151 : Nat.Prime 1111111111111111111111111111121111111111111111111111111111 :=
+  bls_of _ 813171837779271654801843629629035530 2 190 390992360868111313547
+    [(249459078151, 1), (5477417537, 1)] ⟨cert148, cert150, trivial⟩ (by decide +kernel)
+
+theorem cert152 : Nat.Prime 13723 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert153 : Nat.Prime 9461 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert154 : Nat.Prime 314771507589681089 :=
+  bls_of _ 2424428096 2 59 87428641
+    [(13723, 1), (9461, 1)] ⟨cert152, cert153, trivial⟩ (by decide +kernel)
+
+theorem cert155 : Nat.Prime 4987 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert156 : Nat.Prime 16995697 :=
+  pock_of _ 3408 2 25
+    [(4987, 1)] ⟨cert155, trivial⟩ (by decide +kernel)
+
+theorem cert157 : Nat.Prime 12032953477 :=
+  pock_of _ 708 2 34
+    [(16995697, 1)] ⟨cert156, trivial⟩ (by decide +kernel)
+
+theorem cert158 : Nat.Prime 1853074835459 :=
+  pock_of _ 154 2 41
+    [(12032953477, 1)] ⟨cert157, trivial⟩ (by decide +kernel)
+
+theorem cert159 : Nat.Prime 11111111111111111111111111111111111111111111111111117111111 :=
+  pock_of _ 19048865617339146007244652610 2 193
+    [(314771507589681089, 1), (1853074835459, 1)] ⟨cert154, cert158, trivial⟩ (by decide +kernel)
+
+theorem cert160 : Nat.Prime 19753 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert161 : Nat.Prime 9431859971 :=
+  bls_of _ 477490 2 34 3417
+    [(19753, 1)] ⟨cert160, trivial⟩ (by decide +kernel)
+
+theorem cert162 : Nat.Prime 2833 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert163 : Nat.Prime 4742443 :=
+  pock_of _ 1674 2 23
+    [(2833, 1)] ⟨cert162, trivial⟩ (by decide +kernel)
+
+theorem cert164 : Nat.Prime 36241 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert165 : Nat.Prime 111111111111111111111111111111111111111111111111111111111311 :=
+  bls_of _ 68542170615854897720441733787750167470 2 197 196900082886021041670
+    [(9431859971, 1), (4742443, 1), (36241, 1)] ⟨cert161, cert163, cert164, trivial⟩ (by decide +kernel)
+
+theorem cert166 : Nat.Prime 1901 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert167 : Nat.Prime 1223 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert168 : Nat.Prime 703391504113 :=
+  pock_of _ 302544 2 40
+    [(1901, 1), (1223, 1)] ⟨cert166, cert167, trivial⟩ (by decide +kernel)
+
+theorem cert169 : Nat.Prime 299644780752139 :=
+  pock_of _ 426 2 49
+    [(703391504113, 1)] ⟨cert168, trivial⟩ (by decide +kernel)
+
+theorem cert170 : Nat.Prime 9973 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert171 : Nat.Prime 230535869 :=
+  bls_of _ 23116 2 28 3169
+    [(9973, 1)] ⟨cert170, trivial⟩ (by decide +kernel)
+
+theorem cert172 : Nat.Prime 1111111111111111111111111111111111111111181111111111111111111 :=
+  bls_of _ 16084674117650933438251021539502265210 2 200 58767294877051007041743
+    [(299644780752139, 1), (230535869, 1)] ⟨cert169, cert171, trivial⟩ (by decide +kernel)
+
+theorem cert173 : Nat.Prime 41 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert174 : Nat.Prime 506351 :=
+  pock_of _ 494 2 19
+    [(41, 1), (5, 2)] ⟨cert173, cert67, trivial⟩ (by decide +kernel)
+
+theorem cert175 : Nat.Prime 6329387501 :=
+  pock_of _ 12500 2 33
+    [(506351, 1)] ⟨cert174, trivial⟩ (by decide +kernel)
+
+theorem cert176 : Nat.Prime 265834275043 :=
+  pock_of _ 42 2 38
+    [(6329387501, 1)] ⟨cert175, trivial⟩ (by decide +kernel)
+
+theorem cert177 : Nat.Prime 3356567 :=
+  bls_of _ 4958 2 22 218
+    [(677, 1)] ⟨cert1, trivial⟩ (by decide +kernel)
+
+theorem cert178 : Nat.Prime 109 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert179 : Nat.Prime 11111111111111111111111111111111111111111111111111111111711111 :=
+  bls_of _ 22848342079686218233524496760947660138318 2 203 3426457921781422195
+    [(265834275043, 1), (3356567, 1), (109, 1), (5, 1)] ⟨cert176, cert177, cert178, cert67, trivial⟩ (by decide +kernel)
+
+theorem cert180 : Nat.Prime 26041 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert181 : Nat.Prime 66196223 :=
+  pock_of _ 2542 2 26
+    [(26041, 1)] ⟨cert180, trivial⟩ (by decide +kernel)
+
+theorem cert182 : Nat.Prime 842891821955191051 :=
+  bls_of _ 12733231350 2 60 23556533
+    [(66196223, 1)] ⟨cert181, trivial⟩ (by decide +kernel)
+
+theorem cert183 : Nat.Prime 3873066119564177218408514090249187028052295994229 :=
+  bls_of _ 4594974133905018691747353604828 2 162 736688083577647681
+    [(842891821955191051, 1)] ⟨cert182, trivial⟩ (by decide +kernel)
+
+theorem cert184 : Nat.Prime 111111111111111111111111111111111111111111111111111111113111111 :=
+  pock_of _ 28688152404590 2 207
+    [(3873066119564177218408514090249187028052295994229, 1)] ⟨cert183, trivial⟩ (by decide +kernel)
+
+theorem cert185 : Nat.Prime 19429 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert186 : Nat.Prime 6256139 :=
+  pock_of _ 322 2 23
+    [(19429, 1)] ⟨cert185, trivial⟩ (by decide +kernel)
+
+theorem cert187 : Nat.Prime 1488335468101 :=
+  pock_of _ 237900 2 41
+    [(6256139, 1)] ⟨cert186, trivial⟩ (by decide +kernel)
+
+theorem cert188 : Nat.Prime 1481 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert189 : Nat.Prime 10087162814739009579504454620875873426591153 :=
+  bls_of _ 4576285815051279017249927792 2 143 181198577849131
+    [(1488335468101, 1), (1481, 1)] ⟨cert187, cert188, trivial⟩ (by decide +kernel)
+
+theorem cert190 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111118111 :=
+  pock_of _ 110151003955997855870 2 210
+    [(10087162814739009579504454620875873426591153, 1)] ⟨cert189, trivial⟩ (by decide +kernel)
+
+theorem cert191 : Nat.Prime 613 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert192 : Nat.Prime 11401801 :=
+  bls_of _ 18600 2 24 209
+    [(613, 1)] ⟨cert191, trivial⟩ (by decide +kernel)
+
+theorem cert193 : Nat.Prime 9498118929936323 :=
+  bls_of _ 833036722 2 54 705248
+    [(11401801, 1)] ⟨cert192, trivial⟩ (by decide +kernel)
+
+theorem cert194 : Nat.Prime 8233 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert195 : Nat.Prime 1926523 :=
+  pock_of _ 234 2 21
+    [(8233, 1)] ⟨cert194, trivial⟩ (by decide +kernel)
+
+theorem cert196 : Nat.Prime 11111111111111111111111111111111111111111111111111111117111111111 :=
+  bls_of _ 607219470887826019075518428040227974407590 2 213 16202594662930647221535
+    [(9498118929936323, 1), (1926523, 1)] ⟨cert193, cert195, trivial⟩ (by decide +kernel)
+
+theorem cert197 : Nat.Prime 397 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert198 : Nat.Prime 3999379 :=
+  bls_of _ 10074 2 22 148
+    [(397, 1)] ⟨cert197, trivial⟩ (by decide +kernel)
+
+theorem cert199 : Nat.Prime 671895673 :=
+  pock_of _ 168 2 30
+    [(3999379, 1)] ⟨cert198, trivial⟩ (by decide +kernel)
+
+theorem cert200 : Nat.Prime 6718956731 :=
+  pock_of _ 10 2 33
+    [(671895673, 1)] ⟨cert199, trivial⟩ (by decide +kernel)
+
+theorem cert201 : Nat.Prime 3308629300959793 :=
+  pock_of _ 492432 2 52
+    [(6718956731, 1)] ⟨cert200, trivial⟩ (by decide +kernel)
+
+theorem cert202 : Nat.Prime 199 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert203 : Nat.Prime 493919 :=
+  bls_of _ 2482 2 19 93
+    [(199, 1)] ⟨cert202, trivial⟩ (by decide +kernel)
+
+theorem cert204 : Nat.Prime 8779 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert205 : Nat.Prime 111111111111111111111111111111111111111111111111111111011111111111 :=
+  bls_of _ 7744771289900027975819117069907144896270 2 217 9878662892440155407022928
+    [(3308629300959793, 1), (493919, 1), (8779, 1)] ⟨cert201, cert203, cert204, trivial⟩ (by decide +kernel)
+
+theorem cert206 : Nat.Prime 1081939 :=
+  bls_of _ 6402 2 21 148
+    [(13, 2)] ⟨cert39, trivial⟩ (by decide +kernel)
+
+theorem cert207 : Nat.Prime 12831796541 :=
+  pock_of _ 11860 2 34
+    [(1081939, 1)] ⟨cert206, trivial⟩ (by decide +kernel)
+
+theorem cert208 : Nat.Prime 46633 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert209 : Nat.Prime 4604822219 :=
+  bls_of _ 98746 2 33 5479
+    [(46633, 1)] ⟨cert208, trivial⟩ (by decide +kernel)
+
+theorem cert210 : Nat.Prime 56087 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert211 : Nat.Prime 3028699 :=
+  pock_of _ 54 2 22
+    [(56087, 1)] ⟨cert210, trivial⟩ (by decide +kernel)
+
+theorem cert212 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111112111111 :=
+  bls_of _ 6208705263253645601450280340895375064910 2 220 30182952059883070956293991
+    [(12831796541, 1), (4604822219, 1), (3028699, 1)] ⟨cert207, cert209, cert211, trivial⟩ (by decide +kernel)
+
+theorem cert213 : Nat.Prime 331 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert214 : Nat.Prime 73483 :=
+  pock_of _ 222 2 17
+    [(331, 1)] ⟨cert213, trivial⟩ (by decide +kernel)
+
+theorem cert215 : Nat.Prime 24371 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert216 : Nat.Prime 966614250541150332787 :=
+  bls_of _ 539750390802 2 70 703278708
+    [(73483, 1), (24371, 1)] ⟨cert214, cert215, trivial⟩ (by decide +kernel)
+
+theorem cert217 : Nat.Prime 271 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert218 : Nat.Prime 895927 :=
+  bls_of _ 3306 2 20 53
+    [(271, 1)] ⟨cert217, trivial⟩ (by decide +kernel)
+
+theorem cert219 : Nat.Prime 105719387 :=
+  pock_of _ 118 2 27
+    [(895927, 1)] ⟨cert218, trivial⟩ (by decide +kernel)
+
+theorem cert220 : Nat.Prime 11111111111111111111111111111111111111111111111111411111111111111111 :=
+  bls_of _ 108730068278574457234253143290893677190 2 223 31445018324520658488919817396
+    [(966614250541150332787, 1), (105719387, 1)] ⟨cert216, cert219, trivial⟩ (by decide +kernel)
+
+theorem cert221 : Nat.Prime 8513 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert222 : Nat.Prime 629963 :=
+  pock_of _ 74 2 20
+    [(8513, 1)] ⟨cert221, trivial⟩ (by decide +kernel)
+
+theorem cert223 : Nat.Prime 1992899123523769 :=
+  bls_of _ 3163517736 2 51 473512
+    [(629963, 1)] ⟨cert222, trivial⟩ (by decide +kernel)
+
+theorem cert224 : Nat.Prime 877 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert225 : Nat.Prime 303736673 :=
+  bls_of _ 346336 2 29 797
+    [(877, 1)] ⟨cert224, trivial⟩ (by decide +kernel)
+
+theorem cert226 : Nat.Prime 111111191111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 183558819299691260699305042675434405566735030 2 227 353878957365703779225374
+    [(1992899123523769, 1), (303736673, 1)] ⟨cert223, cert225, trivial⟩ (by decide +kernel)
+
+theorem cert227 : Nat.Prime 338431 :=
+  bls_of _ 870 2 19 91
+    [(389, 1)] ⟨cert73, trivial⟩ (by decide +kernel)
+
+theorem cert228 : Nat.Prime 2963 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert229 : Nat.Prime 148151 :=
+  pock_of _ 50 2 18
+    [(2963, 1)] ⟨cert228, trivial⟩ (by decide +kernel)
+
+theorem cert230 : Nat.Prime 667594621687753387 :=
+  pock_of _ 13314906 2 60
+    [(338431, 1), (148151, 1)] ⟨cert227, cert229, trivial⟩ (by decide +kernel)
+
+theorem cert231 : Nat.Prime 2014558715005614951116770808384255315974676456791 :=
+  bls_of _ 3017637724391168192812285063170 2 161 340520837627035955
+    [(667594621687753387, 1)] ⟨cert230, trivial⟩ (by decide +kernel)
+
+theorem cert232 : Nat.Prime 1111111111111111111111111111111111111111111111111111111151111111111111 :=
+  pock_of _ 551540693668992535210 2 230
+    [(2014558715005614951116770808384255315974676456791, 1)] ⟨cert231, trivial⟩ (by decide +kernel)
+
+theorem cert233 : Nat.Prime 15329 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert234 : Nat.Prime 6806077 :=
+  pock_of _ 444 2 23
+    [(15329, 1)] ⟨cert233, trivial⟩ (by decide +kernel)
+
+theorem cert235 : Nat.Prime 4854747499793 :=
+  pock_of _ 713296 2 43
+    [(6806077, 1)] ⟨cert234, trivial⟩ (by decide +kernel)
+
+theorem cert236 : Nat.Prime 1697 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert237 : Nat.Prime 234762070409 :=
+  pock_of _ 235672 2 38
+    [(1697, 1), (587, 1)] ⟨cert236, cert10, trivial⟩ (by decide +kernel)
+
+theorem cert238 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111131111 :=
+  bls_of _ 9749063807105928141806207866958486730329283030 2 233 717470228594723495919330
+    [(4854747499793, 1), (234762070409, 1)] ⟨cert235, cert237, trivial⟩ (by decide +kernel)
+
+theorem cert239 : Nat.Prime 3581 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert240 : Nat.Prime 58126793 :=
+  bls_of _ 16232 2 26 1907
+    [(3581, 1)] ⟨cert239, trivial⟩ (by decide +kernel)
+
+theorem cert241 : Nat.Prime 56150482039 :=
+  pock_of _ 966 2 36
+    [(58126793, 1)] ⟨cert240, trivial⟩ (by decide +kernel)
+
+theorem cert242 : Nat.Prime 35407 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert243 : Nat.Prime 141629 :=
+  pock_of _ 4 2 18
+    [(35407, 1)] ⟨cert242, trivial⟩ (by decide +kernel)
+
+theorem cert244 : Nat.Prime 125684642014199965316413198497058227689328673 :=
+  bls_of _ 15804346211625835495269321312 2 147 5274418801606619
+    [(56150482039, 1), (141629, 1)] ⟨cert241, cert243, trivial⟩ (by decide +kernel)
+
+theorem cert245 : Nat.Prime 80775041020605778738664686825312930716405163609821310298429 :=
+  pock_of _ 642680280789436 2 196
+    [(125684642014199965316413198497058227689328673, 1)] ⟨cert244, trivial⟩ (by decide +kernel)
+
+theorem cert246 : Nat.Prime 111111111111111111111111111111111111111111111111111111111115111111111111 :=
+  pock_of _ 1375562422590 2 237
+    [(80775041020605778738664686825312930716405163609821310298429, 1)] ⟨cert245, trivial⟩ (by decide +kernel)
+
+theorem cert247 : Nat.Prime 8867 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert248 : Nat.Prime 189133111 :=
+  bls_of _ 21330 2 28 3595
+    [(8867, 1)] ⟨cert247, trivial⟩ (by decide +kernel)
+
+theorem cert249 : Nat.Prime 2609 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert250 : Nat.Prime 1784557 :=
+  pock_of _ 684 2 21
+    [(2609, 1)] ⟨cert249, trivial⟩ (by decide +kernel)
+
+theorem cert251 : Nat.Prime 2027 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert252 : Nat.Prime 113513 :=
+  pock_of _ 56 2 17
+    [(2027, 1)] ⟨cert251, trivial⟩ (by decide +kernel)
+
+theorem cert253 : Nat.Prime 59 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert254 : Nat.Prime 82129 :=
+  bls_of _ 1392 3 17 33
+    [(59, 1)] ⟨cert253, trivial⟩ (by decide +kernel)
+
+theorem cert255 : Nat.Prime 1111111111111111111111111111141111111111111111111111111111111111111111111 :=
+  bls_of _ 353115973431773882212574328643942907732742453090 2 240 2691060697631492142672139
+    [(189133111, 1), (1784557, 1), (113513, 1), (82129, 1)] ⟨cert248, cert250, cert252, cert254, trivial⟩ (by decide +kernel)
+
+theorem cert256 : Nat.Prime 1237 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert257 : Nat.Prime 1084324513 :=
+  bls_of _ 876576 2 31 778
+    [(1237, 1)] ⟨cert256, trivial⟩ (by decide +kernel)
+
+theorem cert258 : Nat.Prime 661 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert259 : Nat.Prime 23185237 :=
+  bls_of _ 35076 2 25 40
+    [(661, 1)] ⟨cert258, trivial⟩ (by decide +kernel)
+
+theorem cert260 : Nat.Prime 50423 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert261 : Nat.Prime 100847 :=
+  pock_of _ 2 2 17
+    [(50423, 1)] ⟨cert260, trivial⟩ (by decide +kernel)
+
+theorem cert262 : Nat.Prime 1124922988730611827175433713913575307967358797313576015912151 :=
+  bls_of _ 443699555081125437596909734324935452450 2 200 1708344808441625949713
+    [(1084324513, 1), (23185237, 1), (100847, 1)] ⟨cert257, cert259, cert261, trivial⟩ (by decide +kernel)
+
+theorem cert263 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111116111111 :=
+  pock_of _ 9877219349610 2 243
+    [(1124922988730611827175433713913575307967358797313576015912151, 1)] ⟨cert262, trivial⟩ (by decide +kernel)
+
+theorem cert264 : Nat.Prime 260453 :=
+  bls_of _ 1748 2 18 108
+    [(149, 1)] ⟨cert37, trivial⟩ (by decide +kernel)
+
+theorem cert265 : Nat.Prime 1562719 :=
+  pock_of _ 6 2 21
+    [(260453, 1)] ⟨cert264, trivial⟩ (by decide +kernel)
+
+theorem cert266 : Nat.Prime 11848535459 :=
+  pock_of _ 7582 2 34
+    [(1562719, 1)] ⟨cert265, trivial⟩ (by decide +kernel)
+
+theorem cert267 : Nat.Prime 94788283673 :=
+  pock_of _ 8 2 37
+    [(11848535459, 1)] ⟨cert266, trivial⟩ (by decide +kernel)
+
+theorem cert268 : Nat.Prime 1626756524396027 :=
+  pock_of _ 17162 2 51
+    [(94788283673, 1)] ⟨cert267, trivial⟩ (by decide +kernel)
+
+theorem cert269 : Nat.Prime 60589 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert270 : Nat.Prime 7537 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert271 : Nat.Prime 71 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert272 : Nat.Prime 111111111111111111111111111111111111111119111111111111111111111111111111111 :=
+  bls_of _ 2106610694770667990364614658377840752498798380310 2 246 48204648688964564811583104
+    [(1626756524396027, 1), (60589, 1), (7537, 1), (71, 1)] ⟨cert268, cert269, cert270, cert271, trivial⟩ (by decide +kernel)
+
+theorem cert273 : Nat.Prime 5333 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert274 : Nat.Prime 1770557 :=
+  pock_of _ 332 2 21
+    [(5333, 1)] ⟨cert273, trivial⟩ (by decide +kernel)
+
+theorem cert275 : Nat.Prime 7387259234177513 :=
+  bls_of _ 4172279816 2 53 847523
+    [(1770557, 1)] ⟨cert274, trivial⟩ (by decide +kernel)
+
+theorem cert276 : Nat.Prime 12701916213832499892487057575434599912543397 :=
+  bls_of _ 1719435559411055822713439492 2 144 6092145326248503
+    [(7387259234177513, 1)] ⟨cert275, trivial⟩ (by decide +kernel)
+
+theorem cert277 : Nat.Prime 203345408532395761083821649285090074776304269048499 :=
+  pock_of _ 16009034 2 168
+    [(12701916213832499892487057575434599912543397, 1)] ⟨cert276, trivial⟩ (by decide +kernel)
+
+theorem cert278 : Nat.Prime 52640432597598355463291077993729837837491438737123033129 :=
+  pock_of _ 258872 2 186
+    [(203345408532395761083821649285090074776304269048499, 1)] ⟨cert277, trivial⟩ (by decide +kernel)
+
+theorem cert279 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111141111111111 :=
+  pock_of _ 21107560410926485590 2 250
+    [(52640432597598355463291077993729837837491438737123033129, 1)] ⟨cert278, trivial⟩ (by decide +kernel)
+
+theorem cert280 : Nat.Prime 233 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert281 : Nat.Prime 12279101 :=
+  bls_of _ 52700 2 24 29
+    [(233, 1)] ⟨cert280, trivial⟩ (by decide +kernel)
+
+theorem cert282 : Nat.Prime 213830097690848069 :=
+  bls_of _ 17414149268 2 58 2384049
+    [(12279101, 1)] ⟨cert281, trivial⟩ (by decide +kernel)
+
+theorem cert283 : Nat.Prime 427660195381696139 :=
+  pock_of _ 2 2 59
+    [(213830097690848069, 1)] ⟨cert282, trivial⟩ (by decide +kernel)
+
+theorem cert284 : Nat.Prime 1627301783932362666000793 :=
+  pock_of _ 3805128 2 81
+    [(427660195381696139, 1)] ⟨cert283, trivial⟩ (by decide +kernel)
+
+theorem cert285 : Nat.Prime 18919 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert286 : Nat.Prime 851577487441 :=
+  bls_of _ 45011760 2 40 3457
+    [(18919, 1)] ⟨cert285, trivial⟩ (by decide +kernel)
+
+theorem cert287 : Nat.Prime 11111111111111111111111111111111111111111111111111111111411111111111111111111 :=
+  bls_of _ 8017984608737738781609324404159632352470 2 253 1284538282384368527784661648899327764
+    [(1627301783932362666000793, 1), (851577487441, 1)] ⟨cert284, cert286, trivial⟩ (by decide +kernel)
+
+theorem cert288 : Nat.Prime 2828083 :=
+  pock_of _ 366 2 22
+    [(7727, 1)] ⟨cert117, trivial⟩ (by decide +kernel)
+
+theorem cert289 : Nat.Prime 136641658229 :=
+  pock_of _ 48316 2 37
+    [(2828083, 1)] ⟨cert288, trivial⟩ (by decide +kernel)
+
+theorem cert290 : Nat.Prime 997 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert291 : Nat.Prime 95713 :=
+  pock_of _ 96 2 17
+    [(997, 1)] ⟨cert290, trivial⟩ (by decide +kernel)
+
+theorem cert292 : Nat.Prime 574279 :=
+  pock_of _ 6 2 20
+    [(95713, 1)] ⟨cert291, trivial⟩ (by decide +kernel)
+
+theorem cert293 : Nat.Prime 56359 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert294 : Nat.Prime 1021 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert295 : Nat.Prime 227 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert296 : Nat.Prime 111111111111111111111111111111111111111311111111111111111111111111111111111111 :=
+  bls_of _ 108401814898438220402726974520077621880738681761570 2 256 600080685555314680907268807
+    [(136641658229, 1), (574279, 1), (56359, 1), (1021, 1), (227, 1)] ⟨cert289, cert292, cert293, cert294, cert295, trivial⟩ (by decide +kernel)
+
+theorem cert297 : Nat.Prime 46619 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert298 : Nat.Prime 85685723 :=
+  pock_of _ 1838 2 27
+    [(46619, 1)] ⟨cert297, trivial⟩ (by decide +kernel)
+
+theorem cert299 : Nat.Prime 2056457353 :=
+  pock_of _ 24 2 31
+    [(85685723, 1)] ⟨cert298, trivial⟩ (by decide +kernel)
+
+theorem cert300 : Nat.Prime 6277 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert301 : Nat.Prime 150649 :=
+  pock_of _ 24 2 18
+    [(6277, 1)] ⟨cert300, trivial⟩ (by decide +kernel)
+
+theorem cert302 : Nat.Prime 151 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert303 : Nat.Prime 480050543473942180729179097525963557802672360547939 :=
+  bls_of _ 101602099886644996917142336061654 2 169 4533853914007874184
+    [(2056457353, 1), (150649, 1), (151, 1), (101, 1)] ⟨cert299, cert301, cert302, cert52, trivial⟩ (by decide +kernel)
+
+theorem cert304 : Nat.Prime 91540062433810944481487163729415329049776254877286319357166999491 :=
+  pock_of _ 190688384125910 2 216
+    [(480050543473942180729179097525963557802672360547939, 1)] ⟨cert303, trivial⟩ (by decide +kernel)
+
+theorem cert305 : Nat.Prime 4115226348559670781893004115226337448559670781893004115226337448559670781893 :=
+  pock_of _ 44955468012 2 252
+    [(91540062433810944481487163729415329049776254877286319357166999491, 1)] ⟨cert304, trivial⟩ (by decide +kernel)
+
+theorem cert306 : Nat.Prime 1111111114111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 270 2 260
+    [(4115226348559670781893004115226337448559670781893004115226337448559670781893, 1)] ⟨cert305, trivial⟩ (by decide +kernel)
+
+theorem cert307 : Nat.Prime 47381 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert308 : Nat.Prime 12319061 :=
+  pock_of _ 260 2 24
+    [(47381, 1)] ⟨cert307, trivial⟩ (by decide +kernel)
+
+theorem cert309 : Nat.Prime 24638123 :=
+  pock_of _ 2 2 25
+    [(12319061, 1)] ⟨cert308, trivial⟩ (by decide +kernel)
+
+theorem cert310 : Nat.Prime 41539875379 :=
+  pock_of _ 1686 2 36
+    [(24638123, 1)] ⟨cert309, trivial⟩ (by decide +kernel)
+
+theorem cert311 : Nat.Prime 368857 :=
+  bls_of _ 3384 2 19 0
+    [(109, 1)] ⟨cert178, trivial⟩ (by decide +kernel)
+
+theorem cert312 : Nat.Prime 28033133 :=
+  pock_of _ 76 2 25
+    [(368857, 1)] ⟨cert311, trivial⟩ (by decide +kernel)
+
+theorem cert313 : Nat.Prime 281 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert314 : Nat.Prime 9440477 :=
+  bls_of _ 33596 2 24 155
+    [(281, 1)] ⟨cert313, trivial⟩ (by decide +kernel)
+
+theorem cert315 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111011111111111 :=
+  bls_of _ 18376552335821678590053372130589598137912151868428318 3 263 378298215255704354378086257
+    [(41539875379, 1), (28033133, 1), (9440477, 1), (11, 1), (5, 1)] ⟨cert310, cert312, cert314, cert7, cert67, trivial⟩ (by decide +kernel)
+
+theorem cert316 : Nat.Prime 73 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert317 : Nat.Prime 67 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert318 : Nat.Prime 665177 :=
+  pock_of _ 136 2 20
+    [(73, 1), (67, 1)] ⟨cert316, cert317, trivial⟩ (by decide +kernel)
+
+theorem cert319 : Nat.Prime 156407081688019 :=
+  bls_of _ 235136034 2 48 328552
+    [(665177, 1)] ⟨cert318, trivial⟩ (by decide +kernel)
+
+theorem cert320 : Nat.Prime 6569097430896799 :=
+  pock_of _ 42 2 53
+    [(156407081688019, 1)] ⟨cert319, trivial⟩ (by decide +kernel)
+
+theorem cert321 : Nat.Prime 16567 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert322 : Nat.Prime 6229193 :=
+  pock_of _ 376 2 23
+    [(16567, 1)] ⟨cert321, trivial⟩ (by decide +kernel)
+
+theorem cert323 : Nat.Prime 1229 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert324 : Nat.Prime 167 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert325 : Nat.Prime 111111111111111111111111111111111111111113111111111111111111111111111111111111111 :=
+  bls_of _ 13229750271281484929478653303700138149678564827638110 2 266 3642378885908360991696633449
+    [(6569097430896799, 1), (6229193, 1), (1229, 1), (167, 1)] ⟨cert320, cert322, cert323, cert324, trivial⟩ (by decide +kernel)
+
+theorem cert326 : Nat.Prime 269 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert327 : Nat.Prime 98993 :=
+  bls_of _ 368 2 17 98
+    [(269, 1)] ⟨cert326, trivial⟩ (by decide +kernel)
+
+theorem cert328 : Nat.Prime 443638587270919 :=
+  bls_of _ 4481514726 2 49 2588
+    [(98993, 1)] ⟨cert327, trivial⟩ (by decide +kernel)
+
+theorem cert329 : Nat.Prime 613471 :=
+  bls_of _ 3630 2 20 80
+    [(13, 2)] ⟨cert39, trivial⟩ (by decide +kernel)
+
+theorem cert330 : Nat.Prime 92020651 :=
+  pock_of _ 150 2 27
+    [(613471, 1)] ⟨cert329, trivial⟩ (by decide +kernel)
+
+theorem cert331 : Nat.Prime 91919724658340121533761565141095007436253790216111147434569105724085237 :=
+  bls_of _ 15111508903163209911304043777535199135687112756 2 236 5286541318061779331750562
+    [(443638587270919, 1), (92020651, 1), (149, 1)] ⟨cert328, cert330, cert37, trivial⟩ (by decide +kernel)
+
+theorem cert332 : Nat.Prime 1111111111111111111111111111111111111111111111121111111111111111111111111111111111 :=
+  pock_of _ 12087842030 2 270
+    [(91919724658340121533761565141095007436253790216111147434569105724085237, 1)] ⟨cert331, trivial⟩ (by decide +kernel)
+
+theorem cert333 : Nat.Prime 1619 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert334 : Nat.Prime 896927 :=
+  pock_of _ 554 2 20
+    [(1619, 1)] ⟨cert333, trivial⟩ (by decide +kernel)
+
+theorem cert335 : Nat.Prime 8384473597 :=
+  pock_of _ 9348 2 33
+    [(896927, 1)] ⟨cert334, trivial⟩ (by decide +kernel)
+
+theorem cert336 : Nat.Prime 4457 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert337 : Nat.Prime 2843567 :=
+  pock_of _ 638 2 22
+    [(4457, 1)] ⟨cert336, trivial⟩ (by decide +kernel)
+
+theorem cert338 : Nat.Prime 5186666209 :=
+  pock_of _ 1824 2 33
+    [(2843567, 1)] ⟨cert337, trivial⟩ (by decide +kernel)
+
+theorem cert339 : Nat.Prime 5233 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert340 : Nat.Prime 219787 :=
+  pock_of _ 42 2 18
+    [(5233, 1)] ⟨cert339, trivial⟩ (by decide +kernel)
+
+theorem cert341 : Nat.Prime 239 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert342 : Nat.Prime 11111111111111111111111111111111111111111111111111171111111111111111111111111111111 :=
+  bls_of _ 4863999116985644384674032741183069657977795565988709990 2 273 4710587614629374478085508
+    [(8384473597, 1), (5186666209, 1), (219787, 1), (239, 1)] ⟨cert335, cert338, cert340, cert341, trivial⟩ (by decide +kernel)
+
+theorem cert343 : Nat.Prime 49433 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert344 : Nat.Prime 565315789 :=
+  pock_of _ 11436 2 30
+    [(49433, 1)] ⟨cert343, trivial⟩ (by decide +kernel)
+
+theorem cert345 : Nat.Prime 281527262923 :=
+  pock_of _ 498 2 39
+    [(565315789, 1)] ⟨cert344, trivial⟩ (by decide +kernel)
+
+theorem cert346 : Nat.Prime 62649387927306883 :=
+  pock_of _ 222534 2 56
+    [(281527262923, 1)] ⟨cert345, trivial⟩ (by decide +kernel)
+
+theorem cert347 : Nat.Prime 40801 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert348 : Nat.Prime 408011 :=
+  pock_of _ 10 2 19
+    [(40801, 1)] ⟨cert347, trivial⟩ (by decide +kernel)
+
+theorem cert349 : Nat.Prime 1627963891 :=
+  pock_of _ 3990 2 31
+    [(408011, 1)] ⟨cert348, trivial⟩ (by decide +kernel)
+
+theorem cert350 : Nat.Prime 191 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert351 : Nat.Prime 111111111111111111111111111111111111111111111111111111115111111111111111111111111111 :=
+  bls_of _ 5703776809880695267680730129809191118783327759965994570 2 276 10544964703615501560001822549
+    [(62649387927306883, 1), (1627963891, 1), (191, 1)] ⟨cert346, cert349, cert350, trivial⟩ (by decide +kernel)
+
+theorem cert352 : Nat.Prime 1283 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert353 : Nat.Prime 1200889 :=
+  pock_of _ 936 2 21
+    [(1283, 1)] ⟨cert352, trivial⟩ (by decide +kernel)
+
+theorem cert354 : Nat.Prime 557757699607 :=
+  pock_of _ 464454 2 40
+    [(1200889, 1)] ⟨cert353, trivial⟩ (by decide +kernel)
+
+theorem cert355 : Nat.Prime 463 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert356 : Nat.Prime 9934129 :=
+  bls_of _ 21456 2 24 157
+    [(463, 1)] ⟨cert355, trivial⟩ (by decide +kernel)
+
+theorem cert357 : Nat.Prime 203977 :=
+  pock_of _ 72 2 18
+    [(2833, 1)] ⟨cert162, trivial⟩ (by decide +kernel)
+
+theorem cert358 : Nat.Prime 18269 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert359 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111141111111111 :=
+  bls_of _ 53812868799003264621990771567137763621936978945910535490 2 280 11316509091606318828810497355
+    [(557757699607, 1), (9934129, 1), (203977, 1), (18269, 1)] ⟨cert354, cert356, cert357, cert358, trivial⟩ (by decide +kernel)
+
+theorem cert360 : Nat.Prime 14051 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert361 : Nat.Prime 4443347731 :=
+  bls_of _ 316230 2 33 7107
+    [(14051, 1)] ⟨cert360, trivial⟩ (by decide +kernel)
+
+theorem cert362 : Nat.Prime 20101 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert363 : Nat.Prime 5628281 :=
+  pock_of _ 280 2 23
+    [(20101, 1)] ⟨cert362, trivial⟩ (by decide +kernel)
+
+theorem cert364 : Nat.Prime 11256563 :=
+  pock_of _ 2 2 24
+    [(5628281, 1)] ⟨cert363, trivial⟩ (by decide +kernel)
+
+theorem cert365 : Nat.Prime 259229 :=
+  bls_of _ 916 2 18 66
+    [(283, 1)] ⟨cert78, trivial⟩ (by decide +kernel)
+
+theorem cert366 : Nat.Prime 19207 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert367 : Nat.Prime 2879 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert368 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111113111 :=
+  bls_of _ 15497319848836778748498856083348106921637267070526122510 2 283 678319761121629990096746801246
+    [(4443347731, 1), (11256563, 1), (259229, 1), (19207, 1), (2879, 1)] ⟨cert361, cert364, cert365, cert366, cert367, trivial⟩ (by decide +kernel)
+
+theorem cert369 : Nat.Prime 179 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert370 : Nat.Prime 1664701 :=
+  bls_of _ 9300 2 21 170
+    [(179, 1)] ⟨cert369, trivial⟩ (by decide +kernel)
+
+theorem cert371 : Nat.Prime 731216584849 :=
+  pock_of _ 439248 2 40
+    [(1664701, 1)] ⟨cert370, trivial⟩ (by decide +kernel)
+
+theorem cert372 : Nat.Prime 31 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert373 : Nat.Prime 8905681 :=
+  bls_of _ 10640 3 24 595
+    [(31, 1), (3, 3)] ⟨cert372, cert68, trivial⟩ (by decide +kernel)
+
+theorem cert374 : Nat.Prime 449 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert375 : Nat.Prime 8239151 :=
+  bls_of _ 18350 2 23 389
+    [(449, 1)] ⟨cert374, trivial⟩ (by decide +kernel)
+
+theorem cert376 : Nat.Prime 743 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert377 : Nat.Prime 768263 :=
+  bls_of _ 1034 2 20 290
+    [(743, 1)] ⟨cert376, trivial⟩ (by decide +kernel)
+
+theorem cert378 : Nat.Prime 1536527 :=
+  pock_of _ 2 2 21
+    [(768263, 1)] ⟨cert377, trivial⟩ (by decide +kernel)
+
+theorem cert379 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111113111111111111111111111111 :=
+  bls_of _ 1347788245010198331537329008001017196811110005135070470 2 286 15064677593804277121936898632137
+    [(731216584849, 1), (8905681, 1), (8239151, 1), (1536527, 1)] ⟨cert371, cert373, cert375, cert378, trivial⟩ (by decide +kernel)
+
+theorem cert380 : Nat.Prime 2459 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert381 : Nat.Prime 978683 :=
+  pock_of _ 398 2 20
+    [(2459, 1)] ⟨cert380, trivial⟩ (by decide +kernel)
+
+theorem cert382 : Nat.Prime 12169154179212659 :=
+  bls_of _ 12434214326 2 54 46810
+    [(978683, 1)] ⟨cert381, trivial⟩ (by decide +kernel)
+
+theorem cert383 : Nat.Prime 317 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert384 : Nat.Prime 157867 :=
+  bls_of _ 498 2 18 180
+    [(317, 1)] ⟨cert383, trivial⟩ (by decide +kernel)
+
+theorem cert385 : Nat.Prime 44004794783 :=
+  bls_of _ 278746 2 36 120878
+    [(157867, 1)] ⟨cert384, trivial⟩ (by decide +kernel)
+
+theorem cert386 : Nat.Prime 27678751 :=
+  bls_of _ 44286 5 25 535
+    [(5, 4)] ⟨cert67, trivial⟩ (by decide +kernel)
+
+theorem cert387 : Nat.Prime 1111111111111111811111111111111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 74963629978076546714026590684865734711997768369572130 2 290 4987657948835407902959608675322962
+    [(12169154179212659, 1), (44004794783, 1), (27678751, 1)] ⟨cert382, cert385, cert386, trivial⟩ (by decide +kernel)
+
+theorem cert388 : Nat.Prime 163 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert389 : Nat.Prime 2577031 :=
+  bls_of _ 15810 2 22 160
+    [(163, 1)] ⟨cert388, trivial⟩ (by decide +kernel)
+
+theorem cert390 : Nat.Prime 1482493777433 :=
+  pock_of _ 575272 2 41
+    [(2577031, 1)] ⟨cert389, trivial⟩ (by decide +kernel)
+
+theorem cert391 : Nat.Prime 1177100059281803 :=
+  pock_of _ 794 2 51
+    [(1482493777433, 1)] ⟨cert390, trivial⟩ (by decide +kernel)
+
+theorem cert392 : Nat.Prime 190027 :=
+  bls_of _ 782 2 18 52
+    [(3, 5)] ⟨cert68, trivial⟩ (by decide +kernel)
+
+theorem cert393 : Nat.Prime 86272259 :=
+  pock_of _ 454 2 27
+    [(190027, 1)] ⟨cert392, trivial⟩ (by decide +kernel)
+
+theorem cert394 : Nat.Prime 2760712289 :=
+  pock_of _ 32 2 32
+    [(86272259, 1)] ⟨cert393, trivial⟩ (by decide +kernel)
+
+theorem cert395 : Nat.Prime 97989135092336364683391611185066509128567751993936020645771 :=
+  bls_of _ 30153893339647093827214766249265310 2 196 2920104256733246057396678
+    [(1177100059281803, 1), (2760712289, 1)] ⟨cert391, cert394, trivial⟩ (by decide +kernel)
+
+theorem cert396 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111117111 :=
+  pock_of _ 113391256088146657657995981410 2 293
+    [(97989135092336364683391611185066509128567751993936020645771, 1)] ⟨cert395, trivial⟩ (by decide +kernel)
+
+theorem cert397 : Nat.Prime 4961054419 :=
+  bls_of _ 299454 2 33 1247
+    [(16567, 1)] ⟨cert321, trivial⟩ (by decide +kernel)
+
+theorem cert398 : Nat.Prime 28351 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert399 : Nat.Prime 5733503900610107058386787954095787869 :=
+  bls_of _ 40764088836708358500172 2 123 132812362157251
+    [(4961054419, 1), (28351, 1)] ⟨cert397, cert398, trivial⟩ (by decide +kernel)
+
+theorem cert400 : Nat.Prime 360671449093448134660694756552603252105442774671 :=
+  pock_of _ 62905939430 2 158
+    [(5733503900610107058386787954095787869, 1)] ⟨cert399, trivial⟩ (by decide +kernel)
+
+theorem cert401 : Nat.Prime 2549184826369099175921153696385499384827761861281896951527024149 :=
+  pock_of _ 7067886390166188 2 211
+    [(360671449093448134660694756552603252105442774671, 1)] ⟨cert400, trivial⟩ (by decide +kernel)
+
+theorem cert402 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111113111 :=
+  pock_of _ 43586918438303623981555390 2 296
+    [(2549184826369099175921153696385499384827761861281896951527024149, 1)] ⟨cert401, trivial⟩ (by decide +kernel)
+
+theorem cert403 : Nat.Prime 21673 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert404 : Nat.Prime 20806081 :=
+  pock_of _ 960 2 25
+    [(21673, 1)] ⟨cert403, trivial⟩ (by decide +kernel)
+
+theorem cert405 : Nat.Prime 831660669733 :=
+  pock_of _ 39972 2 40
+    [(20806081, 1)] ⟨cert404, trivial⟩ (by decide +kernel)
+
+theorem cert406 : Nat.Prime 38447 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert407 : Nat.Prime 6305309 :=
+  pock_of _ 164 2 23
+    [(38447, 1)] ⟨cert406, trivial⟩ (by decide +kernel)
+
+theorem cert408 : Nat.Prime 599634885901 :=
+  pock_of _ 95100 2 40
+    [(6305309, 1)] ⟨cert407, trivial⟩ (by decide +kernel)
+
+theorem cert409 : Nat.Prime 2591 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert410 : Nat.Prime 14115769 :=
+  bls_of _ 5448 2 24 265
+    [(2591, 1)] ⟨cert409, trivial⟩ (by decide +kernel)
+
+theorem cert411 : Nat.Prime 1111111111111111111111111111111115111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 157841025075962054568317036918055276301064313534741369813430 2 300 4304833843123991153304597876083
+    [(831660669733, 1), (599634885901, 1), (14115769, 1)] ⟨cert405, cert408, cert410, trivial⟩ (by decide +kernel)
+
+theorem cert412 : Nat.Prime 540041 :=
+  bls_of _ 920 2 20 332
+    [(587, 1)] ⟨cert10, trivial⟩ (by decide +kernel)
+
+theorem cert413 : Nat.Prime 58324429 :=
+  pock_of _ 108 2 26
+    [(540041, 1)] ⟨cert412, trivial⟩ (by decide +kernel)
+
+theorem cert414 : Nat.Prime 28167899634409 :=
+  pock_of _ 482952 2 45
+    [(58324429, 1)] ⟨cert413, trivial⟩ (by decide +kernel)
+
+theorem cert415 : Nat.Prime 412244442817592769093201893996642605881306745703 :=
+  bls_of _ 6172609335458364338388249505618 2 159 4562122454098729
+    [(28167899634409, 1), (2371, 1)] ⟨cert414, cert72, trivial⟩ (by decide +kernel)
+
+theorem cert416 : Nat.Prime 8252418229080536354257511891488874485461368912794422196687132717229 :=
+  pock_of _ 20018264340150274676 2 223
+    [(412244442817592769093201893996642605881306745703, 1)] ⟨cert415, trivial⟩ (by decide +kernel)
+
+theorem cert417 : Nat.Prime 11111111111111111111111111111111111111111111111111111141111111111111111111111111111111111111 :=
+  pock_of _ 1346406689854481977074590 2 303
+    [(8252418229080536354257511891488874485461368912794422196687132717229, 1)] ⟨cert416, trivial⟩ (by decide +kernel)
+
+theorem cert418 : Nat.Prime 6361 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert419 : Nat.Prime 76333 :=
+  pock_of _ 12 2 17
+    [(6361, 1)] ⟨cert418, trivial⟩ (by decide +kernel)
+
+theorem cert420 : Nat.Prime 12203176258789 :=
+  bls_of _ 159867636 2 44 26333
+    [(76333, 1)] ⟨cert419, trivial⟩ (by decide +kernel)
+
+theorem cert421 : Nat.Prime 8515596050555622403 :=
+  pock_of _ 697818 2 63
+    [(12203176258789, 1)] ⟨cert420, trivial⟩ (by decide +kernel)
+
+theorem cert422 : Nat.Prime 17 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert423 : Nat.Prime 1254839 :=
+  bls_of _ 4342 2 21 0
+    [(17, 2)] ⟨cert422, trivial⟩ (by decide +kernel)
+
+theorem cert424 : Nat.Prime 132991327999118733199877413185595204665522303586510456082663201 :=
+  bls_of _ 12445726784711207166392171439367229600 2 207 8895386804068305581173580
+    [(8515596050555622403, 1), (1254839, 1)] ⟨cert421, cert423, trivial⟩ (by decide +kernel)
+
+theorem cert425 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111118111111 :=
+  pock_of _ 835476363630622507150736359110 2 306
+    [(132991327999118733199877413185595204665522303586510456082663201, 1)] ⟨cert424, trivial⟩ (by decide +kernel)
+
+theorem cert426 : Nat.Prime 4493 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert427 : Nat.Prime 188707 :=
+  pock_of _ 42 2 18
+    [(4493, 1)] ⟨cert426, trivial⟩ (by decide +kernel)
+
+theorem cert428 : Nat.Prime 28433993347 :=
+  pock_of _ 150678 2 35
+    [(188707, 1)] ⟨cert427, trivial⟩ (by decide +kernel)
+
+theorem cert429 : Nat.Prime 8814537937571 :=
+  pock_of _ 310 2 44
+    [(28433993347, 1)] ⟨cert428, trivial⟩ (by decide +kernel)
+
+theorem cert430 : Nat.Prime 1889 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert431 : Nat.Prime 1964561 :=
+  pock_of _ 1040 2 21
+    [(1889, 1)] ⟨cert430, trivial⟩ (by decide +kernel)
+
+theorem cert432 : Nat.Prime 307 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert433 : Nat.Prime 322351 :=
+  bls_of _ 1050 2 19 128
+    [(307, 1)] ⟨cert432, trivial⟩ (by decide +kernel)
+
+theorem cert434 : Nat.Prime 2900187212014853819239301659628941869566881720478755828502614752236701957913776662737 :=
+  bls_of _ 199139706514308326416771105208774936802069971095302573584 2 281 2159466750251643745590713461
+    [(8814537937571, 1), (1964561, 1), (322351, 1), (2609, 1)] ⟨cert429, cert431, cert433, cert249, trivial⟩ (by decide +kernel)
+
+theorem cert435 : Nat.Prime 1111111111111111111111118111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 383117030 2 310
+    [(2900187212014853819239301659628941869566881720478755828502614752236701957913776662737, 1)] ⟨cert434, trivial⟩ (by decide +kernel)
+
+theorem cert436 : Nat.Prime 3109 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert437 : Nat.Prime 1784567 :=
+  pock_of _ 574 2 21
+    [(3109, 1)] ⟨cert436, trivial⟩ (by decide +kernel)
+
+theorem cert438 : Nat.Prime 13969398966976963 :=
+  bls_of _ 7827892686 2 54 781823
+    [(1784567, 1)] ⟨cert437, trivial⟩ (by decide +kernel)
+
+theorem cert439 : Nat.Prime 6733 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert440 : Nat.Prime 194888475979 :=
+  bls_of _ 28945266 2 38 0
+    [(6733, 1)] ⟨cert439, trivial⟩ (by decide +kernel)
+
+theorem cert441 : Nat.Prime 10103 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert442 : Nat.Prime 202061 :=
+  pock_of _ 20 2 18
+    [(10103, 1)] ⟨cert441, trivial⟩ (by decide +kernel)
+
+theorem cert443 : Nat.Prime 569812021 :=
+  pock_of _ 2820 2 30
+    [(202061, 1)] ⟨cert442, trivial⟩ (by decide +kernel)
+
+theorem cert444 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111131111111111 :=
+  bls_of _ 7162456593500444462099030552106319396551033861676534054830 2 313 26711505254091719126292656240287982
+    [(13969398966976963, 1), (194888475979, 1), (569812021, 1)] ⟨cert438, cert440, cert443, trivial⟩ (by decide +kernel)
+
+theorem cert445 : Nat.Prime 14983 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert446 : Nat.Prime 1977757 :=
+  pock_of _ 132 2 21
+    [(14983, 1)] ⟨cert445, trivial⟩ (by decide +kernel)
+
+theorem cert447 : Nat.Prime 25094825071697 :=
+  bls_of _ 12688528 2 45 821985
+    [(1977757, 1)] ⟨cert446, trivial⟩ (by decide +kernel)
+
+theorem cert448 : Nat.Prime 10477 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert449 : Nat.Prime 8899478111 :=
+  bls_of _ 849430 2 34 792
+    [(10477, 1)] ⟨cert448, trivial⟩ (by decide +kernel)
+
+theorem cert450 : Nat.Prime 53396868667 :=
+  pock_of _ 6 2 36
+    [(8899478111, 1)] ⟨cert449, trivial⟩ (by decide +kernel)
+
+theorem cert451 : Nat.Prime 6053 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert452 : Nat.Prime 29574959 :=
+  pock_of _ 4886 2 25
+    [(6053, 1)] ⟨cert451, trivial⟩ (by decide +kernel)
+
+theorem cert453 : Nat.Prime 3138114080677084515029416838297971024098111504913047097537889040240130999944675048757663 :=
+  bls_of _ 79185308679866218572592368364853779926745606745375770182 2 291 27483305553389423970001734067423
+    [(25094825071697, 1), (53396868667, 1), (29574959, 1)] ⟨cert447, cert450, cert452, trivial⟩ (by decide +kernel)
+
+theorem cert454 : Nat.Prime 111111111111111111111111111111111111111111111111111111191111111111111111111111111111111111111111 :=
+  pock_of _ 35406970 2 316
+    [(3138114080677084515029416838297971024098111504913047097537889040240130999944675048757663, 1)] ⟨cert453, trivial⟩ (by decide +kernel)
+
+theorem cert455 : Nat.Prime 61 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert456 : Nat.Prime 245587 :=
+  pock_of _ 66 2 18
+    [(61, 2)] ⟨cert455, trivial⟩ (by decide +kernel)
+
+theorem cert457 : Nat.Prime 2246629877 :=
+  pock_of _ 9148 2 32
+    [(245587, 1)] ⟨cert456, trivial⟩ (by decide +kernel)
+
+theorem cert458 : Nat.Prime 13577 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert459 : Nat.Prime 600782251 :=
+  bls_of _ 44250 2 30 3518
+    [(13577, 1)] ⟨cert458, trivial⟩ (by decide +kernel)
+
+theorem cert460 : Nat.Prime 8233427 :=
+  pock_of _ 274 2 23
+    [(199, 1), (151, 1)] ⟨cert202, cert302, trivial⟩ (by decide +kernel)
+
+theorem cert461 : Nat.Prime 95393 :=
+  bls_of _ 352 2 17 80
+    [(271, 1)] ⟨cert217, trivial⟩ (by decide +kernel)
+
+theorem cert462 : Nat.Prime 190787 :=
+  pock_of _ 2 2 18
+    [(95393, 1)] ⟨cert461, trivial⟩ (by decide +kernel)
+
+theorem cert463 : Nat.Prime 139 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert464 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111171111111111111111111111111111111111111 :=
+  bls_of _ 3770202248723055252464590179280062626640779183973197534749119630 2 320 211089191644659166260127382100872
+    [(2246629877, 1), (600782251, 1), (8233427, 1), (190787, 1), (139, 1)] ⟨cert457, cert459, cert460, cert462, cert463, trivial⟩ (by decide +kernel)
+
+theorem cert465 : Nat.Prime 11261 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert466 : Nat.Prime 29124324301 :=
+  bls_of _ 2586300 2 35 7530
+    [(11261, 1)] ⟨cert465, trivial⟩ (by decide +kernel)
+
+theorem cert467 : Nat.Prime 465989188817 :=
+  pock_of _ 16 2 39
+    [(29124324301, 1)] ⟨cert466, trivial⟩ (by decide +kernel)
+
+theorem cert468 : Nat.Prime 4007 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert469 : Nat.Prime 200351 :=
+  pock_of _ 50 2 18
+    [(4007, 1)] ⟨cert468, trivial⟩ (by decide +kernel)
+
+theorem cert470 : Nat.Prime 24960929687 :=
+  pock_of _ 124586 2 35
+    [(200351, 1)] ⟨cert469, trivial⟩ (by decide +kernel)
+
+theorem cert471 : Nat.Prime 593 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert472 : Nat.Prime 40650151 :=
+  bls_of _ 68550 2 26 354
+    [(593, 1)] ⟨cert471, trivial⟩ (by decide +kernel)
+
+theorem cert473 : Nat.Prime 24385575022755883245773836005508362356870920723921408641936700860824174359733 :=
+  bls_of _ 51574406606936107276693726640955182473507976308 2 254 244157878670465320713811525385
+    [(465989188817, 1), (24960929687, 1), (40650151, 1)] ⟨cert467, cert470, cert472, trivial⟩ (by decide +kernel)
+
+theorem cert474 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111 :=
+  pock_of _ 455642776548945730670 2 323
+    [(24385575022755883245773836005508362356870920723921408641936700860824174359733, 1)] ⟨cert473, trivial⟩ (by decide +kernel)
+
+theorem cert475 : Nat.Prime 2758213 :=
+  pock_of _ 324 2 22
+    [(8513, 1)] ⟨cert221, trivial⟩ (by decide +kernel)
+
+theorem cert476 : Nat.Prime 17025675556403321 :=
+  bls_of _ 6172719640 2 54 2597158
+    [(2758213, 1)] ⟨cert475, trivial⟩ (by decide +kernel)
+
+theorem cert477 : Nat.Prime 2477 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert478 : Nat.Prime 325886228279182433949355410736668882257218516565265134330219038297331 :=
+  bls_of _ 1288980836573145973821903189303903264878462302 2 228 238218123363045169857481
+    [(17025675556403321, 1), (2477, 1), (109, 1), (11, 1), (5, 1)] ⟨cert476, cert477, cert178, cert7, cert67, trivial⟩ (by decide +kernel)
+
+theorem cert479 : Nat.Prime 181784855387972728215557210696017674327253103249590341868120390170569605613831 :=
+  pock_of _ 557816930 2 257
+    [(325886228279182433949355410736668882257218516565265134330219038297331, 1)] ⟨cert478, trivial⟩ (by decide +kernel)
+
+theorem cert480 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111811111111 :=
+  pock_of _ 611223145481361468810 2 326
+    [(181784855387972728215557210696017674327253103249590341868120390170569605613831, 1)] ⟨cert479, trivial⟩ (by decide +kernel)
+
+theorem cert481 : Nat.Prime 22349 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert482 : Nat.Prime 62621899 :=
+  pock_of _ 2802 2 26
+    [(22349, 1)] ⟨cert481, trivial⟩ (by decide +kernel)
+
+theorem cert483 : Nat.Prime 1377681779 :=
+  pock_of _ 22 2 31
+    [(62621899, 1)] ⟨cert482, trivial⟩ (by decide +kernel)
+
+theorem cert484 : Nat.Prime 60617998277 :=
+  pock_of _ 44 2 36
+    [(1377681779, 1)] ⟨cert483, trivial⟩ (by decide +kernel)
+
+theorem cert485 : Nat.Prime 133602068202509 :=
+  pock_of _ 2204 2 47
+    [(60617998277, 1)] ⟨cert484, trivial⟩ (by decide +kernel)
+
+theorem cert486 : Nat.Prime 359 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert487 : Nat.Prime 1483377949 :=
+  pock_of _ 5668 5 31
+    [(3, 6), (359, 1)] ⟨cert68, cert486, trivial⟩ (by decide +kernel)
+
+theorem cert488 : Nat.Prime 6327430481279083023791093467298822240869140693462217088080799717382473 :=
+  bls_of _ 31927313915433332455901599634379271585756262792 2 232 50681474549859516844616
+    [(133602068202509, 1), (1483377949, 1)] ⟨cert485, cert487, trivial⟩ (by decide +kernel)
+
+theorem cert489 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111211111111111111111111111 :=
+  pock_of _ 175602262940469515461931506070 2 330
+    [(6327430481279083023791093467298822240869140693462217088080799717382473, 1)] ⟨cert488, trivial⟩ (by decide +kernel)
+
+theorem cert490 : Nat.Prime 61007 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert491 : Nat.Prime 3313032964489 :=
+  bls_of _ 54305784 2 42 9553
+    [(61007, 1)] ⟨cert490, trivial⟩ (by decide +kernel)
+
+theorem cert492 : Nat.Prime 659 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert493 : Nat.Prime 23492033 :=
+  bls_of _ 35648 2 25 60
+    [(659, 1)] ⟨cert492, trivial⟩ (by decide +kernel)
+
+theorem cert494 : Nat.Prime 1571 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert495 : Nat.Prime 471301 :=
+  pock_of _ 300 2 19
+    [(1571, 1)] ⟨cert494, trivial⟩ (by decide +kernel)
+
+theorem cert496 : Nat.Prime 34819 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert497 : Nat.Prime 181 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert498 : Nat.Prime 11111111113111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 3204251837831749067735974006306712508459686011154380322858896931518 2 333 1194169357116198296085439168426031
+    [(3313032964489, 1), (23492033, 1), (471301, 1), (34819, 1), (181, 1), (5, 1), (3, 1)] ⟨cert491, cert493, cert495, cert496, cert497, cert67, cert68, trivial⟩ (by decide +kernel)
+
+theorem cert499 : Nat.Prime 53959 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert500 : Nat.Prime 647509 :=
+  pock_of _ 12 2 20
+    [(53959, 1)] ⟨cert499, trivial⟩ (by decide +kernel)
+
+theorem cert501 : Nat.Prime 34965487 :=
+  pock_of _ 54 2 26
+    [(647509, 1)] ⟨cert500, trivial⟩ (by decide +kernel)
+
+theorem cert502 : Nat.Prime 28249084911951260993 :=
+  bls_of _ 807913383616 2 65 840993
+    [(34965487, 1)] ⟨cert501, trivial⟩ (by decide +kernel)
+
+theorem cert503 : Nat.Prime 56498169823902521987 :=
+  pock_of _ 2 2 66
+    [(28249084911951260993, 1)] ⟨cert502, trivial⟩ (by decide +kernel)
+
+theorem cert504 : Nat.Prime 338989018943415131923 :=
+  pock_of _ 6 2 69
+    [(56498169823902521987, 1)] ⟨cert503, trivial⟩ (by decide +kernel)
+
+theorem cert505 : Nat.Prime 9769 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert506 : Nat.Prime 1996946449231 :=
+  pock_of _ 83130 2 41
+    [(9769, 1), (2459, 1)] ⟨cert505, cert380, trivial⟩ (by decide +kernel)
+
+theorem cert507 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111611 :=
+  bls_of _ 5659882870917958692747082065291185387038350196142125375130774861930 2 336 16049668133737429323491104231185308
+    [(338989018943415131923, 1), (1996946449231, 1), (29, 1)] ⟨cert504, cert506, cert8, trivial⟩ (by decide +kernel)
+
+theorem cert508 : Nat.Prime 3343 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert509 : Nat.Prime 7011828839 :=
+  bls_of _ 2097466 2 33 1404
+    [(3343, 1)] ⟨cert508, trivial⟩ (by decide +kernel)
+
+theorem cert510 : Nat.Prime 7245510810611819659 :=
+  pock_of _ 1033326822 2 63
+    [(7011828839, 1)] ⟨cert509, trivial⟩ (by decide +kernel)
+
+theorem cert511 : Nat.Prime 162750685700417043725725933421786177821491382605468293 :=
+  bls_of _ 22462279051747654464671599891403788 2 177 6666418280193366016
+    [(7245510810611819659, 1)] ⟨cert510, trivial⟩ (by decide +kernel)
+
+theorem cert512 : Nat.Prime 7728966916646753644721758996538457931705631021277238312872317 :=
+  pock_of _ 47489612 2 203
+    [(162750685700417043725725933421786177821491382605468293, 1)] ⟨cert511, trivial⟩ (by decide +kernel)
+
+theorem cert513 : Nat.Prime 156809388008345124165650371582869966070841287885902998950065597273921913617359 :=
+  pock_of _ 20288531403932774 2 257
+    [(7728966916646753644721758996538457931705631021277238312872317, 1)] ⟨cert512, trivial⟩ (by decide +kernel)
+
+theorem cert514 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111171111111111111111111111111111111 :=
+  pock_of _ 7085743559256667090003290 2 339
+    [(156809388008345124165650371582869966070841287885902998950065597273921913617359, 1)] ⟨cert513, trivial⟩ (by decide +kernel)
+
+theorem cert515 : Nat.Prime 104639 :=
+  pock_of _ 226 2 17
+    [(463, 1)] ⟨cert355, trivial⟩ (by decide +kernel)
+
+theorem cert516 : Nat.Prime 837113 :=
+  pock_of _ 8 2 20
+    [(104639, 1)] ⟨cert515, trivial⟩ (by decide +kernel)
+
+theorem cert517 : Nat.Prime 97105109 :=
+  pock_of _ 116 2 27
+    [(837113, 1)] ⟨cert516, trivial⟩ (by decide +kernel)
+
+theorem cert518 : Nat.Prime 2837468382784093 :=
+  pock_of _ 29220588 2 52
+    [(97105109, 1)] ⟨cert517, trivial⟩ (by decide +kernel)
+
+theorem cert519 : Nat.Prime 6011 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert520 : Nat.Prime 215891077 :=
+  bls_of _ 35916 2 28 5860
+    [(6011, 1)] ⟨cert519, trivial⟩ (by decide +kernel)
+
+theorem cert521 : Nat.Prime 33457 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert522 : Nat.Prime 14639 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert523 : Nat.Prime 79 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert524 : Nat.Prime 11111111111911111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 468776970786747543653514462385772857952167271837612182237688762745030 2 343 16317928458752362073580129087282350
+    [(2837468382784093, 1), (215891077, 1), (33457, 1), (14639, 1), (79, 1)] ⟨cert518, cert520, cert521, cert522, cert523, trivial⟩ (by decide +kernel)
+
+theorem cert525 : Nat.Prime 25849 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert526 : Nat.Prime 99239067217 :=
+  bls_of _ 3839184 2 37 13531
+    [(25849, 1)] ⟨cert525, trivial⟩ (by decide +kernel)
+
+theorem cert527 : Nat.Prime 3914015447987453844033972847871 :=
+  bls_of _ 39440268411924062110 2 102 19519493914
+    [(99239067217, 1)] ⟨cert526, trivial⟩ (by decide +kernel)
+
+theorem cert528 : Nat.Prime 34719782853380947692503080563509928731 :=
+  pock_of _ 8870630 2 125
+    [(3914015447987453844033972847871, 1)] ⟨cert527, trivial⟩ (by decide +kernel)
+
+theorem cert529 : Nat.Prime 21712810179356066755018633590837260276981070509 :=
+  pock_of _ 625372868 2 154
+    [(34719782853380947692503080563509928731, 1)] ⟨cert528, trivial⟩ (by decide +kernel)
+
+theorem cert530 : Nat.Prime 41561773602621065993833223414209524169439534052126185849757636751 :=
+  pock_of _ 1914159118939695750 2 215
+    [(21712810179356066755018633590837260276981070509, 1)] ⟨cert529, trivial⟩ (by decide +kernel)
+
+theorem cert531 : Nat.Prime 14781459193348135522414918848508800603533005865089989644347572104536612877351783167081363 :=
+  pock_of _ 355650346750744835702862 2 293
+    [(41561773602621065993833223414209524169439534052126185849757636751, 1)] ⟨cert530, trivial⟩ (by decide +kernel)
+
+theorem cert532 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111191111111111111111111 :=
+  pock_of _ 7516924388703970 2 346
+    [(14781459193348135522414918848508800603533005865089989644347572104536612877351783167081363, 1)] ⟨cert531, trivial⟩ (by decide +kernel)
+
+theorem cert533 : Nat.Prime 228341 :=
+  bls_of _ 980 2 18 47
+    [(233, 1)] ⟨cert280, trivial⟩ (by decide +kernel)
+
+theorem cert534 : Nat.Prime 17136992051 :=
+  pock_of _ 75050 2 34
+    [(228341, 1)] ⟨cert533, trivial⟩ (by decide +kernel)
+
+theorem cert535 : Nat.Prime 3761 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert536 : Nat.Prime 797333 :=
+  pock_of _ 212 2 20
+    [(3761, 1)] ⟨cert535, trivial⟩ (by decide +kernel)
+
+theorem cert537 : Nat.Prime 100183 :=
+  bls_of _ 354 2 17 70
+    [(283, 1)] ⟨cert78, trivial⟩ (by decide +kernel)
+
+theorem cert538 : Nat.Prime 6473 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert539 : Nat.Prime 1051 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert540 : Nat.Prime 137 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert541 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111211111111111111111111111111111 :=
+  bls_of _ 6246029140678199030057351418695748985300066605090418925509893864109643 41 349 26525612101101405917503867571245610
+    [(17136992051, 1), (797333, 1), (100183, 1), (6473, 1), (1051, 1), (191, 1), (137, 1), (73, 1), (5, 1), (2, 1)] ⟨cert534, cert536, cert537, cert538, cert539, cert350, cert540, cert316, cert67, cert113, trivial⟩ (by decide +kernel)
+
+theorem cert542 : Nat.Prime 1667 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert543 : Nat.Prime 163367 :=
+  pock_of _ 98 2 18
+    [(1667, 1)] ⟨cert542, trivial⟩ (by decide +kernel)
+
+theorem cert544 : Nat.Prime 20399310557 :=
+  pock_of _ 124868 2 35
+    [(163367, 1)] ⟨cert543, trivial⟩ (by decide +kernel)
+
+theorem cert545 : Nat.Prime 407986211141 :=
+  pock_of _ 20 2 39
+    [(20399310557, 1)] ⟨cert544, trivial⟩ (by decide +kernel)
+
+theorem cert546 : Nat.Prime 446928494994408451 :=
+  pock_of _ 1095450 2 59
+    [(407986211141, 1)] ⟨cert545, trivial⟩ (by decide +kernel)
+
+theorem cert547 : Nat.Prime 3307 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert548 : Nat.Prime 2096639 :=
+  pock_of _ 634 2 21
+    [(3307, 1)] ⟨cert547, trivial⟩ (by decide +kernel)
+
+theorem cert549 : Nat.Prime 4193279 :=
+  pock_of _ 2 2 22
+    [(2096639, 1)] ⟨cert548, trivial⟩ (by decide +kernel)
+
+theorem cert550 : Nat.Prime 50319349 :=
+  pock_of _ 12 2 26
+    [(4193279, 1)] ⟨cert549, trivial⟩ (by decide +kernel)
+
+theorem cert551 : Nat.Prime 223490409535627879711262994640419805291995437033535184018189417 :=
+  bls_of _ 9937698864390861535216457112961196184 2 208 8422211897407999350814935
+    [(446928494994408451, 1), (50319349, 1)] ⟨cert546, cert550, trivial⟩ (by decide +kernel)
+
+theorem cert552 : Nat.Prime 29865100299493950827005580393957518147833886882367116624242708411351809916129465999636823 :=
+  pock_of _ 133630343966652336400980966 2 294
+    [(223490409535627879711262994640419805291995437033535184018189417, 1)] ⟨cert551, trivial⟩ (by decide +kernel)
+
+theorem cert553 : Nat.Prime 46275136989908493970761498934241947499135649853734009753669764129981195727883055102683927403824231 :=
+  pock_of _ 1549472010 2 325
+    [(29865100299493950827005580393957518147833886882367116624242708411351809916129465999636823, 1)] ⟨cert552, trivial⟩ (by decide +kernel)
+
+theorem cert554 : Nat.Prime 9496676163343000949667616334283000949667616334283000949667616334283000949667616334283000949667616334283 :=
+  pock_of _ 205222 2 343
+    [(46275136989908493970761498934241947499135649853734009753669764129981195727883055102683927403824231, 1)] ⟨cert553, trivial⟩ (by decide +kernel)
+
+theorem cert555 : Nat.Prime 11111111111111311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 1170 2 353
+    [(9496676163343000949667616334283000949667616334283000949667616334283000949667616334283000949667616334283, 1)] ⟨cert554, trivial⟩ (by decide +kernel)
+
+theorem cert556 : Nat.Prime 291337 :=
+  bls_of _ 1464 2 19 70
+    [(199, 1)] ⟨cert202, trivial⟩ (by decide +kernel)
+
+theorem cert557 : Nat.Prime 1951 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert558 : Nat.Prime 109205207670487301 :=
+  pock_of _ 192127900 2 57
+    [(291337, 1), (1951, 1)] ⟨cert556, cert557, trivial⟩ (by decide +kernel)
+
+theorem cert559 : Nat.Prime 1104719880794649536917 :=
+  pock_of _ 10116 2 70
+    [(109205207670487301, 1)] ⟨cert558, trivial⟩ (by decide +kernel)
+
+theorem cert560 : Nat.Prime 501971 :=
+  bls_of _ 4970 2 19 15
+    [(101, 1)] ⟨cert52, trivial⟩ (by decide +kernel)
+
+theorem cert561 : Nat.Prime 8306716854583643 :=
+  bls_of _ 16548200702 2 53 224715
+    [(501971, 1)] ⟨cert560, trivial⟩ (by decide +kernel)
+
+theorem cert562 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111511111111111111111111111111 :=
+  bls_of _ 12108097616058420138764358191156869787153787470195613849871243428120810 2 356 3983861748731547143184451397962050482
+    [(1104719880794649536917, 1), (8306716854583643, 1)] ⟨cert559, cert561, trivial⟩ (by decide +kernel)
+
+theorem cert563 : Nat.Prime 1530703 :=
+  bls_of _ 4986 2 21 73
+    [(307, 1)] ⟨cert432, trivial⟩ (by decide +kernel)
+
+theorem cert564 : Nat.Prime 36534990642737 :=
+  bls_of _ 23868112 2 46 907566
+    [(1530703, 1)] ⟨cert563, trivial⟩ (by decide +kernel)
+
+theorem cert565 : Nat.Prime 2080608676558993487009 :=
+  pock_of _ 56948384 2 71
+    [(36534990642737, 1)] ⟨cert564, trivial⟩ (by decide +kernel)
+
+theorem cert566 : Nat.Prime 14327 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert567 : Nat.Prime 19456067 :=
+  pock_of _ 1358 2 25
+    [(14327, 1)] ⟨cert566, trivial⟩ (by decide +kernel)
+
+theorem cert568 : Nat.Prime 5992468637 :=
+  pock_of _ 308 2 33
+    [(19456067, 1)] ⟨cert567, trivial⟩ (by decide +kernel)
+
+theorem cert569 : Nat.Prime 190578356456158970685428527801254266346507487987360026920016740130766188385325763524009 :=
+  bls_of _ 15285420911368615998591061921229998166421654656466623176 2 287 8046069846701206923314991820547
+    [(2080608676558993487009, 1), (5992468637, 1)] ⟨cert565, cert568, trivial⟩ (by decide +kernel)
+
+theorem cert570 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111141111111111 :=
+  pock_of _ 5830206177513727016790 2 359
+    [(190578356456158970685428527801254266346507487987360026920016740130766188385325763524009, 1)] ⟨cert569, trivial⟩ (by decide +kernel)
+
+theorem cert571 : Nat.Prime 1297 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert572 : Nat.Prime 24404353 :=
+  bls_of _ 18816 2 25 657
+    [(1297, 1)] ⟨cert571, trivial⟩ (by decide +kernel)
+
+theorem cert573 : Nat.Prime 2663 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert574 : Nat.Prime 2306159 :=
+  pock_of _ 866 2 22
+    [(2663, 1)] ⟨cert573, trivial⟩ (by decide +kernel)
+
+theorem cert575 : Nat.Prime 17539 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert576 : Nat.Prime 5347 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert577 : Nat.Prime 592171730205508317546930077788213003015279636606021634392017139 :=
+  bls_of _ 112195674404765797671422280563235765422718 2 209 602104856846853793621
+    [(24404353, 1), (2306159, 1), (17539, 1), (5347, 1)] ⟨cert572, cert574, cert575, cert576, trivial⟩ (by decide +kernel)
+
+theorem cert578 : Nat.Prime 1194649617203513301852446926650252065135037200007534469308992944287157 :=
+  pock_of _ 2017404 2 230
+    [(592171730205508317546930077788213003015279636606021634392017139, 1)] ⟨cert577, trivial⟩ (by decide +kernel)
+
+theorem cert579 : Nat.Prime 47619727900922394129439991999885712700657628442315842607275346790668438125306551998366643333 :=
+  pock_of _ 39860832176377104684276 2 305
+    [(1194649617203513301852446926650252065135037200007534469308992944287157, 1)] ⟨cert578, trivial⟩ (by decide +kernel)
+
+theorem cert580 : Nat.Prime 11111111111111111111111111111111111111111111111101111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 233329999999766670 2 363
+    [(47619727900922394129439991999885712700657628442315842607275346790668438125306551998366643333, 1)] ⟨cert579, trivial⟩ (by decide +kernel)
+
+theorem cert581 : Nat.Prime 491 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert582 : Nat.Prime 5112293 :=
+  bls_of _ 10412 2 23 100
+    [(491, 1)] ⟨cert581, trivial⟩ (by decide +kernel)
+
+theorem cert583 : Nat.Prime 641234910991 :=
+  pock_of _ 125430 2 40
+    [(5112293, 1)] ⟨cert582, trivial⟩ (by decide +kernel)
+
+theorem cert584 : Nat.Prime 1381 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert585 : Nat.Prime 44310767 :=
+  bls_of _ 32086 2 26 322
+    [(1381, 1)] ⟨cert584, trivial⟩ (by decide +kernel)
+
+theorem cert586 : Nat.Prime 859 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert587 : Nat.Prime 118543 :=
+  pock_of _ 138 2 17
+    [(859, 1)] ⟨cert586, trivial⟩ (by decide +kernel)
+
+theorem cert588 : Nat.Prime 492409076773804596131384146814118389146571147978054307843836026692232397 :=
+  bls_of _ 146192034373069922501119000701134346718265295476 2 239 395792933179471683786147
+    [(641234910991, 1), (44310767, 1), (118543, 1)] ⟨cert583, cert585, cert587, trivial⟩ (by decide +kernel)
+
+theorem cert589 : Nat.Prime 1338397415215807320560869994089582628803729174473230291978016950711089188989821 :=
+  pock_of _ 2718060 2 260
+    [(492409076773804596131384146814118389146571147978054307843836026692232397, 1)] ⟨cert588, trivial⟩ (by decide +kernel)
+
+theorem cert590 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111115111111111111111111111111111111111111111111 :=
+  pock_of _ 83018025773155885399519463294910 2 366
+    [(1338397415215807320560869994089582628803729174473230291978016950711089188989821, 1)] ⟨cert589, trivial⟩ (by decide +kernel)
+
+theorem cert591 : Nat.Prime 251861 :=
+  bls_of _ 980 2 18 208
+    [(257, 1)] ⟨cert6, trivial⟩ (by decide +kernel)
+
+theorem cert592 : Nat.Prime 13993255110397 :=
+  bls_of _ 55559436 2 44 150015
+    [(251861, 1)] ⟨cert591, trivial⟩ (by decide +kernel)
+
+theorem cert593 : Nat.Prime 173 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert594 : Nat.Prime 103 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert595 : Nat.Prime 150427999 :=
+  pock_of _ 8442 2 28
+    [(173, 1), (103, 1)] ⟨cert593, cert594, trivial⟩ (by decide +kernel)
+
+theorem cert596 : Nat.Prime 2771729 :=
+  bls_of _ 1712 2 22 92
+    [(1619, 1)] ⟨cert333, trivial⟩ (by decide +kernel)
+
+theorem cert597 : Nat.Prime 461 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert598 : Nat.Prime 8252747821095388731954473547662053112474519873288417584623418147794780961155054432080179 :=
+  bls_of _ 3068311537251628203835304093987652272678856323494294204254 2 293 1327743149900100096674612237759
+    [(13993255110397, 1), (150427999, 1), (2771729, 1), (461, 1)] ⟨cert592, cert595, cert596, cert597, trivial⟩ (by decide +kernel)
+
+theorem cert599 : Nat.Prime 1111111115111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 134635292292698837005090 2 369
+    [(8252747821095388731954473547662053112474519873288417584623418147794780961155054432080179, 1)] ⟨cert598, trivial⟩ (by decide +kernel)
+
+theorem cert600 : Nat.Prime 49417 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert601 : Nat.Prime 3217936207 :=
+  bls_of _ 65118 2 32 15700
+    [(49417, 1)] ⟨cert600, trivial⟩ (by decide +kernel)
+
+theorem cert602 : Nat.Prime 32179362071 :=
+  pock_of _ 10 2 35
+    [(3217936207, 1)] ⟨cert601, trivial⟩ (by decide +kernel)
+
+theorem cert603 : Nat.Prime 2188196620829 :=
+  pock_of _ 68 2 41
+    [(32179362071, 1)] ⟨cert602, trivial⟩ (by decide +kernel)
+
+theorem cert604 : Nat.Prime 13855372161135278573 :=
+  pock_of _ 6331868 2 64
+    [(2188196620829, 1)] ⟨cert603, trivial⟩ (by decide +kernel)
+
+theorem cert605 : Nat.Prime 3067 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert606 : Nat.Prime 269897 :=
+  pock_of _ 88 2 19
+    [(3067, 1)] ⟨cert605, trivial⟩ (by decide +kernel)
+
+theorem cert607 : Nat.Prime 3512439559 :=
+  pock_of _ 13014 2 32
+    [(269897, 1)] ⟨cert606, trivial⟩ (by decide +kernel)
+
+theorem cert608 : Nat.Prime 367049 :=
+  bls_of _ 3784 2 19 0
+    [(97, 1)] ⟨cert98, trivial⟩ (by decide +kernel)
+
+theorem cert609 : Nat.Prime 145690378043350716352518730144141176634253720365620208555988552540991623650410284009596613 :=
+  bls_of _ 8156047936579703621128988345625185605784437160680231084 2 297 13713545569414710121158153363722563
+    [(13855372161135278573, 1), (3512439559, 1), (367049, 1)] ⟨cert604, cert607, cert608, trivial⟩ (by decide +kernel)
+
+theorem cert610 : Nat.Prime 11111111111111111111111111119111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 76265236320582258931470 2 373
+    [(145690378043350716352518730144141176634253720365620208555988552540991623650410284009596613, 1)] ⟨cert609, trivial⟩ (by decide +kernel)
+
+theorem cert611 : Nat.Prime 1373 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert612 : Nat.Prime 7430677 :=
+  bls_of _ 5412 2 23 1292
+    [(1373, 1)] ⟨cert611, trivial⟩ (by decide +kernel)
+
+theorem cert613 : Nat.Prime 44584063 :=
+  pock_of _ 6 2 26
+    [(7430677, 1)] ⟨cert612, trivial⟩ (by decide +kernel)
+
+theorem cert614 : Nat.Prime 300809388758386398948998396047 :=
+  bls_of _ 41648247239276321641 5 98 5364241288
+    [(44584063, 1), (3, 4), (2, 1)] ⟨cert613, cert68, cert113, trivial⟩ (by decide +kernel)
+
+theorem cert615 : Nat.Prime 130267014060094464614268085686111129659 :=
+  pock_of _ 433055014 2 127
+    [(300809388758386398948998396047, 1)] ⟨cert614, trivial⟩ (by decide +kernel)
+
+theorem cert616 : Nat.Prime 644040117513107033052941415632133425034097 :=
+  pock_of _ 4944 2 139
+    [(130267014060094464614268085686111129659, 1)] ⟨cert615, trivial⟩ (by decide +kernel)
+
+theorem cert617 : Nat.Prime 7858755254144847024118759591262030008283010475414802220043651 :=
+  pock_of _ 12202275976985100450 2 203
+    [(644040117513107033052941415632133425034097, 1)] ⟨cert616, trivial⟩ (by decide +kernel)
+
+theorem cert618 : Nat.Prime 6486197039400797138906087586717610397206127256137826903939718171006894643552767151628007 :=
+  pock_of _ 825346614017513992680851106 2 292
+    [(7858755254144847024118759591262030008283010475414802220043651, 1)] ⟨cert617, trivial⟩ (by decide +kernel)
+
+theorem cert619 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111112111111111111111111111111111111111111111111 :=
+  pock_of _ 17130394040785367851238730 2 376
+    [(6486197039400797138906087586717610397206127256137826903939718171006894643552767151628007, 1)] ⟨cert618, trivial⟩ (by decide +kernel)
+
+theorem cert620 : Nat.Prime 37 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert621 : Nat.Prime 29912651 :=
+  bls_of _ 21850 2 25 1314
+    [(37, 2)] ⟨cert620, trivial⟩ (by decide +kernel)
+
+theorem cert622 : Nat.Prime 491407207311787969 :=
+  bls_of _ 16428072768 2 59 6027368
+    [(29912651, 1)] ⟨cert621, trivial⟩ (by decide +kernel)
+
+theorem cert623 : Nat.Prime 6653 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert624 : Nat.Prime 212897 :=
+  pock_of _ 32 2 18
+    [(6653, 1)] ⟨cert623, trivial⟩ (by decide +kernel)
+
+theorem cert625 : Nat.Prime 1038511567 :=
+  pock_of _ 4878 2 30
+    [(212897, 1)] ⟨cert624, trivial⟩ (by decide +kernel)
+
+theorem cert626 : Nat.Prime 2107154508604939 :=
+  pock_of _ 2029014 2 51
+    [(1038511567, 1)] ⟨cert625, trivial⟩ (by decide +kernel)
+
+theorem cert627 : Nat.Prime 15873015873015873015873015873015873015873015873015873015873015873015873015873015873015873015873015873015973015873 :=
+  bls_of _ 211403251698813863818997497214965692585727340701534649548321160991705393291 5 373 46274695934539795430806221579761761866
+    [(491407207311787969, 1), (2107154508604939, 1), (103, 1), (2, 6), (11, 1)] ⟨cert622, cert626, cert594, cert113, cert7, trivial⟩ (by decide +kernel)
+
+theorem cert628 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111118111111111 :=
+  pock_of _ 70 2 379
+    [(15873015873015873015873015873015873015873015873015873015873015873015873015873015873015873015873015873015973015873, 1)] ⟨cert627, trivial⟩ (by decide +kernel)
+
+theorem cert629 : Nat.Prime 27701 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert630 : Nat.Prime 1122027287539 :=
+  bls_of _ 40504938 2 41 6075
+    [(27701, 1)] ⟨cert629, trivial⟩ (by decide +kernel)
+
+theorem cert631 : Nat.Prime 37963884173800737684547 :=
+  pock_of _ 33835081014 2 76
+    [(1122027287539, 1)] ⟨cert630, trivial⟩ (by decide +kernel)
+
+theorem cert632 : Nat.Prime 3041 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert633 : Nat.Prime 537618391 :=
+  bls_of _ 176790 2 30 411
+    [(3041, 1)] ⟨cert632, trivial⟩ (by decide +kernel)
+
+theorem cert634 : Nat.Prime 6451420693 :=
+  pock_of _ 12 2 33
+    [(537618391, 1)] ⟨cert633, trivial⟩ (by decide +kernel)
+
+theorem cert635 : Nat.Prime 15401 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert636 : Nat.Prime 5791 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert637 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111411111111111111111111111111111111111111 :=
+  bls_of _ 508661657581296838891671544038821952437737053774578280257771748633270815510 2 383 5780549219489654873587365960976227037438
+    [(37963884173800737684547, 1), (6451420693, 1), (15401, 1), (5791, 1)] ⟨cert631, cert634, cert635, cert636, trivial⟩ (by decide +kernel)
+
+theorem cert638 : Nat.Prime 2011 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert639 : Nat.Prime 937127 :=
+  pock_of _ 466 2 20
+    [(2011, 1)] ⟨cert638, trivial⟩ (by decide +kernel)
+
+theorem cert640 : Nat.Prime 34051446673 :=
+  pock_of _ 36336 2 35
+    [(937127, 1)] ⟨cert639, trivial⟩ (by decide +kernel)
+
+theorem cert641 : Nat.Prime 127 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert642 : Nat.Prime 57300877 :=
+  pock_of _ 2988 2 26
+    [(151, 1), (127, 1)] ⟨cert302, cert641, trivial⟩ (by decide +kernel)
+
+theorem cert643 : Nat.Prime 4354866653 :=
+  pock_of _ 76 2 33
+    [(57300877, 1)] ⟨cert642, trivial⟩ (by decide +kernel)
+
+theorem cert644 : Nat.Prime 1601 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert645 : Nat.Prime 2862589 :=
+  bls_of _ 1788 2 22 186
+    [(1601, 1)] ⟨cert644, trivial⟩ (by decide +kernel)
+
+theorem cert646 : Nat.Prime 1316790941 :=
+  pock_of _ 460 2 31
+    [(2862589, 1)] ⟨cert645, trivial⟩ (by decide +kernel)
+
+theorem cert647 : Nat.Prime 5309 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert648 : Nat.Prime 132045449 :=
+  bls_of _ 24872 2 27 3635
+    [(5309, 1)] ⟨cert647, trivial⟩ (by decide +kernel)
+
+theorem cert649 : Nat.Prime 29951595974590570325761160871169567612737984209192927192681471694033615114080954381242607368412598983 :=
+  bls_of _ 1161633885230690899595941941961055210924254055641750328263972742 2 334 7947766949995373388372352667837606922
+    [(34051446673, 1), (4354866653, 1), (1316790941, 1), (132045449, 1)] ⟨cert640, cert643, cert646, cert648, trivial⟩ (by decide +kernel)
+
+theorem cert650 : Nat.Prime 4704077857385296613082744881782407610986176847959004373173781218378143455357098371300438942853409145874049 :=
+  pock_of _ 157056 2 352
+    [(29951595974590570325761160871169567612737984209192927192681471694033615114080954381242607368412598983, 1)] ⟨cert649, trivial⟩ (by decide +kernel)
+
+theorem cert651 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111911111111111111111111111111111111 :=
+  pock_of _ 23620168390 2 386
+    [(4704077857385296613082744881782407610986176847959004373173781218378143455357098371300438942853409145874049, 1)] ⟨cert650, trivial⟩ (by decide +kernel)
+
+theorem cert652 : Nat.Prime 6229 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert653 : Nat.Prime 68344589 :=
+  bls_of _ 10972 2 27 4742
+    [(6229, 1)] ⟨cert652, trivial⟩ (by decide +kernel)
+
+theorem cert654 : Nat.Prime 1366891781 :=
+  pock_of _ 20 2 31
+    [(68344589, 1)] ⟨cert653, trivial⟩ (by decide +kernel)
+
+theorem cert655 : Nat.Prime 20243667276611 :=
+  pock_of _ 14810 2 45
+    [(1366891781, 1)] ⟨cert654, trivial⟩ (by decide +kernel)
+
+theorem cert656 : Nat.Prime 200379511297460790181 :=
+  pock_of _ 9898380 2 68
+    [(20243667276611, 1)] ⟨cert655, trivial⟩ (by decide +kernel)
+
+theorem cert657 : Nat.Prime 21841 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert658 : Nat.Prime 1672902396509 :=
+  bls_of _ 76594588 2 41 20041
+    [(21841, 1)] ⟨cert657, trivial⟩ (by decide +kernel)
+
+theorem cert659 : Nat.Prime 16247837011367737277 :=
+  pock_of _ 9712364 2 64
+    [(1672902396509, 1)] ⟨cert658, trivial⟩ (by decide +kernel)
+
+theorem cert660 : Nat.Prime 1114111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 342199711128215206637590718160061786708930221954140862203640176018519183181030 2 389 2099223620749305457504589745131019339670
+    [(200379511297460790181, 1), (16247837011367737277, 1)] ⟨cert656, cert659, trivial⟩ (by decide +kernel)
+
+theorem cert661 : Nat.Prime 631 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert662 : Nat.Prime 29423271996721 :=
+  bls_of _ 461679120 2 45 11754
+    [(631, 1), (101, 1)] ⟨cert661, cert52, trivial⟩ (by decide +kernel)
+
+theorem cert663 : Nat.Prime 1540602521748311561 :=
+  pock_of _ 52360 2 61
+    [(29423271996721, 1)] ⟨cert662, trivial⟩ (by decide +kernel)
+
+theorem cert664 : Nat.Prime 688257283284215983424500438553016306009763773001 :=
+  bls_of _ 446745525577334260255932693000 2 159 755355267865435422
+    [(1540602521748311561, 1)] ⟨cert663, trivial⟩ (by decide +kernel)
+
+theorem cert665 : Nat.Prime 5383757579382304506656199112372586717432147004672652567329215877807108323503 :=
+  pock_of _ 7822303824657211411573277502 2 252
+    [(688257283284215983424500438553016306009763773001, 1)] ⟨cert664, trivial⟩ (by decide +kernel)
+
+theorem cert666 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111611111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 2063820843951507182366290134161349621305370 2 393
+    [(5383757579382304506656199112372586717432147004672652567329215877807108323503, 1)] ⟨cert665, trivial⟩ (by decide +kernel)
+
+theorem cert667 : Nat.Prime 49117 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert668 : Nat.Prime 45678811 :=
+  pock_of _ 930 2 26
+    [(49117, 1)] ⟨cert667, trivial⟩ (by decide +kernel)
+
+theorem cert669 : Nat.Prime 274072867 :=
+  pock_of _ 6 2 29
+    [(45678811, 1)] ⟨cert668, trivial⟩ (by decide +kernel)
+
+theorem cert670 : Nat.Prime 162037309998332473 :=
+  bls_of _ 591219816 2 58 43074081
+    [(274072867, 1)] ⟨cert669, trivial⟩ (by decide +kernel)
+
+theorem cert671 : Nat.Prime 2447 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert672 : Nat.Prime 2083 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert673 : Nat.Prime 713522780587 :=
+  pock_of _ 139986 2 40
+    [(2447, 1), (2083, 1)] ⟨cert671, cert672, trivial⟩ (by decide +kernel)
+
+theorem cert674 : Nat.Prime 7537654654121069 :=
+  pock_of _ 10564 2 53
+    [(713522780587, 1)] ⟨cert673, trivial⟩ (by decide +kernel)
+
+theorem cert675 : Nat.Prime 187591454069079876950451707978556344281334513054670984377671297866851411410426835004974989 :=
+  bls_of _ 153589592823733868420257023257896688722800967252273412124 2 297 1016063011386920781888805973770736
+    [(162037309998332473, 1), (7537654654121069, 1)] ⟨cert670, cert674, trivial⟩ (by decide +kernel)
+
+theorem cert676 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111211111111111111111 :=
+  pock_of _ 592303693483791883440237648990 2 396
+    [(187591454069079876950451707978556344281334513054670984377671297866851411410426835004974989, 1)] ⟨cert675, trivial⟩ (by decide +kernel)
+
+theorem cert677 : Nat.Prime 10253 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert678 : Nat.Prime 1066313 :=
+  pock_of _ 104 2 21
+    [(10253, 1)] ⟨cert677, trivial⟩ (by decide +kernel)
+
+theorem cert679 : Nat.Prime 94558946023730543 :=
+  bls_of _ 88678414334 2 57 626314
+    [(1066313, 1)] ⟨cert678, trivial⟩ (by decide +kernel)
+
+theorem cert680 : Nat.Prime 189117892047461087 :=
+  pock_of _ 2 2 58
+    [(94558946023730543, 1)] ⟨cert679, trivial⟩ (by decide +kernel)
+
+theorem cert681 : Nat.Prime 219953 :=
+  bls_of _ 944 2 18 11
+    [(233, 1)] ⟨cert280, trivial⟩ (by decide +kernel)
+
+theorem cert682 : Nat.Prime 262623883 :=
+  pock_of _ 1194 2 28
+    [(219953, 1)] ⟨cert681, trivial⟩ (by decide +kernel)
+
+theorem cert683 : Nat.Prime 584600763559 :=
+  pock_of _ 2226 2 40
+    [(262623883, 1)] ⟨cert682, trivial⟩ (by decide +kernel)
+
+theorem cert684 : Nat.Prime 16368821379653 :=
+  pock_of _ 28 2 44
+    [(584600763559, 1)] ⟨cert683, trivial⟩ (by decide +kernel)
+
+theorem cert685 : Nat.Prime 14381987874144331284082081790359704319047095236259597181701062544669784682435158600920531491841 :=
+  bls_of _ 4537001611541288532447224853721057518859847857905122690421685 3 313 2521851243906526014467284696634292
+    [(189117892047461087, 1), (16368821379653, 1), (2, 10)] ⟨cert680, cert684, cert113, trivial⟩ (by decide +kernel)
+
+theorem cert686 : Nat.Prime 1111111111111111111111111111111811111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 77257130296198196494944710 2 399
+    [(14381987874144331284082081790359704319047095236259597181701062544669784682435158600920531491841, 1)] ⟨cert685, trivial⟩ (by decide +kernel)
+
+theorem cert687 : Nat.Prime 131011 :=
+  pock_of _ 330 2 17
+    [(397, 1)] ⟨cert197, trivial⟩ (by decide +kernel)
+
+theorem cert688 : Nat.Prime 6090291709483221568467253 :=
+  bls_of _ 4394259658794708 2 83 1017765447
+    [(131011, 1), (149, 1), (71, 1)] ⟨cert687, cert37, cert271, trivial⟩ (by decide +kernel)
+
+theorem cert689 : Nat.Prime 16231 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert690 : Nat.Prime 438042229 :=
+  bls_of _ 26988 2 29 10756
+    [(16231, 1)] ⟨cert689, trivial⟩ (by decide +kernel)
+
+theorem cert691 : Nat.Prime 5169774386659 :=
+  pock_of _ 11802 2 43
+    [(438042229, 1)] ⟨cert690, trivial⟩ (by decide +kernel)
+
+theorem cert692 : Nat.Prime 20679097546637 :=
+  pock_of _ 4 2 45
+    [(5169774386659, 1)] ⟨cert691, trivial⟩ (by decide +kernel)
+
+theorem cert693 : Nat.Prime 95176739299020083076851715602908191685033455726754403943375972685637157946307803448159 :=
+  bls_of _ 755720399440273478537013885668552139158905055678 2 286 64018583872210761686029204028573001773
+    [(6090291709483221568467253, 1), (20679097546637, 1)] ⟨cert688, cert692, trivial⟩ (by decide +kernel)
+
+theorem cert694 : Nat.Prime 11111111111111114111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 116741876144789417588142476513655290 2 403
+    [(95176739299020083076851715602908191685033455726754403943375972685637157946307803448159, 1)] ⟨cert693, trivial⟩ (by decide +kernel)
+
+theorem cert695 : Nat.Prime 46549 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert696 : Nat.Prime 9961487 :=
+  pock_of _ 214 2 24
+    [(46549, 1)] ⟨cert695, trivial⟩ (by decide +kernel)
+
+theorem cert697 : Nat.Prime 4884992742606875566348673 :=
+  bls_of _ 3831155509374877 3 83 123468444
+    [(9961487, 1), (2, 7)] ⟨cert696, cert113, trivial⟩ (by decide +kernel)
+
+theorem cert698 : Nat.Prime 7237 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert699 : Nat.Prime 60993437 :=
+  bls_of _ 8428 2 26 1190
+    [(7237, 1)] ⟨cert698, trivial⟩ (by decide +kernel)
+
+theorem cert700 : Nat.Prime 1097881867 :=
+  pock_of _ 18 2 31
+    [(60993437, 1)] ⟨cert699, trivial⟩ (by decide +kernel)
+
+theorem cert701 : Nat.Prime 34319 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert702 : Nat.Prime 68639 :=
+  pock_of _ 2 2 17
+    [(34319, 1)] ⟨cert701, trivial⟩ (by decide +kernel)
+
+theorem cert703 : Nat.Prime 1235503 :=
+  pock_of _ 18 2 21
+    [(68639, 1)] ⟨cert702, trivial⟩ (by decide +kernel)
+
+theorem cert704 : Nat.Prime 2161 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert705 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111151111111 :=
+  bls_of _ 7759600893478630524144256697501342406383619451023321967855211011192964656821870 2 406 4811008019534714890479588880644615859175651
+    [(4884992742606875566348673, 1), (1097881867, 1), (1235503, 1), (2161, 1)] ⟨cert697, cert700, cert703, cert704, trivial⟩ (by decide +kernel)
+
+theorem cert706 : Nat.Prime 967 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert707 : Nat.Prime 223 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert708 : Nat.Prime 5455168727966035186687 :=
+  bls_of _ 115513498112234 2 73 32176717
+    [(967, 1), (223, 1), (73, 1), (3, 1)] ⟨cert706, cert707, cert316, cert68, trivial⟩ (by decide +kernel)
+
+theorem cert709 : Nat.Prime 18340037235997779792093479773 :=
+  pock_of _ 3361956 2 94
+    [(5455168727966035186687, 1)] ⟨cert708, trivial⟩ (by decide +kernel)
+
+theorem cert710 : Nat.Prime 2617 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert711 : Nat.Prime 145416223 :=
+  bls_of _ 55566 2 28 608
+    [(2617, 1)] ⟨cert710, trivial⟩ (by decide +kernel)
+
+theorem cert712 : Nat.Prime 5725236827132741521 :=
+  bls_of _ 39371376240 2 63 108996029
+    [(145416223, 1)] ⟨cert711, trivial⟩ (by decide +kernel)
+
+theorem cert713 : Nat.Prime 34415855818890893532421908978851291069484972344788469093923367716928407781904983829502957797773 :=
+  bls_of _ 327766757165060461210101278100830324059734279484 2 315 12763587381499671028602352905276066408982015284
+    [(18340037235997779792093479773, 1), (5725236827132741521, 1)] ⟨cert709, cert712, trivial⟩ (by decide +kernel)
+
+theorem cert714 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111181 :=
+  pock_of _ 32284860703688247230762297660 2 409
+    [(34415855818890893532421908978851291069484972344788469093923367716928407781904983829502957797773, 1)] ⟨cert713, trivial⟩ (by decide +kernel)
+
+theorem cert715 : Nat.Prime 16811 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert716 : Nat.Prime 336221 :=
+  pock_of _ 20 2 19
+    [(16811, 1)] ⟨cert715, trivial⟩ (by decide +kernel)
+
+theorem cert717 : Nat.Prime 1442388091 :=
+  pock_of _ 4290 2 31
+    [(336221, 1)] ⟨cert716, trivial⟩ (by decide +kernel)
+
+theorem cert718 : Nat.Prime 31732538003 :=
+  pock_of _ 22 2 35
+    [(1442388091, 1)] ⟨cert717, trivial⟩ (by decide +kernel)
+
+theorem cert719 : Nat.Prime 16943 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert720 : Nat.Prime 203317 :=
+  pock_of _ 12 2 18
+    [(16943, 1)] ⟨cert719, trivial⟩ (by decide +kernel)
+
+theorem cert721 : Nat.Prime 3881 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert722 : Nat.Prime 419 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert723 : Nat.Prime 7721266028244918105852714970696425336707610358370107583265820521021061354847515428721 :=
+  bls_of _ 79723417621682911471636984822336439558363850668410919355 31 282 84193304637848049837433973850
+    [(31732538003, 1), (203317, 1), (3881, 1), (419, 1), (127, 1), (59, 1), (2, 4), (11, 1), (7, 1)] ⟨cert718, cert720, cert721, cert722, cert641, cert253, cert113, cert7, cert66, trivial⟩ (by decide +kernel)
+
+theorem cert724 : Nat.Prime 142951138032580067303660442807230085459892974246725558347631800126093166071805689115808847186789 :=
+  pock_of _ 18513950628 2 317
+    [(7721266028244918105852714970696425336707610358370107583265820521021061354847515428721, 1)] ⟨cert723, trivial⟩ (by decide +kernel)
+
+theorem cert725 : Nat.Prime 11111111111111111111111171111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 77726636276087372385584710990 2 413
+    [(142951138032580067303660442807230085459892974246725558347631800126093166071805689115808847186789, 1)] ⟨cert724, trivial⟩ (by decide +kernel)
+
+theorem cert726 : Nat.Prime 1693 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert727 : Nat.Prime 162529 :=
+  pock_of _ 96 2 18
+    [(1693, 1)] ⟨cert726, trivial⟩ (by decide +kernel)
+
+theorem cert728 : Nat.Prime 35862691844191 :=
+  bls_of _ 220654110 2 46 102256
+    [(162529, 1)] ⟨cert727, trivial⟩ (by decide +kernel)
+
+theorem cert729 : Nat.Prime 49367 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert730 : Nat.Prime 2468351 :=
+  pock_of _ 50 2 22
+    [(49367, 1)] ⟨cert729, trivial⟩ (by decide +kernel)
+
+theorem cert731 : Nat.Prime 9942517829 :=
+  pock_of _ 4028 2 34
+    [(2468351, 1)] ⟨cert730, trivial⟩ (by decide +kernel)
+
+theorem cert732 : Nat.Prime 571 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert733 : Nat.Prime 68521 :=
+  pock_of _ 120 2 17
+    [(571, 1)] ⟨cert732, trivial⟩ (by decide +kernel)
+
+theorem cert734 : Nat.Prime 5197454893 :=
+  bls_of _ 75852 2 33 7330
+    [(68521, 1)] ⟨cert733, trivial⟩ (by decide +kernel)
+
+theorem cert735 : Nat.Prime 889879 :=
+  bls_of _ 6402 2 20 0
+    [(139, 1)] ⟨cert463, trivial⟩ (by decide +kernel)
+
+theorem cert736 : Nat.Prime 4809135888048198266754035339608851321760423918892996972518497724749337370521823133033619964756808921358387 :=
+  bls_of _ 2916124749611108338132172557638195506655432720081697656120148035042 2 352 606043466123262022274818075257712889521
+    [(35862691844191, 1), (9942517829, 1), (5197454893, 1), (889879, 1)] ⟨cert728, cert731, cert734, cert735, trivial⟩ (by decide +kernel)
+
+theorem cert737 : Nat.Prime 119111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 24767674252484618530 2 416
+    [(4809135888048198266754035339608851321760423918892996972518497724749337370521823133033619964756808921358387, 1)] ⟨cert736, trivial⟩ (by decide +kernel)
+
+theorem cert738 : Nat.Prime 31567 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert739 : Nat.Prime 11364121 :=
+  pock_of _ 360 2 24
+    [(31567, 1)] ⟨cert738, trivial⟩ (by decide +kernel)
+
+theorem cert740 : Nat.Prime 839767 :=
+  pock_of _ 102 2 20
+    [(8233, 1)] ⟨cert194, trivial⟩ (by decide +kernel)
+
+theorem cert741 : Nat.Prime 5996671679361029740979 :=
+  pock_of _ 628370254 2 73
+    [(11364121, 1), (839767, 1)] ⟨cert739, cert740, trivial⟩ (by decide +kernel)
+
+theorem cert742 : Nat.Prime 927391571718446578523630377951 :=
+  pock_of _ 154651050 2 100
+    [(5996671679361029740979, 1)] ⟨cert741, trivial⟩ (by decide +kernel)
+
+theorem cert743 : Nat.Prime 47 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert744 : Nat.Prime 1863269 :=
+  bls_of _ 2332 2 21 733
+    [(47, 1), (17, 1)] ⟨cert743, cert422, trivial⟩ (by decide +kernel)
+
+theorem cert745 : Nat.Prime 5998908388679494933 :=
+  bls_of _ 3219561098628 2 63 1824105
+    [(1863269, 1)] ⟨cert744, trivial⟩ (by decide +kernel)
+
+theorem cert746 : Nat.Prime 1387476603204412986372791941 :=
+  pock_of _ 231288180 2 91
+    [(5998908388679494933, 1)] ⟨cert745, trivial⟩ (by decide +kernel)
+
+theorem cert747 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111811111111111111111111111111111111111111111111 :=
+  bls_of _ 863512597049441552072553449799126011360092666542401871012743320444210 2 419 983185240013769433851752091537126700196035028901773112433
+    [(927391571718446578523630377951, 1), (1387476603204412986372791941, 1)] ⟨cert742, cert746, trivial⟩ (by decide +kernel)
+
+theorem cert748 : Nat.Prime 20947 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert749 : Nat.Prime 2371577447 :=
+  bls_of _ 113218 2 32 8482
+    [(20947, 1)] ⟨cert748, trivial⟩ (by decide +kernel)
+
+theorem cert750 : Nat.Prime 37019 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert751 : Nat.Prime 121496359 :=
+  pock_of _ 3282 2 27
+    [(37019, 1)] ⟨cert750, trivial⟩ (by decide +kernel)
+
+theorem cert752 : Nat.Prime 26002967 :=
+  bls_of _ 33814 2 25 746
+    [(769, 1)] ⟨cert27, trivial⟩ (by decide +kernel)
+
+theorem cert753 : Nat.Prime 909091 :=
+  pock_of _ 910 2 20
+    [(37, 1), (3, 3)] ⟨cert620, cert68, trivial⟩ (by decide +kernel)
+
+theorem cert754 : Nat.Prime 30169 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert755 : Nat.Prime 4649 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert756 : Nat.Prime 2311 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert757 : Nat.Prime 11111111111111011111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 21057574455434666157867227211882367475381367123111373341325594466293880859236768190 2 423 129352406935635204911505812354620252757605776
+    [(2371577447, 1), (121496359, 1), (26002967, 1), (909091, 1), (30169, 1), (4649, 1), (2311, 1), (239, 1)] ⟨cert749, cert751, cert752, cert753, cert754, cert755, cert756, cert341, trivial⟩ (by decide +kernel)
+
+theorem cert758 : Nat.Prime 555967 :=
+  bls_of _ 1206 2 20 283
+    [(461, 1)] ⟨cert597, trivial⟩ (by decide +kernel)
+
+theorem cert759 : Nat.Prime 8199144911145985007 :=
+  bls_of _ 64967131334 2 63 98013707
+    [(555967, 1), (227, 1)] ⟨cert758, cert295, trivial⟩ (by decide +kernel)
+
+theorem cert760 : Nat.Prime 201741928333525636133636681 :=
+  pock_of _ 24605240 2 88
+    [(8199144911145985007, 1)] ⟨cert759, trivial⟩ (by decide +kernel)
+
+theorem cert761 : Nat.Prime 90429221175946608206813191588463119 :=
+  pock_of _ 448242078 2 117
+    [(201741928333525636133636681, 1)] ⟨cert760, trivial⟩ (by decide +kernel)
+
+theorem cert762 : Nat.Prime 314512831249942303343296280344674727883 :=
+  pock_of _ 3478 2 128
+    [(90429221175946608206813191588463119, 1)] ⟨cert761, trivial⟩ (by decide +kernel)
+
+theorem cert763 : Nat.Prime 20070924443004706659624555944529641109775794560268766630405884045329400007 :=
+  pock_of _ 63815916073244113866742176978939282 2 244
+    [(314512831249942303343296280344674727883, 1)] ⟨cert762, trivial⟩ (by decide +kernel)
+
+theorem cert764 : Nat.Prime 111111111111111111101111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 5535923939459426492317678480805931247622930625064158730 2 426
+    [(20070924443004706659624555944529641109775794560268766630405884045329400007, 1)] ⟨cert763, trivial⟩ (by decide +kernel)
+
+theorem cert765 : Nat.Prime 15973 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert766 : Nat.Prime 1804501757 :=
+  bls_of _ 112972 2 31 1160
+    [(15973, 1)] ⟨cert765, trivial⟩ (by decide +kernel)
+
+theorem cert767 : Nat.Prime 8963 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert768 : Nat.Prime 179261 :=
+  pock_of _ 20 2 18
+    [(8963, 1)] ⟨cert767, trivial⟩ (by decide +kernel)
+
+theorem cert769 : Nat.Prime 16903 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert770 : Nat.Prime 378168894727230374331323757913470785314406898543244889457961164037 :=
+  bls_of _ 26079866802703387147828993058136068269500953 5 218 5293899988363527587740
+    [(1804501757, 1), (179261, 1), (16903, 1), (17, 1), (13, 1), (2, 2), (3, 1)] ⟨cert766, cert768, cert769, cert422, cert39, cert113, cert68, trivial⟩ (by decide +kernel)
+
+theorem cert771 : Nat.Prime 12223211671528517350982359682865408316795466331307353917739490335762996017834588866957 :=
+  pock_of _ 32322096930645244188 2 283
+    [(378168894727230374331323757913470785314406898543244889457961164037, 1)] ⟨cert770, trivial⟩ (by decide +kernel)
+
+theorem cert772 : Nat.Prime 78766376011329765809730325796384691193429985038944588645913275723656746338926090658670909 :=
+  pock_of _ 6444 2 296
+    [(12223211671528517350982359682865408316795466331307353917739490335762996017834588866957, 1)] ⟨cert771, trivial⟩ (by decide +kernel)
+
+theorem cert773 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111141111111111111111111111 :=
+  pock_of _ 14106414023050758915388594326397887977790 2 429
+    [(78766376011329765809730325796384691193429985038944588645913275723656746338926090658670909, 1)] ⟨cert772, trivial⟩ (by decide +kernel)
+
+theorem cert774 : Nat.Prime 21799 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert775 : Nat.Prime 392383 :=
+  pock_of _ 18 2 19
+    [(21799, 1)] ⟨cert774, trivial⟩ (by decide +kernel)
+
+theorem cert776 : Nat.Prime 675683527 :=
+  pock_of _ 1722 2 30
+    [(392383, 1)] ⟨cert775, trivial⟩ (by decide +kernel)
+
+theorem cert777 : Nat.Prime 2702734109 :=
+  pock_of _ 4 2 32
+    [(675683527, 1)] ⟨cert776, trivial⟩ (by decide +kernel)
+
+theorem cert778 : Nat.Prime 799850813341316459 :=
+  pock_of _ 295941362 2 60
+    [(2702734109, 1)] ⟨cert777, trivial⟩ (by decide +kernel)
+
+theorem cert779 : Nat.Prime 3253793108672475355213 :=
+  pock_of _ 4068 2 72
+    [(799850813341316459, 1)] ⟨cert778, trivial⟩ (by decide +kernel)
+
+theorem cert780 : Nat.Prime 1427 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert781 : Nat.Prime 1407023 :=
+  pock_of _ 986 2 21
+    [(1427, 1)] ⟨cert780, trivial⟩ (by decide +kernel)
+
+theorem cert782 : Nat.Prime 43561432081 :=
+  pock_of _ 30960 2 36
+    [(1407023, 1)] ⟨cert781, trivial⟩ (by decide +kernel)
+
+theorem cert783 : Nat.Prime 435614320811 :=
+  pock_of _ 10 2 39
+    [(43561432081, 1)] ⟨cert782, trivial⟩ (by decide +kernel)
+
+theorem cert784 : Nat.Prime 40343 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert785 : Nat.Prime 3388813 :=
+  pock_of _ 84 2 22
+    [(40343, 1)] ⟨cert784, trivial⟩ (by decide +kernel)
+
+theorem cert786 : Nat.Prime 7462166227 :=
+  pock_of _ 2202 2 33
+    [(3388813, 1)] ⟨cert785, trivial⟩ (by decide +kernel)
+
+theorem cert787 : Nat.Prime 36250428122087425367754521351866480712120520232359009188943397570143228087791620330010049959941283158071757222211763973709 :=
+  bls_of _ 3427331694241688307074038810556685826705940874104889898653459143322454811303228 2 404 9588910288381458256242719300974094206282941
+    [(3253793108672475355213, 1), (435614320811, 1), (7462166227, 1)] ⟨cert779, cert783, cert786, trivial⟩ (by decide +kernel)
+
+theorem cert788 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111113111111111111111111111111111111 :=
+  pock_of _ 306509790 2 433
+    [(36250428122087425367754521351866480712120520232359009188943397570143228087791620330010049959941283158071757222211763973709, 1)] ⟨cert787, trivial⟩ (by decide +kernel)
+
+theorem cert789 : Nat.Prime 61933 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert790 : Nat.Prime 7431961 :=
+  pock_of _ 120 2 23
+    [(61933, 1)] ⟨cert789, trivial⟩ (by decide +kernel)
+
+theorem cert791 : Nat.Prime 45246328827330472069 :=
+  bls_of _ 6088074039588 2 66 4819373
+    [(7431961, 1)] ⟨cert790, trivial⟩ (by decide +kernel)
+
+theorem cert792 : Nat.Prime 1913 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert793 : Nat.Prime 171619057 :=
+  bls_of _ 89712 2 28 1713
+    [(1913, 1)] ⟨cert792, trivial⟩ (by decide +kernel)
+
+theorem cert794 : Nat.Prime 54231622013 :=
+  pock_of _ 316 2 36
+    [(171619057, 1)] ⟨cert793, trivial⟩ (by decide +kernel)
+
+theorem cert795 : Nat.Prime 5839 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert796 : Nat.Prime 6796597 :=
+  pock_of _ 1164 2 23
+    [(5839, 1)] ⟨cert795, trivial⟩ (by decide +kernel)
+
+theorem cert797 : Nat.Prime 2025385907 :=
+  pock_of _ 298 2 31
+    [(6796597, 1)] ⟨cert796, trivial⟩ (by decide +kernel)
+
+theorem cert798 : Nat.Prime 23753 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert799 : Nat.Prime 2422807 :=
+  pock_of _ 102 2 22
+    [(23753, 1)] ⟨cert798, trivial⟩ (by decide +kernel)
+
+theorem cert800 : Nat.Prime 1366463149 :=
+  pock_of _ 564 2 31
+    [(2422807, 1)] ⟨cert799, trivial⟩ (by decide +kernel)
+
+theorem cert801 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111311111111111111111111111111 :=
+  bls_of _ 16361225914628430793088231291324752281834161836399937970163833694310867988471830410 2 436 3381605992175356915596053242418377579567801842358
+    [(45246328827330472069, 1), (54231622013, 1), (2025385907, 1), (1366463149, 1)] ⟨cert791, cert794, cert797, cert800, trivial⟩ (by decide +kernel)
+
+theorem cert802 : Nat.Prime 3083 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert803 : Nat.Prime 2549 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert804 : Nat.Prime 27599959290064171 :=
+  bls_of _ 3512085510 2 55 7164627
+    [(3083, 1), (2549, 1)] ⟨cert802, cert803, trivial⟩ (by decide +kernel)
+
+theorem cert805 : Nat.Prime 673 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert806 : Nat.Prime 951623 :=
+  bls_of _ 1414 2 20 67
+    [(673, 1)] ⟨cert805, trivial⟩ (by decide +kernel)
+
+theorem cert807 : Nat.Prime 4773340969 :=
+  pock_of _ 5016 2 33
+    [(951623, 1)] ⟨cert806, trivial⟩ (by decide +kernel)
+
+theorem cert808 : Nat.Prime 3270878612502979594263472764006822096669810167784048067939129 :=
+  bls_of _ 24827530701856502564746143562663272 2 202 79469246241798395058852285
+    [(27599959290064171, 1), (4773340969, 1)] ⟨cert804, cert807, trivial⟩ (by decide +kernel)
+
+theorem cert809 : Nat.Prime 1924953414500540996661021206680582315787382714742538400356702435336365395736479716798050933346486672577281389 :=
+  pock_of _ 588512642181944459966838554015797214343902112972 2 360
+    [(3270878612502979594263472764006822096669810167784048067939129, 1)] ⟨cert808, trivial⟩ (by decide +kernel)
+
+theorem cert810 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111118111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 577214545942352642824990 2 439
+    [(1924953414500540996661021206680582315787382714742538400356702435336365395736479716798050933346486672577281389, 1)] ⟨cert809, trivial⟩ (by decide +kernel)
+
+theorem cert811 : Nat.Prime 217771 :=
+  bls_of _ 3570 2 18 28
+    [(61, 1)] ⟨cert455, trivial⟩ (by decide +kernel)
+
+theorem cert812 : Nat.Prime 416378153 :=
+  pock_of _ 1912 2 29
+    [(217771, 1)] ⟨cert811, trivial⟩ (by decide +kernel)
+
+theorem cert813 : Nat.Prime 627709 :=
+  bls_of _ 2172 2 20 148
+    [(17, 2)] ⟨cert422, trivial⟩ (by decide +kernel)
+
+theorem cert814 : Nat.Prime 30130033 :=
+  pock_of _ 48 2 25
+    [(627709, 1)] ⟨cert813, trivial⟩ (by decide +kernel)
+
+theorem cert815 : Nat.Prime 3739136331692781085000623505315532749 :=
+  bls_of _ 298046316220334247852 2 122 3169911636750758
+    [(416378153, 1), (30130033, 1)] ⟨cert812, cert814, trivial⟩ (by decide +kernel)
+
+theorem cert816 : Nat.Prime 8299301979107383339458790099390719768918064654099 :=
+  pock_of _ 2219577261402 2 163
+    [(3739136331692781085000623505315532749, 1)] ⟨cert815, trivial⟩ (by decide +kernel)
+
+theorem cert817 : Nat.Prime 557185157798521181542641042123253926005353528826676254413 :=
+  pock_of _ 67136388 2 189
+    [(8299301979107383339458790099390719768918064654099, 1)] ⟨cert816, trivial⟩ (by decide +kernel)
+
+theorem cert818 : Nat.Prime 92593937938635691636903287548926733564911136314973204547388975666638969271103 :=
+  pock_of _ 166181630365893145654 2 256
+    [(557185157798521181542641042123253926005353528826676254413, 1)] ⟨cert817, trivial⟩ (by decide +kernel)
+
+theorem cert819 : Nat.Prime 168353682964874487314302066635509964808026853622418246907500292813618439904343662660671491352000311077564701 :=
+  pock_of _ 1818193358148852738150985724900 2 357
+    [(92593937938635691636903287548926733564911136314973204547388975666638969271103, 1)] ⟨cert818, trivial⟩ (by decide +kernel)
+
+theorem cert820 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111119111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 65998622159215528127194110 2 442
+    [(168353682964874487314302066635509964808026853622418246907500292813618439904343662660671491352000311077564701, 1)] ⟨cert819, trivial⟩ (by decide +kernel)
+
+theorem cert821 : Nat.Prime 265423 :=
+  pock_of _ 186 2 19
+    [(1427, 1)] ⟨cert780, trivial⟩ (by decide +kernel)
+
+theorem cert822 : Nat.Prime 2087 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert823 : Nat.Prime 6291822780198971930358671 :=
+  bls_of _ 11358356062432670 2 83 491315720
+    [(265423, 1), (2087, 1)] ⟨cert821, cert822, trivial⟩ (by decide +kernel)
+
+theorem cert824 : Nat.Prime 647 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert825 : Nat.Prime 3141833 :=
+  bls_of _ 4856 2 22 326
+    [(647, 1)] ⟨cert824, trivial⟩ (by decide +kernel)
+
+theorem cert826 : Nat.Prime 62836661 :=
+  pock_of _ 20 2 26
+    [(3141833, 1)] ⟨cert825, trivial⟩ (by decide +kernel)
+
+theorem cert827 : Nat.Prime 1326425550354522333696036167049068503754339321752015199527752606532113585551 :=
+  bls_of _ 3355005974485927570326072820166032508039050 2 250 74277998718004852800840058458948
+    [(6291822780198971930358671, 1), (62836661, 1)] ⟨cert823, cert826, trivial⟩ (by decide +kernel)
+
+theorem cert828 : Nat.Prime 2063926617891003466677668453776194762661138329649456120233231057939156249244916230969892238727621 :=
+  pock_of _ 1556006379204143386620 2 320
+    [(1326425550354522333696036167049068503754339321752015199527752606532113585551, 1)] ⟨cert827, trivial⟩ (by decide +kernel)
+
+theorem cert829 : Nat.Prime 110601269187752999298429431593485039958021593804734353365166371220154586927007284110263802378428839738974185086885312480871 :=
+  pock_of _ 53587791459741657731719470 2 406
+    [(2063926617891003466677668453776194762661138329649456120233231057939156249244916230969892238727621, 1)] ⟨cert828, trivial⟩ (by decide +kernel)
+
+theorem cert830 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111116111 :=
+  pock_of _ 1004609729410 2 446
+    [(110601269187752999298429431593485039958021593804734353365166371220154586927007284110263802378428839738974185086885312480871, 1)] ⟨cert829, trivial⟩ (by decide +kernel)
+
+theorem cert831 : Nat.Prime 4643 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert832 : Nat.Prime 409401169 :=
+  bls_of _ 88176 2 29 4601
+    [(4643, 1)] ⟨cert831, trivial⟩ (by decide +kernel)
+
+theorem cert833 : Nat.Prime 189170865756196547 :=
+  bls_of _ 462067234 2 58 52666064
+    [(409401169, 1)] ⟨cert832, trivial⟩ (by decide +kernel)
+
+theorem cert834 : Nat.Prime 33203 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert835 : Nat.Prime 344744557603 :=
+  bls_of _ 10382934 2 39 23597
+    [(33203, 1)] ⟨cert834, trivial⟩ (by decide +kernel)
+
+theorem cert836 : Nat.Prime 7883 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert837 : Nat.Prime 94597 :=
+  pock_of _ 12 2 17
+    [(7883, 1)] ⟨cert836, trivial⟩ (by decide +kernel)
+
+theorem cert838 : Nat.Prime 32162981 :=
+  pock_of _ 340 2 25
+    [(94597, 1)] ⟨cert837, trivial⟩ (by decide +kernel)
+
+theorem cert839 : Nat.Prime 43034068579 :=
+  pock_of _ 1338 2 36
+    [(32162981, 1)] ⟨cert838, trivial⟩ (by decide +kernel)
+
+theorem cert840 : Nat.Prime 5531 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert841 : Nat.Prime 1111111111111111111111111111511111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 439139142834138108160504641877162640666111630996449900019796764164616461192521852985189330 2 449 100785174095703723208827632703786771489709288
+    [(189170865756196547, 1), (344744557603, 1), (43034068579, 1), (5531, 1), (163, 1)] ⟨cert833, cert835, cert839, cert840, cert388, trivial⟩ (by decide +kernel)
+
+theorem cert842 : Nat.Prime 1423 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert843 : Nat.Prime 63913009057 :=
+  bls_of _ 615264 2 36 95868
+    [(1423, 1), (73, 1)] ⟨cert842, cert316, trivial⟩ (by decide +kernel)
+
+theorem cert844 : Nat.Prime 615865755273253 :=
+  pock_of _ 9636 2 50
+    [(63913009057, 1)] ⟨cert843, trivial⟩ (by decide +kernel)
+
+theorem cert845 : Nat.Prime 599 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert846 : Nat.Prime 152147 :=
+  pock_of _ 254 2 18
+    [(599, 1)] ⟨cert845, trivial⟩ (by decide +kernel)
+
+theorem cert847 : Nat.Prime 6694469 :=
+  pock_of _ 44 2 23
+    [(152147, 1)] ⟨cert846, trivial⟩ (by decide +kernel)
+
+theorem cert848 : Nat.Prime 32089 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert849 : Nat.Prime 5776021 :=
+  pock_of _ 180 2 23
+    [(32089, 1)] ⟨cert848, trivial⟩ (by decide +kernel)
+
+theorem cert850 : Nat.Prime 14723 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert851 : Nat.Prime 463553653083553424174571630671242755699855681500967483350688092388831164473796299349845648376076902866213 :=
+  bls_of _ 64654784185686012053329909237930370799191630487462006359634549228348 2 348 5187102357515398005439711140820240411
+    [(615865755273253, 1), (6694469, 1), (5776021, 1), (14723, 1), (13, 2), (11, 2)] ⟨cert844, cert847, cert849, cert850, cert39, cert7, trivial⟩ (by decide +kernel)
+
+theorem cert852 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111171111111111111111111111 :=
+  pock_of _ 23969417643891125136907538507470 2 452
+    [(463553653083553424174571630671242755699855681500967483350688092388831164473796299349845648376076902866213, 1)] ⟨cert851, trivial⟩ (by decide +kernel)
+
+theorem cert853 : Nat.Prime 965711 :=
+  bls_of _ 2690 2 20 176
+    [(359, 1)] ⟨cert486, trivial⟩ (by decide +kernel)
+
+theorem cert854 : Nat.Prime 5794267 :=
+  pock_of _ 6 2 23
+    [(965711, 1)] ⟨cert853, trivial⟩ (by decide +kernel)
+
+theorem cert855 : Nat.Prime 68279642329 :=
+  pock_of _ 11784 2 36
+    [(5794267, 1)] ⟨cert854, trivial⟩ (by decide +kernel)
+
+theorem cert856 : Nat.Prime 3459319798956457 :=
+  pock_of _ 50664 2 52
+    [(68279642329, 1)] ⟨cert855, trivial⟩ (by decide +kernel)
+
+theorem cert857 : Nat.Prime 47269 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert858 : Nat.Prime 472691 :=
+  pock_of _ 10 2 19
+    [(47269, 1)] ⟨cert857, trivial⟩ (by decide +kernel)
+
+theorem cert859 : Nat.Prime 85084381 :=
+  pock_of _ 180 2 27
+    [(472691, 1)] ⟨cert858, trivial⟩ (by decide +kernel)
+
+theorem cert860 : Nat.Prime 443 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert861 : Nat.Prime 536917 :=
+  bls_of _ 1212 2 20 325
+    [(443, 1)] ⟨cert860, trivial⟩ (by decide +kernel)
+
+theorem cert862 : Nat.Prime 15033677 :=
+  pock_of _ 28 2 24
+    [(536917, 1)] ⟨cert861, trivial⟩ (by decide +kernel)
+
+theorem cert863 : Nat.Prime 119813 :=
+  pock_of _ 308 2 17
+    [(389, 1)] ⟨cert73, trivial⟩ (by decide +kernel)
+
+theorem cert864 : Nat.Prime 23 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert865 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111 :=
+  bls_of _ 9011997490022979665544571940104322586024443546431464935717601971608675970712399163126531210 2 456 3581964780427359142727241127395496352522190711
+    [(3459319798956457, 1), (85084381, 1), (15033677, 1), (119813, 1), (137, 1), (101, 1), (73, 1), (23, 1), (13, 1), (11, 1), (7, 1)] ⟨cert856, cert859, cert862, cert863, cert540, cert52, cert316, cert864, cert39, cert7, cert66, trivial⟩ (by decide +kernel)
+
+theorem cert866 : Nat.Prime 6781 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert867 : Nat.Prime 4257274733869 :=
+  pock_of _ 952692 2 42
+    [(6781, 1), (659, 1)] ⟨cert866, cert492, trivial⟩ (by decide +kernel)
+
+theorem cert868 : Nat.Prime 45058995783269497 :=
+  pock_of _ 10584 2 56
+    [(4257274733869, 1)] ⟨cert867, trivial⟩ (by decide +kernel)
+
+theorem cert869 : Nat.Prime 26849 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert870 : Nat.Prime 644377 :=
+  pock_of _ 24 2 20
+    [(26849, 1)] ⟨cert869, trivial⟩ (by decide +kernel)
+
+theorem cert871 : Nat.Prime 19994605908721 :=
+  bls_of _ 31029360 2 45 99263
+    [(644377, 1)] ⟨cert870, trivial⟩ (by decide +kernel)
+
+theorem cert872 : Nat.Prime 529206865631399650063012661618643193360491565719260788495505684613822595716307 :=
+  bls_of _ 587396172996899362966122313317892642594940513538 2 259 572675040290895769164966448992
+    [(45058995783269497, 1), (19994605908721, 1)] ⟨cert868, cert871, trivial⟩ (by decide +kernel)
+
+theorem cert873 : Nat.Prime 4706846053205951156369135349092905201577539909465013842313637393211431014716973531129473033 :=
+  pock_of _ 8894151529176 2 302
+    [(529206865631399650063012661618643193360491565719260788495505684613822595716307, 1)] ⟨cert872, trivial⟩ (by decide +kernel)
+
+theorem cert874 : Nat.Prime 1451247860481812694831946735848958260024478854888934572592140667615852707535126770826790186512842134807483 :=
+  pock_of _ 308327029198954 2 350
+    [(4706846053205951156369135349092905201577539909465013842313637393211431014716973531129473033, 1)] ⟨cert873, trivial⟩ (by decide +kernel)
+
+theorem cert875 : Nat.Prime 258464378288760576352586244596035924040400274519282806590674521009578279596932724872227122221499092220876488747918541 :=
+  pock_of _ 178098025380 2 387
+    [(1451247860481812694831946735848958260024478854888934572592140667615852707535126770826790186512842134807483, 1)] ⟨cert874, trivial⟩ (by decide +kernel)
+
+theorem cert876 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111114111111111111111111111 :=
+  pock_of _ 4298894565152648767710 2 459
+    [(258464378288760576352586244596035924040400274519282806590674521009578279596932724872227122221499092220876488747918541, 1)] ⟨cert875, trivial⟩ (by decide +kernel)
+
+theorem cert877 : Nat.Prime 1031 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert878 : Nat.Prime 32649709 :=
+  bls_of _ 31668 2 25 737
+    [(1031, 1)] ⟨cert877, trivial⟩ (by decide +kernel)
+
+theorem cert879 : Nat.Prime 91644076395593 :=
+  pock_of _ 2806888 2 47
+    [(32649709, 1)] ⟨cert878, trivial⟩ (by decide +kernel)
+
+theorem cert880 : Nat.Prime 77617 :=
+  bls_of _ 1584 2 17 11
+    [(7, 2)] ⟨cert66, trivial⟩ (by decide +kernel)
+
+theorem cert881 : Nat.Prime 20523487141 :=
+  bls_of _ 264420 2 35 31568
+    [(77617, 1)] ⟨cert880, trivial⟩ (by decide +kernel)
+
+theorem cert882 : Nat.Prime 857 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert883 : Nat.Prime 83987 :=
+  pock_of _ 98 2 17
+    [(857, 1)] ⟨cert882, trivial⟩ (by decide +kernel)
+
+theorem cert884 : Nat.Prime 34938593 :=
+  pock_of _ 416 2 26
+    [(83987, 1)] ⟨cert883, trivial⟩ (by decide +kernel)
+
+theorem cert885 : Nat.Prime 643 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert886 : Nat.Prime 462659179090656975596010919241771782737438434929292954337692978431456397310389483956799795855417 :=
+  bls_of _ 10949372884426967082787733497956974550629412217127735298229768 2 318 39215388640789204226895827861128872
+    [(91644076395593, 1), (20523487141, 1), (34938593, 1), (643, 1)] ⟨cert879, cert881, cert884, cert885, trivial⟩ (by decide +kernel)
+
+theorem cert887 : Nat.Prime 11110111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 24013597077978022839227876586186987234595830 2 462
+    [(462659179090656975596010919241771782737438434929292954337692978431456397310389483956799795855417, 1)] ⟨cert886, trivial⟩ (by decide +kernel)
+
+theorem cert888 : Nat.Prime 12163 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert889 : Nat.Prime 3206038237091 :=
+  pock_of _ 595010 2 42
+    [(12163, 1), (443, 1)] ⟨cert888, cert860, trivial⟩ (by decide +kernel)
+
+theorem cert890 : Nat.Prime 13397 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert891 : Nat.Prime 187559 :=
+  pock_of _ 14 2 18
+    [(13397, 1)] ⟨cert890, trivial⟩ (by decide +kernel)
+
+theorem cert892 : Nat.Prime 375119 :=
+  pock_of _ 2 2 19
+    [(187559, 1)] ⟨cert891, trivial⟩ (by decide +kernel)
+
+theorem cert893 : Nat.Prime 1742746606151 :=
+  bls_of _ 4645850 2 41 144421
+    [(375119, 1)] ⟨cert892, trivial⟩ (by decide +kernel)
+
+theorem cert894 : Nat.Prime 1198651 :=
+  bls_of _ 9150 2 21 109
+    [(131, 1)] ⟨cert25, trivial⟩ (by decide +kernel)
+
+theorem cert895 : Nat.Prime 14383813 :=
+  pock_of _ 12 2 24
+    [(1198651, 1)] ⟨cert894, trivial⟩ (by decide +kernel)
+
+theorem cert896 : Nat.Prime 57535253 :=
+  pock_of _ 4 2 26
+    [(14383813, 1)] ⟨cert895, trivial⟩ (by decide +kernel)
+
+theorem cert897 : Nat.Prime 1277 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert898 : Nat.Prime 446951 :=
+  pock_of _ 350 2 19
+    [(1277, 1)] ⟨cert897, trivial⟩ (by decide +kernel)
+
+theorem cert899 : Nat.Prime 3575609 :=
+  pock_of _ 8 2 22
+    [(446951, 1)] ⟨cert898, trivial⟩ (by decide +kernel)
+
+theorem cert900 : Nat.Prime 111111111111111111111111111111111111111111111111911111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 552324900466172763769395379839549972232149476596622200651630439245853941766475325666081722610 2 466 172187316489645259045603986543898261962073304969
+    [(3206038237091, 1), (1742746606151, 1), (57535253, 1), (3575609, 1), (659, 2), (31, 1), (13, 1)] ⟨cert889, cert893, cert896, cert899, cert492, cert372, cert39, trivial⟩ (by decide +kernel)
+
+theorem cert901 : Nat.Prime 1777 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert902 : Nat.Prime 529547 :=
+  pock_of _ 298 2 20
+    [(1777, 1)] ⟨cert901, trivial⟩ (by decide +kernel)
+
+theorem cert903 : Nat.Prime 35543921305575281 :=
+  bls_of _ 67121372240 2 55 230894
+    [(529547, 1)] ⟨cert902, trivial⟩ (by decide +kernel)
+
+theorem cert904 : Nat.Prime 284351370444602249 :=
+  pock_of _ 8 2 58
+    [(35543921305575281, 1)] ⟨cert903, trivial⟩ (by decide +kernel)
+
+theorem cert905 : Nat.Prime 1133507 :=
+  bls_of _ 1474 2 21 704
+    [(769, 1)] ⟨cert27, trivial⟩ (by decide +kernel)
+
+theorem cert906 : Nat.Prime 89831888335472531 :=
+  bls_of _ 79251286790 2 57 1011377
+    [(1133507, 1)] ⟨cert905, trivial⟩ (by decide +kernel)
+
+theorem cert907 : Nat.Prime 16189 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert908 : Nat.Prime 194269 :=
+  pock_of _ 12 2 18
+    [(16189, 1)] ⟨cert907, trivial⟩ (by decide +kernel)
+
+theorem cert909 : Nat.Prime 5791935967 :=
+  pock_of _ 29814 2 33
+    [(194269, 1)] ⟨cert908, trivial⟩ (by decide +kernel)
+
+theorem cert910 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111211111111111111111111111 :=
+  bls_of _ 421467951316587041337330616311368074827430449767843754265932426088388961158673352064545935530 2 469 2491731482124848832206838487208768146424666755433
+    [(284351370444602249, 1), (89831888335472531, 1), (5791935967, 1), (173, 1), (103, 1)] ⟨cert904, cert906, cert909, cert593, cert594, trivial⟩ (by decide +kernel)
+
+theorem cert911 : Nat.Prime 20857952803 :=
+  bls_of _ 321738 2 35 62421
+    [(269, 1), (241, 1)] ⟨cert326, cert21, trivial⟩ (by decide +kernel)
+
+theorem cert912 : Nat.Prime 1493617928087816816909522802773 :=
+  bls_of _ 71609037674732378524 2 101 18341277211
+    [(20857952803, 1)] ⟨cert911, trivial⟩ (by decide +kernel)
+
+theorem cert913 : Nat.Prime 27561959 :=
+  bls_of _ 52102 2 25 259
+    [(23, 2)] ⟨cert864, trivial⟩ (by decide +kernel)
+
+theorem cert914 : Nat.Prime 18461157979696057693 :=
+  bls_of _ 669805726788 2 65 22561128
+    [(27561959, 1)] ⟨cert913, trivial⟩ (by decide +kernel)
+
+theorem cert915 : Nat.Prime 26544705893299161388140281113530481388333764989579853856639359247284902082498107256654440764152865482798730538883013 :=
+  bls_of _ 962674484879513328444364780389568213169197814978510426480773693508 2 384 10765463294650144922084201973556374003331179352038
+    [(1493617928087816816909522802773, 1), (18461157979696057693, 1)] ⟨cert912, cert914, trivial⟩ (by decide +kernel)
+
+theorem cert916 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111161111111111111111111111111111111111 :=
+  pock_of _ 418581059280673937899315470 2 472
+    [(26544705893299161388140281113530481388333764989579853856639359247284902082498107256654440764152865482798730538883013, 1)] ⟨cert915, trivial⟩ (by decide +kernel)
+
+theorem cert917 : Nat.Prime 35401 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert918 : Nat.Prime 822223627 :=
+  pock_of _ 23226 2 30
+    [(35401, 1)] ⟨cert917, trivial⟩ (by decide +kernel)
+
+theorem cert919 : Nat.Prime 513067543249 :=
+  pock_of _ 624 2 39
+    [(822223627, 1)] ⟨cert918, trivial⟩ (by decide +kernel)
+
+theorem cert920 : Nat.Prime 68090219799661289 :=
+  pock_of _ 132712 2 56
+    [(513067543249, 1)] ⟨cert919, trivial⟩ (by decide +kernel)
+
+theorem cert921 : Nat.Prime 62753 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert922 : Nat.Prime 2297 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert923 : Nat.Prime 10007097321731681 :=
+  pock_of _ 69424480 2 54
+    [(62753, 1), (2297, 1)] ⟨cert921, cert922, trivial⟩ (by decide +kernel)
+
+theorem cert924 : Nat.Prime 3163 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert925 : Nat.Prime 221411 :=
+  pock_of _ 70 2 18
+    [(3163, 1)] ⟨cert924, trivial⟩ (by decide +kernel)
+
+theorem cert926 : Nat.Prime 442823 :=
+  pock_of _ 2 2 19
+    [(221411, 1)] ⟨cert925, trivial⟩ (by decide +kernel)
+
+theorem cert927 : Nat.Prime 1892765434069 :=
+  bls_of _ 4274316 2 41 288908
+    [(442823, 1)] ⟨cert926, trivial⟩ (by decide +kernel)
+
+theorem cert928 : Nat.Prime 111111111111111111111211111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 58015144881324646240935353314326177283523013155208276639120871652981069462901488604780213751606 10 476 1562758287015077786642180298337013608480881064485
+    [(68090219799661289, 1), (10007097321731681, 1), (1892765434069, 1), (3, 3), (11, 1), (5, 1)] ⟨cert920, cert923, cert927, cert68, cert7, cert67, trivial⟩ (by decide +kernel)
+
+theorem cert929 : Nat.Prime 401 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert930 : Nat.Prime 441101 :=
+  bls_of _ 1100 2 19 297
+    [(401, 1)] ⟨cert929, trivial⟩ (by decide +kernel)
+
+theorem cert931 : Nat.Prime 10260891463 :=
+  pock_of _ 23262 2 34
+    [(441101, 1)] ⟨cert930, trivial⟩ (by decide +kernel)
+
+theorem cert932 : Nat.Prime 8656680707277702881 :=
+  pock_of _ 843657760 2 63
+    [(10260891463, 1)] ⟨cert931, trivial⟩ (by decide +kernel)
+
+theorem cert933 : Nat.Prime 115471 :=
+  pock_of _ 90 2 17
+    [(1283, 1)] ⟨cert352, trivial⟩ (by decide +kernel)
+
+theorem cert934 : Nat.Prime 374818867 :=
+  pock_of _ 3246 2 29
+    [(115471, 1)] ⟨cert933, trivial⟩ (by decide +kernel)
+
+theorem cert935 : Nat.Prime 1267802328495481 :=
+  pock_of _ 3382440 2 51
+    [(374818867, 1)] ⟨cert934, trivial⟩ (by decide +kernel)
+
+theorem cert936 : Nat.Prime 1217 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert937 : Nat.Prime 4111027 :=
+  bls_of _ 3378 2 22 943
+    [(1217, 1)] ⟨cert936, trivial⟩ (by decide +kernel)
+
+theorem cert938 : Nat.Prime 65776433 :=
+  pock_of _ 16 2 26
+    [(4111027, 1)] ⟨cert937, trivial⟩ (by decide +kernel)
+
+theorem cert939 : Nat.Prime 476807179832299 :=
+  pock_of _ 7248906 2 49
+    [(65776433, 1)] ⟨cert938, trivial⟩ (by decide +kernel)
+
+theorem cert940 : Nat.Prime 301101248711595055214540023003581930942955867214917463648214096572713166391465982661066490808605718353561103423186258003619 :=
+  bls_of _ 57539598316768876167982922651807386934415853783034565083089989678012859862 2 407 3086364247180000085865417290408844426448880890159
+    [(8656680707277702881, 1), (1267802328495481, 1), (476807179832299, 1)] ⟨cert932, cert935, cert939, trivial⟩ (by decide +kernel)
+
+theorem cert941 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111171111111111 :=
+  pock_of _ 3690157765421195106690 2 479
+    [(301101248711595055214540023003581930942955867214917463648214096572713166391465982661066490808605718353561103423186258003619, 1)] ⟨cert940, trivial⟩ (by decide +kernel)
+
+theorem cert942 : Nat.Prime 5882353 :=
+  pock_of _ 1968 2 23
+    [(61, 1), (7, 2)] ⟨cert455, cert66, trivial⟩ (by decide +kernel)
+
+theorem cert943 : Nat.Prime 333667 :=
+  bls_of _ 1998 2 19 160
+    [(167, 1)] ⟨cert324, trivial⟩ (by decide +kernel)
+
+theorem cert944 : Nat.Prime 98641 :=
+  bls_of _ 720 2 17 34
+    [(137, 1)] ⟨cert540, trivial⟩ (by decide +kernel)
+
+theorem cert945 : Nat.Prime 52579 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert946 : Nat.Prime 9901 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert947 : Nat.Prime 8929 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert948 : Nat.Prime 3169 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert949 : Nat.Prime 19 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert950 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111101 :=
+  bls_of _ 1432958446944937967532904912058926101720068135000013016670269654105904647516929121282742703603844 3 482 6419069581777436218294626263777833167810742631418
+    [(5882353, 1), (333667, 1), (98641, 1), (52579, 1), (9901, 1), (8929, 1), (3169, 1), (137, 1), (101, 1), (73, 1), (37, 1), (5, 2), (19, 1), (17, 1), (13, 1), (11, 1), (3, 2), (7, 1)] ⟨cert942, cert943, cert944, cert945, cert946, cert947, cert948, cert540, cert52, cert316, cert620, cert67, cert949, cert422, cert39, cert7, cert68, cert66, trivial⟩ (by decide +kernel)
+
+theorem cert951 : Nat.Prime 170711 :=
+  bls_of _ 430 2 18 32
+    [(397, 1)] ⟨cert197, trivial⟩ (by decide +kernel)
+
+theorem cert952 : Nat.Prime 1873547303035411 :=
+  bls_of _ 10974965310 2 51 125829
+    [(170711, 1)] ⟨cert951, trivial⟩ (by decide +kernel)
+
+theorem cert953 : Nat.Prime 27277 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert954 : Nat.Prime 479002122821 :=
+  bls_of _ 17560660 2 39 21548
+    [(27277, 1)] ⟨cert953, trivial⟩ (by decide +kernel)
+
+theorem cert955 : Nat.Prime 1069 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert956 : Nat.Prime 233858717 :=
+  bls_of _ 218764 2 28 687
+    [(1069, 1)] ⟨cert955, trivial⟩ (by decide +kernel)
+
+theorem cert957 : Nat.Prime 13096088153 :=
+  pock_of _ 56 2 34
+    [(233858717, 1)] ⟨cert956, trivial⟩ (by decide +kernel)
+
+theorem cert958 : Nat.Prime 16926025084379280986301030464664089338957591632250546298000137849447682063564400090451142917185340491128860840844131 :=
+  bls_of _ 17779775413750075935354881047647807247993886870603330565677242837433088824110 3 383 156403332760116063406795590749173289577
+    [(1873547303035411, 1), (479002122821, 1), (13096088153, 1), (3, 4)] ⟨cert952, cert954, cert957, cert68, trivial⟩ (by decide +kernel)
+
+theorem cert959 : Nat.Prime 14916233676120504722801473097848543971761937649791476728683207631794736164374987961942190901594160798589102271741299413923929590913 :=
+  pock_of _ 881260284193152 2 433
+    [(16926025084379280986301030464664089338957591632250546298000137849447682063564400090451142917185340491128860840844131, 1)] ⟨cert958, trivial⟩ (by decide +kernel)
+
+theorem cert960 : Nat.Prime 111111111111111111111111111111111111111111111111111111111111111111111111111511111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 7449005796214470 2 486
+    [(14916233676120504722801473097848543971761937649791476728683207631794736164374987961942190901594160798589102271741299413923929590913, 1)] ⟨cert959, trivial⟩ (by decide +kernel)
+
+theorem cert961 : Nat.Prime 29207 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert962 : Nat.Prime 2793357481 :=
+  bls_of _ 95640 2 32 8018
+    [(29207, 1)] ⟨cert961, trivial⟩ (by decide +kernel)
+
+theorem cert963 : Nat.Prime 78214009469 :=
+  pock_of _ 28 2 37
+    [(2793357481, 1)] ⟨cert962, trivial⟩ (by decide +kernel)
+
+theorem cert964 : Nat.Prime 8603541041591 :=
+  pock_of _ 110 2 43
+    [(78214009469, 1)] ⟨cert963, trivial⟩ (by decide +kernel)
+
+theorem cert965 : Nat.Prime 1011260214028606141 :=
+  pock_of _ 117540 2 60
+    [(8603541041591, 1)] ⟨cert964, trivial⟩ (by decide +kernel)
+
+theorem cert966 : Nat.Prime 203785113290188595109757 :=
+  pock_of _ 201516 2 78
+    [(1011260214028606141, 1)] ⟨cert965, trivial⟩ (by decide +kernel)
+
+theorem cert967 : Nat.Prime 133183 :=
+  bls_of _ 882 2 18 126
+    [(151, 1)] ⟨cert302, trivial⟩ (by decide +kernel)
+
+theorem cert968 : Nat.Prime 1598197 :=
+  pock_of _ 12 2 21
+    [(133183, 1)] ⟨cert967, trivial⟩ (by decide +kernel)
+
+theorem cert969 : Nat.Prime 43 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert970 : Nat.Prime 10608882771056372497997 :=
+  bls_of _ 154372836376276 2 74 37874613
+    [(1598197, 1), (43, 1)] ⟨cert968, cert969, trivial⟩ (by decide +kernel)
+
+theorem cert971 : Nat.Prime 1111111111111111111111111111111111111111111111111111111111115111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  bls_of _ 73641425486757018060063026917642379507449533811427239912398872566830527639263674556965709624616210 2 489 12349725880462979295260272174992266040885818227688
+    [(203785113290188595109757, 1), (10608882771056372497997, 1), (997, 1), (7, 1)] ⟨cert966, cert970, cert290, cert66, trivial⟩ (by decide +kernel)
+
+theorem cert972 : Nat.Prime 1909588651 :=
+  bls_of _ 230766 2 31 7340
+    [(331, 1), (5, 2)] ⟨cert213, cert67, trivial⟩ (by decide +kernel)
+
+theorem cert973 : Nat.Prime 15521136555329 :=
+  pock_of _ 8128 2 44
+    [(1909588651, 1)] ⟨cert972, trivial⟩ (by decide +kernel)
+
+theorem cert974 : Nat.Prime 7119337 :=
+  bls_of _ 28707 10 23 185
+    [(31, 1), (2, 3)] ⟨cert372, cert113, trivial⟩ (by decide +kernel)
+
+theorem cert975 : Nat.Prime 8286908269 :=
+  pock_of _ 1164 2 33
+    [(7119337, 1)] ⟨cert974, trivial⟩ (by decide +kernel)
+
+theorem cert976 : Nat.Prime 348050147299 :=
+  pock_of _ 42 2 39
+    [(8286908269, 1)] ⟨cert975, trivial⟩ (by decide +kernel)
+
+theorem cert977 : Nat.Prime 1319002215385033604363282237443718512542382967 :=
+  pock_of _ 244163185976248636946 2 150
+    [(15521136555329, 1), (348050147299, 1)] ⟨cert973, cert976, trivial⟩ (by decide +kernel)
+
+theorem cert978 : Nat.Prime 2361208655158949097339908579071818454300922707517035429069420710012222926137080429137 :=
+  pock_of _ 1790147603709431309136485147217501916208 2 281
+    [(1319002215385033604363282237443718512542382967, 1)] ⟨cert977, trivial⟩ (by decide +kernel)
+
+theorem cert979 : Nat.Prime 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111171111111111111111111111 :=
+  pock_of _ 4705687947922224713099565850439094891637676451636531747544301030 2 492
+    [(2361208655158949097339908579071818454300922707517035429069420710012222926137080429137, 1)] ⟨cert978, trivial⟩ (by decide +kernel)
+
+theorem cert980 : Nat.Prime 25261 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert981 : Nat.Prime 252611 :=
+  pock_of _ 10 2 18
+    [(25261, 1)] ⟨cert980, trivial⟩ (by decide +kernel)
+
+theorem cert982 : Nat.Prime 227855123 :=
+  pock_of _ 902 2 28
+    [(252611, 1)] ⟨cert981, trivial⟩ (by decide +kernel)
+
+theorem cert983 : Nat.Prime 111027877204703 :=
+  pock_of _ 487274 2 47
+    [(227855123, 1)] ⟨cert982, trivial⟩ (by decide +kernel)
+
+theorem cert984 : Nat.Prime 25980523265900503 :=
+  pock_of _ 234 2 55
+    [(111027877204703, 1)] ⟨cert983, trivial⟩ (by decide +kernel)
+
+theorem cert985 : Nat.Prime 1605232610506928478359 :=
+  pock_of _ 61786 2 71
+    [(25980523265900503, 1)] ⟨cert984, trivial⟩ (by decide +kernel)
+
+theorem cert986 : Nat.Prime 21341 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert987 : Nat.Prime 74821547 :=
+  pock_of _ 3506 2 27
+    [(21341, 1)] ⟨cert986, trivial⟩ (by decide +kernel)
+
+theorem cert988 : Nat.Prime 383385606829 :=
+  pock_of _ 5124 2 39
+    [(74821547, 1)] ⟨cert987, trivial⟩ (by decide +kernel)
+
+theorem cert989 : Nat.Prime 54585675929099363 :=
+  pock_of _ 142378 2 56
+    [(383385606829, 1)] ⟨cert988, trivial⟩ (by decide +kernel)
+
+theorem cert990 : Nat.Prime 13799 := (isPrimeB_iff _).mp (by decide +kernel)
+
+theorem cert991 : Nat.Prime 138083612417 :=
+  bls_of _ 10006784 2 38 2508
+    [(13799, 1)] ⟨cert990, trivial⟩ (by decide +kernel)
+
+theorem cert992 : Nat.Prime 46904290823111523151842254301768673734687362504617691917582161445177112273825523592402224314386584341002488018393848367173237882753597 :=
+  bls_of _ 3876624779255325583962425783479110026792077772685461309399136743945942643684506567564 2 445 10128109738602467388133305113996829388507196218770
+    [(1605232610506928478359, 1), (54585675929099363, 1), (138083612417, 1)] ⟨cert985, cert989, cert991, trivial⟩ (by decide +kernel)
+
+theorem cert993 : Nat.Prime 111111111111111111111111111111111111111111111111011111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 :=
+  pock_of _ 2368890119885630 2 496
+    [(46904290823111523151842254301768673734687362504617691917582161445177112273825523592402224314386584341002488018393848367173237882753597, 1)] ⟨cert992, trivial⟩ (by decide +kernel)
+
+-- For each length put one exceptional digit in a string of ones.
+
+theorem found31 : ∃ q : ℕ, IsCandidate 31 q ∧ q < tailNumber (31-1) 3 :=
+  witness 31 7 5 _ cert4 (by decide +kernel)
+
+theorem found32 : ∃ q : ℕ, IsCandidate 32 q ∧ q < tailNumber (32-1) 3 :=
+  witness 32 5 0 _ cert9 (by decide +kernel)
+
+theorem found33 : ∃ q : ℕ, IsCandidate 33 q ∧ q < tailNumber (33-1) 3 :=
+  witness 33 7 8 _ cert14 (by decide +kernel)
+
+theorem found34 : ∃ q : ℕ, IsCandidate 34 q ∧ q < tailNumber (34-1) 3 :=
+  witness 34 2 7 _ cert19 (by decide +kernel)
+
+theorem found35 : ∃ q : ℕ, IsCandidate 35 q ∧ q < tailNumber (35-1) 3 :=
+  witness 35 4 7 _ cert24 (by decide +kernel)
+
+theorem found36 : ∃ q : ℕ, IsCandidate 36 q ∧ q < tailNumber (36-1) 3 :=
+  witness 36 4 9 _ cert29 (by decide +kernel)
+
+theorem found37 : ∃ q : ℕ, IsCandidate 37 q ∧ q < tailNumber (37-1) 3 :=
+  witness 37 7 5 _ cert34 (by decide +kernel)
+
+theorem found38 : ∃ q : ℕ, IsCandidate 38 q ∧ q < tailNumber (38-1) 3 :=
+  witness 38 1 6 _ cert38 (by decide +kernel)
+
+theorem found39 : ∃ q : ℕ, IsCandidate 39 q ∧ q < tailNumber (39-1) 3 :=
+  witness 39 2 3 _ cert43 (by decide +kernel)
+
+theorem found40 : ∃ q : ℕ, IsCandidate 40 q ∧ q < tailNumber (40-1) 3 :=
+  witness 40 6 7 _ cert48 (by decide +kernel)
+
+theorem found41 : ∃ q : ℕ, IsCandidate 41 q ∧ q < tailNumber (41-1) 3 :=
+  witness 41 22 6 _ cert51 (by decide +kernel)
+
+theorem found42 : ∃ q : ℕ, IsCandidate 42 q ∧ q < tailNumber (42-1) 3 :=
+  witness 42 8 2 _ cert57 (by decide +kernel)
+
+theorem found43 : ∃ q : ℕ, IsCandidate 43 q ∧ q < tailNumber (43-1) 3 :=
+  witness 43 6 8 _ cert63 (by decide +kernel)
+
+theorem found44 : ∃ q : ℕ, IsCandidate 44 q ∧ q < tailNumber (44-1) 3 :=
+  witness 44 5 6 _ cert69 (by decide +kernel)
+
+theorem found45 : ∃ q : ℕ, IsCandidate 45 q ∧ q < tailNumber (45-1) 3 :=
+  witness 45 4 5 _ cert74 (by decide +kernel)
+
+theorem found46 : ∃ q : ℕ, IsCandidate 46 q ∧ q < tailNumber (46-1) 3 :=
+  witness 46 10 8 _ cert80 (by decide +kernel)
+
+theorem found47 : ∃ q : ℕ, IsCandidate 47 q ∧ q < tailNumber (47-1) 3 :=
+  witness 47 15 7 _ cert85 (by decide +kernel)
+
+theorem found48 : ∃ q : ℕ, IsCandidate 48 q ∧ q < tailNumber (48-1) 3 :=
+  witness 48 5 3 _ cert90 (by decide +kernel)
+
+theorem found49 : ∃ q : ℕ, IsCandidate 49 q ∧ q < tailNumber (49-1) 3 :=
+  witness 49 2 8 _ cert97 (by decide +kernel)
+
+theorem found50 : ∃ q : ℕ, IsCandidate 50 q ∧ q < tailNumber (50-1) 3 :=
+  witness 50 7 6 _ cert103 (by decide +kernel)
+
+theorem found51 : ∃ q : ℕ, IsCandidate 51 q ∧ q < tailNumber (51-1) 3 :=
+  witness 51 2 9 _ cert110 (by decide +kernel)
+
+theorem found52 : ∃ q : ℕ, IsCandidate 52 q ∧ q < tailNumber (52-1) 3 :=
+  witness 52 7 5 _ cert116 (by decide +kernel)
+
+theorem found53 : ∃ q : ℕ, IsCandidate 53 q ∧ q < tailNumber (53-1) 3 :=
+  witness 53 6 3 _ cert120 (by decide +kernel)
+
+theorem found54 : ∃ q : ℕ, IsCandidate 54 q ∧ q < tailNumber (54-1) 3 :=
+  witness 54 22 0 _ cert126 (by decide +kernel)
+
+theorem found55 : ∃ q : ℕ, IsCandidate 55 q ∧ q < tailNumber (55-1) 3 :=
+  witness 55 14 7 _ cert131 (by decide +kernel)
+
+theorem found56 : ∃ q : ℕ, IsCandidate 56 q ∧ q < tailNumber (56-1) 3 :=
+  witness 56 1 4 _ cert137 (by decide +kernel)
+
+theorem found57 : ∃ q : ℕ, IsCandidate 57 q ∧ q < tailNumber (57-1) 3 :=
+  witness 57 18 3 _ cert145 (by decide +kernel)
+
+theorem found58 : ∃ q : ℕ, IsCandidate 58 q ∧ q < tailNumber (58-1) 3 :=
+  witness 58 28 2 _ cert151 (by decide +kernel)
+
+theorem found59 : ∃ q : ℕ, IsCandidate 59 q ∧ q < tailNumber (59-1) 3 :=
+  witness 59 6 7 _ cert159 (by decide +kernel)
+
+theorem found60 : ∃ q : ℕ, IsCandidate 60 q ∧ q < tailNumber (60-1) 3 :=
+  witness 60 2 3 _ cert165 (by decide +kernel)
+
+theorem found61 : ∃ q : ℕ, IsCandidate 61 q ∧ q < tailNumber (61-1) 3 :=
+  witness 61 19 8 _ cert172 (by decide +kernel)
+
+theorem found62 : ∃ q : ℕ, IsCandidate 62 q ∧ q < tailNumber (62-1) 3 :=
+  witness 62 5 7 _ cert179 (by decide +kernel)
+
+theorem found63 : ∃ q : ℕ, IsCandidate 63 q ∧ q < tailNumber (63-1) 3 :=
+  witness 63 6 3 _ cert184 (by decide +kernel)
+
+theorem found64 : ∃ q : ℕ, IsCandidate 64 q ∧ q < tailNumber (64-1) 3 :=
+  witness 64 3 8 _ cert190 (by decide +kernel)
+
+theorem found65 : ∃ q : ℕ, IsCandidate 65 q ∧ q < tailNumber (65-1) 3 :=
+  witness 65 9 7 _ cert196 (by decide +kernel)
+
+theorem found66 : ∃ q : ℕ, IsCandidate 66 q ∧ q < tailNumber (66-1) 3 :=
+  witness 66 11 0 _ cert205 (by decide +kernel)
+
+theorem found67 : ∃ q : ℕ, IsCandidate 67 q ∧ q < tailNumber (67-1) 3 :=
+  witness 67 6 2 _ cert212 (by decide +kernel)
+
+theorem found68 : ∃ q : ℕ, IsCandidate 68 q ∧ q < tailNumber (68-1) 3 :=
+  witness 68 17 4 _ cert220 (by decide +kernel)
+
+theorem found69 : ∃ q : ℕ, IsCandidate 69 q ∧ q < tailNumber (69-1) 3 :=
+  witness 69 61 9 _ cert226 (by decide +kernel)
+
+theorem found70 : ∃ q : ℕ, IsCandidate 70 q ∧ q < tailNumber (70-1) 3 :=
+  witness 70 13 5 _ cert232 (by decide +kernel)
+
+theorem found71 : ∃ q : ℕ, IsCandidate 71 q ∧ q < tailNumber (71-1) 3 :=
+  witness 71 4 3 _ cert238 (by decide +kernel)
+
+theorem found72 : ∃ q : ℕ, IsCandidate 72 q ∧ q < tailNumber (72-1) 3 :=
+  witness 72 12 5 _ cert246 (by decide +kernel)
+
+theorem found73 : ∃ q : ℕ, IsCandidate 73 q ∧ q < tailNumber (73-1) 3 :=
+  witness 73 43 4 _ cert255 (by decide +kernel)
+
+theorem found74 : ∃ q : ℕ, IsCandidate 74 q ∧ q < tailNumber (74-1) 3 :=
+  witness 74 6 6 _ cert263 (by decide +kernel)
+
+theorem found75 : ∃ q : ℕ, IsCandidate 75 q ∧ q < tailNumber (75-1) 3 :=
+  witness 75 33 9 _ cert272 (by decide +kernel)
+
+theorem found76 : ∃ q : ℕ, IsCandidate 76 q ∧ q < tailNumber (76-1) 3 :=
+  witness 76 10 4 _ cert279 (by decide +kernel)
+
+theorem found77 : ∃ q : ℕ, IsCandidate 77 q ∧ q < tailNumber (77-1) 3 :=
+  witness 77 20 4 _ cert287 (by decide +kernel)
+
+theorem found78 : ∃ q : ℕ, IsCandidate 78 q ∧ q < tailNumber (78-1) 3 :=
+  witness 78 38 3 _ cert296 (by decide +kernel)
+
+theorem found79 : ∃ q : ℕ, IsCandidate 79 q ∧ q < tailNumber (79-1) 3 :=
+  witness 79 69 4 _ cert306 (by decide +kernel)
+
+theorem found80 : ∃ q : ℕ, IsCandidate 80 q ∧ q < tailNumber (80-1) 3 :=
+  witness 80 11 0 _ cert315 (by decide +kernel)
+
+theorem found81 : ∃ q : ℕ, IsCandidate 81 q ∧ q < tailNumber (81-1) 3 :=
+  witness 81 39 3 _ cert325 (by decide +kernel)
+
+theorem found82 : ∃ q : ℕ, IsCandidate 82 q ∧ q < tailNumber (82-1) 3 :=
+  witness 82 34 2 _ cert332 (by decide +kernel)
+
+theorem found83 : ∃ q : ℕ, IsCandidate 83 q ∧ q < tailNumber (83-1) 3 :=
+  witness 83 31 7 _ cert342 (by decide +kernel)
+
+theorem found84 : ∃ q : ℕ, IsCandidate 84 q ∧ q < tailNumber (84-1) 3 :=
+  witness 84 27 5 _ cert351 (by decide +kernel)
+
+theorem found85 : ∃ q : ℕ, IsCandidate 85 q ∧ q < tailNumber (85-1) 3 :=
+  witness 85 10 4 _ cert359 (by decide +kernel)
+
+theorem found86 : ∃ q : ℕ, IsCandidate 86 q ∧ q < tailNumber (86-1) 3 :=
+  witness 86 3 3 _ cert368 (by decide +kernel)
+
+theorem found87 : ∃ q : ℕ, IsCandidate 87 q ∧ q < tailNumber (87-1) 3 :=
+  witness 87 24 3 _ cert379 (by decide +kernel)
+
+theorem found88 : ∃ q : ℕ, IsCandidate 88 q ∧ q < tailNumber (88-1) 3 :=
+  witness 88 71 8 _ cert387 (by decide +kernel)
+
+theorem found89 : ∃ q : ℕ, IsCandidate 89 q ∧ q < tailNumber (89-1) 3 :=
+  witness 89 3 7 _ cert396 (by decide +kernel)
+
+theorem found90 : ∃ q : ℕ, IsCandidate 90 q ∧ q < tailNumber (90-1) 3 :=
+  witness 90 3 3 _ cert402 (by decide +kernel)
+
+theorem found91 : ∃ q : ℕ, IsCandidate 91 q ∧ q < tailNumber (91-1) 3 :=
+  witness 91 57 5 _ cert411 (by decide +kernel)
+
+theorem found92 : ∃ q : ℕ, IsCandidate 92 q ∧ q < tailNumber (92-1) 3 :=
+  witness 92 37 4 _ cert417 (by decide +kernel)
+
+theorem found93 : ∃ q : ℕ, IsCandidate 93 q ∧ q < tailNumber (93-1) 3 :=
+  witness 93 6 8 _ cert425 (by decide +kernel)
+
+theorem found94 : ∃ q : ℕ, IsCandidate 94 q ∧ q < tailNumber (94-1) 3 :=
+  witness 94 69 8 _ cert435 (by decide +kernel)
+
+theorem found95 : ∃ q : ℕ, IsCandidate 95 q ∧ q < tailNumber (95-1) 3 :=
+  witness 95 10 3 _ cert444 (by decide +kernel)
+
+theorem found96 : ∃ q : ℕ, IsCandidate 96 q ∧ q < tailNumber (96-1) 3 :=
+  witness 96 40 9 _ cert454 (by decide +kernel)
+
+theorem found97 : ∃ q : ℕ, IsCandidate 97 q ∧ q < tailNumber (97-1) 3 :=
+  witness 97 37 7 _ cert464 (by decide +kernel)
+
+theorem found98 : ∃ q : ℕ, IsCandidate 98 q ∧ q < tailNumber (98-1) 3 :=
+  witness 98 35 4 _ cert474 (by decide +kernel)
+
+theorem found99 : ∃ q : ℕ, IsCandidate 99 q ∧ q < tailNumber (99-1) 3 :=
+  witness 99 8 8 _ cert480 (by decide +kernel)
+
+theorem found100 : ∃ q : ℕ, IsCandidate 100 q ∧ q < tailNumber (100-1) 3 :=
+  witness 100 23 2 _ cert489 (by decide +kernel)
+
+theorem found101 : ∃ q : ℕ, IsCandidate 101 q ∧ q < tailNumber (101-1) 3 :=
+  witness 101 90 3 _ cert498 (by decide +kernel)
+
+theorem found102 : ∃ q : ℕ, IsCandidate 102 q ∧ q < tailNumber (102-1) 3 :=
+  witness 102 2 6 _ cert507 (by decide +kernel)
+
+theorem found103 : ∃ q : ℕ, IsCandidate 103 q ∧ q < tailNumber (103-1) 3 :=
+  witness 103 31 7 _ cert514 (by decide +kernel)
+
+theorem found104 : ∃ q : ℕ, IsCandidate 104 q ∧ q < tailNumber (104-1) 3 :=
+  witness 104 92 9 _ cert524 (by decide +kernel)
+
+theorem found105 : ∃ q : ℕ, IsCandidate 105 q ∧ q < tailNumber (105-1) 3 :=
+  witness 105 19 9 _ cert532 (by decide +kernel)
+
+theorem found106 : ∃ q : ℕ, IsCandidate 106 q ∧ q < tailNumber (106-1) 3 :=
+  witness 106 29 2 _ cert541 (by decide +kernel)
+
+theorem found107 : ∃ q : ℕ, IsCandidate 107 q ∧ q < tailNumber (107-1) 3 :=
+  witness 107 92 3 _ cert555 (by decide +kernel)
+
+theorem found108 : ∃ q : ℕ, IsCandidate 108 q ∧ q < tailNumber (108-1) 3 :=
+  witness 108 26 5 _ cert562 (by decide +kernel)
+
+theorem found109 : ∃ q : ℕ, IsCandidate 109 q ∧ q < tailNumber (109-1) 3 :=
+  witness 109 10 4 _ cert570 (by decide +kernel)
+
+theorem found110 : ∃ q : ℕ, IsCandidate 110 q ∧ q < tailNumber (110-1) 3 :=
+  witness 110 61 0 _ cert580 (by decide +kernel)
+
+theorem found111 : ∃ q : ℕ, IsCandidate 111 q ∧ q < tailNumber (111-1) 3 :=
+  witness 111 42 5 _ cert590 (by decide +kernel)
+
+theorem found112 : ∃ q : ℕ, IsCandidate 112 q ∧ q < tailNumber (112-1) 3 :=
+  witness 112 102 5 _ cert599 (by decide +kernel)
+
+theorem found113 : ∃ q : ℕ, IsCandidate 113 q ∧ q < tailNumber (113-1) 3 :=
+  witness 113 84 9 _ cert610 (by decide +kernel)
+
+theorem found114 : ∃ q : ℕ, IsCandidate 114 q ∧ q < tailNumber (114-1) 3 :=
+  witness 114 42 2 _ cert619 (by decide +kernel)
+
+theorem found115 : ∃ q : ℕ, IsCandidate 115 q ∧ q < tailNumber (115-1) 3 :=
+  witness 115 9 8 _ cert628 (by decide +kernel)
+
+theorem found116 : ∃ q : ℕ, IsCandidate 116 q ∧ q < tailNumber (116-1) 3 :=
+  witness 116 38 4 _ cert637 (by decide +kernel)
+
+theorem found117 : ∃ q : ℕ, IsCandidate 117 q ∧ q < tailNumber (117-1) 3 :=
+  witness 117 32 9 _ cert651 (by decide +kernel)
+
+theorem found118 : ∃ q : ℕ, IsCandidate 118 q ∧ q < tailNumber (118-1) 3 :=
+  witness 118 114 4 _ cert660 (by decide +kernel)
+
+theorem found119 : ∃ q : ℕ, IsCandidate 119 q ∧ q < tailNumber (119-1) 3 :=
+  witness 119 59 6 _ cert666 (by decide +kernel)
+
+theorem found120 : ∃ q : ℕ, IsCandidate 120 q ∧ q < tailNumber (120-1) 3 :=
+  witness 120 17 2 _ cert676 (by decide +kernel)
+
+theorem found121 : ∃ q : ℕ, IsCandidate 121 q ∧ q < tailNumber (121-1) 3 :=
+  witness 121 89 8 _ cert686 (by decide +kernel)
+
+theorem found122 : ∃ q : ℕ, IsCandidate 122 q ∧ q < tailNumber (122-1) 3 :=
+  witness 122 105 4 _ cert694 (by decide +kernel)
+
+theorem found123 : ∃ q : ℕ, IsCandidate 123 q ∧ q < tailNumber (123-1) 3 :=
+  witness 123 7 5 _ cert705 (by decide +kernel)
+
+theorem found124 : ∃ q : ℕ, IsCandidate 124 q ∧ q < tailNumber (124-1) 3 :=
+  witness 124 1 8 _ cert714 (by decide +kernel)
+
+theorem found125 : ∃ q : ℕ, IsCandidate 125 q ∧ q < tailNumber (125-1) 3 :=
+  witness 125 100 7 _ cert725 (by decide +kernel)
+
+theorem found126 : ∃ q : ℕ, IsCandidate 126 q ∧ q < tailNumber (126-1) 3 :=
+  witness 126 123 9 _ cert737 (by decide +kernel)
+
+theorem found127 : ∃ q : ℕ, IsCandidate 127 q ∧ q < tailNumber (127-1) 3 :=
+  witness 127 44 8 _ cert747 (by decide +kernel)
+
+theorem found128 : ∃ q : ℕ, IsCandidate 128 q ∧ q < tailNumber (128-1) 3 :=
+  witness 128 113 0 _ cert757 (by decide +kernel)
+
+theorem found129 : ∃ q : ℕ, IsCandidate 129 q ∧ q < tailNumber (129-1) 3 :=
+  witness 129 109 0 _ cert764 (by decide +kernel)
+
+theorem found130 : ∃ q : ℕ, IsCandidate 130 q ∧ q < tailNumber (130-1) 3 :=
+  witness 130 22 4 _ cert773 (by decide +kernel)
+
+theorem found131 : ∃ q : ℕ, IsCandidate 131 q ∧ q < tailNumber (131-1) 3 :=
+  witness 131 30 3 _ cert788 (by decide +kernel)
+
+theorem found132 : ∃ q : ℕ, IsCandidate 132 q ∧ q < tailNumber (132-1) 3 :=
+  witness 132 26 3 _ cert801 (by decide +kernel)
+
+theorem found133 : ∃ q : ℕ, IsCandidate 133 q ∧ q < tailNumber (133-1) 3 :=
+  witness 133 72 8 _ cert810 (by decide +kernel)
+
+theorem found134 : ∃ q : ℕ, IsCandidate 134 q ∧ q < tailNumber (134-1) 3 :=
+  witness 134 51 9 _ cert820 (by decide +kernel)
+
+theorem found135 : ∃ q : ℕ, IsCandidate 135 q ∧ q < tailNumber (135-1) 3 :=
+  witness 135 3 6 _ cert830 (by decide +kernel)
+
+theorem found136 : ∃ q : ℕ, IsCandidate 136 q ∧ q < tailNumber (136-1) 3 :=
+  witness 136 107 5 _ cert841 (by decide +kernel)
+
+theorem found137 : ∃ q : ℕ, IsCandidate 137 q ∧ q < tailNumber (137-1) 3 :=
+  witness 137 22 7 _ cert852 (by decide +kernel)
+
+theorem found138 : ∃ q : ℕ, IsCandidate 138 q ∧ q < tailNumber (138-1) 3 :=
+  witness 138 9 0 _ cert865 (by decide +kernel)
+
+theorem found139 : ∃ q : ℕ, IsCandidate 139 q ∧ q < tailNumber (139-1) 3 :=
+  witness 139 21 4 _ cert876 (by decide +kernel)
+
+theorem found140 : ∃ q : ℕ, IsCandidate 140 q ∧ q < tailNumber (140-1) 3 :=
+  witness 140 135 0 _ cert887 (by decide +kernel)
+
+theorem found141 : ∃ q : ℕ, IsCandidate 141 q ∧ q < tailNumber (141-1) 3 :=
+  witness 141 92 9 _ cert900 (by decide +kernel)
+
+theorem found142 : ∃ q : ℕ, IsCandidate 142 q ∧ q < tailNumber (142-1) 3 :=
+  witness 142 23 2 _ cert910 (by decide +kernel)
+
+theorem found143 : ∃ q : ℕ, IsCandidate 143 q ∧ q < tailNumber (143-1) 3 :=
+  witness 143 34 6 _ cert916 (by decide +kernel)
+
+theorem found144 : ∃ q : ℕ, IsCandidate 144 q ∧ q < tailNumber (144-1) 3 :=
+  witness 144 122 2 _ cert928 (by decide +kernel)
+
+theorem found145 : ∃ q : ℕ, IsCandidate 145 q ∧ q < tailNumber (145-1) 3 :=
+  witness 145 10 7 _ cert941 (by decide +kernel)
+
+theorem found146 : ∃ q : ℕ, IsCandidate 146 q ∧ q < tailNumber (146-1) 3 :=
+  witness 146 1 0 _ cert950 (by decide +kernel)
+
+theorem found147 : ∃ q : ℕ, IsCandidate 147 q ∧ q < tailNumber (147-1) 3 :=
+  witness 147 71 5 _ cert960 (by decide +kernel)
+
+theorem found148 : ∃ q : ℕ, IsCandidate 148 q ∧ q < tailNumber (148-1) 3 :=
+  witness 148 87 5 _ cert971 (by decide +kernel)
+
+theorem found149 : ∃ q : ℕ, IsCandidate 149 q ∧ q < tailNumber (149-1) 3 :=
+  witness 149 22 7 _ cert979 (by decide +kernel)
+
+theorem found150 : ∃ q : ℕ, IsCandidate 150 q ∧ q < tailNumber (150-1) 3 :=
+  witness 150 101 0 _ cert993 (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+theorem finite_range (n : ℕ) (hn : 30 < n) (hmax : n ≤ 150) :
+    ∃ q : ℕ, IsCandidate n q ∧ q < tailNumber (n-1) 3 := by
+  interval_cases n
+  · exact found31
+  · exact found32
+  · exact found33
+  · exact found34
+  · exact found35
+  · exact found36
+  · exact found37
+  · exact found38
+  · exact found39
+  · exact found40
+  · exact found41
+  · exact found42
+  · exact found43
+  · exact found44
+  · exact found45
+  · exact found46
+  · exact found47
+  · exact found48
+  · exact found49
+  · exact found50
+  · exact found51
+  · exact found52
+  · exact found53
+  · exact found54
+  · exact found55
+  · exact found56
+  · exact found57
+  · exact found58
+  · exact found59
+  · exact found60
+  · exact found61
+  · exact found62
+  · exact found63
+  · exact found64
+  · exact found65
+  · exact found66
+  · exact found67
+  · exact found68
+  · exact found69
+  · exact found70
+  · exact found71
+  · exact found72
+  · exact found73
+  · exact found74
+  · exact found75
+  · exact found76
+  · exact found77
+  · exact found78
+  · exact found79
+  · exact found80
+  · exact found81
+  · exact found82
+  · exact found83
+  · exact found84
+  · exact found85
+  · exact found86
+  · exact found87
+  · exact found88
+  · exact found89
+  · exact found90
+  · exact found91
+  · exact found92
+  · exact found93
+  · exact found94
+  · exact found95
+  · exact found96
+  · exact found97
+  · exact found98
+  · exact found99
+  · exact found100
+  · exact found101
+  · exact found102
+  · exact found103
+  · exact found104
+  · exact found105
+  · exact found106
+  · exact found107
+  · exact found108
+  · exact found109
+  · exact found110
+  · exact found111
+  · exact found112
+  · exact found113
+  · exact found114
+  · exact found115
+  · exact found116
+  · exact found117
+  · exact found118
+  · exact found119
+  · exact found120
+  · exact found121
+  · exact found122
+  · exact found123
+  · exact found124
+  · exact found125
+  · exact found126
+  · exact found127
+  · exact found128
+  · exact found129
+  · exact found130
+  · exact found131
+  · exact found132
+  · exact found133
+  · exact found134
+  · exact found135
+  · exact found136
+  · exact found137
+  · exact found138
+  · exact found139
+  · exact found140
+  · exact found141
+  · exact found142
+  · exact found143
+  · exact found144
+  · exact found145
+  · exact found146
+  · exact found147
+  · exact found148
+  · exact found149
+  · exact found150
+
+theorem leading_one (n : ℕ) (hn : 30 < n) (hmax : n ≤ 150) :
+    ∃ q : ℕ, IsCandidate n q ∧ q < 2 * 10 ^ (n - 1) := by
+  obtain ⟨q,hq,hlt⟩ := finite_range n hn hmax
+  unfold tailNumber at hlt
+  exact ⟨q,hq,by omega⟩
+
+end A241100Tail
 
 theorem OMA.solution : OMA.R_oeis_a241100_R1_H1_R1_H2_R2_H3_R1.H1 := by
-  intro n hlo hhi hno _ _
-  exfalso
-  interval_cases n
-  · have h := A241100H3.c31; have := hno _ h.1; omega
-  · have h := A241100H3.c32; have := hno _ h.1; omega
-  · have h := A241100H3.c33; have := hno _ h.1; omega
-  · have h := A241100H3.c34; have := hno _ h.1; omega
-  · have h := A241100H3.c35; have := hno _ h.1; omega
-  · have h := A241100H3.c36; have := hno _ h.1; omega
-  · have h := A241100H3.c37; have := hno _ h.1; omega
-  · have h := A241100H3.c38; have := hno _ h.1; omega
-  · have h := A241100H3.c39; have := hno _ h.1; omega
-  · have h := A241100H3.c40; have := hno _ h.1; omega
-  · have h := A241100H3.c41; have := hno _ h.1; omega
-  · have h := A241100H3.c42; have := hno _ h.1; omega
-  · have h := A241100H3.c43; have := hno _ h.1; omega
-  · have h := A241100H3.c44; have := hno _ h.1; omega
-  · have h := A241100H3.c45; have := hno _ h.1; omega
-  · have h := A241100H3.c46; have := hno _ h.1; omega
-  · have h := A241100H3.c47; have := hno _ h.1; omega
-  · have h := A241100H3.c48; have := hno _ h.1; omega
-  · have h := A241100H3.c49; have := hno _ h.1; omega
-  · have h := A241100H3.c50; have := hno _ h.1; omega
-  · have h := A241100H3.c51; have := hno _ h.1; omega
-  · have h := A241100H3.c52; have := hno _ h.1; omega
-  · have h := A241100H3.c53; have := hno _ h.1; omega
-  · have h := A241100H3.c54; have := hno _ h.1; omega
-  · have h := A241100H3.c55; have := hno _ h.1; omega
-  · have h := A241100H3.c56; have := hno _ h.1; omega
-  · have h := A241100H3.c57; have := hno _ h.1; omega
-  · have h := A241100H3.c58; have := hno _ h.1; omega
-  · have h := A241100H3.c59; have := hno _ h.1; omega
-  · have h := A241100H3.c60; have := hno _ h.1; omega
-  · have h := A241100H3.c61; have := hno _ h.1; omega
-  · have h := A241100H3.c62; have := hno _ h.1; omega
-  · have h := A241100H3.c63; have := hno _ h.1; omega
-  · have h := A241100H3.c64; have := hno _ h.1; omega
-  · have h := A241100H3.c65; have := hno _ h.1; omega
-  · have h := A241100H3.c66; have := hno _ h.1; omega
-  · have h := A241100H3.c67; have := hno _ h.1; omega
-  · have h := A241100H3.c68; have := hno _ h.1; omega
-  · have h := A241100H3.c69; have := hno _ h.1; omega
-  · have h := A241100H3.c70; have := hno _ h.1; omega
-  · have h := A241100H3.c71; have := hno _ h.1; omega
-  · have h := A241100H3.c72; have := hno _ h.1; omega
-  · have h := A241100H3.c73; have := hno _ h.1; omega
-  · have h := A241100H3.c74; have := hno _ h.1; omega
-  · have h := A241100H3.c75; have := hno _ h.1; omega
-  · have h := A241100H3.c76; have := hno _ h.1; omega
-  · have h := A241100H3.c77; have := hno _ h.1; omega
-  · have h := A241100H3.c78; have := hno _ h.1; omega
-  · have h := A241100H3.c79; have := hno _ h.1; omega
-  · have h := A241100H3.c80; have := hno _ h.1; omega
-  · have h := A241100H3.c81; have := hno _ h.1; omega
-  · have h := A241100H3.c82; have := hno _ h.1; omega
-  · have h := A241100H3.c83; have := hno _ h.1; omega
-  · have h := A241100H3.c84; have := hno _ h.1; omega
-  · have h := A241100H3.c85; have := hno _ h.1; omega
-  · have h := A241100H3.c86; have := hno _ h.1; omega
-  · have h := A241100H3.c87; have := hno _ h.1; omega
-  · have h := A241100H3.c88; have := hno _ h.1; omega
-  · have h := A241100H3.c89; have := hno _ h.1; omega
-  · have h := A241100H3.c90; have := hno _ h.1; omega
-  · have h := A241100H3.c91; have := hno _ h.1; omega
-  · have h := A241100H3.c92; have := hno _ h.1; omega
-  · have h := A241100H3.c93; have := hno _ h.1; omega
-  · have h := A241100H3.c94; have := hno _ h.1; omega
-  · have h := A241100H3.c95; have := hno _ h.1; omega
-  · have h := A241100H3.c96; have := hno _ h.1; omega
-  · have h := A241100H3.c97; have := hno _ h.1; omega
-  · have h := A241100H3.c98; have := hno _ h.1; omega
-  · have h := A241100H3.c99; have := hno _ h.1; omega
-  · have h := A241100H3.c100; have := hno _ h.1; omega
-  · have h := A241100H3.c101; have := hno _ h.1; omega
-  · have h := A241100H3.c102; have := hno _ h.1; omega
-  · have h := A241100H3.c103; have := hno _ h.1; omega
-  · have h := A241100H3.c104; have := hno _ h.1; omega
-  · have h := A241100H3.c105; have := hno _ h.1; omega
-  · have h := A241100H3.c106; have := hno _ h.1; omega
-  · have h := A241100H3.c107; have := hno _ h.1; omega
-  · have h := A241100H3.c108; have := hno _ h.1; omega
-  · have h := A241100H3.c109; have := hno _ h.1; omega
-  · have h := A241100H3.c110; have := hno _ h.1; omega
-  · have h := A241100H3.c111; have := hno _ h.1; omega
-  · have h := A241100H3.c112; have := hno _ h.1; omega
-  · have h := A241100H3.c113; have := hno _ h.1; omega
-  · have h := A241100H3.c114; have := hno _ h.1; omega
-  · have h := A241100H3.c115; have := hno _ h.1; omega
-  · have h := A241100H3.c116; have := hno _ h.1; omega
-  · have h := A241100H3.c117; have := hno _ h.1; omega
-  · have h := A241100H3.c118; have := hno _ h.1; omega
-  · have h := A241100H3.c119; have := hno _ h.1; omega
-  · have h := A241100H3.c120; have := hno _ h.1; omega
-  · have h := A241100H3.c121; have := hno _ h.1; omega
-  · have h := A241100H3.c122; have := hno _ h.1; omega
-  · have h := A241100H3.c123; have := hno _ h.1; omega
-  · have h := A241100H3.c124; have := hno _ h.1; omega
-  · have h := A241100H3.c125; have := hno _ h.1; omega
-  · have h := A241100H3.c126; have := hno _ h.1; omega
-  · have h := A241100H3.c127; have := hno _ h.1; omega
-  · have h := A241100H3.c128; have := hno _ h.1; omega
-  · have h := A241100H3.c129; have := hno _ h.1; omega
-  · have h := A241100H3.c130; have := hno _ h.1; omega
-  · have h := A241100H3.c131; have := hno _ h.1; omega
-  · have h := A241100H3.c132; have := hno _ h.1; omega
-  · have h := A241100H3.c133; have := hno _ h.1; omega
-  · have h := A241100H3.c134; have := hno _ h.1; omega
-  · have h := A241100H3.c135; have := hno _ h.1; omega
-  · have h := A241100H3.c136; have := hno _ h.1; omega
-  · have h := A241100H3.c137; have := hno _ h.1; omega
-  · have h := A241100H3.c138; have := hno _ h.1; omega
-  · have h := A241100H3.c139; have := hno _ h.1; omega
-  · have h := A241100H3.c140; have := hno _ h.1; omega
-  · have h := A241100H3.c141; have := hno _ h.1; omega
-  · have h := A241100H3.c142; have := hno _ h.1; omega
-  · have h := A241100H3.c143; have := hno _ h.1; omega
-  · have h := A241100H3.c144; have := hno _ h.1; omega
-  · have h := A241100H3.c145; have := hno _ h.1; omega
-  · have h := A241100H3.c146; have := hno _ h.1; omega
-  · have h := A241100H3.c147; have := hno _ h.1; omega
-  · have h := A241100H3.c148; have := hno _ h.1; omega
-  · have h := A241100H3.c149; have := hno _ h.1; omega
-  · have h := A241100H3.c150; have := hno _ h.1; omega
+  intro n hn hmax hall
+  obtain ⟨q,hq,hlt⟩ := A241100Tail.leading_one n hn hmax
+  exact (not_lt_of_ge (hall q hq) hlt).elim

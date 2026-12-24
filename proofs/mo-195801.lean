@@ -1,190 +1,146 @@
 import OMAStatements.S_mo_195801
 
-namespace OMA.P_mo_195801
+namespace OMA.S_mo_195801.Proof
 
-open OMA.S_mo_195801
 open scoped WithZero
 
-variable {K : Type*} [Field K] {v : Valuation K ℤᵐ⁰}
+variable {K : Type*} [Field K] (v : Valuation K ℤᵐ⁰)
 
-lemma le_centerLocalRing (A : Subring K) : A ≤ centerLocalRing v A := by
-  intro x hx
-  exact ⟨x, hx, 1, A.one_mem, map_one v, by simp⟩
+private lemma le_center (A : Subring K) : A ≤ centerLocalRing v A := by
+  intro a ha
+  exact ⟨a, ha, 1, A.one_mem, map_one v, (div_one a).symm⟩
 
-lemma centerLocalRing_le_valuation {A : Subring K}
-    (hA : A ≤ v.valuationSubring.toSubring) :
+private lemma center_le {A : Subring K} (h : A ≤ v.valuationSubring.toSubring) :
     centerLocalRing v A ≤ v.valuationSubring.toSubring := by
-  intro x hx
-  change ∃ a ∈ A, ∃ b ∈ A, v b = 1 ∧ x = a / b at hx
-  obtain ⟨a, ha, b, _, hb, rfl⟩ := hx
+  rintro x ⟨a, ha, b, _, hb, rfl⟩
   change v (a / b) ≤ 1
-  rw [v.map_div, hb, div_one]
-  exact hA ha
+  rw [map_div₀, hb, div_one]
+  exact h ha
 
-lemma inv_mem_centerLocalRing {A : Subring K} {x : K}
-    (hx : x ∈ centerLocalRing v A) (hvx : v x = 1) :
-    x⁻¹ ∈ centerLocalRing v A := by
-  change ∃ a ∈ A, ∃ b ∈ A, v b = 1 ∧ x = a / b at hx
-  obtain ⟨a, ha, b, hb, hvb, rfl⟩ := hx
-  rw [v.map_div, hvb, div_one] at hvx
-  exact ⟨b, hb, a, ha, hvx, inv_div a b⟩
+private lemma center_le_center {A D : Subring K} (h : A ≤ centerLocalRing v D) :
+    centerLocalRing v A ≤ centerLocalRing v D := by
+  rintro x ⟨a, ha, b, hb, hvb, rfl⟩
+  obtain ⟨c, hc, d, hd, hvd, rfl⟩ := h ha
+  obtain ⟨e, he, f, hf, hvf, rfl⟩ := h hb
+  rw [map_div₀, hvf, div_one] at hvb
+  refine ⟨c * f, D.mul_mem hc hf, d * e, D.mul_mem hd he, by rw [map_mul, hvd, hvb, mul_one], ?_⟩
+  rw [div_eq_mul_inv (c / d), inv_div, div_mul_div_comm]
 
-lemma centerLocalRing_le {A D : Subring K} (hAD : A ≤ D)
-    (hD : ∀ x ∈ D, v x = 1 → x⁻¹ ∈ D) : centerLocalRing v A ≤ D := by
+private lemma exists_max_val (P : K → Prop) (hP : ∀ a, P a → v a ≤ 1)
+    (hex : ∃ a, P a ∧ a ≠ 0) :
+    ∃ t, P t ∧ t ≠ 0 ∧ ∀ a, P a → v a ≤ v t := by
+  let Q : ℤ → Prop := fun n => ∃ a, P a ∧ a ≠ 0 ∧ WithZero.log (v a) = n
+  have hb : ∃ b : ℤ, ∀ n, Q n → n ≤ b := by
+    refine ⟨WithZero.log (1 : ℤᵐ⁰), ?_⟩
+    rintro n ⟨a, ha, ha0, rfl⟩
+    exact (WithZero.log_le_log ((Valuation.ne_zero_iff v).mpr ha0) one_ne_zero).mpr (hP a ha)
+  obtain ⟨a, ha, ha0⟩ := hex
+  have hq : ∃ n, Q n := ⟨_, a, ha, ha0, rfl⟩
+  obtain ⟨_, ⟨t, ht, ht0, rfl⟩, hmax⟩ := Int.exists_greatest_of_bdd hb hq
+  refine ⟨t, ht, ht0, ?_⟩
+  intro b h
+  by_cases h0 : b = 0
+  · simp [h0]
+  exact (WithZero.log_le_log ((Valuation.ne_zero_iff v).mpr h0)
+    ((Valuation.ne_zero_iff v).mpr ht0)).mp (hmax _ ⟨b, h, h0, rfl⟩)
+
+private lemma reach_finset (C : Subring K) (hC : C ≤ v.valuationSubring.toSubring)
+    (S : Finset K) (hS : ∀ x ∈ S, v x ≤ 1)
+    (hden : ∃ b ∈ C, b ≠ 0 ∧ ∀ x ∈ S, b * x ∈ C) :
+    ∃ D : Subring K, D ≤ v.valuationSubring.toSubring ∧ C ≤ D ∧
+      Relation.ReflTransGen (BlowupStep v) (centerLocalRing v C) (centerLocalRing v D) ∧
+      ∀ x ∈ S, x ∈ centerLocalRing v D := by
+  let P : K → Prop := fun b => ∃ D : Subring K, D ≤ v.valuationSubring.toSubring ∧ C ≤ D ∧
+    Relation.ReflTransGen (BlowupStep v) (centerLocalRing v C) (centerLocalRing v D) ∧
+    b ∈ D ∧ ∀ x ∈ S, b * x ∈ D
+  have hP : ∀ b, P b → v b ≤ 1 := by
+    rintro b ⟨D, hD, _, _, hb, _⟩
+    exact hD hb
+  have hex : ∃ b, P b ∧ b ≠ 0 := by
+    obtain ⟨b, hb, hb0, hs⟩ := hden
+    exact ⟨b, ⟨C, hC, le_rfl, .refl, hb, hs⟩, hb0⟩
+  obtain ⟨b, ⟨D, hD, hCD, hpath, hb, hmul⟩, hb0, hmax⟩ := exists_max_val v P hP hex
+  have hvb : v b = 1 := by
+    by_contra hne
+    have hlt : v b < 1 := lt_of_le_of_ne (hD hb) hne
+    let A := centerLocalRing v D
+    have hDA : D ≤ A := le_center v D
+    have hA : A ≤ v.valuationSubring.toSubring := center_le v hD
+    obtain ⟨t, ⟨ht, hvt⟩, ht0, htmax⟩ :=
+      exists_max_val v (fun a => a ∈ A ∧ v a < 1) (fun _ h => h.2.le)
+        ⟨b, ⟨hDA hb, hlt⟩, hb0⟩
+    have htpos : 0 < v t := WithZero.pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff v).mpr ht0)
+    let E := blowupChart v A t
+    have hAE : A ≤ E := fun _ ha => Subring.subset_closure (Or.inl ha)
+    have hE : E ≤ v.valuationSubring.toSubring := by
+      apply Subring.closure_le.mpr
+      rintro z (hz | ⟨a, ha, hva, rfl⟩)
+      · exact hA hz
+      · change v (a / t) ≤ 1
+        rw [map_div₀, div_le_one₀ htpos]
+        exact htmax a ⟨ha, hva⟩
+    have hstep : BlowupStep v A (centerLocalRing v E) :=
+      ⟨t, ht, ht0, hvt, fun a ha hva => htmax a ⟨ha, hva⟩, rfl⟩
+    have hnew : P (b / t) := by
+      refine ⟨E, hE, hCD.trans (hDA.trans hAE), hpath.tail hstep,
+        Subring.subset_closure (Or.inr ⟨b, hDA hb, hlt, rfl⟩), ?_⟩
+      intro x hx
+      refine Subring.subset_closure (Or.inr ⟨b * x, hDA (hmul x hx), ?_, div_mul_eq_mul_div b t x⟩)
+      rw [map_mul]
+      exact lt_of_le_of_lt (mul_le_of_le_one_right zero_le (hS x hx)) hlt
+    have hbpos : 0 < v b := WithZero.pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff v).mpr hb0)
+    apply (hmax _ hnew).not_gt
+    rw [map_div₀]
+    exact (lt_div_iff₀ htpos).mpr (mul_lt_of_lt_one_right hbpos hvt)
+  refine ⟨D, hD, hCD, hpath, ?_⟩
   intro x hx
-  change ∃ a ∈ A, ∃ b ∈ A, v b = 1 ∧ x = a / b at hx
-  obtain ⟨a, ha, b, hb, hvb, rfl⟩ := hx
-  rw [div_eq_mul_inv]
-  exact D.mul_mem (hAD ha) (hD b (hAD hb) hvb)
+  exact ⟨b * x, hmul x hx, b, hb, hvb, (mul_div_cancel_left₀ x hb0).symm⟩
 
-structure Centered (v : Valuation K ℤᵐ⁰) (A : Subring K) : Prop where
-  le_valuation : A ≤ v.valuationSubring.toSubring
-  inv_mem : ∀ x ∈ A, v x = 1 → x⁻¹ ∈ A
-
-lemma centered_centerLocalRing {A : Subring K}
-    (hA : A ≤ v.valuationSubring.toSubring) : Centered v (centerLocalRing v A) :=
-  ⟨centerLocalRing_le_valuation hA, fun _ hx hvx => inv_mem_centerLocalRing hx hvx⟩
-
-lemma le_blowupChart (A : Subring K) (t : K) : A ≤ blowupChart v A t :=
-  fun _ ha => Subring.subset_closure (Or.inl ha)
-
-lemma chart_div_mem {A : Subring K} {a t : K} (ha : a ∈ A) (hva : v a < 1) :
-    a / t ∈ blowupChart v A t :=
-  Subring.subset_closure (Or.inr ⟨a, ha, hva, rfl⟩)
-
-lemma blowupStep_le {A D : Subring K} (h : BlowupStep v A D) : A ≤ D := by
-  obtain ⟨t, _, _, _, _, rfl⟩ := h
-  exact (le_blowupChart A t).trans (le_centerLocalRing (blowupChart v A t))
-
-lemma centered_step {A D : Subring K} (hA : Centered v A) (h : BlowupStep v A D) :
-    Centered v D := by
-  obtain ⟨t, _, ht0, _, htmax, rfl⟩ := h
-  apply centered_centerLocalRing
-  apply Subring.closure_le.mpr
-  rintro z (hz | ⟨a, ha, hva, rfl⟩)
-  · exact hA.le_valuation hz
-  · change v (a / t) ≤ 1
-    rw [v.map_div]
-    exact (div_le_one₀ (pos_iff_ne_zero.mpr (v.ne_zero_iff.mpr ht0))).mpr (htmax a ha hva)
-
-lemma exists_chartDenominator {A : Subring K} {b : K}
-    (hb : b ∈ A) (hb0 : b ≠ 0) (hvb : v b < 1) :
-    ∃ t ∈ A, t ≠ 0 ∧ v t < 1 ∧ ∀ a ∈ A, v a < 1 → v a ≤ v t := by
-  let P : ℤ → Prop := fun n => ∃ a ∈ A, a ≠ 0 ∧ v a < 1 ∧ WithZero.log (v a) = n
-  have hbdd : ∃ m : ℤ, ∀ n : ℤ, P n → n ≤ m := by
-    refine ⟨0, ?_⟩
-    rintro _ ⟨a, _, ha0, hva, rfl⟩
-    exact (WithZero.log_le_iff_le_exp (v.ne_zero_iff.mpr ha0)).mpr (by simpa using hva.le)
-  obtain ⟨m, ⟨t, ht, ht0, hvt, rfl⟩, hmax⟩ :=
-    Int.exists_greatest_of_bdd hbdd ⟨_, b, hb, hb0, hvb, rfl⟩
-  refine ⟨t, ht, ht0, hvt, fun a ha hva => ?_⟩
-  by_cases ha0 : a = 0
-  · simp [ha0]
-  exact (WithZero.log_le_log (v.ne_zero_iff.mpr ha0) (v.ne_zero_iff.mpr ht0)).mp
-    (hmax _ ⟨a, ha, ha0, hva, rfl⟩)
-
-noncomputable def denominatorOrder (v : Valuation K ℤᵐ⁰) (b : K) : ℕ :=
-  (-WithZero.log (v b)).toNat
-
-lemma order_decreases {b c : K} (hb0 : b ≠ 0) (hbc : v b < v c) (hvc : v c ≤ 1) :
-    denominatorOrder v c < denominatorOrder v b := by
-  have hnc : v c ≠ 0 := (lt_of_le_of_lt zero_le hbc).ne'
-  have hlog := (WithZero.log_lt_log (v.ne_zero_iff.mpr hb0) hnc).mpr hbc
-  have hlogc : WithZero.log (v c) ≤ 0 :=
-    (WithZero.log_le_iff_le_exp hnc).mpr (by simpa using hvc)
-  unfold denominatorOrder
-  omega
-
-open Relation in
-lemma capture_fraction (A : Subring K) (hA : Centered v A) {a b : K}
-    (ha : a ∈ A) (hb : b ∈ A) (hb0 : b ≠ 0) (hx : v (a / b) ≤ 1) :
-    ∃ D, ReflTransGen (BlowupStep v) A D ∧ A ≤ D ∧ Centered v D ∧ a / b ∈ D := by
-  suffices reach : ∀ n : ℕ, ∀ (A : Subring K), Centered v A →
-      ∀ a b : K, a ∈ A → b ∈ A → b ≠ 0 → v (a / b) ≤ 1 →
-      denominatorOrder v b = n →
-      ∃ D, ReflTransGen (BlowupStep v) A D ∧ A ≤ D ∧ Centered v D ∧ a / b ∈ D from
-    reach _ A hA a b ha hb hb0 hx rfl
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro A hA a b ha hb hb0 hx hn
-    by_cases hvb : v b = 1
-    · exact ⟨A, .refl, le_rfl, hA,
-        by rw [div_eq_mul_inv]; exact A.mul_mem ha (hA.inv_mem b hb hvb)⟩
-    have vb_lt : v b < 1 := lt_of_le_of_ne (hA.le_valuation hb) hvb
-    have va_lt : v a < 1 :=
-      ((div_le_one₀ (pos_iff_ne_zero.mpr (v.ne_zero_iff.mpr hb0))).mp (by simpa only [v.map_div] using hx)).trans_lt vb_lt
-    obtain ⟨t, ht, ht0, hvt, htmax⟩ := exists_chartDenominator hb hb0 vb_lt
-    let D := centerLocalRing v (blowupChart v A t)
-    have hstep : BlowupStep v A D := ⟨t, ht, ht0, hvt, htmax, rfl⟩
-    have hD := centered_step hA hstep
-    have ha' : a / t ∈ D := le_centerLocalRing _ (chart_div_mem ha va_lt)
-    have hb' : b / t ∈ D := le_centerLocalRing _ (chart_div_mem hb vb_lt)
-    have hb_lt : v b < v (b / t) := by
-      rw [v.map_div, lt_div_iff₀ (pos_iff_ne_zero.mpr (v.ne_zero_iff.mpr ht0))]
-      simpa using mul_lt_mul_of_pos_left hvt (pos_iff_ne_zero.mpr (v.ne_zero_iff.mpr hb0))
-    have horder : denominatorOrder v (b / t) < n :=
-      hn ▸ order_decreases hb0 hb_lt (hD.le_valuation hb')
-    have hratio : (a / t) / (b / t) = a / b := div_div_div_cancel_right₀ ht0 a b
-    obtain ⟨L, hpath, hDL, hL, hmem⟩ :=
-      ih _ horder D hD (a / t) (b / t) ha' hb' (div_ne_zero hb0 ht0) (hratio ▸ hx) rfl
-    exact ⟨L, (ReflTransGen.single hstep).trans hpath, (blowupStep_le hstep).trans hDL,
-      hL, hratio ▸ hmem⟩
-
-open Relation in
-lemma capture_finset (s : Finset K) (A C : Subring K) (hA : Centered v A)
-    (hCA : C ≤ A)
-    (hfrac : ∀ x : K, ∃ a ∈ C, ∃ b ∈ C, b ≠ 0 ∧ x = a / b)
-    (hs : ∀ x ∈ s, v x ≤ 1) :
-    ∃ D, ReflTransGen (BlowupStep v) A D ∧ A ≤ D ∧ Centered v D ∧ ∀ x ∈ s, x ∈ D := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    exact ⟨A, .refl, le_rfl, hA, by simp⟩
-  | @insert x s hxs ih =>
-    obtain ⟨L, hpath, hAL, hL, hmem⟩ := ih (fun z hz => hs z (Finset.mem_insert_of_mem hz))
-    have hx := hs x (Finset.mem_insert_self _ _)
-    obtain ⟨a, ha, b, hb, hb0, rfl⟩ := hfrac x
-    obtain ⟨D, hpath', hLD, hD, hmem'⟩ :=
-      capture_fraction L hL (hAL (hCA ha)) (hAL (hCA hb)) hb0 hx
-    refine ⟨D, hpath.trans hpath', hAL.trans hLD, hD, ?_⟩
-    intro z hz
-    rcases Finset.mem_insert.mp hz with rfl | hz
-    · exact hmem'
-    · exact hLD (hmem z hz)
-
-end OMA.P_mo_195801
-
-open OMA.S_mo_195801 OMA.P_mo_195801 in
-theorem OMA.solution : type_of% @OMA.S_mo_195801.main := by
-  classical
-  intro k K _ _ _ C B hC hB _ _ v hv hcenter hdivisor
-  have hBv : B.toSubring ≤ v.valuationSubring.toSubring :=
-    hdivisor ▸ le_centerLocalRing B.toSubring
-  obtain ⟨s, hs⟩ := hB
-  have hgen : (↑s : Set K) ⊆ B := hs ▸ Algebra.subset_adjoin
-  have hfrac : ∀ x : K, ∃ a ∈ C.toSubring, ∃ b ∈ C.toSubring, b ≠ 0 ∧ x = a / b := by
-    intro x
-    obtain ⟨a, b, hb, h⟩ := IsFractionRing.div_surjective C x
-    exact ⟨a, a.property, b, b.property,
-      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb, h.symm⟩
-  obtain ⟨D, hpath, hstart, hD, hmem⟩ := capture_finset s (centerLocalRing v C.toSubring)
-    C.toSubring (centered_centerLocalRing hcenter) (le_centerLocalRing C.toSubring) hfrac
-    (fun x hx => hBv (hgen hx))
-  let Dalg : Subalgebra k K :=
-    { D.toSubsemiring with
-      algebraMap_mem' := fun r => hstart (le_centerLocalRing C.toSubring (C.algebraMap_mem r)) }
-  have hBD : B ≤ Dalg := by
-    rw [← hs]
-    exact Algebra.adjoin_le (fun x hx => hmem x hx)
-  have hsame : D = centerLocalRing v B.toSubring := le_antisymm
-    (hdivisor.symm ▸ hD.le_valuation) (centerLocalRing_le hBD hD.inv_mem)
-  refine ⟨hsame ▸ hpath, ?_⟩
-  obtain ⟨t, ht⟩ := hv (WithZero.exp (-1 : ℤ))
-  have ht_lt : v t < 1 := calc
-    v t = WithZero.exp (-1 : ℤ) := ht
-    _ < WithZero.exp (0 : ℤ) := WithZero.exp_lt_exp.mpr (by norm_num)
-    _ = 1 := WithZero.exp_zero
-  letI : v.IsNontrivial := ⟨⟨t, by rw [ht]; exact WithZero.exp_ne_zero, ht_lt.ne⟩⟩
-  rw [hdivisor]
+private lemma dimension (hv : Function.Surjective v) :
+    ringKrullDim v.valuationSubring.toSubring = 1 := by
+  have htop : MonoidWithZeroHom.valueGroup (.ofClass v) = ⊤ := by
+    apply top_unique
+    intro x _
+    exact MonoidWithZeroHom.mem_valueGroup _ (hv (x : ℤᵐ⁰))
+  haveI : Nontrivial (MonoidWithZeroHom.valueGroup (.ofClass v)) := by
+    rw [htop]
+    infer_instance
   exact IsDiscreteValuationRing.ringKrullDim_eq_one v.valuationSubring
+
+end OMA.S_mo_195801.Proof
+
+open OMA.S_mo_195801 OMA.S_mo_195801.Proof
+
+theorem OMA.solution : type_of% @OMA.S_mo_195801.main := by
+  intro k K _ _ _ C B _ hB _ _ v hv hcenter hdivisor
+  refine ⟨?_, by rw [hdivisor]; exact dimension v hv⟩
+  obtain ⟨S, hS⟩ := hB
+  have hval : ∀ x ∈ S, v x ≤ 1 := by
+    intro x hx
+    have hxB : x ∈ B := hS ▸ Algebra.subset_adjoin (show x ∈ (S : Set K) from hx)
+    have h := le_center v B.toSubring hxB
+    rw [hdivisor] at h
+    exact h
+  have hden : ∃ b ∈ C.toSubring, b ≠ 0 ∧ ∀ x ∈ S, b * x ∈ C.toSubring := by
+    obtain ⟨⟨b, hb⟩, h⟩ := IsLocalization.exist_integer_multiples_of_finset (nonZeroDivisors C) S
+    refine ⟨b, b.2, fun he => mem_nonZeroDivisors_iff_ne_zero.mp hb (Subtype.ext he), ?_⟩
+    intro x hx
+    obtain ⟨a, ha⟩ := h x hx
+    change (a : K) = (b : K) * x at ha
+    rw [← ha]
+    exact a.2
+  obtain ⟨D, hD, hCD, hpath, hSD⟩ := reach_finset v C.toSubring hcenter S hval hden
+  have hBD : B.toSubring ≤ centerLocalRing v D := by
+    intro x hx
+    change x ∈ B at hx
+    rw [← hS] at hx
+    induction hx using Algebra.adjoin_induction with
+    | mem x hx => exact hSD x hx
+    | algebraMap r => exact le_center v D (hCD (C.algebraMap_mem r))
+    | add _ _ _ _ h₁ h₂ => exact (centerLocalRing v D).add_mem h₁ h₂
+    | mul _ _ _ _ h₁ h₂ => exact (centerLocalRing v D).mul_mem h₁ h₂
+  have heq : centerLocalRing v B.toSubring = centerLocalRing v D := by
+    apply le_antisymm (center_le_center v hBD)
+    rw [hdivisor]
+    exact center_le v hD
+  rwa [heq]
