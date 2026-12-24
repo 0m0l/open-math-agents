@@ -1,108 +1,77 @@
 import OMAStatements.S_mo_244587
 import Mathlib
+open Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_244587.main := by
   refine ⟨?_, ?_⟩
-  · -- 1. Char 0: H^1 = 0 (surjective) and H^0 = k (constants)
-    intro k _ _
-    constructor
-    · intro g
-      refine ⟨∑ i ∈ g.support, Polynomial.C (g.coeff i / ((i + 1 : ℕ) : k)) * Polynomial.X ^ (i + 1), ?_⟩
-      rw [map_sum]
-      conv_rhs => rw [g.as_sum_support_C_mul_X_pow]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi : ((i + 1 : ℕ) : k) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      rw [Polynomial.derivative_C_mul_X_pow, Nat.add_sub_cancel, div_mul_cancel₀ _ hi]
+  · intro k _ _
+    refine ⟨?_, ?_⟩
+    · intro f
+      induction f using Polynomial.induction_on' with
+      | add p q hp hq =>
+        obtain ⟨a, ha⟩ := hp
+        obtain ⟨b, hb⟩ := hq
+        exact ⟨a + b, by rw [map_add, ha, hb]⟩
+      | monomial n a =>
+        refine ⟨monomial (n+1) (a / (n+1)), ?_⟩
+        rw [derivative_monomial]
+        have h : ((n:k)+1) ≠ 0 := Nat.cast_add_one_ne_zero n
+        simp [h]
     · intro f
       constructor
-      · intro h0
-        refine ⟨f.coeff 0, ?_⟩
-        ext n
-        cases n with
-        | zero => simp
-        | succ m =>
-          have hc := congrArg (fun q : Polynomial k ↦ q.coeff m) h0
-          simp only [Polynomial.coeff_derivative, Polynomial.coeff_zero] at hc
-          have hne : ((m : k) + 1) ≠ 0 := by
-            simpa [Nat.cast_succ] using (Nat.cast_ne_zero.mpr (by omega : m + 1 ≠ 0) : ((m + 1 : ℕ) : k) ≠ 0)
-          rw [Polynomial.coeff_C_succ]
-          exact (mul_eq_zero.mp hc).resolve_right hne
-      · rintro ⟨c, rfl⟩; simp
-  · -- 2. Char p > 0: ker d = k[X^p] and coker d both infinite-dimensional
-    intro k _ p _ hp
-    have hker : ∀ f : Polynomial k, f.derivative = 0 ↔ ∀ m : ℕ, ¬ (p ∣ m) → f.coeff m = 0 := by
-      intro f
-      constructor
-      · intro h0 m hnd
-        cases m with
-        | zero => exact absurd (dvd_zero p) hnd
-        | succ r =>
-          have hc := congrArg (fun q : Polynomial k ↦ q.coeff r) h0
-          simp only [Polynomial.coeff_derivative, Polynomial.coeff_zero] at hc
-          have hne : ((r : k) + 1) ≠ 0 := by
-            intro hz
-            have hcast : ((r + 1 : ℕ) : k) = 0 := by simpa [Nat.cast_succ] using hz
-            exact hnd ((CharP.cast_eq_zero_iff k p (r + 1)).mp hcast)
-          exact (mul_eq_zero.mp hc).resolve_right hne
-      · intro hcoeff
-        ext r
-        simp only [Polynomial.coeff_derivative, Polynomial.coeff_zero]
-        by_cases hd : p ∣ r + 1
-        · have h0 : ((r : k) + 1) = 0 := by
-            simpa [Nat.cast_succ] using (CharP.cast_eq_zero_iff k p (r + 1)).mpr hd
-          rw [h0, mul_zero]
-        · rw [hcoeff (r + 1) hd, zero_mul]
-    have hcoker : ∀ f : Polynomial k, ∀ n : ℕ, f.derivative.coeff (p * n + (p - 1)) = 0 := by
+      · intro h
+        exact ⟨_, eq_C_of_derivative_eq_zero h⟩
+      · rintro ⟨c, rfl⟩
+        exact derivative_C
+  · intro k _ p _ hp
+    have h2 : ∀ f : Polynomial k, ∀ n : ℕ, f.derivative.coeff (p * n + (p - 1)) = 0 := by
       intro f n
-      rw [Polynomial.coeff_derivative]
-      have hsucc : p * n + (p - 1) + 1 = p * (n + 1) := by rw [mul_add, mul_one]; have := hp.pos; omega
-      have h0 : (((p * n + (p - 1) : ℕ) : k) + 1) = 0 := by
-        have : ((p * n + (p - 1) + 1 : ℕ) : k) = 0 := by
-          rw [hsucc, Nat.cast_mul, CharP.cast_eq_zero k p, zero_mul]
-        simpa [Nat.cast_add, Nat.cast_one] using this
-      rw [h0, mul_zero]
-    refine ⟨hker, hcoker, ?_, ?_⟩
-    · -- H^0 basis {X^{pn}} is linearly independent
-      rw [linearIndependent_iff']
-      intro s g hsum i hi
-      have hpoly : ∑ j ∈ s, g j • (Polynomial.X ^ (p * j) : Polynomial k) = 0 := by
-        have hv := congrArg Subtype.val hsum
-        simpa [AddSubmonoidClass.coe_finsetSum] using hv
-      have hc := congrArg (fun q : Polynomial k ↦ q.coeff (p * i)) hpoly
-      rw [Polynomial.coeff_zero, Polynomial.finsetSum_coeff] at hc
-      have hpick : ∀ j ∈ s,
-          (g j • (Polynomial.X ^ (p * j) : Polynomial k)).coeff (p * i) =
-          if j = i then g i else 0 := fun j _ ↦ by
-        rw [Polynomial.coeff_smul, Polynomial.coeff_X_pow, smul_eq_mul]
-        by_cases hji : j = i
-        · subst hji; simp
-        · have hne : p * i ≠ p * j := by
-            have := hp.pos; intro h; exact hji (Nat.eq_of_mul_eq_mul_left this h).symm
-          simp [hji, Ne.symm hji, hp.ne_zero]
-      rw [Finset.sum_congr rfl hpick, Finset.sum_ite_eq' s i] at hc
-      simpa [hi] using hc
-    · -- H^1 family {[X^{pn + p - 1}]} is linearly independent
-      rw [linearIndependent_iff']
-      intro s g hsum i hi
-      have hmem : ∑ j ∈ s, g j • (Polynomial.X ^ (p * j + (p - 1)) : Polynomial k) ∈
-          LinearMap.range (Polynomial.derivative : Polynomial k →ₗ[k] Polynomial k) := by
-        have hq : Submodule.Quotient.mk (p := LinearMap.range (Polynomial.derivative : Polynomial k →ₗ[k] Polynomial k))
-            (∑ j ∈ s, g j • (Polynomial.X ^ (p * j + (p - 1)) : Polynomial k)) = 0 := by
-          change (LinearMap.range (Polynomial.derivative : Polynomial k →ₗ[k] Polynomial k)).mkQ _ = 0
-          rw [map_sum]
-          simpa [map_smul] using hsum
-        exact (Submodule.Quotient.mk_eq_zero _).mp hq
-      obtain ⟨f, hf⟩ := hmem
-      have hc := congrArg (fun q : Polynomial k ↦ q.coeff (p * i + (p - 1))) hf
-      rw [hcoker f i, Polynomial.finsetSum_coeff] at hc
-      have hpick : ∀ j ∈ s,
-          (g j • (Polynomial.X ^ (p * j + (p - 1)) : Polynomial k)).coeff (p * i + (p - 1)) =
-          if j = i then g i else 0 := fun j _ ↦ by
-        rw [Polynomial.coeff_smul, Polynomial.coeff_X_pow, smul_eq_mul]
-        by_cases hji : j = i
-        · subst hji; simp
-        · have hne : p * i + (p - 1) ≠ p * j + (p - 1) := by
-            have := hp.pos; intro h; exact hji (Nat.eq_of_mul_eq_mul_left this (by omega)).symm
-          simp [hji, Ne.symm hji, hp.ne_zero]
-      rw [Finset.sum_congr rfl hpick, Finset.sum_ite_eq' s i] at hc
-      simpa [hi] using hc.symm
+      have e : p * n + (p - 1) + 1 = p * (n+1) := by
+        have := hp.pos
+        rw [Nat.mul_add]; omega
+      have c : (((p * n + (p - 1) : ℕ) : k) + 1) = 0 := by
+        rw [← Nat.cast_add_one, e, CharP.cast_eq_zero_iff k p]
+        exact dvd_mul_right _ _
+      rw [coeff_derivative, c, mul_zero]
+    refine ⟨?_, h2, ?_, ?_⟩
+    · intro f
+      constructor
+      · intro h m hm
+        cases m with
+        | zero => exact absurd (dvd_zero p) hm
+        | succ m =>
+          have := congrArg (fun q => q.coeff m) h
+          simp only [coeff_derivative, coeff_zero] at this
+          rcases mul_eq_zero.1 this with h' | h'
+          · exact h'
+          · rw [← Nat.cast_add_one, CharP.cast_eq_zero_iff k p] at h'
+            exact absurd h' hm
+      · intro h
+        ext m
+        rw [coeff_derivative, coeff_zero]
+        by_cases hm : p ∣ m+1
+        · rw [← Nat.cast_add_one, (CharP.cast_eq_zero_iff k p _).2 hm, mul_zero]
+        · rw [h _ hm, zero_mul]
+    · apply LinearIndependent.of_comp (LinearMap.ker (derivative : Polynomial k →ₗ[k] Polynomial k)).subtype
+      have := (basisMonomials k).linearIndependent.comp (fun n => p * n)
+        (fun a b h => Nat.eq_of_mul_eq_mul_left hp.pos h)
+      convert this using 1
+      funext n
+      simp [X_pow_eq_monomial]
+    · rw [linearIndependent_iff']
+      intro s g hg i hi
+      have hg' : Submodule.Quotient.mk (p := LinearMap.range (derivative : Polynomial k →ₗ[k] Polynomial k))
+          (∑ j ∈ s, g j • (X : Polynomial k) ^ (p * j + (p - 1))) = 0 := by
+        rw [← hg, ← Submodule.mkQ_apply, map_sum]
+        simp only [map_smul, Submodule.mkQ_apply]
+      rw [Submodule.Quotient.mk_eq_zero] at hg'
+      obtain ⟨f, hf⟩ := hg'
+      have := congrArg (fun q => q.coeff (p * i + (p - 1))) hf
+      simp only [h2, finset_sum_coeff, coeff_smul, coeff_X_pow, smul_eq_mul] at this
+      rw [Finset.sum_eq_single i] at this
+      · simpa using this.symm
+      · intro j _ hj
+        rw [if_neg, mul_zero]
+        intro h
+        exact hj (Nat.eq_of_mul_eq_mul_left hp.pos (Nat.add_right_cancel h)).symm
+      · exact fun h => absurd hi h
