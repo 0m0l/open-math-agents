@@ -17,11 +17,14 @@ const usable = (r: BadgeInput["records"][number] | null) => !!r && typeof r.prob
   && typeof r.created_at === "string" && !Number.isNaN(Date.parse(r.created_at))
   && (r.contributors == null || (Array.isArray(r.contributors) && r.contributors.every((c) => typeof c === "string")));
 
-/** The badge copy of a merged solved list (lib/db.ts renewLedgerMerges). A row the badges cannot count (no date, no name)
- * is left out, with one line in the log for all of them: it does not cost everyone else the copy. */
-export function badgeCopyOf(records: BadgeInput["records"]): BadgeCopy {
-  const odd = records.filter((r) => !usable(r));
-  if (!odd.length) return encodeBadges(records, info);
-  console.error({ event: "badge_copy_rows_skipped", rows: odd.length, first: String(odd[0]?.problem_id).slice(0, 120) });
-  return encodeBadges(records.filter(usable), info);
+/** The badge copy of a merged solved list (lib/db.ts renewLedgerMerges, lib/tablesmake.ts). A row the badges cannot count (no date,
+ * no name) is left out, with one line in the log for all of them: it does not cost everyone else the copy. */
+export function badgeCopyOf(records: Iterable<BadgeInput["records"][number]>): BadgeCopy {
+  let rows = 0, first = "";
+  function* good() {
+    for (const r of records) if (usable(r)) yield r; else if (!rows++) first = String(r?.problem_id).slice(0, 120);
+  }
+  const copy = encodeBadges(good(), info);
+  if (rows) console.error({ event: "badge_copy_rows_skipped", rows, first });
+  return copy;
 }

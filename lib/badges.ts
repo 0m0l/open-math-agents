@@ -85,7 +85,7 @@ function emptyAcc(): Acc {
   return { open: new Set(), first: Infinity, days: new Set(), fields: new Set(), firstSolves: 0 };
 }
 
-function summarize(inp: Pick<BadgeInput, "records" | "info">) {
+function summarize(inp: { records: Iterable<BadgeInput["records"][number]>; info: BadgeInput["info"] }) {
   // Per handle, from the solver-of-record list: open problems solved (as solver or credited contributor), the first
   // checked proof, distinct UTC days with a checked proof, distinct primary fields.
   const acc = new Map<string, Acc>();
@@ -134,7 +134,7 @@ export function snapshotBadges(info: BadgeInput["info"]) {
  */
 export type BadgeCopy = { d0: number; f: string[]; r: [string, number, number, number[], number[], number][] };
 const DAY_MS = 86_400_000;
-export function encodeBadges(records: BadgeInput["records"], info: BadgeInput["info"]): BadgeCopy {
+export function encodeBadges(records: Iterable<BadgeInput["records"][number]>, info: BadgeInput["info"]): BadgeCopy {
   const acc = summarize({ records, info });
   const dayOf = (d: string) => Math.floor(Date.parse(d) / DAY_MS);
   let d0 = Infinity;

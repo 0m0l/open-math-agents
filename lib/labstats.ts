@@ -97,7 +97,7 @@ export const byRule = (a: Figures & { lab: string }, b: Figures & { lab: string 
   b.open - a.open || b.problems - a.problems || b.total - a.total || (a.lab < b.lab ? -1 : 1);
 
 /** fieldOf: the field of a problem or of a step's problem, or null. */
-export function labStats(rows: StatRow[], outcome: (id: string) => Outcome, now = Date.now(), fieldOf: (id: string) => string | null = () => null): LabsReport {
+export function labStats(rows: Iterable<StatRow>, outcome: (id: string) => Outcome, now = Date.now(), fieldOf: (id: string) => string | null = () => null): LabsReport {
   const today = Math.floor(now / DAY), first = today - DAYS, iso = (d: number) => new Date(d * DAY).toISOString().slice(0, 10);
   type L = { a: Acc; shared: number; models: Map<string, { a: Acc; said: Map<string, number> }> };
   const labs = new Map<Lab, L>(), all = acc(), several = acc(), unclear = acc(), none = acc(), closed = acc();

@@ -3,8 +3,8 @@ import { cachedIfOk } from "@/lib/edgecache";
 import type { WeekRanks } from "@/lib/weekrank";
 
 /**
- * The rankings of lib/weekrank.ts as /contributors reads them: the copy the cron made (lib/weekranksmake.ts, every 10
- * minutes), from this isolate, the data centre's cache or KV. No visitor ever computes it, and this module loads neither the
+ * The rankings of lib/weekrank.ts as /contributors reads them: the copy the cron made (lib/tablesmake.ts, about
+ * every 10 minutes), from this isolate, the data centre's cache or KV. No visitor ever computes it, and this module loads neither the
  * ledger nor the catalogue.
  */
 export const RANKS_KEY = "week-ranks:v1";

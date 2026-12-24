@@ -197,7 +197,7 @@ let WORLD: { key: string; at: number; world: World } | null = null;
 // the hourly deploy publishes a new record), the same for every request of a build. With them, the credits of the
 // computer-science answers (content/cs/results.json), from the day lib/points.ts CS_POINTS_FROM names.
 let PHYSICS: Credit[] | null = null;
-const physics = () =>
+export const physics = () =>
   (PHYSICS ??= [...physicsCredits(
     (physicsResults as unknown as { results: PhysicsRecord[] }).results,
     (physicsBaselines as unknown as { baselines: Record<string, PhysicsBaseline> }).baselines,

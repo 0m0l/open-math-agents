@@ -1,5 +1,5 @@
 // The rankings of /contributors by week, newcomers, field and AI model (lib/weekrank.ts, lib/weekranksmake.ts,
-// lib/modelnames.ts), and their renewal by the cron (lib/db.ts renewLedgerMerges). KV, the data centre's cache and the
+// lib/modelnames.ts), and their renewal by the cron (lib/tablesmake.ts). KV, the data centre's cache and the
 // database are in memory; no network.
 // Run: node --experimental-strip-types --no-warnings --test tests/week-rankings.test.mjs   (Node 22.6+)
 import assert from "node:assert/strict";
@@ -18,7 +18,7 @@ const STUBS = {
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
   "@/lib/catalog": "export const SETTLED = []; export const getProblem = (id) => (/\\.R\\d/.test(id) ? undefined : { id, kind: 'known', difficulty: 30, fields: id.startsWith('Geo') ? ['Geometry', 'Number Theory'] : id.startsWith('Un') ? ['Uncategorised'] : ['Number Theory'] });",
   "@/lib/site": "export const REPO = 'example/demo';",
-  "@/lib/compensation": "export const COMPENSATION_FILES = [{ handle: 'carol', problem: 'Geo.one', pr: 5, landed_pr: 9, points: 7, at: '2026-12-22T00:00:00Z', landed_at: '2026-12-10T00:00:00Z' }];",
+  "@/lib/compensation": "import { compensationRecords } from '@/lib/ledgercore'; export const compensationList = () => compensationRecords(COMPENSATION_FILES, 'example/demo'); export const COMPENSATION_FILES = [{ handle: 'carol', problem: 'Geo.one', pr: 5, landed_pr: 9, points: 7, at: '2026-12-22T00:00:00Z', landed_at: '2026-12-10T00:00:00Z' }];",
 };
 registerHooks({
   resolve(name, ctx, next) {
@@ -40,6 +40,7 @@ globalThis.__env = { DESK_KV: {
     const t = kv.get(k);
     if (t === undefined) return null;
     if (o?.type === "stream") return new Response(t).body;
+    if (o?.type === "arrayBuffer") return new TextEncoder().encode(t).buffer;
     return o?.type === "json" ? JSON.parse(t) : t;
   },
   async put(k, v) {
@@ -182,24 +183,25 @@ test("the cron makes the copy at most every 10 minutes and at a new week; a page
       active_ids: ["Geo.one"], steps_compact: [["Demo.two.R1.H1", 3, 0, "bob", "2026-12-19T00:00:00Z", "g:899"]], live: [],
     };
     let laterReads = 0, laterRows = null;
-    const slices = []; // (stored when each ranking begins)
     globalThis.fetch = async (_u, init) => {
       const fn = JSON.parse(init.body).p_fn;
       if (fn !== "later_proofs") return Response.json(DB[fn] ?? null);
       laterReads++;
-      assert.ok(["ledger-active-ids", "ledger-merged-solved:c1", "ledger-merged-stats"].every((k) => kv.has(`json1:${k}`)), "the ledger's copies are stored first");
-      slices.push([...kv.keys()].filter((k) => /^pslice:v1:b\d+$/.test(k)).length);
       return laterRows ? Response.json(laterRows) : Response.json({ message: "unknown function later_proofs" }, { status: 400 });
     };
     const settle = async () => { while (globalThis.__pending.length) await Promise.allSettled(globalThis.__pending.splice(0)); };
-    const db = await import("../lib/db.ts");
+    const db = await import("../lib/db.ts"), { renewTables } = await import("../lib/tablesmake.ts");
     const { getWeekRanks } = await import("../lib/weekranks.ts");
+    /** The cron for some minutes, as worker/entry.ts: the tables, or else the merges. */
+    const minutes = async (many) => {
+      for (let i = 0; i < many; i++) { now += 60_000; if (await renewTables(now) === null) await db.renewLedgerMerges(); await settle(); }
+    };
     assert.equal(await getWeekRanks(), null); // nothing yet: the page says so, and computes nothing
     assert.equal(puts, 0);
-    now += 40_000;
-    assert.equal((await db.renewLedgerMerges()).at(-1), "week-ranks:v1");
-    assert.deepEqual(slices, [128], "and so are everybody's profile slices");
-    await settle();
+    await minutes(1);
+    assert.equal(puts, 0); // (the merges' run)
+    await minutes(1);
+    assert.equal(puts, 1);
     now += 31_000; // (an isolate keeps "nothing yet" for 30 s)
     const r = await getWeekRanks();
     assert.deepEqual(r.lastWeek.rows, [[1, "alice", 30, 1, 0]]); // in the week of its merge
@@ -209,41 +211,78 @@ test("the cron makes the copy at most every 10 minutes and at a new week; a page
     assert.equal(r.thisWeek.rows.find((x) => x[1] === "carol")[2], 7);
     assert.equal(r.models[0].model, "GPT-6.2 Sol");
     assert.equal(r.models[0].total, 2);
-    assert.equal(r.later, false); // the database has no such function: the page says that these points are missing
-    now += 120_000;
-    assert.equal((await db.renewLedgerMerges()).length, 3); // the merges, not the rankings
-    await settle();
-    assert.deepEqual([puts, laterReads], [1, 1]);
+    assert.equal(r.later, false); // the database did not answer: the page shows no points
     laterRows = [["Geo.one", "alice", null, null, 0, "g:1", 30, "2026-12-22T09:00:00Z"], ["Geo.one", "bob", null, null, 0, "g:12", 30, "2026-12-19T09:00:00Z"]].map((x) => (x[5] === "g:1" ? x.with(5, "https://github.com/example/demo/pull/1") : x));
-    now += 600_000;
-    assert.equal((await db.renewLedgerMerges()).length, 4);
-    await settle();
-    const full = await getWeekRanks();
-    assert.equal(full.later, true);
-    assert.deepEqual(full.lastWeek.rows, [[1, "alice", 30, 1, 0], [1, "bob", 30, 1, 0]]);
+    await minutes(6); // tried again after 3 minutes, not 10
+    assert.equal(puts, 2);
+    const full = async () => { now += 901_000; return getWeekRanks(); };
+    const got = await full();
+    assert.equal(got.later, true);
+    assert.deepEqual(got.lastWeek.rows, [[1, "alice", 30, 1, 0], [1, "bob", 30, 1, 0]]);
+    await minutes(3);
+    const made = puts;
+    await minutes(8);
+    assert.equal(puts, made); // at most every 10 minutes
     // the read fails: the copy with these points stays
     laterRows = null;
-    now += 700_000;
-    assert.equal((await db.renewLedgerMerges()).length, 3);
-    await settle();
+    await minutes(20);
+    assert.equal(puts, made);
     assert.equal((await getWeekRanks()).lastWeek.points, 60);
-    assert.deepEqual([puts, laterReads], [2, 3]);
-    // a copy of the ledger that KV did not store: the rankings wait
-    failing = "json1:ledger-merged-stats";
-    now += 700_000;
-    await db.renewLedgerMerges();
-    await settle();
-    assert.equal(laterReads, 3);
-    failing = "";
+    const asked = laterReads;
+    await minutes(30);
+    assert.ok(laterReads - asked <= 4, String(laterReads - asked)); // (not every minute)
     laterRows = [];
-    now = Date.parse("2026-12-27T23:58:00Z");
-    assert.equal((await db.renewLedgerMerges()).length, 4);
-    await settle();
-    now = Date.parse("2026-12-28T00:00:30Z"); // Monday: at once
-    assert.equal((await db.renewLedgerMerges()).length, 4);
-    await settle();
+    now = Date.parse("2026-12-27T23:40:00Z");
+    await minutes(18);
+    const sunday = puts;
+    now = Date.parse("2026-12-28T00:00:30Z"); // Monday: with the first list made that day
+    await minutes(4);
+    assert.equal(puts, sunday + 1);
+    now += 901_000;
     assert.equal((await getWeekRanks()).week, "2026-12-28");
   } finally {
     Date.now = realNow;
   }
+});
+
+test("the rankings made from the list's copy and the slices are those of the whole ledger, field by field", async () => {
+  let seed = 7;
+  const rnd = (n) => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) % n;
+  const L = await import("../lib/ledger.ts"), { compactSolvedList } = await import("../lib/solvedrows.ts"), { ranksOf, rowsOf } = await import("../lib/tablesmake.ts");
+  const { infoReader } = await import("../lib/weekranksmake.ts"), { publishProfileSlices } = await import("../lib/profileslicekv.ts");
+  const { COMPENSATION_FILES } = await import("@/lib/compensation");
+  const people = Array.from({ length: 40 }, (_, i) => `Person-${i}`), day = (n) => new Date(NOW - n * 3_600_000).toISOString();
+  const entries = [], solved = [], later = [], link = (n) => `https://github.com/example/demo/pull/${n}`;
+  for (let i = 1; i <= 1500; i++) {
+    const problem = `${rnd(3) ? "Geo" : "Alg"}.p${rnd(900)}`, handle = people[rnd(40) % (1 + rnd(40))], at = day(1500 - i + rnd(5));
+    entries.push({ pr: i, path: `proofs/${problem}.lean`, kind: "proof", id: problem, handle, agent: "A", model: ["gpt-6", "claude-opus-5", null][rnd(3)], merged_at: at, polarity: rnd(9) ? "proof" : "disproof", hyps: null });
+  }
+  // the database has most of them, some recorded days late, some under the link of a batch
+  const seen = new Set(), first = new Map();
+  for (const e of entries) {
+    const s = { problem_id: e.id, handle: rnd(5) ? e.handle : e.handle.toLowerCase(), agent: e.agent, model: e.model, polarity: e.polarity, pr_url: rnd(6) ? link(e.pr) : `${link(9000 + e.pr)}#${e.path}`, points: 1 + rnd(30), contributors: null, created_at: rnd(4) ? e.merged_at : new Date(Date.parse(e.merged_at) + rnd(200) * 3_600_000).toISOString() };
+    if (rnd(12) === 0) continue; // (lost: only the ledger has it)
+    if (!seen.has(e.id)) { seen.add(e.id); solved.push(s); first.set(e.id, s); } else { if (first.has(e.id)) { later.push(first.get(e.id)); first.delete(e.id); } later.push(s); }
+  }
+  const world = L.computeWorld(entries, (id) => ({ id, kind: "known", difficulty: 30 }), new Map(), "example/demo", L.ESCROW_FROM, L.physics(), COMPENSATION_FILES);
+  const extra = L.extraCredits(world, solved);
+  assert.ok(extra.length > 20 && later.length > 200);
+  const before = Date.now; Date.now = () => NOW + 30 * 86_400_000; // (after the slices of the test above)
+  try {
+    kv.clear();
+    assert.ok(await publishProfileSlices(world, solved, extra, entries) > 20);
+    const list = rowsOf(new TextEncoder().encode(JSON.stringify({ at: NOW, value: compactSolvedList(L.mergeSolved(solved, extra, world)) })));
+    const got = await ranksOf(list, later, null);
+    const firstAt = (k) => (world.byHandle.get(k) ?? []).filter((c) => !L.isCompensation(c.problem_id)).map((c) => c.created_at).sort()[0];
+    const want = { ...weekRankings(rankCredits(world, solved, extra, later), infoReader(), NOW, firstAt), later: true };
+    assert.deepEqual(got, want);
+    const bare = weekRankings(rankCredits({ ...world, byHandle: new Map() }, solved, extra, later), infoReader(), NOW, firstAt);
+    assert.notDeepEqual(bare.weeks, want.weeks); // (the dates of the ledger do count here)
+    // each person's points are those of the merged list, the later proofs and the compensations, whatever the slices say
+    const total = L.mergeSolved(solved, extra, world).reduce((n, s) => n + s.points, 0);
+    kv.set("pslice:v1:b3", JSON.stringify({ at: 1, n: 128, h: {} }));
+    const other = await ranksOf(list, later, null), sum = (r) => r.fields.reduce((n, f) => n + f.points, 0);
+    assert.equal(sum(other), sum(want));
+    assert.ok(sum(want) >= total);
+  } finally { Date.now = before; }
 });

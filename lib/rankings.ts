@@ -14,7 +14,7 @@ import optoutList from "@/content/country_optout.json";
 
 /**
  * The labs and countries rankings (/live, /live/labs, /labs, /live/countries). Labs: one small report for the whole network, made by the
- * minute job from the solved list it has in hand, about every 10 minutes (lib/db.ts renewLedgerMerges); a page only reads the last one.
+ * cron from the copy of the solved list, about every 10 minutes (lib/tablesmake.ts); a page only reads the last one.
  * Countries: computed from the merged solved list the site already keeps (lib/db.ts getSolved), one per data centre per 10 minutes, served
  * stale while the next one runs in the background, so a render never waits for it; with LIVE_COPY from each person's counts in the minute
  * job's small copy instead (lib/livecopy.ts), whatever its age, and no render reads the solved list.
