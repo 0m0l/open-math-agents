@@ -1,6 +1,9 @@
 import OMAStatements.S_mo_433111
 import Mathlib
 
+/- The ordering and numerical certificates are taken from the accepted proof.
+The bijection follows from injectivity of indexed access to a list without duplicates. -/
+
 /-! The 216 divisors of 554400 have a cyclic ordering whose sum is below 108.
 The search was seeded from the 288-divisor ordering in Solfanbtc's proof.
 Rounding each summand upward to a multiple of 1/100000 gives a sum of 107.99625. -/
@@ -36,78 +39,21 @@ theorem list_toFinset_eq_divisors {N : ℕ} {ds : List ℕ} (hN : N ≠ 0)
     exact ⟨hdiv d (List.mem_toFinset.mp hd), hN⟩
   · rw [List.toFinset_card_of_nodup hnodup, hlen]
 
-private lemma getD_mem_of_lt {α : Type*} (fallback : α) :
-    ∀ (l : List α) (k : ℕ), k < l.length → l.getD k fallback ∈ l := by
-  intro l
-  induction l with
-  | nil =>
-    intro k hk
-    exact absurd hk (Nat.not_lt_zero k)
-  | cons a as ih =>
-    intro k hk
-    cases k with
-    | zero => exact List.Mem.head _
-    | succ k => exact List.Mem.tail _ (ih k (Nat.lt_of_succ_lt_succ hk))
-
-private lemma exists_getD_eq_of_mem {ds : List ℕ} {d : ℕ} (hd : d ∈ ds) :
-    ∃ i, i < ds.length ∧ ds.getD i 0 = d := by
-  induction ds with
-  | nil => cases hd
-  | cons a as ih =>
-    rcases List.mem_cons.mp hd with rfl | hd
-    · exact ⟨0, by simp, by simp⟩
-    · obtain ⟨i, hi, heq⟩ := ih hd
-      exact ⟨i + 1, by simp [hi], by simpa using heq⟩
-
 def listEntry (ds : List ℕ) (i : ℕ) : ℕ := ds.getD i 0
-
-theorem listEntry_image_eq (ds : List ℕ) :
-    (Finset.range ds.length).image (listEntry ds) = ds.toFinset := by
-  ext d
-  constructor
-  · intro hd
-    rcases Finset.mem_image.mp hd with ⟨i, hi, rfl⟩
-    exact List.mem_toFinset.mpr
-      (getD_mem_of_lt 0 ds i (Finset.mem_range.mp hi))
-  · intro hd
-    obtain ⟨i, hi, heq⟩ := exists_getD_eq_of_mem (List.mem_toFinset.mp hd)
-    exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr hi, heq⟩
 
 theorem listEntry_bijOn_divisors {N : ℕ} {ds : List ℕ} (hN : N ≠ 0)
     (hdiv : ∀ d ∈ ds, d ∣ N) (hlen : ds.length = N.divisors.card)
     (hnodup : ds.Nodup) :
     Set.BijOn (listEntry ds) (Set.Iio ds.length) (↑N.divisors : Set ℕ) := by
-  have hEq := list_toFinset_eq_divisors hN hdiv hlen hnodup
-  have himg : (Finset.range ds.length).image (listEntry ds) = N.divisors := by
-    rw [listEntry_image_eq, hEq]
-  have hmaps : Set.MapsTo (listEntry ds) (Set.Iio ds.length)
-      (↑N.divisors : Set ℕ) := by
-    intro i hi
-    have hi' : i < ds.length := hi
-    have hm : listEntry ds i ∈
-        (Finset.range ds.length).image (listEntry ds) := by
-      exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr hi', rfl⟩
-    rw [himg] at hm
-    exact hm
-  have hcard : ((Finset.range ds.length).image (listEntry ds)).card =
-      (Finset.range ds.length).card := by
-    rw [himg, ← hEq, List.toFinset_card_of_nodup hnodup,
-      Finset.card_range]
-  have hinj : Set.InjOn (listEntry ds) (Set.Iio ds.length) := by
-    have hrange_eq : (Finset.range ds.length : Set ℕ) = Set.Iio ds.length := by
-      ext i
-      simp
-    rw [← hrange_eq]
-    exact Finset.card_image_iff.mp hcard
-  have hsurj : Set.SurjOn (listEntry ds) (Set.Iio ds.length)
-      (↑N.divisors : Set ℕ) := by
-    intro d hd
-    have hd' : d ∈ ds.toFinset := by
-      rw [hEq]
-      exact hd
-    obtain ⟨i, hi, heq⟩ := exists_getD_eq_of_mem (List.mem_toFinset.mp hd')
-    exact ⟨i, hi, heq⟩
-  exact ⟨hmaps, hinj, hsurj⟩
+  rw [← list_toFinset_eq_divisors hN hdiv hlen hnodup]
+  refine ⟨fun i hi => ?_, fun i hi j hj => (List.getD_inj hi hj hnodup).mp, ?_⟩
+  · apply List.mem_toFinset.mpr
+    change ds.getD i 0 ∈ ds
+    rw [List.getD_eq_getElem ds 0 hi]
+    exact List.getElem_mem hi
+  · intro d hd
+    obtain ⟨i, hi, e⟩ := List.mem_iff_getElem.mp (List.mem_toFinset.mp hd)
+    exact ⟨i, hi, (List.getD_eq_getElem ds 0 hi).trans e⟩
 
 private def witness554400 : List ℕ := [
   792, 42, 924, 20, 1100, 16, 1320, 28, 1540, 32, 1760, 35, 2016, 36, 2400, 44, 2772, 48,
