@@ -3,59 +3,41 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_458199.main := by
   intro n p q hn hp hq
-  have hn1 : 0 < n - 1 := by linarith
-  have hp1 : 0 < p - 1 := by linarith
+  have hn' : 0 < n - 1 := by linarith
+  have hp' : 0 < p - 1 := by linarith
   have hp0 : 0 < p := by linarith
-  have key : (n + 1) / (n - 1) * (p / (p - 1)) ≤ q ↔
-      (n - 1) * (1 / p) ≤ (n - 1) + -(n + 1) * (1 / q) := by
-    rw [div_mul_div_comm, div_le_iff₀ (mul_pos hn1 hp1)]
-    have e : (n - 1) + -(n + 1) * (1 / q) - (n - 1) * (1 / p)
-        = (q * ((n - 1) * (p - 1)) - (n + 1) * p) / (p * q) := by
-      field_simp
-      ring
-    rw [← sub_nonneg, ← sub_nonneg (b := (n - 1) * (1 / p)), e]
-    constructor
-    · intro h
-      exact div_nonneg h (mul_pos hp0 hq).le
-    · intro h
-      by_contra h'
-      exact absurd h (not_le.mpr (div_neg_of_neg_of_pos (not_le.mp h') (mul_pos hp0 hq)))
-  rw [key]
-  have r1 : ∀ δ : ℝ, 0 < δ → δ ^ (n - 1) * (δ ^ (-(n + 1))) ^ (1 / q)
-      = δ ^ ((n - 1) + -(n + 1) * (1 / q)) := by
-    intro δ h
-    rw [← Real.rpow_mul h.le, ← Real.rpow_add h]
-  have r2 : ∀ δ : ℝ, 0 < δ → (δ ^ (n - 1)) ^ (1 / p) = δ ^ ((n - 1) * (1 / p)) := by
-    intro δ h
-    rw [← Real.rpow_mul h.le]
-  generalize (n - 1) + -(n + 1) * (1 / q) = a at *
-  generalize (n - 1) * (1 / p) = b at *
+  obtain ⟨e, he⟩ : ∃ e : ℝ, e = (n - 1) + (-(n + 1)) * (1 / q) - (n - 1) * (1 / p) := ⟨_, rfl⟩
+  have hfac : e = (n - 1) * (p - 1) / (p * q) * (q - (n + 1) / (n - 1) * (p / (p - 1))) := by
+    rw [he]
+    field_simp
+    ring
+  have hpos : 0 < (n - 1) * (p - 1) / (p * q) := by positivity
+  have key : ∀ δ : ℝ, 0 < δ → δ ^ (n - 1) * (δ ^ (-(n + 1))) ^ (1 / q)
+      = δ ^ e * (δ ^ (n - 1)) ^ (1 / p) := by
+    intro δ hδ
+    rw [← Real.rpow_mul hδ.le, ← Real.rpow_mul hδ.le, ← Real.rpow_add hδ, ← Real.rpow_add hδ, he]
+    congr 1
+    ring
   constructor
   · rintro ⟨C, hC, h⟩
-    by_contra hab
-    have hd : 0 < b - a := by linarith [not_le.mp hab]
-    have hC1 : 0 < C + 1 := by linarith
-    have hδ : 0 < (C + 1) ^ (-(1 / (b - a))) := Real.rpow_pos_of_pos hC1 _
-    have hδ1 : (C + 1) ^ (-(1 / (b - a))) < 1 :=
-      Real.rpow_lt_one_of_one_lt_of_neg (by linarith) (neg_lt_zero.mpr (by positivity))
-    have h2 := h _ hδ hδ1
-    have h3 : ((C + 1) ^ (-(1 / (b - a)))) ^ (a - b) = C + 1 := by
-      rw [← Real.rpow_mul hC1.le]
-      have : -(1 / (b - a)) * (a - b) = 1 := by
-        have := hd.ne'
-        field_simp
-        ring
-      rw [this, Real.rpow_one]
-    rw [r1 _ hδ, r2 _ hδ] at h2
-    generalize (C + 1) ^ (-(1 / (b - a))) = δ at *
-    have h4 : δ ^ a = (C + 1) * δ ^ b := by
-      rw [← h3, ← Real.rpow_add hδ]
-      congr 1
-      ring
-    have h5 : 0 < δ ^ b := Real.rpow_pos_of_pos hδ _
-    rw [h4] at h2
-    nlinarith
-  · intro hab
+    by_contra hlt
+    push Not at hlt
+    have hneg : e < 0 := by
+      rw [hfac]
+      exact mul_neg_of_pos_of_neg hpos (by linarith)
+    have h0 : 0 < (C + 1) ^ (1 / e) := Real.rpow_pos_of_pos (by linarith) _
+    have h1 : (C + 1) ^ (1 / e) < 1 :=
+      Real.rpow_lt_one_of_one_lt_of_neg (by linarith) (one_div_neg.mpr hneg)
+    have h2 := h _ h0 h1
+    rw [key _ h0] at h2
+    have h3 := le_of_mul_le_mul_right h2 (Real.rpow_pos_of_pos (Real.rpow_pos_of_pos h0 _) _)
+    rw [← Real.rpow_mul (by linarith), one_div_mul_cancel hneg.ne, Real.rpow_one] at h3
+    linarith
+  · intro hle
     refine ⟨1, one_pos, fun δ h0 h1 => ?_⟩
-    rw [r1 δ h0, r2 δ h0, one_mul]
-    exact Real.rpow_le_rpow_of_exponent_ge h0 h1.le hab
+    rw [key δ h0]
+    have he0 : 0 ≤ e := by
+      rw [hfac]
+      exact mul_nonneg hpos.le (by linarith)
+    exact mul_le_mul_of_nonneg_right (Real.rpow_le_one h0.le h1.le he0)
+      (Real.rpow_pos_of_pos (Real.rpow_pos_of_pos h0 _) _).le
