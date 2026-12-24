@@ -1,283 +1,234 @@
 import OMAStatements.S_mo_104624
 
-namespace OMA.X_mo_104624
-
-open OMA.S_mo_104624 Set Filter Metric
+open OMA.S_mo_104624
 open scoped ContDiff Topology
+open Filter
 
-noncomputable section
+namespace OMA.P_mo_104624
 
-abbrev Plane := E 2
-abbrev Smooth (f : Plane → ℝ) := ContDiff ℝ ∞ f
+noncomputable def bump : ContDiffBump (0 : E 2) := ⟨1, 2, by norm_num, by norm_num⟩
+noncomputable def q (x : E 2) : ℝ := x 0 * x 1
+noncomputable def h (x : E 2) : ℝ := bump x * q x
 
-def lap (f : Plane → ℝ) (x : Plane) := D 0 (D 0 f) x + D 1 (D 1 f) x
+lemma hs : ContDiff ℝ ∞ h := bump.contDiff.mul (by unfold q; fun_prop)
 
-theorem d_smooth {f : Plane → ℝ} (hf : Smooth f) (i : Fin 2) : Smooth (D i f) :=
-  (hf.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const
+lemma ds {f : E 2 → ℝ} (hf : ContDiff ℝ ∞ f) (i : Fin 2) :
+    ContDiff ℝ ∞ (D i f) :=
+  (hf.fderiv_right (by simp)).clm_apply contDiff_const
 
-theorem lap_smooth {f : Plane → ℝ} (hf : Smooth f) : Smooth (lap f) :=
-  (d_smooth (d_smooth hf _) _).add (d_smooth (d_smooth hf _) _)
+lemma dcompact {f : E 2 → ℝ} (hf : HasCompactSupport f) (i : Fin 2) :
+    HasCompactSupport (D i f) := hf.fderiv_apply ℝ (Pi.single i 1)
 
-theorem d_local {f g : Plane → ℝ} {x : Plane} (h : f =ᶠ[𝓝 x] g) (i : Fin 2) :
+lemma dcongr {f g : E 2 → ℝ} {x : E 2} (he : f =ᶠ[𝓝 x] g) (i : Fin 2) :
     D i f =ᶠ[𝓝 x] D i g := by
-  filter_upwards [h.fderiv (𝕜 := ℝ)] with z hz
-  exact congrArg (fun l : Plane →L[ℝ] ℝ => l (Pi.single i 1)) hz
+  have hh : fderiv ℝ f =ᶠ[𝓝 x] fderiv ℝ g := he.fderiv
+  exact hh.mono fun y hy => by simp only [D, hy]
 
-theorem dd_local {f g : Plane → ℝ} {x : Plane} (h : f =ᶠ[𝓝 x] g) (i : Fin 2) :
-    D i (D i f) x = D i (D i g) x := (d_local (d_local h i) i).eq_of_nhds
+@[simp] lemma dconst (i : Fin 2) (a : ℝ) : D i (fun _ : E 2 => a) = fun _ => 0 := by
+  ext x
+  simp [D]
 
-theorem lap_local {f g : Plane → ℝ} {x : Plane} (h : f =ᶠ[𝓝 x] g) :
-    lap f x = lap g x := by simp [lap, dd_local h]
+lemma dq0 : D 0 q = fun x => x 1 := by
+  ext x
+  unfold D q
+  rw [fderiv_fun_mul (by fun_prop) (by fun_prop), fderiv_apply differentiableAt_id,
+    fderiv_apply differentiableAt_id]
+  simp [Pi.single_apply]
 
-theorem d_const (i : Fin 2) (c : ℝ) : D i (fun _ : Plane => c) = 0 := by
-  funext x; simp [D]
+lemma dq1 : D 1 q = fun x => x 0 := by
+  ext x
+  unfold D q
+  rw [fderiv_fun_mul (by fun_prop) (by fun_prop), fderiv_apply differentiableAt_id,
+    fderiv_apply differentiableAt_id]
+  simp [Pi.single_apply]
 
-theorem d_add {f g : Plane → ℝ} (hf : Smooth f) (hg : Smooth g) (i : Fin 2) :
-    D i (fun x => f x + g x) = fun x => D i f x + D i g x := by
-  funext x
-  simp [D, fderiv_fun_add (hf.differentiable (by simp) x) (hg.differentiable (by simp) x)]
+lemma dproj (i j : Fin 2) (x : E 2) :
+    D i (fun y : E 2 => y j) x = (Pi.single i (1 : ℝ) : E 2) j := by
+  change (fderiv ℝ (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) j) x) (Pi.single i 1) = _
+  simp
 
-theorem dd_add {f g : Plane → ℝ} (hf : Smooth f) (hg : Smooth g) (i : Fin 2) :
-    D i (D i (fun x => f x + g x)) = fun x => D i (D i f) x + D i (D i g) x := by
-  rw [d_add hf hg i, d_add (d_smooth hf i) (d_smooth hg i) i]
+lemma hlocal {x : E 2} (hx : ‖x‖ < 1) : h =ᶠ[𝓝 x] q :=
+  (bump.eventuallyEq_one_of_mem_ball (by simpa [bump, Metric.mem_ball, dist_zero_right] using hx)).mono
+    (fun y hy => by simp [h, hy])
 
-def scale (a b : ℝ) (f : Plane → ℝ) (x : Plane) := a * f (b • x)
+lemma hdiag (i : Fin 2) {x : E 2} (hx : ‖x‖ < 1) : D i (D i h) x = 0 := by
+  have he := (dcongr (dcongr (hlocal hx) i) i).eq_of_nhds
+  rw [he]
+  fin_cases i <;> simp [dq0, dq1, dproj, Pi.single_apply]
 
-theorem scale_smooth (a b : ℝ) {f : Plane → ℝ} (h : Smooth f) : Smooth (scale a b f) :=
-  contDiff_const.mul (h.comp (by fun_prop))
+lemma hmix : D 0 (D 1 h) 0 = 1 := by
+  rw [(dcongr (dcongr (hlocal (x := 0) (by simp)) 1) 0).eq_of_nhds, dq1]
+  simp [dproj, Pi.single_apply]
 
-theorem d_scale (a b : ℝ) {f : Plane → ℝ} (h : Smooth f) (i : Fin 2) :
-    D i (scale a b f) = scale (a*b) b (D i f) := by
-  funext x
-  have hl := ((h.differentiable (by simp) (b • x)).hasFDerivAt.comp x
-    ((hasFDerivAt_id x).const_smul b)).const_mul a
-  change fderiv ℝ (fun z : Plane => a * f (b • z)) x (Pi.single i 1) = _
-  simp only [Function.comp_def] at hl
-  rw [hl.fderiv]
-  simp [scale, D, mul_assoc]
+noncomputable def sc (f : E 2 → ℝ) (x : E 2) : ℝ := (1/16 : ℝ) • f ((4 : ℝ) • x)
 
-theorem dd_scale {f : Plane → ℝ} (h : Smooth f) (i : Fin 2) :
-    D i (D i (scale (1/16) 4 f)) = fun x => D i (D i f) ((4:ℝ) • x) := by
-  rw [d_scale _ _ h, d_scale _ _ (d_smooth h _)]
-  funext x
-  norm_num [scale]
+lemma scs {f : E 2 → ℝ} (hf : ContDiff ℝ ∞ f) : ContDiff ℝ ∞ (sc f) :=
+  (hf.comp (contDiff_id.const_smul _)).const_smul _
 
-def q (x : Plane) := x 0 * x 0 - x 1 * x 1
-
-theorem has_q (x : Plane) : HasFDerivAt q
-    (((x 0) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) 0 +
-      (x 0) • ContinuousLinearMap.proj 0) -
-      ((x 1) • ContinuousLinearMap.proj 1 + (x 1) • ContinuousLinearMap.proj 1)) x :=
-  ((hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 2) x).mul (hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 2) x)).sub
-    ((hasFDerivAt_apply (𝕜 := ℝ) (1 : Fin 2) x).mul (hasFDerivAt_apply (𝕜 := ℝ) (1 : Fin 2) x))
-
-theorem d_q0 : D 0 q = fun x => x 0 + x 0 := by
-  funext x
-  simp [D, (has_q x).fderiv, Pi.single_apply]
-
-theorem d_q1 : D 1 q = fun x => -(x 1 + x 1) := by
-  funext x
-  simp [D, (has_q x).fderiv, Pi.single_apply]
-
-theorem dd_q0 (x : Plane) : D 0 (D 0 q) x = 2 := by
-  rw [d_q0]
-  have h := (hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 2) x).add (hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 2) x)
-  unfold D
-  change ((fderiv ℝ ((fun z : Plane => z 0) + (fun z : Plane => z 0)) x) _) = _
-  rw [h.fderiv]
-  norm_num
-
-theorem dd_q1 (x : Plane) : D 1 (D 1 q) x = -2 := by
-  rw [d_q1]
-  have h := ((hasFDerivAt_apply (𝕜 := ℝ) (1 : Fin 2) x).add (hasFDerivAt_apply (𝕜 := ℝ) (1 : Fin 2) x)).neg
-  unfold D
-  change ((fderiv ℝ (-((fun z : Plane => z 1) + (fun z : Plane => z 1))) x) _) = _
-  rw [h.fderiv]
-  norm_num
-
-def bump : ContDiffBump (0 : Plane) := ⟨1,2,by norm_num,by norm_num⟩
-def seed (x : Plane) := bump x * q x
-
-theorem seed_smooth : Smooth seed := bump.contDiff.mul (by unfold q; fun_prop)
-theorem seed_inner {x : Plane} (hx : ‖x‖ < 1) : seed =ᶠ[𝓝 x] q := by
-  have hb := bump.eventuallyEq_one_of_mem_ball (x := x) (by simpa [bump, mem_ball] using hx)
-  filter_upwards [hb] with y hy
-  simp [seed, hy]
-theorem seed_outer {x : Plane} (hx : 2 ≤ ‖x‖) : seed x = 0 := by
-  have h := bump.zero_of_le_dist (x := x) (by simpa [bump] using hx)
-  simp [seed,h]
-
-theorem eventually_const {f : Plane → ℝ} {c : ℝ} (h : ∀ x, 2 ≤ ‖x‖ → f x = c)
-    {x : Plane} (hx : 2 < ‖x‖) : f =ᶠ[𝓝 x] (fun _ => c) := by
-  filter_upwards [continuous_norm.continuousAt.eventually_const_lt hx] with y hy using h y hy.le
-
-theorem bounded_of_flat {f : Plane → ℝ} {c : ℝ} (hf : Smooth f)
-    (h : ∀ x, 2 < ‖x‖ → f x = c) : SmoothBounded f := by
-  refine ⟨hf, fun j => ?_⟩
-  have hc := hf.continuous_iteratedFDeriv (m := j) (by exact_mod_cast (le_top : (j : ℕ∞) ≤ ⊤))
-  obtain ⟨B,hB⟩ := (isCompact_closedBall (0 : Plane) 3).exists_bound_of_continuousOn hc.continuousOn
-  refine ⟨max B |c|, fun x => ?_⟩
-  by_cases hx : ‖x‖ ≤ 3
-  · exact (hB x (by simpa [mem_closedBall] using hx)).trans (le_max_left _ _)
-  have hnear : f =ᶠ[𝓝 x] (fun _ => c) := by
-    filter_upwards [continuous_norm.continuousAt.eventually_const_lt (show 2 < ‖x‖ by linarith)] with y hy using h y hy
-  have he := hnear.iteratedFDeriv (𝕜 := ℝ) j
-  rw [he.eq_of_nhds]
-  apply le_trans _ (le_max_right _ _)
-  cases j with
-  | zero => simp [norm_iteratedFDeriv_zero]
-  | succ j => simp [iteratedFDeriv_succ_const, abs_nonneg]
-
-theorem bounded_const (c : ℝ) : SmoothBounded (fun _ : Plane => c) :=
-  bounded_of_flat contDiff_const (fun _ _ => rfl)
-
-def tower : ℕ → Plane → ℝ
-  | 0 => 0
-  | n+1 => fun x => seed x + scale (1/16) 4 (tower n) x
-
-theorem tower_smooth (n : ℕ) : Smooth (tower n) := by
-  induction n with
-  | zero => exact contDiff_const
-  | succ n ih => exact seed_smooth.add (scale_smooth _ _ ih)
-
-theorem tower_outer (n : ℕ) (x : Plane) (hx : 2 ≤ ‖x‖) : tower n x = 0 := by
-  induction n generalizing x with
-  | zero => rfl
-  | succ n ih =>
-    have he : 2 ≤ ‖(4:ℝ) • x‖ := by rw [norm_smul]; norm_num; linarith
-    simp [tower, scale, seed_outer hx, ih _ he]
-
-theorem lap_zero (x : Plane) : lap (fun _ => 0) x = 0 := by
-  simp [lap, d_const, D]
-
-theorem tower_lap_outer (n : ℕ) {x : Plane} (hx : 2 < ‖x‖) : lap (tower n) x = 0 := by
-  rw [lap_local (eventually_const (tower_outer n) hx), lap_zero]
-
-theorem seed_lap_inner {x : Plane} (hx : ‖x‖ < 1) : lap seed x = 0 := by
-  rw [lap_local (seed_inner hx)]
-  simp [lap, dd_q0, dd_q1]
-
-theorem seed_lap_outer {x : Plane} (hx : 2 < ‖x‖) : lap seed x = 0 := by
-  rw [lap_local (eventually_const (fun _ hy => seed_outer hy) hx), lap_zero]
-
-theorem tower_lap_add (n : ℕ) (x : Plane) :
-    lap (tower (n+1)) x = lap seed x + lap (tower n) ((4:ℝ) • x) := by
-  simp only [lap, tower, dd_add seed_smooth (scale_smooth _ _ (tower_smooth n)),
-    dd_scale (tower_smooth n)]
+lemma dsc (i : Fin 2) (f : E 2 → ℝ) :
+    D i (sc f) = fun x => (1/4 : ℝ) • D i f ((4 : ℝ) • x) := by
+  ext x
+  change fderiv ℝ ((1/16 : ℝ) • (fun y : E 2 => f ((4 : ℝ) • y))) x (Pi.single i 1) = _
+  rw [fderiv_const_smul_field, Pi.smul_apply, fderiv_comp_smul]
+  simp only [D, ContinuousLinearMap.smul_apply, smul_eq_mul]
   ring
 
-theorem tower_hess (n : ℕ) : D 0 (D 0 (tower n)) 0 = 2 * (n:ℝ) := by
-  induction n with
+lemma ddsc (i j : Fin 2) (f : E 2 → ℝ) (x : E 2) :
+    D i (D j (sc f)) x = D i (D j f) ((4 : ℝ) • x) := by
+  rw [dsc]
+  change fderiv ℝ ((1/4 : ℝ) • (fun y : E 2 => D j f ((4 : ℝ) • y))) x (Pi.single i 1) = _
+  rw [fderiv_const_smul_field, Pi.smul_apply, fderiv_comp_smul]
+  simp only [D, ContinuousLinearMap.smul_apply, smul_eq_mul]
+  ring
+
+lemma da {f g : E 2 → ℝ} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (i : Fin 2) :
+    D i (fun x => f x + g x) = fun x => D i f x + D i g x := by
+  ext x
+  simp [D, fderiv_fun_add (hf.differentiable (by simp) x) (hg.differentiable (by simp) x)]
+
+noncomputable def seq : ℕ → E 2 → ℝ
+  | 0 => fun _ => 0
+  | k+1 => fun x => h x + sc (seq k) x
+
+lemma seqs (k : ℕ) : ContDiff ℝ ∞ (seq k) := by
+  induction k with
+  | zero => exact contDiff_const
+  | succ k ih => exact hs.add (scs ih)
+
+lemma hzero {x : E 2} (hx : 2 < ‖x‖) : h x = 0 := by
+  simp [h, bump.zero_of_le_dist (by simpa [bump, dist_zero_right] using hx.le)]
+
+lemma seqzero (k : ℕ) (x : E 2) (hx : 2 < ‖x‖) : seq k x = 0 := by
+  induction k generalizing x with
+  | zero => rfl
+  | succ k ih =>
+    simp only [seq, hzero hx, zero_add, sc]
+    rw [ih _ (by rw [norm_smul]; norm_num; linarith), smul_zero]
+
+lemma seqcompact (k : ℕ) : HasCompactSupport (seq k) := by
+  apply HasCompactSupport.intro (isCompact_closedBall (0 : E 2) 2)
+  intro x hx
+  apply seqzero
+  simpa [Metric.mem_closedBall, dist_zero_right] using hx
+
+lemma seqdiagzero (k : ℕ) (i : Fin 2) {x : E 2} (hx : 2 < ‖x‖) :
+    D i (D i (seq k)) x = 0 := by
+  have he : seq k =ᶠ[𝓝 x] fun _ => 0 :=
+    (continuous_norm.continuousAt.eventually_const_lt hx).mono fun y hy => seqzero k y hy
+  rw [(dcongr (dcongr he i) i).eq_of_nhds]
+  simp [D]
+
+lemma seqdd (k : ℕ) (i j : Fin 2) (x : E 2) :
+    D i (D j (seq (k+1))) x = D i (D j h) x + D i (D j (seq k)) ((4 : ℝ) • x) := by
+  rw [seq, da hs (scs (seqs k)), da (ds hs j) (ds (scs (seqs k)) j)]
+  simp only [ddsc]
+
+lemma seqmix (k : ℕ) : D 0 (D 1 (seq k)) 0 = k := by
+  induction k with
+  | zero => simp [seq]
+  | succ k ih => rw [seqdd, smul_zero, ih, hmix, Nat.cast_succ]; ring
+
+set_option maxHeartbeats 1000000 in
+lemma bounds : ∃ K : ℝ, 1 ≤ K ∧ (∀ x, |h x| ≤ K) ∧
+    ∀ i x, |D i (D i h) x| ≤ K := by
+  have hc : HasCompactSupport h := bump.hasCompactSupport.mul_right
+  obtain ⟨A, hA⟩ := hs.continuous.bounded_above_of_compact_support hc
+  obtain ⟨B, hB⟩ := (ds (ds hs 0) 0).continuous.bounded_above_of_compact_support
+    (dcompact (dcompact hc 0) 0)
+  obtain ⟨C, hC⟩ := (ds (ds hs 1) 1).continuous.bounded_above_of_compact_support
+    (dcompact (dcompact hc 1) 1)
+  refine ⟨max 1 (max A (max B C)), le_max_left _ _, fun x => ?_, fun i x => ?_⟩
+  · exact (hA x).trans (le_max_of_le_right (le_max_left _ _))
+  · fin_cases i
+    · exact (hB x).trans (le_max_of_le_right (le_max_of_le_right (le_max_left _ _)))
+    · exact (hC x).trans (le_max_of_le_right (le_max_of_le_right (le_max_right _ _)))
+
+lemma seqbound {K : ℝ} (hK : 1 ≤ K) (hK₁ : ∀ x, |h x| ≤ K) (k : ℕ) (x : E 2) :
+    |seq k x| ≤ 2*K := by
+  induction k generalizing x with
+  | zero => simp [seq]; linarith
+  | succ k ih =>
+    rw [seq]
+    refine (abs_add_le _ _).trans ?_
+    simp only [sc, smul_eq_mul, abs_mul, abs_of_nonneg (show (0:ℝ) ≤ 1/16 by norm_num)]
+    linarith [hK₁ x, ih ((4:ℝ) • x)]
+
+lemma seqdiag {K : ℝ} (hK : 1 ≤ K) (hK₂ : ∀ i x, |D i (D i h) x| ≤ K)
+    (k : ℕ) (i : Fin 2) (x : E 2) : |D i (D i (seq k)) x| ≤ K := by
+  induction k generalizing x with
+  | zero => simp [seq]; linarith
+  | succ k ih =>
+    rw [seqdd]
+    by_cases hx : ‖x‖ < 1
+    · simpa [hdiag i hx] using ih ((4:ℝ) • x)
+    · rw [seqdiagzero k i (by rw [norm_smul]; norm_num; linarith), add_zero]
+      exact hK₂ i x
+
+lemma sb {f : E 2 → ℝ} (hf : ContDiff ℝ ∞ f) (hc : HasCompactSupport f) (a : ℝ) :
+    SmoothBounded (fun x => a + f x) := by
+  refine ⟨contDiff_const.add hf, fun j => ?_⟩
+  obtain ⟨B, hB⟩ := (hf.continuous_iteratedFDeriv (ENat.natCast_le_of_coe_top_le_withTop le_rfl j)).bounded_above_of_compact_support (hc.iteratedFDeriv j)
+  cases j with
   | zero =>
-    change D 0 (D 0 (fun _ : Plane => 0)) 0 = _
-    rw [d_const]
-    simp [D]
-  | succ n ih =>
-    have he := dd_local (seed_inner (x := 0) (by simp)) 0
-    simp only [tower, dd_add seed_smooth (scale_smooth _ _ (tower_smooth n)),
-      dd_scale (tower_smooth n), smul_zero, he, dd_q0, ih, Nat.cast_succ]
-    ring
+    refine ⟨|a| + B, fun x => ?_⟩
+    rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs]
+    exact (abs_add_le _ _).trans (add_le_add (le_refl _) (by simpa [norm_iteratedFDeriv_zero, Real.norm_eq_abs] using hB x))
+  | succ j =>
+    refine ⟨B, fun x => ?_⟩
+    have hle : ((j+1 : ℕ) : ℕ∞ω) ≤ ∞ := ENat.natCast_le_of_coe_top_le_withTop le_rfl _
+    rw [fun_iteratedFDeriv_add_apply contDiff_const.contDiffAt (hf.of_le hle).contDiffAt,
+      iteratedFDeriv_const_of_ne (by simp)]
+    simpa using hB x
 
-theorem tower_bounds : ∃ A B : ℝ, 0 ≤ A ∧ 0 ≤ B ∧ ∀ n x,
-    |tower n x| ≤ A ∧ |lap (tower n) x| ≤ B := by
-  obtain ⟨a,ha⟩ := (isCompact_closedBall (0 : Plane) 3).exists_bound_of_continuousOn
-    seed_smooth.continuous.continuousOn
-  obtain ⟨b,hb⟩ := (isCompact_closedBall (0 : Plane) 3).exists_bound_of_continuousOn
-    (lap_smooth seed_smooth).continuous.continuousOn
-  let A := max a 0
-  let B := max b 0
-  have ha0 : 0 ≤ A := le_max_right _ _
-  have hb0 : 0 ≤ B := le_max_right _ _
-  have hseed (x : Plane) : |seed x| ≤ A ∧ |lap seed x| ≤ B := by
-    by_cases hx : ‖x‖ ≤ 3
-    · have hm : x ∈ closedBall 0 3 := by simpa [mem_closedBall] using hx
-      exact ⟨(ha x hm).trans (le_max_left _ _), (hb x hm).trans (le_max_left _ _)⟩
-    simp [seed_outer (x := x) (by linarith), seed_lap_outer (x := x) (by linarith), ha0, hb0]
-  refine ⟨2*A,B,by linarith,hb0,?_⟩
-  intro n
-  induction n with
-  | zero =>
-    intro x
-    change |0| ≤ 2*A ∧ |lap (fun _ => 0) x| ≤ B
-    rw [lap_zero, abs_zero]
-    exact ⟨by linarith,hb0⟩
-  | succ n ih =>
-    intro x
-    constructor
-    · calc
-        |tower (n+1) x| ≤ |seed x| + |(1/16:ℝ)*tower n ((4:ℝ) • x)| := abs_add_le _ _
-        _ ≤ 2*A := by rw [abs_mul]; norm_num; linarith [(hseed x).1, (ih ((4:ℝ) • x)).1]
-    · rw [tower_lap_add]
-      by_cases hx : ‖x‖ < 1
-      · simpa [seed_lap_inner hx] using (ih ((4:ℝ) • x)).2
-      have he : 2 < ‖(4:ℝ) • x‖ := by rw [norm_smul]; norm_num; linarith
-      simpa [tower_lap_outer n he] using (hseed x).2
+lemma sbconst (a : ℝ) : SmoothBounded (fun _ : E 2 => a) := by
+  simpa using sb (f := fun _ => 0) contDiff_const HasCompactSupport.zero a
 
-set_option maxHeartbeats 1200000 in
-theorem disprove : ¬ (type_of% @OMA.S_mo_104624.main) := by
-  intro claim
-  obtain ⟨A,B,hA,hB,hab⟩ := tower_bounds
-  let T := 2*A+B+2
-  let M := T+B+1
-  have hM : 1 ≤ M := by dsimp [M,T]; linarith
-  choose P hP using (bounded_const (-T)).2
-  obtain ⟨C,hC⟩ := claim 2 (by decide) 1 1 M (by norm_num) (by norm_num) P
-  obtain ⟨n,hn⟩ := exists_nat_gt (|C|+1)
-  let u := fun x : Plane => A+1+tower n x
-  have hu (x : Plane) : 1 ≤ u x ∧ u x ≤ 2*A+1 := by
-    dsimp [u]
-    have h := abs_le.mp (hab n x).1
-    constructor <;> linarith
-  have huS : Smooth u := contDiff_const.add (tower_smooth n)
-  have huB : SmoothBounded u := bounded_of_flat (c := A+1) huS
-    (fun x hx => by simp [u, tower_outer n x hx.le])
-  let c := fun x : Plane => 1 - (T + lap (tower n) x) / u x
-  have hne (x : Plane) : u x ≠ 0 := by linarith [(hu x).1]
-  have hcS : Smooth c :=
-    contDiff_const.sub ((contDiff_const.add (lap_smooth (tower_smooth n))).div huS hne)
-  have hcB : SmoothBounded c := by
-    apply bounded_of_flat (c := 1-T/(A+1)) hcS
-    intro x hx
-    simp [c,u,tower_outer n x hx.le,tower_lap_outer n hx]
-  have hcneg (x : Plane) : c x ≤ 0 := by
-    have hpos : 0 < u x := by linarith [(hu x).1]
-    have hquot : 1 ≤ (T+lap (tower n) x)/u x := (le_div_iff₀ hpos).mpr (by
-      dsimp [T]; linarith [(hu x).2, (abs_le.mp (hab n x).2).1])
-    dsimp [c]; linarith
-  have hcb (x : Plane) : |c x| ≤ M := by
-    rw [abs_of_nonpos (hcneg x)]
-    have hpos : 0 < u x := by linarith [(hu x).1]
-    have hquot : (T+lap (tower n) x)/u x ≤ M :=
-      (div_le_iff₀ hpos).mpr (by
-        have ht : T+B ≤ M := by dsimp [M]; linarith
-        nlinarith [(abs_le.mp (hab n x).2).2, mul_nonneg (show 0 ≤ M by linarith)
-          (show 0 ≤ u x-1 by linarith [(hu x).1])])
-    dsimp [c]; linarith
-  have hdd (i : Fin 2) : D i (D i u) = D i (D i (tower n)) := by
-    have h : D i u = D i (tower n) := by funext x; simp [D,u,fderiv_const_add]
-    rw [h]
-  let a := fun (i j : Fin 2) (_ : Plane) => if i=j then (1:ℝ) else 0
-  let b := fun (_ : Fin 2) (_ : Plane) => (0:ℝ)
-  have hE (x ξ : Plane) : 1*(∑ i, (ξ i)^2) ≤ ∑ i, ∑ j, a i j x * ξ i * ξ j := by
-    simp [a, Fin.sum_univ_two, pow_two]
-  have hEq (x : Plane) : (∑ i, ∑ j, a i j x * D i (D j u) x) +
-      (∑ i, b i x * D i u x) + c x * u x - 1 * u x = -T := by
-    simp [a,b,Fin.sum_univ_two,hdd,c,lap]
-    field_simp [hne x]
-    <;> ring
-  have hbound := hC a b c (fun _ => -T) u (fun _ _ => bounded_const _)
-    (fun _ => bounded_const _) hcB (bounded_const _) huB
-    (fun i j x => by dsimp [a]; split <;> norm_num <;> linarith) (fun _ _ => by dsimp [b]; simpa using (by linarith : 0 ≤ M))
-    hcb hcneg hE hP hEq 0
-  have hh := hbound 0 0
-  rw [hdd, tower_hess] at hh
-  have hle := le_abs_self C
-  have hl := le_abs_self (2*(n:ℝ))
-  linarith
+end OMA.P_mo_104624
 
-end
-end OMA.X_mo_104624
+open OMA.P_mo_104624
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_104624.main) := by
-  exact OMA.X_mo_104624.disprove
-
+  intro H
+  obtain ⟨K, hK, hKh, hKd⟩ := bounds
+  let B : ℝ := 20*K
+  obtain ⟨P, hP⟩ := Classical.axiomOfChoice (sbconst (-2*B)).2
+  obtain ⟨C, hC⟩ := H 2 (by decide) 1 1 4 (by norm_num) (by norm_num) P
+  obtain ⟨k, hk⟩ := exists_nat_gt C
+  let g := seq k
+  let f : E 2 → ℝ := fun x => B + g x
+  let l : E 2 → ℝ := fun x => D 0 (D 0 g) x + D 1 (D 1 g) x
+  let d : E 2 → ℝ := fun x => (2*g x - l x) / f x
+  let c : E 2 → ℝ := fun x => -1 + d x
+  have hg := seqs k
+  have hgc := seqcompact k
+  have hf : ContDiff ℝ ∞ f := contDiff_const.add hg
+  have hl : ContDiff ℝ ∞ l := (ds (ds hg 0) 0).add (ds (ds hg 1) 1)
+  have hlc : HasCompactSupport l := (dcompact (dcompact hgc 0) 0).add (dcompact (dcompact hgc 1) 1)
+  have hgb := seqbound hK hKh k
+  have hlb (x : E 2) : |l x| ≤ 2*K :=
+    (abs_add_le _ _).trans (by linarith [seqdiag hK hKd k 0 x, seqdiag hK hKd k 1 x])
+  have hfp (x : E 2) : 0 < f x := by
+    dsimp [f, B]; linarith [(abs_le.mp (hgb x)).1]
+  have hd : ContDiff ℝ ∞ d :=
+    ((contDiff_const.mul hg).sub hl).div hf (fun x => (hfp x).ne')
+  have hdc : HasCompactSupport d := by
+    simp only [d, div_eq_mul_inv]
+    exact (hgc.mul_left.sub hlc).mul_right
+  have hdb (x : E 2) : |d x| ≤ 1 := by
+    rw [show d x = (2*g x - l x) / f x from rfl, abs_div, abs_of_pos (hfp x), div_le_one (hfp x)]
+    have hv := abs_add_le (2*g x) (-l x)
+    rw [abs_neg, ← sub_eq_add_neg] at hv
+    rw [abs_mul, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)] at hv
+    dsimp [f, B]
+    linarith [hgb x, hlb x, (abs_le.mp (hgb x)).1]
+  have hfd (i : Fin 2) : D i f = D i g := by ext x; simp [f, D]
+  specialize hC (fun i j _ => if i = j then 1 else 0) (fun _ _ => 0) c (fun _ => -2*B) f
+    (fun i j => sbconst _) (fun _ => sbconst _) (sb hd hdc (-1)) (sbconst _) (sb hg hgc B)
+    (by intro i j x; split <;> norm_num) (by simp) (by intro x; dsimp [c]; have := abs_le.mp (hdb x); rw [abs_le]; constructor <;> linarith)
+    (by intro x; dsimp [c]; exact by linarith [(abs_le.mp (hdb x)).2])
+    (by intro x ξ; simp [Fin.sum_univ_two, pow_two])
+    hP
+    (by intro x; simp [Fin.sum_univ_two, hfd, l, c, d]; field_simp [(hfp x).ne']; dsimp [f]; ring)
+    0 0 1
+  rw [hfd, seqmix, abs_of_nonneg (by positivity)] at hC
+  exact (not_lt_of_ge hC) hk
