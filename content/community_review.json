@@ -20352,6 +20352,80 @@
     "jswiergo"
    ],
    "issue": 192980
+  },
+  "mo-307561": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/307561",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192985"
+   ],
+   "reason": "Community review (issue 192985): Source: https://mathoverflow.net/questions/307561 · Lean file: `statements/mo-307561.lean` at origin/main 24fec53165 (4 Dec 2026). C is a small category (objects and morphisms both in `Type v`) that is required to be locally presentable, hence cocomplete for `Type v`-indexed colimits. By Freyd's argument such a category is a preorder, so the statement only quantifies over thin categories and excludes Set and every other genuine locally presentable category. **Suggested fix:** Take `C : Type (v+1)` with `[Category.{v} C]` and diagrams in `Cat.{v, v+1}`. Checked by reading the Lean file against the source. Prepared with AI assistance (Claude agents) and reviewed by the submitter before posting. We may have misread an intent; corrections are welcome.",
+   "reporter": "Toolbloxindex",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo"
+   ],
+   "issue": 192985
+  },
+  "mo-273981": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/273981",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192990"
+   ],
+   "reason": "Community review (issue 192990): Source: https://mathoverflow.net/questions/273981 · Lean file: `statements/mo-273981.lean` at origin/main 24fec53165 (4 Dec 2026). The source's scheme lives inside SL_r(O)_1 (det = 1 and constant term the identity), but `involutionIdeal` only imposes ᵗM(−X)M(X) = 1. For r = N = 1, M = a + bX gives the ideal (a² − 1, b²), whose quotient is not reduced, so `main` is false for a reason outside the question (in the source, det = 1 forces b = 0 there). **Suggested fix:** Add the equations det M = 1 and M(0) = I (or parametrize M = I + X·M′). Checked by reading the Lean file against the source. Prepared with AI assistance (Claude agents) and reviewed by the submitter before posting. We may have misread an intent; corrections are welcome.",
+   "reporter": "Toolbloxindex",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo"
+   ],
+   "issue": 192990
+  },
+  "mo-309455": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/309455",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193063"
+   ],
+   "reason": "Community review (issue 193063): After Remling pointed out the trivial example, the asker ruled out atomic measures and discrete spaces. The formal statement has no such condition, and the accepted proof uses exactly an atomic measure on a discrete set. Source (lefttosolve.com/p/mo-309455, https://mathoverflow.net/questions/309455), question body and comments: Are there examples of metric measure spaces with relatively compact subsets for which $I$ isnt finite? Christian Remling: $X=\\{ x\\}$ gives such examples. BigM: Let's rule that out. Id rather to find counterexamples for non atomic measures and also none discrete . BigM: [...] As C. Remling pointed out atomic measures and discrete spaces give cheap counterexamples `statements/mo-309455.lean`: [code] What is wrong: - `main` asks only for some doubling metric measure space with infinite I. It has no non-atomic or non-discrete condition. - The accepted proof uses a weighted sum of Dirac measures on a countable discrete set. That is the atomic, discrete regime the asker explicitly excluded as a cheap counterexample. - The question the asker actually leaves open, an example with a non-atomic measure on a non-discrete space, is not formalized. Recording mo-309455 as…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193063
+  },
+  "mo-379540": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/379540",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193106"
+   ],
+   "reason": "Community review (issue 193106): The formal statement restates the two equivalences the asker gives as known background. The question asks for a refined Fourier criterion for uniform integrability alone, without a.e. convergence. Source (lefttosolve.com/p/mo-379540, https://mathoverflow.net/questions/379540), question body: Now, let's assume furthermore that the sequence $(f_n)_n$ converges a.e. (to $0$, w.l.o.g.). In that case, compactness for $(f_n)_n$ is equivalent to its $L^2$-uniform integrability (that is : uniform integrability of $(f_n^2)_n$). Is there any (refined) criteria on the Fourier coefficients in this situation ? is it possible to quantify the uniform integrability of a bounded sequence $(f_n)_n$ of integrable functions in term of Fourier coefficients ? Comment by the asker: Ayman Moussa: [...] What bothers me with the condition you state is that it contains both uniform integrability and a.e. convergence. But say you have only uniform integrability for a bounded sequence of integrable functions : how do you see this on the coefficients ? `statements/mo-379540.lean`: [code] What is wrong: - `main` states (1) precompactness iff uniform decay of Fourier tails, and (2) under a.e. convergence, uniform…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 193106
+  },
+  "mo-162578": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/162578",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193232"
+   ],
+   "reason": "Community review (issue 193232): The question asks what limits the category of smooth manifolds has in general. None of the conjuncts of `main` addresses that. Source (lefttosolve.com/p/mo-162578, https://mathoverflow.net/questions/162578), question body: The category of smooth manifolds does not have all finite limits. What is the most general thing we can say about what limits it does have, and what is the best reference for such limits? `statements/mo-162578.lean`: [code] What is wrong: - Conjunct 1 is one missing equalizer (xy = 0 in the plane). The asker's first sentence already says not all finite limits exist. - Conjunct 2 is two trivial facts about x². - Conjunct 3 (a limit exists iff the cone presheaf is representable) holds in every category, so it says nothing about manifolds. - The asked characterization of which limits exist is not formalized. Recording mo-162578 as solved overstates what was shown. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193232
   }
  },
  "known": {
@@ -39388,6 +39462,314 @@
     "jswiergo"
    ],
    "issue": 192935
+  },
+  "mo-346865": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/346865",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192984"
+   ],
+   "reason": "Community review (issue 192984): `main` says every real function is Lipschitz on some infinite set that contains one of its accumulation points. A question comment already answers yes, for the same Lipschitz definition, and links a paper that proves a stronger result. Source (lefttosolve.com/p/mo-346865, https://mathoverflow.net/questions/346865), question body: Does any real function have a Lipschitzian restriction on $D$, where $D$ is an infinite subset of $\\Bbb R$ with an accumulation point? Comment: Ashutosh: What do you mean by \"Lipschitzian restriction\" on $D$? Do you mean that there is a constant $C$ such that for every $x, y \\in D$, $|f(x) - f(y)| \\leq C |x - y|$? Then the answer is yes (by Denjoy-Young-Saks theorem) and, in fact, much stronger results hold. See for example, webhome.auburn.edu/~brownj4/tatras.pdf `statements/mo-346865.lean`: [code] What is wrong: - The linked paper (J. B. Brown, webhome.auburn.edu/~brownj4/tatras.pdf) proves, in Corollary 2, that for an arbitrary f on a set of positive outer measure there is a bilaterally dense-in-itself set Q on which f agrees with some C¹ function g. - A convergent sequence in Q together with its limit in Q is then exactly a set D as in `main`: infinite,…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192984
+  },
+  "oeis-a333094": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/192991"
+   ],
+   "reason": "Community review (issue 192991): **Finding, in detail.** The statement faithfully formalises Peter Bala's supercongruence conjecture for A333094, which is the case m = 2 of the family c(x)^(m*n), and the proof here looks sound. But the conjecture for every integer m, which contains this case, had already been proved in Lean in Epoch AI's OEIS OPEN benchmark. Tom Adamczewski's paper arXiv:2608.11941 (v2, 13 Aug 2026) lists it as \"Proved\", and on 18 Aug 2026 Michael De Vlieger added a pointer to that paper to the sibling entry A333096. Both dates are more than three months before the merge. I am confident about the earlier result and its date. Getting m = 2 from the general statement takes a few lines (see Checks). This is the same situation as the sister problem oeis-a333095 (m = 3). **Pull request.** #121127 (simondev-yt-bot, merged 2026-12-01T22:09:15Z). The statement was added in commit e7ef14234c by Sudharsan Rajendiran on 2026-11-29. **Source.** OEIS A333094 (Peter Bala, Mar 15 2020), \"a(n) is the n-th order Taylor polynomial (centered at 0) of c(x)^(2*n) evaluated at x = 1, where c(x) = (1 - sqrt(1 - 4*x))/(2*x) is the o.g.f. of the Catalan numbers A000108.\", offset 0. The conjecture line (Peter Bala, Mar 15…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192991
+  },
+  "mo-432533": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/432533",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193005"
+   ],
+   "reason": "Community review (issue 193005): `main` shows the two matroids have different ranks, so they are not isomorphic. The question comments already say this, with a counterexample and the two ranks. Source (lefttosolve.com/p/mo-432533, https://mathoverflow.net/questions/432533), question body: Is $D_d \\mathbb{B}(V)$ isomorphic to $\\mathrm{Pl}(V,d)$? Comments: Fedor Petrov: (if so, then this seems to be not true for three 2-dimensional coordinate subspaces in $\\mathbb{R}^3$) Richard Stanley: @FedorPetrov: yes, in fact in general $\\mathrm{Pl}(V,d)$ has full rank, i.e., ${n\\choose d}$, while $D_d\\mathbb{B}(V)$ has rank $n-d$. `statements/mo-432533.lean`: [code] What is wrong: - `main` is the rank comparison in Stanley's comment: full rank C(n,d) for the Plücker matroid against a small rank for the Dilworth truncation. Petrov's comment gives an explicit counterexample. - Each rank claim is one line from the definitions on the page: coordinate subspaces give the standard basis of Λ^d, and Stanley's own definition with k = |S| gives |S| + d - 1 ≤ n. - Recording mo-432533 as solved credits a result that was already on the page. The page's actual follow-up (flats, characteristic polynomial of Pl(V,d)) is not formalized. Found…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193005
+  },
+  "mo-93091": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/93091,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193006"
+   ],
+   "reason": "Community review (issue 193006): `statements/mo-93091.lean` states that the groups T*(n+1, ℝ) of upper triangular matrices with positive diagonal, and their subgroup with last diagonal entry 1, embed admissibly: `EmbedsAdmissibly (n + 1) {A | PositiveUpper A ∧ A (Fin.last n) (Fin.last n) = 1}` and `EmbedsAdmissibly (n + 1) {A | PositiveUpper A}`. The answer on the page (https://mathoverflow.net/questions/93091, answer 102889, posted 2012-07-22) answers this: \"Yes.\" It embeds UT(n, ℝ) in UT(k+1, ℝ) \"so that each element of the image is admissible\", writes T*(n, ℝ) ≅ D*(n, ℝ) ⋉ UT(n, ℝ), and extends the embedding to diagonal matrices through a block map involving log(d). This gives \"an embedding $\\iota=\\bar{\\varphi}$ of $T^*(n,\\mathbb{R})$ in $T^*(k+n+1,\\mathbb{R})$\". It also notes that \"the image of $\\bar{\\varphi}(d)$ is not diagonalisable (for non-identity diagonal $d$): this sidesteps the misgivings expressed in the edit\". The compatibility check is only sketched (\"I won't present this here\"). A 2020 edit points to a preprint with the details. Statement and proof were sent together in PR #155888, opened 2026-11-30. Known since 2012 (details in the 2020 preprint), not new. _AI-assisted review (Claude); the quoted…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193006
+  },
+  "mo-289016": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/289016",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193042"
+   ],
+   "reason": "Community review (issue 193042): `main` is the negative answer to the first question. A question comment already gave this answer, with the reason and the same scalar counterexample. The statement's own docstring says so. Source (lefttosolve.com/p/mo-289016, https://mathoverflow.net/questions/289016), question body: Question: Is ${\\rm C}^{\\star}(Y)$ always the Toeplitz algebra? Comments: user85913: Those relations have finite-dimensional representations, so the answer to the first question is \"no\". user85913: [...] For an extreme example, take $H=\\mathbb C$, $p=1$ and $y=\\sqrt{2}$. `statements/mo-289016.lean`, docstring: No. On 2017-12-22 user85913 gave the finite-dimensional obstruction and the scalar example on the one-dimensional complex Hilbert space. Only the Lean formalization is this submission's own. What is wrong: - The accepted disproof takes H = ℂ, p = 1 and a scalar Y with |Y|² = 2, and argues that C*(Y) is finite-dimensional while the Toeplitz algebra is not. That is the comment's example and reason. - The second question (is C*(Y) of type I?) is left out, as the docstring says. - Recording mo-289016 as solved credits a result that was already on the page. Found by an AI reviewer quorum and filed auto…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193042
+  },
+  "mo-235691": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/235691",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193053"
+   ],
+   "reason": "Community review (issue 193053): `main` says deg A_j ≤ jm for all n, m, j. darij grinberg's comments give a complete proof of this, and the asker accepted it. Source (lefttosolve.com/p/mo-235691, https://mathoverflow.net/questions/235691), question body: Is it always true that the degree of $A_j$ is at most $jm$ ? Comments: darij grinberg: [...] Your question follows from my claim when we set $d = m$ and $k = n-m$ and set all $x_i$ with $i n$ to zero. darij grinberg: [...] Each of these $\\nu$ has their first entry $\\leq e$ (since the first entry of $\\lambda$ is $e$), and thus the corresponding $\\nu^t$ have length $\\leq e$, and we are done. js21: This is wonderful ! Thank you. If you put your comments into an answer, I will accept it. `statements/mo-235691.lean`: [code] What is wrong: - The comments prove the exact claim for all n, m, j: Newton's formulas reduce to p_j, which is the monomial symmetric function m_λ with λ = (jm)^(n-m), then the dominance triangularity of the m-to-e transition matrix gives the degree bound. - The extra uniqueness in `main` is the standard uniqueness in the fundamental theorem, which the question body already states. - Recording mo-235691 as solved credits a result that was already on…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193053
+  },
+  "mo-345080": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/345080",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193070"
+   ],
+   "reason": "Community review (issue 193070): `main` is the bound C(2k,k)·d^k ≤ (4d)^k. A question comment already gives this bound with its labelling argument, and the asker accepted it. Source (lefttosolve.com/p/mo-345080, https://mathoverflow.net/questions/345080), question body: How many tree walks of length $2 k$ and maximal degree $\\leq d$ are there? Is it $\\leq (C \\max(d, \\log k))^{k}$ or thereabouts? Comments: Gerhard Paseman: There is a labelling of a walk which gives a rough upper bound of (4d)^k, or more precisely (kth central binomial coefficient)times d^k, by labelling each step away from the origin with a positive integer at most d. H A Helfgott: You are obviously right about the upper bound of $\\binom{2k}{k} d^k$. `statements/mo-345080.lean`: [code] What is wrong: - `main` states exactly Paseman's bound, with C = 4, in the same generality. The asker conceded it in the comments. - What the asker still finds open is a more precise count, which is not formalized. - Recording mo-345080 as solved credits a result that was already on the page. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "jswiergo"
+   ],
+   "issue": 193070
+  },
+  "mo-301135": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/301135",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193079"
+   ],
+   "reason": "Community review (issue 193079): `main` is the sharp bound E[S] ≤ n·C(2n,n)/4^n, attained by the symmetric {0,1} law. Each part is already on the page with an argument. Source (lefttosolve.com/p/mo-301135, https://mathoverflow.net/questions/301135), question body: What is the upper bound of $\\mathbb{E}[S]$? Answer 301208 (fedja), and comments under it: It is, indeed, true (and trivial) that the worst distribution is concentrated at the endpoints. esg: Note finally that for the symmetric endpoint distribution $\\mathbb{E}(S)=n{2n \\choose n}2^{-2n}$ (so that the least upper bound can be given explicitly). Answer 301497 (Iosif Pinelis): So, the $\\sup$ in (*) is attained at $p=\\tfrac12$. `statements/mo-301135.lean`: [code] What is wrong: - Reduction to {0,1}-valued laws is in answer 301208 (and Pinelis's convexity argument). That p = 1/2 is the worst case is answer 301497. The exact value n·C(2n,n)/4^n is esg's comment. - The third conjunct (uniform below Bernoulli(1/2) for n = 1) is a one-line computation. - Recording mo-301135 as solved credits a result that was already on the page. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing.…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193079
+  },
+  "mo-402314": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/402314",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193139"
+   ],
+   "reason": "Community review (issue 193139): The question asks under what conditions Ky Fan's inequality extends to kernel operators. A question comment already answers: for compact self-adjoint operators, by the Ky Fan maximum principle. That is what `main` formalizes. Source (lefttosolve.com/p/mo-402314, https://mathoverflow.net/questions/402314), question body: I feel that Ky Fan's inequality should apply directly to kernel operators as well, i.e. considering $k_1(\\cdot, \\cdot), k_2(\\cdot, \\cdot)$ as before, under what conditions can we say Comments: Giorgio Metafune: If you use that $\\sum_{i=1}^k \\lambda_i(A)= \\max \\sum_{i=1}^k (Ax_i,x_i)$, where the maximum is taken over all orthonormnal sets $\\{x_1, \\dots,x_k\\}$, then the inequalities hold whenever $A,B$ are compact self-adjoint operators in a Hilbert space. Giorgio Metafune: Yes, certainly. Assume that the formula with \"max\" holds. Then apply it to $A+B$ and estimate the max for $A+B$ with the sum of the maxima. You find the formula with max in the original paper by Ky-Fan (On inequalities by Weyl, I) for matrices, but the same fomula holds for compact self-adjoint operators, using the spectral theorem to diagonalyse. `statements/mo-402314.lean`: [code] What is wrong:…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193139
+  },
+  "oeis-a271227": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/193141"
+   ],
+   "reason": "Community review (issue 193141): **Finding, in detail.** The statement is faithful and the proof is correct as far as I can read it, but the result is a special case of a classical theorem on the curves y^2 = x^3 + k (credited to Gauss). For p ≡ 1 (mod 3), p = a^2 + 3b^2, that theorem gives the trace of Frobenius as one of ±2a, ±a ± 3b, and `main` follows in three lines of algebra. The theorem is stated with a theorem number and a proof (or proof reference) in at least three papers dated before Wolfdieter Lang's 2016 conjecture or before the merge; I opened all three. I am confident about the mathematics; the one caveat is that the fullest proof I could open (Appendix A of arXiv:1212.1983) cites Berndt–Evans–Williams for the final Jacobi-sum evaluation instead of proving it. **Pull request.** #113178 (7fff-zip, merged 2026-12-01T19:41:32Z). The statement was added in commit 1d41efb03d (Sudharsan Rajendiran, 2026-11-29). **Source.** OEIS A271227 (Wolfdieter Lang, Apr 21 2016), \"Number of solutions to y^2 == x^3 + 17 (mod p) as p runs through the primes.\", offset 1. The formula section reads: Conjecture [WL]: If prime(n) = 1 (mod 3), i.e., prime(n) = A002476(m), then a(n) = prime(n) + or -sqrt(4*prime(n) - 3*q(m)^2)…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193141
+  },
+  "mo-92710": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/92710",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193147"
+   ],
+   "reason": "Community review (issue 193147): `main` is the asker's conjectured power-sum criterion, with \"irregular\" defined by Kummer's Bernoulli criterion. A question comment already points out that this is equivalent to Kummer's criterion via Faulhaber's formula, and the asker agreed. Source (lefttosolve.com/p/mo-92710, https://mathoverflow.net/questions/92710), question body: Are there any definitions for (ir)regular primes which do not use class number divisibility or Bernoulli numbers? Comments: Chris Wuthrich: It seems to me that, using the summation formula for consecutive powers (Faulhaber's formula), your \"conjectured example\" is equivalent to the definition of the divisibility of Bernoulli numbers. I would not call this a new definition. Kieren MacMillan: Your comment is true unless my conjecture can be proven with other [non-Bernoulli-number] means. `statements/mo-92710.lean`: [code] What is wrong: - By Faulhaber's formula, the sum of j^n for j ≤ p is p·B_n mod p², so the power-sum condition is Kummer's criterion. Wuthrich's comment says this, and the asker accepted it. - The open ask is a characterization that does not go through Bernoulli numbers. `main` defines irregularity by Bernoulli numbers, so it cannot an…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193147
+  },
+  "oeis-a272203": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/193152"
+   ],
+   "reason": "Community review (issue 193152): **Finding, in detail.** The statement is faithful and the proof is correct as far as I can read it, but the result is the case k = −1 of a classical theorem on y^2 = x^3 + k (credited to Gauss). Since −1 = (−1)^3 is a cube, that theorem gives a_p = ±2a for p = a^2 + 3b^2, which is exactly 4p − d^2 = 12B^2. The theorem is stated with a theorem number, with a proof or a proof reference, in papers I opened that are dated 2009, 2012/2016 and 2021. I am confident about the mathematics; the caveat is that the fullest proof I opened (Appendix A of arXiv:1212.1983) cites Berndt–Evans–Williams for the final Jacobi-sum evaluation instead of proving it. **Pull request.** #110219 (rterzini, merged 2026-11-30T23:51:11Z). The statement was added in commit ca77e72c0d (Sudharsan Rajendiran, 2026-11-29). **Source.** OEIS A272203 (Wolfdieter Lang, May 05 2016), \"P-defects p - N(p) of the congruence y^2 == x^3 - 1 (mod p) for primes p, where N(p) is the number of solutions given by A272202(n).\", offset 1. The comment reads: If prime(n) == 1 (mod 3) = A002476(m) (for a unique m = m(n)) then prime(n) = A(m)^2 + 3*B(m)^2 with A(m) = A001479(m+1) and B(m) = A001480(m+1), m = 1. In this case (4*prime(n) -…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193152
+  },
+  "mo-362873": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/362873",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193161"
+   ],
+   "reason": "Community review (issue 193161): `main` is the characterization \"n = a³ + b³ + c³ - 3abc for some integers iff n ≢ 3, 6 mod 9\". This is Putnam 2019 A1. A question comment points to the published solution, and the asker thanked for it. Source (lefttosolve.com/p/mo-362873, https://mathoverflow.net/questions/362873), question body: Is there anything known how to find integer solutions to $$n=a^3+b^3+c^3-3abc = (a+b+c)(a^2+b^2+c^2-ab-ac-bc)$$ where $n$ is a natural number $\\neq 3,6 \\mod 9$ and $a,b,c \\in \\mathbb{Z}$? Comments: Noam D. Elkies: If you just want to find one representation for each $n \\not\\equiv \\pm 3 \\bmod 9$, see the solution of problem A1 in the most recent (2019) Putnam exam. kskedlaya.org/putnam-archive/2019s.pdf Gerry Myerson: Another link to solutions of 2019 Putnam A1: maa.org/sites/default/files/pdf/Putnam/2019/Putsol2019A.pdf user6671: Thanks @NoamD.Elkies for the link. `statements/mo-362873.lean`: [code] What is wrong: - The linked Kedlaya-Ng solution of Putnam 2019 A1 proves both directions, with the same witnesses as the statement's docstring: (k, k, k+1), (k, k+1, k+1) and (k-1, k, k+1). - Passing from nonnegative n to all integers is the symmetry (a, b, c) ↦ (-a, -b, -c). - Recording mo-362…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193161
+  },
+  "mo-369165": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/369165",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193180"
+   ],
+   "reason": "Community review (issue 193180): `main` answers the second question negatively with a functional that vanishes on L²(ℝ) but not on L²(𝕋). A question comment already gives this answer and the argument, and the asker agreed. Source (lefttosolve.com/p/mo-369165, https://mathoverflow.net/questions/369165), question body: Can we reach any linear functionals over $L^2(\\mathbb{R}) \\oplus L^2(\\mathbb{T})$ by doing so? Comments: Christian Remling: @Goulifet: Thanks for clarifying. You can certainly not get all functionals $F$ on $L^2(\\mathbb R)\\oplus L^2(\\mathbb T)$ in this way because $g$ is already determined by $F$ restricted to the first summand. Goulifet: @ChristianRemling I completely agree and this is part of the problem. `statements/mo-369165.lean`: [code] What is wrong: - Remling's argument is that g is fixed by the restriction to L²(ℝ). So a functional that is zero on L²(ℝ) forces g = 0 and cannot be nonzero on L²(𝕋). That is exactly `main`. - The accepted proof uses the same argument: f₂ = 0 gives g = 0 a.e., then f₂ = 1 gives a contradiction. - The first question (identify the space X) is left out, as the docstring says. Recording mo-369165 as solved credits a result that was already on the page. Found by an AI…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193180
+  },
+  "mo-418065": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/418065",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193219"
+   ],
+   "reason": "Community review (issue 193219): `main` is YCor's construction from the question comments: intersect all subgroups of bounded index, for any finitely generated residually finite group. YCor gave it with the finite-index argument. The asker then said he wanted something else, a construction via the central series. Source (lefttosolve.com/p/mo-418065, https://mathoverflow.net/questions/418065), comments: YCor: What do you mean by explicit? If $G$ is any finitely generated residually finite group, define $G_n$ as the intersection of all subgroups of index $\\le n$. Then $G_n$ is normal (indeed characteristic) of finite index, $G=G_1\\ge G_2\\ge \\dots $ is a descending sequence with trivial intersection. xiaoyang chen: What I mean is that an construction of such nested sequence via its central series of a nilpotent group YCor: Because in every finitely generated group the number of subgroups of given finite index is finite. So $G_n$ has finite index. `statements/mo-418065.lean`, docstring and `main`: An explicit descending chain for a finitely generated residually finite group, hence for a finitely generated nilpotent group by residual finiteness. At stage n intersect the kernels of all actions on fewer than n points. [c…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193219
+  },
+  "mo-223219": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/223219",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193245"
+   ],
+   "reason": "Community review (issue 193245): `main` says the proposed equality of essential spectra fails. The first comment on the question already refutes it with an explicit family of operators. Source (lefttosolve.com/p/mo-223219, https://mathoverflow.net/questions/223219), question body: A more concrete example of questions, I am interested in, is the following: If $\\sigma_{ess}(J(t))=[a(t),b(t)]$ for $\\forall t\\in[0,1]$, is then true that $$\\sigma_{ess}(I(J))=[\\inf_{t\\in[0,1]}a(t),\\sup_{t\\in[0,1]}b(t)],$$ as one could expect \"by integration\"? Comment: Denis Serre: The equality is certainly false. Take $J$ such that $J(1-t)=-J(t)$, then $I(J)=0_{\\mathcal H}$ and the essential spectrum is $\\{0\\}$. Only the inclusion could make sense. `statements/mo-223219.lean`, docstring and `main`: The answer is no. [code] What is wrong: - Serre's antisymmetric family refutes the equality: I(J) = 0, so its essential spectrum is {0}. For example J(t) = (1 - 2t)A with A self-adjoint and σ_ess(A) an interval meets the hypotheses. - The accepted disproof uses the same kind of family, a scalar multiple of the identity J(t) = t·1. - Recording mo-223219 as solved credits a result that was already on the page. Found by an AI reviewer quorum and…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193245
+  },
+  "mo-486866": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/486866,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193256"
+   ],
+   "reason": "Community review (issue 193256): `statements/mo-486866.lean` states that cancellation fails for unary algebras. There are maps f, g : Bool → Bool with (f × g) ≅ (g × g) as unary algebras but f ≇ g: [code] The answer on the page (https://mathoverflow.net/questions/486866, answer 486919, posted 2025-01-31) gives exactly this counterexample: \"Let $A=\\langle \\{0,1\\}; f^A(x)\\rangle$ and $B=\\langle \\{0,1\\}; f^B(x)\\rangle$ each be $2$-element sets equipped with a single unary operation. Assume that $f^A(x)$ is the identity permutation of $\\{0,1\\}$ and assume that $f^B(x)$ is the non-identity permutation of $\\{0,1\\}$. Then $A\\times B \\cong B\\times B$, but $A\\not\\cong B$, so the final $B$ cannot be cancelled.\" In the formal statement this is f = id and g = not on Bool. Statement and proof were sent together in PR #156594, opened 2026-11-30. Known since 2025, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193256
+  },
+  "mo-161217": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/161217",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193258"
+   ],
+   "reason": "Community review (issue 193258): `main` gives a smooth f whose Gauss-Laguerre quadrature error does not tend to 0. A question comment already constructs such an f, and the asker accepted it. Source (lefttosolve.com/p/mo-161217, https://mathoverflow.net/questions/161217), question body: Is there function $f$ that is smooth in $(0,\\infty)$, such that the the approximation error $E_n(f)$ does not go to zero as $n\\to \\infty$? Comments: Douglas Zare: I didn't suggest that $f$ should depend on $n$. I meant that you can easily construct $f$ by placing infinitely many bumps, one at the largest root of the $n$th polynomial, so that the $n$th degree Gauss-Laguerre quadrature estimate is off by $1$, for example. Since the largest roots have no limit point you can put a smooth bump there to adjust the $n$th degree estimate arbitrarily without affecting lower estimates. gondolier: @DouglasZare I see now. Thanksa lot. `statements/mo-161217.lean`: [code] What is wrong: - Zare's construction (smooth bumps at the largest Laguerre roots, which increase without a limit point, each making the n-th estimate off by 1) gives the existence claim. Narrow nonnegative bumps also meet the extra conditions in `main` (nonnegative, integrable a…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193258
+  },
+  "mo-395569": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/395569",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193264"
+   ],
+   "reason": "Community review (issue 193264): `main` gives a bounded open Ω where H¹₀ embeds compactly in L² but H¹ does not. A question comment already gives this example, with a reference, and the asker accepted it. Source (lefttosolve.com/p/mo-395569, https://mathoverflow.net/questions/395569), question body: My question is now, whether structures $X$ are known such that the embedding of $H^1_0(X)$ in $L^2(X)$ is compact but that of $H^1(X)$ is not. Comments: Hannes: In fact, digging in Adams/Fournier, there is an example in section 6.35 for the desired situation: $\\Omega$ is the countable union of disjoint balls $B_j$ and $u_j(x) = \\chi_{\\overline{B_j}}(x) |B_j|^{-1/2}$ is claimed to be bounded in $H^1(\\Omega)$ but not precompact in $L^2(\\Omega)$. Delio Mugnolo: Thanks @Hannes! Indeed, I also found some examples (with $\\Omega\\subset \\mathbb R^2$) in math.caltech.edu/SimonPapers/212.pdf `statements/mo-395569.lean`: [code] What is wrong: - Hannes's example is a bounded disjoint union of balls. The normalized indicators have zero derivative and are orthonormal in L², so the H¹ unit ball is not precompact. H¹₀ of a bounded open set embeds compactly (Rellich). - In one dimension the balls are intervals, which is exactly the Ω i…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "jswiergo"
+   ],
+   "issue": 193264
+  },
+  "mo-136717": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/136717,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193268"
+   ],
+   "reason": "Community review (issue 193268): `statements/mo-136717.lean` states that the largest uniform constant A in A·Σ|c_k| ≤ ∫_{−Ω}^{Ω} |Σ c_k e^{2πi t_k f}| df, over δ-separated frequencies t, is 0. In other words, no positive ℓ¹ → L¹ lower bound holds: [code] The answer on the page (https://mathoverflow.net/questions/136717, answer 137784, posted 2013-07-25) states exactly this: \"the inequality you want is impossible, which is easily seen by considering the case of a Dirichlet kernel. ... Clearly, the left hand side of your proposed inequality is non-negative, so the result is trivial with $A=0$.\" So A = 0 works, and no A 0 does. Answer 137763 (same day) also explains that no such ℓ¹–L¹ bound holds. Statement and proof were sent together in PR #156689, opened 2026-11-30. Known since 2013, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193268
+  },
+  "mo-287713": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/287713",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193337"
+   ],
+   "reason": "Community review (issue 193337): `main` says a squarefree polynomial in k[x][y] stays squarefree in k[[x]][y], for every field k. A question comment already proves exactly this, in every characteristic, long before the proof. Source (lefttosolve.com/p/mo-287713, https://mathoverflow.net/questions/287713), question body: Is it possible for $f\\in k[x,y]$ to be square-free in $k[x,y]$ but not in $k[[x]][y]$? Comments: nfdc23: No. The map ${\\rm{Spec}}(k[\\![x]\\!])\\to {\\rm{Spec}}(k[x])$ is a regular morphism of noetherian schemes [...] Thus, if $k[x,y]/(f)$ is reduced then so is $k[\\![x]\\!][y]/(f)$, so $f$ is squarefree in the UFD $k[\\![x]\\!][y]$ (i.e., no repeated irreducible factors). R. van Dobben de Bruyn: But @nfdc23's argument is much nicer than mine, and works in all characteristics. Answer 287898: Since a complete answer has already been given in the comments, a complete answer here is superfluous. `statements/mo-287713.lean`: [code] What is wrong: - `main` is the same implication, for every field k and every f, that nfdc23's comment proves (regularity of k[x] → k[[x]], base change, reducedness). - Another commenter confirms it works in all characteristics, and the only answer says the comments already give a co…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193337
+  },
+  "mo-116940": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/116940",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193347"
+   ],
+   "reason": "Community review (issue 193347): `main` says the Jacobian determinant is nonzero under the question's hypotheses over ℂ. A question comment already proves this over every field of characteristic 0, and the asker accepted it. Source (lefttosolve.com/p/mo-116940, https://mathoverflow.net/questions/116940), question body: Suppose further that the radical of the ideal $(f_1,\\dots f_n)$ is the maximal ideal. Does this imply that the Jacobian determinant Comments: user29720: The answer is affirmative over any field $k$ of characteristic 0. Indeed, let $f:k[\\![y]\\!] \\rightarrow k[\\![x]\\!]$ be the local $k$-algebra map defined by $y_i \\mapsto f_i$, so by hypothesis the special fiber is $k$-finite. [...] Thus, $J_f \\ne 0$. Nico Bellic: The proof using completion seems to make sense. Thank you! `statements/mo-116940.lean`: [code] What is wrong: - `main` has the same hypotheses (zero constant terms, radical equal to the maximal ideal) and the same conclusion as user29720's comment, which proves it over any characteristic-0 field, ℂ included (module-finiteness plus generic étaleness). - A later objection in the thread (Michael Renardy) is answered there, and the asker accepted the proof. - Recording mo-116940 as solved (#1703…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "scott-cmd11"
+   ],
+   "issue": 193347
   }
  },
  "checked": {
@@ -42311,6 +42693,34 @@
     "jswiergo"
    ],
    "issue": 192931
+  },
+  "mo-359928": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185498"
+   ],
+   "reason": "Community review (issue 185498): **Pull request.** #74434 (DanielZagaynov, \"Agent: claude-code, Model: claude-fable-5-2\", opened 2026-11-29T08:18:39Z, merged 13:22:05Z). The statement is from #72736 (another account, opened 07:46:29Z, merged 12:28:26Z). **Source.** MathOverflow 359928 (2020-05-10, 0 answers). A partition 𝔓 of V is splitting if \"for all $e\\in E$ and $P \\in {\\frak P}$ we have $|e \\cap P| = 1$\"; a hypergraph with one is partite. \"Question. If $H=(V,E)$ is a hypergraph with $\\bigcup E = V$, is there $E_1\\subseteq E$ such that $H|_{E_1}$ is partite, but whenever we have $E_2\\subseteq E$ with $E_1\\subseteq E_2$ and $E_1\\neq E_2$, then $H|_{E_2}$ is no longer partite?\" The asker notes that Zorn's lemma fails because unions of chains need not stay partite. W. T. Gowers' comment and the reply (2020-05-12) only clarify the question. **Statement.** `IsPartition X 𝔓 := X.Nonempty ∧ ⋃₀ 𝔓 = X ∧ (pairwise disjoint)`, following the question's definition, which requires X ≠ ∅. `IsPartite E₁ := ∃ 𝔓, IsPartition (⋃₀ E₁) 𝔓 ∧ ∀ e ∈ E₁, ∀ P ∈ 𝔓, ∃ x, e ∩ P = {x}`. `main : ∀ (V : Type) (E : Set (Set V)), Nonempty V → ⋃₀ E = Set.univ → ∃ E₁ ⊆ E, IsPartite E₁ ∧ ∀ E₂ ⊆ E, E₁ ⊂ E₂ → ¬ IsPartite E₂`. This is faithful. The co…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 185498
+  },
+  "oeis-a387232": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/193047"
+   ],
+   "reason": "Community review (issue 193047): **Finding, in detail.** The statement defines the lexicographically earliest infinite valid sequence as a true lexicographic minimum over all infinite valid sequences, as the entry's name requires. It asserts that this minimum exists and that every positive integer occurs in it. The proof is short and complete: a missing value m0 would let one build a valid sequence that beats a at the first term reaching a large prime. I re-derived it and found no earlier proof. I am confident. **Pull request.** #49469 (fundedkaizen, merged 2026-11-29 02:00:26 UTC). The statement was added by the same contributor in commit 0eeb053460 (2026-11-28). **Source.** OEIS A387232 (Scott R. Shannon, Aug 23 2025), \"Lexicographically earliest infinite sequence of distinct positive numbers such that a(2*n) a(2*n-1) and a(2*n) a(2*n+1) and all neighboring terms are coprime.\", offset 1. The comment, unsigned and so by the entry's author: The sequence is conjectured to be a permutation of the positive integers. **Statement.** [code] The index is shifted by one: the OEIS peak a(2n) (n = 1) is the 0-indexed term at 2i+1, compared with its neighbours at 2i and 2i+2. That matches the name exactly, and \"distinct posi…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193047
   }
  }
 }
