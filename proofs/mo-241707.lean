@@ -1,78 +1,70 @@
 import OMAStatements.S_mo_241707
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 
-namespace OMA.S_mo_241707_aux
-
-private lemma norm_iterate_le {K : Type*} [NontriviallyNormedField K]
-    {M : Type*} [NormedAddCommGroup M] [NormedSpace K M]
-    (V : M →L[K] M) (hV : ‖V‖ ≤ 1) (x : M) (n : ℕ) :
-    ‖V^[n] x‖ ≤ ‖x‖ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    exact (V.le_opNorm _).trans ((mul_le_of_le_one_left (norm_nonneg _) hV).trans ih)
-
-end OMA.S_mo_241707_aux
+open OMA.S_mo_241707
+open Function
 
 theorem OMA.solution : type_of% @OMA.S_mo_241707.main := by
   intro K _ M _ _ _ U V hUV hV
+  have contract (x : M) : ‖V x‖ ≤ ‖x‖ := by
+    simpa only [one_mul] using V.le_of_opNorm_le_of_le hV (le_rfl : ‖x‖ ≤ ‖x‖)
   refine ⟨?_, ?_⟩
-  · intro g μ hg hUg hμ
-    refine ⟨?_, ?_⟩
-    · intro hzero
-      have hg_eq : g = μ • V g := sub_eq_zero.mp hzero
-      have hle : ‖g‖ ≤ ‖μ‖ * ‖g‖ := by
-        calc ‖g‖ = ‖μ • V g‖ := congrArg norm hg_eq
-          _ = ‖μ‖ * ‖V g‖ := norm_smul μ (V g)
-          _ ≤ ‖μ‖ * ‖g‖ :=
-            mul_le_mul_of_nonneg_left
-              ((V.le_opNorm g).trans (mul_le_of_le_one_left (norm_nonneg g) hV))
-              (norm_nonneg μ)
-      exact (mul_lt_of_lt_one_left (norm_pos_iff.mpr hg) hμ).not_ge hle
-    · rw [map_sub, map_smul, hUV, hUg, sub_self]
-  · intro f₀ hf₀ hUf₀
-    have hmain : ∀ c : K, ‖c‖ < 1 →
-        let f : M := ∑' n : ℕ, c ^ n • V^[n] f₀
-        Summable (fun n : ℕ => c ^ n • V^[n] f₀) ∧ f ≠ 0 ∧ U f = c • f := by
-      intro c hc f
-      have hsum : Summable (fun n : ℕ => c ^ n • V^[n] f₀) := by
-        refine .of_norm_bounded ((summable_geometric_of_lt_one (norm_nonneg c) hc).mul_right ‖f₀‖)
-          fun n => ?_
-        rw [norm_smul, norm_pow]
-        exact mul_le_mul_of_nonneg_left
-          (OMA.S_mo_241707_aux.norm_iterate_le V hV f₀ n) (pow_nonneg (norm_nonneg c) n)
-      have hsplit : f = f₀ + c • V f := by
-        have htail : (∑' k : ℕ, c ^ (k + 1) • V^[k + 1] f₀) = (c • V) f := by
-          unfold f
-          rw [(c • V).map_tsum hsum]
-          refine tsum_congr fun k => ?_
-          rw [ContinuousLinearMap.smul_apply, map_smul, Function.iterate_succ_apply',
-            smul_smul, pow_succ']
-        have h := hsum.tsum_eq_zero_add
-        rw [pow_zero, one_smul, Function.iterate_zero_apply, htail] at h
-        exact h
-      refine ⟨hsum, ?_, ?_⟩
-      · intro hf
-        rw [hf, map_zero, smul_zero, add_zero] at hsplit
-        exact hf₀ hsplit.symm
-      · calc
-          U f = U (f₀ + c • V f) := congrArg U hsplit
-          _ = c • f := by rw [map_add, map_smul, hUV, hUf₀, zero_add]
-    refine ⟨hmain, ?_⟩
-    obtain ⟨r, hr0, hr1⟩ := NormedField.exists_norm_lt_one K
-    have hr_ne : r ≠ 0 := norm_pos_iff.mp hr0
-    let seq : ℕ → K := fun n => r ^ (n + 1)
-    have hseq_inj : Function.Injective seq := by
+  · intro g μ hg he hμ
+    refine ⟨?_, by rw [map_sub, map_smul, hUV, he, sub_self]⟩
+    intro hz
+    have heq : g = μ • V g := sub_eq_zero.mp hz
+    have hlt : ‖g‖ < ‖g‖ := calc
+      ‖g‖ = ‖μ • V g‖ := congrArg norm heq
+      _ ≤ ‖μ‖ * ‖V g‖ := norm_smul_le _ _
+      _ ≤ ‖μ‖ * ‖g‖ := mul_le_mul_of_nonneg_left (contract g) (norm_nonneg _)
+      _ < ‖g‖ := by
+        simpa only [one_mul] using mul_lt_mul_of_pos_right hμ (norm_pos_iff.mpr hg)
+    exact (lt_irrefl _ hlt)
+  · intro f₀ hf₀ hker
+    have series (c : K) (hc : ‖c‖ < 1) :
+        let f : M := ∑' n : ℕ, c ^ n • (V^[n] f₀)
+        Summable (fun n : ℕ => c ^ n • (V^[n] f₀)) ∧ f ≠ 0 ∧ U f = c • f := by
+      let a : ℕ → M := fun n => c ^ n • (V^[n] f₀)
+      let f : M := ∑' n, a n
+      change Summable a ∧ f ≠ 0 ∧ U f = c • f
+      have hb (n : ℕ) : ‖V^[n] f₀‖ ≤ ‖f₀‖ := by
+        induction n with
+        | zero => exact le_rfl
+        | succ n ih =>
+          rw [iterate_succ_apply']
+          exact (contract _).trans ih
+      have hs : Summable a :=
+        ((summable_geometric_of_lt_one (norm_nonneg c) hc).mul_right ‖f₀‖).of_norm_bounded
+          (fun n => calc
+            ‖a n‖ ≤ ‖c ^ n‖ * ‖V^[n] f₀‖ := norm_smul_le _ _
+            _ ≤ ‖c‖ ^ n * ‖f₀‖ := by
+              rw [norm_pow]
+              exact mul_le_mul_of_nonneg_left (hb n) (pow_nonneg (norm_nonneg _) _))
+      have ha (n : ℕ) : a (n + 1) = (c • V) (a n) := by
+        simp [a, pow_succ, iterate_succ_apply', mul_smul, smul_comm c (c ^ n)]
+      have split : f = f₀ + c • V f := calc
+        f = a 0 + ∑' n : ℕ, a (n + 1) := hs.tsum_eq_zero_add
+        _ = f₀ + c • V f := by
+          simp only [ha, ← (c • V).map_tsum hs]
+          simp [a, f]
+      refine ⟨hs, ?_, ?_⟩
+      · intro hz
+        exact hf₀ (by simpa [hz] using split.symm)
+      · conv_lhs => rw [split]
+        rw [map_add, map_smul, hUV, hker, zero_add]
+    refine ⟨series, ?_⟩
+    obtain ⟨r, hr₀, hr⟩ := NormedField.exists_norm_lt_one K
+    have hrne : r ≠ 0 := norm_pos_iff.mp hr₀
+    let p : ℕ → K := fun n => r ^ (n + 1)
+    have hp : StrictAnti (fun n => ‖p n‖) := by
       intro m n hmn
-      have hnorm : ‖r‖ ^ (m + 1) = ‖r‖ ^ (n + 1) := by
-        simpa [seq, norm_pow] using congrArg norm hmn
-      exact Nat.succ.inj ((pow_right_strictAnti₀ hr0 hr1).injective hnorm)
-    have hseq_sub : Set.range seq ⊆ {c : K | c ≠ 0 ∧ ∃ f : M, f ≠ 0 ∧ U f = c • f} := by
-      rintro _ ⟨n, rfl⟩
-      have hcn : ‖r ^ (n + 1)‖ < 1 := by
-        rw [norm_pow]
-        exact pow_lt_one₀ (norm_nonneg r) hr1 (Nat.succ_ne_zero n)
-      obtain ⟨_, hfne, hUf⟩ := hmain (r ^ (n + 1)) hcn
-      exact ⟨pow_ne_zero (n + 1) hr_ne, _, hfne, hUf⟩
-    exact (Set.infinite_range_of_injective hseq_inj).mono hseq_sub
+      simp only [p, norm_pow]
+      exact pow_lt_pow_right_of_lt_one₀ hr₀ hr (Nat.succ_lt_succ hmn)
+    have hinj : Injective p := fun _ _ h => hp.injective (congrArg norm h)
+    refine (Set.infinite_range_of_injective hinj).mono ?_
+    rintro _ ⟨n, rfl⟩
+    have hpn : ‖p n‖ < 1 := by
+      simp only [p, norm_pow]
+      exact pow_lt_one₀ (norm_nonneg _) hr (Nat.succ_ne_zero n)
+    obtain ⟨_, hne, he⟩ := series (p n) hpn
+    exact ⟨pow_ne_zero _ hrne, _, hne, he⟩

@@ -1,122 +1,84 @@
 import OMAStatements.S_mo_270846
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Ring
+import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.Tactic
 
 open OMA.S_mo_270846
 
-private def prodFinAddEquiv (n : ℕ) : ℤ × (Fin n → ℤ) ≃+ (Fin (n + 1) → ℤ) where
-  toFun p := Fin.cons p.1 p.2
-  invFun f := (f 0, Fin.tail f)
-  left_inv p := by ext <;> simp
-  right_inv f := by
-    ext i
-    refine Fin.cases ?_ ?_ i
-    · simp
-    · intro j; simp [Fin.tail]
-  map_add' p q := by
-    ext i
-    refine Fin.cases ?_ ?_ i
-    · simp
-    · intro j; simp
+namespace OMA.P_mo_270846
+
+def consAddEquiv (n : ℕ) : ℤ × (Fin n → ℤ) ≃+ (Fin (n + 1) → ℤ) where
+  toEquiv := Fin.consEquiv (fun _ => ℤ)
+  map_add' := by
+    rintro ⟨a, x⟩ ⟨b, y⟩
+    change Fin.cons (α := fun _ => ℤ) (a + b) (x + y) =
+      Fin.cons (α := fun _ => ℤ) a x + Fin.cons (α := fun _ => ℤ) b y
+    funext k
+    refine Fin.cases ?_ (fun i => ?_) k <;> simp
+
+end OMA.P_mo_270846
+
+open OMA.P_mo_270846
 
 theorem OMA.solution : type_of% @OMA.S_mo_270846.main := by
-  intro g hg H0 H1 H2 H3 K0 K1 _ _ _ _ _ _ i1 d1 i2 p2
-    hi1_inj hex1 hex_d1 hex_i2 hex2 hp2_surj hH0 hH3 hK0 hK1
-  have he_ne : ((2 : ℤ) - 2 * (g : ℤ)) ≠ 0 := by omega
-  have h2g2_pos : 0 < 2 * g - 2 := by omega
-  haveI : NeZero (2 * g - 2) := ⟨h2g2_pos.ne'⟩
-  -- (1) H1 ≃+ (Fin (2 * g) → ℤ)
-  have hi1_surj : Function.Surjective i1 := by
-    intro x
-    have h0 : ((2 : ℤ) - 2 * (g : ℤ)) * d1 x = 0 := (hex_d1 (d1 x)).mpr ⟨x, rfl⟩
-    have hd0 : d1 x = 0 := (mul_eq_zero.mp h0).resolve_left he_ne
-    exact (hex1 x).mp hd0
-  let eH1 : H1 ≃+ (Fin (2 * g) → ℤ) := (AddEquiv.ofBijective i1 ⟨hi1_inj, hi1_surj⟩).symm
-  -- (2) H2 ≃+ (Fin (2 * g) → ℤ) × ZMod (2 * g - 2)
-  let basis (j : Fin (2 * g)) : Fin (2 * g) → ℤ := fun k => if k = j then 1 else 0
-  have hv_ex : ∀ j : Fin (2 * g), ∃ v : H2, p2 v = basis j := fun j => hp2_surj (basis j)
-  let v : Fin (2 * g) → H2 := fun j => Classical.choose (hv_ex j)
-  have hv_spec : ∀ j : Fin (2 * g), p2 (v j) = basis j := fun j => Classical.choose_spec (hv_ex j)
-  let sec : (Fin (2 * g) → ℤ) →+ H2 :=
-    { toFun := fun y => ∑ j : Fin (2 * g), y j • v j
-      map_zero' := by simp
-      map_add' := fun y₁ y₂ => by
-        simp only [Pi.add_apply, add_zsmul, Finset.sum_add_distrib] }
-  have hp2_sec : ∀ y : Fin (2 * g) → ℤ, p2 (sec y) = y := by
-    intro y
-    ext k
-    change (p2 (∑ j : Fin (2 * g), y j • v j)) k = y k
-    rw [map_sum, Finset.sum_apply]
-    have hterm : ∀ j : Fin (2 * g), (p2 (y j • v j)) k = if k = j then y j else 0 := by
-      intro j
-      rw [map_zsmul, hv_spec j, Pi.smul_apply, zsmul_eq_mul]
-      simp [basis]
-    simp_rw [hterm]
-    simp
-  have hi2_zero : i2 ((2 * g - 2 : ℕ) : ℤ) = 0 := by
-    rw [hex_i2]
-    refine ⟨-1, ?_⟩
-    omega
-  let j2 : ZMod (2 * g - 2) →+ H2 := ZMod.lift (2 * g - 2) ⟨i2, hi2_zero⟩
-  have hj2_cast : ∀ m : ℤ, j2 (m : ZMod (2 * g - 2)) = i2 m := fun m =>
-    ZMod.lift_coe (2 * g - 2) ⟨i2, hi2_zero⟩ m
-  have hp2_j2 : ∀ a : ZMod (2 * g - 2), p2 (j2 a) = 0 := by
-    intro a
-    obtain ⟨m, rfl⟩ := ZMod.intCast_surjective a
-    rw [hj2_cast m]
-    exact (hex2 (i2 m)).mpr ⟨m, rfl⟩
-  have hj2_inj : Function.Injective j2 := by
-    rw [injective_iff_map_eq_zero]
-    intro a ha
-    obtain ⟨m, rfl⟩ := ZMod.intCast_surjective a
-    rw [hj2_cast m, hex_i2] at ha
-    rcases ha with ⟨n, hn⟩
-    rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
-    refine ⟨-n, ?_⟩
-    have hcast : ((2 * g - 2 : ℕ) : ℤ) = 2 * (g : ℤ) - 2 := by omega
-    rw [hcast, ← hn]
+  intro g hg H0 H1 H2 H3 K0 K1 _ _ _ _ _ _ i1 d1 i2 p2 hi1 hd1 hmul hi2 hp2 hp
+  rintro ⟨e0⟩ ⟨e3⟩ ⟨ek0⟩ ⟨ek1⟩
+  classical
+  let n := 2 * g - 2
+  have hn : (n : ℤ) = -((2 : ℤ) - 2 * (g : ℤ)) := by
+    have hle : 2 ≤ 2 * g := by omega
+    change ((2 * g - 2 : ℕ) : ℤ) = _
+    rw [Nat.cast_sub hle]
+    simp only [Nat.cast_mul, Nat.cast_ofNat]
     ring
-  let ψ : (Fin (2 * g) → ℤ) × ZMod (2 * g - 2) →+ H2 :=
-    { toFun := fun p => sec p.1 + j2 p.2
-      map_zero' := by simp
-      map_add' := fun p q => by
-        simp only [Prod.fst_add, Prod.snd_add, map_add]
-        abel }
-  have hψ_apply : ∀ (y : Fin (2 * g) → ℤ) (a : ZMod (2 * g - 2)), ψ (y, a) = sec y + j2 a :=
-    fun _ _ => rfl
-  have hψ_inj : Function.Injective ψ := by
-    rw [injective_iff_map_eq_zero]
-    rintro ⟨y, a⟩ h
-    rw [hψ_apply] at h
-    have hy : y = 0 := by
-      have hp := congr_arg p2 h
-      rw [map_add, map_zero, hp2_sec, hp2_j2, add_zero] at hp
-      exact hp
-    subst hy
-    rw [map_zero, zero_add] at h
-    have ha : a = 0 := hj2_inj (by rwa [map_zero])
-    subst ha
-    rfl
-  have hψ_surj : Function.Surjective ψ := by
-    intro x
-    have hker : p2 (x - sec (p2 x)) = 0 := by
-      rw [map_sub, hp2_sec, sub_self]
-    obtain ⟨m, hm⟩ := (hex2 (x - sec (p2 x))).mp hker
-    refine ⟨(p2 x, (m : ZMod (2 * g - 2))), ?_⟩
-    rw [hψ_apply, hj2_cast m, hm, add_sub_cancel]
-  let eH2 : H2 ≃+ (Fin (2 * g) → ℤ) × ZMod (2 * g - 2) :=
-    (AddEquiv.ofBijective ψ ⟨hψ_inj, hψ_surj⟩).symm
-  -- (3) K0 and K1 via Atiyah-Hirzebruch collapse
-  rcases hH0 with ⟨eH0⟩
-  rcases hH3 with ⟨eH3⟩
-  rcases hK0 with ⟨eK0⟩
-  rcases hK1 with ⟨eK1⟩
-  let eK0_res : K0 ≃+ (Fin (2 * g + 1) → ℤ) × ZMod (2 * g - 2) :=
-    eK0.trans ((eH0.prodCongr eH2).trans
-      ((AddEquiv.prodAssoc).symm.trans
-        ((prodFinAddEquiv (2 * g)).prodCongr (AddEquiv.refl _))))
-  let eK1_res : K1 ≃+ (Fin (2 * g + 1) → ℤ) :=
-    eK1.trans ((eH1.prodCongr eH3).trans
-      ((AddEquiv.prodComm).trans (prodFinAddEquiv (2 * g))))
-  exact ⟨⟨eH1⟩, ⟨eH2⟩, ⟨eK0_res⟩, ⟨eK1_res⟩⟩
+  have hc : (2 : ℤ) - 2 * (g : ℤ) ≠ 0 := by omega
+  have e1 : H1 ≃+ (Fin (2 * g) → ℤ) :=
+    (AddEquiv.ofBijective i1 ⟨hi1, fun x => (hd1 x).mp <|
+      (mul_eq_zero.mp ((hmul (d1 x)).mpr ⟨x, rfl⟩)).resolve_left hc⟩).symm
+  have hcast (m : ℤ) : i2 m = 0 ↔ (m : ZMod n) = 0 := by
+    rw [hi2, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    constructor
+    · rintro ⟨k, rfl⟩
+      exact ⟨-k, by rw [hn]; ring⟩
+    · rintro ⟨k, rfl⟩
+      exact ⟨-k, by rw [hn]; ring⟩
+  let f : {f : ℤ →+ H2 // f n = 0} :=
+    ⟨i2, (hcast n).mpr (ZMod.intCast_zmod_eq_zero_iff_dvd _ _ |>.mpr (dvd_refl _))⟩
+  let j : ZMod n →+ H2 := ZMod.lift n f
+  have hj (m : ℤ) : j (m : ZMod n) = i2 m := ZMod.lift_coe n f m
+  have hinj : Function.Injective j := (ZMod.lift_injective (n := n) (f := f)).mpr fun m hm => (hcast m).mp hm
+  have hpj (z : ZMod n) : p2 (j z) = 0 := by
+    obtain ⟨m, rfl⟩ := ZMod.intCast_surjective z
+    exact (hp2 _).mpr ⟨m, (hj m).symm⟩
+  let b := Pi.basisFun ℤ (Fin (2 * g))
+  choose v hv using fun k => hp (b k)
+  let sL : (Fin (2 * g) → ℤ) →ₗ[ℤ] H2 := b.constr ℤ v
+  let s : (Fin (2 * g) → ℤ) →+ H2 := sL.toAddMonoidHom
+  have hlin : p2.toIntLinearMap.comp sL = LinearMap.id := by
+    apply b.ext
+    intro k
+    change p2 (sL (b k)) = b k
+    rw [show sL (b k) = v k from b.constr_basis ℤ v k]
+    exact hv k
+  have hs (x : Fin (2 * g) → ℤ) : p2 (s x) = x :=
+    DFunLike.congr_fun hlin x
+  let t := s.coprod j
+  have ht (x : Fin (2 * g) → ℤ) (z : ZMod n) : t (x, z) = s x + j z := rfl
+  have e2 : H2 ≃+ (Fin (2 * g) → ℤ) × ZMod n := by
+    refine (AddEquiv.ofBijective t ⟨?_, ?_⟩).symm
+    · apply (injective_iff_map_eq_zero t).mpr
+      rintro ⟨x, z⟩ hz
+      rw [ht] at hz
+      have hx : x = 0 := by
+        simpa only [map_add, hs, hpj, add_zero, map_zero] using congrArg p2 hz
+      subst x
+      have hjz : j z = 0 := by simpa only [map_zero, zero_add] using hz
+      exact Prod.ext rfl (hinj (hjz.trans j.map_zero.symm))
+    · intro x
+      obtain ⟨m, hm⟩ := (hp2 (x - s (p2 x))).mp (by rw [map_sub, hs, sub_self])
+      refine ⟨(p2 x, (m : ZMod n)), ?_⟩
+      rw [ht, hj, hm, add_sub_cancel]
+  let e := consAddEquiv (2 * g)
+  refine ⟨⟨e1⟩, ⟨e2⟩, ⟨?_⟩, ⟨?_⟩⟩
+  · exact ek0.trans ((e0.prodCongr e2).trans
+      (AddEquiv.prodAssoc.symm.trans (e.prodCongr (AddEquiv.refl _))))
+  · exact ek1.trans ((e1.prodCongr e3).trans (AddEquiv.prodComm.trans e))

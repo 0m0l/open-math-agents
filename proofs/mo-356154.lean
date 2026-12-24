@@ -1,136 +1,64 @@
 import OMAStatements.S_mo_356154
-import Mathlib.Data.Nat.GCD.Basic
-import Mathlib.Data.Nat.Factorization.PrimePow
-import Mathlib.Tactic.Ring
+import Mathlib.Algebra.Module.Torsion.Basic
+import Mathlib.RingTheory.Int.Basic
+import Mathlib.Data.Fintype.BigOperators
 
-open scoped BigOperators
-
-namespace OMA.P_mo_356154
-
-private lemma decomp_coprime {G : Type} [AddCommGroup G] :
-    ∀ (S : Finset ℕ) (e : ℕ → ℕ),
-      (∀ p ∈ S, p.Prime) →
-      ∀ g : G, (∏ p ∈ S, p ^ e p) • g = 0 →
-      ∃ f : ℕ → G, (∀ p ∈ S, p ^ e p • f p = 0) ∧ ∑ p ∈ S, f p = g := by
-  intro S
-  classical
-  induction S using Finset.induction_on with
-  | empty =>
-    intro e _ g hg
-    simp only [Finset.prod_empty, one_nsmul] at hg
-    exact ⟨fun _ => 0, fun _ h => (Finset.notMem_empty _ h).elim, by simp [hg]⟩
-  | insert q S hq ih =>
-    intro e hprime g hg
-    have hq_prime : q.Prime := hprime q (Finset.mem_insert_self q S)
-    have hS_prime : ∀ p ∈ S, p.Prime := fun p hp => hprime p (Finset.mem_insert_of_mem hp)
-    set A := q ^ e q
-    set B := ∏ p ∈ S, p ^ e p
-    have hcop : Nat.Coprime A B := by
-      refine Nat.Coprime.prod_right fun p hp => ?_
-      have hp_prime : p.Prime := hS_prime p hp
-      have hne : q ≠ p := fun h => hq (h ▸ hp)
-      exact ((Nat.coprime_primes hq_prime hp_prime).2 hne).pow _ _
-    have hbez : (1 : ℤ) = (A : ℤ) * Nat.gcdA A B + (B : ℤ) * Nat.gcdB A B := by
-      have h := Nat.gcd_eq_gcd_ab A B
-      rw [hcop.gcd_eq_one] at h
-      exact_mod_cast h
-    have hgAB : (A * B) • g = 0 := by
-      simpa [A, B, Finset.prod_insert hq] using hg
-    have hgsplit : (Nat.gcdA A B * (A : ℤ)) • g + (Nat.gcdB A B * (B : ℤ)) • g = g := by
-      rw [← add_zsmul]
-      have h1 : Nat.gcdA A B * (A : ℤ) + Nat.gcdB A B * (B : ℤ) = 1 := by
-        rw [hbez]; ring
-      rw [h1, one_zsmul]
-    have hBkill : B • ((Nat.gcdA A B * (A : ℤ)) • g) = 0 := by
-      rw [← natCast_zsmul, ← mul_zsmul]
-      have hcomm : (B : ℤ) * (Nat.gcdA A B * (A : ℤ)) = Nat.gcdA A B * ((A * B : ℕ) : ℤ) := by
-        push_cast; ring
-      rw [hcomm, mul_zsmul, natCast_zsmul, hgAB, zsmul_zero]
-    have hAkill : A • ((Nat.gcdB A B * (B : ℤ)) • g) = 0 := by
-      rw [← natCast_zsmul, ← mul_zsmul]
-      have hcomm : (A : ℤ) * (Nat.gcdB A B * (B : ℤ)) = Nat.gcdB A B * ((A * B : ℕ) : ℤ) := by
-        push_cast; ring
-      rw [hcomm, mul_zsmul, natCast_zsmul, hgAB, zsmul_zero]
-    obtain ⟨f, hf_kill, hf_sum⟩ := ih e hS_prime ((Nat.gcdA A B * (A : ℤ)) • g) hBkill
-    refine ⟨fun p => if p = q then (Nat.gcdB A B * (B : ℤ)) • g else f p, ?_, ?_⟩
-    · intro p hp
-      rcases Finset.mem_insert.1 hp with rfl | hpS
-      · simp [A, hAkill]
-      · have hpne : p ≠ q := fun h => hq (h ▸ hpS)
-        simp [hpne, hf_kill p hpS]
-    · rw [Finset.sum_insert hq, if_pos rfl]
-      have hcongr : ∑ p ∈ S, (if p = q then (Nat.gcdB A B * (B : ℤ)) • g else f p) =
-          ∑ p ∈ S, f p := by
-        refine Finset.sum_congr rfl fun p hp => ?_
-        have hpne : p ≠ q := fun h => hq (h ▸ hp)
-        simp [hpne]
-      rw [hcongr, hf_sum, add_comm, hgsplit]
-
-end OMA.P_mo_356154
+open OMA.S_mo_356154
+open scoped BigOperators Function
 
 theorem OMA.solution : type_of% @OMA.S_mo_356154.main := by
   intro G _ _
   classical
-  set N := Fintype.card G
-  set P := N.primeFactors
-  let Φ : (∀ p : P, AddCommGroup.primaryComponent G p.1) →+ G :=
-    { toFun := fun f => ∑ p : P, (f p : G)
-      map_zero' := by simp
-      map_add' := fun f g => by simp [Finset.sum_add_distrib] }
-  have hinj : Function.Injective Φ := by
-    rw [injective_iff_map_eq_zero]
-    intro f hf
-    funext q
-    apply Subtype.ext
-    change (f q : G) = 0
-    have hq_prime : q.1.Prime := Nat.prime_of_mem_primeFactors q.2
-    have hq_mem : ∃ k : ℕ, q.1 ^ k • (f q : G) = 0 := (f q).2
-    rcases hq_mem with ⟨kq, hkq⟩
-    have hex : ∀ p : P, ∃ k : ℕ, p.1 ^ k • (f p : G) = 0 := fun p => (f p).2
-    choose k hk using hex
-    set M := ∏ p ∈ Finset.univ.erase q, p.1 ^ k p
-    have hMkill : M • (f q : G) = 0 := by
-      have h0 : M • ∑ p : P, (f p : G) = 0 := by
-        simpa [Φ] using congrArg (M • ·) hf
-      rw [Finset.smul_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ q)] at h0
-      have hrest : ∑ p ∈ Finset.univ.erase q, M • (f p : G) = 0 := by
-        refine Finset.sum_eq_zero fun p hp => ?_
-        have hdvd : p.1 ^ k p ∣ M := Finset.dvd_prod_of_mem _ hp
-        rcases hdvd with ⟨c, hc⟩
-        rw [hc, mul_nsmul, hk p, smul_zero]
-      rw [hrest, add_zero] at h0
-      exact h0
-    have hcop : Nat.Coprime (q.1 ^ kq) M := by
-      refine Nat.Coprime.prod_right fun p hp => ?_
-      have hp_prime : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
-      have hne : q.1 ≠ p.1 := fun h => (Finset.mem_erase.1 hp).1 (Subtype.ext h.symm)
-      exact ((Nat.coprime_primes hq_prime hp_prime).2 hne).pow _ _
-    have hord1 : addOrderOf (f q : G) ∣ q.1 ^ kq := addOrderOf_dvd_of_nsmul_eq_zero hkq
-    have hord2 : addOrderOf (f q : G) ∣ M := addOrderOf_dvd_of_nsmul_eq_zero hMkill
-    have hord_dvd : addOrderOf (f q : G) ∣ 1 := by
-      rw [← hcop.gcd_eq_one]
-      exact Nat.dvd_gcd hord1 hord2
-    have hord_eq : addOrderOf (f q : G) = 1 := Nat.eq_one_of_dvd_one hord_dvd
-    have h1 := addOrderOf_nsmul_eq_zero (x := (f q : G))
-    rw [hord_eq, one_nsmul] at h1
-    exact h1
-  have hsurj : Function.Surjective Φ := by
-    intro g
-    have hN0 : N ≠ 0 := Fintype.card_ne_zero
-    have hprod : ∏ p ∈ P, p ^ N.factorization p = N :=
-      Nat.prod_factorization_pow_eq_self hN0
-    have hkill : (∏ p ∈ P, p ^ N.factorization p) • g = 0 := by
-      rw [hprod]
-      exact card_nsmul_eq_zero
-    obtain ⟨f, hf_kill, hf_sum⟩ := OMA.P_mo_356154.decomp_coprime P (fun p => N.factorization p)
-      (fun p hp => Nat.prime_of_mem_primeFactors hp) g hkill
-    refine ⟨fun p => ⟨f p.1, ⟨N.factorization p.1, hf_kill p.1 p.2⟩⟩, ?_⟩
-    change ∑ p : P, f p.1 = g
-    rw [Finset.sum_coe_sort P f]
-    exact hf_sum
-  let e : G ≃+ ∀ p : P, AddCommGroup.primaryComponent G p.1 :=
-    (AddEquiv.ofBijective Φ ⟨hinj, hsurj⟩).symm
+  let n := Fintype.card G
+  let S := n.primeFactors
+  let q (p : ℕ) : ℤ := ((p ^ n.factorization p : ℕ) : ℤ)
+  let A (p : S) := Submodule.torsionBy ℤ G (q p)
+  have hn : n ≠ 0 := Fintype.card_ne_zero
+  have hprod : (∏ p ∈ S, q p) = (n : ℤ) := by
+    rw [← Nat.cast_prod]
+    exact congrArg (fun k : ℕ => (k : ℤ)) (Nat.prod_primeFactors_pow_factorization hn).symm
+  have hcop : (S : Set ℕ).Pairwise (IsCoprime on q) := by
+    intro p hp r hr hpr
+    apply Int.isCoprime_iff_nat_coprime.mpr
+    simpa only [Function.onFun, q, Int.natAbs_natCast] using
+      (Nat.pairwise_coprime_pow_primeFactors_factorization (n := n)
+        (i := (⟨p, hp⟩ : S)) (j := (⟨r, hr⟩ : S))
+        (fun h => hpr (congrArg Subtype.val h)))
+  have htor : Module.IsTorsionBy ℤ G (∏ p ∈ S, q p) := by
+    rw [hprod]
+    intro x
+    simpa only [natCast_zsmul] using (card_nsmul_eq_zero (x := x))
+  have hi : DirectSum.IsInternal A := Submodule.torsionBy_isInternal hcop htor
+  let de := LinearEquiv.ofBijective (DirectSum.coeLinearMap A) hi
+  have hmem (p : S) (x : G) : x ∈ A p ↔ x ∈ AddCommGroup.primaryComponent G p.1 := by
+    change x ∈ Submodule.torsionBy ℤ G (q p) ↔ _
+    rw [Submodule.mem_torsionBy_iff]
+    simp only [q, natCast_zsmul]
+    constructor
+    · exact fun h => ⟨n.factorization p, h⟩
+    · intro hx
+      have hp := Nat.prime_of_mem_primeFactors p.2
+      letI : Fact (Nat.Prime p.1) := ⟨hp⟩
+      obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent_iff_addOrderOf.mp hx
+      have hd : p.1 ^ k ∣ n := hk ▸ addOrderOf_dvd_card (x := x)
+      exact addOrderOf_dvd_iff_nsmul_eq_zero.mp <| by
+        rw [hk]
+        exact pow_dvd_pow _ ((hp.pow_dvd_iff_le_factorization hn).mp hd)
+  let c (p : S) : A p ≃+ AddCommGroup.primaryComponent G p.1 :=
+    { toFun := fun x => ⟨x.1, (hmem p x.1).mp x.2⟩
+      invFun := fun x => ⟨x.1, (hmem p x.1).mpr x.2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl
+      map_add' := fun _ _ => rfl }
+  let e := (de.symm.toAddEquiv.trans
+    (DirectSum.linearEquivFunOnFintype ℤ S fun p => A p).toAddEquiv).trans
+      (AddEquiv.piCongrRight c)
+  letI (p : S) : Fintype (AddCommGroup.primaryComponent G p.1) := Fintype.ofFinite _
   refine ⟨⟨e⟩, ?_⟩
-  dsimp only [N]
-  rw [← Nat.card_eq_fintype_card, Nat.card_congr e.toEquiv, Nat.card_pi]
-  exact Finset.prod_coe_sort P (fun p => Nat.card (AddCommGroup.primaryComponent G p))
+  calc
+    Fintype.card G = Fintype.card (∀ p : S, AddCommGroup.primaryComponent G p.1) :=
+      Fintype.card_congr e.toEquiv
+    _ = ∏ p : S, Fintype.card (AddCommGroup.primaryComponent G p.1) := Fintype.card_pi
+    _ = ∏ p ∈ S, Nat.card (AddCommGroup.primaryComponent G p) := by
+      simp only [← Nat.card_eq_fintype_card]
+      exact Finset.prod_coe_sort S (fun p : ℕ => Nat.card (AddCommGroup.primaryComponent G p))
