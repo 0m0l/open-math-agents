@@ -280,7 +280,9 @@ private lemma checkPQ_spec {p q r : ℕ} (hp : 2 ≤ p) (hpq : p < q) (hqr : q <
     have hs2 : sigPow r 2 = 1 + r + r * r := by simp [sigPow]; ring
     have hr2 : r ^ 2 = r * r := sq r
     rw [hs2, hr2] at hlo
-    refine Eq.trans_le ?_ (hlo.trans_eq ?_) <;> (dsimp only [lhs, Ppq, Qpq, pe, qe]; ring)
+    refine Eq.trans_le ?_ (hlo.trans_eq ?_)
+    · dsimp only [lhs, Ppq, Qpq, pe, qe]; ring
+    · dsimp only [lhs, Ppq, Qpq, pe, qe]; ring
   have hlo_cancel : lhs * (1 + r + r * r) ≤
       11079144171 * pe * qe * r * (51 * (Ppq * r) + 32 * (Qpq * (r - 1))) := by
     refine le_of_mul_le_mul_right ?_ hrpos
@@ -354,7 +356,9 @@ private lemma checkPQ_spec {p q r : ℕ} (hp : 2 ≤ p) (hpq : p < q) (hqr : q <
   have hr_le_rMax : r ≤ rMax := by
     simp only [upperB, nadd, nmul, nsub, Nat.blt_eq] at hup
     have hup' : A * r * (r - 1) + B * (r - 1) * (r - 1) < C * r * r := by
-      refine Eq.trans_lt ?_ (hup.trans_eq ?_) <;> (dsimp only [A, B, C, Ppq, Qpq]; ring)
+      refine Eq.trans_lt ?_ (hup.trans_eq ?_)
+      · dsimp only [A, B, C, Ppq, Qpq]; ring
+      · dsimp only [A, B, C, Ppq, Qpq]; ring
     have hBpos : 0 < B := Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (by decide) hQpq_pos) hQpq_pos) (by decide)
     have hDr : D * r < A + 2 * B := by
       have h1 : D * r * r < (A + 2 * B) * r := by
