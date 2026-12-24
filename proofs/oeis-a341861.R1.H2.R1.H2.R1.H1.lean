@@ -1,237 +1,73 @@
 import OMAReductions.R_oeis_a341861_R1_H2_R1_H2_R1
+import Mathlib
 
--- The witness k gives a prime congruent to 1 modulo 2n and strictly below n².
-private abbrev Row (i : ℕ) : Prop :=
-  let n := 2 * i + 1
-  n.Prime → ∃ k : ℕ, 1 ≤ k ∧ (2*k*n+1).Prime ∧ 2*k*n+1 < n^2
+namespace A341861Cert
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases225 (i : ℕ) (lo : 225 ≤ i) (hi : i ≤ 239) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨15, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun _ => ⟨6, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨4, by norm_num⟩
+def ps : List ℕ := [457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases240 (i : ℕ) (lo : 240 ≤ i) (hi : i ≤ 254) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨1, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨1, by norm_num⟩
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+theorem covered : ∀ i : Fin 300, (451 + i.val).Prime → 451 + i.val ∈ ps := by
+  decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases255 (i : ℕ) (lo : 255 ≤ i) (hi : i ≤ 269) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨16, by norm_num⟩
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+theorem witness (p : ℕ) (hp : p ∈ ps) : ∃ k : ℕ, 1 ≤ k ∧ (2*k*p+1).Prime ∧ 2*k*p+1 < p^2 := by
+  simp only [ps, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨15, by decide, by norm_num, by norm_num⟩
+  · exact ⟨3, by decide, by norm_num, by norm_num⟩
+  · exact ⟨6, by decide, by norm_num, by norm_num⟩
+  · exact ⟨3, by decide, by norm_num, by norm_num⟩
+  · exact ⟨4, by decide, by norm_num, by norm_num⟩
+  · exact ⟨2, by decide, by norm_num, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num, by norm_num⟩
+  · exact ⟨2, by decide, by norm_num, by norm_num⟩
+  · exact ⟨3, by decide, by norm_num, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num, by norm_num⟩
+  · exact ⟨16, by decide, by norm_num, by norm_num⟩
+  · exact ⟨5, by decide, by norm_num, by norm_num⟩
+  · exact ⟨9, by decide, by norm_num, by norm_num⟩
+  · exact ⟨5, by decide, by norm_num, by norm_num⟩
+  · exact ⟨3, by decide, by norm_num, by norm_num⟩
+  · exact ⟨7, by decide, by norm_num, by norm_num⟩
+  · exact ⟨6, by decide, by norm_num, by norm_num⟩
+  · exact ⟨5, by decide, by norm_num, by norm_num⟩
+  · exact ⟨2, by decide, by norm_num, by norm_num⟩
+  · exact ⟨7, by decide, by norm_num, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num, by norm_num⟩
+  · exact ⟨4, by decide, by norm_num, by norm_num⟩
+  · exact ⟨3, by decide, by norm_num, by norm_num⟩
+  · exact ⟨3, by decide, by norm_num, by norm_num⟩
+  · exact ⟨5, by decide, by norm_num, by norm_num⟩
+  · exact ⟨4, by decide, by norm_num, by norm_num⟩
+  · exact ⟨2, by decide, by norm_num, by norm_num⟩
+  · exact ⟨5, by decide, by norm_num, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num, by norm_num⟩
+  · exact ⟨6, by decide, by norm_num, by norm_num⟩
+  · exact ⟨7, by decide, by norm_num, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num, by norm_num⟩
+  · exact ⟨3, by decide, by norm_num, by norm_num⟩
+  · exact ⟨2, by decide, by norm_num, by norm_num⟩
+  · exact ⟨4, by decide, by norm_num, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num, by norm_num⟩
+  · exact ⟨5, by decide, by norm_num, by norm_num⟩
+  · exact ⟨9, by decide, by norm_num, by norm_num⟩
+  · exact ⟨2, by decide, by norm_num, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num, by norm_num⟩
+  · exact ⟨2, by decide, by norm_num, by norm_num⟩
+  · exact ⟨5, by decide, by norm_num, by norm_num⟩
+  · exact ⟨2, by decide, by norm_num, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num, by norm_num⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases270 (i : ℕ) (lo : 270 ≤ i) (hi : i ≤ 284) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨9, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨7, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨6, by norm_num⟩
+theorem proof : OMA.R_oeis_a341861_R1_H2_R1_H2_R1.H1 := by
+  intro p hl hu hp _
+  have hi : p - 451 < 300 := by omega
+  let i : Fin 300 := ⟨p-451, hi⟩
+  have he : 451 + i.val = p := by dsimp [i]; omega
+  exact witness p (he ▸ covered i (he.symm ▸ hp))
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases285 (i : ℕ) (lo : 285 ≤ i) (hi : i ≤ 299) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨7, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨1, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨4, by norm_num⟩
+end A341861Cert
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases300 (i : ℕ) (lo : 300 ≤ i) (hi : i ≤ 314) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨4, by norm_num⟩
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases315 (i : ℕ) (lo : 315 ≤ i) (hi : i ≤ 329) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨1, by norm_num⟩
-  · exact fun _ => ⟨6, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨7, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨1, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨1, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases330 (i : ℕ) (lo : 330 ≤ i) (hi : i ≤ 344) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨4, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨1, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases345 (i : ℕ) (lo : 345 ≤ i) (hi : i ≤ 359) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨9, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨1, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases360 (i : ℕ) (lo : 360 ≤ i) (hi : i ≤ 374) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨1, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 225 ≤ i) (hi : i ≤ 374) : Row i := by
-  by_cases hb225 : i ≤ 239
-  · exact cases225 i (by omega) hb225
-  by_cases hb240 : i ≤ 254
-  · exact cases240 i (by omega) hb240
-  by_cases hb255 : i ≤ 269
-  · exact cases255 i (by omega) hb255
-  by_cases hb270 : i ≤ 284
-  · exact cases270 i (by omega) hb270
-  by_cases hb285 : i ≤ 299
-  · exact cases285 i (by omega) hb285
-  by_cases hb300 : i ≤ 314
-  · exact cases300 i (by omega) hb300
-  by_cases hb315 : i ≤ 329
-  · exact cases315 i (by omega) hb315
-  by_cases hb330 : i ≤ 344
-  · exact cases330 i (by omega) hb330
-  by_cases hb345 : i ≤ 359
-  · exact cases345 i (by omega) hb345
-  exact cases360 i (by omega) hi
-
-theorem OMA.solution : OMA.R_oeis_a341861_R1_H2_R1_H2_R1.H1 := by
-  intro n hlo hhi hp _
-  obtain ⟨j, hj⟩ := hp.odd_of_ne_two (by omega)
-  have he : n = 2 * (n / 2) + 1 := by omega
-  have h := allCases (n / 2) (by omega) (by omega)
-  unfold Row at h
-  rw [← he] at h
-  exact h hp
+theorem OMA.solution : OMA.R_oeis_a341861_R1_H2_R1_H2_R1.H1 := A341861Cert.proof
