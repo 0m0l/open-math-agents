@@ -163,6 +163,9 @@ function eligible(req: Request, url: URL): boolean {
 // Dec). Only those requests are stored: any prefetch, interception, mounted-slots, non-navigation render mode, action or
 // credential header renders for itself. Same routes, TTLs and stale window as the pages. Before this, every click was
 // a full render (1-3 s, about a second of CPU), even on a page just opened by someone else.
+// The orders of /live/labs that are addresses of their own (lib/labsview.ts VIEWS): no other query makes a copy.
+const LABS_BY = /^\?by=(problems|proofs|week)$/;
+const labsOdd = (path: string, search: string) => path === "/live/labs" && search !== "" && !LABS_BY.test(search);
 const RSC_DROPPED = new Set(["rsc", "next-router-state-tree", "next-url", "x-vinext-mounted-layouts", "x-vinext-rsc-state-fingerprint"]);
 const RSC_ID = (() => {
   try {
@@ -172,7 +175,7 @@ const RSC_ID = (() => {
   }
 })();
 function rscEligible(req: Request, url: URL): boolean {
-  if (req.method !== "GET" || SKIP.test(url.pathname) || req.headers.get("rsc") !== "1" || !routeTtl(url.pathname)) return false;
+  if (req.method !== "GET" || SKIP.test(url.pathname) || req.headers.get("rsc") !== "1" || !routeTtl(url.pathname) || labsOdd(url.pathname, rscSearch(url))) return false;
   const mode = req.headers.get("x-vinext-rsc-render-mode");
   if (mode !== null && mode !== "navigation") return false;
   for (const k of NO_CACHE_HEADERS) if (k !== "x-vinext-rsc-render-mode" && !RSC_DROPPED.has(k) && req.headers.has(k)) return false;
@@ -398,8 +401,9 @@ function unavailable(req: Request): Response {
 // The full lists /solved/<kind> read ?page= (app/solved/page.tsx): stored per page like /feed?before=.
 // /track reads only ?q= too (app/track/page.tsx), and sends any other query to its one canonical URL.
 // /search reads only its own filters (app/search/page.tsx), and sends any other spelling of them to one address.
+// /live/labs reads only ?by= (app/live/labs/page.tsx); any other query is sent to the page itself (LABS_BY).
 // /live/status and /live/queue read nothing of the request: dynamic so that vinext keeps no old copy of them per isolate.
-const SEARCH_ONLY = /^\/(contributors|feed|track|search|live\/(status|queue)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
+const SEARCH_ONLY = /^\/(contributors|feed|track|search|live\/(status|queue|labs)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
 
 // Stale-while-revalidate, as Next's ISR does: a stored page is fresh for its TTL; after that, for a while longer, it
 // is still served at once (x-page-cache: STALE) while one background render per isolate replaces it. The next visitor
@@ -610,6 +614,9 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
       if (limited) return limited;
     }
     if (cache && rscEligible(req, url)) return rscRoute(req, url, env, ctx, cache);
+    if ((req.method === "GET" || req.method === "HEAD") && !url.searchParams.has("_rsc") && labsOdd(url.pathname, url.search)) {
+      return new Response(null, { status: 307, headers: { Location: "/live/labs", "Cache-Control": "public, max-age=3600" } });
+    }
     const marked = readsLang(req);
     if (!cache || !eligible(req, url)) return render(req, env, ctx, marked);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");

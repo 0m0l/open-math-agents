@@ -88,6 +88,21 @@ test("live and feed have bounded stale windows, including crawler requests", asy
   }
 });
 
+test("/live/labs: one stored copy for each of its four orders, any other query is sent to the page itself", async () => {
+  const w = worker(new Map()), page = "https://lefttosolve.com/live/labs";
+  for (const q of ["", "?by=problems", "?by=proofs", "?by=week"]) {
+    await w.fetch(page + q);
+    assert.equal((await w.fetch(page + q)).res.headers.get("x-page-cache"), "HIT", q);
+  }
+  assert.equal(w.renders.length, 4); assert.equal(w.writes.length, 4);
+  for (const q of ["?by=open", "?by=x", "?by=week&x=1", "?by=week&by=week", "?utm_source=a"]) {
+    const { res } = await w.fetch(page + q);
+    assert.equal(res.status, 307, q); assert.equal(res.headers.get("location"), "/live/labs");
+  }
+  const rsc = { rsc: "1", accept: "text/x-component" };
+  await w.fetch(`${page}?by=x&_rsc=1`, undefined, rsc);
+  assert.equal(w.renders.length, 5); assert.equal(w.writes.length, 4);
+});
 test("physics pages are kept like biology's: a first render (no-store) is stored for the data centre", async () => {
   for (const path of ["/physics", "/physics/verify", "/physics/p/some-problem", "/biology/p/some-problem"]) {
     const w = worker(new Map(), { "x-vinext-cache": "MISS" });

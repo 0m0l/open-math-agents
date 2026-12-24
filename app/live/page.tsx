@@ -79,6 +79,9 @@ export default async function Live() {
               </tbody>
             </table>
           </div>
+          {labs?.undeclared && labs.undeclared.day > 0 && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}
+            {...tx("{n} of the {all} proofs of the 24 hours to {time} UTC belong to no lab here: no model declared, a problem closed by the proofs of its steps, models of several labs, or a name we do not recognise.",
+              { n: labs.undeclared.day, all: labs.undeclared.day + labs.rows.reduce((n, x) => n + x.day, 0), time: new Date(labs.at).toISOString().slice(11, 16) })} />}
           <p><Link href="/live/labs" {...tx("Full labs ranking →")} /> · <Link href="/live/countries" {...tx("By country →")} /></p>
         </section>
       )}

@@ -1,10 +1,11 @@
 import "server-only";
 import { env as cfEnv } from "cloudflare:workers";
-import { getSolved } from "@/lib/db";
+import { getLabsCopy, getSolved } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
-import { cachedJSON, inBackground } from "@/lib/edgecache";
-import { labRanking, countryRanking, type LabRanking, type CountryRanking } from "@/lib/rankcore";
+import { cachedJSON, inBackground, sharedCopy } from "@/lib/edgecache";
+import { countryRanking, type LabRanking, type CountryRanking } from "@/lib/rankcore";
+import { toLabRanking, type LabsReport } from "@/lib/labstats";
 import { countryStore, type CountryKV } from "@/lib/ghcountry";
 import { COUNTRY_NAMES } from "@/lib/country";
 import { workerSecret } from "@/lib/supporters";
@@ -12,15 +13,29 @@ import { countryDeclarations } from "@/lib/countryenv";
 import optoutList from "@/content/country_optout.json";
 
 /**
- * The labs and countries rankings (/live, /live/labs, /labs, /live/countries). Both are computed from the merged solved
- * list the site already keeps (lib/db.ts getSolved: no extra ledger merge) and kept in the isolate and the data
- * centre's cache (lib/edgecache.ts cachedJSON): one computation per data centre per 5 minutes (labs) or 10 minutes
- * (countries), served stale while the next one runs in the background, so a render never waits for it.
+ * The labs and countries rankings (/live, /live/labs, /labs, /live/countries). Labs: one small report for the whole network, made by the
+ * minute job from the solved list it has in hand, about every 10 minutes (lib/db.ts renewLedgerMerges); a page only reads the last one.
+ * Countries: computed from the merged solved list the site already keeps (lib/db.ts getSolved), one per data centre per 10 minutes, served
+ * stale while the next one runs in the background, so a render never waits for it.
  */
 const outcome = (id: string) => outcomeOf(getProblem(id)?.kind, id);
 
-export const getLabRanking = (): Promise<LabRanking> =>
-  cachedJSON("rank-labs:v1", 300, async () => labRanking(await getSolved(), outcome), { staleFor: 1800 });
+/** The figures of /live/labs (lib/labstats.ts): the last copy the minute job made, whatever its age (`at` tells). Throws when there is none
+ * yet: no visitor ever makes it, because that can mean building the whole ledger (error 1102). */
+export async function getLabsReport(): Promise<LabsReport> {
+  const r = await getLabsCopy();
+  if (!r) throw new Error("no labs report yet");
+  return r;
+}
+/** The same figures in the shape of the tables of /live and /labs. Before the first copy (minutes after a deploy): the last table the data
+ * centre kept from before (rank-labs:v1, 35 minutes), never a new count. */
+export async function getLabRanking(): Promise<LabRanking> {
+  const r = await getLabsCopy();
+  if (r) return toLabRanking(r);
+  const old = await sharedCopy<LabRanking>("rank-labs:v1", 2100);
+  if (!old) throw new Error("no labs report yet");
+  return "text" in old ? (JSON.parse(old.text) as { value: LabRanking }).value : old.value;
+}
 
 export const OPTOUT = new Set((optoutList as string[]).map((h) => String(h).toLowerCase()));
 const store = countryStore({
