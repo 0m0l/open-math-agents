@@ -1,2208 +1,1064 @@
 import OMAStatements.S_mo_24134
+import Mathlib
 
-open OMA.S_mo_24134
-
-namespace OMA.P_mo_24134
-
-open Complex Filter Topology
-open scoped Matrix.Norms.Operator
-
-section MatrixAnalysis
-
-variable {n : ℕ}
-
-lemma map_ofReal_mul (A B : Matrix (Fin n) (Fin n) ℝ) :
-    (A * B).map Complex.ofReal = A.map Complex.ofReal * B.map Complex.ofReal := by
-  ext i j
-  simp [Matrix.mul_apply]
-
-lemma map_ofReal_add (A B : Matrix (Fin n) (Fin n) ℝ) :
-    (A + B).map Complex.ofReal = A.map Complex.ofReal + B.map Complex.ofReal := by
-  ext i j
-  simp
-
-lemma map_ofReal_sub (A B : Matrix (Fin n) (Fin n) ℝ) :
-    (A - B).map Complex.ofReal = A.map Complex.ofReal - B.map Complex.ofReal := by
-  ext i j
-  simp
-
-lemma map_ofReal_one : (1 : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal = 1 := by
-  ext i j
-  by_cases h : i = j <;> simp [Matrix.one_apply, h]
-
-/-- Matrix exponential as an element of `GL (Fin n) ℝ`. -/
-noncomputable def expGL (A : Matrix (Fin n) (Fin n) ℝ) : GL (Fin n) ℝ :=
-  (Matrix.isUnit_exp A).unit
-
-@[simp]
-lemma expGL_val (A : Matrix (Fin n) (Fin n) ℝ) :
-    ((expGL A : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) = NormedSpace.exp A :=
-  rfl
-
-@[simp]
-lemma expGL_zero : expGL (0 : Matrix (Fin n) (Fin n) ℝ) = 1 := by
-  ext i j
-  simp [NormedSpace.exp_zero]
-
-lemma expGL_neg (A : Matrix (Fin n) (Fin n) ℝ) : expGL (-A) = (expGL A)⁻¹ := by
-  apply Units.ext
-  change NormedSpace.exp (-A) = ((expGL A)⁻¹ : GL (Fin n) ℝ).val
-  rw [Matrix.coe_units_inv, expGL_val]
-  exact Matrix.exp_neg A
-
-lemma expGL_add_of_commute {A B : Matrix (Fin n) (Fin n) ℝ} (h : Commute A B) :
-    expGL (A + B) = expGL A * expGL B := by
-  apply Units.ext
-  exact Matrix.exp_add_of_commute A B h
-
-lemma expGL_units_conj (g : GL (Fin n) ℝ) (A : Matrix (Fin n) (Fin n) ℝ) :
-    expGL ((g : Matrix (Fin n) (Fin n) ℝ) * A * ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) =
-      g * expGL A * g⁻¹ := by
-  apply Units.ext
-  exact Matrix.exp_units_conj g A
-
-lemma continuous_expGL : Continuous (expGL (n := n)) := by
-  rw [Units.continuous_iff]
-  refine ⟨NormedSpace.exp_continuous, ?_⟩
-  have h : (fun A : Matrix (Fin n) (Fin n) ℝ => ((expGL A)⁻¹ : GL (Fin n) ℝ).val) =
-      fun A => NormedSpace.exp (-A) := by
-    funext A
-    rw [← expGL_neg, expGL_val]
+namespace OMA.HodgeComp
+open Filter Topology Finset Function
+noncomputable section
+alias sma := smul_mul_assoc
+alias tp := tendsto_pi_nhds
+alias msc := mul_smul_comm
+alias mll := mul_le_mul_of_nonneg_left
+alias mlr := mul_le_mul_of_nonneg_right
+alias rnn := Real.norm_of_nonneg
+abbrev Tn {α : Type*} [TopologicalSpace α] (u : ℕ → α) (y : α) : Prop := Tendsto u atTop (𝓝 y)
+abbrev J := ℤ × ℤ
+abbrev Mr (n : ℕ) := Matrix (Fin n) (Fin n) ℝ
+abbrev Mc (n : ℕ) := Matrix (Fin n) (Fin n) ℂ
+abbrev Gn (n : ℕ) := GL (Fin n) ℝ
+abbrev Cf (n : ℕ) := C(ℂˣ, Mr n)
+section abstractpart
+open NormedSpace
+variable {B : Type*} [NormedRing B] [NormedAlgebra ℝ B] [FiniteDimensional ℝ B]
+ [CompleteSpace B] [ProperSpace B]
+lemma ex_add (X : B) (s t : ℝ) : exp ((s + t) • X) = exp (s • X) * exp (t • X) := by
+ letI : NormedAlgebra ℚ B := NormedAlgebra.restrictScalars ℚ ℝ B
+ rw [add_smul]
+ exact exp_add_of_commute (((Commute.refl X).smul_left s).smul_right t)
+def E (X : B) (s : ℝ) : Bˣ where
+ val := exp (s • X)
+ inv := exp ((-s) • X)
+ val_inv := by rw [← ex_add, add_neg_cancel, zero_smul, exp_zero]
+ inv_val := by rw [← ex_add, neg_add_cancel, zero_smul, exp_zero]
+lemma E_add (X : B) (s t : ℝ) : E X (s + t) = E X s * E X t := Units.ext (ex_add X s t)
+lemma E_zero (X : B) : E X 0 = 1 := Units.ext (by
+ show exp ((0 : ℝ) • X) = 1
+ rw [zero_smul, exp_zero])
+lemma E_neg (X : B) (s : ℝ) : E X (-s) = (E X s)⁻¹ := by rw [eq_inv_iff_mul_eq_one, ← E_add, neg_add_cancel, E_zero]
+lemma E_smul (X : B) (c s : ℝ) : E (c • X) s = E X (s * c) := Units.ext (by
+ show exp (s • c • X) = exp ((s * c) • X)
+ rw [smul_smul])
+lemma E_negX (X : B) (s : ℝ) : E (-X) s = E X (-s) := by rw [← neg_one_smul ℝ X, E_smul, mul_neg_one]
+lemma E_pow (X : B) (s : ℝ) (n : ℕ) : (E X s) ^ n = E X (n * s) := by
+ induction n with
+ | zero => rw [pow_zero, Nat.cast_zero, zero_mul, E_zero]
+ | succ n ih =>
+  rw [pow_succ, ih, ← E_add]
+  congr 1
+  push_cast
+  ring
+lemma E_conj (g : Bˣ) (X : B) (s : ℝ) : E (g.1 * X * g⁻¹.1) s = g * E X s * g⁻¹ := Units.ext (by
+ letI : NormedAlgebra ℚ B := NormedAlgebra.restrictScalars ℚ ℝ B
+ have h : s • (g.1 * X * g⁻¹.1) = g.1 * (s • X) * g⁻¹.1 := by rw [msc, sma]
+ show exp (s • (g.1 * X * g⁻¹.1)) = g.1 * exp (s • X) * g⁻¹.1
+ rw [h]
+ exact exp_units_conj g (s • X))
+lemma E_deriv (X : B) (t : ℝ) : HasDerivAt (fun s : ℝ => (E X s).1) ((E X t).1 * X) t := by exact hasDerivAt_exp_smul_const X t
+lemma E_cont (X : B) : Continuous (fun s : ℝ => (E X s).1) := continuous_iff_continuousAt.2 fun t => (E_deriv X t).continuousAt
+lemma E_tend0 {t : ℕ → ℝ} (ht : Tn t 0) (X : B) : Tn (fun k => (E X (t k)).1) 1 := by
+ have h : Tn (fun k => (E X (t k)).1) ((E X 0).1) := ((E_cont X).tendsto 0).comp ht
+ rwa [E_zero, Units.val_one] at h
+lemma E_tend {t : ℕ → ℝ} (h0 : ∀ k, 0 < t k) (ht : Tn t 0) (X : B) : Tn (fun k => (t k)⁻¹ • ((E X (t k)).1 - 1)) X := by
+ have h := (E_deriv X 0).tendsto_slope_zero
+ have e : (E X 0).1 * X = X := by rw [E_zero, Units.val_one, one_mul]
+ rw [e] at h
+ have h2 : Tendsto t atTop (𝓝[≠] (0 : ℝ)) := tendsto_nhdsWithin_iff.2 ⟨ht, Eventually.of_forall fun k => (h0 k).ne'⟩
+ refine (h.comp h2).congr fun k => ?_
+ show (t k)⁻¹ • ((E X (0 + t k)).1 - (E X 0).1) = _
+ rw [zero_add, E_zero, Units.val_one]
+lemma pow_est {a b : B} {M : ℝ} (hM : 1 ≤ M) (h1 : ‖(1 : B)‖ ≤ 1) (ha : ‖a‖ ≤ M) (hb : ‖b‖ ≤ M)
+  (n : ℕ) : ‖a ^ n‖ ≤ M ^ n ∧ ‖a ^ n - b ^ n‖ ≤ n * M ^ n * ‖a - b‖ := by
+ have hM0 : 0 ≤ M := zero_le_one.trans hM
+ induction n with
+ | zero => simpa using h1
+ | succ n ih =>
+  obtain ⟨i1, i2⟩ := ih
+  have k1 : ‖a ^ (n + 1)‖ ≤ M ^ (n + 1) := by
+   rw [pow_succ, pow_succ]
+   exact (norm_mul_le _ _).trans (mul_le_mul i1 ha (norm_nonneg _) (pow_nonneg hM0 n))
+  refine ⟨k1, ?_⟩
+  have e : a ^ (n + 1) - b ^ (n + 1) = a ^ n * (a - b) + (a ^ n - b ^ n) * b := by
+   rw [pow_succ, pow_succ, mul_sub, sub_mul]
+   abel
+  have hp : M ^ n ≤ M ^ (n + 1) := pow_le_pow_right₀ hM (Nat.le_succ n)
+  have j1 : ‖a ^ n * (a - b)‖ ≤ M ^ (n + 1) * ‖a - b‖ := (norm_mul_le _ _).trans (mlr (i1.trans hp) (norm_nonneg _))
+  have j2 : ‖(a ^ n - b ^ n) * b‖ ≤ n * M ^ (n + 1) * ‖a - b‖ := by
+   calc ‖(a ^ n - b ^ n) * b‖ ≤ ‖a ^ n - b ^ n‖ * ‖b‖ := norm_mul_le _ _
+    _ ≤ (n * M ^ n * ‖a - b‖) * M := mul_le_mul i2 hb (norm_nonneg _)
+     (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hM0 n)) (norm_nonneg _))
+    _ = n * M ^ (n + 1) * ‖a - b‖ := by rw [pow_succ]; ring
+  rw [e]
+  calc ‖a ^ n * (a - b) + (a ^ n - b ^ n) * b‖
+    ≤ ‖a ^ n * (a - b)‖ + ‖(a ^ n - b ^ n) * b‖ := norm_add_le _ _
+   _ ≤ M ^ (n + 1) * ‖a - b‖ + n * M ^ (n + 1) * ‖a - b‖ := add_le_add j1 j2
+   _ = ((n + 1 : ℕ) : ℝ) * M ^ (n + 1) * ‖a - b‖ := by push_cast; ring
+lemma nb (h1 : ‖(1 : B)‖ ≤ 1) {y : B} {r : ℝ} (h : ‖y - 1‖ ≤ r) : ‖y‖ ≤ 1 + r := by
+ have h2 := norm_add_le (y - 1) 1
+ rw [sub_add_cancel] at h2
+ linarith
+lemma lim_exp (h1 : ‖(1 : B)‖ ≤ 1) {g : ℕ → B} {t : ℕ → ℝ} (h0 : ∀ k, 0 < t k)
+  (ht : Tn t 0) {X : B}
+  (hg : Tn (fun k => (t k)⁻¹ • (g k - 1)) X) {s : ℝ} (hs : 0 ≤ s) : Tn (fun k => g k ^ ⌊s / t k⌋₊) ((E X s).1) := by
+ obtain ⟨n, hn⟩ : ∃ n : ℕ → ℕ, ∀ k, n k = ⌊s / t k⌋₊ := ⟨_, fun _ => rfl⟩
+ simp only [← hn]
+ have n1 : ∀ k, (n k : ℝ) * t k ≤ s := fun k => by
+  have h := Nat.floor_le (div_nonneg hs (h0 k).le)
+  rw [hn]
+  exact (le_div_iff₀ (h0 k)).1 h
+ have n2 : ∀ k, s - t k ≤ (n k : ℝ) * t k := fun k => by
+  have h := (div_lt_iff₀ (h0 k)).1 (Nat.lt_floor_add_one (s / t k))
+  rw [← hn, add_mul, one_mul] at h
+  linarith
+ have n3 : Tn (fun k => (n k : ℝ) * t k) s := by
+  have a : Tn (fun k => s - t k) s := by simpa using (tendsto_const_nhds (x := s)).sub ht
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le a tendsto_const_nhds n2 n1
+ have e1 : Tn (fun k => (E X (t k)).1 ^ n k) ((E X s).1) := by
+  refine (((E_cont X).tendsto s).comp n3).congr fun k => ?_
+  show (E X ((n k : ℝ) * t k)).1 = _
+  rw [← E_pow, Units.val_pow_eq_pow_val]
+ obtain ⟨δ, hδ⟩ : ∃ δ : ℕ → B, ∀ k, δ k = (t k)⁻¹ • (g k - 1) - (t k)⁻¹ • ((E X (t k)).1 - 1) := ⟨_, fun _ => rfl⟩
+ have hd : Tn δ 0 := by
+  have h := hg.sub (E_tend h0 ht X)
+  rw [sub_self] at h
+  exact h.congr fun k => (hδ k).symm
+ obtain ⟨C, hCd⟩ : ∃ C : ℝ, C = ‖X‖ + 1 := ⟨_, rfl⟩
+ have hC : 0 ≤ C := by rw [hCd]; positivity
+ have hXC : ‖X‖ < C := by rw [hCd]; exact lt_add_one _
+ have b1 : ∀ᶠ k in atTop, ‖(t k)⁻¹ • (g k - 1)‖ < C := hg.norm.eventually_lt_const hXC
+ have b2 : ∀ᶠ k in atTop, ‖(t k)⁻¹ • ((E X (t k)).1 - 1)‖ < C := (E_tend h0 ht X).norm.eventually_lt_const hXC
+ have key : ∀ (y : B) (r : ℝ), 0 < r → ‖r⁻¹ • (y - 1)‖ < C → ‖y‖ ≤ 1 + C * r := by
+  intro y r hr h
+  rw [norm_smul, norm_inv, rnn hr.le, inv_mul_lt_iff₀ hr] at h
+  exact nb h1 (by linarith)
+ have main : Tn (fun k => g k ^ n k - (E X (t k)).1 ^ n k) 0 := by
+  have hd' : Tn (fun k => Real.exp (C * s) * s * ‖δ k‖) 0 := by simpa using hd.norm.const_mul (Real.exp (C * s) * s)
+  refine squeeze_zero_norm' ?_ hd'
+  filter_upwards [b1, b2] with k hk1 hk2
+  have hCt : 0 ≤ C * t k := mul_nonneg hC (h0 k).le
+  have p := (pow_est (by linarith) h1 (key _ _ (h0 k) hk1) (key _ _ (h0 k) hk2) (n k)).2
+  have q : (1 + C * t k) ^ n k ≤ Real.exp (C * s) := by
+   calc (1 + C * t k) ^ n k ≤ (Real.exp (C * t k)) ^ n k := pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (C * t k)]) _
+    _ = Real.exp (n k * (C * t k)) := (Real.exp_nat_mul _ _).symm
+    _ ≤ Real.exp (C * s) := Real.exp_le_exp.2 (by
+      have := mll (n1 k) hC
+      linarith [mul_left_comm (n k : ℝ) C (t k)])
+  have r : ‖g k - (E X (t k)).1‖ = t k * ‖δ k‖ := by rw [hδ, ← smul_sub, sub_sub_sub_cancel_right, norm_smul, norm_inv, rnn (h0 k).le, mul_inv_cancel_left₀ (h0 k).ne']
+  calc ‖g k ^ n k - (E X (t k)).1 ^ n k‖
+    ≤ n k * (1 + C * t k) ^ n k * ‖g k - (E X (t k)).1‖ := p
+   _ = (1 + C * t k) ^ n k * ((n k * t k) * ‖δ k‖) := by rw [r]; ring
+   _ ≤ Real.exp (C * s) * (s * ‖δ k‖) := mul_le_mul q (mlr (n1 k) (norm_nonneg _))
+      (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (h0 k).le) (norm_nonneg _))
+      (Real.exp_pos _).le
+   _ = Real.exp (C * s) * s * ‖δ k‖ := by ring
+ have h := main.add e1
+ rw [zero_add] at h
+ exact h.congr fun k => sub_add_cancel _ _
+def Cl (G : Subgroup Bˣ) : Prop := ∀ (u : ℕ → Bˣ) (v : Bˣ), (∀ k, u k ∈ G) → Tn (fun k => (u k).1) v.1 → v ∈ G
+def Li (g0 : Bˣ) (D : Set B) : Prop := ∀ (h : ℕ → B) (d : ℕ → ℝ) (Y : B), (∀ k, h k ∈ D) → Tn h g0.1 → Tn (fun k => (d k)⁻¹ • (h k - g0)) Y → ∃ X : B, X * g0 - g0 * X = Y
+def SS {B : Type*} [Ring B] (g : Bˣ) : Prop := ∀ X Z : B, Z * g = X * g - g * X → Z * g = g * Z → Z = 0
+lemma lie_lim (h1 : ‖(1 : B)‖ ≤ 1) {G : Subgroup Bˣ} (hG : Cl G) {g : ℕ → Bˣ}
+   (hg : ∀ k, g k ∈ G) {t : ℕ → ℝ} (h0 : ∀ k, 0 < t k) (ht : Tn t 0) {X : B}
+   (hX : Tn (fun k => (t k)⁻¹ • ((g k).1 - 1)) X) (s : ℝ) : E X s ∈ G := by
+ have pos : ∀ s : ℝ, 0 ≤ s → E X s ∈ G := fun s hs =>
+   hG (fun k => g k ^ ⌊s / t k⌋₊) _ (fun k => G.pow_mem (hg k) _) (by simpa only [Units.val_pow_eq_pow_val] using lim_exp h1 h0 ht hX hs)
+ rcases le_total 0 s with h | h
+ · exact pos s h
+ · have h2 := G.inv_mem (pos (-s) (by linarith))
+   rwa [E_neg, inv_inv] at h2
+def lie (h1 : ‖(1 : B)‖ ≤ 1) {G : Subgroup Bˣ} (hG : Cl G) : Submodule ℝ B where
+ carrier := {X | ∀ s, E X s ∈ G}
+ zero_mem' := fun s => by
+  have h : E (0 : B) s = 1 := Units.ext (by
+   show exp (s • (0 : B)) = 1
+   rw [smul_zero, exp_zero])
   rw [h]
-  exact NormedSpace.exp_continuous.comp continuous_neg
-
-/-- Lie-Trotter product formula in `Matrix (Fin n) (Fin n) ℝ`. -/
-lemma tendsto_lie_trotter (A B : Matrix (Fin n) (Fin n) ℝ) :
-    Tendsto
-      (fun k : ℕ =>
-        (NormedSpace.exp ((1 / (k : ℝ)) • A) * NormedSpace.exp ((1 / (k : ℝ)) • B)) ^ k)
-      atTop (𝓝 (NormedSpace.exp (A + B))) := by
-  let f : ℝ → Matrix (Fin n) (Fin n) ℝ :=
-    fun s => NormedSpace.exp (s • A) * NormedSpace.exp (s • B)
-  have hfA := hasDerivAt_exp_smul_const (𝕂 := ℝ) A (0 : ℝ)
-  simp only [zero_smul, NormedSpace.exp_zero, one_mul] at hfA
-  have hfB := hasDerivAt_exp_smul_const (𝕂 := ℝ) B (0 : ℝ)
-  simp only [zero_smul, NormedSpace.exp_zero, one_mul] at hfB
-  have hf := hfA.fun_mul hfB
-  simp only [zero_smul, NormedSpace.exp_zero, one_mul, mul_one] at hf
-  have hexp0 := hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := Matrix (Fin n) (Fin n) ℝ)
-  let e := HasStrictFDerivAt.toOpenPartialHomeomorph
-    (f' := ContinuousLinearEquiv.refl ℝ (Matrix (Fin n) (Fin n) ℝ)) NormedSpace.exp hexp0
-  have he0 : e 0 = 1 := by
-    change NormedSpace.exp (0 : Matrix (Fin n) (Fin n) ℝ) = 1
-    exact NormedSpace.exp_zero
-  have he_symm_1 : e.symm 1 = 0 := by
-    rw [← he0]
-    exact e.left_inv (HasStrictFDerivAt.mem_toOpenPartialHomeomorph_source
-      (f' := ContinuousLinearEquiv.refl ℝ (Matrix (Fin n) (Fin n) ℝ)) hexp0)
-  have hlog_deriv := HasStrictFDerivAt.to_localInverse
-    (f' := ContinuousLinearEquiv.refl ℝ (Matrix (Fin n) (Fin n) ℝ)) hexp0
-  rw [NormedSpace.exp_zero] at hlog_deriv
-  have hf0 : f 0 = 1 := by simp [f, NormedSpace.exp_zero]
-  have hcomp := (hf0.symm ▸ hlog_deriv.hasFDerivAt).comp_hasDerivAt (0 : ℝ) hf
-  have hslope := hcomp.tendsto_slope_zero
-  simp only [slope_def_module, zero_add, Function.comp_apply, hf0] at hslope
-  have hinv_tendsto : Tendsto (fun k : ℕ => (1 / (k : ℝ))) atTop (𝓝[≠] 0) := by
-    rw [tendsto_nhdsWithin_iff]
-    refine ⟨tendsto_one_div_atTop_nhds_zero_nat, ?_⟩
-    filter_upwards [eventually_gt_atTop 0] with k hk
-    simp [one_div, Nat.cast_ne_zero.mpr hk.ne']
-  have hseq : Tendsto (fun k : ℕ => (k : ℝ) • e.symm (f (1 / (k : ℝ)))) atTop (𝓝 (A + B)) := by
-    have h := hslope.comp hinv_tendsto
-    refine Tendsto.congr' ?_ h
-    filter_upwards [eventually_gt_atTop 0] with k hk
-    change ((1 / (k : ℝ))⁻¹ • (e.symm (f (1 / (k : ℝ))) - e.symm 1)) = (k : ℝ) • e.symm (f (1 / (k : ℝ)))
-    simp [he_symm_1, one_div]
-  have hf_cont : ContinuousAt f 0 := hf.continuousAt
-  have hf_mem : ∀ᶠ k : ℕ in atTop, f (1 / (k : ℝ)) ∈ e.target := by
-    have h1 : f 0 ∈ e.target := by
-      have hf0 : f 0 = 1 := by simp [f, NormedSpace.exp_zero]
-      rw [hf0, ← he0]
-      exact e.map_source (HasStrictFDerivAt.mem_toOpenPartialHomeomorph_source
-        (f' := ContinuousLinearEquiv.refl ℝ (Matrix (Fin n) (Fin n) ℝ)) hexp0)
-    have hopen : e.target ∈ 𝓝 (f 0) := e.open_target.mem_nhds h1
-    exact (hf_cont.tendsto.comp (hinv_tendsto.mono_right nhdsWithin_le_nhds)) hopen
-  have hexp_seq : Tendsto (fun k : ℕ => NormedSpace.exp ((k : ℝ) • e.symm (f (1 / (k : ℝ)))))
-      atTop (𝓝 (NormedSpace.exp (A + B))) :=
-    NormedSpace.exp_continuous.continuousAt.tendsto.comp hseq
-  refine hexp_seq.congr' ?_
-  filter_upwards [hf_mem] with k hk
-  have hright : NormedSpace.exp (e.symm (f (1 / (k : ℝ)))) = f (1 / (k : ℝ)) :=
-    e.right_inv hk
-  have hnsmul : ((k : ℝ) • e.symm (f (1 / (k : ℝ)))) = k • e.symm (f (1 / (k : ℝ))) :=
-    Nat.cast_smul_eq_nsmul ℝ k _
-  rw [hnsmul, Matrix.exp_nsmul, hright]
-
-/-- The Lie algebra of a closed subgroup `G ≤ GL (Fin n) ℝ`. -/
-def lieAlgSet (G : Subgroup (GL (Fin n) ℝ)) : Set (Matrix (Fin n) (Fin n) ℝ) :=
-  {A | ∀ t : ℝ, expGL (t • A) ∈ G}
-
-lemma isClosed_lieAlgSet {G : Subgroup (GL (Fin n) ℝ)} (hG : IsClosed (G : Set (GL (Fin n) ℝ))) :
-    IsClosed (lieAlgSet G) := by
-  have h : lieAlgSet G = ⋂ t : ℝ, (fun A => expGL (t • A)) ⁻¹' (G : Set (GL (Fin n) ℝ)) := by
-    ext A
-    simp [lieAlgSet]
-  rw [h]
-  refine isClosed_iInter fun t => hG.preimage ?_
-  exact continuous_expGL.comp (continuous_const_smul t)
-
-lemma zero_mem_lieAlgSet (G : Subgroup (GL (Fin n) ℝ)) :
-    (0 : Matrix (Fin n) (Fin n) ℝ) ∈ lieAlgSet G := by
-  intro t
-  simp [expGL_zero]
-
-lemma smul_mem_lieAlgSet {G : Subgroup (GL (Fin n) ℝ)} (c : ℝ) {A : Matrix (Fin n) (Fin n) ℝ}
-    (hA : A ∈ lieAlgSet G) : c • A ∈ lieAlgSet G := by
-  intro t
-  rw [smul_smul]
-  exact hA (t * c)
-
-lemma add_mem_lieAlgSet {G : Subgroup (GL (Fin n) ℝ)} (hG : IsClosed (G : Set (GL (Fin n) ℝ)))
-    {A B : Matrix (Fin n) (Fin n) ℝ} (hA : A ∈ lieAlgSet G) (hB : B ∈ lieAlgSet G) :
-    A + B ∈ lieAlgSet G := by
-  intro t
-  have ht := tendsto_lie_trotter (t • A) (t • B)
-  have hseq_val : Tendsto
-      (fun k : ℕ =>
-        (((expGL ((1 / (k : ℝ)) • (t • A)) * expGL ((1 / (k : ℝ)) • (t • B))) ^ k : GL (Fin n) ℝ) :
-          Matrix (Fin n) (Fin n) ℝ))
-      atTop (𝓝 ((expGL (t • (A + B)) : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) := by
-    simpa [smul_add] using ht
-  have hseq_inv : Tendsto
-      (fun k : ℕ =>
-        ((((expGL ((1 / (k : ℝ)) • (t • A)) * expGL ((1 / (k : ℝ)) • (t • B))) ^ k)⁻¹ : GL (Fin n) ℝ) :
-          Matrix (Fin n) (Fin n) ℝ))
-      atTop (𝓝 (((expGL (t • (A + B)))⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) := by
-    have hneg := tendsto_lie_trotter (-(t • B)) (-(t • A))
-    have hneg' : Tendsto
-        (fun k : ℕ =>
-          (NormedSpace.exp ((1 / (k : ℝ)) • (-(t • B))) *
-            NormedSpace.exp ((1 / (k : ℝ)) • (-(t • A)))) ^ k)
-        atTop (𝓝 (NormedSpace.exp (-(t • (A + B))))) := by
-      simpa [smul_add, neg_add, add_comm] using hneg
-    have hgoal : (((expGL (t • (A + B)))⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) =
-        NormedSpace.exp (-(t • (A + B))) := by
-      rw [← expGL_neg, expGL_val]
-    rw [hgoal]
-    refine hneg'.congr fun k => ?_
-    have h1 : ((expGL ((1 / (k : ℝ)) • (t • A)) * expGL ((1 / (k : ℝ)) • (t • B))) ^ k)⁻¹ =
-        (expGL ((1 / (k : ℝ)) • (-(t • B))) * expGL ((1 / (k : ℝ)) • (-(t • A)))) ^ k := by
-      rw [← inv_pow, mul_inv_rev, ← expGL_neg, ← expGL_neg, smul_neg, smul_neg]
-    rw [h1]
-    rfl
-  have hseq_GL : Tendsto
-      (fun k : ℕ => (expGL ((1 / (k : ℝ)) • (t • A)) * expGL ((1 / (k : ℝ)) • (t • B))) ^ k)
-      atTop (𝓝 (expGL (t • (A + B)))) := by
-    rw [Units.isInducing_embedProduct.tendsto_nhds_iff]
-    exact hseq_val.prodMk_nhds (MulOpposite.continuous_op.continuousAt.tendsto.comp hseq_inv)
-  refine hG.mem_of_tendsto hseq_GL (Eventually.of_forall fun k => ?_)
-  refine G.pow_mem (G.mul_mem ?_ ?_) k
-  · rw [smul_smul]; exact hA _
-  · rw [smul_smul]; exact hB _
-
-/-- The Lie algebra of a closed subgroup `G` as a `Submodule ℝ (Matrix (Fin n) (Fin n) ℝ)`. -/
-def lieAlg {G : Subgroup (GL (Fin n) ℝ)} (hG : IsClosed (G : Set (GL (Fin n) ℝ))) :
-    Submodule ℝ (Matrix (Fin n) (Fin n) ℝ) where
-  carrier := lieAlgSet G
-  zero_mem' := zero_mem_lieAlgSet G
-  add_mem' := add_mem_lieAlgSet hG
-  smul_mem' c _ hA := smul_mem_lieAlgSet c hA
-
-lemma conj_mem_lieAlg {G : Subgroup (GL (Fin n) ℝ)} (hG : IsClosed (G : Set (GL (Fin n) ℝ)))
-    {g : GL (Fin n) ℝ} (hg : g ∈ G) {A : Matrix (Fin n) (Fin n) ℝ} (hA : A ∈ lieAlg hG) :
-    (g : Matrix (Fin n) (Fin n) ℝ) * A * ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) ∈
-      lieAlg hG := by
-  intro t
-  have h1 : t • ((g : Matrix (Fin n) (Fin n) ℝ) * A *
-      ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) =
-      (g : Matrix (Fin n) (Fin n) ℝ) * (t • A) *
-      ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-    simp [Matrix.smul_mul, Matrix.mul_smul]
-  rw [h1, expGL_units_conj]
-  exact G.mul_mem (G.mul_mem hg (hA t)) (G.inv_mem hg)
-
-lemma bracket_mem_lieAlg {G : Subgroup (GL (Fin n) ℝ)} (hG : IsClosed (G : Set (GL (Fin n) ℝ)))
-    {A B : Matrix (Fin n) (Fin n) ℝ} (hA : A ∈ lieAlg hG) (hB : B ∈ lieAlg hG) :
-    A * B - B * A ∈ lieAlg hG := by
-  let γ : ℝ → Matrix (Fin n) (Fin n) ℝ :=
-    fun s => NormedSpace.exp (s • A) * B * NormedSpace.exp (-(s • A))
-  have hγ_deriv := by
-    have h1 := hasDerivAt_exp_smul_const (𝕂 := ℝ) A (0 : ℝ)
-    simp only [zero_smul, NormedSpace.exp_zero, one_mul] at h1
-    have h2 := hasDerivAt_exp_smul_const (𝕂 := ℝ) (-A) (0 : ℝ)
-    simp only [zero_smul, NormedSpace.exp_zero, one_mul, smul_neg] at h2
-    have h3 := h1.mul_const B
-    have h4 := h3.mul h2
-    simp only [zero_smul, NormedSpace.exp_zero, one_mul, mul_one, mul_neg, ← sub_eq_add_neg] at h4
-    exact h4
-  have hslope := hγ_deriv.tendsto_slope_zero
-  simp only [slope_def_module, zero_add, Pi.mul_apply, zero_smul, neg_zero, NormedSpace.exp_zero,
-    one_mul, mul_one] at hslope
-  have hmem : ∀ s : ℝ, s⁻¹ • (NormedSpace.exp (s • A) * B * NormedSpace.exp (-(s • A)) - B) ∈ lieAlg hG := by
-    intro s
-    refine (lieAlg hG).smul_mem s⁻¹ ((lieAlg hG).sub_mem ?_ hB)
-    have hγs : NormedSpace.exp (s • A) * B * NormedSpace.exp (-(s • A)) =
-        (expGL (s • A) : Matrix (Fin n) (Fin n) ℝ) * B *
-          (((expGL (s • A))⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-      simp [← expGL_neg]
-    rw [hγs]
-    exact conj_mem_lieAlg hG (hA s) hB
-  exact (isClosed_lieAlgSet hG).mem_of_tendsto hslope (Eventually.of_forall hmem)
-
-lemma expGL_mem_connectedComponent_one {G : Subgroup (GL (Fin n) ℝ)}
-    (hG : IsClosed (G : Set (GL (Fin n) ℝ))) {A : Matrix (Fin n) (Fin n) ℝ} (hA : A ∈ lieAlg hG) :
-    (⟨expGL A, by simpa using hA 1⟩ : G) ∈ connectedComponent (1 : G) := by
-  let γ : ℝ → G := fun t => ⟨expGL (t • A), hA t⟩
-  have hcont : Continuous γ :=
-    (continuous_expGL.comp (continuous_id.smul continuous_const)).subtype_mk _
-  have hconn : IsConnected (γ '' Set.univ) := isConnected_univ.image γ hcont.continuousOn
-  have h1 : (1 : G) ∈ γ '' Set.univ := ⟨0, Set.mem_univ _, by ext; simp [γ]⟩
-  have h2 : (⟨expGL A, by simpa using hA 1⟩ : G) ∈ γ '' Set.univ :=
-    ⟨1, Set.mem_univ _, by ext; simp [γ]⟩
-  exact hconn.subset_connectedComponent h1 h2
-
-lemma exp_injective_near_zero :
-    ∃ r₀ : ℝ, 0 < r₀ ∧
-      ∀ A B : Matrix (Fin n) (Fin n) ℝ, ‖A‖ < r₀ → ‖B‖ < r₀ →
-        NormedSpace.exp A = NormedSpace.exp B → A = B := by
-  have hexp0 := hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := Matrix (Fin n) (Fin n) ℝ)
-  let e := HasStrictFDerivAt.toOpenPartialHomeomorph
-    (f' := ContinuousLinearEquiv.refl ℝ (Matrix (Fin n) (Fin n) ℝ)) NormedSpace.exp hexp0
-  have h0 : (0 : Matrix (Fin n) (Fin n) ℝ) ∈ e.source :=
-    HasStrictFDerivAt.mem_toOpenPartialHomeomorph_source
-      (f' := ContinuousLinearEquiv.refl ℝ (Matrix (Fin n) (Fin n) ℝ)) hexp0
-  obtain ⟨r₀, hr₀, hball⟩ := Metric.isOpen_iff.mp e.open_source 0 h0
-  refine ⟨r₀, hr₀, fun A B hA hB heq => ?_⟩
-  have hA' : A ∈ e.source := hball (by simpa [Metric.mem_ball, dist_zero_right] using hA)
-  have hB' : B ∈ e.source := hball (by simpa [Metric.mem_ball, dist_zero_right] using hB)
-  exact e.injOn hA' hB' heq
-
-end MatrixAnalysis
-
-section LaurentDecomposition
-
-variable {n : ℕ}
-
-/-- Uniqueness of coefficients for a finite sum of `z^p * (conj z)^q` on `ℂˣ`. -/
-lemma laurent_coeff_eq_zero {S : Finset (ℤ × ℤ)} {c : ℤ × ℤ → ℂ}
-    (h : ∀ z : ℂˣ, ∑ pq ∈ S, (z : ℂ) ^ pq.1 * (starRingEnd ℂ (z : ℂ)) ^ pq.2 * c pq = 0) :
-    ∀ pq ∈ S, c pq = 0 := by
-  intro pq₀ hpq₀
-  let d₀ : ℤ := pq₀.1 - pq₀.2
-  let s₀ : ℤ := pq₀.1 + pq₀.2
-  have h_radial : ∀ r : ℝ, 0 < r →
-      ∑ pq ∈ S.filter (fun pq => pq.1 - pq.2 = d₀), (r : ℂ) ^ (pq.1 + pq.2) * c pq = 0 := by
-    intro r hr
-    have hθ : ∀ θ : ℝ,
-        ∑ pq ∈ S, ((r : ℂ) ^ (pq.1 + pq.2) * c pq) *
-          Complex.exp (((pq.1 - pq.2 - d₀ : ℤ) : ℂ) * Complex.I * θ) = 0 := by
-      intro θ
-      have hz_ne : ((r : ℂ) * Complex.exp (Complex.I * θ)) ≠ 0 :=
-        mul_ne_zero (Complex.ofReal_ne_zero.mpr hr.ne') (Complex.exp_ne_zero _)
-      let z : ℂˣ := Units.mk0 _ hz_ne
-      have hz := h z
-      have hz_mul := congrArg (· * Complex.exp ((-(d₀ : ℂ)) * Complex.I * θ)) hz
-      simp only [zero_mul, Finset.sum_mul] at hz_mul
-      rw [← hz_mul]
-      refine Finset.sum_congr rfl fun pq _ => ?_
-      have hstar : starRingEnd ℂ (z : ℂ) = (r : ℂ) * Complex.exp (-(Complex.I * θ)) := by
-        simp [z, map_mul, Complex.conj_ofReal, ← Complex.exp_conj, Complex.conj_I]
-      have hz1 : (z : ℂ) ^ pq.1 = (r : ℂ) ^ pq.1 * Complex.exp ((pq.1 : ℂ) * (Complex.I * θ)) := by
-        simp [z, mul_zpow, ← Complex.exp_int_mul]
-      have hz2 : (starRingEnd ℂ (z : ℂ)) ^ pq.2 =
-          (r : ℂ) ^ pq.2 * Complex.exp ((pq.2 : ℂ) * (-(Complex.I * θ))) := by
-        rw [hstar, mul_zpow, ← Complex.exp_int_mul]
-      rw [hz1, hz2]
-      have hrpow : (r : ℂ) ^ pq.1 * (r : ℂ) ^ pq.2 = (r : ℂ) ^ (pq.1 + pq.2) := by
-        rw [← zpow_add₀ (Complex.ofReal_ne_zero.mpr hr.ne')]
-      have hexp : Complex.exp ((pq.1 : ℂ) * (Complex.I * θ)) *
-          Complex.exp ((pq.2 : ℂ) * (-(Complex.I * θ))) *
-          Complex.exp (-(d₀ : ℂ) * Complex.I * θ) =
-          Complex.exp (((pq.1 - pq.2 - d₀ : ℤ) : ℂ) * Complex.I * θ) := by
-        rw [← Complex.exp_add, ← Complex.exp_add]
-        congr 1
+  exact G.one_mem
+ smul_mem' := fun c X hX s => by
+  rw [E_smul]
+  exact hX _
+ add_mem' := by
+  intro X Z hX hZ
+  have h0 : ∀ k : ℕ, (0 : ℝ) < 1 / ((k : ℝ) + 1) := fun k => by positivity
+  have ht : Tn (fun k : ℕ => (1 : ℝ) / ((k : ℝ) + 1)) 0 := tendsto_one_div_add_atTop_nhds_zero_nat
+  intro s
+  refine lie_lim h1 hG (g := fun k => E X (1 / ((k : ℝ) + 1)) * E Z (1 / ((k : ℝ) + 1)))
+   (fun k => G.mul_mem (hX _) (hZ _)) h0 ht ?_ s
+  have h := ((E_tend h0 ht X).mul (E_tend0 ht Z)).add (E_tend h0 ht Z)
+  rw [mul_one] at h
+  refine h.congr fun k => ?_
+  rw [Units.val_mul, sma, ← smul_add, sub_mul, one_mul]
+  congr 1
+  abel
+lemma lie_conj {G : Subgroup Bˣ} {g : Bˣ} (hg : g ∈ G) {X : B} (hX : ∀ s, E X s ∈ G) (s : ℝ) : E (g.1 * X * g⁻¹.1) s ∈ G := by
+ rw [E_conj]
+ exact G.mul_mem (G.mul_mem hg (hX s)) (G.inv_mem hg)
+lemma solve_in (L : Submodule ℝ B) (g : Bˣ) (hL : ∀ X ∈ L, g.1 * X * g⁻¹.1 ∈ L)
+  (hss : SS g) {W X0 : B} (hW : W ∈ L)
+  (h : W * g = X0 * g - g * X0) : ∃ X ∈ L, X * g - g * X = W * g := by
+ let T : B →ₗ[ℝ] B := LinearMap.id -
+  (LinearMap.mulLeft ℝ g.1).comp (LinearMap.mulRight ℝ g⁻¹.1)
+ have hT : ∀ X, T X = X - g * X * g⁻¹.1 := fun X => by
+  show X - g * (X * g⁻¹.1) = _
+  rw [mul_assoc]
+ have hTg : ∀ X, T X * g = X * g - g * X := fun X => by rw [hT, sub_mul, Units.inv_mul_cancel_right]
+ have hTL : ∀ X ∈ L, T X ∈ L := fun X hX => by
+  rw [hT]
+  exact L.sub_mem hX (hL X hX)
+ let N : L →ₗ[ℝ] L := T.restrict hTL
+ have key : ∀ X, T (T X) = 0 → T X = 0 := fun X hX => hss X (T X) (hTg X) (by
+  have h2 := hTg (T X)
+  rw [hX, zero_mul] at h2
+  exact sub_eq_zero.1 h2.symm)
+ have hdis : Disjoint (LinearMap.range N) (LinearMap.ker N) := by
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨x, rfl⟩ hx
+  have h2 : T (T x.1) = 0 := congrArg Subtype.val (LinearMap.mem_ker.1 hx)
+  exact Subtype.ext (key x h2)
+ have htop := Submodule.eq_top_of_disjoint _ _ (LinearMap.finrank_range_add_finrank_ker N).ge hdis
+ have hm : (⟨W, hW⟩ : L) ∈ LinearMap.range N ⊔ LinearMap.ker N := by
+  rw [htop]
+  exact Submodule.mem_top
+ obtain ⟨_, ⟨x, rfl⟩, z, hz, e⟩ := Submodule.mem_sup.1 hm
+ have e' : T x.1 + z.1 = W := congrArg Subtype.val e
+ have hz0 : T z.1 = 0 := congrArg Subtype.val (LinearMap.mem_ker.1 hz)
+ have hWT : T X0 = W := (Units.mul_left_inj g).1 ((hTg X0).trans h.symm)
+ have hz1 : z.1 = T (X0 - x) := by
+  rw [map_sub, hWT, ← e']
+  abel
+ have hz2 : z.1 = 0 := by
+  rw [hz1]
+  exact key _ (by rw [← hz1]; exact hz0)
+ refine ⟨x, x.2, ?_⟩
+ rw [← hTg, ← e', hz2, add_zero]
+lemma E_small : ∃ δ : ℝ, 0 < δ ∧ ∀ (X : B) (s : ℝ), ‖s • X‖ < δ → ‖(E X s).1 - 1‖ ≤ 2 * ‖s • X‖ := by
+ have h := (hasFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := B)).isLittleO
+ have h2 := h.def one_pos
+ obtain ⟨δ, hδ, H⟩ := Metric.eventually_nhds_iff.1 h2
+ refine ⟨δ, hδ, fun X s hs => ?_⟩
+ have h3 := H (y := s • X) (by rwa [dist_zero_right])
+ simp only [exp_zero, sub_zero, one_mul, ContinuousLinearMap.one_apply] at h3
+ show ‖exp (s • X) - 1‖ ≤ _
+ calc ‖exp (s • X) - 1‖ = ‖(exp (s • X) - 1 - s • X) + s • X‖ := by rw [sub_add_cancel]
+  _ ≤ ‖exp (s • X) - 1 - s • X‖ + ‖s • X‖ := norm_add_le _ _
+  _ ≤ 2 * ‖s • X‖ := by linarith
+lemma alg (c : ℝ) (a b h g : B) : c • (a - 1) * (h * b) + h * (c • (b - 1)) + c • (h - g) = c • (a * h * b - g) := by
+ rw [sma, msc, ← smul_add, ← smul_add]
+ congr 1
+ simp only [sub_mul, mul_sub, one_mul, mul_one, mul_assoc]
+ abel
+def Gd (G : Subgroup Bˣ) (g0 h : Bˣ) (C : ℝ) : Prop := ∃ X : B, (∀ s, E X s ∈ G) ∧ ‖X‖ ≤ C ∧ ‖(E X (-‖h.1 - g0‖)).1 * h * (E X ‖h.1 - g0‖).1 - g0‖ ≤ ‖h.1 - g0‖ / 8
+lemma step (h1 : ‖(1 : B)‖ ≤ 1) {G : Subgroup Bˣ} (hG : Cl G) {g0 : Bˣ} (hg0 : g0 ∈ G)
+  {D : Set B} (hl : Li g0 D) (hs : SS g0) : ∃ C : ℝ, 0 < C ∧ ∃ ε : ℝ, 0 < ε ∧ ∀ h : Bˣ, h ∈ G → h.1 ∈ D → h.1 ≠ g0 → ‖h.1 - g0‖ < ε → Gd G g0 h C := by
+ by_contra hcon
+ have hk : ∀ k : ℕ, ∃ h : Bˣ, h ∈ G ∧ h.1 ∈ D ∧ h.1 ≠ g0 ∧ ‖h.1 - g0‖ < 1 / ((k : ℝ) + 1) ∧ ¬ Gd G g0 h (k + 1) := by
+  intro k
+  by_contra hk
+  push_neg at hk
+  exact hcon ⟨k + 1, by positivity, 1 / ((k : ℝ) + 1), by positivity, hk⟩
+ choose h hG' hD hne hlt hX using hk
+ obtain ⟨d, hd⟩ : ∃ d : ℕ → ℝ, ∀ k, d k = ‖(h k).1 - g0‖ := ⟨_, fun _ => rfl⟩
+ simp only [← hd] at hlt
+ have d0 : ∀ k, 0 < d k := fun k => by
+  rw [hd]
+  exact norm_pos_iff.2 (sub_ne_zero.2 (hne k))
+ have dt : Tn d 0 := squeeze_zero (fun k => (d0 k).le) (fun k => (hlt k).le)
+  tendsto_one_div_add_atTop_nhds_zero_nat
+ have u1 : ∀ k, (d k)⁻¹ • ((h k).1 - g0) ∈ Metric.sphere (0 : B) 1 := fun k => by
+  rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, rnn (d0 k).le, ← hd]
+  exact inv_mul_cancel₀ (d0 k).ne'
+ obtain ⟨Y, -, φ, hφ, hY⟩ := (isCompact_sphere (0 : B) 1).tendsto_subseq u1
+ have dφ : Tn (fun k => d (φ k)) 0 := dt.comp hφ.tendsto_atTop
+ have dp : ∀ k, 0 < d (φ k) := fun k => d0 _
+ have hh : Tn (fun k => (h (φ k)).1) g0.1 := by exact tendsto_iff_norm_sub_tendsto_zero.2 (dφ.congr fun k => hd _)
+ have hY' : Tn (fun k => (d (φ k))⁻¹ • ((h (φ k)).1 - g0)) Y := hY
+ obtain ⟨X0, hX0⟩ := hl (fun k => (h (φ k)).1) (fun k => d (φ k)) Y (fun k => hD _) hh hY'
+ have hW : Y * g0⁻¹.1 ∈ lie h1 hG := by
+  intro s
+  refine lie_lim h1 hG (g := fun k => h (φ k) * g0⁻¹)
+   (fun k => G.mul_mem (hG' _) (G.inv_mem hg0)) (t := fun k => d (φ k)) dp dφ ?_ s
+  refine (hY'.mul_const g0⁻¹.1).congr fun k => ?_
+  show (d (φ k))⁻¹ • ((h (φ k)).1 - g0) * g0⁻¹.1 = (d (φ k))⁻¹ • ((h (φ k)).1 * g0⁻¹.1 - 1)
+  rw [sma, sub_mul, Units.mul_inv]
+ obtain ⟨X, hXL, hXe⟩ := solve_in (lie h1 hG) g0 (fun X hX s => lie_conj hg0 hX s) hs (X0 := X0)
+  hW (by rw [Units.inv_mul_cancel_right, hX0])
+ rw [Units.inv_mul_cancel_right] at hXe
+ have L := ((((E_tend dp dφ (-X)).mul (hh.mul (E_tend0 dφ X))).add
+  (hh.mul (E_tend dp dφ X))).add hY')
+ have z : -X * (g0.1 * 1) + g0 * X + Y = 0 := by
+  rw [← hXe, mul_one, neg_mul]
+  abel
+ rw [z] at L
+ have ev := L.norm.eventually_lt_const (show ‖(0 : B)‖ < 1 / 8 by rw [norm_zero]; norm_num)
+ have ev2 : ∀ᶠ k in atTop, ‖X‖ ≤ ((φ k : ℕ) : ℝ) + 1 := by
+  have h3 : Tendsto (fun k => ((φ k : ℕ) : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop
+  filter_upwards [h3.eventually_ge_atTop ‖X‖] with k hk
+  linarith
+ obtain ⟨k, k1, k2⟩ := (ev.and ev2).exists
+ rw [alg, E_negX, norm_smul, norm_inv, rnn (dp k).le, inv_mul_lt_iff₀ (dp k)] at k1
+ refine hX (φ k) ⟨X, hXL, k2, ?_⟩
+ rw [← hd]
+ linarith
+lemma orbit (h1 : ‖(1 : B)‖ ≤ 1) {G H : Subgroup Bˣ} (hG : Cl G) (hHG : H ≤ G) (hH : Cl H)
+  (hHe : ∀ X : B, (∀ s, E X s ∈ G) → ∀ s, E X s ∈ H) {g0 : Bˣ} (hg0 : g0 ∈ G) {D : Set B}
+  (hD : ∀ g ∈ H, ∀ x ∈ D, g.1 * x * g⁻¹.1 ∈ D)
+  (hl : Li g0 D) (hs : SS g0) : ∃ ε : ℝ, 0 < ε ∧ ∀ h : Bˣ, h ∈ G → h.1 ∈ D → ‖h.1 - g0‖ < ε → ∃ g ∈ H, h.1 = g * g0 * g⁻¹.1 := by
+ obtain ⟨C, hC, ε1, hε1, hstep⟩ := step h1 hG hg0 hl hs
+ obtain ⟨δ, hδ, hsm⟩ := E_small (B := B)
+ obtain ⟨m, m0, m1, m2, m3⟩ : ∃ m : ℝ, 0 < m ∧ m ≤ ε1 ∧ m ≤ δ ∧ m ≤ 1 := ⟨min ε1 (min δ 1), lt_min hε1 (lt_min hδ one_pos), min_le_left _ _, (min_le_right _ _).trans (min_le_left _ _), (min_le_right _ _).trans (min_le_right _ _)⟩
+ obtain ⟨ε, hε, e⟩ : ∃ ε : ℝ, 0 < ε ∧ ε * (36 * (C + 1)) = m := ⟨m / (36 * (C + 1)), by positivity, div_mul_cancel₀ _ (by positivity)⟩
+ have eC : 0 < ε * C := mul_pos hε hC
+ have he1 : 2 * ε ≤ ε1 := by linarith
+ have he2 : 2 * ε * C < δ := by linarith
+ have he3 : 18 * C * ε ≤ 1 / 2 := by linarith
+ refine ⟨ε, hε, fun h hhG hhD hhε => ?_⟩
+ let K : Set B := {a | (∃ g ∈ H, g.1 = a) ∧ ‖a - 1‖ ≤ 1 / 2}
+ have h1K : (1 : B) ∈ K := ⟨⟨1, H.one_mem, rfl⟩, by rw [sub_self, norm_zero]; norm_num⟩
+ have hK : IsCompact K := by
+  refine Metric.isCompact_of_isClosed_isBounded ?_ ?_
+  · refine IsSeqClosed.isClosed ?_
+    intro x p hx hp
+    have hp2 : ‖p - 1‖ ≤ 1 / 2 := le_of_tendsto (hp.sub_const 1).norm (Eventually.of_forall fun k => (hx k).2)
+    choose g hgH hgx using fun k => (hx k).1
+    have hu : IsUnit p := by
+     have h3 := isUnit_one_sub_of_norm_lt_one (x := 1 - p) (by rw [norm_sub_rev]; linarith)
+     rwa [sub_sub_cancel] at h3
+    obtain ⟨v, rfl⟩ := hu
+    exact ⟨⟨v, hH g v hgH (by simpa only [hgx] using hp), rfl⟩, hp2⟩
+  · refine (Metric.isBounded_closedBall (x := (1 : B)) (r := 1 / 2)).subset fun a ha => ?_
+    rw [mem_closedBall_iff_norm]
+    exact ha.2
+ let F : B → ℝ := fun a => ‖a * h - g0 * a‖ + 1 / (12 * C) * ‖a - 1‖
+ have hF : Continuous F := (((continuous_id.mul continuous_const).sub
+  (continuous_const.mul continuous_id)).norm).add
+    (continuous_const.mul (continuous_id.sub continuous_const).norm)
+ obtain ⟨a, haK, hmin⟩ := hK.exists_isMinOn ⟨1, h1K⟩ hF.continuousOn
+ obtain ⟨⟨g, hgH, rfl⟩, ha2⟩ := haK
+ have m4 : ‖g.1 * h - g0 * g‖ + 1 / (12 * C) * ‖g.1 - 1‖ ≤ ‖h.1 - g0‖ := by
+  have m0 : F g.1 ≤ F 1 := isMinOn_iff.1 hmin 1 h1K
+  have F1 : F 1 = ‖h.1 - g0‖ := by
+    show ‖(1 : B) * h - g0 * 1‖ + 1 / (12 * C) * ‖(1 : B) - 1‖ = _
+    rw [one_mul, mul_one, sub_self, norm_zero, mul_zero, add_zero]
+  rw [F1] at m0
+  exact m0
+ have n1 : ‖g.1‖ ≤ 3 / 2 := (nb h1 ha2).trans (by norm_num)
+ have n2 : ‖g⁻¹.1‖ ≤ 2 := by
+  have e : g⁻¹.1 = 1 - g⁻¹.1 * (g.1 - 1) := by rw [mul_sub, Units.inv_mul, mul_one, sub_sub_cancel]
+  have a1 := norm_sub_le (1 : B) (g⁻¹.1 * (g.1 - 1))
+  rw [← e] at a1
+  have a2 := norm_mul_le g⁻¹.1 (g.1 - 1)
+  have a3 := mll ha2 (norm_nonneg g⁻¹.1)
+  linarith
+ obtain ⟨h', hh'⟩ : ∃ h' : Bˣ, h' = g * h * g⁻¹ := ⟨_, rfl⟩
+ have hv : h'.1 = g * h * g⁻¹.1 := by rw [hh']; rfl
+ have e1 : h'.1 - g0 = (g.1 * h - g0 * g) * g⁻¹.1 := by rw [sub_mul, Units.mul_inv_cancel_right, hv]
+ have d1 : ‖h'.1 - g0‖ ≤ 2 * ‖g.1 * h - g0 * g‖ := by
+  rw [e1]
+  have a1 := norm_mul_le (g.1 * h - g0 * g) g⁻¹.1
+  have a2 := mll n2 (norm_nonneg (g.1 * h - g0 * g))
+  linarith
+ by_contra hcon
+ have hh : h'.1 ≠ g0 := fun hh => hcon ⟨g⁻¹, H.inv_mem hgH, by
+  rw [← hh, hv, inv_inv]
+  simp [mul_assoc]⟩
+ have hκ : 0 < 1 / (12 * C) := by positivity
+ have c0 : 0 ≤ 1 / (12 * C) * ‖g.1 - 1‖ := mul_nonneg hκ.le (norm_nonneg _)
+ obtain ⟨X, hXG, hXC, hX8⟩ := hstep h'
+  (by rw [hh']; exact G.mul_mem (G.mul_mem (hHG hgH) hhG) (G.inv_mem (hHG hgH)))
+  (by rw [hv]; exact hD g hgH _ hhD) hh (by linarith)
+ have dpos : 0 < ‖h'.1 - g0‖ := norm_pos_iff.2 (sub_ne_zero.2 hh)
+ obtain ⟨d, hd⟩ : ∃ d : ℝ, d = ‖h'.1 - g0‖ := ⟨_, rfl⟩
+ rw [← hd] at hX8 dpos d1
+ have d2 : d < 2 * ε := by linarith
+ have dC : d * C ≤ 2 * ε * C := mlr d2.le hC.le
+ have s1 : ‖(-d) • X‖ ≤ d * C := by
+  rw [norm_smul, norm_neg, rnn dpos.le]
+  exact mll hXC dpos.le
+ have s2 : ‖(E X (-d)).1 - 1‖ ≤ 2 * (d * C) := (hsm X (-d) (by linarith)).trans (by linarith)
+ obtain ⟨g', hg'⟩ : ∃ g' : Bˣ, g' = E X (-d) * g := ⟨_, rfl⟩
+ have hg'v : g'.1 = (E X (-d)).1 * g := by rw [hg']; rfl
+ have dC0 : 0 ≤ d * C := mul_nonneg dpos.le hC.le
+ have s3 : ‖g'.1 - g‖ ≤ 3 * (d * C) := by
+  have e2 : g'.1 - g = ((E X (-d)).1 - 1) * g := by rw [sub_mul, one_mul, hg'v]
+  rw [e2]
+  calc _ ≤ ‖(E X (-d)).1 - 1‖ * ‖g.1‖ := norm_mul_le _ _
+    _ ≤ (2 * (d * C)) * (3 / 2) := mul_le_mul s2 n1 (norm_nonneg _) (by linarith)
+    _ = 3 * (d * C) := by ring
+ have s4 : ‖g'.1 - 1‖ ≤ ‖g.1 - 1‖ + 3 * (d * C) := by
+  calc ‖g'.1 - 1‖ = ‖(g'.1 - g) + (g.1 - 1)‖ := by rw [sub_add_sub_cancel]
+    _ ≤ ‖g'.1 - g‖ + ‖g.1 - 1‖ := norm_add_le _ _
+    _ ≤ _ := by linarith
+ have s5 : ‖g.1 - 1‖ ≤ 12 * C * ε := by
+  have a1 : 1 / (12 * C) * ‖g.1 - 1‖ ≤ ε := by
+    have := norm_nonneg (g.1 * h - g0 * g)
+    linarith
+  rw [one_div, inv_mul_le_iff₀ (by positivity)] at a1
+  exact a1
+ have kK : g'.1 ∈ K := ⟨⟨g', by rw [hg']; exact H.mul_mem (hHe X hXG _) hgH, rfl⟩, by linarith⟩
+ have m2 : ‖g.1 * h - g0 * g‖ + 1 / (12 * C) * ‖g.1 - 1‖ ≤ ‖g'.1 * h - g0 * g'‖ + 1 / (12 * C) * ‖g'.1 - 1‖ := isMinOn_iff.1 hmin _ kK
+ have q : (E X d).1 * (E X (-d)).1 = 1 := by rw [E_neg, Units.mul_inv]
+ have e3 : g'.1 * h - g0 * g' = ((E X (-d)).1 * h' * (E X d).1 - g0) * g' := by
+  have p1 : g'.1 * h = (E X (-d)).1 * h' * 1 * g := by
+    rw [hg'v, hv]
+    simp [mul_assoc]
+  rw [sub_mul, p1, ← q, hg'v]
+  simp only [mul_assoc]
+ have s6 : ‖g'.1‖ ≤ 3 / 2 := (nb h1 kK.2).trans (by norm_num)
+ have s7 : ‖g'.1 * h - g0 * g'‖ ≤ d / 8 * (3 / 2) := by
+  rw [e3]
+  exact (norm_mul_le _ _).trans (mul_le_mul hX8 s6 (norm_nonneg _) (by linarith))
+ have s8 : 1 / (12 * C) * ‖g'.1 - 1‖ ≤ 1 / (12 * C) * ‖g.1 - 1‖ + d / 4 := by
+  have a1 := mll s4 hκ.le
+  have a2 : 1 / (12 * C) * (‖g.1 - 1‖ + 3 * (d * C)) = 1 / (12 * C) * ‖g.1 - 1‖ + d / 4 := by
+    field_simp
+    ring
+  linarith
+ linarith
+end abstractpart
+section coords
+variable {B κ : Type*} [Ring B] [Algebra ℝ B] (e : κ → B →ₗ[ℝ] ℝ)
+def Te (u : ℕ → B) (y : B) : Prop := ∀ i, Tn (fun k => e i (u k)) (e i y)
+def Ce (G : Subgroup Bˣ) : Prop := ∀ (u : ℕ → Bˣ) (v : Bˣ), (∀ k, u k ∈ G) → Te e (fun k => (u k).1) v.1 → Te e (fun k => (u k)⁻¹.1) v⁻¹.1 → v ∈ G
+def Pe (G H : Subgroup Bˣ) : Prop := ∀ γ : ℝ → Bˣ, γ 0 = 1 → (∀ s, γ s ∈ G) → (∀ i, Continuous fun s => e i (γ s).1) → (∀ i, Continuous fun s => e i (γ s)⁻¹.1) → ∀ s, γ s ∈ H
+end coords
+section interface
+variable {B : Type*} [NormedRing B] [NormedAlgebra ℝ B] [FiniteDimensional ℝ B]
+lemma orbit2 {κ : Type*} (e : κ → B →ₗ[ℝ] ℝ) {M : ℝ} (hM0 : 0 < M)
+  (hM : ∀ (A : B) (η : ℝ), 0 ≤ η → (∀ i, |e i A| ≤ η) → ‖A‖ ≤ M * η) (h1 : ‖(1 : B)‖ ≤ 1)
+  {G H : Subgroup Bˣ} (hHG : H ≤ G) (hG : Ce e G) (hH : Ce e H) (hHe : Pe e G H)
+  {g0 : Bˣ} (hg0 : g0 ∈ G) {D : Set B}
+  (hD : ∀ g ∈ H, ∀ x ∈ D, g.1 * x * g⁻¹.1 ∈ D)
+  (hlin : ∀ (h : ℕ → B) (d : ℕ → ℝ) (Y : B), (∀ k, h k ∈ D) → Te e h g0.1 → Te e (fun k => (d k)⁻¹ • (h k - g0)) Y → ∃ X : B, X * g0 - g0 * X = Y)
+  (hss : SS g0) : ∃ ε : ℝ, 0 < ε ∧ ∀ h : Bˣ, h ∈ G → h.1 ∈ D → (∀ i, |e i h.1 - e i g0.1| < ε) → ∃ g ∈ H, h.1 = g * g0 * g⁻¹.1 := by
+ haveI : CompleteSpace B := FiniteDimensional.complete ℝ B
+ haveI : ProperSpace B := FiniteDimensional.proper ℝ B
+ have ec : ∀ i, Continuous (e i) := fun i => (e i).continuous_of_finiteDimensional
+ have et : ∀ {u : ℕ → B} {y : B}, Tn u y → Te e u y := fun h i => ((ec i).tendsto _).comp h
+ have cc : ∀ L : Subgroup Bˣ, Ce e L → Cl L := fun L hL u v hu h => hL u v hu (et h) (et (by
+  have h2 := (NormedRing.inverse_continuousAt v).tendsto.comp h
+  rw [Ring.inverse_unit] at h2
+  exact h2.congr fun k => Ring.inverse_unit _))
+ obtain ⟨ε, hε, H0⟩ := orbit h1 (cc G hG) hHG (cc H hH)
+  (fun X hX => hHe (E X) (E_zero X) hX (fun i => (ec i).comp (E_cont X)) (fun i => by
+   simp only [← E_neg]
+   exact (ec i).comp ((E_cont X).comp continuous_neg)))
+  hg0 hD (fun h d Y hh t1 t2 => hlin h d Y hh (et t1) (et t2)) hss
+ refine ⟨ε / (2 * M), by positivity, fun h hh hD' hc => H0 h hh hD' ?_⟩
+ have h3 := hM (h.1 - g0) (ε / (2 * M)) (by positivity) (fun i => by
+  rw [map_sub]
+  exact (hc i).le)
+ have h4 : M * (ε / (2 * M)) = ε / 2 := by field_simp
+ rw [h4] at h3
+ linarith
+lemma near_abs {C ι : Type*} [NormedRing C] [NormedAlgebra ℂ C] (W : Finset ι) (P : ι → C)
+  (M : C) {η : ℝ} (hη : η * ∑ q ∈ W, ‖P q‖ < 1) (hM : ∑ q ∈ W, M * P q = M)
+  (hq : ∀ q ∈ W, ∃ (a b : ℂ) (R R0 : C), 1 ≤ ‖a - b‖ ∧ ‖R - R0‖ ≤ η ∧ M * R = a • M ∧ R0 * P q = b • P q) : M = 0 := by
+ have h1 : ∀ q ∈ W, ‖M * P q‖ ≤ ‖M‖ * (η * ‖P q‖) := by
+  intro q hqW
+  obtain ⟨a, b, R, R0, hab, hR, e1, e2⟩ := hq q hqW
+  have e : M * (R - R0) * P q = (a - b) • (M * P q) := by rw [mul_sub, sub_mul, e1, mul_assoc M R0, e2, sma, msc, sub_smul]
+  calc ‖M * P q‖ ≤ ‖a - b‖ * ‖M * P q‖ := le_mul_of_one_le_left (norm_nonneg _) hab
+   _ = ‖M * (R - R0) * P q‖ := by rw [e, norm_smul]
+   _ ≤ ‖M‖ * ‖R - R0‖ * ‖P q‖ := norm_mul₃_le
+   _ ≤ ‖M‖ * η * ‖P q‖ := by gcongr
+   _ = ‖M‖ * (η * ‖P q‖) := mul_assoc _ _ _
+ have h2 : ‖M‖ ≤ ‖M‖ * (η * ∑ q ∈ W, ‖P q‖) := by
+  calc ‖M‖ = ‖∑ q ∈ W, M * P q‖ := by rw [hM]
+   _ ≤ ∑ q ∈ W, ‖M * P q‖ := norm_sum_le _ _
+   _ ≤ ∑ q ∈ W, ‖M‖ * (η * ‖P q‖) := sum_le_sum h1
+   _ = _ := by rw [← mul_sum, ← mul_sum]
+ by_contra hne
+ have h3 : 0 < ‖M‖ := norm_pos_iff.2 hne
+ nlinarith
+end interface
+section chars
+open Complex
+def chi (p : J) : ℂˣ →* ℂ where
+ toFun z := (z : ℂ) ^ p.1 * ((starRingEnd ℂ) (z : ℂ)) ^ p.2
+ map_one' := by simp
+ map_mul' z w := by
+  show ((z : ℂ) * w) ^ p.1 * ((starRingEnd ℂ) ((z : ℂ) * w)) ^ p.2 = _
+  rw [map_mul, mul_zpow, mul_zpow]
+  ring
+lemma chi_apply (p : J) (z : ℂˣ) : chi p z = (z : ℂ) ^ p.1 * ((starRingEnd ℂ) (z : ℂ)) ^ p.2 := rfl
+lemma conj_ne (z : ℂˣ) : (starRingEnd ℂ) (z : ℂ) ≠ 0 := (map_ne_zero _).2 z.ne_zero
+lemma chi_mul (p q : J) (z : ℂˣ) : chi p z * chi q z = chi (p + q) z := by
+ rw [chi_apply, chi_apply, chi_apply, Prod.fst_add, Prod.snd_add, zpow_add₀ z.ne_zero, zpow_add₀ (conj_ne z)]
+ ring
+lemma chi_ne (p : J) (z : ℂˣ) : chi p z ≠ 0 := mul_ne_zero (zpow_ne_zero _ z.ne_zero) (zpow_ne_zero _ (conj_ne z))
+def circ (θ : ℝ) : ℂˣ := Units.mk0 (exp (θ * I)) (exp_ne_zero _)
+def rr (r : ℝ) (hr : r ≠ 0) : ℂˣ := Units.mk0 (r : ℂ) (ofReal_ne_zero.2 hr)
+lemma chi_circ (p : J) (θ : ℝ) : chi p (circ θ) = exp ((((p.1 - p.2 : ℤ) : ℝ) * θ : ℝ) * I) := by
+ have h : (starRingEnd ℂ) ((θ : ℂ) * I) = -((θ : ℂ) * I) := by rw [map_mul, conj_ofReal, conj_I, mul_neg]
+ show (exp (θ * I)) ^ p.1 * ((starRingEnd ℂ) (exp (θ * I))) ^ p.2 = _
+ rw [← exp_conj, h, ← exp_int_mul, ← exp_int_mul, ← exp_add]
+ congr 1
+ push_cast
+ ring
+lemma chi_rr (p : J) (r : ℝ) (hr : r ≠ 0) : chi p (rr r hr) = ((r ^ (p.1 + p.2) : ℝ) : ℂ) := by
+ show (r : ℂ) ^ p.1 * ((starRingEnd ℂ) (r : ℂ)) ^ p.2 = _
+ rw [conj_ofReal, ← zpow_add₀ (ofReal_ne_zero.2 hr), ofReal_zpow]
+def z0 : ℂˣ := rr 2 two_ne_zero * circ 1
+lemma lam_inj : Injective (fun p => chi p z0) := by
+ intro p q h
+ have hp : ∀ p, chi p z0 = (((2 : ℝ) ^ (p.1 + p.2) : ℝ) : ℂ) * exp ((((p.1 - p.2 : ℤ) : ℝ) * 1 : ℝ) * I) := fun p => by rw [z0, map_mul, chi_rr, chi_circ]
+ have nrm : ∀ p, ‖chi p z0‖ = (2 : ℝ) ^ (p.1 + p.2) := fun p => by rw [hp, norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, rnn (by positivity)]
+ have h' : chi p z0 = chi q z0 := h
+ have h1 : p.1 + p.2 = q.1 + q.2 := by
+  have h2 : (2 : ℝ) ^ (p.1 + p.2) = (2 : ℝ) ^ (q.1 + q.2) := by rw [← nrm, ← nrm, h']
+  exact zpow_right_injective₀ (by norm_num : (0 : ℝ) < 2) (by norm_num) h2
+ have h3 : p.1 - p.2 = q.1 - q.2 := by
+  rw [hp, hp, h1] at h'
+  have h4 := mul_left_cancel₀ (ofReal_ne_zero.2 (zpow_ne_zero _ two_ne_zero)) h'
+  obtain ⟨m, hm⟩ := exp_eq_exp_iff_exists_int.1 h4
+  have h5 : ((p.1 - p.2 : ℤ) : ℝ) = ((q.1 - q.2 : ℤ) : ℝ) + m * (2 * Real.pi) := by
+    apply ofReal_injective
+    apply mul_right_cancel₀ I_ne_zero
+    push_cast at hm ⊢
+    linear_combination hm
+  by_cases hm0 : m = 0
+  · rw [hm0, Int.cast_zero, zero_mul, add_zero] at h5
+    exact_mod_cast h5
+  · exfalso
+    have hm1 : (m : ℝ) ≠ 0 := Int.cast_ne_zero.2 hm0
+    refine irrational_pi ⟨(((p.1 - p.2 : ℤ) : ℚ) - ((q.1 - q.2 : ℤ) : ℚ)) / (2 * m), ?_⟩
+    rw [Rat.cast_div, Rat.cast_sub, Rat.cast_intCast, Rat.cast_intCast, Rat.cast_mul, Rat.cast_ofNat, Rat.cast_intCast, h5, div_eq_iff (by simpa using hm1)]
+    ring
+ exact Prod.ext (by omega) (by omega)
+lemma chi_li : LinearIndependent ℂ (fun p : J => ⇑(chi p)) := (linearIndependent_monoidHom ℂˣ ℂ).comp chi fun p q h => lam_inj (DFunLike.congr_fun h z0)
+def KK : Set ℂˣ := circ '' Set.Icc (-Real.pi) Real.pi ∪
+ {rr 2 two_ne_zero, rr (1 / 2) (by norm_num), z0}
+lemma circ_cont : Continuous circ := by
+ refine Units.continuous_iff.2 ⟨?_, ?_⟩
+ · show Continuous fun θ : ℝ => exp (θ * I)
+   fun_prop
+ · show Continuous fun θ : ℝ => (exp (θ * I))⁻¹
+   exact Continuous.inv₀ (by fun_prop) fun _ => exp_ne_zero _
+lemma KK_compact : IsCompact KK := (isCompact_Icc.image circ_cont).union (Set.toFinite _).isCompact
+lemma two_sep {a b : ℤ} (hab : a < b) (hb : 1 ≤ b) : (1 : ℝ) ≤ (2 : ℝ) ^ b - (2 : ℝ) ^ a := by
+ have h1 : (2 : ℝ) ^ a ≤ (2 : ℝ) ^ (b - 1) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+ have h2 : (2 : ℝ) ^ b = 2 ^ (b - 1) * 2 := by rw [← zpow_add_one₀ (two_ne_zero : (2 : ℝ) ≠ 0), sub_add_cancel]
+ have h3 : (1 : ℝ) ≤ (2 : ℝ) ^ (b - 1) := one_le_zpow₀ (by norm_num) (by omega)
+ linarith
+lemma two_sep' {a b : ℤ} (hab : a < b) : 1 ≤ |(2 : ℝ) ^ b - (2 : ℝ) ^ a| ∨ 1 ≤ |(1 / 2 : ℝ) ^ b - (1 / 2 : ℝ) ^ a| := by
+ by_cases hb : 1 ≤ b
+ · exact Or.inl ((two_sep hab hb).trans (le_abs_self _))
+ · right
+   have e : ∀ m : ℤ, (1 / 2 : ℝ) ^ m = (2 : ℝ) ^ (-m) := fun m => by rw [one_div, inv_zpow, zpow_neg]
+   rw [e, e, abs_sub_comm]
+   exact (two_sep (by omega) (by omega)).trans (le_abs_self _)
+lemma sep {p q : J} (hpq : p ≠ q) : ∃ z ∈ KK, 1 ≤ ‖chi p z - chi q z‖ := by
+ by_cases hj : p.1 - p.2 = q.1 - q.2
+ · have hne : p.1 + p.2 ≠ q.1 + q.2 := fun h => hpq (Prod.ext (by omega) (by omega))
+   have key : ∀ (r : ℝ) (hr : r ≠ 0), ‖chi p (rr r hr) - chi q (rr r hr)‖ = |r ^ (p.1 + p.2) - r ^ (q.1 + q.2)| := fun r hr => by rw [chi_rr, chi_rr, ← ofReal_sub, norm_real, Real.norm_eq_abs]
+   have fin : (1 ≤ |(2 : ℝ) ^ (p.1 + p.2) - (2 : ℝ) ^ (q.1 + q.2)|) ∨ 1 ≤ |(1 / 2 : ℝ) ^ (p.1 + p.2) - (1 / 2 : ℝ) ^ (q.1 + q.2)| := by
+     rcases lt_or_gt_of_ne hne with h | h
+     · rw [abs_sub_comm, abs_sub_comm ((1 / 2 : ℝ) ^ (p.1 + p.2))]
+       exact two_sep' h
+     · exact two_sep' h
+   rcases fin with h | h
+   · exact ⟨rr 2 two_ne_zero, Or.inr (Or.inl rfl), by rw [key]; exact h⟩
+   · exact ⟨rr (1 / 2) (by norm_num), Or.inr (Or.inr (Or.inl rfl)), by rw [key]; exact h⟩
+ · obtain ⟨j, hjd⟩ : ∃ j : ℤ, j = (p.1 - p.2) - (q.1 - q.2) := ⟨_, rfl⟩
+   have hj0 : j ≠ 0 := by omega
+   have hj1 : (j : ℝ) ≠ 0 := Int.cast_ne_zero.2 hj0
+   have hj2 : (1 : ℝ) ≤ |(j : ℝ)| := by exact_mod_cast Int.one_le_abs hj0
+   have hθ : |Real.pi / j| ≤ Real.pi := by
+     rw [abs_div, abs_of_pos Real.pi_pos]
+     exact div_le_self Real.pi_pos.le hj2
+   refine ⟨circ (Real.pi / j), Or.inl ⟨_, abs_le.1 hθ, rfl⟩, ?_⟩
+   have e : chi p (circ (Real.pi / j)) = -chi q (circ (Real.pi / j)) := by
+     rw [chi_circ, chi_circ, neg_eq_neg_one_mul, ← exp_pi_mul_I, ← exp_add]
+     congr 1
+     have h2 : ((p.1 - p.2 : ℤ) : ℝ) * (Real.pi / j) = Real.pi + ((q.1 - q.2 : ℤ) : ℝ) * (Real.pi / j) := by
+       have h3 : ((p.1 - p.2 : ℤ) : ℝ) = j + ((q.1 - q.2 : ℤ) : ℝ) := by
+        rw [hjd]
         push_cast
         ring
-      calc
-        ((r : ℂ) ^ (pq.1 + pq.2) * c pq) *
-            Complex.exp (((pq.1 - pq.2 - d₀ : ℤ) : ℂ) * Complex.I * θ)
-            = ((r : ℂ) ^ pq.1 * (r : ℂ) ^ pq.2) * c pq *
-              (Complex.exp ((pq.1 : ℂ) * (Complex.I * θ)) *
-                Complex.exp ((pq.2 : ℂ) * (-(Complex.I * θ))) *
-                Complex.exp (-(d₀ : ℂ) * Complex.I * θ)) := by
-          rw [hrpow, hexp]
-        _ = (r : ℂ) ^ pq.1 * Complex.exp ((pq.1 : ℂ) * (Complex.I * θ)) *
-            ((r : ℂ) ^ pq.2 * Complex.exp ((pq.2 : ℂ) * (-(Complex.I * θ)))) * c pq *
-            Complex.exp (-(d₀ : ℂ) * Complex.I * θ) := by ring
-    have hint_zero : (∫ θ in (0 : ℝ)..(2 * Real.pi),
-        ∑ pq ∈ S, ((r : ℂ) ^ (pq.1 + pq.2) * c pq) *
-          Complex.exp (((pq.1 - pq.2 - d₀ : ℤ) : ℂ) * Complex.I * θ)) = 0 := by
-      simp_rw [hθ]
-      simp
-    have hint_sum : (∫ θ in (0 : ℝ)..(2 * Real.pi),
-        ∑ pq ∈ S, ((r : ℂ) ^ (pq.1 + pq.2) * c pq) *
-          Complex.exp (((pq.1 - pq.2 - d₀ : ℤ) : ℂ) * Complex.I * θ)) =
-        ∑ pq ∈ S, ((r : ℂ) ^ (pq.1 + pq.2) * c pq) *
-          ∫ θ in (0 : ℝ)..(2 * Real.pi),
-            Complex.exp (((pq.1 - pq.2 - d₀ : ℤ) : ℂ) * Complex.I * θ) := by
-      rw [intervalIntegral.integral_finset_sum]
-      · refine Finset.sum_congr rfl fun pq _ => ?_
-        exact intervalIntegral.integral_const_mul _ _
-      · intro pq _
-        refine Continuous.intervalIntegrable ?_ _ _
-        fun_prop
-    rw [hint_sum] at hint_zero
-    have hint_eval : ∀ m : ℤ,
-        (∫ θ in (0 : ℝ)..(2 * Real.pi), Complex.exp ((m : ℂ) * Complex.I * θ)) =
-          if m = 0 then (2 * Real.pi : ℂ) else 0 := by
-      intro m
-      by_cases hm : m = 0
-      · subst hm
-        simp
-      · simp only [hm, ↓reduceIte]
-        have hne : ((m : ℂ) * Complex.I) ≠ 0 :=
-          mul_ne_zero (Int.cast_ne_zero.mpr hm) Complex.I_ne_zero
-        have h1 := integral_exp_mul_complex (a := (0 : ℝ)) (b := 2 * Real.pi) hne
-        have h2 : Complex.exp ((m : ℂ) * Complex.I * (2 * Real.pi : ℝ)) = 1 := by
-          have : (m : ℂ) * Complex.I * (2 * Real.pi : ℝ) = (m : ℂ) * (2 * Real.pi * Complex.I) := by
-            push_cast; ring
-          rw [this, Complex.exp_int_mul_two_pi_mul_I]
-        rw [h1, h2]
-        simp
-    have h3 : (2 * Real.pi : ℂ) *
-        ∑ pq ∈ S.filter (fun pq => pq.1 - pq.2 = d₀), (r : ℂ) ^ (pq.1 + pq.2) * c pq = 0 := by
-      rw [Finset.mul_sum, ← hint_zero]
-      rw [Finset.sum_filter]
-      refine Finset.sum_congr rfl fun pq _ => ?_
-      rw [hint_eval (pq.1 - pq.2 - d₀)]
-      by_cases hdm : pq.1 - pq.2 = d₀
-      · simp [hdm, sub_self, mul_comm]
-      · have hne : pq.1 - pq.2 - d₀ ≠ 0 := sub_ne_zero.mpr hdm
-        simp [hdm, hne]
-    have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by
-      exact_mod_cast (mul_ne_zero two_ne_zero Real.pi_ne_zero)
-    exact (mul_eq_zero.mp h3).resolve_left h2pi
-  let T := S.filter (fun pq => pq.1 - pq.2 = d₀)
-  have hpq₀T : pq₀ ∈ T := Finset.mem_filter.mpr ⟨hpq₀, rfl⟩
-  let K : ℤ := T.inf' ⟨pq₀, hpq₀T⟩ (fun pq => pq.1 + pq.2)
-  let P : Polynomial ℂ := ∑ pq ∈ T, Polynomial.C (c pq) * Polynomial.X ^ (pq.1 + pq.2 - K).toNat
-  have hP_eval : ∀ r : ℝ, 0 < r → Polynomial.eval (r : ℂ) P = 0 := by
-    intro r hr
-    have h1 := h_radial r hr
-    have h2 := congrArg (· * (r : ℂ) ^ (-K)) h1
-    simp only [zero_mul, Finset.sum_mul] at h2
-    rw [← h2]
-    simp only [P, Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_X]
-    refine Finset.sum_congr rfl fun pq hpq => ?_
-    have hle : K ≤ pq.1 + pq.2 := Finset.inf'_le (fun pq => pq.1 + pq.2) hpq
-    have hnonneg : 0 ≤ pq.1 + pq.2 - K := sub_nonneg.mpr hle
-    have hpow : (r : ℂ) ^ (pq.1 + pq.2 - K).toNat = (r : ℂ) ^ (pq.1 + pq.2) * (r : ℂ) ^ (-K) := by
-      rw [← zpow_natCast, Int.toNat_of_nonneg hnonneg, sub_eq_add_neg,
-        zpow_add₀ (Complex.ofReal_ne_zero.mpr hr.ne')]
-    rw [hpow]
-    ring
-  have hP_zero : P = 0 := by
-    by_contra hne
-    have hfin : (P.roots.toFinset : Set ℂ).Finite := Finset.finite_toSet _
-    have hinf : (Set.image (fun r : ℝ => (r : ℂ)) (Set.Ioi (0 : ℝ))).Infinite :=
-      (Set.Ioi_infinite (0 : ℝ)).image Complex.ofReal_injective.injOn
-    obtain ⟨z, ⟨r, hr, rfl⟩, hz_not⟩ := hinf.exists_notMem_finite hfin
-    have hroot : (r : ℂ) ∈ P.roots := (Polynomial.mem_roots hne).mpr (hP_eval r hr)
-    exact hz_not (Multiset.mem_toFinset.mpr hroot)
-  have hcoeff : P.coeff (s₀ - K).toNat = 0 := by rw [hP_zero, Polynomial.coeff_zero]
-  rw [Polynomial.finset_sum_coeff] at hcoeff
-  have hsingle : (∑ pq ∈ T, (Polynomial.C (c pq) * Polynomial.X ^ (pq.1 + pq.2 - K).toNat).coeff
-      (s₀ - K).toNat) = c pq₀ := by
-    rw [Finset.sum_eq_single pq₀]
-    · simp [s₀]
-    · intro pq hpq hne
-      rw [Polynomial.coeff_C_mul_X_pow]
-      have hneq_exp : (pq.1 + pq.2 - K).toNat ≠ (s₀ - K).toNat := by
-        intro heq
-        have hle1 : 0 ≤ pq.1 + pq.2 - K := sub_nonneg.mpr (Finset.inf'_le _ hpq)
-        have hle2 : 0 ≤ s₀ - K := sub_nonneg.mpr (Finset.inf'_le _ hpq₀T)
-        have heqZ : pq.1 + pq.2 - K = s₀ - K := by omega
-        have hsum : pq.1 + pq.2 = pq₀.1 + pq₀.2 := by omega
-        have hdiff : pq.1 - pq.2 = pq₀.1 - pq₀.2 := (Finset.mem_filter.mp hpq).2
-        apply hne
-        ext <;> omega
-      simp [hneq_exp.symm]
-    · intro hnot; exact absurd hpq₀T hnot
-  rw [hsingle] at hcoeff
-  exact hcoeff
-
-/-- Convert a real polynomial in 2 variables into an `AddMonoidAlgebra ℂ (ℤ × ℤ)`. -/
-noncomputable def polyToLaurent (q : MvPolynomial (Fin 2) ℝ) : AddMonoidAlgebra ℂ (ℤ × ℤ) :=
-  let x : AddMonoidAlgebra ℂ (ℤ × ℤ) :=
-    (1 / 2 : ℂ) • (AddMonoidAlgebra.single (1, 0) 1 + AddMonoidAlgebra.single (0, 1) 1)
-  let y : AddMonoidAlgebra ℂ (ℤ × ℤ) :=
-    (-Complex.I / 2 : ℂ) • (AddMonoidAlgebra.single (1, 0) 1 - AddMonoidAlgebra.single (0, 1) 1)
-  MvPolynomial.eval₂ (AddMonoidAlgebra.singleZeroRingHom.comp Complex.ofRealHom) ![x, y] q
-
-/-- Evaluate an element of `AddMonoidAlgebra ℂ (ℤ × ℤ)` at `z : ℂˣ`. -/
-noncomputable def evalLaurent (z : ℂˣ) : AddMonoidAlgebra ℂ (ℤ × ℤ) →+* ℂ :=
-  AddMonoidAlgebra.liftNCRingHom (RingHom.id ℂ)
-    { toFun := fun pq : Multiplicative (ℤ × ℤ) =>
-        (z : ℂ) ^ (Multiplicative.toAdd pq).1 * (starRingEnd ℂ (z : ℂ)) ^ (Multiplicative.toAdd pq).2
-      map_one' := by simp
-      map_mul' := fun a b => by
-        have hz : (z : ℂ) ≠ 0 := z.ne_zero
-        have hzc : starRingEnd ℂ (z : ℂ) ≠ 0 := by simp [hz]
-        simp only [toAdd_mul, Prod.fst_add, Prod.snd_add, zpow_add₀ hz, zpow_add₀ hzc]
-        ring }
-    (fun _ _ => Commute.all _ _)
-
-lemma evalLaurent_single (z : ℂˣ) (pq : ℤ × ℤ) (c : ℂ) :
-    evalLaurent z (AddMonoidAlgebra.single pq c) =
-      c * ((z : ℂ) ^ pq.1 * (starRingEnd ℂ (z : ℂ)) ^ pq.2) := by
-  simp [evalLaurent, AddMonoidAlgebra.liftNCRingHom, AddMonoidAlgebra.liftNC_single]
-
-lemma evalLaurent_eq_sum (z : ℂˣ) (f : AddMonoidAlgebra ℂ (ℤ × ℤ)) :
-    evalLaurent z f =
-      ∑ pq ∈ f.coeff.support, (z : ℂ) ^ pq.1 * (starRingEnd ℂ (z : ℂ)) ^ pq.2 * f.coeff pq := by
-  have hf : f = ∑ pq ∈ f.coeff.support, AddMonoidAlgebra.single pq (f.coeff pq) := by
-    apply AddMonoidAlgebra.coeff_injective
-    ext pq
-    simp [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  conv_lhs => rw [hf]
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun pq _ => ?_
-  rw [evalLaurent_single]
-  ring
-
-lemma evalLaurent_polyToLaurent (z : ℂˣ) (q : MvPolynomial (Fin 2) ℝ) :
-    evalLaurent z (polyToLaurent q) = (MvPolynomial.eval ![(z : ℂ).re, (z : ℂ).im] q : ℂ) := by
-  induction q using MvPolynomial.induction_on with
-  | C r =>
-    simp [polyToLaurent, MvPolynomial.eval₂_C, evalLaurent_single]
-  | add p q hp hq =>
-    have hadd : polyToLaurent (p + q) = polyToLaurent p + polyToLaurent q := by
-      simp [polyToLaurent, MvPolynomial.eval₂_add]
-    rw [hadd, map_add, hp, hq, map_add, Complex.ofReal_add]
-  | mul_X p i hp =>
-    have hmul : polyToLaurent (p * MvPolynomial.X i) = polyToLaurent p * polyToLaurent (MvPolynomial.X i) := by
-      simp [polyToLaurent, MvPolynomial.eval₂_mul]
-    rw [hmul, map_mul, hp, map_mul, Complex.ofReal_mul, MvPolynomial.eval_X]
-    congr 1
-    fin_cases i
-    · simp only [Fin.zero_eta, polyToLaurent, MvPolynomial.eval₂_X, Matrix.cons_val_zero,
-        smul_add, AddMonoidAlgebra.smul_single, map_add, evalLaurent_single, smul_eq_mul,
-        mul_one, zpow_one, zpow_zero, one_mul]
-      rw [Complex.re_eq_add_conj (z : ℂ)]
-      ring
-    · simp only [Fin.mk_one, polyToLaurent, MvPolynomial.eval₂_X, Matrix.cons_val_one,
-        Matrix.cons_val_zero, smul_sub, AddMonoidAlgebra.smul_single, map_sub, evalLaurent_single,
-        smul_eq_mul, mul_one, zpow_one, zpow_zero, one_mul]
-      rw [Complex.im_eq_sub_conj (z : ℂ)]
-      field_simp [Complex.I_ne_zero]
-      ring_nf
-      rw [Complex.I_sq]
-      ring
-
-/-- Every algebraic representation `ρ : ℂˣ →* GL (Fin n) ℝ` decomposes over `ℂ` into a finite
-family of mutually orthogonal idempotents summing to `1`. -/
-lemma exists_idempotent_decomp {ρ : ℂˣ →* GL (Fin n) ℝ} (hρ : IsAlgebraicRep ρ) :
-    ∃ (S : Finset (ℤ × ℤ)) (P : ℤ × ℤ → Matrix (Fin n) (Fin n) ℂ),
-      (∀ z : ℂˣ,
-        (ρ z : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal =
-          ∑ pq ∈ S, ((z : ℂ) ^ pq.1 * (starRingEnd ℂ (z : ℂ)) ^ pq.2) • P pq) ∧
-      (∀ pq ∈ S, P pq * P pq = P pq) ∧
-      (∀ pq ∈ S, ∀ rs ∈ S, pq ≠ rs → P pq * P rs = 0) ∧
-      (∑ pq ∈ S, P pq = 1) := by
-  obtain ⟨k, Q, hQ⟩ := hρ
-  let L : Fin n → Fin n → AddMonoidAlgebra ℂ (ℤ × ℤ) :=
-    fun i j => polyToLaurent (Q i j) * AddMonoidAlgebra.single (-(k : ℤ), -(k : ℤ)) 1
-  let S : Finset (ℤ × ℤ) :=
-    Finset.univ.biUnion fun i => Finset.univ.biUnion fun j => (L i j).coeff.support
-  let P : ℤ × ℤ → Matrix (Fin n) (Fin n) ℂ := fun pq i j => (L i j).coeff pq
-  have h_expand : ∀ z : ℂˣ,
-      (ρ z : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal =
-        ∑ pq ∈ S, ((z : ℂ) ^ pq.1 * (starRingEnd ℂ (z : ℂ)) ^ pq.2) • P pq := by
-    intro z
-    ext i j
-    simp only [Matrix.map_apply, hQ z i j, Complex.ofReal_div, Complex.ofReal_pow,
-      Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
-    have hns : (normSq (z : ℂ) : ℂ) = (z : ℂ) * starRingEnd ℂ (z : ℂ) := by
-      rw [Complex.mul_conj]
-    have hL : evalLaurent z (L i j) =
-        (MvPolynomial.eval ![(z : ℂ).re, (z : ℂ).im] (Q i j) : ℂ) / (normSq (z : ℂ) : ℂ) ^ k := by
-      simp only [L, map_mul, evalLaurent_polyToLaurent, evalLaurent_single, one_mul]
-      rw [hns, mul_pow, div_eq_mul_inv, mul_inv, ← zpow_natCast, ← zpow_natCast,
-        ← zpow_neg, ← zpow_neg]
-    rw [← hL, evalLaurent_eq_sum]
-    refine Finset.sum_subset ?_ ?_
-    · intro pq hpq
-      exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, hpq⟩⟩
-    · intro pq _ hpq_not
-      have : (L i j).coeff pq = 0 := Finsupp.notMem_support_iff.mp hpq_not
-      simp [P, this]
-  -- Prove P pq * ρ_ℂ(w) = w^p * (conj w)^q • P pq for all pq ∈ S, w : ℂˣ
-  have h_mul_rho : ∀ pq ∈ S, ∀ w : ℂˣ,
-      P pq * (ρ w : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal =
-        ((w : ℂ) ^ pq.1 * (starRingEnd ℂ (w : ℂ)) ^ pq.2) • P pq := by
-    intro pq hpq w
-    ext i j
-    have hzero : ∀ z : ℂˣ,
-        ∑ ab ∈ S, (z : ℂ) ^ ab.1 * (starRingEnd ℂ (z : ℂ)) ^ ab.2 *
-          ((P ab * (ρ w : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal -
-            ((w : ℂ) ^ ab.1 * (starRingEnd ℂ (w : ℂ)) ^ ab.2) • P ab) i j) = 0 := by
-      intro z
-      have hmul : (ρ (z * w) : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal =
-          (ρ z : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal *
-            (ρ w : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal := by
-        rw [map_mul, Units.val_mul]
-        exact map_ofReal_mul _ _
-      have h1 := congrArg (fun M => M i j) hmul
-      rw [h_expand (z * w), h_expand z] at h1
-      rw [Finset.sum_mul] at h1
-      have h2 : (∑ ab ∈ S, (((z * w : ℂˣ) : ℂ) ^ ab.1 * (starRingEnd ℂ ((z * w : ℂˣ) : ℂ)) ^ ab.2) • P ab) i j =
-          (∑ ab ∈ S, ((z : ℂ) ^ ab.1 * (starRingEnd ℂ (z : ℂ)) ^ ab.2) •
-            (((w : ℂ) ^ ab.1 * (starRingEnd ℂ (w : ℂ)) ^ ab.2) • P ab)) i j := by
-        apply congrArg (fun M : Matrix (Fin n) (Fin n) ℂ => M i j)
-        refine Finset.sum_congr rfl fun ab _ => ?_
-        rw [smul_smul]
-        congr 1
-        simp only [Units.val_mul, map_mul, mul_zpow]
-        ring
-      rw [h2] at h1
-      have hsub := sub_eq_zero.mpr h1.symm
-      rw [← hsub]
-      simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul,
-        Matrix.smul_mul, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun ab _ => ?_
-      ring
-    have hcoeff := laurent_coeff_eq_zero hzero pq hpq
-    exact sub_eq_zero.mp hcoeff
-  -- Prove P pq * P rs = if pq = rs then P pq else 0
-  have h_orth : ∀ pq ∈ S, ∀ rs ∈ S, P pq * P rs = if pq = rs then P pq else 0 := by
-    intro pq hpq rs hrs
-    ext i j
-    have hzero : ∀ w : ℂˣ,
-        ∑ ab ∈ S, (w : ℂ) ^ ab.1 * (starRingEnd ℂ (w : ℂ)) ^ ab.2 *
-          ((P pq * P ab - if pq = ab then P pq else 0) i j) = 0 := by
-      intro w
-      have h1 := h_mul_rho pq hpq w
-      rw [h_expand w, Finset.mul_sum] at h1
-      have h2 : ∑ ab ∈ S, ((w : ℂ) ^ ab.1 * (starRingEnd ℂ (w : ℂ)) ^ ab.2) •
-          (if pq = ab then P pq else 0) =
-          ((w : ℂ) ^ pq.1 * (starRingEnd ℂ (w : ℂ)) ^ pq.2) • P pq := by
-        rw [Finset.sum_eq_single pq]
-        · simp
-        · intro ab _ hne; simp [hne.symm]
-        · intro hnot; exact absurd hpq hnot
-      rw [← h2] at h1
-      have hsub := sub_eq_zero.mpr (congrArg (fun M => M i j) h1)
-      rw [← hsub]
-      simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul,
-        Matrix.mul_smul, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun ab _ => ?_
-      ring
-    have hcoeff := laurent_coeff_eq_zero hzero rs hrs
-    exact sub_eq_zero.mp hcoeff
-  refine ⟨S, P, h_expand, ?_, ?_, ?_⟩
-  · intro pq hpq
-    simpa using h_orth pq hpq pq hpq
-  · intro pq hpq rs hrs hne
-    simpa [hne] using h_orth pq hpq rs hrs
-  · have h1 := h_expand 1
-    simp only [map_one, Units.val_one, map_ofReal_one, one_zpow, mul_one, one_smul] at h1
-    exact h1.symm
-
-/-- Powers of a linear combination of mutually orthogonal idempotents summing to `1`. -/
-lemma idempotent_sum_pow {ι : Type*} [DecidableEq ι] {S : Finset ι}
-    {P : ι → Matrix (Fin n) (Fin n) ℂ}
-    (hidem : ∀ a ∈ S, P a * P a = P a)
-    (horth : ∀ a ∈ S, ∀ b ∈ S, a ≠ b → P a * P b = 0)
-    (hsum : ∑ a ∈ S, P a = 1) (c : ι → ℂ) (k : ℕ) :
-    (∑ a ∈ S, c a • P a) ^ k = ∑ a ∈ S, (c a ^ k) • P a := by
-  induction k with
-  | zero =>
-    simp [hsum]
-  | succ k ih =>
-    rw [pow_succ, ih, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun a ha => ?_
-    rw [Finset.mul_sum, Finset.sum_eq_single a]
-    · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hidem a ha, pow_succ]
-    · intro b hb hba
-      rw [Matrix.smul_mul, Matrix.mul_smul, horth a ha b hb hba.symm, smul_zero, smul_zero]
-    · intro hnot; exact absurd ha hnot
-
-/-- Exponential of a linear combination of mutually orthogonal idempotents summing to `1`. -/
-lemma exp_idempotent_sum {ι : Type*} [DecidableEq ι] {S : Finset ι}
-    {P : ι → Matrix (Fin n) (Fin n) ℂ}
-    (hidem : ∀ a ∈ S, P a * P a = P a)
-    (horth : ∀ a ∈ S, ∀ b ∈ S, a ≠ b → P a * P b = 0)
-    (hsum : ∑ a ∈ S, P a = 1) (c : ι → ℂ) :
-    NormedSpace.exp (∑ a ∈ S, c a • P a) = ∑ a ∈ S, Complex.exp (c a) • P a := by
-  rw [NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
-  have hhas : HasSum (fun k : ℕ => ((k.factorial : ℂ)⁻¹) • (∑ a ∈ S, c a • P a) ^ k)
-      (∑ a ∈ S, Complex.exp (c a) • P a) := by
-    have hterm : ∀ k : ℕ, ((k.factorial : ℂ)⁻¹) • (∑ a ∈ S, c a • P a) ^ k =
-        ∑ a ∈ S, (((k.factorial : ℂ)⁻¹ * c a ^ k) • P a) := by
-      intro k
-      rw [idempotent_sum_pow hidem horth hsum c k, Finset.smul_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [smul_smul]
-    simp_rw [hterm]
-    refine hasSum_sum fun a _ => ?_
-    have hc : HasSum (fun k : ℕ => (k.factorial : ℂ)⁻¹ * c a ^ k) (Complex.exp (c a)) := by
-      rw [Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
-      simpa [smul_eq_mul] using (NormedSpace.expSeries_summable' (𝕂 := ℂ) (c a)).hasSum
-    exact hc.smul_const (P a)
-  exact hhas.tsum_eq
-
-/-- Extract the commuting real generators `X` and `J` of an algebraic representation `ρ`. -/
-lemma exists_real_generators {ρ : ℂˣ →* GL (Fin n) ℝ} (hρ : IsAlgebraicRep ρ) :
-    ∃ (X J : Matrix (Fin n) (Fin n) ℝ) (S : Finset (ℤ × ℤ)) (P : ℤ × ℤ → Matrix (Fin n) (Fin n) ℂ),
-      (∀ z : ℂˣ,
-        (ρ z : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal =
-          ∑ pq ∈ S, ((z : ℂ) ^ pq.1 * (starRingEnd ℂ (z : ℂ)) ^ pq.2) • P pq) ∧
-      (∀ pq ∈ S, P pq * P pq = P pq) ∧
-      (∀ pq ∈ S, ∀ rs ∈ S, pq ≠ rs → P pq * P rs = 0) ∧
-      (∑ pq ∈ S, P pq = 1) ∧
-      X.map Complex.ofReal = ∑ pq ∈ S, ((pq.1 + pq.2 : ℤ) : ℂ) • P pq ∧
-      J.map Complex.ofReal = ∑ pq ∈ S, (Complex.I * ((pq.1 - pq.2 : ℤ) : ℂ)) • P pq ∧
-      (∀ t : ℝ, expGL (t • X) = ρ (Units.mk0 (Complex.exp (t : ℂ)) (Complex.exp_ne_zero _))) ∧
-      (∀ θ : ℝ, expGL (θ • J) = ρ (Units.mk0 (Complex.exp (Complex.I * θ)) (Complex.exp_ne_zero _))) ∧
-      expGL ((2 * Real.pi) • J) = 1 ∧
-      Commute X J := by
-  obtain ⟨S, P, hexpand, hidem, horth, hsum⟩ := exists_idempotent_decomp hρ
-  let Xc : Matrix (Fin n) (Fin n) ℂ := ∑ pq ∈ S, ((pq.1 + pq.2 : ℤ) : ℂ) • P pq
-  let Jc : Matrix (Fin n) (Fin n) ℂ := ∑ pq ∈ S, (Complex.I * ((pq.1 - pq.2 : ℤ) : ℂ)) • P pq
-  have hXc_exp : ∀ t : ℝ,
-      NormedSpace.exp ((t : ℂ) • Xc) =
-        (ρ (Units.mk0 (Complex.exp (t : ℂ)) (Complex.exp_ne_zero _)) : Matrix (Fin n) (Fin n) ℝ).map
-          Complex.ofReal := by
-    intro t
-    have h1 : (t : ℂ) • Xc = ∑ pq ∈ S, ((t : ℂ) * ((pq.1 + pq.2 : ℤ) : ℂ)) • P pq := by
-      simp [Xc, Finset.smul_sum, smul_smul]
-    rw [h1, exp_idempotent_sum hidem horth hsum, hexpand]
-    refine Finset.sum_congr rfl fun pq _ => ?_
-    congr 1
-    have hconj : starRingEnd ℂ (Complex.exp (t : ℂ)) = Complex.exp (t : ℂ) := by
-      rw [← Complex.exp_conj, Complex.conj_ofReal]
-    simp only [Units.val_mk0, hconj, ← Complex.exp_int_mul, ← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  have hJc_exp : ∀ θ : ℝ,
-      NormedSpace.exp ((θ : ℂ) • Jc) =
-        (ρ (Units.mk0 (Complex.exp (Complex.I * θ)) (Complex.exp_ne_zero _)) : Matrix (Fin n) (Fin n) ℝ).map
-          Complex.ofReal := by
-    intro θ
-    have h1 : (θ : ℂ) • Jc = ∑ pq ∈ S, ((θ : ℂ) * (Complex.I * ((pq.1 - pq.2 : ℤ) : ℂ))) • P pq := by
-      simp [Jc, Finset.smul_sum, smul_smul]
-    rw [h1, exp_idempotent_sum hidem horth hsum, hexpand]
-    refine Finset.sum_congr rfl fun pq _ => ?_
-    congr 1
-    have hconj : starRingEnd ℂ (Complex.exp (Complex.I * θ)) = Complex.exp (-(Complex.I * θ)) := by
-      rw [← Complex.exp_conj, map_mul, Complex.conj_I, Complex.conj_ofReal, neg_mul]
-    simp only [Units.val_mk0, hconj, ← Complex.exp_int_mul, ← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  -- Show Xc and Jc are real matrices by differentiating at 0
-  have hXc_real : ∀ i j, (Xc i j).im = 0 := by
-    intro i j
-    have hderiv := hasDerivAt_exp_smul_const (𝕂 := ℝ) Xc (0 : ℝ)
-    simp only [zero_smul, NormedSpace.exp_zero, one_mul] at hderiv
-    have hentry : HasDerivAt (fun t : ℝ => (NormedSpace.exp (t • Xc) i j).im) (Xc i j).im 0 := by
-      have h1 : HasDerivAt (fun t : ℝ => NormedSpace.exp (t • Xc) i j) (Xc i j) 0 := by
-        let L : Matrix (Fin n) (Fin n) ℂ →L[ℝ] ℂ :=
-          LinearMap.toContinuousLinearMap
-            { toFun := fun M => M i j, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
-        exact L.hasFDerivAt.comp_hasDerivAt 0 hderiv
-      exact Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 h1
-    have hzero : (fun t : ℝ => (NormedSpace.exp (t • Xc) i j).im) = fun _ => (0 : ℝ) := by
-      funext t
-      have ht : t • Xc = (t : ℂ) • Xc := rfl
-      rw [ht, hXc_exp t]
-      simp
-    rw [hzero] at hentry
-    exact hentry.unique (hasDerivAt_const (0 : ℝ) (0 : ℝ))
-  have hJc_real : ∀ i j, (Jc i j).im = 0 := by
-    intro i j
-    have hderiv := hasDerivAt_exp_smul_const (𝕂 := ℝ) Jc (0 : ℝ)
-    simp only [zero_smul, NormedSpace.exp_zero, one_mul] at hderiv
-    have hentry : HasDerivAt (fun θ : ℝ => (NormedSpace.exp (θ • Jc) i j).im) (Jc i j).im 0 := by
-      have h1 : HasDerivAt (fun θ : ℝ => NormedSpace.exp (θ • Jc) i j) (Jc i j) 0 := by
-        let L : Matrix (Fin n) (Fin n) ℂ →L[ℝ] ℂ :=
-          LinearMap.toContinuousLinearMap
-            { toFun := fun M => M i j, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
-        exact L.hasFDerivAt.comp_hasDerivAt 0 hderiv
-      exact Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 h1
-    have hzero : (fun θ : ℝ => (NormedSpace.exp (θ • Jc) i j).im) = fun _ => (0 : ℝ) := by
-      funext θ
-      have hθ : θ • Jc = (θ : ℂ) • Jc := rfl
-      rw [hθ, hJc_exp θ]
-      simp
-    rw [hzero] at hentry
-    exact hentry.unique (hasDerivAt_const (0 : ℝ) (0 : ℝ))
-  let X : Matrix (Fin n) (Fin n) ℝ := fun i j => (Xc i j).re
-  let J : Matrix (Fin n) (Fin n) ℝ := fun i j => (Jc i j).re
-  have hX_map : X.map Complex.ofReal = Xc := by
-    ext i j
-    exact Complex.ext rfl (by simp [hXc_real i j])
-  have hJ_map : J.map Complex.ofReal = Jc := by
-    ext i j
-    exact Complex.ext rfl (by simp [hJc_real i j])
-  have map_exp : ∀ M : Matrix (Fin n) (Fin n) ℝ,
-      (NormedSpace.exp M).map Complex.ofReal = NormedSpace.exp (M.map Complex.ofReal) := by
-    intro M
-    let φ : Matrix (Fin n) (Fin n) ℝ →ₐ[ℝ] Matrix (Fin n) (Fin n) ℂ :=
-      { toRingHom := RingHom.mapMatrix Complex.ofRealHom
-        commutes' := fun r => by
-          ext i j
-          by_cases h : i = j <;> simp [Algebra.algebraMap_eq_smul_one, Matrix.one_apply, h] }
-    have hcont : Continuous φ :=
-      LinearMap.continuous_of_finiteDimensional φ.toLinearMap
-    exact NormedSpace.map_exp φ hcont M
-  have hX_exp : ∀ t : ℝ, expGL (t • X) = ρ (Units.mk0 (Complex.exp (t : ℂ)) (Complex.exp_ne_zero _)) := by
-    intro t
-    apply Units.ext
-    ext i j
-    apply Complex.ofReal_injective
-    have h1 : ((expGL (t • X) : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal =
-        NormedSpace.exp ((t : ℂ) • Xc) := by
-      rw [expGL_val, map_exp]
-      congr 1
-      ext a b
-      simp [← hX_map]
-    exact congrArg (fun M => M i j) (h1.trans (hXc_exp t))
-  have hJ_exp : ∀ θ : ℝ, expGL (θ • J) = ρ (Units.mk0 (Complex.exp (Complex.I * θ)) (Complex.exp_ne_zero _)) := by
-    intro θ
-    apply Units.ext
-    ext i j
-    apply Complex.ofReal_injective
-    have h1 : ((expGL (θ • J) : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal =
-        NormedSpace.exp ((θ : ℂ) • Jc) := by
-      rw [expGL_val, map_exp]
-      congr 1
-      ext a b
-      simp [← hJ_map]
-    exact congrArg (fun M => M i j) (h1.trans (hJc_exp θ))
-  have hJ_2pi : expGL ((2 * Real.pi) • J) = 1 := by
-    rw [hJ_exp (2 * Real.pi)]
-    have h1 : Units.mk0 (Complex.exp (Complex.I * (2 * Real.pi : ℝ))) (Complex.exp_ne_zero _) = 1 := by
-      apply Units.ext
-      have : Complex.I * (2 * Real.pi : ℝ) = 2 * Real.pi * Complex.I := by push_cast; ring
-      rw [Units.val_mk0, Units.val_one, this, Complex.exp_two_pi_mul_I]
-    rw [h1, map_one]
-  have hcomm : Commute X J := by
-    show X * J = J * X
-    ext i j
-    apply Complex.ofReal_injective
-    have h1 : (X * J).map Complex.ofReal = Xc * Jc := by
-      rw [← hX_map, ← hJ_map]
-      exact map_ofReal_mul _ _
-    have h2 : (J * X).map Complex.ofReal = Jc * Xc := by
-      rw [← hX_map, ← hJ_map]
-      exact map_ofReal_mul _ _
-    have h3 : Xc * Jc = Jc * Xc := by
-      simp only [Xc, Jc, Finset.sum_mul, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun pq hpq => Finset.sum_congr rfl fun rs hrs => ?_
-      by_cases heq : pq = rs
-      · subst heq
-        simp [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm]
-      · simp [Matrix.smul_mul, Matrix.mul_smul, horth pq hpq rs hrs heq,
-          horth rs hrs pq hpq (Ne.symm heq)]
-    exact congrArg (fun M => M i j) (h1.trans (h3.trans h2.symm))
-  exact ⟨X, J, S, P, hexpand, hidem, horth, hsum, hX_map, hJ_map, hX_exp, hJ_exp, hJ_2pi, hcomm⟩
-
-end LaurentDecomposition
-
-section LogSeriesAndContinuity
-
-variable {n : ℕ}
-
-/-- Matrix logarithm power series `∑' k, (-1)^(k+1) / k • E^k` (for `‖E‖ < 1`). -/
-noncomputable def logSeries (E : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=
-  ∑' k : ℕ, (((-1 : ℂ) ^ (k + 1) / (k : ℂ)) • E ^ k)
-
-lemma norm_matrix_map_ofReal (A : Matrix (Fin n) (Fin n) ℝ) :
-    ‖A.map Complex.ofReal‖ = ‖A‖ := by
-  simp only [Matrix.linfty_opNorm_def]
-  congr 1
-  refine Finset.sup_congr rfl fun i _ => ?_
-  refine Finset.sum_congr rfl fun j _ => ?_
-  simp [Matrix.map_apply]
-
-lemma continuousOn_logSeries :
-    ContinuousOn (logSeries (n := n)) {E | ‖E‖ < (1 / 2 : ℝ)} := by
-  refine continuousOn_tsum (u := fun k : ℕ => (1 / 2 : ℝ) ^ k) ?_ ?_ ?_
-  · intro k
-    have hpow : Continuous (fun E : Matrix (Fin n) (Fin n) ℂ => E ^ k) := continuous_pow k
-    exact (hpow.const_smul (((-1 : ℂ) ^ (k + 1) / (k : ℂ)))).continuousOn
-  · exact summable_geometric_of_lt_one (by positivity) (by norm_num)
-  · intro k E hE
-    rw [norm_smul, norm_div, norm_pow, norm_neg, norm_one, one_pow, Complex.norm_natCast]
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · simp
-    · have hpow : ‖E ^ k‖ ≤ ‖E‖ ^ k := norm_pow_le' E hk
-      have hdiv : (1 : ℝ) / (k : ℝ) ≤ 1 := by
-        rw [div_le_one (Nat.cast_pos.mpr hk)]
-        exact_mod_cast hk
-      calc
-        1 / (k : ℝ) * ‖E ^ k‖ ≤ 1 * ‖E‖ ^ k := by
-          gcongr
-        _ = ‖E‖ ^ k := one_mul _
-        _ ≤ (1 / 2 : ℝ) ^ k := by
-          gcongr
-          exact le_of_lt hE
-
-lemma logSeries_idempotent {S : Finset (ℤ × ℤ)} {P : ℤ × ℤ → Matrix (Fin n) (Fin n) ℂ}
-    (hidem : ∀ pq ∈ S, P pq * P pq = P pq)
-    (horth : ∀ pq ∈ S, ∀ rs ∈ S, pq ≠ rs → P pq * P rs = 0)
-    (hsum : ∑ pq ∈ S, P pq = 1)
-    (c : ℤ × ℤ → ℂ)
-    (hc_im : ∀ pq ∈ S, P pq ≠ 0 → -(Real.pi) < (c pq).im ∧ (c pq).im ≤ Real.pi)
-    (hE_norm : ‖∑ pq ∈ S, (Complex.exp (c pq) - 1) • P pq‖ < 1) :
-    logSeries (∑ pq ∈ S, (Complex.exp (c pq) - 1) • P pq) = ∑ pq ∈ S, c pq • P pq := by
-  let E : Matrix (Fin n) (Fin n) ℂ := ∑ pq ∈ S, (Complex.exp (c pq) - 1) • P pq
-  have hhas : HasSum (fun k : ℕ => (((-1 : ℂ) ^ (k + 1) / (k : ℂ)) • E ^ k))
-      (∑ pq ∈ S, c pq • P pq) := by
-    have hterm : ∀ k : ℕ, (((-1 : ℂ) ^ (k + 1) / (k : ℂ)) • E ^ k) =
-        ∑ pq ∈ S, (((-1 : ℂ) ^ (k + 1) * (Complex.exp (c pq) - 1) ^ k / (k : ℂ)) • P pq) := by
-      intro k
-      rw [idempotent_sum_pow hidem horth hsum _ k, Finset.smul_sum]
-      refine Finset.sum_congr rfl fun pq _ => ?_
-      rw [smul_smul]
-      congr 1
-      ring
-    simp_rw [hterm]
-    refine hasSum_sum fun pq hpq => ?_
-    by_cases hP0 : P pq = 0
-    · simp [hP0]
-    · have hnorm_w : ‖Complex.exp (c pq) - 1‖ < 1 := by
-        have hEP : E * P pq = (Complex.exp (c pq) - 1) • P pq := by
-          simp only [E, Finset.sum_mul]
-          rw [Finset.sum_eq_single pq]
-          · rw [Matrix.smul_mul, hidem pq hpq]
-          · intro rs hrs hne
-            rw [Matrix.smul_mul, horth rs hrs pq hpq hne, smul_zero]
-          · intro hnot; exact absurd hpq hnot
-        have h1 : ‖Complex.exp (c pq) - 1‖ * ‖P pq‖ ≤ ‖E‖ * ‖P pq‖ := by
-          rw [← norm_smul, ← hEP]
-          exact norm_mul_le E (P pq)
-        have hPpos : 0 < ‖P pq‖ := norm_pos_iff.mpr hP0
-        exact lt_of_le_of_lt (le_of_mul_le_mul_right h1 hPpos) hE_norm
-      have hlog : Complex.log (1 + (Complex.exp (c pq) - 1)) = c pq := by
-        rw [add_sub_cancel]
-        exact Complex.log_exp (hc_im pq hpq hP0).1 (hc_im pq hpq hP0).2
-      have hts := Complex.hasSum_taylorSeries_log hnorm_w
-      rw [hlog] at hts
-      exact hts.smul_const (P pq)
-  exact hhas.tsum_eq
-
-/-- Real-exponential path `s ↦ exp(s)` on `[0, 1/N]` into `ℂˣ`. -/
-noncomputable def realPath (N : ℕ) : C(Set.Icc (0 : ℝ) (1 / (N : ℝ)), ℂˣ) :=
-  ⟨fun s => Units.mk0 (Complex.exp (s.1 : ℂ)) (Complex.exp_ne_zero _), by
-    rw [Units.continuous_iff]
-    refine ⟨by fun_prop, ?_⟩
-    have h : (fun s : Set.Icc (0 : ℝ) (1 / (N : ℝ)) =>
-        ((Units.mk0 (Complex.exp (s.1 : ℂ)) (Complex.exp_ne_zero _))⁻¹ : ℂˣ).val) =
-        fun s => Complex.exp (-(s.1 : ℂ)) := by
-      funext s
-      simp [Complex.exp_neg]
-    rw [h]
-    fun_prop⟩
-
-/-- Circle path `s ↦ exp(i * s)` on `[0, 1/N]` into `ℂˣ`. -/
-noncomputable def circlePath (N : ℕ) : C(Set.Icc (0 : ℝ) (1 / (N : ℝ)), ℂˣ) :=
-  ⟨fun s => Units.mk0 (Complex.exp (Complex.I * s.1)) (Complex.exp_ne_zero _), by
-    rw [Units.continuous_iff]
-    refine ⟨by fun_prop, ?_⟩
-    have h : (fun s : Set.Icc (0 : ℝ) (1 / (N : ℝ)) =>
-        ((Units.mk0 (Complex.exp (Complex.I * s.1)) (Complex.exp_ne_zero _))⁻¹ : ℂˣ).val) =
-        fun s => Complex.exp (-(Complex.I * s.1)) := by
-      funext s
-      simp [Complex.exp_neg]
-    rw [h]
-    fun_prop⟩
-
-/-- Continuity of the real generators `(X', J')` in the compact-open topology on `C(ℂˣ, M_n(ℝ))`. -/
-lemma exists_nhds_generators_close
-    {ρ : ℂˣ →* GL (Fin n) ℝ} (hρ : IsAlgebraicRep ρ)
-    {X J : Matrix (Fin n) (Fin n) ℝ}
-    (hX_exp : ∀ t : ℝ, expGL (t • X) = ρ (Units.mk0 (Complex.exp (t : ℂ)) (Complex.exp_ne_zero _)))
-    (hJ_exp : ∀ θ : ℝ, expGL (θ • J) = ρ (Units.mk0 (Complex.exp (Complex.I * θ)) (Complex.exp_ne_zero _)))
-    {f : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ)}
-    (hf : ∀ z, f z = (ρ z : Matrix (Fin n) (Fin n) ℝ))
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ U : Set C(ℂˣ, Matrix (Fin n) (Fin n) ℝ), IsOpen U ∧ f ∈ U ∧
-      ∀ (f' : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ)), f' ∈ U →
-        ∀ (ρ' : ℂˣ →* GL (Fin n) ℝ), IsAlgebraicRep ρ' →
-          (∀ z, f' z = (ρ' z : Matrix (Fin n) (Fin n) ℝ)) →
-          ∀ (X' J' : Matrix (Fin n) (Fin n) ℝ),
-            (∀ t : ℝ, expGL (t • X') = ρ' (Units.mk0 (Complex.exp (t : ℂ)) (Complex.exp_ne_zero _))) →
-            (∀ θ : ℝ, expGL (θ • J') = ρ' (Units.mk0 (Complex.exp (Complex.I * θ)) (Complex.exp_ne_zero _))) →
-            ‖X' - X‖ < ε ∧ ‖J' - J‖ < ε := by
-  -- Choose N ≥ 1 so that ‖exp(s • X) - 1‖ < 1/4 and ‖exp(s • J) - 1‖ < 1/4 on [0, 1/N]
-  have hX_cont : Continuous (fun s : ℝ => NormedSpace.exp (s • X) - 1) :=
-    (NormedSpace.exp_continuous.comp (continuous_id.smul continuous_const)).sub continuous_const
-  have hJ_cont : Continuous (fun s : ℝ => NormedSpace.exp (s • J) - 1) :=
-    (NormedSpace.exp_continuous.comp (continuous_id.smul continuous_const)).sub continuous_const
-  obtain ⟨rX, hrX, hX_small⟩ := Metric.continuousAt_iff.mp hX_cont.continuousAt (1 / 4) (by norm_num)
-  obtain ⟨rJ, hrJ, hJ_small⟩ := Metric.continuousAt_iff.mp hJ_cont.continuousAt (1 / 4) (by norm_num)
-  obtain ⟨N, hN⟩ := exists_nat_gt (max (1 / rX) (max (1 / rJ) 1))
-  have hN_pos : (0 : ℝ) < N := lt_trans (lt_of_lt_of_le (by norm_num) (le_trans (le_max_right _ _) (le_max_right _ _))) hN
-  have hN_X : 1 / (N : ℝ) < rX := by
-    rw [div_lt_iff₀ hN_pos]
-    have h1 : 1 / rX < N := lt_of_le_of_lt (le_max_left _ _) hN
-    rwa [div_lt_iff₀ hrX, mul_comm] at h1
-  have hN_J : 1 / (N : ℝ) < rJ := by
-    rw [div_lt_iff₀ hN_pos]
-    have h1 : 1 / rJ < N := lt_of_le_of_lt (le_trans (le_max_left _ _) (le_max_right _ _)) hN
-    rwa [div_lt_iff₀ hrJ, mul_comm] at h1
-  have hX_bound : ∀ s ∈ Set.Icc (0 : ℝ) (1 / (N : ℝ)), ‖NormedSpace.exp (s • X) - 1‖ < 1 / 4 := by
-    intro s hs
-    have hd : dist s 0 < rX := by
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg hs.1]
-      exact lt_of_le_of_lt hs.2 hN_X
-    simpa [NormedSpace.exp_zero, dist_zero_right] using hX_small hd
-  have hJ_bound : ∀ s ∈ Set.Icc (0 : ℝ) (1 / (N : ℝ)), ‖NormedSpace.exp (s • J) - 1‖ < 1 / 4 := by
-    intro s hs
-    have hd : dist s 0 < rJ := by
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg hs.1]
-      exact lt_of_le_of_lt hs.2 hN_J
-    simpa [NormedSpace.exp_zero, dist_zero_right] using hJ_small hd
-  -- Continuity of logSeries at EX and EJ
-  let EX : Matrix (Fin n) (Fin n) ℂ := (NormedSpace.exp ((1 / (N : ℝ)) • X) - 1).map Complex.ofReal
-  let EJ : Matrix (Fin n) (Fin n) ℂ := (NormedSpace.exp ((1 / (N : ℝ)) • J) - 1).map Complex.ofReal
-  have hEX_lt : ‖EX‖ < 1 / 2 := by
-    rw [norm_matrix_map_ofReal]
-    exact lt_trans (hX_bound (1 / (N : ℝ)) ⟨by positivity, le_rfl⟩) (by norm_num)
-  have hEJ_lt : ‖EJ‖ < 1 / 2 := by
-    rw [norm_matrix_map_ofReal]
-    exact lt_trans (hJ_bound (1 / (N : ℝ)) ⟨by positivity, le_rfl⟩) (by norm_num)
-  have hcont_EX : ContinuousAt (logSeries (n := n)) EX :=
-    continuousOn_logSeries.continuousAt ((isOpen_lt continuous_norm continuous_const).mem_nhds hEX_lt)
-  have hcont_EJ : ContinuousAt (logSeries (n := n)) EJ :=
-    continuousOn_logSeries.continuousAt ((isOpen_lt continuous_norm continuous_const).mem_nhds hEJ_lt)
-  obtain ⟨δX, hδX_pos, hδX⟩ := Metric.continuousAt_iff.mp hcont_EX (ε / (N : ℝ)) (div_pos hε hN_pos)
-  obtain ⟨δJ, hδJ_pos, hδJ⟩ := Metric.continuousAt_iff.mp hcont_EJ (ε / (N : ℝ)) (div_pos hε hN_pos)
-  let δ : ℝ := min (1 / 4) (min δX δJ)
-  have hδ_pos : 0 < δ := lt_min (by norm_num) (lt_min hδX_pos hδJ_pos)
-  -- Open neighborhood in C(ℂˣ, M_n(ℝ)) using compact-open topology on KX and KJ
-  let γX : ℝ → ℂˣ := fun s => Units.mk0 (Complex.exp (s : ℂ)) (Complex.exp_ne_zero _)
-  let γJ : ℝ → ℂˣ := fun s => Units.mk0 (Complex.exp (Complex.I * s)) (Complex.exp_ne_zero _)
-  let KX : Set ℂˣ := γX '' Set.Icc 0 (1 / (N : ℝ))
-  let KJ : Set ℂˣ := γJ '' Set.Icc 0 (1 / (N : ℝ))
-  have hKX_compact : IsCompact KX := isCompact_Icc.image (by
-    rw [Units.continuous_iff]
-    refine ⟨?_, ?_⟩
-    · have h : (Units.val ∘ γX) = fun s : ℝ => Complex.exp (s : ℂ) := rfl
-      rw [h]; fun_prop
-    · have h : (fun s : ℝ => ((γX s)⁻¹ : ℂˣ).val) = fun s : ℝ => Complex.exp (-(s : ℂ)) := by
-        funext s; simp [γX, Complex.exp_neg]
-      rw [h]; fun_prop)
-  have hKJ_compact : IsCompact KJ := isCompact_Icc.image (by
-    rw [Units.continuous_iff]
-    refine ⟨?_, ?_⟩
-    · have h : (Units.val ∘ γJ) = fun s : ℝ => Complex.exp (Complex.I * (s : ℂ)) := rfl
-      rw [h]; fun_prop
-    · have h : (fun s : ℝ => ((γJ s)⁻¹ : ℂˣ).val) = fun s : ℝ => Complex.exp (-(Complex.I * (s : ℂ))) := by
-        funext s; simp [γJ, Complex.exp_neg]
-      rw [h]; fun_prop)
-  let subf : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ) → C(ℂˣ, Matrix (Fin n) (Fin n) ℝ) := fun g => g - f
-  have hsubf_cont : Continuous subf := continuous_id.sub continuous_const
-  let UX : Set C(ℂˣ, Matrix (Fin n) (Fin n) ℝ) :=
-    subf ⁻¹' {h : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ) | Set.MapsTo h KX (Metric.ball 0 δ)}
-  let UJ : Set C(ℂˣ, Matrix (Fin n) (Fin n) ℝ) :=
-    subf ⁻¹' {h : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ) | Set.MapsTo h KJ (Metric.ball 0 δ)}
-  refine ⟨UX ∩ UJ,
-    ((ContinuousMap.isOpen_setOfPred_mapsTo hKX_compact Metric.isOpen_ball).preimage hsubf_cont).inter
-      ((ContinuousMap.isOpen_setOfPred_mapsTo hKJ_compact Metric.isOpen_ball).preimage hsubf_cont),
-    ⟨fun z _ => by simp [subf, Metric.mem_ball_self hδ_pos],
-     fun z _ => by simp [subf, Metric.mem_ball_self hδ_pos]⟩, ?_⟩
-  -- Helper: for any algebraic rep ρ'' with ‖exp(s • X'') - 1‖ < 1/2 and ‖exp(s • J'') - 1‖ < 1/2 on [0, 1/N],
-  -- logSeries (exp((1/N)•X'') - 1)_ℂ = (1/N) • X''_ℂ and logSeries (exp((1/N)•J'') - 1)_ℂ = (1/N) • J''_ℂ.
-  have hlog_eq : ∀ (ρ'' : ℂˣ →* GL (Fin n) ℝ), IsAlgebraicRep ρ'' →
-      ∀ (X'' J'' : Matrix (Fin n) (Fin n) ℝ),
-        (∀ t : ℝ, expGL (t • X'') = ρ'' (Units.mk0 (Complex.exp (t : ℂ)) (Complex.exp_ne_zero _))) →
-        (∀ θ : ℝ, expGL (θ • J'') = ρ'' (Units.mk0 (Complex.exp (Complex.I * θ)) (Complex.exp_ne_zero _))) →
-        (∀ s ∈ Set.Icc (0 : ℝ) (1 / (N : ℝ)), ‖NormedSpace.exp (s • X'') - 1‖ < 1 / 2) →
-        (∀ s ∈ Set.Icc (0 : ℝ) (1 / (N : ℝ)), ‖NormedSpace.exp (s • J'') - 1‖ < 1 / 2) →
-        logSeries ((NormedSpace.exp ((1 / (N : ℝ)) • X'') - 1).map Complex.ofReal) =
-          ((1 / (N : ℝ) : ℂ) • X''.map Complex.ofReal) ∧
-        logSeries ((NormedSpace.exp ((1 / (N : ℝ)) • J'') - 1).map Complex.ofReal) =
-          ((1 / (N : ℝ) : ℂ) • J''.map Complex.ofReal) := by
-    intro ρ'' hρ'' X'' J'' hX'' hJ'' hX''_lt hJ''_lt
-    obtain ⟨X0, J0, S, P, hexpand, hidem, horth, hsum, hX0_map, hJ0_map, hX0_exp, hJ0_exp, _, _⟩ :=
-      exists_real_generators hρ''
-    -- First show X'' = X0 and J'' = J0 by differentiating at 0
-    have hX_eq : X'' = X0 := by
-      have hd1 := hasDerivAt_exp_smul_const (𝕂 := ℝ) X'' (0 : ℝ)
-      simp only [zero_smul, NormedSpace.exp_zero, one_mul] at hd1
-      have hd2 := hasDerivAt_exp_smul_const (𝕂 := ℝ) X0 (0 : ℝ)
-      simp only [zero_smul, NormedSpace.exp_zero, one_mul] at hd2
-      have hfun : (fun t : ℝ => NormedSpace.exp (t • X'')) = fun t => NormedSpace.exp (t • X0) := by
-        funext t
-        have := (hX'' t).trans (hX0_exp t).symm
-        exact congrArg (fun g : GL (Fin n) ℝ => (g : Matrix (Fin n) (Fin n) ℝ)) this
-      exact (hd1.congr_of_eventuallyEq (Eventually.of_forall fun t => (congrFun hfun t).symm)).unique hd2
-    have hJ_eq : J'' = J0 := by
-      have hd1 := hasDerivAt_exp_smul_const (𝕂 := ℝ) J'' (0 : ℝ)
-      simp only [zero_smul, NormedSpace.exp_zero, one_mul] at hd1
-      have hd2 := hasDerivAt_exp_smul_const (𝕂 := ℝ) J0 (0 : ℝ)
-      simp only [zero_smul, NormedSpace.exp_zero, one_mul] at hd2
-      have hfun : (fun θ : ℝ => NormedSpace.exp (θ • J'')) = fun θ => NormedSpace.exp (θ • J0) := by
-        funext θ
-        have := (hJ'' θ).trans (hJ0_exp θ).symm
-        exact congrArg (fun g : GL (Fin n) ℝ => (g : Matrix (Fin n) (Fin n) ℝ)) this
-      exact (hd1.congr_of_eventuallyEq (Eventually.of_forall fun θ => (congrFun hfun θ).symm)).unique hd2
-    rw [hX_eq] at hX''_lt ⊢
-    rw [hJ_eq] at hJ''_lt ⊢
-    constructor
-    · -- X0 part
-      let cX : ℤ × ℤ → ℂ := fun pq => ((1 / (N : ℝ) : ℝ) : ℂ) * ((pq.1 + pq.2 : ℤ) : ℂ)
-      have hEX'' : (NormedSpace.exp ((1 / (N : ℝ)) • X0) - 1).map Complex.ofReal =
-          ∑ pq ∈ S, (Complex.exp (cX pq) - 1) • P pq := by
-        have h1 : (NormedSpace.exp ((1 / (N : ℝ)) • X0)).map Complex.ofReal =
-            ∑ pq ∈ S, Complex.exp (cX pq) • P pq := by
-          have h2 := congrArg (fun g : GL (Fin n) ℝ => (g : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal)
-            (hX0_exp (1 / (N : ℝ)))
-          rw [expGL_val, hexpand] at h2
-          rw [h2]
-          refine Finset.sum_congr rfl fun pq _ => ?_
-          congr 1
-          have hconj : starRingEnd ℂ (Complex.exp ((1 / (N : ℝ) : ℝ) : ℂ)) =
-              Complex.exp ((1 / (N : ℝ) : ℝ) : ℂ) := by
-            rw [← Complex.exp_conj, Complex.conj_ofReal]
-          simp only [Units.val_mk0, hconj, ← Complex.exp_int_mul, ← Complex.exp_add, cX]
-          congr 1
-          push_cast
-          ring
-        rw [map_ofReal_sub, h1, map_ofReal_one, ← hsum, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun pq _ => ?_
-        rw [sub_smul, one_smul]
-      rw [hEX'', logSeries_idempotent hidem horth hsum cX]
-      · simp [hX0_map, cX, Finset.smul_sum, smul_smul]
-      · intro pq _ _
-        have him : (cX pq).im = 0 := by
-          simp [cX]
-        rw [him]
-        exact ⟨neg_lt_zero.mpr Real.pi_pos, Real.pi_pos.le⟩
-      · rw [← hEX'', norm_matrix_map_ofReal]
-        exact lt_trans (hX''_lt (1 / (N : ℝ)) ⟨by positivity, le_rfl⟩) (by norm_num)
-    · -- J0 part
-      let cJ : ℤ × ℤ → ℂ := fun pq => ((1 / (N : ℝ) : ℝ) : ℂ) * (Complex.I * ((pq.1 - pq.2 : ℤ) : ℂ))
-      have hEJ'' : (NormedSpace.exp ((1 / (N : ℝ)) • J0) - 1).map Complex.ofReal =
-          ∑ pq ∈ S, (Complex.exp (cJ pq) - 1) • P pq := by
-        have h1 : (NormedSpace.exp ((1 / (N : ℝ)) • J0)).map Complex.ofReal =
-            ∑ pq ∈ S, Complex.exp (cJ pq) • P pq := by
-          have h2 := congrArg (fun g : GL (Fin n) ℝ => (g : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal)
-            (hJ0_exp (1 / (N : ℝ)))
-          rw [expGL_val, hexpand] at h2
-          rw [h2]
-          refine Finset.sum_congr rfl fun pq _ => ?_
-          congr 1
-          have hconj : starRingEnd ℂ (Complex.exp (Complex.I * (1 / (N : ℝ) : ℝ))) =
-              Complex.exp (-(Complex.I * (1 / (N : ℝ) : ℝ))) := by
-            rw [← Complex.exp_conj, map_mul, Complex.conj_I, Complex.conj_ofReal, neg_mul]
-          simp only [Units.val_mk0, hconj, ← Complex.exp_int_mul, ← Complex.exp_add, cJ]
-          congr 1
-          push_cast
-          ring
-        rw [map_ofReal_sub, h1, map_ofReal_one, ← hsum, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun pq _ => ?_
-        rw [sub_smul, one_smul]
-      have hIm_bound : ∀ pq ∈ S, P pq ≠ 0 → -(Real.pi) < (cJ pq).im ∧ (cJ pq).im ≤ Real.pi := by
-        intro pq hpq hP0
-        have him : (cJ pq).im = ((pq.1 - pq.2 : ℤ) : ℝ) / (N : ℝ) := by
-          simp [cJ]
-          field_simp [hN_pos.ne']
-        rw [him]
-        -- Show |m / N| < π / 2 by testing s = (π/2) / |m| if |m / N| ≥ π/2
-        set m : ℤ := pq.1 - pq.2
-        suffices h : |(m : ℝ) / (N : ℝ)| < Real.pi / 2 by
-          rw [abs_lt] at h
-          constructor <;> linarith [Real.pi_pos]
-        by_contra hge
-        push Not at hge
-        have hm_abs_pos : (0 : ℝ) < |(m : ℝ)| := by
-          rw [abs_div, abs_of_pos hN_pos] at hge
-          have hpi : (0 : ℝ) < Real.pi / 2 := half_pos Real.pi_pos
-          have := lt_of_lt_of_le hpi hge
-          exact (div_pos_iff_of_pos_right hN_pos).mp this
-        let s : ℝ := (Real.pi / 2) / |(m : ℝ)|
-        have hs_mem : s ∈ Set.Icc (0 : ℝ) (1 / (N : ℝ)) := by
-          constructor
-          · exact div_nonneg (le_of_lt (half_pos Real.pi_pos)) (le_of_lt hm_abs_pos)
-          · rw [div_le_div_iff₀ hm_abs_pos hN_pos, one_mul]
-            rw [abs_div, abs_of_pos hN_pos, le_div_iff₀ hN_pos] at hge
-            exact hge
-        have hnorm_s : ‖(NormedSpace.exp (s • J0) - 1).map Complex.ofReal‖ < 1 / 2 := by
-          rw [norm_matrix_map_ofReal]
-          exact hJ''_lt s hs_mem
-        have hEs : (NormedSpace.exp (s • J0) - 1).map Complex.ofReal * P pq =
-            (Complex.exp (Complex.I * ((m : ℝ) * s)) - 1) • P pq := by
-          have h1 : (NormedSpace.exp (s • J0)).map Complex.ofReal =
-              ∑ rs ∈ S, Complex.exp (Complex.I * (((rs.1 - rs.2 : ℤ) : ℝ) * s)) • P rs := by
-            have h2 := congrArg (fun g : GL (Fin n) ℝ => (g : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal)
-              (hJ0_exp s)
-            rw [expGL_val, hexpand] at h2
-            rw [h2]
-            refine Finset.sum_congr rfl fun rs _ => ?_
-            congr 1
-            have hconj : starRingEnd ℂ (Complex.exp (Complex.I * s)) =
-                Complex.exp (-(Complex.I * s)) := by
-              rw [← Complex.exp_conj, map_mul, Complex.conj_I, Complex.conj_ofReal, neg_mul]
-            simp only [Units.val_mk0, hconj, ← Complex.exp_int_mul, ← Complex.exp_add]
-            congr 1
-            push_cast
-            ring
-          rw [map_ofReal_sub, h1, map_ofReal_one, ← hsum, ← Finset.sum_sub_distrib, Finset.sum_mul]
-          rw [Finset.sum_eq_single pq]
-          · rw [sub_mul, Matrix.smul_mul, hidem pq hpq, sub_smul, one_smul]
-          · intro rs hrs hne
-            rw [sub_mul, Matrix.smul_mul, horth rs hrs pq hpq hne, smul_zero, sub_self]
-          · intro hnot; exact absurd hpq hnot
-        have hnorm_le : ‖Complex.exp (Complex.I * ((m : ℝ) * s)) - 1‖ * ‖P pq‖ ≤
-            ‖(NormedSpace.exp (s • J0) - 1).map Complex.ofReal‖ * ‖P pq‖ := by
-          rw [← norm_smul, ← hEs]
-          exact norm_mul_le _ _
-        have hPpos : 0 < ‖P pq‖ := norm_pos_iff.mpr hP0
-        have hlt : ‖Complex.exp (Complex.I * ((m : ℝ) * s)) - 1‖ < 1 / 2 :=
-          lt_of_le_of_lt (le_of_mul_le_mul_right hnorm_le hPpos) hnorm_s
-        -- Compute ‖exp(I * (m * s)) - 1‖ = √2 ≥ 1
-        have hms : (m : ℝ) * s = Real.pi / 2 ∨ (m : ℝ) * s = -(Real.pi / 2) := by
-          rcases le_or_gt (0 : ℝ) (m : ℝ) with hm0 | hm0
-          · left
-            have hm_pos : (0 : ℝ) < (m : ℝ) := lt_of_le_of_ne hm0 (by
-              intro h0; rw [← h0, abs_zero] at hm_abs_pos; exact lt_irrefl _ hm_abs_pos)
-            simp [s, abs_of_pos hm_pos, mul_div_cancel₀ _ hm_pos.ne']
-          · right
-            simp [s, abs_of_neg hm0, div_neg, mul_neg, mul_div_cancel₀ _ hm0.ne]
-        have hge1 : (1 : ℝ) ≤ ‖Complex.exp (Complex.I * (((m : ℝ) : ℂ) * (s : ℂ))) - 1‖ := by
-          rw [← Complex.ofReal_mul]
-          rcases hms with h1 | h1
-          · rw [h1]
-            have hexp : Complex.exp (Complex.I * ((Real.pi / 2 : ℝ) : ℂ)) = Complex.I := by
-              rw [mul_comm, Complex.ofReal_div, Complex.ofReal_ofNat, Complex.exp_pi_div_two_mul_I]
-            rw [hexp]
-            have hre : (1 : ℝ) ≤ |(Complex.I - 1).re| := by simp
-            exact le_trans hre (Complex.abs_re_le_norm _)
-          · rw [h1]
-            have hexp : Complex.exp (Complex.I * ((-(Real.pi / 2) : ℝ) : ℂ)) = -Complex.I := by
-              have : Complex.I * ((-(Real.pi / 2) : ℝ) : ℂ) = -(Real.pi / 2 * Complex.I) := by push_cast; ring
-              rw [this, Complex.exp_neg, Complex.exp_pi_div_two_mul_I, inv_I]
-            rw [hexp]
-            have hre : (1 : ℝ) ≤ |(-Complex.I - 1).re| := by simp
-            exact le_trans hre (Complex.abs_re_le_norm _)
-        linarith
-      rw [hEJ'', logSeries_idempotent hidem horth hsum cJ hIm_bound]
-      · simp [hJ0_map, cJ, Finset.smul_sum, smul_smul]
-      · rw [← hEJ'', norm_matrix_map_ofReal]
-        exact lt_trans (hJ''_lt (1 / (N : ℝ)) ⟨by positivity, le_rfl⟩) (by norm_num)
-  -- Apply hlog_eq to both ρ and ρ'
-  have hlog_rho := hlog_eq ρ hρ X J hX_exp hJ_exp
-    (fun s hs => lt_trans (hX_bound s hs) (by norm_num))
-    (fun s hs => lt_trans (hJ_bound s hs) (by norm_num))
-  intro f' ⟨hf'X, hf'J⟩ ρ' hρ' hf' X' J' hX'_exp hJ'_exp
-  have hX'_diff : ∀ s ∈ Set.Icc (0 : ℝ) (1 / (N : ℝ)),
-      ‖NormedSpace.exp (s • X') - NormedSpace.exp (s • X)‖ < δ := by
-    intro s hs
-    have h1 : (f' - f) (γX s) ∈ Metric.ball (0 : Matrix (Fin n) (Fin n) ℝ) δ :=
-      hf'X (Set.mem_image_of_mem γX hs)
-    simpa [γX, Metric.mem_ball, dist_zero_right, hf', hf, ← hX'_exp s, ← hX_exp s] using h1
-  have hJ'_diff : ∀ s ∈ Set.Icc (0 : ℝ) (1 / (N : ℝ)),
-      ‖NormedSpace.exp (s • J') - NormedSpace.exp (s • J)‖ < δ := by
-    intro s hs
-    have h1 : (f' - f) (γJ s) ∈ Metric.ball (0 : Matrix (Fin n) (Fin n) ℝ) δ :=
-      hf'J (Set.mem_image_of_mem γJ hs)
-    simpa [γJ, Metric.mem_ball, dist_zero_right, hf', hf, ← hJ'_exp s, ← hJ_exp s] using h1
-  have hX'_lt : ∀ s ∈ Set.Icc (0 : ℝ) (1 / (N : ℝ)), ‖NormedSpace.exp (s • X') - 1‖ < 1 / 2 := by
-    intro s hs
-    calc
-      ‖NormedSpace.exp (s • X') - 1‖
-          = ‖(NormedSpace.exp (s • X') - NormedSpace.exp (s • X)) + (NormedSpace.exp (s • X) - 1)‖ := by
-        congr 1; abel
-      _ ≤ ‖NormedSpace.exp (s • X') - NormedSpace.exp (s • X)‖ + ‖NormedSpace.exp (s • X) - 1‖ :=
-        norm_add_le _ _
-      _ < δ + 1 / 4 := add_lt_add (hX'_diff s hs) (hX_bound s hs)
-      _ ≤ 1 / 4 + 1 / 4 := by linarith [min_le_left (1 / 4 : ℝ) (min δX δJ)]
-      _ = 1 / 2 := by norm_num
-  have hJ'_lt : ∀ s ∈ Set.Icc (0 : ℝ) (1 / (N : ℝ)), ‖NormedSpace.exp (s • J') - 1‖ < 1 / 2 := by
-    intro s hs
-    calc
-      ‖NormedSpace.exp (s • J') - 1‖
-          = ‖(NormedSpace.exp (s • J') - NormedSpace.exp (s • J)) + (NormedSpace.exp (s • J) - 1)‖ := by
-        congr 1; abel
-      _ ≤ ‖NormedSpace.exp (s • J') - NormedSpace.exp (s • J)‖ + ‖NormedSpace.exp (s • J) - 1‖ :=
-        norm_add_le _ _
-      _ < δ + 1 / 4 := add_lt_add (hJ'_diff s hs) (hJ_bound s hs)
-      _ ≤ 1 / 4 + 1 / 4 := by linarith [min_le_left (1 / 4 : ℝ) (min δX δJ)]
-      _ = 1 / 2 := by norm_num
-  have hlog_rho' := hlog_eq ρ' hρ' X' J' hX'_exp hJ'_exp hX'_lt hJ'_lt
-  constructor
-  · have hd : dist ((NormedSpace.exp ((1 / (N : ℝ)) • X') - 1).map Complex.ofReal) EX < δX := by
-      rw [dist_eq_norm, ← map_ofReal_sub, norm_matrix_map_ofReal]
-      have hsub : (NormedSpace.exp ((1 / (N : ℝ)) • X') - 1) - (NormedSpace.exp ((1 / (N : ℝ)) • X) - 1) =
-          NormedSpace.exp ((1 / (N : ℝ)) • X') - NormedSpace.exp ((1 / (N : ℝ)) • X) := by abel
-      rw [hsub]
-      exact lt_of_lt_of_le (hX'_diff (1 / (N : ℝ)) ⟨by positivity, le_rfl⟩)
-        (le_trans (min_le_right _ _) (min_le_left _ _))
-    have h1 := hδX hd
-    rw [hlog_rho'.1, hlog_rho.1, dist_eq_norm, ← smul_sub, norm_smul, ← map_ofReal_sub,
-      norm_matrix_map_ofReal] at h1
-    have hnormN : ‖(1 / ((N : ℝ) : ℂ))‖ = 1 / (N : ℝ) := by
-      simp
-    rw [hnormN, one_div_mul_eq_div, div_lt_div_iff_of_pos_right hN_pos] at h1
-    exact h1
-  · have hd : dist ((NormedSpace.exp ((1 / (N : ℝ)) • J') - 1).map Complex.ofReal) EJ < δJ := by
-      rw [dist_eq_norm, ← map_ofReal_sub, norm_matrix_map_ofReal]
-      have hsub : (NormedSpace.exp ((1 / (N : ℝ)) • J') - 1) - (NormedSpace.exp ((1 / (N : ℝ)) • J) - 1) =
-          NormedSpace.exp ((1 / (N : ℝ)) • J') - NormedSpace.exp ((1 / (N : ℝ)) • J) := by abel
-      rw [hsub]
-      exact lt_of_lt_of_le (hJ'_diff (1 / (N : ℝ)) ⟨by positivity, le_rfl⟩)
-        (le_trans (min_le_right _ _) (min_le_right _ _))
-    have h1 := hδJ hd
-    rw [hlog_rho'.2, hlog_rho.2, dist_eq_norm, ← smul_sub, norm_smul, ← map_ofReal_sub,
-      norm_matrix_map_ofReal] at h1
-    have hnormN : ‖(1 / ((N : ℝ) : ℂ))‖ = 1 / (N : ℝ) := by
-      simp
-    rw [hnormN, one_div_mul_eq_div, div_lt_div_iff_of_pos_right hN_pos] at h1
-    exact h1
-
-end LogSeriesAndContinuity
-
-section SemisimpleOrbit
-
-variable {n : ℕ}
-
-/-- If `A ∈ lieAlg hG` is semisimple (diagonalizable over `ℂ` via mutually orthogonal idempotents),
-then any `A' ∈ lieAlg hG` close to `A` can be conjugated by `exp(-Y)` (with small `Y ∈ lieAlg hG`)
-to `A + Z` where `Z ∈ lieAlg hG` is small and commutes with `A`. -/
-lemma exists_conj_add_comm_of_close
-    {G : Subgroup (GL (Fin n) ℝ)} (hG : IsClosed (G : Set (GL (Fin n) ℝ)))
-    {A : Matrix (Fin n) (Fin n) ℝ} (hA : A ∈ lieAlg hG)
-    {S : Finset (ℤ × ℤ)} {P : ℤ × ℤ → Matrix (Fin n) (Fin n) ℂ}
-    (hidem : ∀ pq ∈ S, P pq * P pq = P pq)
-    (horth : ∀ pq ∈ S, ∀ rs ∈ S, pq ≠ rs → P pq * P rs = 0)
-    (hsum : ∑ pq ∈ S, P pq = 1)
-    (c : ℤ × ℤ → ℂ)
-    (hAc : A.map Complex.ofReal = ∑ pq ∈ S, c pq • P pq)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ : ℝ, 0 < δ ∧
-      ∀ A' ∈ lieAlg hG, ‖A' - A‖ < δ →
-        ∃ Y ∈ lieAlg hG, ∃ Z ∈ lieAlg hG,
-          ‖Y‖ < ε ∧ ‖Z‖ < ε ∧ Commute A Z ∧
-          NormedSpace.exp (-Y) * A' * NormedSpace.exp Y = A + Z := by
-  let 𝔤 := lieAlg hG
-  let adA : 𝔤 →ₗ[ℝ] 𝔤 :=
-    { toFun := fun M => ⟨A * M.1 - M.1 * A, bracket_mem_lieAlg hG hA M.2⟩
-      map_add' := fun M N => by ext i j; simp [mul_add, add_mul]; ring
-      map_smul' := fun r M => by ext i j; simp [smul_sub] }
-  -- Prove ker(adA) ⊓ range(adA) = ⊥
-  have hdisj : LinearMap.ker adA ⊓ LinearMap.range adA = ⊥ := by
-    rw [eq_bot_iff]
-    rintro ⟨M, hM⟩ ⟨hker, ⟨⟨N, hN⟩, hrange⟩⟩
-    rw [Submodule.mem_bot]
-    ext i j
-    have hMcomm : A * M - M * A = 0 := congrArg Subtype.val hker
-    have hMeq : A * N - N * A = M := congrArg Subtype.val hrange
-    apply Complex.ofReal_injective
-    simp only [ZeroMemClass.coe_zero, Matrix.zero_apply, Complex.ofReal_zero]
-    let Ac : Matrix (Fin n) (Fin n) ℂ := A.map Complex.ofReal
-    let Mc : Matrix (Fin n) (Fin n) ℂ := M.map Complex.ofReal
-    let Nc : Matrix (Fin n) (Fin n) ℂ := N.map Complex.ofReal
-    have hMc_comm : Ac * Mc - Mc * Ac = 0 := by
-      have h1 := congrArg (Matrix.map · Complex.ofReal) hMcomm
-      simpa [Ac, Mc, map_ofReal_sub, map_ofReal_mul] using h1
-    have hMc_eq : Ac * Nc - Nc * Ac = Mc := by
-      have h1 := congrArg (Matrix.map · Complex.ofReal) hMeq
-      simpa [Ac, Mc, Nc, map_ofReal_sub, map_ofReal_mul] using h1
-    have hP_zero : ∀ pq ∈ S, ∀ rs ∈ S, P pq * Mc * P rs = 0 := by
-      intro pq hpq rs hrs
-      have hP_Ac : ∀ ab ∈ S, P ab * Ac = c ab • P ab := by
-        intro ab hab
-        rw [show Ac = ∑ xy ∈ S, c xy • P xy from hAc, Finset.mul_sum, Finset.sum_eq_single ab]
-        · rw [Matrix.mul_smul, hidem ab hab]
-        · intro xy hxy hne; rw [Matrix.mul_smul, horth ab hab xy hxy hne.symm, smul_zero]
-        · intro hnot; exact absurd hab hnot
-      have hAc_P : ∀ ab ∈ S, Ac * P ab = c ab • P ab := by
-        intro ab hab
-        rw [show Ac = ∑ xy ∈ S, c xy • P xy from hAc, Finset.sum_mul, Finset.sum_eq_single ab]
-        · rw [Matrix.smul_mul, hidem ab hab]
-        · intro xy hxy hne; rw [Matrix.smul_mul, horth xy hxy ab hab hne, smul_zero]
-        · intro hnot; exact absurd hab hnot
-      by_cases hceq : c pq = c rs
-      · calc
-          P pq * Mc * P rs = P pq * (Ac * Nc - Nc * Ac) * P rs := by rw [hMc_eq]
-          _ = (P pq * Ac) * Nc * P rs - P pq * Nc * (Ac * P rs) := by
-            simp [mul_sub, sub_mul, Matrix.mul_assoc]
-          _ = (c pq • P pq) * Nc * P rs - P pq * Nc * (c rs • P rs) := by
-            rw [hP_Ac pq hpq, hAc_P rs hrs]
-          _ = c pq • (P pq * Nc * P rs) - c rs • (P pq * Nc * P rs) := by
-            simp
-          _ = 0 := by rw [hceq, sub_self]
-      · have h0 : (c pq - c rs) • (P pq * Mc * P rs) = 0 := by
-          calc
-            (c pq - c rs) • (P pq * Mc * P rs)
-                = (c pq • P pq) * Mc * P rs - P pq * Mc * (c rs • P rs) := by
-              simp [sub_smul]
-            _ = (P pq * Ac) * Mc * P rs - P pq * Mc * (Ac * P rs) := by
-              rw [hP_Ac pq hpq, hAc_P rs hrs]
-            _ = P pq * (Ac * Mc - Mc * Ac) * P rs := by
-              simp [mul_sub, sub_mul, Matrix.mul_assoc]
-            _ = 0 := by rw [hMc_comm, Matrix.mul_zero, Matrix.zero_mul]
-        exact (smul_eq_zero.mp h0).resolve_left (sub_ne_zero.mpr hceq)
-    have hMc0 : Mc = 0 := by
-      calc
-        Mc = 1 * Mc * 1 := by simp
-        _ = (∑ pq ∈ S, P pq) * Mc * (∑ rs ∈ S, P rs) := by rw [hsum]
-        _ = ∑ pq ∈ S, ∑ rs ∈ S, P pq * Mc * P rs := by
-          simp only [Finset.sum_mul, Finset.mul_sum]
-          rw [Finset.sum_comm]
-        _ = 0 := by
-          refine Finset.sum_eq_zero fun pq hpq => Finset.sum_eq_zero fun rs hrs => hP_zero pq hpq rs hrs
-    exact congrArg (fun M => M i j) hMc0
-  -- Define the linear map L : range(adA) × ker(adA) →ₗ[ℝ] 𝔤 by (Y, Z) ↦ -adA Y + Z
-  let L : (LinearMap.range adA × LinearMap.ker adA) →ₗ[ℝ] 𝔤 :=
-    { toFun := fun p => -adA p.1.1 + p.2.1
-      map_add' := fun p q => by simp [map_add]; abel
-      map_smul' := fun r p => by simp [map_smul, smul_add] }
-  have hL_inj : Function.Injective L := by
-    rw [injective_iff_map_eq_zero]
-    rintro ⟨⟨Y, hY⟩, ⟨Z, hZ⟩⟩ h0
-    have hZeq : Z = adA Y := by
-      have : -adA Y + Z = 0 := h0
-      exact eq_of_sub_eq_zero (by simpa [sub_eq_add_neg, add_comm] using this)
-    have hZ_mem : Z ∈ LinearMap.ker adA ⊓ LinearMap.range adA := ⟨hZ, ⟨Y, hZeq.symm⟩⟩
-    rw [hdisj, Submodule.mem_bot] at hZ_mem
-    have hadY : adA Y = 0 := by rw [← hZeq, hZ_mem]
-    have hY_mem : Y ∈ LinearMap.ker adA ⊓ LinearMap.range adA := ⟨hadY, hY⟩
-    rw [hdisj, Submodule.mem_bot] at hY_mem
-    ext <;> simp [hY_mem, hZ_mem]
-  have hsup : LinearMap.ker adA ⊔ LinearMap.range adA = ⊤ := by
-    apply Submodule.eq_top_of_finrank_eq
-    have h1 := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.ker adA) (LinearMap.range adA)
-    rw [hdisj, finrank_bot, add_zero] at h1
-    have h2 := LinearMap.finrank_range_add_finrank_ker adA
-    omega
-  have hL_surj : Function.Surjective L := by
-    intro v
-    have hv : v ∈ LinearMap.ker adA ⊔ LinearMap.range adA := by rw [hsup]; trivial
-    obtain ⟨z, hz, w, ⟨u, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hv
-    have hu : u ∈ LinearMap.ker adA ⊔ LinearMap.range adA := by rw [hsup]; trivial
-    obtain ⟨uk, huk, ur, hur, rfl⟩ := Submodule.mem_sup.mp hu
-    refine ⟨(⟨-ur, (LinearMap.range adA).neg_mem hur⟩, ⟨z, hz⟩), ?_⟩
-    have huk0 : adA uk = 0 := huk
-    simp [L, map_neg, map_add, huk0, add_comm]
-  let eL_lin : (LinearMap.range adA × LinearMap.ker adA) ≃ₗ[ℝ] 𝔤 :=
-    LinearEquiv.ofBijective L ⟨hL_inj, hL_surj⟩
-  obtain ⟨𝔤', hcompl⟩ := Submodule.exists_isCompl 𝔤
-  let proj : Matrix (Fin n) (Fin n) ℝ →ₗ[ℝ] 𝔤 := Submodule.projectionOnto 𝔤 𝔤' hcompl
-  let f₁ : Matrix (Fin n) (Fin n) ℝ →ₗ[ℝ] Matrix (Fin n) (Fin n) ℝ :=
-    (𝔤.subtype.comp (LinearMap.range adA).subtype).comp
-      ((LinearMap.fst ℝ _ _).comp (eL_lin.symm.toLinearMap.comp proj))
-  let f₂ : Matrix (Fin n) (Fin n) ℝ →ₗ[ℝ] Matrix (Fin n) (Fin n) ℝ :=
-    (𝔤.subtype.comp (LinearMap.ker adA).subtype).comp
-      ((LinearMap.snd ℝ _ _).comp (eL_lin.symm.toLinearMap.comp proj))
-  let fW : Matrix (Fin n) (Fin n) ℝ →ₗ[ℝ] Matrix (Fin n) (Fin n) ℝ :=
-    LinearMap.id - 𝔤.subtype.comp proj
-  let f₁L : Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℝ := f₁.toContinuousLinearMap
-  let f₂L : Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℝ := f₂.toContinuousLinearMap
-  let fWL : Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℝ := fW.toContinuousLinearMap
-  let Ψ : Matrix (Fin n) (Fin n) ℝ → Matrix (Fin n) (Fin n) ℝ :=
-    fun M => NormedSpace.exp (f₁L M) * (A + f₂L M) * NormedSpace.exp (-(f₁L M)) + fWL M
-  have hΨ_deriv : HasStrictFDerivAt Ψ
-      (ContinuousLinearEquiv.refl ℝ (Matrix (Fin n) (Fin n) ℝ) :
-        Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℝ) 0 := by
-    have hexp0 := hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := Matrix (Fin n) (Fin n) ℝ)
-    have h1 : HasStrictFDerivAt (fun M => NormedSpace.exp (f₁L M)) f₁L 0 := by
-      have h0 : f₁L 0 = 0 := map_zero f₁L
-      simpa using (h0 ▸ hexp0).comp (0 : Matrix (Fin n) (Fin n) ℝ) f₁L.hasStrictFDerivAt
-    have h2 : HasStrictFDerivAt (fun M => A + f₂L M) f₂L 0 :=
-      f₂L.hasStrictFDerivAt.const_add A
-    have h3 : HasStrictFDerivAt (fun M => NormedSpace.exp (-(f₁L M))) (-f₁L) 0 := by
-      have h0 : (-f₁L) 0 = 0 := by simp
-      simpa using (h0 ▸ hexp0).comp (0 : Matrix (Fin n) (Fin n) ℝ) f₁L.hasStrictFDerivAt.neg
-    have h123 := ((h1.mul' h2).mul' h3).add fWL.hasStrictFDerivAt
-    refine h123.congr_fderiv ?_
-    apply ContinuousLinearMap.ext
-    intro M
-    have heL_id : -(A * f₁ M - f₁ M * A) + f₂ M = (proj M).1 :=
-      congrArg Subtype.val (eL_lin.apply_symm_apply (proj M))
-    have h01 : f₁L 0 = 0 := map_zero f₁L
-    have h02 : f₂L 0 = 0 := map_zero f₂L
-    have h03 : NormedSpace.exp (f₁L 0) = 1 := by rw [h01, NormedSpace.exp_zero]
-    have h04 : NormedSpace.exp (-f₁L 0) = 1 := by rw [h01, neg_zero, NormedSpace.exp_zero]
-    have h05 : ((fun M => NormedSpace.exp (f₁L M)) * fun M => A + f₂L M) 0 = A := by
-      change NormedSpace.exp (f₁L 0) * (A + f₂L 0) = A
-      rw [h03, h02, add_zero, one_mul]
-    rw [h05, h04, h03, h02, add_zero]
-    change A * (-(f₁ M)) + (1 * f₂ M + f₁ M * A) * 1 + (M - (proj M).1) = M
-    rw [one_mul, mul_one, mul_neg]
-    have h4 : -(A * f₁ M) + (f₂ M + f₁ M * A) = (proj M).1 := by
-      rw [← heL_id]; abel
-    rw [h4, add_sub_cancel]
-  let hΨ := hΨ_deriv.toOpenPartialHomeomorph Ψ
-  have hΨ0 : Ψ 0 = A := by
-    simp [Ψ, map_zero, NormedSpace.exp_zero]
-  have htarget_mem : A ∈ hΨ.target := by
-    rw [← hΨ0]
-    exact hΨ.map_source hΨ_deriv.mem_toOpenPartialHomeomorph_source
-  have hsymm_0 : hΨ.symm A = 0 := by
-    rw [← hΨ0]
-    exact hΨ.left_inv hΨ_deriv.mem_toOpenPartialHomeomorph_source
-  have hsymm_cont : ContinuousAt hΨ.symm A := hΨ.symm.continuousAt htarget_mem
-  have hf₁_cont : ContinuousAt (fun M => f₁L (hΨ.symm M)) A :=
-    f₁L.continuous.continuousAt.comp hsymm_cont
-  have hf₂_cont : ContinuousAt (fun M => f₂L (hΨ.symm M)) A :=
-    f₂L.continuous.continuousAt.comp hsymm_cont
-  obtain ⟨δ₁, hδ₁, hball_t⟩ := Metric.isOpen_iff.mp hΨ.open_target A htarget_mem
-  obtain ⟨δ₂, hδ₂, hball_1⟩ := Metric.continuousAt_iff.mp hf₁_cont ε hε
-  obtain ⟨δ₃, hδ₃, hball_2⟩ := Metric.continuousAt_iff.mp hf₂_cont ε hε
-  refine ⟨min δ₁ (min δ₂ δ₃), lt_min hδ₁ (lt_min hδ₂ hδ₃), fun A' hA' hdist => ?_⟩
-  have hdist' : dist A' A < min δ₁ (min δ₂ δ₃) := by simpa [dist_eq_norm] using hdist
-  have hmem_t : A' ∈ hΨ.target := hball_t (lt_of_lt_of_le hdist' (min_le_left _ _))
-  let M := hΨ.symm A'
-  have hY_norm : ‖f₁L M‖ < ε := by
-    have := hball_1 (lt_of_lt_of_le hdist' (le_trans (min_le_right _ _) (min_le_left _ _)))
-    simpa [M, hsymm_0, map_zero, dist_zero_right] using this
-  have hZ_norm : ‖f₂L M‖ < ε := by
-    have := hball_2 (lt_of_lt_of_le hdist' (le_trans (min_le_right _ _) (min_le_right _ _)))
-    simpa [M, hsymm_0, map_zero, dist_zero_right] using this
-  have hY_mem : f₁L M ∈ 𝔤 := (eL_lin.symm (proj M)).1.1.2
-  have hZ_mem : f₂L M ∈ 𝔤 := (eL_lin.symm (proj M)).2.1.2
-  have hcomm : Commute A (f₂L M) := by
-    have hker : adA (eL_lin.symm (proj M)).2.1 = 0 := (eL_lin.symm (proj M)).2.2
-    exact sub_eq_zero.mp (congrArg Subtype.val hker)
-  have hright : Ψ M = A' := hΨ.right_inv hmem_t
-  -- Show fWL M = 0 since both A' and the conjugate term lie in 𝔤, while fWL M ∈ 𝔤'
-  have hconj_mem : NormedSpace.exp (f₁L M) * (A + f₂L M) * NormedSpace.exp (-(f₁L M)) ∈ 𝔤 := by
-    have h1 : NormedSpace.exp (f₁L M) * (A + f₂L M) * NormedSpace.exp (-(f₁L M)) =
-        (expGL (f₁L M) : Matrix (Fin n) (Fin n) ℝ) * (A + f₂L M) *
-          (((expGL (f₁L M))⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-      simp [← expGL_neg]
-    rw [h1]
-    exact conj_mem_lieAlg hG (by simpa using hY_mem 1) (𝔤.add_mem hA hZ_mem)
-  have hfW_in_g : fWL M ∈ 𝔤 := by
-    have heq : fWL M = A' - NormedSpace.exp (f₁L M) * (A + f₂L M) * NormedSpace.exp (-(f₁L M)) := by
-      rw [← hright]; simp [Ψ]
-    rw [heq]
-    exact 𝔤.sub_mem hA' hconj_mem
-  have hfW_in_g' : fWL M ∈ 𝔤' := by
-    rw [← Submodule.projectionOnto_apply_eq_zero_iff hcompl]
-    change proj (M - (proj M).1) = 0
-    rw [map_sub, Submodule.projectionOnto_apply_left hcompl (proj M), sub_self]
-  have hfW_zero : fWL M = 0 := by
-    have hbot : fWL M ∈ 𝔤 ⊓ 𝔤' := ⟨hfW_in_g, hfW_in_g'⟩
-    rw [hcompl.inf_eq_bot, Submodule.mem_bot] at hbot
-    exact hbot
-  have hconj : NormedSpace.exp (f₁L M) * (A + f₂L M) * NormedSpace.exp (-(f₁L M)) = A' := by
-    simpa [Ψ, hfW_zero] using hright
-  refine ⟨f₁L M, hY_mem, f₂L M, hZ_mem, hY_norm, hZ_norm, hcomm, ?_⟩
-  have hmul1 : NormedSpace.exp (-(f₁L M)) * NormedSpace.exp (f₁L M) = 1 := by
-    rw [← Matrix.exp_add_of_commute _ _ (Commute.neg_left (Commute.refl (f₁L M))), neg_add_cancel,
-      NormedSpace.exp_zero]
-  calc
-    NormedSpace.exp (-(f₁L M)) * A' * NormedSpace.exp (f₁L M)
-        = NormedSpace.exp (-(f₁L M)) *
-            (NormedSpace.exp (f₁L M) * (A + f₂L M) * NormedSpace.exp (-(f₁L M))) *
-            NormedSpace.exp (f₁L M) := by rw [← hconj]
-    _ = (NormedSpace.exp (-(f₁L M)) * NormedSpace.exp (f₁L M)) * (A + f₂L M) *
-          (NormedSpace.exp (-(f₁L M)) * NormedSpace.exp (f₁L M)) := by
-        simp [Matrix.mul_assoc]
-    _ = A + f₂L M := by rw [hmul1, Matrix.one_mul, Matrix.mul_one]
-
-/-- Polynomial evaluation on a linear combination of mutually orthogonal idempotents summing to `1`. -/
-lemma aeval_idempotent_sum {M : Finset ℤ} {E : ℤ → Matrix (Fin n) (Fin n) ℂ}
-    (hidem : ∀ m ∈ M, E m * E m = E m)
-    (horth : ∀ m ∈ M, ∀ l ∈ M, m ≠ l → E m * E l = 0)
-    (hsum : ∑ m ∈ M, E m = 1)
-    (p : Polynomial ℂ) :
-    Polynomial.aeval (∑ m ∈ M, (m : ℂ) • E m) p = ∑ m ∈ M, p.eval (m : ℂ) • E m := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    simp [map_add, hp, hq, add_smul, Finset.sum_add_distrib]
-  | monomial k a =>
-    simp only [Polynomial.aeval_monomial, Polynomial.eval_monomial, Algebra.algebraMap_eq_smul_one]
-    rw [idempotent_sum_pow hidem horth hsum (fun m => (m : ℂ)) k, Matrix.smul_mul, Matrix.one_mul,
-      Finset.smul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [smul_smul]
-
-/-- If `X` and `X + Z` commute, both have integer-weighted orthogonal idempotent decompositions,
-and `‖Z‖ < 1`, then `Z = 0`. -/
-lemma eq_zero_of_commute_int_idempotents
-    {X Z : Matrix (Fin n) (Fin n) ℝ} (hcomm : Commute X Z) (hZ_lt : ‖Z‖ < 1)
-    {S S' : Finset (ℤ × ℤ)}
-    {P Q : ℤ × ℤ → Matrix (Fin n) (Fin n) ℂ}
-    (hP_idem : ∀ pq ∈ S, P pq * P pq = P pq)
-    (hP_orth : ∀ pq ∈ S, ∀ rs ∈ S, pq ≠ rs → P pq * P rs = 0)
-    (hP_sum : ∑ pq ∈ S, P pq = 1)
-    (hX_eq : X.map Complex.ofReal = ∑ pq ∈ S, ((pq.1 + pq.2 : ℤ) : ℂ) • P pq)
-    (hQ_idem : ∀ pq ∈ S', Q pq * Q pq = Q pq)
-    (hQ_orth : ∀ pq ∈ S', ∀ rs ∈ S', pq ≠ rs → Q pq * Q rs = 0)
-    (hQ_sum : ∑ pq ∈ S', Q pq = 1)
-    (hXZ_eq : (X + Z).map Complex.ofReal = ∑ pq ∈ S', ((pq.1 + pq.2 : ℤ) : ℂ) • Q pq) :
-    Z = 0 := by
-  -- Group idempotents by m = pq.1 + pq.2
-  let M : Finset ℤ := S.image (fun pq => pq.1 + pq.2)
-  let E : ℤ → Matrix (Fin n) (Fin n) ℂ := fun m => ∑ pq ∈ S.filter (fun pq => pq.1 + pq.2 = m), P pq
-  let M' : Finset ℤ := S'.image (fun pq => pq.1 + pq.2)
-  let F : ℤ → Matrix (Fin n) (Fin n) ℂ := fun l => ∑ pq ∈ S'.filter (fun pq => pq.1 + pq.2 = l), Q pq
-  have hE_idem : ∀ m ∈ M, E m * E m = E m := by
-    intro m _
-    simp only [E, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun pq hpq => ?_
-    rw [Finset.mul_sum, Finset.sum_eq_single pq]
-    · exact hP_idem pq (Finset.mem_filter.mp hpq).1
-    · intro rs hrs hne
-      exact hP_orth pq (Finset.mem_filter.mp hpq).1 rs (Finset.mem_filter.mp hrs).1 hne.symm
-    · intro hnot; exact absurd hpq hnot
-  have hE_orth : ∀ m ∈ M, ∀ l ∈ M, m ≠ l → E m * E l = 0 := by
-    intro m _ l _ hml
-    simp only [E, Finset.sum_mul, Finset.mul_sum]
-    refine Finset.sum_eq_zero fun rs hrs => Finset.sum_eq_zero fun pq hpq => ?_
-    have hne : pq ≠ rs := by
-      intro heq; subst heq
-      exact hml ((Finset.mem_filter.mp hpq).2.symm.trans (Finset.mem_filter.mp hrs).2)
-    exact hP_orth pq (Finset.mem_filter.mp hpq).1 rs (Finset.mem_filter.mp hrs).1 hne
-  have hE_sum : ∑ m ∈ M, E m = 1 := by
-    rw [← hP_sum]
-    exact (Finset.sum_fiberwise_of_maps_to (fun pq hpq => Finset.mem_image_of_mem _ hpq) P)
-  have hX_E : X.map Complex.ofReal = ∑ m ∈ M, (m : ℂ) • E m := by
-    rw [hX_eq]
-    rw [← Finset.sum_fiberwise_of_maps_to (g := fun pq => pq.1 + pq.2)
-      (fun pq hpq => Finset.mem_image_of_mem _ hpq)]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    simp only [E, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun pq hpq => ?_
-    rw [(Finset.mem_filter.mp hpq).2]
-  have hF_idem : ∀ l ∈ M', F l * F l = F l := by
-    intro l _
-    simp only [F, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun pq hpq => ?_
-    rw [Finset.mul_sum, Finset.sum_eq_single pq]
-    · exact hQ_idem pq (Finset.mem_filter.mp hpq).1
-    · intro rs hrs hne
-      exact hQ_orth pq (Finset.mem_filter.mp hpq).1 rs (Finset.mem_filter.mp hrs).1 hne.symm
-    · intro hnot; exact absurd hpq hnot
-  have hF_orth : ∀ m ∈ M', ∀ l ∈ M', m ≠ l → F m * F l = 0 := by
-    intro m _ l _ hml
-    simp only [F, Finset.sum_mul, Finset.mul_sum]
-    refine Finset.sum_eq_zero fun rs hrs => Finset.sum_eq_zero fun pq hpq => ?_
-    have hne : pq ≠ rs := by
-      intro heq; subst heq
-      exact hml ((Finset.mem_filter.mp hpq).2.symm.trans (Finset.mem_filter.mp hrs).2)
-    exact hQ_orth pq (Finset.mem_filter.mp hpq).1 rs (Finset.mem_filter.mp hrs).1 hne
-  have hF_sum : ∑ l ∈ M', F l = 1 := by
-    rw [← hQ_sum]
-    exact (Finset.sum_fiberwise_of_maps_to (fun pq hpq => Finset.mem_image_of_mem _ hpq) Q)
-  have hXZ_F : (X + Z).map Complex.ofReal = ∑ l ∈ M', (l : ℂ) • F l := by
-    rw [hXZ_eq]
-    rw [← Finset.sum_fiberwise_of_maps_to (g := fun pq => pq.1 + pq.2)
-      (fun pq hpq => Finset.mem_image_of_mem _ hpq)]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    simp only [F, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun pq hpq => ?_
-    rw [(Finset.mem_filter.mp hpq).2]
-  -- Lagrange interpolation: each E m is a polynomial in X_ℂ, each F l is a polynomial in (X+Z)_ℂ
-  have hE_poly : ∀ m ∈ M, ∃ p : Polynomial ℂ, Polynomial.aeval (X.map Complex.ofReal) p = E m := by
-    intro m hm
-    let p : Polynomial ℂ :=
-      ∏ k ∈ M.erase m, Polynomial.C (((m : ℂ) - (k : ℂ))⁻¹) * (Polynomial.X - Polynomial.C (k : ℂ))
-    refine ⟨p, ?_⟩
-    rw [hX_E, aeval_idempotent_sum hE_idem hE_orth hE_sum p, Finset.sum_eq_single m]
-    · have hp_m : p.eval (m : ℂ) = 1 := by
-        simp only [p, Polynomial.eval_prod, Polynomial.eval_mul, Polynomial.eval_C,
-          Polynomial.eval_sub, Polynomial.eval_X]
-        refine Finset.prod_eq_one fun k hk => ?_
-        have hne : (m : ℂ) - (k : ℂ) ≠ 0 :=
-          sub_ne_zero.mpr (by exact_mod_cast (Finset.ne_of_mem_erase hk).symm)
-        exact inv_mul_cancel₀ hne
-      rw [hp_m, one_smul]
-    · intro r hr hrm
-      have hp_r : p.eval (r : ℂ) = 0 := by
-        simp only [p, Polynomial.eval_prod, Polynomial.eval_mul, Polynomial.eval_C,
-          Polynomial.eval_sub, Polynomial.eval_X]
-        exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hrm, hr⟩) (by simp)
-      rw [hp_r, zero_smul]
-    · intro hnot; exact absurd hm hnot
-  -- Show X_ℂ commutes with (X + Z)_ℂ
-  have hcomm_c : Commute (X.map Complex.ofReal) ((X + Z).map Complex.ofReal) := by
-    show X.map Complex.ofReal * (X + Z).map Complex.ofReal =
-      (X + Z).map Complex.ofReal * X.map Complex.ofReal
-    rw [← map_ofReal_mul, ← map_ofReal_mul]
-    congr 1
-    rw [mul_add, add_mul, hcomm.eq]
-  have hcomm_aeval : ∀ p : Polynomial ℂ,
-      Polynomial.aeval (X.map Complex.ofReal) p * (X + Z).map Complex.ofReal =
-        (X + Z).map Complex.ofReal * Polynomial.aeval (X.map Complex.ofReal) p := by
-    intro p
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq =>
-      simp only [map_add, add_mul, mul_add, hp, hq]
-    | monomial k a =>
-      simp only [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one, Matrix.smul_mul,
-        Matrix.mul_smul, Matrix.one_mul]
-      congr 1
-      exact (hcomm_c.pow_left k).eq
-  -- Therefore E m commutes with (X + Z)_ℂ, and in fact E m * F l = 0 for m ≠ l
-  have hEF_zero : ∀ m ∈ M, ∀ l ∈ M', m ≠ l → E m * F l = 0 := by
-    intro m hm l hl hml
-    obtain ⟨p, hp⟩ := hE_poly m hm
-    have hE_comm_XZ : E m * (X + Z).map Complex.ofReal = (X + Z).map Complex.ofReal * E m := by
-      rw [← hp]
-      exact hcomm_aeval p
-    have hE_X : X.map Complex.ofReal * E m = (m : ℂ) • E m := by
-      rw [hX_E, Finset.sum_mul, Finset.sum_eq_single m]
-      · rw [Matrix.smul_mul, hE_idem m hm]
-      · intro r hr hrm; rw [Matrix.smul_mul, hE_orth r hr m hm hrm, smul_zero]
-      · intro hnot; exact absurd hm hnot
-    have hF_XZ : (X + Z).map Complex.ofReal * F l = (l : ℂ) • F l := by
-      rw [hXZ_F, Finset.sum_mul, Finset.sum_eq_single l]
-      · rw [Matrix.smul_mul, hF_idem l hl]
-      · intro r hr hrl; rw [Matrix.smul_mul, hF_orth r hr l hl hrl, smul_zero]
-      · intro hnot; exact absurd hl hnot
-    have hZ_mul : Z.map Complex.ofReal * (E m * F l) = ((l - m : ℤ) : ℂ) • (E m * F l) := by
-      have hZc : Z.map Complex.ofReal = (X + Z).map Complex.ofReal - X.map Complex.ofReal := by
-        rw [map_ofReal_add, add_sub_cancel_left]
-      rw [hZc, sub_mul]
-      calc
-        (X + Z).map Complex.ofReal * (E m * F l) - X.map Complex.ofReal * (E m * F l)
-            = ((X + Z).map Complex.ofReal * E m) * F l - (X.map Complex.ofReal * E m) * F l := by
-          simp [Matrix.mul_assoc]
-        _ = (E m * (X + Z).map Complex.ofReal) * F l - ((m : ℂ) • E m) * F l := by
-          rw [← hE_comm_XZ, hE_X]
-        _ = E m * ((X + Z).map Complex.ofReal * F l) - (m : ℂ) • (E m * F l) := by
-          simp [Matrix.mul_assoc]
-        _ = E m * ((l : ℂ) • F l) - (m : ℂ) • (E m * F l) := by rw [hF_XZ]
-        _ = ((l : ℂ) - (m : ℂ)) • (E m * F l) := by
-          rw [Matrix.mul_smul, sub_smul]
-        _ = ((l - m : ℤ) : ℂ) • (E m * F l) := by push_cast; rfl
-    by_contra hne0
-    have hpos : 0 < ‖E m * F l‖ := norm_pos_iff.mpr hne0
-    have hle : ‖((l - m : ℤ) : ℂ)‖ * ‖E m * F l‖ ≤ ‖Z.map Complex.ofReal‖ * ‖E m * F l‖ := by
-      rw [← norm_smul, ← hZ_mul]
-      exact norm_mul_le _ _
-    have h1 : ‖((l - m : ℤ) : ℂ)‖ ≤ ‖Z‖ := by
-      rw [norm_matrix_map_ofReal] at hle
-      exact le_of_mul_le_mul_right hle hpos
-    have h2 : (1 : ℝ) ≤ ‖((l - m : ℤ) : ℂ)‖ := by
-      rw [Complex.norm_intCast]
-      have hneZ : l - m ≠ 0 := sub_ne_zero.mpr hml.symm
-      exact_mod_cast Int.one_le_abs hneZ
-    linarith
-  -- Conclude Z_ℂ = 0, hence Z = 0
-  have hZc0 : Z.map Complex.ofReal = 0 := by
-    have hZc : Z.map Complex.ofReal = (X + Z).map Complex.ofReal - X.map Complex.ofReal := by
-      rw [map_ofReal_add, add_sub_cancel_left]
-    calc
-      Z.map Complex.ofReal = Z.map Complex.ofReal * 1 * 1 := by simp
-      _ = Z.map Complex.ofReal * (∑ m ∈ M, E m) * (∑ l ∈ M', F l) := by rw [hE_sum, hF_sum]
-      _ = ∑ m ∈ M, ∑ l ∈ M', Z.map Complex.ofReal * (E m * F l) := by
-        simp only [Finset.mul_sum, Finset.sum_mul, Matrix.mul_assoc]
-        rw [Finset.sum_comm]
-      _ = 0 := by
-        refine Finset.sum_eq_zero fun m hm => Finset.sum_eq_zero fun l hl => ?_
-        by_cases hml : m = l
-        · subst hml
-          obtain ⟨p, hp⟩ := hE_poly m hm
-          have hE_comm_XZ : E m * (X + Z).map Complex.ofReal = (X + Z).map Complex.ofReal * E m := by
-            rw [← hp]
-            exact hcomm_aeval p
-          have hE_X : X.map Complex.ofReal * E m = (m : ℂ) • E m := by
-            rw [hX_E, Finset.sum_mul, Finset.sum_eq_single m]
-            · rw [Matrix.smul_mul, hE_idem m hm]
-            · intro r hr hrm; rw [Matrix.smul_mul, hE_orth r hr m hm hrm, smul_zero]
-            · intro hnot; exact absurd hm hnot
-          have hF_XZ : (X + Z).map Complex.ofReal * F m = (m : ℂ) • F m := by
-            rw [hXZ_F, Finset.sum_mul, Finset.sum_eq_single m]
-            · rw [Matrix.smul_mul, hF_idem m hl]
-            · intro r hr hrl; rw [Matrix.smul_mul, hF_orth r hr m hl hrl, smul_zero]
-            · intro hnot; exact absurd hl hnot
-          rw [hZc, sub_mul]
-          calc
-            (X + Z).map Complex.ofReal * (E m * F m) - X.map Complex.ofReal * (E m * F m)
-                = ((X + Z).map Complex.ofReal * E m) * F m - (X.map Complex.ofReal * E m) * F m := by
-              simp [Matrix.mul_assoc]
-            _ = (E m * (X + Z).map Complex.ofReal) * F m - ((m : ℂ) • E m) * F m := by
-              rw [← hE_comm_XZ, hE_X]
-            _ = E m * ((X + Z).map Complex.ofReal * F m) - (m : ℂ) • (E m * F m) := by
-              simp [Matrix.mul_assoc]
-            _ = E m * ((m : ℂ) • F m) - (m : ℂ) • (E m * F m) := by rw [hF_XZ]
-            _ = 0 := by rw [Matrix.mul_smul, sub_self]
-        · rw [hEF_zero m hm l hl hml, Matrix.mul_zero]
-  ext i j
-  apply Complex.ofReal_injective
-  simpa using congrArg (fun M => M i j) hZc0
-
-end SemisimpleOrbit
-
-section MainTheorem
-
-variable {n : ℕ}
-
-/-- Every real algebraic subgroup of `GL (Fin n) ℝ` is closed in `GL (Fin n) ℝ`. -/
-lemma isClosed_of_isRealAlgebraicSubgroup {G : Subgroup (GL (Fin n) ℝ)}
-    (hG : IsRealAlgebraicSubgroup G) : IsClosed (G : Set (GL (Fin n) ℝ)) := by
-  obtain ⟨P, hP⟩ := hG
-  have heq : (G : Set (GL (Fin n) ℝ)) =
-      ⋂ p ∈ P, (fun g : GL (Fin n) ℝ =>
-        MvPolynomial.eval (fun ij : Fin n × Fin n => (g : Matrix (Fin n) (Fin n) ℝ) ij.1 ij.2) p) ⁻¹' {0} := by
-    ext g
-    simp [hP g]
-  rw [heq]
-  refine isClosed_biInter fun p _ => isClosed_singleton.preimage ?_
-  have hcont_eval : Continuous (fun v : Fin n × Fin n → ℝ => MvPolynomial.eval v p) :=
-    MvPolynomial.continuous_eval p
-  have hcont_mat : Continuous (fun g : GL (Fin n) ℝ =>
-      fun ij : Fin n × Fin n => (g : Matrix (Fin n) (Fin n) ℝ) ij.1 ij.2) := by
-    refine continuous_pi fun ij => ?_
-    let L : Matrix (Fin n) (Fin n) ℝ →ₗ[ℝ] ℝ :=
-      { toFun := fun M => M ij.1 ij.2, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
-    exact (LinearMap.continuous_of_finiteDimensional L).comp Units.continuous_val
-  exact hcont_eval.comp hcont_mat
-
-/-- Conjugating an element of `homS G` by `g ∈ G` stays in `homS G`. -/
-lemma conj_mem_homS {G : Subgroup (GL (Fin n) ℝ)} {f : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ)}
-    (hf : f ∈ homS G) {g : GL (Fin n) ℝ} (hg : g ∈ G) :
-    ∃ f' : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ), f' ∈ homS G ∧ ⇑f' = conj g f := by
-  obtain ⟨ρ, ⟨k, Q, hQ⟩, hρG, hfρ⟩ := hf
-  let ρ' : ℂˣ →* GL (Fin n) ℝ :=
-    { toFun := fun z => g * ρ z * g⁻¹
-      map_one' := by simp
-      map_mul' := fun z w => by simp [map_mul, mul_assoc] }
-  let Q' : Fin n → Fin n → MvPolynomial (Fin 2) ℝ :=
-    fun i j => ∑ b : Fin n, ∑ a : Fin n,
-      MvPolynomial.C ((g : Matrix (Fin n) (Fin n) ℝ) i a *
-        ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) b j) * Q a b
-  have hρ'_alg : IsAlgebraicRep ρ' := by
-    refine ⟨k, Q', fun z i j => ?_⟩
-    simp only [ρ', MonoidHom.coe_mk, OneHom.coe_mk, Units.val_mul, Matrix.mul_apply, Q',
-      map_sum, map_mul, MvPolynomial.eval_C]
-    rw [Finset.sum_div]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Finset.sum_mul, Finset.sum_div]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [hQ z a b]
-    ring
-  have hρ'_G : ∀ z, ρ' z ∈ G := fun z => G.mul_mem (G.mul_mem hg (hρG z)) (G.inv_mem hg)
-  have hcont : Continuous (conj g f) := by
-    unfold conj
-    exact (continuous_const.mul f.continuous).mul continuous_const
-  refine ⟨⟨conj g f, hcont⟩, ⟨ρ', hρ'_alg, hρ'_G, fun z => ?_⟩, rfl⟩
-  simp [conj, ρ', hfρ z]
-
-/-- Local rigidity: every `G⁺`-orbit in `homS G` is open in `homS G`. -/
-lemma orbit_isOpen_in_homS {G : Subgroup (GL (Fin n) ℝ)} (hG : IsClosed (G : Set (GL (Fin n) ℝ)))
-    {f : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ)} (hf : f ∈ homS G) :
-    ∃ U : Set C(ℂˣ, Matrix (Fin n) (Fin n) ℝ), IsOpen U ∧ f ∈ U ∧
-      ∀ f' ∈ U, f' ∈ homS G →
-        ∃ g ∈ connectedComponent (1 : G), ⇑f' = conj (g : GL (Fin n) ℝ) f := by
-  obtain ⟨ρ, hρ_alg, hρG, hfρ⟩ := hf
-  obtain ⟨X, J, S, P, hexpand, hidem, horth, hsum, hX_map, hJ_map, hX_exp, hJ_exp, hJ_2pi, hcomm⟩ :=
-    exists_real_generators hρ_alg
-  have hX_lie : X ∈ lieAlg hG := fun t => by rw [hX_exp t]; exact hρG _
-  have hJ_lie : J ∈ lieAlg hG := fun θ => by rw [hJ_exp θ]; exact hρG _
-  -- Centralizer H = Z_G(ρ(S¹))
-  let H : Subgroup (GL (Fin n) ℝ) :=
-    { carrier := {g ∈ G | ∀ θ : ℝ, g * expGL (θ • J) = expGL (θ • J) * g}
-      mul_mem' := fun {a b} ha hb => ⟨G.mul_mem ha.1 hb.1, fun θ => by
-        rw [mul_assoc, hb.2 θ, ← mul_assoc, ha.2 θ, mul_assoc]⟩
-      one_mem' := ⟨G.one_mem, fun _ => by simp⟩
-      inv_mem' := fun {a} ha => ⟨G.inv_mem ha.1, fun θ => by
-        have h1 := congrArg (fun x => a⁻¹ * x * a⁻¹) (ha.2 θ).symm
-        simpa [mul_assoc] using h1⟩ }
-  have hH_closed : IsClosed (H : Set (GL (Fin n) ℝ)) := by
-    have heq : (H : Set (GL (Fin n) ℝ)) =
-        (G : Set (GL (Fin n) ℝ)) ∩ ⋂ θ : ℝ, {g : GL (Fin n) ℝ | g * expGL (θ • J) = expGL (θ • J) * g} := by
-      ext g; simp [H]
-    rw [heq]
-    refine hG.inter (isClosed_iInter fun θ => isClosed_eq ?_ ?_)
-    · exact continuous_id.mul continuous_const
-    · exact continuous_const.mul continuous_id
-  have hX_H : X ∈ lieAlg hH_closed := by
-    intro t
-    refine ⟨hX_lie t, fun θ => ?_⟩
-    have hcomm_tθ : Commute (t • X) (θ • J) := (hcomm.smul_left t).smul_right θ
-    rw [← expGL_add_of_commute hcomm_tθ, add_comm, expGL_add_of_commute hcomm_tθ.symm]
-  -- Step 2 tolerance: from exists_conj_add_comm_of_close for X in H with ε = 1
-  obtain ⟨δ₂, hδ₂_pos, hstep2⟩ :=
-    exists_conj_add_comm_of_close hH_closed hX_H hidem horth hsum
-      (fun pq => ((pq.1 + pq.2 : ℤ) : ℂ)) hX_map (ε := 1) one_pos
-  -- Choose ε_Y > 0 and ε_X > 0 so that ‖Y₁‖ < ε_Y and ‖X' - X‖ < ε_X imply
-  -- ‖exp(-Y₁) * X' * exp(Y₁) - X‖ < δ₂
-  have hconj_cont : Continuous (fun p : Matrix (Fin n) (Fin n) ℝ × Matrix (Fin n) (Fin n) ℝ =>
-      NormedSpace.exp (-p.1) * p.2 * NormedSpace.exp p.1) :=
-    ((NormedSpace.exp_continuous.comp continuous_neg).comp continuous_fst).mul continuous_snd
-      |>.mul (NormedSpace.exp_continuous.comp continuous_fst)
-  obtain ⟨r_conj, hr_conj_pos, hr_conj⟩ :=
-    Metric.continuousAt_iff.mp (hconj_cont.continuousAt (x := (0, X))) δ₂ hδ₂_pos
-  -- Step 1 injectivity radius of exp
-  obtain ⟨r₀, hr₀_pos, hexp_inj⟩ := exp_injective_near_zero (n := n)
-  let ε₁ : ℝ := min r_conj (r₀ / (2 * Real.pi))
-  have hε₁_pos : 0 < ε₁ := lt_min hr_conj_pos (div_pos hr₀_pos (by positivity))
-  -- Step 1 tolerance: from exists_conj_add_comm_of_close for J in G with ε = ε₁
-  obtain ⟨δ₁, hδ₁_pos, hstep1⟩ :=
-    exists_conj_add_comm_of_close hG hJ_lie hidem horth hsum
-      (fun pq => Complex.I * ((pq.1 - pq.2 : ℤ) : ℂ)) hJ_map hε₁_pos
-  -- Generator continuity tolerance
-  let ε_gen : ℝ := min r_conj δ₁
-  have hε_gen_pos : 0 < ε_gen := lt_min hr_conj_pos hδ₁_pos
-  obtain ⟨U, hU_open, hfU, hU_close⟩ :=
-    exists_nhds_generators_close hρ_alg hX_exp hJ_exp hfρ hε_gen_pos
-  refine ⟨U, hU_open, hfU, fun f' hf'U hf'hom => ?_⟩
-  obtain ⟨ρ', hρ'_alg, hρ'G, hf'ρ'⟩ := hf'hom
-  obtain ⟨X', J', S', P', hexpand', hidem', horth', hsum', hX'_map, hJ'_map, hX'_exp, hJ'_exp,
-    hJ'_2pi, hcomm'⟩ := exists_real_generators hρ'_alg
-  have hX'_lie : X' ∈ lieAlg hG := fun t => by rw [hX'_exp t]; exact hρ'G _
-  have hJ'_lie : J' ∈ lieAlg hG := fun θ => by rw [hJ'_exp θ]; exact hρ'G _
-  have ⟨hX'_close, hJ'_close⟩ := hU_close f' hf'U ρ' hρ'_alg hf'ρ' X' J' hX'_exp hJ'_exp
-  -- Apply Step 1 to J'
-  obtain ⟨Y₁, hY₁_lie, Z₁, hZ₁_lie, hY₁_lt, hZ₁_lt, hZ₁_comm, hJ'_conj⟩ :=
-    hstep1 J' hJ'_lie (lt_of_lt_of_le hJ'_close (min_le_right _ _))
-  -- Kill Z₁ using exp(2π J) = 1 and exp(2π J') = 1
-  have hZ₁_zero : Z₁ = 0 := by
-    have h1 : expGL ((2 * Real.pi) • (J + Z₁)) = 1 := by
-      have h2 : (2 * Real.pi) • (J + Z₁) =
-          ((expGL (-Y₁) : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-            ((2 * Real.pi) • J') *
-            (((expGL (-Y₁))⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-        rw [← hJ'_conj]
-        simp [← expGL_neg]
-      rw [h2, expGL_units_conj, hJ'_2pi, mul_one, mul_inv_cancel]
-    have h2 : expGL ((2 * Real.pi) • (J + Z₁)) = expGL ((2 * Real.pi) • J) * expGL ((2 * Real.pi) • Z₁) := by
-      rw [smul_add, expGL_add_of_commute ((hZ₁_comm.smul_left _).smul_right _)]
-    rw [h2, hJ_2pi, one_mul] at h1
-    have h3 : NormedSpace.exp ((2 * Real.pi) • Z₁) = NormedSpace.exp (0 : Matrix (Fin n) (Fin n) ℝ) := by
-      rw [NormedSpace.exp_zero]
-      exact congrArg (fun g : GL (Fin n) ℝ => (g : Matrix (Fin n) (Fin n) ℝ)) h1
-    have hnorm : ‖(2 * Real.pi) • Z₁‖ < r₀ := by
-      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-      have hlt : ‖Z₁‖ < r₀ / (2 * Real.pi) := lt_of_lt_of_le hZ₁_lt (min_le_right _ _)
-      rwa [lt_div_iff₀' (by positivity : (0 : ℝ) < 2 * Real.pi)] at hlt
-    have h4 : (2 * Real.pi) • Z₁ = 0 :=
-      hexp_inj _ _ hnorm (by simp [hr₀_pos]) h3
-    exact (smul_eq_zero.mp h4).resolve_left (by positivity)
-  rw [hZ₁_zero, add_zero] at hJ'_conj
-  -- Now X₁ = exp(-Y₁) * X' * exp(Y₁) lies in lieAlg H and is within δ₂ of X
-  let g₁ : GL (Fin n) ℝ := expGL Y₁
-  have hg₁_mem : g₁ ∈ G := by simpa [g₁] using hY₁_lie 1
-  let X₁ : Matrix (Fin n) (Fin n) ℝ := NormedSpace.exp (-Y₁) * X' * NormedSpace.exp Y₁
-  have hX₁_H : X₁ ∈ lieAlg hH_closed := by
-    intro t
-    have hX₁_exp : expGL (t • X₁) = g₁⁻¹ * expGL (t • X') * g₁ := by
-      have h1 : t • X₁ = ((g₁⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * (t • X') *
-          (((g₁⁻¹)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-        simp [X₁, g₁, ← expGL_neg]
-      rw [h1, expGL_units_conj, inv_inv]
-    refine ⟨by rw [hX₁_exp]; exact G.mul_mem (G.mul_mem (G.inv_mem hg₁_mem) (hX'_lie t)) hg₁_mem, ?_⟩
-    intro θ
-    have hJ_eq : expGL (θ • J) = g₁⁻¹ * expGL (θ • J') * g₁ := by
-      have h1 : θ • J = ((g₁⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * (θ • J') *
-          (((g₁⁻¹)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-        rw [← hJ'_conj]
-        simp [g₁, ← expGL_neg]
-      rw [h1, expGL_units_conj, inv_inv]
-    rw [hX₁_exp, hJ_eq]
-    have hcomm_tθ' : expGL (t • X') * expGL (θ • J') = expGL (θ • J') * expGL (t • X') := by
-      have hc := (hcomm'.smul_left t).smul_right θ
-      rw [← expGL_add_of_commute hc, add_comm, expGL_add_of_commute hc.symm]
-    calc
-      g₁⁻¹ * expGL (t • X') * g₁ * (g₁⁻¹ * expGL (θ • J') * g₁)
-          = g₁⁻¹ * (expGL (t • X') * expGL (θ • J')) * g₁ := by simp [mul_assoc]
-      _ = g₁⁻¹ * (expGL (θ • J') * expGL (t • X')) * g₁ := by rw [hcomm_tθ']
-      _ = g₁⁻¹ * expGL (θ • J') * g₁ * (g₁⁻¹ * expGL (t • X') * g₁) := by simp [mul_assoc]
-  have hX₁_close : ‖X₁ - X‖ < δ₂ := by
-    have hdist_pair : dist (Y₁, X') (0, X) < r_conj := by
-      rw [Prod.dist_eq, dist_zero_right, dist_eq_norm]
-      exact max_lt (lt_of_lt_of_le hY₁_lt (min_le_left _ _)) (lt_of_lt_of_le hX'_close (min_le_left _ _))
-    simpa [X₁, dist_eq_norm, NormedSpace.exp_zero] using hr_conj hdist_pair
-  -- Apply Step 2 to X₁ in H
-  obtain ⟨Y₂, hY₂_H, Z₂, hZ₂_H, _, hZ₂_lt, hZ₂_comm, hX₁_conj⟩ := hstep2 X₁ hX₁_H hX₁_close
-  -- Kill Z₂ using integer-weighted orthogonal idempotents
-  let g₂ : GL (Fin n) ℝ := expGL Y₂
-  let g : GL (Fin n) ℝ := g₁ * g₂
-  have hZ₂_zero : Z₂ = 0 := by
-    let gc : Matrix (Fin n) (Fin n) ℂ := (g : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal
-    let ginv_c : Matrix (Fin n) (Fin n) ℂ := ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal
-    have hgginv : ginv_c * gc = 1 := by
-      rw [← map_ofReal_mul]
-      have : ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * (g : Matrix (Fin n) (Fin n) ℝ) = 1 := by
-        exact_mod_cast Units.inv_mul g
-      rw [this, map_ofReal_one]
-    have hginvg : gc * ginv_c = 1 := by
-      rw [← map_ofReal_mul]
-      have : (g : Matrix (Fin n) (Fin n) ℝ) * ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) = 1 := by
-        exact_mod_cast Units.mul_inv g
-      rw [this, map_ofReal_one]
-    let Q : ℤ × ℤ → Matrix (Fin n) (Fin n) ℂ := fun pq => ginv_c * P' pq * gc
-    have hQ_idem : ∀ pq ∈ S', Q pq * Q pq = Q pq := by
-      intro pq hpq
-      calc
-        Q pq * Q pq = ginv_c * P' pq * (gc * ginv_c) * P' pq * gc := by simp [Q, Matrix.mul_assoc]
-        _ = ginv_c * (P' pq * P' pq) * gc := by simp [hginvg, Matrix.mul_assoc]
-        _ = Q pq := by rw [hidem' pq hpq]
-    have hQ_orth : ∀ pq ∈ S', ∀ rs ∈ S', pq ≠ rs → Q pq * Q rs = 0 := by
-      intro pq hpq rs hrs hne
-      calc
-        Q pq * Q rs = ginv_c * P' pq * (gc * ginv_c) * P' rs * gc := by simp [Q, Matrix.mul_assoc]
-        _ = ginv_c * (P' pq * P' rs) * gc := by simp [hginvg, Matrix.mul_assoc]
-        _ = 0 := by rw [horth' pq hpq rs hrs hne, Matrix.mul_zero, Matrix.zero_mul]
-    have hQ_sum : ∑ pq ∈ S', Q pq = 1 := by
-      simp only [Q, ← Finset.mul_sum, ← Finset.sum_mul, hsum', Matrix.mul_one, hgginv]
-    have hXZ_eq : (X + Z₂).map Complex.ofReal = ∑ pq ∈ S', ((pq.1 + pq.2 : ℤ) : ℂ) • Q pq := by
-      have h1 : X + Z₂ = ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * X' *
-          (g : Matrix (Fin n) (Fin n) ℝ) := by
-        rw [← hX₁_conj]
-        simp [X₁, g, g₁, g₂, mul_inv_rev, ← expGL_neg, Matrix.mul_assoc]
-      rw [h1, map_ofReal_mul, map_ofReal_mul, hX'_map]
-      simp only [gc, ginv_c, Q, Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul]
-    exact eq_zero_of_commute_int_idempotents hZ₂_comm hZ₂_lt hidem horth hsum hX_map
-      hQ_idem hQ_orth hQ_sum hXZ_eq
-  rw [hZ₂_zero, add_zero] at hX₁_conj
-  -- Combine g = g₁ * g₂ ∈ connectedComponent (1 : G)
-  have hY₂_G : Y₂ ∈ lieAlg hG := fun t => (hY₂_H t).1
-  have hg₁_conn : (⟨g₁, hg₁_mem⟩ : G) ∈ connectedComponent (1 : G) :=
-    expGL_mem_connectedComponent_one hG hY₁_lie
-  have hg₂_mem : g₂ ∈ G := by simpa [g₂] using hY₂_G 1
-  have hg₂_conn : (⟨g₂, hg₂_mem⟩ : G) ∈ connectedComponent (1 : G) :=
-    expGL_mem_connectedComponent_one hG hY₂_G
-  have hg_conn : (⟨g, G.mul_mem hg₁_mem hg₂_mem⟩ : G) ∈ connectedComponent (1 : G) :=
-    mul_mem_connectedComponent_one hg₁_conn hg₂_conn
-  refine ⟨⟨g, G.mul_mem hg₁_mem hg₂_mem⟩, hg_conn, ?_⟩
-  funext z
-  rw [hf'ρ' z]
-  change (ρ' z : Matrix (Fin n) (Fin n) ℝ) =
-    (g : Matrix (Fin n) (Fin n) ℝ) * f z * ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)
-  rw [hfρ z]
-  suffices h : ρ' z = g * ρ z * g⁻¹ by
-    rw [h]
-    simp
-  -- Write z = exp(log ‖z‖) * exp(I * arg z)
-  have hz_ne : (z : ℂ) ≠ 0 := z.ne_zero
-  let t : ℝ := Real.log ‖(z : ℂ)‖
-  let θ : ℝ := Complex.arg (z : ℂ)
-  let z₁ : ℂˣ := Units.mk0 (Complex.exp (t : ℂ)) (Complex.exp_ne_zero _)
-  let z₂ : ℂˣ := Units.mk0 (Complex.exp (Complex.I * θ)) (Complex.exp_ne_zero _)
-  have hz_polar : z = z₁ * z₂ := by
-    apply Units.ext
-    simp only [Units.val_mul, z₁, z₂, Units.val_mk0]
-    have h1 : Complex.exp (t : ℂ) = (‖(z : ℂ)‖ : ℂ) := by
-      rw [← Complex.ofReal_exp, Real.exp_log (norm_pos_iff.mpr hz_ne)]
-    rw [h1, mul_comm Complex.I (θ : ℂ)]
-    exact (Complex.norm_mul_exp_arg_mul_I (z : ℂ)).symm
-  rw [hz_polar, map_mul, map_mul]
-  have h_real_part : ρ' z₁ = g * ρ z₁ * g⁻¹ := by
-    rw [← hX'_exp t, ← hX_exp t]
-    have hX_conj : t • X' = (g : Matrix (Fin n) (Fin n) ℝ) * (t • X) *
-        ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-      have h1 : X' = (g : Matrix (Fin n) (Fin n) ℝ) * X *
-          ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-        have h2 : X = ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * X' *
-            (g : Matrix (Fin n) (Fin n) ℝ) := by
-          rw [← hX₁_conj]
-          simp [X₁, g, g₁, g₂, mul_inv_rev, ← expGL_neg, Matrix.mul_assoc]
-        rw [h2]
-        have hgg : (g : Matrix (Fin n) (Fin n) ℝ) * ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) = 1 := by
-          exact_mod_cast Units.mul_inv g
-        symm
-        calc
-          (g : Matrix (Fin n) (Fin n) ℝ) *
-              (((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * X' * (g : Matrix (Fin n) (Fin n) ℝ)) *
-              ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)
-              = ((g : Matrix (Fin n) (Fin n) ℝ) * ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) * X' *
-                ((g : Matrix (Fin n) (Fin n) ℝ) * ((g⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) := by
-            simp [Matrix.mul_assoc]
-          _ = X' := by rw [hgg, Matrix.one_mul, Matrix.mul_one]
-      rw [h1]
-      simp
-    rw [hX_conj, expGL_units_conj]
-  have h_circle_part : ρ' z₂ = g * ρ z₂ * g⁻¹ := by
-    rw [← hJ'_exp θ, ← hJ_exp θ]
-    have hJ_conj1 : expGL (θ • J') = g₁ * expGL (θ • J) * g₁⁻¹ := by
-      have h1 : θ • J = ((g₁⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * (θ • J') *
-          (((g₁⁻¹)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-        rw [← hJ'_conj]
-        simp [g₁, ← expGL_neg]
-      have h2 := congrArg expGL h1
-      rw [expGL_units_conj, inv_inv] at h2
-      have h3 := congrArg (fun x => g₁ * x * g₁⁻¹) h2
-      simpa [mul_assoc] using h3.symm
-    have hg₂_comm : g₂ * expGL (θ • J) = expGL (θ • J) * g₂ := by
-      have h2 := (hY₂_H 1).2 θ
-      simpa [g₂] using h2
-    rw [hJ_conj1]
-    simp only [g, mul_inv_rev]
-    calc
-      g₁ * expGL (θ • J) * g₁⁻¹
-          = g₁ * (expGL (θ • J) * g₂ * g₂⁻¹) * g₁⁻¹ := by simp
-      _ = g₁ * (g₂ * expGL (θ • J) * g₂⁻¹) * g₁⁻¹ := by rw [← hg₂_comm]
-      _ = g₁ * g₂ * expGL (θ • J) * (g₂⁻¹ * g₁⁻¹) := by simp [mul_assoc]
-  rw [h_real_part, h_circle_part]
-  simp [mul_assoc]
-
-end MainTheorem
-
-end OMA.P_mo_24134
-
-theorem OMA.solution : type_of% @OMA.S_mo_24134.main := by
-  intro n G hG f hf
-  have hG_closed : IsClosed (G : Set (GL (Fin n) ℝ)) :=
-    OMA.P_mo_24134.isClosed_of_isRealAlgebraicSubgroup hG
-  let Orbit : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ) → Set C(ℂˣ, Matrix (Fin n) (Fin n) ℝ) :=
-    fun f₀ => {f' | ∃ g ∈ connectedComponent (1 : G), ⇑f' = conj (g : GL (Fin n) ℝ) f₀}
-  change connectedComponentIn (homS G) f = Orbit f
-  -- 1. Orbit f ⊆ homS G
-  have hOrbit_sub : ∀ f₀ ∈ homS G, Orbit f₀ ⊆ homS G := by
-    rintro f₀ hf₀ f' ⟨g, _, hf'eq⟩
-    obtain ⟨f'', hf''_hom, hf''_eq⟩ := OMA.P_mo_24134.conj_mem_homS hf₀ g.2
-    have : f' = f'' := DFunLike.ext' (hf'eq.trans hf''_eq.symm)
-    rwa [this]
-  -- 2. Orbit f is connected and contains f
-  have hOrbit_conn : IsConnected (Orbit f) := by
-    let φ : G → C(ℂˣ, Matrix (Fin n) (Fin n) ℝ) := fun g =>
-      ⟨conj (g : GL (Fin n) ℝ) f, by
-        unfold conj
-        exact (continuous_const.mul f.continuous).mul continuous_const⟩
-    have hφ_cont : Continuous φ := by
-      refine ContinuousMap.continuous_of_continuous_uncurry φ ?_
-      unfold Function.uncurry φ conj
-      have h1 : Continuous (fun p : G × ℂˣ => ((p.1 : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) :=
-        Units.continuous_val.comp (continuous_subtype_val.comp continuous_fst)
-      have h2 : Continuous (fun p : G × ℂˣ => f p.2) := f.continuous.comp continuous_snd
-      have h3 : Continuous (fun p : G × ℂˣ =>
-          ((((p.1 : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ))) :=
-        Units.continuous_val.comp (continuous_inv.comp (continuous_subtype_val.comp continuous_fst))
-      exact (h1.mul h2).mul h3
-    have himg : φ '' connectedComponent (1 : G) = Orbit f := by
-      ext f'
-      constructor
-      · rintro ⟨g, hg, rfl⟩
-        exact ⟨g, hg, rfl⟩
-      · rintro ⟨g, hg, hf'eq⟩
-        exact ⟨g, hg, DFunLike.ext' hf'eq.symm⟩
-    rw [← himg]
-    exact isConnected_connectedComponent.image φ hφ_cont.continuousOn
-  have hf_mem : f ∈ Orbit f := ⟨1, mem_connectedComponent, by
+       rw [h3, add_mul, mul_div_cancel₀ _ hj1]
+     rw [h2, ofReal_add, add_mul]
+   have n1 : ‖chi q (circ (Real.pi / j))‖ = 1 := by rw [chi_circ, norm_exp_ofReal_mul_I]
+   rw [e, ← neg_add', norm_neg, ← two_mul, norm_mul, n1, mul_one]
+   norm_num
+def Asp : Submodule ℂ (ℂˣ → ℂ) := Submodule.span ℂ (Set.range fun p : J => ⇑(chi p))
+lemma chi_mem (p : J) : ⇑(chi p) ∈ Asp := Submodule.subset_span ⟨p, rfl⟩
+lemma Asp_mul {x y : ℂˣ → ℂ} (hx : x ∈ Asp) (hy : y ∈ Asp) : x * y ∈ Asp := by
+ refine Submodule.span_induction (p := fun x _ => x * y ∈ Asp) ?_ ?_ ?_ ?_ hx
+ · rintro _ ⟨p, rfl⟩
+   refine Submodule.span_induction (p := fun y _ => ⇑(chi p) * y ∈ Asp) ?_ ?_ ?_ ?_ hy
+   · rintro _ ⟨q, rfl⟩
+     have h : ⇑(chi p) * ⇑(chi q) = ⇑(chi (p + q)) := funext fun z => chi_mul p q z
+     rw [h]
+     exact chi_mem _
+   · rw [mul_zero]
+     exact Asp.zero_mem
+   · intro a b _ _ ha hb
+     rw [mul_add]
+     exact Asp.add_mem ha hb
+   · intro c a _ ha
+     rw [msc]
+     exact Asp.smul_mem c ha
+ · rw [zero_mul]
+   exact Asp.zero_mem
+ · intro a b _ _ ha hb
+   rw [add_mul]
+   exact Asp.add_mem ha hb
+ · intro c a _ ha
+   rw [sma]
+   exact Asp.smul_mem c ha
+lemma coord_mem (i : Fin 2) : (fun z : ℂˣ => (((![(z : ℂ).re, (z : ℂ).im] : Fin 2 → ℝ) i : ℝ) : ℂ)) ∈ Asp := by
+ have h0 : (fun z : ℂˣ => (((z : ℂ).re : ℝ) : ℂ)) ∈ Asp := by
+   have h : (fun z : ℂˣ => (((z : ℂ).re : ℝ) : ℂ)) = (1 / 2 : ℂ) • (⇑(chi (1, 0)) + ⇑(chi (0, 1))) := by
     funext z
-    simp [conj]⟩
-  -- 3. Orbit f ⊆ connectedComponentIn (homS G) f
-  have hsub1 : Orbit f ⊆ connectedComponentIn (homS G) f :=
-    hOrbit_conn.isPreconnected.subset_connectedComponentIn hf_mem (hOrbit_sub f hf)
-  -- 4. connectedComponentIn (homS G) f ⊆ Orbit f (Orbit f is clopen in homS G)
-  have hsub2 : connectedComponentIn (homS G) f ⊆ Orbit f := by
-    have hOrbit_eq_or_disj : ∀ f₁ ∈ homS G, ∀ f₂ ∈ homS G,
-        f₂ ∈ Orbit f₁ → Orbit f₂ = Orbit f₁ := by
-      rintro f₁ _ f₂ _ ⟨g₀, hg₀, hf₂eq⟩
-      ext f'
-      constructor
-      · rintro ⟨g, hg, hf'eq⟩
-        refine ⟨g * g₀, mul_mem_connectedComponent_one hg hg₀, ?_⟩
-        funext z
-        rw [hf'eq]
-        change ((g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * f₂ z * _ = _
-        rw [hf₂eq]
-        simp [conj, mul_inv_rev, Matrix.mul_assoc]
-      · rintro ⟨g, hg, hf'eq⟩
-        refine ⟨g * g₀⁻¹, mul_mem_connectedComponent_one hg (inv_mem_connectedComponent_one hg₀), ?_⟩
-        funext z
-        rw [hf'eq]
-        change _ = (((g * g₀⁻¹ : G) : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * f₂ z * _
-        rw [hf₂eq]
-        simp only [Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul, conj, mul_inv_rev, inv_inv]
-        have h1 : ((((g₀ : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-            ((g₀ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) = 1 := by
-          exact_mod_cast Units.inv_mul (g₀ : GL (Fin n) ℝ)
-        calc
-          ((g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * f₁ z *
-              (((g : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)
-              = ((g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-                ((((g₀ : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-                  ((g₀ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) * f₁ z *
-                ((((g₀ : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-                  ((g₀ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) *
-                (((g : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-            rw [h1, Matrix.mul_one, Matrix.mul_one]
-          _ = ((g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-              (((g₀ : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-              (((g₀ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * f₁ z *
-                (((g₀ : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) *
-              (((g₀ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-                (((g : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) := by
-            simp [Matrix.mul_assoc]
-    -- Show Orbit f is open in homS G (there exists open V₁ with Orbit f = V₁ ∩ homS G)
-    have hopen_orbit : ∀ f₀ ∈ homS G, ∃ V : Set C(ℂˣ, Matrix (Fin n) (Fin n) ℝ),
-        IsOpen V ∧ Orbit f₀ = V ∩ homS G := by
-      intro f₀ hf₀
-      have hloc : ∀ f₁ ∈ Orbit f₀, ∃ U : Set C(ℂˣ, Matrix (Fin n) (Fin n) ℝ),
-          IsOpen U ∧ f₁ ∈ U ∧ U ∩ homS G ⊆ Orbit f₀ := by
-        intro f₁ hf₁
-        have hf₁_hom : f₁ ∈ homS G := hOrbit_sub f₀ hf₀ hf₁
-        obtain ⟨U, hU_open, hf₁U, hU_sub⟩ := OMA.P_mo_24134.orbit_isOpen_in_homS hG_closed hf₁_hom
-        refine ⟨U, hU_open, hf₁U, fun f' ⟨hf'U, hf'hom⟩ => ?_⟩
-        rw [← hOrbit_eq_or_disj f₀ hf₀ f₁ hf₁_hom hf₁]
-        exact hU_sub f' hf'U hf'hom
-      choose U hU_open hU_mem hU_sub using hloc
-      refine ⟨⋃ (f₁ : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ)) (hf₁ : f₁ ∈ Orbit f₀), U f₁ hf₁,
-        isOpen_iUnion fun f₁ => isOpen_iUnion fun hf₁ => hU_open f₁ hf₁, ?_⟩
-      ext f'
-      constructor
-      · intro hf'
-        exact ⟨Set.mem_iUnion₂.mpr ⟨f', hf', hU_mem f' hf'⟩, hOrbit_sub f₀ hf₀ hf'⟩
-      · rintro ⟨hf'U, hf'hom⟩
-        obtain ⟨f₁, hf₁, hf'U₁⟩ := Set.mem_iUnion₂.mp hf'U
-        exact hU_sub f₁ hf₁ ⟨hf'U₁, hf'hom⟩
-    -- Orbit f is open in homS G, and homS G \ Orbit f is also a union of open orbits!
-    obtain ⟨V₁, hV₁_open, hV₁_eq⟩ := hopen_orbit f hf
-    have hopen_compl : ∃ V₂ : Set C(ℂˣ, Matrix (Fin n) (Fin n) ℝ),
-        IsOpen V₂ ∧ homS G \ Orbit f = V₂ ∩ homS G := by
-      have hloc : ∀ f₁ ∈ homS G \ Orbit f, ∃ U : Set C(ℂˣ, Matrix (Fin n) (Fin n) ℝ),
-          IsOpen U ∧ f₁ ∈ U ∧ U ∩ homS G ⊆ homS G \ Orbit f := by
-        rintro f₁ ⟨hf₁_hom, hf₁_not⟩
-        obtain ⟨U, hU_open, hf₁U, hU_sub⟩ := OMA.P_mo_24134.orbit_isOpen_in_homS hG_closed hf₁_hom
-        refine ⟨U, hU_open, hf₁U, fun f' ⟨hf'U, hf'hom⟩ => ⟨hf'hom, fun hf'orb => ?_⟩⟩
-        have hf'_in_f1 : f' ∈ Orbit f₁ := hU_sub f' hf'U hf'hom
-        have heq1 : Orbit f' = Orbit f := hOrbit_eq_or_disj f hf f' hf'hom hf'orb
-        have heq2 : Orbit f' = Orbit f₁ := hOrbit_eq_or_disj f₁ hf₁_hom f' hf'hom hf'_in_f1
-        have hf₁_in_f₁ : f₁ ∈ Orbit f₁ := ⟨1, mem_connectedComponent, by funext z; simp [conj]⟩
-        rw [← heq2, heq1] at hf₁_in_f₁
-        exact hf₁_not hf₁_in_f₁
-      choose U hU_open hU_mem hU_sub using hloc
-      refine ⟨⋃ (f₁ : C(ℂˣ, Matrix (Fin n) (Fin n) ℝ)) (hf₁ : f₁ ∈ homS G \ Orbit f), U f₁ hf₁,
-        isOpen_iUnion fun f₁ => isOpen_iUnion fun hf₁ => hU_open f₁ hf₁, ?_⟩
-      ext f'
-      constructor
-      · intro hf'
-        exact ⟨Set.mem_iUnion₂.mpr ⟨f', hf', hU_mem f' hf'⟩, hf'.1⟩
-      · rintro ⟨hf'U, hf'hom⟩
-        obtain ⟨f₁, hf₁, hf'U₁⟩ := Set.mem_iUnion₂.mp hf'U
-        exact hU_sub f₁ hf₁ ⟨hf'U₁, hf'hom⟩
-    obtain ⟨V₂, hV₂_open, hV₂_eq⟩ := hopen_compl
-    -- Use IsPreconnected on connectedComponentIn (homS G) f
-    have hpre : IsPreconnected (connectedComponentIn (homS G) f) := isPreconnected_connectedComponentIn
-    have hcov : connectedComponentIn (homS G) f ⊆ V₁ ∪ V₂ := by
-      intro f' hf'
-      have hf'hom : f' ∈ homS G := connectedComponentIn_subset (homS G) f hf'
-      by_cases horb : f' ∈ Orbit f
-      · left; rw [hV₁_eq] at horb; exact horb.1
-      · right
-        have hdiff : f' ∈ homS G \ Orbit f := ⟨hf'hom, horb⟩
-        rw [hV₂_eq] at hdiff
-        exact hdiff.1
-    have hne1 : (connectedComponentIn (homS G) f ∩ V₁).Nonempty := by
-      refine ⟨f, mem_connectedComponentIn hf, ?_⟩
-      rw [hV₁_eq] at hf_mem
-      exact hf_mem.1
-    by_contra hnot
-    obtain ⟨f', hf'cc, hf'not⟩ := Set.not_subset.mp hnot
-    have hf'hom : f' ∈ homS G := connectedComponentIn_subset (homS G) f hf'cc
-    have hf'V₂ : f' ∈ V₂ := by
-      have hdiff : f' ∈ homS G \ Orbit f := ⟨hf'hom, hf'not⟩
-      rw [hV₂_eq] at hdiff
-      exact hdiff.1
-    have hne2 : (connectedComponentIn (homS G) f ∩ V₂).Nonempty := ⟨f', hf'cc, hf'V₂⟩
-    obtain ⟨x, hxcc, hxV₁, hxV₂⟩ := hpre V₁ V₂ hV₁_open hV₂_open hcov hne1 hne2
-    have hxhom : x ∈ homS G := connectedComponentIn_subset (homS G) f hxcc
-    have hx1 : x ∈ Orbit f := by rw [hV₁_eq]; exact ⟨hxV₁, hxhom⟩
-    have hx2 : x ∈ homS G \ Orbit f := by rw [hV₂_eq]; exact ⟨hxV₂, hxhom⟩
-    exact hx2.2 hx1
-  exact Set.Subset.antisymm hsub2 hsub1
+    show (((z : ℂ).re : ℝ) : ℂ) = (1 / 2 : ℂ) * (chi (1, 0) z + chi (0, 1) z)
+    simp only [chi_apply, zpow_one, zpow_zero, mul_one, one_mul]
+    rw [re_eq_add_conj]
+    ring
+   rw [h]
+   exact Asp.smul_mem _ (Asp.add_mem (chi_mem _) (chi_mem _))
+ have h1 : (fun z : ℂˣ => (((z : ℂ).im : ℝ) : ℂ)) ∈ Asp := by
+   have h : (fun z : ℂˣ => (((z : ℂ).im : ℝ) : ℂ)) = (1 / (2 * I) : ℂ) • (⇑(chi (1, 0)) - ⇑(chi (0, 1))) := by
+    funext z
+    show (((z : ℂ).im : ℝ) : ℂ) = (1 / (2 * I) : ℂ) * (chi (1, 0) z - chi (0, 1) z)
+    simp only [chi_apply, zpow_one, zpow_zero, mul_one, one_mul]
+    rw [im_eq_sub_conj]
+    ring
+   rw [h]
+   exact Asp.smul_mem _ (Asp.sub_mem (chi_mem _) (chi_mem _))
+ fin_cases i
+ · exact h0
+ · exact h1
+lemma poly_mem (Q : MvPolynomial (Fin 2) ℝ) : (fun z : ℂˣ => ((MvPolynomial.eval ![(z : ℂ).re, (z : ℂ).im] Q : ℝ) : ℂ)) ∈ Asp := by
+ induction Q using MvPolynomial.induction_on with
+ | C a =>
+  have h : (fun z : ℂˣ => ((MvPolynomial.eval ![(z : ℂ).re, (z : ℂ).im]
+    (MvPolynomial.C a) : ℝ) : ℂ)) = (a : ℂ) • ⇑(chi 0) := by
+   funext z
+   show _ = (a : ℂ) * chi 0 z
+   rw [MvPolynomial.eval_C, chi_apply, Prod.fst_zero, Prod.snd_zero, zpow_zero, zpow_zero, mul_one, mul_one]
+  rw [h]
+  exact Asp.smul_mem _ (chi_mem _)
+ | add p q hp hq =>
+  have h := Asp.add_mem hp hq
+  refine (congrArg (· ∈ Asp) (funext fun z => ?_)).mp h
+  show (_ : ℂ) + _ = _
+  rw [map_add, ofReal_add]
+ | mul_X p i hp =>
+  have h := Asp_mul hp (coord_mem i)
+  refine (congrArg (· ∈ Asp) (funext fun z => ?_)).mp h
+  show (_ : ℂ) * _ = _
+  rw [map_mul, ofReal_mul, MvPolynomial.eval_X]
+end chars
+section weights
+open Complex
+variable {n : ℕ}
+def φ : Mr n →+* Mc n := ofRealHom.mapMatrix
+lemma φa (A : Mr n) (i j : Fin n) : φ A i j = ((A i j : ℝ) : ℂ) := rfl
+lemma φ_inj {A B : Mr n} (h : φ A = φ B) : A = B := by
+ ext i j
+ exact ofReal_injective (congrFun (congrFun h i) j)
+lemma φ_smul (c : ℝ) (A : Mr n) : φ (c • A) = (c : ℂ) • φ A := by
+ ext i j
+ show ((c * A i j : ℝ) : ℂ) = (c : ℂ) * ((A i j : ℝ) : ℂ)
+ exact ofReal_mul _ _
+structure Dc (W : Finset J) (l : J → ℂ) (P : J → Mc n)
+  (R : Mc n) : Prop where
+ out : ∀ p, p ∉ W → P p = 0
+ orth : ∀ p q, P p * P q = if p = q then P p else 0
+ sum : ∑ p ∈ W, P p = 1
+ dec : R = ∑ p ∈ W, l p • P p
+section dc
+variable {W : Finset J} {l : J → ℂ} {P : J → Mc n}
+ {R : Mc n}
+lemma Dc.left (h : Dc W l P R) (p : J) : P p * R = l p • P p := by
+ by_cases hp : p ∈ W
+ · rw [h.dec, mul_sum]
+   simp only [msc, h.orth, smul_ite, smul_zero]
+   rw [sum_ite_eq, if_pos hp]
+ · rw [h.out p hp, zero_mul, smul_zero]
+lemma Dc.right (h : Dc W l P R) (p : J) : R * P p = l p • P p := by
+ by_cases hp : p ∈ W
+ · rw [h.dec, sum_mul]
+   have e : ∀ q ∈ W, l q • P q * P p = if p = q then l q • P q else 0 := fun q _ => by
+    rw [sma, h.orth]
+    by_cases hq : q = p
+    · rw [if_pos hq, if_pos hq.symm]
+    · rw [if_neg hq, if_neg (Ne.symm hq), smul_zero]
+   rw [sum_congr rfl e, sum_ite_eq, if_pos hp]
+ · rw [h.out p hp, mul_zero, smul_zero]
+lemma Dc.total (h : Dc W l P R) (M : Mc n) : ∑ p ∈ W, ∑ q ∈ W, P p * M * P q = M := by
+ have e : ∀ p ∈ W, ∑ q ∈ W, P p * M * P q = P p * M := fun p _ => by rw [← mul_sum, h.sum, mul_one]
+ rw [sum_congr rfl e, ← sum_mul, h.sum, one_mul]
+lemma Dc.mono (h : Dc W l P R) {W' : Finset J} (hs : ∀ p, P p ≠ 0 → p ∈ W') : Dc W' l P R := by
+ have out' : ∀ p, p ∉ W' → P p = 0 := fun p hp => by
+  by_contra hne
+  exact hp (hs p hne)
+ have key : ∀ f : J → Mc n, (∀ p, P p = 0 → f p = 0) → ∑ p ∈ W', f p = ∑ p ∈ W, f p := fun f hf => by
+  rw [sum_subset (subset_union_left (s₁ := W') (s₂ := W))
+    fun p _ hp => hf p (out' p hp), sum_subset (subset_union_right (s₁ := W') (s₂ := W))
+    fun p _ hp => hf p (h.out p hp)]
+ exact ⟨out', h.orth, (key _ fun _ hp => hp).trans h.sum, h.dec.trans (key _ fun p hp => by rw [hp, smul_zero]).symm⟩
+lemma Dc.conj (h : Dc W l P R) {a b : Mc n} (hab : a * b = 1)
+  (hba : b * a = 1) : Dc W l (fun p => a * P p * b) (a * R * b) where
+ out p hp := by rw [h.out p hp, mul_zero, zero_mul]
+ orth p q := by
+  have e : a * P p * b * (a * P q * b) = a * (P p * P q) * b := by
+    calc a * P p * b * (a * P q * b) = a * P p * (b * a) * P q * b := by simp only [mul_assoc]
+     _ = _ := by rw [hba, mul_one, mul_assoc a]
+  rw [e, h.orth]
+  by_cases hq : p = q
+  · rw [if_pos hq, if_pos hq]
+  · rw [if_neg hq, if_neg hq, mul_zero, zero_mul]
+ sum := by rw [← sum_mul, ← mul_sum, h.sum, mul_one, hab]
+ dec := by
+  rw [h.dec, mul_sum, sum_mul]
+  exact sum_congr rfl fun p _ => by rw [msc, sma]
+lemma Dc.uniq {W' : Finset J} {P' : J → Mc n}
+  (hl : Injective l) (h : Dc W l P R) (h' : Dc W' l P' R) {m : J → ℂ}
+  {S S' : Mc n} (hS : Dc W m P S) (hS' : Dc W' m P' S') : S = S' := by
+ have off : ∀ p q, p ≠ q → P p * P' q = 0 := fun p q hpq => by
+  have e : l p • (P p * P' q) = l q • (P p * P' q) := by rw [← sma, ← h.left, mul_assoc, h'.right, msc]
+  have e2 : (l p - l q) • (P p * P' q) = 0 := by rw [sub_smul, e, sub_self]
+  exact (smul_eq_zero.1 e2).resolve_left (sub_ne_zero.2 fun hh => hpq (hl hh))
+ have e3 : ∀ p, P p * S' = m p • P p := fun p => by
+  rw [hS'.dec, mul_sum]
+  have e4 : ∀ q ∈ W', P p * m q • P' q = m p • (P p * P' q) := fun q _ => by
+   by_cases hq : p = q
+   · rw [hq, msc]
+   · rw [msc, off p q hq, smul_zero, smul_zero]
+  rw [sum_congr rfl e4, ← smul_sum, ← mul_sum, h'.sum, mul_one]
+ rw [hS.dec, ← sum_congr rfl fun p _ => e3 p, ← sum_mul, h.sum, one_mul]
+lemma Dc.aeval_mul (h : Dc W l P R) (f : Polynomial ℂ) (q : J) : Polynomial.aeval R f * P q = f.eval (l q) • P q := by
+ induction f using Polynomial.induction_on' with
+ | add f g hf hg => rw [map_add, add_mul, hf, hg, Polynomial.eval_add, add_smul]
+ | monomial k a =>
+  have hk : ∀ k : ℕ, R ^ k * P q = (l q) ^ k • P q := fun k => by
+   induction k with
+   | zero => rw [pow_zero, pow_zero, one_mul, one_smul]
+   | succ k ih => rw [pow_succ, mul_assoc, h.right, msc, ih, smul_smul, pow_succ, mul_comm]
+  rw [Polynomial.aeval_monomial, Polynomial.eval_monomial, mul_assoc, hk, Algebra.algebraMap_eq_smul_one, sma, one_mul, smul_smul]
+lemma Dc.lagrange (hl : Injective l) (h : Dc W l P R) {p : J} (hp : p ∈ W) : Polynomial.aeval R (Lagrange.basis W l p) = P p := by
+ rw [← mul_one (Polynomial.aeval R (Lagrange.basis W l p)), ← h.sum, mul_sum]
+ simp only [h.aeval_mul]
+ rw [sum_eq_single_of_mem p hp fun q hq hqp => by rw [Lagrange.eval_basis_of_ne (Ne.symm hqp) hq, zero_smul]]
+ rw [Lagrange.eval_basis_self (hl.injOn) hp, one_smul]
+lemma tendM {u : ℕ → Mc n} {v : Mc n}
+  (h : ∀ i j, Tn (fun k => u k i j) (v i j)) : Tn u v := tp.2 fun i => tp.2 fun j => h i j
+lemma lin_c (hl : Injective l) {g0 : Mr n} (h0 : Dc W l P (φ g0))
+  (h : ℕ → Mr n) (d : ℕ → ℝ) (Y : Mr n)
+  (hD : ∀ k, ∃ P', Dc W l P' (φ (h k)))
+  (t1 : ∀ i j, Tn (fun k => h k i j) (g0 i j))
+  (t2 : ∀ i j, Tn (fun k => ((d k)⁻¹ • (h k - g0)) i j) (Y i j)) : ∃ X : Mr n, X * g0 - g0 * X = Y := by
+ have c1 : Tn (fun k => φ (h k)) (φ g0) := tendM fun i j => (continuous_ofReal.tendsto _).comp (t1 i j)
+ have c2 : Tn (fun k => φ ((d k)⁻¹ • (h k - g0))) (φ Y) := tendM fun i j => (continuous_ofReal.tendsto _).comp (t2 i j)
+ choose P' hP' using hD
+ have diag : ∀ p ∈ W, P p * φ Y * P p = 0 := fun p hp => by
+  have lim : Tn (fun k => Polynomial.aeval (φ (h k)) (Lagrange.basis W l p) * φ ((d k)⁻¹ • (h k - g0)) * P p) (Polynomial.aeval (φ g0) (Lagrange.basis W l p) * φ Y * P p) := ((((Lagrange.basis W l p).continuous_aeval.tendsto _).comp c1).mul c2).mul_const _
+  have z : ∀ k, Polynomial.aeval (φ (h k)) (Lagrange.basis W l p) * φ ((d k)⁻¹ • (h k - g0)) * P p = 0 := fun k => by rw [(hP' k).lagrange hl hp, φ_smul, msc, sma, map_sub, mul_sub, sub_mul, (hP' k).left, mul_assoc _ (φ g0), h0.right, sma, msc, sub_self, smul_zero]
+  simp only [z] at lim
+  rw [h0.lagrange hl hp] at lim
+  exact (tendsto_nhds_unique tendsto_const_nhds lim).symm
+ obtain ⟨Z, hZ⟩ : ∃ Z : Mc n, Z = ∑ p ∈ W, ∑ q ∈ W, (if p = q then 0 else (l q - l p)⁻¹) • (P p * φ Y * P q) := ⟨_, rfl⟩
+ have hZc : Z * φ g0 - φ g0 * Z = φ Y := by
+  rw [hZ, sum_mul, mul_sum, ← sum_sub_distrib]
+  refine Eq.trans (sum_congr rfl fun p hp => ?_) (h0.total (φ Y))
+  rw [sum_mul, mul_sum, ← sum_sub_distrib]
+  refine sum_congr rfl fun q _ => ?_
+  have e1 : P p * φ Y * P q * φ g0 = l q • (P p * φ Y * P q) := by rw [mul_assoc _ (P q), h0.left, msc]
+  have e2 : φ g0 * (P p * φ Y * P q) = l p • (P p * φ Y * P q) := by rw [← mul_assoc, ← mul_assoc, h0.right, sma, sma]
+  rw [sma, msc, e1, e2, ← smul_sub, ← sub_smul, smul_smul]
+  by_cases hq : p = q
+  · rw [if_pos hq, zero_mul, zero_smul, ← hq, diag p hp]
+  · rw [if_neg hq, inv_mul_cancel₀ (sub_ne_zero.2 fun hh => hq (hl hh.symm)), one_smul]
+ refine ⟨Matrix.of fun i j => (Z i j).re, ?_⟩
+ ext i j
+ have h3 := congrArg Complex.re (congrFun (congrFun hZc i) j)
+ simp only [Matrix.sub_apply, Matrix.mul_apply, sub_re, re_sum, φa, re_mul_ofReal, re_ofReal_mul, ofReal_re] at h3
+ simp only [Matrix.sub_apply, Matrix.mul_apply, Matrix.of_apply]
+ exact h3
+lemma ss_c (hl : Injective l) (hl0 : ∀ p, l p ≠ 0) {g0 : Mr n}
+  (h0 : Dc W l P (φ g0)) (X Z : Mr n) (e1 : Z * g0 = X * g0 - g0 * X)
+  (e2 : Z * g0 = g0 * Z) : Z = 0 := by
+ have a1 : φ Z * φ g0 = φ X * φ g0 - φ g0 * φ X := by rw [← map_mul, e1, map_sub, map_mul, map_mul]
+ have a2 : φ Z * φ g0 = φ g0 * φ Z := by rw [← map_mul, e2, map_mul]
+ have r : ∀ (M : Mc n) p q, P p * (M * φ g0) * P q = l q • (P p * M * P q) := fun M p q => by rw [mul_assoc, mul_assoc, h0.right, msc, msc, mul_assoc]
+ have s : ∀ (M : Mc n) p q, P p * (φ g0 * M) * P q = l p • (P p * M * P q) := fun M p q => by rw [← mul_assoc, h0.left, sma, sma]
+ have key : ∀ p q, P p * φ Z * P q = 0 := fun p q => by
+  by_cases hq : p = q
+  · have e3 := r (φ Z) p q
+    rw [a1, mul_sub, sub_mul, r, s, hq, sub_self] at e3
+    rw [hq]
+    exact (smul_eq_zero.1 e3.symm).resolve_left (hl0 q)
+  · have e3 := r (φ Z) p q
+    rw [a2, s] at e3
+    have e4 : (l p - l q) • (P p * φ Z * P q) = 0 := by rw [sub_smul, e3, sub_self]
+    exact (smul_eq_zero.1 e4).resolve_left (sub_ne_zero.2 fun hh => hq (hl hh))
+ apply φ_inj
+ rw [map_zero, ← h0.total (φ Z)]
+ exact sum_eq_zero fun p _ => sum_eq_zero fun q _ => key p q
+end dc
+lemma chi_coef (W : Finset J) (M N : J → Mc n)
+  (h : ∀ z : ℂˣ, ∑ p ∈ W, chi p z • M p = ∑ p ∈ W, chi p z • N p) : ∀ p ∈ W, M p = N p := by
+ intro p hp
+ ext i j
+ have h1 := linearIndependent_iff'.1 chi_li W (fun p => M p i j - N p i j) (by
+  funext z
+  have h2 := congrFun (congrFun (h z) i) j
+  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] at h2
+  rw [Finset.sum_apply]
+  show ∑ p ∈ W, (M p i j - N p i j) * chi p z = 0
+  simp only [sub_mul, sum_sub_distrib]
+  rw [sub_eq_zero]
+  calc ∑ p ∈ W, M p i j * chi p z = ∑ p ∈ W, chi p z * M p i j := sum_congr rfl fun _ _ => mul_comm _ _
+   _ = ∑ p ∈ W, chi p z * N p i j := h2
+   _ = _ := sum_congr rfl fun _ _ => mul_comm _ _) p hp
+ exact sub_eq_zero.1 h1
+lemma rep_dc (ρ : ℂˣ →* Gn n) (h : OMA.S_mo_24134.IsAlgebraicRep ρ) : ∃ (W : Finset J) (P : J → Mc n), ∀ z, Dc W (fun p => chi p z) P (φ (ρ z).1) := by
+ obtain ⟨k, Q, hQ⟩ := h
+ have mem : ∀ i j, (fun z : ℂˣ => (((ρ z).1 i j : ℝ) : ℂ)) ∈ Asp := by
+   intro i j
+   have h1 := Asp_mul (poly_mem (Q i j)) (chi_mem (-(k : ℤ), -(k : ℤ)))
+   refine (congrArg (· ∈ Asp) (funext fun z => ?_)).mp h1
+   show _ * chi (-(k : ℤ), -(k : ℤ)) z = _
+   rw [hQ, ofReal_div, div_eq_mul_inv, chi_apply]
+   congr 1
+   show (z : ℂ) ^ (-(k : ℤ)) * ((starRingEnd ℂ) (z : ℂ)) ^ (-(k : ℤ)) = _
+   rw [← mul_zpow, mul_conj, zpow_neg, zpow_natCast, ofReal_pow]
+ choose c hc using fun i j => Finsupp.mem_span_range_iff_exists_finsupp.1 (mem i j)
+ obtain ⟨W, hW⟩ : ∃ W : Finset J, W = univ.biUnion fun i : Fin n =>
+   univ.biUnion fun j : Fin n => (c i j).support := ⟨_, rfl⟩
+ have hsub : ∀ i j, (c i j).support ⊆ W := fun i j p hp => by
+   rw [hW]
+   exact mem_biUnion.2 ⟨i, mem_univ _, mem_biUnion.2 ⟨j, mem_univ _, hp⟩⟩
+ let P : J → Mc n := fun p => Matrix.of fun i j => c i j p
+ have out : ∀ p, p ∉ W → P p = 0 := fun p hp => by
+   ext i j
+   exact Finsupp.notMem_support_iff.1 fun hh => hp (hsub i j hh)
+ have dec : ∀ z, φ (ρ z).1 = ∑ p ∈ W, chi p z • P p := fun z => by
+   ext i j
+   have h1 := congrFun (hc i j) z
+   rw [Finsupp.sum_of_support_subset (c i j) (hsub i j) (fun p a => a • ⇑(chi p))
+       (fun _ _ => zero_smul _ _), Finset.sum_apply] at h1
+   rw [Matrix.sum_apply]
+   exact h1.symm.trans (sum_congr rfl fun p _ => mul_comm _ _)
+ have mulz : ∀ z w, φ (ρ (z * w)).1 = φ (ρ z).1 * φ (ρ w).1 := fun z w => by rw [map_mul, Units.val_mul, map_mul]
+ have st1 : ∀ w, ∀ p ∈ W, chi p w • P p = P p * φ (ρ w).1 := fun w =>
+   chi_coef W _ _ fun z => by
+     have e1 : ∑ p ∈ W, chi p z • (P p * φ (ρ w).1) = φ (ρ (z * w)).1 := by
+       rw [mulz, dec z, sum_mul]
+       exact sum_congr rfl fun p _ => (sma _ _ _).symm
+     rw [e1, dec (z * w)]
+     exact sum_congr rfl fun p _ => by rw [map_mul, mul_smul]
+ have st2 : ∀ p ∈ W, ∀ q ∈ W, P p * P q = if p = q then P p else 0 := fun p hp =>
+   chi_coef W _ _ fun z => by
+     have e1 : ∑ q ∈ W, chi q z • (P p * P q) = chi p z • P p := by
+       rw [st1 z p hp, dec z, mul_sum]
+       exact sum_congr rfl fun q _ => (msc _ _ _).symm
+     rw [e1]
+     simp only [smul_ite, smul_zero]
+     rw [sum_ite_eq, if_pos hp]
+ refine ⟨W, P, fun z => ⟨out, fun p q => ?_, ?_, dec z⟩⟩
+ · by_cases hp : p ∈ W
+   · by_cases hq : q ∈ W
+     · exact st2 p hp q hq
+     · rw [out q hq, mul_zero, if_neg fun hh : p = q => hq (hh ▸ hp)]
+   · rw [out p hp, zero_mul, ite_self]
+ · have h1 := dec 1
+   simp only [map_one, Units.val_one, one_smul] at h1
+   exact h1.symm
+end weights
+def en {n : ℕ} (p : Fin n × Fin n) : Mr n →ₗ[ℝ] ℝ := Matrix.entryLinearMap ℝ ℝ p.1 p.2
+section opnorm
+variable {n : ℕ}
+open scoped Matrix.Norms.Operator
+lemma one_le : ‖(1 : Mr n)‖ ≤ 1 := by
+ have h : ‖(1 : Mr n)‖ = ‖(fun _ => 1 : Fin n → ℝ)‖ := by
+  rw [← Matrix.diagonal_one]
+  exact Matrix.linfty_opNorm_diagonal _
+ rw [h]
+ exact (pi_norm_le_iff_of_nonneg zero_le_one).2 fun _ => by rw [norm_one]
+lemma ent_bound {𝕜 : Type*} [RCLike 𝕜] (A : Matrix (Fin n) (Fin n) 𝕜) (η : ℝ)
+  (h : ∀ i j, ‖A i j‖ ≤ η) (hη : 0 ≤ η) : ‖A‖ ≤ (n + 1) * η := by
+ lift η to NNReal using hη
+ have h2 : (univ.sup fun i => ∑ j, ‖A i j‖₊) ≤ (n + 1) * η := Finset.sup_le fun i _ => by
+  refine (sum_le_card_nsmul univ _ η fun j _ => (h i j : ‖A i j‖₊ ≤ η)).trans ?_
+  rw [card_univ, Fintype.card_fin, nsmul_eq_mul, add_mul]
+  exact le_self_add
+ rw [Matrix.linfty_opNorm_def]
+ exact_mod_cast h2
+lemma orbitM {G H : Subgroup (Gn n)} (hHG : H ≤ G) (hG : Ce en G) (hH : Ce en H)
+  (hHe : Pe en G H)
+  {g0 : Gn n} (hg0 : g0 ∈ G) {W : Finset J} {l : J → ℂ}
+  (hl : Injective l) (hl0 : ∀ p, l p ≠ 0) {P : J → Mc n}
+  (h0 : Dc W l P (φ g0.1)) : ∃ ε : ℝ, 0 < ε ∧ ∀ h : Gn n, h ∈ G → (∃ P', Dc W l P' (φ h.1)) → (∀ i j, |h.1 i j - g0.1 i j| < ε) → ∃ g ∈ H, h.1 = g.1 * g0.1 * g⁻¹.1 := by
+ obtain ⟨ε, hε, H0⟩ := orbit2 en (M := n + 1) (by positivity)
+  (fun A η hη h => ent_bound A η (fun i j => h (i, j)) hη) one_le hHG hG hH hHe hg0
+  (D := {x | ∃ P', Dc W l P' (φ x)})
+  (fun g _ x ⟨P', hP'⟩ => ⟨_, by
+   have h1 := hP'.conj (a := φ g.1) (b := φ g⁻¹.1)
+    (by rw [← map_mul, Units.mul_inv, map_one]) (by rw [← map_mul, Units.inv_mul, map_one])
+   rw [← map_mul, ← map_mul] at h1
+   exact h1⟩)
+  (fun h d Y hD a b => lin_c hl h0 h d Y hD (fun i j => a (i, j)) (fun i j => b (i, j)))
+  (fun X Z => ss_c hl hl0 h0 X Z)
+ exact ⟨ε, hε, fun h hG hD hc => H0 h hG hD fun p => hc p.1 p.2⟩
+lemma nearM {W0 : Finset J} {P0 : J → Mc n}
+   {R0 : ℂˣ → Mc n} (h0 : ∀ z, Dc W0 (fun p => chi p z) P0 (R0 z)) : ∃ η : ℝ, 0 < η ∧ ∀ (W : Finset J) (P : J → Mc n)
+    (R : ℂˣ → Mc n), (∀ z, Dc W (fun p => chi p z) P (R z)) → (∀ z ∈ KK, ∀ i j, ‖R z i j - R0 z i j‖ ≤ η) → ∀ p, P p ≠ 0 → p ∈ W0 := by
+ obtain ⟨M, hM0, hM⟩ : ∃ M : ℝ, 0 < M ∧ ∀ (A : Mc n) (η : ℝ), (∀ i j, ‖A i j‖ ≤ η) → 0 ≤ η → ‖A‖ ≤ M * η := ⟨n + 1, by positivity, ent_bound⟩
+ obtain ⟨S, hS⟩ : ∃ S : ℝ, S = ∑ q ∈ W0, ‖P0 q‖ := ⟨_, rfl⟩
+ have hS0 : 0 ≤ S := by
+   rw [hS]
+   exact sum_nonneg fun _ _ => norm_nonneg _
+ refine ⟨1 / (M * (S + 1)), by positivity, fun W P R hR hc p hp => ?_⟩
+ by_contra hpW
+ refine hp (near_abs W0 P0 (P p) (η := M * (1 / (M * (S + 1)))) ?_ ?_ fun q hq => ?_)
+ · rw [← hS]
+   have e : M * (1 / (M * (S + 1))) * S = S / (S + 1) := by field_simp
+   rw [e, div_lt_one (by positivity)]
+   exact lt_add_one S
+ · rw [← mul_sum, (h0 1).sum, mul_one]
+ · obtain ⟨z, hz, hs⟩ := sep (p := p) (q := q) fun hh => hpW (hh ▸ hq)
+   exact ⟨chi p z, chi q z, R z, R0 z, hs, hM _ _ (hc z hz) (by positivity), (hR z).left p, (h0 z).right q⟩
+end opnorm
+section final
+open OMA.S_mo_24134 Complex
+variable {n : ℕ} (G : Subgroup (Gn n))
+def Hc : Subgroup (Gn n) := (Subgroup.connectedComponentOfOne G).map G.subtype
+lemma Hc_le : Hc G ≤ G := by
+ rintro _ ⟨g, _, rfl⟩
+ exact g.2
+variable {G}
+lemma G_closed (hG : IsRealAlgebraicSubgroup G) : Ce en G := by
+ intro u v hu t _
+ obtain ⟨S, hS⟩ := hG
+ refine (hS v).2 fun p hp => ?_
+ have t3 := ((MvPolynomial.continuous_eval p).tendsto _).comp (tp.2 t)
+ exact tendsto_nhds_unique (t3.congr fun k => (hS (u k)).1 (hu k) p hp) tendsto_const_nhds
+lemma Hc_closed (hG : IsRealAlgebraicSubgroup G) : Ce en (Hc G) := by
+ intro u v hu t t'
+ have hv : v ∈ G := G_closed hG u v (fun k => Hc_le G (hu k)) t t'
+ choose w hw hwu using hu
+ have t2 : Tn u v := Units.isInducing_embedProduct.tendsto_nhds_iff.2 (Tendsto.prodMk_nhds
+   (tp.2 fun i => tp.2 fun j => t (i, j))
+   ((MulOpposite.continuous_op.tendsto _).comp
+    (tp.2 fun i => tp.2 fun j => t' (i, j))))
+ have t3 : Tn w (⟨v, hv⟩ : G) := tendsto_subtype_rng.2 (t2.congr fun k => (hwu k).symm)
+ exact ⟨⟨v, hv⟩, isClosed_connectedComponent.mem_of_tendsto t3 (Eventually.of_forall hw), rfl⟩
+lemma Hc_path : Pe en G (Hc G) := by
+ intro γ h0 hγ c c' s
+ have h1 : Continuous γ := Units.continuous_iff.2
+  ⟨continuous_matrix fun i j => c (i, j), continuous_matrix fun i j => c' (i, j)⟩
+ have h2 : Continuous fun s => (⟨γ s, hγ s⟩ : G) := h1.subtype_mk hγ
+ exact ⟨⟨γ s, hγ s⟩, (isPreconnected_range h2).subset_connectedComponent
+  ⟨0, Subtype.ext h0⟩ ⟨s, rfl⟩, rfl⟩
+lemma ev_near (f0 : Cf n) {K : Set ℂˣ} (hK : IsCompact K) {η : ℝ}
+  (hη : 0 < η) : ∀ᶠ f in 𝓝 f0, ∀ z ∈ K, ∀ i j, |f z i j - f0 z i j| < η := by
+ have h1 : ∀ i j, ∀ᶠ f in 𝓝 f0, ∀ z ∈ K, |f z i j - f0 z i j| < η := fun i j => by
+  let en : C(Mr n, ℝ) := ⟨fun A => A i j, (continuous_apply j).comp (continuous_apply i)⟩
+  have h2 := (ContinuousMap.continuous_postcomp (X := ℂˣ) en).tendsto f0
+  have h3 := ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.1 h2 K hK
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h3 η hη] with f hf z hz
+  have h4 := hf z hz
+  rw [dist_comm, Real.dist_eq] at h4
+  exact h4
+ filter_upwards [eventually_all.2 fun i => eventually_all.2 fun j => h1 i j] with f hf z hz i j
+ exact hf i j z hz
+lemma local_conj (hG : IsRealAlgebraicSubgroup G) (f0 : Cf n)
+  (hf0 : f0 ∈ homS G) : ∀ᶠ f : Cf n in 𝓝[homS G] f0, ∃ g ∈ Hc G, ⇑f = conj g f0 := by
+ obtain ⟨ρ0, ha0, hG0, hf0⟩ := hf0
+ obtain ⟨W0, P0, hP0⟩ := rep_dc ρ0 ha0
+ obtain ⟨ε, hε, horb⟩ := orbitM (Hc_le G) (G_closed hG) (Hc_closed hG) Hc_path (hG0 z0) lam_inj (fun p => chi_ne p z0) (hP0 z0)
+ obtain ⟨η, hη, hnear⟩ := nearM hP0
+ filter_upwards [mem_nhdsWithin_of_mem_nhds (ev_near f0 KK_compact (lt_min hε hη)), self_mem_nhdsWithin] with f h1 h2
+ obtain ⟨ρ, ha, hGρ, hf⟩ := h2
+ obtain ⟨W, P, hP⟩ := rep_dc ρ ha
+ have hz0 : z0 ∈ KK := Or.inr (Or.inr (Or.inr rfl))
+ have hsub := hnear W P _ hP fun z hz i j => by
+  have h3 := (h1 z hz i j).le.trans (min_le_right _ _)
+  rw [hf, hf0] at h3
+  rw [φa, φa, ← ofReal_sub, norm_real]
+  exact h3
+ have hPm := fun z => (hP z).mono hsub
+ obtain ⟨g, hg, hgz⟩ := horb (ρ z0) (hGρ z0) ⟨P, hPm z0⟩ fun i j => by
+  have h3 := (h1 z0 hz0 i j).trans_le (min_le_left _ _)
+  rw [hf, hf0] at h3
+  exact h3
+ refine ⟨g, hg, funext fun z => ?_⟩
+ have i1 : φ g.1 * φ g⁻¹.1 = 1 := by rw [← map_mul, Units.mul_inv, map_one]
+ have i2 : φ g⁻¹.1 * φ g.1 = 1 := by rw [← map_mul, Units.inv_mul, map_one]
+ have h4 := (hP0 z0).conj i1 i2
+ have h5 := hPm z0
+ rw [← map_mul, ← map_mul, ← hgz] at h4
+ have h6 := Dc.uniq lam_inj h5 h4 (hPm z) ((hP0 z).conj i1 i2)
+ rw [← map_mul, ← map_mul] at h6
+ show f z = g.1 * f0 z * g⁻¹.1
+ rw [hf, hf0]
+ exact φ_inj h6
+lemma conj_mem (f : Cf n) (hf : f ∈ homS G) (g : Gn n)
+   (hg : g ∈ G) (f' : Cf n) (h : ⇑f' = conj g f) : f' ∈ homS G := by
+ obtain ⟨ρ, ⟨k, Q, hQ⟩, hGρ, hρ⟩ := hf
+ refine ⟨(MulAut.conj g).toMonoidHom.comp ρ, ⟨k, fun i j => ∑ a, ∑ b, MvPolynomial.C (g.1 i a * g⁻¹.1 b j) * Q a b, fun z i j => ?_⟩, fun z =>
+   G.mul_mem (G.mul_mem hg (hGρ z)) (G.inv_mem hg), fun z => ?_⟩
+ · show (g.1 * (ρ z).1 * g⁻¹.1) i j = _
+   rw [map_sum, sum_div, Matrix.mul_apply]
+   simp only [Matrix.mul_apply, sum_mul]
+   rw [sum_comm]
+   refine sum_congr rfl fun a _ => ?_
+   rw [map_sum, sum_div]
+   refine sum_congr rfl fun b _ => ?_
+   rw [map_mul, MvPolynomial.eval_C, hQ]
+   ring
+ · rw [h]
+   show g.1 * f z * g⁻¹.1 = g.1 * (ρ z).1 * g⁻¹.1
+   rw [hρ]
+lemma conj_conj (g h : Gn n) (f f' : Cf n)
+  (e : ⇑f' = conj h f) : conj g f' = conj (g * h) f := by
+ funext z
+ show g.1 * f' z * g⁻¹.1 = (g.1 * h.1) * f z * ((g * h)⁻¹).val
+ rw [e, mul_inv_rev, Units.val_mul]
+ show g.1 * (h.1 * f z * h⁻¹.1) * g⁻¹.1 = _
+ simp only [mul_assoc]
+lemma conj_symm {g : Gn n} {f f' : Cf n}
+  (e : ⇑f' = conj g f) : ⇑f = conj g⁻¹ f' := by
+ rw [conj_conj _ g f f' e, inv_mul_cancel]
+ funext z
+ show f z = (1 : Gn n).1 * f z * ((1 : Gn n)⁻¹).val
+ rw [inv_one, Units.val_one, one_mul, mul_one]
+lemma conj_cont (f : Cf n) : Continuous fun p : G × ℂˣ => conj (p.1 : Gn n) f p.2 := by
+ have h1 : Continuous fun p : G × ℂˣ => ((p.1 : Gn n) : Mr n) := Units.continuous_val.comp (continuous_subtype_val.comp continuous_fst)
+ have h2 : Continuous fun p : G × ℂˣ =>
+   (((p.1 : Gn n)⁻¹ : Gn n) : Mr n) := Units.continuous_val.comp (continuous_inv.comp (continuous_subtype_val.comp continuous_fst))
+ exact (h1.mul (f.continuous.comp continuous_snd)).mul h2
+end final
+end
+end OMA.HodgeComp
+open OMA.S_mo_24134 OMA.HodgeComp in
+theorem OMA.solution : type_of% @OMA.S_mo_24134.main := by
+ intro n G hG f hf
+ apply Set.Subset.antisymm
+ · intro f' hf'
+   have hsub := connectedComponentIn_subset (homS G) f
+   obtain ⟨g, hg, e⟩ := isPreconnected_connectedComponentIn.induction₂'
+    (fun f₁ f₂ : Cf n => ∃ g ∈ Hc G, ⇑f₂ = conj g f₁)
+    (fun f₁ h₁ => by
+     filter_upwards [nhdsWithin_mono f₁ hsub (local_conj hG f₁ (hsub h₁))] with f₂ h₂
+     obtain ⟨g, hg, e⟩ := h₂
+     exact ⟨⟨g, hg, e⟩, g⁻¹, (Hc G).inv_mem hg, conj_symm e⟩)
+    (fun f₁ f₂ f₃ _ _ _ ⟨g, hg, e⟩ ⟨g', hg', e'⟩ =>
+     ⟨g' * g, (Hc G).mul_mem hg' hg, by rw [e', conj_conj _ _ _ _ e]⟩)
+    (mem_connectedComponentIn hf) hf'
+   obtain ⟨w, hw, rfl⟩ := hg
+   exact ⟨w, hw, e⟩
+ · rintro f' ⟨g, hg, e⟩
+   let Φ : G → Cf n := fun g =>
+    ⟨conj (g : Gn n) f, (conj_cont f).comp (Continuous.prodMk_right g)⟩
+   have hΦ : Continuous Φ := ContinuousMap.continuous_of_continuous_uncurry _ (conj_cont f)
+   have h1 : IsPreconnected (Φ '' connectedComponent (1 : G)) := isPreconnected_connectedComponent.image _ hΦ.continuousOn
+   have h2 : f ∈ Φ '' connectedComponent (1 : G) := by
+    refine ⟨1, mem_connectedComponent, ContinuousMap.ext fun z => ?_⟩
+    show (1 : Gn n).1 * f z * ((1 : Gn n)⁻¹).1 = f z
+    rw [inv_one, Units.val_one, one_mul, mul_one]
+   have h3 : Φ '' connectedComponent (1 : G) ⊆ homS G := by
+    rintro _ ⟨w, _, rfl⟩
+    exact conj_mem f hf w w.2 _ rfl
+   refine h1.subset_connectedComponentIn h2 h3 ⟨g, hg, ?_⟩
+   exact ContinuousMap.ext fun z => (congrFun e z).symm
