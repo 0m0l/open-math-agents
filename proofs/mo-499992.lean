@@ -1,96 +1,59 @@
 import OMAStatements.S_mo_499992
 import Mathlib
-
-open OMA.S_mo_499992
-
+open OMA.S_mo_499992 in
 theorem OMA.solution : type_of% @OMA.S_mo_499992.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- 1. CM type 2g distinct embeddings and equivariant injective map phi
-    intro g E _ _ ι Φ _ hinj hconj hdisj
-    refine ⟨?_, ?_, ?_⟩
-    · rintro (i | i) (j | j) heq
-      · exact congrArg Sum.inl (hinj heq)
-      · exact (hdisj i j heq).elim
-      · exact (hdisj j i heq.symm).elim
-      · have : Φ i = Φ j := by
-          ext x
-          have hx := congrArg (fun f : E →ₐ[ℚ] ℂ ↦ f x) heq
-          dsimp [Complex.conjAe] at hx
-          exact (starRingEnd ℂ).injective hx
-        exact congrArg Sum.inr (hinj this)
-    · intro x
-      funext i
-      exact hconj i x
-    · intro hg x y hxy
-      let i0 : Fin g := ⟨0, hg⟩
-      exact (Φ i0).injective (congrFun hxy i0)
-  · -- 2. Weight-k quotient invariance and single-form basis scaling
-    intro g k M₁ M₂ τI τJ f h hJ1 hJ2 hf1 hh1 hf2
-    refine ⟨fun hne ↦ ?_, fun hfJ ↦ ?_⟩
-    · have hp1 : (siegelJ M₁ τI) ^ k ≠ 0 := pow_ne_zero k hJ1
-      refine ⟨by rw [hh1]; exact mul_ne_zero hp1 hne, ?_⟩
-      rw [hf1, hh1]
-      exact mul_div_mul_left _ _ hp1
-    · have hp2 : (siegelJ M₂ τJ) ^ k ≠ 0 := pow_ne_zero k hJ2
-      rw [hf1, hf2, div_pow]
-      field_simp [hp2, hfJ]
-  · -- 3. Rational Fourier expansion Galois equivariance and algebraicity
-    intro ι S a b q
-    have hact : ∀ (σ : ℂ ≃+* ℂ) (c : ι → ℚ),
-        σ (qEval S c q) = qEval S c (fun T ↦ σ (q T)) := by
+  · intro g E _ _ ι Φ _ hinj hc hne
+    refine ⟨?_, fun x => funext fun i => hc i x, ?_⟩
+    · rintro (i|i) (j|j) h
+      · exact congrArg _ (hinj h)
+      · exact absurd h (hne i j)
+      · exact absurd h.symm (hne j i)
+      · refine congrArg _ (hinj ?_)
+        ext x
+        have := DFunLike.congr_fun h x
+        exact (starRingEnd ℂ).injective this
+    · intro hg x y h
+      exact (Φ ⟨0, hg⟩).toRingHom.injective (congrFun h ⟨0, hg⟩)
+  · intro g k M₁ M₂ τI τJ f h h1 h2 e1 e2 e3
+    refine ⟨fun hh => ⟨?_, ?_⟩, fun hf => ?_⟩
+    · rw [e2]; exact mul_ne_zero (pow_ne_zero _ h1) hh
+    · rw [e1, e2, mul_div_mul_left _ _ (pow_ne_zero _ h1)]
+    · rw [e1, e3, div_pow, mul_div_mul_comm]
+  · intro ι S a b q
+    have hs : ∀ (σ : ℂ ≃+* ℂ) (c : ι → ℚ), σ (qEval S c q) = qEval S c (fun T ↦ σ (q T)) := by
       intro σ c
-      unfold qEval
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun T _ ↦ ?_
-      rw [map_mul, map_ratCast]
-    refine ⟨fun σ ↦ ⟨hact σ a, fun _ ↦ by rw [map_div₀, hact σ a, hact σ b]⟩, fun halg ↦ ?_⟩
-    have halg_eval : ∀ c : ι → ℚ, IsAlgebraic ℚ (qEval S c q) := by
+      simp [qEval, map_sum]
+    refine ⟨fun σ => ⟨hs σ a, fun _ => by rw [map_div₀, hs, hs]⟩, fun hq => ?_⟩
+    have ha : ∀ c : ι → ℚ, IsAlgebraic ℚ (qEval S c q) := by
       intro c
-      have hmem : qEval S c q ∈ algebraicClosure ℚ ℂ := by
-        unfold qEval
-        refine sum_mem fun T hT ↦ ?_
-        exact mul_mem (algebraMap_mem (algebraicClosure ℚ ℂ) (c T)) (mem_algebraicClosure_iff.mpr (halg T hT))
-      exact mem_algebraicClosure_iff.mp hmem
-    refine ⟨halg_eval a, fun _ ↦ ?_⟩
-    have ha_m : qEval S a q ∈ algebraicClosure ℚ ℂ := mem_algebraicClosure_iff.mpr (halg_eval a)
-    have hb_m : qEval S b q ∈ algebraicClosure ℚ ℂ := mem_algebraicClosure_iff.mpr (halg_eval b)
-    exact mem_algebraicClosure_iff.mp (div_mem ha_m hb_m)
-  · -- 4. Genus-1 CM point tau = i
-    intro k f
-    let S1 : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ := Matrix.fromBlocks 0 (-1) 1 0
-    let τ0 : Matrix (Fin 1) (Fin 1) ℂ := fun _ _ ↦ Complex.I
-    have hA : blkA S1 = 0 := by ext i j; rfl
-    have hB : blkB S1 = -1 := by ext i j; rfl
-    have hC : blkC S1 = 1 := by ext i j; rfl
-    have hD : blkD S1 = 0 := by ext i j; rfl
+      rw [← mem_algebraicClosure_iff]
+      exact sum_mem fun T hT => mul_mem ((algebraicClosure ℚ ℂ).algebraMap_mem (c T))
+        (mem_algebraicClosure_iff.mpr (hq T hT))
+    refine ⟨ha a, fun _ => ?_⟩
+    rw [div_eq_mul_inv]
+    exact (ha a).mul (ha b).inv
+  · intro k f S1 τ0
+    have a : blkA S1 = 0 := rfl
+    have b : blkB S1 = -1 := rfl
+    have c : blkC S1 = 1 := rfl
+    have d : blkD S1 = 0 := rfl
     have hJ : siegelJ S1 τ0 = Complex.I := by
       unfold siegelJ
-      rw [hC, hD, one_mul, add_zero, Matrix.det_fin_one]
-    have hact : siegelAct S1 τ0 = τ0 := by
+      rw [c, d, Matrix.one_mul, add_zero, Matrix.det_fin_one]
+    have hA : siegelAct S1 τ0 = τ0 := by
       unfold siegelAct
-      rw [hA, hB, hC, hD, zero_mul, zero_add, one_mul, add_zero]
-      let τinv : Matrix (Fin 1) (Fin 1) ℂ := fun _ _ ↦ -Complex.I
-      have hinv : τ0⁻¹ = τinv := by
-        refine Matrix.inv_eq_right_inv ?_
-        ext i j; fin_cases i; fin_cases j
-        rw [Matrix.mul_apply, Fin.sum_univ_one]; simp [τ0, τinv, Complex.I_sq]
-      rw [hinv]
-      ext i j; fin_cases i; fin_cases j
-      rw [Matrix.mul_apply, Fin.sum_univ_one]; simp [τinv, τ0, Matrix.neg_apply, Matrix.one_apply]
-    refine ⟨hact, hJ, fun hndvd hf ↦ ?_⟩
-    rw [hact, hJ] at hf
-    have hIk_ne1 : Complex.I ^ k ≠ 1 := by
-      intro h1
-      have hmod : Complex.I ^ (k % 4) = 1 := by
-        rw [← Nat.div_add_mod k 4, pow_add, pow_mul, Complex.I_pow_four, one_pow, one_mul] at h1
-        exact h1
-      have hlt : k % 4 < 4 := Nat.mod_lt k (by norm_num)
-      have hne0 : k % 4 ≠ 0 := fun h0 ↦ hndvd (Nat.dvd_of_mod_eq_zero h0)
-      interval_cases h : k % 4
-      · exact hne0 rfl
-      · have := congrArg Complex.im hmod; norm_num at this
-      · rw [Complex.I_sq] at hmod; norm_num at hmod
-      · rw [show Complex.I ^ 3 = -Complex.I by rw [pow_succ, Complex.I_sq]; ring] at hmod
-        have := congrArg Complex.im hmod; norm_num at this
-    have hmul : (1 - Complex.I ^ k) * f τ0 = 0 := by linear_combination hf
-    exact (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr hIk_ne1.symm)
+      rw [a, b, c, d, Matrix.one_mul, add_zero, Matrix.zero_mul, zero_add]
+      have hi : τ0⁻¹ = -τ0 := by
+        apply Matrix.inv_eq_right_inv
+        ext i j
+        fin_cases i; fin_cases j
+        simp [τ0, Matrix.mul_apply]
+        change (∑ _x : Fin 1, Complex.I * -Complex.I) = 1
+        simp
+      rw [hi, neg_mul_neg, Matrix.one_mul]
+    refine ⟨hA, hJ, fun hk h => ?_⟩
+    rw [hA, hJ] at h
+    by_contra hf
+    have h1 : Complex.I ^ k = 1 := mul_right_cancel₀ hf (by rw [one_mul]; exact h.symm)
+    exact hk ((Complex.isPrimitiveRoot_I).dvd_of_pow_eq_one k h1)
