@@ -1,252 +1,99 @@
 import OMAReductions.R_oeis_a277997_R1
 
+-- Credit: @Cameron-Lyons
+/-!
+A277997, the least nonprime rule in the OEIS entry.
+After x, take a sufficiently large prime p congruent to 1 modulo x+1.
+Then x+p is a fresh composite and the new difference p is fresh too.
+This gives a witness for the minimum at every step.
+-/
 open OMA.S_oeis_a277997
 
-namespace OMA.Proof_oeis_a277997_R1_H2
+private noncomputable def cur (n : ℕ) := (terms n).headD 0
+private noncomputable def gap (n : ℕ) := absDiff (cur (n+1)) (cur n)
 
-private lemma absDiff_add_left (h p : ℕ) : absDiff (h + p) h = p := by
-  simp [absDiff]
+private theorem choose_next (n : ℕ) (h : 0 < cur n) :
+    0 < cur (n+1) ∧ ¬ (cur (n+1)).Prime ∧ cur (n+1) ∉ terms n ∧
+    (gap n).Prime ∧ gap n ∉ diffs (terms n) := by
+  let S := {c : ℕ | 0 < c ∧ ¬ c.Prime ∧ c ∉ terms n ∧
+      (absDiff c (cur n)).Prime ∧ absDiff c (cur n) ∉ diffs (terms n)}
+  refine Nat.sInf_mem (s := S) ?_
+  obtain ⟨p, hp, big, hm⟩ := Nat.exists_prime_gt_modEq_one
+    ((terms n).sum + (diffs (terms n)).sum) (Nat.succ_ne_zero (cur n))
+  have h2 := hp.two_le
+  have hd : cur n + 1 ∣ cur n + p := by
+    have hmod := hm.add_left (cur n)
+    exact Nat.dvd_iff_mod_eq_zero.mpr (Eq.trans hmod (Nat.mod_self (cur n + 1)))
+  have he : absDiff (cur n + p) (cur n) = p := by simp [absDiff]
+  refine ⟨cur n + p, by omega, Nat.not_prime_of_dvd_of_lt hd (by omega) (by omega), ?_, ?_, ?_⟩
+  · intro hx
+    have := List.le_sum_of_mem hx
+    omega
+  · rwa [he]
+  · rw [he]
+    intro hx
+    have := List.le_sum_of_mem hx
+    omega
 
-private lemma next_spec (l : List ℕ) (hh : 1 ≤ l.headD 0) :
-    let c := next l
-    0 < c ∧ ¬ c.Prime ∧ c ∉ l ∧ (absDiff c (l.headD 0)).Prime ∧
-      absDiff c (l.headD 0) ∉ diffs l := by
-  set h := l.headD 0
-  set N := l.sum + (diffs l).sum + 2
-  have hne : h + 1 ≠ 0 := by omega
-  have hcop : Nat.Coprime 1 (h + 1) := Nat.coprime_one_left _
-  obtain ⟨p, hp_gt, hp_prime, hp_mod⟩ :=
-    Nat.forall_exists_prime_gt_and_modEq (n := N) hne hcop
-  have hmem : (h + p) ∈ {c : ℕ | 0 < c ∧ ¬ c.Prime ∧ c ∉ l ∧ (absDiff c h).Prime ∧
-      absDiff c h ∉ diffs l} := by
-    refine ⟨by omega, ?_, ?_, ?_, ?_⟩
-    · intro hcp
-      have hdvd : (h + 1) ∣ (h + p) := by
-        rw [Nat.dvd_iff_mod_eq_zero]
-        have : p % (h + 1) = 1 % (h + 1) := hp_mod
-        rw [Nat.add_mod, this, ← Nat.add_mod, Nat.mod_self]
-      rcases hcp.eq_one_or_self_of_dvd (h + 1) hdvd with h1 | h2
-      · omega
-      · have : 2 ≤ p := hp_prime.two_le
-        omega
-    · intro hc
-      have hle : h + p ≤ l.sum := List.le_sum_of_mem hc
-      omega
-    · rw [absDiff_add_left]
-      exact hp_prime
-    · rw [absDiff_add_left]
-      intro hd
-      have hle : p ≤ (diffs l).sum := List.le_sum_of_mem hd
-      omega
-  exact Nat.sInf_mem ⟨h + p, hmem⟩
+private theorem positive : ∀ n, 0 < cur n
+  | 0 => by decide
+  | n+1 => (choose_next n (positive n)).1
 
-private lemma terms_headD_pos (k : ℕ) : 1 ≤ (terms k).headD 0 := by
-  cases k with
-  | zero => simp [terms]
-  | succ k =>
-    have ih := terms_headD_pos k
-    have hspec := next_spec (terms k) ih
-    simpa [terms] using Nat.succ_le_of_lt hspec.1
-
-private lemma terms_length (k : ℕ) : (terms k).length = k + 1 := by
-  induction k with
-  | zero => simp [terms]
-  | succ k ih => simp [terms, ih]
-
-private lemma terms_ne_nil (k : ℕ) : terms k ≠ [] := by
-  intro h
-  have := terms_length k
-  simp [h] at this
-
-private lemma terms_headD_eq_a (k : ℕ) : (terms k).headD 0 = a (k + 1) := by
+private theorem value (n : ℕ) : a (n+1) = cur n := by
+  have hl : ∀ j, (terms j).length = j+1 := by
+    intro j
+    induction j with
+    | zero => rfl
+    | succ j ih => simp [terms, ih]
   unfold a
-  have hlen := terms_length k
-  rw [Nat.add_sub_cancel]
-  cases ht : terms k with
-  | nil => exact absurd ht (terms_ne_nil k)
-  | cons x xs =>
-    have hxs : xs.length = k := by
-      have := terms_length k
-      rw [ht] at this
-      simpa using this
-    simp [terms, List.reverse_cons, ht, List.getD_eq_getElem?_getD, hxs]
+  rw [terms, List.reverse_cons, Nat.add_sub_cancel,
+      List.getD_append _ _ _ _ (by rw [List.length_reverse, hl]; omega)]
+  cases n with
+  | zero => rfl
+  | succ n =>
+    rw [terms, List.reverse_cons, List.getD_append_right _ _ _ _
+      (by rw [List.length_reverse, hl]), List.length_reverse, hl, Nat.sub_self]
+    rfl
 
-private lemma diffs_cons_cons (x y : ℕ) (l : List ℕ) :
-    diffs (x :: y :: l) = absDiff x y :: diffs (y :: l) := by
-  simp [diffs]
+private theorem mem_term {i n : ℕ} (h : i ≤ n) : cur i ∈ terms n := by
+  induction h with
+  | refl => cases i <;> exact List.mem_cons_self
+  | @step k _ ih => exact List.mem_cons_of_mem _ ih
 
-private lemma terms_invariants (k : ℕ) :
-    (terms k).Nodup ∧ (diffs (terms k)).Nodup ∧
-      (∀ x ∈ terms k, ¬ x.Prime) ∧ (∀ d ∈ diffs (terms k), d.Prime) := by
-  induction k with
-  | zero =>
-    simp [terms, diffs, Nat.not_prime_one]
-  | succ k ih =>
-    rcases ih with ⟨hnd, hdnd, hnp, hp⟩
-    have hpos := terms_headD_pos k
-    have hspec := next_spec (terms k) hpos
-    have hstep : terms (k + 1) = next (terms k) :: terms k := rfl
-    rw [hstep]
-    cases ht : terms k with
-    | nil => exact absurd ht (terms_ne_nil k)
-    | cons y ys =>
-      rw [ht] at hnd hdnd hnp hp hspec
-      simp only [List.headD_cons] at hspec
-      rcases hspec with ⟨_, hc_np, hc_not, hd_p, hd_not⟩
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · exact List.nodup_cons.mpr ⟨hc_not, hnd⟩
-      · rw [diffs_cons_cons]
-        exact List.nodup_cons.mpr ⟨hd_not, hdnd⟩
-      · intro x hx
-        rcases List.mem_cons.mp hx with rfl | hx
-        · exact hc_np
-        · exact hnp x hx
-      · intro d hd
-        rw [diffs_cons_cons] at hd
-        rcases List.mem_cons.mp hd with rfl | hd
-        · exact hd_p
-        · exact hp d hd
+private theorem diffs_step (n : ℕ) :
+    diffs (terms (n+1)) = gap n :: diffs (terms n) := by
+  cases n <;> rfl
 
-private lemma terms_reverse_getElem? (k m : ℕ) (hm : m ≤ k) :
-    (terms k).reverse[m]? = some (a (m + 1)) := by
-  induction k with
-  | zero =>
-    have : m = 0 := Nat.le_zero.mp hm
-    subst this
-    simp [terms, a]
-  | succ k ih =>
-    rw [terms, List.reverse_cons]
-    rcases Nat.eq_or_lt_of_le hm with rfl | hlt
-    · have hlen : (terms k).reverse.length = k + 1 := by
-        simp [terms_length]
-      rw [List.getElem?_append_right (by omega), hlen]
-      simp [← terms_headD_eq_a (k + 1), terms]
-    · have hlen : (terms k).reverse.length = k + 1 := by
-        simp [terms_length]
-      rw [List.getElem?_append_left (by omega)]
-      exact ih (Nat.lt_succ_iff.mp hlt)
-
-private lemma a_injective : Function.Injective (fun n => a (n + 1)) := by
-  intro m n hmn
-  dsimp at hmn
-  set k := max m n
-  have hnd : (terms k).reverse.Nodup := (List.nodup_reverse).mpr (terms_invariants k).1
-  have hm_eq := terms_reverse_getElem? k m (le_max_left m n)
-  have hn_eq := terms_reverse_getElem? k n (le_max_right m n)
-  have hm_lt : m < (terms k).reverse.length := by simp [terms_length, k]
-  have hn_lt : n < (terms k).reverse.length := by simp [terms_length, k]
-  have hgetm : (terms k).reverse[m] = a (m + 1) := by
-    rw [List.getElem?_eq_getElem hm_lt] at hm_eq
-    exact Option.some.inj hm_eq
-  have hgetn : (terms k).reverse[n] = a (n + 1) := by
-    rw [List.getElem?_eq_getElem hn_lt] at hn_eq
-    exact Option.some.inj hn_eq
-  exact (List.Nodup.getElem_inj_iff hnd).mp (by rw [hgetm, hgetn, hmn])
-
-private lemma diffs_reverse_getElem? (k m : ℕ) (hm : m < k) :
-    (diffs (terms k)).reverse[m]? = some (absDiff (a (m + 2)) (a (m + 1))) := by
-  induction k with
+private theorem mem_gap {i n : ℕ} (h : i < n) : gap i ∈ diffs (terms n) := by
+  induction n with
   | zero => omega
-  | succ k ih =>
-    have hstep : diffs (terms (k + 1)) =
-        absDiff (a (k + 2)) (a (k + 1)) :: diffs (terms k) := by
-      change diffs (next (terms k) :: terms k) = _
-      cases ht : terms k with
-      | nil => exact absurd ht (terms_ne_nil k)
-      | cons y ys =>
-        rw [diffs_cons_cons]
-        have h1 : next (terms k) = a (k + 2) := by
-          have := terms_headD_eq_a (k + 1)
-          simpa [terms] using this
-        have h2 : y = a (k + 1) := by
-          have := terms_headD_eq_a k
-          simpa [ht] using this
-        rw [← ht, h1, h2]
-    rw [hstep, List.reverse_cons]
-    have hlen : (diffs (terms k)).reverse.length = k := by
-      have : ∀ j, (diffs (terms j)).length = j := by
-        intro j
-        induction j with
-        | zero => simp [terms, diffs]
-        | succ j ihj =>
-          change (diffs (next (terms j) :: terms j)).length = j + 1
-          cases htj : terms j with
-          | nil => exact absurd htj (terms_ne_nil j)
-          | cons y ys =>
-            rw [diffs_cons_cons, List.length_cons, ← htj, ihj]
-      simp [this]
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hm with hlt | rfl
-    · rw [List.getElem?_append_left (by omega)]
-      exact ih hlt
-    · rw [List.getElem?_append_right (by omega), hlen]
-      simp
+  | succ n ih =>
+    rw [diffs_step, List.mem_cons]
+    rcases lt_or_eq_of_le (Nat.le_of_lt_succ h) with h | rfl
+    · exact .inr (ih h)
+    · exact .inl rfl
 
-private lemma diffs_length (k : ℕ) : (diffs (terms k)).length = k := by
-  induction k with
-  | zero => simp [terms, diffs]
-  | succ k ih =>
-    change (diffs (next (terms k) :: terms k)).length = k + 1
-    cases ht : terms k with
-    | nil => exact absurd ht (terms_ne_nil k)
-    | cons y ys =>
-      rw [diffs_cons_cons, List.length_cons, ← ht, ih]
+private theorem nt {i j : ℕ} (h : i < j) (e : cur i = cur j) : False := by
+  cases j with
+  | zero => omega
+  | succ j =>
+    exact (choose_next j (positive j)).2.2.1 (e ▸ mem_term (Nat.le_of_lt_succ h))
 
-private lemma diff_injective : Function.Injective (fun n => absDiff (a (n + 2)) (a (n + 1))) := by
-  intro m n hmn
-  dsimp at hmn
-  set k := max m n + 1
-  have hnd : (diffs (terms k)).reverse.Nodup := (List.nodup_reverse).mpr (terms_invariants k).2.1
-  have hm_eq := diffs_reverse_getElem? k m (by omega)
-  have hn_eq := diffs_reverse_getElem? k n (by omega)
-  have hm_lt : m < (diffs (terms k)).reverse.length := by simp [diffs_length]; omega
-  have hn_lt : n < (diffs (terms k)).reverse.length := by simp [diffs_length]; omega
-  have hgetm : (diffs (terms k)).reverse[m] = absDiff (a (m + 2)) (a (m + 1)) := by
-    rw [List.getElem?_eq_getElem hm_lt] at hm_eq
-    exact Option.some.inj hm_eq
-  have hgetn : (diffs (terms k)).reverse[n] = absDiff (a (n + 2)) (a (n + 1)) := by
-    rw [List.getElem?_eq_getElem hn_lt] at hn_eq
-    exact Option.some.inj hn_eq
-  exact (List.Nodup.getElem_inj_iff hnd).mp (by rw [hgetm, hgetn, hmn])
+private theorem ng {i j : ℕ} (h : i < j) (e : gap i = gap j) : False :=
+  (choose_next j (positive j)).2.2.2.2 (e ▸ mem_gap h)
 
-private lemma a_not_prime (m : ℕ) : ¬ (a (m + 1)).Prime := by
-  have hmem : a (m + 1) ∈ terms m := by
-    rw [← terms_headD_eq_a m]
-    cases ht : terms m with
-    | nil => exact absurd ht (terms_ne_nil m)
-    | cons y ys => simp
-  exact (terms_invariants m).2.2.1 _ hmem
-
-private lemma diff_prime (n : ℕ) : (absDiff (a (n + 2)) (a (n + 1))).Prime := by
-  have hspec := next_spec (terms n) (terms_headD_pos n)
-  have h1 : next (terms n) = a (n + 2) := by
-    have := terms_headD_eq_a (n + 1)
-    simpa [terms] using this
-  have h2 : (terms n).headD 0 = a (n + 1) := terms_headD_eq_a n
-  rw [h1, h2] at hspec
-  exact hspec.2.2.2.1
-
-end OMA.Proof_oeis_a277997_R1_H2
+private theorem sep (i j : ℕ) (e : cur i = gap j) : False := by
+  have hp : (cur i).Prime := e.symm ▸ (choose_next j (positive j)).2.2.2.1
+  cases i with
+  | zero => exact (by decide : ¬ (cur 0).Prime) hp
+  | succ i => exact (choose_next i (positive i)).2.1 hp
 
 theorem OMA.solution : OMA.R_oeis_a277997_R1.H2 := by
-  intro x _ y _ hxy
-  cases x with
-  | inl m =>
-    cases y with
-    | inl n =>
-      exact congrArg Sum.inl (OMA.Proof_oeis_a277997_R1_H2.a_injective hxy)
-    | inr n =>
-      exfalso
-      dsimp [termsAndDiffs] at hxy
-      have hnp := OMA.Proof_oeis_a277997_R1_H2.a_not_prime m
-      have hp := OMA.Proof_oeis_a277997_R1_H2.diff_prime n
-      exact hnp (hxy ▸ hp)
-  | inr m =>
-    cases y with
-    | inl n =>
-      exfalso
-      dsimp [termsAndDiffs] at hxy
-      have hnp := OMA.Proof_oeis_a277997_R1_H2.a_not_prime n
-      have hp := OMA.Proof_oeis_a277997_R1_H2.diff_prime m
-      exact hnp (hxy.symm ▸ hp)
-    | inr n =>
-      exact congrArg Sum.inr (OMA.Proof_oeis_a277997_R1_H2.diff_injective hxy)
+  rintro (i|i) _ (j|j) _ e <;> simp only [termsAndDiffs, value] at e
+  · exact congrArg Sum.inl (le_antisymm (le_of_not_gt fun h => nt h e.symm)
+      (le_of_not_gt fun h => nt h e))
+  · exact (sep i j e).elim
+  · exact (sep j i e.symm).elim
+  · exact congrArg Sum.inr (le_antisymm (le_of_not_gt fun h => ng h e.symm)
+      (le_of_not_gt fun h => ng h e))
+
