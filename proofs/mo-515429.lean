@@ -1,2935 +1,857 @@
 import OMAStatements.S_mo_515429
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Tactic.Ring
 
-open OMA.S_mo_515429
+namespace OMA.S_mo_515429.Sol
+section
+variable {V : VBase} {C : SmallCat}
+structure Gr (V : VBase) (C : SmallCat) where
+  O : C.Obj → Type
+  H : ∀ {a b}, C.Hom a b → O a → O b → V.Obj
+  i : ∀ a x, V.Hom V.unit (H (C.id a) x x)
+  m : ∀ {a b c} (g : C.Hom b c) (f : C.Hom a b) (x : O a) (y : O b) (z : O c),
+    V.Hom (V.tensor (H g y z) (H f x y)) (H (C.comp g f) x z)
 
-namespace OMA.P_mo_515429
+def Gr.p (D : Gr V C) {a b c : C.Obj} (g : C.Hom b c) (f : C.Hom a b) {k : C.Hom a c}
+    (e : C.comp g f = k) (x : D.O a) (y : D.O b) (z : D.O c) :
+    V.Hom (V.tensor (D.H g y z) (D.H f x y)) (D.H k x z) :=
+  Eq.ndrec (motive := fun h => V.Hom _ (D.H h x z)) (D.m g f x y z) e
 
-/-! ### Section 1: General HEq, Eq.ndrec, VIso, and VBase helper lemmas -/
+structure Laws (D : Gr V C) : Prop where
+  l : ∀ {a b} (f : C.Hom a b) (x : D.O a) (y : D.O b),
+    V.comp (D.p _ _ (C.id_comp f) x y y) (V.tensorHom (D.i b y) (V.id _)) = V.lunit _
+  r : ∀ {a b} (f : C.Hom a b) (x : D.O a) (y : D.O b),
+    V.comp (D.p _ _ (C.comp_id f) x x y) (V.tensorHom (V.id _) (D.i a x)) = V.runit _
+  s : ∀ {a b c d} (h : C.Hom c d) (g : C.Hom b c) (f : C.Hom a b)
+    {u : C.Hom a c} {v : C.Hom b d} {t : C.Hom a d}
+    (e : C.comp g f = u) (j : C.comp h g = v) (q : C.comp h u = t) (r : C.comp v f = t)
+    (w : D.O a) (x : D.O b) (y : D.O c) (z : D.O d),
+    V.comp (V.comp (D.p h u q w y z) (V.tensorHom (V.id _) (D.p g f e w x y))) (V.assoc _ _ _) =
+    V.comp (D.p v f r w x z) (V.tensorHom (D.p h g j x y z) (V.id _))
 
-lemma vhom_ndrec_heq {V : VBase} {α : Type} (F : α → V.Obj) {A : V.Obj}
-    {a b : α} (h : a = b) (m : V.Hom A (F a)) :
-    HEq (Eq.ndrec (motive := fun k => V.Hom A (F k)) m h) m := by
-  cases h; rfl
+abbrev raw (F : GradedVFibration V C) : Gr V C := ⟨F.FiberOb, F.hom, F.id, F.comp⟩
 
-lemma vhom_ndrec_dom_heq {V : VBase} {α : Type} (F : α → V.Obj) {B : V.Obj}
-    {a b : α} (h : a = b) (m : V.Hom (F a) B) :
-    HEq (Eq.ndrec (motive := fun k => V.Hom (F k) B) m h) m := by
-  cases h; rfl
+lemma move {α : Type} {X : α → V.Obj} {i j : α} (e : i = j) {A B : V.Obj}
+    (f : V.Hom B (X i)) (g : V.Hom A B) :
+    V.comp (Eq.ndrec (motive := fun k => V.Hom B (X k)) f e) g =
+      Eq.ndrec (motive := fun k => V.Hom A (X k)) (V.comp f g) e := by cases e; rfl
 
-lemma vcomp_heq {V : VBase} {A₁ A₂ B₁ B₂ C₁ C₂ : V.Obj}
-    (hA : A₁ = A₂) (hB : B₁ = B₂) (hC : C₁ = C₂)
-    {g₁ : V.Hom B₁ C₁} {g₂ : V.Hom B₂ C₂}
-    {f₁ : V.Hom A₁ B₁} {f₂ : V.Hom A₂ B₂}
-    (hg : HEq g₁ g₂) (hf : HEq f₁ f₂) :
-    HEq (V.comp g₁ f₁) (V.comp g₂ f₂) := by
-  subst hA; subst hB; subst hC; cases hg; cases hf; rfl
+lemma back {α : Type} {X : α → Type} {i j : α} (e : i = j) (f : X j) :
+    Eq.ndrec (motive := X) (Eq.ndrec (motive := X) f e.symm) e = f := by cases e; rfl
 
-lemma vtensor_heq {V : VBase} {A₁ A₂ B₁ B₂ C₁ C₂ D₁ D₂ : V.Obj}
-    (hA : A₁ = A₂) (hB : B₁ = B₂) (hC : C₁ = C₂) (hD : D₁ = D₂)
-    {f₁ : V.Hom A₁ B₁} {f₂ : V.Hom A₂ B₂}
-    {g₁ : V.Hom C₁ D₁} {g₂ : V.Hom C₂ D₂}
-    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) :
-    HEq (V.tensorHom f₁ g₁) (V.tensorHom f₂ g₂) := by
-  subst hA; subst hB; subst hC; subst hD; cases hf; cases hg; rfl
+lemma rawLaw (F : GradedVFibration V C) : Laws (raw F) where
+  l f x y := by
+    unfold Gr.p raw; dsimp
+    rw [move (X := fun k => F.hom k x y), F.id_comp]
+    exact back (X := fun k => V.Hom (V.tensor V.unit (F.hom f x y)) (F.hom k x y)) _ _
+  r f x y := by
+    unfold Gr.p raw; dsimp
+    rw [move (X := fun k => F.hom k x y), F.comp_id]
+    exact back (X := fun k => V.Hom (V.tensor (F.hom f x y) V.unit) (F.hom k x y)) _ _
+  s h g f _ _ _ e j q r w x y z := by
+    cases e; cases j; cases q
+    unfold Gr.p raw; dsimp
+    rw [move (X := fun k => F.hom k w z)]
+    exact F.comp_assoc h g f w x y z
 
-lemma vid_heq {V : VBase} {A₁ A₂ : V.Obj} (hA : A₁ = A₂) :
-    HEq (V.id A₁) (V.id A₂) := by
-  subst hA; rfl
+def fiber (D : Gr V C) (h : Laws D) (a : C.Obj) : VCat V where
+  Ob := D.O a
+  hom := D.H (C.id a)
+  id := D.i a
+  comp := D.p _ _ (C.id_comp (C.id a))
+  id_comp := h.l _
+  comp_id := h.r _
+  comp_assoc := h.s _ _ _ (C.id_comp (C.id a)) (C.id_comp (C.id a))
+    (C.id_comp _) (C.id_comp _)
 
-lemma vrunitInv_heq {V : VBase} {A₁ A₂ : V.Obj} (hA : A₁ = A₂) :
-    HEq (V.runitInv A₁) (V.runitInv A₂) := by
-  subst hA; rfl
+lemma cancel {X Y Z : V.Obj} (i : VIso V X Y) {f g : V.Hom Z X}
+    (h : V.comp i.hom f = V.comp i.hom g) : f = g := by
+  simpa only [← V.comp_assoc, i.inv_hom, V.id_comp] using congrArg (V.comp i.inv) h
 
-lemma vhom_fun2_heq {V : VBase} {Ob : Type}
-    {H₁ H₂ K₁ K₂ : Ob → Ob → V.Obj}
-    (hH : H₁ = H₂) (hK : K₁ = K₂)
-    (m₁ : ∀ x y, V.Hom (H₁ x y) (K₁ x y))
-    (m₂ : ∀ x y, V.Hom (H₂ x y) (K₂ x y))
-    (h : ∀ x y, HEq (m₁ x y) (m₂ x y)) : HEq m₁ m₂ := by
-  subst hH; subst hK
-  exact heq_of_eq (funext fun x => funext fun y => eq_of_heq (h x y))
+lemma pull (D B : Gr V C) (h : Laws B) (o : ∀ a, D.O a → B.O a)
+    (u : ∀ {a b} (f : C.Hom a b) x y, VIso V (D.H f x y) (B.H f (o a x) (o b y)))
+    (hi : ∀ a x, V.comp (u (C.id a) x x).hom (D.i a x) = B.i a (o a x))
+    (hm : ∀ {a b c} (g : C.Hom b c) (f : C.Hom a b) x y z,
+      V.comp (B.m g f (o a x) (o b y) (o c z)) (V.tensorHom (u g y z).hom (u f x y).hom) =
+      V.comp (u (C.comp g f) x z).hom (D.m g f x y z)) : Laws D := by
+  have hp : ∀ {a b c} (g : C.Hom b c) (f : C.Hom a b) {k} (e : C.comp g f = k) x y z,
+      V.comp (u k x z).hom (D.p g f e x y z) =
+      V.comp (B.p g f e (o a x) (o b y) (o c z)) (V.tensorHom (u g y z).hom (u f x y).hom) := by
+    intro a b c g f k e x y z; cases e; exact (hm g f x y z).symm
+  constructor
+  · intro a b f x y
+    apply cancel (u f x y)
+    rw [← V.comp_assoc, hp, V.comp_assoc, ← V.tensor_comp, hi, V.comp_id, V.lunit_nat,
+      ← h.l f (o a x) (o b y), V.comp_assoc, ← V.tensor_comp, V.comp_id, V.id_comp]
+  · intro a b f x y
+    apply cancel (u f x y)
+    rw [← V.comp_assoc, hp, V.comp_assoc, ← V.tensor_comp, hi, V.comp_id, V.runit_nat,
+      ← h.r f (o a x) (o b y), V.comp_assoc, ← V.tensor_comp, V.comp_id, V.id_comp]
+  · intro a b c d k g f i j t e l q r w x y z
+    apply cancel (u t w z)
+    have H := congrArg (fun m => V.comp m (V.tensorHom
+      (V.tensorHom (u k y z).hom (u g x y).hom) (u f w x).hom))
+      (h.s k g f e l q r (o a w) (o b x) (o c y) (o d z))
+    rw [V.comp_assoc, ← V.assoc_nat, ← V.comp_assoc, V.comp_assoc (B.p k i q _ _ _),
+      ← V.tensor_comp, V.id_comp, V.comp_assoc (B.p j f r _ _ _), ← V.tensor_comp, V.id_comp] at H
+    rw [← V.comp_assoc, ← V.comp_assoc, hp, V.comp_assoc (B.p k i q _ _ _), ← V.tensor_comp,
+      V.comp_id, hp, ← V.comp_assoc (u t w z).hom, hp, V.comp_assoc (B.p j f r _ _ _),
+      ← V.tensor_comp, V.comp_id, hp]
+    exact H
 
-lemma vhom_fun3_heq {V : VBase} {Ob : Type}
-    {H₁ H₂ : Ob → Ob → V.Obj} (hH : H₁ = H₂)
-    (c₁ : ∀ x y z, V.Hom (V.tensor (H₁ y z) (H₁ x y)) (H₁ x z))
-    (c₂ : ∀ x y z, V.Hom (V.tensor (H₂ y z) (H₂ x y)) (H₂ x z))
-    (h : ∀ x y z, HEq (c₁ x y z) (c₂ x y z)) : HEq c₁ c₂ := by
-  subst hH
-  exact heq_of_eq (funext fun x => funext fun y => funext fun z => eq_of_heq (h x y z))
+section Act
+variable (A : VCat V) {X Y : V.Obj}
+def act {y z : A.Ob} (u : V.Hom X (A.hom y z)) (x : A.Ob) :=
+  V.comp (A.comp x y z) (V.tensorHom u (V.id (A.hom x y)))
 
-lemma runitInv_nat {V : VBase} {X Y : V.Obj} (f : V.Hom X Y) :
-    V.comp (V.runitInv Y) f = V.comp (V.tensorHom f (V.id V.unit)) (V.runitInv X) := by
-  calc V.comp (V.runitInv Y) f
-      = V.comp (V.runitInv Y) (V.comp f (V.id X)) := by rw [V.comp_id]
-    _ = V.comp (V.runitInv Y) (V.comp f (V.comp (V.runit X) (V.runitInv X))) := by
-        rw [V.runit_inv_hom]
-    _ = V.comp (V.runitInv Y) (V.comp (V.comp f (V.runit X)) (V.runitInv X)) := by
-        rw [V.comp_assoc]
-    _ = V.comp (V.runitInv Y) (V.comp (V.comp (V.runit Y) (V.tensorHom f (V.id V.unit))) (V.runitInv X)) := by
-        rw [V.runit_nat]
-    _ = V.comp (V.comp (V.runitInv Y) (V.runit Y)) (V.comp (V.tensorHom f (V.id V.unit)) (V.runitInv X)) := by
-        rw [← V.comp_assoc, ← V.comp_assoc, V.comp_assoc (V.comp (V.runitInv Y) (V.runit Y))]
-    _ = V.comp (V.tensorHom f (V.id V.unit)) (V.runitInv X) := by
-        rw [V.runit_hom_inv, V.id_comp]
+lemma ev {y z : A.Ob} (u : V.Hom X (A.hom y z)) :
+    V.comp (act A u y) (V.comp (V.tensorHom (V.id X) (A.id y)) (V.runitInv X)) = u := by
+  unfold act
+  rw [← V.comp_assoc, V.comp_assoc (A.comp y y z), ← V.tensor_comp, V.comp_id, V.id_comp]
+  have h := congrArg (fun m => V.comp m (V.tensorHom u (V.id V.unit))) (A.comp_id y z)
+  rw [V.comp_assoc, ← V.tensor_comp, V.id_comp, V.comp_id] at h
+  rw [h, ← V.runit_nat, V.comp_assoc, V.runit_inv_hom, V.comp_id]
 
-lemma assoc_runitInv {V : VBase} (X Y : V.Obj) :
-    V.comp (V.assoc X Y V.unit) (V.runitInv (V.tensor X Y)) =
-      V.tensorHom (V.id X) (V.runitInv Y) := by
-  have h1 : V.comp (V.tensorHom (V.id X) (V.runitInv Y)) (V.runit (V.tensor X Y)) =
-      V.assoc X Y V.unit := by
-    calc V.comp (V.tensorHom (V.id X) (V.runitInv Y)) (V.runit (V.tensor X Y))
-        = V.comp (V.tensorHom (V.id X) (V.runitInv Y))
-            (V.comp (V.tensorHom (V.id X) (V.runit Y)) (V.assoc X Y V.unit)) := by
-          rw [← V.runit_tensor]
-      _ = V.comp (V.tensorHom (V.comp (V.id X) (V.id X)) (V.comp (V.runitInv Y) (V.runit Y)))
-            (V.assoc X Y V.unit) := by
-          rw [← V.comp_assoc, ← V.tensor_comp]
-      _ = V.assoc X Y V.unit := by
-          rw [V.id_comp, V.runit_hom_inv, V.tensor_id, V.id_comp]
-  calc V.comp (V.assoc X Y V.unit) (V.runitInv (V.tensor X Y))
-      = V.comp (V.comp (V.tensorHom (V.id X) (V.runitInv Y)) (V.runit (V.tensor X Y)))
-          (V.runitInv (V.tensor X Y)) := by
-        rw [h1]
-    _ = V.tensorHom (V.id X) (V.runitInv Y) := by
-        rw [V.comp_assoc, V.runit_inv_hom, V.comp_id]
+lemma actInj {y z : A.Ob} {u v : V.Hom X (A.hom y z)} (e : act A u y = act A v y) : u = v := by
+  rw [← ev A u, ← ev A v, e]
 
-lemma runit_tensor_unit {V : VBase} (X : V.Obj) :
-    V.runit (V.tensor X V.unit) = V.tensorHom (V.runit X) (V.id V.unit) := by
-  have h1 : V.comp (V.runit X) (V.runit (V.tensor X V.unit)) =
-      V.comp (V.runit X) (V.tensorHom (V.runit X) (V.id V.unit)) :=
-    V.runit_nat (V.runit X)
-  calc V.runit (V.tensor X V.unit)
-      = V.comp (V.comp (V.runitInv X) (V.runit X)) (V.runit (V.tensor X V.unit)) := by
-        rw [V.runit_hom_inv, V.id_comp]
-    _ = V.comp (V.runitInv X) (V.comp (V.runit X) (V.runit (V.tensor X V.unit))) := by
-        rw [V.comp_assoc]
-    _ = V.comp (V.runitInv X) (V.comp (V.runit X) (V.tensorHom (V.runit X) (V.id V.unit))) := by
-        rw [h1]
-    _ = V.tensorHom (V.runit X) (V.id V.unit) := by
-        rw [← V.comp_assoc, V.runit_hom_inv, V.id_comp]
+lemma ins {y z : A.Ob} (u : V.Hom X (A.hom y z)) (v : V.Hom Y X) (w : A.Ob) :
+    V.comp (act A u w) (V.tensorHom v (V.id _)) = act A (V.comp u v) w := by
+  unfold act; rw [V.comp_assoc, ← V.tensor_comp, V.id_comp]
 
-lemma runitInv_tensor_unit {V : VBase} (X : V.Obj) :
-    V.runitInv (V.tensor X V.unit) = V.tensorHom (V.runitInv X) (V.id V.unit) := by
-  calc V.runitInv (V.tensor X V.unit)
-      = V.comp (V.tensorHom (V.comp (V.runitInv X) (V.runit X)) (V.comp (V.id V.unit) (V.id V.unit)))
-          (V.runitInv (V.tensor X V.unit)) := by
-        rw [V.runit_hom_inv, V.id_comp, V.tensor_id, V.id_comp]
-    _ = V.comp (V.tensorHom (V.runitInv X) (V.id V.unit))
-          (V.comp (V.tensorHom (V.runit X) (V.id V.unit)) (V.runitInv (V.tensor X V.unit))) := by
-        rw [V.tensor_comp, V.comp_assoc]
-    _ = V.tensorHom (V.runitInv X) (V.id V.unit) := by
-        rw [← runit_tensor_unit, V.runit_inv_hom, V.comp_id]
+lemma chain {x y z : A.Ob} (u : V.Hom X (A.hom y z)) (v : V.Hom Y (A.hom x y)) (w : A.Ob) :
+    V.comp (V.comp (act A u w) (V.tensorHom (V.id _) (act A v w))) (V.assoc _ _ _) =
+    act A (V.comp (A.comp x y z) (V.tensorHom u v)) w := by
+  have h := congrArg (fun m => V.comp m (V.tensorHom (V.tensorHom u v) (V.id (A.hom w x))))
+    (A.comp_assoc w x y z)
+  rw [V.comp_assoc, ← V.assoc_nat, ← V.comp_assoc, V.comp_assoc (A.comp w y z), ← V.tensor_comp,
+    V.id_comp, V.comp_assoc (A.comp w x z), ← V.tensor_comp, V.id_comp] at h
+  unfold act
+  rw [V.comp_assoc (A.comp w y z), ← V.tensor_comp, V.comp_id, V.id_comp]
+  exact h
 
-lemma viso_cancel_left {V : VBase} {X Y Z : V.Obj} (e : VIso V Y Z) {f g : V.Hom X Y}
-    (h : V.comp e.hom f = V.comp e.hom g) : f = g := by
-  calc f = V.comp (V.comp e.inv e.hom) f := by rw [e.inv_hom, V.id_comp]
-    _ = V.comp e.inv (V.comp e.hom f) := V.comp_assoc _ _ _
-    _ = V.comp e.inv (V.comp e.hom g) := by rw [h]
-    _ = V.comp (V.comp e.inv e.hom) g := (V.comp_assoc _ _ _).symm
-    _ = g := by rw [e.inv_hom, V.id_comp]
+def sh {x y z : A.Ob} (e : y = z) (u : V.Hom X (A.hom x y)) : V.Hom X (A.hom x z) :=
+  Eq.ndrec (motive := fun t => V.Hom X (A.hom x t)) u e
 
-lemma vcat_ext {V : VBase} {E D : VCat V}
-    (hOb : E.Ob = D.Ob)
-    (hHom : HEq E.hom D.hom)
-    (hId : HEq E.id D.id)
-    (hComp : HEq E.comp D.comp) : E = D := by
-  cases E; cases D
-  dsimp at hOb; subst hOb
-  dsimp at hHom hId hComp
-  cases hHom; cases hId; cases hComp
+lemma ash {x y z : A.Ob} (e : y = z) (u : V.Hom X (A.hom x y)) (w : A.Ob) :
+    act A (sh A e u) w = sh A e (act A u w) := by cases e; rfl
+end Act
+
+structure Data (V : VBase) (C : SmallCat) where
+  B : C.Obj → VCat V
+  o : ∀ {a b}, C.Hom a b → (B b).Ob → (B a).Ob
+  i : ∀ a x, o (C.id a) x = x
+  j : ∀ {a b c} (g : C.Hom b c) (f : C.Hom a b) z, o (C.comp g f) z = o f (o g z)
+  m : ∀ {a b} (f : C.Hom a b) x y, V.Hom ((B b).hom x y) ((B a).hom (o f x) (o f y))
+
+namespace Data
+variable (D : Data V C)
+def U {a b c : C.Obj} (g : C.Hom b c) (f : C.Hom a b) {k} (e : C.comp g f = k)
+    (y : (D.B b).Ob) (z : (D.B c).Ob) :=
+  sh (D.B a) ((D.j g f z).symm.trans (congrArg (fun h => D.o h z) e)) (D.m f y (D.o g z))
+
+abbrev gr : Gr V C where
+  O a := (D.B a).Ob
+  H f x y := (D.B _).hom x (D.o f y)
+  i a x := sh (D.B a) (D.i a x).symm ((D.B a).id x)
+  m g f x y z := act _ (D.U g f rfl y z) x
+
+lemma prod {a b c : C.Obj} (g : C.Hom b c) (f : C.Hom a b) {k} (e : C.comp g f = k) (x y z) :
+    D.gr.p g f e x y z = act (D.B a) (D.U g f e y z) x := by cases e; rfl
+end Data
+
+def tr (A : VCat V) {X : V.Obj} {x y x' y' : A.Ob}
+    (e : x = x') (j : y = y') (u : V.Hom X (A.hom x y)) :
+    V.Hom X (A.hom x' y') := by cases e; cases j; exact u
+
+abbrev Maps (A B : VCat V) (o : B.Ob → A.Ob) :=
+  ∀ x y, V.Hom (B.hom x y) (A.hom (o x) (o y))
+
+lemma left (A B : VCat V) (o : B.Ob → A.Ob) (m : Maps A B o) (x : A.Ob) (y z : B.Ob)
+    (e : y = z) (j : o z = o y) :
+    V.comp (act A (sh A j (m y z)) x)
+      (V.tensorHom (sh B e (B.id y)) (V.id _)) = V.lunit _ ↔
+    act A (V.comp (m y y) (B.id y)) x = act A (A.id (o y)) x := by
+  cases e
+  change V.comp (act A (m y y) x) _ = _ ↔ _
+  rw [ins]
+  change act A (V.comp _ (B.id y)) x = _ ↔ _
+  rw [show act A (A.id (o y)) x = _ from A.id_comp x (o y)]
+
+lemma right (A : VCat V) (x y u v : A.Ob) (e : x = u) (j : v = y)
+    (m : V.Hom (A.hom x y) (A.hom u v)) :
+    V.comp (act A (sh A j m) x) (V.tensorHom (V.id _) (sh A e (A.id x))) = V.runit _ ↔
+    tr A e.symm j m = V.id _ := by
+  cases e; cases j
+  change V.comp (act A m x) (V.tensorHom (V.id _) (A.id x)) = _ ↔ m = _
+  constructor
+  · intro h; rw [← ev A m, ← V.comp_assoc, h, V.runit_inv_hom]
+  · rintro rfl; unfold act; rw [V.tensor_id, V.comp_id, A.comp_id]
+
+lemma mixAux (A B : VCat V) {X : V.Obj} (o : B.Ob → A.Ob) (m : Maps A B o) (x y z : B.Ob)
+    {Y' Z' W : A.Ob} (e : Y' = o y) (j : Z' = o z) (q : Z' = W) (r : o z = W)
+    (u : V.Hom X (A.hom Y' Z')) (v : V.Hom X (B.hom y z)) (t : B.Ob) (p : z = t)
+    (s : o t = W) :
+    V.comp (A.comp (o x) Y' W) (V.tensorHom (sh A q u) (sh A e.symm (m x y))) =
+      V.comp (sh A s (m x t)) (act B (sh B p v) x) ↔
+    V.comp (A.comp (o x) (o y) (o z)) (V.tensorHom (tr A e j u) (m x y)) =
+      V.comp (m x z) (act B v x) := by
+  subst Y' Z' W t; rfl
+
+namespace Data
+variable (D : Data V C)
+def Mix {a b c : C.Obj} (g : C.Hom b c) (f : C.Hom a b) {u} (e : C.comp g f = u)
+    (x : (D.B b).Ob) (y z : (D.B c).Ob) :=
+  let p := fun w => (congrArg (fun h => D.o h w) e.symm).trans (D.j g f w)
+  V.comp ((D.B a).comp (D.o f x) (D.o f (D.o g y)) (D.o f (D.o g z)))
+    (V.tensorHom (tr (D.B a) (p y) (p z) (D.m u y z)) (D.m f x (D.o g y))) =
+    V.comp (D.m f x (D.o g z)) (act (D.B b) (D.m g y z) x)
+
+lemma mixIff {a b c d : C.Obj} (h : C.Hom c d) (g : C.Hom b c) (f : C.Hom a b)
+    {u v t} (e : C.comp g f = u) (j : C.comp h g = v) (q : C.comp h u = t)
+    (r : C.comp v f = t) (x y z) :
+    V.comp ((D.B a).comp (D.o f x) (D.o u y) (D.o t z))
+      (V.tensorHom (D.U h u q y z) (D.U g f e x y)) =
+    V.comp (D.U v f r x z) (act (D.B b) (D.U h g j y z) x) ↔ D.Mix g f e x y (D.o h z) :=
+  mixAux (D.B a) (D.B b) (D.o f) (D.m f) x (D.o g y) (D.o g (D.o h z))
+    ((congrArg (fun k => D.o k y) e.symm).trans (D.j g f y))
+    ((congrArg (fun k => D.o k (D.o h z)) e.symm).trans (D.j g f _))
+    ((D.j h u z).symm.trans (congrArg (fun k => D.o k z) q))
+    (by rw [← D.j h g, j, ← D.j v f, r])
+    (D.m u y (D.o h z)) (D.m g y (D.o h z)) (D.o v z)
+    ((D.j h g z).symm.trans (congrArg (fun k => D.o k z) j))
+    ((D.j v f z).symm.trans (congrArg (fun k => D.o k z) r))
+
+def Ids := ∀ a (x y : (D.B a).Ob),
+  tr (D.B a) (D.i a x) (D.i a y) (D.m (C.id a) x y) = V.id _
+def Pres := ∀ {a b} (f : C.Hom a b) y, V.comp (D.m f y y) ((D.B b).id y) = (D.B a).id _
+def Mixes := ∀ {a b c} (g : C.Hom b c) (f : C.Hom a b) x y z, D.Mix g f rfl x y z
+
+lemma laws : Laws D.gr ↔ D.Pres ∧ D.Ids ∧ D.Mixes := by
+  constructor
+  · intro H
+    refine ⟨?_, ?_, ?_⟩
+    · intro a b f y
+      apply actInj (D.B a)
+      apply (left (D.B a) (D.B b) (D.o f) (D.m f) (D.o f y) y _ (D.i b y).symm
+        (congrArg (D.o f) (D.i b y))).mp
+      have l := H.l f (D.o f y) y
+      rw [prod] at l; exact l
+    · intro a x z
+      have h := H.r (C.id a) x z
+      rw [prod] at h
+      have k := (right (D.B a) x _ _ _ (D.i a x).symm (D.i a (D.o (C.id a) z))
+        (D.m (C.id a) x (D.o (C.id a) z))).mp h
+      exact Eq.mp (congrArg (fun t => tr (D.B a) (D.i a x) (D.i a t)
+        (D.m (C.id a) x t) = V.id _) (D.i a z)) k
+    · intro a b c g f x y z
+      have k := H.s (C.id c) g f rfl (C.id_comp g) (C.id_comp _) rfl (D.o f x) x y z
+      rw [prod, prod, prod, prod, chain, ins] at k
+      have w := (D.mixIff (C.id c) g f rfl (C.id_comp g) (C.id_comp _) rfl x y z).mp
+        (actInj _ k)
+      rw [D.i c z] at w
+      exact w
+  · rintro ⟨P,I,M⟩
+    constructor
+    · intro a b f x y
+      rw [prod]
+      apply (left (D.B a) (D.B b) (D.o f) (D.m f) x y _ (D.i b y).symm
+        (congrArg (D.o f) (D.i b y))).mpr
+      rw [P f y]
+    · intro a b f x y
+      rw [prod]
+      exact (right (D.B a) x _ _ _ (D.i a x).symm (D.i a (D.o f y))
+        (D.m (C.id a) x (D.o f y))).mpr (I _ _ _)
+    · intro a b c d h g f u v t e j q r w x y z
+      rw [prod, prod, prod, prod, chain, ins, (D.mixIff h g f e j q r x y z).mpr (by
+        cases e; exact M _ _ _ _ _)]
+
+lemma mixed (A B : VCat V) (F : VFunctor B A) {X : V.Obj} {y z : B.Ob}
+    (v : V.Hom X (B.hom y z)) (x : B.Ob) :
+    V.comp (F.map x z) (act B v x) =
+    V.comp (A.comp (F.obj x) (F.obj y) (F.obj z))
+      (V.tensorHom (V.comp (F.map y z) v) (F.map x y)) := by
+  unfold act
+  rw [← V.comp_assoc, F.map_comp, V.comp_assoc, ← V.tensor_comp, V.comp_id]
+
+lemma mapAux (A B : VCat V) (o : B.Ob → A.Ob) (m : Maps A B o)
+    (x y z u v : B.Ob) (e : u = y) (j : v = z)
+    (n : V.Hom (B.hom y z) (B.hom u v)) (hn : tr B e j n = V.id _)
+    (h : V.comp (A.comp (o x) (o u) (o v))
+      (V.tensorHom (tr A (congrArg o e.symm) (congrArg o j.symm) (m y z)) (m x u)) =
+        V.comp (m x v) (act B n x)) :
+    V.comp (m x z) (B.comp x y z) =
+      V.comp (A.comp (o x) (o y) (o z)) (V.tensorHom (m y z) (m x y)) := by
+  subst u v
+  change n = _ at hn
+  subst n
+  unfold act at h
+  rw [V.tensor_id, V.comp_id] at h
+  exact h.symm
+
+def functor (H : Laws D.gr) {a b : C.Obj} (f : C.Hom a b) : VFunctor (D.B b) (D.B a) where
+  obj := D.o f
+  map := D.m f
+  map_id := (D.laws.mp H).1 f
+  map_comp x y z := by
+    have M : D.Mix (C.id b) f (C.id_comp f) x y z := by
+      exact (show ∀ u (e : C.comp (C.id b) f = u), D.Mix (C.id b) f e x y z from by
+        intro u e; cases e; exact (D.laws.mp H).2.2 _ _ _ _ _) _ _
+    exact mapAux (D.B a) (D.B b) (D.o f) (D.m f) x y z _ _ (D.i b y) (D.i b z)
+      _ ((D.laws.mp H).2.1 b y z) M
+
+lemma trEq (A B : VCat V) {F G : VFunctor B A} (h : F = G) (x y : B.Ob) :
+    tr A (congrArg (fun k => k.obj x) h) (congrArg (fun k => k.obj y) h) (F.map x y) =
+      G.map x y := by cases h; rfl
+
+lemma fe (A B : VCat V) {F G : VFunctor B A} (e : ∀ x, F.obj x = G.obj x)
+    (h : ∀ x y, tr A (e x) (e y) (F.map x y) = G.map x y) : F = G := by
+  cases F; cases G
+  have p := funext e
+  dsimp at p
+  cases p
+  congr
+  exact funext fun x => funext fun y => h x y
+
+lemma mapCancel (A : VCat V) {X Y : V.Obj} {y z : A.Ob}
+    (m : V.Hom Y (A.hom y y)) (i : V.Hom V.unit Y) (p : V.comp m i = A.id y)
+    {u v : V.Hom X (A.hom y z)}
+    (h : V.comp (A.comp y y z) (V.tensorHom u m) = V.comp (A.comp y y z) (V.tensorHom v m)) :
+    u = v := by
+  have t := congrArg (fun k => V.comp k (V.tensorHom (V.id X) i)) h
+  rw [V.comp_assoc, ← V.tensor_comp, V.comp_id, p, V.comp_assoc, ← V.tensor_comp,
+    V.comp_id, p] at t
+  rw [← ev A u, ← ev A v]
+  unfold act
+  simp only [← V.comp_assoc]
+  rw [V.comp_assoc (A.comp _ _ _), ← V.tensor_comp, V.comp_id, V.id_comp, t,
+    V.comp_assoc (A.comp _ _ _) (V.tensorHom v (V.id _)), ← V.tensor_comp, V.comp_id, V.id_comp]
+
+def idx (H : Laws D.gr) : IndexedVCat V C where
+  fiber := D.B
+  reindex := D.functor H
+  reindex_id a := fe _ _ (D.i a) ((D.laws.mp H).2.1 a)
+  reindex_comp {a b c} g f := by
+    apply fe _ _ (D.j g f)
+    intro y z
+    let x := D.o g y
+    have k := (D.laws.mp H).2.2 g f x y z
+    unfold Mix at k
+    dsimp only at k
+    have l := mixed _ _ (D.functor H f) (D.m g y z) x
+    have w := k.trans l
+    have p := (D.laws.mp H).1 f x
+    dsimp only [functor] at w
+    exact mapCancel (D.B a) _ _ p w
+
+def cv (A : VCat V) (x y : A.Ob) (p : A.Ob → A.Ob) (e : ∀ t, p t = t) :
+    VIso V (A.hom x (p y)) (A.hom x y) := by
+  have E : p = id := funext e
+  subst p
+  exact ⟨V.id _, V.id _, V.id_comp _, V.id_comp _⟩
+
+lemma cvSelf (A : VCat V) (x y : A.Ob) (p : A.Ob → A.Ob) (e : ∀ t, p t = t) :
+    (cv A x (p y) p e).hom =
+      Eq.ndrec (motive := fun z => V.Hom (A.hom x (p z)) (A.hom x (p y)))
+        (V.id _) (e y).symm := by
+  have E : p = id := funext e
+  subst p; rfl
+
+abbrev ci {a b : C.Obj} (f : C.Hom a b) (x y) :=
+  cv (D.B a) x (D.o f y) (D.o (C.id a)) (D.i a)
+
+lemma peAux (A : VCat V) (x y z : A.Ob) (p : A.Ob → A.Ob) (e : ∀ t, p t = t)
+    (m : Maps A A p) (h : ∀ s t, tr A (e s) (e t) (m s t) = V.id _) :
+    HEq (act A (sh A (e (p z)) (m y (p z))) x) (A.comp x y z) := by
+  have E : p = id := funext e
+  subst p
+  have k : m y z = V.id _ := h y z
+  change HEq (act A (m y z) x) _
+  rw [k]; unfold act; rw [V.tensor_id, V.comp_id]; rfl
+
+lemma pe (H : Laws D.gr) (a : C.Obj) (x y z : (D.B a).Ob) :
+    HEq (D.gr.p _ _ (C.id_comp (C.id a)) x y z) ((D.B a).comp x y z) := by
+  rw [prod]
+  exact peAux (D.B a) x y z _ (D.i a) _ ((D.laws.mp H).2.1 a)
+
+def get {a b : C.Obj} (f : C.Hom a b) (x y : (D.B b).Ob) :=
+  V.comp (D.ci f (D.o f x) y).inv
+    (V.comp (D.gr.p _ _ (C.id_comp f) (D.o f x) x y)
+      (V.comp (V.tensorHom (V.id _) (V.comp (D.ci f (D.o f x) x).hom (D.gr.i _ (D.o f x))))
+        (V.runitInv _)))
+
+lemma getAux (A B : VCat V) (o : B.Ob → A.Ob) (m : Maps A B o) (x y : B.Ob)
+    (p : A.Ob → A.Ob) (e : ∀ t, p t = t) (q : B.Ob → B.Ob) (j : ∀ t, q t = t) :
+    HEq (V.comp (cv A (o x) (o y) p e).inv
+      (V.comp (act A (sh A (congrArg o (j y)) (m x (q y))) (o x))
+        (V.comp (V.tensorHom (V.id _) (V.comp (cv A (o x) (o x) p e).hom
+          (sh A (e (o x)).symm (A.id (o x))))) (V.runitInv _)))) (m x y) := by
+  have E : p = id := funext e
+  have J : q = id := funext j
+  subst p q
+  change HEq (V.comp (V.id _) (V.comp (act A (m x y) (o x))
+    (V.comp (V.tensorHom (V.id _) (V.comp (V.id _) (A.id (o x)))) (V.runitInv _)))) _
+  rw [V.id_comp, V.id_comp, ev]
+
+lemma getEq {a b : C.Obj} (f : C.Hom a b) (x y : (D.B b).Ob) :
+    HEq (D.get f x y) (D.m f x y) := by
+  unfold get; rw [prod]
+  exact getAux (D.B a) (D.B b) (D.o f) (D.m f) x y _ (D.i a) _ (D.i b)
+
+lemma compat (A B : VCat V) (o : B.Ob → A.Ob) (m : Maps A B o) (x : A.Ob) (y z : B.Ob)
+    (w : A.Ob) (s : o z = w) (p : A.Ob → A.Ob) (e : ∀ t, p t = t) (q : B.Ob → B.Ob) (j : ∀ t, q t = t)
+    (a : V.Hom (V.tensor (A.hom (o y) (p (o z))) (A.hom x (p (o y)))) (A.hom x (p (o z))))
+    (b : V.Hom (B.hom y (q z)) (A.hom (o y) (p (o z))))
+    (ha : HEq a (A.comp x (o y) (o z))) (hb : HEq b (m y z)) :
+    V.comp (act A (sh A s (m y z)) x)
+      (V.tensorHom (cv B y z q j).hom (cv A x (o y) p e).hom) =
+    V.comp (cv A x w p e).hom
+      (Eq.ndrec (motive := fun t => V.Hom (V.tensor (B.hom y (q z)) (A.hom x (p (o y)))) (A.hom x (p t)))
+        (V.comp a (V.tensorHom b (V.id _))) s) := by
+  have E : p = id := funext e
+  have J : q = id := funext j
+  subst p q w
+  cases ha; cases hb
+  change V.comp (act A (m y z) x) (V.tensorHom (V.id _) (V.id _)) =
+    V.comp (V.id _) (act A (m y z) x)
+  rw [V.tensor_id, V.comp_id, V.id_comp]
+
+lemma unmove {α : Type} {X : α → Type} {i j : α} (e : i = j) (u : X i) (v : X j)
+    (h : Eq.ndrec (motive := X) u e = v) : u = Eq.ndrec (motive := X) v e.symm := by
+  cases e; exact h
+
+def build (H : Laws D.gr) : GradedVFibration V C where
+  FiberOb := D.gr.O
+  hom := D.gr.H
+  id := D.gr.i
+  comp := D.gr.m
+  id_comp {a b} f x y := by
+    have e := H.l f x y
+    unfold Gr.p at e
+    rw [move (X := fun k => D.gr.H k x y)] at e
+    exact unmove (X := fun k => V.Hom (V.tensor V.unit (D.gr.H f x y)) (D.gr.H k x y)) _ _ _ e
+  comp_id {a b} f x y := by
+    have e := H.r f x y
+    unfold Gr.p at e
+    rw [move (X := fun k => D.gr.H k x y)] at e
+    exact unmove (X := fun k => V.Hom (V.tensor (D.gr.H f x y) V.unit) (D.gr.H k x y)) _ _ _ e
+  comp_assoc h g f w x y z := by
+    have e := H.s h g f rfl rfl rfl (C.comp_assoc h g f) w x y z
+    unfold Gr.p at e
+    rw [move (X := fun k => D.gr.H k w z) (C.comp_assoc h g f)] at e
+    exact e
+  pb := D.o
+  pb_id := D.i
+  pb_comp := D.j
+  cartIso := D.ci
+  cartIso_id a x y := cvSelf (D.B a) x y _ (D.i a)
+  cartIso_comp {a b c} g f x y z := compat (D.B a) (D.B b) (D.o f) (D.m f) x y (D.o g z) _
+    (D.j g f z).symm _ (D.i a) _ (D.i b) _ _ (D.pe H _ _ _ _) (D.getEq f y _)
+end Data
+
+abbrev restore (F : GradedVFibration V C) : Data V C where
+  B := fiber (raw F) (rawLaw F)
+  o := F.pb
+  i := F.pb_id
+  j := F.pb_comp
+  m {_ _} f x y := V.comp (F.cartIso f (F.pb f x) y).inv
+    (V.comp ((raw F).p _ _ (C.id_comp f) (F.pb f x) x y)
+      (V.comp (V.tensorHom (V.id _) (V.comp (F.cartIso f (F.pb f x) x).hom (F.id _ (F.pb f x))))
+        (V.runitInv _)))
+
+lemma ciBack (A : VCat V) (x y : A.Ob) (e : y = x) :
+    V.comp (Eq.ndrec (motive := fun z => V.Hom (A.hom x z) (A.hom x x))
+      (V.id _) e.symm) (sh A e.symm (A.id x)) = A.id x := by cases e; exact V.id_comp _
+
+lemma rid (F : GradedVFibration V C) (a : C.Obj) (x : F.FiberOb a) :
+    V.comp (F.cartIso (C.id a) x x).hom ((restore F).gr.i a x) = F.id a x := by
+  rw [F.cartIso_id]
+  exact ciBack ((restore F).B a) x _ (F.pb_id a x)
+
+lemma rcomp (F : GradedVFibration V C) {a b c : C.Obj}
+    (g : C.Hom b c) (f : C.Hom a b) (x y z) :
+    V.comp (F.comp g f x y z) (V.tensorHom (F.cartIso g y z).hom (F.cartIso f x y).hom) =
+    V.comp (F.cartIso (C.comp g f) x z).hom ((restore F).gr.m g f x y z) := by
+  rw [F.cartIso_comp]
+  change _ = V.comp _ (act ((restore F).B a) ((restore F).U g f rfl y z) x)
+  unfold Data.U
+  exact congrArg (V.comp (F.cartIso (C.comp g f) x z).hom)
+    (ash ((restore F).B a) (F.pb_comp g f z).symm ((restore F).m f y (F.pb g z)) x).symm
+
+lemma rl (F : GradedVFibration V C) : Laws (restore F).gr :=
+  pull _ (raw F) (rawLaw F) (fun _ x => x) F.cartIso (rid F) (rcomp F)
+
+universe u
+lemma hf {α : Type*} {β γ : α → Type u} {f : ∀ i, β i} {g : ∀ i, γ i}
+    (h : ∀ i, HEq (f i) (g i)) : HEq f g := by
+  have e : β = γ := funext fun i => type_eq_of_heq (h i)
+  cases e
+  exact heq_of_eq (funext fun i => eq_of_heq (h i))
+
+lemma catEq {A B : VCat V} (o : A.Ob = B.Ob) (h : HEq A.hom B.hom)
+    (i : HEq A.id B.id) (m : HEq A.comp B.comp) : A = B := by
+  cases A; cases B; cases o; cases h; cases i; cases m; rfl
+
+lemma dataEq {D K : Data V C} (h : D.B = K.B) (o : HEq (@D.o) (@K.o))
+    (m : HEq (@D.m) (@K.m)) : D = K := by
+  cases D; cases K; cases h; cases o; cases m; rfl
+
+lemma round (D : Data V C) (H : Laws D.gr) : restore (D.build H) = D := by
+  apply dataEq
+  · funext a
+    apply catEq
+    · rfl
+    · apply hf; intro x; apply hf; intro y
+      exact heq_of_eq (congrArg ((D.B a).hom x) (D.i a y))
+    · apply hf; intro x
+      exact (show ∀ y (e : x = y), HEq (sh (D.B a) e ((D.B a).id x)) ((D.B a).id x) by
+        intro y e; cases e; rfl) _ (D.i a x).symm
+    · apply hf; intro x; apply hf; intro y; apply hf; intro z
+      exact D.pe H a x y z
+  · rfl
+  · apply hf; intro a; apply hf; intro b; apply hf; intro f
+    apply hf; intro x; apply hf; intro y
+    exact D.getEq f x y
+
+abbrev fromI (F : IndexedVCat V C) : Data V C where
+  B := F.fiber
+  o f := (F.reindex f).obj
+  i a x := congrArg (fun f => f.obj x) (F.reindex_id a)
+  j g f z := congrArg (fun k => k.obj z) (F.reindex_comp g f)
+  m f := (F.reindex f).map
+
+lemma good (F : IndexedVCat V C) : Laws (fromI F).gr := by
+  apply ((fromI F).laws).mpr
+  refine ⟨fun f => (F.reindex f).map_id, fun a => Data.trEq _ _ (F.reindex_id a), ?_⟩
+  intro a b c g f x y z
+  unfold Data.Mix
+  dsimp only [fromI]
+  have h := Data.trEq _ _ (F.reindex_comp g f) y z
+  erw [h]
+  exact (Data.mixed _ _ (F.reindex f) ((F.reindex g).map y z) x).symm
+
+def gro (F : IndexedVCat V C) := (fromI F).build (good F)
+def ung (E : GradedVFibration V C) := (restore E).idx (rl E)
+
+lemma retract (F : IndexedVCat V C) : ung (gro F) = F := by
+  unfold ung gro
+  have l (D : Data V C) (k : Laws D.gr) (e : D = fromI F) : D.idx k = F := by
+    subst D; rfl
+  exact l _ _ (round _ _)
+
+lemma sectionIso (E : GradedVFibration V C) : Nonempty (GradedVFibIso (gro (ung E)) E) :=
+  ⟨⟨rfl, E.cartIso, rid E, rcomp E⟩⟩
+end
+
+section
+variable (V : VBaseWithCoprod) {C : SmallCat} (D : Gr V.toVBase C)
+abbrev P := Σ c, D.O c
+abbrev H (p q : P V D) (f : C.Hom p.1 q.1) := D.H f p.2 q.2
+abbrev S (p q : P V D) := V.coprod _ (H V D p q)
+abbrev J (p q : P V D) (f : C.Hom p.1 q.1) := V.inj (X := H V D p q) f
+abbrev M (p q r : P V D) : V.Hom (V.tensor (S V D q r) (S V D p q)) (S V D p r) :=
+  V.tensorDesc (fun g f => V.comp (J V D p r (C.comp g f)) (D.m g f p.2 q.2 r.2))
+
+lemma MJ (p q r : P V D) (g : C.Hom q.1 r.1) (f : C.Hom p.1 q.1)
+    {k} (e : C.comp g f = k) {A B : V.Obj}
+    (a : V.Hom A (H V D q r g)) (b : V.Hom B (H V D p q f)) :
+    V.comp (M V D p q r) (V.tensorHom (V.comp (J V D q r g) a) (V.comp (J V D p q f) b)) =
+    V.comp (J V D p r k) (V.comp (D.p g f e p.2 q.2 r.2) (V.tensorHom a b)) := by
+  cases e
+  unfold M J
+  rw [V.tensor_comp, ← V.comp_assoc, V.tensorDesc_inj, V.comp_assoc]
   rfl
 
-lemma vfunctor_heq {V : VBase} {E₁ E₂ D₁ D₂ : VCat V}
-    (hE : E₁ = E₂) (hD : D₁ = D₂)
-    (F₁ : VFunctor E₁ D₁) (F₂ : VFunctor E₂ D₂)
-    (hObj : HEq F₁.obj F₂.obj)
-    (hMap : HEq F₁.map F₂.map) : HEq F₁ F₂ := by
-  subst hE; subst hD
-  cases F₁; cases F₂
-  dsimp at hObj hMap
-  cases hObj; cases hMap
-  rfl
+lemma MJ' (p q r : P V D) (g : C.Hom q.1 r.1) (f : C.Hom p.1 q.1) :
+    V.comp (M V D p q r) (V.tensorHom (J V D q r g) (J V D p q f)) =
+    V.comp (J V D p r (C.comp g f)) (D.p g f rfl p.2 q.2 r.2) :=
+  V.tensorDesc_inj _ g f
 
-lemma indexedVCat_ext {V : VBase} {C : SmallCat} {F₁ F₂ : IndexedVCat V C}
-    (hFiber : F₁.fiber = F₂.fiber)
-    (hReindex : ∀ c d (f : C.Hom c d), HEq (F₁.reindex f) (F₂.reindex f)) :
-    F₁ = F₂ := by
-  cases F₁ with | mk fib₁ rein₁ _ _ =>
-  cases F₂ with | mk fib₂ rein₂ _ _ =>
-  dsimp at hFiber; subst hFiber
-  have h : @rein₁ = @rein₂ := by
-    funext c d f
-    exact eq_of_heq (hReindex c d f)
-  subst h
-  rfl
-
-/-! ### Section 2: Part 1 - Enriched Grothendieck Construction -/
-
-def grothId {V : VBase} (E : VCat V) (G : VFunctor E E) (hG : G = VFunctor.id E) (x : E.Ob) :
-    V.Hom V.unit (E.hom x (G.obj x)) := by
-  subst hG; exact E.id x
-
-lemma grothId_heq {V : VBase} (E : VCat V) (G : VFunctor E E) (hG : G = VFunctor.id E) (x : E.Ob) :
-    HEq (grothId E G hG x) (E.id x) := by
-  subst hG; rfl
-
-lemma grothId_fun_heq {V : VBase} (E : VCat V) (G : VFunctor E E) (hG : G = VFunctor.id E) :
-    HEq (grothId E G hG) E.id := by
-  subst hG; rfl
-
-def grothComp {V : VBase} (E₁ E₂ E₃ : VCat V)
-    (Gf : VFunctor E₂ E₁) (Gg : VFunctor E₃ E₂) (Ggf : VFunctor E₃ E₁)
-    (hG : Ggf = VFunctor.comp Gf Gg)
-    (x : E₁.Ob) (y : E₂.Ob) (z : E₃.Ob) :
-    V.Hom (V.tensor (E₂.hom y (Gg.obj z)) (E₁.hom x (Gf.obj y))) (E₁.hom x (Ggf.obj z)) := by
-  subst hG
-  exact V.comp (E₁.comp x (Gf.obj y) (Gf.obj (Gg.obj z)))
-    (V.tensorHom (Gf.map y (Gg.obj z)) (V.id (E₁.hom x (Gf.obj y))))
-
-lemma grothComp_heq {V : VBase} (E₁ E₂ E₃ : VCat V)
-    (Gf : VFunctor E₂ E₁) (Gg : VFunctor E₃ E₂) (Ggf : VFunctor E₃ E₁)
-    (hG : Ggf = VFunctor.comp Gf Gg)
-    (x : E₁.Ob) (y : E₂.Ob) (z : E₃.Ob) :
-    HEq (grothComp E₁ E₂ E₃ Gf Gg Ggf hG x y z)
-      (V.comp (E₁.comp x (Gf.obj y) (Gf.obj (Gg.obj z)))
-        (V.tensorHom (Gf.map y (Gg.obj z)) (V.id (E₁.hom x (Gf.obj y))))) := by
-  subst hG; rfl
-
-def grothCartIso {V : VBase} {D : VCat V} (E : VCat V) (G : VFunctor E E) (hG : G = VFunctor.id E)
-    (H : VFunctor D E) (x : E.Ob) (y : D.Ob) :
-    VIso V (E.hom x (G.obj (H.obj y))) (E.hom x (H.obj y)) := by
-  subst hG
-  exact ⟨V.id (E.hom x (H.obj y)), V.id (E.hom x (H.obj y)), V.id_comp _, V.id_comp _⟩
-
-lemma grothCartIso_hom_heq {V : VBase} {D : VCat V} (E : VCat V) (G : VFunctor E E)
-    (hG : G = VFunctor.id E) (H : VFunctor D E) (x : E.Ob) (y : D.Ob) :
-    HEq (grothCartIso E G hG H x y).hom (V.id (E.hom x (H.obj y))) := by
-  subst hG; rfl
-
-lemma grothCartIso_inv_heq {V : VBase} {D : VCat V} (E : VCat V) (G : VFunctor E E)
-    (hG : G = VFunctor.id E) (H : VFunctor D E) (x : E.Ob) (y : D.Ob) :
-    HEq (grothCartIso E G hG H x y).inv (V.id (E.hom x (H.obj y))) := by
-  subst hG; rfl
-
-lemma groth_id_comp {V : VBase} {C : SmallCat} (F : IndexedVCat V C)
-    {a b : C.Obj} (f : C.Hom a b) (x : (F.fiber a).Ob) (y : (F.fiber b).Ob) :
-    V.comp (grothComp (F.fiber a) (F.fiber b) (F.fiber b)
-        (F.reindex f) (F.reindex (C.id b)) (F.reindex (C.comp (C.id b) f))
-        (F.reindex_comp (C.id b) f) x y y)
-      (V.tensorHom (grothId (F.fiber b) (F.reindex (C.id b)) (F.reindex_id b) y)
-        (V.id ((F.fiber a).hom x ((F.reindex f).obj y)))) =
-    Eq.ndrec
-      (motive := fun h =>
-        V.Hom (V.tensor V.unit ((F.fiber a).hom x ((F.reindex f).obj y)))
-          ((F.fiber a).hom x ((F.reindex h).obj y)))
-      (V.lunit ((F.fiber a).hom x ((F.reindex f).obj y))) (C.id_comp f).symm := by
-  have hid : (F.reindex (C.id b)).obj y = y := by rw [F.reindex_id b]; rfl
-  have hhomid : (F.fiber b).hom y ((F.reindex (C.id b)).obj y) = (F.fiber b).hom y y := by rw [hid]
-  have hf_id : (F.reindex f).obj ((F.reindex (C.id b)).obj y) = (F.reindex f).obj y := by rw [hid]
-  have hgf : (F.reindex (C.comp (C.id b) f)).obj y = (F.reindex f).obj y := by rw [C.id_comp f]
-  have hhom_gf : (F.fiber a).hom x ((F.reindex (C.comp (C.id b) f)).obj y) =
-      (F.fiber a).hom x ((F.reindex f).obj y) := by rw [hgf]
-  have hhom_f_id : (F.fiber a).hom ((F.reindex f).obj y) ((F.reindex f).obj ((F.reindex (C.id b)).obj y)) =
-      (F.fiber a).hom ((F.reindex f).obj y) ((F.reindex f).obj y) := by rw [hid]
-  have hmap_f : HEq ((F.reindex f).map y ((F.reindex (C.id b)).obj y)) ((F.reindex f).map y y) := by
-    rw [hid]
-  have hcomp_f : HEq ((F.fiber a).comp x ((F.reindex f).obj y) ((F.reindex f).obj ((F.reindex (C.id b)).obj y)))
-      ((F.fiber a).comp x ((F.reindex f).obj y) ((F.reindex f).obj y)) := by
-    rw [hid]
-  apply eq_of_heq
-  have h1 : HEq
-      (V.comp (grothComp (F.fiber a) (F.fiber b) (F.fiber b)
-          (F.reindex f) (F.reindex (C.id b)) (F.reindex (C.comp (C.id b) f))
-          (F.reindex_comp (C.id b) f) x y y)
-        (V.tensorHom (grothId (F.fiber b) (F.reindex (C.id b)) (F.reindex_id b) y)
-          (V.id ((F.fiber a).hom x ((F.reindex f).obj y)))))
-      (V.comp
-        (V.comp ((F.fiber a).comp x ((F.reindex f).obj y) ((F.reindex f).obj y))
-          (V.tensorHom ((F.reindex f).map y y) (V.id ((F.fiber a).hom x ((F.reindex f).obj y)))))
-        (V.tensorHom ((F.fiber b).id y) (V.id ((F.fiber a).hom x ((F.reindex f).obj y))))) := by
-    refine vcomp_heq rfl (by rw [hhomid]) hhom_gf ?_ ?_
-    · refine (grothComp_heq (F.fiber a) (F.fiber b) (F.fiber b)
-          (F.reindex f) (F.reindex (C.id b)) (F.reindex (C.comp (C.id b) f))
-          (F.reindex_comp (C.id b) f) x y y).trans ?_
-      exact vcomp_heq (by rw [hhomid]) (by rw [hhom_f_id]) (by rw [hf_id])
-        hcomp_f (vtensor_heq hhomid hhom_f_id rfl rfl hmap_f (HEq.refl _))
-    · exact vtensor_heq rfl hhomid rfl rfl
-        (grothId_heq (F.fiber b) (F.reindex (C.id b)) (F.reindex_id b) y)
-        (HEq.refl (V.id ((F.fiber a).hom x ((F.reindex f).obj y))))
-  have h2 :
-      V.comp
-        (V.comp ((F.fiber a).comp x ((F.reindex f).obj y) ((F.reindex f).obj y))
-          (V.tensorHom ((F.reindex f).map y y) (V.id ((F.fiber a).hom x ((F.reindex f).obj y)))))
-        (V.tensorHom ((F.fiber b).id y) (V.id ((F.fiber a).hom x ((F.reindex f).obj y)))) =
-      V.lunit ((F.fiber a).hom x ((F.reindex f).obj y)) := by
-    rw [V.comp_assoc, ← V.tensor_comp, (F.reindex f).map_id y, V.id_comp, (F.fiber a).id_comp]
-  have h3 := vhom_ndrec_heq (fun h => (F.fiber a).hom x ((F.reindex h).obj y)) (C.id_comp f).symm
-    (V.lunit ((F.fiber a).hom x ((F.reindex f).obj y)))
-  exact h1.trans ((heq_of_eq h2).trans h3.symm)
-
-lemma groth_comp_id {V : VBase} {C : SmallCat} (F : IndexedVCat V C)
-    {a b : C.Obj} (f : C.Hom a b) (x : (F.fiber a).Ob) (y : (F.fiber b).Ob) :
-    V.comp (grothComp (F.fiber a) (F.fiber a) (F.fiber b)
-        (F.reindex (C.id a)) (F.reindex f) (F.reindex (C.comp f (C.id a)))
-        (F.reindex_comp f (C.id a)) x x y)
-      (V.tensorHom (V.id ((F.fiber a).hom x ((F.reindex f).obj y)))
-        (grothId (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) x)) =
-    Eq.ndrec
-      (motive := fun h =>
-        V.Hom (V.tensor ((F.fiber a).hom x ((F.reindex f).obj y)) V.unit)
-          ((F.fiber a).hom x ((F.reindex h).obj y)))
-      (V.runit ((F.fiber a).hom x ((F.reindex f).obj y))) (C.comp_id f).symm := by
-  have hid : (F.reindex (C.id a)).obj x = x := by rw [F.reindex_id a]; rfl
-  have hidy : (F.reindex (C.id a)).obj ((F.reindex f).obj y) = (F.reindex f).obj y := by
-    rw [F.reindex_id a]; rfl
-  have hhomid : (F.fiber a).hom x ((F.reindex (C.id a)).obj x) = (F.fiber a).hom x x := by rw [hid]
-  have hhom2 : (F.fiber a).hom ((F.reindex (C.id a)).obj x) ((F.reindex (C.id a)).obj ((F.reindex f).obj y)) =
-      (F.fiber a).hom x ((F.reindex f).obj y) := by rw [hid, hidy]
-  have hhom3 : (F.fiber a).hom x ((F.reindex (C.comp f (C.id a))).obj y) =
-      (F.fiber a).hom x ((F.reindex f).obj y) := by rw [C.comp_id f]
-  have hmap : HEq ((F.reindex (C.id a)).map x ((F.reindex f).obj y))
-      (V.id ((F.fiber a).hom x ((F.reindex f).obj y))) := by
-    rw [F.reindex_id a]; rfl
-  have hcomp_a : HEq ((F.fiber a).comp x ((F.reindex (C.id a)).obj x) ((F.reindex (C.id a)).obj ((F.reindex f).obj y)))
-      ((F.fiber a).comp x x ((F.reindex f).obj y)) := by
-    rw [hid, hidy]
-  apply eq_of_heq
-  have h1 : HEq
-      (V.comp (grothComp (F.fiber a) (F.fiber a) (F.fiber b)
-          (F.reindex (C.id a)) (F.reindex f) (F.reindex (C.comp f (C.id a)))
-          (F.reindex_comp f (C.id a)) x x y)
-        (V.tensorHom (V.id ((F.fiber a).hom x ((F.reindex f).obj y)))
-          (grothId (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) x)))
-      (V.comp
-        (V.comp ((F.fiber a).comp x x ((F.reindex f).obj y))
-          (V.tensorHom (V.id ((F.fiber a).hom x ((F.reindex f).obj y))) (V.id ((F.fiber a).hom x x))))
-        (V.tensorHom (V.id ((F.fiber a).hom x ((F.reindex f).obj y))) ((F.fiber a).id x))) := by
-    refine vcomp_heq rfl (by rw [hhomid]) hhom3 ?_ ?_
-    · refine (grothComp_heq (F.fiber a) (F.fiber a) (F.fiber b)
-          (F.reindex (C.id a)) (F.reindex f) (F.reindex (C.comp f (C.id a)))
-          (F.reindex_comp f (C.id a)) x x y).trans ?_
-      exact vcomp_heq (by rw [hhomid]) (by rw [hhom2, hhomid]) (by rw [hidy])
-        hcomp_a (vtensor_heq rfl hhom2 hhomid hhomid hmap (vid_heq hhomid))
-    · exact vtensor_heq rfl rfl rfl hhomid (HEq.refl _) (grothId_heq _ _ _ x)
-  have h2 :
-      V.comp
-        (V.comp ((F.fiber a).comp x x ((F.reindex f).obj y))
-          (V.tensorHom (V.id ((F.fiber a).hom x ((F.reindex f).obj y))) (V.id ((F.fiber a).hom x x))))
-        (V.tensorHom (V.id ((F.fiber a).hom x ((F.reindex f).obj y))) ((F.fiber a).id x)) =
-      V.runit ((F.fiber a).hom x ((F.reindex f).obj y)) := by
-    rw [V.tensor_id, V.comp_id, (F.fiber a).comp_id]
-  have h3 := vhom_ndrec_heq (fun h => (F.fiber a).hom x ((F.reindex h).obj y)) (C.comp_id f).symm
-    (V.runit ((F.fiber a).hom x ((F.reindex f).obj y)))
-  exact h1.trans ((heq_of_eq h2).trans h3.symm)
-
-lemma groth_comp_assoc {V : VBase} {C : SmallCat} (F : IndexedVCat V C)
-    {a b c d : C.Obj} (h : C.Hom c d) (g : C.Hom b c) (f : C.Hom a b)
-    (w : (F.fiber a).Ob) (x : (F.fiber b).Ob) (y : (F.fiber c).Ob) (z : (F.fiber d).Ob) :
-    V.comp
-      (V.comp
-        (grothComp (F.fiber a) (F.fiber c) (F.fiber d)
-          (F.reindex (C.comp g f)) (F.reindex h) (F.reindex (C.comp h (C.comp g f)))
-          (F.reindex_comp h (C.comp g f)) w y z)
-        (V.tensorHom (V.id ((F.fiber c).hom y ((F.reindex h).obj z)))
-          (grothComp (F.fiber a) (F.fiber b) (F.fiber c)
-            (F.reindex f) (F.reindex g) (F.reindex (C.comp g f))
-            (F.reindex_comp g f) w x y)))
-      (V.assoc ((F.fiber c).hom y ((F.reindex h).obj z))
-        ((F.fiber b).hom x ((F.reindex g).obj y))
-        ((F.fiber a).hom w ((F.reindex f).obj x))) =
-    Eq.ndrec
-      (motive := fun k =>
-        V.Hom
-          (V.tensor (V.tensor ((F.fiber c).hom y ((F.reindex h).obj z))
-            ((F.fiber b).hom x ((F.reindex g).obj y)))
-            ((F.fiber a).hom w ((F.reindex f).obj x)))
-          ((F.fiber a).hom w ((F.reindex k).obj z)))
-      (V.comp
-        (grothComp (F.fiber a) (F.fiber b) (F.fiber d)
-          (F.reindex f) (F.reindex (C.comp h g)) (F.reindex (C.comp (C.comp h g) f))
-          (F.reindex_comp (C.comp h g) f) w x z)
-        (V.tensorHom
-          (grothComp (F.fiber b) (F.fiber c) (F.fiber d)
-            (F.reindex g) (F.reindex h) (F.reindex (C.comp h g))
-            (F.reindex_comp h g) x y z)
-          (V.id ((F.fiber a).hom w ((F.reindex f).obj x)))))
-      (C.comp_assoc h g f) := by
-  let fx := (F.reindex f).obj x
-  let gy := (F.reindex g).obj y
-  let hz := (F.reindex h).obj z
-  let fgy := (F.reindex f).obj gy
-  let ghz := (F.reindex g).obj hz
-  let fghz := (F.reindex f).obj ghz
-  have hgf : (F.reindex (C.comp g f)).obj y = fgy := by rw [F.reindex_comp]; rfl
-  have hgfz : (F.reindex (C.comp g f)).obj hz = fghz := by rw [F.reindex_comp]; rfl
-  have hhg : (F.reindex (C.comp h g)).obj z = ghz := by rw [F.reindex_comp]; rfl
-  have hhgf : (F.reindex (C.comp (C.comp h g) f)).obj z = fghz := by
-    rw [F.reindex_comp, F.reindex_comp]; rfl
-  have hh_gf : (F.reindex (C.comp h (C.comp g f))).obj z = fghz := by
-    rw [F.reindex_comp, F.reindex_comp]; rfl
-  have hmap_gf : HEq ((F.reindex (C.comp g f)).map y hz)
-      (V.comp ((F.reindex f).map gy ghz) ((F.reindex g).map y hz)) := by
-    rw [F.reindex_comp]; rfl
-  have hcomp_gf : HEq ((F.fiber a).comp w ((F.reindex (C.comp g f)).obj y) ((F.reindex (C.comp g f)).obj hz))
-      ((F.fiber a).comp w fgy fghz) := by
-    rw [hgf, hgfz]
-  have hmap_f_hg : HEq ((F.reindex f).map x ((F.reindex (C.comp h g)).obj z))
-      ((F.reindex f).map x ghz) := by
-    rw [hhg]
-  have hcomp_fhg : HEq ((F.fiber a).comp w fx ((F.reindex f).obj ((F.reindex (C.comp h g)).obj z)))
-      ((F.fiber a).comp w fx fghz) := by
-    rw [hhg]
-  apply eq_of_heq
-  have hL1 : HEq
-      (V.comp
-        (V.comp
-          (grothComp (F.fiber a) (F.fiber c) (F.fiber d)
-            (F.reindex (C.comp g f)) (F.reindex h) (F.reindex (C.comp h (C.comp g f)))
-            (F.reindex_comp h (C.comp g f)) w y z)
-          (V.tensorHom (V.id ((F.fiber c).hom y hz))
-            (grothComp (F.fiber a) (F.fiber b) (F.fiber c)
-              (F.reindex f) (F.reindex g) (F.reindex (C.comp g f))
-              (F.reindex_comp g f) w x y)))
-        (V.assoc ((F.fiber c).hom y hz) ((F.fiber b).hom x gy) ((F.fiber a).hom w fx)))
-      (V.comp
-        (V.comp
-          (V.comp ((F.fiber a).comp w fgy fghz)
-            (V.tensorHom (V.comp ((F.reindex f).map gy ghz) ((F.reindex g).map y hz))
-              (V.id ((F.fiber a).hom w fgy))))
-          (V.tensorHom (V.id ((F.fiber c).hom y hz))
-            (V.comp ((F.fiber a).comp w fx fgy)
-              (V.tensorHom ((F.reindex f).map x gy) (V.id ((F.fiber a).hom w fx))))))
-        (V.assoc ((F.fiber c).hom y hz) ((F.fiber b).hom x gy) ((F.fiber a).hom w fx))) := by
-    refine vcomp_heq rfl rfl (by rw [hh_gf]) ?_ (HEq.refl _)
-    refine vcomp_heq rfl (by rw [hgf]) (by rw [hh_gf]) ?_ ?_
-    · refine (grothComp_heq _ _ _ _ _ _ _ w y z).trans ?_
-      refine vcomp_heq (by rw [hgf]) (by rw [hgf, hgfz]) (by rw [hgfz])
-        hcomp_gf (vtensor_heq rfl (by rw [hgf, hgfz]) (by rw [hgf]) (by rw [hgf])
-          hmap_gf (vid_heq (by rw [hgf])))
-    · refine vtensor_heq rfl rfl rfl (by rw [hgf]) (HEq.refl _) ?_
-      exact grothComp_heq _ _ _ _ _ _ _ w x y
-  have hEq :
-      V.comp
-        (V.comp
-          (V.comp ((F.fiber a).comp w fgy fghz)
-            (V.tensorHom (V.comp ((F.reindex f).map gy ghz) ((F.reindex g).map y hz))
-              (V.id ((F.fiber a).hom w fgy))))
-          (V.tensorHom (V.id ((F.fiber c).hom y hz))
-            (V.comp ((F.fiber a).comp w fx fgy)
-              (V.tensorHom ((F.reindex f).map x gy) (V.id ((F.fiber a).hom w fx))))))
-        (V.assoc ((F.fiber c).hom y hz) ((F.fiber b).hom x gy) ((F.fiber a).hom w fx)) =
-      V.comp
-        (V.comp ((F.fiber a).comp w fx fghz)
-          (V.tensorHom ((F.reindex f).map x ghz) (V.id ((F.fiber a).hom w fx))))
-        (V.tensorHom
-          (V.comp ((F.fiber b).comp x gy ghz)
-            (V.tensorHom ((F.reindex g).map y hz) (V.id ((F.fiber b).hom x gy))))
-          (V.id ((F.fiber a).hom w fx))) := by
-    have hA : V.comp
-        (V.tensorHom (V.comp ((F.reindex f).map gy ghz) ((F.reindex g).map y hz))
-          (V.id ((F.fiber a).hom w fgy)))
-        (V.tensorHom (V.id ((F.fiber c).hom y hz))
-          (V.comp ((F.fiber a).comp w fx fgy)
-            (V.tensorHom ((F.reindex f).map x gy) (V.id ((F.fiber a).hom w fx))))) =
-        V.comp
-          (V.tensorHom (V.id ((F.fiber a).hom fgy fghz)) ((F.fiber a).comp w fx fgy))
-          (V.tensorHom (V.comp ((F.reindex f).map gy ghz) ((F.reindex g).map y hz))
-            (V.tensorHom ((F.reindex f).map x gy) (V.id ((F.fiber a).hom w fx)))) := by
-      rw [← V.tensor_comp, ← V.tensor_comp, V.comp_id, V.id_comp, V.id_comp]
-    rw [V.comp_assoc ((F.fiber a).comp w fgy fghz), hA]
-    rw [← V.comp_assoc ((F.fiber a).comp w fgy fghz), V.comp_assoc _ _ (V.assoc _ _ _)]
-    rw [V.assoc_nat]
-    rw [← V.comp_assoc _ (V.assoc _ _ _)]
-    rw [(F.fiber a).comp_assoc]
-    rw [V.comp_assoc ((F.fiber a).comp w fx fghz)]
-    rw [← V.tensor_comp, V.comp_id]
-    have hB : V.comp ((F.fiber a).comp fx fgy fghz)
-        (V.tensorHom (V.comp ((F.reindex f).map gy ghz) ((F.reindex g).map y hz))
-          ((F.reindex f).map x gy)) =
-        V.comp ((F.reindex f).map x ghz)
-          (V.comp ((F.fiber b).comp x gy ghz)
-            (V.tensorHom ((F.reindex g).map y hz) (V.id ((F.fiber b).hom x gy)))) := by
-      calc V.comp ((F.fiber a).comp fx fgy fghz)
-            (V.tensorHom (V.comp ((F.reindex f).map gy ghz) ((F.reindex g).map y hz))
-              ((F.reindex f).map x gy))
-          = V.comp ((F.fiber a).comp fx fgy fghz)
-              (V.comp (V.tensorHom ((F.reindex f).map gy ghz) ((F.reindex f).map x gy))
-                (V.tensorHom ((F.reindex g).map y hz) (V.id ((F.fiber b).hom x gy)))) := by
-            rw [← V.tensor_comp, V.comp_id]
-        _ = V.comp (V.comp ((F.fiber a).comp fx fgy fghz)
-              (V.tensorHom ((F.reindex f).map gy ghz) ((F.reindex f).map x gy)))
-              (V.tensorHom ((F.reindex g).map y hz) (V.id ((F.fiber b).hom x gy))) := by
-            rw [← V.comp_assoc]
-        _ = V.comp (V.comp ((F.reindex f).map x ghz) ((F.fiber b).comp x gy ghz))
-              (V.tensorHom ((F.reindex g).map y hz) (V.id ((F.fiber b).hom x gy))) := by
-            rw [← (F.reindex f).map_comp x gy ghz]
-        _ = V.comp ((F.reindex f).map x ghz)
-              (V.comp ((F.fiber b).comp x gy ghz)
-                (V.tensorHom ((F.reindex g).map y hz) (V.id ((F.fiber b).hom x gy)))) := by
-            rw [V.comp_assoc]
-    rw [hB, V.comp_assoc ((F.fiber a).comp w fx fghz), ← V.tensor_comp, V.comp_id]
-  have hR1 : HEq
-      (V.comp
-        (grothComp (F.fiber a) (F.fiber b) (F.fiber d)
-          (F.reindex f) (F.reindex (C.comp h g)) (F.reindex (C.comp (C.comp h g) f))
-          (F.reindex_comp (C.comp h g) f) w x z)
-        (V.tensorHom
-          (grothComp (F.fiber b) (F.fiber c) (F.fiber d)
-            (F.reindex g) (F.reindex h) (F.reindex (C.comp h g))
-            (F.reindex_comp h g) x y z)
-          (V.id ((F.fiber a).hom w fx))))
-      (V.comp
-        (V.comp ((F.fiber a).comp w fx fghz)
-          (V.tensorHom ((F.reindex f).map x ghz) (V.id ((F.fiber a).hom w fx))))
-        (V.tensorHom
-          (V.comp ((F.fiber b).comp x gy ghz)
-            (V.tensorHom ((F.reindex g).map y hz) (V.id ((F.fiber b).hom x gy))))
-          (V.id ((F.fiber a).hom w fx)))) := by
-    refine vcomp_heq rfl (by rw [hhg]) (by rw [hhgf]) ?_ ?_
-    · refine (grothComp_heq _ _ _ _ _ _ _ w x z).trans ?_
-      exact vcomp_heq (by rw [hhg]) (by rw [hhg]) (by rw [hhg])
-        hcomp_fhg (vtensor_heq (by rw [hhg]) (by rw [hhg]) rfl rfl hmap_f_hg (HEq.refl _))
-    · apply vtensor_heq
-      · rfl
-      · rw [hhg]
-      · rfl
-      · rfl
-      · exact grothComp_heq (F.fiber b) (F.fiber c) (F.fiber d)
-          (F.reindex g) (F.reindex h) (F.reindex (C.comp h g))
-          (F.reindex_comp h g) x y z
-      · exact HEq.rfl
-  have hR2 := vhom_ndrec_heq (fun k => (F.fiber a).hom w ((F.reindex k).obj z)) (C.comp_assoc h g f)
-    (V.comp
-      (grothComp (F.fiber a) (F.fiber b) (F.fiber d)
-        (F.reindex f) (F.reindex (C.comp h g)) (F.reindex (C.comp (C.comp h g) f))
-        (F.reindex_comp (C.comp h g) f) w x z)
-      (V.tensorHom
-        (grothComp (F.fiber b) (F.fiber c) (F.fiber d)
-          (F.reindex g) (F.reindex h) (F.reindex (C.comp h g))
-          (F.reindex_comp h g) x y z)
-        (V.id ((F.fiber a).hom w fx))))
-  exact hL1.trans ((heq_of_eq hEq).trans (hR1.symm.trans hR2.symm))
-
-lemma groth_cartIso_comp {V : VBase} {C : SmallCat} (F : IndexedVCat V C)
-    {a b c : C.Obj} (g : C.Hom b c) (f : C.Hom a b)
-    (x : (F.fiber a).Ob) (y : (F.fiber b).Ob) (z : (F.fiber c).Ob) :
-    V.comp
-      (grothComp (F.fiber a) (F.fiber b) (F.fiber c)
-        (F.reindex f) (F.reindex g) (F.reindex (C.comp g f))
-        (F.reindex_comp g f) x y z)
-      (V.tensorHom
-        (grothCartIso (F.fiber b) (F.reindex (C.id b)) (F.reindex_id b) (F.reindex g) y z).hom
-        (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) x y).hom) =
-    V.comp
-      (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex (C.comp g f)) x z).hom
-      (Eq.ndrec
-        (motive := fun w =>
-          V.Hom
-            (V.tensor ((F.fiber b).hom y ((F.reindex (C.id b)).obj ((F.reindex g).obj z)))
-              ((F.fiber a).hom x ((F.reindex (C.id a)).obj ((F.reindex f).obj y))))
-            ((F.fiber a).hom x ((F.reindex (C.id a)).obj w)))
-        (V.comp
-          (Eq.ndrec
-            (motive := fun h =>
-              V.Hom
-                (V.tensor
-                  ((F.fiber a).hom ((F.reindex f).obj y)
-                    ((F.reindex (C.id a)).obj ((F.reindex f).obj ((F.reindex g).obj z))))
-                  ((F.fiber a).hom x ((F.reindex (C.id a)).obj ((F.reindex f).obj y))))
-                ((F.fiber a).hom x ((F.reindex h).obj ((F.reindex f).obj ((F.reindex g).obj z)))))
-            (grothComp (F.fiber a) (F.fiber a) (F.fiber a)
-              (F.reindex (C.id a)) (F.reindex (C.id a)) (F.reindex (C.comp (C.id a) (C.id a)))
-              (F.reindex_comp (C.id a) (C.id a)) x ((F.reindex f).obj y)
-              ((F.reindex f).obj ((F.reindex g).obj z)))
-            (C.id_comp (C.id a)))
-          (V.tensorHom
-            (V.comp
-              (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f)
-                ((F.reindex f).obj y) ((F.reindex g).obj z)).inv
-              (V.comp
-                (Eq.ndrec
-                  (motive := fun h =>
-                    V.Hom
-                      (V.tensor ((F.fiber b).hom y ((F.reindex (C.id b)).obj ((F.reindex g).obj z)))
-                        ((F.fiber a).hom ((F.reindex f).obj y) ((F.reindex f).obj y)))
-                      ((F.fiber a).hom ((F.reindex f).obj y) ((F.reindex h).obj ((F.reindex g).obj z))))
-                  (grothComp (F.fiber a) (F.fiber b) (F.fiber b)
-                    (F.reindex f) (F.reindex (C.id b)) (F.reindex (C.comp (C.id b) f))
-                    (F.reindex_comp (C.id b) f) ((F.reindex f).obj y) y ((F.reindex g).obj z))
-                  (C.id_comp f))
-                (V.comp
-                  (V.tensorHom
-                    (V.id ((F.fiber b).hom y ((F.reindex (C.id b)).obj ((F.reindex g).obj z))))
-                    (V.comp
-                      (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f)
-                        ((F.reindex f).obj y) y).hom
-                      (grothId (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) ((F.reindex f).obj y))))
-                  (V.runitInv ((F.fiber b).hom y ((F.reindex (C.id b)).obj ((F.reindex g).obj z)))))))
-            (V.id ((F.fiber a).hom x ((F.reindex (C.id a)).obj ((F.reindex f).obj y))))))
-        (by rw [F.reindex_comp]; rfl : (F.reindex (C.comp g f)).obj z = (F.reindex f).obj ((F.reindex g).obj z)).symm) := by
-  let fy := (F.reindex f).obj y
-  let gz := (F.reindex g).obj z
-  let fgz := (F.reindex f).obj gz
-  have hid_fy : (F.reindex (C.id a)).obj fy = fy := by rw [F.reindex_id a]; rfl
-  have hid_gz : (F.reindex (C.id b)).obj gz = gz := by rw [F.reindex_id b]; rfl
-  have hid_fgz : (F.reindex (C.id a)).obj fgz = fgz := by rw [F.reindex_id a]; rfl
-  have hgfz : (F.reindex (C.comp g f)).obj z = fgz := by rw [F.reindex_comp]; rfl
-  have hid_gfz : (F.reindex (C.id a)).obj ((F.reindex (C.comp g f)).obj z) = fgz := by
-    rw [hgfz, hid_fgz]
-  have hid_hom_a : (F.fiber a).hom x ((F.reindex (C.id a)).obj fy) = (F.fiber a).hom x fy := by rw [hid_fy]
-  have hid_hom_b : (F.fiber b).hom y ((F.reindex (C.id b)).obj gz) = (F.fiber b).hom y gz := by rw [hid_gz]
-  have hid_hom_aa : (F.fiber a).hom fy ((F.reindex (C.id a)).obj fy) = (F.fiber a).hom fy fy := by rw [hid_fy]
-  have hid_hom_af : (F.fiber a).hom fy ((F.reindex (C.id a)).obj fgz) = (F.fiber a).hom fy fgz := by rw [hid_fgz]
-  have hid_hom_gf : (F.fiber a).hom x ((F.reindex (C.id a)).obj ((F.reindex (C.comp g f)).obj z)) =
-      (F.fiber a).hom x fgz := by rw [hid_gfz]
-  have hid_hom_xf : (F.fiber a).hom x ((F.reindex (C.id a)).obj fgz) = (F.fiber a).hom x fgz := by rw [hid_fgz]
-  have hid_hom_ff : (F.fiber a).hom fy ((F.reindex (C.id a)).obj fgz) = (F.fiber a).hom fy fgz := by rw [hid_fgz]
-  have hmap_a : HEq ((F.reindex (C.id a)).map fy fgz) (V.id ((F.fiber a).hom fy fgz)) := by
-    rw [F.reindex_id a]; rfl
-  have hmap_f_id : HEq ((F.reindex f).map y ((F.reindex (C.id b)).obj gz)) ((F.reindex f).map y gz) := by
-    rw [hid_gz]
-  have hcomp_f_id : HEq ((F.fiber a).comp fy fy ((F.reindex f).obj ((F.reindex (C.id b)).obj gz)))
-      ((F.fiber a).comp fy fy fgz) := by
-    rw [hid_gz]
-  have hf_id_gz : (F.reindex f).obj ((F.reindex (C.id b)).obj gz) = fgz := by rw [hid_gz]
-  let target := V.comp ((F.fiber a).comp x fy fgz)
-    (V.tensorHom ((F.reindex f).map y gz) (V.id ((F.fiber a).hom x fy)))
-  apply eq_of_heq
-  have hLHS : HEq
-      (V.comp
-        (grothComp (F.fiber a) (F.fiber b) (F.fiber c)
-          (F.reindex f) (F.reindex g) (F.reindex (C.comp g f))
-          (F.reindex_comp g f) x y z)
-        (V.tensorHom
-          (grothCartIso (F.fiber b) (F.reindex (C.id b)) (F.reindex_id b) (F.reindex g) y z).hom
-          (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) x y).hom))
-      target := by
-    have hcomp1 : HEq
-        (grothComp (F.fiber a) (F.fiber b) (F.fiber c)
-          (F.reindex f) (F.reindex g) (F.reindex (C.comp g f))
-          (F.reindex_comp g f) x y z)
-        target := by
-      refine (grothComp_heq _ _ _ _ _ _ _ x y z).trans ?_
-      exact HEq.rfl
-    have htensor1 : HEq
-        (V.tensorHom
-          (grothCartIso (F.fiber b) (F.reindex (C.id b)) (F.reindex_id b) (F.reindex g) y z).hom
-          (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) x y).hom)
-        (V.id (V.tensor ((F.fiber b).hom y gz) ((F.fiber a).hom x fy))) := by
-      rw [← V.tensor_id]
-      exact vtensor_heq hid_hom_b rfl hid_hom_a rfl
-        (grothCartIso_hom_heq (F.fiber b) (F.reindex (C.id b)) (F.reindex_id b) (F.reindex g) y z)
-        (grothCartIso_hom_heq (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) x y)
-    have hc1 := vcomp_heq (by rw [hid_hom_b, hid_hom_a]) rfl (by rw [hgfz]) hcomp1 htensor1
-    refine hc1.trans ?_
-    exact heq_of_eq (V.comp_id target)
-  have hInner : HEq
-      (V.comp
-        (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) fy gz).inv
-        (V.comp
-          (Eq.ndrec
-            (motive := fun h =>
-              V.Hom (V.tensor ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz)) ((F.fiber a).hom fy fy))
-                ((F.fiber a).hom fy ((F.reindex h).obj gz)))
-            (grothComp (F.fiber a) (F.fiber b) (F.fiber b)
-              (F.reindex f) (F.reindex (C.id b)) (F.reindex (C.comp (C.id b) f))
-              (F.reindex_comp (C.id b) f) fy y gz)
-            (C.id_comp f))
-          (V.comp
-            (V.tensorHom (V.id ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz)))
-              (V.comp
-                (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) fy y).hom
-                (grothId (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) fy)))
-            (V.runitInv ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz))))))
-      ((F.reindex f).map y gz) := by
-    have hMid : HEq
-        (V.comp
-          (Eq.ndrec
-            (motive := fun h =>
-              V.Hom (V.tensor ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz)) ((F.fiber a).hom fy fy))
-                ((F.fiber a).hom fy ((F.reindex h).obj gz)))
-            (grothComp (F.fiber a) (F.fiber b) (F.fiber b)
-              (F.reindex f) (F.reindex (C.id b)) (F.reindex (C.comp (C.id b) f))
-              (F.reindex_comp (C.id b) f) fy y gz)
-            (C.id_comp f))
-          (V.comp
-            (V.tensorHom (V.id ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz)))
-              (V.comp
-                (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) fy y).hom
-                (grothId (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) fy)))
-            (V.runitInv ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz)))))
-        (V.comp
-          (V.comp ((F.fiber a).comp fy fy fgz)
-            (V.tensorHom ((F.reindex f).map y gz) (V.id ((F.fiber a).hom fy fy))))
-          (V.comp
-            (V.tensorHom (V.id ((F.fiber b).hom y gz)) ((F.fiber a).id fy))
-            (V.runitInv ((F.fiber b).hom y gz)))) := by
-      refine vcomp_heq hid_hom_b (by rw [hid_hom_b]) rfl ?_ ?_
-      · refine (vhom_ndrec_heq (fun h => (F.fiber a).hom fy ((F.reindex h).obj gz)) (C.id_comp f) _).trans ?_
-        refine (grothComp_heq _ _ _ _ _ _ _ fy y gz).trans ?_
-        exact vcomp_heq (by rw [hid_hom_b]) (by rw [hf_id_gz]) (by rw [hf_id_gz])
-          hcomp_f_id (vtensor_heq hid_hom_b (by rw [hf_id_gz]) rfl rfl hmap_f_id (HEq.refl _))
-      · refine vcomp_heq hid_hom_b (by rw [hid_hom_b]) (by rw [hid_hom_b]) ?_ (vrunitInv_heq hid_hom_b)
-        refine vtensor_heq hid_hom_b hid_hom_b rfl rfl (vid_heq hid_hom_b) ?_
-        have hid_u : HEq
-            (V.comp
-              (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) fy y).hom
-              (grothId (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) fy))
-            ((F.fiber a).id fy) := by
-          have hc := vcomp_heq rfl hid_hom_aa rfl
-            (grothCartIso_hom_heq (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) fy y)
-            (grothId_heq (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) fy)
-          refine hc.trans ?_
-          exact heq_of_eq (V.id_comp _)
-        exact hid_u
-    have hMidSimp :
-        V.comp
-          (V.comp ((F.fiber a).comp fy fy fgz)
-            (V.tensorHom ((F.reindex f).map y gz) (V.id ((F.fiber a).hom fy fy))))
-          (V.comp
-            (V.tensorHom (V.id ((F.fiber b).hom y gz)) ((F.fiber a).id fy))
-            (V.runitInv ((F.fiber b).hom y gz))) =
-        ((F.reindex f).map y gz) := by
-      calc V.comp
-            (V.comp ((F.fiber a).comp fy fy fgz)
-              (V.tensorHom ((F.reindex f).map y gz) (V.id ((F.fiber a).hom fy fy))))
-            (V.comp
-              (V.tensorHom (V.id ((F.fiber b).hom y gz)) ((F.fiber a).id fy))
-              (V.runitInv ((F.fiber b).hom y gz)))
-          = V.comp
-              (V.comp ((F.fiber a).comp fy fy fgz)
-                (V.tensorHom ((F.reindex f).map y gz) ((F.fiber a).id fy)))
-              (V.runitInv ((F.fiber b).hom y gz)) := by
-            rw [← V.comp_assoc, V.comp_assoc ((F.fiber a).comp fy fy fgz), ← V.tensor_comp,
-              V.comp_id, V.id_comp]
-        _ = V.comp
-              (V.comp ((F.fiber a).comp fy fy fgz)
-                (V.comp (V.tensorHom (V.id ((F.fiber a).hom fy fgz)) ((F.fiber a).id fy))
-                  (V.tensorHom ((F.reindex f).map y gz) (V.id V.unit))))
-              (V.runitInv ((F.fiber b).hom y gz)) := by
-            rw [← V.tensor_comp, V.id_comp, V.comp_id]
-        _ = V.comp
-              (V.comp (V.runit ((F.fiber a).hom fy fgz))
-                (V.tensorHom ((F.reindex f).map y gz) (V.id V.unit)))
-              (V.runitInv ((F.fiber b).hom y gz)) := by
-            rw [← V.comp_assoc, (F.fiber a).comp_id]
-        _ = V.comp
-              (V.comp ((F.reindex f).map y gz) (V.runit ((F.fiber b).hom y gz)))
-              (V.runitInv ((F.fiber b).hom y gz)) := by
-            rw [V.runit_nat]
-        _ = ((F.reindex f).map y gz) := by
-            rw [V.comp_assoc, V.runit_inv_hom, V.comp_id]
-    have hOuter := vcomp_heq hid_hom_b rfl hid_hom_ff
-      (grothCartIso_inv_heq (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) fy gz)
-      hMid
-    refine hOuter.trans ?_
-    rw [hMidSimp, V.id_comp]
-  have hRHS : HEq
-      (V.comp
-        (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex (C.comp g f)) x z).hom
-        (Eq.ndrec
-          (motive := fun w =>
-            V.Hom
-              (V.tensor ((F.fiber b).hom y ((F.reindex (C.id b)).obj ((F.reindex g).obj z)))
-                ((F.fiber a).hom x ((F.reindex (C.id a)).obj ((F.reindex f).obj y))))
-              ((F.fiber a).hom x ((F.reindex (C.id a)).obj w)))
-          (V.comp
-            (Eq.ndrec
-              (motive := fun h =>
-                V.Hom
-                  (V.tensor
-                    ((F.fiber a).hom ((F.reindex f).obj y)
-                      ((F.reindex (C.id a)).obj ((F.reindex f).obj ((F.reindex g).obj z))))
-                    ((F.fiber a).hom x ((F.reindex (C.id a)).obj ((F.reindex f).obj y))))
-                  ((F.fiber a).hom x ((F.reindex h).obj ((F.reindex f).obj ((F.reindex g).obj z)))))
-              (grothComp (F.fiber a) (F.fiber a) (F.fiber a)
-                (F.reindex (C.id a)) (F.reindex (C.id a)) (F.reindex (C.comp (C.id a) (C.id a)))
-                (F.reindex_comp (C.id a) (C.id a)) x ((F.reindex f).obj y)
-                ((F.reindex f).obj ((F.reindex g).obj z)))
-              (C.id_comp (C.id a)))
-            (V.tensorHom
-              (V.comp
-                (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f)
-                  ((F.reindex f).obj y) ((F.reindex g).obj z)).inv
-                (V.comp
-                  (Eq.ndrec
-                    (motive := fun h =>
-                      V.Hom
-                        (V.tensor ((F.fiber b).hom y ((F.reindex (C.id b)).obj ((F.reindex g).obj z)))
-                          ((F.fiber a).hom ((F.reindex f).obj y) ((F.reindex f).obj y)))
-                        ((F.fiber a).hom ((F.reindex f).obj y) ((F.reindex h).obj ((F.reindex g).obj z))))
-                    (grothComp (F.fiber a) (F.fiber b) (F.fiber b)
-                      (F.reindex f) (F.reindex (C.id b)) (F.reindex (C.comp (C.id b) f))
-                      (F.reindex_comp (C.id b) f) ((F.reindex f).obj y) y ((F.reindex g).obj z))
-                    (C.id_comp f))
-                  (V.comp
-                    (V.tensorHom
-                      (V.id ((F.fiber b).hom y ((F.reindex (C.id b)).obj ((F.reindex g).obj z))))
-                      (V.comp
-                        (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f)
-                          ((F.reindex f).obj y) y).hom
-                        (grothId (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) ((F.reindex f).obj y))))
-                    (V.runitInv ((F.fiber b).hom y ((F.reindex (C.id b)).obj ((F.reindex g).obj z)))))))
-              (V.id ((F.fiber a).hom x ((F.reindex (C.id a)).obj ((F.reindex f).obj y))))))
-          (by rw [F.reindex_comp]; rfl : (F.reindex (C.comp g f)).obj z = (F.reindex f).obj ((F.reindex g).obj z)).symm))
-      target := by
-    have hCompA : HEq
-        (Eq.ndrec
-          (motive := fun h =>
-            V.Hom
-              (V.tensor
-                ((F.fiber a).hom fy ((F.reindex (C.id a)).obj fgz))
-                ((F.fiber a).hom x ((F.reindex (C.id a)).obj fy)))
-              ((F.fiber a).hom x ((F.reindex h).obj fgz)))
-          (grothComp (F.fiber a) (F.fiber a) (F.fiber a)
-            (F.reindex (C.id a)) (F.reindex (C.id a)) (F.reindex (C.comp (C.id a) (C.id a)))
-            (F.reindex_comp (C.id a) (C.id a)) x fy fgz)
-          (C.id_comp (C.id a)))
-        ((F.fiber a).comp x fy fgz) := by
-      refine (vhom_ndrec_heq (fun h => (F.fiber a).hom x ((F.reindex h).obj fgz)) (C.id_comp (C.id a)) _).trans ?_
-      refine (grothComp_heq _ _ _ _ _ _ _ x fy fgz).trans ?_
-      have hmap_a2 : HEq
-          ((F.reindex (C.id a)).map fy ((F.reindex (C.id a)).obj fgz))
-          (V.id ((F.fiber a).hom fy fgz)) := by
-        have aux : ∀ (u : (F.fiber a).Ob), u = fgz →
-            HEq ((F.reindex (C.id a)).map fy u) (V.id ((F.fiber a).hom fy fgz)) := by
-          intro u hu; rw [hu]; exact hmap_a
-        exact aux ((F.reindex (C.id a)).obj fgz) hid_fgz
-      have hcomp_id_a : HEq
-          ((F.fiber a).comp x ((F.reindex (C.id a)).obj fy) ((F.reindex (C.id a)).obj ((F.reindex (C.id a)).obj fgz)))
-          ((F.fiber a).comp x fy fgz) := by
-        rw [hid_fy, hid_fgz, hid_fgz]
-      have hten_id_a : HEq
-          (V.tensorHom ((F.reindex (C.id a)).map fy ((F.reindex (C.id a)).obj fgz))
-            (V.id ((F.fiber a).hom x ((F.reindex (C.id a)).obj fy))))
-          (V.tensorHom (V.id ((F.fiber a).hom fy fgz)) (V.id ((F.fiber a).hom x fy))) := by
-        apply vtensor_heq
-        · rw [hid_fgz]
-        · rw [hid_fy, hid_fgz, hid_fgz]
-        · exact hid_hom_a
-        · exact hid_hom_a
-        · exact hmap_a2
-        · exact vid_heq hid_hom_a
-      have hc2 : HEq
-          (V.comp
-            ((F.fiber a).comp x ((F.reindex (C.id a)).obj fy) ((F.reindex (C.id a)).obj ((F.reindex (C.id a)).obj fgz)))
-            (V.tensorHom ((F.reindex (C.id a)).map fy ((F.reindex (C.id a)).obj fgz))
-              (V.id ((F.fiber a).hom x ((F.reindex (C.id a)).obj fy)))))
-          (V.comp
-            ((F.fiber a).comp x fy fgz)
-            (V.tensorHom (V.id ((F.fiber a).hom fy fgz)) (V.id ((F.fiber a).hom x fy)))) := by
-        apply vcomp_heq
-        · rw [hid_fgz, hid_hom_a]
-        · rw [hid_fy, hid_fgz, hid_fgz]
-        · rw [hid_fgz, hid_fgz]
-        · exact hcomp_id_a
-        · exact hten_id_a
-      refine hc2.trans ?_
-      rw [V.tensor_id, V.comp_id]
-    have hBody : HEq
-        (Eq.ndrec
-          (motive := fun w =>
-            V.Hom
-              (V.tensor ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz))
-                ((F.fiber a).hom x ((F.reindex (C.id a)).obj fy)))
-              ((F.fiber a).hom x ((F.reindex (C.id a)).obj w)))
-          (V.comp
-            (Eq.ndrec
-              (motive := fun h =>
-                V.Hom
-                  (V.tensor
-                    ((F.fiber a).hom fy ((F.reindex (C.id a)).obj fgz))
-                    ((F.fiber a).hom x ((F.reindex (C.id a)).obj fy)))
-                  ((F.fiber a).hom x ((F.reindex h).obj fgz)))
-              (grothComp (F.fiber a) (F.fiber a) (F.fiber a)
-                (F.reindex (C.id a)) (F.reindex (C.id a)) (F.reindex (C.comp (C.id a) (C.id a)))
-                (F.reindex_comp (C.id a) (C.id a)) x fy fgz)
-              (C.id_comp (C.id a)))
-            (V.tensorHom
-              (V.comp
-                (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) fy gz).inv
-                (V.comp
-                  (Eq.ndrec
-                    (motive := fun h =>
-                      V.Hom
-                        (V.tensor ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz))
-                          ((F.fiber a).hom fy fy))
-                        ((F.fiber a).hom fy ((F.reindex h).obj gz)))
-                    (grothComp (F.fiber a) (F.fiber b) (F.fiber b)
-                      (F.reindex f) (F.reindex (C.id b)) (F.reindex (C.comp (C.id b) f))
-                      (F.reindex_comp (C.id b) f) fy y gz)
-                    (C.id_comp f))
-                  (V.comp
-                    (V.tensorHom
-                      (V.id ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz)))
-                      (V.comp
-                        (grothCartIso (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex f) fy y).hom
-                        (grothId (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) fy)))
-                    (V.runitInv ((F.fiber b).hom y ((F.reindex (C.id b)).obj gz))))))
-              (V.id ((F.fiber a).hom x ((F.reindex (C.id a)).obj fy)))))
-          (by rw [F.reindex_comp]; rfl : (F.reindex (C.comp g f)).obj z = fgz).symm)
-        target := by
-      refine (vhom_ndrec_heq (fun w => (F.fiber a).hom x ((F.reindex (C.id a)).obj w))
-        (by rw [F.reindex_comp]; rfl : (F.reindex (C.comp g f)).obj z = fgz).symm _).trans ?_
-      exact vcomp_heq (by rw [hid_hom_b, hid_hom_a]) (by rw [hid_hom_af, hid_hom_a]) hid_hom_xf
-        hCompA (vtensor_heq hid_hom_b hid_hom_af hid_hom_a hid_hom_a hInner (vid_heq hid_hom_a))
-    have hOuter := vcomp_heq (by rw [hid_hom_b, hid_hom_a]) hid_hom_gf
-      (congrArg (fun u => (F.fiber a).hom x u) hgfz)
-      ((grothCartIso_hom_heq (F.fiber a) (F.reindex (C.id a)) (F.reindex_id a) (F.reindex (C.comp g f)) x z).trans
-        (vid_heq (congrArg (fun u => (F.fiber a).hom x u) hgfz)))
-      hBody
-    refine hOuter.trans ?_
-    rw [V.id_comp]
-  exact hLHS.trans hRHS.symm
-
-def grothV {V : VBase} (C : SmallCat) (F : IndexedVCat V C) : GradedVFibration V C where
-  FiberOb c := (F.fiber c).Ob
-  hom f x y := (F.fiber _).hom x ((F.reindex f).obj y)
-  id c x := grothId (F.fiber c) (F.reindex (C.id c)) (F.reindex_id c) x
-  comp g f x y z :=
-    grothComp (F.fiber _) (F.fiber _) (F.fiber _)
-      (F.reindex f) (F.reindex g) (F.reindex (C.comp g f)) (F.reindex_comp g f) x y z
-  id_comp f x y := groth_id_comp F f x y
-  comp_id f x y := groth_comp_id F f x y
-  comp_assoc h g f w x y z := groth_comp_assoc F h g f w x y z
-  pb f y := (F.reindex f).obj y
-  pb_id c x := by rw [F.reindex_id]; rfl
-  pb_comp g f z := by rw [F.reindex_comp]; rfl
-  cartIso f x y := grothCartIso (F.fiber _) (F.reindex (C.id _)) (F.reindex_id _) (F.reindex f) x y
-  cartIso_id c x y := by
-    apply eq_of_heq
-    refine (grothCartIso_hom_heq (F.fiber c) (F.reindex (C.id c)) (F.reindex_id c)
-      (F.reindex (C.id c)) x y).trans ?_
-    have h1 := vhom_ndrec_dom_heq (fun z => (F.fiber c).hom x ((F.reindex (C.id c)).obj z))
-      (by rw [F.reindex_id c]; rfl : (F.reindex (C.id c)).obj y = y).symm
-      (V.id ((F.fiber c).hom x ((F.reindex (C.id c)).obj y)))
-    exact h1.symm
-  cartIso_comp g f x y z := groth_cartIso_comp F g f x y z
-
-def unGrothFiber {V : VBase} {C : SmallCat} (E : GradedVFibration V C) (c : C.Obj) : VCat V where
-  Ob := E.FiberOb c
-  hom x y := E.hom (C.id c) x y
-  id x := E.id c x
-  comp x y z :=
-    Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id c) y z) (E.hom (C.id c) x y)) (E.hom h x z))
-      (E.comp (C.id c) (C.id c) x y z) (C.id_comp (C.id c))
-  id_comp x y := by
-    apply eq_of_heq
-    have h1 : HEq
-        (V.comp
-          (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id c) y y) (E.hom (C.id c) x y)) (E.hom h x y))
-            (E.comp (C.id c) (C.id c) x y y) (C.id_comp (C.id c)))
-          (V.tensorHom (E.id c y) (V.id (E.hom (C.id c) x y))))
-        (V.comp (E.comp (C.id c) (C.id c) x y y)
-          (V.tensorHom (E.id c y) (V.id (E.hom (C.id c) x y)))) :=
-      vcomp_heq rfl rfl (by rw [C.id_comp (C.id c)])
-        (vhom_ndrec_heq (fun h => E.hom h x y) (C.id_comp (C.id c)) (E.comp (C.id c) (C.id c) x y y))
-        (HEq.refl (V.tensorHom (E.id c y) (V.id (E.hom (C.id c) x y))))
-    have h2 := E.id_comp (C.id c) x y
-    have h3 := vhom_ndrec_heq (fun h => E.hom h x y) (C.id_comp (C.id c)).symm (V.lunit (E.hom (C.id c) x y))
-    exact h1.trans ((heq_of_eq h2).trans h3)
-  comp_id x y := by
-    apply eq_of_heq
-    have h1 : HEq
-        (V.comp
-          (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id c) x y) (E.hom (C.id c) x x)) (E.hom h x y))
-            (E.comp (C.id c) (C.id c) x x y) (C.id_comp (C.id c)))
-          (V.tensorHom (V.id (E.hom (C.id c) x y)) (E.id c x)))
-        (V.comp (E.comp (C.id c) (C.id c) x x y)
-          (V.tensorHom (V.id (E.hom (C.id c) x y)) (E.id c x))) :=
-      vcomp_heq rfl rfl (by rw [C.id_comp (C.id c)])
-        (vhom_ndrec_heq (fun h => E.hom h x y) (C.id_comp (C.id c)) (E.comp (C.id c) (C.id c) x x y))
-        (HEq.refl (V.tensorHom (V.id (E.hom (C.id c) x y)) (E.id c x)))
-    have h2 := E.comp_id (C.id c) x y
-    have h3 := vhom_ndrec_heq (fun h => E.hom h x y) (C.id_comp (C.id c)).symm (V.runit (E.hom (C.id c) x y))
-    exact h1.trans ((heq_of_eq h2).trans h3)
-  comp_assoc w x y z := by
-    apply eq_of_heq
-    have hk : C.comp (C.id c) (C.id c) = C.id c := C.id_comp (C.id c)
-    have hec1 : HEq (E.comp (C.id c) (C.id c) w y z) (E.comp (C.id c) (C.comp (C.id c) (C.id c)) w y z) := by
-      have aux : ∀ (h : C.Hom c c), C.id c = h →
-          HEq (E.comp (C.id c) (C.id c) w y z) (E.comp (C.id c) h w y z) := by
-        intro h hh; cases hh; exact HEq.rfl
-      exact aux (C.comp (C.id c) (C.id c)) hk.symm
-    have hec2 : HEq (E.comp (C.id c) (C.id c) w x z) (E.comp (C.comp (C.id c) (C.id c)) (C.id c) w x z) := by
-      have aux : ∀ (h : C.Hom c c), C.id c = h →
-          HEq (E.comp (C.id c) (C.id c) w x z) (E.comp h (C.id c) w x z) := by
-        intro h hh; cases hh; exact HEq.rfl
-      exact aux (C.comp (C.id c) (C.id c)) hk.symm
-    have hL : HEq
-        (V.comp
-          (V.comp
-            (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id c) y z) (E.hom (C.id c) w y)) (E.hom h w z))
-              (E.comp (C.id c) (C.id c) w y z) hk)
-            (V.tensorHom (V.id (E.hom (C.id c) y z))
-              (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id c) x y) (E.hom (C.id c) w x)) (E.hom h w y))
-                (E.comp (C.id c) (C.id c) w x y) hk)))
-          (V.assoc (E.hom (C.id c) y z) (E.hom (C.id c) x y) (E.hom (C.id c) w x)))
-        (V.comp
-          (V.comp (E.comp (C.id c) (C.comp (C.id c) (C.id c)) w y z)
-            (V.tensorHom (V.id (E.hom (C.id c) y z)) (E.comp (C.id c) (C.id c) w x y)))
-          (V.assoc (E.hom (C.id c) y z) (E.hom (C.id c) x y) (E.hom (C.id c) w x))) := by
-      refine vcomp_heq rfl rfl (by rw [hk, hk]) ?_ (HEq.refl _)
-      refine vcomp_heq rfl (by rw [hk]) (by rw [hk, hk]) ?_ ?_
-      · exact (vhom_ndrec_heq (fun h => E.hom h w z) hk (E.comp (C.id c) (C.id c) w y z)).trans hec1
-      · exact vtensor_heq rfl rfl rfl (by rw [hk]) (HEq.refl _)
-          (vhom_ndrec_heq (fun h => E.hom h w y) hk (E.comp (C.id c) (C.id c) w x y))
-    have hR : HEq
-        (V.comp
-          (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id c) x z) (E.hom (C.id c) w x)) (E.hom h w z))
-            (E.comp (C.id c) (C.id c) w x z) hk)
-          (V.tensorHom
-            (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id c) y z) (E.hom (C.id c) x y)) (E.hom h x z))
-              (E.comp (C.id c) (C.id c) x y z) hk)
-            (V.id (E.hom (C.id c) w x))))
-        (V.comp (E.comp (C.comp (C.id c) (C.id c)) (C.id c) w x z)
-          (V.tensorHom (E.comp (C.id c) (C.id c) x y z) (V.id (E.hom (C.id c) w x)))) := by
-      refine vcomp_heq rfl (by rw [hk]) (by rw [hk, hk]) ?_ ?_
-      · exact (vhom_ndrec_heq (fun h => E.hom h w z) hk (E.comp (C.id c) (C.id c) w x z)).trans hec2
-      · apply vtensor_heq
-        · rfl
-        · rw [hk]
-        · rfl
-        · rfl
-        · exact vhom_ndrec_heq (fun h => E.hom h x z) hk (E.comp (C.id c) (C.id c) x y z)
-        · exact HEq.rfl
-    have hE := E.comp_assoc (C.id c) (C.id c) (C.id c) w x y z
-    have hN := vhom_ndrec_heq (fun k => E.hom k w z) (C.comp_assoc (C.id c) (C.id c) (C.id c))
-      (V.comp (E.comp (C.comp (C.id c) (C.id c)) (C.id c) w x z)
-        (V.tensorHom (E.comp (C.id c) (C.id c) x y z) (V.id (E.hom (C.id c) w x))))
-    exact hL.trans ((heq_of_eq hE).trans (hN.trans hR.symm))
-
-def pbUnit {V : VBase} {C : SmallCat} (E : GradedVFibration V C)
-    {c d : C.Obj} (f : C.Hom c d) (x : E.FiberOb d) :
-    V.Hom V.unit (E.hom f (E.pb f x) x) :=
-  V.comp (E.cartIso f (E.pb f x) x).hom (E.id c (E.pb f x))
-
-def pbHom {V : VBase} {C : SmallCat} (E : GradedVFibration V C)
-    {c d : C.Obj} (f : C.Hom c d) (x y : E.FiberOb d) :
-    V.Hom (E.hom (C.id d) x y) (E.hom (C.id c) (E.pb f x) (E.pb f y)) :=
-  V.comp (E.cartIso f (E.pb f x) y).inv
-    (V.comp
-      (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) x y) (E.hom f (E.pb f x) x))
-          (E.hom h (E.pb f x) y))
-        (E.comp (C.id d) f (E.pb f x) x y) (C.id_comp f))
-      (V.comp
-        (V.tensorHom (V.id (E.hom (C.id d) x y)) (pbUnit E f x))
-        (V.runitInv (E.hom (C.id d) x y))))
-
-lemma pbHom_id {V : VBase} {C : SmallCat} (E : GradedVFibration V C)
-    {c d : C.Obj} (f : C.Hom c d) (x : E.FiberOb d) :
-    V.comp (pbHom E f x x) (E.id d x) = E.id c (E.pb f x) := by
-  apply viso_cancel_left (E.cartIso f (E.pb f x) x)
-  unfold pbHom
-  rw [← V.comp_assoc (E.cartIso f (E.pb f x) x).hom,
-    ← V.comp_assoc (E.cartIso f (E.pb f x) x).hom,
-    (E.cartIso f (E.pb f x) x).hom_inv, V.id_comp]
-  apply eq_of_heq
-  have h1 : HEq
-      (V.comp
-        (V.comp
-          (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) x x) (E.hom f (E.pb f x) x))
-              (E.hom h (E.pb f x) x))
-            (E.comp (C.id d) f (E.pb f x) x x) (C.id_comp f))
-          (V.comp (V.tensorHom (V.id (E.hom (C.id d) x x)) (pbUnit E f x)) (V.runitInv (E.hom (C.id d) x x))))
-        (E.id d x))
-      (V.comp
-        (V.comp (E.comp (C.id d) f (E.pb f x) x x)
-          (V.tensorHom (V.id (E.hom (C.id d) x x)) (pbUnit E f x)))
-        (V.comp (V.runitInv (E.hom (C.id d) x x)) (E.id d x))) := by
-    rw [V.comp_assoc _ _ (E.id d x), V.comp_assoc (V.tensorHom (V.id _) _), ← V.comp_assoc]
-    refine vcomp_heq rfl rfl ?_
-      (vcomp_heq rfl rfl ?_
-        (vhom_ndrec_heq (fun h => E.hom h (E.pb f x) x) (C.id_comp f) (E.comp (C.id d) f (E.pb f x) x x))
-        (HEq.refl _))
-      (HEq.refl _) <;> rw [C.id_comp f]
-  have h2 :
-      V.comp
-        (V.comp (E.comp (C.id d) f (E.pb f x) x x)
-          (V.tensorHom (V.id (E.hom (C.id d) x x)) (pbUnit E f x)))
-        (V.comp (V.runitInv (E.hom (C.id d) x x)) (E.id d x)) =
-      Eq.ndrec (motive := fun h => V.Hom V.unit (E.hom h (E.pb f x) x))
-        (pbUnit E f x) (C.id_comp f).symm := by
-    rw [runitInv_nat, V.comp_assoc (E.comp (C.id d) f (E.pb f x) x x),
-      ← V.comp_assoc (V.tensorHom _ (pbUnit E f x)), ← V.tensor_comp, V.id_comp, V.comp_id]
-    have hsplit : V.tensorHom (E.id d x) (pbUnit E f x) =
-        V.comp (V.tensorHom (E.id d x) (V.id (E.hom f (E.pb f x) x)))
-          (V.tensorHom (V.id V.unit) (pbUnit E f x)) := by
-      rw [← V.tensor_comp, V.comp_id, V.id_comp]
-    rw [hsplit, V.comp_assoc (V.tensorHom (E.id d x) (V.id (E.hom f (E.pb f x) x))),
-      ← V.comp_assoc (E.comp (C.id d) f (E.pb f x) x x), E.id_comp f (E.pb f x) x]
-    have hnd : V.comp
-        (Eq.ndrec (motive := fun h => V.Hom (V.tensor V.unit (E.hom f (E.pb f x) x)) (E.hom h (E.pb f x) x))
-          (V.lunit (E.hom f (E.pb f x) x)) (C.id_comp f).symm)
-        (V.comp (V.tensorHom (V.id V.unit) (pbUnit E f x)) (V.runitInv V.unit)) =
-        Eq.ndrec (motive := fun h => V.Hom V.unit (E.hom h (E.pb f x) x))
-          (V.comp (V.lunit (E.hom f (E.pb f x) x))
-            (V.comp (V.tensorHom (V.id V.unit) (pbUnit E f x)) (V.runitInv V.unit)))
-          (C.id_comp f).symm := by
-      apply eq_of_heq
-      refine (vcomp_heq rfl rfl ?_
-        (vhom_ndrec_heq (fun h => E.hom h (E.pb f x) x) (C.id_comp f).symm (V.lunit (E.hom f (E.pb f x) x)))
-        (HEq.refl _)).trans ?_
-      · rw [C.id_comp f]
-      · exact (vhom_ndrec_heq (fun h => E.hom h (E.pb f x) x) (C.id_comp f).symm _).symm
-    rw [hnd, ← V.comp_assoc (V.lunit _), ← V.lunit_nat, V.comp_assoc (pbUnit E f x),
-      V.lunit_unit, V.runit_inv_hom, V.comp_id]
-  exact h1.trans ((heq_of_eq h2).trans
-    (vhom_ndrec_heq (fun h => E.hom h (E.pb f x) x) (C.id_comp f).symm (pbUnit E f x)))
-
-lemma pbHom_comp {V : VBase} {C : SmallCat} (E : GradedVFibration V C)
-    {c d : C.Obj} (f : C.Hom c d) (x y z : E.FiberOb d) :
-    V.comp (pbHom E f x z) ((unGrothFiber E d).comp x y z) =
-      V.comp ((unGrothFiber E c).comp (E.pb f x) (E.pb f y) (E.pb f z))
-        (V.tensorHom (pbHom E f y z) (pbHom E f x y)) := by
-  apply viso_cancel_left (E.cartIso f (E.pb f x) z)
-  have hLHS : HEq
-      (V.comp (E.cartIso f (E.pb f x) z).hom (V.comp (pbHom E f x z) ((unGrothFiber E d).comp x y z)))
-      (V.comp (E.comp (C.id d) f (E.pb f x) y z)
-        (V.tensorHom (V.id (E.hom (C.id d) y z))
-          (V.comp (E.cartIso f (E.pb f x) y).hom (pbHom E f x y)))) := by
-    unfold pbHom unGrothFiber
-    dsimp only
-    rw [← V.comp_assoc (E.cartIso f (E.pb f x) z).hom,
-      ← V.comp_assoc (E.cartIso f (E.pb f x) z).hom,
-      (E.cartIso f (E.pb f x) z).hom_inv, V.id_comp]
-    rw [← V.comp_assoc (E.cartIso f (E.pb f x) y).hom, (E.cartIso f (E.pb f x) y).hom_inv, V.id_comp]
-    have hL1 : HEq
-        (V.comp
-          (V.comp
-            (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) x z) (E.hom f (E.pb f x) x))
-                (E.hom h (E.pb f x) z))
-              (E.comp (C.id d) f (E.pb f x) x z) (C.id_comp f))
-            (V.comp (V.tensorHom (V.id (E.hom (C.id d) x z)) (pbUnit E f x))
-              (V.runitInv (E.hom (C.id d) x z))))
-          (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y)) (E.hom h x z))
-            (E.comp (C.id d) (C.id d) x y z) (C.id_comp (C.id d))))
-        (V.comp
-          (V.comp (E.comp (C.id d) (C.comp (C.id d) f) (E.pb f x) y z)
-            (V.tensorHom (V.id (E.hom (C.id d) y z)) (E.comp (C.id d) f (E.pb f x) x y)))
-          (V.comp (V.assoc (E.hom (C.id d) y z) (E.hom (C.id d) x y) (E.hom f (E.pb f x) x))
-            (V.comp (V.tensorHom (V.id (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y))) (pbUnit E f x))
-              (V.runitInv (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y)))))) := by
-      have hid := C.id_comp (C.id d)
-      have hidf := C.id_comp f
-      have h0 : HEq
-          (V.comp
-            (V.comp
-              (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) x z) (E.hom f (E.pb f x) x))
-                  (E.hom h (E.pb f x) z))
-                (E.comp (C.id d) f (E.pb f x) x z) hidf)
-              (V.comp (V.tensorHom (V.id (E.hom (C.id d) x z)) (pbUnit E f x))
-                (V.runitInv (E.hom (C.id d) x z))))
-            (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y)) (E.hom h x z))
-              (E.comp (C.id d) (C.id d) x y z) hid))
-          (V.comp
-            (V.comp (E.comp (C.comp (C.id d) (C.id d)) f (E.pb f x) x z)
-              (V.tensorHom (E.comp (C.id d) (C.id d) x y z) (V.id (E.hom f (E.pb f x) x))))
-            (V.comp (V.tensorHom (V.id (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y))) (pbUnit E f x))
-              (V.runitInv (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y))))) := by
-        have h1a : HEq
-            (V.comp
-              (V.comp
-                (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) x z) (E.hom f (E.pb f x) x))
-                    (E.hom h (E.pb f x) z))
-                  (E.comp (C.id d) f (E.pb f x) x z) hidf)
-                (V.comp (V.tensorHom (V.id (E.hom (C.id d) x z)) (pbUnit E f x))
-                  (V.runitInv (E.hom (C.id d) x z))))
-              (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y)) (E.hom h x z))
-                (E.comp (C.id d) (C.id d) x y z) hid))
-            (V.comp
-              (V.comp (E.comp (C.comp (C.id d) (C.id d)) f (E.pb f x) x z)
-                (V.comp (V.tensorHom (V.id (E.hom (C.comp (C.id d) (C.id d)) x z)) (pbUnit E f x))
-                  (V.runitInv (E.hom (C.comp (C.id d) (C.id d)) x z))))
-              (E.comp (C.id d) (C.id d) x y z)) := by
-          have hs1 : HEq
-              (V.comp
-                (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) x z) (E.hom f (E.pb f x) x))
-                    (E.hom h (E.pb f x) z))
-                  (E.comp (C.id d) f (E.pb f x) x z) hidf)
-                (V.comp (V.tensorHom (V.id (E.hom (C.id d) x z)) (pbUnit E f x))
-                  (V.runitInv (E.hom (C.id d) x z))))
-              (V.comp (E.comp (C.id d) f (E.pb f x) x z)
-                (V.comp (V.tensorHom (V.id (E.hom (C.id d) x z)) (pbUnit E f x))
-                  (V.runitInv (E.hom (C.id d) x z)))) :=
-            vcomp_heq rfl rfl (by rw [hidf])
-              (vhom_ndrec_heq (fun h => E.hom h (E.pb f x) z) hidf (E.comp (C.id d) f (E.pb f x) x z))
-              (HEq.refl _)
-          have hs2 : HEq
-              (V.comp
-                (V.comp (E.comp (C.id d) f (E.pb f x) x z)
-                  (V.comp (V.tensorHom (V.id (E.hom (C.id d) x z)) (pbUnit E f x))
-                    (V.runitInv (E.hom (C.id d) x z))))
-                (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y)) (E.hom h x z))
-                  (E.comp (C.id d) (C.id d) x y z) hid))
-              (V.comp
-                (V.comp (E.comp (C.comp (C.id d) (C.id d)) f (E.pb f x) x z)
-                  (V.comp (V.tensorHom (V.id (E.hom (C.comp (C.id d) (C.id d)) x z)) (pbUnit E f x))
-                    (V.runitInv (E.hom (C.comp (C.id d) (C.id d)) x z))))
-                (E.comp (C.id d) (C.id d) x y z)) := by
-            have aux : ∀ (u1 u2 : C.Hom d d), u1 = u2 →
-                ∀ (m1 : V.Hom (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y)) (E.hom u1 x z))
-                  (m2 : V.Hom (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y)) (E.hom u2 x z)),
-                HEq m1 m2 →
-                HEq
-                  (V.comp
-                    (V.comp (E.comp u1 f (E.pb f x) x z)
-                      (V.comp (V.tensorHom (V.id (E.hom u1 x z)) (pbUnit E f x))
-                        (V.runitInv (E.hom u1 x z))))
-                    m1)
-                  (V.comp
-                    (V.comp (E.comp u2 f (E.pb f x) x z)
-                      (V.comp (V.tensorHom (V.id (E.hom u2 x z)) (pbUnit E f x))
-                        (V.runitInv (E.hom u2 x z))))
-                    m2) := by
-              intro u1 u2 hu m1 m2 hm
-              subst hu
-              cases eq_of_heq hm
-              exact HEq.rfl
-            exact aux (C.id d) (C.comp (C.id d) (C.id d)) hid.symm
-              (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y)) (E.hom h x z))
-                (E.comp (C.id d) (C.id d) x y z) hid)
-              (E.comp (C.id d) (C.id d) x y z)
-              (vhom_ndrec_heq (fun h => E.hom h x z) hid (E.comp (C.id d) (C.id d) x y z))
-          exact (vcomp_heq rfl rfl (by rw [hidf]) hs1 (HEq.refl _)).trans hs2
-        refine h1a.trans ?_
-        apply heq_of_eq
-        rw [V.comp_assoc (E.comp (C.comp (C.id d) (C.id d)) f (E.pb f x) x z)]
-        rw [V.comp_assoc (E.comp (C.comp (C.id d) (C.id d)) f (E.pb f x) x z)]
-        congr 1
-        rw [V.comp_assoc (V.tensorHom _ (pbUnit E f x))]
-        rw [runitInv_nat]
-        rw [← V.comp_assoc (V.tensorHom _ (pbUnit E f x)),
-          ← V.comp_assoc (V.tensorHom (E.comp _ _ _ _ _) _)]
-        rw [← V.tensor_comp, ← V.tensor_comp, V.id_comp, V.comp_id, V.comp_id, V.id_comp]
-      refine h0.trans ?_
-      have hEA := E.comp_assoc (C.id d) (C.id d) f (E.pb f x) x y z
-      have hEA' : HEq
-          (V.comp (E.comp (C.comp (C.id d) (C.id d)) f (E.pb f x) x z)
-            (V.tensorHom (E.comp (C.id d) (C.id d) x y z) (V.id (E.hom f (E.pb f x) x))))
-          (V.comp
-            (V.comp (E.comp (C.id d) (C.comp (C.id d) f) (E.pb f x) y z)
-              (V.tensorHom (V.id (E.hom (C.id d) y z)) (E.comp (C.id d) f (E.pb f x) x y)))
-            (V.assoc (E.hom (C.id d) y z) (E.hom (C.id d) x y) (E.hom f (E.pb f x) x))) := by
-        refine (vhom_ndrec_heq (fun k => E.hom k (E.pb f x) z)
-          (C.comp_assoc (C.id d) (C.id d) f) _).symm.trans ?_
-        exact heq_of_eq hEA.symm
-      have hc := vcomp_heq rfl rfl (by rw [C.comp_assoc (C.id d) (C.id d) f]) hEA'
-        (HEq.refl (V.comp (V.tensorHom (V.id (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y))) (pbUnit E f x))
-          (V.runitInv (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y)))))
-      refine hc.trans ?_
-      exact heq_of_eq (V.comp_assoc _ (V.assoc _ _ _) _)
-    have hL2 :
-        V.comp
-          (V.comp (E.comp (C.id d) (C.comp (C.id d) f) (E.pb f x) y z)
-            (V.tensorHom (V.id (E.hom (C.id d) y z)) (E.comp (C.id d) f (E.pb f x) x y)))
-          (V.comp (V.assoc (E.hom (C.id d) y z) (E.hom (C.id d) x y) (E.hom f (E.pb f x) x))
-            (V.comp (V.tensorHom (V.id (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y))) (pbUnit E f x))
-              (V.runitInv (V.tensor (E.hom (C.id d) y z) (E.hom (C.id d) x y))))) =
-        V.comp (E.comp (C.id d) (C.comp (C.id d) f) (E.pb f x) y z)
-          (V.tensorHom (V.id (E.hom (C.id d) y z))
-            (V.comp (E.comp (C.id d) f (E.pb f x) x y)
-              (V.comp (V.tensorHom (V.id (E.hom (C.id d) x y)) (pbUnit E f x))
-                (V.runitInv (E.hom (C.id d) x y))))) := by
-      rw [← V.comp_assoc (V.assoc _ _ _),
-        ← V.tensor_id (E.hom (C.id d) y z) (E.hom (C.id d) x y), ← V.assoc_nat]
-      rw [V.comp_assoc _ (V.assoc _ _ _), assoc_runitInv]
-      rw [V.comp_assoc (E.comp _ _ _ _ _), ← V.comp_assoc (V.tensorHom _ _), ← V.tensor_comp, V.id_comp]
-      rw [← V.tensor_comp, V.id_comp, V.comp_assoc (E.comp (C.id d) f (E.pb f x) x y)]
-    refine hL1.trans ((heq_of_eq hL2).trans ?_)
-    have hc1 : HEq (E.comp (C.id d) (C.comp (C.id d) f) (E.pb f x) y z) (E.comp (C.id d) f (E.pb f x) y z) := by
-      have aux : ∀ (h : C.Hom c d), h = f →
-          HEq (E.comp (C.id d) h (E.pb f x) y z) (E.comp (C.id d) f (E.pb f x) y z) := by
-        intro h hh; rw [hh]
-      exact aux (C.comp (C.id d) f) (C.id_comp f)
-    have hcomp_inner : HEq
-        (V.comp (E.comp (C.id d) f (E.pb f x) x y)
-          (V.comp (V.tensorHom (V.id (E.hom (C.id d) x y)) (pbUnit E f x)) (V.runitInv (E.hom (C.id d) x y))))
-        (V.comp
-          (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id d) x y) (E.hom f (E.pb f x) x))
-              (E.hom h (E.pb f x) y))
-            (E.comp (C.id d) f (E.pb f x) x y) (C.id_comp f))
-          (V.comp (V.tensorHom (V.id (E.hom (C.id d) x y)) (pbUnit E f x)) (V.runitInv (E.hom (C.id d) x y)))) :=
-      (vcomp_heq rfl rfl (by rw [C.id_comp f])
-        (vhom_ndrec_heq (fun h => E.hom h (E.pb f x) y) (C.id_comp f) (E.comp (C.id d) f (E.pb f x) x y))
-        (HEq.refl (V.comp (V.tensorHom (V.id (E.hom (C.id d) x y)) (pbUnit E f x))
-          (V.runitInv (E.hom (C.id d) x y))))).symm
-    exact vcomp_heq rfl (by rw [C.id_comp f])
-      (congrArg (fun h => E.hom h (E.pb f x) z) (C.id_comp (C.comp (C.id d) f))) hc1
-      (vtensor_heq rfl rfl rfl (by rw [C.id_comp f]) (HEq.refl (V.id (E.hom (C.id d) y z))) hcomp_inner)
-  have hCart := E.cartIso_comp (C.id d) f (E.pb f x) y z
-  have hRHS := congrArg (fun m => V.comp m (V.tensorHom (V.id (E.hom (C.id d) y (E.pb (C.id d) z))) (pbHom E f x y))) hCart
-  dsimp only at hRHS
-  apply eq_of_heq
-  have hL : HEq
-      (V.comp (E.comp (C.id d) f (E.pb f x) y z)
-        (V.tensorHom (V.id (E.hom (C.id d) y z)) (V.comp (E.cartIso f (E.pb f x) y).hom (pbHom E f x y))))
-      (V.comp (V.comp (E.comp (C.id d) f (E.pb f x) y z)
-        (V.tensorHom (E.cartIso (C.id d) y z).hom (E.cartIso f (E.pb f x) y).hom))
-        (V.tensorHom (V.id (E.hom (C.id d) y (E.pb (C.id d) z))) (pbHom E f x y))) := by
-    have hpbz : E.pb (C.id d) z = z := E.pb_id d z
-    have hci : HEq (E.cartIso (C.id d) y z).hom (V.id (E.hom (C.id d) y z)) := by
-      rw [E.cartIso_id d y z]
-      exact vhom_ndrec_dom_heq (fun w => E.hom (C.id d) y w) (E.pb_id d z).symm (V.id (E.hom (C.id d) y z))
-    have hten1 : HEq
-        (V.tensorHom (V.id (E.hom (C.id d) y z)) (V.comp (E.cartIso f (E.pb f x) y).hom (pbHom E f x y)))
-        (V.comp (V.tensorHom (E.cartIso (C.id d) y z).hom (E.cartIso f (E.pb f x) y).hom)
-          (V.tensorHom (V.id (E.hom (C.id d) y (E.pb (C.id d) z))) (pbHom E f x y))) := by
-      have ht : HEq
-          (V.tensorHom (V.comp (E.cartIso (C.id d) y z).hom (V.id (E.hom (C.id d) y (E.pb (C.id d) z))))
-            (V.comp (E.cartIso f (E.pb f x) y).hom (pbHom E f x y)))
-          (V.tensorHom (V.id (E.hom (C.id d) y z)) (V.comp (E.cartIso f (E.pb f x) y).hom (pbHom E f x y))) :=
-        vtensor_heq (by rw [hpbz]) rfl rfl rfl
-          (by rw [V.comp_id]; exact hci)
-          (HEq.refl _)
-      rw [V.tensor_comp] at ht
-      exact ht.symm
-    refine (vcomp_heq (by rw [hpbz]) rfl rfl (HEq.refl (E.comp (C.id d) f (E.pb f x) y z)) hten1).trans ?_
-    exact heq_of_eq (V.comp_assoc _ _ _).symm
-  have hR : HEq
-      (V.comp
-        (V.comp (E.cartIso (C.comp (C.id d) f) (E.pb f x) z).hom
-          (Eq.ndrec
-            (motive := fun w =>
-              V.Hom (V.tensor (E.hom (C.id d) y (E.pb (C.id d) z)) (E.hom (C.id c) (E.pb f x) (E.pb f y)))
-                (E.hom (C.id c) (E.pb f x) w))
-            (V.comp
-              (Eq.ndrec
-                (motive := fun h =>
-                  V.Hom (V.tensor (E.hom (C.id c) (E.pb f y) (E.pb f (E.pb (C.id d) z)))
-                      (E.hom (C.id c) (E.pb f x) (E.pb f y)))
-                    (E.hom h (E.pb f x) (E.pb f (E.pb (C.id d) z))))
-                (E.comp (C.id c) (C.id c) (E.pb f x) (E.pb f y) (E.pb f (E.pb (C.id d) z)))
-                (C.id_comp (C.id c)))
-              (V.tensorHom
-                (V.comp (E.cartIso f (E.pb f y) (E.pb (C.id d) z)).inv
-                  (V.comp (Eq.ndrec
-                    (motive := fun h =>
-                      V.Hom (V.tensor (E.hom (C.id d) y (E.pb (C.id d) z)) (E.hom f (E.pb f y) y))
-                        (E.hom h (E.pb f y) (E.pb (C.id d) z)))
-                    (E.comp (C.id d) f (E.pb f y) y (E.pb (C.id d) z))
-                    (C.id_comp f))
-                    (V.comp
-                      (V.tensorHom (V.id (E.hom (C.id d) y (E.pb (C.id d) z)))
-                        (V.comp (E.cartIso f (E.pb f y) y).hom (E.id c (E.pb f y))))
-                      (V.runitInv (E.hom (C.id d) y (E.pb (C.id d) z))))))
-                (V.id (E.hom (C.id c) (E.pb f x) (E.pb f y)))))
-            (E.pb_comp (C.id d) f z).symm))
-        (V.tensorHom (V.id (E.hom (C.id d) y (E.pb (C.id d) z))) (pbHom E f x y)))
-      (V.comp (E.cartIso f (E.pb f x) z).hom
-        (V.comp ((unGrothFiber E c).comp (E.pb f x) (E.pb f y) (E.pb f z))
-          (V.tensorHom (pbHom E f y z) (pbHom E f x y)))) := by
-    have hpbz : E.pb (C.id d) z = z := E.pb_id d z
-    have hfpbz : E.pb f (E.pb (C.id d) z) = E.pb f z := by rw [hpbz]
-    have hpbcf : E.pb (C.comp (C.id d) f) z = E.pb f z := by rw [C.id_comp f]
-    have hcf_hom : HEq (E.cartIso (C.comp (C.id d) f) (E.pb f x) z).hom
-        (E.cartIso f (E.pb f x) z).hom := by
-      rw [C.id_comp f]
-    have hpbHom_z : HEq
-        (V.comp (E.cartIso f (E.pb f y) (E.pb (C.id d) z)).inv
-          (V.comp (Eq.ndrec
-            (motive := fun h =>
-              V.Hom (V.tensor (E.hom (C.id d) y (E.pb (C.id d) z)) (E.hom f (E.pb f y) y))
-                (E.hom h (E.pb f y) (E.pb (C.id d) z)))
-            (E.comp (C.id d) f (E.pb f y) y (E.pb (C.id d) z))
-            (C.id_comp f))
-            (V.comp
-              (V.tensorHom (V.id (E.hom (C.id d) y (E.pb (C.id d) z)))
-                (V.comp (E.cartIso f (E.pb f y) y).hom (E.id c (E.pb f y))))
-              (V.runitInv (E.hom (C.id d) y (E.pb (C.id d) z))))))
-        (pbHom E f y z) := by
-      rw [hpbz]; rfl
-    have hcomp_c : HEq
-        (Eq.ndrec
-          (motive := fun h =>
-            V.Hom (V.tensor (E.hom (C.id c) (E.pb f y) (E.pb f (E.pb (C.id d) z)))
-                (E.hom (C.id c) (E.pb f x) (E.pb f y)))
-              (E.hom h (E.pb f x) (E.pb f (E.pb (C.id d) z))))
-          (E.comp (C.id c) (C.id c) (E.pb f x) (E.pb f y) (E.pb f (E.pb (C.id d) z)))
-          (C.id_comp (C.id c)))
-        ((unGrothFiber E c).comp (E.pb f x) (E.pb f y) (E.pb f z)) := by
-      rw [hpbz]; rfl
-    let hIn_term : V.Hom
-        (V.tensor (E.hom (C.id d) y (E.pb (C.id d) z)) (E.hom (C.id c) (E.pb f x) (E.pb f y)))
-        (E.hom (C.id c) (E.pb f x) (E.pb f (E.pb (C.id d) z))) :=
-      V.comp
-        (Eq.ndrec
-          (motive := fun h =>
-            V.Hom (V.tensor (E.hom (C.id c) (E.pb f y) (E.pb f (E.pb (C.id d) z)))
-                (E.hom (C.id c) (E.pb f x) (E.pb f y)))
-              (E.hom h (E.pb f x) (E.pb f (E.pb (C.id d) z))))
-          (E.comp (C.id c) (C.id c) (E.pb f x) (E.pb f y) (E.pb f (E.pb (C.id d) z)))
-          (C.id_comp (C.id c)))
-        (V.tensorHom
-          (V.comp (E.cartIso f (E.pb f y) (E.pb (C.id d) z)).inv
-            (V.comp (Eq.ndrec
-              (motive := fun h =>
-                V.Hom (V.tensor (E.hom (C.id d) y (E.pb (C.id d) z)) (E.hom f (E.pb f y) y))
-                  (E.hom h (E.pb f y) (E.pb (C.id d) z)))
-              (E.comp (C.id d) f (E.pb f y) y (E.pb (C.id d) z))
-              (C.id_comp f))
-              (V.comp
-                (V.tensorHom (V.id (E.hom (C.id d) y (E.pb (C.id d) z)))
-                  (V.comp (E.cartIso f (E.pb f y) y).hom (E.id c (E.pb f y))))
-                (V.runitInv (E.hom (C.id d) y (E.pb (C.id d) z))))))
-          (V.id (E.hom (C.id c) (E.pb f x) (E.pb f y))))
-    have hnd := vhom_ndrec_heq (fun w => E.hom (C.id c) (E.pb f x) w)
-      (E.pb_comp (C.id d) f z).symm hIn_term
-    have hIn : HEq
-        (Eq.ndrec
-          (motive := fun w =>
-            V.Hom (V.tensor (E.hom (C.id d) y (E.pb (C.id d) z)) (E.hom (C.id c) (E.pb f x) (E.pb f y)))
-              (E.hom (C.id c) (E.pb f x) w))
-          hIn_term (E.pb_comp (C.id d) f z).symm)
-        (V.comp ((unGrothFiber E c).comp (E.pb f x) (E.pb f y) (E.pb f z))
-          (V.tensorHom (pbHom E f y z) (V.id (E.hom (C.id c) (E.pb f x) (E.pb f y))))) := by
-      refine hnd.trans ?_
-      exact vcomp_heq (by rw [hpbz]) (by rw [hfpbz]; rfl) (by rw [hfpbz]; rfl) hcomp_c
-        (vtensor_heq (by rw [hpbz]) (by rw [hfpbz]; rfl) rfl rfl hpbHom_z (HEq.refl _))
-    have hMid := vcomp_heq (by rw [hpbz]) (by rw [hpbcf]) (by rw [C.id_comp f]) hcf_hom hIn
-    have ht_rhs : HEq
-        (V.tensorHom (V.id (E.hom (C.id d) y (E.pb (C.id d) z))) (pbHom E f x y))
-        (V.tensorHom (V.id (E.hom (C.id d) y z)) (pbHom E f x y)) := by
-      apply vtensor_heq
-      · rw [hpbz]
-      · rw [hpbz]
-      · rfl
-      · rfl
-      · apply vid_heq; rw [hpbz]
-      · exact HEq.rfl
-    have hFull := vcomp_heq (by rw [hpbz]) (by rw [hpbz]) (by rw [C.id_comp f]) hMid ht_rhs
-    refine hFull.trans ?_
-    apply heq_of_eq
-    have hfin : ∀ {A1 A2 B1 B2 C1 D1 : V.Obj} (h0 : V.Hom C1 D1) (k : V.Hom (V.tensor B1 B2) C1)
-        (g1 : V.Hom A1 B1) (g2 : V.Hom A2 B2),
-        V.comp (V.comp h0 (V.comp k (V.tensorHom g1 (V.id B2)))) (V.tensorHom (V.id A1) g2) =
-        V.comp h0 (V.comp k (V.tensorHom g1 g2)) := by
-      intro A1 A2 B1 B2 C1 D1 h0 k g1 g2
-      rw [V.comp_assoc h0, V.comp_assoc k, ← V.tensor_comp, V.comp_id, V.id_comp]
-    exact hfin (E.cartIso f (E.pb f x) z).hom
-      ((unGrothFiber E c).comp (E.pb f x) (E.pb f y) (E.pb f z))
-      (pbHom E f y z) (pbHom E f x y)
-  exact hLHS.trans (hL.trans ((heq_of_eq hRHS).trans hR))
-
-def unGrothReindex {V : VBase} {C : SmallCat} (E : GradedVFibration V C)
-    {c d : C.Obj} (f : C.Hom c d) :
-    VFunctor (unGrothFiber E d) (unGrothFiber E c) where
-  obj := E.pb f
-  map := pbHom E f
-  map_id := pbHom_id E f
-  map_comp := pbHom_comp E f
-
-lemma unGroth_reindex_id {V : VBase} {C : SmallCat} (E : GradedVFibration V C) (c : C.Obj) :
-    unGrothReindex E (C.id c) = VFunctor.id (unGrothFiber E c) := by
-  apply eq_of_heq
-  refine vfunctor_heq rfl rfl _ _ (heq_of_eq (funext (E.pb_id c))) ?_
-  have hH : (fun x y => (unGrothFiber E c).hom x y) = (fun x y => (unGrothFiber E c).hom x y) := rfl
-  have hK : (fun x y => (unGrothFiber E c).hom (E.pb (C.id c) x) (E.pb (C.id c) y)) =
-      (fun x y => (unGrothFiber E c).hom x y) := by
-    funext x y; rw [E.pb_id c x, E.pb_id c y]
-  refine vhom_fun2_heq hH hK _ _ (fun x y => ?_)
-  dsimp only [unGrothFiber] at x y
-  have hpx : E.pb (C.id c) x = x := E.pb_id c x
-  have hpy : E.pb (C.id c) y = y := E.pb_id c y
-  have hc_x_hom : HEq (E.cartIso (C.id c) (E.pb (C.id c) x) x).hom (V.id (E.hom (C.id c) x x)) := by
-    have aux : ∀ (u : E.FiberOb c), u = x →
-        HEq (E.cartIso (C.id c) u x).hom (V.id (E.hom (C.id c) x x)) := by
-      intro u hu; rw [hu]
-      exact (heq_of_eq (E.cartIso_id c x x)).trans
-        (vhom_ndrec_dom_heq (fun z => E.hom (C.id c) x z) (E.pb_id c x).symm (V.id (E.hom (C.id c) x x)))
-    exact aux (E.pb (C.id c) x) hpx
-  have hc_inv : HEq (E.cartIso (C.id c) (E.pb (C.id c) x) y).inv
-      (V.id (E.hom (C.id c) x y)) := by
-    have h_hom_id : (E.cartIso (C.id c) x y).hom =
-        Eq.ndrec (motive := fun z => V.Hom (E.hom (C.id c) x z) (E.hom (C.id c) x y))
-          (V.id (E.hom (C.id c) x y)) hpy.symm :=
-      E.cartIso_id c x y
-    have hc_y : HEq (E.cartIso (C.id c) x y).hom (V.id (E.hom (C.id c) x y)) :=
-      (heq_of_eq h_hom_id).trans (vhom_ndrec_dom_heq _ hpy.symm _)
-    have h_inv_y : HEq (E.cartIso (C.id c) x y).inv (V.id (E.hom (C.id c) x y)) := by
-      have h_eq : V.comp (E.cartIso (C.id c) x y).inv (E.cartIso (C.id c) x y).hom =
-          V.id (E.hom (C.id c) x (E.pb (C.id c) y)) := (E.cartIso (C.id c) x y).inv_hom
-      have h_id_comp : HEq (V.comp (E.cartIso (C.id c) x y).inv (E.cartIso (C.id c) x y).hom)
-          (V.comp (E.cartIso (C.id c) x y).inv (V.id (E.hom (C.id c) x y))) := by
-        refine vcomp_heq ?_ rfl rfl (HEq.refl _) hc_y
-        rw [hpy]
-      have h_left : HEq (V.comp (E.cartIso (C.id c) x y).inv (V.id (E.hom (C.id c) x y)))
-          (V.id (E.hom (C.id c) x y)) := by
-        refine h_id_comp.symm.trans ?_
-        exact (heq_of_eq h_eq).trans (vid_heq (by rw [hpy]))
-      rw [V.comp_id] at h_left
-      exact h_left
-    have h_inv_iso : HEq (E.cartIso (C.id c) (E.pb (C.id c) x) y).inv (E.cartIso (C.id c) x y).inv := by
-      have aux : ∀ (u : E.FiberOb c), u = x →
-          HEq (E.cartIso (C.id c) u y).inv (E.cartIso (C.id c) x y).inv := by
-        intro u hu; subst hu; rfl
-      exact aux (E.pb (C.id c) x) hpx
-    exact h_inv_iso.trans h_inv_y
-  have hpb_u : HEq (pbUnit E (C.id c) x) (E.id c x) := by
-    unfold pbUnit
-    have heid : HEq (E.id c (E.pb (C.id c) x)) (E.id c x) := by rw [hpx]
-    have h1 := vcomp_heq rfl (by rw [hpx]) (by rw [hpx]) hc_x_hom heid
-    refine h1.trans ?_
-    rw [V.id_comp]
-  dsimp only [unGrothReindex, VFunctor.id]
-  unfold pbHom
-  have hBody : HEq
-      (V.comp
-        (Eq.ndrec (motive := fun h => V.Hom (V.tensor (E.hom (C.id c) x y) (E.hom (C.id c) (E.pb (C.id c) x) x))
-            (E.hom h (E.pb (C.id c) x) y))
-          (E.comp (C.id c) (C.id c) (E.pb (C.id c) x) x y) (C.id_comp (C.id c)))
-        (V.comp (V.tensorHom (V.id (E.hom (C.id c) x y)) (pbUnit E (C.id c) x))
-          (V.runitInv (E.hom (C.id c) x y))))
-      (V.id (E.hom (C.id c) x y)) := by
-    have hnd_comp := vhom_ndrec_heq (fun h => E.hom h (E.pb (C.id c) x) y) (C.id_comp (C.id c))
-      (E.comp (C.id c) (C.id c) (E.pb (C.id c) x) x y)
-    have h_pbx : HEq (E.comp (C.id c) (C.id c) (E.pb (C.id c) x) x y) (E.comp (C.id c) (C.id c) x x y) := by
-      rw [hpx]
-    have h_right : HEq
-        (V.comp (V.tensorHom (V.id (E.hom (C.id c) x y)) (pbUnit E (C.id c) x))
-          (V.runitInv (E.hom (C.id c) x y)))
-        (V.comp (V.tensorHom (V.id (E.hom (C.id c) x y)) (E.id c x))
-          (V.runitInv (E.hom (C.id c) x y))) :=
-      vcomp_heq rfl rfl (by rw [hpx])
-        (vtensor_heq rfl rfl rfl (by rw [hpx]) (HEq.refl (V.id (E.hom (C.id c) x y))) hpb_u)
-        (HEq.refl (V.runitInv (E.hom (C.id c) x y)))
-    have h1 := vcomp_heq rfl (by rw [hpx]) (by rw [hpx, C.id_comp (C.id c)]) (hnd_comp.trans h_pbx) h_right
-    refine h1.trans ?_
-    rw [← V.comp_assoc, E.comp_id (C.id c) x y]
-    have hnd := vhom_ndrec_heq (fun h => E.hom h x y) (C.id_comp (C.id c)).symm (V.runit (E.hom (C.id c) x y))
-    have h2 := vcomp_heq rfl rfl (by rw [C.id_comp (C.id c)]) hnd (HEq.refl (V.runitInv (E.hom (C.id c) x y)))
-    refine h2.trans ?_
-    rw [V.runit_inv_hom]
-  have hFull := vcomp_heq rfl (by rw [hpx]) (by rw [hpx, hpy]) hc_inv hBody
-  refine hFull.trans ?_
-  rw [V.id_comp]
-  exact HEq.rfl
-
-lemma unGroth_reindex_comp {V : VBase} {C : SmallCat} (E : GradedVFibration V C)
-    {a b c : C.Obj} (g : C.Hom b c) (f : C.Hom a b) :
-    unGrothReindex E (C.comp g f) = VFunctor.comp (unGrothReindex E f) (unGrothReindex E g) := by
-  apply eq_of_heq
-  refine vfunctor_heq rfl rfl _ _ (heq_of_eq (funext (E.pb_comp g f))) ?_
-  have hH : (fun x y => (unGrothFiber E c).hom x y) = (fun x y => (unGrothFiber E c).hom x y) := rfl
-  have hK : (fun x y => (unGrothFiber E a).hom (E.pb (C.comp g f) x) (E.pb (C.comp g f) y)) =
-      (fun x y => (unGrothFiber E a).hom (E.pb f (E.pb g x)) (E.pb f (E.pb g y))) := by
-    funext x y; rw [E.pb_comp g f x, E.pb_comp g f y]
-  refine vhom_fun2_heq hH hK _ _ (fun x y => ?_)
-  dsimp only [unGrothFiber] at x y
-  have hpx : E.pb (C.comp g f) x = E.pb f (E.pb g x) := E.pb_comp g f x
-  have hpy : E.pb (C.comp g f) y = E.pb f (E.pb g y) := E.pb_comp g f y
-  have hUnit : HEq (pbUnit E (C.comp g f) x)
-      (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) x)
-        (V.comp (V.tensorHom (pbUnit E g x) (pbUnit E f (E.pb g x))) (V.runitInv V.unit))) := by
-    have hC := E.cartIso_comp g f (E.pb f (E.pb g x)) (E.pb g x) x
-    have hC' := congrArg
-      (fun m => V.comp m (V.comp (V.tensorHom (E.id b (E.pb g x)) (E.id a (E.pb f (E.pb g x)))) (V.runitInv V.unit)))
-      hC
-    dsimp only at hC'
-    have hCL :
-        V.comp
-          (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) x)
-            (V.tensorHom (E.cartIso g (E.pb g x) x).hom (E.cartIso f (E.pb f (E.pb g x)) (E.pb g x)).hom))
-          (V.comp (V.tensorHom (E.id b (E.pb g x)) (E.id a (E.pb f (E.pb g x)))) (V.runitInv V.unit)) =
-        V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) x)
-          (V.comp (V.tensorHom (pbUnit E g x) (pbUnit E f (E.pb g x))) (V.runitInv V.unit)) := by
-      rw [V.comp_assoc (E.comp g f _ _ _), ← V.comp_assoc (V.tensorHom _ _), ← V.tensor_comp]
-      rfl
-    rw [hCL] at hC'
-    have hCR : HEq
-        (V.comp
-          (V.comp (E.cartIso (C.comp g f) (E.pb f (E.pb g x)) x).hom
-            (Eq.ndrec
-              (motive := fun w =>
-                V.Hom (V.tensor (E.hom (C.id b) (E.pb g x) (E.pb g x))
-                    (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                  (E.hom (C.id a) (E.pb f (E.pb g x)) w))
-              (V.comp
-                (Eq.ndrec
-                  (motive := fun h =>
-                    V.Hom (V.tensor (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)))
-                        (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                      (E.hom h (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                  (E.comp (C.id a) (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)))
-                  (C.id_comp (C.id a)))
-                (V.tensorHom (pbHom E f (E.pb g x) (E.pb g x))
-                  (V.id (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))))
-              (E.pb_comp g f x).symm))
-          (V.comp (V.tensorHom (E.id b (E.pb g x)) (E.id a (E.pb f (E.pb g x)))) (V.runitInv V.unit)))
-        (pbUnit E (C.comp g f) x) := by
-      have h1 : HEq
-          (V.comp
-            (Eq.ndrec
-              (motive := fun w =>
-                V.Hom (V.tensor (E.hom (C.id b) (E.pb g x) (E.pb g x))
-                    (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                  (E.hom (C.id a) (E.pb f (E.pb g x)) w))
-              (V.comp
-                (Eq.ndrec
-                  (motive := fun h =>
-                    V.Hom (V.tensor (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)))
-                        (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                      (E.hom h (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                  (E.comp (C.id a) (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)))
-                  (C.id_comp (C.id a)))
-                (V.tensorHom (pbHom E f (E.pb g x) (E.pb g x))
-                  (V.id (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))))
-              (E.pb_comp g f x).symm)
-            (V.comp (V.tensorHom (E.id b (E.pb g x)) (E.id a (E.pb f (E.pb g x)))) (V.runitInv V.unit)))
-          (E.id a (E.pb f (E.pb g x))) := by
-        have hnd := vhom_ndrec_heq (fun w => E.hom (C.id a) (E.pb f (E.pb g x)) w)
-          (E.pb_comp g f x).symm
-          (V.comp
-            (Eq.ndrec
-              (motive := fun h =>
-                V.Hom (V.tensor (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)))
-                    (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                  (E.hom h (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-              (E.comp (C.id a) (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)))
-              (C.id_comp (C.id a)))
-            (V.tensorHom (pbHom E f (E.pb g x) (E.pb g x))
-              (V.id (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))))
-        refine HEq.trans (vcomp_heq rfl rfl (by rw [hpx]) hnd (HEq.refl _)) ?_
-        apply heq_of_eq
-        rw [V.comp_assoc, ← V.comp_assoc (V.tensorHom (pbHom E f _ _) _), ← V.tensor_comp,
-          pbHom_id E f (E.pb g x), V.id_comp]
-        have haux : ∀ (K : VCat V) (z : K.Ob),
-            V.comp (K.comp z z z) (V.comp (V.tensorHom (K.id z) (K.id z)) (V.runitInv V.unit)) = K.id z := by
-          intro K z
-          have hsplit : V.tensorHom (K.id z) (K.id z) =
-              V.comp (V.tensorHom (V.id (K.hom z z)) (K.id z)) (V.tensorHom (K.id z) (V.id V.unit)) := by
-            rw [← V.tensor_comp, V.comp_id, V.id_comp]
-          rw [hsplit, V.comp_assoc (V.tensorHom (V.id (K.hom z z)) (K.id z)),
-            ← V.comp_assoc (K.comp z z z), K.comp_id, ← V.comp_assoc (V.runit (K.hom z z)),
-            ← V.runit_nat, V.comp_assoc (K.id z), V.runit_inv_hom, V.comp_id]
-        exact haux (unGrothFiber E a) (E.pb f (E.pb g x))
-      have hc_eq : HEq (E.cartIso (C.comp g f) (E.pb f (E.pb g x)) x).hom
-          (E.cartIso (C.comp g f) (E.pb (C.comp g f) x) x).hom := by
-        have aux : ∀ (u : E.FiberOb a), u = E.pb f (E.pb g x) →
-            HEq (E.cartIso (C.comp g f) (E.pb f (E.pb g x)) x).hom (E.cartIso (C.comp g f) u x).hom := by
-          intro u hu; subst hu; rfl
-        exact aux (E.pb (C.comp g f) x) hpx
-      have hid_eq : HEq (E.id a (E.pb f (E.pb g x))) (E.id a (E.pb (C.comp g f) x)) := by
-        have aux : ∀ (u : E.FiberOb a), u = E.pb f (E.pb g x) →
-            HEq (E.id a (E.pb f (E.pb g x))) (E.id a u) := by
-          intro u hu; subst hu; rfl
-        exact aux (E.pb (C.comp g f) x) hpx
-      have h2 : HEq
-          (V.comp (E.cartIso (C.comp g f) (E.pb f (E.pb g x)) x).hom
-            (V.comp
-              (Eq.ndrec
-                (motive := fun w =>
-                  V.Hom (V.tensor (E.hom (C.id b) (E.pb g x) (E.pb g x))
-                      (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                    (E.hom (C.id a) (E.pb f (E.pb g x)) w))
-                (V.comp
-                  (Eq.ndrec
-                    (motive := fun h =>
-                      V.Hom (V.tensor (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)))
-                          (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                        (E.hom h (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-                    (E.comp (C.id a) (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)))
-                    (C.id_comp (C.id a)))
-                  (V.tensorHom (pbHom E f (E.pb g x) (E.pb g x))
-                    (V.id (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))))
-                (E.pb_comp g f x).symm)
-              (V.comp (V.tensorHom (E.id b (E.pb g x)) (E.id a (E.pb f (E.pb g x)))) (V.runitInv V.unit))))
-          (pbUnit E (C.comp g f) x) := by
-        refine vcomp_heq rfl ?_ ?_ hc_eq (h1.trans hid_eq)
-        · rw [hpx]
-        · rw [hpx]
-      rw [V.comp_assoc]
-      exact h2
-    exact ((heq_of_eq hC').trans hCR).symm
-  have hLHS1 : HEq
-      (V.comp (E.cartIso (C.comp g f) (E.pb (C.comp g f) x) y).hom (pbHom E (C.comp g f) x y))
-      (V.comp (E.comp (C.id c) (C.comp g f) (E.pb f (E.pb g x)) x y)
-        (V.comp
-          (V.tensorHom (V.id (E.hom (C.id c) x y))
-            (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) x)
-              (V.comp (V.tensorHom (pbUnit E g x) (pbUnit E f (E.pb g x))) (V.runitInv V.unit))))
-          (V.runitInv (E.hom (C.id c) x y)))) := by
-    unfold pbHom
-    rw [← V.comp_assoc (E.cartIso (C.comp g f) _ _).hom, (E.cartIso (C.comp g f) _ _).hom_inv, V.id_comp]
-    have hcomp_c : HEq (E.comp (C.id c) (C.comp g f) (E.pb (C.comp g f) x) x y)
-        (E.comp (C.id c) (C.comp g f) (E.pb f (E.pb g x)) x y) := by
-      rw [hpx]
-    have hnd := vhom_ndrec_heq
-      (fun h => E.hom h (E.pb (C.comp g f) x) y) (C.id_comp (C.comp g f))
-      (E.comp (C.id c) (C.comp g f) (E.pb (C.comp g f) x) x y)
-    refine vcomp_heq rfl (by rw [hpx]) (by rw [hpx, C.id_comp (C.comp g f)]) (hnd.trans hcomp_c) ?_
-    exact vcomp_heq rfl rfl (by rw [hpx]) (vtensor_heq rfl rfl rfl (by rw [hpx]) (HEq.refl _) hUnit) (HEq.refl _)
-  have hAssocStep :
-      V.comp (E.comp (C.id c) (C.comp g f) (E.pb f (E.pb g x)) x y)
-        (V.comp
-          (V.tensorHom (V.id (E.hom (C.id c) x y))
-            (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) x)
-              (V.comp (V.tensorHom (pbUnit E g x) (pbUnit E f (E.pb g x))) (V.runitInv V.unit))))
-          (V.runitInv (E.hom (C.id c) x y))) =
-      Eq.ndrec (motive := fun k => V.Hom (E.hom (C.id c) x y) (E.hom k (E.pb f (E.pb g x)) y))
-        (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) y)
-          (V.comp
-            (V.tensorHom
-              (V.comp (E.cartIso g (E.pb g x) y).hom (pbHom E g x y))
-              (pbUnit E f (E.pb g x)))
-            (V.runitInv (E.hom (C.id c) x y))))
-        (C.id_comp (C.comp g f)).symm := by
-    have h1 :
-        V.comp
-          (V.tensorHom (V.id (E.hom (C.id c) x y))
-            (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) x)
-              (V.comp (V.tensorHom (pbUnit E g x) (pbUnit E f (E.pb g x))) (V.runitInv V.unit))))
-          (V.runitInv (E.hom (C.id c) x y)) =
-        V.comp
-          (V.tensorHom (V.id (E.hom (C.id c) x y)) (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) x))
-          (V.comp (V.assoc (E.hom (C.id c) x y) (E.hom g (E.pb g x) x) (E.hom f (E.pb f (E.pb g x)) (E.pb g x)))
-            (V.comp
-              (V.tensorHom
-                (V.comp (V.tensorHom (V.id (E.hom (C.id c) x y)) (pbUnit E g x))
-                  (V.runitInv (E.hom (C.id c) x y)))
-                (pbUnit E f (E.pb g x)))
-              (V.runitInv (E.hom (C.id c) x y)))) := by
-      let X := E.hom (C.id c) x y
-      have hs1 : V.tensorHom (V.id X)
-          (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) x)
-            (V.comp (V.tensorHom (pbUnit E g x) (pbUnit E f (E.pb g x))) (V.runitInv V.unit))) =
-          V.comp (V.tensorHom (V.id X) (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) x))
-            (V.tensorHom (V.id X)
-              (V.comp (V.tensorHom (pbUnit E g x) (pbUnit E f (E.pb g x))) (V.runitInv V.unit))) := by
-        rw [← V.tensor_comp, V.id_comp]
-      have hs2 : V.tensorHom (V.id X)
-          (V.comp (V.tensorHom (pbUnit E g x) (pbUnit E f (E.pb g x))) (V.runitInv V.unit)) =
-          V.comp (V.tensorHom (V.id X) (V.tensorHom (pbUnit E g x) (pbUnit E f (E.pb g x))))
-            (V.tensorHom (V.id X) (V.runitInv V.unit)) := by
-        rw [← V.tensor_comp, V.id_comp]
-      rw [hs1, hs2, V.comp_assoc (V.tensorHom (V.id X) (E.comp _ _ _ _ _))]
-      congr 1
-      rw [V.comp_assoc (V.tensorHom (V.id X) (V.tensorHom _ _)), ← assoc_runitInv X V.unit]
-      rw [V.comp_assoc (V.assoc X V.unit V.unit)]
-      rw [← V.comp_assoc (V.tensorHom (V.id X) (V.tensorHom _ _)) (V.assoc _ _ _)]
-      rw [V.assoc_nat, V.comp_assoc (V.assoc _ _ _), runitInv_tensor_unit]
-      rw [← V.comp_assoc (V.tensorHom (V.tensorHom (V.id X) (pbUnit E g x)) _), ← V.tensor_comp, V.comp_id]
-    rw [h1, ← V.comp_assoc (E.comp (C.id c) (C.comp g f) _ _ _),
-      ← V.comp_assoc (V.comp (E.comp (C.id c) (C.comp g f) _ _ _) (V.tensorHom _ _)) (V.assoc _ _ _)]
-    rw [E.comp_assoc (C.id c) g f (E.pb f (E.pb g x)) (E.pb g x) x y]
-    apply eq_of_heq
-    have hnd1 := vhom_ndrec_heq (fun k => E.hom k (E.pb f (E.pb g x)) y) (C.comp_assoc (C.id c) g f)
-      (V.comp (E.comp (C.comp (C.id c) g) f (E.pb f (E.pb g x)) (E.pb g x) y)
-        (V.tensorHom (E.comp (C.id c) g (E.pb g x) x y) (V.id (E.hom f (E.pb f (E.pb g x)) (E.pb g x)))))
-    have hnd2 := vhom_ndrec_heq (fun k => E.hom k (E.pb f (E.pb g x)) y)
-      (C.id_comp (C.comp g f)).symm
-      (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) y)
-        (V.comp
-          (V.tensorHom (V.comp (E.cartIso g (E.pb g x) y).hom (pbHom E g x y)) (pbUnit E f (E.pb g x)))
-          (V.runitInv (E.hom (C.id c) x y))))
-    refine (vcomp_heq rfl rfl (by rw [C.comp_assoc (C.id c) g f]) hnd1 (HEq.refl _)).trans ?_
-    refine HEq.trans ?_ hnd2.symm
-    rw [V.comp_assoc (E.comp (C.comp (C.id c) g) f _ _ _)]
-    rw [← V.comp_assoc (V.tensorHom (E.comp _ _ _ _ _) _)]
-    rw [← V.tensor_comp, V.id_comp]
-    have hcomp_gf : HEq (E.comp (C.comp (C.id c) g) f (E.pb f (E.pb g x)) (E.pb g x) y)
-        (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) y) := by
-      rw [C.id_comp g]
-    have hpb_g_hom : HEq
-        (V.comp (E.comp (C.id c) g (E.pb g x) x y)
-          (V.comp (V.tensorHom (V.id (E.hom (C.id c) x y)) (pbUnit E g x))
-            (V.runitInv (E.hom (C.id c) x y))))
-        (V.comp (E.cartIso g (E.pb g x) y).hom (pbHom E g x y)) := by
-      unfold pbHom
-      rw [← V.comp_assoc (E.cartIso g (E.pb g x) y).hom, (E.cartIso g (E.pb g x) y).hom_inv, V.id_comp]
-      exact vcomp_heq rfl rfl (by rw [C.id_comp g])
-        (vhom_ndrec_heq (fun k => E.hom k (E.pb g x) y) (C.id_comp g) (E.comp (C.id c) g (E.pb g x) x y)).symm
-        (HEq.refl _)
-    refine vcomp_heq rfl ?_ ?_ hcomp_gf ?_
-    · rw [C.id_comp g]
-    · rw [C.id_comp g]
-    · refine vcomp_heq rfl rfl ?_ ?_ (HEq.refl _)
-      · rw [C.id_comp g]
-      · refine vtensor_heq rfl ?_ rfl rfl hpb_g_hom (HEq.refl _)
-        rw [C.id_comp g]
-  have hRHS_step :
-      V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) y)
-        (V.comp
-          (V.tensorHom
-            (V.comp (E.cartIso g (E.pb g x) y).hom (pbHom E g x y))
-            (pbUnit E f (E.pb g x)))
-          (V.runitInv (E.hom (C.id c) x y))) =
-      V.comp (E.cartIso (C.comp g f) (E.pb f (E.pb g x)) y).hom
-        (Eq.ndrec (motive := fun w => V.Hom (E.hom (C.id c) x y) (E.hom (C.id a) (E.pb f (E.pb g x)) w))
-          (V.comp (pbHom E f (E.pb g x) (E.pb g y)) (pbHom E g x y))
-          hpy.symm) := by
-    have hCart := E.cartIso_comp g f (E.pb f (E.pb g x)) (E.pb g x) y
-    have hCart' := congrArg
-      (fun m => V.comp m (V.comp (V.tensorHom (pbHom E g x y) (E.id a (E.pb f (E.pb g x))))
-        (V.runitInv (E.hom (C.id c) x y))))
-      hCart
-    dsimp only at hCart'
-    have hCL :
-        V.comp
-          (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) y)
-            (V.tensorHom (E.cartIso g (E.pb g x) y).hom (E.cartIso f (E.pb f (E.pb g x)) (E.pb g x)).hom))
-          (V.comp (V.tensorHom (pbHom E g x y) (E.id a (E.pb f (E.pb g x))))
-            (V.runitInv (E.hom (C.id c) x y))) =
-        V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) y)
-          (V.comp
-            (V.tensorHom
-              (V.comp (E.cartIso g (E.pb g x) y).hom (pbHom E g x y))
-              (pbUnit E f (E.pb g x)))
-            (V.runitInv (E.hom (C.id c) x y))) := by
-      rw [V.comp_assoc (E.comp g f _ _ _), ← V.comp_assoc (V.tensorHom _ _), ← V.tensor_comp]
-      rfl
-    rw [hCL] at hCart'
-    rw [hCart', V.comp_assoc (E.cartIso (C.comp g f) _ _).hom]
-    congr 1
-    apply eq_of_heq
-    let hL_term : V.Hom
-        (V.tensor (E.hom (C.id b) (E.pb g x) (E.pb g y))
-          (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-        (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g y))) :=
-      V.comp
-        (Eq.ndrec
-          (motive := fun h =>
-            V.Hom (V.tensor (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g y)))
-                (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x))))
-              (E.hom h (E.pb f (E.pb g x)) (E.pb f (E.pb g y))))
-          (E.comp (C.id a) (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)) (E.pb f (E.pb g y)))
-          (C.id_comp (C.id a)))
-        (V.tensorHom (pbHom E f (E.pb g x) (E.pb g y))
-          (V.id (E.hom (C.id a) (E.pb f (E.pb g x)) (E.pb f (E.pb g x)))))
-    have hnd := vhom_ndrec_heq (fun w => E.hom (C.id a) (E.pb f (E.pb g x)) w)
-      (E.pb_comp g f y).symm hL_term
-    have hstep := vcomp_heq rfl rfl (by rw [hpy]) hnd
-      (HEq.refl (V.comp (V.tensorHom (pbHom E g x y) (E.id a (E.pb f (E.pb g x))))
-        (V.runitInv (E.hom (C.id c) x y))))
-    have hR_strip := (vhom_ndrec_heq (fun w => E.hom (C.id a) (E.pb f (E.pb g x)) w)
-      hpy.symm (V.comp (pbHom E f (E.pb g x) (E.pb g y)) (pbHom E g x y))).symm
-    refine hstep.trans (HEq.trans ?_ hR_strip)
-    apply heq_of_eq
-    rw [V.comp_assoc, ← V.comp_assoc (V.tensorHom (pbHom E f _ _) _), ← V.tensor_comp, V.id_comp]
-    have haux : ∀ (K : VCat V) (z w : K.Ob) {B : V.Obj} (m : V.Hom B (K.hom z w)),
-        V.comp (K.comp z z w) (V.comp (V.tensorHom m (K.id z)) (V.runitInv B)) = m := by
-      intro K z w B m
-      have hsplit : V.tensorHom m (K.id z) =
-          V.comp (V.tensorHom (V.id (K.hom z w)) (K.id z)) (V.tensorHom m (V.id V.unit)) := by
-        rw [← V.tensor_comp, V.id_comp, V.comp_id]
-      rw [hsplit, V.comp_assoc (V.tensorHom (V.id (K.hom z w)) (K.id z)),
-        ← V.comp_assoc (K.comp z z w), K.comp_id, ← V.comp_assoc (V.runit (K.hom z w)),
-        ← V.runit_nat, V.comp_assoc m, V.runit_inv_hom, V.comp_id]
-    exact haux (unGrothFiber E a) (E.pb f (E.pb g x)) (E.pb f (E.pb g y))
-      (V.comp (pbHom E f (E.pb g x) (E.pb g y)) (pbHom E g x y))
-  have hFinal : HEq
-      (V.comp (E.cartIso (C.comp g f) (E.pb (C.comp g f) x) y).hom (pbHom E (C.comp g f) x y))
-      (V.comp (E.cartIso (C.comp g f) (E.pb (C.comp g f) x) y).hom
-        (Eq.ndrec (motive := fun w => V.Hom (E.hom (C.id c) x y) (E.hom (C.id a) (E.pb (C.comp g f) x) w))
-          (Eq.ndrec (motive := fun u => V.Hom (E.hom (C.id c) x y) (E.hom (C.id a) u (E.pb f (E.pb g y))))
-            (V.comp (pbHom E f (E.pb g x) (E.pb g y)) (pbHom E g x y))
-            hpx.symm)
-          hpy.symm)) := by
-    have hndA := vhom_ndrec_heq (fun k => E.hom k (E.pb f (E.pb g x)) y)
-      (C.id_comp (C.comp g f)).symm
-      (V.comp (E.comp g f (E.pb f (E.pb g x)) (E.pb g x) y)
-        (V.comp
-          (V.tensorHom
-            (V.comp (E.cartIso g (E.pb g x) y).hom (pbHom E g x y))
-            (pbUnit E f (E.pb g x)))
-          (V.runitInv (E.hom (C.id c) x y))))
-    have hFinal_rhs :
-        HEq
-          (V.comp (E.cartIso (C.comp g f) (E.pb f (E.pb g x)) y).hom
-            (Eq.ndrec (motive := fun w => V.Hom (E.hom (C.id c) x y) (E.hom (C.id a) (E.pb f (E.pb g x)) w))
-              (V.comp (pbHom E f (E.pb g x) (E.pb g y)) (pbHom E g x y))
-              hpy.symm))
-          (V.comp (E.cartIso (C.comp g f) (E.pb (C.comp g f) x) y).hom
-            (Eq.ndrec (motive := fun w => V.Hom (E.hom (C.id c) x y) (E.hom (C.id a) (E.pb (C.comp g f) x) w))
-              (Eq.ndrec (motive := fun u => V.Hom (E.hom (C.id c) x y) (E.hom (C.id a) u (E.pb f (E.pb g y))))
-                (V.comp (pbHom E f (E.pb g x) (E.pb g y)) (pbHom E g x y))
-                hpx.symm)
-              hpy.symm)) := by
-      have aux : ∀ (u : E.FiberOb a) (hu : u = E.pb f (E.pb g x)),
-          HEq
-            (V.comp (E.cartIso (C.comp g f) (E.pb f (E.pb g x)) y).hom
-              (Eq.ndrec (motive := fun w => V.Hom (E.hom (C.id c) x y) (E.hom (C.id a) (E.pb f (E.pb g x)) w))
-                (V.comp (pbHom E f (E.pb g x) (E.pb g y)) (pbHom E g x y))
-                hpy.symm))
-            (V.comp (E.cartIso (C.comp g f) u y).hom
-              (Eq.ndrec (motive := fun w => V.Hom (E.hom (C.id c) x y) (E.hom (C.id a) u w))
-                (Eq.ndrec (motive := fun u' => V.Hom (E.hom (C.id c) x y) (E.hom (C.id a) u' (E.pb f (E.pb g y))))
-                  (V.comp (pbHom E f (E.pb g x) (E.pb g y)) (pbHom E g x y))
-                  hu.symm)
-                hpy.symm)) := by
-        intro u hu; subst hu; rfl
-      exact aux (E.pb (C.comp g f) x) hpx
-    exact hLHS1.trans ((heq_of_eq hAssocStep).trans (hndA.trans ((heq_of_eq hRHS_step).trans hFinal_rhs)))
-  have hFinalEq := eq_of_heq hFinal
-  have hCancelled := viso_cancel_left (E.cartIso (C.comp g f) (E.pb (C.comp g f) x) y) hFinalEq
-  change pbHom E (C.comp g f) x y ≍ V.comp (pbHom E f (E.pb g x) (E.pb g y)) (pbHom E g x y)
-  rw [hCancelled]
-  refine (vhom_ndrec_heq (fun w => E.hom (C.id a) (E.pb (C.comp g f) x) w) hpy.symm _).trans ?_
-  exact vhom_ndrec_heq (fun u => E.hom (C.id a) u (E.pb f (E.pb g y))) hpx.symm _
-
-def unGrothV {V : VBase} (C : SmallCat) (E : GradedVFibration V C) : IndexedVCat V C where
-  fiber := unGrothFiber E
-  reindex := unGrothReindex E
-  reindex_id := unGroth_reindex_id E
-  reindex_comp := unGroth_reindex_comp E
-
-lemma unGroth_groth_fiber {V : VBase} {C : SmallCat} (F : IndexedVCat V C) (c : C.Obj) :
-    unGrothFiber (grothV C F) c = F.fiber c := by
-  refine vcat_ext rfl ?_ ?_ ?_
-  · exact heq_of_eq (by funext x y; change (F.fiber c).hom x ((F.reindex (C.id c)).obj y) = (F.fiber c).hom x y; rw [F.reindex_id c]; rfl)
-  · exact grothId_fun_heq (F.fiber c) (F.reindex (C.id c)) (F.reindex_id c)
-  · have hH : (unGrothFiber (grothV C F) c).hom = (F.fiber c).hom := by
-      funext x y; change (F.fiber c).hom x ((F.reindex (C.id c)).obj y) = (F.fiber c).hom x y
-      rw [F.reindex_id c]; rfl
-    refine vhom_fun3_heq hH _ _ (fun x y z => ?_)
-    have hnd := vhom_ndrec_heq (fun h => (F.fiber c).hom x ((F.reindex h).obj z)) (C.id_comp (C.id c))
-      (grothComp (F.fiber c) (F.fiber c) (F.fiber c)
-        (F.reindex (C.id c)) (F.reindex (C.id c)) (F.reindex (C.comp (C.id c) (C.id c)))
-        (F.reindex_comp (C.id c) (C.id c)) x y z)
-    have hgc := grothComp_heq (F.fiber c) (F.fiber c) (F.fiber c)
-      (F.reindex (C.id c)) (F.reindex (C.id c)) (F.reindex (C.comp (C.id c) (C.id c)))
-      (F.reindex_comp (C.id c) (C.id c)) x y z
-    have hstep : HEq
-        (V.comp ((F.fiber c).comp x ((F.reindex (C.id c)).obj y) ((F.reindex (C.id c)).obj ((F.reindex (C.id c)).obj z)))
-          (V.tensorHom ((F.reindex (C.id c)).map y ((F.reindex (C.id c)).obj z))
-            (V.id ((F.fiber c).hom x ((F.reindex (C.id c)).obj y)))))
-        (V.comp ((F.fiber c).comp x y z) (V.tensorHom (V.id ((F.fiber c).hom y z)) (V.id ((F.fiber c).hom x y)))) := by
-      have aux : ∀ (G : VFunctor (F.fiber c) (F.fiber c)), G = VFunctor.id (F.fiber c) →
-          HEq
-            (V.comp ((F.fiber c).comp x (G.obj y) (G.obj (G.obj z)))
-              (V.tensorHom (G.map y (G.obj z)) (V.id ((F.fiber c).hom x (G.obj y)))))
-            (V.comp ((F.fiber c).comp x y z) (V.tensorHom (V.id ((F.fiber c).hom y z)) (V.id ((F.fiber c).hom x y)))) := by
-        intro G hG; subst hG; rfl
-      exact aux (F.reindex (C.id c)) (F.reindex_id c)
-    refine hnd.trans (hgc.trans (hstep.trans ?_))
-    rw [V.tensor_id, V.comp_id]
-
-lemma unGroth_groth {V : VBase} {C : SmallCat} (F : IndexedVCat V C) :
-    unGrothV C (grothV C F) = F := by
-  refine indexedVCat_ext (funext (unGroth_groth_fiber F)) (fun c d f => ?_)
-  refine vfunctor_heq (unGroth_groth_fiber F d) (unGroth_groth_fiber F c) _ _ (HEq.refl _) ?_
-  have hH : (fun x y => (unGrothFiber (grothV C F) d).hom x y) = (fun x y => (F.fiber d).hom x y) := by
-    funext x y; change (F.fiber d).hom x ((F.reindex (C.id d)).obj y) = (F.fiber d).hom x y
-    rw [F.reindex_id d]; rfl
-  have hK : (fun x y => (unGrothFiber (grothV C F) c).hom ((F.reindex f).obj x) ((F.reindex f).obj y)) =
-      (fun x y => (F.fiber c).hom ((F.reindex f).obj x) ((F.reindex f).obj y)) := by
-    funext x y; change (F.fiber c).hom ((F.reindex f).obj x) ((F.reindex (C.id c)).obj ((F.reindex f).obj y)) = _
-    rw [F.reindex_id c]; rfl
-  refine vhom_fun2_heq hH hK _ _ (fun x y => ?_)
-  dsimp only [unGrothFiber] at x y
-  let fx := (F.reindex f).obj x
-  let fy := (F.reindex f).obj y
-  have hid_y : (F.reindex (C.id d)).obj y = y := by rw [F.reindex_id d]; rfl
-  have hid_fx : (F.reindex (C.id c)).obj fx = fx := by rw [F.reindex_id c]; rfl
-  have hid_fy : (F.reindex (C.id c)).obj fy = fy := by rw [F.reindex_id c]; rfl
-  have hf_idy : (F.reindex f).obj ((F.reindex (C.id d)).obj y) = fy := by rw [hid_y]
-  have hmap_f : HEq ((F.reindex f).map x ((F.reindex (C.id d)).obj y)) ((F.reindex f).map x y) := by
-    rw [hid_y]
-  have hcomp_c : HEq ((F.fiber c).comp fx fx ((F.reindex f).obj ((F.reindex (C.id d)).obj y)))
-      ((F.fiber c).comp fx fx fy) := by
-    rw [hid_y]
-  have hpbU : HEq (pbUnit (grothV C F) f x) ((F.fiber c).id fx) := by
-    unfold pbUnit
-    have hc := vcomp_heq rfl (by rw [hid_fx]) rfl
-      (grothCartIso_hom_heq (F.fiber c) (F.reindex (C.id c)) (F.reindex_id c) (F.reindex f) fx x)
-      (grothId_heq (F.fiber c) (F.reindex (C.id c)) (F.reindex_id c) fx)
-    refine hc.trans ?_
-    rw [V.id_comp]
-  change pbHom (grothV C F) f x y ≍ (F.reindex f).map x y
-  unfold pbHom
-  have hMid : HEq
-      (V.comp
-        (Eq.ndrec (motive := fun h => V.Hom (V.tensor ((F.fiber d).hom x ((F.reindex (C.id d)).obj y))
-            ((F.fiber c).hom fx ((F.reindex f).obj x)))
-            ((F.fiber c).hom fx ((F.reindex h).obj y)))
-          (grothComp (F.fiber c) (F.fiber d) (F.fiber d)
-            (F.reindex f) (F.reindex (C.id d)) (F.reindex (C.comp (C.id d) f))
-            (F.reindex_comp (C.id d) f) fx x y)
-          (C.id_comp f))
-        (V.comp (V.tensorHom (V.id ((F.fiber d).hom x ((F.reindex (C.id d)).obj y))) (pbUnit (grothV C F) f x))
-          (V.runitInv ((F.fiber d).hom x ((F.reindex (C.id d)).obj y)))))
-      ((F.reindex f).map x y) := by
-    have hnd := vhom_ndrec_heq (fun h => (F.fiber c).hom fx ((F.reindex h).obj y)) (C.id_comp f)
-      (grothComp (F.fiber c) (F.fiber d) (F.fiber d)
-        (F.reindex f) (F.reindex (C.id d)) (F.reindex (C.comp (C.id d) f))
-        (F.reindex_comp (C.id d) f) fx x y)
-    have hgc := grothComp_heq (F.fiber c) (F.fiber d) (F.fiber d)
-      (F.reindex f) (F.reindex (C.id d)) (F.reindex (C.comp (C.id d) f))
-      (F.reindex_comp (C.id d) f) fx x y
-    have hstep1 : HEq
-        (V.comp ((F.fiber c).comp fx fx ((F.reindex f).obj ((F.reindex (C.id d)).obj y)))
-          (V.tensorHom ((F.reindex f).map x ((F.reindex (C.id d)).obj y)) (V.id ((F.fiber c).hom fx fx))))
-        (V.comp ((F.fiber c).comp fx fx fy)
-          (V.tensorHom ((F.reindex f).map x y) (V.id ((F.fiber c).hom fx fx)))) := by
-      have aux : ∀ (y' : (F.fiber d).Ob), y' = y →
-          HEq
-            (V.comp ((F.fiber c).comp fx fx ((F.reindex f).obj y'))
-              (V.tensorHom ((F.reindex f).map x y') (V.id ((F.fiber c).hom fx fx))))
-            (V.comp ((F.fiber c).comp fx fx fy)
-              (V.tensorHom ((F.reindex f).map x y) (V.id ((F.fiber c).hom fx fx)))) := by
-        intro y' hy'; subst hy'; rfl
-      exact aux ((F.reindex (C.id d)).obj y) hid_y
-    have hstep2 : HEq
-        (V.comp (V.tensorHom (V.id ((F.fiber d).hom x ((F.reindex (C.id d)).obj y))) (pbUnit (grothV C F) f x))
-          (V.runitInv ((F.fiber d).hom x ((F.reindex (C.id d)).obj y))))
-        (V.comp (V.tensorHom (V.id ((F.fiber d).hom x y)) ((F.fiber c).id fx))
-          (V.runitInv ((F.fiber d).hom x y))) := by
-      have aux : ∀ (y' : (F.fiber d).Ob) (u' : V.Hom V.unit ((F.fiber c).hom fx ((F.reindex f).obj x))),
-          y' = y → HEq u' ((F.fiber c).id fx) →
-          HEq
-            (V.comp (V.tensorHom (V.id ((F.fiber d).hom x y')) u')
-              (V.runitInv ((F.fiber d).hom x y')))
-            (V.comp (V.tensorHom (V.id ((F.fiber d).hom x y)) ((F.fiber c).id fx))
-              (V.runitInv ((F.fiber d).hom x y))) := by
-        intro y' u' hy' hu'; subst hy'; cases hu'; rfl
-      exact aux ((F.reindex (C.id d)).obj y) (pbUnit (grothV C F) f x) hid_y hpbU
-    have hcomb : HEq
-        (V.comp
-          (Eq.ndrec (motive := fun h => V.Hom (V.tensor ((F.fiber d).hom x ((F.reindex (C.id d)).obj y))
-              ((F.fiber c).hom fx ((F.reindex f).obj x)))
-              ((F.fiber c).hom fx ((F.reindex h).obj y)))
-            (grothComp (F.fiber c) (F.fiber d) (F.fiber d)
-              (F.reindex f) (F.reindex (C.id d)) (F.reindex (C.comp (C.id d) f))
-              (F.reindex_comp (C.id d) f) fx x y)
-            (C.id_comp f))
-          (V.comp (V.tensorHom (V.id ((F.fiber d).hom x ((F.reindex (C.id d)).obj y))) (pbUnit (grothV C F) f x))
-            (V.runitInv ((F.fiber d).hom x ((F.reindex (C.id d)).obj y)))))
-        (V.comp
-          (V.comp ((F.fiber c).comp fx fx fy)
-            (V.tensorHom ((F.reindex f).map x y) (V.id ((F.fiber c).hom fx fx))))
-          (V.comp (V.tensorHom (V.id ((F.fiber d).hom x y)) ((F.fiber c).id fx))
-            (V.runitInv ((F.fiber d).hom x y)))) := by
-      refine vcomp_heq ?_ ?_ rfl (hnd.trans (hgc.trans hstep1)) hstep2
-      · rw [hid_y]
-      · rw [hid_y]
-    refine hcomb.trans ?_
-    apply heq_of_eq
-    calc V.comp
-          (V.comp ((F.fiber c).comp fx fx fy)
-            (V.tensorHom ((F.reindex f).map x y) (V.id ((F.fiber c).hom fx fx))))
-          (V.comp (V.tensorHom (V.id ((F.fiber d).hom x y)) ((F.fiber c).id fx))
-            (V.runitInv ((F.fiber d).hom x y)))
-        = V.comp
-            (V.comp ((F.fiber c).comp fx fx fy)
-              (V.tensorHom ((F.reindex f).map x y) ((F.fiber c).id fx)))
-            (V.runitInv ((F.fiber d).hom x y)) := by
-          rw [← V.comp_assoc, V.comp_assoc ((F.fiber c).comp fx fx fy), ← V.tensor_comp, V.comp_id, V.id_comp]
-      _ = V.comp
-            (V.comp ((F.fiber c).comp fx fx fy)
-              (V.comp (V.tensorHom (V.id ((F.fiber c).hom fx fy)) ((F.fiber c).id fx))
-                (V.tensorHom ((F.reindex f).map x y) (V.id V.unit))))
-            (V.runitInv ((F.fiber d).hom x y)) := by
-          rw [← V.tensor_comp, V.id_comp, V.comp_id]
-      _ = V.comp (V.comp (V.runit ((F.fiber c).hom fx fy)) (V.tensorHom ((F.reindex f).map x y) (V.id V.unit)))
-            (V.runitInv ((F.fiber d).hom x y)) := by
-          rw [← V.comp_assoc, (F.fiber c).comp_id]
-      _ = V.comp (V.comp ((F.reindex f).map x y) (V.runit ((F.fiber d).hom x y)))
-            (V.runitInv ((F.fiber d).hom x y)) := by
-          rw [V.runit_nat]
-      _ = (F.reindex f).map x y := by
-          rw [V.comp_assoc, V.runit_inv_hom, V.comp_id]
-  have hOuter := vcomp_heq (by rw [hid_y]) rfl (by rw [hid_fy])
-    (grothCartIso_inv_heq (F.fiber c) (F.reindex (C.id c)) (F.reindex_id c) (F.reindex f) fx y)
-    hMid
-  refine hOuter.trans ?_
-  rw [V.id_comp]
-
-lemma groth_unGroth {V : VBase} {C : SmallCat} (E : GradedVFibration V C) :
-    Nonempty (GradedVFibIso (grothV C (unGrothV C E)) E) := by
-  have h_id : ∀ (c : C.Obj) (x : E.FiberOb c),
-      V.comp (E.cartIso (C.id c) x x).hom ((grothV C (unGrothV C E)).id c x) = E.id c x := by
-    intro c x
-    apply eq_of_heq
-    have hc : (E.cartIso (C.id c) x x).hom =
-        Eq.ndrec (motive := fun z => V.Hom (E.hom (C.id c) x z) (E.hom (C.id c) x x))
-          (V.id (E.hom (C.id c) x x)) (E.pb_id c x).symm :=
-      E.cartIso_id c x x
-    have hc_heq : HEq (E.cartIso (C.id c) x x).hom (V.id (E.hom (C.id c) x x)) :=
-      (heq_of_eq hc).trans (vhom_ndrec_dom_heq _ _ _)
-    have hid_heq : HEq ((grothV C (unGrothV C E)).id c x) (E.id c x) :=
-      grothId_heq (unGrothFiber E c) (unGrothReindex E (C.id c)) (unGroth_reindex_id E c) x
-    have hcomp := vcomp_heq rfl (by rw [E.pb_id c x]) rfl hc_heq hid_heq
-    refine hcomp.trans ?_
-    rw [V.id_comp]
-  have h_comp : ∀ {a b c : C.Obj} (g : C.Hom b c) (f : C.Hom a b)
-      (x : E.FiberOb a) (y : E.FiberOb b) (z : E.FiberOb c),
-      V.comp (E.comp g f x y z) (V.tensorHom (E.cartIso g y z).hom (E.cartIso f x y).hom) =
-        V.comp (E.cartIso (C.comp g f) x z).hom ((grothV C (unGrothV C E)).comp g f x y z) := by
-    intro a b c g f x y z
-    rw [E.cartIso_comp g f x y z]
-    congr 1
-    apply eq_of_heq
-    have hnd := vhom_ndrec_heq (fun w => E.hom (C.id a) x w) (E.pb_comp g f z).symm
-      (V.comp
-        (Eq.ndrec
-          (motive := fun h =>
-            V.Hom (V.tensor (E.hom (C.id a) (E.pb f y) (E.pb f (E.pb g z)))
-                (E.hom (C.id a) x (E.pb f y)))
-              (E.hom h x (E.pb f (E.pb g z))))
-          (E.comp (C.id a) (C.id a) x (E.pb f y) (E.pb f (E.pb g z)))
-          (C.id_comp (C.id a)))
-        (V.tensorHom
-          (V.comp (E.cartIso f (E.pb f y) (E.pb g z)).inv
-            (V.comp (Eq.ndrec
-              (motive := fun h =>
-                V.Hom (V.tensor (E.hom (C.id b) y (E.pb g z)) (E.hom f (E.pb f y) y))
-                  (E.hom h (E.pb f y) (E.pb g z)))
-              (E.comp (C.id b) f (E.pb f y) y (E.pb g z))
-              (C.id_comp f))
-              (V.comp
-                (V.tensorHom (V.id (E.hom (C.id b) y (E.pb g z)))
-                  (V.comp (E.cartIso f (E.pb f y) y).hom (E.id a (E.pb f y))))
-                (V.runitInv (E.hom (C.id b) y (E.pb g z))))))
-          (V.id (E.hom (C.id a) x (E.pb f y)))))
-    have hgc := grothComp_heq (unGrothFiber E a) (unGrothFiber E b) (unGrothFiber E c)
-      (unGrothReindex E f) (unGrothReindex E g) (unGrothReindex E (C.comp g f))
-      (unGroth_reindex_comp E g f) x y z
-    exact hnd.trans hgc.symm
-  exact ⟨⟨rfl, fun f x y => E.cartIso f x y, h_id, h_comp⟩⟩
-
-/-! ### Section 3: Part 2 - Total V-Category and Free V-Category -/
-
-abbrev totHomFam {V : VBaseWithCoprod} {C : SmallCat} (F : IndexedVCat V.toVBase C)
-    (p q : Σ c : C.Obj, (F.fiber c).Ob) (f : C.Hom p.1 q.1) : V.Obj :=
-  (F.fiber p.1).hom p.2 ((F.reindex f).obj q.2)
-
-def totVCat (V : VBaseWithCoprod) (C : SmallCat) (F : IndexedVCat V.toVBase C) : VCat V.toVBase where
-  Ob := Σ c : C.Obj, (F.fiber c).Ob
-  hom p q := V.coprod (C.Hom p.1 q.1) (totHomFam F p q)
-  id p := V.comp (V.inj (X := totHomFam F p p) (C.id p.1))
-    (grothId (F.fiber p.1) (F.reindex (C.id p.1)) (F.reindex_id p.1) p.2)
-  comp p q r := V.tensorDesc (fun g f =>
-    V.comp (V.inj (X := totHomFam F p r) (C.comp g f))
-      (grothComp (F.fiber p.1) (F.fiber q.1) (F.fiber r.1)
-        (F.reindex f) (F.reindex g) (F.reindex (C.comp g f)) (F.reindex_comp g f) p.2 q.2 r.2))
+abbrev total (L : Laws D) : VCat V.toVBase where
+  Ob := P V D
+  hom := S V D
+  id p := V.comp (J V D p p (C.id _)) (D.i _ p.2)
+  comp := M V D
   id_comp p q := by
     apply V.tensorLeft_uniq
     intro f
-    have hLHS :
-        V.comp
-          (V.comp
-            (V.tensorDesc (fun g f' =>
-              V.comp (V.inj (X := totHomFam F p q) (C.comp g f'))
-                (grothComp (F.fiber p.1) (F.fiber q.1) (F.fiber q.1)
-                  (F.reindex f') (F.reindex g) (F.reindex (C.comp g f')) (F.reindex_comp g f') p.2 q.2 q.2)))
-            (V.tensorHom
-              (V.comp (V.inj (X := totHomFam F q q) (C.id q.1))
-                (grothId (F.fiber q.1) (F.reindex (C.id q.1)) (F.reindex_id q.1) q.2))
-              (V.id _)))
-          (V.tensorHom (V.id V.unit) (V.inj (X := totHomFam F p q) f)) =
-        V.comp (V.inj (X := totHomFam F p q) f) (V.lunit (totHomFam F p q f)) := by
-      rw [V.comp_assoc, ← V.tensor_comp, V.comp_id, V.id_comp]
-      have hsplit :
-          V.tensorHom
-            (V.comp (V.inj (X := totHomFam F q q) (C.id q.1))
-              (grothId (F.fiber q.1) (F.reindex (C.id q.1)) (F.reindex_id q.1) q.2))
-            (V.inj (X := totHomFam F p q) f) =
-          V.comp (V.tensorHom (V.inj (X := totHomFam F q q) (C.id q.1)) (V.inj (X := totHomFam F p q) f))
-            (V.tensorHom (grothId (F.fiber q.1) (F.reindex (C.id q.1)) (F.reindex_id q.1) q.2)
-              (V.id (totHomFam F p q f))) := by
-        rw [← V.tensor_comp, V.comp_id]
-      rw [hsplit, ← V.comp_assoc (V.tensorDesc _), V.tensorDesc_inj,
-        V.comp_assoc (V.inj (X := totHomFam F p q) (C.comp (C.id q.1) f))]
-      rw [groth_id_comp F f p.2 q.2]
-      apply eq_of_heq
-      have hinj : HEq (V.inj (X := totHomFam F p q) (C.comp (C.id q.1) f))
-          (V.inj (X := totHomFam F p q) f) := by
-        rw [C.id_comp f]
-      have hnd := vhom_ndrec_heq (fun h => totHomFam F p q h)
-        (C.id_comp f).symm (V.lunit (totHomFam F p q f))
-      exact vcomp_heq rfl (by rw [C.id_comp f]) rfl hinj hnd
-    rw [hLHS, V.lunit_nat]
+    rw [V.comp_assoc, ← V.tensor_comp, V.comp_id, V.id_comp, ← V.lunit_nat]
+    have k := MJ V D p q q _ _ (C.id_comp f) (D.i _ q.2) (V.id _)
+    rw [V.comp_id, L.l] at k
+    exact k
   comp_id p q := by
     apply V.tensorRight_uniq
     intro f
-    have hLHS :
-        V.comp
-          (V.comp
-            (V.tensorDesc (fun g f' =>
-              V.comp (V.inj (X := totHomFam F p q) (C.comp g f'))
-                (grothComp (F.fiber p.1) (F.fiber p.1) (F.fiber q.1)
-                  (F.reindex f') (F.reindex g) (F.reindex (C.comp g f')) (F.reindex_comp g f') p.2 p.2 q.2)))
-            (V.tensorHom
-              (V.id _)
-              (V.comp (V.inj (X := totHomFam F p p) (C.id p.1))
-                (grothId (F.fiber p.1) (F.reindex (C.id p.1)) (F.reindex_id p.1) p.2))))
-          (V.tensorHom (V.inj (X := totHomFam F p q) f) (V.id V.unit)) =
-        V.comp (V.inj (X := totHomFam F p q) f) (V.runit (totHomFam F p q f)) := by
-      rw [V.comp_assoc, ← V.tensor_comp, V.id_comp, V.comp_id]
-      have hsplit :
-          V.tensorHom (V.inj (X := totHomFam F p q) f)
-            (V.comp (V.inj (X := totHomFam F p p) (C.id p.1))
-              (grothId (F.fiber p.1) (F.reindex (C.id p.1)) (F.reindex_id p.1) p.2)) =
-          V.comp (V.tensorHom (V.inj (X := totHomFam F p q) f) (V.inj (X := totHomFam F p p) (C.id p.1)))
-            (V.tensorHom (V.id (totHomFam F p q f))
-              (grothId (F.fiber p.1) (F.reindex (C.id p.1)) (F.reindex_id p.1) p.2)) := by
-        rw [← V.tensor_comp, V.comp_id]
-      rw [hsplit, ← V.comp_assoc (V.tensorDesc _), V.tensorDesc_inj,
-        V.comp_assoc (V.inj (X := totHomFam F p q) (C.comp f (C.id p.1)))]
-      rw [groth_comp_id F f p.2 q.2]
-      apply eq_of_heq
-      have hinj : HEq (V.inj (X := totHomFam F p q) (C.comp f (C.id p.1)))
-          (V.inj (X := totHomFam F p q) f) := by
-        rw [C.comp_id f]
-      have hnd := vhom_ndrec_heq (fun h => totHomFam F p q h)
-        (C.comp_id f).symm (V.runit (totHomFam F p q f))
-      exact vcomp_heq rfl (by rw [C.comp_id f]) rfl hinj hnd
-    rw [hLHS, V.runit_nat]
-  comp_assoc o p q r := by
+    rw [V.comp_assoc, ← V.tensor_comp, V.comp_id, V.id_comp, ← V.runit_nat]
+    have k := MJ V D p p q _ _ (C.comp_id f) (V.id _) (D.i _ p.2)
+    rw [V.comp_id, L.r] at k
+    exact k
+  comp_assoc w x y z := by
     apply V.tensor3_uniq
     intro h g f
-    have hLHS :
-        V.comp
-          (V.comp
-            (V.comp
-              (V.tensorDesc (fun k' j' =>
-                V.comp (V.inj (X := totHomFam F o r) (C.comp k' j'))
-                  (grothComp (F.fiber o.1) (F.fiber q.1) (F.fiber r.1)
-                    (F.reindex j') (F.reindex k') (F.reindex (C.comp k' j')) (F.reindex_comp k' j') o.2 q.2 r.2)))
-              (V.tensorHom (V.id _)
-                (V.tensorDesc (fun g' f' =>
-                  V.comp (V.inj (X := totHomFam F o q) (C.comp g' f'))
-                    (grothComp (F.fiber o.1) (F.fiber p.1) (F.fiber q.1)
-                      (F.reindex f') (F.reindex g') (F.reindex (C.comp g' f')) (F.reindex_comp g' f') o.2 p.2 q.2)))))
-            (V.assoc _ _ _))
-          (V.tensorHom (V.tensorHom (V.inj (X := totHomFam F q r) h) (V.inj (X := totHomFam F p q) g))
-            (V.inj (X := totHomFam F o p) f)) =
-        V.comp (V.inj (X := totHomFam F o r) (C.comp h (C.comp g f)))
-          (V.comp
-            (V.comp
-              (grothComp (F.fiber o.1) (F.fiber q.1) (F.fiber r.1)
-                (F.reindex (C.comp g f)) (F.reindex h) (F.reindex (C.comp h (C.comp g f)))
-                (F.reindex_comp h (C.comp g f)) o.2 q.2 r.2)
-              (V.tensorHom (V.id (totHomFam F q r h))
-                (grothComp (F.fiber o.1) (F.fiber p.1) (F.fiber q.1)
-                  (F.reindex f) (F.reindex g) (F.reindex (C.comp g f))
-                  (F.reindex_comp g f) o.2 p.2 q.2)))
-            (V.assoc (totHomFam F q r h) (totHomFam F p q g) (totHomFam F o p f))) := by
-      rw [V.comp_assoc _ (V.assoc _ _ _), ← V.assoc_nat]
-      rw [← V.comp_assoc (V.comp (V.tensorDesc _) _), V.comp_assoc (V.tensorDesc _)]
-      rw [← V.tensor_comp, V.id_comp, V.tensorDesc_inj]
-      have hsplit :
-          V.tensorHom (V.inj (X := totHomFam F q r) h)
-            (V.comp (V.inj (X := totHomFam F o q) (C.comp g f))
-              (grothComp (F.fiber o.1) (F.fiber p.1) (F.fiber q.1)
-                (F.reindex f) (F.reindex g) (F.reindex (C.comp g f)) (F.reindex_comp g f) o.2 p.2 q.2)) =
-          V.comp (V.tensorHom (V.inj (X := totHomFam F q r) h) (V.inj (X := totHomFam F o q) (C.comp g f)))
-            (V.tensorHom (V.id (totHomFam F q r h))
-              (grothComp (F.fiber o.1) (F.fiber p.1) (F.fiber q.1)
-                (F.reindex f) (F.reindex g) (F.reindex (C.comp g f)) (F.reindex_comp g f) o.2 p.2 q.2)) := by
-        rw [← V.tensor_comp, V.comp_id]
-      rw [hsplit, ← V.comp_assoc (V.tensorDesc _), V.tensorDesc_inj]
-      rw [V.comp_assoc (V.inj (X := totHomFam F o r) (C.comp h (C.comp g f))),
-        V.comp_assoc (V.inj (X := totHomFam F o r) (C.comp h (C.comp g f)))]
-    have hRHS :
-        V.comp
-          (V.comp
-            (V.tensorDesc (fun k' j' =>
-              V.comp (V.inj (X := totHomFam F o r) (C.comp k' j'))
-                (grothComp (F.fiber o.1) (F.fiber p.1) (F.fiber r.1)
-                  (F.reindex j') (F.reindex k') (F.reindex (C.comp k' j')) (F.reindex_comp k' j') o.2 p.2 r.2)))
-            (V.tensorHom
-              (V.tensorDesc (fun h' g' =>
-                V.comp (V.inj (X := totHomFam F p r) (C.comp h' g'))
-                  (grothComp (F.fiber p.1) (F.fiber q.1) (F.fiber r.1)
-                    (F.reindex g') (F.reindex h') (F.reindex (C.comp h' g')) (F.reindex_comp h' g') p.2 q.2 r.2)))
-              (V.id _)))
-          (V.tensorHom (V.tensorHom (V.inj (X := totHomFam F q r) h) (V.inj (X := totHomFam F p q) g))
-            (V.inj (X := totHomFam F o p) f)) =
-        V.comp (V.inj (X := totHomFam F o r) (C.comp (C.comp h g) f))
-          (V.comp
-            (grothComp (F.fiber o.1) (F.fiber p.1) (F.fiber r.1)
-              (F.reindex f) (F.reindex (C.comp h g)) (F.reindex (C.comp (C.comp h g) f))
-              (F.reindex_comp (C.comp h g) f) o.2 p.2 r.2)
-            (V.tensorHom
-              (grothComp (F.fiber p.1) (F.fiber q.1) (F.fiber r.1)
-                (F.reindex g) (F.reindex h) (F.reindex (C.comp h g))
-                (F.reindex_comp h g) p.2 q.2 r.2)
-              (V.id (totHomFam F o p f)))) := by
-      rw [V.comp_assoc, ← V.tensor_comp, V.id_comp, V.tensorDesc_inj]
-      have hsplit :
-          V.tensorHom
-            (V.comp (V.inj (X := totHomFam F p r) (C.comp h g))
-              (grothComp (F.fiber p.1) (F.fiber q.1) (F.fiber r.1)
-                (F.reindex g) (F.reindex h) (F.reindex (C.comp h g)) (F.reindex_comp h g) p.2 q.2 r.2))
-            (V.inj (X := totHomFam F o p) f) =
-          V.comp (V.tensorHom (V.inj (X := totHomFam F p r) (C.comp h g)) (V.inj (X := totHomFam F o p) f))
-            (V.tensorHom
-              (grothComp (F.fiber p.1) (F.fiber q.1) (F.fiber r.1)
-                (F.reindex g) (F.reindex h) (F.reindex (C.comp h g)) (F.reindex_comp h g) p.2 q.2 r.2)
-              (V.id (totHomFam F o p f))) := by
-        rw [← V.tensor_comp, V.comp_id]
-      rw [hsplit, ← V.comp_assoc (V.tensorDesc _), V.tensorDesc_inj]
-      rw [V.comp_assoc (V.inj (X := totHomFam F o r) (C.comp (C.comp h g) f))]
-    rw [hLHS, hRHS, groth_comp_assoc F h g f o.2 p.2 q.2 r.2]
-    apply eq_of_heq
-    have hinj : HEq
-        (V.inj (X := totHomFam F o r) (C.comp h (C.comp g f)))
-        (V.inj (X := totHomFam F o r) (C.comp (C.comp h g) f)) := by
-      rw [C.comp_assoc h g f]
-    have hnd := vhom_ndrec_heq (fun k => totHomFam F o r k)
-      (C.comp_assoc h g f)
-      (V.comp
-        (grothComp (F.fiber o.1) (F.fiber p.1) (F.fiber r.1)
-          (F.reindex f) (F.reindex (C.comp h g)) (F.reindex (C.comp (C.comp h g) f))
-          (F.reindex_comp (C.comp h g) f) o.2 p.2 r.2)
-        (V.tensorHom
-          (grothComp (F.fiber p.1) (F.fiber q.1) (F.fiber r.1)
-            (F.reindex g) (F.reindex h) (F.reindex (C.comp h g))
-            (F.reindex_comp h g) p.2 q.2 r.2)
-          (V.id (totHomFam F o p f))))
-    exact vcomp_heq rfl (by rw [C.comp_assoc h g f]) rfl hinj hnd
+    rw [V.comp_assoc, ← V.assoc_nat, ← V.comp_assoc, V.comp_assoc (M V D w y z),
+      ← V.tensor_comp, V.id_comp, MJ', V.comp_assoc (M V D w x z), ← V.tensor_comp, V.id_comp, MJ']
+    have l := MJ V D w y z h (C.comp g f) rfl (V.id _) (D.p g f rfl w.2 x.2 y.2)
+    have r := MJ V D w x z _ _ (C.comp_assoc h g f) (D.p h g rfl x.2 y.2 z.2) (V.id _)
+    rw [V.comp_id] at l r
+    rw [l, r, V.comp_assoc, L.s h g f rfl rfl rfl (C.comp_assoc h g f)]
 
-def freeVCat (V : VBaseWithCoprod) (C : SmallCat) : VCat V.toVBase where
-  Ob := C.Obj
-  hom a b := V.coprod (C.Hom a b) (fun _ => V.unit)
-  id a := V.inj (X := fun _ => V.unit) (C.id a)
-  comp a b c := V.tensorDesc (fun g f => V.comp (V.inj (X := fun _ => V.unit) (C.comp g f)) (V.lunit V.unit))
-  id_comp a b := by
-    apply V.tensorLeft_uniq
-    intro f
-    rw [V.comp_assoc, ← V.tensor_comp, V.comp_id, V.id_comp, V.tensorDesc_inj,
-      C.id_comp f, V.lunit_nat]
-  comp_id a b := by
-    apply V.tensorRight_uniq
-    intro f
-    rw [V.comp_assoc, ← V.tensor_comp, V.id_comp, V.comp_id, V.tensorDesc_inj,
-      C.comp_id f, V.lunit_unit, V.runit_nat]
-  comp_assoc a b c d := by
-    apply V.tensor3_uniq
-    intro h g f
-    rw [V.comp_assoc _ (V.assoc _ _ _), ← V.assoc_nat]
-    rw [← V.comp_assoc (V.comp (V.tensorDesc _) _), V.comp_assoc (V.tensorDesc _)]
-    rw [← V.tensor_comp, V.id_comp, V.tensorDesc_inj]
-    have hsplitL :
-        V.tensorHom (V.inj (X := fun _ => V.unit) h)
-          (V.comp (V.inj (X := fun _ => V.unit) (C.comp g f)) (V.lunit V.unit)) =
-        V.comp (V.tensorHom (V.inj (X := fun _ => V.unit) h) (V.inj (X := fun _ => V.unit) (C.comp g f)))
-          (V.tensorHom (V.id V.unit) (V.lunit V.unit)) := by
-      rw [← V.tensor_comp, V.comp_id]
-    rw [hsplitL, ← V.comp_assoc (V.tensorDesc _), V.tensorDesc_inj]
-    rw [V.comp_assoc (V.inj (X := fun _ => V.unit) (C.comp h (C.comp g f))),
-      V.comp_assoc (V.inj (X := fun _ => V.unit) (C.comp h (C.comp g f))),
-      V.comp_assoc (V.lunit V.unit)]
-    rw [V.triangle V.unit V.unit, ← V.lunit_unit]
-    rw [V.comp_assoc (V.tensorDesc _), ← V.tensor_comp, V.id_comp, V.tensorDesc_inj]
-    have hsplitR :
-        V.tensorHom (V.comp (V.inj (X := fun _ => V.unit) (C.comp h g)) (V.lunit V.unit))
-          (V.inj (X := fun _ => V.unit) f) =
-        V.comp (V.tensorHom (V.inj (X := fun _ => V.unit) (C.comp h g)) (V.inj (X := fun _ => V.unit) f))
-          (V.tensorHom (V.lunit V.unit) (V.id V.unit)) := by
-      rw [← V.tensor_comp, V.comp_id]
-    rw [hsplitR, ← V.comp_assoc (V.tensorDesc _), V.tensorDesc_inj]
-    rw [V.comp_assoc (V.inj (X := fun _ => V.unit) (C.comp (C.comp h g) f)), C.comp_assoc h g f]
+abbrev oneGr (B : VBase) (K : SmallCat) : Gr B K where
+  O _ := PUnit
+  H _ _ _ := B.unit
+  i _ _ := B.id B.unit
+  m _ _ _ _ _ := B.lunit B.unit
 
-lemma part2_proof (V : VBaseWithCoprod) (C : SmallCat) (F : IndexedVCat V.toVBase C) :
-    ∃ (tot free : VCat V.toVBase)
-      (eTot : TypeEquiv tot.Ob (Σ c : C.Obj, (F.fiber c).Ob))
-      (eFree : TypeEquiv free.Ob C.Obj),
-      (∀ p q : tot.Ob,
-        tot.hom p q = V.coprod (C.Hom (eTot.toFun p).1 (eTot.toFun q).1)
-          (fun f => (F.fiber (eTot.toFun p).1).hom (eTot.toFun p).2
-            ((F.reindex f).obj (eTot.toFun q).2))) ∧
-      (∀ a b : free.Ob,
-        free.hom a b = V.coprod (C.Hom (eFree.toFun a) (eFree.toFun b)) (fun _ => V.unit)) ∧
-      (IsTerminalUnit V.toVBase →
-        ∃ π : VFunctor tot free, ∀ p : tot.Ob, eFree.toFun (π.obj p) = (eTot.toFun p).1) := by
-  refine ⟨totVCat V C F, freeVCat V C,
-    ⟨fun x => x, fun x => x, fun _ => rfl, fun _ => rfl⟩,
-    ⟨fun x => x, fun x => x, fun _ => rfl, fun _ => rfl⟩,
-    fun _ _ => rfl, fun _ _ => rfl, ?_⟩
-  intro hTerm
-  let term : ∀ X : V.Obj, V.Hom X V.unit := fun X => Classical.choice (hTerm X).1
-  have hterm : ∀ (X : V.Obj) (t₁ t₂ : V.Hom X V.unit), t₁ = t₂ := fun X => (hTerm X).2
-  let totMap : ∀ (p q : Σ c : C.Obj, (F.fiber c).Ob),
-      V.Hom ((totVCat V C F).hom p q) ((freeVCat V C).hom p.1 q.1) :=
-    fun p q => V.desc (fun f => V.comp (V.inj (X := fun _ => V.unit) f) (term _))
-  have h_map_id : ∀ p : Σ c : C.Obj, (F.fiber c).Ob,
-      V.comp (totMap p p) ((totVCat V C F).id p) = (freeVCat V C).id p.1 := by
-    intro p
-    change V.comp (V.desc (fun f => V.comp (V.inj (X := fun _ => V.unit) f) (term _)))
-      (V.comp (V.inj (X := totHomFam F p p) (C.id p.1))
-        (grothId (F.fiber p.1) (F.reindex (C.id p.1)) (F.reindex_id p.1) p.2)) =
-      V.inj (X := fun _ => V.unit) (C.id p.1)
+lemma oneP (B : VBase) (K : SmallCat) {a b c} (g : K.Hom b c) (f : K.Hom a b)
+    {k} (e : K.comp g f = k) (x y z) :
+    (oneGr B K).p g f e x y z = B.lunit B.unit := by cases e; rfl
+
+lemma oneLaw (B : VBase) (K : SmallCat) : Laws (oneGr B K) where
+  l f _ _ := by rw [oneP]; dsimp [oneGr]; rw [B.tensor_id, B.comp_id]
+  r f _ _ := by rw [oneP]; dsimp [oneGr]; rw [B.tensor_id, B.comp_id, B.lunit_unit]
+  s h g f _ _ _ e j q r _ _ _ _ := by
+    rw [oneP, oneP, oneP, oneP]; dsimp [oneGr]
+    rw [B.comp_assoc, B.triangle, ← B.lunit_unit]
+
+abbrev baseP (p : P V D) : P V (oneGr V.toVBase C) := ⟨p.1, PUnit.unit⟩
+abbrev proj (t : ∀ X, V.Hom X V.unit) (p q : P V D) :
+    V.Hom (S V D p q) (S V (oneGr V.toVBase C) (baseP V D p) (baseP V D q)) :=
+  V.desc (fun f => V.comp (J V (oneGr V.toVBase C) (baseP V D p) (baseP V D q) f) (t _))
+
+def projection (L : Laws D) (t : ∀ X, V.Hom X V.unit)
+    (u : ∀ {X} (a b : V.Hom X V.unit), a = b) :
+    VFunctor (total V D L) (total V (oneGr _ C) (oneLaw _ C)) where
+  obj := baseP V D
+  map := proj V D t
+  map_id p := by
+    dsimp only [total, proj, J]
     rw [← V.comp_assoc, V.desc_inj, V.comp_assoc]
-    have hid : V.comp (term _) (grothId (F.fiber p.1) (F.reindex (C.id p.1)) (F.reindex_id p.1) p.2) =
-        V.id V.unit := hterm V.unit _ _
-    rw [hid, V.comp_id]
-  have h_map_comp : ∀ p q r : Σ c : C.Obj, (F.fiber c).Ob,
-      V.comp (totMap p r) ((totVCat V C F).comp p q r) =
-        V.comp ((freeVCat V C).comp p.1 q.1 r.1) (V.tensorHom (totMap q r) (totMap p q)) := by
-    intro p q r
-    change V.comp (V.desc (fun f => V.comp (V.inj (X := fun _ => V.unit) f) (term _)))
-      (V.tensorDesc (fun g f => V.comp (V.inj (X := totHomFam F p r) (C.comp g f))
-        (grothComp (F.fiber p.1) (F.fiber q.1) (F.fiber r.1)
-          (F.reindex f) (F.reindex g) (F.reindex (C.comp g f)) (F.reindex_comp g f) p.2 q.2 r.2))) =
-      V.comp (V.tensorDesc (fun g f => V.comp (V.inj (X := fun _ => V.unit) (C.comp g f)) (V.lunit V.unit)))
-        (V.tensorHom
-          (V.desc (fun f => V.comp (V.inj (X := fun _ => V.unit) f) (term _)))
-          (V.desc (fun f => V.comp (V.inj (X := fun _ => V.unit) f) (term _))))
+    exact congrArg (V.comp _) (u _ _)
+  map_comp p q r := by
+    dsimp only [total]
     apply V.tensorDesc_uniq
     intro g f
-    rw [V.comp_assoc (V.desc _), V.tensorDesc_inj, ← V.comp_assoc (V.desc _), V.desc_inj]
-    rw [V.comp_assoc (V.inj (X := fun _ => V.unit) (C.comp g f))]
-    rw [V.comp_assoc (V.tensorDesc _), ← V.tensor_comp, V.desc_inj, V.desc_inj]
-    have hsplit :
-        V.tensorHom (V.comp (V.inj (X := fun _ => V.unit) g) (term (totHomFam F q r g)))
-          (V.comp (V.inj (X := fun _ => V.unit) f) (term (totHomFam F p q f))) =
-        V.comp (V.tensorHom (V.inj (X := fun _ => V.unit) g) (V.inj (X := fun _ => V.unit) f))
-          (V.tensorHom (term (totHomFam F q r g)) (term (totHomFam F p q f))) := by
-      rw [← V.tensor_comp]
-    rw [hsplit, ← V.comp_assoc (V.tensorDesc _), V.tensorDesc_inj,
-      V.comp_assoc (V.inj (X := fun _ => V.unit) (C.comp g f))]
-    congr 1
-    exact hterm _ _ _
-  refine ⟨{
-    obj := fun p => p.1
-    map := totMap
-    map_id := h_map_id
-    map_comp := h_map_comp
-  }, fun _ => rfl⟩
+    rw [V.comp_assoc, MJ', ← V.comp_assoc]
+    unfold proj J
+    rw [V.desc_inj, V.comp_assoc, V.comp_assoc (M _ _ _ _ _), ← V.tensor_comp,
+      V.desc_inj, V.desc_inj, MJ _ _ _ _ _ _ _ rfl]
+    exact congrArg (V.comp _) (u _ _)
+end
 
-/-! ### Section 4: Part 3 - Concrete Separation between Set and FinVect_{F₂} -/
+abbrev Mat (n m : Nat) := Fin n → Fin m → Bool
+def b2 (b : Bool) : ZMod 2 := if b then 1 else 0
+lemma bx (a b : Bool) : b2 (xor a b) = b2 a + b2 b := by cases a <;> cases b <;> decide
+lemma ba (a b : Bool) : b2 (a && b) = b2 a * b2 b := by cases a <;> cases b <;> decide
 
-lemma xorSum_false : ∀ {n : Nat}, xorSum (fun _ : Fin n => false) = false
-  | 0 => rfl
-  | _ + 1 => by unfold xorSum; rw [xorSum_false]; rfl
+lemma bs : ∀ {n : Nat} (f : Fin n → Bool), b2 (xorSum f) = ∑ i, b2 (f i)
+  | 0, _ => by simp [xorSum, b2]
+  | n + 1, f => by rw [xorSum, bx, bs, Fin.sum_univ_succ]; rfl
 
-lemma xorSum_zero (f : Fin 0 → Bool) : xorSum f = false := rfl
-
-lemma xorSum_succ {n : Nat} (f : Fin (n + 1) → Bool) :
-    xorSum f = xor (f ⟨0, Nat.zero_lt_succ n⟩) (xorSum (fun i : Fin n => f i.succ)) := rfl
-
-lemma xorSum_eq_false_of_zero {n : Nat} (h : n = 0) (f : Fin n → Bool) : xorSum f = false := by
-  subst h; rfl
-
-lemma xorSum_cast {n m : Nat} (h : n = m) (f : Fin m → Bool) :
-    xorSum (fun i : Fin n => f ⟨i.val, h ▸ i.isLt⟩) = xorSum f := by
-  subst h; rfl
-
-lemma xorSum_xor : ∀ {n : Nat} (f g : Fin n → Bool),
-    xorSum (fun i => xor (f i) (g i)) = xor (xorSum f) (xorSum g)
-  | 0, _, _ => rfl
-  | _ + 1, f, g => by
-    rw [xorSum_succ, xorSum_succ, xorSum_succ, xorSum_xor]
-    have hbool : ∀ a b c d : Bool, ((a ^^ b) ^^ (c ^^ d)) = ((a ^^ c) ^^ (b ^^ d)) := by decide
-    exact hbool _ _ _ _
-
-lemma xorSum_and_left {n : Nat} (c : Bool) (f : Fin n → Bool) :
-    (c && xorSum f) = xorSum (fun i => c && f i) := by
-  cases c
-  · exact xorSum_false.symm
-  · rfl
-
-lemma xorSum_and_right {n : Nat} (f : Fin n → Bool) (c : Bool) :
-    (xorSum f && c) = xorSum (fun i => f i && c) := by
-  cases c
-  · simp [Bool.and_false, xorSum_false]
-  · simp [Bool.and_true]
-
-lemma xorSum_comm : ∀ {n m : Nat} (f : Fin n → Fin m → Bool),
-    xorSum (fun i => xorSum (fun j => f i j)) = xorSum (fun j => xorSum (fun i => f i j))
-  | 0, _, _ => by rw [xorSum_zero]; exact xorSum_false.symm
-  | _ + 1, _, f => by
-    rw [xorSum_succ, xorSum_comm, ← xorSum_xor]
-    congr 1
-
-lemma xorSum_single_left : ∀ {n : Nat} (j : Fin n) (f : Fin n → Bool),
-    xorSum (fun i => decide (i = j) && f i) = f j
-  | 0, j, _ => Fin.elim0 j
-  | n + 1, j, f => by
-    refine Fin.cases ?_ ?_ j
-    · rw [xorSum_succ]
-      have htail : xorSum (fun i : Fin n => decide (i.succ = (0 : Fin (n + 1))) && f i.succ) = false := by
-        have hfun : (fun i : Fin n => decide (i.succ = (0 : Fin (n + 1))) && f i.succ) = fun _ => false := by
-          funext i
-          have hne : i.succ ≠ (0 : Fin (n + 1)) := Fin.succ_ne_zero i
-          simp [hne]
-        rw [hfun, xorSum_false]
-      rw [htail]
-      simp
-    · intro k
-      rw [xorSum_succ]
-      have h0 : decide ((⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) = k.succ) = false := by
-        simp [Fin.ext_iff]
-      have htail : (fun i : Fin n => decide (i.succ = k.succ) && f i.succ) =
-          (fun i : Fin n => decide (i = k) && f i.succ) := by
-        funext i
-        have : (i.succ = k.succ) ↔ (i = k) := Fin.succ_inj
-        simp [this]
-      rw [htail, xorSum_single_left k (fun i => f i.succ), h0, Bool.false_and, Bool.false_xor]
-
-lemma xorSum_single_right : ∀ {n : Nat} (j : Fin n) (f : Fin n → Bool),
-    xorSum (fun i => f i && decide (i = j)) = f j := by
-  intro n j f
-  have hfun : (fun i => f i && decide (i = j)) = (fun i => decide (i = j) && f i) := by
-    funext i; exact Bool.and_comm _ _
-  rw [hfun, xorSum_single_left]
-
-lemma xorSum_add : ∀ {a b : Nat} (f : Fin (a + b) → Bool),
-    xorSum f = xor
-      (xorSum (fun i : Fin a => f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right a b)⟩))
-      (xorSum (fun j : Fin b => f ⟨a + j.val, Nat.add_lt_add_left j.isLt a⟩))
-  | 0, b, f => by
-    rw [xorSum_zero, Bool.false_xor]
-    have h1 : (fun j : Fin b => f ⟨0 + j.val, Nat.add_lt_add_left j.isLt 0⟩) =
-        (fun j : Fin b => f ⟨j.val, (Nat.zero_add b).symm ▸ j.isLt⟩) := by
-      funext j; congr 1; apply Fin.ext; exact Nat.zero_add j.val
-    rw [h1, xorSum_cast (Nat.zero_add b).symm f]
-  | a + 1, b, f => by
-    have hadd : (a + 1) + b = (a + b) + 1 := Nat.succ_add a b
-    let g : Fin ((a + b) + 1) → Bool := fun i => f ⟨i.val, hadd.symm ▸ i.isLt⟩
-    have hg : xorSum f = xorSum g := (xorSum_cast hadd.symm f).symm
-    rw [hg, xorSum_succ]
-    have ih := xorSum_add (fun i : Fin (a + b) => g i.succ)
-    rw [ih]
-    have h0 : g ⟨0, Nat.zero_lt_succ (a + b)⟩ =
-        f ⟨0, Nat.lt_of_lt_of_le (Nat.zero_lt_succ a) (Nat.le_add_right (a + 1) b)⟩ := rfl
-    have h1 : (fun i : Fin a => g (⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right a b)⟩ : Fin (a + b)).succ) =
-        (fun i : Fin a => f ⟨i.succ.val, Nat.lt_of_lt_of_le i.succ.isLt (Nat.le_add_right (a + 1) b)⟩) := by
-      funext i; rfl
-    have h2 : (fun j : Fin b => g (⟨a + j.val, Nat.add_lt_add_left j.isLt a⟩ : Fin (a + b)).succ) =
-        (fun j : Fin b => f ⟨(a + 1) + j.val, Nat.add_lt_add_left j.isLt (a + 1)⟩) := by
-      funext j; apply congrArg f; apply Fin.ext; exact (Nat.succ_add a j.val).symm
-    rw [h0, h1, h2]
-    have hL : xorSum (fun i : Fin (a + 1) => f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right (a + 1) b)⟩) =
-        xor (f ⟨0, Nat.lt_of_lt_of_le (Nat.zero_lt_succ a) (Nat.le_add_right (a + 1) b)⟩)
-          (xorSum (fun i : Fin a => f ⟨i.succ.val, Nat.lt_of_lt_of_le i.succ.isLt (Nat.le_add_right (a + 1) b)⟩)) :=
-      xorSum_succ _
-    rw [hL, Bool.xor_assoc]
-
-lemma xorSum_mul : ∀ {n m : Nat} (f : Fin (n * m) → Bool),
-    xorSum f = xorSum (fun i : Fin n => xorSum (fun j : Fin m =>
-      f ⟨i.val * m + j.val, by
-        calc i.val * m + j.val < i.val * m + m := Nat.add_lt_add_left j.isLt _
-          _ = (i.val + 1) * m := (Nat.succ_mul i.val m).symm
-          _ ≤ n * m := Nat.mul_le_mul_right m i.isLt⟩))
-  | 0, m, f => xorSum_eq_false_of_zero (Nat.zero_mul m) f
-  | n + 1, m, f => by
-    have hmul : (n + 1) * m = m + n * m := by rw [Nat.succ_mul, Nat.add_comm]
-    let g : Fin (m + n * m) → Bool := fun k => f ⟨k.val, hmul.symm ▸ k.isLt⟩
-    have hfg : xorSum f = xorSum g := by
-      have aux : ∀ (a b : Nat) (h : a = b) (p : Fin a → Bool),
-          xorSum p = xorSum (fun k : Fin b => p ⟨k.val, h.symm ▸ k.isLt⟩) := by
-        intro a b h p; subst h; rfl
-      exact aux ((n + 1) * m) (m + n * m) hmul f
-    rw [hfg, xorSum_add g]
-    have ih := xorSum_mul (fun k : Fin (n * m) => g ⟨m + k.val, Nat.add_lt_add_left k.isLt m⟩)
-    rw [ih, xorSum_succ]
-    congr 1
-    · congr 1; funext j; apply congrArg f; apply Fin.ext; simp
-    · congr 1; funext i; congr 1; funext j; apply congrArg f; apply Fin.ext
-      dsimp; rw [Nat.succ_mul]; omega
-
-def f2CastId {n m : Nat} (_ : n = m) : Fin n → Fin m → Bool :=
-  fun i j => decide (i.val = j.val)
-
-lemma f2CastId_rfl (n : Nat) : f2CastId (rfl : n = n) = f2IdMat n := by
+variable {n m k l u v : Nat}
+lemma me {A B : Mat n m} (h : ∀ i j, b2 (A i j) = b2 (B i j)) : A = B := by
   funext i j
-  unfold f2CastId f2IdMat
-  simp [Fin.ext_iff]
+  specialize h i j
+  cases ha : A i j <;> cases hb : B i j <;> simp_all [b2]
 
-lemma fin_elim_eq_zero {n : Nat} (h : n = 0) (i : Fin n) {P : Prop} : P := by
-  subst h; exact Fin.elim0 i
+lemma bi (i j : Fin n) : b2 (f2IdMat n i j) = if i = j then 1 else 0 := by
+  simp [f2IdMat, b2]
 
-lemma f2CastId_eq_id {n : Nat} (h : n = n) : f2CastId h = f2IdMat n :=
-  f2CastId_rfl n
+lemma bm (A : Mat m k) (B : Mat n m) (i : Fin n) (j : Fin k) :
+    b2 (f2MatMul A B i j) = ∑ r, b2 (B i r) * b2 (A r j) := by
+  simp only [f2MatMul, bs, ba]
 
-lemma nat_div_mod_assoc_div (x a b : Nat) (ha : 0 < a) (hb : 0 < b) :
-    (x % (a * b)) / b = (x / b) % a := by
-  have h1 : x = (a * b) * (x / (a * b)) + x % (a * b) := (Nat.div_add_mod x (a * b)).symm
-  have h2 : x % (a * b) = b * ((x % (a * b)) / b) + (x % (a * b)) % b :=
-    (Nat.div_add_mod (x % (a * b)) b).symm
-  have hlt : (x % (a * b)) % b < b := Nat.mod_lt _ hb
-  have hlt2 : (x % (a * b)) / b < a := by
-    have hlt_mod : x % (a * b) < b * a := Nat.mul_comm a b ▸ Nat.mod_lt x (Nat.mul_pos ha hb)
-    exact Nat.div_lt_of_lt_mul hlt_mod
-  have hm (q : Nat) : (a * b) * q = b * (a * q) := by rw [Nat.mul_comm a b, Nat.mul_assoc]
-  have h3a : (a * b) * (x / (a * b)) + x % (a * b) = b * (a * (x / (a * b))) + x % (a * b) := by
-    rw [hm]
-  have h3b : b * (a * (x / (a * b))) + x % (a * b) =
-      b * (a * (x / (a * b))) + (b * ((x % (a * b)) / b) + (x % (a * b)) % b) :=
-    congrArg (b * (a * (x / (a * b))) + ·) h2
-  have h3 : x = b * (a * (x / (a * b)) + (x % (a * b)) / b) + (x % (a * b)) % b := by
-    calc x = (a * b) * (x / (a * b)) + x % (a * b) := h1
-      _ = b * (a * (x / (a * b))) + x % (a * b) := h3a
-      _ = b * (a * (x / (a * b))) + (b * ((x % (a * b)) / b) + (x % (a * b)) % b) := h3b
-      _ = b * (a * (x / (a * b)) + (x % (a * b)) / b) + (x % (a * b)) % b := by
-          rw [Nat.mul_add, Nat.add_assoc]
-  have hdiv : x / b = a * (x / (a * b)) + (x % (a * b)) / b := by
-    calc x / b = (b * (a * (x / (a * b)) + (x % (a * b)) / b) + (x % (a * b)) % b) / b := by
-          rw [← h3]
-      _ = ((x % (a * b)) % b + (a * (x / (a * b)) + (x % (a * b)) / b) * b) / b := by
-          rw [Nat.add_comm, Nat.mul_comm b]
-      _ = (x % (a * b)) % b / b + (a * (x / (a * b)) + (x % (a * b)) / b) :=
-          Nat.add_mul_div_right _ _ hb
-      _ = a * (x / (a * b)) + (x % (a * b)) / b := by
-          rw [Nat.div_eq_of_lt hlt, Nat.zero_add]
-  calc (x % (a * b)) / b
-      = ((x % (a * b)) / b) % a := (Nat.mod_eq_of_lt hlt2).symm
-    _ = ((x % (a * b)) / b + (x / (a * b)) * a) % a := (Nat.add_mul_mod_self_right _ _ _).symm
-    _ = (a * (x / (a * b)) + (x % (a * b)) / b) % a := by
-          rw [Nat.add_comm ((x % (a * b)) / b), Nat.mul_comm (x / (a * b)) a]
-    _ = (x / b) % a := by rw [← hdiv]
+lemma ml (A : Mat n m) : f2MatMul (f2IdMat m) A = A := by
+  apply me; intro i j; simp [bm, bi]
 
-lemma nat_div_mod_assoc_mod (x a b : Nat) :
-    (x % (a * b)) % b = x % b := by
-  have h1 : x = x % (a * b) + b * (a * (x / (a * b))) := by
-    calc x = (a * b) * (x / (a * b)) + x % (a * b) := (Nat.div_add_mod x (a * b)).symm
-      _ = b * (a * (x / (a * b))) + x % (a * b) := by rw [Nat.mul_comm a b, Nat.mul_assoc]
-      _ = x % (a * b) + b * (a * (x / (a * b))) := Nat.add_comm _ _
-  calc (x % (a * b)) % b
-      = (x % (a * b) + b * (a * (x / (a * b)))) % b := (Nat.add_mul_mod_self_left _ _ _).symm
-    _ = x % b := by rw [← h1]
+lemma mr (A : Mat n m) : f2MatMul A (f2IdMat n) = A := by
+  apply me; intro i j; simp [bm, bi]
 
-lemma f2MatMul_castId_left {n m k : Nat} (h : m = k) (B : Fin n → Fin m → Bool) :
-    f2MatMul (f2CastId h) B = fun i j => B i ⟨j.val, h.symm ▸ j.isLt⟩ := by
-  funext i j
-  unfold f2MatMul f2CastId
-  let j' : Fin m := ⟨j.val, h.symm ▸ j.isLt⟩
-  have hfun : (fun r : Fin m => B i r && decide (r.val = j.val)) =
-      (fun r : Fin m => B i r && decide (r = j')) := by
-    funext r; simp [j', Fin.ext_iff]
-  rw [hfun, xorSum_single_right]
+lemma ma (R : Mat m k) (B : Mat n m) (A : Mat l n) :
+    f2MatMul (f2MatMul R B) A = f2MatMul R (f2MatMul B A) := by
+  apply me; intro i j
+  simp only [bm, Finset.mul_sum, Finset.sum_mul, mul_assoc]
+  rw [Finset.sum_comm]
 
-lemma f2MatMul_castId_right {n m k : Nat} (h : n = m) (A : Fin m → Fin k → Bool) :
-    f2MatMul A (f2CastId h) = fun i j => A ⟨i.val, h ▸ i.isLt⟩ j := by
-  funext i j
-  unfold f2MatMul f2CastId
-  let i' : Fin m := ⟨i.val, h ▸ i.isLt⟩
-  have hfun : (fun r : Fin m => decide (i.val = r.val) && A r j) =
-      (fun r : Fin m => decide (r = i') && A r j) := by
-    funext r; simp [i', Fin.ext_iff, eq_comm]
-  rw [hfun, xorSum_single_left]
-
-lemma f2MatMul_castId_castId {n m k : Nat} (h₁ : n = m) (h₂ : m = k) :
-    f2MatMul (f2CastId h₂) (f2CastId h₁) = f2CastId (h₁.trans h₂) := by
-  rw [f2MatMul_castId_left h₂]
-  funext i j
+lemma kron (A : Mat n m) (B : Mat k l) (i : Fin (n*k)) (j : Fin (m*l)) :
+    f2Kron A B i j =
+      (A (finProdFinEquiv.symm i).1 (finProdFinEquiv.symm j).1 &&
+       B (finProdFinEquiv.symm i).2 (finProdFinEquiv.symm j).2) := by
+  unfold f2Kron
+  split
+  · next h => subst k; exact Fin.elim0 i
+  split
+  · next h => subst l; exact Fin.elim0 j
   rfl
 
-lemma f2MatMul_id_left {n m : Nat} (f : Fin n → Fin m → Bool) :
-    f2MatMul (f2IdMat m) f = f := by
-  rw [← f2CastId_rfl m, f2MatMul_castId_left]
+abbrev pair (i : Fin n) (j : Fin m) := finProdFinEquiv (i,j)
+lemma kp (A : Mat n m) (B : Mat k l) (i : Fin n) (j : Fin k) (x : Fin m) (y : Fin l) :
+    f2Kron A B (pair i j) (pair x y) = (A i x && B j y) := by
+  simp only [kron, pair, Equiv.symm_apply_apply]
 
-lemma f2MatMul_id_right {n m : Nat} (f : Fin n → Fin m → Bool) :
-    f2MatMul f (f2IdMat n) = f := by
-  rw [← f2CastId_rfl n, f2MatMul_castId_right]
-
-lemma f2MatMul_assoc {a b c d : Nat}
-    (h : Fin c → Fin d → Bool) (g : Fin b → Fin c → Bool) (f : Fin a → Fin b → Bool) :
-    f2MatMul (f2MatMul h g) f = f2MatMul h (f2MatMul g f) := by
-  funext i l
-  unfold f2MatMul
-  have h1 : (fun r : Fin b => f i r && xorSum (fun s : Fin c => g r s && h s l)) =
-      (fun r : Fin b => xorSum (fun s : Fin c => f i r && (g r s && h s l))) := by
-    funext r; exact xorSum_and_left (f i r) _
-  have h2 : (fun s : Fin c => xorSum (fun r : Fin b => f i r && g r s) && h s l) =
-      (fun s : Fin c => xorSum (fun r : Fin b => (f i r && g r s) && h s l)) := by
-    funext s; exact xorSum_and_right _ (h s l)
-  rw [h1, h2, xorSum_comm]
-  congr 1; funext s; congr 1; funext r
-  exact (Bool.and_assoc _ _ _).symm
-
-lemma f2Kron_apply {n₁ m₁ n₂ m₂ : Nat} (hn₂ : 0 < n₂) (hm₂ : 0 < m₂)
-    (A : Fin n₁ → Fin m₁ → Bool) (B : Fin n₂ → Fin m₂ → Bool)
-    (i : Fin (n₁ * n₂)) (j : Fin (m₁ * m₂)) :
-    f2Kron A B i j =
-      (A ⟨i.val / n₂, Nat.div_lt_of_lt_mul (Nat.mul_comm n₁ n₂ ▸ i.isLt)⟩
-         ⟨j.val / m₂, Nat.div_lt_of_lt_mul (Nat.mul_comm m₁ m₂ ▸ j.isLt)⟩ &&
-       B ⟨i.val % n₂, Nat.mod_lt _ hn₂⟩
-         ⟨j.val % m₂, Nat.mod_lt _ hm₂⟩) := by
-  unfold f2Kron
-  rw [dif_neg (Nat.ne_of_gt hn₂), dif_neg (Nat.ne_of_gt hm₂)]
-
-lemma f2Kron_id (n m : Nat) :
-    f2Kron (f2IdMat n) (f2IdMat m) = f2IdMat (n * m) := by
+lemma ki (n m : Nat) : f2Kron (f2IdMat n) (f2IdMat m) = f2IdMat (n*m) := by
   funext i j
-  by_cases hm : m = 0
-  · subst hm; exact Fin.elim0 i
-  · have hm' : 0 < m := Nat.pos_of_ne_zero hm
-    rw [f2Kron_apply hm' hm']
-    unfold f2IdMat
-    simp only [Fin.ext_iff]
-    by_cases hij : i.val = j.val
-    · simp [hij]
-    · have hneq : ¬ (i.val / m = j.val / m ∧ i.val % m = j.val % m) := by
-        intro ⟨hd, hmod⟩
-        apply hij
-        rw [← Nat.div_add_mod i.val m, ← Nat.div_add_mod j.val m, hd, hmod]
-      cases h1 : decide (i.val / m = j.val / m) <;>
-        cases h2 : decide (i.val % m = j.val % m) <;>
-        simp_all
+  obtain ⟨⟨a,b⟩,rfl⟩ := finProdFinEquiv.surjective i
+  obtain ⟨⟨c,d⟩,rfl⟩ := finProdFinEquiv.surjective j
+  rw [kp]
+  simp [f2IdMat]
 
-lemma f2Kron_comp {n₁ m₁ k₁ n₂ m₂ k₂ : Nat}
-    (g₁ : Fin m₁ → Fin k₁ → Bool) (f₁ : Fin n₁ → Fin m₁ → Bool)
-    (g₂ : Fin m₂ → Fin k₂ → Bool) (f₂ : Fin n₂ → Fin m₂ → Bool) :
-    f2Kron (f2MatMul g₁ f₁) (f2MatMul g₂ f₂) =
-      f2MatMul (f2Kron g₁ g₂) (f2Kron f₁ f₂) := by
+lemma km (g : Mat m k) (f : Mat n m) (h : Mat u v) (r : Mat l u) :
+    f2Kron (f2MatMul g f) (f2MatMul h r) = f2MatMul (f2Kron g h) (f2Kron f r) := by
+  apply me; intro i j
+  rw [bm, ← Equiv.sum_comp finProdFinEquiv, Fintype.sum_prod_type]
+  simp only [kron, Equiv.symm_apply_apply, ba, bm, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro x _
+  apply Finset.sum_congr rfl
+  intro y _
+  ring
+
+def cm (_ : n = m) : Mat n m := fun i j => decide (i.val = j.val)
+
+lemma ci (e : n = n) : cm e = f2IdMat n := by
+  funext i j; simp [cm, f2IdMat, Fin.ext_iff]
+
+lemma cl (e : m = k) (A : Mat n m) :
+    f2MatMul (cm e) A = fun i j => A i (Fin.cast e.symm j) := by
+  subst k; rw [ci, ml]; rfl
+
+lemma cr (e : n = m) (A : Mat m k) :
+    f2MatMul A (cm e) = fun i j => A (Fin.cast e i) j := by
+  subst m; rw [ci, mr]; rfl
+
+lemma cc (e : n = m) (h : m = k) :
+    f2MatMul (cm h) (cm e) = cm (e.trans h) := by
+  subst m k; rw [ci, ml]
+
+lemma kc (e : n = m) (h : k = l) :
+    f2Kron (cm e) (cm h) = cm (congrArg₂ Nat.mul e h) := by
+  subst m l; rw [ci, ci, ki, ci]; rfl
+
+lemma pa (i : Fin n) (j : Fin m) (s : Fin k) :
+    Fin.cast (Nat.mul_assoc n m k) (pair (pair i j) s) = pair i (pair j s) := by
+  apply Fin.ext
+  simp [pair, finProdFinEquiv]
+  ring
+
+lemma ka (A : Mat n m) (B : Mat k l) (R : Mat u v) :
+    f2MatMul (f2Kron A (f2Kron B R)) (cm (Nat.mul_assoc n k u)) =
+    f2MatMul (cm (Nat.mul_assoc m l v)) (f2Kron (f2Kron A B) R) := by
+  rw [cr, cl]
   funext i j
-  by_cases hn₂ : n₂ = 0
-  · subst hn₂; exact Fin.elim0 i
-  · by_cases hk₂ : k₂ = 0
-    · subst hk₂; exact Fin.elim0 j
-    · by_cases hm₂ : m₂ = 0
-      · subst hm₂
-        have hn2 : 0 < n₂ := Nat.pos_of_ne_zero hn₂
-        have hk2 : 0 < k₂ := Nat.pos_of_ne_zero hk₂
-        rw [f2Kron_apply hn2 hk2]
-        unfold f2MatMul
-        have hm0 : ∀ (x : Fin n₂) (y : Fin k₂),
-            xorSum (fun r : Fin 0 => f₂ x r && g₂ r y) = false := fun _ _ => rfl
-        rw [hm0]
-        simp only [Bool.and_false]
-        exact (xorSum_eq_false_of_zero (Nat.mul_zero m₁) _).symm
-      · have hn2 : 0 < n₂ := Nat.pos_of_ne_zero hn₂
-        have hm2 : 0 < m₂ := Nat.pos_of_ne_zero hm₂
-        have hk2 : 0 < k₂ := Nat.pos_of_ne_zero hk₂
-        rw [f2Kron_apply hn2 hk2]
-        unfold f2MatMul
-        rw [xorSum_mul]
-        have hfun :
-            (fun r₁ : Fin m₁ => xorSum (fun r₂ : Fin m₂ =>
-              f2Kron f₁ f₂ i ⟨r₁.val * m₂ + r₂.val, by
-                calc r₁.val * m₂ + r₂.val < r₁.val * m₂ + m₂ := Nat.add_lt_add_left r₂.isLt _
-                  _ = (r₁.val + 1) * m₂ := (Nat.succ_mul r₁.val m₂).symm
-                  _ ≤ m₁ * m₂ := Nat.mul_le_mul_right m₂ r₁.isLt⟩ &&
-              f2Kron g₁ g₂ ⟨r₁.val * m₂ + r₂.val, by
-                calc r₁.val * m₂ + r₂.val < r₁.val * m₂ + m₂ := Nat.add_lt_add_left r₂.isLt _
-                  _ = (r₁.val + 1) * m₂ := (Nat.succ_mul r₁.val m₂).symm
-                  _ ≤ m₁ * m₂ := Nat.mul_le_mul_right m₂ r₁.isLt⟩ j)) =
-            (fun r₁ : Fin m₁ =>
-              (f₁ ⟨i.val / n₂, Nat.div_lt_of_lt_mul (Nat.mul_comm n₁ n₂ ▸ i.isLt)⟩ r₁ && g₁ r₁ ⟨j.val / k₂, Nat.div_lt_of_lt_mul (Nat.mul_comm k₁ k₂ ▸ j.isLt)⟩) &&
-              xorSum (fun r₂ : Fin m₂ =>
-                f₂ ⟨i.val % n₂, Nat.mod_lt _ hn2⟩ r₂ && g₂ r₂ ⟨j.val % k₂, Nat.mod_lt _ hk2⟩)) := by
-          funext r₁
-          rw [xorSum_and_left]
-          congr 1; funext r₂
-          rw [f2Kron_apply hn2 hm2, f2Kron_apply hm2 hk2]
-          have hlt_r : r₁.val * m₂ + r₂.val < m₁ * m₂ := by
-            calc r₁.val * m₂ + r₂.val < r₁.val * m₂ + m₂ := Nat.add_lt_add_left r₂.isLt _
-              _ = (r₁.val + 1) * m₂ := (Nat.succ_mul r₁.val m₂).symm
-              _ ≤ m₁ * m₂ := Nat.mul_le_mul_right m₂ r₁.isLt
-          have hdiv : (r₁.val * m₂ + r₂.val) / m₂ = r₁.val := by
-            rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left _ _ hm2, Nat.div_eq_of_lt r₂.isLt, Nat.zero_add]
-          have hmod : (r₁.val * m₂ + r₂.val) % m₂ = r₂.val := by
-            rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt r₂.isLt]
-          have hr1a : (⟨(r₁.val * m₂ + r₂.val) / m₂,
-              Nat.div_lt_of_lt_mul (Nat.mul_comm m₁ m₂ ▸ hlt_r)⟩ : Fin m₁) = r₁ := Fin.ext hdiv
-          have hr2a : (⟨(r₁.val * m₂ + r₂.val) % m₂, Nat.mod_lt _ hm2⟩ : Fin m₂) = r₂ := Fin.ext hmod
-          simp only [hr1a, hr2a]
-          cases f₁ _ _ <;> cases f₂ _ _ <;> cases g₁ _ _ <;> cases g₂ _ _ <;> rfl
-        rw [hfun, ← xorSum_and_right]
+  obtain ⟨⟨a,b⟩,rfl⟩ := finProdFinEquiv.surjective i
+  obtain ⟨⟨c,d⟩,rfl⟩ := finProdFinEquiv.surjective a
+  obtain ⟨⟨x,y⟩,rfl⟩ := finProdFinEquiv.surjective j
+  obtain ⟨⟨z,t⟩,rfl⟩ := finProdFinEquiv.surjective y
+  have E : Fin.cast (Nat.mul_assoc m l v).symm (pair x (pair z t)) = pair (pair x z) t := by
+    rw [← pa, Fin.cast_cast]; rfl
+  change f2Kron A (f2Kron B R) (Fin.cast _ (pair (pair c d) b)) (pair x (pair z t)) =
+    f2Kron (f2Kron A B) R (pair (pair c d) b) (Fin.cast _ (pair x (pair z t)))
+  rw [pa, E, kp, kp, kp, kp, Bool.and_assoc]
 
-lemma f2Kron_id_castId (a : Nat) {b c : Nat} (h : b = c) :
-    f2Kron (f2IdMat a) (f2CastId h) = f2CastId (congrArg (a * ·) h) := by
+lemma kl (A : Mat n m) :
+    f2MatMul A (cm (Nat.one_mul n)) = f2MatMul (cm (Nat.one_mul m)) (f2Kron (f2IdMat 1) A) := by
+  rw [cr, cl]
   funext i j
-  by_cases hb : b = 0
-  · subst hb; exact Fin.elim0 i
-  · have hc : c ≠ 0 := h ▸ hb
-    have hb' : 0 < b := Nat.pos_of_ne_zero hb
-    have hc' : 0 < c := Nat.pos_of_ne_zero hc
-    rw [f2Kron_apply hb' hc']
-    unfold f2IdMat f2CastId
-    simp only [Fin.ext_iff]
-    subst h
-    by_cases hij : i.val = j.val
-    · simp [hij]
-    · have hneq : ¬ (i.val / b = j.val / b ∧ i.val % b = j.val % b) := by
-        intro ⟨hd, hmod⟩
-        apply hij
-        rw [← Nat.div_add_mod i.val b, ← Nat.div_add_mod j.val b, hd, hmod]
-      cases h1 : decide (i.val / b = j.val / b) <;>
-        cases h2 : decide (i.val % b = j.val % b) <;>
-        simp_all
+  obtain ⟨⟨a,b⟩,rfl⟩ := finProdFinEquiv.surjective i
+  have E (x : Fin n) : Fin.cast (Nat.one_mul n) (pair a x) = x := by
+    apply Fin.ext; simp [pair, finProdFinEquiv, show a = 0 from Subsingleton.elim _ _]
+  have F : Fin.cast (Nat.one_mul m).symm j = pair a j := by
+    apply Fin.ext; simp [pair, finProdFinEquiv, show a = 0 from Subsingleton.elim _ _]
+  rw [E, F, kp]; simp [f2IdMat]
 
-lemma f2Kron_castId_id {a b : Nat} (h : a = b) (c : Nat) :
-    f2Kron (f2CastId h) (f2IdMat c) = f2CastId (congrArg (· * c) h) := by
+lemma kr (A : Mat n m) :
+    f2MatMul A (cm (Nat.mul_one n)) = f2MatMul (cm (Nat.mul_one m)) (f2Kron A (f2IdMat 1)) := by
+  rw [cr, cl]
   funext i j
-  by_cases hc : c = 0
-  · subst hc; exact Fin.elim0 i
-  · have hc' : 0 < c := Nat.pos_of_ne_zero hc
-    rw [f2Kron_apply hc' hc']
-    unfold f2IdMat f2CastId
-    simp only [Fin.ext_iff]
-    subst h
-    by_cases hij : i.val = j.val
-    · simp [hij]
-    · have hneq : ¬ (i.val / c = j.val / c ∧ i.val % c = j.val % c) := by
-        intro ⟨hd, hmod⟩
-        apply hij
-        rw [← Nat.div_add_mod i.val c, ← Nat.div_add_mod j.val c, hd, hmod]
-      cases h1 : decide (i.val / c = j.val / c) <;>
-        cases h2 : decide (i.val % c = j.val % c) <;>
-        simp_all
+  obtain ⟨⟨a,b⟩,rfl⟩ := finProdFinEquiv.surjective i
+  have E : Fin.cast (Nat.mul_one n) (pair a b) = a := by
+    apply Fin.ext; simp [pair, finProdFinEquiv, show b = 0 from Subsingleton.elim _ _]
+  have F : Fin.cast (Nat.mul_one m).symm j = pair j b := by
+    apply Fin.ext; simp [pair, finProdFinEquiv, show b = 0 from Subsingleton.elim _ _]
+  rw [E, F, kp]; simp [f2IdMat]
 
-def finVectF2 : VBase where
+abbrev vect : VBase where
   Obj := ULift.{1} Nat
-  Hom X Y := Fin X.down → Fin Y.down → Bool
+  Hom X Y := Mat X.down Y.down
   id X := f2IdMat X.down
-  comp A B := f2MatMul A B
-  id_comp f := f2MatMul_id_left f
-  comp_id f := f2MatMul_id_right f
-  comp_assoc h g f := f2MatMul_assoc h g f
+  comp := f2MatMul
+  id_comp := ml
+  comp_id := mr
+  comp_assoc := ma
   unit := ULift.up 1
   tensor X Y := ULift.up (X.down * Y.down)
-  tensorHom A B := f2Kron A B
-  tensor_id X Y := f2Kron_id X.down Y.down
-  tensor_comp g₁ f₁ g₂ f₂ := f2Kron_comp g₁ f₁ g₂ f₂
-  lunit X := f2CastId (Nat.one_mul X.down)
-  runit X := f2CastId (Nat.mul_one X.down)
-  runitInv X := f2CastId (Nat.mul_one X.down).symm
-  assoc X Y Z := f2CastId (Nat.mul_assoc X.down Y.down Z.down)
-  assocInv X Y Z := f2CastId (Nat.mul_assoc X.down Y.down Z.down).symm
-  runit_inv_hom X :=
-    (f2MatMul_castId_castId (Nat.mul_one X.down).symm (Nat.mul_one X.down)).trans (f2CastId_eq_id _)
-  runit_hom_inv X :=
-    (f2MatMul_castId_castId (Nat.mul_one X.down) (Nat.mul_one X.down).symm).trans (f2CastId_eq_id _)
-  assoc_inv_hom X Y Z :=
-    (f2MatMul_castId_castId (Nat.mul_assoc X.down Y.down Z.down).symm
-      (Nat.mul_assoc X.down Y.down Z.down)).trans (f2CastId_eq_id _)
-  assoc_hom_inv X Y Z :=
-    (f2MatMul_castId_castId (Nat.mul_assoc X.down Y.down Z.down)
-      (Nat.mul_assoc X.down Y.down Z.down).symm).trans (f2CastId_eq_id _)
-  lunit_nat {X Y} f := by
-    rw [f2MatMul_castId_right (Nat.one_mul X.down) f]
-    rw [f2MatMul_castId_left (Nat.one_mul Y.down)]
-    funext i j
-    by_cases hx : X.down = 0
-    · exact fin_elim_eq_zero (by rw [hx, Nat.mul_zero]) i
-    · by_cases hy : Y.down = 0
-      · exact fin_elim_eq_zero hy j
-      · have hx' : 0 < X.down := Nat.pos_of_ne_zero hx
-        have hy' : 0 < Y.down := Nat.pos_of_ne_zero hy
-        rw [f2Kron_apply hx' hy']
-        unfold f2IdMat
-        have hi0 : i.val / X.down = 0 := Nat.div_eq_of_lt (by simpa [Nat.one_mul] using i.isLt)
-        have hj0 : j.val / Y.down = 0 := Nat.div_eq_of_lt j.isLt
-        have hi1 : i.val % X.down = i.val := Nat.mod_eq_of_lt (by simpa [Nat.one_mul] using i.isLt)
-        have hj1 : j.val % Y.down = j.val := Nat.mod_eq_of_lt j.isLt
-        simp only [hi0, hj0, decide_true, Bool.true_and]
-        congr 1 <;> exact Fin.ext (by first | exact hi1 | exact hi1.symm | exact hj1 | exact hj1.symm)
-  runit_nat {X Y} f := by
-    rw [f2MatMul_castId_right (Nat.mul_one X.down) f]
-    rw [f2MatMul_castId_left (Nat.mul_one Y.down)]
-    funext i j
-    rw [f2Kron_apply Nat.zero_lt_one Nat.zero_lt_one]
-    unfold f2IdMat
-    simp only [Nat.div_one, Nat.mod_one, decide_true, Bool.and_true]
-  assoc_nat {X₁ Y₁ X₂ Y₂ X₃ Y₃} f₁ f₂ f₃ := by
-    rw [f2MatMul_castId_right (Nat.mul_assoc X₁.down X₂.down X₃.down)]
-    rw [f2MatMul_castId_left (Nat.mul_assoc Y₁.down Y₂.down Y₃.down)]
-    funext i j
-    by_cases hx₂ : X₂.down = 0
-    · exact fin_elim_eq_zero (by rw [hx₂, Nat.mul_zero, Nat.zero_mul]) i
-    · by_cases hx₃ : X₃.down = 0
-      · exact fin_elim_eq_zero (by rw [hx₃, Nat.mul_zero]) i
-      · by_cases hy₂ : Y₂.down = 0
-        · exact fin_elim_eq_zero (by rw [hy₂, Nat.zero_mul, Nat.mul_zero]) j
-        · by_cases hy₃ : Y₃.down = 0
-          · exact fin_elim_eq_zero (by rw [hy₃, Nat.mul_zero, Nat.mul_zero]) j
-          · have hx2 : 0 < X₂.down := Nat.pos_of_ne_zero hx₂
-            have hx3 : 0 < X₃.down := Nat.pos_of_ne_zero hx₃
-            have hy2 : 0 < Y₂.down := Nat.pos_of_ne_zero hy₂
-            have hy3 : 0 < Y₃.down := Nat.pos_of_ne_zero hy₃
-            have hx23 : 0 < X₂.down * X₃.down := Nat.mul_pos hx2 hx3
-            have hy23 : 0 < Y₂.down * Y₃.down := Nat.mul_pos hy2 hy3
-            rw [f2Kron_apply hx23 hy23, f2Kron_apply hx3 hy3, f2Kron_apply hx3 hy3, f2Kron_apply hx2 hy2]
-            rw [Bool.and_assoc]
-            congr 1
-            · congr 1
-              · apply Fin.ext; dsimp; rw [Nat.div_div_eq_div_mul, Nat.mul_comm X₃.down X₂.down]
-              · apply Fin.ext; dsimp; rw [Nat.div_div_eq_div_mul, Nat.mul_comm Y₃.down Y₂.down]
-            · congr 1
-              · congr 1
-                · apply Fin.ext; dsimp
-                  exact nat_div_mod_assoc_div i.val X₂.down X₃.down hx2 hx3
-                · apply Fin.ext; dsimp
-                  exact nat_div_mod_assoc_div j.val Y₂.down Y₃.down hy2 hy3
-              · congr 1
-                · apply Fin.ext; dsimp; exact nat_div_mod_assoc_mod i.val X₂.down X₃.down
-                · apply Fin.ext; dsimp; exact nat_div_mod_assoc_mod j.val Y₂.down Y₃.down
+  tensorHom := f2Kron
+  tensor_id X Y := ki X.down Y.down
+  tensor_comp := km
+  lunit X := cm (Nat.one_mul X.down)
+  runit X := cm (Nat.mul_one X.down)
+  runitInv X := cm (Nat.mul_one X.down).symm
+  runit_inv_hom X := by rw [cc, ci]
+  runit_hom_inv X := by rw [cc, ci]
+  assoc X Y Z := cm (Nat.mul_assoc X.down Y.down Z.down)
+  assocInv X Y Z := cm (Nat.mul_assoc X.down Y.down Z.down).symm
+  assoc_inv_hom X Y Z := by rw [cc, ci]
+  assoc_hom_inv X Y Z := by rw [cc, ci]
+  lunit_nat := kl
+  runit_nat := kr
+  assoc_nat := ka
   lunit_unit := rfl
   triangle X Y := by
-    rw [f2Kron_id_castId X.down (Nat.one_mul Y.down)]
-    rw [f2MatMul_castId_castId (Nat.mul_assoc X.down 1 Y.down) (congrArg (X.down * ·) (Nat.one_mul Y.down))]
-    rw [f2Kron_castId_id (Nat.mul_one X.down) Y.down]
+    rw [← ci (rfl : X.down = X.down), ← ci (rfl : Y.down = Y.down), kc, cc, kc]
   runit_tensor X Y := by
-    rw [f2Kron_id_castId X.down (Nat.mul_one Y.down)]
-    rw [f2MatMul_castId_castId (Nat.mul_assoc X.down Y.down 1) (congrArg (X.down * ·) (Nat.mul_one Y.down))]
+    rw [← ci (rfl : X.down = X.down), kc, cc]
 
-lemma part3_proof :
-    IsTerminalUnit setVBase.toVBase ∧
-      ∃ (V : VBase),
-        IsFinVectF2 V ∧
-        ¬ IsTerminalUnit V ∧
-        ∃ (Z U : VCat V),
-          Z.Ob = PUnit ∧ U.Ob = PUnit ∧
-          (∀ x y, Z.hom x y ≠ V.unit) ∧
-          (∀ x y, U.hom x y = V.unit) ∧
-          Nonempty (GradedVFibration V unitSmallCat) ∧
-          ¬ Nonempty (VFunctor Z U) := by
-  refine ⟨fun _ => ⟨⟨fun _ => PUnit.unit⟩, fun _ _ => funext fun _ => rfl⟩,
-    finVectF2, ⟨rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, fun _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩,
-    ?_, ?_⟩
-  · intro hTerm
-    have h2 := (hTerm (ULift.up 1)).2 (fun _ _ => true) (fun _ _ => false)
-    have htf := congrFun (congrFun h2 ⟨0, Nat.zero_lt_one⟩) ⟨0, Nat.zero_lt_one⟩
-    exact Bool.noConfusion htf
-  · let Z : VCat finVectF2 := {
-      Ob := PUnit
-      hom := fun _ _ => ULift.up 0
-      id := fun _ _ j => Fin.elim0 j
-      comp := fun _ _ _ _ j => Fin.elim0 j
-      id_comp := fun _ _ => funext fun _ => funext fun j => Fin.elim0 j
-      comp_id := fun _ _ => funext fun _ => funext fun j => Fin.elim0 j
-      comp_assoc := fun _ _ _ _ => funext fun _ => funext fun j => Fin.elim0 j
-    }
-    let U : VCat finVectF2 := {
-      Ob := PUnit
-      hom := fun _ _ => ULift.up 1
-      id := fun _ => f2IdMat 1
-      comp := fun _ _ _ => f2CastId (Nat.one_mul 1)
-      id_comp := fun _ _ => by
-        funext a b
-        have ha : a = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp a.isLt)
-        have hb : b = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp b.isLt)
-        subst ha; subst hb; rfl
-      comp_id := fun _ _ => by
-        funext a b
-        have ha : a = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp a.isLt)
-        have hb : b = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp b.isLt)
-        subst ha; subst hb; rfl
-      comp_assoc := fun _ _ _ _ => by
-        funext a b
-        have ha : a = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp a.isLt)
-        have hb : b = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp b.isLt)
-        subst ha; subst hb; rfl
-    }
-    refine ⟨Z, U, rfl, rfl, ?_, fun _ _ => rfl, ?_, ?_⟩
-    · intro _ _ h
-      have h0 := congrArg ULift.down h
-      exact Nat.noConfusion h0
-    · let F : IndexedVCat finVectF2 unitSmallCat := {
-        fiber := fun _ => U
-        reindex := fun _ => VFunctor.id U
-        reindex_id := fun _ => rfl
-        reindex_comp := fun _ _ => by
-          apply eq_of_heq
-          refine vfunctor_heq rfl rfl _ _ (HEq.refl _) ?_
-          refine vhom_fun2_heq rfl rfl _ _ (fun x y => ?_)
-          exact heq_of_eq (finVectF2.id_comp _).symm
-      }
-      exact ⟨grothV unitSmallCat F⟩
-    · rintro ⟨G⟩
-      have hid := G.map_id PUnit.unit
-      have h00 := congrFun (congrFun hid ⟨0, Nat.zero_lt_one⟩) ⟨0, Nat.zero_lt_one⟩
-      exact Bool.noConfusion h00
+lemma spec : IsFinVectF2 vect :=
+  ⟨rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, fun _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
 
-end OMA.P_mo_515429
+lemma nt : ¬ IsTerminalUnit vect := by
+  intro h
+  have E := (h (ULift.up 1)).2 (fun _ _ => true) (fun _ _ => false)
+  exact (by decide : true ≠ false) (congrFun (congrFun E 0) 0)
 
-theorem OMA.solution : type_of% @OMA.S_mo_515429.main :=
-  ⟨fun _ C => ⟨OMA.P_mo_515429.grothV C, OMA.P_mo_515429.unGrothV C,
-      OMA.P_mo_515429.unGroth_groth, OMA.P_mo_515429.groth_unGroth⟩,
-   fun V C F => OMA.P_mo_515429.part2_proof V C F,
-   OMA.P_mo_515429.part3_proof⟩
+abbrev zeroCat : VCat vect where
+  Ob := PUnit
+  hom _ _ := ULift.up 0
+  id _ _ j := Fin.elim0 j
+  comp _ _ _ _ j := Fin.elim0 j
+  id_comp _ _ := funext fun _ => funext fun j => Fin.elim0 j
+  comp_id _ _ := funext fun _ => funext fun j => Fin.elim0 j
+  comp_assoc _ _ _ _ := funext fun _ => funext fun j => Fin.elim0 j
+
+abbrev unitCat := fiber (oneGr vect unitSmallCat) (oneLaw _ _) PUnit.unit
+
+lemma noMap : ¬ Nonempty (VFunctor zeroCat unitCat) := by
+  rintro ⟨F⟩
+  exact (by decide : false ≠ true) (congrFun (congrFun (F.map_id PUnit.unit) (0 : Fin 1)) (0 : Fin 1))
+
+lemma inhabitedGr : Nonempty (GradedVFibration vect unitSmallCat) := by
+  let F : IndexedVCat vect unitSmallCat := {
+    fiber := fun _ => unitCat
+    reindex := fun _ => VFunctor.id unitCat
+    reindex_id := fun _ => rfl
+    reindex_comp := fun _ _ => by
+      refine Data.fe unitCat unitCat (fun _ => rfl) ?_
+      intro x y
+      exact (vect.id_comp _).symm }
+  exact ⟨gro F⟩
+
+end OMA.S_mo_515429.Sol
+
+open OMA.S_mo_515429 OMA.S_mo_515429.Sol
+
+theorem OMA.solution : type_of% @OMA.S_mo_515429.main := by
+  refine ⟨fun V C => ⟨gro, ung, retract, sectionIso⟩, ?_, ?_⟩
+  · intro V C F
+    refine ⟨total V (fromI F).gr (good F), total V (oneGr _ C) (oneLaw _ C),
+      ⟨id, id, fun _ => rfl, fun _ => rfl⟩,
+      ⟨Sigma.fst, fun c => ⟨c, PUnit.unit⟩, fun ⟨_, PUnit.unit⟩ => rfl, fun _ => rfl⟩,
+      fun _ _ => rfl, fun _ _ => rfl, ?_⟩
+    intro h
+    exact ⟨projection V (fromI F).gr (good F) (fun X => (h X).1.some)
+      (fun {_} => (h _).2), fun _ => rfl⟩
+  · refine ⟨fun _ => ⟨⟨fun _ => PUnit.unit⟩, fun _ _ => funext fun _ => rfl⟩,
+      vect, spec, nt, zeroCat, unitCat, rfl, rfl, ?_, fun _ _ => rfl, inhabitedGr, noMap⟩
+    exact fun _ _ h => Nat.zero_ne_one (congrArg ULift.down h)

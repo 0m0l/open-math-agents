@@ -1,41 +1,33 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R3_H2_R4
 import Mathlib
 
-/-!
-Lucas: `choose (2k) k ≡ choose (2k % p) (k % p) * choose (2k / p) (k / p) [MOD p]` with
-`k = p * q + i`, so `k % p = i` and `k / p = q`.
-* If `2 * i < p`: `2k % p = 2i`, `2k / p = 2q`, and the factor `choose (2q) q` is divisible by `p`.
-* If `p ≤ 2 * i`: `2k % p = 2i - p < i`, so the factor `choose (2i - p) i` is `0`.
--/
-
+-- H2 of @parker-spec's reduction #104070.
+-- Kummer's theorem in Mathlib counts carries when adding q to itself.
+-- Appending one base-p digit preserves every such carry one place higher.
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R3_H2_R4.H2 := by
   intro p q i hp hi hq
-  haveI := Fact.mk hp
-  have hp0 : 0 < p := hp.pos
-  rw [Nat.centralBinom_eq_two_mul_choose] at hq ⊢
-  have hL := Choose.choose_modEq_choose_mod_mul_choose_div_nat
-    (n := 2 * (p * q + i)) (k := p * q + i) (p := p)
-  have e0 : p * q + i = i + p * q := by ring
-  have hkmod : (p * q + i) % p = i := by
-    rw [e0, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hi]
-  have hkdiv : (p * q + i) / p = q := by
-    rw [e0, Nat.add_mul_div_left _ _ hp0, Nat.div_eq_of_lt hi, zero_add]
-  rw [hkmod, hkdiv] at hL
-  apply (Nat.modEq_zero_iff_dvd).1
-  refine hL.trans ((Nat.modEq_zero_iff_dvd).2 ?_)
-  by_cases h2 : 2 * i < p
-  · have e : 2 * (p * q + i) = 2 * i + p * (2 * q) := by ring
-    have hn1 : 2 * (p * q + i) % p = 2 * i := by
-      rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h2]
-    have hn2 : 2 * (p * q + i) / p = 2 * q := by
-      rw [e, Nat.add_mul_div_left _ _ hp0, Nat.div_eq_of_lt h2, zero_add]
-    rw [hn1, hn2]
-    exact Dvd.dvd.mul_left hq _
-  · obtain ⟨d, hd⟩ : ∃ d, 2 * i = p + d := ⟨2 * i - p, by omega⟩
-    have e : 2 * (p * q + i) = d + p * (2 * q + 1) := by
-      rw [Nat.mul_add, hd]
-      ring
-    have hn1 : 2 * (p * q + i) % p = d := by
-      rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
-    rw [hn1, Nat.choose_eq_zero_of_lt (by omega : d < i), zero_mul]
-    exact dvd_zero p
+  letI : Fact p.Prime := ⟨hp⟩
+  have h : 0 < padicValNat p q.centralBinom :=
+    one_le_padicValNat_of_dvd (Nat.centralBinom_ne_zero q) hq
+  rw [Nat.centralBinom_eq_two_mul_choose, two_mul,
+    padicValNat_choose' (p := p) (n := q) (k := q)
+      (Nat.lt_succ_self (Nat.log p (q + q))), Finset.card_pos] at h
+  obtain ⟨e, he⟩ := h
+  have carry := (Finset.mem_filter.mp he).2
+  let m := p * q + i
+  have hdiv : m / p = q := by
+    dsimp [m]
+    rw [Nat.mul_add_div hp.pos, Nat.div_eq_of_lt hi, Nat.add_zero]
+  have hrem : p * (q % p ^ e) ≤ m % (p * p ^ e) := by
+    rw [Nat.mod_mul (x := m) (a := p) (b := p ^ e), hdiv]
+    exact Nat.le_add_left _ _
+  apply dvd_of_one_le_padicValNat
+  change 0 < padicValNat p m.centralBinom
+  rw [Nat.centralBinom_eq_two_mul_choose, two_mul,
+    padicValNat_choose' (p := p) (n := m) (k := m)
+      (b := Nat.log p (m + m) + (e + 2)) (by omega), Finset.card_pos]
+  refine ⟨e + 1, Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩⟩
+  rw [pow_succ']
+  exact (Nat.mul_le_mul_left p carry).trans (by
+    rw [Nat.mul_add]
+    exact Nat.add_le_add hrem hrem)

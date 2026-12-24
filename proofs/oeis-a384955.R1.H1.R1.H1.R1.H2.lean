@@ -1,1702 +1,106 @@
 import OMAReductions.R_oeis_a384955_R1_H1_R1_H1_R1
 
 /-!
-# `oeis-a384955.R1.H1.R1.H1.R1.H2`: the finite digit-list core `25 ≤ S < 54`
+# A384955, finite digit core for `25 ≤ ds.sum < 54`
 
-Uses the reduction's lemmas `sum_digits_ofDigits`, `kummer_three_list`, `fact_prod_dvd`,
-`fact_prod_ne_zero` (by @MBimrose, reductions/oeis-a384955.R1.H1.R1.H1.R1.lean).
-
-Proof: a digit list is described by its digit counts `c₁ … c₉`.  If `N = 10^t · ofDigits ds`
-then `N ≡ S (mod 9)`; for `9 ∤ S` this forces `v₃(N) ≤ 1`, which by Kummer at 3 bounds
-`Σ s₃(d) ≤ s₃(S) + 2` (only 132 count vectors remain).  For `S ∈ {27, 36, 45}` all count
-vectors are checked.  Each surviving vector is refuted by a kernel computation:
-`N mod 9 ≠ S mod 9`, or (with `t = v₅(N)` certified by `5^t ∣ N`, `5 ∤ N / 5^t`) the decimal
-digit sum of `N / 10^t` exceeds `S`, or (one case) its sum of squared digits differs.
+The proof separates the digit-list sum `S = ds.sum` into multiples of nine and
+nonmultiples of nine.  For nonmultiples of nine, Kummer's identity at three
+forces the total three-adic digit excess to be a tiny prescribed number, so a
+short exact enumeration leaves only a handful of candidate digit multisets.
+For the multiples `27, 36, 45`, a kernel-checked enumeration of digit counts
+uses a cheap last-eighteen-digit filter for the trailing zeros and decimal
+digit sum, together with the square digit sum, to rule out every partition.
 -/
 
-namespace OMA.P_oeis_a384955_R1_H1_R1_H1_R1_H2
+namespace OMA.R_oeis_a384955_R1_H1_R1_H1_R1
 
 open OMA.S_oeis_a384955
 
-noncomputable def allLt (m : ℕ) (f : ℕ → Bool) : Bool :=
-  Nat.rec (motive := fun _ => Bool) true (fun i acc => f i && acc) m
+private def t3 (n : ℕ) : ℕ := (Nat.digits 3 n).sum
 
-theorem allLt_spec : ∀ (m : ℕ) (f : ℕ → Bool), allLt m f = true → ∀ i < m, f i = true := by
-  intro m f
-  induction m with
-  | zero => intro _ i hi; omega
-  | succ n ih =>
-    intro h i hi
-    have h' : (f n && allLt n f) = true := h
-    rw [Bool.and_eq_true] at h'
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hlt | heq
-    · exact ih h'.2 i hlt
-    · subst heq; exact h'.1
+private def exc3 (d : ℕ) : ℕ := 9 * t3 d - d
 
-theorem allLt_intro : ∀ (m : ℕ) (f : ℕ → Bool), (∀ i < m, f i = true) → allLt m f = true := by
-  intro m f
-  induction m with
-  | zero => intro _; rfl
-  | succ n ih =>
-    intro h
-    show (f n && allLt n f) = true
-    rw [Bool.and_eq_true]
-    exact ⟨h n (Nat.lt_succ_self n), ih (fun i hi => h i (Nat.lt_succ_of_lt hi))⟩
-
-/-- Fuelled digit fold: `fsum g b f n = Σ g(digit)` over the base-`b` digits of `n`. -/
-noncomputable def fsum (g : ℕ → ℕ) (b f : ℕ) : ℕ → ℕ :=
-  Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => 0)
-    (fun _ ih n => if n = 0 then 0 else g (n % b) + ih (n / b)) f
-
-theorem fsum_eq (g : ℕ → ℕ) (b : ℕ) (hb : 2 ≤ b) :
-    ∀ f n, n < b ^ f → fsum g b f n = ((Nat.digits b n).map g).sum := by
-  intro f
-  induction f with
-  | zero =>
-    intro n hn
-    have : n = 0 := by simpa using hn
-    subst this
-    rw [Nat.digits_zero]
-    rfl
-  | succ f ih =>
-    intro n hn
-    have e : fsum g b (f + 1) n = if n = 0 then 0 else g (n % b) + fsum g b f (n / b) := rfl
-    rw [e]
-    by_cases h0 : n = 0
-    · subst h0; simp
-    · rw [if_neg h0, Nat.digits_def' (by omega) (Nat.pos_of_ne_zero h0), List.map_cons,
-        List.sum_cons]
-      congr 1
-      apply ih
-      rw [Nat.div_lt_iff_lt_mul (by omega)]
-      simpa [pow_succ] using hn
-
-theorem dsum_step (n : ℕ) : (Nat.digits 10 n).sum = n % 10 + (Nat.digits 10 (n / 10)).sum := by
-  rcases Nat.eq_zero_or_pos n with h | h
-  · subst h; simp
-  · rw [Nat.digits_def' (by norm_num) h, List.sum_cons]
-
-theorem dsum_six (n : ℕ) : (Nat.digits 10 n).sum = n % 10 + n / 10 % 10 + n / 100 % 10 +
-    n / 1000 % 10 + n / 10000 % 10 + n / 100000 % 10 + (Nat.digits 10 (n / 1000000)).sum := by
-  rw [dsum_step n, dsum_step (n / 10), dsum_step (n / 10 / 10), dsum_step (n / 10 / 10 / 10),
-    dsum_step (n / 10 / 10 / 10 / 10), dsum_step (n / 10 / 10 / 10 / 10 / 10)]
-  simp only [Nat.div_div_eq_div_mul]
-  norm_num
+private lemma legendre3 (n : ℕ) :
+    2 * (n.factorial).factorization 3 + t3 n = n := by
+  have hp : Nat.Prime 3 := by norm_num
+  have := Fact.mk hp
+  rw [t3, Nat.factorization_def _ hp]
+  change (3 - 1) * padicValNat 3 n.factorial + (Nat.digits 3 n).sum = n
+  rw [sub_one_mul_padicValNat_factorial]
+  have h := Nat.digit_sum_le 3 n
   omega
 
-/-- Early-exit test (six digits per step): `true` only if `acc +` the decimal digit sum of `n`
-exceeds `S`. -/
-noncomputable def dex (S f : ℕ) : ℕ → ℕ → Bool :=
-  Nat.rec (motive := fun _ => ℕ → ℕ → Bool) (fun _ _ => false)
-    (fun _ ih n acc => Nat.blt S acc || (!(Nat.beq n 0) && ih (n / 1000000)
-      (acc + (n % 10 + n / 10 % 10 + n / 100 % 10 + n / 1000 % 10 + n / 10000 % 10 +
-        n / 100000 % 10)))) f
-
-theorem dex_spec (S : ℕ) : ∀ f n acc, dex S f n acc = true →
-    S < acc + (Nat.digits 10 n).sum := by
-  intro f
-  induction f with
-  | zero => intro n acc h; exact absurd h (by simp [dex])
-  | succ f ih =>
-    intro n acc h
-    have e : dex S (f + 1) n acc =
-        (Nat.blt S acc || (!(Nat.beq n 0) && dex S f (n / 1000000)
-          (acc + (n % 10 + n / 10 % 10 + n / 100 % 10 + n / 1000 % 10 + n / 10000 % 10 +
-            n / 100000 % 10)))) := rfl
-    rw [e, Bool.or_eq_true, Bool.and_eq_true] at h
-    rcases h with h | ⟨_, h2⟩
-    · have : S + 1 ≤ acc := Nat.le_of_ble_eq_true h
-      omega
-    · have := ih _ _ h2
-      rw [dsum_six n]
-      omega
-
-noncomputable def leafN (S V N k q : ℕ) : Bool :=
-  !(Nat.beq (N % 9) (S % 9)) ||
-    (Nat.beq (N % 5 ^ (V - k)) 0 && !(Nat.beq (N / 5 ^ (V - k) % 5) 0) &&
-      (!(Nat.beq (N % 10 ^ (V - k)) 0) || dex S 40 (N / 10 ^ (V - k)) 0 ||
-        !(Nat.beq (fsum (fun d => d * d) 10 200 (N / 10 ^ (V - k))) q)))
-
-theorem leafN_spec (S V N k q M : ℕ) (h : leafN S V N k q = true) (hN0 : N ≠ 0)
-    (hN : N < 10 ^ 200) (hM : (Nat.digits 10 M).sum = S)
-    (hq : ((Nat.digits 10 M).map (fun d => d * d)).sum = q)
-    (heq : N = 10 ^ (N.factorization 5) * M) : False := by
-  obtain ⟨t, ht⟩ : ∃ t, t = N.factorization 5 := ⟨_, rfl⟩
-  rw [← ht] at heq
-  have h9 : N % 9 = S % 9 := by
-    have hM9 : M % 9 = S % 9 := by
-      have := Nat.modEq_nine_digits_sum M
-      rw [hM] at this
-      exact this
-    have h10 : 10 ^ t % 9 = 1 := by
-      rw [Nat.pow_mod]; norm_num
-    rw [heq, Nat.mul_mod, h10, one_mul, Nat.mod_mod, hM9]
-  have hb1 : Nat.beq (N % 9) (S % 9) = true := by rw [h9]; exact Nat.beq_refl _
-  unfold leafN at h
-  rw [hb1] at h
-  generalize hu : V - k = u at h
-  simp only [Bool.not_true, Bool.false_or, Bool.and_eq_true, Bool.or_eq_true,
-    Bool.not_eq_true'] at h
-  obtain ⟨⟨h5a, h5b⟩, hrest⟩ := h
-  have hdvd : 5 ^ u ∣ N := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true h5a)
-  have hndvd : ¬ 5 ^ (u + 1) ∣ N := by
-    intro hd
-    obtain ⟨m, hm⟩ := hd
-    have : N / 5 ^ u % 5 = 0 := by
-      rw [hm, pow_succ, mul_assoc, Nat.mul_div_cancel_left _ (by positivity)]
-      simp
-    rw [this] at h5b
-    exact absurd h5b (by decide)
-  have hut : u = t := by
-    have h1 := (Nat.prime_five.pow_dvd_iff_le_factorization hN0).mp hdvd
-    have h2 : ¬ u + 1 ≤ N.factorization 5 := fun hle =>
-      hndvd ((Nat.prime_five.pow_dvd_iff_le_factorization hN0).mpr hle)
+private lemma prod_legendre3 (ds : List ℕ) :
+    2 * ((ds.map Nat.factorial).prod).factorization 3
+        + (ds.map t3).sum = ds.sum := by
+  induction ds with
+  | nil => simp [t3]
+  | cons d ds ih =>
+    simp only [List.map_cons, List.prod_cons, List.sum_cons]
+    rw [Nat.factorization_mul (Nat.factorial_ne_zero d) (fact_prod_ne_zero ds),
+      Finsupp.add_apply, mul_add]
+    have h := legendre3 d
     omega
-  subst hut
-  have hdiv : N / 10 ^ u = M := by
-    conv_lhs => rw [heq]
-    exact Nat.mul_div_cancel_left M (by positivity)
-  have hmod : N % 10 ^ u = 0 := by
-    conv_lhs => rw [heq]
+
+private lemma kummer3 (ds : List ℕ) :
+    2 * (ds.sum.factorial / (ds.map Nat.factorial).prod).factorization 3
+        + t3 ds.sum = (ds.map t3).sum := by
+  have hP := fact_prod_ne_zero ds
+  have hdvd := fact_prod_dvd ds
+  have hQ : ds.sum.factorial / (ds.map Nat.factorial).prod ≠ 0 :=
+    (Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos _) hdvd)
+      (Nat.pos_of_ne_zero hP)).ne'
+  have hmul : ds.sum.factorial
+      = ds.sum.factorial / (ds.map Nat.factorial).prod
+          * (ds.map Nat.factorial).prod :=
+    (Nat.div_mul_cancel hdvd).symm
+  have h1 := legendre3 ds.sum
+  have h2 := prod_legendre3 ds
+  rw [hmul, Nat.factorization_mul hQ hP, Finsupp.add_apply, mul_add] at h1
+  omega
+
+private lemma t3_digit_le_nine (d : ℕ) (hd : d < 10) : d ≤ 9 * t3 d := by
+  interval_cases d <;> decide
+
+private lemma exc3_digit (d : ℕ) (hd : d < 10) : exc3 d + d = 9 * t3 d := by
+  have h := t3_digit_le_nine d hd
+  dsimp [exc3]
+  omega
+
+private lemma exc3_sum (ds : List ℕ) (hds : ∀ d ∈ ds, d < 10) :
+    (ds.map exc3).sum + ds.sum = 9 * (ds.map t3).sum := by
+  induction ds with
+  | nil => simp [t3]
+  | cons d ds ih =>
+    have hd : d < 10 := hds d (by simp)
+    have ih' := ih (fun x hx => hds x (by simp [hx]))
+    have hdigit := exc3_digit d hd
+    simp only [List.map_cons, List.sum_cons]
+    omega
+
+private lemma exc3_pos_le8 {x : ℕ} (h1 : 1 ≤ x) (h8 : x ≤ 8) : 0 < exc3 x := by
+  interval_cases x <;> decide
+
+private lemma digits_ten_pow_mul_sum (m t : ℕ) :
+    (Nat.digits 10 (10 ^ t * m)).sum = (Nat.digits 10 m).sum := by
+  rcases Nat.eq_zero_or_pos m with hm | hm
+  · rw [hm]
     simp
-  have hMlt : M < 10 ^ 200 := by
-    rw [← hdiv]
-    exact lt_of_le_of_lt (Nat.div_le_self _ _) hN
-  rw [hdiv, hmod] at hrest
-  rcases hrest with (h | h) | h
-  · exact absurd h (by decide)
-  · have := dex_spec S 40 M 0 h
-    omega
-  · rw [fsum_eq _ 10 (by norm_num) 200 M hMlt, hq] at h
-    exact absurd h (by simp)
-
-noncomputable def leaf (S FS V P k q : ℕ) : Bool := leafN S V (FS / P) k q
-
-noncomputable def L1 (S FS V W r w P k q : ℕ) : Bool :=
-  !(Nat.ble (w + r) W) || leaf S FS V P k (q + r)
-
-theorem leaf_congr {S FS V P k q P' q' : ℕ} (h : leaf S FS V P k q = true) (hP : P = P')
-    (hq : q = q') : leaf S FS V P' k q' = true := by
-  subst hP; subst hq; exact h
-
-theorem L1_peel {S FS V W r w P k q : ℕ} (h : L1 S FS V W r w P k q = true)
-    (hw : w + r ≤ W) : leaf S FS V P k (q + r) = true := by
-  simpa [L1, Nat.ble_eq_true_of_le hw] using h
-
-theorem L1_intro {S FS V W r w P k q : ℕ}
-    (h : w + r ≤ W → leaf S FS V P k (q + r) = true) : L1 S FS V W r w P k q = true := by
-  by_cases hw : w + r ≤ W
-  · simp [L1, Nat.ble_eq_true_of_le hw, h hw]
-  · have : Nat.ble (w + r) W = false := by
-      cases hb : Nat.ble (w + r) W
-      · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hw
-    simp [L1, this]
-
-noncomputable def L2 (S FS V W r w P k q : ℕ) : Bool :=
-  allLt (r / 2 + 1) fun c =>
-    !(Nat.ble (w + 2 * c) W) || L1 S FS V W (r - 2 * c) (w + 2 * c) (P * 2 ^ c) (k) (q + 4 * c)
-
-theorem L2_peel {S FS V W r w P k q : ℕ} (c : ℕ) (h : L2 S FS V W r w P k q = true)
-    (hc : 2 * c ≤ r) (hw : w + 2 * c ≤ W) :
-    L1 S FS V W (r - 2 * c) (w + 2 * c) (P * 2 ^ c) (k) (q + 4 * c) = true := by
-  have h1 := allLt_spec (r / 2 + 1) _ h c (by omega)
-  rw [Nat.ble_eq_true_of_le hw] at h1
-  exact h1
-
-theorem L2_intro {S FS V W r w P k q : ℕ}
-    (h : ∀ c, 2 * c ≤ r → w + 2 * c ≤ W → L1 S FS V W (r - 2 * c) (w + 2 * c) (P * 2 ^ c) (k) (q + 4 * c) = true) :
-    L2 S FS V W r w P k q = true := by
-  apply allLt_intro
-  intro c hc
-  by_cases hw : w + 2 * c ≤ W
-  · rw [Nat.ble_eq_true_of_le hw]
-    exact h c (by omega) hw
-  · have hb : Nat.ble (w + 2 * c) W = false := by
-      cases hb : Nat.ble (w + 2 * c) W
-      · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hw
-    rw [hb]
-    rfl
-
-noncomputable def L3 (S FS V W r w P k q : ℕ) : Bool :=
-  allLt (r / 3 + 1) fun c =>
-    !(Nat.ble (w + 1 * c) W) || L2 S FS V W (r - 3 * c) (w + 1 * c) (P * 6 ^ c) (k) (q + 9 * c)
-
-theorem L3_peel {S FS V W r w P k q : ℕ} (c : ℕ) (h : L3 S FS V W r w P k q = true)
-    (hc : 3 * c ≤ r) (hw : w + 1 * c ≤ W) :
-    L2 S FS V W (r - 3 * c) (w + 1 * c) (P * 6 ^ c) (k) (q + 9 * c) = true := by
-  have h1 := allLt_spec (r / 3 + 1) _ h c (by omega)
-  rw [Nat.ble_eq_true_of_le hw] at h1
-  exact h1
-
-theorem L3_intro {S FS V W r w P k q : ℕ}
-    (h : ∀ c, 3 * c ≤ r → w + 1 * c ≤ W → L2 S FS V W (r - 3 * c) (w + 1 * c) (P * 6 ^ c) (k) (q + 9 * c) = true) :
-    L3 S FS V W r w P k q = true := by
-  apply allLt_intro
-  intro c hc
-  by_cases hw : w + 1 * c ≤ W
-  · rw [Nat.ble_eq_true_of_le hw]
-    exact h c (by omega) hw
-  · have hb : Nat.ble (w + 1 * c) W = false := by
-      cases hb : Nat.ble (w + 1 * c) W
-      · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hw
-    rw [hb]
-    rfl
-
-noncomputable def L4 (S FS V W r w P k q : ℕ) : Bool :=
-  allLt (r / 4 + 1) fun c =>
-    !(Nat.ble (w + 2 * c) W) || L3 S FS V W (r - 4 * c) (w + 2 * c) (P * 24 ^ c) (k) (q + 16 * c)
-
-theorem L4_peel {S FS V W r w P k q : ℕ} (c : ℕ) (h : L4 S FS V W r w P k q = true)
-    (hc : 4 * c ≤ r) (hw : w + 2 * c ≤ W) :
-    L3 S FS V W (r - 4 * c) (w + 2 * c) (P * 24 ^ c) (k) (q + 16 * c) = true := by
-  have h1 := allLt_spec (r / 4 + 1) _ h c (by omega)
-  rw [Nat.ble_eq_true_of_le hw] at h1
-  exact h1
-
-theorem L4_intro {S FS V W r w P k q : ℕ}
-    (h : ∀ c, 4 * c ≤ r → w + 2 * c ≤ W → L3 S FS V W (r - 4 * c) (w + 2 * c) (P * 24 ^ c) (k) (q + 16 * c) = true) :
-    L4 S FS V W r w P k q = true := by
-  apply allLt_intro
-  intro c hc
-  by_cases hw : w + 2 * c ≤ W
-  · rw [Nat.ble_eq_true_of_le hw]
-    exact h c (by omega) hw
-  · have hb : Nat.ble (w + 2 * c) W = false := by
-      cases hb : Nat.ble (w + 2 * c) W
-      · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hw
-    rw [hb]
-    rfl
-
-noncomputable def L5 (S FS V W r w P k q : ℕ) : Bool :=
-  allLt (r / 5 + 1) fun c =>
-    !(Nat.ble (w + 3 * c) W) || L4 S FS V W (r - 5 * c) (w + 3 * c) (P * 120 ^ c) (k + c) (q + 25 * c)
-
-theorem L5_peel {S FS V W r w P k q : ℕ} (c : ℕ) (h : L5 S FS V W r w P k q = true)
-    (hc : 5 * c ≤ r) (hw : w + 3 * c ≤ W) :
-    L4 S FS V W (r - 5 * c) (w + 3 * c) (P * 120 ^ c) (k + c) (q + 25 * c) = true := by
-  have h1 := allLt_spec (r / 5 + 1) _ h c (by omega)
-  rw [Nat.ble_eq_true_of_le hw] at h1
-  exact h1
-
-theorem L5_intro {S FS V W r w P k q : ℕ}
-    (h : ∀ c, 5 * c ≤ r → w + 3 * c ≤ W → L4 S FS V W (r - 5 * c) (w + 3 * c) (P * 120 ^ c) (k + c) (q + 25 * c) = true) :
-    L5 S FS V W r w P k q = true := by
-  apply allLt_intro
-  intro c hc
-  by_cases hw : w + 3 * c ≤ W
-  · rw [Nat.ble_eq_true_of_le hw]
-    exact h c (by omega) hw
-  · have hb : Nat.ble (w + 3 * c) W = false := by
-      cases hb : Nat.ble (w + 3 * c) W
-      · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hw
-    rw [hb]
-    rfl
-
-noncomputable def L6 (S FS V W r w P k q : ℕ) : Bool :=
-  allLt (r / 6 + 1) fun c =>
-    !(Nat.ble (w + 2 * c) W) || L5 S FS V W (r - 6 * c) (w + 2 * c) (P * 720 ^ c) (k + c) (q + 36 * c)
-
-theorem L6_peel {S FS V W r w P k q : ℕ} (c : ℕ) (h : L6 S FS V W r w P k q = true)
-    (hc : 6 * c ≤ r) (hw : w + 2 * c ≤ W) :
-    L5 S FS V W (r - 6 * c) (w + 2 * c) (P * 720 ^ c) (k + c) (q + 36 * c) = true := by
-  have h1 := allLt_spec (r / 6 + 1) _ h c (by omega)
-  rw [Nat.ble_eq_true_of_le hw] at h1
-  exact h1
-
-theorem L6_intro {S FS V W r w P k q : ℕ}
-    (h : ∀ c, 6 * c ≤ r → w + 2 * c ≤ W → L5 S FS V W (r - 6 * c) (w + 2 * c) (P * 720 ^ c) (k + c) (q + 36 * c) = true) :
-    L6 S FS V W r w P k q = true := by
-  apply allLt_intro
-  intro c hc
-  by_cases hw : w + 2 * c ≤ W
-  · rw [Nat.ble_eq_true_of_le hw]
-    exact h c (by omega) hw
-  · have hb : Nat.ble (w + 2 * c) W = false := by
-      cases hb : Nat.ble (w + 2 * c) W
-      · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hw
-    rw [hb]
-    rfl
-
-noncomputable def L7 (S FS V W r w P k q : ℕ) : Bool :=
-  allLt (r / 7 + 1) fun c =>
-    !(Nat.ble (w + 3 * c) W) || L6 S FS V W (r - 7 * c) (w + 3 * c) (P * 5040 ^ c) (k + c) (q + 49 * c)
-
-theorem L7_peel {S FS V W r w P k q : ℕ} (c : ℕ) (h : L7 S FS V W r w P k q = true)
-    (hc : 7 * c ≤ r) (hw : w + 3 * c ≤ W) :
-    L6 S FS V W (r - 7 * c) (w + 3 * c) (P * 5040 ^ c) (k + c) (q + 49 * c) = true := by
-  have h1 := allLt_spec (r / 7 + 1) _ h c (by omega)
-  rw [Nat.ble_eq_true_of_le hw] at h1
-  exact h1
-
-theorem L7_intro {S FS V W r w P k q : ℕ}
-    (h : ∀ c, 7 * c ≤ r → w + 3 * c ≤ W → L6 S FS V W (r - 7 * c) (w + 3 * c) (P * 5040 ^ c) (k + c) (q + 49 * c) = true) :
-    L7 S FS V W r w P k q = true := by
-  apply allLt_intro
-  intro c hc
-  by_cases hw : w + 3 * c ≤ W
-  · rw [Nat.ble_eq_true_of_le hw]
-    exact h c (by omega) hw
-  · have hb : Nat.ble (w + 3 * c) W = false := by
-      cases hb : Nat.ble (w + 3 * c) W
-      · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hw
-    rw [hb]
-    rfl
-
-noncomputable def L8 (S FS V W r w P k q : ℕ) : Bool :=
-  allLt (r / 8 + 1) fun c =>
-    !(Nat.ble (w + 4 * c) W) || L7 S FS V W (r - 8 * c) (w + 4 * c) (P * 40320 ^ c) (k + c) (q + 64 * c)
-
-theorem L8_peel {S FS V W r w P k q : ℕ} (c : ℕ) (h : L8 S FS V W r w P k q = true)
-    (hc : 8 * c ≤ r) (hw : w + 4 * c ≤ W) :
-    L7 S FS V W (r - 8 * c) (w + 4 * c) (P * 40320 ^ c) (k + c) (q + 64 * c) = true := by
-  have h1 := allLt_spec (r / 8 + 1) _ h c (by omega)
-  rw [Nat.ble_eq_true_of_le hw] at h1
-  exact h1
-
-theorem L8_intro {S FS V W r w P k q : ℕ}
-    (h : ∀ c, 8 * c ≤ r → w + 4 * c ≤ W → L7 S FS V W (r - 8 * c) (w + 4 * c) (P * 40320 ^ c) (k + c) (q + 64 * c) = true) :
-    L8 S FS V W r w P k q = true := by
-  apply allLt_intro
-  intro c hc
-  by_cases hw : w + 4 * c ≤ W
-  · rw [Nat.ble_eq_true_of_le hw]
-    exact h c (by omega) hw
-  · have hb : Nat.ble (w + 4 * c) W = false := by
-      cases hb : Nat.ble (w + 4 * c) W
-      · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hw
-    rw [hb]
-    rfl
-
-noncomputable def L9 (S FS V W r w P k q : ℕ) : Bool :=
-  allLt (r / 9 + 1) fun c =>
-    !(Nat.ble (w + 1 * c) W) || L8 S FS V W (r - 9 * c) (w + 1 * c) (P * 362880 ^ c) (k + c) (q + 81 * c)
-
-theorem L9_peel {S FS V W r w P k q : ℕ} (c : ℕ) (h : L9 S FS V W r w P k q = true)
-    (hc : 9 * c ≤ r) (hw : w + 1 * c ≤ W) :
-    L8 S FS V W (r - 9 * c) (w + 1 * c) (P * 362880 ^ c) (k + c) (q + 81 * c) = true := by
-  have h1 := allLt_spec (r / 9 + 1) _ h c (by omega)
-  rw [Nat.ble_eq_true_of_le hw] at h1
-  exact h1
-
-theorem L9_intro {S FS V W r w P k q : ℕ}
-    (h : ∀ c, 9 * c ≤ r → w + 1 * c ≤ W → L8 S FS V W (r - 9 * c) (w + 1 * c) (P * 362880 ^ c) (k + c) (q + 81 * c) = true) :
-    L9 S FS V W r w P k q = true := by
-  apply allLt_intro
-  intro c hc
-  by_cases hw : w + 1 * c ≤ W
-  · rw [Nat.ble_eq_true_of_le hw]
-    exact h c (by omega) hw
-  · have hb : Nat.ble (w + 1 * c) W = false := by
-      cases hb : Nat.ble (w + 1 * c) W
-      · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hw
-    rw [hb]
-    rfl
-
-noncomputable def Wf (S : ℕ) : ℕ := if S % 9 = 0 then 1000 else fsum (fun d => d) 3 10 S + 2
-
-theorem n25 : L9 25 (Nat.factorial 25) (25 / 5 + 25 / 25) (Wf 25) (25) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n26 : L9 26 (Nat.factorial 26) (26 / 5 + 26 / 25) (Wf 26) (26) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n27_0_0_0_0 : L5 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0) (0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0) = true := by decide +kernel
-
-theorem n27_0_0_0_1 : L5 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1) (0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1) = true := by decide +kernel
-
-theorem n27_0_0_0_2 : L5 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2) (0 + 0 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2) = true := by decide +kernel
-
-theorem n27_0_0_0_3 : L5 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 3) (0 + 0 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n27_0_0_0_4 : L5 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 4) (0 + 0 + 0 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n27_0_0_0 : L6 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0 - 7 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0) (0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n27_0_0_0_0
-  · exact n27_0_0_0_1
-  · exact n27_0_0_0_2
-  · exact n27_0_0_0_3
-  · exact n27_0_0_0_4
-
-theorem n27_0_0_1 : L6 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0 - 7 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1) (0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 1) = true := by decide +kernel
-
-theorem n27_0_0_2 : L6 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0 - 7 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2) (0 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 2) = true := by decide +kernel
-
-theorem n27_0_0_3 : L6 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0 - 7 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 3) (0 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 3) = true := by decide +kernel
-
-theorem n27_0_0 : L7 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 0) (0 + 1 * 0 + 4 * 0) (1 * 362880 ^ 0 * 40320 ^ 0) (0 + 0 + 0) (0 + 81 * 0 + 64 * 0) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 3 := by omega
-  interval_cases c
-  · exact n27_0_0_0
-  · exact n27_0_0_1
-  · exact n27_0_0_2
-  · exact n27_0_0_3
-
-theorem n27_0_1 : L7 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 1) (0 + 1 * 0 + 4 * 1) (1 * 362880 ^ 0 * 40320 ^ 1) (0 + 0 + 1) (0 + 81 * 0 + 64 * 1) = true := by decide +kernel
-
-theorem n27_0_2 : L7 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 2) (0 + 1 * 0 + 4 * 2) (1 * 362880 ^ 0 * 40320 ^ 2) (0 + 0 + 2) (0 + 81 * 0 + 64 * 2) = true := by decide +kernel
-
-theorem n27_0_3 : L7 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0 - 8 * 3) (0 + 1 * 0 + 4 * 3) (1 * 362880 ^ 0 * 40320 ^ 3) (0 + 0 + 3) (0 + 81 * 0 + 64 * 3) = true := by decide +kernel
-
-theorem n27_0 : L8 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 0) (0 + 1 * 0) (1 * 362880 ^ 0) (0 + 0) (0 + 81 * 0) = true := by
-  apply L8_intro
-  intro c hc _
-  have hc' : c ≤ 3 := by omega
-  interval_cases c
-  · exact n27_0_0
-  · exact n27_0_1
-  · exact n27_0_2
-  · exact n27_0_3
-
-theorem n27_1 : L8 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 1) (0 + 1 * 1) (1 * 362880 ^ 1) (0 + 1) (0 + 81 * 1) = true := by decide +kernel
-
-theorem n27_2 : L8 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 2) (0 + 1 * 2) (1 * 362880 ^ 2) (0 + 2) (0 + 81 * 2) = true := by decide +kernel
-
-theorem n27_3 : L8 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27 - 9 * 3) (0 + 1 * 3) (1 * 362880 ^ 3) (0 + 3) (0 + 81 * 3) = true := by decide +kernel
-
-theorem n27 : L9 27 (Nat.factorial 27) (27 / 5 + 27 / 25) (Wf 27) (27) (0) (1) (0) (0) = true := by
-  apply L9_intro
-  intro c hc _
-  have hc' : c ≤ 3 := by omega
-  interval_cases c
-  · exact n27_0
-  · exact n27_1
-  · exact n27_2
-  · exact n27_3
-
-theorem n28 : L9 28 (Nat.factorial 28) (28 / 5 + 28 / 25) (Wf 28) (28) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n29 : L9 29 (Nat.factorial 29) (29 / 5 + 29 / 25) (Wf 29) (29) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n30 : L9 30 (Nat.factorial 30) (30 / 5 + 30 / 25) (Wf 30) (30) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n31 : L9 31 (Nat.factorial 31) (31 / 5 + 31 / 25) (Wf 31) (31) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n32 : L9 32 (Nat.factorial 32) (32 / 5 + 32 / 25) (Wf 32) (32) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n33 : L9 33 (Nat.factorial 33) (33 / 5 + 33 / 25) (Wf 33) (33) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n34 : L9 34 (Nat.factorial 34) (34 / 5 + 34 / 25) (Wf 34) (34) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n35 : L9 35 (Nat.factorial 35) (35 / 5 + 35 / 25) (Wf 35) (35) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n36_0_0_0_0_0 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0) = true := by decide +kernel
-
-theorem n36_0_0_0_0_1 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1) = true := by decide +kernel
-
-theorem n36_0_0_0_0_2 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 2) (0 + 0 + 0 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n36_0_0_0_0_3 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 3) (0 + 0 + 0 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n36_0_0_0_0_4 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 4) (0 + 0 + 0 + 0 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n36_0_0_0_0_5 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 5) (0 + 0 + 0 + 0 + 0 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n36_0_0_0_0_6 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 6) (0 + 0 + 0 + 0 + 0 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 6) = true := by decide +kernel
-
-theorem n36_0_0_0_0_7 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 7) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 7) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 7) (0 + 0 + 0 + 0 + 0 + 7) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 7) = true := by decide +kernel
-
-theorem n36_0_0_0_0 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0) (0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 7 := by omega
-  interval_cases c
-  · exact n36_0_0_0_0_0
-  · exact n36_0_0_0_0_1
-  · exact n36_0_0_0_0_2
-  · exact n36_0_0_0_0_3
-  · exact n36_0_0_0_0_4
-  · exact n36_0_0_0_0_5
-  · exact n36_0_0_0_0_6
-  · exact n36_0_0_0_0_7
-
-theorem n36_0_0_0_1_0 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 0) (0 + 0 + 0 + 0 + 1 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 0) = true := by decide +kernel
-
-theorem n36_0_0_0_1_1 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 1) (0 + 0 + 0 + 0 + 1 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 1) = true := by decide +kernel
-
-theorem n36_0_0_0_1_2 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 2) (0 + 0 + 0 + 0 + 1 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 2) = true := by decide +kernel
-
-theorem n36_0_0_0_1_3 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 3) (0 + 0 + 0 + 0 + 1 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 3) = true := by decide +kernel
-
-theorem n36_0_0_0_1_4 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 4) (0 + 0 + 0 + 0 + 1 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 4) = true := by decide +kernel
-
-theorem n36_0_0_0_1_5 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 5) (0 + 0 + 0 + 0 + 1 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 5) = true := by decide +kernel
-
-theorem n36_0_0_0_1_6 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 6) (0 + 0 + 0 + 0 + 1 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 6) = true := by decide +kernel
-
-theorem n36_0_0_0_1 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1) (0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n36_0_0_0_1_0
-  · exact n36_0_0_0_1_1
-  · exact n36_0_0_0_1_2
-  · exact n36_0_0_0_1_3
-  · exact n36_0_0_0_1_4
-  · exact n36_0_0_0_1_5
-  · exact n36_0_0_0_1_6
-
-theorem n36_0_0_0_2 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2) (0 + 0 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2) = true := by decide +kernel
-
-theorem n36_0_0_0_3 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 3) (0 + 0 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n36_0_0_0_4 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 4) (0 + 0 + 0 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n36_0_0_0_5 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 5) (0 + 0 + 0 + 0 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 5) = true := by decide +kernel
-
-theorem n36_0_0_0_6 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 6) (0 + 0 + 0 + 0 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 6) = true := by decide +kernel
-
-theorem n36_0_0_0 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0) (0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n36_0_0_0_0
-  · exact n36_0_0_0_1
-  · exact n36_0_0_0_2
-  · exact n36_0_0_0_3
-  · exact n36_0_0_0_4
-  · exact n36_0_0_0_5
-  · exact n36_0_0_0_6
-
-theorem n36_0_0_1_0_0 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 0) (0 + 0 + 0 + 1 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 0) = true := by decide +kernel
-
-theorem n36_0_0_1_0_1 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 1) (0 + 0 + 0 + 1 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 1) = true := by decide +kernel
-
-theorem n36_0_0_1_0_2 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 2) (0 + 0 + 0 + 1 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n36_0_0_1_0_3 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 3) (0 + 0 + 0 + 1 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n36_0_0_1_0_4 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 4) (0 + 0 + 0 + 1 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n36_0_0_1_0_5 : L4 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 5) (0 + 0 + 0 + 1 + 0 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n36_0_0_1_0 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0) (0 + 0 + 0 + 1 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n36_0_0_1_0_0
-  · exact n36_0_0_1_0_1
-  · exact n36_0_0_1_0_2
-  · exact n36_0_0_1_0_3
-  · exact n36_0_0_1_0_4
-  · exact n36_0_0_1_0_5
-
-theorem n36_0_0_1_1 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1) (0 + 0 + 0 + 1 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 1) = true := by decide +kernel
-
-theorem n36_0_0_1_2 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 2) (0 + 0 + 0 + 1 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 2) = true := by decide +kernel
-
-theorem n36_0_0_1_3 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 3) (0 + 0 + 0 + 1 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 3) = true := by decide +kernel
-
-theorem n36_0_0_1_4 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 4) (0 + 0 + 0 + 1 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 4) = true := by decide +kernel
-
-theorem n36_0_0_1 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1) (0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 1) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n36_0_0_1_0
-  · exact n36_0_0_1_1
-  · exact n36_0_0_1_2
-  · exact n36_0_0_1_3
-  · exact n36_0_0_1_4
-
-theorem n36_0_0_2 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2) (0 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 2) = true := by decide +kernel
-
-theorem n36_0_0_3 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 3) (0 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 3) = true := by decide +kernel
-
-theorem n36_0_0_4 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 4) (0 + 0 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 4) = true := by decide +kernel
-
-theorem n36_0_0_5 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0 - 7 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 5) (0 + 0 + 0 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 5) = true := by decide +kernel
-
-theorem n36_0_0 : L7 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 0) (0 + 1 * 0 + 4 * 0) (1 * 362880 ^ 0 * 40320 ^ 0) (0 + 0 + 0) (0 + 81 * 0 + 64 * 0) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n36_0_0_0
-  · exact n36_0_0_1
-  · exact n36_0_0_2
-  · exact n36_0_0_3
-  · exact n36_0_0_4
-  · exact n36_0_0_5
-
-theorem n36_0_1_0_0 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0) (0 + 0 + 1 + 0 + 0) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0) = true := by decide +kernel
-
-theorem n36_0_1_0_1 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 1) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1) (0 + 0 + 1 + 0 + 1) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 1) = true := by decide +kernel
-
-theorem n36_0_1_0_2 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 2) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 2) (0 + 0 + 1 + 0 + 2) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 2) = true := by decide +kernel
-
-theorem n36_0_1_0_3 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 3) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 3) (0 + 0 + 1 + 0 + 3) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n36_0_1_0_4 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 4) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 4) (0 + 0 + 1 + 0 + 4) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n36_0_1_0 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 0) (0 + 1 * 0 + 4 * 1 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0) (0 + 0 + 1 + 0) (0 + 81 * 0 + 64 * 1 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n36_0_1_0_0
-  · exact n36_0_1_0_1
-  · exact n36_0_1_0_2
-  · exact n36_0_1_0_3
-  · exact n36_0_1_0_4
-
-theorem n36_0_1_1 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 1) (0 + 1 * 0 + 4 * 1 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1) (0 + 0 + 1 + 1) (0 + 81 * 0 + 64 * 1 + 49 * 1) = true := by decide +kernel
-
-theorem n36_0_1_2 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 2) (0 + 1 * 0 + 4 * 1 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 2) (0 + 0 + 1 + 2) (0 + 81 * 0 + 64 * 1 + 49 * 2) = true := by decide +kernel
-
-theorem n36_0_1_3 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 3) (0 + 1 * 0 + 4 * 1 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 3) (0 + 0 + 1 + 3) (0 + 81 * 0 + 64 * 1 + 49 * 3) = true := by decide +kernel
-
-theorem n36_0_1_4 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1 - 7 * 4) (0 + 1 * 0 + 4 * 1 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 4) (0 + 0 + 1 + 4) (0 + 81 * 0 + 64 * 1 + 49 * 4) = true := by decide +kernel
-
-theorem n36_0_1 : L7 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 1) (0 + 1 * 0 + 4 * 1) (1 * 362880 ^ 0 * 40320 ^ 1) (0 + 0 + 1) (0 + 81 * 0 + 64 * 1) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n36_0_1_0
-  · exact n36_0_1_1
-  · exact n36_0_1_2
-  · exact n36_0_1_3
-  · exact n36_0_1_4
-
-theorem n36_0_2 : L7 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 2) (0 + 1 * 0 + 4 * 2) (1 * 362880 ^ 0 * 40320 ^ 2) (0 + 0 + 2) (0 + 81 * 0 + 64 * 2) = true := by decide +kernel
-
-theorem n36_0_3 : L7 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 3) (0 + 1 * 0 + 4 * 3) (1 * 362880 ^ 0 * 40320 ^ 3) (0 + 0 + 3) (0 + 81 * 0 + 64 * 3) = true := by decide +kernel
-
-theorem n36_0_4 : L7 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0 - 8 * 4) (0 + 1 * 0 + 4 * 4) (1 * 362880 ^ 0 * 40320 ^ 4) (0 + 0 + 4) (0 + 81 * 0 + 64 * 4) = true := by decide +kernel
-
-theorem n36_0 : L8 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 0) (0 + 1 * 0) (1 * 362880 ^ 0) (0 + 0) (0 + 81 * 0) = true := by
-  apply L8_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n36_0_0
-  · exact n36_0_1
-  · exact n36_0_2
-  · exact n36_0_3
-  · exact n36_0_4
-
-theorem n36_1_0_0_0 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0) (0 + 1 + 0 + 0 + 0) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0) = true := by decide +kernel
-
-theorem n36_1_0_0_1 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 1) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 1) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1) (0 + 1 + 0 + 0 + 1) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 1) = true := by decide +kernel
-
-theorem n36_1_0_0_2 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 2) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 2) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2) (0 + 1 + 0 + 0 + 2) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 2) = true := by decide +kernel
-
-theorem n36_1_0_0_3 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 3) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 3) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 3) (0 + 1 + 0 + 0 + 3) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n36_1_0_0_4 : L5 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 4) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 4) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 4) (0 + 1 + 0 + 0 + 4) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n36_1_0_0 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0 - 7 * 0) (0 + 1 * 1 + 4 * 0 + 3 * 0) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0) (0 + 1 + 0 + 0) (0 + 81 * 1 + 64 * 0 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n36_1_0_0_0
-  · exact n36_1_0_0_1
-  · exact n36_1_0_0_2
-  · exact n36_1_0_0_3
-  · exact n36_1_0_0_4
-
-theorem n36_1_0_1 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0 - 7 * 1) (0 + 1 * 1 + 4 * 0 + 3 * 1) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1) (0 + 1 + 0 + 1) (0 + 81 * 1 + 64 * 0 + 49 * 1) = true := by decide +kernel
-
-theorem n36_1_0_2 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0 - 7 * 2) (0 + 1 * 1 + 4 * 0 + 3 * 2) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 2) (0 + 1 + 0 + 2) (0 + 81 * 1 + 64 * 0 + 49 * 2) = true := by decide +kernel
-
-theorem n36_1_0_3 : L6 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0 - 7 * 3) (0 + 1 * 1 + 4 * 0 + 3 * 3) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 3) (0 + 1 + 0 + 3) (0 + 81 * 1 + 64 * 0 + 49 * 3) = true := by decide +kernel
-
-theorem n36_1_0 : L7 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 0) (0 + 1 * 1 + 4 * 0) (1 * 362880 ^ 1 * 40320 ^ 0) (0 + 1 + 0) (0 + 81 * 1 + 64 * 0) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 3 := by omega
-  interval_cases c
-  · exact n36_1_0_0
-  · exact n36_1_0_1
-  · exact n36_1_0_2
-  · exact n36_1_0_3
-
-theorem n36_1_1 : L7 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 1) (0 + 1 * 1 + 4 * 1) (1 * 362880 ^ 1 * 40320 ^ 1) (0 + 1 + 1) (0 + 81 * 1 + 64 * 1) = true := by decide +kernel
-
-theorem n36_1_2 : L7 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 2) (0 + 1 * 1 + 4 * 2) (1 * 362880 ^ 1 * 40320 ^ 2) (0 + 1 + 2) (0 + 81 * 1 + 64 * 2) = true := by decide +kernel
-
-theorem n36_1_3 : L7 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1 - 8 * 3) (0 + 1 * 1 + 4 * 3) (1 * 362880 ^ 1 * 40320 ^ 3) (0 + 1 + 3) (0 + 81 * 1 + 64 * 3) = true := by decide +kernel
-
-theorem n36_1 : L8 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 1) (0 + 1 * 1) (1 * 362880 ^ 1) (0 + 1) (0 + 81 * 1) = true := by
-  apply L8_intro
-  intro c hc _
-  have hc' : c ≤ 3 := by omega
-  interval_cases c
-  · exact n36_1_0
-  · exact n36_1_1
-  · exact n36_1_2
-  · exact n36_1_3
-
-theorem n36_2 : L8 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 2) (0 + 1 * 2) (1 * 362880 ^ 2) (0 + 2) (0 + 81 * 2) = true := by decide +kernel
-
-theorem n36_3 : L8 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 3) (0 + 1 * 3) (1 * 362880 ^ 3) (0 + 3) (0 + 81 * 3) = true := by decide +kernel
-
-theorem n36_4 : L8 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36 - 9 * 4) (0 + 1 * 4) (1 * 362880 ^ 4) (0 + 4) (0 + 81 * 4) = true := by decide +kernel
-
-theorem n36 : L9 36 (Nat.factorial 36) (36 / 5 + 36 / 25) (Wf 36) (36) (0) (1) (0) (0) = true := by
-  apply L9_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n36_0
-  · exact n36_1
-  · exact n36_2
-  · exact n36_3
-  · exact n36_4
-
-theorem n37 : L9 37 (Nat.factorial 37) (37 / 5 + 37 / 25) (Wf 37) (37) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n38 : L9 38 (Nat.factorial 38) (38 / 5 + 38 / 25) (Wf 38) (38) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n39 : L9 39 (Nat.factorial 39) (39 / 5 + 39 / 25) (Wf 39) (39) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n40 : L9 40 (Nat.factorial 40) (40 / 5 + 40 / 25) (Wf 40) (40) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n41 : L9 41 (Nat.factorial 41) (41 / 5 + 41 / 25) (Wf 41) (41) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n42 : L9 42 (Nat.factorial 42) (42 / 5 + 42 / 25) (Wf 42) (42) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n43 : L9 43 (Nat.factorial 43) (43 / 5 + 43 / 25) (Wf 43) (43) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n44 : L9 44 (Nat.factorial 44) (44 / 5 + 44 / 25) (Wf 44) (44) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_0 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 0) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 0) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_1 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 1) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 1) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_2 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 2) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 2) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_3 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 3) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 3) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_4 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 4) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 4) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_5 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 5) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 5) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_6 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 6) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 6) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_7 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 7) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 7) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 7) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 7) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_8 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 8) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 8) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 8) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 8) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_9 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 9) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 9) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 9) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 9) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_10 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 10) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 10) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 10) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 10) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0_11 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0 - 4 * 11) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0 + 2 * 11) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0 * 24 ^ 11) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0 + 16 * 11) = true := by decide +kernel
-
-theorem n45_0_0_0_0_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0) (0 + 0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0) = true := by
-  apply L4_intro
-  intro c hc _
-  have hc' : c ≤ 11 := by omega
-  interval_cases c
-  · exact n45_0_0_0_0_0_0
-  · exact n45_0_0_0_0_0_1
-  · exact n45_0_0_0_0_0_2
-  · exact n45_0_0_0_0_0_3
-  · exact n45_0_0_0_0_0_4
-  · exact n45_0_0_0_0_0_5
-  · exact n45_0_0_0_0_0_6
-  · exact n45_0_0_0_0_0_7
-  · exact n45_0_0_0_0_0_8
-  · exact n45_0_0_0_0_0_9
-  · exact n45_0_0_0_0_0_10
-  · exact n45_0_0_0_0_0_11
-
-theorem n45_0_0_0_0_1_0 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 0) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 0) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_1 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 1) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 1) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_2 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 2) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 2) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_3 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 3) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 3) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_4 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 4) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 4) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_5 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 5) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 5) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_6 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 6) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 6) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_7 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 7) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 7) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 7) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 7) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_8 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 8) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 8) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 8) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 8) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_9 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 9) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 9) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 9) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 9) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1_10 : L3 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1 - 4 * 10) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1 + 2 * 10) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1 * 24 ^ 10) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1 + 16 * 10) = true := by decide +kernel
-
-theorem n45_0_0_0_0_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1) (0 + 0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1) = true := by
-  apply L4_intro
-  intro c hc _
-  have hc' : c ≤ 10 := by omega
-  interval_cases c
-  · exact n45_0_0_0_0_1_0
-  · exact n45_0_0_0_0_1_1
-  · exact n45_0_0_0_0_1_2
-  · exact n45_0_0_0_0_1_3
-  · exact n45_0_0_0_0_1_4
-  · exact n45_0_0_0_0_1_5
-  · exact n45_0_0_0_0_1_6
-  · exact n45_0_0_0_0_1_7
-  · exact n45_0_0_0_0_1_8
-  · exact n45_0_0_0_0_1_9
-  · exact n45_0_0_0_0_1_10
-
-theorem n45_0_0_0_0_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 2) (0 + 0 + 0 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_0_0_0_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 3) (0 + 0 + 0 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_0_0_0_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 4) (0 + 0 + 0 + 0 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_0_0_0_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 5) (0 + 0 + 0 + 0 + 0 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_0_0_0_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 6) (0 + 0 + 0 + 0 + 0 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 6) = true := by decide +kernel
-
-theorem n45_0_0_0_0_7 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 7) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 7) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 7) (0 + 0 + 0 + 0 + 0 + 7) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 7) = true := by decide +kernel
-
-theorem n45_0_0_0_0_8 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 8) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 8) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 8) (0 + 0 + 0 + 0 + 0 + 8) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 8) = true := by decide +kernel
-
-theorem n45_0_0_0_0_9 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 9) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 9) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 9) (0 + 0 + 0 + 0 + 0 + 9) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 9) = true := by decide +kernel
-
-theorem n45_0_0_0_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0) (0 + 0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 9 := by omega
-  interval_cases c
-  · exact n45_0_0_0_0_0
-  · exact n45_0_0_0_0_1
-  · exact n45_0_0_0_0_2
-  · exact n45_0_0_0_0_3
-  · exact n45_0_0_0_0_4
-  · exact n45_0_0_0_0_5
-  · exact n45_0_0_0_0_6
-  · exact n45_0_0_0_0_7
-  · exact n45_0_0_0_0_8
-  · exact n45_0_0_0_0_9
-
-theorem n45_0_0_0_1_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 0) (0 + 0 + 0 + 0 + 1 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 0) = true := by decide +kernel
-
-theorem n45_0_0_0_1_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 1) (0 + 0 + 0 + 0 + 1 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 1) = true := by decide +kernel
-
-theorem n45_0_0_0_1_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 2) (0 + 0 + 0 + 0 + 1 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_0_0_1_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 3) (0 + 0 + 0 + 0 + 1 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_0_0_1_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 4) (0 + 0 + 0 + 0 + 1 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_0_0_1_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 5) (0 + 0 + 0 + 0 + 1 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_0_0_1_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 6) (0 + 0 + 0 + 0 + 1 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 6) = true := by decide +kernel
-
-theorem n45_0_0_0_1_7 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 7) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 7) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 7) (0 + 0 + 0 + 0 + 1 + 7) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 7) = true := by decide +kernel
-
-theorem n45_0_0_0_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1) (0 + 0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 1) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 7 := by omega
-  interval_cases c
-  · exact n45_0_0_0_1_0
-  · exact n45_0_0_0_1_1
-  · exact n45_0_0_0_1_2
-  · exact n45_0_0_0_1_3
-  · exact n45_0_0_0_1_4
-  · exact n45_0_0_0_1_5
-  · exact n45_0_0_0_1_6
-  · exact n45_0_0_0_1_7
-
-theorem n45_0_0_0_2_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2 - 5 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2 * 120 ^ 0) (0 + 0 + 0 + 0 + 2 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2 + 25 * 0) = true := by decide +kernel
-
-theorem n45_0_0_0_2_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2 - 5 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2 * 120 ^ 1) (0 + 0 + 0 + 0 + 2 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2 + 25 * 1) = true := by decide +kernel
-
-theorem n45_0_0_0_2_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2 - 5 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2 * 120 ^ 2) (0 + 0 + 0 + 0 + 2 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_0_0_2_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2 - 5 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2 * 120 ^ 3) (0 + 0 + 0 + 0 + 2 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_0_0_2_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2 - 5 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2 * 120 ^ 4) (0 + 0 + 0 + 0 + 2 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_0_0_2_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2 - 5 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2 * 120 ^ 5) (0 + 0 + 0 + 0 + 2 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_0_0_2_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2 - 5 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2 * 120 ^ 6) (0 + 0 + 0 + 0 + 2 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2 + 25 * 6) = true := by decide +kernel
-
-theorem n45_0_0_0_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2) (0 + 0 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 2) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_0_0_0_2_0
-  · exact n45_0_0_0_2_1
-  · exact n45_0_0_0_2_2
-  · exact n45_0_0_0_2_3
-  · exact n45_0_0_0_2_4
-  · exact n45_0_0_0_2_5
-  · exact n45_0_0_0_2_6
-
-theorem n45_0_0_0_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 3) (0 + 0 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n45_0_0_0_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 4) (0 + 0 + 0 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n45_0_0_0_5 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 5) (0 + 0 + 0 + 0 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 5) = true := by decide +kernel
-
-theorem n45_0_0_0_6 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 6) (0 + 0 + 0 + 0 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 6) = true := by decide +kernel
-
-theorem n45_0_0_0_7 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0 - 6 * 7) (0 + 1 * 0 + 4 * 0 + 3 * 0 + 2 * 7) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 7) (0 + 0 + 0 + 0 + 7) (0 + 81 * 0 + 64 * 0 + 49 * 0 + 36 * 7) = true := by decide +kernel
-
-theorem n45_0_0_0 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 0) (0 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 7 := by omega
-  interval_cases c
-  · exact n45_0_0_0_0
-  · exact n45_0_0_0_1
-  · exact n45_0_0_0_2
-  · exact n45_0_0_0_3
-  · exact n45_0_0_0_4
-  · exact n45_0_0_0_5
-  · exact n45_0_0_0_6
-  · exact n45_0_0_0_7
-
-theorem n45_0_0_1_0_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 0) (0 + 0 + 0 + 1 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 0) = true := by decide +kernel
-
-theorem n45_0_0_1_0_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 1) (0 + 0 + 0 + 1 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 1) = true := by decide +kernel
-
-theorem n45_0_0_1_0_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 2) (0 + 0 + 0 + 1 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_0_1_0_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 3) (0 + 0 + 0 + 1 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_0_1_0_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 4) (0 + 0 + 0 + 1 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_0_1_0_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 5) (0 + 0 + 0 + 1 + 0 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_0_1_0_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 6) (0 + 0 + 0 + 1 + 0 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 6) = true := by decide +kernel
-
-theorem n45_0_0_1_0_7 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 7) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 7) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 7) (0 + 0 + 0 + 1 + 0 + 7) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 7) = true := by decide +kernel
-
-theorem n45_0_0_1_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0) (0 + 0 + 0 + 1 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 7 := by omega
-  interval_cases c
-  · exact n45_0_0_1_0_0
-  · exact n45_0_0_1_0_1
-  · exact n45_0_0_1_0_2
-  · exact n45_0_0_1_0_3
-  · exact n45_0_0_1_0_4
-  · exact n45_0_0_1_0_5
-  · exact n45_0_0_1_0_6
-  · exact n45_0_0_1_0_7
-
-theorem n45_0_0_1_1_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 1 - 5 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 1 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1 * 120 ^ 0) (0 + 0 + 0 + 1 + 1 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 1 + 25 * 0) = true := by decide +kernel
-
-theorem n45_0_0_1_1_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 1 - 5 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 1 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1 * 120 ^ 1) (0 + 0 + 0 + 1 + 1 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 1 + 25 * 1) = true := by decide +kernel
-
-theorem n45_0_0_1_1_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 1 - 5 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 1 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1 * 120 ^ 2) (0 + 0 + 0 + 1 + 1 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 1 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_0_1_1_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 1 - 5 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 1 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1 * 120 ^ 3) (0 + 0 + 0 + 1 + 1 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 1 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_0_1_1_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 1 - 5 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 1 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1 * 120 ^ 4) (0 + 0 + 0 + 1 + 1 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 1 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_0_1_1_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 1 - 5 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 1 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1 * 120 ^ 5) (0 + 0 + 0 + 1 + 1 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 1 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_0_1_1_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 1 - 5 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 1 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1 * 120 ^ 6) (0 + 0 + 0 + 1 + 1 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 1 + 25 * 6) = true := by decide +kernel
-
-theorem n45_0_0_1_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1) (0 + 0 + 0 + 1 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 1) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_0_0_1_1_0
-  · exact n45_0_0_1_1_1
-  · exact n45_0_0_1_1_2
-  · exact n45_0_0_1_1_3
-  · exact n45_0_0_1_1_4
-  · exact n45_0_0_1_1_5
-  · exact n45_0_0_1_1_6
-
-theorem n45_0_0_1_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 2) (0 + 0 + 0 + 1 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 2) = true := by decide +kernel
-
-theorem n45_0_0_1_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 3) (0 + 0 + 0 + 1 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 3) = true := by decide +kernel
-
-theorem n45_0_0_1_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 4) (0 + 0 + 0 + 1 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 4) = true := by decide +kernel
-
-theorem n45_0_0_1_5 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 5) (0 + 0 + 0 + 1 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 5) = true := by decide +kernel
-
-theorem n45_0_0_1_6 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1 - 6 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 1 + 2 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 6) (0 + 0 + 0 + 1 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 1 + 36 * 6) = true := by decide +kernel
-
-theorem n45_0_0_1 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 1) (0 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 1) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_0_0_1_0
-  · exact n45_0_0_1_1
-  · exact n45_0_0_1_2
-  · exact n45_0_0_1_3
-  · exact n45_0_0_1_4
-  · exact n45_0_0_1_5
-  · exact n45_0_0_1_6
-
-theorem n45_0_0_2_0_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 0 - 5 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 0 * 120 ^ 0) (0 + 0 + 0 + 2 + 0 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 0 + 25 * 0) = true := by decide +kernel
-
-theorem n45_0_0_2_0_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 0 - 5 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 0 * 120 ^ 1) (0 + 0 + 0 + 2 + 0 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 0 + 25 * 1) = true := by decide +kernel
-
-theorem n45_0_0_2_0_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 0 - 5 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 0 * 120 ^ 2) (0 + 0 + 0 + 2 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_0_2_0_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 0 - 5 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 0 * 120 ^ 3) (0 + 0 + 0 + 2 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_0_2_0_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 0 - 5 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 0 * 120 ^ 4) (0 + 0 + 0 + 2 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_0_2_0_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 0 - 5 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 0 * 120 ^ 5) (0 + 0 + 0 + 2 + 0 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_0_2_0_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 0 - 5 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 0 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 0 * 120 ^ 6) (0 + 0 + 0 + 2 + 0 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 0 + 25 * 6) = true := by decide +kernel
-
-theorem n45_0_0_2_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 0) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 0) (0 + 0 + 0 + 2 + 0) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_0_0_2_0_0
-  · exact n45_0_0_2_0_1
-  · exact n45_0_0_2_0_2
-  · exact n45_0_0_2_0_3
-  · exact n45_0_0_2_0_4
-  · exact n45_0_0_2_0_5
-  · exact n45_0_0_2_0_6
-
-theorem n45_0_0_2_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 1) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 1) (0 + 0 + 0 + 2 + 1) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 1) = true := by decide +kernel
-
-theorem n45_0_0_2_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 2) (0 + 0 + 0 + 2 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 2) = true := by decide +kernel
-
-theorem n45_0_0_2_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 3) (0 + 0 + 0 + 2 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 3) = true := by decide +kernel
-
-theorem n45_0_0_2_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 4) (0 + 0 + 0 + 2 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 4) = true := by decide +kernel
-
-theorem n45_0_0_2_5 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2 - 6 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 2 + 2 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2 * 720 ^ 5) (0 + 0 + 0 + 2 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 2 + 36 * 5) = true := by decide +kernel
-
-theorem n45_0_0_2 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 2) (0 + 1 * 0 + 4 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 2) (0 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 0 + 49 * 2) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n45_0_0_2_0
-  · exact n45_0_0_2_1
-  · exact n45_0_0_2_2
-  · exact n45_0_0_2_3
-  · exact n45_0_0_2_4
-  · exact n45_0_0_2_5
-
-theorem n45_0_0_3 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 3) (0 + 1 * 0 + 4 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 3) (0 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 0 + 49 * 3) = true := by decide +kernel
-
-theorem n45_0_0_4 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 4) (0 + 1 * 0 + 4 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 4) (0 + 0 + 0 + 4) (0 + 81 * 0 + 64 * 0 + 49 * 4) = true := by decide +kernel
-
-theorem n45_0_0_5 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 5) (0 + 1 * 0 + 4 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 5) (0 + 0 + 0 + 5) (0 + 81 * 0 + 64 * 0 + 49 * 5) = true := by decide +kernel
-
-theorem n45_0_0_6 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0 - 7 * 6) (0 + 1 * 0 + 4 * 0 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 0 * 5040 ^ 6) (0 + 0 + 0 + 6) (0 + 81 * 0 + 64 * 0 + 49 * 6) = true := by decide +kernel
-
-theorem n45_0_0 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 0) (0 + 1 * 0 + 4 * 0) (1 * 362880 ^ 0 * 40320 ^ 0) (0 + 0 + 0) (0 + 81 * 0 + 64 * 0) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_0_0_0
-  · exact n45_0_0_1
-  · exact n45_0_0_2
-  · exact n45_0_0_3
-  · exact n45_0_0_4
-  · exact n45_0_0_5
-  · exact n45_0_0_6
-
-theorem n45_0_1_0_0_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0 - 5 * 0) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0) (0 + 0 + 1 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0 + 25 * 0) = true := by decide +kernel
-
-theorem n45_0_1_0_0_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0 - 5 * 1) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1) (0 + 0 + 1 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0 + 25 * 1) = true := by decide +kernel
-
-theorem n45_0_1_0_0_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0 - 5 * 2) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 2) (0 + 0 + 1 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_1_0_0_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0 - 5 * 3) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 3) (0 + 0 + 1 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_1_0_0_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0 - 5 * 4) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 4) (0 + 0 + 1 + 0 + 0 + 4) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_1_0_0_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0 - 5 * 5) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 5) (0 + 0 + 1 + 0 + 0 + 5) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_1_0_0_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0 - 5 * 6) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 6) (0 + 0 + 1 + 0 + 0 + 6) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0 + 25 * 6) = true := by decide +kernel
-
-theorem n45_0_1_0_0_7 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0 - 5 * 7) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0 + 3 * 7) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 7) (0 + 0 + 1 + 0 + 0 + 7) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0 + 25 * 7) = true := by decide +kernel
-
-theorem n45_0_1_0_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 0) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0) (0 + 0 + 1 + 0 + 0) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 7 := by omega
-  interval_cases c
-  · exact n45_0_1_0_0_0
-  · exact n45_0_1_0_0_1
-  · exact n45_0_1_0_0_2
-  · exact n45_0_1_0_0_3
-  · exact n45_0_1_0_0_4
-  · exact n45_0_1_0_0_5
-  · exact n45_0_1_0_0_6
-  · exact n45_0_1_0_0_7
-
-theorem n45_0_1_0_1_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 1 - 5 * 0) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 1 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 0) (0 + 0 + 1 + 0 + 1 + 0) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 1 + 25 * 0) = true := by decide +kernel
-
-theorem n45_0_1_0_1_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 1 - 5 * 1) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 1 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 1) (0 + 0 + 1 + 0 + 1 + 1) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 1 + 25 * 1) = true := by decide +kernel
-
-theorem n45_0_1_0_1_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 1 - 5 * 2) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 1 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 2) (0 + 0 + 1 + 0 + 1 + 2) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 1 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_1_0_1_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 1 - 5 * 3) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 1 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 3) (0 + 0 + 1 + 0 + 1 + 3) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 1 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_1_0_1_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 1 - 5 * 4) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 1 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 4) (0 + 0 + 1 + 0 + 1 + 4) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 1 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_1_0_1_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 1 - 5 * 5) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 1 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 5) (0 + 0 + 1 + 0 + 1 + 5) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 1 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_1_0_1_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 1 - 5 * 6) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 1 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 6) (0 + 0 + 1 + 0 + 1 + 6) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 1 + 25 * 6) = true := by decide +kernel
-
-theorem n45_0_1_0_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 1) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1) (0 + 0 + 1 + 0 + 1) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 1) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_0_1_0_1_0
-  · exact n45_0_1_0_1_1
-  · exact n45_0_1_0_1_2
-  · exact n45_0_1_0_1_3
-  · exact n45_0_1_0_1_4
-  · exact n45_0_1_0_1_5
-  · exact n45_0_1_0_1_6
-
-theorem n45_0_1_0_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 2) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 2) (0 + 0 + 1 + 0 + 2) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 2) = true := by decide +kernel
-
-theorem n45_0_1_0_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 3) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 3) (0 + 0 + 1 + 0 + 3) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n45_0_1_0_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 4) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 4) (0 + 0 + 1 + 0 + 4) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n45_0_1_0_5 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 5) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 5) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 5) (0 + 0 + 1 + 0 + 5) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 5) = true := by decide +kernel
-
-theorem n45_0_1_0_6 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0 - 6 * 6) (0 + 1 * 0 + 4 * 1 + 3 * 0 + 2 * 6) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 6) (0 + 0 + 1 + 0 + 6) (0 + 81 * 0 + 64 * 1 + 49 * 0 + 36 * 6) = true := by decide +kernel
-
-theorem n45_0_1_0 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 0) (0 + 1 * 0 + 4 * 1 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 0) (0 + 0 + 1 + 0) (0 + 81 * 0 + 64 * 1 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_0_1_0_0
-  · exact n45_0_1_0_1
-  · exact n45_0_1_0_2
-  · exact n45_0_1_0_3
-  · exact n45_0_1_0_4
-  · exact n45_0_1_0_5
-  · exact n45_0_1_0_6
-
-theorem n45_0_1_1_0_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 0 - 5 * 0) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 0) (0 + 0 + 1 + 1 + 0 + 0) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 0 + 25 * 0) = true := by decide +kernel
-
-theorem n45_0_1_1_0_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 0 - 5 * 1) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 1) (0 + 0 + 1 + 1 + 0 + 1) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 0 + 25 * 1) = true := by decide +kernel
-
-theorem n45_0_1_1_0_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 0 - 5 * 2) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 2) (0 + 0 + 1 + 1 + 0 + 2) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_1_1_0_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 0 - 5 * 3) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 3) (0 + 0 + 1 + 1 + 0 + 3) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_1_1_0_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 0 - 5 * 4) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 4) (0 + 0 + 1 + 1 + 0 + 4) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_1_1_0_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 0 - 5 * 5) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 5) (0 + 0 + 1 + 1 + 0 + 5) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_1_1_0_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 0 - 5 * 6) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 0 + 3 * 6) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 6) (0 + 0 + 1 + 1 + 0 + 6) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 0 + 25 * 6) = true := by decide +kernel
-
-theorem n45_0_1_1_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 0) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 0) (0 + 0 + 1 + 1 + 0) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_0_1_1_0_0
-  · exact n45_0_1_1_0_1
-  · exact n45_0_1_1_0_2
-  · exact n45_0_1_1_0_3
-  · exact n45_0_1_1_0_4
-  · exact n45_0_1_1_0_5
-  · exact n45_0_1_1_0_6
-
-theorem n45_0_1_1_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 1) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 1) (0 + 0 + 1 + 1 + 1) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 1) = true := by decide +kernel
-
-theorem n45_0_1_1_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 2) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 2) (0 + 0 + 1 + 1 + 2) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 2) = true := by decide +kernel
-
-theorem n45_0_1_1_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 3) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 3) (0 + 0 + 1 + 1 + 3) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 3) = true := by decide +kernel
-
-theorem n45_0_1_1_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 4) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 4) (0 + 0 + 1 + 1 + 4) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 4) = true := by decide +kernel
-
-theorem n45_0_1_1_5 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1 - 6 * 5) (0 + 1 * 0 + 4 * 1 + 3 * 1 + 2 * 5) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1 * 720 ^ 5) (0 + 0 + 1 + 1 + 5) (0 + 81 * 0 + 64 * 1 + 49 * 1 + 36 * 5) = true := by decide +kernel
-
-theorem n45_0_1_1 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 1) (0 + 1 * 0 + 4 * 1 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 1) (0 + 0 + 1 + 1) (0 + 81 * 0 + 64 * 1 + 49 * 1) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n45_0_1_1_0
-  · exact n45_0_1_1_1
-  · exact n45_0_1_1_2
-  · exact n45_0_1_1_3
-  · exact n45_0_1_1_4
-  · exact n45_0_1_1_5
-
-theorem n45_0_1_2 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 2) (0 + 1 * 0 + 4 * 1 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 2) (0 + 0 + 1 + 2) (0 + 81 * 0 + 64 * 1 + 49 * 2) = true := by decide +kernel
-
-theorem n45_0_1_3 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 3) (0 + 1 * 0 + 4 * 1 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 3) (0 + 0 + 1 + 3) (0 + 81 * 0 + 64 * 1 + 49 * 3) = true := by decide +kernel
-
-theorem n45_0_1_4 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 4) (0 + 1 * 0 + 4 * 1 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 4) (0 + 0 + 1 + 4) (0 + 81 * 0 + 64 * 1 + 49 * 4) = true := by decide +kernel
-
-theorem n45_0_1_5 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1 - 7 * 5) (0 + 1 * 0 + 4 * 1 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 1 * 5040 ^ 5) (0 + 0 + 1 + 5) (0 + 81 * 0 + 64 * 1 + 49 * 5) = true := by decide +kernel
-
-theorem n45_0_1 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 1) (0 + 1 * 0 + 4 * 1) (1 * 362880 ^ 0 * 40320 ^ 1) (0 + 0 + 1) (0 + 81 * 0 + 64 * 1) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n45_0_1_0
-  · exact n45_0_1_1
-  · exact n45_0_1_2
-  · exact n45_0_1_3
-  · exact n45_0_1_4
-  · exact n45_0_1_5
-
-theorem n45_0_2_0_0_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 0 - 5 * 0) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 0 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0) (0 + 0 + 2 + 0 + 0 + 0) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 0 + 25 * 0) = true := by decide +kernel
-
-theorem n45_0_2_0_0_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 0 - 5 * 1) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 0 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1) (0 + 0 + 2 + 0 + 0 + 1) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 0 + 25 * 1) = true := by decide +kernel
-
-theorem n45_0_2_0_0_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 0 - 5 * 2) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 0 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 2) (0 + 0 + 2 + 0 + 0 + 2) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n45_0_2_0_0_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 0 - 5 * 3) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 0 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 3) (0 + 0 + 2 + 0 + 0 + 3) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n45_0_2_0_0_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 0 - 5 * 4) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 0 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 4) (0 + 0 + 2 + 0 + 0 + 4) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n45_0_2_0_0_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 0 - 5 * 5) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 0 + 3 * 5) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 5) (0 + 0 + 2 + 0 + 0 + 5) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n45_0_2_0_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 0) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 0) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 0) (0 + 0 + 2 + 0 + 0) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n45_0_2_0_0_0
-  · exact n45_0_2_0_0_1
-  · exact n45_0_2_0_0_2
-  · exact n45_0_2_0_0_3
-  · exact n45_0_2_0_0_4
-  · exact n45_0_2_0_0_5
-
-theorem n45_0_2_0_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 1) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 1) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 1) (0 + 0 + 2 + 0 + 1) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 1) = true := by decide +kernel
-
-theorem n45_0_2_0_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 2) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 2) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 2) (0 + 0 + 2 + 0 + 2) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 2) = true := by decide +kernel
-
-theorem n45_0_2_0_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 3) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 3) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 3) (0 + 0 + 2 + 0 + 3) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n45_0_2_0_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0 - 6 * 4) (0 + 1 * 0 + 4 * 2 + 3 * 0 + 2 * 4) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0 * 720 ^ 4) (0 + 0 + 2 + 0 + 4) (0 + 81 * 0 + 64 * 2 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n45_0_2_0 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 0) (0 + 1 * 0 + 4 * 2 + 3 * 0) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 0) (0 + 0 + 2 + 0) (0 + 81 * 0 + 64 * 2 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n45_0_2_0_0
-  · exact n45_0_2_0_1
-  · exact n45_0_2_0_2
-  · exact n45_0_2_0_3
-  · exact n45_0_2_0_4
-
-theorem n45_0_2_1 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 1) (0 + 1 * 0 + 4 * 2 + 3 * 1) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 1) (0 + 0 + 2 + 1) (0 + 81 * 0 + 64 * 2 + 49 * 1) = true := by decide +kernel
-
-theorem n45_0_2_2 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 2) (0 + 1 * 0 + 4 * 2 + 3 * 2) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 2) (0 + 0 + 2 + 2) (0 + 81 * 0 + 64 * 2 + 49 * 2) = true := by decide +kernel
-
-theorem n45_0_2_3 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 3) (0 + 1 * 0 + 4 * 2 + 3 * 3) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 3) (0 + 0 + 2 + 3) (0 + 81 * 0 + 64 * 2 + 49 * 3) = true := by decide +kernel
-
-theorem n45_0_2_4 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2 - 7 * 4) (0 + 1 * 0 + 4 * 2 + 3 * 4) (1 * 362880 ^ 0 * 40320 ^ 2 * 5040 ^ 4) (0 + 0 + 2 + 4) (0 + 81 * 0 + 64 * 2 + 49 * 4) = true := by decide +kernel
-
-theorem n45_0_2 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 2) (0 + 1 * 0 + 4 * 2) (1 * 362880 ^ 0 * 40320 ^ 2) (0 + 0 + 2) (0 + 81 * 0 + 64 * 2) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n45_0_2_0
-  · exact n45_0_2_1
-  · exact n45_0_2_2
-  · exact n45_0_2_3
-  · exact n45_0_2_4
-
-theorem n45_0_3 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 3) (0 + 1 * 0 + 4 * 3) (1 * 362880 ^ 0 * 40320 ^ 3) (0 + 0 + 3) (0 + 81 * 0 + 64 * 3) = true := by decide +kernel
-
-theorem n45_0_4 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 4) (0 + 1 * 0 + 4 * 4) (1 * 362880 ^ 0 * 40320 ^ 4) (0 + 0 + 4) (0 + 81 * 0 + 64 * 4) = true := by decide +kernel
-
-theorem n45_0_5 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0 - 8 * 5) (0 + 1 * 0 + 4 * 5) (1 * 362880 ^ 0 * 40320 ^ 5) (0 + 0 + 5) (0 + 81 * 0 + 64 * 5) = true := by decide +kernel
-
-theorem n45_0 : L8 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 0) (0 + 1 * 0) (1 * 362880 ^ 0) (0 + 0) (0 + 81 * 0) = true := by
-  apply L8_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n45_0_0
-  · exact n45_0_1
-  · exact n45_0_2
-  · exact n45_0_3
-  · exact n45_0_4
-  · exact n45_0_5
-
-theorem n45_1_0_0_0_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 0) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 0) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 0) (0 + 1 + 0 + 0 + 0 + 0) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 0) = true := by decide +kernel
-
-theorem n45_1_0_0_0_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 1) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 1) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 1) (0 + 1 + 0 + 0 + 0 + 1) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 1) = true := by decide +kernel
-
-theorem n45_1_0_0_0_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 2) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 2) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 2) (0 + 1 + 0 + 0 + 0 + 2) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n45_1_0_0_0_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 3) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 3) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 3) (0 + 1 + 0 + 0 + 0 + 3) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n45_1_0_0_0_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 4) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 4) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 4) (0 + 1 + 0 + 0 + 0 + 4) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n45_1_0_0_0_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 5) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 5) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 5) (0 + 1 + 0 + 0 + 0 + 5) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n45_1_0_0_0_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 6) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 6) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 6) (0 + 1 + 0 + 0 + 0 + 6) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 6) = true := by decide +kernel
-
-theorem n45_1_0_0_0_7 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0 - 5 * 7) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0 + 3 * 7) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0 * 120 ^ 7) (0 + 1 + 0 + 0 + 0 + 7) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0 + 25 * 7) = true := by decide +kernel
-
-theorem n45_1_0_0_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 0) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 0) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0) (0 + 1 + 0 + 0 + 0) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 7 := by omega
-  interval_cases c
-  · exact n45_1_0_0_0_0
-  · exact n45_1_0_0_0_1
-  · exact n45_1_0_0_0_2
-  · exact n45_1_0_0_0_3
-  · exact n45_1_0_0_0_4
-  · exact n45_1_0_0_0_5
-  · exact n45_1_0_0_0_6
-  · exact n45_1_0_0_0_7
-
-theorem n45_1_0_0_1_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 0) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 0) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 0) (0 + 1 + 0 + 0 + 1 + 0) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 0) = true := by decide +kernel
-
-theorem n45_1_0_0_1_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 1) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 1) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 1) (0 + 1 + 0 + 0 + 1 + 1) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 1) = true := by decide +kernel
-
-theorem n45_1_0_0_1_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 2) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 2) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 2) (0 + 1 + 0 + 0 + 1 + 2) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 2) = true := by decide +kernel
-
-theorem n45_1_0_0_1_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 3) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 3) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 3) (0 + 1 + 0 + 0 + 1 + 3) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 3) = true := by decide +kernel
-
-theorem n45_1_0_0_1_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 4) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 4) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 4) (0 + 1 + 0 + 0 + 1 + 4) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 4) = true := by decide +kernel
-
-theorem n45_1_0_0_1_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 5) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 5) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 5) (0 + 1 + 0 + 0 + 1 + 5) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 5) = true := by decide +kernel
-
-theorem n45_1_0_0_1_6 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 1 - 5 * 6) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 1 + 3 * 6) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1 * 120 ^ 6) (0 + 1 + 0 + 0 + 1 + 6) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 1 + 25 * 6) = true := by decide +kernel
-
-theorem n45_1_0_0_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 1) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 1) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1) (0 + 1 + 0 + 0 + 1) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 1) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_1_0_0_1_0
-  · exact n45_1_0_0_1_1
-  · exact n45_1_0_0_1_2
-  · exact n45_1_0_0_1_3
-  · exact n45_1_0_0_1_4
-  · exact n45_1_0_0_1_5
-  · exact n45_1_0_0_1_6
-
-theorem n45_1_0_0_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 2) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 2) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2) (0 + 1 + 0 + 0 + 2) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 2) = true := by decide +kernel
-
-theorem n45_1_0_0_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 3) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 3) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 3) (0 + 1 + 0 + 0 + 3) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n45_1_0_0_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 4) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 4) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 4) (0 + 1 + 0 + 0 + 4) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n45_1_0_0_5 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 5) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 5) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 5) (0 + 1 + 0 + 0 + 5) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 5) = true := by decide +kernel
-
-theorem n45_1_0_0_6 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0 - 6 * 6) (0 + 1 * 1 + 4 * 0 + 3 * 0 + 2 * 6) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 6) (0 + 1 + 0 + 0 + 6) (0 + 81 * 1 + 64 * 0 + 49 * 0 + 36 * 6) = true := by decide +kernel
-
-theorem n45_1_0_0 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 0) (0 + 1 * 1 + 4 * 0 + 3 * 0) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 0) (0 + 1 + 0 + 0) (0 + 81 * 1 + 64 * 0 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 6 := by omega
-  interval_cases c
-  · exact n45_1_0_0_0
-  · exact n45_1_0_0_1
-  · exact n45_1_0_0_2
-  · exact n45_1_0_0_3
-  · exact n45_1_0_0_4
-  · exact n45_1_0_0_5
-  · exact n45_1_0_0_6
-
-theorem n45_1_0_1_0_0 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 0) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 0) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 0) (0 + 1 + 0 + 1 + 0 + 0) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 0) = true := by decide +kernel
-
-theorem n45_1_0_1_0_1 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 1) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 1) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 1) (0 + 1 + 0 + 1 + 0 + 1) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 1) = true := by decide +kernel
-
-theorem n45_1_0_1_0_2 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 2) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 2) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 2) (0 + 1 + 0 + 1 + 0 + 2) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 2) = true := by decide +kernel
-
-theorem n45_1_0_1_0_3 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 3) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 3) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 3) (0 + 1 + 0 + 1 + 0 + 3) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 3) = true := by decide +kernel
-
-theorem n45_1_0_1_0_4 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 4) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 4) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 4) (0 + 1 + 0 + 1 + 0 + 4) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 4) = true := by decide +kernel
-
-theorem n45_1_0_1_0_5 : L4 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 0 - 5 * 5) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 0 + 3 * 5) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0 * 120 ^ 5) (0 + 1 + 0 + 1 + 0 + 5) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 0 + 25 * 5) = true := by decide +kernel
-
-theorem n45_1_0_1_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 0) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 0) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 0) (0 + 1 + 0 + 1 + 0) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 0) = true := by
-  apply L5_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n45_1_0_1_0_0
-  · exact n45_1_0_1_0_1
-  · exact n45_1_0_1_0_2
-  · exact n45_1_0_1_0_3
-  · exact n45_1_0_1_0_4
-  · exact n45_1_0_1_0_5
-
-theorem n45_1_0_1_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 1) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 1) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 1) (0 + 1 + 0 + 1 + 1) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 1) = true := by decide +kernel
-
-theorem n45_1_0_1_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 2) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 2) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 2) (0 + 1 + 0 + 1 + 2) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 2) = true := by decide +kernel
-
-theorem n45_1_0_1_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 3) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 3) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 3) (0 + 1 + 0 + 1 + 3) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 3) = true := by decide +kernel
-
-theorem n45_1_0_1_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1 - 6 * 4) (0 + 1 * 1 + 4 * 0 + 3 * 1 + 2 * 4) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1 * 720 ^ 4) (0 + 1 + 0 + 1 + 4) (0 + 81 * 1 + 64 * 0 + 49 * 1 + 36 * 4) = true := by decide +kernel
-
-theorem n45_1_0_1 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 1) (0 + 1 * 1 + 4 * 0 + 3 * 1) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 1) (0 + 1 + 0 + 1) (0 + 81 * 1 + 64 * 0 + 49 * 1) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n45_1_0_1_0
-  · exact n45_1_0_1_1
-  · exact n45_1_0_1_2
-  · exact n45_1_0_1_3
-  · exact n45_1_0_1_4
-
-theorem n45_1_0_2 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 2) (0 + 1 * 1 + 4 * 0 + 3 * 2) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 2) (0 + 1 + 0 + 2) (0 + 81 * 1 + 64 * 0 + 49 * 2) = true := by decide +kernel
-
-theorem n45_1_0_3 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 3) (0 + 1 * 1 + 4 * 0 + 3 * 3) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 3) (0 + 1 + 0 + 3) (0 + 81 * 1 + 64 * 0 + 49 * 3) = true := by decide +kernel
-
-theorem n45_1_0_4 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 4) (0 + 1 * 1 + 4 * 0 + 3 * 4) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 4) (0 + 1 + 0 + 4) (0 + 81 * 1 + 64 * 0 + 49 * 4) = true := by decide +kernel
-
-theorem n45_1_0_5 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0 - 7 * 5) (0 + 1 * 1 + 4 * 0 + 3 * 5) (1 * 362880 ^ 1 * 40320 ^ 0 * 5040 ^ 5) (0 + 1 + 0 + 5) (0 + 81 * 1 + 64 * 0 + 49 * 5) = true := by decide +kernel
-
-theorem n45_1_0 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 0) (0 + 1 * 1 + 4 * 0) (1 * 362880 ^ 1 * 40320 ^ 0) (0 + 1 + 0) (0 + 81 * 1 + 64 * 0) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n45_1_0_0
-  · exact n45_1_0_1
-  · exact n45_1_0_2
-  · exact n45_1_0_3
-  · exact n45_1_0_4
-  · exact n45_1_0_5
-
-theorem n45_1_1_0_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 0 - 6 * 0) (0 + 1 * 1 + 4 * 1 + 3 * 0 + 2 * 0) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 0) (0 + 1 + 1 + 0 + 0) (0 + 81 * 1 + 64 * 1 + 49 * 0 + 36 * 0) = true := by decide +kernel
-
-theorem n45_1_1_0_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 0 - 6 * 1) (0 + 1 * 1 + 4 * 1 + 3 * 0 + 2 * 1) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 1) (0 + 1 + 1 + 0 + 1) (0 + 81 * 1 + 64 * 1 + 49 * 0 + 36 * 1) = true := by decide +kernel
-
-theorem n45_1_1_0_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 0 - 6 * 2) (0 + 1 * 1 + 4 * 1 + 3 * 0 + 2 * 2) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 2) (0 + 1 + 1 + 0 + 2) (0 + 81 * 1 + 64 * 1 + 49 * 0 + 36 * 2) = true := by decide +kernel
-
-theorem n45_1_1_0_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 0 - 6 * 3) (0 + 1 * 1 + 4 * 1 + 3 * 0 + 2 * 3) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 3) (0 + 1 + 1 + 0 + 3) (0 + 81 * 1 + 64 * 1 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n45_1_1_0_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 0 - 6 * 4) (0 + 1 * 1 + 4 * 1 + 3 * 0 + 2 * 4) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 0 * 720 ^ 4) (0 + 1 + 1 + 0 + 4) (0 + 81 * 1 + 64 * 1 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n45_1_1_0 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 0) (0 + 1 * 1 + 4 * 1 + 3 * 0) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 0) (0 + 1 + 1 + 0) (0 + 81 * 1 + 64 * 1 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n45_1_1_0_0
-  · exact n45_1_1_0_1
-  · exact n45_1_1_0_2
-  · exact n45_1_1_0_3
-  · exact n45_1_1_0_4
-
-theorem n45_1_1_1 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 1) (0 + 1 * 1 + 4 * 1 + 3 * 1) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 1) (0 + 1 + 1 + 1) (0 + 81 * 1 + 64 * 1 + 49 * 1) = true := by decide +kernel
-
-theorem n45_1_1_2 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 2) (0 + 1 * 1 + 4 * 1 + 3 * 2) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 2) (0 + 1 + 1 + 2) (0 + 81 * 1 + 64 * 1 + 49 * 2) = true := by decide +kernel
-
-theorem n45_1_1_3 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 3) (0 + 1 * 1 + 4 * 1 + 3 * 3) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 3) (0 + 1 + 1 + 3) (0 + 81 * 1 + 64 * 1 + 49 * 3) = true := by decide +kernel
-
-theorem n45_1_1_4 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1 - 7 * 4) (0 + 1 * 1 + 4 * 1 + 3 * 4) (1 * 362880 ^ 1 * 40320 ^ 1 * 5040 ^ 4) (0 + 1 + 1 + 4) (0 + 81 * 1 + 64 * 1 + 49 * 4) = true := by decide +kernel
-
-theorem n45_1_1 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 1) (0 + 1 * 1 + 4 * 1) (1 * 362880 ^ 1 * 40320 ^ 1) (0 + 1 + 1) (0 + 81 * 1 + 64 * 1) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n45_1_1_0
-  · exact n45_1_1_1
-  · exact n45_1_1_2
-  · exact n45_1_1_3
-  · exact n45_1_1_4
-
-theorem n45_1_2 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 2) (0 + 1 * 1 + 4 * 2) (1 * 362880 ^ 1 * 40320 ^ 2) (0 + 1 + 2) (0 + 81 * 1 + 64 * 2) = true := by decide +kernel
-
-theorem n45_1_3 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 3) (0 + 1 * 1 + 4 * 3) (1 * 362880 ^ 1 * 40320 ^ 3) (0 + 1 + 3) (0 + 81 * 1 + 64 * 3) = true := by decide +kernel
-
-theorem n45_1_4 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1 - 8 * 4) (0 + 1 * 1 + 4 * 4) (1 * 362880 ^ 1 * 40320 ^ 4) (0 + 1 + 4) (0 + 81 * 1 + 64 * 4) = true := by decide +kernel
-
-theorem n45_1 : L8 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 1) (0 + 1 * 1) (1 * 362880 ^ 1) (0 + 1) (0 + 81 * 1) = true := by
-  apply L8_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n45_1_0
-  · exact n45_1_1
-  · exact n45_1_2
-  · exact n45_1_3
-  · exact n45_1_4
-
-theorem n45_2_0_0_0 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0 - 7 * 0 - 6 * 0) (0 + 1 * 2 + 4 * 0 + 3 * 0 + 2 * 0) (1 * 362880 ^ 2 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 0) (0 + 2 + 0 + 0 + 0) (0 + 81 * 2 + 64 * 0 + 49 * 0 + 36 * 0) = true := by decide +kernel
-
-theorem n45_2_0_0_1 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0 - 7 * 0 - 6 * 1) (0 + 1 * 2 + 4 * 0 + 3 * 0 + 2 * 1) (1 * 362880 ^ 2 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 1) (0 + 2 + 0 + 0 + 1) (0 + 81 * 2 + 64 * 0 + 49 * 0 + 36 * 1) = true := by decide +kernel
-
-theorem n45_2_0_0_2 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0 - 7 * 0 - 6 * 2) (0 + 1 * 2 + 4 * 0 + 3 * 0 + 2 * 2) (1 * 362880 ^ 2 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 2) (0 + 2 + 0 + 0 + 2) (0 + 81 * 2 + 64 * 0 + 49 * 0 + 36 * 2) = true := by decide +kernel
-
-theorem n45_2_0_0_3 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0 - 7 * 0 - 6 * 3) (0 + 1 * 2 + 4 * 0 + 3 * 0 + 2 * 3) (1 * 362880 ^ 2 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 3) (0 + 2 + 0 + 0 + 3) (0 + 81 * 2 + 64 * 0 + 49 * 0 + 36 * 3) = true := by decide +kernel
-
-theorem n45_2_0_0_4 : L5 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0 - 7 * 0 - 6 * 4) (0 + 1 * 2 + 4 * 0 + 3 * 0 + 2 * 4) (1 * 362880 ^ 2 * 40320 ^ 0 * 5040 ^ 0 * 720 ^ 4) (0 + 2 + 0 + 0 + 4) (0 + 81 * 2 + 64 * 0 + 49 * 0 + 36 * 4) = true := by decide +kernel
-
-theorem n45_2_0_0 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0 - 7 * 0) (0 + 1 * 2 + 4 * 0 + 3 * 0) (1 * 362880 ^ 2 * 40320 ^ 0 * 5040 ^ 0) (0 + 2 + 0 + 0) (0 + 81 * 2 + 64 * 0 + 49 * 0) = true := by
-  apply L6_intro
-  intro c hc _
-  have hc' : c ≤ 4 := by omega
-  interval_cases c
-  · exact n45_2_0_0_0
-  · exact n45_2_0_0_1
-  · exact n45_2_0_0_2
-  · exact n45_2_0_0_3
-  · exact n45_2_0_0_4
-
-theorem n45_2_0_1 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0 - 7 * 1) (0 + 1 * 2 + 4 * 0 + 3 * 1) (1 * 362880 ^ 2 * 40320 ^ 0 * 5040 ^ 1) (0 + 2 + 0 + 1) (0 + 81 * 2 + 64 * 0 + 49 * 1) = true := by decide +kernel
-
-theorem n45_2_0_2 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0 - 7 * 2) (0 + 1 * 2 + 4 * 0 + 3 * 2) (1 * 362880 ^ 2 * 40320 ^ 0 * 5040 ^ 2) (0 + 2 + 0 + 2) (0 + 81 * 2 + 64 * 0 + 49 * 2) = true := by decide +kernel
-
-theorem n45_2_0_3 : L6 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0 - 7 * 3) (0 + 1 * 2 + 4 * 0 + 3 * 3) (1 * 362880 ^ 2 * 40320 ^ 0 * 5040 ^ 3) (0 + 2 + 0 + 3) (0 + 81 * 2 + 64 * 0 + 49 * 3) = true := by decide +kernel
-
-theorem n45_2_0 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 0) (0 + 1 * 2 + 4 * 0) (1 * 362880 ^ 2 * 40320 ^ 0) (0 + 2 + 0) (0 + 81 * 2 + 64 * 0) = true := by
-  apply L7_intro
-  intro c hc _
-  have hc' : c ≤ 3 := by omega
-  interval_cases c
-  · exact n45_2_0_0
-  · exact n45_2_0_1
-  · exact n45_2_0_2
-  · exact n45_2_0_3
-
-theorem n45_2_1 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 1) (0 + 1 * 2 + 4 * 1) (1 * 362880 ^ 2 * 40320 ^ 1) (0 + 2 + 1) (0 + 81 * 2 + 64 * 1) = true := by decide +kernel
-
-theorem n45_2_2 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 2) (0 + 1 * 2 + 4 * 2) (1 * 362880 ^ 2 * 40320 ^ 2) (0 + 2 + 2) (0 + 81 * 2 + 64 * 2) = true := by decide +kernel
-
-theorem n45_2_3 : L7 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2 - 8 * 3) (0 + 1 * 2 + 4 * 3) (1 * 362880 ^ 2 * 40320 ^ 3) (0 + 2 + 3) (0 + 81 * 2 + 64 * 3) = true := by decide +kernel
-
-theorem n45_2 : L8 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 2) (0 + 1 * 2) (1 * 362880 ^ 2) (0 + 2) (0 + 81 * 2) = true := by
-  apply L8_intro
-  intro c hc _
-  have hc' : c ≤ 3 := by omega
-  interval_cases c
-  · exact n45_2_0
-  · exact n45_2_1
-  · exact n45_2_2
-  · exact n45_2_3
-
-theorem n45_3 : L8 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 3) (0 + 1 * 3) (1 * 362880 ^ 3) (0 + 3) (0 + 81 * 3) = true := by decide +kernel
-
-theorem n45_4 : L8 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 4) (0 + 1 * 4) (1 * 362880 ^ 4) (0 + 4) (0 + 81 * 4) = true := by decide +kernel
-
-theorem n45_5 : L8 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45 - 9 * 5) (0 + 1 * 5) (1 * 362880 ^ 5) (0 + 5) (0 + 81 * 5) = true := by decide +kernel
-
-theorem n45 : L9 45 (Nat.factorial 45) (45 / 5 + 45 / 25) (Wf 45) (45) (0) (1) (0) (0) = true := by
-  apply L9_intro
-  intro c hc _
-  have hc' : c ≤ 5 := by omega
-  interval_cases c
-  · exact n45_0
-  · exact n45_1
-  · exact n45_2
-  · exact n45_3
-  · exact n45_4
-  · exact n45_5
-
-theorem n46 : L9 46 (Nat.factorial 46) (46 / 5 + 46 / 25) (Wf 46) (46) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n47 : L9 47 (Nat.factorial 47) (47 / 5 + 47 / 25) (Wf 47) (47) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n48 : L9 48 (Nat.factorial 48) (48 / 5 + 48 / 25) (Wf 48) (48) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n49 : L9 49 (Nat.factorial 49) (49 / 5 + 49 / 25) (Wf 49) (49) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n50 : L9 50 (Nat.factorial 50) (50 / 5 + 50 / 25) (Wf 50) (50) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n51 : L9 51 (Nat.factorial 51) (51 / 5 + 51 / 25) (Wf 51) (51) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n52 : L9 52 (Nat.factorial 52) (52 / 5 + 52 / 25) (Wf 52) (52) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem n53 : L9 53 (Nat.factorial 53) (53 / 5 + 53 / 25) (Wf 53) (53) (0) (1) (0) (0) = true := by decide +kernel
-
-theorem cert (S : ℕ) (h1 : 25 ≤ S) (h2 : S < 54) :
-    L9 S (Nat.factorial S) (S / 5 + S / 25) (Wf S) (S) (0) (1) (0) (0) = true := by
-  interval_cases S
-  · exact n25
-  · exact n26
-  · exact n27
-  · exact n28
-  · exact n29
-  · exact n30
-  · exact n31
-  · exact n32
-  · exact n33
-  · exact n34
-  · exact n35
-  · exact n36
-  · exact n37
-  · exact n38
-  · exact n39
-  · exact n40
-  · exact n41
-  · exact n42
-  · exact n43
-  · exact n44
-  · exact n45
-  · exact n46
-  · exact n47
-  · exact n48
-  · exact n49
-  · exact n50
-  · exact n51
-  · exact n52
-  · exact n53
-
-theorem count_sum (ds : List ℕ) (hds : ∀ d ∈ ds, d < 10) (g : ℕ → ℕ) :
-    (ds.map g).sum = ∑ i ∈ Finset.range 10, ds.count i * g i := by
-  rw [Finset.sum_list_map_count]
-  simp only [smul_eq_mul]
-  apply Finset.sum_subset
-  · intro x hx
-    rw [List.mem_toFinset] at hx
-    exact Finset.mem_range.mpr (hds x hx)
-  · intro x _ hx
-    rw [List.mem_toFinset] at hx
-    simp [List.count_eq_zero_of_not_mem hx]
-
-theorem count_prod (ds : List ℕ) (hds : ∀ d ∈ ds, d < 10) (g : ℕ → ℕ) :
-    (ds.map g).prod = ∏ i ∈ Finset.range 10, g i ^ ds.count i := by
-  rw [Finset.prod_list_map_count]
-  apply Finset.prod_subset
-  · intro x hx
-    rw [List.mem_toFinset] at hx
-    exact Finset.mem_range.mpr (hds x hx)
-  · intro x _ hx
-    rw [List.mem_toFinset] at hx
-    simp [List.count_eq_zero_of_not_mem hx]
-
-theorem map_digits_ofDigits (g : ℕ → ℕ) (hg : g 0 = 0) (ds : List ℕ)
-    (hds : ∀ d ∈ ds, d < 10) :
-    ((Nat.digits 10 (Nat.ofDigits 10 ds)).map g).sum = (ds.map g).sum := by
+  · rw [Nat.digits_base_pow_mul (by decide : 1 < 10) hm]
+    simp
+
+private lemma digits_ten_pow_mul_sq (m t : ℕ) :
+    ((Nat.digits 10 (10 ^ t * m)).map (fun x => x * x)).sum
+      = ((Nat.digits 10 m).map (fun x => x * x)).sum := by
+  rcases Nat.eq_zero_or_pos m with hm | hm
+  · rw [hm]
+    simp
+  · rw [Nat.digits_base_pow_mul (by decide : 1 < 10) hm]
+    simp
+
+private lemma sum_sq_digits_ofDigits (ds : List ℕ) (hds : ∀ d ∈ ds, d < 10) :
+    ((Nat.digits 10 (Nat.ofDigits 10 ds)).map (fun x => x * x)).sum
+      = (ds.map (fun x => x * x)).sum := by
   induction ds with
   | nil => simp
   | cons d ds ih =>
@@ -1707,138 +111,964 @@ theorem map_digits_ofDigits (g : ℕ → ℕ) (hg : g 0 = 0) (ds : List ℕ)
     by_cases hn : d + 10 * Nat.ofDigits 10 ds = 0
     · have hd0 : d = 0 := by omega
       have hX0 : Nat.ofDigits 10 ds = 0 := by omega
-      have hds0 : (ds.map g).sum = 0 := by rw [← ih', hX0]; simp
-      rw [hn]
-      simp [hd0, hds0, hg]
-    · have hxy : d ≠ 0 ∨ Nat.ofDigits 10 ds ≠ 0 := by omega
-      rw [Nat.digits_add 10 (by norm_num) d (Nat.ofDigits 10 ds) hd hxy]
+      have hsq0 : (ds.map (fun x => x * x)).sum = 0 := by
+        rw [← ih', hX0]
+        simp
+      rw [hn, hd0]
+      simp [hsq0]
+    · have hxy : d ≠ 0 ∨ Nat.ofDigits 10 ds ≠ 0 := by
+        rcases Nat.eq_zero_or_pos d with hd0 | hdpos
+        · right
+          intro hX0
+          apply hn
+          rw [hd0, hX0]
+        · left
+          omega
+      have hdig := Nat.digits_add 10 (by decide) d (Nat.ofDigits 10 ds) hd hxy
+      rw [hdig]
       simp [ih']
 
-theorem leaf_spec' {S FS V P k q N M : ℕ} (h : leaf S FS V P k q = true) (hFP : FS / P = N)
-    (hN0 : N ≠ 0) (hN : N < 10 ^ 200) (hM : (Nat.digits 10 M).sum = S)
-    (hq : ((Nat.digits 10 M).map (fun d => d * d)).sum = q)
-    (heq : N = 10 ^ (N.factorization 5) * M) : False := by
-  unfold leaf at h
-  rw [hFP] at h
-  exact leafN_spec S V N k q M h hN0 hN hM hq heq
+private def vGuess (S : ℕ) : ℕ := if S % 3 = 0 then 1 else 0
 
-theorem chain (S c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℕ) (hS1 : 25 ≤ S) (hS2 : S < 54)
-    (hsum : S = c1 + 2 * c2 + 3 * c3 + 4 * c4 + 5 * c5 + 6 * c6 + 7 * c7 + 8 * c8 + 9 * c9)
-    (hW : c1 + 2 * c2 + c3 + 2 * c4 + 3 * c5 + 2 * c6 + 3 * c7 + 4 * c8 + c9 ≤ Wf S) :
-    ∃ k, leaf S (Nat.factorial S) (S / 5 + S / 25) (2 ^ c2 * 6 ^ c3 * 24 ^ c4 * 120 ^ c5 *
-      720 ^ c6 * 5040 ^ c7 * 40320 ^ c8 * 362880 ^ c9) k
-      (c1 + 4 * c2 + 9 * c3 + 16 * c4 + 25 * c5 + 36 * c6 + 49 * c7 + 64 * c8 + 81 * c9)
-      = true := by
-  have hc := cert S hS1 hS2
-  have h0 := L1_peel (L2_peel c2 (L3_peel c3 (L4_peel c4
-    (L5_peel c5 (L6_peel c6 (L7_peel c7 (L8_peel c8
-    (L9_peel c9 hc (by omega) (by omega)) (by omega) (by omega)) (by omega) (by omega))
-    (by omega) (by omega)) (by omega) (by omega)) (by omega) (by omega)) (by omega) (by omega))
-    (by omega) (by omega)) (by omega)
-  exact ⟨_, leaf_congr h0 (by ring) (by omega)⟩
+private def targetE (S : ℕ) : ℕ := 9 * t3 S + 18 * vGuess S - S
 
-theorem s3_vals : ∀ i < 10, (Nat.digits 3 i).sum = fsum (fun d => d) 3 10 i := by
-  intro i hi
-  rw [fsum_eq _ 3 (by norm_num) 10 i (by
-    calc i < 10 := hi
-      _ ≤ 3 ^ 10 := by norm_num)]
-  simp
+private lemma targetE_le_30 {S : ℕ} (h25 : 25 ≤ S) (h53 : S ≤ 53) :
+    targetE S ≤ 30 := by
+  interval_cases S <;> decide
 
+private lemma v3_eq_guess (N S : ℕ) (hN : N ≠ 0)
+    (hmod : N ≡ S [MOD 9]) (h9 : ¬ 9 ∣ S) :
+    N.factorization 3 = vGuess S := by
+  dsimp [vGuess]
+  by_cases h3 : S % 3 = 0
+  · have hS3 : 3 ∣ S := Nat.dvd_iff_mod_eq_zero.mpr h3
+    have hm3 : N ≡ S [MOD 3] := hmod.of_dvd (by norm_num : 3 ∣ 9)
+    have hS0 : S ≡ 0 [MOD 3] := Nat.modEq_zero_iff_dvd.mpr hS3
+    have hN3 : 3 ∣ N := Nat.modEq_zero_iff_dvd.mp (hm3.trans hS0)
+    have hle : 1 ≤ N.factorization 3 :=
+      (Nat.prime_three.pow_dvd_iff_le_factorization (n := N) (k := 1) hN).mp
+        (by simpa using hN3)
+    have h9N : ¬ 9 ∣ N := by
+      intro hd9
+      have hN0 : N ≡ 0 [MOD 9] := Nat.modEq_zero_iff_dvd.mpr hd9
+      have hS0' : S ≡ 0 [MOD 9] := hmod.symm.trans hN0
+      exact h9 (Nat.modEq_zero_iff_dvd.mp hS0')
+    have hlt : ¬ 2 ≤ N.factorization 3 := by
+      intro hge
+      apply h9N
+      have hd :=
+        (Nat.prime_three.pow_dvd_iff_le_factorization (n := N) (k := 2) hN).mpr hge
+      simpa using hd
+    rw [if_pos h3]
+    omega
+  · have hm3 : N ≡ S [MOD 3] := hmod.of_dvd (by norm_num : 3 ∣ 9)
+    have hN3 : ¬ 3 ∣ N := by
+      intro hd3
+      have hN0 : N ≡ 0 [MOD 3] := Nat.modEq_zero_iff_dvd.mpr hd3
+      have hS0 : S ≡ 0 [MOD 3] := hm3.symm.trans hN0
+      exact h3 (Nat.dvd_iff_mod_eq_zero.mp (Nat.modEq_zero_iff_dvd.mp hS0))
+    rw [if_neg h3]
+    exact Nat.factorization_eq_zero_of_not_dvd hN3
+
+private def M : ℕ := 10 ^ 18
+
+private def v2F : ℕ → ℕ
+  | 0 => 0
+  | 1 => 0
+  | 2 => 1
+  | 3 => 1
+  | 4 => 3
+  | 5 => 3
+  | 6 => 4
+  | 7 => 4
+  | 8 => 7
+  | 9 => 7
+  | _ => 0
+
+private def v5F : ℕ → ℕ
+  | 0 => 0
+  | 1 => 0
+  | 2 => 0
+  | 3 => 0
+  | 4 => 0
+  | 5 => 1
+  | 6 => 1
+  | 7 => 1
+  | 8 => 1
+  | 9 => 1
+  | _ => 0
+
+private def invF : ℕ → ℕ
+  | 0 => 1
+  | 1 => 1
+  | 2 => 1
+  | 3 => 666666666666666667
+  | 4 => 666666666666666667
+  | 5 => 666666666666666667
+  | 6 => 888888888888888889
+  | 7 => 984126984126984127
+  | 8 => 984126984126984127
+  | 9 => 998236331569664903
+  | _ => 1
+
+private def unit10 (n : ℕ) : ℕ := ordCompl[5] (ordCompl[2] n)
+
+private lemma unit10_mul (a b : ℕ) :
+    unit10 (a * b) = unit10 a * unit10 b := by
+  dsimp only [unit10]
+  rw [Nat.ordCompl_mul a b 2]
+  rw [Nat.ordCompl_mul (ordCompl[2] a) (ordCompl[2] b) 5]
+
+private lemma unit10_prod_fact (ds : List ℕ) :
+    unit10 ((ds.map Nat.factorial).prod)
+      = (ds.map (fun d => unit10 d.factorial)).prod := by
+  induction ds with
+  | nil =>
+    simp only [List.map_nil, List.prod_nil]
+    decide +kernel
+  | cons d ds ih =>
+    simp only [List.map_cons, List.prod_cons]
+    rw [unit10_mul, ih]
+
+private lemma vp_prod_fact (p : ℕ) (ds : List ℕ) :
+    ((ds.map Nat.factorial).prod).factorization p =
+      (ds.map (fun d => (Nat.factorial d).factorization p)).sum := by
+  induction ds with
+  | nil => simp
+  | cons d ds ih =>
+    simp only [List.map_cons, List.prod_cons, List.sum_cons]
+    rw [Nat.factorization_mul (Nat.factorial_ne_zero d) (fact_prod_ne_zero ds),
+      Finsupp.add_apply, ih]
+
+private lemma eq_pow_mul_unit10 (n : ℕ) :
+    n = 2 ^ n.factorization 2 * 5 ^ n.factorization 5 * unit10 n := by
+  have h2 := Nat.ordProj_mul_ordCompl_eq_self n 2
+  have h5fac : (ordCompl[2] n).factorization 5 = n.factorization 5 := by
+    rw [Nat.factorization_ordCompl n 2]
+    simp
+  have h5 := Nat.ordProj_mul_ordCompl_eq_self (ordCompl[2] n) 5
+  have h5' : ordProj[5] (ordCompl[2] n) * unit10 n = ordCompl[2] n := by
+    simpa only [unit10] using h5
+  have h5proj : ordProj[5] (ordCompl[2] n) = 5 ^ n.factorization 5 := by
+    change 5 ^ (ordCompl[2] n).factorization 5 = 5 ^ n.factorization 5
+    rw [h5fac]
+  calc
+    n = ordProj[2] n * ordCompl[2] n := h2.symm
+    _ = ordProj[2] n * (ordProj[5] (ordCompl[2] n) * unit10 n) := by
+          rw [h5']
+    _ = 2 ^ n.factorization 2 * (5 ^ n.factorization 5 * unit10 n) := by
+          rw [h5proj]
+    _ = 2 ^ n.factorization 2 * 5 ^ n.factorization 5 * unit10 n := by ring
+
+private def modPow (a : ℕ) : ℕ → ℕ
+  | 0 => 1 % M
+  | k + 1 => (modPow a k * a) % M
+
+private lemma modPow_eq (a k : ℕ) : modPow a k = a ^ k % M := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    dsimp only [modPow]
+    rw [ih, Nat.pow_succ]
+    exact Nat.mod_mul_mod (a ^ k) a M
+
+private lemma digit_consts (d : ℕ) (hd : d < 10) :
+    v2F d = (Nat.factorial d).factorization 2 ∧
+    v5F d = (Nat.factorial d).factorization 5 ∧
+    (unit10 (Nat.factorial d) * invF d) % M = 1 := by
+  interval_cases d <;> decide +kernel
+
+private lemma sum_take_le (l : List ℕ) (k : ℕ) : (l.take k).sum ≤ l.sum := by
+  induction l generalizing k with
+  | nil => simp
+  | cons a l ih =>
+    cases k with
+    | zero => simp
+    | succ k =>
+      simp only [List.take_succ_cons, List.sum_cons]
+      have := ih k
+      omega
+
+private lemma digits_mod_M_sum_le (n : ℕ) :
+    (Nat.digits 10 (n % M)).sum ≤ (Nat.digits 10 n).sum := by
+  dsimp only [M]
+  have hmod : n % 10 ^ 18 = Nat.ofDigits 10 ((Nat.digits 10 n).take 18) :=
+    Nat.self_mod_pow_eq_ofDigits_take (p := 10) 18 n (by decide)
+  rw [hmod, sum_digits_ofDigits ((Nat.digits 10 n).take 18)]
+  · exact sum_take_le (Nat.digits 10 n) 18
+  · intro d hd
+    exact Nat.digits_lt_base (by decide : 1 < 10) (List.mem_of_mem_take hd)
+
+private lemma prod_unit_inv_mod (ds : List ℕ) (hd : ∀ d ∈ ds, d < 10) :
+    ((ds.map (fun d => unit10 d.factorial)).prod * (ds.map invF).prod) % M = 1 := by
+  induction ds with
+  | nil =>
+    simp only [List.map_nil, List.prod_nil]
+    decide +kernel
+  | cons d ds ih =>
+    have hd0 := hd d (by simp)
+    have hd1 : (unit10 d.factorial * invF d) % M = 1 :=
+      (digit_consts d hd0).2.2
+    have ih' : ((ds.map (fun x => unit10 x.factorial)).prod * (ds.map invF).prod) % M = 1 :=
+      ih (fun x hx => hd x (by simp [hx]))
+    simp only [List.map_cons, List.prod_cons]
+    calc
+      (unit10 d.factorial * (ds.map (fun x => unit10 x.factorial)).prod
+          * (invF d * (ds.map invF).prod)) % M
+          = ((unit10 d.factorial * invF d)
+              * ((ds.map (fun x => unit10 x.factorial)).prod
+                  * (ds.map invF).prod)) % M := by
+            congr 1
+            ring
+      _ = (((unit10 d.factorial * invF d) % M)
+              * (((ds.map (fun x => unit10 x.factorial)).prod
+                  * (ds.map invF).prod) % M)) % M :=
+            Nat.mul_mod _ _ M
+      _ = 1 := by
+            rw [hd1, ih']
+            decide
+
+private lemma mul_mod_factor (a b c : ℕ) :
+    (a * ((b % M) * c)) % M = (a * (b * c)) % M := by
+  calc
+    (a * ((b % M) * c)) % M = ((a * c) * (b % M)) % M := by
+      congr 1
+      ring
+    _ = ((a * c) * b) % M := by rw [Nat.mul_mod_mod]
+    _ = (a * (b * c)) % M := by
+      congr 1
+      ring
+
+private lemma mod_inv_step (a p c low : ℕ) :
+    (((a * modPow p c) % M) * low) % M = (a * (low * p ^ c)) % M := by
+  rw [Nat.mod_mul_mod]
+  rw [modPow_eq]
+  have hre : (a * (p ^ c % M)) * low = a * ((p ^ c % M) * low) := by ring
+  rw [hre, mul_mod_factor]
+  congr 1
+  ring
+
+private lemma zero_list_stats (ds : List ℕ) (h : ∀ x ∈ ds, x = 0) :
+    ds.sum = 0 ∧ (ds.map Nat.factorial).prod = 1 ∧
+      (ds.map (fun x => x * x)).sum = 0 ∧
+      (ds.map exc3).sum = 0 ∧
+      (ds.map v2F).sum = 0 ∧ (ds.map v5F).sum = 0 ∧
+      (ds.map invF).prod = 1 := by
+  induction ds with
+  | nil => simp
+  | cons a ds ih =>
+    have ha : a = 0 := h a (by simp)
+    have hds := ih (fun x hx => h x (by simp [hx]))
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hds
+    have h0e : exc3 0 = 0 := by decide
+    have h0v2 : v2F 0 = 0 := by decide
+    have h0v5 : v5F 0 = 0 := by decide
+    have h0inv : invF 0 = 1 := by decide
+    rw [ha]
+    simp [h1, h2, h3, h4, h5, h6, h7, h0e, h0v2, h0v5, h0inv]
+
+private theorem separateMul (ds : List ℕ) (d : ℕ)
+    (h : ∀ a ∈ ds, a ≤ d + 1) :
+    ∃ low : List ℕ, ∃ c : ℕ, (∀ a ∈ low, a ≤ d) ∧
+      ds.sum = low.sum + c * (d + 1) ∧
+      (ds.map Nat.factorial).prod
+        = (low.map Nat.factorial).prod * (d + 1).factorial ^ c ∧
+      (ds.map (fun x => x * x)).sum
+        = (low.map (fun x => x * x)).sum + c * ((d + 1) * (d + 1)) ∧
+      (ds.map v2F).sum = (low.map v2F).sum + c * v2F (d + 1) ∧
+      (ds.map v5F).sum = (low.map v5F).sum + c * v5F (d + 1) ∧
+      (ds.map invF).prod = (low.map invF).prod * (invF (d + 1)) ^ c := by
+  induction ds with
+  | nil =>
+    exact ⟨[], 0, by simp, by simp, by simp, by simp, by simp, by simp, by simp⟩
+  | cons a ds ih =>
+    obtain ⟨low, c, hl, hs, hp, hq, hv2, hv5, hi⟩ := ih fun i hi => h i (by simp [hi])
+    by_cases he : a = d + 1
+    · subst a
+      refine ⟨low, c + 1, hl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · simp only [List.sum_cons, hs]
+        ring
+      · simp only [List.map_cons, List.prod_cons, hp, pow_succ]
+        ring
+      · simp only [List.map_cons, List.sum_cons, hq]
+        ring
+      · simp only [List.map_cons, List.sum_cons, hv2]
+        ring
+      · simp only [List.map_cons, List.sum_cons, hv5]
+        ring
+      · simp only [List.map_cons, List.prod_cons, hi, pow_succ]
+        ring
+    · refine ⟨a :: low, c, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · intro i hi'
+        rcases List.mem_cons.mp hi' with rfl | hh
+        · have := h i (by simp)
+          omega
+        · exact hl i hh
+      · simp only [List.sum_cons, hs]
+        ring
+      · simp only [List.map_cons, List.prod_cons, hp]
+        ring
+      · simp only [List.map_cons, List.sum_cons, hq]
+        ring
+      · simp only [List.map_cons, List.sum_cons, hv2]
+        ring
+      · simp only [List.map_cons, List.sum_cons, hv5]
+        ring
+      · simp only [List.map_cons, List.prod_cons, hi]
+        ring
+
+private theorem separate8 (ds : List ℕ) (d : ℕ)
+    (h : ∀ a ∈ ds, a ≤ d + 1) :
+    ∃ low : List ℕ, ∃ c : ℕ, (∀ a ∈ low, a ≤ d) ∧
+      ds.sum = low.sum + c * (d + 1) ∧
+      (ds.map Nat.factorial).prod
+        = (low.map Nat.factorial).prod * (d + 1).factorial ^ c ∧
+      (ds.map exc3).sum = (low.map exc3).sum + c * exc3 (d + 1) := by
+  induction ds with
+  | nil => exact ⟨[], 0, by simp, by simp, by simp, by simp⟩
+  | cons a ds ih =>
+    obtain ⟨low, c, hl, hs, hp, he⟩ := ih fun i hi => h i (by simp [hi])
+    by_cases hsame : a = d + 1
+    · subst a
+      refine ⟨low, c + 1, hl, ?_, ?_, ?_⟩
+      · simp only [List.sum_cons, hs]
+        ring
+      · simp only [List.map_cons, List.prod_cons, hp, pow_succ]
+        ring
+      · simp only [List.map_cons, List.sum_cons, he]
+        ring
+    · refine ⟨a :: low, c, ?_, ?_, ?_, ?_⟩
+      · intro i hi
+        rcases List.mem_cons.mp hi with rfl | hh
+        · have := h i (by simp)
+          omega
+        · exact hl i hh
+      · simp only [List.sum_cons, hs]
+        ring
+      · simp only [List.map_cons, List.prod_cons, hp]
+        ring
+      · simp only [List.map_cons, List.sum_cons, he]
+        ring
+
+private def checkMulF (P : ℕ → ℕ → ℕ → ℕ → ℕ → Bool)
+    (d rem D Q e2 e5 invD : ℕ) : Bool :=
+  match d with
+  | 0 => if rem = 0 then P D Q e2 e5 invD else true
+  | d + 1 =>
+      (List.range (rem / (d + 1) + 1)).all fun c =>
+        checkMulF P d (rem - c * (d + 1))
+          (D * (d + 1).factorial ^ c)
+          (Q + c * (d + 1) * (d + 1))
+          (e2 + c * v2F (d + 1))
+          (e5 + c * v5F (d + 1))
+          ((invD * modPow (invF (d + 1)) c) % M)
+
+private lemma checkMulF_spec (P : ℕ → ℕ → ℕ → ℕ → ℕ → Bool) :
+    ∀ (d rem D Q e2 e5 invD : ℕ) (ds : List ℕ),
+      (∀ x ∈ ds, x ≤ d) →
+      ds.sum = rem →
+      invD < M →
+      checkMulF P d rem D Q e2 e5 invD = true →
+      P (D * (ds.map Nat.factorial).prod)
+        (Q + (ds.map (fun x => x * x)).sum)
+        (e2 + (ds.map v2F).sum)
+        (e5 + (ds.map v5F).sum)
+        ((invD * (ds.map invF).prod) % M) = true := by
+  intro d
+  induction d with
+  | zero =>
+    intro rem D Q e2 e5 invD ds hle hsum hInvLt hchk
+    have hzero : ∀ x ∈ ds, x = 0 := fun x hx => Nat.eq_zero_of_le_zero (hle x hx)
+    obtain ⟨hz, hp, hq, hx, hv2, hv5, hinv⟩ := zero_list_stats ds hzero
+    have hrem : rem = 0 := by rw [← hsum]; exact hz
+    change (if rem = 0 then P D Q e2 e5 invD else true) = true at hchk
+    have hPD : P D Q e2 e5 invD = true := by simpa [hrem] using hchk
+    have hinvmod : (invD * (ds.map invF).prod) % M = invD := by
+      rw [hinv, Nat.mul_one, Nat.mod_eq_of_lt hInvLt]
+    rw [hinvmod]
+    simpa [hp, hq, hv2, hv5] using hPD
+  | succ d ih =>
+    intro rem D Q e2 e5 invD ds hle hsum hInvLt hchk
+    obtain ⟨low, c, hl, hs, hp, hq, hv2, hv5, hi⟩ := separateMul ds d hle
+    have hcB : c * (d + 1) ≤ rem := by
+      have h := hsum
+      rw [hs] at h
+      omega
+    have hc : c ≤ rem / (d + 1) :=
+      (Nat.le_div_iff_mul_le (by omega : 0 < d + 1)).mpr hcB
+    have hmem : c ∈ List.range (rem / (d + 1) + 1) :=
+      List.mem_range.mpr (by omega)
+    change ((List.range (rem / (d + 1) + 1)).all fun c =>
+        checkMulF P d (rem - c * (d + 1))
+          (D * (d + 1).factorial ^ c)
+          (Q + c * (d + 1) * (d + 1))
+          (e2 + c * v2F (d + 1))
+          (e5 + c * v5F (d + 1))
+          ((invD * modPow (invF (d + 1)) c) % M)) = true at hchk
+    have hcall := List.all_eq_true.mp hchk c hmem
+    have hlowrem : low.sum = rem - c * (d + 1) := by omega
+    let D1 : ℕ := D * (d + 1).factorial ^ c
+    let Q1 : ℕ := Q + c * (d + 1) * (d + 1)
+    let E21 : ℕ := e2 + c * v2F (d + 1)
+    let E51 : ℕ := e5 + c * v5F (d + 1)
+    let I1 : ℕ := (invD * modPow (invF (d + 1)) c) % M
+    have hI1lt : I1 < M := by
+      dsimp only [I1]
+      exact Nat.mod_lt _ (by decide : 0 < M)
+    have hcall' : checkMulF P d (rem - c * (d + 1)) D1 Q1 E21 E51 I1 = true := by
+      dsimp only [D1, Q1, E21, E51, I1]
+      exact hcall
+    have hres := ih (rem - c * (d + 1)) D1 Q1 E21 E51 I1 low hl hlowrem hI1lt hcall'
+    have hDarg : D * (ds.map Nat.factorial).prod
+        = D1 * (low.map Nat.factorial).prod := by
+      dsimp only [D1]
+      rw [hp]
+      ring
+    have hQarg : Q + (ds.map (fun x => x * x)).sum
+        = Q1 + (low.map (fun x => x * x)).sum := by
+      dsimp only [Q1]
+      rw [hq]
+      ring
+    have hE2arg : e2 + (ds.map v2F).sum
+        = E21 + (low.map v2F).sum := by
+      dsimp only [E21]
+      rw [hv2]
+      ring
+    have hE5arg : e5 + (ds.map v5F).sum
+        = E51 + (low.map v5F).sum := by
+      dsimp only [E51]
+      rw [hv5]
+      ring
+    have hInvarg : (I1 * (low.map invF).prod) % M
+        = (invD * (ds.map invF).prod) % M := by
+      dsimp only [I1]
+      rw [mod_inv_step invD (invF (d + 1)) c (low.map invF).prod, ← hi]
+    rw [hDarg, hQarg, hE2arg, hE5arg, hInvarg.symm]
+    exact hres
+
+private def pairs8 : ℕ → ℕ → ℕ → List (ℕ × ℕ × ℕ)
+  | 0, _, _ => [(0, 1, 0)]
+  | d + 1, B, E =>
+      (List.range (min (B / (d + 1)) (E / exc3 (d + 1)) + 1)).flatMap fun c =>
+        (pairs8 d (B - c * (d + 1)) (E - c * exc3 (d + 1))).map fun z =>
+          (z.1 + c * (d + 1),
+           z.2.1 * (d + 1).factorial ^ c,
+           z.2.2 + c * exc3 (d + 1))
+
+private lemma in_pairs8_aux (d : ℕ) (hd8 : d ≤ 8) :
+    ∀ (ds : List ℕ) (B E : ℕ),
+      (∀ a ∈ ds, a ≤ d) → ds.sum ≤ B → (ds.map exc3).sum ≤ E →
+      (ds.sum, (ds.map Nat.factorial).prod, (ds.map exc3).sum)
+        ∈ pairs8 d B E := by
+  induction d with
+  | zero =>
+    intro ds B E hd hB hE
+    have hzero : ∀ x ∈ ds, x = 0 := fun x hx => Nat.eq_zero_of_le_zero (hd x hx)
+    obtain ⟨hsum0, hprod0, hsq0, hexc0, hv20, hv50, hinv0⟩ := zero_list_stats ds hzero
+    rw [hsum0, hprod0, hexc0]
+    simp [pairs8]
+  | succ d ih =>
+    intro ds B E hd hB hE
+    have hd8' : d ≤ 8 := by omega
+    obtain ⟨low, c, hl, hs, hp, he⟩ := separate8 ds d hd
+    have hBc : c * (d + 1) ≤ B := by
+      have h := hB
+      rw [hs] at h
+      omega
+    have hEc : c * exc3 (d + 1) ≤ E := by
+      have h := hE
+      rw [he] at h
+      omega
+    have hpos : 0 < exc3 (d + 1) :=
+      exc3_pos_le8 (by omega) (by omega)
+    have hcB : c ≤ B / (d + 1) :=
+      (Nat.le_div_iff_mul_le (by omega : 0 < d + 1)).mpr hBc
+    have hcE : c ≤ E / exc3 (d + 1) :=
+      (Nat.le_div_iff_mul_le hpos).mpr hEc
+    have hcLe : c ≤ min (B / (d + 1)) (E / exc3 (d + 1)) :=
+      le_min hcB hcE
+    have hcMem : c ∈ List.range (min (B / (d + 1)) (E / exc3 (d + 1)) + 1) :=
+      List.mem_range.mpr (by omega)
+    have hlowB : low.sum ≤ B - c * (d + 1) := by omega
+    have hlowE : (low.map exc3).sum ≤ E - c * exc3 (d + 1) := by omega
+    have hmemLow := ih hd8' low (B - c * (d + 1)) (E - c * exc3 (d + 1))
+      hl hlowB hlowE
+    apply List.mem_flatMap.mpr
+    refine ⟨c, hcMem, ?_⟩
+    apply List.mem_map.mpr
+    refine ⟨(low.sum, (low.map Nat.factorial).prod, (low.map exc3).sum), hmemLow, ?_⟩
+    rw [← hs, ← hp, ← he]
+
+private lemma in_pairs8 (ds : List ℕ) (B E : ℕ)
+    (hd : ∀ a ∈ ds, a ≤ 8) (hB : ds.sum ≤ B) (hE : (ds.map exc3).sum ≤ E) :
+    (ds.sum, (ds.map Nat.factorial).prod, (ds.map exc3).sum)
+      ∈ pairs8 8 B E :=
+  in_pairs8_aux 8 (by decide) ds B E hd hB hE
+
+private def passF (S v2S v5S uS D Q e2 e5 invD : ℕ) : Bool :=
+  if v2S - e2 < v5S - e5 then true
+  else if (Nat.digits 10
+      ((modPow 2 (v2S - e2 - (v5S - e5)) * ((uS * invD) % M)) % M)).sum > S then true
+  else if (Nat.digits 10 (Nat.factorial S / D)).sum = S then
+    if ((Nat.digits 10 (Nat.factorial S / D)).map (fun x => x * x)).sum = Q then false
+    else true
+  else true
+
+private lemma vfacts_27 :
+    (Nat.factorial 27).factorization 2 = 23 ∧
+    (Nat.factorial 27).factorization 5 = 6 := by
+  constructor
+  · have h := Nat.sub_one_mul_factorization_factorial (n := 27) (p := 2) Nat.prime_two
+    have hd : (Nat.digits 2 27).sum = 4 := by decide
+    rw [hd] at h
+    omega
+  · have h := Nat.sub_one_mul_factorization_factorial (n := 27) (p := 5) Nat.prime_five
+    have hd : (Nat.digits 5 27).sum = 3 := by decide
+    rw [hd] at h
+    omega
+
+private lemma vfacts_36 :
+    (Nat.factorial 36).factorization 2 = 34 ∧
+    (Nat.factorial 36).factorization 5 = 8 := by
+  constructor
+  · have h := Nat.sub_one_mul_factorization_factorial (n := 36) (p := 2) Nat.prime_two
+    have hd : (Nat.digits 2 36).sum = 2 := by decide
+    rw [hd] at h
+    omega
+  · have h := Nat.sub_one_mul_factorization_factorial (n := 36) (p := 5) Nat.prime_five
+    have hd : (Nat.digits 5 36).sum = 4 := by decide
+    rw [hd] at h
+    omega
+
+private lemma vfacts_45 :
+    (Nat.factorial 45).factorization 2 = 41 ∧
+    (Nat.factorial 45).factorization 5 = 10 := by
+  constructor
+  · have h := Nat.sub_one_mul_factorization_factorial (n := 45) (p := 2) Nat.prime_two
+    have hd : (Nat.digits 2 45).sum = 4 := by decide
+    rw [hd] at h
+    omega
+  · have h := Nat.sub_one_mul_factorization_factorial (n := 45) (p := 5) Nat.prime_five
+    have hd : (Nat.digits 5 45).sum = 5 := by decide
+    rw [hd] at h
+    omega
+
+private lemma unit_fact_27 :
+    unit10 (Nat.factorial 27) = 83075481036516969 := by
+  have h := eq_pow_mul_unit10 (Nat.factorial 27)
+  rw [vfacts_27.1, vfacts_27.2] at h
+  have hlit : Nat.factorial 27 = 2 ^ 23 * 5 ^ 6 * (83075481036516969 : ℕ) := by
+    decide +kernel
+  apply Nat.mul_left_cancel (show 0 < 2 ^ 23 * 5 ^ 6 by positivity)
+  exact h.symm.trans hlit
+
+private lemma unit_fact_36 :
+    unit10 (Nat.factorial 36) = 55431325255319657544493593 := by
+  have h := eq_pow_mul_unit10 (Nat.factorial 36)
+  rw [vfacts_36.1, vfacts_36.2] at h
+  have hlit : Nat.factorial 36 = 2 ^ 34 * 5 ^ 8 * (55431325255319657544493593 : ℕ) := by
+    decide +kernel
+  apply Nat.mul_left_cancel (show 0 < 2 ^ 34 * 5 ^ 8 by positivity)
+  exact h.symm.trans hlit
+
+private lemma unit_fact_45 :
+    unit10 (Nat.factorial 45) = 5570343735883021473975999350457345837 := by
+  have h := eq_pow_mul_unit10 (Nat.factorial 45)
+  rw [vfacts_45.1, vfacts_45.2] at h
+  have hlit : Nat.factorial 45 =
+      2 ^ 41 * 5 ^ 10 * (5570343735883021473975999350457345837 : ℕ) := by
+    decide +kernel
+  apply Nat.mul_left_cancel (show 0 < 2 ^ 41 * 5 ^ 10 by positivity)
+  exact h.symm.trans hlit
+
+private lemma unit_mod_27 : unit10 (Nat.factorial 27) % M = 83075481036516969 := by
+  rw [unit_fact_27]
+  decide +kernel
+
+private lemma unit_mod_36 : unit10 (Nat.factorial 36) % M = 255319657544493593 := by
+  rw [unit_fact_36]
+  decide +kernel
+
+private lemma unit_mod_45 : unit10 (Nat.factorial 45) % M = 975999350457345837 := by
+  rw [unit_fact_45]
+  decide +kernel
+
+private theorem const_27 :
+    (23 : ℕ) = (Nat.factorial 27).factorization 2 ∧
+    (6 : ℕ) = (Nat.factorial 27).factorization 5 ∧
+    (83075481036516969 : ℕ) = unit10 (Nat.factorial 27) % M :=
+  ⟨vfacts_27.1.symm, vfacts_27.2.symm, unit_mod_27.symm⟩
+
+private theorem const_36 :
+    (34 : ℕ) = (Nat.factorial 36).factorization 2 ∧
+    (8 : ℕ) = (Nat.factorial 36).factorization 5 ∧
+    (255319657544493593 : ℕ) = unit10 (Nat.factorial 36) % M :=
+  ⟨vfacts_36.1.symm, vfacts_36.2.symm, unit_mod_36.symm⟩
+
+private theorem const_45 :
+    (41 : ℕ) = (Nat.factorial 45).factorization 2 ∧
+    (10 : ℕ) = (Nat.factorial 45).factorization 5 ∧
+    (975999350457345837 : ℕ) = unit10 (Nat.factorial 45) % M :=
+  ⟨vfacts_45.1.symm, vfacts_45.2.symm, unit_mod_45.symm⟩
+
+private lemma passF_false (ds : List ℕ) (hd : ∀ d ∈ ds, d < 10)
+    (S v2c v5c uc : ℕ) (hS : ds.sum = S)
+    (hc2 : v2c = (Nat.factorial S).factorization 2)
+    (hc5 : v5c = (Nat.factorial S).factorization 5)
+    (hcU : uc = unit10 (Nat.factorial S) % M)
+    (hN : ds.sum.factorial / (ds.map Nat.factorial).prod
+        = 10 ^ (ds.sum.factorial / (ds.map Nat.factorial).prod).factorization 5
+            * Nat.ofDigits 10 ds) :
+    passF S v2c v5c uc
+      ((ds.map Nat.factorial).prod)
+      ((ds.map (fun x => x * x)).sum)
+      ((ds.map v2F).sum) ((ds.map v5F).sum)
+      (((ds.map invF).prod) % M) = false := by
+  let D : ℕ := (ds.map Nat.factorial).prod
+  let N : ℕ := ds.sum.factorial / D
+  let Q : ℕ := (ds.map (fun x => x * x)).sum
+  let e2 : ℕ := (ds.map v2F).sum
+  let e5 : ℕ := (ds.map v5F).sum
+  let invD : ℕ := (ds.map invF).prod % M
+  have hN_eq : N = 10 ^ N.factorization 5 * Nat.ofDigits 10 ds := by
+    dsimp only [N, D]
+    exact hN
+  have hNpos : 0 < N := by
+    dsimp only [N, D]
+    exact Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos _) (fact_prod_dvd ds))
+      (Nat.pos_of_ne_zero (fact_prod_ne_zero ds))
+  have hNne : N ≠ 0 := hNpos.ne'
+  have hsumN : (Nat.digits 10 N).sum = ds.sum := by
+    have h1 : (Nat.digits 10 N).sum
+        = (Nat.digits 10 (Nat.ofDigits 10 ds)).sum := by
+      rw [hN_eq]
+      exact digits_ten_pow_mul_sum (Nat.ofDigits 10 ds) (N.factorization 5)
+    rw [sum_digits_ofDigits ds hd] at h1
+    exact h1
+  have hsqN : ((Nat.digits 10 N).map (fun x => x * x)).sum = Q := by
+    have h1 : ((Nat.digits 10 N).map (fun x => x * x)).sum
+        = ((Nat.digits 10 (Nat.ofDigits 10 ds)).map (fun x => x * x)).sum := by
+      rw [hN_eq]
+      exact digits_ten_pow_mul_sq (Nat.ofDigits 10 ds) (N.factorization 5)
+    rw [sum_sq_digits_ofDigits ds hd] at h1
+    dsimp only [Q]
+    exact h1
+  have hD2 : e2 = D.factorization 2 := by
+    dsimp only [e2, D]
+    symm
+    rw [vp_prod_fact 2 ds]
+    congr 1
+    apply List.map_congr_left
+    intro d hdmem
+    exact (digit_consts d (hd d hdmem)).1.symm
+  have hD5 : e5 = D.factorization 5 := by
+    dsimp only [e5, D]
+    symm
+    rw [vp_prod_fact 5 ds]
+    congr 1
+    apply List.map_congr_left
+    intro d hdmem
+    exact (digit_consts d (hd d hdmem)).2.1.symm
+  have ha2 : v2c - e2 = N.factorization 2 := by
+    have hc2' : v2c = ds.sum.factorial.factorization 2 := by
+      simpa [hS] using hc2
+    have hNfac : N.factorization 2 =
+        ds.sum.factorial.factorization 2 - D.factorization 2 := by
+      dsimp only [N, D]
+      rw [Nat.factorization_div (fact_prod_dvd ds)]
+      simp
+    rw [hNfac, hc2', hD2]
+  have ha5 : v5c - e5 = N.factorization 5 := by
+    have hc5' : v5c = ds.sum.factorial.factorization 5 := by
+      simpa [hS] using hc5
+    have hNfac : N.factorization 5 =
+        ds.sum.factorial.factorization 5 - D.factorization 5 := by
+      dsimp only [N, D]
+      rw [Nat.factorization_div (fact_prod_dvd ds)]
+      simp
+    rw [hNfac, hc5', hD5]
+  have h10dvdN : 10 ^ N.factorization 5 ∣ N := ⟨Nat.ofDigits 10 ds, hN_eq⟩
+  have h2dvd10 : 2 ^ N.factorization 5 ∣ 10 ^ N.factorization 5 := by
+    rw [show (10 : ℕ) = 2 * 5 by decide, mul_pow]
+    exact dvd_mul_right _ _
+  have h2dvdN : 2 ^ N.factorization 5 ∣ N := dvd_trans h2dvd10 h10dvdN
+  have hle : N.factorization 5 ≤ N.factorization 2 :=
+    (Nat.prime_two.pow_dvd_iff_le_factorization (n := N)
+      (k := N.factorization 5) hNne).mp h2dvdN
+  have hnotlt : ¬ (v2c - e2 < v5c - e5) := by omega
+  have hInv : (unit10 D * invD) % M = 1 := by
+    dsimp only [D, invD]
+    rw [unit10_prod_fact ds]
+    rw [Nat.mul_mod_mod]
+    exact prod_unit_inv_mod ds hd
+  have hDN : D * N = Nat.factorial S := by
+    dsimp only [D, N]
+    rw [Nat.mul_div_cancel' (fact_prod_dvd ds)]
+    rw [hS]
+  have hUFac : unit10 (Nat.factorial S) = unit10 D * unit10 N := by
+    rw [← hDN]
+    exact unit10_mul D N
+  have hUN : unit10 N % M = (uc * invD) % M := by
+    have hstep : ((unit10 D * invD) * unit10 N) % M = unit10 N % M := by
+      rw [Nat.mul_mod, hInv, Nat.one_mul, Nat.mod_mod]
+    have hre : (unit10 D * invD) * unit10 N
+        = (unit10 D * unit10 N) * invD := by ring
+    calc
+      unit10 N % M = ((unit10 D * invD) * unit10 N) % M := hstep.symm
+      _ = ((unit10 D * unit10 N) * invD) % M := by rw [hre]
+      _ = (unit10 (Nat.factorial S) * invD) % M := by rw [hUFac]
+      _ = ((unit10 (Nat.factorial S) % M) * invD) % M := by
+            rw [Nat.mod_mul_mod]
+      _ = (uc * invD) % M := by rw [← hcU]
+  have hNdec : N = 2 ^ N.factorization 2 * 5 ^ N.factorization 5 * unit10 N :=
+    eq_pow_mul_unit10 N
+  have hp2 : 2 ^ N.factorization 2
+      = 2 ^ N.factorization 5 * 2 ^ (N.factorization 2 - N.factorization 5) := by
+    rw [← Nat.pow_add]
+    congr 1
+    omega
+  have hp10 : (10 : ℕ) ^ N.factorization 5
+      = 2 ^ N.factorization 5 * 5 ^ N.factorization 5 := by
+    rw [show (10 : ℕ) = 2 * 5 by decide, mul_pow]
+  have hm_eq : Nat.ofDigits 10 ds
+      = 2 ^ (N.factorization 2 - N.factorization 5) * unit10 N := by
+    apply Nat.mul_left_cancel
+      (show 0 < 2 ^ N.factorization 5 * 5 ^ N.factorization 5 by positivity)
+    calc
+      (2 ^ N.factorization 5 * 5 ^ N.factorization 5) * Nat.ofDigits 10 ds
+          = 10 ^ N.factorization 5 * Nat.ofDigits 10 ds := by rw [hp10]
+      _ = N := hN_eq.symm
+      _ = 2 ^ N.factorization 2 * 5 ^ N.factorization 5 * unit10 N := hNdec
+      _ = (2 ^ N.factorization 5 * 2 ^ (N.factorization 2 - N.factorization 5))
+            * 5 ^ N.factorization 5 * unit10 N := by rw [hp2]
+      _ = (2 ^ N.factorization 5 * 5 ^ N.factorization 5)
+            * (2 ^ (N.factorization 2 - N.factorization 5) * unit10 N) := by ring
+  have hr_eq : ((modPow 2 (N.factorization 2 - N.factorization 5) *
+        ((uc * invD) % M)) % M) = Nat.ofDigits 10 ds % M := by
+    calc
+      ((modPow 2 (N.factorization 2 - N.factorization 5) *
+          ((uc * invD) % M)) % M)
+          = (((2 ^ (N.factorization 2 - N.factorization 5)) % M)
+              * ((uc * invD) % M)) % M := by rw [modPow_eq]
+      _ = (2 ^ (N.factorization 2 - N.factorization 5)
+              * ((uc * invD) % M)) % M := by rw [Nat.mod_mul_mod]
+      _ = (2 ^ (N.factorization 2 - N.factorization 5)
+              * (unit10 N % M)) % M := by rw [← hUN]
+      _ = (2 ^ (N.factorization 2 - N.factorization 5) * unit10 N) % M := by
+            rw [Nat.mul_mod_mod]
+      _ = Nat.ofDigits 10 ds % M := by rw [← hm_eq]
+  have hfilter_sum : (Nat.digits 10
+        ((modPow 2 (v2c - e2 - (v5c - e5)) * ((uc * invD) % M)) % M)).sum ≤ S := by
+    rw [ha2, ha5, hr_eq]
+    calc
+      (Nat.digits 10 (Nat.ofDigits 10 ds % M)).sum
+          ≤ (Nat.digits 10 (Nat.ofDigits 10 ds)).sum := digits_mod_M_sum_le _
+      _ = ds.sum := sum_digits_ofDigits ds hd
+      _ = S := hS
+  have hnotgt : ¬ ((Nat.digits 10
+        ((modPow 2 (v2c - e2 - (v5c - e5)) * ((uc * invD) % M)) % M)).sum > S) := by
+    omega
+  have hN_S : N = Nat.factorial S / D := by
+    dsimp only [N]
+    rw [hS]
+  have hsum_dg : (Nat.digits 10 (Nat.factorial S / D)).sum = S := by
+    rw [← hN_S, hsumN, hS]
+  have hsq_dg : ((Nat.digits 10 (Nat.factorial S / D)).map (fun x => x * x)).sum = Q := by
+    rw [← hN_S]
+    exact hsqN
+  change passF S v2c v5c uc D Q e2 e5 invD = false
+  simp only [passF, if_neg hnotlt, if_neg hnotgt, if_pos hsum_dg, if_pos hsq_dg]
+
+private def passNonMul (S s D E : ℕ) : Bool :=
+  if E = targetE S ∧ s ≤ S ∧ (S - s) % 9 = 0 then
+    if (Nat.digits 10 (Nat.factorial S /
+        (D * (Nat.factorial 9) ^ ((S - s) / 9)))).sum = S then false else true
+  else true
+
+private lemma passNonMul_eq_false {S s D E : ℕ}
+    (hE : E = targetE S) (hs : s ≤ S) (hdiv : (S - s) % 9 = 0)
+    (hsum : (Nat.digits 10 (Nat.factorial S /
+        (D * (Nat.factorial 9) ^ ((S - s) / 9)))).sum = S) :
+    passNonMul S s D E = false := by
+  have hcond : E = targetE S ∧ s ≤ S ∧ (S - s) % 9 = 0 := ⟨hE, hs, hdiv⟩
+  dsimp only [passNonMul]
+  rw [if_pos hcond]
+  exact if_pos hsum
+
+private def nonMulAt (i : ℕ) : Bool :=
+  let S := i + 25
+  if S % 9 = 0 then true
+  else (pairs8 8 53 30).all fun z =>
+    passNonMul S z.1 z.2.1 z.2.2
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 1500000 in
+private theorem checked_nonmul : (List.range 29).all nonMulAt = true := by
+  decide +kernel
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 3000000 in
+private theorem checked27 :
+    checkMulF (passF 27 23 6 83075481036516969) 9 27 1 0 0 0 1 = true := by
+  decide +kernel
+
+set_option maxRecDepth 4096 in
 set_option maxHeartbeats 4000000 in
-theorem main_proof : OMA.R_oeis_a384955_R1_H1_R1_H1_R1.H2 := by
-  intro ds hds hS1 hS2
+private theorem checked36 :
+    checkMulF (passF 36 34 8 255319657544493593) 9 36 1 0 0 0 1 = true := by
+  decide +kernel
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 8000000 in
+private theorem checked45 :
+    checkMulF (passF 45 41 10 975999350457345837) 9 45 1 0 0 0 1 = true := by
+  decide +kernel
+
+end OMA.R_oeis_a384955_R1_H1_R1_H1_R1
+
+open OMA.R_oeis_a384955_R1_H1_R1_H1_R1
+
+theorem OMA.solution : OMA.R_oeis_a384955_R1_H1_R1_H1_R1.H2 := by
+  intro ds hd h25 h54
   dsimp only
   intro heq
-  have hsum : ds.sum = ds.count 1 + 2 * ds.count 2 + 3 * ds.count 3 + 4 * ds.count 4 +
-      5 * ds.count 5 + 6 * ds.count 6 + 7 * ds.count 7 + 8 * ds.count 8 + 9 * ds.count 9 := by
-    have := count_sum ds hds (fun d => d)
-    rw [List.map_id'] at this
-    rw [this]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-    ring
-  have hsq : (ds.map (fun d => d * d)).sum = ds.count 1 + 4 * ds.count 2 + 9 * ds.count 3 +
-      16 * ds.count 4 + 25 * ds.count 5 + 36 * ds.count 6 + 49 * ds.count 7 +
-      64 * ds.count 8 + 81 * ds.count 9 := by
-    rw [count_sum ds hds]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-    ring
-  have hs3 : (ds.map (fun d => (Nat.digits 3 d).sum)).sum = ds.count 1 + 2 * ds.count 2 +
-      ds.count 3 + 2 * ds.count 4 + 3 * ds.count 5 + 2 * ds.count 6 + 3 * ds.count 7 +
-      4 * ds.count 8 + ds.count 9 := by
-    rw [count_sum ds hds]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-    rw [s3_vals 0 (by norm_num), s3_vals 1 (by norm_num), s3_vals 2 (by norm_num),
-      s3_vals 3 (by norm_num), s3_vals 4 (by norm_num), s3_vals 5 (by norm_num),
-      s3_vals 6 (by norm_num), s3_vals 7 (by norm_num), s3_vals 8 (by norm_num),
-      s3_vals 9 (by norm_num)]
-    have e0 : fsum (fun d => d) 3 10 0 = 0 := rfl
-    have e1 : fsum (fun d => d) 3 10 1 = 1 := rfl
-    have e2 : fsum (fun d => d) 3 10 2 = 2 := rfl
-    have e3 : fsum (fun d => d) 3 10 3 = 1 := rfl
-    have e4 : fsum (fun d => d) 3 10 4 = 2 := rfl
-    have e5 : fsum (fun d => d) 3 10 5 = 3 := rfl
-    have e6 : fsum (fun d => d) 3 10 6 = 2 := rfl
-    have e7 : fsum (fun d => d) 3 10 7 = 3 := rfl
-    have e8 : fsum (fun d => d) 3 10 8 = 4 := rfl
-    have e9 : fsum (fun d => d) 3 10 9 = 1 := rfl
-    rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9]
-    ring
-  have hprod : (ds.map Nat.factorial).prod = 2 ^ ds.count 2 * 6 ^ ds.count 3 *
-      24 ^ ds.count 4 * 120 ^ ds.count 5 * 720 ^ ds.count 6 * 5040 ^ ds.count 7 *
-      40320 ^ ds.count 8 * 362880 ^ ds.count 9 := by
-    rw [count_prod ds hds]
-    simp only [Finset.prod_range_succ, Finset.prod_range_zero]
-    norm_num [Nat.factorial]
-    try ring
-  -- the multinomial `N`
-  have hN0 : ds.sum.factorial / (ds.map Nat.factorial).prod ≠ 0 :=
-    (Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos _)
-      (OMA.R_oeis_a384955_R1_H1_R1_H1_R1.fact_prod_dvd ds))
-      (Nat.pos_of_ne_zero (OMA.R_oeis_a384955_R1_H1_R1_H1_R1.fact_prod_ne_zero ds))).ne'
-  have hNlt : ds.sum.factorial / (ds.map Nat.factorial).prod < 10 ^ 200 := by
-    have h53 : (53 : ℕ) ^ 53 < 10 ^ 200 := by norm_num
-    exact lt_of_le_of_lt (Nat.div_le_self _ _)
-      (lt_of_le_of_lt (le_trans (Nat.factorial_le (by omega)) (Nat.factorial_le_pow 53)) h53)
-  have hM := OMA.R_oeis_a384955_R1_H1_R1_H1_R1.sum_digits_ofDigits ds hds
-  have hMq := map_digits_ofDigits (fun d => d * d) rfl ds hds
-  -- `N ≡ S (mod 9)`
-  have h9 : ds.sum.factorial / (ds.map Nat.factorial).prod % 9 = ds.sum % 9 := by
-    have hM9 : Nat.ofDigits 10 ds % 9 = ds.sum % 9 := by
-      have := Nat.modEq_nine_digits_sum (Nat.ofDigits 10 ds)
-      rw [hM] at this
-      exact this
-    have h10 : ∀ t : ℕ, 10 ^ t % 9 = 1 := by
-      intro t; rw [Nat.pow_mod]; norm_num
-    rw [heq, Nat.mul_mod, h10, one_mul, Nat.mod_mod, hM9]
-  -- Kummer at 3
-  have hk := OMA.R_oeis_a384955_R1_H1_R1_H1_R1.kummer_three_list ds
-  change 2 * (ds.sum.factorial / (ds.map Nat.factorial).prod).factorization 3 +
-      (Nat.digits 3 ds.sum).sum = (ds.map (fun n => (Nat.digits 3 n).sum)).sum at hk
-  have hW : ds.count 1 + 2 * ds.count 2 + ds.count 3 + 2 * ds.count 4 + 3 * ds.count 5 +
-      2 * ds.count 6 + 3 * ds.count 7 + 4 * ds.count 8 + ds.count 9 ≤ Wf ds.sum := by
-    unfold Wf
-    by_cases h9S : ds.sum % 9 = 0
-    · rw [if_pos h9S]
-      omega
-    · rw [if_neg h9S]
-      rw [fsum_eq _ 3 (by norm_num) 10 _ (by
-        calc ds.sum < 54 := hS2
-          _ ≤ 3 ^ 10 := by norm_num)]
-      simp only [List.map_id']
-      have hv : (ds.sum.factorial / (ds.map Nat.factorial).prod).factorization 3 ≤ 1 := by
-        by_contra hcon
-        have h2 : 3 ^ 2 ∣ ds.sum.factorial / (ds.map Nat.factorial).prod :=
-          (Nat.prime_three.pow_dvd_iff_le_factorization hN0).mpr (by omega)
-        have h9d : 9 ∣ ds.sum.factorial / (ds.map Nat.factorial).prod := by
-          simpa using h2
-        have := Nat.mod_eq_zero_of_dvd h9d
+  let D : ℕ := (ds.map Nat.factorial).prod
+  let N : ℕ := ds.sum.factorial / D
+  have hN_eq : N = 10 ^ N.factorization 5 * Nat.ofDigits 10 ds := by
+    dsimp [N, D]
+    exact heq
+  have hN_raw : ds.sum.factorial / (ds.map Nat.factorial).prod
+      = 10 ^ (ds.sum.factorial / (ds.map Nat.factorial).prod).factorization 5
+          * Nat.ofDigits 10 ds := by
+    simpa [N, D] using hN_eq
+  have hsumN : (Nat.digits 10 N).sum = ds.sum := by
+    have h1 : (Nat.digits 10 N).sum
+        = (Nat.digits 10 (Nat.ofDigits 10 ds)).sum := by
+      rw [hN_eq]
+      exact digits_ten_pow_mul_sum (Nat.ofDigits 10 ds) (N.factorization 5)
+    rw [sum_digits_ofDigits ds hd] at h1
+    exact h1
+  have hsqN : ((Nat.digits 10 N).map (fun x => x * x)).sum
+      = (ds.map (fun x => x * x)).sum := by
+    have h1 : ((Nat.digits 10 N).map (fun x => x * x)).sum
+        = ((Nat.digits 10 (Nat.ofDigits 10 ds)).map (fun x => x * x)).sum := by
+      rw [hN_eq]
+      exact digits_ten_pow_mul_sq (Nat.ofDigits 10 ds) (N.factorization 5)
+    rw [sum_sq_digits_ofDigits ds hd] at h1
+    exact h1
+  have hmod : N ≡ ds.sum [MOD 9] := by
+    have h := Nat.modEq_nine_digits_sum N
+    simpa [hsumN] using h
+  have hNpos : 0 < N := by
+    dsimp [N, D]
+    exact Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos _) (fact_prod_dvd ds))
+      (Nat.pos_of_ne_zero (fact_prod_ne_zero ds))
+  have hNne : N ≠ 0 := hNpos.ne'
+  by_cases h9 : 9 ∣ ds.sum
+  · obtain ⟨k, hk⟩ := h9
+    have hS_cases : ds.sum = 27 ∨ ds.sum = 36 ∨ ds.sum = 45 := by omega
+    rcases hS_cases with h27 | h36 | h45
+    · have hle9 : ∀ x ∈ ds, x ≤ 9 := by
+        intro x hx
+        have hx10 := hd x hx
         omega
+      have hchk := checkMulF_spec (passF 27 23 6 83075481036516969)
+        9 27 1 0 0 0 1 ds hle9 h27 (by decide : 1 < M) checked27
+      have hpass : passF 27 23 6 83075481036516969
+          ((ds.map Nat.factorial).prod) ((ds.map (fun x => x * x)).sum)
+          ((ds.map v2F).sum) ((ds.map v5F).sum)
+          (((ds.map invF).prod) % M) = true := by
+        simpa [Nat.mul_one, Nat.zero_add, Nat.one_mul] using hchk
+      have hfalse := passF_false ds hd 27 23 6 83075481036516969 h27
+        const_27.1 const_27.2.1 const_27.2.2 hN_raw
+      rw [hfalse] at hpass
+      cases hpass
+    · have hle9 : ∀ x ∈ ds, x ≤ 9 := by
+        intro x hx
+        have hx10 := hd x hx
+        omega
+      have hchk := checkMulF_spec (passF 36 34 8 255319657544493593)
+        9 36 1 0 0 0 1 ds hle9 h36 (by decide : 1 < M) checked36
+      have hpass : passF 36 34 8 255319657544493593
+          ((ds.map Nat.factorial).prod) ((ds.map (fun x => x * x)).sum)
+          ((ds.map v2F).sum) ((ds.map v5F).sum)
+          (((ds.map invF).prod) % M) = true := by
+        simpa [Nat.mul_one, Nat.zero_add, Nat.one_mul] using hchk
+      have hfalse := passF_false ds hd 36 34 8 255319657544493593 h36
+        const_36.1 const_36.2.1 const_36.2.2 hN_raw
+      rw [hfalse] at hpass
+      cases hpass
+    · have hle9 : ∀ x ∈ ds, x ≤ 9 := by
+        intro x hx
+        have hx10 := hd x hx
+        omega
+      have hchk := checkMulF_spec (passF 45 41 10 975999350457345837)
+        9 45 1 0 0 0 1 ds hle9 h45 (by decide : 1 < M) checked45
+      have hpass : passF 45 41 10 975999350457345837
+          ((ds.map Nat.factorial).prod) ((ds.map (fun x => x * x)).sum)
+          ((ds.map v2F).sum) ((ds.map v5F).sum)
+          (((ds.map invF).prod) % M) = true := by
+        simpa [Nat.mul_one, Nat.zero_add, Nat.one_mul] using hchk
+      have hfalse := passF_false ds hd 45 41 10 975999350457345837 h45
+        const_45.1 const_45.2.1 const_45.2.2 hN_raw
+      rw [hfalse] at hpass
+      cases hpass
+  · have hSmod9 : ds.sum % 9 ≠ 0 := by
+      intro h
+      exact h9 (Nat.dvd_iff_mod_eq_zero.mpr h)
+    have hv : N.factorization 3 = vGuess ds.sum :=
+      v3_eq_guess N ds.sum hNne hmod h9
+    have hEeq : (ds.map exc3).sum = targetE ds.sum := by
+      have hk := kummer3 ds
+      change 2 * N.factorization 3 + t3 ds.sum = (ds.map t3).sum at hk
+      rw [hv] at hk
+      have he := exc3_sum ds hd
+      dsimp only [targetE]
       omega
-  obtain ⟨k, h0⟩ := chain ds.sum (ds.count 1) (ds.count 2) (ds.count 3) (ds.count 4)
-    (ds.count 5) (ds.count 6) (ds.count 7) (ds.count 8) (ds.count 9) hS1 hS2 hsum hW
-  exact leaf_spec' h0 (by rw [hprod]) hN0 hNlt hM (by rw [hMq, hsq]) heq
-
-end OMA.P_oeis_a384955_R1_H1_R1_H1_R1_H2
-
-theorem OMA.solution : OMA.R_oeis_a384955_R1_H1_R1_H1_R1.H2 :=
-  OMA.P_oeis_a384955_R1_H1_R1_H1_R1_H2.main_proof
+    obtain ⟨low, c, hl, hs, hp, he⟩ := separate8 ds 8 (fun x hx => by
+      have hx10 := hd x hx
+      omega)
+    have h9exc : exc3 9 = 0 := by decide
+    have hElow : (low.map exc3).sum = targetE ds.sum := by
+      have he' : (ds.map exc3).sum = (low.map exc3).sum := by
+        rw [he, h9exc, Nat.mul_zero, Nat.add_zero]
+      rw [← he']
+      exact hEeq
+    have hlowS : low.sum ≤ 53 := by omega
+    have hS53 : ds.sum ≤ 53 := by omega
+    have hE30 : (low.map exc3).sum ≤ 30 := by
+      rw [hElow]
+      exact targetE_le_30 h25 hS53
+    have hmemLow := in_pairs8 low 53 30 hl hlowS hE30
+    have hrange : ds.sum - 25 ∈ List.range 29 :=
+      List.mem_range.mpr (by omega)
+    have hall := List.all_eq_true.mp checked_nonmul (ds.sum - 25) hrange
+    have hsub25 : ds.sum - 25 + 25 = ds.sum := by omega
+    unfold nonMulAt at hall
+    rw [hsub25] at hall
+    rw [if_neg hSmod9] at hall
+    have hpass := List.all_eq_true.mp hall
+      (low.sum, (low.map Nat.factorial).prod, (low.map exc3).sum) hmemLow
+    have hlow_le : low.sum ≤ ds.sum := by omega
+    have hdiff : ds.sum - low.sum = c * 9 := by omega
+    have hdiv : (ds.sum - low.sum) % 9 = 0 := by
+      rw [hdiff, Nat.mul_comm c 9]
+      exact Nat.mul_mod_right 9 c
+    have hcdiv : (ds.sum - low.sum) / 9 = c := by
+      rw [hdiff, Nat.mul_comm c 9]
+      exact Nat.mul_div_right c (by decide : 0 < 9)
+    have hsumPass : (Nat.digits 10 (Nat.factorial ds.sum /
+        ((low.map Nat.factorial).prod * (Nat.factorial 9) ^
+          ((ds.sum - low.sum) / 9)))).sum = ds.sum := by
+      rw [hcdiv]
+      have hNeq : ds.sum.factorial /
+          ((low.map Nat.factorial).prod * (Nat.factorial 9) ^ c) = N := by
+        dsimp [N, D]
+        rw [hp]
+      rw [hNeq]
+      exact hsumN
+    have hfalse : passNonMul ds.sum low.sum (low.map Nat.factorial).prod
+        (low.map exc3).sum = false :=
+      passNonMul_eq_false hElow hlow_le hdiv hsumPass
+    rw [hfalse] at hpass
+    cases hpass
