@@ -268,7 +268,7 @@ noncomputable def rc (S : Finset ℕ) (n : ℕ) : ℝ := ((S.filter (· ∣ n)).
 /-- A θ-family at `z` (`C0 = 200`). -/
 def IsFam (z : ℝ) (S : Finset ℕ) : Prop := ∀ s ∈ S, z < s ∧ (s : ℝ) ≤ z ^ 200 ∧ Rough z s
 
-/-- `T` is a union of `J` θ-families ("blocks") at `z_0, z_1 ≥ z_0^200, ...`.
+/-- `T` is a union of `J` θ-families (blocks) at `z_0, z_1 ≥ z_0^200, ...`.
 A single family is the case `J = 1`. -/
 def IsBlocks (J : ℕ) (T : Finset ℕ) : Prop :=
   ∃ (z : ℕ → ℝ) (S : ℕ → Finset ℕ), (∀ j < J, 3 ≤ z j ∧ IsFam (z j) (S j)) ∧
@@ -4132,13 +4132,42 @@ open Finset
 
 namespace E424
 
-/-- Mass bound: the reciprocal sum over z-rough integers `n ≤ z^K` is at most `A K`. -/
-theorem rough_mass : ∃ A > 0, ∀ z : ℝ, 2 ≤ z → ∀ K : ℕ, 1 ≤ K → ∀ D : Finset ℕ,
-    (∀ n ∈ D, 0 < n ∧ (n : ℝ) ≤ z ^ K ∧ Rough z n) → ∑ n ∈ D, 1 / (n : ℝ) ≤ A * K := by
-  obtain ⟨A, hA, hT⟩ := T10_mertens_prod
-  refine ⟨A, hA, fun z hz K hK D hD => ?_⟩
+/-- The Euler product over the primes of `(z, z^K]` is at most `exp (K + 3)` (Chebyshev bound only). -/
+theorem rough_prod {z : ℝ} (hz : 2 ≤ z) {K : ℕ} (hK : 1 ≤ K) :
+    ∏ p ∈ primesIoc z (z ^ K), (1 - 1 / (p : ℝ))⁻¹ ≤ Real.exp (K + 3) := by
+  refine (T10Aux.prod_upper z (z ^ K) hz (le_self_pow₀ (by linarith) (by omega))).trans
+    (Real.exp_le_exp.mpr ?_)
+  have hz0 : 0 < Real.log z := Real.log_pos (by linarith)
+  have h1 : ∑ p ∈ primesIoc z (z ^ K), 1 / (p : ℝ) ≤
+      (∑ p ∈ primesIoc z (z ^ K), Real.log p / p) / Real.log z := by
+    rw [Finset.sum_div]
+    refine Finset.sum_le_sum fun p hp => ?_
+    have hzp : z < p := (Nat.floor_lt (by linarith)).mp (Finset.mem_Ioc.mp (Finset.mem_filter.mp hp).1).1
+    rw [le_div_iff₀ hz0, one_div_mul_eq_div]
+    exact div_le_div_of_nonneg_right (Real.log_le_log (by linarith) hzp.le) (Nat.cast_nonneg _)
+  have h2 : ∑ p ∈ primesIoc z (z ^ K), Real.log p / p ≤ T10Aux.Pn ⌊z ^ K⌋₊ := by
+    rw [T10Aux.Pn_eq_filter]
+    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset_filter _ fun p hp =>
+      Finset.mem_Icc.mpr ⟨Nat.zero_le _, (Finset.mem_Ioc.mp hp).2⟩)
+      fun p _ _ => div_nonneg (Real.log_natCast_nonneg _) (Nat.cast_nonneg _)
+  have h3 : Real.log ⌊z ^ K⌋₊ ≤ K * Real.log z := by
+    rw [← Real.log_pow]
+    exact Real.log_le_log (Nat.cast_pos.mpr (Nat.floor_pos.mpr (one_le_pow₀ (by linarith))))
+      (Nat.floor_le (by positivity))
+  have h4 : Real.log 4 ≤ 2 * Real.log z := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+    push_cast
+    linarith [Real.log_le_log (by norm_num) hz]
+  have h5 := T10Aux.Pn_le ⌊z ^ K⌋₊
+  have h6 : (∑ p ∈ primesIoc z (z ^ K), Real.log p / p) / Real.log z ≤ K + 2 :=
+    (div_le_iff₀ hz0).mpr (by linarith)
+  linarith
+
+/-- Mass bound: the reciprocal sum over z-rough integers `n ≤ z^K` is at most `exp (K + 3)`. -/
+theorem rough_mass : ∀ z : ℝ, 2 ≤ z → ∀ K : ℕ, 1 ≤ K → ∀ D : Finset ℕ,
+    (∀ n ∈ D, 0 < n ∧ (n : ℝ) ≤ z ^ K ∧ Rough z n) → ∑ n ∈ D, 1 / (n : ℝ) ≤ Real.exp (K + 3) := by
+  intro z hz K hK D hD
   have hz0 : 0 < z := by linarith
-  have hzl : 0 < Real.log z := Real.log_pos (by linarith)
   set P := primesIoc z (z ^ K) with hP
   set M := ⌊z ^ K⌋₊ + 1 with hM
   have hprime : ∀ a ∈ P, a.Prime := fun a ha => by
@@ -4228,17 +4257,11 @@ theorem rough_mass : ∃ A > 0, ∀ z : ℝ, 2 ≤ z → ∀ K : ℕ, 1 ≤ K �
       have := hPge a ha
       have : (0 : ℝ) ≤ 1 / (a : ℝ) := by positivity
       exact pow_nonneg this _) hgeom
-  have hzK : z ≤ z ^ K := le_self_pow₀ (by linarith) (by omega)
-  have hTP := (hT z (z ^ K) hz hzK).1
-  have hlog : A * Real.log (z ^ K) / Real.log z = A * K := by
-    rw [Real.log_pow]
-    field_simp
   calc ∑ n ∈ D, 1 / (n : ℝ) = ∑ x ∈ D.image F, W x := hsum_img
     _ ≤ ∑ x ∈ P.pi (fun _ => range M), W x := hsub
     _ = ∏ a ∈ P, ∑ k ∈ range M, (1 / (a : ℝ)) ^ k := hprod_geom.symm
     _ ≤ ∏ a ∈ P, (1 - 1 / (a : ℝ))⁻¹ := hgeomprod
-    _ ≤ A * Real.log (z ^ K) / Real.log z := hTP
-    _ = A * K := hlog
+    _ ≤ Real.exp (K + 3) := rough_prod hz hK
 
 /-- A rough integer `n ≤ z^K` (with `z ≥ 2`) has at most `2^K` divisors. -/
 theorem card_divisors_rough {z : ℝ} (hz : 2 ≤ z) {K : ℕ} {n : ℕ} (hn : n ≠ 0)
@@ -4346,9 +4369,7 @@ theorem isFam_mem {z : ℝ} {S : Finset ℕ} (hz : 2 ≤ z) (hS : IsFam z S) {s 
 /-- **Lemma 12(b)**, four-fold lcm sum over a θ-family. -/
 theorem L12_lcm4 : ∃ C > 0, ∀ z : ℝ, 2 ≤ z → ∀ S : Finset ℕ, IsFam z S →
     ∑ s₁ ∈ S, ∑ s₂ ∈ S, ∑ s₃ ∈ S, ∑ s₄ ∈ S, 1 / ((s₁.lcm (s₂.lcm (s₃.lcm s₄)) : ℕ) : ℝ) ≤ C := by
-  obtain ⟨A, hA, hmass⟩ := rough_mass
-  refine ⟨((2 : ℝ) ^ 800) ^ 4 * (A * ((800 : ℕ) : ℝ)),
-    mul_pos (by positivity) (mul_pos hA (by norm_num)), fun z hz S hS => ?_⟩
+  refine ⟨((2 : ℝ) ^ 800) ^ 4 * Real.exp ((800 : ℕ) + 3), by positivity, fun z hz S hS => ?_⟩
   have hsum : ∑ s₁ ∈ S, ∑ s₂ ∈ S, ∑ s₃ ∈ S, ∑ s₄ ∈ S, 1 / ((s₁.lcm (s₂.lcm (s₃.lcm s₄)) : ℕ) : ℝ)
       = ∑ x ∈ S ×ˢ S ×ˢ S ×ˢ S, 1 / ((x.1.lcm (x.2.1.lcm (x.2.2.1.lcm x.2.2.2)) : ℕ) : ℝ) := by
     simp only [Finset.sum_product]
@@ -4389,28 +4410,25 @@ theorem L12_lcm4 : ∃ C > 0, ∀ z : ℝ, 2 ≤ z → ∀ S : Finset ℕ, IsFam
     exact_mod_cast hc
   have hfib := sum_inv_le_of_fiber (S ×ˢ S ×ˢ S ×ˢ S)
     (fun x : ℕ × ℕ × ℕ × ℕ => x.1.lcm (x.2.1.lcm (x.2.2.1.lcm x.2.2.2))) hB
-  have hmass' := hmass z hz 800 (by norm_num)
+  have hmass' := rough_mass z hz 800 (by norm_num)
     ((S ×ˢ S ×ˢ S ×ˢ S).image (fun x : ℕ × ℕ × ℕ × ℕ => x.1.lcm (x.2.1.lcm (x.2.2.1.lcm x.2.2.2))))
     (fun j hj => by
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hj
       exact hmem x hx)
   calc _ ≤ ((2 : ℝ) ^ 800) ^ 4 * ∑ j ∈ (S ×ˢ S ×ˢ S ×ˢ S).image
         (fun x : ℕ × ℕ × ℕ × ℕ => x.1.lcm (x.2.1.lcm (x.2.2.1.lcm x.2.2.2))), 1 / (j : ℝ) := hfib
-    _ ≤ ((2 : ℝ) ^ 800) ^ 4 * (A * ((800 : ℕ) : ℝ)) :=
+    _ ≤ ((2 : ℝ) ^ 800) ^ 4 * Real.exp ((800 : ℕ) + 3) :=
       mul_le_mul_of_nonneg_left hmass' (by positivity)
 
 /-- **Lemma 12(b)**, mass. (Directly: `∑ 1/s ≤ ∏_{z<p≤z^200} (1-1/p)⁻¹`.) -/
 theorem L12_mass : ∃ C > 0, ∀ z : ℝ, 2 ≤ z → ∀ S : Finset ℕ, IsFam z S → ms S ≤ C := by
-  obtain ⟨A, hA, hmass⟩ := rough_mass
-  refine ⟨A * ((200 : ℕ) : ℝ), mul_pos hA (by norm_num), fun z hz S hS => ?_⟩
-  exact hmass z hz 200 (by norm_num) S fun s hs => isFam_mem hz hS hs
+  refine ⟨Real.exp ((200 : ℕ) + 3), by positivity, fun z hz S hS => ?_⟩
+  exact rough_mass z hz 200 (by norm_num) S fun s hs => isFam_mem hz hS hs
 
 /-- **Lemma 12(b)**, gcd sum (`gcd/(s s') = 1/lcm`). -/
 theorem L12_gcd : ∃ C > 0, ∀ z : ℝ, 2 ≤ z → ∀ S : Finset ℕ, IsFam z S →
     ∑ s ∈ S, ∑ s' ∈ S, (s.gcd s' : ℝ) / (s * s') ≤ C := by
-  obtain ⟨A, hA, hmass⟩ := rough_mass
-  refine ⟨((2 : ℝ) ^ 400) ^ 2 * (A * ((400 : ℕ) : ℝ)),
-    mul_pos (by positivity) (mul_pos hA (by norm_num)), fun z hz S hS => ?_⟩
+  refine ⟨((2 : ℝ) ^ 400) ^ 2 * Real.exp ((400 : ℕ) + 3), by positivity, fun z hz S hS => ?_⟩
   have hgcd : ∀ s ∈ S, ∀ s' ∈ S, (s.gcd s' : ℝ) / (s * s') = 1 / ((s.lcm s' : ℕ) : ℝ) := by
     intro s hs s' hs'
     obtain ⟨hpos, -, -⟩ := isFam_mem hz hS hs
@@ -4448,13 +4466,13 @@ theorem L12_gcd : ∃ C > 0, ∀ z : ℝ, 2 ≤ z → ∀ S : Finset ℕ, IsFam 
     have hc := (card_fiber_lcm2 S hpos.ne').trans (Nat.pow_le_pow_left hd 2)
     exact_mod_cast hc
   have hfib := sum_inv_le_of_fiber (S ×ˢ S) (fun x : ℕ × ℕ => x.1.lcm x.2) hB
-  have hmass' := hmass z hz 400 (by norm_num) ((S ×ˢ S).image (fun x : ℕ × ℕ => x.1.lcm x.2))
+  have hmass' := rough_mass z hz 400 (by norm_num) ((S ×ˢ S).image (fun x : ℕ × ℕ => x.1.lcm x.2))
     (fun j hj => by
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hj
       exact hmem x hx)
   calc _ ≤ ((2 : ℝ) ^ 400) ^ 2 * ∑ j ∈ (S ×ˢ S).image (fun x : ℕ × ℕ => x.1.lcm x.2), 1 / (j : ℝ) :=
         hfib
-    _ ≤ ((2 : ℝ) ^ 400) ^ 2 * (A * ((400 : ℕ) : ℝ)) :=
+    _ ≤ ((2 : ℝ) ^ 400) ^ 2 * Real.exp ((400 : ℕ) + 3) :=
       mul_le_mul_of_nonneg_left hmass' (by positivity)
 
 /-- **Lemma 12(c)**, short intervals. -/
