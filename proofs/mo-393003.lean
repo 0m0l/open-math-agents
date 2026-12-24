@@ -1,712 +1,612 @@
 import OMAStatements.S_mo_393003
-
-namespace OMA.S_mo_393003
-
-private theorem height_prefix (i : ℕ) (w v : List ℕ) (q : ℕ) (hq : q ≤ w.length) :
-    height i (w ++ v) q = height i w q := by
-  simp [height, List.take_append, Nat.sub_eq_zero_of_le hq]
-
-private theorem height_add (i : ℕ) (w v : List ℕ) (q : ℕ) :
-    height i (w ++ v) (w.length + q) = height i w w.length + height i v q := by
-  simp [height, List.take_append, List.take_of_length_le (by simp : (w.map (increment i)).length ≤ w.length+q)]
-
-private theorem height_snoc (i : ℕ) (w : List ℕ) (a : ℕ) :
-    height i (w ++ [a]) ((w ++ [a]).length) = height i w w.length + increment i a := by
-  simpa [height, List.take_length] using height_add i w [a] 1
-
-private theorem signature_append (i : ℕ) (x y : List (ℕ × ℕ)) (p n : List ℕ) :
-    signature i (x ++ y) p n =
-      signature i y (signature i x p n).1 (signature i x p n).2 := by
-  induction x generalizing p n with
-  | nil => rfl
-  | cons a as ih =>
-    rcases a with ⟨j, a⟩
-    simp only [List.cons_append, signature]
-    split
-    · exact ih _ _
-    · split
-      · cases p <;> apply ih
-      · exact ih _ _
-
-private theorem openPositions_snoc (i : ℕ) (w : List ℕ) (a : ℕ) :
-    openPositions i (w ++ [a]) =
-      signature i [(w.length,a)] (openPositions i w).1 (openPositions i w).2 := by
-  simp [openPositions, List.zipIdx_append, signature_append]
-
-private def Valid (i : ℕ) (w p n : List ℕ) : Prop :=
-  height i w w.length = (p.length : ℤ) - n.length ∧
-  (∀ q ≤ w.length, -(n.length : ℤ) ≤ height i w q) ∧
-  (∀ k, n.head? = some k →
-    stepInFirstMinimum i w k ∧ height i w (k+1) = -(n.length : ℤ)) ∧
-  (∀ k, p.getLast? = some k →
-    stepOutOfLastMinimum i w k ∧ height i w k = -(n.length : ℤ))
-
-private theorem stableMin {i : ℕ} {w p n : List ℕ} (h : Valid i w p n)
-    (a : ℕ) (p' : List ℕ)
-    (hend : height i w w.length + increment i a = (p'.length : ℤ) - n.length)
-    (hpos : ∀ k, p'.getLast? = some k →
-      p.getLast? = some k ∨ (k = w.length ∧ height i w w.length = -(n.length : ℤ))) :
-    Valid i (w ++ [a]) p' n := by
-  have hlength : (w ++ [a]).length = w.length+1 := by simp
-  have hfinal := height_snoc i w a
-  have hlow : -(n.length : ℤ) ≤ height i (w ++ [a]) ((w ++ [a]).length) := by
-    rw [hfinal, hend]
-    omega
-  refine ⟨hfinal.trans hend, ?_, ?_, ?_⟩
-  · intro q hq
-    by_cases ho : q ≤ w.length
-    · rw [height_prefix _ _ _ _ ho]
-      exact h.2.1 q ho
-    · have : q = (w ++ [a]).length := by omega
-      rwa [this]
-  · intro k hk
-    obtain ⟨⟨hklen, hneg, hmin, hfirst⟩, he⟩ := h.2.2.1 k hk
-    have hkp : k+1 ≤ w.length := by omega
-    have he' := height_prefix i w [a] (k+1) hkp
-    refine ⟨⟨by omega, he'.trans_lt hneg, ?_, ?_⟩, he'.trans he⟩
-    · intro q hq
-      by_cases ho : q ≤ w.length
-      · rw [he', height_prefix _ _ _ _ ho]
-        exact hmin q ho
-      · have : q = (w ++ [a]).length := by omega
-        rw [he', he, this]
-        exact hlow
-    · intro q hq
-      rw [he', height_prefix _ _ _ _ (by omega)]
-      exact hfirst q hq
-  · intro k hk
-    have hnon : 0 < p'.length := by
-      cases p' with
-      | nil => simp at hk
-      | cons x xs => simp
-    have hhigh : -(n.length : ℤ) < height i (w ++ [a]) ((w ++ [a]).length) := by
-      rw [hfinal, hend]
-      omega
-    rcases hpos k hk with ho | ⟨rfl, he⟩
-    · obtain ⟨⟨hklen, hmin, hlast⟩, he⟩ := h.2.2.2 k ho
-      have he' := height_prefix i w [a] k (by omega)
-      refine ⟨⟨by omega, ?_, ?_⟩, he'.trans he⟩
-      · intro q hq
-        by_cases hq' : q ≤ w.length
-        · rw [he', height_prefix _ _ _ _ hq']
-          exact hmin q hq'
-        · have : q = (w ++ [a]).length := by omega
-          rw [he', he, this]
-          exact hlow
-      · intro q hkq hq
-        by_cases hq' : q ≤ w.length
-        · rw [he', height_prefix _ _ _ _ hq']
-          exact hlast q hkq hq'
-        · have : q = (w ++ [a]).length := by omega
-          rw [he', he, this]
-          exact hhigh
-    · have he' := height_prefix i w [a] w.length (by omega)
-      refine ⟨⟨by omega, ?_, ?_⟩, he'.trans he⟩
-      · intro q hq
-        rw [he', he]
-        by_cases hq' : q ≤ w.length
-        · rw [height_prefix _ _ _ _ hq']
-          exact h.2.1 q hq'
-        · have : q = (w ++ [a]).length := by omega
-          rwa [this]
-      · intro q hq hq'
-        have : q = (w ++ [a]).length := by omega
-        rw [he', he, this]
-        exact hhigh
-
-private theorem deeperMin {i : ℕ} {w n : List ℕ} (h : Valid i w [] n) (a : ℕ)
-    (ha : increment i a = -1) : Valid i (w ++ [a]) [] (w.length :: n) := by
-  have hlength : (w ++ [a]).length = w.length+1 := by simp
-  have hf := height_snoc i w a
-  rw [h.1, ha] at hf
-  have he : height i (w ++ [a]) ((w ++ [a]).length) = -((w.length :: n).length : ℤ) := by
-    simp only [List.length_nil, Nat.cast_zero, zero_sub] at hf
-    simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
-    omega
-  refine ⟨by simpa using he, ?_, ?_, by simp⟩
-  · intro q hq
-    by_cases hq' : q ≤ w.length
-    · rw [height_prefix _ _ _ _ hq']
-      have hh := h.2.1 q hq'
-      simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
-      omega
-    · rw [show q = (w ++ [a]).length by omega, he]
-  · intro k hk
-    simp only [List.head?_cons, Option.some.injEq] at hk
-    subst k
-    refine ⟨⟨by omega, by rw [← hlength, he]; simp; omega, ?_, ?_⟩, ?_⟩
-    · intro q hq
-      rw [← hlength, he]
-      by_cases hq' : q ≤ w.length
-      · rw [height_prefix _ _ _ _ hq']
-        have := h.2.1 q hq'
-        simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
-        omega
-      · rw [show q = (w ++ [a]).length by omega, he]
-    · intro q hq
-      rw [← hlength, he, height_prefix _ _ _ _ hq]
-      have := h.2.1 q hq
-      simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
-      omega
-    · rw [← hlength, he]
-
-private theorem openPositions_valid (i : ℕ) (w : List ℕ) :
-    Valid i w (openPositions i w).1 (openPositions i w).2 := by
-  induction w using List.reverseRecOn with
-  | nil =>
-    simp only [openPositions, signature, List.zipIdx_nil, List.map_nil]
-    simp [Valid, height]
-  | append_singleton w a ih =>
-    rw [openPositions_snoc]
-    generalize he : openPositions i w = s at *
-    rcases s with ⟨p,n⟩
-    simp only at ih
-    simp only [signature]
-    by_cases ha : a = i
-    · simp only [ha, ↓reduceIte, signature]
-      apply stableMin ih
-      · rw [ih.1]
-        simp only [increment, ha, ↓reduceIte, List.length_cons, Nat.cast_add, Nat.cast_one]
-        omega
-      · intro k hk
-        cases p with
-        | nil =>
-          right
-          simp only [List.getLast?_singleton, Option.some.injEq] at hk
-          exact ⟨hk.symm, by simpa using ih.1⟩
-        | cons b ps =>
-          exact Or.inl (by simpa using hk)
-    · simp only [ha, ↓reduceIte]
-      by_cases hb : a = i+1
-      · simp only [hb, ↓reduceIte]
-        cases p with
-        | nil =>
-          simp only [signature]
-          exact deeperMin ih _ (by simp [increment, ha, hb])
-        | cons b ps =>
-          simp only [signature]
-          apply stableMin ih
-          · rw [ih.1]
-            simp only [increment, ha, hb, ↓reduceIte, List.length_cons, Nat.cast_add, Nat.cast_one]
-            omega
-          · intro k hk
-            cases ps with
-            | nil => simp at hk
-            | cons c cs => exact Or.inl (by simpa using hk)
-      · simp only [hb, ↓reduceIte, signature]
-        apply stableMin ih
-        · simpa [increment, ha, hb] using ih.1
-        · exact fun _ h => Or.inl h
-
-private theorem unique_in {i : ℕ} {w : List ℕ} {p q : ℕ}
-    (hp : stepInFirstMinimum i w p) (hq : stepInFirstMinimum i w q) : p = q := by
-  rcases hp with ⟨hp, _, hpm, hpf⟩
-  rcases hq with ⟨hq, _, hqm, hqf⟩
-  by_contra hn
-  rcases lt_or_gt_of_ne hn with h | h
-  · exact (not_lt_of_ge (hpm (q+1) (by omega))) (hqf (p+1) (by omega))
-  · exact (not_lt_of_ge (hqm (p+1) (by omega))) (hpf (q+1) (by omega))
-
-private theorem unique_out {i : ℕ} {w : List ℕ} {p q : ℕ}
-    (hp : stepOutOfLastMinimum i w p) (hq : stepOutOfLastMinimum i w q) : p = q := by
-  rcases hp with ⟨hp, hpm, hpf⟩
-  rcases hq with ⟨hq, hqm, hqf⟩
-  by_contra hn
-  rcases lt_or_gt_of_ne hn with h | h
-  · exact (not_lt_of_ge (hqm p (by omega))) (hpf q h (by omega))
-  · exact (not_lt_of_ge (hpm q (by omega))) (hqf p h (by omega))
-
-private theorem agreement (i : ℕ) (w : List ℕ) (p : ℕ) :
-    (stepInFirstMinimum i w p ↔ (openPositions i w).2.head? = some p) ∧
-    (stepOutOfLastMinimum i w p ↔ (openPositions i w).1.getLast? = some p) := by
-  have h := openPositions_valid i w
-  generalize openPositions i w = s at *
-  rcases s with ⟨pos, neg⟩
-  refine ⟨⟨?_, fun hp => (h.2.2.1 p hp).1⟩, ⟨?_, fun hp => (h.2.2.2 p hp).1⟩⟩
-  · intro hp
-    cases neg with
-    | nil =>
-      have := h.2.1 (p+1) (by have := hp.1; omega)
-      have := hp.2.1
-      simp at *
-      omega
-    | cons q qs =>
-      have hq := (h.2.2.1 q rfl).1
-      rw [unique_in hq hp]
-      rfl
-  · intro hp
-    cases hopt : pos.getLast? with
-    | none =>
-      have hzero : pos = [] := List.getLast?_eq_none_iff.mp hopt
-      have habs := hp.2.2 w.length hp.1 (by omega)
-      have hmin := h.2.1 p (by have := hp.1; omega)
-      have hend := h.1
-      simp [hzero] at hend
-      change -(neg.length : ℤ) ≤ height i w p at hmin
-      omega
-    | some q =>
-      exact congrArg some (unique_out ((h.2.2.2 q hopt).1) hp)
-
-end OMA.S_mo_393003
-
-namespace OMA.S_mo_393003
-
-private def columnWord {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (j : ℕ) : List ℕ :=
-  (List.range (μ.colLen j)).map (fun r => T r j)
-
-private def columns (μ : YoungDiagram) : List ℕ := (List.range (μ.rowLen 0)).reverse
-
-private def columnsWord {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (js : List ℕ) :
-    List ℕ := js.flatMap (columnWord T)
-
-private theorem columnLength {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (j : ℕ) :
-    (columnWord T j).length = μ.colLen j := by simp [columnWord]
-
-private theorem columnGet {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (j r : ℕ)
-    (hr : r < (columnWord T j).length) : (columnWord T j)[r] = T r j := by
-  simp [columnWord]
-
-private theorem block_find {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (js : List ℕ)
-    (p : ℕ) (hp : p < (columnsWord T js).length) :
-    ∃ before j after r, js = before ++ j :: after ∧ r < μ.colLen j ∧
-      p = (columnsWord T before).length + r := by
-  induction js generalizing p with
-  | nil => simp [columnsWord] at hp
-  | cons j js ih =>
-    change p < (columnWord T j ++ columnsWord T js).length at hp
-    by_cases hl : p < (columnWord T j).length
-    · exact ⟨[], j, js, p, rfl, by simpa [columnLength] using hl, by simp [columnsWord]⟩
-    · have hr : p - (columnWord T j).length < (columnsWord T js).length := by
-        simp only [List.length_append] at hp
-        omega
-      rcases ih _ hr with ⟨before,k,after,r,hjs,hr,he⟩
-      refine ⟨j :: before, k, after, r, by simp [hjs], hr, ?_⟩
-      change p = (columnWord T j ++ columnsWord T before).length + r
-      simp only [List.length_append]
-      omega
-
-private theorem columnNumber {μ : YoungDiagram} {pre post : List ℕ} {j : ℕ}
-    (he : columns μ = pre ++ j :: post) : j = μ.rowLen 0 - 1 - pre.length := by
-  have hlength : (columns μ).length = μ.rowLen 0 := by simp [columns]
-  have hlt : pre.length < (columns μ).length := by simp [he]
-  have hget : (columns μ)[pre.length]? = some j := by
-    simp [he, List.getElem?_append_right]
-  have helem : (columns μ)[pre.length] = μ.rowLen 0 - 1 - pre.length := by
-    simp [columns, List.getElem_reverse]
-  rw [List.getElem?_eq_getElem hlt, helem] at hget
-  exact (Option.some.inj hget).symm
-
-private theorem columnBefore {μ : YoungDiagram} {pre post : List ℕ} {j : ℕ}
-    (he : columns μ = pre ++ j :: post) : ∀ k ∈ pre, j < k := by
-  intro k hk
-  obtain ⟨a,b,hab⟩ := List.append_of_mem hk
-  have h1 := columnNumber he
-  have h2 := columnNumber (pre := a) (post := b ++ j :: post)
-    (by simp [he, hab, List.append_assoc] : columns μ = a ++ k :: (b ++ j :: post))
-  simp only [hab, List.length_append, List.length_cons] at h1
-  have hlen : (columns μ).length = μ.rowLen 0 := by simp [columns]
-  rw [he, hab] at hlen
-  simp only [List.length_append, List.length_cons] at hlen
-  omega
-
-private theorem columnAfter {μ : YoungDiagram} {pre post : List ℕ} {j : ℕ}
-    (he : columns μ = pre ++ j :: post) : ∀ k ∈ post, k < j := by
-  intro k hk
-  obtain ⟨a,b,hab⟩ := List.append_of_mem hk
-  have h1 := columnNumber he
-  have h2 := columnNumber (pre := pre ++ j :: a) (post := b)
-    (by simp [he, hab, List.append_assoc] : columns μ = (pre ++ j :: a) ++ k :: b)
-  simp only [List.length_append, List.length_cons] at h2
-  have hlen : (columns μ).length = μ.rowLen 0 := by simp [columns]
-  rw [he, hab] at hlen
-  simp only [List.length_append, List.length_cons] at hlen
-  omega
-
-private theorem beforeLast {μ : YoungDiagram} {pre post : List ℕ} {j : ℕ}
-    (he : columns μ = pre ++ j :: post) (h : j+1 < μ.rowLen 0) :
-    ∃ a, pre = a ++ [j+1] := by
-  have h1 := columnNumber he
-  cases pre using List.reverseRecOn with
-  | nil => simp at h1; omega
-  | append_singleton a k =>
-    have h2 := columnNumber (pre := a) (post := j :: post)
-      (by simpa [List.append_assoc] using he)
-    have hlen : (columns μ).length = μ.rowLen 0 := by simp [columns]
-    rw [he] at hlen
-    simp only [List.length_append, List.length_nil, List.length_cons, zero_add] at hlen h1
-    exact ⟨a, by congr 2; omega⟩
-
-private theorem afterFirst {μ : YoungDiagram} {pre post : List ℕ} {j : ℕ}
-    (he : columns μ = pre ++ j :: post) (h : 0 < j) :
-    ∃ a, post = (j-1) :: a := by
-  have h1 := columnNumber he
-  have hlen : (columns μ).length = μ.rowLen 0 := by simp [columns]
-  rw [he] at hlen
-  cases post with
-  | nil => simp at hlen; omega
-  | cons k a =>
-    have h2 := columnNumber (pre := pre ++ [j]) (post := a)
-      (by simpa [List.append_assoc] using he)
-    simp only [List.length_append, List.length_nil, List.length_cons, zero_add] at h2 hlen
-    exact ⟨a, by congr 1; omega⟩
-
-private theorem height_succ_get (i : ℕ) (w : List ℕ) (p : ℕ) (hp : p < w.length) :
-    height i w (p+1) = height i w p + increment i w[p] := by
-  unfold height
-  rw [List.take_succ_eq_append_getElem hp, List.map_append, List.sum_append]
-  simp
-
-private theorem height_plateau {i : ℕ} {w : List ℕ} {a b : ℕ}
-    (hab : a ≤ b) (hb : b ≤ w.length)
-    (hz : ∀ k, a ≤ k → ∀ hk : k < b, increment i (w.get ⟨k, by omega⟩) = 0) :
-    height i w b = height i w a := by
-  induction b, hab using Nat.le_induction with
-  | base => rfl
-  | succ b hab ih =>
-    have hi := ih (by omega) (fun k hk hk' => hz k hk (by omega))
-    have h0 : increment i (w[b]'(by omega)) = 0 := hz b hab (by omega)
-    rw [height_succ_get i w b (by omega), h0, add_zero, hi]
-
-private theorem firstLabel {i : ℕ} {w : List ℕ} {p : ℕ} (h : stepInFirstMinimum i w p) :
-    w[p]'h.1 = i+1 := by
-  have hh := h.2.2.2 p le_rfl
-  rw [height_succ_get _ _ _ h.1] at hh
-  by_contra hn
-  by_cases he : w[p]'h.1 = i <;> simp [increment, he, hn] at hh
-
-private theorem lastLabel {i : ℕ} {w : List ℕ} {p : ℕ} (h : stepOutOfLastMinimum i w p) :
-    w[p]'h.1 = i := by
-  have hh := h.2.2 (p+1) (by omega) (by have := h.1; omega)
-  rw [height_succ_get _ _ _ h.1] at hh
-  by_contra hn
-  by_cases he : w[p]'h.1 = i+1 <;> simp [increment, he, hn] at hh
-
-private theorem getOfBlock {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (j : ℕ)
-    (L R : List ℕ) (r : ℕ) (hr : r < μ.colLen j)
-    (h : L.length+r < (L ++ columnWord T j ++ R).length) :
-    (L ++ columnWord T j ++ R)[L.length+r] = T r j := by
-  apply Option.some.inj
-  rw [← List.getElem?_eq_getElem h, List.append_assoc, List.getElem?_append_right (by omega)]
-  simp only [Nat.add_sub_cancel_left]
-  have hs : r < (columnWord T j).length := by simpa [columnLength]
-  rw [List.getElem?_append_left hs, List.getElem?_eq_getElem hs, columnGet]
-
-private theorem heightOfBlock {μ : YoungDiagram} (T : SemistandardYoungTableau μ)
-    (i j : ℕ) (L R : List ℕ) (r : ℕ) (hr : r ≤ μ.colLen j) :
-    height i (L ++ columnWord T j ++ R) (L.length+r) =
-      height i L L.length + height i (columnWord T j) r := by
-  rw [List.append_assoc, height_add, height_prefix _ _ _ _ (by simpa [columnLength])]
-
-end OMA.S_mo_393003
-
-namespace OMA.S_mo_393003
-
-private def changeCell {μ : YoungDiagram} (T : SemistandardYoungTableau μ)
-    (r j v : ℕ) (hm : (r,j) ∈ μ)
-    (left : ∀ k < j, T r k ≤ v)
-    (right : ∀ k > j, (r,k) ∈ μ → v ≤ T r k)
-    (above : ∀ k < r, T k j < v)
-    (below : ∀ k > r, (k,j) ∈ μ → v < T k j) : SemistandardYoungTableau μ where
-  entry a b := if (a,b) = (r,j) then v else T a b
-  row_weak' := by
-    intro a b c hbc hc
-    split_ifs with hb hcc hcc
-    · simp only [Prod.mk.injEq] at hb hcc
-      omega
-    · simp only [Prod.mk.injEq] at hb
-      rcases hb with ⟨rfl,rfl⟩
-      exact right c hbc hc
-    · simp only [Prod.mk.injEq] at hcc
-      rcases hcc with ⟨rfl,rfl⟩
-      exact left b hbc
-    · exact T.row_weak hbc hc
-  col_strict' := by
-    intro a b c hab hb
-    split_ifs with ha hbb hbb
-    · simp only [Prod.mk.injEq] at ha hbb
-      omega
-    · simp only [Prod.mk.injEq] at ha
-      rcases ha with ⟨rfl,rfl⟩
-      exact below b hab hb
-    · simp only [Prod.mk.injEq] at hbb
-      rcases hbb with ⟨rfl,rfl⟩
-      exact above a hab
-    · exact T.col_strict hab hb
-  zeros' := by
-    intro a b hab
-    split_ifs with he
-    · rw [he] at hab
-      exact (hab hm).elim
-    · exact T.zeros hab
-
-private theorem word_split {μ : YoungDiagram} (T : SemistandardYoungTableau μ)
-    {pre post : List ℕ} {j : ℕ} (h : columns μ = pre ++ j :: post) :
-    pathWord T = columnsWord T pre ++ columnWord T j ++ columnsWord T post := by
-  change columnsWord T (columns μ) = _
-  simp [h, columnsWord, List.append_assoc]
-
-private theorem replace_reading {μ : YoungDiagram} (T T' : SemistandardYoungTableau μ)
-    {pre post : List ℕ} {j r v : ℕ}
-    (hc : columns μ = pre ++ j :: post) (hr : r < μ.colLen j)
-    (hentry : ∀ a b, T' a b = if (a,b) = (r,j) then v else T a b) :
-    pathWord T' = (pathWord T).set ((columnsWord T pre).length+r) v := by
-  have hother (k : ℕ) (hk : k ≠ j) : columnWord T' k = columnWord T k := by
-    unfold columnWord
-    apply List.map_congr_left
-    intro a _
-    simp [hentry, hk]
-  have hpre : columnsWord T' pre = columnsWord T pre := by
-    exact List.flatMap_congr (fun k hk => hother k (by have := columnBefore hc k hk; omega))
-  have hpost : columnsWord T' post = columnsWord T post := by
-    exact List.flatMap_congr (fun k hk => hother k (by have := columnAfter hc k hk; omega))
-  have hm : columnWord T' j = (columnWord T j).set r v := by
-    apply List.ext_getElem
-    · simp [columnLength]
-    · intro k hk hk'
-      rw [columnGet, List.getElem_set]
-      simp [hentry, eq_comm, columnGet]
-  rw [word_split T' hc, word_split T hc, hpre, hpost, hm]
-  simp only [List.append_assoc]
-  rw [List.set_append_right _ _ (by omega), Nat.add_sub_cancel_left,
-    List.set_append_left _ _ (by simpa [columnLength])]
-
-private theorem increment_eq_zero (i a : ℕ) (h1 : a ≠ i) (h2 : a ≠ i+1) :
-    increment i a = 0 := by simp [increment, h1, h2]
-
-private theorem column_prefix_zero {μ : YoungDiagram} (T : SemistandardYoungTableau μ)
-    (i j r : ℕ) (hr : r ≤ μ.colLen j) (he : ∀ k < r, T k j < i) :
-    height i (columnWord T j) r = 0 := by
-  have h := height_plateau (i := i) (w := columnWord T j) (a := 0) (b := r)
-    (by omega) (by simpa [columnLength]) (fun k _ hk => by
-      have hkc : k < (columnWord T j).length := by rw [columnLength]; omega
-      change increment i ((columnWord T j)[k]'hkc) = 0
-      rw [columnGet]
-      have := he k hk
-      exact increment_eq_zero _ _ (by omega) (by omega))
-  simpa [height] using h
-
-private theorem column_tail_zero {μ : YoungDiagram} (T : SemistandardYoungTableau μ)
-    (i j r : ℕ) (hr : r < μ.colLen j) (he : ∀ k, r < k → k < μ.colLen j → i+1 < T k j) :
-    height i (columnWord T j) (columnWord T j).length = height i (columnWord T j) (r+1) := by
-  apply height_plateau (by simpa [columnLength] using hr) le_rfl
-  intro k hkr hk
-  change increment i ((columnWord T j)[k]) = 0
-  rw [columnGet]
-  have := he k (by omega) (by simpa [columnLength] using hk)
-  exact increment_eq_zero _ _ (by omega) (by omega)
-
-private theorem column_height_plus {μ : YoungDiagram} (T : SemistandardYoungTableau μ)
-    (i j r : ℕ) (hr : r < μ.colLen j) (he : T r j = i) :
-    height i (columnWord T j) (r+1) = height i (columnWord T j) r + 1 := by
-  rw [height_succ_get i (columnWord T j) r (by simpa [columnLength]), columnGet, he]
-  simp [increment]
-
-private theorem column_height_minus {μ : YoungDiagram} (T : SemistandardYoungTableau μ)
-    (i j r : ℕ) (hr : r < μ.colLen j) (he : T r j = i+1) :
-    height i (columnWord T j) (r+1) = height i (columnWord T j) r - 1 := by
-  rw [height_succ_get _ _ _ (by simpa [columnLength] using hr), columnGet, he]
-  simp [increment, show i+1 ≠ i by omega, sub_eq_add_neg]
-
-end OMA.S_mo_393003
-
-namespace OMA.S_mo_393003
-
-private theorem increase_case {μ : YoungDiagram} (T : SemistandardYoungTableau μ)
-    (i p : ℕ) (hp : stepOutOfLastMinimum i (pathWord T) p) :
-    ∃ T' : SemistandardYoungTableau μ, pathWord T' = (pathWord T).set p (i+1) := by
-  have hbound : p < (columnsWord T (columns μ)).length := hp.1
-  obtain ⟨pre,j,post,r,hcols,hr,hpidx⟩ := block_find T _ p hbound
-  let w := pathWord T
-  let L := columnsWord T pre
-  let R := columnsWord T post
-  have hw : w = L ++ columnWord T j ++ R := word_split T hcols
-  have hidx : p = L.length+r := hpidx
-  have hm : (r,j) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr hr
-  have hval : T r j = i := by
-    have hh := lastLabel hp
-    have he : w[p]'hp.1 = T r j := by
-      apply Option.some.inj
-      have hlt : p < w.length := hp.1
-      rw [← List.getElem?_eq_getElem hlt, hw, hidx,
-        List.getElem?_eq_getElem (by simpa only [← hw, ← hidx] using hlt), getOfBlock _ _ _ _ _ hr]
-    exact he.symm.trans hh
-  have no_below (hbelow : (r+1,j) ∈ μ) : T (r+1) j ≠ i+1 := by
-    intro he
-    have hr' := YoungDiagram.mem_iff_lt_colLen.mp hbelow
-    have hp' : p+1 < w.length := by
-      rw [hw,hidx]
-      simp only [List.length_append, columnLength]
-      omega
-    have hc : w[p+1]'hp' = i+1 := by
-      apply Option.some.inj
-      rw [← List.getElem?_eq_getElem hp', hw, hidx, Nat.add_assoc]
-      rw [List.getElem?_eq_getElem (by
-        simp only [List.length_append, columnLength]; omega), getOfBlock _ _ _ _ _ hr', he]
-    have ha : w[p]'hp.1 = i := lastLabel hp
-    have hstep : height i w (p+1) = height i w p + 1 := by
-      rw [height_succ_get i w p hp.1, ha]
-      simp [increment]
-    have hstep' : height i w (p+1+1) = height i w (p+1) + (-1) := by
-      rw [height_succ_get i w (p+1) hp', hc]
-      simp [increment]
-    have hend : p+1+1 ≤ (pathWord T).length := Nat.succ_le_of_lt hp'
-    have hmin := hp.2.2 (p+1+1) (by omega) hend
-    change height i w p < height i w (p+1+1) at hmin
-    rw [hstep', hstep] at hmin
-    omega
-  have below (k : ℕ) (hk : r < k) (hmk : (k,j) ∈ μ) : i+1 < T k j := by
-    have hc := μ.up_left_mem (show r+1 ≤ k by omega) le_rfl hmk
-    have hs := T.col_strict (show r < r+1 by omega) hc
-    have hb := no_below hc
-    have hmon := T.col_weak (show r+1 ≤ k by omega) hmk
-    omega
-  have no_right (hcell : (r,j+1) ∈ μ) : T r (j+1) ≠ i := by
-    intro he
-    have hrR := YoungDiagram.mem_iff_lt_colLen.mp hcell
-    have hj := YoungDiagram.mem_iff_lt_rowLen.mp (μ.up_left_mem (Nat.zero_le r) le_rfl hcell)
-    obtain ⟨pre',hpre⟩ := beforeLast hcols hj
-    let LL := columnsWord T pre'
-    let C := columnWord T (j+1)
-    let D := columnWord T j
-    have hL : L = LL ++ C := by simp [L, LL, C, hpre, columnsWord]
-    have hw' : w = LL ++ C ++ (D ++ R) := by simpa [D, hL, List.append_assoc] using hw
-    have hz : height i D r = 0 := by
-      apply column_prefix_zero T _ _ _ (by omega)
-      intro k hk
-      have hs := T.col_strict hk hm
-      omega
-    have hplus := column_height_plus T i (j+1) r hrR he
-    have htail := column_tail_zero T i (j+1) r hrR (fun k hkr hkl => by
-      have hc : (k,j+1) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr hkl
-      have hbl := μ.up_left_mem (show r+1 ≤ k by omega) (show j≤j+1 by omega) hc
-      have hf : (r+1,j+1) ∈ μ := μ.up_left_mem (show r+1 ≤ k by omega) le_rfl hc
-      have ha := below (r+1) (by omega) hbl
-      have hb := T.row_weak (show j<j+1 by omega) hf
-      have hmon := T.col_weak (show r+1≤k by omega) hc
-      omega)
-    have hq : height i w (LL.length+r) = height i LL LL.length + height i C r := by
-      rw [hw']
-      exact heightOfBlock T i (j+1) LL (D++R) r (by omega)
-    have hpheight : height i w p = height i LL LL.length + height i C C.length := by
-      rw [hidx, hw, heightOfBlock T i j L R r (by omega), hz, add_zero, hL,
-        List.length_append, height_add]
-    have hqbound : LL.length+r ≤ w.length := by
-      rw [hw']
-      simp only [List.length_append, C, columnLength]
-      omega
-    have hmin := hp.2.1 (LL.length+r) hqbound
-    change height i w p ≤ height i w (LL.length+r) at hmin
-    change height i C C.length = height i C (r+1) at htail
-    change height i C (r+1) = height i C r + 1 at hplus
-    omega
-  have right (k : ℕ) (hk : j < k) (hcell : (r,k) ∈ μ) : i+1 ≤ T r k := by
-    have hc := μ.up_left_mem le_rfl (show j+1 ≤ k by omega) hcell
-    have hn := no_right hc
-    have hrw := T.row_weak (show j < j+1 by omega) hc
-    have hmon := T.row_weak_of_le (show j+1 ≤ k by omega) hcell
-    omega
-  let T' := changeCell T r j (i+1) hm
-    (fun k hk => by have := T.row_weak hk hm; omega) right
-    (fun k hk => by have := T.col_strict hk hm; omega) below
-  exact ⟨T', by rw [hidx]; exact replace_reading T T' hcols hr (fun _ _ => rfl)⟩
-
-private theorem decrease_case {μ : YoungDiagram} (T : SemistandardYoungTableau μ)
-    (i p : ℕ) (hp : stepInFirstMinimum i (pathWord T) p) :
-    ∃ T' : SemistandardYoungTableau μ, pathWord T' = (pathWord T).set p i := by
-  have hbound : p < (columnsWord T (columns μ)).length := hp.1
-  obtain ⟨pre,j,post,r,hcols,hr,hpidx⟩ := block_find T _ p hbound
-  let w := pathWord T
-  let L := columnsWord T pre
-  let R := columnsWord T post
-  have hw : w = L ++ columnWord T j ++ R := word_split T hcols
-  have hidx : p = L.length+r := hpidx
-  have hm : (r,j) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr hr
-  have hval : T r j = i+1 := by
-    have hh := firstLabel hp
-    have he : w[p]'hp.1 = T r j := by
-      apply Option.some.inj
-      have hlt : p < w.length := hp.1
-      rw [← List.getElem?_eq_getElem hlt, hw, hidx,
-        List.getElem?_eq_getElem (by simpa only [← hw, ← hidx] using hlt), getOfBlock _ _ _ _ _ hr]
-    exact he.symm.trans hh
-  have no_above (hpos : 0 < r) : T (r-1) j ≠ i := by
-    intro he
-    have hp' : L.length+(r-1) < w.length := lt_of_le_of_lt (by omega : L.length+(r-1) ≤ p) hp.1
-    have hr' : r-1 < μ.colLen j := by omega
-    have hc : w[L.length+(r-1)]'hp' = i := by
-      apply Option.some.inj
-      rw [← List.getElem?_eq_getElem hp', hw, List.getElem?_eq_getElem
-        (by simpa only [← hw] using hp'), getOfBlock _ _ _ _ _ hr', he]
-    have ha : w[p]'hp.1 = i+1 := firstLabel hp
-    have hstep : height i w (p+1) = height i w p + (-1) := by
-      rw [height_succ_get i w p hp.1, ha]
-      simp [increment]
-    have hstep' : height i w p = height i w (L.length+(r-1)) + 1 := by
-      have hh := height_succ_get i w (L.length+(r-1)) hp'
-      rw [hc, show L.length + (r-1) + 1 = p by omega] at hh
-      simpa [increment] using hh
-    have hmin := hp.2.2.2 (L.length+(r-1)) (by omega)
-    change height i w (p+1) < height i w (L.length+(r-1)) at hmin
-    rw [hstep, hstep'] at hmin
-    omega
-  have above (k : ℕ) (hk : k < r) : T k j < i := by
-    have hs := T.col_strict (show r-1 < r by omega) hm
-    have hc := μ.up_left_mem (show r-1≤r by omega) le_rfl hm
-    have hmon := T.col_weak (show k≤r-1 by omega) hc
-    have hn := no_above (by omega)
-    omega
-  have no_left (hj : 0 < j) : T r (j-1) ≠ i+1 := by
-    intro he
-    have hml := μ.up_left_mem le_rfl (show j-1≤j by omega) hm
-    have hrL := YoungDiagram.mem_iff_lt_colLen.mp hml
-    obtain ⟨post',hpost⟩ := afterFirst hcols hj
-    let RR := columnsWord T post'
-    let C := columnWord T j
-    let D := columnWord T (j-1)
-    have hR : R = D ++ RR := by simp [R, RR, D, hpost, columnsWord]
-    have hw' : w = L ++ C ++ (D ++ RR) := by simpa [C, hR, List.append_assoc] using hw
-    have hz : height i D r = 0 := by
-      apply column_prefix_zero T _ _ _ (by omega)
-      intro k hk
-      have hm' := μ.up_left_mem (show k≤r by omega) le_rfl hm
-      have hrw := T.row_weak (show j-1<j by omega) hm'
-      have ha := above k hk
-      omega
-    have hminus := column_height_minus T i (j-1) r hrL he
-    have htail := column_tail_zero T i j r hr (fun k hkr hkl => by
-      have := T.col_strict hkr (YoungDiagram.mem_iff_lt_colLen.mpr hkl)
-      omega)
-    have hpheight : height i w (p+1) = height i L L.length + height i C (r+1) := by
-      rw [hidx, Nat.add_assoc, hw]
-      exact heightOfBlock T i j L R (r+1) (by omega)
-    have hq : height i w (L.length+C.length+(r+1)) =
-        height i L L.length + height i C C.length + height i D (r+1) := by
-      rw [hw']
-      have h := heightOfBlock T i (j-1) (L++C) RR (r+1) (by omega)
-      simpa only [List.append_assoc, List.length_append, height_add] using h
-    have hqbound : L.length+C.length+(r+1) ≤ w.length := by
-      rw [hw']
-      simp only [List.length_append, D, columnLength]
-      omega
-    have hmin := hp.2.2.1 (L.length+C.length+(r+1)) hqbound
-    change height i w (p+1) ≤ height i w (L.length+C.length+(r+1)) at hmin
-    change height i C C.length = height i C (r+1) at htail
-    change height i D (r+1) = height i D r - 1 at hminus
-    omega
-  have left (k : ℕ) (hk : k < j) : T r k ≤ i := by
-    have hn := no_left (by omega)
-    have hs := T.row_weak (show j-1<j by omega) hm
-    have hc := μ.up_left_mem le_rfl (show j-1≤j by omega) hm
-    have hmon := T.row_weak_of_le (show k≤j-1 by omega) hc
-    omega
-  let T' := changeCell T r j i hm left
-    (fun k hk hm' => by have := T.row_weak hk hm'; omega)
-    above (fun k hk hm' => by have := T.col_strict hk hm'; omega)
-  exact ⟨T', by rw [hidx]; exact replace_reading T T' hcols hr (fun _ _ => rfl)⟩
-
-end OMA.S_mo_393003
-
+import Mathlib
+-- Credit: @pankajarm
 open OMA.S_mo_393003
 
-theorem OMA.solution : type_of% @OMA.S_mo_393003.main := by
-  exact ⟨agreement, fun _ T i p => ⟨decrease_case T i p, increase_case T i p⟩⟩
+namespace X104W8B
+
+def PIn (i : ℕ) (w : List ℕ) (N p : ℕ) : Prop :=
+  p < N ∧ height i w (p+1) < 0 ∧ (∀ q ≤ N, height i w (p+1) ≤ height i w q) ∧
+    (∀ q ≤ p, height i w (p+1) < height i w q)
+
+def POut (i : ℕ) (w : List ℕ) (N k : ℕ) : Prop :=
+  k < N ∧ (∀ q ≤ N, height i w k ≤ height i w q) ∧
+    (∀ q, k < q → q ≤ N → height i w k < height i w q)
+
+def Inv (i : ℕ) (w : List ℕ) (n : ℕ) (pos neg : List ℕ) : Prop :=
+  ∃ M : ℤ, (∀ q ≤ n, M ≤ height i w q) ∧ (∃ q ≤ n, height i w q = M) ∧
+    (pos.length : ℤ) = height i w n - M ∧
+    (∀ p, neg.head? = some p ↔ PIn i w n p) ∧
+    (∀ k, pos.getLast? = some k ↔ POut i w n k)
+
+lemma height_zero (i : ℕ) (w : List ℕ) : height i w 0 = 0 := by simp [height]
+
+lemma height_succ (i : ℕ) (w : List ℕ) (n : ℕ) (hn : n < w.length) :
+    height i w (n+1) = height i w n + increment i w[n] := by
+  unfold height
+  rw [List.take_add_one, List.getElem?_eq_getElem hn, Option.toList_some, List.map_append,
+    List.sum_append]
+  simp
+
+lemma PIn_succ {i : ℕ} {w : List ℕ} {n : ℕ} {M : ℤ} (hM : ∀ q ≤ n, M ≤ height i w q)
+    (hq0 : ∃ q ≤ n, height i w q = M) (hge : M ≤ height i w (n+1)) (p : ℕ) :
+    PIn i w (n+1) p ↔ PIn i w n p := by
+  obtain ⟨q0, hq0n, hq0e⟩ := hq0
+  constructor
+  · rintro ⟨h1, h2, h3, h4⟩
+    have hpn : p ≠ n := by
+      rintro rfl
+      have := h4 q0 hq0n
+      omega
+    exact ⟨by omega, h2, fun q hq => h3 q (by omega), h4⟩
+  · rintro ⟨h1, h2, h3, h4⟩
+    refine ⟨by omega, h2, fun q hq => ?_, h4⟩
+    rcases Nat.lt_or_ge q (n+1) with hq' | hq'
+    · exact h3 q (by omega)
+    · have : q = n + 1 := by omega
+      subst this
+      have := h3 q0 hq0n
+      have := hM q0 hq0n
+      omega
+
+lemma POut_succ {i : ℕ} {w : List ℕ} {n : ℕ} (hn : ¬ POut i w (n+1) n)
+    (hext : ∀ k, POut i w n k → height i w k < height i w (n+1)) (k : ℕ) :
+    POut i w (n+1) k ↔ POut i w n k := by
+  constructor
+  · intro hk
+    have hkn : k ≠ n := by rintro rfl; exact hn hk
+    obtain ⟨h1, h2, h3⟩ := hk
+    exact ⟨by omega, fun q hq => h2 q (by omega), fun q hq1 hq2 => h3 q hq1 (by omega)⟩
+  · intro hk
+    have hl := hext k hk
+    obtain ⟨h1, h2, h3⟩ := hk
+    refine ⟨by omega, fun q hq => ?_, fun q hq1 hq2 => ?_⟩
+    · rcases Nat.lt_or_ge q (n+1) with hq' | hq'
+      · exact h2 q (by omega)
+      · have : q = n + 1 := by omega
+        subst this; exact hl.le
+    · rcases Nat.lt_or_ge q (n+1) with hq' | hq'
+      · exact h3 q hq1 (by omega)
+      · have : q = n + 1 := by omega
+        subst this; exact hl
+
+lemma POut_le_M {i : ℕ} {w : List ℕ} {n : ℕ} {M : ℤ}
+    (hq0 : ∃ q ≤ n, height i w q = M) {k : ℕ} (hk : POut i w n k) : height i w k ≤ M := by
+  obtain ⟨q0, hq0n, hq0e⟩ := hq0
+  have := hk.2.1 q0 hq0n
+  omega
+
+lemma step (i : ℕ) (w : List ℕ) (n : ℕ) (hn : n < w.length) (pos neg : List ℕ)
+    (rest : List (ℕ × ℕ)) (hI : Inv i w n pos neg) :
+    ∃ pos' neg', Inv i w (n+1) pos' neg' ∧
+      signature i ((n, w[n]) :: rest) pos neg = signature i rest pos' neg' := by
+  obtain ⟨M, hM, hq0, hlen, hneg, hpos⟩ := hI
+  have hs := height_succ i w n hn
+  have hM0 : M ≤ 0 := by have := hM 0 (Nat.zero_le _); rwa [height_zero] at this
+  have hMn : M ≤ height i w n := hM n le_rfl
+  by_cases ha : w[n] = i
+  · have hinc : increment i w[n] = 1 := by simp [increment, ha]
+    rw [hinc] at hs
+    have hge : M ≤ height i w (n+1) := by omega
+    have hM' : ∀ q ≤ n+1, M ≤ height i w q := by
+      intro q hq
+      rcases Nat.lt_or_ge q (n+1) with hq' | hq'
+      · exact hM q (by omega)
+      · have : q = n + 1 := by omega
+        subst this; exact hge
+    have hq0' : ∃ q ≤ n+1, height i w q = M := by
+      obtain ⟨q0, h1, h2⟩ := hq0; exact ⟨q0, by omega, h2⟩
+    refine ⟨n :: pos, neg, ⟨M, hM', hq0', ?_, fun p => ?_, fun k => ?_⟩, ?_⟩
+    · simp; omega
+    · rw [PIn_succ hM hq0 hge p]; exact hneg p
+    · rcases pos with _ | ⟨x, xs⟩
+      · simp only [List.length_nil, Nat.cast_zero] at hlen
+        simp only [List.getLast?_singleton, Option.some.injEq]
+        constructor
+        · rintro rfl
+          refine ⟨by omega, fun q hq => ?_, fun q hq1 hq2 => ?_⟩
+          · rcases Nat.lt_or_ge q (n+1) with hq' | hq'
+            · have := hM q (by omega); omega
+            · have : q = n + 1 := by omega
+              subst this; omega
+          · have : q = n + 1 := by omega
+            subst this; omega
+        · rintro ⟨h1, h2, h3⟩
+          by_contra hkn
+          have := h3 n (by omega) (by omega)
+          have := hM k (by omega)
+          omega
+      · simp only [List.length_cons, Nat.cast_add, Nat.cast_one] at hlen
+        rw [show (n :: x :: xs).getLast? = (x :: xs).getLast? by simp [List.getLast?_cons]]
+        rw [POut_succ ?_ ?_ k]
+        · exact hpos k
+        · rintro ⟨h1, h2, h3⟩
+          obtain ⟨q0, hq0n, hq0e⟩ := hq0
+          have := h2 q0 (by omega)
+          omega
+        · intro k hk
+          have := POut_le_M hq0 hk
+          omega
+    · simp [signature, ha]
+  by_cases hb : w[n] = i + 1
+  · have hinc : increment i w[n] = -1 := by simp [increment, hb]
+    rw [hinc] at hs
+    rcases pos with _ | ⟨x, xs⟩
+    · simp only [List.length_nil, Nat.cast_zero] at hlen
+      have hM' : ∀ q ≤ n+1, M - 1 ≤ height i w q := by
+        intro q hq
+        rcases Nat.lt_or_ge q (n+1) with hq' | hq'
+        · have := hM q (by omega); omega
+        · have : q = n + 1 := by omega
+          subst this; omega
+      refine ⟨[], n :: neg, ⟨M - 1, hM', ⟨n+1, le_rfl, by omega⟩, by simp; omega,
+        fun p => ?_, fun k => ?_⟩, ?_⟩
+      · simp only [List.head?_cons, Option.some.injEq]
+        constructor
+        · rintro rfl
+          refine ⟨by omega, by omega, fun q hq => by have := hM' q hq; omega, fun q hq => ?_⟩
+          have := hM q hq; omega
+        · rintro ⟨h1, h2, h3, h4⟩
+          by_contra hpn
+          have := h3 (n+1) le_rfl
+          have := hM (p+1) (by omega)
+          omega
+      · simp only [List.getLast?_nil, reduceCtorEq, false_iff]
+        rintro ⟨h1, h2, h3⟩
+        have := h2 (n+1) le_rfl
+        have := hM k (by omega)
+        omega
+      · simp [signature, hb]
+    · simp only [List.length_cons, Nat.cast_add, Nat.cast_one] at hlen
+      have hge : M ≤ height i w (n+1) := by omega
+      have hM' : ∀ q ≤ n+1, M ≤ height i w q := by
+        intro q hq
+        rcases Nat.lt_or_ge q (n+1) with hq' | hq'
+        · exact hM q (by omega)
+        · have : q = n + 1 := by omega
+          subst this; exact hge
+      have hq0' : ∃ q ≤ n+1, height i w q = M := by
+        obtain ⟨q0, h1, h2⟩ := hq0; exact ⟨q0, by omega, h2⟩
+      refine ⟨xs, neg, ⟨M, hM', hq0', by omega, fun p => ?_, fun k => ?_⟩, ?_⟩
+      · rw [PIn_succ hM hq0 hge p]; exact hneg p
+      · rcases xs with _ | ⟨y, ys⟩
+        · simp only [List.getLast?_nil, reduceCtorEq, false_iff]
+          rintro ⟨h1, h2, h3⟩
+          have := h3 (n+1) (by omega) le_rfl
+          have := hM' k (by omega)
+          simp at hlen
+          omega
+        · rw [show (y :: ys).getLast? = (x :: y :: ys).getLast? by simp [List.getLast?_cons]]
+          rw [hpos k]
+          simp only [List.length_cons, Nat.cast_add, Nat.cast_one] at hlen
+          refine (POut_succ ?_ ?_ k).symm
+          · rintro ⟨h1, h2, h3⟩
+            have := h2 (n+1) le_rfl
+            omega
+          · intro k hk
+            have := POut_le_M hq0 hk
+            have : (0:ℤ) ≤ ys.length := by positivity
+            omega
+      · simp [signature, hb]
+  · have hinc : increment i w[n] = 0 := by simp [increment, ha, hb]
+    rw [hinc] at hs
+    have hge : M ≤ height i w (n+1) := by omega
+    have hM' : ∀ q ≤ n+1, M ≤ height i w q := by
+      intro q hq
+      rcases Nat.lt_or_ge q (n+1) with hq' | hq'
+      · exact hM q (by omega)
+      · have : q = n + 1 := by omega
+        subst this; exact hge
+    have hq0' : ∃ q ≤ n+1, height i w q = M := by
+      obtain ⟨q0, h1, h2⟩ := hq0; exact ⟨q0, by omega, h2⟩
+    refine ⟨pos, neg, ⟨M, hM', hq0', by omega, fun p => ?_, fun k => ?_⟩, ?_⟩
+    · rw [PIn_succ hM hq0 hge p]; exact hneg p
+    · rw [POut_succ ?_ ?_ k]
+      · exact hpos k
+      · rintro ⟨h1, h2, h3⟩
+        have := h3 (n+1) (by omega) le_rfl
+        omega
+      · intro k hk
+        have := hk.2.2 n hk.1 le_rfl
+        omega
+    · simp [signature, ha, hb]
+
+lemma drop_cons (w : List ℕ) (n : ℕ) (hn : n < w.length) :
+    (w.zipIdx.map Prod.swap).drop n = (n, w[n]) :: (w.zipIdx.map Prod.swap).drop (n+1) := by
+  rw [List.drop_eq_getElem_cons (by simpa using hn)]
+  simp [List.getElem_zipIdx]
+
+lemma key (i : ℕ) (w : List ℕ) : ∀ m n pos neg, n + m = w.length → Inv i w n pos neg →
+    Inv i w w.length (signature i ((w.zipIdx.map Prod.swap).drop n) pos neg).1
+      (signature i ((w.zipIdx.map Prod.swap).drop n) pos neg).2 := by
+  intro m
+  induction m with
+  | zero =>
+    intro n pos neg hn hI
+    have : (w.zipIdx.map Prod.swap).drop n = [] := List.drop_eq_nil_of_le (by simp; omega)
+    rw [this]
+    simp only [signature]
+    simpa [← hn] using hI
+  | succ m ih =>
+    intro n pos neg hn hI
+    rw [drop_cons w n (by omega)]
+    obtain ⟨pos', neg', hI', he⟩ := step i w n (by omega) pos neg _ hI
+    rw [he]
+    exact ih (n+1) pos' neg' (by omega) hI'
+
+lemma part1 (i : ℕ) (w : List ℕ) (p : ℕ) :
+    (stepInFirstMinimum i w p ↔ (openPositions i w).2.head? = some p) ∧
+      (stepOutOfLastMinimum i w p ↔ (openPositions i w).1.getLast? = some p) := by
+  have hI0 : Inv i w 0 [] [] := by
+    refine ⟨0, fun q hq => ?_, ⟨0, le_rfl, height_zero i w⟩, by simp [height_zero], fun p => ?_,
+      fun k => ?_⟩
+    · have : q = 0 := by omega
+      subst this; simp [height_zero]
+    · simp [PIn]
+    · simp [POut]
+  have hK := key i w w.length 0 [] [] (by simp) hI0
+  simp only [List.drop_zero] at hK
+  obtain ⟨M, -, -, -, hneg, hpos⟩ := hK
+  unfold openPositions
+  rw [hneg p, hpos p]
+  exact ⟨Iff.rfl, Iff.rfl⟩
+
+end X104W8B
+
+namespace X104W8B
+
+def cells (μ : YoungDiagram) : List (ℕ × ℕ) :=
+  (List.range (μ.rowLen 0)).reverse.flatMap (fun j => (List.range (μ.colLen j)).map (fun r => (r, j)))
+
+def lexlt (c d : ℕ × ℕ) : Prop := d.2 < c.2 ∨ (c.2 = d.2 ∧ c.1 < d.1)
+
+lemma mem_cells (μ : YoungDiagram) (r j : ℕ) : (r, j) ∈ cells μ ↔ (r, j) ∈ μ := by
+  simp only [cells, List.mem_flatMap, List.mem_reverse, List.mem_range, List.mem_map,
+    Prod.mk.injEq]
+  constructor
+  · rintro ⟨j', hj', r', hr', rfl, rfl⟩
+    exact YoungDiagram.mem_iff_lt_colLen.2 hr'
+  · intro h
+    refine ⟨j, ?_, r, YoungDiagram.mem_iff_lt_colLen.1 h, rfl, rfl⟩
+    exact YoungDiagram.mem_iff_lt_rowLen.1 (μ.up_left_mem (Nat.zero_le r) le_rfl h)
+
+lemma pairwise_cells (μ : YoungDiagram) : (cells μ).Pairwise lexlt := by
+  unfold cells
+  rw [List.pairwise_flatMap]
+  refine ⟨fun j _ => ?_, ?_⟩
+  · rw [List.pairwise_map]
+    exact (List.pairwise_lt_range).imp (fun h => Or.inr ⟨rfl, h⟩)
+  · rw [List.pairwise_reverse]
+    refine (List.pairwise_lt_range).imp (fun h => ?_)
+    intro x hx y hy
+    simp only [List.mem_map, List.mem_range] at hx hy
+    obtain ⟨_, _, rfl⟩ := hx
+    obtain ⟨_, _, rfl⟩ := hy
+    exact Or.inl h
+
+lemma nodup_cells (μ : YoungDiagram) : (cells μ).Nodup :=
+  (pairwise_cells μ).imp (fun h e => by subst e; rcases h with h | h; all_goals omega)
+
+lemma pathWord_eq {μ : YoungDiagram} (T : SemistandardYoungTableau μ) :
+    pathWord T = (cells μ).map (fun c => T c.1 c.2) := by
+  unfold pathWord cells
+  rw [List.map_flatMap]
+  simp [List.map_map, Function.comp_def]
+
+lemma length_pathWord {μ : YoungDiagram} (T : SemistandardYoungTableau μ) :
+    (pathWord T).length = (cells μ).length := by
+  rw [pathWord_eq, List.length_map]
+
+lemma getElem_pathWord {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (q : ℕ)
+    (hq : q < (pathWord T).length) :
+    (pathWord T)[q] = T ((cells μ)[q]'(by rwa [← length_pathWord T])).1
+      ((cells μ)[q]'(by rwa [← length_pathWord T])).2 := by
+  simp [pathWord_eq]
+
+lemma lexlt_of_lt (μ : YoungDiagram) {a b : ℕ} (hab : a < b) (hb : b < (cells μ).length) :
+    lexlt ((cells μ)[a]'(by omega)) ((cells μ)[b]) :=
+  List.pairwise_iff_getElem.1 (pairwise_cells μ) a b (by omega) hb hab
+
+lemma cell_mem (μ : YoungDiagram) (a : ℕ) (ha : a < (cells μ).length) :
+    ((cells μ)[a].1, (cells μ)[a].2) ∈ μ := by
+  rw [← mem_cells]; simp
+
+lemma height_const (i : ℕ) (w : List ℕ) (a : ℕ) :
+    ∀ b, a ≤ b → b ≤ w.length →
+      (∀ k (hk : k < w.length), a ≤ k → k < b → increment i w[k] = 0) →
+      height i w b = height i w a := by
+  intro b
+  induction b with
+  | zero => intro h _ _; have : a = 0 := by omega
+            subst this; rfl
+  | succ b ih =>
+    intro hab hb hk
+    rcases Nat.eq_or_lt_of_le hab with h | h
+    · rw [h]
+    · rw [height_succ i w b (by omega), hk b (by omega) (by omega) (by omega), ih (by omega) (by omega)
+        (fun k hk' h1 h2 => hk k hk' h1 (by omega))]
+      simp
+
+lemma incr_eq_one {i a : ℕ} (h : increment i a = 1) : a = i := by
+  unfold increment at h; split_ifs at h <;> simp_all
+
+lemma incr_eq_neg_one {i a : ℕ} (h : increment i a = -1) : a = i + 1 := by
+  unfold increment at h; split_ifs at h <;> simp_all
+
+lemma incr_zero {i a : ℕ} (h1 : a ≠ i) (h2 : a ≠ i + 1) : increment i a = 0 := by
+  simp [increment, h1, h2]
+
+/-- the updated tableau -/
+def upd {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (r j v : ℕ) (hc : (r, j) ∈ μ)
+    (hL : ∀ j1 < j, T r j1 ≤ v) (hR : ∀ j2, j < j2 → (r, j2) ∈ μ → v ≤ T r j2)
+    (hU : ∀ r1 < r, T r1 j < v) (hD : ∀ r2, r < r2 → (r2, j) ∈ μ → v < T r2 j) :
+    SemistandardYoungTableau μ where
+  entry a b := if a = r ∧ b = j then v else T a b
+  row_weak' := by
+    intro a j1 j2 hj hmem
+    by_cases h1 : a = r ∧ j1 = j
+    · obtain ⟨rfl, rfl⟩ := h1
+      rw [if_pos ⟨rfl, rfl⟩, if_neg (fun h => by omega)]
+      exact hR j2 hj hmem
+    · by_cases h2 : a = r ∧ j2 = j
+      · obtain ⟨rfl, rfl⟩ := h2
+        rw [if_neg h1, if_pos ⟨rfl, rfl⟩]
+        exact hL j1 hj
+      · rw [if_neg h1, if_neg h2]; exact T.row_weak hj hmem
+  col_strict' := by
+    intro a1 a2 b ha hmem
+    by_cases h1 : a1 = r ∧ b = j
+    · obtain ⟨rfl, rfl⟩ := h1
+      rw [if_pos ⟨rfl, rfl⟩, if_neg (fun h => by omega)]
+      exact hD a2 ha hmem
+    · by_cases h2 : a2 = r ∧ b = j
+      · obtain ⟨rfl, rfl⟩ := h2
+        rw [if_neg h1, if_pos ⟨rfl, rfl⟩]
+        exact hU a1 ha
+      · rw [if_neg h1, if_neg h2]; exact T.col_strict ha hmem
+  zeros' := by
+    intro a b hab
+    have : ¬ (a = r ∧ b = j) := by rintro ⟨rfl, rfl⟩; exact hab hc
+    rw [if_neg this]; exact T.zeros hab
+
+lemma upd_apply {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (r j v : ℕ) (hc : (r, j) ∈ μ)
+    (hL : ∀ j1 < j, T r j1 ≤ v) (hR : ∀ j2, j < j2 → (r, j2) ∈ μ → v ≤ T r j2)
+    (hU : ∀ r1 < r, T r1 j < v) (hD : ∀ r2, r < r2 → (r2, j) ∈ μ → v < T r2 j) (a b : ℕ) :
+    upd T r j v hc hL hR hU hD a b = if a = r ∧ b = j then v else T a b := rfl
+
+lemma pathWord_upd {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (p : ℕ)
+    (hp : p < (cells μ).length) (v : ℕ) (hc : ((cells μ)[p].1, (cells μ)[p].2) ∈ μ)
+    (hL : ∀ j1 < (cells μ)[p].2, T (cells μ)[p].1 j1 ≤ v)
+    (hR : ∀ j2, (cells μ)[p].2 < j2 → ((cells μ)[p].1, j2) ∈ μ → v ≤ T (cells μ)[p].1 j2)
+    (hU : ∀ r1 < (cells μ)[p].1, T r1 (cells μ)[p].2 < v)
+    (hD : ∀ r2, (cells μ)[p].1 < r2 → (r2, (cells μ)[p].2) ∈ μ → v < T r2 (cells μ)[p].2) :
+    pathWord (upd T ((cells μ)[p]).1 ((cells μ)[p]).2 v hc hL hR hU hD) = (pathWord T).set p v := by
+  apply List.ext_getElem
+  · simp [length_pathWord]
+  · intro q h1 h2
+    have hq' : q < (cells μ).length := by rw [← length_pathWord T]; simpa using h2
+    rw [getElem_pathWord, List.getElem_set, upd_apply]
+    by_cases hq : p = q
+    · subst hq; simp
+    · rw [if_neg hq, getElem_pathWord]
+      rw [if_neg]
+      intro ⟨e1, e2⟩
+      apply hq
+      have : (cells μ)[q] = (cells μ)[p] := Prod.ext e1 e2
+      exact ((nodup_cells μ).getElem_inj_iff.1 this).symm
+
+end X104W8B
+
+namespace X104W8B
+
+lemma idx (μ : YoungDiagram) (a b : ℕ) (h : (a, b) ∈ μ) :
+    ∃ q, ∃ hq : q < (cells μ).length, (cells μ)[q] = (a, b) :=
+  List.mem_iff_getElem.1 ((mem_cells μ a b).2 h)
+
+lemma lt_of_lexlt (μ : YoungDiagram) {a b : ℕ} (ha : a < (cells μ).length)
+    (hb : b < (cells μ).length) (h : lexlt (cells μ)[a] (cells μ)[b]) : a < b := by
+  rcases Nat.lt_trichotomy a b with h' | rfl | h'
+  · exact h'
+  · unfold lexlt at h; omega
+  · have := lexlt_of_lt μ h' ha
+    unfold lexlt at h this; omega
+
+lemma val {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (q a b : ℕ)
+    (hq : q < (pathWord T).length) (e : (cells μ)[q]'(by rwa [← length_pathWord T]) = (a, b)) :
+    (pathWord T)[q] = T a b := by
+  rw [getElem_pathWord, e]
+
+lemma incr_pos {i a : ℕ} (h : 0 < increment i a) : a = i := by
+  unfold increment at h; split_ifs at h <;> simp_all
+
+lemma incr_neg {i a : ℕ} (h : increment i a < 0) : a = i + 1 := by
+  unfold increment at h; split_ifs at h <;> simp_all
+
+lemma part2a {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (i p : ℕ)
+    (hP : stepInFirstMinimum i (pathWord T) p) :
+    ∃ T' : SemistandardYoungTableau μ, pathWord T' = (pathWord T).set p i := by
+  obtain ⟨hp, hneg, hmin, hstrict⟩ := hP
+  have hlen := length_pathWord T
+  have hpL : p < (cells μ).length := by omega
+  obtain ⟨r, j, hrj⟩ : ∃ r j, (cells μ)[p] = (r, j) := ⟨_, _, rfl⟩
+  have hc : (r, j) ∈ μ := by have := cell_mem μ p hpL; rwa [hrj] at this
+  have hwp : (pathWord T)[p] = i + 1 := by
+    have e := height_succ i (pathWord T) p hp
+    have s := hstrict p le_rfl
+    exact incr_neg (by omega)
+  have hTp : T r j = i + 1 := by rw [← val T p r j hp hrj]; exact hwp
+  -- up neighbour
+  have hU : ∀ r1 < r, T r1 j < i := by
+    intro r1 hr1
+    have hm : (r - 1, j) ∈ μ := μ.up_left_mem (by omega) le_rfl hc
+    obtain ⟨q0, hq0, e0⟩ := idx μ _ _ hm
+    have hq0p : q0 < p := by
+      apply lt_of_lexlt μ hq0 hpL
+      rw [e0, hrj]; unfold lexlt; simp; omega
+    have hq0p' : q0 + 1 = p := by
+      by_contra hne
+      have h1 := lexlt_of_lt μ (show q0 < q0 + 1 by omega) (show q0 + 1 < (cells μ).length by omega)
+      have h2 := lexlt_of_lt μ (show q0 + 1 < p by omega) hpL
+      rw [e0] at h1; rw [hrj] at h2
+      unfold lexlt at h1 h2; simp at h1 h2; omega
+    have hlt : T (r - 1) j < i + 1 := hTp ▸ T.col_strict (by omega) hc
+    have hne : T (r - 1) j ≠ i := by
+      intro hT
+      have v0 := val T q0 (r - 1) j (by omega) e0
+      have e1 := height_succ i (pathWord T) q0 (by omega)
+      have e2 := height_succ i (pathWord T) p hp
+      rw [v0, hT] at e1
+      rw [hwp] at e2
+      simp [increment] at e1 e2
+      have := hstrict q0 (by omega)
+      rw [← hq0p'] at e2 this
+      omega
+    have : T r1 j ≤ T (r - 1) j := T.col_weak (by omega) hm
+    omega
+  -- left neighbour
+  have hL : ∀ j1 < j, T r j1 ≤ i := by
+    intro j1 hj1
+    have hm : (r, j - 1) ∈ μ := μ.up_left_mem le_rfl (by omega) hc
+    obtain ⟨q1, hq1, e1⟩ := idx μ _ _ hm
+    have hpq1 : p < q1 := by
+      apply lt_of_lexlt μ hpL hq1
+      rw [e1, hrj]; unfold lexlt; simp; omega
+    have hconst : height i (pathWord T) q1 = height i (pathWord T) (p + 1) := by
+      refine height_const i (pathWord T) (p+1) q1 (by omega) (by omega) ?_
+      intro k hk h1 h2
+      have hkL : k < (cells μ).length := by omega
+      obtain ⟨x, y, hxy⟩ : ∃ x y, (cells μ)[k] = (x, y) := ⟨_, _, rfl⟩
+      have l1 := lexlt_of_lt μ (show p < k by omega) hkL
+      have l2 := lexlt_of_lt μ (show k < q1 by omega) hq1
+      rw [hrj, hxy] at l1; rw [hxy, e1] at l2
+      unfold lexlt at l1 l2; simp at l1 l2
+      have hxym : (x, y) ∈ μ := by have := cell_mem μ k hkL; rwa [hxy] at this
+      rw [val T k x y hk hxy]
+      have hy : y = j ∧ r < x ∨ y = j - 1 ∧ x < r := by omega
+      rcases hy with ⟨rfl, hx⟩ | ⟨rfl, hx⟩
+      · have := T.col_strict hx hxym
+        exact incr_zero (by omega) (by omega)
+      · have hxj : (x, j) ∈ μ := μ.up_left_mem hx.le le_rfl hc
+        have := T.row_weak (show j - 1 < j by omega) hxj
+        have := hU x hx
+        exact incr_zero (by omega) (by omega)
+    have hle : T r (j - 1) ≤ i + 1 := hTp ▸ T.row_weak (by omega) hc
+    have hne : T r (j - 1) ≠ i + 1 := by
+      intro hT
+      have v1 := val T q1 r (j - 1) (by omega) e1
+      have e2 := height_succ i (pathWord T) q1 (by omega)
+      rw [v1, hT] at e2
+      simp [increment] at e2
+      have := hmin (q1 + 1) (by omega)
+      omega
+    have : T r j1 ≤ T r (j - 1) := T.row_weak_of_le (by omega) hm
+    omega
+  have hR : ∀ j2, j < j2 → (r, j2) ∈ μ → i ≤ T r j2 := by
+    intro j2 hj2 hm
+    have := T.row_weak hj2 hm
+    omega
+  have hD : ∀ r2, r < r2 → (r2, j) ∈ μ → i < T r2 j := by
+    intro r2 hr2 hm
+    have := T.col_strict hr2 hm
+    omega
+  have hc' : ((cells μ)[p].1, (cells μ)[p].2) ∈ μ := by rw [hrj]; exact hc
+  refine ⟨upd T (cells μ)[p].1 (cells μ)[p].2 i hc' (by rw [hrj]; exact hL) (by rw [hrj]; exact hR)
+    (by rw [hrj]; exact hU) (by rw [hrj]; exact hD), ?_⟩
+  exact pathWord_upd T p hpL i _ _ _ _ _
+
+lemma part2b {μ : YoungDiagram} (T : SemistandardYoungTableau μ) (i p : ℕ)
+    (hP : stepOutOfLastMinimum i (pathWord T) p) :
+    ∃ T' : SemistandardYoungTableau μ, pathWord T' = (pathWord T).set p (i + 1) := by
+  obtain ⟨hp, hmin, hstrict⟩ := hP
+  have hlen := length_pathWord T
+  have hpL : p < (cells μ).length := by omega
+  obtain ⟨r, j, hrj⟩ : ∃ r j, (cells μ)[p] = (r, j) := ⟨_, _, rfl⟩
+  have hc : (r, j) ∈ μ := by have := cell_mem μ p hpL; rwa [hrj] at this
+  have hwp : (pathWord T)[p] = i := by
+    have e := height_succ i (pathWord T) p hp
+    have s := hstrict (p + 1) (by omega) (by omega)
+    exact incr_pos (by omega)
+  have hTp : T r j = i := by rw [← val T p r j hp hrj]; exact hwp
+  -- down neighbour
+  have hD : ∀ r2, r < r2 → (r2, j) ∈ μ → i + 1 < T r2 j := by
+    intro r2 hr2 hm2
+    have hm : (r + 1, j) ∈ μ := μ.up_left_mem (by omega) le_rfl hm2
+    obtain ⟨q0, hq0, e0⟩ := idx μ _ _ hm
+    have hpq0 : p < q0 := by
+      apply lt_of_lexlt μ hpL hq0
+      rw [e0, hrj]; unfold lexlt; simp
+    have hq0p' : q0 = p + 1 := by
+      by_contra hne
+      have h1 := lexlt_of_lt μ (show p < p + 1 by omega) (show p + 1 < (cells μ).length by omega)
+      have h2 := lexlt_of_lt μ (show p + 1 < q0 by omega) hq0
+      rw [hrj] at h1; rw [e0] at h2
+      unfold lexlt at h1 h2; simp at h1 h2; omega
+    have hgt : i < T (r + 1) j := hTp ▸ T.col_strict (by omega) hm
+    have hne : T (r + 1) j ≠ i + 1 := by
+      intro hT
+      have v0 := val T q0 (r + 1) j (by omega) e0
+      have e1 := height_succ i (pathWord T) q0 (by omega)
+      have e2 := height_succ i (pathWord T) p hp
+      rw [v0, hT] at e1
+      rw [hwp] at e2
+      simp [increment] at e1 e2
+      have := hstrict (q0 + 1) (by omega) (by omega)
+      subst hq0p'
+      omega
+    have : T (r + 1) j ≤ T r2 j := T.col_weak (by omega) hm2
+    omega
+  -- right neighbour
+  have hR : ∀ j2, j < j2 → (r, j2) ∈ μ → i + 1 ≤ T r j2 := by
+    intro j2 hj2 hm2
+    have hm : (r, j + 1) ∈ μ := μ.up_left_mem le_rfl (by omega) hm2
+    obtain ⟨q1, hq1, e1⟩ := idx μ _ _ hm
+    have hq1p : q1 < p := by
+      apply lt_of_lexlt μ hq1 hpL
+      rw [e1, hrj]; unfold lexlt; simp
+    have hconst : height i (pathWord T) p = height i (pathWord T) (q1 + 1) := by
+      refine height_const i (pathWord T) (q1+1) p (by omega) (by omega) ?_
+      intro k hk h1 h2
+      have hkL : k < (cells μ).length := by omega
+      obtain ⟨x, y, hxy⟩ : ∃ x y, (cells μ)[k] = (x, y) := ⟨_, _, rfl⟩
+      have l1 := lexlt_of_lt μ (show q1 < k by omega) hkL
+      have l2 := lexlt_of_lt μ (show k < p by omega) hpL
+      rw [e1, hxy] at l1; rw [hxy, hrj] at l2
+      unfold lexlt at l1 l2; simp at l1 l2
+      have hxym : (x, y) ∈ μ := by have := cell_mem μ k hkL; rwa [hxy] at this
+      rw [val T k x y hk hxy]
+      have hy : y = j + 1 ∧ r < x ∨ y = j ∧ x < r := by omega
+      rcases hy with ⟨rfl, hx⟩ | ⟨rfl, hx⟩
+      · have hxj : (x, j) ∈ μ := μ.up_left_mem le_rfl (by omega) hxym
+        have := T.row_weak (show j < j + 1 by omega) hxym
+        have := hD x hx hxj
+        exact incr_zero (by omega) (by omega)
+      · have := T.col_strict hx hc
+        exact incr_zero (by omega) (by omega)
+    have hge : i ≤ T r (j + 1) := hTp ▸ T.row_weak (by omega) hm
+    have hne : T r (j + 1) ≠ i := by
+      intro hT
+      have v1 := val T q1 r (j + 1) (by omega) e1
+      have e2 := height_succ i (pathWord T) q1 (by omega)
+      rw [v1, hT] at e2
+      simp [increment] at e2
+      have := hmin q1 (by omega)
+      omega
+    have : T r (j + 1) ≤ T r j2 := T.row_weak_of_le (by omega) hm2
+    omega
+  have hL : ∀ j1 < j, T r j1 ≤ i + 1 := by
+    intro j1 hj1
+    have := T.row_weak hj1 hc
+    omega
+  have hU : ∀ r1 < r, T r1 j < i + 1 := by
+    intro r1 hr1
+    have := T.col_strict hr1 hc
+    omega
+  have hc' : ((cells μ)[p].1, (cells μ)[p].2) ∈ μ := by rw [hrj]; exact hc
+  refine ⟨upd T (cells μ)[p].1 (cells μ)[p].2 (i + 1) hc' (by rw [hrj]; exact hL)
+    (by rw [hrj]; exact hR) (by rw [hrj]; exact hU) (by rw [hrj]; exact hD), ?_⟩
+  exact pathWord_upd T p hpL (i + 1) _ _ _ _ _
+
+end X104W8B
+
+theorem OMA.solution : type_of% @OMA.S_mo_393003.main :=
+  ⟨X104W8B.part1, fun _ T i p => ⟨X104W8B.part2a T i p, X104W8B.part2b T i p⟩⟩
