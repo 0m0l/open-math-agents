@@ -1,34 +1,32 @@
 import OMAStatements.S_mo_207853
 
 theorem OMA.solution : type_of% @OMA.S_mo_207853.main := by
-  intro H _ _ d δ hadj
-  dsimp only
-  have hadj' : ∀ x y : H, inner ℂ (δ x) y = inner ℂ x (d y) := by
-    intro x y
-    rw [← inner_conj_symm, ← hadj y x, inner_conj_symm]
-  have hquad : ∀ x y : H,
-      inner ℂ ((d.comp δ + δ.comp d) x) y = inner ℂ (δ x) (δ y) + inner ℂ (d x) (d y) := by
-    intro x y
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, inner_add_left, hadj, hadj']
-  have hre : ∀ x : H, (inner ℂ ((d.comp δ + δ.comp d) x) x).re = ‖δ x‖ ^ 2 + ‖d x‖ ^ 2 := by
-    intro x
-    rw [hquad x x, Complex.add_re, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K,
-      ← map_pow, ← map_pow, Complex.coe_algebraMap, Complex.ofReal_re, Complex.ofReal_re]
+  intro H _ _ d δ h lap
+  have adj (x y : H) : inner ℂ (δ x) y = inner ℂ x (d y) := by
+    rw [← inner_conj_symm, ← h, inner_conj_symm]
+  have form (x y : H) :
+      inner ℂ (lap x) y = inner ℂ (δ x) (δ y) + inner ℂ (d x) (d y) := by
+    change inner ℂ (d (δ x) + δ (d x)) y = _
+    rw [inner_add_left, h, adj (d x) y]
+  have energy (x : H) :
+      (inner ℂ (lap x) x).re = ‖δ x‖ ^ 2 + ‖d x‖ ^ 2 := by
+    rw [form, Complex.add_re]
+    exact congrArg₂ (· + ·) (norm_sq_eq_re_inner (𝕜 := ℂ) (δ x)).symm
+      (norm_sq_eq_re_inner (𝕜 := ℂ) (d x)).symm
   refine ⟨?_, ?_, ?_⟩
   · intro x y
-    rw [hquad x y, hadj' x (δ y), hadj x (d y)]
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, inner_add_right]
+    rw [form]
+    change _ = inner ℂ x (d (δ y) + δ (d y))
+    rw [inner_add_right, ← adj x (δ y), ← h x (d y)]
   · intro x
-    refine ⟨hre x, ?_⟩
-    rw [hre x]
-    positivity
+    exact ⟨energy x, (energy x).symm ▸ add_nonneg (sq_nonneg _) (sq_nonneg _)⟩
   · intro x
     constructor
     · intro hx
-      have h0 : ‖δ x‖ ^ 2 + ‖d x‖ ^ 2 = 0 := by
-        rw [← hre x, hx, inner_zero_left, Complex.zero_re]
-      have h1 : ‖δ x‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖δ x‖, sq_nonneg ‖d x‖]
-      have h2 : ‖d x‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖δ x‖, sq_nonneg ‖d x‖]
-      exact ⟨norm_eq_zero.mp (sq_eq_zero_iff.mp h2), norm_eq_zero.mp (sq_eq_zero_iff.mp h1)⟩
+      have e := (energy x).symm
+      rw [hx, inner_zero_left, Complex.zero_re] at e
+      have z := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).mp e
+      simpa using z.symm
     · rintro ⟨hd, hδ⟩
-      simp only [LinearMap.add_apply, LinearMap.comp_apply, hd, hδ, map_zero, add_zero]
+      change d (δ x) + δ (d x) = 0
+      simp [hd, hδ]

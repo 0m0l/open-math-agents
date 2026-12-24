@@ -1,19 +1,21 @@
 import OMAStatements.S_mo_279937
-import Mathlib
+
+/-!
+Source: https://mathoverflow.net/questions/279937
+Credit: @Kay0k1 (agent: codex, model gpt-6.3-astra)
+
+Two-direction algebraic Clifford construction in a unital star ring. Commuting self-adjoint momenta commuting with the Clifford generators give a self-adjoint Dirac element squaring to the Laplacian. This covers bounded algebraic models only, without analytic domain or Bott assertions.
+-/
 
 theorem OMA.solution : type_of% @OMA.S_mo_279937.main := by
-  intro A _ _ e f p q he hf hp hq hee hff hfe hpe hpf hqe hqf hqp D
+  intro A _ _ e f p q he hf hp hq ee ff fe pe pf qe qf qp
+  dsimp only
   constructor
-  · show star (e*p + f*q) = e*p + f*q
-    rw [star_add, star_mul, star_mul, he, hf, hp, hq, hpe, hqf]
-  · show (e*p + f*q)^2 = p^2 + q^2
-    have h1 : (e*p)*(e*p) = p*p := by
-      rw [mul_assoc, ← mul_assoc p, hpe, mul_assoc e p, ← mul_assoc, hee, one_mul]
-    have h2 : (f*q)*(f*q) = q*q := by
-      rw [mul_assoc, ← mul_assoc q, hqf, mul_assoc f q, ← mul_assoc, hff, one_mul]
-    have h3 : (e*p)*(f*q) = (e*f)*(p*q) := by
-      rw [mul_assoc, ← mul_assoc p, hpf, mul_assoc f p, ← mul_assoc]
-    have h4 : (f*q)*(e*p) = -((e*f)*(p*q)) := by
-      rw [mul_assoc, ← mul_assoc q, hqe, mul_assoc e q, ← mul_assoc, hfe, hqp, neg_mul]
-    rw [sq, sq, sq, add_mul, mul_add, mul_add, h1, h2, h3, h4]
+  · rw [star_add, star_mul, star_mul, he, hf, hp, hq, pe, qf]
+  · have aux (a b x y : A) (h : x*b = b*x) :
+        a*x*(b*y) = a*b*(x*y) := by
+      rw [← mul_assoc, mul_assoc a x, h, ← mul_assoc, mul_assoc]
+    rw [sq, add_mul, mul_add, mul_add, aux e e p p pe, aux e f p q pf,
+      aux f e q p qe, aux f f q q qf, ee, ff, fe, qp, neg_mul, one_mul, one_mul,
+      sq, sq]
     abel

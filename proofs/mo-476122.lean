@@ -1,138 +1,120 @@
 import OMAStatements.S_mo_476122
 import Mathlib
 
-namespace OMA.H476122
 open OMA.S_mo_476122
 
-theorem vsumNat_ge : ∀ (n : Nat) (w : Fin n → Nat) (k : Nat), (∀ i, k ≤ w i) → n * k ≤ vecSumNat n w
-  | 0, _, _, _ => by simp [vecSumNat]
-  | n+1, w, k, h => by
-    simp only [vecSumNat]
-    have h1 := vsumNat_ge n (fun i => w ⟨i.val+1, Nat.succ_lt_succ i.isLt⟩) k (fun i => h _)
-    have h2 := h ⟨0, Nat.zero_lt_succ n⟩
-    rw [Nat.succ_mul]; omega
+namespace OMA.P_mo_476122
 
-theorem vecMin_le : ∀ (n : Nat) (w : Fin (n+1) → Nat) (i : Fin (n+1)), vecMinNat n w ≤ w i
-  | 0, w, ⟨i, hi⟩ => by
-    have : i = 0 := by omega
-    subst this; simp [vecMinNat]
-  | n+1, w, ⟨i, hi⟩ => by
-    simp only [vecMinNat]
-    cases i with
-    | zero => exact min_le_left _ _
-    | succ i => exact le_trans (min_le_right _ _) (vecMin_le n _ ⟨i, by omega⟩)
-
-theorem le_vecMin : ∀ (n : Nat) (w : Fin (n+1) → Nat) (k : Nat), (∀ i, k ≤ w i) → k ≤ vecMinNat n w
-  | 0, _, _, h => h _
-  | n+1, _, k, h => le_min (h _) (le_vecMin n _ k (fun _ => h _))
-
-theorem sum_one : ∀ n : Nat, vecSumNat n (fun _ => 1) = n
-  | 0 => rfl
-  | n+1 => by simp only [vecSumNat]; rw [sum_one n]; omega
-
-theorem min_one : ∀ n : Nat, vecMinNat n (fun _ => 1) = 1
-  | 0 => rfl
-  | n+1 => by simp only [vecMinNat]; rw [min_one n]; rfl
-
-theorem vsum_nonneg : ∀ (n : Nat) (v : Fin n → Int), (∀ i, 0 ≤ v i) → 0 ≤ vecSumInt n v
-  | 0, v, h => by simp [vecSumInt]
-  | n+1, v, h => by
-    simp only [vecSumInt]
-    have := vsum_nonneg n (fun i => v ⟨i.val+1, Nat.succ_lt_succ i.isLt⟩) (fun i => h _)
-    have := h ⟨0, Nat.zero_lt_succ n⟩
-    omega
-
-theorem vsum_zero : ∀ (n : Nat) (v : Fin n → Int), (∀ i, v i = 0) → vecSumInt n v = 0
-  | 0, v, h => by simp [vecSumInt]
-  | n+1, v, h => by
-    simp only [vecSumInt]
-    rw [vsum_zero n _ (fun i => h _), h]; simp
-
-theorem vsum_mul : ∀ (n : Nat) (c : Int) (v : Fin n → Int), vecSumInt n (fun i => c * v i) = c * vecSumInt n v
-  | 0, c, v => by simp [vecSumInt]
-  | n+1, c, v => by
-    simp only [vecSumInt]
-    rw [vsum_mul n c]; ring
-
-theorem pow4_nonneg (a : Int) : 0 ≤ pow4 a := by
-  unfold pow4
-  have : a*a*a*a = (a*a)^2 := by ring
-  rw [this]; positivity
-
-theorem blow_sum (m : Nat) (y1 : Int) (yRest : Fin m → Int) :
-    vecSumInt (m+1) (fun i => pow4 (blowupXRest y1 yRest i)) =
-      pow4 y1 + pow4 y1 * vecSumInt m (fun j => pow4 (yRest j)) := by
-  rw [← vsum_mul]
-  simp only [vecSumInt]
-  refine congrArg₂ (·+·) ?_ ?_
-  · simp [blowupXRest, consVec]
-  · refine congrArg (vecSumInt m) ?_
-    funext i; simp [blowupXRest, consVec, pow4]; ring
-
-theorem disc0 (n : Nat) (hn : 2 ≤ n) (w0 : Nat)
-    (M m S : Nat) (hm1 : 1 ≤ m) (hs : (n + 1) * m ≤ S) (a1 : M ≤ 2 * w0) (a2 : M ≤ 4 * m)
-    (a3 : M = 2 * w0 ∨ M = 4 * m) :
-    (n : Int) - 2 ≤ (w0 + S : Int) - 1 - (M : Int) := by
-  have h4 : n + m ≤ n * m + 1 := by nlinarith
-  rw [Nat.add_mul] at hs
-  rcases a3 with a3 | a3 <;> omega
-
-theorem disc (n : Nat) (hn : 2 ≤ n) (w0 : Nat) (w : Fin (n + 1) → Nat)
+lemma weightBounds (n : Nat) (w : Fin (n + 1) → Nat)
     (hw : ∀ i, 1 ≤ w i) :
+    1 ≤ vecMinNat n w ∧ (n + 1) * vecMinNat n w ≤ vecSumNat (n + 1) w := by
+  induction n with
+  | zero =>
+    simpa [vecMinNat, vecSumNat] using hw 0
+  | succ n ih =>
+    let tail (i : Fin (n + 1)) := w ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
+    obtain ⟨hpos, hsum⟩ := ih tail (fun i => hw _)
+    change 1 ≤ min (w 0) (vecMinNat n tail) ∧
+      (n + 1 + 1) * min (w 0) (vecMinNat n tail) ≤ w 0 + vecSumNat (n + 1) tail
+    constructor
+    · exact le_min (hw 0) hpos
+    · rw [Nat.add_mul, Nat.one_mul, Nat.add_comm (_ * _)]
+      exact Nat.add_le_add (min_le_left _ _)
+        ((Nat.mul_le_mul_left (n + 1) (min_le_right _ _)).trans hsum)
+
+lemma discrepancyBound (n : Nat) (hn : 2 ≤ n) (w0 : Nat)
+    (w : Fin (n + 1) → Nat) (hw : ∀ i, 1 ≤ w i) :
     (n : Int) - 2 ≤ weightedDiscrepancy n w0 w := by
+  obtain ⟨hm, hs⟩ := weightBounds n w hw
+  let m := vecMinNat n w
+  change 1 ≤ m at hm
+  change (n + 1) * m ≤ vecSumNat (n + 1) w at hs
+  have he : n + 1 = 3 + (n - 2) := by omega
+  have hr := Nat.mul_le_mul_left (n - 2) hm
+  rw [Nat.mul_one] at hr
+  conv at hs => lhs; rw [he, Nat.add_mul]
+  have hl := min_le_left (2 * w0) (4 * m)
+  have hh := min_le_right (2 * w0) (4 * m)
   unfold weightedDiscrepancy hypersurfaceWeightMult
-  exact disc0 n hn w0 _ _ _ (le_vecMin n w 1 hw) (vsumNat_ge (n+1) w _ (vecMin_le n w))
-    (min_le_left _ _) (min_le_right _ _) (min_choice _ _)
+  change (n : Int) - 2 ≤ (w0 : Int) + (vecSumNat (n + 1) w : Int) -
+    1 - (min (2 * w0) (4 * m) : Nat)
+  omega
 
-end OMA.H476122
+lemma sumOnes (n : Nat) : vecSumNat n (fun _ => 1) = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [vecSumNat, ih, Nat.add_comm]
 
-open OMA.S_mo_476122 OMA.H476122 in
+lemma minOnes (n : Nat) : vecMinNat n (fun _ => 1) = 1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [vecMinNat, ih]
+
+lemma discrepancyOnes (n : Nat) :
+    weightedDiscrepancy n 2 (fun _ => 1) = (n : Int) - 2 := by
+  simp [weightedDiscrepancy, hypersurfaceWeightMult, sumOnes, minOnes]
+  omega
+
+lemma sumFourthZero (n : Nat) : vecSumInt n (fun _ => 0) = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [vecSumInt, ih]
+
+lemma sumFourthScale (n : Nat) (y : Int) (v : Fin n → Int) :
+    vecSumInt n (fun i => pow4 (v i * y)) =
+      pow4 y * vecSumInt n (fun i => pow4 (v i)) := by
+  induction n with
+  | zero => simp [vecSumInt]
+  | succ n ih =>
+    simp only [vecSumInt, ih]
+    unfold pow4
+    ring
+
+lemma fourthDerivativeZero (a : Int) (h : 4 * pow3 a = 0) : a = 0 := by
+  simpa [pow3, mul_eq_zero] using h
+
+end OMA.P_mo_476122
+
+open OMA.P_mo_476122
+
 theorem OMA.solution : type_of% @OMA.S_mo_476122.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, discrepancyOnes 2, ?_, discrepancyOnes, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro w0 w _ hw
-    have := disc 2 le_rfl w0 w hw
-    simpa using this
-  · unfold weightedDiscrepancy hypersurfaceWeightMult
-    rw [sum_one, min_one]; rfl
+    exact discrepancyBound 2 (by decide) w0 w hw
   · intro n hn w0 w _ hw
-    have := disc n (by omega) w0 w hw
+    have h := discrepancyBound n (by omega) w0 w hw
     omega
-  · intro n
-    unfold weightedDiscrepancy hypersurfaceWeightMult
-    rw [sum_one, min_one]; push_cast; omega
   · intro n x0 x
     constructor
-    · rintro ⟨hf, hd, hi⟩
-      refine ⟨by unfold df0 at hd; omega, fun i => ?_⟩
-      have := hi i
-      simpa [dfi, pow3] using this
-    · rintro ⟨h0, hx⟩
-      refine ⟨?_, by simp [df0, h0], fun i => by simp [dfi, pow3, hx]⟩
-      unfold fEval
-      rw [vsum_zero n _ (fun i => by simp [pow4, hx])]; simp [h0]
+    · rintro ⟨_, h0, hi⟩
+      exact ⟨by unfold df0 at h0; omega, fun i => fourthDerivativeZero _ (hi i)⟩
+    · rintro ⟨rfl, hx⟩
+      simp [fEval, df0, dfi, pow3, pow4, hx, sumFourthZero]
   · intro m y0 y1 yRest
-    unfold fEval gEval
-    rw [blow_sum]
-    unfold pow4; ring
+    have h : vecSumInt (m + 1) (fun i => pow4 (blowupXRest y1 yRest i)) =
+        pow4 y1 + vecSumInt m (fun i => pow4 (yRest i * y1)) := by
+      simp [vecSumInt, blowupXRest, consVec]
+    rw [fEval, h, sumFourthScale]
+    unfold gEval pow4
+    ring
   · intro m yRest
     simp [gEval, dg0, dg1, dgRest]
   · intro c q r h
-    have := congrFun (congrFun h 1) 0
-    simp [Series2.add, Series2.mul, Series2.y0, Series2.y1, Series2.blowupEq,
-      Series2.const, sumFin] at this
+    have he := congrArg (fun s : Series2 => s 1 0) h
+    norm_num [Series2.y0, Series2.y1, Series2.add, Series2.mul,
+      Series2.blowupEq, Series2.const, sumFin] at he
   · intro m t y1 yRest
-    unfold gEval gNormEval; ring
+    unfold gEval gNormEval
+    ring
   · intro m t y1 yRest
-    refine ⟨⟨t * y1, rfl⟩, fun i => ?_⟩
+    refine ⟨⟨t * y1, rfl⟩, ?_⟩
+    intro i
     unfold blowupXRest consVec
-    split_ifs
-    · exact ⟨1, by ring⟩
+    split
+    · exact ⟨1, by simp⟩
     · exact ⟨_, rfl⟩
   · intro m t yRest
-    rintro ⟨h1, h2, _⟩
-    unfold gNormEval at h1
-    unfold dgNormT at h2
-    have ht : t = 0 := by omega
-    subst ht
-    have := vsum_nonneg m _ (fun j => pow4_nonneg (yRest j))
-    omega
+    rintro ⟨he, ht, hr⟩
+    have ht' : t = 0 := by unfold dgNormT at ht; omega
+    have hr' : ∀ j, yRest j = 0 := fun j => fourthDerivativeZero _ (hr j)
+    simp [gNormEval, ht', hr', pow4, sumFourthZero] at he
