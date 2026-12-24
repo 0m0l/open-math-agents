@@ -16,7 +16,7 @@ private noncomputable def P (e : ℕ) :=
 
 private lemma memP {e x : ℕ} : x ∈ P e ↔
     (2 ≤ x ∧ x < 503284375) ∧ ∃ a : ℕ, a^e = x := by
-  simp only [P, mem_filter, mem_Ico]
+  simp only [P, Finset.mem_filter, Finset.mem_Ico]
 
 private lemma base_ge {a e : ℕ} (h : 2 ≤ a^e) : 2 ≤ a := by
   by_contra! h'
@@ -175,6 +175,7 @@ private lemma count23 : (P 2 ∪ P 3 ∪ P 5 ∪ P 7 ∪ P 11 ∪ P 13 ∪ P 17 
     simp only [large (by decide : 29 ≤ 2*23), large (by decide : 29 ≤ 3*23), large (by decide : 29 ≤ 5*23), large (by decide : 29 ≤ 7*23), large (by decide : 29 ≤ 11*23), large (by decide : 29 ≤ 13*23), large (by decide : 29 ≤ 17*23), large (by decide : 29 ≤ 19*23), union_empty, card_empty]
   exact piece (b:=2) _ (count19) hh (by decide) (by decide) (by decide)
 
+set_option maxHeartbeats 800000 in
 private lemma in_u {x : ℕ} : x ∈ U ↔ 2 ≤ x ∧ x < 503284375 ∧ IsPerfectPower x := by
   constructor
   · have one {e : ℕ} (h : x ∈ P e) (he : 2 ≤ e) :
@@ -202,9 +203,18 @@ private lemma in_u {x : ℕ} : x ∈ U ↔ 2 ≤ x ∧ x < 503284375 ∧ IsPerfe
     have cases : p=2 ∨ p=3 ∨ p=5 ∨ p=7 ∨ p=11 ∨ p=13 ∨ p=17 ∨ p=19 ∨ p=23 :=
       possible ⟨p,hq⟩ hp
     simp only [U, mem_union]
-    rcases cases with h|h|h|h|h|h|h|h|h <;> rw [h] at hm <;> tauto
+    rcases cases with h|h|h|h|h|h|h|h|h <;> rw [h] at hm
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (hm))))))))
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hm)))))))
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hm))))))
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hm)))))
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hm))))
+    · exact Or.inl (Or.inl (Or.inl (Or.inr hm)))
+    · exact Or.inl (Or.inl (Or.inr hm))
+    · exact Or.inl (Or.inr hm)
+    · exact Or.inr hm
 
-private lemma rank : Nat.count IsPerfectPower 503284375 = 23268 := by
+private lemma powerRank : Nat.count IsPerfectPower 503284375 = 23268 := by
   rw [Nat.count_eq_card_filter_range]
   have h : (range 503284375).filter IsPerfectPower = insert 1 U := by
     ext x
@@ -223,6 +233,7 @@ private lemma rank : Nat.count IsPerfectPower 503284375 = 23268 := by
 
 -- Only a lower bound for the predecessor is needed. The square 22434²
 -- lies below the next term, hence is no greater than the predecessor.
+set_option maxHeartbeats 800000 in
 private lemma gap (q : ℕ) (l : 503284356 < q) (u : q < 503284375) : ¬ q.Prime := by
   have check : ∀ i : Fin 18, ∃ d : Fin 16520, 2 ≤ d.val ∧ d.val ∣ 503284357 + i.val := by
     intro i
@@ -254,10 +265,11 @@ end PowerGap
 
 open OMA.S_oeis_a274605 PowerGap
 open scoped Classical
+set_option maxHeartbeats 800000 in
 theorem OMA.solution : OMA.R_oeis_a274605_R2.H1 := by
   have top : pp (23268+1) = 503284375 := by
     change Nat.nth IsPerfectPower 23268 = 503284375
-    rw [← rank]
+    rw [← PowerGap.powerRank]
     exact Nat.nth_count ⟨by decide,55,5,by decide,by decide⟩
   have low : 503284356 ≤ pp 23268 :=
     Nat.le_nth_of_lt_nth_succ (p := IsPerfectPower) (k := 23267)
@@ -265,4 +277,4 @@ theorem OMA.solution : OMA.R_oeis_a274605_R2.H1 := by
       ⟨by decide,22434,2,le_rfl,by decide⟩
   rintro ⟨q,hq,l,u⟩
   rw [top] at u
-  exact gap q (low.trans_lt l) u hq
+  exact PowerGap.gap q (low.trans_lt l) u hq
