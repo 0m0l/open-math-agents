@@ -1,1574 +1,1065 @@
 import OMAStatements.S_gillibert_cyclic_sandpile
 
-/-!
-Cyclic sandpile conjecture (Gillibert).
-Credit: @Hiphex
+-- Credit: @yxchen-leo
+-- Luc Gillibert, The Cyclic Sandpile Conjecture. Statement by @cenyejinxi.
+-- https://github.com/Gillibert/ConjecturesGillibert/blob/ddd759dae9f9b0e5099379d0f908c3173588f404/cyclic_sandpile_conjecture.tex
+-- For faithfulness in the 3-edge-connected case compare Estelyi, Karabas,
+-- Mednykh and Nedela, arXiv:2206.01469. The argument below proves all steps.
+-- The converse for a connected graph with at most one cycle is classical.
+-- We obtain it directly by cutting a tree, with no symmetry assumption.
 
-The main idea is to recover symmetry from the critical group using degree-two
-rigidity. An integer principal divisor whose positive mass is at most two is
-zero on a graph with all nontrivial edge cuts of size at least three. This
-forces graph automorphisms to commute if the critical group is cyclic. A
-transitive abelian automorphism group then yields a square-zero Laplacian in
-characteristic two; the non-vertex-transitive edge-transitive case instead
-has twin neighbors. The remaining degree-two bipartite case uses an
-incidence-rank bound. Cyclicity bounds the nullity of every characteristic-p
-Laplacian by two. The reverse implication is by spanning-tree bridge cuts.
--/
+noncomputable section
+open SimpleGraph Finset
+open scoped Classical
+open OMA.S_gillibert_cyclic_sandpile
 
-/-! Cut identities -/
-open scoped BigOperators
-open Matrix
 namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-noncomputable def crossing (S T : Finset V) : ℕ :=
-  ∑ u ∈ S, ∑ v ∈ T, if G.Adj u v then 1 else 0
+variable {V : Type} {G : SimpleGraph V} {u v w x y z : V}
 
-noncomputable def boundary (S : Finset V) : ℕ := crossing G S (Finset.univ \ S)
-
-lemma lap_apply {R : Type*} [NonAssocRing R] (f : V → R) (u : V) :
-    (G.lapMatrix R *ᵥ f) u = ∑ v : V, if G.Adj u v then f u - f v else 0 := by
-  rw [G.lapMatrix_mulVec_apply, G.degree_eq_sum_if_adj (R := R), Finset.sum_mul]
-  rw [SimpleGraph.neighborFinset_eq_filter, Finset.sum_filter, ← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
-  intro v hv
-  split <;> simp_all
-
-lemma sum_internal {R : Type*} [NonAssocRing R] (f : V → R) (S : Finset V) :
-    (∑ u ∈ S, ∑ v ∈ S, if G.Adj u v then f u - f v else 0) = 0 := by
-  let s : R := ∑ u ∈ S, ∑ v ∈ S, if G.Adj u v then f u else 0
-  have h : (∑ u ∈ S, ∑ v ∈ S, if G.Adj u v then f v else 0) = s := by
-    unfold s
-    rw [Finset.sum_comm]
-    congr 1
-    funext u
-    apply Finset.sum_congr rfl
-    intro v hv
-    simp [G.adj_comm v u]
-  have h' (u v : V) : (if G.Adj u v then f u - f v else 0) =
-      (if G.Adj u v then f u else 0) - (if G.Adj u v then f v else 0) := by split <;> simp_all
-  simp_rw [h', Finset.sum_sub_distrib]
-  change s - _ = 0
-  rw [h, sub_self]
-
-lemma sum_cut {R : Type*} [NonAssocRing R] (f : V → R) (S : Finset V) :
-    (∑ u ∈ S, (G.lapMatrix R *ᵥ f) u) =
-      ∑ u ∈ S, ∑ v ∈ Finset.univ \ S, if G.Adj u v then f u - f v else 0 := by
-  simp_rw [lap_apply G]
-  have h (u : V) : (∑ v : V, if G.Adj u v then f u - f v else 0) =
-      (∑ v ∈ S, if G.Adj u v then f u - f v else 0) +
-      (∑ v ∈ Finset.univ \ S, if G.Adj u v then f u - f v else 0) := by
-    rw [← Finset.sum_union (Finset.disjoint_left.mpr (fun x hx hy => (Finset.mem_sdiff.mp hy).2 hx) : Disjoint S (Finset.univ \ S)), Finset.union_sdiff_of_subset (Finset.subset_univ S)]
-  simp_rw [h, Finset.sum_add_distrib, sum_internal G, zero_add]
-
-lemma sum_lap_zero {R : Type*} [NonAssocRing R] (f : V → R) :
-    (∑ u, (G.lapMatrix R *ᵥ f) u) = 0 := by
-  rw [sum_cut G f Finset.univ]
-  simp
-
-lemma boundary_le_sum_lap (f : V → ℤ) (S : Finset V)
-    (h : ∀ u ∈ S, ∀ v ∉ S, f v < f u) :
-    (boundary G S : ℤ) ≤ ∑ u ∈ S, (G.lapMatrix ℤ *ᵥ f) u := by
-  rw [sum_cut G]
-  unfold boundary crossing
-  push_cast
-  apply Finset.sum_le_sum
-  intro u hu
-  apply Finset.sum_le_sum
-  intro v hv
-  by_cases hadj : G.Adj u v
-  · simp [hadj]
-    have := h u hu v (Finset.mem_sdiff.mp hv).2
-    omega
-  · simp [hadj]
-
-end Sandpile
-
-
-/-! Submodularity and positive edge cuts -/
-open scoped BigOperators
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-lemma boundary_expand (S : Finset V) : boundary G S =
-    ∑ u : V, ∑ v : V, if u ∈ S ∧ v ∉ S ∧ G.Adj u v then 1 else 0 := by
-  classical
-  unfold boundary crossing
-  calc
-    _ = ∑ u : V, if u ∈ S then (∑ v ∈ Finset.univ \ S, if G.Adj u v then 1 else 0) else 0 := by
-      rw [← Finset.sum_filter]
-      congr 1
-      ext u
-      simp
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro u hu
-      by_cases h : u ∈ S
-      · simp only [h, true_and, if_true]
-        rw [show Finset.univ \ S = Finset.univ.filter (· ∉ S) by ext v; simp, Finset.sum_filter]
-        apply Finset.sum_congr rfl
-        intro v hv
-        by_cases h' : v ∈ S <;> simp [h']
-      · simp [h]
-
-lemma boundary_submod (S T : Finset V) :
-    boundary G (S ∩ T) + boundary G (S ∪ T) ≤ boundary G S + boundary G T := by
-  simp only [boundary_expand G, ← Finset.sum_add_distrib]
-  apply Finset.sum_le_sum
-  intro u hu
-  apply Finset.sum_le_sum
-  intro v hv
-  by_cases a : u ∈ S <;> by_cases b : u ∈ T <;> by_cases c : v ∈ S <;>
-    by_cases d : v ∈ T <;> simp [a,b,c,d]
-
-lemma boundary_complement (S : Finset V) : boundary G (Finset.univ \ S) = boundary G S := by
-  simp only [boundary_expand G, Finset.mem_sdiff, Finset.mem_univ, true_and, not_not]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro u hu
-  apply Finset.sum_congr rfl
-  intro v hv
-  by_cases h : G.Adj u v <;> by_cases hu : u ∈ S <;> by_cases hv : v ∈ S <;> simp [h,hu,hv,G.adj_comm v u]
-
-lemma boundary_iso (S : Finset V) (φ : G ≃g G) :
-    boundary G (S.map φ.toEquiv.toEmbedding) = boundary G S := by
-  classical
-  simp only [boundary_expand G]
-  calc
-    _ = ∑ u : V, ∑ v : V, if φ u ∈ S.map φ.toEquiv.toEmbedding ∧
-        φ v ∉ S.map φ.toEquiv.toEmbedding ∧ G.Adj (φ u) (φ v) then 1 else 0 := by
-      rw [← Equiv.sum_comp φ.toEquiv]
-      congr 1
-      funext u
-      exact (Equiv.sum_comp φ.toEquiv _).symm
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro u hu
-      apply Finset.sum_congr rfl
-      intro v hv
-      have hu' : φ u ∈ S.map φ.toEquiv.toEmbedding ↔ u ∈ S := by
-        constructor
-        · intro h
-          obtain ⟨a, ha, he⟩ := Finset.mem_map.mp h
-          exact (φ.toEquiv.injective he) ▸ ha
-        · intro h
-          exact Finset.mem_map.mpr ⟨_, h, rfl⟩
-      have hv' : φ v ∈ S.map φ.toEquiv.toEmbedding ↔ v ∈ S := by
-        constructor
-        · intro h
-          obtain ⟨a, ha, he⟩ := Finset.mem_map.mp h
-          exact (φ.toEquiv.injective he) ▸ ha
-        · intro h
-          exact Finset.mem_map.mpr ⟨_, h, rfl⟩
-      simp only [hu', hv', φ.map_adj_iff]
-
-lemma boundary_pos (hG : G.Connected) (S : Finset V) (hS : S.Nonempty)
-    (hT : S ≠ Finset.univ) : 0 < boundary G S := by
-  by_contra! hh
-  have hz : boundary G S = 0 := by omega
-  have hadj (u v : V) (h : G.Adj u v) : u ∈ S ↔ v ∈ S := by
-    have h' (a b : V) (hab : G.Adj a b) (ha : a ∈ S) (hb : b ∉ S) : False := by
-      have h1 : (if a ∈ S ∧ b ∉ S ∧ G.Adj a b then 1 else 0 : ℕ) ≤ boundary G S := by
-        rw [boundary_expand G]
-        exact le_trans (Finset.single_le_sum (f := fun v => if a ∈ S ∧ v ∉ S ∧ G.Adj a v then 1 else 0) (fun _ _ => Nat.zero_le _) (Finset.mem_univ b))
-          (Finset.single_le_sum (f := fun u => ∑ v : V, if u ∈ S ∧ v ∉ S ∧ G.Adj u v then 1 else 0) (fun _ _ => Nat.zero_le _) (Finset.mem_univ a))
-      simp [ha,hb,hab,hz] at h1
-    exact ⟨fun hu => by by_contra hv; exact h' u v h hu hv,
-      fun hv => by by_contra hu; exact h' v u h.symm hv hu⟩
-  obtain ⟨u, hu⟩ := hS
-  have hr (v : V) : v ∈ S := by
-    obtain ⟨p⟩ := hG u v
-    induction p with
-    | nil => exact hu
-    | cons h p ih => exact ih ((hadj _ _ h).mp hu)
-  exact hT (Finset.eq_univ_of_forall hr)
-
-end Sandpile
-
-
-/-! Rational Laplacian rank -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-noncomputable def delta {R : Type*} [Zero R] [One R] (v : V) : V → R := fun w => if w = v then 1 else 0
-
-lemma sum_delta {R : Type*} [AddCommMonoid R] [One R] (v : V) : ∑ w : V, delta (R := R) v w = 1 := by
-  simp [delta]
-
-noncomputable def sumLinear (R : Type*) [Semiring R] : (V → R) →ₗ[R] R :=
-  ∑ v : V, LinearMap.proj v
-
-@[simp] lemma sumLinear_apply {R : Type*} [Semiring R] (f : V → R) : sumLinear R f = ∑ v, f v := by
-  simp [sumLinear, LinearMap.sum_apply]
-
-noncomputable def constLinear (R : Type*) [Semiring R] : R →ₗ[R] (V → R) where
-  toFun r := fun _ => r
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-lemma ker_lap_rational (hG : G.Connected) (r : V) :
-    LinearMap.ker ((G.lapMatrix ℚ).mulVecLin) = LinearMap.range (constLinear (V := V) ℚ) := by
-  ext f
-  rw [LinearMap.mem_ker, LinearMap.mem_range, Matrix.mulVecLin_apply]
-  constructor
-  · intro hf
-    have hzero : Matrix.toLinearMap₂' ℚ (G.lapMatrix ℚ) f f = 0 := by
-      rw [Matrix.toLinearMap₂'_apply', hf]
-      simp
-    have hclose := (G.lapMatrix_toLinearMap₂'_apply'_eq_zero_iff_forall_adj ℚ f).mp hzero
-    refine ⟨f r, ?_⟩
-    funext v
-    change f r = f v
-    obtain ⟨p⟩ := hG r v
-    induction p with
-    | nil => rfl
-    | cons h p ih => exact (hclose _ _ h).trans ih
-  · rintro ⟨c,rfl⟩
-    ext v
-    simp [lap_apply G, constLinear]
-
-lemma rational_solve (hG : G.Connected) (r : V) (D : V → ℚ) (hD : ∑ v, D v = 0) :
-    ∃ f : V → ℚ, G.lapMatrix ℚ *ᵥ f = D := by
-  let L := (G.lapMatrix ℚ).mulVecLin
-  let S := sumLinear (V := V) ℚ
-  have hker : Module.finrank ℚ L.ker = 1 := by
-    change Module.finrank ℚ (LinearMap.ker ((G.lapMatrix ℚ).mulVecLin)) = 1
-    rw [ker_lap_rational G hG r, LinearMap.finrank_range_of_inj]
-    · simp
-    · intro x y h
-      exact congrFun h r
-  have hsurj : Function.Surjective S := by
-    intro c
-    use c • delta (R := ℚ) r
-    simp [S, sumLinear_apply, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, sum_delta]
-  have hSrange : Module.finrank ℚ S.range = 1 := by
-    rw [LinearMap.range_eq_top.mpr hsurj]
-    simp
-  have hsub : L.range ≤ S.ker := by
-    rintro _ ⟨f,rfl⟩
-    simp [L, S, sum_lap_zero G]
-  have hL := L.finrank_range_add_finrank_ker
-  have hS := S.finrank_range_add_finrank_ker
-  rw [hker] at hL
-  rw [hSrange] at hS
-  have heq := Submodule.eq_of_le_of_finrank_le hsub (by omega : Module.finrank ℚ S.ker ≤ Module.finrank ℚ L.range)
-  have hmem : D ∈ L.range := by rw [heq, LinearMap.mem_ker]; simpa [S] using hD
-  exact hmem
-
-end Sandpile
-
-
-/-! Integer solutions by clearing denominators -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-lemma clear_den (f : V → ℚ) : ∃ (n : ℕ) (g : V → ℤ), 0 < n ∧
-    ∀ v, (g v : ℚ) = (n : ℚ) * f v := by
-  classical
-  let n : ℕ := ∏ v, (f v).den
-  let g : V → ℤ := fun v => (f v).num * (∏ w ∈ Finset.univ.erase v, (f w).den : ℕ)
-  refine ⟨n, g, ?_, ?_⟩
-  · exact Finset.prod_pos fun v _ => (f v).den_pos
-  · intro v
-    have he : n = (f v).den * ∏ w ∈ Finset.univ.erase v, (f w).den := (Finset.mul_prod_erase _ _ (Finset.mem_univ v)).symm
-    rw [he]
-    dsimp [g]
-    push_cast
-    have hn : ((f v).den : ℚ) ≠ 0 := by exact_mod_cast (f v).den_ne_zero
-    have hm : ((f v).den : ℚ) * f v = (f v).num := by
-      calc
-        _ = ((f v).den : ℚ) * ((f v).num / (f v).den) := congrArg _ (f v).num_div_den.symm
-        _ = _ := by field_simp
-    rw [mul_assoc, mul_comm (∏ w ∈ Finset.univ.erase v, ((f w).den : ℚ)) (f v), ← mul_assoc, hm]
-
-
-lemma integral_solve (hG : G.Connected) (r : V) (D : V → ℤ) (hD : ∑ v, D v = 0) :
-    ∃ (n : ℕ) (g : V → ℤ), 0 < n ∧ G.lapMatrix ℤ *ᵥ g = n • D := by
-  have hD' : ∑ v, (D v : ℚ) = 0 := by exact_mod_cast hD
-  obtain ⟨f,hf⟩ := rational_solve G hG r (fun v => (D v : ℚ)) hD'
-  obtain ⟨n,g,hn,hg⟩ := clear_den f
-  refine ⟨n,g,hn,?_⟩
-  funext u
-  rw [lap_apply G]
-  have hfu := congrFun hf u
-  rw [lap_apply G] at hfu
-  apply Int.cast_injective (α := ℚ)
-  simp only [Pi.smul_apply, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast]
-  have hh (v : V) : ((if G.Adj u v then g u - g v else 0 : ℤ) : ℚ) =
-      (n : ℚ) * (if G.Adj u v then f u - f v else 0) := by
-    split <;> simp_all [hg, mul_sub]
-  -- cast commutes with the cut expression
-  simp only [Int.cast_sum, hh, ← Finset.mul_sum, hfu]
-
-end Sandpile
-
-
-/-! Critical group and degree-two rigidity -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-abbrev L := (G.lapMatrix ℤ).mulVecLin
-abbrev Q := (V → ℤ) ⧸ LinearMap.range (L G)
-abbrev K := AddCommGroup.torsion (Q G)
-
-noncomputable def q : (V → ℤ) →ₗ[ℤ] Q G := (LinearMap.range (L G)).mkQ
-
-lemma q_lap (f : V → ℤ) : q G (G.lapMatrix ℤ *ᵥ f) = 0 := by
-  change Submodule.Quotient.mk ((L G) f) = 0
-  exact (Submodule.Quotient.mk_eq_zero _).mpr ⟨f,rfl⟩
-
-lemma q_torsion (hG : G.Connected) (r : V) (D : V → ℤ) (hD : ∑ v, D v = 0) :
-    q G D ∈ K G := by
-  rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero]
-  obtain ⟨n,g,hn,hg⟩ := integral_solve G hG r D hD
-  refine ⟨n,hn,?_⟩
-  rw [← map_nsmul, ← hg]
-  exact q_lap G g
-
-noncomputable def degreeQ : Q G →ₗ[ℤ] ℤ :=
-  (LinearMap.range (L G)).liftQ (sumLinear ℤ) (by
-    rintro _ ⟨f,rfl⟩
-    simp [sum_lap_zero G])
-
-@[simp] lemma degreeQ_q (D : V → ℤ) : degreeQ G (q G D) = ∑ v, D v := by
-  simp [degreeQ,q]
-
-lemma torsion_degreeQ_zero (x : K G) : degreeQ G x = 0 := by
-  obtain ⟨n, hn, hz⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp ((AddCommGroup.mem_torsion _).mp x.property)
-  have h := congrArg (degreeQ G) hz
-  simp only [map_nsmul, map_zero, nsmul_eq_mul] at h
-  exact (mul_eq_zero.mp h).resolve_left (by exact_mod_cast hn.ne')
-
-noncomputable def diff (hG : G.Connected) (u v : V) : K G :=
-  ⟨q G (delta u - delta v), q_torsion G hG u _ (by simp [Finset.sum_sub_distrib, sum_delta])⟩
-
-@[simp] lemma diff_val (hG : G.Connected) (u v : V) : (diff G hG u v : Q G) = q G (delta u - delta v) := rfl
-
-lemma small_effective_rigid (hcut : ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ → 3 ≤ boundary G S)
-    (a b c d : V) (he : q G (delta a + delta b - (delta c + delta d)) = 0) :
-    (delta (R := ℤ) a + delta b) = delta c + delta d := by
-  have hmem : delta a + delta b - (delta c + delta d) ∈ LinearMap.range (L G) :=
-    (Submodule.Quotient.mk_eq_zero _).mp he
-  obtain ⟨f,hf⟩ := hmem
-  have hnon : Nonempty V := ⟨a⟩
-  obtain ⟨w,hw,hmax⟩ := Finset.exists_max_image (Finset.univ : Finset V) f Finset.univ_nonempty
-  let S := Finset.univ.filter fun v => f v = f w
-  have hS : S.Nonempty := ⟨w,by simp [S]⟩
-  by_cases hfull : S = Finset.univ
-  · have hc (v : V) : f v = f w := by simpa [S] using (hfull ▸ Finset.mem_univ v : v ∈ S)
-    have hz : (L G) f = 0 := by
-      funext v
-      simp [lap_apply G, hc]
-    exact sub_eq_zero.mp (hf ▸ hz)
-  · have hlt (u : V) (hu : u ∈ S) (v : V) (hv : v ∉ S) : f v < f u := by
-      have hu' : f u = f w := by simpa [S] using hu
-      have hv' : f v ≠ f w := by simpa [S] using hv
-      exact hu' ▸ lt_of_le_of_ne (hmax v (Finset.mem_univ _)) hv'
-    have hlow := boundary_le_sum_lap G f S hlt
-    have hh : (∑ u ∈ S, (G.lapMatrix ℤ *ᵥ f) u) = ∑ u ∈ S, (delta a + delta b - (delta c + delta d) : V → ℤ) u := by rw [← hf]; rfl
-    rw [hh] at hlow
-    have hupper : (∑ u ∈ S, (delta a + delta b - (delta c + delta d) : V → ℤ) u) ≤ 2 := by
-      simp only [Pi.sub_apply, Pi.add_apply, Finset.sum_sub_distrib, Finset.sum_add_distrib, delta, Finset.sum_ite_eq']
-      split <;> split <;> split <;> split <;> omega
-    have := hcut S hS hfull
-    omega
-
-end Sandpile
-
-
-/-! Symmetric graphs have large cuts -/
-open scoped BigOperators
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-lemma boundary_rows (S : Finset V) : boundary G S =
-    ∑ u ∈ S, (G.neighborFinset u \ S).card := by
-  unfold boundary crossing
-  apply Finset.sum_congr rfl
-  intro u hu
-  rw [← Finset.card_filter]
-  congr 1
-  ext v
-  simp [and_comm]
-
-lemma row_lower (S : Finset V) (u : V) (hu : u ∈ S) :
-    G.degree u ≤ (G.neighborFinset u \ S).card + (S.card - 1) := by
-  have hs : G.neighborFinset u ∩ S ⊆ S.erase u := by
-    intro v hv
-    simp only [Finset.mem_inter, SimpleGraph.mem_neighborFinset] at hv
-    exact Finset.mem_erase.mpr ⟨hv.1.ne.symm, hv.2⟩
-  have hcard := Finset.card_le_card hs
-  rw [Finset.card_erase_of_mem hu] at hcard
-  have he := Finset.card_inter_add_card_sdiff (G.neighborFinset u) S
-  rw [← SimpleGraph.card_neighborFinset_eq_degree] at *
-  omega
-
-lemma boundary_ge_degree_if_independent (S : Finset V) (u : V) (hu : u ∈ S)
-    (hi : ∀ x ∈ S, ∀ y ∈ S, ¬ G.Adj x y) : G.degree u ≤ boundary G S := by
-  rw [boundary_rows G]
-  have he : G.neighborFinset u \ S = G.neighborFinset u := by
-    ext v
-    simp only [Finset.mem_sdiff, SimpleGraph.mem_neighborFinset]
-    exact ⟨And.left, fun hv => ⟨hv, fun hvs => hi u hu v hvs hv⟩⟩
-  rw [← SimpleGraph.card_neighborFinset_eq_degree, ← he]
-  exact Finset.single_le_sum (f := fun v => (G.neighborFinset v \ S).card) (fun _ _ => Nat.zero_le _) hu
-
-lemma min_cut_three (hG : G.Connected)
-    (hSym : (∀ u v : V, ∃ φ : G ≃g G, φ u = v) ∨
-      (∀ e ∈ G.edgeSet, ∀ f ∈ G.edgeSet, ∃ φ : G ≃g G, Sym2.map φ e = f))
-    (hd : ∀ u : V, 3 ≤ G.degree u) :
-    ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ → 3 ≤ boundary G S := by
-  classical
-  intro S hS hSp
-  by_contra! hsmall
-  let p : ℕ → Prop := fun n => ∃ T : Finset V, T.Nonempty ∧ T ≠ Finset.univ ∧ boundary G T = n
-  have hex : ∃ n, p n := ⟨_,S,hS,hSp,rfl⟩
-  let lam := Nat.find hex
-  obtain ⟨T,hT,hTp,hTc⟩ := Nat.find_spec hex
-  have hlam : lam ≤ 2 := by have := Nat.find_min' hex (show p (boundary G S) from ⟨S,hS,hSp,rfl⟩); omega
-  let q : ℕ → Prop := fun n => ∃ A : Finset V, A.Nonempty ∧ A ≠ Finset.univ ∧ boundary G A = lam ∧ A.card = n
-  have hq : ∃ n, q n := ⟨_,T,hT,hTp,hTc,rfl⟩
-  obtain ⟨A,hA,hAp,hAc,hAmin⟩ := Nat.find_spec hq
-  have hmincut (B : Finset V) (hB : B.Nonempty) (hBp : B ≠ Finset.univ) : lam ≤ boundary G B := Nat.find_min' hex ⟨B,hB,hBp,rfl⟩
-  have hmincard (B : Finset V) (hB : B.Nonempty) (hBp : B ≠ Finset.univ) (hBc : boundary G B = lam) : A.card ≤ B.card := by
-    rw [hAmin]
-    exact Nat.find_min' hq ⟨B,hB,hBp,hBc,rfl⟩
-  have hAhalf : A.card + A.card ≤ Fintype.card V := by
-    have hB : (Finset.univ \ A).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
-      intro hh
-      apply hAp
-      refine Finset.eq_univ_of_forall fun v => ?_
-      by_contra h
-      have hh' : v ∈ Finset.univ \ A := by simp [h]
-      simpa [hh] using hh'
-    have hBp : Finset.univ \ A ≠ Finset.univ := by
-      obtain ⟨v,hv⟩ := hA
-      intro hh
-      have : v ∈ Finset.univ \ A := hh.symm ▸ Finset.mem_univ v
-      exact (Finset.mem_sdiff.mp this).2 hv
-    have h := hmincard _ hB hBp (by rw [boundary_complement G,hAc])
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ A), Finset.card_univ] at h
-    omega
-  have htranslate (φ : G ≃g G) : A.map φ.toEquiv.toEmbedding = A ∨ Disjoint A (A.map φ.toEquiv.toEmbedding) := by
-    let B := A.map φ.toEquiv.toEmbedding
-    have hBc : boundary G B = lam := by simp [B,boundary_iso G,hAc]
-    have hBcard : B.card = A.card := Finset.card_map _
-    by_cases hdis : Disjoint A B
-    · exact Or.inr hdis
-    · left
-      have hI : (A ∩ B).Nonempty := Finset.not_disjoint_iff_nonempty_inter.mp hdis
-      have hU : (A ∪ B).Nonempty := hA.mono Finset.subset_union_left
-      have hIp : A ∩ B ≠ Finset.univ := by
-        intro h; apply hAp; exact Finset.eq_univ_of_forall fun v => (Finset.mem_inter.mp (h.symm ▸ Finset.mem_univ v)).1
-      have hUp : A ∪ B ≠ Finset.univ := by
-        intro h
-        have he := Finset.card_union_add_card_inter A B
-        rw [h,Finset.card_univ,hBcard] at he
-        have hp := Finset.card_pos.mpr hI
-        omega
-      have hIc := hmincut _ hI hIp
-      have hUc := hmincut _ hU hUp
-      have hsub := boundary_submod G A B
-      rw [hAc,hBc] at hsub
-      have hIe : boundary G (A ∩ B) = lam := by omega
-      have hcard := hmincard _ hI hIp hIe
-      have hAI : A ∩ B = A := Finset.eq_of_subset_of_card_le Finset.inter_subset_left hcard
-      have hAB : A ⊆ B := by intro v hv; exact (Finset.mem_inter.mp (hAI.symm ▸ hv)).2
-      exact (Finset.eq_of_subset_of_card_le hAB (by rw [hBcard])).symm
-  -- Finish the two transitivity cases using the block property.
-  have hpos := boundary_pos G hG A hA hAp
-  rw [hAc] at hpos
-  obtain ⟨u,hu⟩ := hA
-  have hx : ∃ a ∈ A, ∃ b ∉ A, G.Adj a b := by
-    by_contra! h
-    have hz : boundary G A = 0 := by
-      rw [boundary_rows G]
-      apply Finset.sum_eq_zero
-      intro a ha
-      rw [Finset.card_eq_zero]
-      exact Finset.eq_empty_iff_forall_notMem.mpr fun b hb => h a ha b (Finset.mem_sdiff.mp hb).2 ((G.mem_neighborFinset _ _).mp (Finset.mem_sdiff.mp hb).1)
-    omega
-  obtain ⟨a,ha,b,hb,hab⟩ := hx
-  rcases hSym with hVT | hET
-  · have hrow (v : V) (hv : v ∈ A) : 1 ≤ (G.neighborFinset v \ A).card := by
-      obtain ⟨φ,hφ⟩ := hVT a v
-      have hvm : v ∈ A.map φ.toEquiv.toEmbedding := Finset.mem_map.mpr ⟨a,ha,hφ⟩
-      have hmap : A.map φ.toEquiv.toEmbedding = A := by
-        rcases htranslate φ with h | h; exact h
-        exact False.elim (Finset.disjoint_left.mp h hv hvm)
-      have hnot : φ b ∉ A := by
-        intro hh
-        rw [← hmap] at hh
-        obtain ⟨w,hw,he⟩ := Finset.mem_map.mp hh
-        exact hb (φ.toEquiv.injective he ▸ hw)
-      have hAdj : G.Adj v (φ b) := hφ ▸ φ.map_adj_iff.mpr hab
-      exact Finset.card_pos.mpr ⟨φ b, Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).mpr hAdj,hnot⟩⟩
-    have hcard : A.card ≤ lam := by
-      rw [← hAc,boundary_rows G]
-      have hh := Finset.sum_le_sum (s := A) (f := fun _ => 1) hrow
-      simpa using hh
-    have hlow := row_lower G A a ha
-    have hlow' := row_lower G A u hu
-    have hrowa : (G.neighborFinset a \ A).card ≤ lam := by
-      rw [← hAc,boundary_rows G]
-      exact Finset.single_le_sum (f := fun v => (G.neighborFinset v \ A).card) (fun _ _ => Nat.zero_le _) ha
-    by_cases hOne : A.card = 1
-    · have := hd a
-      omega
-    · have hTwo : A.card = 2 := by have := Finset.card_pos.mpr (show A.Nonempty from ⟨u,hu⟩); omega
-      have hrow2 (v : V) (hv : v ∈ A) : 2 ≤ (G.neighborFinset v \ A).card := by
-        have := row_lower G A v hv
-        have := hd v
-        omega
-      have hh := Finset.sum_le_sum (s := A) (f := fun _ => 2) hrow2
-      rw [← boundary_rows G,hAc] at hh
-      simp [hTwo] at hh
-      omega
-
-  · have hi (x : V) (hx : x ∈ A) (y : V) (hy : y ∈ A) : ¬G.Adj x y := by
-      intro hxy
-      obtain ⟨φ,hφ⟩ := hET s(x,y) (by simpa using hxy) s(a,b) (by simpa using hab)
-      have hp : s(φ x,φ y) = s(a,b) := hφ
-      have ha' : a ∈ A.map φ.toEquiv.toEmbedding := by
-        have hh : a = φ x ∨ a = φ y := by
-          have : a ∈ s(φ x,φ y) := hp.symm ▸ (by simp : a ∈ s(a,b))
-          simpa using this
-        rcases hh with h | h
-        · exact Finset.mem_map.mpr ⟨x,hx,h.symm⟩
-        · exact Finset.mem_map.mpr ⟨y,hy,h.symm⟩
-      have hb' : b ∈ A.map φ.toEquiv.toEmbedding := by
-        have hh : b = φ x ∨ b = φ y := by
-          have : b ∈ s(φ x,φ y) := hp.symm ▸ (by simp : b ∈ s(a,b))
-          simpa using this
-        rcases hh with h | h
-        · exact Finset.mem_map.mpr ⟨x,hx,h.symm⟩
-        · exact Finset.mem_map.mpr ⟨y,hy,h.symm⟩
-      rcases htranslate φ with he | he
-      · exact hb (he ▸ hb')
-      · exact Finset.disjoint_left.mp he ha ha'
-    have := boundary_ge_degree_if_independent G A a ha hi
-    have := hd a
-    omega
-
-end Sandpile
-
-
-/-! Automorphisms on the critical group -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-noncomputable def permLinear (R : Type*) [Semiring R] (φ : G ≃g G) : (V → R) →ₗ[R] (V → R) where
-  toFun f := fun v => f (φ.symm v)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp] lemma perm_apply {R : Type*} [Semiring R] (φ : G ≃g G) (f : V → R) (v : V) :
-    permLinear G R φ f v = f (φ.symm v) := rfl
-
-lemma perm_delta {R : Type*} [Semiring R] (φ : G ≃g G) (v : V) :
-    permLinear G R φ (delta v) = delta (φ v) := by
-  funext w
-  simp only [perm_apply,delta]
-  have he : φ.symm w = v ↔ w = φ v := by
-    change φ.toEquiv.symm w = v ↔ w = φ.toEquiv v
-    exact φ.toEquiv.symm_apply_eq
-  simp only [he]
-
-lemma perm_lap {R : Type*} [CommRing R] (φ : G ≃g G) (f : V → R) :
-    permLinear G R φ (G.lapMatrix R *ᵥ f) = G.lapMatrix R *ᵥ (permLinear G R φ f) := by
-  funext v
-  simp only [perm_apply,lap_apply G]
-  calc
-    _ = ∑ w : V, if G.Adj (φ.symm v) (φ.symm w) then f (φ.symm v) - f (φ.symm w) else 0 := (Equiv.sum_comp φ.toEquiv.symm _).symm
-    _ = _ := by simp only [φ.symm.map_adj_iff]
-
-noncomputable def permQ (φ : G ≃g G) : Q G →ₗ[ℤ] Q G :=
-  (LinearMap.range (L G)).mapQ (LinearMap.range (L G)) (permLinear G ℤ φ) (by
-    rintro _ ⟨f,rfl⟩
-    refine ⟨permLinear G ℤ φ f,?_⟩
-    exact (perm_lap G φ f).symm)
-
-@[simp] lemma permQ_q (φ : G ≃g G) (D : V → ℤ) :
-    permQ G φ (q G D) = q G (permLinear G ℤ φ D) := rfl
-
-lemma permQ_preserves (φ : G ≃g G) (x : Q G) (hx : x ∈ K G) : permQ G φ x ∈ K G := by
-  rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero] at hx ⊢
-  obtain ⟨n,hn,hz⟩ := hx
-  exact ⟨n,hn,by rw [← map_nsmul,hz,map_zero]⟩
-
-noncomputable def permK (φ : G ≃g G) : K G →+ K G where
-  toFun x := ⟨permQ G φ x,permQ_preserves G φ x x.property⟩
-  map_zero' := Subtype.ext (map_zero _)
-  map_add' x y := Subtype.ext (map_add _ _ _)
-
-lemma permK_diff (φ : G ≃g G) (hG : G.Connected) (u v : V) :
-    permK G φ (diff G hG u v) = diff G hG (φ u) (φ v) := by
-  apply Subtype.ext
-  change permQ G φ (q G (delta u - delta v)) = q G (delta (φ u) - delta (φ v))
-  rw [permQ_q, map_sub, perm_delta, perm_delta]
-
-lemma cyclic_commute (h : IsAddCyclic (K G)) (φ ψ : G ≃g G) (x : K G) :
-    permK G φ (permK G ψ x) = permK G ψ (permK G φ x) := by
-  obtain ⟨g,hg⟩ := h.exists_zsmul_surjective
-  obtain ⟨m, rfl⟩ := hg x
-  obtain ⟨a,ha⟩ := hg (permK G φ g)
-  obtain ⟨b,hb⟩ := hg (permK G ψ g)
-  change a • g = permK G φ g at ha
-  change b • g = permK G ψ g at hb
-  simp only [map_zsmul, ← ha, ← hb, smul_smul]
-  congr 1
-  ring
-
-lemma iso_commute (hG : G.Connected) (hcut : ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ → 3 ≤ boundary G S)
-    (h : IsAddCyclic (K G)) (φ ψ : G ≃g G) (u : V) : φ (ψ u) = ψ (φ u) := by
-  by_contra hne
-  let v := ψ.symm (φ.symm (ψ (φ u)))
-  have hv : φ (ψ v) = ψ (φ u) := by
-    change φ.toEquiv (ψ.toEquiv (ψ.toEquiv.symm (φ.toEquiv.symm _))) = _
-    simp
-  have huv : u ≠ v := by intro e; exact hne (e ▸ hv)
-  have hEq := cyclic_commute G h φ ψ (diff G hG u v)
-  simp only [permK_diff] at hEq
-  have hh := congrArg Subtype.val hEq
-  simp only [diff_val, map_sub] at hh
-  have hq : q G (delta (φ (ψ u)) + delta (ψ (φ v)) - (delta (ψ (φ u)) + delta (φ (ψ v)))) = 0 := by
-    rw [map_sub,map_add,map_add]
-    apply sub_eq_zero.mpr
-    exact sub_eq_sub_iff_add_eq_add.mp hh
-  have hell := small_effective_rigid G hcut _ _ _ _ hq
-  have heval := congrFun hell (φ (ψ u))
-  have hneq₂ : φ (ψ u) ≠ φ (ψ v) := fun h' => huv (ψ.toEquiv.injective (φ.toEquiv.injective h'))
-  simp [delta,hne,hneq₂] at heval
-  split at heval <;> omega
-
-end Sandpile
-
-
-/-! Harmonic nullity bound -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-variable {F : Type*} [Field F]
-
-noncomputable def evalInt (f : V → F) : (V → ℤ) →ₗ[ℤ] F where
-  toFun D := ∑ v, (D v : F) * f v
-  map_add' D E := by simp [add_mul, Finset.sum_add_distrib]
-  map_smul' c D := by
-    simp [Int.cast_mul, zsmul_eq_mul, mul_assoc, Finset.mul_sum]
-
-lemma evalInt_lap (f : V → F) (hf : G.lapMatrix F *ᵥ f = 0) (D : V → ℤ) :
-    evalInt f (G.lapMatrix ℤ *ᵥ D) = 0 := by
-  have hc : (fun v => ((G.lapMatrix ℤ *ᵥ D) v : F)) = G.lapMatrix F *ᵥ (fun v => (D v : F)) := by
-    funext v
-    rw [lap_apply G,lap_apply G]
-    push_cast
-    apply Finset.sum_congr rfl
-    intro w hw
-    split <;> simp_all
-  change (fun v => ((G.lapMatrix ℤ *ᵥ D) v : F)) ⬝ᵥ f = 0
-  rw [hc, dotProduct_comm, dotProduct_mulVec, ← (G.isSymm_lapMatrix F).eq, vecMul_transpose, hf]
-  simp
-
-noncomputable def evalQ (f : V → F) (hf : G.lapMatrix F *ᵥ f = 0) : Q G →ₗ[ℤ] F :=
-  (LinearMap.range (L G)).liftQ (evalInt f) (by
-    rintro _ ⟨g,rfl⟩
-    exact evalInt_lap G f hf g)
-
-@[simp] lemma evalQ_q (f : V → F) (hf : G.lapMatrix F *ᵥ f = 0) (D : V → ℤ) :
-    evalQ G f hf (q G D) = ∑ v, (D v : F) * f v := rfl
-
-lemma evalQ_diff (hG : G.Connected) (f : V → F) (hf : G.lapMatrix F *ᵥ f = 0) (u v : V) :
-    evalQ G f hf (diff G hG u v) = f u - f v := by
-  change evalQ G f hf (q G (delta u - delta v)) = _
-  rw [map_sub,map_sub,evalQ_q,evalQ_q]
-  simp [delta, ite_mul]
-
-abbrev Harmonic (F : Type*) [Field F] := ((G.lapMatrix F).mulVecLin).ker
-
-noncomputable def pairEval (r : V) (D : V → ℤ) : Harmonic G F →ₗ[F] F × F :=
-  ((LinearMap.proj r).comp (Harmonic G F).subtype).prod
-    ((∑ v : V, (D v : F) • LinearMap.proj v).comp (Harmonic G F).subtype)
-
-lemma pairEval_apply (r : V) (D : V → ℤ) (f : Harmonic G F) :
-    pairEval G r D f = (f.val r, ∑ v, (D v : F) * f.val v) := by
-  simp [pairEval,LinearMap.sum_apply]
-
-lemma harmonic_rank_le_two (hG : G.Connected) (r : V) (hcyc : IsAddCyclic (K G)) :
-    Module.finrank F (Harmonic G F) ≤ 2 := by
-  obtain ⟨g,hg⟩ := hcyc.exists_zsmul_surjective
-  obtain ⟨D,hD⟩ := Submodule.Quotient.mk_surjective _ (g : Q G)
-  have hD' : q G D = (g : Q G) := hD
-  let P : Harmonic G F →ₗ[F] F × F := pairEval G r D
-  have hker : P.ker = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro f hf
-    have hh := LinearMap.mem_ker.mp hf
-    have h' : (f.val r, ∑ v, (D v : F) * f.val v) = 0 := by simpa [P,pairEval_apply] using hh
-    have hr : f.val r = 0 := congrArg Prod.fst h'
-    have hd : ∑ v, (D v : F) * f.val v = 0 := congrArg Prod.snd h'
-    have hL : G.lapMatrix F *ᵥ f.val = 0 := f.property
-    have hev : evalQ G f.val hL g = 0 := by rw [← hD',evalQ_q]; exact hd
-    apply Subtype.ext
-    funext v
-    obtain ⟨n,hn⟩ := hg (diff G hG v r)
-    have hz : evalQ G f.val hL (diff G hG v r) = 0 := by
-      rw [← hn]
-      change evalQ G f.val hL (n • (g : Q G)) = 0
-      rw [map_zsmul,hev,zsmul_zero]
-    rw [evalQ_diff G hG f.val hL, hr, sub_zero] at hz
-    exact hz
-  have hle := LinearMap.finrank_le_finrank_of_injective (LinearMap.ker_eq_bot.mp hker)
-  simpa using hle
-
-end Sandpile
-
-
-/-! Edge orbit structure -/
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-def orbit (u v : V) : Prop := ∃ φ : G ≃g G, φ u = v
-
-lemma orbit_refl (u : V) : orbit G u u := ⟨SimpleGraph.Iso.refl,rfl⟩
-lemma orbit_symm {u v : V} (h : orbit G u v) : orbit G v u := by
-  obtain ⟨φ,hφ⟩ := h
-  exact ⟨φ.symm, φ.toEquiv.symm_apply_eq.mpr hφ.symm⟩
-lemma orbit_trans {u v w : V} (h : orbit G u v) (h' : orbit G v w) : orbit G u w := by
-  obtain ⟨φ,hφ⟩ := h
-  obtain ⟨ψ,hψ⟩ := h'
-  exact ⟨φ.trans ψ, (congrArg ψ hφ).trans hψ⟩
-
-lemma edge_map_pairs (hET : ∀ e ∈ G.edgeSet, ∀ f ∈ G.edgeSet, ∃ φ : G ≃g G, Sym2.map φ e = f)
-    {u v x y : V} (huv : G.Adj u v) (hxy : G.Adj x y) :
-    ∃ φ : G ≃g G, (φ u = x ∧ φ v = y) ∨ (φ u = y ∧ φ v = x) := by
-  obtain ⟨φ,hφ⟩ := hET s(u,v) (by simpa using huv) s(x,y) (by simpa using hxy)
-  refine ⟨φ,?_⟩
-  change s(φ u,φ v) = s(x,y) at hφ
-  simpa [Sym2.mk_eq_mk_iff] using hφ
-
-lemma et_same_orbit_implies_vt (hG : G.Connected)
-    (hET : ∀ e ∈ G.edgeSet, ∀ f ∈ G.edgeSet, ∃ φ : G ≃g G, Sym2.map φ e = f)
-    {u v : V} (huv : G.Adj u v) (h : orbit G u v) : ∀ x y : V, orbit G x y := by
-  have hEdge (x y : V) (hxy : G.Adj x y) : orbit G x y := by
-    obtain ⟨φ, hφ⟩ := edge_map_pairs G hET huv hxy
-    rcases hφ with ⟨h1,h2⟩ | ⟨h1,h2⟩
-    · exact orbit_trans G (orbit_symm G ⟨φ,h1⟩) (orbit_trans G h ⟨φ,h2⟩)
-    · exact orbit_symm G (orbit_trans G (orbit_symm G ⟨φ,h1⟩) (orbit_trans G h ⟨φ,h2⟩))
-  intro x y
-  obtain ⟨p⟩ := hG x y
+lemma spread {P : V → Prop} (hc : G.Connected)
+    (step : ∀ a b, G.Adj a b → P a → P b) (hx : P u) (x : V) : P x := by
+  obtain ⟨p⟩ := hc u x
   induction p with
-  | nil => exact orbit_refl G _
-  | cons h p ih => exact orbit_trans G (hEdge _ _ h) ih
+  | nil => exact hx
+  | cons h _ ih => exact ih (step _ _ h hx)
 
-lemma et_nonvt_bipartition (hG : G.Connected)
-    (hET : ∀ e ∈ G.edgeSet, ∀ f ∈ G.edgeSet, ∃ φ : G ≃g G, Sym2.map φ e = f)
-    (hnVT : ¬ ∀ x y : V, orbit G x y) {u v : V} (huv : G.Adj u v) :
-    (∀ x : V, orbit G u x ∨ orbit G v x) ∧
-    (∀ x : V, ¬ (orbit G u x ∧ orbit G v x)) ∧
-    (∀ x y : V, G.Adj x y → (orbit G u x ↔ orbit G v y)) := by
-  have hn : ¬ orbit G u v := fun h => hnVT (et_same_orbit_implies_vt G hG hET huv h)
-  have hDis (x : V) : ¬ (orbit G u x ∧ orbit G v x) := fun h => hn (orbit_trans G h.1 (orbit_symm G h.2))
-  have hEdge (x y : V) (h : G.Adj x y) : (orbit G u x ∧ orbit G v y) ∨ (orbit G u y ∧ orbit G v x) := by
-    obtain ⟨φ,hφ⟩ := edge_map_pairs G hET huv h
-    rcases hφ with ⟨h1,h2⟩ | ⟨h1,h2⟩
-    · exact Or.inl ⟨⟨φ,h1⟩,⟨φ,h2⟩⟩
-    · exact Or.inr ⟨⟨φ,h1⟩,⟨φ,h2⟩⟩
-  refine ⟨?_,hDis,?_⟩
-  · intro x
-    obtain ⟨p⟩ := hG x u
-    cases p with
-    | nil => exact Or.inl (orbit_refl G _)
-    | cons h p =>
-      rcases hEdge _ _ h with h' | h'
-      · exact Or.inl h'.1
-      · exact Or.inr h'.2
-  · intro x y h
-    rcases hEdge _ _ h with h' | h'
-    · exact ⟨fun _ => h'.2,fun _ => h'.1⟩
-    · exact ⟨fun hx => False.elim (hDis x ⟨hx,h'.2⟩),fun hy => False.elim (hDis y ⟨h'.1,hy⟩)⟩
+lemma across (hc : G.Connected) {S : Finset V} (hu : u ∈ S) (hv : v ∉ S) :
+    ∃ a ∈ S, ∃ b ∉ S, G.Adj a b := by
+  by_contra! hn
+  exact hv (spread (P := (· ∈ S)) hc (fun a b h ha => by
+    by_contra hb
+    exact hn a ha b hb h) hu v)
 
-lemma et_twin_neighbors (hG : G.Connected)
-    (hET : ∀ e ∈ G.edgeSet, ∀ f ∈ G.edgeSet, ∃ φ : G ≃g G, Sym2.map φ e = f)
-    (hnVT : ¬ ∀ x y : V, orbit G x y)
-    (hc : ∀ φ ψ : G ≃g G,∀ u, φ (ψ u) = ψ (φ u))
-    {u u' v : V} (huv : G.Adj u v) (hu'v : G.Adj u' v) : ∀ x, G.Adj u x ↔ G.Adj u' x := by
-  have hdir (a b c : V) (hac : G.Adj a c) (hbc : G.Adj b c) (x : V) (hax : G.Adj a x) : G.Adj b x := by
-    obtain ⟨φ,hφ⟩ := edge_map_pairs G hET hac hbc
-    have hφ' : φ a = b ∧ φ c = c := by
-      rcases hφ with hh | hh
-      · exact hh
-      · exact False.elim (hnVT (et_same_orbit_implies_vt G hG hET hac ⟨φ,hh.1⟩))
-    obtain ⟨ψ,hψ⟩ := edge_map_pairs G hET hac hax
-    have hψ' : ψ a = a ∧ ψ c = x := by
-      rcases hψ with hh | hh
-      · exact hh
-      · exact False.elim (hnVT (et_same_orbit_implies_vt G hG hET hac (orbit_symm G ⟨ψ,hh.2⟩)))
-    have hfix : φ x = x := by
-      calc
-        _ = φ (ψ c) := congrArg φ hψ'.2.symm
-        _ = ψ (φ c) := hc _ _ _
-        _ = _ := by rw [hφ'.2,hψ'.2]
-    have h := φ.map_adj_iff.mpr hax
-    rwa [hφ'.1,hfix] at h
-  exact fun x => ⟨hdir u u' v huv hu'v x,hdir u' u v hu'v huv x⟩
+lemma sendEdge (h : IsEdgeTransitive G) (hu : G.Adj u v) (hx : G.Adj x y) :
+    ∃ f : G ≃g G, (f u = x ∧ f v = y) ∨ (f u = y ∧ f v = x) := by
+  obtain ⟨f,hf⟩ := h _ (G.mem_edgeSet.mpr hu) _ (G.mem_edgeSet.mpr hx)
+  exact ⟨f, Sym2.eq_iff.mp hf⟩
 
-end Sandpile
+-- A smallest cut of size at most two would give a block for every automorphism.
+section Cuts
 
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
-/-! Characteristic-two Laplacian -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+def out (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) (u v : V) : ℕ :=
+  if G.Adj u v ∧ u ∈ S ∧ v ∉ S then 1 else 0
 
-lemma eq_aut_of_at_root (r : V) (hVT : ∀ u v : V, ∃ φ : G ≃g G, φ u = v)
-    (hc : ∀ φ ψ : G ≃g G, ∀ u, φ (ψ u) = ψ (φ u))
-    (φ ψ : G ≃g G) (h : φ r = ψ r) : φ = ψ := by
-  ext v
-  obtain ⟨τ,hτ⟩ := hVT r v
-  rw [← hτ,hc φ τ,h,hc ψ τ]
+def boundary (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) : ℕ :=
+  ∑ u, ∑ v, out G S u v
 
-lemma vt_involutive (r : V) (hVT : ∀ u v : V, ∃ φ : G ≃g G, φ u = v)
-    (hc : ∀ φ ψ : G ≃g G, ∀ u, φ (ψ u) = ψ (φ u)) :
-    ∀ φ : G ≃g G, ∀ v, φ (φ v) = v := by
-  classical
-  choose τ hτ using hVT r
-  have huniq (φ : G ≃g G) : τ (φ r) = φ := eq_aut_of_at_root G r hVT hc _ _ (hτ _)
-  let inv : V → V := fun v => (τ v).symm r
-  have hinv (v : V) : τ (inv v) = (τ v).symm := huniq _
-  have hself (v : V) : inv (inv v) = v := by
-    change (τ (inv v)).symm r = v
-    rw [hinv]
-    exact hτ v
-  have hmap (u v : V) : G.Adj (inv u) (inv v) ↔ G.Adj u v := by
-    have h1 : (τ u).symm ((τ v).symm u) = inv v := by
-      change (τ u).symm ((τ v).symm u) = (τ v).symm r
-      rw [hc]
-      have he : (τ u).symm u = r := (τ u).toEquiv.symm_apply_eq.mpr (hτ u).symm
-      rw [he]
-    have h2 : (τ u).symm ((τ v).symm v) = inv u := by
-      change (τ u).symm ((τ v).symm v) = (τ u).symm r
-      have he : (τ v).symm v = r := (τ v).toEquiv.symm_apply_eq.mpr (hτ v).symm
-      rw [he]
-    rw [G.adj_comm (inv u) (inv v), ← h1, ← h2, (τ u).symm.map_adj_iff, (τ v).symm.map_adj_iff]
-  let ι : G ≃g G := {toEquiv := ⟨inv,inv,hself,hself⟩, map_rel_iff' := hmap _ _}
-  have hroot : inv r = r := by
-    change (τ r).symm r = r
-    have he : τ r = SimpleGraph.Iso.refl := eq_aut_of_at_root G r hVT hc _ _ (hτ r)
-    rw [he]
-    rfl
-  have hId : ι = SimpleGraph.Iso.refl := eq_aut_of_at_root G r hVT hc _ _ hroot
-  have hI (v : V) : inv v = v := congrArg (fun x : G ≃g G => x v) hId
-  intro φ v
-  have hφ : φ.symm r = φ r := by simpa [inv,huniq] using hI (φ r)
-  have hφ' : φ.symm = φ := eq_aut_of_at_root G r hVT hc _ _ hφ
-  calc
-    φ (φ v) = φ.symm (φ v) := congrArg (fun ψ : G ≃g G => ψ (φ v)) hφ'.symm
-    _ = v := φ.toEquiv.symm_apply_apply v
-
-lemma squarezero_vt (r : V) (hVT : ∀ u v : V, ∃ φ : G ≃g G, φ u = v)
-    (hc : ∀ φ ψ : G ≃g G, ∀ u, φ (ψ u) = ψ (φ u)) :
-    ∀ f : V → ZMod 2, G.lapMatrix (ZMod 2) *ᵥ (G.lapMatrix (ZMod 2) *ᵥ f) = 0 := by
-  classical
-  choose τ hτ using hVT r
-  have hinv := vt_involutive G r hVT hc
-  have hneighbors (v : V) : G.neighborFinset v = (G.neighborFinset r).map (τ v).toEquiv.toEmbedding := by
-    ext w
-    constructor
-    · intro hw
-      have hadj := (G.mem_neighborFinset _ _).mp hw
-      refine Finset.mem_map.mpr ⟨(τ v).symm w, (G.mem_neighborFinset _ _).mpr ?_, ?_⟩
-      · have h' := (τ v).symm.map_adj_iff.mpr hadj
-        have he : (τ v).symm v = r := (τ v).toEquiv.symm_apply_eq.mpr (hτ v).symm
-        rwa [he] at h'
-      · exact (τ v).toEquiv.apply_symm_apply w
-    · intro hw
-      obtain ⟨s,hs,he⟩ := Finset.mem_map.mp hw
-      have hadj : G.Adj ((τ v) r) ((τ v) s) := (τ v).map_adj_iff.mpr ((G.mem_neighborFinset _ _).mp hs)
-      change (τ v) s = w at he
-      rw [hτ v,he] at hadj
-      exact (G.mem_neighborFinset _ _).mpr hadj
-  let M : V → Module.End (ZMod 2) (V → ZMod 2) := fun s => LinearMap.id - permLinear G (ZMod 2) (τ s)
-  have hm (s : V) : M s * M s = 0 := by
-    apply LinearMap.ext
-    intro f
-    funext v
-    have h : (τ s).symm ((τ s).symm v) = v := hinv _ _
-    simp [M,Module.End.mul_apply,LinearMap.sub_apply,perm_apply,h]
-    calc
-      _ = (2 : ZMod 2) * (f v - f ((τ s).symm v)) := by ring
-      _ = _ := by have htwo : (2 : ZMod 2) = 0 := by decide
-                  simp [htwo]
-  have hcomm (s t : V) : Commute (M s) (M t) := by
-    apply Commute.eq
-    ext f v
-    simp [M,Module.End.mul_apply,LinearMap.sub_apply,perm_apply,hc (τ t).symm (τ s).symm]
-    abel
-  have hsquare (S : Finset V) : (∑ s ∈ S, M s) * (∑ s ∈ S, M s) = 0 := by
-    induction S using Finset.induction_on with
-    | empty => simp
-    | @insert s S hs ih =>
-      rw [Finset.sum_insert hs, add_mul, mul_add, mul_add, hm,ih,zero_add,add_zero]
-      have he : Commute (M s) (∑ t ∈ S, M t) := by
-        apply Commute.sum_right
-        intro t ht
-        exact hcomm _ _
-      rw [he.eq]
-      ext f v
-      simp [CharTwo.add_self_eq_zero]
-  have hL : (G.lapMatrix (ZMod 2)).mulVecLin = ∑ s ∈ G.neighborFinset r, M s := by
-    apply LinearMap.ext
-    intro f
-    funext v
-    simp only [Matrix.mulVecLin_apply, G.lapMatrix_mulVec_apply,LinearMap.sum_apply,LinearMap.sub_apply,LinearMap.id_apply,Pi.sub_apply,M,perm_apply]
-    rw [hneighbors v, Finset.sum_map]
-    have hd : G.degree v = G.degree r := (congrArg (fun w : V => G.degree w) (hτ v).symm).trans (show G.degree ((τ v) r) = G.degree r from (τ v).degree_eq r)
-    rw [hd, Finset.sum_sub_distrib, Finset.sum_const, SimpleGraph.card_neighborFinset_eq_degree, nsmul_eq_mul]
+lemma boundary_eq (S : Finset V) :
+    boundary G S = ∑ u ∈ S, (G.neighborFinset u \ S).card := by
+  rw [boundary, ← sum_filter_of_ne (s := univ) (p := fun u => u ∈ S)]
+  · simp only [filter_mem_eq_inter, univ_inter]
+    apply sum_congr rfl
+    intro a ha
+    simp only [out,ha,true_and,← sum_filter]
+    rw [sum_const, smul_eq_mul,mul_one]
     congr 1
-    simp only [Finset.sum_apply, perm_apply]
-    apply Finset.sum_congr rfl
-    intro s hs
-    have he : (τ s).symm v = τ s v := by
-      apply (τ s).toEquiv.injective
-      change (τ s).toEquiv ((τ s).toEquiv.symm v) = τ s (τ s v)
-      rw [Equiv.apply_symm_apply,hinv]
-    rw [he]
-    apply congrArg f
-    change (τ v) s = (τ s) v
-    calc
-      _ = (τ v) ((τ s) r) := congrArg (τ v) (hτ s).symm
-      _ = (τ s) ((τ v) r) := hc _ _ _
-      _ = _ := congrArg (τ s) (hτ v)
-  intro f
-  have hh := hsquare (G.neighborFinset r)
-  rw [← hL] at hh
-  exact congrArg (fun L : Module.End (ZMod 2) (V → ZMod 2) => L f) hh
+    ext
+    simp
+  · intro x _ hx
+    by_contra h
+    simp [out,h] at hx
 
-end Sandpile
+omit [Fintype V] in
+lemma couple (A B : Finset V) (u v : V) :
+    out G (A \ B) u v + out G (B \ A) v u ≤ out G A u v + out G B v u := by
+  by_cases e : G.Adj u v
+  · have f := e.symm
+    by_cases a : u ∈ A <;> by_cases b : v ∈ A <;>
+      by_cases c : u ∈ B <;> by_cases d : v ∈ B <;>
+      simp [out,a,b,c,d,e,f]
+  · have f : ¬ G.Adj v u := fun h => e h.symm
+    simp [out,e,f]
 
+lemma flipSum (S : Finset V) :
+    (∑ u, ∑ v, out G S v u) = boundary G S := sum_comm
 
-/-! Vertex-transitive high-degree case -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+lemma twoCuts (A B : Finset V) :
+    boundary G (A \ B) + boundary G (B \ A) ≤ boundary G A + boundary G B := by
+  rw [← flipSum (G := G) (B \ A),← flipSum (G := G) B]
+  simp only [boundary, ← sum_add_distrib]
+  exact sum_le_sum fun u _ => sum_le_sum fun v _ => couple (G := G) A B u v
 
-set_option maxHeartbeats 2000000 in
-lemma noncyclic_vt_three (hG : G.Connected) (r : V)
-    (hVT : ∀ u v : V, ∃ φ : G ≃g G, φ u = v) (hd : ∀ v : V, 3 ≤ G.degree v) :
-    ¬ IsAddCyclic (K G) := by
-  intro hcyc
-  letI : Fact (Nat.Prime 2) := ⟨by decide⟩
-  have hcut := min_cut_three G hG (Or.inl hVT) hd
-  have hc := iso_commute G hG hcut hcyc
-  have hsq := squarezero_vt G r hVT hc
-  let T := (G.lapMatrix (ZMod 2)).mulVecLin
-  have hsub : T.range ≤ T.ker := by
-    rintro _ ⟨f,rfl⟩
-    exact hsq f
-  have hbound := harmonic_rank_le_two (F := ZMod 2) G hG r hcyc
-  change Module.finrank (ZMod 2) T.ker ≤ 2 at hbound
-  have hle := Submodule.finrank_mono hsub
-  have hsum := T.finrank_range_add_finrank_ker
-  simp only [Module.finrank_pi, Module.finrank_self, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at hsum
-  have hcard : Fintype.card V = 4 := by
-    have h := G.degree_lt_card_verts r
-    have h' := hd r
-    omega
-  have hd3 (v : V) : G.degree v = 3 := by have := hd v; have := G.degree_lt_card_verts v; omega
-  have huni (v : V) : G.IsUniversal v := (G.degree_eq_card_sub_one v).mp (by rw [hcard,hd3])
-  have hconst : T.range ≤ (constLinear (V := V) (ZMod 2)).range := by
-    rintro _ ⟨f,rfl⟩
-    refine ⟨∑ v, f v,?_⟩
-    funext v
-    change (∑ w, f w) = (G.lapMatrix (ZMod 2) *ᵥ f) v
-    rw [G.lapMatrix_mulVec_apply,hd3, (G.neighborFinset_eq_erase_univ v).mpr (huni v)]
-    have he := Finset.sum_erase_add (Finset.univ : Finset V) f (Finset.mem_univ v)
-    rw [← he]
-    have hthree : (3 : ZMod 2) = 1 := by decide
-    change _ = (3 : ZMod 2) * f v - _
-    rw [hthree,one_mul]
-    rw [CharTwo.sub_eq_add,add_comm]
-  have h1 : Module.finrank (ZMod 2) T.range ≤ 1 := by
-    have h' := Submodule.finrank_mono hconst
-    rwa [LinearMap.finrank_range_of_inj (show Function.Injective (constLinear (V := V) (ZMod 2)) from fun _ _ h => congrFun h r),Module.finrank_self] at h'
-  omega
+lemma transport (f : G ≃g G) (S : Finset V) :
+    boundary G (S.image f) = boundary G S := by
+  unfold boundary
+  rw [← Equiv.sum_comp f.toEquiv]
+  apply sum_congr rfl
+  intro x _
+  rw [← Equiv.sum_comp f.toEquiv]
+  apply sum_congr rfl
+  intro y _
+  change out G _ (f x) (f y) = out G S x y
+  simp only [out, Iso.map_adj_iff, mem_image,
+    f.injective.eq_iff, exists_eq_right]
 
-end Sandpile
+def SmallCut (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) : Prop :=
+  S.Nonempty ∧ (∃ y, y ∉ S) ∧ boundary G S ≤ 2
 
-
-/-! Edge-transitive high-degree case -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-variable {F : Type*} [Field F]
-
-set_option maxHeartbeats 2000000 in
-lemma lap_twins (u v : V) (ht : ∀ w, G.Adj u w ↔ G.Adj v w)
-    (hd : (G.degree u : F) = 0) (hd' : (G.degree v : F) = 0) :
-    G.lapMatrix F *ᵥ (delta u - delta v) = 0 := by
-  funext w
-  rw [G.lapMatrix_mulVec_apply]
-  simp only [Pi.sub_apply,Finset.sum_sub_distrib, delta,Finset.sum_ite_eq']
-  have hmem : u ∈ G.neighborFinset w ↔ v ∈ G.neighborFinset w := by
-    simp only [SimpleGraph.mem_neighborFinset]
-    rw [G.adj_comm w u,G.adj_comm w v]
-    exact ht w
-  have he : (if u ∈ G.neighborFinset w then (1 : F) else 0) = if v ∈ G.neighborFinset w then 1 else 0 := by simp [hmem]
-  rw [he,sub_self,sub_zero]
-  by_cases hwu : w = u
-  · subst w; simp [hd]
-  · by_cases hwv : w = v
-    · subst w; simp [hd']
-    · simp [hwu,hwv]
-
-set_option maxHeartbeats 2000000 in
-lemma harmonic_three (r u v w : V) (hru : r ≠ u) (hrv : r ≠ v) (hrw : r ≠ w)
-    (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w)
-    (hu : G.lapMatrix F *ᵥ (delta u - delta w) = 0)
-    (hv : G.lapMatrix F *ᵥ (delta v - delta w) = 0) :
-    3 ≤ Module.finrank F (Harmonic G F) := by
-  let U : Harmonic G F := ⟨delta u - delta w, hu⟩
-  let W : Harmonic G F := ⟨delta v - delta w, hv⟩
-  let C : Harmonic G F := ⟨fun _ => 1,G.lapMatrix_mulVec_const_eq_zero⟩
-  let P : F × F × F →ₗ[F] Harmonic G F := {
-    toFun := fun x => x.1 • C + x.2.1 • U + x.2.2 • W
-    map_add' := by intro x y; simp [add_smul]; abel
-    map_smul' := by intro a x; simp [smul_add,mul_smul] }
-  have hp : Function.Injective P := by
-    intro x y h
-    have he := congrArg Subtype.val h
-    have hval (z : V) : x.1 + x.2.1 * (delta u z - delta w z) + x.2.2 * (delta v z - delta w z) =
-        y.1 + y.2.1 * (delta u z - delta w z) + y.2.2 * (delta v z - delta w z) := by
-      simpa [P,C,U,W] using congrFun he z
-    have h1 := hval r
-    simp [delta,hru,hrv,hrw] at h1
-    have h2 := hval u
-    simp [delta,huv,huw,h1] at h2
-    have h3 := hval v
-    simp [delta,huv.symm,hvw,h1] at h3
-    exact Prod.ext h1 (Prod.ext h2 h3)
-  have hdim := LinearMap.finrank_le_finrank_of_injective hp
-  simpa using hdim
-
-set_option maxHeartbeats 2000000 in
-lemma noncyclic_et_three_nonvt (hG : G.Connected)
-    (hET : ∀ e ∈ G.edgeSet, ∀ f ∈ G.edgeSet, ∃ φ : G ≃g G, Sym2.map φ e = f)
-    (hnVT : ¬ ∀ u v, orbit G u v) (hd : ∀ v, 3 ≤ G.degree v) : ¬ IsAddCyclic (K G) := by
-  intro hcyc
-  have hcut := min_cut_three G hG (Or.inr hET) hd
-  have hc := iso_commute G hG hcut hcyc
-  obtain ⟨r⟩ := hG.nonempty
-  have hcard : 2 < (G.neighborFinset r).card := by rw [SimpleGraph.card_neighborFinset_eq_degree]; exact hd r
-  obtain ⟨u,hu,v,hv,w,hw,huv,huw,hvw⟩ := Finset.two_lt_card.mp hcard
-  have hur := (G.mem_neighborFinset _ _).mp hu
-  have hvr := (G.mem_neighborFinset _ _).mp hv
-  have hwr := (G.mem_neighborFinset _ _).mp hw
-  have htuw := et_twin_neighbors G hG hET hnVT hc hur.symm hwr.symm
-  have htvw := et_twin_neighbors G hG hET hnVT hc hvr.symm hwr.symm
-  have heuw : G.degree u = G.degree w := by
-    rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree]
-    congr 1
-    ext x
-    simp only [SimpleGraph.mem_neighborFinset]
-    exact htuw x
-  have hevw : G.degree v = G.degree w := by
-    rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree]
-    congr 1
-    ext x
-    simp only [SimpleGraph.mem_neighborFinset]
-    exact htvw x
-  obtain ⟨p,hp,hpd⟩ := Nat.exists_prime_and_dvd (show G.degree w ≠ 1 from by have := hd w; omega)
-  letI : Fact p.Prime := ⟨hp⟩
-  have hz : (G.degree w : ZMod p) = 0 := by exact (ZMod.natCast_eq_zero_iff _ _).mpr hpd
-  have hU := lap_twins (F := ZMod p) G u w htuw (by rw [heuw];exact hz) hz
-  have hV := lap_twins (F := ZMod p) G v w htvw (by rw [hevw];exact hz) hz
-  have hh := harmonic_three G r u v w hur.ne hvr.ne hwr.ne huv huw hvw hU hV
-  have hh' := harmonic_rank_le_two (F := ZMod p) G hG r hcyc
-  omega
-
-end Sandpile
-
-
-/-! Small degree and cycle-count bound -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-def OneCycle : Prop := ∀ (u v : V) (c : G.Walk u u) (d : G.Walk v v), c.IsCycle → d.IsCycle →
-    ∀ e : Sym2 V, e ∈ c.edges ↔ e ∈ d.edges
-
-lemma delete_cycle_edge_tree (hG : G.Connected) (hcard : G.edgeFinset.card ≤ Fintype.card V)
-    {u : V} (c : G.Walk u u) (hc : c.IsCycle) {e : Sym2 V} (he : e ∈ c.edges) :
-    (G.deleteEdges {e}).IsTree := by
-  classical
-  have hem := c.edges_subset_edgeSet he
-  have hnb : ¬ G.IsBridge e := fun hb => ((SimpleGraph.isBridge_iff_forall_cycle_notMem hem).mp hb c hc) he
-  obtain ⟨⟨a,b⟩,rfl⟩ := Sym2.mk_surjective e
-  have hcon := hG.connected_delete_edge_of_not_isBridge hnb
-  apply SimpleGraph.isTree_iff_connected_and_card.mpr
-  refine ⟨hcon,?_⟩
-  have hle := hcon.card_vert_le_card_edgeSet_add_one
-  have heq : Nat.card (G.deleteEdges {s(a,b)}).edgeSet = G.edgeFinset.card - 1 := by
-    rw [Nat.card_eq_fintype_card, ← SimpleGraph.edgeFinset_card]
-    have hfs : (G.deleteEdges {s(a,b)}).edgeFinset = G.edgeFinset.erase s(a,b) := by
-      ext z
-      simp [SimpleGraph.edgeSet_deleteEdges,and_comm]
-    rw [hfs,Finset.card_erase_of_mem (by simpa using hem)]
-
-  change Nat.card (G.deleteEdges {s(a,b)}).edgeSet + 1 = Nat.card V
-  rw [heq,Nat.card_eq_fintype_card] at hle ⊢
-  have hp : 0 < G.edgeFinset.card := Finset.card_pos.mpr ⟨s(a,b),by simpa using hem⟩
-  omega
-
-lemma at_most_one_of_card (hG : G.Connected) (hcard : G.edgeFinset.card ≤ Fintype.card V) : OneCycle G := by
-  intro u v c d hc hd e
-  have hd' (u v : V) (c : G.Walk u u) (d : G.Walk v v) (hc : c.IsCycle) (hd : d.IsCycle) (he : e ∈ c.edges) : e ∈ d.edges := by
-    by_contra hn
-    have ht := delete_cycle_edge_tree G hG hcard c hc he
-    have he' : ∀ f ∈ d.edges, f ∉ ({e} : Set (Sym2 V)) := by intro f hf; simp; intro h; exact hn (h ▸ hf)
-    exact ht.isAcyclic (d.toDeleteEdges {e} he') (hd.toDeleteEdges G _ he')
-  exact ⟨hd' u v c d hc hd, hd' v u d c hd hc⟩
-
-lemma one_cycle_degree_two (hG : G.Connected) (hd : ∀ v, G.degree v ≤ 2) : OneCycle G := by
-  apply at_most_one_of_card G hG
-  have h := Finset.sum_le_sum (s := (Finset.univ : Finset V)) (f := fun v => G.degree v) (g := fun _ => 2) (fun v _ => hd v)
-  rw [G.sum_degrees_eq_twice_card_edges] at h
-  simp at h
-  omega
-
-end Sandpile
-
-
-/-! Bipartite counting -/
-open scoped BigOperators
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-lemma et_bipart_finite (hG : G.Connected)
-    (hET : ∀ e ∈ G.edgeSet, ∀ f ∈ G.edgeSet, ∃ φ : G ≃g G, Sym2.map φ e = f)
-    (hnVT : ¬ ∀ x y : V, orbit G x y) {u v : V} (huv : G.Adj u v) :
-    ∃ S T : Finset V, S ∪ T = Finset.univ ∧ Disjoint S T ∧ u ∈ S ∧ v ∈ T ∧
-      G.IsBipartiteWith (↑S : Set V) (↑T : Set V) ∧
-      (∀ x ∈ S, G.degree x = G.degree u) ∧ (∀ x ∈ T, G.degree x = G.degree v) := by
-  classical
-  let S := Finset.univ.filter (orbit G u)
-  let T := Finset.univ.filter (orbit G v)
-  obtain ⟨hcov,hdis,hop⟩ := et_nonvt_bipartition G hG hET hnVT huv
-  have hU : S ∪ T = Finset.univ := Finset.eq_univ_of_forall fun x => by simpa [S,T] using hcov x
-  have hD : Disjoint S T := Finset.disjoint_left.mpr fun x hx hx' => hdis x ⟨by simpa [S] using hx,by simpa [T] using hx'⟩
-  refine ⟨S,T,hU,hD,by simpa [S] using orbit_refl G u,by simpa [T] using orbit_refl G v,?_,?_,?_⟩
-  · constructor
-    · exact Finset.disjoint_coe.mpr hD
-    · intro x y hxy
-      simp only [Finset.mem_coe,S,T,Finset.mem_filter,Finset.mem_univ,true_and]
-      rcases hcov x with hxs | hxt
-      · exact Or.inl ⟨hxs,(hop x y hxy).mp hxs⟩
-      · exact Or.inr ⟨hxt,(hop y x hxy.symm).mpr hxt⟩
-  · intro x hx
-    obtain ⟨φ,hφ⟩ : orbit G u x := by simpa [S] using hx
-    exact (congrArg (fun w : V => G.degree w) hφ.symm).trans (φ.degree_eq u)
-  · intro x hx
-    obtain ⟨φ,hφ⟩ : orbit G v x := by simpa [T] using hx
-    exact (congrArg (fun w : V => G.degree w) hφ.symm).trans (φ.degree_eq v)
-
-lemma bipart_count (S T : Finset V) (hU : S ∪ T = Finset.univ) (hD : Disjoint S T)
-    (hB : G.IsBipartiteWith (↑S : Set V) (↑T : Set V)) (a b : ℕ)
-    (ha : ∀ x ∈ S, G.degree x = a) (hb : ∀ x ∈ T, G.degree x = b) :
-    G.edgeFinset.card = S.card * a ∧ G.edgeFinset.card = T.card * b ∧ Fintype.card V = S.card + T.card := by
-  refine ⟨?_,?_,?_⟩
-  · rw [← G.isBipartiteWith_sum_degrees_eq_card_edges hB, Finset.sum_const_nat ha]
-  · rw [← G.isBipartiteWith_sum_degrees_eq_card_edges' hB, Finset.sum_const_nat hb]
-  · rw [← Finset.card_union_of_disjoint hD,hU,Finset.card_univ]
-
-end Sandpile
-
-
-/-! Low-degree edge-transitive case -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-set_option maxHeartbeats 2000000 in
-noncomputable def extendByZero (S : Finset V) (F : Type*) [Field F] : (S → F) →ₗ[F] (V → F) where
-  toFun f v := if hv : v ∈ S then f ⟨v,hv⟩ else 0
-  map_add' f g := by funext v; by_cases hv : v ∈ S <;> simp [hv]
-  map_smul' c f := by funext v; by_cases hv : v ∈ S <;> simp [hv]
-
-set_option maxHeartbeats 2000000 in
-@[simp] lemma extend_mem (S : Finset V) {F : Type*} [Field F] (f : S → F) (v : S) :
-    extendByZero S F f v = f v := by simp [extendByZero]
-
-set_option maxHeartbeats 2000000 in
-@[simp] lemma extend_notmem (S : Finset V) {F : Type*} [Field F] (f : S → F) (v : V) (hv : v ∉ S) :
-    extendByZero S F f v = 0 := by simp [extendByZero,hv]
-
-set_option maxHeartbeats 2000000 in
-noncomputable def restrictFin (T : Finset V) (F : Type*) [Field F] : (V → F) →ₗ[F] (T → F) where
-  toFun f t := f t
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-set_option maxHeartbeats 2000000 in
-lemma two_side_noncyclic (hG : G.Connected) (S T : Finset V) (hU : S ∪ T = Finset.univ)
-    (hD : Disjoint S T) (hB : G.IsBipartiteWith (↑S : Set V) (↑T : Set V))
-    (hS : ∀ x ∈ S, G.degree x = 2) (ht : T.Nonempty) (hc : T.card < S.card) :
-    ¬ IsAddCyclic (K G) := by
-  classical
-  intro hcyc
-  letI : Fact (Nat.Prime 2) := ⟨by decide⟩
-  let F := ZMod 2
-  let A := (G.lapMatrix F).mulVecLin
-  let E := extendByZero S F
-  let B := (restrictFin T F).comp (A.comp E)
-  have hlocal (f : S → F) (x : V) (hx : x ∈ S) : (A (E f)) x = 0 := by
-    change (G.lapMatrix F *ᵥ (E f)) x = 0
-    rw [G.lapMatrix_mulVec_apply,hS x hx]
-    have h2 : (2 : F) = 0 := by decide
-    change (2 : F) * E f x - _ = 0
-    rw [h2,zero_mul]
-    have hsum : ∑ y ∈ G.neighborFinset x, E f y = 0 := by
-      apply Finset.sum_eq_zero
-      intro y hy
-      have hyT : y ∈ T := hB.mem_of_mem_adj hx ((G.mem_neighborFinset x y).mp hy)
-      exact extend_notmem S f y (fun hyS => Finset.disjoint_left.mp hD hyS hyT)
-    rw [hsum,sub_self]
-  have hsum (f : S → F) : (sumLinear F) (B f) = 0 := by
-    rw [sumLinear_apply]
-    change (∑ t : T, A (E f) t) = 0
-    rw [Finset.univ_eq_attach,Finset.sum_attach]
-    have h := sum_lap_zero G (E f)
-    change (∑ v : V, A (E f) v) = 0 at h
-    rw [← hU,Finset.sum_union hD] at h
-    have hz : (∑ x ∈ S, A (E f) x) = 0 := Finset.sum_eq_zero (hlocal f)
-    rw [hz,zero_add] at h
-    exact h
-  obtain ⟨r,hr⟩ := ht
-  let t : T := ⟨r,hr⟩
-  let C := sumLinear (V := T) F
-  have hle : B.range ≤ C.ker := by
-    rintro _ ⟨f,rfl⟩
-    exact hsum f
-  have hsurj : Function.Surjective C := by
-    intro c
-    refine ⟨c • delta t,?_⟩
-    change sumLinear F (c • delta t) = c
-    rw [sumLinear_apply]
-    simp only [Pi.smul_apply,smul_eq_mul,← Finset.mul_sum, sum_delta,mul_one]
-  have hdimC := C.finrank_range_add_finrank_ker
-  rw [LinearMap.range_eq_top.mpr hsurj,finrank_top,Module.finrank_self,Module.finrank_pi, Fintype.card_coe] at hdimC
-  have hdimB := B.finrank_range_add_finrank_ker
-  rw [Module.finrank_pi,Fintype.card_coe] at hdimB
-  have hmono := Submodule.finrank_mono hle
-  have hker : 2 ≤ Module.finrank F B.ker := by omega
-  let J : B.ker →ₗ[F] Harmonic G F := {
-    toFun := fun f => ⟨E f.val, by
-      change A (E f.val) = 0
-      funext x
-      have hx : x ∈ S ∨ x ∈ T := by simpa [← hU] using (Finset.mem_univ x : x ∈ (Finset.univ : Finset V))
-      rcases hx with hx | hx
-      · exact hlocal _ _ hx
-      · have h := congrFun (LinearMap.mem_ker.mp f.property) ⟨x,hx⟩
-        exact h⟩
-    map_add' := by intro x y; apply Subtype.ext; exact E.map_add _ _
-    map_smul' := by intro c x; apply Subtype.ext; exact E.map_smul _ _ }
-  let oneH : Harmonic G F := ⟨fun _ => 1,G.lapMatrix_mulVec_const_eq_zero⟩
-  let P : F × B.ker →ₗ[F] Harmonic G F := {
-    toFun := fun x => x.1 • oneH + J x.2
-    map_add' := by intro x y; simp [add_smul]; abel
-    map_smul' := by intro c x; simp [smul_add,mul_smul] }
-  have hPinj : Function.Injective P := by
-    intro x y he
-    have heq := congrArg Subtype.val he
-    have heq' (v : V) : x.1 + E x.2.val v = y.1 + E y.2.val v := by simpa [P,J,oneH] using congrFun heq v
-    have hr' : r ∉ S := fun h => Finset.disjoint_left.mp hD h hr
-    have h1 := heq' r
-    simp [E,extend_notmem S _ r hr'] at h1
-    have h2 : x.2 = y.2 := by
-      apply Subtype.ext
-      funext v
-      have hv := heq' v
-      rw [h1] at hv
-      have hh := add_left_cancel hv
-      simpa [E] using hh
-    exact Prod.ext h1 h2
-  have hp := LinearMap.finrank_le_finrank_of_injective hPinj
-  rw [Module.finrank_prod,Module.finrank_self] at hp
-  have hbound := harmonic_rank_le_two (F := F) G hG r hcyc
-  omega
-
-set_option maxHeartbeats 2000000 in
-lemma et_low_case (hG : G.Connected)
-    (hET : ∀ e ∈ G.edgeSet, ∀ f ∈ G.edgeSet, ∃ φ : G ≃g G, Sym2.map φ e = f)
-    (hnVT : ¬ ∀ u v, orbit G u v) (hcyc : IsAddCyclic (K G))
-    (u : V) (hu : G.degree u ≤ 2) : OneCycle G := by
-  classical
-  by_cases hSmall : ∀ x, G.degree x ≤ 2
-  · exact one_cycle_degree_two G hG hSmall
-  push_neg at hSmall
-  obtain ⟨w,hw⟩ := hSmall
-  have hne : u ≠ w := by rintro rfl; omega
-  have hup : 0 < G.degree u := (hG u w).degree_pos_left hne
-  obtain ⟨v,hv⟩ := G.degree_pos_iff_nonempty.mp hup
-  change G.Adj u v at hv
-  obtain ⟨S,T,hU,hD,huS,hvT,hB,ha,hb⟩ := et_bipart_finite G hG hET hnVT hv
-  have hcard := bipart_count G S T hU hD hB _ _ ha hb
-  have hhigh : 3 ≤ G.degree v := by
-    have hw' : w ∈ S ∨ w ∈ T := by rw [← Finset.mem_union,hU]; exact Finset.mem_univ _
-    rcases hw' with h | h
-    · have := ha _ h; omega
-    · have := hb _ h; omega
-  by_cases hu1 : G.degree u = 1
-  · apply at_most_one_of_card G hG
-    rw [hcard.1,hu1,mul_one,hcard.2.2]
-    omega
-  have hu2 : G.degree u = 2 := by omega
-  have hT2 : 2 ≤ T.card := by
-    have hsub : G.neighborFinset u ⊆ T := by
-      intro x hx
-      exact hB.mem_of_mem_adj huS ((G.mem_neighborFinset u x).mp hx)
-    have hle := Finset.card_le_card hsub
-    rw [SimpleGraph.card_neighborFinset_eq_degree,hu2] at hle
-    exact hle
-  have hST : T.card < S.card := by
-    have h1 := hcard.1
-    have h2 := hcard.2.1
-    rw [hu2] at h1
-    have h3 : 3 * T.card ≤ T.card * G.degree v := by rw [mul_comm 3]; exact Nat.mul_le_mul_left _ hhigh
-    omega
-  exact False.elim (two_side_noncyclic G hG S T hU hD hB (fun x hx => (ha x hx).trans hu2) ⟨v,hvT⟩ hST hcyc)
-
-set_option maxHeartbeats 2000000 in
-lemma symmetric_cyclic_onecycle (hG : G.Connected)
-    (hSym : (∀ u v : V, ∃ φ : G ≃g G, φ u = v) ∨
-      (∀ e ∈ G.edgeSet, ∀ f ∈ G.edgeSet, ∃ φ : G ≃g G, Sym2.map φ e = f))
-    (hcyc : IsAddCyclic (K G)) : OneCycle G := by
-  classical
-  obtain ⟨r⟩ := hG.nonempty
-  by_cases hVT : ∀ u v, orbit G u v
-  · by_cases hh : ∀ u, 3 ≤ G.degree u
-    · exact False.elim (noncyclic_vt_three G hG r hVT hh hcyc)
-    · push_neg at hh
-      obtain ⟨a,ha⟩ := hh
-      apply one_cycle_degree_two G hG
-      intro x
-      obtain ⟨φ,hφ⟩ := hVT a x
-      have he := (congrArg (fun w : V => G.degree w) hφ.symm).trans (φ.degree_eq a)
+lemma small_atom {S : Finset V} (hs : SmallCut G S)
+    (hm : ∀ T, SmallCut G T → S.card ≤ T.card)
+    (f : G ≃g G) {a : V} (ha : a ∈ S) (hb : f a ∈ S) :
+    ∀ b, b ∈ S ↔ f b ∈ S := by
+  let T := S.image f
+  have tc : T.card = S.card := card_image_of_injective _ f.injective
+  have bd : boundary G T = boundary G S := transport f S
+  have ha' : f a ∈ T := mem_image_of_mem f ha
+  have eq : S = T := by
+    by_contra ne
+    have diff : (S \ T).Nonempty := by
+      obtain ⟨x,hx,hy⟩ := not_subset.mp (show ¬ S ⊆ T from
+        fun h => ne (eq_of_subset_of_card_le h tc.le))
+      exact ⟨x,mem_sdiff.mpr ⟨hx,hy⟩⟩
+    have diff' : (T \ S).Nonempty := by
+      obtain ⟨x,hx,hy⟩ := not_subset.mp (show ¬ T ⊆ S from
+        fun h => ne (eq_of_subset_of_card_le h tc.ge).symm)
+      exact ⟨x,mem_sdiff.mpr ⟨hx,hy⟩⟩
+    have pos := card_pos.mpr (show (S ∩ T).Nonempty from
+      ⟨f a,mem_inter.mpr ⟨hb,ha'⟩⟩)
+    have ia := card_sdiff_add_card_inter S T
+    have ib := card_sdiff_add_card_inter T S
+    rw [inter_comm T S] at ib
+    have p := twoCuts (G := G) S T
+    have q := hs.2.2
+    by_cases h : boundary G (S \ T) ≤ 2
+    · have := hm _ ⟨diff, ⟨f a,fun hx => (mem_sdiff.mp hx).2 ha'⟩,h⟩
       omega
-  have hET := hSym.resolve_left hVT
-  by_cases hh : ∀ u, 3 ≤ G.degree u
-  · exact False.elim (noncyclic_et_three_nonvt G hG hET hVT hh hcyc)
-  · push_neg at hh
-    obtain ⟨u,hu⟩ := hh
-    exact et_low_case G hG hET hVT hcyc u (by omega)
+    · have := hm _ ⟨diff',⟨f a,fun hx => (mem_sdiff.mp hx).2 hb⟩,by omega⟩
+      omega
+  intro b
+  have ht : f b ∈ T ↔ b ∈ S := by simp [T,f.injective.eq_iff]
+  rw [← eq] at ht
+  exact ht.symm
 
-end Sandpile
+lemma inside {S : Finset V} (hs : SmallCut G S) (hd : ∀ u, 3 ≤ G.degree u) :
+    ∃ x ∈ S, ∀ y, G.Adj x y → y ∈ S := by
+  by_contra! hn
+  have lo : ∀ x ∈ S, 1 ≤ (G.neighborFinset x \ S).card := by
+    intro x hx
+    obtain ⟨y,hy,hny⟩ := hn x hx
+    exact card_pos.mpr ⟨y, mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).mpr hy,hny⟩⟩
+  have strong : ∀ x ∈ S, 4 - S.card ≤ (G.neighborFinset x \ S).card := by
+    intro x hx
+    have hm : G.neighborFinset x ∩ S ⊆ S.erase x := by
+      intro y hy
+      obtain ⟨g,t⟩ := mem_inter.mp hy
+      exact mem_erase.mpr ⟨((G.mem_neighborFinset x y).mp g).ne.symm,t⟩
+    have a := card_le_card hm
+    rw [card_erase_of_mem hx] at a
+    have b := card_sdiff_add_card_inter (G.neighborFinset x) S
+    rw [G.card_neighborFinset_eq_degree] at b
+    have := hd x
+    have := card_pos.mpr hs.1
+    omega
+  have b := hs.2.2
+  rw [boundary_eq] at b
+  have s1 := (sum_le_sum lo).trans b
+  have s2 := (sum_le_sum strong).trans b
+  simp only [sum_const,smul_eq_mul,mul_one] at s1 s2
+  have sc := card_pos.mpr hs.1
+  rcases (show S.card = 1 ∨ S.card = 2 by omega) with h|h <;> rw [h] at s2 <;> omega
 
+omit [DecidableEq V] in
+lemma three_neighbors (hd : 3 ≤ G.degree x) :
+    ∃ a b c, G.Adj x a ∧ G.Adj x b ∧ G.Adj x c ∧ a ≠ b ∧ a ≠ c ∧ b ≠ c := by
+  rw [← G.card_neighborFinset_eq_degree] at hd
+  simpa only [G.mem_neighborFinset] using
+    (two_lt_card_iff.mp (show 2 < (G.neighborFinset x).card from hd))
 
-/-! Tree and bridge cuts -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+lemma boundary_ge (hc : G.Connected)
+    (ht : IsVertexTransitive G ∨ IsEdgeTransitive G) (hd : ∀ u, 3 ≤ G.degree u)
+    {S : Finset V} (hu : u ∈ S) (hv : v ∉ S) : 3 ≤ boundary G S := by
+  by_contra! hl
+  let F := (univ : Finset (Finset V)).filter (SmallCut G)
+  have hF : F.Nonempty := ⟨S,mem_filter.mpr ⟨mem_univ _,⟨u,hu⟩,⟨v,hv⟩,by omega⟩⟩
+  obtain ⟨A,hA,hm⟩ := exists_min_image F card hF
+  have ha := (mem_filter.mp hA).2
+  have minA : ∀ B, SmallCut G B → A.card ≤ B.card :=
+    fun B hb => hm B (mem_filter.mpr ⟨mem_univ _, hb⟩)
+  obtain ⟨w,hw⟩ := ha.2.1
+  obtain ⟨x,hx,hN⟩ := inside ha hd
+  obtain ⟨a,ha',b,hb,hab⟩ := across hc hx hw
+  rcases ht with ht|ht
+  · obtain ⟨f,hf⟩ := ht a x
+    have hin : f a ∈ A := hf.symm ▸ hx
+    exact hb ((small_atom ha minA f ha' hin b).mpr (hN _
+      (hf ▸ f.map_adj_iff.mpr hab)))
+  · obtain ⟨y,_,_,hy,_⟩ := three_neighbors (hd x)
+    obtain ⟨f,⟨e,g⟩|⟨e,g⟩⟩ := sendEdge ht hy hab
+    · have hh := (small_atom ha minA f hx (by rwa [e]) y).mp (hN _ hy)
+      exact hb (g ▸ hh)
+    · have hh := (small_atom ha minA f (hN _ hy) (by rwa [g]) x).mp hx
+      exact hb (e ▸ hh)
 
-set_option maxHeartbeats 2000000 in
-lemma bridge_cut_delta {u v : V} (huv : G.Adj u v) (hb : G.IsBridge s(u,v)) :
-    ∃ f : V → ℤ, G.lapMatrix ℤ *ᵥ f = delta u - delta v := by
-  classical
-  let H := G.deleteEdges {s(u,v)}
-  let S : Set V := {x | H.Reachable u x}
-  let f : V → ℤ := fun x => if x ∈ S then 1 else 0
-  refine ⟨f,?_⟩
-  have hu : u ∈ S := SimpleGraph.Reachable.refl u
-  have hv : v ∉ S := SimpleGraph.isBridge_iff.mp hb
-  have he (x y : V) (hxy : G.Adj x y) (hne : s(x,y) ≠ s(u,v)) : x ∈ S ↔ y ∈ S := by
-    have hh : H.Adj x y := SimpleGraph.deleteEdges_adj.mpr ⟨hxy,by simpa using hne⟩
-    exact ⟨fun hx => hx.trans hh.reachable, fun hy => hy.trans hh.symm.reachable⟩
-  funext x
-  rw [lap_apply G]
-  have hterm (y : V) : (if G.Adj x y then f x - f y else 0) =
-      ((if x = u ∧ y = v then 1 else 0) - (if x = v ∧ y = u then 1 else 0) : ℤ) := by
-    by_cases hxy : G.Adj x y
-    · by_cases hsame : s(x,y) = s(u,v)
-      · have hcases : (x = u ∧ y = v) ∨ (x = v ∧ y = u) := by simpa [Sym2.mk_eq_mk_iff] using hsame
-        rcases hcases with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> simp [f,hu,hv,huv,huv.symm,huv.ne,huv.ne.symm]
-      · have hn1 : ¬ (x = u ∧ y = v) := fun h => hsame (by rw [h.1,h.2])
-        have hn2 : ¬ (x = v ∧ y = u) := fun h => hsame (by rw [h.1,h.2,Sym2.eq_swap])
-        simp [hxy,hn1,hn2,f,he x y hxy hsame]
-    · have hn1 : ¬ (x = u ∧ y = v) := fun h => hxy (h.1.symm ▸ h.2.symm ▸ huv)
-      have hn2 : ¬ (x = v ∧ y = u) := fun h => hxy (h.1.symm ▸ h.2.symm ▸ huv.symm)
-      simp [hxy,hn1,hn2]
-  simp_rw [hterm,Finset.sum_sub_distrib]
-  have hsum (a b : V) : (∑ y : V, if x = a ∧ y = b then 1 else 0 : ℤ) = delta a x := by
-    by_cases h : x = a <;> simp [delta,h]
-  rw [hsum,hsum]
-  rfl
+end Cuts
 
-set_option maxHeartbeats 2000000 in
-lemma lap_delete_edge {u v : V} (huv : G.Adj u v) (f : V → ℤ) :
-    G.lapMatrix ℤ *ᵥ f = (G.deleteEdges {s(u,v)}).lapMatrix ℤ *ᵥ f +
-      (f u - f v) • (delta u - delta v) := by
-  classical
-  funext x
-  rw [lap_apply G]
-  simp only [Pi.add_apply,Pi.smul_apply,Pi.sub_apply,zsmul_eq_mul]
-  rw [lap_apply (G.deleteEdges {s(u,v)})]
-  have hterm (y : V) : (if G.Adj x y then f x - f y else 0) =
-      (if (G.deleteEdges {s(u,v)}).Adj x y then f x - f y else 0) +
-      (if x = u ∧ y = v then f u - f v else 0) - (if x = v ∧ y = u then f u - f v else 0) := by
-    by_cases hxy : G.Adj x y
-    · by_cases hsame : s(x,y) = s(u,v)
-      · have hcases : (x = u ∧ y = v) ∨ (x = v ∧ y = u) := by simpa [Sym2.mk_eq_mk_iff] using hsame
-        rcases hcases with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> simp [SimpleGraph.deleteEdges_adj,huv,huv.symm,huv.ne,huv.ne.symm,Sym2.eq_swap] <;> ring
-      · have hn1 : ¬ (x = u ∧ y = v) := fun h => hsame (by rw [h.1,h.2])
-        have hn2 : ¬ (x = v ∧ y = u) := fun h => hsame (by rw [h.1,h.2,Sym2.eq_swap])
-        simp [SimpleGraph.deleteEdges_adj,hxy,hsame,hn1,hn2]
-    · have hn1 : ¬ (x = u ∧ y = v) := fun h => hxy (h.1.symm ▸ h.2.symm ▸ huv)
-      have hn2 : ¬ (x = v ∧ y = u) := fun h => hxy (h.1.symm ▸ h.2.symm ▸ huv.symm)
-      simp [SimpleGraph.deleteEdges_adj,hxy,hn1,hn2]
-  simp_rw [hterm,Finset.sum_sub_distrib,Finset.sum_add_distrib]
-  have hsum (a b : V) : (∑ y : V, if x = a ∧ y = b then f u - f v else 0) = (f u - f v) * delta a x := by
-    by_cases h : x = a <;> simp [delta,h]
-  rw [hsum,hsum]
-  change _ = (∑ y : V, if (G.deleteEdges {s(u,v)}).Adj x y then f x - f y else 0) + (f u - f v) * (delta u x - delta v x)
-  ring
+def Abelian (G : SimpleGraph V) : Prop :=
+  ∀ (f g : G ≃g G) v, f (g v) = g (f v)
 
-set_option maxHeartbeats 2000000 in
-lemma delete_onecycle_tree (hG : G.Connected) (hOne : OneCycle G)
-    {u v : V} (huv : G.Adj u v) {w : V} (c : G.Walk w w) (hc : c.IsCycle)
-    (he : s(u,v) ∈ c.edges) : (G.deleteEdges {s(u,v)}).IsTree := by
-  classical
-  have hnb : ¬ G.IsBridge s(u,v) := fun hb => ((SimpleGraph.isBridge_iff_forall_cycle_notMem (by simpa using huv)).mp hb c hc) he
-  refine ⟨hG.connected_delete_edge_of_not_isBridge hnb,?_⟩
-  intro x p hp
-  let pp := p.mapLe (G.deleteEdges_le ({s(u,v)} : Set (Sym2 V)))
-  have hpp : pp.IsCycle := hp.mapLe _
-  have he' : s(u,v) ∈ pp.edges := (hOne w x c pp hc hpp _).mp he
-  have hem := pp.edges_subset_edgeSet he'
-  have hDel : s(u,v) ∈ (G.deleteEdges {s(u,v)}).edgeSet := by
-    have he'' : s(u,v) ∈ p.edges := by simpa [pp] using he'
-    exact p.edges_subset_edgeSet he''
-  simpa [SimpleGraph.edgeSet_deleteEdges] using hDel
+def Moves (G : SimpleGraph V) (x y : V) : Prop := ∃ f : G ≃g G, f x = y
 
-end Sandpile
+lemma Moves.refl (G : SimpleGraph V) (x : V) : Moves G x x := ⟨Iso.refl, rfl⟩
 
+lemma Moves.flip (h : Moves G x y) : Moves G y x := by
+  obtain ⟨f,rfl⟩ := h
+  exact ⟨f.symm, RelIso.symm_apply_apply f x⟩
 
-/-! Cyclicity of at-most-one-cycle graphs -/
-open scoped BigOperators
-open Matrix
-namespace Sandpile
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+lemma Moves.next (h : Moves G x y) (k : Moves G y z) : Moves G x z := by
+  obtain ⟨f,rfl⟩ := h
+  obtain ⟨g,rfl⟩ := k
+  exact ⟨RelIso.trans f g,rfl⟩
 
-set_option maxHeartbeats 2000000 in
-lemma diff_self (hG : G.Connected) (u : V) : diff G hG u u = 0 := by
-  apply Subtype.ext
-  simp [diff_val]
+lemma fixes (ha : Abelian G) (f : G ≃g G) (hf : f u = u) (hm : Moves G u v) : f v = v := by
+  obtain ⟨g,rfl⟩ := hm
+  rw [ha f g,hf]
 
-set_option maxHeartbeats 2000000 in
-lemma diff_telescoping (hG : G.Connected) (u v w : V) :
-    diff G hG u v + diff G hG v w = diff G hG u w := by
-  apply Subtype.ext
-  change q G (delta u - delta v) + q G (delta v - delta w) = q G (delta u - delta w)
-  rw [← map_add]
-  congr 1
-  abel
+lemma twin_swap [DecidableEq V] (h : ∀ z, z ≠ x → z ≠ y → (G.Adj x z ↔ G.Adj y z)) :
+    ∃ f : G ≃g G, ∀ v, f v = Equiv.swap x y v := by
+  refine ⟨⟨Equiv.swap x y,?_⟩,fun _ => rfl⟩
+  intro a b
+  by_cases ax : a = x
+  · subst a
+    rw [Equiv.swap_apply_left]
+    by_cases bx : b = x
+    · subst b; simp
+    by_cases by' : b = y
+    · subst b; rw [Equiv.swap_apply_right, G.adj_comm y x]
+    rw [Equiv.swap_apply_of_ne_of_ne bx by']
+    exact (h b bx by').symm
+  by_cases ay : a = y
+  · subst a
+    rw [Equiv.swap_apply_right]
+    by_cases bx : b = x
+    · subst b; rw [Equiv.swap_apply_left, G.adj_comm x y]
+    by_cases by' : b = y
+    · subst b; simp
+    rw [Equiv.swap_apply_of_ne_of_ne bx by']
+    exact h b bx by'
+  rw [Equiv.swap_apply_of_ne_of_ne ax ay]
+  by_cases bx : b = x
+  · subst b
+    rw [Equiv.swap_apply_left,G.adj_comm a y,G.adj_comm a x]
+    exact (h a ax ay).symm
+  by_cases by' : b = y
+  · subst b
+    rw [Equiv.swap_apply_right,G.adj_comm a x,G.adj_comm a y]
+    exact h a ax ay
+  rw [Equiv.swap_apply_of_ne_of_ne bx by']
 
-set_option maxHeartbeats 2000000 in
-lemma cyclic_of_edge_generator (hG : G.Connected) (r : V) (H : SimpleGraph V)
-    (hH : H.Connected) (g : K G)
-    (hgen : ∀ u v : V, H.Adj u v → ∃ n : ℤ, n • g = diff G hG u v) : IsAddCyclic (K G) := by
-  classical
-  have hwalk (u v : V) (p : H.Walk u v) : ∃ n : ℤ, n • g = diff G hG u v := by
-    induction p with
-    | nil => exact ⟨0,by simp [diff_self G hG]⟩
-    | @cons x y z hadj p ih =>
-      obtain ⟨m,hm⟩ := hgen x y hadj
-      obtain ⟨n,hn⟩ := ih
-      exact ⟨m+n,by rw [add_zsmul,hm,hn,diff_telescoping G hG]⟩
-  have hall (v : V) : ∃ n : ℤ, n • g = diff G hG v r := by
-    obtain ⟨p⟩ := hH v r
-    exact hwalk v r p
-  choose k hk using hall
-  refine ⟨⟨g,?_⟩⟩
+lemma singleOrbit (hc : G.Connected) (he : IsEdgeTransitive G)
+    (h : G.Adj x y) (hm : Moves G x y) : IsVertexTransitive G := by
+  have k : ∀ z, Moves G x z := by
+    apply spread (P := Moves G x) hc _ (Moves.refl G x)
+    intro a b hab _
+    obtain ⟨f,⟨_,q⟩|⟨q,_⟩⟩ := sendEdge he h hab
+    · exact hm.next ⟨f,q⟩
+    · exact ⟨f,q⟩
+  exact fun a b => (k a).flip.next (k b)
+
+lemma nbr_send (hc : G.Connected) (he : IsEdgeTransitive G) (h : ¬ IsVertexTransitive G)
+    (e : G.Adj u x) (e' : G.Adj u y) :
+    ∃ f : G ≃g G, f u = u ∧ f x = y := by
+  obtain ⟨f,hf|hf⟩ := sendEdge he e e'
+  · exact ⟨f,hf⟩
+  · exact (h (singleOrbit hc he e' ⟨f,hf.1⟩)).elim
+
+lemma nbr_forward (hc : G.Connected) (he : IsEdgeTransitive G) (h : ¬ IsVertexTransitive G)
+    (ha : Abelian G) (e : G.Adj u x) (e' : G.Adj u y) (g : G.Adj x z) :
+    G.Adj y z := by
+  obtain ⟨f,hf,ef⟩ := nbr_send hc he h e e'
+  obtain ⟨k,_,ek⟩ := nbr_send hc he h e.symm g
+  have hz := fixes ha f hf (show Moves G u z from ⟨k,ek⟩)
+  rw [← ef,← hz]
+  exact f.map_adj_iff.mpr g
+
+lemma vertex_of_abelian [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+    (hc : G.Connected) (ht : IsVertexTransitive G ∨ IsEdgeTransitive G)
+    (hd : ∀ x, 3 ≤ G.degree x) (ha : Abelian G) : IsVertexTransitive G := by
+  by_contra hn
+  have he := ht.resolve_left hn
+  obtain ⟨a⟩ := hc.nonempty
+  obtain ⟨b,c,d,hb,hc',hd',p,q,r⟩ := three_neighbors (hd a)
+  obtain ⟨f,hf⟩ := twin_swap (x := b) (y := c) (G := G) fun z _ _ =>
+    ⟨nbr_forward hc he hn ha hb hc',nbr_forward hc he hn ha hc' hb⟩
+  obtain ⟨g,hg⟩ := nbr_send hc he hn hd' hb
+  have hfix : f d = d := by rw [hf,Equiv.swap_apply_of_ne_of_ne q.symm r.symm]
+  have h := ha f g d
+  rw [hfix,hg.2,hf,Equiv.swap_apply_left] at h
+  exact p h.symm
+
+lemma regular (ha : Abelian G) (ht : IsVertexTransitive G)
+    (f g : G ≃g G) (h : f u = g u) (v : V) : f v = g v := by
+  obtain ⟨j,rfl⟩ := ht u v
+  rw [ha f j,ha g j,h]
+
+lemma square (ha : Abelian G) (ht : IsVertexTransitive G)
+    (f : G ≃g G) (u : V) : f (f u) = u := by
+  choose t e using ht u
+  let j : V → V := fun v => (t v).symm u
+  have jm : ∀ (g : G ≃g G), j (g u) = g.symm u := by
+    intro g
+    apply g.injective
+    rw [RelIso.apply_symm_apply]
+    exact (regular ha ht g (t (g u)) (e _).symm _).trans (RelIso.apply_symm_apply _ _)
+  have inv : Function.Involutive j := by
+    intro x
+    dsimp only [j] at *
+    rw [jm (t x).symm]
+    exact e x
+  have jm2 : ∀ x, (t x) (j x) = u := fun x => RelIso.apply_symm_apply _ _
+  have ji : ∀ {x y}, G.Adj (j x) (j y) ↔ G.Adj x y := by
+    intro x y
+    rw [← (t x).map_adj_iff, ← (t y).map_adj_iff]
+    rw [ha (t y) (t x) (j y),jm2,jm2,e,e,G.adj_comm]
+  let g : G ≃g G := ⟨inv.toPerm,ji⟩
+  have hg : g u = u := jm Iso.refl
+  have hx : j (f u) = f u := regular ha ht g Iso.refl hg (f u)
+  rw [← hx, jm, RelIso.apply_symm_apply]
+
+-- Binary harmonic functions are tested modulo constant functions.
+section Binary
+
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+
+def Harmonic (G : SimpleGraph V) [DecidableRel G.Adj] (h : V → ZMod 2) : Prop :=
+  ∀ x, (G.degree x : ZMod 2) * h x = ∑ y ∈ G.neighborFinset x, h y
+
+def Flat (h : V → ZMod 2) : Prop := ∀ x y, h x = h y
+
+def Thin (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
+  ∀ h k, Harmonic G h → Harmonic G k → ¬ Flat h → ¬ Flat k →
+    ∀ x y, h x - h y = k x - k y
+
+def bit (G : SimpleGraph V) [DecidableRel G.Adj] (u v : V) : ZMod 2 :=
+  if G.Adj u v then 1 else 0
+
+def col (G : SimpleGraph V) [DecidableRel G.Adj] (u v : V) : ZMod 2 :=
+  bit G u v + if v = u then (G.degree u : ZMod 2) else 0
+
+omit [DecidableEq V] in
+lemma common_even (ha : Abelian G) (ht : IsVertexTransitive G) (h : x ≠ y) :
+    (∑ z ∈ G.neighborFinset x, bit G y z) = 0 := by
+  obtain ⟨f,hf⟩ := ht x y
+  have fg : f y = x := by rw [← hf]; exact square ha ht f x
+  have sw : ∀ z ∈ G.neighborFinset x, G.Adj y z →
+      f z ∈ G.neighborFinset x ∧ G.Adj y (f z) := by
+    intro z hz hz'
+    rw [G.mem_neighborFinset] at hz ⊢
+    exact ⟨fg ▸ f.map_adj_iff.mpr hz',hf ▸ f.map_adj_iff.mpr hz⟩
+  simp only [bit, ← sum_filter]
+  refine sum_involution (fun z _ => f z) (fun _ _ => by decide) ?_ ?_ (fun z _ => square ha ht f z)
+  · intro z _ _ hz
+    exact h (hf.symm.trans (fixes ha f hz (ht z x))).symm
+  · intro z hz
+    exact mem_filter.mpr (sw _ (mem_filter.mp hz).1 (mem_filter.mp hz).2)
+
+lemma col_harmonic (ha : Abelian G) (ht : IsVertexTransitive G) (u : V) :
+    Harmonic G (col G u) := by
   intro x
-  obtain ⟨D,hD⟩ := Submodule.Quotient.mk_surjective _ (x : Q G)
-  have hD' : q G D = x := hD
-  have h0 : ∑ v, D v = 0 := by
-    have h := torsion_degreeQ_zero G x
-    rw [← hD',degreeQ_q] at h
-    exact h
-  have he : (∑ v : V, D v • (delta v - delta r : V → ℤ)) = D := by
-    funext w
-    simp only [Finset.sum_apply,Pi.smul_apply,Pi.sub_apply,zsmul_eq_mul,mul_sub,Finset.sum_sub_distrib,← Finset.sum_mul,h0,zero_mul,sub_zero]
-    simp [delta,h0]
-  have hx : ∑ v : V, D v • diff G hG v r = x := by
-    apply Subtype.ext
-    change (K G).subtype (∑ v : V, D v • diff G hG v r) = x.val
-    rw [map_sum]
-    simp only [map_zsmul]
-    change (∑ v : V, D v • q G (delta v - delta r)) = x.val
-    simp_rw [← map_zsmul]
-    rw [← map_sum,he,hD']
-  refine ⟨∑ v, D v * k v,?_⟩
-  simp_rw [Finset.sum_smul,← smul_smul,hk,hx]
+  simp only [col,sum_add_distrib,sum_ite_eq',G.mem_neighborFinset]
+  by_cases h : x = u
+  · subst x
+    have hs : (∑ y ∈ G.neighborFinset u, bit G u y) = (G.degree u : ZMod 2) := by
+      calc
+        _ = ∑ _y ∈ G.neighborFinset u, (1 : ZMod 2) :=
+          sum_congr rfl fun y hy => if_pos ((G.mem_neighborFinset _ _).mp hy)
+        _ = _ := by simp
+    rw [hs]
+    simp [bit]
+    exact (show ∀ z : ZMod 2, z * z = z by decide) _
+  obtain ⟨f,rfl⟩ := ht x u
+  rw [common_even ha ht h, if_neg h, add_zero, zero_add, f.degree_eq]
+  simp [bit, G.adj_comm x (f x)]
 
-set_option maxHeartbeats 2000000 in
-lemma cyclic_of_onecycle (hG : G.Connected) (hOne : OneCycle G) : IsAddCyclic (K G) := by
-  classical
-  obtain ⟨r⟩ := hG.nonempty
-  by_cases hA : G.IsAcyclic
-  · apply cyclic_of_edge_generator G hG r G hG 0
-    intro a b hab
-    have hb := SimpleGraph.isAcyclic_iff_forall_adj_isBridge.mp hA hab
-    obtain ⟨f,hf⟩ := bridge_cut_delta G hab hb
-    refine ⟨0,?_⟩
-    apply Subtype.ext
-    change (0 : Q G) = q G (delta a - delta b)
-    rw [← hf,q_lap]
-  have hh : ∃ w : V, ∃ c : G.Walk w w, c.IsCycle := by
-    by_contra! h
-    apply hA
-    intro v c hc
-    exact h v c hc
-  obtain ⟨w,c,hc⟩ := hh
-  cases c with
-  | nil => exact False.elim (hc.not_nil (by simp))
-  | @cons _ b _ hab p =>
-    let H := G.deleteEdges {s(w,b)}
-    have ht : H.IsTree := delete_onecycle_tree G hG hOne hab _ hc (by simp)
-    let g := diff G hG w b
-    apply cyclic_of_edge_generator G hG r H ht.connected g
-    intro u v huv
-    have hb := SimpleGraph.isAcyclic_iff_forall_adj_isBridge.mp ht.isAcyclic huv
-    obtain ⟨f,hf⟩ := bridge_cut_delta H huv hb
-    have he := lap_delete_edge G hab f
-    change G.lapMatrix ℤ *ᵥ f = H.lapMatrix ℤ *ᵥ f + (f w - f b) • (delta w - delta b) at he
-    rw [hf] at he
-    have hq := congrArg (q G) he
-    rw [q_lap,map_add,map_zsmul] at hq
-    refine ⟨-(f w - f b),?_⟩
-    apply Subtype.ext
-    change (-(f w - f b)) • q G (delta w - delta b) = q G (delta u - delta v)
-    rw [neg_zsmul]
-    exact (eq_neg_of_add_eq_zero_left hq.symm).symm
+lemma col_injective (ha : Abelian G) (ht : IsVertexTransitive G)
+    (hd : ∀ v, 3 ≤ G.degree v) : Function.Injective (col G) := by
+  intro a b h
+  by_contra ne
+  have twins : ∀ z, z ≠ a → z ≠ b → (G.Adj a z ↔ G.Adj b z) := by
+    intro z za zb
+    have hz := congrFun h z
+    by_cases x : G.Adj a z <;> by_cases y : G.Adj b z <;>
+      simp [col,bit,x,y,za,zb] at hz ⊢
+  obtain ⟨f,hf⟩ := twin_swap twins
+  obtain ⟨u,v,_,hu,hv,_,uv,_⟩ := three_neighbors (hd a)
+  have aux : ∀ z, z ≠ a → z ≠ b → False := by
+    intro z za zb
+    have hfix : f z = z := by rw [hf,Equiv.swap_apply_of_ne_of_ne za zb]
+    have r := fixes ha f hfix (ht z a)
+    rw [hf,Equiv.swap_apply_left] at r
+    exact ne r.symm
+  by_cases ub : u = b
+  · exact aux v hv.ne.symm (by rwa [← ub,ne_comm])
+  · exact aux u hu.ne.symm ub
 
+lemma col_not_flat (ha : Abelian G) (ht : IsVertexTransitive G)
+    (hd : ∀ v, 3 ≤ G.degree v) (u : V) : ¬ Flat (col G u) := by
+  intro hf
+  obtain ⟨v,_,_,hv,_⟩ := three_neighbors (hd u)
+  obtain ⟨f,rfl⟩ := ht u v
+  apply hv.ne
+  apply col_injective ha ht hd
+  funext z
+  obtain ⟨x,rfl⟩ := f.surjective z
+  rw [hf (f x) x]
+  simp only [col,bit,Iso.map_adj_iff,f.injective.eq_iff,f.degree_eq]
+
+lemma large_impossible (hc : G.Connected)
+    (ht : IsVertexTransitive G ∨ IsEdgeTransitive G) (hd : ∀ u, 3 ≤ G.degree u)
+    (ha : Abelian G) (hs : Thin G) : False := by
+  have hv := vertex_of_abelian hc ht hd ha
+  obtain ⟨x⟩ := hc.nonempty
+  have inj : Function.Injective (fun v => col G v x) := by
+    intro a b e
+    apply col_injective ha hv hd
+    funext z
+    have g := hs _ _ (col_harmonic ha hv a) (col_harmonic ha hv b)
+      (col_not_flat ha hv hd a) (col_not_flat ha hv hd b) z x
+    rw [show col G a x = col G b x from e] at g
+    exact sub_left_inj.mp g
+  obtain ⟨a,b,c,_,_,_,p,q,r⟩ := three_neighbors (hd x)
+  have tr : ∀ i j k : ZMod 2, i = j ∨ i = k ∨ j = k := by decide
+  rcases tr (col G a x) (col G b x) (col G c x) with e|e|e
+  · exact p (inj e)
+  · exact q (inj e)
+  · exact r (inj e)
+
+def around (p : G.Walk u u) (x : V) : Finset V :=
+  (p.toSubgraph.neighborSet x).toFinite.toFinset
+
+omit [DecidableEq V] [DecidableRel G.Adj] in
+lemma mem_around {p : G.Walk u u} : y ∈ around p x ↔ p.toSubgraph.Adj x y := by
+  simp only [around, Set.Finite.mem_toFinset, Subgraph.mem_neighborSet]
+
+omit [DecidableEq V] [DecidableRel G.Adj] in
+lemma around_card {p : G.Walk u u} (hp : p.IsCycle) (hx : x ∈ p.support) :
+    (around p x).card = 2 := by
+  have h := hp.ncard_neighborSet_toSubgraph_eq_two hx
+  rwa [Set.ncard_eq_toFinset_card] at h
+
+omit [DecidableEq V] in
+lemma around_le {p : G.Walk u u} : around p x ⊆ G.neighborFinset x :=
+  fun _ h => (G.mem_neighborFinset _ _).mpr (p.toSubgraph.adj_sub (mem_around.mp h))
+
+omit [DecidableEq V] in
+lemma cycle_low {p : G.Walk u u} (hp : p.IsCycle)
+    (hx : x ∈ p.support) (hd : G.degree x ≤ 2) :
+    G.degree x = 2 ∧ ∀ y, G.Adj x y → p.toSubgraph.Adj x y := by
+  have e : around p x = G.neighborFinset x :=
+    eq_of_subset_of_card_le around_le (by rwa [around_card hp hx,card_neighborFinset_eq_degree])
+  exact ⟨by rw [← G.card_neighborFinset_eq_degree,← e,around_card hp hx],
+    fun y h => mem_around.mp (by rwa [e,mem_neighborFinset])⟩
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+lemma in_walk {p : G.Walk u u} (h : p.toSubgraph.Adj x y) : x ∈ p.support :=
+  (p.mem_verts_toSubgraph).mp (p.toSubgraph.edge_vert h)
+
+omit [DecidableEq V] in
+lemma cycle_fills (hc : G.Connected) (hd : ∀ x, G.degree x ≤ 2)
+    {p : G.Walk u u} (hp : p.IsCycle) (h : G.Adj x y) : p.toSubgraph.Adj x y := by
+  have hsup : ∀ z, z ∈ p.support := by
+    apply spread (P := fun z => z ∈ p.support) hc _ p.start_mem_support
+    intro v w g a
+    exact in_walk (p.toSubgraph.adj_symm ((cycle_low hp a (hd _)).2 w g))
+  exact (cycle_low hp (hsup x) (hd x)).2 y h
+
+omit [DecidableEq V] in
+lemma low_unique (hc : G.Connected) (hd : ∀ x, G.degree x ≤ 2) : AtMostOneCycle G := by
+  intro u v p r hp hr e
+  induction e using Sym2.ind with | _ x y =>
+    rw [← Walk.adj_toSubgraph_iff_mem_edges, ← Walk.adj_toSubgraph_iff_mem_edges]
+    exact ⟨fun h => cycle_fills hc hd hr (p.toSubgraph.adj_sub h),
+      fun h => cycle_fills hc hd hp (r.toSubgraph.adj_sub h)⟩
+
+def Mixed (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
+  ∀ a b, G.Adj a b → (G.degree a ≤ 2 ↔ 3 ≤ G.degree b)
+
+def mark (p : G.Walk u u) (x : V) : ZMod 2 :=
+  if x ∈ p.support ∧ G.degree x ≤ 2 then 1 else 0
+
+lemma mark_edge {p : G.Walk u u} (hp : p.IsCycle) (e : G.Adj x y) (hd : G.degree x ≤ 2) :
+    mark p x = 1 ↔ p.toSubgraph.Adj x y := by
+  simp only [mark, hd, and_true, ite_eq_left_iff, zero_ne_one, imp_false, not_not]
+  exact ⟨fun h => (cycle_low hp h hd).2 _ e,in_walk⟩
+
+lemma mark_harmonic (hm : Mixed G) {p : G.Walk u u} (hp : p.IsCycle) :
+    Harmonic G (mark p) := by
+  intro x
+  by_cases l : G.degree x ≤ 2
+  · rw [sum_eq_zero]
+    · by_cases h : x ∈ p.support
+      · rw [(cycle_low hp h l).1]
+        have : ((2 : ℕ) : ZMod 2) = 0 := by decide
+        rw [this,zero_mul]
+      · simp [mark,h]
+    · intro y hy
+      have : ¬ G.degree y ≤ 2 := Nat.not_le.mpr ((hm x y ((G.mem_neighborFinset _ _).mp hy)).mp l)
+      simp [mark,this]
+  · have e : ∀ y ∈ G.neighborFinset x, mark p y = if y ∈ around p x then 1 else 0 := by
+      intro y hy
+      have g := (G.mem_neighborFinset _ _).mp hy
+      have h := (hm y x g.symm).mpr (by omega)
+      by_cases a : y ∈ p.support
+      · rw [if_pos (mem_around.mpr (p.toSubgraph.adj_symm ((cycle_low hp a h).2 x g.symm)))]
+        simp [mark,h,a]
+      · rw [if_neg (fun t => a (in_walk (p.toSubgraph.adj_symm (mem_around.mp t))))]
+        simp [mark,a]
+    rw [sum_congr rfl e, ← sum_filter, filter_mem_eq_inter,inter_eq_right.mpr around_le,
+      sum_const,nsmul_eq_mul,mul_one]
+    have z : mark p x = 0 := by simp [mark,l]
+    rw [z,mul_zero]
+    by_cases h : x ∈ p.support
+    · rw [around_card hp h]
+      decide
+    · have t : around p x = ∅ := eq_empty_iff_forall_notMem.mpr
+        fun _ hy => h (in_walk (mem_around.mp hy))
+      simp [t]
+
+lemma mark_nonflat (hm : Mixed G) {p : G.Walk u u} (hp : p.IsCycle) : ¬ Flat (mark p) := by
+  obtain ⟨y,hy⟩ := card_pos.mp (show 0 < (around p u).card by
+    rw [around_card hp p.start_mem_support]; decide)
+  have e := mem_around.mp hy
+  have g := p.toSubgraph.adj_sub e
+  intro h
+  have h' := h u y
+  have a := p.start_mem_support
+  have b := in_walk (p.toSubgraph.adj_symm e)
+  by_cases l : G.degree u ≤ 2
+  · have nl : ¬ G.degree y ≤ 2 := Nat.not_le.mpr ((hm u y g).mp l)
+    simp [mark,a,b,l,nl] at h'
+  · have ll : G.degree y ≤ 2 := (hm y u g.symm).mpr (by omega)
+    simp [mark,a,b,l,ll] at h'
+
+lemma mixed_unique (hm : Mixed G) (hs : Thin G) : AtMostOneCycle G := by
+  intro u v p r hp hr e
+  have eq := hs _ _ (mark_harmonic hm hp) (mark_harmonic hm hr)
+    (mark_nonflat hm hp) (mark_nonflat hm hr)
+  have solve : ∀ a b, G.Adj a b → G.degree a ≤ 2 →
+      (p.toSubgraph.Adj a b ↔ r.toSubgraph.Adj a b) := by
+    intro a b g hd
+    have high : ¬ G.degree b ≤ 2 := Nat.not_le.mpr ((hm _ _ g).mp hd)
+    have bef : mark p b = 0 := by simp [mark,high]
+    have aft : mark r b = 0 := by simp [mark,high]
+    have h := eq a b
+    rw [bef,aft,sub_zero,sub_zero] at h
+    rw [← mark_edge hp g hd, ← mark_edge hr g hd,h]
+  induction e using Sym2.ind with | _ x y =>
+    rw [← Walk.adj_toSubgraph_iff_mem_edges,← Walk.adj_toSubgraph_iff_mem_edges]
+    by_cases g : G.Adj x y
+    · by_cases low : G.degree x ≤ 2
+      · exact solve x y g low
+      rw [p.toSubgraph.adj_comm x y,r.toSubgraph.adj_comm x y]
+      exact solve y x g.symm ((hm y x g.symm).mpr (by omega))
+    · exact iff_of_false (fun e => g (p.toSubgraph.adj_sub e)) (fun e => g (r.toSubgraph.adj_sub e))
+
+omit [DecidableEq V] in
+lemma mixed_of_range (hc : G.Connected) (ht : IsVertexTransitive G ∨ IsEdgeTransitive G)
+    (hx : G.degree x ≤ 2) (hy : 3 ≤ G.degree y) : Mixed G := by
+  rcases ht with ht|he
+  · obtain ⟨f,rfl⟩ := ht x y
+    rw [f.degree_eq] at hy
+    omega
+  let S := univ.filter fun a => G.degree a ≤ 2
+  have mx : x ∈ S := mem_filter.mpr ⟨mem_univ _,hx⟩
+  have my : y ∉ S := fun e => (Nat.not_le.mpr hy) (mem_filter.mp e).2
+  obtain ⟨u,hu,v,hv,g⟩ := across hc mx my
+  have du := (mem_filter.mp hu).2
+  have dv : ¬ G.degree v ≤ 2 := fun t => hv (mem_filter.mpr ⟨mem_univ _,t⟩)
+  intro a b h
+  obtain ⟨f,⟨rfl,rfl⟩|⟨rfl,rfl⟩⟩ := sendEdge he g h <;>
+    rw [f.degree_eq,f.degree_eq] <;> omega
+
+lemma solve_graph (hc : G.Connected)
+    (ht : IsVertexTransitive G ∨ IsEdgeTransitive G) (hs : Thin G)
+    (ha : (∀ u, 3 ≤ G.degree u) → Abelian G) : AtMostOneCycle G := by
+  by_cases hd : ∀ u, 3 ≤ G.degree u
+  · exact (large_impossible hc ht hd (ha hd) hs).elim
+  by_cases hl : ∀ u, G.degree u ≤ 2
+  · exact low_unique hc hl
+  push Not at hd hl
+  obtain ⟨x,hx⟩ := hd
+  obtain ⟨y,hy⟩ := hl
+  exact mixed_unique (mixed_of_range (x := x) (y := y) hc ht (by omega) (by omega)) hs
+
+end Binary
+
+section Remove
+
+lemma break_cycle (h : AtMostOneCycle G) {p : G.Walk u u}
+    (hp : p.IsCycle) (he : s(x,y) ∈ p.edges) : (G.deleteEdges {s(x,y)}).IsAcyclic := by
+  intro v c hc
+  have hm := (h u v p (c.mapLe (deleteEdges_le _)) hp (hc.mapLe _) _).mp he
+  rw [Walk.edges_mapLe_eq_edges] at hm
+  exact (deleteEdges_adj.mp (c.adj_of_mem_edges hm)).2 (Set.mem_singleton _)
+
+lemma choose_cut_edge [Fintype V] (hc : G.Connected) (h : AtMostOneCycle G) :
+    ∃ a b, (G.deleteEdges {s(a,b)}).IsAcyclic := by
+  by_cases ha : G.IsAcyclic
+  · obtain ⟨a⟩ := hc.nonempty
+    refine ⟨a,a,?_⟩
+    intro v c hcy
+    exact ha (c.mapLe (deleteEdges_le _)) (hcy.mapLe _)
+  unfold IsAcyclic at ha
+  push Not at ha
+  obtain ⟨a,c,hc'⟩ := ha
+  obtain ⟨b,hb⟩ := card_pos.mp (show 0 < (around c a).card by
+    rw [around_card hc' c.start_mem_support]; decide)
+  exact ⟨a,b,break_cycle h hc' (Walk.adj_toSubgraph_iff_mem_edges.mp (mem_around.mp hb))⟩
+
+lemma split_tree [Fintype V] {a b : V}
+    (hf : (G.deleteEdges {s(a,b)}).IsAcyclic) (h : G.Adj u v)
+    (he : s(u,v) ≠ s(a,b)) :
+    ∃ S : Finset V, u ∈ S ∧ v ∉ S ∧
+      ∀ i ∈ S, ∀ j ∉ S, G.Adj i j → (i = u ∧ j = v) ∨ s(i,j) = s(a,b) := by
+  let F := (G.deleteEdges {s(a,b)}).deleteEdges {s(u,v)}
+  have no : ¬ F.Reachable u v :=
+    isBridge_iff.mp (isAcyclic_iff_forall_adj_isBridge.mp hf
+      (deleteEdges_adj.mpr ⟨h,he⟩))
+  let S := univ.filter fun i => F.Reachable u i
+  have hu : u ∈ S := mem_filter.mpr ⟨mem_univ _, Reachable.rfl⟩
+  have hv : v ∉ S := fun z => no (mem_filter.mp z).2
+  refine ⟨S,hu,hv,?_⟩
+  intro i hi j hj e
+  by_cases g : s(i,j) = s(a,b)
+  · exact Or.inr g
+  left
+  by_cases p : s(i,j) = s(u,v)
+  · rcases Sym2.eq_iff.mp p with pq|pq
+    · exact pq
+    · exact (hv (pq.1 ▸ hi)).elim
+  have t : F.Adj i j := deleteEdges_adj.mpr ⟨deleteEdges_adj.mpr ⟨e,g⟩,p⟩
+  exact (hj (mem_filter.mpr ⟨mem_univ _,(mem_filter.mp hi).2.trans t.reachable⟩)).elim
+
+end Remove
+
+section Count
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+
+lemma erase_count {a b : V} (h : G.Adj a b) :
+    (G.deleteEdges {s(a,b)}).edgeFinset.card + 1 = G.edgeFinset.card := by
+  have e : (G.deleteEdges {s(a,b)}).edgeFinset = G.edgeFinset.erase s(a,b) := by
+    ext t
+    simp [edgeSet_deleteEdges,and_comm]
+  rw [e,card_erase_add_one]
+  exact G.mem_edgeFinset.mpr (G.mem_edgeSet.mpr h)
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+lemma erase_cycle_connected (hc : G.Connected) {p : G.Walk u u} (hp : p.IsCycle)
+    (hx : s(x,y) ∈ p.edges) : (G.deleteEdges {s(x,y)}).Connected :=
+  hc.connected_delete_edge_of_not_isBridge fun hb => hb.notMem_edges_of_isCycle hp hx
+
+lemma edge_forced (hc : G.Connected) (h : G.edgeFinset.card ≤ Fintype.card V)
+    {c : G.Walk x x} {d : G.Walk y y} (hx : c.IsCycle) (hy : d.IsCycle)
+    {e : Sym2 V} (he : e ∈ c.edges) : e ∈ d.edges := by
+  induction e using Sym2.ind with | _ u v =>
+    have h' := erase_cycle_connected hc hx he
+    have cnt := erase_count (c.adj_of_mem_edges he)
+    have hh : (G.deleteEdges {s(u,v)}).IsTree := by
+      apply isTree_iff_connected_and_card.mpr
+      refine ⟨h', le_antisymm ?_ h'.card_vert_le_card_edgeSet_add_one⟩
+      rw [Nat.card_eq_fintype_card,← edgeFinset_card,cnt,Nat.card_eq_fintype_card]
+      exact h
+    by_contra nh
+    have sub : ∀ a ∈ d.edges, a ∈ (G.deleteEdges {s(u,v)}).edgeSet := by
+      rw [edgeSet_deleteEdges]
+      intro a ha
+      exact ⟨d.edges_subset_edgeSet ha,show a ≠ s(u,v) from fun eq => nh (eq ▸ ha)⟩
+    exact hh.2 (d.transfer _ sub) (hy.transfer sub)
+
+/-- For a connected graph the cycle formulation is precisely the edge count in
+the original author's Lean statement. -/
+lemma atMostOne_iff_card (hc : G.Connected) :
+    AtMostOneCycle G ↔ G.edgeFinset.card ≤ Fintype.card V := by
+  constructor
+  · intro h
+    by_cases ha : G.IsAcyclic
+    · have : G.IsTree := ⟨hc,ha⟩
+      exact Nat.le_of_succ_le this.card_edgeFinset.le
+    unfold IsAcyclic at ha
+    push Not at ha
+    obtain ⟨a,c,hc'⟩ := ha
+    obtain ⟨b,hb⟩ := card_pos.mp (show 0 < (around c a).card by
+      rw [around_card hc' c.start_mem_support]; decide)
+    have e := Walk.adj_toSubgraph_iff_mem_edges.mp (mem_around.mp hb)
+    have t : (G.deleteEdges {s(a,b)}).IsTree :=
+      ⟨erase_cycle_connected hc hc' e,break_cycle h hc' e⟩
+    exact ((erase_count (c.adj_of_mem_edges e)).symm.trans t.card_edgeFinset).le
+  · intro h u v c d hc' hd _
+    exact ⟨edge_forced hc h hc' hd,edge_forced hc h hd hc'⟩
+
+end Count
+
+section Algebra
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+
+lemma lap_at (f : V → ℤ) (u : V) :
+    laplacian G f u = G.degree u * f u - ∑ v ∈ G.neighborFinset u, f v :=
+  G.lapMatrix_mulVec_apply u f
+
+
+variable {A : Type} [AddCommGroup A]
+
+lemma symm_neighbors (S : Finset V) (f : V → V → A) :
+    (∑ x ∈ S, ∑ y ∈ S ∩ G.neighborFinset x, f x y) =
+      ∑ x ∈ S, ∑ y ∈ S ∩ G.neighborFinset x, f y x := by
+  simp only [← filter_mem_eq_inter,sum_filter,mem_neighborFinset]
+  rw [sum_comm]
+  exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by simp only [G.adj_comm y x]
+
+lemma flux (f : V → A) (S : Finset V) :
+    (∑ x ∈ S, ∑ y ∈ G.neighborFinset x, (f x - f y)) =
+      ∑ x ∈ S, ∑ y ∈ G.neighborFinset x \ S, (f x - f y) := by
+  have z : (∑ x ∈ S, ∑ y ∈ S ∩ G.neighborFinset x, (f x - f y)) = 0 := by
+    simp only [sum_sub_distrib]
+    exact sub_eq_zero.mpr (symm_neighbors (G := G) S (fun x _ => f x))
+  conv => rhs; rw [← add_zero (∑ x ∈ S, _), ← z, ← sum_add_distrib]
+  apply sum_congr rfl
+  intro x _
+  have aux : G.neighborFinset x \ (S ∩ G.neighborFinset x) = G.neighborFinset x \ S := by
+    ext y
+    by_cases h : y ∈ G.neighborFinset x <;> simp [h]
+  rw [← aux,sum_sdiff inter_subset_right]
+
+lemma lap_as_sum (f : V → ℤ) (x : V) :
+    laplacian G f x = ∑ y ∈ G.neighborFinset x, (f x - f y) := by
+  rw [lap_at,sum_sub_distrib,sum_const,card_neighborFinset_eq_degree,nsmul_eq_mul]
+
+lemma lap_sum (f : V → ℤ) : ∑ x, laplacian G f x = 0 := by
+  simp only [lap_as_sum]
+  rw [flux]
+  simp [sdiff_eq_empty_iff_subset.mpr (subset_univ _)]
+
+lemma bound_peak {S : Finset V} {f : V → ℤ} (h : ∀ x ∈ S, ∀ y ∉ S, f y < f x) :
+    (boundary G S : ℤ) ≤ ∑ x ∈ S, laplacian G f x := by
+  simp only [lap_as_sum]
+  rw [flux,boundary_eq,Nat.cast_sum]
+  apply sum_le_sum
+  intro x hx
+  calc
+    _ = ∑ _y ∈ G.neighborFinset x \ S, (1 : ℤ) := by simp
+    _ ≤ _ := sum_le_sum fun y hy => by have := h x hx y (mem_sdiff.mp hy).2; omega
+
+lemma peak (f : V → ℤ) (h : ¬ ∀ x y, f x = f y) :
+    ∃ S : Finset V, (∃ u, u ∈ S) ∧ (∃ v, v ∉ S) ∧ ∀ x ∈ S, ∀ y ∉ S, f y < f x := by
+  push Not at h
+  obtain ⟨x,y,h⟩ := h
+  obtain ⟨a,_,ha⟩ := exists_max_image univ f ⟨x,mem_univ _⟩
+  let S := univ.filter (fun z => f z = f a)
+  refine ⟨S, ⟨a,by simp [S]⟩,?_,?_⟩
+  · by_contra! hc
+    exact h ((mem_filter.mp (hc x)).2.trans (mem_filter.mp (hc y)).2.symm)
+  · intro i hi j hj
+    rw [(mem_filter.mp hi).2]
+    exact lt_of_le_of_ne (ha _ (mem_univ _)) fun z => hj (mem_filter.mpr ⟨mem_univ _,z⟩)
+
+lemma connected_ker (hc : G.Connected) (f : V → ℤ) (h : laplacian G f = 0) :
+    ∀ x y, f x = f y := by
+  by_contra ne
+  obtain ⟨S,⟨x,hx⟩,⟨y,hy⟩,p⟩ := peak f ne
+  obtain ⟨i,hi,j,hj,e⟩ := across hc hx hy
+  have z := bound_peak (G := G) p
+  have m : 0 < boundary G S := by
+    rw [boundary_eq]
+    exact sum_pos' (fun _ _ => Nat.zero_le _)
+      ⟨i,hi,card_pos.mpr ⟨j,mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).mpr e,hj⟩⟩⟩
+  simp [h] at z
+  omega
+
+-- Adding the all-ones matrix makes the Laplacian nonsingular.
+def regLap (G : SimpleGraph V) [DecidableRel G.Adj] : Matrix V V ℤ :=
+  G.lapMatrix ℤ + Matrix.of fun _ _ => (1 : ℤ)
+
+lemma regLap_at (f : V → ℤ) (x : V) :
+    ((regLap G).mulVec f) x = laplacian G f x + ∑ y, f y := by
+  rw [regLap,Matrix.add_mulVec,Pi.add_apply]
+  change laplacian G f x + _ = _
+  simp [Matrix.mulVec,dotProduct]
+
+lemma regLap_recover (hc : G.Connected) {f : V → ℤ}
+    (h : ∑ x, ((regLap G).mulVec f) x = 0) :
+    (∑ x, f x) = 0 ∧ laplacian G f = (regLap G).mulVec f := by
+  let _ : Nonempty V := hc.nonempty
+  simp only [regLap_at,sum_add_distrib,lap_sum,zero_add,sum_const,card_univ,nsmul_eq_mul] at h
+  have z := (mul_eq_zero.mp h).resolve_left (by exact_mod_cast Fintype.card_ne_zero)
+  exact ⟨z, by funext i; rw [regLap_at,z,add_zero]⟩
+
+lemma det_ne (hc : G.Connected) : (regLap G).det ≠ 0 := by
+  intro e
+  obtain ⟨f,ne,h⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr e
+  have ⟨s,g⟩ := regLap_recover (f := f) hc (by simp [h])
+  apply ne
+  let _ : Nonempty V := hc.nonempty
+  funext i
+  have he := sum_congr (s₁ := univ) (s₂ := univ) rfl
+    (fun x _ => connected_ker hc f (g.trans h) x i)
+  rw [s,sum_const,card_univ,nsmul_eq_mul] at he
+  exact (mul_eq_zero.mp he.symm).resolve_left (by exact_mod_cast Fintype.card_ne_zero)
+
+abbrev qmap (G : SimpleGraph V) [DecidableRel G.Adj] :
+    (V → ℤ) →ₗ[ℤ] Cokernel G := (LinearMap.range (laplacian G)).mkQ
+
+lemma qzero {f : V → ℤ} : qmap G f = 0 ↔ ∃ z, laplacian G z = f :=
+  Submodule.Quotient.mk_eq_zero _
+
+lemma classify (hc : G.Connected) (f : V → ℤ) :
+    qmap G f ∈ criticalGroup G ↔ ∑ x, f x = 0 := by
+  change IsOfFinAddOrder _ ↔ _
+  rw [isOfFinAddOrder_iff_zsmul_eq_zero]
+  constructor
+  · rintro ⟨k,hk,he⟩
+    rw [← map_zsmul,qzero] at he
+    obtain ⟨z,hz⟩ := he
+    have a := lap_sum (G := G) z
+    rw [hz] at a
+    simp only [Pi.smul_apply, zsmul_eq_mul, ← mul_sum] at a
+    exact (mul_eq_zero.mp a).resolve_left hk
+  · intro h
+    refine ⟨(regLap G).det,det_ne hc,?_⟩
+    rw [← map_zsmul,qzero]
+    let y := (regLap G).adjugate.mulVec f
+    have r : (regLap G).mulVec y = (regLap G).det • f := by
+      dsimp only [y]
+      rw [Matrix.mulVec_mulVec,Matrix.mul_adjugate,Matrix.smul_mulVec,Matrix.one_mulVec]
+    have g : ∑ x, (regLap G).mulVec y x = 0 := by
+      rw [r]
+      simp only [Pi.smul_apply, zsmul_eq_mul, ← mul_sum, h, mul_zero]
+    exact ⟨y,(regLap_recover hc g).2.trans r⟩
+
+def coin (u v : V) : ℤ := if u = v then 1 else 0
+
+lemma coins (f : V → ℤ) : ∑ u, f u • coin u = f := by
+  funext x
+  rw [Finset.sum_apply]
+  simp [coin]
+
+lemma coin_sum (u : V) : ∑ x, coin u x = 1 := by simp [coin]
+
+def point (G : SimpleGraph V) [DecidableRel G.Adj] (x : V) : Cokernel G :=
+  qmap G (coin x)
+
+lemma point_diff (hc : G.Connected) (x y : V) :
+    point G x - point G y ∈ criticalGroup G := by
+  unfold point
+  rw [← map_sub,classify hc]
+  simp only [Pi.sub_apply,sum_sub_distrib,coin_sum,sub_self]
+
+lemma lap_coin (x : V) :
+    laplacian G (coin x) = ∑ y ∈ G.neighborFinset x, (coin x - coin y) := by
+  funext i
+  rw [lap_at,Finset.sum_apply]
+  simp only [Pi.sub_apply, sum_sub_distrib, sum_const, nsmul_eq_mul, card_neighborFinset_eq_degree]
+  simp only [coin, sum_ite_eq, sum_ite_eq', mem_neighborFinset, G.adj_comm i x]
+  by_cases h : x = i
+  · subst i; rfl
+  · simp [h]
+
+def Balanced (G : SimpleGraph V) [DecidableRel G.Adj] (h : V → A) : Prop :=
+  ∀ x, ∑ y ∈ G.neighborFinset x, (h x - h y) = 0
+
+lemma points_balanced : Balanced G (point G) := by
+  intro x
+  have h := (qzero (G := G)).mpr (show ∃ z, laplacian G z = laplacian G (coin x) from
+    ⟨coin x,rfl⟩)
+  rwa [lap_coin,map_sum] at h
+
+def evalH (h : V → A) : (V → ℤ) →ₗ[ℤ] A where
+  toFun f := ∑ x, f x • h x
+  map_add' f g := by simp only [Pi.add_apply,add_smul,sum_add_distrib]
+  map_smul' k f := by simp only [Pi.smul_apply,RingHom.id_apply, smul_sum,
+      zsmul_eq_mul, Int.cast_id, mul_smul]
+
+lemma eval_coin (h : V → A) (x : V) : evalH h (coin x) = h x := by
+  change (∑ y, coin x y • h y) = h x
+  simp [coin,ite_smul]
+
+lemma lift_harmonic {h : V → A} (hh : Balanced G h) :
+    ∃ F : Cokernel G →ₗ[ℤ] A, ∀ x, F (point G x) = h x := by
+  have kills : LinearMap.range (laplacian G) ≤ LinearMap.ker (evalH h) := by
+    rintro _ ⟨f,rfl⟩
+    rw [LinearMap.mem_ker,← coins f,map_sum,map_sum]
+    apply sum_eq_zero
+    intro i _
+    rw [map_smul, map_smul,lap_coin,map_sum]
+    simp only [map_sub,eval_coin,hh i,smul_zero]
+  exact ⟨(LinearMap.range (laplacian G)).liftQ (evalH h) kills,eval_coin h⟩
+
+lemma transport_h (f : G ≃g G) : Balanced G (fun x => point G (f x)) := by
+  intro x
+  rw [← points_balanced (G := G) (f x)]
+  refine sum_bij' (fun y _ => f y) (fun z _ => f.symm z) ?_ ?_ ?_ ?_ (fun _ _ => rfl)
+  · intro y hy
+    rwa [mem_neighborFinset,f.map_adj_iff,← mem_neighborFinset]
+  · intro y hy
+    rw [mem_neighborFinset,← f.map_adj_iff, RelIso.apply_symm_apply]
+    exact (G.mem_neighborFinset _ _).mp hy
+  · exact fun y _ => RelIso.symm_apply_apply _ y
+  · exact fun y _ => RelIso.apply_symm_apply _ y
+
+lemma gen (h : IsAddCyclic (criticalGroup G)) :
+    ∃ g : Cokernel G, g ∈ criticalGroup G ∧
+      ∀ a ∈ criticalGroup G, ∃ n : ℤ, n • g = a := by
+  obtain ⟨g,hg⟩ := h.exists_zsmul_surjective
+  refine ⟨g.1,g.2,?_⟩
+  intro a ha
+  obtain ⟨k,hk⟩ := hg ⟨a,ha⟩
+  exact ⟨k,congrArg Subtype.val hk⟩
+
+lemma map_torsion (F : Cokernel G →ₗ[ℤ] Cokernel G) {a : Cokernel G}
+    (ha : a ∈ criticalGroup G) : F a ∈ criticalGroup G := by
+  change IsOfFinAddOrder _ at ha ⊢
+  obtain ⟨k,hk,he⟩ := isOfFinAddOrder_iff_zsmul_eq_zero.mp ha
+  exact isOfFinAddOrder_iff_zsmul_eq_zero.mpr ⟨k,hk,by rw [← map_zsmul,he,map_zero]⟩
+
+lemma commute_critical (h : IsAddCyclic (criticalGroup G))
+    (F H : Cokernel G →ₗ[ℤ] Cokernel G) {a : Cokernel G} (ha : a ∈ criticalGroup G) :
+    F (H a) = H (F a) := by
+  obtain ⟨g,hg,all⟩ := gen h
+  obtain ⟨i,hi⟩ := all _ (map_torsion F hg)
+  obtain ⟨j,hj⟩ := all _ (map_torsion H hg)
+  obtain ⟨k,rfl⟩ := all a ha
+  simp only [map_zsmul, ← hi, ← hj]
+  rw [smul_comm j i]
+
+omit [DecidableEq V] in
+lemma balanced_mod {v : V → ZMod 2} (hm : Harmonic G v) : Balanced G v := by
+  intro x
+  rw [sum_sub_distrib,sum_const,card_neighborFinset_eq_degree,nsmul_eq_mul,hm x,sub_self]
+
+lemma thin (hc : G.Connected) (h : IsAddCyclic (criticalGroup G)) : Thin G := by
+  obtain ⟨g,_,all⟩ := gen h
+  have nonzero : ∀ (u : V → ZMod 2) (F : Cokernel G →ₗ[ℤ] ZMod 2),
+      (∀ x, F (point G x) = u x) → ¬ Flat u → F g ≠ 0 := by
+    intro u F fe hu hz
+    apply hu
+    intro x y
+    obtain ⟨k,hk⟩ := all _ (point_diff hc x y)
+    rw [← fe,← fe, ← sub_eq_zero,← map_sub,← hk,map_zsmul,hz,smul_zero]
+  intro u v hu hv h1 h2 x y
+  obtain ⟨F,fe⟩ := lift_harmonic (balanced_mod hu)
+  obtain ⟨H,he⟩ := lift_harmonic (balanced_mod hv)
+  have tr : ∀ i j : ZMod 2, i ≠ 0 → j ≠ 0 → i = j := by decide
+  have e := tr _ _ (nonzero u F fe h1) (nonzero v H he h2)
+  obtain ⟨k,hk⟩ := all _ (point_diff hc x y)
+  rw [← fe,← fe,← he,← he,← map_sub,← map_sub,← hk,map_zsmul,map_zsmul,e]
+
+omit [Fintype V] in
+lemma sub_coin (S : Finset V) (x : V) :
+    (∑ y ∈ S, coin x y) = if x ∈ S then 1 else 0 := by simp [coin]
+
+-- On a graph without small cuts a principal divisor cannot move just two chips.
+lemma distinct (hc : G.Connected) (ht : IsVertexTransitive G ∨ IsEdgeTransitive G)
+    (hd : ∀ a, 3 ≤ G.degree a) (e : x ≠ y)
+    (h : point G x - point G y = point G u - point G v) : x = u := by
+  unfold point at h
+  rw [← map_sub, ← map_sub, ← sub_eq_zero, ← map_sub, qzero] at h
+  obtain ⟨f,hf⟩ := h
+  have co : ∀ a b, f a = f b := by
+    by_contra hn
+    obtain ⟨S,⟨a,ha⟩,⟨b,hb⟩,p⟩ := peak f hn
+    have le := bound_peak (G := G) p
+    rw [hf] at le
+    simp only [Pi.sub_apply,sum_sub_distrib,sub_coin] at le
+    have ge := boundary_ge hc ht hd ha hb
+    split_ifs at le <;> omega
+  have z : laplacian G f x = 0 := by
+    rw [lap_as_sum]
+    exact sum_eq_zero (fun a _ => sub_eq_zero.mpr (co x a))
+  rw [hf] at z
+  by_contra ne
+  have nx : u ≠ x := Ne.symm ne
+  simp [coin,e.symm,nx] at z
+  split_ifs at z <;> omega
+
+lemma abelian (hc : G.Connected) (ht : IsVertexTransitive G ∨ IsEdgeTransitive G)
+    (h : IsAddCyclic (criticalGroup G)) (hd : ∀ a, 3 ≤ G.degree a) : Abelian G := by
+  intro f g x
+  obtain ⟨y,_,_,e,_⟩ := three_neighbors (hd x)
+  obtain ⟨F,fe⟩ := lift_harmonic (transport_h f)
+  obtain ⟨H,he⟩ := lift_harmonic (transport_h g)
+  have t := commute_critical h F H (point_diff hc x y)
+  simp only [map_sub,fe,he] at t
+  exact distinct hc ht hd (fun eq => e.ne (g.injective (f.injective eq))) t
+
+omit [DecidableEq V] in
+lemma balanced_image {h : V → A} (hh : Balanced G h) {B : Type} [AddCommGroup B]
+    (F : A →+ B) : Balanced G (fun x => F (h x)) := by
+  intro x
+  simpa only [map_sum,map_sub,map_zero] using congrArg F (hh x)
+
+lemma equal_across {a b : V} (hf : (G.deleteEdges {s(a,b)}).IsAcyclic)
+    {h : V → A} (hh : Balanced G h) (he : h a = h b) (g : G.Adj u v) :
+    h u = h v := by
+  have aux : ∀ i j, s(i,j) = s(a,b) → h i = h j := by
+    intro i j e
+    rcases Sym2.eq_iff.mp e with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+    · exact he
+    · exact he.symm
+  by_cases e : s(u,v) = s(a,b)
+  · exact aux u v e
+  obtain ⟨S,hu,hv,spec⟩ := split_tree hf g e
+  have total : (∑ i ∈ S, ∑ j ∈ G.neighborFinset i \ S, (h i - h j)) = 0 := by
+    rw [← flux]
+    exact sum_eq_zero fun x _ => hh x
+  have inner : ∀ i ∈ S, ∀ j ∈ G.neighborFinset i \ S, (i = u ∧ j = v) ∨ h i = h j := by
+    intro i hi j hj
+    exact (spec i hi j (mem_sdiff.mp hj).2
+      ((G.mem_neighborFinset _ _).mp (mem_sdiff.mp hj).1)).imp_right (aux i j)
+  rw [sum_eq_single_of_mem u hu] at total
+  · rw [sum_eq_single_of_mem v (mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).mpr g,hv⟩)] at total
+    · exact sub_eq_zero.mp total
+    · intro j hj ne
+      exact sub_eq_zero.mpr ((inner u hu j hj).resolve_left (fun z => ne z.2))
+  · intro i hi ne
+    exact sum_eq_zero fun j hj => sub_eq_zero.mpr
+      ((inner i hi j hj).resolve_left (fun z => ne z.1))
+
+lemma kill_all (hc : G.Connected) {a b : V} (hf : (G.deleteEdges {s(a,b)}).IsAcyclic)
+    (F : Cokernel G →+ A) (he : F (point G a) = F (point G b))
+    {z : Cokernel G} (hz : z ∈ criticalGroup G) : F z = 0 := by
+  have bal := balanced_image (points_balanced (G := G)) F
+  have co : ∀ x, F (point G x) = F (point G a) := by
+    apply spread (P := fun v => F (point G v) = F (point G a)) hc _ (rfl : F (point G a) = _)
+    exact fun x y g h => (equal_across hf bal he g.symm).trans h
+  obtain ⟨f,hf⟩ := (LinearMap.range (laplacian G)).mkQ_surjective z
+  change qmap G f = z at hf
+  subst z
+  have zero := (classify hc f).mp hz
+  rw [← coins f,map_sum,map_sum]
+  simp only [map_zsmul]
+  change (∑ x, f x • F (point G x)) = 0
+  simp only [co,← sum_smul,zero,zero_smul]
+
+lemma cyclic_of_one (hc : G.Connected) (h : AtMostOneCycle G) :
+    IsAddCyclic (criticalGroup G) := by
+  obtain ⟨a,b,hf⟩ := choose_cut_edge hc h
+  let z := point G a - point G b
+  let H := AddSubgroup.zmultiples z
+  let F := QuotientAddGroup.mk' H
+  have he : F (point G a) = F (point G b) := by
+    rw [← sub_eq_zero, ← map_sub]
+    exact (QuotientAddGroup.eq_zero_iff (N := H) z).mpr
+      (AddSubgroup.mem_zmultiples_iff.mpr ⟨1,one_zsmul z⟩)
+  refine ⟨⟨⟨z,point_diff hc a b⟩,?_⟩⟩
+  intro x
+  have hm := (QuotientAddGroup.eq_zero_iff (N := H) x.val).mp (kill_all hc hf F he x.property)
+  obtain ⟨k,hk⟩ := AddSubgroup.mem_zmultiples_iff.mp hm
+  exact ⟨k,Subtype.ext hk⟩
+
+theorem critical_iff (hc : G.Connected) (ht : IsVertexTransitive G ∨ IsEdgeTransitive G) :
+    IsAddCyclic (criticalGroup G) ↔ AtMostOneCycle G :=
+  ⟨fun h => solve_graph hc ht (thin hc h) (abelian hc ht h),cyclic_of_one hc⟩
+
+theorem critical_iff_card (hc : G.Connected)
+    (ht : IsVertexTransitive G ∨ IsEdgeTransitive G) :
+    IsAddCyclic (criticalGroup G) ↔ G.edgeFinset.card ≤ Fintype.card V :=
+  (critical_iff hc ht).trans (atMostOne_iff_card hc)
+
+end Algebra
 end Sandpile
+end
 
-set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_gillibert_cyclic_sandpile.main := by
-  intro V instF instD G instAdj hG hSym
-  change IsAddCyclic (Sandpile.K G) ↔ Sandpile.OneCycle G
-  exact ⟨Sandpile.symmetric_cyclic_onecycle G hG hSym, Sandpile.cyclic_of_onecycle G hG⟩
+  intro V _ _ G _ hc ht
+  exact Sandpile.critical_iff hc ht
