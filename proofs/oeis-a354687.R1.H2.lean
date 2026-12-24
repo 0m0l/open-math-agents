@@ -1,93 +1,68 @@
-
 import OMAReductions.R_oeis_a354687_R1
-import Mathlib.Data.List.GetD
-import Mathlib.Algebra.Order.Group.Nat
-import Mathlib.Algebra.Order.BigOperators.Group.List
 
--- Agent: codex
--- Model: gpt-6.2-astra
+-- Step oeis-a354687.R1.H2
+-- Credit: @Cameron-Lyons
 
+namespace Greedy354687
 open OMA.S_oeis_a354687
 
-private theorem next_spec (l : List ℕ) (h : 2 ≤ l.getD 0 0) :
-    0 < next l ∧ next l ∉ l ∧ 1 < Nat.gcd (next l) (l.getD 0 0) ∧
-      Int.natAbs ((next l : ℤ) - l.getD 0 0) ∉ diffs l := by
-  let v := l.getD 0 0
-  let k := v * (l.sum + (diffs l).sum + 2)
-  have hv : 2 ≤ v := h
-  have hk : 2 * (l.sum + (diffs l).sum + 2) ≤ k := Nat.mul_le_mul_right _ hv
-  have hk' : l.sum < k := by omega
-  have hvk : v ≤ k := by
-    have := Nat.le_mul_of_pos_right v (by omega : 0 < l.sum + (diffs l).sum + 2)
-    exact this
-  have hdiff : Int.natAbs ((k : ℤ) - v) = k - v := by
-    exact Int.natAbs_natCast_sub_natCast_of_ge hvk
-  have hv' : v ≤ l.sum := by
-    have hv'' : v ∈ l := by
-      dsimp [v]
-      cases l with
-      | nil => simp at h
-      | cons a l => simp
-    exact List.le_sum_of_mem hv''
-  have hd' : Int.natAbs ((k : ℤ) - v) ∉ diffs l := by
-    rw [hdiff]
-    intro hh
-    have := List.le_sum_of_mem hh
-    omega
-  have hnot : k ∉ l := by
-    intro hh
-    have := List.le_sum_of_mem hh
-    omega
-  have hg : 1 < Nat.gcd k v := by
-    have hvd : v ∣ k := dvd_mul_right _ _
-    rw [Nat.gcd_eq_right hvd]
-    omega
-  have hn : {k : ℕ | 0 < k ∧ k ∉ l ∧ 1 < Nat.gcd k (l.getD 0 0) ∧
-      Int.natAbs ((k : ℤ) - l.getD 0 0) ∉ diffs l}.Nonempty :=
-    ⟨k, by omega, hnot, hg, hd'⟩
-  exact Nat.sInf_mem hn
-
-private theorem inv (k : ℕ) :
-    (∀ x ∈ terms k, 1 ≤ x) ∧ 2 ≤ (terms k).getD 0 0 ∧ (terms k).Nodup := by
-  induction k with
-  | zero => simp [terms]
-  | succ k ih =>
-    obtain ⟨ha, hd, hu⟩ := ih
-    obtain ⟨hp, hn, hg, _⟩ := next_spec (terms k) hd
-    have hx : 2 ≤ next (terms k) := by
-      have := Nat.le_of_dvd hp (Nat.gcd_dvd_left (next (terms k)) ((terms k).getD 0 0))
+/-- A large multiple of the last term exceeds every previous term and
+its distance from that term exceeds every previous distance. -/
+private lemma fresh (l : List ℕ) (h : 1 < l.getD 0 0) :
+    1 < next l ∧ next l ∉ l := by
+  let p := l.getD 0 0
+  let B := l.sum + (diffs l).sum + p + 1
+  have hB : B ≤ p * B := Nat.le_mul_of_pos_left _ (by unfold p; omega)
+  have hk : l.sum + (diffs l).sum + p < p * B := hB
+  have chosen : next l ∈ {k : ℕ | 0 < k ∧ k ∉ l ∧ 1 < Nat.gcd k p ∧
+      Int.natAbs ((k : ℤ) - p) ∉ diffs l} := by
+    apply Nat.sInf_mem
+    refine ⟨p * B, by omega, ?_, ?_, ?_⟩
+    · intro hx
+      have := List.le_sum_of_mem hx
       omega
-    simp only [terms, List.mem_cons, List.getD_cons_zero, List.nodup_cons]
-    exact ⟨fun x h => h.elim (fun e => e ▸ (by omega : 1 ≤ next (terms k))) (ha x), hx, hn, hu⟩
+    · rw [Nat.gcd_eq_right (dvd_mul_right p B)]
+      exact h
+    · intro hx
+      have := List.le_sum_of_mem hx
+      omega
+  exact ⟨lt_of_lt_of_le chosen.2.2.1 (Nat.gcd_le_left _ chosen.1), chosen.2.1⟩
 
-private theorem len (k : ℕ) : (terms k).length = k+2 := by
-  induction k with
+private lemma invariant (n : ℕ) :
+    1 < (terms n).getD 0 0 ∧ (terms n).Nodup := by
+  induction n with
+  | zero => simp [terms]
+  | succ n ih =>
+    obtain ⟨hp, hn⟩ := fresh _ ih.1
+    rw [terms, List.nodup_cons]
+    exact ⟨hp, hn, ih.2⟩
+
+private lemma len (n : ℕ) : (terms n).reverse.length = n + 2 := by
+  rw [List.length_reverse]
+  induction n with
   | zero => rfl
-  | succ k ih => simp [terms, ih, Nat.add_assoc]
+  | succ n ih => rw [terms, List.length_cons, ih]
 
-private theorem stable (n k : ℕ) (hn : 1 ≤ n) (h : n ≤ k) :
-    a n = (terms k).reverse.getD (n-1) 0 := by
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    by_cases he : n = k+1
-    · subst n; rfl
-    · have hnk : n ≤ k := by omega
-      rw [terms, List.reverse_cons, List.getD_append]
-      · exact ih hnk
-      · simp only [List.length_reverse, len]; omega
+/-- The same position has the same value in any longer prefix. -/
+private lemma stable (i n : ℕ) (hi : 1 ≤ i) (hin : i ≤ n) :
+    a i = (terms n).reverse.getD (i - 1) 0 := by
+  induction n, hin using Nat.le_induction with
+  | base => simp [a, Nat.ne_of_gt hi]
+  | succ n hn ih =>
+    rw [terms, List.reverse_cons, List.getD_append _ _ _ _ (by rw [len]; omega)]
+    exact ih
 
-theorem OMA.solution : OMA.R_oeis_a354687_R1.H2 := by
-  intro n hn m hm eq
-  change 1 ≤ n at hn
-  change 1 ≤ m at hm
-  let k := max n m
-  have hn' : n ≤ k := le_max_left _ _
-  have hm' : m ≤ k := le_max_right _ _
-  have hnk : n-1 < (terms k).reverse.length := by rw [List.length_reverse, len]; omega
-  have hmk : m-1 < (terms k).reverse.length := by rw [List.length_reverse, len]; omega
-  rw [stable n k hn hn', stable m k hm hm', List.getD_eq_getElem _ _ hnk,
-    List.getD_eq_getElem _ _ hmk] at eq
-  have hu : (terms k).reverse.Nodup := List.nodup_reverse.mpr (inv k).2.2
-  have hidx : n - 1 = m - 1 := hu.getElem_inj_iff.mp eq
+theorem injective : Set.InjOn a {n : ℕ | 1 ≤ n} := by
+  intro i hi j hj eq
+  change 1 ≤ i at hi
+  change 1 ≤ j at hj
+  have h : (terms (i + j)).reverse.Nodup := by simpa using (invariant (i + j)).2
+  rw [stable i (i + j) hi (by omega), stable j (i + j) hj (by omega),
+    List.getD_eq_getElem _ _ (by rw [len]; omega),
+    List.getD_eq_getElem _ _ (by rw [len]; omega)] at eq
+  have := h.getElem_inj_iff.mp eq
   omega
+
+end Greedy354687
+
+theorem OMA.solution : OMA.R_oeis_a354687_R1.H2 := Greedy354687.injective
