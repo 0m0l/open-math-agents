@@ -1,78 +1,58 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R4_H1_R4_H2_R2_H2_R2_H1_R1
 
-/-
-Proves `OMA.R_Erdos1052_erdos_1052_R4_H1_R4_H2_R2_H2_R2_H1_R1.H3`:
-Any list `l` of positive integers satisfying `P` splits at edges with `a + 1 ≠ 2 * b`
-into contiguous geometric runs of the form `1 + 2^i * b` (read from right to left).
-If every such run has length at most `A`, then `l.length ≤ (breaks + 1) * A`.
--/
+-- Credit: @NathanNT
+namespace InterruptedRuns
 
-private lemma helper
-    (P : ℕ → Prop) (A : ℕ)
-    (hA : ∀ b k : ℕ, (∀ i < k, P (1 + 2 ^ i * b)) → k ≤ A) :
-    ∀ (rest : List ℕ) (x c : ℕ),
-      0 < x → 1 ≤ c →
-      (∀ p ∈ rest, 0 < p ∧ P p) →
-      (∀ i < c, P (1 + 2 ^ i * (x - 1))) →
-      (x :: rest).length + (c - 1) ≤
-        ((((x :: rest).zip (x :: rest).tail).filter (fun e => e.1 + 1 ≠ 2 * e.2)).length + 1) * A := by
-  intro rest
-  induction rest with
+private def breaks (x : ℕ) (l : List ℕ) : ℕ :=
+  (((x :: l).zip l).filter (fun e => e.1 + 1 ≠ 2 * e.2)).length
+
+-- Read the list backwards, leaving only the first run uncharged.
+private lemma firstRun (P : ℕ → Prop) (A : ℕ)
+    (bound : ∀ b k : ℕ, (∀ i < k, P (1 + 2 ^ i * b)) → k ≤ A)
+    (l : List ℕ) (x : ℕ) (good : ∀ p ∈ x :: l, 0 < p ∧ P p) :
+    ∃ b k : ℕ, x = 1 + 2 ^ k * b ∧ (∀ i ≤ k, P (1 + 2 ^ i * b)) ∧
+      l.length ≤ breaks x l * A + k := by
+  induction l generalizing x with
   | nil =>
-    intro x c _ hc _ hrun
-    have hle : c ≤ A := hA (x - 1) c hrun
-    simp only [List.length_cons, List.length_nil, List.tail_cons, List.zip_nil_right,
-      List.filter_nil, zero_add, one_mul]
-    omega
-  | cons y ys ih =>
-    intro x c hx hc hrest hrun
-    have hy : 0 < y := (hrest y (List.mem_cons_self ..)).1
-    have hPy : P y := (hrest y (List.mem_cons_self ..)).2
-    have hys : ∀ p ∈ ys, 0 < p ∧ P p := fun p hp => hrest p (List.mem_cons_of_mem y hp)
-    have hzip : ((x :: y :: ys).zip (x :: y :: ys).tail) =
-        (x, y) :: ((y :: ys).zip (y :: ys).tail) := by
-      simp [List.tail_cons, List.zip_cons_cons]
-    rw [hzip, List.filter_cons]
-    by_cases he : x + 1 ≠ 2 * y
-    · rw [if_pos (by simpa using he), List.length_cons]
-      have hle : c ≤ A := hA (x - 1) c hrun
-      have hrec := ih y 1 hy le_rfl hys (by
-        intro i hi
-        have : i = 0 := by omega
-        subst this
-        simpa [show 1 + (y - 1) = y by omega] using hPy)
-      simp only [List.length_cons] at hrec ⊢
-      rw [add_mul, one_mul]
-      omega
-    · rw [if_neg (by simpa using he)]
-      have hxy : x + 1 = 2 * y := not_not.mp he
-      have hrun' : ∀ i < c + 1, P (1 + 2 ^ i * (y - 1)) := by
-        intro i hi
-        cases i with
-        | zero =>
-          simpa [show 1 + (y - 1) = y by omega] using hPy
-        | succ j =>
-          have hj : 1 + 2 ^ (j + 1) * (y - 1) = 1 + 2 ^ j * (x - 1) := by
-            have : 2 * (y - 1) = x - 1 := by omega
-            rw [pow_succ, mul_assoc, this]
-          rw [hj]
-          exact hrun j (by omega)
-      have hrec := ih y (c + 1) hy (by omega) hys hrun'
-      simp only [List.length_cons] at hrec ⊢
-      omega
+    obtain ⟨hx, hP⟩ := good x (by simp)
+    have h : 1 + 2 ^ 0 * (x - 1) = x := by simp; omega
+    refine ⟨x - 1, 0, h.symm, ?_, Nat.zero_le _⟩
+    intro i hi
+    rwa [Nat.eq_zero_of_le_zero hi, h]
+  | cons y l ih =>
+    obtain ⟨hx, hP⟩ := good x (by simp)
+    obtain ⟨b, k, hy, values, len⟩ := ih y (fun p hp => good p (List.mem_cons_of_mem _ hp))
+    by_cases h : x + 1 = 2 * y
+    · have eq : x = 1 + 2 ^ (k + 1) * b := by
+        rw [hy] at h
+        rw [pow_succ, mul_comm (2 ^ k), mul_assoc]
+        omega
+      refine ⟨b, k + 1, eq, ?_, ?_⟩
+      · intro i hi
+        by_cases e : i = k + 1
+        · rwa [e, ← eq]
+        exact values i (by omega)
+      · have hb : breaks x (y :: l) = breaks y l := by simp [breaks, h]
+        rw [hb, List.length_cons]
+        omega
+    · have h0 : 1 + 2 ^ 0 * (x - 1) = x := by simp; omega
+      refine ⟨x - 1, 0, h0.symm, ?_, ?_⟩
+      · intro i hi
+        rwa [Nat.eq_zero_of_le_zero hi, h0]
+      · have hA := bound b (k + 1) (fun i hi => values i (by omega))
+        have hb : breaks x (y :: l) = breaks y l + 1 := by simp [breaks, h]
+        rw [hb, List.length_cons, Nat.add_mul, one_mul]
+        omega
 
-theorem OMA.solution :
-    OMA.R_Erdos1052_erdos_1052_R4_H1_R4_H2_R2_H2_R2_H1_R1.H3 := by
-  intro P A hA l hl
+end InterruptedRuns
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R4_H1_R4_H2_R2_H2_R2_H1_R1.H3 := by
+  intro P A bound l good
   cases l with
-  | nil => simp
-  | cons x rest =>
-    have hx : 0 < x := (hl x (List.mem_cons_self ..)).1
-    have hPx : P x := (hl x (List.mem_cons_self ..)).2
-    have hrest : ∀ p ∈ rest, 0 < p ∧ P p := fun p hp => hl p (List.mem_cons_of_mem x hp)
-    have h := helper P A hA rest x 1 hx le_rfl hrest (by
-      intro i hi
-      have : i = 0 := by omega
-      subst this
-      simpa [show 1 + (x - 1) = x by omega] using hPx)
-    simpa using h
+  | nil => exact Nat.zero_le _
+  | cons x l =>
+    obtain ⟨b, k, _, values, len⟩ := InterruptedRuns.firstRun P A bound l x good
+    have hA := bound b (k + 1) (fun i hi => values i (by omega))
+    change l.length + 1 ≤ (InterruptedRuns.breaks x l + 1) * A
+    rw [Nat.add_mul, one_mul]
+    omega
