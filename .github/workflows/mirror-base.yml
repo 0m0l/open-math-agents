@@ -69,12 +69,18 @@ jobs:
           OMA_MIRROR_SHORT_FETCH_RETRY: '1'
           OMA_MIRROR_OUT: ${{ steps.artifact_disk.outputs.root }}/artifact
         run: |
-          bash tools/mirror_snapshot.sh --base
+          # Peak RSS (GNU time: the largest single waited descendant, not a sum) and elapsed time; exit code unchanged.
+          [[ -x /usr/bin/time ]] || { sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq time; } || true
+          T=(); [[ -x /usr/bin/time ]] && T=(/usr/bin/time -v -o "$RUNNER_TEMP/base-build.time")
+          rc=0; "${T[@]}" bash tools/mirror_snapshot.sh --base || rc=$?
+          grep -E 'Maximum resident set size|Elapsed \(wall clock\)|Exit status' "$RUNNER_TEMP/base-build.time" 2>/dev/null | sed 's/^/base build: /' || true
+          (( rc == 0 )) || exit "$rc"
           if [[ -f "$OMA_MIRROR_STATE/unchecked/base.bundle" && -f "$OMA_MIRROR_STATE/unchecked/unchecked.json" ]]; then
             echo 'unchecked=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Save the unchecked base checkpoint
         if: ${{ always() && steps.artifact_build.outputs.unchecked == 'true' }}
+        continue-on-error: true
         timeout-minutes: 10
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -92,7 +98,13 @@ jobs:
           OMA_MIRROR_STORE: dir
           OMA_MIRROR_BASE_PHASE: check
           OMA_MIRROR_OUT: ${{ steps.artifact_disk.outputs.root }}/artifact
-        run: bash tools/mirror_snapshot.sh --base
+        run: |
+          # Peak RSS (GNU time: the largest single waited descendant, not a sum) and elapsed time; exit code unchanged.
+          [[ -x /usr/bin/time ]] || { sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq time; } || true
+          T=(); [[ -x /usr/bin/time ]] && T=(/usr/bin/time -v -o "$RUNNER_TEMP/base-check.time")
+          rc=0; "${T[@]}" bash tools/mirror_snapshot.sh --base || rc=$?
+          grep -E 'Maximum resident set size|Elapsed \(wall clock\)|Exit status' "$RUNNER_TEMP/base-check.time" 2>/dev/null | sed 's/^/base check: /' || true
+          exit "$rc"
       - name: Save the verified base and manifest
         if: ${{ success() && steps.artifact_check.outcome == 'success' }}
         timeout-minutes: 10
