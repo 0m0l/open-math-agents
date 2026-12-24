@@ -1,194 +1,163 @@
 import OMAStatements.S_mo_293254
 import Mathlib.Tactic
 
-open OMA.S_mo_293254 Real
+open Real OMA.S_mo_293254
 
-namespace OMA.P_mo_293254
+namespace BergerProof
 
-lemma unit_norm (τ θ φ : ℝ) :
+lemma circle (r a : ℝ) :
+    (r * cos a)^2 + (r * sin a)^2 = r^2 := by
+  linear_combination r^2 * sin_sq_add_cos_sq a
+
+lemma unitMap (τ θ φ : ℝ) :
     let p := eulerMap τ θ φ
     p.1 ^ 2 + p.2.1 ^ 2 + p.2.2.1 ^ 2 + p.2.2.2 ^ 2 = 1 := by
   dsimp [eulerMap]
-  linear_combination cos (θ / 2) ^ 2 * cos_sq_add_sin_sq ((τ + φ) / 2) +
-    sin (θ / 2) ^ 2 * cos_sq_add_sin_sq ((τ - φ) / 2) + cos_sq_add_sin_sq (θ / 2)
+  rw [add_assoc (_ + _), circle, circle, add_comm, sin_sq_add_cos_sq]
 
-lemma circle_speed (a da b db : ℝ) :
-    (da * cos b + a * (-sin b * db)) ^ 2 +
-      (da * sin b + a * (cos b * db)) ^ 2 = da ^ 2 + a ^ 2 * db ^ 2 := by
-  linear_combination (da ^ 2 + a ^ 2 * db ^ 2) * cos_sq_add_sin_sq b
+lemma polar {r a : ℝ → ℝ} {u v t : ℝ} (hr : HasDerivAt r u t)
+    (ha : HasDerivAt a v t) :
+    ∃ x y : ℝ, HasDerivAt (fun s => r s * cos (a s)) x t ∧
+      HasDerivAt (fun s => r s * sin (a s)) y t ∧
+      x^2 + y^2 = u^2 + (r t)^2 * v^2 := by
+  refine ⟨_, _, hr.mul ha.cos, hr.mul ha.sin, ?_⟩
+  linear_combination (u^2 + (r t)^2 * v^2) * sin_sq_add_cos_sq (a t)
 
-lemma scaled_length {lam τ h c L : ℝ}
-    (hn : h ^ 2 + lam ^ 2 * c ^ 2 = 4)
-    (he : (h ^ 2 + lam ^ 4 * c ^ 2) * L ^ 2 = 4 * π ^ 2)
-    (hp : 2 * π + (1 - lam ^ 2) * c * L = τ) :
-    (π ^ 2 - L ^ 2) * (4 * (lam ^ 2 - 1)) = lam ^ 2 * (2 * π - τ) ^ 2 := by
-  have energy : 4 * L ^ 2 + lam ^ 2 * (lam ^ 2 - 1) * (c * L) ^ 2 = 4 * π ^ 2 := by
-    linear_combination he - L ^ 2 * hn
-  have phase : (lam ^ 2 - 1) * (c * L) = 2 * π - τ := by
-    linear_combination -hp
-  have phase_sq := congrArg (fun x : ℝ => x ^ 2) phase
-  linear_combination -(lam ^ 2 - 1) * energy + lam ^ 2 * phase_sq
+lemma bounds (a b c d x y z w : ℝ)
+    (hp : a^2 + b^2 + c^2 + d^2 = 1) (hq : x^2 + y^2 + z^2 + w^2 = 1) :
+    -1 ≤ a*x + b*y + c*z + d*w ∧ a*x + b*y + c*z + d*w ≤ 1 := by
+  constructor
+  · linarith [sq_nonneg (a+x), sq_nonneg (b+y), sq_nonneg (c+z), sq_nonneg (d+w)]
+  · linarith [sq_nonneg (a-x), sq_nonneg (b-y), sq_nonneg (c-z), sq_nonneg (d-w)]
 
-lemma stretch_exists {lam τ : ℝ} (hd : 0 < lam ^ 2 - 1) (ht : τ ≤ 2 * π)
-    (hcut : 2 * π / lam ^ 2 ≤ τ) :
-    ∃ h c L : ℝ, 0 < L ∧ h ^ 2 + lam ^ 2 * c ^ 2 = 4 ∧
-      (h ^ 2 + lam ^ 4 * c ^ 2) * L ^ 2 = 4 * π ^ 2 ∧
-      2 * π + (1 - lam ^ 2) * c * L = τ := by
-  let x := (2 * π - τ) / (lam ^ 2 - 1)
-  have hx : x * (lam ^ 2 - 1) = 2 * π - τ := div_mul_cancel₀ _ hd.ne'
-  have hn : 0 ≤ lam ^ 2 * x := mul_nonneg (sq_nonneg _) (div_nonneg (sub_nonneg.mpr ht) hd.le)
-  have hb : lam ^ 2 * x ≤ 2 * π := by
-    apply (mul_le_mul_iff_of_pos_right hd).mp
-    have hc := (div_le_iff₀ (by linarith : 0 < lam ^ 2)).mp hcut
-    linear_combination lam ^ 2 * hx + hc
-  have hs := (sq_le_sq₀ hn (by positivity : 0 ≤ 2 * π)).2 hb
-  let y := √(4 * π ^ 2 - lam ^ 4 * x ^ 2)
-  have hy : y ^ 2 = 4 * π ^ 2 - lam ^ 4 * x ^ 2 := sq_sqrt (by linear_combination hs)
-  let z := √((y ^ 2 + lam ^ 2 * x ^ 2) / 4)
-  have hz0 : 0 < (y ^ 2 + lam ^ 2 * x ^ 2) / 4 := by
-    by_contra! hz
-    have hy0 : y = 0 := by nlinarith [sq_nonneg y, mul_nonneg (sq_nonneg lam) (sq_nonneg x)]
-    have hx0 : lam ^ 2 * x ^ 2 = 0 := by
-      nlinarith [sq_nonneg y, mul_nonneg (sq_nonneg lam) (sq_nonneg x)]
-    have hp0 := sq_pos_of_pos pi_pos
-    rw [hy0] at hy
-    nlinarith only [hy, hp0, show lam ^ 4 * x ^ 2 = 0 by
-      linear_combination lam ^ 2 * hx0]
-  have hz := sqrt_pos_of_pos hz0
-  have hz2 : z ^ 2 = (y ^ 2 + lam ^ 2 * x ^ 2) / 4 := sq_sqrt hz0.le
-  have hc : (x / z) * z = x := div_mul_cancel₀ _ hz.ne'
-  have hh : (y / z) * z = y := div_mul_cancel₀ _ hz.ne'
-  refine ⟨y / z, x / z, z, hz, ?_, ?_, ?_⟩
-  · apply mul_left_cancel₀ (pow_ne_zero 2 hz.ne')
-    calc
-      _ = ((y / z) * z) ^ 2 + lam ^ 2 * ((x / z) * z) ^ 2 := by ring
-      _ = _ := by rw [hh, hc, hz2]; ring
-  · calc
-      _ = ((y / z) * z) ^ 2 + lam ^ 4 * ((x / z) * z) ^ 2 := by ring
-      _ = _ := by rw [hh, hc, hy]; ring
-  · rw [mul_assoc, hc]
-    linear_combination -hx
+lemma lengthEq {a τ h c L : ℝ} (ha : 1 - a^2 ≠ 0)
+    (hu : h^2 + a^2*c^2 = 4) (hv : (h^2 + a^4*c^2)*L^2 = 4*π^2)
+    (ht : 2*π + (1-a^2)*c*L = τ) :
+    L^2 = π^2 + a^2 / (4*(1-a^2)) * (2*π-τ)^2 := by
+  rw [← ht, div_mul_eq_mul_div, ← sub_eq_iff_eq_add', eq_div_iff (by exact mul_ne_zero (by norm_num) ha)]
+  linear_combination (1-a^2) * hv - (1-a^2)*L^2 * hu
 
-end OMA.P_mo_293254
+lemma existsTilt {a τ : ℝ} (ha : 1 < a) (ht : τ ≤ 2*π) :
+    (∃ h c L : ℝ, 0 < L ∧ h^2 + a^2*c^2 = 4 ∧
+      (h^2 + a^4*c^2)*L^2 = 4*π^2 ∧ 2*π + (1-a^2)*c*L = τ) ↔
+      2*π / a^2 ≤ τ := by
+  have ha2 : 0 < a^2 := by positivity
+  have hd : 0 < a^2-1 := by nlinarith
+  rw [div_le_iff₀ ha2]
+  constructor
+  · rintro ⟨h,c,L,_,_,hv,rfl⟩
+    have hb : a^2*c*L ≤ 2*π := by
+      by_contra! hn
+      nlinarith only [hv, sq_nonneg (h*L), mul_self_lt_mul_self (by positivity : 0 ≤ 2*π) hn]
+    linarith only [mul_nonneg hd.le (sub_nonneg.mpr hb)]
+  · intro hb
+    let x := (2*π-τ)/(a^2-1)
+    have hx : x*(a^2-1) = 2*π-τ := div_mul_cancel₀ _ hd.ne'
+    have hx0 : 0 ≤ x := div_nonneg (sub_nonneg.mpr ht) hd.le
+    have hx1 : a^2*x ≤ 2*π := by
+      apply le_of_mul_le_mul_right _ hd
+      linarith only [hb, congrArg (fun z => a^2*z) hx]
+    let y := √(4*π^2-a^4*x^2)
+    have hy : y^2 + a^4*x^2 = 4*π^2 := by
+      have hs : 0 ≤ 4*π^2-a^4*x^2 := by
+        nlinarith only [mul_self_le_mul_self (mul_nonneg ha2.le hx0) hx1]
+      unfold y
+      rw [Real.sq_sqrt hs, sub_add_cancel]
+    have hp : 0 < y^2 + a^2*x^2 := by
+      rcases hx0.eq_or_lt with he | he
+      · rw [← he] at hy ⊢
+        nlinarith [pi_pos]
+      · positivity
+    let L := √(y^2 + a^2*x^2)/2
+    have hl : 0 < L := by unfold L; positivity
+    have hl2 : 4*L^2 = y^2 + a^2*x^2 := by
+      unfold L
+      rw [div_pow, Real.sq_sqrt hp.le]
+      ring
+    refine ⟨y/L,x/L,L,hl,?_,?_,?_⟩
+    · field_simp
+      linarith only [hl2]
+    · field_simp
+      linarith only [hy]
+    · rw [mul_assoc, div_mul_cancel₀ _ hl.ne']
+      linarith only [hx]
 
-open OMA.P_mo_293254
+end BergerProof
+open BergerProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_293254.main := by
-  refine ⟨⟨unit_norm, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
-  · intro τ θ φ t dτ dθ dφ ht hθ hφ
-    have ha := hθ.div_const 2
-    have hb := (ht.add hφ).div_const 2
-    have hc := (ht.sub hφ).div_const 2
-    dsimp only [eulerMap]
-    refine ⟨_, _, _, _, ha.cos.mul hb.cos, ha.cos.mul hb.sin,
-      ha.sin.mul hc.cos, ha.sin.mul hc.sin, ?_⟩
-    simp only [Pi.add_apply, Pi.sub_apply]
-    rw [show ∀ a b c d : ℝ, a + b + c + d = (a + b) + (c + d) by intros; ring,
-      circle_speed, circle_speed]
-    have hd : cos (θ t) = cos (θ t / 2) ^ 2 - sin (θ t / 2) ^ 2 := by
-      simpa only [show 2 * (θ t / 2) = θ t by ring] using cos_two_mul' (θ t / 2)
+  refine ⟨⟨unitMap, ?_, ?_⟩, ?_, ?_, fun _ _ ha ht => existsTilt ha ht, ?_⟩
+  · intro τ θ φ t u v w ht hh hf
+    have hr := hh.div_const 2
+    obtain ⟨x,y,hx,hy,hxy⟩ := polar hr.cos ((ht.add hf).div_const 2)
+    obtain ⟨z,k,hz,hk,hzk⟩ := polar hr.sin ((ht.sub hf).div_const 2)
+    refine ⟨x,y,z,k,hx,hy,hz,hk,?_⟩
+    rw [add_assoc (_ + _), hxy, hzk]
+    change (-sin (θ t / 2) * (v/2))^2 + cos (θ t / 2)^2 * ((u+w)/2)^2 +
+      ((cos (θ t / 2) * (v/2))^2 + sin (θ t / 2)^2 * ((u-w)/2)^2) = _
+    have hc := Real.cos_two_mul (θ t / 2)
+    rw [mul_div_cancel₀ _ (by norm_num : (2:ℝ) ≠ 0)] at hc
     unfold bergerQuad
-    linear_combination (dθ ^ 2 + dτ ^ 2 + dφ ^ 2) / 4 * cos_sq_add_sin_sq (θ t / 2) -
-      dφ ^ 2 / 4 * cos_sq_add_sin_sq (θ t) - dτ * dφ / 2 * hd
-  · intro τ₁ θ₁ φ₁ τ₂ θ₂ φ₂
-    let p := eulerMap τ₁ θ₁ φ₁
-    let q := eulerMap τ₂ θ₂ φ₂
-    let ip := p.1 * q.1 + p.2.1 * q.2.1 + p.2.2.1 * q.2.2.1 + p.2.2.2 * q.2.2.2
-    change _ ∧ -1 ≤ ip ∧ ip ≤ 1 ∧ cos (arccos ip) = ip
-    have hp := unit_norm τ₁ θ₁ φ₁
-    have hq := unit_norm τ₂ θ₂ φ₂
-    have hlo : -1 ≤ ip := by
-      dsimp only [ip]
-      nlinarith only [hp, hq, sq_nonneg (p.1 + q.1), sq_nonneg (p.2.1 + q.2.1),
-        sq_nonneg (p.2.2.1 + q.2.2.1), sq_nonneg (p.2.2.2 + q.2.2.2)]
-    have hhi : ip ≤ 1 := by
-      dsimp only [ip]
-      nlinarith only [hp, hq, sq_nonneg (p.1 - q.1), sq_nonneg (p.2.1 - q.2.1),
-        sq_nonneg (p.2.2.1 - q.2.2.1), sq_nonneg (p.2.2.2 - q.2.2.2)]
-    refine ⟨?_, hlo, hhi, cos_arccos hlo hhi⟩
-    dsimp [ip, p, q, eulerMap]
-    rw [show ((τ₂ - τ₁) + (φ₂ - φ₁)) / 2 = (τ₂ + φ₂) / 2 - (τ₁ + φ₁) / 2 by ring,
-      show ((τ₂ - τ₁) - (φ₂ - φ₁)) / 2 = (τ₂ - φ₂) / 2 - (τ₁ - φ₁) / 2 by ring,
-      cos_sub, cos_sub]
+    linear_combination ((v^2 + (u-w)^2)/4) * Real.sin_sq_add_cos_sq (θ t / 2)
+      - (u*w/2) * hc - (w^2/4) * Real.sin_sq_add_cos_sq (θ t)
+  · intro a b c d e f
+    obtain ⟨hl,hu⟩ := bounds _ _ _ _ _ _ _ _ (unitMap a b c) (unitMap d e f)
+    refine ⟨?_, hl, hu, Real.cos_arccos hl hu⟩
+    dsimp [eulerMap]
+    rw [show (d-a+(f-c))/2 = (d+f)/2 - (a+c)/2 by ring,
+        show (d-a-(f-c))/2 = (d-f)/2 - (a-c)/2 by ring,
+        Real.cos_sub, Real.cos_sub]
     ring
-  · intro lam θ dτ dθ dφ hl
-    have ha := sq_nonneg (dτ + cos θ * dφ)
-    have hb : 0 ≤ dθ ^ 2 + sin θ ^ 2 * dφ ^ 2 := by positivity
+  · intro a θ u v w ha
     unfold bergerQuad
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rcases le_total lam 1 with h | h
+    let x := (u + cos θ*w)^2
+    let y := v^2 + sin θ^2*w^2
+    have hx : 0 ≤ x := sq_nonneg _
+    have hy : 0 ≤ y := by unfold y; positivity
+    have hz := mul_nonneg (sq_nonneg a) hx
+    dsimp [x,y] at hx hy hz
+    refine ⟨?_,?_,by linarith only [hz],?_⟩
+    · rcases le_total a 1 with h | h
       · rw [min_eq_right h]
-        have hs := (sq_le_sq₀ hl.le zero_le_one).2 h
-        nlinarith only [mul_nonneg (show 0 ≤ 1 - lam ^ 2 by simpa using sub_nonneg.mpr hs) hb]
+        linarith only [mul_le_mul_of_nonneg_right (show a^2 ≤ 1 by nlinarith) hy]
       · rw [min_eq_left h]
-        have hs := (sq_le_sq₀ zero_le_one hl.le).2 h
-        nlinarith only [mul_nonneg (show 0 ≤ lam ^ 2 - 1 by simpa using sub_nonneg.mpr hs) ha]
-    · rcases le_total lam 1 with h | h
+        linarith only [mul_le_mul_of_nonneg_right (show 1 ≤ a^2 by nlinarith) hx]
+    · rcases le_total a 1 with h | h
       · rw [max_eq_left h]
-        have hs := (sq_le_sq₀ hl.le zero_le_one).2 h
-        nlinarith only [mul_nonneg (show 0 ≤ 1 - lam ^ 2 by simpa using sub_nonneg.mpr hs) ha]
+        linarith only [mul_le_mul_of_nonneg_right (show a^2 ≤ 1 by nlinarith) hx]
       · rw [max_eq_right h]
-        have hs := (sq_le_sq₀ zero_le_one hl.le).2 h
-        nlinarith only [mul_nonneg (show 0 ≤ lam ^ 2 - 1 by simpa using sub_nonneg.mpr hs) hb]
-    · linarith only [mul_nonneg (sq_nonneg lam) ha]
+        linarith only [mul_le_mul_of_nonneg_right (show 1 ≤ a^2 by nlinarith) hy]
     · constructor
-      · intro h
-        have hz : lam ^ 2 * (dτ + cos θ * dφ) ^ 2 = 0 := by linarith
-        exact sq_eq_zero_iff.mp ((mul_eq_zero.mp hz).resolve_left (pow_ne_zero _ hl.ne'))
-      · rintro h
-        simp [h]
-  · intro lam τ h c L hl hlt _ ht hL hn he hp
-    have hd : 0 < 1 - lam ^ 2 := by
-      simpa using sub_pos.mpr ((sq_lt_sq₀ hl.le zero_le_one).2 hlt)
-    have hs := scaled_length hn he hp
-    have hab : L ^ 2 = π ^ 2 + lam ^ 2 / (4 * (1 - lam ^ 2)) * (2 * π - τ) ^ 2 := by
-      rw [div_mul_eq_mul_div]
-      have hq : L ^ 2 - π ^ 2 = lam ^ 2 * (2 * π - τ) ^ 2 / (4 * (1 - lam ^ 2)) := by
-        apply (eq_div_iff (by positivity : 4 * (1 - lam ^ 2) ≠ 0)).2
-        linear_combination hs
-      linarith only [hq]
-    have hπ : π ≤ L := by
-      apply (sq_le_sq₀ pi_pos.le hL.le).1
-      rw [hab]
-      exact le_add_of_nonneg_right (by positivity)
-    refine ⟨by rw [← hab, sqrt_sq hL.le], ?_⟩
-    have hτ := mul_le_mul_of_nonneg_left ht hl.le
-    nlinarith only [hτ, hπ, mul_pos (sub_pos.mpr hlt) pi_pos]
-  · intro lam τ hl ht
-    have hd : 0 < lam ^ 2 - 1 := by
-      simpa using sub_pos.mpr ((sq_lt_sq₀ zero_le_one (by linarith : 0 ≤ lam)).2 hl)
-    refine ⟨?_, stretch_exists hd ht⟩
-    rintro ⟨h, c, L, hL, _, he, hp⟩
-    have hb : lam ^ 2 * (c * L) ≤ 2 * π := by
-      by_contra! hgt
-      have hs := (sq_lt_sq₀ (by positivity : 0 ≤ 2 * π)
-        ((by positivity : 0 < 2 * π).trans hgt).le).2 hgt
-      nlinarith only [hs, he, sq_nonneg (h * L)]
-    apply (div_le_iff₀ (by linarith : 0 < lam ^ 2)).2
-    linear_combination (lam ^ 2 - 1) * hb + lam ^ 2 * hp
-  · intro lam τ h c L hl ht hL hn he hp
-    have hl0 : 0 < lam := by linarith
-    have hd : 0 < lam ^ 2 - 1 := by
-      simpa using sub_pos.mpr ((sq_lt_sq₀ zero_le_one hl0.le).2 hl)
-    have hs := scaled_length hn he hp
-    have hab : L ^ 2 = π ^ 2 - lam ^ 2 / (4 * (lam ^ 2 - 1)) * (2 * π - τ) ^ 2 := by
-      rw [div_mul_eq_mul_div]
-      have hq := (eq_div_iff (by positivity : 4 * (lam ^ 2 - 1) ≠ 0)).2 hs
-      linarith only [hq]
-    have gap : (lam * τ / 2) ^ 2 - L ^ 2 =
-        (lam ^ 2 * τ - 2 * π) ^ 2 / (4 * (lam ^ 2 - 1)) := by
-      apply (eq_div_iff (by positivity : 4 * (lam ^ 2 - 1) ≠ 0)).2
-      linear_combination hs
-    have ht0 := (by positivity : 0 < 2 * π / lam ^ 2).le.trans ht
-    have hv : 0 ≤ lam * τ / 2 := by positivity
-    refine ⟨by rw [← hab, sqrt_sq hL.le], gap, (sq_le_sq₀ hL.le hv).1 ?_, ?_⟩
-    · exact sub_nonneg.mp (gap ▸ (by positivity : 0 ≤ (lam ^ 2 * τ - 2 * π) ^ 2 /
-        (4 * (lam ^ 2 - 1))))
-    · intro hcut
-      have hpos : 0 < lam ^ 2 * τ - 2 * π := by
-        exact sub_pos.mpr (by simpa only [mul_comm τ] using
-          (div_lt_iff₀ (by positivity : 0 < lam ^ 2)).mp hcut)
-      apply (sq_lt_sq₀ hL.le hv).1
-      apply sub_pos.mp
-      rw [gap]
-      positivity
+      · intro he
+        have h : a^2 * (u + cos θ*w)^2 = 0 := by linarith only [he]
+        exact sq_eq_zero_iff.mp ((mul_eq_zero.mp h).resolve_left (pow_ne_zero _ ha.ne'))
+      · intro he
+        rw [he]
+        ring
+  · intro a τ h c L ha hb _ ht hl hu hv he
+    have hd : 0 < 1-a^2 := by nlinarith
+    have hs := lengthEq hd.ne' hu hv he
+    refine ⟨by rw [← hs, Real.sqrt_sq hl.le], ?_⟩
+    have hp : π ≤ L := by
+      nlinarith only [hl, hs, pi_pos,
+        show 0 ≤ a^2 / (4*(1-a^2)) * (2*π-τ)^2 by positivity]
+    linarith [mul_le_mul_of_nonneg_left ht ha.le, mul_lt_mul_of_pos_right hb pi_pos]
+  · intro a τ h c L ha ht hl hu hv he
+    have hd : 0 < a^2-1 := by nlinarith
+    have hs := lengthEq (by linarith : 1-a^2 ≠ 0) hu hv he
+    rw [show 1-a^2 = -(a^2-1) by ring, mul_neg, div_neg_eq_neg_div,
+        neg_mul, ← sub_eq_add_neg] at hs
+    have hi : (a*τ/2)^2 - L^2 = (a^2*τ-2*π)^2 / (4*(a^2-1)) := by
+      rw [hs]
+      field_simp
+      <;> ring
+    have ht0 : 0 < τ := lt_of_lt_of_le (by positivity) ht
+    have hp : 0 < a*τ/2 := by positivity
+    refine ⟨by rw [← hs, Real.sqrt_sq hl.le], hi, ?_, ?_⟩
+    · have hn : 0 ≤ (a*τ/2)^2 - L^2 := by rw [hi]; positivity
+      nlinarith
+    · intro hτ
+      have hb : 0 < a^2*τ-2*π := by
+        linarith only [(div_lt_iff₀ (by positivity : 0 < a^2)).mp hτ]
+      have hn : 0 < (a*τ/2)^2 - L^2 := by rw [hi]; positivity
+      nlinarith

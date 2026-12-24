@@ -1,14 +1,12 @@
 import OMAStatements.S_mo_223687
-import Mathlib.RingTheory.Polynomial.Vieta
+import Mathlib
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_223687.main := by
   intro R _ n
-  constructor
-  · have h := Multiset.prod_X_add_C_eq_sum_esymm
-      ((Finset.univ : Finset (Fin n)).val.map
-        (MvPolynomial.X : Fin n → MvPolynomial (Fin n) R))
-    simpa only [Multiset.map_map, Function.comp_def, Multiset.card_map,
-      Finset.card_val, Finset.card_univ, Fintype.card_fin, Finset.esymm_map_val,
-      MvPolynomial.esymm, Finset.prod] using h
+  refine ⟨?_, ?_⟩
+  · have := MvPolynomial.prod_C_add_X_eq_sum_esymm (R := R) (σ := Fin n)
+    rw [Fintype.card_fin] at this
+    simpa [add_comm] using this
   · intro k σ
     exact MvPolynomial.esymm_isSymmetric (Fin n) R k σ

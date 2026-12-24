@@ -1,81 +1,57 @@
 import OMAStatements.S_mo_76857
-
-open OMA.S_mo_76857
-
 open MeasureTheory ProbabilityTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_76857.main := by
   intro V _ G x y p hp N hN ε hε
   classical
-  set μ := deletionLaw p hp with hμ
-  set f : (Sym2 V → Bool) → ℝ := fun a => hit (retained G a) x y with hf_def
-  have hf01 : ∀ a, f a ∈ Set.Icc (0:ℝ) 1 := by
-    intro a
-    simp only [hf_def, hit]
-    split_ifs <;> simp
-  have hfm : Measurable f := measurable_of_countable f
-  have hfL : MemLp f 2 μ := by
-    refine MemLp.of_bound hfm.aestronglyMeasurable 1 (Filter.Eventually.of_forall fun a => ?_)
-    have := hf01 a
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [this.1, this.2]
+  set μ := OMA.S_mo_76857.deletionLaw p hp with hμ
   set P := Measure.pi (fun _ : Fin N => μ) with hP
-  set T : (Fin N → Sym2 V → Bool) → ℝ := ∑ i, fun ω => f (ω i) with hT
-  set S : (Fin N → Sym2 V → Bool) → ℝ := fun ω => (N:ℝ)⁻¹ * T ω with hS
-  have hSm : Measurable S := measurable_of_countable S
-  have hT01 : ∀ ω, |T ω| ≤ N := by
-    intro ω
-    rw [hT, Finset.sum_apply]
-    calc |∑ i, f (ω i)| ≤ ∑ i : Fin N, |f (ω i)| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _i : Fin N, (1:ℝ) := by
-          refine Finset.sum_le_sum fun i _ => ?_
-          have := hf01 (ω i)
-          rw [abs_le]; constructor <;> linarith [this.1, this.2]
-      _ = N := by simp
-  have hNpos : (0:ℝ) < N := by exact_mod_cast hN
-  have hSL : MemLp S 2 P := by
-    refine MemLp.of_bound hSm.aestronglyMeasurable 1 (Filter.Eventually.of_forall fun ω => ?_)
-    rw [Real.norm_eq_abs, hS]
-    simp only
-    rw [abs_mul, abs_inv, abs_of_pos hNpos]
-    rw [inv_mul_le_iff₀ hNpos]
-    simpa using hT01 ω
-  have hVarT : variance T P = N * variance f μ := by
-    rw [hT, hP]
-    rw [variance_sum_pi (μ := fun _ : Fin N => μ) (X := fun _ => f) (fun _ => hfL)]
-    simp
-  have hVarf : variance f μ ≤ 1 / 4 := by
-    have := variance_le_sq_of_bounded (μ := μ) (a := 0) (b := 1) (ae_of_all _ hf01) hfm.aemeasurable
-    norm_num at this
-    linarith
-  have hVarS : variance S P ≤ 1 / (4 * N) := by
-    rw [hS, variance_const_mul, hVarT]
-    rw [show ((N:ℝ)⁻¹) ^ 2 * (N * variance f μ) = (N:ℝ)⁻¹ * variance f μ by
-      field_simp]
-    rw [show (1:ℝ) / (4 * N) = (N:ℝ)⁻¹ * (1/4) by field_simp]
-    exact mul_le_mul_of_nonneg_left hVarf (by positivity)
-  have hint : ∀ i : Fin N, ∫ ω, f (ω i) ∂P = ∫ a, f a ∂μ := by
-    intro i
-    have hmp := measurePreserving_eval (fun _ : Fin N => μ) i
-    change ∫ ω, f (Function.eval i ω) ∂P = _
-    rw [← integral_map hmp.measurable.aemeasurable hfm.aestronglyMeasurable, hmp.map_eq]
-  have hES : P[S] = ∫ a, f a ∂μ := by
-    rw [hS]
-    simp only
-    rw [integral_const_mul, hT]
-    simp only [Finset.sum_apply]
-    rw [integral_finsetSum _ (fun i _ => ?_)]
-    · simp only [hint, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      field_simp
-    · exact (hfL.comp_measurePreserving
-        (measurePreserving_eval (fun _ : Fin N => μ) i)).integrable (by norm_num)
-  have hcheb := meas_ge_le_variance_div_sq hSL hε
-  rw [hES] at hcheb
-  have hset : {ω : Fin N → Sym2 V → Bool | ε ≤ |(∑ i, hit (retained G (ω i)) x y) / (N : ℝ) -
-      (∫ a, hit (retained G a) x y ∂deletionLaw p hp)|} = {ω | ε ≤ |S ω - ∫ a, f a ∂μ|} := by
+  set f : (Sym2 V → Bool) → ℝ := fun a => OMA.S_mo_76857.hit (OMA.S_mo_76857.retained G a) x y with hf
+  have f01 : ∀ a, f a ∈ Set.Icc (0:ℝ) 1 := by
+    intro a
+    simp only [hf, OMA.S_mo_76857.hit]
+    split_ifs <;> norm_num
+  set X : Fin N → (Fin N → Sym2 V → Bool) → ℝ := fun i ω => f (ω i) with hX
+  set Y : (Fin N → Sym2 V → Bool) → ℝ := fun ω => (∑ i, X i ω) * (1 / (N:ℝ)) with hY
+  have hNr : (0:ℝ) < N := by exact_mod_cast hN
+  have hYm : ∫ ω, Y ω ∂P = ∫ a, f a ∂μ := by
+    simp only [hY]
+    rw [integral_mul_const, integral_finsetSum _ (fun i _ => (MemLp.of_discrete).integrable le_rfl)]
+    have : ∀ i : Fin N, ∫ ω, X i ω ∂P = ∫ a, f a ∂μ := by
+      intro i
+      have := integral_map (μ := P) (φ := fun ω => ω i) (f := f) (measurable_pi_apply i).aemeasurable
+        (Measurable.of_discrete).aestronglyMeasurable
+      rw [(measurePreserving_eval (fun _ : Fin N => μ) i).map_eq] at this
+      exact this.symm
+    simp only [this, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    field_simp
+  have hset : {ω | ε ≤ |(∑ i, OMA.S_mo_76857.hit (OMA.S_mo_76857.retained G (ω i)) x y) / (N : ℝ) -
+      (∫ a, OMA.S_mo_76857.hit (OMA.S_mo_76857.retained G a) x y ∂μ)|}
+      = {ω | ε ≤ |Y ω - ∫ ω, Y ω ∂P|} := by
+    rw [hYm]
     ext ω
-    simp only [Set.mem_ofPred_eq, hS, hT, Finset.sum_apply, hf_def, hμ, div_eq_inv_mul]
+    simp only [hY, hX, hf, div_eq_mul_inv, one_mul, Set.mem_setOf_eq]
   rw [hset]
-  refine hcheb.trans (ENNReal.ofReal_le_ofReal ?_)
-  rw [show (1:ℝ) / (4 * N * ε ^ 2) = (1 / (4 * N)) / ε ^ 2 by field_simp]
-  exact div_le_div_of_nonneg_right hVarS (by positivity)
+  refine (meas_ge_le_variance_div_sq MemLp.of_discrete hε).trans ?_
+  apply ENNReal.ofReal_le_ofReal
+  have hvar : Var[Y; P] ≤ 1 / (4 * (N:ℝ)) := by
+    have h1 : Var[Y; P] = Var[∑ i, X i; P] * (1 / (N:ℝ)) ^ 2 := by
+      rw [← variance_mul_const]
+      congr 1
+      ext ω
+      simp [hY, Finset.sum_apply]
+    have hind : iIndepFun X P := iIndepFun_pi (X := fun _ => f) (fun _ => (Measurable.of_discrete).aemeasurable)
+    have h2 : Var[∑ i, X i; P] = ∑ i, Var[X i; P] :=
+      IndepFun.variance_sum (fun i _ => MemLp.of_discrete) (fun i _ j _ hij => hind.indepFun hij)
+    have h3 : ∀ i, Var[X i; P] ≤ ((1 - 0) / 2) ^ 2 := fun i =>
+      variance_le_sq_of_bounded (Filter.Eventually.of_forall (fun ω => f01 _)) (Measurable.of_discrete).aemeasurable
+    rw [h1, h2]
+    calc (∑ i, Var[X i; P]) * (1 / (N:ℝ)) ^ 2 ≤ (∑ _i : Fin N, ((1 - 0) / 2 : ℝ) ^ 2) * (1 / (N:ℝ)) ^ 2 := by
+          gcongr with i; exact h3 i
+      _ = 1 / (4 * (N:ℝ)) := by
+          simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+          field_simp
+          ring
+  have hε2 : 0 < ε ^ 2 := by positivity
+  calc Var[Y; P] / ε ^ 2 ≤ (1 / (4 * (N:ℝ))) / ε ^ 2 := by gcongr
+    _ = 1 / (4 * N * ε ^ 2) := by field_simp
