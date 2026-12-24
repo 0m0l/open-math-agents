@@ -1,94 +1,61 @@
 import OMAStatements.S_mo_486812
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.Tactic
+
+open MeasureTheory intervalIntegral
 
 theorem OMA.solution : type_of% @OMA.S_mo_486812.main := by
-  open MeasureTheory in
-  intro L μ f u u' u'' hL hμ hcu'' hdu hdu' hu0 huL hpde
-  have h0L : (0 : ℝ) ≤ L := le_of_lt hL
-  have hcu' : ContinuousOn u' (Set.Icc 0 L) :=
-    fun x hx => (hdu' x hx).continuousAt.continuousWithinAt
-  have hcu : ContinuousOn u (Set.Icc 0 L) :=
-    fun x hx => (hdu x hx).continuousAt.continuousWithinAt
-  have hu''2_ii : IntervalIntegrable (fun x => u'' x ^ 2) volume 0 L := by
-    have hc : ContinuousOn (fun x => u'' x ^ 2) (Set.uIcc 0 L) := by
-      rw [Set.uIcc_of_le h0L]; exact hcu''.pow 2
-    exact hc.intervalIntegrable
-  have hu'2_ii : IntervalIntegrable (fun x => u' x ^ 2) volume 0 L := by
-    have hc : ContinuousOn (fun x => u' x ^ 2) (Set.uIcc 0 L) := by
-      rw [Set.uIcc_of_le h0L]; exact hcu'.pow 2
-    exact hc.intervalIntegrable
-  have hu2_ii : IntervalIntegrable (fun x => u x ^ 2) volume 0 L := by
-    have hc : ContinuousOn (fun x => u x ^ 2) (Set.uIcc 0 L) := by
-      rw [Set.uIcc_of_le h0L]; exact hcu.pow 2
-    exact hc.intervalIntegrable
-  have hu''u_ii : IntervalIntegrable (fun x => u'' x * u x) volume 0 L := by
-    have hc : ContinuousOn (fun x => u'' x * u x) (Set.uIcc 0 L) := by
-      rw [Set.uIcc_of_le h0L]; exact hcu''.mul hcu
-    exact hc.intervalIntegrable
-  have hibp : ∫ x in (0 : ℝ)..L, u'' x * u x = -(∫ x in (0 : ℝ)..L, u' x ^ 2) := by
-    have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) L,
-        HasDerivAt (fun t => u' t * u t) (u'' x * u x + u' x ^ 2) x := by
-      intro x hx
-      rw [Set.uIcc_of_le h0L] at hx
-      have hsq : u'' x * u x + u' x * u' x = u'' x * u x + u' x ^ 2 := by ring
-      rw [← hsq]
-      exact (hdu' x hx).mul (hdu x hx)
-    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (hu''u_ii.add hu'2_ii)
-    rw [intervalIntegral.integral_add hu''u_ii hu'2_ii, huL, hu0, mul_zero, mul_zero, sub_self] at hftc
-    linarith
-  have hid : (∫ x in (0 : ℝ)..L, u'' x ^ 2) + 2 * μ * (∫ x in (0 : ℝ)..L, u' x ^ 2) +
+  intro L μ f u u' u'' hL hμ hc hd he ha hb hf
+  have cu : ContinuousOn u (Set.uIcc 0 L) := by
+    rw [Set.uIcc_of_le hL.le]
+    exact fun x hx => (hd x hx).continuousAt.continuousWithinAt
+  have cv : ContinuousOn u' (Set.uIcc 0 L) := by
+    rw [Set.uIcc_of_le hL.le]
+    exact fun x hx => (he x hx).continuousAt.continuousWithinAt
+  rw [← Set.uIcc_of_le hL.le] at hc
+  have iw : IntervalIntegrable u'' volume 0 L := hc.intervalIntegrable
+  have iv : IntervalIntegrable u' volume 0 L := cv.intervalIntegrable
+  have ip := integral_deriv_mul_eq_sub_of_hasDerivAt cv cu
+    (by simpa [min_eq_left hL.le, max_eq_right hL.le] using
+      (fun x (hx : x ∈ Set.Ioo 0 L) => he x (Set.Ioo_subset_Icc_self hx)))
+    (by simpa [min_eq_left hL.le, max_eq_right hL.le] using
+      (fun x (hx : x ∈ Set.Ioo 0 L) => hd x (Set.Ioo_subset_Icc_self hx))) iw iv
+  have ic : IntervalIntegrable (fun x => u'' x * u x) volume 0 L :=
+    (hc.mul cu).intervalIntegrable
+  have idv : IntervalIntegrable (fun x => u' x * u' x) volume 0 L :=
+    (cv.mul cv).intervalIntegrable
+  rw [integral_add ic idv, ha, hb, mul_zero, mul_zero, sub_zero] at ip
+  simp only [← sq] at ip
+  have ia : IntervalIntegrable (fun x => u'' x ^ 2) volume 0 L :=
+    (hc.pow 2).intervalIntegrable
+  have ib : IntervalIntegrable (fun x => u x ^ 2) volume 0 L :=
+    (cu.pow 2).intervalIntegrable
+  have en : (∫ x in (0 : ℝ)..L, u'' x ^ 2) + 2 * μ * (∫ x in (0 : ℝ)..L, u' x ^ 2) +
       μ ^ 2 * (∫ x in (0 : ℝ)..L, u x ^ 2) = ∫ x in (0 : ℝ)..L, f x ^ 2 := by
-    have hf_eq : ∫ x in (0 : ℝ)..L, f x ^ 2 =
-        ∫ x in (0 : ℝ)..L, (u'' x ^ 2 - (2 * μ) * (u'' x * u x) + μ ^ 2 * u x ^ 2) := by
-      apply intervalIntegral.integral_congr
-      intro x hx
-      rw [Set.uIcc_of_le h0L] at hx
-      dsimp only
-      rw [← hpde x hx]
-      ring
-    rw [hf_eq,
-      intervalIntegral.integral_add (hu''2_ii.sub (hu''u_ii.const_mul (2 * μ))) (hu2_ii.const_mul (μ ^ 2)),
-      intervalIntegral.integral_sub hu''2_ii (hu''u_ii.const_mul (2 * μ)),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, hibp]
-    ring
-  refine ⟨hid, ?_⟩
-  have hnn2 : 0 ≤ ∫ x in (0 : ℝ)..L, u'' x ^ 2 :=
-    intervalIntegral.integral_nonneg h0L (fun x _ => sq_nonneg _)
-  have hnn1 : 0 ≤ ∫ x in (0 : ℝ)..L, u' x ^ 2 :=
-    intervalIntegral.integral_nonneg h0L (fun x _ => sq_nonneg _)
-  have hnn0 : 0 ≤ ∫ x in (0 : ℝ)..L, u x ^ 2 :=
-    intervalIntegral.integral_nonneg h0L (fun x _ => sq_nonneg _)
-  have hle2 : ∫ x in (0 : ℝ)..L, u'' x ^ 2 ≤ ∫ x in (0 : ℝ)..L, f x ^ 2 := by
-    have h1 : 0 ≤ 2 * μ * ∫ x in (0 : ℝ)..L, u' x ^ 2 := by positivity
-    have h2 : 0 ≤ μ ^ 2 * ∫ x in (0 : ℝ)..L, u x ^ 2 := by positivity
-    linarith
-  have hle1 : ∫ x in (0 : ℝ)..L, u' x ^ 2 ≤ (1 / (2 * μ)) * ∫ x in (0 : ℝ)..L, f x ^ 2 := by
-    have h1 : 2 * μ * ∫ x in (0 : ℝ)..L, u' x ^ 2 ≤ ∫ x in (0 : ℝ)..L, f x ^ 2 := by
-      have h2 : 0 ≤ μ ^ 2 * ∫ x in (0 : ℝ)..L, u x ^ 2 := by positivity
-      linarith
-    have h2μ : 0 < 2 * μ := by positivity
-    have hdiv := div_le_div_of_nonneg_right h1 (le_of_lt h2μ)
-    have hcancel : (2 * μ * ∫ x in (0 : ℝ)..L, u' x ^ 2) / (2 * μ) =
-        ∫ x in (0 : ℝ)..L, u' x ^ 2 := by
-      field_simp [ne_of_gt hμ]
-    have hrhs : (∫ x in (0 : ℝ)..L, f x ^ 2) / (2 * μ) =
-        (1 / (2 * μ)) * ∫ x in (0 : ℝ)..L, f x ^ 2 := by ring
-    linarith
-  have hle0 : ∫ x in (0 : ℝ)..L, u x ^ 2 ≤ (1 / μ ^ 2) * ∫ x in (0 : ℝ)..L, f x ^ 2 := by
-    have h1 : μ ^ 2 * ∫ x in (0 : ℝ)..L, u x ^ 2 ≤ ∫ x in (0 : ℝ)..L, f x ^ 2 := by
-      have h2 : 0 ≤ 2 * μ * ∫ x in (0 : ℝ)..L, u' x ^ 2 := by positivity
-      linarith
-    have hμ2 : 0 < μ ^ 2 := by positivity
-    have hdiv := div_le_div_of_nonneg_right h1 (le_of_lt hμ2)
-    have hcancel : (μ ^ 2 * ∫ x in (0 : ℝ)..L, u x ^ 2) / μ ^ 2 =
-        ∫ x in (0 : ℝ)..L, u x ^ 2 := by
-      field_simp [ne_of_gt hμ]
-    have hrhs : (∫ x in (0 : ℝ)..L, f x ^ 2) / μ ^ 2 =
-        (1 / μ ^ 2) * ∫ x in (0 : ℝ)..L, f x ^ 2 := by ring
-    linarith
-  linarith
+    symm
+    calc
+      _ = ∫ x in (0 : ℝ)..L, (u'' x ^ 2 - 2 * μ * (u'' x * u x)) + μ ^ 2 * u x ^ 2 := by
+        apply integral_congr
+        rw [Set.uIcc_of_le hL.le]
+        intro x hx
+        dsimp only
+        rw [← hf x hx]
+        ring
+      _ = _ := by
+        rw [integral_add (ia.sub (ic.const_mul (2 * μ))) (ib.const_mul (μ ^ 2)),
+          integral_sub ia (ic.const_mul (2 * μ)), intervalIntegral.integral_const_mul,
+          intervalIntegral.integral_const_mul, eq_neg_of_add_eq_zero_left ip]
+        ring
+  refine ⟨en, ?_⟩
+  have pos (g : ℝ → ℝ) : 0 ≤ ∫ x in (0 : ℝ)..L, g x ^ 2 :=
+    integral_nonneg hL.le fun x _ => sq_nonneg _
+  rw [← en, add_mul, add_mul, one_mul, div_mul_eq_mul_div, div_mul_eq_mul_div,
+    one_mul]
+  have hv := mul_nonneg (show 0 ≤ 2 * μ by positivity) (pos u')
+  have hu := mul_nonneg (sq_nonneg μ) (pos u)
+  refine add_le_add (add_le_add ?_ ?_) ?_
+  · linarith
+  · apply (le_div_iff₀ (by positivity : 0 < 2 * μ)).2
+    linarith [pos u'']
+  · apply (le_div_iff₀ (by positivity : 0 < μ ^ 2)).2
+    linarith [pos u'']

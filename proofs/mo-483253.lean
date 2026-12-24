@@ -1,135 +1,104 @@
 import OMAStatements.S_mo_483253
-import Mathlib.LinearAlgebra.Dual.Defs
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.RingTheory.Noetherian.Basic
-import Mathlib.Analysis.Normed.Operator.LinearIsometry
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 open OMA.S_mo_483253
 
-private lemma not_finiteDimensional_strongDual {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (hE : ¬ FiniteDimensional ℝ E) : ¬ FiniteDimensional ℝ (StrongDual ℝ E) := by
-  intro hF
-  have hDual : FiniteDimensional ℝ (Module.Dual ℝ (StrongDual ℝ E)) := inferInstance
-  have hDD : FiniteDimensional ℝ (StrongDual ℝ (StrongDual ℝ E)) :=
-    Module.Finite.of_injective (ContinuousLinearMap.coeLM ℝ)
-      (fun a b h => ContinuousLinearMap.ext fun x => congrFun (congrArg DFunLike.coe h) x)
-  have hE' : FiniteDimensional ℝ E :=
-    FiniteDimensional.of_injective (NormedSpace.inclusionInDoubleDualLi ℝ (E := E)).toLinearMap
-      (NormedSpace.inclusionInDoubleDualLi ℝ (E := E)).injective
-  exact hE hE'
+namespace DualProjection
 
-private lemma decomposable_strongDual {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    (hX : Decomposable X) : Decomposable (StrongDual ℝ X) := by
-  obtain ⟨P, hPP, hrange, hker⟩ := hX
-  let Q : StrongDual ℝ X →L[ℝ] StrongDual ℝ X :=
-    LinearMap.mkContinuous
-      { toFun := fun f => f.comp P
-        map_add' := fun f g => by ext x; simp
-        map_smul' := fun c f => by ext x; simp }
-      ‖P‖
-      (fun f => by
-        change ‖f.comp P‖ ≤ ‖P‖ * ‖f‖
-        exact (ContinuousLinearMap.opNorm_comp_le f P).trans (by rw [mul_comm]))
-  have hQQ : Q.comp Q = Q := by
-    ext f x
-    change f (P (P x)) = f (P x)
-    have hx : P (P x) = P x := congrFun (congrArg DFunLike.coe hPP) x
-    rw [hx]
-  have hQrange : ¬ FiniteDimensional ℝ (LinearMap.range Q.toLinearMap) := by
-    intro hfin
-    let Pr : X →L[ℝ] LinearMap.range P.toLinearMap :=
-      P.codRestrict (LinearMap.range P.toLinearMap) (fun x => ⟨x, rfl⟩)
-    let ι : StrongDual ℝ (LinearMap.range P.toLinearMap) →ₗ[ℝ] LinearMap.range Q.toLinearMap :=
-      { toFun := fun g => ⟨g.comp Pr, ⟨g.comp Pr, by
-          ext x
-          change g ⟨P (P x), _⟩ = g ⟨P x, _⟩
-          congr 1
-          ext
-          exact congrFun (congrArg DFunLike.coe hPP) x⟩⟩
-        map_add' := fun g₁ g₂ => by ext x; rfl
-        map_smul' := fun c g => by ext x; rfl }
-    have hinj : Function.Injective ι := by
-      intro g₁ g₂ h
-      ext ⟨y, x, rfl⟩
-      exact congrFun (congrArg DFunLike.coe (congrArg Subtype.val h)) x
-    have : IsNoetherian ℝ (LinearMap.range Q.toLinearMap) :=
-      isNoetherian_of_isNoetherianRing_of_finite ℝ (LinearMap.range Q.toLinearMap)
-    have hfinDual : FiniteDimensional ℝ (StrongDual ℝ (LinearMap.range P.toLinearMap)) :=
-      Module.Finite.of_injective ι hinj
-    exact not_finiteDimensional_strongDual hrange hfinDual
-  have hQker : ¬ FiniteDimensional ℝ (LinearMap.ker Q.toLinearMap) := by
-    intro hfin
-    let Pk : X →L[ℝ] LinearMap.ker P.toLinearMap :=
-      (ContinuousLinearMap.id ℝ X - P).codRestrict (LinearMap.ker P.toLinearMap) (fun x => by
-        change P (x - P x) = 0
-        rw [map_sub, show P (P x) = P x from congrFun (congrArg DFunLike.coe hPP) x, sub_self])
-    let ι : StrongDual ℝ (LinearMap.ker P.toLinearMap) →ₗ[ℝ] LinearMap.ker Q.toLinearMap :=
-      { toFun := fun g => ⟨g.comp Pk, by
-          ext x
-          change g ⟨P x - P (P x), _⟩ = 0
-          have hx : P x - P (P x) = 0 := by
-            rw [show P (P x) = P x from congrFun (congrArg DFunLike.coe hPP) x, sub_self]
-          have h0 : (⟨P x - P (P x), by
-              change P (P x - P (P x)) = 0
-              rw [hx, map_zero]⟩ : LinearMap.ker P.toLinearMap) = 0 := Subtype.ext hx
-          exact (congrArg g h0).trans (map_zero g)⟩
-        map_add' := fun g₁ g₂ => by ext x; rfl
-        map_smul' := fun c g => by ext x; rfl }
-    have hinj : Function.Injective ι := by
-      intro g₁ g₂ h
-      ext ⟨y, hy⟩
-      have h1 : g₁ (Pk y) = g₂ (Pk y) :=
-        congrFun (congrArg DFunLike.coe (congrArg Subtype.val h)) y
-      have hy0 : P y = 0 := hy
-      have hsub : Pk y = ⟨y, hy⟩ := by
-        ext; simp [Pk, hy0]
-      rwa [hsub] at h1
-    have : IsNoetherian ℝ (LinearMap.ker Q.toLinearMap) :=
-      isNoetherian_of_isNoetherianRing_of_finite ℝ (LinearMap.ker Q.toLinearMap)
-    have hfinDual : FiniteDimensional ℝ (StrongDual ℝ (LinearMap.ker P.toLinearMap)) :=
-      Module.Finite.of_injective ι hinj
-    exact not_finiteDimensional_strongDual hker hfinDual
-  exact ⟨Q, hQQ, hQrange, hQker⟩
+variable {X Y : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+
+lemma transfer (b : X →ₗ[ℝ] Module.Dual ℝ Y)
+    (sep : ∀ x z, (∀ y, b x y = b z y) → x = z)
+    (S : Submodule ℝ X) (T : Submodule ℝ Y)
+    (hS : ¬ FiniteDimensional ℝ S)
+    (h : ∀ y : Y, ∃ t : T, ∀ x : S, b x t = b x y) :
+    ¬ FiniteDimensional ℝ T := by
+  intro hT
+  let f : S →ₗ[ℝ] Module.Dual ℝ T :=
+    { toFun := fun x => (b x).comp T.subtype
+      map_add' := by intros; ext; simp
+      map_smul' := by intros; ext; simp }
+  apply hS
+  apply FiniteDimensional.of_injective f
+  intro x z hx
+  apply Subtype.ext
+  apply sep
+  intro y
+  obtain ⟨t, ht⟩ := h y
+  rw [← ht x, ← ht z]
+  exact DFunLike.congr_fun hx t
+
+lemma project (P : X →L[ℝ] X) (Q : Y →L[ℝ] Y)
+    (b : X →ₗ[ℝ] Module.Dual ℝ Y)
+    (sep : ∀ x z, (∀ y, b x y = b z y) → x = z)
+    (adj : ∀ x y, b x (Q y) = b (P x) y)
+    (hp : P.comp P = P) (hq : Q.comp Q = Q)
+    (hr : ¬ FiniteDimensional ℝ (LinearMap.range P.toLinearMap))
+    (hk : ¬ FiniteDimensional ℝ (LinearMap.ker P.toLinearMap)) :
+    Decomposable Y := by
+  have p (x : X) : P (P x) = P x := DFunLike.congr_fun hp x
+  have q (y : Y) : Q (Q y) = Q y := DFunLike.congr_fun hq y
+  refine ⟨Q, hq, transfer b sep _ _ hr ?_, transfer b sep _ _ hk ?_⟩
+  · intro y
+    refine ⟨⟨Q y, y, rfl⟩, ?_⟩
+    rintro ⟨_, x, rfl⟩
+    change b (P x) (Q y) = b (P x) y
+    rw [adj, p]
+  · intro y
+    refine ⟨⟨y - Q y, ?_⟩, ?_⟩
+    · change Q (y - Q y) = 0
+      rw [map_sub, q, sub_self]
+    · intro x
+      have hx : P x = 0 := x.property
+      change b x (y - Q y) = b x y
+      rw [map_sub, adj, hx, map_zero, LinearMap.zero_apply, sub_zero]
+
+noncomputable def transpose (P : X →L[ℝ] X) :
+    StrongDual ℝ X →L[ℝ] StrongDual ℝ X :=
+  (ContinuousLinearMap.compL ℝ X X ℝ).flip P
+
+end DualProjection
+
+open DualProjection
 
 theorem OMA.solution : type_of% @OMA.S_mo_483253.main := by
-  intro X _ _ hsurj
+  intro X _ _ hs
+  let e := LinearIsometryEquiv.ofSurjective
+    (NormedSpace.inclusionInDoubleDualLi ℝ (E := X)) hs
   constructor
-  · exact decomposable_strongDual
-  · intro hdual
-    obtain ⟨P, hPP, hrange, hker⟩ := decomposable_strongDual hdual
-    let e : X ≃L[ℝ] StrongDual ℝ (StrongDual ℝ X) :=
-      (LinearIsometryEquiv.ofSurjective (NormedSpace.inclusionInDoubleDualLi ℝ (E := X)) hsurj).toContinuousLinearEquiv
-    let P' : X →L[ℝ] X :=
-      e.symm.toContinuousLinearMap.comp (P.comp e.toContinuousLinearMap)
-    have hP'P' : P'.comp P' = P' := by
-      ext x
-      change e.symm (P (e (e.symm (P (e x))))) = e.symm (P (e x))
-      rw [e.apply_symm_apply]
-      exact congrArg e.symm (congrFun (congrArg DFunLike.coe hPP) (e x))
-    have hP'range : ¬ FiniteDimensional ℝ (LinearMap.range P'.toLinearMap) := by
-      intro hfin
-      let ι : LinearMap.range P.toLinearMap →ₗ[ℝ] LinearMap.range P'.toLinearMap :=
-        { toFun := fun y => ⟨e.symm y.1, by
-            obtain ⟨z, hz⟩ := y.2
-            refine ⟨e.symm z, ?_⟩
-            change P z = y.1 at hz
-            change e.symm (P (e (e.symm z))) = e.symm y.1
-            rw [e.apply_symm_apply, hz]⟩
-          map_add' := fun a b => by ext; exact map_add e.symm _ _
-          map_smul' := fun c a => by ext; exact map_smul e.symm _ _ }
-      have hinj : Function.Injective ι := fun a b h =>
-        Subtype.ext (e.symm.injective (congrArg Subtype.val h))
-      exact hrange (FiniteDimensional.of_injective ι hinj)
-    have hP'ker : ¬ FiniteDimensional ℝ (LinearMap.ker P'.toLinearMap) := by
-      intro hfin
-      let ι : LinearMap.ker P.toLinearMap →ₗ[ℝ] LinearMap.ker P'.toLinearMap :=
-        { toFun := fun y => ⟨e.symm y.1, by
-            have hy : P y.1 = 0 := y.2
-            change e.symm (P (e (e.symm y.1))) = 0
-            rw [e.apply_symm_apply, hy, map_zero]⟩
-          map_add' := fun a b => by ext; exact map_add e.symm _ _
-          map_smul' := fun c a => by ext; exact map_smul e.symm _ _ }
-      have hinj : Function.Injective ι := fun a b h =>
-        Subtype.ext (e.symm.injective (congrArg Subtype.val h))
-      exact hker (FiniteDimensional.of_injective ι hinj)
-    exact ⟨P', hP'P', hP'range, hP'ker⟩
+  · rintro ⟨P, hp, hr, hk⟩
+    let b : X →ₗ[ℝ] Module.Dual ℝ (StrongDual ℝ X) :=
+      { toFun := fun x => (e x).toLinearMap
+        map_add' := by intros; ext; simp
+        map_smul' := by intros; ext; simp }
+    refine project P (transpose P) b ?_ (fun _ _ => rfl) hp ?_ hr hk
+    · intro x z h
+      apply e.injective
+      exact ContinuousLinearMap.ext h
+    · apply ContinuousLinearMap.ext
+      intro f
+      apply ContinuousLinearMap.ext
+      intro x
+      change f (P (P x)) = f (P x)
+      exact congrArg f (DFunLike.congr_fun hp x)
+  · rintro ⟨P, hp, hr, hk⟩
+    let b : StrongDual ℝ X →ₗ[ℝ] Module.Dual ℝ X :=
+      { toFun := fun f => f.toLinearMap
+        map_add' := by intros; rfl
+        map_smul' := by intros; rfl }
+    let Q := e.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+      ((transpose P).comp e.toContinuousLinearEquiv.toContinuousLinearMap)
+    have hQ (x : X) : e (Q x) = transpose P (e x) :=
+      e.apply_symm_apply _
+    have adj (f : StrongDual ℝ X) (x : X) : f (Q x) = P f x :=
+      DFunLike.congr_fun (hQ x) f
+    refine project P Q b (fun _ _ h => ContinuousLinearMap.ext h) adj hp ?_ hr hk
+    apply ContinuousLinearMap.ext
+    intro x
+    apply e.injective
+    apply ContinuousLinearMap.ext
+    intro f
+    change f (Q (Q x)) = f (Q x)
+    rw [adj, adj, adj]
+    exact DFunLike.congr_fun (DFunLike.congr_fun hp f) x
